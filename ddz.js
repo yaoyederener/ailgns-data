@@ -69,16 +69,30 @@
     if (beats(pattern(hand), last)) return hand.slice();
     if (strategy.partnerLeads) return [];
     const groups = faces.map((_, r) => hand.filter(c => rank(c) === r));
+    const hasRocket = groups[13].length && groups[14].length;
     let best = [], bestCost = Infinity;
     function consider(cards) {
       const move = pattern(cards);
       if (!beats(move, last)) return;
       let cost = move.high - 4 * cards.length;
       const isBomb = move.name === "炸弹" || move.name === "王炸";
-      if (isBomb) cost += 80;
+      if (isBomb) {
+        // Taking the lead is worth the bomb when the remainder can go out in one play.
+        const remainder = hand.filter(c => !cards.includes(c));
+        cost += pattern(remainder) ? -90 : 80;
+      } else {
+        if (hasRocket && cards.some(c => rank(c) >= 13)) cost += 90;
+        // Don't casually spend an intact bomb on four-with-wings or airplane wings.
+        if (groups.some(g => g.length === 4 && g.every(c => cards.includes(c)))) cost += 60;
+      }
       for (const group of groups) {
         const used = group.filter(c => cards.includes(c)).length;
         if (used && used < group.length) cost += group.length === 4 ? 100 : 10;
+      }
+      if (strategy.opponentNearFinish && last && !isBomb && move.high < 12 &&
+          (move.name === "单张" || move.name === "对子")) {
+        // Against an opponent reporting one or two cards, prefer a high block to a cheap overcall.
+        cost += 32 - 2 * move.high;
       }
       if (strategy.nextOpponentHasOne && move.name === "单张") {
         // Avoid handing the opponent an easy single. If a single is necessary, lead high.
@@ -128,65 +142,95 @@
     const opposing = (next === g.landlord) !== (g.turn === g.landlord);
     return suggest(g.hands[g.turn], g.last, {
       partnerLeads: g.last && g.turn !== g.landlord && g.lead !== g.landlord,
-      nextOpponentHasOne: opposing && g.hands[next].length === 1
+      nextOpponentHasOne: opposing && g.hands[next].length === 1,
+      opponentNearFinish: g.last && (g.lead === g.landlord) !== (g.turn === g.landlord) &&
+        g.hands[g.lead].length <= 2
     });
   }
-  function deal() {
-    let deck=previousDeck && previousDeck.slice();
-    if(!deck) {
-      deck=Array.from({length:54},(_,i)=>i===53?56:i);
-      for(let i=deck.length-1;i>0;i--) {
-        const j=Math.floor(Math.random()*(i+1));
-        [deck[i],deck[j]]=[deck[j],deck[i]];
-      }
+  function cutAndDeal(deck) {
+    const cut = Math.floor(Math.random() * deck.length);
+    const cards = deck.slice(cut).concat(deck.slice(0, cut));
+    const hands = [cards.slice(0,17), cards.slice(17,34), cards.slice(34,51)];
+    return {hands, bottom:cards.slice(51), turn:0, lead:0, last:null, passes:0,
+      mult:1n, landlord:null, played:[], log:[], winner:null};
+  }
+
+  function collectDeck(g) {
+    return g.played.concat(...g.hands);
+  }
+
+  function openingDeck() {
+    let deck = Array.from({length:54}, (_,i) => i===53 ? 56 : i);
+    for (let i=deck.length-1; i>0; i--) {
+      const j = Math.floor(Math.random() * (i+1));
+      [deck[i],deck[j]] = [deck[j],deck[i]];
     }
-    const cut=1+Math.floor(Math.random()*53);
-    deck=deck.slice(cut).concat(deck.slice(0,cut));
-    const hands=[deck.slice(0,17),deck.slice(17,34),deck.slice(34,51)];
-    const bottom=deck.slice(51);
-    game={hands,bottom,turn:0,lead:0,last:null,passes:0,mult:1n,landlord:null,played:[],log:[],winner:null};
+    // Seed a new practice table with the same collection order as a running table.
+    // Each prior round is played once; no inspection or rejection of the player's hand.
+    for (let round=0; round<3; round++) {
+      const prior = cutAndDeal(deck);
+      assignLandlord(prior, Math.floor(Math.random()*3));
+      while (prior.winner===null) {
+        if (!applyMove(prior, computerMove(prior))) throw new Error("无效的电脑出牌");
+      }
+      deck = collectDeck(prior);
+    }
+    return deck;
+  }
+
+  function deal() {
+    game = cutAndDeal(previousDeck || openingDeck());
     selected.clear();
   }
+
+  function assignLandlord(g, seat) {
+    g.landlord = g.turn = seat;
+    g.hands[seat].push(...g.bottom);
+    g.hands.forEach(hand => hand.sort((a,b)=>a-b));
+  }
+
   function chooseLandlord(take) {
-    game.landlord=take?0:1+Math.floor(Math.random()*2);
-    game.turn=game.landlord;
-    game.hands[game.turn].push(...game.bottom);
-    game.hands.forEach(h=>h.sort((a,b)=>a-b));
+    assignLandlord(game, take ? 0 : 1+Math.floor(Math.random()*2));
     sound.play("bid");
     announce(take ? "叫地主" : "不叫", 0);
   }
-  function play(cards) {
-    const g=game;
+
+  function applyMove(g, cards) {
     if (!g || g.landlord===null || g.winner!==null) return false;
-    const who=g.turn, hand=g.hands[who];
-    const move=pattern(cards);
-    if(cards.length) {
-      if(!beats(move,g.last) || !cards.every(c=>hand.includes(c))) return false;
-      g.hands[who]=hand.filter(c=>!cards.includes(c));
+    const who = g.turn, hand = g.hands[who];
+    if (cards.length) {
+      const move = pattern(cards);
+      if (!beats(move,g.last) || !cards.every(c=>hand.includes(c))) return false;
+      g.hands[who] = hand.filter(c=>!cards.includes(c));
       g.played.push(...cards);
-      g.log.unshift(seats[who]+" · "+move.name+"　"+cards.map(face).join(" "));
-      g.display={who,move,cards:cards.slice().sort((a,b)=>a-b)};
+      g.display = {who,move,cards:cards.slice().sort((a,b)=>a-b)};
       g.last=move; g.lead=who; g.passes=0;
-      if(["炸弹","王炸"].includes(move.name)) g.mult *= 2n;
-      const cue = move.name === "王炸" ? "rocket" : move.name === "炸弹" ? "bomb" : "play";
-      sound.play(cue);
-      announce(window.DdzPlayCall(cards, move), who);
-      if(!g.hands[who].length) {
-        g.winner=who;
-        previousDeck=g.played.concat(...g.hands);
-        const playerWon = (who === g.landlord) === (g.landlord === 0);
-        sound.play(playerWon ? "win" : "lose", cue === "play" ? 0.12 : 0.45);
-        return true;
-      }
+      if (move.name==="炸弹" || move.name==="王炸") g.mult *= 2n;
+      if (!g.hands[who].length) { g.winner=who; return true; }
     } else {
-      if(!g.last) return false;
-      sound.play("pass");
-      announce(window.DdzPlayCall([], null), who);
-      g.log.unshift(seats[who]+" · 不出");
-      if(++g.passes===2) g.last=null;
+      if (!g.last) return false;
+      if (++g.passes===2) g.last=null;
     }
     g.turn=(who+1)%3;
-    if (g.turn === 0) sound.play("turn", 0.2);
+    return true;
+  }
+
+  function play(cards) {
+    const g=game, who=g && g.turn;
+    if (!applyMove(g,cards)) return false;
+    const move = cards.length ? g.display.move : null;
+    const name = move ? move.name : "不出";
+    g.log.unshift(seats[who]+" · "+name+(cards.length?"　"+cards.map(face).join(" "):""));
+    const cue = name==="王炸" ? "rocket" : name==="炸弹" ? "bomb" : move ? "play" : "pass";
+    sound.play(cue);
+    announce(window.DdzPlayCall(cards, move), who);
+    if (g.winner!==null) {
+      previousDeck = collectDeck(g);
+      const playerWon = (who===g.landlord)===(g.landlord===0);
+      sound.play(playerWon ? "win" : "lose", cue==="play" ? 0.12 : 0.45);
+    } else if (g.turn===0) {
+      sound.play("turn", 0.2);
+    }
     return true;
   }
   let timer;
@@ -310,6 +354,9 @@
     const soundButton='<button type="button" class="ddz-sound" data-action="sound" aria-label="牌桌音效" aria-pressed="'+sound.enabled()+'">'+(sound.enabled()?'音效开':'音效关')+'</button>';
     const bottomCards=bidding ? '<i></i><i></i><i></i>' : g.bottom.map(c=>card(c,false)).join('');
     const sortedHand=g.hands[0].slice().sort((a,b)=>b-a);
+    const rankCounts = Array(15).fill(0);
+    for (const card of sortedHand) rankCounts[rank(card)]++;
+    const heldBombs = rankCounts.filter(n=>n===4).length + (rankCounts[13] && rankCounts[14] ? 1 : 0);
     const status='<span class="ddz-status" role="status">'+(note||title)+'</span>';
     app.innerHTML='<section class="ddz-table"><header class="ddz-top"><div class="ddz-name"><button class="ddz-menu" type="button" data-action="menu" aria-label="打开更多菜单" title="更多菜单">☰</button><div><small>销毁乐园 · 单机试玩</small><h2>不洗牌斗地主</h2></div></div>'+
       '<div class="ddz-settings">'+soundButton+'<button type="button" class="ddz-sound" data-action="test-sound">试听报牌</button>'+
@@ -320,11 +367,11 @@
       (burst && fresh?'<img class="ddz-blast" src="/images/ddz/bomb.webp" alt="">':'')+
       (show?'<strong>'+seats[g.display.who]+' · '+g.display.move.name+'</strong><div class="ddz-played" style="--count:'+g.display.cards.length+'">'+g.display.cards.map(c=>card(c,false)).join('')+'</div>':'')+
       status+'</div></div>'+
-      '<section class="ddz-dock"><div class="ddz-self"><strong><i></i>你'+(bidding?'':g.landlord===0?' · 地主':' · 农民')+'</strong><span>'+g.hands[0].length+' 张手牌</span></div>'+
+      '<section class="ddz-dock"><div class="ddz-self"><strong><i></i>你'+(bidding?'':g.landlord===0?' · 地主':' · 农民')+'</strong><span>'+g.hands[0].length+' 张手牌 · 炸弹 '+heldBombs+' 手</span></div>'+
       '<div class="ddz-hand" style="--count:'+Math.max(1,sortedHand.length)+'">'+sortedHand.map(c=>card(c,true)).join('')+'</div>'+
       (!done?'<div class="ddz-controls">'+controls+'</div>':'')+'</section>'+
       (done?'<div class="ddz-result">'+receipt()+'</div>':'')+
-      '<footer class="ddz-foot"><span>底分 <b>'+baseStake[token]+' '+token+'</b></span><span>炸弹、王炸 <b>×2</b> · 倍数不封顶</span><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/table-voices/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">配音说明</a></footer>'+
+      '<footer class="ddz-foot"><span>底分 <b>'+baseStake[token]+' '+token+'</b></span><details><summary>不洗牌发牌说明</summary><p>试玩首局先模拟三局收牌，再随机切牌。续局沿用上一局收回的牌。每副 54 张，三家共用同一套发牌规则。</p></details><span>炸弹、王炸 <b>×2</b> · 倍数不封顶</span><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/table-voices/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">配音说明</a></footer>'+
       (g.log.length?'<details class="ddz-history"><summary>本局牌谱</summary><ol>'+g.log.map(line=>'<li>'+line+'</li>').join('')+'</ol></details>':'')+'</section>';
     const table=app.firstElementChild;
     if (active) bindHandDrag(table.querySelector(".ddz-hand"));
