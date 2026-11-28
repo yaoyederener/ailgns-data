@@ -59,8 +59,7 @@
 
   function beats(move, last) {
     if (!move) return false;
-    if (!last || move.name === "加炸") return true;
-    if (last.name === "加炸") return false;
+    if (!last) return true;
     if (move.name===last.name) return move.size===last.size && move.high>last.high;
     return move.name==="王炸" || (move.name==="炸弹" && last.name!=="王炸");
   }
@@ -155,24 +154,22 @@
     sound.play("bid");
     announce(take ? "叫地主" : "不叫", 0);
   }
-  function play(cards, bonusBomb = false) {
+  function play(cards) {
     const g=game;
-    if (!g || g.landlord === null || g.winner !== null || (bonusBomb && cards.length)) return false;
+    if (!g || g.landlord===null || g.winner!==null) return false;
     const who=g.turn, hand=g.hands[who];
-    const move=bonusBomb ? {name:"加炸", size:0} : pattern(cards);
-    if(cards.length || bonusBomb) {
+    const move=pattern(cards);
+    if(cards.length) {
       if(!beats(move,g.last) || !cards.every(c=>hand.includes(c))) return false;
-      if (!bonusBomb) {
-        g.hands[who]=hand.filter(c=>!cards.includes(c));
-        g.played.push(...cards);
-      }
-      g.log.unshift(seats[who]+" · "+move.name+(cards.length ? "　"+cards.map(face).join(" ") : ""));
+      g.hands[who]=hand.filter(c=>!cards.includes(c));
+      g.played.push(...cards);
+      g.log.unshift(seats[who]+" · "+move.name+"　"+cards.map(face).join(" "));
       g.display={who,move,cards:cards.slice().sort((a,b)=>a-b)};
       g.last=move; g.lead=who; g.passes=0;
-      if (bonusBomb || ["炸弹","王炸"].includes(move.name)) g.mult *= 2n;
-      const cue = move.name === "王炸" ? "rocket" : (bonusBomb || move.name === "炸弹") ? "bomb" : "play";
+      if(["炸弹","王炸"].includes(move.name)) g.mult *= 2n;
+      const cue = move.name === "王炸" ? "rocket" : move.name === "炸弹" ? "bomb" : "play";
       sound.play(cue);
-      announce(bonusBomb ? "炸弹" : window.DdzPlayCall(cards, move), who);
+      announce(window.DdzPlayCall(cards, move), who);
       if(!g.hands[who].length) {
         g.winner=who;
         previousDeck=g.played.concat(...g.hands);
@@ -198,13 +195,7 @@
     const scheduled = timer = setTimeout(async () => {
       await lastAnnouncement;
       if(timer !== scheduled || !document.querySelector(".ddz-table") || location.hash.split("/")[1]!=="ddz") return;
-      const cards = computerMove(game);
-      // Counter a nearly empty opponent. Bots can counter the player's table
-      // bomb but pass on each other's table bombs so the trick can finish.
-      const opponentLeads = (game.lead === game.landlord) !== (game.turn === game.landlord);
-      const canCounter = game.last && (game.last.name !== "加炸" || game.lead === 0);
-      const rescue = !cards.length && canCounter && opponentLeads && game.hands[game.lead].length <= 2;
-      play(cards, Boolean(rescue));
+      play(computerMove(game));
       render();
     },950);
   }
@@ -310,30 +301,29 @@
       return '<div class="ddz-seat '+(i===1?'left':'right')+(!bidding&&!done&&g.turn===i?' current':'')+'"><strong>'+seats[i]+' <small>电脑</small></strong><span>'+role+' <b>'+g.hands[i].length+'</b> 张</span></div>';
     }
     const action=(key,label,main,disabled)=>'<button type="button" data-action="'+key+'" class="'+(main?'ddz-main-action':'ddz-alt-action')+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
-    const controls=bidding?action('give','不叫')+action('take','叫地主',true):action('hint','提示',false,!active)+action('pass','不出',false,!active||!g.last)+action('bonus-bomb','加炸 ×2',false,!active)+action('play','出牌',true,!active);
+    const controls=bidding?action('give','不叫')+action('take','叫地主',true):action('hint','提示',false,!active)+action('pass','不出',false,!active||!g.last)+action('play','出牌',true,!active);
     const show=g.display && (g.last || done);
     const fresh=show && g.display!==lastShownMove;
     lastShownMove=g.display;
-    const burst=show && ["炸弹","王炸","加炸"].includes(g.display.move.name);
-    const multiplier = g.mult < 100000000n ? String(g.mult) : '2<sup>'+(g.mult.toString(2).length-1)+'</sup>';
+    const burst=show && ["炸弹","王炸"].includes(g.display.move.name);
     const soundButton='<button type="button" class="ddz-sound" data-action="sound" aria-label="牌桌音效" aria-pressed="'+sound.enabled()+'">'+(sound.enabled()?'音效开':'音效关')+'</button>';
     const bottomCards=bidding ? '<i></i><i></i><i></i>' : g.bottom.map(c=>card(c,false)).join('');
     const sortedHand=g.hands[0].slice().sort((a,b)=>b-a);
     const status='<span class="ddz-status" role="status">'+(note||title)+'</span>';
-    app.innerHTML='<section class="ddz-table"><header class="ddz-top"><div class="ddz-name"><button class="ddz-menu" type="button" data-action="menu" aria-label="打开更多菜单" title="更多菜单">☰</button><div><small>无限炸弹场 · 单机试玩</small><h2>不洗牌斗地主</h2></div></div>'+
+    app.innerHTML='<section class="ddz-table"><header class="ddz-top"><div class="ddz-name"><button class="ddz-menu" type="button" data-action="menu" aria-label="打开更多菜单" title="更多菜单">☰</button><div><small>销毁乐园 · 单机试玩</small><h2>不洗牌斗地主</h2></div></div>'+
       '<div class="ddz-settings">'+soundButton+'<button type="button" class="ddz-sound" data-action="test-sound">试听报牌</button>'+
       '<label><span>模拟桌</span><select aria-label="模拟桌币种" '+(!bidding?'disabled':'')+'>'+tokens.map(t=>'<option '+(t===token?'selected':'')+'>'+t+'</option>').join("")+'</select></label></div></header>'+
-      '<div class="ddz-stage"><div class="ddz-info"><div class="ddz-kitty"><small>底牌</small><div class="ddz-bottom '+(bidding?'hidden-cards':'')+'">'+bottomCards+'</div></div><div class="ddz-mult"><small>倍数</small><b>×'+multiplier+'</b></div></div>'+
+      '<div class="ddz-stage"><div class="ddz-info"><div class="ddz-kitty"><small>底牌</small><div class="ddz-bottom '+(bidding?'hidden-cards':'')+'">'+bottomCards+'</div></div><div class="ddz-mult"><small>倍数</small><b>×'+g.mult+'</b></div></div>'+
       '<div class="ddz-seats">'+seat(1)+seat(2)+'</div>'+
       '<div class="ddz-trick '+(burst?'burst ':'')+(fresh?'just-played':'')+'">'+
       (burst && fresh?'<img class="ddz-blast" src="/images/ddz/bomb.webp" alt="">':'')+
-      (show?'<strong>'+seats[g.display.who]+' · '+g.display.move.name+'</strong>'+(g.display.cards.length?'<div class="ddz-played" style="--count:'+g.display.cards.length+'">'+g.display.cards.map(c=>card(c,false)).join('')+'</div>':''):'')+
+      (show?'<strong>'+seats[g.display.who]+' · '+g.display.move.name+'</strong><div class="ddz-played" style="--count:'+g.display.cards.length+'">'+g.display.cards.map(c=>card(c,false)).join('')+'</div>':'')+
       status+'</div></div>'+
       '<section class="ddz-dock"><div class="ddz-self"><strong><i></i>你'+(bidding?'':g.landlord===0?' · 地主':' · 农民')+'</strong><span>'+g.hands[0].length+' 张手牌</span></div>'+
       '<div class="ddz-hand" style="--count:'+Math.max(1,sortedHand.length)+'">'+sortedHand.map(c=>card(c,true)).join('')+'</div>'+
       (!done?'<div class="ddz-controls">'+controls+'</div>':'')+'</section>'+
       (done?'<div class="ddz-result">'+receipt()+'</div>':'')+
-      '<footer class="ddz-foot"><span>底分 <b>1 '+token+'</b></span><details class="ddz-bomb-rules"><summary>无限炸弹 · 规则</summary><p>每次炸弹、王炸或加炸都翻倍，无上限。轮到你时点「加炸」可以压过任何一手牌。三家都能反复加炸；加炸不消耗手牌，先出完手牌的一方获胜。</p></details><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/table-voices/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">配音说明</a></footer>'+
+      '<footer class="ddz-foot"><span>底分 <b>1 '+token+'</b></span><span>炸弹、王炸 <b>×2</b> · 倍数不封顶</span><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/table-voices/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">配音说明</a></footer>'+
       (g.log.length?'<details class="ddz-history"><summary>本局牌谱</summary><ol>'+g.log.map(line=>'<li>'+line+'</li>').join('')+'</ol></details>':'')+'</section>';
     const table=app.firstElementChild;
     if (active) bindHandDrag(table.querySelector(".ddz-hand"));
@@ -371,11 +361,7 @@
       }
       switch(b.dataset.action){
         case "take": case "give": chooseLandlord(b.dataset.action==="take");break;
-        case "bonus-bomb":
-          if (!active || g.turn !== 0 || !play([], true)) return;
-          selected.clear();
-          break;
-        case "hint": selected=new Set(suggest(g.hands[0],g.last));return render(selected.size?"已选好，可点出牌":"手牌压不住，可加炸或不出");
+        case "hint": selected=new Set(suggest(g.hands[0],g.last));return render(selected.size?"已选好，可点出牌":"没有推荐牌，可点不出");
         case "play": case "pass":{
           const cards=b.dataset.action==="pass"?[]:Array.from(selected);
           if((!cards.length && b.dataset.action==="play") || !play(cards))return render("请选可出的牌型，并压过上家。");

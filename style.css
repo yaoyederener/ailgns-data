@@ -6081,12 +6081,5 @@ body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,#cb) {di
   .ddz-hand .ddz-paper{height:clamp(74px,10.5svh,112px)}
 }
 
-.ddz-controls button[data-action="bonus-bomb"] {background:linear-gradient(#b74c31,#852f22);color:#fff0ce;border-color:#eeb577;padding:0 12px}
-.ddz-bomb-rules {position:relative}.ddz-bomb-rules summary {cursor:pointer;color:#ffe2a2}
-.ddz-bomb-rules p {max-width:33em;line-height:1.65;margin:5px auto}
 .ddz-receipt {min-width:0;max-height:100%;overflow:auto;overflow-wrap:anywhere}
 .ddz-receipt li>b {min-width:0;text-align:right}.ddz-receipt li>span {flex-shrink:0}
-@media(max-width:420px) {
-  .ddz-controls {gap:5px}
-  .ddz-controls button {min-width:0;padding:0 9px;font-size:15px}
-}
