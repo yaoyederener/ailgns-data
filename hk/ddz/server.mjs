@@ -3,6 +3,7 @@ import { randomBytes, randomInt } from "node:crypto";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { servePreview } from "./preview.mjs";
+import { openRoomStore, finishedFunding, reconcile } from "./chain-rooms.mjs";
 
 const require = createRequire(import.meta.url);
 const { shuffledDeck, collectDeck, cutAndDeal, assignLandlord, applyMove } = require("../../ddz-engine.js");
@@ -91,10 +92,16 @@ function phase(game) {
 }
 function snapshot(room, seat) {
   const g = room.game;
+  let stage = phase(g);
+  if (room.funding) {
+    if (["refunded", "refunding", "expired"].includes(room.funding.status)) stage = "cancelled";
+    else if (!g && room.secrets.length === 3) stage = "funding";
+  }
   return {
+    ...(room.funding ? {funding: room.funding} : {}),
     roomId: room.id, revision: room.revision, seat, seats: room.secrets.length,
     ready: room.ready.size, myReady: room.ready.has(seat),
-    phase: phase(g), turn: g && g.winner === null ? g.turn : null,
+    phase: stage, turn: g && g.winner === null && stage !== "cancelled" ? g.turn : null,
     landlord: g ? g.landlord : null, winner: g ? g.winner : null,
     hand: g ? g.hands[seat] : [], counts: g ? g.hands.map(hand => hand.length) : [0, 0, 0],
     bottom: g && g.landlord !== null ? g.bottom : [],
@@ -105,7 +112,7 @@ function snapshot(room, seat) {
 function addSeat(room) {
   const secret = randomBytes(32).toString("base64url");
   const seat = room.secrets.push(secret) - 1;
-  if (room.secrets.length === 3) deal(room);
+  if (room.secrets.length === 3 && !room.funding) deal(room);
   touch(room);
   return { roomId: room.id, seat, secret, state: snapshot(room, seat) };
 }
@@ -148,44 +155,199 @@ function applyAction(room, seat, action) {
   touch(room);
 }
 
-export function createDdzServer() {
-  const rooms = new Map();
-  const purge = () => {
-    for (const [id, room] of rooms) if (room.expires <= Date.now()) rooms.delete(id);
+function checkedAddress(address) {
+  if (typeof address !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(address) || /^0x0{40}$/i.test(address)) {
+    fail(400, "钱包地址无效。");
+  }
+  return address.toLowerCase();
+}
+function fundingTerms(chain, token, collateral) {
+  if (!["LGNS","DAI","AiLGNS"].includes(token) || !chain.metadata.tokens[token]) fail(400, "请选择测试代币。");
+  const asset = chain.metadata.tokens[token], minimum = token === "LGNS" ? 10n : 1n;
+  if (typeof collateral !== "string" || !/^[1-9][0-9]{0,60}$/.test(collateral)) fail(400, "每席限额须为正整数。");
+  const scale = 10n ** BigInt(asset.decimals);
+  const cap = BigInt(collateral) * scale;
+  if (cap > (2n ** 256n - 1n) / 3n || BigInt(collateral) < minimum) fail(400, "每席限额超出范围。");
+  return {
+    token, collateral: String(cap), base: String(minimum * scale), decimals: asset.decimals,
+    tokenAddress: asset.address, chainId: Number(chain.metadata.chainId), escrow: chain.metadata.escrow,
+    operator: chain.metadata.operator, wallets: [], deadline: 0, status: "waiting", fundedMask: 0,
+    txHash: null, receipt: null, error: null
   };
+}
+
+export function createDdzServer({chain = null, stateDir, roundSeconds = 2700} = {}) {
+  if (chain && (!Number.isSafeInteger(roundSeconds) || roundSeconds < 1 || roundSeconds > 86400)) {
+    throw new Error("测试局期限无效。");
+  }
+  const store = chain ? openRoomStore(stateDir, chain.metadata) : null;
+  const rooms = new Map(), challenges = new Map(), locks = new Map(), syncing = new Map();
+  let stopping = false, sweepCursor = 0;
+  function purge() {
+    const now = Date.now();
+    for (const [id, room] of rooms) if (room.expires <= now) rooms.delete(id);
+    for (const [id, c] of challenges) if (c.expires <= now) challenges.delete(id);
+    store?.prune();
+  }
+  // Mutations and reconciliation for one room are ordered. Only persisted intents can reach the chain.
+  function exclusive(id, fn) {
+    if (stopping) fail(503, "服务正在重启。");
+    const prev = locks.get(id) || Promise.resolve();
+    const work = prev.catch(() => {}).then(fn);
+    locks.set(id, work);
+    return work.finally(() => { if (locks.get(id) === work) locks.delete(id); });
+  }
+  function load(id) {
+    const room = rooms.get(id) || store?.get(id);
+    if (!room || (!room.funding && room.expires <= Date.now())) fail(404, "房间不存在或已过期。");
+    return room;
+  }
+  function save(room, prior) {
+    if (room.funding) store.save(room, prior);
+    else rooms.set(room.id, room);
+  }
+  function sync(id) {
+    if (syncing.has(id)) return syncing.get(id);
+    const work = exclusive(id, async () => {
+      const room = store.get(id);
+      if (!room || finishedFunding(room.funding)) return;
+      const prior = room.revision, oldFunding = JSON.stringify(room.funding);
+      try { await reconcile(room, chain, deal); }
+      catch { room.funding.error = "链上状态暂未确认，将自动重试。"; }
+      if (oldFunding !== JSON.stringify(room.funding)) {
+        touch(room);
+        save(room, prior);
+      }
+    }).finally(() => syncing.delete(id));
+    syncing.set(id, work);
+    return work;
+  }
+  function queueSync(id) { sync(id).catch(() => {}); }
+  function sweep() {
+    if (stopping) return;
+    const ids = store.live();
+    for (let i = 0; i < Math.min(ids.length, 4) && syncing.size < 4; i++) {
+      const id = ids[(sweepCursor + i) % ids.length];
+      if (!locks.has(id)) queueSync(id);
+    }
+    if (ids.length) sweepCursor = (sweepCursor + 4) % ids.length;
+  }
+  function challengeDetails(host, body, roomId) {
+    const address = checkedAddress(body.address);
+    let f;
+    if (roomId) {
+      if (!/^[0-9a-f]{24}$/.test(roomId)) fail(400, "房号无效。");
+      f = store.get(roomId)?.funding;
+      if (!f) fail(404, "测试资金房间不存在。");
+    } else { f = fundingTerms(chain, body.token, body.collateral); }
+    return ["AiLGNS DDZ local test seat", "Origin: http://" + host, "Chain: 31337", "Escrow: " + f.escrow,
+      "Intent: " + (roomId ? "join " + roomId : "create"), "Wallet: " + address,
+      "Token: " + f.token + " " + f.tokenAddress, "Maximum loss (base units): " + f.collateral].join("\n");
+  }
+  async function verifyProof(host, body, roomId) {
+    if (typeof body.nonce !== "string" || !/^[0-9a-f]{32}$/.test(body.nonce)) fail(401, "请重新验证钱包。");
+    const c = challenges.get(body.nonce);
+    if (!c || c.expires <= Date.now() || c.details !== challengeDetails(host, body, roomId)) fail(401, "钱包验证信息已失效。");
+    if (typeof body.signature !== "string" || !/^0x[0-9a-fA-F]{130}$/.test(body.signature)) fail(401, "签名格式无效。");
+    const {recoverAddress} = await import("../../lib/evmsig.js");
+    if (challenges.get(body.nonce) !== c || c.expires <= Date.now() ||
+        recoverAddress(c.message, body.signature) !== checkedAddress(body.address)) fail(401, "钱包身份验证失败。");
+    challenges.delete(body.nonce);
+  }
   async function handle(req, res) {
     checkOrigin(req);
+    if (chain && ["/testchain/demo", "/testchain/rpc", "/testchain/sandbox-wallet.js"].includes(req.url) &&
+        await chain.handleRequest?.(req, res)) return;
     if (servePreview(req, res)) return;
-    if (req.method === "POST" && req.url === "/rooms") {
-      const body = await readBody(req);
-      onlyFields(body, []);
+    if (chain && req.method === "GET" && req.url === "/testchain") return send(res, 200, chain.metadata);
+    if (chain && req.method === "POST" && req.url === "/testchain/seat-challenge") {
+      const body = await readBody(req), joining = Object.hasOwn(body, "roomId");
+      onlyFields(body, joining ? ["roomId","address"] : ["token","collateral","address"]);
+      if (joining && !/^[0-9a-f]{24}$/.test(body.roomId)) fail(400, "房号无效。");
       purge();
-      if (rooms.size >= ROOM_LIMIT) fail(503, "房间已满，请稍后重试。");
-      const id = randomBytes(12).toString("hex");
-      const room = { id, revision: 0, firstBidder: null, bidsPassed: 0, game: null, secrets: [], ready: new Set() };
-      rooms.set(id, room);
-      return send(res, 201, addSeat(room));
+      if (challenges.size >= 1024) fail(429, "钱包验证请求太多，请稍后重试。");
+      const details = challengeDetails(req.headers.host, body, joining ? body.roomId : null);
+      const nonce = randomBytes(16).toString("hex"), expires = Date.now() + 120000;
+      const message = details + "\nNonce: " + nonce + "\nExpires: " + new Date(expires).toISOString();
+      challenges.set(nonce, {details, message, expires});
+      return send(res, 200, {nonce, message, expires});
     }
-    const route = /^\/rooms\/([0-9a-f]{24})(?:\/(join|actions))?$/.exec(req.url);
+    if (req.method === "POST" && req.url === "/rooms") {
+      const body = await readBody(req), funded = Object.keys(body).length > 0;
+      onlyFields(body, funded && chain ? ["address","token","collateral","nonce","signature"] : []);
+      if (funded) await verifyProof(req.headers.host, body, null);
+      purge();
+      if (rooms.size + (store?.count() || 0) >= ROOM_LIMIT) fail(503, "房间已满，请稍后重试。");
+      const id = randomBytes(12).toString("hex");
+      const room = {id, revision: 0, firstBidder: null, bidsPassed: 0, game: null, secrets: [], ready: new Set()};
+      if (funded) {
+        room.funding = fundingTerms(chain, body.token, body.collateral);
+        room.funding.wallets.push(checkedAddress(body.address));
+      }
+      const created = addSeat(room);
+      save(room, null);
+      return send(res, 201, created);
+    }
+    const route = /^\/rooms\/([0-9a-f]{24})(?:\/(join|actions|sync))?$/.exec(req.url);
     if (!route || (route[2] ? req.method !== "POST" : req.method !== "GET")) fail(404, "未找到此接口。");
     const body = req.method === "POST" ? await readBody(req) : null;
-    // Read and mutate together after the last await: stale or concurrent submissions cannot both apply.
-    const room = rooms.get(route[1]);
-    if (!room || room.expires <= Date.now()) {
-      rooms.delete(route[1]);
-      fail(404, "房间不存在或已过期。");
+    const [,id,op] = route;
+    if (op === "join") {
+      const result = await exclusive(id, async () => {
+        // Wallet verification is asynchronous. Read the room inside the lock.
+        const room = load(id), f = room.funding, prior = room.revision;
+        onlyFields(body, f ? ["address","nonce","signature"] : []);
+        if (req.headers.authorization) fail(409, "加入新座位无需现有座位凭据。");
+        if (f) {
+          await verifyProof(req.headers.host, body, id);
+          const address = checkedAddress(body.address);
+          if (f.wallets.includes(address)) fail(409, "这个钱包已经入座。");
+          if (f.status !== "waiting" || room.expires <= Date.now()) fail(409, "当前无法加入。");
+          f.wallets.push(address);
+          if (f.wallets.length === 3) {
+            // Local EVM time may be ahead of wall time after a refund drill.
+            let clock;
+            try { clock = (await chain.status(id)).now; }
+            catch { fail(503, "暂时无法确认测试链时间，请重新加入。"); }
+            f.status = "opening";
+            f.deadline = Math.max(Math.floor(Date.now() / 1000), Number(clock || 0)) + roundSeconds;
+          }
+        }
+        if (room.secrets.length === 3) fail(409, "房间已满。");
+        const result = addSeat(room);
+        save(room, prior);
+        return result;
+      });
+      if (result.state.funding?.status === "opening") queueSync(id);
+      return send(res, 201, result);
     }
-    if (route[2] === "join") {
+    // Reject unauthorized requests before scheduling any writes or chain RPCs.
+    function seatFor(room) {
+      const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization || "");
+      const seat = match ? room.secrets.indexOf(match[1]) : -1;
+      if (seat < 0) fail(401, "座位凭据无效。");
+      return seat;
+    }
+    const initial = load(id), seat = seatFor(initial);
+    if (op === "sync") {
+      if (!initial.funding) fail(404, "未找到此接口。");
       onlyFields(body, []);
-      if (req.headers.authorization) fail(409, "加入新座位无需现有座位凭据。");
-      if (room.secrets.length === 3) fail(409, "房间已满。");
-      return send(res, 201, addSeat(room));
+      await sync(id);
+    } else if (op === "actions") {
+      const settle = await exclusive(id, () => {
+        const room = load(id), f = room.funding, prior = room.revision;
+        if (f && (f.status !== "locked" || f.error || Date.now() >= f.deadline * 1000 || body.type === "next")) {
+          fail(409, "当前资金状态不接受出牌或续局。");
+        }
+        applyAction(room, seat, body);
+        const settle = Boolean(f && room.game?.winner != null);
+        if (settle) f.status = "settling";
+        save(room, prior);
+        return settle;
+      });
+      if (settle) queueSync(id);
     }
-    const match = /^Bearer ([A-Za-z0-9_-]{43})$/.exec(req.headers.authorization || "");
-    const seat = match ? room.secrets.indexOf(match[1]) : -1;
-    if (seat < 0) fail(401, "座位凭据无效。");
-    if (route[2] === "actions") applyAction(room, seat, body);
-    send(res, 200, snapshot(room, seat));
+    return send(res, 200, snapshot(load(id), seat));
   }
   const server = http.createServer({ maxHeaderSize: 8192, headersTimeout: 6000, requestTimeout: 12000 }, (req, res) => {
     handle(req, res).catch(err => {
@@ -196,7 +358,21 @@ export function createDdzServer() {
   });
   const cleanup = setInterval(purge, 60_000);
   cleanup.unref();
-  server.once("close", () => { clearInterval(cleanup); rooms.clear(); });
+  const timer = store ? setInterval(sweep, 1500) : null;
+  timer?.unref();
+  let drained;
+  server.once("close", () => {
+    stopping = true;
+    clearInterval(cleanup); clearInterval(timer);
+    rooms.clear(); challenges.clear();
+    drained = Promise.allSettled([...locks.values()]).then(() => store?.close());
+  });
+  // Wait for any in-flight chain receipt and DB commit before the owner stops its RPC provider.
+  const closeHttp = server.close.bind(server);
+  server.close = function (callback) {
+    if (callback) return closeHttp(err => Promise.resolve(drained).then(() => callback(err), callback));
+    return closeHttp();
+  };
   return server;
 }
 

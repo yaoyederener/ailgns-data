@@ -6096,3 +6096,8 @@ body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,#cb) {di
 .ddz-wallet-actions button {cursor:pointer;min-height:34px;padding:4px 11px;color:#ffedc6;border:1px solid #8b7953;border-radius:7px;background:#23473b;font:600 12px/1.2 system-ui}
 .ddz-wallet-actions button:disabled {opacity:.65;cursor:default}
 .ddz-wallet-message:not(:empty) {margin-top:4px;color:#f5da97}
+.ddz-room-payment {line-height:1.65;overflow-wrap:anywhere}
+.ddz-wallet-actions.ddz-room-payment {flex-wrap:wrap;gap:6px 12px}
+.ddz-room-payment label {display:inline-flex;align-items:center;gap:6px}
+.ddz-room-payment input {max-width:7em}
+.ddz-room-payment summary {cursor:pointer}
