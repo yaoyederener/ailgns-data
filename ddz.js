@@ -11,6 +11,11 @@
   const face = card => (card < 52 ? suits[card % 4] : "") + faces[rank(card)];
   let game, previousDeck, token = tokens[0];
   let selected = new Set();
+  let lastAnnouncement = Promise.resolve();
+  function announce(text) {
+    lastAnnouncement = sound.say(text);
+    return lastAnnouncement;
+  }
 
   function pattern(cards) {
     if (!cards.length || new Set(cards).size !== cards.length) return null;
@@ -145,6 +150,7 @@
     game.hands[game.turn].push(...game.bottom);
     game.hands.forEach(h=>h.sort((a,b)=>a-b));
     sound.play("bid");
+    announce(take ? "叫地主" : "不叫");
   }
   function play(cards) {
     const g=game, who=g.turn, hand=g.hands[who];
@@ -159,6 +165,7 @@
       if(["炸弹","王炸"].includes(move.name)) g.mult=Math.min(16,g.mult*2);
       const cue = move.name === "王炸" ? "rocket" : move.name === "炸弹" ? "bomb" : "play";
       sound.play(cue);
+      announce(window.DdzPlayCall(cards, move));
       if(!g.hands[who].length) {
         g.winner=who;
         previousDeck=g.played.concat(...g.hands);
@@ -169,6 +176,7 @@
     } else {
       if(!g.last) return false;
       sound.play("pass");
+      announce(window.DdzPlayCall([], null));
       g.log.unshift(seats[who]+" · 不出");
       if(++g.passes===2) g.last=null;
     }
@@ -180,8 +188,9 @@
   function scheduleBot() {
     clearTimeout(timer);
     if(game.landlord===null || game.winner!==null || game.turn===0) return;
-    timer=setTimeout(()=>{
-      if(!document.querySelector(".ddz-table") || location.hash.split("/")[1]!=="ddz") return;
+    const scheduled = timer = setTimeout(async () => {
+      await lastAnnouncement;
+      if(timer !== scheduled || !document.querySelector(".ddz-table") || location.hash.split("/")[1]!=="ddz") return;
       play(computerMove(game));
       render();
     },950);
@@ -293,7 +302,7 @@
     const sortedHand=g.hands[0].slice().sort((a,b)=>b-a);
     const status='<span class="ddz-status" role="status">'+(note||title)+'</span>';
     app.innerHTML='<section class="ddz-table"><header class="ddz-top"><div class="ddz-name"><button class="ddz-menu" type="button" data-action="menu" aria-label="打开更多菜单" title="更多菜单">☰</button><div><small>销毁乐园 · 单机试玩</small><h2>不洗牌斗地主</h2></div></div>'+
-      '<div class="ddz-settings">'+soundButton+'<button type="button" class="ddz-sound" data-action="test-sound">试听</button>'+
+      '<div class="ddz-settings">'+soundButton+'<button type="button" class="ddz-sound" data-action="test-sound">试听报牌</button>'+
       '<label><span>模拟桌</span><select aria-label="模拟桌币种" '+(!bidding?'disabled':'')+'>'+tokens.map(t=>'<option '+(t===token?'selected':'')+'>'+t+'</option>').join("")+'</select></label></div></header>'+
       '<div class="ddz-stage"><div class="ddz-info"><div class="ddz-kitty"><small>底牌</small><div class="ddz-bottom '+(bidding?'hidden-cards':'')+'">'+bottomCards+'</div></div><div class="ddz-mult"><small>倍数</small><b>×'+g.mult+'</b></div></div>'+
       '<div class="ddz-seats">'+seat(1)+seat(2)+'</div>'+
@@ -305,7 +314,7 @@
       '<div class="ddz-hand" style="--count:'+Math.max(1,sortedHand.length)+'">'+sortedHand.map(c=>card(c,true)).join('')+'</div>'+
       (!done?'<div class="ddz-controls">'+controls+'</div>':'')+'</section>'+
       (done?'<div class="ddz-result">'+receipt()+'</div>':'')+
-      '<footer class="ddz-foot"><span>底分 <b>1 '+token+'</b></span><span><b>16</b> 倍封顶</span><span>赢家净赢额收取 <b>2%</b></span></footer>'+
+      '<footer class="ddz-foot"><span>底分 <b>1 '+token+'</b></span><span><b>16</b> 倍封顶</span><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/calls/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">录音署名</a></footer>'+
       (g.log.length?'<details class="ddz-history"><summary>本局牌谱</summary><ol>'+g.log.map(line=>'<li>'+line+'</li>').join('')+'</ol></details>':'')+'</section>';
     const table=app.firstElementChild;
     if (active) bindHandDrag(table.querySelector(".ddz-hand"));
@@ -325,10 +334,10 @@
         toggle.textContent = enabled ? "音效开" : "音效关";
         if (enabled) {
           sound.unlock();
-          sound.play("test").then(started => {
+          sound.say("对十").then(started => {
             if (!started && table.isConnected && sound.enabled()) {
               table.querySelector('[role="status"]').innerHTML =
-                '浏览器未能播放音效。<a href="/snd/ddz/test.wav" target="_blank" rel="noopener">打开试听音频</a>';
+                '浏览器未能播放音效。<a href="/snd/ddz/calls/对十.wav" target="_blank" rel="noopener">打开报牌录音</a>';
             }
           });
         }
@@ -358,6 +367,7 @@
   window.addEventListener("hashchange", function () {
     if (location.hash.split("/")[1] !== "ddz") {
       clearTimeout(timer);
+      timer = null;
       sound.stop();
     }
   });
