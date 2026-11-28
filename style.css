@@ -5976,3 +5976,107 @@ button.fb-lnk { min-width: 44px; }
 @media (max-width: 600px) { .fb-row.fb-q { flex-wrap: wrap; } .fb-row.fb-q #fb-only { flex: 1 1 100%; justify-content: center; } }
 .fb-thf .fb-delslot button.fb-deltxt { margin-left: -12px; } /* 「删除」单独一行以后，和上面的「补充说明 / 追问」左边对齐 */
 .fx-dwho .fx-dnm { font-family: -apple-system, BlinkMacSystemFont, system-ui, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif; font-weight: 700; color: #4b2fb0; } /* 极速预言家明细：有域名昵称时显示昵称（站长 2026-11-28） */
+
+/* While the table is mounted, give the game the viewport. Leaving the route restores the site chrome. */
+body:has(#app .ddz-table) {background:#142d31}
+body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,#cb) {display:none}
+#app.wrap:has(.ddz-table) {box-sizing:border-box;width:100%;max-width:1280px;min-height:100svh;margin:0 auto;padding:clamp(0px,1.5vw,18px)}
+@media(max-width:640px){#app.wrap:has(.ddz-table){padding:0}}
+
+/* The teahouse table. Keep every game style scoped to the lazy-loaded page. */
+.ddz-table {
+  --ink: #102d29; --gold: #efd29a; --paper: #fffaf0;
+  position:relative; isolation:isolate; width:100%; margin:12px auto 20px; overflow:hidden;
+  color:#fff7dd; background:#123c34; border:1px solid #847142; border-radius:20px;
+  box-shadow:0 12px 35px #18262240; font-family:system-ui,-apple-system,"PingFang SC",sans-serif;
+}
+.ddz-table *, .ddz-table *:before,.ddz-table *:after {box-sizing:border-box}
+.ddz-top,.ddz-foot {display:flex; align-items:center; justify-content:space-between}
+.ddz-table .ddz-top {
+  position:relative; z-index:1; inset:auto; gap:12px; padding:13px clamp(12px,3vw,32px);
+  background:linear-gradient(105deg,#163b32,#0f2926 62%,#193832); border-bottom:2px solid #a08a55; color:#ffefcc;
+}
+.ddz-name,.ddz-settings,.ddz-kitty,.ddz-info,.ddz-controls,.ddz-self,.ddz-corner,.ddz-seat {display:flex;align-items:center}
+.ddz-name {gap:12px;flex-shrink:0}
+.ddz-menu {background:#193a31;cursor:pointer;width:38px;height:44px;display:grid;place-items:center;color:#d8b778;border:1px solid #a38650;outline:1px solid #766441;outline-offset:-4px;border-radius:3px 11px;font:29px Georgia,serif}
+.ddz-name small,.ddz-info small {font-size:11px;font-weight:600;color:#eadab0;letter-spacing:.09em}
+.ddz-name h2 {font-family:"Songti SC","STSong","Noto Serif CJK SC",serif;font-size:clamp(23px,3.2vw,36px);letter-spacing:.06em;line-height:1.15;color:#fff1ce;margin:3px 0 0;text-shadow:0 2px 0 #594b2c}
+.ddz-settings {gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.ddz-settings label {display:flex;align-items:center;gap:6px;font-size:12px;color:#e4d3ae}
+.ddz-settings select,.ddz-settings button {font:600 12px/1 system-ui;cursor:pointer;border:1px solid #a18e63;border-radius:7px;color:#ffebc5;background:#244439;min-height:36px;padding:6px 9px}
+.ddz-settings select:disabled {opacity:.8;cursor:default}
+.ddz-settings .ddz-sound[aria-pressed=true] {background:#e4c68b;color:#312915}
+.ddz-table button:focus-visible,.ddz-table summary:focus-visible,.ddz-table select:focus-visible {outline:3px solid #92e6f2;outline-offset:2px}
+.ddz-stage {
+  position:relative; isolation:isolate; width:100%; aspect-ratio:1.95;
+  background-color:#28644e;
+  background-image:linear-gradient(180deg,#172b1c11 0%,transparent 42%,#073d3230 67%,#0e4138 101%),url("/images/ddz/teahouse.webp");
+  background-position:center;background-size:100% 100%;background-repeat:no-repeat;
+}
+.ddz-info {position:absolute;top:10px;left:50%;transform:translateX(-50%);color:#fff0cc;background:linear-gradient(#304234ef,#192d27ef);box-shadow:0 2px 8px #302a2159,inset 0 0 0 2px #8d754544;border:1px solid #bda374;border-radius:5px 5px 15px 15px;padding:6px 14px;gap:12px}
+.ddz-kitty {gap:8px}.ddz-bottom {display:flex;gap:3px}
+.ddz-bottom.hidden-cards i {display:block;width:20px;height:29px;border:1px solid #e3cc96;outline:1px solid #d5b67a;outline-offset:-4px;border-radius:3px;background:repeating-linear-gradient(45deg,#80372b 0 2px,#a6513a 2px 3px,#80372b 3px 6px)}
+.ddz-mult {display:grid;text-align:center;border-left:1px solid #b39a6d6b;padding-left:12px;line-height:1.05}.ddz-mult b{color:#ffd47b;font:700 20px Georgia,serif}
+.ddz-seats {position:absolute;inset:0;pointer-events:none}
+.ddz-seat {position:absolute;top:53%;min-width:91px;flex-direction:column;align-items:stretch;border:1px solid #bb9d68;border-radius:5px 12px;background:linear-gradient(#293b34ef,#0e2620f2);box-shadow:0 3px 6px #071f2566;text-align:center}
+.ddz-seat.left{left:6%}.ddz-seat.right{right:6%}
+.ddz-seat strong{font-size:14px;color:#fff0cb;padding:3px 8px}.ddz-seat small{color:#d4c8ad;font-size:10px;font-weight:400}
+.ddz-seat>span{border-top:1px solid #a491694d;font-size:11px;color:#e4d9bd;padding:2px 5px}.ddz-seat b{color:#ffdc92;font-variant-numeric:tabular-nums}
+.ddz-seat.current {border-color:#ffe7a5;box-shadow:0 0 0 2px #bb9d5e9c,0 0 17px #fbe49971}
+.ddz-trick {position:absolute;bottom:4px;left:50%;width:62%;min-height:94px;transform:translateX(-50%);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;pointer-events:none}
+.ddz-trick strong,.ddz-status {display:block;text-align:center;padding:4px 14px;border-radius:24px;background:#153a31e8;color:#fff2cc;line-height:1.3}
+.ddz-trick strong {font:bold 16px/1.2 system-ui;color:#ffdfa4}.ddz-status {background:#0b352dd9;font-size:13px;letter-spacing:.04em;border:1px solid #91a67d80}
+.ddz-status a{pointer-events:auto;color:#ffda8d;text-decoration:underline}
+.ddz-played {display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));width:min(100%,calc(34px * var(--count) + 12px));padding-right:12px}
+.ddz-paper {position:relative;display:block;flex:none;box-sizing:border-box;margin:0;padding:0;overflow:hidden;color:#1c2f36;background:linear-gradient(135deg,#fffefa,#fff7e7 85%,#e5dcc7);border:1px solid #bdb59f;border-radius:7px;box-shadow:-1px 2px 4px #071a1b70,inset 0 0 0 2px #fff9eb;line-height:1;user-select:none;-webkit-user-select:none;text-align:left}
+.ddz-paper.red {color:#b63834}
+.ddz-corner {position:absolute;left:5px;top:6px;z-index:1;flex-direction:column;line-height:1}
+.ddz-corner b,.ddz-corner i {color:inherit;font-family:Georgia,"Songti SC",serif;font-style:normal;font-weight:700}
+.ddz-corner b {font-size:27px}.ddz-corner i {font-size:18px}
+.ddz-pip {position:absolute;right:9%;bottom:8%;font:36px/1 Georgia,"Songti SC",serif;opacity:.88}
+.ddz-bottom .ddz-paper {height:31px;width:24px;border-radius:3px}.ddz-bottom .ddz-corner {left:3px;top:1px}.ddz-bottom .ddz-corner b{font-size:15px}.ddz-bottom .ddz-corner i{font-size:10px}.ddz-bottom .ddz-pip{display:none}
+.ddz-played .ddz-paper {width:calc(100% + 12px);height:49px;border-radius:4px}.ddz-played .ddz-corner{top:3px;left:4px}.ddz-played .ddz-corner b{font-size:19px}.ddz-played .ddz-corner i{font-size:13px}.ddz-played .ddz-pip{font-size:18px}
+.ddz-trick.just-played .ddz-played{animation:ddz-throw .18s ease-out both}
+.ddz-trick.burst strong{background:linear-gradient(100deg,#8a301b,#b35225);color:#ffdda0;box-shadow:0 0 20px #ffad4666}
+.ddz-trick.just-played.burst strong{animation:ddz-impact .4s ease-out both}
+@keyframes ddz-throw{from{transform:translateY(-12px) scale(1.08);opacity:.1}to{transform:none;opacity:1}}
+@keyframes ddz-impact{0%{transform:scale(1.4)}60%{transform:scale(.96)}100%{transform:none}}
+.ddz-dock {padding:10px clamp(12px,3vw,32px) 16px;background:radial-gradient(ellipse at center top,#27684f,transparent 74%),linear-gradient(#0e4138,#14392e);border-bottom:2px solid #947a48}
+.ddz-self {gap:9px;justify-content:center;font-size:12px;color:#d8dfc9}
+.ddz-self strong {font-size:14px;color:#ffedc7}.ddz-self i{display:inline-block;margin-right:5px;width:7px;height:7px;vertical-align:1px;background:#f0cc73;border-radius:50%}
+.ddz-hand {display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));width:min(100%,calc(41px * var(--count) + 33px));margin:0 auto;padding:18px 33px 0 0;touch-action:pan-y}
+.ddz-hand .ddz-paper {width:calc(100% + 33px);height:clamp(76px,8.5vw,112px);transition:transform .12s ease,background .15s;cursor:pointer;appearance:none;-webkit-appearance:none}
+.ddz-hand .ddz-paper[aria-pressed=true] {transform:translateY(-12px);background:linear-gradient(145deg,#fff0bb,#ffd680);border-color:#e3aa58;box-shadow:-1px 2px 4px #071a1b70,inset 0 0 0 2px #ffecba}
+.ddz-controls{justify-content:center;gap:12px;padding-top:14px}
+.ddz-controls button,.ddz-main-action {min-width:88px;min-height:42px;border:1px solid #e5c888;border-radius:12px;font:750 17px/1.2 system-ui;letter-spacing:.08em;cursor:pointer;box-shadow:inset 0 1px 1px #ffffd890,0 3px 0 #493b28}
+.ddz-alt-action{color:#f9edcb;background:linear-gradient(#4f8474,#295b4d 63%,#245144)}
+.ddz-main-action{color:#553612;background:linear-gradient(#fff0b3,#f4c36d 47%,#df9950);padding:0 24px}
+.ddz-controls button:disabled{opacity:.54;cursor:default}.ddz-controls button:active:not(:disabled),.ddz-main-action:active{transform:translateY(2px)}
+.ddz-foot{justify-content:center;gap:clamp(10px,3vw,28px);background:#112e27;padding:10px 12px;color:#d2cfb7;font-size:11px;flex-wrap:wrap}.ddz-foot b{font-weight:600;color:#f5ddb0}
+.ddz-history{background:#102b25;font-size:12px;color:#d6d5be;padding:4px 16px 10px}.ddz-history summary{cursor:pointer}.ddz-history ol{max-height:140px;overflow:auto}
+.ddz-result{position:absolute;z-index:2;inset:0;display:grid;place-items:center;background:#11271fcf;padding:12px}
+.ddz-receipt{border:double 4px #b79b60;border-radius:17px;padding:20px 25px;background:linear-gradient(155deg,#285541,#152f29);text-align:center;width:min(100%,350px);box-shadow:0 12px 46px #102121}.ddz-receipt small{color:#d7c598}.ddz-receipt h3{font:700 42px/1.2 "Songti SC",serif;color:#ffdf93;letter-spacing:.14em;margin:3px}.ddz-receipt p{color:#f7edcf;font-size:13px;margin:4px}.ddz-receipt ul{list-style:none;padding:0;margin:10px 0}.ddz-receipt li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid #a294642f}.ddz-receipt .gain{color:#ffdc88}.ddz-receipt .loss{color:#dedac7}.ddz-receipt details{margin:8px auto 12px;font-size:12px;color:#e8dbb7;overflow-wrap:anywhere}.ddz-receipt summary{cursor:pointer}
+@media(max-width:650px) {
+  .ddz-settings label>span{display:none}
+  .ddz-menu{width:32px;height:36px;font-size:17px}.ddz-name{gap:6px}
+  .ddz-stage{aspect-ratio:1.6;background-size:100% 100%}
+  .ddz-seat.left{left:4%}.ddz-seat.right{right:4%}.ddz-seat{top:46%;min-width:68px}
+  .ddz-hand {width:min(100%,calc(32px * min(var(--count),10) + 14px));grid-template-columns:repeat(min(10,var(--count)),minmax(0,1fr));padding:14px 14px 0 0;row-gap:11px}
+  .ddz-hand .ddz-paper{width:calc(100% + 14px);height:58px}.ddz-corner{left:4px;top:3px}.ddz-corner b{font-size:22px}.ddz-corner i{font-size:15px}.ddz-pip{font-size:23px}
+  .ddz-hand .ddz-paper[aria-pressed=true]{transform:translateY(-8px)}
+  .ddz-settings{gap:4px}.ddz-settings select,.ddz-settings button{padding:4px 6px}
+  .ddz-trick{width:60%;min-height:68px}.ddz-trick strong{font-size:12px}.ddz-bottom{gap:2px}.ddz-info{top:6px;padding:4px 8px;gap:6px}.ddz-mult{padding-left:6px}
+  .ddz-status{font-size:12px;padding:3px 9px}.ddz-controls{gap:8px}.ddz-controls button{min-width:70px}
+}
+@media(max-width:370px) {.ddz-top{flex-wrap:wrap}.ddz-foot{gap:8px}.ddz-stage{aspect-ratio:1.55}}
+@media(prefers-reduced-motion:reduce) {.ddz-table *, .ddz-table *::before{transition:none!important;animation:none!important}}
+.ddz-blast{position:absolute;left:50%;bottom:98%;width:clamp(40px,7vw,78px);height:auto;pointer-events:none;transform:translateX(-50%);filter:drop-shadow(0 3px 7px #6a3c1a6b);animation:ddz-spark .65s ease-out both}
+@keyframes ddz-spark{0%{transform:translateX(-50%) scale(.45);opacity:.2}36%{transform:translateX(-50%) scale(1.1);opacity:1}100%{transform:translateX(-50%) translateY(-12px) scale(.95);opacity:0}}
+@media(prefers-reduced-motion:reduce){.ddz-blast{display:none}}
+@media(min-width:651px) {
+  .ddz-table {max-width:clamp(690px,calc((100svh - 305px) * 1.93),1090px)}
+  .ddz-table .ddz-top{padding-block:8px}
+  .ddz-name small{display:block;line-height:1.3}
+  .ddz-stage{max-height:max(280px,calc(100svh - 348px))}
+  .ddz-hand .ddz-paper{height:clamp(74px,10.5svh,112px)}
+}
