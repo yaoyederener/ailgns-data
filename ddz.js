@@ -5,7 +5,8 @@
   const faces = "3 4 5 6 7 8 9 10 J Q K A 2 小王 大王".split(" ");
   const suits = ["♠","♥","♣","♦"];
   const seats = ["你", "左家", "右家"];
-  const tokens = ["LGNS","DAI","AiLGNS"];
+  const baseStake = {LGNS: 10n, DAI: 1n, AiLGNS: 1n};
+  const tokens = Object.keys(baseStake);
   const operator = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
   const rank = card => Math.floor(card / 4);
   const face = card => (card < 52 ? suits[card % 4] : "") + faces[rank(card)];
@@ -210,7 +211,7 @@
     const won = (g.landlord === 0) === landlordWins;
     let fee = 0n;
     const rows = seats.map((name, i) => {
-      const gross = (i === g.landlord ? 2n : -1n) * (landlordWins ? 1n : -1n) * g.mult * 100n;
+      const gross = (i === g.landlord ? 2n : -1n) * (landlordWins ? 1n : -1n) * baseStake[token] * g.mult * 100n;
       const charge = gross > 0n ? gross * 2n / 100n : 0n;
       fee += charge;
       const net = gross - charge;
@@ -323,7 +324,7 @@
       '<div class="ddz-hand" style="--count:'+Math.max(1,sortedHand.length)+'">'+sortedHand.map(c=>card(c,true)).join('')+'</div>'+
       (!done?'<div class="ddz-controls">'+controls+'</div>':'')+'</section>'+
       (done?'<div class="ddz-result">'+receipt()+'</div>':'')+
-      '<footer class="ddz-foot"><span>底分 <b>1 '+token+'</b></span><span>炸弹、王炸 <b>×2</b> · 倍数不封顶</span><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/table-voices/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">配音说明</a></footer>'+
+      '<footer class="ddz-foot"><span>底分 <b>'+baseStake[token]+' '+token+'</b></span><span>炸弹、王炸 <b>×2</b> · 倍数不封顶</span><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/table-voices/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">配音说明</a></footer>'+
       (g.log.length?'<details class="ddz-history"><summary>本局牌谱</summary><ol>'+g.log.map(line=>'<li>'+line+'</li>').join('')+'</ol></details>':'')+'</section>';
     const table=app.firstElementChild;
     if (active) bindHandDrag(table.querySelector(".ddz-hand"));
