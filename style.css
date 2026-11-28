@@ -5347,6 +5347,20 @@ html.lang-ko body { word-break: keep-all; }
 .sc-unk { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #fff7ed; border: 1px solid #fdba74; color: #9a3412; font-size: 13.5px; line-height: 1.6; }
 .sc-unk.ok { background: #f3eeff; border-color: #d6c8fa; color: #4a3a8a; }
 .sc-unk.bad { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+/* 第三方程序（站长 2026-11-29 方案 A）：中性灰，和本站绿、官方紫、未知橙、风险红分开；不加 emoji、阴影、渐变 */
+.sc-unk.tp { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
+.sc-unk.tp > p { margin: 0; }
+.sc-3p { display: inline-block; font-style: normal; font-size: 12px; font-weight: 600; line-height: 1.5; padding: 0 6px; border-radius: 6px; background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; white-space: nowrap; vertical-align: middle; }
+.sc-3p.auto { background: transparent; border-style: dashed; color: #475569; }
+.sc-3pd { margin-top: 6px; }
+.sc-3pd > summary { cursor: pointer; color: #475569; font-size: 13px; font-weight: 600; }
+.sc-3pd ul { margin: 6px 0 0; padding-left: 18px; }
+.sc-3pd li { margin: 3px 0; overflow-wrap: anywhere; }
+.sc-3ps { display: block; margin: 8px 0 0; padding-top: 6px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; }
+.sc-3pc h2 { font-size: 16px; }
+.sc-3pc p { margin: 6px 0; font-size: 14px; line-height: 1.65; color: #334155; }
+.sc-3pc p.muted { color: #64748b; font-size: 13px; }
+.sc-3pw { margin: 10px 0 0; font-size: 13px; line-height: 1.6; color: #334155; overflow-wrap: anywhere; }
 /* 账本：授权检查 */
 .sc-apgo { width: 100%; padding: 12px; font-size: 15px; }
 .sc-apok, .sc-apwarn { margin: 10px 0; padding: 10px 12px; border-radius: 12px; font-size: 14px; line-height: 1.6; }
@@ -5782,6 +5796,7 @@ html.night .gxl-c.hint { outline-color: #ffc83d; box-shadow: 0 0 12px rgba(255, 
 /* 账本 · 失败交易的原因（2026-11-26） */
 .lg-why { display: inline-block; margin-top: 3px; color: #b45309; font-size: 13px; line-height: 1.5; }
 .sc-why { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; font-size: 13.5px; line-height: 1.6; }
+.sc-why.tp { background: #f8fafc; border-color: #cbd5e1; color: #334155; }
 
 /* 进群提示：先把 DeBox 名字改成「志愿者+名字」 */
 .grp-need { margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; background: #fff8e8; border: 1px solid #fbd38d; color: #7c4a03; font-size: 14px; line-height: 1.6; text-align: left; }
@@ -5940,14 +5955,18 @@ button.fb-lnk { background: none; box-shadow: none; border: 0; padding: 0 6px; m
 .lg-ofl { margin-top: 6px; display: flex; flex-direction: column; gap: 4px; }
 .lg-ofl[hidden] { display: none; }
 .lg-of { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: #fff; border: 1px solid #ece6ff; color: inherit; text-decoration: none; font-size: 13px; }
-.lg-of span:first-child { color: var(--muted); white-space: nowrap; }
-.lg-of span:nth-child(2) { flex: 1; min-width: 0; }
-.lg-of i { font-style: normal; color: var(--muted); }
+.lg-of > span:first-child { color: var(--muted); white-space: nowrap; }
+.lg-of > span:nth-child(2) { flex: 1; min-width: 0; }
+.lg-of > i { font-style: normal; color: var(--muted); }
+.lg-of[hidden] { display: none; }
+.lg-ofby { display: block; font-size: 12px; color: #64748b; margin-top: 1px; }
+.lg-ofby .lg-who { color: inherit; }
+.lg-ofm { align-self: flex-start; margin: 2px 0 0; padding: 4px 2px; border: 0; background: none; color: #5920ad; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .lg-ordc { margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: #faf8ff; border: 1px solid #ece6ff; }
 .lg-ordc .lg-h3 { margin-top: 0; }
 .lg-ordc > p { margin: 4px 0; }
 .lg-ordl { font-size: 14.5px; line-height: 1.6; }
-@media (max-width: 600px) { .lg-of { flex-wrap: wrap; gap: 2px 8px; } .lg-of span:first-child { width: 100%; font-size: 12px; } }
+@media (max-width: 600px) { .lg-of { flex-wrap: wrap; gap: 2px 8px; } .lg-of > span:first-child { width: 100%; font-size: 12px; } }
 .lg-of.on { border-color: #a78bfa; background: #f3f0ff; }
 /* 🧾 极速预言家「最近几期结果」点开看明细：谁押了什么、谁中了多少（站长 2026-11-28） */
 .fx-dd { border-top: 1px solid #efe8fb; }

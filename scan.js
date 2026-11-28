@@ -119,6 +119,7 @@
   function whyFail(t) { // 一笔失败的交易 → Promise<一句大白话>
     var h = t && t.hash; if (!h) return Promise.resolve("");
     if (whyCache[h]) return whyCache[h];
+    var tpw = tpWhy(t); if (tpw) return (whyCache[h] = Promise.resolve(tpw)); // 第三方程序 / 第三方合约没吃到单（见 tpWhy）
     var gasOut = Number(t.gas_used) > 0 && Number(t.gas_limit) > 0 && Number(t.gas_used) >= Number(t.gas_limit) * 0.97;
     var gasTxt = "Gas 上限设得太低，没跑完就用光了。下次别改钱包里的 Gas 设置，用默认的再试";
     var rr = t.revert_reason, given = "";
@@ -146,6 +147,7 @@
       var el = q.shift(); if (!el) return;
       el.setAttribute("data-done", "1");
       var t = txs[el.getAttribute("data-h")]; if (!t) { el.textContent = ""; return next(); }
+      var tw = tpWhy(t, 1); if (tw) { el.textContent = "原因：" + tw; return next(); } // 账本那一行用短的说法
       whyFail(t).then(function (s) { el.textContent = "原因：" + s; next(); });
     })();
   }
@@ -177,6 +179,108 @@
   FAKE["0xb18f0a4d5911fc78cd6151ca014f15653ac285f1"] = "🚫 假 AILGNS 的发币地址";
   Object.keys(FAKE).forEach(function (x) { KNOWN[x] = FAKE[x]; });
   function fakeSym(tok, sym) { var h = tok && (tok.address_hash || tok.address || tok.hash); return String(h || "").toLowerCase() === FAKE_TOKEN ? "🚫假AILGNS" : sym; }
+  /* 🔍 第三方自动交易程序（站长 2026-11-29：挂单 #17776 的成交页写着「❓ 未知合约」——「为啥显示不是本站合约？是机器人吗？怎么标注比较好」，选了方案 A：灰色小牌 + 点开看依据）。
+     别人写的程序：用自己的合约通过本站 OTC 托管合约按挂单价吃单，同一笔交易里再到 DEX 池子转手。不是本站的，也不是官方的；下面每个地址都在链上核过（2026-11-29）。
+     只登记合约和建合约的钱包。发指令的钱包会换（4 天换出 20 个），不登记：交易发给名单里「接指令的合约」时，当场给发起交易的钱包挂牌（见 txView、tpSender）。
+     不并进 KNOWN / REG：并进 KNOWN 名字会变紫色、地址页标题带「👤」、授权检查把它当「认识的」；并进 REG 交易页的说明整个不出。要和 lib/addresses.js 的 THIRD_PARTY 一起改。
+     用词（白居易原则）：叫「第三方程序」，不叫「机器人」（免得和「🤖 官方做市机器人」混）；只说链上查得到的事，不说它安全，也不说它坏；颜色用中性灰（客户不用动手，不用橙；没有证据说它坏，不用红）。
+     名单外的：交易经过本站 OTC 托管合约、对象又是不认识的合约，挂虚线「第三方合约」，写明「本站还没核对过它是谁的」（见 tpOf、tpHint）。
+     p 第几个程序；r 角色；x 接指令的合约（交易发给它）；k 在本站吃单、付钱的合约；wl 核对过只接受名单里的钱包调用 */
+  var TP = {
+    "0x4e2b5452d32d9b3d887d86f9fd91ce8450d79bcc": { p: 1, r: "接指令的合约", x: 1, wl: 1 }, // wl：只接受它名单里的钱包调用（本站 11/29 模拟过：陌生钱包调用退回 0x16c618d8）
+    "0x7a2822ecc2338cd56ed7f28dc1bd29edb8f75221": { p: 1, r: "钱包合约", k: 1 },
+    "0x27fbfb1fe594113a00acd0ab9d0a5f7d40d3cbc6": { p: 1, r: "以前用的合约", x: 1 },
+    "0x8a4033400ba52622f2676a8b56a007cce9afdfcd": { p: 1, r: "建合约的钱包" },
+    "0x300903b9b403bede7309a882d15c25b70cb0a9b4": { p: 2, r: "合约", x: 1, k: 1 },
+    "0xdac1f9865cd6f3a713edbc64b769d6996d6b1ef0": { p: 2, r: "建合约的钱包" }
+  };
+  var POOLN = { "0xc75b6dbbd393cbca0f8da76eae532e0a9d7d11da": "LGNS/USDT 池子" }; // 第三方程序转手卖币的池子（不在官方名单里，2026-11-29 链上核过）；官方名单里的池子用官方的名字
+  function lc(z) { return String(z && z.hash !== undefined ? z.hash : z || "").toLowerCase(); }
+  function tag3p(txt, auto) { return ' <i class="sc-3p' + (auto ? " auto" : "") + '">' + txt + "</i>"; }
+  function tpTag(a, role) { var p = TP[lc(a)]; return p ? tag3p("第三方程序" + (role ? " · " + p.r : "")) : tag3p("第三方合约", 1); } // 地址后面的灰牌：名单里的写「第三方程序」（role 为真时带上角色）；名单外自动认出来的写虚线「第三方合约」
+  var ERC20_SEL = { "0x095ea7b3": 1, "0x39509351": 1, "0xa9059cbb": 1, "0x23b872dd": 1, "0xd505accf": 1 }; // 代币的授权、转账（比如客户授权 fLGNS 失败）：不算第三方合约的指令
+  function tpHint(t) { // 这笔交易是不是第三方程序 / 第三方合约发的：{ p: 程序号（名单外是 0）, otc: 指令里有没有本站 OTC 托管合约的地址 }；都不是 → null
+    var to = lc(t && t.to); if (!to) return null;
+    var raw = String(t.raw_input || "").toLowerCase(), otc = Object.keys(OTC_M).some(function (x) { return raw.indexOf(x.slice(2)) > 9; });
+    if (TP[to] && (TP[to].x || TP[to].k)) return { p: TP[to].p, otc: otc };
+    if (!otc || !t.to.is_contract || t.to.proxy_type === "eip7702" || TP[to] || KNOWN[to] || REG[to] || OFFICIAL[to] || OTC_M[to] || FLAG[to] || FAKE[to] || C.sweep[to] || ERC20_SEL[raw.slice(0, 10)]) return null;
+    return { p: 0, otc: true };
+  }
+  function tpWhy(t, short) { // 第三方程序 / 第三方合约没成功的那一笔：直接说原因，不再去节点模拟（以前一页几十次 RPC，还会露出 0x938d2ee5 这种代码）
+    var th = t && failed(t) ? tpHint(t) : null; if (!th) return "";
+    if (th.p === 1 && th.otc) return short ? "被它自己的合约退回" : "被它自己的合约退回了。它常让几个钱包同时发同一个指令，只有一个能成交，其余的就这样退回，只花它自己的 Gas"; // 程序 1 冲本站挂单的：链上看到的规律（同一区块几个钱包发同一个指令）
+    if (th.p) return short ? "被它自己的合约退回" : "被它自己的合约退回了，只花它自己的 Gas";
+    return short ? "没成交，被退回了" : "这笔没成交，被退回了。它的指令里写着本站 OTC 托管合约的地址，看起来是想吃单"; // 名单外的：不说是谁退回的（没核对过）
+  }
+  // 一笔成功的交易：是不是第三方程序（名单里的）/ 第三方合约（名单外的）在本站 OTC 吃单 → 交易页的一句话、灰框和依据要用的数；不是就 null
+  //   托管合约 fill：吃单方把挂单人要的币直接付给挂单人；托管合约把挂单里的币（扣 1% 手续费）放给吃单方，手续费进本站收款钱包（contracts/AilgnsOtcEscrow.sol:77-98）
+  function tpOf(t, tt) {
+    if (!t || failed(t)) return null;
+    var th = tpHint(t), p = th ? th.p : 0, to = lc(t.to), DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
+    if (!th && (!to || !t.to.is_contract || t.to.proxy_type === "eip7702" || TP[to] || KNOWN[to] || REG[to] || OFFICIAL[to] || OTC_M[to] || FLAG[to] || FAKE[to] || C.sweep[to])) return null;
+    tt = tt || [];
+    var tok = function (x) { return lc(x.token && (x.token.address_hash || x.token.address)); };
+    var val = function (x) { var d = Number(x.total && x.total.decimals || 18); return x.total && x.total.value ? big(x.total.value, d) : 0; };
+    var rel = tt.filter(function (x) { return OTC_M[lc(x.from)] && !TEAM[lc(x.to)]; }); // 托管合约放给吃单方的
+    if (!rel.length) return p > 0 ? { p: p, n: 0 } : null; // 名单里的程序做别的事（没在本站吃单）：只说它是谁，不说成交
+    var otc = lc(rel[0].from), m = OTC_M[otc], taker = lc(rel[0].to), relTok = tok(rel[0]), sell = relTok !== DAI; // 放出来的是币 → 吃的是卖单（第三方买币）
+    if (p === 0 && rel.some(function (x) { return x.to && x.to.proxy_type === "eip7702"; })) return null; // 吃单方是普通人的 7702 智能钱包：不算第三方合约
+    var fee = tt.filter(function (x) { return lc(x.from) === otc && TEAM[lc(x.to)] && tok(x) === relTok; });
+    var back = {}; tt.forEach(function (x) { if (lc(x.to) === taker) back[lc(x.from)] = 1; }); // 给吃单方转过东西的：托管合约、池子
+    var pays = tt.filter(function (x) { return lc(x.from) === taker && !back[lc(x.to)] && !OTC_M[lc(x.to)]; }); // 吃单方直接付给挂单人的
+    if (!pays.length || (p === 0 && !(rel[0].to && rel[0].to.is_contract))) return p > 0 ? { p: p, n: 0 } : null; // 吃单方没在同一笔里付钱给挂单人：不是成交（撤单、过期退回）；名单外的吃单方还得是合约
+    var sum = function (l, pred) { return l.filter(pred).reduce(function (s, x) { return s + val(x); }, 0); };
+    var isDai = function (x) { return tok(x) === DAI; }, notDai = function (x) { return tok(x) !== DAI; };
+    var coin = sell ? sum(rel, notDai) + sum(fee, notDai) : sum(pays, notDai), dai = sell ? sum(pays, isDai) : sum(rel, isDai);
+    var dex = tt.filter(function (x) { return sell ? lc(x.from) === taker && back[lc(x.to)] && !OTC_M[lc(x.to)] && tok(x) === relTok : lc(x.to) === taker && !OTC_M[lc(x.from)] && notDai(x) && x.from && x.from.is_contract; })[0];
+    var pool = dex ? lc(sell ? dex.to : dex.from) : "";
+    var nm = p > 0 ? "第三方程序" : "第三方合约";
+    var one = "<b>在本站 " + esc(m.sym) + " OTC 成交</b>：" + nm + (sell ? "买下 " + fmtN(coin, m.sym) + (dai > 0 ? "，付给挂单人 " + fmtN(dai, "DAI") : "") : "卖给挂单人 " + fmtN(coin, m.sym) + (dai > 0 ? "，收到 " + fmtN(dai, "DAI") : "")) + (rel.length > 1 ? "（一共 " + rel.length + " 张挂单）" : "");
+    return { p: p, n: rel.length, sell: sell, sym: m.sym, taker: taker, coin: coin, dai: dai, pool: pool, one: one };
+  }
+  function tpLink(z) { return '<a href="#/scan/' + z + '">' + who0(z) + "</a>"; }
+  function tpSrc(reg) { return '<span class="sc-3ps">来源：本站查 Anubis 链上记录得出' + (reg ? " · 名单 2026-11-29 核对" : "") + ' · 看法不对？<a href="#/feedback">发工单告诉我们</a></span>'; }
+  var TP_WHY = { // 名单里存的依据（写明日期；会过时的数字不写）
+    1: ["接指令的合约 " + "0x4e2b5452d32d9b3d887d86f9fd91ce8450d79bcc" + "（11/25 14:20 建）、钱包合约 " + "0x7a2822ecc2338cd56ed7f28dc1bd29edb8f75221" + "（11/24 01:55 建）和以前用的合约 " + "0x27fbfb1fe594113a00acd0ab9d0a5f7d40d3cbc6" + "（11/25 03:02 建），都是钱包 " + "0x8a4033400ba52622f2676a8b56a007cce9afdfcd" + " 建的，源码都没有公开。",
+      "接指令的合约 " + "0x4e2b5452d32d9b3d887d86f9fd91ce8450d79bcc" + " 只接受它自己名单里的钱包调用，用别的钱包调用会被它拒绝（本站 11/29 模拟过）。"],
+    2: ["合约 " + "0x300903b9b403bede7309a882d15c25b70cb0a9b4" + " 是钱包 " + "0xdac1f9865cd6f3a713edbc64b769d6996d6b1ef0" + " 在 11/15 00:42 建的，源码没有公开。"]
+  };
+  function tpWhyHtml(p) { return (TP_WHY[p] || []).map(function (s) { return s.replace(/0x[0-9a-f]{40}/g, function (z) { return tpLink(z); }); }); }
+  function tpBox(t, tp, tf) { // 交易页：第三方程序 / 第三方合约的灰框（替换橙色「未知合约」）+ 点开看依据。tp：成功那一笔的 tpOf；tf：没成功那一笔的 tpHint
+    var reg = tp ? tp.p > 0 : !!(tf && tf.p > 0), P = reg ? (tp ? tp.p : tf.p) : 0, sym = tp && tp.sym ? esc(tp.sym) : "";
+    var main = !reg ? "<b>第三方合约</b>：这笔交易用的合约不是本站的，也不在官方合约名单里，本站还没核对过它是谁的。" : tp && tp.n ? "<b>第三方程序</b>：发起这笔交易的是第三方的自动交易程序，不是本站的，也不在官方合约名单里。" : "<b>第三方程序</b>：这笔交易的对象是第三方自动交易程序的合约，不是本站的，也不在官方合约名单里。";
+    if (tp && tp.n) main += tp.sell ? "它在本站 OTC 按挂单价买下了这部分 " + sym + "，挂单人的 DAI 已经到账，挂单人不用做任何事。" : "它在本站 OTC 按挂单价把 " + fmtN(tp.coin, tp.sym) + " 卖给了挂单人，挂单人买到的币已经到账，挂单人不用做任何事。";
+    else if (tf) main += "这笔没成交，没有动任何人的币。";
+    else main += "这笔没有在本站 OTC 成交。";
+    if (!reg) main += "不认识它，就别给它授权。";
+    var why = [];
+    if (tp && tp.n) why.push("这笔交易里，本站 " + sym + " OTC 托管合约记了 " + tp.n + " 次成交：挂单里的 " + (tp.sell ? sym : "DAI") + " 放给了合约 " + tpLink(tp.taker) + (tp.sell ? "，挂单人收到了它付的 DAI。" : "，挂单人收到了它付的 " + sym + "。"));
+    if (P) why = why.concat(tpWhyHtml(P));
+    else why.push("这个合约不在本站名单、官方名单里，也不在本站核对过的第三方程序名单里。");
+    if (tp && tp.pool) why.push((tp.sell ? "它买到的 " + sym + " 在同一笔交易里被卖进了 " : "卖给挂单人的 " + sym + " 是在同一笔交易里从 ") + (OFFICIAL[tp.pool] ? "官方 " + esc(OFFICIAL[tp.pool]) : POOLN[tp.pool] || "DEX 池子") + " " + tpLink(tp.pool) + (tp.sell ? "。" : " 买来的。"));
+    return '<div class="sc-unk tp"><p>' + main + '</p><details class="sc-3pd"><summary>依据（' + why.length + " 条）</summary><ul>" + why.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ul>" + tpSrc(reg) + "</details></div>";
+  }
+  function tpCard(a) { // 第三方程序的地址页：最上面一张说明卡（站长定的白居易原则：先说它是什么、和你有什么关系）。地址直接拼进句子（翻译按代码里的原文一段一段对，不能用占位符）
+    var p = TP[a], W1 = "0x7a2822ecc2338cd56ed7f28dc1bd29edb8f75221", X1 = "0x4e2b5452d32d9b3d887d86f9fd91ce8450d79bcc", X0 = "0x27fbfb1fe594113a00acd0ab9d0a5f7d40d3cbc6", X2 = "0x300903b9b403bede7309a882d15c25b70cb0a9b4", ps = [];
+    if (a === X1) ps = ["这是一个<b>第三方自动交易程序</b>接指令的合约，不是本站的，也不在官方合约名单里。它的钱包们把指令发到这里，再由它的钱包合约 " + tpLink(W1) + " 去本站 OTC 吃单，买到的币在同一笔交易里卖进 DEX 池子。它也在别的市场和 DEX 池子之间买卖，那些和本站无关。", "下面的流水里有很多「没成功」：它常让几个钱包同时发同一个指令，只有一个能成交，其余的被它自己的合约退回，只花它自己的 Gas。"];
+    else if (a === W1) ps = ["这是一个<b>第三方自动交易程序</b>的钱包合约，它的钱和买到的币都先到这里。它不是本站的，也不在官方合约名单里。它在本站 OTC 吃单时从这里付钱，买到的币在同一笔交易里卖进 DEX 池子。它也在别的市场和 DEX 池子之间买卖，那些和本站无关。", "下面流水里那些「收到 … DAI」「收到 … USDT」，大多是它在 DEX 池子卖币换回的钱，不是谁转给它的。"];
+    else if (a === X0) ps = ["这是同一个<b>第三方自动交易程序</b>以前用的接指令的合约（11/25 03:02 建），后来换成了 " + tpLink(X1) + "。它不是本站的，也不在官方合约名单里。"];
+    else if (a === X2) ps = ["这是另一个<b>第三方自动交易程序</b>的合约，不是本站的，也不在官方合约名单里，和 " + tpLink(X1) + " 那个程序是不同的钱包建的。很多个钱包轮流给它发指令，它在本站 OTC 吃单后，在同一笔交易里把币卖进 DEX 池子。"];
+    else if (p.p === 1) ps = ["这个钱包建了一个<b>第三方自动交易程序</b>：接指令的合约 " + tpLink(X1) + "、钱包合约 " + tpLink(W1) + "，还有以前用的合约 " + tpLink(X0) + "。它不是本站的钱包。"];
+    else ps = ["这个钱包建了<b>第三方自动交易程序</b>的合约 " + tpLink(X2) + "，它不是本站的钱包。"];
+    var why = tpWhyHtml(p.p).concat(p.k || p.x ? ["它在本站吃单走的是本站 OTC 托管合约：托管合约按挂单价算钱，每一笔都在交易页上能逐笔看到。"] : []);
+    return '<section class="card sc-3pc"><h2>第三方程序 · ' + esc(p.r) + "</h2>" + ps.map(function (x, i) { return "<p" + (i ? ' class="muted"' : "") + ">" + x + "</p>"; }).join("") + '<details class="sc-3pd"><summary>依据（' + why.length + " 条）</summary><ul>" + why.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" + tpSrc(1) + "</details></section>";
+  }
+  function tpSender(a, items) { // 发指令的钱包（不登记）：账本第一页里有 3 笔以上发给名单里接指令的合约，就在余额卡下面说一声；成交过才挂牌
+    if (TP[a] || !items || !items.length) return;
+    var ex = null, n = 0, ok = 0;
+    items.forEach(function (t) { var z = lc(t.to); if (TP[z] && TP[z].x && lc(t.from) === a) { n++; ex = ex || z; if (!failed(t)) ok++; } });
+    if (n < 3) return;
+    var bc = document.querySelector("#sc-out .sc-balc") || document.querySelector(".sc-balc"); if (!bc || bc.querySelector(".sc-3pw")) return;
+    var role = TP[ex].r;
+    bc.insertAdjacentHTML("beforeend", '<p class="sc-3pw">' + (ok ? tag3p("第三方程序 · 发指令的钱包").slice(1) + " 这个钱包在替第三方程序发指令：最近 " + items.length + " 笔交易里，" + n + " 笔是发给它的" + role + " " + tpLink(ex) + " 的（成交 " + ok + " 笔）。" + (TP[ex].wl ? "那个合约只接受它自己名单里的钱包调用，这个钱包的指令成交过，说明它在名单里。" : "") + "它不是本站的钱包。" : "这个钱包最近 " + items.length + " 笔交易里，" + n + " 笔是发给第三方程序的" + role + " " + tpLink(ex) + " 的（都没成交）。") + "</p>");
+    fillNames(bc);
+  }
   KNOWN["0xdcc5354175d60ffc8364e71e792fcd66366f00fe"] = "OTC 自动撮合合约";
   KNOWN["0xf09b0cd8bd6ed6fa528284f53fc8e9df753b62de"] = "🏆 OTC 商户奖金池"; // 站长 2026-11-15：手续费周榜的奖金钱包，账本里统一叫这个名字
   KNOWN["0x6ec474047a6c12d0cab53855a990c1c8b3996c20"] = "OTC 批量扫单合约";
@@ -522,6 +626,8 @@
   KNOWN[C.pool] = "预言家奖池钱包";
   C.fast = "0x8610bf581b1c10cb7d372f93b8cdcde382a7c1d1"; KNOWN[C.fast] = "⚡ 极速预言家奖池"; /* 站长 2026-11-14：这个地址在账本里标成「极速预言家奖池」 */
   var who = function (a) { return a ? '<span data-a="' + a + '" class="lg-who">' + (KNOWN[a.toLowerCase()] || A.short(a)) + "</span>" : ""; };
+  var who0 = who; // 不挂牌的原样（交易页「对象」那一格、依据里自己挂带角色的牌）
+  who = function (a) { return who0(a) + (a && TP[String(a).toLowerCase()] ? tpTag(a) : ""); }; // 第三方程序的地址后面挂灰牌，全站账本的句子都带上；牌子在名字外面，换名字时冲不掉
   var nftTag = function (m) { return m && m.nft ? '<b data-nft="' + m.nft.tld + ":" + m.nft.id + '">🌐 域名</b>' : ""; };
   function bj(ts) { var d = new Date(new Date(ts).getTime() + 8 * 3600e3); return (d.getUTCMonth() + 1) + "/" + String(d.getUTCDate()).padStart(2, "0") + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
   // 一笔交易里和「我」有关的币怎么动：进 / 出、币种、数量、对方
@@ -544,10 +650,10 @@
   var pxFee = function (dai, coin, buy) {
     if (!(coin > 0)) return "";
     var real = dai / coin;
-    return "，对方挂单价 " + (buy ? real * 0.99 : real / 0.99).toFixed(3) +
-      '<br><small class="muted">' + (buy ? "吃单方付 1% 手续费（从买到的币里扣），算下来每枚合 " : "吃单方付 1% 手续费（从收到的 DAI 里扣），算下来每枚合 ") + real.toFixed(3) + "；挂单方不付手续费。</small>";
+    return "，对方挂单价 " + px3(buy ? real * 0.99 : real / 0.99) +
+      '<br><small class="muted">' + (buy ? "吃单方付 1% 手续费（从买到的币里扣），算下来每枚合 " : "吃单方付 1% 手续费（从收到的 DAI 里扣），算下来每枚合 ") + px3(real) + "；挂单方不付手续费。</small>";
   };
-  var pxAvg = function (dai, coin, buy) { return coin > 0 ? "，均价 " + (dai / coin).toFixed(3) + "（已" + (buy ? "含" : "扣") + " 1% 手续费）" : ""; };
+  var pxAvg = function (dai, coin, buy) { return coin > 0 ? "，均价 " + px3(dai / coin) + "（已" + (buy ? "含" : "扣") + " 1% 手续费）" : ""; };
   // 链上留言：0 元交易，data = utf8("ailgns-msg:" + 文字)
   var MSG_PREFIX = "ailgns-msg:", GUESS_PREFIX = "ailgns-oracle-guess:", ANCHOR_PREFIX = "ailgns-oracle:";
   function decodeMsg(input) {
@@ -600,6 +706,10 @@
     var nftIn = ms.filter(function (m) { return m.nft && m.dir === "in"; })[0], nftOut = ms.filter(function (m) { return m.nft && m.dir === "out"; })[0];
     var daiIn = sumOf(ms, "in", "DAI"), daiOut = sumOf(ms, "out", "DAI");
     var coinIn = ms.filter(function (m) { return m.dir === "in" && !m.nft && m.sym !== "DAI"; })[0], coinOut = ms.filter(function (m) { return m.dir === "out" && !m.nft && m.sym !== "DAI"; })[0];
+    var tfh = t && !ok ? tpHint(t) : null; // 第三方程序 / 第三方合约没成功：冲本站挂单的写「没吃到单」，别的写「和本站挂单无关」
+    if (tfh) return { ico: "❌", text: (tfh.p ? "第三方程序" : "第三方合约") + (tfh.otc ? "这次<b>没吃到单</b>（币没动" : "这次的操作<b>没成功</b>，和本站挂单无关（币没动") + gasFeeTxt(t) + "）" + (t.hash ? '<br><span class="lg-why" data-h="' + esc(t.hash) + '">原因：查询中…</span>' : "") };
+    // 给自己发的 0 金额交易（不动钱）：第三方程序的钱包出手前常这样发一笔；以前写成「与其他平台的合约交互」
+    if (t && ok && to && to === lc(t.from) && !Number(t.value || 0) && (!t.raw_input || t.raw_input === "0x") && !ms.length) return { ico: "↻", text: "给自己发了一笔 0 金额的交易（不动钱）" };
     if (t && !ok) return { ico: "❌", text: (METHODS[sel] || TRIED[sel] ? "<b>" + (METHODS[sel] || TRIED[sel]) + "</b>没成功" : "这笔操作<b>没成功</b>") + "（币没动" + gasFeeTxt(t) + "）" + (t.hash ? '<br><span class="lg-why" data-h="' + esc(t.hash) + '">原因：查询中…</span>' : "") };
     // 🔮 预言家存证：客户自己写上链的预测 / 奖池钱包封卷后写的全期指纹
     var rawIn = t && t.raw_input && t.raw_input.length > 2 ? (function () { try { return decodeURIComponent(t.raw_input.slice(2).replace(/(..)/g, "%$1")); } catch (e) { return ""; } })() : "";
@@ -613,7 +723,7 @@
     // 合约里吃单的人把钱直接付给挂单人，所以以前这些都只显示成「收到 … 来自 …」
     if (!t && !nftIn && !nftOut) {
       var msel = (row.tr && row.tr[0] && row.tr[0].method) || "", FILLSEL = { "0x6fe4a448": 1, "0x934a9456": 1, "0xdb4361f1": 1, "0x9688b6ba": 1 };
-      var viaBot = ms.some(function (m) { return C.sweep[m.other]; }), isFill = !!FILLSEL[msel] || viaBot;
+      var viaBot = ms.some(function (m) { return C.sweep[m.other]; }), isFill = !!FILLSEL[msel] || viaBot || ms.some(function (m) { return TP[m.other] && TP[m.other].k; }); // 钱是名单里的第三方程序付的：它在本站 OTC 吃了我的单
       var inOtc = ms.filter(function (m) { return m.dir === "in" && C.otc[m.other]; })[0], feeTxt = inOtc && TEAM[a] ? "，另收手续费 " + fmtN(inOtc.v, inOtc.sym) : "";
       // 对方用「一键扫单」吃我的单：钱是扫单合约转过来的，看不出是谁（站长 2026-11-25：「扫单这边看不到买家钱包」）。
       //   先写「对方一键扫单」，页面画完再去查这笔交易是谁发的，补成「买家 / 卖家 某某（一键扫单）」，见 sweepFill
@@ -805,7 +915,7 @@
       o.fills = []; o.closed = null;
       ls.forEach(function (l) {
         var t0 = String(l.topics[0]).toLowerCase(), w = wds(l.data), h = String(l.transactionHash).toLowerCase(), ts = Number(l.timeStamp || 0) * 1000;
-        if (t0 === OTC_EV.filled) o.fills.push({ h: h, ts: ts, amt: BigInt("0x" + w[0]), paid: BigInt("0x" + w[1]), left: BigInt("0x" + w[3]) });
+        if (t0 === OTC_EV.filled) o.fills.push({ h: h, ts: ts, tk: "0x" + String((l.topics || [])[2] || "").slice(-40).toLowerCase(), amt: BigInt("0x" + w[0]), paid: BigInt("0x" + w[1]), left: BigInt("0x" + w[3]) });
         else if (t0 === OTC_EV.closed) o.closed = { h: h, ts: ts, back: BigInt("0x" + w[0]), exp: !!w[1] && w[1].slice(-1) === "1" };
       });
       return o;
@@ -830,13 +940,20 @@
       ? (s.all ? "✅ <b>已全部卖出</b> " + half(s.coin) : "已卖出 <b>" + fmtA(s.coin) + "</b> / " + half(s.give)) + "，一共收到 <b>" + d2(s.dai) + " DAI</b>"
       : (s.all ? "✅ <b>已全部买到</b> " + half(s.coin) : "已买到 <b>" + fmtA(s.coin) + " " + cs + "</b>") + "，一共花了 <b>" + d2(s.dai) + " DAI</b>" + (s.all ? "" : "（挂了 " + d2(s.give) + " DAI）");
     var tail = s.all ? "" : s.open ? " · 还剩 " + (o.sell ? half(s.left) : d2(s.left) + " DAI") + " 在挂" : o.closed ? " · 剩下的 " + (o.sell ? half(s.back) : d2(s.back) + " DAI") + (o.closed.exp ? " 到期" : " 撤单") + "退回了" : " · 已到期，剩下的等退回";
-    return head + "（均价 " + s.px.toFixed(3) + "）" + tail;
+    return head + "（均价 " + px3(s.px) + "）" + tail;
   }
-  function ordFills(o, s) { // 每一笔成交（订单详情里的明细）
+  function px3(v) { return v >= 1 ? v.toFixed(3) : String(Number(v.toPrecision(3))); } // 单价：1 以下留 3 位有效数字（0.0654 以前显示成 0.065）
+  function ordFillRows(o, s) { // 每一笔成交（订单详情里的明细），第三行写吃单方是谁（站长 2026-11-29：以前写死「不同的买家各吃了一部分」，其实常是同一个程序吃了好几笔）
     return o.fills.map(function (f, i) {
-      var c = big(o.sell ? f.amt : f.paid, o.sell ? s.gd : s.pd), d = big(o.sell ? f.paid : f.amt, o.sell ? s.pd : s.gd);
-      return '<a class="lg-of" href="#/scan/' + f.h + '"><span>' + (i + 1) + ". " + (f.ts ? bj(f.ts) : "") + "</span><span>" + (o.sell ? "卖出 " : "买到 ") + fmtA(c) + " " + esc(s.sym) + (o.sell ? " → 收到 <b>" : " · 花了 <b>") + d2(d) + " DAI</b></span><i>›</i></a>";
-    }).join("");
+      var c = big(o.sell ? f.amt : f.paid, o.sell ? s.gd : s.pd), d = big(o.sell ? f.paid : f.amt, o.sell ? s.pd : s.gd), x = /^0x[0-9a-f]{40}$/.test(f.tk || "") ? f.tk : "";
+      var by = x ? '<small class="lg-ofby">' + (o.sell ? "买家 " : "卖家 ") + (C.sweep[x] ? (/撮合/.test(KNOWN[x] || "") ? "自动撮合" : "一键扫单") : who(x)) + "</small>" : "";
+      return '<a class="lg-of" href="#/scan/' + f.h + '"><span>' + (i + 1) + ". " + (f.ts ? bj(f.ts) : "") + "</span><span>" + (o.sell ? "卖出 " : "买到 ") + fmtA(c) + " " + esc(s.sym) + (o.sell ? " → 收到 <b>" : " · 花了 <b>") + d2(d) + " DAI</b>" + by + "</span><i>›</i></a>";
+    });
+  }
+  function ordFills(o, s, cur) { // cur：交易页上「就是这一笔」。多于 6 笔先露 5 笔（这一笔一定露出来），其余点「再看 N 笔」
+    var rows = ordFillRows(o, s), hid = 0;
+    if (!cur || rows.length <= 6) return rows.join("");
+    return rows.map(function (r, i) { if (i < 5 || o.fills[i].h === cur) return r; hid++; return r.replace('<a class="lg-of"', '<a class="lg-of" hidden'); }).join("") + (hid ? '<button type="button" class="lg-ofm">再看 ' + hid + " 笔 ▾</button>" : "");
   }
   function ordPaint(box, o) { // 账本里：挂单那一行写上结果；属于这张单的成交行收进来
     var row = box.querySelector('.lg-row[data-h="' + o.h + '"]'); if (!row || !o.fills) return;
@@ -850,6 +967,7 @@
     var el = document.createElement("div"); el.className = "lg-ord";
     el.innerHTML = "<div>" + ordLine(o, s) + "</div>" + (s.n ? '<button type="button" class="lg-ofb">' + (s.n > 1 ? "分 " + s.n + " 笔成交 · 看明细 ▾" : "看成交明细 ▾") + '</button><div class="lg-ofl" hidden>' + ordFills(o, s) + "</div>" : "");
     (row.querySelector(".lg-main") || row).appendChild(el);
+    fillNames(el); // 每一笔的买家 / 卖家换成名字
     var b = el.querySelector(".lg-ofb"); if (b) b.onclick = function () { var l = el.querySelector(".lg-ofl"); l.hidden = !l.hidden; b.textContent = l.hidden ? (s.n > 1 ? "分 " + s.n + " 笔成交 · 看明细 ▾" : "看成交明细 ▾") : "收起 ▴"; };
     o.fills.forEach(function (f) { if (f.h === o.h) return; box.querySelectorAll('.lg-row[data-h="' + f.h + '"]').forEach(function (r) { r.classList.add("lg-grp"); }); }); // 成交行收进挂单那一行
   }
@@ -875,16 +993,20 @@
     var slot = document.createElement("div"); slot.className = "lg-odet";
     var one = out.querySelector(".lg-one"); if (!one) return; one.parentNode.insertBefore(slot, one.nextSibling);
     var show = function (o, me) { // me：这笔交易就是挂单本身；否则是这张单的其中一笔成交
-      var s = ordSum(o), what = (o.sell ? "挂单卖出 " + fmtA(s.give) + " " + esc(s.sym) : "挂单买入 " + fmtA(s.want) + " " + esc(s.sym) + "（锁了 " + d2(s.give) + " DAI）") + " · 单价 " + s.ask.toFixed(3);
+      var s = ordSum(o), what = (o.sell ? "挂单卖出 " + fmtA(s.give) + " " + esc(s.sym) : "挂单买入 " + fmtA(s.want) + " " + esc(s.sym) + "（锁了 " + d2(s.give) + " DAI）") + " · 单价 " + px3(s.ask);
       return '<div class="lg-ordc"><h3 class="lg-h3">📦 ' + (me ? "这张挂单后来怎么样了" : "这笔成交属于挂单 #" + esc(o.id)) + '</h3><p class="muted">' + what + (o.ts ? " · " + bj(o.ts) + " 挂出" : "") + (me ? "" : ' · <a href="#/scan/' + o.h + '">看整张单 ›</a>') + "</p>" +
-        '<p class="lg-ordl">' + ordLine(o, s) + "</p>" + (s.n ? '<div class="lg-ofl">' + (s.n > 1 ? '<p class="muted">被分成 ' + s.n + " 笔成交（不同的买家各吃了一部分）：</p>" : "") + ordFills(o, s) + "</div>" : "") + "</div>";
+        '<p class="lg-ordl">' + ordLine(o, s) + "</p>" + (s.n ? '<div class="lg-ofl">' + (s.n > 1 ? '<p class="muted">被分成 ' + s.n + " 笔成交，" + (o.sell ? "买家" : "卖家") + "写在每一笔下面：</p>" : "") + ordFills(o, s, me ? "" : String(h).toLowerCase()) + "</div>" : "") + "</div>";
     };
     if (OTC_M[to] && from) { // 可能就是挂单本身
       ordersOf(to, from).then(function (os) {
         var o = os.filter(function (x) { return x.h === String(h).toLowerCase(); })[0]; if (!o) return fillSide();
-        return ordEvents(o).then(function () { slot.innerHTML = show(o, true); });
+        return ordEvents(o).then(function () { slot.innerHTML = show(o, true); ofDone(); });
       }).catch(function () {});
     } else fillSide();
+    function ofDone() { // 画完：买家换成名字；「再看 N 笔」点开
+      fillNames(slot);
+      slot.querySelectorAll(".lg-ofm").forEach(function (b) { b.onclick = function () { b.parentNode.querySelectorAll(".lg-of[hidden]").forEach(function (x) { x.hidden = false; }); b.remove(); }; });
+    }
     function fillSide() { // 一笔成交：从这笔交易的日志里找 Filled，认出是哪张单
       get("/transactions/" + h + "/logs").then(function (d) {
         var ls = (d.items || []).filter(function (l) { var ad = String(l.address && (l.address.hash || l.address) || "").toLowerCase(); return OTC_M[ad] && String((l.topics || [])[0] || "").toLowerCase() === OTC_EV.filled; }).slice(0, 3);
@@ -896,6 +1018,7 @@
           os = os.filter(Boolean);
           if (os.length) slot.innerHTML = os.map(function (o) { return show(o, false); }).join("");
           slot.querySelectorAll('.lg-of[href="#/scan/' + String(h).toLowerCase() + '"]').forEach(function (x) { x.classList.add("on"); x.querySelector("span").insertAdjacentHTML("beforeend", " · 就是这一笔"); });
+          ofDone();
         });
       }).catch(function () {});
     }
@@ -933,6 +1056,7 @@
             el.innerHTML = " <b>揭晓 " + px.toFixed(dp) + "</b>" + (best < 0.5 / sc ? ' <i class="lg-orhit">🎯 完全猜中</i>' : " · 差 " + best.toFixed(dp));
           }).catch(function () { el.textContent = ""; });
         });
+        if (first && box.id === "sc-lg") tpSender(a, x[0].items || []);
         first = false;
         var hs = document.getElementById("sc-hsum"), ht = "最近一笔 " + bj(rows[0].t); if (hs && box.id === "sc-lg" && hs.textContent !== ht) hs.textContent = ht;
         if (box.id === "sc-lg") clipLg(box);
@@ -1221,7 +1345,7 @@
         var k = kind(x), tok = C.tokens[x.tok] || (OFFICIAL[x.tok] ? OFFICIAL[x.tok].replace(/ 代币$/, "").replace(/ 池子$/, " 的 LP") : "") || x.name || short(x.tok);
         var our = !!OURS[x.sp], off = !!OFFICIAL[x.sp];
         /* 站长 2026-11-25：「官方合约也标记一下，其它标记未知合约，风险合约要警示出来」→ 四种标签：本站（绿）/ 官方（紫）/ 未知（橙）/ 风险（红，目前 = 被客户报案的地址） */
-        var who2 = k === 0 ? '<b class="sc-aptag bad">🚨 风险合约 · ' + (FAKE[x.sp] ? "假币 / 仿冒" : "被客户报案") + "</b>" : our ? '<b class="sc-apsafe">✅ 本站合约 · 安全</b>' + (KNOWN[x.sp] ? " " + KNOWN[x.sp] : "") : off ? '<b class="sc-aptag off">🏛 官方合约</b> ' + esc(OFFICIAL[x.sp]) : KNOWN[x.sp] ? "<b>" + KNOWN[x.sp] + "</b>" : REG[x.sp] ? "<b>已登记的合约</b>" : '<b class="sc-aptag unk">❓ 未知合约</b>';
+        var who2 = k === 0 ? '<b class="sc-aptag bad">🚨 风险合约 · ' + (FAKE[x.sp] ? "假币 / 仿冒" : "被客户报案") + "</b>" : our ? '<b class="sc-apsafe">✅ 本站合约 · 安全</b>' + (KNOWN[x.sp] ? " " + KNOWN[x.sp] : "") : off ? '<b class="sc-aptag off">🏛 官方合约</b> ' + esc(OFFICIAL[x.sp]) : KNOWN[x.sp] ? "<b>" + KNOWN[x.sp] + "</b>" : REG[x.sp] ? "<b>已登记的合约</b>" : '<b class="sc-aptag unk">❓ 未知合约</b>' + (TP[x.sp] ? tpTag(x.sp) : "");
         var amt2 = x.all ? "这个合约里你所有的 NFT（域名 / 卡牌）" : x.v > (1n << 200n) ? "不限数量" : "最多 " + amt(x.v.toString(), x.dec);
         return '<div class="sc-ap' + (k === 0 ? " bad" : k === 1 ? " unk" : our ? " safe" : off ? " off" : "") + '"><div class="sc-apt"><span>能动你的 <b>' + esc(tok) + "</b></span><small>" + amt2 + '</small></div><div class="sc-apw">给了 ' + who2 + ' <span class="mono muted">' + short(x.sp) + "</span></div>" +
           (me ? '<button type="button" class="' + (k < 2 ? "nm-go" : "sc-apx2") + ' sc-apx" data-apx="' + i + '">取消这个授权</button><p class="muted nm-st sc-aps"></p>' : "") + "</div>";
@@ -1371,8 +1495,8 @@
           var px = sell ? (giveLeft ? wantLeft / giveLeft : 0) : (wantLeft ? giveLeft / wantLeft : 0);
           var lockTxt = sell ? fmtA(giveLeft) + " " + m.sym : fmtA(giveLeft) + " DAI";
           out.push({ t: exp, k: k, id: oid, cancel: true, st: '<span class="sc-st ok">✅ 挂单中 · 你的 ' + lockTxt + ' 安全锁在 OTC 托管合约里，没成交随时撤回，到期自动退回</span>',
-            html: sell ? "<b>OTC 挂单卖出</b> " + fmtA(giveLeft) + " " + m.sym + "，要价 " + fmtA(wantLeft) + " DAI（单价 " + px.toFixed(3) + "）· 剩 " + leftT(exp - now) + (m.chain === "Polygon" ? " · Polygon 链" : "")
-            : "<b>OTC 挂单买入</b> " + fmtA(wantLeft) + " " + m.sym + "，锁定 " + fmtA(giveLeft) + " DAI（单价 " + px.toFixed(3) + "）· 剩 " + leftT(exp - now) + (m.chain === "Polygon" ? " · Polygon 链" : ""), href: "#/otc" + (k === "ailgns" ? "" : "/" + k), cta: "去 OTC 看 ›", ico: "📌" });
+            html: sell ? "<b>OTC 挂单卖出</b> " + fmtA(giveLeft) + " " + m.sym + "，要价 " + fmtA(wantLeft) + " DAI（单价 " + px3(px) + "）· 剩 " + leftT(exp - now) + (m.chain === "Polygon" ? " · Polygon 链" : "")
+            : "<b>OTC 挂单买入</b> " + fmtA(wantLeft) + " " + m.sym + "，锁定 " + fmtA(giveLeft) + " DAI（单价 " + px3(px) + "）· 剩 " + leftT(exp - now) + (m.chain === "Polygon" ? " · Polygon 链" : ""), href: "#/otc" + (k === "ailgns" ? "" : "/" + k), cta: "去 OTC 看 ›", ico: "📌" });
         }
       }).catch(function () {}));
     });
@@ -1576,6 +1700,7 @@
     // 站长 2026-11-17 深夜：说明里不要出现「抛售」两个字（哪怕是「不是抛售」），那个词本身会引起恐慌 → 改讲它做的正事：把买单价格拉高。它会把收来的币换回 DAI 这件事照实保留
     if (FAKE[a]) teamNote = '<section class="card sc-flag"><h2>🚫 风险提示：假 AILGNS</h2><p>' + (a === FAKE_TOKEN ? '这个币叫「AILGNS / 新 AILGNS」，但它<b>不是真的 AiLGNS</b>，全链只有几个地址持有。真的 AiLGNS 合约是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb。' : '这个地址和「假 AILGNS」有关：有人仿冒本站做了一个「AiLGNS OTC 担保交易」页面，卖的是假币，买家付的 DAI 直接进了对方钱包。技术人员已经在链上逐个核对过。') + '</p><p>它不是本站的合约或钱包。请不要向它付款、不要给它授权；本站只有 ailgns.dev 这一个正式网址。</p><p class="muted">官方不会主动私聊你，不会索要助记词、私钥。</p></section>';
     if (FLAG[a]) teamNote = '<section class="card sc-flag"><h2>⚠️ 风险提示：涉嫌盗号钱包</h2><p>有客户报案：2026 年 11 月 22 日被冒充客服的骗子骗走助记词，钱包里的创世域名被转到了这个地址。技术人员已经逐笔核对过链上记录。</p><p>本站域名市场已不再展示这个地址的挂单。请不要和它交易。</p><p class="muted">官方不会主动私聊你，不会索要助记词、私钥。凡是私聊你的「客服」都是骗子。</p></section>';
+    if (TP[a]) teamNote = tpCard(a);
     if (A.BOT && a === A.BOT && !isMe(a)) teamNote = '<section class="card"><h2>🤖 官方做市机器人</h2><p>这是团队的<b>做市机器人</b>，全天在本站 OTC 挂买单。它做的事只有一件：<b>把买单的价格拉高</b>，一直挂在紧贴官方 DEX 实际到手价的位置，让想卖 AiLGNS 的朋友随时有人接、卖得上价。</p>' +
       '<p>有它在，盘口上的最高买价比以前高出一截，而且全天不断档。</p>' +
       '<p class="muted">它是这样循环的：挂买单 → 有客户卖给它 → 把收到的币换回 DAI → 接着挂下一张买单。它自己不囤币，买进多少、换出多少，下面每一笔都能对上。</p><p>团队会继续努力，把买单的价格挂得更高、更稳。</p></section>';
@@ -1604,6 +1729,7 @@
     S.appr = '<section class="card" id="sc-apc"><div class="card-head"><h2>🔑 授权检查</h2><span class="muted">谁能动这个钱包的币</span></div>' +
       '<p class="muted">「授权」就是允许某个合约从这个钱包里扣币。用不着的、不认识的，建议取消。取消不收费，只花一点链上 Gas。</p>' +
       '<button type="button" class="ghost sc-apgo" id="sc-apgo">🔍 查一下这个钱包的授权</button><div id="sc-apl"></div></section>';
+    if (TP[a]) S.msg = ""; // 第三方程序的地址：不显示留言卡
     out.innerHTML = ["head", "pledge", "bal", "cards", "pays", "pos", "appr", "hist", "names", "msg"].filter(function (k) { return S[k]; }).map(function (k) { return S[k]; }).join("");
     apprBind(a);
     // 📍 这个钱包最近从哪里连过网站：只有浏览器里存着站长口令（登录过工单后台）才去查、才显示；客户看不到这张卡（/api/geo 没口令一律拒绝）
@@ -1641,7 +1767,7 @@
     nameOf(a).then(function (primary) {
       if (!el("sc-who")) return;
       if (A.credOf) A.credOf(a).then(function (c) {
-        var bc = out.querySelector(".sc-balc .card-head"); if (!bc || KNOWN[a]) return;
+        var bc = out.querySelector(".sc-balc .card-head"); if (!bc || KNOWN[a] || TP[a]) return;
         bc.insertAdjacentHTML("afterend", '<p class="sc-cred"><i class="cred cred' + c.lv + '">' + c.name + '</i> ' + (c.wk ? '上周本站 OTC 成交 <b>' + c.wk.vol.toLocaleString("en-US") + ' DAI</b> · ' + c.wk.n + ' 笔 · 排第 <b>' + c.wk.r + '</b>（共 ' + c.players + ' 人）' : '上周没有成交') + '<span class="muted"> · 累计 ' + c.vol.toLocaleString("en-US") + ' DAI · 牌子按上周名次评，每周一轮换，<a href="#/rank">看规则</a></span></p>');
       }).catch(function () {});
       var slot = el("sc-head-slot");
@@ -1649,7 +1775,7 @@
       if (primary && !via && slot) slot.outerHTML = '<section class="card sc-head"><h2>🌐 ' + esc(primary) + bdg + ' <small class="muted">这个钱包的名字</small></h2></section>';
       else if (bdg && slot) slot.outerHTML = '<section class="card sc-head"><h2>' + bdg + "</h2></section>";
       else if (slot) slot.remove();
-      var bc = out.querySelector(".sc-balc"); if (bc && !primary && !KNOWN[a]) bc.insertAdjacentHTML("beforeend", '<p class="muted sc-noname">这个钱包还没有名字 · <a href="#/names">花 5 DAI 起一个 →</a></p>');
+      var bc = out.querySelector(".sc-balc"); if (bc && !primary && !KNOWN[a] && !TP[a]) bc.insertAdjacentHTML("beforeend", '<p class="muted sc-noname">这个钱包还没有名字 · <a href="#/names">花 5 DAI 起一个 →</a></p>');
       if (el("sc-who")) el("sc-who").remove();
     });
     // 余额：最值钱的三种大字（AiLGNS / LGNS / DAI），折算成 DAI 合计；其它币小字列出；Gas 不单列（这条链 Gas 就是 DAI）
@@ -1710,10 +1836,17 @@
   function txView(h, out) {
     return Promise.all([get("/transactions/" + h), get("/transactions/" + h + "/token-transfers").catch(function () { return { items: [] }; })]).then(function (x) {
       var t = x[0], tt = x[1].items || [], a = (t.from && t.from.hash || "").toLowerCase(), r = translate(a, { tx: t, tr: tt, h: h, t: t.timestamp });
+      var tp = tpOf(t, tt), tf = failed(t) ? tpHint(t) : null, tz = lc(t.to), tagged = {}; // 第三方程序 / 第三方合约：成功的 tp，没成功的 tf
+      if (tp && tp.n) r = { ico: "⇄", text: tp.one };
+      var tpMark = function (z, role) { // 这笔交易里第三方的地址后面挂牌（流向里只在第一次出现时挂）
+        if (TP[z]) return tpTag(z, role);
+        if ((tp && tp.p === 0 && (z === tp.taker || z === tz)) || (tf && tf.p === 0 && z === tz)) return tag3p("第三方合约", 1);
+        return "";
+      };
       out.innerHTML = '<section class="card"><div class="card-head"><h2>🧾 这笔交易</h2></div>' +
         '<div class="lg-one"><span class="lg-ico">' + r.ico + '</span><div>' + r.text + "</div></div>" +
-        '<dl class="nm-dl"><dt>谁操作的</dt><dd>' + who(a) + "</dd><dt>时间</dt><dd>" + bj(t.timestamp) + "（北京时间）</dd><dt>状态</dt><dd>" + (!failed(t) ? (t.status === "ok" || t.result === "success" ? '<b class="nm-ok">✅ 成功</b>' : '<b class="muted">⏳ 确认中</b>') : '<b class="nm-bad">❌ 失败</b>（币没动' + gasFeeTxt(t) + '）<div class="sc-why" id="sc-why">为什么：查询中…</div>') + "</dd><dt>链上 Gas 费</dt><dd>" + amt(t.fee && t.fee.value, 18) + " DAI</dd>" +
-        (t.to && t.to.hash ? "<dt>对象</dt><dd>" + (KNOWN[t.to.hash.toLowerCase()] ? '<b class="sc-kn">' + KNOWN[t.to.hash.toLowerCase()] + "</b>" : who(t.to.hash)) + "</dd>" : "") + "</dl>" +
+        '<dl class="nm-dl"><dt>谁操作的</dt><dd>' + who(a) + (!TP[a] && TP[tz] && TP[tz].x && !failed(t) ? tag3p("第三方程序 · 发指令的钱包") : "") + "</dd><dt>时间</dt><dd>" + bj(t.timestamp) + "（北京时间）</dd><dt>状态</dt><dd>" + (!failed(t) ? (t.status === "ok" || t.result === "success" ? '<b class="nm-ok">✅ 成功</b>' : '<b class="muted">⏳ 确认中</b>') : '<b class="nm-bad">❌ 失败</b>（币没动' + gasFeeTxt(t) + '）<div class="sc-why' + (tf ? " tp" : "") + '" id="sc-why">为什么：查询中…</div>') + "</dd><dt>链上 Gas 费</dt><dd>" + amt(t.fee && t.fee.value, 18) + " DAI</dd>" +
+        (t.to && t.to.hash ? "<dt>对象</dt><dd>" + (KNOWN[t.to.hash.toLowerCase()] ? '<b class="sc-kn">' + KNOWN[t.to.hash.toLowerCase()] + "</b>" : who0(t.to.hash) + tpMark(tz, 1)) + "</dd>" : "") + "</dl>" +
         /* 站长 2026-11-25：交互的合约不是本站的、也不在官方名单里，要提醒。只说「不认识」，不说它一定有问题（我们没法替客户判断）；被报案的地址另有红字 */
         (function () {
           var z = t.to && t.to.hash ? t.to.hash.toLowerCase() : "";
@@ -1721,6 +1854,7 @@
           if (FAKE[z]) return '<p class="sc-unk bad">🚨 <b>假币 / 仿冒合约</b>：这笔交易的对象和「假 AILGNS」有关（不是本站的合约，卖的也不是真的 AiLGNS）。请不要再向它付款；给过它授权的，请到钱包页的「授权检查」里取消。</p>';
           if (FLAG[z]) return '<p class="sc-unk bad">🚨 <b>风险合约</b>：这笔交易的对象是被客户报案的地址，请不要再和它打交道；给过它授权的，请到钱包页的「授权检查」里取消。</p>';
           if (OFFICIAL[z]) return '<p class="sc-unk ok">🏛 这是<b>官方合约</b>（在官方网站公布的合约名单里）。</p>';
+          if ((tp && (tp.n || tp.p > 0)) || tf) return tpBox(t, tp, tf); // 第三方程序 / 第三方合约：灰框，不用橙色（客户不用动手）
           if (KNOWN[z] || REG[z]) return "";
           return '<p class="sc-unk">❓ <b>未知合约</b>：这笔交易打交道的合约不是本站的，也不在官方合约名单里。不认识它的话请留意：别给未知合约授权，也别在它的页面上输入助记词。</p>';
         })() +
@@ -1728,7 +1862,7 @@
           var tok = (x.token && x.token.address_hash || "").toLowerCase(), tld = tok === NAMES.ailgns ? "ailgns" : tok === NAMES.lgns ? "lgns" : "", id = x.total && x.total.token_id;
           var v = tld && id ? '<b data-nft="' + tld + ":" + id + '">🌐 域名</b>' : "<b>" + (id != null && (x.total || {}).value == null ? "1 张" : amt(x.total && x.total.value, x.total && x.total.decimals)) + " " + esc(fakeSym(x.token, x.token && x.token.symbol || "")) + (id != null && (x.total || {}).value == null ? "（#" + esc(String(id)) + "）" : "") + "</b>";
           var f =(x.from && x.from.hash || "").toLowerCase(), g = (x.to && x.to.hash || "").toLowerCase();
-          var nm = function (z) { return /^0x0+$/.test(z) ? "<b>🆕 新铸造</b>" : KNOWN[z] ? '<b class="sc-kn">' + KNOWN[z] + "</b>" : who(z); };
+          var nm = function (z) { if (/^0x0+$/.test(z)) return "<b>🆕 新铸造</b>"; if (KNOWN[z]) return '<b class="sc-kn">' + KNOWN[z] + "</b>"; var g = tagged[z] ? "" : tpMark(z); if (g) tagged[z] = 1; return who0(z) + g; };
           return "<div>" + nm(f) + ' <span class="lg-arr">→</span> ' + nm(g) + "：" + v + "</div>";
         }).join("") + "</div>" : "") +
         /* 站长 2026-11-26：「转出地址最好显示域名名称，另外对方可以手动复制地址」→ 把这笔交易涉及的地址列出来：名字（有就显示）+ 完整地址 + 复制按钮 */
@@ -1737,7 +1871,7 @@
           [a].concat(tt.map(function (x) { return (x.from && x.from.hash || "").toLowerCase(); }), tt.map(function (x) { return (x.to && x.to.hash || "").toLowerCase(); })).forEach(function (z) { if (/^0x[0-9a-f]{40}$/.test(z) && !/^0x0+$/.test(z) && !seen[z]) { seen[z] = 1; list.push(z); } });
           if (!list.length) return "";
           return '<h3 class="lg-h3">📋 相关地址</h3><div class="lg-addrs">' + list.map(function (z) {
-            return '<div><span class="lg-an">' + (KNOWN[z] ? '<b class="sc-kn">' + KNOWN[z] + "</b>" : who(z)) + '</span><code>' + z + '</code><button type="button" class="ghost lg-cp" data-cp="' + z + '">复制</button></div>';
+            return '<div><span class="lg-an">' + (KNOWN[z] ? '<b class="sc-kn">' + KNOWN[z] + "</b>" : who0(z) + tpMark(z, 1)) + '</span><code>' + z + '</code><button type="button" class="ghost lg-cp" data-cp="' + z + '">复制</button></div>';
           }).join("") + "</div>";
         })() +
         '<p class="muted lg-raw">交易编号 <span class="mono">' + h + '</span> · <a href="https://anubisscan.io/tx/' + h + '" target="_blank" rel="noopener">链上原始记录 ↗</a></p></section>' +
