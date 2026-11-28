@@ -7,6 +7,10 @@
     bomb: [220, 105], rocket: [220, 785, 135], win: [523, 659, 784, 1047],
     lose: [370, 330, 247], test: [523, 659, 784]
   };
+  const cast = ["player", "male", "female"];
+  function callUrl(text, seat) {
+    return "/snd/ddz/table-voices/" + (cast[seat] || cast[0]) + "/" + encodeURIComponent(text) + ".wav?v=fa09d23379";
+  }
   let audible = true;
   try { audible = localStorage.getItem(preference) !== "off"; } catch (_) {}
 
@@ -113,7 +117,7 @@
     currentCall = call;
     let bufferSource;
     let fallbackStarted = false;
-    const url = "/snd/ddz/calls/" + encodeURIComponent(call.text) + ".wav";
+    const url = callUrl(call.text, call.seat);
     const timeout = setTimeout(() => finish(false), 4500);
     function finish(played) {
       if (currentCall !== call) return;
@@ -160,10 +164,10 @@
     } catch (_) { fallback(); }
   }
 
-  function say(text) {
+  function say(text, seat = 0) {
     if (!text || !audible || document.hidden) return Promise.resolve(false);
     return new Promise(resolve => {
-      callQueue.push({text, resolve});
+      callQueue.push({text, seat, resolve});
       startNextCall();
     });
   }
@@ -175,5 +179,5 @@
   }
 
   document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
-  window.DdzSound = { enabled: () => audible, setEnabled, unlock, play, say, stop };
+  window.DdzSound = { enabled: () => audible, setEnabled, unlock, play, say, callUrl, stop };
 })();

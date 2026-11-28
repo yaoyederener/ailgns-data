@@ -12,8 +12,10 @@
   let game, previousDeck, token = tokens[0];
   let selected = new Set();
   let lastAnnouncement = Promise.resolve();
-  function announce(text) {
-    lastAnnouncement = sound.say(text);
+  const auditions = [["对十", 0], ["三个九", 2], ["炸弹", 1]];
+  let auditionIndex = 0;
+  function announce(text, seat) {
+    lastAnnouncement = sound.say(text, seat);
     return lastAnnouncement;
   }
 
@@ -150,7 +152,7 @@
     game.hands[game.turn].push(...game.bottom);
     game.hands.forEach(h=>h.sort((a,b)=>a-b));
     sound.play("bid");
-    announce(take ? "叫地主" : "不叫");
+    announce(take ? "叫地主" : "不叫", 0);
   }
   function play(cards) {
     const g=game, who=g.turn, hand=g.hands[who];
@@ -165,7 +167,7 @@
       if(["炸弹","王炸"].includes(move.name)) g.mult=Math.min(16,g.mult*2);
       const cue = move.name === "王炸" ? "rocket" : move.name === "炸弹" ? "bomb" : "play";
       sound.play(cue);
-      announce(window.DdzPlayCall(cards, move));
+      announce(window.DdzPlayCall(cards, move), who);
       if(!g.hands[who].length) {
         g.winner=who;
         previousDeck=g.played.concat(...g.hands);
@@ -176,7 +178,7 @@
     } else {
       if(!g.last) return false;
       sound.play("pass");
-      announce(window.DdzPlayCall([], null));
+      announce(window.DdzPlayCall([], null), who);
       g.log.unshift(seats[who]+" · 不出");
       if(++g.passes===2) g.last=null;
     }
@@ -314,7 +316,7 @@
       '<div class="ddz-hand" style="--count:'+Math.max(1,sortedHand.length)+'">'+sortedHand.map(c=>card(c,true)).join('')+'</div>'+
       (!done?'<div class="ddz-controls">'+controls+'</div>':'')+'</section>'+
       (done?'<div class="ddz-result">'+receipt()+'</div>':'')+
-      '<footer class="ddz-foot"><span>底分 <b>1 '+token+'</b></span><span><b>16</b> 倍封顶</span><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/calls/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">录音署名</a></footer>'+
+      '<footer class="ddz-foot"><span>底分 <b>1 '+token+'</b></span><span><b>16</b> 倍封顶</span><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/table-voices/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">配音说明</a></footer>'+
       (g.log.length?'<details class="ddz-history"><summary>本局牌谱</summary><ol>'+g.log.map(line=>'<li>'+line+'</li>').join('')+'</ol></details>':'')+'</section>';
     const table=app.firstElementChild;
     if (active) bindHandDrag(table.querySelector(".ddz-hand"));
@@ -334,10 +336,11 @@
         toggle.textContent = enabled ? "音效开" : "音效关";
         if (enabled) {
           sound.unlock();
-          sound.say("对十").then(started => {
+          const [line, seat] = auditions[auditionIndex++ % auditions.length];
+          sound.say(line, seat).then(started => {
             if (!started && table.isConnected && sound.enabled()) {
               table.querySelector('[role="status"]').innerHTML =
-                '浏览器未能播放音效。<a href="/snd/ddz/calls/对十.wav" target="_blank" rel="noopener">打开报牌录音</a>';
+                '浏览器未能播放音效。<a href="' + sound.callUrl(line, seat) + '" target="_blank" rel="noopener">打开报牌录音</a>';
             }
           });
         }
