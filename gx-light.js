@@ -101,8 +101,10 @@
     if (moves <= min + 3) return 2;
     return 1;
   }
-  function shareText(day, moves, min, hints) {
+  function shareText(day, moves, min, hints, lang) {
     var g = grade(moves, min), stars = g === 3 ? "⭐⭐⭐" : g === 2 ? "⭐⭐" : "⭐";
+    if (lang === "en") return "💡 Daily Lights-Out " + day.slice(5) + " " + stars + "\n" + moves + " moves (best " + min + ")" + (hints ? " · " + hints + " hint" + (hints > 1 ? "s" : "") + " used" : "") + "\nailgns.dev/#/gxlight";
+    if (lang === "ko") return "💡 매일 불 끄기 " + day.slice(5) + " " + stars + "\n" + moves + "수 (최소 " + min + "수)" + (hints ? " · 힌트 " + hints + "회 사용" : "") + "\nailgns.dev/#/gxlight";
     return "💡 每日熄灯 " + day.slice(5) + " " + stars + "\n" + moves + " 步（最少 " + min + " 步）" + (hints ? " · 用了 " + hints + " 次提示" : "") + "\nailgns.dev/#/gxlight";
   }
 
@@ -128,6 +130,8 @@
       assert.ok(solved(cur), "按解没点灭 seed " + s);
       n += sol.length;
     }
+    assert.ok(/Daily Lights-Out/.test(shareText("2026-11-26", 5, 5, 1, "en")) && /1 hint used/.test(shareText("2026-11-26", 5, 5, 1, "en")));
+    assert.ok(/每日熄灯/.test(shareText("2026-11-26", 5, 5, 0)) && !/提示/.test(shareText("2026-11-26", 5, 5, 0)));
     // 4) 全灭的盘面 0 步
     assert.deepStrictEqual(solve(zero()), []);
     // 5) 同一天出同一题，不同天不同题
@@ -245,7 +249,7 @@
         S.hint = s[Math.floor(flash++ % s.length)]; S.hints++; save(); refresh(); say("点亮着提示边框的那一格（已用 " + S.hints + " 次提示）");
       } else if (a === "free") { S = newGame("free"); draw(); }
       else if (a === "daily") { S = loadDaily(); draw(); }
-      else if (a === "share") { copy(shareText(S.day, S.moves, S.min, S.hints)); }
+      else if (a === "share") { copy(shareText(S.day, S.moves, S.min, S.hints, window.AIL_LANG)); }
     } catch (e) { /* 点错了不能让整站出问题 */ }
   }
   function loadDaily() {
