@@ -3353,7 +3353,8 @@ table.book.buys tbody tr { --bkc: rgba(14,203,129,.13); } table.book.sells tbody
 /* 📦 批量注册域名（2026-11-08） */
 .nm-batchrow { margin: 8px 0 0; font-size: 13.5px; } .nm-batchrow .link { display: block; width: 100%; padding: 10px 12px; text-align: center; white-space: normal; line-height: 1.35; } /* 2026-11-08 站长：批量注册入口做成通栏宽 */
 .nb-box { max-width: 560px; max-height: 92vh; overflow: auto; }
-.nb-seg { display: flex; margin: 8px 0 10px; } .nb-seg button { flex: 1; padding: 8px 6px; font-size: 13px; }
+.nb-seg { display: flex; flex-wrap: wrap; row-gap: 3px; margin: 8px 0 10px; } .nb-seg button { flex: 1 1 0; min-width: max-content; padding: 8px 6px; font-size: 13px; }
+/* 工单 #546（2026-11-28）：手机字体调大 / 屏幕窄时，四个按钮挤不下，「✍️ 自己填」被推到弹窗右边外面看不到、点不着 → 放不下就换到第二行（min-width: max-content 保证字不被截） */
 .nb-f { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-bottom: 10px; }
 .nb-f label { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 6px; }
 .nb-f input[type=number], .nb-f input[type=text], .nb-f input:not([type]) { width: 72px; padding: 6px 8px; } .nb-f select { padding: 6px 8px; }
