@@ -6083,3 +6083,16 @@ body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,#cb) {di
 
 .ddz-receipt {min-width:0;max-height:100%;overflow:auto;overflow-wrap:anywhere}
 .ddz-receipt li>b {min-width:0;text-align:right}.ddz-receipt li>span {flex-shrink:0}
+
+.ddz-wallet {background:#152f28;border-bottom:1px solid #806f4b;padding:7px clamp(12px,3vw,32px);color:#e5dec5;font-size:13px}
+.ddz-wallet-main,.ddz-wallet-data,.ddz-wallet-info,.ddz-wallet-actions {display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}
+.ddz-wallet-main {justify-content:space-between}
+.ddz-wallet-data,.ddz-wallet-balance {min-width:0;overflow-wrap:anywhere}
+.ddz-wallet-info {gap:6px}
+.ddz-wallet-chain {color:#bde6c8}
+.ddz-wallet a {color:#f6dc9c;text-underline-offset:3px}
+.ddz-wallet-account,.ddz-wallet-balance b {font-variant-numeric:tabular-nums}
+.ddz-wallet-actions {gap:5px}
+.ddz-wallet-actions button {cursor:pointer;min-height:34px;padding:4px 11px;color:#ffedc6;border:1px solid #8b7953;border-radius:7px;background:#23473b;font:600 12px/1.2 system-ui}
+.ddz-wallet-actions button:disabled {opacity:.65;cursor:default}
+.ddz-wallet-message:not(:empty) {margin-top:4px;color:#f5da97}

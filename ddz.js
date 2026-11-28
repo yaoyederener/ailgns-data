@@ -1,4 +1,4 @@
-/* Local three-seat preview. All balances are simulated. */
+/* Local three-seat practice. Results use simulation points. */
 (function () {
   "use strict";
   const sound = window.DdzSound;
@@ -261,7 +261,7 @@
       const net = gross - charge;
       return '<li><span>'+name+' · '+(i===g.landlord?'地主':'农民')+'</span><b class="'+(net>0n?'gain':'loss')+'">'+(net>0n?'+':'')+formatCents(net)+'</b></li>';
     });
-    return '<section class="ddz-receipt"><small>本局结算 · 模拟 '+token+'</small><h3>'+(won?'胜利':'惜败')+'</h3><p>'+(landlordWins?'地主':'农民')+'获胜 · '+g.mult+' 倍</p><ul>'+rows.join('')+'</ul><details><summary>运营手续费 '+formatCents(fee)+' '+token+'</summary><code>'+operator+'</code></details><button type="button" data-action="next" class="ddz-main-action">再来一局</button></section>';
+    return '<section class="ddz-receipt"><small>单机试玩结算 · 模拟 '+token+'</small><h3>'+(won?'胜利':'惜败')+'</h3><p>'+(landlordWins?'地主':'农民')+'获胜 · '+g.mult+' 倍</p><ul>'+rows.join('')+'</ul><details><summary>模拟运营手续费 '+formatCents(fee)+' '+token+'</summary><code>'+operator+'</code></details><button type="button" data-action="next" class="ddz-main-action">再来一局</button></section>';
   }
 
   function card(c, hand) {
@@ -358,9 +358,10 @@
     for (const card of sortedHand) rankCounts[rank(card)]++;
     const heldBombs = rankCounts.filter(n=>n===4).length + (rankCounts[13] && rankCounts[14] ? 1 : 0);
     const status='<span class="ddz-status" role="status">'+(note||title)+'</span>';
-    app.innerHTML='<section class="ddz-table"><header class="ddz-top"><div class="ddz-name"><button class="ddz-menu" type="button" data-action="menu" aria-label="打开更多菜单" title="更多菜单">☰</button><div><small>销毁乐园 · 单机试玩</small><h2>不洗牌斗地主</h2></div></div>'+
+    app.innerHTML='<section class="ddz-table"><header class="ddz-top"><div class="ddz-name"><button class="ddz-menu" type="button" data-action="menu" aria-label="打开更多菜单" title="更多菜单">☰</button><div><small>销毁乐园 · 单机试玩 · 模拟结算</small><h2>不洗牌斗地主</h2></div></div>'+
       '<div class="ddz-settings">'+soundButton+'<button type="button" class="ddz-sound" data-action="test-sound">试听报牌</button>'+
       '<label><span>模拟桌</span><select aria-label="模拟桌币种" '+(!bidding?'disabled':'')+'>'+tokens.map(t=>'<option '+(t===token?'selected':'')+'>'+t+'</option>').join("")+'</select></label></div></header>'+
+      '<section class="ddz-wallet" aria-label="牌桌钱包"></section>'+
       '<div class="ddz-stage"><div class="ddz-info"><div class="ddz-kitty"><small>底牌</small><div class="ddz-bottom '+(bidding?'hidden-cards':'')+'">'+bottomCards+'</div></div><div class="ddz-mult"><small>倍数</small><b>×'+g.mult+'</b></div></div>'+
       '<div class="ddz-seats">'+seat(1)+seat(2)+'</div>'+
       '<div class="ddz-trick '+(burst?'burst ':'')+(fresh?'just-played':'')+'">'+
@@ -374,10 +375,13 @@
       '<footer class="ddz-foot"><span>底分 <b>'+baseStake[token]+' '+token+'</b></span><details><summary>不洗牌发牌说明</summary><p>试玩首局先模拟三局收牌，再随机切牌。续局沿用上一局收回的牌。每副 54 张，三家共用同一套发牌规则。</p></details><span>炸弹、王炸 <b>×2</b> · 倍数不封顶</span><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/table-voices/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">配音说明</a></footer>'+
       (g.log.length?'<details class="ddz-history"><summary>本局牌谱</summary><ol>'+g.log.map(line=>'<li>'+line+'</li>').join('')+'</ol></details>':'')+'</section>';
     const table=app.firstElementChild;
+    if (window.DdzWallet) window.DdzWallet.mount(token);
+    else table.querySelector(".ddz-wallet").textContent = "钱包暂时不可用，可继续单机试玩。";
     if (active) bindHandDrag(table.querySelector(".ddz-hand"));
     table.onchange=e=>{if(tokens.includes(e.target.value)){token=e.target.value;render();}};
     table.onclick=e=>{
       const b=e.target.closest("button"); if(!b)return;
+      if (b.dataset.wallet) { window.DdzWallet.act(b.dataset.wallet); return; }
       if (b.dataset.action === "menu") {
         document.getElementById("menu-btn").click();
         return;
@@ -394,7 +398,7 @@
           const [line, seat] = auditions[auditionIndex++ % auditions.length];
           sound.say(line, seat).then(started => {
             if (!started && table.isConnected && sound.enabled()) {
-              table.querySelector('[role="status"]').innerHTML =
+              table.querySelector(".ddz-status").innerHTML =
                 '浏览器未能播放音效。<a href="' + sound.callUrl(line, seat) + '" target="_blank" rel="noopener">打开报牌录音</a>';
             }
           });
@@ -426,6 +430,7 @@
     if (location.hash.split("/")[1] !== "ddz") {
       clearTimeout(timer);
       timer = null;
+      if (window.DdzWallet) window.DdzWallet.leave();
       sound.stop();
     }
   });
