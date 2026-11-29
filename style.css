@@ -233,6 +233,8 @@ label.full .row input { flex: 1; }
 
 /* 钱包选择 */
 .wlist { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.w-ach { padding: 10px 12px; border-radius: 12px; background: #ecfdf5; color: #065f46; line-height: 1.7; } /* AC 钱包：点了以后的三步说明（工单 #555） */
+.w-ach[hidden] { display: none; }
 .wbtn { display: flex; align-items: center; gap: 10px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: none; font-weight: 600; font-size: 14px; text-align: left; }
 .wbtn:hover { border-color: var(--gold); text-decoration: none; filter: none; }
 .wbtn img, .wbtn .wicon { width: 30px; height: 30px; border-radius: 9px; flex: none; }

@@ -2,7 +2,9 @@
 (function () {
   "use strict";
   var FALLBACK = ["ailgns.dev", "ailgnsotc.com", "ailgnsotc.net", "ailgnsotc.org", "ailgnsotc.cc", "ailgnsotc.xyz", "ailgns-data.pages.dev"];
-  var WALLETS = [["OKX", "okx", function (u) { return "okx://wallet/dapp/url?dappUrl=" + encodeURIComponent(u); }], ["Bitget", "bitget", function (u) { return "bitkeep://bkconnect?action=dapp&url=" + encodeURIComponent(u); }], ["TokenPocket", "tokenpocket", function (u) { return "tpdapp://open?params=" + encodeURIComponent(JSON.stringify({ url: u })); }], ["imToken", "imtoken", function (u) { return "imtokenv2://navigate/DappView?url=" + encodeURIComponent(u); }], ["MetaMask", "metamask", function (u) { return "https://metamask.app.link/dapp/" + u.replace(/^https?:\/\//, ""); }]];
+  var WALLETS = [["OKX", "okx", function (u) { return "okx://wallet/dapp/url?dappUrl=" + encodeURIComponent(u); }], ["Bitget", "bitget", function (u) { return "bitkeep://bkconnect?action=dapp&url=" + encodeURIComponent(u); }], ["TokenPocket", "tokenpocket", function (u) { return "tpdapp://open?params=" + encodeURIComponent(JSON.stringify({ url: u })); }], ["imToken", "imtoken", function (u) { return "imtokenv2://navigate/DappView?url=" + encodeURIComponent(u); }], ["MetaMask", "metamask", function (u) { return "https://metamask.app.link/dapp/" + u.replace(/^https?:\/\//, ""); }], ["AC 钱包", "astracore", null]];
+  // AC 钱包（AstraCore Wallet，工单 #555，2026-11-29）：它没有「带着网址打开 DApp」的跳转（安装包里只登记了 WalletConnect 和活动页），
+  //   所以第三项是 null：点图标就复制网址，图标下面写明三步：打开 AC 钱包 → 进它的浏览器 → 粘贴打开
   var list = [], status = {}, best = "", timer = null;
   function $(id) { return document.getElementById(id); }
   function toast(t) { var el = $("toast"); el.textContent = t; el.style.opacity = 1; setTimeout(function () { el.style.opacity = 0; }, 1600); }
@@ -58,7 +60,18 @@
   function walletsPaint() {
     var url = "https://" + (best || list[0].h) + "/#/otc";
     var go = $("full"); if (go) go.href = "https://" + (best || list[0].h) + "/#/otc?full=1"; // 大按钮也跟着能打开的网址走
-    $("wl").innerHTML = WALLETS.map(function (w) { return '<a href="' + w[2](url) + '"><img src="/icons/wallets/' + w[1] + '.png?v=1" alt=""><span>' + w[0] + "</span></a>"; }).join("");
+    $("wl").innerHTML = WALLETS.map(function (w, i) { return '<a href="' + (w[2] ? w[2](url) : "#") + '"' + (w[2] ? "" : ' data-cpw="' + i + '"') + '><img src="/icons/wallets/' + w[1] + '.png?v=1" alt=""><span>' + w[0] + "</span></a>"; }).join("");
+    $("wl").querySelectorAll("[data-cpw]").forEach(function (a) {
+      a.onclick = function (e) {
+        e.preventDefault();
+        var h = $("wlh"), n = esc(WALLETS[Number(a.getAttribute("data-cpw"))][0]);
+        var say = function (ok) {
+          h.innerHTML = (ok ? "✅ 网址已复制。" : "先长按复制这个网址：<b>" + esc(url) + "</b><br>") + n + "不能从这里直接跳进网页，请：① 打开 " + n + " App　② 进它的「浏览器」　③ 在顶部地址栏粘贴打开，就能连钱包交易。<br>打开后可以在 " + n + "里收藏本站，下次直接从那里进。";
+          h.hidden = false;
+        };
+        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { say(true); }, function () { say(false); }); // 提示里已经写了「网址已复制」，不再弹底部小条（会盖住提示）
+      };
+    });
   }
   // 问客服：带着问题跳到网站客服窗口（钱包浏览器里能连钱包；这里只是壳，所以跳主站）
   $("ask").onsubmit = function (e) {

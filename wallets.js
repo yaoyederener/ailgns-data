@@ -27,7 +27,8 @@
     add("coinbase", "Coinbase Wallet", window.coinbaseWalletExtension);
     var injected = eth && eth.providers && eth.providers.length ? eth.providers : eth ? [eth] : [];
     injected.forEach(function (p) {
-      var name = p.isOkxWallet || p.isOKExWallet ? "OKX Wallet" : p.isBitKeep || p.isBitgetWallet ? "Bitget Wallet" : p.isTokenPocket ? "TokenPocket" :
+      // AC 钱包（AstraCore Wallet，工单 #555）：它的 DApp 浏览器注入的对象带 isAstraCore，有时为了兼容还带 isMetaMask，所以先认它
+      var name = p.isAstraCore ? "AC 钱包" : p.isOkxWallet || p.isOKExWallet ? "OKX Wallet" : p.isBitKeep || p.isBitgetWallet ? "Bitget Wallet" : p.isTokenPocket ? "TokenPocket" :
         p.isImToken ? "imToken" : p.isTrust || p.isTrustWallet ? "Trust Wallet" : p.isRabby ? "Rabby" : p.isCoinbaseWallet ? "Coinbase Wallet" :
         p.isMetaMask ? "MetaMask" : "浏览器钱包";
       add(name.toLowerCase().replace(/\s/g, ""), name, p);
@@ -173,7 +174,7 @@
   }
 
   // 钱包图标：钱包自己报的图标（EIP-6963）优先，否则用本站存的官方图标，都没有就用首字母
-  var LOGOS = { "OKX Wallet": "okx", "Bitget Wallet": "bitget", "TokenPocket": "tokenpocket", "MetaMask": "metamask", "Trust Wallet": "trust", "imToken": "imtoken" };
+  var LOGOS = { "OKX Wallet": "okx", "Bitget Wallet": "bitget", "TokenPocket": "tokenpocket", "MetaMask": "metamask", "Trust Wallet": "trust", "imToken": "imtoken", "AC 钱包": "astracore" };
   function logoHtml(name, icon) {
     var letter = '<span class="wicon">' + A.esc(String(name).slice(0, 1)) + "</span>";
     var src = icon || (LOGOS[name] ? "icons/wallets/" + LOGOS[name] + ".png?v=1" : "");
@@ -219,16 +220,30 @@
       ["TokenPocket", "tpdapp://open?params=" + encodeURIComponent(JSON.stringify({ url: url }))],
       ["MetaMask", "https://metamask.app.link/dapp/" + bare],
       ["Trust Wallet", "https://link.trustwallet.com/open_url?coin_id=60&url=" + encodeURIComponent(url)],
-      ["imToken", "imtokenv2://navigate/DappView?url=" + encodeURIComponent(url)]
+      ["imToken", "imtokenv2://navigate/DappView?url=" + encodeURIComponent(url)],
+      // AC 钱包（工单 #555，2026-11-29）：安装包里只登记了 WalletConnect（astracore://wc）和活动页两种跳转，没有「带着网址打开 DApp」的入口，
+      //   所以不给跳转链接：点了复制网址，并写明三步（打开 AC 钱包 → 进它的浏览器 → 粘贴打开）
+      ["AC 钱包", ""]
     ];
     var installs = [["MetaMask", "https://metamask.io/download/"], ["OKX Wallet", "https://www.okx.com/web3"], ["Bitget Wallet", "https://web3.bitget.com/"]];
     var s = sheet('<div class="card-head"><h2>' + (mobile ? "到钱包 App 里操作" : "没有检测到钱包") + '</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' +
       '<p class="note" style="margin:-6px 0 0">' + (mobile ? "这里连不了钱包（桌面图标和普通浏览器都一样）。点你手机上装的钱包，会自动跳过去并打开<b>当前这一页</b>，在那里连接、确认就行：" : "请先安装一个浏览器钱包插件，装好后刷新本页：") + "</p>" +
       '<div class="wlist">' + (mobile ? apps : installs).map(function (a) {
+        if (!a[1]) return '<button type="button" class="wbtn" id="w-ac">' + logoHtml(a[0]) + "<span>" + a[0] + "</span></button>";
         return '<a class="wbtn" href="' + a[1] + '"' + (mobile ? "" : ' target="_blank" rel="noopener"') + '>' + logoHtml(a[0]) + "<span>" + a[0] + "</span></a>";
       }).join("") + "</div>" +
+      '<p class="note w-ach" id="w-ach" hidden></p>' +
       '<div class="copy"><span class="mono">' + A.esc(url) + '</span><button class="ghost" id="w-copy">复制网址</button></div>' +
       '<p class="note" style="margin:0">没有反应的话：复制网址，打开钱包 App 的「发现 / DApp 浏览器」粘贴打开。</p>');
+    var acb = s.el.querySelector("#w-ac");
+    if (acb) acb.onclick = function () {
+      var h = s.el.querySelector("#w-ach");
+      (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () {
+        h.textContent = "✅ 网址已复制。AC 钱包不能从这里直接跳进网页：① 打开 AC 钱包 App ② 进它的「浏览器」 ③ 在顶部地址栏粘贴打开，就能连钱包交易。打开后可以在 AC 钱包里收藏本站，下次直接从那里进。";
+      }, function () {
+        h.textContent = "AC 钱包不能从这里直接跳进网页：先点下面的「复制网址」，再 ① 打开 AC 钱包 App ② 进它的「浏览器」 ③ 在顶部地址栏粘贴打开。";
+      }).then(function () { h.hidden = false; });
+    };
     s.el.querySelector("#w-copy").onclick = function () {
       var b = this;
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () { b.textContent = "已复制"; }, function () { b.textContent = "请手动复制"; });
