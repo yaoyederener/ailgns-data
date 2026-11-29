@@ -1,0 +1,208 @@
+#!/bin/bash
+# 🚀 让主站 ailgns.dev 也走香港中转机（站长 2026-11-28 定：大陆客户不用换网址，打开 ailgns.dev 就走香港 CN2 线路）
+# 在香港机上用 root 跑。分几步，每步都先检查配置（nginx -t）再生效，出错不会动线上：
+#   bash ailgns-dev.sh prep      ① 换新配置：源站改成 ailgnsotc.com（ailgns.dev 切过来后不能再转给自己，会死循环）、开 HTTP/2、
+#                                   上传上限 4MB → 30MB（工单录屏每段 8MB）、加证书验证目录、去掉 Cloudflare 的 h3 提示头
+#   bash ailgns-dev.sh cert      ② 申请 ailgns.dev 的证书（这时 ailgns.dev 还在 Cloudflare，网站把验证请求转到这台机器），拿到后加上 ailgns.dev 站点
+#   bash ailgns-dev.sh status    看现在的状态
+#   bash ailgns-dev.sh rollback  恢复第一次跑 prep 之前的配置
+# ③ 最后一步在 Cloudflare 后台做：ailgns.dev 的记录改成 A 140.235.99.27、仅 DNS（灰云）。回退：改回原来的橙云记录。
+set -euo pipefail
+NG=/etc/nginx/sites-available/ailgns
+SN=/etc/nginx/snippets
+BAK=/etc/nginx/ailgns.before-ailgns-dev
+ACME=/var/www/acme
+ORIGIN=ailgnsotc.com   # 源站：同一个 Cloudflare Pages 项目的备用域名，一直留在 Cloudflare
+
+say() { echo "[ailgns-dev] $*"; }
+reload() { nginx -t && systemctl reload nginx && say "nginx 已重新加载"; }
+
+write_snippets() {
+  mkdir -p "$ACME/.well-known/acme-challenge" "$SN"
+  cat > "$SN/ailgns-upstream.conf" <<EOF
+# 转到源站（Cloudflare Pages）的公共设置
+proxy_set_header Host $ORIGIN;
+proxy_ssl_server_name on;
+proxy_ssl_name $ORIGIN;
+proxy_http_version 1.1;
+proxy_set_header Connection "";
+proxy_set_header X-Real-IP \$remote_addr;
+proxy_set_header X-Forwarded-For \$remote_addr;
+proxy_set_header X-HK-Proxy 1;
+proxy_connect_timeout 5s;
+proxy_hide_header Alt-Svc;
+EOF
+  cat > "$SN/ailgns-locations.conf" <<EOF
+# ailgnsotc.cc 和 ailgns.dev 共用的内容（两个域名一模一样）
+client_max_body_size 30m;
+gzip on; gzip_types text/plain text/css application/json application/javascript text/javascript image/svg+xml;
+
+location ^~ /.well-known/acme-challenge/ { root $ACME; default_type text/plain; }
+
+# 测速用：发布页拿它量延迟
+location = /hk/ping.txt {
+    add_header Access-Control-Allow-Origin * always;
+    add_header Cache-Control no-store always;
+    return 200 "ok\n";
+}
+
+# 麻将 / 掼蛋房间服务
+location /mj/ {
+    limit_req zone=mj burst=60 nodelay;
+    proxy_pass http://127.0.0.1:8787;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_buffering off;
+    proxy_read_timeout 60s;
+    client_max_body_size 8k;
+}
+
+# 链上节点中转：大陆直连香港，香港再去节点
+location /rpc {
+    if (\$request_method = OPTIONS) {
+        add_header Access-Control-Allow-Origin * always;
+        add_header Access-Control-Allow-Methods "POST, GET, OPTIONS" always;
+        add_header Access-Control-Allow-Headers "Content-Type" always;
+        add_header Access-Control-Max-Age 86400 always;
+        return 204;
+    }
+    add_header Access-Control-Allow-Origin * always;
+    proxy_pass https://rpc.anubispace.org/;
+    proxy_set_header Host rpc.anubispace.org;
+    proxy_ssl_server_name on;
+    proxy_ssl_name rpc.anubispace.org;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_connect_timeout 5s;
+    proxy_read_timeout 20s;
+    proxy_hide_header Access-Control-Allow-Origin;
+}
+
+# 客服接口：按真实客户 IP 限流（每 IP 10 秒 8 次），再转到源站的香港专用入口
+location = /api/chat {
+    limit_req zone=chat burst=8 nodelay;
+    proxy_pass https://$ORIGIN/api/chat-hk;
+    include $SN/ailgns-upstream.conf;
+    proxy_read_timeout 60s;
+}
+
+# 接口：GET 短缓存 + 后端出错时先给旧数据；POST 直通
+location /api/ {
+    proxy_pass https://$ORIGIN;
+    include $SN/ailgns-upstream.conf;
+    proxy_read_timeout 60s;
+    proxy_cache ailgns;
+    proxy_cache_key "\$scheme\$request_method\$host\$request_uri";
+    proxy_cache_valid 200 5s;
+    proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+    proxy_cache_background_update on;
+    proxy_cache_lock on;
+    proxy_no_cache \$ailgns_nocache;
+    proxy_cache_bypass \$ailgns_nocache;
+    add_header X-HK-Cache \$upstream_cache_status always;
+}
+
+# 首页：香港本地缓存 30 秒；带参数的（/?v= /?fresh=）不走缓存，新版本马上能拿到
+location = / {
+    proxy_pass https://$ORIGIN;
+    include $SN/ailgns-upstream.conf;
+    proxy_read_timeout 30s;
+    proxy_cache ailgns;
+    proxy_cache_key "\$scheme\$request_method\$host\$request_uri";
+    proxy_ignore_headers Cache-Control Expires;
+    proxy_cache_valid 200 30s;
+    proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+    proxy_cache_background_update on;
+    proxy_cache_lock on;
+    proxy_no_cache \$is_args;
+    proxy_cache_bypass \$is_args;
+    add_header X-HK-Cache \$upstream_cache_status always;
+}
+
+# 网页和静态文件：香港本地缓存（带版本号的 js/css 按源站头缓存一年）
+location / {
+    proxy_pass https://$ORIGIN;
+    include $SN/ailgns-upstream.conf;
+    proxy_read_timeout 30s;
+    proxy_cache ailgns;
+    proxy_cache_key "\$scheme\$request_method\$host\$request_uri";
+    proxy_cache_valid 200 301 302 2m;
+    proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+    proxy_cache_background_update on;
+    proxy_cache_lock on;
+    add_header X-HK-Cache \$upstream_cache_status always;
+}
+EOF
+}
+
+ssl_block() { # $1 = 域名，$2 / $3 = IPv4 / IPv6 那行 listen 后面多加的参数（第一个站点 IPv6 要带 ipv6only=on）
+  cat <<EOF
+server {
+    listen 443 ssl$2;
+    listen [::]:443 ssl$3;
+    http2 on;
+    server_name $1;
+    ssl_certificate /etc/letsencrypt/live/$1/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/$1/privkey.pem;
+    include /etc/letsencrypt/options-ssl-nginx.conf;
+    ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
+    include $SN/ailgns-locations.conf;
+}
+EOF
+}
+
+write_site() { # $1 = yes 时加上 ailgns.dev 站点
+  {
+    echo "# 由 ailgns-dev.sh 生成（$(date -u +%F)）。旧配置在 $BAK"
+    ssl_block ailgnsotc.cc "" " ipv6only=on"
+    [ "$1" = yes ] && ssl_block ailgns.dev "" ""
+    cat <<EOF
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name ailgnsotc.cc ailgns.dev;
+    location ^~ /.well-known/acme-challenge/ { root $ACME; default_type text/plain; }
+    location / {
+        if (\$host = ailgnsotc.cc) { return 301 https://\$host\$request_uri; }
+        if (\$host = ailgns.dev) { return 301 https://\$host\$request_uri; }
+        return 404;
+    }
+}
+EOF
+  } > "$NG.new"
+}
+
+apply_site() {
+  cp "$NG" "$NG.prev"
+  mv "$NG.new" "$NG"
+  if ! nginx -t; then say "❌ 新配置没通过检查，已恢复原样"; cp "$NG.prev" "$NG"; nginx -t; exit 1; fi
+  reload
+}
+
+case "${1:-status}" in
+  prep)
+    [ -e "$BAK" ] || cp "$NG" "$BAK"
+    write_snippets
+    if [ -e /etc/letsencrypt/live/ailgns.dev/fullchain.pem ]; then write_site yes; else write_site no; fi
+    apply_site
+    curl -s -o /dev/null -w "[ailgns-dev] 自检 ailgnsotc.cc 首页 %{http_code} %{http_version}\n" https://ailgnsotc.cc/
+    ;;
+  cert)
+    [ -e "$SN/ailgns-locations.conf" ] || { say "先跑 prep"; exit 1; }
+    certbot certonly --webroot -w "$ACME" -d ailgns.dev --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring --deploy-hook "systemctl reload nginx"
+    write_site yes
+    apply_site
+    curl -s -o /dev/null --resolve ailgns.dev:443:127.0.0.1 -w "[ailgns-dev] 自检 ailgns.dev（本机）%{http_code} %{http_version}\n" https://ailgns.dev/
+    say "✅ 香港机这边准备好了。最后一步：Cloudflare 后台把 ailgns.dev 改成 A 140.235.99.27、仅 DNS（灰云）"
+    ;;
+  rollback)
+    [ -e "$BAK" ] || { say "没有找到备份 $BAK"; exit 1; }
+    cp "$NG" "$NG.prev"; cp "$BAK" "$NG"; reload; say "已恢复到第一次 prep 之前的配置（ailgns.dev 的 DNS 记得在 Cloudflare 改回橙云）"
+    ;;
+  status)
+    nginx -t 2>&1 | tail -1
+    ls /etc/letsencrypt/live/ 2>/dev/null | sed 's/^/[ailgns-dev] 证书：/'
+    grep -h "server_name" "$NG" | sort -u | sed 's/^/[ailgns-dev] /'
+    ;;
+  *) echo "用法：bash $0 prep|cert|status|rollback"; exit 1 ;;
+esac
