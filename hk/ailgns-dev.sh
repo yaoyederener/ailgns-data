@@ -22,6 +22,9 @@ write_snippets() {
   mkdir -p "$ACME/.well-known/acme-challenge" "$SN"
   # 回来的是网页（text/html）就记 1：/dist/ 下面这种不存（见 ailgns-locations.conf 的 location /dist/）
   echo 'map $upstream_http_content_type $ailgns_html { default 0; ~*text/html 1; }' > "$CONFD/ailgns-html.conf"
+  # 长网址（域名页一次查几百个地址的成交量，网址十几 KB）：nginx 默认 8KB 就拒，开了 HTTP/2 以后还会把整条连接掐断、同一页别的请求一起失败
+  # （2026-11-29 查出来的）。放宽到 64KB，比 Cloudflare 自己的上限还宽
+  echo 'large_client_header_buffers 4 64k;' > "$CONFD/ailgns-headers.conf"
   cat > "$SN/ailgns-upstream.conf" <<EOF
 # 转到源站（Cloudflare Pages）的公共设置
 proxy_set_header Host $ORIGIN;
