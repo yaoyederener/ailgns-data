@@ -108,7 +108,13 @@
     return "💡 每日熄灯 " + day.slice(5) + " " + stars + "\n" + moves + " 步（最少 " + min + " 步）" + (hints ? " · 用了 " + hints + " 次提示" : "") + "\nailgns.dev/#/gxlight";
   }
 
-  var API = { press: press, solved: solved, lit: lit, solve: solve, makePuzzle: makePuzzle, dayOf: dayOf, bjDay: bjDay, daysBetween: daysBetween, grade: grade, shareText: shareText, hashStr: hashStr };
+  // 最近 7 天（含今天）哪天通关了：返回 7 个 0/1，最早一天在前
+  function weekStrip(res, today) {
+    var out = [], k, d;
+    for (k = 6; k >= 0; k--) { d = bjDay(Date.parse(today + "T00:00:00Z") + 8 * 3600e3 - k * 86400e3); out.push(res && res[d] ? 1 : 0); }
+    return out;
+  }
+  var API = { weekStrip: weekStrip, press: press, solved: solved, lit: lit, solve: solve, makePuzzle: makePuzzle, dayOf: dayOf, bjDay: bjDay, daysBetween: daysBetween, grade: grade, shareText: shareText, hashStr: hashStr };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = API;
     if (require.main === module) selfTest();
@@ -143,6 +149,8 @@
     assert.strictEqual(solve(bad), null);
     // 7) 日期工具、评级
     assert.strictEqual(daysBetween("2026-11-25", "2026-11-26"), 1);
+    assert.deepStrictEqual(weekStrip({ "2026-11-26": {}, "2026-11-20": {}, "2026-11-19": {} }, "2026-11-26"), [1, 0, 0, 0, 0, 0, 1]);
+    assert.deepStrictEqual(weekStrip(null, "2026-11-26"), [0, 0, 0, 0, 0, 0, 0]);
     assert.strictEqual(bjDay(Date.parse("2026-11-25T17:00:00Z")), "2026-11-26");
     assert.strictEqual(grade(5, 5), 3); assert.strictEqual(grade(8, 5), 2); assert.strictEqual(grade(9, 5), 1);
     console.log("✅ gx-light 自测通过（300 题平均最少 " + (n / 300).toFixed(1) + " 步）");
@@ -177,7 +185,7 @@
     var line = g === 3 ? "🎉 刚好最少步数！" : g === 2 ? "👍 很接近最少步数" : "✅ 通关了，下次试试更少的步数";
     var share = S.mode === "daily" ? '<button type="button" class="gxl-b pri" data-gxl="share">📋 复制成绩，发给朋友比</button>' : "";
     return '<div class="gxl-done"><b>' + line + "</b><p><span>步数：</span>" + S.moves + " · <span>最少：</span>" + S.min + (S.hints ? " · <span>提示：</span>" + S.hints : "") + "</p>" +
-      (S.mode === "daily" ? "<p><span>连续：</span>" + streakNow(r, today) + " <span>天</span> · <span>最长：</span>" + (r.best || 0) + " <span>天</span> · <span>明天 0 点（北京时间）出新题</span></p>" : "") + share +
+      (S.mode === "daily" ? "<p><span>连续：</span>" + streakNow(r, today) + " <span>天</span> · <span>最长：</span>" + (r.best || 0) + " <span>天</span> · <span>明天 0 点（北京时间）出新题</span></p><p><span>最近 7 天：</span>" + weekStrip(r.res, today).map(function (x) { return x ? "🟡" : "⚪"; }).join("") + "</p>" : "") + share +
       '<button type="button" class="gxl-b" data-gxl="free">🎲 再练一题</button></div>';
   }
   function draw() {
