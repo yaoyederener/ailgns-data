@@ -1,6 +1,6 @@
 window.AIL_NIGHT="dist/night.css?v=h7c92b80d7f";
-window.AIL_LANGS={"hant":"dist/lang-hant.js?v=h5ec3cce9b6","en":"dist/lang-en.js?v=h47e3aac064","ko":"dist/lang-ko.js?v=h69987643ab"};
+window.AIL_LANGS={"hant":"dist/lang-hant.js?v=h5ec3cce9b6","en":"dist/lang-en.js?v=hfa6cfb3e21","ko":"dist/lang-ko.js?v=h5f05ae7533"};
 window.AIL_BUNDLES={"names":"dist/names.js?v=hee589f439a","kchart":"dist/kchart.js?v=hc5a4b8b313","oracle":"dist/oracle.js?v=h27ddba9162","trade":"dist/trade.js?v=haf7d879098","lend":"dist/lend.js?v=hca25de670c","lp":"dist/lp.js?v=h488293a5e1","aiswap":"dist/aiswap.js?v=haece17bba8","feedback":"dist/feedback.js?v=hebbb370528","games":"dist/games.js?v=he946e280b9","mj":"dist/mj.js?v=hc48ff62250","gd":"dist/gd.js?v=hdfd7ca82c7","gxlight":"dist/gxlight.js?v=h1b30084a6c","misc":"dist/misc.js?v=h89e14cfbbf"};
-window.AIL_BOOT_CORE="h10fa6c90d4";
-window.AIL_BUILD="hb3258909f1";
-/*v:hb3258909f1*/
+window.AIL_BOOT_CORE="hb7319aa9bc";
+window.AIL_BUILD="hf12ab01224";
+/*v:hf12ab01224*/

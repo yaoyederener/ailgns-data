@@ -1,0 +1,12 @@
+{
+"代操作": "Delegated operation",
+"这次没有动钱": "no money moved this time",
+"这个钱包已委托给合约（EIP-7702），由下面这个地址代为发起：": "This wallet is delegated to a contract (EIP-7702); this was sent on its behalf by:",
+"，又转给": ", then sent to",
+"这一笔的币还没读到（这个钱包记录多，正在往前翻）· 点右边「详情」能看完整明细": "The token movements of this one aren't loaded yet (this wallet has many records; still paging back) · tap “Details” on the right to see everything",
+"有一部分记录这次没读到（网络慢），点「再看更早的」会再试一次": "Some records didn't load this time (slow network); tap “See earlier” to try again",
+"记录暂时没读到（网络慢），": "Records didn't load (slow network), ",
+"点这里再试一次": "tap here to try again",
+"把域名": "Sent the name",
+"；转给": "; sent to"
+}

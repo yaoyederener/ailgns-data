@@ -287,6 +287,7 @@
   KNOWN["0xb6a7a3be9a17ad241665ab9bddbd9a573d488818"] = "LGNS OTC";
   KNOWN["0x4e730be6d46be71223ded5a32dc45799f6d4bc15"] = "AiLGNS OTC";
   KNOWN["0x2b0ab121d60f823fffc4cef75af26055df388e2b"] = "gLGNS OTC";
+  KNOWN["0xfeeaa5f8a104836d15b492399b2ea587a41c4771"] = "LP OTC";
   KNOWN["0x0fddaa1a312699b2ae43e2b43d8f7595087e21d0"] = "RM OTC";
   KNOWN["0x5449ad74dd30360ee2f77e0a82a69053e3c48993"] = "fLGNS OTC";
   KNOWN["0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c"] = "像素墙 / 游戏";
@@ -616,7 +617,8 @@
   }
   // ===== 账本（2026-11-05 站长定：只服务本站，每一笔翻译成人话，官方浏览器那些区块 / Gas / 日志统统不要）=====
   var C = {
-    otc: { "0x4e730be6d46be71223ded5a32dc45799f6d4bc15": "AiLGNS", "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818": "LGNS", "0x2b0ab121d60f823fffc4cef75af26055df388e2b": "gLGNS", "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed": "AWAKE NFT 卡牌" },
+    otc: { "0x4e730be6d46be71223ded5a32dc45799f6d4bc15": "AiLGNS", "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818": "LGNS", "0x2b0ab121d60f823fffc4cef75af26055df388e2b": "gLGNS", "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed": "AWAKE NFT 卡牌",
+      "0xfeeaa5f8a104836d15b492399b2ea587a41c4771": "LP", "0x0fddaa1a312699b2ae43e2b43d8f7595087e21d0": "RM", "0x5449ad74dd30360ee2f77e0a82a69053e3c48993": "fLGNS" }, // 后 3 个市场以前漏了，成交写成「非本站」（审查 2026-11-30）
     market: { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 },
     loan: { "0x242ab392571d325d814a48892ac16115a6d285dc": "AiLGNS", "0x8d84d678d195e770caad263d1c37967ec796165c": "AiLGNS（旧）", "0x439cb33e9c5d7a26dd1fa503efe6fd3033ac173b": "LGNS", "0x00e674bb1559557966a6c2244c36d12a63218a5f": "gLGNS" },
     sweep: { "0xdcc5354175d60ffc8364e71e792fcd66366f00fe": 1, "0x6ec474047a6c12d0cab53855a990c1c8b3996c20": 1 }, play: "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c",
@@ -636,7 +638,7 @@
       var to = (r.to && r.to.hash || "").toLowerCase(), from = (r.from && r.from.hash || "").toLowerCase(), tok = (r.token && r.token.address_hash || "").toLowerCase();
       var tld = tok === NAMES.ailgns ? "ailgns" : tok === NAMES.lgns ? "lgns" : "", id = r.total && r.total.token_id;
       var card = !tld && id != null && (!r.total || r.total.value == null); // 卡牌这类 NFT 没有数量字段：一笔就是 1 张（以前显示成 0）
-      return { dir: to === a ? "in" : from === a ? "out" : "", sym: tld ? "域名" : fakeSym(r.token, (r.token && r.token.symbol) || "?"), v: tld ? 0 : card ? 1 : Number(r.total && r.total.value || 0) / Math.pow(10, Number(r.total && r.total.decimals || 18)), card: card, vs: tld ? "" : card ? "1" : amt(r.total && r.total.value, r.total && r.total.decimals), nft: tld && id ? { tld: tld, id: id } : null, other: to === a ? from : to };
+      return { dir: to === a ? "in" : from === a ? "out" : "", ca: tok, sym: tld ? "域名" : fakeSym(r.token, (r.token && r.token.symbol) || "?"), v: tld ? 0 : card ? 1 : Number(r.total && r.total.value || 0) / Math.pow(10, Number(r.total && r.total.decimals || 18)), card: card, vs: tld ? "" : card ? "1" : amt(r.total && r.total.value, r.total && r.total.decimals), nft: tld && id ? { tld: tld, id: id } : null, other: to === a ? from : to };
     }).filter(function (m) { return m.dir; });
   }
   var sumOf = function (ms, dir, sym) { return ms.filter(function (m) { return m.dir === dir && (!sym || m.sym === sym) && !m.nft; }).reduce(function (t, m) { return t + m.v; }, 0); };
@@ -800,10 +802,32 @@
         return { ico: "📥", text: "<b>收到</b> " + (mi.nft ? "域名 " + nftTag(mi) : fmtN(mi.v, mi.sym)) + " 来自 " + who(mi.other) };
       }
     }
+    // —— 别人替这个钱包发的交易（工单 #559，2026-11-30）：钱包开了 EIP-7702「智能账户」、委托给了合约，别的地址可以替它操作
+    //   （被盗钱包抢救、钱包 App 的自动化都是这样）。以前写成「在其他平台用 X 换了 Y」「与其他平台的合约交互」，客户看不出钱转去了哪里，
+    //   以为「转出记录不见了」。现在照实写：收到多少、转给了谁，谁替它发起的；一分钱没动的折叠进「不涉及钱的操作」
+    if (t && to === a && lc(t.from) !== a && t.to && t.to.proxy_type === "eip7702") { // 只认浏览器标了 EIP-7702 委托的钱包（别的合约地址不算，审查 2026-11-30）
+      var dIn = ms.filter(function (m) { return m.dir === "in" && !m.nft; }), dOut = ms.filter(function (m) { return m.dir === "out" && !m.nft; });
+      var nIn = ms.filter(function (m) { return m.dir === "in" && m.nft; }), nOut = ms.filter(function (m) { return m.dir === "out" && m.nft; }), natIn = Number(t.value || 0) / 1e18;
+      var bySym = function (l) { var o = [], k = {}; l.forEach(function (m) { if (!(m.sym in k)) { k[m.sym] = o.length; o.push({ sym: m.sym, v: 0 }); } o[k[m.sym]].v += m.v; }); return o.map(function (x) { return fmtN(x.v, x.sym); }).join("、"); };
+      var srcs = {}; dIn.forEach(function (m) { srcs[m.other] = 1; }); var ns = Object.keys(srcs);
+      var dests = {}, order = []; dOut.forEach(function (m) { if (!dests[m.other]) { dests[m.other] = []; order.push(m.other); } dests[m.other].push(m); });
+      var parts = [];
+      if (natIn > 0) parts.push("收到 " + fmtN(natIn, "DAI") + " 来自 " + who(lc(t.from)));
+      if (dIn.length) parts.push("收到 " + bySym(dIn) + (ns.length === 1 ? " 来自 " + who(ns[0]) : "（来自 " + ns.length + " 个地址）"));
+      nIn.forEach(function (m) { parts.push("收到域名 " + nftTag(m) + " 来自 " + who(m.other)); });
+      order.forEach(function (d) { parts.push("转给 " + who(d) + " " + bySym(dests[d])); });
+      nOut.forEach(function (m) { parts.push("把域名 " + nftTag(m) + " 转给 " + who(m.other)); });
+      var note = '<br><small class="muted">这个钱包已委托给合约（EIP-7702），由下面这个地址代为发起：' + who(lc(t.from)) + "</small>";
+      if (!parts.length) return { ico: "🤖", text: "<b>代操作</b>：这次没有动钱" + note };
+      return { ico: dOut.length ? "📤" : "📥", text: "<b>代操作</b>：" + parts.join("；") + note };
+    }
     // 不是本站的合约（DEX、质押、跨链桥等）：按币的进出说人话，不装懂
-    var EXT = { "0xa694fc3a": "质押", "0x2e1a7d4d": "赎回", "0x3d18b912": "领取收益", "0x38ed1739": "DEX 兑换", "0x7ff36ab5": "DEX 兑换", "0x18cbafe5": "DEX 兑换", "0x8803dbee": "DEX 兑换", "0xe8e33700": "添加流动性", "0xbaa2abde": "移除流动性" };
+    var EXT = { "0xa694fc3a": "质押", "0x2e1a7d4d": "赎回", "0x3d18b912": "领取收益", "0x38ed1739": "DEX 兑换", "0x7ff36ab5": "DEX 兑换", "0x18cbafe5": "DEX 兑换", "0x8803dbee": "DEX 兑换", "0xe8e33700": "添加流动性", "0xbaa2abde": "移除流动性",
+      "0x5c11d795": "DEX 兑换", "0x791ac947": "DEX 兑换", "0xb6f9de95": "DEX 兑换", "0x4a25d94a": "DEX 兑换", "0xfb3bdb41": "DEX 兑换", "0x022c0d9f": "DEX 兑换" }; // 后 6 个：带手续费币的兑换、直接调池子（审查 2026-11-30 补）
     if (t && !KNOWN[to] && ms.length) {
       var ins = ms.filter(function (m) { return m.dir === "in" && !m.nft; }), outs = ms.filter(function (m) { return m.dir === "out" && !m.nft; }), lab = EXT[sel] || "其他平台";
+      var sameTok = !EXT[sel] && !TRIED[sel] && ins.length && outs.length && outs.every(function (m) { return ins.some(function (n) { return n.ca === m.ca; }); }) && ins.every(function (n) { return outs.some(function (m) { return m.ca === n.ca; }); });
+      if (sameTok) return { ico: "📤", text: "在<b>" + lab + "</b>收到 " + ins.map(function (m) { return fmtN(m.v, m.sym); }).join("、") + "，又转给 " + outs.map(function (m) { return who(m.other) + " " + fmtN(m.v, m.sym); }).join("、") + "（非本站）" }; // 工单 #559：同一种币进来又出去不是「换币」
       if (ins.length && outs.length) return { ico: "🔁", text: "在<b>" + lab + "</b>用 " + outs.map(function (m) { return fmtN(m.v, m.sym); }).join("、") + " 换了 " + ins.map(function (m) { return fmtN(m.v, m.sym); }).join("、") + "（非本站）" };
       if (outs.length) return { ico: "📤", text: "<b>" + (EXT[sel] || "转入其他平台") + "</b> " + outs.map(function (m) { return fmtN(m.v, m.sym); }).join("、") + "（非本站合约）" };
       if (ins.length) return { ico: "📥", text: "从<b>" + lab + "</b>收到 " + ins.map(function (m) { return fmtN(m.v, m.sym); }).join("、") + "（非本站合约）" };
@@ -839,6 +863,7 @@
     var what = /域名/.test(s) ? "域名" : /卡牌/.test(s) ? "卡牌" : sym ? " " + sym : "";
     if (i === "❌") return ["没成功", "bad"];
     if (i === "💬" || i === "📬") return ["留言", "etc"];
+    if (/代操作/.test(s)) return ["代操作", "etc"];
     if (i === "🔮" || i === "🔗") return ["预测", "game"];
     if (i === "🔑" || /授权（/.test(full)) return ["授权", "etc"];
     if (i === "🎮") return ["游戏", "game"];
@@ -871,7 +896,7 @@
   }
   var DIR = { "🔓": "in", "🌀": "trade", "🪙": "in", "🤖": "trade",  "📥": "in", "🏆": "in", "🎁": "in", "↩️": "in", "💸": "out", "📤": "out", "🔥": "out", "🛒": "trade", "💰": "trade", "✅": "trade", "⇄": "trade", "🔄": "trade", "🔁": "trade", "❌": "bad" };
   function rowHtml(a, row) {
-    var r = translate(a, row), tg = tagOf(r), money = (row.tr && row.tr.length) || (row.tx && row.tx.value && Number(row.tx.value) > 0) || /收到|付出|转出|转入|买入|卖出|成交|退回|注册|续费/.test(r.text);
+    var r = row.wait ? { ico: "⏳", text: "这一笔的币还没读到（这个钱包记录多，正在往前翻）· 点右边「详情」能看完整明细" } : translate(a, row), tg = tagOf(r), money = row.wait || (row.tr && row.tr.length) || (row.tx && row.tx.value && Number(row.tx.value) > 0) || /收到|付出|转出|转入|买入|卖出|成交|退回|注册|续费/.test(r.text); // 工单 #559
     return '<div class="lg-row" data-h="' + esc(String(row.h || "").toLowerCase()) + '" data-kind="' + (r.cls ? "money" : money ? "money" : "other") + (r.cls ? '" data-cls="' + r.cls : "") + (DIR[r.ico] ? '" data-dir="' + DIR[r.ico] : "") + '"><span class="lg-ico">' + r.ico + '</span><div class="lg-main"><span class="lg-tag lg-k-' + tg[1] + '">' + tg[0] + '</span><div class="lg-txt">' + r.text + '</div><small>' + bj(row.t) + '</small></div><a class="lg-link" href="#/scan/' + row.h + '" title="看详情">详情 ›</a></div>';
   }
   // 站长 2026-11-11：流水不要全折叠，先露最新 5 条，其余点「展开」再看
@@ -1025,26 +1050,26 @@
   }
   // 账本列表：发出的交易 + 收到的币，合在一起按时间排；「再看更早的」两边各翻一页
   function ledger(a, box) {
-    var nextTx = null, nextTt = null, first = true, seen = {}, rows = [], txs = {};
+    var nextTx = null, nextTt = null, first = true, rows = [], txs = {}, byRow = {}, trSeen = {}, floorTx = "", floorTt = "", busy = false, failTx = false, failTt = false;
+    /* 工单 #559（2026-11-30）：交易和币是分两头一页页拉的（各 50 条）。交易频繁、或者不停有收益进账的钱包，50 笔币只覆盖最近十几个小时，50 笔交易能覆盖好几天：
+       ① 更早的交易先显示出来时还没有它的币，只能写成没金额的「合约交互」；② 翻页拉到这些币时，以前看到「这笔交易显示过了」就整笔丢掉——客户说的「少了许多明细」。
+       现在：后到的币补回它那一笔；币那一头比交易那一头落后时自动多翻几页币（每次最多 6 页，翻完再画一次）；
+       还没翻到币的交易老实写「这笔的币还没读到」，不再写成「合约交互」或「没有动钱」；网络慢读失败的那一页，点「再看更早的」会重试（以前当成「已经拉完」） */
+    function tkey(r) { return r.transaction_hash + ":" + (r.log_index != null ? r.log_index : (r.from && r.from.hash) + ">" + (r.to && r.to.hash) + ":" + JSON.stringify(r.total || {})); }
     function qs(n) { return n ? "?" + Object.keys(n).map(function (k) { return k + "=" + encodeURIComponent(n[k]); }).join("&") : ""; }
-    function load() {
-      var more = box.querySelector(".sc-more"); if (more) more.textContent = "读取中…";
-      var pTx = first || nextTx ? get("/addresses/" + a + "/transactions" + qs(nextTx)).catch(function () { return { items: [] }; }) : Promise.resolve({ items: [] });
-      var pTt = first || nextTt ? get("/addresses/" + a + "/token-transfers" + qs(nextTt)).catch(function () { return { items: [] }; }) : Promise.resolve({ items: [] });
-      return Promise.all([pTx, pTt]).then(function (x) {
-        nextTx = x[0].next_page_params || null; nextTt = x[1].next_page_params || null;
-        var byH = {};
-        (x[1].items || []).forEach(function (r) { (byH[r.transaction_hash] = byH[r.transaction_hash] || []).push(r); });
-        (x[0].items || []).forEach(function (t) { if (seen[t.hash]) return; seen[t.hash] = 1; txs[t.hash] = t; rows.push({ t: t.timestamp, h: t.hash, tx: t, tr: byH[t.hash] || [] }); delete byH[t.hash]; });
-        Object.keys(byH).forEach(function (h) { if (seen[h]) return; seen[h] = 1; rows.push({ t: byH[h][0].timestamp, h: h, tx: null, tr: byH[h] }); });
-        rows.sort(function (p, q) { return new Date(q.t) - new Date(p.t); });
-        if (!rows.length) { box.innerHTML = '<p class="muted">这个地址还没有和本站有关的记录</p>'; return; }
-        box.innerHTML = rows.map(function (r) { return rowHtml(a, r); }).join("") + (nextTx || nextTt ? '<button type="button" class="sc-more">再看更早的 ▾</button>' : "");
+    function render() {
+      if (!box.isConnected) return; // 已经换到别的页面了，别去改新页面上的东西
+      if (!rows.length) { box.innerHTML = failTx || failTt ? '<p class="muted">记录暂时没读到（网络慢），<a href="#" class="sc-retry">点这里再试一次</a></p>' : '<p class="muted">这个地址还没有和本站有关的记录</p>'; var rt = box.querySelector(".sc-retry"); if (rt) rt.onclick = function (e) { e.preventDefault(); load(); }; return; }
+      rows.forEach(function (r) { // 这一笔的币可能还没翻到：交易比已拉到的最早一笔币还早（浏览器标了动币），或者正卡在这一页的边上
+        var ty = r.tx && r.tx.transaction_types;
+        r.wait = !!nextTt && !!floorTt && !!r.t && ((r.t < floorTt && !!r.tx && !r.tr.length && (!ty || ty.indexOf("token_transfer") > -1)) || r.t === floorTt); // 没有时间的（个别合约页）不算
+      });
+      box.innerHTML = rows.map(function (r) { return rowHtml(a, r); }).join("") + (nextTx || nextTt || failTx || failTt ? '<button type="button" class="sc-more">再看更早的 ▾</button>' : "") + (failTx || failTt ? '<p class="muted">有一部分记录这次没读到（网络慢），点「再看更早的」会再试一次</p>' : "");
         var others = box.querySelectorAll('.lg-row[data-kind="other"]').length, all = !!box.getAttribute("data-all");
         if (others && !all) box.insertAdjacentHTML("beforeend", '<p class="muted sc-other">另有 ' + others + ' 条不涉及钱的操作（授权、设置等）· <a href="#" class="sc-showall">显示</a></p>');
         box.classList.toggle("sc-moneyonly", !all);
         var sa = box.querySelector(".sc-showall"); if (sa) sa.onclick = function (e) { e.preventDefault(); box.setAttribute("data-all", "1"); box.classList.remove("sc-moneyonly"); sa.parentNode.remove(); };
-        var mb = box.querySelector(".sc-more"); if (mb) mb.onclick = load;
+        var mb = box.querySelector(".sc-more"); if (mb) mb.onclick = function () { load(); };
         box.querySelectorAll('[data-cls="lg-oracle"]').forEach(function (r) { r.classList.add("lg-oracle"); });
         box.querySelectorAll(".lg-orc").forEach(function (el) { // 揭晓了就对照：差多少、有没有猜中
           var day = el.getAttribute("data-day"), ps = el.getAttribute("data-ps").split(",");
@@ -1056,13 +1081,49 @@
             el.innerHTML = " <b>揭晓 " + px.toFixed(dp) + "</b>" + (best < 0.5 / sc ? ' <i class="lg-orhit">🎯 完全猜中</i>' : " · 差 " + best.toFixed(dp));
           }).catch(function () { el.textContent = ""; });
         });
-        if (first && box.id === "sc-lg") tpSender(a, x[0].items || []);
-        first = false;
         var hs = document.getElementById("sc-hsum"), ht = "最近一笔 " + bj(rows[0].t); if (hs && box.id === "sc-lg" && hs.textContent !== ht) hs.textContent = ht;
         if (box.id === "sc-lg") clipLg(box);
         fillNames(box); sweepFill(box); whyFill(box, txs);
         ordGroup(a, box, rows); // 📦 同一张挂单的几笔成交收进挂单那一行，写上一共卖了多少钱
+    }
+    function step(gTx, gTt) {
+      var pTx = gTx ? get("/addresses/" + a + "/transactions" + qs(nextTx)).then(function (d) { failTx = false; return d; }, function () { failTx = true; return null; }) : Promise.resolve(null);
+      var pTt = gTt ? get("/addresses/" + a + "/token-transfers" + qs(nextTt)).then(function (d) { failTt = false; return d; }, function () { failTt = true; return null; }) : Promise.resolve(null);
+      return Promise.all([pTx, pTt]).then(function (x) {
+        var lx = x[0] ? x[0].items || [] : [], lr = x[1] ? x[1].items || [] : [];
+        if (x[0]) { nextTx = x[0].next_page_params || null; if (lx.length) floorTx = lx[lx.length - 1].timestamp; } // 读失败：页码不动，下次重试这一页
+        if (x[1]) { nextTt = x[1].next_page_params || null; if (lr.length) floorTt = lr[lr.length - 1].timestamp; }
+        var byH = {};
+        lr.forEach(function (r) { var k = tkey(r); if (trSeen[k]) return; trSeen[k] = 1; (byH[r.transaction_hash] = byH[r.transaction_hash] || []).push(r); });
+        lx.forEach(function (t) {
+          var R = byRow[t.hash];
+          if (R) { if (!R.tx) { R.tx = t; txs[t.hash] = t; } return; } // 币先到、交易后到：补上交易
+          txs[t.hash] = t; R = byRow[t.hash] = { t: t.timestamp, h: t.hash, tx: t, tr: byH[t.hash] || [] }; rows.push(R); delete byH[t.hash];
+        });
+        Object.keys(byH).forEach(function (h) {
+          var R = byRow[h];
+          if (R) { R.tr = R.tr.concat(byH[h]); return; } // 交易先到、币后到：补回这一笔（以前整笔丢掉）
+          R = byRow[h] = { t: byH[h][0].timestamp, h: h, tx: null, tr: byH[h] }; rows.push(R);
+        });
+        rows.sort(function (p, q) { return new Date(q.t) - new Date(p.t); });
+        return lx;
       });
+    }
+    function load() {
+      if (busy) return Promise.resolve(); // 正在读：别重复拉同一页
+      busy = true;
+      var more = box.querySelector(".sc-more"); if (more) more.textContent = "读取中…";
+      var n = 0;
+      function catchUp() { // 币那一头落后（交易那一页覆盖的时间更长）：自动再翻几页币，最多 6 页
+        if (!nextTt || failTt || !(floorTt > floorTx) || n >= 6 || !box.isConnected) return Promise.resolve(n > 0);
+        n++; return step(false, true).then(catchUp);
+      }
+      return step(first || !!nextTx || failTx, first || !!nextTt || failTt).then(function (lx) {
+        render();
+        if (first && box.id === "sc-lg") tpSender(a, lx);
+        first = false;
+        return catchUp();
+      }).then(function (more2) { if (more2) render(); }).then(function () { busy = false; }, function () { busy = false; });
     }
     return load();
   }
