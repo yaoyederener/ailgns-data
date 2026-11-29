@@ -20,6 +20,7 @@ import { recoverAddress } from "../../lib/evmsig.js";
 import { triage, LV_NAME } from "../../lib/triage.js";
 import { SUPPORT_USER } from "../../lib/support.js";
 import { reviewerOf } from "../../lib/reviewers.js";
+import { clientIp } from "../../lib/clientip.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包）
 
 // 后台口令：FEEDBACK_KEY（站长自己设的，专给工单后台）或 BACKUP_KEY（keeper 用的随机长串）都认
@@ -341,7 +342,7 @@ export async function onRequestPost(ctx) {
   const sg = signer(b.pa, b.pts, b.psig), urg = b.urg ? canUrg(sg) : false;
   if (b.urg && !urg) return json({ error: "「加急」只给站长和产品优化员用：请先用你的钱包签个名（免费，不花 Gas），或者去掉「加急」再提交" }, 400);
   if (canUrg(a) && sg !== a && !b.nosigOk) return json({ error: "这是站长 / 产品优化员的钱包地址，这次提交没有带上这个钱包的签名。请先用这个钱包签个名（到 📬 收件箱登录一次，免费）再点提交；还不行就刷新页面再试。不签名提交的不算你本人提交的，以后自己删不掉", sign: 1 }, 400);
-  const ip = ctx.request.headers.get("cf-connecting-ip") || "x";
+  const ip = clientIp(ctx.request) || "x"; // 走香港中转的也按客户自己的 IP 算（lib/clientip.js）
   if (await kv.get("tk:rl:" + ip)) return json({ error: "提交太快了，请 1 分钟后再试" }, 400);
   await kv.put("tk:rl:" + ip, "1", { expirationTtl: 60 });
   const id = Number((await kv.get("tk:seq")) || "0") + 1;

@@ -32,24 +32,43 @@ async function build(ctx, kv, origin) {
       "创世编号 = 全站前 1 万个付费注册的名字，编号越小越早越稀有；注册价高的名字（640/160/50）本身更稀缺。" +
       `请只按三条标准挑出 ${N_PICK} 个最值得买的：① 寓意好（吉祥、好记、有商业价值、热门词）② 稀缺（短名、创世早期号）③ 性价比（标价相对同类明显便宜；标价高到离谱的不选）。不看卖家。` +
       "只输出 JSON 数组，不要任何解释，格式：[{\"i\":序号,\"why\":\"不超过 20 字的大白话理由\",\"tag\":\"寓意|稀缺|性价比 三选一\"}]。理由要具体到这个名字，别写套话。";
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST", headers: { "x-api-key": ctx.env.ANTHROPIC_API_KEY || "", "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: ctx.env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: 3000, system: sys, messages: [{ role: "user", content: rows }] }),
-    });
-    if (!r.ok) throw new Error("ai " + r.status);
-    const j = await r.json(), text = (j.content || []).map((c) => c.text || "").join("").replace(/```(?:json)?/g, "");
+    // 先问 Claude；没答成再问 DeepSeek（站长 2026-11-28：ailgns.dev 也走香港中转后，请求从香港进 Cloudflare，Claude 不认香港，只能靠 DeepSeek）
+    let text = "", why = "", by = "claude";
+    try { text = await askClaude(ctx.env, sys, rows); } catch (e) { why = String((e && e.message) || e).slice(0, 80); }
+    if (!text) { by = "deepseek"; try { text = await askDeepseek(ctx.env, sys, rows); } catch (e) { why += " / deepseek " + String((e && e.message) || e).slice(0, 80); } }
+    if (!text) throw new Error("ai " + (why || "empty"));
+    text = text.replace(/```(?:json)?/g, "");
     const a = text.indexOf("["), b = text.lastIndexOf("]");
     let arr;
     try { if (a < 0 || b <= a) throw new Error("no array"); arr = JSON.parse(text.slice(a, b + 1)); }
-    catch (e) { throw new Error("parse(" + (j.stop_reason || "") + "): " + text.slice(0, 160).replace(/\s+/g, " ")); } // 原文截一段，排查 AI 到底回了什么
+    catch (e) { throw new Error("parse(" + by + "): " + text.slice(0, 160).replace(/\s+/g, " ")); } // 原文截一段，排查 AI 到底回了什么
     const seen = {}, picks = [];
     for (const p of arr) {
       const x = list[Number(p.i)]; if (!x || seen[x.id]) continue; seen[x.id] = 1;
       picks.push({ t: x.t, id: x.id, label: x.label, why: String(p.why || "").slice(0, 40), tag: /稀缺/.test(p.tag) ? "稀缺" : /性价比|便宜/.test(p.tag) ? "性价比" : "寓意" });
       if (picks.length >= N_PICK) break;
     }
-    const out = { at: Date.now(), n, picks };
+    const out = { at: Date.now(), n, picks, by };
     await kv.put("nm:ai", JSON.stringify(out), { expirationTtl: 7 * 86400 });
     return out;
   } finally { await kv.delete("nm:ai:busy").catch(() => {}); }
+}
+
+async function askClaude(env, sys, user) {
+  if (!env.ANTHROPIC_API_KEY) return "";
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST", headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+    body: JSON.stringify({ model: env.CLAUDE_MODEL || "claude-sonnet-5-5", max_tokens: 3000, system: sys, messages: [{ role: "user", content: user }] }),
+  });
+  if (!r.ok) throw new Error("claude " + r.status);
+  const j = await r.json();
+  return (j.content || []).map((c) => c.text || "").join("");
+}
+async function askDeepseek(env, sys, user) {
+  if (!env.DEEPSEEK_API_KEY) return "";
+  const r = await fetch("https://api.deepseek.com/chat/completions", { method: "POST", headers: { authorization: "Bearer " + env.DEEPSEEK_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify({ model: env.DEEPSEEK_MODEL || "deepseek-flash", max_tokens: 3000, temperature: 0.7, stream: false, thinking: { type: "disabled" }, messages: [{ role: "system", content: sys }, { role: "user", content: user }] }) });
+  if (!r.ok) throw new Error("deepseek " + r.status);
+  const j = await r.json(), c = (j.choices || [])[0] || {};
+  return String((c.message && c.message.content) || "");
 }
