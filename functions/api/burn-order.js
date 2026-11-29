@@ -19,11 +19,16 @@ const json = (o, st) => Response.json(o, { status: st || 200, headers: { "cache-
 const PEND = "bo:pend", TTL = 14 * 86400, MAX_AGE = 2 * 86400e3, MAX_N = 3000;
 const pub = (o) => ({ id: o.id, a: o.a, n: o.n, keep: o.keep, t: o.t, state: o.state, done: o.done || 0, fail: o.fail || 0, note: o.note || "", doneAt: o.doneAt || 0 });
 
+/* 2026-11-29 代烧机器人跟代注册一起搬到新加坡服务器（monita reg_daemon.py）：口令也认后台口令 FEEDBACK_KEY（站长手上没有 BACKUP_KEY 原值）；
+   新委托一下就通知服务器马上看一眼（不通也没关系，机器人每分钟还会看一次） */
+const keyOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
+const kickBurn = () => fetch("https://rpc.ailgns.dev/regbot/kick?burn=1", Object.assign({ method: "POST" }, typeof AbortSignal !== "undefined" && AbortSignal.timeout ? { signal: AbortSignal.timeout(4000) } : {})).catch(() => {});
+
 export async function onRequestGet(ctx) {
   const kv = ctx.env.TEAM_KV; if (!kv) return json({ error: "no kv" }, 503);
   const u = new URL(ctx.request.url), a = String(u.searchParams.get("a") || "").toLowerCase(), key = u.searchParams.get("key");
   if (key) {
-    if (!ctx.env.BACKUP_KEY || key !== ctx.env.BACKUP_KEY) return json({ error: "forbidden" }, 403);
+    if (!keyOk(ctx.env, key)) return json({ error: "forbidden" }, 403);
     const ids = (await kv.get(PEND, "json")) || [], list = [], keep = [];
     for (const id of ids.slice(0, 10)) {
       const o = await kv.get("bo:" + id, "json");
@@ -43,7 +48,7 @@ export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV; if (!kv) return json({ error: "no kv" }, 503);
   let b = {}; try { b = await ctx.request.json(); } catch (e) {}
   if (b.action === "progress") {
-    if (!ctx.env.BACKUP_KEY || b.key !== ctx.env.BACKUP_KEY) return json({ error: "forbidden" }, 403);
+    if (!keyOk(ctx.env, b.key)) return json({ error: "forbidden" }, 403);
     const o = await kv.get("bo:" + String(b.id || ""), "json"); if (!o) return json({ error: "no order" }, 404);
     if (Number.isFinite(b.done)) o.done = Math.max(0, Math.min(o.n, Math.floor(b.done)));
     if (Number.isFinite(b.fail)) o.fail = Math.max(0, Math.floor(b.fail));
@@ -90,5 +95,6 @@ export async function onRequestPost(ctx) {
   await kv.put("bo:" + id, JSON.stringify(o), { expirationTtl: TTL });
   const pend = (await kv.get(PEND, "json")) || []; pend.push(id); await kv.put(PEND, JSON.stringify(pend.slice(-50)));
   await kv.put("bo:a:" + a, id, { expirationTtl: TTL });
+  ctx.waitUntil(kickBurn());
   return json({ id, n });
 }

@@ -4,7 +4,8 @@
 //   钱从头到尾不经过网站；机器人钱包只放 Gas。被抢先的名字不扣钱（先查可用再收款，注册失败原路退）。
 // POST { a, names, day, sig }                      → 下单，返回 { id, total }
 // GET  ?a=0x…                                      → 这个地址最近的委托（前端显示进度）
-// GET  ?key=BACKUP_KEY                             → 待处理委托（机器人用）
+// GET  ?key=口令                                   → 待处理委托（机器人用）；口令认 BACKUP_KEY 或后台口令 FEEDBACK_KEY（2026-11-29，见下面 keyOk）
+// GET  ?key=口令&id=委托编号                         → 只取这一张（还在等的才给）：新加坡服务器上的常驻机器人收到下单通知后按编号来取，不用等待办清单在各机房同步
 // POST { action:"result", key, id, done, fail }    → 机器人回报；写站内信
 // POST { action:"progress", key, id, done, fail, failn } → 机器人做完一小批就报一次（站长 2026-11-17：买票不设上限，一张委托可以有上千个名字，
 //        机器人一轮只有几分钟，做不完的留在 o.todo 里下一轮接着做；全做完才算 done、才发站内信）。failn = 这一批没成功的名字（不带原因）
@@ -27,12 +28,25 @@ const PEND = "ro:pend", MARK = "ro:p:", TTL = 30 * 86400;
    老清单 ro:pend 不再往里加，只有机器人这边读、清，等里面的单做完自然空掉。
    客户页面来问自己的委托时，发现还在等却没有记号的（以前被盖掉的），顺手补上记号，机器人下一轮就会做（HEAL 秒以上的才补，刚下的单本来就有记号） */
 const HEAL = 45e3;
+/* 2026-11-29 代注册机器人搬到新加坡服务器（monita reg_daemon.py，常驻）：
+   ① 口令：站长手上没有 BACKUP_KEY 的原值（1Password 里那份和网站的对不上），按「只用一个口令」的规矩，机器人改用后台口令 FEEDBACK_KEY；BACKUP_KEY 照旧认（GitHub 上的老机器人还在用它）
+   ② 一下单就通知服务器（rpc.ailgns.dev/regbot/kick → 服务器本机的机器人），只带委托编号；机器人再拿口令按编号来取这一张，钱怎么收、名字归谁全按这里存的来。
+      通知失败（服务器没开、网络抖）不影响下单：机器人每 5 秒还会看一遍整张待办清单 */
+const keyOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
+const KICK = "https://rpc.ailgns.dev/regbot/kick?";
+const kick = (q) => fetch(KICK + q, Object.assign({ method: "POST" }, typeof AbortSignal !== "undefined" && AbortSignal.timeout ? { signal: AbortSignal.timeout(4000) } : {})).catch(() => {});
 
 export async function onRequestGet(ctx) {
   const kv = ctx.env.TEAM_KV; if (!kv) return json({ error: "no kv" }, 503);
   const u = new URL(ctx.request.url), a = String(u.searchParams.get("a") || "").toLowerCase(), key = u.searchParams.get("key");
   if (key) {
-    if (!ctx.env.BACKUP_KEY || key !== ctx.env.BACKUP_KEY) return json({ error: "forbidden" }, 403);
+    if (!keyOk(ctx.env, key)) return json({ error: "forbidden" }, 403);
+    const one = String(u.searchParams.get("id") || "");
+    if (one) { // 只取这一张（见文件开头）
+      if (!/^[0-9a-z]{6,24}$/.test(one)) return json({ list: [] });
+      const o = await kv.get("ro:" + one, "json");
+      return json({ list: o && o.state === "pending" ? [Object.assign({}, o, { names: Array.isArray(o.todo) ? o.todo : o.names })] : [] });
+    }
     const legacy = (await kv.get(PEND, "json")) || [], marks = [];
     let cur = null;
     do { const r = await kv.list({ prefix: MARK, cursor: cur || undefined, limit: 1000 }); r.keys.forEach((k) => marks.push(k.name.slice(MARK.length))); cur = r.list_complete ? null : r.cursor; } while (cur && marks.length < 5000);
@@ -61,7 +75,7 @@ export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV; if (!kv) return json({ error: "no kv" }, 503);
   let b = {}; try { b = await ctx.request.json(); } catch (e) {}
   if (b.action === "progress") {
-    if (!ctx.env.BACKUP_KEY || b.key !== ctx.env.BACKUP_KEY) return json({ error: "forbidden" }, 403);
+    if (!keyOk(ctx.env, b.key)) return json({ error: "forbidden" }, 403);
     const o = await kv.get("ro:" + String(b.id || ""), "json"); if (!o) return json({ error: "no order" }, 404);
     if (o.state !== "pending") return json({ ok: true, left: 0 });
     const done = (Array.isArray(b.done) ? b.done : []).map(String), fail = (Array.isArray(b.fail) ? b.fail : []).map(String), failn = (Array.isArray(b.failn) ? b.failn : []).map(String);
@@ -74,7 +88,7 @@ export async function onRequestPost(ctx) {
     b.action = "result"; b.done = o.done; b.fail = o.fail; // 全做完了：走下面的收尾（改状态、出待办、发站内信）
   }
   if (b.action === "result") {
-    if (!ctx.env.BACKUP_KEY || b.key !== ctx.env.BACKUP_KEY) return json({ error: "forbidden" }, 403);
+    if (!keyOk(ctx.env, b.key)) return json({ error: "forbidden" }, 403);
     const o = await kv.get("ro:" + String(b.id || ""), "json"); if (!o) return json({ error: "no order" }, 404);
     o.done = Array.isArray(b.done) ? b.done : []; o.fail = Array.isArray(b.fail) ? b.fail : []; o.state = "done"; o.doneAt = Date.now();
     await kv.put("ro:" + o.id, JSON.stringify(o), { expirationTtl: TTL });
@@ -97,5 +111,6 @@ export async function onRequestPost(ctx) {
   await kv.put("ro:" + id, JSON.stringify(o), { expirationTtl: TTL });
   await kv.put(MARK + id, "1", { expirationTtl: TTL }); // 待办记号：一单一个，不再往共用清单里加（见文件上面）
   const mine = (await kv.get("ro:a:" + a, "json")) || []; mine.push(id); await kv.put("ro:a:" + a, JSON.stringify(mine.slice(-50)), { expirationTtl: TTL });
+  ctx.waitUntil(kick("id=" + id)); // 通知服务器上的机器人马上来取（见文件开头）
   return json({ id, total });
 }
