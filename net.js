@@ -8,7 +8,7 @@
   if (!window.fetch || window.__ailNet) return; window.__ailNet = 1;
   var real = window.fetch.bind(window), mem = {};
   var cp = (window.caches && caches.open) ? caches.open("api-v1").catch(function () { return null; }) : Promise.resolve(null);
-  var SKIP = /^\/api\/(hit|chat|chat-reply|danmaku|feedback|debox-bot|push|inbox-ack|name-check|reg-order|batch-mark)/; // 实时 / 一次性 / 决定能不能注册的，不走缓存
+  var SKIP = /^\/api\/(hit|chat|chat-reply|danmaku|feedback|debox-bot|push|inbox-ack|name-check|reg-order|reg-status|batch-mark)/; // 实时 / 一次性 / 决定能不能注册的，不走缓存（reg-status：代点实时进度，2026-11-29）
   function delay(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function attempt(input, init, n) {
     var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, o = {}, k;

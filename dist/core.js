@@ -1,4 +1,4 @@
-window.AIL_CORE="h117fee8b8a";
+window.AIL_CORE="hd4b1fb6e1a";
 try{(function(){"use strict";var KEY="ail:night",root=document.documentElement,link=null;var OK=false;try{OK=!!(window.CSS&&CSS.supports&&CSS.supports("selector(:where(a))"));}catch(e){OK=false;}
 window.AIL_NIGHT_OK=OK;function saved(){try{return OK&&localStorage.getItem(KEY)==="1";}catch(e){return false;}}
 function load(){if(link||!window.AIL_NIGHT)return;link=document.createElement("link");link.rel="stylesheet";link.id="ntm-css";link.href=window.AIL_NIGHT;document.head.appendChild(link);}
@@ -7,7 +7,7 @@ function set(on){on=!!on&&OK;try{root.classList.toggle("night",on);}catch(e){ret
 if(on)load();try{var m=document.querySelector('meta[name="theme-color"]');if(m){if(m.getAttribute("data-day")===null)m.setAttribute("data-day",m.getAttribute("content")||"");m.setAttribute("content",on?"#181822":m.getAttribute("data-day"));}}catch(e){}
 try{localStorage.setItem(KEY,on?"1":"0");}catch(e){}
 paint(on);}
-window.AIL_NIGHT_ON=function(){try{return root.classList.contains("night");}catch(e){return false;}};window.AIL_NIGHT_SET=set;window.AIL_NIGHT_PAINT=function(){paint(window.AIL_NIGHT_ON());};if(saved())set(true);})();}catch(e){console.error('[bundle] night.js',e);};try{(function(){if(!window.fetch||window.__ailNet)return;window.__ailNet=1;var real=window.fetch.bind(window),mem={};var cp=(window.caches&&caches.open)?caches.open("api-v1").catch(function(){return null;}):Promise.resolve(null);var SKIP=/^\/api\/(hit|chat|chat-reply|danmaku|feedback|debox-bot|push|inbox-ack|name-check|reg-order|batch-mark)/;function delay(ms){return new Promise(function(r){setTimeout(r,ms);});}
+window.AIL_NIGHT_ON=function(){try{return root.classList.contains("night");}catch(e){return false;}};window.AIL_NIGHT_SET=set;window.AIL_NIGHT_PAINT=function(){paint(window.AIL_NIGHT_ON());};if(saved())set(true);})();}catch(e){console.error('[bundle] night.js',e);};try{(function(){if(!window.fetch||window.__ailNet)return;window.__ailNet=1;var real=window.fetch.bind(window),mem={};var cp=(window.caches&&caches.open)?caches.open("api-v1").catch(function(){return null;}):Promise.resolve(null);var SKIP=/^\/api\/(hit|chat|chat-reply|danmaku|feedback|debox-bot|push|inbox-ack|name-check|reg-order|reg-status|batch-mark)/;function delay(ms){return new Promise(function(r){setTimeout(r,ms);});}
 function attempt(input,init,n){var ctl=typeof AbortController!=="undefined"?new AbortController():null,o={},k;for(k in init)o[k]=init[k];if(ctl&&!o.signal)o.signal=ctl.signal;var t=ctl&&setTimeout(function(){ctl.abort();},[10000,15000,20000][n]||20000);return real(input,o).then(function(r){clearTimeout(t);if(r.status>=500||r.status===429)throw new Error("http "+r.status);return r;},function(e){clearTimeout(t);throw e;});}
 function store(key,r){try{var ct=r.headers.get("content-type")||"application/json";return r.clone().text().then(function(b){mem[key]={t:Date.now(),b:b,ct:ct};cp.then(function(c){if(c)return c.put(key,new Response(b,{headers:{"content-type":ct,"x-ail-at":String(Date.now())}}));}).catch(function(){});return b;});}catch(e){return Promise.resolve(null);}}
 function net(input,init,key){var gaps=[0,600,1500],i=0;function go(){return attempt(input,init,i).catch(function(e){if(++i>=gaps.length||(init&&init.signal&&init.signal.aborted))throw e;return delay(gaps[i]).then(go);});}
@@ -1274,4 +1274,4 @@ var addr=null;function wallet(){var t=document.getElementById("dw-wt");if(addr){
 t.textContent="连接钱包";if(A.wallets)A.wallets.silent().then(function(a){if(a){addr=String(a).toLowerCase();t.textContent="已连接 "+A.short(addr);}}).catch(function(){});}
 document.getElementById("dw-wallet").onclick=function(){if(addr){close();location.hash="#/member";return;}
 var t=document.getElementById("dw-wt");A.wallets.choose().then(function(eth){return AIL.wallets.ask(eth,{method:"eth_requestAccounts"});}).then(function(a){addr=String(a[0]).toLowerCase();t.textContent="已连接 "+A.short(addr);},function(){t.textContent="连接钱包";});};})();}catch(e){console.error('[bundle] menu.js',e);}
-/*v:h117fee8b8a*/
+/*v:hd4b1fb6e1a*/

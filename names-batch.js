@@ -346,7 +346,7 @@
   /* 站长 2026-11-28「这里加个进度条，或者完成提示」：等机器人的这段时间画一条进度条。机器人每做完一批（5 个）才报一次进度，
      所以条子先按「平时要多久」慢慢往前走（最多走到 95%），报上来的真实个数比它多就跳过去；做完了整条变绿，写清楚成了几个 */
   var watchId = "", watchBox = null;
-  function botEta(n) { return 6 + Math.ceil(n / 5) * 4 + n * 4; } /* 秒：等接单 + 每 5 个收一次款 + 每个名字注册一笔（2026-11-28 实测 4 个 17 秒） */
+  function botEta(n) { return 4 + Math.ceil(n / 5) * 2 + n; } /* 秒：等接单 + 每 5 个收一次款 + 每个名字注册一笔（2026-11-29 机器人搬到新加坡服务器后实测 2 个 5 秒；以前 4 个 17 秒） */
   function progDraw(n, got, t0, fin) {
     var st = document.getElementById("nb-st"), el = document.getElementById("nb-prog");
     if (!el && st) { el = document.createElement("div"); el.id = "nb-prog"; el.innerHTML = '<div class="nb-bar"><i></i></div><p class="nb-pt"></p>'; st.parentNode.insertBefore(el, st); }
@@ -356,44 +356,58 @@
     el.querySelector("i").style.width = (p * 100).toFixed(1) + "%";
     el.querySelector(".nb-pt").textContent = fin ? fin.t : "🤖 机器人正在注册：已好 " + got + " / " + n + " 个 · 已等 " + sec + " 秒 · " + (sec < eta ? "预计还要 " + (eta - sec) + " 秒左右" : "比平时慢一点，马上就好");
   }
-  // 下单后盯着这张委托：每 3 秒看一次，机器人注册完就提示；买成 2 个及以上 → 记一笔「刚买的票」，极速页马上能押（和自己点付款一样）
+  // 下单后盯着这张委托（站长 2026-11-29「还有点慢呀」）：每秒问一次机器人（/api/reg-status：新加坡服务器上的机器人自己记的进度，实时），
+  // 机器人还不知道这一张（刚下单还没接到、机器人刚重启）时每 3 秒问一次网站（/api/reg-order：老办法，网站数据库各机房同步要几十秒，但一定准）；
+  // 哪边先说「做完了」就按哪边收尾。以前只问网站：机器人 5 秒做完，页面 55 秒才看到。
+  // 买成 2 个及以上 → 记一笔「刚买的票」，极速页马上能押（和自己点付款一样）
   function watchOrder(id, a, base, t0, n) {
-    var myBox = box, wasSimple = simple, got = 0, n0 = n || 0, fin = false;
+    var myBox = box, wasSimple = simple, got = 0, n0 = n || 0, fin = false, k = 0;
     watchId = id; watchBox = box;
     var live = function () { return box && box === myBox && watchId === id; };
     var anim = setInterval(function () { if (!live() || fin) { clearInterval(anim); return; } if (n0) progDraw(n0, got, t0); }, 1000); /* 每秒走一下，不用等网络 */
     if (n0) progDraw(n0, 0, t0);
+    function prog(cnt, d) { n0 = cnt || n0; got = Math.max(got, d); progDraw(n0, got, t0); if (n0 > 20) say("名字多，可以关掉这个窗口，注册好的票会自动到账，结果发站内信 📬"); }
+    function finish(cnt, done, fail) {
+      if (fin) return;
+      fin = true; watchId = ""; n0 = cnt || n0;
+      progDraw(n0, done.length, t0, done.length ? { ok: true, t: fail.length ? "✅ 注册好 " + done.length + " 个，没成功 " + fail.length + " 个（原因见下面）" : "✅ 全部注册好了：" + done.length + " / " + n0 + " 个" } : { ok: false, t: "机器人没注册成，原因见下面" });
+      var tk = !jpNo && done.length >= 2 ? done.reduce(function (x, n) { return x + price(n); }, 0) : 0, quick = false;
+      if (tk && base !== null) {
+        try {
+          var me0 = String(a).toLowerCase(), old = JSON.parse(localStorage.getItem("fx:pend") || "null");
+          var from = old && old.a === me0 && Date.now() - old.t < 180000 ? Math.max(old.target, base) : base;
+          localStorage.setItem("fx:pend", JSON.stringify({ a: me0, target: from + tk, n: tk, t: Date.now() })); quick = true;
+        } catch (e1) { /* 存不了就照常等账本 */ }
+      }
+      say((done.length ? "✅ 机器人注册好了 " + done.length + " 个" + (wasSimple ? "" : "：" + done.join("、")) + "。" : "机器人没注册成。") + (jpNo && done.length ? JP_MSG : tk ? tk + " 张极速票" + (quick ? "已到账，现在就能去押。" : "大约半分钟到账。") : done.length === 1 ? (pairing() ? "补上了，和刚才那个凑成一对，两个的票大约半分钟到账。" : "⚠️ 只成了 1 个，落单的不算票。10 分钟内再注册 1 个，两个的票一起到——点下面的按钮补一个。") : ""), !done.length);
+      /* 没成功的另起一行写（2026-11-28）：和上面那句分开，英文 / 韩文版能整句翻译（以前连在一起，英文里「4 个。20 张」挤成了「4.20」） */
+      if (fail.length) { var stEl = document.getElementById("nb-st"), fs = document.createElement("span"); if (stEl) { fs.className = "nb-failt"; fs.textContent = "没成功 " + fail.length + " 个（没扣钱）：" + fail.join("、"); stEl.appendChild(document.createElement("br")); stEl.appendChild(fs); } }
+      var el2 = document.getElementById("nb-botst"); if (el2) el2.innerHTML = "";
+      var b = document.getElementById("nb-go");
+      if (b && done.length) { b.textContent = wasSimple && tk ? "去押注 →" : stay ? "完成 →" : "去看我的域名 →"; b.disabled = false; b.onclick = function () { box.remove(); box = null; if (stay) backHome(); else location.hash = wasSimple && tk ? "#/fast" : "#/names/" + a; }; }
+      if (done.length === 1 && !pairing()) oneLeft(); else if (done.length) pairAt = 0;
+    }
+    function site() { /* 老办法：问网站这一张的记录 */
+      return fetch("/api/reg-order?a=" + a, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+        if (!live() || fin) return;
+        var o = ((j && j.list) || []).filter(function (x) { return x.id === id; })[0];
+        if (o && o.state === "done") return finish(o.names.length, o.done || [], o.fail || []);
+        if (o) prog(o.names.length, (o.done || []).length);
+      });
+    }
     (function tick() {
-      if (!live()) return;
+      if (!live() || fin) return;
       if (Date.now() - t0 > 600000) { /* 等了 10 分钟：不盯了，结果看站内信 */
         fin = true; watchId = ""; progDraw(n0, got, t0, { ok: false, t: "⏳ 还在注册，比平时慢很多。可以关掉这个窗口，注册好的票会自动到账，结果发站内信 📬" }); return;
       }
-      fetch("/api/reg-order?a=" + a, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
-        if (!live()) return;
-        var o = ((j && j.list) || []).filter(function (x) { return x.id === id; })[0];
-        if (!o || o.state !== "done") {
-          if (o) { n0 = o.names.length; got = (o.done || []).length; progDraw(n0, got, t0); if (n0 > 20) say("名字多，可以关掉这个窗口，注册好的票会自动到账，结果发站内信 📬"); }
-          return setTimeout(tick, 3000);
-        }
-        var done = o.done || [], fail = o.fail || [];
-        fin = true; watchId = ""; n0 = o.names.length || n0;
-        progDraw(n0, done.length, t0, done.length ? { ok: true, t: fail.length ? "✅ 注册好 " + done.length + " 个，没成功 " + fail.length + " 个（原因见下面）" : "✅ 全部注册好了：" + done.length + " / " + n0 + " 个" } : { ok: false, t: "机器人没注册成，原因见下面" });
-        var tk = !jpNo && done.length >= 2 ? done.reduce(function (x, n) { return x + price(n); }, 0) : 0, quick = false;
-        if (tk && base !== null) {
-          try {
-            var me0 = String(a).toLowerCase(), old = JSON.parse(localStorage.getItem("fx:pend") || "null");
-            var from = old && old.a === me0 && Date.now() - old.t < 180000 ? Math.max(old.target, base) : base;
-            localStorage.setItem("fx:pend", JSON.stringify({ a: me0, target: from + tk, n: tk, t: Date.now() })); quick = true;
-          } catch (e1) { /* 存不了就照常等账本 */ }
-        }
-        say((done.length ? "✅ 机器人注册好了 " + done.length + " 个" + (wasSimple ? "" : "：" + done.join("、")) + "。" : "机器人没注册成。") + (jpNo && done.length ? JP_MSG : tk ? tk + " 张极速票" + (quick ? "已到账，现在就能去押。" : "大约半分钟到账。") : done.length === 1 ? (pairing() ? "补上了，和刚才那个凑成一对，两个的票大约半分钟到账。" : "⚠️ 只成了 1 个，落单的不算票。10 分钟内再注册 1 个，两个的票一起到——点下面的按钮补一个。") : ""), !done.length);
-        /* 没成功的另起一行写（2026-11-28）：和上面那句分开，英文 / 韩文版能整句翻译（以前连在一起，英文里「4 个。20 张」挤成了「4.20」） */
-        if (fail.length) { var stEl = document.getElementById("nb-st"), fs = document.createElement("span"); if (stEl) { fs.className = "nb-failt"; fs.textContent = "没成功 " + fail.length + " 个（没扣钱）：" + fail.join("、"); stEl.appendChild(document.createElement("br")); stEl.appendChild(fs); } }
-        var el2 = document.getElementById("nb-botst"); if (el2) el2.innerHTML = "";
-        var b = document.getElementById("nb-go");
-        if (b && done.length) { b.textContent = wasSimple && tk ? "去押注 →" : stay ? "完成 →" : "去看我的域名 →"; b.disabled = false; b.onclick = function () { box.remove(); box = null; if (stay) backHome(); else location.hash = wasSimple && tk ? "#/fast" : "#/names/" + a; }; }
-        if (done.length === 1 && !pairing()) oneLeft(); else if (done.length) pairAt = 0;
-      }, function () { setTimeout(tick, 5000); });
+      k++;
+      fetch("/api/reg-status?id=" + id, { cache: "no-store" }).then(function (r) { return r.json(); }).then(null, function () { return null; }).then(function (b) {
+        if (!live() || fin) return;
+        if (b && b.s === "done") return finish(b.n, b.done || [], b.fail || []);
+        var known = b && b.s === "working";
+        if (known) prog(b.n, (b.done || []).length);
+        if (known ? k % 10 === 0 : k % 3 === 1) return site(); /* 机器人在做：每 10 秒才核一次网站；机器人还不知道：每 3 秒问网站 */
+      }).then(function () { if (live() && !fin) setTimeout(tick, 1000); }, function () { if (live() && !fin) setTimeout(tick, 3000); });
     })();
   }
   function robot() {
