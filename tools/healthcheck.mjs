@@ -38,6 +38,9 @@ try {
 if (opened) {
   await page.waitForTimeout(5000);
   core = await page.evaluate(() => { const s = document.querySelector('script[src*="boot.js"]') || document.querySelector('script[src*="core.js"]'); return s ? (s.src.split("v=")[1] || "") : ""; }).catch(() => ""); /* 2026-11-29 起这一版的版本号在 boot.js 上（core.js 不是每次都变），老版本没有 boot.js 就看 core.js */
+  /* 2026-11-29：页面清单在 boot.js 里。boot.js 下不来（或拿到的不是脚本）时，域名、预言家这些页会一直「正在重试」，算体检不通过 */
+  const noList = await page.evaluate(() => !!document.querySelector('script[src*="dist/boot.js"]') && !window.AIL_BUNDLES).catch(() => false);
+  if (noList) errs.push("dist/boot.js 没加载成功（页面清单 AIL_BUNDLES 不在），点进域名 / 预言家等页面会一直在重试");
   for (const r of ROUTES) {
     route = r;
     try {

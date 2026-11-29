@@ -615,6 +615,23 @@
     return m;
   })();
   var bundles = {}, lazyFails = 0, lazyTimer = 0;
+  // 🩹 清单和主体不是同一版（2026-11-29 清单从 core.js 挪进 boot.js 以后才可能出现，独立审查查出来的）：
+  //   手机里存着旧首页，旧首页要的 boot.js 手机里没有，去网络拿到的却是新版那一份 → 新清单配旧主体。照新清单去下页面块，新块配旧主体会坏，
+  //   所以这时不按清单下，整页换成新版。boot.js 里记着它配哪个 core（AIL_BOOT_CORE），core.js 一开头记着自己是哪个（AIL_CORE）
+  function bootSkew() { return !!(window.AIL_BOOT_CORE && window.AIL_CORE && window.AIL_BOOT_CORE !== window.AIL_CORE); }
+  function failCard(id) {
+    lazyFails++;
+    app.innerHTML = '<section class="card"><h2>' + (lazyFails < 15 ? "⏳ 网络不太好，正在自动重试…" : "页面没加载出来") + '</h2><p class="muted">' + (lazyFails < 15 ? "不用动，网络一恢复就会自动出来；等不及可以" : "网络不太好，") + '<a href="javascript:location.reload()">点这里刷新</a>' + (lazyFails < 15 ? "。" : "再试一次。") + "</p></section>";
+    if (lazyFails < 15) { clearTimeout(lazyTimer); lazyTimer = setTimeout(function () { if (id === renderId) route(); }, 4000); }
+  }
+  // 🩹 清单（boot.js）没下载下来：换个地址重下，下好了再进这一页；别把域名、预言家这些页悄悄显示成 OTC 页（以前清单在 core.js 里，不会单独缺）
+  function reBoot(id) {
+    var s0 = document.querySelector('script[src*="dist/boot.js"]'), src = ((s0 && s0.getAttribute("src")) || "").replace(/&r=\d+$/, "");
+    var s = document.createElement("script"); s.src = src + "&r=" + Date.now(); s.setAttribute("data-lazy", "1");
+    s.onerror = function () { s.remove(); if (id === renderId) failCard(id); };
+    s.onload = function () { if (!window.AIL_BUNDLES) return s.onerror(); if (id === renderId) route(); };
+    document.head.appendChild(s);
+  }
   // 🩹 新旧版本对不上（站长 2026-11-21 + 工单 #344：「点预测有时候是空白」「卡住没反应、界面扭曲」）：
   //   网站发新版后，一直开着页面的人主体还是旧版；这时第一次点进预言家 / 域名这些「点了才下载」的页面，下到的却是新版那一块。
   //   以前重试 3 次还对不上就照旧放行——新的一块配旧的主体和旧样式，轻则界面错位，重则一直停在「加载中」。
@@ -635,6 +652,7 @@
   window.addEventListener("online", function () { if (lazyFails) { clearTimeout(lazyTimer); route(); } }); // 网络一恢复马上重试
   // 🚀 预取（站长 2026-11-09「极致丝滑」）：首页画完空闲 5 秒后，把其它页面的包按顺序悄悄下载好（一年缓存），之后切页不再等网络、弱网也不会「没加载出来」
   function prefetchAll() {
+    if (bootSkew()) return; /* 清单和主体不是同一版：先别预取，等客户点页面时整页换新（见 bootSkew） */
     try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
     var order = ["kchart", "names", "oracle", "trade", "lend", "lp", "aiswap", "misc", "feedback", "games"], i = 0;
     (function next() { if (i >= order.length) return; var k = order[i++]; loadBundle(k).catch(function () {}).then(function () { setTimeout(next, 400); }); })();
@@ -692,9 +710,15 @@
     var tab = parts[0] || "otc", a = (parts[1] || "").toLowerCase();
     if (GONE[tab]) { location.replace("#/farm"); return; } // 下架的小游戏：转去开心农场（hashchange 会再进来一次）
     // 🚀 秒开（站长 2026-11-09）：首页只带核心包，域名 / 预言家 / 借贷 / 游戏 … 第一次点进去时才下载那一个小包（tools/build.py 生成清单 window.AIL_BUNDLES）
-    if (!extra[tab] && LAZY[tab] && window.AIL_BUNDLES) {
+    if (!extra[tab] && LAZY[tab] && (window.AIL_BUNDLES || document.querySelector('script[src*="dist/boot.js"]'))) {
       app.innerHTML = '<section class="card"><p class="muted">⏳ 加载中…</p></section>';
       LAZY[tab].forEach(function (k) { navWant[k] = 1; });
+      if (bootSkew()) { /* 新清单配旧主体：整页换新版；钱包正忙等换不了，就给一个能点的刷新 */
+        if (skewReload()) return;
+        app.innerHTML = '<section class="card"><h2>页面没加载出来</h2><p class="muted">网站刚更新过，这一页和你打开的旧版本对不上。<a href="javascript:location.reload()">点这里刷新</a>就好。</p></section>';
+        return;
+      }
+      if (!window.AIL_BUNDLES) { reBoot(id); return; }
       if (LAZY[tab].some(function (k) { return skewed[k]; }) && skewReload()) return; // 预取时已经发现这一块是新版：现在换
       LAZY[tab].reduce(function (p, k) { return p.then(function () { return loadBundle(k); }); }, Promise.resolve()).then(function () {
         if (id !== renderId) return;
@@ -710,9 +734,7 @@
         route();
       }, function () {
         if (id !== renderId) return;
-        lazyFails++;
-        app.innerHTML = '<section class="card"><h2>' + (lazyFails < 15 ? "⏳ 网络不太好，正在自动重试…" : "页面没加载出来") + '</h2><p class="muted">' + (lazyFails < 15 ? "不用动，网络一恢复就会自动出来；等不及可以" : "网络不太好，") + '<a href="javascript:location.reload()">点这里刷新</a>' + (lazyFails < 15 ? "。" : "再试一次。") + "</p></section>";
-        if (lazyFails < 15) { clearTimeout(lazyTimer); lazyTimer = setTimeout(function () { if (id === renderId) route(); }, 4000); }
+        failCard(id);
       });
       return;
     }

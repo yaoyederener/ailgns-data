@@ -12,6 +12,7 @@ NG=/etc/nginx/sites-available/ailgns
 SN=/etc/nginx/snippets
 BAK=/etc/nginx/ailgns.before-ailgns-dev
 ACME=/var/www/acme
+CONFD=/etc/nginx/conf.d
 ORIGIN=ailgnsotc.com   # 源站：同一个 Cloudflare Pages 项目的备用域名，一直留在 Cloudflare
 
 say() { echo "[ailgns-dev] $*"; }
@@ -19,6 +20,8 @@ reload() { nginx -t && systemctl reload nginx && say "nginx 已重新加载"; }
 
 write_snippets() {
   mkdir -p "$ACME/.well-known/acme-challenge" "$SN"
+  # 回来的是网页（text/html）就记 1：/dist/ 下面这种不存（见 ailgns-locations.conf 的 location /dist/）
+  echo 'map $upstream_http_content_type $ailgns_html { default 0; ~*text/html 1; }' > "$CONFD/ailgns-html.conf"
   cat > "$SN/ailgns-upstream.conf" <<EOF
 # 转到源站（Cloudflare Pages）的公共设置
 proxy_set_header Host $ORIGIN;
@@ -128,6 +131,22 @@ location = / {
     proxy_cache_lock on;
     proxy_no_cache \$is_args;
     proxy_cache_bypass \$is_args;
+    add_header X-HK-Cache \$upstream_cache_status always;
+}
+
+# 带版本号的脚本和样式：香港本地缓存（按源站头缓存一年）。回来的如果是网页（发版那几秒源站可能拿首页顶替还没上线的文件），
+# 不存——否则这个地址在香港会一直是一份网页，浏览器拒绝执行（2026-11-10 在 Cloudflare 上出过一次同样的事）
+location /dist/ {
+    proxy_pass https://$ORIGIN;
+    include $SN/ailgns-upstream.conf;
+    proxy_read_timeout 30s;
+    proxy_cache ailgns;
+    proxy_cache_key "\$scheme\$request_method\$host\$request_uri";
+    proxy_cache_valid 200 2m;
+    proxy_no_cache \$ailgns_html;
+    proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+    proxy_cache_background_update on;
+    proxy_cache_lock on;
     add_header X-HK-Cache \$upstream_cache_status always;
 }
 

@@ -287,12 +287,13 @@ def main():
         langs[lg] = "dist/lang-%s.js?v=%s" % (lg, lv)
     core = minjs("\n;\n".join(wrap(f) for f in GROUPS["core"]))
     cv = hv(core)
-    out["dist/core.js"] = core + '\n;window.AIL_CORE="%s";\n/*v:%s*/' % (cv, cv)
+    # AIL_CORE 写在最前面：页面一开始画（route）就要拿它和 boot.js 里的 AIL_BOOT_CORE 比，看清单和主体是不是同一版（app.js bootSkew）
+    out["dist/core.js"] = 'window.AIL_CORE="%s";\n' % cv + core + '\n/*v:%s*/' % cv
     core_url = "dist/core.js?v=" + cv
     # 清单单独放 boot.js（见文件开头第 4 条）。版本号把 core 的哈希也算进去：core 或清单哪个变了，这一版的版本号都变
     boot = "window.AIL_NIGHT=" + json.dumps("dist/night.css?v=" + nv) + ";\nwindow.AIL_LANGS=" + json.dumps(langs, separators=(",", ":")) + ";\nwindow.AIL_BUNDLES=" + json.dumps(manifest, separators=(",", ":")) + ";\n"
     bv = hv(boot + cv)
-    out["dist/boot.js"] = boot + 'window.AIL_BUILD="%s";\n/*v:%s*/' % (bv, bv)
+    out["dist/boot.js"] = boot + 'window.AIL_BOOT_CORE="%s";\nwindow.AIL_BUILD="%s";\n/*v:%s*/' % (cv, bv, bv)
     boot_url = "dist/boot.js?v=" + bv
     css = mincss(read("style.css"))
     sv = hv(css)

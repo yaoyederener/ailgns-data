@@ -23,7 +23,8 @@ function pageSave(p) {
 var SHELL = ["/app", "/app-shell.js?v=10", "/icons/wallets/okx.png?v=1", "/icons/wallets/bitget.png?v=1", "/icons/wallets/tokenpocket.png?v=1", "/icons/wallets/imtoken.png?v=1", "/icons/wallets/metamask.png?v=1", "/icons/otc-group-qr.png?v=1", "/favicon.png?v=hx2"]; // App 壳页：缓存起来，网站全被封也能打开（联系方式、备用网址）
 var SHELL_C = "shell-v15"; // v15（2026-11-29）：壳页改成先给存好的；顺手清掉以前每次 ?chk= 多存的那堆旧壳页
 self.addEventListener("install", function (e) { self.skipWaiting(); e.waitUntil(Promise.all([caches.open(SHELL_C).then(function (c) { return c.addAll(SHELL).catch(function () {}); }), pageSave(fetch("/", { cache: "no-store" })).catch(function () {})])); });
-self.addEventListener("activate", function (e) { e.waitUntil(Promise.all([self.clients.claim(), caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== SHELL_C && k !== PAGE; }).map(function (k) { return caches.delete(k); })); })])); });
+// 新壳页没存成（装的时候网络断了）：旧的壳页缓存先留着，没网时还能打开备用网址和群二维码；下次换新版时再清（独立审查 2026-11-29）
+self.addEventListener("activate", function (e) { e.waitUntil(Promise.all([self.clients.claim(), caches.open(SHELL_C).then(function (c) { return c.match(location.origin + "/app"); }).catch(function () { return null; }).then(function (ok) { return caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== SHELL_C && k !== PAGE && (ok || k.indexOf("shell-") !== 0); }).map(function (k) { return caches.delete(k); })); }); })])); });
 self.addEventListener("fetch", function (e) {
   var u = new URL(e.request.url);
   if (u.origin === location.origin && (u.pathname === "/app" || u.pathname === "/app.html" || u.pathname === "/app-shell.js" || u.pathname.indexOf("/icons/wallets/") === 0 || u.pathname === "/icons/otc-group-qr.png" || u.pathname === "/favicon.png")) {
@@ -37,7 +38,7 @@ self.addEventListener("fetch", function (e) {
       if (page && u.searchParams.has("chk")) return net;
       return c.match(key).then(function (hit) {
         if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
-        return net.catch(function () { return c.match(key, { ignoreSearch: true }).then(function (h2) { return h2 || (page ? offline() : Response.error()); }); });
+        return net.catch(function () { return caches.match(key, { ignoreSearch: true }).then(function (h2) { return h2 || (page ? offline() : Response.error()); }); }); /* 所有缓存里找，包括上面留着的旧壳页 */
       });
     }).catch(function () { return fetch(e.request); }));
     return;
