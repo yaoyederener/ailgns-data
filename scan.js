@@ -1080,7 +1080,7 @@
       return;
     }
     /* 站长 2026-11-11：极简——一个高亮大搜索框 + 一行例子，别的都不要 */
-    A.app.innerHTML = '<section class="card sc-home"><form class="nm-search sc-search" id="sc-f"><input id="sc-q" placeholder="域名 / 钱包地址 / 交易哈希" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(q) + '"><button type="submit">查询</button></form>' +
+    A.app.innerHTML = '<section class="card sc-home"><form class="nm-search sc-search" id="sc-f"><input id="sc-q" placeholder="域名 / 钱包地址 / 交易哈希" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(/^0x[0-9a-fA-F]{40}$/.test(q) && window.AIL.addrOK && !window.AIL.addrOK(q) ? "" : q) + '"><button type="submit">查询</button></form>' /* 🛡 防转错：别人的完整地址不预填进搜索框 */ +
       '<p class="muted sc-tip">例：发财.ailgns、0x 开头的地址、交易哈希 · 每一笔都写成人话</p><div id="sc-me"></div></section><div id="sc-out"></div>';
     document.getElementById("sc-f").onsubmit = function (e) {
       e.preventDefault();
@@ -1871,7 +1871,7 @@
           [a].concat(tt.map(function (x) { return (x.from && x.from.hash || "").toLowerCase(); }), tt.map(function (x) { return (x.to && x.to.hash || "").toLowerCase(); })).forEach(function (z) { if (/^0x[0-9a-f]{40}$/.test(z) && !/^0x0+$/.test(z) && !seen[z]) { seen[z] = 1; list.push(z); } });
           if (!list.length) return "";
           return '<h3 class="lg-h3">📋 相关地址</h3><div class="lg-addrs">' + list.map(function (z) {
-            return '<div><span class="lg-an">' + (KNOWN[z] ? '<b class="sc-kn">' + KNOWN[z] + "</b>" : who0(z) + tpMark(z, 1)) + '</span><code>' + z + '</code><button type="button" class="ghost lg-cp" data-cp="' + z + '">复制</button></div>';
+            return '<div><span class="lg-an">' + (KNOWN[z] ? '<b class="sc-kn">' + KNOWN[z] + "</b>" : who0(z) + tpMark(z, 1)) + '</span>' + (!A.addrOK || A.addrOK(z) ? '<code>' + z + '</code><button type="button" class="ghost lg-cp" data-cp="' + z + '">复制</button>' : '<code data-noname="1">' + A.short(z) + '</code>') + '</div>'; // 🛡 防转错：别人的地址只给缩写、不给复制（addrguard.js）；缩写不再换成名字（上面一行已经写了名字）
           }).join("") + "</div>";
         })() +
         '<p class="muted lg-raw">交易编号 <span class="mono">' + h + '</span> · <a href="https://anubisscan.io/tx/' + h + '" target="_blank" rel="noopener">链上原始记录 ↗</a></p></section>' +
@@ -1894,6 +1894,7 @@
   document.addEventListener("click", function (e) {
     var b = e.target && e.target.closest && e.target.closest("[data-cp]"); if (!b) return;
     var text = b.getAttribute("data-cp"), old = b.textContent;
+    if (A.addrCopyBlocked && A.addrCopyBlocked(text)) { A.addrGuardWarn(); return; } // 🛡 防转错：别人的单个地址不给复制（addrguard.js）
     var done = function () { b.textContent = "✅ 已复制"; setTimeout(function () { b.textContent = old; }, 1800); };
     var legacy = function () { try { var x = document.createElement("textarea"); x.value = text; x.setAttribute("readonly", ""); x.style.cssText = "position:fixed;left:-999px;top:0"; document.body.appendChild(x); x.select(); x.setSelectionRange(0, 999); var ok = document.execCommand("copy"); document.body.removeChild(x); if (ok) done(); else b.textContent = "请长按地址复制"; } catch (er) { b.textContent = "请长按地址复制"; } };
     try { navigator.clipboard.writeText(text).then(done, legacy); } catch (er) { legacy(); }
@@ -1904,7 +1905,7 @@
   function swapAll() {
     timer = 0;
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, hits = [];
-    while ((n = w.nextNode())) if (n.nodeValue.indexOf("…") >= 0 && /0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}/.test(n.nodeValue) && n.parentNode && !SKIP[n.parentNode.nodeName]) hits.push(n);
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf("…") >= 0 && /0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}/.test(n.nodeValue) && n.parentNode && !SKIP[n.parentNode.nodeName] && !(n.parentNode.hasAttribute && n.parentNode.hasAttribute("data-noname"))) hits.push(n); // data-noname：就要显示缩写（旁边已经写了名字）
     hits.forEach(function (node) {
       (node.nodeValue.match(SHORT_RE) || []).forEach(function (s) {
         var full = A.shorts && A.shorts[s];

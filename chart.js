@@ -88,7 +88,7 @@
   }
 
   // 合约地址（站长 2026-11-25：客户要找合约地址，高亮出来让他一点就复制）。整块都能点；剪贴板不让用就退回老办法
-  function caHtml(k) { var C = COINS[k]; return C.ca ? '<button type="button" class="cht-ca" id="cht-ca" data-ca="' + C.ca + '"><span class="cht-ca-l"><small>' + esc(C.sym) + ' 合约地址（Anubis 链）</small><code>' + C.ca + '</code></span><span class="cht-ca-b" id="cht-ca-b">复制</span></button>' : ""; }
+  function caHtml(k) { var C = COINS[k]; return C.ca ? '<button type="button" class="cht-ca" id="cht-ca" data-addrguard-skip data-ca="' + C.ca + '"><span class="cht-ca-l"><small>' + esc(C.sym) + ' 合约地址（Anubis 链）</small><code>' + C.ca + '</code></span><span class="cht-ca-b" id="cht-ca-b">复制</span></button>' : ""; }
   function caBind() {
     var b = document.getElementById("cht-ca"); if (!b) return;
     b.onclick = function () {

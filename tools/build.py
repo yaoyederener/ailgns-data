@@ -26,7 +26,7 @@ os.chdir(ROOT)
 
 # 分组：顺序 = 原 index 里的加载顺序（必须保持；A.start() 在 otc.js 末尾，menu.js 在它后面）
 GROUPS = {
-    "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat.js", "nft.js",
+    "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "addrguard.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat.js", "nft.js",
                  "scan.js", "rank.js", "inbox.js", "otc.js", "menu.js"],
     "names":    ["names.js", "names-batch.js", "genesis.js"],
     "kchart":   ["kchart.js"],
@@ -285,7 +285,25 @@ def main():
         lv = hv(ljs)
         out["dist/lang-%s.js" % lg] = ljs + "\n/*v:%s*/" % lv
         langs[lg] = "dist/lang-%s.js?v=%s" % (lg, lv)
-    core = minjs("\n;\n".join(wrap(f) for f in GROUPS["core"]))
+    # 🛡 防转错（addrguard.js，站长 2026-11-30）：网站上能完整显示、能复制的地址名单 = lib/addresses.js 里我们自己的钱包（k: "wallet"）+ 代币合约（TOKENS）。
+    #   名字里写着「旧 / 停用 / 已换」或者带 off: 1 的钱包不算。名单写进 core.js 开头（和 addrguard.js 同一个包，不会出现名单没下载下来的情况）。
+    #   读法写死了格式：读不到 TOKENS / ADDRESSES、或者数量不对，就停下来，免得悄悄把不该放的地址放进来
+    addr_src = read("lib/addresses.js")
+    tm = re.search(r"export const TOKENS\s*=\s*\{(.*?)\n\};", addr_src, re.S)
+    am = re.search(r"export const ADDRESSES\s*=\s*\[(.*?)\n\];", addr_src, re.S)
+    if not tm or not am: sys.exit("防转错：lib/addresses.js 里找不到 TOKENS 或 ADDRESSES，格式变了？")
+    toks = set(a.lower() for a in re.findall(r'"(0x[0-9a-fA-F]{40})"', tm.group(1)))
+    wallets = set()
+    for line in am.group(1).splitlines():
+        a = re.search(r'\ba:\s*"(0x[0-9a-fA-F]{40})"', line); n = re.search(r'\bn:\s*"([^"]*)"', line)
+        if not a or not re.search(r'\bk:\s*"wallet"', line): continue
+        if (n and re.search(r"旧|停用|已换", n.group(1))) or re.search(r"\boff:\s*1\b", line): continue
+        wallets.add(a.group(1).lower())
+    ours = toks | wallets
+    if not (3 <= len(toks) <= 10) or not (8 <= len(wallets) <= 40): sys.exit("防转错名单数量不对：代币 %d 个、钱包 %d 个（lib/addresses.js 的格式变了？）" % (len(toks), len(wallets)))
+    print("防转错名单: 钱包 %d 个 + 代币合约 %d 个" % (len(wallets), len(toks)))
+    ours_js = "window.AIL_OURS=" + json.dumps(sorted(ours), separators=(",", ":")) + ";\n"
+    core = ours_js + minjs("\n;\n".join(wrap(f) for f in GROUPS["core"]))
     cv = hv(core)
     # AIL_CORE 写在最前面：页面一开始画（route）就要拿它和 boot.js 里的 AIL_BOOT_CORE 比，看清单和主体是不是同一版（app.js bootSkew）
     out["dist/core.js"] = 'window.AIL_CORE="%s";\n' % cv + core + '\n/*v:%s*/' % cv

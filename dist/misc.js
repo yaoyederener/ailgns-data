@@ -545,7 +545,7 @@ return'<a class="cht-row" href="#/chart/'+k+'"><img src="'+C.ico+'" alt="" width
 function drawList(){var el=document.getElementById("cht-rows");if(el)el.innerHTML=ORDER.map(rowHtml).join("");}
 function pageList(id){A.app.innerHTML='<section class="card cht"><h2>📈 看盘</h2><p class="muted">官方 DEX 池子的真实价格和成交，几秒更新一次。先上架这几只，点进去看 K 线和实时成交。</p>'+'<div class="cht-h"><span>币种</span><span>最新价（DAI） / 24 小时</span></div><div id="cht-rows"></div>'+'<p class="muted cht-tip">这里只看行情，不动钱包。价格是池子的标价；LGNS 在 DEX 卖出要扣手续费，实际到手会比标价少。</p></section>';drawList();var tick=function(){if(!A.isCurrent(id)){clearInterval(timer);return;}
 if(document.hidden)return;load("ailgns").then(function(){if(A.isCurrent(id))drawList();});load("lgns").then(function(){if(A.isCurrent(id))drawList();});loadLp().then(function(){if(A.isCurrent(id))drawList();});};tick();timer=setInterval(tick,15000);}
-function caHtml(k){var C=COINS[k];return C.ca?'<button type="button" class="cht-ca" id="cht-ca" data-ca="'+C.ca+'"><span class="cht-ca-l"><small>'+esc(C.sym)+' 合约地址（Anubis 链）</small><code>'+C.ca+'</code></span><span class="cht-ca-b" id="cht-ca-b">复制</span></button>':"";}
+function caHtml(k){var C=COINS[k];return C.ca?'<button type="button" class="cht-ca" id="cht-ca" data-addrguard-skip data-ca="'+C.ca+'"><span class="cht-ca-l"><small>'+esc(C.sym)+' 合约地址（Anubis 链）</small><code>'+C.ca+'</code></span><span class="cht-ca-b" id="cht-ca-b">复制</span></button>':"";}
 function caBind(){var b=document.getElementById("cht-ca");if(!b)return;b.onclick=function(){var a=b.getAttribute("data-ca"),t=document.getElementById("cht-ca-b");var done=function(){if(t){t.textContent="✅ 已复制";setTimeout(function(){t.textContent="复制";},2000);}};var old=function(){try{var x=document.createElement("textarea");x.value=a;x.setAttribute("readonly","");x.style.cssText="position:fixed;left:-999px;top:0";document.body.appendChild(x);x.select();x.setSelectionRange(0,99);var ok=document.execCommand("copy");document.body.removeChild(x);if(ok)done();else if(t)t.textContent="请长按地址复制";}catch(e){if(t)t.textContent="请长按地址复制";}};try{navigator.clipboard.writeText(a).then(done,old);}catch(e){old();}};}
 function headHtml(k,sub){var C=COINS[k];return'<a class="cht-back" href="#/chart">‹ 全部币种</a><div class="cht-top"><img src="'+C.ico+'" alt="" width="40" height="40"><span class="cht-nm"><b>'+esc(C.sym)+' <i>/ DAI</i></b><small>'+esc(sub)+"</small></span></div>";}
 function cell(t,v){return'<div><small>'+t+"</small><b>"+v+"</b></div>";}
@@ -645,5 +645,5 @@ A.app.innerHTML='<section class="card tbn"><h2>🌀 涡轮助手 <small class="t
 if(guess){account=null;S=null;draw();}
 if(window.ethereum)K().connect().then(function(a){if(A.isCurrent(id))setAcct(String(a||K().account()||"").toLowerCase()||null);},function(){});},function(){});tick=setInterval(function(){if(!A.isCurrent(id)){clearInterval(tick);return;}
 if(!S||busy)return;var now=Math.floor(Date.now()/1000),due=false;Array.prototype.forEach.call(document.querySelectorAll(".tbn-left"),function(e){var at=Number(e.getAttribute("data-at"));if(at<=now)due=true;else e.textContent=T("还要")+" "+left(at-now);});if(due)draw();},30000);};})();}catch(e){console.error('[bundle] turbine.js',e);}
-;(window.AIL_LOADED=window.AIL_LOADED||{})["misc"]="hfe26113edd";
-/*v:hfe26113edd*/
+;(window.AIL_LOADED=window.AIL_LOADED||{})["misc"]="h89e14cfbbf";
+/*v:h89e14cfbbf*/

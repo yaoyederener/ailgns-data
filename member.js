@@ -1810,6 +1810,7 @@
 
   // ---------- 页面：上级查询（高级 VIP）：输入任意地址（比如卖币的地址），列出他的所有上级，一直到最顶层 ----------
   function copyText(text, btn) {
+    if (A.addrCopyBlocked && A.addrCopyBlocked(text)) { A.addrGuardWarn(); return; } // 🛡 防转错：别人的单个地址不给复制（addrguard.js）
     function ok() { var t = btn.textContent; btn.textContent = "已复制 ✓"; setTimeout(function () { btn.textContent = t; }, 1500); }
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(ok, fallback);
     fallback();
@@ -1823,15 +1824,15 @@
   }
   function renderUpline(id, addr) {
     var app = A.app, head = '<h1>上级查询 <span class="vip vip-pro" style="font-size:.5em">' + vipEmblem("pro", 18) + '高级 VIP</span></h1>' +
-      '<p class="sub">输入你团队里的任意地址（比如在 DEX 卖币的地址），列出他的上级、上级的上级……一直到最顶层，每个地址都能一键复制，用来锁定他在你团队里的哪条线。</p>';
+      '<p class="sub">输入你团队里的任意地址（比如在 DEX 卖币的地址），列出他的上级、上级的上级……一直到最顶层，点任意一个地址还能接着往上查，整条链可以一次复制，用来锁定他在你团队里的哪条线（为防转错，单个别人的地址不提供复制）。</p>';
     if (!isPro()) {
       app.innerHTML = head + '<div class="demo-cta"><div><b>高级 VIP · 尊享级专属</b><span class="muted">' + (member() ? "你已是初级 VIP，补 " + (PRO_USD - FEE_USD) + " 美元差价即可升级" : PRO_USD + " 美元等值，一次付款终生使用") + '</span></div><a class="btn" href="#/member">' + (member() ? "去升级 →" : "开通会员 →") + "</a></div>" +
         '<div class="features"><div class="feature"><b>卖币地址锁定上级</b><span class="muted">输入团队里的卖币地址，立刻看到他的上级、上级的上级，一直到最顶层</span></div>' +
-        '<div class="feature"><b>一键复制</b><span class="muted">单个复制，或整条链一次复制，直接发给团队长</span></div>' +
+        '<div class="feature"><b>整条链一键复制</b><span class="muted">整条上级链一次复制，直接发给团队长</span></div>' +
         '<div class="feature"><b>标出 P 等级</b><span class="muted">链上哪个上级有官方 P 等级，一眼看到</span></div></div>';
       return;
     }
-    app.innerHTML = head + '<form class="search" id="up-form"><input id="up-a" placeholder="输入要查的地址 0x…" value="' + (addr || "") + '" autocomplete="off" spellcheck="false"><button>查询上级</button></form><div id="up-out"></div>';
+    app.innerHTML = head + '<form class="search" id="up-form"><input id="up-a" placeholder="输入要查的地址 0x…" value="' + A.esc(/^0x[0-9a-fA-F]{40}$/.test(addr) && window.AIL.addrOK && !window.AIL.addrOK(addr) ? "" : (addr || "")) + '" autocomplete="off" spellcheck="false"><button>查询上级</button></form><div id="up-out"></div>';
     document.getElementById("up-form").onsubmit = function (e) {
       e.preventDefault();
       var a = document.getElementById("up-a").value.trim().toLowerCase();

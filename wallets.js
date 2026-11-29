@@ -128,7 +128,16 @@
     return send().then(function (r) { if (t) safeShow(""); if (a && a.method === "eth_requestAccounts" && !(r && ADDR_OK.test(String(r[0])))) throw new Error("钱包没有给出地址。请先在钱包里解锁、选好账户，再回来点一次。"); try { noteInbox(a, r); } catch (e) {} return r; }, function (e) { if (t) safeShow(""); throw e; });
   }
   // 🔔 钱包一返回交易哈希就告诉收件箱（每笔操作即时通知，2026-11-11）；拿到地址也顺手记一下，铃铛好亮未读数。出错不影响交易本身
+  // 🛡 客户现在连着的钱包地址（防转错 addrguard.js：自己的地址完整显示、能复制）。各页面不管走哪条路问到地址，都在这里记一下
+  var acct = "";
+  function setAcct(x) {
+    x = ADDR_OK.test(String(x || "")) ? String(x).toLowerCase() : "";
+    if (x === acct) return;
+    acct = x;
+    try { if (window.AIL && window.AIL.addrGuardRefresh) window.AIL.addrGuardRefresh(); } catch (e) { /* 忽略 */ }
+  }
   function noteInbox(a, r) {
+    if (a && (a.method === "eth_requestAccounts" || a.method === "eth_accounts") && r && r[0]) setAcct(r[0]);
     var ib = window.AIL && window.AIL.inbox; if (!ib || !a) return;
     if (a.method === "eth_sendTransaction" && ib.tx) ib.tx(r, a.params && a.params[0] && a.params[0].from);
     else if ((a.method === "eth_requestAccounts" || a.method === "eth_accounts") && r && r[0] && ib.acct) ib.acct(r[0]);
@@ -137,7 +146,7 @@
     if (current && current.provider === w.provider) return w.provider;
     current = w;
     save(w.id);
-    if (w.provider.on) w.provider.on("accountsChanged", function (a) { listeners.forEach(function (fn) { fn(a); }); });
+    if (w.provider.on) w.provider.on("accountsChanged", function (a) { setAcct(a && a[0]); listeners.forEach(function (fn) { fn(a); }); });
     return w.provider;
   }
 
@@ -168,6 +177,7 @@
       return Promise.resolve().then(function () { return w.provider.request({ method: "eth_accounts" }); }).then(function (a) {
         if (!a || !ADDR_OK.test(String(a[0]))) return null;
         use(w);
+        setAcct(a[0]);
         return String(a[0]).toLowerCase();
       }, function () { return null; });
     });
@@ -260,7 +270,8 @@
     current: function () { return current && current.provider; },
     name: function () { return current && current.name; },
     forget: function () { current = null; try { localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ } },
-    onAccounts: function (fn) { listeners.push(fn); }
+    onAccounts: function (fn) { listeners.push(fn); },
+    account: function () { return acct; } // 现在连着的地址（小写；没连就是空）
   };
 
   // ---------- 添加到手机桌面：先认出手机 + 浏览器，再一步一屏带着做 ----------

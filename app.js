@@ -384,7 +384,7 @@
     var chips = watchList().map(function (a) {
       return '<span class="chip"><a href="#/' + route + "/" + a + '" class="mono">' + short(a) + '</a><span class="x" data-unwatch="' + a + '" title="取消关注">✕</span></span>';
     }).join("");
-    return '<form class="search" data-route="' + route + '"><input name="a" placeholder="粘贴钱包地址 0x…" autocomplete="off" spellcheck="false" value="' + esc(value || "") + '"><button>查询</button></form>' +
+    return '<form class="search" data-route="' + route + '"><input name="a" placeholder="粘贴钱包地址 0x…" autocomplete="off" spellcheck="false" value="' + esc(/^0x[0-9a-fA-F]{40}$/.test(value) && window.AIL.addrOK && !window.AIL.addrOK(value) ? "" : (value || "")) + '"><button>查询</button></form>' /* 🛡 防转错：别人的完整地址不预填 */ +
       (chips ? '<div class="chips"><span class="muted" style="font-size:12px">关注：</span>' + chips + "</div>" : "");
   }
 

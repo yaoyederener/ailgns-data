@@ -349,7 +349,7 @@
       '<div class="as-row"><label>配多少 AiLGNS <span>必须大于 ' + R.minLiqAil + " 枚</span></label><input id=\"lch-qa\" inputmode=\"decimal\" placeholder=\"例如：1.5\" value=\"" + esc(lch.q || "") + '"' + (lch.liqTx ? " disabled" : "") + "></div>" +
       '<div class="lch-sum" id="lch-sum"></div></section>' +
       '<section class="card lch-steps"><h2>② 照着做，一共 5 步</h2><p class="muted">每一步钱包会弹出来让你确认一次。做到哪一步会记在这台手机上，中途断了再点按钮接着做，不会重复扣钱。</p><ol>' +
-      stp(1, "发币", "在你自己的钱包里创建这个币，全部代币先到你钱包。只花一点 Gas。" + (lch.token ? '<br><span class="mono">' + esc(lch.token) + '</span> <a href="#/scan/' + esc(lch.token) + '">看账本</a>' : "")) +
+      stp(1, "发币", "在你自己的钱包里创建这个币，全部代币先到你钱包。只花一点 Gas。" + (lch.token ? '<br><span class="mono" data-addrguard-skip>' + esc(lch.token) + '</span> <a href="#/scan/' + esc(lch.token) + '">看账本</a>' : "")) +
       stp(2, "授权", "允许兑换合约把新币和 AiLGNS 放进池子。确认 2 次，不扣钱。") +
       stp(3, "建池子，加流动性并销毁", "新币和 AiLGNS 一起放进池子，流动性凭证直接进黑洞，谁也撤不走。") +
       stp(4, "交发币费", "从你钱包转 " + R.feeAil + " 枚 AiLGNS 到平台收款钱包。") +
@@ -393,7 +393,7 @@
         "<p><span>池子里</span><b>" + (x.q == null ? "读取中" : f(x.q, 4) + " AiLGNS（已销毁，撤不走）") + "</b></p>" +
         "<p><span>现价</span><b>" + (x.px ? "1 " + esc(x.sym) + " = " + f(x.px, 10).replace(/0+$/, "").replace(/\.$/, "") + " AiLGNS" : "—") + "</b></p>" +
         "<p><span>总量</span><b>" + f(Number(x.supply), 0) + "</b></p>" +
-        '<p class="lch-ca"><span class="mono">' + esc(x.token) + '</span> <a href="#/scan/' + esc(x.token) + '">看账本</a></p></div>';
+        '<p class="lch-ca"><span class="mono" data-addrguard-skip>' + esc(x.token) + '</span> <a href="#/scan/' + esc(x.token) + '">看账本</a></p></div>';
     }).join("");
     box.querySelectorAll("[data-lt]").forEach(function (b) { b.onclick = function () { lchTrade(L[Number(b.getAttribute("data-lt"))].token); }; });
   }
