@@ -102,6 +102,18 @@ location /api/ {
     add_header X-HK-Cache \$upstream_cache_status always;
 }
 
+# Service Worker 脚本：香港不缓存（发了新版要尽快到客户手机上；Cloudflare 回的缓存头是 4 小时，这里改成 no-cache）
+location = /sw.js {
+    proxy_pass https://$ORIGIN;
+    include $SN/ailgns-upstream.conf;
+    proxy_read_timeout 30s;
+    proxy_hide_header Cache-Control;
+    add_header Cache-Control "no-cache" always;
+}
+
+# Cloudflare 网站统计的上报：主站走香港后 Cloudflare 收不到（回 404，浏览器里报错），这里直接回空
+location = /cdn-cgi/rum { access_log off; return 204; }
+
 # 首页：香港本地缓存 30 秒；带参数的（/?v= /?fresh=）不走缓存，新版本马上能拿到
 location = / {
     proxy_pass https://$ORIGIN;

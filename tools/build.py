@@ -10,8 +10,11 @@
      一个文件抛错不连累同包其它文件（brand.js 2026-11-08 事故的教训）
   3. 纯 Python 压缩（rjsmin / rcssmin，没装就不压缩只合并），文件名带内容哈希 ?v=h…，
      内容一变网址就变，永远不会撞上旧缓存（不用再手改版本号）
-  4. 生成 dist/*.js、dist/style.css 和最终 index.html（只剩一个 <script src="dist/core.js?v=h…">）
-     懒加载清单 window.AIL_BUNDLES 写在 core.js 开头（CSP 不许内联脚本）
+  4. 生成 dist/*.js、dist/style.css 和最终 index.html（只剩两个脚本：dist/boot.js?v=h… 和 dist/core.js?v=h…）
+     懒加载清单 window.AIL_BUNDLES（还有繁体/英文/韩文词典、夜间样式的网址）写在 boot.js 里（CSP 不许内联脚本）。
+     2026-11-29 以前清单写在 core.js 开头：改一个懒加载页面（工单页、域名页…）core.js 的哈希也跟着变，
+     客户每次都要重下 240 KB 的 core.js（工单 #542「一时半会进不去」）。现在只换几 KB 的 boot.js，core.js 只在核心代码真的改了才变。
+     boot.js 的版本号 = 这一版整体的版本号（core 或任何一个懒加载包变了它都变）：上线后体检等新版、数客户报错都认它。
 
 改了任何 .js / style.css / index.src.html 之后都要重新 build；.git/hooks/pre-commit 会自动跑。
 源码还是原来的文件，照常编辑；dist/ 是生成物，别手改。
@@ -282,11 +285,15 @@ def main():
         lv = hv(ljs)
         out["dist/lang-%s.js" % lg] = ljs + "\n/*v:%s*/" % lv
         langs[lg] = "dist/lang-%s.js?v=%s" % (lg, lv)
-    core = "window.AIL_NIGHT=" + json.dumps("dist/night.css?v=" + nv) + ";\nwindow.AIL_LANGS=" + json.dumps(langs, separators=(",", ":")) + ";\nwindow.AIL_BUNDLES=" + json.dumps(manifest, separators=(",", ":")) + ";\n" + \
-           minjs("\n;\n".join(wrap(f) for f in GROUPS["core"]))
+    core = minjs("\n;\n".join(wrap(f) for f in GROUPS["core"]))
     cv = hv(core)
     out["dist/core.js"] = core + '\n;window.AIL_CORE="%s";\n/*v:%s*/' % (cv, cv)
     core_url = "dist/core.js?v=" + cv
+    # 清单单独放 boot.js（见文件开头第 4 条）。版本号把 core 的哈希也算进去：core 或清单哪个变了，这一版的版本号都变
+    boot = "window.AIL_NIGHT=" + json.dumps("dist/night.css?v=" + nv) + ";\nwindow.AIL_LANGS=" + json.dumps(langs, separators=(",", ":")) + ";\nwindow.AIL_BUNDLES=" + json.dumps(manifest, separators=(",", ":")) + ";\n"
+    bv = hv(boot + cv)
+    out["dist/boot.js"] = boot + 'window.AIL_BUILD="%s";\n/*v:%s*/' % (bv, bv)
+    boot_url = "dist/boot.js?v=" + bv
     css = mincss(read("style.css"))
     sv = hv(css)
     out["dist/style.css"] = css + "\n/*v:%s*/" % sv
@@ -305,7 +312,7 @@ def main():
         nonlocal first
         if first:
             first = False
-            return '<script src="%s"></script>' % core_url
+            return '<script src="%s"></script>\n<script src="%s"></script>' % (boot_url, core_url)
         return ""
     html = re.sub(r'<script src="[^"]+\.js[^"]*"></script>\n?', lambda m: repl(m) + ("\n" if m.group(0).endswith("\n") and not first else ""), html)
     html = re.sub(r'<script src="dist/core\.js[^"]*"></script>\n*', '<script src="%s"></script>\n' % core_url, html, count=1)
@@ -319,10 +326,10 @@ def main():
     print("minify:", "on" if MIN else "OFF (pip install --user rjsmin rcssmin)")
     print("source js %d KB -> core %d KB + lazy %d KB; css %d KB -> %d KB" % (
         total_src // 1024, len(core.encode("utf-8")) // 1024,
-        sum(len(v.encode("utf-8")) for k, v in out.items() if k.startswith("dist/") and k.endswith(".js") and k != "dist/core.js") // 1024,
+        sum(len(v.encode("utf-8")) for k, v in out.items() if k.startswith("dist/") and k.endswith(".js") and k not in ("dist/core.js", "dist/boot.js")) // 1024,
         os.path.getsize("style.css") // 1024, len(css.encode("utf-8")) // 1024))
     for k, v in sorted(out.items()): print("  %-18s %6d KB" % (k, len(v.encode("utf-8")) // 1024))
-    print("core:", core_url, "\ncss: ", css_url)
+    print("boot:", boot_url, "\ncore:", core_url, "\ncss: ", css_url)
 
 if __name__ == "__main__":
     main()

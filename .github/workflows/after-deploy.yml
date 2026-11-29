@@ -28,9 +28,11 @@ jobs:
         run: |
           if [ "$GITHUB_REF_NAME" = "main" ]; then BASE=https://ailgns.dev; MODE=live; NAME=正式站
           else BASE=https://sig-preview.ailgns-data.pages.dev; MODE=preview; NAME=预览站; fi
-          WANT=$(grep -o 'core.js?v=h[0-9a-f]*' index.html | head -1 | sed 's/.*v=//')
+          # 这一版的版本号：2026-11-29 起看 boot.js（core.js 只有核心代码改了才变，懒加载页面改了它不变）；老版本没有 boot.js 就看 core.js
+          WF=boot.js; WANT=$(grep -o 'boot.js?v=h[0-9a-f]*' index.html | head -1 | sed 's/.*v=//')
+          [ -z "$WANT" ] && { WF=core.js; WANT=$(grep -o 'core.js?v=h[0-9a-f]*' index.html | head -1 | sed 's/.*v=//'); }
           DRILL=0; case "$MSG" in *"[演练退回]"*) [ "$MODE" = preview ] && DRILL=1;; esac
-          { echo "BASE=$BASE"; echo "MODE=$MODE"; echo "NAME=$NAME"; echo "WANT=$WANT"; echo "DRILL=$DRILL"; } >> "$GITHUB_ENV"
+          { echo "BASE=$BASE"; echo "MODE=$MODE"; echo "NAME=$NAME"; echo "WANT=$WANT"; echo "WF=$WF"; echo "DRILL=$DRILL"; } >> "$GITHUB_ENV"
           echo "$NAME $BASE 要等的版本 $WANT 演练=$DRILL"
 
       - uses: actions/setup-node@v5
@@ -48,7 +50,7 @@ jobs:
           sleep 60
           OK=0
           for i in $(seq 1 36); do
-            if curl -s -m 20 "$BASE/?x=$RANDOM$i" | grep -q "core.js?v=$WANT"; then OK=1; break; fi
+            if curl -s -m 20 "$BASE/?x=$RANDOM$i" | grep -q "$WF?v=$WANT"; then OK=1; break; fi
             sleep 10
           done
           echo "ok=$OK" >> "$GITHUB_OUTPUT"
@@ -110,10 +112,11 @@ jobs:
           git commit -q -m "自动退回：$WHY（退回到 ${BEFORE:0:7}，出问题的提交 ${GITHUB_SHA:0:7}）"
           git push -q origin HEAD:"$BR"
           echo "rolled=1" >> "$GITHUB_OUTPUT"
-          OLD=$(git show "$BEFORE":index.html | grep -o 'core.js?v=h[0-9a-f]*' | head -1 | sed 's/.*v=//')
+          OF=boot.js; OLD=$(git show "$BEFORE":index.html | grep -o 'boot.js?v=h[0-9a-f]*' | head -1 | sed 's/.*v=//')
+          [ -z "$OLD" ] && { OF=core.js; OLD=$(git show "$BEFORE":index.html | grep -o 'core.js?v=h[0-9a-f]*' | head -1 | sed 's/.*v=//'); }
           BACK=0; sleep 45
           for i in $(seq 1 30); do
-            if curl -s -m 20 "$BASE/?x=$RANDOM$i" | grep -q "core.js?v=$OLD"; then BACK=1; break; fi
+            if curl -s -m 20 "$BASE/?x=$RANDOM$i" | grep -q "$OF?v=$OLD"; then BACK=1; break; fi
             sleep 10
           done
           echo "confirmed=$BACK" >> "$GITHUB_OUTPUT"

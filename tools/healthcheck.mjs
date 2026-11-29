@@ -37,7 +37,7 @@ try {
 
 if (opened) {
   await page.waitForTimeout(5000);
-  core = await page.evaluate(() => { const s = document.querySelector('script[src*="core.js"]'); return s ? (s.src.split("v=")[1] || "") : ""; }).catch(() => "");
+  core = await page.evaluate(() => { const s = document.querySelector('script[src*="boot.js"]') || document.querySelector('script[src*="core.js"]'); return s ? (s.src.split("v=")[1] || "") : ""; }).catch(() => ""); /* 2026-11-29 起这一版的版本号在 boot.js 上（core.js 不是每次都变），老版本没有 boot.js 就看 core.js */
   for (const r of ROUTES) {
     route = r;
     try {

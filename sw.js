@@ -21,16 +21,25 @@ function pageSave(p) {
   });
 }
 var SHELL = ["/app", "/app-shell.js?v=10", "/icons/wallets/okx.png?v=1", "/icons/wallets/bitget.png?v=1", "/icons/wallets/tokenpocket.png?v=1", "/icons/wallets/imtoken.png?v=1", "/icons/wallets/metamask.png?v=1", "/icons/otc-group-qr.png?v=1", "/favicon.png?v=hx2"]; // App 壳页：缓存起来，网站全被封也能打开（联系方式、备用网址）
-self.addEventListener("install", function (e) { self.skipWaiting(); e.waitUntil(Promise.all([caches.open("shell-v14").then(function (c) { return c.addAll(SHELL).catch(function () {}); }), pageSave(fetch("/", { cache: "no-store" })).catch(function () {})])); });
-self.addEventListener("activate", function (e) { e.waitUntil(Promise.all([self.clients.claim(), caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== "shell-v14" && k !== PAGE; }).map(function (k) { return caches.delete(k); })); })])); });
+var SHELL_C = "shell-v15"; // v15（2026-11-29）：壳页改成先给存好的；顺手清掉以前每次 ?chk= 多存的那堆旧壳页
+self.addEventListener("install", function (e) { self.skipWaiting(); e.waitUntil(Promise.all([caches.open(SHELL_C).then(function (c) { return c.addAll(SHELL).catch(function () {}); }), pageSave(fetch("/", { cache: "no-store" })).catch(function () {})])); });
+self.addEventListener("activate", function (e) { e.waitUntil(Promise.all([self.clients.claim(), caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== SHELL_C && k !== PAGE; }).map(function (k) { return caches.delete(k); })); })])); });
 self.addEventListener("fetch", function (e) {
   var u = new URL(e.request.url);
   if (u.origin === location.origin && (u.pathname === "/app" || u.pathname === "/app.html" || u.pathname === "/app-shell.js" || u.pathname.indexOf("/icons/wallets/") === 0 || u.pathname === "/icons/otc-group-qr.png" || u.pathname === "/favicon.png")) {
-    // 壳页：先走网络（4 秒内没回来或离线就用缓存），拿到新版顺手更新缓存——既能离线打开，又不会卡在旧版
-    e.respondWith(caches.open("shell-v14").then(function (c) {
-      var timeout = new Promise(function (_, rej) { setTimeout(function () { rej(new Error("timeout")); }, 8000); }); // 4 秒太短，弱网下老是退回旧缓存（站长 2026-11-09）
-      return Promise.race([fetch(e.request), timeout]).then(function (r) { if (r && r.ok) c.put(e.request, r.clone()); return r; }).catch(function () { return c.match(e.request, { ignoreSearch: true }).then(function (hit) { return hit || fetch(e.request); }); });
-    }));
+    // 🚀 壳页秒开（站长 2026-11-29，工单 #542「点桌面图标一时半会进不去」）：手机里存着就立刻给，同时后台去网络拿最新的存起来，下次打开就是新的。
+    //   以前是先等网络（最多 8 秒）才用存的，大陆网络慢时点开桌面图标要干等。壳页出了新版，app-shell.js 自己会查（/app?chk=）并刷新一次。
+    //   /app、/app.html 不管带什么参数都只存一份；/app?chk=…（壳页查新版本）一律走网络，拿到的新壳页顺手存起来，刷新后就是新的。
+    //   以前每次 ?chk= 都另存一份，网络慢时反而拿出最老的那份（2026-11-28 查出来的）。
+    var page = u.pathname === "/app" || u.pathname === "/app.html", key = page ? u.origin + u.pathname : e.request;
+    e.respondWith(caches.open(SHELL_C).then(function (c) {
+      var net = fetch(e.request).then(function (r) { if (r && r.ok && !r.redirected && r.type === "basic") e.waitUntil(c.put(key, r.clone()).catch(function () {})); return r; });
+      if (page && u.searchParams.has("chk")) return net;
+      return c.match(key).then(function (hit) {
+        if (hit) { e.waitUntil(net.catch(function () {})); return hit; }
+        return net.catch(function () { return c.match(key, { ignoreSearch: true }).then(function (h2) { return h2 || (page ? offline() : Response.error()); }); });
+      });
+    }).catch(function () { return fetch(e.request); }));
     return;
   }
   // 🚀 带版本号的脚本和样式（dist/xxx.js?v=h…）：内容永远不变，手机里有就直接用，没有才下载并存起来

@@ -909,7 +909,7 @@
     try {
       if (NET_RE.test(msg) || /HeadlessChrome/.test(navigator.userAgent)) return;
       var k = location.hash.split("/")[1] + "|" + msg.slice(0, 80); if (reported[k]) return; reported[k] = 1;
-      var body = JSON.stringify({ p: location.hash.slice(0, 60), m: msg.slice(0, 300), ua: navigator.userAgent.slice(0, 120), v: (document.querySelector('script[src*="core.js"],script[src*="app.js"]') || {}).src });
+      var body = JSON.stringify({ p: location.hash.slice(0, 60), m: msg.slice(0, 300), ua: navigator.userAgent.slice(0, 120), v: (document.querySelector('script[src*="boot.js"],script[src*="core.js"],script[src*="app.js"]') || {}).src });
       var ok = navigator.sendBeacon && navigator.sendBeacon("/api/err", body);
       if (!ok) fetch("/api/err", { method: "POST", body: body, keepalive: true }).catch(function () {});
     } catch (e) {}
