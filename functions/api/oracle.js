@@ -155,7 +155,7 @@ export async function onRequestGet(ctx) {
       { // 🔥 我有没有等着销毁创世名才能领的奖（给预言家页 / 销毁页提示用）；中奖后已停赛，所以放在 el.ok 外面
         const mineAll = ((await kv.get("or:pay", "json")) || []).filter((x) => x.a === a), wait = mineAll.filter((x) => payState(x) === "wait");
         const sayDue = mineAll.filter((x) => needSay(x) && ["wait", "say", "review", "ready"].includes(payState(x))); // 📣 我还没到手的奖：要去 DeBox 宣告的
-        if (sayDue.length) out.me.sayDue = sayDue.map((x) => ({ id: x.id, kind: x.kind, day: x.day, amt: x.amt, ail: x.ail || 0, st: payState(x), need: needCount(x), bn: burnedCount(x), url: x.say && sayUrlOk(x.say.url) ? x.say.url : "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), ok: !!x.ok }));
+        if (sayDue.length) out.me.sayDue = sayDue.map((x) => ({ id: x.id, kind: x.kind, day: x.day, amt: x.amt, ail: x.ail || 0, st: payState(x), need: needCount(x), bn: burnedCount(x), url: x.say && sayUrlOk(x.say.url) ? x.say.url : "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), at: (x.say && x.say.at) || 0, ok: !!x.ok })); // at：最后一次收到凭证的时间（领奖卡上写「几点收到」，站长 2026-11-30）
         if (wait.length) out.me.burnDue = wait.map((x) => ({ kind: x.kind, day: x.day, amt: x.amt, ail: x.ail || 0, due: payDue(x), need: needCount(x), bn: burnedCount(x), price: NAME_PRICE }));
         out.me.burnDays = BURN_DAYS;
       }

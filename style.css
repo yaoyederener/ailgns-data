@@ -5201,6 +5201,35 @@ html.lang-ko body { word-break: keep-all; }
 .or-stp.now .or-stp-h em { color: #5a35d6; }
 .or-stp.done .or-stp-h em { color: #1f7a4a; }
 .or-stp p { margin: 4px 0; font-size: 14.5px; line-height: 1.6; color: #4a3d6b; }
+/* 📊 领奖卡最上面的三步进度（站长 2026-11-30 选方案 B：交完一眼看到「已收到 N 张」） */
+.or-prg { display: flex; align-items: flex-start; margin: 10px 0 4px; padding: 10px 6px; border-radius: 12px; background: #fff; border: 1.5px solid #e4dafa; }
+.or-prg-i { flex: 1; min-width: 0; position: relative; text-align: center; font-size: 12.5px; line-height: 1.4; color: #6b5a9a; }
+.or-prg-i b { position: relative; z-index: 1; display: block; margin: 0 auto 4px; width: 28px; height: 28px; line-height: 28px; border-radius: 50%; background: #ece6ff; color: #5a35d6; font-size: 14px; }
+.or-prg-i span { display: block; font-weight: 700; color: #3b2a72; }
+.or-prg-i em { display: block; font-style: normal; }
+.or-prg-i + .or-prg-i::before { content: ""; position: absolute; top: 14px; left: -50%; width: 100%; height: 2px; background: #e4dafa; }
+.or-prg-i.ok b { background: #2f9e62; color: #fff; }
+.or-prg-i.ok span, .or-prg-i.ok em { color: #1f7a4a; }
+.or-prg-i.ok + .or-prg-i::before { background: #9fd9b8; }
+.or-prg-i.now b { background: #7c5cff; color: #fff; box-shadow: 0 0 0 4px rgba(124, 92, 255, .18); }
+.or-prg-i.now em { color: #5a35d6; font-weight: 700; }
+.or-prg-i.wait b { background: #fff; border: 2px dashed #b9a6ef; line-height: 24px; }
+.or-say-at { display: inline-block; margin-left: 6px; font-size: 13px; color: #1f7a4a; }
+.or-say-link { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: #eef4ff; color: #1e3a8a; font-size: 14px; line-height: 1.6; }
+/* 📭 选了图却没交回网页：明说没交上去 + 两条能走通的路 */
+.or-say-nf { margin: 8px 0 2px; padding: 10px 12px; border-radius: 12px; background: #fff7ed; border: 1.5px solid #fdba74; color: #7c2d12; font-size: 14.5px; line-height: 1.6; text-align: left; }
+.or-say-nf[hidden] { display: none; }
+.or-say-nf b { display: block; font-size: 16px; color: #c2410c; }
+.or-say-nf p { margin: 4px 0; color: #7c2d12; }
+.or-say-nf ol { margin: 6px 0 0; padding-left: 20px; } .or-say-nf li { margin: 6px 0; }
+.or-say-nf .or-say-cp { margin: 6px 0 0; padding: 8px 14px; border-radius: 10px; font-size: 14.5px; font-weight: 700; white-space: normal; }
+.or-say-lk { display: block; width: 100%; box-sizing: border-box; margin: 6px 0 0; padding: 8px 10px; border-radius: 8px; border: 1px solid #fdba74; background: #fff; font: 13px ui-monospace, SFMono-Regular, Menlo, monospace; color: #7c2d12; }
+.or-say-lk[hidden] { display: none; }
+.or-prg-i span, .or-prg-i em { text-wrap: balance; }
+/* 周榜的发放记录是 ul.wkb-pays：它的 li（左右排开）和 b（一行省略号）规则会套到框里，重置回来 */
+.wkb-pays .or-say-nf li { display: list-item; padding: 0; border: 0; }
+.wkb-pays .or-say-nf b { white-space: normal; overflow: visible; text-overflow: clip; font-size: 16px; }
+.wkb-pays .or-prg-i b { font-size: 14px; overflow: visible; }
 .or-stp .or-stp-tip { font-size: 13px; color: #7a6aa8; }
 .or-stp-l { margin: 4px 0 8px; padding-left: 20px; font-size: 14.5px; line-height: 1.65; color: #4a3d6b; }
 .or-stp .or-stp-go { display: block; margin: 8px 0 4px; text-align: center; text-decoration: none; min-height: 50px; padding: 13px 12px; border-radius: 14px; font-size: 16.5px; font-weight: 800; box-sizing: border-box; }
