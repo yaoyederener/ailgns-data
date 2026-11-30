@@ -173,7 +173,7 @@
       var inner = "<b>" + (x.d == null ? "…" : (tail ? '<small class="fx-tl">…' + tail.slice(0, 5) + "</small>" : "") + x.d) + "</b><i>" + at(x.r) + "</i>";
       // 工单 #564–#566（2026-11-30）：以前点格子直接跳区块浏览器，那里的哈希是 16 进制（0x…带字母），客户不会换算，对不上开奖数字。
       //   现在点格子先弹「怎么核对」：开奖区块、16 进制哈希、换成 10 进制后的完整数字、最后一位就是开奖数字，再给浏览器链接
-      return tail && Number(x.b) > 0 ? '<button type="button" class="fx-ball fx-vfb" data-b="' + Number(x.b) + '" data-d="' + Number(x.d) + '" data-r="' + Number(x.r) + '">' + inner + "</button>" : '<span class="fx-ball' + (x.d == null ? " wait" : "") + '">' + inner + "</span>";
+      return tail && Number(x.b) > 0 ? '<button type="button" class="fx-ball fx-vfb" data-b="' + Number(x.b) + '" data-d="' + Number(x.d) + '" data-r="' + Number(x.r) + '">' + inner + '<em class="fx-vfh">🔍 点击核对</em></button>' : '<span class="fx-ball' + (x.d == null ? " wait" : "") + '">' + inner + "</span>";
     }).join("");
       dr.querySelectorAll(".fx-vfb").forEach(function (bt) { bt.onclick = function () { verifyDraw(Number(bt.getAttribute("data-b")), Number(bt.getAttribute("data-d")), Number(bt.getAttribute("data-r"))); }; });
     }
@@ -297,7 +297,7 @@
     ruleV2 = false;
     A.app.innerHTML = '<div id="fx-wrap">' +
       '<section class="card fx"><h1>⚡ 极速预言家 <small>试运行</small></h1><p class="sub" id="fx-sub">' + subT(false) + '</p><a class="fx-px" href="#/oracle"><span>AiLGNS 现价</span><b id="fx-px">…</b><span>DAI</span><i>去猜价格 ›</i></a><div id="fx-main"><p class="muted">读取中…</p></div></section>' +
-      '<section class="card fx" id="fx-draws" hidden><h2>最近开奖</h2><div class="fx-balls"></div><p class="note">紫色大字是开奖数字：它是开奖区块的哈希换算成数字后的<b>最后一位</b>，前面灰色的是它前面 5 位。区块哈希谁也没法提前知道。下面是开奖时间，点格子可以到链上浏览器核对那个区块。</p></section>' +
+      '<section class="card fx" id="fx-draws" hidden><h2>最近开奖</h2><div class="fx-balls"></div><p class="note">紫色大字是开奖数字：它是开奖区块的哈希换算成 10 进制后的<b>最后一位</b>，前面灰色的是它前面 5 位。区块哈希谁也没法提前知道。<b>点任意一格</b>就能看到这一期怎么核对：开奖区块、哈希、换成 10 进制后的最后一位，公开透明，谁都能自己验证。</p></section>' +
       // 📈 走势图（站长 2026-11-20：照彩票走势图的样子做）：一期一行、0–9 十列，开出来的数字是一个球，球和球连线；别的格子写「遗漏」= 这个数字已经连续几期没开
       '<section class="card fx" id="fx-trend" hidden><h2>走势图</h2><div id="fxt"></div><p class="note">一行是一期，从上到下越来越新，最下面是刚开的。球是那一期开出的数字；格子里的小数字是「遗漏」：这个数字已经连续几期没开了。</p><p class="note">每一期的数字都来自区块哈希，期和期之间没有任何关系。走势图只是把开过的数字排出来，<b>不能用来预测下一期</b>。</p></section>' +
       '<section class="card fx" id="fx-mine" hidden><h2>我的下注</h2><div class="fx-list"></div></section>' +
