@@ -668,13 +668,17 @@
   }
   function encodeMsg(txt) { return "0x" + Array.prototype.map.call(new TextEncoder().encode(MSG_PREFIX + txt), function (b) { return b.toString(16).padStart(2, "0"); }).join(""); }
   // 把一笔交易翻译成一句人话：返回 { ico, text }
-  function isMe(a) { var k = A.otcKit && A.otcKit.account && A.otcKit.account(); return !!k && String(k).toLowerCase() === String(a).toLowerCase(); }
+  // 站长 2026-11-30：钱包里连着这个地址（钱包浏览器默认就连着）也算「自己看」——以前只认 OTC 页连上的，站长在钱包里看自己的运营钱包也被套成对外说法，找不到涡轮那笔卖出
+  function isMe(a) { var k = (A.otcKit && A.otcKit.account && A.otcKit.account()) || (A.wallets && A.wallets.account && A.wallets.account()); return !!k && String(k).toLowerCase() === String(a).toLowerCase(); }
   // 🔧 运营地址对外的账本（站长 2026-11-10）：收入照原样，支出用婉转说法（买入托底 / 挂买单托底 / 注入奖池 / 运营维护支出）；站长自己连着钱包看照原样
   function translate(a, row) {
     var r = translate0(a, row);
     if (!r || !TEAM[a] || isMe(a)) return r;
     var t = row.tx; if (failed(t)) return r;
     var ms = moves(a, row.tr), to = t && t.to && t.to.hash ? t.to.hash.toLowerCase() : "";
+    // 和 Helix 涡轮 / 算力 / 质押 / 治理合约打交道：照实写（「投入算力」「从涡轮领取」…）。以前运营钱包把 DAI 投入算力，被下面的通用规则写成
+    //   「运营维护支出（服务器、节点、客服等日常维护）」，和事实不符（站长 2026-11-30 走涡轮那一笔）
+    if (to && (STAKE_OF[to] || OTURB[to] || Object.keys(AWAY).some(function (k) { return AWAY[k] === to; }))) return r;
     var outs = ms.filter(function (m) { return m.dir === "out" && !m.nft; }), ins = ms.filter(function (m) { return m.dir === "in" && !m.nft; });
     var nat = t && Number(t.value) > 0 && ((t.from && t.from.hash) || "").toLowerCase() === a ? Number(t.value) / 1e18 : 0; // 原生 DAI 直接转账
     if (nat > 0 && !outs.length) outs.push({ dir: "out", sym: "DAI", v: nat, other: to });
@@ -695,6 +699,9 @@
     var daiOut = outs.filter(function (m) { return m.sym === "DAI"; }).reduce(function (x, m) { return x + m.v; }, 0), coinOut = outs.filter(function (m) { return m.sym !== "DAI"; })[0], coinIn = ins.filter(function (m) { return m.sym !== "DAI"; })[0];
     var list = outs.map(function (m) { return fmtN(m.v, m.sym); }).join("、");
     if (coinIn && daiOut > 0) return { ico: "🛡️", text: "<b>买入 " + esc(coinIn.sym) + " 托底</b>，花 " + fmtN(daiOut, "DAI") + " 买到 " + fmtN(coinIn.v, coinIn.sym) };
+    // 用一键扫单 / 涡轮卖币、换回了 DAI：照实写成「一键扫单卖出」（一笔成交）。以前这里一律写成「挂单调节盘口，存入 … 到 OTC 托管合约」，
+    //   还归进不涉及成交的那一类，站长 2026-11-30 用涡轮把 0.01 AiLGNS 换成 8.47 DAI 后「OTC 交易查不到」
+    if ((C.sweep[to] || outs.some(function (m) { return C.sweep[m.other]; })) && ins.some(function (m) { return m.sym === "DAI"; })) return r;
     if (C.otc[to] || C.sweep[to] || outs.some(function (m) { return C.otc[m.other] || C.sweep[m.other]; })) {
       if (daiOut > 0) return { ico: "🛡️", text: "<b>挂买单托底</b>，存入 " + fmtN(daiOut, "DAI") + " 到 OTC 托管合约等人卖" };
       if (coinOut) return { ico: "⚖️", text: "<b>挂单调节盘口</b>，存入 " + fmtN(coinOut.v, coinOut.sym) + " 到 OTC 托管合约" };

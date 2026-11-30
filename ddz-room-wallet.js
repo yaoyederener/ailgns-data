@@ -55,6 +55,16 @@
     if (!window.DdzSandboxWallet) throw new Error("测试钱包未就绪。");
     return window.DdzSandboxWallet;
   }
+  function parseChain(id) {
+    if (typeof id === "number" && Number.isInteger(id) && id > 0) return BigInt(id);
+    if (typeof id === "string" && /^(0x[\da-f]+|\d+)$/i.test(id.trim())) return BigInt(id.trim());
+    return null;
+  }
+  function errText(e, fallback) {
+    if (!e) return fallback || "操作失败，请重试。";
+    if (Number(e.code) === 4001) return "已取消钱包确认。";
+    return (typeof e === "string" ? e : e.message || e.reason || (e.data && e.data.message) || (e.error && e.error.message)) || fallback || "操作失败，请重试。";
+  }
   async function switchToAnubis(eth) {
     const anubis = window.AIL && window.AIL.wallet && window.AIL.wallet.CHAINS && window.AIL.wallet.CHAINS.anubis
       ? window.AIL.wallet.CHAINS.anubis.params
@@ -68,40 +78,62 @@
     try {
       await eth.request({method: "wallet_switchEthereumChain", params: [{chainId: "0x1a3a"}]});
     } catch (e) {
-      if (!e || Number(e.code) !== 4902) throw e;
+      if (!e || (Number(e.code) !== 4902 && !/4902|unrecognized|not added|unknown chain/i.test(errText(e, "")))) throw e;
       const params = Object.assign({}, anubis, {blockExplorerUrls: ["https://browser.anubispace.org"]});
       await eth.request({method: "wallet_addEthereumChain", params: [params]});
-      const after = await eth.request({method: "eth_chainId"});
-      if (!/^0x[\da-f]+$/i.test(after) || BigInt(after) !== 6714n) {
+      const after = parseChain(await eth.request({method: "eth_chainId"}));
+      if (after !== 6714n) {
         await eth.request({method: "wallet_switchEthereumChain", params: [{chainId: "0x1a3a"}]});
       }
     }
   }
   async function owner(eth, request, meta) {
     const targetChain = BigInt(meta && meta.chainId ? meta.chainId : 31337);
-    const accounts = await eth.request({method: request ? "eth_requestAccounts" : "eth_accounts"});
-    let chain = await eth.request({method: "eth_chainId"});
-    if (request && targetChain === 6714n && (!/^0x[\da-f]+$/i.test(chain) || BigInt(chain) !== 6714n)) {
+    let accounts = await eth.request({method: request ? "eth_requestAccounts" : "eth_accounts"});
+    if ((!Array.isArray(accounts) || !address(accounts[0])) && !request) {
+      try { accounts = await eth.request({method: "eth_requestAccounts"}); } catch (_) {}
+    }
+    let chain = parseChain(await eth.request({method: "eth_chainId"}));
+    if (targetChain === 6714n && chain !== 6714n && request) {
       try {
         await switchToAnubis(eth);
-        chain = await eth.request({method: "eth_chainId"});
+        chain = parseChain(await eth.request({method: "eth_chainId"}));
       } catch (e) {
-        if (e && e.code === 4001) throw new Error("已取消切换，请在钱包中切换到 Anubis 链（6714）后再连接。");
+        if (e && Number(e.code) === 4001) throw new Error("已取消切换，请在钱包中切换到 Anubis 链（6714）后再连接。");
         throw new Error("请先在钱包中切换到 Anubis 链（6714），再连接。");
       }
     }
-    if (!/^0x[\da-f]+$/i.test(chain) || BigInt(chain) !== targetChain) {
+    if (chain !== targetChain) {
       throw new Error(targetChain === 6714n ? "请先在钱包中切换到 Anubis 链（6714），再连接。" : "请先在钱包中切换到测试链（31337），再连接。");
     }
     if (!Array.isArray(accounts) || !address(accounts[0])) throw new Error("请解锁钱包并选择账户。");
     return accounts[0].toLowerCase();
   }
-  async function readBalance(eth, meta, account, symbol) {
-    if (!eth || !configValid(meta) || !address(account) || !meta.tokens[symbol]) return "";
+  async function signText(eth, message, who) {
+    const payload = "0x" + Array.from(new TextEncoder().encode(message), b => b.toString(16).padStart(2, "0")).join("");
+    try {
+      return await eth.request({method: "personal_sign", params: [payload, who]});
+    } catch (e) {
+      if (e && Number(e.code) === 4001) throw new Error("已取消入座签名。");
+      // Some mobile wallets expect UTF-8 string instead of hex payload.
+      try {
+        return await eth.request({method: "personal_sign", params: [message, who]});
+      } catch (e2) {
+        throw new Error(errText(e2, "钱包签名失败，请重试。"));
+      }
+    }
+  }
+  async function readBalanceInfo(eth, meta, account, symbol) {
+    if (!eth || !configValid(meta) || !address(account) || !meta.tokens[symbol]) return null;
     const asset = meta.tokens[symbol];
     const hex = await eth.request({method: "eth_call", params: [{to: asset.address, data: "0x70a08231" + word(account)}, "latest"]});
-    if (typeof hex !== "string" || !/^0x[\da-f]{64}$/i.test(hex)) return "";
-    return format(BigInt(hex).toString(), asset.decimals);
+    if (typeof hex !== "string" || !/^0x[\da-f]{64}$/i.test(hex)) return null;
+    const raw = BigInt(hex).toString();
+    return {raw, formatted: format(raw, asset.decimals), decimals: asset.decimals};
+  }
+  async function readBalance(eth, meta, account, symbol) {
+    const info = await readBalanceInfo(eth, meta, account, symbol);
+    return info ? info.formatted : "";
   }
   function seatTerms(meta, proof, intent, who, symbol, collateral) {
     if (!configValid(meta) || !proof || typeof proof.message !== "string" || !/^[0-9a-f]{32}$/.test(proof.nonce) ||
@@ -212,5 +244,5 @@
     notify("请确认锁定本局" + label + "本金。");
     await send("fund", f.escrow, "0xbf14c119" + room);
   }
-  window.DdzRoomWallet = {configValid, equalAddress, format, choose, owner, readBalance, seatTerms, fund};
+  window.DdzRoomWallet = {configValid, equalAddress, format, choose, owner, readBalance, readBalanceInfo, signText, errText, seatTerms, fund};
 })();
