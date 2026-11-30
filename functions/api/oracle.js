@@ -9,7 +9,7 @@ import { pushInbox } from "../../lib/inbox.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包），和工单后台同一个
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
 const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY)); // 后台只用工单口令（站长：只留一个口令）
-import { poolFunds, POOL, otcHi, heldSince, priceMilli, openRound, drawStart, prevDay, settle, guessesOf, sealedGuesses, liveGuesses, mergeMe, normG, allotOf, primaryName, tierOf, otcBonus, fmtP, decOf, scOf, MAX_GUESS, FIRST_DAY, poolNow, eligibility, OTC_MIN, PLAIN_MIN, feeBoard, cycleStart, showName, KING, KING_SPLIT, KING_CAP, kingsOf, kingOn, weekStart, bjDay, kingBudget, KING_IN, KING_IN_FROM, burnCheck, payState, payDue, needBurn, BURN_DAYS, cutoffAt, needCount, burnedCount, NAME_PRICE, DAILY_FROM, DAILY_PRIZE, DAILY_TOP, DAILY_COOL_DAYS } from "../../lib/oracle.js";
+import { poolFunds, POOL, otcHi, heldSince, priceMilli, openRound, drawStart, prevDay, settle, guessesOf, sealedGuesses, liveGuesses, mergeMe, normG, allotOf, primaryName, tierOf, otcBonus, fmtP, decOf, scOf, MAX_GUESS, FIRST_DAY, poolNow, eligibility, quotaOn, quotaAdd, QUOTA_FROM, PER_NAME, OTC_MIN, PLAIN_MIN, feeBoard, cycleStart, showName, KING, KING_SPLIT, KING_CAP, kingsOf, kingOn, weekStart, bjDay, kingBudget, KING_IN, KING_IN_FROM, burnCheck, payState, payDue, needBurn, BURN_DAYS, cutoffAt, needCount, burnedCount, NAME_PRICE, DAILY_FROM, DAILY_PRIZE, DAILY_TOP, DAILY_COOL_DAYS } from "../../lib/oracle.js";
 
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
@@ -124,11 +124,12 @@ export async function onRequestGet(ctx) {
   }
   out = JSON.parse(JSON.stringify(out)); out.now = now; // 倒计时用当前时间，别用缓存里的
   const round = out.round;
+  out.quota = { from: QUOTA_FROM, per: PER_NAME, on: quotaOn(round) }; /* 🎫 2026-11-30：每注册 1 个普通域名 = 5 次预测，哪一轮起、这一轮算不算 */
   const a = (u.searchParams.get("a") || "").toLowerCase();
   if (isAddr(a)) {
     try {
       const el = await eligibility(kv, a), name = el.name;
-      out.me = { a, name, gno: el.gno, vol: el.vol, reg: el.reg || 0, regNeed: PLAIN_MIN, gh: el.gh || 0, ghWait: el.ghWait || 0, ph: el.ph || 0, phWait: el.phWait || 0, pb: el.pb || 0, phNeed: PLAIN_MIN, pass: !!el.pass, ok: el.ok, need: OTC_MIN, cool: el.cool };
+      out.me = { a, name, gno: el.gno, vol: el.vol, reg: el.reg || 0, regNeed: PLAIN_MIN, gh: el.gh || 0, ghWait: el.ghWait || 0, ph: el.ph || 0, phWait: el.phWait || 0, pb: el.pb || 0, phNeed: PLAIN_MIN, pass: !!el.pass, ok: el.ok, q: el.q || null, need: OTC_MIN, cool: el.cool };
       if (round >= DAILY_FROM) { const dm = (await kv.get("or:dcool", "json")) || {}, dc = [dm[el.key] || "", dm[a] || ""].sort().pop(); out.me.dcool = dc >= round ? dc : ""; } /* 每日奖冷却到哪一轮（含）；照样能猜大奖 */
       if (out.kings) { const i = out.kings.all.findIndex((x) => x.a === a); out.me.king = i >= 0 ? { rank: i + 1, fee: out.kings.all[i].fee } : null; }
       try { // 📋 我的预测记录：今晚揭晓那一轮 + 往前 5 轮（客户 2026-11-14：封卷后页面只显示新一轮，下午填的找不到）；这块读不到不影响别的
@@ -143,6 +144,7 @@ export async function onRequestGet(ctx) {
       } catch (e) { out.me.hist = []; }
       if (el.ok) {
         const q = await quota(kv, a, name, round), mine = normG(await kv.get("or:g:" + round + ":" + el.key, "json"), round);
+        if (el.q && !el.q.perm) q.n = Math.min(q.n, (mine && mine.a === a ? mine.ps.length : 0) + el.q.left); /* 🎫 按次数的人：这一轮最多 = 已经填的 + 剩下的次数 */
         out.me = { ...out.me, ...q, used: mine ? mine.ps.length : 0, ps: mine ? mine.ps.map((x) => fmtP(x[0], round)) : [], taken: !!(mine && mine.a !== a) };
         if (mine && mine.a === a) { try { const pn = mergeMe(out, mine, round); if (pn) out.me.pname = pn; } catch (e) { /* 补不进去就算了，不影响别的 */ } } // 🙋 公开名单是 2 分钟一更新的快照：刚交的人先把自己补进去
         const gtx = await kv.get("or:gtx:" + round + ":" + a, "json"); out.me && (out.me.chain = gtx || null);
@@ -260,8 +262,10 @@ export async function onRequestPost(ctx) {
   if (a === "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6" || a === "0x89dd06754bb239b6c4c92bc47c8fa72889084e27") return json({ error: "站长钱包不参加" }, 400);
   let el;
   try { el = await eligibility(kv, a); } catch (e) { return json({ error: "读链失败，请稍后再试" }, 502); }
+  if (el.q && el.cool) return json({ error: "恭喜你中过奖！" + (el.name || "这个钱包") + "（或这个钱包）已经领过奖，不能再参加。想继续玩：用一个新钱包，设好主名字，持有 1 枚没中过奖的 🌟 创世域名，或者注册 1 个普通域名（每个可以预测 " + PER_NAME + " 次）" }, 400);
   if (el.cool) return json({ error: "恭喜你中过奖！" + (el.name || "这个钱包") + "（或这个钱包）已经领过奖，不能再参加。想继续玩：用一个新钱包，设好主名字，持有 1 枚没中过奖的 🌟 创世域名，或者持有 " + PLAIN_MIN + " 枚自己注册的普通域名" }, 400);
   if (!el.name && el.pass) return json({ error: "还差一步：先把一个 .ailgns 名字设为主名字（域名页点进名字 →「设为我的主名字」，不花钱，只付一点 Gas），设好就能参加" }, 400);
+  if (el.q && !el.ok) return json({ error: "还没有参加资格：先设一个 .ailgns 主名字，再注册 1 个普通域名——每注册 1 个可以预测 " + PER_NAME + " 次，用完再注册（买来的、别人转来的不算；刚注册的等 1 分钟再试）。钱包里持有创世域名的永久参加" }, 400);
   if (!el.ok) return json({ error: "还没有参加资格：先设一个 .ailgns 主名字，再满足其一——钱包里至少持有 1 枚创世域名，或者 OTC 累计成交满 " + OTC_MIN.toLocaleString("en-US") + " DAI，或者至少持有 " + PLAIN_MIN + " 枚自己注册的普通域名，满足其一就能参加（刚注册的等 1 分钟再试；买来的普通域名不算）" }, 400);
   const name = el.name || a.slice(0, 6) + "…" + a.slice(-4); // 没有域名、靠 OTC 成交参加的，用短地址显示
   const key = "or:g:" + round + ":" + el.key, mine = normG(await kv.get(key, "json"), round) || { a, name, ps: [] };
@@ -278,12 +282,17 @@ export async function onRequestPost(ctx) {
   const fresh = ps.filter((p) => !have.has(p));
   if (!fresh.length) return json({ error: "这些价格你已经预测过了" }, 400);
   if (mine.ps.length + fresh.length > q.n) return json({ error: "次数不够：你这一轮共 " + q.n + " 次，已用 " + mine.ps.length + " 次" }, 400);
+  if (el.q && !el.q.perm && fresh.length > el.q.left) return json({ quota: 1, error: el.q.left > 0
+    ? "预测次数不够：你还剩 " + el.q.left + " 次（注册过 " + el.q.regs + " 个普通域名，每个 " + PER_NAME + " 次，已用 " + el.q.used + " 次）。这次少填几个，或者再注册 1 个普通域名多得 " + PER_NAME + " 次"
+    : "预测次数用完了：你注册过 " + el.q.regs + " 个普通域名，共 " + el.q.total + " 次，已经用完。再注册 1 个普通域名就能再预测 " + PER_NAME + " 次（买来的、别人转来的不算；刚注册的等 1 分钟再试）" }, 400);
   const t = Date.now();
   fresh.forEach((p) => mine.ps.push([Math.round(Number(p) * sc), t]));
   mine.tier = q.tier; if (chainSubmit) mine.tx = chainSubmit.tx;
   if (dec === 4) mine.sc = 10000; /* 4 位小数的轮次：记上「已经是 ×10000」，读的时候不再补 0 */
   await kv.put(key, JSON.stringify(mine), { expirationTtl: 400 * 86400 });
   if (!lk) await kv.put("or:w:" + round + ":" + a, el.key, { expirationTtl: 3 * 86400 });
-  return json({ ok: true, round, name, ps: mine.ps.map((x) => fmtP(x[0], round)), left: q.n - mine.ps.length });
+  let qLeft = null;
+  if (el.q && !el.q.perm) { try { await quotaAdd(kv, a, fresh.length); } catch (e) { /* 记不上不影响这次提交 */ } qLeft = Math.max(0, el.q.left - fresh.length); }
+  return json({ ok: true, round, name, ps: mine.ps.map((x) => fmtP(x[0], round)), left: qLeft === null ? q.n - mine.ps.length : Math.min(q.n - mine.ps.length, qLeft), qLeft });
 }
 
