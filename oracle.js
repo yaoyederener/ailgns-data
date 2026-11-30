@@ -462,7 +462,7 @@
       '<p class="or-step"><b>第 2 步（满足其一）</b></p><ul class="or-req">' +
       '<li class="or-hl-p">' + (Number(me.q.regs) > 0 ? "✅" : "❌") + ' <mark>注册普通域名：每注册 1 个 = ' + PER + ' 次预测</mark>：这个钱包自己注册过 <b>' + Number(me.q.regs || 0) + "</b> 个" + (Number(me.q.regs) > 0 ? "，共 " + Number(me.q.total) + " 次，已用 " + Number(me.q.used) + " 次，还剩 " + Number(me.q.left) + " 次" : "") + (me.pb ? "（手里另有 " + Number(me.pb) + " 枚是买来或别人转来的，不算）" : "") + '。<a href="' + REG + '">从这里注册普通域名（5 DAI 一个，注册费的 95% 进每日奖池）→</a></li>' +
       '<li class="or-hl-g">' + (Number(me.gh) > 0 ? "✅" : "❌") + ' <mark>持有 1 枚创世域名：永久参加</mark>：这个钱包现在有 <b>' + Number(me.gh || 0) + "</b> 枚" + (me.ghWait ? "（另有 " + Number(me.ghWait) + " 枚是这一轮才转进来的，下一轮才算）" : "") + '。<a href="#/names/otc">去域名市场买创世域名 →</a></li></ul>' +
-      '<p class="muted">普通域名只认自己注册的（注册完等 1 分钟就算），买来的、别人转来的不算；次数用完，再注册 1 个就又有 ' + PER + ' 次。创世域名买来的也算，下一轮起算。</p>';
+      '<p class="muted">普通域名只认自己注册的（注册完等 2 分钟就算），买来的、别人转来的不算；次数用完，再注册 1 个就又有 ' + PER + ' 次。创世域名买来的也算，下一轮起算。</p>';
     if (me.cool) return '<p>🎉 恭喜 <b>' + esc(me.name || A.short(account)) + '</b> 中过奖！每个名字、每个钱包<b>只能中一次奖</b>，把机会留给更多人。</p><p class="muted">想继续玩：用一个<b>新钱包</b>，设好主名字，<a href="#/names/otc">持有 1 枚没中过奖的 🌟 创世域名</a>，或者<a href="#/names">持有 5 枚自己注册的普通域名</a>，就能再参加。</p>';
     if (!me.ok) return (me.name ? "" : '<div id="or-fix" hidden></div>') + '<p>钱包 <span class="mono">' + A.short(account) + '</span> 还没有参加资格。</p>' +
       // 站长 2026-11-21：「所有都要设置主域名才能玩」→ 分两步写：第 1 步必须有主名字；第 2 步三条里满足一条。已经满足的打 ✅
@@ -472,7 +472,7 @@
       '<li class="or-hl-g">' + (Number(me.gh) > 0 ? "✅" : "❌") + ' <mark>至少持有 1 枚创世域名</mark>：这个钱包现在有 <b>' + Number(me.gh || 0) + "</b> 枚" + (me.ghWait ? "（另有 " + Number(me.ghWait) + " 枚是这一轮才转进来的，下一轮才算）" : "") + '。<a href="#/names/otc">去域名市场买创世域名 →</a></li>' +
       '<li>' + (Number(me.vol) >= Number(me.need) ? "✅" : "❌") + ' OTC 累计成交 <b>' + Number(me.vol || 0).toLocaleString("en-US", { useGrouping: false }) + "</b> / " + Number(me.need).toLocaleString("en-US", { useGrouping: false }) + ' DAI：<a href="#/otc">去 OTC 交易 →</a></li>' +
       '<li class="or-hl-p">' + (Number(me.ph) >= Number(me.phNeed || 5) ? "✅" : "❌") + ' <mark>至少持有 5 枚自己注册的普通域名</mark>：这个钱包现在有 <b>' + Number(me.ph || 0) + "</b> / " + Number(me.phNeed || 5) + " 枚" + (me.phWait ? "（另有 " + Number(me.phWait) + " 枚是这一轮才转进来的，下一轮才算）" : "") + (me.pb ? "（另有 " + Number(me.pb) + " 枚是买来或别人转来的，不算）" : "") + '。<a href="#/names/~daily">从这里注册普通域名（5 DAI 一个，注册费的 95% 进每日奖池）→</a></li></ul>' +
-      '<p class="muted">名字要在这个钱包里才算，挂在市场里卖的不算。普通域名只认自己注册的（注册完等 1 分钟就算），买来的、别人转来的不算。创世域名买来的也算，下一轮起算。</p>';
+      '<p class="muted">名字要在这个钱包里才算，挂在市场里卖的不算。普通域名只认自己注册的（注册完等 2 分钟就算），买来的、别人转来的不算。创世域名买来的也算，下一轮起算。</p>';
     if (me.taken) return '<p class="nm-bad">' + esc(me.name) + " 这一轮已经由别的钱包预测过了，一个名字每轮只能用一次。</p>";
     if (me.lock) return '<p class="nm-bad">这个钱包本轮已经用 <b>' + esc(me.lock) + "</b> 预测过了。一个钱包每轮只认一个名字，换主名字不会多出次数。</p>";
     if (me.hold) return '<p class="nm-bad">' + esc(me.name) + " 是本轮开放后才转进这个钱包的，要等<b>下一轮</b>才能用它预测（刚注册的名字不受此限）。</p>";
