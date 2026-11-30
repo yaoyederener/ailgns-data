@@ -22,9 +22,9 @@
     } catch (_) {}
     return null;
   }
-  function button(action, label, primary, disabled) {
-    return '<button type="button" data-room="' + action + '" class="' +
-      (primary ? 'ddz-main-action' : 'ddz-alt-action') + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
+  function button(action, label, style, disabled) {
+    const cls = typeof style === 'string' ? style : (style ? 'ddz-main-action' : 'ddz-alt-action');
+    return '<button type="button" data-room="' + action + '" class="' + cls + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
   }
   function player(seat) { return (seat + 1) + " 号位"; }
   function inviteCode(r) { return r.state.roomCode || r.credentials.roomId; }
@@ -94,8 +94,8 @@
     if (active !== r || location.hash !== "#/ddz/room") return;
     const state = r.state, phase = state ? state.phase : 'lobby';
     const ownTurn = state && state.seat === state.turn;
-    const card = (c, hand) => r.view.card(c, hand, r.selection);
-    let settings = '', info = '', seats = '', center = '', dock = '', status = '';
+    const card = (c, hand, bombs) => r.view.card(c, hand, r.selection, bombs);
+    let settings = '', info = '', seats = '', center = '', dock = '', status = '', trickClass = '', shake = false;
     if (r.credentials && state) {
       settings = '<span>房号 <b data-room-id>' + esc(inviteCode(r)) + '</b></span>' +
         '<button type="button" data-room="copy">复制房号</button>';
@@ -119,41 +119,60 @@
       const bidding = phase === 'bidding', playing = phase === 'playing', finished = phase === 'finished';
       function otherSeat(offset, side) {
         const seat = (state.seat + offset) % 3;
-        const role = bidding ? '待叫地主' : seat === state.landlord ? '地主' : '农民';
-        return '<div class="ddz-seat ' + side + (seat === state.turn ? ' current' : '') + '"><strong>' + player(seat) +
-          '</strong><span>' + role + ' <b>' + state.counts[seat] + '</b> 张</span></div>';
+        const role = bidding ? '待叫地主' : seat === state.landlord
+          ? '<span class="ddz-role landlord">👑 地主</span>' : '<span class="ddz-role farmer">🌾 农民</span>';
+        const cnt = state.counts[seat];
+        const alarm = !bidding && !finished && cnt > 0 && cnt <= 2;
+        const alarmTag = alarm ? '<span class="ddz-alarm-badge">🚨 ' + (cnt === 1 ? '报单' : '报双') + '</span>' : '';
+        return '<div class="ddz-seat ' + side + (seat === state.turn ? ' current' : '') + (alarm ? ' alarm' : '') + '"><strong>' + player(seat) +
+          '</strong><span>' + role + ' <b>' + cnt + '</b> 张' + alarmTag + '</span></div>';
       }
       const bottom = state.bottom.map(c => card(c, false)).join('');
+      const heat = r.view.multHeat ? r.view.multHeat(state.multiplier) : '';
       info = '<div class="ddz-info"><div class="ddz-kitty"><small>底牌</small><div class="ddz-bottom ' +
         (bidding ? 'hidden-cards' : '') + '">' + (bottom || '<i></i><i></i><i></i>') +
-        '</div></div><div class="ddz-mult"><small>倍数</small><b>×' + esc(state.multiplier) + '</b></div></div>';
+        '</div></div><div class="ddz-mult" data-heat="' + heat + '"><small>倍数</small><b>×' + esc(state.multiplier) + '</b></div></div>';
       seats = '<div class="ddz-seats">' + otherSeat(1, 'left') + otherSeat(2, 'right') + '</div>';
       const played = state.display;
-      if (played && (state.last || finished)) {
-        center = '<strong>' + player(played.who) + ' · ' + esc(played.move.name) +
+      const showPlayed = Boolean(played && (state.last || finished));
+      const fresh = Boolean(r.freshPlay);
+      r.freshPlay = false;
+      if (showPlayed) {
+        const isRocket = played.move.name === '王炸';
+        const isBurst = played.move.name === '炸弹' || isRocket;
+        const isCombo = ['顺子','连对','飞机','飞机带单','飞机带对','四带二','四带两对'].includes(played.move.name);
+        trickClass = (isRocket ? ' rocket' : isBurst ? ' burst' : isCombo ? ' combo' : '') + (fresh ? ' just-played' : '');
+        shake = isBurst && fresh;
+        const vfx = isBurst && fresh
+          ? '<img class="ddz-blast" src="/images/ddz/bomb.webp" alt=""><div class="ddz-vfx' + (isRocket ? ' rocket' : '') + '">' + (isRocket ? '🚀 王炸！×2' : '💣 炸弹！×2') + '</div>'
+          : '';
+        center = vfx + '<strong>' + player(played.who) + ' · ' + esc(played.move.name) +
           '</strong><div class="ddz-played" style="--count:' + played.cards.length + '">' +
           played.cards.map(c => card(c, false)).join('') + '</div>';
       }
-      status = finished ? (state.winner === state.landlord ? '地主获胜' : '农民获胜') + ' · ' + player(state.winner) + ' 出完手牌'
+      status = finished ? (state.winner === state.landlord ? '👑 地主获胜' : '🌾 农民获胜') + ' · ' + player(state.winner) + ' 出完手牌'
         : (ownTurn ? '轮到你' : '等待 ' + player(state.turn)) + (bidding ? '叫地主' : state.last ? '压牌' : '领出');
       const hand = state.hand.slice().sort((a, b) => b - a);
-      const role = bidding ? '' : state.seat === state.landlord ? ' · 地主' : ' · 农民';
+      const bombs = r.view.bombInfo ? r.view.bombInfo(hand) : {set: new Set(), count: 0};
+      const canBomb = playing && ownTurn && !r.busy && r.view.pickBomb && r.view.pickBomb(state.hand, state.last).length > 0;
+      const role = bidding ? '' : state.seat === state.landlord
+        ? ' <span class="ddz-role landlord">👑 地主</span>' : ' <span class="ddz-role farmer">🌾 农民</span>';
       dock = '<div class="ddz-self"><strong><i></i>你 · ' + player(state.seat) + role + '</strong><span>' + hand.length +
-        ' 张手牌</span></div><div class="ddz-hand" style="--count:' + Math.max(1, hand.length) + '">' +
-        hand.map(c => card(c, true)).join('') + '</div>';
+        ' 张手牌</span><span class="ddz-bomb-pill">💣 炸弹 ' + bombs.count + ' 手</span></div><div class="ddz-hand" style="--count:' + Math.max(1, hand.length) + '">' +
+        hand.map(c => card(c, true, bombs.set)).join('') + '</div>';
       const blocked = !ownTurn || r.busy;
       let controls;
-      if (bidding) controls = button('give','不叫',false,blocked) + button('take','叫地主',true,blocked);
-      else if (playing) controls = button('hint','提示',false,blocked) + button('pass','不出',false,blocked || !state.last) + button('play','出牌',true,blocked);
-      else if (state.funding) controls = button('lobby', '返回房间大厅', false, r.busy || !['settled','refunded','expired'].includes(state.funding.status));
-      else controls = button('next', (state.myReady ? '等待其他玩家' : '再来一局') + ' · ' + (state.ready || 0) + '/3',true,r.busy || state.myReady) + button('lobby','返回房间大厅',false,r.busy);
+      if (bidding) controls = button('give','不叫','ddz-alt-action',blocked) + button('take','叫地主','ddz-main-action',blocked);
+      else if (playing) controls = button('hint','提示','ddz-hint-action',blocked) + button('bomb','💣 选炸弹','ddz-bomb-action',!canBomb) + button('pass','不出','ddz-alt-action',blocked || !state.last) + button('play','出牌','ddz-main-action',blocked);
+      else if (state.funding) controls = button('lobby', '返回房间大厅', 'ddz-main-action', r.busy || !['settled','refunded','expired'].includes(state.funding.status));
+      else controls = button('next', (state.myReady ? '等待其他玩家' : '再来一局') + ' · ' + (state.ready || 0) + '/3','ddz-main-action',r.busy || state.myReady) + button('lobby','返回房间大厅','ddz-alt-action',r.busy);
       dock += '<div class="ddz-controls">' + controls + '</div>';
     }
     const app = document.getElementById('app');
-    app.innerHTML = '<section class="ddz-table" data-phase="' + phase + '" data-seat="' + (state ? state.seat : '') +
-      '"><header class="ddz-top" style="flex-wrap:wrap"><div class="ddz-name"><div><small>' + (isAnubis(r) ? '三人联机 · Anubis 链结算' : '三人联机练习房') + '</small><h2>斗地主</h2></div></div>' +
+    app.innerHTML = '<section class="ddz-table' + (shake ? ' ddz-shake' : '') + '" data-phase="' + phase + '" data-seat="' + (state ? state.seat : '') +
+      '"><header class="ddz-top" style="flex-wrap:wrap"><div class="ddz-name"><div><small>' + (isAnubis(r) ? '三人联机 · Anubis 链结算' : '三人联机练习房') + '</small><div class="ddz-title-row"><h2>欢乐不洗牌斗地主</h2><span class="ddz-bomb-tag">🔥 全炸弹狂欢</span></div></div></div>' +
       '<div class="ddz-settings" style="overflow-wrap:anywhere">' + settings + '</div></header>' + fundingPanel(r) + '<div class="ddz-stage">' + info + seats +
-      '<div class="ddz-trick">' + center + '<span class="ddz-status" role="status" data-room-status>' + esc(status) + '</span></div></div>' +
+      '<div class="ddz-trick' + trickClass + '">' + center + '<span class="ddz-status" role="status" data-room-status>' + esc(status) + '</span></div></div>' +
       '<section class="ddz-dock">' + dock + '</section>' +
       (r.note ? '<footer class="ddz-foot" role="status">' + esc(r.note) +
         (r.credentials ? ' <button type="button" data-room="refresh">刷新</button>' : '') + '</footer>' : '') + '</section>';
@@ -200,6 +219,7 @@
     r.state = next;
     r.selection.clear();
     if (previous && next.display && (!previous.display || JSON.stringify(previous.display) !== JSON.stringify(next.display))) {
+      r.freshPlay = true;
       const move = next.display, cue = move.move.name === '炸弹' ? 'bomb' : move.move.name === '王炸' ? 'rocket' : 'play';
       sound.play(cue);
       sound.say(window.DdzPlayCall(move.cards, move.move), (move.who - next.seat + 3) % 3);
@@ -377,6 +397,11 @@
     if (key === 'hint') {
       r.selection = new Set(window.DdzEngine.suggest(state.hand, state.last));
       r.note = r.selection.size ? '' : '没有可压的牌，可点「不出」。'; render(r); return;
+    }
+    if (key === 'bomb' && r.view.pickBomb) {
+      const bCards = r.view.pickBomb(state.hand, state.last);
+      r.selection = new Set(bCards);
+      r.note = bCards.length ? '💣 已选中炸弹，点击出牌轰炸！' : '当前没有可压的炸弹。'; render(r); return;
     }
     if (key === 'pass' && state.last) { submit(r, {type:'play',cards:[]}); return; }
     if (key === 'play') {

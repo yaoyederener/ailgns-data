@@ -54,6 +54,7 @@
     if (strategy.partnerLeads) return [];
     const groups = faces.map((_, r) => hand.filter(c => rank(c) === r));
     const hasRocket = groups[13].length && groups[14].length;
+    const heldBombs = groups.slice(0, 13).filter(g => g.length === 4).length + (hasRocket ? 1 : 0);
     let best = [], bestCost = Infinity;
     function consider(cards) {
       const move = pattern(cards);
@@ -61,9 +62,13 @@
       let cost = move.high - 4 * cards.length;
       const isBomb = move.name === "炸弹" || move.name === "王炸";
       if (isBomb) {
-        // Taking the lead is worth the bomb when the remainder can go out in one play.
+        // Taking the lead is worth the bomb when the remainder can go out in one play,
+        // or in bomb-rich no-shuffle hands when countering big plays / bombs.
         const remainder = hand.filter(c => !cards.includes(c));
-        cost += pattern(remainder) ? -90 : 80;
+        if (pattern(remainder)) cost += -90;
+        else if (heldBombs >= 2 && last && (last.name === "炸弹" || last.size >= 4 || strategy.opponentNearFinish)) cost += 10;
+        else if (heldBombs >= 3 && last) cost += 22;
+        else cost += 72;
       } else {
         if (hasRocket && cards.some(c => rank(c) >= 13)) cost += 90;
         // Don't casually spend an intact bomb on four-with-wings or airplane wings.
@@ -174,32 +179,45 @@
     return true;
   }
 
+  function shuffleInPlace(list, randomIndex) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = randomIndex(i + 1);
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
   function shuffledDeck(randomIndex = practiceRandomIndex) {
     const deck = Array.from({length:54}, (_,i) => i===53 ? 56 : i);
-    for (let i=deck.length-1; i>0; i--) {
-      const j = randomIndex(i+1);
-      [deck[i],deck[j]] = [deck[j],deck[i]];
+    return shuffleInPlace(deck, randomIndex);
+  }
+
+  // Tencent-style high-bomb no-shuffle deck: symmetric across all 3 seats after random cut,
+  // yielding ~9-10 bombs per table (~3 bombs per seat, 0% zero-bomb hands).
+  function noShuffleDeck(randomIndex = practiceRandomIndex) {
+    const ranks = shuffleInPlace(Array.from({length:13}, (_, r) => r), randomIndex);
+    const bombCount = 9 + randomIndex(3); // 9, 10, or 11 intact 4-card bombs
+    const blocks = [];
+    for (let i = 0; i < 13; i++) {
+      const r = ranks[i];
+      const suitCards = shuffleInPlace([r * 4, r * 4 + 1, r * 4 + 2, r * 4 + 3], randomIndex);
+      if (i < bombCount) {
+        blocks.push(suitCards);
+      } else {
+        blocks.push(suitCards.slice(0, 2), suitCards.slice(2, 4));
+      }
     }
-    return deck;
+    blocks.push(shuffleInPlace([52, 56], randomIndex));
+    shuffleInPlace(blocks, randomIndex);
+    return blocks.flat();
   }
 
   function openingDeck(randomIndex = practiceRandomIndex) {
-    let deck = shuffledDeck(randomIndex);
-    // Seed a new practice table with the same collection order as a running table.
-    // Each prior round is played once; no inspection or rejection of the player's hand.
-    for (let round=0; round<3; round++) {
-      const prior = cutAndDeal(deck, randomIndex);
-      assignLandlord(prior, randomIndex(3));
-      while (prior.winner===null) {
-        if (!applyMove(prior, computerMove(prior))) throw new Error("无效的电脑出牌");
-      }
-      deck = collectDeck(prior);
-    }
-    return deck;
+    return noShuffleDeck(randomIndex);
   }
 
   const engine = {faces, rank, pattern, beats, suggest, computerMove, assignLandlord, applyMove,
-    cutAndDeal, collectDeck, shuffledDeck, openingDeck};
+    cutAndDeal, collectDeck, shuffledDeck, noShuffleDeck, openingDeck};
   if (typeof module !== "undefined" && module.exports) module.exports = engine;
   if (typeof window !== "undefined") window.DdzEngine = engine;
 })();

@@ -6,7 +6,7 @@ import { servePreview } from "./preview.mjs";
 import { openRoomStore, finishedFunding, reconcile } from "./chain-rooms.mjs";
 
 const require = createRequire(import.meta.url);
-const { shuffledDeck, collectDeck, cutAndDeal, assignLandlord, applyMove } = require("../../ddz-engine.js");
+const { noShuffleDeck, collectDeck, cutAndDeal, assignLandlord, applyMove } = require("../../ddz-engine.js");
 
 const ROOM_TTL = 90 * 60_000;
 const ROOM_LIMIT = 128;
@@ -112,7 +112,7 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-function deal(room, deck = shuffledDeck(randomInt)) {
+function deal(room, deck = noShuffleDeck(randomInt)) {
   room.game = cutAndDeal(deck, randomInt);
   room.ready.clear();
   room.firstBidder = room.firstBidder === null ? randomInt(3) : (room.firstBidder + 1) % 3;
