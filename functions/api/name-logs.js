@@ -20,7 +20,7 @@ async function rpc(method, params) {
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
-      const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined) }); // 一个节点最多等 8 秒，不回话就换下一个
       const j = await r.json();
       if (j.result !== undefined) return j.result;
       err = new Error((j.error && j.error.message) || "rpc");
@@ -29,32 +29,65 @@ async function rpc(method, params) {
   throw err;
 }
 
+/* 🚑 2026-11-30 晚重写（主站一阵一阵 502 / 「查我的资格」经香港超时）：
+   以前：缓存 15 秒一过期，这时进来的每个请求都各自「读 KV 7MB → 读链 → 把 7MB 写回 KV（等它写完才回话）」。
+   主站 11-29 改走香港后，所有客户的请求都落在香港这一个机房，人一多几十个请求同时这么干，互相挤死（同一条 KV 一秒只让写一次），
+   靠这个接口的「查我的资格」「查名字」跟着一起卡到超时。
+   现在：
+     ① 新鲜的那份（FRESH 秒内）直接给；
+     ② 过期了：先把「垫底的那份」（本机房留 KEEP 秒）马上给出去，同时只让一个请求在后台往前补（LOCK 秒的「正在补」标记）；
+        往前补是从垫底那份接着读链，不再读 KV；补到了先放回本机房缓存，最后才写 KV，而且 KV_EVERY 毫秒最多写一次；
+     ③ 本机房一份都没有（第一次 / 很久没人来）：才现读 KV 现补。
+   代价：别的地方直接读 KV 那份快照的（每日预言家算资格、农场、荣耀榜）最多晚约 2 分钟看到新注册 / 新转账。 */
+const FRESH = 15, KEEP = 600, LOCK = 25, KV_EVERY = 30e3;
 export async function onRequestGet(ctx) {
   const kv = ctx.env.TEAM_KV, u = new URL(ctx.request.url);
   const a = (u.searchParams.get("a") || "").toLowerCase(), t = (u.searchParams.get("t") || "").toLowerCase();
   const from = startOf(a, t);
   if (!from) return new Response("bad", { status: 400 });
   if (!kv) return new Response("no kv", { status: 503 });
-  // 同一份快照 15 秒内直接用边缘缓存，很多人同时打开也只读一次链
-  const cache = caches.default, ck = new Request("https://ailgns.dev/api/name-logs?a=" + a + "&t=" + t);
-  const hit = await cache.match(ck);
-  if (hit) return hit;
+  const cache = caches.default, base = "https://ailgns.dev/api/name-logs?a=" + a + "&t=" + t;
+  const ck = new Request(base), sk = new Request(base + "&_keep=1"), lk = new Request(base + "&_lock=1");
   const key = "nmlogs:" + a + ":" + t.slice(2, 10);
-  const c = (await kv.get(key, "json")) || { to: from - 1, l: [] };
-  try {
-    const latest = parseInt(await rpc("eth_blockNumber", []), 16), ranges = [];
-    for (let b = c.to + 1; b <= latest && ranges.length < MAX_RANGES; b += STEP) ranges.push([b, Math.min(latest, b + STEP - 1)]);
-    if (ranges.length) {
-      const got = [];
-      for (let i = 0; i < ranges.length; i += 4) {
-        got.push(...(await Promise.all(ranges.slice(i, i + 4).map((r) => rpc("eth_getLogs", [{ address: a, fromBlock: "0x" + r[0].toString(16), toBlock: "0x" + r[1].toString(16), topics: [t] }])))));
+  const resp = (body, age) => new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=" + age } });
+  let hit = null; try { hit = await cache.match(ck); } catch (e) { hit = null; }
+  if (hit) return hit;
+  let old = null, busy = false;
+  try { old = await cache.match(sk); } catch (e) { old = null; }
+  try { busy = !!(await cache.match(lk)); } catch (e) { busy = false; }
+  const lock = () => cache.put(lk, resp("1", LOCK)).catch(() => {});
+  // 从 c.to 往前补到最新。补完先放回本机房缓存（新鲜那份 + 垫底那份），最后才写 KV（不等它）
+  const build = async (c) => {
+    let moved = false;
+    try {
+      const latest = parseInt(await rpc("eth_blockNumber", []), 16), ranges = [];
+      for (let b = c.to + 1; b <= latest && ranges.length < MAX_RANGES; b += STEP) ranges.push([b, Math.min(latest, b + STEP - 1)]);
+      if (ranges.length) {
+        const got = [];
+        for (let i = 0; i < ranges.length; i += 4) {
+          got.push(...(await Promise.all(ranges.slice(i, i + 4).map((r) => rpc("eth_getLogs", [{ address: a, fromBlock: "0x" + r[0].toString(16), toBlock: "0x" + r[1].toString(16), topics: [t] }])))));
+        }
+        got.forEach((x) => x.forEach((l) => c.l.push([parseInt(l.blockNumber, 16), l.topics, l.data])));
+        c.to = ranges[ranges.length - 1][1]; moved = true;
       }
-      got.forEach((x) => x.forEach((l) => c.l.push([parseInt(l.blockNumber, 16), l.topics, l.data])));
-      c.to = ranges[ranges.length - 1][1];
-      await kv.put(key, JSON.stringify(c));
+    } catch (e) { /* 读链失败就先给旧快照，前端会自己补最新的块 */ }
+    const kvDue = moved && Date.now() - (c.w || 0) > KV_EVERY; // w = 上次写进 KV 的时间
+    if (kvDue) c.w = Date.now();
+    const body = JSON.stringify(c);
+    try { await Promise.all([cache.put(ck, resp(body, FRESH)), cache.put(sk, resp(body, KEEP))]); } catch (e) { /* 缓存放不上不影响这次回答 */ }
+    if (kvDue) ctx.waitUntil(kv.put(key, body).catch(() => {}));
+    return resp(body, FRESH);
+  };
+  if (old) { // 有垫底的：这次马上给它（对外只说能留 5 秒，免得中转和浏览器把旧的留很久）；没人在补就由我在后台补
+    const text = await old.text();
+    if (!busy) {
+      await lock();
+      let c0 = null; try { c0 = JSON.parse(text); } catch (e) { c0 = null; }
+      if (c0 && Array.isArray(c0.l) && c0.to >= from - 1) ctx.waitUntil(build(c0).catch(() => {}));
     }
-  } catch (e) { /* 读链失败就先给旧快照，前端会自己补最新的块 */ }
-  const res = new Response(JSON.stringify(c), { headers: { "content-type": "application/json", "cache-control": "public, max-age=15" } });
-  ctx.waitUntil(cache.put(ck, res.clone()));
-  return res;
+    return resp(text, 5);
+  }
+  await lock();
+  const c = (await kv.get(key, "json")) || { to: from - 1, l: [] };
+  return build(c);
 }

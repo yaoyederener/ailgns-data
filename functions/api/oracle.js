@@ -128,7 +128,9 @@ export async function onRequestGet(ctx) {
   const a = (u.searchParams.get("a") || "").toLowerCase();
   if (isAddr(a)) {
     try {
-      const el = await eligibility(kv, a), name = el.name;
+      const tm = u.searchParams.get("dbg") ? {} : null, tm0 = Date.now(); /* 带 dbg=1：把每一步花的毫秒数放进 me.ms（查慢在哪） */
+      const el = await eligibility(kv, a, tm), name = el.name;
+      if (tm) tm.elig = Date.now() - tm0;
       out.me = { a, name, gno: el.gno, vol: el.vol, reg: el.reg || 0, regNeed: PLAIN_MIN, gh: el.gh || 0, ghWait: el.ghWait || 0, ph: el.ph || 0, phWait: el.phWait || 0, pb: el.pb || 0, phNeed: PLAIN_MIN, pass: !!el.pass, ok: el.ok, q: el.q || null, need: OTC_MIN, cool: el.cool };
       if (round >= DAILY_FROM) { const dm = (await kv.get("or:dcool", "json")) || {}, dc = [dm[el.key] || "", dm[a] || ""].sort().pop(); out.me.dcool = dc >= round ? dc : ""; } /* 每日奖冷却到哪一轮（含）；照样能猜大奖 */
       if (out.kings) { const i = out.kings.all.findIndex((x) => x.a === a); out.me.king = i >= 0 ? { rank: i + 1, fee: out.kings.all[i].fee } : null; }
@@ -265,8 +267,8 @@ export async function onRequestPost(ctx) {
   if (el.q && el.cool) return json({ error: "恭喜你中过奖！" + (el.name || "这个钱包") + "（或这个钱包）已经领过奖，不能再参加。想继续玩：用一个新钱包，设好主名字，持有 1 枚没中过奖的 🌟 创世域名，或者注册 1 个普通域名（每个可以预测 " + PER_NAME + " 次）" }, 400);
   if (el.cool) return json({ error: "恭喜你中过奖！" + (el.name || "这个钱包") + "（或这个钱包）已经领过奖，不能再参加。想继续玩：用一个新钱包，设好主名字，持有 1 枚没中过奖的 🌟 创世域名，或者持有 " + PLAIN_MIN + " 枚自己注册的普通域名" }, 400);
   if (!el.name && el.pass) return json({ error: "还差一步：先把一个 .ailgns 名字设为主名字（域名页点进名字 →「设为我的主名字」，不花钱，只付一点 Gas），设好就能参加" }, 400);
-  if (el.q && !el.ok) return json({ error: "还没有参加资格：先设一个 .ailgns 主名字，再注册 1 个普通域名——每注册 1 个可以预测 " + PER_NAME + " 次，用完再注册（买来的、别人转来的不算；刚注册的等 1 分钟再试）。钱包里持有创世域名的永久参加" }, 400);
-  if (!el.ok) return json({ error: "还没有参加资格：先设一个 .ailgns 主名字，再满足其一——钱包里至少持有 1 枚创世域名，或者 OTC 累计成交满 " + OTC_MIN.toLocaleString("en-US") + " DAI，或者至少持有 " + PLAIN_MIN + " 枚自己注册的普通域名，满足其一就能参加（刚注册的等 1 分钟再试；买来的普通域名不算）" }, 400);
+  if (el.q && !el.ok) return json({ error: "还没有参加资格：先设一个 .ailgns 主名字，再注册 1 个普通域名——每注册 1 个可以预测 " + PER_NAME + " 次，用完再注册（买来的、别人转来的不算；刚注册的等 2 分钟再试）。钱包里持有创世域名的永久参加" }, 400);
+  if (!el.ok) return json({ error: "还没有参加资格：先设一个 .ailgns 主名字，再满足其一——钱包里至少持有 1 枚创世域名，或者 OTC 累计成交满 " + OTC_MIN.toLocaleString("en-US") + " DAI，或者至少持有 " + PLAIN_MIN + " 枚自己注册的普通域名，满足其一就能参加（刚注册的等 2 分钟再试；买来的普通域名不算）" }, 400);
   const name = el.name || a.slice(0, 6) + "…" + a.slice(-4); // 没有域名、靠 OTC 成交参加的，用短地址显示
   const key = "or:g:" + round + ":" + el.key, mine = normG(await kv.get(key, "json"), round) || { a, name, ps: [] };
   if (mine.a !== a) return json({ error: name + " 这一轮已经由别的钱包预测过了，一个名字每轮只能用一次" }, 400);
@@ -284,7 +286,7 @@ export async function onRequestPost(ctx) {
   if (mine.ps.length + fresh.length > q.n) return json({ error: "次数不够：你这一轮共 " + q.n + " 次，已用 " + mine.ps.length + " 次" }, 400);
   if (el.q && !el.q.perm && fresh.length > el.q.left) return json({ quota: 1, error: el.q.left > 0
     ? "预测次数不够：你还剩 " + el.q.left + " 次（注册过 " + el.q.regs + " 个普通域名，每个 " + PER_NAME + " 次，已用 " + el.q.used + " 次）。这次少填几个，或者再注册 1 个普通域名多得 " + PER_NAME + " 次"
-    : "预测次数用完了：你注册过 " + el.q.regs + " 个普通域名，共 " + el.q.total + " 次，已经用完。再注册 1 个普通域名就能再预测 " + PER_NAME + " 次（买来的、别人转来的不算；刚注册的等 1 分钟再试）" }, 400);
+    : "预测次数用完了：你注册过 " + el.q.regs + " 个普通域名，共 " + el.q.total + " 次，已经用完。再注册 1 个普通域名就能再预测 " + PER_NAME + " 次（买来的、别人转来的不算；刚注册的等 2 分钟再试）" }, 400);
   const t = Date.now();
   fresh.forEach((p) => mine.ps.push([Math.round(Number(p) * sc), t]));
   mine.tier = q.tier; if (chainSubmit) mine.tx = chainSubmit.tx;
