@@ -1,6 +1,6 @@
 window.AIL_NIGHT="dist/night.css?v=h56f1c024f3";
-window.AIL_LANGS={"hant":"dist/lang-hant.js?v=h5ec3cce9b6","en":"dist/lang-en.js?v=h4810b54bac","ko":"dist/lang-ko.js?v=h918a315a74"};
-window.AIL_BUNDLES={"names":"dist/names.js?v=hee589f439a","kchart":"dist/kchart.js?v=hc5a4b8b313","oracle":"dist/oracle.js?v=hf91b46d6e7","trade":"dist/trade.js?v=haf7d879098","lend":"dist/lend.js?v=hca25de670c","lp":"dist/lp.js?v=h488293a5e1","aiswap":"dist/aiswap.js?v=haece17bba8","feedback":"dist/feedback.js?v=heb390b681e","games":"dist/games.js?v=he946e280b9","mj":"dist/mj.js?v=hc48ff62250","gd":"dist/gd.js?v=hdfd7ca82c7","gxlight":"dist/gxlight.js?v=h1b30084a6c","misc":"dist/misc.js?v=he970057d90"};
+window.AIL_LANGS={"hant":"dist/lang-hant.js?v=h5ec3cce9b6","en":"dist/lang-en.js?v=h24720e173f","ko":"dist/lang-ko.js?v=hf78cbc3569"};
+window.AIL_BUNDLES={"names":"dist/names.js?v=hee589f439a","kchart":"dist/kchart.js?v=hc5a4b8b313","oracle":"dist/oracle.js?v=h0be856ab0e","trade":"dist/trade.js?v=haf7d879098","lend":"dist/lend.js?v=hca25de670c","lp":"dist/lp.js?v=h488293a5e1","aiswap":"dist/aiswap.js?v=haece17bba8","feedback":"dist/feedback.js?v=h3b41e7ee06","games":"dist/games.js?v=he946e280b9","mj":"dist/mj.js?v=hc48ff62250","gd":"dist/gd.js?v=hdfd7ca82c7","gxlight":"dist/gxlight.js?v=h1b30084a6c","misc":"dist/misc.js?v=ha47150854f"};
 window.AIL_BOOT_CORE="hb7319aa9bc";
-window.AIL_BUILD="ha0dc83a82b";
-/*v:ha0dc83a82b*/
+window.AIL_BUILD="h6a4b5d0cda";
+/*v:h6a4b5d0cda*/

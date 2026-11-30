@@ -63,12 +63,31 @@
     if (!fs.length) return;
     var room = 4 - imgs.length;
     if (room <= 0) return say("截图最多 4 张");
-    Promise.all(fs.slice(0, room).map(function (f) { return shrink(f); })).then(function (r) { imgs = imgs.concat(r); thumbs(); say(""); }, function (e) { say(e && e.blank ? e.message : "这张图片读不出来，请换一张"); });
+    // 一张一张接住：一张读不出来，别的照常加上（2026-11-30 审查：以前一张失败整批都丢、也不说是哪张）
+    var list = fs.slice(0, room);
+    Promise.all(list.map(function (f) { return shrink(f).then(function (u) { return { u: u }; }, function (e) { return { e: e }; }); })).then(function (rs) {
+      var good = rs.filter(function (x) { return x.u; }).map(function (x) { return x.u; }), bad = rs.filter(function (x) { return !x.u; });
+      if (good.length) { imgs = imgs.concat(good); thumbs(); }
+      if (!bad.length) return say("");
+      if (rs.length === 1) return say(bad[0].e && bad[0].e.blank ? bad[0].e.message : "这张图片读不出来，请换一张");
+      say(good.length ? "有 " + bad.length + " 张截图没读出来（变成了白图或打不开），没加上；请把这几张重新截一张再选，其余的已经加上了" : "选的 " + bad.length + " 张截图都没读出来（变成了白图或打不开），请重新截图再选；还不行就换几张");
+    });
   }
   // ✏️ 图片标注画板：画圈 / 箭头 / 随手画，红色粗线，可撤销；完成后替换原图（白居易原则：手指一划就行，不用学）
+  // ⚠️ 2026-11-30 审查：在「画不上图」的安卓 WebView 上（见 shrinkImg），画板也画不上底图——以前会把透明画布压成一张黑图（带红圈）
+  //   换掉客户刚救回来的原图。现在打开前先试画一下：画不上就不开画板、原图不动；画板底下先铺白；没画任何东西点完成，原图不重压；
+  //   交出去的图最长边 1400（原图原样交过来的可能更大），压出来不对或太大就保留原图
+  function drawable(img) {
+    var t = document.createElement("canvas"), g, d, i; t.width = 40; t.height = 80; g = t.getContext("2d");
+    try { g.drawImage(img, 0, 0, 40, 80); } catch (e) { return false; }
+    try { d = g.getImageData(0, 0, 40, 80).data; } catch (e) { return true; } // 读不了像素就照旧打开（和以前一样）
+    for (i = 3; i < d.length; i += 4) if (d[i] > 0) return true; // 截图不透明：画上了就有不透明的点
+    return false;
+  }
   function markImg(src, done) {
     var im = new Image();
     im.onload = function () {
+      if (!drawable(im)) return say("这张图在这台手机上没法标注，不标注也能照常提交，客服看得到原图");
       var ov = document.createElement("div"); ov.className = "fb-mk";
       ov.innerHTML = '<div class="fb-mkbar"><button type="button" data-t="circle" class="on">⭕ 画圈</button><button type="button" data-t="arrow">➡️ 箭头</button><button type="button" data-t="pen">✏️ 随手画</button><button type="button" id="fb-mkundo">↩️ 撤销</button></div>' +
         '<div class="fb-mkc"><canvas id="fb-mkcv"></canvas></div>' +
@@ -79,7 +98,7 @@
       cv.width = W; cv.height = H;
       var lw = Math.max(4, Math.round(Math.max(W, H) / 180));
       function draw() {
-        cx.clearRect(0, 0, W, H); cx.drawImage(im, 0, 0);
+        cx.clearRect(0, 0, W, H); cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H); cx.drawImage(im, 0, 0);
         cx.strokeStyle = "#ff2d2d"; cx.lineWidth = lw; cx.lineCap = "round"; cx.lineJoin = "round"; cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 2;
         shapes.concat(cur ? [cur] : []).forEach(function (sh) {
           cx.beginPath();
@@ -99,7 +118,17 @@
       document.getElementById("fb-mkundo").onclick = function () { shapes.pop(); draw(); };
       function close() { ov.remove(); document.body.style.overflow = ""; }
       document.getElementById("fb-mkx").onclick = close;
-      document.getElementById("fb-mkok").onclick = function () { cur = null; draw(); var u = cv.toDataURL("image/jpeg", 0.8); close(); done(u); };
+      document.getElementById("fb-mkok").onclick = function () {
+        cur = null;
+        if (!shapes.length) return close(); // 什么也没画：原图不动
+        draw();
+        var k = Math.min(1, 1400 / Math.max(W, H)), o = document.createElement("canvas"), og, u = "";
+        o.width = Math.max(1, Math.round(W * k)); o.height = Math.max(1, Math.round(H * k));
+        try { og = o.getContext("2d"); og.fillStyle = "#fff"; og.fillRect(0, 0, o.width, o.height); og.drawImage(cv, 0, 0, o.width, o.height); u = o.toDataURL("image/jpeg", 0.8); } catch (e) { u = ""; }
+        close();
+        if (!/^data:image\/(jpeg|png|webp);base64,/.test(u) || u.length < 200 || u.length > 1.45e6) return say("标注后的图片交不上，已保留原图；不标注也能照常提交");
+        done(u);
+      };
       draw();
     };
     im.src = src;
@@ -693,7 +722,11 @@
       function add(list) {
         var room = 4 - cd._rimgs.length, fs = list.slice(0, Math.max(0, room));
         if (!fs.length) return A.errTip("最多 4 张", f);
-        Promise.all(fs.map(function (x) { return shrink(x, 6.9e5); })).then(function (r) { cd._rimgs = cd._rimgs.concat(r); draw(); }, function (e) { A.errTip(e && e.blank ? e.message : "这张图片读不出来，请换一张", f); });
+        Promise.all(fs.map(function (x) { return shrink(x, 6.9e5).then(function (u) { return { u: u }; }, function (e) { return { e: e }; }); })).then(function (rs) { // 一张一张接住，和客户那边一样
+          var good = rs.filter(function (x) { return x.u; }).map(function (x) { return x.u; }), bad = rs.filter(function (x) { return !x.u; });
+          if (good.length) { cd._rimgs = cd._rimgs.concat(good); draw(); }
+          if (bad.length) A.errTip(rs.length === 1 ? (bad[0].e && bad[0].e.blank ? bad[0].e.message : "这张图片读不出来，请换一张") : "有 " + bad.length + " 张图片读不出来，没加上，请换一张", f);
+        });
       }
       f.onchange = function () { var fs = Array.prototype.slice.call(f.files || []); f.value = ""; add(fs); };
       // 站长 2026-11-16：电脑上截完图直接在这张工单的回复框里粘贴（Ctrl / ⌘ + V）就附上，不用先存到桌面再选文件；把图拖进这张卡也行
