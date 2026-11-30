@@ -6073,8 +6073,10 @@ body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,.cb,#cb,
 #app.wrap:has(.ddz-table) {box-sizing:border-box;width:100%;max-width:1280px;min-height:var(--ddz-vh,100svh);margin:0 auto;padding:clamp(0px,1.4vw,16px)}
 @media(max-width:680px){
   #app.wrap:has(.ddz-table){padding:0}
-  .ddz-table{margin:0;border:none;border-radius:0;min-height:var(--ddz-vh,100dvh);display:flex;flex-direction:column}
-  .ddz-table .ddz-stage{flex:1 1 auto}
+  .ddz-table:not(.ddz-land-rot):not(.ddz-land-native){margin:0 !important;border:none;border-radius:0;min-height:var(--ddz-vh,100dvh);display:flex;flex-direction:column}
+  .ddz-table:not(.ddz-land-rot):not(.ddz-land-native) .ddz-stage{flex:1 1 auto}
+  .ddz-table:not(.ddz-land-rot):not(.ddz-land-native) .ddz-top{flex-wrap:wrap;padding:8px 10px;gap:6px}
+  .ddz-table:not(.ddz-land-rot):not(.ddz-land-native) .ddz-settings{width:100%;justify-content:flex-start;gap:5px}
 }
 
 /* Vibrant Happy Dou Dizhu (No-Shuffle All-Bombs) arcade table */
@@ -6632,7 +6634,7 @@ body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,.cb,#cb,
 body.ddz-locked-view {overflow:hidden !important;height:var(--ddz-vh,100dvh) !important;overscroll-behavior:none}
 .ddz-table.ddz-land-native,
 .ddz-table.ddz-land-rot {
-  position:fixed !important; z-index:9999; max-width:none !important; margin:0 !important;
+  position:fixed !important; z-index:9999; max-width:none !important; min-width:0 !important; min-height:0 !important; max-height:none !important; margin:0 !important;
   border:none !important; border-radius:0 !important; box-shadow:none !important;
   display:flex !important; flex-direction:column !important; overflow:hidden !important;
 }
