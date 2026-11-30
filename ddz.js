@@ -6,9 +6,12 @@
   const suits = ["♠", "♥", "♣", "♦"];
   const face = card => (card < 52 ? suits[card % 4] : "") + faces[rank(card)];
 
-  const LAND_KEY = "ail.ddz.orient";
-  let wantLandscape = true;
-  try { wantLandscape = localStorage.getItem(LAND_KEY) !== "portrait"; } catch (_) {}
+  const LAND_KEY = "ail.ddz.orient.v2";
+  const TIP_KEY = "ail.ddz.landtip.hide";
+  let wantLandscape = false;
+  let tipDismissed = false;
+  try { wantLandscape = localStorage.getItem(LAND_KEY) === "landscape"; } catch (_) {}
+  try { tipDismissed = sessionStorage.getItem(TIP_KEY) === "1"; } catch (_) {}
 
   function viewportMetrics() {
     const vv = window.visualViewport;
@@ -54,6 +57,19 @@
     const {w, h} = viewportMetrics();
     if (w > h) return "";
     return '<button type="button" class="ddz-sound" data-room="orient">' + (wantLandscape ? '📱 切竖屏' : '📱 切横屏') + '</button>';
+  }
+  function landTipHtml() {
+    if (!isPhone() || wantLandscape || tipDismissed) return "";
+    const {w, h} = viewportMetrics();
+    if (w > h) return "";
+    return '<div class="ddz-orient-tip" role="note"><span>📱 建议横屏打牌，手牌一排铺开视野更大</span>' +
+      '<button type="button" class="ddz-tip-go" data-room="orient">一键横屏</button>' +
+      '<button type="button" class="ddz-tip-x" data-room="dismiss-tip" aria-label="关闭提示">×</button></div>';
+  }
+  function dismissLandTip(onUpdate) {
+    tipDismissed = true;
+    try { sessionStorage.setItem(TIP_KEY, "1"); } catch (_) {}
+    if (onUpdate) onUpdate();
   }
   function fullscreenButton() {
     if (!canFullscreen()) return "";
@@ -247,8 +263,8 @@
   const viewHelpers = {
     card, bindHandDrag, selectCardButton, bombInfo, pickBomb, multHeat,
     trackerHtml, doubleBadgesHtml, openFanHtml,
-    layoutClasses, layoutButton, fullscreenButton, toggleOrientation, toggleFullscreen,
-    syncBodyLock, syncViewportMetrics
+    layoutClasses, layoutButton, landTipHtml, dismissLandTip, fullscreenButton,
+    toggleOrientation, toggleFullscreen, syncBodyLock, syncViewportMetrics
   };
   window.addEventListener("hashchange", function () {
     if (!isDdzHash() && window.DdzRoom) window.DdzRoom.leave();

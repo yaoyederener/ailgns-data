@@ -6628,6 +6628,23 @@ body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,.cb,#cb,
 .ddz-fund-det {font-size:11px;color:#bde6cf;overflow-wrap:anywhere}
 .ddz-fund-det summary {cursor:pointer;color:#ffe285}
 .ddz-fund-det a {color:#ffe066}
+.ddz-orient-tip {
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:6px 10px; background:linear-gradient(90deg,rgba(98,38,14,.95),rgba(138,62,14,.95));
+  border-bottom:1.5px solid rgba(255,216,89,.55); color:#fff5cc; font-size:12px; font-weight:700;
+}
+.ddz-orient-tip span {flex:1 1 auto;min-width:0}
+.ddz-tip-go {
+  flex:0 0 auto; cursor:pointer; min-height:26px; padding:3px 10px; border-radius:999px;
+  font:800 11.5px system-ui; color:#4f1b00; border:1px solid #fff099;
+  background:linear-gradient(180deg,#ffef7a,#ffad24); box-shadow:0 1px 0 #8f4000;
+}
+.ddz-tip-x {
+  flex:0 0 auto; cursor:pointer; width:24px; height:24px; padding:0; border-radius:999px;
+  background:rgba(255,255,255,.14); color:#ffe7ad; border:1px solid rgba(255,231,173,.35);
+  font:700 15px/1 system-ui; box-shadow:none;
+}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-orient-tip {display:none !important}
 @media(max-width:650px){.ddz-hall-grid{grid-template-columns:1fr}}
 
 /* Full-screen Adaptive Mobile Landscape Mode (pixel-exact to WebView viewport, zero top gap / bottom clip) */

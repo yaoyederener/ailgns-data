@@ -399,11 +399,12 @@
 
     const tracker = r.showTracker && state && state.landlord !== null && phase === "playing" && r.view.trackerHtml
       ? r.view.trackerHtml(state.hand, state.played || []) : "";
+    const landTip = r.view.landTipHtml ? r.view.landTipHtml() : "";
     const layoutCls = r.view.layoutClasses ? r.view.layoutClasses() : "";
     const app = document.getElementById("app");
     app.innerHTML = '<section class="ddz-table' + layoutCls + (shake ? " ddz-shake" : "") + '" data-phase="' + phase + '" data-seat="' + (state ? state.seat : "") +
       '"><header class="ddz-top"><div class="ddz-name"><div><small>Anubis 链真币实战 · 自动匹配大厅</small><div class="ddz-title-row"><h2>欢乐不洗牌斗地主</h2><span class="ddz-bomb-tag">🔥 全炸弹实战</span></div></div></div>' +
-      '<div class="ddz-settings">' + settings + "</div></header>" + tracker + '<div class="ddz-stage">' + overlay + info + seats +
+      '<div class="ddz-settings">' + settings + "</div></header>" + landTip + tracker + '<div class="ddz-stage">' + overlay + info + seats +
       (overlay ? "" : '<div class="ddz-trick' + trickClass + '">' + center + '<span class="ddz-status" role="status" data-room-status>' + (statusHtml || esc(status)) + "</span></div>") + "</div>" +
       (dock ? '<section class="ddz-dock">' + dock + "</section>" : "") +
       (r.note && !overlay ? '<footer class="ddz-foot" role="status">' + esc(r.note) +
@@ -740,6 +741,7 @@
     if (!b || b.disabled) return;
     const key = b.dataset.room, state = r.state;
     if (key === "orient" && r.view.toggleOrientation) { r.view.toggleOrientation(() => render(r)); return; }
+    if (key === "dismiss-tip" && r.view.dismissLandTip) { r.view.dismissLandTip(() => render(r)); return; }
     if (key === "fullscreen" && r.view.toggleFullscreen) { r.view.toggleFullscreen(() => render(r)); return; }
     if (key === "set-tab" && ["match", "private"].includes(b.dataset.val)) {
       r.hallTab = b.dataset.val; r.note = ""; render(r); return;
