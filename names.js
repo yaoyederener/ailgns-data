@@ -648,7 +648,7 @@
         // .lgns 暂停新注册（站长决定先只开放 .ailgns）；已注册的老名字照常显示、续费、转赠、改指向
         if (r.free && TLD === "lgns") { out.innerHTML = '<p class="muted">.lgns 暂不开放注册，<a href="#/names/' + encodeURIComponent(v) + '.ailgns">看看 ' + esc(v) + '.ailgns →</a></p>'; return; }
         if (r.free) { stepTo(1); out.innerHTML = '<p class="nm-ok">🎉 <b>' + esc(v) + "." + TLD + "</b> 可以注册！</p>" + rarTag(v) + buy; bindBuy(v); return; }
-        var wa = A.wallets && A.wallets.account && A.wallets.account(); if (wa && String(wa).toLowerCase() !== account) account = String(wa).toLowerCase(); // 以 wallets.js 记的为准：☰ 菜单里连上的、在钱包里换了账户的都认（以前要重新进页面才认得出，主人自己看到的是「已经被别人注册了」，工单 #545）
+        var wa = A.wallets && A.wallets.account && A.wallets.account(); if (wa && String(wa).toLowerCase() !== account) { account = String(wa).toLowerCase(); if (eth && A.wallets.current && A.wallets.current() !== eth) eth = null; } // 换了钱包（电脑上多个插件）：连接也跟着换，下次发交易重新连 // 以 wallets.js 记的为准：☰ 菜单里连上的、在钱包里换了账户的都认（以前要重新进页面才认得出，主人自己看到的是「已经被别人注册了」，工单 #545）
         var mine = account && r.owner === account, now = Date.now() / 1000;
         var anon = !mine && (PROTECT[r.owner] || PROTECT[r.addr] || (A.hiddenNames || {})[v + "." + TLD]); // 匿名持有人：不显示地址、编号
         var onSale = r.owner && r.owner === OTC[TLD];
@@ -814,7 +814,7 @@
             .then(function () { show(v); }, function (e) { b.disabled = false; pst.textContent = ""; var m = e.message || String(e);
               if (/NOT_YOURS/.test(m)) { // 合约说名字没指向你：页面上的是旧信息（刚改过指向 / 换了钱包）。重新读一遍，按新出现的按钮走（不叫客户去点「改指向地址」：那边拿的也是旧信息，会来回打转）
                 if (r.ready) m = "链上还没同步好，等几秒再点一次";
-                else { m = "页面上的信息和链上对不上（可能刚改过指向，或换了钱包），正在重新读取，请按下面新出现的按钮操作"; delete infoCache[TLD + ":" + v]; setTimeout(function () { show(v); }, 2500); }
+                else { m = "页面上的信息和链上对不上（可能刚改过指向，或换了钱包），正在重新读取，请按下面新出现的按钮操作"; delete infoCache[TLD + ":" + v]; var seq0 = showSeq; setTimeout(function () { if (showSeq === seq0) show(v); }, 2500); } // 这 2.5 秒里客户又搜了别的名字就不换回来
               }
               A.errTip(m, b); });
         };
