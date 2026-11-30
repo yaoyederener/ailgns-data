@@ -4131,6 +4131,14 @@ button.bn-go:disabled { opacity: .6; cursor: default; }
 .fx-ball b { display: block; font-size: 26px; line-height: 1.15; font-weight: 800; color: #6927db; }
 .fx-ball i { font-style: normal; font-size: 12px; color: var(--muted); }
 .fx-ball.wait b { color: #b9aed6; }
+/* 🔍 核对开奖（工单 #564–#566）：开奖格子改成按钮，点开看换算过程 */
+button.fx-ball { border: 0; width: 100%; font: inherit; cursor: pointer; white-space: normal; }
+.fx-vf-ol { margin: 4px 0 8px; padding-left: 20px; line-height: 1.7; }
+.fx-vf-ol li { margin: 0 0 10px; }
+.fx-vf-ol li > b:first-child { display: block; }
+.fx-vf-h { display: block; margin: 4px 0; padding: 8px 10px; border-radius: 10px; background: #f7f3ff; word-break: break-all; font-size: 13px; line-height: 1.6; }
+.fx-vf-last { color: #6927db; font-size: 1.25em; font-weight: 800; }
+.fx-vf-cp { padding: 4px 12px; font-size: 13px; }
 .fx-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 0; border-top: 1px solid #efe8fb; font-size: 14px; color: #3d2f66; }
 .fx-row:first-child { border-top: 0; }
 .fx-older { border-top: 1px solid #efe8fb; }

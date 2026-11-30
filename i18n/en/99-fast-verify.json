@@ -1,0 +1,21 @@
+{
+"本期结束后链上出的第一个区块，它的哈希除以 {0} 的余数就是开奖数字。谁都能上链核对。": "After the round ends, the first block produced on chain decides it: the remainder of its hash divided by {0} is the winning number. Anyone can verify it on chain.",
+"🔍 怎么核对 {0}:{1} 这一期": "🔍 How to verify the {0}:{1} draw",
+"开奖区块": "Draw block",
+"本期截止后，链上出的第一个区块：": "The first block on chain after this round closed: ",
+"（{0}:{1}:{2} 出块）": " (produced at {0}:{1}:{2})",
+"它的哈希": "Its hash",
+"区块浏览器上看到的就是这一串（{0} 进制，{1}x 开头、带字母）：": "This is the string the block explorer shows (hexadecimal: starts with 0x and contains letters):",
+"复制哈希": "Copy hash",
+"换成 {0} 进制": "Convert to decimal",
+"同一个数，换成我们平常用的 {0} 进制：": "The same number in the everyday decimal system:",
+"看最后一位": "Look at the last digit",
+"{0} 进制的最后一位是": "The last digit in decimal is",
+"，就是这一期的开奖数字（也就是哈希除以 {0} 的余数）。": ", which is this round's winning number (the remainder of the hash divided by {0}).",
+"想自己算：把上面的哈希粘贴到任意「{0} 进制转 {1} 进制」的工具里，看结果的最后一位。": "To check it yourself: paste the hash above into any “hex to decimal” converter and look at the last digit of the result.",
+"去链上浏览器看这个区块 ↗": "View this block in the chain explorer ↗",
+"请长按哈希复制": "Long-press the hash to copy it",
+"算出来和本站记录的开奖数字对不上，请截图提工单。": "The result doesn't match the number recorded on this site. Please take a screenshot and submit a ticket.",
+"区块暂时没读到（网络慢）。也可以直接": "Couldn't load the block (slow network). You can also ",
+"：把它的哈希（{0}x 开头那一串）换成 {1} 进制，最后一位就是开奖数字。": ": convert its hash (the string starting with 0x) to decimal; the last digit is the winning number."
+}

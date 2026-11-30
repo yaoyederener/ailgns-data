@@ -23,6 +23,33 @@
   function el(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function two(n) { return (n < 10 ? "0" : "") + n; }
+  // 🔍 核对开奖（工单 #564–#566）：现场去链上读这个区块，把哈希换成 10 进制给客户看最后一位
+  function verifyDraw(b, d, r) {
+    var m = document.createElement("div"); m.className = "modal";
+    var url = "https://anubisscan.io/block/" + b;
+    m.innerHTML = '<div class="modal-box fx-vf"><div class="card-head"><h2>🔍 怎么核对 ' + at(r) + ' 这一期</h2><button type="button" class="ghost" data-close style="padding:4px 12px">关闭</button></div><div class="fx-vfb-body"><p class="muted">读取中…</p></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-close]")) m.remove(); });
+    var body = m.querySelector(".fx-vfb-body");
+    W.rpcOn("anubis", "eth_getBlockByNumber", ["0x" + b.toString(16), false]).then(function (blk) {
+      if (!blk || !blk.hash) throw new Error("no block");
+      var hx = String(blk.hash), dec = "";
+      try { dec = BigInt(hx).toString(10); } catch (e) { dec = ""; }
+      var t = new Date(Number(blk.timestamp) * 1000), tm = two(t.getHours()) + ":" + two(t.getMinutes()) + ":" + two(t.getSeconds());
+      var last = dec ? dec.slice(-1) : String(d), ok = !dec || Number(last) === d;
+      body.innerHTML = '<ol class="fx-vf-ol">' +
+        "<li><b>开奖区块</b><span>本期截止后，链上出的第一个区块：</span><b class=\"mono\">#" + b + "</b><span>（" + tm + " 出块）</span></li>" +
+        "<li><b>它的哈希</b><span>区块浏览器上看到的就是这一串（16 进制，0x 开头、带字母）：</span><code class=\"mono fx-vf-h\">" + hx + '</code><button type="button" class="ghost fx-vf-cp">复制哈希</button></li>' +
+        (dec ? "<li><b>换成 10 进制</b><span>同一个数，换成我们平常用的 10 进制：</span><code class=\"mono fx-vf-h\">" + dec.slice(0, -1) + '<b class="fx-vf-last">' + last + "</b></code></li>" : "") +
+        "<li><b>看最后一位</b><span>10 进制的最后一位是 </span><b class=\"fx-vf-last\">" + last + "</b><span>，就是这一期的开奖数字（也就是哈希除以 10 的余数）。</span></li></ol>" +
+        (ok ? "" : '<p class="nm-bad">算出来和本站记录的开奖数字对不上，请截图提工单。</p>') +
+        '<p class="note">想自己算：把上面的哈希粘贴到任意「16 进制转 10 进制」的工具里，看结果的最后一位。<a href="' + url + '" target="_blank" rel="noopener">去链上浏览器看这个区块 ↗</a></p>';
+      var cp = body.querySelector(".fx-vf-cp");
+      if (cp) cp.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(hx) : Promise.reject()).then(function () { cp.textContent = "已复制"; }, function () { cp.textContent = "请长按哈希复制"; }); };
+    }).catch(function () {
+      body.innerHTML = '<p class="muted">区块暂时没读到（网络慢）。也可以直接<a href="' + url + '" target="_blank" rel="noopener">去链上浏览器看这个区块 ↗</a>：把它的哈希（0x 开头那一串）换成 10 进制，最后一位就是开奖数字。</p>';
+    });
+  }
   function at(r) { var d = new Date((r + 1) * 600 * 1000); return two(d.getHours()) + ":" + two(d.getMinutes()); } // 这一期几点开奖（手机当地时间）
   function money(v) { return (Math.floor(Number(v || 0) * 100) / 100).toFixed(2); }
   function short(a) { return a.slice(0, 6) + "…" + a.slice(-4); }
@@ -144,8 +171,12 @@
       /* 站长 2026-11-17：显示开奖区块哈希换算成数字的末 6 位，最后一位（开奖数字）高亮；点格子去链上浏览器看那个区块。接口没给尾数的老记录照旧只显示数字 */
       var tail = x.d != null && /^\d{6}$/.test(String(x.h || "")) && String(x.h).slice(-1) === String(x.d) ? String(x.h) : "";
       var inner = "<b>" + (x.d == null ? "…" : (tail ? '<small class="fx-tl">…' + tail.slice(0, 5) + "</small>" : "") + x.d) + "</b><i>" + at(x.r) + "</i>";
-      return tail && Number(x.b) > 0 ? '<a class="fx-ball" href="https://anubisscan.io/block/' + Number(x.b) + '" target="_blank" rel="noopener">' + inner + "</a>" : '<span class="fx-ball' + (x.d == null ? " wait" : "") + '">' + inner + "</span>";
-    }).join(""); }
+      // 工单 #564–#566（2026-11-30）：以前点格子直接跳区块浏览器，那里的哈希是 16 进制（0x…带字母），客户不会换算，对不上开奖数字。
+      //   现在点格子先弹「怎么核对」：开奖区块、16 进制哈希、换成 10 进制后的完整数字、最后一位就是开奖数字，再给浏览器链接
+      return tail && Number(x.b) > 0 ? '<button type="button" class="fx-ball fx-vfb" data-b="' + Number(x.b) + '" data-d="' + Number(x.d) + '" data-r="' + Number(x.r) + '">' + inner + "</button>" : '<span class="fx-ball' + (x.d == null ? " wait" : "") + '">' + inner + "</span>";
+    }).join("");
+      dr.querySelectorAll(".fx-vfb").forEach(function (bt) { bt.onclick = function () { verifyDraw(Number(bt.getAttribute("data-b")), Number(bt.getAttribute("data-d")), Number(bt.getAttribute("data-r"))); }; });
+    }
     // 我的下注
     var mb = el("fx-mine");
     if (mb) {
