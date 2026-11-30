@@ -2,6 +2,7 @@
 // Anubis 链 LGNS 卖进池子的手续费是动态的（5% 到 50% 以上），合约没有公开读取的函数，这里直接看最近几笔卖单：
 // 卖家转出的 LGNS 里，真正进池子的只有一部分，其余是手续费（进销毁 / 手续费地址）；扣费比例 = 1 - 进池子的 / 卖家转出的总数
 // 结果在 Cloudflare 边缘缓存 5 分钟；没测到（最近没人卖）返回 null，页面按 50% 算
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 
 const TOKEN = "0x4d1d808a081fdac440703b3765fc61f8028c06b8"; // Anubis LGNS
@@ -18,7 +19,7 @@ async function rpc(method, params) {
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
-      const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      const r = await rpcFetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
       const j = await r.json();
       if (j.error) throw new Error(j.error.message);
       return j.result;

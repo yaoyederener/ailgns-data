@@ -3,6 +3,7 @@
 // 现在服务器直接用现成的日志快照算（/api/name-logs 的 Transfer + NameRegistered 快照，/api/name-genesis 的创世编号表），一次 RPC 都不用：
 //   GET ?a=0x… → { a, list: [{ id, label, no }], to, at }   owner = 每个 tokenId 最后一次 Transfer 的 to；挂在市场里的名字在市场合约名下，自然不在列表里
 // 边缘缓存 10 秒。快照最多落后几个块：刚买 / 刚注册的名字等 1 分钟再点。
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { banned } from "../../lib/ban.js";
 import { isStolen } from "../../lib/stolen.js";
 import { RPCS } from "../../lib/teamlib.js";
@@ -36,7 +37,7 @@ export async function onRequestGet(ctx) {
   if (list.length) {
     try {
       const calls = list.map((x, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: NAMES, data: SEL_EXPIRES + x.id }, "latest"] }));
-      const r = await fetch(RPCS[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls) }).then((r) => r.json());
+      const r = await rpcFetch(RPCS[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls) }).then((r) => r.json());
       (Array.isArray(r) ? r : []).forEach((x) => { if (x && x.result && list[x.id]) list[x.id].exp = parseInt(x.result, 16) || 0; });
     } catch (e) { /* 读不到就不显示到期 */ }
   }

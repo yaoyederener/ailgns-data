@@ -1,5 +1,6 @@
 // 运营费用发放公告：定时任务每 5 分钟调用一次，读 Anubis、Polygon 两个发放合约的新发放记录，攒起来每 8 小时汇总发一次，
 // 发到「运营费用」专用 DeBox 群（只发这个群，和行情播报群分开）。写今日总收入和按 4:3:3 每份分多少（不写收款地址），并提醒 LGNS 及时换 DAI。
+import { rpcFetchSlow } from "../../lib/rpcfetch.js";
 import { RPCS, NODE_RPC } from "../../lib/teamlib.js";
 import { sendDebox } from "../../lib/debox.js";
 import { SUPPORT_USER } from "../../lib/support.js";
@@ -30,7 +31,7 @@ async function todoPush(kv) {
 // 低于 GAS_MIN DAI → 开一张 0 级工单（铃铛 + Mac 提醒会一直催）+ DeBox 私信站长；每 6 小时催一次，补够了自动安静
 const KEEPER = "0x89dd06754bb239b6c4c92bc47c8fa72889084e27", GAS_MIN = 8;
 async function gasWatch(ctx, kv) {
-  const r = await fetch("https://rpc.anubispace.org", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [KEEPER, "latest"] }) }).then((x) => x.json());
+  const r = await rpcFetchSlow("https://rpc.anubispace.org", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [KEEPER, "latest"] }) }).then((x) => x.json());
   const bal = Number(BigInt(r.result || "0x0")) / 1e18;
   if (!(bal < GAS_MIN)) return;
   if (await kv.get("gas:nag")) return;
@@ -47,7 +48,7 @@ async function gasWatch(ctx, kv) {
 // 🤖 撮合机器人利润汇报（站长 2026-11-11：有利润后台推送汇报）：每 5 分钟读一次撮合合约的累计次数 / 累计利润，涨了就推站长收件箱 + DeBox 私信
 const MATCHER = "0xdcc5354175d60ffc8364e71e792fcd66366f00fe", SRC_WALLET = OWNER, MATCH_FLOOR = 300; // 谷歌社交账号钱包里 DAI 少于这个数就顺带提醒（撮合本金从这里临时借）
 async function matcherWatch(ctx, kv) {
-  const call = (to, data) => fetch("https://rpc.anubispace.org", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }) }).then((x) => x.json()).then((j) => BigInt(j.result || "0x0"));
+  const call = (to, data) => rpcFetchSlow("https://rpc.anubispace.org", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }) }).then((x) => x.json()).then((j) => BigInt(j.result || "0x0"));
   const n = Number(await call(MATCHER, "0x2a5b1451")), p = Number(await call(MATCHER, "0x86001519")) / 1e18;
   const seen = (await kv.get("mt:seen", "json")) || null;
   if (!seen) { await kv.put("mt:seen", JSON.stringify({ n, p })); return; } // 第一次只记基线，不补发历史
@@ -137,7 +138,7 @@ const TOKENS = {
 async function rpc(c, method, params) {
   for (let k = 0; k < c.rpcs.length * 2; k++) {
     try {
-      const r = await fetch(c.rpcs[k % c.rpcs.length], { method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0 ailgns" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      const r = await rpcFetchSlow(c.rpcs[k % c.rpcs.length], { method: "POST", headers: { "content-type": "application/json", "user-agent": "Mozilla/5.0 ailgns" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
       const j = await r.json();
       if (j.error) throw new Error(j.error.message);
       return j.result;

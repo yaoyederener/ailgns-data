@@ -1,6 +1,7 @@
 // 按付款钱包查注册 / 续费记录：合约每次收钱都发 Paid(payer, token, amount, costDai)，同一笔交易里有 NameRegistered / NameRenewed
 // 客户说「注册了但查不到」：多半是帮别的地址注册了，或者注册后转走了。这里按付款记录查出名字和它现在在哪个钱包
 // GET ?a=<付款地址> → { list: [{ t, label, kind: "reg"|"renew", to, owner, primary, tx, block }] }
+import { rpcFetchSlow } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 
 const C = { ailgns: ["0xbc408e9d7350967e7247c917a086cb4ece0ed988", 18161697], lgns: ["0x93af23fe74e5180f54f0996fa6bb6c157775f7f3", 18161710] };
@@ -13,7 +14,7 @@ async function rpcBatch(calls) {
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
-      const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c[0], params: c[1] }))) });
+      const r = await rpcFetchSlow(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c[0], params: c[1] }))) });
       const j = await r.json(), out = [];
       if (!Array.isArray(j)) throw new Error("rpc");
       j.forEach((x) => { if (x.error) throw new Error(x.error.message); out[x.id] = x.result; });

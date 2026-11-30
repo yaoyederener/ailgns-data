@@ -7,6 +7,7 @@
 //     每个机房 90 秒算一次，和页面以前的算法同一个规矩：挂在域名市场里的仍算卖家的；先 .ailgns 后 .lgns；先拿到的排前面。
 // 页面那边（scan.js）：这个接口答不上来就退回老办法自己读，名字不会因此显示不出来。隐藏名单仍由页面自己过滤。
 // 只读公开数据。整个回答按「这一批地址」在边缘缓存 60 秒。
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 
 const NAMES = { ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" };
@@ -57,7 +58,7 @@ async function primaries(addrs) {
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
-      const j = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls) }).then((r) => r.json());
+      const j = await rpcFetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls) }).then((r) => r.json());
       if (!Array.isArray(j) || j.length !== calls.length) throw new Error("rpc");
       const out = addrs.map(() => ["", ""]);
       for (const x of j) { if (!x || x.error || typeof x.result !== "string") throw new Error("rpc"); const n = decStr(x.result); if (n) out[Math.floor(x.id / 2)][x.id % 2] = n + (x.id % 2 ? ".lgns" : ".ailgns"); }

@@ -1,6 +1,7 @@
 // OTC 订单簿快照：GET ?m=ailgns|lgns|plgns|glgns|lp|rm|flgns[&fresh=1] → { at, from, orders: getOrders 原始返回, reserves: DEX 池子 getReserves 原始返回 }
 // 直接读链要先后两次调用（挂单数 → 挂单列表），国内打开要好几秒；这里在 Cloudflare 边缘缓存一份：
 // 缓存超过 8 秒照样先返回旧的（秒开），同时后台去链上刷新；fresh=1（自己刚挂单 / 成交 / 撤单后）直接读链并更新缓存
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 
 const POLYGON_RPCS = ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"];
@@ -31,7 +32,7 @@ async function call(m, to, data) {
   let err;
   for (let k = 0; k < m.rpcs.length * 2; k++) {
     try {
-      const r = await fetch(m.rpcs[k % m.rpcs.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }) });
+      const r = await rpcFetch(m.rpcs[k % m.rpcs.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to, data }, "latest"] }) });
       const j = await r.json();
       if (j.error) throw new Error(j.error.message);
       return j.result;

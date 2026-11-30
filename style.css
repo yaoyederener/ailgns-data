@@ -6796,3 +6796,13 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   header.top .top-in .top-r > .ib-bell, header.top .top-in .top-r > .tset-btn, header.top .top-in .top-r > .app-btn, header.top .top-in .top-r > .hd-tk, header.top .top-in .top-r > .debox-group { min-width: 33px; height: 38px; font-size: 10px; }
   header.top .top-in .top-r .tb-ic, header.top .top-in .top-r > .ib-bell > svg { width: 19px; height: 19px; }
 }
+
+/* 🥬 偷菜 / 金币榜的每一格（工单 #586，2026-11-30）：小屏上右边的「⭐等级 · 💰金币」和「偷」按钮把名字挤成一个字宽、竖着一个字一行；
+   装饰（花坛、喷泉、石像…）13 号字挤在名字后面，客户说「道具存在感太低」。
+   改成三列：左边 🥬 / 名次，中间三行（名字、装饰、等级金币），右边按钮。名字一行放不下就末尾省略，不再竖排；装饰放大单独一行，只显示买了的 */
+.fm-fr li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 10px; row-gap: 3px; align-items: center; }
+.fm-fr li::before, .fm-fr li > .fm-n { grid-column: 1; grid-row: 1 / span 3; }
+.fm-fr li > .fm-who { grid-column: 2; grid-row: 1; min-width: 0; overflow-wrap: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fm-fr li > .fm-dcs { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 1.15; letter-spacing: 2px; }
+.fm-fr li > small { grid-column: 2; grid-row: 3; margin-left: 0; justify-self: start; }
+.fm-fr li > button, .fm-fr li > .fm-wait { grid-column: 3; grid-row: 1 / span 3; }

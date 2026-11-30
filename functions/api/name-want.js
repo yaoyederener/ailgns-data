@@ -5,6 +5,7 @@
 // POST { action: "cancel", id, by, day, sig }   → 出价人随时撤单
 // DELETE ?id=…&key=BACKUP_KEY                   → 站长删掉不合适的
 // 文字模板必须和 names.js 里的 wantText / cancelText 一字不差
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { recoverAddress } from "../../lib/evmsig.js";
 
 const KEY = "nmwant:list", DAY = 86400000, KEEP = 30 * DAY, MAX = 300;
@@ -29,7 +30,7 @@ const pub = (l) => l.map(({ ip: _ip, ...x }) => x);
 async function daiOf(kv, a, fresh) {
   const ck = "nmwant:bal:" + a;
   if (!fresh) { const c = await kv.get(ck); if (c !== null) return Number(c); }
-  const r = await fetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: DAI, data: "0x70a08231" + a.slice(2).padStart(64, "0") }, "latest"] }) });
+  const r = await rpcFetch(RPC, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: DAI, data: "0x70a08231" + a.slice(2).padStart(64, "0") }, "latest"] }) });
   const j = await r.json();
   if (!j.result) throw new Error("查余额失败");
   const v = Number(BigInt(j.result) / 10n ** 14n) / 1e4;

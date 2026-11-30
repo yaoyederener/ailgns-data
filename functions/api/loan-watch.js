@@ -3,6 +3,7 @@
 // 2. 借款到期提醒：到期前 24 小时、1 小时各私信借款人一次（没还就提醒，还了不提醒）
 // 私信只发给在 OTC 页绑定过 DeBox 的地址（dbx:a:<地址>），没绑定的收不到
 // ?dry=1&from=<区块>：只看消息内容，不发送、不记进度
+import { rpcFetchSlow } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { sendDebox } from "../../lib/debox.js";
 import { pushMany } from "../../lib/inbox.js";
@@ -37,7 +38,7 @@ async function rpc(method, params) {
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
-      const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      const r = await rpcFetchSlow(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
       const j = await r.json();
       if (j.error) throw new Error(j.error.message);
       return j.result;
