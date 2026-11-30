@@ -12,6 +12,7 @@
   const face = card => (card < 52 ? suits[card % 4] : "") + faces[rank(card)];
   let game, previousDeck, token = tokens[0];
   let selected = new Set();
+  let roomReady = false;
   let lastAnnouncement = Promise.resolve();
   const auditions = [["对十", 0], ["三个九", 2], ["炸弹", 1]];
   let auditionIndex = 0;
@@ -175,7 +176,7 @@
     const heldBombs = rankCounts.filter(n=>n===4).length + (rankCounts[13] && rankCounts[14] ? 1 : 0);
     const status='<span class="ddz-status" role="status">'+(note||title)+'</span>';
     app.innerHTML='<section class="ddz-table"><header class="ddz-top"><div class="ddz-name"><button class="ddz-menu" type="button" data-action="menu" aria-label="打开更多菜单" title="更多菜单">☰</button><div><small>销毁乐园 · 单机试玩 · 模拟结算</small><h2>不洗牌斗地主</h2></div></div>'+
-      '<div class="ddz-settings">'+soundButton+'<button type="button" class="ddz-sound" data-action="test-sound">试听报牌</button>'+
+      '<div class="ddz-settings">'+(roomReady?'<button type="button" class="ddz-sound" data-action="room">三人联机</button>':'')+soundButton+'<button type="button" class="ddz-sound" data-action="test-sound">试听报牌</button>'+
       '<label><span>模拟桌</span><select aria-label="模拟桌币种" '+(!bidding?'disabled':'')+'>'+tokens.map(t=>'<option '+(t===token?'selected':'')+'>'+t+'</option>').join("")+'</select></label></div></header>'+
       '<section class="ddz-wallet" aria-label="牌桌钱包"></section>'+
       '<div class="ddz-stage"><div class="ddz-info"><div class="ddz-kitty"><small>底牌</small><div class="ddz-bottom '+(bidding?'hidden-cards':'')+'">'+bottomCards+'</div></div><div class="ddz-mult"><small>倍数</small><b>×'+g.mult+'</b></div></div>'+
@@ -200,6 +201,10 @@
       if (b.dataset.wallet) { window.DdzWallet.act(b.dataset.wallet); return; }
       if (b.dataset.action === "menu") {
         document.getElementById("menu-btn").click();
+        return;
+      }
+      if (b.dataset.action === "room") {
+        location.hash = "#/ddz/room";
         return;
       }
       if (b.dataset.action === "sound" || b.dataset.action === "test-sound") {
@@ -243,7 +248,18 @@
     scheduleBot();
   }
   function roomRoute() {
-    return location.hash === "#/ddz/room" && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+    return location.hash === "#/ddz/room" && roomReady;
+  }
+  function probeRoom() {
+    fetch("/testchain", {headers: {Accept: "application/json"}, cache: "no-store", credentials: "omit"})
+      .then(response => response.ok ? response.json() : null)
+      .then(meta => {
+        if (!meta || meta.chainId !== 31337) return;
+        roomReady = true;
+        if (location.hash === "#/ddz/room" && window.AIL.pages.ddz) window.AIL.pages.ddz();
+        else if (location.hash === "#/ddz" && document.querySelector(".ddz-table")) render();
+      })
+      .catch(() => { /* 普通静态站没有测试链，保持单机试玩。 */ });
   }
   function stopPractice() {
     clearTimeout(timer);
@@ -272,4 +288,5 @@
     if (!game) deal();
     render();
   };
+  probeRoom();
 })();

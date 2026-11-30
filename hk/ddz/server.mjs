@@ -13,6 +13,39 @@ const ROOM_LIMIT = 128;
 const BODY_LIMIT = 2048;
 const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/i;
 
+function parsePublicOrigins(value) {
+  if (!value) return [];
+  const items = Array.isArray(value) ? value : String(value).split(",");
+  return items.filter(Boolean).map(item => {
+    let url;
+    try { url = new URL(String(item).trim()); } catch { throw new Error("DDZ_PUBLIC_ORIGINS 无效。"); }
+    if (!["http:", "https:"].includes(url.protocol) || url.pathname !== "/" || url.search || url.hash ||
+        url.username || url.password) throw new Error("DDZ_PUBLIC_ORIGINS 必须是不带路径的 http(s) 地址。");
+    return {origin: url.origin, host: url.host};
+  });
+}
+function siteOrigin(host, sites) {
+  const site = sites.find(item => item.host === host);
+  return site ? site.origin : "http://" + host;
+}
+function clientAddress(req) {
+  const remote = String(req.socket.remoteAddress || "").replace(/^::ffff:/, "");
+  const forwarded = req.headers["x-forwarded-for"];
+  // Only nginx on this loopback host may supply the client address.
+  if (LOOPBACK.test(remote) && typeof forwarded === "string") return forwarded.split(",")[0].trim().slice(0, 64);
+  return remote;
+}
+function makeLimiter() {
+  const buckets = new Map();
+  return function limit(req, name, max, windowMs) {
+    const now = Date.now(), key = name + "|" + clientAddress(req);
+    let bucket = buckets.get(key);
+    if (!bucket || now - bucket.start >= windowMs) buckets.set(key, bucket = {start: now, count: 0});
+    if (++bucket.count > max) fail(429, "操作太频繁，请稍后再试。");
+    if (buckets.size > 5000) for (const [name, item] of buckets) if (now - item.start >= windowMs) buckets.delete(name);
+  };
+}
+
 class RequestError extends Error {
   constructor(status, message) {
     super(message);
@@ -55,11 +88,13 @@ function onlyFields(body, names) {
   const fields = Object.keys(body);
   if (fields.length !== names.length || fields.some(key => !names.includes(key))) fail(400, "操作字段无效。");
 }
-function checkOrigin(req) {
+function checkOrigin(req, sites) {
   const host = req.headers.host || "";
-  if (!LOOPBACK.test(host)) fail(403, "此练习服务仅供本机访问。");
+  const site = sites.find(item => item.host === host);
+  const expected = LOOPBACK.test(host) ? "http://" + host : site ? site.origin : null;
+  if (!expected) fail(403, "此房间服务仅限本机或测试站访问。");
   const origin = req.headers.origin;
-  if (origin !== undefined && origin !== "http://" + host) fail(403, "请求来源无效。");
+  if (origin !== undefined && origin !== expected) fail(403, "请求来源无效。");
   if (req.headers["sec-fetch-site"] === "cross-site") {
     // An external preview link may navigate to the lobby; cross-site requests cannot use the API.
     const pageLink = req.method === "GET" && req.headers["sec-fetch-mode"] === "navigate" &&
@@ -176,7 +211,9 @@ function fundingTerms(chain, token, collateral) {
   };
 }
 
-export function createDdzServer({chain = null, stateDir, roundSeconds = 2700} = {}) {
+export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, publicOrigin = null, publicOrigins = []} = {}) {
+  const publicSites = parsePublicOrigins(publicOrigins && publicOrigins.length ? publicOrigins : publicOrigin);
+  const limit = makeLimiter();
   if (chain && (!Number.isSafeInteger(roundSeconds) || roundSeconds < 1 || roundSeconds > 86400)) {
     throw new Error("测试局期限无效。");
   }
@@ -232,7 +269,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700} = 
     }
     if (ids.length) sweepCursor = (sweepCursor + 4) % ids.length;
   }
-  function challengeDetails(host, body, roomId) {
+  function challengeDetails(origin, body, roomId) {
     const address = checkedAddress(body.address);
     let f;
     if (roomId) {
@@ -240,14 +277,14 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700} = 
       f = store.get(roomId)?.funding;
       if (!f) fail(404, "测试资金房间不存在。");
     } else { f = fundingTerms(chain, body.token, body.collateral); }
-    return ["AiLGNS DDZ local test seat", "Origin: http://" + host, "Chain: 31337", "Escrow: " + f.escrow,
+    return ["AiLGNS DDZ local test seat", "Origin: " + origin, "Chain: 31337", "Escrow: " + f.escrow,
       "Intent: " + (roomId ? "join " + roomId : "create"), "Wallet: " + address,
       "Token: " + f.token + " " + f.tokenAddress, "Maximum loss (base units): " + f.collateral].join("\n");
   }
-  async function verifyProof(host, body, roomId) {
+  async function verifyProof(origin, body, roomId) {
     if (typeof body.nonce !== "string" || !/^[0-9a-f]{32}$/.test(body.nonce)) fail(401, "请重新验证钱包。");
     const c = challenges.get(body.nonce);
-    if (!c || c.expires <= Date.now() || c.details !== challengeDetails(host, body, roomId)) fail(401, "钱包验证信息已失效。");
+    if (!c || c.expires <= Date.now() || c.details !== challengeDetails(origin, body, roomId)) fail(401, "钱包验证信息已失效。");
     if (typeof body.signature !== "string" || !/^0x[0-9a-fA-F]{130}$/.test(body.signature)) fail(401, "签名格式无效。");
     const {recoverAddress} = await import("../../lib/evmsig.js");
     if (challenges.get(body.nonce) !== c || c.expires <= Date.now() ||
@@ -255,27 +292,32 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700} = 
     challenges.delete(body.nonce);
   }
   async function handle(req, res) {
-    checkOrigin(req);
+    checkOrigin(req, publicSites);
+    if (chain && req.url === "/testchain/demo" && req.method === "POST") limit(req, "demo", 300, 10 * 60_000);
+    if (chain && req.url === "/testchain/rpc" && req.method === "POST") limit(req, "rpc", 240, 60_000);
     if (chain && ["/testchain/demo", "/testchain/rpc", "/testchain/sandbox-wallet.js"].includes(req.url) &&
         await chain.handleRequest?.(req, res)) return;
     if (servePreview(req, res)) return;
-    if (chain && req.method === "GET" && req.url === "/testchain") return send(res, 200, chain.metadata);
+    if (chain && req.method === "GET" && req.url === "/testchain")
+      return send(res, 200, publicSites.length ? {...chain.metadata, publicOrigins: publicSites.map(site => site.origin)} : chain.metadata);
     if (chain && req.method === "POST" && req.url === "/testchain/seat-challenge") {
+      limit(req, "challenge", 60, 10 * 60_000);
       const body = await readBody(req), joining = Object.hasOwn(body, "roomId");
       onlyFields(body, joining ? ["roomId","address"] : ["token","collateral","address"]);
       if (joining && !/^[0-9a-f]{24}$/.test(body.roomId)) fail(400, "房号无效。");
       purge();
       if (challenges.size >= 1024) fail(429, "钱包验证请求太多，请稍后重试。");
-      const details = challengeDetails(req.headers.host, body, joining ? body.roomId : null);
+      const details = challengeDetails(siteOrigin(req.headers.host, publicSites), body, joining ? body.roomId : null);
       const nonce = randomBytes(16).toString("hex"), expires = Date.now() + 120000;
       const message = details + "\nNonce: " + nonce + "\nExpires: " + new Date(expires).toISOString();
       challenges.set(nonce, {details, message, expires});
       return send(res, 200, {nonce, message, expires});
     }
     if (req.method === "POST" && req.url === "/rooms") {
+      limit(req, "create", 20, 10 * 60_000);
       const body = await readBody(req), funded = Object.keys(body).length > 0;
       onlyFields(body, funded && chain ? ["address","token","collateral","nonce","signature"] : []);
-      if (funded) await verifyProof(req.headers.host, body, null);
+      if (funded) await verifyProof(siteOrigin(req.headers.host, publicSites), body, null);
       purge();
       if (rooms.size + (store?.count() || 0) >= ROOM_LIMIT) fail(503, "房间已满，请稍后重试。");
       const id = randomBytes(12).toString("hex");
@@ -293,13 +335,14 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700} = 
     const body = req.method === "POST" ? await readBody(req) : null;
     const [,id,op] = route;
     if (op === "join") {
+      limit(req, "join", 60, 10 * 60_000);
       const result = await exclusive(id, async () => {
         // Wallet verification is asynchronous. Read the room inside the lock.
         const room = load(id), f = room.funding, prior = room.revision;
         onlyFields(body, f ? ["address","nonce","signature"] : []);
         if (req.headers.authorization) fail(409, "加入新座位无需现有座位凭据。");
         if (f) {
-          await verifyProof(req.headers.host, body, id);
+          await verifyProof(siteOrigin(req.headers.host, publicSites), body, id);
           const address = checkedAddress(body.address);
           if (f.wallets.includes(address)) fail(409, "这个钱包已经入座。");
           if (f.status !== "waiting" || room.expires <= Date.now()) fail(409, "当前无法加入。");
@@ -329,6 +372,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700} = 
       return seat;
     }
     const initial = load(id), seat = seatFor(initial);
+    if (req.method === "POST") limit(req, "action", 600, 10 * 60_000);
     if (op === "sync") {
       if (!initial.funding) fail(404, "未找到此接口。");
       onlyFields(body, []);
@@ -379,6 +423,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700} = 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const port = Number(process.env.DDZ_PORT || 18766);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error("无效的 DDZ_PORT");
-  const server = createDdzServer();
-  server.listen(port, "127.0.0.1", () => console.log("本机斗地主练习桌 http://127.0.0.1:" + server.address().port));
+  const server = createDdzServer({ publicOrigins: process.env.DDZ_PUBLIC_ORIGINS || process.env.DDZ_PUBLIC_ORIGIN || "" });
+  const host = process.env.DDZ_HOST || "127.0.0.1";
+  server.listen(port, host, () => console.log("斗地主测试桌 http://" + host + ":" + server.address().port));
 }

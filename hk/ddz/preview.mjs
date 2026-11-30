@@ -14,8 +14,8 @@ const types = {
 
 function allowedFile(name) {
   if (/^\/(index\.html|favicon\.(png|ico)|manifest\.webmanifest)$/.test(name)) return true;
-  if (/^\/dist\/(core|ddz|lang-en|lang-hant|lang-ko)\.js$/.test(name)) return true;
-  if (/^\/dist\/(style|night)\.css$/.test(name)) return true;
+  if (/^\/dist\/[A-Za-z0-9_-]+\.js$/.test(name)) return true;
+  if (/^\/dist\/[A-Za-z0-9_-]+\.css$/.test(name)) return true;
   if (/^\/images\/ddz\/[\w-]+\.webp$/.test(name)) return true;
   if (/^\/icons\/(?:[\w-]+\/)*[\w-]+\.(?:svg|png|webp)$/.test(name)) return true;
   if (/^\/snd\/ddz\/(?:[\w-]+\/)*[\p{L}\p{N}_-]+\.wav$/u.test(name)) return true;

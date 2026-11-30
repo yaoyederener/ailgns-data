@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { once } from "node:events";
+import { request as httpRequest } from "node:http";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -263,4 +264,31 @@ test("the fixture's runtime rejects calls on a different chain ID", async () => 
       {to: address, data: escrow.encodeFunctionData("refund", [zeroRoom])}, "latest"
     ]}), /LOCAL_ONLY/);
   } finally { await other.disconnect(); }
+});
+
+test("the public origin signs https into the wallet challenge and rejects foreign origins", async t => {
+  const server = createDdzServer({chain, stateDir: join(dir, "public-rooms"), publicOrigin: "https://ddz.example.test"});
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise((resolve, reject) =>
+    server.close(error => error ? reject(error) : resolve())));
+  const port = server.address().port;
+  function challenge(headers) {
+    return new Promise((resolve, reject) => {
+      const req = httpRequest({host: "127.0.0.1", port, path: "/testchain/seat-challenge", method: "POST",
+        headers: {"Content-Type": "application/json", ...headers}}, response => {
+        let data = "";
+        response.setEncoding("utf8");
+        response.on("data", chunk => data += chunk);
+        response.on("end", () => resolve({status: response.statusCode, value: JSON.parse(data)}));
+      });
+      req.on("error", reject);
+      req.end(JSON.stringify({address: players[0], token: "LGNS", collateral: "100"}));
+    });
+  }
+  const ok = await challenge({Host: "ddz.example.test", Origin: "https://ddz.example.test"});
+  assert.equal(ok.status, 200);
+  assert.match(ok.value.message, /^Origin: https:\/\/ddz\.example\.test$/m);
+  assert.equal((await challenge({Host: "ddz.example.test", Origin: "https://evil.example.test"})).status, 403);
+  assert.equal((await challenge({Host: "evil.example.test", Origin: "https://ddz.example.test"})).status, 403);
 });

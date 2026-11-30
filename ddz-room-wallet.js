@@ -10,7 +10,11 @@
   let loading;
 
   function configValid(meta) {
-    if (!localHosts.includes(location.hostname) || !meta || meta.chainId !== 31337 || !address(meta.escrow) || !address(meta.operator)) return false;
+    if (!meta || meta.chainId !== 31337 || !address(meta.escrow) || !address(meta.operator)) return false;
+    const origins = Array.isArray(meta.publicOrigins) ? meta.publicOrigins :
+      typeof meta.publicOrigin === "string" ? [meta.publicOrigin] : [];
+    const originOk = localHosts.includes(location.hostname) || origins.includes(location.origin);
+    if (!originOk) return false;
     return Object.keys(symbols).every(sym => meta.tokens && meta.tokens[sym] &&
       address(meta.tokens[sym].address) && meta.tokens[sym].decimals === symbols[sym]);
   }
@@ -21,7 +25,7 @@
     return text.slice(0, -decimals) + (fraction ? "." + fraction : "");
   }
   async function choose(meta, sandbox) {
-    if (!configValid(meta)) throw new Error("本机测试链未就绪。");
+    if (!configValid(meta)) throw new Error("测试链未就绪。");
     if (!sandbox) return window.AIL.wallets.choose();
     if (!meta.sandboxWallet) throw new Error("本房间未启用测试钱包。");
     if (!window.DdzSandboxWallet && !loading) {
@@ -40,7 +44,7 @@
   async function owner(eth, request) {
     const accounts = await eth.request({method: request ? "eth_requestAccounts" : "eth_accounts"});
     const chain = await eth.request({method:"eth_chainId"});
-    if (!/^0x[\da-f]+$/i.test(chain) || BigInt(chain) !== 31337n) throw new Error("请先在钱包中切换到本机测试链（31337），再连接。");
+    if (!/^0x[\da-f]+$/i.test(chain) || BigInt(chain) !== 31337n) throw new Error("请先在钱包中切换到测试链（31337），再连接。");
     if (!Array.isArray(accounts) || !address(accounts[0])) throw new Error("请解锁钱包并选择账户。");
     return accounts[0].toLowerCase();
   }
@@ -55,7 +59,7 @@
         lines[2] !== "Chain: 31337" || lines[3].toLowerCase() !== "escrow: " + meta.escrow.toLowerCase() ||
         lines[4] !== "Intent: " + intent || lines[5].toLowerCase() !== "wallet: " + who.toLowerCase() ||
         !asset || !equalAddress(tokenLine[2], asset.address) || !amountLine || lines[8] !== "Nonce: " + proof.nonce ||
-        lines[9] !== "Expires: " + new Date(proof.expires).toISOString()) throw new Error("座位验证内容与本机测试房间不一致。");
+        lines[9] !== "Expires: " + new Date(proof.expires).toISOString()) throw new Error("座位验证内容与测试房间不一致。");
     const amount = format(amountLine[1], asset.decimals);
     if (symbol && (symbol !== tokenLine[1] || amount !== collateral)) throw new Error("座位验证的币种或本金与开房设置不一致。");
     return amount + " " + tokenLine[1];

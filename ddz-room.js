@@ -29,7 +29,7 @@
   function walletButtons(r) {
     const selected = r.walletAddress ? '<span title="' + esc(r.walletAddress) + '">钱包 ' + esc(window.AIL.short(r.walletAddress)) + '</span>' : '';
     return selected + '<button type="button" data-room="wallet"' + (r.busy ? ' disabled' : '') + '>连接浏览器钱包</button>' +
-      (r.meta && r.meta.sandboxWallet ? '<button type="button" data-room="sandbox"' + (r.busy ? ' disabled' : '') + '>使用本机测试钱包</button>' : '');
+      (r.meta && r.meta.sandboxWallet ? '<button type="button" data-room="sandbox"' + (r.busy ? ' disabled' : '') + '>使用测试钱包</button>' : '');
   }
   function fundingPanel(r) {
     const f = r.state && r.state.funding;
@@ -60,7 +60,7 @@
       const details = '<details><summary>座位和合约地址</summary>本席 <code>' + esc(seats[seat] || '') + '</code><br>测试代币 <code>' +
         esc(f.tokenAddress) + '</code><br>托管合约 <code>' + esc(f.escrow) + '</code><br>运营账户 <code>' + esc(f.operator) + '</code></details>';
       return '<section class="ddz-wallet ddz-room-payment" data-room-funding data-funding-status="' + esc(f.status) + '">' +
-        '<b>本机测试代币 · ' + esc(status) + '</b><div>' + parts.join(' · ') + '</div><div>已锁定 ' + funded + '/3</div>' +
+        '<b>测试代币 · ' + esc(status) + '</b><div>' + parts.join(' · ') + '</div><div>已锁定 ' + funded + '/3</div>' +
         details + receipt + '<div class="ddz-wallet-actions">' + actions + '</div>' +
         (f.error ? '<div role="status">' + esc(f.error) + '</div>' : '') + '</section>';
     }
@@ -71,7 +71,7 @@
       html += '<label>开房币种 <select data-room-token>' + Object.keys(r.meta.tokens).filter(sym => ['LGNS','DAI','AiLGNS'].includes(sym)).map(sym =>
         '<option' + (r.token === sym ? ' selected' : '') + '>' + sym + '</option>').join('') + '</select></label>' +
         '<label>每人本金 <input data-room-collateral inputmode="numeric" maxlength="54" value="' + esc(r.collateral) + '"></label>' +
-        '<span>本机链 31337 · 测试代币无实际价值</span>' + walletButtons(r);
+        '<span>测试链 31337 · 测试代币无实际价值</span>' + walletButtons(r);
     }
     return '<section class="ddz-wallet"><div class="ddz-wallet-actions ddz-room-payment">' + html + '</div></section>';
   }
@@ -136,7 +136,7 @@
     }
     const app = document.getElementById('app');
     app.innerHTML = '<section class="ddz-table" data-phase="' + phase + '" data-seat="' + (state ? state.seat : '') +
-      '"><header class="ddz-top" style="flex-wrap:wrap"><div class="ddz-name"><div><small>本机三人练习房</small><h2>斗地主</h2></div></div>' +
+      '"><header class="ddz-top" style="flex-wrap:wrap"><div class="ddz-name"><div><small>三人联机练习房</small><h2>斗地主</h2></div></div>' +
       '<div class="ddz-settings" style="overflow-wrap:anywhere">' + settings + '</div></header>' + fundingPanel(r) + '<div class="ddz-stage">' + info + seats +
       '<div class="ddz-trick">' + center + '<span class="ddz-status" role="status" data-room-status>' + esc(status) + '</span></div></div>' +
       '<section class="ddz-dock">' + dock + '</section>' +
@@ -228,7 +228,7 @@
         const min = r.token === 'LGNS' ? 10n : 1n;
         if (create && (!/^[1-9]\d{0,53}$/.test(r.collateral) || BigInt(r.collateral) < min)) throw new Error('请输入不少于底分的整数本金。');
         const provider = r.provider;
-        if (!provider || !r.meta) throw new Error('请连接本机测试链钱包。');
+        if (!provider || !r.meta) throw new Error('请连接测试链钱包。');
         const who = await wallet.owner(provider, false);
         if (active !== r || !wallet.equalAddress(who, r.walletAddress)) throw new Error('钱包已更换，请重新连接。');
         body = create ? {address:who, token:r.token, collateral:r.collateral} : {address:who};
@@ -282,7 +282,7 @@
         if (active !== r || r.provider !== eth) return;
         r.provider = null; r.walletAddress = '';
         if (r.unbind) r.unbind();
-        r.note = '钱包账户或网络已切换，请重新连接本机测试链。'; render(r);
+        r.note = '钱包账户或网络已切换，请重新连接测试链。'; render(r);
       };
       if (eth.on) {
         const events = ['accountsChanged','chainChanged','disconnect'];

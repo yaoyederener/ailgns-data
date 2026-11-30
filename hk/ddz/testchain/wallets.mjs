@@ -28,7 +28,7 @@ const readMethods = new Set([
 
 function validateTransfer(tx, meta) {
   if (!tx?.to || BigInt(tx.value || 0) !== 0n || BigInt(tx.chainId ?? 0) !== 31337n)
-    throw Error('仅限本地测试链的代币操作');
+    throw Error('仅限测试链的代币操作');
   const to = getAddress(tx.to),
     data = String(tx.data || '').toLowerCase();
   if (
@@ -90,7 +90,7 @@ export function makeWallets({ seed, metadata, referee, provider, rpc, tokens, qu
           bytes.length > 8194 ||
           !toUtf8String(bytes).startsWith('AiLGNS DDZ local test seat\n')
         )
-          throw Error('无效的本机座位签名请求');
+          throw Error('无效的测试座位签名请求');
         return wallet.signMessage(getBytes(bytes));
       }
       if (method === 'eth_sendTransaction') {
@@ -130,6 +130,14 @@ const json = (res, code, data) =>
     .end(JSON.stringify(data));
 
 export function testApi({ wallets, metadata, rpc }) {
+  const creates = new Map();
+  function actor(req) {
+    const remote = String(req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+    const forwarded = req.headers['x-forwarded-for'];
+    return /^(127\.0\.0\.1|::1)$/.test(remote) && typeof forwarded === 'string'
+      ? forwarded.split(',')[0].trim().slice(0, 64)
+      : remote;
+  }
   return async (req, res) => {
     if (req.url === '/testchain/sandbox-wallet.js' && req.method === 'GET') {
       const script = await readFile(new URL('./sandbox-wallet.js', import.meta.url));
@@ -149,8 +157,14 @@ export function testApi({ wallets, metadata, rpc }) {
       rpcId = msg.id ?? null;
       if (req.url.endsWith('/demo')) {
         const secret = /^Bearer ([0-9a-f]{96})$/.exec(req.headers.authorization || '')?.[1];
-        if (!secret && msg.method === 'create') json(res, 201, await wallets.createDemo());
-        else json(res, 200, { result: await wallets.request(secret, msg) });
+        if (!secret && msg.method === 'create') {
+          const now = Date.now(), ip = actor(req);
+          let bucket = creates.get(ip);
+          if (!bucket || now - bucket.start >= 600000) creates.set(ip, bucket = {start: now, count: 0});
+          if (++bucket.count > 20) { json(res, 429, { error: '测试钱包创建太频繁，请稍后再试。' }); return true; }
+          if (creates.size > 1000) for (const [key, value] of creates) if (now - value.start >= 600000) creates.delete(key);
+          json(res, 201, await wallets.createDemo());
+        } else json(res, 200, { result: await wallets.request(secret, msg) });
       } else {
         if (!Array.isArray(msg.params || []) || msg.jsonrpc !== '2.0') throw Error('无效的 JSON-RPC');
         if (msg.method === 'eth_sendRawTransaction') {

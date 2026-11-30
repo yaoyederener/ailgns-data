@@ -252,3 +252,29 @@ test("three distinct seats must agree before the next deal cuts the actual colle
   assert.notEqual(cut, -1);
   assert.deepEqual(nextDeck, collected.slice(cut).concat(collected.slice(0, cut)));
 });
+
+test("a public origin accepts only its own https host and rate-limits room creation", async t => {
+  const server = createDdzServer({publicOrigin: "https://ddz.example.test"});
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise((resolve, reject) =>
+    server.close(error => error ? reject(error) : resolve())));
+  const port = server.address().port;
+  function post(headers) {
+    const req = httpRequest({host: "127.0.0.1", port, path: "/rooms", method: "POST",
+      headers: {"Content-Type": "application/json", ...headers}});
+    const pending = once(req, "response");
+    req.end("{}");
+    return pending.then(([response]) => {
+      response.resume();
+      return response.statusCode;
+    });
+  }
+  assert.equal(await post({Host: "ddz.example.test", Origin: "https://ddz.example.test"}), 201);
+  assert.equal(await post({Host: "ddz.example.test", Origin: "https://evil.example.test"}), 403);
+  assert.equal(await post({Host: "evil.example.test", Origin: "https://ddz.example.test"}), 403);
+  for (let i = 0; i < 19; i++) {
+    assert.equal(await post({Host: "ddz.example.test", Origin: "https://ddz.example.test"}), 201);
+  }
+  assert.equal(await post({Host: "ddz.example.test", Origin: "https://ddz.example.test"}), 429);
+});
