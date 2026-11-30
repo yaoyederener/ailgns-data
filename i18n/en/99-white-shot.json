@@ -1,0 +1,9 @@
+{
+"这张截图没读出来（变成了一张白图），请重新截一张图再选；还不行就换一张": "This screenshot came out blank (all white). Please take a new screenshot and choose it again; if that still fails, choose a different one",
+"有 {0} 张截图没读出来（变成了白图或打不开），没加上；请把这几张重新截一张再选，其余的已经加上了": "{0} screenshot(s) came out blank or could not be opened and were not added. Please retake those and choose them again — the rest have been added",
+"选的 {0} 张截图都没读出来（变成了白图或打不开），请重新截图再选；还不行就换几张": "None of the {0} screenshots could be read (they came out blank or could not be opened). Please take new screenshots and choose them again; if that still fails, choose different ones",
+"这张图在这台手机上没法标注，不标注也能照常提交，客服看得到原图": "This picture can't be marked up on this phone. You can still submit it without marks — support will see the original",
+"标注后的图片交不上，已保留原图；不标注也能照常提交": "The marked-up picture could not be saved, so the original was kept; you can still submit without marks",
+"没交上：这张截图没读出来（变成了一张白图），请重新截一张图再选；还不行就换一张。再试一次；还不行就在 DeBox 群里说一声自己中奖了，团队看到会手动通过。": "Upload failed: this screenshot came out blank (all white). Please take a new screenshot and choose it again; if that still fails, choose a different one. Try once more; if it still fails, say in the DeBox group that you won, and the team will approve it by hand once they see it.",
+"没交上：选的 {0} 张截图都没读出来（变成了白图或打不开），请重新截图再选。再试一次；还不行就在 DeBox 群里说一声自己中奖了，团队看到会手动通过。": "Upload failed: none of the {0} screenshots could be read (they came out blank or could not be opened). Please take new screenshots and choose them again. Try once more; if it still fails, say in the DeBox group that you won, and the team will approve it by hand once they see it."
+}
