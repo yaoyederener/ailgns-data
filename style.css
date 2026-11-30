@@ -6162,3 +6162,7 @@ body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,#cb) {di
 .ddz-room-payment label {display:inline-flex;align-items:center;gap:6px}
 .ddz-room-payment input {max-width:7em}
 .ddz-room-payment summary {cursor:pointer}
+
+/* 每日预言家 · 预测次数一行（2026-11-30） */
+.or-q { margin: 6px 0 8px; padding: 9px 12px; border-radius: 12px; background: #f6f2ff; font-size: 14px; line-height: 1.6; color: #4b4470; }
+.or-q b { color: #4b3fa0; }
