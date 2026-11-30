@@ -23,5 +23,7 @@
 "👇 先搜出你的名字（或点「👛 查我的钱包」再点进你的名字），下面就会出现「设为我的主名字」按钮": "👇 First search for your name (or tap “👛 Look up my wallet” and open your name) — the “Set as my primary name” button will appear below",
 "👇 先搜出你的名字并点进去，下面就有「挂到市场卖」": "👇 First search for your name and open it — “List on the market” is below",
 "这个地址的会员已经转赠给 {0}，这个地址不能再开通会员；请换一个地址": "This address's membership has already been transferred to {0}, so this address can't open a membership again; please use another address",
-"这个地址的会员已经转赠给 别的地址，这个地址不能再开通会员；请换一个地址": "This address's membership has already been transferred to another address, so this address can't open a membership again; please use another address"
+"这个地址的会员已经转赠给 别的地址，这个地址不能再开通会员；请换一个地址": "This address's membership has already been transferred to another address, so this address can't open a membership again; please use another address",
+"已经过了上传截止时间，这笔奖按规则算放弃了，钱留在奖金钱包里滚到下一周": "The upload deadline has passed, so under the rules this prize counts as given up — the money stays in the prize wallet and rolls over to next week",
+"没交上：已经过了上传截止时间，这笔奖按规则算放弃了，钱留在奖金钱包里滚到下一周。再试一次；还不行就在 DeBox 群里说一声自己中奖了，团队看到会手动通过。": "Upload failed: the upload deadline has passed, so under the rules this prize counts as given up — the money stays in the prize wallet and rolls over to next week. Try once more; if it still fails, say in the DeBox group that you won, and the team will approve it by hand once they see it."
 }
