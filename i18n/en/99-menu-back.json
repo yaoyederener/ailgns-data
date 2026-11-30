@@ -8,5 +8,20 @@
 "钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量": "The amount approved in your wallet is less than this step needs (it may have been lowered in the wallet), so it can't go through — your coins haven't moved. Tap again and confirm the approval as shown, without changing the amount",
 "没成功：钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量": "Not done: The amount approved in your wallet is less than this step needs (it may have been lowered in the wallet), so it can't go through — your coins haven't moved. Tap again and confirm the approval as shown, without changing the amount",
 "这一步现在做不成：钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量": "This step can't be done right now: The amount approved in your wallet is less than this step needs (it may have been lowered in the wallet), so it can't go through — your coins haven't moved. Tap again and confirm the approval as shown, without changing the amount",
-"没成功：这一步现在做不成：钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量": "Not done: This step can't be done right now: The amount approved in your wallet is less than this step needs (it may have been lowered in the wallet), so it can't go through — your coins haven't moved. Tap again and confirm the approval as shown, without changing the amount"
+"没成功：这一步现在做不成：钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量": "Not done: This step can't be done right now: The amount approved in your wallet is less than this step needs (it may have been lowered in the wallet), so it can't go through — your coins haven't moved. Tap again and confirm the approval as shown, without changing the amount",
+"如果这是你的钱包：点上面的「👛 查我的钱包」（用这个钱包连接），再点下面任意一个名字进去，按「设为我的主名字」。": "If this is your wallet: tap “👛 Look up my wallet” above (connect with this wallet), then open any of the names below and tap “Set as my primary name”.",
+"已被注册，": "is already registered,",
+"不能再注册": "it can't be registered again",
+"。如果这个名字是你的：": ". If this name is yours:",
+"连上后这里会出现「设为我的主名字」。": "Once connected, “Set as my primary name” will appear here.",
+"你现在连的钱包不是它的持有人。如果这是你的名字：在钱包 App 里换成持有它的钱包": "The wallet you're connected with isn't the holder. If this name is yours: in your wallet app, switch to the wallet that holds it,",
+"，换好后重新搜一下这个名字（或刷新本页），就会出现「设为我的主名字」按钮（不花钱，只付一点 Gas）。": ", then search for this name again (or refresh this page) and the “Set as my primary name” button will appear (free, just a little gas).",
+"如果这是你的名字：点上面的「👛 连接持有它的钱包」（用持有它的钱包": "If this name is yours: tap “👛 Connect the wallet that holds it” above (use the wallet that holds it,",
+"连接），就会出现「设为我的主名字」按钮（不花钱，只付一点 Gas）。": ") and the “Set as my primary name” button will appear (free, just a little gas).",
+"链上还没同步好，等几秒再点一次": "The chain hasn't caught up yet — wait a few seconds and tap again",
+"页面上的信息和链上对不上（可能刚改过指向，或换了钱包），正在重新读取，请按下面新出现的按钮操作": "What the page shows doesn't match the chain (the address may have just been changed, or you switched wallets). Reloading it now — please use the button that appears below",
+"👇 先搜出你的名字（或点「👛 查我的钱包」再点进你的名字），下面就会出现「设为我的主名字」按钮": "👇 First search for your name (or tap “👛 Look up my wallet” and open your name) — the “Set as my primary name” button will appear below",
+"👇 先搜出你的名字并点进去，下面就有「挂到市场卖」": "👇 First search for your name and open it — “List on the market” is below",
+"这个地址的会员已经转赠给 {0}，这个地址不能再开通会员；请换一个地址": "This address's membership has already been transferred to {0}, so this address can't open a membership again; please use another address",
+"这个地址的会员已经转赠给 别的地址，这个地址不能再开通会员；请换一个地址": "This address's membership has already been transferred to another address, so this address can't open a membership again; please use another address"
 }

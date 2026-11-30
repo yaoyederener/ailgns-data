@@ -239,7 +239,7 @@
     var a = e.target.closest("a"); if (!a) return;
     var to = a.getAttribute("href") || "";
     // 点菜单里的页面：用目标页顶掉菜单占的那一格历史（见 pushDw），返回一次就回到打开菜单前的那一页，和以前一样
-    if (/^#\/./.test(to) && to !== location.hash && dwOnTop()) { e.preventDefault(); close(true); location.replace(to); return; }
+    if (/^#\/./.test(to) && to !== location.hash && dwOnTop()) { e.preventDefault(); close(true); location.replace(to); clearDw(); return; }
     close();
   };
 
@@ -257,9 +257,12 @@
   // ⚠️ 2026-11-30（工单 #537、#267，荣耀 + Bitget「点开菜单就闪退」）：菜单以前不占浏览历史，开着时按安卓返回键 / 侧滑返回，
   //   钱包浏览器就后退网页历史；刚进网站没有上一页，钱包会把整个网页关掉，看起来就是闪退。
   //   现在打开菜单时占一格历史（网址不变），返回键只关菜单；点 ✕ / 灰色 / Esc 关菜单时把这一格退掉；点菜单里的页面用目标页顶掉这一格
-  var dwHist = false;
-  function dwOnTop() { try { return dwHist && !!(history.state && history.state.ailDw); } catch (e) { return false; } }
-  function pushDw() { try { if (!dwHist && history.pushState) { history.pushState({ ailDw: 1 }, ""); dwHist = true; } } catch (e) { dwHist = false; } }
+  //   每次打开推一个只用一次的号，只认这一次推的那一格：iPhone（WebKit）用 location.replace 顶掉这一格时 history.state 原样留着，
+  //   只看「有没有标记」会把以后的页面错当成菜单那一格（审查 2026-11-30）；顶掉之后顺手把标记清掉（clearDw）
+  var dwHist = false, dwTok = 0;
+  function dwOnTop() { try { return dwHist && !!(history.state && history.state.ailDw === dwTok); } catch (e) { return false; } }
+  function pushDw() { try { if (!dwHist && history.pushState) { dwTok = Date.now() + Math.random(); history.pushState({ ailDw: dwTok }, ""); dwHist = true; } } catch (e) { dwHist = false; } }
+  function clearDw() { try { if (history.state && history.state.ailDw) history.replaceState(null, ""); } catch (e) { /* 清不掉也只是多一个旧标记，号对不上就不会被认错 */ } }
   function close(keep) { // keep：占的那一格已经被返回键用掉了 / 马上要被目标页顶掉，不用再退
     dw.classList.remove("in");
     document.documentElement.classList.remove("dw-lock");
@@ -297,7 +300,10 @@
     if (A.wallets) A.wallets.silent().then(function (a) { if (a) { addr = String(a).toLowerCase(); t.textContent = "已连接 " + A.short(addr); } }).catch(function () {});
   }
   document.getElementById("dw-wallet").onclick = function () {
-    if (addr) { var onTop = dwOnTop(); close(true); if (onTop) location.replace("#/member"); else location.hash = "#/member"; return; }
+    if (addr) {
+      if (location.hash === "#/member") { close(); return; } // 已经在会员中心：只关菜单（顶成同一个网址会多出一格没用的历史）
+      var onTop = dwOnTop(); close(true); if (onTop) { location.replace("#/member"); clearDw(); } else location.hash = "#/member"; return;
+    }
     var t = document.getElementById("dw-wt");
     A.wallets.choose().then(function (eth) { return AIL.wallets.ask(eth, { method: "eth_requestAccounts" }); }).then(function (a) {
       addr = String(a[0]).toLowerCase();
