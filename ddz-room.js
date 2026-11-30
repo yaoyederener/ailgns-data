@@ -850,6 +850,7 @@
       };
       active = r;
       render(r);
+      if (sound && sound.bgmEnabled && sound.bgmEnabled()) sound.unlock();
       if (r.credentials) poll(r);
       request(r, "/testchain", null).then(meta => {
         if (active !== r) return;

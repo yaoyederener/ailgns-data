@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   const preference = "ail.ddz.sound";
-  const bgmPref = "ail.ddz.bgm";
+  const bgmPref = "ail.ddz.bgm.v2";
   const ASSET_VER = "sc20261130";
   const SFX_NAMES = new Set([
     "select", "play", "pass", "bid", "turn", "bomb", "rocket",
@@ -18,9 +18,9 @@
     return "/snd/ddz/" + name + ".wav?v=" + ASSET_VER;
   }
   let audible = true;
-  let bgmOn = false;
+  let bgmOn = true;
   try { audible = localStorage.getItem(preference) !== "off"; } catch (_) {}
-  try { bgmOn = localStorage.getItem(bgmPref) === "on"; } catch (_) {}
+  try { bgmOn = localStorage.getItem(bgmPref) !== "off"; } catch (_) {}
 
   let media, speech, bgmEl, context, request = 0;
   const callQueue = [];
@@ -236,9 +236,19 @@
     else if (bgmEl && !bgmEl.paused) bgmEl.pause();
   }
 
+  function autoStartOnGesture(e) {
+    if (!audible || !bgmOn || document.hidden) return;
+    if (!document.querySelector(".ddz-table")) return;
+    if (e && e.target && e.target.closest && e.target.closest('[data-room="bgm"]')) return;
+    if (!bgmEl || bgmEl.paused || !context || context.state !== "running") unlock();
+  }
+  for (const evt of ["pointerdown", "touchstart", "click", "keydown"]) {
+    document.addEventListener(evt, autoStartOnGesture, {capture: true, passive: true});
+  }
+
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) stop();
-    else if (audible && bgmOn) syncBgm();
+    else if (audible && bgmOn && document.querySelector(".ddz-table")) syncBgm();
   });
 
   window.DdzSound = {
