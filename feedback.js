@@ -10,21 +10,52 @@
   function tm(t) { var d = new Date(t); return (d.getMonth() + 1) + "-" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function isAddr(a) { return /^0x[0-9a-fA-F]{40}$/.test(a || ""); }
 
-  // 截图压缩：最长边 1400，JPEG 0.75（手机截图几 MB → 200KB 左右）
-  function shrink(file) {
+  // 截图压缩：最长边 1400，JPEG 0.75（手机截图几 MB → 200KB 左右）。rawMax：原图原样交时最多多长（工单 1.45e6、后台回复图 6.9e5：比服务器的上限 1.5e6 / 7e5 小一点）
+  function shrink(file, rawMax) { return shrinkImg(file, 1400, 0.75, typeof rawMax === "number" && rawMax > 1000 ? rawMax : 1.45e6); }
+  // ⚠️ 2026-11-30 查到：工单 #451 #546 #563 收到的截图都是一张纯白图（高正好 1400、JPEG 0.75，安卓 WebView 压出来的）——
+  //   图片尺寸读出来了，画到画布上却什么也没画上，只剩白底（客户看缩略图也是白的，不容易发现）。
+  //   现在画完先看一眼：纯白就换条路子再画（createImageBitmap 直接解原文件 → 等解码完再画小一点）；
+  //   还是白的、原图解得开又不太大，就原样交原图（客服在电脑上看得到）；都不行就请客户重截一张，不再把白图交上去。
+  //   预言家领奖截图（oracle.js）、周报截图（weekly.js）是同一段代码的副本，三处一起改
+  function shrinkImg(file, side, q, rawMax) {
+    function paint(src, w, h, s) { // 画到白底画布上压成 JPEG；画出来一片纯白（没画上）就返回 ""
+      var k = Math.min(1, s / Math.max(w, h)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+      try { // 缩成 40×80 看一眼：每个点都是纯白 = 没画上
+        var t = document.createElement("canvas"); t.width = 40; t.height = 80;
+        var tg = t.getContext("2d"); tg.drawImage(c, 0, 0, 40, 80);
+        var d = tg.getImageData(0, 0, 40, 80).data, i = 0;
+        while (i < d.length && d[i] > 249 && d[i + 1] > 249 && d[i + 2] > 249 && d[i + 3] > 249) i += 4;
+        if (i >= d.length) return "";
+      } catch (e) { /* 看不了就当画上了（和以前一样） */ }
+      var u = c.toDataURL("image/jpeg", q);
+      return /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length > 200 ? u : ""; // 画布太大时会给 "data:,"
+    }
+    function safe(f) { try { return f() || ""; } catch (e) { return ""; } }
     return new Promise(function (ok, bad) {
       var r = new FileReader();
       r.onload = function () {
-        var im = new Image();
+        var raw = r.result, im = new Image(), broke = false;
         im.onload = function () {
-          var k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement("canvas");
-          c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-          var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-          ok(c.toDataURL("image/jpeg", 0.75));
+          var u = safe(function () { return paint(im, im.width, im.height, side); });
+          if (u) return ok(u);
+          (window.createImageBitmap ? createImageBitmap(file) : Promise.reject(0))
+            .then(function (b) { var v = safe(function () { return paint(b, b.width, b.height, side); }); try { b.close(); } catch (e) { /* 旧浏览器没有 close */ } return v; }, function () { return ""; })
+            .then(function (v) {
+              return v || (im.decode ? im.decode() : Promise.resolve()).then(function () { return safe(function () { return paint(im, im.naturalWidth, im.naturalHeight, Math.min(side, 1000)); }); }, function () { broke = true; return ""; });
+            })
+            .then(function (v) {
+              if (v) return ok(v);
+              if (!broke && /^data:image\/(jpeg|png|webp);base64,/.test(raw) && raw.length <= rawMax) return ok(raw); // 解得开、只是画不上：原图原样交
+              var e = new Error("这张截图没读出来（变成了一张白图），请重新截一张图再选；还不行就换一张"); e.blank = 1; bad(e);
+            }, function () { bad(new Error("这张图片打不开，请换一张")); });
         };
-        im.onerror = bad; im.src = r.result;
+        im.onerror = function () { bad(new Error("这张图片打不开，请换一张")); };
+        im.src = raw;
       };
-      r.onerror = bad; r.readAsDataURL(file);
+      r.onerror = function () { bad(new Error("这张图片读不出来，请换一张")); };
+      r.readAsDataURL(file);
     });
   }
   function addFiles(files) {
@@ -32,12 +63,31 @@
     if (!fs.length) return;
     var room = 4 - imgs.length;
     if (room <= 0) return say("截图最多 4 张");
-    Promise.all(fs.slice(0, room).map(shrink)).then(function (r) { imgs = imgs.concat(r); thumbs(); say(""); }, function () { say("这张图片读不出来，请换一张"); });
+    // 一张一张接住：一张读不出来，别的照常加上（2026-11-30 审查：以前一张失败整批都丢、也不说是哪张）
+    var list = fs.slice(0, room);
+    Promise.all(list.map(function (f) { return shrink(f).then(function (u) { return { u: u }; }, function (e) { return { e: e }; }); })).then(function (rs) {
+      var good = rs.filter(function (x) { return x.u; }).map(function (x) { return x.u; }), bad = rs.filter(function (x) { return !x.u; });
+      if (good.length) { imgs = imgs.concat(good); thumbs(); }
+      if (!bad.length) return say("");
+      if (rs.length === 1) return say(bad[0].e && bad[0].e.blank ? bad[0].e.message : "这张图片读不出来，请换一张");
+      say(good.length ? "有 " + bad.length + " 张截图没读出来（变成了白图或打不开），没加上；请把这几张重新截一张再选，其余的已经加上了" : "选的 " + bad.length + " 张截图都没读出来（变成了白图或打不开），请重新截图再选；还不行就换几张");
+    });
   }
   // ✏️ 图片标注画板：画圈 / 箭头 / 随手画，红色粗线，可撤销；完成后替换原图（白居易原则：手指一划就行，不用学）
+  // ⚠️ 2026-11-30 审查：在「画不上图」的安卓 WebView 上（见 shrinkImg），画板也画不上底图——以前会把透明画布压成一张黑图（带红圈）
+  //   换掉客户刚救回来的原图。现在打开前先试画一下：画不上就不开画板、原图不动；画板底下先铺白；没画任何东西点完成，原图不重压；
+  //   交出去的图最长边 1400（原图原样交过来的可能更大），压出来不对或太大就保留原图
+  function drawable(img) {
+    var t = document.createElement("canvas"), g, d, i; t.width = 40; t.height = 80; g = t.getContext("2d");
+    try { g.drawImage(img, 0, 0, 40, 80); } catch (e) { return false; }
+    try { d = g.getImageData(0, 0, 40, 80).data; } catch (e) { return true; } // 读不了像素就照旧打开（和以前一样）
+    for (i = 3; i < d.length; i += 4) if (d[i] > 0) return true; // 截图不透明：画上了就有不透明的点
+    return false;
+  }
   function markImg(src, done) {
     var im = new Image();
     im.onload = function () {
+      if (!drawable(im)) return say("这张图在这台手机上没法标注，不标注也能照常提交，客服看得到原图");
       var ov = document.createElement("div"); ov.className = "fb-mk";
       ov.innerHTML = '<div class="fb-mkbar"><button type="button" data-t="circle" class="on">⭕ 画圈</button><button type="button" data-t="arrow">➡️ 箭头</button><button type="button" data-t="pen">✏️ 随手画</button><button type="button" id="fb-mkundo">↩️ 撤销</button></div>' +
         '<div class="fb-mkc"><canvas id="fb-mkcv"></canvas></div>' +
@@ -48,7 +98,7 @@
       cv.width = W; cv.height = H;
       var lw = Math.max(4, Math.round(Math.max(W, H) / 180));
       function draw() {
-        cx.clearRect(0, 0, W, H); cx.drawImage(im, 0, 0);
+        cx.clearRect(0, 0, W, H); cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H); cx.drawImage(im, 0, 0);
         cx.strokeStyle = "#ff2d2d"; cx.lineWidth = lw; cx.lineCap = "round"; cx.lineJoin = "round"; cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 2;
         shapes.concat(cur ? [cur] : []).forEach(function (sh) {
           cx.beginPath();
@@ -68,7 +118,17 @@
       document.getElementById("fb-mkundo").onclick = function () { shapes.pop(); draw(); };
       function close() { ov.remove(); document.body.style.overflow = ""; }
       document.getElementById("fb-mkx").onclick = close;
-      document.getElementById("fb-mkok").onclick = function () { cur = null; draw(); var u = cv.toDataURL("image/jpeg", 0.8); close(); done(u); };
+      document.getElementById("fb-mkok").onclick = function () {
+        cur = null;
+        if (!shapes.length) return close(); // 什么也没画：原图不动
+        draw();
+        var k = Math.min(1, 1400 / Math.max(W, H)), o = document.createElement("canvas"), og, u = "";
+        o.width = Math.max(1, Math.round(W * k)); o.height = Math.max(1, Math.round(H * k));
+        try { og = o.getContext("2d"); og.fillStyle = "#fff"; og.fillRect(0, 0, o.width, o.height); og.drawImage(cv, 0, 0, o.width, o.height); u = o.toDataURL("image/jpeg", 0.8); } catch (e) { u = ""; }
+        close();
+        if (!/^data:image\/(jpeg|png|webp);base64,/.test(u) || u.length < 200 || u.length > 1.45e6) return say("标注后的图片交不上，已保留原图；不标注也能照常提交");
+        done(u);
+      };
       draw();
     };
     im.src = src;
@@ -662,7 +722,11 @@
       function add(list) {
         var room = 4 - cd._rimgs.length, fs = list.slice(0, Math.max(0, room));
         if (!fs.length) return A.errTip("最多 4 张", f);
-        Promise.all(fs.map(shrink)).then(function (r) { cd._rimgs = cd._rimgs.concat(r); draw(); }, function () { A.errTip("这张图片读不出来，请换一张", f); });
+        Promise.all(fs.map(function (x) { return shrink(x, 6.9e5).then(function (u) { return { u: u }; }, function (e) { return { e: e }; }); })).then(function (rs) { // 一张一张接住，和客户那边一样
+          var good = rs.filter(function (x) { return x.u; }).map(function (x) { return x.u; }), bad = rs.filter(function (x) { return !x.u; });
+          if (good.length) { cd._rimgs = cd._rimgs.concat(good); draw(); }
+          if (bad.length) A.errTip(rs.length === 1 ? (bad[0].e && bad[0].e.blank ? bad[0].e.message : "这张图片读不出来，请换一张") : "有 " + bad.length + " 张图片读不出来，没加上，请换一张", f);
+        });
       }
       f.onchange = function () { var fs = Array.prototype.slice.call(f.files || []); f.value = ""; add(fs); };
       // 站长 2026-11-16：电脑上截完图直接在这张工单的回复框里粘贴（Ctrl / ⌘ + V）就附上，不用先存到桌面再选文件；把图拖进这张卡也行
