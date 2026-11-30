@@ -87,7 +87,11 @@
   function syncBodyLock() {
     syncViewportMetrics();
     const cls = layoutClasses();
-    document.body.classList.toggle("ddz-locked-view", Boolean(cls && document.querySelector(".ddz-table")));
+    const lock = Boolean(cls && document.querySelector(".ddz-table"));
+    document.body.classList.toggle("ddz-locked-view", lock);
+    if (lock && (!document.activeElement || document.activeElement.tagName !== "INPUT")) {
+      try { window.scrollTo(0, 0); } catch (_) {}
+    }
   }
   function refreshLayoutClass() {
     syncViewportMetrics();
@@ -96,7 +100,11 @@
     const cls = layoutClasses();
     table.classList.toggle("ddz-land-native", cls.includes("ddz-land-native"));
     table.classList.toggle("ddz-land-rot", cls.includes("ddz-land-rot"));
-    document.body.classList.toggle("ddz-locked-view", Boolean(cls));
+    const lock = Boolean(cls);
+    document.body.classList.toggle("ddz-locked-view", lock);
+    if (lock && (!document.activeElement || document.activeElement.tagName !== "INPUT")) {
+      try { window.scrollTo(0, 0); } catch (_) {}
+    }
   }
   window.addEventListener("resize", refreshLayoutClass);
   window.addEventListener("orientationchange", () => {

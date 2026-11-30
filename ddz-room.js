@@ -747,6 +747,7 @@
     if (key === "set-token" && ["LGNS", "DAI", "AiLGNS"].includes(b.dataset.val)) {
       const prevDef = defaultStakeFor(r.token);
       r.token = b.dataset.val;
+      try { localStorage.setItem("ail.ddz.token", r.token); } catch (_) {}
       if (normalizeDigits(r.collateral) === prevDef) r.collateral = defaultStakeFor(r.token);
       r.walletBalance = ""; r.walletBalanceRaw = ""; r.note = ""; render(r); refreshBalance(r); return;
     }
@@ -832,11 +833,16 @@
         if (!document.querySelector(".ddz-table[data-phase]")) render(active);
         return;
       }
+      let savedTok = "DAI";
+      try {
+        const t = localStorage.getItem("ail.ddz.token");
+        if (["LGNS", "DAI", "AiLGNS"].includes(t)) savedTok = t;
+      } catch (_) {}
       const r = {
         view, credentials: restore(), state: null, lobby: null, serverOffline: false,
         hallTab: "match", draft: "", note: "", selection: new Set(), requests: new Set(),
         busy: false, reading: false, readingLobby: false,
-        token: "DAI", collateral: "10",
+        token: savedTok, collateral: defaultStakeFor(savedTok),
         provider: null, walletAddress: "", walletBalance: "", walletBalanceRaw: "",
         meta: null, showTracker: true
       };
