@@ -9,7 +9,7 @@ import { pushInbox } from "../../lib/inbox.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包），和工单后台同一个
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
 const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY)); // 后台只用工单口令（站长：只留一个口令）
-import { poolFunds, POOL, otcHi, heldSince, priceMilli, openRound, drawStart, prevDay, settle, guessesOf, sealedGuesses, liveGuesses, mergeMe, normG, allotOf, primaryName, tierOf, otcBonus, fmtP, decOf, scOf, MAX_GUESS, FIRST_DAY, poolNow, eligibility, quotaOn, quotaAdd, QUOTA_FROM, PER_NAME, OTC_MIN, PLAIN_MIN, feeBoard, cycleStart, showName, KING, KING_SPLIT, KING_CAP, kingsOf, kingOn, weekStart, bjDay, kingBudget, KING_IN, KING_IN_FROM, burnCheck, payState, payDue, needBurn, BURN_DAYS, cutoffAt, needCount, burnedCount, NAME_PRICE, DAILY_FROM, DAILY_PRIZE, DAILY_TOP, DAILY_COOL_DAYS } from "../../lib/oracle.js";
+import { poolFunds, POOL, otcHi, heldSince, priceMilli, openRound, drawStart, prevDay, settle, guessesOf, sealedGuesses, liveGuesses, mergeMe, normG, allotOf, primaryName, tierOf, otcBonus, fmtP, decOf, scOf, MAX_GUESS, FIRST_DAY, poolNow, eligibility, nmPokes, quotaOn, quotaAdd, QUOTA_FROM, PER_NAME, OTC_MIN, PLAIN_MIN, feeBoard, cycleStart, showName, KING, KING_SPLIT, KING_CAP, kingsOf, kingOn, weekStart, bjDay, kingBudget, KING_IN, KING_IN_FROM, burnCheck, payState, payDue, needBurn, BURN_DAYS, cutoffAt, needCount, burnedCount, NAME_PRICE, DAILY_FROM, DAILY_PRIZE, DAILY_TOP, DAILY_COOL_DAYS } from "../../lib/oracle.js";
 
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
@@ -129,11 +129,13 @@ export async function onRequestGet(ctx) {
   if (isAddr(a)) {
     try {
       const tm = u.searchParams.get("dbg") ? {} : null, tm0 = Date.now(); /* 带 dbg=1：把每一步花的毫秒数放进 me.ms（查慢在哪） */
+      try { for (const p of nmPokes(u.origin)) ctx.waitUntil(fetch(p).then((r) => r.text()).catch(() => {})); } catch (e) { /* 提醒不到不影响这次查询 */ }
       const el = await eligibility(kv, a, tm), name = el.name;
       if (tm) tm.elig = Date.now() - tm0;
       out.me = { a, name, gno: el.gno, vol: el.vol, reg: el.reg || 0, regNeed: PLAIN_MIN, gh: el.gh || 0, ghWait: el.ghWait || 0, ph: el.ph || 0, phWait: el.phWait || 0, pb: el.pb || 0, phNeed: PLAIN_MIN, pass: !!el.pass, ok: el.ok, q: el.q || null, need: OTC_MIN, cool: el.cool };
       if (round >= DAILY_FROM) { const dm = (await kv.get("or:dcool", "json")) || {}, dc = [dm[el.key] || "", dm[a] || ""].sort().pop(); out.me.dcool = dc >= round ? dc : ""; } /* 每日奖冷却到哪一轮（含）；照样能猜大奖 */
       if (out.kings) { const i = out.kings.all.findIndex((x) => x.a === a); out.me.king = i >= 0 ? { rank: i + 1, fee: out.kings.all[i].fee } : null; }
+      if (tm) tm.pre = Date.now() - tm0;
       try { // 📋 我的预测记录：今晚揭晓那一轮 + 往前 5 轮（客户 2026-11-14：封卷后页面只显示新一轮，下午填的找不到）；这块读不到不影响别的
         const days = []; for (let d0 = out.drawing.day, i = 0; i < 6 && d0 >= FIRST_DAY; i++, d0 = prevDay(d0)) days.push(d0);
         const keys = [...new Set([el.key, a].filter(Boolean))];
@@ -152,8 +154,9 @@ export async function onRequestGet(ctx) {
         const gtx = await kv.get("or:gtx:" + round + ":" + a, "json"); out.me && (out.me.chain = gtx || null);
         const lk = await kv.get("or:w:" + round + ":" + a); // 一个钱包一轮只认一个名字
         if (lk && lk !== el.key) out.me.lock = lk;
-        else if (name) { const h = await heldSince(u.origin, a, name, round); if (!h.ok) out.me.hold = h; }
+        else if (name) { const h = await heldSince(u.origin, a, name, round, kv); if (!h.ok) out.me.hold = h; }
       }
+      if (tm) { tm.okblk = Date.now() - tm0; out.me.ms = tm; }
       { // 🔥 我有没有等着销毁创世名才能领的奖（给预言家页 / 销毁页提示用）；中奖后已停赛，所以放在 el.ok 外面
         const mineAll = ((await kv.get("or:pay", "json")) || []).filter((x) => x.a === a), wait = mineAll.filter((x) => payState(x) === "wait");
         const sayDue = mineAll.filter((x) => needSay(x) && ["wait", "say", "review", "ready"].includes(payState(x))); // 📣 我还没到手的奖：要去 DeBox 宣告的
@@ -161,6 +164,7 @@ export async function onRequestGet(ctx) {
         if (wait.length) out.me.burnDue = wait.map((x) => ({ kind: x.kind, day: x.day, amt: x.amt, ail: x.ail || 0, due: payDue(x), need: needCount(x), bn: burnedCount(x), price: NAME_PRICE }));
         out.me.burnDays = BURN_DAYS;
       }
+      if (tm) tm.total = Date.now() - tm0;
     } catch (e) { out.me = { a, err: "读链失败" }; }
   }
   if (out.kings) delete out.kings.all;
@@ -277,7 +281,7 @@ export async function onRequestPost(ctx) {
   if (lk && lk !== el.key) return json({ error: "这个钱包本轮已经用 " + lk + " 预测过了。一个钱包每轮只认一个名字，换主名字不会多出次数" }, 400);
   // 防刷 ②：名字要在本轮开放前就在这个钱包里（刚注册的不受限；转进来 / 买来的要等下一轮）
   if (el.name) {
-    let h; try { h = await heldSince(new URL(ctx.request.url).origin, a, el.name, round); } catch (e) { h = { ok: true }; }
+    let h; try { h = await heldSince(new URL(ctx.request.url).origin, a, el.name, round, kv); } catch (e) { h = { ok: true }; }
     if (!h.ok) return json({ error: el.name + " 是本轮开放后才转进这个钱包的，要等下一轮才能用它预测（刚注册的名字不受此限）" }, 400);
   }
   const q = await quota(kv, a, el.name, round), have = new Set(mine.ps.map((x) => fmtP(x[0], round)));

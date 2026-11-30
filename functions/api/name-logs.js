@@ -46,12 +46,14 @@ export async function onRequestGet(ctx) {
   const from = startOf(a, t);
   if (!from) return new Response("bad", { status: 400 });
   if (!kv) return new Response("no kv", { status: 503 });
+  const poke = u.searchParams.get("poke") === "1"; // 只是来提醒「该往前补了」的（查资格的接口在后台叫）：照常补，但只回一个 ok，不回 7MB 正文
+  const tiny = () => new Response("ok", { headers: { "cache-control": "no-store" } });
   const cache = caches.default, base = "https://ailgns.dev/api/name-logs?a=" + a + "&t=" + t;
   const ck = new Request(base), sk = new Request(base + "&_keep=1"), lk = new Request(base + "&_lock=1");
   const key = "nmlogs:" + a + ":" + t.slice(2, 10);
   const resp = (body, age) => new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=" + age } });
   let hit = null; try { hit = await cache.match(ck); } catch (e) { hit = null; }
-  if (hit) return hit;
+  if (hit) return poke ? tiny() : hit;
   let old = null, busy = false;
   try { old = await cache.match(sk); } catch (e) { old = null; }
   try { busy = !!(await cache.match(lk)); } catch (e) { busy = false; }
@@ -73,21 +75,24 @@ export async function onRequestGet(ctx) {
     } catch (e) { /* 读链失败就先给旧快照，前端会自己补最新的块 */ }
     const kvDue = moved && Date.now() - (c.w || 0) > KV_EVERY; // w = 上次写进 KV 的时间
     if (kvDue) c.w = Date.now();
+    c.at = Date.now(); // 这一份是什么时候补的（lib/oracle.js 的 nmColo 只用补过不久的）
     const body = JSON.stringify(c);
     try { await Promise.all([cache.put(ck, resp(body, FRESH)), cache.put(sk, resp(body, KEEP))]); } catch (e) { /* 缓存放不上不影响这次回答 */ }
     if (kvDue) ctx.waitUntil(kv.put(key, body).catch(() => {}));
     return resp(body, FRESH);
   };
   if (old) { // 有垫底的：这次马上给它（对外只说能留 5 秒，免得中转和浏览器把旧的留很久）；没人在补就由我在后台补
+    if (busy && poke) return tiny();
     const text = await old.text();
     if (!busy) {
       await lock();
       let c0 = null; try { c0 = JSON.parse(text); } catch (e) { c0 = null; }
       if (c0 && Array.isArray(c0.l) && c0.to >= from - 1) ctx.waitUntil(build(c0).catch(() => {}));
     }
-    return resp(text, 5);
+    return poke ? tiny() : resp(text, 5);
   }
   await lock();
   const c = (await kv.get(key, "json")) || { to: from - 1, l: [] };
-  return build(c);
+  const fresh = await build(c);
+  return poke ? tiny() : fresh;
 }
