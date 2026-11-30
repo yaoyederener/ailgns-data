@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   // 站长 2026-11-23：「很多人烧了域名没有宣传」→ 烧完当场写明：这只是第一步，奖还没到手，还差第二步
-  var GS_NEXT = '<div class="gs-stp"><b>⚠️ 奖还没到手：这只是第一步</b><ol><li class="done">第一步：销毁名字 ✅ 已完成</li><li class="now">第二步：到 DeBox 的 AiLGNS 群里说一声自己中奖了，截个图或录一小段视频，到预言家页上传 👉 现在做这一步</li><li>第三步：团队看过后，机器人自动发奖</li></ol><a class="nm-go" href="#/oracle">👉 去做第二步：上传截图 / 视频</a></div>';
+  var GS_NEXT = '<div class="gs-stp"><b>⚠️ 奖还没到手：这只是第一步</b><ol><li class="done">第一步：销毁名字 ✅ 已完成</li><li class="now">第二步：到 DeBox 的 AiLGNS 群里说一声自己中奖了，再把我们的宣传海报发到你的 DeBox 朋友圈，把这条朋友圈截个图，到预言家页上传 👉 现在做这一步</li><li>第三步：团队看过后，机器人自动发奖</li></ol><a class="nm-go" href="#/oracle">👉 去做第二步：上传截图 / 视频</a></div>';
   try {
     var A = window.AIL; if (!A || !A.pages) return;
     var GENESIS = 10000;
@@ -130,7 +130,7 @@
             return nm.sendCalls(calls, say).then(function (ok) { if (ok) { done += grp.length; return; } return seqP(grp, function (id, i) { return nm.tx(nm.NAMES(), "0x23b872dd" + A.pad(acct) + A.pad(DEAD) + id, say, "🔥 销毁第 " + (gi * 50 + i + 1) + " / " + ids.length + " 个名字，请在钱包确认").then(function () { done++; }); }); }, function () { return seqP(grp, function (id) { return nm.tx(nm.NAMES(), "0x23b872dd" + A.pad(acct) + A.pad(DEAD) + id, say, "🔥 销毁名字，请在钱包确认").then(function () { done++; }); }); });
           }).then(function () { return done; });
         }).then(function (done) {
-          box.innerHTML = '<div class="gs-bdone"><b>✅ 已注册并销毁 ' + n(done) + ' 个名字</b><p>名字烧够后还有最后一步：到 DeBox 的 AiLGNS 群里说一声自己中奖了，截个图或录一小段视频，到<a href="#/oracle">预言家页</a>上传，团队看过后机器人把大奖 AiLGNS 发到这个钱包。</p>' + (done < K ? '<p class="muted">还差 ' + n(K - done) + ' 个没完成，再点一次销毁按钮继续。</p>' : "") + '<p><a href="#/scan/' + acct + '">📒 在账本里看这些销毁 ›</a></p></div>';
+          box.innerHTML = '<div class="gs-bdone"><b>✅ 已注册并销毁 ' + n(done) + ' 个名字</b><p>名字烧够后还有最后一步：到 DeBox 的 AiLGNS 群里说一声自己中奖了，再把我们的宣传海报发到你的 DeBox 朋友圈，把这条朋友圈截个图，到<a href="#/oracle">预言家页</a>上传，团队看过后机器人把大奖 AiLGNS 发到这个钱包。</p>' + (done < K ? '<p class="muted">还差 ' + n(K - done) + ' 个没完成，再点一次销毁按钮继续。</p>' : "") + '<p><a href="#/scan/' + acct + '">📒 在账本里看这些销毁 ›</a></p></div>';
           try { fetch("/api/hit?e=jpburn", { method: "POST" }); } catch (x) {}
           setTimeout(loadBurns, 5000); setTimeout(loadBurns, 60000);
         }).catch(function (e) { go.disabled = false; say(""); if (e && e.message !== "已取消") A.errTip((e && e.message) || "没完成，请重试", go); });

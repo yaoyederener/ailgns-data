@@ -70,8 +70,8 @@
   }
   function upBox(x, i, min) { // 发放记录里「要交凭证、还没通过」的那一行下面的上传块
     if (!x.say || x.say.ok || (x.st !== "wait" && x.st !== "say" && x.st !== "review")) return "";
-    var pst = x.say.has ? "" : '<span class="pst-only" hidden>，带上一张下面的宣传海报</span>'; // 🖼 站长 2026-11-28：让上榜的人发群里时带上我们的海报（没有海报时不显示，见 app.js posterBox）
-    var tail = (x.say.has ? "" : '<div class="pst-box" data-pst hidden></div>') + '<a class="wkb-upg" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 AiLGNS 群 ↗</a>' +
+    var pst = "，再把我们的宣传海报发到你的 DeBox 朋友圈，把这条朋友圈截个图传到这里"; // 🖼 站长 2026-11-30：说完还要在 DeBox 朋友圈发我们的海报，截这条朋友圈上传；没发海报的不发奖（以前是「发群里时带上一张」）
+    var tail = (x.say.has ? "" : '<p class="or-stp-warn">⚠️ 一定要在朋友圈发我们的海报：截图里看不到海报的，不发奖。</p><div class="pst-box" data-pst hidden></div><a class="wkb-upg" href="#/posters">🖼 下面没有海报？到宣传海报页去存</a>') + '<a class="wkb-upg" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 AiLGNS 群 ↗</a>' +
       '<label class="nm-go wkb-upb"><input type="file" class="wkb-upf" data-i="' + i + '" accept="image/*,video/*" multiple hidden>' + (x.say.has ? "🔁 重新上传截图 / 视频" : "📷 上传截图 / 视频") + "</label>" +
       '<p class="wkb-ups" data-i="' + i + '"></p><div class="or-say-nf" data-i="' + i + '" hidden></div></li>';
     // 📊 站长 2026-11-30 选方案 B：最上面一条进度，交完一眼看到「已收到」（样式和预言家领奖卡同一套 .or-prg）
@@ -81,11 +81,11 @@
       pi(++n, "截图", has ? "ok" : burnt ? "now" : "", has ? "已收到" : "还没收到") +
       pi(++n, "发奖", has && burnt ? "wait" : "", has ? (x.st === "review" ? "等团队看" : burnt ? "机器人发" : "名字烧够后发") : burnt || x.burn === false ? "传上来就发" : "前两步做完") + "</div>";
     if (x.burn === false) return '<li class="wkb-upl"><p>这笔不用销毁创世名，领奖一共两步。这一行是你的话，照着做：</p>' + bar + // 50 DAI 及以下（站长 2026-11-23）
-      '<ol class="wkb-stp"><li class="' + (x.say.has ? "done" : "now") + '">第一步：到 DeBox 的 AiLGNS 群里说一声自己上了周榜' + pst + "，把截图或视频传到这里" + (x.say.has ? " ✅ 已上传" : " 👉 现在做这一步") + "</li>" +
+      '<ol class="wkb-stp"><li class="' + (x.say.has ? "done" : "now") + '">第一步：到 DeBox 的 AiLGNS 群里说一声自己上了周榜' + pst + (x.say.has ? " ✅ 已上传" : " 👉 现在做这一步") + "</li>" +
       "<li>第二步：传上来机器人就自动发（看不清的，团队再看一眼）</li></ol>" + tail;
     return '<li class="wkb-upl"><p>这笔超过 ' + min + " DAI，领奖一共三步，三步都做完才发奖。这一行是你的话，照着做：</p>" + bar +
       '<ol class="wkb-stp"><li class="' + (x.st === "wait" ? "now" : "done") + '">第一步：销毁 1 枚创世名' + (x.st === "wait" ? " 👉 现在做这一步" : " ✅ 已完成") + "</li>" +
-      '<li class="' + (x.say.has ? "done" : x.st === "wait" ? "" : "now") + '">第二步：到 DeBox 的 AiLGNS 群里说一声自己上了周榜' + pst + "，把截图或视频传到这里" + (x.say.has ? " ✅ 已上传" : x.st === "wait" ? "" : " 👉 现在做这一步") + "</li>" +
+      '<li class="' + (x.say.has ? "done" : x.st === "wait" ? "" : "now") + '">第二步：到 DeBox 的 AiLGNS 群里说一声自己上了周榜' + pst + (x.say.has ? " ✅ 已上传" : x.st === "wait" ? "" : " 👉 现在做这一步") + "</li>" +
       "<li>第三步：传上来机器人就自动发（看不清的，团队再看一眼）</li></ol>" +
       (x.st === "wait" ? '<a class="nm-go wkb-upb" href="#/genesis">🔥 去销毁名字</a>' : "") + tail;
   }
@@ -112,7 +112,7 @@
     Array.prototype.forEach.call(root.querySelectorAll(".wkb-upf"), function (fi) {
       var idx = fi.getAttribute("data-i"), x = pays[Number(idx)];
       var say = function (t, bad) { var el = root.querySelector('.wkb-ups[data-i="' + idx + '"]'); if (el) { el.textContent = t; el.className = "wkb-ups" + (bad ? " bad" : bad === 0 ? " tip" : ""); } };
-      var HELP2 = "在 DeBox 群里说一声自己中奖了，团队看到会手动通过。";
+      var HELP2 = "在 DeBox 群里说一声自己中奖了、朋友圈发我们的海报，团队看到会手动通过。";
       var nf = root.querySelector('.or-say-nf[data-i="' + idx + '"]');
       var nfHide = function () { if (nf) { nf.hidden = true; nf.innerHTML = ""; } };
       var busy = false; // 这一行正在上传：别把正在传的当成「没交上去」

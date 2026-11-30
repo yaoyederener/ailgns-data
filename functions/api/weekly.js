@@ -58,7 +58,7 @@ export async function onRequestGet(ctx) {
       if (x.cyc !== "2026-11-16" || x.tx || x.forfeit || x.n2 || Number(x.amt || 0) > WK_SAY_MIN || x.ok || wkSayHas(x)) continue; /* 超过 100 的早就知道要上传 */
       x.n2 = now; touched = true;
       const due = new Date(payDue(x) + 8 * 3600e3).toISOString(), dueCn = "北京时间 " + Number(due.slice(5, 7)) + " 月 " + Number(due.slice(8, 10)) + " 日 " + due.slice(11, 16);
-      const how = "到 DeBox 的 AiLGNS 群里说一声自己上了周榜，把截图或视频传到周榜页「发放记录」里自己那一行";
+      const how = "到 DeBox 的 AiLGNS 群里说一声自己上了周榜，再把我们的宣传海报发到你的 DeBox 朋友圈，把这条朋友圈截图传到周榜页「发放记录」里自己那一行（没发海报的不发奖）";
       try { await pushInbox(kv, x.a, "sys", "🏆 OTC 手续费周榜 · 领奖规则调整\n你上周分到 " + x.amt + " DAI，还没领。" + (needBurn(x)
         ? "现在领奖多了一步：除了销毁 1 枚创世名，还要" + how + "。名字烧了、截图也传了，机器人就自动发。\n截止时间不变：" + dueCn + " 前没销毁创世名算放弃。"
         : "现在分到 " + WK_BURN_MIN + " DAI 及以下的不用销毁创世名了，改成：" + how + "，传上来机器人就自动发。\n截止时间不变：" + dueCn + " 前没上传算放弃。") + "\n⚠️ 领奖全程在网页上自助，官方不会私聊你，不会索要助记词、私钥。", "#/weekly"); } catch (e) { /* 通知失败不影响发奖 */ }

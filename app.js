@@ -1062,7 +1062,8 @@
     });
   }
   // 🖼 宣传海报（站长 2026-11-28：「让中奖的伙伴转发我们的 OTC 海报帮我们宣传，在领奖界面放几个我们的海报，让他们来发，截图」）
-  //   页面上放一个 <div data-pst hidden>，调 A.posterBox(容器) → 填一排海报：点开看大图 → 长按 / 下载 / 分享 → 发到 DeBox 群 → 截图回来上传。
+  //   页面上放一个 <div data-pst hidden>，调 A.posterBox(容器) → 填一排海报：点开看大图 → 长按 / 下载 / 分享 → 发到自己的 DeBox 朋友圈 → 截图回来上传。
+//   站长 2026-11-30：「在群里说中奖了之后，要去 DeBox 朋友圈发我们的海报，截这个图上传…否则不给奖励」——以前写的是「发群里时带上一张」，改成发朋友圈
   //   同一块里 class="pst-only" 的字（比如「带上一张海报」）有海报才显示。海报在后台 #/posters/admin 上传，接口 /api/posters。
   //   一张海报都没有（或读不到）时整块不出现，原来的领奖步骤照旧。预言家、周榜两个领奖页都用这一份（它们在不同的包里，所以放在主包）
   var pstList = null, pstAt = 0;
@@ -1073,9 +1074,9 @@
     return got.then(function (l) {
       if (!l.length) return l;
       Array.prototype.forEach.call(boxes, function (b) {
-        b.innerHTML = '<p class="pst-h">📣 发群里的时候，带上一张我们的海报，帮 AiLGNS OTC 宣传 👇</p><div class="pst-row">' + l.map(function (x, i) {
+        b.innerHTML = '<p class="pst-h">📣 选一张我们的海报，发到你的 DeBox 朋友圈 👇</p><div class="pst-row">' + l.map(function (x, i) {
           return '<button type="button" class="pst-it" data-pi="' + i + '"><img loading="lazy" src="/api/posters?img=' + encodeURIComponent(x.id) + '" alt="' + esc(x.title || "宣传海报") + '"><span>' + esc(x.title || "海报 " + (i + 1)) + "</span></button>";
-        }).join("") + '</div><p class="pst-tip">点海报看大图 → 存到相册 → 发到 DeBox 群（配一句你中了什么）→ 把发出去的那条截图，回到这里上传</p>';
+        }).join("") + '</div><p class="pst-tip">点海报看大图 → 存到相册（电脑点「下载海报」）→ 打开 DeBox 朋友圈，发一条带这张海报的动态，配一句你中了什么 → 把发出去的那条截个图，回到这里上传</p>';
         b.hidden = false;
         Array.prototype.forEach.call((b.parentNode || b).querySelectorAll(".pst-only"), function (s) { s.hidden = false; });
         Array.prototype.forEach.call(b.querySelectorAll("[data-pi]"), function (it) { it.onclick = function () { posterView(l[Number(it.getAttribute("data-pi"))]); }; });
