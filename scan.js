@@ -695,6 +695,9 @@
     var daiOut = outs.filter(function (m) { return m.sym === "DAI"; }).reduce(function (x, m) { return x + m.v; }, 0), coinOut = outs.filter(function (m) { return m.sym !== "DAI"; })[0], coinIn = ins.filter(function (m) { return m.sym !== "DAI"; })[0];
     var list = outs.map(function (m) { return fmtN(m.v, m.sym); }).join("、");
     if (coinIn && daiOut > 0) return { ico: "🛡️", text: "<b>买入 " + esc(coinIn.sym) + " 托底</b>，花 " + fmtN(daiOut, "DAI") + " 买到 " + fmtN(coinIn.v, coinIn.sym) };
+    // 用一键扫单 / 涡轮卖币、换回了 DAI：照实写成「一键扫单卖出」（一笔成交）。以前这里一律写成「挂单调节盘口，存入 … 到 OTC 托管合约」，
+    //   还归进不涉及成交的那一类，站长 2026-11-30 用涡轮把 0.01 AiLGNS 换成 8.47 DAI 后「OTC 交易查不到」
+    if ((C.sweep[to] || outs.some(function (m) { return C.sweep[m.other]; })) && ins.some(function (m) { return m.sym === "DAI"; })) return r;
     if (C.otc[to] || C.sweep[to] || outs.some(function (m) { return C.otc[m.other] || C.sweep[m.other]; })) {
       if (daiOut > 0) return { ico: "🛡️", text: "<b>挂买单托底</b>，存入 " + fmtN(daiOut, "DAI") + " 到 OTC 托管合约等人卖" };
       if (coinOut) return { ico: "⚖️", text: "<b>挂单调节盘口</b>，存入 " + fmtN(coinOut.v, coinOut.sym) + " 到 OTC 托管合约" };
