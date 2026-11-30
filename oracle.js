@@ -448,6 +448,28 @@
       return '<div class="orh-row"><span class="orh-d">' + dayCn(r.day) + '</span><b class="orh-p">' + r.ps.map(esc).join("、") + '</b><em class="orh-s">' + r.st + "</em></div>";
     }).join("") + "</div>";
   }
+  /* 🛟 2026-11-30（站长「先保证不要报错，再加速，稳定当先」）：往 /api/oracle 交东西统一走这里。
+     服务器忙的时候回的不是正常数据（502 / 504 的错误页），以前直接拿去解析，客户看到一句英文「The string did not match the expected pattern」
+     （11-30 晚后台「程序报错」里记到一条）；上链那种更糟：链上已经确认了，登记这一步却因为服务器一时没回话就丢了。
+     现在：没回正常数据就隔 3 秒再试，一共试 4 次；还不行，给一句看得懂的中文。
+     重试时服务器说「这些价格你已经预测过了」= 前一次其实已经登记上了，按成功算（服务器对同一个价格只记一次，重复交不会多扣次数）。 */
+  function postOracle(body) {
+    var tries = 0, again = false;
+    var once = function () {
+      tries++;
+      return fetch("/api/oracle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(function (r) {
+        return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) { j = null; } if (!j || typeof j !== "object") throw new Error("bad reply " + r.status); return j; });
+      }).then(function (j) {
+        if (j.error && again && /已经预测过了/.test(j.error)) return { ok: true, dup: true };
+        return j;
+      }, function () {
+        again = true; /* 这一次可能已经到了服务器，只是回话丢了 */
+        if (tries >= 4) return { error: "服务器这会儿有点忙，没回正常的数据。" + (body.action === "chain" ? "你的预测已经写在链上了：过一两分钟刷新页面，「我的预测」里没有的话，再用签名方式提交一次同样的价格（不花 Gas）。" : "请过几秒再点一次提交。") };
+        return new Promise(function (ok) { setTimeout(ok, 3000); }).then(once);
+      });
+    };
+    return once();
+  }
   function meBox0(d) {
     var me = d.me;
     /* 🎫 站长 2026-11-30：「以后参与的人需要注册一个普通域名，每个普通域名可以预测 5 次…创世域名永久参与，之前注册 5 个也永久参与」
@@ -750,7 +772,7 @@
       (eth ? Promise.resolve() : connect()).then(function () {
         return A.wallets.ask(eth, { method: "personal_sign", params: [utf8hex(dmText(txt, ts, account)), account] });
       }).then(function (sig) {
-        return fetch("/api/danmaku", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a: account, txt: txt, ts: ts, sig: sig }) }).then(function (r) { return r.json(); });
+        return fetch("/api/danmaku", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a: account, txt: txt, ts: ts, sig: sig }) }).then(function (r) { return r.json().catch(function () { return { error: "没发出去，服务器这会儿有点忙，过几秒再试" }; }); });
       }).then(function (j) {
         btn.disabled = false;
         if (j.error) throw new Error(j.error);
@@ -890,7 +912,7 @@
           .then(function (bal) { if (bal >= 0n && bal < 2000000000000000n) throw new Error("这个钱包里没有 DAI 付 Gas。提交预测要发一笔 0 元交易，Gas 约 0.001 DAI（Anubis 链的 Gas 就是 DAI）。先往这个钱包转一点 DAI（0.1 就够用很久），再回来点提交。"); })
           .then(function () { return A.wallets.ask(eth, { method: "eth_sendTransaction", params: [{ from: account, to: account, value: "0x0", data: hex }] }); })
           .then(function (hash) { st.textContent = "已上链，等待确认…"; return (A.wallet && A.wallet.waitOn ? A.wallet.waitOn("anubis", hash) : Promise.resolve()).then(function () { return hash; }); })
-          .then(function (hash) { st.textContent = "链上已确认，正在登记…"; return fetch("/api/oracle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "chain", tx: hash }) }).then(function (x) { return x.json(); }); });
+          .then(function (hash) { st.textContent = "链上已确认，正在登记…"; return postOracle({ action: "chain", tx: hash }); });
       };
       var sigGo = function () {
         st.textContent = "请在钱包里签名（只是签名，不扣钱、不花 Gas）…";
@@ -898,7 +920,7 @@
           return A.wallets.ask(eth, { method: "personal_sign", params: [utf8hex(guessText(day, raw, account)), account] });
         }).then(function (sig) {
           st.textContent = "正在提交…";
-          return fetch("/api/oracle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ a: account, ps: raw, day: day, sig: sig }) }).then(function (x) { return x.json(); });
+          return postOracle({ a: account, ps: raw, day: day, sig: sig });
         });
       };
       /* 上链没发出去（钱包没 DAI 付 Gas，或钱包拦下 / 点了取消）：原地给一个大按钮，同一个价格改用签名提交，不花 Gas（2026-11-14 站长点头先出预览） */
@@ -908,7 +930,7 @@
         (bySig ? sigGo() : chainGo()).then(function (j) {
           go.disabled = false;
           if (j.error) throw new Error(j.error);
-          st.textContent = "✅ 已提交" + (bySig || viaSig ? "（签名方式，不上链）" : "并写入链上") + "！" + dayCn(j.round) + " 晚上 9–10 点揭晓，10:05 前公布。";
+          st.textContent = "✅ 已提交" + (bySig || viaSig ? "（签名方式，不上链）" : "并写入链上") + "！" + dayCn(j.round || day) + " 晚上 9–10 点揭晓，10:05 前公布。";
           load(rid);
         }).catch(function (e) {
           var m = (e && e.message) || String(e);
@@ -931,7 +953,7 @@
         .then(function () { return A.wallet && A.wallet.switchTo ? A.wallet.switchTo(eth, "anubis") : null; })
         .then(function () { return A.wallets.ask(eth, { method: "eth_sendTransaction", params: [{ from: account, to: account, value: "0x0", data: hex }] }); })
         .then(function (hash) { st.textContent = "已提交，等待链上确认…"; return (A.wallet && A.wallet.waitOn ? A.wallet.waitOn("anubis", hash) : Promise.resolve()).then(function () { return hash; }); })
-        .then(function (hash) { return fetch("/api/oracle", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "chain", tx: hash }) }).then(function (r) { return r.json(); }).then(function (j) { if (j.error) throw new Error(j.error); return hash; }); })
+        .then(function (hash) { return postOracle({ action: "chain", tx: hash }).then(function (j) { if (j.error) throw new Error(j.error); return hash; }); })
         .then(function (hash) { st.textContent = "✅ 已写进链上，永久可查"; oc.outerHTML = '<span class="or-chain on">🔗 已写进链上存证 · <a href="#/scan/' + hash + '">在账本里看 ›</a></span>'; })
         .catch(function (e) { oc.disabled = false; st.textContent = ""; A.errTip(e && (e.message || e.reason) || String(e), oc); });
     };
