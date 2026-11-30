@@ -348,7 +348,9 @@ export async function onRequestPost(ctx) {
   const id = Number((await kv.get("tk:seq")) || "0") + 1;
   await kv.put("tk:seq", String(id));
   const t = { id, a, txt, n: imgs.length, t: Date.now(), st: "new", note: "" };
-  if (b.src === "inbox") t.src = "inbox";
+  // 💬「回复站内信」只认网站回复框发的：要带这个钱包的收件箱签名（回复框本来就带）。没签名的当普通工单，照常走 AI 分诊。
+  // 站长 2026-11-30（工单 #568–#570）：有人用两个从没用过的空钱包直接调接口发「【回复站内信】…」，绕过分诊、直接推到站长收件箱
+  if (b.src === "inbox" && sg === a) t.src = "inbox";
   const vip = reviewerOf(a); if (vip) t.vip = vip; // ⭐ 产品优化员：按地址认（站长定的规矩：不走 AI 分诊、不判无效、不自动答复、推站内信给站长亲审）。冒填的另有 nosig 提示
   if (urg) t.urg = Date.now(); // 🚨 加急（记下加急的时间）
   if (canUrg(a) && sg !== a) t.nosig = 1; // 填的是站长 / 产品优化员的地址，提交时却没有这个钱包的签名：可能是别人冒填的，不算本人提交的（后台不标「我」、不能删）
