@@ -6806,3 +6806,49 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
 .fm-fr li > .fm-dcs { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 1.15; letter-spacing: 2px; }
 .fm-fr li > small { grid-column: 2; grid-row: 3; margin-left: 0; justify-self: start; }
 .fm-fr li > button, .fm-fr li > .fm-wait { grid-column: 3; grid-row: 1 / span 3; }
+
+/* ===== Debox 发帖活动 #/debox（营销预览）===== */
+.dbx-page{max-width:940px;margin:0 auto;padding:8px 0 40px}
+.dbx-hero{position:relative;overflow:hidden;border-radius:22px;padding:28px 22px 22px;color:#fff;background:linear-gradient(135deg,#4b2fb0,#7b4fe0 55%,#b98af5);box-shadow:0 18px 45px #4b2fb033}
+.dbx-hero:after{content:"";position:absolute;right:-60px;top:-70px;width:220px;height:220px;border-radius:50%;background:#ffffff1f}
+.dbx-pill{display:inline-flex;align-items:center;gap:6px;font:700 11px/1.3 system-ui;padding:6px 10px;border-radius:999px;background:#ffffff26;border:1px solid #ffffff4d}
+.dbx-hero h1{margin:14px 0 8px;font-size:clamp(26px,5vw,36px);line-height:1.15;letter-spacing:-.5px}
+.dbx-hero p{margin:0;color:#f2eaff;font-size:15px;line-height:1.65;max-width:640px}
+.dbx-hero p b{color:#ffd98a;font-size:20px}
+.dbx-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.dbx-stats span{font:600 12px/1.2 system-ui;padding:8px 10px;border-radius:10px;background:#ffffff1a;border:1px solid #ffffff33}
+.dbx-stats b{font-size:16px;color:#ffd98a}
+.dbx-card{margin-top:14px}
+.dbx-card h2{font-size:19px;margin:0 0 8px}
+.dbx-muted{color:#7a7290;font-size:13px;line-height:1.6}
+.dbx-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.dbx-st{color:#b03a2e;font-size:12px}
+.dbx-addr{font:600 12px/1 ui-monospace,Menlo,monospace;padding:9px 10px;border-radius:9px;background:#f3efff;color:#4b2fb0;border:1px solid #ded4ff}
+.dbx-field{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.dbx-field label{font:600 12px/1.3 system-ui;color:#5b5373}
+.dbx-input{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border:1px solid #d8d0ee;border-radius:11px;font:500 14px/1.4 system-ui;background:#fff;color:#261f3d}
+.dbx-input:focus{outline:none;border-color:#7b4fe0;box-shadow:0 0 0 3px #7b4fe022}
+.dbx-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border:0;border-radius:11px;background:#5b36c9;color:#fff;font:700 14px/1.2 system-ui;cursor:pointer}
+.dbx-btn:hover{background:#4b2fb0}.dbx-btn:disabled{opacity:.45;cursor:default}
+.dbx-btn.ghost{background:#f3efff;color:#4b2fb0;border:1px solid #ded4ff}
+.dbx-btn.big{min-height:50px;padding:12px 22px;font-size:15px;margin-top:8px}
+.dbx-res-wrap{margin-top:14px}
+.dbx-res{border:1px solid #e4dcf6;border-radius:14px;padding:12px;background:#faf8ff}
+.dbx-res-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.dbx-tag{font:700 11px/1 system-ui;padding:5px 8px;border-radius:999px}
+.dbx-tag.on{background:#e5f7ea;color:#1f7a3a}.dbx-tag.off{background:#fdecea;color:#a02a1e}
+.dbx-chks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.dbx-chk{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid #eee8fa}
+.dbx-chk b{font-size:13px}.dbx-chk span{font-size:12px;color:#6e6686;line-height:1.5;word-break:break-word}
+.dbx-chk.ok b{color:#1f7a3a}.dbx-chk.bad b{color:#a02a1e}.dbx-chk.wait b{color:#9a6b00}
+.dbx-res-meta{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:9px;font:600 12px/1.4 system-ui;color:#5b5373}
+.dbx-manual{margin-top:9px;font-size:12px;color:#5b5373}.dbx-manual summary{cursor:pointer;font-weight:700}
+.dbx-manual ul{margin:6px 0 0;padding-left:18px;line-height:1.6}
+.dbx-rules{display:grid;gap:8px}
+.dbx-rules>div{display:grid;grid-template-columns:82px 1fr;gap:8px;padding:10px;border-radius:11px;background:#faf8ff;border:1px solid #eee8fa}
+.dbx-rules b{font-size:12px;color:#4b2fb0}.dbx-rules span{font-size:13px;line-height:1.65;color:#433b5c}
+.dbx-why ul{margin:8px 0;padding-left:18px;font-size:13px;line-height:1.7;color:#433b5c}
+.dbx-sent{margin-top:12px;padding:12px;border-radius:12px;background:#e9f8ee;border:1px solid #bfe6cb;color:#1f5a34;font-size:13px;line-height:1.6}
+.dbx-sent b{display:block;margin-bottom:3px}
+.dbx-foot{margin-top:10px}
+@media(max-width:520px){.dbx-hero{padding:22px 16px 18px;border-radius:18px}.dbx-rules>div{grid-template-columns:1fr;gap:2px}.dbx-card{padding:16px}}
