@@ -123,12 +123,17 @@
       }
     }
   }
-  async function readBalance(eth, meta, account, symbol) {
-    if (!eth || !configValid(meta) || !address(account) || !meta.tokens[symbol]) return "";
+  async function readBalanceInfo(eth, meta, account, symbol) {
+    if (!eth || !configValid(meta) || !address(account) || !meta.tokens[symbol]) return null;
     const asset = meta.tokens[symbol];
     const hex = await eth.request({method: "eth_call", params: [{to: asset.address, data: "0x70a08231" + word(account)}, "latest"]});
-    if (typeof hex !== "string" || !/^0x[\da-f]{64}$/i.test(hex)) return "";
-    return format(BigInt(hex).toString(), asset.decimals);
+    if (typeof hex !== "string" || !/^0x[\da-f]{64}$/i.test(hex)) return null;
+    const raw = BigInt(hex).toString();
+    return {raw, formatted: format(raw, asset.decimals), decimals: asset.decimals};
+  }
+  async function readBalance(eth, meta, account, symbol) {
+    const info = await readBalanceInfo(eth, meta, account, symbol);
+    return info ? info.formatted : "";
   }
   function seatTerms(meta, proof, intent, who, symbol, collateral) {
     if (!configValid(meta) || !proof || typeof proof.message !== "string" || !/^[0-9a-f]{32}$/.test(proof.nonce) ||
@@ -239,5 +244,5 @@
     notify("请确认锁定本局" + label + "本金。");
     await send("fund", f.escrow, "0xbf14c119" + room);
   }
-  window.DdzRoomWallet = {configValid, equalAddress, format, choose, owner, readBalance, signText, errText, seatTerms, fund};
+  window.DdzRoomWallet = {configValid, equalAddress, format, choose, owner, readBalance, readBalanceInfo, signText, errText, seatTerms, fund};
 })();

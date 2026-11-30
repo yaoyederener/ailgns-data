@@ -295,3 +295,49 @@ test("the public origin signs https into the wallet challenge and rejects foreig
   assert.equal((await challenge({Host: "ddz.example.test", Origin: "https://evil.example.test"})).status, 403);
   assert.equal((await challenge({Host: "evil.example.test", Origin: "https://ddz.example.test"})).status, 403);
 });
+
+test("live hall lists public waiting tables, auto-matches three wallets into escrow, and supports leaving before full", async t => {
+  const service = await localRoomService();
+  t.after(() => service.close());
+  async function matchWallet(w, token, collateral) {
+    const ch = await service.call("/testchain/seat-challenge", {match: true, token, collateral, address: w.address});
+    assert.match(ch.message, /^Intent: match$/m);
+    const signature = await chain.wallets.request(w.secret, {method: "personal_sign", params: [
+      hexlify(toUtf8Bytes(ch.message)), w.address
+    ]});
+    return service.call("/rooms/match", {address: w.address, token, collateral, nonce: ch.nonce, signature}, undefined, 201);
+  }
+  // Wallet 0 starts matching 10 DAI, then leaves -> disappears from /lobby.
+  const first = await matchWallet(wallets[0], "DAI", "10");
+  assert.equal(first.matched, false);
+  assert.equal(first.state.isPublic, true);
+  let lobby = await service.call("/lobby");
+  assert.equal(lobby.waitingTables.length, 1);
+  assert.equal(lobby.waitingTables[0].roomCode, first.roomCode);
+  assert.equal(lobby.tierCounts["DAI:10"], 1);
+  await service.call("/rooms/" + first.roomId + "/leave", {}, first.secret, 200);
+  lobby = await service.call("/lobby");
+  assert.equal(lobby.waitingTables.length, 0);
+
+  // Now all 3 wallets auto-match 10 DAI and get paired into one room, opening on-chain escrow automatically.
+  const s0 = await matchWallet(wallets[0], "DAI", "10");
+  assert.equal(s0.matched, false);
+  const s1 = await matchWallet(wallets[1], "DAI", "10");
+  assert.equal(s1.matched, true);
+  assert.equal(s1.roomId, s0.roomId);
+  lobby = await service.call("/lobby");
+  assert.equal(lobby.waitingTables.length, 1);
+  assert.equal(lobby.waitingTables[0].seats, 2);
+  assert.equal(lobby.tierCounts["DAI:10"], 2);
+  const s2 = await matchWallet(wallets[2], "DAI", "10");
+  assert.equal(s2.matched, true);
+  assert.equal(s2.roomId, s0.roomId);
+  assert.equal(s2.state.phase, "funding");
+  // Cannot leave once 3/3 matched and opening escrow.
+  await service.call("/rooms/" + s0.roomId + "/leave", {}, s0.secret, 409);
+  const synced = await service.call("/rooms/" + s0.roomId + "/sync", {}, s0.secret, 200);
+  assert.equal(synced.funding.status, "funding");
+  lobby = await service.call("/lobby");
+  assert.equal(lobby.waitingTables.length, 0);
+  assert.equal(lobby.activeTables >= 1, true);
+});
