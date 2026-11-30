@@ -28,13 +28,24 @@
   }
   function player(seat) { return (seat + 1) + " 号位"; }
   function inviteCode(r) { return r.state.roomCode || r.credentials.roomId; }
+  function isAnubis(r) { return Boolean(r.meta && r.meta.chainId === 6714); }
   function walletButtons(r) {
-    const selected = r.walletAddress ? '<span title="' + esc(r.walletAddress) + '">钱包 ' + esc(window.AIL.short(r.walletAddress)) + '</span>' : '';
-    return selected + '<button type="button" data-room="wallet"' + (r.busy ? ' disabled' : '') + '>连接浏览器钱包</button>' +
+    const selected = r.walletAddress ? '<span title="' + esc(r.walletAddress) + '">钱包 ' + esc(window.AIL.short(r.walletAddress)) +
+      (r.walletBalance ? ' · 余额 <b>' + esc(r.walletBalance) + ' ' + esc(r.token) + '</b>' : '') + '</span>' : '';
+    return selected + '<button type="button" data-room="wallet"' + (r.busy ? ' disabled' : '') + '>' + (r.walletAddress ? '更换钱包' : '连接钱包') + '</button>' +
       (r.meta && r.meta.sandboxWallet ? '<button type="button" data-room="sandbox"' + (r.busy ? ' disabled' : '') + '>使用测试钱包</button>' : '');
+  }
+  function explorerAddr(anubis, addr) {
+    return anubis ? '<a href="https://browser.anubispace.org/address/' + esc(addr) + '" target="_blank" rel="noopener"><code>' + esc(addr) + '</code></a>'
+      : '<code>' + esc(addr) + '</code>';
+  }
+  function explorerTx(anubis, hash) {
+    return anubis ? '<a href="https://browser.anubispace.org/tx/' + esc(hash) + '" target="_blank" rel="noopener"><code>' + esc(hash) + '</code></a>'
+      : '<code>' + esc(hash) + '</code>';
   }
   function fundingPanel(r) {
     const f = r.state && r.state.funding;
+    const anubis = (f && f.chainId === 6714) || isAnubis(r);
     if (f) {
       const statusText = {waiting:'等待三人入座',opening:'正在创建托管',funding:'等待锁定本金',locked:'三席本金已锁定',
         settling:'正在派彩',settled:'已派彩',refunding:'正在退款',refunded:'已退款',expired:'房间已到期'};
@@ -57,23 +68,25 @@
           f.receipt.payouts.map((value,i) => player(i) + ' ' + amt(value)).join(' · ') +
           '。运营手续费 ' + amt(f.receipt.fee) + '。</div>';
       }
-      if (f.txHash && /^0x[0-9a-f]{64}$/i.test(f.txHash)) receipt += '<details><summary>交易哈希</summary><code>' + esc(f.txHash) + '</code></details>';
+      if (f.txHash && /^0x[0-9a-f]{64}$/i.test(f.txHash)) receipt += '<details><summary>交易哈希</summary>' + explorerTx(anubis, f.txHash) + '</details>';
       const funded = [0,1,2].filter(i => (f.fundedMask & (1 << i)) !== 0).length;
-      const details = '<details><summary>座位和合约地址</summary>本席 <code>' + esc(seats[seat] || '') + '</code><br>测试代币 <code>' +
-        esc(f.tokenAddress) + '</code><br>托管合约 <code>' + esc(f.escrow) + '</code><br>运营账户 <code>' + esc(f.operator) + '</code></details>';
+      const details = '<details><summary>座位和合约地址</summary>本席 ' + explorerAddr(anubis, seats[seat] || '') +
+        '<br>' + (anubis ? '代币合约 ' : '测试代币 ') + explorerAddr(anubis, f.tokenAddress) +
+        '<br>托管合约 ' + explorerAddr(anubis, f.escrow) +
+        '<br>收款地址 ' + explorerAddr(anubis, f.operator) + '</details>';
       return '<section class="ddz-wallet ddz-room-payment" data-room-funding data-funding-status="' + esc(f.status) + '">' +
-        '<b>测试代币 · ' + esc(status) + '</b><div>' + parts.join(' · ') + '</div><div>已锁定 ' + funded + '/3</div>' +
+        '<b>' + (anubis ? 'Anubis 托管' : '测试代币') + ' · ' + esc(status) + '</b><div>' + parts.join(' · ') + '</div><div>已锁定 ' + funded + '/3</div>' +
         details + receipt + '<div class="ddz-wallet-actions">' + actions + '</div>' +
         (f.error ? '<div role="status">' + esc(f.error) + '</div>' : '') + '</section>';
     }
     if (!r.meta || r.credentials) return '';
-    let html = '<label>牌桌 <select data-room-mode><option value="practice"' + (r.mode === 'practice' ? ' selected' : '') +
-      '>普通练习</option><option value="token"' + (r.mode === 'token' ? ' selected' : '') + '>测试代币桌</option></select></label>';
+    let html = '<label>牌桌 <select data-room-mode><option value="token"' + (r.mode === 'token' ? ' selected' : '') +
+      '>' + (anubis ? 'Anubis 代币桌' : '测试代币桌') + '</option><option value="practice"' + (r.mode === 'practice' ? ' selected' : '') + '>普通练习</option></select></label>';
     if (r.mode === 'token') {
-      html += '<label>开房币种 <select data-room-token>' + Object.keys(r.meta.tokens).filter(sym => ['LGNS','DAI','AiLGNS'].includes(sym)).map(sym =>
+      html += '<label>开房币种 <select data-room-token>' + ['LGNS', 'DAI', 'AiLGNS'].filter(sym => r.meta.tokens && r.meta.tokens[sym]).map(sym =>
         '<option' + (r.token === sym ? ' selected' : '') + '>' + sym + '</option>').join('') + '</select></label>' +
         '<label>每人本金 <input data-room-collateral inputmode="numeric" maxlength="54" value="' + esc(r.collateral) + '"></label>' +
-        '<span>测试链 31337 · 测试代币无实际价值</span>' + walletButtons(r);
+        '<span>' + (anubis ? 'Anubis 链（6714）· 托管合约 ' + esc(window.AIL.short(r.meta.escrow)) : '测试链 31337 · 测试代币无实际价值') + '</span>' + walletButtons(r);
     }
     return '<section class="ddz-wallet"><div class="ddz-wallet-actions ddz-room-payment">' + html + '</div></section>';
   }
@@ -138,7 +151,7 @@
     }
     const app = document.getElementById('app');
     app.innerHTML = '<section class="ddz-table" data-phase="' + phase + '" data-seat="' + (state ? state.seat : '') +
-      '"><header class="ddz-top" style="flex-wrap:wrap"><div class="ddz-name"><div><small>三人联机练习房</small><h2>斗地主</h2></div></div>' +
+      '"><header class="ddz-top" style="flex-wrap:wrap"><div class="ddz-name"><div><small>' + (isAnubis(r) ? '三人联机 · Anubis 链结算' : '三人联机练习房') + '</small><h2>斗地主</h2></div></div>' +
       '<div class="ddz-settings" style="overflow-wrap:anywhere">' + settings + '</div></header>' + fundingPanel(r) + '<div class="ddz-stage">' + info + seats +
       '<div class="ddz-trick">' + center + '<span class="ddz-status" role="status" data-room-status>' + esc(status) + '</span></div></div>' +
       '<section class="ddz-dock">' + dock + '</section>' +
@@ -149,7 +162,7 @@
     table.onclick = e => onClick(r, e);
     table.onchange = e => {
       if (e.target.hasAttribute('data-room-mode')) { r.mode = e.target.value; r.note = ''; render(r); }
-      if (e.target.hasAttribute('data-room-token')) { r.token = e.target.value; render(r); }
+      if (e.target.hasAttribute('data-room-token')) { r.token = e.target.value; r.walletBalance = ''; render(r); refreshBalance(r); }
     };
     table.oninput = e => { if (e.target.hasAttribute('data-room-collateral')) r.collateral = e.target.value; };
     const form = table.querySelector('[data-room-form]');
@@ -161,7 +174,7 @@
   async function request(r, path, body, secret) {
     const controller = new AbortController();
     r.requests.add(controller);
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    const timeout = setTimeout(() => controller.abort(), path.endsWith('/sync') ? 30000 : 8000);
     const headers = {'Accept': 'application/json'};
     if (secret) headers.Authorization = 'Bearer ' + secret;
     if (body) headers['Content-Type'] = 'application/json';
@@ -232,18 +245,18 @@
         const min = r.token === 'LGNS' ? 10n : 1n;
         if (create && (!/^[1-9]\d{0,53}$/.test(r.collateral) || BigInt(r.collateral) < min)) throw new Error('请输入不少于底分的整数本金。');
         const provider = r.provider;
-        if (!provider || !r.meta) throw new Error('请连接测试链钱包。');
-        const who = await wallet.owner(provider, false);
+        if (!provider || !r.meta) throw new Error(isAnubis(r) ? '请先连接 Anubis 钱包。' : '请连接测试链钱包。');
+        const who = await wallet.owner(provider, false, r.meta);
         if (active !== r || !wallet.equalAddress(who, r.walletAddress)) throw new Error('钱包已更换，请重新连接。');
         body = create ? {address:who, token:r.token, collateral:r.collateral} : {address:who};
         const proof = await request(r, '/testchain/seat-challenge', create ? body : Object.assign({roomId:id}, body));
         const terms = wallet.seatTerms(r.meta, proof, create ? 'create' : 'join ' + id, who, create ? r.token : null, r.collateral);
-        if (active !== r || !wallet.equalAddress(await wallet.owner(provider, false), who)) throw new Error('座位签名请求无效，请重试。');
+        if (active !== r || !wallet.equalAddress(await wallet.owner(provider, false, r.meta), who)) throw new Error('座位签名请求无效，请重试。');
         if (active !== r) return;
-        r.note = '请签名确认入座，每席测试本金 ' + terms + '。'; render(r);
+        r.note = '请签名确认入座，每席' + (isAnubis(r) ? '' : '测试') + '本金 ' + terms + '。'; render(r);
         const payload = Array.from(new TextEncoder().encode(proof.message), b => b.toString(16).padStart(2,'0')).join('');
         const signature = await provider.request({method:'personal_sign', params:['0x' + payload, who]});
-        if (active !== r || !wallet.equalAddress(await wallet.owner(provider, false), who)) throw new Error('钱包已更换，请重新入座。');
+        if (active !== r || !wallet.equalAddress(await wallet.owner(provider, false, r.meta), who)) throw new Error('钱包已更换，请重新入座。');
         Object.assign(body, {nonce:proof.nonce,signature});
         r.note = '';
       }
@@ -272,21 +285,32 @@
       if (active === r) { pollLater(r); poll(r); }
     }
   }
+  function refreshBalance(r) {
+    if (!r.provider || !r.walletAddress || !r.meta || !wallet.readBalance) return;
+    const sym = r.token, who = r.walletAddress, eth = r.provider;
+    wallet.readBalance(eth, r.meta, who, sym).then(bal => {
+      if (active === r && r.provider === eth && r.walletAddress === who && r.token === sym) {
+        r.walletBalance = bal;
+        render(r);
+      }
+    }).catch(() => {});
+  }
   async function connect(r, sandbox) {
     if (r.busy || !r.meta) return;
     r.busy = true; r.note = ''; render(r);
     try {
       const eth = await wallet.choose(r.meta, sandbox);
       if (active !== r) return;
-      const who = await wallet.owner(eth, true);
+      const who = await wallet.owner(eth, true, r.meta);
       if (active !== r) return;
       if (r.unbind) r.unbind();
-      r.provider = eth; r.walletAddress = who;
+      r.provider = eth; r.walletAddress = who; r.walletBalance = '';
+      refreshBalance(r);
       const changed = () => {
         if (active !== r || r.provider !== eth) return;
-        r.provider = null; r.walletAddress = '';
+        r.provider = null; r.walletAddress = ''; r.walletBalance = '';
         if (r.unbind) r.unbind();
-        r.note = '钱包账户或网络已切换，请重新连接测试链。'; render(r);
+        r.note = isAnubis(r) ? '钱包账户或网络已切换，请重新连接钱包。' : '钱包账户或网络已切换，请重新连接测试链。'; render(r);
       };
       if (eth.on) {
         const events = ['accountsChanged','chainChanged','disconnect'];
@@ -316,7 +340,7 @@
       if (active !== r) return;
       await sync(r);
       r.note = '';
-    } catch (e) { if (active === r) r.note = e.message || '本局测试交易未完成。'; }
+    } catch (e) { if (active === r) r.note = e.message || (isAnubis(r) ? '本局链上交易未完成。' : '本局测试交易未完成。'); }
     finally { r.busy = false; render(r); pollLater(r); }
   }
   function onClick(r, e) {
@@ -375,12 +399,16 @@
         if (!document.querySelector('.ddz-table[data-phase]')) render(active);
         return;
       }
-      const r = {view, credentials: restore(), state:null, draft:'', note:'', selection:new Set(), requests:new Set(), busy:false, reading:false, mode:'practice', token:'LGNS', collateral:'100', provider:null, walletAddress:'', meta:null};
+      const r = {view, credentials: restore(), state:null, draft:'', note:'', selection:new Set(), requests:new Set(), busy:false, reading:false, mode:'practice', token:'LGNS', collateral:'100', provider:null, walletAddress:'', walletBalance:'', meta:null};
       active = r;
       render(r); if (r.credentials) poll(r);
       request(r, '/testchain', null).then(meta => {
-        if (active === r && wallet.configValid(meta)) { r.meta = meta; render(r); }
-      }).catch(() => { /* Ordinary practice servers do not have a local token network. */ });
+        if (active === r && wallet.configValid(meta)) {
+          r.meta = meta;
+          if (meta.chainId === 6714) r.mode = 'token';
+          render(r);
+        }
+      }).catch(() => { /* Ordinary practice servers do not have a chain network. */ });
     },
     leave
   };

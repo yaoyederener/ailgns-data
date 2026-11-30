@@ -8,7 +8,8 @@ const terminal = new Set(["settled", "refunded", "expired"]);
 export function finishedFunding(funding) { return terminal.has(funding.status); }
 
 export function openRoomStore(stateDir, metadata) {
-  if (!stateDir || Number(metadata?.chainId) !== 31337) throw new Error("测试资金房间需要专用数据目录和 31337 本地链。");
+  const chainId = Number(metadata?.chainId);
+  if (!stateDir || ![31337, 6714].includes(chainId)) throw new Error("资金房间需要专用数据目录和受支持的链（Anubis 6714 或本地测试链 31337）。");
   mkdirSync(stateDir, {recursive: true, mode: 0o700});
   const { DatabaseSync } = require("node:sqlite");
   const dbPath = path.join(stateDir, "rooms.sqlite");

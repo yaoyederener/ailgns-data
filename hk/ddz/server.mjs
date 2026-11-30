@@ -197,7 +197,7 @@ function checkedAddress(address) {
   return address.toLowerCase();
 }
 function fundingTerms(chain, token, collateral) {
-  if (!["LGNS","DAI","AiLGNS"].includes(token) || !chain.metadata.tokens[token]) fail(400, "请选择测试代币。");
+  if (!["LGNS","DAI","AiLGNS"].includes(token) || !chain.metadata.tokens[token]) fail(400, "请选择代币。");
   const asset = chain.metadata.tokens[token], minimum = token === "LGNS" ? 10n : 1n;
   if (typeof collateral !== "string" || !/^[1-9][0-9]{0,60}$/.test(collateral)) fail(400, "每席限额须为正整数。");
   const scale = 10n ** BigInt(asset.decimals);
@@ -292,9 +292,11 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
     let f;
     if (reference) {
       f = room?.funding;
-      if (!f) fail(404, "测试资金房间不存在。");
+      if (!f) fail(404, "代币资金房间不存在。");
     } else { f = fundingTerms(chain, body.token, body.collateral); }
-    return ["AiLGNS DDZ local test seat", "Origin: " + origin, "Chain: 31337", "Escrow: " + f.escrow,
+    const chainId = Number(chain.metadata.chainId);
+    const title = chainId === 6714 ? "AiLGNS DDZ Anubis seat" : "AiLGNS DDZ local test seat";
+    return [title, "Origin: " + origin, "Chain: " + chainId, "Escrow: " + f.escrow,
       "Intent: " + (reference ? "join " + reference : "create"), "Wallet: " + address,
       "Token: " + f.token + " " + f.tokenAddress, "Maximum loss (base units): " + f.collateral].join("\n");
   }
@@ -316,9 +318,9 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
     if (chain && ["/testchain/demo", "/testchain/rpc", "/testchain/sandbox-wallet.js"].includes(req.url) &&
         await chain.handleRequest?.(req, res)) return;
     if (servePreview(req, res)) return;
-    if (chain && req.method === "GET" && req.url === "/testchain")
+    if (chain && req.method === "GET" && (req.url === "/testchain" || req.url === "/chain"))
       return send(res, 200, publicSites.length ? {...chain.metadata, publicOrigins: publicSites.map(site => site.origin)} : chain.metadata);
-    if (chain && req.method === "POST" && req.url === "/testchain/seat-challenge") {
+    if (chain && req.method === "POST" && (req.url === "/testchain/seat-challenge" || req.url === "/chain/seat-challenge")) {
       limit(req, "challenge", 60, 10 * 60_000);
       const body = await readBody(req), joining = Object.hasOwn(body, "roomId");
       onlyFields(body, joining ? ["roomId","address"] : ["token","collateral","address"]);
@@ -372,7 +374,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
             // Local EVM time may be ahead of wall time after a refund drill.
             let clock;
             try { clock = (await chain.status(id)).now; }
-            catch { fail(503, "暂时无法确认测试链时间，请重新加入。"); }
+            catch { fail(503, "暂时无法确认链上时间，请重新加入。"); }
             f.status = "opening";
             f.deadline = Math.max(Math.floor(Date.now() / 1000), Number(clock || 0)) + roundSeconds;
           }
@@ -414,7 +416,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
     }
     return send(res, 200, snapshot(load(id), seat));
   }
-  const server = http.createServer({ maxHeaderSize: 8192, headersTimeout: 6000, requestTimeout: 12000 }, (req, res) => {
+  const server = http.createServer({ maxHeaderSize: 8192, headersTimeout: 6000, requestTimeout: 35000 }, (req, res) => {
     handle(req, res).catch(err => {
       if (!res.destroyed && !res.headersSent) {
         send(res, err instanceof RequestError ? err.status : 500, { error: err instanceof RequestError ? err.message : "房间服务异常。" });
