@@ -8,7 +8,7 @@
     (function () {
       var h = String(location.hostname || "").toLowerCase().replace(/\.+$/, ""); // 2026-11-26：有的浏览器把网址写成 ailgns.dev.（末尾多一个点，是合法写法），以前被当成仿冒站弹红色警告；比对前先去掉末尾的点
       var mine = /^(.+\.)?(ailgns\.dev|ailgnsotc\.(com|net|org|cc|xyz)|ailgns-data\.pages\.dev)$/.test(h);
-      var local = h === "" || h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /\.(localhost|test)$/.test(h);
+      var local = h === "" || h === "localhost" || h === "127.0.0.1" || h === "[::1]" || /\.(localhost|test)$/.test(h) || h === "140.235.99.27"; // 140.235.99.27 = 本站香港中转机（ailgns.dev 解析到的就是它），直接用 IP 打开的不算仿冒（2026-11-30 错误日志）
       if (mine || local) return;
       try { var b = JSON.stringify({ p: "host-check", m: "仿冒域名：" + location.protocol + "//" + location.host, ua: navigator.userAgent, v: "" }); if (!(navigator.sendBeacon && navigator.sendBeacon("https://ailgns.dev/api/err", b))) fetch("https://ailgns.dev/api/err", { method: "POST", body: b, mode: "no-cors", keepalive: true }).catch(function () {}); } catch (e) {}
       var show = function () {
@@ -799,7 +799,7 @@
   var OQ = { otc: "otc", lp: "otc", flows: "otc", lend: "loan", rank: "other", wallet: "other", team: "other" }, oqCtl = null;
   function orderBar(tab) {
     var host = document.getElementById("oq");
-    if (!host) { host = document.createElement("div"); host.id = "oq"; host.className = "wrap"; var app = document.getElementById("app"); app.parentNode.insertBefore(host, app); }
+    if (!host) { var app = document.getElementById("app"); if (!app || !app.parentNode) return; /* 页面主体还不在（11-29 错误日志：reading 'parentNode'，域名页）：这次不插，下次换页再插 */ host = document.createElement("div"); host.id = "oq"; host.className = "wrap"; app.parentNode.insertBefore(host, app); }
     var c = OQ[tab];
     if (/^#\/otc\/(swap|markets)/.test(location.hash)) c = null; // 闪兑页不要「查我的订单」（站长 2026-11-15）；全部市场页也不要（站长 2026-11-26：「查我的订单去掉」）
     host.hidden = !c || !window.AIL.orderQuery;

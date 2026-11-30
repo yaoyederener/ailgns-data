@@ -154,7 +154,8 @@
   }
   function params() {
     var g = function (i) { return document.getElementById(i); };
-    var which = g("lp-which").value; if (which === "auto") which = side.side === "sell" ? "sell" : side.side === "buy" ? "buy" : "both";
+    var we = g("lp-which"); if (!we) return null; // 表单已经不在页面上（换了页面后刷新还在跑，11-24 错误日志：g("lp-which").value）
+    var which = we.value; if (which === "auto") which = side.side === "sell" ? "sell" : side.side === "buy" ? "buy" : "both";
     return { which: which, mid: Number(g("lp-mid").value) || 0, amt: Number(g("lp-amt").value) || 0, n: Number(g("lp-n").value) || 5, sp: Number(g("lp-sp").value) || 0, step: Number(g("lp-step").value) || 0, dur: Number(g("lp-dur").value) };
   }
   // 价格阶梯：买单往下铺、卖单往上铺；每档金额 = 总资金 ÷ 边数 ÷ 档数
@@ -182,7 +183,7 @@
     return "买单价格太低：最低一张 " + f(lo, PD) + "，本站买单最低出价是 " + f(ok, PD) + "（低于它，卖家卖给你还不如去官方 DEX 卖，本站不让挂）。请把中间价调高、把价差调小，或者只铺卖单。";
   }
   function preview() {
-    var p = params(), el = document.getElementById("lp-prev"), sum = document.getElementById("lp-sum"); if (!el) return;
+    var p = params(), el = document.getElementById("lp-prev"), sum = document.getElementById("lp-sum"); if (!p || !el) return;
     if (!p.mid || !p.amt || !p.sp) { el.innerHTML = ""; if (sum) sum.textContent = !p.amt ? "先填金额" : "正在读盘口价格…"; return; }
     if (sum) { // 一键做市的大白话总结（站长 2026-11-09 晚）
       var rs = ladder(p), lo = Math.min.apply(null, rs.map(function (r) { return r.px; })), hi = Math.max.apply(null, rs.map(function (r) { return r.px; }));
@@ -231,7 +232,7 @@
     }, function () { return false; });
   }
   function place() {
-    var p = params(), go = document.getElementById("lp-go"), st = document.getElementById("lp-st"), say = function (t) { st.textContent = t; };
+    var p = params(), go = document.getElementById("lp-go"), st = document.getElementById("lp-st"), say = function (t) { st.textContent = t; }; if (!p || !st) return;
     var ce = document.getElementById("lp-cnt"), appr = 0, total = 0, step = 0, at = "连接钱包"; /* at：做到哪一步了，报错说不清原因时告诉客户卡在哪 */
     function cnt(h) { if (!ce) return; ce.hidden = false; ce.innerHTML = h; }
     if (!p.mid || !p.amt || !p.sp) return A.errTip("先填中间价、总资金、价差", go);

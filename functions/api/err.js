@@ -2,12 +2,15 @@
 // 不算程序错的噪音，新报的不存，旧的也不显示：客户网络断了或请求被掐断、无头浏览器（爬虫、检测机器人）、
 // 看不到内容的外来脚本（Script error. @:0、UC 浏览器塞的脚本）、浏览器排版提示、钱包自己回的话（拒绝、弹窗没处理、连不上、不认链参数，页面上已有中文提示）、已经停掉的排查记录（oq-empty）
 import { clientIp } from "../../lib/clientip.js";
-const NOISE = /Load failed|Failed to fetch|NetworkError|network error|aborted|^Script error\.?( @:\d+)?$|ResizeObserver loop|ucbrowser_script|user reject|already pending|Failed to connect to MetaMask|Invalid custom network|Java bridge|failed to connect to [\w.-]+\/|gas ?limit is too low|gas\\?"? is missing|No EVM wallet|already in progress|Unexpected end of script|Unexpected EOF|Unexpected end of input|Transaction status unknown|gas price below minimum|gas tip cap|in-flight transaction limit|^\s*Transaction failed\.?\s*$|No bridge available|Network request failed|LIDNotify|err-probe|replacement transaction underpriced|transaction underpriced|nonce too low|already known|is not valid JSON|JSON Parse error|^rejected$|(Write|Read) permission denied|Atomic not supported|^i\d+ probe$|^The object (does not support the operation or argument|is in an invalid state)\.?$|^oq-empty trusted=true|^Close window$|^probe-|^webkit is not defined$/i;
+const NOISE = /originTronWeb|okxInternalJSBridge|Cannot redefine property: ethereum|there is a pending request|^probe$|The string did not match the expected pattern|^The operation is not supported\.?$|仿冒域名：https?:\/\/140\.235\.99\.27|Load failed|Failed to fetch|NetworkError|network error|aborted|^Script error\.?( @:\d+)?$|ResizeObserver loop|ucbrowser_script|user reject|already pending|Failed to connect to MetaMask|Invalid custom network|Java bridge|failed to connect to [\w.-]+\/|gas ?limit is too low|gas\\?"? is missing|No EVM wallet|already in progress|Unexpected end of script|Unexpected EOF|Unexpected end of input|Transaction status unknown|gas price below minimum|gas tip cap|in-flight transaction limit|^\s*Transaction failed\.?\s*$|No bridge available|Network request failed|LIDNotify|err-probe|replacement transaction underpriced|transaction underpriced|nonce too low|already known|is not valid JSON|JSON Parse error|^rejected$|(Write|Read) permission denied|Atomic not supported|^i\d+ probe$|^The object (does not support the operation or argument|is in an invalid state)\.?$|^oq-empty trusted=true|^Close window$|^probe-|^webkit is not defined$/i;
 const noise = (m, ua) => NOISE.test(String(m || "")) || /HeadlessChrome/.test(String(ua || ""));
 // 2026-11-15 19:15（北京时间）站长登录后台后把 22 条报错整体过了一遍：真 bug 已修（直推名单写空元素、静默连钱包、农场充值弹窗、缺 gas 重发），钱包/网络噪音已滤。这之前的旧记录不再显示；之后再犯的会重新出现
 // 2026-11-19 11:17（北京时间）站长让扫一遍：6 条里 3 条真报错（OTC 撮合按钮、域名挂单下拉、钱包塞的 webkit）11-17 已修，之后两天没再报；另 3 条是噪音（接口探测 2 条、钱包扩展的 Close window），已加进噪音名单
-// （上一次是 2026-11-15 19:15）
-const SWEPT = 1795058267000;
+// 2026-11-30 23:23（北京时间）站长让扫一遍：31 条里 2 条真报错已修（域名页「查我的订单」条找不到页面主体、OTC 做市表单换页后还被读取），3 条以前就修了、之后没再报（农场充值弹窗 ×2、苹果手机拖结构图）；
+//   其余 26 条不是本站代码的错，已加进噪音名单：钱包 App 自己塞进页面的代码报错 20 条（TronLink / Bitget 的 originTronWeb、OKX 的 okxInternalJSBridge、钱包扩展抢 ethereum、钱包「还有请求没处理完」），
+//   苹果浏览器：视频格式放不了 2 条、接口回的是网页不是数据（香港中转超时时回的错误页）1 条，测试探测 1 条，「仿冒域名」误报 2 条（ailgns.dev. 末尾多一个点 11-26 已放行；140.235.99.27 是本站香港中转机，这次放行）
+// （上一次是 2026-11-19 11:17）
+const SWEPT = 1796052213690;
 export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV; if (!kv) return new Response("ok");
   let b; try { b = JSON.parse(await ctx.request.text()); } catch (e) { return new Response("ok"); }
