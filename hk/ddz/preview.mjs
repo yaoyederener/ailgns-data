@@ -31,7 +31,7 @@ async function serveFile(req, res, name) {
       "Content-Type": types[extname(name)],
       "Content-Length": file.size,
       "Cache-Control": "no-store",
-      "Content-Security-Policy": "default-src 'self'; connect-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+      "Content-Security-Policy": "default-src 'self'; connect-src 'self' https://rpc.anubispace.org https://rpc2.anubispace.org https://rpc3.anubispace.org https://ailgnsotc.cc; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'",
       "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer"
     });

@@ -254,12 +254,12 @@
     fetch("/testchain", {headers: {Accept: "application/json"}, cache: "no-store", credentials: "omit"})
       .then(response => response.ok ? response.json() : null)
       .then(meta => {
-        if (!meta || meta.chainId !== 31337) return;
+        if (!meta || (meta.chainId !== 6714 && meta.chainId !== 31337)) return;
         roomReady = true;
         if (location.hash === "#/ddz/room" && window.AIL.pages.ddz) window.AIL.pages.ddz();
         else if (location.hash === "#/ddz" && document.querySelector(".ddz-table")) render();
       })
-      .catch(() => { /* 普通静态站没有测试链，保持单机试玩。 */ });
+      .catch(() => { /* 普通静态站没有联机链，保持单机试玩。 */ });
   }
   function stopPractice() {
     clearTimeout(timer);

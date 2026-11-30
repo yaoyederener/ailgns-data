@@ -126,3 +126,11 @@ DAI 和手续费收款地址同上表。2026-11-02 核对：两份合约的链�
 - 编译：solc 0.8.24，optimizer 200，evm paris；源码 `AilgnsSweepRouter.sol`，标准输入 `AilgnsSweepRouter.standard-input.json`；无构造参数、无管理员、不能升级
 - 只认 AiLGNS / LGNS / gLGNS 三个 OTC 托管合约；只从调用者钱包取钱，同一笔交易里结清，合约不留钱
 - 本地测试：`test/test_router.py`（15 项）；部署后链上模拟三个市场各吃一张单，结果正确
+
+## 斗地主托管结算合约 DdzEscrow（Anubis，2026-11-30）
+- 合约地址（Anubis 链，链 ID 6714）：`0x531cB6E05654082757A7A32A7822Ff2C6F9f57B2`，部署区块 `20441858`，部署交易 `0x1d27311b78f1324173ee3b4710588820984245c6d6d622ae885848c9333ea5af`
+- 编译：solc `0.8.30+commit.73712a01`，优化开启 200 runs，EVM 版本 `paris`；源码 [`DdzEscrow.sol`](DdzEscrow.sol)，标准输入 [`DdzEscrow.standard-input.json`](DdzEscrow.standard-input.json)，编译产物 [`DdzEscrow.json`](DdzEscrow.json)
+- 构造参数：
+  - `operator_`（2% 净赢抽水收款地址）：`0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6`
+  - `tokens`（允许代币白名单）：DAI `0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14`（18 位）、LGNS `0x4d1d808a081fdac440703b3765fc61f8028c06b8`（9 位）、AiLGNS `0x256edb652db43e721ec6a12b6b51b6967d3bb8cb`（18 位）
+- 裁判钱包 `referee`：`0x6B517c681dCd041607E7A4B693E98Ab6ef1cAc35`（部署者写入 immutable；仅能调用 `open` / `settle`，无法将玩家托管本金转给自己；到期后任何人皆可调用 `refund` 原路全额退回已锁定本金）
