@@ -6236,8 +6236,8 @@ body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,#cb) {di
   box-shadow:-2px 4px 10px rgba(0,0,0,.35),inset 0 3px 0 #ff9f1a,inset 0 0 10px rgba(255,180,40,.22);
 }
 .ddz-bomb-mark {
-  position:absolute; right:4px; top:4px; z-index:2; padding:1px 4px; border-radius:4px;
-  background:linear-gradient(135deg,#ff3b24,#ff9d00); color:#fff; font:900 10px/1.1 system-ui;
+  position:absolute; left:4px; bottom:4px; z-index:2; padding:1px 4px; border-radius:4px;
+  background:linear-gradient(135deg,#ff3b24,#ff9d00); color:#fff; font:900 9px/1.1 system-ui;
   box-shadow:0 1px 4px rgba(255,60,20,.55);
 }
 .ddz-corner {position:absolute;left:6px;top:6px;z-index:1;flex-direction:column;line-height:1}
@@ -6577,16 +6577,16 @@ body.ddz-locked-view {overflow:hidden !important;height:100dvh !important;oversc
   80%{transform:translate(calc(-50% + 4px),calc(-50% - 2px)) rotate(90deg)}
 }
 :is(.ddz-land-native,.ddz-land-rot) .ddz-top {
-  flex:0 0 auto; padding:4px 10px !important; gap:6px !important; flex-wrap:nowrap !important;
+  flex:0 0 auto; padding:4px 8px !important; gap:6px !important; flex-wrap:nowrap !important;
 }
 :is(.ddz-land-native,.ddz-land-rot) .ddz-name small {display:none !important}
-:is(.ddz-land-native,.ddz-land-rot) .ddz-menu {width:28px;height:28px;font-size:16px;border-radius:7px}
-:is(.ddz-land-native,.ddz-land-rot) .ddz-name h2 {font-size:15px !important;margin:0}
-:is(.ddz-land-native,.ddz-land-rot) .ddz-bomb-tag {font-size:9px;padding:1px 6px}
-:is(.ddz-land-native,.ddz-land-rot) .ddz-settings {gap:4px !important;flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none}
-:is(.ddz-land-native,.ddz-land-rot) .ddz-settings button {min-height:26px !important;padding:3px 8px !important;font-size:11px !important;white-space:nowrap}
-:is(.ddz-land-native,.ddz-land-rot) .ddz-token-pills {padding:2px;gap:2px}
-:is(.ddz-land-native,.ddz-land-rot) .ddz-pill {min-height:22px;padding:2px 8px;font-size:11px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-menu {width:26px;height:26px;font-size:15px;border-radius:7px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-name h2 {font-size:14px !important;margin:0}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-bomb-tag {display:none}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-settings {gap:3px !important;flex-wrap:nowrap !important;justify-content:flex-start !important;overflow-x:auto;scrollbar-width:none;min-width:0}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-settings button {min-height:26px !important;padding:3px 7px !important;font-size:11px !important;white-space:nowrap;flex-shrink:0}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-token-pills {padding:2px;gap:2px;flex-shrink:0}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-pill {min-height:22px;padding:2px 7px;font-size:10px}
 :is(.ddz-land-native,.ddz-land-rot) .ddz-wallet {flex:0 0 auto;padding:3px 10px !important;font-size:11px !important}
 :is(.ddz-land-native,.ddz-land-rot) .ddz-wallet-actions button {min-height:24px;padding:2px 9px;font-size:11px}
 :is(.ddz-land-native,.ddz-land-rot) .ddz-tracker {
@@ -6596,7 +6596,7 @@ body.ddz-locked-view {overflow:hidden !important;height:100dvh !important;oversc
 :is(.ddz-land-native,.ddz-land-rot) .ddz-tr-cell span,:is(.ddz-land-native,.ddz-land-rot) .ddz-tr-cell b {font-size:10px}
 :is(.ddz-land-native,.ddz-land-rot) .ddz-stage {
   flex:1 1 auto !important; min-height:0 !important; aspect-ratio:auto !important; max-height:none !important;
-  background-size:cover !important;
+  background-position:center 44% !important; background-size:100% 100% !important;
 }
 :is(.ddz-land-native,.ddz-land-rot) .ddz-info {top:4px !important;padding:3px 10px !important;gap:8px !important;border-radius:12px}
 :is(.ddz-land-native,.ddz-land-rot) .ddz-bottom.hidden-cards i {width:16px;height:22px}
