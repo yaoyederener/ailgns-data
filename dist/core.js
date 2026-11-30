@@ -1,4 +1,4 @@
-window.AIL_CORE="h3e89404b8f";
+window.AIL_CORE="h25b0950eb0";
 window.AIL_OURS=["0x06cc2a46d7ad17496c2de9c61362808e06b44437","0x21425f852a1e0fb798fb9ebeb288def27bc0f2d1","0x256edb652db43e721ec6a12b6b51b6967d3bb8cb","0x3b528845f03a46016bed5f1b9178707b7ac277bb","0x4d1d808a081fdac440703b3765fc61f8028c06b8","0x5daf3a821b562cc4131e37ac501e6b79a8dfc4c1","0x701876eb1b6cea82774f7041e092f7740624af81","0x83fd06f0846d9d90b3016bf670efe2e0b11cde14","0x8610bf581b1c10cb7d372f93b8cdcde382a7c1d1","0x89dd06754bb239b6c4c92bc47c8fa72889084e27","0x8f3cf7ad23cd3cadbd9735aff958023239c6a063","0x98dc516992437ad3c750bc7fd9916624599c324c","0xab907917d541313e2ded546f39912c6d508c04f1","0xae5a079ad9b76703d5e3950f3375b4d5fdd5f2ab","0xd53a00bb90bb606f10d888419a14eca779f17285","0xd69fd045e23c8a45c6b3f6b9a4ef66592d51dba4","0xe8782615e32557f257dd88d70b1eb0d7f47b91c3","0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01","0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6","0xf09b0cd8bd6ed6fa528284f53fc8e9df753b62de","0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2"];
 try{(function(){"use strict";var KEY="ail:night",root=document.documentElement,link=null;var OK=false;try{OK=!!(window.CSS&&CSS.supports&&CSS.supports("selector(:where(a))"));}catch(e){OK=false;}
 window.AIL_NIGHT_OK=OK;function saved(){try{return OK&&localStorage.getItem(KEY)==="1";}catch(e){return false;}}
@@ -1316,10 +1316,11 @@ body.innerHTML=GROUPS.map(function(g,gi){var items=g[2].filter(function(it){retu
 if(g!==GAME_GROUP||kw)return items.map(row).join("");var top=items.filter(function(it){return PIN[it[0]];}),rest=items.filter(function(it){return!PIN[it[0]];});return top.map(row).join("")+(rest.length?'<button type="button" class="dw-more'+(moreOpen?" open":"")+'" data-more>'+ico("grid")+"<span>其它小游戏（"+rest.length+' 个）</span><svg class="dw-up" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg></button>'+(moreOpen?rest.map(row).join(""):""):"");})()+"</div></section>";}).join("")||'<p class="dw-none">没有找到相关功能</p>';}
 body.onclick=function(e){var mb=e.target.closest("[data-more]");if(mb){if(mb.getAttribute("data-more")==="trade")tradeOpen=!tradeOpen;else moreOpen=!moreOpen;draw();return;}
 var h=e.target.closest(".dw-gh");if(h){var gi=h.getAttribute("data-g");open[gi]=!open[gi];draw();return;}
-var a=e.target.closest("a");if(!a)return;var to=a.getAttribute("href")||"";if(/^#\/./.test(to)&&to!==location.hash&&dwOnTop()){e.preventDefault();close(true);location.replace(to);return;}
+var a=e.target.closest("a");if(!a)return;var to=a.getAttribute("href")||"";if(/^#\/./.test(to)&&to!==location.hash&&dwOnTop()){e.preventDefault();close(true);location.replace(to);clearDw();return;}
 close();};function show(){moreOpen=false;tradeOpen=false;open={};if(A.freshCheck)A.freshCheck();draw();wallet();dw.hidden=false;document.documentElement.classList.add("dw-lock");requestAnimationFrame(function(){dw.classList.add("in");});pushDw();}
-var dwHist=false;function dwOnTop(){try{return dwHist&&!!(history.state&&history.state.ailDw);}catch(e){return false;}}
-function pushDw(){try{if(!dwHist&&history.pushState){history.pushState({ailDw:1},"");dwHist=true;}}catch(e){dwHist=false;}}
+var dwHist=false,dwTok=0;function dwOnTop(){try{return dwHist&&!!(history.state&&history.state.ailDw===dwTok);}catch(e){return false;}}
+function pushDw(){try{if(!dwHist&&history.pushState){dwTok=Date.now()+Math.random();history.pushState({ailDw:dwTok},"");dwHist=true;}}catch(e){dwHist=false;}}
+function clearDw(){try{if(history.state&&history.state.ailDw)history.replaceState(null,"");}catch(e){}}
 function close(keep){dw.classList.remove("in");document.documentElement.classList.remove("dw-lock");setTimeout(function(){if(!dw.classList.contains("in"))dw.hidden=true;},220);var mine=dwOnTop();dwHist=false;if(keep!==true&&mine){try{history.back();}catch(e){}}}
 window.addEventListener("popstate",function(){if(dwHist&&!dwOnTop()){dwHist=false;if(!dw.hidden)close(true);}});dw.querySelectorAll("[data-close]").forEach(function(b){b.onclick=function(){close();};});document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!dw.hidden)close();});window.addEventListener("hashchange",function(){if(!dw.hidden)close();});var btn=document.getElementById("menu-btn");if(btn)btn.onclick=function(){seen();show();};function seen(){try{localStorage.setItem("mnSeen","1");}catch(e){}
 if(btn)btn.classList.remove("nudge");var t=document.getElementById("mn-tip");if(t)t.remove();}
@@ -1327,6 +1328,7 @@ if(btn){btn.insertAdjacentHTML("beforeend",'<span class="mn-lb">更多</span>');
 if(was!=="1"){btn.classList.add("nudge");setTimeout(function(){btn.classList.remove("nudge");},8000);}}
 var addr=null;function wallet(){var t=document.getElementById("dw-wt");if(addr){t.textContent="已连接 "+A.short(addr);return;}
 t.textContent="连接钱包";if(A.wallets)A.wallets.silent().then(function(a){if(a){addr=String(a).toLowerCase();t.textContent="已连接 "+A.short(addr);}}).catch(function(){});}
-document.getElementById("dw-wallet").onclick=function(){if(addr){var onTop=dwOnTop();close(true);if(onTop)location.replace("#/member");else location.hash="#/member";return;}
+document.getElementById("dw-wallet").onclick=function(){if(addr){if(location.hash==="#/member"){close();return;}
+var onTop=dwOnTop();close(true);if(onTop){location.replace("#/member");clearDw();}else location.hash="#/member";return;}
 var t=document.getElementById("dw-wt");A.wallets.choose().then(function(eth){return AIL.wallets.ask(eth,{method:"eth_requestAccounts"});}).then(function(a){addr=String(a[0]).toLowerCase();t.textContent="已连接 "+A.short(addr);},function(){t.textContent="连接钱包";});};})();}catch(e){console.error('[bundle] menu.js',e);}
-/*v:h3e89404b8f*/
+/*v:h25b0950eb0*/

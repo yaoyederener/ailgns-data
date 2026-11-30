@@ -432,9 +432,11 @@
     var stp = document.getElementById("nm-steps"); // 步骤条以前只是显示用，点了没反应（客服让客户去点「设为主名字」，客户点的就是这里，#545）
     if (stp) stp.onclick = function (e) {
       var li = e.target.closest("li[data-s]"); if (!li) return;
-      var s2 = li.getAttribute("data-s"), t2 = s2 === "1" ? inp : s2 === "2" ? document.getElementById("nm-pri") || document.querySelector("#nm-r .nm-mv") : document.getElementById("nm-sell");
+      var s2 = li.getAttribute("data-s"), q2 = function (sel) { return document.querySelector(sel); };
+      var t2 = s2 === "1" ? inp : s2 === "2" ? q2("#nm-pri") || q2("#nm-fix") || q2("#nm-next .nm-guide") || q2("#nm-r .nm-mv") : q2("#nm-go4") || q2("#nm-sell");
       if (t2) { t2.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-      A.errTip(s2 === "2" ? "先搜出你的名字（或点「👛 查我的钱包」再点进你的名字），下面就会出现「设为我的主名字」按钮" : "先搜出你的名字并点进去，下面就有「挂到市场卖」", li);
+      var hn = document.getElementById("nm-hint"); // 还没有可去的地方：在步骤条下面那行小字里说一声（不用红色的「没成功」）
+      if (hn) { hn.textContent = s2 === "2" ? "👇 先搜出你的名字（或点「👛 查我的钱包」再点进你的名字），下面就会出现「设为我的主名字」按钮" : "👇 先搜出你的名字并点进去，下面就有「挂到市场卖」"; hn.scrollIntoView({ behavior: "smooth", block: "center" }); }
     };
     f.onsubmit = function (e) {
       e.preventDefault();
@@ -646,7 +648,7 @@
         // .lgns 暂停新注册（站长决定先只开放 .ailgns）；已注册的老名字照常显示、续费、转赠、改指向
         if (r.free && TLD === "lgns") { out.innerHTML = '<p class="muted">.lgns 暂不开放注册，<a href="#/names/' + encodeURIComponent(v) + '.ailgns">看看 ' + esc(v) + '.ailgns →</a></p>'; return; }
         if (r.free) { stepTo(1); out.innerHTML = '<p class="nm-ok">🎉 <b>' + esc(v) + "." + TLD + "</b> 可以注册！</p>" + rarTag(v) + buy; bindBuy(v); return; }
-        if (!account && A.wallets && A.wallets.account && A.wallets.account()) account = String(A.wallets.account()).toLowerCase(); // 在 ☰ 菜单里连上的钱包也认（以前要重新进页面才认得出，主人自己看到的是「已经被别人注册了」，工单 #545）
+        var wa = A.wallets && A.wallets.account && A.wallets.account(); if (wa && String(wa).toLowerCase() !== account) account = String(wa).toLowerCase(); // 以 wallets.js 记的为准：☰ 菜单里连上的、在钱包里换了账户的都认（以前要重新进页面才认得出，主人自己看到的是「已经被别人注册了」，工单 #545）
         var mine = account && r.owner === account, now = Date.now() / 1000;
         var anon = !mine && (PROTECT[r.owner] || PROTECT[r.addr] || (A.hiddenNames || {})[v + "." + TLD]); // 匿名持有人：不显示地址、编号
         var onSale = r.owner && r.owner === OTC[TLD];
@@ -688,7 +690,7 @@
           var sg = document.getElementById("nm-salego"), sst = document.getElementById("nm-sst");
           sg.onclick = function () { sg.disabled = true; buyIt(it, sg, function (t) { sst.textContent = t; }).then(function () { sst.textContent = "✅ 成功"; delete infoCache[TLD + ":" + v]; show(v); market(); ordAfter(); }, function (e) { sg.disabled = false; sst.textContent = ""; A.errTip(e.message || String(e), sg); }); };
         });
-        if (!mine) { stepTo(1); if (r.owner && !/^0x0+$/.test(r.owner)) priHint(document.getElementById("nm-next"), v, r.owner); return; }
+        if (!mine) { stepTo(1); if (r.owner && !/^0x0+$/.test(r.owner) && !onSale) priHint(document.getElementById("nm-next"), v, r.owner); return; } // 挂单中的名字主人是市场合约，不提示设主名字
         guide(document.getElementById("nm-next"), v, r);
         document.getElementById("nm-set").onclick = function () {
           var q = "让 " + v + "." + TLD + " 指向哪个地址？";
@@ -696,8 +698,10 @@
             a = (a || "").trim().toLowerCase();
             if (!a) return;
             if (!/^0x[0-9a-f]{40}$/.test(a)) { A.errTip("地址格式不对", st); return; }
-            if (a === r.addr) { A.errTip("这个名字已经指向这个地址了，不用改。改指向不会设主名字：要设主名字，请点上面的「设为我的主名字」（已经设好的会显示「✅ 第 2 步完成」）", st); return; }
-            tx(NAMES, SEL.setAddr + r.id + A.pad(a), say, "🔒 修改指向地址。请在钱包确认").then(function () { say("✅ 已修改"); show(v); }, function (e) { say(""); A.errTip(e.message || String(e), st); });
+            var go = function () { tx(NAMES, SEL.setAddr + r.id + A.pad(a), say, "🔒 修改指向地址。请在钱包确认").then(function () { say("✅ 已修改"); delete infoCache[TLD + ":" + v]; show(v); }, function (e) { say(""); A.errTip(e.message || String(e), st); }); };
+            if (a !== r.addr) return go();
+            delete infoCache[TLD + ":" + v]; // 页面上的指向可能是旧的（缓存 20 秒）：先读一次链上现在的，真没变才拦（审查 2026-11-30）
+            info(v).then(function (r2) { if (r2 && r2.addr === a) A.errTip("这个名字已经指向这个地址了，不用改。改指向不会设主名字：要设主名字，请点上面的「设为我的主名字」（已经设好的会显示「✅ 第 2 步完成」）", st); else go(); }, go);
           });
         };
         var sell = document.getElementById("nm-sell");
@@ -807,7 +811,12 @@
         b.onclick = function () {
           b.disabled = true; pst.textContent = "⏳ 马上弹出钱包…";
           (r.ready || Promise.resolve()).then(function () { return tx(NAMES, SEL.setPrimary + r.id, function (t) { pst.textContent = t; }, "🔒 设置主名字（不花钱，只付一点 Gas）。请在钱包确认"); })
-            .then(function () { show(v); }, function (e) { b.disabled = false; pst.textContent = ""; var m = e.message || String(e); if (/NOT_YOURS/.test(m)) m = "这个名字现在没有指向你这个钱包（或已过期），合约不让设为主名字：先点下面的「改指向地址」改成你自己的地址，再设主名字"; A.errTip(m, b); });
+            .then(function () { show(v); }, function (e) { b.disabled = false; pst.textContent = ""; var m = e.message || String(e);
+              if (/NOT_YOURS/.test(m)) { // 合约说名字没指向你：页面上的是旧信息（刚改过指向 / 换了钱包）。重新读一遍，按新出现的按钮走（不叫客户去点「改指向地址」：那边拿的也是旧信息，会来回打转）
+                if (r.ready) m = "链上还没同步好，等几秒再点一次";
+                else { m = "页面上的信息和链上对不上（可能刚改过指向，或换了钱包），正在重新读取，请按下面新出现的按钮操作"; delete infoCache[TLD + ":" + v]; setTimeout(function () { show(v); }, 2500); }
+              }
+              A.errTip(m, b); });
         };
       }
     }
@@ -1206,7 +1215,7 @@
       if (p === null || p === v || !document.body.contains(box)) return;
       box.innerHTML = '<div class="nm-mv"><b>⚠️ ' + esc(v + "." + TLD) + ' 还没设为主名字（主号）</b>' +
         (p ? "持有人现在的主名字是 <b>" + esc(p + "." + TLD) + "</b>。" : "持有人还没设置任何主名字。") +
-        '<small>' + (account ? "你现在连的钱包不是它的持有人。如果这是你的名字：在钱包 App 里换成持有它的钱包 <code>" + owner.slice(0, 6) + "…" + owner.slice(-4) + "</code> 再打开本页，" : "如果这是你的名字：点上面的「👛 连接持有它的钱包」（用持有它的钱包 <code>" + owner.slice(0, 6) + "…" + owner.slice(-4) + "</code> 连接），") + '就会出现「设为我的主名字」按钮（不花钱，只付一点 Gas）。</small></div>';
+        '<small>' + (account ? "你现在连的钱包不是它的持有人。如果这是你的名字：在钱包 App 里换成持有它的钱包 <code>" + owner.slice(0, 6) + "…" + owner.slice(-4) + "</code>，换好后重新搜一下这个名字（或刷新本页），就会出现「设为我的主名字」按钮（不花钱，只付一点 Gas）。" : "如果这是你的名字：点上面的「👛 连接持有它的钱包」（用持有它的钱包 <code>" + owner.slice(0, 6) + "…" + owner.slice(-4) + "</code> 连接），就会出现「设为我的主名字」按钮（不花钱，只付一点 Gas）。") + '</small></div>';
     });
   }
   // 付款注册记录：按这个钱包付过的注册费查（帮别人注册的、注册后转走的都能查到），并标出哪些还没设主名字
