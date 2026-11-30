@@ -736,18 +736,44 @@ def upload_and_verify(manifest):
         json.dump(manifest, f, ensure_ascii=False, indent=2)
 
     log(f"🚀 自动上传视频与封面到香港 CN2 节点 ({REMOTE_HOST}:{REMOTE_DIR}) …")
-    subprocess.run(
-        [
-            "rsync", "-az", "--include=*.mp4", "--include=*.jpg", "--exclude=*",
-            OUT_DIR + "/", f"{REMOTE_HOST}:{REMOTE_DIR}/",
-        ],
-        check=True,
+    # Check existing remote file sizes so unchanged MP4/JPG are skipped cleanly (zero rsync dependency)
+    rem_out = subprocess.check_output(
+        ["ssh", "-o", "BatchMode=yes", REMOTE_HOST,
+         f"mkdir -p {REMOTE_DIR} && stat -c '%n %s' {REMOTE_DIR}/*.mp4 {REMOTE_DIR}/*.jpg 2>/dev/null || true"],
+        text=True,
     )
+    remote_sizes = {}
+    for ln in rem_out.splitlines():
+        parts = ln.strip().rsplit(" ", 1)
+        if len(parts) == 2 and parts[1].isdigit():
+            remote_sizes[os.path.basename(parts[0])] = int(parts[1])
+
+    # Determine which local files to upload (always upload JPG covers; upload MP4 if size differs or forced)
+    to_push = []
+    for it in manifest["items"]:
+        for ext in (".mp4", ".jpg"):
+            fn = f"{it['slug']}{ext}"
+            lp = os.path.join(OUT_DIR, fn)
+            if not os.path.exists(lp):
+                continue
+            lsz = os.path.getsize(lp)
+            if ext == ".jpg" or remote_sizes.get(fn) != lsz:
+                to_push.append((fn, lp))
+
+    for fn, lp in to_push:
+        log(f"  ↑ 上传 {fn} ({os.path.getsize(lp)/1048576:.2f} MB) …")
+        subprocess.run(["scp", "-q", lp, f"{REMOTE_HOST}:{REMOTE_DIR}/{fn}.tmp"], check=True)
+        subprocess.run(
+            ["ssh", "-o", "BatchMode=yes", REMOTE_HOST,
+             f"chmod 644 {REMOTE_DIR}/{fn}.tmp && mv {REMOTE_DIR}/{fn}.tmp {REMOTE_DIR}/{fn}"],
+            check=True,
+        )
+
     # Atomic manifest swap so visitors never see partial updates
     subprocess.run(["scp", "-q", mf_local, f"{REMOTE_HOST}:{REMOTE_DIR}/manifest.json.tmp"], check=True)
     subprocess.run(
         ["ssh", "-o", "BatchMode=yes", REMOTE_HOST,
-         f"chmod 644 {REMOTE_DIR}/*.mp4 {REMOTE_DIR}/*.jpg {REMOTE_DIR}/manifest.json.tmp && mv {REMOTE_DIR}/manifest.json.tmp {REMOTE_DIR}/manifest.json"],
+         f"chmod 644 {REMOTE_DIR}/manifest.json.tmp && mv {REMOTE_DIR}/manifest.json.tmp {REMOTE_DIR}/manifest.json"],
         check=True,
     )
     log("🔍 自动线上验收中…")
