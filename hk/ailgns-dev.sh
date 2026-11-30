@@ -22,6 +22,14 @@ write_snippets() {
   mkdir -p "$ACME/.well-known/acme-challenge" "$SN"
   # 回来的是网页（text/html）就记 1：/dist/ 下面这种不存（见 ailgns-locations.conf 的 location /dist/）
   echo 'map $upstream_http_content_type $ailgns_html { default 0; ~*text/html 1; }' > "$CONFD/ailgns-html.conf"
+  # 🚑 2026-11-30 晚：主站一阵一阵 502。原因：以前 proxy_pass 直接写源站域名，nginx 默认「一个请求超时就把这个源站地址记成挂了 10 秒」；
+  #   晚上开奖时几个慢接口同时超时，几个地址全被记成挂了 → 这 10 秒里所有请求（网页、接口）直接 502（日志里是 no live upstreams）。
+  #   改成单独一组 ailgns_origin，max_fails=0 = 不因为个别请求失败就把源站记成挂了；慢请求自己超时，不连累别人。
+  cat > "$CONFD/ailgns-origin.conf" <<EOF
+upstream ailgns_origin {
+    server $ORIGIN:443 max_fails=0;
+}
+EOF
   # 长网址（域名页一次查几百个地址的成交量，网址十几 KB）：nginx 默认 8KB 就拒，开了 HTTP/2 以后还会把整条连接掐断、同一页别的请求一起失败
   # （2026-11-29 查出来的）。放宽到 64KB，比 Cloudflare 自己的上限还宽
   echo 'large_client_header_buffers 4 64k;' > "$CONFD/ailgns-headers.conf"
@@ -36,6 +44,8 @@ proxy_set_header X-Real-IP \$remote_addr;
 proxy_set_header X-Forwarded-For \$remote_addr;
 proxy_set_header X-HK-Proxy 1;
 proxy_connect_timeout 5s;
+# 连不上才换下一个源站地址重试；已经等到超时的不再重试（不然一个慢请求要等两三轮）
+proxy_next_upstream error;
 proxy_hide_header Alt-Svc;
 EOF
   cat > "$SN/ailgns-locations.conf" <<EOF
@@ -87,14 +97,14 @@ location /rpc {
 # 客服接口：按真实客户 IP 限流（每 IP 10 秒 8 次），再转到源站的香港专用入口
 location = /api/chat {
     limit_req zone=chat burst=8 nodelay;
-    proxy_pass https://$ORIGIN/api/chat-hk;
+    proxy_pass https://ailgns_origin/api/chat-hk;
     include $SN/ailgns-upstream.conf;
     proxy_read_timeout 60s;
 }
 
 # 接口：GET 短缓存 + 后端出错时先给旧数据；POST 直通
 location /api/ {
-    proxy_pass https://$ORIGIN;
+    proxy_pass https://ailgns_origin;
     include $SN/ailgns-upstream.conf;
     proxy_read_timeout 60s;
     proxy_cache ailgns;
@@ -110,7 +120,7 @@ location /api/ {
 
 # Service Worker 脚本：香港不缓存（发了新版要尽快到客户手机上；Cloudflare 回的缓存头是 4 小时，这里改成 no-cache）
 location = /sw.js {
-    proxy_pass https://$ORIGIN;
+    proxy_pass https://ailgns_origin;
     include $SN/ailgns-upstream.conf;
     proxy_read_timeout 30s;
     proxy_hide_header Cache-Control;
@@ -122,7 +132,7 @@ location = /cdn-cgi/rum { access_log off; return 204; }
 
 # 首页：香港本地缓存 30 秒；带参数的（/?v= /?fresh=）不走缓存，新版本马上能拿到
 location = / {
-    proxy_pass https://$ORIGIN;
+    proxy_pass https://ailgns_origin;
     include $SN/ailgns-upstream.conf;
     proxy_read_timeout 30s;
     proxy_cache ailgns;
@@ -140,7 +150,7 @@ location = / {
 # 带版本号的脚本和样式：香港本地缓存（按源站头缓存一年）。回来的如果是网页（发版那几秒源站可能拿首页顶替还没上线的文件），
 # 不存——否则这个地址在香港会一直是一份网页，浏览器拒绝执行（2026-11-10 在 Cloudflare 上出过一次同样的事）
 location /dist/ {
-    proxy_pass https://$ORIGIN;
+    proxy_pass https://ailgns_origin;
     include $SN/ailgns-upstream.conf;
     proxy_read_timeout 30s;
     proxy_cache ailgns;
@@ -155,7 +165,7 @@ location /dist/ {
 
 # 网页和静态文件：香港本地缓存（带版本号的 js/css 按源站头缓存一年）
 location / {
-    proxy_pass https://$ORIGIN;
+    proxy_pass https://ailgns_origin;
     include $SN/ailgns-upstream.conf;
     proxy_read_timeout 30s;
     proxy_cache ailgns;
