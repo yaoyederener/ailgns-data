@@ -175,10 +175,13 @@ test("wallet-signed seats, restart and a full HTTP game settle exactly once on t
   assert.equal(terminal.funding.txHash, mined.txHash);
   assert.equal(terminal.funding.status, "settled");
   assert.equal((await chain.status(id)).status, 2);
-  const fee = 2n * base / 50n;
+  // Both farmers passed every turn in this deterministic round, triggering Spring (×2).
+  const expectedMult = 2n;
+  const pairLoss = expectedMult * base;
+  const fee = 2n * pairLoss / 50n;
   const paid = await balances("LGNS");
   assert.deepEqual(paid.map((v, i) => v - initial[i]), [
-    ...players.map((_, i) => i === landlord ? 2n * base - fee : -base), fee, 0n
+    ...players.map((_, i) => i === landlord ? 2n * pairLoss - fee : -pairLoss), fee, 0n
   ]);
   await sync();
   assert.deepEqual(await balances("LGNS"), paid);

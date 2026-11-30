@@ -144,7 +144,8 @@
     const cards = deck.slice(cut).concat(deck.slice(0, cut));
     const hands = [cards.slice(0,17), cards.slice(17,34), cards.slice(34,51)];
     return {hands, bottom:cards.slice(51), turn:0, lead:0, last:null, passes:0,
-      mult:1n, landlord:null, played:[], log:[], winner:null};
+      mult:1n, landlord:null, played:[], log:[], winner:null,
+      plays:[0,0,0], doubles:[0,0,0], openHand:false, spring:null, bombsPlayed:0};
   }
 
   function collectDeck(g) {
@@ -159,18 +160,51 @@
     return true;
   }
 
+  function applyDouble(g, seat, factor) {
+    if (!g || g.landlord === null || g.winner !== null || g.played.length > 0) return false;
+    if (!Number.isInteger(seat) || seat < 0 || seat > 2) return false;
+    if (!g.doubles) g.doubles = [0, 0, 0];
+    if (g.doubles[seat] !== 0) return false;
+    if (factor !== 1 && factor !== 2 && factor !== 4) return false;
+    g.doubles[seat] = factor;
+    if (factor === 2) g.mult *= 2n;
+    else if (factor === 4) g.mult *= 4n;
+    return true;
+  }
+
+  function applyOpenHand(g, seat) {
+    if (!g || g.landlord !== seat || g.winner !== null || g.played.length > 0 || g.openHand) return false;
+    g.openHand = true;
+    g.mult *= 2n;
+    return true;
+  }
+
   function applyMove(g, cards) {
     if (!g || g.landlord===null || g.winner!==null || !Array.isArray(cards)) return false;
+    if (!g.plays) g.plays = [0, 0, 0];
     const who = g.turn, hand = g.hands[who];
     if (cards.length) {
       const move = pattern(cards);
       if (!beats(move,g.last) || !cards.every(c=>hand.includes(c))) return false;
       g.hands[who] = hand.filter(c=>!cards.includes(c));
       g.played.push(...cards);
+      g.plays[who]++;
       g.display = {who,move,cards:cards.slice().sort((a,b)=>a-b)};
       g.last=move; g.lead=who; g.passes=0;
-      if (move.name==="炸弹" || move.name==="王炸") g.mult *= 2n;
-      if (!g.hands[who].length) { g.winner=who; return true; }
+      if (move.name==="炸弹" || move.name==="王炸") {
+        g.mult *= 2n;
+        g.bombsPlayed = (g.bombsPlayed || 0) + 1;
+      }
+      if (!g.hands[who].length) {
+        g.winner = who;
+        if (who === g.landlord) {
+          const farmerPlays = g.plays.reduce((s, n, i) => s + (i === g.landlord ? 0 : n), 0);
+          if (farmerPlays === 0) { g.spring = "spring"; g.mult *= 2n; }
+        } else if (g.plays[g.landlord] <= 1) {
+          g.spring = "antispring"; g.mult *= 2n;
+        }
+        return true;
+      }
     } else {
       if (!g.last) return false;
       if (++g.passes===2) g.last=null;
@@ -216,7 +250,7 @@
     return noShuffleDeck(randomIndex);
   }
 
-  const engine = {faces, rank, pattern, beats, suggest, computerMove, assignLandlord, applyMove,
+  const engine = {faces, rank, pattern, beats, suggest, computerMove, assignLandlord, applyDouble, applyOpenHand, applyMove,
     cutAndDeal, collectDeck, shuffledDeck, noShuffleDeck, openingDeck};
   if (typeof module !== "undefined" && module.exports) module.exports = engine;
   if (typeof window !== "undefined") window.DdzEngine = engine;

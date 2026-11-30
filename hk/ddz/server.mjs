@@ -6,7 +6,7 @@ import { servePreview } from "./preview.mjs";
 import { openRoomStore, finishedFunding, reconcile } from "./chain-rooms.mjs";
 
 const require = createRequire(import.meta.url);
-const { noShuffleDeck, collectDeck, cutAndDeal, assignLandlord, applyMove } = require("../../ddz-engine.js");
+const { noShuffleDeck, collectDeck, cutAndDeal, assignLandlord, applyDouble, applyOpenHand, applyMove } = require("../../ddz-engine.js");
 
 const ROOM_TTL = 90 * 60_000;
 const ROOM_LIMIT = 128;
@@ -132,6 +132,7 @@ function snapshot(room, seat) {
     if (["refunded", "refunding", "expired"].includes(room.funding.status)) stage = "cancelled";
     else if (!g && room.secrets.length === 3) stage = "funding";
   }
+  const postBid = Boolean(g && g.landlord !== null);
   return {
     ...(room.funding ? {funding: room.funding} : {}),
     roomId: room.id, roomCode: room.roomCode ?? null, revision: room.revision, seat, seats: room.secrets.length,
@@ -139,8 +140,17 @@ function snapshot(room, seat) {
     phase: stage, turn: g && g.winner === null && stage !== "cancelled" ? g.turn : null,
     landlord: g ? g.landlord : null, winner: g ? g.winner : null,
     hand: g ? g.hands[seat] : [], counts: g ? g.hands.map(hand => hand.length) : [0, 0, 0],
-    bottom: g && g.landlord !== null ? g.bottom : [],
-    last: g ? g.last : null, display: g?.display || null, multiplier: String(g?.mult ?? 1)
+    bottom: postBid ? g.bottom : [],
+    last: g ? g.last : null, display: g?.display || null, multiplier: String(g?.mult ?? 1),
+    ...(postBid ? {
+      doubles: g.doubles || [0, 0, 0],
+      openHand: Boolean(g.openHand),
+      landlordHand: g.openHand ? g.hands[g.landlord] : null,
+      canDouble: stage === "playing" && g.played.length === 0 && (g.doubles ? g.doubles[seat] === 0 : true),
+      spring: g.spring || null,
+      bombsPlayed: g.bombsPlayed || 0,
+      played: g.played || []
+    } : {})
   };
 }
 
@@ -165,6 +175,11 @@ function applyAction(room, seat, action) {
         action.cards.some(id => !Number.isInteger(id) || id < 0 || (id > 52 && id !== 56))) {
       fail(400, "出牌内容无效。");
     }
+  } else if (action.type === "double") {
+    onlyFields(action, ["revision", "type", "factor"]);
+    if (![1, 2, 4].includes(action.factor)) fail(400, "加倍倍数无效。");
+  } else if (action.type === "open") {
+    onlyFields(action, ["revision", "type"]);
   } else if (action.type === "next") {
     onlyFields(action, ["revision", "type"]);
   } else fail(400, "未知操作。");
@@ -175,6 +190,16 @@ function applyAction(room, seat, action) {
     if (stage !== "finished" || room.ready.has(seat)) fail(409, "当前无法确认续局。");
     room.ready.add(seat);
     if (room.ready.size === 3) deal(room, collectDeck(g));
+    touch(room);
+    return;
+  }
+  if (action.type === "double") {
+    if (stage !== "playing" || !applyDouble(g, seat, action.factor)) fail(409, "当前无法加倍。");
+    touch(room);
+    return;
+  }
+  if (action.type === "open") {
+    if (stage !== "playing" || !applyOpenHand(g, seat)) fail(409, "当前无法明牌。");
     touch(room);
     return;
   }

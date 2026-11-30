@@ -301,3 +301,34 @@ test("a public origin accepts only its own https host and rate-limits room creat
   }
   assert.equal(await post({Host: "ddz.example.test", Origin: "https://ddz.example.test"}), 429);
 });
+
+test("doubling, super-doubling, open-hand, and spring multiply by powers of two", async t => {
+  const room = await openRoom(t);
+  const bidding = await room.fill();
+  const landlord = bidding.turn;
+  const f1 = (landlord + 1) % 3, f2 = (landlord + 2) % 3;
+  let view = (await room.act(landlord, {revision: bidding.revision, type: "bid", take: true})).value;
+  assert.equal(view.multiplier, "1");
+  // Landlord opens hand (x2) and super-doubles (x4); farmer 1 doubles (x2) => 1 * 2 * 4 * 2 = 16
+  view = (await room.act(landlord, {revision: view.revision, type: "open"})).value;
+  assert.equal(view.openHand, true);
+  assert.equal(view.multiplier, "2");
+  view = (await room.act(landlord, {revision: view.revision, type: "double", factor: 4})).value;
+  assert.equal(view.multiplier, "8");
+  // Duplicate double by same seat must be rejected
+  assert.equal((await room.act(landlord, {revision: view.revision, type: "double", factor: 2})).status, 409);
+  view = (await room.act(f1, {revision: view.revision, type: "double", factor: 2})).value;
+  assert.equal(view.multiplier, "16");
+  // Play out all landlord cards while farmers pass => Spring (x2) => 32
+  const cards = (await room.state(landlord)).hand.slice();
+  // Once first card is played, f2 can no longer double
+  view = (await room.act(landlord, {revision: view.revision, type: "play", cards: [cards.shift()]})).value;
+  assert.equal((await room.act(f2, {revision: view.revision, type: "double", factor: 2})).status, 409);
+  while (view.phase === "playing") {
+    const actor = view.turn;
+    view = (await room.act(actor, {revision: view.revision, type: "play", cards: actor === landlord ? [cards.shift()] : []})).value;
+  }
+  assert.equal(view.winner, landlord);
+  assert.equal(view.spring, "spring");
+  assert.equal(view.multiplier, "32");
+});
