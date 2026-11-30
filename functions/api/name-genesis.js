@@ -1,6 +1,7 @@
 // 🌟 创世域名营销卡的数字（站长 2026-11-08：「要秒开，不想任何卡顿，可以用缓存」）
 // 以前每个访客自己拉 1 MB 的日志快照再读链算；现在服务器算好一份小结果：{ n 已抢注, day 近 24 小时, recent 最近 10 个, g: {tokenId: 创世编号}, at }
 // KV nm:gen 缓存 30 秒内直接给；过期先给旧的、后台重算；边缘再缓存 15 秒。数字仍然全部来自链上真实注册记录。
+import { rpcFetchSlow } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { banned } from "../../lib/ban.js";
 
@@ -18,14 +19,14 @@ function decStr(r) { try { const off = parseInt(word(r, 0), 16) / 32, len = pars
 async function rpc(method, params) {
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
-    try { const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); const j = await r.json(); if (j.result !== undefined) return j.result; err = new Error((j.error && j.error.message) || "rpc"); } catch (e) { err = e; }
+    try { const r = await rpcFetchSlow(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); const j = await r.json(); if (j.result !== undefined) return j.result; err = new Error((j.error && j.error.message) || "rpc"); } catch (e) { err = e; }
   }
   throw err;
 }
 async function batch(calls) {
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
-    try { const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c[0], params: c[1] }))) }); const j = await r.json(); if (!Array.isArray(j)) throw new Error("rpc"); const out = []; j.forEach((x) => { out[x.id] = x.result; }); if (out.some((x) => x === undefined)) throw new Error("缺结果"); return out; } catch (e) { err = e; }
+    try { const r = await rpcFetchSlow(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c[0], params: c[1] }))) }); const j = await r.json(); if (!Array.isArray(j)) throw new Error("rpc"); const out = []; j.forEach((x) => { out[x.id] = x.result; }); if (out.some((x) => x === undefined)) throw new Error("缺结果"); return out; } catch (e) { err = e; }
   }
   throw err;
 }

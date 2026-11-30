@@ -1,5 +1,6 @@
 // 🔍 批量查名字能不能注册（批量注册用）：GET ?n=名字1,名字2,…（最多 100 个，.ailgns）→ { ok: { 名字: true|false }, bad: [不合规或不开放的] }
 // 服务器一次批量 eth_call 合约 available(label)，客户端不用自己打 100 次链
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { banned } from "../../lib/ban.js";
 const NAMES = "0xbc408e9d7350967e7247c917a086cb4ece0ed988", SEL = "0xaeb8ce9b";
@@ -11,7 +12,7 @@ async function batch(calls) {
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
-      const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: NAMES, data: c }, "latest"] }))) });
+      const r = await rpcFetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: NAMES, data: c }, "latest"] }))) });
       const j = await r.json(); if (!Array.isArray(j)) throw new Error("rpc"); const out = []; j.forEach((x) => { out[x.id] = x.result; }); return out;
     } catch (e) { err = e; }
   }

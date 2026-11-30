@@ -1,6 +1,7 @@
 // 域名市场在卖的名字（两个后缀合并）：服务器一次批量读链，15 秒边缘缓存
 // 以前每个访客自己读：每个挂单 2 次（名字、到期），70 个挂单就是 140 多次请求，很慢
 // GET [?f=1 跳过缓存] → { list: [{ t, O, id, maker, expiry, tid, price, label, exp }] }（price 是 wei 字符串）
+import { rpcFetchSlow } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { banned } from "../../lib/ban.js";
 import { isFlagged } from "../../lib/flagged.js";
@@ -23,7 +24,7 @@ async function batch(calls, loose) { // loose=true：个别调用失败（比如
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
       const body = calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: c[0], data: c[1] }, "latest"] }));
-      const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+      const r = await rpcFetchSlow(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
       const j = await r.json(), out = [];
       if (!Array.isArray(j)) throw new Error("rpc");
       j.forEach((x) => { out[x.id] = x.result === undefined ? null : x.result; });

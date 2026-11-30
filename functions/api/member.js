@@ -3,6 +3,7 @@
 // POST { action: "order", target, method, amount } → 生成订单 { id, amount, units, chain, token, receiver, expires }
 // POST { action: "check", id, tx? }    → 查这个订单有没有到账，到账就记到会员地址上 { paid, payment, target }
 // KV：mord:<id> 订单（2 天过期）；mamt:<method>:<units> 金额占用；mem:<地址> 付款列表；memtx:<tx> 已认领的交易
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { recoverAddress } from "../../lib/evmsig.js";
 
@@ -44,7 +45,7 @@ async function rpc(chain, method, params) {
   const list = chain === "polygon" ? POLY_RPCS : RPCS;
   for (let k = 0; k < list.length * 2; k++) {
     try {
-      const r = await fetch(list[k % list.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      const r = await rpcFetch(list[k % list.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
       const j = await r.json();
       if (j.error) throw new Error(j.error.message);
       return j.result;

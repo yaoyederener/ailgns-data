@@ -2,6 +2,7 @@
 // 销毁 = 名字被转进黑洞地址 DEAD。记录从 /api/name-logs 的 Transfer 快照里挑 to = DEAD 的那几条（零 RPC），
 // 交易哈希和时间快照里没有，只对新出现的那几条补查一次（eth_getLogs 只查那一个块 + eth_getBlockByNumber），结果存 KV nm:burnmeta 永久复用。
 //   GET → { n, list: [{ id, label, no, from, blk, tx, t }]（新的在前，最多 200 条）, at }   边缘缓存 30 秒
+import { rpcFetchSlow } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 
 const NAMES = "0xbc408e9d7350967e7247c917a086cb4ece0ed988";
@@ -14,7 +15,7 @@ function decStr(r) { try { const off = parseInt(word(r, 0), 16) / 32, len = pars
 async function rpc(method, params) {
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
-    try { const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); const j = await r.json(); if (j.result !== undefined) return j.result; err = new Error((j.error && j.error.message) || "rpc"); } catch (e) { err = e; }
+    try { const r = await rpcFetchSlow(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }); const j = await r.json(); if (j.result !== undefined) return j.result; err = new Error((j.error && j.error.message) || "rpc"); } catch (e) { err = e; }
   }
   throw err;
 }
