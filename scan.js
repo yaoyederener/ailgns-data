@@ -675,6 +675,9 @@
     if (!r || !TEAM[a] || isMe(a)) return r;
     var t = row.tx; if (failed(t)) return r;
     var ms = moves(a, row.tr), to = t && t.to && t.to.hash ? t.to.hash.toLowerCase() : "";
+    // 和 Helix 涡轮 / 算力 / 质押 / 治理合约打交道：照实写（「投入算力」「从涡轮领取」…）。以前运营钱包把 DAI 投入算力，被下面的通用规则写成
+    //   「运营维护支出（服务器、节点、客服等日常维护）」，和事实不符（站长 2026-11-30 走涡轮那一笔）
+    if (to && (STAKE_OF[to] || OTURB[to] || Object.keys(AWAY).some(function (k) { return AWAY[k] === to; }))) return r;
     var outs = ms.filter(function (m) { return m.dir === "out" && !m.nft; }), ins = ms.filter(function (m) { return m.dir === "in" && !m.nft; });
     var nat = t && Number(t.value) > 0 && ((t.from && t.from.hash) || "").toLowerCase() === a ? Number(t.value) / 1e18 : 0; // 原生 DAI 直接转账
     if (nat > 0 && !outs.length) outs.push({ dir: "out", sym: "DAI", v: nat, other: to });
