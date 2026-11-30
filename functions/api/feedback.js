@@ -309,7 +309,7 @@ export async function onRequestPost(ctx) {
     if (b.st && ST[b.st]) t.st = b.st;
     if (wasDel && b.st) { delete t.st0; delete t.dl; } // 从回收站恢复
     if (b.st === "new" && t.tri && !t.tri.ok) t.tri.ok = true; // 从「无效」恢复
-    if (typeof b.note === "string") t.note = b.note.slice(0, 1000);
+    if (typeof b.note === "string") t.note = b.note.slice(0, 2000); // 上限 1000 → 2000 字（2026-11-30：#558 的回复 1035 字，截掉的正好是最后「是冒充的地址」那句提醒）；站内信那份最多 1200 字（lib/inbox.js）
     if (b.urg === 0) delete t.urg; // 🚨 取消加急（加急只能在提交时勾，后台只能取消）
     // 🧹 清理正文（站长 2026-11-24：#434 客户把助记词写进了工单）：站长口令 + redact:1 才能改正文，记下改过的时间
     if (b.redact === 1 && typeof b.txt === "string") { t.txt = b.txt.slice(0, 4000); t.red = Date.now(); }
