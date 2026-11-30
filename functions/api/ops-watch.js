@@ -83,7 +83,7 @@ async function ownerWatch(ctx, kv) {
   try { // 🎁 创世分红奖池：每天提醒一次转钱（只发小铃铛）。今天发过了就不再读面板数据
     const bj = new Date(Date.now() + 8 * 3600e3), day = bj.toISOString().slice(0, 10), hr = bj.getUTCHours();
     if (hr >= GEN_HOUR && hr < 23 && !(await kv.get("al:gen:" + day))) {
-      const p = await kv.get("ptn:res", "json"), g = p && Date.now() - p.at < 1800e3 ? (p.funds || []).find((f) => f && f.k === "gen") : null; // 面板数据超过半小时没更新：这一轮不发
+      const p = await kv.get("ptn:res2", "json"), g = p && Date.now() - p.at < 1800e3 ? (p.funds || []).find((f) => f && f.k === "gen") : null; // 面板数据超过半小时没更新：这一轮不发
       const a = genAlert(g, hr, day);
       if (a && (await alertOwner(ctx.env, kv, a[0], a[1], a[2], a[3], true))) out.push(a[0]);
     }

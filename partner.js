@@ -86,24 +86,26 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     var d0 = j.rows[0] || {}, d1 = j.rows[1] || {}, d2 = j.rows[2] || {}, w7 = j.rows.slice(0, 7); // d2 = 前天（站长 2026-11-09：两天太少，看三天）
     var sum = function (k) { return w7.reduce(function (s, r) { return s + (r[k] || 0); }, 0); };
     // 站长 2026-11-12：「不要毛收入，要统计谷歌账户留存的真实收入，我也不作假」。成交额×1%、域名×30% 这种算出来的数全撤掉，
-    // 只写链上真转进谷歌社交账号钱包并留下来的钱（r.fl 后台逐笔扫链；r.src 外面钱包直接转来的）。三种币分开写、不折算（2026-11-11 定）
-    var TK = ["dai", "ail", "lgns"], MK = { dai: "mDai", ail: "mAil", lgns: "mLgns" }, GK = ["otc", "nm", "pool", "mem", "oth", "all"];
-    var Z = function () { return { dai: 0, ail: 0, lgns: 0 }; };
+    // 只写链上真转进谷歌社交账号钱包的钱（r.fl 后台逐笔扫链；r.src 外面钱包直接转来的）。各种币分开写、不折算（2026-11-11 定）
+    // 2026-11-30 站长对账后「改吧」：这是当天收入（已扣转进奖池的），不是钱包余额；自己挂单成交的货款、付给自己的手续费不算；补上借贷手续费和 gLGNS
+    var TK = ["dai", "ail", "lgns", "glgns"], MK = { dai: "mDai", ail: "mAil", lgns: "mLgns" }, GK = ["otc", "loan", "nm", "pool", "mem", "oth", "all"];
+    var Z = function () { return { dai: 0, ail: 0, lgns: 0, glgns: 0 }; };
     var tk = function (o) {
       var a = [];
       if (Math.abs(o.dai) >= 0.005) a.push('<b>' + fm(o.dai, Math.abs(o.dai) >= 100 ? 0 : 2) + "</b> DAI");
       if (Math.abs(o.ail) >= 0.00005) a.push('<b>' + fm(o.ail, 4) + "</b> AiLGNS");
       if (Math.abs(o.lgns) >= 0.5) a.push('<b>' + fm(o.lgns, 0) + "</b> LGNS");
+      if (Math.abs(o.glgns || 0) >= 0.0000005) a.push('<b>' + fm(o.glgns, 6) + "</b> gLGNS"); /* gLGNS 一个值几千 DAI，手续费常常只有零点零零几 */
       return a.length ? a.join(" + ") : "<b>0</b>";
     };
-    var parts = function (r) { // 一天的留存：OTC 手续费 + （域名钱进来 − 转给奖池）+ 会员费 + 其它
+    var parts = function (r) { // 一天的收入：OTC 手续费 + 借贷手续费 + （域名钱进来 − 转给奖池）+ 会员费 + 其它
       if (!r.fl) return null;
       var f = r.fl, x = r.src || {}, g = function (k) { return f[k] || {}; };
-      var P = { otc: Z(), nm: Z(), pool: Z(), mem: Z(), oth: Z(), all: Z(), memN: x.memN || 0, usd: x.mem || 0, othN: (x.n || 0) + (g("oth").n || 0), k: 1 };
+      var P = { otc: Z(), loan: Z(), nm: Z(), pool: Z(), mem: Z(), oth: Z(), all: Z(), memN: x.memN || 0, usd: x.mem || 0, othN: (x.n || 0) + (g("oth").n || 0), k: 1 };
       TK.forEach(function (t) {
-        P.otc[t] = g("otc")[t] || 0; P.pool[t] = g("pool")[t] || 0; P.nm[t] = (g("nm")[t] || 0) - P.pool[t];
-        P.mem[t] = x[MK[t]] || 0; P.oth[t] = (x[t] || 0) + (g("oth")[t] || 0);
-        P.all[t] = P.otc[t] + P.nm[t] + P.mem[t] + P.oth[t];
+        P.otc[t] = g("otc")[t] || 0; P.loan[t] = g("loan")[t] || 0; P.pool[t] = g("pool")[t] || 0; P.nm[t] = (g("nm")[t] || 0) - P.pool[t];
+        P.mem[t] = (MK[t] && x[MK[t]]) || 0; P.oth[t] = (x[t] || 0) + (g("oth")[t] || 0);
+        P.all[t] = P.otc[t] + P.loan[t] + P.nm[t] + P.mem[t] + P.oth[t];
       });
       return P;
     };
@@ -112,61 +114,73 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       GK.forEach(function (g) { TK.forEach(function (t) { S[g][t] += P[g][t]; }); });
       S.memN += P.memN; S.usd += P.usd; S.othN += P.othN; S.k++;
       return S;
-    }, { otc: Z(), nm: Z(), pool: Z(), mem: Z(), oth: Z(), all: Z(), memN: 0, usd: 0, othN: 0, k: 0 });
+    }, { otc: Z(), loan: Z(), nm: Z(), pool: Z(), mem: Z(), oth: Z(), all: Z(), memN: 0, usd: 0, othN: 0, k: 0 });
     var flWait = j.flLag > 3000 ? Math.ceil(j.flLag / 29400) * 5 : 0; // 后台每 5 分钟补 6 段 × 4900 块
     /* 站长 2026-11-13：股东版——一句话 + 三小卡 + 4 列表。三种币按当天 OTC 最后成交价折成 DAI 一个数（估值，带 ≈），真实到手的三种币点开那天看 */
-    var PXN = j.pxNow || { ail: j.price || 0, lgns: 0 };
-    var conv = function (o, px) { return (o.dai || 0) + (o.ail || 0) * px.ail + (o.lgns || 0) * px.lgns; };
-    var CK = ["otc", "nm", "mem", "oth"], CN = { otc: "OTC 手续费", nm: "域名", mem: "会员", oth: "其它" };
+    var PXN = j.pxNow || { ail: j.price || 0, lgns: 0, glgns: 0 };
+    var conv = function (o, px) { return (o.dai || 0) + (o.ail || 0) * px.ail + (o.lgns || 0) * px.lgns + (o.glgns || 0) * (px.glgns || 0); };
+    var CK = ["otc", "loan", "nm", "mem", "oth"], CN = { otc: "OTC 手续费", loan: "借贷", nm: "域名", mem: "会员", oth: "其它" };
+    var SC = { loan: "#3a8fd9" }, scs = function (k) { return SC[k] ? "background:" + SC[k] + ";" : ""; }; /* 借贷的颜色直接写在这（style.css 只有另外四种） */
     var DV = w7.map(function (r, i) { /* 每天折成 DAI：合计 + 四个来源 */
       var P = PS[i]; if (!P) return null;
-      var p = r.px || {}, px = { ail: p.ail || PXN.ail || 0, lgns: p.lgns || PXN.lgns || 0 };
-      var o = { all: conv(P.all, px), px: px, est: !r.px || !!p.e, miss: px.lgns ? 0 : P.all.lgns };
+      var p = r.px || {}, px = { ail: p.ail || PXN.ail || 0, lgns: p.lgns || PXN.lgns || 0, glgns: p.glgns || PXN.glgns || 0 };
+      var o = { all: conv(P.all, px), px: px, est: !r.px || !!p.e, miss: px.lgns ? 0 : P.all.lgns, missG: px.glgns ? 0 : P.all.glgns };
       CK.forEach(function (k) { o[k] = conv(P[k], px); });
       return o;
     });
-    var W = DV.reduce(function (S, o) { if (!o) return S; S.all += o.all; S.miss += o.miss; S.k++; if (o.est) S.est = 1; CK.forEach(function (k) { S[k] += o[k]; }); return S; }, { all: 0, otc: 0, nm: 0, mem: 0, oth: 0, miss: 0, k: 0, est: 0 });
+    var W = DV.reduce(function (S, o) { if (!o) return S; S.all += o.all; S.miss += o.miss; S.missG += o.missG; S.k++; if (o.est) S.est = 1; CK.forEach(function (k) { S[k] += o[k]; }); return S; }, { all: 0, otc: 0, loan: 0, nm: 0, mem: 0, oth: 0, miss: 0, missG: 0, k: 0, est: 0 });
+    /* 链上收入数到哪一刻（后台约 25 分钟补一次）：今天只数到这；还没数过昨天半夜 12 点，昨天那行也还缺一点 */
+    var flT = j.flT ? j.flT * 1000 : 0, mid = Date.parse(j.today + "T00:00:00+08:00"), yPart = !!flT && flT < mid;
+    var upTo = flT ? '<small class="muted">（链上数到 ' + tm(flT) + "）</small>" : "";
     var ap = function (v) { return "≈ " + fm(v, 0) + " DAI"; }, estTag = '<em class="ptn-est">估</em>';
     var arrow = function (t, y) { if (!(y > 0)) return ""; var d = Math.round((t - y) / y * 100); return d === 0 ? "，和前天差不多" : '，比前天 <i class="' + (d > 0 ? "up" : "down") + '">' + (d > 0 ? "↑" : "↓") + Math.abs(d) + "%</i>"; };
-    var hero = '<div class="ptn-hero"><small>今天到现在，真留下来的钱（三种币折成 DAI）</small><b class="big">' + (DV[0] ? ap(DV[0].all) : "—") + "</b>" +
-      "<p>昨天全天 <b>" + (DV[1] ? ap(DV[1].all) : "—") + "</b>" + (DV[1] && DV[2] ? arrow(DV[1].all, DV[2].all) : "") + "</p>" +
+    var hero = '<div class="ptn-hero"><small>今天到现在的收入（已扣转进奖池的钱，各种币折成 DAI）</small><b class="big">' + (DV[0] ? ap(DV[0].all) : "—") + "</b>" + (DV[0] ? upTo : "") +
+      "<p>昨天全天 <b>" + (DV[1] ? ap(DV[1].all) : "—") + "</b>" + (DV[1] && yPart ? '<small class="muted">（还没数完，数到 ' + tm(flT) + "）</small>" : DV[1] && DV[2] ? arrow(DV[1].all, DV[2].all) : "") + "</p>" +
       "<p>近 " + (W.k || 7) + " 天 <b>" + (W.k ? ap(W.all) : "—") + "</b></p>" +
-      (W.miss > 0.5 ? '<p class="muted">另有 ' + fm(W.miss, 0) + " LGNS 还没有成交价，没折进去</p>" : "") + "</div>";
+      (W.miss > 0.5 ? '<p class="muted">另有 ' + fm(W.miss, 0) + " LGNS 还没有成交价，没折进去</p>" : "") +
+      (W.missG > 0.0000005 ? '<p class="muted">另有 ' + fm(W.missG, 6) + " gLGNS 还没有成交价，没折进去</p>" : "") + "</div>";
     var bars = function (k) { /* 7 根小柱：左边最早，最右是今天（没过完，颜色浅） */
       var a = w7.map(function (r) { return r[k] || 0; }), mx = Math.max.apply(null, a.concat([1]));
       return '<div class="ptn-bars">' + a.map(function (v, i) { return "<i" + (i === 0 ? ' class="now"' : "") + ' style="height:' + Math.max(4, Math.round(v / mx * 100)) + '%" title="' + dayCn(w7[i].day) + " " + fm(v, 0) + '"></i>'; }).reverse().join("") + "</div>";
     };
     var shareTot = CK.reduce(function (t, k) { return t + Math.max(0, W[k]); }, 0);
-    var share = shareTot > 0 ? '<div class="ptn-share">' + CK.map(function (k) { var p = Math.max(0, W[k]) / shareTot * 100; return p >= 0.5 ? '<i class="s-' + k + '" style="width:' + p.toFixed(1) + '%"></i>' : ""; }).join("") + '</div><div class="ptn-lg">' +
-      CK.map(function (k) { return '<span><i class="s-' + k + '"></i>' + CN[k] + " <b>" + Math.round(Math.max(0, W[k]) / shareTot * 100) + "%</b></span>"; }).join("") + "</div>" : '<p class="muted">正在从链上补</p>';
-    var cards = '<div class="ptn-c3"><div class="ptn-c"><small>钱从哪来（近 ' + (W.k || 7) + " 天留存）</small>" + share + "</div>" +
+    var share = shareTot > 0 ? '<div class="ptn-share">' + CK.map(function (k) { var p = Math.max(0, W[k]) / shareTot * 100; return p >= 0.5 ? '<i class="s-' + k + '" style="' + scs(k) + "width:" + p.toFixed(1) + '%"></i>' : ""; }).join("") + '</div><div class="ptn-lg">' +
+      CK.filter(function (k) { return k !== "loan" || W.loan > 0; }).map(function (k) { return '<span><i class="s-' + k + '"' + (SC[k] ? ' style="' + scs(k) + '"' : "") + "></i>" + CN[k] + " <b>" + Math.round(Math.max(0, W[k]) / shareTot * 100) + "%</b></span>"; }).join("") + "</div>" : '<p class="muted">正在从链上补</p>';
+    var cards = '<div class="ptn-c3"><div class="ptn-c"><small>钱从哪来（近 ' + (W.k || 7) + " 天收入）</small>" + share + "</div>" +
       '<div class="ptn-c"><small>生意大不大 · OTC 成交额</small><b>' + fm(d0.fillDai, 0) + " <span>DAI 今天</span></b>" + bars("fillDai") + "<small>昨天 " + fm(d1.fillDai, 0) + "</small></div>" +
-      '<div class="ptn-c"><small>人多不多 · 第一次来的人</small><b>' + fm(d0.v1, 0) + " <span>人 今天</span></b>" + bars("v1") + "<small>昨天 " + fm(d1.v1, 0) + " 人</small></div></div>";
+      '<div class="ptn-c"><small>人多不多 · 来访人数（每台设备每天算一次）</small><b>' + fm(d0.v1, 0) + " <span>人 今天</span></b>" + bars("v1") + "<small>昨天 " + fm(d1.v1, 0) + " 人</small></div></div>";
     var row = function (lab, val) { return "<p><span>" + lab + "</span><span>" + val + "</span></p>"; };
-    var detail = function (P, o, fills, nmN, extra) { /* 点开一天：真实到手的三种币 + 明细 */
-      if (!P) return '<div class="ptn-dd">' + row("留存", "正在从链上补") + extra + "</div>";
+    var anyTk = function (o) { return TK.some(function (t) { return Math.abs(o[t] || 0) > 0; }); };
+    var detail = function (P, o, fills, nmN, extra, allLab) { /* 点开一天：真实收到的各种币 + 明细 */
+      if (!P) return '<div class="ptn-dd">' + row("收入", "正在从链上补") + extra + "</div>";
       return '<div class="ptn-dd">' +
-        row("OTC 手续费", tk(P.otc) + "<small>" + (fills || 0) + " 笔成交</small>") +
-        row("域名留存", tk(P.nm) + "<small>卖 " + (nmN || 0) + " 个 · 已转奖池 " + fm(P.pool.dai, 0) + " DAI</small>") +
+        row("OTC 手续费", tk(P.otc) + "<small>全站 " + (fills || 0) + " 笔成交</small>") +
+        (anyTk(P.loan) ? row("借贷手续费", tk(P.loan)) : "") +
+        row("域名收入", tk(P.nm) + "<small>卖 " + (nmN || 0) + " 个 · 已扣转进奖池的 " + fm(P.pool.dai, 0) + " DAI</small>") +
         row("会员费", tk(P.mem) + (P.memN ? "<small>" + P.memN + " 笔 · 合 " + fm(P.usd, 0) + " 美元</small>" : "")) +
         row("其它", tk(P.oth) + (P.othN ? "<small>" + P.othN + " 笔</small>" : "")) +
-        row("真实到手合计", tk(P.all)) +
-        (o ? row("折算用的价", "1 AiLGNS ≈ " + fm(o.px.ail, 0) + " DAI" + (o.px.lgns ? " · 1 LGNS ≈ " + fm(o.px.lgns, 4) + " DAI" : " · LGNS 暂无成交价") + "<small>" + (o.est ? "没存到当天的价，按后来的价估算" : "当天 OTC 最后一笔成交价") + "</small>") : "") +
+        row(allLab || "当天收入合计", tk(P.all) + "<small>已扣转进奖池的，不是钱包余额</small>") +
+        (o ? row("折算用的价", "1 AiLGNS ≈ " + fm(o.px.ail, 0) + " DAI" + (o.px.lgns ? " · 1 LGNS ≈ " + fm(o.px.lgns, 4) + " DAI" : " · LGNS 暂无成交价") + (anyTk({ glgns: P.all.glgns }) ? (o.px.glgns ? " · 1 gLGNS ≈ " + fm(o.px.glgns, 0) + " DAI" : " · gLGNS 暂无成交价") : "") + "<small>" + (o.est ? "没存到当天的价，按后来的价估算" : "当天 OTC 最后一笔成交价") + "</small>") : "") +
         extra + "</div>";
     };
     var pkOf = function (r, i) { return r.pk || (i === 0 && j.traffic ? j.traffic.peak : 0) || 0; };
-    var list = '<div class="ptn-l"><div class="ptn-lh"><span>日期</span><span>留存 ≈DAI</span><span>OTC 成交额</span><span>来访人</span></div>' +
+    var list = '<div class="ptn-l"><div class="ptn-lh"><span>日期</span><span>收入 ≈DAI</span><span>OTC 成交额</span><span>来访人数</span></div>' +
       w7.map(function (r, i) {
         var o = DV[i], wk = r.day ? "周" + "日一二三四五六".charAt(new Date(r.day + "T00:00:00Z").getUTCDay()) : "", pk = pkOf(r, i);
-        return '<details class="ptn-day' + (i === 0 ? " now" : "") + '"><summary><span>' + (i === 0 ? "今天 " : i === 1 ? "昨天 " : "") + dayCn(r.day) + (i > 1 ? " <small>" + wk + "</small>" : "") + '</span><span class="m">' + (o ? fm(o.all, 0) + (o.est ? estTag : "") : "—") + "</span><span>" + fm(r.fillDai, 0) + "</span><span>" + fm(r.v1, 0) + "</span></summary>" +
-          detail(PS[i], o, r.fills, r.nmN, row("来访", fm(r.v, 0) + " 次打开 · App 装机 " + (r.an || 0) + " 台" + (pk ? " · 在线峰值 " + pk + " 人" : ""))) + "</details>";
+        var part = o && (i === 0 ? !!flT : i === 1 && yPart) ? row("链上数到", tm(flT) + "<small>" + (i === 0 ? "后台约 25 分钟补一次，之后的还没算进来" : "昨天还没数完，过一会儿会补齐") + "</small>") : "";
+        return '<details class="ptn-day' + (i === 0 ? " now" : "") + '"><summary><span>' + (i === 0 ? "今天 " : i === 1 ? "昨天 " : "") + dayCn(r.day) + (i > 1 ? " <small>" + wk + "</small>" : "") + '</span><span class="m">' + (o ? fm(o.all, 0) + (o.est ? estTag : "") + (i === 1 && yPart ? "…" : "") : "—") + "</span><span>" + fm(r.fillDai, 0) + "</span><span>" + fm(r.v1, 0) + "</span></summary>" +
+          detail(PS[i], o, r.fills, r.nmN, part + row("来访", fm(r.v, 0) + " 次打开 · App 装机 " + (r.an || 0) + " 台" + (pk ? " · 在线峰值 " + pk + " 人" : ""))) + "</details>";
       }).join("") +
-      '<details class="ptn-day sum"><summary><span>近 7 天' + (SUM.k && SUM.k < w7.length ? " <small>留存 " + SUM.k + " 天</small>" : "") + '</span><span class="m">' + (W.k ? fm(W.all, 0) + (W.est ? estTag : "") : "—") + "</span><span>" + fm(sum("fillDai"), 0) + "</span><span>" + fm(sum("v1"), 0) + "</span></summary>" +
-      detail(SUM.k ? SUM : null, null, sum("fills"), sum("nmN"), row("来访", fm(sum("v"), 0) + " 次打开 · App 装机 " + sum("an") + " 台 · 在线最高 " + w7.reduce(function (m, r, i) { return Math.max(m, pkOf(r, i)); }, 0) + " 人")) + "</details></div>";
+      '<details class="ptn-day sum"><summary><span>近 7 天' + (SUM.k && SUM.k < w7.length ? " <small>有数的 " + SUM.k + " 天</small>" : "") + '</span><span class="m">' + (W.k ? fm(W.all, 0) + (W.est ? estTag : "") : "—") + "</span><span>" + fm(sum("fillDai"), 0) + "</span><span>" + fm(sum("v1"), 0) + "</span></summary>" +
+      detail(SUM.k ? SUM : null, null, sum("fills"), sum("nmN"), row("来访", fm(sum("v"), 0) + " 次打开 · App 装机 " + sum("an") + " 台 · 在线最高 " + w7.reduce(function (m, r, i) { return Math.max(m, pkOf(r, i)); }, 0) + " 人"), "这几天收入合计") + "</details></div>";
     var biz = '<h3 class="ad-h">📊 股东面板（近 7 天）</h3>' + hero + cards + list + prodHtml(j.rows || []) +
-      '<p class="muted ptn-dn">👆 点某一天，看那天真实收到的三种币和明细。今天还没过完。' + (W.est ? "带「估」的日子没存到当天的价，是按后来的价估的。" : "") + "</p>" +
+      '<p class="muted ptn-dn">👆 点某一天，看那天真实收到的各种币和明细。今天还没过完。' + (W.est ? "带「估」的日子没存到当天的价，是按后来的价估的。" : "") + "</p>" +
       (flWait ? '<p class="muted ptn-dn">⏳ 前几天的数正在从链上一笔一笔补，大约 ' + flWait + " 分钟补齐，没补到的日子先显示「—」。</p>" : "") +
-      '<details class="ptn-how"><summary>这些数怎么算的</summary><p class="muted ptn-dn">留存 = 真留在谷歌社交账号钱包里的钱，从链上一笔一笔数出来，不是算出来的毛收入。为了一眼看懂，把收到的 DAI、AiLGNS、LGNS 按当天 OTC 最后一笔成交价折成 DAI 一个数（带 ≈ 的都是折算，是估值，不是真换成了 DAI）；真实收到的三种币各多少，点开那一天看。当天的价存下来以后不再变，过去的日子不会跟着币价动。OTC 手续费 = 每笔成交时托管合约转进钱包的手续费（买卖两边收的币不一样，所以有 DAI、AiLGNS、LGNS）。域名留存 = 域名的钱转进钱包的数，减掉转给预言家奖池 / 极速资金池的数（那是客户的奖金，不是我们的）。会员费 = 会员页开通 / 升级实际收到的币。其它 = 外面的钱包直接转进来的钱（游戏充值等）和像素墙收入。不算收入的：自己挂单的本金进出、自己换币、撤单退回、自己钱包之间互转。给客户的退款、分出去和提走的钱没有从这里减。来访人 = 第一次打开网站的人。</p></details>';
+      '<details class="ptn-how"><summary>这些数怎么算的</summary><p class="muted ptn-dn">收入 = 每天从链上一笔一笔数出来、真转进谷歌社交账号钱包的钱，减掉从这个钱包转给预言家奖池 / 极速资金池的钱（那是客户的奖金，不是我们的）。它是当天的收入，不是钱包余额：钱包里的钱还会被自己买币换币、分给合伙人、转去冷钱包、付 Gas 用掉，这些都不从收入里减，所以收入加起来不会等于钱包里剩的钱。' +
+      '为了一眼看懂，把收到的 DAI、AiLGNS、LGNS、gLGNS 按当天 OTC 最后一笔成交价折成 DAI 一个数（带 ≈ 的都是折算，是估值，不是真换成了 DAI）；真实收到的各种币各多少，点开那一天看。当天的价存下来以后不再变，过去的日子不会跟着币价动。</p>' +
+      '<p class="muted ptn-dn">OTC 手续费 = 每笔成交收的手续费（托管合约转进来的，和卡牌、域名市场买家直接付的；买卖两边收的币不一样，所以有 DAI、AiLGNS、LGNS、gLGNS）。借贷手续费 = 借贷成交时收的手续费。域名收入 = 域名的钱转进钱包的数，减掉转给预言家奖池 / 极速资金池的数。会员费 = 会员页开通 / 升级实际收到的币。其它 = 外面的钱包直接转进来的钱（游戏充值等）和像素墙收入。</p>' +
+      '<p class="muted ptn-dn">不算收入的：这个钱包自己挂的单被人吃了收到的货款（那是自己买进 / 卖出的币，不是赚的）、自己吃单或一键扫单时付给自己的手续费、自己挂单的本金进出、撤单退回、借贷本金、自己钱包之间互转。给客户的退款、分给合伙人的、提走的钱没有从这里减。</p>' +
+      '<p class="muted ptn-dn">链上的数后台大约每 25 分钟补一次，「今天」只数到页面上写的那个时间。来访人数 = 当天打开过网站的设备数，每台设备每天算一次（同一个人换手机、换浏览器会算成 2 人）。</p></details>';
     var b = j.bal.src;
     /* 💼 分配比例：现在待分配多少、每人按比例应分多少（一行一个人） */
     var ratio = '<h3 class="ad-h">💼 分配比例</h3><div class="ptn-l">' +
