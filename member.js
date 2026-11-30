@@ -168,7 +168,7 @@
       if (!asInherit && srv.inheritFrom) {
         return Promise.all([lookup(srv.inheritFrom, true), lookup(addr, true)]).then(function (r) {
           var t = r[0], mine = r[1];
-          if (!t) return { done: mine };
+          if (!t) { if (mine) mine.inheritFrom = srv.inheritFrom; return { done: mine }; } // 原地址没记录也标上：收过转赠的地址不能再转出
           t.payments.forEach(function (p) { p.inheritFrom = srv.inheritFrom; });
           if (mine) t = tally(t.payments.concat(mine.payments));
           t.inheritFrom = srv.inheritFrom;
@@ -226,7 +226,7 @@
   function saveMember(m) { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) { /* 隐私模式不保存 */ } }
   function logout() { try { localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ } }
   function activate(addr, t) {
-    saveMember({ addr: addr.toLowerCase(), tier: t.tier, usd: t.usd, payments: t.payments, at: Date.now() });
+    saveMember({ addr: addr.toLowerCase(), tier: t.tier, usd: t.usd, payments: t.payments, at: Date.now(), inheritFrom: t.inheritFrom || undefined }); // inheritFrom：会员是别人转来的（卡上不再给「转赠」按钮）
     warmTree(addr);
   }
   // 还没到账的订单记在本浏览器，关掉页面回来接着等
@@ -619,7 +619,7 @@
           showOrder(o, true);
         }).catch(function (e) {
           if (e === null) return; // 已经开通，直接跳转
-          say(walletError(e), true); btn.disabled = false;
+          say(e && e.message === "TRANSFERRED" ? "这个地址的会员已经转赠给 " + (e.to || "别的地址") + "，这个地址不能再开通会员；请换一个地址" : walletError(e), true); btn.disabled = false;
         });
       }
       go.onclick = function () { start(go); };
@@ -643,7 +643,7 @@
     return '<section class="card">' + mcard + '<dl class="dl" style="margin-top:16px">' +
       "<dt>会员地址</dt><dd>" + A.addrLink(m.addr) + "</dd><dt>付款</dt><dd>" + (pays || "—") + "</dd></dl>" +
       '<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><a class="btn" style="padding:10px 18px" href="#/tree">去画结构图 →</a><button class="ghost" id="logout" style="padding:10px 18px">换个地址</button>' +
-      (m.inheritFrom ? "" : '<button class="ghost" id="xfer-open" style="padding:10px 18px">转赠给其他地址</button>') + "</div>" +
+      (m.inheritFrom || (m.payments || []).some(function (p) { return p && p.inheritFrom; }) ? "" : '<button class="ghost" id="xfer-open" style="padding:10px 18px">转赠给其他地址</button>') + "</div>" + // 付款记录带 inheritFrom 的也算（本机存的老记录没有 inheritFrom 这一项）
       '<div id="xfer-box" hidden></div><div id="mc-vol"></div>' +
       '<p class="note">换手机、换浏览器时，在会员中心填会员地址点「查询」就能恢复，不用重复付款，也不用连接钱包。</p></section>';
   }

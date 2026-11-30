@@ -236,7 +236,11 @@
     if (mb) { if (mb.getAttribute("data-more") === "trade") tradeOpen = !tradeOpen; else moreOpen = !moreOpen; draw(); return; }
     var h = e.target.closest(".dw-gh");
     if (h) { var gi = h.getAttribute("data-g"); open[gi] = !open[gi]; draw(); return; }
-    if (e.target.closest("a")) close();
+    var a = e.target.closest("a"); if (!a) return;
+    var to = a.getAttribute("href") || "";
+    // 点菜单里的页面：用目标页顶掉菜单占的那一格历史（见 pushDw），返回一次就回到打开菜单前的那一页，和以前一样
+    if (/^#\/./.test(to) && to !== location.hash && dwOnTop()) { e.preventDefault(); close(true); location.replace(to); return; }
+    close();
   };
 
   function show() {
@@ -248,13 +252,23 @@
     dw.hidden = false;
     document.documentElement.classList.add("dw-lock");
     requestAnimationFrame(function () { dw.classList.add("in"); });
+    pushDw();
   }
-  function close() {
+  // ⚠️ 2026-11-30（工单 #537、#267，荣耀 + Bitget「点开菜单就闪退」）：菜单以前不占浏览历史，开着时按安卓返回键 / 侧滑返回，
+  //   钱包浏览器就后退网页历史；刚进网站没有上一页，钱包会把整个网页关掉，看起来就是闪退。
+  //   现在打开菜单时占一格历史（网址不变），返回键只关菜单；点 ✕ / 灰色 / Esc 关菜单时把这一格退掉；点菜单里的页面用目标页顶掉这一格
+  var dwHist = false;
+  function dwOnTop() { try { return dwHist && !!(history.state && history.state.ailDw); } catch (e) { return false; } }
+  function pushDw() { try { if (!dwHist && history.pushState) { history.pushState({ ailDw: 1 }, ""); dwHist = true; } } catch (e) { dwHist = false; } }
+  function close(keep) { // keep：占的那一格已经被返回键用掉了 / 马上要被目标页顶掉，不用再退
     dw.classList.remove("in");
     document.documentElement.classList.remove("dw-lock");
     setTimeout(function () { if (!dw.classList.contains("in")) dw.hidden = true; }, 220);
+    var mine = dwOnTop(); dwHist = false;
+    if (keep !== true && mine) { try { history.back(); } catch (e) { /* 退不了就留着这一格，多按一次返回而已 */ } }
   }
-  dw.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = close; });
+  window.addEventListener("popstate", function () { if (dwHist && !dwOnTop()) { dwHist = false; if (!dw.hidden) close(true); } });
+  dw.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = function () { close(); }; });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !dw.hidden) close(); });
   window.addEventListener("hashchange", function () { if (!dw.hidden) close(); });
   var btn = document.getElementById("menu-btn");
@@ -283,7 +297,7 @@
     if (A.wallets) A.wallets.silent().then(function (a) { if (a) { addr = String(a).toLowerCase(); t.textContent = "已连接 " + A.short(addr); } }).catch(function () {});
   }
   document.getElementById("dw-wallet").onclick = function () {
-    if (addr) { close(); location.hash = "#/member"; return; }
+    if (addr) { var onTop = dwOnTop(); close(true); if (onTop) location.replace("#/member"); else location.hash = "#/member"; return; }
     var t = document.getElementById("dw-wt");
     A.wallets.choose().then(function (eth) { return AIL.wallets.ask(eth, { method: "eth_requestAccounts" }); }).then(function (a) {
       addr = String(a[0]).toLowerCase();

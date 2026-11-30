@@ -1,0 +1,12 @@
+{
+"正在更新到新版本…": "Updating to the new version…",
+"👛 连接持有它的钱包": "👛 Connect the wallet that holds it",
+"这个名字已经指向这个地址了，不用改。改指向不会设主名字：要设主名字，请点上面的「设为我的主名字」（已经设好的会显示「✅ 第 2 步完成」）": "This name already points to this address, so there is nothing to change. Changing where it points does not set your primary name: to set it, tap “Set as my primary name” above (once it is set you will see “✅ Step 2 done”)",
+"这个名字现在没有指向你这个钱包（或已过期），合约不让设为主名字：先点下面的「改指向地址」改成你自己的地址，再设主名字": "This name does not point to this wallet right now (or it has expired), so the contract won't let you set it as your primary name. First tap “Change address” below and point it to your own address, then set it as primary",
+"先搜出你的名字（或点「👛 查我的钱包」再点进你的名字），下面就会出现「设为我的主名字」按钮": "First search for your name (or tap “👛 My wallet” and open your name) — the “Set as my primary name” button will appear below",
+"先搜出你的名字并点进去，下面就有「挂到市场卖」": "First search for your name and open it — “List on the market” is below",
+"钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量": "The amount approved in your wallet is less than this step needs (it may have been lowered in the wallet), so it can't go through — your coins haven't moved. Tap again and confirm the approval as shown, without changing the amount",
+"没成功：钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量": "Not done: The amount approved in your wallet is less than this step needs (it may have been lowered in the wallet), so it can't go through — your coins haven't moved. Tap again and confirm the approval as shown, without changing the amount",
+"这一步现在做不成：钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量": "This step can't be done right now: The amount approved in your wallet is less than this step needs (it may have been lowered in the wallet), so it can't go through — your coins haven't moved. Tap again and confirm the approval as shown, without changing the amount",
+"没成功：这一步现在做不成：钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量": "Not done: This step can't be done right now: The amount approved in your wallet is less than this step needs (it may have been lowered in the wallet), so it can't go through — your coins haven't moved. Tap again and confirm the approval as shown, without changing the amount"
+}

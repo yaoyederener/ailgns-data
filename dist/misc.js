@@ -324,7 +324,7 @@ function units(s,d){s=String(s||"").trim().replace(/,/g,"");if(!/^\d*(\.\d*)?$/.
 function n(wei,d){return Number(wei)/Math.pow(10,d);}
 function f(v,dg){return isFinite(v)?Number(v).toLocaleString("en-US",{minimumFractionDigits:dg===undefined?2:dg,maximumFractionDigits:dg===undefined?2:dg}):"—";}
 function plain(wei,d,dg){var v=n(wei,d),p=Math.pow(10,dg);return String(Math.floor(v*p)/p);}
-function nice(e){var m=(A.otcKit&&A.otcKit.niceError)?A.otcKit.niceError(e):String((e&&e.message)||e||"");return/reject|denied|取消|拒绝|cancel/i.test(m)?"你在钱包里取消了，币没有动。想继续再点一次就行":(m||"钱包没有响应，刷新后再试");}
+var LOW_ALLOW="钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量";function nice(e){var m=(A.otcKit&&A.otcKit.niceError)?A.otcKit.niceError(e):String((e&&e.message)||e||"");return/reject|denied|取消|拒绝|cancel/i.test(m)?"你在钱包里取消了，币没有动。想继续再点一次就行":/allowance/i.test(m)?LOW_ALLOW:(m||"钱包没有响应，刷新后再试");}
 function rd(chain,to,data){return W.rpcOn(chain,"eth_call",[{to:to,data:data},"latest"]).then(function(h){return BigInt(h&&h!=="0x"?h:0);});}
 function balOf(k){return bal?f(n(bal[k],decOf(k))):"—";}
 function loadBal(){if(!account){bal=null;return Promise.resolve();}
@@ -339,7 +339,8 @@ function say(k,t,bad){var el=g("u2d-say");if(el){el.textContent=t||"";el.classNa
 function lock(on){busy=on;[].forEach.call(document.querySelectorAll("#u2d-go, #u2d-flip, #u2d-max1, #u2d-std .u2d-tb, #u2d-std .u2d-pk button, #u2d-net button"),function(b){b.disabled=on;});var a=g("u2d-a1");if(a)a.readOnly=on;if(!on)paintBtn();}
 function wait(chain,hash){var tries=0;return new Promise(function(ok,fail){(function poll(){W.rpcOn(chain,"eth_getTransactionReceipt",[hash]).then(function(r){if(r)return r.status==="0x1"?ok(r):fail(new Error("这笔交易被链上拒绝了，币没有动（只花了一点 Gas）"));if(++tries>120)return fail(new Error("等了 4 分钟链上还没确认。别重复点：过一会儿刷新这一页，余额变了就是成功了"));setTimeout(poll,2000);},function(){setTimeout(poll,3000);});})();});}
 function send(chain,to,data,k,label){var eth=W.get();say(k,"正在检查这一步能不能成功…");return Promise.all([W.rpcOn(chain,"eth_call",[{from:account,to:to,data:data},"latest"]).catch(function(e){throw new Error("这一步现在做不成："+nice(e));}),W.rpcOn(chain,"eth_estimateGas",[{from:account,to:to,data:data}]).then(function(x){return"0x"+(BigInt(x)*13n/10n).toString(16);},function(){return null;})]).then(function(res){var tx={from:account,to:to,data:data};if(res[1])tx.gas=res[1];say(k,"请在钱包里确认「"+label+"」");return A.wallets.ask(eth,{method:"eth_sendTransaction",params:[tx]});}).then(function(hash){say(k,label+"已提交，等链上确认（一般十几秒）…");return wait(chain,hash);});}
-function allow(token,spender,amount,k,name){var ck=N().key;return rd(ck,token,SEL.allowance+aw(account)+aw(spender)).then(function(a){if(a>=amount)return;return send(ck,token,SEL.approve+aw(spender)+u256(amount),k,"授权 "+name+"（只授权这一笔的数量）");});}
+var APPROVAL="0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925";function allow(token,spender,amount,k,name){var ck=N().key;return rd(ck,token,SEL.allowance+aw(account)+aw(spender)).then(function(a){if(a>=amount)return;return send(ck,token,SEL.approve+aw(spender)+u256(amount),k,"授权 "+name+"（只授权这一笔的数量）").then(function(r){var lg=((r&&r.logs)||[]).filter(function(l){return l&&l.topics&&String(l.topics[0]).toLowerCase()===APPROVAL&&String(l.address).toLowerCase()===String(token).toLowerCase();})[0],got=null;try{if(lg&&lg.data&&lg.data!=="0x")got=BigInt(lg.data.slice(0,66));}catch(e){got=null;}
+if(got!==null&&got<amount)throw new Error(LOW_ALLOW);});});}
 function getQuote(amt){var d=sdir,nk=net;return fetch("/api/u2d?amt="+amt+"&dir="+d+(nk==="polygon"?"":"&chain="+nk)).then(function(r){return r.json();}).then(function(j){if(!j||j.error||!j.ok)throw new Error((j&&j.error)||"现在拿不到报价，稍后再试");if((j.dir||"in")!==d||(j.chain||"polygon")!==nk)throw new Error("报价方向不对，请重新填一次数量");return{dir:d,net:nk,amt:amt,out:BigInt(j.out),fee:BigInt(j.fee||0),feeBps:Number(j.feeBps)||0,sum:j.sum,via:j.via,at:Date.now()};});}
 function amtIn(){return units(amtStr,C(from).d);}
 var FEE_WEI=BigInt(Math.round(FEE*1e6))*10n**12n;function paintInfo(err){var el=g("u2d-q"),o=g("u2d-out"),cf=C(from),ct=C(to),sw=has("swap"),br=has("bridge");if(!el)return;var amt=amtIn(),okq=sw&&!err&&!!q&&q.dir===sdir&&q.net===net&&q.amt===amt.toString();var outWei=!sw?(n(amt,18)>=BMIN?amt-FEE_WEI:0n):!okq?0n:(from==="U"&&to==="A")?(q.out>FEE_WEI?q.out-FEE_WEI:0n):q.out;if(o){o.textContent=outWei>0n?f(n(outWei,ct.d)):"0";o.className="u2d-num"+(outWei>0n?"":" zero");}
@@ -653,5 +654,5 @@ A.app.innerHTML='<section class="card tbn"><h2>🌀 涡轮助手 <small class="t
 if(guess){account=null;S=null;draw();}
 if(window.ethereum)K().connect().then(function(a){if(A.isCurrent(id))setAcct(String(a||K().account()||"").toLowerCase()||null);},function(){});},function(){});tick=setInterval(function(){if(!A.isCurrent(id)){clearInterval(tick);return;}
 if(!S||busy)return;var now=Math.floor(Date.now()/1000),due=false;Array.prototype.forEach.call(document.querySelectorAll(".tbn-left"),function(e){var at=Number(e.getAttribute("data-at"));if(at<=now)due=true;else e.textContent=T("还要")+" "+left(at-now);});if(due)draw();},30000);};})();}catch(e){console.error('[bundle] turbine.js',e);}
-;(window.AIL_LOADED=window.AIL_LOADED||{})["misc"]="hdb40134c8b";
-/*v:hdb40134c8b*/
+;(window.AIL_LOADED=window.AIL_LOADED||{})["misc"]="hd13e648061";
+/*v:hd13e648061*/

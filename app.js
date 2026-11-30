@@ -645,9 +645,23 @@
       var last = Number(sessionStorage.getItem("skew:at")) || 0; if (Date.now() - last < 60e3) return false;
       sessionStorage.setItem("skew:at", String(Date.now()));
       var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now()));
+      freshCover();
       location.replace(location.pathname + "?" + sp.toString() + location.hash);
       return true;
     } catch (e) { return false; }
+  }
+  // 🔄 整页换新版的那几秒（location.replace 发出后、新页面顶上来之前，钱包浏览器里常要好几秒）旧页面还能点：
+  //   客户这时点开 ☰，菜单刚出来就被整页换掉，看起来就是闪退（工单 #537，2026-11-30）。现在先盖一层，旧页面点不了，客户也看得懂；
+  //   15 秒后新页面还没来（换页被取消了），就把这层拿掉，旧页面照常用
+  function freshCover() {
+    try {
+      if (document.getElementById("fresh-cover")) return;
+      var d = document.createElement("div"); d.id = "fresh-cover";
+      d.style.cssText = "position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:rgba(17,17,34,.6);color:#fff;font:600 16px/1.6 -apple-system,system-ui,sans-serif";
+      d.textContent = "正在更新到新版本…";
+      document.body.appendChild(d);
+      setTimeout(function () { try { d.remove(); } catch (e) { /* 已经换页了 */ } }, 15000);
+    } catch (e) { /* 盖不上也照样换 */ }
   }
   window.addEventListener("online", function () { if (lazyFails) { clearTimeout(lazyTimer); route(); } }); // 网络一恢复马上重试
   // 🚀 预取（站长 2026-11-09「极致丝滑」）：首页画完空闲 5 秒后，把其它页面的包按顺序悄悄下载好（一年缓存），之后切页不再等网络、弱网也不会「没加载出来」
@@ -1126,7 +1140,7 @@
   // 而且这些时候也不换：菜单 / 弹窗开着、正停在输入框里、5 分钟内打过字、钱包正在等确认或 5 分钟内刚用过钱包（wallets.js 记在 AIL_WALLET，
   // 免得客户切去钱包 App 签名、回来页面被刷掉）。10 分钟内最多自动换一次（记在 localStorage，钱包浏览器清掉 sessionStorage 也不会连环刷）；
   // 同一个新版本每次会话只换一次。切页面、点开菜单不再查新版本（少一次请求，也不会再出小条）
-  var lastFresh = 0, freshLater = null, lastAct = Date.now(), lastType = 0, hidAt = 0, AWAY = 300e3;
+  var lastFresh = 0, freshLater = null, lastAct = Date.now(), lastType = 0, hidAt = 0, AWAY = 300e3, freshTapAt = 0;
   function freshSafe(mode) {
     var now = Date.now(), w = window.AIL_WALLET || {}, el = document.activeElement;
     if (document.documentElement.classList.contains("dw-lock") || document.querySelector(".modal")) return false; // 菜单 / 弹窗开着
@@ -1137,7 +1151,7 @@
     return true;
   }
   function freshWatch() {
-    ["pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach(function (ev) { window.addEventListener(ev, function () { lastAct = Date.now(); }, { passive: true, capture: true }); });
+    ["pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach(function (ev) { window.addEventListener(ev, function () { lastAct = Date.now(); if (ev === "pointerdown" || ev === "touchstart" || ev === "keydown") freshTapAt = lastAct; }, { passive: true, capture: true }); });
     window.addEventListener("input", function () { lastType = lastAct = Date.now(); }, true);
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) { hidAt = Date.now(); return; }
@@ -1152,15 +1166,20 @@
       if (!mode) return; // 切页面、点开菜单：不查、不换、不提示
       if (mode !== "open" && Date.now() - lastFresh < (mode === "idle" ? 600e3 : 60e3)) return; // 闲着的页面最多 10 分钟问一次，别白白打服务器
       lastFresh = Date.now();
-      var mine = Array.prototype.map.call(document.querySelectorAll("script[src]:not([data-lazy])"), function (s) { return (s.getAttribute("src") || "").match(/[a-z]+\.js\?v=[a-z0-9]+/); }).filter(Boolean).map(String).sort().join(",");
+      var askAt = lastFresh;
+      // 只比对首页自己的两个脚本（dist/boot.js、dist/core.js）：以前页面上所有带 ?v= 的脚本都算，显示过 DeBox 二维码后
+      //   动态加进来的二维码库（vendor/qrcode…js?v=2）会被当成「有新版本」，白白整页刷新一次（2026-11-30 查 #537 时发现）
+      var mine = Array.prototype.map.call(document.querySelectorAll('script[src*="dist/"]:not([data-lazy])'), function (s) { return (s.getAttribute("src") || "").match(/[a-z]+\.js\?v=[a-z0-9]+/); }).filter(Boolean).map(String).sort().join(",");
       if (!mine) return;
       fetch("/?fresh=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (html) {
         var latest = (html.match(/[a-z]+\.js\?v=[a-z0-9]+/g) || []).sort().join(",");
         if (!latest || latest === mine || sessionStorage.getItem("fresh:to") === latest) return;
         var lastAt = 0; try { lastAt = Number(localStorage.getItem("fresh:at")) || 0; } catch (e2) {}
         if (Date.now() - lastAt <= 600e3 || !freshSafe(mode)) return; // 不是安全的时刻：这次不换，等下一个安全时刻
+        if (mode !== "idle" && freshTapAt >= askAt) return; // 问新版本的这一两秒里客户已经点了页面（比如点开 ☰）：别在他手底下换整页，等下一个安全时刻（#537）
         try { localStorage.setItem("fresh:at", String(Date.now())); } catch (e3) {}
         sessionStorage.setItem("fresh:to", latest);
+        freshCover();
         var sp2 = new URLSearchParams(location.search); sp2.set("v", String(Date.now())); location.replace(location.pathname + "?" + sp2.toString() + location.hash);
       }).catch(function () {});
     } catch (e) { /* 忽略 */ }
