@@ -12,7 +12,7 @@
 "看最后一位": "Look at the last digit",
 "{0} 进制的最后一位是": "The last digit in decimal is",
 "，就是这一期的开奖数字（也就是哈希除以 {0} 的余数）。": ", which is this round's winning number (the remainder of the hash divided by {0}).",
-"去链上浏览器看这个区块 ↗": "view this block in the chain explorer ↗",
+"去链上浏览器看这个区块\u00a0↗": "view this block in the chain explorer\u00a0↗",
 "请长按哈希复制": "Long-press the hash to copy it",
 "算出来和本站记录的开奖数字对不上，请截图提工单。": "The result doesn't match the number recorded on this site. Please take a screenshot and submit a ticket.",
 "区块暂时没读到（网络慢）。也可以直接": "Couldn't load the block (slow network). You can also ",
@@ -21,9 +21,9 @@
 "点任意一格": "Tap any cell",
 "就能看到这一期怎么核对：开奖区块、哈希、换成 {0} 进制后的最后一位，公开透明，谁都能自己验证。": " to see how to verify that draw: the draw block, its hash, and the last digit in decimal. Fully transparent, anyone can check it themselves.",
 "🔍 点击核对": "🔍 Tap to verify",
-"用转换工具自己算 ↗": "Verify with a converter ↗",
-"去区块浏览器看 ↗": "View in block explorer ↗",
-"转换工具是第三方网站（RapidTables），点开时哈希已经填好，看结果的最后一位是不是 <b>{0}</b>（末尾的小字 {1} 是进制标记，不用看）。": "The converter is a third-party site (RapidTables) and opens with the hash already filled in. Check that the last digit of the result is <b>{0}</b> (the small “{1}” at the end only marks base 10, ignore it).",
+"用转换工具自己算\u00a0↗": "Open converter\u00a0↗",
+"去区块浏览器看\u00a0↗": "Block explorer\u00a0↗",
+"转换工具是第三方网站（RapidTables），点开时哈希已经填好。往下滑到 Decimal 那一行，看最后一位是不是 <b>{0}</b>（后面的小字 {1} 是进制标记，不算）。": "The converter is a third-party site (RapidTables) and opens with the hash already filled in. Scroll down to the “Decimal” line and check that its last digit is <b>{0}</b> (the small “{1}” after it only marks base 10, so ignore it).",
 "：把它的哈希（{0}x 开头那一串）换成 {1} 进制，最后一位就是开奖数字。换算可以用": ": convert its hash (the string starting with 0x) to decimal; the last digit is the winning number. You can convert it with ",
-"这个转换工具 ↗": "this converter ↗"
+"这个转换工具\u00a0↗": "this converter\u00a0↗"
 }

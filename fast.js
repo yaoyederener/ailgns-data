@@ -46,12 +46,12 @@
         (dec ? "<li><b>换成 10 进制</b><span>同一个数，换成我们平常用的 10 进制：</span><code class=\"mono fx-vf-h\">" + dec.slice(0, -1) + '<b class="fx-vf-last">' + last + "</b></code></li>" : "") +
         "<li><b>看最后一位</b><span>10 进制的最后一位是 </span><b class=\"fx-vf-last\">" + last + "</b><span>，就是这一期的开奖数字（也就是哈希除以 10 的余数）。</span></li></ol>" +
         (ok ? "" : '<p class="nm-bad">算出来和本站记录的开奖数字对不上，请截图提工单。</p>') +
-        '<div class="fx-vf-go"><a class="fx-vf-tool" href="' + HEX2DEC + "?x=" + hx + '" target="_blank" rel="noopener">用转换工具自己算 ↗</a><a class="fx-vf-scan" href="' + url + '" target="_blank" rel="noopener">去区块浏览器看 ↗</a></div>' +
-        '<p class="note">转换工具是第三方网站（RapidTables），点开时哈希已经填好，看结果的最后一位是不是 <b>' + last + "</b>（末尾的小字 10 是进制标记，不用看）。</p>";
+        '<div class="fx-vf-go"><a class="fx-vf-tool" href="' + HEX2DEC + "?x=" + hx + '" target="_blank" rel="noopener">用转换工具自己算&nbsp;↗</a><a class="fx-vf-scan" href="' + url + '" target="_blank" rel="noopener">去区块浏览器看&nbsp;↗</a></div>' +
+        '<p class="note">转换工具是第三方网站（RapidTables），点开时哈希已经填好。往下滑到 Decimal 那一行，看最后一位是不是 <b>' + last + "</b>（后面的小字 10 是进制标记，不算）。</p>"; /* 手机上 RapidTables 第一屏只有输入框，结果在下面；窄屏时小字 10 可能被拆到下一行，所以认准 Decimal 那一行 */
       var cp = body.querySelector(".fx-vf-cp");
       if (cp) cp.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(hx) : Promise.reject()).then(function () { cp.textContent = "已复制"; }, function () { cp.textContent = "请长按哈希复制"; }); };
     }).catch(function () {
-      body.innerHTML = '<p class="muted">区块暂时没读到（网络慢）。也可以直接<a href="' + url + '" target="_blank" rel="noopener">去链上浏览器看这个区块 ↗</a>：把它的哈希（0x 开头那一串）换成 10 进制，最后一位就是开奖数字。换算可以用<a href="' + HEX2DEC + '" target="_blank" rel="noopener">这个转换工具 ↗</a></p>';
+      body.innerHTML = '<p class="muted">区块暂时没读到（网络慢）。也可以直接<a href="' + url + '" target="_blank" rel="noopener">去链上浏览器看这个区块&nbsp;↗</a>：把它的哈希（0x 开头那一串）换成 10 进制，最后一位就是开奖数字。换算可以用<a href="' + HEX2DEC + '" target="_blank" rel="noopener">这个转换工具&nbsp;↗</a></p>';
     });
   }
   function at(r) { var d = new Date((r + 1) * 600 * 1000); return two(d.getHours()) + ":" + two(d.getMinutes()); } // 这一期几点开奖（手机当地时间）

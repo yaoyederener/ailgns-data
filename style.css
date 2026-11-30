@@ -4146,6 +4146,7 @@ button.fx-ball { border: 0; width: 100%; font: inherit; cursor: pointer; white-s
 .fx-vf-go a:hover { text-decoration: none; filter: brightness(1.05); }
 .fx-vf-tool { background: var(--grad); color: #fff; box-shadow: 0 3px 12px rgba(118, 47, 242, .18); }
 .fx-vf-scan { background: var(--panel); color: #5920ad; border: 1px solid var(--gold); }
+@media (min-width: 601px) { .modal-box.fx-vf { max-height: calc(100vh - 32px); overflow-y: auto; } } /* 电脑上：矮屏幕（笔记本）弹窗高过屏幕时在弹窗里滚，标题和「关闭」不被挤出屏幕；手机上本来就是底部抽屉 92vh 可滚 */
 .fx-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 0; border-top: 1px solid #efe8fb; font-size: 14px; color: #3d2f66; }
 .fx-row:first-child { border-top: 0; }
 .fx-older { border-top: 1px solid #efe8fb; }
