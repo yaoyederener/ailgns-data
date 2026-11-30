@@ -16,7 +16,7 @@ const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) |
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
 
-async function mine(kv, id, a) { // 找到这笔奖，并确认还收凭证
+async function mine(kv, id, a, again) { // 找到这笔奖，并确认还收凭证。again = 文件已经存好、写之前再核一遍（截止时间开头核过了，这次不再核：踩着截止点传完的不能误拒）
   if (/^wk:/.test(String(id))) { // 🏆 周榜的奖
     const pay = (await loadPays(kv)).pays, x = pay.find((p) => String(p.id) === String(id) && p.a === a); // 补过钉子的名单（2026-11-30 #575：以前这里读到旧的一份写回去，盖掉了别人的「已发」）
     if (!x) return { err: json({ error: "没找到这笔奖，请刷新页面再试一次" }, 404) };
@@ -25,7 +25,7 @@ async function mine(kv, id, a) { // 找到这笔奖，并确认还收凭证
     if (x.ok && !x.ok.auto) return { err: json({ error: "这笔奖已经认证通过，等机器人发奖就行" }, 400) };
     // 不用烧名字的奖：过了上传截止时间、又从没交过凭证的，按规则算放弃（lib/weekly.js 的 wkExpire）。以前要等机器人下一轮（最多 5 分钟）才判，
     // 这几分钟里交上来的也收了，还会把机器人刚判的「放弃」盖回去（2026-11-30 工单 #575 的审查）。交过的再补传照收
-    if (!needBurn(x) && !x.ok && !wkSayHas(x) && Date.now() > payDue(x)) return { err: json({ error: "已经过了上传截止时间，这笔奖按规则算放弃了，钱留在奖金钱包里滚到下一周" }, 400) };
+    if (!again && !needBurn(x) && !x.ok && !wkSayHas(x) && Date.now() > payDue(x)) return { err: json({ error: "已经过了上传截止时间，这笔奖按规则算放弃了，钱留在奖金钱包里滚到下一周" }, 400) };
     return { pay, x, key: "wk:pay", wk: 1, st: () => wkState(x) };
   }
   const pay = (await kv.get("or:pay", "json")) || [], x = pay.find((p) => String(p.id) === String(id) && p.a === a);
@@ -83,7 +83,7 @@ export async function onRequestPost(ctx) {
     if (buf.byteLength > VID_MAX) return json({ error: "视频太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图" }, 400);
     await kv.put("or:proof:" + id + ":v", buf, { expirationTtl: TTL, metadata: { type, size: buf.byteLength } });
     // 视频要传好一会儿：按现在的名单再核一遍、再改再写，不写回开头读的那一份（开头那份可能已经旧了，2026-11-30 工单 #575 的审查）
-    const m2 = await mine(kv, id, a); if (m2.err) return m2.err;
+    const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err;
     m2.x.say = Object.assign({}, m2.x.say || {}, { v: 1, vt: type, at: Date.now() });
     const ok0 = !!m2.x.ok;
     tell(ctx, kv, m2.x, "视频", buf.byteLength >= VID_MIN);
@@ -103,7 +103,7 @@ export async function onRequestPost(ctx) {
     const m = await mine(kv, id, a); if (m.err) return m.err;
     const rl = await limit(kv, ctx); if (rl) return rl;
     for (let i = 0; i < imgs.length; i++) await kv.put("or:proof:" + id + ":i" + i, imgs[i], { expirationTtl: TTL });
-    const m2 = await mine(kv, id, a); if (m2.err) return m2.err; // 截图都存好了：按现在的名单再核一遍、再改再写（同上）
+    const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err; // 截图都存好了：按现在的名单再核一遍、再改再写（同上）
     m2.x.say = Object.assign({}, m2.x.say || {}, { n: imgs.length, at: Date.now() });
     const ok0 = !!m2.x.ok;
     tell(ctx, kv, m2.x, imgs.length + " 张截图", imgs.some((s) => s.length >= IMG_MIN));
