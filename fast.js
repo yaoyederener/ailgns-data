@@ -5,6 +5,20 @@
   var A = window.AIL, W = A.wallet, DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
   var SHOW_RES = true; /* 「资金池余额」那一行：站长 2026-11-14 说「显示资金池金额」，正式站也显示（本期没人下注时「本期奖池」是 0，容易被当成没钱） */
   var data = null, acct = "", eth = null, picks = [], qty = 1, busy = false, tick = 0, poll = 0, lastR = 0, mineOpen = false, doneOpen = {};
+  /* 工单 #583（2026-11-30，老玩家）：「看中一个数字，点下注发现票不够 → 退出去买票 → 买完回来数字没了」「下注弹窗内一键补票」「预设票数模板」。
+     ① 没票时点下注：不再跳去域名页，就在这一页弹出买票窗口（和「去买票」链接同一个窗口）；
+     ② 买票前选好的数字和倍数记在 keepSel，买完回到这一页原样还在（20 分钟内有效），再点一下就押；
+     ③ 倍数加「5 倍 / 10 倍 / 20 倍」三个快捷按钮（超过这一期还能押的张数就按最多的算）。 */
+  var keepSel = null;
+  function stash() { keepSel = { p: picks.slice(), q: qty, t: Date.now() }; }
+  function buyHere() {
+    stash();
+    if (!A.useBundle) { location.hash = "#/names/batch"; return; }
+    A.useBundle("names").then(function () {
+      if (!A.nm || !A.nm.setDaily || !A.namesBatch) { location.hash = "#/names/batch"; return; }
+      A.nm.setDaily(false); A.namesBatch.open({ tickets: true, stay: true });
+    }, function () { location.hash = "#/names/batch"; });
+  }
   /* 站长 2026-11-28：「优先显示域名昵称，没有域名的显示地址」→ 明细里的钱包先查主名字（A.nameOf，全站同一份缓存）：有名字显示名字，没有显示 0x1234…abcd。
      查到的记在 fxNm 里，页面每 10 秒重画时直接用，不会先闪一下地址再变名字 */
   var fxNm = {};
@@ -164,6 +178,7 @@
       '<p class="fx-h">' + (data.multi ? "① 选数字（可以多选 0-9）" : "① 选一个数字") + '</p><div class="fx-grid">' + grid + "</div>" +
       (picks.length > 1 ? '<p class="note fx-mn">选了 ' + picks.length + " 个数字，押 1 倍 = " + picks.length + " 张票。开奖只开 1 个数字，所以最多只会中 1 个。" + (picks.length >= 10 ? "<b>10 个全选一定亏</b>：押 1 倍花 10 张，只拿回 " + wf() + "。" : "") + "</p>" : "") +
       '<p class="fx-h">② 押几倍<small class="fx-hs">1 倍 = 每个选中的数字押 1 张票</small></p><div class="fx-qty"><button type="button" id="fx-minus">−</button><b id="fx-n">' + qty + '</b><button type="button" id="fx-plus">＋</button><button type="button" class="fx-all" id="fx-all">全压</button></div>' +
+      '<div class="fx-qks"><span>常用：</span><button type="button" class="fx-qk" data-q="5">5 倍</button><button type="button" class="fx-qk" data-q="10">10 倍</button><button type="button" class="fx-qk" data-q="20">20 倍</button></div>' +
       '<button type="button" class="fx-bet" id="fx-bet"></button><p class="fx-st" id="fx-st"></p>' +
       (v2 ? '<p class="note">猜中：每张票发 ' + wf() + ' DAI（本金 1 + 净赚 ' + String(+(PAYX() - 1).toFixed(2)) + '），换成 AiLGNS 自动转到你的钱包；不分别人的钱。猜不中：这几张票就用掉了。' + (myOld ? "你的老票猜中还按老规则分老奖池。" : "") + "</p>"
         : '<p class="note">猜中：和本期所有猜中的人按票数平分奖池，奖金换成 AiLGNS 自动转到你的钱包。猜不中：这几张票就用掉了。</p>');
@@ -248,7 +263,7 @@
     if (busy) return;
     if (!acct || !eth) { busy = true; betLabel(); say("请在钱包里点「连接」"); return connect().then(function () { busy = false; say(""); paint(); if (picks.length && left() > 0) bet(); /* 连上了、有票、数字也选好了：直接接着下注，不用再点一次 */ }, function (e) { busy = false; betLabel(); say((e && e.message) || "钱包没连上", true); }); }
     var have = left();
-    if (have <= 0) { location.hash = "#/names"; return; }
+    if (have <= 0) return buyHere(); /* #583：没票就在这一页买，选好的数字留着 */
     if (!picks.length) return say("先在上面点一个数字。", true);
     if (data.v2 && maxQ() <= 0) return say("这一期你已经押满 " + data.cap2 + " 张了，每个钱包每期最多押 " + data.cap2 + " 张。等下一期再押。", true);
     var k = picks.length, ds = picks.slice().sort();
@@ -323,6 +338,7 @@
       "<details><summary>压的票比我有的多会怎样？</summary><p>按你剩下的票数算。一张都不剩的那笔作废，只白花了 Gas。</p></details></section></div>";
     try { var sv = JSON.parse(localStorage.getItem("fx:last") || "null"); if (sv && sv.open && Date.now() / 1000 - sv.now < 600) { data = sv; data.me = null; paint(); } } catch (e) {}
     stT = ""; picks = [];
+    if (keepSel) { if (Date.now() - keepSel.t < 20 * 60e3) { picks = keepSel.p.slice(); qty = Math.max(1, keepSel.q || 1); } keepSel = null; } /* #583：刚才去买票前选好的数字和倍数，原样放回来 */
     el("fx-wrap").addEventListener("click", function (ev) {
       var t = ev.target; if (!t || !t.closest || !el("fx-main")) return;
       var d = t.closest(".fx-d");
@@ -334,6 +350,7 @@
       if (t.closest("#fx-minus")) { qty = Math.max(1, qty - 1); betLabel(); return; }
       if (t.closest("#fx-plus")) { qty = Math.min(Math.max(1, maxPer()), qty + 1); betLabel(); return; }
       if (t.closest("#fx-all")) { qty = Math.max(1, maxPer()); betLabel(); return; }
+      var qk = t.closest(".fx-qk"); if (qk) { qty = Math.max(1, Math.min(Math.max(1, maxPer()), Number(qk.getAttribute("data-q")) || 1)); betLabel(); return; } /* #583 常用倍数：票不够就按最多能押的算 */
       if (t.closest("#fx-bet")) bet();
     });
     // AiLGNS 现价行情条（站长 2026-11-15）：只是行情参考，开奖还是按区块哈希，和价格无关；读服务器 5 秒缓存，读不到就不显示数字
@@ -351,7 +368,7 @@
       try {
         var a = e.target && e.target.closest ? e.target.closest('a[href="#/names/batch"]') : null;
         if (!a || location.hash.indexOf("#/fast") !== 0 || !A.useBundle) return;
-        e.preventDefault();
+        e.preventDefault(); stash();
         A.useBundle("names").then(function () {
           if (!A.nm || !A.nm.setDaily || !A.namesBatch) { location.hash = "#/names/batch"; return; }
           A.nm.setDaily(false); A.namesBatch.open({ tickets: true, stay: true });
