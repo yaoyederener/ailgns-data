@@ -6806,3 +6806,35 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
 .fm-fr li > .fm-dcs { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 1.15; letter-spacing: 2px; }
 .fm-fr li > small { grid-column: 2; grid-row: 3; margin-left: 0; justify-self: start; }
 .fm-fr li > button, .fm-fr li > .fm-wait { grid-column: 3; grid-row: 1 / span 3; }
+/* 🎬 全自动官方川普实拍教程专区（2026-11-30） */
+.vda-sec { margin: 16px 0 22px; padding: 14px; border-radius: 18px; background: linear-gradient(180deg, #faf7ff 0%, #f5f0ff 100%); border: 1px solid #e4d8ff; }
+.vda-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
+.vda-hd h3 { margin: 0; font-size: 17px; color: #3c2f87; display: flex; align-items: center; gap: 7px; }
+.vda-hd h3 small { padding: 2px 8px; border-radius: 999px; background: #7c5cff; color: #fff; font-size: 12px; font-weight: 700; }
+.vda-sync { font-size: 12px; color: #6d5ca6; background: #fff; padding: 3px 9px; border-radius: 999px; border: 1px solid #e6dcff; }
+.vda-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 680px) { .vda-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
+.vda-card { display: flex; flex-direction: column; padding: 0; border-radius: 14px; overflow: hidden; background: #fff; border: 1.5px solid #e7deff; text-align: left; cursor: pointer; transition: transform .18s, box-shadow .18s, border-color .18s; }
+.vda-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(96, 68, 200, .14); border-color: #9e82ff; }
+.vda-card.on { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, .24); }
+.vda-thumb { position: relative; width: 100%; aspect-ratio: 9 / 16; background: #14122b; overflow: hidden; }
+.vda-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vda-cbadge { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #2b1400; font-size: 11px; font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.vda-cdur { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 8px; background: rgba(12, 13, 28, .82); color: #fff8dc; font-size: 11.5px; font-weight: 700; }
+.vda-cplay { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); min-width: 42px; height: 42px; padding: 0 10px; border-radius: 999px; background: rgba(15, 16, 36, .72); border: 2px solid #ffd866; color: #ffe58f; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+.vda-cinfo { padding: 9px 10px 11px; display: flex; flex-direction: column; gap: 4px; }
+.vda-cinfo b { font-size: 13.5px; line-height: 1.35; color: #241b50; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vda-cinfo small { font-size: 11.5px; line-height: 1.4; color: #6e6791; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vda-stage { margin: 0 0 14px; padding: 14px; border-radius: 16px; background: #fff; border: 2px solid #9d7dff; box-shadow: 0 10px 28px rgba(84, 56, 180, .14); scroll-margin-top: 140px; }
+.vda-st-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.vda-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #2b1400; font-size: 12px; font-weight: 800; margin-right: 8px; }
+.vda-meta { font-size: 12.5px; color: #706896; }
+.vda-close { padding: 5px 10px; font-size: 12.5px; }
+.vda-stage h4 { margin: 4px 0 4px; font-size: 17px; line-height: 1.4; color: #241b50; }
+.vda-desc { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
+.vda-vwrap { display: flex; justify-content: center; background: #0f1022; border-radius: 16px; padding: 6px; }
+.vda-vwrap video { display: block; width: 100%; max-width: 390px; max-height: 74vh; aspect-ratio: 9 / 16; border-radius: 12px; background: #0d0e1f; }
+.vda-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.vda-act .vda-next { flex: 1 1 180px; font-size: 14px; padding: 10px 14px; }
+.vda-act button, .vda-act .vda-dl { padding: 9px 12px; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; }
+

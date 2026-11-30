@@ -55,6 +55,21 @@ gzip on; gzip_types text/plain text/css application/json application/javascript 
 
 location ^~ /.well-known/acme-challenge/ { root $ACME; default_type text/plain; }
 
+# 🎬 全自动官方视频教程（香港 CN2 直出，Range 分段秒播，不动 KV 配额）
+location /tutorials/ {
+    alias /var/www/ailgns-tutorials/;
+    add_header Access-Control-Allow-Origin * always;
+    add_header Accept-Ranges bytes always;
+    location ~* \.json\$ {
+        add_header Access-Control-Allow-Origin * always;
+        add_header Cache-Control "no-cache, must-revalidate" always;
+    }
+    location ~* \.(mp4|jpg|jpeg|webp|png)\$ {
+        add_header Access-Control-Allow-Origin * always;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+    }
+}
+
 # 测速用：发布页拿它量延迟
 location = /hk/ping.txt {
     add_header Access-Control-Allow-Origin * always;
