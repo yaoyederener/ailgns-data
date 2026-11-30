@@ -6819,9 +6819,8 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
 .vda-card.on { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, .24); }
 .vda-thumb { position: relative; width: 100%; aspect-ratio: 9 / 16; background: #14122b; overflow: hidden; }
 .vda-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.vda-cbadge { position: absolute; top: 8px; left: 8px; padding: 3px 8px; border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #2b1400; font-size: 11px; font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,.3); }
+.vda-cnow { position: absolute; top: 8px; right: 8px; padding: 3px 9px; border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #2b1400; font-size: 11px; font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
 .vda-cdur { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 8px; background: rgba(12, 13, 28, .82); color: #fff8dc; font-size: 11.5px; font-weight: 700; }
-.vda-cplay { position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); min-width: 42px; height: 42px; padding: 0 10px; border-radius: 999px; background: rgba(15, 16, 36, .72); border: 2px solid #ffd866; color: #ffe58f; font-size: 14px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
 .vda-cinfo { padding: 9px 10px 11px; display: flex; flex-direction: column; gap: 4px; }
 .vda-cinfo b { font-size: 13.5px; line-height: 1.35; color: #241b50; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .vda-cinfo small { font-size: 11.5px; line-height: 1.4; color: #6e6791; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

@@ -78,20 +78,21 @@
     try { var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); } catch (e) {}
     return Promise.resolve();
   }
-  /* 关键词（站长 2026-11-26 + 2026-11-30 扩充跨链桥/一键涡轮/斗地主/农场/新手总览） */
+  /* 关键词（站长 2026-11-26 + 2026-11-30 扩充新手必看/跨链桥/一键涡轮/斗地主/农场） */
   var KEYS = [
+    ["🌟 新手必看", /总览|导览|新手/],
     ["📲 手机 App", /app|桌面|链接钱包|连钱包/i],
     ["📮 工单", /工单|客服|反馈/],
-    ["🌐 域名", /域名/],
-    ["🔮 预言家", /预言|预测|抽奖/],
-    ["🏪 OTC 交易", /otc|场外|盘口|买卖|交易/i],
-    ["🌟 新手必看", /总览|导览|新手/],
     ["🌉 跨链桥", /跨链/],
     ["🌀 一键涡轮", /一键涡轮|涡轮助手/],
     ["🃏 斗地主", /斗地主/],
-    ["🌱 开心农场", /农场|福利/]
+    ["🌱 开心农场", /农场/],
+    ["🌐 域名", /域名/],
+    ["🔮 预言家", /预言|预测|抽奖/],
+    ["🏪 OTC 交易", /otc|场外|盘口|买卖|交易/i]
   ];
   function keyOf(x) { if (catOf(x) !== "otc") return -1; for (var i = 0; i < KEYS.length; i++) if (KEYS[i][1].test((x.title || "") + " " + (x.topic || ""))) return i; return -1; }
+  function keyMatch(x, idx) { return catOf(x) === "otc" && KEYS[idx] && KEYS[idx][1].test((x.title || "") + " " + (x.topic || "") + " " + (x.summary || "")); }
 
   // 🎬 全自动官方川普实拍教程清单（优先走当前域名 /tutorials/，备用站自动回落到 https://ailgns.dev/tutorials/）
   function loadAutoManifest() {
@@ -167,10 +168,10 @@
         }).join("") + "</div>";
 
         var showCombined = showAuto.concat(show);
-        var keyOrder = [5, 4, 6, 7, 8, 2, 3, 9, 0, 1];
-        var keyIdx = keyOrder.filter(function (i) { return showCombined.some(function (x) { return keyOf(x) === i; }); });
+        var keyOrder = [0, 9, 3, 4, 5, 7, 8, 6, 1, 2];
+        var keyIdx = keyOrder.filter(function (i) { return showCombined.some(function (x) { return keyMatch(x, i); }); });
         var idx = keyIdx.length ? '<p class="muted vdc-tip">👇 点关键词，直接跳到那类视频</p><div class="vdc-idx">' + keyIdx.map(function (i) {
-          var cnt = showCombined.filter(function (x) { return keyOf(x) === i; }).length;
+          var cnt = showCombined.filter(function (x) { return keyMatch(x, i); }).length;
           return '<button type="button" class="vdc-k vdc-otc" data-key="' + i + '">' + KEYS[i][0] + (cnt > 1 ? "<small>" + cnt + "</small>" : "") + "</button>";
         }).join("") + "</div>" : "";
 
@@ -206,9 +207,8 @@
               var on = it.slug === activeSlug;
               return '<button type="button" class="vda-card' + (on ? ' on' : '') + '" id="vda-' + esc(it.slug) + '" data-slug="' + esc(it.slug) + '">' +
                 '<div class="vda-thumb"><img src="' + esc(it.poster) + '" alt="' + esc(it.short_title) + '" loading="lazy">' +
-                '<span class="vda-cbadge">' + esc(it.badge) + '</span>' +
-                '<span class="vda-cdur">' + durTxt(it.duration) + '</span>' +
-                '<span class="vda-cplay">' + (on ? '播放中' : '▶') + '</span></div>' +
+                (on ? '<span class="vda-cnow">🔊 播放中</span>' : '') +
+                '<span class="vda-cdur">' + durTxt(it.duration) + '</span></div>' +
                 '<div class="vda-cinfo"><b data-nobrand="1">' + (k + 1) + '. ' + esc(it.short_title) + '</b><small>' + esc(it.summary) + '</small></div>' +
                 '</button>';
             }).join("") + '</div></div>';
@@ -260,9 +260,9 @@
         Array.prototype.forEach.call(el.querySelectorAll("[data-key]"), function (b) {
           b.onclick = function () {
             var k = Number(b.getAttribute("data-key"));
-            var autoHit = showAuto.filter(function (x) { return keyOf(x) === k; });
+            var autoHit = showAuto.filter(function (x) { return keyMatch(x, k); });
             if (autoHit.length) { openSlug(autoHit[0].slug, false); return; }
-            var its = show.filter(function (x) { return keyOf(x) === k; }).map(function (x) { return document.getElementById("vd-" + x.id); }).filter(Boolean);
+            var its = show.filter(function (x) { return keyMatch(x, k); }).map(function (x) { return document.getElementById("vd-" + x.id); }).filter(Boolean);
             var it = its[0]; if (!it) return;
             scrollToNode(it);
             its.forEach(function (v) { v.classList.add("vdc-hit"); setTimeout(function () { v.classList.remove("vdc-hit"); }, 2200); });
