@@ -7,7 +7,7 @@
 // 不要求钱包签名（站长要方便）：凭证只是给团队看的，奖只会发到中奖钱包，别人乱传也领不走钱；通过不通过由团队看了算。
 import { needSay, payState, autoOk } from "../../lib/oracle.js";
 import { pushInbox, OWNER } from "../../lib/inbox.js";
-import { wkNeedSay, wkState } from "../../lib/weekly.js"; // 周榜的奖也在这里交凭证（2026-11-22 超过 100 DAI 的；2026-11-23 起所有上榜的），编号以 wk: 开头，名单在 wk:pay
+import { wkNeedSay, wkState, loadPays, pinSet } from "../../lib/weekly.js"; // 周榜的奖也在这里交凭证（2026-11-22 超过 100 DAI 的；2026-11-23 起所有上榜的），编号以 wk: 开头，名单在 wk:pay
 import { clientIp } from "../../lib/clientip.js";
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
 const TTL = 60 * 86400, MAX_IMG = 3, IMG_MAX = 1200000, VID_MAX = 20 * 1024 * 1024;
@@ -18,7 +18,7 @@ const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-co
 
 async function mine(kv, id, a) { // 找到这笔奖，并确认还收凭证
   if (/^wk:/.test(String(id))) { // 🏆 周榜的奖
-    const pay = (await kv.get("wk:pay", "json")) || [], x = pay.find((p) => String(p.id) === String(id) && p.a === a);
+    const pay = (await loadPays(kv)).pays, x = pay.find((p) => String(p.id) === String(id) && p.a === a); // 补过钉子的名单（2026-11-30 #575：以前这里读到旧的一份写回去，盖掉了别人的「已发」）
     if (!x) return { err: json({ error: "没找到这笔奖，请刷新页面再试一次" }, 404) };
     const st = wkState(x);
     if (!wkNeedSay(x) || st === "paid" || st === "forfeit" || st === "sending") return { err: json({ error: "这笔奖不用再交了" }, 400) };
@@ -81,6 +81,7 @@ export async function onRequestPost(ctx) {
     await kv.put("or:proof:" + id + ":v", buf, { expirationTtl: TTL, metadata: { type, size: buf.byteLength } });
     m.x.say = Object.assign({}, m.x.say || {}, { v: 1, vt: type, at: Date.now() });
     tell(ctx, kv, m.x, "视频", buf.byteLength >= VID_MIN);
+    if (m.wk) await pinSet(kv, m.x.id, { say: m.x.say, ok: m.x.ok });
     await kv.put(m.key, JSON.stringify(m.pay));
     return json({ ok: true, st: m.st() });
   }
@@ -98,6 +99,7 @@ export async function onRequestPost(ctx) {
     for (let i = 0; i < imgs.length; i++) await kv.put("or:proof:" + id + ":i" + i, imgs[i], { expirationTtl: TTL });
     m.x.say = Object.assign({}, m.x.say || {}, { n: imgs.length, at: Date.now() });
     tell(ctx, kv, m.x, imgs.length + " 张截图", imgs.some((s) => s.length >= IMG_MIN));
+    if (m.wk) await pinSet(kv, m.x.id, { say: m.x.say, ok: m.x.ok });
     await kv.put(m.key, JSON.stringify(m.pay));
     return json({ ok: true, st: m.st() });
   }

@@ -6,8 +6,9 @@
 // POST { action: "paid", id, tx, ail, key } → 机器人买好 AiLGNS 转完后记为已发（ail = 实际转了多少枚）
 // POST { action: "says", key } / { action: "approve", id, ok, key } → 工单后台：超过 100 DAI 的奖要交宣传截图 / 视频，团队点「通过」才发（2026-11-22；key 是工单口令）
 // 这里不发交易、不碰私钥。预览站（没有数据库）返回示例数据，只给站长看页面长什么样。
-import { WK_POOL, WK_FROM, WK_TOP, WK_BURN_DAYS, WK_GAS, WK_STUCK, WK_SAY_MIN, WK_SAY_ALL, wkNeedSay, wkSayHas, addDays, weekEnd, endAt, wkState, wkExpire, split, owedOf, availOf, boardOf, poolBal, settleWeek } from "../../lib/weekly.js";
-import { burnCheck, payDue, bjDay, weekStart, burnedCount, needBurn, WK_BURN_MIN } from "../../lib/oracle.js";
+import { WK_POOL, WK_FROM, WK_TOP, WK_BURN_DAYS, WK_GAS, WK_STUCK, WK_SAY_MIN, WK_SAY_ALL, wkNeedSay, wkSayHas, addDays, weekEnd, endAt, wkState, wkExpire, split, owedOf, availOf, boardOf, poolBal, settleWeek, loadPays, savePays, pinSet, pinForfeits, wkBurnCheck } from "../../lib/weekly.js";
+import { payDue, bjDay, weekStart, burnedCount, needBurn, WK_BURN_MIN } from "../../lib/oracle.js";
+// 🧷 中奖名单 wk:pay 一律用 loadPays 读（补回被「整份写回」盖掉的改动）、关键改动先钉一份 pinSet 再写回（见 lib/weekly.js，2026-11-30 工单 #575）
 import { pushInbox } from "../../lib/inbox.js";
 import { alertOwner } from "../../lib/alert.js";
 
@@ -28,8 +29,8 @@ function demo(now) { // 预览站用的示例数据
 
 async function view(ctx, kv, now) {
   const today = bjDay(now), cyc = weekStart(today), pre = today < WK_FROM;
-  let pays = (await kv.get("wk:pay", "json")) || [];
-  if (pays.some((x) => wkState(x) === "wait")) { try { pays = (await burnCheck(kv, new URL(ctx.request.url).origin, pays, now, "wk:pay")).pays; } catch (e) { /* 核对不了就先按原样显示 */ } }
+  let pays = (await loadPays(kv, now)).pays;
+  if (pays.some((x) => wkState(x) === "wait")) { try { pays = (await wkBurnCheck(kv, new URL(ctx.request.url).origin, pays, now)).pays; } catch (e) { /* 核对不了就先按原样显示 */ } }
   let pool = null;
   if (WK_POOL) { try { const bal = await poolBal(), owed = owedOf(pays); pool = { a: WK_POOL, bal, owed, avail: availOf(bal, owed) }; } catch (e) { pool = { a: WK_POOL, bal: null, owed: owedOf(pays), avail: null }; } }
   const b = await boardOf(kv, cyc, weekEnd(cyc));
@@ -46,10 +47,12 @@ export async function onRequestGet(ctx) {
     let done = null;
     try { done = await settleWeek(kv, now); } catch (e) { return json({ error: "结算没成：" + String((e && e.message) || e).slice(0, 120), pay: [] }); }
     if (done) for (const w of done.top) if (w.amt > 0) { try { await pushInbox(kv, w.a, "sys", "🏆 OTC 手续费周榜\n你是 " + done.cyc + " 这一周的第 " + (done.top.indexOf(w) + 1) + " 名，分到 " + w.amt + " DAI。\n" + (needBurn({ kind: "week", amt: w.amt }) ? "你这笔超过 " + WK_BURN_MIN + " DAI：" + WK_BURN_DAYS + " 天内先销毁 1 枚创世名，再到 DeBox 的 AiLGNS 群里说一声自己上了周榜，把截图或视频传到周榜页「发放记录」里自己那一行。过期没烧名字算放弃。" : WK_BURN_DAYS + " 天内到 DeBox 的 AiLGNS 群里说一声自己上了周榜，把截图或视频传到周榜页「发放记录」里自己那一行（不用销毁创世名）。过期没上传算放弃。") + "\n机器人核对后用这笔 DAI 在本站 OTC 买成 AiLGNS，自动转到你的钱包。\n" + WK_SHARE + "\n⚠️ 领奖全程在网页上自助，官方不会私聊你，不会索要助记词、私钥。", "#/weekly"); } catch (e) { /* 通知失败不影响结算 */ } }
-    let pays = (await kv.get("wk:pay", "json")) || [];
-    try { pays = (await burnCheck(kv, u.origin, pays, now, "wk:pay")).pays; } catch (e) { return json({ error: "烧名字核对没成", pay: [] }); }
+    const ld = await loadPays(kv, now);
+    let pays = ld.pays;
+    try { pays = (await wkBurnCheck(kv, u.origin, pays, now)).pays; } catch (e) { return json({ error: "烧名字核对没成", pay: [] }); }
     // 2026-11-23 改规矩：50 DAI 及以下不用烧名字、改成上传。① 第一周还没领的几位补发一条站内信（每人只发一次，x.n2）；② 过期没上传的记成放弃
-    let touched = false;
+    let touched = ld.changed; // 补回了被盖掉的东西：这一轮顺手写回去（每 5 分钟一轮，名单很快就和钉子一致）
+    const live = new Set(pays.filter((x) => !x.tx && !x.forfeit).map((x) => x.id));
     for (const x of pays) {
       if (x.cyc !== "2026-11-16" || x.tx || x.forfeit || x.n2 || Number(x.amt || 0) > WK_SAY_MIN || x.ok || wkSayHas(x)) continue; /* 超过 100 的早就知道要上传 */
       x.n2 = now; touched = true;
@@ -59,8 +62,8 @@ export async function onRequestGet(ctx) {
         ? "现在领奖多了一步：除了销毁 1 枚创世名，还要" + how + "。名字烧了、截图也传了，机器人就自动发。\n截止时间不变：" + dueCn + " 前没销毁创世名算放弃。"
         : "现在分到 " + WK_BURN_MIN + " DAI 及以下的不用销毁创世名了，改成：" + how + "，传上来机器人就自动发。\n截止时间不变：" + dueCn + " 前没上传算放弃。") + "\n⚠️ 领奖全程在网页上自助，官方不会私聊你，不会索要助记词、私钥。", "#/weekly"); } catch (e) { /* 通知失败不影响发奖 */ }
     }
-    if (wkExpire(pays, now)) touched = true;
-    if (touched) { await kv.put("wk:pay", JSON.stringify(pays)); await kv.delete("wk:cache"); }
+    if (wkExpire(pays, now)) { touched = true; await pinForfeits(kv, pays, live); }
+    if (touched) { await savePays(kv, pays); await kv.delete("wk:cache"); }
     const stuck = pays.filter((x) => wkState(x) === "sending" && now - x.lock > WK_STUCK);
     for (const x of stuck) { try { await alertOwner(ctx.env, kv, "wkstuck:" + x.id, 6 * 3600, "🏆 周榜有一笔奖金卡在「发放中」：" + x.name + " " + x.amt + " DAI（" + x.cyc + " 那一周）。机器人锁住后没记成已发，不会自动重发。请让技术人员到账本核对奖金钱包有没有转出这笔。", "#/scan/" + WK_POOL); } catch (e) { /* 提醒失败不影响发奖 */ } }
     return json({ pool: WK_POOL, settled: done ? done.cyc : null, pay: pays.filter((x) => wkState(x) === "ready").map((x) => ({ id: x.id, a: x.a, amt: x.amt })), stuck: stuck.map((x) => ({ id: x.id, a: x.a, amt: x.amt })) });
@@ -79,17 +82,17 @@ export async function onRequestPost(ctx) {
   // 📣 工单后台（工单口令，走请求正文）：says = 还没发、要交宣传凭证的周榜奖；approve = 通过 / 撤回。返回的每一行和预言家的 says 同一个样子，后台同一块地方显示
   if (b.action === "says") {
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
-    let pays = (await kv.get("wk:pay", "json")) || [];
-    try { pays = (await burnCheck(kv, new URL(ctx.request.url).origin, pays, Date.now(), "wk:pay")).pays; } catch (e) { /* 核对不了就按已记的显示 */ }
+    let pays = (await loadPays(kv)).pays;
+    try { pays = (await wkBurnCheck(kv, new URL(ctx.request.url).origin, pays, Date.now())).pays; } catch (e) { /* 核对不了就按已记的显示 */ }
     return json({ list: pays.filter((x) => !x.tx && !x.forfeit && wkNeedSay(x)).map((x) => ({ id: x.id, src: "week", day: x.cyc + " 那一周", kind: "week", name: x.name, a: x.a, amt: x.amt, st: wkState(x), need: needBurn(x) ? 1 : 0, bn: burnedCount(x), due: payDue(x), say: "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), has: wkSayHas(x), ok: !!x.ok })) });
   }
   if (b.action === "approve") {
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
-    const ps = (await kv.get("wk:pay", "json")) || [], x = ps.find((q) => q.id === String(b.id || ""));
+    const ld = await loadPays(kv), ps = ld.pays, x = ps.find((q) => q.id === String(b.id || ""));
     if (!x) return json({ error: "没有这一笔" }, 404);
-    if (x.tx || x.lock) return json({ error: "这笔已经发出去了（或者机器人正在发）" }, 400);
-    if (b.ok === false) delete x.ok; else x.ok = { at: Date.now() };
-    await kv.put("wk:pay", JSON.stringify(ps));
+    if (x.tx || x.lock) { if (ld.changed) await savePays(kv, ps); return json({ error: "这笔已经发出去了（或者机器人正在发）" }, 400); }
+    if (b.ok === false) { delete x.ok; await pinSet(kv, x.id, { okOff: Date.now() }); } else { x.ok = { at: Date.now() }; await pinSet(kv, x.id, { ok: x.ok }); }
+    await savePays(kv, ps);
     await kv.delete("wk:cache");
     if (x.ok) { try { await pushInbox(kv, x.a, "sys", "✅ 你的周榜领奖凭证已通过（" + x.cyc + " 那一周）。" + (wkState(x) === "ready" || !needBurn(x) ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "销毁 1 枚创世名以后，机器人自动把 AiLGNS 发到这个钱包。") + "\n⚠️ 领奖全程自助，官方不会私聊你。", "#/weekly"); } catch (e) { /* 通知失败不影响认证 */ } }
     return json({ ok: true, st: wkState(x) });
@@ -97,27 +100,30 @@ export async function onRequestPost(ctx) {
   if (b.action !== "paid" && b.action !== "lock" && b.action !== "unlock") return json({ error: "不认识的操作" }, 400);
   if (!ctx.env.BACKUP_KEY || b.key !== ctx.env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
   if (b.action === "lock") {
-    const ps = (await kv.get("wk:pay", "json")) || [], p = ps.find((q) => q.id === b.id);
+    const ld = await loadPays(kv), ps = ld.pays, p = ps.find((q) => q.id === b.id);
     if (!p) return json({ error: "没有这笔" }, 404);
-    if (wkState(p) !== "ready") return json({ ok: false, st: wkState(p) }); /* 不是「可以发」的一律不给锁：已发 / 已锁 / 没烧 / 已放弃 / 超过 100 DAI 还没交凭证或没通过 */
+    if (wkState(p) !== "ready") { if (ld.changed) await savePays(kv, ps); return json({ ok: false, st: wkState(p) }); } /* 不是「可以发」的一律不给锁：已发 / 已锁 / 没烧 / 已放弃 / 超过 100 DAI 还没交凭证或没通过 */
     p.lock = Date.now();
-    await kv.put("wk:pay", JSON.stringify(ps));
+    await pinSet(kv, p.id, { lock: p.lock }); // 先钉再写：名单被盖掉，这把锁也会补回来
+    await savePays(kv, ps);
     return json({ ok: true, a: p.a, amt: p.amt });
   }
   if (b.action === "unlock") {
-    const ps = (await kv.get("wk:pay", "json")) || [], p = ps.find((q) => q.id === b.id);
+    const ld = await loadPays(kv), ps = ld.pays, p = ps.find((q) => q.id === b.id);
     if (!p) return json({ error: "没有这笔" }, 404);
-    if (p.tx || !p.lock) return json({ ok: false }); /* 已发的不能解；没锁的不用解 */
+    if (p.tx || !p.lock) { if (ld.changed) await savePays(kv, ps); return json({ ok: false }); } /* 已发的不能解；没锁的不用解 */
     delete p.lock;
-    await kv.put("wk:pay", JSON.stringify(ps));
+    await pinSet(kv, p.id, { unlock: Date.now() });
+    await savePays(kv, ps);
     return json({ ok: true });
   }
   if (!/^0x[0-9a-f]{64}$/.test(String(b.tx || ""))) return json({ error: "交易哈希不对" }, 400);
-  const pays = (await kv.get("wk:pay", "json")) || [], x = pays.find((p) => p.id === b.id);
+  const ld = await loadPays(kv), pays = ld.pays, x = pays.find((p) => p.id === b.id);
   if (!x) return json({ error: "没有这笔" }, 404);
-  if (x.tx) return json({ ok: true, already: true });
+  if (x.tx) { if (ld.changed) { await savePays(kv, pays); await kv.delete("wk:cache"); } return json({ ok: true, already: true }); } // 钉子里有「已发」也算：机器人补报时不会让客户再收一条到账通知
   x.tx = b.tx; x.paidAt = Date.now(); x.ail = Math.max(0, Math.round(Number(b.ail || 0) * 1e6) / 1e6);
-  await kv.put("wk:pay", JSON.stringify(pays));
+  await pinSet(kv, x.id, { tx: x.tx, paidAt: x.paidAt, ail: x.ail }); // 先钉再写
+  await savePays(kv, pays);
   await kv.delete("wk:cache");
   try { await pushInbox(kv, x.a, "sys", "✅ OTC 手续费周榜奖金到账\n" + x.cyc + " 这一周的奖金 " + (x.ail > 0 ? x.ail + " AiLGNS（用你分到的 " + x.amt + " DAI 在本站 OTC 买的）" : x.amt + " DAI") + " 已转到你的钱包。\n" + WK_SHARE, "#/scan/" + x.a); } catch (e) { /* 通知失败不影响记账 */ }
   return json({ ok: true });
