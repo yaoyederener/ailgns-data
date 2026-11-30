@@ -11,6 +11,8 @@ const { noShuffleDeck, collectDeck, cutAndDeal, assignLandlord, applyDouble, app
 const ROOM_TTL = 90 * 60_000;
 const ROOM_LIMIT = 128;
 const BODY_LIMIT = 2048;
+const DEFAULT_TURN_TIMEOUT_MS = 30_000;
+const FAST_AUTO_MS = 3_000;
 const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?$/i;
 
 function parsePublicOrigins(value) {
@@ -112,12 +114,23 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-function deal(room, deck = noShuffleDeck(randomInt)) {
+function resetTurnClock(room, turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS) {
+  const g = room.game;
+  if (!g || g.winner !== null) { room.turnDeadline = null; return; }
+  const seat = g.turn;
+  const consecutive = room.timeouts?.[seat] || 0;
+  const delay = consecutive >= 2 ? Math.min(FAST_AUTO_MS, turnTimeoutMs) : turnTimeoutMs;
+  room.turnDeadline = Date.now() + delay;
+}
+
+function deal(room, deck = noShuffleDeck(randomInt), turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS) {
   room.game = cutAndDeal(deck, randomInt);
   room.ready.clear();
   room.firstBidder = room.firstBidder === null ? randomInt(3) : (room.firstBidder + 1) % 3;
   room.game.turn = room.firstBidder;
   room.bidsPassed = 0;
+  room.timeouts = [0, 0, 0];
+  resetTurnClock(room, turnTimeoutMs);
 }
 
 function phase(game) {
@@ -133,11 +146,15 @@ function snapshot(room, seat) {
     else if (!g && room.secrets.length === 3) stage = "funding";
   }
   const postBid = Boolean(g && g.landlord !== null);
+  const turnLeft = g && g.winner === null && stage !== "cancelled" && room.turnDeadline
+    ? Math.max(0, Math.ceil((room.turnDeadline - Date.now()) / 1000))
+    : null;
   return {
     ...(room.funding ? {funding: room.funding} : {}),
     roomId: room.id, roomCode: room.roomCode ?? null, revision: room.revision, seat, seats: room.secrets.length,
     ready: room.ready.size, myReady: room.ready.has(seat),
     phase: stage, turn: g && g.winner === null && stage !== "cancelled" ? g.turn : null,
+    turnLeft,
     landlord: g ? g.landlord : null, winner: g ? g.winner : null,
     hand: g ? g.hands[seat] : [], counts: g ? g.hands.map(hand => hand.length) : [0, 0, 0],
     bottom: postBid ? g.bottom : [],
@@ -149,15 +166,16 @@ function snapshot(room, seat) {
       canDouble: stage === "playing" && g.played.length === 0 && (g.doubles ? g.doubles[seat] === 0 : true),
       spring: g.spring || null,
       bombsPlayed: g.bombsPlayed || 0,
-      played: g.played || []
+      played: g.played || [],
+      autoSeats: (room.timeouts || [0, 0, 0]).map(n => n >= 2)
     } : {})
   };
 }
 
-function addSeat(room) {
+function addSeat(room, turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS) {
   const secret = randomBytes(32).toString("base64url");
   const seat = room.secrets.push(secret) - 1;
-  if (room.secrets.length === 3 && !room.funding) deal(room);
+  if (room.secrets.length === 3 && !room.funding) deal(room, undefined, turnTimeoutMs);
   touch(room);
   return { roomId: room.id, roomCode: room.roomCode ?? null, seat, secret, state: snapshot(room, seat) };
 }
@@ -165,7 +183,7 @@ function touch(room) {
   room.revision++;
   room.expires = Date.now() + ROOM_TTL;
 }
-function applyAction(room, seat, action) {
+function applyAction(room, seat, action, turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS) {
   if (action.type === "bid") {
     onlyFields(action, ["revision", "type", "take"]);
     if (typeof action.take !== "boolean") fail(400, "叫地主选择无效。");
@@ -189,7 +207,7 @@ function applyAction(room, seat, action) {
   if (action.type === "next") {
     if (stage !== "finished" || room.ready.has(seat)) fail(409, "当前无法确认续局。");
     room.ready.add(seat);
-    if (room.ready.size === 3) deal(room, collectDeck(g));
+    if (room.ready.size === 3) deal(room, collectDeck(g), turnTimeoutMs);
     touch(room);
     return;
   }
@@ -207,12 +225,35 @@ function applyAction(room, seat, action) {
     fail(409, "当前阶段无法执行此操作。");
   }
   if (g.turn !== seat) fail(409, "请等待你的回合。");
+  if (!room.timeouts) room.timeouts = [0, 0, 0];
+  room.timeouts[seat] = 0;
   if (action.type === "bid") {
     if (action.take) assignLandlord(g, seat);
-    else if (++room.bidsPassed === 3) deal(room);
+    else if (++room.bidsPassed === 3) deal(room, undefined, turnTimeoutMs);
     else g.turn = (seat + 1) % 3;
   } else if (!applyMove(g, action.cards)) fail(400, "无效出牌。");
+  resetTurnClock(room, turnTimeoutMs);
   touch(room);
+}
+
+function applyTimeout(room, turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS) {
+  const g = room.game, stage = phase(g);
+  if (stage !== "bidding" && stage !== "playing") return false;
+  if (room.funding && (room.funding.status !== "locked" || room.funding.error || Date.now() >= room.funding.deadline * 1000)) return false;
+  if (!room.turnDeadline || Date.now() < room.turnDeadline) return false;
+  const seat = g.turn;
+  if (!room.timeouts) room.timeouts = [0, 0, 0];
+  room.timeouts[seat] = (room.timeouts[seat] || 0) + 1;
+  if (stage === "bidding") {
+    if (++room.bidsPassed === 3) deal(room, undefined, turnTimeoutMs);
+    else g.turn = (seat + 1) % 3;
+  } else {
+    const cards = g.last ? [] : [Math.min(...g.hands[seat])];
+    if (!applyMove(g, cards)) return false;
+  }
+  resetTurnClock(room, turnTimeoutMs);
+  touch(room);
+  return true;
 }
 
 function checkedAddress(address) {
@@ -236,11 +277,14 @@ function fundingTerms(chain, token, collateral) {
   };
 }
 
-export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, publicOrigin = null, publicOrigins = []} = {}) {
+export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS, publicOrigin = null, publicOrigins = []} = {}) {
   const publicSites = parsePublicOrigins(publicOrigins && publicOrigins.length ? publicOrigins : publicOrigin);
   const limit = makeLimiter();
   if (chain && (!Number.isSafeInteger(roundSeconds) || roundSeconds < 1 || roundSeconds > 86400)) {
     throw new Error("测试局期限无效。");
+  }
+  if (!Number.isSafeInteger(turnTimeoutMs) || turnTimeoutMs < 50 || turnTimeoutMs > 300_000) {
+    throw new Error("单步超时时间无效。");
   }
   const store = chain ? openRoomStore(stateDir, chain.metadata) : null;
   const rooms = new Map(), challenges = new Map(), locks = new Map(), syncing = new Map();
@@ -292,7 +336,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
       const room = store.get(id);
       if (!room || finishedFunding(room.funding)) return;
       const prior = room.revision, oldFunding = JSON.stringify(room.funding);
-      try { await reconcile(room, chain, deal); }
+      try { await reconcile(room, chain, r => deal(r, undefined, turnTimeoutMs)); }
       catch { room.funding.error = "链上状态暂未确认，将自动重试。"; }
       if (oldFunding !== JSON.stringify(room.funding)) {
         touch(room);
@@ -372,7 +416,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
         room.funding = fundingTerms(chain, body.token, body.collateral);
         room.funding.wallets.push(checkedAddress(body.address));
       }
-      const created = addSeat(room);
+      const created = addSeat(room, turnTimeoutMs);
       save(room, null);
       return send(res, 201, created);
     }
@@ -405,7 +449,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
           }
         }
         if (room.secrets.length === 3) fail(409, "房间已满。");
-        const result = addSeat(room);
+        const result = addSeat(room, turnTimeoutMs);
         save(room, prior);
         return result;
       });
@@ -431,7 +475,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
         if (f && (f.status !== "locked" || f.error || Date.now() >= f.deadline * 1000 || body.type === "next")) {
           fail(409, "当前资金状态不接受出牌或续局。");
         }
-        applyAction(room, seat, body);
+        applyAction(room, seat, body, turnTimeoutMs);
         const settle = Boolean(f && room.game?.winner != null);
         if (settle) f.status = "settling";
         save(room, prior);
@@ -448,14 +492,42 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
       }
     });
   });
+  function checkTimeout(id) {
+    if (stopping || locks.has(id)) return;
+    exclusive(id, () => {
+      const room = rooms.get(id) || store?.get(id);
+      if (!room) return false;
+      const prior = room.revision;
+      if (!applyTimeout(room, turnTimeoutMs)) return false;
+      const settle = Boolean(room.funding && room.game?.winner != null);
+      if (settle) room.funding.status = "settling";
+      save(room, prior);
+      return settle;
+    }).then(settle => { if (settle) queueSync(id); }).catch(() => {});
+  }
+  function tickTimeouts() {
+    if (stopping) return;
+    const now = Date.now();
+    for (const [id, room] of rooms) {
+      if (room.turnDeadline && now >= room.turnDeadline) checkTimeout(id);
+    }
+    if (store) {
+      for (const id of store.live()) {
+        const room = store.get(id);
+        if (room && room.turnDeadline && now >= room.turnDeadline) checkTimeout(id);
+      }
+    }
+  }
   const cleanup = setInterval(purge, 60_000);
   cleanup.unref();
   const timer = store ? setInterval(sweep, 1500) : null;
   timer?.unref();
+  const turnTimer = setInterval(tickTimeouts, Math.min(1000, Math.max(40, Math.floor(turnTimeoutMs / 3))));
+  turnTimer.unref();
   let drained;
   server.once("close", () => {
     stopping = true;
-    clearInterval(cleanup); clearInterval(timer);
+    clearInterval(cleanup); clearInterval(timer); clearInterval(turnTimer);
     rooms.clear(); challenges.clear();
     drained = Promise.allSettled([...locks.values()]).then(() => store?.close());
   });

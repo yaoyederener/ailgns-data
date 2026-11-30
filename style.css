@@ -6382,6 +6382,16 @@ body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,#cb) {di
 .ddz-dbl-badge.x2 {background:linear-gradient(135deg,#189bff,#0059d6);color:#fff;border:1px solid #9be5ff}
 .ddz-dbl-badge.x4 {background:linear-gradient(135deg,#ff4bd8,#a300d6);color:#fff9cc;border:1px solid #ffe485;box-shadow:0 0 8px rgba(220,40,240,.65)}
 .ddz-dbl-badge.open {background:linear-gradient(135deg,#ffd54f,#ff8f00);color:#4a1a00;border:1px solid #fff3b0}
+.ddz-dbl-badge.auto {background:linear-gradient(135deg,#475569,#1e293b);color:#f1f5f9;border:1px solid #94a3b8}
+.ddz-clock {
+  display:inline-flex; align-items:center; gap:3px; margin-left:6px; padding:1px 8px; border-radius:999px;
+  background:rgba(255,220,100,.2); border:1px solid #ffd866; color:#ffe57f; font:800 12px/1.2 system-ui;
+  font-variant-numeric:tabular-nums;
+}
+.ddz-clock.urgent {
+  background:linear-gradient(135deg,#ff3b2e,#b80d0d); border-color:#ffe484; color:#fff;
+  animation:ddz-alarm .5s ease-in-out infinite alternate;
+}
 .ddz-open-fan {
   display:flex; justify-content:center; flex-wrap:wrap; gap:2px; padding:4px 6px; max-width:190px;
   border-top:1px solid rgba(255,212,115,.25);

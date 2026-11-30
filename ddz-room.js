@@ -95,7 +95,7 @@
     const state = r.state, phase = state ? state.phase : 'lobby';
     const ownTurn = state && state.seat === state.turn;
     const card = (c, hand, bombs) => r.view.card(c, hand, r.selection, bombs);
-    let settings = '', info = '', seats = '', center = '', dock = '', status = '', trickClass = '', shake = false;
+    let settings = '', info = '', seats = '', center = '', dock = '', status = '', statusHtml = '', trickClass = '', shake = false;
     if (r.credentials && state) {
       settings = '<span>房号 <b data-room-id>' + esc(inviteCode(r)) + '</b></span>' +
         '<button type="button" data-room="copy">复制房号</button>';
@@ -126,7 +126,9 @@
         const cnt = state.counts[seat];
         const alarm = !bidding && !finished && cnt > 0 && cnt <= 2;
         const alarmTag = alarm ? '<span class="ddz-alarm-badge">🚨 ' + (cnt === 1 ? '报单' : '报双') + '</span>' : '';
-        const dblTags = !bidding && r.view.doubleBadgesHtml ? r.view.doubleBadgesHtml(state.doubles, seat, seat === state.landlord, state.openHand) : '';
+        const autoTag = state.autoSeats && state.autoSeats[seat] ? '<span class="ddz-dbl-badge auto">🤖 超时托管</span>' : '';
+        const dblTags = (!bidding && r.view.doubleBadgesHtml ? r.view.doubleBadgesHtml(state.doubles, seat, seat === state.landlord, state.openHand) : '') +
+          (autoTag ? '<div class="ddz-seat-tags">' + autoTag + '</div>' : '');
         const fan = !bidding && !finished && state.openHand && seat === state.landlord && state.landlordHand && r.view.openFanHtml
           ? r.view.openFanHtml(state.landlordHand) : '';
         return '<div class="ddz-seat ' + side + (seat === state.turn ? ' current' : '') + (alarm ? ' alarm' : '') + '"><strong>' + player(seat) +
@@ -163,14 +165,19 @@
         shake = true;
       }
       const springNote = finished && state.spring ? (state.spring === 'spring' ? ' · 🌸 春天 ×2' : ' · ⚡ 反春天 ×2') : '';
+      const clockHtml = !finished && typeof state.turnLeft === 'number'
+        ? '<span class="ddz-clock' + (state.turnLeft <= 8 ? ' urgent' : '') + '">⏱ ' + state.turnLeft + 's</span>'
+        : '';
       status = finished ? (state.winner === state.landlord ? '👑 地主获胜' : '🌾 农民获胜') + ' · ' + player(state.winner) + ' 出完手牌' + springNote
         : (ownTurn ? '轮到你' : '等待 ' + player(state.turn)) + (bidding ? '叫地主' : state.last ? '压牌' : '领出');
+      statusHtml = esc(status) + clockHtml;
       const hand = state.hand.slice().sort((a, b) => b - a);
       const bombs = r.view.bombInfo ? r.view.bombInfo(hand) : {set: new Set(), count: 0};
       const canBomb = playing && ownTurn && !r.busy && r.view.pickBomb && r.view.pickBomb(state.hand, state.last).length > 0;
       const role = bidding ? '' : state.seat === state.landlord
         ? ' <span class="ddz-role landlord">👑 地主</span>' : ' <span class="ddz-role farmer">🌾 农民</span>';
-      const myDbl = !bidding && r.view.doubleBadgesHtml ? r.view.doubleBadgesHtml(state.doubles, state.seat, state.seat === state.landlord, state.openHand) : '';
+      const myAuto = state.autoSeats && state.autoSeats[state.seat] ? '<span class="ddz-dbl-badge auto">🤖 超时托管中</span>' : '';
+      const myDbl = (!bidding && r.view.doubleBadgesHtml ? r.view.doubleBadgesHtml(state.doubles, state.seat, state.seat === state.landlord, state.openHand) : '') + myAuto;
       dock = '<div class="ddz-self"><strong><i></i>你 · ' + player(state.seat) + role + '</strong><span>' + hand.length +
         ' 张手牌</span><span class="ddz-bomb-pill">💣 炸弹 ' + bombs.count + ' 手</span>' + myDbl + '</div><div class="ddz-hand" style="--count:' + Math.max(1, hand.length) + '">' +
         hand.map(c => card(c, true, bombs.set)).join('') + '</div>';
@@ -198,7 +205,7 @@
     app.innerHTML = '<section class="ddz-table' + (shake ? ' ddz-shake' : '') + '" data-phase="' + phase + '" data-seat="' + (state ? state.seat : '') +
       '"><header class="ddz-top" style="flex-wrap:wrap"><div class="ddz-name"><div><small>' + (isAnubis(r) ? '三人联机 · Anubis 链结算' : '三人联机练习房') + '</small><div class="ddz-title-row"><h2>欢乐不洗牌斗地主</h2><span class="ddz-bomb-tag">🔥 全炸弹狂欢</span></div></div></div>' +
       '<div class="ddz-settings" style="overflow-wrap:anywhere">' + settings + '</div></header>' + fundingPanel(r) + tracker + '<div class="ddz-stage">' + info + seats +
-      '<div class="ddz-trick' + trickClass + '">' + center + '<span class="ddz-status" role="status" data-room-status>' + esc(status) + '</span></div></div>' +
+      '<div class="ddz-trick' + trickClass + '">' + center + '<span class="ddz-status" role="status" data-room-status>' + (statusHtml || esc(status)) + '</span></div></div>' +
       '<section class="ddz-dock">' + dock + '</section>' +
       (r.note ? '<footer class="ddz-foot" role="status">' + esc(r.note) +
         (r.credentials ? ' <button type="button" data-room="refresh">刷新</button>' : '') + '</footer>' : '') + '</section>';
@@ -241,7 +248,18 @@
   }
   function applyState(r, next) {
     const previous = r.state;
-    if (previous && next.revision <= previous.revision) return;
+    if (previous && next.revision < previous.revision) return;
+    if (previous && next.revision === previous.revision) {
+      if (previous.turnLeft !== next.turnLeft) {
+        r.state.turnLeft = next.turnLeft;
+        const clock = document.querySelector('[data-room-status] .ddz-clock');
+        if (clock && typeof next.turnLeft === 'number') {
+          clock.textContent = '⏱ ' + next.turnLeft + 's';
+          clock.classList.toggle('urgent', next.turnLeft <= 8);
+        }
+      }
+      return;
+    }
     r.state = next;
     r.selection.clear();
     if (previous && next.doubles && previous.doubles) {

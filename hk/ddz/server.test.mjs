@@ -95,7 +95,7 @@ test("each seat sees only its own hand while bidding and the bottom stays hidden
   assert.equal((await room.request(room.path)).status, 401);
 
   const views = await Promise.all([0, 1, 2].map(room.state));
-  const publicFields = ["roomId", "roomCode", "revision", "seat", "seats", "phase", "turn", "landlord",
+  const publicFields = ["roomId", "roomCode", "revision", "seat", "seats", "phase", "turn", "turnLeft", "landlord",
     "winner", "hand", "counts", "bottom", "last", "display", "multiplier", "ready", "myReady"];
   for (const [seat, view] of views.entries()) {
     assert.deepEqual(Object.keys(view).sort(), publicFields.slice().sort());
@@ -331,4 +331,47 @@ test("doubling, super-doubling, open-hand, and spring multiply by powers of two"
   assert.equal(view.winner, landlord);
   assert.equal(view.spring, "spring");
   assert.equal(view.multiplier, "32");
+});
+
+test("turn timeout auto-passes, leads smallest card, and escalates to fast auto-play", async t => {
+  const server = createDdzServer({turnTimeoutMs: 120});
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => new Promise((resolve, reject) => server.close(err => err ? reject(err) : resolve())));
+  const origin = "http://127.0.0.1:" + server.address().port;
+  async function api(path, {method = "GET", body, secret} = {}) {
+    const headers = {};
+    if (secret) headers.Authorization = "Bearer " + secret;
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const res = await fetch(origin + path, {method, headers, body: JSON.stringify(body)});
+    return {status: res.status, value: await res.json()};
+  }
+  const c = (await api("/rooms", {method: "POST", body: {}})).value;
+  const s1 = (await api("/rooms/" + c.roomCode + "/join", {method: "POST", body: {}})).value;
+  const s2 = (await api("/rooms/" + c.roomCode + "/join", {method: "POST", body: {}})).value;
+  const seats = [c, s1, s2];
+  const getState = i => api("/rooms/" + c.roomId, {secret: seats[i].secret}).then(r => r.value);
+  const start = await getState(0);
+  const firstTurn = start.turn;
+  // Wait for first bidding seat to time out => auto-passes to next seat
+  await new Promise(r => setTimeout(r, 220));
+  const afterBidTimeout = await getState(0);
+  assert.notEqual(afterBidTimeout.turn, firstTurn);
+  // Current bidder takes landlord
+  const landlord = afterBidTimeout.turn;
+  const taken = (await api("/rooms/" + c.roomId + "/actions", {
+    method: "POST", body: {revision: afterBidTimeout.revision, type: "bid", take: true}, secret: seats[landlord].secret
+  })).value;
+  assert.equal(taken.phase, "playing");
+  const smallest = Math.min(...taken.hand);
+  // Let landlord time out while leading => auto-plays smallest single card!
+  await new Promise(r => setTimeout(r, 220));
+  const afterLeadTimeout = await getState(landlord);
+  assert.equal(afterLeadTimeout.counts[landlord], 19);
+  assert.ok(!afterLeadTimeout.hand.includes(smallest));
+  // Let farmers time out too so landlord gets turn back and times out a 2nd time => autoSeats[landlord] becomes true
+  await new Promise(r => setTimeout(r, 550));
+  const later = await getState(landlord);
+  assert.ok(later.revision > afterLeadTimeout.revision);
+  assert.ok(later.autoSeats.some(Boolean));
 });
