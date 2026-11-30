@@ -114,10 +114,9 @@ export async function onRequestPost(ctx) {
     const ld = await loadPays(kv), ps = ld.pays, p = ps.find((q) => q.id === b.id);
     if (!p) return json({ error: "没有这笔" }, 404);
     if (p.tx || !p.lock) { if (ld.changed) await savePays(kv, ps); return json({ ok: false }); } /* 已发的不能解；没锁的不用解 */
-    const was = p.lock;
+    await botPin(kv, p.id, { lock: p.lock, unlock: Date.now() }, true); // 解锁先钉、钉不上就报错：名单就算没写进，下次读名单也会按「解锁」补对
     delete p.lock;
     await savePays(kv, ps);
-    await botPin(kv, p.id, { lock: was, unlock: Date.now() });
     return json({ ok: true });
   }
   if (!/^0x[0-9a-f]{64}$/.test(String(b.tx || ""))) return json({ error: "交易哈希不对" }, 400);
