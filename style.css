@@ -6755,3 +6755,44 @@ body.ddz-locked-view {overflow:hidden !important;height:var(--ddz-vh,100dvh) !im
 /* 极速预言家 · 常用倍数（工单 #583） */
 .fx-qks { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: #8a80b5; }
 .fx .fx-qks .fx-qk { width: auto; height: 34px; padding: 0 14px; border-radius: 17px; background: #f6f2ff; color: #6927db; box-shadow: none; font-size: 14px; font-weight: 600; }
+
+/* 🔤 右上角 5 个按钮（站长 2026-11-30 选方案 C）：手机上每个按钮上面图标、下面两个小字——消息 / 语言 / App / 工单 / 加群，和左边「≡ 更多」一个样子。
+   为什么：只有图标时点的人少。铃铛还算有人认得；紫色气泡在别的网站一般是「客服 / 聊天」，看不出是加群（同行 10 个网站没有一家把加群做成顶栏图标）。
+   哪些宽度：≤760（手机竖屏、窄平板——这些宽度下「加 OTC 交流群」本来就只剩一个图标）。电脑和宽平板一点不变。
+   「加群」是紫色实心块：这一排最想让人点的那一个。宽度和原来那排差不多（390 宽的手机左边网站名照样放得下）。
+   小字用样式表画（::before 的 content），按语言各写一份，不进翻译词典：网站翻译是按字词整站替换的，把「消息」「加群」加进词典会连带改掉别处句子里的译法。
+   「App」「工单」是按钮里原来的字（工单的英文 / 韩文照旧由词典翻成 Tickets / 문의）。 */
+header.top .top-r .tb-ic, header.top .top-r .tb-l { display: none; }
+.ib-bell .tb-l::before { content: "消息"; }
+.tset-btn .tb-l::before { content: "语言"; }
+.debox-group .tb-l::before { content: "加群"; }
+html.lang-hant .tset-btn .tb-l::before { content: "語言"; }
+html.lang-en .ib-bell .tb-l::before { content: "Inbox"; }
+html.lang-en .tset-btn .tb-l::before { content: "Language"; }
+html.lang-en .debox-group .tb-l::before { content: "Join"; }
+html.lang-ko .ib-bell .tb-l::before { content: "알림"; }
+html.lang-ko .tset-btn .tb-l::before { content: "언어"; }
+html.lang-ko .debox-group .tb-l::before { content: "참여"; }
+@media (max-width: 760px) {
+  header.top .top-in .top-r { gap: 3px; }
+  header.top .top-in .top-r > .ib-bell, header.top .top-in .top-r > .tset-btn, header.top .top-in .top-r > .app-btn, header.top .top-in .top-r > .hd-tk, header.top .top-in .top-r > .debox-group {
+    display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    width: auto; min-width: 36px; height: 40px; margin: 0; padding: 0 3px; border: 0; border-radius: 11px;
+    background: transparent; box-shadow: none; color: #5b21b6; font-size: 10.5px; font-weight: 700; line-height: 1;
+    white-space: nowrap; text-decoration: none; animation: none; transform: none;
+  }
+  header.top .top-in .top-r .tb-ic, header.top .top-in .top-r > .ib-bell > svg { display: block; flex: none; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  header.top .top-in .top-r .tb-l { display: block; }
+  header.top .top-in .top-r > .tset-btn > .tb-e, header.top .top-in .top-r > .app-btn > .app-ic,
+  header.top .top-in .top-r > .debox-group > svg:not(.tb-ic), header.top .top-in .top-r > .debox-group > span:not(.tb-l) { display: none; }
+  header.top .top-in .top-r > .debox-group { background: var(--grad-dot); color: #fff; box-shadow: 0 3px 10px rgba(112, 39, 217, .22); }
+  header.top .top-in .top-r > .debox-group:hover { background: var(--grad-dot); color: #fff; transform: none; }
+  header.top .top-in .top-r > .ib-bell.has, header.top .top-in .top-r > .ib-bell.has:hover { background: transparent; color: #5b21b6; filter: none; }
+  header.top .top-in .top-r > .ib-bell .ib-n { top: -5px; right: -6px; }
+  header.top .top-in .top-r > .tset-btn[aria-expanded="true"] { background: #ece0fc; }
+}
+@media (max-width: 380px) {
+  header.top .top-in .top-r { gap: 1px; }
+  header.top .top-in .top-r > .ib-bell, header.top .top-in .top-r > .tset-btn, header.top .top-in .top-r > .app-btn, header.top .top-in .top-r > .hd-tk, header.top .top-in .top-r > .debox-group { min-width: 33px; height: 38px; font-size: 10px; }
+  header.top .top-in .top-r .tb-ic, header.top .top-in .top-r > .ib-bell > svg { width: 19px; height: 19px; }
+}
