@@ -4140,6 +4140,12 @@ button.fx-ball { border: 0; width: 100%; font: inherit; cursor: pointer; white-s
 .fx-vf-h { display: block; margin: 4px 0; padding: 8px 10px; border-radius: 10px; background: #f7f3ff; word-break: break-all; font-size: 13px; line-height: 1.6; }
 .fx-vf-last { color: #6927db; font-size: 1.25em; font-weight: 800; }
 .fx-vf-cp { padding: 4px 12px; font-size: 13px; }
+/* 「用转换工具自己算 / 去区块浏览器看」两个按钮（站长 2026-11-30 选方案 A）：并排，屏幕太窄就上下排 */
+.fx-vf-go { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0 0; }
+.fx-vf-go a { flex: 1 1 150px; display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 6px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; line-height: 1.3; text-align: center; text-wrap: balance; text-decoration: none; } /* 150px：320 宽的小手机上两个按钮上下排，不挤成两行字 */
+.fx-vf-go a:hover { text-decoration: none; filter: brightness(1.05); }
+.fx-vf-tool { background: var(--grad); color: #fff; box-shadow: 0 3px 12px rgba(118, 47, 242, .18); }
+.fx-vf-scan { background: var(--panel); color: #5920ad; border: 1px solid var(--gold); }
 .fx-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 0; border-top: 1px solid #efe8fb; font-size: 14px; color: #3d2f66; }
 .fx-row:first-child { border-top: 0; }
 .fx-older { border-top: 1px solid #efe8fb; }

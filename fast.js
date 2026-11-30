@@ -24,6 +24,9 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function two(n) { return (n < 10 ? "0" : "") + n; }
   // 🔍 核对开奖（工单 #564–#566）：现场去链上读这个区块，把哈希换成 10 进制给客户看最后一位
+  // 「用转换工具自己算」（站长 2026-11-30 选方案 A）：链到第三方 RapidTables，网址 ?x= 带上哈希，点开就是 10 进制结果。
+  // 只能换成实测过「64 位哈希一位不差」的工具：很多转换器按小数算，会出 3.1e+76 这种、最后一位是错的（calculator.net、omnicalculator 都不行），客户会以为我们作弊
+  var HEX2DEC = "https://www.rapidtables.com/convert/number/hex-to-decimal.html";
   function verifyDraw(b, d, r) {
     var m = document.createElement("div"); m.className = "modal";
     var url = "https://anubisscan.io/block/" + b;
@@ -32,7 +35,7 @@
     m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-close]")) m.remove(); });
     var body = m.querySelector(".fx-vfb-body");
     W.rpcOn("anubis", "eth_getBlockByNumber", ["0x" + b.toString(16), false]).then(function (blk) {
-      if (!blk || !blk.hash) throw new Error("no block");
+      if (!blk || !/^0x[0-9a-fA-F]{64}$/.test(String(blk.hash))) throw new Error("no block"); /* 区块哈希一定是 0x + 64 位：不是就当没读到（这串要放进网址和页面） */
       var hx = String(blk.hash), dec = "";
       try { dec = BigInt(hx).toString(10); } catch (e) { dec = ""; }
       var t = new Date(Number(blk.timestamp) * 1000), tm = two(t.getHours()) + ":" + two(t.getMinutes()) + ":" + two(t.getSeconds());
@@ -43,11 +46,12 @@
         (dec ? "<li><b>换成 10 进制</b><span>同一个数，换成我们平常用的 10 进制：</span><code class=\"mono fx-vf-h\">" + dec.slice(0, -1) + '<b class="fx-vf-last">' + last + "</b></code></li>" : "") +
         "<li><b>看最后一位</b><span>10 进制的最后一位是 </span><b class=\"fx-vf-last\">" + last + "</b><span>，就是这一期的开奖数字（也就是哈希除以 10 的余数）。</span></li></ol>" +
         (ok ? "" : '<p class="nm-bad">算出来和本站记录的开奖数字对不上，请截图提工单。</p>') +
-        '<p class="note">想自己算：把上面的哈希粘贴到任意「16 进制转 10 进制」的工具里，看结果的最后一位。<a href="' + url + '" target="_blank" rel="noopener">去链上浏览器看这个区块 ↗</a></p>';
+        '<div class="fx-vf-go"><a class="fx-vf-tool" href="' + HEX2DEC + "?x=" + hx + '" target="_blank" rel="noopener">用转换工具自己算 ↗</a><a class="fx-vf-scan" href="' + url + '" target="_blank" rel="noopener">去区块浏览器看 ↗</a></div>' +
+        '<p class="note">转换工具是第三方网站（RapidTables），点开时哈希已经填好，看结果的最后一位是不是 <b>' + last + "</b>（末尾的小字 10 是进制标记，不用看）。</p>";
       var cp = body.querySelector(".fx-vf-cp");
       if (cp) cp.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(hx) : Promise.reject()).then(function () { cp.textContent = "已复制"; }, function () { cp.textContent = "请长按哈希复制"; }); };
     }).catch(function () {
-      body.innerHTML = '<p class="muted">区块暂时没读到（网络慢）。也可以直接<a href="' + url + '" target="_blank" rel="noopener">去链上浏览器看这个区块 ↗</a>：把它的哈希（0x 开头那一串）换成 10 进制，最后一位就是开奖数字。</p>';
+      body.innerHTML = '<p class="muted">区块暂时没读到（网络慢）。也可以直接<a href="' + url + '" target="_blank" rel="noopener">去链上浏览器看这个区块 ↗</a>：把它的哈希（0x 开头那一串）换成 10 进制，最后一位就是开奖数字。换算可以用<a href="' + HEX2DEC + '" target="_blank" rel="noopener">这个转换工具 ↗</a></p>';
     });
   }
   function at(r) { var d = new Date((r + 1) * 600 * 1000); return two(d.getHours()) + ":" + two(d.getMinutes()); } // 这一期几点开奖（手机当地时间）

@@ -12,15 +12,18 @@
 "看最后一位": "Look at the last digit",
 "{0} 进制的最后一位是": "The last digit in decimal is",
 "，就是这一期的开奖数字（也就是哈希除以 {0} 的余数）。": ", which is this round's winning number (the remainder of the hash divided by {0}).",
-"想自己算：把上面的哈希粘贴到任意「{0} 进制转 {1} 进制」的工具里，看结果的最后一位。": "To check it yourself: paste the hash above into any “hex to decimal” converter and look at the last digit of the result.",
-"去链上浏览器看这个区块 ↗": "View this block in the chain explorer ↗",
+"去链上浏览器看这个区块 ↗": "view this block in the chain explorer ↗",
 "请长按哈希复制": "Long-press the hash to copy it",
 "算出来和本站记录的开奖数字对不上，请截图提工单。": "The result doesn't match the number recorded on this site. Please take a screenshot and submit a ticket.",
 "区块暂时没读到（网络慢）。也可以直接": "Couldn't load the block (slow network). You can also ",
-"：把它的哈希（{0}x 开头那一串）换成 {1} 进制，最后一位就是开奖数字。": ": convert its hash (the string starting with 0x) to decimal; the last digit is the winning number.",
 "紫色大字是开奖数字：它是开奖区块的哈希换算成 {0} 进制后的": "The big purple digit is the winning number: convert the draw block's hash to decimal and take its ",
 "，前面灰色的是它前面 {0} 位。区块哈希谁也没法提前知道。": "; the gray digits are the {0} digits before it. Nobody can know a block hash in advance. ",
 "点任意一格": "Tap any cell",
 "就能看到这一期怎么核对：开奖区块、哈希、换成 {0} 进制后的最后一位，公开透明，谁都能自己验证。": " to see how to verify that draw: the draw block, its hash, and the last digit in decimal. Fully transparent, anyone can check it themselves.",
-"🔍 点击核对": "🔍 Tap to verify"
+"🔍 点击核对": "🔍 Tap to verify",
+"用转换工具自己算 ↗": "Verify with a converter ↗",
+"去区块浏览器看 ↗": "View in block explorer ↗",
+"转换工具是第三方网站（RapidTables），点开时哈希已经填好，看结果的最后一位是不是 <b>{0}</b>（末尾的小字 {1} 是进制标记，不用看）。": "The converter is a third-party site (RapidTables) and opens with the hash already filled in. Check that the last digit of the result is <b>{0}</b> (the small “{1}” at the end only marks base 10, ignore it).",
+"：把它的哈希（{0}x 开头那一串）换成 {1} 进制，最后一位就是开奖数字。换算可以用": ": convert its hash (the string starting with 0x) to decimal; the last digit is the winning number. You can convert it with ",
+"这个转换工具 ↗": "this converter ↗"
 }
