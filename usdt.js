@@ -57,7 +57,9 @@
   function n(wei, d) { return Number(wei) / Math.pow(10, d); }
   function f(v, dg) { return isFinite(v) ? Number(v).toLocaleString("en-US", { minimumFractionDigits: dg === undefined ? 2 : dg, maximumFractionDigits: dg === undefined ? 2 : dg }) : "—"; }
   function plain(wei, d, dg) { var v = n(wei, d), p = Math.pow(10, dg); return String(Math.floor(v * p) / p); } // 往下取，免得填出来比余额多
-  function nice(e) { var m = (A.otcKit && A.otcKit.niceError) ? A.otcKit.niceError(e) : String((e && e.message) || e || ""); return /reject|denied|取消|拒绝|cancel/i.test(m) ? "你在钱包里取消了，币没有动。想继续再点一次就行" : (m || "钱包没有响应，刷新后再试"); }
+  // 授权不够：客户在钱包里把授权数量改小了（工单 #558：1998.2655 被改成 1998，页面只回一句英文「exceeds allowance」，来回授权 3 次、半小时没跨出去）
+  var LOW_ALLOW = "钱包里授权的数量比这一步要用的少（可能在钱包里把数量改小了），所以做不了，币没有动。请再点一次，钱包弹出授权时直接确认，不要改数量";
+  function nice(e) { var m = (A.otcKit && A.otcKit.niceError) ? A.otcKit.niceError(e) : String((e && e.message) || e || ""); return /reject|denied|取消|拒绝|cancel/i.test(m) ? "你在钱包里取消了，币没有动。想继续再点一次就行" : /allowance/i.test(m) ? LOW_ALLOW : (m || "钱包没有响应，刷新后再试"); }
   function rd(chain, to, data) { return W.rpcOn(chain, "eth_call", [{ to: to, data: data }, "latest"]).then(function (h) { return BigInt(h && h !== "0x" ? h : 0); }); }
   function balOf(k) { return bal ? f(n(bal[k], decOf(k))) : "—"; }
 
@@ -117,11 +119,18 @@
     }).then(function (hash) { say(k, label + "已提交，等链上确认（一般十几秒）…"); return wait(chain, hash); });
   }
   // 第三方合约：只授权这一笔要用的数量，不给无限额度（只在 Polygon 上用）
+  //   授权上链后从回执里的 Approval 记录读实际授权了多少（不再另外读 allowance：节点可能慢一拍），比这一笔要用的少就停下来说清楚，
+  //   不再接着去模拟下一步、再要一遍授权（2026-11-30，#558）
+  var APPROVAL = "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925";
   function allow(token, spender, amount, k, name) {
     var ck = N().key;
     return rd(ck, token, SEL.allowance + aw(account) + aw(spender)).then(function (a) {
       if (a >= amount) return;
-      return send(ck, token, SEL.approve + aw(spender) + u256(amount), k, "授权 " + name + "（只授权这一笔的数量）");
+      return send(ck, token, SEL.approve + aw(spender) + u256(amount), k, "授权 " + name + "（只授权这一笔的数量）").then(function (r) {
+        var lg = ((r && r.logs) || []).filter(function (l) { return l && l.topics && String(l.topics[0]).toLowerCase() === APPROVAL && String(l.address).toLowerCase() === String(token).toLowerCase(); })[0], got = null;
+        try { if (lg && lg.data && lg.data !== "0x") got = BigInt(lg.data.slice(0, 66)); } catch (e) { got = null; } // 读不出来就照旧往下走（下一步模拟时会说原因）
+        if (got !== null && got < amount) throw new Error(LOW_ALLOW);
+      });
     });
   }
 
