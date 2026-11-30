@@ -4,6 +4,7 @@
 //   POST { action: "vote", a, id, v: "y" | "n", ts, sig } → 成员给公示中的理赔投票（签名，不花钱）
 //   POST { action: "claim_add" | "claim_set" | "settle" | "ops_paid", key: 站长口令, … } → 站长登记理赔 / 改状态 / 算月度结算（只算不转钱）/ 记一笔已转走的运营费
 // 没有新合约、接口不碰任何人的钱：保费是客户自己转进保障池钱包；理赔由站长核对后从保障池钱包手动打款。
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { COVER, policyOf, claimCheck, settle, bindText, netPool, canVote, tally, voteText } from "../../lib/cover.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { recoverAddress } from "../../lib/evmsig.js";
@@ -43,7 +44,7 @@ async function rpc(method, params) {
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
-      const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      const r = await rpcFetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
       const j = await r.json();
       if (j.error) throw new Error(j.error.message);
       return j.result;

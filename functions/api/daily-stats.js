@@ -1,6 +1,7 @@
 // 内部群日报：每天北京时间 9 点后，把前一天的访问、查询、挂单、成交、会员付款汇总发到内部运营群（只发这个群，不发行情群）
 // 定时任务每 5 分钟调用一次：链上数据分段往前读（落后时每次都读，追上后每小时读一次），按北京日期记进 st:d:<日期>；
 // 访问、查询次数由 /api/hit 记（lib/stats.js）。?dry=1&key=<BACKUP_KEY>[&day=2026-10-31]：只看日报文字，不发（没 key 不给看）
+import { rpcFetchSlow } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { sendDebox } from "../../lib/debox.js";
 import { bjDay, counts } from "../../lib/stats.js";
@@ -46,7 +47,7 @@ const KEEP_NAMES = [["加拿大局长", "ailgns"], ["四哥", "ailgns"], ["aiotc
 async function renewNag() {
   const C = { ailgns: NM.names[0], lgns: NM.names[1] }, now = Date.now() / 1000;
   const body = KEEP_NAMES.map(([l, t], i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: C[t], data: "0xcb52c823" + Array.from(keccak256(new TextEncoder().encode(l))).map((b) => b.toString(16).padStart(2, "0")).join("") }, "latest"] }));
-  const r = await (await fetch(RPCS[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
+  const r = await (await rpcFetchSlow(RPCS[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
   const out = [];
   for (const x of r) {
     const [l, t] = KEEP_NAMES[x.id], exp = Number(BigInt(x.result || "0x0")), left = Math.floor((exp - now) / 86400);
@@ -99,7 +100,7 @@ async function catchUp(kv) {
       if (k && budget <= 1) break;
       budget--; // 每次 fetch 都算（免费版每次调用最多 50 次子请求）
       try {
-        const r = await fetch(list[k % list.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+        const r = await rpcFetchSlow(list[k % list.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
         const j = await r.json();
         if (j.error) throw new Error(j.error.message);
         return j.result;

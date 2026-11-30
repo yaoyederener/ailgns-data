@@ -15,6 +15,7 @@
 //       小号这边不存任何记录：主钱包是谁由小号自己的签到签名说了算，别人没法替它乱绑。
 //   · 一轮 = 从上次发放到奖池再满 500 DAI。轮号存在 KV bn:round，发放后才 +1（现在一直是第 1 轮）。
 //   · 每个钱包每轮一条 KV：bn:s:<轮号>:<地址> = { d: { 日期: 当天票数 } }；汇总数字放在这条的 metadata 里，列目录就能算总数，不用逐条读。
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { isStolen } from "../../lib/stolen.js";
 import { recoverAddress } from "../../lib/evmsig.js";
 import { banned } from "../../lib/ban.js";
@@ -66,7 +67,7 @@ async function holdOf(addrs) {
   const body = JSON.stringify(calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: c[0], data: c[1] }, "latest"] })));
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
-      const j = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body }).then((x) => x.json());
+      const j = await rpcFetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body }).then((x) => x.json());
       if (!Array.isArray(j) || j.length !== calls.length) continue;
       const r = []; let bad = false;
       j.forEach((x) => { if (x && typeof x.result === "string" && /^0x[0-9a-f]+$/i.test(x.result) && x.result.length >= 66) r[x.id] = x.result; else bad = true; });

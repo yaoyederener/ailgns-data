@@ -3,6 +3,7 @@
 //   POST /api/launch { token, deployTx, feeTx } → 逐项核对链上事实（lib/launch.js verify），全过才上榜
 // 没有新合约、不碰任何人的钱：币是客户自己钱包部署的标准代币，池子是现成的 aiswap，这里只「读链 + 记一张榜」。
 // 谁来登记都行（不用签名）：能不能上榜只看链上事实，替别人登记也只是帮他上榜。
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { AISWAP, aiswapReady } from "../../lib/aiswap.js";
 import { LAUNCH, DEAD, verify, keepPct } from "../../lib/launch.js";
 import { TOKEN_RUNTIME } from "../../lib/launch-token.js";
@@ -24,7 +25,7 @@ async function rpc(method, params) {
   let err;
   for (let k = 0; k < AISWAP.chain.rpcs.length * 2; k++) {
     try {
-      const r = await fetch(AISWAP.chain.rpcs[k % AISWAP.chain.rpcs.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      const r = await rpcFetch(AISWAP.chain.rpcs[k % AISWAP.chain.rpcs.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
       const j = await r.json();
       if (j.error) throw new Error(j.error.message);
       return j.result;

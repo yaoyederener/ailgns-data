@@ -1,4 +1,5 @@
 // 上级查询：从某个地址一直往上找推荐人，直到最顶层。推荐关系绑定后不会再变，所以整条链永久存在 KV 里，查过的链再查秒出
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 
 const COMMUNITY = "0xc9f9a8a2dBf8188AD6610e0239105CAbE67c4993";
@@ -9,7 +10,7 @@ async function referrer(a) {
   const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_call", params: [{ to: COMMUNITY, data: MEMBERS + a.slice(2).padStart(64, "0") }, "latest"] });
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
-      const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body });
+      const r = await rpcFetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body });
       const j = await r.json();
       if (j.result && j.result.length >= 130) return "0x" + j.result.slice(2 + 64 + 24, 2 + 128);
       if (j.result) return null;

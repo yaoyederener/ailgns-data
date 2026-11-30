@@ -1,6 +1,7 @@
 // 🔁 aiswap 接口：GET /api/aiswap → { cfg, pools, at }
 // cfg 来自 lib/aiswap.js（合约地址只在那里填）；pools = 工厂里每个池子的两种币、储备、价格、24h 成交（Swap 事件汇总）
 // 合约地址没填时 pools 为空、cfg.ready=false，前端显示「部署中」占位。结果在 Cloudflare 边缘缓存 60 秒（秒开优先，不实时读链）
+import { rpcFetch } from "../../lib/rpcfetch.js";
 import { AISWAP, aiswapConfig, aiswapReady } from "../../lib/aiswap.js";
 
 const TTL = 60, MAX_POOLS = 60, SWAP_TOPIC = "0xd78ad95fa46c994b6551d0da85fc275fe613ce37657fb8d5e3d130840159d822";
@@ -14,7 +15,7 @@ async function rpc(method, params) {
   let err;
   for (let k = 0; k < AISWAP.chain.rpcs.length * 2; k++) {
     try {
-      const r = await fetch(AISWAP.chain.rpcs[k % AISWAP.chain.rpcs.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
+      const r = await rpcFetch(AISWAP.chain.rpcs[k % AISWAP.chain.rpcs.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) });
       const j = await r.json();
       if (j.error) throw new Error(j.error.message);
       return j.result;
