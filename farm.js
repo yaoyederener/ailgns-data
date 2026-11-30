@@ -343,7 +343,7 @@
       var can = top ? 0 : rows.filter(function (x) { return x.ripe && !cm[x.a]; }).length; // 站长 2026-11-12：一键偷菜，把现在能偷的人家一家一家偷过去
       return (can ? '<section class="card fm-allc"><button type="button" id="fm-all" class="fm-all">🧺 一键偷菜（' + can + ' 家能偷）</button>' + (skip ? '<p class="fm-skip">👮 有 ' + skip + ' 家的警察 1 天内抓过你，这一轮自动绕开</p>' : "") + '<p class="muted">一家一家偷过去，每家算 1 次；有的人家养了狗或请了警察，可能被咬、被抓。<b>一轮偷下来要是亏了，系统补回到不亏</b>（每天最多补 ' + ((R && R.baodi) || 100) + ' 金币）。被警察抓过的农场，1 天内一键偷菜自动绕开；想再试可以单独点那一家。</p></section>' : "") +
         '<section class="card"><ul class="fm-fr">' + rows.map(function (x, i) {
-        return "<li" + (top ? (i < 3 ? ' class="r' + (i + 1) + '"' : "") : x.ripe ? ' class="can"' : "") + ">" + (top ? '<span class="fm-n">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1) + "</span>" : "") + '<span class="fm-who">' + (x.king ? "👑 " : "") + A.nameTag(x.a) + (x.dc ? ' <i class="fm-dc">' + esc(x.dc) + "</i>" : "") + "</span><small>⭐" + x.lv + " · 💰" + A.fmt(x.c) + "</small>" +
+        return "<li" + (top ? (i < 3 ? ' class="r' + (i + 1) + '"' : "") : x.ripe ? ' class="can"' : "") + ">" + (top ? '<span class="fm-n">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1) + "</span>" : "") + '<span class="fm-who">' + (x.king ? "👑 " : "") + A.nameTag(x.a) + "</span>" + (x.dc ? '<span class="fm-dcs" title="农场装饰">' + esc(x.dc) + "</span>" : "") + "<small>⭐" + x.lv + " · 💰" + A.fmt(x.c) + "</small>" + /* #586：装饰单独一行、放大（只有买了的才显示） */
           (top ? "" : x.ripe ? '<button type="button" data-steal="' + x.a + '"' + (cm[x.a] ? ' data-cop="1" class="cop">👮 抓过你' : ">🕵️ 偷") + "</button>" : '<span class="muted fm-wait">没熟</span>') + "</li>";
       }).join("") + "</ul></section>" + (top ? burnHtml(d) : "");
     }
