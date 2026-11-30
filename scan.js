@@ -668,7 +668,8 @@
   }
   function encodeMsg(txt) { return "0x" + Array.prototype.map.call(new TextEncoder().encode(MSG_PREFIX + txt), function (b) { return b.toString(16).padStart(2, "0"); }).join(""); }
   // 把一笔交易翻译成一句人话：返回 { ico, text }
-  function isMe(a) { var k = A.otcKit && A.otcKit.account && A.otcKit.account(); return !!k && String(k).toLowerCase() === String(a).toLowerCase(); }
+  // 站长 2026-11-30：钱包里连着这个地址（钱包浏览器默认就连着）也算「自己看」——以前只认 OTC 页连上的，站长在钱包里看自己的运营钱包也被套成对外说法，找不到涡轮那笔卖出
+  function isMe(a) { var k = (A.otcKit && A.otcKit.account && A.otcKit.account()) || (A.wallets && A.wallets.account && A.wallets.account()); return !!k && String(k).toLowerCase() === String(a).toLowerCase(); }
   // 🔧 运营地址对外的账本（站长 2026-11-10）：收入照原样，支出用婉转说法（买入托底 / 挂买单托底 / 注入奖池 / 运营维护支出）；站长自己连着钱包看照原样
   function translate(a, row) {
     var r = translate0(a, row);
