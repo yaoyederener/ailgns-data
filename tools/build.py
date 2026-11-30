@@ -38,6 +38,7 @@ GROUPS = {
     "feedback": ["feedback.js"],
     "games":    ["farm.js", "br.js"],  # pixel.js / games.js（销毁乐园大厅 + 9 个小游戏）2026-11-23 下架，文件留着没删
     "mj":       ["mj.js"],
+    "ddz":      ["ddz-engine.js", "ddz-play-call.js", "ddz-sound.js", "ddz-wallet.js", "ddz-room-wallet.js", "ddz-room.js", "ddz.js"],
     "gd":       ["gd.js"],
     "gxlight":  ["gx-light.js"],
     "misc":     ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "ops.js", "square.js", "bonus.js", "fast.js", "funds.js", "weekly.js", "usdt.js", "gale.js", "cover.js", "tutorial.js", "posters.js", "chart.js", "rpcpage.js", "ainews.js", "turbine.js"],

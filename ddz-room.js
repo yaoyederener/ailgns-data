@@ -1,0 +1,387 @@
+/* Three authenticated seats on the local practice server. */
+(function () {
+  "use strict";
+  const storageKey = "ddz:private-room-v1";
+  const roomIdPattern = /^[0-9a-f]{24}$/;
+  const roomCodePattern = /^[1-9][0-9]{2}$/;
+  const sound = window.DdzSound;
+  const esc = window.AIL.esc;
+  const wallet = window.DdzRoomWallet;
+  let active = null;
+
+  function save(credentials) {
+    try {
+      if (credentials) sessionStorage.setItem(storageKey, JSON.stringify(credentials));
+      else sessionStorage.removeItem(storageKey);
+    } catch (_) { /* A tab with storage disabled can still play until it closes. */ }
+  }
+  function restore() {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(storageKey));
+      if (saved && roomIdPattern.test(saved.roomId) && /^[a-zA-Z0-9_-]{43}$/.test(saved.secret)) return saved;
+    } catch (_) {}
+    return null;
+  }
+  function button(action, label, primary, disabled) {
+    return '<button type="button" data-room="' + action + '" class="' +
+      (primary ? 'ddz-main-action' : 'ddz-alt-action') + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
+  }
+  function player(seat) { return (seat + 1) + " 号位"; }
+  function inviteCode(r) { return r.state.roomCode || r.credentials.roomId; }
+  function walletButtons(r) {
+    const selected = r.walletAddress ? '<span title="' + esc(r.walletAddress) + '">钱包 ' + esc(window.AIL.short(r.walletAddress)) + '</span>' : '';
+    return selected + '<button type="button" data-room="wallet"' + (r.busy ? ' disabled' : '') + '>连接浏览器钱包</button>' +
+      (r.meta && r.meta.sandboxWallet ? '<button type="button" data-room="sandbox"' + (r.busy ? ' disabled' : '') + '>使用测试钱包</button>' : '');
+  }
+  function fundingPanel(r) {
+    const f = r.state && r.state.funding;
+    if (f) {
+      const statusText = {waiting:'等待三人入座',opening:'正在创建托管',funding:'等待锁定本金',locked:'三席本金已锁定',
+        settling:'正在派彩',settled:'已派彩',refunding:'正在退款',refunded:'已退款',expired:'房间已到期'};
+      const status = statusText[f.status] || '正在核对托管状态';
+      const amt = value => esc(wallet.format(value, f.decimals)) + ' ' + esc(f.token);
+      const seats = f.wallets || [], seat = r.state.seat;
+      const matched = wallet.equalAddress(r.walletAddress, seats[seat]);
+      const mineLocked = (f.fundedMask & (1 << seat)) !== 0;
+      const parts = ['底分 ' + amt(f.base), '每人最多亏损 ' + amt(f.collateral), '赢家净收益手续费 2%'];
+      if (f.deadline) parts.push('到期 ' + esc(new Date(f.deadline * 1000).toLocaleTimeString()));
+      let actions = '', receipt = '';
+      if (f.status === 'funding' && !mineLocked && r.meta) {
+        actions = matched ? '<button type="button" data-room="fund"' + (r.busy ? ' disabled' : '') + '>授权并锁定 ' + amt(f.collateral) + '</button>' : walletButtons(r);
+      }
+      if (f.error || f.status === 'funding' || f.status === 'settling' || f.status === 'refunding') {
+        actions += '<button type="button" data-room="sync"' + (r.busy ? ' disabled' : '') + '>核对链上状态</button>';
+      }
+      if (f.receipt && Array.isArray(f.receipt.payouts)) {
+        receipt = '<div class="ddz-room-payment">各座位到账（含返还的本金） ' +
+          f.receipt.payouts.map((value,i) => player(i) + ' ' + amt(value)).join(' · ') +
+          '。运营手续费 ' + amt(f.receipt.fee) + '。</div>';
+      }
+      if (f.txHash && /^0x[0-9a-f]{64}$/i.test(f.txHash)) receipt += '<details><summary>交易哈希</summary><code>' + esc(f.txHash) + '</code></details>';
+      const funded = [0,1,2].filter(i => (f.fundedMask & (1 << i)) !== 0).length;
+      const details = '<details><summary>座位和合约地址</summary>本席 <code>' + esc(seats[seat] || '') + '</code><br>测试代币 <code>' +
+        esc(f.tokenAddress) + '</code><br>托管合约 <code>' + esc(f.escrow) + '</code><br>运营账户 <code>' + esc(f.operator) + '</code></details>';
+      return '<section class="ddz-wallet ddz-room-payment" data-room-funding data-funding-status="' + esc(f.status) + '">' +
+        '<b>测试代币 · ' + esc(status) + '</b><div>' + parts.join(' · ') + '</div><div>已锁定 ' + funded + '/3</div>' +
+        details + receipt + '<div class="ddz-wallet-actions">' + actions + '</div>' +
+        (f.error ? '<div role="status">' + esc(f.error) + '</div>' : '') + '</section>';
+    }
+    if (!r.meta || r.credentials) return '';
+    let html = '<label>牌桌 <select data-room-mode><option value="practice"' + (r.mode === 'practice' ? ' selected' : '') +
+      '>普通练习</option><option value="token"' + (r.mode === 'token' ? ' selected' : '') + '>测试代币桌</option></select></label>';
+    if (r.mode === 'token') {
+      html += '<label>开房币种 <select data-room-token>' + Object.keys(r.meta.tokens).filter(sym => ['LGNS','DAI','AiLGNS'].includes(sym)).map(sym =>
+        '<option' + (r.token === sym ? ' selected' : '') + '>' + sym + '</option>').join('') + '</select></label>' +
+        '<label>每人本金 <input data-room-collateral inputmode="numeric" maxlength="54" value="' + esc(r.collateral) + '"></label>' +
+        '<span>测试链 31337 · 测试代币无实际价值</span>' + walletButtons(r);
+    }
+    return '<section class="ddz-wallet"><div class="ddz-wallet-actions ddz-room-payment">' + html + '</div></section>';
+  }
+  function render(r) {
+    if (active !== r || location.hash !== "#/ddz/room") return;
+    const state = r.state, phase = state ? state.phase : 'lobby';
+    const ownTurn = state && state.seat === state.turn;
+    const card = (c, hand) => r.view.card(c, hand, r.selection);
+    let settings = '', info = '', seats = '', center = '', dock = '', status = '';
+    if (r.credentials && state) {
+      settings = '<span>房号 <b data-room-id>' + esc(inviteCode(r)) + '</b></span>' +
+        '<button type="button" data-room="copy">复制房号</button>';
+    }
+    settings += '<button type="button" data-room="practice">返回单机</button>';
+    if (!state && !r.credentials) {
+      status = '创建房间，或输入已有的房号加入';
+      dock = '<form class="ddz-controls" style="flex-wrap:wrap" data-room-form>' +
+        button('create', '创建房间', true, r.busy || (r.mode === 'token' && !r.walletAddress)) +
+        '<input aria-label="房号" data-room-id-input inputmode="numeric" size="10" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="3 位数字房号" value="' + esc(r.draft) + '">' +
+        '<button type="submit" class="ddz-alt-action" data-room="join"' + (r.busy || (r.mode === 'token' && !r.walletAddress) ? ' disabled' : '') + '>加入房间</button></form>';
+    } else if (!state) {
+      status = '正在恢复座位…';
+    } else if (phase === 'waiting') {
+      status = '等待其他玩家入座 · ' + state.seats + ' / 3';
+      dock = '<div class="ddz-self"><strong><i></i>你是 ' + player(state.seat) + '</strong><span>用房号邀请另外两席</span></div>';
+    } else if (phase === 'funding' || phase === 'cancelled') {
+      status = phase === 'funding' ? '三席本金锁定后发牌' : '本局已取消';
+      if (phase === 'cancelled') dock = '<div class="ddz-controls">' + button('lobby','返回房间大厅',true,r.busy || state.funding.status === 'refunding') + '</div>';
+    } else {
+      const bidding = phase === 'bidding', playing = phase === 'playing', finished = phase === 'finished';
+      function otherSeat(offset, side) {
+        const seat = (state.seat + offset) % 3;
+        const role = bidding ? '待叫地主' : seat === state.landlord ? '地主' : '农民';
+        return '<div class="ddz-seat ' + side + (seat === state.turn ? ' current' : '') + '"><strong>' + player(seat) +
+          '</strong><span>' + role + ' <b>' + state.counts[seat] + '</b> 张</span></div>';
+      }
+      const bottom = state.bottom.map(c => card(c, false)).join('');
+      info = '<div class="ddz-info"><div class="ddz-kitty"><small>底牌</small><div class="ddz-bottom ' +
+        (bidding ? 'hidden-cards' : '') + '">' + (bottom || '<i></i><i></i><i></i>') +
+        '</div></div><div class="ddz-mult"><small>倍数</small><b>×' + esc(state.multiplier) + '</b></div></div>';
+      seats = '<div class="ddz-seats">' + otherSeat(1, 'left') + otherSeat(2, 'right') + '</div>';
+      const played = state.display;
+      if (played && (state.last || finished)) {
+        center = '<strong>' + player(played.who) + ' · ' + esc(played.move.name) +
+          '</strong><div class="ddz-played" style="--count:' + played.cards.length + '">' +
+          played.cards.map(c => card(c, false)).join('') + '</div>';
+      }
+      status = finished ? (state.winner === state.landlord ? '地主获胜' : '农民获胜') + ' · ' + player(state.winner) + ' 出完手牌'
+        : (ownTurn ? '轮到你' : '等待 ' + player(state.turn)) + (bidding ? '叫地主' : state.last ? '压牌' : '领出');
+      const hand = state.hand.slice().sort((a, b) => b - a);
+      const role = bidding ? '' : state.seat === state.landlord ? ' · 地主' : ' · 农民';
+      dock = '<div class="ddz-self"><strong><i></i>你 · ' + player(state.seat) + role + '</strong><span>' + hand.length +
+        ' 张手牌</span></div><div class="ddz-hand" style="--count:' + Math.max(1, hand.length) + '">' +
+        hand.map(c => card(c, true)).join('') + '</div>';
+      const blocked = !ownTurn || r.busy;
+      let controls;
+      if (bidding) controls = button('give','不叫',false,blocked) + button('take','叫地主',true,blocked);
+      else if (playing) controls = button('hint','提示',false,blocked) + button('pass','不出',false,blocked || !state.last) + button('play','出牌',true,blocked);
+      else if (state.funding) controls = button('lobby', '返回房间大厅', false, r.busy || !['settled','refunded','expired'].includes(state.funding.status));
+      else controls = button('next', (state.myReady ? '等待其他玩家' : '再来一局') + ' · ' + (state.ready || 0) + '/3',true,r.busy || state.myReady) + button('lobby','返回房间大厅',false,r.busy);
+      dock += '<div class="ddz-controls">' + controls + '</div>';
+    }
+    const app = document.getElementById('app');
+    app.innerHTML = '<section class="ddz-table" data-phase="' + phase + '" data-seat="' + (state ? state.seat : '') +
+      '"><header class="ddz-top" style="flex-wrap:wrap"><div class="ddz-name"><div><small>三人联机练习房</small><h2>斗地主</h2></div></div>' +
+      '<div class="ddz-settings" style="overflow-wrap:anywhere">' + settings + '</div></header>' + fundingPanel(r) + '<div class="ddz-stage">' + info + seats +
+      '<div class="ddz-trick">' + center + '<span class="ddz-status" role="status" data-room-status>' + esc(status) + '</span></div></div>' +
+      '<section class="ddz-dock">' + dock + '</section>' +
+      (r.note ? '<footer class="ddz-foot" role="status">' + esc(r.note) +
+        (r.credentials ? ' <button type="button" data-room="refresh">刷新</button>' : '') + '</footer>' : '') + '</section>';
+    const table = app.firstElementChild;
+    if (state && phase === 'playing' && ownTurn && !r.busy) r.view.bindHandDrag(table.querySelector('.ddz-hand'), r.selection);
+    table.onclick = e => onClick(r, e);
+    table.onchange = e => {
+      if (e.target.hasAttribute('data-room-mode')) { r.mode = e.target.value; r.note = ''; render(r); }
+      if (e.target.hasAttribute('data-room-token')) { r.token = e.target.value; render(r); }
+    };
+    table.oninput = e => { if (e.target.hasAttribute('data-room-collateral')) r.collateral = e.target.value; };
+    const form = table.querySelector('[data-room-form]');
+    if (form) {
+      form.oninput = () => { r.draft = form.querySelector('input').value; };
+      form.onsubmit = e => { e.preventDefault(); enter(r, false); };
+    }
+  }
+  async function request(r, path, body, secret) {
+    const controller = new AbortController();
+    r.requests.add(controller);
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    const headers = {'Accept': 'application/json'};
+    if (secret) headers.Authorization = 'Bearer ' + secret;
+    if (body) headers['Content-Type'] = 'application/json';
+    try {
+      const response = await fetch(path, {method: body ? 'POST' : 'GET', headers, body: body ? JSON.stringify(body) : undefined,
+        cache: 'no-store', credentials: 'omit', redirect: 'error', signal: controller.signal});
+      if (!response.headers.get('content-type') || !response.headers.get('content-type').includes('application/json')) throw new Error('房间服务未响应。');
+      const data = await response.json();
+      if (!response.ok) {
+        const e = new Error(data.error || '房间请求失败。');
+        e.status = response.status;
+        throw e;
+      }
+      return data;
+    } catch (e) {
+      if (e.status) throw e;
+      throw new Error('房间服务连接失败，请重试。');
+    } finally { clearTimeout(timeout); r.requests.delete(controller); }
+  }
+  function applyState(r, next) {
+    const previous = r.state;
+    if (previous && next.revision <= previous.revision) return;
+    r.state = next;
+    r.selection.clear();
+    if (previous && next.display && (!previous.display || JSON.stringify(previous.display) !== JSON.stringify(next.display))) {
+      const move = next.display, cue = move.move.name === '炸弹' ? 'bomb' : move.move.name === '王炸' ? 'rocket' : 'play';
+      sound.play(cue);
+      sound.say(window.DdzPlayCall(move.cards, move.move), (move.who - next.seat + 3) % 3);
+    }
+    render(r);
+  }
+  function pollLater(r) {
+    clearTimeout(r.timer);
+    if (active === r && r.credentials) r.timer = setTimeout(() => poll(r), 850);
+  }
+  function clearSeat(r) {
+    r.credentials = null; r.state = null; r.selection.clear(); save(null); clearTimeout(r.timer);
+  }
+  async function poll(r) {
+    if (active !== r || !r.credentials || r.reading || r.busy) return;
+    const credentials = r.credentials;
+    r.reading = true;
+    try {
+      const state = await request(r, '/rooms/' + credentials.roomId, null, credentials.secret);
+      if (active !== r || credentials !== r.credentials) return;
+      if (r.offline) { r.offline = false; r.note = ''; render(r); }
+      applyState(r, state);
+    } catch (e) {
+      if (active !== r || credentials !== r.credentials) return;
+      if (e.status === 401 || e.status === 404) clearSeat(r);
+      r.offline = true; r.note = e.message; render(r);
+    } finally {
+      r.reading = false;
+      pollLater(r);
+    }
+  }
+  async function enter(r, create) {
+    if (r.busy || r.credentials) return;
+    const id = r.draft.trim().toLowerCase();
+    if (!create && !roomCodePattern.test(id) && !roomIdPattern.test(id)) {
+      r.note = '请输入 3 位数字房号。旧房间可粘贴原来的 24 位房号。'; render(r); return;
+    }
+    sound.unlock();
+    r.busy = true; r.note = ''; render(r);
+    try {
+      let body = {};
+      if (r.mode === 'token') {
+        const min = r.token === 'LGNS' ? 10n : 1n;
+        if (create && (!/^[1-9]\d{0,53}$/.test(r.collateral) || BigInt(r.collateral) < min)) throw new Error('请输入不少于底分的整数本金。');
+        const provider = r.provider;
+        if (!provider || !r.meta) throw new Error('请连接测试链钱包。');
+        const who = await wallet.owner(provider, false);
+        if (active !== r || !wallet.equalAddress(who, r.walletAddress)) throw new Error('钱包已更换，请重新连接。');
+        body = create ? {address:who, token:r.token, collateral:r.collateral} : {address:who};
+        const proof = await request(r, '/testchain/seat-challenge', create ? body : Object.assign({roomId:id}, body));
+        const terms = wallet.seatTerms(r.meta, proof, create ? 'create' : 'join ' + id, who, create ? r.token : null, r.collateral);
+        if (active !== r || !wallet.equalAddress(await wallet.owner(provider, false), who)) throw new Error('座位签名请求无效，请重试。');
+        if (active !== r) return;
+        r.note = '请签名确认入座，每席测试本金 ' + terms + '。'; render(r);
+        const payload = Array.from(new TextEncoder().encode(proof.message), b => b.toString(16).padStart(2,'0')).join('');
+        const signature = await provider.request({method:'personal_sign', params:['0x' + payload, who]});
+        if (active !== r || !wallet.equalAddress(await wallet.owner(provider, false), who)) throw new Error('钱包已更换，请重新入座。');
+        Object.assign(body, {nonce:proof.nonce,signature});
+        r.note = '';
+      }
+      if (active !== r) return;
+      const data = await request(r, create ? '/rooms' : '/rooms/' + id + '/join', body);
+      if (active !== r) return;
+      r.credentials = {roomId: data.roomId, secret: data.secret};
+      save(r.credentials); r.offline = false;
+      applyState(r, data.state);
+    } catch (e) { if (active === r) r.note = e.message; }
+    finally { r.busy = false; render(r); pollLater(r); }
+  }
+  async function submit(r, action) {
+    if (r.busy || !r.state || !r.credentials) return;
+    const revision = r.state.revision;
+    r.busy = true; r.note = ''; render(r);
+    try {
+      const next = await request(r, '/rooms/' + r.credentials.roomId + '/actions', Object.assign({revision}, action), r.credentials.secret);
+      if (active === r) applyState(r, next);
+    } catch (e) {
+      if (active !== r) return;
+      if (e.status === 401 || e.status === 404) clearSeat(r);
+      r.note = e.message;
+    } finally {
+      r.busy = false; render(r);
+      if (active === r) { pollLater(r); poll(r); }
+    }
+  }
+  async function connect(r, sandbox) {
+    if (r.busy || !r.meta) return;
+    r.busy = true; r.note = ''; render(r);
+    try {
+      const eth = await wallet.choose(r.meta, sandbox);
+      if (active !== r) return;
+      const who = await wallet.owner(eth, true);
+      if (active !== r) return;
+      if (r.unbind) r.unbind();
+      r.provider = eth; r.walletAddress = who;
+      const changed = () => {
+        if (active !== r || r.provider !== eth) return;
+        r.provider = null; r.walletAddress = '';
+        if (r.unbind) r.unbind();
+        r.note = '钱包账户或网络已切换，请重新连接测试链。'; render(r);
+      };
+      if (eth.on) {
+        const events = ['accountsChanged','chainChanged','disconnect'];
+        for (const event of events) eth.on(event, changed);
+        r.unbind = () => {
+          const remove = eth.removeListener || eth.off;
+          if (remove) for (const event of events) remove.call(eth,event,changed);
+          r.unbind = null;
+        };
+      }
+    } catch (e) { if (active === r) r.note = e.message || '钱包连接失败。'; }
+    finally { r.busy = false; render(r); pollLater(r); }
+  }
+  async function sync(r) {
+    const cred = r.credentials;
+    const next = await request(r, '/rooms/' + cred.roomId + '/sync', {}, cred.secret);
+    if (active === r && r.credentials === cred) applyState(r, next);
+  }
+  async function fundingAction(r, pay) {
+    if (r.busy || !r.credentials || !r.state || !r.state.funding) return;
+    r.busy = true; r.note = ''; render(r);
+    const eth = r.provider, cred = r.credentials;
+    try {
+      if (pay) await wallet.fund(r.meta, r.state, eth,
+        () => active === r && r.credentials === cred && r.provider === eth,
+        note => { r.note = note; render(r); });
+      if (active !== r) return;
+      await sync(r);
+      r.note = '';
+    } catch (e) { if (active === r) r.note = e.message || '本局测试交易未完成。'; }
+    finally { r.busy = false; render(r); pollLater(r); }
+  }
+  function onClick(r, e) {
+    const b = e.target.closest('button');
+    if (!b || b.disabled) return;
+    const key = b.dataset.room, state = r.state;
+    if (key === 'wallet' || key === 'sandbox') { connect(r, key === 'sandbox'); return; }
+    if (key === 'fund' || key === 'sync') { fundingAction(r, key === 'fund'); return; }
+    if (key === 'practice') { location.hash = '#/ddz'; return; }
+    if (key === 'create') { enter(r, true); return; }
+    if (key === 'join') return;
+    if (key === 'refresh') { poll(r); return; }
+    if (key === 'copy') {
+      const id = inviteCode(r);
+      Promise.resolve().then(() => navigator.clipboard.writeText(id)).then(() => {r.note = '房号已复制。';}, () => {r.note = '请选中上方房号复制。';}).then(() => render(r));
+      return;
+    }
+    if (!state || r.busy) return;
+    sound.unlock();
+    if (state.phase === 'finished' || state.phase === 'cancelled') {
+      if (key === 'next' && !state.myReady) submit(r, {type:'next'});
+      if (key === 'lobby') { clearSeat(r); r.note = ''; render(r); }
+      return;
+    }
+    if (state.turn !== state.seat) return;
+    if (state.phase === 'bidding' && (key === 'take' || key === 'give')) {
+      submit(r, {type:'bid', take:key === 'take'}); return;
+    }
+    if (state.phase !== 'playing') return;
+    if (b.hasAttribute('data-card')) {
+      r.view.selectCardButton(b, !r.selection.has(Number(b.dataset.card)), r.selection);
+      sound.play('select'); return;
+    }
+    if (key === 'hint') {
+      r.selection = new Set(window.DdzEngine.suggest(state.hand, state.last));
+      r.note = r.selection.size ? '' : '没有可压的牌，可点「不出」。'; render(r); return;
+    }
+    if (key === 'pass' && state.last) { submit(r, {type:'play',cards:[]}); return; }
+    if (key === 'play') {
+      const cards = Array.from(r.selection);
+      if (!window.DdzEngine.beats(window.DdzEngine.pattern(cards), state.last)) { r.note = '请选可出的牌型，并压过上家。'; render(r); return; }
+      submit(r, {type:'play',cards});
+    }
+  }
+  function leave() {
+    if (!active) return;
+    const r = active;
+    active = null; clearTimeout(r.timer);
+    if (r.unbind) r.unbind();
+    for (const controller of r.requests) controller.abort();
+    sound.stop();
+  }
+  window.DdzRoom = {
+    mount(view) {
+      if (active) {
+        if (!document.querySelector('.ddz-table[data-phase]')) render(active);
+        return;
+      }
+      const r = {view, credentials: restore(), state:null, draft:'', note:'', selection:new Set(), requests:new Set(), busy:false, reading:false, mode:'practice', token:'LGNS', collateral:'100', provider:null, walletAddress:'', meta:null};
+      active = r;
+      render(r); if (r.credentials) poll(r);
+      request(r, '/testchain', null).then(meta => {
+        if (active === r && wallet.configValid(meta)) { r.meta = meta; render(r); }
+      }).catch(() => { /* Ordinary practice servers do not have a local token network. */ });
+    },
+    leave
+  };
+})();
