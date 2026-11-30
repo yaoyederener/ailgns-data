@@ -23,13 +23,46 @@
   // 📣 站长 2026-11-22：分到超过 100 DAI 的奖，除了烧 1 枚创世名，还要上传宣传截图 / 视频；传上来像样就自动通过、机器人直接发，异常的才由团队在工单后台手动通过（站长当晚定）。
   // 上传和预言家领奖用同一个接口（/api/oracle-proof，不用签名、不用连钱包：凭证只给团队看，奖只发到上榜的钱包，别人乱传领不走）。
   var DEBOX_GROUP = "https://m.debox.pro/card?id=twbzjko7&invite_code=twbzjko7";
-  function wkShrink(file) { // 截图先压小再传（最长边 1400、JPEG）
+  // 截图先压小再传（最长边 1400、JPEG 0.75）：feedback.js 的 shrinkImg 一模一样的副本。
+  // ⚠️ 2026-11-30：安卓 WebView 偶尔画不上、压出一张纯白图（工单 #451 #546 #563）。画完先看是不是纯白，是就换条路子再画；
+  //   还白、原图解得开又不太大就原样交原图（服务器 oracle-proof 每张上限 1.2e6 字）；都不行就请客户重截一张，不再交白图
+  function wkShrink(file) {
+    var side = 1400, q = 0.75, rawMax = 1.15e6;
+    function paint(src, w, h, s) {
+      var k = Math.min(1, s / Math.max(w, h)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+      try {
+        var t = document.createElement("canvas"); t.width = 40; t.height = 80;
+        var tg = t.getContext("2d"); tg.drawImage(c, 0, 0, 40, 80);
+        var d = tg.getImageData(0, 0, 40, 80).data, i = 0;
+        while (i < d.length && d[i] > 249 && d[i + 1] > 249 && d[i + 2] > 249 && d[i + 3] > 249) i += 4;
+        if (i >= d.length) return "";
+      } catch (e) { /* 看不了就当画上了 */ }
+      var u = c.toDataURL("image/jpeg", q);
+      return /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length > 200 ? u : "";
+    }
+    function safe(f) { try { return f() || ""; } catch (e) { return ""; } }
     return new Promise(function (ok, bad) {
       var r = new FileReader();
       r.onload = function () {
-        var im = new Image();
-        im.onload = function () { try { var k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", 0.75)); } catch (e) { bad(new Error("这张图片打不开，请换一张")); } };
-        im.onerror = function () { bad(new Error("这张图片打不开，请换一张")); }; im.src = r.result;
+        var raw = r.result, im = new Image(), broke = false;
+        im.onload = function () {
+          var u = safe(function () { return paint(im, im.width, im.height, side); });
+          if (u) return ok(u);
+          (window.createImageBitmap ? createImageBitmap(file) : Promise.reject(0))
+            .then(function (b) { var v = safe(function () { return paint(b, b.width, b.height, side); }); try { b.close(); } catch (e) { /* 旧浏览器没有 close */ } return v; }, function () { return ""; })
+            .then(function (v) {
+              return v || (im.decode ? im.decode() : Promise.resolve()).then(function () { return safe(function () { return paint(im, im.naturalWidth, im.naturalHeight, Math.min(side, 1000)); }); }, function () { broke = true; return ""; });
+            })
+            .then(function (v) {
+              if (v) return ok(v);
+              if (!broke && /^data:image\/(jpeg|png|webp);base64,/.test(raw) && raw.length <= rawMax) return ok(raw);
+              bad(new Error("这张截图没读出来（变成了一张白图），请重新截一张图再选；还不行就换一张"));
+            }, function () { bad(new Error("这张图片打不开，请换一张")); });
+        };
+        im.onerror = function () { bad(new Error("这张图片打不开，请换一张")); };
+        im.src = raw;
       };
       r.onerror = function () { bad(new Error("这张图片读不出来，请换一张")); };
       r.readAsDataURL(file);
