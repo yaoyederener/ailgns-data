@@ -7,10 +7,10 @@
   var data = null, acct = "", eth = null, picks = [], qty = 1, busy = false, tick = 0, poll = 0, lastR = 0, mineOpen = false, doneOpen = {};
   /* 工单 #583（2026-11-30，老玩家）：「看中一个数字，点下注发现票不够 → 退出去买票 → 买完回来数字没了」「下注弹窗内一键补票」「预设票数模板」。
      ① 没票时点下注：不再跳去域名页，就在这一页弹出买票窗口（和「去买票」链接同一个窗口）；
-     ② 买票前选好的数字和倍数记在 keepSel，买完回到这一页原样还在（20 分钟内有效），再点一下就押；
+     ② 去买票那一刻记个时间 keepT：之后 20 分钟内这一页不管重画几次（买票窗口关掉、买完回来都会重画），选好的数字和倍数都不清，再点一下就押；
      ③ 倍数加「5 倍 / 10 倍 / 20 倍」三个快捷按钮（超过这一期还能押的张数就按最多的算）。 */
-  var keepSel = null;
-  function stash() { keepSel = { p: picks.slice(), q: qty, t: Date.now() }; }
+  var keepT = 0;
+  function stash() { keepT = Date.now(); }
   function buyHere() {
     stash();
     if (!A.useBundle) { location.hash = "#/names/batch"; return; }
@@ -337,8 +337,7 @@
       "<details><summary>快结束的时候压，算哪一期？</summary><p>看这笔交易被链上记下来的时间。如果记下来时本期已经结束，就算下一期。最后 20 秒建议等下一期再压。</p></details>" +
       "<details><summary>压的票比我有的多会怎样？</summary><p>按你剩下的票数算。一张都不剩的那笔作废，只白花了 Gas。</p></details></section></div>";
     try { var sv = JSON.parse(localStorage.getItem("fx:last") || "null"); if (sv && sv.open && Date.now() / 1000 - sv.now < 600) { data = sv; data.me = null; paint(); } } catch (e) {}
-    stT = ""; picks = [];
-    if (keepSel) { if (Date.now() - keepSel.t < 20 * 60e3) { picks = keepSel.p.slice(); qty = Math.max(1, keepSel.q || 1); } keepSel = null; } /* #583：刚才去买票前选好的数字和倍数，原样放回来 */
+    stT = ""; if (Date.now() - keepT > 20 * 60e3) picks = []; /* #583：刚去买过票（20 分钟内）就不清，选好的数字和倍数原样留着 */
     el("fx-wrap").addEventListener("click", function (ev) {
       var t = ev.target; if (!t || !t.closest || !el("fx-main")) return;
       var d = t.closest(".fx-d");
