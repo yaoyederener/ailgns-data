@@ -99,7 +99,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       return a.length ? a.join(" + ") : "<b>0</b>";
     };
     var parts = function (r) { // 一天的收入：OTC 手续费 + 借贷手续费 + （域名钱进来 − 转给奖池）+ 会员费 + 其它
-      if (!r.fl) return null;
+      if (!r.fl || !r.src) return null; // 链上还没扫到、或会员费 / 其它还没轮到算：不拿半截当整天，显示「—」
       var f = r.fl, x = r.src || {}, g = function (k) { return f[k] || {}; };
       var P = { otc: Z(), loan: Z(), nm: Z(), pool: Z(), mem: Z(), oth: Z(), all: Z(), memN: x.memN || 0, usd: x.mem || 0, othN: (x.n || 0) + (g("oth").n || 0), k: 1 };
       TK.forEach(function (t) {
@@ -124,18 +124,20 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     var DV = w7.map(function (r, i) { /* 每天折成 DAI：合计 + 四个来源 */
       var P = PS[i]; if (!P) return null;
       var p = r.px || {}, px = { ail: p.ail || PXN.ail || 0, lgns: p.lgns || PXN.lgns || 0, glgns: p.glgns || PXN.glgns || 0 };
-      var o = { all: conv(P.all, px), px: px, est: !r.px || !!p.e, miss: px.lgns ? 0 : P.all.lgns, missG: px.glgns ? 0 : P.all.glgns };
+      var o = { all: conv(P.all, px), px: px, est: !r.px || !!p.e, ge: !r.px || !!p.ge, miss: px.lgns ? 0 : P.all.lgns, missG: px.glgns ? 0 : P.all.glgns };
       CK.forEach(function (k) { o[k] = conv(P[k], px); });
       return o;
     });
     var W = DV.reduce(function (S, o) { if (!o) return S; S.all += o.all; S.miss += o.miss; S.missG += o.missG; S.k++; if (o.est) S.est = 1; CK.forEach(function (k) { S[k] += o[k]; }); return S; }, { all: 0, otc: 0, loan: 0, nm: 0, mem: 0, oth: 0, miss: 0, missG: 0, k: 0, est: 0 });
-    /* 链上收入数到哪一刻（后台约 25 分钟补一次）：今天只数到这；还没数过昨天半夜 12 点，昨天那行也还缺一点 */
-    var flT = j.flT ? j.flT * 1000 : 0, mid = Date.parse(j.today + "T00:00:00+08:00"), yPart = !!flT && flT < mid;
+    /* 链上收入数到哪一刻：每一行按日期看，链上还没数过那天的半夜 12 点，那天就还缺一点（今天本来就没过完） */
+    var flT = j.flT ? j.flT * 1000 : 0, todayD = j.today || (w7[0] && w7[0].day) || "";
+    var dayEnd = function (d) { return Date.parse(d + "T00:00:00+08:00") + 864e5; };
+    var partOf = function (r) { return !!flT && !!r && !!r.day && r.day < todayD && flT < dayEnd(r.day); }; /* 过去的日子还没数完 */
     var upTo = flT ? '<small class="muted">（链上数到 ' + tm(flT) + "）</small>" : "";
     var ap = function (v) { return "≈ " + fm(v, 0) + " DAI"; }, estTag = '<em class="ptn-est">估</em>';
     var arrow = function (t, y) { if (!(y > 0)) return ""; var d = Math.round((t - y) / y * 100); return d === 0 ? "，和前天差不多" : '，比前天 <i class="' + (d > 0 ? "up" : "down") + '">' + (d > 0 ? "↑" : "↓") + Math.abs(d) + "%</i>"; };
     var hero = '<div class="ptn-hero"><small>今天到现在的收入（已扣转进奖池的钱，各种币折成 DAI）</small><b class="big">' + (DV[0] ? ap(DV[0].all) : "—") + "</b>" + (DV[0] ? upTo : "") +
-      "<p>昨天全天 <b>" + (DV[1] ? ap(DV[1].all) : "—") + "</b>" + (DV[1] && yPart ? '<small class="muted">（还没数完，数到 ' + tm(flT) + "）</small>" : DV[1] && DV[2] ? arrow(DV[1].all, DV[2].all) : "") + "</p>" +
+      "<p>昨天全天 <b>" + (DV[1] ? ap(DV[1].all) : "—") + "</b>" + (DV[1] && partOf(w7[1]) ? '<small class="muted">（还没数完，数到 ' + tm(flT) + "）</small>" : DV[1] && DV[2] ? arrow(DV[1].all, DV[2].all) : "") + "</p>" +
       "<p>近 " + (W.k || 7) + " 天 <b>" + (W.k ? ap(W.all) : "—") + "</b></p>" +
       (W.miss > 0.5 ? '<p class="muted">另有 ' + fm(W.miss, 0) + " LGNS 还没有成交价，没折进去</p>" : "") +
       (W.missG > 0.0000005 ? '<p class="muted">另有 ' + fm(W.missG, 6) + " gLGNS 还没有成交价，没折进去</p>" : "") + "</div>";
@@ -145,10 +147,10 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     };
     var shareTot = CK.reduce(function (t, k) { return t + Math.max(0, W[k]); }, 0);
     var share = shareTot > 0 ? '<div class="ptn-share">' + CK.map(function (k) { var p = Math.max(0, W[k]) / shareTot * 100; return p >= 0.5 ? '<i class="s-' + k + '" style="' + scs(k) + "width:" + p.toFixed(1) + '%"></i>' : ""; }).join("") + '</div><div class="ptn-lg">' +
-      CK.filter(function (k) { return k !== "loan" || W.loan > 0; }).map(function (k) { return '<span><i class="s-' + k + '"' + (SC[k] ? ' style="' + scs(k) + '"' : "") + "></i>" + CN[k] + " <b>" + Math.round(Math.max(0, W[k]) / shareTot * 100) + "%</b></span>"; }).join("") + "</div>" : '<p class="muted">正在从链上补</p>';
+      CK.filter(function (k) { return k !== "loan" || W.loan > 0; }).map(function (k) { var pc = Math.max(0, W[k]) / shareTot * 100; return '<span><i class="s-' + k + '"' + (SC[k] ? ' style="' + scs(k) + '"' : "") + "></i>" + CN[k] + " <b>" + (pc > 0 && pc < 1 ? "&lt;1" : Math.round(pc)) + "%</b></span>"; }).join("") + "</div>" : '<p class="muted">正在从链上补</p>';
     var cards = '<div class="ptn-c3"><div class="ptn-c"><small>钱从哪来（近 ' + (W.k || 7) + " 天收入）</small>" + share + "</div>" +
       '<div class="ptn-c"><small>生意大不大 · OTC 成交额</small><b>' + fm(d0.fillDai, 0) + " <span>DAI 今天</span></b>" + bars("fillDai") + "<small>昨天 " + fm(d1.fillDai, 0) + "</small></div>" +
-      '<div class="ptn-c"><small>人多不多 · 来访人数（每台设备每天算一次）</small><b>' + fm(d0.v1, 0) + " <span>人 今天</span></b>" + bars("v1") + "<small>昨天 " + fm(d1.v1, 0) + " 人</small></div></div>";
+      '<div class="ptn-c"><small>人多不多 · 来访人数（每个浏览器每天算一次）</small><b>' + fm(d0.v1, 0) + " <span>人 今天</span></b>" + bars("v1") + "<small>昨天 " + fm(d1.v1, 0) + " 人</small></div></div>";
     var row = function (lab, val) { return "<p><span>" + lab + "</span><span>" + val + "</span></p>"; };
     var anyTk = function (o) { return TK.some(function (t) { return Math.abs(o[t] || 0) > 0; }); };
     var detail = function (P, o, fills, nmN, extra, allLab) { /* 点开一天：真实收到的各种币 + 明细 */
@@ -156,19 +158,20 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       return '<div class="ptn-dd">' +
         row("OTC 手续费", tk(P.otc) + "<small>全站 " + (fills || 0) + " 笔成交</small>") +
         (anyTk(P.loan) ? row("借贷手续费", tk(P.loan)) : "") +
-        row("域名收入", tk(P.nm) + "<small>卖 " + (nmN || 0) + " 个 · 已扣转进奖池的 " + fm(P.pool.dai, 0) + " DAI</small>") +
+        row("域名收入", tk(P.nm) + "<small>卖 " + (nmN || 0) + " 个 · 已扣转进奖池的 " + tk(P.pool).replace(/<\/?b>/g, "") + "</small>") +
         row("会员费", tk(P.mem) + (P.memN ? "<small>" + P.memN + " 笔 · 合 " + fm(P.usd, 0) + " 美元</small>" : "")) +
         row("其它", tk(P.oth) + (P.othN ? "<small>" + P.othN + " 笔</small>" : "")) +
         row(allLab || "当天收入合计", tk(P.all) + "<small>已扣转进奖池的，不是钱包余额</small>") +
-        (o ? row("折算用的价", "1 AiLGNS ≈ " + fm(o.px.ail, 0) + " DAI" + (o.px.lgns ? " · 1 LGNS ≈ " + fm(o.px.lgns, 4) + " DAI" : " · LGNS 暂无成交价") + (anyTk({ glgns: P.all.glgns }) ? (o.px.glgns ? " · 1 gLGNS ≈ " + fm(o.px.glgns, 0) + " DAI" : " · gLGNS 暂无成交价") : "") + "<small>" + (o.est ? "没存到当天的价，按后来的价估算" : "当天 OTC 最后一笔成交价") + "</small>") : "") +
+        (o ? row("折算用的价", "1 AiLGNS ≈ " + fm(o.px.ail, 0) + " DAI" + (o.px.lgns ? " · 1 LGNS ≈ " + fm(o.px.lgns, 4) + " DAI" : " · LGNS 暂无成交价") + (anyTk({ glgns: P.all.glgns }) ? (o.px.glgns ? " · 1 gLGNS ≈ " + fm(o.px.glgns, 0) + " DAI" + (o.ge ? "（按后来的价估）" : "") : " · gLGNS 暂无成交价") : "") + "<small>" + (o.est ? "没存到当天的价，按后来的价估算" : "当天 OTC 最后一笔成交价") + "</small>") : "") +
         extra + "</div>";
     };
     var pkOf = function (r, i) { return r.pk || (i === 0 && j.traffic ? j.traffic.peak : 0) || 0; };
     var list = '<div class="ptn-l"><div class="ptn-lh"><span>日期</span><span>收入 ≈DAI</span><span>OTC 成交额</span><span>来访人数</span></div>' +
       w7.map(function (r, i) {
         var o = DV[i], wk = r.day ? "周" + "日一二三四五六".charAt(new Date(r.day + "T00:00:00Z").getUTCDay()) : "", pk = pkOf(r, i);
-        var part = o && (i === 0 ? !!flT : i === 1 && yPart) ? row("链上数到", tm(flT) + "<small>" + (i === 0 ? "后台约 25 分钟补一次，之后的还没算进来" : "昨天还没数完，过一会儿会补齐") + "</small>") : "";
-        return '<details class="ptn-day' + (i === 0 ? " now" : "") + '"><summary><span>' + (i === 0 ? "今天 " : i === 1 ? "昨天 " : "") + dayCn(r.day) + (i > 1 ? " <small>" + wk + "</small>" : "") + '</span><span class="m">' + (o ? fm(o.all, 0) + (o.est ? estTag : "") + (i === 1 && yPart ? "…" : "") : "—") + "</span><span>" + fm(r.fillDai, 0) + "</span><span>" + fm(r.v1, 0) + "</span></summary>" +
+        var isToday = r.day === todayD, pt = partOf(r);
+        var part = o && flT && (isToday || pt) ? row("链上数到", tm(flT) + "<small>" + (isToday ? "之后的还没算进来，面板约 5 分钟重算一次" : "这天还没数完，过一会儿会补齐") + "</small>") : "";
+        return '<details class="ptn-day' + (i === 0 ? " now" : "") + '"><summary><span>' + (i === 0 ? "今天 " : i === 1 ? "昨天 " : "") + dayCn(r.day) + (i > 1 ? " <small>" + wk + "</small>" : "") + '</span><span class="m">' + (o ? fm(o.all, 0) + (o.est ? estTag : "") + (pt ? "…" : "") : "—") + "</span><span>" + fm(r.fillDai, 0) + "</span><span>" + fm(r.v1, 0) + "</span></summary>" +
           detail(PS[i], o, r.fills, r.nmN, part + row("来访", fm(r.v, 0) + " 次打开 · App 装机 " + (r.an || 0) + " 台" + (pk ? " · 在线峰值 " + pk + " 人" : ""))) + "</details>";
       }).join("") +
       '<details class="ptn-day sum"><summary><span>近 7 天' + (SUM.k && SUM.k < w7.length ? " <small>有数的 " + SUM.k + " 天</small>" : "") + '</span><span class="m">' + (W.k ? fm(W.all, 0) + (W.est ? estTag : "") : "—") + "</span><span>" + fm(sum("fillDai"), 0) + "</span><span>" + fm(sum("v1"), 0) + "</span></summary>" +
@@ -178,9 +181,9 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       (flWait ? '<p class="muted ptn-dn">⏳ 前几天的数正在从链上一笔一笔补，大约 ' + flWait + " 分钟补齐，没补到的日子先显示「—」。</p>" : "") +
       '<details class="ptn-how"><summary>这些数怎么算的</summary><p class="muted ptn-dn">收入 = 每天从链上一笔一笔数出来、真转进谷歌社交账号钱包的钱，减掉从这个钱包转给预言家奖池 / 极速资金池的钱（那是客户的奖金，不是我们的）。它是当天的收入，不是钱包余额：钱包里的钱还会被自己买币换币、分给合伙人、转去冷钱包、付 Gas 用掉，这些都不从收入里减，所以收入加起来不会等于钱包里剩的钱。' +
       '为了一眼看懂，把收到的 DAI、AiLGNS、LGNS、gLGNS 按当天 OTC 最后一笔成交价折成 DAI 一个数（带 ≈ 的都是折算，是估值，不是真换成了 DAI）；真实收到的各种币各多少，点开那一天看。当天的价存下来以后不再变，过去的日子不会跟着币价动。</p>' +
-      '<p class="muted ptn-dn">OTC 手续费 = 每笔成交收的手续费（托管合约转进来的，和卡牌、域名市场买家直接付的；买卖两边收的币不一样，所以有 DAI、AiLGNS、LGNS、gLGNS）。借贷手续费 = 借贷成交时收的手续费。域名收入 = 域名的钱转进钱包的数，减掉转给预言家奖池 / 极速资金池的数。会员费 = 会员页开通 / 升级实际收到的币。其它 = 外面的钱包直接转进来的钱（游戏充值等）和像素墙收入。</p>' +
-      '<p class="muted ptn-dn">不算收入的：这个钱包自己挂的单被人吃了收到的货款（那是自己买进 / 卖出的币，不是赚的）、自己吃单或一键扫单时付给自己的手续费、自己挂单的本金进出、撤单退回、借贷本金、自己钱包之间互转。给客户的退款、分给合伙人的、提走的钱没有从这里减。</p>' +
-      '<p class="muted ptn-dn">链上的数后台大约每 25 分钟补一次，「今天」只数到页面上写的那个时间。来访人数 = 当天打开过网站的设备数，每台设备每天算一次（同一个人换手机、换浏览器会算成 2 人）。</p></details>';
+      '<p class="muted ptn-dn">OTC 手续费 = Anubis 链上 OTC 各币种市场和 AWAKE 卡牌成交时收的手续费（DAI、AiLGNS、LGNS、gLGNS 这四种币；LP、fLGNS、RM 市场用自己那种币收的手续费和 Polygon 链上 LGNS 市场的手续费没算进来，「全站 N 笔成交」是所有市场的笔数）。借贷手续费 = 借贷成交时收的手续费。域名收入 = 域名的钱（含域名市场的手续费）转进钱包的数，减掉转给预言家奖池 / 极速资金池的数。会员费 = 会员页开通 / 升级实际收到的币。其它 = 外面的钱包直接转进来的钱（游戏充值、钱包自己卖域名收到的钱等）和像素墙收入。</p>' +
+      '<p class="muted ptn-dn">不算收入的：这个钱包自己挂的单（币或卡牌）被人吃了收到的货款、钱包自己发起的买卖换回来的币（DEX 换币、自己吃单、一键扫单）——那是自己买进 / 卖出，不是赚的；钱包自己出的手续费；钱包自己放贷收回的还款、借进来的本金；自己挂单的本金进出、撤单退回、自己钱包之间互转。给客户的退款、分给合伙人的、提走的钱没有从这里减。</p>' +
+      '<p class="muted ptn-dn">面板大约每 5 分钟重算一次，「今天」数到页面上写的那个时间。来访人数 = 当天打开过网站的浏览器数，每个浏览器每天算一次（同一个人换手机、换浏览器、换备用网址会算成 2 人）。</p></details>';
     var b = j.bal.src;
     /* 💼 分配比例：现在待分配多少、每人按比例应分多少（一行一个人） */
     var ratio = '<h3 class="ad-h">💼 分配比例</h3><div class="ptn-l">' +
@@ -232,7 +235,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       "</div>" +
       '<h3 class="ad-h">👥 客户</h3><div class="ad-tiles">' +
       tile("同时在线（5 分钟内打开）", (j.traffic ? j.traffic.now : 0) + " 人", "今天峰值 " + (j.traffic ? j.traffic.peak + "（" + j.traffic.peakAt + "）" : "—") + (j.traffic && j.traffic.peakY != null ? " · 昨天 " + j.traffic.peakY + "（" + j.traffic.peakYAt + "）" : "") + (j.traffic && j.traffic.peakY2 ? " · 前天 " + j.traffic.peakY2 + "（" + j.traffic.peakY2At + "）" : "") + " · 容量约 " + (j.cap ? j.cap.conc : "—"), j.traffic && j.cap && j.traffic.now >= j.cap.conc * 0.5 ? "warn" : "") +
-      tile("今日访客", fm(d0.v, 0) + " 次", vs(d0.v, d1.v, " 次") + " · 前天 " + fm(d2.v, 0) + " 次 · 首次 " + (d0.v1 || 0) + " 人（昨天 " + (d1.v1 || 0) + " · 前天 " + (d2.v1 || 0) + "）") +
+      tile("今日访客", fm(d0.v, 0) + " 次", vs(d0.v, d1.v, " 次") + " · 前天 " + fm(d2.v, 0) + " 次 · 来访 " + (d0.v1 || 0) + " 人（昨天 " + (d1.v1 || 0) + " · 前天 " + (d2.v1 || 0) + "）") +
       tile("App 装机", "今天 " + (d0.an || 0) + " 台", vs(d0.an, d1.an, " 台") + " · 前天 " + (d2.an || 0) + " 台 · 累计 " + j.installs + " 台") +
       tile("工单", "今天 " + j.tk.today + " 张", (j.tk.yest != null ? vs(j.tk.today, j.tk.yest, " 张") + (j.tk.yest2 != null ? " · 前天 " + j.tk.yest2 + " 张" : "") + " · " : "") + (j.tk.open ? "⚠️ " + j.tk.open + " 张没回，最久等了 " + j.tk.oldestH + " 小时" : "全部回完") + (j.tk.avgH ? " · 平均 " + j.tk.avgH + " 小时回复" : ""), j.tk.open && j.tk.oldestH >= 2 ? "warn" : "") +
       "</div>" +
