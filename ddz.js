@@ -16,6 +16,47 @@
   let doubling = false;
   let showTracker = true;
   let autoPlay = false;
+  const LAND_KEY = "ail.ddz.orient";
+  let wantLandscape = true;
+  try { wantLandscape = localStorage.getItem(LAND_KEY) !== "portrait"; } catch (_) {}
+  function isPhone() { return Math.min(window.innerWidth, window.innerHeight) <= 680; }
+  function layoutClasses() {
+    if (!isPhone()) return "";
+    const physicalLand = window.innerWidth > window.innerHeight;
+    if (physicalLand) return " ddz-land-native";
+    return wantLandscape ? " ddz-land-rot" : "";
+  }
+  function layoutButton() {
+    if (!isPhone()) return "";
+    const physicalLand = window.innerWidth > window.innerHeight;
+    if (physicalLand) return "";
+    return '<button type="button" class="ddz-sound" data-action="orient" data-room="orient">' + (wantLandscape ? '📱 切竖屏' : '📱 切横屏') + '</button>';
+  }
+  function toggleOrientation(onUpdate) {
+    wantLandscape = !wantLandscape;
+    try { localStorage.setItem(LAND_KEY, wantLandscape ? "landscape" : "portrait"); } catch (_) {}
+    if (wantLandscape && screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock("landscape").catch(() => {});
+    } else if (!wantLandscape && screen.orientation && screen.orientation.unlock) {
+      try { screen.orientation.unlock(); } catch (_) {}
+    }
+    syncBodyLock();
+    if (onUpdate) onUpdate();
+  }
+  function syncBodyLock() {
+    const cls = layoutClasses();
+    document.body.classList.toggle("ddz-locked-view", Boolean(cls && document.querySelector(".ddz-table")));
+  }
+  function refreshLayoutClass() {
+    const table = document.querySelector(".ddz-table");
+    if (!table) { document.body.classList.remove("ddz-locked-view"); return; }
+    const cls = layoutClasses();
+    table.classList.toggle("ddz-land-native", cls.includes("ddz-land-native"));
+    table.classList.toggle("ddz-land-rot", cls.includes("ddz-land-rot"));
+    document.body.classList.toggle("ddz-locked-view", Boolean(cls));
+  }
+  window.addEventListener("resize", refreshLayoutClass);
+  window.addEventListener("orientationchange", () => setTimeout(refreshLayoutClass, 80));
   let lastAnnouncement = Promise.resolve();
   const auditions = [["对十", 0], ["三个九", 2], ["炸弹", 1]];
   let auditionIndex = 0;
@@ -311,9 +352,11 @@
       ? '<img class="ddz-blast" src="/images/ddz/bomb.webp" alt=""><div class="ddz-vfx'+(isRocket?' rocket':'')+'">'+bombLabel+'</div>'
       : '');
     const myDbl = !bidding ? doubleBadgesHtml(g.doubles, 0, g.landlord === 0, g.openHand) : '';
-    app.innerHTML='<section class="ddz-table'+((burst && fresh) || (done && g.spring) ? ' ddz-shake' : '')+'"><header class="ddz-top"><div class="ddz-name"><button class="ddz-menu" type="button" data-action="menu" aria-label="打开更多菜单" title="更多菜单">☰</button><div><small>销毁乐园 · 单机试玩 · 模拟结算</small><div class="ddz-title-row"><h2>欢乐不洗牌斗地主</h2><span class="ddz-bomb-tag">🔥 全炸弹狂欢</span></div></div></div>'+
-      '<div class="ddz-settings">'+(roomReady?'<button type="button" class="ddz-room-cta" data-action="room">⚡ 三人联机</button>':'')+soundButton+bgmButton+trackerBtn+autoBtn+
-      '<label><span>模拟桌</span><select aria-label="模拟桌币种" '+(!bidding?'disabled':'')+'>'+tokens.map(t=>'<option '+(t===token?'selected':'')+'>'+t+'</option>').join("")+'</select></label></div></header>'+
+    const tokenPills = '<span class="ddz-token-pills" role="group" aria-label="模拟桌币种">' + tokens.map(t =>
+      '<button type="button" class="ddz-pill' + (t === token ? ' active' : '') + '" data-action="token" data-val="' + t + '"' + (!bidding ? ' disabled' : '') + '>' + t + '</button>'
+    ).join('') + '</span>';
+    app.innerHTML='<section class="ddz-table'+layoutClasses()+((burst && fresh) || (done && g.spring) ? ' ddz-shake' : '')+'"><header class="ddz-top"><div class="ddz-name"><button class="ddz-menu" type="button" data-action="menu" aria-label="打开更多菜单" title="更多菜单">☰</button><div><small>销毁乐园 · 单机试玩 · 模拟结算</small><div class="ddz-title-row"><h2>欢乐不洗牌斗地主</h2><span class="ddz-bomb-tag">🔥 全炸弹狂欢</span></div></div></div>'+
+      '<div class="ddz-settings">'+(roomReady?'<button type="button" class="ddz-room-cta" data-action="room">⚡ 三人联机</button>':'')+layoutButton()+soundButton+bgmButton+trackerBtn+autoBtn+tokenPills+'</div></header>'+
       '<section class="ddz-wallet" aria-label="牌桌钱包"></section>'+
       (showTracker && !bidding ? trackerHtml(g.hands[0], g.played) : '')+
       '<div class="ddz-stage"><div class="ddz-info"><div class="ddz-kitty"><small>底牌</small><div class="ddz-bottom '+(bidding?'hidden-cards':'')+'">'+bottomCards+'</div></div><div class="ddz-mult" data-heat="'+multHeat(g.mult)+'"><small>倍数</small><b>×'+g.mult+'</b></div></div>'+
@@ -329,13 +372,15 @@
       '<footer class="ddz-foot"><span>底分 <b>'+baseStake[token]+' '+token+'</b></span><details><summary>不洗牌全炸弹说明</summary><p>对称块状不洗牌发牌，每局三家合计 7–10 手炸弹/王炸；支持加倍 ×2、超级加倍 ×4、地主明牌 ×2、春天/反春天 ×2，倍数不封顶。</p></details><span>炸弹/王炸/春天 <b>×2</b> · 超倍 <b>×4</b></span><span>赢家净赢额收取 <b>2%</b></span><a href="/snd/ddz/table-voices/CREDITS.md" target="_blank" rel="noopener" style="color:inherit">配音说明</a></footer>'+
       (g.log.length?'<details class="ddz-history"><summary>本局牌谱</summary><ol>'+g.log.map(line=>'<li>'+line+'</li>').join('')+'</ol></details>':'')+'</section>';
     const table=app.firstElementChild;
+    syncBodyLock();
     if (window.DdzWallet) window.DdzWallet.mount(token);
     else table.querySelector(".ddz-wallet").textContent = "钱包暂时不可用，可继续单机试玩。";
     if (active) bindHandDrag(table.querySelector(".ddz-hand"));
-    table.onchange=e=>{if(tokens.includes(e.target.value)){token=e.target.value;render();}};
     table.onclick=e=>{
       const b=e.target.closest("button"); if(!b)return;
       if (b.dataset.wallet) { window.DdzWallet.act(b.dataset.wallet); return; }
+      if (b.dataset.action === "orient") { toggleOrientation(() => render()); return; }
+      if (b.dataset.action === "token" && tokens.includes(b.dataset.val) && bidding) { token = b.dataset.val; render(); return; }
       if (b.dataset.action === "menu") {
         document.getElementById("menu-btn").click();
         return;
@@ -435,6 +480,7 @@
     timer = null;
     if (window.DdzWallet) window.DdzWallet.leave();
     sound.stop();
+    document.body.classList.remove("ddz-locked-view");
   }
   window.addEventListener("hashchange", function () {
     if (!roomRoute() && window.DdzRoom) window.DdzRoom.leave();
@@ -450,7 +496,7 @@
   window.AIL.pages.ddz = function () {
     if (roomRoute()) {
       stopPractice();
-      window.DdzRoom.mount({card, bindHandDrag, selectCardButton, bombInfo, pickBomb, multHeat, trackerHtml, doubleBadgesHtml, openFanHtml});
+      window.DdzRoom.mount({card, bindHandDrag, selectCardButton, bombInfo, pickBomb, multHeat, trackerHtml, doubleBadgesHtml, openFanHtml, layoutClasses, layoutButton, toggleOrientation, syncBodyLock});
       return;
     }
     if (window.DdzRoom) window.DdzRoom.leave();

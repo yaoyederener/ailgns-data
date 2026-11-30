@@ -29,11 +29,42 @@
   function player(seat) { return (seat + 1) + " 号位"; }
   function inviteCode(r) { return r.state.roomCode || r.credentials.roomId; }
   function isAnubis(r) { return Boolean(r.meta && r.meta.chainId === 6714); }
+  function normalizeDigits(str) {
+    return String(str || '').replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0)).replace(/\s+/g, '');
+  }
+  function defaultStakeFor(sym) { return sym === 'LGNS' ? '100' : '10'; }
+  function stakePresets(sym) { return sym === 'LGNS' ? ['10', '50', '100', '500'] : ['1', '5', '10', '50']; }
   function walletButtons(r) {
-    const selected = r.walletAddress ? '<span title="' + esc(r.walletAddress) + '">钱包 ' + esc(window.AIL.short(r.walletAddress)) +
-      (r.walletBalance ? ' · 余额 <b>' + esc(r.walletBalance) + ' ' + esc(r.token) + '</b>' : '') + '</span>' : '';
+    const selected = r.walletAddress ? '<span class="ddz-w-addr" title="' + esc(r.walletAddress) + '">钱包 ' + esc(window.AIL.short(r.walletAddress)) +
+      (r.walletBalance ? ' · 余额 <b>' + esc(r.walletBalance) + ' ' + esc(r.token) + '</b>' : '') + '</span>' : '<span class="ddz-w-addr">未连接钱包</span>';
     return selected + '<button type="button" data-room="wallet"' + (r.busy ? ' disabled' : '') + '>' + (r.walletAddress ? '更换钱包' : '连接钱包') + '</button>' +
       (r.meta && r.meta.sandboxWallet ? '<button type="button" data-room="sandbox"' + (r.busy ? ' disabled' : '') + '>使用测试钱包</button>' : '');
+  }
+  function lobbyCard(r) {
+    const anubis = isAnubis(r);
+    const tokens = r.meta && r.meta.tokens ? ['LGNS', 'DAI', 'AiLGNS'].filter(sym => r.meta.tokens[sym]) : ['LGNS', 'DAI', 'AiLGNS'];
+    const modeHtml = r.meta ? '<div class="ddz-l-row"><span class="ddz-l-lbl">牌桌</span><div class="ddz-pills">' +
+      '<button type="button" class="ddz-pill' + (r.mode === 'token' ? ' active' : '') + '" data-room="set-mode" data-val="token"' + (r.busy ? ' disabled' : '') + '>' + (anubis ? 'Anubis 代币桌' : '测试代币桌') + '</button>' +
+      '<button type="button" class="ddz-pill' + (r.mode === 'practice' ? ' active' : '') + '" data-room="set-mode" data-val="practice"' + (r.busy ? ' disabled' : '') + '>普通练习</button></div></div>' : '';
+    let tokenCfg = '';
+    if (r.meta && r.mode === 'token') {
+      const presets = stakePresets(r.token);
+      tokenCfg = '<div class="ddz-l-row"><span class="ddz-l-lbl">币种</span><div class="ddz-pills">' +
+        tokens.map(sym => '<button type="button" class="ddz-pill' + (r.token === sym ? ' active' : '') + '" data-room="set-token" data-val="' + sym + '"' + (r.busy ? ' disabled' : '') + '>' + sym + '</button>').join('') +
+        '</div></div>' +
+        '<div class="ddz-l-row"><span class="ddz-l-lbl">本金</span><div class="ddz-stake-wrap">' +
+        '<input class="ddz-stake-in" aria-label="每人本金" data-room-collateral inputmode="numeric" maxlength="18" value="' + esc(r.collateral) + '">' +
+        presets.map(v => '<button type="button" class="ddz-chip' + (normalizeDigits(r.collateral) === v ? ' active' : '') + '" data-room="set-cap" data-val="' + v + '"' + (r.busy ? ' disabled' : '') + '>' + v + '</button>').join('') +
+        '</div></div>' +
+        '<div class="ddz-l-row ddz-l-wallet">' + walletButtons(r) + '</div>' +
+        '<div class="ddz-l-meta">' + (anubis ? 'Anubis 链（6714）· 托管合约 ' + esc(window.AIL.short(r.meta.escrow)) + ' · 底分 ' + (r.token === 'LGNS' ? '10 LGNS' : '1 ' + r.token) : '测试链 31337') + '</div>';
+    }
+    const actionsHtml = '<form class="ddz-l-actions" data-room-form>' +
+      button('create', r.busy ? '处理中…' : (r.mode === 'token' && !r.walletAddress ? '连钱包并创建房间' : '创建房间'), 'ddz-main-action', r.busy) +
+      '<div class="ddz-l-join"><input aria-label="房号" data-room-id-input inputmode="numeric" size="8" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="3位房号" value="' + esc(r.draft) + '">' +
+      '<button type="submit" class="ddz-alt-action" data-room="join"' + (r.busy ? ' disabled' : '') + '>加入房间</button></div></form>';
+    const noteHtml = r.note ? '<div class="ddz-l-note" role="status">' + esc(r.note) + '</div>' : '';
+    return '<div class="ddz-lobby-wrap"><div class="ddz-lobby-card">' + modeHtml + tokenCfg + actionsHtml + noteHtml + '</div></div>';
   }
   function explorerAddr(anubis, addr) {
     return anubis ? '<a href="https://browser.anubispace.org/address/' + esc(addr) + '" target="_blank" rel="noopener"><code>' + esc(addr) + '</code></a>'
@@ -80,15 +111,7 @@
         (f.error ? '<div role="status">' + esc(f.error) + '</div>' : '') + '</section>';
     }
     if (!r.meta || r.credentials) return '';
-    let html = '<label>牌桌 <select data-room-mode><option value="token"' + (r.mode === 'token' ? ' selected' : '') +
-      '>' + (anubis ? 'Anubis 代币桌' : '测试代币桌') + '</option><option value="practice"' + (r.mode === 'practice' ? ' selected' : '') + '>普通练习</option></select></label>';
-    if (r.mode === 'token') {
-      html += '<label>开房币种 <select data-room-token>' + ['LGNS', 'DAI', 'AiLGNS'].filter(sym => r.meta.tokens && r.meta.tokens[sym]).map(sym =>
-        '<option' + (r.token === sym ? ' selected' : '') + '>' + sym + '</option>').join('') + '</select></label>' +
-        '<label>每人本金 <input data-room-collateral inputmode="numeric" maxlength="54" value="' + esc(r.collateral) + '"></label>' +
-        '<span>' + (anubis ? 'Anubis 链（6714）· 托管合约 ' + esc(window.AIL.short(r.meta.escrow)) : '测试链 31337 · 测试代币无实际价值') + '</span>' + walletButtons(r);
-    }
-    return '<section class="ddz-wallet"><div class="ddz-wallet-actions ddz-room-payment">' + html + '</div></section>';
+    return '';
   }
   function render(r) {
     if (active !== r || location.hash !== "#/ddz/room") return;
@@ -100,15 +123,15 @@
       settings = '<span>房号 <b data-room-id>' + esc(inviteCode(r)) + '</b></span>' +
         '<button type="button" data-room="copy">复制房号</button>';
     }
-    settings += '<button type="button" class="ddz-sound" data-room="bgm" aria-pressed="' + (sound.bgmEnabled && sound.bgmEnabled()) + '">' + (sound.bgmEnabled && sound.bgmEnabled() ? '🎵 音乐开' : '🎵 音乐') + '</button>' +
+    settings += (r.view.layoutButton ? r.view.layoutButton() : '') +
+      '<button type="button" class="ddz-sound" data-room="bgm" aria-pressed="' + (sound.bgmEnabled && sound.bgmEnabled()) + '">' + (sound.bgmEnabled && sound.bgmEnabled() ? '🎵 音乐开' : '🎵 音乐') + '</button>' +
       '<button type="button" class="ddz-sound" data-room="tracker" aria-pressed="' + r.showTracker + '">📊 记牌器</button>' +
       '<button type="button" data-room="practice">返回单机</button>';
+    let lobbyOverlay = '';
     if (!state && !r.credentials) {
-      status = '创建房间，或输入已有的房号加入';
-      dock = '<form class="ddz-controls" style="flex-wrap:wrap" data-room-form>' +
-        button('create', '创建房间', true, r.busy || (r.mode === 'token' && !r.walletAddress)) +
-        '<input aria-label="房号" data-room-id-input inputmode="numeric" size="10" maxlength="24" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="3 位数字房号" value="' + esc(r.draft) + '">' +
-        '<button type="submit" class="ddz-alt-action" data-room="join"' + (r.busy || (r.mode === 'token' && !r.walletAddress) ? ' disabled' : '') + '>加入房间</button></form>';
+      lobbyOverlay = lobbyCard(r);
+      status = '';
+      dock = '';
     } else if (!state) {
       status = '正在恢复座位…';
     } else if (phase === 'waiting') {
@@ -201,25 +224,25 @@
     }
     const tracker = r.showTracker && state && state.landlord !== null && r.view.trackerHtml
       ? r.view.trackerHtml(state.hand, state.played || []) : '';
+    const layoutCls = r.view.layoutClasses ? r.view.layoutClasses() : '';
     const app = document.getElementById('app');
-    app.innerHTML = '<section class="ddz-table' + (shake ? ' ddz-shake' : '') + '" data-phase="' + phase + '" data-seat="' + (state ? state.seat : '') +
+    app.innerHTML = '<section class="ddz-table' + layoutCls + (shake ? ' ddz-shake' : '') + '" data-phase="' + phase + '" data-seat="' + (state ? state.seat : '') +
       '"><header class="ddz-top" style="flex-wrap:wrap"><div class="ddz-name"><div><small>' + (isAnubis(r) ? '三人联机 · Anubis 链结算' : '三人联机练习房') + '</small><div class="ddz-title-row"><h2>欢乐不洗牌斗地主</h2><span class="ddz-bomb-tag">🔥 全炸弹狂欢</span></div></div></div>' +
-      '<div class="ddz-settings" style="overflow-wrap:anywhere">' + settings + '</div></header>' + fundingPanel(r) + tracker + '<div class="ddz-stage">' + info + seats +
-      '<div class="ddz-trick' + trickClass + '">' + center + '<span class="ddz-status" role="status" data-room-status>' + (statusHtml || esc(status)) + '</span></div></div>' +
-      '<section class="ddz-dock">' + dock + '</section>' +
-      (r.note ? '<footer class="ddz-foot" role="status">' + esc(r.note) +
+      '<div class="ddz-settings" style="overflow-wrap:anywhere">' + settings + '</div></header>' + fundingPanel(r) + tracker + '<div class="ddz-stage">' + lobbyOverlay + info + seats +
+      (lobbyOverlay ? '' : '<div class="ddz-trick' + trickClass + '">' + center + '<span class="ddz-status" role="status" data-room-status>' + (statusHtml || esc(status)) + '</span></div>') + '</div>' +
+      (dock ? '<section class="ddz-dock">' + dock + '</section>' : '') +
+      (r.note && !lobbyOverlay ? '<footer class="ddz-foot" role="status">' + esc(r.note) +
         (r.credentials ? ' <button type="button" data-room="refresh">刷新</button>' : '') + '</footer>' : '') + '</section>';
     const table = app.firstElementChild;
+    if (r.view.syncBodyLock) r.view.syncBodyLock();
     if (state && phase === 'playing' && ownTurn && !r.busy) r.view.bindHandDrag(table.querySelector('.ddz-hand'), r.selection);
     table.onclick = e => onClick(r, e);
-    table.onchange = e => {
-      if (e.target.hasAttribute('data-room-mode')) { r.mode = e.target.value; r.note = ''; render(r); }
-      if (e.target.hasAttribute('data-room-token')) { r.token = e.target.value; r.walletBalance = ''; render(r); refreshBalance(r); }
+    table.oninput = e => {
+      if (e.target.hasAttribute('data-room-collateral')) r.collateral = e.target.value;
+      if (e.target.hasAttribute('data-room-id-input')) r.draft = e.target.value;
     };
-    table.oninput = e => { if (e.target.hasAttribute('data-room-collateral')) r.collateral = e.target.value; };
     const form = table.querySelector('[data-room-form]');
     if (form) {
-      form.oninput = () => { r.draft = form.querySelector('input').value; };
       form.onsubmit = e => { e.preventDefault(); enter(r, false); };
     }
   }
@@ -322,40 +345,50 @@
   }
   async function enter(r, create) {
     if (r.busy || r.credentials) return;
-    const id = r.draft.trim().toLowerCase();
+    const id = normalizeDigits(r.draft).toLowerCase();
+    r.draft = id;
     if (!create && !roomCodePattern.test(id) && !roomIdPattern.test(id)) {
-      r.note = '请输入 3 位数字房号。旧房间可粘贴原来的 24 位房号。'; render(r); return;
+      r.note = '请输入 3 位数字房号。'; render(r); return;
     }
     sound.unlock();
+    if (r.mode === 'token' && !r.walletAddress) {
+      await connect(r, false);
+      if (active !== r || !r.walletAddress) return;
+    }
     r.busy = true; r.note = ''; render(r);
     try {
       let body = {};
       if (r.mode === 'token') {
+        const cap = normalizeDigits(r.collateral);
+        r.collateral = cap;
         const min = r.token === 'LGNS' ? 10n : 1n;
-        if (create && (!/^[1-9]\d{0,53}$/.test(r.collateral) || BigInt(r.collateral) < min)) throw new Error('请输入不少于底分的整数本金。');
+        if (create && (!/^[1-9]\d{0,53}$/.test(cap) || BigInt(cap) < min)) {
+          throw new Error('每人本金须为整数，' + r.token + ' 至少 ' + min + '。');
+        }
         const provider = r.provider;
         if (!provider || !r.meta) throw new Error(isAnubis(r) ? '请先连接 Anubis 钱包。' : '请连接测试链钱包。');
-        const who = await wallet.owner(provider, false, r.meta);
-        if (active !== r || !wallet.equalAddress(who, r.walletAddress)) throw new Error('钱包已更换，请重新连接。');
-        body = create ? {address:who, token:r.token, collateral:r.collateral} : {address:who};
-        const proof = await request(r, '/testchain/seat-challenge', create ? body : Object.assign({roomId:id}, body));
-        const terms = wallet.seatTerms(r.meta, proof, create ? 'create' : 'join ' + id, who, create ? r.token : null, r.collateral);
-        if (active !== r || !wallet.equalAddress(await wallet.owner(provider, false, r.meta), who)) throw new Error('座位签名请求无效，请重试。');
+        const who = await wallet.owner(provider, true, r.meta);
         if (active !== r) return;
-        r.note = '请签名确认入座，每席' + (isAnubis(r) ? '' : '测试') + '本金 ' + terms + '。'; render(r);
-        const payload = Array.from(new TextEncoder().encode(proof.message), b => b.toString(16).padStart(2,'0')).join('');
-        const signature = await provider.request({method:'personal_sign', params:['0x' + payload, who]});
-        if (active !== r || !wallet.equalAddress(await wallet.owner(provider, false, r.meta), who)) throw new Error('钱包已更换，请重新入座。');
-        Object.assign(body, {nonce:proof.nonce,signature});
-        r.note = '';
+        if (!wallet.equalAddress(who, r.walletAddress)) {
+          r.walletAddress = who; r.walletBalance = ''; refreshBalance(r);
+        }
+        body = create ? {address: who, token: r.token, collateral: cap} : {address: who};
+        const proof = await request(r, '/testchain/seat-challenge', create ? body : Object.assign({roomId: id}, body));
+        const terms = wallet.seatTerms(r.meta, proof, create ? 'create' : 'join ' + id, who, create ? r.token : null, cap);
+        if (active !== r) return;
+        r.note = '请在钱包中签名确认入座（每席本金 ' + terms + '）…'; render(r);
+        const signature = await wallet.signText(provider, proof.message, who);
+        if (active !== r) return;
+        Object.assign(body, {nonce: proof.nonce, signature});
+        r.note = '正在创建房间…'; render(r);
       }
       if (active !== r) return;
       const data = await request(r, create ? '/rooms' : '/rooms/' + id + '/join', body);
       if (active !== r) return;
       r.credentials = {roomId: data.roomId, secret: data.secret};
-      save(r.credentials); r.offline = false;
+      save(r.credentials); r.offline = false; r.note = '';
       applyState(r, data.state);
-    } catch (e) { if (active === r) r.note = e.message; }
+    } catch (e) { if (active === r) r.note = wallet.errText ? wallet.errText(e, '创建或加入房间失败，请重试。') : (e.message || '操作失败，请重试。'); }
     finally { r.busy = false; render(r); pollLater(r); }
   }
   async function submit(r, action) {
@@ -410,8 +443,21 @@
           r.unbind = null;
         };
       }
-    } catch (e) { if (active === r) r.note = e.message || '钱包连接失败。'; }
+    } catch (e) { if (active === r) r.note = wallet.errText ? wallet.errText(e, '钱包连接失败。') : (e.message || '钱包连接失败。'); }
     finally { r.busy = false; render(r); pollLater(r); }
+  }
+  async function trySilentConnect(r) {
+    if (!r.meta || r.provider || r.busy || !window.AIL || !window.AIL.wallets) return;
+    try {
+      const addr = await window.AIL.wallets.silent();
+      const eth = window.AIL.wallets.current();
+      if (active !== r || !addr || !eth) return;
+      const who = await wallet.owner(eth, false, r.meta);
+      if (active !== r || r.provider) return;
+      r.provider = eth; r.walletAddress = who; r.walletBalance = '';
+      render(r);
+      refreshBalance(r);
+    } catch (_) { /* Silent check only; user can tap 连接钱包 */ }
   }
   async function sync(r) {
     const cred = r.credentials;
@@ -436,6 +482,19 @@
     const b = e.target.closest('button');
     if (!b || b.disabled) return;
     const key = b.dataset.room, state = r.state;
+    if (key === 'orient' && r.view.toggleOrientation) { r.view.toggleOrientation(() => render(r)); return; }
+    if (key === 'set-mode' && ['token', 'practice'].includes(b.dataset.val)) {
+      r.mode = b.dataset.val; r.note = ''; render(r); return;
+    }
+    if (key === 'set-token' && ['LGNS', 'DAI', 'AiLGNS'].includes(b.dataset.val)) {
+      const prevDef = defaultStakeFor(r.token);
+      r.token = b.dataset.val;
+      if (normalizeDigits(r.collateral) === prevDef) r.collateral = defaultStakeFor(r.token);
+      r.walletBalance = ''; r.note = ''; render(r); refreshBalance(r); return;
+    }
+    if (key === 'set-cap' && /^[1-9]\d*$/.test(b.dataset.val || '')) {
+      r.collateral = b.dataset.val; r.note = ''; render(r); return;
+    }
     if (key === 'wallet' || key === 'sandbox') { connect(r, key === 'sandbox'); return; }
     if (key === 'fund' || key === 'sync') { fundingAction(r, key === 'fund'); return; }
     if (key === 'bgm') {
@@ -497,6 +556,7 @@
     if (r.unbind) r.unbind();
     for (const controller of r.requests) controller.abort();
     sound.stop();
+    document.body.classList.remove('ddz-locked-view');
   }
   window.DdzRoom = {
     mount(view) {
@@ -512,6 +572,7 @@
           r.meta = meta;
           if (meta.chainId === 6714) r.mode = 'token';
           render(r);
+          if (meta.chainId === 6714) trySilentConnect(r);
         }
       }).catch(() => { /* Ordinary practice servers do not have a chain network. */ });
     },

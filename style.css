@@ -6495,6 +6495,148 @@ body:has(#app .ddz-table) > :is(.top,#promo,#subnav,#mkt-top,#guide,#oq,#cb) {di
   .ddz-hand .ddz-paper{height:clamp(78px,10.8svh,118px)}
 }
 
+/* 1-tap token/mode pill groups & compact centered lobby card */
+.ddz-token-pills,.ddz-pills {display:inline-flex;align-items:center;gap:4px;background:rgba(30,10,4,.55);padding:3px;border-radius:999px;border:1.5px solid rgba(242,196,86,.55)}
+.ddz-pill {
+  cursor:pointer; min-height:28px; padding:4px 11px; border:none; border-radius:999px;
+  background:transparent; color:#ffe7ad; font:800 12px/1.1 system-ui; transition:background .15s,color .15s;
+}
+.ddz-pill.active {
+  background:linear-gradient(180deg,#ffef7a 0%,#ffae19 55%,#e87100 100%);
+  color:#4b1900; box-shadow:0 2px 6px rgba(0,0,0,.35);
+}
+.ddz-pill:disabled {opacity:.6;cursor:default}
+
+.ddz-lobby-wrap {
+  position:absolute; inset:0; z-index:4; display:flex; align-items:center; justify-content:center;
+  padding:8px 12px; background:rgba(8,36,24,.46); backdrop-filter:blur(2px);
+}
+.ddz-lobby-card {
+  width:min(100%,560px); max-height:100%; overflow:auto; padding:12px 16px; border-radius:18px;
+  background:linear-gradient(160deg,rgba(20,76,54,.96),rgba(10,42,30,.97));
+  border:2px solid #f4c85b; box-shadow:0 14px 36px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,235,175,.35);
+  display:flex; flex-direction:column; gap:8px; color:#fff7dd; font-size:13px;
+}
+.ddz-l-row {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ddz-l-lbl {font-weight:800;color:#ffd984;min-width:34px;flex-shrink:0}
+.ddz-stake-wrap {display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.ddz-stake-in {
+  width:72px; min-height:32px; padding:4px 8px; border-radius:8px; font:800 14px system-ui;
+  background:#09261b; color:#fff6d6; border:1.5px solid #e6b450; text-align:center;
+}
+.ddz-chip {
+  cursor:pointer; min-height:28px; padding:3px 9px; border-radius:999px; font:800 12px system-ui;
+  background:rgba(255,240,190,.12); color:#ffe9b0; border:1px solid rgba(242,196,86,.5);
+}
+.ddz-chip.active {background:#ffd859;color:#4a1d00;border-color:#fff5b8}
+.ddz-l-wallet {justify-content:space-between;background:rgba(0,0,0,.22);padding:6px 10px;border-radius:10px;border:1px solid rgba(242,196,86,.3)}
+.ddz-w-addr {font-size:12px;color:#e8fff4;overflow-wrap:anywhere}
+.ddz-w-addr b {color:#ffe066}
+.ddz-l-wallet button {
+  cursor:pointer; min-height:30px; padding:4px 12px; border-radius:999px; font:800 12px system-ui;
+  color:#4f1b00; border:1.5px solid #fff099; background:linear-gradient(180deg,#ffeb78,#ffad24);
+  box-shadow:0 2px 0 #8f4000;
+}
+.ddz-l-meta {font-size:11px;color:#bde6cf;line-height:1.35}
+.ddz-l-actions {display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:2px}
+.ddz-l-actions > .ddz-main-action {flex:1 1 150px;min-height:40px;font-size:15px;padding:0 16px}
+.ddz-l-join {display:flex;align-items:center;gap:6px;flex:1 1 170px}
+.ddz-l-join input {
+  width:88px; flex:1 1 78px; min-height:38px; padding:4px 10px; border-radius:999px;
+  background:#09261b; color:#fff7d6; border:1.5px solid #e6b450; font:800 14px system-ui; text-align:center;
+}
+.ddz-l-join .ddz-alt-action {min-height:38px;min-width:86px;font-size:14px;padding:0 14px}
+.ddz-l-note {
+  padding:6px 10px; border-radius:10px; background:rgba(255,75,40,.22); border:1.5px solid #ff9466;
+  color:#fff2cc; font-size:12px; font-weight:700; text-align:center;
+}
+
+/* Full-screen Adaptive Mobile Landscape Mode (both physical landscape & 90-deg portrait-lock landscape) */
+body.ddz-locked-view {overflow:hidden !important;height:100dvh !important;overscroll-behavior:none}
+.ddz-table.ddz-land-native,
+.ddz-table.ddz-land-rot {
+  position:fixed !important; z-index:9999; max-width:none !important; margin:0 !important;
+  border:none !important; border-radius:0 !important; box-shadow:none !important;
+  display:flex !important; flex-direction:column !important; overflow:hidden !important;
+}
+.ddz-table.ddz-land-native {
+  inset:0; width:100dvw !important; height:100dvh !important;
+  padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px);
+}
+.ddz-table.ddz-land-rot {
+  top:50%; left:50%; width:100dvh !important; height:100dvw !important;
+  transform:translate(-50%,-50%) rotate(90deg);
+  padding-left:env(safe-area-inset-bottom,0px); padding-right:env(safe-area-inset-top,0px);
+}
+.ddz-table.ddz-land-rot.ddz-shake {animation:ddz-shake-rot .42s cubic-bezier(.36,.07,.19,.97) both}
+@keyframes ddz-shake-rot {
+  0%,100%{transform:translate(-50%,-50%) rotate(90deg)}
+  20%{transform:translate(calc(-50% - 5px),calc(-50% - 3px)) rotate(90deg)}
+  40%{transform:translate(calc(-50% + 5px),calc(-50% + 3px)) rotate(90deg)}
+  60%{transform:translate(calc(-50% - 4px),calc(-50% + 2px)) rotate(90deg)}
+  80%{transform:translate(calc(-50% + 4px),calc(-50% - 2px)) rotate(90deg)}
+}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-top {
+  flex:0 0 auto; padding:4px 10px !important; gap:6px !important; flex-wrap:nowrap !important;
+}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-name small {display:none !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-menu {width:28px;height:28px;font-size:16px;border-radius:7px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-name h2 {font-size:15px !important;margin:0}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-bomb-tag {font-size:9px;padding:1px 6px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-settings {gap:4px !important;flex-wrap:nowrap !important;overflow-x:auto;scrollbar-width:none}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-settings button {min-height:26px !important;padding:3px 8px !important;font-size:11px !important;white-space:nowrap}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-token-pills {padding:2px;gap:2px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-pill {min-height:22px;padding:2px 8px;font-size:11px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-wallet {flex:0 0 auto;padding:3px 10px !important;font-size:11px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-wallet-actions button {min-height:24px;padding:2px 9px;font-size:11px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-tracker {
+  flex:0 0 auto; padding:2px 8px !important; gap:2px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none;
+}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-tr-cell {flex-direction:row;gap:2px;min-width:auto;padding:1px 5px;font-size:10px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-tr-cell span,:is(.ddz-land-native,.ddz-land-rot) .ddz-tr-cell b {font-size:10px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-stage {
+  flex:1 1 auto !important; min-height:0 !important; aspect-ratio:auto !important; max-height:none !important;
+  background-size:cover !important;
+}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-info {top:4px !important;padding:3px 10px !important;gap:8px !important;border-radius:12px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-bottom.hidden-cards i {width:16px;height:22px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-bottom .ddz-paper {width:19px;height:25px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-mult b {font-size:16px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-seat {top:34% !important;min-width:86px !important;border-radius:10px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-seat.left {left:2% !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-seat.right {right:2% !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-seat strong {font-size:12px;padding:3px 6px 2px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-seat>span {font-size:10px;padding:2px 5px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-trick {bottom:4px !important;min-height:56px !important;gap:3px !important;width:62% !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-trick strong {font-size:12px !important;padding:2px 10px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-played .ddz-paper {height:44px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-played .ddz-corner b {font-size:16px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-status {font-size:11px !important;padding:2px 10px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-dock {flex:0 0 auto;padding:4px 12px 6px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-self {font-size:11px !important;gap:6px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-self strong {font-size:12px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-hand {
+  grid-template-columns:repeat(var(--count),minmax(0,1fr)) !important;
+  width:min(100%,calc(34px * var(--count) + 28px)) !important;
+  padding:12px 28px 2px 0 !important; row-gap:0 !important;
+}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-hand .ddz-paper {
+  width:calc(100% + 28px) !important; height:64px !important; border-radius:6px !important;
+}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-corner {left:4px !important;top:3px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-corner b {font-size:18px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-corner i {font-size:12px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-pip {font-size:20px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-hand .ddz-paper[aria-pressed=true] {transform:translateY(-11px) !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-controls {padding-top:6px !important;gap:8px !important;flex-wrap:nowrap !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-controls button {min-height:34px !important;min-width:68px !important;font-size:13px !important;padding:0 14px !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-foot,:is(.ddz-land-native,.ddz-land-rot) .ddz-history {display:none !important}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-lobby-card {padding:8px 14px;gap:6px;font-size:12px;width:min(96%,640px)}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-l-actions > .ddz-main-action {min-height:34px;font-size:13px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-l-join input,:is(.ddz-land-native,.ddz-land-rot) .ddz-l-join .ddz-alt-action {min-height:34px;font-size:13px}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-receipt {padding:12px 18px;width:min(92%,380px)}
+:is(.ddz-land-native,.ddz-land-rot) .ddz-receipt h3 {font-size:28px}
+
 /* 每日预言家 · 预测次数一行（2026-11-30） */
 .or-q { margin: 6px 0 8px; padding: 9px 12px; border-radius: 12px; background: #f6f2ff; font-size: 14px; line-height: 1.6; color: #4b4470; }
 .or-q b { color: #4b3fa0; }
