@@ -2,7 +2,7 @@
 "DAI，从所有票里随机抽": "DAI,",
 "张，每张分一份，发 AiLGNS。": "tickets are drawn at random from all tickets; each winning ticket gets one share, paid in AiLGNS.",
 "DAI，随机抽": "DAI,",
-"张票": "tickets are drawn at random",
+"张票": "tickets",
 "DAI 抽一次，从这一轮所有的票里随机抽": "DAI there is one draw: from all tickets of this round,",
 "张。票越多越容易中，票多的钱包可以中好几张。抽完开始下一轮，票从头算。": "are drawn at random. More tickets, better odds, and a wallet with many tickets can win several times. Then the next round starts and tickets reset.",
 "每张中奖的票分一份，一份是奖池的": "Each winning ticket gets one share. One share is the pool divided by",

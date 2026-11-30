@@ -10,8 +10,11 @@
      一个文件抛错不连累同包其它文件（brand.js 2026-11-08 事故的教训）
   3. 纯 Python 压缩（rjsmin / rcssmin，没装就不压缩只合并），文件名带内容哈希 ?v=h…，
      内容一变网址就变，永远不会撞上旧缓存（不用再手改版本号）
-  4. 生成 dist/*.js、dist/style.css 和最终 index.html（只剩一个 <script src="dist/core.js?v=h…">）
-     懒加载清单 window.AIL_BUNDLES 写在 core.js 开头（CSP 不许内联脚本）
+  4. 生成 dist/*.js、dist/style.css 和最终 index.html（只剩两个脚本：dist/boot.js?v=h… 和 dist/core.js?v=h…）
+     懒加载清单 window.AIL_BUNDLES（还有繁体/英文/韩文词典、夜间样式的网址）写在 boot.js 里（CSP 不许内联脚本）。
+     2026-11-29 以前清单写在 core.js 开头：改一个懒加载页面（工单页、域名页…）core.js 的哈希也跟着变，
+     客户每次都要重下 240 KB 的 core.js（工单 #542「一时半会进不去」）。现在只换几 KB 的 boot.js，core.js 只在核心代码真的改了才变。
+     boot.js 的版本号 = 这一版整体的版本号（core 或任何一个懒加载包变了它都变）：上线后体检等新版、数客户报错都认它。
 
 改了任何 .js / style.css / index.src.html 之后都要重新 build；.git/hooks/pre-commit 会自动跑。
 源码还是原来的文件，照常编辑；dist/ 是生成物，别手改。
@@ -23,7 +26,7 @@ os.chdir(ROOT)
 
 # 分组：顺序 = 原 index 里的加载顺序（必须保持；A.start() 在 otc.js 末尾，menu.js 在它后面）
 GROUPS = {
-    "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat.js", "nft.js",
+    "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "addrguard.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat.js", "nft.js",
                  "scan.js", "rank.js", "inbox.js", "otc.js", "menu.js"],
     "names":    ["names.js", "names-batch.js", "genesis.js"],
     "kchart":   ["kchart.js"],
@@ -35,9 +38,10 @@ GROUPS = {
     "feedback": ["feedback.js"],
     "games":    ["farm.js", "br.js"],  # pixel.js / games.js（销毁乐园大厅 + 9 个小游戏）2026-11-23 下架，文件留着没删
     "mj":       ["mj.js"],
+    "ddz":      ["ddz-engine.js", "ddz-play-call.js", "ddz-sound.js", "ddz-wallet.js", "ddz-room-wallet.js", "ddz-room.js", "ddz.js"],
     "gd":       ["gd.js"],
     "gxlight":  ["gx-light.js"],
-    "misc":     ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "ops.js", "square.js", "bonus.js", "fast.js", "funds.js", "weekly.js", "usdt.js", "gale.js", "cover.js", "tutorial.js", "chart.js", "rpcpage.js", "ainews.js", "turbine.js"],
+    "misc":     ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "ops.js", "square.js", "bonus.js", "fast.js", "funds.js", "weekly.js", "usdt.js", "gale.js", "cover.js", "tutorial.js", "posters.js", "chart.js", "rpcpage.js", "ainews.js", "turbine.js"],
 }
 
 # 2026-11-27：压缩用的两个库（rjsmin / rcssmin，纯 Python，Apache 2.0 许可）放进了仓库的 tools/minlib/。
@@ -282,11 +286,34 @@ def main():
         lv = hv(ljs)
         out["dist/lang-%s.js" % lg] = ljs + "\n/*v:%s*/" % lv
         langs[lg] = "dist/lang-%s.js?v=%s" % (lg, lv)
-    core = "window.AIL_NIGHT=" + json.dumps("dist/night.css?v=" + nv) + ";\nwindow.AIL_LANGS=" + json.dumps(langs, separators=(",", ":")) + ";\nwindow.AIL_BUNDLES=" + json.dumps(manifest, separators=(",", ":")) + ";\n" + \
-           minjs("\n;\n".join(wrap(f) for f in GROUPS["core"]))
+    # 🛡 防转错（addrguard.js，站长 2026-11-30）：网站上能完整显示、能复制的地址名单 = lib/addresses.js 里我们自己的钱包（k: "wallet"）+ 代币合约（TOKENS）。
+    #   名字里写着「旧 / 停用 / 已换」或者带 off: 1 的钱包不算。名单写进 core.js 开头（和 addrguard.js 同一个包，不会出现名单没下载下来的情况）。
+    #   读法写死了格式：读不到 TOKENS / ADDRESSES、或者数量不对，就停下来，免得悄悄把不该放的地址放进来
+    addr_src = read("lib/addresses.js")
+    tm = re.search(r"export const TOKENS\s*=\s*\{(.*?)\n\};", addr_src, re.S)
+    am = re.search(r"export const ADDRESSES\s*=\s*\[(.*?)\n\];", addr_src, re.S)
+    if not tm or not am: sys.exit("防转错：lib/addresses.js 里找不到 TOKENS 或 ADDRESSES，格式变了？")
+    toks = set(a.lower() for a in re.findall(r'"(0x[0-9a-fA-F]{40})"', tm.group(1)))
+    wallets = set()
+    for line in am.group(1).splitlines():
+        a = re.search(r'\ba:\s*"(0x[0-9a-fA-F]{40})"', line); n = re.search(r'\bn:\s*"([^"]*)"', line)
+        if not a or not re.search(r'\bk:\s*"wallet"', line): continue
+        if (n and re.search(r"旧|停用|已换", n.group(1))) or re.search(r"\boff:\s*1\b", line): continue
+        wallets.add(a.group(1).lower())
+    ours = toks | wallets
+    if not (3 <= len(toks) <= 10) or not (8 <= len(wallets) <= 40): sys.exit("防转错名单数量不对：代币 %d 个、钱包 %d 个（lib/addresses.js 的格式变了？）" % (len(toks), len(wallets)))
+    print("防转错名单: 钱包 %d 个 + 代币合约 %d 个" % (len(wallets), len(toks)))
+    ours_js = "window.AIL_OURS=" + json.dumps(sorted(ours), separators=(",", ":")) + ";\n"
+    core = ours_js + minjs("\n;\n".join(wrap(f) for f in GROUPS["core"]))
     cv = hv(core)
-    out["dist/core.js"] = core + '\n;window.AIL_CORE="%s";\n/*v:%s*/' % (cv, cv)
+    # AIL_CORE 写在最前面：页面一开始画（route）就要拿它和 boot.js 里的 AIL_BOOT_CORE 比，看清单和主体是不是同一版（app.js bootSkew）
+    out["dist/core.js"] = 'window.AIL_CORE="%s";\n' % cv + core + '\n/*v:%s*/' % cv
     core_url = "dist/core.js?v=" + cv
+    # 清单单独放 boot.js（见文件开头第 4 条）。版本号把 core 的哈希也算进去：core 或清单哪个变了，这一版的版本号都变
+    boot = "window.AIL_NIGHT=" + json.dumps("dist/night.css?v=" + nv) + ";\nwindow.AIL_LANGS=" + json.dumps(langs, separators=(",", ":")) + ";\nwindow.AIL_BUNDLES=" + json.dumps(manifest, separators=(",", ":")) + ";\n"
+    bv = hv(boot + cv)
+    out["dist/boot.js"] = boot + 'window.AIL_BOOT_CORE="%s";\nwindow.AIL_BUILD="%s";\n/*v:%s*/' % (cv, bv, bv)
+    boot_url = "dist/boot.js?v=" + bv
     css = mincss(read("style.css"))
     sv = hv(css)
     out["dist/style.css"] = css + "\n/*v:%s*/" % sv
@@ -305,7 +332,7 @@ def main():
         nonlocal first
         if first:
             first = False
-            return '<script src="%s"></script>' % core_url
+            return '<script src="%s"></script>\n<script src="%s"></script>' % (boot_url, core_url)
         return ""
     html = re.sub(r'<script src="[^"]+\.js[^"]*"></script>\n?', lambda m: repl(m) + ("\n" if m.group(0).endswith("\n") and not first else ""), html)
     html = re.sub(r'<script src="dist/core\.js[^"]*"></script>\n*', '<script src="%s"></script>\n' % core_url, html, count=1)
@@ -319,10 +346,10 @@ def main():
     print("minify:", "on" if MIN else "OFF (pip install --user rjsmin rcssmin)")
     print("source js %d KB -> core %d KB + lazy %d KB; css %d KB -> %d KB" % (
         total_src // 1024, len(core.encode("utf-8")) // 1024,
-        sum(len(v.encode("utf-8")) for k, v in out.items() if k.startswith("dist/") and k.endswith(".js") and k != "dist/core.js") // 1024,
+        sum(len(v.encode("utf-8")) for k, v in out.items() if k.startswith("dist/") and k.endswith(".js") and k not in ("dist/core.js", "dist/boot.js")) // 1024,
         os.path.getsize("style.css") // 1024, len(css.encode("utf-8")) // 1024))
     for k, v in sorted(out.items()): print("  %-18s %6d KB" % (k, len(v.encode("utf-8")) // 1024))
-    print("core:", core_url, "\ncss: ", css_url)
+    print("boot:", boot_url, "\ncore:", core_url, "\ncss: ", css_url)
 
 if __name__ == "__main__":
     main()

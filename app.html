@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="AiLGNS">
-<meta name="shell-ver" content="8">
+<meta name="shell-ver" content="9">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.png?v=hx2">
 <title>AiLGNS</title>
@@ -37,10 +37,13 @@
   .dom .h { flex: 1; text-align: left; word-break: break-all; } .dom .tag { font-size: 11px; font-weight: 700; color: #0a8f5c; background: #e6fbf1; border-radius: 999px; padding: 2px 8px; flex: none; }
   .dom button { border: 1px solid var(--line); background: #fff; color: var(--purple); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; flex: none; }
   @keyframes blink { 50% { opacity: .3; } }
-  .wl { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .wl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; justify-items: center; } /* 6 个钱包（2026-11-29 加了 AC 钱包）：每行 3 个，两行对齐 */
   .wl a { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); font-size: 12px; width: 60px; }
   .wl img { width: 46px; height: 46px; border-radius: 14px; box-shadow: 0 4px 12px rgba(31,26,51,.10); background: #fff; }
   .wl span { white-space: nowrap; }
+  .wlh { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #ecfdf5; color: #065f46; font-size: 13px; line-height: 1.7; text-align: left; }
+  .wlh[hidden] { display: none; }
+  .wlh b { word-break: break-all; }
   .grp { padding: 16px 14px; border-radius: 16px; background: #fff; border: 2px solid #d9c9ff; text-align: center; }
   .grp h2 { margin: 0 0 10px; font-size: 17px; color: var(--purple); }
   .qr { display: block; margin: 0 auto; width: 200px; height: auto; border-radius: 12px; border: 1px solid var(--line); }
@@ -87,12 +90,13 @@
   <section class="sec">
     <h2>要连钱包交易 · 点图标直接在钱包里打开</h2>
     <div class="wl" id="wl"></div>
+    <p class="wlh" id="wlh" hidden></p>
   </section>
 
   <span id="hi" hidden></span>
 </main>
 
 <div class="toast" id="toast"></div>
-<script src="/app-shell.js?v=10"></script>
+<script src="/app-shell.js?v=11"></script>
 </body>
 </html>

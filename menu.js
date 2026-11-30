@@ -38,12 +38,12 @@
     ["链上身份", "ON-CHAIN", [["#/scan", "📒 AiLGNS 账本", "wallet"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/inbox", "🔔 收件箱", "bell"], ["#/genesis", "🔥 创世域名销毁进行中", "fire"], ["#/square", "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）", "chat"]]],
     // 站长 2026-11-26「先把做市商通道下架」（当天一键做市串价事故，见 lp.js）：菜单入口撤掉，页面本身也停用（lp.js LP_OFF）
     ["交易", "TRADE", [["#/trade", "交易所盘口（专业版）", "candle"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/aiswap", "aiswap 兑换池（试运行）", "swap"], ["#/aiswap/launch", "一键发币（试运行）", "bolt"], ["#/chart", "看盘", "candle"], ["#/cover", "互助保障（试运行）", "bolt"]]], // 站长 2026-11-11：订单查询从这组撤下（页面顶部「查我的订单」和「链上身份 → 账本」都能查）；金融类新功能都先放这组试运行，冷启动、不宣传。资金流向 2026-11-09 从菜单撤下（页面 #/flows 还在，站长：交易组留给区块链底层玩法冷启动）
-    ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"], ["#/br", "🐺 大逃杀（试运行）", "fire"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/gxlight", "💡 每日熄灯（每天一题）", "grid"]]],
+    ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["#/ddz", "🃏 斗地主（试玩）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"], ["#/br", "🐺 大逃杀（试运行）", "fire"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/gxlight", "💡 每日熄灯（每天一题）", "grid"]]],
     ["服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["#/rank", "🏆 荣耀榜", "promo"], ["#/app", "📲 下载 App", "app"], ["#/feedback", "📮 问题反馈", "chat"], ["#/rpc", "🛰 备用节点", "promo"], ["#/ainews", "🤖 AI 资讯", "promo"], ["#group", "💬 加 OTC 交流群（二维码）", "chat"], ["#/videos", "🎬 视频教程", "promo"], ["#/custom", "私人定制 · 商户合作", "custom"]]],
   ];
   // 🎮 游戏按最近 7 天打开次数排序（站长 2026-11-08：玩得最多的放上面，顺便知道哪个最火）；接口读不到就保持默认顺序
   // 站长 2026-11-11：开心农场、血流成河麻将固定在最上面，其它游戏收进「其它小游戏」，点一下再展开
-  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "#/farm": 4, "#/mj": 3, "#/br": 2, "#/gd": 1 }, moreOpen = false;
+  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "#/farm": 5, "#/ddz": 4, "#/mj": 3, "#/br": 2, "#/gd": 1 }, moreOpen = false;
   function sortGames(counts) {
     if (!GAME_GROUP || !counts) return;
     gameHot = counts;
@@ -236,7 +236,11 @@
     if (mb) { if (mb.getAttribute("data-more") === "trade") tradeOpen = !tradeOpen; else moreOpen = !moreOpen; draw(); return; }
     var h = e.target.closest(".dw-gh");
     if (h) { var gi = h.getAttribute("data-g"); open[gi] = !open[gi]; draw(); return; }
-    if (e.target.closest("a")) close();
+    var a = e.target.closest("a"); if (!a) return;
+    var to = a.getAttribute("href") || "";
+    // 点菜单里的页面：用目标页顶掉菜单占的那一格历史（见 pushDw），返回一次就回到打开菜单前的那一页，和以前一样
+    if (/^#\/./.test(to) && to !== location.hash && dwOnTop()) { e.preventDefault(); close(true); location.replace(to); clearDw(); return; }
+    close();
   };
 
   function show() {
@@ -248,13 +252,26 @@
     dw.hidden = false;
     document.documentElement.classList.add("dw-lock");
     requestAnimationFrame(function () { dw.classList.add("in"); });
+    pushDw();
   }
-  function close() {
+  // ⚠️ 2026-11-30（工单 #537、#267，荣耀 + Bitget「点开菜单就闪退」）：菜单以前不占浏览历史，开着时按安卓返回键 / 侧滑返回，
+  //   钱包浏览器就后退网页历史；刚进网站没有上一页，钱包会把整个网页关掉，看起来就是闪退。
+  //   现在打开菜单时占一格历史（网址不变），返回键只关菜单；点 ✕ / 灰色 / Esc 关菜单时把这一格退掉；点菜单里的页面用目标页顶掉这一格
+  //   每次打开推一个只用一次的号，只认这一次推的那一格：iPhone（WebKit）用 location.replace 顶掉这一格时 history.state 原样留着，
+  //   只看「有没有标记」会把以后的页面错当成菜单那一格（审查 2026-11-30）；顶掉之后顺手把标记清掉（clearDw）
+  var dwHist = false, dwTok = 0;
+  function dwOnTop() { try { return dwHist && !!(history.state && history.state.ailDw === dwTok); } catch (e) { return false; } }
+  function pushDw() { try { if (!dwHist && history.pushState) { dwTok = Date.now() + Math.random(); history.pushState({ ailDw: dwTok }, ""); dwHist = true; } } catch (e) { dwHist = false; } }
+  function clearDw() { try { if (history.state && history.state.ailDw) history.replaceState(null, ""); } catch (e) { /* 清不掉也只是多一个旧标记，号对不上就不会被认错 */ } }
+  function close(keep) { // keep：占的那一格已经被返回键用掉了 / 马上要被目标页顶掉，不用再退
     dw.classList.remove("in");
     document.documentElement.classList.remove("dw-lock");
     setTimeout(function () { if (!dw.classList.contains("in")) dw.hidden = true; }, 220);
+    var mine = dwOnTop(); dwHist = false;
+    if (keep !== true && mine) { try { history.back(); } catch (e) { /* 退不了就留着这一格，多按一次返回而已 */ } }
   }
-  dw.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = close; });
+  window.addEventListener("popstate", function () { if (dwHist && !dwOnTop()) { dwHist = false; if (!dw.hidden) close(true); } });
+  dw.querySelectorAll("[data-close]").forEach(function (b) { b.onclick = function () { close(); }; });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !dw.hidden) close(); });
   window.addEventListener("hashchange", function () { if (!dw.hidden) close(); });
   var btn = document.getElementById("menu-btn");
@@ -283,7 +300,10 @@
     if (A.wallets) A.wallets.silent().then(function (a) { if (a) { addr = String(a).toLowerCase(); t.textContent = "已连接 " + A.short(addr); } }).catch(function () {});
   }
   document.getElementById("dw-wallet").onclick = function () {
-    if (addr) { close(); location.hash = "#/member"; return; }
+    if (addr) {
+      if (location.hash === "#/member") { close(); return; } // 已经在会员中心：只关菜单（顶成同一个网址会多出一格没用的历史）
+      var onTop = dwOnTop(); close(true); if (onTop) { location.replace("#/member"); clearDw(); } else location.hash = "#/member"; return;
+    }
     var t = document.getElementById("dw-wt");
     A.wallets.choose().then(function (eth) { return AIL.wallets.ask(eth, { method: "eth_requestAccounts" }); }).then(function (a) {
       addr = String(a[0]).toLowerCase();

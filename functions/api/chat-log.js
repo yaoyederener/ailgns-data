@@ -3,6 +3,7 @@
 // POST { q, a, page, sid, human } → { ok }。同一访客 1 小时最多转发 30 条，防刷
 import { sendDebox } from "../../lib/debox.js";
 import { SUPPORT_USER as SUPPORT_DEFAULT } from "../../lib/support.js";
+import { clientIp } from "../../lib/clientip.js";
 
 const SUPPORT_USER = SUPPORT_DEFAULT; // 接收客服咨询的 DeBox 用户 id（私信）；也可用环境变量 DEBOX_SUPPORT 覆盖。空着就不转发（不要发内部运营群，也不要发营销群）
 const PER_HOUR = 30;
@@ -30,7 +31,7 @@ export async function onRequestPost(ctx) {
   }
   const to = ctx.env.DEBOX_SUPPORT || SUPPORT_USER, type = ctx.env.DEBOX_SUPPORT_TYPE || "private";
   if (!to) return Response.json({ ok: true, skipped: "no target" });
-  const ip = ctx.request.headers.get("cf-connecting-ip") || "", country = ctx.request.headers.get("cf-ipcountry") || "";
+  const ip = clientIp(ctx.request), country = ctx.request.headers.get("cf-ipcountry") || "";
   const code = sid.slice(0, 8);
   const text = `💬 访客 ${code} 的咨询${b.human ? "（要找人工）" : ""}\n` +
     `问：${q}\n` +

@@ -71,6 +71,9 @@
     fetch("/api/oracle", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); }).then(function (d) {
       if (!A.isCurrent(rid) || !data || !d || !Array.isArray(d.players)) return;
       if (d.round !== data.round) return load(rid); /* 换轮了：整页重取 */
+      /* 公开名单是服务器 2 分钟一更新的快照（站长 2026-11-27 省 KV 读取）：我自己刚交的预测可能还没进去，先补上，免得名单里我一会有一会没有 */
+      var me = data.me;
+      if (me && me.pname && me.ps && me.ps.length && !d.players.some(function (g) { return g.name === me.pname; })) d.players = d.players.concat([{ name: me.pname, ps: me.ps, tx: "" }]);
       var rows = [];
       d.players.forEach(function (g) { (g.ps || []).forEach(function (p) { rows.push({ name: g.name, p: p, m: Math.round(Number(p) * RS) }); }); });
       if (!rows.length || !document.getElementById("or-live")) { if (rows.length && !liveRows.length) load(rid); return; } /* 原来一个人都没有、现在有了：整页重取才有排行这一块 */
@@ -325,19 +328,46 @@
   // 📣 先宣告再发奖（站长 2026-11-14 定）：中奖人烧完名字，还要到 DeBox 社区发帖宣告，把帖子链接交上来，团队认证后机器人才发奖
   var DEBOX_GROUP = "https://m.debox.pro/card?id=twbzjko7&invite_code=twbzjko7";
   function sayText(id, url, a) { return "AiLGNS 每日预言家 · 领奖宣告\n奖项编号：" + id + "\n我在 DeBox 社区的宣告帖：" + url + "\n地址：" + a; } // 和 lib/oracle.js 的 sayText 一字不差
-  // 截图先压小：最长边 1400、JPEG 0.75（手机截图几 MB → 200KB 左右），和工单截图同一个办法
+  // 截图先压小：最长边 1400、JPEG 0.75（手机截图几 MB → 200KB 左右），和工单截图同一个办法（feedback.js 的 shrinkImg，一模一样的副本）
+  // ⚠️ 2026-11-30：安卓 WebView 偶尔画不上、压出一张纯白图（工单 #451 #546 #563）。画完先看是不是纯白，是就换条路子再画；
+  //   还白、原图解得开又不太大就原样交原图（服务器 oracle-proof 每张上限 1.2e6 字）；都不行就请客户重截一张，不再交白图
   function sayShrink(file) {
+    var side = 1400, q = 0.75, rawMax = 1.15e6;
+    function paint(src, w, h, s) {
+      var k = Math.min(1, s / Math.max(w, h)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+      try {
+        var t = document.createElement("canvas"); t.width = 40; t.height = 80;
+        var tg = t.getContext("2d"); tg.drawImage(c, 0, 0, 40, 80);
+        var d = tg.getImageData(0, 0, 40, 80).data, i = 0;
+        while (i < d.length && d[i] > 249 && d[i + 1] > 249 && d[i + 2] > 249 && d[i + 3] > 249) i += 4;
+        if (i >= d.length) return "";
+      } catch (e) { /* 看不了就当画上了 */ }
+      var u = c.toDataURL("image/jpeg", q);
+      return /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length > 200 ? u : "";
+    }
+    function safe(f) { try { return f() || ""; } catch (e) { return ""; } }
     return new Promise(function (ok, bad) {
       var r = new FileReader();
       r.onload = function () {
-        var im = new Image();
+        var raw = r.result, im = new Image(), broke = false;
         im.onload = function () {
-          var k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement("canvas");
-          c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-          var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-          ok(c.toDataURL("image/jpeg", 0.75));
+          var u = safe(function () { return paint(im, im.width, im.height, side); });
+          if (u) return ok(u);
+          (window.createImageBitmap ? createImageBitmap(file) : Promise.reject(0))
+            .then(function (b) { var v = safe(function () { return paint(b, b.width, b.height, side); }); try { b.close(); } catch (e) { /* 旧浏览器没有 close */ } return v; }, function () { return ""; })
+            .then(function (v) {
+              return v || (im.decode ? im.decode() : Promise.resolve()).then(function () { return safe(function () { return paint(im, im.naturalWidth, im.naturalHeight, Math.min(side, 1000)); }); }, function () { broke = true; return ""; });
+            })
+            .then(function (v) {
+              if (v) return ok(v);
+              if (!broke && /^data:image\/(jpeg|png|webp);base64,/.test(raw) && raw.length <= rawMax) return ok(raw);
+              bad(new Error("这张截图没读出来（变成了一张白图），请重新截一张图再选；还不行就换一张"));
+            }, function () { bad(new Error("这张图片打不开，请换一张")); });
         };
-        im.onerror = function () { bad(new Error("这张图片打不开，请换一张")); }; im.src = r.result;
+        im.onerror = function () { bad(new Error("这张图片打不开，请换一张")); };
+        im.src = raw;
       };
       r.onerror = function () { bad(new Error("这张图片读不出来，请换一张")); };
       r.readAsDataURL(file);
@@ -364,7 +394,8 @@
         '<p class="or-stp-tip">点上面的按钮，从相册选就行：截图最多 3 张；视频 20 秒以内（最大 20MB）。不用签名、不花钱。</p>';
       var b2 = x.ok && !has ? "<p>团队已在群里看到你。</p>"
         : has ? "<p>凭证已交（" + what + "）。" + (x.url ? ' <a href="' + esc(x.url) + '" target="_blank" rel="noopener">看帖子 ↗</a>' : "") + "</p>" + up
-        : '<ul class="or-stp-l"><li>打开 DeBox 的 AiLGNS 群，说一声自己中奖了（写上你的名字、哪一期、中了多少）。</li><li>把你发的那条消息截个图，或者录一小段视频。</li><li>回到这一页，点下面的按钮上传。</li></ul>' +
+        : '<div class="pst-box" data-pst hidden></div>' + // 🖼 站长 2026-11-28：放几张我们的海报，让中奖的人发群里帮忙宣传（没有海报时不显示，见 app.js posterBox）
+          '<ul class="or-stp-l"><li>打开 DeBox 的 AiLGNS 群，说一声自己中奖了（写上你的名字、哪一期、中了多少）<span class="pst-only" hidden>，再带上一张上面的海报一起发</span>。</li><li>把你发的那条消息截个图，或者录一小段视频。</li><li>回到这一页，点下面的按钮上传。</li></ul>' +
           '<a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 AiLGNS 群 ↗</a>' + up;
       var b3 = "<p>" + (x.ok ? "团队已认证" + (burnOk ? "，机器人几分钟内把奖发到这个钱包。" : "，名字烧够后机器人自动发奖。") : has ? "等团队看一眼凭证（一般当天），看过后机器人自动把 AiLGNS 发到这个钱包。" : "前两步做完、团队看过后，机器人自动把 AiLGNS 发到这个钱包。") + "</p>";
       return '<div class="or-say"><b>🏆 你中了 ' + dayCn(x.day) + " 的" + (KN[x.kind] || "奖") + "：" + (x.ail ? Number(x.ail).toFixed(4) + " AiLGNS（≈ " + dai(x.amt) + "）" : dai(x.amt)) + "</b>" +
@@ -451,7 +482,7 @@
   // 🔗 链上存证说明条 + 弹窗
   function proofBar(dr) {
     var an = dr.anchor;
-    return '<div class="or-proof' + (an ? " on" : "") + '"><span class="or-pf-i">🔗</span><div><b>' + (an ? "本期全部预测已写入链上，任何人可查、不可篡改" : "封卷后本期全部预测将打包写入链上，不可篡改") + "</b><small>" + (an ? "交易 " + an.tx.slice(0, 10) + "… · 指纹 " + an.hash.slice(0, 12) + "… · " + an.n + " 人 " + an.guesses + " 个预测" : "每个预测都有钱包签名；21:00 封卷后奖池钱包发一笔 0 元交易，把全部预测的 SHA-256 指纹永久记在链上") + '</small></div><button type="button" class="ghost or-pf-btn" data-day="' + dr.day + '">' + (an ? "查看 / 验证" : "怎么验证") + "</button></div>";
+    return '<div class="or-proof' + (an ? " on" : "") + '"><span class="or-pf-i">🔗</span><div><b>' + (an ? "本期全部预测已写入链上，任何人可查、不可篡改" : "封卷后本期全部预测将打包写入链上，不可篡改") + "</b><small>" + (an ? "交易 " + an.tx.slice(0, 10) + "… · 指纹 " + an.hash.slice(0, 12) + "… · " + an.n + " 人 " + an.guesses + " 个预测" : "每个预测都有钱包签名；下午 3 点封卷后奖池钱包发一笔 0 元交易，把全部预测的 SHA-256 指纹永久记在链上") + '</small></div><button type="button" class="ghost or-pf-btn" data-day="' + dr.day + '">' + (an ? "查看 / 验证" : "怎么验证") + "</button></div>";
   }
   function proofModal(day) {
     var box = document.createElement("div"); box.className = "modal"; box.innerHTML = '<div class="modal-box"><div class="card-head"><h2>🔗 预测上链存证</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div><p class="muted">读取中…</p></div>';
@@ -464,7 +495,7 @@
         mine + '<div class="or-pf-big' + (an ? " on" : "") + '">' + (an ? "✅ 已写入链上 · 不可篡改" : "⏳ 封卷后写入链上") + "</div>" +
         '<p><b>' + p.n + " 人 · " + p.guesses + ' 个预测</b></p>' +
         '<p class="or-pf-k">本期指纹（SHA-256）<br><span class="mono">' + p.hash + "</span></p>" +
-        (an ? '<p class="or-pf-k">链上交易<br><a class="mono" href="#/scan/' + an.tx + '">' + an.tx + '</a><br><small class="muted">交易 data 里写的是 ailgns-oracle:' + day + ":" + an.hash.slice(0, 16) + "…，由奖池钱包发出，" + A.timeBJ(an.at) + ' 上链</small></p>' : '<p class="muted">每个预测提交时都经钱包签名；今晚 21:00 封卷后，奖池钱包会把上面这个指纹写进链上，之后这里显示交易哈希。</p>') +
+        (an ? '<p class="or-pf-k">链上交易<br><a class="mono" href="#/scan/' + an.tx + '">' + an.tx + '</a><br><small class="muted">交易 data 里写的是 ailgns-oracle:' + day + ":" + an.hash.slice(0, 16) + "…，由奖池钱包发出，" + A.timeBJ(an.at) + ' 上链</small></p>' : '<p class="muted">每个预测提交时都经钱包签名；下午 3 点封卷后（一般 3 点半前），奖池钱包会把上面这个指纹写进链上，之后这里显示交易哈希。</p>') +
         '<ol class="steps or-pf-steps"><li><a href="' + dl + '" download="ailgns-oracle-' + day + '.json">下载本期预测清单（JSON）</a></li><li>用任何工具算它的 SHA-256（电脑终端：<span class="mono">shasum -a 256 文件名</span>）</li><li>和上面的指纹、链上交易里的指纹对比——一致就说明名单没被改过一个字</li></ol>' +
         '<p class="muted">清单包含每个名字、钱包、预测价和提交时间，和页面显示一致。</p>';
     }).catch(function () { box.querySelector("p").textContent = "读取失败，请稍后再试"; });
@@ -697,6 +728,7 @@
     return A.wallets.choose().then(function (p) { eth = p; return A.wallets.ask(eth, { method: "eth_requestAccounts" }); }).then(function (a) { account = String(a[0]).toLowerCase(); return account; });
   }
   function bind(rid) {
+    if (A.posterBox && document.querySelector("[data-pst]")) A.posterBox(A.app); // 🖼 领奖第二步的宣传海报
     // 📷 领奖凭证：选截图（最多 3 张，先压小）或一段视频（最多 20MB）→ 直接上传，不用签名（站长 2026-11-16：要方便）
     document.querySelectorAll(".or-say-f").forEach(function (fi) {
       // 🛡 2026-11-20 加固（工单 #327：客户说「发截图没反应」，服务器上一条都没收到，查不出卡在哪）：
@@ -722,11 +754,19 @@
         if (vid && vid.size > 20 * 1024 * 1024) { done(); return say("这段视频有 " + Math.round(vid.size / 1048576) + "MB，太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图", true); }
         var jsonOf = function (r) { return r.json().catch(function () { return { error: "服务器没回正常的数据，请过几秒再试" }; }); };
         var within = function (p, ms, msg) { return new Promise(function (ok, bad) { var t = setTimeout(function () { bad(new Error(msg)); }, ms); p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); bad(e); }); }); };
-        var step = Promise.resolve(), lastSt = "";
-        if (imgs.length) step = step.then(function () { say("收到 " + imgs.length + " 张截图，正在处理…"); return within(Promise.all(imgs.map(sayShrink)), 30000, "图片处理不动（可能太大了），请换成手机截图再试"); })
-          .then(function (us) { say("正在上传 " + us.length + " 张截图，请别关页面…"); return within(fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", a: account, id: x.id, imgs: us }) }).then(jsonOf), 90000, "传了一分半钟还没传完，网络太慢，请换个网络再试"); })
-          .then(function (j) { if (j.error) throw new Error(j.error); lastSt = j.st; });
-        if (vid) step = step.then(function () { return imgs.length ? new Promise(function (ok) { setTimeout(ok, 9000); say("截图已交，马上接着上传视频，请别关页面…"); }) : null; })
+        var step = Promise.resolve(), lastSt = "", sent = 0;
+        // 一张一张接住（2026-11-30）：有一张读不出来（白图 / 打不开）别的照常交（交完页面会显示「凭证已交（N 张截图）」）；
+        //   一张都读不出来、又选了视频，就只传视频；都没有才报错
+        if (imgs.length) step = step.then(function () { say("收到 " + imgs.length + " 张截图，正在处理…"); return within(Promise.all(imgs.map(function (f) { return sayShrink(f).then(null, function (e) { return { e: e }; }); })), 30000, "图片处理不动（可能太大了），请换成手机截图再试"); })
+          .then(function (rs) {
+            var us = rs.filter(function (u) { return typeof u === "string"; });
+            if (us.length < rs.length) sayLog(x, "skip", (rs.length - us.length) + "/" + rs.length + " " + ((rs.filter(function (u) { return typeof u !== "string"; })[0] || {}).e || "").toString().slice(0, 60));
+            if (!us.length) { if (vid) return null; throw rs.length > 1 ? new Error("选的 " + rs.length + " 张截图都没读出来（变成了白图或打不开），请重新截图再选") : (rs[0].e || new Error("这张图片读不出来，请换一张")); }
+            sent = us.length;
+            say("正在上传 " + us.length + " 张截图，请别关页面…"); return within(fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", a: account, id: x.id, imgs: us }) }).then(jsonOf), 90000, "传了一分半钟还没传完，网络太慢，请换个网络再试");
+          })
+          .then(function (j) { if (!j) return; if (j.error) throw new Error(j.error); lastSt = j.st; });
+        if (vid) step = step.then(function () { return sent ? new Promise(function (ok) { setTimeout(ok, 9000); say("截图已交，马上接着上传视频，请别关页面…"); }) : null; })
           .then(function () { say("正在上传视频（" + Math.max(1, Math.round(vid.size / 1048576)) + "MB），网慢要等一会儿，请别关页面…"); return within(fetch("/api/oracle-proof?video=1&id=" + encodeURIComponent(x.id) + "&a=" + account, { method: "POST", headers: { "content-type": vid.type || "video/mp4" }, body: vid }).then(jsonOf), 240000, "视频传了 4 分钟还没传完，网络太慢。请改传截图"); })
           .then(function (j) { if (j.error) throw new Error(j.error); lastSt = j.st; });
         step.then(function () { done(); sayLog(x, "ok", lastSt); say(lastSt === "ready" ? "✅ 交上去了，已自动通过，机器人几分钟内发奖" : lastSt === "wait" ? "✅ 交上去了。名字烧够以后机器人自动发奖" : "✅ 交上去了，等团队看一眼（一般当天）"); setTimeout(function () { load(rid); }, 1200); },

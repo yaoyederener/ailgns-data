@@ -1,0 +1,17 @@
+{
+"猜今晚 AiLGNS 揭晓价，晚上 {0}–{1} 点揭晓": "Guess tonight's AiLGNS reveal price, revealed {0}–{1} PM",
+"{0} 分钟一期": "{0}-min rounds",
+"猜区块开出的数字，试运行": "Guess the digit a block draws (beta)",
+"猜中：每张票发 {0} DAI（本金 {1} + 净赚 {2}），换成 AiLGNS 自动转到你的钱包；不分别人的钱。猜不中：这几张票就用掉了。": "Win: each ticket pays {0} DAI ({1} principal + {2} profit), converted to AiLGNS and sent to your wallet automatically; no one else's money is shared. Lose: those tickets are used up.",
+"票怎么来": "How you get tickets",
+"用「批量注册」{0} 分钟内注册 {1} 个及以上 .ailgns 域名，每个域名付多少 DAI 就得多少张票（{2} DAI = {3} 张）。只注册 {4} 个、续费都不算票。": "Use “Batch register” to register {1} or more .ailgns domains within {0} minutes; each domain gives as many tickets as the DAI you pay for it ({2} DAI = {3} tickets). Registering only {4} domain, or renewing, gives no tickets.",
+"每 {0} 分钟一期。选 {1} 到 {2} 的数字（可以多选），每个数字押几张票，钱包确认一次。每个钱包每期最多押 <strong>{3}</strong> 张。": "A round every {0} minutes. Pick digits from {1} to {2} (you can pick several), choose how many tickets to bet on each, and confirm once in your wallet. Each wallet can bet at most <strong>{3}</strong> tickets per round.",
+"每张票发 <strong>{0} DAI</strong>，换成 AiLGNS，开奖后约 {1} 分钟自动到你下注的钱包。没猜中，票就用掉了，不退。": "Each ticket pays <strong>{0} DAI</strong>, converted to AiLGNS and sent automatically to the wallet you bet from about {1} minute after the draw. If you miss, the tickets are used up and not refunded.",
+"只有一种票": "Only one kind of ticket",
+"所有票都按上面这一套规则，以前的老票已经作废。": "All tickets follow the rules above; old tickets have been voided.",
+"⚠️ 十个数字只开一个，平均下来是输的。请只用闲钱玩。": "⚠️ Only one of the ten digits wins, so on average you lose. Play only with spare money.",
+"只发 AiLGNS。分到的 DAI 按本站 OTC 的价格换成 AiLGNS，开奖后约 {0} 分钟自动转到你下注的钱包，不用自己领。": "Paid only in AiLGNS. Your DAI share is converted to AiLGNS at this site's OTC price and sent automatically to the wallet you bet from about {0} minute after the draw; nothing to claim.",
+"助手": " Assistant",
+"提工单：有问题随时找团队": "Submit a ticket: our team is here to help anytime",
+"预测玩法": "Prediction games"
+}

@@ -10,21 +10,52 @@
   function tm(t) { var d = new Date(t); return (d.getMonth() + 1) + "-" + d.getDate() + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
   function isAddr(a) { return /^0x[0-9a-fA-F]{40}$/.test(a || ""); }
 
-  // 截图压缩：最长边 1400，JPEG 0.75（手机截图几 MB → 200KB 左右）
-  function shrink(file) {
+  // 截图压缩：最长边 1400，JPEG 0.75（手机截图几 MB → 200KB 左右）。rawMax：原图原样交时最多多长（工单 1.45e6、后台回复图 6.9e5：比服务器的上限 1.5e6 / 7e5 小一点）
+  function shrink(file, rawMax) { return shrinkImg(file, 1400, 0.75, typeof rawMax === "number" && rawMax > 1000 ? rawMax : 1.45e6); }
+  // ⚠️ 2026-11-30 查到：工单 #451 #546 #563 收到的截图都是一张纯白图（高正好 1400、JPEG 0.75，安卓 WebView 压出来的）——
+  //   图片尺寸读出来了，画到画布上却什么也没画上，只剩白底（客户看缩略图也是白的，不容易发现）。
+  //   现在画完先看一眼：纯白就换条路子再画（createImageBitmap 直接解原文件 → 等解码完再画小一点）；
+  //   还是白的、原图解得开又不太大，就原样交原图（客服在电脑上看得到）；都不行就请客户重截一张，不再把白图交上去。
+  //   预言家领奖截图（oracle.js）、周报截图（weekly.js）是同一段代码的副本，三处一起改
+  function shrinkImg(file, side, q, rawMax) {
+    function paint(src, w, h, s) { // 画到白底画布上压成 JPEG；画出来一片纯白（没画上）就返回 ""
+      var k = Math.min(1, s / Math.max(w, h)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+      try { // 缩成 40×80 看一眼：每个点都是纯白 = 没画上
+        var t = document.createElement("canvas"); t.width = 40; t.height = 80;
+        var tg = t.getContext("2d"); tg.drawImage(c, 0, 0, 40, 80);
+        var d = tg.getImageData(0, 0, 40, 80).data, i = 0;
+        while (i < d.length && d[i] > 249 && d[i + 1] > 249 && d[i + 2] > 249 && d[i + 3] > 249) i += 4;
+        if (i >= d.length) return "";
+      } catch (e) { /* 看不了就当画上了（和以前一样） */ }
+      var u = c.toDataURL("image/jpeg", q);
+      return /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length > 200 ? u : ""; // 画布太大时会给 "data:,"
+    }
+    function safe(f) { try { return f() || ""; } catch (e) { return ""; } }
     return new Promise(function (ok, bad) {
       var r = new FileReader();
       r.onload = function () {
-        var im = new Image();
+        var raw = r.result, im = new Image(), broke = false;
         im.onload = function () {
-          var k = Math.min(1, 1400 / Math.max(im.width, im.height)), c = document.createElement("canvas");
-          c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-          var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-          ok(c.toDataURL("image/jpeg", 0.75));
+          var u = safe(function () { return paint(im, im.width, im.height, side); });
+          if (u) return ok(u);
+          (window.createImageBitmap ? createImageBitmap(file) : Promise.reject(0))
+            .then(function (b) { var v = safe(function () { return paint(b, b.width, b.height, side); }); try { b.close(); } catch (e) { /* 旧浏览器没有 close */ } return v; }, function () { return ""; })
+            .then(function (v) {
+              return v || (im.decode ? im.decode() : Promise.resolve()).then(function () { return safe(function () { return paint(im, im.naturalWidth, im.naturalHeight, Math.min(side, 1000)); }); }, function () { broke = true; return ""; });
+            })
+            .then(function (v) {
+              if (v) return ok(v);
+              if (!broke && /^data:image\/(jpeg|png|webp);base64,/.test(raw) && raw.length <= rawMax) return ok(raw); // 解得开、只是画不上：原图原样交
+              var e = new Error("这张截图没读出来（变成了一张白图），请重新截一张图再选；还不行就换一张"); e.blank = 1; bad(e);
+            }, function () { bad(new Error("这张图片打不开，请换一张")); });
         };
-        im.onerror = bad; im.src = r.result;
+        im.onerror = function () { bad(new Error("这张图片打不开，请换一张")); };
+        im.src = raw;
       };
-      r.onerror = bad; r.readAsDataURL(file);
+      r.onerror = function () { bad(new Error("这张图片读不出来，请换一张")); };
+      r.readAsDataURL(file);
     });
   }
   function addFiles(files) {
@@ -32,12 +63,31 @@
     if (!fs.length) return;
     var room = 4 - imgs.length;
     if (room <= 0) return say("截图最多 4 张");
-    Promise.all(fs.slice(0, room).map(shrink)).then(function (r) { imgs = imgs.concat(r); thumbs(); say(""); }, function () { say("这张图片读不出来，请换一张"); });
+    // 一张一张接住：一张读不出来，别的照常加上（2026-11-30 审查：以前一张失败整批都丢、也不说是哪张）
+    var list = fs.slice(0, room);
+    Promise.all(list.map(function (f) { return shrink(f).then(function (u) { return { u: u }; }, function (e) { return { e: e }; }); })).then(function (rs) {
+      var good = rs.filter(function (x) { return x.u; }).map(function (x) { return x.u; }), bad = rs.filter(function (x) { return !x.u; });
+      if (good.length) { imgs = imgs.concat(good); thumbs(); }
+      if (!bad.length) return say("");
+      if (rs.length === 1) return say(bad[0].e && bad[0].e.blank ? bad[0].e.message : "这张图片读不出来，请换一张");
+      say(good.length ? "有 " + bad.length + " 张截图没读出来（变成了白图或打不开），没加上；请把这几张重新截一张再选，其余的已经加上了" : "选的 " + bad.length + " 张截图都没读出来（变成了白图或打不开），请重新截图再选；还不行就换几张");
+    });
   }
   // ✏️ 图片标注画板：画圈 / 箭头 / 随手画，红色粗线，可撤销；完成后替换原图（白居易原则：手指一划就行，不用学）
+  // ⚠️ 2026-11-30 审查：在「画不上图」的安卓 WebView 上（见 shrinkImg），画板也画不上底图——以前会把透明画布压成一张黑图（带红圈）
+  //   换掉客户刚救回来的原图。现在打开前先试画一下：画不上就不开画板、原图不动；画板底下先铺白；没画任何东西点完成，原图不重压；
+  //   交出去的图最长边 1400（原图原样交过来的可能更大），压出来不对或太大就保留原图
+  function drawable(img) {
+    var t = document.createElement("canvas"), g, d, i; t.width = 40; t.height = 80; g = t.getContext("2d");
+    try { g.drawImage(img, 0, 0, 40, 80); } catch (e) { return false; }
+    try { d = g.getImageData(0, 0, 40, 80).data; } catch (e) { return true; } // 读不了像素就照旧打开（和以前一样）
+    for (i = 3; i < d.length; i += 4) if (d[i] > 0) return true; // 截图不透明：画上了就有不透明的点
+    return false;
+  }
   function markImg(src, done) {
     var im = new Image();
     im.onload = function () {
+      if (!drawable(im)) return say("这张图在这台手机上没法标注，不标注也能照常提交，客服看得到原图");
       var ov = document.createElement("div"); ov.className = "fb-mk";
       ov.innerHTML = '<div class="fb-mkbar"><button type="button" data-t="circle" class="on">⭕ 画圈</button><button type="button" data-t="arrow">➡️ 箭头</button><button type="button" data-t="pen">✏️ 随手画</button><button type="button" id="fb-mkundo">↩️ 撤销</button></div>' +
         '<div class="fb-mkc"><canvas id="fb-mkcv"></canvas></div>' +
@@ -48,7 +98,7 @@
       cv.width = W; cv.height = H;
       var lw = Math.max(4, Math.round(Math.max(W, H) / 180));
       function draw() {
-        cx.clearRect(0, 0, W, H); cx.drawImage(im, 0, 0);
+        cx.clearRect(0, 0, W, H); cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H); cx.drawImage(im, 0, 0);
         cx.strokeStyle = "#ff2d2d"; cx.lineWidth = lw; cx.lineCap = "round"; cx.lineJoin = "round"; cx.shadowColor = "rgba(0,0,0,.35)"; cx.shadowBlur = 2;
         shapes.concat(cur ? [cur] : []).forEach(function (sh) {
           cx.beginPath();
@@ -68,7 +118,17 @@
       document.getElementById("fb-mkundo").onclick = function () { shapes.pop(); draw(); };
       function close() { ov.remove(); document.body.style.overflow = ""; }
       document.getElementById("fb-mkx").onclick = close;
-      document.getElementById("fb-mkok").onclick = function () { cur = null; draw(); var u = cv.toDataURL("image/jpeg", 0.8); close(); done(u); };
+      document.getElementById("fb-mkok").onclick = function () {
+        cur = null;
+        if (!shapes.length) return close(); // 什么也没画：原图不动
+        draw();
+        var k = Math.min(1, 1400 / Math.max(W, H)), o = document.createElement("canvas"), og, u = "";
+        o.width = Math.max(1, Math.round(W * k)); o.height = Math.max(1, Math.round(H * k));
+        try { og = o.getContext("2d"); og.fillStyle = "#fff"; og.fillRect(0, 0, o.width, o.height); og.drawImage(cv, 0, 0, o.width, o.height); u = o.toDataURL("image/jpeg", 0.8); } catch (e) { u = ""; }
+        close();
+        if (!/^data:image\/(jpeg|png|webp);base64,/.test(u) || u.length < 200 || u.length > 1.45e6) return say("标注后的图片交不上，已保留原图；不标注也能照常提交");
+        done(u);
+      };
       draw();
     };
     im.src = src;
@@ -85,7 +145,7 @@
   function page(rid) {
     if (/feedback\/admin\/stats/.test(location.hash)) { location.replace("#/partner"); return; } // 旧数据面板网址已发给合伙人：不用先登工单后台，直接换成合伙人面板
     if (/feedback\/admin/.test(location.hash)) return admin(rid);
-    imgs = [];
+    imgs = []; mineDeep = 1; liveEl().textContent = ""; findLater = 0; mFocus = 0; mineA = ""; mineWant = ""; mineSeq++; findSeq++; // 上一次进这一页留下的状态清干净
     var prefill = ""; try { prefill = sessionStorage.getItem("fb:prefill") || ""; sessionStorage.removeItem("fb:prefill"); } catch (e) {} // 错误弹窗「报给客服」带过来的内容
     A.app.innerHTML = '<section class="card fb"><div class="card-head"><h2>📮 问题反馈</h2><span class="muted">提交后生成工单，客服挨个处理</span></div>' +
       '<p class="fb-lead">遇到问题？按下面 3 步填好，<b>一次说清楚</b>，处理最快 👇</p>' +
@@ -106,7 +166,8 @@
       '<button type="button" class="nm-go fb-go" id="fb-go">✅ 提交反馈</button><p class="fb-st" id="fb-st"></p>' +
       '<div class="fb-dbx"><p>🔔 <b>客服回复第一时间通知你</b>：关注 DeBox 机器人并发送你的钱包地址，工单处理好了机器人会<b>私信</b>你，不用一直刷页面。</p><div id="dbx-slot"></div></div>' +
       '<p class="muted fb-safe">🔒 我们<b>绝不会</b>向你要私钥、助记词或密码；任何人找你要，都是骗子。</p></section>' +
-      '<section class="card"><div class="card-head"><h2>🧾 我的反馈进度</h2><span class="muted">按钱包地址查</span></div><div id="fb-mine"><p class="muted">填好钱包地址后，这里显示你提交过的反馈和客服回复</p></div></section>';
+      '<section class="card"><div class="card-head"><h2>🧾 我的反馈进度</h2><span class="muted">按钱包地址查</span></div>' + findForm("fb-mf", "输入你的工单号，如 402", "在我的工单里按工单号找", true) + '<div id="fb-mmsg"></div><div id="fb-mfound"></div><div id="fb-mine"><p class="muted">填好钱包地址后，这里显示你提交过的反馈和客服回复</p></div></section>';
+    var mf = document.getElementById("fb-mf"); if (mf) mf.onsubmit = function (e) { e.preventDefault(); mineFind(); };
     if (prefill) { var pf = document.getElementById("fb-x"); if (pf) { pf.value = prefill; pf.focus(); pf.setSelectionRange(pf.value.length, pf.value.length); } }
     if (A.otcKit && A.otcKit.deboxCard) A.otcKit.deboxCard(rid, { title: "绑定 DeBox 机器人，客服回复秒通知", on: "已绑定：工单处理好、客服回复了，机器人会私信你；OTC 成交也会通知你" });
     var inp = document.getElementById("fb-a");
@@ -165,18 +226,27 @@
       var a = inp.value.trim().toLowerCase(), x = document.getElementById("fb-x").value.trim();
       if (!isAddr(a)) { inp.focus(); return say("请填正确的钱包地址（0x 开头，42 位）"); }
       if (x.length < 2 && !imgs.length && !vid) return say("请写一下遇到的问题，或者贴一张截图 / 选一个视频");
+      var nosigOk = urgPriv === a && !fbSig(a);
+      if (nosigOk && !confirm(NOSIG_ASK)) return;
       go.disabled = true; say("提交中…");
-      var uc = document.getElementById("fb-urgc"), urg = !!(uc && uc.checked && !document.getElementById("fb-urg").hidden), sg = urg ? fbSig() : null;
+      var uc = document.getElementById("fb-urgc"), urg = !!(uc && uc.checked && !document.getElementById("fb-urg").hidden), sg = fbSig(a) || (urg ? fbSig() : null); // 这台设备签过名的正是这个地址：一律带上签名，后台据此认「本人提交的」（站长 / 产品优化员的地址没签名的不算，见后台 nosig）
       var okMsg = function (id, extra) { return "✅ 提交成功！工单号 #" + id + (j0.urg ? "（🚨 已加急，排在后台最上面）" : "") + (extra || "") + "。回复会比较慢，请耐心等：技术人员正忙着优化每一个客户的问题。进度在下面「我的反馈进度」里看"; }, j0 = {};
       var body = { a: a, txt: x || (vid ? "（见视频）" : ""), imgs: imgs, v: vid ? 1 : 0 };
-      if (urg) { body.urg = 1; if (sg) { body.pa = sg.a; body.pts = sg.ts; body.psig = sg.sig; } }
-      fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
+      if (urg) body.urg = 1;
+      if (sg) { body.pa = sg.a; body.pts = sg.ts; body.psig = sg.sig; }
+      if (nosigOk) body.nosigOk = 1; // 上面问过、点了「确定」：照样提交（不算本人提交的）
+      var send = function () { fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })
         .then(function (r) { return r.json(); }).then(function (j) {
+          if (j.error && j.sign && !body.nosigOk) { // 站长 / 产品优化员的地址、服务器认不出这个钱包的签名：当场问，不叫人刷新（刷新会丢掉写好的内容）
+            urgPriv = a; urgCheck(); // 顺手把上面的「✍️ 签名」按钮叫出来
+            if (confirm(NOSIG_ASK)) { body.nosigOk = 1; say("提交中…"); return send(); }
+            go.disabled = false; return say("先用这个钱包签个名再提交：点上面的「✍️ 签名」，或者到 📬 收件箱登录一次（免费）。你写的内容都还在，签好再点「提交反馈」");
+          }
           if (j.error) { go.disabled = false; return say(j.error); }
           j0 = j; if (uc) uc.checked = false;
           imgs = []; thumbs(); document.getElementById("fb-x").value = "";
           var v = vid; vid = null; vShow();
-          if (!v) { go.disabled = false; say(okMsg(j.id), true); mine(a); return; }
+          if (!v) { go.disabled = false; say(okMsg(j.id), true); mineAgain(a); return; }
           /* 站长 2026-11-19「怎么方便客户怎么来」：视频切成 8MB 一段一段传（最多 100MB）。每段失败自动重试 3 次；还不行就停在那一段，给一个「接着传」按钮，不用从头再来 */
           var PART = 8 * 1024 * 1024, n = Math.max(1, Math.ceil(v.size / PART)), mb = Math.max(1, Math.round(v.size / 1048576));
           var sendFrom = function (i, tries) {
@@ -197,31 +267,33 @@
           };
           var run = function (from) {
             go.disabled = true;
-            return sendFrom(from, 0).then(function () { go.disabled = false; say(okMsg(j.id, "，视频也传好了"), true); mine(a); }, function (e) {
+            return sendFrom(from, 0).then(function () { go.disabled = false; say(okMsg(j.id, "，视频也传好了"), true); mineAgain(a); }, function (e) {
               go.disabled = false;
-              if (e && e.final) { say("工单 #" + j.id + " 已提交，但视频没传上去：" + e.message + "。文字和截图我们已经收到"); mine(a); return; }
+              if (e && e.final) { say("工单 #" + j.id + " 已提交，但视频没传上去：" + e.message + "。文字和截图我们已经收到"); mineAgain(a); return; }
               var at = e && e.at != null ? e.at : from, s = document.getElementById("fb-st");
               say("工单 #" + j.id + " 已提交，文字和截图我们已经收到。视频传到 " + Math.round(at / n * 100) + "% 时网络断了。");
               if (s) { var b = document.createElement("button"); b.type = "button"; b.className = "ghost fb-vgo"; b.textContent = "🔁 接着传（不用从头再来）"; b.onclick = function () { run(at); }; s.appendChild(b); }
-              mine(a);
+              mineAgain(a);
             });
           };
           return run(0);
-        }, function () { go.disabled = false; say("网络不好，请再点一次"); });
+        }, function () { go.disabled = false; say("网络不好，请再点一次"); }); };
+      send();
     };
   }
   // 🔒 私密工单：把「收件箱登录」的钱包签名带上（站长钱包能看全部；发单人能看自己的）。a 给了就只在签名正是这个地址时才带
-  function fbSig(a) { try { var x = JSON.parse(localStorage.getItem("ibAuth") || "null"); if (x && x.a && x.ts && x.sig && (!a || x.a === a)) return x; } catch (e) {} return null; }
+  function fbSig(a) { try { var x = JSON.parse(localStorage.getItem("ibAuth") || "null"); if (x && x.a && x.ts && x.sig && Date.now() - x.ts < 29 * 86400e3 && (!a || x.a === a)) return x; } catch (e) {} return null; } // 签名过了 29 天就不用了（和收件箱一样；服务器 30 天后也不认）
   function fbPq(a) { var x = fbSig(a); return x ? "&pa=" + x.a + "&pts=" + x.ts + "&psig=" + x.sig : ""; }
   // 🚨 加急（站长 2026-11-27，工单 #504）：提交时可以勾「加急」，后台排最上面。只给站长 / 产品优化员：
   // 这台设备在收件箱签过名、签名的钱包是站长 / 产品优化员 → 显示开关；填的是站长 / 产品优化员的地址但还没签名 → 提示先签名；普通客户什么都不显示
-  var urgSeq = 0;
+  var urgSeq = 0, urgPriv = "", NOSIG_ASK = "这是站长 / 产品优化员的钱包地址，这台设备还没用它签名（或者签名过期了）。\n不签名提交的工单不算你本人提交的：后台不标「我」，你自己也删不掉。\n\n点「取消」，先用这个钱包签个名（上面的「✍️ 签名」，或者到 📬 收件箱登录一次，免费）；点「确定」，照样提交。"; // urgPriv：服务器说这个地址是站长 / 产品优化员的
   function urgCheck() {
     var box = document.getElementById("fb-urg"), inp = document.getElementById("fb-a"); if (!box || !inp) return;
     var a = inp.value.trim().toLowerCase(), my = ++urgSeq;
     fetch("/api/feedback?urgok=1&a=" + (isAddr(a) ? a : "") + fbPq()).then(function (r) { return r.json(); }).then(function (j) {
       if (my !== urgSeq || !document.getElementById("fb-urg")) return; // 地址又改了 / 已离开这一页
       var was = document.getElementById("fb-urgc"), on = !!(was && was.checked);
+      urgPriv = j.priv ? a : "";
       if (j.can) {
         box.innerHTML = '<label class="fb-urgl"><input type="checkbox" id="fb-urgc"' + (on ? " checked" : "") + '><span><b>🚨 加急</b><small>有急事才勾：这张工单在后台排到最上面，并马上私信通知。只有站长 / 产品优化员能看到这个选项</small></span></label>';
       } else if (j.sign) {
@@ -232,25 +304,129 @@
       box.hidden = false;
     }, function () {});
   }
-  function mine(a) {
-    var box = document.getElementById("fb-mine"); if (!box) return;
-    fetch("/api/feedback?mine=" + a + fbPq(a)).then(function (r) { return r.json(); }).then(function (j) {
-      if (j.lock) { box.innerHTML = '<p class="muted">🔒 这个地址的工单只有本人能看。先到 <a href="#/inbox">📬 收件箱</a> 用钱包登录一次（签名免费），再回到这里。</p>'; return; }
-      var l = j.list || [], seen = 0; try { seen = Number(localStorage.getItem("fb:seen:" + a) || 0); } catch (e) {}
-      // 客户看进度：像聊天一样——左边我说的，右边客服回的；状态大字；新回复高亮
-      box.innerHTML = l.length ? l.map(function (t) {
-        var s = ST[t.st] || ST["new"], fresh = t.note && t.up > seen;
+  /* 🔎🗑 站长 2026-11-28（方案 A）：「我的反馈进度」能按工单号找自己的工单（老的、列表里没有的也行，别人的编号一律说没有）；
+     站长 / 产品优化员签过名的话，每张工单多一个「删除」（只能删自己的，后台按签名认人；删了是放进回收站，能撤销 / 恢复） */
+  var mArm = {}, mineA = "", mineWant = "", mineDeep = 0, findLater = 0, mineSeen = 0, mineSeq = 0, findSeq = 0, mFocus = 0; // mineWant：最后一次要看的地址（列表可能还在读）；mineDeep：#/feedback/<编号> 进来时，第一次画出那张才滚过去 // mFocus：撤销 / 恢复以后，焦点要放回哪一张 // mineA：下面列表是哪个地址的；mineSeq / findSeq：读列表、查找的请求序号，晚到的旧结果不画
+  function mthread(t, a, seen, del) {
+        var nosigMe = del && !!t.nosig; del = del && !t.nosig; // 填的是这个地址、提交时却没签名的（可能是别人冒填的）：不算本人提交的，不给删，写明原因
+        var s = ST[t.st] || ST["new"], fresh = t.note && t.up > seen, more = t.st !== "done" || t.note;
         return '<div class="fb-th' + (fresh ? " fresh" : "") + '" id="fb-t' + t.id + '"><div class="fb-thh"><span class="fb-tag" style="background:' + s[1] + '">' + (t.st === "done" ? "✅ " : t.st === "doing" ? "⏳ " : "📮 ") + s[0] + '</span>' + (t.urg ? '<span class="fb-tag" style="background:#dc2626">🚨 加急</span>' : "") + '<b>工单 #' + t.id + '</b><small class="muted">' + tm(t.t) + "</small>" + (fresh ? '<i class="fb-new">新回复</i>' : "") + "</div>" +
           '<div class="fb-bub me"><small>我</small>' + esc(t.txt || "（截图 " + t.n + " 张）") + (t.n ? '<div class="fb-ims">' + Array.apply(null, Array(t.n)).map(function (_, i) { var u = "/api/feedback?mimg=" + t.id + ":" + i + "&a=" + a + fbPq(a); return '<a href="' + u + '" target="_blank"><img loading="lazy" src="' + u + '" alt="我的截图"></a>'; }).join("") + "</div>" : "") + "</div>" + // 站长 2026-11-08：显示客户自己当初的截图
           (t.bot && !t.note ? '<div class="fb-bub bot"><small>🤖 机器人初步答复</small>' + esc(t.bot) + '<em>人工客服会再确认</em></div>' : "") +
           (t.note ? '<div class="fb-bub cs"><small>💬 客服' + (t.up ? " · " + tm(t.up) : "") + "</small>" + esc(t.note) + (t.rn ? '<div class="fb-ims">' + Array.apply(null, Array(t.rn)).map(function (_, i) { var u = "/api/feedback?rimg=" + t.id + ":" + i + "&a=" + a + fbPq(a); return '<a href="' + u + '" target="_blank"><img loading="lazy" src="' + u + '"></a>'; }).join("") + "</div>" : "") + "</div>" : '<div class="fb-wait">客服还没回复，会按轻重缓急处理；回复了这里会亮起来，页面右下角也会提醒</div>') +
-          (t.st !== "done" || t.note ? '<div class="fb-thf"><button type="button" class="link fb-more" data-id="' + t.id + '">补充说明 / 追问</button></div>' : "") + "</div>";
-      }).join("") : '<p class="muted">这个地址还没有提交过反馈</p>';
+          (more || del || nosigMe ? '<div class="fb-thf">' + (more ? '<button type="button" class="link fb-more" data-id="' + t.id + '">补充说明 / 追问</button>' : "") + (del ? '<span class="fb-delslot" data-mdel="' + t.id + '"></span>' : "") + (nosigMe ? '<small class="fb-nosig">提交时没有这个钱包的签名，不算你本人提交的，删不了；要处理请找站长</small>' : "") + "</div>" : "") + "</div>";
+  }
+  function mine(a) {
+    var box = document.getElementById("fb-mine"); if (!box) return;
+    mineWant = a; // 最后一次要看的地址：撤销 / 恢复 / 查找回来时，地址已经换了就不再动列表
+    var my = ++mineSeq, wipe = function () { findSeq++; ["fb-mmsg", "fb-mfound"].forEach(function (k) { var x = document.getElementById(k); if (x) x.innerHTML = ""; }); }; // 清掉查找结果，还没回来的查找也作废
+    if (a !== mineA) wipe(); // 换了地址：上一个地址的查找结果马上清掉（以前要等列表读回来，锁住的地址干脆不清）
+    fetch("/api/feedback?mine=" + a + fbPq(a)).then(function (r) { return r.json(); }).then(function (j) {
+      if (my !== mineSeq || !document.getElementById("fb-mine")) return; // 后面又换过地址 / 已经离开这一页
+      var mf = document.getElementById("fb-mf");
+      if (j.lock) { mineA = ""; mineDel = false; findLater = 0; mFocus = 0; wipe(); if (mf) mf.hidden = true; box.innerHTML = '<p class="muted">🔒 这个地址的工单只有本人能看。先到 <a href="#/inbox">📬 收件箱</a> 用钱包登录一次（签名免费），再回到这里。</p>'; return; }
+      var l = j.list || [], seen = 0; try { seen = Number(localStorage.getItem("fb:seen:" + a) || 0); } catch (e) {}
+      if (a !== mineA) wipe(); // 换了地址：列表回来时再清一次（换地址到列表回来之间查找的结果，属于上一个地址）
+      mineA = a; mineSeen = seen; mineDel = !!j.del;
+      if (mf) mf.hidden = !(l.length || mineDel); // 站长 / 产品优化员（能删的）一直有查找框：最近 20 张全删了，也要能按编号把删掉的找回来
+      var fd = document.getElementById("fb-mfound"), mm = document.getElementById("fb-mmsg"), dup = fd ? l.filter(function (t) { return fd.querySelector('[id="fb-t' + t.id + '"]'); })[0] : null, moved = !!(dup && fd.querySelector("[data-done]"));
+      if (dup) { fd.innerHTML = ""; if (mm) mm.innerHTML = moved ? '<p class="fb-msg">✅ #' + dup.id + " 已恢复，在下面列表里</p>" : ""; } // 查找出来的那张现在列表里也有了：查找区清掉，一张不出现两次；刚恢复的，说一声它挪到哪了
+      // 客户看进度：像聊天一样——左边我说的，右边客服回的；状态大字；新回复高亮
+      box.innerHTML = l.length ? l.map(function (t) { return mthread(t, a, seen, mineDel); }).join("") + '<p class="fb-note300">这里只列你最近 20 张工单，更早的用上面的框按工单号找</p>' : '<p class="muted">' + (mineDel ? "这里没有要显示的工单：删掉的在回收站里，更早的不列在这里，都可以用上面的框按工单号找回来" : "这个地址还没有提交过反馈") + "</p>";
       try { var mx = Math.max.apply(null, [0].concat(l.map(function (t) { return t.up || 0; }))); if (mx) localStorage.setItem("fb:seen:" + a, String(mx)); } catch (e) {}
       var pill = document.getElementById("fb-pill"); if (pill) pill.remove();
-      box.querySelectorAll(".fb-more").forEach(function (b) { b.onclick = function () { var x = document.getElementById("fb-x"); if (x) { x.value = "关于工单 #" + b.getAttribute("data-id") + "：" + x.value; x.focus(); x.scrollIntoView({ behavior: "smooth", block: "center" }); } }; });
-      var h = location.hash.match(/feedback\/(\d+)/); if (h) { var el = document.getElementById("fb-t" + h[1]); if (el) setTimeout(function () { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("fresh"); }, 200); }
-    }, function () {});
+      bindThreads(box);
+      if (moved) showMoved(dup.id); // 刚恢复的那张挪进了列表：闪一下；焦点丢了才跳过去、把焦点放到它的「删除」上
+      mFocus = 0; // 这次画完就清：没画到它就算了，免得以后不相干的重画把焦点拽过去
+      if (findLater) { findLater = 0; mineFind(); } // 换地址时输入的编号：列表读完了，马上帮他找
+      var h = location.hash.match(/feedback\/(\d+)/); if (h && mineDeep) { var el = document.getElementById("fb-t" + h[1]); if (el) { mineDeep = 0; setTimeout(function () { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.classList.add("fresh"); }, 200); } } // 从回复气泡（#/feedback/<编号>）进来：只在第一次画出那张时滚过去（以前每次重画列表都把人拉回去）
+    }, function () { // 读失败：换了地址的，旧地址的列表不能再挂着当新地址的；查找也别一直「正在读」
+      if (my !== mineSeq || !document.getElementById("fb-mine")) return;
+      var fl = findLater; mFocus = 0; findLater = 0;
+      if (a !== mineA) { // 换了地址读失败：旧地址的列表不能挂着冒充新地址的
+        mineA = ""; // mineWant 不清：还在路上的提交回来时（mineAgain）看得出地址换过了，不会去读旧地址
+        var mf3 = document.getElementById("fb-mf"); if (mf3) mf3.hidden = true;
+        var mm3 = document.getElementById("fb-mmsg"); if (mm3) mm3.innerHTML = "";
+        box.innerHTML = '<p class="muted">这个地址的工单没读出来，网络不好。 <button type="button" class="fb-lnk" id="fb-mretry">🔁 重新读取</button></p>';
+        var rt = document.getElementById("fb-mretry"); if (rt) rt.onclick = function () { mine(a); };
+      } else if (fl) mineFind(); // 同一个地址刷新失败：列表还是对的，答应的查找照样做
+    });
+  }
+  var mineDel = false;
+  function bindThreads(root) {
+    root.querySelectorAll(".fb-more").forEach(function (b) { b.onclick = function () { var x = document.getElementById("fb-x"); if (x) { x.value = "关于工单 #" + b.getAttribute("data-id") + "：" + x.value; x.focus(); x.scrollIntoView({ behavior: "smooth", block: "center" }); } }; });
+    root.querySelectorAll("[data-mdel]").forEach(function (sl) {
+      var id = Number(sl.getAttribute("data-mdel"));
+      wireArm('[data-mdel="' + id + '"]', mArm, id, function () { return delReqMine(mineA, id, false); }, function () { mineGone(id); });
+    });
+    if (mFocus) { var rf = root.querySelector('[data-mdel="' + mFocus + '"] .fb-deltxt'); if (rf) { mFocus = 0; if (focusLost()) try { rf.focus({ preventScroll: true }); } catch (e) {} } } // 撤销 / 恢复以后这一张画出来了：焦点已经丢了（撤销按钮被重画掉）才放回它的「删除」，用户在别处打字就不抢
+  }
+  function focusLost() { var e = document.activeElement; return !e || e === document.body || !document.documentElement.contains(e); }
+  function backTo(id) { live("#" + id + " 已恢复"); mFocus = id; }
+  function mineAgain(a) { if (!mineWant || a === mineWant) mine(a); } // 提交完刷新列表：这期间换了地址就不读旧地址的（不然新地址的列表被作废） // 等这一张下次画出来时再放焦点（见 bindThreads），不按时间算
+  function showMoved(id) {
+    var el = document.getElementById("fb-t" + id); if (!el) return;
+    if (focusLost()) { flashTk(el); var d0 = el.querySelector(".fb-deltxt"); if (d0) try { d0.focus({ preventScroll: true }); } catch (e) {} }
+    else { el.classList.remove("fb-flash"); void el.offsetWidth; el.classList.add("fb-flash"); } // 用户在别处（比如在写补充说明）：只闪一下，不滚动、不抢焦点
+  }
+  // 删掉以后：这一张收成一行「已删除 #编号 · 撤销」；撤销 = 从回收站拿回来
+  function mineGone(id) {
+    var el = document.getElementById("fb-t" + id); if (!el) return;
+    var a = mineA, inFd = !!el.closest("#fb-mfound"); // 删的是查找出来的那张（列表里没有它），还是列表里的
+    el.outerHTML = '<div class="fb-gone" id="fb-t' + id + '"><span>已删除 <b>#' + id + '</b></span><button type="button" class="fb-lnk" data-mundo="' + id + '" aria-label="撤销删除 #' + id + '">↩️ 撤销</button></div>';
+    var u = document.querySelector('[data-mundo="' + id + '"]'); if (!u) return;
+    try { u.focus(); } catch (e) {}
+    u.onclick = function () {
+      if (a !== mineA || a !== mineWant) return; // 已经换了地址（或者正在换）
+      u.disabled = true;
+      delReqMine(a, id, true).then(function (j) {
+        if (!j || !j.ok) { u.disabled = false; return A.errTip((j && j.error) || "没撤销成，请再点一次", u); }
+        if (a !== mineA || a !== mineWant) return; // 撤销的时候换了地址：不去读旧地址的列表（以前会把新地址的列表作废）
+        backTo(id);
+        if (inFd) mineShow(a, id, "已恢复"); else mine(a); // 查找出来的：原地画回来（以前撤销后这张就不见了）；列表里的：重画列表，查找结果不动
+      }, function () { u.disabled = false; A.errTip("网络不好，再点一次", u); });
+    };
+  }
+  // 按工单号找自己的工单：在列表里就闪一下；不在就问服务器（只回这个地址自己的，别人的编号一律「没有找到」）
+  function mineFind() {
+    var a = mineA, q = document.getElementById("fb-mfq"), msg = document.getElementById("fb-mmsg"), fd = document.getElementById("fb-mfound");
+    if (!a || !q || !msg || !fd) return;
+    if (mineWant !== mineA) { findLater = 1; msg.innerHTML = '<p class="fb-msg">正在读这个地址的工单，读完马上帮你找</p>'; return; } // 刚换了地址、列表还没回来：用上一个地址去查会查错
+    var id = idOf(q.value); findSeq++; msg.innerHTML = ""; fd.innerHTML = ""; // findSeq++：上一次还没回来的查找作废
+    if (!id) { msg.innerHTML = '<p class="fb-msg no">工单号是数字，如 402</p>'; return; }
+    var el = document.getElementById("fb-t" + id);
+    if (el) { // 就在下面列表里：跳过去闪一下（不用「新回复」那个高亮，那个不会消失，看着像有新回复）
+      flashTk(el);
+      if (el.classList.contains("fb-gone")) msg.innerHTML = '<p class="fb-msg">#' + id + " 刚删除：点它右边的「撤销」就能拿回来</p>";
+      return;
+    }
+    mineShow(a, id);
+  }
+  // 查找区里画出这一张（不在列表里的老工单、回收站里的）。done：刚做完什么（「已恢复」），写在上面
+  function mineShow(a, id, done) {
+    var q = document.getElementById("fb-mfq"), msg = document.getElementById("fb-mmsg"), fd = document.getElementById("fb-mfound"); if (!msg || !fd) return;
+    var my = ++findSeq, clear = function () { findSeq++; msg.innerHTML = ""; fd.innerHTML = ""; if (q) { q.value = ""; try { q.focus(); } catch (e) {} } };
+    msg.innerHTML = '<p class="fb-msg">查找中…</p>';
+    fetch("/api/feedback?mine=" + a + "&tk=" + id + fbPq(a)).then(function (r) { return r.json(); }).then(function (j) {
+      if (my !== findSeq || a !== mineA || a !== mineWant) return; // 查的时候又查了别的号 / 换了地址：这个结果不要了
+      var t = j.list && j.list[0], inList = t && t.st !== "del" && document.querySelector('#fb-mine [id="fb-t' + id + '"]');
+      msg.innerHTML = ""; fd.innerHTML = "";
+      if (inList) { // 查找结果回来时列表里已经有这一张（列表先读回来了）：不再画第二份，闪一下列表里那张
+        if (done) { msg.innerHTML = '<p class="fb-msg">✅ #' + id + " 已恢复，在下面列表里</p>"; showMoved(id); } else flashTk(inList);
+        return;
+      }
+      if (!t) { msg.innerHTML = '<p class="fb-msg no">没有找到你的 #' + id + (j.sign ? '。更早的工单要先到 <a href="#/inbox">📬 收件箱</a> 用这个钱包签个名（免费），才能按工单号找' : "") + ' <button type="button" class="fb-lnk" data-mclear="1">清除</button></p>'; } // sign：没签名，只能找最近 20 张
+      else if (t.st === "del") {
+        fd.innerHTML = '<div class="fb-gone"><span>你的 <b>#' + id + '</b> 已删除，在回收站里</span>' + (j.del ? '<button type="button" class="fb-lnk" data-mrestore="1">恢复</button>' : "") + '<button type="button" class="fb-lnk" data-mclear="1">清除</button></div>';
+        var rb = fd.querySelector("[data-mrestore]");
+        if (rb) rb.onclick = function () { rb.disabled = true; delReqMine(a, id, true).then(function (j2) { if (!j2 || !j2.ok) { rb.disabled = false; return A.errTip((j2 && j2.error) || "没恢复成，请再点一次", rb); } if (a === mineA && a === mineWant) { backTo(id); mineShow(a, id, "已恢复"); } }, function () { rb.disabled = false; A.errTip("网络不好，再点一次", rb); }); }; // 恢复以后原地画出这张（以前清空了，看不出成没成）
+      } else {
+        fd.innerHTML = '<div class="fb-found-h"' + (done ? ' data-done="1"' : "") + '><span>' + (done ? "✅ <b>#" + id + "</b> " + done : "找到你的 <b>#" + id + "</b>") + '</span><button type="button" class="fb-lnk" data-mclear="1">清除</button></div>' + mthread(t, a, mineSeen, !!j.del);
+        bindThreads(fd); mFocus = 0;
+        if (done) mine(a); // 恢复了：下面的列表也重新读（这张要是在最近 20 张里，会挪进列表，见 mine 里的 dup）
+      }
+      [msg, fd].forEach(function (x) { var c = x.querySelector("[data-mclear]"); if (c) c.onclick = clear; });
+    }, function () { if (my === findSeq && a === mineA && a === mineWant) msg.innerHTML = '<p class="fb-msg no">网络不好，再点一次「查找」</p>'; });
   }
   // 全站：连过钱包的客户有新客服回复时，右下角弹一个漂亮的提醒气泡（60 秒查一次，看过就消失）
   var pillOff = false;
@@ -259,7 +435,13 @@
     A.wallets.silent().then(function (acc) {
       if (!acc) return; acc = String(acc).toLowerCase();
       var seen = 0; try { seen = Number(localStorage.getItem("fb:seen:" + acc) || 0); } catch (e) {}
-      return fetch("/api/feedback?mine=" + acc + fbPq(acc)).then(function (r) { return r.json(); }).then(function (j) {
+      if (document.getElementById("fb-pill") || pillOff) return;
+      // 先只问「最近一次客服回复是什么时候」（读一条），比我看过的新才去拿工单全文（站长 2026-11-27 省 KV 读取）
+      return fetch("/api/feedback?mine=" + acc + "&peek=1" + fbPq(acc)).then(function (r) { return r.json(); }).then(function (pk) {
+        if (!pk || !(Number(pk.up) > seen)) return;
+        return fetch("/api/feedback?mine=" + acc + fbPq(acc)).then(function (r) { return r.json(); });
+      }).then(function (j) {
+        if (!j) return;
         var fresh = (j.list || []).filter(function (t) { return t.note && t.up > seen; });
         if (!fresh.length || document.getElementById("fb-pill") || pillOff) return;
         var t = fresh[0], el = document.createElement("a"); el.id = "fb-pill"; el.className = "fb-pill"; el.href = "#/feedback/" + t.id;
@@ -306,7 +488,10 @@
       if (row) row.textContent = j.test && !j.test.ok ? "✅ 这台设备已登记，但测试通知没发出去（" + (j.test.status || j.test.err || "未知") + "），稍后再点一次试试" : "✅ 这台设备已开启站长提醒。刚发了一条测试通知，看看弹出来没有";
     }).catch(function (e) { fail(String((e && e.message) || e)); });
   }
-  var adTimer = null, adSeen = null, nagTimer = null, titleTimer = null, baseTitle = document.title;
+  var adTimer = null, adSeen = null, nagTimer = null, titleTimer = null, baseTitle = document.title, adVis = null, lastPend = 0;
+  /* 💰 省 KV 读取（站长 2026-11-27：Cloudflare 账单大头是 KV 读取）：工单后台列表每刷新一次要读 300 张工单。
+     页面切到后台（看别的标签 / 手机锁屏）就不刷新列表，切回来马上刷新一次；铃铛在后台改成每分钟查一次，新工单照样响、照样弹通知 */
+  document.addEventListener("visibilitychange", function () { if (!document.hidden && adVis) adVis(); });
   // 右上角铃铛：固定在页面右上角，显示待处理数；有 0/1 级没处理就按级别节奏响一声 + 标题闪烁 + 浏览器通知（站长开着这一页就够了，不用开新页）
   var NAG = { 0: 60e3, 1: 300e3, 2: 1800e3, 3: 6 * 3600e3 };
   function bellEl() {
@@ -320,9 +505,11 @@
   function bellGo(e) {
     if (!/feedback\/admin/.test(location.hash)) return; // 不在后台：照常跳过去
     e.preventDefault();
-    var find = function (tries) {
-      var id = lastP && lastP.top && lastP.top.id, el = (id && document.querySelector('.fb-tk[data-id="' + id + '"]')) || document.querySelector(".fb-tk[data-id]");
+    var top = lastP && lastP.top, id = top && top.id, tab = top && top.st === "doing" ? "doing" : "new"; // 最紧急那张在哪一栏（标了「处理中」的也算没处理完）
+    var find = function (tries) { // 等列表换好、找到最紧急的那一张；实在没有才退回第一张（以前列表还没换好，就闪了旧列表的第一张）
+      var el = id && document.querySelector('#fb-list .fb-tk[data-id="' + id + '"]:not(.fb-settled)');
       if (!el && tries > 0) return setTimeout(function () { find(tries - 1); }, 400);
+      if (!el) el = document.querySelector("#fb-list .fb-tk[data-id]:not(.fb-settled)");
       // 直接跳过去，不用「慢慢滚」的动画：上线后核对时，带动画的滚动有一次根本没动（页面没在画面上时浏览器会把动画停掉），老的钱包浏览器也不一定认
       var jump = function (x) { try { x.scrollIntoView({ block: "center" }); } catch (e2) { x.scrollIntoView(); } };
       if (!el) { el = document.getElementById("fb-seg"); if (el) jump(el); return; }
@@ -330,8 +517,11 @@
       el.classList.add("fb-flash"); setTimeout(function () { el.classList.remove("fb-flash"); }, 1800);
     };
     if (lastP && !lastP.n) { var b = document.getElementById("fb-bell"); if (b && A.errTip) A.errTip("现在没有待处理的工单", b); }
-    var seg = document.querySelector('#fb-seg button[data-s="new"]');
-    if (seg && seg.className.indexOf("on") < 0) { seg.click(); setTimeout(function () { find(8); }, 500); } else find(8);
+    var only = adOnly;
+    if (only) { adOnly = false; try { localStorage.setItem("fb:only", "0"); } catch (e2) { /* 存不上也照样关 */ } } // 开着「只看我提交的」：最紧急的那张多半不是自己的，先关掉，不然找不到它（不管开关这会儿画没画出来：单张页、数据栏也一样）
+    var seg = document.querySelector('#fb-seg button[data-s="' + tab + '"]');
+    if (!seg) { location.hash = "#/feedback/admin"; return setTimeout(function () { var s2 = tab !== "new" && document.querySelector('#fb-seg button[data-s="' + tab + '"]'); if (s2) { s2.click(); return setTimeout(function () { find(10); }, 500); } find(10); }, 600); } // 在单张页：先回到列表再找（以前在单张页点铃铛只会闪当前这张）
+    if (only || adQ || seg.className.indexOf("on") < 0) { seg.click(); setTimeout(function () { find(8); }, 500); } else find(8); // 正看着搜索结果也一样：回到「待处理」列表
   }
   function bellPaint(p) {
     lastP = p || null;
@@ -352,6 +542,8 @@
     }
   }
   function pendingPoll() {
+    if (document.hidden && Date.now() - lastPend < 55e3) return; // 页面在后台：一分钟查一次就够
+    lastPend = Date.now();
     fetch("/api/feedback?pending=1" + fbPq()).then(function (r) { return r.json(); }).then(function (p) { bellPaint(p); nag(p); }).catch(function () {});
   }
   function startNag() { clearInterval(nagTimer); pendingPoll(); nagTimer = setInterval(pendingPoll, 30000); }
@@ -360,22 +552,168 @@
   function beep() { try { var c = new (window.AudioContext || window.webkitAudioContext)(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.value = 0.08; o.start(); setTimeout(function () { o.stop(); c.close(); }, 250); } catch (e) {} }
   function api(q) { return fetch("/api/feedback?" + q + "&key=" + encodeURIComponent(key()) + fbPq()).then(function (r) { return r.json(); }); }
   function imgUrl(id, i) { return "/api/feedback?img=" + id + ":" + i + "&key=" + encodeURIComponent(key()) + fbPq(); }
+  /* 🔎🙋🗑 站长 2026-11-28（方案 A）：「去掉删除别的工单的功能，只让产品体验官快速识别自己的工单并删除自己的工单」，站长自己也一样。
+     · 认人：adMe = 这台设备签名的钱包（后台接口回的 me）。工单上的地址就是它 = 自己提交的：编号前一个小圆点、提交人写「我」、底下一个灰字「删除」。
+       别人的工单没有删除，只能「标为无效」。产品优化员自己的工单是私密的，站长亲自处理：他这里只能看、只能删（后台也不让他回复、改状态）。
+     · 删除：灰字「删除」→ 原位变成「保留」，旁边红色「确认删除 #编号」（连点两下只会点到「保留」；确认按钮出现后半秒内点它不算）；
+       8 秒不点自动收回（手指按着、焦点在上面时重新计时）。删了是放进回收站：10 分钟内原地点「撤销」，之后到「回收站」栏恢复。
+     · 后台每 20 秒刷新一次列表：正在确认删除时不刷新；刚删的工单刷新后挪到列表上方「刚删除的」里，照样能撤销
+     · 搜索框、点开引用的工单是另一处（见下面 5960f28 那段），编号搜索按方案 A：在列表里就闪一下，不在就把那一张放到列表位置 */
+  var adOwn = [], adArm = {}, adGoneAt = {}, adReload = null, adOnly = false, adLoadSeq = 0, adFocus = 0, adActAt = {}, adNextAt = 0; // adActAt：每张工单最近一次点处理 / 恢复的时间（防连点） // adMe / adBoss 在下面「引用的工单」那段声明；adLoadSeq：往列表位置画东西的请求序号，晚到的旧结果不画
+  try { adOnly = localStorage.getItem("fb:only") === "1"; } catch (e) { /* 读不到就是关 */ }
+  function liveEl() { var l = document.getElementById("fb-live"); if (!l) { l = document.createElement("p"); l.id = "fb-live"; l.className = "fb-sr"; l.setAttribute("aria-live", "polite"); document.body.appendChild(l); } return l; } // 整个网站一个、常驻在 body 上（页面重画不换掉它）
+  function live(msg) { var l = liveEl(); l.textContent = ""; setTimeout(function () { l.textContent = msg; }, 60); } // 写字前再找一次：单张页恢复以后整页重画，旧的播报区已经不在页面上了 // 读屏播报（页面上看不见）：删了、恢复了说一声
+  function idOf(v) { var m = String(v || "").match(/\d{1,7}/); return m ? Number(m[0]) : 0; }
+  function findForm(idp, ph, label, hide) { return '<form class="fb-find" id="' + idp + '" role="search"' + (hide ? " hidden" : "") + '><label class="pre" for="' + idp + 'q" aria-hidden="true">#</label><input id="' + idp + 'q" inputmode="numeric" enterkeyhint="search" autocomplete="off" placeholder="' + ph + '" aria-label="' + label + '"><button type="submit" class="ghost">查找</button></form>'; }
+  function flashTk(el) { if (!el) return; el.classList.remove("fb-flash"); void el.offsetWidth; el.classList.add("fb-flash"); try { el.scrollIntoView({ block: "center" }); } catch (e) { el.scrollIntoView(); } }
+  function postFb(body) { return fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }); }
+  function delReq(id, undo) { var sg = fbSig(), b = { key: key(), action: "del", id: id }; if (undo) b.undo = 1; if (sg) { b.pa = sg.a; b.pts = sg.ts; b.psig = sg.sig; } return postFb(b); }
+  function delReqMine(a, id, undo) { var sg = fbSig(a), b = { action: "del", id: id }; if (undo) b.undo = 1; if (sg) { b.pa = sg.a; b.pts = sg.ts; b.psig = sg.sig; } return postFb(b); }
+  function armHtml(arm, id) {
+    var a = arm[id];
+    if (!a) return '<button type="button" class="fb-deltxt" data-del="ask" aria-label="删除工单 #' + id + '">删除</button>';
+    return '<span class="fb-arm" role="group" aria-label="确认删除工单 #' + id + '"><button type="button" class="ghost" data-del="keep"' + (a.busy ? " disabled" : "") + ">保留</button>" +
+      '<button type="button" class="fb-delgo" data-del="go"' + (a.busy ? ' disabled aria-busy="true"' : "") + ">" + (a.busy ? "删除中…" : "确认删除 #" + id) + "</button>" +
+      (a.busy ? "" : "<small>8 秒不点就不删</small>") +
+      (a.err ? '<span class="fb-delerr" role="alert">' + esc(a.err) + (a.sign ? ' <a href="#/inbox">去 📬 收件箱签名</a>' : "") + "</span>" : "") + "</span>";
+  }
+  // sel：放删除按钮的那一小格（按选择器现找，列表重画了也找得到）；send() → 发删除请求；done() → 删成功以后
+  function wireArm(sel, arm, id, send, done) {
+    function tick() {
+      var a = arm[id]; if (!a || a.busy) return;
+      clearTimeout(a.tm);
+      a.tm = setTimeout(function () { if (arm[id] && !arm[id].busy) { var sl = document.querySelector(sel), had = !!(sl && sl.contains(document.activeElement)); delete arm[id]; paint(had ? "ask" : ""); } }, 8000); // 8 秒收回：焦点原来在这一格里的，放回新的「删除」上
+    }
+    function paint(focus) {
+      var slot = document.querySelector(sel); if (!slot) return;
+      slot.innerHTML = armHtml(arm, id);
+      slot.querySelectorAll("[data-del]").forEach(function (b) {
+        b.onclick = function () {
+          var k = b.getAttribute("data-del"), a = arm[id];
+          if (k === "ask") { arm[id] = { at: Date.now() }; tick(); return paint("keep"); }
+          if (k === "keep") { if (a) clearTimeout(a.tm); delete arm[id]; return paint("ask"); }
+          if (k === "go" && a && !a.busy) {
+            if (Date.now() - a.at < 500) return; // 确认按钮刚出来半秒内的点击不算（防连点）
+            clearTimeout(a.tm); a.busy = true; a.err = ""; paint();
+            send().then(function (j) {
+              if (j && j.ok) { delete arm[id]; live("已删除 #" + id + "，可以撤销"); return done(j); }
+              a.busy = false; a.err = (j && j.error) || "没删成，请再点一次"; a.sign = !!(j && j.sign); a.at = Date.now(); tick(); paint("keep");
+            }, function () { a.busy = false; a.err = "网络不好，没删成，请再点一次"; a.sign = false; a.at = Date.now(); tick(); paint("keep"); });
+          }
+        };
+      });
+      var g = slot.querySelector(".fb-arm");
+      if (g) { g.addEventListener("pointerdown", tick); g.addEventListener("focusin", tick); }
+      if (focus) { var f = slot.querySelector('[data-del="' + focus + '"]'); if (f) try { f.focus({ preventScroll: true }); } catch (e) {} } // 不滚动：手机上一滚，「确认删除」可能正好挪到手指下面
+    }
+    paint();
+  }
+  function goneHtml(id) { return '<div class="fb-gone" data-gone="' + id + '"><span>已删除 <b>#' + id + '</b></span><button type="button" class="fb-lnk" data-undo="' + id + '" aria-label="撤销删除 #' + id + '">↩️ 撤销</button></div>'; }
+  function wireUndo(id) {
+    document.querySelectorAll('[data-undo="' + id + '"]').forEach(function (b) {
+      b.onclick = function () {
+        b.disabled = true;
+        delReq(id, true).then(function (j) {
+          if (!j || !j.ok) { b.disabled = false; return A.errTip((j && j.error) || "没撤销成，请再点一次", b); }
+          delete adGoneAt[id]; adFocus = id; live("#" + id + " 已恢复"); paintGone(); // 重画以后焦点放回这一张（见 bindCards 最后）；「刚删除的」那一行先去掉
+          if (adReload) adReload(id); else b.closest(".fb-gone").remove();
+        }, function () { b.disabled = false; A.errTip("网络不好，再点一次", b); });
+      };
+    });
+  }
+  function adGone(id) {
+    adGoneAt[id] = Date.now();
+    document.querySelectorAll('.fb-tk[data-id="' + id + '"]').forEach(function (cd) { cd.outerHTML = goneHtml(id); });
+    wireUndo(id);
+    var u = document.querySelector('[data-undo="' + id + '"]'); if (u) try { u.focus(); } catch (e) {}
+  }
+  function paintGone() { // 刚删的（10 分钟内）：列表重画以后放在列表上方，照样能撤销（「回收站」栏里本来就列着它们，那一栏不重复放）
+    var g = document.getElementById("fb-gone"); if (!g) return;
+    var now = Date.now(), ids = Object.keys(adGoneAt).filter(function (k) { if (now - adGoneAt[k] > 600e3) { delete adGoneAt[k]; return false; } return adminSt !== "del"; });
+    g.innerHTML = ids.length ? '<p class="fb-gone-h">刚删除的，10 分钟内能撤销（之后到「回收站」恢复）</p>' + ids.map(goneHtml).join("") : "";
+    ids.forEach(wireUndo);
+  }
+  function settle(cd, s, back) { // 处理完的这张：原地换成同样大小的一行「✅ #编号 已…」，外框（边距、边框）不变，下面的卡片一张都不挪，等下次整张列表重画再去掉
+    var id = cd.getAttribute("data-id"), h = cd.offsetHeight;
+    var what = back ? "已恢复（放回「" + (ST[s] || ST["new"])[0] + "」）" : s === "done" ? "已处理" : s === "doing" ? "已标「处理中」" : s === "skip" ? "已标「无效」" : s === "new" ? "已放回「待处理」" : "已改好";
+    cd.style.boxSizing = "border-box"; cd.style.height = h + "px"; cd.style.overflow = "hidden";
+    cd.classList.add("fb-settled"); cd.innerHTML = '<p class="fb-settled-t">✅ #' + esc(id) + " " + what + "</p>";
+  }
+  function paintTools(toggle, n) {
+    var sw = document.getElementById("fb-only"); if (!sw) return;
+    sw.hidden = !adMe; sw.setAttribute("aria-pressed", adOnly && adMe ? "true" : "false");
+    sw.innerHTML = '<span class="trk" aria-hidden="true"></span>只看我提交的 ' + n; sw.onclick = toggle;
+  }
+  /* 站长 2026-11-28：
+     ①「把删除按钮去掉」②「只给站长审核人员留删自己工单的权利」→ 后台只在「自己提交的工单」上显示 🗑 删除
+        （这台设备在收件箱签名的钱包 = 工单上填的地址；后端 canDel 是同一条规矩，别人的工单只能标「无效」）
+     ③「加一个后台搜索工单的地方，客户第二次回复会引用前面的工单，我要看下前面的工单是什么」
+        → 上面加搜索框（编号 / 钱包地址 / 关键词）；工单里写的「#523」「关于工单 #523」能点开，直接在卡片里展开原工单和我们当时的回复 */
+  var adMe = "", adBoss = false, adQ = "", refCache = {}, refOpen = {};
+  var REF_RE = /(工单\s*#?\s*|#)(\d{1,7})/g;
+  function refsOf(t) { var out = [], m, re = new RegExp(REF_RE.source, "g"); while ((m = re.exec(t.txt || ""))) { var r = Number(m[2]); if (r > 0 && r < t.id && out.indexOf(r) < 0) out.push(r); } return out.slice(0, 3); } // 只认比这张早的编号，最多 3 个
+  function linkRefs(t) { // 先切开再转义：不在转义后的文字上找编号（免得把 &#39; 这类转义当成工单号）
+    var s = t.txt || "（只有截图）", out = "", at = 0, m, re = new RegExp(REF_RE.source, "g");
+    while ((m = re.exec(s))) { var n = Number(m[2]); if (!(n > 0 && n < t.id)) continue; out += esc(s.slice(at, m.index)) + '<a href="#/feedback/admin/' + n + '" class="fb-rl">' + esc(m[0]) + "</a>"; at = m.index + m[0].length; }
+    return out + esc(s.slice(at));
+  }
+  function refBox(t, r) { // 一条引用：没展开是个按钮；展开了是原工单（客户当时写的 + 我们 / 机器人怎么回的）
+    var x = refOpen[t.id + ":" + r] && refCache[r];
+    if (!x) return '<button type="button" class="ghost fb-refgo" data-ref="1">📎 看引用的工单 #' + r + "</button>";
+    if (x.none) return '<div class="fb-ref"><div class="fb-refh"><b>📎 工单 #' + r + '</b><span class="muted">没找到：可能是私密工单（要站长的钱包签名才能看），或者超过 180 天已经清掉了</span><button type="button" class="fb-lk" data-refx="1">收起</button></div></div>';
+    var s = ST[x.st] || ST["new"];
+    return '<div class="fb-ref"><div class="fb-refh"><b>📎 引用的工单 #' + r + '</b><small class="muted">' + tm(x.t) + '</small><span class="fb-tag" style="background:' + s[1] + '">' + s[0] + '</span><a href="#/feedback/admin/' + r + '">打开 →</a><button type="button" class="fb-lk" data-refx="1">收起</button></div>' +
+      (x.a && x.a !== t.a ? '<p class="fb-refw">⚠️ 不是同一个钱包提交的（那张是 ' + esc(x.a.slice(0, 6) + "…" + x.a.slice(-4)) + "）</p>" : "") +
+      '<div class="fb-bub me"><small>客户当时写的</small>' + esc(x.txt || "（只有截图）") + (x.n ? "\n（附了 " + x.n + " 张截图，点「打开」看）" : "") + "</div>" +
+      (x.note ? '<div class="fb-bub cs"><small>💬 我们的回复' + (x.up ? " · " + tm(x.up) : "") + "</small>" + esc(x.note) + "</div>"
+        : x.bot ? '<div class="fb-bub bot"><small>🤖 机器人初步答复（人工还没回）</small>' + esc(x.bot) + "</div>" : '<p class="muted">这张还没有回复</p>') + "</div>";
+  }
+  function openRef(slot, tt, r, show) {
+    var k = tt.id + ":" + r, draw = function () { slot.innerHTML = refBox(tt, r); bindRefs(slot); };
+    if (!show) { delete refOpen[k]; return draw(); }
+    refOpen[k] = 1;
+    if (refCache[r]) return draw();
+    slot.innerHTML = '<p class="muted">读取工单 #' + r + "…</p>";
+    api("tk=" + r).then(function (j) { refCache[r] = j && j.t ? j.t : { none: 1 }; draw(); }, function () { delete refOpen[k]; draw(); A.errTip && A.errTip("网络不好，再点一次", slot); });
+  }
+  function bindRefs(root) {
+    root.querySelectorAll("[data-ref],[data-refx]").forEach(function (b) {
+      b.onclick = function () {
+        var cd = b.closest(".fb-tk"), slot = b.closest("[data-refslot]"); if (!cd || !slot) return;
+        openRef(slot, { id: Number(cd.getAttribute("data-id")), a: cd.getAttribute("data-a") }, Number(slot.getAttribute("data-refslot")), b.hasAttribute("data-ref"));
+      };
+    });
+  }
   function card(t, one) {
     var ims = ""; for (var i = 0; i < t.n; i++) ims += '<a href="' + imgUrl(t.id, i) + '" target="_blank"><img loading="lazy" src="' + imgUrl(t.id, i) + '"></a>';
     if (t.v) ims += '<a class="fb-vbtn" href="/api/feedback?vid=' + t.id + "&key=" + encodeURIComponent(key()) + fbPq() + '" target="_blank" rel="noopener">▶ 看客户的视频' + (t.vs ? "（" + Math.max(1, Math.round(t.vs / 1048576)) + " MB）" : "") + "</a>"; // 站长 2026-11-17：客户随工单传的录屏，新开一页播放
-    var s = ST[t.st] || ST["new"], tr = t.tri, lv = tr ? LV[tr.lv] : null;
-    return '<div class="fb-tk lv' + (tr ? tr.lv : 2) + (t.vip ? " fb-vip" : "") + (t.urg ? " fb-urgk" : "") + '" data-id="' + t.id + '" data-st="' + t.st + '"><div class="fb-tkh"><b>#' + t.id + '</b> <small class="muted">' + tm(t.t) + '</small> ' + (t.urg ? '<span class="fb-tag fb-urgt" style="background:#dc2626">🚨 加急</span> ' : "") + (t.vip ? '<span class="fb-tag" style="background:#b45309">⭐ ' + esc(t.vip) + ' · 站长亲审</span> ' : "") + '<span class="fb-tag" style="background:' + s[1] + '">' + s[0] + "</span>" + (lv ? '<span class="fb-tag" style="background:' + lv[1] + '">' + lv[0] + (tr.dup > 1 ? " · " + tr.dup + " 人同问" : "") + "</span>" : '<span class="fb-tag" style="background:#9ca3af">分诊中</span>') +
-      (one ? "" : ' <a href="#/feedback/admin/' + t.id + '">打开处理 →</a>') + "</div>" +
-      '<div class="fb-addr"><span class="mono">' + t.a + '</span> <button type="button" class="ghost" data-cp="' + t.a + '">复制</button> <a href="#/scan/' + t.a + '" target="_blank" rel="noopener">📒 看他的账本 ↗</a></div>' +
+    var s = ST[t.st] || ST["new"], tr = t.tri, lv = tr ? LV[tr.lv] : null, refs = refsOf(t);
+    var myA = !!adMe && t.a === adMe, own = myA && !t.nosig, ro = myA && !adBoss && (!!t.vip || !!t.nosig); // own：真是自己提交的（填的是自己的地址、提交时也签了名；nosig 的可能是别人冒填的，不算） // ro：产品优化员自己提交的私密工单，站长亲审——自己这里只能删 / 恢复，不能回复、改状态（后端同一条规矩）
+    var delBtn = own && t.st !== "del" ? '<span class="fb-delslot" data-delslot="' + t.id + '"></span>' : ""; // 只有自己提交的才有删除：灰字「删除」→ 原位「保留 / 确认删除 #编号」（方案 A，见 wireArm）
+    var gone = t.st === "del", back = ST[t.st0] && t.st0 !== "del" ? t.st0 : "", act; // gone：在回收站里；back：删之前在哪一栏
+    if (ro) act = !own ? "" : gone ? '<button type="button" class="ghost" data-set="undo">↩️ 恢复（放回「' + ST[back || "new"][0] + '」）</button>' : delBtn;
+    else if (gone) act = '<button type="button" class="nm-go" data-set="' + (back || "done") + '">↩️ 恢复（放回「' + ST[back || "done"][0] + '」）</button>'; // 回收站里的只给「恢复」，恢复了才能回复、改状态（以前还摆着「确认已处理并回复」：点了说已发给客户，回复其实没存上）
+    else act = '<button type="button" class="nm-go" data-set="done">✅ 确认已处理并回复</button><button type="button" class="ghost" data-set="doing">先标处理中</button><button type="button" class="ghost" data-set="save">只保存回复</button>' + (t.urg ? '<button type="button" class="ghost" data-unurg="1">取消加急</button>' : "") +
+      (t.st === "skip" ? '<button type="button" class="ghost" data-set="new">恢复为待处理</button>' : '<button type="button" class="ghost" data-set="skip">标为无效</button>') + delBtn;
+    return '<div class="fb-tk lv' + (tr ? tr.lv : 2) + (t.vip ? " fb-vip" : "") + (t.urg ? " fb-urgk" : "") + '" data-id="' + t.id + '" data-a="' + esc(t.a) + '" data-st="' + t.st + '"><div class="fb-tkh">' + (own ? '<i class="fb-own-dot" title="你提交的"></i>' : "") + '<b>#' + t.id + '</b> <small class="muted">' + tm(t.t) + '</small> ' + (t.urg ? '<span class="fb-tag fb-urgt" style="background:#dc2626">🚨 加急</span> ' : "") + (t.vip ? '<span class="fb-tag" style="background:#b45309">⭐ ' + esc(t.vip) + ' · 站长亲审</span> ' : "") + '<span class="fb-tag fb-stt" style="background:' + s[1] + '">' + s[0] + "</span>" + (lv ? '<span class="fb-tag" style="background:' + lv[1] + '">' + lv[0] + (tr.dup > 1 ? " · " + tr.dup + " 人同问" : "") + "</span>" : '<span class="fb-tag" style="background:#9ca3af">分诊中</span>') +
+      (one ? "" : ' <a href="#/feedback/admin/' + t.id + '">' + (ro ? "打开看看 →" : "打开处理 →") + "</a>") + "</div>" +
+      (own ? '<div class="fb-addr">提交人 <b class="fb-me">我</b> <span class="mono muted">' + t.a + "</span></div>"
+        : '<div class="fb-addr"><span class="mono">' + t.a + '</span> <button type="button" class="ghost" data-cp="' + t.a + '">复制</button> <a href="#/scan/' + t.a + '" target="_blank" rel="noopener">📒 看他的账本 ↗</a>' + (t.nosig ? ' <small class="fb-nosig">' + (myA ? "⚠️ 填的是你的地址，但提交时没有签名，可能不是你本人提交的" : "⚠️ 提交时没有这个钱包的签名，可能是别人冒填的地址") + "</small>" : "") + "</div>") +
       (tr ? '<p class="fb-tri muted">🤖 ' + esc(tr.topic || "") + (tr.why ? " · " + esc(tr.why) : "") + "</p>" : "") +
-      '<p class="fb-txt">' + esc(t.txt || "（只有截图）") + "</p>" + (ims ? '<div class="fb-ims">' + ims + "</div>" : "") + (t.bot ? '<p class="fb-reply fb-bot">🤖 机器人已初步答复：' + esc(t.bot) + "</p>" : "") +
-      '<textarea rows="' + (one ? 4 : 2) + '" placeholder="回复客户（客户在反馈页面能看到；绑定了 DeBox 的还会收到私信）">' + esc(t.note || "") + "</textarea>" +
+      '<p class="fb-txt">' + linkRefs(t) + "</p>" + (refs.length ? '<div class="fb-refs">' + refs.map(function (r) { return '<div data-refslot="' + r + '">' + refBox(t, r) + "</div>"; }).join("") + "</div>" : "") +
+      (ims ? '<div class="fb-ims">' + ims + "</div>" : "") + (t.bot ? '<p class="fb-reply fb-bot">🤖 机器人已初步答复：' + esc(t.bot) + "</p>" : "") +
+      (ro || gone ? (t.note ? '<p class="fb-reply">💬 ' + (ro ? "站长回复：" : "之前的回复：") + esc(t.note) + "</p>" : "") + '<p class="fb-ownro">' + (!ro ? "这张在回收站里：先恢复，才能回复或改状态。" : !own ? "站长亲自处理：你这里只能看，不能回复、改状态，也不能删。" : gone ? "这张是你提交的，在回收站里。站长亲自处理：你这里只能恢复，不能回复或改状态。" : "这张是你提交的，站长亲自处理。你只能删除，不能回复或改状态。") + "</p>"
+        : '<textarea rows="' + (one ? 4 : 2) + '" placeholder="回复客户（客户在反馈页面能看到；绑定了 DeBox 的还会收到私信）">' + esc(t.note || "") + "</textarea>" +
       '<div class="fb-rim"><label class="fb-rimpick">🖼️ 附图给客户<input type="file" accept="image/*" multiple hidden data-rfile></label><span class="muted">最多 4 张。截完图直接在回复框里粘贴（Ctrl / ⌘ + V）就行，也可以把图拖进来</span><div class="fb-ims fb-rimth" data-rth></div>' +
-      (t.rn ? '<div class="fb-ims">' + Array.apply(null, Array(t.rn)).map(function (_, i) { return '<a href="' + imgUrl(t.id, "r" + i) + '" target="_blank"><img loading="lazy" src="' + imgUrl(t.id, "r" + i) + '" title="上次回复附的图"></a>'; }).join("") + "</div>" : "") + "</div>" +
-      '<div class="fb-act"><button type="button" class="nm-go" data-set="done">✅ 确认已处理并回复</button><button type="button" class="ghost" data-set="doing">先标处理中</button><button type="button" class="ghost" data-set="save">只保存回复</button>' + (t.urg ? '<button type="button" class="ghost" data-unurg="1">取消加急</button>' : "") + (t.st === "del" ? '<button type="button" class="ghost" data-set="' + (ST[t.st0] && t.st0 !== "del" ? t.st0 : "done") + '">↩️ 恢复（放回「' + (ST[t.st0] && t.st0 !== "del" ? ST[t.st0][0] : "已解决") + '」）</button>'
-        : (t.st === "skip" ? '<button type="button" class="ghost" data-set="new">恢复为待处理</button>' : '<button type="button" class="ghost" data-set="skip">标为无效</button>') + '<button type="button" class="ghost fb-del" data-set="del">🗑 删除</button>') + "</div></div>";
+      (t.rn ? '<div class="fb-ims">' + Array.apply(null, Array(t.rn)).map(function (_, i) { return '<a href="' + imgUrl(t.id, "r" + i) + '" target="_blank"><img loading="lazy" src="' + imgUrl(t.id, "r" + i) + '" title="上次回复附的图"></a>'; }).join("") + "</div>" : "") + "</div>") +
+      (act ? '<div class="fb-act">' + act + "</div>" : "") + "</div>";
   }
   function bindCards(box, after) {
+    bindRefs(box);
+    box.querySelectorAll("[data-delslot]").forEach(function (sl) {
+      var id = Number(sl.getAttribute("data-delslot"));
+      wireArm('[data-delslot="' + id + '"]', adArm, id, function () { return delReq(id, false); }, function () { adGone(id); });
+    });
     box.querySelectorAll("[data-cp]").forEach(function (b) { b.onclick = function () { navigator.clipboard && navigator.clipboard.writeText(b.getAttribute("data-cp")); b.textContent = "已复制"; }; });
     // 回复附图：每张卡自己一组，选图后缩略图可删，发送时一起带上
     box.querySelectorAll("[data-rfile]").forEach(function (f) {
@@ -384,7 +722,11 @@
       function add(list) {
         var room = 4 - cd._rimgs.length, fs = list.slice(0, Math.max(0, room));
         if (!fs.length) return A.errTip("最多 4 张", f);
-        Promise.all(fs.map(shrink)).then(function (r) { cd._rimgs = cd._rimgs.concat(r); draw(); }, function () { A.errTip("这张图片读不出来，请换一张", f); });
+        Promise.all(fs.map(function (x) { return shrink(x, 6.9e5).then(function (u) { return { u: u }; }, function (e) { return { e: e }; }); })).then(function (rs) { // 一张一张接住，和客户那边一样
+          var good = rs.filter(function (x) { return x.u; }).map(function (x) { return x.u; }), bad = rs.filter(function (x) { return !x.u; });
+          if (good.length) { cd._rimgs = cd._rimgs.concat(good); draw(); }
+          if (bad.length) A.errTip(rs.length === 1 ? (bad[0].e && bad[0].e.blank ? bad[0].e.message : "这张图片读不出来，请换一张") : "有 " + bad.length + " 张图片读不出来，没加上，请换一张", f);
+        });
       }
       f.onchange = function () { var fs = Array.prototype.slice.call(f.files || []); f.value = ""; add(fs); };
       // 站长 2026-11-16：电脑上截完图直接在这张工单的回复框里粘贴（Ctrl / ⌘ + V）就附上，不用先存到桌面再选文件；把图拖进这张卡也行
@@ -403,37 +745,43 @@
     // 🚨 取消加急：只动加急，不动回复内容和状态
     box.querySelectorAll("[data-unurg]").forEach(function (b) {
       b.onclick = function () {
-        var cd = b.closest(".fb-tk"), body = { key: key(), action: "set", id: Number(cd.getAttribute("data-id")), urg: 0 }, sg = fbSig();
+        var cd = b.closest(".fb-tk"), tid = Number(cd.getAttribute("data-id")), body = { key: key(), action: "set", id: tid, urg: 0 }, sg = fbSig();
+        if (adActAt[tid] && Date.now() - adActAt[tid] < 1500) { if (A.errTip) A.errTip("刚处理过这张，稍等一下再点", b); return; }
         if (sg) { body.pa = sg.a; body.pts = sg.ts; body.psig = sg.sig; }
-        b.disabled = true;
+        adActAt[tid] = Date.now(); b.disabled = true;
         fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (j2) {
           b.disabled = false;
-          if (j2.error) return A.errTip(j2.error, b);
-          cd.classList.remove("fb-urgk"); var tg = cd.querySelector(".fb-urgt"); if (tg) tg.remove(); b.remove();
-        }, function () { b.disabled = false; A.errTip("网络不好，再点一次", b); });
+          if (j2.error) { delete adActAt[tid]; return A.errTip(j2.error, b); }
+          adActAt[tid] = Date.now(); // 界面要变了：从这一刻再续 1.5 秒
+          cd.classList.remove("fb-urgk"); var tg = cd.querySelector(".fb-urgt"); if (tg) tg.style.visibility = "hidden"; // 标签不拿掉：拿掉了标题会重排，整张卡上下挪
+          b.disabled = true; b.removeAttribute("data-unurg"); b.textContent = "已取消加急"; // 按钮原地变灰，不拿掉：后面的「标为无效」就不会挪到手指下面
+        }, function () { b.disabled = false; delete adActAt[tid]; A.errTip("网络不好，再点一次", b); });
       };
     });
     box.querySelectorAll("[data-set]").forEach(function (b) {
       b.onclick = function () {
-        var cd = b.closest(".fb-tk"), s = b.getAttribute("data-set"), note = cd.querySelector("textarea").value.trim(), body = { key: key(), action: "set", id: Number(cd.getAttribute("data-id")), note: note }, sg = fbSig();
+        var cd = b.closest(".fb-tk"), s = b.getAttribute("data-set"), ta = cd.querySelector("textarea"), note = ta ? ta.value.trim() : "", body = { key: key(), action: "set", id: Number(cd.getAttribute("data-id")), note: note }, sg = fbSig();
+        var tid = body.id; // 防连点：同一张 1.5 秒内只认第一下（从第一下点击算起，重画出来时再续一次）。手机上第二下会落在重画出的同一个按钮上：客户收到两遍「已处理」、恢复的单被错标「已解决」
+        if (s !== "save" && adActAt[tid] && Date.now() - adActAt[tid] < 1500) { if (A.errTip) A.errTip("刚处理过这张，稍等一下再点", b); return; }
+        if (s === "undo") body = { key: key(), action: "del", id: body.id, undo: 1 }; // 自己提交的私密工单从回收站拿回来：走「删除 / 恢复自己的」那条接口
         if (sg) { body.pa = sg.a; body.pts = sg.ts; body.psig = sg.sig; }
-        if (cd._rimgs && cd._rimgs.length) body.rimgs = cd._rimgs;
-        if (s === "del") { // 删除：不用系统弹窗（有的钱包 App 不弹）。点第一次变成「再点一次确认」，3 秒不点就恢复
-          if (!b._sure) { b._sure = true; b.textContent = "再点一次确认删除"; setTimeout(function () { b._sure = false; b.textContent = "🗑 删除"; }, 3000); return; }
-          delete body.note; delete body.rimgs; // 只挪进回收站，不动回复内容
-        }
-        if (cd.getAttribute("data-st") === "del" && s !== "del") { delete body.note; delete body.rimgs; } // 从回收站恢复：原样放回去
-        if (s === "done" && !note && !confirm("还没写回复，确定直接标「已解决」吗？")) return;
-        if (s !== "save") body.st = s;
+        if (cd._rimgs && cd._rimgs.length && s !== "undo") body.rimgs = cd._rimgs;
+        var back = cd.getAttribute("data-st") === "del"; // 从回收站恢复：原样放回去（不带回复、不再通知客户）
+        if (back) { delete body.note; delete body.rimgs; }
+        if (s === "done" && !back && !note && !confirm("还没写回复，确定直接标「已解决」吗？")) return;
+        if (s !== "save" && s !== "undo") body.st = s;
+        if (s !== "save") adActAt[tid] = Date.now();
         b.disabled = true;
         fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(function (r) { return r.json(); }).then(function (j2) {
           b.disabled = false;
-          if (j2.error) return A.errTip(j2.error, b);
+          if (j2.error) { delete adActAt[tid]; return A.errTip(j2.error, b); } // 没成：不挡他马上重试
           if (s === "save") { b.textContent = "已保存 ✓"; return; }
-          after(cd, s);
-        }, function () { b.disabled = false; A.errTip("网络不好，再点一次", b); });
+          if (back) { delete adGoneAt[body.id]; paintGone(); live("#" + body.id + " 已恢复"); } // 恢复了：上方「刚删除的」里那一行也去掉
+          after(cd, s, back);
+        }, function () { b.disabled = false; delete adActAt[tid]; A.errTip("网络不好，再点一次", b); });
       };
     });
+    if (adFocus) { var c1 = box.querySelector('.fb-tk[data-id="' + adFocus + '"]'); adFocus = 0; if (c1 && focusLost()) { var rf = c1.querySelector(".fb-deltxt"); if (!rf) { c1.setAttribute("tabindex", "-1"); rf = c1; } try { rf.focus({ preventScroll: true }); } catch (e) {} } } // 撤销以后：焦点放回恢复回来的那张的「删除」（不然掉到页面最上面）
   }
   function login(rid, msg) {
     A.app.innerHTML = '<section class="card fb-login"><h2>📮 工单后台</h2><p class="muted">输入后台口令，只存在这台设备上，以后打开直接进。</p>' +
@@ -489,21 +837,64 @@
   }
   var adminSt = "";
   function admin(rid, st) {
-    clearInterval(adTimer);
+    clearInterval(adTimer); liveEl().textContent = ""; // 换页：读屏播报区里上一页的话清掉
     if (!key()) return login(rid);
     var m = location.hash.match(/feedback\/admin\/(\d+)/);
     if (m) return one(rid, Number(m[1]));
     if (/feedback\/admin\/stats/.test(location.hash)) { location.replace("#/partner"); return; } // 旧的数据面板网址已发给合伙人：直接换成合伙人面板（#/partner，用同一个口令也能进）
-    st = st || "new"; adminSt = st;
-    A.app.innerHTML = '<section class="card"><div class="card-head"><h2>📮 工单后台<span id="fb-nw"></span></h2><span>' + ("Notification" in window && Notification.permission !== "granted" ? '<button type="button" class="ghost" id="fb-notify">开启桌面通知</button> ' : "") + '<button type="button" class="ghost" id="fb-out">退出</button></span></div>' +
-      '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb' + (st === "stats" ? "" : " on") + '" data-s="new">📮 工单</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>' +
+    st = st || "new"; adminSt = st; adQ = ""; refCache = {}; // 换栏 / 重新进来：清掉上次的搜索；引用的老工单重新读（可能有了新回复）
+    A.app.innerHTML ='<section class="card"><div class="card-head"><h2>📮 工单后台<span id="fb-nw"></span></h2><span>' + ("Notification" in window && Notification.permission !== "granted" ? '<button type="button" class="ghost" id="fb-notify">开启桌面通知</button> ' : "") + '<button type="button" class="ghost" id="fb-out">退出</button></span></div>' +
+      '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb' + (st === "stats" ? "" : " on") + '" data-s="new">📮 工单</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>' +
       '<div id="fb-says-tip"></div>' + pushRow() + // 站长 2026-11-25：「中奖待认证」那一大块挡着看工单，挪到工单列表下面（见这一行末尾的 fb-says）
-      '<p class="muted">🚨 站长 / 产品优化员提交时勾了「加急」的排最上面。AI 已分诊：🚨 资金安全 › 🔴 交易故障 / 多人同问 › 🟠 功能问题 › 🟢 咨询建议，按这个顺序排；无效的自动归到「无效」栏。每 20 秒刷新，有新工单响一声。</p><div class="seg" id="fb-seg">' + ["new", "doing", "done", "skip", "del"].map(function (s2) { return '<button type="button" data-s="' + s2 + '"' + (s2 === st ? ' class="on"' : "") + ">" + ST[s2][0] + "</button>"; }).join("") + '<button type="button" data-s="err"' + (st === "err" ? ' class="on"' : "") + '>🐞 程序报错</button><button type="button" data-s="chat">💬 咨询</button><button type="button" data-s="kb">📚 知识</button><button type="button" data-s="stats"' + (st === "stats" ? ' class="on"' : "") + '>📊 数据</button></div><div id="fb-list"><p class="muted">读取中…</p></div><div id="fb-says"></div></section>';
+      '<p class="muted">🚨 站长 / 产品优化员提交时勾了「加急」的排最上面。AI 已分诊：🚨 资金安全 › 🔴 交易故障 / 多人同问 › 🟠 功能问题 › 🟢 咨询建议，按这个顺序排；无效的自动归到「无效」栏。每 20 秒刷新，有新工单响一声。</p>' +
+      '<div class="fb-row fb-q"><input id="fb-q" type="search" placeholder="搜工单：编号 / 钱包地址 / 关键词" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="nm-go" id="fb-qgo">🔍 搜</button><button type="button" class="ghost fb-switch" id="fb-only" aria-pressed="false" hidden></button></div><div class="seg" id="fb-seg">' + ["new", "doing", "done", "skip", "del"].map(function (s2) { return '<button type="button" data-s="' + s2 + '"' + (s2 === st ? ' class="on"' : "") + ">" + ST[s2][0] + "</button>"; }).join("") + '<button type="button" data-s="err"' + (st === "err" ? ' class="on"' : "") + '>🐞 程序报错</button><button type="button" data-s="chat">💬 咨询</button><button type="button" data-s="kb">📚 知识</button><button type="button" data-s="stats"' + (st === "stats" ? ' class="on"' : "") + '>📊 数据</button></div><div id="fb-gone"></div><div id="fb-list"><p class="muted">读取中…</p></div><div id="fb-says"></div></section>';
     document.querySelectorAll("#fb-seg button").forEach(function (b) { b.onclick = function () { admin(rid, b.getAttribute("data-s")); }; });
     document.querySelectorAll(".ad-nb").forEach(function (b) { b.onclick = function (e) { e.preventDefault(); location.hash = b.getAttribute("href"); admin(rid, b.getAttribute("data-s")); }; });
     document.getElementById("fb-out").onclick = function () { try { localStorage.removeItem("fbKey"); } catch (e) {} admin(rid); };
     var nb = document.getElementById("fb-notify"); if (nb) nb.onclick = function () { Notification.requestPermission().then(function () { admin(rid, st); }); };
     var pb = document.getElementById("fb-push"); if (pb) pb.onclick = function () { ownerPush(pb); };
+    // 🔎 搜工单：填编号 → 直接打开那一张（列表里翻不到的老工单也行，后端按编号直接读）；
+    //   填钱包地址 / 关键词 → 在最近 300 张里找（只有编号有直接读的接口，别的只能翻列表）。搜索结果显示着的时候，20 秒自动刷新先停
+    function qHead(msg) { return '<div class="fb-qh"><span>🔎 ' + msg + '</span><button type="button" class="fb-lk" data-qx="1">✕ 清除搜索</button></div>'; }
+    function bindQ(box) { var x = box.querySelector("[data-qx]"); if (x) x.onclick = function () { var qi = document.getElementById("fb-q"); if (qi) qi.value = ""; adQ = ""; load(true); }; }
+    function search() { var qi = document.getElementById("fb-q"); if (qi) find(qi.value.trim()); }
+    function find(q, done) { // done：刚对搜到的那张做了什么（「已恢复」「已处理」…），结果上面写一句
+      var box = document.getElementById("fb-list"); if (!box) return;
+      var n = q.replace(/^(工单\s*)?#?\s*/, ""), num = /^\d{1,7}$/.test(n);
+      if (!q) { adQ = ""; return load(true); }
+      var inl = num && !adQ && !done && document.querySelector('#fb-list .fb-tk[data-id="' + n + '"]:not(.fb-settled)');
+      if (inl) return flashTk(inl); // 列表正显示着、这张就在里面：闪一下那张（方案 A）
+      adQ = q.toLowerCase();
+      var my = ++adLoadSeq, w = adQ, isA = /^0x[0-9a-f]{3,40}$/.test(w), again = function (what) { find(q, what); };
+      adReload = function (uid) { again(num && uid === Number(n) ? "已恢复" : ""); }; // 搜索显示着时撤销：重搜一遍（撤销的正是搜的那张才写「已恢复」）
+      if (num) {
+        box.innerHTML = '<p class="muted">找工单 #' + n + "…</p>";
+        return api("tk=" + n).then(function (j) {
+          if (my !== adLoadSeq || !document.getElementById("fb-list")) return; // 搜索已经清掉 / 换了词 / 离开了这一页
+          if (j && j.error) { try { localStorage.removeItem("fbKey"); } catch (e) {} return login(rid, "口令失效或不对，请重新输入"); }
+          if (j && j.t) {
+            adMe = j.me || ""; adBoss = !!j.boss;
+            box.innerHTML = qHead((done ? "✅ #" + n + " " + done + " · 现在在「" : "找到 #" + n + "，在「") + (ST[j.t.st] || ST["new"])[0] + "」栏") + card(j.t, false);
+            bindQ(box); bindCards(box, function (cd, s, back) { if (back) adFocus = Number(n); again(back ? "已恢复" : s === "done" ? "已处理" : "已改好"); }); // 处理、恢复以后重新读这一张：状态、按钮跟着变（以前这张直接不见了）
+            var c0 = box.querySelector(".fb-tk"); if (done) adActAt[Number(n)] = Date.now(); else flashTk(c0); return; // 刚处理完重读的：不再居中（按钮会挪到手指下面），0.8 秒内不收点击
+          }
+          box.innerHTML = qHead("没有找到工单 #" + n + (j && j.seq ? "（现在最新的是 #" + j.seq + "）" : "") + "。私密工单要站长的钱包签过名才看得到；超过 180 天的已经清掉了");
+          bindQ(box);
+        }, function () { if (my !== adLoadSeq) return; box.innerHTML = qHead("读取失败，网络不好，再搜一次"); bindQ(box); });
+      }
+      box.innerHTML = '<p class="muted">搜索中…</p>';
+      api("list=1").then(function (j) {
+        if (my !== adLoadSeq || !document.getElementById("fb-list")) return; // 搜索已经清掉 / 换了词 / 离开了这一页
+        if (j.error) { try { localStorage.removeItem("fbKey"); } catch (e) {} return login(rid, "口令失效或不对，请重新输入"); }
+        adMe = j.me || ""; adBoss = !!j.boss;
+        var l = (j.list || []).filter(function (t) { return isA ? String(t.a).indexOf(w) >= 0 : [t.txt, t.note, t.bot, t.tri && t.tri.topic, t.a].join(" ").toLowerCase().indexOf(w) >= 0; }).sort(function (x, y) { return y.id - x.id; });
+        box.innerHTML = qHead("「" + esc(q) + "」找到 " + l.length + " 张" + (l.length > 50 ? "，只显示最新 50 张" : "") + " · 只搜最近 300 张，更早的请按编号搜") + l.slice(0, 50).map(function (t) { return card(t, false); }).join("");
+        bindQ(box); bindCards(box, settle);
+      }, function () { if (my !== adLoadSeq) return; box.innerHTML = qHead("读取失败，网络不好，再搜一次"); bindQ(box); });
+    }
+    var qgo = document.getElementById("fb-qgo"), qin = document.getElementById("fb-q");
+    if (qgo) qgo.onclick = search;
+    if (qin) qin.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); search(); } };
     // 📣 预言家中奖待认证（站长 2026-11-14）：中奖人交了 DeBox 宣告帖 → 这里点「通过」→ 机器人才发奖
     function says() {
       var sb = document.getElementById("fb-says"); if (!sb) return;
@@ -577,16 +968,21 @@
     function load(first) {
       var box = document.getElementById("fb-list"); if (!box) return clearInterval(adTimer);
       if (!first && box.querySelector("textarea:focus")) return; // 正在写回复：不刷新
+      if (!first && document.hidden) return; // 页面在后台：不刷新（切回来马上刷新，见 adVis）
+      if (!first && adQ) return; // 正在看搜索结果：不刷新（不然 20 秒后搜索结果被列表盖掉）
+      if (!first && Object.keys(adArm).length) return; // 正在确认删除：先不刷新（刷新会把「保留 / 确认删除」冲掉）
+      var my = ++adLoadSeq, sentAt = Date.now(); // 所有栏共用一个请求序号：换栏 / 又刷新以后，晚到的旧结果一律不画（以前晚到的列表会改掉数据栏的高亮、开关）
       if (st === "stats") { // 📊 站长数据面板：成交、域名、装机、访问、收入、钱包
         if (!first) return; // 不用 20 秒刷新
         fetch("/api/admin-stats?key=" + encodeURIComponent(key())).then(function (r) { return r.json(); }).then(function (j) {
+          if (my !== adLoadSeq) return;
           if (j.error && /口令/.test(j.error)) { try { localStorage.removeItem("fbKey"); } catch (e) {} return login(rid, "口令失效或不对，请重新输入"); }
           if (j.error) { box.innerHTML = '<p class="nm-bad">' + esc(j.error) + "</p>"; return; }
           (document.getElementById("fb-seg") || {}).innerHTML = /* 已离开工单页时不报错 */ ["new", "doing", "done", "skip", "del"].map(function (s) { return '<button type="button" data-s="' + s + '">' + ST[s][0] + "</button>"; }).join("") + '<button type="button" data-s="err">🐞 程序报错</button><button type="button" data-s="chat">💬 咨询</button><button type="button" data-s="kb">📚 知识</button><button type="button" data-s="stats" class="on">📊 数据</button>';
           document.querySelectorAll("#fb-seg button").forEach(function (b) { b.onclick = function () { admin(rid, b.getAttribute("data-s")); }; });
           try { box.innerHTML = statsHtml(j); } catch (e) { box.innerHTML = '<p class="nm-bad">面板渲染出错：' + esc(e.message) + "</p>"; }
 
-        }).catch(function (e) { box.innerHTML = '<p class="nm-bad">数据读取失败：' + esc(e.message || e) + '，<a href="#/feedback/admin/stats" onclick="location.reload()">点这里重试</a></p>'; });
+        }).catch(function (e) { if (my !== adLoadSeq) return; box.innerHTML = '<p class="nm-bad">数据读取失败：' + esc(e.message || e) + '，<a href="#/feedback/admin/stats" onclick="location.reload()">点这里重试</a></p>'; });
         box.innerHTML = '<p class="muted">读取中…</p>';
         return;
       }
@@ -604,13 +1000,14 @@
           var ab = document.getElementById("kbx-add"); if (ab) ab.onclick = function () { var t = document.getElementById("kbx-t"); if (t && t.value.trim()) send({ add: t.value }); };
           box.querySelectorAll("[data-kbdel]").forEach(function (b) { b.onclick = function () { if (confirm("删掉这一条？客服就不再按它回答了。")) send({ del: b.getAttribute("data-kbdel") }); }; });
         };
-        fetch("/api/kb?key=" + encodeURIComponent(key())).then(function (r) { return r.json(); }).then(kbDraw).catch(function () { box.innerHTML = '<p class="muted">读取失败</p>'; });
+        fetch("/api/kb?key=" + encodeURIComponent(key())).then(function (r) { return r.json(); }).then(function (j) { if (my === adLoadSeq) kbDraw(j); }).catch(function () { if (my === adLoadSeq) box.innerHTML = '<p class="muted">读取失败</p>'; });
         (document.getElementById("fb-seg") || {}).innerHTML = ["new", "doing", "done", "skip", "del"].map(function (s) { return '<button type="button" data-s="' + s + '">' + ST[s][0] + "</button>"; }).join("") + '<button type="button" data-s="err">🐞 程序报错</button><button type="button" data-s="chat">💬 咨询</button><button type="button" data-s="kb" class="on">📚 知识</button><button type="button" data-s="stats">📊 数据</button>';
         document.querySelectorAll("#fb-seg button").forEach(function (b) { b.onclick = function () { admin(rid, b.getAttribute("data-s")); }; });
         return;
       }
       if (st === "chat") { // 💬 客户和机器人的对话记录：客户都在问什么，按关键词统计
         fetch("/api/chat-log?key=" + encodeURIComponent(key())).then(function (r) { return r.json(); }).then(function (j) {
+          if (my !== adLoadSeq) return;
           if (j.error) { try { localStorage.removeItem("fbKey"); } catch (e) {} return login(rid, "口令失效或不对，请重新输入"); }
           var l = j.list || [], KW = ["挂单", "撤单", "成交", "订单", "看不到", "域名", "主名字", "会员", "预言家", "奖池", "借贷", "钱包", "连接", "到账", "手续费", "App", "网址", "打不开", "价格", "卡牌", "扫单", "Gas", "转账", "退回", "报错", "人工"];
           var cnt = {}; l.forEach(function (x) { KW.forEach(function (k) { if ((x.q || "").toLowerCase().indexOf(k.toLowerCase()) >= 0) cnt[k] = (cnt[k] || 0) + 1; }); });
@@ -626,6 +1023,7 @@
       }
       if (st === "err") { // 前端自动上报的程序错误（客户看到英文报错时我们这边同步有记录）
         fetch("/api/err?key=" + encodeURIComponent(key())).then(function (r) { return r.json(); }).then(function (j) {
+          if (my !== adLoadSeq) return;
           if (j.error) { try { localStorage.removeItem("fbKey"); } catch (e) {} return login(rid, "口令失效或不对，请重新输入"); }
           var l = j.list || [];
           box.innerHTML = l.length ? l.map(function (x) { return '<div class="fb-tk lv2"><div class="fb-tkh"><b>' + esc(x.p || "") + '</b> <small class="muted">' + tm(x.t) + (x.n > 1 ? " · " + x.n + " 次" : "") + (x.v ? " · v" + esc(x.v) : "") + '</small></div><p class="fb-txt mono">' + esc(x.m) + '</p><p class="muted" style="font-size:11.5px">' + esc(x.ua) + "</p></div>"; }).join("") : '<p class="muted">没有程序报错 🎉</p>';
@@ -635,36 +1033,60 @@
         return;
       }
       api("list=1&st=" + st).then(function (j) {
+        if (my !== adLoadSeq || !document.getElementById("fb-list")) return; // 晚到的旧结果：后面又刷新过、换成了搜索结果，或者已经离开这一页
         if (j.error) { try { localStorage.removeItem("fbKey"); } catch (e) {} return login(rid, "口令失效或不对，请重新输入"); }
         var c = j.cnt || {}, maxId = (j.list || []).reduce(function (x, t) { return Math.max(x, t.id); }, 0);
         if (adSeen !== null && st === "new" && maxId > adSeen) { beep(); var nw = document.getElementById("fb-nw"); if (nw) nw.innerHTML = '<span class="fb-new">🔔 新工单</span>'; }
         if (st === "new") adSeen = Math.max(adSeen || 0, maxId);
         (document.getElementById("fb-seg") || {}).innerHTML = /* 已离开工单页时不报错 */ ["new", "doing", "done", "skip", "del"].map(function (s) { return '<button type="button" data-s="' + s + '"' + (s === st ? ' class="on"' : "") + ">" + ST[s][0] + " " + (c[s] || 0) + "</button>"; }).join("") + '<button type="button" data-s="err"' + (st === "err" ? ' class="on"' : "") + '>🐞 程序报错</button><button type="button" data-s="chat">💬 咨询</button><button type="button" data-s="kb">📚 知识</button><button type="button" data-s="stats">📊 数据</button>';
         document.querySelectorAll("#fb-seg button").forEach(function (b) { b.onclick = function () { admin(rid, b.getAttribute("data-s")); }; });
-        var l = j.list || [];
-        box.innerHTML = l.length ? l.map(function (t) { return card(t, false); }).join("") : '<p class="muted">没有' + ST[st][0] + "的工单 🎉</p>";
-        bindCards(box, function (cd) { cd.remove(); });
-        if (j.boss === false) box.insertAdjacentHTML("beforeend", '<p class="muted fb-privtip">🔒 有一类工单只有站长的钱包能看：站长先在 <a href="#/inbox">📬 收件箱</a> 用自己的钱包登录一次，再回到这里。</p>');
-      }, function () { box.innerHTML = '<p class="muted">读取失败</p>'; });
+        adMe = j.me || ""; adBoss = !!j.boss; // 签名的钱包：认「我提交的」工单（只有这些能删）
+        var bin = st === "del", keep = function (t) { var g = adGoneAt[t.id]; if (bin || !g) return true; if (g > sentAt) return false; delete adGoneAt[t.id]; return true; }; // 请求在删除之后发出却还带着它：已经在别处（我的反馈进度、别的设备、站长）恢复了，「刚删除的」里也去掉 // 刚删掉的：这次读到的就算还是删之前的样子（请求在删之前发出），也不画回列表——上方「刚删除的」里有它
+        var all = (j.list || []).filter(keep), mineBin = all.filter(function (t) { return bin && t.a === adMe; });
+        adOwn = (j.own || []).filter(keep);
+        var only = adOnly && !!adMe, l = !only ? all : bin ? mineBin : adOwn; // 回收站栏：只看自己删掉的那几张（别的栏：自己提交的、各栏都算）
+        paintTools(function () { adOnly = !adOnly; try { localStorage.setItem("fb:only", adOnly ? "1" : "0"); } catch (e) {} adQ = ""; var qi = document.getElementById("fb-q"); if (qi) qi.value = ""; load(true); }, bin ? mineBin.length : adOwn.length); // 正看着搜索结果时切开关：退出搜索、回到列表（不然 adQ 还在，20 秒自动刷新一直停着）
+        adReload = function () { load(true); };
+        if (adQ) { adQ = ""; var qx = document.getElementById("fb-q"); if (qx) qx.value = ""; } // 列表画出来了就不再处在搜索状态（不然 20 秒刷新一直停着）
+        box.innerHTML = (only ? '<p class="fb-msg">' + (bin ? "只看你提交的、在回收站里的工单" : "只看你提交的工单（各栏都算，回收站里的不算）") + "</p>" : "") +
+          (l.length ? l.map(function (t) { return card(t, false); }).join("") : '<p class="muted">' + (only ? (bin ? "回收站里没有你提交的工单" : "最近 300 张工单里没有你提交的") : "没有" + ST[st][0] + "的工单 🎉") + "</p>") +
+          '<p class="fb-note300">列表只装最近 300 张工单，更早的用上面的框按编号搜</p>';
+        bindCards(box, settle);
+        paintGone();
+        if (!j.me) box.insertAdjacentHTML("beforeend", '<p class="muted fb-privtip">🔒 先在 <a href="#/inbox">📬 收件箱</a> 用自己的钱包登录一次再回来：站长能看到全部私密工单；你自己提交的工单编号前会有个小圆点，只有这些能删（别人的工单可以标「无效」）。</p>');
+        else if (j.boss === false) box.insertAdjacentHTML("beforeend", '<p class="muted fb-privtip">🔒 有一类工单只有站长的钱包能看：站长先在 <a href="#/inbox">📬 收件箱</a> 用自己的钱包登录一次，再回到这里。</p>');
+      }, function () { if (my === adLoadSeq) box.innerHTML = '<p class="muted">读取失败</p>'; });
     }
     load(true);
     adTimer = setInterval(function () { if (!A.isCurrent(rid)) return clearInterval(adTimer); load(false); }, 20000);
+    adVis = function () { if (!A.isCurrent(rid) || !/feedback\/admin/.test(location.hash)) { adVis = null; return; } load(false); pendingPoll(); }; // 切回这个标签：马上刷新列表和铃铛
   }
-  function one(rid, id) {
+  function one(rid, id, hold) { // hold：刚处理 / 恢复完重画的，0.8 秒内不收点击（防连点）
     A.app.innerHTML = '<section class="card fb-one"><div class="fb-nav"><a href="#/feedback/admin">← 全部工单</a><span class="muted" id="fb-left"></span></div><div id="fb-1"><p class="muted">读取中…</p></div></section>';
     api("list=1").then(function (j) {
+      var box = document.getElementById("fb-1"); if (!box || !A.isCurrent(rid)) return; // 读的时候已经回到列表 / 换了一张：什么都不动（以前晚到的结果会把列表页「撤销」以后要重画的改成这一张，还会报错）
       if (j.error) { try { localStorage.removeItem("fbKey"); } catch (e) {} return login(rid, "口令失效或不对，请重新输入"); }
-      var l = j.list || [], t = l.filter(function (x) { return x.id === id; })[0], box = document.getElementById("fb-1");
+      adMe = j.me || ""; adBoss = !!j.boss; adReload = function () { one(rid, id, true); };
+      var l = j.list || [], t = l.filter(function (x) { return x.id === id; })[0];
       var todo = l.filter(function (x) { return x.st !== "done"; }).sort(function (a, b) { return a.id - b.id; });
-      document.getElementById("fb-left").textContent = "还有 " + todo.length + " 张没处理完";
-      if (!t) { box.innerHTML = '<p class="muted">找不到工单 #' + id + "</p>"; return; }
-      box.innerHTML = card(t, true);
-      bindCards(box, function (cd, s) {
-        if (s !== "done") { cd.querySelector(".fb-tag").textContent = ST[s][0]; return; }
-        var next = todo.filter(function (x) { return x.id !== id; })[0];
-        box.innerHTML = '<p class="fb-st ok">✅ #' + id + " 已处理，回复已发给客户</p>" + (next ? '<p class="muted">正在打开下一张 #' + next.id + "…</p>" : '<p class="muted">全部处理完了 🎉</p><a href="#/feedback/admin">← 回到工单列表</a>');
-        if (next) setTimeout(function () { location.hash = "#/feedback/admin/" + next.id; }, 900);
-      });
+      var left = document.getElementById("fb-left"); if (left) left.textContent = "还有 " + todo.length + " 张没处理完";
+      var show = function (t) {
+        if (!document.getElementById("fb-1") || !A.isCurrent(rid)) return; // 已经离开这一页
+        box.innerHTML = card(t, true);
+        if (hold || (adNextAt && Date.now() - adNextAt < 5000)) { adActAt[id] = Date.now(); adNextAt = 0; } // 刚处理 / 恢复完重画的、上一张处理完自动跳过来的：1.5 秒内不收点击（防连点）
+        bindCards(box, function (cd, s, back) {
+          if (back || s === "undo") adFocus = id; // 恢复以后焦点放回这一张
+          if (s === "del" || s === "undo" || back) return one(rid, id, true); // 删除 / 从回收站恢复以后整张重画：按钮跟着变（恢复不算「已处理」，不跳下一张）
+          if (s !== "done") { var tg = cd.querySelector(".fb-stt"); if (tg) tg.textContent = ST[s][0]; return; }
+          var ta = cd.querySelector("textarea"), sent = !!(ta && ta.value.trim()), next = todo.filter(function (x) { return x.id !== id; })[0];
+          box.innerHTML = '<p class="fb-st ok">✅ #' + id + (sent ? " 已处理，回复已发给客户" : " 已标「已解决」（没写回复）") + "</p>" + (next ? '<p class="muted">正在打开下一张 #' + next.id + "…</p>" : '<p class="muted">全部处理完了 🎉</p><a href="#/feedback/admin">← 回到工单列表</a>');
+          if (next) { adNextAt = Date.now(); setTimeout(function () { location.hash = "#/feedback/admin/" + next.id; }, 900); }
+        });
+        box.querySelectorAll("[data-ref]").forEach(function (b) { b.click(); }); // 单张打开时，客户引用的前一张自动展开（站长 2026-11-28：要看前面那张是什么）
+      };
+      if (t) return show(t);
+      // 列表里没有（很久以前的、回收站里的）：按编号直接读
+      api("tk=" + id).then(function (j2) { if (!A.isCurrent(rid) || !document.getElementById("fb-1")) return; if (j2 && j2.t) show(j2.t); else box.innerHTML = '<p class="muted">找不到工单 #' + id + "</p>"; }, function () { if (A.isCurrent(rid) && document.getElementById("fb-1")) box.innerHTML = '<p class="muted">找不到工单 #' + id + "（网络不好，刷新再试）</p>"; });
     });
   }
   A.pages.feedback = page;

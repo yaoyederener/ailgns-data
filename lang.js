@@ -66,7 +66,7 @@
 
   function skip(el) {
     for (var e = el; e && e.nodeType === 1; e = e.parentNode) {
-      if (e.classList && (e.classList.contains("cred") || e.classList.contains("bot-tag"))) return false; // 名字旁边的小徽章（认证商家 / 官方做市机器人…）是本站的字，不是链上的名字：虽然在 .mono 那一行里也要换
+      if (e.classList && (e.classList.contains("cred") || e.classList.contains("bot-tag") || e.classList.contains("sc-3p"))) return false; // 名字旁边的小徽章（认证商家 / 官方做市机器人…）是本站的字，不是链上的名字：虽然在 .mono 那一行里也要换
       if (SKIP[e.tagName] || e.isContentEditable || (e.classList && e.classList.contains("mono")) || e.hasAttribute("data-nolang")) return true;
     }
     return false;
@@ -266,6 +266,10 @@
     try {
       var url = (window.AIL_LANGS || {})[lang] || ("lang-" + lang + ".js"); // 没打包的开发页面直接读源文件
       var sc = document.createElement("script"); sc.src = url; sc.async = true;
+      // 标成 data-lazy（2026-11-29）：app.js 的「自动换新版」（freshCheck）拿页面上没标 data-lazy 的脚本和首页比版本，首页里只有 boot.js、core.js；
+      // 以前语言包没标，英文 / 韩文 / 繁体的客户一打开就被当成「版本对不上」整页刷新一次，从 #/names/batch 进来的买票窗口会跟着丢掉。
+      // 语言包换版本时 boot.js 里的 AIL_LANGS 也会变，首页的 boot.js?v= 跟着变，照样能发现新版
+      sc.setAttribute("data-lazy", "1");
       sc.onload = function () { if (document.body) start(); else document.addEventListener("DOMContentLoaded", start); };
       document.head.appendChild(sc);
     } catch (e) { /* 下载不了：页面照常是简体 */ }

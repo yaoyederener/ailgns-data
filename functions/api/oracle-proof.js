@@ -8,6 +8,7 @@
 import { needSay, payState, autoOk } from "../../lib/oracle.js";
 import { pushInbox, OWNER } from "../../lib/inbox.js";
 import { wkNeedSay, wkState } from "../../lib/weekly.js"; // 周榜的奖也在这里交凭证（2026-11-22 超过 100 DAI 的；2026-11-23 起所有上榜的），编号以 wk: 开头，名单在 wk:pay
+import { clientIp } from "../../lib/clientip.js";
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
 const TTL = 60 * 86400, MAX_IMG = 3, IMG_MAX = 1200000, VID_MAX = 20 * 1024 * 1024;
 const VID_OK = /^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/i;
@@ -32,7 +33,7 @@ async function mine(kv, id, a) { // 找到这笔奖，并确认还收凭证
   return { pay, x, key: "or:pay", st: () => payState(x) };
 }
 async function limit(kv, ctx) { // 同一个网络 8 秒内只收一次，防乱刷（前端传完截图会等 9 秒再传视频）
-  const ip = ctx.request.headers.get("cf-connecting-ip") || "x", k = "or:proof:rl:" + ip;
+  const ip = clientIp(ctx.request) || "x", k = "or:proof:rl:" + ip; // 走香港中转的也按客户自己的 IP 算（lib/clientip.js）
   if (Date.now() - Number((await kv.get(k)) || 0) < 8000) return json({ error: "交得太快了，请等 10 秒再试" }, 429);
   await kv.put(k, String(Date.now()), { expirationTtl: 60 });
   return null;

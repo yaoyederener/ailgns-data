@@ -4,10 +4,56 @@
 (function () {
   var A = window.AIL, W = A.wallet, DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
   var SHOW_RES = true; /* 「资金池余额」那一行：站长 2026-11-14 说「显示资金池金额」，正式站也显示（本期没人下注时「本期奖池」是 0，容易被当成没钱） */
-  var data = null, acct = "", eth = null, picks = [], qty = 1, busy = false, tick = 0, poll = 0, lastR = 0, mineOpen = false;
+  var data = null, acct = "", eth = null, picks = [], qty = 1, busy = false, tick = 0, poll = 0, lastR = 0, mineOpen = false, doneOpen = {};
+  /* 站长 2026-11-28：「优先显示域名昵称，没有域名的显示地址」→ 明细里的钱包先查主名字（A.nameOf，全站同一份缓存）：有名字显示名字，没有显示 0x1234…abcd。
+     查到的记在 fxNm 里，页面每 10 秒重画时直接用，不会先闪一下地址再变名字 */
+  var fxNm = {};
+  function whoLabel(a) { var n = fxNm[a]; return n ? '<span class="fx-dnm">' + esc(n) + "</span>" : esc(A.short ? A.short(a) : short(a)); }
+  function fillWho(root) {
+    if (!A.nameOf) return;
+    Array.prototype.forEach.call(root.querySelectorAll("[data-fxa]"), function (e) {
+      var a = e.getAttribute("data-fxa"); if (a in fxNm) return;
+      fxNm[a] = ""; // 查的时候先记成「没有」，同一个地址不重复查
+      A.nameOf(a).then(function (n) {
+        fxNm[a] = n || "";
+        if (n) Array.prototype.forEach.call(document.querySelectorAll('[data-fxa="' + a + '"]'), function (x) { x.innerHTML = whoLabel(a); x.title = a; });
+      }, function () { delete fxNm[a]; });
+    });
+  }
   function el(id) { return document.getElementById(id); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function two(n) { return (n < 10 ? "0" : "") + n; }
+  // 🔍 核对开奖（工单 #564–#566）：现场去链上读这个区块，把哈希换成 10 进制给客户看最后一位
+  // 「用转换工具自己算」（站长 2026-11-30 选方案 A）：链到第三方 RapidTables，网址 ?x= 带上哈希，点开就是 10 进制结果。
+  // 只能换成实测过「64 位哈希一位不差」的工具：很多转换器按小数算，会出 3.1e+76 这种、最后一位是错的（calculator.net、omnicalculator 都不行），客户会以为我们作弊
+  var HEX2DEC = "https://www.rapidtables.com/convert/number/hex-to-decimal.html";
+  function verifyDraw(b, d, r) {
+    var m = document.createElement("div"); m.className = "modal";
+    var url = "https://anubisscan.io/block/" + b;
+    m.innerHTML = '<div class="modal-box fx-vf"><div class="card-head"><h2>🔍 怎么核对 ' + at(r) + ' 这一期</h2><button type="button" class="ghost" data-close style="padding:4px 12px">关闭</button></div><div class="fx-vfb-body"><p class="muted">读取中…</p></div></div>';
+    document.body.appendChild(m);
+    m.addEventListener("click", function (e) { if (e.target === m || e.target.closest("[data-close]")) m.remove(); });
+    var body = m.querySelector(".fx-vfb-body");
+    W.rpcOn("anubis", "eth_getBlockByNumber", ["0x" + b.toString(16), false]).then(function (blk) {
+      if (!blk || !/^0x[0-9a-fA-F]{64}$/.test(String(blk.hash))) throw new Error("no block"); /* 区块哈希一定是 0x + 64 位：不是就当没读到（这串要放进网址和页面） */
+      var hx = String(blk.hash), dec = "";
+      try { dec = BigInt(hx).toString(10); } catch (e) { dec = ""; }
+      var t = new Date(Number(blk.timestamp) * 1000), tm = two(t.getHours()) + ":" + two(t.getMinutes()) + ":" + two(t.getSeconds());
+      var last = dec ? dec.slice(-1) : String(d), ok = !dec || Number(last) === d;
+      body.innerHTML = '<ol class="fx-vf-ol">' +
+        "<li><b>开奖区块</b><span>本期截止后，链上出的第一个区块：</span><b class=\"mono\">#" + b + "</b><span>（" + tm + " 出块）</span></li>" +
+        "<li><b>它的哈希</b><span>区块浏览器上看到的就是这一串（16 进制，0x 开头、带字母）：</span><code class=\"mono fx-vf-h\">" + hx + '</code><button type="button" class="ghost fx-vf-cp">复制哈希</button></li>' +
+        (dec ? "<li><b>换成 10 进制</b><span>同一个数，换成我们平常用的 10 进制：</span><code class=\"mono fx-vf-h\">" + dec.slice(0, -1) + '<b class="fx-vf-last">' + last + "</b></code></li>" : "") +
+        "<li><b>看最后一位</b><span>10 进制的最后一位是 </span><b class=\"fx-vf-last\">" + last + "</b><span>，就是这一期的开奖数字（也就是哈希除以 10 的余数）。</span></li></ol>" +
+        (ok ? "" : '<p class="nm-bad">算出来和本站记录的开奖数字对不上，请截图提工单。</p>') +
+        '<div class="fx-vf-go"><a class="fx-vf-tool" href="' + HEX2DEC + "?x=" + hx + '" target="_blank" rel="noopener">用转换工具自己算&nbsp;↗</a><a class="fx-vf-scan" href="' + url + '" target="_blank" rel="noopener">去区块浏览器看&nbsp;↗</a></div>' +
+        '<p class="note">转换工具是第三方网站（RapidTables），点开时哈希已经填好。往下滑到 Decimal 那一行，看最后一位是不是 <b>' + last + "</b>（后面的小字 10 是进制标记，不算）。</p>"; /* 手机上 RapidTables 第一屏只有输入框，结果在下面；窄屏时小字 10 可能被拆到下一行，所以认准 Decimal 那一行 */
+      var cp = body.querySelector(".fx-vf-cp");
+      if (cp) cp.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText(hx) : Promise.reject()).then(function () { cp.textContent = "已复制"; }, function () { cp.textContent = "请长按哈希复制"; }); };
+    }).catch(function () {
+      body.innerHTML = '<p class="muted">区块暂时没读到（网络慢）。也可以直接<a href="' + url + '" target="_blank" rel="noopener">去链上浏览器看这个区块&nbsp;↗</a>：把它的哈希（0x 开头那一串）换成 10 进制，最后一位就是开奖数字。换算可以用<a href="' + HEX2DEC + '" target="_blank" rel="noopener">这个转换工具&nbsp;↗</a></p>';
+    });
+  }
   function at(r) { var d = new Date((r + 1) * 600 * 1000); return two(d.getHours()) + ":" + two(d.getMinutes()); } // 这一期几点开奖（手机当地时间）
   function money(v) { return (Math.floor(Number(v || 0) * 100) / 100).toFixed(2); }
   function short(a) { return a.slice(0, 6) + "…" + a.slice(-4); }
@@ -129,8 +175,12 @@
       /* 站长 2026-11-17：显示开奖区块哈希换算成数字的末 6 位，最后一位（开奖数字）高亮；点格子去链上浏览器看那个区块。接口没给尾数的老记录照旧只显示数字 */
       var tail = x.d != null && /^\d{6}$/.test(String(x.h || "")) && String(x.h).slice(-1) === String(x.d) ? String(x.h) : "";
       var inner = "<b>" + (x.d == null ? "…" : (tail ? '<small class="fx-tl">…' + tail.slice(0, 5) + "</small>" : "") + x.d) + "</b><i>" + at(x.r) + "</i>";
-      return tail && Number(x.b) > 0 ? '<a class="fx-ball" href="https://anubisscan.io/block/' + Number(x.b) + '" target="_blank" rel="noopener">' + inner + "</a>" : '<span class="fx-ball' + (x.d == null ? " wait" : "") + '">' + inner + "</span>";
-    }).join(""); }
+      // 工单 #564–#566（2026-11-30）：以前点格子直接跳区块浏览器，那里的哈希是 16 进制（0x…带字母），客户不会换算，对不上开奖数字。
+      //   现在点格子先弹「怎么核对」：开奖区块、16 进制哈希、换成 10 进制后的完整数字、最后一位就是开奖数字，再给浏览器链接
+      return tail && Number(x.b) > 0 ? '<button type="button" class="fx-ball fx-vfb" data-b="' + Number(x.b) + '" data-d="' + Number(x.d) + '" data-r="' + Number(x.r) + '">' + inner + '<em class="fx-vfh">🔍 点击核对</em></button>' : '<span class="fx-ball' + (x.d == null ? " wait" : "") + '">' + inner + "</span>";
+    }).join("");
+      dr.querySelectorAll(".fx-vfb").forEach(function (bt) { bt.onclick = function () { verifyDraw(Number(bt.getAttribute("data-b")), Number(bt.getAttribute("data-d")), Number(bt.getAttribute("data-r"))); }; });
+    }
     // 我的下注
     var mb = el("fx-mine");
     if (mb) {
@@ -148,10 +198,29 @@
     var dn = el("fx-done");
     if (dn) {
       dn.hidden = !data.done.length;
+      /* 🧾 站长 2026-11-28：「这里能不能详细一点，谁押注了什么，中了什么，多少金额」→ 每一期点开：每个钱包押了哪几个数字、各几票，
+         谁中了、中了多少 DAI、已经发了多少 AiLGNS（点开看发奖交易）。地址显示成 0x1234…abcd，设了主名字的会自动换成名字。
+         页面每 10 秒重画一次，点开了哪几期记在 doneOpen 里，免得刚点开又合上 */
+      var detail = function (x) {
+        var w = x.who; if (!w) return "";
+        var mine = function (a) { return acct && a === acct ? "（我）" : ""; }, pay = {};
+        (w.pays || []).forEach(function (p) { pay[p[0]] = p; });
+        var by = {}, order = [];
+        (w.bets || []).forEach(function (b) { if (!by[b[0]]) { by[b[0]] = []; order.push(b[0]); } by[b[0]].push(b); });
+        order.sort(function (p, q) { return (pay[q] ? pay[q][1] : -1) - (pay[p] ? pay[p][1] : -1); }); // 中了的排前面，中得多的在前
+        var rows = order.map(function (a) {
+          var p = pay[a], got = p ? '<span class="fx-dwin">🎉 中 ' + money(p[1]) + " DAI" + (p[2] ? ' · <a href="#/scan/' + esc(p[3]) + '">已发 ' + p[2] + " AiLGNS ›</a>" : data.trial ? "" : "，待发") + "</span>" : "";
+          return '<div class="fx-drow' + (p ? " win" : "") + '"><a class="fx-dwho" data-fxa="' + esc(a) + '" title="' + esc(a) + '" href="#/scan/' + esc(a) + '">' + whoLabel(a) + "</a>" + mine(a) + '<span class="fx-dbets">押 ' + by[a].map(function (b) { return '<b class="' + (b[1] === x.d ? "hit" : "") + '">' + b[1] + "</b>×" + b[2] + " 票"; }).join("、") + "</span>" + got + "</div>";
+        }).join("");
+        return '<div class="fx-det"><p class="fx-dh">开奖数字 <b>' + x.d + "</b> · " + order.length + " 个钱包押了 " + (x.tk + (x.tk2 || 0)) + " 票" + (order.length ? "" : "（本期没人押）") + "</p>" + rows +
+          (order.length && !(w.pays || []).length ? '<p class="fx-dnone">没人押中 ' + x.d + "</p>" : "") + "</div>";
+      };
       dn.querySelector(".fx-list").innerHTML = data.done.map(function (x) {
         var n2 = x.tk2 || 0;
-        return '<div class="fx-row"><span><b>' + at(x.r) + "</b> 期　开 <b>" + x.d + "</b>　" + (x.tk + n2) + " 票" + (x.tk || !n2 ? "　" + (n2 ? "老奖池 " : "奖池 ") + money(x.pot) : "") + "</span>" + (x.winners ? '<span class="fx-tag win">' + x.winners + " 人中</span>" : '<span class="fx-tag wait">' + (x.tk || !n2 ? "没人中，滚存" : "没人中") + "</span>") + "</div>";
+        return '<details class="fx-dd" data-r="' + x.r + '"' + (doneOpen[x.r] ? " open" : "") + '><summary class="fx-row"><span><b>' + at(x.r) + "</b> 期　开 <b>" + x.d + "</b>　" + (x.tk + n2) + " 票" + (x.tk || !n2 ? "　" + (n2 ? "老奖池 " : "奖池 ") + money(x.pot) : "") + "</span>" + (x.winners ? '<span class="fx-tag win">' + x.winners + " 人中 ▾</span>" : '<span class="fx-tag wait">' + (x.tk || !n2 ? "没人中，滚存" : "没人中") + " ▾</span>") + "</summary>" + detail(x) + "</details>";
       }).join("");
+      Array.prototype.forEach.call(dn.querySelectorAll(".fx-dd"), function (d) { d.ontoggle = function () { var r = d.getAttribute("data-r"); if (d.open) doneOpen[r] = 1; else delete doneOpen[r]; }; });
+      fillWho(dn); // 钱包换成域名昵称
     }
   }
   function betLabel() {
@@ -232,7 +301,7 @@
     ruleV2 = false;
     A.app.innerHTML = '<div id="fx-wrap">' +
       '<section class="card fx"><h1>⚡ 极速预言家 <small>试运行</small></h1><p class="sub" id="fx-sub">' + subT(false) + '</p><a class="fx-px" href="#/oracle"><span>AiLGNS 现价</span><b id="fx-px">…</b><span>DAI</span><i>去猜价格 ›</i></a><div id="fx-main"><p class="muted">读取中…</p></div></section>' +
-      '<section class="card fx" id="fx-draws" hidden><h2>最近开奖</h2><div class="fx-balls"></div><p class="note">紫色大字是开奖数字：它是开奖区块的哈希换算成数字后的<b>最后一位</b>，前面灰色的是它前面 5 位。区块哈希谁也没法提前知道。下面是开奖时间，点格子可以到链上浏览器核对那个区块。</p></section>' +
+      '<section class="card fx" id="fx-draws" hidden><h2>最近开奖</h2><div class="fx-balls"></div><p class="note">紫色大字是开奖数字：它是开奖区块的哈希换算成 10 进制后的<b>最后一位</b>，前面灰色的是它前面 5 位。区块哈希谁也没法提前知道。<b>点任意一格</b>就能看到这一期怎么核对：开奖区块、哈希、换成 10 进制后的最后一位，公开透明，谁都能自己验证。</p></section>' +
       // 📈 走势图（站长 2026-11-20：照彩票走势图的样子做）：一期一行、0–9 十列，开出来的数字是一个球，球和球连线；别的格子写「遗漏」= 这个数字已经连续几期没开
       '<section class="card fx" id="fx-trend" hidden><h2>走势图</h2><div id="fxt"></div><p class="note">一行是一期，从上到下越来越新，最下面是刚开的。球是那一期开出的数字；格子里的小数字是「遗漏」：这个数字已经连续几期没开了。</p><p class="note">每一期的数字都来自区块哈希，期和期之间没有任何关系。走势图只是把开过的数字排出来，<b>不能用来预测下一期</b>。</p></section>' +
       '<section class="card fx" id="fx-mine" hidden><h2>我的下注</h2><div class="fx-list"></div></section>' +

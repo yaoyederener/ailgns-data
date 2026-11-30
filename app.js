@@ -384,7 +384,7 @@
     var chips = watchList().map(function (a) {
       return '<span class="chip"><a href="#/' + route + "/" + a + '" class="mono">' + short(a) + '</a><span class="x" data-unwatch="' + a + '" title="取消关注">✕</span></span>';
     }).join("");
-    return '<form class="search" data-route="' + route + '"><input name="a" placeholder="粘贴钱包地址 0x…" autocomplete="off" spellcheck="false" value="' + esc(value || "") + '"><button>查询</button></form>' +
+    return '<form class="search" data-route="' + route + '"><input name="a" placeholder="粘贴钱包地址 0x…" autocomplete="off" spellcheck="false" value="' + esc(/^0x[0-9a-fA-F]{40}$/.test(value) && window.AIL.addrOK && !window.AIL.addrOK(value) ? "" : (value || "")) + '"><button>查询</button></form>' /* 🛡 防转错：别人的完整地址不预填 */ +
       (chips ? '<div class="chips"><span class="muted" style="font-size:12px">关注：</span>' + chips + "</div>" : "");
   }
 
@@ -555,7 +555,7 @@
 
   // ---------- 路由 ----------
   // 每个页面在浏览器标签和分享时显示的标题
-  var PAGE_TITLES = { gxlight: "💡 每日熄灯", videos: "🎬 视频教程", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
+  var PAGE_TITLES = { ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
     otc: "AiLGNS OTC 担保交易 · 0 滑点 手续费 1%", flows: "AiLGNS 资金流向 · 净流入监测", wallet: "钱包快查 · 等级算力团队", member: "会员中心",
     team: "团队与等级查询", growth: "团队新增业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
   };
@@ -601,20 +601,37 @@
   }
   // 桌面图标（PWA）里没有钱包，主站交易做不了：从图标打开时直接进 App 壳页（网址墙 + 钱包直达 + 联系方式）；地址里带 full=1 才留在主站看
   (function () { try { var sa = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; if (sa && !/[?&]full=1/.test(location.search + location.hash) && !sessionStorage.getItem("full")) location.replace("/app"); if (/[?&]full=1/.test(location.search + location.hash)) sessionStorage.setItem("full", "1"); } catch (e) {} })();
-  var GAMES = { farm: 1, br: 1, gd: 1, gxlight: 1 };
+  var GAMES = { ddz: 1, farm: 1, br: 1, gd: 1, gxlight: 1 };
   // 🧹 2026-11-23 站长：「删除这些玩的少的游戏」→ 销毁乐园大厅和 9 个小游戏下架（一周加起来不到 350 次打开）。老链接、收藏夹点进来一律转去开心农场。
   //    代码文件 pixel.js / games.js 和接口 /api/pixel、/api/game 留着没删（数据也在），要恢复：把它们加回 tools/build.py 的 games 包和 index.src.html，再把这里和 menu.js 的入口加回来
   var GONE = { play: 1, pixel: 1, g2048: 1, snake: 1, tetris: 1, flappy: 1, mines: 1, brick: 1, merge: 1, pet: 1 };
   // 路由 → 要先加载的包（顺序加载；没打包的开发环境 window.AIL_BUNDLES 不存在，所有脚本照旧一次全载）
   var LAZY = (function () {
-    var m = {}, G = { names: ["names", "genesis"], oracle: ["oracle"], trade: ["trade"], lend: ["lend"], lp: ["lp"], aiswap: ["aiswap"], feedback: ["feedback"], mj: ["mj"], gd: ["gd"], gxlight: ["gxlight"],
+    var m = {}, G = { names: ["names", "genesis"], oracle: ["oracle"], trade: ["trade"], lend: ["lend"], lp: ["lp"], aiswap: ["aiswap"], feedback: ["feedback"], mj: ["mj"], gd: ["gd"], ddz: ["ddz"], gxlight: ["gxlight"],
       games: ["farm", "br"],
-      misc: ["trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo", "square", "bonus", "fast", "funds", "weekly", "usdt", "gale", "cover", "videos", "chart", "rpc", "ainews", "turbine"] };
+      misc: ["trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo", "square", "bonus", "fast", "funds", "weekly", "usdt", "gale", "cover", "videos", "posters", "chart", "rpc", "ainews", "turbine"] };
     Object.keys(G).forEach(function (b) { G[b].forEach(function (r) { m[r] = [b]; }); });
     m.oracle = ["kchart", "oracle"]; m.trade = ["kchart", "trade"]; m.chart = ["kchart", "misc"]; // K 线组件两页共用，单独一个小包
     return m;
   })();
   var bundles = {}, lazyFails = 0, lazyTimer = 0;
+  // 🩹 清单和主体不是同一版（2026-11-29 清单从 core.js 挪进 boot.js 以后才可能出现，独立审查查出来的）：
+  //   手机里存着旧首页，旧首页要的 boot.js 手机里没有，去网络拿到的却是新版那一份 → 新清单配旧主体。照新清单去下页面块，新块配旧主体会坏，
+  //   所以这时不按清单下，整页换成新版。boot.js 里记着它配哪个 core（AIL_BOOT_CORE），core.js 一开头记着自己是哪个（AIL_CORE）
+  function bootSkew() { return !!(window.AIL_BOOT_CORE && window.AIL_CORE && window.AIL_BOOT_CORE !== window.AIL_CORE); }
+  function failCard(id) {
+    lazyFails++;
+    app.innerHTML = '<section class="card"><h2>' + (lazyFails < 15 ? "⏳ 网络不太好，正在自动重试…" : "页面没加载出来") + '</h2><p class="muted">' + (lazyFails < 15 ? "不用动，网络一恢复就会自动出来；等不及可以" : "网络不太好，") + '<a href="javascript:location.reload()">点这里刷新</a>' + (lazyFails < 15 ? "。" : "再试一次。") + "</p></section>";
+    if (lazyFails < 15) { clearTimeout(lazyTimer); lazyTimer = setTimeout(function () { if (id === renderId) route(); }, 4000); }
+  }
+  // 🩹 清单（boot.js）没下载下来：换个地址重下，下好了再进这一页；别把域名、预言家这些页悄悄显示成 OTC 页（以前清单在 core.js 里，不会单独缺）
+  function reBoot(id) {
+    var s0 = document.querySelector('script[src*="dist/boot.js"]'), src = ((s0 && s0.getAttribute("src")) || "").replace(/&r=\d+$/, "");
+    var s = document.createElement("script"); s.src = src + "&r=" + Date.now(); s.setAttribute("data-lazy", "1");
+    s.onerror = function () { s.remove(); if (id === renderId) failCard(id); };
+    s.onload = function () { if (!window.AIL_BUNDLES) return s.onerror(); if (id === renderId) route(); };
+    document.head.appendChild(s);
+  }
   // 🩹 新旧版本对不上（站长 2026-11-21 + 工单 #344：「点预测有时候是空白」「卡住没反应、界面扭曲」）：
   //   网站发新版后，一直开着页面的人主体还是旧版；这时第一次点进预言家 / 域名这些「点了才下载」的页面，下到的却是新版那一块。
   //   以前重试 3 次还对不上就照旧放行——新的一块配旧的主体和旧样式，轻则界面错位，重则一直停在「加载中」。
@@ -628,13 +645,28 @@
       var last = Number(sessionStorage.getItem("skew:at")) || 0; if (Date.now() - last < 60e3) return false;
       sessionStorage.setItem("skew:at", String(Date.now()));
       var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now()));
+      freshCover();
       location.replace(location.pathname + "?" + sp.toString() + location.hash);
       return true;
     } catch (e) { return false; }
   }
+  // 🔄 整页换新版的那几秒（location.replace 发出后、新页面顶上来之前，钱包浏览器里常要好几秒）旧页面还能点：
+  //   客户这时点开 ☰，菜单刚出来就被整页换掉，看起来就是闪退（工单 #537，2026-11-30）。现在先盖一层，旧页面点不了，客户也看得懂；
+  //   15 秒后新页面还没来（换页被取消了），就把这层拿掉，旧页面照常用
+  function freshCover() {
+    try {
+      if (document.getElementById("fresh-cover")) return;
+      var d = document.createElement("div"); d.id = "fresh-cover";
+      d.style.cssText = "position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:rgba(17,17,34,.6);color:#fff;font:600 16px/1.6 -apple-system,system-ui,sans-serif";
+      d.textContent = "正在更新到新版本…";
+      document.body.appendChild(d);
+      setTimeout(function () { try { d.remove(); } catch (e) { /* 已经换页了 */ } }, 15000);
+    } catch (e) { /* 盖不上也照样换 */ }
+  }
   window.addEventListener("online", function () { if (lazyFails) { clearTimeout(lazyTimer); route(); } }); // 网络一恢复马上重试
   // 🚀 预取（站长 2026-11-09「极致丝滑」）：首页画完空闲 5 秒后，把其它页面的包按顺序悄悄下载好（一年缓存），之后切页不再等网络、弱网也不会「没加载出来」
   function prefetchAll() {
+    if (bootSkew()) return; /* 清单和主体不是同一版：先别预取，等客户点页面时整页换新（见 bootSkew） */
     try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
     var order = ["kchart", "names", "oracle", "trade", "lend", "lp", "aiswap", "misc", "feedback", "games"], i = 0;
     (function next() { if (i >= order.length) return; var k = order[i++]; loadBundle(k).catch(function () {}).then(function () { setTimeout(next, 400); }); })();
@@ -692,9 +724,15 @@
     var tab = parts[0] || "otc", a = (parts[1] || "").toLowerCase();
     if (GONE[tab]) { location.replace("#/farm"); return; } // 下架的小游戏：转去开心农场（hashchange 会再进来一次）
     // 🚀 秒开（站长 2026-11-09）：首页只带核心包，域名 / 预言家 / 借贷 / 游戏 … 第一次点进去时才下载那一个小包（tools/build.py 生成清单 window.AIL_BUNDLES）
-    if (!extra[tab] && LAZY[tab] && window.AIL_BUNDLES) {
+    if (!extra[tab] && LAZY[tab] && (window.AIL_BUNDLES || document.querySelector('script[src*="dist/boot.js"]'))) {
       app.innerHTML = '<section class="card"><p class="muted">⏳ 加载中…</p></section>';
       LAZY[tab].forEach(function (k) { navWant[k] = 1; });
+      if (bootSkew()) { /* 新清单配旧主体：整页换新版；钱包正忙等换不了，就给一个能点的刷新 */
+        if (skewReload()) return;
+        app.innerHTML = '<section class="card"><h2>页面没加载出来</h2><p class="muted">网站刚更新过，这一页和你打开的旧版本对不上。<a href="javascript:location.reload()">点这里刷新</a>就好。</p></section>';
+        return;
+      }
+      if (!window.AIL_BUNDLES) { reBoot(id); return; }
       if (LAZY[tab].some(function (k) { return skewed[k]; }) && skewReload()) return; // 预取时已经发现这一块是新版：现在换
       LAZY[tab].reduce(function (p, k) { return p.then(function () { return loadBundle(k); }); }, Promise.resolve()).then(function () {
         if (id !== renderId) return;
@@ -710,9 +748,7 @@
         route();
       }, function () {
         if (id !== renderId) return;
-        lazyFails++;
-        app.innerHTML = '<section class="card"><h2>' + (lazyFails < 15 ? "⏳ 网络不太好，正在自动重试…" : "页面没加载出来") + '</h2><p class="muted">' + (lazyFails < 15 ? "不用动，网络一恢复就会自动出来；等不及可以" : "网络不太好，") + '<a href="javascript:location.reload()">点这里刷新</a>' + (lazyFails < 15 ? "。" : "再试一次。") + "</p></section>";
-        if (lazyFails < 15) { clearTimeout(lazyTimer); lazyTimer = setTimeout(function () { if (id === renderId) route(); }, 4000); }
+        failCard(id);
       });
       return;
     }
@@ -909,7 +945,7 @@
     try {
       if (NET_RE.test(msg) || /HeadlessChrome/.test(navigator.userAgent)) return;
       var k = location.hash.split("/")[1] + "|" + msg.slice(0, 80); if (reported[k]) return; reported[k] = 1;
-      var body = JSON.stringify({ p: location.hash.slice(0, 60), m: msg.slice(0, 300), ua: navigator.userAgent.slice(0, 120), v: (document.querySelector('script[src*="core.js"],script[src*="app.js"]') || {}).src });
+      var body = JSON.stringify({ p: location.hash.slice(0, 60), m: msg.slice(0, 300), ua: navigator.userAgent.slice(0, 120), v: (document.querySelector('script[src*="boot.js"],script[src*="core.js"],script[src*="app.js"]') || {}).src });
       var ok = navigator.sendBeacon && navigator.sendBeacon("/api/err", body);
       if (!ok) fetch("/api/err", { method: "POST", body: body, keepalive: true }).catch(function () {});
     } catch (e) {}
@@ -1025,7 +1061,50 @@
       } catch (e) { done(null); }
     });
   }
-  window.AIL = { useBundle: function (k) { return loadBundle(k); }, sure: sure, sure2: sure2, askText: askText, errTip: errTip, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
+  // 🖼 宣传海报（站长 2026-11-28：「让中奖的伙伴转发我们的 OTC 海报帮我们宣传，在领奖界面放几个我们的海报，让他们来发，截图」）
+  //   页面上放一个 <div data-pst hidden>，调 A.posterBox(容器) → 填一排海报：点开看大图 → 长按 / 下载 / 分享 → 发到 DeBox 群 → 截图回来上传。
+  //   同一块里 class="pst-only" 的字（比如「带上一张海报」）有海报才显示。海报在后台 #/posters/admin 上传，接口 /api/posters。
+  //   一张海报都没有（或读不到）时整块不出现，原来的领奖步骤照旧。预言家、周榜两个领奖页都用这一份（它们在不同的包里，所以放在主包）
+  var pstList = null, pstAt = 0;
+  function posterBox(root) {
+    var boxes = (root || document).querySelectorAll("[data-pst]");
+    var got = pstList && Date.now() - pstAt < 60000 ? Promise.resolve(pstList)
+      : fetch("/api/posters?list=1").then(function (r) { return r.json(); }).then(function (j) { pstList = (j && j.list) || []; pstAt = Date.now(); return pstList; });
+    return got.then(function (l) {
+      if (!l.length) return l;
+      Array.prototype.forEach.call(boxes, function (b) {
+        b.innerHTML = '<p class="pst-h">📣 发群里的时候，带上一张我们的海报，帮 AiLGNS OTC 宣传 👇</p><div class="pst-row">' + l.map(function (x, i) {
+          return '<button type="button" class="pst-it" data-pi="' + i + '"><img loading="lazy" src="/api/posters?img=' + encodeURIComponent(x.id) + '" alt="' + esc(x.title || "宣传海报") + '"><span>' + esc(x.title || "海报 " + (i + 1)) + "</span></button>";
+        }).join("") + '</div><p class="pst-tip">点海报看大图 → 存到相册 → 发到 DeBox 群（配一句你中了什么）→ 把发出去的那条截图，回到这里上传</p>';
+        b.hidden = false;
+        Array.prototype.forEach.call((b.parentNode || b).querySelectorAll(".pst-only"), function (s) { s.hidden = false; });
+        Array.prototype.forEach.call(b.querySelectorAll("[data-pi]"), function (it) { it.onclick = function () { posterView(l[Number(it.getAttribute("data-pi"))]); }; });
+      });
+      return l;
+    }).catch(function () { return []; }); // 读不到海报：不显示这一块，领奖步骤照旧
+  }
+  function posterView(x) { // 点开大图：手机长按保存；电脑点「下载」；手机浏览器支持系统分享的，多一个「分享」直接交给 DeBox
+    var src = "/api/posters?img=" + encodeURIComponent(x.id), ext = /png/.test(x.type || "") ? "png" : /webp/.test(x.type || "") ? "webp" : "jpg";
+    var name = "AiLGNS-OTC-" + String(x.title || "海报").replace(/[\\/:*?"<>|\s]+/g, "-") + "." + ext;
+    var m = document.createElement("div"); m.className = "pst-ov";
+    m.innerHTML = '<div class="pst-ovb"><img src="' + src + '" alt="' + esc(x.title || "宣传海报") + '"><p>📱 手机：<b>长按图片</b> → 存到相册<span data-shtip hidden>（或点「分享」直接发到 DeBox）</span><br>💻 电脑：点「下载海报」</p>' +
+      '<div class="pst-ova"><a class="nm-go" href="' + src + '" download="' + esc(name) + '">⬇ 下载海报</a><button type="button" class="ghost" data-sh hidden>📤 分享</button><button type="button" class="ghost" data-x>关闭</button></div></div>';
+    var bye = function () { m.remove(); window.removeEventListener("hashchange", bye); };
+    m.onclick = function (e) { if (e.target === m) bye(); };
+    m.querySelector("[data-x]").onclick = bye;
+    window.addEventListener("hashchange", bye);
+    document.body.appendChild(m);
+    var sh = m.querySelector("[data-sh]");
+    try {
+      if (navigator.canShare && navigator.share && window.File) fetch(src).then(function (r) { return r.blob(); }).then(function (bl) {
+        var f = new File([bl], name, { type: bl.type || "image/" + (ext === "jpg" ? "jpeg" : ext) });
+        if (!navigator.canShare({ files: [f] }) || !m.isConnected) return;
+        sh.hidden = false; m.querySelector("[data-shtip]").hidden = false;
+        sh.onclick = function () { navigator.share({ files: [f], text: "AiLGNS OTC · ailgns.dev" }).catch(function () { /* 客户自己取消了 */ }); };
+      }).catch(function () {});
+    } catch (e) { /* 不支持分享：长按 / 下载照样能存 */ }
+  }
+  window.AIL = { useBundle: function (k) { return loadBundle(k); }, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
     // 站长自己的钱包：本站不显示它们的域名、创世编号，域名搜到也不显示指向哪个地址（链上匿名）
     hidden: { "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6": 1, "0x89dd06754bb239b6c4c92bc47c8fa72889084e27": 1 },
     // 站长和四哥注册的前 4 个创世域名：不进「最近被抢注」、不显示编号和持有人（站长要求）
@@ -1061,7 +1140,7 @@
   // 而且这些时候也不换：菜单 / 弹窗开着、正停在输入框里、5 分钟内打过字、钱包正在等确认或 5 分钟内刚用过钱包（wallets.js 记在 AIL_WALLET，
   // 免得客户切去钱包 App 签名、回来页面被刷掉）。10 分钟内最多自动换一次（记在 localStorage，钱包浏览器清掉 sessionStorage 也不会连环刷）；
   // 同一个新版本每次会话只换一次。切页面、点开菜单不再查新版本（少一次请求，也不会再出小条）
-  var lastFresh = 0, freshLater = null, lastAct = Date.now(), lastType = 0, hidAt = 0, AWAY = 300e3;
+  var lastFresh = 0, freshLater = null, lastAct = Date.now(), lastType = 0, hidAt = 0, AWAY = 300e3, freshTapAt = 0;
   function freshSafe(mode) {
     var now = Date.now(), w = window.AIL_WALLET || {}, el = document.activeElement;
     if (document.documentElement.classList.contains("dw-lock") || document.querySelector(".modal")) return false; // 菜单 / 弹窗开着
@@ -1072,7 +1151,7 @@
     return true;
   }
   function freshWatch() {
-    ["pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach(function (ev) { window.addEventListener(ev, function () { lastAct = Date.now(); }, { passive: true, capture: true }); });
+    ["pointerdown", "keydown", "touchstart", "wheel", "scroll"].forEach(function (ev) { window.addEventListener(ev, function () { lastAct = Date.now(); if (ev === "pointerdown" || ev === "touchstart" || ev === "keydown") freshTapAt = lastAct; }, { passive: true, capture: true }); });
     window.addEventListener("input", function () { lastType = lastAct = Date.now(); }, true);
     document.addEventListener("visibilitychange", function () {
       if (document.hidden) { hidAt = Date.now(); return; }
@@ -1087,15 +1166,20 @@
       if (!mode) return; // 切页面、点开菜单：不查、不换、不提示
       if (mode !== "open" && Date.now() - lastFresh < (mode === "idle" ? 600e3 : 60e3)) return; // 闲着的页面最多 10 分钟问一次，别白白打服务器
       lastFresh = Date.now();
-      var mine = Array.prototype.map.call(document.querySelectorAll("script[src]:not([data-lazy])"), function (s) { return (s.getAttribute("src") || "").match(/[a-z]+\.js\?v=[a-z0-9]+/); }).filter(Boolean).map(String).sort().join(",");
+      var askAt = lastFresh;
+      // 只比对首页自己的两个脚本（dist/boot.js、dist/core.js）：以前页面上所有带 ?v= 的脚本都算，显示过 DeBox 二维码后
+      //   动态加进来的二维码库（vendor/qrcode…js?v=2）会被当成「有新版本」，白白整页刷新一次（2026-11-30 查 #537 时发现）
+      var mine = Array.prototype.map.call(document.querySelectorAll('script[src*="dist/"]:not([data-lazy])'), function (s) { return (s.getAttribute("src") || "").match(/[a-z]+\.js\?v=[a-z0-9]+/); }).filter(Boolean).map(String).sort().join(",");
       if (!mine) return;
       fetch("/?fresh=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (html) {
         var latest = (html.match(/[a-z]+\.js\?v=[a-z0-9]+/g) || []).sort().join(",");
         if (!latest || latest === mine || sessionStorage.getItem("fresh:to") === latest) return;
         var lastAt = 0; try { lastAt = Number(localStorage.getItem("fresh:at")) || 0; } catch (e2) {}
         if (Date.now() - lastAt <= 600e3 || !freshSafe(mode)) return; // 不是安全的时刻：这次不换，等下一个安全时刻
+        if (mode !== "idle" && freshTapAt >= askAt) return; // 问新版本的这一两秒里客户已经点了页面（比如点开 ☰）：别在他手底下换整页，等下一个安全时刻（#537）
         try { localStorage.setItem("fresh:at", String(Date.now())); } catch (e3) {}
         sessionStorage.setItem("fresh:to", latest);
+        freshCover();
         var sp2 = new URLSearchParams(location.search); sp2.set("v", String(Date.now())); location.replace(location.pathname + "?" + sp2.toString() + location.hash);
       }).catch(function () {});
     } catch (e) { /* 忽略 */ }

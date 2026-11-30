@@ -1,0 +1,5 @@
+{
+"{0} 张票": "{0} tickets",
+"共 <b>{0} DAI</b> = <b>{1}</b> 张票": "Total <b>{0} DAI</b> = <b>{1}</b> tickets",
+"付 {0} DAI 买 {1} 张票": "Pay {0} DAI for {1} tickets"
+}
