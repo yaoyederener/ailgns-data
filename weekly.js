@@ -73,15 +73,39 @@
     var pst = x.say.has ? "" : '<span class="pst-only" hidden>，带上一张下面的宣传海报</span>'; // 🖼 站长 2026-11-28：让上榜的人发群里时带上我们的海报（没有海报时不显示，见 app.js posterBox）
     var tail = (x.say.has ? "" : '<div class="pst-box" data-pst hidden></div>') + '<a class="wkb-upg" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 AiLGNS 群 ↗</a>' +
       '<label class="nm-go wkb-upb"><input type="file" class="wkb-upf" data-i="' + i + '" accept="image/*,video/*" multiple hidden>' + (x.say.has ? "🔁 重新上传截图 / 视频" : "📷 上传截图 / 视频") + "</label>" +
-      '<p class="wkb-ups" data-i="' + i + '"></p></li>';
-    if (x.burn === false) return '<li class="wkb-upl"><p>这笔不用销毁创世名，领奖一共两步。这一行是你的话，照着做：</p>' + // 50 DAI 及以下（站长 2026-11-23）
+      '<p class="wkb-ups" data-i="' + i + '"></p><div class="or-say-nf" data-i="' + i + '" hidden></div></li>';
+    // 📊 站长 2026-11-30 选方案 B：最上面一条进度，交完一眼看到「已收到」（样式和预言家领奖卡同一套 .or-prg）
+    var pi = function (k, label, st, sub) { return '<div class="or-prg-i' + (st ? " " + st : "") + '"><b>' + (st === "ok" ? "✓" : k) + "</b><span>" + label + "</span><em>" + sub + "</em></div>"; };
+    var has = !!x.say.has, burnt = x.st !== "wait", n = 0;
+    var bar = '<div class="or-prg">' + (x.burn === false ? "" : pi(++n, "销毁名字", burnt ? "ok" : "now", burnt ? "已完成" : "还没烧")) +
+      pi(++n, "截图", has ? "ok" : burnt ? "now" : "", has ? "已收到" : "还没收到") +
+      pi(++n, "发奖", has && burnt ? "wait" : "", has ? (x.st === "review" ? "等团队看" : burnt ? "机器人发" : "名字烧够后发") : burnt || x.burn === false ? "传上来就发" : "前两步做完") + "</div>";
+    if (x.burn === false) return '<li class="wkb-upl"><p>这笔不用销毁创世名，领奖一共两步。这一行是你的话，照着做：</p>' + bar + // 50 DAI 及以下（站长 2026-11-23）
       '<ol class="wkb-stp"><li class="' + (x.say.has ? "done" : "now") + '">第一步：到 DeBox 的 AiLGNS 群里说一声自己上了周榜' + pst + "，把截图或视频传到这里" + (x.say.has ? " ✅ 已上传" : " 👉 现在做这一步") + "</li>" +
       "<li>第二步：传上来机器人就自动发（看不清的，团队再看一眼）</li></ol>" + tail;
-    return '<li class="wkb-upl"><p>这笔超过 ' + min + " DAI，领奖一共三步，三步都做完才发奖。这一行是你的话，照着做：</p>" +
+    return '<li class="wkb-upl"><p>这笔超过 ' + min + " DAI，领奖一共三步，三步都做完才发奖。这一行是你的话，照着做：</p>" + bar +
       '<ol class="wkb-stp"><li class="' + (x.st === "wait" ? "now" : "done") + '">第一步：销毁 1 枚创世名' + (x.st === "wait" ? " 👉 现在做这一步" : " ✅ 已完成") + "</li>" +
       '<li class="' + (x.say.has ? "done" : x.st === "wait" ? "" : "now") + '">第二步：到 DeBox 的 AiLGNS 群里说一声自己上了周榜' + pst + "，把截图或视频传到这里" + (x.say.has ? " ✅ 已上传" : x.st === "wait" ? "" : " 👉 现在做这一步") + "</li>" +
       "<li>第三步：传上来机器人就自动发（看不清的，团队再看一眼）</li></ol>" +
       (x.st === "wait" ? '<a class="nm-go wkb-upb" href="#/genesis">🔥 去销毁名字</a>' : "") + tail;
+  }
+  // 📭 选了图却没交回网页（站长 2026-11-30，和 oracle.js 同一个办法）：点了上传 → 回到这一页 → 2.5 秒还没收到文件，就明说没交上去，给两条能走通的路
+  var upPend = null;
+  function upBack(soft) { // 页面重新可见 / 拿回焦点后等 4 秒；只是手指碰了页面等 7 秒（和 oracle.js 一样）
+    var p = upPend; if (!p || Date.now() - p.t < 1500) return;
+    var due = Date.now() + (soft === true ? 7000 : 4000);
+    if (p.k && p.due <= due) return;
+    clearTimeout(p.k); p.due = due; p.k = setTimeout(function () { if (upPend === p) { upPend = null; p.show(); } }, due - Date.now());
+  }
+  if (!window.__wkUpBack) {
+    window.__wkUpBack = 1;
+    window.addEventListener("focus", function () { upBack(); }); document.addEventListener("visibilitychange", function () { if (!document.hidden) upBack(); });
+    document.addEventListener("touchstart", function () { upBack(true); }, { passive: true }); document.addEventListener("pointerdown", function () { upBack(true); }, true);
+  }
+  function nfHtml() {
+    return "<b>❌ 没收到你选的图片，还没交上去</b><p>如果你已经选了图片，说明这个钱包 App 没把图片交给网页（有些手机上的钱包会这样），不用反复试。换个办法：</p>" +
+      '<ol><li>复制下面的周榜链接，打开手机自带的浏览器，粘贴打开，点自己的名字跳到那一行，再上传。不用连钱包。<br><button type="button" class="or-say-cp">📋 复制周榜链接</button><input class="or-say-lk" readonly hidden></li>' +
+      "<li>在群里说过上了周榜就行：团队在群里看到你的消息，会直接帮你点「通过」（一般当天）。</li></ol>";
   }
   function bindUp(root, pays, reload) {
     if (A.posterBox && root.querySelector("[data-pst]")) A.posterBox(root); // 🖼 领奖那一步的宣传海报
@@ -89,20 +113,36 @@
       var idx = fi.getAttribute("data-i"), x = pays[Number(idx)];
       var say = function (t, bad) { var el = root.querySelector('.wkb-ups[data-i="' + idx + '"]'); if (el) { el.textContent = t; el.className = "wkb-ups" + (bad ? " bad" : bad === 0 ? " tip" : ""); } };
       var HELP2 = "在 DeBox 群里说一声自己中奖了，团队看到会手动通过。";
-      fi.onclick = function () { say("选好以后回到这一页，这里会显示上传进度。如果选完回来这里一直没变化，是这个钱包 App 没把图片交给网页。不用反复试：" + HELP2, 0); };
+      var nf = root.querySelector('.or-say-nf[data-i="' + idx + '"]');
+      var nfHide = function () { if (nf) { nf.hidden = true; nf.innerHTML = ""; } };
+      var busy = false; // 这一行正在上传：别把正在传的当成「没交上去」
+      var nfShow = function () {
+        if (!nf || !document.contains(nf) || busy) return;
+        if (x && x.say && x.say.has) { nf.innerHTML = "<b>这次没选到新图片</b><p>之前交的凭证还在，不用再传。</p>"; nf.hidden = false; return; } // 已经交过：多半是自己退出了相册
+        say(""); nf.innerHTML = nfHtml(); nf.hidden = false;
+        var b = nf.querySelector(".or-say-cp"), lk = nf.querySelector(".or-say-lk"), url = location.origin + "/#/weekly/claim"; // 现成的领奖深链：打开就滚到「🎁 中奖了在这里领奖」
+        b.onclick = function () {
+          var ok = function () { b.textContent = "✅ 已复制，去手机浏览器里粘贴打开"; };
+          var hand = function () { lk.value = url; lk.hidden = false; try { lk.focus(); lk.select(); if (document.execCommand && document.execCommand("copy")) return ok(); } catch (e) { /* 老办法也不行 */ } b.textContent = "长按下面的链接，选「全选」再复制"; };
+          (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject(0)).then(ok, hand);
+        };
+      };
+      fi.onclick = function (e) { if (busy) { e.preventDefault(); return; } nfHide(); say("选好以后回到这一页，这里会显示上传进度。如果选完回来这里一直没变化，是这个钱包 App 没把图片交给网页。不用反复试：" + HELP2, 0); upPend = { t: Date.now(), fi: fi, show: nfShow }; };
       fi.onchange = function () {
+        if (upPend && upPend.fi === fi) { clearTimeout(upPend.k); upPend = null; }
+        nfHide();
         var files = [].slice.call(fi.files || []);
         var isImg = function (f) { return /^image\//.test(f.type) || (!f.type && /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name || "")); };
         var isVid = function (f) { return /^video\//.test(f.type) || (!f.type && /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name || "")); };
         var imgs = files.filter(isImg).slice(0, 3), vid = files.filter(isVid)[0];
         if (!imgs.length && !vid) imgs = files.filter(function (f) { return !f.type; }).slice(0, 3);
-        var done = function () { try { fi.value = ""; } catch (e) { /* 清不掉也不要紧 */ } };
+        var done = function () { busy = false; try { fi.value = ""; } catch (e) { /* 清不掉也不要紧 */ } };
         if (!x) { done(); return; }
         if (!imgs.length && !vid) { done(); return say(files.length ? "选的不是图片或视频，请再选一次" : "没选到图片或视频，请再选一次；还不行就" + HELP2, true); }
         if (vid && vid.size > 20 * 1024 * 1024) { done(); return say("这段视频有 " + Math.round(vid.size / 1048576) + "MB，太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图", true); }
         var jsonOf = function (r) { return r.json().catch(function () { return { error: "服务器没回正常的数据，请过几秒再试" }; }); };
         var within = function (p, ms, msg) { return new Promise(function (ok, bad) { var t = setTimeout(function () { bad(new Error(msg)); }, ms); p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); bad(e); }); }); };
-        var step = Promise.resolve(), lastSt = "", sent = 0;
+        var step = Promise.resolve(), lastSt = "", sent = 0; busy = true;
         // 一张一张接住（2026-11-30，和 oracle.js 一样）：有一张读不出来别的照常交；一张都读不出来、又选了视频，就只传视频；都没有才报错
         if (imgs.length) step = step.then(function () { say("收到 " + imgs.length + " 张截图，正在处理…"); return within(Promise.all(imgs.map(function (f) { return wkShrink(f).then(null, function (e) { return { e: e }; }); })), 30000, "图片处理不动（可能太大了），请换成手机截图再试"); })
           .then(function (rs) {

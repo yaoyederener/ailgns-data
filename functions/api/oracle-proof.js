@@ -5,9 +5,9 @@
 //   POST JSON  { action: "view", key, id, n }  /  { action: "view", key, id, video: 1 }   后台看图 / 看视频（口令走正文，不进网址）
 // 存 KV：or:proof:<奖项编号>:i0..i2（图片 dataURL）、or:proof:<奖项编号>:v（视频原文件），留 60 天。
 // 不要求钱包签名（站长要方便）：凭证只是给团队看的，奖只会发到中奖钱包，别人乱传也领不走钱；通过不通过由团队看了算。
-import { needSay, payState, autoOk } from "../../lib/oracle.js";
+import { needSay, payState, autoOk, needBurn, payDue } from "../../lib/oracle.js";
 import { pushInbox, OWNER } from "../../lib/inbox.js";
-import { wkNeedSay, wkState } from "../../lib/weekly.js"; // 周榜的奖也在这里交凭证（2026-11-22 超过 100 DAI 的；2026-11-23 起所有上榜的），编号以 wk: 开头，名单在 wk:pay
+import { wkNeedSay, wkSayHas, wkState, loadPays, pinSet } from "../../lib/weekly.js"; // 周榜的奖也在这里交凭证（2026-11-22 超过 100 DAI 的；2026-11-23 起所有上榜的），编号以 wk: 开头，名单在 wk:pay
 import { clientIp } from "../../lib/clientip.js";
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
 const TTL = 60 * 86400, MAX_IMG = 3, IMG_MAX = 1200000, VID_MAX = 20 * 1024 * 1024;
@@ -16,13 +16,16 @@ const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) |
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
 
-async function mine(kv, id, a) { // 找到这笔奖，并确认还收凭证
+async function mine(kv, id, a, again) { // 找到这笔奖，并确认还收凭证。again = 文件已经存好、写之前再核一遍（截止时间开头核过了，这次不再核：踩着截止点传完的不能误拒）
   if (/^wk:/.test(String(id))) { // 🏆 周榜的奖
-    const pay = (await kv.get("wk:pay", "json")) || [], x = pay.find((p) => String(p.id) === String(id) && p.a === a);
+    const pay = (await loadPays(kv)).pays, x = pay.find((p) => String(p.id) === String(id) && p.a === a); // 补过钉子的名单（2026-11-30 #575：以前这里读到旧的一份写回去，盖掉了别人的「已发」）
     if (!x) return { err: json({ error: "没找到这笔奖，请刷新页面再试一次" }, 404) };
     const st = wkState(x);
     if (!wkNeedSay(x) || st === "paid" || st === "forfeit" || st === "sending") return { err: json({ error: "这笔奖不用再交了" }, 400) };
     if (x.ok && !x.ok.auto) return { err: json({ error: "这笔奖已经认证通过，等机器人发奖就行" }, 400) };
+    // 不用烧名字的奖：过了上传截止时间、又从没交过凭证的，按规则算放弃（lib/weekly.js 的 wkExpire）。以前要等机器人下一轮（最多 5 分钟）才判，
+    // 这几分钟里交上来的也收了，还会把机器人刚判的「放弃」盖回去（2026-11-30 工单 #575 的审查）。交过的再补传照收
+    if (!again && !needBurn(x) && !x.ok && !wkSayHas(x) && Date.now() > payDue(x)) return { err: json({ error: "已经过了上传截止时间，这笔奖按规则算放弃了，钱留在奖金钱包里滚到下一周" }, 400) };
     return { pay, x, key: "wk:pay", wk: 1, st: () => wkState(x) };
   }
   const pay = (await kv.get("or:pay", "json")) || [], x = pay.find((p) => String(p.id) === String(id) && p.a === a);
@@ -79,10 +82,14 @@ export async function onRequestPost(ctx) {
     if (!buf.byteLength) return json({ error: "视频是空的，请重新选一次" }, 400);
     if (buf.byteLength > VID_MAX) return json({ error: "视频太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图" }, 400);
     await kv.put("or:proof:" + id + ":v", buf, { expirationTtl: TTL, metadata: { type, size: buf.byteLength } });
-    m.x.say = Object.assign({}, m.x.say || {}, { v: 1, vt: type, at: Date.now() });
-    tell(ctx, kv, m.x, "视频", buf.byteLength >= VID_MIN);
-    await kv.put(m.key, JSON.stringify(m.pay));
-    return json({ ok: true, st: m.st() });
+    // 视频要传好一会儿：按现在的名单再核一遍、再改再写，不写回开头读的那一份（开头那份可能已经旧了，2026-11-30 工单 #575 的审查）
+    const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err;
+    m2.x.say = Object.assign({}, m2.x.say || {}, { v: 1, vt: type, at: Date.now() });
+    const ok0 = !!m2.x.ok;
+    tell(ctx, kv, m2.x, "视频", buf.byteLength >= VID_MIN);
+    await kv.put(m2.key, JSON.stringify(m2.pay));
+    if (m2.wk) { try { await pinSet(kv, m2.x.id, { say: m2.x.say, ok: !ok0 && m2.x.ok ? m2.x.ok : undefined }); } catch (e) { /* 钉不上：名单里已经记了 */ } } // 只钉这一次新给的「自动通过」
+    return json({ ok: true, st: m2.st() });
   }
   let b = {};
   try { b = await ctx.request.json(); } catch (e) { return json({ error: "格式不对" }, 400); }
@@ -96,10 +103,13 @@ export async function onRequestPost(ctx) {
     const m = await mine(kv, id, a); if (m.err) return m.err;
     const rl = await limit(kv, ctx); if (rl) return rl;
     for (let i = 0; i < imgs.length; i++) await kv.put("or:proof:" + id + ":i" + i, imgs[i], { expirationTtl: TTL });
-    m.x.say = Object.assign({}, m.x.say || {}, { n: imgs.length, at: Date.now() });
-    tell(ctx, kv, m.x, imgs.length + " 张截图", imgs.some((s) => s.length >= IMG_MIN));
-    await kv.put(m.key, JSON.stringify(m.pay));
-    return json({ ok: true, st: m.st() });
+    const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err; // 截图都存好了：按现在的名单再核一遍、再改再写（同上）
+    m2.x.say = Object.assign({}, m2.x.say || {}, { n: imgs.length, at: Date.now() });
+    const ok0 = !!m2.x.ok;
+    tell(ctx, kv, m2.x, imgs.length + " 张截图", imgs.some((s) => s.length >= IMG_MIN));
+    await kv.put(m2.key, JSON.stringify(m2.pay));
+    if (m2.wk) { try { await pinSet(kv, m2.x.id, { say: m2.x.say, ok: !ok0 && m2.x.ok ? m2.x.ok : undefined }); } catch (e) { /* 钉不上：名单里已经记了 */ } }
+    return json({ ok: true, st: m2.st() });
   }
   // —— 上传过程留痕（2026-11-20，工单 #327：客户说「发截图没反应」，服务器上一条都没收到，查不出卡在哪一步）——
   // 页面在「点了上传 / 选到几个文件 / 失败原因 / 成功」各报一条。只收确实有待领奖的钱包（mine 核过，别人刷不进来），留最近 200 条、30 天；后台用工单口令看（action: "logs"）

@@ -6,7 +6,7 @@ import { servePreview } from "./preview.mjs";
 import { openRoomStore, finishedFunding, reconcile } from "./chain-rooms.mjs";
 
 const require = createRequire(import.meta.url);
-const { shuffledDeck, collectDeck, cutAndDeal, assignLandlord, applyMove } = require("../../ddz-engine.js");
+const { noShuffleDeck, collectDeck, cutAndDeal, assignLandlord, applyDouble, applyOpenHand, applyMove } = require("../../ddz-engine.js");
 
 const ROOM_TTL = 90 * 60_000;
 const ROOM_LIMIT = 128;
@@ -112,7 +112,7 @@ function send(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
-function deal(room, deck = shuffledDeck(randomInt)) {
+function deal(room, deck = noShuffleDeck(randomInt)) {
   room.game = cutAndDeal(deck, randomInt);
   room.ready.clear();
   room.firstBidder = room.firstBidder === null ? randomInt(3) : (room.firstBidder + 1) % 3;
@@ -132,6 +132,7 @@ function snapshot(room, seat) {
     if (["refunded", "refunding", "expired"].includes(room.funding.status)) stage = "cancelled";
     else if (!g && room.secrets.length === 3) stage = "funding";
   }
+  const postBid = Boolean(g && g.landlord !== null);
   return {
     ...(room.funding ? {funding: room.funding} : {}),
     roomId: room.id, roomCode: room.roomCode ?? null, revision: room.revision, seat, seats: room.secrets.length,
@@ -139,8 +140,17 @@ function snapshot(room, seat) {
     phase: stage, turn: g && g.winner === null && stage !== "cancelled" ? g.turn : null,
     landlord: g ? g.landlord : null, winner: g ? g.winner : null,
     hand: g ? g.hands[seat] : [], counts: g ? g.hands.map(hand => hand.length) : [0, 0, 0],
-    bottom: g && g.landlord !== null ? g.bottom : [],
-    last: g ? g.last : null, display: g?.display || null, multiplier: String(g?.mult ?? 1)
+    bottom: postBid ? g.bottom : [],
+    last: g ? g.last : null, display: g?.display || null, multiplier: String(g?.mult ?? 1),
+    ...(postBid ? {
+      doubles: g.doubles || [0, 0, 0],
+      openHand: Boolean(g.openHand),
+      landlordHand: g.openHand ? g.hands[g.landlord] : null,
+      canDouble: stage === "playing" && g.played.length === 0 && (g.doubles ? g.doubles[seat] === 0 : true),
+      spring: g.spring || null,
+      bombsPlayed: g.bombsPlayed || 0,
+      played: g.played || []
+    } : {})
   };
 }
 
@@ -165,6 +175,11 @@ function applyAction(room, seat, action) {
         action.cards.some(id => !Number.isInteger(id) || id < 0 || (id > 52 && id !== 56))) {
       fail(400, "出牌内容无效。");
     }
+  } else if (action.type === "double") {
+    onlyFields(action, ["revision", "type", "factor"]);
+    if (![1, 2, 4].includes(action.factor)) fail(400, "加倍倍数无效。");
+  } else if (action.type === "open") {
+    onlyFields(action, ["revision", "type"]);
   } else if (action.type === "next") {
     onlyFields(action, ["revision", "type"]);
   } else fail(400, "未知操作。");
@@ -175,6 +190,16 @@ function applyAction(room, seat, action) {
     if (stage !== "finished" || room.ready.has(seat)) fail(409, "当前无法确认续局。");
     room.ready.add(seat);
     if (room.ready.size === 3) deal(room, collectDeck(g));
+    touch(room);
+    return;
+  }
+  if (action.type === "double") {
+    if (stage !== "playing" || !applyDouble(g, seat, action.factor)) fail(409, "当前无法加倍。");
+    touch(room);
+    return;
+  }
+  if (action.type === "open") {
+    if (stage !== "playing" || !applyOpenHand(g, seat)) fail(409, "当前无法明牌。");
     touch(room);
     return;
   }
@@ -197,7 +222,7 @@ function checkedAddress(address) {
   return address.toLowerCase();
 }
 function fundingTerms(chain, token, collateral) {
-  if (!["LGNS","DAI","AiLGNS"].includes(token) || !chain.metadata.tokens[token]) fail(400, "请选择测试代币。");
+  if (!["LGNS","DAI","AiLGNS"].includes(token) || !chain.metadata.tokens[token]) fail(400, "请选择代币。");
   const asset = chain.metadata.tokens[token], minimum = token === "LGNS" ? 10n : 1n;
   if (typeof collateral !== "string" || !/^[1-9][0-9]{0,60}$/.test(collateral)) fail(400, "每席限额须为正整数。");
   const scale = 10n ** BigInt(asset.decimals);
@@ -292,9 +317,11 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
     let f;
     if (reference) {
       f = room?.funding;
-      if (!f) fail(404, "测试资金房间不存在。");
+      if (!f) fail(404, "代币资金房间不存在。");
     } else { f = fundingTerms(chain, body.token, body.collateral); }
-    return ["AiLGNS DDZ local test seat", "Origin: " + origin, "Chain: 31337", "Escrow: " + f.escrow,
+    const chainId = Number(chain.metadata.chainId);
+    const title = chainId === 6714 ? "AiLGNS DDZ Anubis seat" : "AiLGNS DDZ local test seat";
+    return [title, "Origin: " + origin, "Chain: " + chainId, "Escrow: " + f.escrow,
       "Intent: " + (reference ? "join " + reference : "create"), "Wallet: " + address,
       "Token: " + f.token + " " + f.tokenAddress, "Maximum loss (base units): " + f.collateral].join("\n");
   }
@@ -316,9 +343,9 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
     if (chain && ["/testchain/demo", "/testchain/rpc", "/testchain/sandbox-wallet.js"].includes(req.url) &&
         await chain.handleRequest?.(req, res)) return;
     if (servePreview(req, res)) return;
-    if (chain && req.method === "GET" && req.url === "/testchain")
+    if (chain && req.method === "GET" && (req.url === "/testchain" || req.url === "/chain"))
       return send(res, 200, publicSites.length ? {...chain.metadata, publicOrigins: publicSites.map(site => site.origin)} : chain.metadata);
-    if (chain && req.method === "POST" && req.url === "/testchain/seat-challenge") {
+    if (chain && req.method === "POST" && (req.url === "/testchain/seat-challenge" || req.url === "/chain/seat-challenge")) {
       limit(req, "challenge", 60, 10 * 60_000);
       const body = await readBody(req), joining = Object.hasOwn(body, "roomId");
       onlyFields(body, joining ? ["roomId","address"] : ["token","collateral","address"]);
@@ -372,7 +399,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
             // Local EVM time may be ahead of wall time after a refund drill.
             let clock;
             try { clock = (await chain.status(id)).now; }
-            catch { fail(503, "暂时无法确认测试链时间，请重新加入。"); }
+            catch { fail(503, "暂时无法确认链上时间，请重新加入。"); }
             f.status = "opening";
             f.deadline = Math.max(Math.floor(Date.now() / 1000), Number(clock || 0)) + roundSeconds;
           }
@@ -414,7 +441,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, pu
     }
     return send(res, 200, snapshot(load(id), seat));
   }
-  const server = http.createServer({ maxHeaderSize: 8192, headersTimeout: 6000, requestTimeout: 12000 }, (req, res) => {
+  const server = http.createServer({ maxHeaderSize: 8192, headersTimeout: 6000, requestTimeout: 35000 }, (req, res) => {
     handle(req, res).catch(err => {
       if (!res.destroyed && !res.headersSent) {
         send(res, err instanceof RequestError ? err.status : 500, { error: err instanceof RequestError ? err.message : "房间服务异常。" });

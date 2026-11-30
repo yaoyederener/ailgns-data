@@ -5,6 +5,9 @@
   var PAIR = "0x0a1cce65d995c6c5100e6f5ba3c388ef34cecaf0", SCAN = "#/scan/";
   var SRC = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6", KEEPER = "0x89dd06754bb239b6c4c92bc47c8fa72889084e27", DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14", AIL = "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb";
   var eth = null, account = "", pxTimer = 0, cdTimer = 0, data = null, curRid = 0;
+  // 🔗 领奖上传链接 #/oracle/0x…（站长 2026-11-30：华为 / 荣耀手机上的钱包常把选好的图片「吞掉」，网页一张都收不到）：
+  //   用手机自带浏览器打开这个链接，不连钱包也能给这个地址的奖交凭证（交凭证本来就不用签名，奖只发到中奖钱包）。连了钱包就以钱包为准
+  var upA = "", upBad = false, upGo = false; // upGo：链接打开后滚到领奖卡（只滚一次）
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function dai(v) { return Number(v || 0).toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 2 }) + " DAI"; }
@@ -46,13 +49,15 @@
     } catch (e) { /* 改不了说明文字不影响猜 */ }
   }
 
-  function page(rid) {
+  function page(rid, a) {
+    upA = /^0x[0-9a-f]{40}$/.test(String(a || "")) ? String(a) : ""; upGo = !!upA;
+    var hm = /^#\/oracle\/([^\/?#]+)/i.exec(location.hash); upBad = !!hm && !upA && /^0x/i.test(hm[1]); upGo = !!upA || upBad; // 0x 开头却不是完整地址 = 链接被截断了
     clearInterval(pxTimer); clearInterval(cdTimer); curRid = rid; if (orLive) { orLive.stop(); orLive = null; }
     A.app.innerHTML =
       '<div id="or-top"></div>' +
       '<section class="card or-dm"><div class="or-dmsky" id="or-dmsky"><span class="or-dmtip">💬 弹幕加载中…</span></div><div class="or-dmin"><input id="or-dmt" maxlength="30" placeholder="说点什么吧（30 字内，不花钱）" autocomplete="off"><button type="button" class="nm-go" id="or-dmgo">发弹幕</button><button type="button" class="ghost or-dmcs" id="or-dmcs">💬 在线客服</button></div></section>' +
       '<section class="card or-hero"><div class="or-h"><h2>🔮 AiLGNS 每日预言家</h2><span class="muted">先设主名字 · 每注册 1 个普通域名 = 5 次预测 · 持有创世域名永久参加</span></div>' +
-      '<div class="or-px2"><div class="or-pxl"><small>AiLGNS 现价（链上实时）</small><div><b id="or-px">读取中…</b><span>DAI</span></div><small class="or-pxs">每 8 秒更新 · 晚上 9–10 点随机一刻揭晓</small></div><div class="or-lead" id="or-lead"></div><div class="or-how"><a class="or-reg" href="#/names/~daily"><b>🌐 注册域名，参加每日预测</b><span>5 DAI 一个 · 注册费 95% 进每日奖池</span><span class="or-reg-s">自己注册满 5 个，再设一个主名字，就能每天免费预测</span><i>去注册 →</i></a><b>🎯 怎么玩？怎么算中奖？</b><div class="or-hwq"><p>✍️ 猜<b>今晚揭晓那一刻</b>的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。下午 3 点前提交，晚上 9–10 点揭晓。</p><p>🥇 <b>每晚前三名</b>：谁猜的价格<b>和揭晓价差得最少</b>，谁就是前三，<b>每人 20 DAI，天天发</b>。</p><p>🔮 <b>神算子</b>：每一位都猜对，平分<b>整个大奖池</b>；没人猜中就继续滚大。</p><p>📢 为了发奖<b>公平、公正、有效</b>，规则会随时调整，以本页为准。</p></div><details class="or-hwd"><summary>👉 点开看详细规则和例子（前三名怎么算、怎么领奖）</summary><div class="or-hwg"><div><p class="or-hwt">① 猜什么</p><p>✍️ 猜<b>今晚揭晓那一刻</b> AiLGNS 的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。</p><p>⏰ 每天<b>下午 3 点</b>前提交，之后封卷不能再改；<b>晚上 9–10 点</b>之间随机一刻揭晓。</p><p>🆓 免费，钱包签个名就行，不扣钱。</p><p class="or-hwt">② 🔮 神算子大奖</p><p>价格<b>每一位都猜对</b>（小数点后 <span class="or-decn">3</span> 位一位不差，<b class="or-decrng">000–999 共 1000 种</b>可能）→ 平分<b>整个大奖池</b>。</p><p>没人完全猜中，大奖池就继续滚大，留到下一晚。</p><p class="or-hwt">③ 谁能玩</p><p><b>先设一个 .ailgns 主名字。</b>再满足其一：钱包里<b>至少持有 1 枚创世域名</b>，或者在本站 OTC <b>累计成交满 5 万 DAI</b>，或者<b>至少持有 5 枚自己注册的普通域名</b>。一个钱包每轮最多猜 5 次。</p></div><div class="or-hw3"><p class="or-hwt">④ 🥇 每晚前三名怎么算（天天发）</p><p>揭晓价出来后，把<b>每个人猜的价格和揭晓价相减，看差了多少</b>。差得最少的是第 1 名，再往后是第 2、第 3 名。猜高了、猜低了都一样，<b>只看差多少</b>。</p><div class="or-hwex"><b>举个例子</b>：今晚揭晓价是 <b>830.9625</b><span>王阿姨猜 830.9630 → 差 0.0005　🥇 第 1 名</span><span>李叔猜 830.9600 → 差 0.0025　🥈 第 2 名</span><span>张姐猜 831.0000 → 差 0.0375　🥉 第 3 名</span><span>赵哥猜 829.5000 → 差 1.4625　没进前三</span></div><p>🎁 前三名<b>每人 20 DAI</b>（发 AiLGNS），<b>不用等有人猜中大奖，每天都发</b>。</p><p>⚖️ 差得一样多：<b>谁先提交算谁的</b>。</p><p>👤 一个钱包、一个名字每晚只占一个名额：你猜了好几个价格，只拿最接近的那一个来比。</p><p>⏳ 中过一次，<b>休息 7 天</b>再参加每日前三（这 7 天照样能猜，猜中大奖照拿），名额让给下一位，让更多人有机会。</p><p>💰 奖池钱包里不够 60 DAI 的那天，三个人平分钱包里实际有的钱。</p></div><div class="or-hwf"><p class="or-hwt">⑤ 中了怎么领</p><p>中奖后 <b>3 天内</b>做完两步，机器人自动把奖发到你的钱包：<b>第 1 步</b>销毁 1 枚创世 .ailgns 域名（神算子大奖是销毁价值不低于奖金 30% 的域名）；<b>第 2 步</b>到 DeBox 的 AiLGNS 群里说一声自己中奖了。然后把<b>自己在群里的聊天记录截个图</b>，在本页最上面点「上传截图 / 视频」提交即可（不用签名）。注：3 天内没做完算放弃，钱留在奖池。</p><p class="or-hwt">⑥ 📢 规则会调整</p><p>为了让奖金发得<b>最公平、公正、有效</b>，规则会根据实际情况<b>随时调整</b>，不另行逐个通知，一律<b>以本页面当时显示的为准</b>。</p></div></div></details><small>看不懂的地方，点左下角「客服」直接问。</small></div></div>' +
+      '<div class="or-px2"><div class="or-pxl"><small>AiLGNS 现价（链上实时）</small><div><b id="or-px">读取中…</b><span>DAI</span></div><small class="or-pxs">每 8 秒更新 · 晚上 9–10 点随机一刻揭晓</small></div><div class="or-lead" id="or-lead"></div><div class="or-how"><a class="or-reg" href="#/names/~daily"><b>🌐 注册域名，参加每日预测</b><span>5 DAI 一个 · 注册费 95% 进每日奖池</span><span class="or-reg-s">每注册 1 个 = 5 次预测；再设一个主名字就能猜</span><i>去注册 →</i></a><b>🎯 怎么玩？怎么算中奖？</b><div class="or-hwq"><p>✍️ 猜<b>今晚揭晓那一刻</b>的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。下午 3 点前提交，晚上 9–10 点揭晓。</p><p>🥇 <b>每晚前三名</b>：谁猜的价格<b>和揭晓价差得最少</b>，谁就是前三，<b>每人 20 DAI，天天发</b>。</p><p>🔮 <b>神算子</b>：每一位都猜对，平分<b>整个大奖池</b>；没人猜中就继续滚大。</p><p>📢 为了发奖<b>公平、公正、有效</b>，规则会随时调整，以本页为准。</p></div><details class="or-hwd"><summary>👉 点开看详细规则和例子（前三名怎么算、怎么领奖）</summary><div class="or-hwg"><div><p class="or-hwt">① 猜什么</p><p>✍️ 猜<b>今晚揭晓那一刻</b> AiLGNS 的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。</p><p>⏰ 每天<b>下午 3 点</b>前提交，之后封卷不能再改；<b>晚上 9–10 点</b>之间随机一刻揭晓。</p><p>🎫 自己每注册 1 个普通域名可以预测 5 次，用完再注册；持有创世域名的永久参加。预测本身不另外收费。</p><p class="or-hwt">② 🔮 神算子大奖</p><p>价格<b>每一位都猜对</b>（小数点后 <span class="or-decn">3</span> 位一位不差，<b class="or-decrng">000–999 共 1000 种</b>可能）→ 平分<b>整个大奖池</b>。</p><p>没人完全猜中，大奖池就继续滚大，留到下一晚。</p><p class="or-hwt">③ 谁能玩</p><p><b>先设一个 .ailgns 主名字。</b>再满足其一：钱包里<b>至少持有 1 枚创世域名</b>，或者在本站 OTC <b>累计成交满 5 万 DAI</b>，或者<b>至少持有 5 枚自己注册的普通域名</b>。一个钱包每轮最多猜 5 次。</p></div><div class="or-hw3"><p class="or-hwt">④ 🥇 每晚前三名怎么算（天天发）</p><p>揭晓价出来后，把<b>每个人猜的价格和揭晓价相减，看差了多少</b>。差得最少的是第 1 名，再往后是第 2、第 3 名。猜高了、猜低了都一样，<b>只看差多少</b>。</p><div class="or-hwex"><b>举个例子</b>：今晚揭晓价是 <b>830.9625</b><span>王阿姨猜 830.9630 → 差 0.0005　🥇 第 1 名</span><span>李叔猜 830.9600 → 差 0.0025　🥈 第 2 名</span><span>张姐猜 831.0000 → 差 0.0375　🥉 第 3 名</span><span>赵哥猜 829.5000 → 差 1.4625　没进前三</span></div><p>🎁 前三名<b>每人 20 DAI</b>（发 AiLGNS），<b>不用等有人猜中大奖，每天都发</b>。</p><p>⚖️ 差得一样多：<b>谁先提交算谁的</b>。</p><p>👤 一个钱包、一个名字每晚只占一个名额：你猜了好几个价格，只拿最接近的那一个来比。</p><p>⏳ 中过一次，<b>休息 7 天</b>再参加每日前三（这 7 天照样能猜，猜中大奖照拿），名额让给下一位，让更多人有机会。</p><p>💰 奖池钱包里不够 60 DAI 的那天，三个人平分钱包里实际有的钱。</p></div><div class="or-hwf"><p class="or-hwt">⑤ 中了怎么领</p><p>中奖后 <b>3 天内</b>做完两步，机器人自动把奖发到你的钱包：<b>第 1 步</b>销毁 1 枚创世 .ailgns 域名（神算子大奖是销毁价值不低于奖金 30% 的域名）；<b>第 2 步</b>到 DeBox 的 AiLGNS 群里说一声自己中奖了。然后把<b>自己在群里的聊天记录截个图</b>，在本页最上面点「上传截图 / 视频」提交即可（不用签名）。注：3 天内没做完算放弃，钱留在奖池。</p><p class="or-hwt">⑥ 📢 规则会调整</p><p>为了让奖金发得<b>最公平、公正、有效</b>，规则会根据实际情况<b>随时调整</b>，不另行逐个通知，一律<b>以本页面当时显示的为准</b>。</p></div></div></details><small>看不懂的地方，点左下角「客服」直接问。</small></div></div>' +
       '<div id="or-chart" class="or-kc"></div>' +
       '<p class="or-src">数据来源：<a href="' + SCAN + 'address/' + PAIR + '" target="_blank" rel="noopener">AiLGNS/DAI 交易池 0x0a1C…caf0（Anubis 链）↗</a> · 真实成交 K 线，最近 7 天，每 5 秒刷新</p></section>' +
       '<div id="or-out"><section class="card"><p class="muted">读取中…</p></section></div>';
@@ -173,7 +178,8 @@
 
   var retryN = 0;
   function load(rid) {
-    return fetch("/api/oracle" + (account ? "?a=" + account : ""), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (d) {
+    var who = account || upA;
+    return fetch("/api/oracle" + (who ? "?a=" + who : ""), { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (d) {
       if (!A.isCurrent(rid)) return;
       retryN = 0; data = d; setDec(d); render(rid); decText();
     }, function () {
@@ -240,6 +246,7 @@
     html += '<section class="card or-dbx"><div class="card-head"><h2>🔔 揭晓通知 · DeBox</h2><span class="muted">免费 · 不错过每一期</span></div>' +
       '<p>扫码关注 DeBox 机器人，<b>每晚揭晓结果</b>、<b>获奖通知</b>、<b>每天揭晓提醒</b>第一时间推送给你。绑定钱包地址后，获奖了机器人还会单独私信你。</p><div id="dbx-slot"></div></section>';
     o.innerHTML = html; fixHint();
+    if (upGo) { var upT = o.querySelector(".or-up-note, .or-say"); if (upT) { upGo = false; setTimeout(function () { upT.scrollIntoView({ block: "start" }); }, 80); } } // 🔗 上传链接打开的：领奖卡在 5000 多像素下面，直接滚过去（不用平滑滚动：有的钱包浏览器滚不到位）
     if (A.otcKit && A.otcKit.deboxCard) A.otcKit.deboxCard(rid, { title: "关注机器人，揭晓结果 + 获奖通知 + 每日提醒", on: "揭晓结果、获奖私信、每天揭晓提醒都会推送到你的 DeBox" });
     top += cdCard(d); // 倒计时放在奖池下面、弹幕上面
     var tp = document.getElementById("or-top"); if (tp) tp.innerHTML = top;
@@ -373,7 +380,14 @@
       r.readAsDataURL(file);
     });
   }
-  function sayLog(x, ev, info) { try { fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, keepalive: true, body: JSON.stringify({ action: "log", a: account, id: x.id, ev: ev, info: String(info || "").slice(0, 160) }) }).catch(function () {}); } catch (e) { /* 留痕失败不影响上传 */ } }
+  function sayLog(x, ev, info) { try { fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, keepalive: true, body: JSON.stringify({ action: "log", a: account || upA, id: x.id, ev: ev, info: String(info || "").slice(0, 160) }) }).catch(function () {}); } catch (e) { /* 留痕失败不影响上传 */ } }
+  // 🔗 上传链接没起作用时说清楚（不要让客户以为奖没了）：链接被截断 / 这个浏览器连着别的钱包 / 链接里的钱包现在没有要交凭证的奖
+  function upNote(me) {
+    var t = upBad ? "🔗 这个上传链接不完整，请回原来的页面重新点「复制上传链接」。"
+      : upA && account && account !== upA ? "🔗 这个上传链接是给 " + A.short(upA) + " 的，你现在连着 " + A.short(account) + "。要给链接里的钱包交截图，请在没连钱包的手机浏览器里打开这个链接。"
+      : upA && !account && !(me && me.sayDue && me.sayDue.length) ? "🔗 这个链接对应的钱包（" + A.short(upA) + "）现在没有要交截图的奖（可能已经发了，或者已过期）。" : "";
+    return t ? '<p class="or-say-link or-up-note">' + t + "</p>" : "";
+  }
   function sayBox(me) {
     var KN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
     var L = (me && me.sayDue) || [];
@@ -384,23 +398,31 @@
       // 站长 2026-11-23：「很多人烧了域名没有宣传，把步骤标清楚，第一步，第二步，第三步」→ 三步各一块，写明现在该做哪一步，按钮放在那一步里面
       var has = x.url || x.shots || x.video, what = (x.shots ? x.shots + " 张截图" : "") + (x.shots && x.video ? " + " : "") + (x.video ? "视频" : "") || (x.url ? "帖子链接" : "");
       var said = !!(has || x.ok), cur = !burnOk ? 1 : !said ? 2 : 3; // 现在该做哪一步
+      // 📊 站长 2026-11-30 选方案 B：卡片最上面一条三步进度，交完一眼看到「已收到 N 张」（客户说交完看不到成功没有）
+      var pi = function (k, label, st, sub) { return '<div class="or-prg-i' + (st ? " " + st : "") + '"><b>' + (st === "ok" ? "✓" : k) + "</b><span>" + label + "</span><em>" + sub + "</em></div>"; };
+      var bar = '<div class="or-prg">' +
+        pi(1, "销毁名字", burnOk ? "ok" : "now", burnOk ? "已完成" : big ? "已烧 " + (x.bn || 0) + " / " + x.need : "还没烧") +
+        pi(2, "截图", said ? "ok" : cur === 2 ? "now" : "", has ? (x.shots ? "已收到 " + x.shots + " 张" : x.video ? "已收到视频" : "已收到链接") : x.ok ? "团队已通过" : "还没收到") +
+        pi(3, "发奖", said && burnOk ? "wait" : "", x.ok ? (burnOk ? "几分钟内发" : "名字烧够后发") : has ? (burnOk ? "等团队看" : "名字烧够后发") : "前两步做完") + "</div>";
+      var bj = x.at ? new Date(x.at + 8 * 3600e3) : null, when = bj ? (bj.getUTCMonth() + 1) + " 月 " + bj.getUTCDate() + " 日 " + String(bj.getUTCHours()).padStart(2, "0") + ":" + String(bj.getUTCMinutes()).padStart(2, "0") + " 收到" : ""; // 北京时间
+      var lk = !account && !!upA; // 🔗 用上传链接打开的（没连钱包）：这张卡可能被别人看到，不说「你中了」，写明是谁的奖
       var stp = function (k, title, done, body) {
         return '<div class="or-stp' + (done ? " done" : k === cur ? " now" : "") + '"><div class="or-stp-h"><i>' + ["第一步", "第二步", "第三步"][k - 1] + "</i><b>" + title + "</b><em>" + (done ? "✅ 已完成" : k === 3 ? (cur === 3 ? "⏳ 不用操作，等着就行" : "前两步做完自动发") : k === cur ? "👉 现在做这一步" : "⏳ 还没做") + "</em></div>" + body + "</div>";
       };
       var b1 = burnOk ? "<p>名字已烧够" + (big ? "（" + x.need + " 个）" : "") + "。</p>"
-        : "<p>" + (big ? "要销毁 " + x.need + " 个 .ailgns 名字，已烧 " + (x.bn || 0) + " 个。" : "销毁 1 枚创世 .ailgns 名字。") + '</p><a class="nm-go or-stp-go" href="#/genesis">🔥 去销毁名字</a><p class="or-stp-tip">烧完一定要回到这一页，接着做第二步。</p>';
+        : "<p>" + (big ? "要销毁 " + x.need + " 个 .ailgns 名字，已烧 " + (x.bn || 0) + " 个。" : "销毁 1 枚创世 .ailgns 名字。") + "</p>" + (lk ? '<p class="or-stp-tip">要用中奖的那个钱包在钱包 App 里烧，别的钱包烧了不算。</p>' : '<a class="nm-go or-stp-go" href="#/genesis">🔥 去销毁名字</a><p class="or-stp-tip">烧完一定要回到这一页，接着做第二步。</p>');
       var up = x.ok ? "" : '<label class="nm-go or-say-up"><input type="file" class="or-say-f" data-i="' + i + '" accept="image/*,video/*" multiple hidden>' + (has ? "🔁 重新上传截图 / 视频" : "📷 上传截图 / 视频") + "</label>" +
-        '<p class="or-say-st" data-i="' + i + '"></p>' +
+        '<p class="or-say-st" data-i="' + i + '"></p><div class="or-say-nf" data-i="' + i + '" hidden></div>' +
         '<p class="or-stp-tip">点上面的按钮，从相册选就行：截图最多 3 张；视频 20 秒以内（最大 20MB）。不用签名、不花钱。</p>';
       var b2 = x.ok && !has ? "<p>团队已在群里看到你。</p>"
-        : has ? "<p>凭证已交（" + what + "）。" + (x.url ? ' <a href="' + esc(x.url) + '" target="_blank" rel="noopener">看帖子 ↗</a>' : "") + "</p>" + up
+        : has ? "<p>凭证已交（" + what + "）。" + (when ? '<span class="or-say-at">' + when + "</span>" : "") + (x.url ? ' <a href="' + esc(x.url) + '" target="_blank" rel="noopener">看帖子 ↗</a>' : "") + "</p>" + up
         : '<div class="pst-box" data-pst hidden></div>' + // 🖼 站长 2026-11-28：放几张我们的海报，让中奖的人发群里帮忙宣传（没有海报时不显示，见 app.js posterBox）
           '<ul class="or-stp-l"><li>打开 DeBox 的 AiLGNS 群，说一声自己中奖了（写上你的名字、哪一期、中了多少）<span class="pst-only" hidden>，再带上一张上面的海报一起发</span>。</li><li>把你发的那条消息截个图，或者录一小段视频。</li><li>回到这一页，点下面的按钮上传。</li></ul>' +
           '<a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 AiLGNS 群 ↗</a>' + up;
       var b3 = "<p>" + (x.ok ? "团队已认证" + (burnOk ? "，机器人几分钟内把奖发到这个钱包。" : "，名字烧够后机器人自动发奖。") : has ? "等团队看一眼凭证（一般当天），看过后机器人自动把 AiLGNS 发到这个钱包。" : "前两步做完、团队看过后，机器人自动把 AiLGNS 发到这个钱包。") + "</p>";
-      return '<div class="or-say"><b>🏆 你中了 ' + dayCn(x.day) + " 的" + (KN[x.kind] || "奖") + "：" + (x.ail ? Number(x.ail).toFixed(4) + " AiLGNS（≈ " + dai(x.amt) + "）" : dai(x.amt)) + "</b>" +
-        "<small>领奖一共三步，三步都做完才发奖。只烧名字、不到群里说一声并上传截图，领不到奖。</small>" +
-        (cur === 2 ? '<p class="or-stp-warn">⚠️ 你已经烧了名字，但还没上传截图 / 视频，奖还发不了。请做下面的第二步。</p>' : "") +
+      return '<div class="or-say">' + (lk ? '<p class="or-say-link">🔗 这是 ' + A.short(upA) + " 的领奖卡（用上传链接打开的，不用连钱包）。是你自己的奖才在这里传截图；不是你的，请别在这里传，用自己的钱包打开预言家页。</p>" : "") + "<b>🏆 " + (lk ? "这个钱包中了 " : "你中了 ") + dayCn(x.day) + " 的" + (KN[x.kind] || "奖") + "：" + (x.ail ? Number(x.ail).toFixed(4) + " AiLGNS（≈ " + dai(x.amt) + "）" : dai(x.amt)) + "</b>" +
+        "<small>领奖一共三步，三步都做完才发奖。只烧名字、不到群里说一声并上传截图，领不到奖。</small>" + bar +
+        (cur === 2 && !lk ? '<p class="or-stp-warn">⚠️ 你已经烧了名字，但还没上传截图 / 视频，奖还发不了。请做下面的第二步。</p>' : "") +
         stp(1, "销毁名字", burnOk, b1) + stp(2, "到群里说一声，上传截图", said, b2) + stp(3, "等机器人发奖", false, b3) +
         '<p class="or-stp-why">为什么要在群里说一声：让大家看得见中奖的是真人，防作弊。</p></div>';
     }).join("");
@@ -408,7 +430,7 @@
   function meBox(d) {
     var me = d.me;
     if (account === SRC) return ownerBox();
-    return sayBox(me) + meBox0(d) + histBox(d);
+    return upNote(me) + sayBox(me) + meBox0(d) + histBox(d);
   }
   /* 📋 我的预测记录：这一轮 + 今晚揭晓那一轮 + 往前几轮，一眼看到自己每一轮填的是多少（客户 2026-11-14：封卷后找不到下午填的） */
   function histBox(d) {
@@ -661,7 +683,7 @@
   }
   function rules() {
     return '<details class="card or-rules"><summary>📜 玩法规则（点开看）</summary><ol>' +
-      "<li><b>谁能玩</b>：都要先设一个 .ailgns 主名字。<b>📣 12 月 2 日那一轮起（12 月 1 日下午 3 点开放）改规则</b>：① 自己注册普通域名——每注册 1 个可以预测 5 次，用完再注册 1 个又有 5 次（买来的、别人转来的不算）；② 钱包里至少持有 1 枚 🌟 创世域名的，永久参加，不消耗次数；③ 12 月 1 日下午 3 点前已经自己注册、现在还持有满 5 枚普通域名的老玩家，同样永久参加。「OTC 累计成交满 5 万 DAI」从这一轮起不再单独算资格。在这之前的轮次照旧（持有创世域名 / OTC 满 5 万 / 持有 5 枚自己注册的普通域名，满足其一）。</li>" +
+      "<li><b>谁能玩</b>：都要先设一个 .ailgns 主名字。<b>📣 2026 年 11 月 30 日起改规则</b>：① 自己注册普通域名——每注册 1 个可以预测 5 次，用完再注册 1 个又有 5 次（买来的、别人转来的不算）；② 钱包里至少持有 1 枚 🌟 创世域名的，永久参加，不消耗次数；③ 11 月 30 日改规则前已经自己注册、现在还持有满 5 枚普通域名的老玩家，同样永久参加。「OTC 累计成交满 5 万 DAI」不再单独算资格。11 月 30 日这一轮在改规则前已经提交的预测照常有效。</li>" +
       "<li><b>猜什么</b>：猜揭晓价。<b>📣 11 月 15 日那一轮起精确到小数点后 4 位</b>，例如 827.3546（11 月 14 日那一轮和以前是 3 位）。原因：猜的人多了，11 月 13 日、14 日连续两晚 3 位小数被猜中，大奖池攒不起来；改 4 位难 10 倍，奖池才能滚大。11 月 15 日这一轮在改之前已经提交的 3 位预测照常有效，按末位补 0 计入（例如 854.686 算 854.6860）。以后人数再涨还会升到 5 位，升档都会提前在这里公告。</li>" +
       "<li><b>「每个域名 5 次」怎么算</b>：按这个钱包自己注册过的普通域名个数 × 5（以前注册的也算），每提交 1 个预测价格用掉 1 次；每轮能填几个价格照旧按主名字的档位算。注册以后把名字卖掉、转走，已经得到的次数不收回；买来的名字不带次数。预测页会显示你还剩几次。中奖领奖的规则不变。</li>" +
       "<li><b>几次机会</b>：按主名字档位：普通 1 次、中文 2 字 2 次、英文 4 位 3 次、英文 3 位 5 次；当天在 OTC 成交一笔满 50 DAI 再加 1 次。一个名字每轮只能用一次。</li>" +
@@ -742,6 +764,28 @@
   function connect() {
     return A.wallets.choose().then(function (p) { eth = p; return A.wallets.ask(eth, { method: "eth_requestAccounts" }); }).then(function (a) { account = String(a[0]).toLowerCase(); return account; });
   }
+  // 📭 选了图却没交回网页（站长 2026-11-30：华为 / 荣耀手机上的钱包常这样，客户以为交了，服务器一张没收到）：
+  //   点了上传 → 回到这一页（页面重新可见 / 拿回焦点 / 手指再碰页面）→ 2.5 秒内还没收到文件，就明说「没交上去」，给两条能走通的路。
+  //   一直挂着一份「正在等哪一个」（upPend），监听只装一次；重新点上传、或者文件到了，就作废
+  var upPend = null;
+  //   等多久：页面重新可见 / 拿回焦点后等 4 秒；只是手指碰了页面（可能相册还开在上面、iCloud 的图还在下）等 7 秒。有更早的信号就按更早的算
+  function upBack(soft) {
+    var p = upPend; if (!p || Date.now() - p.t < 1500) return;
+    var due = Date.now() + (soft === true ? 7000 : 4000);
+    if (p.k && p.due <= due) return;
+    clearTimeout(p.k); p.due = due; p.k = setTimeout(function () { if (upPend === p) { upPend = null; p.show(); } }, due - Date.now());
+  }
+  if (!window.__orUpBack) {
+    window.__orUpBack = 1;
+    window.addEventListener("focus", function () { upBack(); }); document.addEventListener("visibilitychange", function () { if (!document.hidden) upBack(); });
+    document.addEventListener("touchstart", function () { upBack(true); }, { passive: true }); document.addEventListener("pointerdown", function () { upBack(true); }, true);
+  }
+  function upLink(a) { return location.origin + "/#/oracle/" + a; }
+  function nfHtml() {
+    return "<b>❌ 没收到你选的图片，还没交上去</b><p>如果你已经选了图片，说明这个钱包 App 没把图片交给网页（有些手机上的钱包会这样），不用反复试。换个办法：</p>" +
+      '<ol><li>复制下面的上传链接，打开手机自带的浏览器，粘贴打开，在那里上传。不用连钱包，只能给这笔奖交截图；这个链接只给你自己用，别发到群里。<br><button type="button" class="or-say-cp">📋 复制上传链接</button><input class="or-say-lk" readonly hidden></li>' +
+      "<li>在群里说过中奖就行：团队在群里看到你的消息，会直接帮你点「通过」（一般当天）。</li></ol>";
+  }
   function bind(rid) {
     if (A.posterBox && document.querySelector("[data-pst]")) A.posterBox(A.app); // 🖼 领奖第二步的宣传海报
     // 📷 领奖凭证：选截图（最多 3 张，先压小）或一段视频（最多 20MB）→ 直接上传，不用签名（站长 2026-11-16：要方便）
@@ -754,22 +798,45 @@
       var cur = function () { return ((data && data.me && data.me.sayDue) || [])[Number(idx)]; };
       var say = function (t, bad) { var stEl = document.querySelector('.or-say-st[data-i="' + idx + '"]'); if (stEl) { stEl.textContent = t; stEl.className = "or-say-st" + (bad ? " bad" : t && bad === 0 ? " tip" : ""); } };
       var HELP2 = "在 DeBox 群里说一声自己中奖了，团队看到会手动通过。", HELP = "不用反复试：" + HELP2;
-      fi.onclick = function () { var x = cur(); if (x && account) { say("选好以后回到这一页，这里会显示上传进度。如果选完回来这里一直没变化，是这个钱包 App 没把图片交给网页。" + HELP, 0); sayLog(x, "open", ""); } };
-      fi.onchange = function () {
+      var nf = document.querySelector('.or-say-nf[data-i="' + idx + '"]');
+      var nfHide = function () { if (nf) { nf.hidden = true; nf.innerHTML = ""; } };
+      var busy = false; // 这一格正在上传（选同一批文件会只发 cancel、不发 change：别把正在传的当成「没交上去」）
+      var nfShow = function (x) {
+        if (!nf || !document.contains(nf) || busy) return;
+        if (x.shots || x.video || x.url) { nf.innerHTML = "<b>这次没选到新图片</b><p>之前交的凭证还在，不用再传。</p>"; nf.hidden = false; sayLog(x, "nofile", "has"); return; } // 已经交过：多半是自己退出了相册，别说「还没交上去」
+        var who = account || upA; say(""); nf.innerHTML = nfHtml(); nf.hidden = false; sayLog(x, "nofile", "");
+        var b = nf.querySelector(".or-say-cp"), lk = nf.querySelector(".or-say-lk"), url = upLink(who);
+        b.onclick = function () {
+          var ok = function () { b.textContent = "✅ 已复制，去手机浏览器里粘贴打开"; sayLog(x, "link", "copy"); };
+          var hand = function () { lk.value = url; lk.hidden = false; try { lk.focus(); lk.select(); if (document.execCommand && document.execCommand("copy")) return ok(); } catch (e) { /* 老办法也不行 */ } b.textContent = "长按下面的链接，选「全选」再复制"; };
+          (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject(0)).then(ok, hand);
+        };
+      };
+      var sure = false; // 用上传链接打开、这笔奖已经交过凭证：第一次点只提醒「会替换」，再点一次才打开相册
+      fi.onclick = function (e) {
         var x = cur();
+        if (busy) { e.preventDefault(); return; } // 上一批还在传：等它传完
+        if (x && !account && upA && (x.shots || x.video || x.url) && !sure) { e.preventDefault(); sure = true; say("这笔奖已经交过凭证了，再传会替换掉原来的。是你自己的奖，再点一次按钮才会重新上传。", true); return; }
+        nfHide(); if (x && (account || upA)) { say("选好以后回到这一页，这里会显示上传进度。如果选完回来这里一直没变化，是这个钱包 App 没把图片交给网页。" + HELP, 0); sayLog(x, "open", ""); upPend = { t: Date.now(), fi: fi, show: function () { nfShow(x); } }; }
+      };
+      fi.onchange = function () {
+        if (upPend && upPend.fi === fi) { clearTimeout(upPend.k); upPend = null; }
+        if (nf && !nf.hidden && cur()) sayLog(cur(), "late", ""); // 提示已经挂出来了文件才到：记一下，好分清「交得慢」和「被吞了」
+        nfHide();
+        var x = cur(), who = account || upA;
         var files = [].slice.call(fi.files || []);
         var isImg = function (f) { return /^image\//.test(f.type) || (!f.type && /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name || "")); };
         var isVid = function (f) { return /^video\//.test(f.type) || (!f.type && /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name || "")); };
         var imgs = files.filter(isImg).slice(0, 3), vid = files.filter(isVid)[0];
         if (!imgs.length && !vid) imgs = files.filter(function (f) { return !f.type; }).slice(0, 3); // 钱包 App 没说这是什么文件：当图片试一下，打不开下面会明说
-        var done = function () { try { fi.value = ""; } catch (e) { /* 清不掉也不要紧 */ } }; // 传完再清（有的钱包 App 一清，刚选的文件就读不出来了）；清了才能再选同一张
-        if (!x || !account) { done(); return say("请先连接中奖的那个钱包，再上传", true); }
+        var done = function () { busy = false; try { fi.value = ""; } catch (e) { /* 清不掉也不要紧 */ } }; // 传完再清（有的钱包 App 一清，刚选的文件就读不出来了）；清了才能再选同一张
+        if (!x || !who) { done(); return say("请先连接中奖的那个钱包，再上传", true); }
         sayLog(x, "files", files.length + "个:" + files.slice(0, 4).map(function (f) { return (f.type || "?") + "/" + Math.round(f.size / 1024) + "K"; }).join(","));
         if (!imgs.length && !vid) { done(); return say(files.length ? "选的不是图片或视频，请再选一次" : "没选到图片或视频，请再选一次；还不行就" + HELP2, true); }
         if (vid && vid.size > 20 * 1024 * 1024) { done(); return say("这段视频有 " + Math.round(vid.size / 1048576) + "MB，太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图", true); }
         var jsonOf = function (r) { return r.json().catch(function () { return { error: "服务器没回正常的数据，请过几秒再试" }; }); };
         var within = function (p, ms, msg) { return new Promise(function (ok, bad) { var t = setTimeout(function () { bad(new Error(msg)); }, ms); p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); bad(e); }); }); };
-        var step = Promise.resolve(), lastSt = "", sent = 0;
+        var step = Promise.resolve(), lastSt = "", sent = 0; busy = true;
         // 一张一张接住（2026-11-30）：有一张读不出来（白图 / 打不开）别的照常交（交完页面会显示「凭证已交（N 张截图）」）；
         //   一张都读不出来、又选了视频，就只传视频；都没有才报错
         if (imgs.length) step = step.then(function () { say("收到 " + imgs.length + " 张截图，正在处理…"); return within(Promise.all(imgs.map(function (f) { return sayShrink(f).then(null, function (e) { return { e: e }; }); })), 30000, "图片处理不动（可能太大了），请换成手机截图再试"); })
@@ -778,11 +845,11 @@
             if (us.length < rs.length) sayLog(x, "skip", (rs.length - us.length) + "/" + rs.length + " " + ((rs.filter(function (u) { return typeof u !== "string"; })[0] || {}).e || "").toString().slice(0, 60));
             if (!us.length) { if (vid) return null; throw rs.length > 1 ? new Error("选的 " + rs.length + " 张截图都没读出来（变成了白图或打不开），请重新截图再选") : (rs[0].e || new Error("这张图片读不出来，请换一张")); }
             sent = us.length;
-            say("正在上传 " + us.length + " 张截图，请别关页面…"); return within(fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", a: account, id: x.id, imgs: us }) }).then(jsonOf), 90000, "传了一分半钟还没传完，网络太慢，请换个网络再试");
+            say("正在上传 " + us.length + " 张截图，请别关页面…"); return within(fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", a: who, id: x.id, imgs: us }) }).then(jsonOf), 90000, "传了一分半钟还没传完，网络太慢，请换个网络再试");
           })
           .then(function (j) { if (!j) return; if (j.error) throw new Error(j.error); lastSt = j.st; });
         if (vid) step = step.then(function () { return sent ? new Promise(function (ok) { setTimeout(ok, 9000); say("截图已交，马上接着上传视频，请别关页面…"); }) : null; })
-          .then(function () { say("正在上传视频（" + Math.max(1, Math.round(vid.size / 1048576)) + "MB），网慢要等一会儿，请别关页面…"); return within(fetch("/api/oracle-proof?video=1&id=" + encodeURIComponent(x.id) + "&a=" + account, { method: "POST", headers: { "content-type": vid.type || "video/mp4" }, body: vid }).then(jsonOf), 240000, "视频传了 4 分钟还没传完，网络太慢。请改传截图"); })
+          .then(function () { say("正在上传视频（" + Math.max(1, Math.round(vid.size / 1048576)) + "MB），网慢要等一会儿，请别关页面…"); return within(fetch("/api/oracle-proof?video=1&id=" + encodeURIComponent(x.id) + "&a=" + who, { method: "POST", headers: { "content-type": vid.type || "video/mp4" }, body: vid }).then(jsonOf), 240000, "视频传了 4 分钟还没传完，网络太慢。请改传截图"); })
           .then(function (j) { if (j.error) throw new Error(j.error); lastSt = j.st; });
         step.then(function () { done(); sayLog(x, "ok", lastSt); say(lastSt === "ready" ? "✅ 交上去了，已自动通过，机器人几分钟内发奖" : lastSt === "wait" ? "✅ 交上去了。名字烧够以后机器人自动发奖" : "✅ 交上去了，等团队看一眼（一般当天）"); setTimeout(function () { load(rid); }, 1200); },
           function (e) { done(); var m = (e && e.message) || "网络不好，请再试一次"; sayLog(x, "fail", m); say("没交上：" + m + "。再试一次；还不行就" + HELP2, true); });

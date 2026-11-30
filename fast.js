@@ -138,9 +138,9 @@
     var oldMine = myOld || !!(v2 && me && (me.bets || []).some(function (x) { return x.st === "wait" && x.r === data.r && x.n > (x.n2 || 0) + (x.n3 || 0); })); /* 我手里有老票 / 这一期押了老票：才给我看老奖池那一行 */
     if (!data.multi && picks.length > 1) picks = picks.slice(0, 1);
     if (qty > maxPer()) qty = Math.max(1, maxPer());
-    var rk = v2 + ":" + !!data.v4 + ":" + PAYX() + ":" + !!data.oldVoid + ":" + data.cap2; if (ruleV2 !== rk) { /* 老票作废那一刻规则第 5 条要跟着换 */ ruleV2 = rk; var rb = el("fx-rules"), sb = el("fx-sub"); if (rb) rb.innerHTML = rulesH(v2); if (sb) sb.textContent = subT(v2); }
+    var rk = v2 + ":" + !!data.v4 + ":" + PAYX() + ":" + !!data.oldVoid + ":" + data.cap2 + ":" + data.capd; if (ruleV2 !== rk) { /* 老票作废那一刻规则第 5 条要跟着换 */ ruleV2 = rk; var rb = el("fx-rules"), sb = el("fx-sub"); if (rb) rb.innerHTML = rulesH(v2); if (sb) sb.textContent = subT(v2); }
     var grid = "";
-    for (var d = 0; d < 10; d++) grid += '<button type="button" class="fx-d' + (picks.indexOf(d) >= 0 ? " on" : "") + '" data-d="' + d + '"><b>' + d + "</b><i>" + (data.by[d] ? data.by[d] + " 票" : "还没人压") + "</i></button>";
+    for (var d = 0; d < 10; d++) grid += '<button type="button" class="fx-d' + (picks.indexOf(d) >= 0 ? " on" : "") + '" data-d="' + d + '"><b>' + d + "</b><i>" + (data.by[d] ? data.by[d] + " 票" : "还没人压") + (data.capd != null && (data.by[d] || 0) >= data.capd ? " · 满了" : "") + "</i></button>";
     box.innerHTML =
       (data.trial ? '<p class="fx-trial">🧪 预览演示：还没正式开始，现在下注<b>不发奖</b>，只用来看页面。</p>' : "") +
       '<div class="fx-hero"><p class="fx-t">本期 <b>' + at(data.r) + '</b> 开奖，还剩</p><p class="fx-clock" id="fx-clock">--:--</p>' +
@@ -254,6 +254,15 @@
     var k = picks.length, ds = picks.slice().sort();
     if (maxPer() < 1) return say("票不够：选了 " + k + " 个数字，每个至少 1 张要 " + k + " 张票，你这一期最多还能押 " + maxQ() + " 张。少选几个数字，或者先去买票。", true);
     var n = Math.min(qty, maxPer()), tot = n * k, d = dsText(); /* n = 每个数字几张，tot = 一共几张 */
+    /* 🛡 每个数字每期的总限额（站长 2026-11-30「按 20% 做」；lib/fast.js 的 CAPD_ROUND 开闸后 data.capd 才有数）：押之前先看选的数字还剩多少额度，
+       不够就先说清楚——真押上去超出的那部分不算下注（票不丢，留在钱包里），但客户会以为押上了 */
+    if (data.capd != null) {
+      var tight = ds.filter(function (x) { return data.capd - (data.by[x] || 0) < n; });
+      if (tight.length) {
+        var rm = Math.max(0, Math.min.apply(null, tight.map(function (x) { return data.capd - (data.by[x] || 0); })));
+        return say("🛡 数字 " + tight.join("、") + " 这一期快押满了：每个数字每期所有人加起来最多押 " + data.capd + " 张（资金池的 " + data.capdPct + "%，保证猜中的都发得出）。" + (rm > 0 ? "每个数字改成最多 " + rm + " 张，或者换个数字。" : "换个数字，或者等下一期。"), true);
+      }
+    }
     var win = data.v2 ? "猜中每张票发 " + wf() + " DAI" : "猜中平分奖池";
     /* 老票 1.9、新票 9.5：这一笔里会用到 1.9 的老票就要说清楚，别让人以为全是 9.5。一笔里按数字从小到大依次用票，先用新票 */
     var room = newRoom(), oldest = (data.me && data.me.left1) || 0;
@@ -290,7 +299,7 @@
     var when = soon ? (function (d) { return (d.getMonth() + 1) + " 月 " + d.getDate() + " 日 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); })(new Date(vAt * 1000)) : "";
     return '<h2>规则一共五条</h2><ol class="bn-rules">' +
       "<li><b>票怎么来</b><span>用「批量注册」10 分钟内注册 2 个及以上 .ailgns 域名，每个域名付多少 DAI 就得多少张票（5 DAI = 5 张）。只注册 1 个、续费都不算票。</span></li>" +
-      "<li><b>怎么猜</b><span>每 10 分钟一期。选 0 到 9 的数字（可以多选），每个数字押几张票，钱包确认一次。每个钱包每期最多押 <strong>" + cap + "</strong> 张。</span></li>" +
+      "<li><b>怎么猜</b><span>每 10 分钟一期。选 0 到 9 的数字（可以多选），每个数字押几张票，钱包确认一次。每个钱包每期最多押 <strong>" + cap + "</strong> 张。" + (data && data.capdPct ? "另外每个数字每期所有人加起来有总限额：资金池的 " + data.capdPct + "% ÷ " + wf() + (data.capd != null ? "，这一期是 <strong>" + data.capd + "</strong> 张" : "") + "；资金池越大限额越高。满了就押不进去，票留在钱包里下期再用。" : "") + "</span></li>" +
       "<li><b>怎么开奖</b><span>本期结束后链上出的第一个区块，它的哈希除以 10 的余数就是开奖数字。谁都能上链核对。</span></li>" +
       "<li><b>猜中发多少</b><span>每张票发 <strong>" + wf() + " DAI</strong>，换成 AiLGNS，开奖后约 1 分钟自动到你下注的钱包。没猜中，票就用掉了，不退。</span></li>" +
       (soon ? "<li><b>老票作废</b><span><strong>" + when + "</strong> 起老票（11 月 18 日前买的票、更早的纯数字域名票）作废，之后只有上面这一种票。</span></li>"
