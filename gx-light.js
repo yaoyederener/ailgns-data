@@ -105,7 +105,19 @@
     var g = grade(moves, min), stars = g === 3 ? "⭐⭐⭐" : g === 2 ? "⭐⭐" : "⭐";
     if (lang === "en") return "💡 Daily Lights-Out " + day.slice(5) + " " + stars + "\n" + moves + " moves (best " + min + ")" + (hints ? " · " + hints + " hint" + (hints > 1 ? "s" : "") + " used" : "") + "\nailgns.dev/#/gxlight";
     if (lang === "ko") return "💡 매일 불 끄기 " + day.slice(5) + " " + stars + "\n" + moves + "수 (최소 " + min + "수)" + (hints ? " · 힌트 " + hints + "회 사용" : "") + "\nailgns.dev/#/gxlight";
+    if (lang === "hant") return toHant(zhShare(day, stars, moves, min, hints));
+    return zhShare(day, stars, moves, min, hints);
+  }
+  function zhShare(day, stars, moves, min, hints) {
     return "💡 每日熄灯 " + day.slice(5) + " " + stars + "\n" + moves + " 步（最少 " + min + " 步）" + (hints ? " · 用了 " + hints + " 次提示" : "") + "\nailgns.dev/#/gxlight";
+  }
+
+  // 繁体：用站上已加载的简繁字表逐字换；没有字表就原样返回
+  function toHant(t) {
+    var D = typeof window !== "undefined" && window.AIL_LANG_DATA, out = "", i, k;
+    if (!D || D.t !== "hant" || !D.s || !D.d) return t;
+    for (i = 0; i < t.length; i++) { k = D.s.indexOf(t.charAt(i)); out += k >= 0 && D.d.charAt(k) ? D.d.charAt(k) : t.charAt(i); }
+    return out;
   }
 
   // 最近 7 天（含今天）哪天通关了：返回 7 个 0/1，最早一天在前
@@ -114,7 +126,7 @@
     for (k = 6; k >= 0; k--) { d = bjDay(Date.parse(today + "T00:00:00Z") + 8 * 3600e3 - k * 86400e3); out.push(res && res[d] ? 1 : 0); }
     return out;
   }
-  var API = { weekStrip: weekStrip, press: press, solved: solved, lit: lit, solve: solve, makePuzzle: makePuzzle, dayOf: dayOf, bjDay: bjDay, daysBetween: daysBetween, grade: grade, shareText: shareText, hashStr: hashStr };
+  var API = { weekStrip: weekStrip, press: press, solved: solved, lit: lit, solve: solve, makePuzzle: makePuzzle, dayOf: dayOf, bjDay: bjDay, daysBetween: daysBetween, grade: grade, shareText: shareText, toHant: toHant, hashStr: hashStr };
   if (typeof module !== "undefined" && module.exports) {
     module.exports = API;
     if (require.main === module) selfTest();
@@ -137,6 +149,10 @@
       n += sol.length;
     }
     assert.ok(/Daily Lights-Out/.test(shareText("2026-11-26", 5, 5, 1, "en")) && /1 hint used/.test(shareText("2026-11-26", 5, 5, 1, "en")));
+    global.window = { AIL_LANG_DATA: { t: "hant", s: "灯熄", d: "燈熄" } };
+    assert.ok(/每日熄燈/.test(shareText("2026-11-26", 5, 5, 0, "hant")) && /步/.test(shareText("2026-11-26", 5, 5, 0, "hant")));
+    delete global.window;
+    assert.ok(/每日熄灯/.test(shareText("2026-11-26", 5, 5, 0, "hant")));
     assert.ok(/每日熄灯/.test(shareText("2026-11-26", 5, 5, 0)) && !/提示/.test(shareText("2026-11-26", 5, 5, 0)));
     // 4) 全灭的盘面 0 步
     assert.deepStrictEqual(solve(zero()), []);
