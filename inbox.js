@@ -10,6 +10,25 @@
   var auth = null, lastMax = 0, timer = null, eth = null, account = "", openSeen = null, marking = false, DM = "📣 站长通知";
   try { auth = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { auth = null; }
   if (auth && (!auth.a || !auth.sig || Date.now() - auth.ts > 29 * 86400e3)) auth = null;
+  // 每个钱包各存一份登录（签一次管 30 天，最多记 6 个）：钱包换账号时收件箱跟着换，换回来不用重签（站长 2026-12-01）
+  var KEYS = "ibAuths";
+  function fresh(x) { return !!(x && x.sig && /^0x[0-9a-f]{40}$/.test(x.a || "") && Date.now() - x.ts < 29 * 86400e3); }
+  function allAuth() {
+    var m = {}, o = {};
+    try { m = JSON.parse(localStorage.getItem(KEYS) || "{}") || {}; } catch (e) { m = {}; }
+    Object.keys(m).forEach(function (k) { if (fresh(m[k]) && m[k].a === k) o[k] = m[k]; });
+    return o;
+  }
+  function keepAuth(x) {
+    try {
+      var m = allAuth(), o = {};
+      if (fresh(x)) m[x.a] = { a: x.a, ts: x.ts, sig: x.sig };
+      Object.keys(m).sort(function (p1, p2) { return m[p2].ts - m[p1].ts; }).slice(0, 6).forEach(function (k) { o[k] = m[k]; });
+      localStorage.setItem(KEYS, JSON.stringify(o));
+    } catch (e) { /* 存不上就只记当前这一个，不影响使用 */ }
+  }
+  function dropAuth(a) { try { var m = allAuth(); if (m[a]) { delete m[a]; localStorage.setItem(KEYS, JSON.stringify(m)); } } catch (e) {} }
+  if (auth) keepAuth(auth);
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function utf8hex(str) { var b = unescape(encodeURIComponent(str)), h = "0x"; for (var i = 0; i < b.length; i++) h += b.charCodeAt(i).toString(16).padStart(2, "0"); return h; }
   function text(a, ts) { return "AiLGNS 收件箱登录\n地址：" + a + "\n时间：" + ts; } // 和 lib/inbox.js 一字不差
@@ -28,8 +47,20 @@
   function isAddr(a) { return /^0x[0-9a-f]{40}$/.test(a || ""); }
   // 这台设备最近用的钱包地址（没签名时只用来问「有几条未读」）
   function getAcct() { if (auth) return auth.a; try { var a = localStorage.getItem("ib:acct") || ""; return isAddr(a) ? a : ""; } catch (e) { return ""; } }
+  // 钱包换了账号，收件箱跟着换：这个钱包在本机签过名就直接用它的登录；没签过就回到「签名后查看」（铃铛显示它的未读数）。
+  // 原来那个钱包的登录留在表里，换回来不用重签。返回 true = 已经处理了
+  function follow(a) {
+    if (PAUSED || !isAddr(a) || (auth && auth.a === a)) return false;
+    var next = allAuth()[a] || null;
+    if (!auth && !next) return false; // 本来就没登录、新钱包也没签过：照原来的路走
+    auth = next; lastMax = 0; openSeen = null; marking = false;
+    try { if (next) localStorage.setItem(KEY, JSON.stringify(next)); else localStorage.removeItem(KEY); localStorage.setItem("ib:acct", a); } catch (e) {}
+    try { badge(0); pill(0); schedule(); if (onInbox() && A.pages.inbox) A.pages.inbox(cur); else pull(null); } catch (e) { /* 画不出来等下一轮 */ }
+    return true;
+  }
   function setAcct(a) {
     a = String(a || "").toLowerCase(); if (!isAddr(a)) return;
+    if (follow(a)) return;
     var old = ""; try { old = localStorage.getItem("ib:acct") || ""; if (old !== a) localStorage.setItem("ib:acct", a); } catch (e) {}
     if (old !== a && !auth && !PAUSED) { schedule(); count(); }
   }
@@ -111,7 +142,7 @@
     }).catch(function () { return null; });
   }
   function schedule() { clearInterval(timer); if (PAUSED || (!auth && !getAcct())) return; timer = setInterval(function () { pull(onInbox() ? paint : null); }, auth && onInbox() ? 20000 : 60000); }
-  function logout(clear) { auth = null; openSeen = null; badge(0); pill(0); clearInterval(timer); try { if (clear !== false) localStorage.removeItem(KEY); } catch (e) {} }
+  function logout(clear) { if (auth) dropAuth(auth.a); auth = null; openSeen = null; badge(0); pill(0); clearInterval(timer); try { if (clear !== false) localStorage.removeItem(KEY); } catch (e) {} }
 
   // ---------- 钱包签名登录 ----------
   // 欧易钱包：签名前先跟钱包说一声「本站用的是 Anubis」（站长 2026-11-30 要求换一种签法试试）。
@@ -151,6 +182,7 @@
     }).then(function (sig) {
       if (!sig || !/^0x[0-9a-fA-F]{100,}$/.test(String(sig))) throw new Error("钱包返回的签名不对，请换个钱包试试");
       auth = { a: account, ts: ts, sig: sig }; try { localStorage.setItem(KEY, JSON.stringify(auth)); localStorage.setItem("ib:acct", account); } catch (e) {}
+      keepAuth(auth);
       btn.disabled = false; lastMax = 0; schedule(); say("✅ 已登录");
       return pull(paint).then(function () { if (location.hash.indexOf("#/inbox") === 0 && A.pages.inbox) A.pages.inbox(cur); });
     }).catch(function (e) {
@@ -299,11 +331,14 @@
   if (!PAUSED) { try { pillCached(); } catch (e) { /* 忽略 */ } }
   if (!PAUSED) setTimeout(function () {
     try { txq().forEach(function (x) { txGo(x.h, 0); }); } catch (e) {}
-    if (auth || getAcct()) { pull(onInbox() ? paint : null); schedule(); return; }
-    try { if (W.silent) W.silent().then(function (a) { if (a) setAcct(a); }).catch(function () {}); } catch (e) {}
+    if (auth || getAcct()) { pull(onInbox() ? paint : null); schedule(); }
+    askWallet();
   }, 150);
+  // 悄悄问钱包「现在是哪个账号」（不弹窗）：换了账号就让收件箱跟着换
+  function askWallet() { try { if (W.silent) W.silent().then(function (a) { if (a) setAcct(a); }).catch(function () {}); } catch (e) { /* 问不到就算了 */ } }
+  try { if (W.onAccounts) W.onAccounts(function (a) { var x = a && a[0]; if (x) setAcct(x); }); } catch (e) { /* 忽略 */ }
   var lastWake = 0;
-  function wake() { try { if (PAUSED || document.hidden || Date.now() - lastWake < 5000 || (!auth && !getAcct())) return; lastWake = Date.now(); pull(onInbox() ? paint : null); } catch (e) { /* 查不了就等下一轮 */ } }
+  function wake() { try { if (PAUSED || document.hidden || Date.now() - lastWake < 5000 || (!auth && !getAcct())) return; lastWake = Date.now(); askWallet(); pull(onInbox() ? paint : null); } catch (e) { /* 查不了就等下一轮 */ } }
   document.addEventListener("visibilitychange", wake);
   window.addEventListener("focus", wake);
   window.addEventListener("hashchange", function () { if (!onInbox()) openSeen = null; else pill(0); schedule(); });
