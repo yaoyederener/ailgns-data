@@ -4,9 +4,12 @@
 // 2026-11-21 站长再定：「票多的占优势」→ 抽的是票不是钱包：从这一轮所有的票里抽 50 张，每张分一份（奖池的 1/50），同一个钱包可以中多张；总票数不到 50 张就每张都中、按票平分。
 // （原来写的「一个钱包一轮最多中一次、中签的平分」会让大户拆钱包，已作废。）
 // 这页做两件事：① 显示奖池现在多少、离 500 DAI 还差多少；② 让持有创世域名的钱包每天签到一次（钱包免费签名，不上链、不花钱）。
-// 奖池金额来自 /api/name-genesis 的 pool（奖池钱包的链上余额）；签到记账在 /api/bonus。这页不转账、不调合约。发放还没做。
+// 奖池金额来自 /api/name-genesis 的 pool（奖池钱包的链上余额）；签到记账在 /api/bonus。这页不转账、不调合约。
+// 2026-12-01 站长定「方案 2」（规矩在 lib/bonusdraw.js）：一天的票 = √(创世域名枚数)；30 份按票抽、同一个钱包最多中 5 份；20 份阳光普照；
+//   奖池满 500 DAI 自动开奖（封榜以后才出的区块哈希当种子）；中奖的人按三步推广、上传截图，AI 审核通过后机器人自动发 AiLGNS。不要求销毁创世域名。
+//   这页多了两块：① 我中的奖 → 三步领奖卡（#bn-claim）；② 最近一次开奖结果（#bn-draw）。
 (function () {
-  var A = window.AIL, GOAL = 500, WIN = 50, WIN_T = 30, WIN_W = 20, POOL = "0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2", timer = 0, eth = null, account = "", info = null, busy = false, pool = null;
+  var A = window.AIL, GOAL = 500, WIN = 50, WIN_T = 30, WIN_W = 20, WIN_CAP = 5, AI_TRIES = 3, POOL = "0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2", timer = 0, eth = null, account = "", info = null, busy = false, pool = null;
   function n(v) { return Number(v || 0).toLocaleString("en-US"); }
   function n2(v) { return Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function el(id) { return document.getElementById(id); }
@@ -27,12 +30,15 @@
 
   function paintPool() {
     if (!el("bn-pool")) return;
-    var goal = Number(info && info.goal) || GOAL, has = pool === null ? null : Number(pool) || 0;
+    // 奖池 = 钱包余额 − 上一轮中奖还没发的 − 留给机器人的手续费（接口算好的 pool.avail）；接口没给就退回读钱包余额
+    var goal = Number(info && info.goal) || GOAL, pv = info && info.pool, has = pv && pv.avail != null ? Number(pv.avail) || 0 : pool === null ? null : Number(pool) || 0;
+    var d0 = info && info.draws && info.draws[0], going = d0 && (d0.st === "close" || d0.st === "commit");
     el("bn-pool").textContent = has === null ? "…" : n2(has);
     el("bn-fill").style.width = Math.max(2, Math.min(100, Math.round((has || 0) / goal * 1000) / 10)) + "%";
-    el("bn-need").textContent = has === null ? "读取中…" : has >= goal ? "奖池已满 " + n(goal) + " DAI，等待发放" : "还差 " + n2(goal - has) + " DAI 就发放";
+    el("bn-need").textContent = has === null ? "读取中…" : going ? "🎲 正在开奖，几分钟后出结果" : has >= goal ? "奖池已满 " + n(goal) + " DAI，几分钟内自动开奖" : "还差 " + n2(goal - has) + " DAI 就开奖";
     var all = info && info.all;
     el("bn-all").textContent = all ? "第 " + n(info.round) + " 轮 · 已有 " + n(all.w) + " 个钱包签到，今天 " + n(all.today) + " 个" : "";
+    var bk = el("bn-bk"); if (bk) { bk.hidden = !(pv && pv.bal != null); if (pv && pv.bal != null) bk.textContent = "钱包链上余额 " + n2(pv.bal) + " DAI" + (pv.owed > 0 ? "：其中 " + n2(pv.owed) + " DAI 是已经抽中、还没发的奖，" : "：其中 ") + "2 DAI 留给机器人付手续费，不算在奖池里。"; }
   }
   function paintMe() {
     var box = el("bn-me"), btn = el("bn-sign"); if (!box || !btn) return;
@@ -52,8 +58,8 @@
     }
     var lack = !me.signed && me.ok === false; // 持仓不够门槛：创世域名有了，AiLGNS / LGNS 都不够
     var got = "AiLGNS <b>" + ailFmt(me.ail) + "</b> 枚、LGNS <b>" + n(Math.floor(Number(me.lgns) || 0)) + "</b> 枚";
-    box.innerHTML = "钱包 " + short(account) + " 有 <b>" + n(me.held) + "</b> 枚创世域名，签到一天记 <b>" + n(me.held) + "</b> 票。" +
-      (me.days > 0 ? "<br>本轮已签 <b>" + n(me.days) + "</b> 天，共 <b>" + n(me.tickets) + "</b> 票。" : "") +
+    box.innerHTML = "钱包 " + short(account) + " 有 <b>" + n(me.held) + "</b> 枚创世域名，签到一天记 <b>" + tf(me.tpd) + "</b> 票（√" + n(me.held) + "）。" +
+      (me.days > 0 ? "<br>本轮已签 <b>" + n(me.days) + "</b> 天，共 <b>" + tf(me.tickets) + "</b> 票。" : "") +
       (lack ? '<br><span class="bn-lack">持仓还不够签到：现在算到 ' + got + "。要至少 " + n(me.ailNeed) + " 枚 AiLGNS，或至少 " + n(me.lgnsNeed) + " 枚 LGNS（质押的 LP 也算）。币在别的钱包？看下面「作保一次，永久有效」。</span>"
         : me.ok === true && !me.signed ? "<br>持仓够了：" + got + (me.main ? '，含放币的钱包 <b class="mono">' + short(me.main) + "</b> 的持仓（已作保，永久有效）。可以签到了。" : "。可以签到了。") : "") +
       (me.mainBad ? '<br><span class="bn-lack">你填的放币钱包 <b class="mono">' + short(me.mainBad) + "</b> 现在没有给这个钱包作保。请先用那个放币的钱包做下面第一步。</span>" : "") +
@@ -63,8 +69,9 @@
     else btn.textContent = "✍️ 今日签到（免费）";
     try { var bm = el("bn-b-main"); if (bm && !bm.value && document.activeElement !== bm) bm.value = mainOf(account); } catch (e) {}
   }
+  function tf(v) { v = Math.round((Number(v) || 0) * 10) / 10; return v.toLocaleString("en-US", { minimumFractionDigits: v % 1 ? 1 : 0, maximumFractionDigits: 1 }); } // 票：方案 2 开平方以后有小数，留 1 位
   function ailFmt(v) { v = Number(v) || 0; return v >= 100 ? n(Math.floor(v)) : String(Math.floor(v * 10000) / 10000); } // 往下取，0.99996 不能显示成 1
-  function paint() { try { paintPool(); paintMe(); } catch (e) {} }
+  function paint() { try { paintPool(); paintMe(); } catch (e) {} try { paintClaim(); paintDraw(); } catch (e) {} }
 
   // 🏆 签到排行榜（站长 2026-11-21：「弄一个签到排行榜，把签到的创世域名都列出来」）：这一轮按票数排，每个钱包下面列出它现在手里的创世域名。
   // 先给上次存的，再去拿新的（接口那头缓存 60 秒）。手机先看前 10 个钱包、每个钱包先看 3 个名字，其余点开再看
@@ -79,7 +86,7 @@
     box.innerHTML = '<p class="bn-rk-top">第 ' + n(rk.round) + " 轮 · 共 " + n(rk.w) + ' 个钱包签到 · 按票数排</p><ol class="bn-rk-l">' + list.slice(0, show).map(function (r, i) {
       var g = r.g || [], open = !!rkOpen[r.a], cut = open ? g.length : Math.min(3, g.length), me = account && r.a === account;
       var who = me ? '<b class="bn-rk-me">我</b>' : (A.nameTag ? A.nameTag(r.a) : short(r.a));
-      return '<li class="bn-rk-i' + (me ? " me" : "") + '"><div class="bn-rk-h"><i class="bn-rk-no' + (i < 3 ? " top" : "") + '">' + (i + 1) + '</i><span class="bn-rk-w mono">' + who + '</span><b class="bn-rk-t">' + n(r.t) + " 票</b></div>" +
+      return '<li class="bn-rk-i' + (me ? " me" : "") + '"><div class="bn-rk-h"><i class="bn-rk-no' + (i < 3 ? " top" : "") + '">' + (i + 1) + '</i><span class="bn-rk-w mono">' + who + '</span><b class="bn-rk-t">' + tf(r.t) + " 票</b></div>" +
         '<p class="bn-rk-s">签到 ' + n(r.n) + " 天 · " + (r.td ? "今天已签" : "今天还没签") + (r.gn >= 0 ? " · 现在有 " + n(r.gn) + " 枚创世域名" : "") + "</p>" +
         (g.length ? '<p class="bn-rk-g">' + g.slice(0, cut).map(function (x) { return '<a href="#/names/' + encodeURIComponent(x[1] + ".ailgns") + '">🌟 ' + esc(x[1]) + ".ailgns <small>#" + x[0] + "</small></a>"; }).join("") +
           (g.length > 3 ? '<button type="button" class="bn-rk-more" data-rk="' + r.a + '">' + (open ? "收起" : "展开全部 " + n(r.gn) + " 枚") + "</button>" : "") +
@@ -96,6 +103,125 @@
       rk = j; try { localStorage.setItem("bn:rk", JSON.stringify(j)); } catch (e) {}
       paintRank();
     }).catch(function () { try { if (!rk && el("bn-rk")) el("bn-rk").innerHTML = '<p class="muted">排行榜暂时没读到，稍后自动重试。</p>'; } catch (e) {} });
+  }
+
+  // 🎉 我中的奖：三步领奖卡（中奖记录在 info.me.wins）。① DeBox 群里说一声 ② 朋友圈发我们的海报 ③ 上传截图 → AI 当场看 → 过了机器人自动发
+  var DEBOX_GROUP = "https://m.debox.pro/card?id=twbzjko7&invite_code=twbzjko7", upBusy = false, upMsg = {}, drAll = false;
+  var COPY = "🎉 我在 AiLGNS 创世域名分红中奖了！持有创世域名、每天免费签到就能参加，奖池每满 500 DAI 开一次奖，发 AiLGNS。\n局长 OTC（ailgns.dev）：AiLGNS 链上 OTC 交易、.ailgns 域名、每日预言家……\n👉 https://ailgns.dev/#/bonus";
+  function bj(ms) { var d = new Date(ms + 8 * 3600e3); return (d.getUTCMonth() + 1) + " 月 " + d.getUTCDate() + " 日 " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
+  function left(ms) { var t = Math.max(0, ms - Date.now()), dd = Math.floor(t / 86400e3), hh = Math.floor(t % 86400e3 / 3600e3); return dd > 0 ? dd + " 天 " + hh + " 小时" : hh > 0 ? hh + " 小时" : Math.ceil(t / 60e3) + " 分钟"; }
+  function paintClaim() {
+    var box = el("bn-claim"); if (!box) return;
+    var ws = (account && info && info.me && info.me.wins) || [];
+    var h = ws.map(function (w) {
+      var what = n(w.n) + " 份，共 " + n(w.dai) + " DAI";
+      if (w.st === "paid") return '<p class="bn-won">✅ 第 ' + w.r + " 轮创世分红 " + what + " 已发放" + (w.ail ? "：" + w.ail + " AiLGNS" : "") + (w.tx ? ' <a href="#/scan/' + w.tx + '">看这笔转账 ›</a>' : "") + "</p>";
+      if (w.st === "gone") return '<p class="bn-won gone">第 ' + w.r + " 轮创世分红 " + what + " 过了领奖截止时间，按规则算放弃，钱留在奖池滚到下一轮。</p>";
+      var has = w.shots > 0, okd = w.st === "ok" || w.st === "lock", m = upMsg[w.r];
+      var stp = function (k, title, done, now, body) { return '<div class="or-stp' + (done ? " done" : now ? " now" : "") + '"><div class="or-stp-h"><i>' + ["第一步", "第二步", "第三步"][k - 1] + "</i><b>" + title + "</b><em>" + (done ? "✅ 已完成" : now ? "👉 现在做这一步" : "") + "</em></div>" + body + "</div>"; };
+      var st3 = okd ? "<p>✅ AI 审核通过。机器人会用这份 DAI 在本站 OTC 买成 AiLGNS，自动转到这个钱包，一般几分钟内到账" + (w.st === "lock" ? "（正在发放）" : "") + "。</p>"
+        : w.st === "ai" ? "<p>⏳ 截图已收到，AI 正在看（偶尔要等几分钟）。不用重传，过几分钟刷新页面看结果。</p>"
+        : w.st === "rv" ? "<p>🔎 截图已转给站长人工审核，一般当天处理，通过后机器人自动发。想换一张更清楚的截图，也可以重新上传。</p>" : "";
+      var why = w.st === "bad" && w.why ? '<p class="or-stp-warn">❌ AI 没通过：' + esc(w.why) + "<br>改好以后重新上传" + (w.tries < AI_TRIES ? "（还能让 AI 看 " + (AI_TRIES - w.tries) + " 次，再不过就转站长人工看）" : "") + "。</p>" : "";
+      var up = okd || w.st === "ai" ? "" : '<label class="nm-go or-say-up"><input type="file" class="bn-up" data-r="' + w.r + '" accept="image/*" multiple hidden>' + (has ? "🔁 重新上传截图" : "📷 上传朋友圈截图") + '</label><p class="or-stp-tip">从相册选 1～3 张截图，不用签名、不花钱。截图里要看得到发出去的朋友圈动态和我们的海报。</p>';
+      return '<div class="or-say bn-cl"><b>🎉 你中了第 ' + w.r + " 轮创世分红：" + what + "（发 AiLGNS）</b>" +
+        "<small>" + (okd ? "领奖步骤都做完了，等机器人发放。" : "截止：北京时间 " + bj(w.due) + "（还剩 " + left(w.due) + "）。按下面三步做完，AI 看过截图，机器人自动发。不用销毁创世域名。") + "</small>" +
+        stp(1, "到 DeBox 的 AiLGNS 群里说一声", has || okd, false, "<p>打开群，说一句「我中了创世分红第 " + w.r + " 轮 " + n(w.dai) + ' DAI」。</p><a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 AiLGNS 群 ↗</a>') +
+        stp(2, "在 DeBox 朋友圈发我们的海报", has || okd, false, '<div class="pst-box" data-pst hidden></div><p>选一张海报存到相册，在 DeBox 朋友圈发一条动态：配上海报，再贴上这段话：</p><textarea class="bn-cpx" readonly rows="4">' + esc(COPY) + '</textarea><button type="button" class="ghost bn-cpb">📋 复制这段话</button><a class="or-say-g" href="#/posters">🖼 没看到海报？到宣传海报页去存</a>') +
+        stp(3, "上传这条朋友圈的截图", okd, !okd && w.st !== "ai" && w.st !== "rv", st3 + why + up + '<p class="or-say-st' + (m && m.bad ? " bad" : "") + '" data-r="' + w.r + '">' + esc((m && m.t) || "") + "</p>") + "</div>";
+    }).join("");
+    box.hidden = !h;
+    if (box._h === h) return; // 内容没变不重画：不然每分钟刷新一次，正在选图的上传按钮会被换掉
+    box._h = h; box.innerHTML = h;
+    if (A.posterBox && box.querySelector("[data-pst]")) A.posterBox(box);
+  }
+  function sayU(r, t, bad) { upMsg[r] = t ? { t: t, bad: !!bad } : null; var x = document.querySelector('#bn-claim .or-say-st[data-r="' + r + '"]'); if (x) { x.textContent = t || ""; x.className = "or-say-st" + (bad ? " bad" : ""); } }
+  function onUp(inp) {
+    var r = Number(inp.getAttribute("data-r")), fs = [].slice.call(inp.files || []).filter(function (f) { return !f.type || /^image\//.test(f.type); }).slice(0, 3);
+    inp.value = "";
+    if (!fs.length) { sayU(r, "没选到图片，请从相册选截图", true); return; }
+    if (upBusy || !account) return;
+    upBusy = true; sayU(r, "收到 " + fs.length + " 张截图，正在处理…");
+    var slow = new Promise(function (ok, bad) { setTimeout(function () { bad(new Error("等了一分半钟还没回话：截图可能已经交上了，过几分钟刷新页面看结果；没交上再传一次")); }, 90000); });
+    Promise.all(fs.map(shrink)).then(function (imgs) {
+      sayU(r, "正在上传，AI 看截图大约要 10～30 秒，请别关页面…");
+      return Promise.race([fetch("/api/bonus", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", r: r, a: account, imgs: imgs }) }).then(function (x) { return x.json(); }), slow]);
+    }).then(function (j) {
+      if (!j || j.error) throw new Error((j && j.error) || "没传上，请再试一次");
+      if (j.me && info && info.me && info.me.wins) info.me.wins = info.me.wins.map(function (w) { return w.r === r ? j.me : w; });
+      upMsg[r] = j.st === "ok" ? { t: "✅ AI 审核通过！机器人会自动把 AiLGNS 发到这个钱包，一般几分钟内到账。" }
+        : j.st === "bad" ? (j.same ? { t: "这几张截图上次已经看过了，结果一样。请按上面说的改好，换新的截图再传。", bad: true } : null)
+        : j.st === "rv" ? { t: "🔎 已转给站长人工审核，一般当天处理。" } : { t: "⏳ 截图已收到，AI 这会儿忙没看成。不用重传，几分钟后系统自动再看，刷新页面看结果。" };
+      paintClaim();
+    }).catch(function (e) { sayU(r, /[一-龥]/.test((e && e.message) || "") ? e.message : "没传上，网络不好，请再试一次", true); })
+      .then(function () { upBusy = false; });
+  }
+  // 截图先压小再传（最长边 1400、JPEG 0.75）：oracle.js 的 sayShrink 一模一样的副本（安卓 WebView 偶尔画出白图：换路子再画；还不行交原图；都不行请他重截）
+  function shrink(file) {
+    var side = 1400, q = 0.75, rawMax = 1.15e6;
+    function paint(src, w, h, sd) {
+      var k = Math.min(1, sd / Math.max(w, h)), c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
+      try {
+        var t = document.createElement("canvas"); t.width = 40; t.height = 80;
+        var tg = t.getContext("2d"); tg.drawImage(c, 0, 0, 40, 80);
+        var d = tg.getImageData(0, 0, 40, 80).data, i = 0;
+        while (i < d.length && d[i] > 249 && d[i + 1] > 249 && d[i + 2] > 249 && d[i + 3] > 249) i += 4;
+        if (i >= d.length) return "";
+      } catch (e) { /* 看不了就当画上了 */ }
+      var u = c.toDataURL("image/jpeg", q);
+      return /^data:image\/(jpeg|png|webp);base64,/.test(u) && u.length > 200 ? u : "";
+    }
+    function safe(f) { try { return f() || ""; } catch (e) { return ""; } }
+    return new Promise(function (ok, bad) {
+      var r = new FileReader();
+      r.onload = function () {
+        var raw = r.result, im = new Image(), broke = false;
+        im.onload = function () {
+          var u = safe(function () { return paint(im, im.width, im.height, side); });
+          if (u) return ok(u);
+          (window.createImageBitmap ? createImageBitmap(file) : Promise.reject(0))
+            .then(function (b) { var v = safe(function () { return paint(b, b.width, b.height, side); }); try { b.close(); } catch (e) { /* 旧浏览器没有 close */ } return v; }, function () { return ""; })
+            .then(function (v) { return v || (im.decode ? im.decode() : Promise.resolve()).then(function () { return safe(function () { return paint(im, im.naturalWidth, im.naturalHeight, Math.min(side, 1000)); }); }, function () { broke = true; return ""; }); })
+            .then(function (v) {
+              if (v) return ok(v);
+              if (!broke && /^data:image\/(jpeg|png|webp);base64,/.test(raw) && raw.length <= rawMax) return ok(raw);
+              bad(new Error("这张截图没读出来（变成了一张白图），请重新截一张图再选；还不行就换一张"));
+            }, function () { bad(new Error("这张图片打不开，请换一张")); });
+        };
+        im.onerror = function () { bad(new Error("这张图片打不开，请换一张")); };
+        im.src = raw;
+      };
+      r.onerror = function () { bad(new Error("这张图片读不出来，请换一张")); };
+      r.readAsDataURL(file);
+    });
+  }
+  function copyText(t, btn, label) { // 钱包内置浏览器不一定支持新接口：退回老办法；都不行就请他长按复制
+    var done = function () { btn.textContent = "已复制 ✓"; setTimeout(function () { btn.textContent = label; }, 1800); };
+    var old = function () { try { var x = document.createElement("textarea"); x.value = t; x.setAttribute("readonly", ""); x.style.position = "fixed"; x.style.opacity = "0"; document.body.appendChild(x); x.select(); var okc = document.execCommand("copy"); x.remove(); if (okc) done(); else btn.textContent = "请长按上面的文字复制"; } catch (e) { btn.textContent = "请长按上面的文字复制"; } };
+    try { navigator.clipboard.writeText(t).then(done, old); } catch (e) { old(); }
+  }
+  // 🎲 开奖：进行中的一行提示 + 最近一次开奖结果（谁中了几份、领了没有）+ 怎么核对公平
+  var WST = { up: "待领奖", bad: "待领奖", ai: "审核中", rv: "审核中", ok: "待发放", lock: "发放中", paid: "已发放 ✅", gone: "已过期" };
+  function paintDraw() {
+    var box = el("bn-draw"); if (!box) return;
+    var ds = (info && info.draws) || [], d0 = ds[0], dd = null, h = "";
+    for (var i = 0; i < ds.length; i++) if (ds[i].st === "drawn") { dd = ds[i]; break; }
+    if (d0 && d0.st === "close") h += '<p class="bn-dr">🎲 奖池满了！第 ' + d0.r + " 轮已封榜，正在开奖，几分钟后出结果。封榜以后的签到算第 " + (d0.r + 1) + " 轮。</p>";
+    if (d0 && d0.st === "commit") h += '<p class="bn-dr">🎲 第 ' + d0.r + " 轮已封榜：" + n(d0.n) + " 个钱包、共 " + tf(d0.t) + " 票。开奖用第 " + n(d0.seedBlock) + " 号区块的哈希抽签：封榜的时候这个区块还没出，谁都改不了。几分钟后出结果。</p>";
+    if (dd) {
+      var L = dd.list || [], show = drAll ? L.length : Math.min(10, L.length), sumS = L.reduce(function (t, x) { return t + x.nt + x.ns; }, 0);
+      h += "<h2>🎲 第 " + dd.r + ' 轮开奖结果</h2><p class="bn-rk-top">' + bj(dd.at) + " 开奖 · " + n(dd.n) + " 个钱包参加、共 " + tf(dd.t) + " 票 · " + n(L.length) + " 个钱包中了 " + n(sumS) + " 份（每份 " + n(dd.share) + " DAI）</p>" +
+        '<ol class="bn-rk-l">' + L.slice(0, show).map(function (x, k) {
+          var me = account && x.a === account, who = me ? '<b class="bn-rk-me">我</b>' : (A.nameTag ? A.nameTag(x.a) : short(x.a));
+          return '<li class="bn-rk-i' + (me ? " me" : "") + '"><div class="bn-rk-h"><i class="bn-rk-no">' + (k + 1) + '</i><span class="bn-rk-w mono">' + who + '</span><b class="bn-rk-t">' + n((x.nt + x.ns) * dd.share) + " DAI</b></div>" +
+            '<p class="bn-rk-s">' + (x.nt ? "按票中 " + x.nt + " 份" : "阳光普照 1 份") + ' · <span class="bn-wst' + (x.st === "paid" ? " ok" : x.st === "gone" ? " gone" : "") + '">' + (WST[x.st] || "待领奖") + "</span>" + (x.st === "paid" && x.tx ? ' · <a href="#/scan/' + x.tx + '">看转账 ›</a>' : "") + "</p></li>";
+        }).join("") + "</ol>" + (L.length > 10 ? '<button type="button" class="bn-rk-all" id="bn-dr-all">' + (drAll ? "收起" : "看全部 " + n(L.length) + " 个中奖钱包") + "</button>" : "") +
+        '<details class="bn-vf"><summary>怎么核对开奖是公平的？</summary><p>① 奖池满了先封榜：这一轮每个钱包多少票拍成快照（快照指纹 <span class="mono">' + esc(dd.snapHash) + "</span>）。② 指定一个当时还没出的区块（第 " + n(dd.seedBlock) + ' 号），等它出来，用它的哈希 <span class="mono">' + esc(dd.seed) + "</span> 当种子抽签。区块哈希谁都改不了，所以谁都没法挑结果。③ 按票抽第 k 份 = sha256(种子 + \":t:\" + k) 除以还能中的钱包的票数合计取余数，按快照里的顺序数票落到谁（中满 " + WIN_CAP + ' 份的钱包退出）；阳光普照第 j 个 = sha256(种子 + ":s:" + j) 除以按票没中的人数取余数。<a href="/api/bonus?snap=' + dd.r + '" target="_blank" rel="noopener">下载这一轮的快照 ↗</a>（每个钱包的票按千分之一票记），懂技术的可以自己算一遍。</p></details>';
+    }
+    box.hidden = !h;
+    if (box._h !== h) { box._h = h; box.innerHTML = h; }
   }
 
   function loadPool() {
@@ -139,7 +265,7 @@
         if (!r || !r.ok) throw new Error((r && r.error) || "没记上，稍后再点一次");
         info = info || {}; info.me = r.me; info.day = r.day; info.round = r.round;
         if (info.all && !r.already) { info.all.today = (Number(info.all.today) || 0) + 1; if (r.me.days === 1) info.all.w = (Number(info.all.w) || 0) + 1; }
-        say("✅ 签到成功，今天记 " + n(r.me.held) + " 票。明天再来。");
+        say("✅ 签到成功，今天记 " + tf(r.me.tpd) + " 票。明天再来。");
         setTimeout(function () { try { loadRank(); } catch (e) {} }, 1500); // 榜一分钟更新一次，刚签的可能要等一会儿才上榜
       });
     }).then(done, function (e) {
@@ -192,9 +318,10 @@
   }
   function render() {
     A.app.innerHTML =
-      '<section class="card bn"><h1>🎁 创世域名分红计划</h1><p class="sub">持有创世域名，再加至少 1 枚 AiLGNS 或 1 万枚 LGNS，每天签到。奖池每满 ' + n(GOAL) + ' DAI 分 ' + n(WIN) + ' 份：' + n(WIN_T) + ' 份按票抽（票多中得多），' + n(WIN_W) + ' 份按钱包抽（人人机会一样），发 AiLGNS。</p>' +
+      '<section class="card bn"><h1>🎁 创世域名分红计划</h1><p class="sub">持有创世域名，再加至少 1 枚 AiLGNS 或 1 万枚 LGNS，每天签到。奖池每满 ' + n(GOAL) + ' DAI 自动开奖，分 ' + n(WIN) + ' 份：' + n(WIN_T) + ' 份按票抽（票数 = 创世域名枚数开平方，一个钱包最多中 ' + WIN_CAP + ' 份），' + n(WIN_W) + ' 份阳光普照（人人机会一样），发 AiLGNS。</p>' +
+      '<div id="bn-claim" hidden></div>' +
       '<div class="bn-cd"><p class="bn-cap">分红奖池现在有</p><div class="bn-big"><b id="bn-pool">…</b><span>DAI</span></div>' +
-      '<div class="bn-bar"><i id="bn-fill"></i></div><p class="bn-meta"><span id="bn-need">读取中…</span><span id="bn-all"></span></p>' +
+      '<div class="bn-bar"><i id="bn-fill"></i></div><p class="bn-meta"><span id="bn-need">读取中…</span><span id="bn-all"></span></p><p class="bn-bk" id="bn-bk" hidden></p>' +
       /* 站长 2026-12-01：「公布地址，让别人查验」——奖池就是这个钱包在链上的 DAI 余额，谁都能自己去链上核对（这是我们自己的钱包，可以完整显示、能复制） */
       '<p class="bn-addr"><span class="bn-alab">🔍 奖池钱包（公开，谁都能查）</span><span class="mono bn-pa">' + POOL + '</span><span class="bn-pacts"><button type="button" class="ghost" id="bn-cp">复制地址</button><a href="#/scan/' + POOL + '">看每一笔进出 ›</a><a href="https://browser.anubispace.org/address/' + POOL + '" target="_blank" rel="noopener">官方区块浏览器 ↗</a></span></p></div>' +
       '<p class="bn-me" id="bn-me" hidden></p>' +
@@ -206,13 +333,14 @@
       '<details class="bn-bind-x"><summary>没自动认出来？手动填</summary><input type="text" id="bn-b-main" class="mono" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="放币的钱包地址 0x…"><button type="button" class="bn-bind-go ghost" id="bn-b-save">保存放币的钱包地址</button></details></div>' +
       '<p class="bn-st" id="bn-b-st" hidden></p></details>' +
       '<p class="note">签到只是在钱包里签个名，不花钱、不转账、不用 Gas。奖池的钱在链上，<a href="#/scan/' + POOL + '">随时可查</a>。</p></section>' +
+      '<section class="card bn" id="bn-draw" hidden></section>' +
       '<section class="card bn"><h2>🏆 签到排行榜</h2><div id="bn-rk"></div><p class="note">每分钟更新一次。名字是钱包现在手里的创世域名；挂在市场里卖的不算。</p></section>' +
       '<section class="card bn"><h2>规则一共五条</h2><p class="bn-warn">⚠️ 试运行中，规则可能随时调整，以本页最新显示为准。</p><ol class="bn-rules">' +
-      "<li><b>谁能领：有创世域名，并持有 1 枚 AiLGNS 或 1 万枚 LGNS</b><span>钱包里至少有 1 枚创世域名；另外还要持有至少 1 枚 AiLGNS，或者至少 1 万枚 LGNS，满足一个就行。官方质押里的 LGNS 也算；质押在官方流动性池里的 LP 也算，按里面实际含的 AiLGNS 和 LGNS 折算。1 枚创世域名签到一天记 1 票，创世域名越多票越多；持仓够门槛就行，多了不加票。</span></li>" +
-      "<li><b>怎么参加：每天签到</b><span>每天来这页点一次签到，免费。不签到的那天没有票。</span></li>" +
-      "<li><b>怎么抽：奖池满 " + n(GOAL) + " DAI，分成 " + n(WIN) + " 份，两种抽法</b><span>奖池每累计满 " + n(GOAL) + " DAI 抽一次，分成 " + n(WIN) + " 份。① 按票抽 " + n(WIN_T) + " 份：从这一轮所有的票里随机抽 " + n(WIN_T) + " 张，票越多越容易中，票多的钱包可以中好几份。② 阳光普照 " + n(WIN_W) + " 份：从这一轮签到过的钱包里随机抽 " + n(WIN_W) + " 个，每个钱包机会一样，不看票多票少；按票已经中了的钱包不再参加这一步。抽完开始下一轮，票从头算。</span></li>" +
-      "<li><b>发什么：AiLGNS</b><span>每一份是奖池的 " + n(WIN) + " 分之一（约 " + n(GOAL / WIN) + " DAI）。发 AiLGNS，直接打到钱包。</span></li>" +
-      "<li><b>钱从哪里来</b><span>普通域名的销售收入。以后计划加入极速预言奖池的分红。</span></li>" +
+      "<li><b>谁能领：有创世域名，并持有 1 枚 AiLGNS 或 1 万枚 LGNS</b><span>钱包里至少有 1 枚创世域名；另外还要持有至少 1 枚 AiLGNS，或者至少 1 万枚 LGNS，满足一个就行。官方质押里的 LGNS 也算；质押在官方流动性池里的 LP 也算，按里面实际含的 AiLGNS 和 LGNS 折算。持仓够门槛就行，多了不加票。</span></li>" +
+      "<li><b>怎么参加：每天签到，票数 = 创世域名枚数开平方</b><span>每天来这页点一次签到，免费。签到一天记的票 = 那一刻钱包里创世域名枚数开平方：1 枚 1 票，4 枚 2 票，9 枚 3 票，100 枚 10 票。创世域名越多票越多，但不是多一倍就多一倍，大户、散户都有机会。不签到的那天没有票。</span></li>" +
+      "<li><b>怎么抽：奖池满 " + n(GOAL) + " DAI 自动开奖，分 " + n(WIN) + " 份</b><span>① 按票抽 " + n(WIN_T) + " 份：从这一轮所有的票里抽，票越多越容易中，同一个钱包最多中 " + WIN_CAP + " 份。② 阳光普照 " + n(WIN_W) + " 份：从这一轮签到过、按票没中的钱包里抽 " + n(WIN_W) + " 个，每个钱包机会一样。奖池满了先封榜，再用封榜以后才出的区块哈希抽签，谁都改不了、谁都能复算。人不够抽满的份数留在奖池，滚到下一轮。抽完开始下一轮，票从头算。</span></li>" +
+      "<li><b>怎么领：7 天内按三步推广，AI 审核后自动发 AiLGNS</b><span>每份约 " + n(GOAL / WIN) + " DAI。中了以后 7 天内：① 到 DeBox 的 AiLGNS 群里说一声；② 在 DeBox 朋友圈发我们的宣传海报；③ 把这条朋友圈截图传到这一页。AI 看过截图，机器人就用这份 DAI 在本站 OTC 买成 AiLGNS，直接打到中奖钱包。不用销毁创世域名。过期没完成的算放弃，钱滚到下一轮。</span></li>" +
+      "<li><b>钱从哪里来</b><span>普通域名的销售收入。以后计划加入极速预言奖池的分红。奖池钱包公开，每一笔进出谁都能在链上查。</span></li>" +
       '</ol></section>' +
       '<section class="card bn"><h2>常见问题</h2>' +
       "<details><summary>签到要花钱吗？</summary><p>不花钱。签到只是在钱包里签个名，不转账、不用 Gas。任何让你转账才能签到的都是骗子。</p></details>" +
@@ -221,14 +349,16 @@
       "<details><summary>创世域名在一个钱包，币在另一个钱包，怎么办？</summary><p>让放币的钱包给有创世域名的钱包「作保」，只做一次，永久有效：先用放币的钱包打开这页，在签到按钮下面「作保一次，永久有效」里填有创世域名的钱包地址、签一次名（免费，不转账）；以后每天换到有创世域名的钱包，直接点签到，不用再填。以后门槛按小号和主钱包的持仓合起来算，票和奖都记在小号上。一个主钱包同一时间只能给一个小号作保，换小号要等 7 天。</p></details>" +
       "<details><summary>刚买的创世域名签不了？</summary><p>等 1 分钟再点。网站要等链上记录同步过来才认得出。</p></details>" +
       "<details><summary>没有创世域名怎么办？</summary><p>1 万枚创世域名已经全部注册完，现在只能去 <a href=\"#/names/otc\">域名市场</a> 买别人挂出来的。</p></details>" +
-      "<details><summary>什么时候抽？</summary><p>没有固定日期。奖池满 " + n(GOAL) + " DAI 就抽一次，上面的进度条能看到还差多少。</p></details>" +
-      "<details><summary>签到了就一定有吗？</summary><p>不一定。每轮一共 " + n(WIN) + " 份：" + n(WIN_T) + " 份按票抽，签到天数越多、创世域名越多，票就越多，越容易中，也可能中好几份；" + n(WIN_W) + " 份按钱包抽，只要这一轮签到过，每个钱包机会一样。票或者钱包不够抽的时候，有几个中几个，那一部分的钱平分。</p></details></section>";
+      "<details><summary>什么时候抽？</summary><p>没有固定日期。奖池攒满 " + n(GOAL) + " DAI，系统几分钟内自动开奖（两次开奖至少隔 2 天），上面的进度条能看到还差多少。</p></details>" +
+      "<details><summary>中了怎么领？要销毁创世域名吗？</summary><p>不用销毁。中奖的人这一页最上面会出现领奖卡，站内信也会通知。7 天内照着三步做：DeBox 群里说一声、朋友圈发我们的海报、上传这条朋友圈的截图。AI 看过截图就自动发 AiLGNS；AI 说没通过的，按它说的改好再传；连着 3 次没通过的转站长人工看。</p></details>" +
+      "<details><summary>开奖公平吗？谁能改结果？</summary><p>谁都改不了。奖池满了先封榜，把每个钱包的票拍成快照，再指定一个当时还没出的区块，用它的哈希抽签。区块哈希没人能提前知道、也改不了。抽签算法和快照都公开在开奖结果里，谁都能自己算一遍。</p></details>" +
+      "<details><summary>签到了就一定有吗？</summary><p>不一定。每轮一共 " + n(WIN) + " 份：" + n(WIN_T) + " 份按票抽，签到天数越多、创世域名越多，票就越多，越容易中，一个钱包最多中 " + WIN_CAP + " 份；" + n(WIN_W) + " 份阳光普照，只要这一轮签到过、按票没中，每个钱包机会一样。</p></details>" +
+      "<details><summary>为什么票数要开平方？</summary><p>为了兼顾大户和散户：创世域名多的票更多、更容易中，但 100 枚是 10 票、不是 100 票；再加上一个钱包一轮最多中 " + WIN_CAP + " 份，还有 " + n(WIN_W) + " 份阳光普照只看钱包不看票，散户也有实打实的机会。</p></details></section>";
     el("bn-sign").onclick = function () { try { onSign(); } catch (e) { busy = false; say("没签成，稍后再点一次。", true); } };
-    var cp = el("bn-cp"); if (cp) cp.onclick = function () { // 复制奖池地址（钱包内置浏览器不一定支持新接口：退回老办法；都不行就请他长按地址）
-      var done = function () { cp.textContent = "已复制 ✓"; setTimeout(function () { cp.textContent = "复制地址"; }, 1800); };
-      var old = function () { try { var t = document.createElement("textarea"); t.value = POOL; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); var okc = document.execCommand("copy"); t.remove(); if (okc) done(); else cp.textContent = "请长按上面的地址复制"; } catch (e) { cp.textContent = "请长按上面的地址复制"; } };
-      try { navigator.clipboard.writeText(POOL).then(done, old); } catch (e) { old(); }
-    };
+    var cp = el("bn-cp"); if (cp) cp.onclick = function () { copyText(POOL, cp, "复制地址"); }; // 复制奖池地址
+    el("bn-claim").onchange = function (e) { var t = e.target; if (t && t.classList && t.classList.contains("bn-up")) { try { onUp(t); } catch (x) { upBusy = false; } } };
+    el("bn-claim").onclick = function (e) { var t = e.target; if (t && t.classList && t.classList.contains("bn-cpb")) copyText(COPY, t, "📋 复制这段话"); };
+    el("bn-draw").onclick = function (e) { if (e.target && e.target.id === "bn-dr-all") { drAll = !drAll; paintDraw(); } };
     el("bn-b-go").onclick = function () { try { onBind(); } catch (e) { busy = false; sayB("没办成，稍后再点一次。", true); } };
     el("bn-b-save").onclick = function () { try { onSaveMain(); } catch (e) { sayB("没办成，稍后再点一次。", true); } };
     info = null; busy = false;
