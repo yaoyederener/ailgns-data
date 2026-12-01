@@ -5655,6 +5655,10 @@ html.lang-ko body { word-break: keep-all; }
 .fmx .fm-scene .fm-top span { display: none; }
 .fmx .fm-sky { order: 2; position: relative; left: auto; right: auto; top: auto; height: auto; aspect-ratio: 909 / 368; background: #cfeaf7 url("/icons/farm/hero.jpg?v=1") center / cover no-repeat; }
 .fmx .fm-sky > i, .fmx .fm-sky > .fm-prop { display: none; }
+/* 工单 #595（2026-12-01）：「农场买了城堡，应该把城堡和茅草屋（谷仓）的图片位置换一下」——买了城堡的农场，顶上那幅画换成左右镜像的一张（icons/farm/hero-castle.jpg）：城堡到左边最显眼的位置，谷仓到右边。
+   顺手修：旧版「有城堡时这幅画定高 130px」的规则还压在新版上，买了城堡的人这幅画被裁成一条；新版一律按图片比例显示 */
+.fmx .fm-scene.has-castle .fm-sky { height: auto; background-image: url("/icons/farm/hero-castle.jpg?v=1"); }
+.fmx .fm-scene.has-castle #fm-deco { left: auto; right: 8px; } /* 买到的装饰那一小排挪到右下角，别压在城堡上 */
 .fmx #fm-deco { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; padding: 3px 8px; border-radius: 99px; background: rgba(255, 255, 255, .86); box-shadow: 0 2px 8px rgba(90, 70, 140, .18); }
 .fmx #fm-deco:empty { display: none; }
 .fmx #fm-deco .fm-deco { position: static; display: inline-flex; width: auto; height: auto; margin: 0; font-size: 18px; line-height: 1; filter: none; z-index: auto; background: none; border-radius: 0; animation: none; transform: none; }

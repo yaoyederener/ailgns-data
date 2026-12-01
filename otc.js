@@ -551,15 +551,36 @@
     }
     });
   }
+  /* 工单 #597 #598 #599（2026-12-01 19:03～19:10）：链上有一阵交易卡着不打包（19:17:40 起 5 个区块一下子进了 3000 多笔）。
+     以前等 3 分钟没确认就报错、撤单按钮重新能点，客户以为没撤成，一遍遍点：一个钱包发出 9 笔撤单、另一个 6 笔，
+     卡住的交易一起上链时第一笔成功、其余全部失败，白花 Gas。现在：同一步（同一个合约、同一串数据）上一笔还没上链，就不让再发，说清楚原因；
+     等 3 分钟没确认也不再像出错，告诉客户交易已经发出、别重复点（这台设备上记 30 分钟） */
+  var PEND_KEY = "otc:pend";
+  function pendAll() { try { var o = JSON.parse(localStorage.getItem(PEND_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  function pendPut(k, v) { var o = pendAll(); if (v) o[k] = v; else delete o[k]; Object.keys(o).forEach(function (x) { if (!o[x] || Date.now() - o[x].at > 1800e3) delete o[x]; }); try { localStorage.setItem(PEND_KEY, JSON.stringify(o)); } catch (e) { /* 存不了就只拦这一页 */ } }
+  function pendCheck(k) {
+    var p = pendAll()[k];
+    if (!p || Date.now() - p.at > 1800e3) return Promise.resolve();
+    return W.rpcOn(M.chain, "eth_getTransactionReceipt", [p.h]).then(function (r) {
+      if (r) return pendPut(k, null); // 已经上链（成没成都算完）：可以再发
+      return W.rpcOn(M.chain, "eth_getTransactionByHash", [p.h]).then(function (t) {
+        if (!t) return pendPut(k, null); // 节点已经不认识这笔（被丢掉了）：可以重发
+        var e = new Error("这一步 " + Math.max(1, Math.round((Date.now() - p.at) / 60000)) + " 分钟前已经提交过（交易 " + p.h.slice(0, 10) + "…），链上还没确认，多半是网络拥堵。请别重复点：确认以后多出来的几笔都会失败、白花 Gas。确认后页面会自动更新");
+        e.pend = true; throw e;
+      });
+    }, function () { /* 节点查不到：不拦 */ });
+  }
   function send(to, data, say, label) {
-    var eth = W.get();
+    var eth = W.get(), pk = (String(to) + ":" + String(data)).toLowerCase();
     say("正在检查交易能否成功…");
     // 先模拟一次：会失败的交易直接说明原因，不让钱包弹出一个确认不了的窗口
     // 模拟和估 Gas 同时查（以前一个接一个，钱包弹出来要多等一轮）；用本站节点估好 Gas（多留 30%）交给钱包，有些钱包自己估算会失败
-    return Promise.all([
-      W.rpcOn(M.chain, "eth_call", [{ from: account, to: to, data: data }, "latest"]).catch(function (e) { throw new Error(niceError(e)); }),
-      W.rpcOn(M.chain, "eth_estimateGas", [{ from: account, to: to, data: data }]).then(function (g) { return "0x" + (BigInt(g) * 13n / 10n).toString(16); }, function () { return null; })
-    ]).then(function (res) {
+    return pendCheck(pk).then(function () {
+      return Promise.all([
+        W.rpcOn(M.chain, "eth_call", [{ from: account, to: to, data: data }, "latest"]).catch(function (e) { throw new Error(niceError(e)); }),
+        W.rpcOn(M.chain, "eth_estimateGas", [{ from: account, to: to, data: data }]).then(function (g) { return "0x" + (BigInt(g) * 13n / 10n).toString(16); }, function () { return null; })
+      ]);
+    }).then(function (res) {
       var gas = res[1];
       var tx = { from: account, to: to, data: data };
       if (gas) tx.gas = gas;
@@ -567,8 +588,12 @@
       say(/^授权/.test(label) ? "🔒 合约开源、无管理员，只有你本人能动用。请在钱包确认授权" + (label.indexOf("只需一次") >= 0 ? "（只需一次）" : "") : "🔒 合约开源、无后门，币只按规则走。请在钱包确认" + (label.length <= 6 ? "「" + label + "」" : ""));
       return AIL.wallets.ask(eth, { method: "eth_sendTransaction", params: [tx] });
     }).then(function (hash) {
+      if (/^0x[0-9a-f]{64}$/i.test(String(hash))) pendPut(pk, { h: String(hash), at: Date.now() });
       say(label + "已提交，等待链上确认…");
-      return W.waitOn(M.chain, hash);
+      return W.waitOn(M.chain, hash).then(function (r) { pendPut(pk, null); return r; }, function (e) {
+        if (/还没确认/.test(String(e && e.message))) throw new Error(label + "已经提交（交易 " + String(hash).slice(0, 10) + "…），等了 3 分钟链上还没确认，多半是网络拥堵。交易已经发出去了，请别重复点；确认后会自动生效，稍后刷新页面看结果");
+        pendPut(pk, null); throw e; // 链上已经有结果（失败）：可以重来
+      });
     });
   }
   // 授权额度不够时一次授权到最大，以后挂单、吃单、扫单都不用再授权（站长要求）
