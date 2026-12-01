@@ -307,7 +307,10 @@
         });
         if (pr && pr > 0n && src !== "p") pIn.value = floorDai(pr);
       }
-      if (!pr || pr <= 0n) { guideEl.hidden = true; return; }
+      if (!pr || pr <= 0n) { // 没有能算的来源（比如把唯一填的那格清空了）：之前自动算出来的格子也清掉，免得留着对不上的旧数
+        if (!man.p && src !== "p") pIn.value = ""; if (!man.r && src !== "r") rIn.value = ""; if (!man.c && src !== "c") col.value = "";
+        guideEl.hidden = true; return;
+      }
       var g = pr + pr * rate / 1000000n, cl = mkt ? toTokWei(ceilTok(Number(pr) / 1e18 * over / mkt)) : null, fe = fee(pr);
       if (!man.r && src !== "r") rIn.value = floorDai(g);
       if (!man.c && src !== "c" && cl) col.value = floorTok(cl);
