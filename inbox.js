@@ -114,6 +114,21 @@
   function logout(clear) { auth = null; openSeen = null; badge(0); pill(0); clearInterval(timer); try { if (clear !== false) localStorage.removeItem(KEY); } catch (e) {} }
 
   // ---------- 钱包签名登录 ----------
+  // 欧易钱包：签名前先跟钱包说一声「本站用的是 Anubis」（站长 2026-11-30 要求换一种签法试试）。
+  // 起因：个别客户的欧易在看消息签名前弹「网络是否正确」的风险提示；站长这边换了各种办法都复现不了，所以这一步管不管用没法证实。
+  // 只对欧易做；钱包拒绝、不认识这条链、到点不回话，都当没事，照样往下签——绝不能因为它登录不了（11-05 的死循环就是把切链失败当成了「没有钱包」）
+  function isOkx(p) { try { return !!(p && (p.isOkxWallet || p.isOKExWallet || p === window.okxwallet)) || /OKApp|OKEx/i.test(navigator.userAgent || ""); } catch (e) { return false; } }
+  function hello(p) {
+    if (!isOkx(p)) return Promise.resolve();
+    var cid = (A.wallet && A.wallet.CHAINS && A.wallet.CHAINS.anubis && A.wallet.CHAINS.anubis.params && A.wallet.CHAINS.anubis.params.chainId) || "0x1a3a";
+    var wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+    var quiet = function (fn, ms) { return Promise.race([Promise.resolve().then(fn), wait(ms)]).then(function (v) { return v; }, function () { return null; }); };
+    return quiet(function () { return W.ask(p, { method: "eth_chainId" }); }, 3000).then(function (id) {
+      var same = !!id && parseInt(id, 16) === parseInt(cid, 16);
+      // 已经在 Anubis 上：只是打个招呼，钱包一般立刻回话，最多等 5 秒；不在 Anubis 上：钱包可能要客户点一下同意，最多等 25 秒
+      return quiet(function () { return W.ask(p, { method: "wallet_switchEthereumChain", params: [{ chainId: cid }] }); }, same ? 5000 : 25000);
+    });
+  }
   function login(btn) {
     var st = document.getElementById("ib-st"), say = function (t) { if (st) st.textContent = t; };
     btn.disabled = true; say("正在连接钱包…");
@@ -125,6 +140,8 @@
     }).then(function (a) {
       account = String((a && a[0]) || "").toLowerCase();
       if (!account) throw new Error("钱包没有给出地址，请在钱包里解锁后再试");
+      return hello(eth);
+    }).then(function () {
       say("请在钱包里点「签名」（免费，不是交易，不花 Gas）");
       var msg = utf8hex(text(account, ts));
       return W.ask(eth, { method: "personal_sign", params: [msg, account] }).catch(function (e) {
