@@ -163,7 +163,7 @@
   function login(btn) {
     var st = document.getElementById("ib-st"), say = function (t) { if (st) st.textContent = t; };
     btn.disabled = true; say("正在连接钱包…");
-    var ts = Date.now();
+    var ts = Date.now(), reuse = null;
     // 签名不需要切链：只要拿到地址就签（之前走 OTC 的连接流程会先切 Anubis 链，钱包切链失败就被当成「没有钱包」，在 OKX 里死循环）
     return W.choose().then(function (p) {
       eth = p;
@@ -171,8 +171,11 @@
     }).then(function (a) {
       account = String((a && a[0]) || "").toLowerCase();
       if (!account) throw new Error("钱包没有给出地址，请在钱包里解锁后再试");
+      reuse = allAuth()[account] || null; // 这个钱包在本机签过名、还没过期：直接用，不再弹一次签名
+      if (reuse) return null;
       return hello(eth);
     }).then(function () {
+      if (reuse) return reuse.sig;
       say("请在钱包里点「签名」（免费，不是交易，不花 Gas）");
       var msg = utf8hex(text(account, ts));
       return W.ask(eth, { method: "personal_sign", params: [msg, account] }).catch(function (e) {
@@ -181,7 +184,7 @@
       });
     }).then(function (sig) {
       if (!sig || !/^0x[0-9a-fA-F]{100,}$/.test(String(sig))) throw new Error("钱包返回的签名不对，请换个钱包试试");
-      auth = { a: account, ts: ts, sig: sig }; try { localStorage.setItem(KEY, JSON.stringify(auth)); localStorage.setItem("ib:acct", account); } catch (e) {}
+      auth = reuse || { a: account, ts: ts, sig: sig }; try { localStorage.setItem(KEY, JSON.stringify(auth)); localStorage.setItem("ib:acct", account); } catch (e) {}
       keepAuth(auth);
       btn.disabled = false; lastMax = 0; schedule(); say("✅ 已登录");
       return pull(paint).then(function () { if (location.hash.indexOf("#/inbox") === 0 && A.pages.inbox) A.pages.inbox(cur); });
