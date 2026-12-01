@@ -6856,3 +6856,30 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
 .ddz-demo-chip { background: linear-gradient(135deg, #10b981, #059669) !important; color: #fff !important; border-color: rgba(167, 243, 208, .7) !important; }
 .ddz-exit-demo { background: linear-gradient(135deg, #f59e0b, #d97706) !important; color: #2b1400 !important; border-color: #fde68a !important; font-weight: 800 !important; }
 
+
+/* 💸 借款还款提醒（站长 2026-12-01 选方案 A+B）：A = 每个页面顶部一条（app.js repayBar，#rpb）；B = 借贷页最上面一张大卡片（lend.js oweHtml，#rp-card）。
+   平时黄色；离还款截止不到 24 小时变红、一闪一闪（系统设了「减少动画」就不闪） */
+#rpb { margin-top: 10px; }
+#rpb[hidden] { display: none; }
+.rp-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; font-size: 14px; line-height: 1.45; border: 2px solid #f59e0b; background: #fff7e0; color: #6b4100; box-shadow: 0 6px 18px rgba(214, 160, 30, .18); }
+.rp-bar b { color: #9a3412; }
+.rp-bar .rp-ic { font-size: 22px; flex: none; }
+.rp-bar .rp-tx { flex: 1; min-width: 0; }
+.rp-bar .rp-go { flex: none; padding: 9px 14px; border-radius: 12px; background: #ea580c; color: #fff; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.rp-bar.rp-hot { border-color: #dc2626; background: #fff1f1; color: #7f1d1d; animation: rpPulse 1.6s ease-in-out infinite; }
+.rp-bar.rp-hot b { color: #b91c1c; }
+.rp-bar.rp-hot .rp-go { background: #dc2626; }
+@keyframes rpPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, .35); } 50% { box-shadow: 0 0 0 6px rgba(220, 38, 38, 0); } }
+.rp-card { border: 2px solid #f59e0b; background: #fffbeb; text-align: center; padding: 16px; }
+.rp-card.rp-hot { border-color: #dc2626; background: #fff5f5; }
+.rp-card .rp-h { font-size: 17px; font-weight: 800; color: #b45309; }
+.rp-card.rp-hot .rp-h { color: #b91c1c; }
+.rp-card .rp-one + .rp-one { margin-top: 14px; padding-top: 14px; border-top: 1px dashed #fca5a5; }
+.rp-card .rp-cd { font: 800 28px/1.15 ui-monospace, Menlo, monospace; color: #92400e; margin: 8px 0; letter-spacing: .5px; }
+.rp-card.rp-hot .rp-cd { color: #991b1b; font-size: 32px; }
+.rp-card p { margin: 6px 0 12px; color: #7c2d12; font-size: 14px; line-height: 1.55; }
+.rp-card .rp-late { color: #b91c1c; font-weight: 800; }
+.rp-card .nm-go { width: 100%; font-size: 17px; background: #ea580c; }
+.rp-card.rp-hot .nm-go { background: #dc2626; }
+.rp-card .note { text-align: left; }
+@media (prefers-reduced-motion: reduce) { .rp-bar.rp-hot { animation: none; } }

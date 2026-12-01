@@ -771,6 +771,7 @@
     ["guide", "oq"].forEach(function (gid) { var el = document.getElementById(gid); if (el && app.contains(el)) app.parentNode.insertBefore(el, app); }); // OTC 页把引导卡/查订单搬进了页内，换页前先放回原位
     guide(tab, parts);
     orderBar(tab);
+    repayBar(tab);
     if (extra[tab]) extra[tab](id, a);
     else if (tab === "wallet") renderWallet(id, a);
     else if (tab === "team") renderTeam(id, a);
@@ -806,6 +807,64 @@
     if (host.hidden) return;
     if (!oqCtl) oqCtl = window.AIL.orderQuery(host, c); else oqCtl.set(c);
   }
+  /* 站长 2026-12-01（选方案 A+B）：「给挂单的人高亮提醒，提醒对方还款，否则对方忘记还款，会非常吃亏」——
+     到期没还，抵押币全部归出借人（机器人几分钟内就划走），押的币一般比借到的钱值钱得多。
+     A（这里）：连着钱包、这个钱包借的钱还没还 → 每个页面顶部一条还款提醒（#rpb）：平时黄色；离截止不到 24 小时变红、一闪一闪；过了截止还没被划走，提示马上还。
+     B（lend.js oweHtml）：借贷页顶部一张大卡片，能直接点还款。所以在借贷页上，这条只提醒「别的市场」的借款。
+     数据只读：/api/book?m=lend_*（边缘缓存的整张借款单，一个市场几十 KB）；1 分钟内换页不重读；借贷页做完操作会清掉（AIL.repayRefresh） */
+  var RP_MK = [ // 和 lend.js 的 MARKETS 对应：m = /api/book 的市场名；dai = 池子 getReserves 里 DAI 排第几；go = 借贷页网址；legacy = 旧合约（每张单少 isOffer 一个字）
+    { m: "lend_ailgns", sym: "AiLGNS", dec: 18, dai: 1, go: "#/lend" },
+    { m: "lend_lgns", sym: "LGNS", dec: 9, dai: 1, go: "#/lend/lgns" },
+    { m: "lend_glgns", sym: "gLGNS", dec: 18, dai: 0, go: "#/lend/glgns" },
+    { m: "lend_old", sym: "AiLGNS", dec: 18, dai: 1, go: "#/lend/old", legacy: 1 }
+  ];
+  var rpList = null, rpWho = "", rpAt = 0, rpChk = 0, rpTab = "", rpTimer = null, rpFresh = false;
+  function rpLoad(a) { // 这个钱包作为借款人、还在「借款中」的单（各市场合起来）
+    if (rpWho === a && rpList && Date.now() - rpAt < (rpList.length ? 60000 : 600000)) return Promise.resolve(rpList); // 有借款：1 分钟内不重读；没有借款：10 分钟内不重读（自己在借贷页借了钱会马上清掉，见 repayRefresh）
+    var fr = rpFresh; rpFresh = false; // 借贷页刚还完款 / 刚操作完：直接读链（边缘缓存可能还是十几秒前的）
+    return Promise.all(RP_MK.map(function (mk) {
+      return getJSON("/api/book?m=" + mk.m + (fr ? "&fresh=1" : "")).then(function (j) {
+        var h = String((j && j.orders) || ""), per = mk.legacy ? 9 : 10, o = mk.legacy ? -1 : 0, out = [], px = null;
+        if (h.length < 130) return out;
+        try { if (j.reserves) { var rd = Number(word(j.reserves, mk.dai)) / 1e18, rt = Number(word(j.reserves, 1 - mk.dai)) / Math.pow(10, mk.dec); px = rt ? rd / rt : null; } } catch (e) { px = null; }
+        for (var i = 0, n = Number(word(h, 1)); i < n; i++) {
+          var b = 2 + i * per;
+          if ("0x" + h.slice(2 + b * 64 + 24, 2 + (b + 1) * 64).toLowerCase() !== a) continue; // 借款人
+          if (Number(word(h, b + 3 + o)) !== 1) continue; // 1 = 借款中
+          var c = Number(word(h, b + 7 + o)) / Math.pow(10, mk.dec);
+          out.push({ m: mk.m, sym: mk.sym, dec: mk.dec, go: mk.go, id: Number(j.from || 0) + i, due: Number(word(h, b + 6 + o)), coll: c, repay: Number(word(h, b + 9 + o)) / 1e18, val: px ? c * px : null });
+        }
+        return out;
+      }).catch(function () { return []; });
+    })).then(function (r) { rpWho = a; rpAt = Date.now(); rpList = [].concat.apply([], r); return rpList; });
+  }
+  function rpLeft(s) { var d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.max(1, Math.floor(s % 3600 / 60)); return d ? d + " 天 " + h + " 小时" : h ? h + " 小时 " + m + " 分" : m + " 分钟"; }
+  function rpCur() { var k = (/^#\/lend\/(\w+)/.exec(location.hash) || [])[1]; return k === "lgns" ? "lend_lgns" : k === "glgns" ? "lend_glgns" : k === "old" ? "lend_old" : "lend_ailgns"; }
+  function rpPaint() {
+    var host = document.getElementById("rpb"); if (!host) return;
+    var cur = rpTab === "lend" ? rpCur() : "", l = (rpList || []).filter(function (x) { return x.m !== cur; }).sort(function (x, y) { return x.due - y.due; });
+    if (!l.length) { host.hidden = true; host.innerHTML = ""; return; }
+    var x = l[0], left = x.due - Date.now() / 1000, late = left <= 0, more = l.length > 1 ? "（共 " + l.length + " 笔）" : "";
+    var coll = fmt(x.coll, x.dec === 9 ? 2 : 4) + " " + x.sym, val = x.val ? "（约 " + fmt(x.val, 0) + " DAI）" : "";
+    host.innerHTML = '<div class="rp-bar' + (left < 86400 ? " rp-hot" : "") + '"><span class="rp-ic" aria-hidden="true">' + (late ? "⚠️" : "⏰") + '</span><div class="rp-tx">' + (late
+      ? "<b>借款已过还款截止时间" + more + "！</b>机器人几分钟内就会把押的 <b>" + coll + "</b>" + val + " 划给出借人，现在还还来得及：应还 <b>" + fmt(x.repay, 2) + " DAI</b>"
+      : "<b>借款还剩 " + rpLeft(left) + more + "</b>：应还 <b>" + fmt(x.repay, 2) + " DAI</b>，截止 " + timeBJ(x.due * 1000) + "（北京时间）。到期没还，押的 <b>" + coll + "</b>" + val + " 会全部归出借人") +
+      '</div><a class="rp-go" href="' + x.go + '">' + (late ? "马上还款" : "去还款") + "</a></div>";
+    host.hidden = false;
+  }
+  function repayBar(tab) {
+    rpTab = tab; rpChk = Date.now();
+    if (!rpTimer) rpTimer = setInterval(function () { if (document.hidden) return; if (Date.now() - rpChk > (rpList && rpList.length ? 120000 : 600000)) repayBar(rpTab); else rpPaint(); }, 30000); // 30 秒改一次「还剩多久」；有借款 2 分钟重查一次，没有 10 分钟
+    var W = window.AIL && window.AIL.wallets;
+    rpPaint(); // 先用手上的（换页时不闪）
+    if (!W || !W.silent) return;
+    Promise.resolve().then(function () { return W.silent(); }).then(function (a) {
+      a = String(a || "").toLowerCase();
+      if (!/^0x[0-9a-f]{40}$/.test(a)) { rpList = null; rpWho = ""; return rpPaint(); } // 没连钱包：不提醒
+      return rpLoad(a).then(rpPaint);
+    }).catch(function () { /* 读不到就这次不提醒，2 分钟后再试 */ });
+  }
+  function repayRefresh() { rpAt = 0; rpFresh = true; repayBar(rpTab); }
   // 加 OTC 交流群：弹出 DeBox 群二维码（页面任何 [data-group] 按钮都能打开）
   var GROUP_LINK = ""; // 群链接解析出来后填这里，有链接就多一个「在 DeBox 里打开」按钮
   function groupModal() {
@@ -1105,7 +1164,7 @@
       }).catch(function () {});
     } catch (e) { /* 不支持分享：长按 / 下载照样能存 */ }
   }
-  window.AIL = { useBundle: function (k) { return loadBundle(k); }, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
+  window.AIL = { useBundle: function (k) { return loadBundle(k); }, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
     // 站长自己的钱包：本站不显示它们的域名、创世编号，域名搜到也不显示指向哪个地址（链上匿名）
     hidden: { "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6": 1, "0x89dd06754bb239b6c4c92bc47c8fa72889084e27": 1 },
     // 站长和四哥注册的前 4 个创世域名：不进「最近被抢注」、不显示编号和持有人（站长要求）

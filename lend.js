@@ -33,7 +33,7 @@
     NOT_DUE: "还没到还款截止时间，不能领取抵押品", NOT_MAKER: "只有挂单人自己能撤单", NO_LOAN: "没有这张单", ZERO_AMOUNT: "数量不能为 0",
     NOT_OFFER: "这不是出借单，请刷新", NOT_REQUEST: "这不是借款单，请刷新"
   };
-  var MK = "ailgns", M = MARKETS.ailgns, LOAN = "", mkt = null, openBook = {}, timer = null, freshNext = false;
+  var MK = "ailgns", M = MARKETS.ailgns, LOAN = "", mkt = null, openBook = {}, timer = null, freshNext = false, oweT = null;
   // Anubis 链 LGNS 卖进 DEX 要扣动态手续费（约 50%）：抵押品按扣费后实际能卖到的价算，不然出借人会高估抵押品
   var SELL_TAX = null;
   function loadTax() {
@@ -156,12 +156,41 @@
     }
   }
 
+  /* 站长 2026-12-01（方案 A+B 的 B）：借款人自己的、还在「借款中」的单 → 借贷页最上面一张红框大卡片：倒计时 + 「还款 X DAI」按钮（和「我的借贷」里的还款按钮走同一个流程）。
+     到期没还抵押币全部归出借人，机器人几分钟内就划走；每个页面顶部那条还款提醒见 app.js repayBar */
+  function oweLeft(due) {
+    var s = Math.floor(due - Date.now() / 1000), p = function (n) { return (n < 10 ? "0" : "") + n; };
+    if (s <= 0) return "已过还款截止时间";
+    var d = Math.floor(s / 86400); s %= 86400;
+    return "还剩 " + (d ? d + " 天 " : "") + p(Math.floor(s / 3600)) + ":" + p(Math.floor(s % 3600 / 60)) + ":" + p(s % 60);
+  }
+  function oweHtml(owe) {
+    if (!owe.length) return "";
+    var now = Date.now() / 1000;
+    return '<section class="card rp-card' + (owe[0].due - now < 86400 ? " rp-hot" : "") + '" id="rp-card"><div class="rp-h">⚠️ 你有 ' + owe.length + " 笔借款要还</div>" + owe.map(function (l) {
+      var v = mkt ? tokN(l.collateral) * mkt : null, late = l.due <= now;
+      return '<div class="rp-one"><div class="rp-cd" data-due="' + l.due + '">' + oweLeft(l.due) + "</div>" +
+        (late ? '<p class="rp-late">机器人几分钟内就会把抵押币划给出借人，现在马上还还来得及</p>' : "") +
+        "<p>借款 #" + l.id + "：应还 <b>" + dai(l.repayAmount) + " DAI</b>，截止 <b>" + A.timeBJ(l.due * 1000) + "</b>（北京时间）。到期没还，你押的 <b>" + tok(l.collateral) + " " + M.sym + (v ? "（约 " + A.fmt(v, 0) + " DAI）" : "") + "</b>会全部归出借人。不会自动扣款，要你自己点下面的按钮还。</p>" +
+        '<button type="button" class="nm-go" data-repay="' + l.id + '">还款 ' + dai(l.repayAmount) + " DAI</button></div>";
+    }).join("") + "</section>";
+  }
+  function oweTick(id) { // 每秒走一下倒计时；离开这一页 / 卡片没了就停
+    clearInterval(oweT);
+    if (!document.getElementById("rp-card")) return;
+    oweT = setInterval(function () {
+      var c = document.getElementById("rp-card");
+      if (!A.isCurrent(id) || !c) { clearInterval(oweT); return; }
+      c.querySelectorAll(".rp-cd[data-due]").forEach(function (x) { x.textContent = oweLeft(Number(x.getAttribute("data-due"))); });
+    }, 1000);
+  }
   function draw(id, loans) {
     var k = K(), app = A.app, account = k.account(), now = Date.now() / 1000;
     var open = loans.filter(function (l) { return l.status === 0 && l.expiry > now && !l.isOffer; }).sort(function (a, b) { return interest(b).apr - interest(a).apr; });
     var offers = loans.filter(function (l) { return l.status === 0 && l.expiry > now && l.isOffer; }).sort(function (a, b) { return interest(a).apr - interest(b).apr; }); // 出借单按年化从低到高：借款人先看便宜的
     var active = loans.filter(function (l) { return l.status === 1; }).sort(function (a, b) { return a.due - b.due; });
     var mine = account ? loans.filter(function (l) { return l.borrower === account || l.lender === account; }).reverse().slice(0, 30) : [];
+    var owe = account ? active.filter(function (l) { return l.borrower === account; }) : []; // 我借的、还没还的（已按还款截止时间排好）
     function who(a) { return a === account ? '<b style="color:var(--gold)">我</b>' : A.short(a); }
     function ratioTd(l) { var r = ratio(l); return r === null ? "—" : '<span class="' + (r >= 150 ? "up" : r >= 110 ? "warn" : "down") + '" title="' + (r >= 150 ? "抵押较足" : r >= 110 ? "抵押偏薄：币价跌 " + Math.max(1, Math.round(100 - 10000 / r)) + "% 就不够还款" : "抵押不足：借款人很可能不还") + '">' + r.toFixed(0) + "%" + (r < 110 ? " ⚠️" : "") + "</span>"; }
     function openRow(l, i) {
@@ -217,7 +246,8 @@
       '<li>还款截止时间在「借款中」列表和「我的借贷」里都按北京时间显示。</li></ul></section>';
     html += '<p class="note"><b>出借前请自己判断风险：</b>合约不会清算。抵押币跌了借款人可能不还，到期你拿到的只是那些抵押币，可能不值借出去的钱。「抵押率参考」按 DEX 市价换算，只是参考。<b>借款人请记好还款截止时间：</b>到期没还抵押币直接归出借人，没有宽限期。本站只提供链上托管撮合，不参与借贷、不承诺收益；智能合约未经第三方审计，请先小额试用。</p>';
     html += '<div class="modal" id="otc-modal" hidden></div>';
-    app.innerHTML = html;
+    app.innerHTML = oweHtml(owe) + html;
+    oweTick(id);
     bind(id, loans);
     if (!M.legacy && A.fillTotals) A.fillTotals();
     if (!M.legacy && k.deboxCard) k.deboxCard(id, { title: "借贷成交 / 还款 / 到期提醒，DeBox 私信秒通知", on: "这个钱包的借贷成交、还款、到期前 24 小时和 1 小时提醒、逾期划转都会私信到你的 DeBox" });
@@ -285,7 +315,8 @@
     function floorDai(v) { var n = Number(v) / 1e18; return (Math.round(n * 100) / 100).toString(); }
     if (!st) { st = document.createElement("p"); st.className = "note"; (document.getElementById("otc-mine") || app).appendChild(st); } // 旧合约页没有表单：提示放在「我的借贷」下面
     function say(t, bad) { st.className = "note" + (bad ? " down" : ""); st.innerHTML = t; if (bad) AIL.errTip(st.textContent, st); }
-    function reload() { if (A.isCurrent(id)) { freshNext = true; render(id); } }
+    function reload() { if (A.isCurrent(id)) { freshNext = true; render(id); } if (A.repayRefresh) A.repayRefresh(); } // 顶部那条还款提醒也跟着重查（直接读链）
+    app.querySelectorAll("#rp-card [data-repay]").forEach(function (b) { b.addEventListener("click", function () { var c = document.getElementById("rp-card"); if (c && st) c.appendChild(st); }, true); });
     var tc = document.getElementById("otc-top-c");
     if (tc) tc.onclick = function () { k.connect().then(reload, function (e) { say(niceError(e), true); }); };
     app.querySelectorAll("details[data-fold]").forEach(function (d) { d.ontoggle = function () { openBook["fold:" + d.getAttribute("data-fold")] = d.open; }; });
