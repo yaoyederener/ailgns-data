@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>AiLGNS 签名测试（内部）</title>
+<style>
+  :root { --bg:#f6f3ff; --card:#fff; --ink:#2b2540; --mut:#756f8a; --line:#e3dcf7; --pri:#6d55d9; --ok:#1c8a55; --bad:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:18px 16px 48px; }
+  h1 { font-size:20px; margin:4px 0 6px; }
+  p { margin:6px 0; }
+  .mut { color:var(--mut); font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:12px 0; }
+  .card h2 { font-size:16px; margin:0 0 4px; }
+  button { display:block; width:100%; border:0; border-radius:12px; background:var(--pri); color:#fff; font-size:16px; font-weight:600; padding:13px 12px; margin-top:10px; }
+  button:disabled { opacity:.5; }
+  .res { margin-top:10px; font-size:14px; white-space:pre-wrap; word-break:break-all; color:var(--mut); min-height:1.6em; }
+  .res.ok { color:var(--ok); } .res.bad { color:var(--bad); }
+  #info { font-size:13px; white-space:pre-wrap; word-break:break-all; color:var(--mut); }
+  ol { padding-left:20px; margin:6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>签名测试（内部用）</h1>
+  <p class="mut">这一页只做签名，不转账、不花 Gas、不动任何币。用来找出哪种签名办法不会弹「网络正确，继续交易」。</p>
+
+  <div class="card">
+    <h2>怎么测</h2>
+    <ol>
+      <li>用欧易钱包打开这一页。</li>
+      <li>三个按钮各点一次。</li>
+      <li>每次看钱包<b>有没有弹</b>那个提示，记下来告诉助理：① 弹 / 不弹，② 弹 / 不弹，③ 弹 / 不弹。</li>
+    </ol>
+    <div id="info">正在看钱包…</div>
+  </div>
+
+  <div class="card">
+    <h2>① 直接签名</h2>
+    <p class="mut">网站现在看消息用的就是这种。</p>
+    <button id="b1">点这里测 ①</button>
+    <div class="res" id="r1"></div>
+  </div>
+
+  <div class="card">
+    <h2>② 先告诉钱包用 Anubis，再签名</h2>
+    <p class="mut">钱包可能多弹一次「切换网络」，点同意就行。</p>
+    <button id="b2">点这里测 ②</button>
+    <div class="res" id="r2"></div>
+  </div>
+
+  <div class="card">
+    <h2>③ 签名里写明是 Anubis</h2>
+    <p class="mut">换一种签名格式，里面带着网络号。</p>
+    <button id="b3">点这里测 ③</button>
+    <div class="res" id="r3"></div>
+  </div>
+</main>
+<script>
+(function () {
+  var ANUBIS = "0x1a3a";
+  var ADD = { chainId: ANUBIS, chainName: "Anubis Chain", nativeCurrency: { name: "gasDAI", symbol: "DAI", decimals: 18 }, rpcUrls: ["https://rpc.anubispace.org"], blockExplorerUrls: ["https://browser.anubispace.org"] };
+  function $(id) { return document.getElementById(id); }
+  function eth() { return window.okxwallet || window.ethereum || null; }
+  function utf8hex(s) {
+    var b = unescape(encodeURIComponent(s)), h = "0x", i, c;
+    for (i = 0; i < b.length; i++) { c = b.charCodeAt(i).toString(16); h += c.length < 2 ? "0" + c : c; }
+    return h;
+  }
+  function errText(e) {
+    var m = "";
+    try { m = String((e && (e.message || e.reason)) || "") || (typeof e === "string" ? e : JSON.stringify(e)); } catch (x) { m = String(e); }
+    return (e && e.code !== undefined ? "[" + e.code + "] " : "") + (m || "没有说明");
+  }
+  function within(p, ms, what) {
+    return Promise.race([p, new Promise(function (_, fail) { setTimeout(function () { fail(new Error(what + "：钱包 " + Math.round(ms / 1000) + " 秒没有回应")); }, ms); })]);
+  }
+  function chainNow(p) {
+    return within(p.request({ method: "eth_chainId" }), 8000, "查网络号").then(function (id) { return String(id || ""); }, function () { return "?"; });
+  }
+  function chainLabel(id) { return id + (parseInt(id, 16) === parseInt(ANUBIS, 16) ? "（是 Anubis）" : "（不是 Anubis）"); }
+  function run(n, fn) {
+    var btn = $("b" + n), res = $("r" + n), log = [];
+    function say(t, cls) { log.push(t); res.className = "res" + (cls ? " " + cls : ""); res.textContent = log.join("\n"); }
+    btn.onclick = function () {
+      var p = eth();
+      log = [];
+      if (!p) { say("这个浏览器里没有检测到钱包。请在欧易钱包 App 里打开这一页。", "bad"); return; }
+      btn.disabled = true;
+      var acc = "";
+      within(p.request({ method: "eth_requestAccounts" }), 60000, "连接钱包").then(function (a) {
+        acc = String((a && a[0]) || "");
+        if (!acc) throw new Error("钱包没有给出地址");
+        return chainNow(p);
+      }).then(function (id) {
+        say("签名前钱包报的网络号：" + chainLabel(id));
+        return fn(p, acc, say);
+      }).then(function (sig) {
+        var okSig = /^0x[0-9a-fA-F]{100,}$/.test(String(sig || ""));
+        say(okSig ? "✅ 签名成功。刚才钱包弹没弹那个提示？请记下来。" : "钱包返回的内容不像签名：" + String(sig).slice(0, 40), okSig ? "ok" : "bad");
+      }).catch(function (e) {
+        say("❌ 没签成：" + errText(e), "bad");
+      }).then(function () { btn.disabled = false; });
+    };
+  }
+  function loginText(acc) { return "AiLGNS 签名测试\n地址：" + acc.toLowerCase() + "\n时间：" + Date.now(); }
+
+  // ① 直接 personal_sign（现在收件箱登录的做法）
+  run(1, function (p, acc) {
+    return p.request({ method: "personal_sign", params: [utf8hex(loginText(acc)), acc] });
+  });
+
+  // ② 先 wallet_switchEthereumChain 到 Anubis（失败不算数），再 personal_sign
+  run(2, function (p, acc, say) {
+    return within(p.request({ method: "wallet_switchEthereumChain", params: [{ chainId: ANUBIS }] }), 30000, "切换网络").catch(function (e) {
+      if (e && (e.code === 4902 || /unrecognized|not added|unknown chain/i.test(e.message || ""))) {
+        say("钱包说还没加过 Anubis，改成请它添加…");
+        return within(p.request({ method: "wallet_addEthereumChain", params: [ADD] }), 60000, "添加网络");
+      }
+      throw e;
+    }).then(function () { say("切换网络：钱包答应了"); }, function (e) { say("切换网络没成（照样往下签）：" + errText(e)); }).then(function () {
+      return chainNow(p);
+    }).then(function (id) {
+      say("切换后钱包报的网络号：" + chainLabel(id));
+      return p.request({ method: "personal_sign", params: [utf8hex(loginText(acc)), acc] });
+    });
+  });
+
+  // ③ eth_signTypedData_v4，域里写明 chainId = 6714
+  run(3, function (p, acc) {
+    var data = {
+      types: {
+        EIP712Domain: [{ name: "name", type: "string" }, { name: "version", type: "string" }, { name: "chainId", type: "uint256" }],
+        Login: [{ name: "wallet", type: "address" }, { name: "time", type: "uint256" }]
+      },
+      primaryType: "Login",
+      domain: { name: "AiLGNS 收件箱", version: "1", chainId: parseInt(ANUBIS, 16) },
+      message: { wallet: acc, time: Math.floor(Date.now() / 1000) }
+    };
+    return p.request({ method: "eth_signTypedData_v4", params: [acc, JSON.stringify(data)] });
+  });
+
+  // 页面一打开先报一下钱包情况（不弹任何确认）
+  setTimeout(function () {
+    var p = eth(), box = $("info");
+    if (!p) { box.textContent = "没有检测到钱包。请在欧易钱包 App 里打开这一页。"; return; }
+    var who = [];
+    if (window.okxwallet) who.push("欧易");
+    if (p.isOkxWallet || p.isOKExWallet) who.push("欧易(标记)");
+    if (p.isTokenPocket) who.push("TP");
+    if (p.isBitKeep || p.isBitget) who.push("Bitget");
+    if (p.isMetaMask) who.push("MetaMask(标记)");
+    chainNow(p).then(function (id) {
+      box.textContent = "检测到的钱包：" + (who.join("、") || "不认识的钱包") + "\n页面刚打开时钱包报的网络号：" + chainLabel(id);
+    });
+  }, 600);
+})();
+</script>
+</body>
+</html>
