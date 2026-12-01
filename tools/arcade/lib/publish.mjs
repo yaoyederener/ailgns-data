@@ -54,6 +54,10 @@ export async function publishAccepted(accepted, ctx) {
     apply: (d) => { fs.writeFileSync(path.join(d, "_headers"), hostHeaders(target)); if (!fs.existsSync(path.join(d, "index.html"))) fs.writeFileSync(path.join(d, "index.html"), hostIndex()); rmrf(path.join(d, "g", slug)); copyDir(artifactDir, path.join(d, entry.artifact.path)); } });
   log.info("publish.host", "游戏文件已推到游戏域名分支", { branch: target.hostBranch, sha: h.sha && h.sha.slice(0, 10) });
   if (ctx.afterPush) await ctx.afterPush("host", target.hostBranch);
+  if (ctx.hostReady) {
+    const r = await ctx.hostReady(entry);
+    if (!r.ok) { log.error("publish.host", r.reason); await removeHost({ remote, target, hostDir, slug, log, msg: "游戏域名未就绪，撤回" }); return { ok: false, aborted: "host_not_ready：" + r.reason, hostNotReady: true }; }
+  }
   // 2 主站内容分支：清单 + 页面
   let c;
   try { c = commitAndPush({ remote, branch: target.contentBranch, dir: contentDir, kind: "content", message: `小游戏上线：${entry.title}（${entry.date}）`,

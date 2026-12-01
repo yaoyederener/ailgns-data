@@ -52,3 +52,15 @@ export async function liveCheck({ target, entry, cfg, log, mapUrl, hostRules, wa
   }
   return { ok: reasons.length === 0, reasons };
 }
+
+/** 游戏域名「接得住」吗：游戏文件 + 沙箱响应头能读到。读不到（Cloudflare 项目还没建、域名没绑、部署慢）就别往主站发布，免得上线一个打不开的入口 */
+export async function hostReady({ target, entry, waitMs = 10 * 60e3, intervalMs = 15000, mapUrl }) {
+  const art = `${target.gamesOrigin}/${entry.artifact.path}index.html`, deadline = Date.now() + waitMs; let last = "";
+  for (;;) {
+    const a = await get(art, mapUrl);
+    if (a.status === 200 && /sandbox allow-scripts/.test(a.headers.get("content-security-policy") || "")) return { ok: true };
+    last = a.status === 200 ? "游戏域名在线但没有沙箱响应头" : `HTTP ${a.status}${a.error ? " " + a.error : ""}`;
+    if (Date.now() > deadline) return { ok: false, reason: `游戏域名 ${new URL(target.gamesOrigin).host} 还接不住游戏文件（${last}）。多半是 Cloudflare 的游戏 Pages 项目还没建 / 域名没绑 / 生产分支不是 ${target.hostBranch}` };
+    await sleep(intervalMs);
+  }
+}

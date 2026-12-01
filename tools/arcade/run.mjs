@@ -16,7 +16,7 @@ import { discoverGithub, discoverItch, resolveItchRepos, starVelocity, mergeCand
 import { firstPass } from "./lib/score.mjs";
 import { evaluateCandidate, makeDraftVerifier } from "./lib/pipeline.mjs";
 import { publishAccepted, applyControl } from "./lib/publish.mjs";
-import { liveCheck } from "./lib/livecheck.mjs";
+import { liveCheck, hostReady } from "./lib/livecheck.mjs";
 import { buildPages } from "./lib/site.mjs";
 import { saveCatalog, saveControl } from "./lib/state.mjs";
 
@@ -85,7 +85,7 @@ export async function publishFromDir(args, cfg, log, hooks = {}) {
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "arcade-pub-"));
   const pbPath = path.join(HERE, "playbooks", m.entry.upstream.fullName.replace("/", "__") + ".json"), playbook = readJson(pbPath, null);
   const check = hooks.check || ((entry, phase) => liveCheck({ target, entry, cfg, log, playbook, expectGone: phase === "after-rollback" }));
-  return publishAccepted({ entry: m.entry, artifactDir: path.join(acc, "artifact"), licenseText: fs.readFileSync(path.join(acc, "LICENSE.txt"), "utf8"), report: readJson(path.join(acc, "report.json"), {}) }, { remote, target, cfg, log, workDir, afterPush: hooks.afterPush, check });
+  return publishAccepted({ entry: m.entry, artifactDir: path.join(acc, "artifact"), licenseText: fs.readFileSync(path.join(acc, "LICENSE.txt"), "utf8"), report: readJson(path.join(acc, "report.json"), {}) }, { remote, target, cfg, log, workDir, afterPush: hooks.afterPush, check, hostReady: hooks.hostReady || (hooks.remote ? null : (entry) => hostReady({ target, entry })) });
 }
 
 async function main() {
@@ -111,7 +111,7 @@ async function main() {
     args.accepted = r.acceptedDir;
     const p = await publishFromDir(args, cfg, log); console.log(JSON.stringify(p)); if (!p.ok) process.exitCode = 3; return;
   }
-  if (cmd === "publish") { const p = await publishFromDir(args, cfg, log); console.log(JSON.stringify(p)); summary(`### 小游戏发布\n${p.ok ? "✅ 已上线并通过上线后检查" : p.rolledBack ? "⚠️ 上线后检查不通过，已自动回滚这一条：" + p.reasons.join("；") : "未发布：" + p.aborted}`); if (!p.ok) process.exitCode = p.rolledBack ? 3 : 0; return; }
+  if (cmd === "publish") { const p = await publishFromDir(args, cfg, log); console.log(JSON.stringify(p)); summary(`### 小游戏发布\n${p.ok ? "✅ 已上线并通过上线后检查" : p.rolledBack ? "⚠️ 上线后检查不通过，已自动回滚这一条：" + p.reasons.join("；") : "未发布：" + p.aborted}`); if (!p.ok) process.exitCode = p.rolledBack || p.hostNotReady ? 3 : 0; return; }
   if (cmd === "control") {
     const target = cfg.targets[args.target], remote = remoteFor(args), workDir = fs.mkdtempSync(path.join(os.tmpdir(), "arcade-ctl-"));
     const r = await applyControl({ remote, target, log, workDir, action: args.action, slug: args.slug, reason: args.reason, purge: !!args.purge });

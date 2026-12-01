@@ -4,8 +4,9 @@ name: 每日开源小游戏
 #   decide  只读        看今天要不要跑（暂停开关、时间、当天名额）
 #   pick    只读、无密钥  找候选（联网读 GitHub / itch.io 公开接口）→ 取上游代码（只下载不执行）→ 授权与扫描 → 浏览器验收。第三方代码只在这里被浏览器打开，且浏览器被锁成只能访问本机
 #   publish 可写（仅限游戏区） 只接收 pick 产出的「验收过的静态工件 + 结构化清单」，推两条分支，上线后检查，不过就只回滚这一条
-# ⚠️ 默认安全：定时触发时，只有仓库变量 ARCADE_LIVE=true 才会真发布，否则只做 dry-run（选款 + 验收，不写任何东西）。启用方法见运行手册。
-# ⚠️ 暂停全部自动发布：把仓库变量 ARCADE_PAUSED 设成 true（立即生效，不用改代码），或运行「小游戏开关」工作流选 pause。
+# 全自动（站长 2026-12-01 定）：定时触发就真发布，不需要任何开关。游戏域名还没就绪（Cloudflare 游戏 Pages 项目没建 / 域名没绑）时，发布器会在推主站之前发现并撤回游戏文件，主站不受影响、不占当天名额，任务标红提醒；项目建好后第二天自动开始上线。
+# 暂停全部自动发布：把仓库变量 ARCADE_PAUSED 设成 true（立即生效，不用改代码），或运行「小游戏开关」工作流选 pause。
+# 想只做 dry-run：把仓库变量 ARCADE_DRY_RUN 设成 true。
 on:
   schedule:
     # 温哥华 09:17。GitHub 的 cron 只认 UTC：夏令时 16:17、冬令时 17:17 各一条，到点的那条才会真跑（任务里按温哥华本地时间再判断一次）。
@@ -55,14 +56,13 @@ jobs:
           EVENT: ${{ github.event_name }}
           IN_TARGET: ${{ inputs.target }}
           IN_MODE: ${{ inputs.mode }}
-          LIVE_ON: ${{ vars.ARCADE_LIVE }}
+          DRY_ON: ${{ vars.ARCADE_DRY_RUN }}
           REF_NAME: ${{ github.ref_name }}
         run: |
-          if [ "$EVENT" = "schedule" ]; then TARGET=live; MODE=dry-run; [ "$LIVE_ON" = "true" ] && MODE=publish
+          if [ "$EVENT" = "schedule" ]; then TARGET=live; MODE=publish; [ "$DRY_ON" = "true" ] && MODE=dry-run
           else TARGET="$IN_TARGET"; MODE="$IN_MODE"; fi
           WANT=$(node -e "console.log(require('./tools/arcade/config.json').targets['$TARGET'].contentBranch)")
           if [ "$REF_NAME" != "$WANT" ]; then echo "::error title=分支不对::target=$TARGET 要在 $WANT 分支上运行（现在是 $REF_NAME）"; exit 1; fi
-          if [ "$MODE" = "publish" ] && [ "$TARGET" = "live" ] && [ "$LIVE_ON" != "true" ]; then echo "::error title=正式站发布没启用::仓库变量 ARCADE_LIVE 不是 true，拒绝在正式站发布（先 dry-run，确认后再按运行手册启用）"; exit 1; fi
           echo "target=$TARGET" >> "$GITHUB_OUTPUT"; echo "mode=$MODE" >> "$GITHUB_OUTPUT"
           echo "目标 $TARGET，模式 $MODE"
       - name: 今天要不要跑
