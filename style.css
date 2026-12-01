@@ -1344,6 +1344,8 @@ html.dw-lock, html.dw-lock body { overflow: hidden; }
 .err-tip b { display: block; margin-bottom: 4px; }
 .err-tip button { display: block; width: 100%; margin-top: 10px; padding: 10px; border: 0; border-radius: 10px; background: #1677ff; color: #fff; font-size: 16px; font-weight: 700; }
 .safe-tip { position: fixed; left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top)); z-index: 2147483000; max-width: 560px; margin: 0 auto; padding: 12px 14px; border-radius: 14px; background: #ecfdf5; color: #065f46; border: 1.5px solid #6ee7b7; box-shadow: 0 8px 24px rgba(0, 0, 0, .15); font-size: 14px; line-height: 1.55; }
+/* 钱包弹窗时顶部说明里那一句「请确认网络」（站长 2026-12-01）：另起一行，淡一点 */
+.safe-tip .ws-net { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #a7e8c4; font-size: 13px; color: #047857; }
 
 /* ===== OTC 顶部减色（客户反馈太花）：参照主流交易所 P2P 页面——只有「卖=红、买=绿」两个实心色块，其余白底描边；
    选中的币种用紫色描边 + 浅紫底，不再整块渐变；「连接钱包」是这一块唯一的蓝色实心按钮 ===== */
@@ -2684,6 +2686,9 @@ details.bk-fold[open] > summary { margin-bottom: 10px; }
 .lg-who { color: #5a35d6; }
 .lg-one { display: flex; gap: 10px; align-items: center; font-size: 17px; line-height: 1.5; padding: 10px 0 14px; color: #2d1b69; }
 .lg-one b { color: #5a35d6; }
+/* 交易页：别人吃了挂单，标题是买家视角；下面这一行写挂单人这一笔的结果（站长 2026-12-01） */
+.lg-mkr { margin: -4px 0 12px; padding: 9px 12px; border-radius: 12px; background: #ecfdf3; border: 1px solid #a7e8c4; color: #065f46; font-size: 14.5px; line-height: 1.6; }
+.lg-mkr b { color: #047857; }
 .sc-more { width: 100%; margin-top: 10px; padding: 10px; border-radius: 12px; background: #f3edff; color: #5a35d6; border: 0; font-weight: 700; }
 .lg-link { font-size: 13px; color: #7c4dff; white-space: nowrap; }
 .lg-h3 { font-size: 15px; margin: 12px 0 6px; color: #3d2a8c; }

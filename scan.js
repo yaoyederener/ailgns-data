@@ -878,7 +878,8 @@
     if (/自动撮合：/.test(s)) return ["自动撮合", "buy"];
     if (/借贷|借款单|出借/.test(s)) return ["借贷", "loan"];
     if (i === "↩️") return [/到期/.test(s) ? "到期退回" : "撤单", "wait"];
-    if (/挂单|挂买单|挂出/.test(s) && !/成交/.test(s)) return [/买入|买单/.test(s) ? "挂买单" : /卖|出售/.test(s) ? "挂卖单" : "挂单", "wait"];
+    var s0 = s.replace(/对方挂单价|挂单方|挂单人/g, ""); // 站长 2026-12-01：接别人的单（「…，对方挂单价 859.350 · 挂单方不付手续费」）以前被这里认成「挂卖单」，客户以为是自己挂的那张单只回来 1188
+    if (/挂单|挂买单|挂出/.test(s0) && !/成交/.test(s0)) return [/买入|买单/.test(s0) ? "挂买单" : /卖|出售/.test(s0) ? "挂卖单" : "挂单", "wait"];
     if (/买单成交|买入|托底/.test(s)) return ["买入" + what, "buy"];
     if (/卖单成交|卖出/.test(s)) return ["卖出" + (what || "成交"), "sell"];
     if (/奖金到账/.test(s)) return ["奖金到账", "in"];
@@ -935,7 +936,7 @@
   var ordCache = {}, ordById = {};
   function logsQ(q) { return viaProxy("/api?module=logs&action=getLogs&fromBlock=0&toBlock=latest&" + q).then(function (j) { return Array.isArray(j && j.result) ? j.result : []; }); }
   function wds(d) { return String(d || "").slice(2).match(/.{64}/g) || []; }
-  function ordMake(otc, l) { var w = wds(l.data); return { otc: otc, id: BigInt(l.topics[1]).toString(), h: String(l.transactionHash).toLowerCase(), ts: Number(l.timeStamp || 0) * 1000, sell: !!w[0] && w[0].slice(-1) === "1", give: BigInt("0x" + (w[1] || "0")), want: BigInt("0x" + (w[2] || "0")), exp: Number(BigInt("0x" + (w[3] || "0"))) }; }
+  function ordMake(otc, l) { var w = wds(l.data); return { otc: otc, id: BigInt(l.topics[1]).toString(), maker: "0x" + String((l.topics || [])[2] || "").slice(-40).toLowerCase(), h: String(l.transactionHash).toLowerCase(), ts: Number(l.timeStamp || 0) * 1000, sell: !!w[0] && w[0].slice(-1) === "1", give: BigInt("0x" + (w[1] || "0")), want: BigInt("0x" + (w[2] || "0")), exp: Number(BigInt("0x" + (w[3] || "0"))) }; }
   function ordersOf(otc, a) { // 这个钱包在这个市场挂过的所有单（新的在后）
     var k = otc + ":" + a;
     return ordCache[k] || (ordCache[k] = logsQ("address=" + otc + "&topic0=" + OTC_EV.created + "&topic2=0x" + u256(a) + "&topic0_2_opr=and").then(function (ls) {
@@ -1002,6 +1003,13 @@
     fillNames(el); // 每一笔的买家 / 卖家换成名字
     var b = el.querySelector(".lg-ofb"); if (b) b.onclick = function () { var l = el.querySelector(".lg-ofl"); l.hidden = !l.hidden; b.textContent = l.hidden ? (s.n > 1 ? "分 " + s.n + " 笔成交 · 看明细 ▾" : "看成交明细 ▾") : "收起 ▴"; };
     o.fills.forEach(function (f) { if (f.h === o.h) return; box.querySelectorAll('.lg-row[data-h="' + f.h + '"]').forEach(function (r) { r.classList.add("lg-grp"); }); }); // 成交行收进挂单那一行
+    /* 站长 2026-12-01：还是「一张挂单一行」，但这一行排到最后一笔成交的时间上。以前留在挂单那天：11-30 21:29 成交到账的 1720 DAI 要往回翻到 11-29 那一行里才看得到，
+       客户顺着时间看，只看到前面接别人买单的 1188，以为卖单只回来 1188。时间写「几点成交 · 几点挂出」 */
+    var lf = o.fills.filter(function (f) { return f.h !== o.h; }).slice(-1)[0], at = lf && box.querySelector('.lg-row[data-h="' + lf.h + '"]');
+    if (at && at !== row && at.parentNode === row.parentNode) {
+      at.parentNode.insertBefore(row, at);
+      var tm = row.querySelector(".lg-main > small"); if (tm && lf.ts) tm.textContent = bj(lf.ts) + (s.n > 1 ? " 最后一笔成交" : " 成交") + (o.ts ? " · " + bj(o.ts) + " 挂出" : "");
+    }
   }
   function ordGroup(a, box, rows) {
     if (TEAM[a] || (A.BOT && a === A.BOT) || C.fast === a || C.pool === a) return; // 机器人 / 运营 / 奖池：挂单太多，不做
@@ -1035,6 +1043,23 @@
         return ordEvents(o).then(function () { slot.innerHTML = show(o, true); ofDone(); });
       }).catch(function () {});
     } else fillSide();
+    /* 站长 2026-12-01：这一页的标题是按「发这笔交易的人」写的。别人吃了你的卖单，标题写的是买家那边「买入 1.98 AiLGNS，花了 1,720 DAI」，
+       挂单的客户看了以为自己少收了钱。标题下面再写一行挂单人这一笔的结果；挂单人就是现在连着的钱包，就写成「你的卖单成交了」 */
+    function makerLine(os) {
+      var lines = os.map(function (o) {
+        var f = (o.fills || []).filter(function (x) { return x.h === String(h).toLowerCase(); })[0]; if (!f || !o.maker || o.maker === from) return null;
+        var s = ordSum(o), c = big(o.sell ? f.amt : f.paid, o.sell ? s.gd : s.pd), d = big(o.sell ? f.paid : f.amt, o.sell ? s.pd : s.gd);
+        return { o: o, txt: (o.sell ? "卖出 " + fmtA(c) + " " + esc(s.sym) + "，收到 <b>" + d2(d) + " DAI</b>" : "买到 " + fmtA(c) + " " + esc(s.sym) + "，付了 <b>" + d2(d) + " DAI</b>") };
+      }).filter(Boolean);
+      if (!lines.length) return;
+      var put = function (acc) {
+        acc = String(acc || "").toLowerCase();
+        var p = document.createElement("div"); p.className = "lg-mkr";
+        p.innerHTML = lines.map(function (x) { return acc && acc === x.o.maker ? "✅ <b>你的" + (x.o.sell ? "卖单" : "买单") + " #" + esc(x.o.id) + " 成交了</b>：这一笔你" + x.txt : "📦 挂单人 " + who(x.o.maker) + " 的" + (x.o.sell ? "卖单" : "买单") + " #" + esc(x.o.id) + "，这一笔" + x.txt; }).join("<br>");
+        one.insertAdjacentElement("afterend", p); fillNames(p);
+      };
+      if (A.wallets && A.wallets.silent) A.wallets.silent().then(put, function () { put(""); }); else put("");
+    }
     function ofDone() { // 画完：买家换成名字；「再看 N 笔」点开
       fillNames(slot);
       slot.querySelectorAll(".lg-ofm").forEach(function (b) { b.onclick = function () { b.parentNode.querySelectorAll(".lg-of[hidden]").forEach(function (x) { x.hidden = false; }); b.remove(); }; });
@@ -1049,6 +1074,7 @@
         })).then(function (os) {
           os = os.filter(Boolean);
           if (os.length) slot.innerHTML = os.map(function (o) { return show(o, false); }).join("");
+          makerLine(os);
           slot.querySelectorAll('.lg-of[href="#/scan/' + String(h).toLowerCase() + '"]').forEach(function (x) { x.classList.add("on"); x.querySelector("span").insertAdjacentHTML("beforeend", " · 就是这一笔"); });
           ofDone();
         });
