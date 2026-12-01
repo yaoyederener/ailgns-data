@@ -353,6 +353,11 @@ export function createAirdropServer(opts = {}) {
         return sendJson(res, 200, {
           ok: true,
           config: db.config,
+          hotWallet: {
+            address: hot.checksumAddress,
+            lgns: Number((bal.lgns || 0).toFixed(2)),
+            slots: hotSlots
+          },
           stats: {
             todayPaid,
             dailyCap: db.config.dailyCap,

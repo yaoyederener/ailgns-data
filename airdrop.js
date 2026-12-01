@@ -139,6 +139,15 @@
           '<div class="adp-m"><b>≥ 10 天</b><small>DeBox 注册时长</small></div>' +
           '<div class="adp-m"><b>30看 · 3赞</b><small>帖子达标门槛</small></div>' +
         '</div>' +
+        '<div class="adp-pool" id="adp-pool">' +
+          '<div class="adp-pool-top"><span>🏦 空投奖池热钱包（全网公开可查）</span><b id="adp-p-bal">读取链上余额…</b></div>' +
+          '<div class="adp-pool-bot"><code class="mono" id="adp-p-addr">0xd491…1Ca1</code>' +
+            '<span class="adp-pool-links">' +
+              '<button type="button" class="adp-pbtn" id="adp-p-cp">复制地址</button>' +
+              '<a class="adp-pbtn" id="adp-p-scan" href="#/scan/0xd491da8126ad894e21060148bc97cea4ebf11ca1">📒 本站查账</a>' +
+              '<a class="adp-pbtn" id="adp-p-exp" href="https://browser.anubispace.org/address/0xd491Da8126ad894E21060148BC97ceA4EbF11Ca1" target="_blank" rel="noopener">🔗 链上核验</a>' +
+            '</span></div>' +
+        '</div>' +
       '</section>' +
 
       '<div id="adp-mine" hidden></div>' +
@@ -229,6 +238,18 @@
       var mr = el("adp-m-rew"), mrem = el("adp-m-rem");
       if (mr) mr.textContent = (cfg.rewardLgns || 15) + " LGNS";
       if (mrem) mrem.textContent = (st.todayRemaining != null ? st.todayRemaining : 200) + " / " + (st.dailyCap || 200);
+      var hw = statusData.hotWallet || {}, pb = el("adp-p-bal"), pa = el("adp-p-addr"), pcp = el("adp-p-cp"), psc = el("adp-p-scan"), pex = el("adp-p-exp");
+      if (pb) {
+        var lgnsVal = Number(hw.lgns || 0);
+        var slotsVal = Number(hw.slots != null ? hw.slots : (st.hotSlots || 0));
+        pb.textContent = lgnsVal.toLocaleString("en-US", { maximumFractionDigits: 2 }) + " LGNS（约可发 " + slotsVal + " 人）";
+      }
+      if (hw.address) {
+        if (pa) { pa.textContent = shortAddr(hw.address); pa.title = hw.address; }
+        if (psc) psc.href = "#/scan/" + hw.address.toLowerCase();
+        if (pex) pex.href = "https://browser.anubispace.org/address/" + hw.address;
+        if (pcp) pcp.onclick = function () { copyText(hw.address, pcp, "✅ 已复制"); };
+      }
       var subBtn = el("adp-submit");
       if (subBtn && !busy) subBtn.textContent = "✍️ 免费签名并提交领取 " + (cfg.rewardLgns || 15) + " LGNS";
 
@@ -416,6 +437,8 @@
       });
     };
 
+    var pcp0 = el("adp-p-cp");
+    if (pcp0) pcp0.onclick = function () { copyText("0xd491Da8126ad894E21060148BC97ceA4EbF11Ca1", pcp0, "✅ 已复制"); };
     paintWallet();
     loadStatus();
   }
