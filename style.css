@@ -6837,3 +6837,12 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
 .vda-act .vda-next { flex: 1 1 180px; font-size: 14px; padding: 10px 14px; }
 .vda-act button, .vda-act .vda-dl { padding: 9px 12px; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; }
 
+/* 🎮 斗地主免费模拟体验桌入口与徽章（2026-11-30） */
+.ddz-hall-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.ddz-demo-pill { cursor: pointer; min-height: 34px; padding: 5px 13px; border-radius: 999px; border: 1.5px solid rgba(110, 231, 183, .78); background: linear-gradient(135deg, #10b981, #047857); color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 3px 10px rgba(4, 120, 87, .35); white-space: nowrap; }
+.ddz-demo-pill:hover { filter: brightness(1.08); }
+.ddz-demo-action { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1.5px solid #6ee7b7; background: linear-gradient(180deg, #10b981, #047857); color: #fff; font-size: 14.5px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 16px rgba(4, 120, 87, .35); }
+.ddz-demo-tag { display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px; background: rgba(6, 78, 59, .78); border: 1px solid rgba(110, 231, 183, .65); color: #d1fae5; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ddz-demo-chip { background: linear-gradient(135deg, #10b981, #059669) !important; color: #fff !important; border-color: rgba(167, 243, 208, .7) !important; }
+.ddz-exit-demo { background: linear-gradient(135deg, #f59e0b, #d97706) !important; color: #2b1400 !important; border-color: #fde68a !important; font-weight: 800 !important; }
+

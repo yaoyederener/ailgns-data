@@ -29,7 +29,7 @@
     const cls = typeof style === "string" ? style : (style ? "ddz-main-action" : "ddz-alt-action");
     return '<button type="button" data-room="' + action + '" class="' + cls + '"' + (disabled ? " disabled" : "") + ">" + label + "</button>";
   }
-  function player(seat) { return (seat + 1) + " 号位"; }
+  function player(seat, isDemo) { return (seat + 1) + " 号位" + (isDemo && seat !== 0 ? " 🤖" : ""); }
   function inviteCode(r) { return (r.state && r.state.roomCode) || (r.credentials && r.credentials.roomId) || ""; }
   function isAnubis(r) { return Boolean(r.meta && r.meta.chainId === 6714); }
   function normalizeDigits(str) {
@@ -95,22 +95,30 @@
   function hallCard(r) {
     if (r.serverOffline) {
       return '<div class="ddz-lobby-wrap"><div class="ddz-lobby-card ddz-offline-card">' +
-        '<h3>🃏 欢乐不洗牌斗地主 · 实战大厅</h3>' +
-        '<p>单机模式已下线，请进入 Anubis 链实战大厅进行自动匹配、开房与真币结算。</p>' +
+        '<h3>🃏 欢乐不洗牌斗地主 · 实战与模拟体验</h3>' +
+        '<p>想先熟悉规则和手感？点下方「免费模拟体验桌」免钱包秒开局；想赢真币可直达 Anubis 实战大厅。</p>' +
+        '<div class="ddz-wait-actions" style="justify-content:center">' +
+        button("start-demo", "🎮 免费模拟体验桌（免钱包）", "ddz-demo-action", false) +
         '<a class="ddz-main-action ddz-link-btn" href="https://ddz.ailgnsotc.cc/">⚡ 进入 Anubis 实战大厅</a>' +
-        '</div></div>';
+        '</div></div></div>';
     }
     if (!r.meta) {
       return '<div class="ddz-lobby-wrap"><div class="ddz-lobby-card ddz-offline-card">' +
-        '<p>⏳ 正在连接 Anubis 实战大厅…</p></div></div>';
+        '<p>⏳ 正在连接 Anubis 实战大厅…</p>' +
+        '<div class="ddz-wait-actions" style="justify-content:center;margin-top:8px">' +
+        button("start-demo", "🎮 先玩免费模拟体验桌", "ddz-demo-action", false) +
+        '</div></div></div>';
     }
     const anubis = isAnubis(r);
     const cap = normalizeDigits(r.collateral) || defaultStakeFor(r.token);
     const lowBal = !hasEnoughBalance(r);
     const headHtml = '<div class="ddz-hall-head">' +
+      '<div class="ddz-hall-nav">' +
       '<div class="ddz-pills ddz-hall-tabs">' +
       '<button type="button" class="ddz-pill' + (r.hallTab === 'match' ? ' active' : '') + '" data-room="set-tab" data-val="match"' + (r.busy ? ' disabled' : '') + '>⚡ 自动匹配大厅</button>' +
       '<button type="button" class="ddz-pill' + (r.hallTab === 'private' ? ' active' : '') + '" data-room="set-tab" data-val="private"' + (r.busy ? ' disabled' : '') + '>🏠 自建/房号</button>' +
+      '</div>' +
+      '<button type="button" class="ddz-demo-pill" data-room="start-demo"' + (r.busy ? ' disabled' : '') + '>🎮 模拟体验桌</button>' +
       '</div>' + walletBarHtml(r) + '</div>';
 
     let bodyHtml = "";
@@ -236,7 +244,40 @@
       details + '</div></div>';
   }
 
+  function demoResultOverlay(r) {
+    const state = r.state, d = r.demo;
+    const landlordWon = state.winner === state.landlord;
+    const myWon = (0 === state.landlord) === landlordWon;
+    const title = myWon ? "🏆 模拟获胜" : "💥 模拟惜败";
+    const sub = (landlordWon ? "👑 地主获胜" : "🌾 农民获胜") + " · 🔥 ×" + esc(state.multiplier) +
+      (state.bombsPlayed ? " · 💣 " + state.bombsPlayed + " 炸" : "");
+    let extra = "";
+    if (state.spring) {
+      extra += '<div class="ddz-spring-pill">' + (state.spring === "spring" ? "🌸 春天触发 · 翻倍 ×2" : "⚡ 反春天触发 · 翻倍 ×2") + "</div>";
+    }
+    const deltas = (d && d.roundDelta) || [0, 0, 0];
+    const rowsHtml = "<ul>" + deltas.map((v, i) => {
+      const cls = v > 0 ? "gain" : "loss";
+      const roleTag = state.landlord !== null ? (i === state.landlord ? " · 地主" : " · 农民") : "";
+      const sign = v > 0 ? "+" : "";
+      return "<li><span>" + player(i, true) + (i === 0 ? "（你）" : "") + roleTag + "</span>" +
+        '<b class="' + cls + '">' + sign + v + " 模拟豆</b></li>";
+    }).join("") + "</ul>" +
+      '<div class="ddz-l-meta">当前模拟豆余额 <b>' + esc(d ? d.beans : 1000) + ' 豆</b> · 纯体验不扣真币（用完自动免费补满）</div>';
+    const goReal = r.serverOffline
+      ? '<a class="ddz-main-action ddz-link-btn" href="https://ddz.ailgnsotc.cc/">⚡ 去真币实战大厅</a>'
+      : button("exit-demo", "⚡ 去真币大厅实战", "ddz-alt-action", false);
+    return '<div class="ddz-result"><section class="ddz-receipt">' +
+      '<small>🎮 免费模拟体验桌结算 · 虚拟模拟豆</small>' +
+      "<h3>" + title + "</h3>" + extra + "<p>" + sub + "</p>" +
+      rowsHtml +
+      '<div class="ddz-wait-actions" style="margin-top:10px">' +
+      button("demo-again", "🔄 再玩一局模拟", "ddz-main-action", false) + goReal + "</div>" +
+      "</section></div>";
+  }
+
   function resultOverlay(r) {
+    if (r.demo) return demoResultOverlay(r);
     const state = r.state, f = state && state.funding;
     const anubis = Boolean((f && f.chainId === 6714) || isAnubis(r));
     const cancelled = state.phase === "cancelled";
@@ -292,7 +333,11 @@
     let settings = "", info = "", seats = "", center = "", dock = "", status = "", statusHtml = "", trickClass = "", shake = false;
     let overlay = "";
 
-    if (r.credentials && state) {
+    const isDemo = Boolean(r.demo);
+    if (isDemo) {
+      settings = '<span class="ddz-demo-tag">🎮 模拟桌 · 🫘 ' + esc(r.demo.beans) + '豆</span>' +
+        '<button type="button" class="ddz-sound ddz-exit-demo" data-room="exit-demo">⚡ 真币大厅</button>';
+    } else if (r.credentials && state) {
       settings = '<span class="ddz-top-code">房号 <b data-room-id>' + esc(inviteCode(r)) + '</b></span>' +
         '<button type="button" data-room="copy">复制</button>';
     } else if (r.lobby) {
@@ -305,7 +350,7 @@
       settings += '<button type="button" class="ddz-sound" data-room="tracker" aria-pressed="' + r.showTracker + '">📊 记牌器</button>';
     }
 
-    if (!state && !r.credentials) {
+    if (!state && !r.credentials && !isDemo) {
       overlay = hallCard(r);
     } else if (!state) {
       overlay = '<div class="ddz-lobby-wrap"><div class="ddz-lobby-card ddz-offline-card"><p>⏳ 正在恢复座位…</p>' +
@@ -330,7 +375,7 @@
           (autoTag ? '<div class="ddz-seat-tags">' + autoTag + "</div>" : "");
         const fan = !bidding && !finished && state.openHand && seat === state.landlord && state.landlordHand && r.view.openFanHtml
           ? r.view.openFanHtml(state.landlordHand) : "";
-        return '<div class="ddz-seat ' + side + (seat === state.turn ? " current" : "") + (alarm ? " alarm" : "") + '"><strong>' + player(seat) +
+        return '<div class="ddz-seat ' + side + (seat === state.turn ? " current" : "") + (alarm ? " alarm" : "") + '"><strong>' + player(seat, isDemo) +
           "</strong><span>" + role + " <b>" + cnt + "</b> 张" + alarmTag + "</span>" + dblTags + fan + "</div>";
       }
       const bottom = state.bottom.map(c => card(c, false)).join("");
@@ -356,7 +401,7 @@
         const vfx = springVfx || (isBurst && fresh
           ? '<img class="ddz-blast" src="/images/ddz/bomb.webp" alt=""><div class="ddz-vfx' + (isRocket ? " rocket" : "") + '">' + bombLabel + "</div>"
           : "");
-        center = vfx + "<strong>" + player(played.who) + " · " + esc(played.move.name) +
+        center = vfx + "<strong>" + player(played.who, isDemo) + " · " + esc(played.move.name) +
           '</strong><div class="ddz-played" style="--count:' + played.cards.length + '">' +
           played.cards.map(c => card(c, false)).join("") + "</div>";
       } else if (springVfx) {
@@ -367,7 +412,7 @@
         ? '<span class="ddz-clock' + (state.turnLeft <= 8 ? " urgent" : "") + '">⏱ ' + state.turnLeft + "s</span>"
         : "";
       status = finished ? (state.winner === state.landlord ? "👑 地主获胜" : "🌾 农民获胜")
-        : (ownTurn ? "轮到你" : "等待 " + player(state.turn)) + (bidding ? "叫地主" : state.last ? "压牌" : "领出");
+        : (ownTurn ? "轮到你" : "等待 " + player(state.turn, isDemo)) + (bidding ? "叫地主" : state.last ? "压牌" : "领出");
       statusHtml = esc(status) + clockHtml;
       const hand = state.hand.slice().sort((a, b) => b - a);
       const bombs = r.view.bombInfo ? r.view.bombInfo(hand) : {set: new Set(), count: 0};
@@ -376,7 +421,7 @@
         ? ' <span class="ddz-role landlord">👑 地主</span>' : ' <span class="ddz-role farmer">🌾 农民</span>';
       const myAuto = state.autoSeats && state.autoSeats[state.seat] ? '<span class="ddz-dbl-badge auto">🤖 超时托管中</span>' : "";
       const myDbl = (!bidding && r.view.doubleBadgesHtml ? r.view.doubleBadgesHtml(state.doubles, state.seat, state.seat === state.landlord, state.openHand) : "") + myAuto;
-      dock = '<div class="ddz-self"><strong><i></i>你 · ' + player(state.seat) + role + "</strong><span>" + hand.length +
+      dock = '<div class="ddz-self"><strong><i></i>你 · ' + player(state.seat, false) + role + "</strong><span>" + hand.length +
         ' 张手牌</span><span class="ddz-bomb-pill">💣 炸弹 ' + bombs.count + " 手</span>" + myDbl + '</div><div class="ddz-hand" style="--count:' + Math.max(1, hand.length) + '">' +
         hand.map(c => card(c, true, bombs.set)).join("") + "</div>";
       const blocked = !ownTurn || r.busy;
@@ -401,14 +446,16 @@
       ? r.view.trackerHtml(state.hand, state.played || []) : "";
     const landTip = r.view.landTipHtml ? r.view.landTipHtml() : "";
     const layoutCls = r.view.layoutClasses ? r.view.layoutClasses() : "";
+    const topSub = isDemo ? "🎮 免费模拟体验桌 · 免钱包零资金 · 仅供试玩" : "Anubis 链真币实战 · 自动匹配大厅";
+    const topTag = isDemo ? '<span class="ddz-bomb-tag ddz-demo-chip">🎮 模拟体验</span>' : '<span class="ddz-bomb-tag">🔥 全炸弹实战</span>';
     const app = document.getElementById("app");
     app.innerHTML = '<section class="ddz-table' + layoutCls + (shake ? " ddz-shake" : "") + '" data-phase="' + phase + '" data-seat="' + (state ? state.seat : "") +
-      '"><header class="ddz-top"><div class="ddz-name"><div><small>Anubis 链真币实战 · 自动匹配大厅</small><div class="ddz-title-row"><h2>欢乐不洗牌斗地主</h2><span class="ddz-bomb-tag">🔥 全炸弹实战</span></div></div></div>' +
+      '"' + (isDemo ? ' data-demo="1"' : '') + '><header class="ddz-top"><div class="ddz-name"><div><small>' + topSub + '</small><div class="ddz-title-row"><h2>欢乐不洗牌斗地主</h2>' + topTag + '</div></div></div>' +
       '<div class="ddz-settings">' + settings + "</div></header>" + landTip + tracker + '<div class="ddz-stage">' + overlay + info + seats +
       (overlay ? "" : '<div class="ddz-trick' + trickClass + '">' + center + '<span class="ddz-status" role="status" data-room-status>' + (statusHtml || esc(status)) + "</span></div>") + "</div>" +
       (dock ? '<section class="ddz-dock">' + dock + "</section>" : "") +
       (r.note && !overlay ? '<footer class="ddz-foot" role="status">' + esc(r.note) +
-        (r.credentials ? ' <button type="button" data-room="refresh">刷新</button>' : "") + "</footer>" : "") + "</section>";
+        (r.credentials && !isDemo ? ' <button type="button" data-room="refresh">刷新</button>' : "") + "</footer>" : "") + "</section>";
     const table = app.firstElementChild;
     if (r.view.syncBodyLock) r.view.syncBodyLock();
     if (state && phase === "playing" && ownTurn && !r.busy) r.view.bindHandDrag(table.querySelector(".ddz-hand"), r.selection);
@@ -503,17 +550,266 @@
     render(r);
   }
 
+  // ===== 免费模拟体验桌（免钱包 · 不洗牌高炸弹 · 智能 AI 对手 · 虚拟模拟豆） =====
+  const DEMO_BEANS_KEY = "ail.ddz.demo.beans";
+  function loadDemoBeans() {
+    try {
+      const n = Number(sessionStorage.getItem(DEMO_BEANS_KEY));
+      if (Number.isFinite(n) && n > 0) return Math.round(n);
+    } catch (_) {}
+    return 1000;
+  }
+  function saveDemoBeans(n) {
+    try { sessionStorage.setItem(DEMO_BEANS_KEY, String(n)); } catch (_) {}
+  }
+  function demoToState(r) {
+    const d = r.demo, g = d.game;
+    const ph = g.winner !== null ? "finished" : (g.landlord === null ? "bidding" : "playing");
+    return {
+      revision: d.revision,
+      phase: ph,
+      seat: 0,
+      seats: 3,
+      turn: g.turn,
+      landlord: g.landlord,
+      winner: g.winner,
+      hand: g.hands[0].slice(),
+      counts: g.hands.map(h => h.length),
+      bottom: g.landlord === null ? [] : g.bottom.slice(),
+      last: g.last,
+      display: g.display || null,
+      played: g.played.slice(),
+      multiplier: String(g.mult || 1n),
+      bombsPlayed: g.bombsPlayed || 0,
+      doubles: (g.doubles || [0, 0, 0]).slice(),
+      canDouble: ph === "playing" && g.played.length === 0 && (!g.doubles || g.doubles[0] === 0),
+      openHand: Boolean(g.openHand),
+      landlordHand: g.openHand && g.landlord !== null ? g.hands[g.landlord].slice() : null,
+      spring: g.spring || null,
+      autoSeats: [false, false, false],
+      isDemo: true
+    };
+  }
+  function demoAiBidScore(r, hand) {
+    const E = window.DdzEngine;
+    const bi = r.view.bombInfo ? r.view.bombInfo(hand) : {count: 0};
+    let s = bi.count * 5;
+    for (const c of hand) {
+      const rk = E.rank(c);
+      if (rk >= 13) s += 3;
+      else if (rk === 12) s += 2;
+      else if (rk === 11) s += 1;
+    }
+    return s;
+  }
+  function demoAiDoubles(r) {
+    const d = r.demo;
+    if (!d || d.aiDoubled) return;
+    d.aiDoubled = true;
+    const g = d.game;
+    for (const seat of [1, 2]) {
+      const bi = r.view.bombInfo ? r.view.bombInfo(g.hands[seat]) : {count: 0};
+      const factor = bi.count >= 4 ? 4 : bi.count >= 2 ? 2 : 1;
+      window.DdzEngine.applyDouble(g, seat, factor);
+    }
+  }
+  function demoSettle(r) {
+    const d = r.demo, g = d.game;
+    const multNum = Number(g.mult > 1000n ? 1000n : g.mult);
+    const unit = Math.min(100, Math.max(10, multNum * 10));
+    const landlordWon = g.winner === g.landlord;
+    const delta = [0, 1, 2].map(i => {
+      const isL = i === g.landlord;
+      if (landlordWon) return isL ? unit * 2 : -unit;
+      return isL ? -unit * 2 : unit;
+    });
+    d.roundDelta = delta;
+    d.beans = Math.max(0, d.beans + delta[0]);
+    saveDemoBeans(d.beans);
+    const myWon = (0 === g.landlord) === landlordWon;
+    sound.play(myWon ? "win" : "lose", 0.35);
+  }
+  function demoDeal(r, keepNote) {
+    const d = r.demo;
+    if (!d) return;
+    clearTimeout(d.aiTimer);
+    if (d.beans <= 0) {
+      d.beans = 1000;
+      saveDemoBeans(d.beans);
+      keepNote = "模拟豆已免费补满 1000 豆，继续畅玩！";
+    }
+    const E = window.DdzEngine;
+    const g = E.cutAndDeal(E.openingDeck());
+    g.hands.forEach(h => h.sort((a, b) => a - b));
+    g.turn = Math.floor(Math.random() * 3);
+    d.game = g;
+    d.bidsPassed = 0;
+    d.aiDoubled = false;
+    d.roundDelta = null;
+    d.revision++;
+    r.note = keepNote || "";
+    r.state = null;
+    applyState(r, demoToState(r));
+    sound.play("turn");
+    if (g.turn !== 0) demoScheduleAi(r);
+  }
+  function demoScheduleAi(r) {
+    const d = r.demo;
+    if (!d || active !== r) return;
+    clearTimeout(d.aiTimer);
+    const g = d.game;
+    if (!g || g.winner !== null || g.turn === 0) return;
+    const delay = g.landlord === null ? 680 : 820;
+    d.aiTimer = setTimeout(() => {
+      if (active !== r || !r.demo || r.demo !== d) return;
+      const gNow = d.game;
+      if (!gNow || gNow.winner !== null || gNow.turn === 0) return;
+      const seat = gNow.turn;
+      if (gNow.landlord === null) {
+        const sc = demoAiBidScore(r, gNow.hands[seat]);
+        const take = sc >= 11 || (d.bidsPassed === 2 && sc >= 7);
+        if (take) {
+          window.DdzEngine.assignLandlord(gNow, seat);
+          sound.play("bid");
+          sound.say("叫地主", seat);
+          r.note = player(seat, true) + "：叫地主！";
+          demoAiDoubles(r);
+          d.revision++;
+          applyState(r, demoToState(r));
+          demoScheduleAi(r);
+        } else {
+          sound.play("pass");
+          sound.say("不叫", seat);
+          r.note = player(seat, true) + "：不叫";
+          if (++d.bidsPassed === 3) {
+            d.revision++;
+            applyState(r, demoToState(r));
+            d.aiTimer = setTimeout(() => {
+              if (active === r && r.demo === d) demoDeal(r, "三家都不叫，已自动重新发牌！");
+            }, 720);
+          } else {
+            gNow.turn = (seat + 1) % 3;
+            d.revision++;
+            applyState(r, demoToState(r));
+            if (gNow.turn !== 0) demoScheduleAi(r);
+          }
+        }
+        return;
+      }
+      const cards = window.DdzEngine.computerMove(gNow);
+      if (!window.DdzEngine.applyMove(gNow, cards)) return;
+      if (!cards.length) {
+        sound.play("pass");
+        sound.say("不出", seat);
+        r.note = player(seat, true) + "：不出";
+      } else {
+        r.note = "";
+      }
+      if (gNow.winner !== null) demoSettle(r);
+      d.revision++;
+      applyState(r, demoToState(r));
+      if (gNow.winner === null && gNow.turn !== 0) demoScheduleAi(r);
+    }, delay);
+  }
+  function demoAction(r, action) {
+    const d = r.demo;
+    if (!d || !d.game) return;
+    const g = d.game;
+    if (action.type === "double") {
+      if (!window.DdzEngine.applyDouble(g, 0, action.factor)) return;
+      d.revision++;
+      applyState(r, demoToState(r));
+      return;
+    }
+    if (action.type === "open") {
+      if (!window.DdzEngine.applyOpenHand(g, 0)) return;
+      d.revision++;
+      applyState(r, demoToState(r));
+      return;
+    }
+    if (g.turn !== 0) return;
+    if (action.type === "bid" && g.landlord === null) {
+      if (action.take) {
+        window.DdzEngine.assignLandlord(g, 0);
+        sound.play("bid");
+        sound.say("叫地主", 0);
+        r.note = "你已成为地主，可选择加倍、明牌或直接出牌！";
+        demoAiDoubles(r);
+        d.revision++;
+        applyState(r, demoToState(r));
+      } else {
+        sound.play("pass");
+        sound.say("不叫", 0);
+        r.note = "你选择了不叫";
+        if (++d.bidsPassed === 3) {
+          d.revision++;
+          applyState(r, demoToState(r));
+          d.aiTimer = setTimeout(() => {
+            if (active === r && r.demo === d) demoDeal(r, "三家都不叫，已自动重新发牌！");
+          }, 720);
+        } else {
+          g.turn = 1;
+          d.revision++;
+          applyState(r, demoToState(r));
+          demoScheduleAi(r);
+        }
+      }
+      return;
+    }
+    if (action.type === "play" && g.landlord !== null && g.winner === null) {
+      const cards = action.cards || [];
+      if (!window.DdzEngine.applyMove(g, cards)) {
+        r.note = "请选可出的牌型，并压过上家。";
+        render(r);
+        return;
+      }
+      if (!cards.length) {
+        sound.play("pass");
+        sound.say("不出", 0);
+        r.note = "你：不出";
+      } else {
+        r.note = "";
+      }
+      if (g.winner !== null) demoSettle(r);
+      d.revision++;
+      applyState(r, demoToState(r));
+      if (g.winner === null && g.turn !== 0) demoScheduleAi(r);
+    }
+  }
+  function demoStart(r) {
+    if (r.busy || r.credentials) return;
+    sound.unlock();
+    clearTimeout(r.timer);
+    r.demo = {
+      game: null, revision: 0, bidsPassed: 0, aiDoubled: false,
+      aiTimer: null, beans: loadDemoBeans(), roundDelta: null
+    };
+    demoDeal(r, "🎮 免费模拟体验桌已开局：免钱包不扣真币，尽情体验炸弹连发！");
+  }
+  function demoExit(r) {
+    if (r.demo) {
+      clearTimeout(r.demo.aiTimer);
+      r.demo = null;
+    }
+    r.state = null;
+    r.selection.clear();
+    r.note = "";
+    render(r);
+    pollLobby(r);
+  }
+
   function pollLater(r) {
     clearTimeout(r.timer);
-    if (active !== r) return;
+    if (active !== r || r.demo) return;
     if (r.credentials) r.timer = setTimeout(() => poll(r), 850);
     else if (r.meta && !r.serverOffline) r.timer = setTimeout(() => pollLobby(r), 3000);
   }
   function clearSeat(r) {
+    if (r.demo) { clearTimeout(r.demo.aiTimer); r.demo = null; }
     r.credentials = null; r.state = null; r.selection.clear(); save(null); clearTimeout(r.timer);
   }
   async function pollLobby(r) {
-    if (active !== r || r.credentials || r.readingLobby || r.serverOffline) return;
+    if (active !== r || r.credentials || r.demo || r.readingLobby || r.serverOffline) return;
     r.readingLobby = true;
     try {
       const next = await request(r, "/lobby", null);
@@ -635,6 +931,7 @@
   }
 
   async function submit(r, action) {
+    if (r.demo) { demoAction(r, action); return; }
     if (r.busy || !r.state || !r.credentials) return;
     const revision = r.state.revision;
     r.busy = true; r.note = ""; render(r);
@@ -746,6 +1043,9 @@
     if (key === "set-tab" && ["match", "private"].includes(b.dataset.val)) {
       r.hallTab = b.dataset.val; r.note = ""; render(r); return;
     }
+    if (key === "start-demo") { demoStart(r); return; }
+    if (key === "demo-again") { if (r.demo) { sound.unlock(); demoDeal(r, ""); } else demoStart(r); return; }
+    if (key === "exit-demo") { demoExit(r); return; }
     if (key === "set-token" && ["LGNS", "DAI", "AiLGNS"].includes(b.dataset.val)) {
       const prevDef = defaultStakeFor(r.token);
       r.token = b.dataset.val;
@@ -823,6 +1123,7 @@
     if (!active) return;
     const r = active;
     active = null; clearTimeout(r.timer);
+    if (r.demo) clearTimeout(r.demo.aiTimer);
     if (r.unbind) r.unbind();
     for (const controller of r.requests) controller.abort();
     sound.stop();
@@ -841,7 +1142,7 @@
         if (["LGNS", "DAI", "AiLGNS"].includes(t)) savedTok = t;
       } catch (_) {}
       const r = {
-        view, credentials: restore(), state: null, lobby: null, serverOffline: false,
+        view, credentials: restore(), demo: null, state: null, lobby: null, serverOffline: false,
         hallTab: "match", draft: "", note: "", selection: new Set(), requests: new Set(),
         busy: false, reading: false, readingLobby: false,
         token: savedTok, collateral: defaultStakeFor(savedTok),
@@ -856,14 +1157,14 @@
         if (active !== r) return;
         if (wallet.configValid(meta)) {
           r.meta = meta;
-          render(r);
+          if (!r.demo) render(r);
           if (meta.chainId === 6714) trySilentConnect(r);
-          if (!r.credentials) pollLobby(r);
+          if (!r.credentials && !r.demo) pollLobby(r);
         } else {
-          r.serverOffline = true; render(r);
+          r.serverOffline = true; if (!r.demo) render(r);
         }
       }).catch(() => {
-        if (active === r) { r.serverOffline = true; render(r); }
+        if (active === r) { r.serverOffline = true; if (!r.demo) render(r); }
       });
     },
     leave
