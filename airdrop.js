@@ -6,6 +6,7 @@
   var BASE = /ailgns\.dev$|ailgnsotc\.cc$/i.test(location.hostname) ? "" : "https://ailgns.dev";
   var NAV = '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb on">🎁 空投审核</a><a href="#/partner" class="ad-nb">📊 数据面板</a></div>';
 
+  var POSTER_V = "?v=light2";
   var POSTERS = [
     { id: "p1", name: "旗舰全能版", tag: "安全 · 实名开发", file: "poster_1_flagship.jpg" },
     { id: "p2", name: "DeFi 通道版", tag: "0费跨链 · 一键涡轮", file: "poster_2_defi.jpg" },
@@ -155,7 +156,7 @@
       '<section class="card adp-card">' +
         '<div class="adp-step-hd"><span class="adp-no">1</span><div><h3>挑选海报 & 一键复制宣传文案，发到 DeBox 动态</h3><p class="muted">4 张官方高清海报任选，点开可放大或保存；文案已含短网址 <b>https://ailgns.dev/</b></p></div></div>' +
         '<div class="adp-pgrid">' + POSTERS.map(function (p, i) {
-          var u = BASE + "/airdrop-posters/" + p.file;
+          var u = BASE + "/airdrop-posters/" + p.file + POSTER_V;
           return '<div class="adp-pitem">' +
             '<button type="button" class="adp-pthumb" data-pi="' + i + '"><img src="' + esc(u) + '" alt="' + esc(p.name) + '" loading="lazy"><span class="adp-ptag">' + esc(p.tag) + '</span></button>' +
             '<div class="adp-pfoot"><b>' + esc(p.name) + '</b><a href="' + esc(u) + '" download="ailgns_' + esc(p.file) + '">保存</a></div></div>';
@@ -320,7 +321,7 @@
     Array.prototype.forEach.call(A.app.querySelectorAll(".adp-pthumb"), function (b) {
       b.onclick = function () {
         var p = POSTERS[Number(b.getAttribute("data-pi"))];
-        if (p) showLightbox(BASE + "/airdrop-posters/" + p.file, p.name + " · " + p.tag, "ailgns_" + p.file);
+        if (p) showLightbox(BASE + "/airdrop-posters/" + p.file + POSTER_V, p.name + " · " + p.tag, "ailgns_" + p.file);
       };
     });
 
