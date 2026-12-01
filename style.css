@@ -6865,6 +6865,104 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
 .ddz-demo-chip { background: linear-gradient(135deg, #10b981, #059669) !important; color: #fff !important; border-color: rgba(167, 243, 208, .7) !important; }
 .ddz-exit-demo { background: linear-gradient(135deg, #f59e0b, #d97706) !important; color: #2b1400 !important; border-color: #fde68a !important; font-weight: 800 !important; }
 
+/* 🎁 局长 OTC 免费空投 #/airdrop 与后台 #/airdrop/admin（2026-12-01） */
+.adp-hero { margin: 0 0 14px; padding: 20px 16px; border-radius: 20px; background: radial-gradient(circle at 85% 15%, rgba(250, 204, 82, .24), transparent 46%), linear-gradient(145deg, #161233 0%, #241956 58%, #15122e 100%); border: 1.5px solid rgba(250, 204, 82, .52); color: #fffaf0; box-shadow: 0 12px 30px rgba(24, 16, 62, .25); }
+.adp-eyebrow { display: inline-block; padding: 4px 12px; border-radius: 999px; background: rgba(250, 204, 82, .16); border: 1px solid rgba(250, 204, 82, .45); color: #fde68a; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+.adp-hero h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; color: #ffe27a; }
+.adp-sub { margin: 0 0 14px; font-size: 14px; line-height: 1.6; color: #e9e4ff; }
+.adp-sub b { color: #fde68a; }
+.adp-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) { .adp-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.adp-m { padding: 10px; border-radius: 14px; background: rgba(255, 255, 255, .08); border: 1px solid rgba(255, 255, 255, .14); text-align: center; }
+.adp-m b { display: block; font-size: 16px; color: #ffe27a; line-height: 1.3; }
+.adp-m small { font-size: 11.5px; color: #d5cef7; }
+.adp-card { margin-bottom: 14px; }
+.adp-step-hd { display: flex; align-items: flex-start; gap: 11px; margin-bottom: 12px; }
+.adp-step-hd h3 { margin: 0 0 3px; font-size: 17px; line-height: 1.35; }
+.adp-step-hd p { margin: 0; font-size: 13px; }
+.adp-no { flex: 0 0 28px; height: 28px; border-radius: 50%; background: linear-gradient(135deg, #7c5cff, #5a3ae8); color: #fff; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; }
+.adp-pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+@media (min-width: 680px) { .adp-pgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.adp-pitem { border-radius: 14px; overflow: hidden; border: 1.5px solid #e6ddff; background: #faf8ff; display: flex; flex-direction: column; }
+.adp-pthumb { position: relative; padding: 0; border: 0; background: #14122b; aspect-ratio: 9 / 16; cursor: pointer; overflow: hidden; width: 100%; }
+.adp-pthumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.adp-ptag { position: absolute; left: 6px; bottom: 6px; right: 6px; padding: 3px 6px; border-radius: 8px; background: rgba(14, 12, 34, .8); color: #fde68a; font-size: 11px; font-weight: 700; text-align: center; }
+.adp-pfoot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; font-size: 12.5px; }
+.adp-pfoot b { color: #2b215a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.adp-pfoot a { flex-shrink: 0; padding: 3px 8px; border-radius: 8px; background: #7c5cff; color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }
+.adp-cpbox { padding: 12px; border-radius: 14px; background: #faf7ff; border: 1px solid #e7deff; }
+.adp-cptabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.adp-cptabs button { padding: 6px 11px; border-radius: 999px; border: 1px solid #dcd1ff; background: #fff; color: #54498a; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.adp-cptabs button.on { background: #7c5cff; border-color: #7c5cff; color: #fff; }
+.adp-cptxt { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 1px solid #e0d6ff; background: #fff; color: #28204c; font-size: 13.5px; line-height: 1.55; resize: none; font-family: inherit; }
+.adp-cpact { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
+.adp-warn { padding: 10px 12px; border-radius: 12px; background: #fff8e6; border: 1px solid #f7d788; color: #7c4a03; font-size: 13px; line-height: 1.5; margin-bottom: 10px; }
+.adp-wrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #f8f5ff; border: 1px solid #e5dcff; }
+.adp-wbox { font-size: 14px; color: #362c66; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.adp-okdot { width: 9px; height: 9px; border-radius: 50%; background: #10b981; display: inline-block; }
+.adp-form { display: flex; flex-direction: column; gap: 10px; }
+.adp-form label { display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: #3c3368; font-weight: 600; }
+.adp-form input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 12px; border: 1px solid #ddd2ff; background: #fff; font-size: 15px; }
+.adp-fg2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 580px) { .adp-fg2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.adp-up { display: flex; flex-direction: column; gap: 7px; padding: 12px; border-radius: 14px; background: #faf8ff; border: 1.5px dashed #cabaff; }
+.adp-upbtn { align-self: flex-start; }
+.adp-thumbs { display: flex; flex-wrap: wrap; gap: 10px; }
+.adp-th { position: relative; width: 88px; height: 116px; border-radius: 10px; overflow: hidden; border: 1px solid #d6c8ff; }
+.adp-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.adp-th button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.72); color: #fff; font-size: 14px; line-height: 1; cursor: pointer; }
+.adp-sub { width: 100%; padding: 13px 16px; font-size: 16px; font-weight: 800; }
+.adp-st { margin: 2px 0 0; font-size: 13.5px; }
+.adp-mine { margin-bottom: 14px; border-width: 2px; }
+.adp-mine.ok { border-color: #34d399; background: #ecfdf5; }
+.adp-mine.wait { border-color: #a78bfa; background: #f5f3ff; }
+.adp-mine.bad { border-color: #f87171; background: #fef2f2; }
+.adp-mine h3 { margin: 0 0 6px; font-size: 17px; }
+.adp-tx a { font-weight: 700; }
+.adp-recl { list-style: none; padding: 0; margin: 8px 0 0; }
+.adp-recl li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid #f0ebff; font-size: 13.5px; }
+.adp-recl li:last-child { border-bottom: 0; }
+.adp-plus { font-style: normal; font-weight: 800; color: #059669; margin-right: 6px; }
+.adp-rules { margin-top: 12px; padding-top: 10px; border-top: 1px solid #efe9ff; font-size: 13px; color: #574e82; }
+.adp-rules summary { cursor: pointer; font-weight: 700; color: #4a3da1; }
+.adp-rules ul { margin: 8px 0 0; padding-left: 18px; line-height: 1.65; }
+.adp-lb { position: fixed; inset: 0; z-index: 9999; background: rgba(10, 10, 24, .86); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.adp-lb-in { max-width: 440px; width: 100%; max-height: 92vh; overflow: auto; background: #191534; border: 1px solid rgba(250, 204, 82, .5); border-radius: 18px; padding: 12px; color: #fff; display: flex; flex-direction: column; gap: 10px; }
+.adp-lb-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.adp-lb-x { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; font-size: 16px; cursor: pointer; }
+.adp-lb-in img { width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; background: #0d0c1c; }
+.adp-lb-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.adp-lb-act a { text-decoration: none; padding: 9px 14px; font-size: 14px; }
+.adp-lb-tip { font-size: 12px; color: #c8c0ef; }
+/* 后台审核样式 */
+.adp-hw { padding: 12px; border-radius: 14px; background: #faf7ff; border: 1px solid #e3d7ff; margin: 10px 0; }
+.adp-hw-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+.adp-pill { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.adp-pill.ok { background: #d1fae5; color: #065f46; }
+.adp-pill.warn { background: #fef3c7; color: #92400e; }
+.adp-hw-addr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; word-break: break-all; }
+.adp-hw-nums { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13.5px; color: #433a70; }
+.adp-cfg { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 10px; }
+.adp-cfg label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #574e82; }
+.adp-cfg input, .adp-cfg select { padding: 8px 10px; border-radius: 10px; border: 1px solid #ddd2ff; background: #fff; font-size: 14px; min-width: 96px; }
+.adp-atabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.adp-atabs button { padding: 8px 14px; border-radius: 10px; border: 1px solid #dfd5ff; background: #fff; color: #54498a; font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.adp-atabs button.on { background: #7c5cff; border-color: #7c5cff; color: #fff; }
+.adp-aitem { padding: 14px 0; border-bottom: 1px solid #eee8ff; }
+.adp-aitem:last-child { border-bottom: 0; }
+.adp-atop { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; font-size: 14.5px; }
+.adp-ameta { font-size: 13px; line-height: 1.65; word-break: break-all; color: #4a4272; margin-bottom: 8px; }
+.adp-aimgs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; }
+.adp-aimg { padding: 0; border: 1.5px solid #d9ccff; border-radius: 12px; overflow: hidden; width: 120px; height: 170px; background: #f5f2ff; cursor: pointer; }
+.adp-aimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.adp-aact { display: flex; flex-direction: column; gap: 8px; }
+.adp-okbtn { align-self: flex-start; padding: 10px 18px; font-size: 15px; font-weight: 800; }
+.adp-rejrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.adp-rejrow input { flex: 1 1 200px; padding: 8px 10px; border-radius: 10px; border: 1px solid #e4dbff; font-size: 13.5px; }
+.adp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.adp-chips button { padding: 4px 9px; font-size: 12px; }
+.adp-paid-ok { margin: 4px 0 0; font-size: 13.5px; color: #059669; font-weight: 600; }
+
 
 /* 💸 借款还款提醒（站长 2026-12-01 选方案 A+B）：A = 每个页面顶部一条（app.js repayBar，#rpb）；B = 借贷页最上面一张大卡片（lend.js oweHtml，#rp-card）。
    平时黄色；离还款截止不到 24 小时变红、一闪一闪（系统设了「减少动画」就不闪） */

@@ -1,0 +1,618 @@
+#!/usr/bin/env node
+// 🎁 局长 OTC 免费空投 · 香港机独立热钱包与秒发审核服务 (Anubis Mainnet 6714 · 15 LGNS)
+// 私钥仅存于香港机 DATA_DIR/payout.key (chmod 600)，绝不入库、绝不打印。
+// 后台管理接口复用网站现有工单/视频/海报口令 (x-key)，实时向源站 /api/tutorial 核验。
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { ethers } = require("ethers");
+
+const ANUBIS_CHAIN_ID = 6714;
+const LGNS_ADDR = "0x4d1d808a081fdac440703b3765fc61f8028c06b8";
+const LGNS_DECIMALS = 9;
+const ERC20_ABI = [
+  "function balanceOf(address) view returns (uint256)",
+  "function transfer(address to, uint256 amount) returns (bool)"
+];
+const RPCS = [
+  "https://rpc.anubispace.org",
+  "https://rpc2.anubispace.org",
+  "https://rpc3.anubispace.org"
+];
+
+function bjDay(offsetDays = 0) {
+  const ms = Date.now() + 8 * 3600 * 1000 + offsetDays * 86400 * 1000;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+function isAddr(a) {
+  return typeof a === "string" && /^0x[0-9a-fA-F]{40}$/.test(a);
+}
+
+function maskAddr(a) {
+  return isAddr(a) ? a.slice(0, 6) + "…" + a.slice(-4) : "";
+}
+
+function maskDebox(s) {
+  const t = String(s || "").trim();
+  if (t.length <= 3) return t.slice(0, 1) + "***";
+  return t.slice(0, 2) + "***" + t.slice(-2);
+}
+
+function normDebox(s) {
+  return String(s || "").trim().replace(/^@+/, "").replace(/\s+/g, "").toLowerCase();
+}
+
+function normPostUrl(raw) {
+  const s = String(raw || "").trim();
+  if (!s || s.length > 500) return "";
+  try {
+    const u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s);
+    if (!/^https?:$/i.test(u.protocol)) return "";
+    const host = u.hostname.toLowerCase();
+    // 保留核心路径与常见帖子 ID 参数，去掉分享追踪参数
+    const keep = new URLSearchParams();
+    for (const [k, v] of u.searchParams.entries()) {
+      if (/^(id|post_?id|moment_?id|feed_?id|uid|code|p|m)$/i.test(k)) keep.set(k.toLowerCase(), v);
+    }
+    const qs = keep.toString();
+    return host + u.pathname.replace(/\/+$/, "") + (qs ? "?" + qs : "");
+  } catch (_) {
+    return "";
+  }
+}
+
+export function buildSignMessage(wallet, deboxId, day) {
+  return [
+    "局长 OTC 免费空投 · 收币钱包确认",
+    "收币地址：" + String(wallet || "").toLowerCase(),
+    "DeBox 账号：" + String(deboxId || "").trim(),
+    "日期：" + String(day || ""),
+    "仅用于确认收币钱包归属，不转账、不授权、不花 Gas。"
+  ].join("\n");
+}
+
+function parseDataUrl(url) {
+  const m = /^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=]+)$/i.exec(String(url || "").trim());
+  if (!m) return null;
+  const mime = m[1].toLowerCase() === "image/jpg" ? "image/jpeg" : m[1].toLowerCase();
+  const buf = Buffer.from(m[2], "base64");
+  if (!buf.length || buf.length > 1500 * 1024) return null;
+  const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+  const sha = crypto.createHash("sha256").update(buf).digest("hex");
+  return { mime, ext, buf, sha };
+}
+
+function atomicWriteJson(filePath, obj) {
+  const tmp = filePath + ".tmp." + process.pid;
+  fs.writeFileSync(tmp, JSON.stringify(obj, null, 2), { mode: 0o600 });
+  fs.renameSync(tmp, filePath);
+}
+
+function ensureHotWallet(dataDir) {
+  fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  const keyFile = path.join(dataDir, "payout.key");
+  let pk = "";
+  if (fs.existsSync(keyFile)) {
+    pk = fs.readFileSync(keyFile, "utf8").trim();
+  } else {
+    const w = ethers.Wallet.createRandom();
+    pk = w.privateKey;
+    fs.writeFileSync(keyFile, pk + "\n", { mode: 0o600 });
+  }
+  const wallet = new ethers.Wallet(pk);
+  return { privateKey: pk, address: wallet.address.toLowerCase(), checksumAddress: wallet.address };
+}
+
+export function createAirdropServer(opts = {}) {
+  const dataDir = opts.dataDir || process.env.AIRDROP_DATA_DIR || "/var/lib/ailgns-airdrop";
+  const uploadDir = path.join(dataDir, "uploads");
+  const storeFile = path.join(dataDir, "claims.json");
+  const authVerifyUrl = opts.authVerifyUrl || process.env.AIRDROP_AUTH_URL || "https://ailgnsotc.com/api/tutorial?list=1";
+  const staticAdminKey = opts.adminKey || process.env.AIRDROP_ADMIN_KEY || "";
+
+  fs.mkdirSync(uploadDir, { recursive: true, mode: 0o700 });
+  const hot = ensureHotWallet(dataDir);
+
+  const defaultConfig = {
+    enabled: true,
+    rewardLgns: 15,
+    dailyCap: 200,
+    minAgeDays: 10,
+    minViews: 30,
+    minLikes: 3
+  };
+
+  let db = { config: { ...defaultConfig }, claims: [] };
+  if (fs.existsSync(storeFile)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(storeFile, "utf8"));
+      if (parsed && Array.isArray(parsed.claims)) {
+        db = {
+          config: Object.assign({}, defaultConfig, parsed.config || {}),
+          claims: parsed.claims
+        };
+      }
+    } catch (_) {}
+  }
+  const saveDb = () => atomicWriteJson(storeFile, db);
+
+  // Per-IP rate limit (max 10 submissions / hour)
+  const ipHits = new Map();
+  function rateOk(ip) {
+    const now = Date.now();
+    const list = (ipHits.get(ip) || []).filter(t => now - t < 3600 * 1000);
+    if (list.length >= 10) return false;
+    list.push(now);
+    ipHits.set(ip, list);
+    return true;
+  }
+
+  // Verified admin key cache (stores SHA-256 only, never plaintext)
+  const validKeyCache = new Map();
+  async function verifyAdminKey(rawKey) {
+    const k = String(rawKey || "").trim();
+    if (!k) return false;
+    if (staticAdminKey && k === staticAdminKey) return true;
+    const h = crypto.createHash("sha256").update(k).digest("hex");
+    const cached = validKeyCache.get(h);
+    if (cached && Date.now() < cached) return true;
+    if (opts.verifyAdminFn) {
+      const ok = await opts.verifyAdminFn(k);
+      if (ok) validKeyCache.set(h, Date.now() + 5 * 60 * 1000);
+      return ok;
+    }
+    try {
+      const r = await fetch(authVerifyUrl, {
+        method: "GET",
+        headers: { "x-key": k, "user-agent": "ailgns-airdrop-hk/1.0" },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!r.ok) return false;
+      const j = await r.json().catch(() => null);
+      const ok = Boolean(j && j.admin === true);
+      if (ok) validKeyCache.set(h, Date.now() + 5 * 60 * 1000);
+      return ok;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  // Chain provider & balance cache
+  let balCache = { at: 0, lgnsRaw: "0", lgns: 0, gasRaw: "0", gas: 0, err: "" };
+  async function withRpc(fn) {
+    let lastErr;
+    for (const url of RPCS) {
+      try {
+        const provider = new ethers.JsonRpcProvider(url, ANUBIS_CHAIN_ID, { staticNetwork: true });
+        return await fn(provider);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error("Anubis RPC 暂不可用");
+  }
+
+  async function readBalances(force = false) {
+    if (!force && Date.now() - balCache.at < 12000 && !balCache.err) return balCache;
+    if (opts.readBalancesFn) {
+      balCache = Object.assign({ at: Date.now(), err: "" }, await opts.readBalancesFn(hot.address));
+      return balCache;
+    }
+    try {
+      const res = await withRpc(async (provider) => {
+        const token = new ethers.Contract(LGNS_ADDR, ERC20_ABI, provider);
+        const [lgnsRaw, gasRaw] = await Promise.all([
+          token.balanceOf(hot.address),
+          provider.getBalance(hot.address)
+        ]);
+        return {
+          at: Date.now(),
+          lgnsRaw: lgnsRaw.toString(),
+          lgns: Number(ethers.formatUnits(lgnsRaw, LGNS_DECIMALS)),
+          gasRaw: gasRaw.toString(),
+          gas: Number(ethers.formatEther(gasRaw)),
+          err: ""
+        };
+      });
+      balCache = res;
+      return res;
+    } catch (e) {
+      balCache = Object.assign({}, balCache, { at: Date.now(), err: String(e && e.message || e).slice(0, 120) });
+      return balCache;
+    }
+  }
+
+  // Serialized payout queue: impossible to double-spend or collide nonces
+  let payoutChain = Promise.resolve();
+  function enqueuePayout(fn) {
+    const next = payoutChain.then(fn, fn);
+    payoutChain = next.catch(() => {});
+    return next;
+  }
+
+  async function sendLgnsOnChain(toAddr, lgnsAmount) {
+    const rawAmt = BigInt(lgnsAmount) * (10n ** BigInt(LGNS_DECIMALS));
+    if (opts.sendPayoutFn) {
+      return await opts.sendPayoutFn(toAddr, rawAmt, lgnsAmount);
+    }
+    const bal = await readBalances(true);
+    if (bal.err) throw new Error("链上节点读取失败：" + bal.err);
+    if (BigInt(bal.lgnsRaw) < rawAmt) {
+      throw new Error(`空投热钱包 LGNS 余额不足（当前 ${bal.lgns.toFixed(2)} LGNS，需要 ${lgnsAmount} LGNS），请先往 ${hot.checksumAddress} 充值！`);
+    }
+    if (BigInt(bal.gasRaw) < 500_000_000_000_000n) {
+      throw new Error(`空投热钱包 Gas（Anubis DAI）不足（当前 ${bal.gas.toFixed(4)} DAI），请转入至少 0.05 DAI！`);
+    }
+    return await withRpc(async (provider) => {
+      const signer = new ethers.Wallet(hot.privateKey, provider);
+      const token = new ethers.Contract(LGNS_ADDR, ERC20_ABI, signer);
+      const tx = await token.transfer(toAddr, rawAmt);
+      const receipt = await tx.wait(1, 45000);
+      if (!receipt || receipt.status !== 1) {
+        throw new Error("链上转账交易失败，哈希：" + tx.hash);
+      }
+      return { txHash: tx.hash, blockNumber: receipt.blockNumber };
+    });
+  }
+
+  function todayPaidCount() {
+    const today = bjDay();
+    return db.claims.filter(c => c.status === "paid" && c.paidDay === today).length;
+  }
+  function totalPaidCount() {
+    return db.claims.filter(c => c.status === "paid").length;
+  }
+  function activeClaims() {
+    return db.claims.filter(c => c.status !== "rejected");
+  }
+
+  function sendJson(res, status, data) {
+    res.writeHead(status, {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "access-control-allow-origin": "*"
+    });
+    res.end(JSON.stringify(data));
+  }
+
+  async function readBody(req, maxBytes = 4 * 1024 * 1024) {
+    const chunks = [];
+    let total = 0;
+    for await (const ch of req) {
+      total += ch.length;
+      if (total > maxBytes) throw Object.assign(new Error("提交内容过大（单张截图请控制在 1MB 以内）"), { status: 413 });
+      chunks.push(ch);
+    }
+    const raw = Buffer.concat(chunks).toString("utf8");
+    try {
+      return JSON.parse(raw || "{}");
+    } catch (_) {
+      throw Object.assign(new Error("请求格式错误"), { status: 400 });
+    }
+  }
+
+  const server = http.createServer(async (req, res) => {
+    try {
+      if (req.method === "OPTIONS") {
+        res.writeHead(204, {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET, POST, OPTIONS",
+          "access-control-allow-headers": "content-type, x-key"
+        });
+        res.end();
+        return;
+      }
+
+      const u = new URL(req.url, "http://127.0.0.1");
+      const p = u.pathname.replace(/^\/api\/airdrop/, "") || "/";
+
+      // 1. 公开活动状态 + 查询本人进度
+      if (req.method === "GET" && p === "/status") {
+        const bal = await readBalances(false);
+        const walletParam = (u.searchParams.get("wallet") || "").toLowerCase();
+        const todayPaid = todayPaidCount();
+        const totalPaid = totalPaidCount();
+        const pendingCount = db.claims.filter(c => c.status === "pending").length;
+        const reward = db.config.rewardLgns;
+        const hotSlots = bal.lgns > 0 ? Math.floor(bal.lgns / Math.max(1, reward)) : 0;
+
+        let mine = null;
+        if (isAddr(walletParam)) {
+          const hit = db.claims.find(c => c.wallet === walletParam);
+          if (hit) {
+            mine = {
+              id: hit.id,
+              status: hit.status,
+              rewardLgns: hit.rewardLgns,
+              deboxId: hit.deboxId,
+              postUrl: hit.postUrl,
+              createdAt: hit.createdAt,
+              paidAt: hit.paidAt || null,
+              txHash: hit.txHash || "",
+              rejectReason: hit.rejectReason || ""
+            };
+          }
+        }
+
+        const recent = db.claims
+          .filter(c => c.status === "paid")
+          .slice(0, 12)
+          .map(c => ({
+            wallet: maskAddr(c.wallet),
+            debox: maskDebox(c.deboxId),
+            rewardLgns: c.rewardLgns,
+            paidAt: c.paidAt,
+            txHash: c.txHash
+          }));
+
+        return sendJson(res, 200, {
+          ok: true,
+          config: db.config,
+          stats: {
+            todayPaid,
+            dailyCap: db.config.dailyCap,
+            todayRemaining: Math.max(0, db.config.dailyCap - todayPaid),
+            totalPaid,
+            totalLgnsPaid: db.claims.filter(c => c.status === "paid").reduce((s, c) => s + Number(c.rewardLgns || 0), 0),
+            pendingCount,
+            hotWalletReady: hotSlots > 0 && bal.gas >= 0.0005,
+            hotSlots
+          },
+          mine,
+          recent
+        });
+      }
+
+      // 2. 客户自助提交空投申请
+      if (req.method === "POST" && p === "/submit") {
+        if (!db.config.enabled) return sendJson(res, 400, { error: "活动暂时关闭，请稍后再来。" });
+        if (todayPaidCount() >= db.config.dailyCap) {
+          return sendJson(res, 400, { error: "今日全站 200 个名额已发完，请明天 0 点后再来领取！" });
+        }
+        const ip = String(req.headers["x-real-ip"] || req.socket.remoteAddress || "unknown");
+        if (!rateOk(ip)) return sendJson(res, 429, { error: "提交太频繁，请稍后再试。" });
+
+        const b = await readBody(req);
+        const wallet = String(b.wallet || "").trim().toLowerCase();
+        const deboxId = String(b.deboxId || "").trim().slice(0, 64);
+        const deboxDays = Number(b.deboxDays || 0);
+        const postUrl = String(b.postUrl || "").trim().slice(0, 500);
+        const views = Number(b.views || 0);
+        const likes = Number(b.likes || 0);
+        const day = String(b.day || "").trim();
+        const signature = String(b.signature || "").trim();
+        const images = Array.isArray(b.images) ? b.images.slice(0, 2) : [];
+
+        if (!isAddr(wallet)) return sendJson(res, 400, { error: "请先连接你的 Anubis 收币钱包（支持 OKX / TP / 小狐狸等，非 DeBox 钱包）。" });
+        if (!deboxId || deboxId.length < 2) return sendJson(res, 400, { error: "请填写你的 DeBox 昵称或用户 ID。" });
+        if (!Number.isFinite(deboxDays) || deboxDays < db.config.minAgeDays) {
+          return sendJson(res, 400, { error: `DeBox 账号需注册满 ${db.config.minAgeDays} 天以上才符合资格（新注册小号不予发放）。` });
+        }
+        const normUrl = normPostUrl(postUrl);
+        if (!normUrl) return sendJson(res, 400, { error: "请粘贴有效的 DeBox 宣传帖分享链接。" });
+        if (!Number.isFinite(views) || views < db.config.minViews) {
+          return sendJson(res, 400, { error: `帖子观看数需满 ${db.config.minViews} 次以上，达标后再提交即可。` });
+        }
+        if (!Number.isFinite(likes) || likes < db.config.minLikes) {
+          return sendJson(res, 400, { error: `帖子点赞数需满 ${db.config.minLikes} 个以上，达标后再提交即可。` });
+        }
+        if (day !== bjDay(0) && day !== bjDay(-1)) {
+          return sendJson(res, 400, { error: "签名日期已过期，请刷新页面重新签名提交。" });
+        }
+        if (!signature) return sendJson(res, 400, { error: "请在钱包中完成免费签名，确认收币钱包归属。" });
+
+        let recovered = "";
+        try {
+          recovered = ethers.verifyMessage(buildSignMessage(wallet, deboxId, day), signature).toLowerCase();
+        } catch (_) {
+          return sendJson(res, 400, { error: "钱包签名格式无效，请重新签名。" });
+        }
+        if (recovered !== wallet) {
+          return sendJson(res, 400, { error: "签名钱包与收币地址不一致，请用收币钱包亲自签名。" });
+        }
+
+        if (!images.length) return sendJson(res, 400, { error: "请至少上传 1 张 DeBox 宣传帖截图（需能看清观看数 ≥ 30、点赞数 ≥ 3 及网址 ailgns.dev）。" });
+        const parsedImgs = [];
+        for (const img of images) {
+          const parsed = parseDataUrl(img);
+          if (!parsed) return sendJson(res, 400, { error: "截图格式不支持或超过 1.5MB，请用常见 JPG / PNG 截图。" });
+          parsedImgs.push(parsed);
+        }
+
+        // 防刷查重（终身 1 次：钱包 / DeBox 账号 / 帖子链接 / 截图哈希）
+        const nd = normDebox(deboxId);
+        const active = activeClaims();
+        if (active.some(c => c.wallet === wallet)) {
+          return sendJson(res, 400, { error: "这个收币钱包已经提交过或已领取过空投（每个钱包终身限领 1 次）。" });
+        }
+        if (active.some(c => c.deboxNorm === nd)) {
+          return sendJson(res, 400, { error: "该 DeBox 账号已提交过或已领取过空投（每个账号终身限领 1 次）。" });
+        }
+        if (active.some(c => c.postNorm === normUrl)) {
+          return sendJson(res, 400, { error: "这条帖子链接已被提交过，请勿重复使用同一条帖子。" });
+        }
+        for (const img of parsedImgs) {
+          if (active.some(c => Array.isArray(c.imgHashes) && c.imgHashes.includes(img.sha))) {
+            return sendJson(res, 400, { error: "检测到重复上传的截图，请上传你本人新发布的 DeBox 帖子截图。" });
+          }
+        }
+
+        const id = "ad_" + Date.now().toString(36) + "_" + crypto.randomBytes(3).toString("hex");
+        const savedFiles = [];
+        for (let i = 0; i < parsedImgs.length; i++) {
+          const fname = `${id}_${i}.${parsedImgs[i].ext}`;
+          fs.writeFileSync(path.join(uploadDir, fname), parsedImgs[i].buf, { mode: 0o600 });
+          savedFiles.push(fname);
+        }
+
+        // 如果这个钱包以前被退回过，保留旧记录在后面，新记录排最前面
+        const claim = {
+          id,
+          status: "pending",
+          wallet,
+          deboxId,
+          deboxNorm: nd,
+          deboxDays: Math.round(deboxDays),
+          postUrl,
+          postNorm: normUrl,
+          views: Math.round(views),
+          likes: Math.round(likes),
+          rewardLgns: db.config.rewardLgns,
+          images: savedFiles,
+          imgHashes: parsedImgs.map(x => x.sha),
+          createdAt: Date.now(),
+          createdDay: bjDay(),
+          paidAt: null,
+          paidDay: "",
+          txHash: "",
+          rejectReason: ""
+        };
+        db.claims.unshift(claim);
+        saveDb();
+
+        return sendJson(res, 200, {
+          ok: true,
+          claim: {
+            id: claim.id,
+            status: claim.status,
+            rewardLgns: claim.rewardLgns,
+            createdAt: claim.createdAt
+          }
+        });
+      }
+
+      // ===== 以下为管理后台接口（需验证工单口令 x-key） =====
+      if (p.startsWith("/admin/")) {
+        const adminOk = await verifyAdminKey(req.headers["x-key"]);
+        if (!adminOk) return sendJson(res, 403, { error: "口令不对或已失效" });
+
+        if (req.method === "GET" && p === "/admin/list") {
+          const bal = await readBalances(true);
+          const todayPaid = todayPaidCount();
+          const totalPaid = totalPaidCount();
+          const pending = db.claims.filter(c => c.status === "pending");
+          const others = db.claims.filter(c => c.status !== "pending");
+          return sendJson(res, 200, {
+            ok: true,
+            admin: true,
+            hotWallet: {
+              address: hot.checksumAddress,
+              lgns: bal.lgns,
+              gas: bal.gas,
+              err: bal.err,
+              slots: bal.lgns > 0 ? Math.floor(bal.lgns / Math.max(1, db.config.rewardLgns)) : 0
+            },
+            config: db.config,
+            stats: {
+              todayPaid,
+              dailyCap: db.config.dailyCap,
+              pendingCount: pending.length,
+              totalPaid,
+              totalLgnsPaid: db.claims.filter(c => c.status === "paid").reduce((s, c) => s + Number(c.rewardLgns || 0), 0)
+            },
+            claims: pending.concat(others).slice(0, 300)
+          });
+        }
+
+        if (req.method === "GET" && p.startsWith("/admin/img/")) {
+          const fname = path.basename(p.slice("/admin/img/".length));
+          if (!/^ad_[a-z0-9_]+\.(jpg|png|webp)$/i.test(fname)) return sendJson(res, 404, { error: "图片不存在" });
+          const full = path.join(uploadDir, fname);
+          if (!fs.existsSync(full)) return sendJson(res, 404, { error: "图片不存在" });
+          const ext = path.extname(fname).toLowerCase();
+          const ct = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg";
+          res.writeHead(200, { "content-type": ct, "cache-control": "private, max-age=3600" });
+          res.end(fs.readFileSync(full));
+          return;
+        }
+
+        if (req.method === "POST" && p === "/admin/config") {
+          const b = await readBody(req, 64 * 1024);
+          if (typeof b.enabled === "boolean") db.config.enabled = b.enabled;
+          if (b.rewardLgns !== undefined) {
+            const v = Math.round(Number(b.rewardLgns));
+            if (v >= 1 && v <= 500) db.config.rewardLgns = v;
+          }
+          if (b.dailyCap !== undefined) {
+            const v = Math.round(Number(b.dailyCap));
+            if (v >= 1 && v <= 5000) db.config.dailyCap = v;
+          }
+          saveDb();
+          return sendJson(res, 200, { ok: true, config: db.config });
+        }
+
+        if (req.method === "POST" && p === "/admin/reject") {
+          const b = await readBody(req, 64 * 1024);
+          const id = String(b.id || "");
+          const reason = String(b.reason || "未满足活动要求，请核对截图后重新提交").trim().slice(0, 140);
+          const c = db.claims.find(x => x.id === id);
+          if (!c) return sendJson(res, 404, { error: "未找到这条申请" });
+          if (c.status !== "pending") return sendJson(res, 400, { error: "该申请当前状态不可退回：" + c.status });
+          c.status = "rejected";
+          c.rejectReason = reason;
+          c.reviewedAt = Date.now();
+          saveDb();
+          return sendJson(res, 200, { ok: true, claim: c });
+        }
+
+        if (req.method === "POST" && p === "/admin/approve") {
+          const b = await readBody(req, 64 * 1024);
+          const id = String(b.id || "");
+          const result = await enqueuePayout(async () => {
+            const c = db.claims.find(x => x.id === id);
+            if (!c) return { status: 404, body: { error: "未找到这条申请" } };
+            if (c.status === "paid") return { status: 400, body: { error: "这条申请已经发过币了，哈希：" + c.txHash } };
+            if (c.status !== "pending") return { status: 400, body: { error: "当前状态不可打款：" + c.status } };
+            if (todayPaidCount() >= db.config.dailyCap) {
+              return { status: 400, body: { error: `已达到今日上限（${db.config.dailyCap} 人/天），如需继续发币请先调高每日上限。` } };
+            }
+            // 双重防重：确认这个钱包或 DeBox 账号未在其他记录中已发币
+            if (db.claims.some(x => x.id !== c.id && x.status === "paid" && (x.wallet === c.wallet || x.deboxNorm === c.deboxNorm))) {
+              return { status: 400, body: { error: "风控拦截：该钱包或 DeBox 账号已领取过空投！" } };
+            }
+
+            c.status = "sending";
+            c.lastError = "";
+            saveDb();
+            try {
+              const tx = await sendLgnsOnChain(c.wallet, c.rewardLgns);
+              c.status = "paid";
+              c.txHash = tx.txHash;
+              c.paidAt = Date.now();
+              c.paidDay = bjDay();
+              saveDb();
+              return { status: 200, body: { ok: true, claim: c, txHash: tx.txHash } };
+            } catch (e) {
+              const msg = String(e && e.message || e).slice(0, 200);
+              c.status = /哈希：0x[0-9a-f]{64}/i.test(msg) ? "confirming" : "pending";
+              c.lastError = msg;
+              saveDb();
+              return { status: 500, body: { error: msg } };
+            }
+          });
+          return sendJson(res, result.status, result.body);
+        }
+      }
+
+      sendJson(res, 404, { error: "接口不存在" });
+    } catch (e) {
+      sendJson(res, e.status || 500, { error: String(e && e.message || "服务异常").slice(0, 200) });
+    }
+  });
+
+  return { server, hotWallet: hot, db };
+}
+
+if (import.meta.url === "file://" + process.argv[1]) {
+  const port = Number(process.env.PORT || 18768);
+  const host = process.env.HOST || "127.0.0.1";
+  const { server, hotWallet } = createAirdropServer();
+  server.listen(port, host, () => {
+    console.log(`[ailgns-airdrop] listening on http://${host}:${port} | hotWallet=${hotWallet.checksumAddress}`);
+  });
+}

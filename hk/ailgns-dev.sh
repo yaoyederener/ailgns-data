@@ -70,6 +70,24 @@ location /tutorials/ {
     }
 }
 
+# 🎁 局长 OTC 免费空投服务（香港机独立热钱包 + 秒发审核接口，不缓存）
+location /api/airdrop/ {
+    proxy_pass http://127.0.0.1:18768;
+    proxy_http_version 1.1;
+    proxy_set_header Connection "";
+    proxy_set_header X-Real-IP \$remote_addr;
+    proxy_set_header X-Forwarded-For \$remote_addr;
+    proxy_read_timeout 60s;
+    client_max_body_size 6m;
+}
+
+# 🖼 免费空投 4 张高清宣传海报（香港 CN2 直出）
+location /airdrop-posters/ {
+    alias /var/www/ailgns-airdrop-posters/;
+    add_header Access-Control-Allow-Origin * always;
+    add_header Cache-Control "public, max-age=86400" always;
+}
+
 # 测速用：发布页拿它量延迟
 location = /hk/ping.txt {
     add_header Access-Control-Allow-Origin * always;
