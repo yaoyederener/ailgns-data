@@ -1,0 +1,47 @@
+{
+  "_说明": "每日开源小游戏 · 配置。改了 schedule.time 之后要同步改 .github/workflows/arcade-daily.yml 的两行 cron（node tools/arcade/run.mjs cron 会打印该填什么；npm 之外的测试 tests/schedule.test.mjs 会核对两边一致）。",
+  "schedule": { "time": "09:17", "timezone": "America/Vancouver", "windowHours": 8 },
+  "targets": {
+    "preview": {
+      "contentBranch": "sig-preview",
+      "hostBranch": "arcade-host-preview",
+      "siteOrigin": "https://sig-preview.ailgns-data.pages.dev",
+      "gamesOrigin": "https://arcade-host-preview.ailgns-play.pages.dev",
+      "frameAncestors": ["https://sig-preview.ailgns-data.pages.dev", "https://*.ailgns-data.pages.dev"]
+    },
+    "live": {
+      "contentBranch": "main",
+      "hostBranch": "arcade-host",
+      "siteOrigin": "https://ailgns.dev",
+      "gamesOrigin": "https://ailgns-play.pages.dev",
+      "frameAncestors": ["https://ailgns.dev"]
+    }
+  },
+  "licenses": {
+    "allowCode": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Unlicense", "CC0-1.0", "Zlib"],
+    "allowAssets": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "0BSD", "Unlicense", "CC0-1.0", "Zlib", "CC-BY-4.0", "CC-BY-3.0", "OFL-1.1"],
+    "_说明": "GPL / AGPL / LGPL / CC-BY-SA / 任何 NC（非商用）/ 无许可证 一律不在名单里：要么要求整站开源，要么不能自动满足，直接跳过"
+  },
+  "limits": {
+    "maxFiles": 300,
+    "maxTotalBytes": 12582912,
+    "maxFileBytes": 5242880,
+    "startupBudgetMs": 8000,
+    "verifyAtMost": 6,
+    "minStars": 30,
+    "pushedWithinDays": 400
+  },
+  "weights": { "heat": 0.45, "playability": 0.25, "startup": 0.15, "novelty": 0.15 },
+  "sources": {
+    "github": {
+      "queries": [
+        "topic:html5-game", "topic:browser-game", "topic:javascript-game", "topic:canvas-game", "topic:js13k", "topic:phaser-game", "topic:puzzle-game language:JavaScript"
+      ],
+      "perQuery": 20,
+      "starPagesCap": 5
+    },
+    "itch": { "enabled": true, "listUrl": "https://itch.io/games/tag-open-source/tag-html5", "maxPages": 1, "delayMs": 2500 }
+  },
+  "userAgent": "ailgns-arcade-bot/1.0 (+https://ailgns.dev/play/)",
+  "allowBuild": false
+}

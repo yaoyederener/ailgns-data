@@ -8,6 +8,12 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
 
+# 每日开源小游戏（/play/，tools/arcade 自动生成）：只有本站自己的一个脚本和样式；游戏跑在独立域名的 iframe 里（只放行下面两个游戏域名，一个正式、一个预览）。
+# 这一段用 ! 先撤掉上面的整站 CSP 再换成这页自己的：除了 frame-src 多放行游戏域名，其它一项都没放宽。
+/play/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://ailgns-play.pages.dev https://arcade-host-preview.ailgns-play.pages.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+
 # 脚本和样式都带版本号（?v=…），改了就换版本号，所以可以放心让手机长期缓存，再次打开不用再问服务器
 /*.js
   ! Cache-Control

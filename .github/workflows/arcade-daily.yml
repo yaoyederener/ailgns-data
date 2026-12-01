@@ -1,0 +1,145 @@
+name: 每日开源小游戏
+# 站内唯一入口：☰ 更多 → 销毁乐园 → 🎮 每日开源小游戏（页面 /play/）。每个温哥华自然日最多上线 1 款，全自动、不逐款审批。
+# 流程拆成三个权限不同的任务（详见 docs/每日开源小游戏/运行手册.md）：
+#   decide  只读        看今天要不要跑（暂停开关、时间、当天名额）
+#   pick    只读、无密钥  找候选（联网读 GitHub / itch.io 公开接口）→ 取上游代码（只下载不执行）→ 授权与扫描 → 浏览器验收。第三方代码只在这里被浏览器打开，且浏览器被锁成只能访问本机
+#   publish 可写（仅限游戏区） 只接收 pick 产出的「验收过的静态工件 + 结构化清单」，推两条分支，上线后检查，不过就只回滚这一条
+# ⚠️ 默认安全：定时触发时，只有仓库变量 ARCADE_LIVE=true 才会真发布，否则只做 dry-run（选款 + 验收，不写任何东西）。启用方法见运行手册。
+# ⚠️ 暂停全部自动发布：把仓库变量 ARCADE_PAUSED 设成 true（立即生效，不用改代码），或运行「小游戏开关」工作流选 pause。
+on:
+  schedule:
+    # 温哥华 09:17。GitHub 的 cron 只认 UTC：夏令时 16:17、冬令时 17:17 各一条，到点的那条才会真跑（任务里按温哥华本地时间再判断一次）。
+    # 改时间：改 tools/arcade/config.json 的 schedule.time，再跑 node tools/arcade/run.mjs cron 看该填什么（tests 会核对两边一致）
+    - cron: "17 16 * * *"
+    - cron: "17 17 * * *"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "发布到哪：preview=预览站（sig-preview 分支）  live=正式站（main 分支）。必须在对应分支上运行本工作流"
+        type: choice
+        options: [preview, live]
+        default: preview
+      mode:
+        description: "dry-run=只选款和验收，不写任何东西；publish=真发布"
+        type: choice
+        options: [dry-run, publish]
+        default: dry-run
+      force_run:
+        description: "跳过「温哥华几点」的时间窗口（仍然遵守：暂停开关、每天最多一款）"
+        type: boolean
+        default: false
+concurrency:
+  group: arcade-${{ inputs.target || 'live' }}
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  decide:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.d.outputs.run }}
+      target: ${{ steps.t.outputs.target }}
+      mode: ${{ steps.t.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 定目标和模式
+        id: t
+        env:
+          EVENT: ${{ github.event_name }}
+          IN_TARGET: ${{ inputs.target }}
+          IN_MODE: ${{ inputs.mode }}
+          LIVE_ON: ${{ vars.ARCADE_LIVE }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [ "$EVENT" = "schedule" ]; then TARGET=live; MODE=dry-run; [ "$LIVE_ON" = "true" ] && MODE=publish
+          else TARGET="$IN_TARGET"; MODE="$IN_MODE"; fi
+          WANT=$(node -e "console.log(require('./tools/arcade/config.json').targets['$TARGET'].contentBranch)")
+          if [ "$REF_NAME" != "$WANT" ]; then echo "::error title=分支不对::target=$TARGET 要在 $WANT 分支上运行（现在是 $REF_NAME）"; exit 1; fi
+          if [ "$MODE" = "publish" ] && [ "$TARGET" = "live" ] && [ "$LIVE_ON" != "true" ]; then echo "::error title=正式站发布没启用::仓库变量 ARCADE_LIVE 不是 true，拒绝在正式站发布（先 dry-run，确认后再按运行手册启用）"; exit 1; fi
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"; echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "目标 $TARGET，模式 $MODE"
+      - name: 今天要不要跑
+        id: d
+        env:
+          ARCADE_PAUSED: ${{ vars.ARCADE_PAUSED }}
+          FORCE: ${{ inputs.force_run }}
+        run: |
+          ARGS=""; [ "$FORCE" = "true" ] && ARGS="--force-run"
+          node tools/arcade/run.mjs decide --target "${{ steps.t.outputs.target }}" $ARGS
+
+  pick:
+    needs: decide
+    if: needs.decide.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    outputs:
+      picked: ${{ steps.p.outputs.picked }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 装无头浏览器
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: 找候选（只有这一步带令牌；令牌只能读本仓库，用来提高 GitHub 公开接口的限额）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node tools/arcade/run.mjs discover --out "$RUNNER_TEMP/candidates.json"
+      - name: 取上游 → 授权与扫描 → 浏览器验收（这一步没有任何令牌 / 密钥；上游代码只下载、不执行）
+        id: p
+        env:
+          ARCADE_PAUSED: ${{ vars.ARCADE_PAUSED }}
+          FORCE: ${{ inputs.force_run }}
+        run: |
+          ARGS=""; [ "$FORCE" = "true" ] && ARGS="--force-run"
+          node tools/arcade/run.mjs pick --target "${{ needs.decide.outputs.target }}" --source "file:$RUNNER_TEMP/candidates.json" --out "$RUNNER_TEMP/arcade-out" $ARGS
+      - name: 留存运行记录（候选 / 分数 / 被拦原因 / 验收明细）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: arcade-out
+          path: ${{ runner.temp }}/arcade-out
+          retention-days: 30
+          if-no-files-found: ignore
+
+  publish:
+    needs: [decide, pick]
+    if: needs.decide.outputs.mode == 'publish' && needs.pick.outputs.picked == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write   # 只用来推两条分支：游戏域名分支（g/**）和主站内容分支（play/** + docs/每日开源小游戏/日志/**）；发布器自己的护栏会拒绝任何别的改动
+    environment: arcade-${{ needs.decide.outputs.target }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 装无头浏览器（上线后检查用）
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - uses: actions/download-artifact@v4
+        with:
+          name: arcade-out
+          path: ${{ runner.temp }}/arcade-out
+      - name: 发布 + 上线后检查（不过就只回滚这一条）
+        env:
+          ARCADE_PUSH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: node tools/arcade/run.mjs publish --target "${{ needs.decide.outputs.target }}" --accepted "$RUNNER_TEMP/arcade-out/accepted"
