@@ -34,7 +34,7 @@
     NOT_OFFER: "这不是出借单，请刷新", NOT_REQUEST: "这不是借款单，请刷新"
   };
   var MK = "ailgns", M = MARKETS.ailgns, LOAN = "", mkt = null, openBook = {}, timer = null, freshNext = false, oweT = null;
-  var formKeep = null; // 表单状态快照（bind 里设）：借款单新数据一到整页重画时，把客户选的方向、填的数、期限、光标原样放回去
+  var formKeep = null, formGoAt = 0; // formGoAt：客户最近一次点「我要借 / 我要出借」的时间；formKeep：表单状态快照（bind 里设）：借款单新数据一到整页重画时，把客户选的方向、填的数、期限、光标原样放回去
   // Anubis 链 LGNS 卖进 DEX 要扣动态手续费（约 50%）：抵押品按扣费后实际能卖到的价算，不然出借人会高估抵押品
   var SELL_TAX = null;
   function loadTax() {
@@ -350,7 +350,7 @@
     });
     app.querySelectorAll("[data-goform]").forEach(function (b) {
       b.onclick = function () {
-        var sd = b.getAttribute("data-goform"), t = document.querySelector('#otc-side [data-side="' + sd + '"]');
+        var sd = b.getAttribute("data-goform"), t = document.querySelector('#otc-side [data-side="' + sd + '"]'); formGoAt = Date.now();
         if (t) t.click();
         var f = document.getElementById("otc-form"); f.scrollIntoView({ behavior: "smooth", block: "start" });
         f.classList.remove("flash", "flash-sell", "flash-buy"); void f.offsetWidth; f.classList.add("flash", sd === "lend" ? "flash-buy" : "flash-sell");
@@ -433,6 +433,8 @@
       col.value = keep.c; pIn.value = keep.p; rIn.value = keep.r; man = keep.man; src = keep.src;
       var fe0 = { c: col, p: pIn, r: rIn }[keep.focus]; if (fe0) { fe0.focus(); try { fe0.setSelectionRange(fe0.value.length, fe0.value.length); } catch (e) {} }
       guide(); calc();
+      // 客户几秒前刚点过「我要出借 / 我要借」：重画会把刚才滚到表单的那一下打断（正式站实测停在页顶），这里再滚一次
+      if (Date.now() - formGoAt < 8000) { var f2 = document.getElementById("otc-form"); if (f2) f2.scrollIntoView({ block: "start" }); }
     }
     formKeep = function () {
       if (document.getElementById("ln-col") !== col) return null; // 已经换了页面 / 换了表单
