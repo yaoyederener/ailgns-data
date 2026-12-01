@@ -8,6 +8,7 @@ export async function onRequestPost(ctx) {
   const e = new URL(ctx.request.url).searchParams.get("e") || "";
   if (/^g_[a-z0-9]{1,12}$/.test(e)) bump(ctx, e); // 🎮 游戏打开次数
   if (/^u_[a-z0-9]{1,12}$/.test(e)) bump(ctx, e); // 📈 产品使用人数：一台设备一天打开某个产品记 1 次（app.js prodHit；后台「产品使用排行」）
+  if (/^s_[a-z0-9_]{1,16}$/.test(e)) bump(ctx, e); // 📣 推广渠道引流人数：通过 ?from=yt_zh / x_zh / debox 等进站，一台设备一天记 1 次
   if (EVENTS.has(e)) {
     if (e === "v" || e === "v1") { bump(ctx, "pv"); bump(ctx, "m" + Math.floor((Date.now() + 8 * 3600e3) % 86400e3 / 300e3)); } // 每 5 分钟一个桶（北京时间当天第几个 5 分钟），算「同时在线」
     if (e === "v1") bump(ctx, "uv");

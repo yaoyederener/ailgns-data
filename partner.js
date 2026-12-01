@@ -72,7 +72,8 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
   // 📈 产品使用排行（站长 2026-11-19：「每日哪款产品用的人最多，我好优化」）。放在合伙人面板：站长平时看的后台就是这一页（旧的工单后台「数据」页会自动跳到这里）：一台设备一天打开过某个产品算 1 人，只记数量不记是谁
   var PROD_N = { otc: "OTC · AiLGNS", otclgns: "OTC · LGNS", otcglgns: "OTC · gLGNS", otcplgns: "OTC · LGNS（Polygon）", otcnft: "OTC · AWAKE NFT", otcswap: "闪兑", names: "域名", oracle: "每日预言家", lend: "借贷", member: "会员", rank: "荣耀榜",
     scan: "账本", inbox: "收件箱", usdt: "USDT 跨链桥", gale: "秒到跨链", fast: "极速预言家", aiswap: "aiswap", lp: "做市商", trade: "交易所盘口", farm: "开心农场", mj: "麻将", gd: "掼蛋", br: "大逃杀", play: "销毁乐园（游戏厅）", pixel: "像素画", square: "链上广场",
-    genesis: "创世销毁", bonus: "创世分红签到", weekly: "手续费周榜", feedback: "问题反馈", updates: "更新日志", trades: "成交查询", wallet: "钱包快查", team: "团队查询", flows: "资金流向", growth: "团队新增业绩", tree: "团队树", upline: "查上级", custom: "私人定制", app: "下载 App", g2048: "2048", snake: "贪吃蛇", tetris: "方块", flappy: "飞鸟", mines: "扫雷", brick: "打砖块", merge: "合成", pet: "宠物" };
+    genesis: "创世销毁", bonus: "创世分红签到", weekly: "手续费周榜", feedback: "问题反馈", updates: "更新日志", trades: "成交查询", wallet: "钱包快查", team: "团队查询", flows: "资金流向", growth: "团队新增业绩", tree: "团队树", upline: "查上级", custom: "私人定制", app: "下载 App", airdrop: "🎁 免费空投", videos: "🎬 视频教程", ddz: "🃏 不洗牌斗地主", turbine: "一键涡轮", g2048: "2048", snake: "贪吃蛇", tetris: "方块", flappy: "飞鸟", mines: "扫雷", brick: "打砖块", merge: "合成", pet: "宠物" };
+  var REF_N = { yt_zh: "📺 YouTube 中文", yt_ko: "📺 YouTube 韩语", yt_en: "📺 YouTube 英语", yt_hant: "📺 YouTube 繁体", x_zh: "𝕏 X/推特 中文", x_ko: "𝕏 X/推特 韩语", x_en: "𝕏 X/推特 英语", tt_zh: "🎵 TikTok 中文", tt_ko: "🎵 TikTok 韩语", tt_en: "🎵 TikTok 英语", debox: "💬 DeBox 裂变", tg: "✈️ Telegram" };
   function prodHtml(rows) {
     var col = function (r, title) {
       var p = (r && r.prod) || {}, ks = Object.keys(p).filter(function (k) { return k.slice(0, 2) !== "zz"; }).sort(function (a, b) { return p[b] - p[a]; }), top = ks.length ? p[ks[0]] : 0;
@@ -81,6 +82,15 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         : '<p class="muted">还没有数据</p>') + "</div>";
     };
     return '<h3 class="ad-h">📈 每天哪个产品用的人最多</h3><div class="ad-pr">' + col(rows[0], "今天") + col(rows[1], "昨天") + '</div><p class="muted">一台设备一天打开过某个产品算 1 人（同一个人换手机、换浏览器会算成 2 人）；只记数量，不记是谁。2026-11-19 上线后才开始记，之前的日子没有数据。今天的数每 2 分钟更新。</p>';
+  }
+  function refHtml(rows) {
+    var col = function (r, title) {
+      var p = (r && r.ref) || {}, ks = Object.keys(p).sort(function (a, b) { return p[b] - p[a]; }), top = ks.length ? p[ks[0]] : 0;
+      return '<div class="ad-pr-c"><h4>' + title + (r && r.day ? " <small>" + r.day.slice(5) + "</small>" : "") + "</h4>" + (ks.length ? "<ol>" + ks.slice(0, 12).map(function (k, i) {
+        return '<li><span class="ad-pr-n">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1) + " " + esc(REF_N[k] || k) + '</span><span class="ad-pr-b"><i style="width:' + Math.max(4, Math.round(p[k] / top * 100)) + '%"></i></span><b>' + p[k] + " 人</b></li>"; }).join("") + "</ol>"
+        : '<p class="muted">还没有带渠道参数的访客</p>') + "</div>";
+    };
+    return '<h3 class="ad-h">📣 每天哪个推广渠道拉人最多</h3><div class="ad-pr">' + col(rows[0], "今天") + col(rows[1], "昨天") + '</div><p class="muted">发 YouTube / X / TikTok / DeBox 时挂 <code>https://ailgns.dev/?from=yt_zh</code>（或 <code>x_zh</code> / <code>tt_zh</code> / <code>debox</code> / <code>yt_ko</code> / <code>yt_en</code>），进站即自动统计并隐藏网址后缀。</p>';
   }
   function render(rid, j) {
     var d0 = j.rows[0] || {}, d1 = j.rows[1] || {}, d2 = j.rows[2] || {}, w7 = j.rows.slice(0, 7); // d2 = 前天（站长 2026-11-09：两天太少，看三天）
@@ -176,7 +186,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       }).join("") +
       '<details class="ptn-day sum"><summary><span>近 7 天' + (SUM.k && SUM.k < w7.length ? " <small>有数的 " + SUM.k + " 天</small>" : "") + '</span><span class="m">' + (W.k ? fm(W.all, 0) + (W.est ? estTag : "") : "—") + "</span><span>" + fm(sum("fillDai"), 0) + "</span><span>" + fm(sum("v1"), 0) + "</span></summary>" +
       detail(SUM.k ? SUM : null, null, sum("fills"), sum("nmN"), row("来访", fm(sum("v"), 0) + " 次打开 · App 装机 " + sum("an") + " 台 · 在线最高 " + w7.reduce(function (m, r, i) { return Math.max(m, pkOf(r, i)); }, 0) + " 人"), "这几天收入合计") + "</details></div>";
-    var biz = '<h3 class="ad-h">📊 股东面板（近 7 天）</h3>' + hero + cards + list + prodHtml(j.rows || []) +
+    var biz = '<h3 class="ad-h">📊 股东面板（近 7 天）</h3>' + hero + cards + list + prodHtml(j.rows || []) + refHtml(j.rows || []) +
       '<p class="muted ptn-dn">👆 点某一天，看那天真实收到的各种币和明细。今天还没过完。' + (W.est ? "带「估」的日子没存到当天的价，是按后来的价估的。" : "") + "</p>" +
       (flWait ? '<p class="muted ptn-dn">⏳ 前几天的数正在从链上一笔一笔补，大约 ' + flWait + " 分钟补齐，没补到的日子先显示「—」。</p>" : "") +
       '<details class="ptn-how"><summary>这些数怎么算的</summary><p class="muted ptn-dn">收入 = 每天从链上一笔一笔数出来、真转进谷歌社交账号钱包的钱，减掉从这个钱包转给预言家奖池 / 极速资金池的钱（那是客户的奖金，不是我们的）。它是当天的收入，不是钱包余额：钱包里的钱还会被自己买币换币、分给合伙人、转去冷钱包、付 Gas 用掉，这些都不从收入里减，所以收入加起来不会等于钱包里剩的钱。' +

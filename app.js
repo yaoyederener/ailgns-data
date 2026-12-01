@@ -1193,8 +1193,19 @@
           if (!localStorage.getItem("st:app")) { localStorage.setItem("st:app", today); track("an"); }
         } catch (x) { /* 无痕模式 */ }
       }
-      // 自动刷新带的 ?v=… 只为绕过缓存，加载完就从地址栏抹掉，复制出去只剩 https://ailgns.dev/#/页面
-      if (/[?&]v=/.test(location.search)) { try { var sp = new URLSearchParams(location.search); sp.delete("v"); var rest = sp.toString(); history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash); } catch (x) { /* 忽略 */ } } // 只抹掉 v，别把 chat= / full= 一起抹了
+      // 📣 推广渠道引流打点：支持 ?from=yt_zh / ?utm_source=x_zh（也兼容 #/airdrop?from=debox）；记完立刻抹掉地址栏参数，用户复制出去仍是干净短网址
+      try {
+        var sp0 = new URLSearchParams(location.search), hq = location.hash.indexOf("?") >= 0 ? new URLSearchParams(location.hash.slice(location.hash.indexOf("?") + 1)) : null;
+        var srcRaw = sp0.get("from") || sp0.get("utm_source") || (hq && (hq.get("from") || hq.get("utm_source"))) || "";
+        var srcKey = String(srcRaw).toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 16);
+        if (srcKey) {
+          var seenS = false;
+          try { seenS = localStorage.getItem("st:s:" + srcKey) === today; if (!seenS) localStorage.setItem("st:s:" + srcKey, today); } catch (x) {}
+          if (!seenS) track("s_" + srcKey);
+        }
+      } catch (x) {}
+      // 自动刷新带的 ?v=… 和渠道参数 ?from= / ?utm_source= 加载完就从地址栏抹掉，复制出去只剩 https://ailgns.dev/#/页面
+      if (/[?&](v|from|utm_source)=/.test(location.search)) { try { var sp = new URLSearchParams(location.search); sp.delete("v"); sp.delete("from"); sp.delete("utm_source"); var rest = sp.toString(); history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash); } catch (x) { /* 忽略 */ } } // 只抹掉 v/from/utm_source，别把 chat= / full= 一起抹了
       window.addEventListener("hashchange", route); route();
       setTimeout(prefetchAll, 5000);
       freshCheck("open"); freshWatch();
