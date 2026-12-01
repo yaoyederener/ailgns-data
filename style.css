@@ -4619,10 +4619,17 @@ tr.bk-bot td{background-color:rgba(245,185,66,.09)}
 .bot-bar small{display:block;font-size:13px;color:#5b4b8a}
 .bot-bar small b{font-size:14px;color:#6d28d9}
 
-/* 站长 2026-11-17：工单可以传 1 个视频 */
-.fb-vz{padding:10px 12px}
-.fb-vn{margin-top:8px;font-size:13.5px;color:#4b5563;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.fb-vn .ghost{padding:2px 10px;font-size:12.5px}
+/* 站长 2026-11-17：工单可以传 1 个视频。2026-12-01 选方案 B：截图、录屏合成一个框，两个按钮并排，缩略图和录屏排同一排 */
+.fb-picks { display: flex; gap: 8px; }
+.fb-picks .fb-pick { flex: 3; min-width: 0; padding-left: 8px; padding-right: 8px; }
+.fb-picks .fb-vpk { flex: 2; background: #fff; color: #6d28d9; border: 2px solid #c4b5fd; }
+.fb-media { display: none; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+.fb-zone.has .fb-media, .fb-zone.hasv .fb-media { display: flex; }
+.fb-media .fb-th, .fb-media .fb-vn { display: contents; } /* 两个小格子本身不画框：缩略图、录屏直接排进同一排（.fb-th 和「我的反馈进度」卡片同名，以前空着也显示一条白框） */
+.fb-media .fb-mkhint { order: 1; flex-basis: 100%; } /* 「点✏️标注…」那行字排到所有格子后面，不夹在截图和录屏中间 */
+.fb-vt { background: #1f1640; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; }
+.fb-vp { font-size: 26px; line-height: 1; }
+.fb-vs { margin-top: 6px; font-size: 11px; opacity: .9; }
 .fb-vbtn{display:inline-flex;align-items:center;padding:8px 14px;margin:4px 6px 4px 0;border-radius:10px;background:#ede9fe;color:#5b21b6;border:1px solid #c4b5fd;font-weight:700;text-decoration:none}
 
 /* 站长 2026-11-17：合伙人面板「💰 资金一览」 */

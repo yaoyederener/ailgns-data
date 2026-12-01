@@ -152,14 +152,14 @@
       '<div class="fb-slow">⏳ <b>回复会比较慢，请耐心等。</b>技术人员正忙着研究产品策略、极致优化体验，每一个客户的问题都要逐个优化、不断调试，没办法及时处理工单。你的钱在合约里不会因为等待受影响；提交后进度在下面「我的反馈进度」里看。</div>' +
       '<label class="fb-l"><b>① 你的钱包地址</b><small>出问题的那个钱包（0x 开头）</small></label>' +
       '<div class="fb-row"><input id="fb-a" placeholder="0x…" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" class="ghost" id="fb-pa">📋 粘贴</button></div>' +
-      '<label class="fb-l"><b>② 截图</b><small>最多 4 张：交易记录、报错提示、钱包页面都可以</small></label>' +
-      '<div class="fb-zone" id="fb-zone"><input type="file" id="fb-f" accept="image/*" multiple hidden>' +
-        '<button type="button" class="fb-pick" id="fb-pick">🖼️ 点这里选截图</button>' +
-        '<p class="fb-hint">📱 弹出菜单后，请点 <b>「照片图库」</b>（安卓点 <b>「相册 / 图库」</b>），选好截图后点右上角「添加 / 完成」</p>' +
+      /* 站长 2026-12-01 选方案 B：截图和录屏合成一个框——「选截图」照旧（还是只收图片的那个选择器，手机上直接进相册），旁边加「🎬 选录屏」；
+         截图缩略图和录屏放在同一排。没选东西时那一排不占地方（以前缩略图那一格借用了「我的反馈进度」卡片的样式，空着也显示一条白框） */
+      '<label class="fb-l"><b>② 截图 / 录屏</b><small>截图最多 4 张：交易记录、报错提示、钱包页面；闪退、卡住、点了没反应这类问题，再加 1 段录屏最说得清（100MB 以内，用手机自带的「录屏」最省流量）</small></label>' +
+      '<div class="fb-zone" id="fb-zone"><input type="file" id="fb-f" accept="image/*" multiple hidden><input type="file" id="fb-v" accept="video/*" hidden>' +
+        '<div class="fb-picks"><button type="button" class="fb-pick" id="fb-pick">🖼️ 选截图</button><button type="button" class="fb-pick fb-vpk" id="fb-vpick">🎬 选录屏</button></div>' +
+        '<p class="fb-hint">📱 弹出菜单后，请点 <b>「照片图库」</b>（安卓点 <b>「相册 / 图库」</b>），选好后点右上角「添加 / 完成」</p>' +
         '<button type="button" class="ghost fb-pimg" id="fb-pimg">📋 粘贴刚才的截图</button>' +
-        '<small>电脑上截图后，直接按 <b>Ctrl+V</b>（苹果 ⌘+V）就能贴进来，也可以把图片拖到这里</small><div class="fb-th" id="fb-th"></div></div>' +
-      '<label class="fb-l"><b>🎬 录屏 / 视频（可选）</b><small>闪退、卡住、点了没反应这类问题，录一段最说得清：1 个，最多 100MB。用手机自带的「录屏」最省流量；用另一台手机对着拍也可以</small></label>' +
-      '<div class="fb-zone fb-vz"><input type="file" id="fb-v" accept="video/*" hidden><button type="button" class="fb-pick" id="fb-vpick">🎬 点这里选视频</button><div class="fb-vn" id="fb-vn"></div></div>' +
+        '<small>电脑上截图后，直接按 <b>Ctrl+V</b>（苹果 ⌘+V）就能贴进来，也可以把图片、视频拖到这里</small><div class="fb-media"><div class="fb-th" id="fb-th"></div><div class="fb-vn" id="fb-vn"></div></div></div>' +
       '<label class="fb-l"><b>③ 遇到了什么问题</b><small>什么时间、在哪个页面、做了什么、提示了什么</small></label>' +
       '<textarea id="fb-x" rows="5" maxlength="2000" placeholder="例如：今天下午 3 点在借贷页面借款，钱包扣了 1 个 AiLGNS，但我的借贷里查不到订单"></textarea>' +
       '<div class="fb-urg" id="fb-urg" hidden></div>' + // 🚨 加急：只有站长 / 产品优化员的设备才显示（urgCheck）
@@ -193,7 +193,11 @@
     var z = document.getElementById("fb-zone");
     z.ondragover = function (e) { e.preventDefault(); z.classList.add("drag"); };
     z.ondragleave = function () { z.classList.remove("drag"); };
-    z.ondrop = function (e) { e.preventDefault(); z.classList.remove("drag"); addFiles(e.dataTransfer.files); };
+    z.ondrop = function (e) { // 图片、视频都能拖进来：视频交给录屏那一格（只收第一个），其余照旧当截图
+      e.preventDefault(); z.classList.remove("drag");
+      var all = Array.prototype.slice.call((e.dataTransfer && e.dataTransfer.files) || []), v = all.filter(function (x) { return /^video\//.test(x.type || ""); })[0];
+      addFiles(all); if (v) takeVid(v);
+    };
     if (!pasteOn) { // 整个页面任何地方 Ctrl+V 都能贴截图
       pasteOn = true;
       document.addEventListener("paste", function (e) {
@@ -205,21 +209,22 @@
     }
     // 视频：只收 1 个，先记在页面上，工单建好以后单独传（站长 2026-11-17）
     var vid = null, vIn = document.getElementById("fb-v"), vPick = document.getElementById("fb-vpick"), vN = document.getElementById("fb-vn");
-    function vShow() {
+    function vShow() { // 选好的录屏：和截图缩略图排在同一排，一格「▶ 录屏 · 38 MB」，右上角 ✕ 不传了
       if (!vN) return;
-      vN.innerHTML = vid ? '已选：<b>' + esc(vid.name || "视频") + '</b>（' + Math.max(1, Math.round(vid.size / 1048576)) + ' MB） <button type="button" class="ghost" id="fb-vrm">✕ 不传了</button>' : "";
+      vN.innerHTML = vid ? '<div class="fb-t fb-vt" title="' + esc(vid.name || "录屏") + '"><span class="fb-vp" aria-hidden="true">▶</span><span class="fb-vs">录屏 · ' + Math.max(1, Math.round(vid.size / 1048576)) + ' MB</span><button type="button" id="fb-vrm" aria-label="不传这个录屏">✕</button></div>' : "";
       var rm = document.getElementById("fb-vrm"); if (rm) rm.onclick = function () { vid = null; vShow(); };
-      if (vPick) vPick.textContent = vid ? "🔁 换一个视频" : "🎬 点这里选视频";
+      if (vPick) vPick.textContent = vid ? "🔁 换录屏" : "🎬 选录屏";
+      var zz = document.getElementById("fb-zone"); if (zz) zz.classList.toggle("hasv", !!vid);
+    }
+    function takeVid(f) {
+      if (!f) return;
+      if (!/^video\//.test(f.type || "")) return say("这个文件不是视频，请选手机里的录屏 / 视频");
+      if (f.size > 100 * 1024 * 1024) return say("视频太大了（" + Math.round(f.size / 1048576) + " MB，最多 100 MB）。请录短一点，或者用手机自带的「录屏」（比用另一台手机拍小很多）");
+      vid = f; vShow(); say("");
     }
     if (vPick && vIn) {
       vPick.onclick = function () { vIn.click(); };
-      vIn.onchange = function () {
-        var f = vIn.files && vIn.files[0]; vIn.value = "";
-        if (!f) return;
-        if (!/^video\//.test(f.type || "")) return say("这个文件不是视频，请选手机里的录屏 / 视频");
-        if (f.size > 100 * 1024 * 1024) return say("视频太大了（" + Math.round(f.size / 1048576) + " MB，最多 100 MB）。请录短一点，或者用手机自带的「录屏」（比用另一台手机拍小很多）");
-        vid = f; vShow(); say("");
-      };
+      vIn.onchange = function () { var f = vIn.files && vIn.files[0]; vIn.value = ""; takeVid(f); };
     }
     var go = document.getElementById("fb-go");
     go.onclick = function () {
