@@ -914,12 +914,15 @@
     for (var i = 0; i < hs.length; i++) if (hs[i].textContent.indexOf(t) >= 0) return hs[i].closest("section, .card") || hs[i];
     return null;
   }
+  var gdSeq = 0; // 引导卡最近一次点击的编号
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-gd]"); if (!b) return;
-    var t = b.getAttribute("data-gd"), n = 0;
+    var t = b.getAttribute("data-gd"), n = 0, my = ++gdSeq, h = location.hash;
+    function stale() { return my !== gdSeq || location.hash !== h; } // 客户又点了别的引导步骤、或者换了页面：这次的不再点、不再滚
     if (t.indexOf("#/") === 0) { location.hash = t; return; }
     if (t.indexOf("click:") === 0) {
       (function tap() { // 页面还在读数据、按钮还没画出来（借贷页要先读完借款单）：隔 0.3 秒再找，最多等 6 秒，和下面按标题跳的一样
+        if (stale()) return;
         var c = document.querySelector(t.slice(6));
         if (!c) { if (++n < 20) setTimeout(tap, 300); return; }
         c.click();
@@ -931,6 +934,7 @@
       return;
     }
     (function go() {
+      if (stale()) return;
       var el = gdFind(t);
       if (!el) { if (++n < 20) setTimeout(go, 300); return; }
       var top = el.getBoundingClientRect().top + window.scrollY - 70;
