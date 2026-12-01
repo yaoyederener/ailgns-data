@@ -194,7 +194,9 @@
     A.app.innerHTML =
       '<section class="card bn"><h1>🎁 创世域名分红计划</h1><p class="sub">持有创世域名，再加至少 1 枚 AiLGNS 或 1 万枚 LGNS，每天签到。奖池每满 ' + n(GOAL) + ' DAI 分 ' + n(WIN) + ' 份：' + n(WIN_T) + ' 份按票抽（票多中得多），' + n(WIN_W) + ' 份按钱包抽（人人机会一样），发 AiLGNS。</p>' +
       '<div class="bn-cd"><p class="bn-cap">分红奖池现在有</p><div class="bn-big"><b id="bn-pool">…</b><span>DAI</span></div>' +
-      '<div class="bn-bar"><i id="bn-fill"></i></div><p class="bn-meta"><span id="bn-need">读取中…</span><span id="bn-all"></span></p></div>' +
+      '<div class="bn-bar"><i id="bn-fill"></i></div><p class="bn-meta"><span id="bn-need">读取中…</span><span id="bn-all"></span></p>' +
+      /* 站长 2026-12-01：「公布地址，让别人查验」——奖池就是这个钱包在链上的 DAI 余额，谁都能自己去链上核对（这是我们自己的钱包，可以完整显示、能复制） */
+      '<p class="bn-addr"><span class="bn-alab">🔍 奖池钱包（公开，谁都能查）</span><span class="mono bn-pa">' + POOL + '</span><span class="bn-pacts"><button type="button" class="ghost" id="bn-cp">复制地址</button><a href="#/scan/' + POOL + '">看每一笔进出 ›</a><a href="https://browser.anubispace.org/address/' + POOL + '" target="_blank" rel="noopener">官方区块浏览器 ↗</a></span></p></div>' +
       '<p class="bn-me" id="bn-me" hidden></p>' +
       '<button type="button" class="bn-go bn-sign" id="bn-sign">连接钱包签到</button><p class="bn-st" id="bn-st" hidden></p>' +
       '<details class="bn-bind" id="bn-bind"><summary>创世域名和币不在同一个钱包？作保一次，永久有效</summary>' +
@@ -222,6 +224,11 @@
       "<details><summary>什么时候抽？</summary><p>没有固定日期。奖池满 " + n(GOAL) + " DAI 就抽一次，上面的进度条能看到还差多少。</p></details>" +
       "<details><summary>签到了就一定有吗？</summary><p>不一定。每轮一共 " + n(WIN) + " 份：" + n(WIN_T) + " 份按票抽，签到天数越多、创世域名越多，票就越多，越容易中，也可能中好几份；" + n(WIN_W) + " 份按钱包抽，只要这一轮签到过，每个钱包机会一样。票或者钱包不够抽的时候，有几个中几个，那一部分的钱平分。</p></details></section>";
     el("bn-sign").onclick = function () { try { onSign(); } catch (e) { busy = false; say("没签成，稍后再点一次。", true); } };
+    var cp = el("bn-cp"); if (cp) cp.onclick = function () { // 复制奖池地址（钱包内置浏览器不一定支持新接口：退回老办法；都不行就请他长按地址）
+      var done = function () { cp.textContent = "已复制 ✓"; setTimeout(function () { cp.textContent = "复制地址"; }, 1800); };
+      var old = function () { try { var t = document.createElement("textarea"); t.value = POOL; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); var okc = document.execCommand("copy"); t.remove(); if (okc) done(); else cp.textContent = "请长按上面的地址复制"; } catch (e) { cp.textContent = "请长按上面的地址复制"; } };
+      try { navigator.clipboard.writeText(POOL).then(done, old); } catch (e) { old(); }
+    };
     el("bn-b-go").onclick = function () { try { onBind(); } catch (e) { busy = false; sayB("没办成，稍后再点一次。", true); } };
     el("bn-b-save").onclick = function () { try { onSaveMain(); } catch (e) { sayB("没办成，稍后再点一次。", true); } };
     info = null; busy = false;

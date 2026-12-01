@@ -3872,6 +3872,13 @@ button.bn-go:disabled { opacity: .6; cursor: default; }
 .bn-bar i { display: block; height: 100%; width: 2%; border-radius: 99px; background: var(--grad-dot); transition: width .6s ease; }
 .bn-meta { margin: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: var(--muted); }
 .bn-meta span:first-child { color: #3d2f66; font-weight: 600; }
+/* 奖池钱包地址（站长 2026-12-01：公布地址让大家查验） */
+.bn-addr { margin: 12px 0 0; padding-top: 12px; border-top: 1px dashed #d9ccf5; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #5b4a86; }
+.bn-addr .bn-alab { font-weight: 700; }
+.bn-addr .bn-pa { font-size: 13px; color: #3d2f66; word-break: break-all; user-select: all; -webkit-user-select: all; }
+.bn-addr .bn-pacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.bn-addr .bn-pacts .ghost { padding: 4px 12px; font-size: 13px; }
+.bn-addr .bn-pacts a { color: #5a35d6; font-weight: 600; text-decoration: none; }
 .bn-me { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: #f7f3ff; font-size: 14px; color: #3d2f66; }
 .bn-me b { color: #6927db; }
 .bn-go { display: block; text-align: center; padding: 13px 16px; border-radius: 14px; background: var(--grad-dot); color: #fff; font-weight: 700; font-size: 16px; text-decoration: none; }
