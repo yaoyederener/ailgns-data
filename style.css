@@ -6892,9 +6892,9 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
 .adp-pgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 @media (min-width: 680px) { .adp-pgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .adp-pitem { border-radius: 14px; overflow: hidden; border: 1.5px solid #e6ddff; background: #faf8ff; display: flex; flex-direction: column; }
-.adp-pthumb { position: relative; padding: 0; border: 0; background: #14122b; aspect-ratio: 9 / 16; cursor: pointer; overflow: hidden; width: 100%; }
+.adp-pthumb { position: relative; padding: 0; border: 0; background: #f5f1ff; aspect-ratio: 9 / 16; cursor: pointer; overflow: hidden; width: 100%; }
 .adp-pthumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.adp-ptag { position: absolute; left: 6px; bottom: 6px; right: 6px; padding: 3px 6px; border-radius: 8px; background: rgba(14, 12, 34, .8); color: #fde68a; font-size: 11px; font-weight: 700; text-align: center; }
+.adp-ptag { position: absolute; left: 6px; bottom: 6px; right: 6px; padding: 3px 6px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #5b38f5; border: 1px solid rgba(124, 92, 255, .28); box-shadow: 0 3px 10px rgba(91, 56, 245, .14); font-size: 11px; font-weight: 700; text-align: center; backdrop-filter: blur(6px); }
 .adp-pfoot { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 9px; font-size: 12.5px; }
 .adp-pfoot b { color: #2b215a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .adp-pfoot a { flex-shrink: 0; padding: 3px 8px; border-radius: 8px; background: #7c5cff; color: #fff; font-size: 12px; font-weight: 700; text-decoration: none; }
