@@ -8468,6 +8468,8 @@
 "已标「处理中」": "marked “In progress”",
 "已标「无效」": "marked “Invalid”",
 "已放回「待处理」": "moved back to “Pending”",
+"上一张刚收起，下面的挪上来了，请再点一次": "The ticket above just closed and the list moved up. Tap again",
+"这里的工单都处理完了 🎉": "All tickets here are handled 🎉",
 "已取消加急": "Urgent removed",
 "没有本人签名，可能是冒填，请核对": "No signature from the owner of this address; it may have been submitted by someone else, please check",
 "⚠️ 没有本人签名（可能是冒填）·": "⚠️ No owner signature (may be spoofed) ·",

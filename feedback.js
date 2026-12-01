@@ -633,11 +633,51 @@
     g.innerHTML = ids.length ? '<p class="fb-gone-h">刚删除的，10 分钟内能撤销（之后到「回收站」恢复）</p>' + ids.map(goneHtml).join("") : "";
     ids.forEach(wireUndo);
   }
-  function settle(cd, s, back) { // 处理完的这张：原地换成同样大小的一行「✅ #编号 已…」，外框（边距、边框）不变，下面的卡片一张都不挪，等下次整张列表重画再去掉
-    var id = cd.getAttribute("data-id"), h = cd.offsetHeight;
+  /* 站长 2026-12-01：「工单点完之后就消失比较好，现在停留不好」——以前处理完的这张原地换成同样高的一行「✅ #编号 已处理」，
+     卡片长（带截图）的时候就是一大块空白，一直留到下次整张列表重画。现在：点完 0.22 秒收起、拿掉，结果在屏幕下方飘一行，2 秒后自己走。
+     原来留占位是为了防误点（下面的卡片不挪，连点的第二下不会落到下一张的按钮上），这个保护换成：收起前后 0.9 秒内整个列表的按钮、链接都不认点击 */
+  var adShiftAt = 0;
+  function okTip(msg) { // 屏幕下方飘一行，2 秒后自己走；不挡点击（pointer-events: none）；读屏另外用 live() 播报
+    var t = document.getElementById("fb-okt");
+    if (!t) { t = document.createElement("div"); t.id = "fb-okt"; t.className = "fb-okt"; t.setAttribute("aria-hidden", "true"); document.body.appendChild(t); }
+    t.textContent = msg; t.classList.remove("on"); void t.offsetWidth; t.classList.add("on");
+    clearTimeout(okTip.tm); okTip.tm = setTimeout(function () { t.classList.remove("on"); }, 2000);
+  }
+  function shiftGuard(e) { // 装在列表外框上、捕获阶段：比按钮自己的 onclick 先拿到这一下
+    if (!adShiftAt || Date.now() - adShiftAt > 900) return;
+    var b = e.target && e.target.closest ? e.target.closest("button, a") : null;
+    if (!b) return; // 点输入框、空白处照常
+    e.preventDefault(); e.stopPropagation();
+    okTip("上一张刚收起，下面的挪上来了，请再点一次");
+  }
+  function segBump(s, d) { // 上面「待处理 12」这类数字跟着改，不用等 20 秒刷新
+    var b = document.querySelector('#fb-seg button[data-s="' + s + '"]'), m = b && b.textContent.match(/^(.*?)\s(\d+)$/);
+    if (m) b.textContent = m[1] + " " + Math.max(0, Number(m[2]) + d);
+  }
+  function settle(cd, s, back) { // 处理完的这张：收起、拿掉（见上面站长 2026-12-01）
+    var id = cd.getAttribute("data-id"), from = cd.getAttribute("data-st"), box = cd.parentNode, hadFocus = cd.contains(document.activeElement);
     var what = back ? "已恢复（放回「" + (ST[s] || ST["new"])[0] + "」）" : s === "done" ? "已处理" : s === "doing" ? "已标「处理中」" : s === "skip" ? "已标「无效」" : s === "new" ? "已放回「待处理」" : "已改好";
-    cd.style.boxSizing = "border-box"; cd.style.height = h + "px"; cd.style.overflow = "hidden";
-    cd.classList.add("fb-settled"); cd.innerHTML = '<p class="fb-settled-t">✅ #' + esc(id) + " " + what + "</p>";
+    okTip("✅ #" + id + " " + what); live("#" + id + " " + what);
+    if (!box) return; // 等回复的时候列表已经整张重画过（20 秒刷新、换栏）：新画的列表按后台的最新状态，这里不再收起、不再改数字
+    if (!back && from === s) { cd.classList.remove("fb-flash"); void cd.offsetWidth; cd.classList.add("fb-flash"); return; } // 状态没变（「已解决」栏里再回一次、「处理中」栏里再标处理中）：这张还属于这一栏，留着闪一下，不收起（收了 20 秒刷新又冒出来）；不滚动，免得按钮挪到手指下面
+    if (box && !box._fbShift) { box._fbShift = 1; box.addEventListener("click", shiftGuard, true); }
+    if (from) { segBump(from, -1); if (ST[s]) segBump(s, 1); }
+    adShiftAt = Date.now();
+    cd.classList.add("fb-settled"); // 铃铛找最紧急的、编号搜索闪一下（都用 :not(.fb-settled)）从这一刻起不再认它
+    var over = false, gone = function () {
+      if (over) return; over = true;
+      adShiftAt = Date.now(); // 挪完以后再算 0.9 秒
+      if (!cd.parentNode) return; // 收起的时候列表已经整张重画过了
+      if (!box.querySelector(".fb-tk:not(.fb-settled)") && !box.querySelector(".fb-alldone")) cd.insertAdjacentHTML("beforebegin", '<p class="muted fb-alldone">这里的工单都处理完了 🎉</p>'); // 最后两张几乎同时处理完：只写一句
+      cd.remove();
+      if (hadFocus && focusLost()) { var nx = box.querySelector(".fb-tk:not(.fb-settled)"); if (nx) { nx.setAttribute("tabindex", "-1"); try { nx.focus({ preventScroll: true }); } catch (e) {} } } // 键盘操作的：焦点放到挪上来的下一张（不放到按钮上，免得回车连按点到它）
+    };
+    var h = cd.offsetHeight, still = false;
+    try { still = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+    if (!h || still) return gone();
+    cd.style.boxSizing = "border-box"; cd.style.height = h + "px"; cd.classList.add("fb-closing"); void cd.offsetHeight; cd.classList.add("fb-shut");
+    cd.addEventListener("transitionend", function (e) { if (e.target === cd && e.propertyName === "height") gone(); });
+    setTimeout(gone, 400); // 页面在后台、老 WebView 不一定发 transitionend
   }
   function paintTools(toggle, n) {
     var sw = document.getElementById("fb-only"); if (!sw) return;
