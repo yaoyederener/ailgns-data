@@ -788,7 +788,7 @@
     _tradeOff: ["📊", "交易所盘口", "订单簿 + K 线 + 一键买卖，撮合在链上合约里完成", [["买入", "sel:.tr-form"], ["看盘口", "sel:.tr-book"], ["我的委托", "sel:.tr-mine"], ["回普通版", "#/otc"]]],
     names: ["🌐", ".ailgns 域名", "注册一个属于你的名字，可以设为主号、转赠、挂单卖", [["注册新域名", ".ailgns 域名"], ["查我的域名", "查询域名"], ["买别人的域名", "域名市场"], ["卖我的域名", "click:#nm-sellgo"]]],
     oracle: ["🔮", "每日预言家", "猜今晚揭晓价，猜中平分大奖", [["看奖池", "sel:.or-pool"], ["怎么玩", "sel:.or-how"], ["提交我的预言", "✍️ 预测"], ["开通获奖通知", "揭晓通知"]]],
-    lend: ["🤝", "借贷", "押 AiLGNS 借 DAI，或者出借 DAI 赚利息，合约托管", [["我要借 DAI", "押 AiLGNS 借 DAI"], ["我要出借 DAI", "想借 DAI 的人"], ["正在借的单", "借款中"], ["怎么还款", "还款怎么操作"]]],
+    lend: ["🤝", "借贷", "押 AiLGNS 借 DAI，或者出借 DAI 赚利息，合约托管", [["我要借 DAI", "click:[data-goform=borrow]"], ["我要出借 DAI", "click:[data-goform=lend]"], ["正在借的单", "借款中"], ["怎么还款", "还款怎么操作"]]], /* 站长 2026-12-01：「点击我要出借 DAI，没有跳到挂单的界面」——以前跳到「想借 DAI 的人」列表；现在和 OTC「我要挂单」一样替客户点按钮：表单切到出借、滚出来 */
     member: ["👑", "会员", "开通会员享受更多权益，三步完成", [["填开通地址", "第 1 步"], ["选付款方式", "选择付款方式"], ["付款开通", "付款开通"]]],
     rank: ["🏆", "荣耀榜", "OTC 成交大户排行，名字永久留名", [["看排行", "sel:#app .card"], ["名人堂", "名人堂"], ["段位规则", "段位规则"]]],
     feedback: ["📮", "问题反馈", "遇到问题提交工单，客服处理后回复你", [["提交问题", "问题反馈"], ["查看处理进度", "我的反馈进度"]]],
@@ -919,11 +919,15 @@
     var t = b.getAttribute("data-gd"), n = 0;
     if (t.indexOf("#/") === 0) { location.hash = t; return; }
     if (t.indexOf("click:") === 0) {
-      var c = document.querySelector(t.slice(6)); if (!c) return;
-      c.click();
-      // 点完把那一块滚到眼前（扫单买/卖切换后客户要能马上看到进度条和按钮）
-      // 目标按钮是隐藏的（比如 .otc-acts 里的「挂单」，它自己的 onclick 会把表单滚出来）就别再滚，否则会滚回页顶盖掉它（站长 2026-11-09：「我要挂单」点了不动）
-      if (c.offsetParent) setTimeout(function () { var box = c.closest("section, .card") || c; window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" }); }, 60);
+      (function tap() { // 页面还在读数据、按钮还没画出来（借贷页要先读完借款单）：隔 0.3 秒再找，最多等 6 秒，和下面按标题跳的一样
+        var c = document.querySelector(t.slice(6));
+        if (!c) { if (++n < 20) setTimeout(tap, 300); return; }
+        c.click();
+        // 点完把那一块滚到眼前（扫单买/卖切换后客户要能马上看到进度条和按钮）
+        // 目标按钮是隐藏的（比如 .otc-acts 里的「挂单」，它自己的 onclick 会把表单滚出来）就别再滚，否则会滚回页顶盖掉它（站长 2026-11-09：「我要挂单」点了不动）
+        // 带 data-goform 的按钮（OTC「挂单」、借贷「想借 DAI / 想出借」）自己会把表单滚出来，看得见也别再滚（站长 2026-12-01：借贷「我要出借 DAI」点了没跳到挂单）
+        if (c.offsetParent && !c.hasAttribute("data-goform")) setTimeout(function () { var box = c.closest("section, .card") || c; window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" }); }, 60);
+      })();
       return;
     }
     (function go() {
