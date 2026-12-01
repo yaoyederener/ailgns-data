@@ -1,0 +1,291 @@
+{
+  "version": 1,
+  "_说明": "每日开源小游戏的唯一配置。改动都走提交，提交记录就是审计记录。生产发布默认关闭：environments.production.enabled 必须由站长亲自改成 true 并填 confirmed_by，见 docs/开源小游戏/启用说明.md",
+  "schedule": {
+    "timezone": "America/Vancouver",
+    "local_time": "09:17",
+    "window_minutes": 180,
+    "mode": "dry-run",
+    "_mode说明": "定时任务跑什么：dry-run 只选款验收不发布；preview 发到预览站；production 发到正式站（还要 environments.production.enabled=true）"
+  },
+  "environments": {
+    "preview": {
+      "enabled": true,
+      "main_branch": "sig-preview",
+      "games_branch": "arcade-games-preview",
+      "main_origin": "https://sig-preview.ailgns-data.pages.dev",
+      "games_origin": "https://arcade-games-preview.ailgns-arcade.pages.dev"
+    },
+    "production": {
+      "enabled": false,
+      "confirmed_by": null,
+      "confirmed_at": null,
+      "main_branch": "main",
+      "games_branch": "arcade-games",
+      "main_origin": "https://ailgns.dev",
+      "games_origin": "https://ailgns-arcade.pages.dev"
+    }
+  },
+  "daily_cap": 1,
+  "selection": {
+    "shortlist": 4,
+    "weights": {
+      "heat": 0.4,
+      "playability": 0.25,
+      "startup": 0.2,
+      "novelty": 0.15
+    },
+    "min_stars": 30,
+    "max_inactive_days": 540,
+    "recent_days": 7,
+    "genre_cooldown_days": 30,
+    "sources": {
+      "github": {
+        "enabled": true,
+        "queries": [
+          "topic:js13k license:mit stars:>10 archived:false fork:false",
+          "topic:html5-game license:mit stars:>30 archived:false fork:false",
+          "topic:html5-game license:apache-2.0 stars:>30 archived:false fork:false",
+          "topic:browser-game license:mit stars:>30 archived:false fork:false",
+          "topic:puzzle-game language:JavaScript license:mit stars:>30 archived:false fork:false",
+          "topic:mobile-game topic:javascript license:mit stars:>30 archived:false fork:false",
+          "topic:canvas-game license:mit stars:>30 archived:false fork:false"
+        ],
+        "per_query": 20
+      },
+      "codeberg": {
+        "enabled": true,
+        "queries": [
+          "html5-game",
+          "browser-game"
+        ],
+        "per_query": 15
+      },
+      "itch": {
+        "enabled": true,
+        "pages": [
+          "https://itch.io/games/html5/tag-open-source"
+        ],
+        "max_games": 12
+      }
+    },
+    "rejected_ttl_days": 30
+  },
+  "license": {
+    "allowed_code": [
+      "MIT",
+      "Apache-2.0",
+      "BSD-2-Clause",
+      "BSD-3-Clause",
+      "ISC",
+      "Zlib",
+      "Unlicense",
+      "CC0-1.0",
+      "0BSD"
+    ],
+    "allowed_assets": [
+      "CC0-1.0",
+      "CC-BY-4.0",
+      "CC-BY-3.0",
+      "CC-BY-2.0",
+      "MIT",
+      "Apache-2.0",
+      "OFL-1.1",
+      "Unlicense",
+      "BSD-3-Clause",
+      "BSD-2-Clause",
+      "ISC",
+      "Zlib",
+      "0BSD"
+    ],
+    "deny_text": [
+      "non-?commercial",
+      "\\bNC\\b",
+      "-NC-",
+      "no-?derivatives",
+      "\\bND\\b",
+      "all rights reserved",
+      "personal use only",
+      "not for commercial",
+      "educational purposes only",
+      "for education only",
+      "no commercial",
+      "without permission",
+      "ripped from",
+      "taken from the original game",
+      "sprites? (from|by) (nintendo|sega|capcom|konami|namco)"
+    ],
+    "ip_denylist": [
+      "mario",
+      "zelda",
+      "pokemon",
+      "pok[eé]mon",
+      "pikachu",
+      "pac-?man",
+      "ms\\.? pac",
+      "tetris",
+      "flappy ?bird",
+      "angry ?birds",
+      "candy ?crush",
+      "minecraft",
+      "among ?us",
+      "sonic",
+      "mega ?man",
+      "street ?fighter",
+      "doom",
+      "wordle",
+      "five nights",
+      "geometry ?dash",
+      "subway ?surf",
+      "cut the rope",
+      "fruit ?ninja",
+      "temple ?run",
+      "clash of clans",
+      "pubg",
+      "fortnite",
+      "genshin",
+      "harry potter",
+      "star wars",
+      "marvel",
+      "disney",
+      "pixar",
+      "zuma",
+      "bejeweled",
+      "plants vs\\.? zombies",
+      "donkey kong",
+      "kirby",
+      "contra",
+      "galaga",
+      "space invaders",
+      "arkanoid",
+      "bomberman",
+      "mcdonald|麦当劳|麦麦",
+      "\\bkfc\\b|肯德基",
+      "starbucks|星巴克",
+      "coca-?cola|可口可乐",
+      "pepsi|百事",
+      "\\bnike\\b|adidas|lego|乐高",
+      "hello ?kitty|sanrio|三丽鸥",
+      "doraemon|哆啦a梦|naruto|火影|one piece|海贼王|dragon ?ball|龙珠",
+      "honkai|崩坏|王者荣耀|和平精英|原神|阴阳师|蛋仔派对|开心消消乐|植物大战僵尸|愤怒的小鸟",
+      "pok[eé]mon go|nintendo|任天堂|sega|世嘉|capcom|konami|bandai|tencent|腾讯|netease|网易|miHoYo|米哈游"
+    ],
+    "_ip说明": "商业 IP / 商标名单是启发式的，只能挡住常见的；不能代替法务审核。名单随时可加，改了就生效。"
+  },
+  "limits": {
+    "max_total_bytes": 8388608,
+    "max_file_bytes": 3145728,
+    "max_files": 400,
+    "max_startup_ms_mobile": 6000,
+    "allowed_ext": [
+      "html",
+      "htm",
+      "js",
+      "mjs",
+      "css",
+      "json",
+      "png",
+      "jpg",
+      "jpeg",
+      "gif",
+      "webp",
+      "svg",
+      "ico",
+      "mp3",
+      "ogg",
+      "wav",
+      "m4a",
+      "woff",
+      "woff2",
+      "ttf",
+      "otf",
+      "txt",
+      "md",
+      "xml",
+      "atlas",
+      "tmx",
+      "tsx",
+      "csv",
+      "bin"
+    ]
+  },
+  "scan": {
+    "tracker_domains": [
+      "google-analytics.com",
+      "googletagmanager.com",
+      "doubleclick.net",
+      "googlesyndication.com",
+      "facebook.net",
+      "facebook.com/tr",
+      "connect.facebook",
+      "hotjar.com",
+      "mixpanel.com",
+      "segment.io",
+      "segment.com",
+      "amplitude.com",
+      "sentry.io",
+      "clarity.ms",
+      "yandex.ru/metrika",
+      "mc.yandex",
+      "baidu.com/hm",
+      "hm.baidu.com",
+      "cnzz.com",
+      "umeng.com",
+      "plausible.io",
+      "matomo",
+      "adsbygoogle",
+      "cloudflareinsights.com",
+      "unity3d.com/analytics",
+      "gamedistribution.com",
+      "crazygames.com",
+      "poki.com",
+      "kongregate.com",
+      "newgrounds.io",
+      "coolmathgames",
+      "applixir",
+      "adinplay"
+    ],
+    "wallet_patterns": [
+      "window\\.ethereum",
+      "\\bethereum\\.request",
+      "web3\\.js",
+      "new Web3\\(",
+      "eth_requestAccounts",
+      "eth_sendTransaction",
+      "wallet_",
+      "window\\.solana",
+      "tronWeb",
+      "walletconnect",
+      "metamask",
+      "ethers\\.providers",
+      "\\bweb3modal"
+    ],
+    "navigation_patterns": [
+      "top\\.location",
+      "window\\.top\\b",
+      "parent\\.location",
+      "location\\.(href|replace|assign)\\s*=\\s*['\"`]https?:",
+      "window\\.open\\s*\\("
+    ],
+    "ad_patterns": [
+      "name=[\"']monetization",
+      "document\\.monetization",
+      "adsbygoogle",
+      "coinhive|cryptonight|miner\\.start",
+      "rewarded ?ad|show(Rewarded|Interstitial)?Ad\\(",
+      "interstitial",
+      "ilp\\.uphold|\\$ilp\\."
+    ]
+  },
+  "paths": {
+    "main_write_allow": [
+      "arcade/"
+    ],
+    "games_write_allow": [
+      "g/",
+      "_headers",
+      "index.html",
+      "robots.txt"
+    ]
+  }
+}

@@ -21,6 +21,15 @@
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
 
+# 🎮 每日开源小游戏（/arcade/，站内入口：更多 → 销毁乐园）：页面是纯静态；游戏本体在另一个独立域名里，用受限 iframe 嵌入。
+#   这里只放行游戏域名做 frame-src；游戏域名自己的响应头在发布器里生成（tools/arcade/site.mjs），禁止它联网 / 弹窗 / 跳转。
+#   换游戏域名时：改这一行的 frame-src + arcade/config.json 里的 games_origin（发布器发布前会核对两边一致）。
+/arcade/*
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com; frame-src https://ailgns-arcade.pages.dev https://*.ailgns-arcade.pages.dev; object-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate
+
 # Service Worker 不能长期缓存（改了要马上生效），覆盖上面 *.js 的一年缓存
 /sw.js
   ! Cache-Control

@@ -15,3 +15,12 @@ data.juzhang.org 的源码：资金流向、钱包快查、团队与等级。
 - 测试：`contracts/test/test_escrow.py`（py-evm 本地链，36 项）
 - 开源核对：`contracts/VERIFY.md`（编译参数、标准输入、链上字节码一致性）
 - 已部署：Anubis 链 `0x4e730be6d46be71223ded5a32dc45799f6d4bc15`（部署页 `#/otc/deploy` 保留备用）
+
+## 每日开源小游戏（arcade/ + tools/arcade/）
+
+「☰ 更多 → 销毁乐园 → 🎮 每日开源小游戏」（`/arcade/`）：每个温哥华自然日最多自动上线 1 款授权清楚的开源静态小游戏。游戏托管在独立域名，用受限 iframe 嵌入；选款 → 授权 → 扫描 → 手机浏览器验收 → 发布 → 上线后检查 → 失败自动回滚，全部自动。
+
+- 配置：`arcade/config.json`；紧急开关：`arcade/control.json`；发布清单：`arcade/manifest.json`
+- 定时任务：`.github/workflows/arcade-daily.yml`；手动开关：`.github/workflows/arcade-control.yml`
+- 说明书：`docs/开源小游戏/运行手册.md`、启用生产步骤：`docs/开源小游戏/启用说明.md`、预览验收：`docs/开源小游戏/预览验收报告.md`
+- **生产发布默认关闭**，需要站长在 `arcade/config.json` 里亲自确认启用

@@ -1,0 +1,6 @@
+{
+  "_说明": "紧急开关。paused=true：所有自动发布立刻停（选款、发布都不跑，已上线的不动）。delisted：单款下架，页面变成「已下架」并从列表消失。改这个文件就生效，也可以在 GitHub Actions 里手动跑「开源小游戏 · 开关」。",
+  "paused": false,
+  "paused_reason": null,
+  "delisted": {}
+}

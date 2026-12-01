@@ -1,0 +1,194 @@
+name: 每日开源小游戏
+# 站内唯一入口：更多 → 销毁乐园 → 每日开源小游戏（/arcade/）。每天（温哥华自然日）最多上线 1 款，全自动，不通知用户。
+# 说明书：docs/开源小游戏/运行手册.md；启用生产发布的步骤：docs/开源小游戏/启用说明.md
+#
+# 触发：每小时 :17 触发一次，gate 脚本按「温哥华当地时间 + arcade/config.json 里的 schedule.local_time」判断是不是该跑（自动处理夏令时；配置时间之后 3 小时窗口内没跑成会补跑；当天已发过就不再跑）。
+#   改每天几点跑：只改 arcade/config.json 的 schedule.local_time，不用改这里。
+# 模式：schedule.mode = dry-run（只选款 + 验收，不发布，默认）/ preview（发到预览站）/ production（发到正式站，还需 production.enabled=true 且 confirmed_by 非空）。
+# 权限分层：gate/evaluate 两个任务没有任何仓库权限、没有密钥；只有 publish / live-check 能写，而且只写 arcade/ 和游戏分支（发布器里有路径白名单）。
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "模式（留空用 config.json 里的 schedule.mode）"
+        type: choice
+        options: ["", dry-run, preview, production]
+        default: ""
+      force:
+        description: "忽略时间窗口，立刻跑一次（当天名额用完了照样不会重复发布）"
+        type: boolean
+        default: false
+concurrency:
+  group: arcade-daily
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  gate:
+    # 全局暂停开关之一：仓库变量 ARCADE_PAUSED=true（Settings → Variables），不用改代码
+    if: ${{ vars.ARCADE_PAUSED != 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      run: ${{ steps.g.outputs.run }}
+      mode: ${{ steps.g.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - id: g
+        run: node tools/arcade/run.mjs gate --write-manifest ${{ inputs.mode && format('--env {0}', inputs.mode) || '' }} ${{ inputs.force && '--force' || '' }}
+      - name: 打包验收程序（给下一个没有仓库权限的任务用）
+        if: steps.g.outputs.run == 'true'
+        run: tar -czf "$RUNNER_TEMP/arcade-tools.tgz" tools/arcade arcade/config.json arcade/manifest.json arcade/control.json
+      - uses: actions/upload-artifact@v4
+        if: steps.g.outputs.run == 'true'
+        with:
+          name: arcade-tools
+          path: ${{ runner.temp }}/arcade-tools.tgz
+          retention-days: 3
+
+  evaluate:
+    # 选款 + 拉第三方源码 + 授权 + 静态扫描 + 浏览器验收。第三方代码只在浏览器沙箱里当网页打开：
+    #   没有 GITHUB_TOKEN 权限（permissions: {}）、没有任何密钥、不检出仓库；出站请求在浏览器层全部拦截并记录。
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions: {}
+    outputs:
+      chosen: ${{ steps.ev.outputs.chosen }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: arcade-tools
+      - run: tar -xzf arcade-tools.tgz
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 装无头浏览器
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: 恢复「近期拒绝过」记录（避免天天重复验收同一批不合格项目）
+        uses: actions/cache@v4
+        with:
+          path: arcade-out/state.json
+          key: arcade-state-${{ github.run_id }}
+          restore-keys: arcade-state-
+      - name: 选款
+        # GITHUB_TOKEN 在这里只用来提高公开接口的限流额度（权限为空，读不到私有仓库）
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/arcade/run.mjs select --out arcade-out
+      - name: 验收
+        id: ev
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/arcade/run.mjs evaluate --out arcade-out
+      - name: 当天报告
+        if: always()
+        run: |
+          [ -f arcade-out/summary.json ] && node -e '
+            const s=require("./arcade-out/summary.json");
+            const L=["## 每日开源小游戏 · "+s.date,"","采样 "+s.found+" 个，初筛后 "+s.pool+" 个。","","| 候选 | 结果 | 卡在哪一步 / 原因 |","|---|---|---|"];
+            for(const e of s.evaluated) L.push("| "+e.id+" | "+(e.accepted?"✅ 通过":"❌ 拦截")+" | "+(e.accepted?"手机启动 "+e.startup_ms+" ms":e.stage+"：" + String(e.reasons.join("；")).replace(/\|/g,"/").slice(0,200))+" |");
+            L.push("", s.chosen?"**选中：**"+s.chosen.slug+"（综合分 "+s.chosen.score+"）\n\n"+s.chosen.reason:"**今天没有合格候选，跳过，不上线凑数。**");
+            require("fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY,L.join("\n")+"\n")' || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arcade-out
+          path: |
+            arcade-out/bundle
+            arcade-out/summary.json
+            arcade-out/candidates.json
+            arcade-out/shots
+            arcade-out/state.json
+          retention-days: 14
+          if-no-files-found: ignore
+
+  publish:
+    # 唯一能写仓库的任务。只接收验收过的静态产物 + 结构化清单；先校验（哈希、体积、类型、外链、授权字段），再写。
+    needs: [gate, evaluate]
+    if: needs.evaluate.outputs.chosen != '' && needs.gate.outputs.mode != 'dry-run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 想要「生产发布前需要人点批准」可以在 Settings → Environments 给 arcade-publish 加 required reviewers；站长要求启用后免逐款批准，所以默认不加
+    environment: arcade-publish
+    permissions:
+      contents: write
+    outputs:
+      published: ${{ steps.pub.outputs.published }}
+      slug: ${{ steps.pub.outputs.slug }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: arcade-out
+          path: arcade-out
+      - name: 发布
+        id: pub
+        env:
+          MODE: ${{ needs.gate.outputs.mode }}
+        run: |
+          # 游戏文件推到游戏分支，等游戏域名能打开后，再把页面和清单推到主站分支
+          node tools/arcade/run.mjs publish --out arcade-out --env "$MODE" --target git --wait-games 600
+
+  live-check:
+    # 上线后检查 + 失败自动回滚这一款（旧游戏不动）。GITHUB_TOKEN 推送不会触发 after-deploy.yml，所以主站体检在这里自己跑一遍。
+    needs: [gate, publish]
+    if: needs.publish.outputs.published == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: arcade-out
+          path: arcade-out
+      - name: 装无头浏览器
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1.49.1
+          npx playwright install --with-deps chromium
+      - name: 上线后检查游戏入口和页面
+        id: pc
+        env:
+          MODE: ${{ needs.gate.outputs.mode }}
+        run: |
+          set +e
+          node tools/arcade/run.mjs postcheck --out arcade-out --env "$MODE" --wait-main 600
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+      - name: 主站原功能体检（复用 tools/healthcheck.mjs）
+        id: hc
+        if: steps.pc.outputs.rc == '0'
+        env:
+          MODE: ${{ needs.gate.outputs.mode }}
+        run: |
+          set +e
+          if [ "$MODE" = production ]; then BASE=https://ailgns.dev; else BASE=https://sig-preview.ailgns-data.pages.dev; fi
+          BASE=$BASE TAG="开源小游戏上线后" node tools/healthcheck.mjs
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+      - name: 不通过 → 回滚这一款（只回滚这一条，旧游戏保留）
+        if: steps.pc.outputs.rc != '0' || steps.hc.outputs.rc == '3'
+        env:
+          MODE: ${{ needs.gate.outputs.mode }}
+          SLUG: ${{ needs.publish.outputs.slug }}
+        run: |
+          node tools/arcade/run.mjs rollback --env "$MODE" --target git --slug "$SLUG" --reason "上线后检查不通过（postcheck=${{ steps.pc.outputs.rc }} healthcheck=${{ steps.hc.outputs.rc }}）"
+          echo "::error title=已自动回滚::$SLUG 上线后检查不通过，已从列表撤下，其它游戏不受影响。"
+          exit 1

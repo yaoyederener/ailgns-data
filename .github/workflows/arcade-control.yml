@@ -1,0 +1,62 @@
+name: 开源小游戏 · 开关
+# 手动开关（Actions → 开源小游戏 · 开关 → Run workflow）。只改 arcade/ 目录和游戏分支，不碰主站其它文件。
+#   pause     暂停全部自动发布（已上线的不动；选款、发布都立刻停）
+#   resume    恢复
+#   delist    单款下架：页面变「已下架」、从列表消失、游戏文件从游戏域名删除（旧版其它游戏不动）
+#   relist    取消下架标记（不会自动重新发布文件；要重新上线就等它重新被选中，或手动重跑）
+# 另一个不用改代码的全局暂停：仓库变量 ARCADE_PAUSED=true（Settings → Secrets and variables → Actions → Variables）。
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 要做什么
+        type: choice
+        options: [pause, resume, delist, relist]
+        required: true
+      env:
+        description: 哪个环境
+        type: choice
+        options: [preview, production]
+        default: preview
+      slug:
+        description: 游戏代号（delist / relist 必填，例：spacepi-js13k）
+        required: false
+      reason:
+        description: 原因（写进记录）
+        required: false
+        default: 手动操作
+concurrency:
+  group: arcade-daily
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 执行
+        env:
+          ACTION: ${{ inputs.action }}
+          ENVN: ${{ inputs.env }}
+          SLUG: ${{ inputs.slug }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          set -e
+          case "$ACTION" in
+            delist)
+              [ -n "$SLUG" ] || { echo "delist 需要填 slug"; exit 1; }
+              node tools/arcade/run.mjs rollback --env "$ENVN" --target git --kind delisted --slug "$SLUG" --reason "$REASON" ;;
+            pause|resume|relist)
+              BR=$(node -e 'const c=require("./arcade/config.json");console.log(c.environments[process.argv[1]].main_branch)' "$ENVN")
+              git fetch -q origin "$BR"; git checkout -q -B "ctl-$BR" FETCH_HEAD
+              git checkout -q "$GITHUB_SHA" -- tools/arcade 2>/dev/null || true
+              node tools/arcade/run.mjs control "$ACTION" ${SLUG:+--slug "$SLUG"} --reason "$REASON"
+              git add arcade/control.json
+              git -c user.name=ailgns-arcade-bot -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -q -m "开源小游戏开关：$ACTION $SLUG（$REASON）"
+              git push -q origin "HEAD:$BR" ;;
+          esac

@@ -51,6 +51,8 @@
     if (!any) return; // 还没有数据就保持默认顺序
     GAME_GROUP[2].sort(function (a, b) { return (PIN[b[0]] || 0) - (PIN[a[0]] || 0) || (counts[b[0].slice(2)] || 0) - (counts[a[0].slice(2)] || 0); }); // 置顶的几个（站长调研的游戏，按 PIN 从大到小）在前，其余多的在前，相同的保持原顺序
   }
+  // 🎮 每日开源小游戏（/arcade/）：至少上线了一款才在「销毁乐园」里出现入口（arcade/live.json 由发布器生成；读不到就不显示）
+  try { fetch("/arcade/live.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.n > 0 && GAME_GROUP && !GAME_GROUP[2].some(function (it) { return it[0] === "/arcade/"; })) GAME_GROUP[2].push(["/arcade/", "🎮 开源小游戏（每日一款）", "grid"]); }).catch(function () {}); } catch (e) {}
   try { fetch("/api/games-top").then(function (r) { return r.json(); }).then(function (j) { if (j && j.counts) sortGames(j.counts); }).catch(function () {}); } catch (e) {}
   function svg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[k] + "</svg>"; }
   // 站长 2026-11-19：菜单里的线条图标和名字前面的彩色表情都嫌丑，整个菜单改成纯文字。想换回带图标的，把 PLAIN 改成 false 就行（图标和表情都还在上面的清单里）

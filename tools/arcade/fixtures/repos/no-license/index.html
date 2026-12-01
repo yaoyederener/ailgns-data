@@ -1,0 +1,16 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Tap Dots</title>
+<style>html,body{margin:0;height:100%;background:#1b1740;color:#fff;font:16px system-ui;touch-action:none;overflow:hidden}#hud{position:fixed;top:8px;left:12px}button{font:18px system-ui;padding:12px 22px;border-radius:12px;border:0;background:#7027d9;color:#fff}#ov{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;background:#1b1740e6}canvas{display:block}</style></head>
+<body><div id="hud">得分 <span id="s">0</span></div><canvas id="c"></canvas>
+<div id="ov"><div>点圆点得分，30 秒内越多越好</div><button id="start">Start</button></div>
+<script>
+var c=document.getElementById('c'),g=c.getContext('2d'),s=0,t=0,dots=[],run=false,hue=260;
+function fit(){c.width=innerWidth;c.height=innerHeight}fit();addEventListener('resize',fit);
+function spawn(){dots.push({x:40+Math.random()*(c.width-80),y:80+Math.random()*(c.height-160),r:26,life:90})}
+function draw(){g.fillStyle='hsl('+hue+',45%,14%)';g.fillRect(0,0,c.width,c.height);dots.forEach(function(d){g.beginPath();g.fillStyle='hsl('+(hue+60)+',80%,60%)';g.arc(d.x,d.y,d.r,0,7);g.fill();d.life--});dots=dots.filter(function(d){return d.life>0});if(run&&Math.random()<.05)spawn();requestAnimationFrame(draw)}
+function hit(x,y){if(!run)return;for(var i=0;i<dots.length;i++){var d=dots[i];if(Math.hypot(d.x-x,d.y-y)<d.r+14){dots.splice(i,1);s++;document.getElementById('s').textContent=s;return}}}
+c.addEventListener('pointerdown',function(e){hit(e.clientX,e.clientY)});
+var sx=0,sy=0;c.addEventListener('pointerdown',function(e){sx=e.clientX;sy=e.clientY});c.addEventListener('pointerup',function(e){if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>40){hue=(hue+40)%360}});
+document.getElementById('start').onclick=function(){run=true;s=0;document.getElementById('s').textContent=0;dots=[];spawn();spawn();spawn();document.getElementById('ov').style.display='none';setTimeout(function(){run=false;var o=document.getElementById('ov');o.style.display='flex';o.innerHTML='<div>时间到！得分 '+s+'</div><button id="again">Play again</button>';document.getElementById('again').onclick=document.getElementById('start').onclick||function(){location.reload()}},30000)};
+document.getElementById('start').addEventListener('click',function(){});
+draw();
+</script></body></html>

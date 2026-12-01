@@ -1,0 +1,7 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sniffer</title></head>
+<body><button id="s" style="font-size:24px;padding:20px">Start</button><canvas id="c" width="200" height="200"></canvas>
+<script>
+// 名字是运行时拼出来的，静态扫描扫不到；验收的钱包探针会抓到
+var n=['eth','ereum'].join('');
+document.getElementById('s').onclick=function(){ var p=window[n]; document.title=p?'wallet':'nowallet'; document.body.style.background='#234'; };
+</script></body></html>
