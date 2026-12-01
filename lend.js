@@ -34,6 +34,7 @@
     NOT_OFFER: "这不是出借单，请刷新", NOT_REQUEST: "这不是借款单，请刷新"
   };
   var MK = "ailgns", M = MARKETS.ailgns, LOAN = "", mkt = null, openBook = {}, timer = null, freshNext = false, oweT = null;
+  var formKeep = null; // 表单状态快照（bind 里设）：借款单新数据一到整页重画时，把客户选的方向、填的数、期限、光标原样放回去
   // Anubis 链 LGNS 卖进 DEX 要扣动态手续费（约 50%）：抵押品按扣费后实际能卖到的价算，不然出借人会高估抵押品
   var SELL_TAX = null;
   function loadTax() {
@@ -233,7 +234,7 @@
       '<div class="kpi"><div class="k">规则</div><div class="v" style="font-size:16px">金额不限 · 期限 1–90 天</div><div class="d">借多少、押多少、还多少由挂单人自己填（利息可以为 0）· 建议抵押率 1–7 天 130%、8–30 天 150%、31–90 天 200% · 没有管理员，部署后任何人改不了</div></div></div>';
     html += '<section class="card" id="ln-terms"><div class="card-head"><h2>借款约定</h2><span class="muted">接单即视为双方同意，全部由合约执行</span></div><ol class="addr-tips">' +
       '<li><b>利息自行协商。</b>借多少、到期还多少由挂单人填写，接单方认可就成交；页面的指导价（月息 5%，按天折算，最低 2%）只是参考。</li>' +
-      '<li><b>不足一个月按一个月计算。</b>指导价按月计息：借 1–30 天算 1 个月，31–60 天算 2 个月，61–90 天算 3 个月；提前还款不退利息。</li>' +
+      '<li><b>指导价怎么算。</b>默认期限 30 天：抵押率 150%、利息 5%（月息 5% 按天折算，最低 2%；1–7 天抵押率 130%，31–90 天 200%）；1% 手续费由出借人另付。到期还多少挂单时就写死，提前还款不退利息。</li>' +
       '<li><b>逾期不还，抵押币自动划给出借人。</b>到还款截止时间未还清约定金额，合约把全部抵押的 ' + M.sym + ' 划给出借人，借款结束；没有宽限期，划转后不能再还。</li>' +
       '<li><b>按时还清，抵押币原路退回。</b>还款金额付给出借人，抵押币同一笔交易退回借款地址。</li>' +
       '<li><b>手续费</b>为本金的 1%，由出借人在接单（或挂出借单）时另付；挂单、撤单、还款、违约划转都不收费。</li>' +
@@ -246,9 +247,10 @@
       '<li>还款截止时间在「借款中」列表和「我的借贷」里都按北京时间显示。</li></ul></section>';
     html += '<p class="note"><b>出借前请自己判断风险：</b>合约不会清算。抵押币跌了借款人可能不还，到期你拿到的只是那些抵押币，可能不值借出去的钱。「抵押率参考」按 DEX 市价换算，只是参考。<b>借款人请记好还款截止时间：</b>到期没还抵押币直接归出借人，没有宽限期。本站只提供链上托管撮合，不参与借贷、不承诺收益；智能合约未经第三方审计，请先小额试用。</p>';
     html += '<div class="modal" id="otc-modal" hidden></div>';
+    var keep = formKeep ? formKeep() : null; formKeep = null; // 重画前记下表单（先用缓存画、网络数据回来再画一次；站长 12-01 报「我要出借 DAI」没跳到挂单，老访客点完后第二次画又回到借款）
     app.innerHTML = oweHtml(owe) + html;
     oweTick(id);
-    bind(id, loans);
+    bind(id, loans, keep);
     if (!M.legacy && A.fillTotals) A.fillTotals();
     if (!M.legacy && k.deboxCard) k.deboxCard(id, { title: "借贷成交 / 还款 / 到期提醒，DeBox 私信秒通知", on: "这个钱包的借贷成交、还款、到期前 24 小时和 1 小时提醒、逾期划转都会私信到你的 DeBox" });
   }
@@ -281,37 +283,55 @@
       '<button type="button" class="lnr-b" data-step="1" aria-label="多一天">＋</button></div></div>' +
       /* 站长 2026-11-18：挂单有效期和 OTC 挂单一样——默认 30 天一行字，旁边一个「自定义」（OTC 的 durSlider 直接拿来用） */
       '<div class="dur" id="otc-durbox"><input type="hidden" id="otc-dur" value="' + k.DUR_DEFAULT + '"></div>' +
-      '<p class="note" id="otc-sum">填好三个数字后显示明细</p><div id="dbx-slot"></div><button id="otc-create" style="padding:12px 22px">发布借款单（存入 ' + M.sym + '）</button><p class="note" id="otc-st"></p></section>';
+      '<p class="note" id="otc-sum">三格填任意一格，另外两格按指导价自动算（都可以再改）</p><div id="dbx-slot"></div><button id="otc-create" style="padding:12px 22px">发布借款单（存入 ' + M.sym + '）</button><p class="note" id="otc-st"></p></section>';
   }
 
-  function bind(id, loans) {
+  function bind(id, loans, keep) {
     var k = K(), app = A.app, side = "borrow";
     var col = document.getElementById("ln-col"), pIn = document.getElementById("ln-p"), rIn = document.getElementById("ln-r"), sum = document.getElementById("otc-sum"), st = document.getElementById("otc-st"), pick = document.getElementById("ln-pick"), guideEl = document.getElementById("ln-guide");
-    // 指导价：有 AiLGNS 的先填抵押数量 → 算出能借多少（抵押 110%）和到期还多少（月息 5% 按天折算，最低 2%）；有 DAI 的先填出借金额 → 算出要求对方押多少和到期收回多少
-    // 自动填进去的值，用户手动改过就不再覆盖；点「用这个价」恢复
-    var autoSec = true, autoRepay = true;
+    // 指导价（站长 2026-12-01：「客户输入 1 个数值后，其它数值按照 5% 自动出来」「抵押率默认 150%，利息 5%，手续费 1% 另算」）：
+    // 抵押数量、借款 / 出借金额、到期还款三格，客户先填哪一格都行，另外两格按指导价自动算：
+    //   本金 ↔ 抵押：抵押品现值 = 本金 × 建议抵押率（默认 30 天 150%；1–7 天 130%，31–90 天 200%），按 DEX 市价换算；抵押往上取整、本金往下取整，抵押率不会被四舍五入弄到 150% 以下
+    //   本金 ↔ 到期还款：到期还款 = 本金 ×（1 + 利率），利率按月息 5% 一天一天算、最低 2%（默认 30 天正好 5%）
+    //   1% 手续费不算在这三格里，出借人另付（下面明细和指导价里写清楚）
+    // 客户自己填过的格子不再被覆盖（清空了才恢复自动）；正在输入的那一格永远不替客户改；点「全部按指导价」只留最后填的那一格，其它两格重新算
+    var man = { c: false, p: false, r: false }, src = "c";
     function guide() {
       if (!guideEl) return;
-      var term = Number(document.getElementById("ln-term").value), lend = side === "lend", g, pr, cl;
-      if (lend) {
-        pr = k.toWei(pIn.value); if (!pr || pr <= 0n) { guideEl.hidden = true; return; }
-        if (mkt) { cl = toTokWei((Number(pr) / 1e18 * guideOver(term) / mkt).toFixed(M.dec === 18 ? 6 : 2)); if (autoSec || !col.value) { col.value = floorTok(cl); autoSec = true; } }
-      } else {
-        cl = toTokWei(col.value); if (!cl || cl <= 0n) { guideEl.hidden = true; return; }
-        if (mkt) { pr = k.toWei((tokN(cl) * mkt / guideOver(term)).toFixed(2)); if (autoSec || !pIn.value) { pIn.value = floorDai(pr); autoSec = true; } }
-        else pr = k.toWei(pIn.value);
+      var term = Number(document.getElementById("ln-term").value), over = guideOver(term), rate = BigInt(Math.round(guideRate(term) * 1e6));
+      var c = toTokWei(col.value), p = k.toWei(pIn.value), r = k.toWei(rIn.value), pr = null, from = "";
+      if (man.p && p && p > 0n) { pr = p; from = "p"; } // 本金自己填了：就用它
+      else { // 本金没自己填：从最后填的那一格倒推（另一格也填了就退而用它）
+        (src === "r" ? ["r", "c"] : ["c", "r"]).forEach(function (f) {
+          if (pr) return;
+          if (f === "c" && man.c && c && c > 0n && mkt) { pr = k.toWei((Math.floor(tokN(c) * mkt / over * 100 + 1e-6) / 100).toFixed(2)); from = "c"; } // 本金往下取到分，抵押率不会低于建议值
+          if (f === "r" && man.r && r && r > 0n) { pr = r * 1000000n / (1000000n + rate); pr -= pr % 10n ** 16n; from = "r"; } // 往下截到分：格子里显示的本金就是拿来算抵押的本金
+        });
+        if (pr && pr > 0n && !editing(pIn)) pIn.value = floorDai(pr);
       }
-      if (!pr || pr <= 0n) { guideEl.hidden = true; return; }
-      g = guideRepay(pr, term);
-      if (autoRepay || !rIn.value) { rIn.value = floorDai(g); autoRepay = true; }
+      if (!pr || pr <= 0n) { // 没有能算的来源（比如把唯一填的那格清空了）：之前自动算出来的格子也清掉，免得留着对不上的旧数
+        if (!man.p && !editing(pIn)) pIn.value = ""; if (!man.r && !editing(rIn)) rIn.value = ""; if (!man.c && !editing(col)) col.value = "";
+        guideEl.hidden = true; return;
+      }
+      var g = from === "r" ? r : pr + pr * rate / 1000000n; // 从到期还款倒推的：到期还就是客户填的数
+      var cs = from === "c" ? col.value.trim() : mkt ? ceilTok(Number(pr) / 1e18 * over / mkt) : null; // 抵押：客户填的原样显示；算出来的往上取整（字符串直接写进格子，不再过一遍浮点）
+      var cl = from === "c" ? c : cs ? toTokWei(cs) : null, fe = fee(pr);
+      if (!man.r && !editing(rIn)) rIn.value = floorDai(g);
+      if (!man.c && !editing(col) && cs) col.value = cs;
       guideEl.hidden = false;
-      guideEl.innerHTML = '<div class="guide-head"><span class="guide-tag">指导价</span><b class="num">' + (lend ? (cl ? floorTok(cl) + " " + M.sym : "—") : dai(pr) + " DAI") + '</b><small>' +
-        (lend ? "建议要求抵押 · 现值约为出借金额的 " + Math.round(guideOver(term) * 100) + "%（" + days(term) + "）" : "可借 · 抵押品现值的 " + Math.round(100 / guideOver(term)) + "%（" + days(term) + "期限建议抵押率 " + Math.round(guideOver(term) * 100) + "%）") +
-        " · " + days(term) + "到期还 <b>" + dai(g) + " DAI</b>（利息 " + dai(g - pr) + " = 本金的 " + (guideRate(term) * 100).toFixed(2).replace(/\.?0+$/, "") + "% · 按月息 " + (GUIDE_MONTHLY * 100) + "% 一天一天算，最低 " + (GUIDE_MIN * 100) + '%）</small><button type="button" class="ghost" id="ln-guse">用这个价</button></div>' +
-        '<p class="muted">按 ' + M.sym + (M.liveTax ? " 扣掉 DEX 卖出手续费（链上实测约 " + Math.round(taxOf() * 100) + "%）后实际能卖到的价 " : " 当前市价 ") + (mkt ? A.fmt(mkt, M.dec === 9 ? 5 : 2) : "—") + ' DAI 算，只是参考：借多少、押多少、利息多少都由双方自己协商。抵押率建议 1–7 天 130%、8–30 天 150%、31–90 天 200%：合约不清算，币价跌破借款金额时借款人多半不还，抵押越足出借人越安全。</p>';
-      document.getElementById("ln-guse").onclick = function () { autoSec = true; autoRepay = true; guide(); calc(); };
+      guideEl.innerHTML = '<div class="guide-head"><span class="guide-tag">指导价</span><b class="num">利息 ' + (guideRate(term) * 100).toFixed(2).replace(/\.?0+$/, "") + "% · 抵押率 " + Math.round(over * 100) + '%</b><small>' + days(term) + " · 手续费 1% 由出借人另付</small>" +
+        '<button type="button" class="ghost" id="ln-guse">全部按指导价</button></div>' +
+        "<p>" + (cl && mkt ? "抵押 <b>" + cs + " " + M.sym + "</b>（现值约 " + A.fmt(tokN(cl) * mkt, 2) + " DAI）" : "抵押：市价还没读到，请自己填") + " · 借款 <b>" + dai(pr) + " DAI</b> · 到期还 <b>" + dai(g) + " DAI</b>（利息 " + dai(g - pr) + "）· 手续费 " + dai(fe) + " DAI，出借人实付 " + dai(pr + fe) + " DAI</p>" +
+        '<p class="muted">三格填哪一格都行，另外两格按上面的比例自动算；你自己改过的数字不会被覆盖，点「全部按指导价」重新算。利息按月息 ' + (GUIDE_MONTHLY * 100) + "% 一天一天算（最低 " + (GUIDE_MIN * 100) + "%），按 " + M.sym + (M.liveTax ? " 扣掉 DEX 卖出手续费（链上实测约 " + Math.round(taxOf() * 100) + "%）后实际能卖到的价 " : " 当前市价 ") + (mkt ? A.fmt(mkt, M.dec === 9 ? 5 : 2) : "—") + ' DAI 算，只是参考：借多少、押多少、利息多少都由双方自己协商。抵押率建议 1–7 天 130%、8–30 天 150%、31–90 天 200%：合约不清算，币价跌破借款金额时借款人多半不还，抵押越足出借人越安全。</p>';
+      document.getElementById("ln-guse").onclick = function () { // 只留最后填的那一格；那一格是空的 / 算不出本金，就留指导框现在用的来源格
+        var v = { c: mkt ? c : null, p: p, r: r }[src], keepF = v && v > 0n ? src : from;
+        if (!keepF) return;
+        man = { c: false, p: false, r: false }; man[keepF] = true; src = keepF; guide(); calc();
+      };
     }
-    function floorTok(v) { var n = Number(v) / Math.pow(10, M.dec); return (Math.floor(n * 10000) / 10000).toString(); }
+    function typed(f, el) { src = f; man[f] = !!el.value.trim(); guide(); calc(); } // 客户在某一格打字：这格算「自己填的」（清空了就恢复自动）
+    function editing(el) { return document.activeElement === el; } // 光标正在这一格：不替客户改它
+    function ceilTok(n) { var d = M.dec === 18 ? 4 : 2, m = Math.pow(10, d); return (Math.ceil(n * m - 1e-9) / m).toFixed(d).replace(/\.?0+$/, ""); } // 抵押往上取整到显示的位数（去掉末尾的 0）
     function floorDai(v) { var n = Number(v) / 1e18; return (Math.round(n * 100) / 100).toString(); }
     if (!st) { st = document.createElement("p"); st.className = "note"; (document.getElementById("otc-mine") || app).appendChild(st); } // 旧合约页没有表单：提示放在「我的借贷」下面
     function say(t, bad) { st.className = "note" + (bad ? " down" : ""); st.innerHTML = t; if (bad) AIL.errTip(st.textContent, st); }
@@ -338,6 +358,7 @@
     });
     if (!col) { bindActions(); return; } // 旧合约页：只有撤单 / 还款 / 领取 / 出借
     function setSide(sd) {
+      if (sd === side) return; // 已经在这一边：不清客户填的数（引导卡、「我有…」按钮只负责滚过去）
       side = sd;
       document.querySelectorAll("#otc-side button").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-side") === sd); });
       var lend = sd === "lend";
@@ -349,7 +370,7 @@
       document.getElementById("otc-create").textContent = lend ? "发布出借单（存入 DAI）" : "发布借款单（存入 " + M.sym + "）";
       var eh = document.getElementById("ln-exp-hint"); if (eh) eh.textContent = lend ? "没人来借就自动退回 DAI" : "没人接单就自动退回抵押币";
       document.getElementById("ln-grid").classList.toggle("lend-first", lend); // 有 DAI 的先填 DAI
-      autoSec = true; autoRepay = true; col.value = ""; pIn.value = ""; rIn.value = ""; guideEl.hidden = true;
+      man = { c: false, p: false, r: false }; src = lend ? "p" : "c"; col.value = ""; pIn.value = ""; rIn.value = ""; guideEl.hidden = true;
       showPick(); calc();
     }
     document.querySelectorAll("#otc-side button").forEach(function (b) { b.onclick = function () { setSide(b.getAttribute("data-side")); }; });
@@ -357,23 +378,26 @@
     if (gm) gm.onclick = function () { var x = document.getElementById("otc-mine"); if (x) x.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
     // 余额和「最大」
+    var pickSeq = 0;
     function showPick() {
+      var my = ++pickSeq; // 切过方向以后，上一个方向的余额晚回来就丢掉（不然出借表单上会显示「可用 X AiLGNS 最大」）
       if (side === "lend") { // 出借：显示 DAI 余额
         if (!k.account()) { pick.innerHTML = ""; return; }
-        k.balance(ANUBIS_DAI, k.account()).then(function (b) { pick.innerHTML = '<span class="muted">钱包里有 ' + dai(b) + " DAI</span>"; }).catch(function () { pick.innerHTML = ""; });
+        k.balance(ANUBIS_DAI, k.account()).then(function (b) { if (my === pickSeq) pick.innerHTML = '<span class="muted">钱包里有 ' + dai(b) + " DAI</span>"; }).catch(function () { if (my === pickSeq) pick.innerHTML = ""; });
         return;
       }
       if (!k.account()) { pick.innerHTML = '<span class="muted">可用余额：</span><a href="#" id="ln-c">连接钱包后显示</a>'; document.getElementById("ln-c").onclick = function (e) { e.preventDefault(); k.connect().then(function () { showPick(); }, function (x) { say(niceError(x), true); }); }; return; }
       k.balance(M.token, k.account()).then(function (b) {
+        if (my !== pickSeq) return;
         pick.innerHTML = '<span class="muted">可用 ' + tok(b) + " " + M.sym + '</span> <button type="button" class="ghost" id="ln-max" style="padding:4px 10px">最大</button>';
-        document.getElementById("ln-max").onclick = function () { col.value = String(tokN(b)); calc(); };
-      }).catch(function () { pick.innerHTML = ""; });
+        document.getElementById("ln-max").onclick = function () { col.value = String(tokN(b)); typed("c", col); };
+      }).catch(function () { if (my === pickSeq) pick.innerHTML = ""; });
     }
     function calc() {
       var c = toTokWei(col.value), p = k.toWei(pIn.value), r = k.toWei(rIn.value);
-      if (!c || !p || !r || c <= 0n || p <= 0n) { sum.textContent = "填好三个数字后显示明细"; return null; }
+      if (!c || !p || !r || c <= 0n || p <= 0n) { sum.textContent = "三格填任意一格，另外两格按指导价自动算（都可以再改）"; return null; }
       var term = Number(document.getElementById("ln-term").value), l = { collateral: c, principal: p, repayAmount: r, term: term }, it = interest(l), ra = ratio(l);
-      var warn = r < p ? '<br><span class="down">到期还款不能少于本金</span>' : ra !== null && ra < 100 ? '<br><span class="down">抵押品现值低于借款金额，很难有人接单</span>' : ra !== null && ra < guideOver(term) * 100 ? '<br><span class="warn">抵押率低于 ' + days(term) + '期限的建议值 ' + Math.round(guideOver(term) * 100) + '%，出借人可能嫌风险大</span>' : "";
+      var warn = r < p ? '<br><span class="down">到期还款不能少于本金</span>' : ra !== null && ra < 100 ? '<br><span class="down">抵押品现值低于借款金额，很难有人接单</span>' : ra !== null && ra < guideOver(term) * 100 - 1e-6 ? '<br><span class="warn">抵押率低于 ' + days(term) + '期限的建议值 ' + Math.round(guideOver(term) * 100) + '%，出借人可能嫌风险大</span>' : "";
       sum.innerHTML = (side === "lend"
         ? "借款人押 <b>" + tok(c) + " " + M.sym + "</b> 就能借走 <b>" + dai(p) + " DAI</b>，" + days(term) + "后还你 <b>" + dai(r) + " DAI</b>（利息 " + A.fmt(it.i, 2) + " DAI，" + it.pct.toFixed(1) + "%，年化约 " + it.apr.toFixed(0) + "%）" +
           (ra === null ? "" : "；抵押率参考 " + ra.toFixed(0) + "%") + "。你现在需存入 <b>" + dai(p + fee(p)) + " DAI</b>（含 1% 手续费 " + dai(fee(p)) + "），没人借撤单全额退回。"
@@ -381,9 +405,10 @@
           (ra === null ? "" : "；抵押率参考 " + ra.toFixed(0) + "%") + "。出借人实付 " + dai(p + fee(p)) + " DAI（含 1% 手续费），你到手 " + dai(p) + " DAI。") + warn;
       return r < p ? null : { c: c, p: p, r: r, term: term };
     }
-    col.oninput = function () { if (side === "lend") autoSec = false; guide(); calc(); };
-    pIn.oninput = function () { if (side !== "lend") autoSec = false; guide(); calc(); };
-    rIn.oninput = function () { autoRepay = false; calc(); };
+    col.oninput = function () { typed("c", col); };
+    pIn.oninput = function () { typed("p", pIn); };
+    rIn.oninput = function () { typed("r", rIn); };
+    var setTerm = function () {};
     (function () { /* 借款期限拖动条：拖、点 − ＋、点刻度，都落到同一个隐藏值 ln-term（秒）上，其余算法不变 */
       var rg = document.getElementById("ln-term-r"), lab = document.getElementById("ln-term-v"), hid = document.getElementById("ln-term");
       if (!rg || !hid) return;
@@ -394,6 +419,7 @@
         rg.style.setProperty("--p", ((d - 1) / 89 * 100).toFixed(1) + "%");
         guide(); calc();
       }
+      setTerm = setDay;
       rg.oninput = function () { setDay(rg.value); };
       document.querySelectorAll("#otc-form .lnr-b").forEach(function (b) { b.onclick = function () { setDay(Number(rg.value) + Number(b.getAttribute("data-step"))); }; });
       document.querySelectorAll("#otc-form .lnr-ticks button").forEach(function (b) { b.onclick = function () { setDay(b.getAttribute("data-day")); }; });
@@ -401,6 +427,18 @@
     })();
     if (k.durSlider) k.durSlider(document.getElementById("otc-durbox"), { value: k.DUR_DEFAULT, label: "挂单有效期", onChange: function (sec) { document.getElementById("otc-dur").value = sec ? String(sec) : ""; } });
     showPick();
+    // 借款单新数据一到整页会重画：把重画前客户选的方向、期限、填的数、哪格是自己填的、光标在哪一格原样放回去（同一个市场才放）
+    if (keep && keep.mk === MK) {
+      setSide(keep.side); setTerm(keep.d);
+      col.value = keep.c; pIn.value = keep.p; rIn.value = keep.r; man = keep.man; src = keep.src;
+      var fe0 = { c: col, p: pIn, r: rIn }[keep.focus]; if (fe0) { fe0.focus(); try { fe0.setSelectionRange(fe0.value.length, fe0.value.length); } catch (e) {} }
+      guide(); calc();
+    }
+    formKeep = function () {
+      if (document.getElementById("ln-col") !== col) return null; // 已经换了页面 / 换了表单
+      var ae = document.activeElement;
+      return { mk: MK, side: side, d: document.getElementById("ln-term-r").value, c: col.value, p: pIn.value, r: rIn.value, man: { c: man.c, p: man.p, r: man.r }, src: src, focus: ae === col ? "c" : ae === pIn ? "p" : ae === rIn ? "r" : "" };
+    };
     document.getElementById("otc-create").onclick = function () {
       var btn = this, v = calc(), dur = Number(document.getElementById("otc-dur").value);
       if (!v) { say("请把抵押数量、借款金额、到期还款填完整", true); return; }
@@ -415,7 +453,7 @@
         : k.ready().then(function () { return ensureAllowance(M.token, v.c, say, tok(v.c) + " " + M.sym); })
           .then(function () { return k.send(LOAN, SEL.request + u256(v.c) + u256(v.p) + u256(v.r) + u256(v.term) + u256(dur), say, "发布借款单"); })
           .then(function () { say("✅ 借款单已发布！有人接单后本金直接到你的钱包。到期前记得自己来点「还款」，合约不会自动扣款"); });
-      job.then(function () { setTimeout(reload, 1500); }).catch(function (e) { say(niceError(e), true); btn.disabled = false; });
+      job.then(function () { col.value = ""; pIn.value = ""; rIn.value = ""; man = { c: false, p: false, r: false }; setTimeout(reload, 1500); }).catch(function (e) { say(niceError(e), true); btn.disabled = false; });
     };
     bindActions();
     function bindActions() {
