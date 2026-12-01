@@ -8639,5 +8639,19 @@
 "DAI，出借人实付": "DAI, the lender pays",
 "三格填哪一格都行，另外两格按上面的比例自动算；你自己改过的数字不会被覆盖，点「全部按指导价」重新算。利息按月息": "Fill in any of the three boxes and the other two follow the ratios above. Numbers you changed yourself are never overwritten; tap “Use guide price for all” to recalculate. Interest: monthly",
 "% 一天一天算（最低": "%, counted day by day (minimum",
-"%），按": "%), based on"
+"%），按": "%), based on",
+"仿冒域名：": "Fake domain: ",
+"这不是 AiLGNS OTC 官方网站": "This is not the official AiLGNS OTC site",
+"你现在打开的网址是": "The address you opened is",
+"，它不是官方网址。请不要在这里连接钱包、授权或付款。": ", which is not the official address. Do not connect your wallet, approve or pay here.",
+"官方网址只有：ailgns.dev": "The only official address is ailgns.dev",
+"去官方网站 ailgns.dev": "Go to the official site ailgns.dev",
+"斗地主": "Dou Dizhu",
+"网站刚更新过，这一页和你打开的旧版本对不上。": "The site was just updated, so this page doesn't match the old version you have open:",
+"就好。": " and it will work.",
+"进群前先改资料": "Change your profile before joining",
+"：在 DeBox 把自己的名字改成「": ": in DeBox, change your name to “",
+"志愿者+名字": "志愿者+name",
+"」（例如：志愿者+小张）再申请，否则申请不会通过。": "” (keep the Chinese word 志愿者, it means “volunteer”; e.g. 志愿者+小张), then apply. Otherwise your request won't be approved.",
+"🔮 每日预言家": "🔮 Daily Oracle"
 }
