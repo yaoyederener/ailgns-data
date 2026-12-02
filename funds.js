@@ -36,7 +36,7 @@
   function draw(d, state) {
     var wan = A.wan, fmt = A.fmt, html = '<h1>📊 官方资金池</h1><p class="sub">官方公布的 7 个资金地址，链上余额原样读出来，所有人免费看。</p>';
     if (!ok(d)) {
-      A.app.innerHTML = html + '<section class="card"><p class="muted">' + (state === "fail" ? '链上数据暂时没读到，<a href="javascript:location.reload()">点这里刷新</a>再试。' : "⏳ 正在读链上余额…") + "</p></section>";
+      A.app.innerHTML = html + '<section class="card"><p class="muted">' + (state === "fail" ? '链上数据暂时没读到，<a href="#" data-ail-reload="1">点这里刷新</a>再试。' : "⏳ 正在读链上余额…") + "</p></section>";
       return;
     }
     var six = 0, guard = 0, pool = d.f[6];

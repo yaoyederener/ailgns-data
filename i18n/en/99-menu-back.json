@@ -1,5 +1,6 @@
 {
 "正在更新到新版本…": "Updating to the new version…",
+"正在刷新…": "Refreshing…",
 "👛 连接持有它的钱包": "👛 Connect the wallet that holds it",
 "这个名字已经指向这个地址了，不用改。改指向不会设主名字：要设主名字，请点上面的「设为我的主名字」（已经设好的会显示「✅ 第 2 步完成」）": "This name already points to this address, so there is nothing to change. Changing where it points does not set your primary name: to set it, tap “Set as my primary name” above (once it is set you will see “✅ Step 2 done”)",
 "这个名字现在没有指向你这个钱包（或已过期），合约不让设为主名字：先点下面的「改指向地址」改成你自己的地址，再设主名字": "This name does not point to this wallet right now (or it has expired), so the contract won't let you set it as your primary name. First tap “Change address” below and point it to your own address, then set it as primary",

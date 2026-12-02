@@ -621,7 +621,7 @@
   function bootSkew() { return !!(window.AIL_BOOT_CORE && window.AIL_CORE && window.AIL_BOOT_CORE !== window.AIL_CORE); }
   function failCard(id) {
     lazyFails++;
-    app.innerHTML = '<section class="card"><h2>' + (lazyFails < 15 ? "⏳ 网络不太好，正在自动重试…" : "页面没加载出来") + '</h2><p class="muted">' + (lazyFails < 15 ? "不用动，网络一恢复就会自动出来；等不及可以" : "网络不太好，") + '<a href="javascript:location.reload()">点这里刷新</a>' + (lazyFails < 15 ? "。" : "再试一次。") + "</p></section>";
+    app.innerHTML = '<section class="card"><h2>' + (lazyFails < 15 ? "⏳ 网络不太好，正在自动重试…" : "页面没加载出来") + '</h2><p class="muted">' + (lazyFails < 15 ? "不用动，网络一恢复就会自动出来；等不及可以" : "网络不太好，") + '<a href="#" data-ail-reload="1">点这里刷新</a>' + (lazyFails < 15 ? "。" : "再试一次。") + "</p></section>";
     if (lazyFails < 15) { clearTimeout(lazyTimer); lazyTimer = setTimeout(function () { if (id === renderId) route(); }, 4000); }
   }
   // 🩹 清单（boot.js）没下载下来：换个地址重下，下好了再进这一页；别把域名、预言家这些页悄悄显示成 OTC 页（以前清单在 core.js 里，不会单独缺）
@@ -644,21 +644,74 @@
       var w = window.AIL_WALLET || {}; if ((w.n || 0) > 0) return false;
       var last = Number(sessionStorage.getItem("skew:at")) || 0; if (Date.now() - last < 60e3) return false;
       sessionStorage.setItem("skew:at", String(Date.now()));
-      var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now()));
-      freshCover();
-      location.replace(location.pathname + "?" + sp.toString() + location.hash);
+      freshGo();
       return true;
     } catch (e) { return false; }
   }
+  // 🩹 2026-12-02（发版与缓存，见 docs/运维/发版与缓存.md）：整页换新以前，先看页面自己的 boot.js / core.js 是不是「旧内容配新版本号」——
+  //   发版那一两分钟里还没换新的服务器会这样回，手机把这份错的存下来（以前存一年、现在 1 天），整页刷新也不会重下，刷多少次都还是旧的。
+  //   boot.js 里写着自己的版本（AIL_BUILD），core.js 开头写着自己的版本（AIL_CORE），和页面上脚本网址里的 ?v= 一比就知道拿没拿错。
+  //   拿错的先用 fetch(cache:"reload") 重下一遍（跳过手机缓存、拿到后覆盖手机里那份），核对文件末尾的版本章，对了再换页；
+  //   发版还在传播、拿到的还是旧的：隔 1.5 秒再下，最多 8 秒，到时间不管修没修好都照常换页（不比以前差）。
+  //   样式、词典这里不动：没法确认它们错没错，乱重下反而可能在发版那一分钟里把对的换成错的
+  function vOf(src) { var m = String(src || "").match(/[?&]v=([a-z0-9]+)/); return m ? m[1] : ""; }
+  function staleOwn() {
+    var out = [];
+    try {
+      [["boot", "AIL_BUILD"], ["core", "AIL_CORE"]].forEach(function (p) {
+        var s = document.querySelector('script[src*="dist/' + p[0] + '.js"]:not([data-lazy])'), u = s && s.getAttribute("src"), v = vOf(u);
+        if (v && window[p[1]] && window[p[1]] !== v) out.push(u);
+      });
+    } catch (e) { /* 查不了就当没拿错 */ }
+    return out;
+  }
+  function repairThen(urls, done) {
+    var t0 = Date.now(), over = false;
+    function fin() { if (!over) { over = true; done(); } }
+    if (!urls.length || !window.fetch || !window.Promise) return fin();
+    setTimeout(fin, 8000);
+    (function round(left) {
+      try {
+        Promise.all(left.map(function (u) {
+          var want = vOf(u);
+          return fetch(u, { cache: "reload", credentials: "same-origin" }).then(function (r) { return r.ok ? r.text() : ""; })
+            .then(function (t) { return t.indexOf("/*v:" + want + "*/") > -1 ? "" : u; }, function () { return u; });
+        })).then(function (bad) {
+          bad = bad.filter(Boolean);
+          if (!bad.length || Date.now() - t0 > 6000) return fin();
+          setTimeout(function () { round(bad); }, 1500);
+        }, fin);
+      } catch (e) { fin(); }
+    })(urls);
+  }
+  var going = false;
+  function freshGo(msg) {
+    if (going) return;
+    going = true; setTimeout(function () { going = false; }, 15000); // 换页被取消了（15 秒还没走）：允许再点一次
+    freshCover(msg);
+    repairThen(staleOwn(), function () {
+      try { var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now())); location.replace(location.pathname + "?" + sp.toString() + location.hash); }
+      catch (e) { location.reload(); }
+    });
+  }
+  // 「点这里刷新」：以前写成 javascript:location.reload()，被网站自己的安全设置挡住（CSP 不许内联脚本），点了没反应（2026-12-02 查出来的）。
+  //   现在统一写成 <a href="#" data-ail-reload="1">，这里接住（捕获阶段，抢在别的点击处理前面）：先把拿错的脚本修好，再整页刷新
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t && t.nodeType === 3) t = t.parentNode;
+    while (t && t.getAttribute && !t.getAttribute("data-ail-reload")) t = t.parentNode;
+    if (!t || !t.getAttribute) return;
+    e.preventDefault(); freshGo("正在刷新…");
+  }, true);
   // 🔄 整页换新版的那几秒（location.replace 发出后、新页面顶上来之前，钱包浏览器里常要好几秒）旧页面还能点：
   //   客户这时点开 ☰，菜单刚出来就被整页换掉，看起来就是闪退（工单 #537，2026-11-30）。现在先盖一层，旧页面点不了，客户也看得懂；
   //   15 秒后新页面还没来（换页被取消了），就把这层拿掉，旧页面照常用
-  function freshCover() {
+  function freshCover(msg) {
     try {
       if (document.getElementById("fresh-cover")) return;
       var d = document.createElement("div"); d.id = "fresh-cover";
       d.style.cssText = "position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:rgba(17,17,34,.6);color:#fff;font:600 16px/1.6 -apple-system,system-ui,sans-serif";
-      d.textContent = "正在更新到新版本…";
+      d.textContent = msg || "正在更新到新版本…";
       document.body.appendChild(d);
       setTimeout(function () { try { d.remove(); } catch (e) { /* 已经换页了 */ } }, 15000);
     } catch (e) { /* 盖不上也照样换 */ }
@@ -729,7 +782,7 @@
       LAZY[tab].forEach(function (k) { navWant[k] = 1; });
       if (bootSkew()) { /* 新清单配旧主体：整页换新版；钱包正忙等换不了，就给一个能点的刷新 */
         if (skewReload()) return;
-        app.innerHTML = '<section class="card"><h2>页面没加载出来</h2><p class="muted">网站刚更新过，这一页和你打开的旧版本对不上。<a href="javascript:location.reload()">点这里刷新</a>就好。</p></section>';
+        app.innerHTML = '<section class="card"><h2>页面没加载出来</h2><p class="muted">网站刚更新过，这一页和你打开的旧版本对不上。<a href="#" data-ail-reload="1">点这里刷新</a>就好。</p></section>';
         return;
       }
       if (!window.AIL_BUNDLES) { reBoot(id); return; }
@@ -741,7 +794,7 @@
           if (loopTab !== tab) { loopTab = tab; loopN = 0; }
           if (++loopN >= 2) {
             if (skewReload()) return;
-            app.innerHTML = '<section class="card"><h2>页面没加载出来</h2><p class="muted">网站刚更新过，这一页和你打开的旧版本对不上。<a href="javascript:location.reload()">点这里刷新</a>就好。</p></section>';
+            app.innerHTML = '<section class="card"><h2>页面没加载出来</h2><p class="muted">网站刚更新过，这一页和你打开的旧版本对不上。<a href="#" data-ail-reload="1">点这里刷新</a>就好。</p></section>';
             return;
           }
         }
@@ -1041,7 +1094,7 @@
     if (raw) { // 程序错误：大白话在上；技术信息折叠；一键报给客服（自动带上页面和错误）；刷新按钮（多数是浏览器还在用旧版本）
       d.querySelector("span").insertAdjacentHTML("afterend", '<details class="err-det"><summary>技术信息（给客服看的，你不用管）</summary><small class="err-raw">' + raw + "</small></details>");
       acts.innerHTML = '<button type="button" class="err-rf">🔄 刷新页面重试</button><button type="button" class="err-fb">📮 报给客服（自动带上错误）</button><button type="button" class="err-ok">知道了</button>';
-      acts.querySelector(".err-rf").onclick = function () { location.reload(); };
+      acts.querySelector(".err-rf").onclick = function () { freshGo("正在刷新…"); }; // 先把拿错的脚本修好再刷新（见 freshGo）
       acts.querySelector(".err-fb").onclick = function () { try { sessionStorage.setItem("fb:prefill", "页面报错：" + raw + "\n在哪个页面：" + location.hash + "\n我点的是："); } catch (e) {} d.remove(); location.hash = "#/feedback"; };
     } else acts.innerHTML = '<button type="button" class="err-ok">知道了</button>';
     acts.querySelector(".err-ok").onclick = function () { d.remove(); };
@@ -1252,14 +1305,14 @@
       if (!mine) return;
       fetch("/?fresh=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (html) {
         var latest = (html.match(/[a-z]+\.js\?v=[a-z0-9]+/g) || []).sort().join(",");
-        if (!latest || latest === mine || sessionStorage.getItem("fresh:to") === latest) return;
+        // 网址一样、内容却是旧的（发版那一分钟里拿错了，见 staleOwn）也算要换：换的时候先修好再换；修不好这一次会话不再试（fresh:to）
+        if (!latest || (latest === mine && !staleOwn().length) || sessionStorage.getItem("fresh:to") === latest) return;
         var lastAt = 0; try { lastAt = Number(localStorage.getItem("fresh:at")) || 0; } catch (e2) {}
         if (Date.now() - lastAt <= 600e3 || !freshSafe(mode)) return; // 不是安全的时刻：这次不换，等下一个安全时刻
         if (mode !== "idle" && freshTapAt >= askAt) return; // 问新版本的这一两秒里客户已经点了页面（比如点开 ☰）：别在他手底下换整页，等下一个安全时刻（#537）
         try { localStorage.setItem("fresh:at", String(Date.now())); } catch (e3) {}
         sessionStorage.setItem("fresh:to", latest);
-        freshCover();
-        var sp2 = new URLSearchParams(location.search); sp2.set("v", String(Date.now())); location.replace(location.pathname + "?" + sp2.toString() + location.hash);
+        freshGo();
       }).catch(function () {});
     } catch (e) { /* 忽略 */ }
   }
