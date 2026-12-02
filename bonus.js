@@ -323,7 +323,7 @@
       '<div class="bn-cd"><p class="bn-cap">分红奖池现在有</p><div class="bn-big"><b id="bn-pool">…</b><span>DAI</span></div>' +
       '<div class="bn-bar"><i id="bn-fill"></i></div><p class="bn-meta"><span id="bn-need">读取中…</span><span id="bn-all"></span></p><p class="bn-bk" id="bn-bk" hidden></p>' +
       /* 站长 2026-12-01：「公布地址，让别人查验」——奖池就是这个钱包在链上的 DAI 余额，谁都能自己去链上核对（这是我们自己的钱包，可以完整显示、能复制） */
-      '<p class="bn-addr"><span class="bn-alab">🔍 奖池钱包（公开，谁都能查）</span><span class="mono bn-pa">' + POOL + '</span><span class="bn-pacts"><button type="button" class="ghost" id="bn-cp">复制地址</button><a href="#/scan/' + POOL + '">看每一笔进出 ›</a><a href="https://browser.anubispace.org/address/' + POOL + '" target="_blank" rel="noopener">官方区块浏览器 ↗</a></span></p></div>' +
+      '<p class="bn-addr"><span class="bn-alab">🔍 奖池钱包（公开，谁都能查）</span><span class="mono bn-pa">' + POOL + '</span><span class="bn-pacts"><button type="button" class="ghost" id="bn-cp">复制地址</button><a href="#/scan/' + POOL + '">📒 中文账本看每一笔进出 ›</a></span></p></div>' +
       '<p class="bn-me" id="bn-me" hidden></p>' +
       '<button type="button" class="bn-go bn-sign" id="bn-sign">连接钱包签到</button><p class="bn-st" id="bn-st" hidden></p>' +
       '<details class="bn-bind" id="bn-bind"><summary>创世域名和币不在同一个钱包？作保一次，永久有效</summary>' +

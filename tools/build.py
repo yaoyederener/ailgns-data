@@ -219,6 +219,22 @@ def csp_check():
         sys.exit("❌ CSP 自检不通过（上线后点击会被浏览器拦截）：\n  " + "\n  ".join(bad))
     print("csp ok: 未发现会被 CSP 拦截的 javascript: 链接")
 
+def explorer_check():
+    """📒 全站中文账本统一检查（站长 2026-12-02）：禁止前端页面出现跳转官方浏览器 browser.anubispace.org 的链接或钱包区块浏览器配置（纯 /api 数据接口除外）。"""
+    import glob
+    bad = []
+    for f in sorted(glob.glob("*.js") + ["index.src.html", "app.html"]):
+        if f == "sw.js" or not os.path.exists(f): continue
+        for i, line in enumerate(read(f).splitlines(), 1):
+            if "browser.anubispace.org" not in line: continue
+            s = line.lstrip()
+            if s.startswith(("//", "/*", "*")): continue
+            if re.search(r"browser\.anubispace\.org/api\b", line) or (f == "scan.js" and "var WEB =" in line): continue
+            bad.append("%s:%d 仍指向官方区块浏览器（请改用自带中文账本 #/scan 或 https://ailgns.dev）" % (f, i))
+    if bad:
+        sys.exit("❌ 区块浏览器自检不通过：\n  " + "\n  ".join(bad))
+    print("explorer ok: 全站前端已屏蔽官方区块浏览器，统一引导至自带中文账本 #/scan")
+
 def verify_outputs(boot_url, core_url, css_url, manifest, langs, nv):
     """✅ 产物一致性自检（2026-12-02）：落盘后再读回硬盘核对 index.html / boot.js / core.js 及所有懒加载包的版本章、AIL_CORE、AIL_LOADED。"""
     errs = []
@@ -261,6 +277,7 @@ def verify_outputs(boot_url, core_url, css_url, manifest, langs, nv):
 def main():
     need_static()
     csp_check()
+    explorer_check()
     syntax_check()
     registry_check()
     gen_rules()

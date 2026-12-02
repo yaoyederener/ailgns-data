@@ -281,10 +281,10 @@
         if (e && (e.code === 4902 || /unrecognized|not added|unknown chain/i.test(e.message || ""))) {
           added = true;
           return eth.request({ method: "wallet_addEthereumChain", params: [params] }).catch(function (e2) {
-            /* 个别钱包不认我们填的「区块浏览器网址」，报 Invalid custom network parameters：换成官方浏览器网址再加一次 */
+            /* 个别钱包不认带 #/scan 的「区块浏览器网址」，报 Invalid custom network parameters：改填本站根域名 https://ailgns.dev（/tx/ /address/ /token/ /block/ 会自动跳进中文账本 #/scan） */
             if (!/invalid|custom network/i.test((e2 && e2.message) || "")) throw e2;
             var p2 = {}; Object.keys(params).forEach(function (k) { p2[k] = params[k]; });
-            p2.blockExplorerUrls = [chain === "polygon" ? "https://polygonscan.com" : "https://browser.anubispace.org"];
+            p2.blockExplorerUrls = [chain === "polygon" ? "https://polygonscan.com" : "https://ailgns.dev"];
             return eth.request({ method: "wallet_addEthereumChain", params: [p2] });
           });
         }

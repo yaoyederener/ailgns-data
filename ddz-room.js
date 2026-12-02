@@ -47,11 +47,11 @@
   }
   function baseText(sym) { return sym === "LGNS" ? "10 LGNS" : "1 " + sym; }
   function explorerAddr(anubis, addr) {
-    return anubis ? '<a href="https://browser.anubispace.org/address/' + esc(addr) + '" target="_blank" rel="noopener"><code>' + esc(addr) + "</code></a>"
+    return anubis ? '<a href="#/scan/' + esc(addr) + '"><code>' + esc(addr) + "</code></a>"
       : "<code>" + esc(addr) + "</code>";
   }
   function explorerTx(anubis, hash) {
-    return anubis ? '<a href="https://browser.anubispace.org/tx/' + esc(hash) + '" target="_blank" rel="noopener"><code>' + esc(hash) + "</code></a>"
+    return anubis ? '<a href="#/scan/' + esc(hash) + '"><code>' + esc(hash) + "</code></a>"
       : "<code>" + esc(hash) + "</code>";
   }
   function hasEnoughBalance(r) {

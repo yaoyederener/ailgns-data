@@ -172,8 +172,8 @@
         await deadline(switchRequest(), 60000);
       } catch (e) {
         if (id !== session || !e || Number(e.code) !== 4902) throw e;
-        // Some mobile wallets reject the site's hash-based explorer URL.
-        const params = Object.assign({}, anubis, {blockExplorerUrls: ["https://browser.anubispace.org"]});
+        // Some mobile wallets reject hash-based explorer URLs; https://ailgns.dev redirects /tx/, /address/, /token/, /block/ into #/scan.
+        const params = Object.assign({}, anubis, {blockExplorerUrls: ["https://ailgns.dev"]});
         await deadline(eth.request({method: "wallet_addEthereumChain", params: [params]}), 60000);
         if (id !== session) return;
         const current = await deadline(eth.request({method: "eth_chainId"}), 15000);

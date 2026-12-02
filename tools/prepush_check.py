@@ -72,25 +72,36 @@ class LocalHandler(http.server.SimpleHTTPRequestHandler):
                     self.end_headers()
                     self.wfile.write(body)
                     return
+            except (BrokenPipeError, ConnectionResetError):
+                return
             except Exception:
-                body = b"{}"
-                self.send_response(200)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
+                try:
+                    body = b"{}"
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
                 return
         if self.path == "/app" or self.path.startswith("/app?"):
             self.path = "/app.html"
-        super().do_GET()
+        try:
+            super().do_GET()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
     def do_POST(self):
-        body = b'{"ok":true}'
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
+        try:
+            body = b'{"ok":true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
 
 class ThreadedTCPServer(socketserver.ThreadingMixIn, http.server.HTTPServer):
@@ -243,25 +254,33 @@ def run_browser_check(base_url):
             page.wait_for_timeout(700)
             st = page.evaluate("""() => {
                 const txt = (document.querySelector('#app') || document.body).innerText || '';
+                const badExp = Array.from(document.querySelectorAll('a[href*="browser.anubispace.org"]')).map(a => a.getAttribute('href'));
                 return {
                     len: txt.replace(/\\s+/g, '').length,
                     failCard: /页面没加载出来|点这里刷新|正在自动重试/.test(txt),
                     loadingOnly: /^⏳\\s*加载中…$/.test(txt.trim()),
+                    badExp,
                     head: txt.trim().slice(0, 50).replace(/\\n+/g, ' ')
                 };
             }""")
-            if st["failCard"] or st["loadingOnly"] or st["len"] < 15:
-                page.wait_for_timeout(1800)
+            for wait_ms in (1800, 3000):
+                if not (st["failCard"] or st["loadingOnly"] or st["len"] < 15):
+                    break
+                page.wait_for_timeout(wait_ms)
                 st = page.evaluate("""() => {
                     const txt = (document.querySelector('#app') || document.body).innerText || '';
+                    const badExp = Array.from(document.querySelectorAll('a[href*="browser.anubispace.org"]')).map(a => a.getAttribute('href'));
                     return {
                         len: txt.replace(/\\s+/g, '').length,
                         failCard: /页面没加载出来|点这里刷新|正在自动重试/.test(txt),
                         loadingOnly: /^⏳\\s*加载中…$/.test(txt.trim()),
+                        badExp,
                         head: txt.trim().slice(0, 50).replace(/\\n+/g, ' ')
                     };
                 }""")
-            ok = not (st["failCard"] or st["loadingOnly"] or st["len"] < 15)
+            if st["badExp"]:
+                route_fails.append(f"{href} ({label}) 仍含官方区块浏览器外链: {st['badExp']}")
+            ok = not (st["failCard"] or st["loadingOnly"] or st["len"] < 15 or st["badExp"])
             mark = "✅" if ok else "❌"
             print(f"  {mark} {href:16s} ({label[:14]:14s}) len={st['len']:4d} head={st['head'][:38]!r}")
             if not ok:

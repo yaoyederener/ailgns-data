@@ -73,13 +73,13 @@
           chainName: "Anubis",
           nativeCurrency: {name: "DAI", symbol: "DAI", decimals: 18},
           rpcUrls: ["https://rpc.anubispace.org"],
-          blockExplorerUrls: ["https://browser.anubispace.org"]
+          blockExplorerUrls: ["https://ailgns.dev"]
         };
     try {
       await eth.request({method: "wallet_switchEthereumChain", params: [{chainId: "0x1a3a"}]});
     } catch (e) {
       if (!e || (Number(e.code) !== 4902 && !/4902|unrecognized|not added|unknown chain/i.test(errText(e, "")))) throw e;
-      const params = Object.assign({}, anubis, {blockExplorerUrls: ["https://browser.anubispace.org"]});
+      const params = Object.assign({}, anubis, {blockExplorerUrls: ["https://ailgns.dev"]});
       await eth.request({method: "wallet_addEthereumChain", params: [params]});
       const after = parseChain(await eth.request({method: "eth_chainId"}));
       if (after !== 6714n) {

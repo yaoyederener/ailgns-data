@@ -1,4 +1,4 @@
-// 🎁 局长 OTC 免费空投 #/airdrop（发 DeBox 宣传帖 · 审核通过秒发 15 LGNS 到任意 Anubis 钱包）
+// 🎁 局长 OTC 免费空投 #/airdrop（发 DeBox 宣传帖 · 审核通过秒发 LGNS 到任意 Anubis 钱包）
 // 后台审核秒发 #/airdrop/admin（复用工单口令 fbKey；独立香港机空投热钱包链上直发）
 (function () {
   "use strict";
@@ -6,12 +6,12 @@
   var BASE = /ailgns\.dev$|ailgnsotc\.cc$/i.test(location.hostname) ? "" : "https://ailgns.dev";
   var NAV = '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb on">🎁 空投审核</a><a href="#/partner" class="ad-nb">📊 数据面板</a></div>';
 
-  var POSTER_V = "?v=light3";
+  var POSTER_V = "?v=light4";
   var POSTERS = [
     { id: "p1", name: "旗舰全能版", tag: "安全 · 实名开发", file: "poster_1_flagship.jpg" },
     { id: "p2", name: "DeFi 通道版", tag: "0费跨链 · 一键涡轮", file: "poster_2_defi.jpg" },
     { id: "p3", name: "爆款玩法版", tag: "斗地主 · 开心农场", file: "poster_3_games.jpg" },
-    { id: "p4", name: "空投暴击版", tag: "发帖领 15 LGNS", file: "poster_4_airdrop.jpg" }
+    { id: "p4", name: "空投暴击版", tag: "发帖领 5 LGNS", file: "poster_4_airdrop.jpg" }
   ];
 
   var COPIES = [
@@ -133,10 +133,10 @@
       '<section class="adp-hero">' +
         '<div class="adp-eyebrow">🇨🇦 加拿大局长技术团队实名开发 · 免费推广奖励</div>' +
         '<h2>🎁 局长 OTC 免费空投</h2>' +
-        '<p class="adp-sub">发 1 条 DeBox 宣传动态（带短网址 <b>https://ailgns.dev/</b>），审核通过即刻链上秒发 <b>15 LGNS</b> 到你的任意 Anubis 链收币钱包！</p>' +
+        '<p class="adp-sub">发 1 条 DeBox 宣传动态（带短网址 <b>https://ailgns.dev/</b>），审核通过即刻链上秒发 <b data-rew>5 LGNS</b> 到你的任意 Anubis 链收币钱包！</p>' +
         '<div class="adp-metrics" id="adp-metrics">' +
-          '<div class="adp-m"><b id="adp-m-rew">15 LGNS</b><small>单人奖励</small></div>' +
-          '<div class="adp-m"><b id="adp-m-rem">200 / 200</b><small>今日剩余名额</small></div>' +
+          '<div class="adp-m"><b id="adp-m-rew" data-rew>5 LGNS</b><small>单人奖励</small></div>' +
+          '<div class="adp-m"><b id="adp-m-rem">500 / 500</b><small>今日剩余名额</small></div>' +
           '<div class="adp-m"><b>≥ 10 天</b><small>DeBox 注册时长</small></div>' +
           '<div class="adp-m"><b>30看 · 3赞</b><small>帖子达标门槛</small></div>' +
         '</div>' +
@@ -145,8 +145,7 @@
           '<div class="adp-pool-bot"><code class="mono" id="adp-p-addr">0xd491…1Ca1</code>' +
             '<span class="adp-pool-links">' +
               '<button type="button" class="adp-pbtn" id="adp-p-cp">复制地址</button>' +
-              '<a class="adp-pbtn" id="adp-p-scan" href="#/scan/0xd491da8126ad894e21060148bc97cea4ebf11ca1">📒 本站查账</a>' +
-              '<a class="adp-pbtn" id="adp-p-exp" href="https://browser.anubispace.org/address/0xd491Da8126ad894E21060148BC97ceA4EbF11Ca1" target="_blank" rel="noopener">🔗 链上核验</a>' +
+              '<a class="adp-pbtn" id="adp-p-scan" href="#/scan/0xd491da8126ad894e21060148bc97cea4ebf11ca1">📒 中文账本查验</a>' +
             '</span></div>' +
         '</div>' +
       '</section>' +
@@ -171,7 +170,7 @@
       '</section>' +
 
       '<section class="card adp-card">' +
-        '<div class="adp-step-hd"><span class="adp-no">2</span><div><h3>连接你的收币钱包（非 DeBox 钱包）</h3><p class="muted">支持 <b>OKX、TP、小狐狸</b> 等任意 Anubis 链钱包，审核通过后 15 LGNS 将直接打到这个地址</p></div></div>' +
+        '<div class="adp-step-hd"><span class="adp-no">2</span><div><h3>连接你的收币钱包（非 DeBox 钱包）</h3><p class="muted">支持 <b>OKX、TP、小狐狸</b> 等任意 Anubis 链钱包，审核通过后 <span data-rew>5 LGNS</span> 将直接打到这个地址</p></div></div>' +
         '<div class="adp-warn">⚠️ 注意：请连接你用来收币的 <b>OKX / TP / 小狐狸等 Anubis 链钱包</b>，不要填 DeBox 内置钱包，以免找不到到账的 LGNS！</div>' +
         '<div class="adp-wrow">' +
           '<div class="adp-wbox" id="adp-wbox">未连接收币钱包</div>' +
@@ -180,7 +179,7 @@
       '</section>' +
 
       '<section class="card adp-card">' +
-        '<div class="adp-step-hd"><span class="adp-no">3</span><div><h3>填写帖子信息 & 上传截图 → 免费签名提交</h3><p class="muted">待帖子达到 <b>观看 ≥ 30 且 点赞 ≥ 3</b> 后截图提交，后台核对通过后 <b>3 秒链上秒发 15 LGNS</b></p></div></div>' +
+        '<div class="adp-step-hd"><span class="adp-no">3</span><div><h3>填写帖子信息 & 上传截图 → 免费签名提交</h3><p class="muted">待帖子达到 <b>观看 ≥ 30 且 点赞 ≥ 3</b> 后截图提交，后台核对通过后 <b>3 秒链上秒发 <span data-rew>5 LGNS</span></b></p></div></div>' +
         '<div class="adp-form">' +
           '<div class="adp-fg2">' +
             '<label><span>你的 DeBox 昵称 / UID *</span><input type="text" id="adp-dbx" maxlength="64" placeholder="例如：成都老王 或 DeBox ID"></label>' +
@@ -197,7 +196,7 @@
             '<small class="muted">第 1 张必传：帖子详情截图（看清观看 ≥ 30、点赞 ≥ 3、短网址 ailgns.dev）；第 2 张选传：个人资料页（加速审核）</small>' +
             '<div class="adp-thumbs" id="adp-thumbs"></div>' +
           '</div>' +
-          '<button type="button" class="nm-go adp-sub" id="adp-submit">✍️ 免费签名并提交领取 15 LGNS</button>' +
+          '<button type="button" class="nm-go adp-sub" id="adp-submit">✍️ 免费签名并提交领取 5 LGNS</button>' +
           '<p class="muted adp-st" id="adp-st"></p>' +
         '</div>' +
       '</section>' +
@@ -209,8 +208,8 @@
           '<ul>' +
             '<li><b>真实老号要求</b>：DeBox 账号须注册满 <b>10 天</b>以上，新注册小号不予发放。</li>' +
             '<li><b>有效帖子要求</b>：内容须带官网短网址 <b>https://ailgns.dev/</b> 及宣传海报，帖子达到 <b>观看 ≥ 30 且 点赞 ≥ 3</b> 后截图提交。</li>' +
-            '<li><b>终身限领 1 次</b>：每个收币钱包、每个 DeBox 账号、每条帖子及每张截图仅限领取 1 次；全站每日上限 <b>200 人（3,000 LGNS/天）</b>。</li>' +
-            '<li><b>安全透明零套路</b>：提交时仅需 0 Gas 免费签名确认收币钱包归属，<b>绝不转账、绝不授权、绝不索要私钥</b>；审核通过后由独立空投热钱包链上直发 15 LGNS。</li>' +
+            '<li><b>终身限领 1 次</b>：每个收币钱包、每个 DeBox 账号、每条帖子及每张截图仅限领取 1 次；全站每日上限 <b id="adp-rule-cap">500 人（2,500 LGNS/天）</b>。</li>' +
+            '<li><b>安全透明零套路</b>：提交时仅需 0 Gas 免费签名确认收币钱包归属，<b>绝不转账、绝不授权、绝不索要私钥</b>；审核通过后由独立空投热钱包链上直发 <span data-rew>5 LGNS</span>。</li>' +
           '</ul>' +
         '</details>' +
       '</section>';
@@ -236,10 +235,14 @@
     function paintStatus() {
       if (!statusData) return;
       var cfg = statusData.config || {}, st = statusData.stats || {};
-      var mr = el("adp-m-rew"), mrem = el("adp-m-rem");
-      if (mr) mr.textContent = (cfg.rewardLgns || 15) + " LGNS";
-      if (mrem) mrem.textContent = (st.todayRemaining != null ? st.todayRemaining : 200) + " / " + (st.dailyCap || 200);
-      var hw = statusData.hotWallet || {}, pb = el("adp-p-bal"), pa = el("adp-p-addr"), pcp = el("adp-p-cp"), psc = el("adp-p-scan"), pex = el("adp-p-exp");
+      var rew = Number(cfg.rewardLgns || 5), cap = Number(st.dailyCap || cfg.dailyCap || 500);
+      var mrem = el("adp-m-rem"), rcap = el("adp-rule-cap");
+      Array.prototype.forEach.call(A.app.querySelectorAll("[data-rew]"), function (node) { node.textContent = rew + " LGNS"; });
+      var p4Tag = A.app.querySelector('.adp-pthumb[data-pi="3"] .adp-ptag');
+      if (p4Tag) p4Tag.textContent = "发帖领 " + rew + " LGNS";
+      if (mrem) mrem.textContent = (st.todayRemaining != null ? st.todayRemaining : cap) + " / " + cap;
+      if (rcap) rcap.textContent = cap + " 人（" + (cap * rew).toLocaleString("en-US") + " LGNS/天）";
+      var hw = statusData.hotWallet || {}, pb = el("adp-p-bal"), pa = el("adp-p-addr"), pcp = el("adp-p-cp"), psc = el("adp-p-scan");
       if (pb) {
         var lgnsVal = Number(hw.lgns || 0);
         var slotsVal = Number(hw.slots != null ? hw.slots : (st.hotSlots || 0));
@@ -248,11 +251,10 @@
       if (hw.address) {
         if (pa) { pa.textContent = shortAddr(hw.address); pa.title = hw.address; }
         if (psc) psc.href = "#/scan/" + hw.address.toLowerCase();
-        if (pex) pex.href = "https://browser.anubispace.org/address/" + hw.address;
         if (pcp) pcp.onclick = function () { copyText(hw.address, pcp, "✅ 已复制"); };
       }
       var subBtn = el("adp-submit");
-      if (subBtn && !busy) subBtn.textContent = "✍️ 免费签名并提交领取 " + (cfg.rewardLgns || 15) + " LGNS";
+      if (subBtn && !busy) subBtn.textContent = "✍️ 免费签名并提交领取 " + rew + " LGNS";
 
       // 我的领取状态卡
       var mineBox = el("adp-mine");
@@ -266,7 +268,7 @@
           if (m.status === "paid") {
             mineBox.innerHTML = '<section class="card adp-mine ok"><h3>🎉 恭喜！' + esc(m.rewardLgns) + ' LGNS 已秒发到账</h3>' +
               '<p>已链上直发至你的钱包 <code class="mono">' + esc(shortAddr(account)) + '</code>（' + esc(fmtTime(m.paidAt)) + '）</p>' +
-              (m.txHash ? '<p class="adp-tx"><a href="https://browser.anubispace.org/tx/' + esc(m.txHash) + '" target="_blank" rel="noopener">🔗 查看 Anubis 链上交易哈希 →</a> · <a href="#/scan/' + esc(account) + '">📒 查看本站账本</a></p>' : '') +
+              (m.txHash ? '<p class="adp-tx"><a href="#/scan/' + esc(m.txHash) + '">📒 查看链上交易详情 →</a> · <a href="#/scan/' + esc(account) + '">查看我的账本</a></p>' : '') +
               '</section>';
           } else if (m.status === "pending" || m.status === "sending" || m.status === "confirming") {
             mineBox.innerHTML = '<section class="card adp-mine wait"><h3>⏳ 申请已收到，排队审核秒发中</h3>' +
@@ -286,12 +288,12 @@
       if (recBox) {
         var list = statusData.recent || [];
         if (!list.length) {
-          recBox.innerHTML = '<p class="muted">活动刚刚开启，快来抢占今天第 1 个 15 LGNS 秒发名额！</p>';
+          recBox.innerHTML = '<p class="muted">活动刚刚开启，快来抢占今天第 1 个 ' + rew + ' LGNS 秒发名额！</p>';
         } else {
           recBox.innerHTML = '<ul class="adp-recl">' + list.map(function (x) {
             return '<li><span><b class="mono">' + esc(x.wallet) + '</b> <small class="muted">(' + esc(x.debox) + ')</small></span>' +
               '<span><em class="adp-plus">+' + esc(x.rewardLgns) + ' LGNS</em> ' +
-              (x.txHash ? '<a href="https://browser.anubispace.org/tx/' + esc(x.txHash) + '" target="_blank" rel="noopener">链上查证</a>' : '') + '</span></li>';
+              (x.txHash ? '<a href="#/scan/' + esc(x.txHash) + '">中文账本查证</a>' : '') + '</span></li>';
           }).join("") + '</ul>';
         }
       }
@@ -393,7 +395,7 @@
       var postUrl = (el("adp-url").value || "").trim();
       var views = Number(el("adp-views").value || 0);
       var likes = Number(el("adp-likes").value || 0);
-      var cfg = (statusData && statusData.config) || { minAgeDays: 10, minViews: 30, minLikes: 3, rewardLgns: 15 };
+      var cfg = (statusData && statusData.config) || { minAgeDays: 10, minViews: 30, minLikes: 3, rewardLgns: 5 };
 
       if (!deboxId || deboxId.length < 2) return say("请填写你的 DeBox 昵称或用户 ID。", true);
       if (!days || days < cfg.minAgeDays) return say("DeBox 账号需注册满 " + cfg.minAgeDays + " 天以上。", true);
@@ -547,7 +549,7 @@
               '</div>' +
             '</div>';
         } else if (c.status === "paid") {
-          actHtml = '<p class="adp-paid-ok">✅ 已于 ' + esc(fmtTime(c.paidAt)) + ' 秒发 <b>' + esc(c.rewardLgns) + ' LGNS</b> · <a href="https://browser.anubispace.org/tx/' + esc(c.txHash) + '" target="_blank" rel="noopener">链上哈希 ' + esc(shortAddr(c.txHash)) + ' →</a></p>';
+          actHtml = '<p class="adp-paid-ok">✅ 已于 ' + esc(fmtTime(c.paidAt)) + ' 秒发 <b>' + esc(c.rewardLgns) + ' LGNS</b> · <a href="#/scan/' + esc(c.txHash) + '">账本哈希 ' + esc(shortAddr(c.txHash)) + ' →</a></p>';
         } else if (c.status === "rejected") {
           actHtml = '<p class="nm-bad">❌ 已退回：' + esc(c.rejectReason || "") + '</p>';
         } else {

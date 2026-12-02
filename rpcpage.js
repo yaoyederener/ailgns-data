@@ -6,7 +6,7 @@
 (function () {
   "use strict";
   var A = window.AIL;
-  var OURS = "https://rpc.ailgns.dev", CHAIN_HEX = "0x1a3a", CHAIN_ID = 6714, EXPLORER = "https://browser.anubispace.org";
+  var OURS = "https://rpc.ailgns.dev", CHAIN_HEX = "0x1a3a", CHAIN_ID = 6714, EXPLORER = "https://ailgns.dev/#/scan", EXPLORER_ORIGIN = "https://ailgns.dev";
   var NODES = [
     { k: "o1", name: "官方节点 1", url: "https://rpc.anubispace.org" },
     { k: "o2", name: "官方节点 2", url: "https://rpc2.anubispace.org" },
@@ -56,7 +56,12 @@
     var eth = window.ethereum;
     if (!eth || !eth.request) { say("这个浏览器里没有钱包。请在钱包 App 里打开本页再点，或者按下面的步骤手动填。"); return; }
     btn.disabled = true; say("请在钱包里确认…");
-    eth.request({ method: "wallet_addEthereumChain", params: [{ chainId: CHAIN_HEX, chainName: "Anubis", nativeCurrency: { name: "DAI", symbol: "DAI", decimals: 18 }, rpcUrls: [OURS], blockExplorerUrls: [EXPLORER] }] })
+    var addParams = function (exp) { return [{ chainId: CHAIN_HEX, chainName: "Anubis", nativeCurrency: { name: "DAI", symbol: "DAI", decimals: 18 }, rpcUrls: [OURS], blockExplorerUrls: [exp] }]; };
+    eth.request({ method: "wallet_addEthereumChain", params: addParams(EXPLORER) })
+      .catch(function (e2) {
+        if (!/invalid|custom network/i.test((e2 && e2.message) || "")) throw e2;
+        return eth.request({ method: "wallet_addEthereumChain", params: addParams(EXPLORER_ORIGIN) });
+      })
       .then(function () { btn.disabled = false; say("钱包已处理。有的钱包对已有的网络不会换节点：到钱包的网络设置里看一下 Anubis 的节点地址是不是 " + OURS + "，不是就按下面手动填。"); },
         function (e) { btn.disabled = false; say(e && e.code === 4001 ? "你在钱包里点了取消。" : "这个钱包不支持一键添加，请按下面的步骤手动填。"); });
   }
@@ -74,7 +79,7 @@
       '<h3 class="rpcp-h3">手动怎么填</h3>' +
       '<ol class="rpcp-ol"><li>打开钱包，进「网络」设置（有的钱包叫「自定义网络」或「节点设置」），找到 <b>Anubis</b> 网络。</li>' +
       '<li>选「添加节点」或「修改 RPC 地址」，把上面的地址粘贴进去。</li><li>其它几项照下面填（已经有的不用动），保存，然后选中这个节点。</li></ol>' +
-      '<div class="rpcp-kv"><div><span>网络名称</span><b>Anubis</b></div><div><span>RPC 地址</span><b>' + OURS + '</b></div><div><span>链 ID</span><b>' + CHAIN_ID + '</b></div><div><span>货币符号</span><b>DAI</b></div><div><span>区块浏览器</span><b>' + EXPLORER + "</b></div></div>" +
+      '<div class="rpcp-kv"><div><span>网络名称</span><b>Anubis</b></div><div><span>RPC 地址</span><b>' + OURS + '</b></div><div><span>链 ID</span><b>' + CHAIN_ID + '</b></div><div><span>货币符号</span><b>DAI</b></div><div><span>区块浏览器</span><b><a href="#/scan">' + EXPLORER + "</a></b></div></div>" +
       '<h3 class="rpcp-h3">要知道的几件事</h3>' +
       '<ul class="rpcp-ul"><li>节点只负责把你<b>已经签好名</b>的交易送上链，碰不到你的私钥和助记词，动不了你的钱。</li>' +
       '<li>这是备用：官方节点恢复后可以换回去；本站节点偶尔也会维护，连不上时换回官方节点就行。</li>' +
