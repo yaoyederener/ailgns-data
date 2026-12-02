@@ -21,7 +21,7 @@ STUDIO_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, STUDIO_DIR)
 
 from promo_catalog import SHORTS  # noqa: E402
-from publishers import x_pub, youtube_pub  # noqa: E402
+from publishers import telegram_pub, tiktok_pub, x_pub, youtube_pub  # noqa: E402
 
 STUDIO_HOME = os.environ.get("AILGNS_GROWTH_HOME", os.path.expanduser("~/.ailgns-growth-studio"))
 OUT_DIR = os.path.join(STUDIO_HOME, "out")
@@ -92,11 +92,14 @@ def ensure_rendered(slug):
 def show_status():
     yt_st, yt_msg = youtube_pub.status_summary()
     x_st, x_msg = x_pub.status_summary()
+    tt_st, tt_msg = tiktok_pub.status_summary()
+    tg_st, tg_msg = telegram_pub.status_summary()
     ledger = load_ledger()
     print("=== 🤖 AiLGNS 全自动引流工坊状态 ===")
-    print(f"  📺 YouTube: [{yt_st}] {yt_msg}")
-    print(f"  𝕏  X/推特 : [{x_st}] {x_msg}")
-    print(f"  ✈️ Telegram通知: {'ready' if os.path.exists(TG_CRED_PATH) else 'optional (未配置)'}")
+    print(f"  📺 YouTube : [{yt_st}] {yt_msg}")
+    print(f"  𝕏  X/推特  : [{x_st}] {x_msg}")
+    print(f"  🎵 TikTok  : [{tt_st}] {tt_msg}")
+    print(f"  ✈️ Telegram: [{tg_st}] {tg_msg}")
     print("\n=== 🎬 短视频素材与发布台账 ===")
     for s in SHORTS:
         mp4, jpg, _ = media_paths(s)
@@ -104,9 +107,13 @@ def show_status():
         rec = ledger.get("items", {}).get(s["slug"], {})
         yt_u = (rec.get("youtube") or {}).get("url", "待发")
         x_u = (rec.get("x") or {}).get("url", "待发")
+        tt_u = (rec.get("tiktok") or {}).get("url", "待发")
+        tg_u = (rec.get("telegram") or {}).get("url", "待发")
         print(f"  - {s['slug']} [{s['pillar']} | {mb}]")
-        print(f"      YouTube: {yt_u}")
-        print(f"      X      : {x_u}")
+        print(f"      YouTube : {yt_u}")
+        print(f"      X       : {x_u}")
+        print(f"      TikTok  : {tt_u}")
+        print(f"      Telegram: {tg_u}")
 
 
 def run_publish(platforms, only_slug=None, dry_run=False, force=False):
@@ -122,6 +129,14 @@ def run_publish(platforms, only_slug=None, dry_run=False, force=False):
         if plat == "x" and not dry_run and not x_pub.is_configured():
             st, msg = x_pub.status_summary()
             log(f"⏭️ 跳过 X（{st}: {msg}）")
+            continue
+        if plat == "tiktok" and not dry_run and not tiktok_pub.is_configured():
+            st, msg = tiktok_pub.status_summary()
+            log(f"⏭️ 跳过 TikTok（{st}: {msg}）")
+            continue
+        if plat == "telegram" and not dry_run and not telegram_pub.is_configured():
+            st, msg = telegram_pub.status_summary()
+            log(f"⏭️ 跳过 Telegram（{st}: {msg}）")
             continue
 
         # Pick target short: either explicit --only or next unpublished in catalog
@@ -142,14 +157,20 @@ def run_publish(platforms, only_slug=None, dry_run=False, force=False):
         ensure_rendered(target["slug"])
         mp4, jpg, meta_json = media_paths(target)
         sz_mb = os.path.getsize(mp4) / 1024 / 1024
+        tt_caption = target.get("tt_text") or target["x_text"].replace("?from=x_zh", "?from=tt_zh")
+        tg_caption = target.get("tg_text") or target["x_text"].replace("?from=x_zh", "?from=tg")
 
         if dry_run:
             log(f"🧪 [DRY-RUN] {plat} ← {target['slug']} ({sz_mb:.2f} MB)")
             if plat == "youtube":
                 log(f"    Title  : {target['yt_title']}")
                 log(f"    Comment: {target['yt_comment'].splitlines()[0]} …")
-            else:
+            elif plat == "x":
                 log(f"    Tweet  : {target['x_text'].splitlines()[0]} …")
+            elif plat == "tiktok":
+                log(f"    Caption: {tt_caption.splitlines()[0]} …")
+            else:
+                log(f"    TG Cap : {tg_caption.splitlines()[0]} …")
             results.append({"platform": plat, "slug": target["slug"], "dry_run": True})
             continue
 
@@ -166,6 +187,10 @@ def run_publish(platforms, only_slug=None, dry_run=False, force=False):
             )
         elif plat == "x":
             res = x_pub.post_video_tweet(video_path=mp4, text=target["x_text"])
+        elif plat == "tiktok":
+            res = tiktok_pub.post_video(video_path=mp4, caption=tt_caption, slug=target["slug"])
+        elif plat == "telegram":
+            res = telegram_pub.post_video(video_path=mp4, caption=tg_caption, thumb_path=jpg if os.path.exists(jpg) else None)
         else:
             raise ValueError(f"不支持的平台: {plat}")
 
@@ -185,7 +210,7 @@ def main():
     ap.add_argument("--dry-run", action="store_true", help="演练下一条待发内容，不实际上传")
     ap.add_argument("--publish-next", action="store_true", help="自动发布每个平台的下一条未发短视频")
     ap.add_argument("--only", default="", help="指定发布某条 slug（例如 short_01_zero_fee）")
-    ap.add_argument("--platforms", default="youtube,x", help="逗号分隔平台列表：youtube,x")
+    ap.add_argument("--platforms", default="youtube,x,tiktok,telegram", help="逗号分隔平台列表：youtube,x,tiktok,telegram")
     ap.add_argument("--force", action="store_true", help="强制重发已发过的条目")
     args = ap.parse_args()
 

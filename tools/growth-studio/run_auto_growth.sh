@@ -13,6 +13,6 @@ LOG_FILE="$LOG_DIR/run_${STAMP}.log"
 
 {
   echo "=== AiLGNS Auto Growth Run @ $(date '+%Y-%m-%d %H:%M:%S') ==="
-  "$PYTHON" "$SCRIPT" --publish-next --platforms youtube,x
+  "$PYTHON" "$SCRIPT" --publish-next --platforms youtube,x,tiktok,telegram
   echo "=== Done @ $(date '+%Y-%m-%d %H:%M:%S') ==="
 } 2>&1 | tee "$LOG_FILE"

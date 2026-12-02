@@ -180,7 +180,10 @@ location = / {
     add_header X-HK-Cache \$upstream_cache_status always;
 }
 
-# 带版本号的脚本和样式：香港本地缓存（按源站头缓存一年）。回来的如果是网页（发版那几秒源站可能拿首页顶替还没上线的文件），
+# 带版本号的脚本和样式：香港本地只存 2 分钟，不照源站头的「缓存一年」。
+#   原因（2026-12-01）：发版那几秒，源站可能把旧文件当成新版本号发出来；照源站头存一年，客户就一直卡在上一版，只能手动清缓存。
+#   只存 2 分钟，存错了也会自己好。香港的源站 ailgnsotc.com 在 Cloudflare 上也设了 /dist/ 不缓存（缓存规则），这条线上两层都不会长期存错。
+# 回来的如果是网页（发版那几秒源站可能拿首页顶替还没上线的文件），
 # 不存——否则这个地址在香港会一直是一份网页，浏览器拒绝执行（2026-11-10 在 Cloudflare 上出过一次同样的事）
 location /dist/ {
     proxy_pass https://ailgns_origin;
@@ -188,6 +191,7 @@ location /dist/ {
     proxy_read_timeout 30s;
     proxy_cache ailgns;
     proxy_cache_key "\$scheme\$request_method\$host\$request_uri";
+    proxy_ignore_headers Cache-Control Expires;
     proxy_cache_valid 200 2m;
     proxy_no_cache \$ailgns_html;
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
