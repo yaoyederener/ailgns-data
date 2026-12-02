@@ -123,7 +123,10 @@
         : w.st === "ai" ? "<p>⏳ 截图已收到，AI 正在看（偶尔要等几分钟）。不用重传，过几分钟刷新页面看结果。</p>"
         : w.st === "rv" ? "<p>🔎 截图已转给站长人工审核，一般当天处理，通过后机器人自动发。想换一张更清楚的截图，也可以重新上传。</p>" : "";
       var why = w.st === "bad" && w.why ? '<p class="or-stp-warn">❌ AI 没通过：' + esc(w.why) + "<br>改好以后重新上传" + (w.tries < AI_TRIES ? "（还能让 AI 看 " + (AI_TRIES - w.tries) + " 次，再不过就转站长人工看）" : "") + "。</p>" : "";
-      var up = okd || w.st === "ai" ? "" : '<label class="nm-go or-say-up"><input type="file" class="bn-up" data-r="' + w.r + '" accept="image/*" multiple hidden>' + (has ? "🔁 重新上传截图" : "📷 上传朋友圈截图") + '</label><p class="or-stp-tip">从相册选 1～3 张截图，不用签名、不花钱。截图里要看得到发出去的朋友圈动态和我们的海报。</p>';
+      var up = okd || w.st === "ai" ? "" : '<label class="nm-go or-say-up up-lb"><input type="file" class="bn-up up-ov" data-r="' + w.r + '" accept="image/*"><span>' + (has ? "🔁 重新上传截图" : "📷 上传朋友圈截图") + '</span></label>' +
+        '<div class="up-alt"><label class="up-alt-btn"><input type="file" class="bn-up up-ov" data-r="' + w.r + '"><span>点不动？用备用相册/文件通道</span></label></div>' +
+        '<div class="or-say-nf" data-r="' + w.r + '" hidden></div>' +
+        '<p class="or-stp-tip">从相册选朋友圈截图（不用签名、不花钱）。截图里要看得到发出去的朋友圈动态和我们的海报。</p>';
       return '<div class="or-say bn-cl"><b>🎉 你中了第 ' + w.r + " 轮创世分红：" + what + "（发 AiLGNS）</b>" +
         "<small>" + (okd ? "领奖步骤都做完了，等机器人发放。" : "截止：北京时间 " + bj(w.due) + "（还剩 " + left(w.due) + "）。按下面三步做完，AI 看过截图，机器人自动发。不用销毁创世域名。") + "</small>" +
         stp(1, "到 DeBox 的 AiLGNS 群里说一声", has || okd, false, "<p>打开群，说一句「我中了创世分红第 " + w.r + " 轮 " + n(w.dai) + ' DAI」。</p><a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群（新群）↗</a>') +
@@ -136,10 +139,41 @@
     if (A.posterBox && box.querySelector("[data-pst]")) A.posterBox(box);
   }
   function sayU(r, t, bad) { upMsg[r] = t ? { t: t, bad: !!bad } : null; var x = document.querySelector('#bn-claim .or-say-st[data-r="' + r + '"]'); if (x) { x.textContent = t || ""; x.className = "or-say-st" + (bad ? " bad" : ""); } }
+  var bnUpPend = null;
+  function clearBnPend() { if (bnUpPend) { clearTimeout(bnUpPend.k); bnUpPend = null; } }
+  function showBnNf(r) {
+    if (upBusy) return;
+    var nf = document.querySelector('#bn-claim .or-say-nf[data-r="' + r + '"]');
+    if (!nf || !document.contains(nf)) return;
+    nf.hidden = false;
+    nf.innerHTML = '<b>❌ 没收到你选的图片，还没交上去</b><p>如果已经选了截图但页面没反应，是当前钱包内置浏览器拦截了相册回传：请点上面「用备用相册/文件通道」，或复制链接去 OKX 钱包 / 手机浏览器打开。</p><button type="button" class="or-say-cp" data-bncp="1">📋 复制分红页链接</button>';
+  }
+  function armBnPend(r) {
+    clearBnPend();
+    var nf = document.querySelector('#bn-claim .or-say-nf[data-r="' + r + '"]');
+    if (nf) { nf.hidden = true; nf.innerHTML = ""; }
+    var p = { t: Date.now(), r: r, k: null };
+    bnUpPend = p;
+    var check = function () {
+      if (bnUpPend !== p || Date.now() - p.t < 1500) return;
+      clearTimeout(p.k);
+      p.k = setTimeout(function () { if (bnUpPend === p) { bnUpPend = null; showBnNf(r); } }, 3500);
+    };
+    window.addEventListener("focus", check, { once: true });
+    document.addEventListener("visibilitychange", function onv() { if (!document.hidden) { document.removeEventListener("visibilitychange", onv); check(); } });
+  }
   function onUp(inp) {
-    var r = Number(inp.getAttribute("data-r")), fs = [].slice.call(inp.files || []).filter(function (f) { return !f.type || /^image\//.test(f.type); }).slice(0, 3);
-    inp.value = "";
-    if (!fs.length) { sayU(r, "没选到图片，请从相册选截图", true); return; }
+    clearBnPend();
+    var r = Number(inp.getAttribute("data-r"));
+    var nf = document.querySelector('#bn-claim .or-say-nf[data-r="' + r + '"]');
+    if (nf) { nf.hidden = true; nf.innerHTML = ""; }
+    var fs = [].slice.call(inp.files || []).filter(function (f) {
+      var t = String((f && f.type) || "").toLowerCase(), nm = String((f && f.name) || "");
+      if (/^image\//.test(t)) return true;
+      if (/^video\//.test(t) || /\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(nm)) return false;
+      return !t || t === "application/octet-stream";
+    }).slice(0, 3);
+    if (!fs.length) { try { inp.value = ""; } catch (e) {} sayU(r, "没选到图片，请从相册选截图", true); return; }
     if (upBusy || !account) return;
     upBusy = true; sayU(r, "收到 " + fs.length + " 张截图，正在处理…");
     var slow = new Promise(function (ok, bad) { setTimeout(function () { bad(new Error("等了一分半钟还没回话：截图可能已经交上了，过几分钟刷新页面看结果；没交上再传一次")); }, 90000); });
@@ -154,7 +188,7 @@
         : j.st === "rv" ? { t: "🔎 已转给站长人工审核，一般当天处理。" } : { t: "⏳ 截图已收到，AI 这会儿忙没看成。不用重传，几分钟后系统自动再看，刷新页面看结果。" };
       paintClaim();
     }).catch(function (e) { sayU(r, /[一-龥]/.test((e && e.message) || "") ? e.message : "没传上，网络不好，请再试一次", true); })
-      .then(function () { upBusy = false; });
+      .then(function () { upBusy = false; try { inp.value = ""; } catch (e) {} });
   }
   // 截图先压小再传（最长边 1400、JPEG 0.75）：oracle.js 的 sayShrink 一模一样的副本（安卓 WebView 偶尔画出白图：换路子再画；还不行交原图；都不行请他重截）
   function shrink(file) {
@@ -357,7 +391,12 @@
     el("bn-sign").onclick = function () { try { onSign(); } catch (e) { busy = false; say("没签成，稍后再点一次。", true); } };
     var cp = el("bn-cp"); if (cp) cp.onclick = function () { copyText(POOL, cp, "复制地址"); }; // 复制奖池地址
     el("bn-claim").onchange = function (e) { var t = e.target; if (t && t.classList && t.classList.contains("bn-up")) { try { onUp(t); } catch (x) { upBusy = false; } } };
-    el("bn-claim").onclick = function (e) { var t = e.target; if (t && t.classList && t.classList.contains("bn-cpb")) copyText(COPY, t, "📋 复制这段话"); };
+    el("bn-claim").onclick = function (e) {
+      var t = e.target;
+      if (t && t.classList && t.classList.contains("bn-up")) { if (upBusy) { e.preventDefault(); return; } armBnPend(Number(t.getAttribute("data-r"))); return; }
+      if (t && t.classList && t.classList.contains("bn-cpb")) copyText(COPY, t, "📋 复制这段话");
+      if (t && t.getAttribute && t.getAttribute("data-bncp")) copyText(location.origin + "/#/bonus", t, "📋 复制分红页链接");
+    };
     el("bn-draw").onclick = function (e) { if (e.target && e.target.id === "bn-dr-all") { drAll = !drAll; paintDraw(); } };
     el("bn-b-go").onclick = function () { try { onBind(); } catch (e) { busy = false; sayB("没办成，稍后再点一次。", true); } };
     el("bn-b-save").onclick = function () { try { onSaveMain(); } catch (e) { sayB("没办成，稍后再点一次。", true); } };

@@ -277,61 +277,102 @@
     account: function () { return acct; } // 现在连着的地址（小写；没连就是空）
   };
 
-  // ---------- 添加到手机桌面：先认出手机 + 浏览器，再一步一屏带着做 ----------
-  var UA = navigator.userAgent;
+  // ---------- 添加到手机桌面：精准识别全机型与宿主 + 可视化选栏 + 一屏清晰图解 ----------
+  var UA = navigator.userAgent || "";
   function ver(re) { var m = UA.match(re); return m ? parseInt(m[1], 10) : 0; }
+  var isIPad = /iPad/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var isIOS = /iPhone|iPad|iPod/i.test(UA) || isIPad;
+  var isHarmonyNext = /OpenHarmony|ArkWeb/i.test(UA);
+  var isAndroid = /Android/i.test(UA);
+  var isMobile = isIOS || isAndroid || isHarmonyNext || (/Mobile|Phone|Tablet/i.test(UA) && !/Windows NT|Macintosh/i.test(UA));
+  var walletUA = /OKApp|OKEx|TokenPocket|BitKeep|Bitget|imToken|MetaMaskMobile|Trust\/|TrustWallet|AstraCore|CoinbaseWallet|Rainbow/i.test(UA);
   var ENV = {
-    ios: /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
-    iosVer: Math.max(ver(/OS (\d+)_/), /CriOS|FxiOS|EdgiOS/.test(UA) ? 0 : ver(/Version\/(\d+)/)), // iOS 26 起 Safari 的 UA 系统版本冻结在 18，真实版本在 Version/26
-    android: /Android/i.test(UA),
+    ios: isIOS,
+    ipad: isIPad,
+    iosVer: Math.max(ver(/OS (\d+)_/), /CriOS|FxiOS|EdgiOS/.test(UA) ? 0 : ver(/Version\/(\d+)/)), // iOS 26 起 Safari 系统版本冻结在 18，真实版本在 Version/26
+    android: isAndroid,
+    harmonyNext: isHarmonyNext, // 纯血鸿蒙 5/6（UA 不带 Android，以前会被误判为电脑）
+    harmonyOld: !isHarmonyNext && /HarmonyOS|HMSCore/i.test(UA),
+    mobile: isMobile,
+    debox: /DeBox/i.test(UA),
     wechat: /MicroMessenger/i.test(UA),
-    qq: / QQ\/[\d.]/i.test(UA), // QQ App 里打开（QQ 浏览器 App 的 UA 只有 MQQBrowser，没有 " QQ/"）
-    other: /DingTalk|Weibo|AlipayClient|Lark|Feishu/i.test(UA),
-    huawei: /HuaweiBrowser|HONORBrowser|ArkWeb|OpenHarmony/i.test(UA),
-    harmonyNext: /OpenHarmony|ArkWeb/i.test(UA), // 鸿蒙 NEXT（5.0 起）的浏览器菜单和老版不一样
-    xiaomi: /MiuiBrowser/i.test(UA),
+    qq: /\bQQ\/[\d.]/i.test(UA), // QQ App 内置浏览器（安卓 QQ/微信 UA 同时带 MQQBrowser，必须先判 QQ/微信）
+    baidu: /baiduboxapp/i.test(UA),
+    social: /DingTalk|Weibo|AlipayClient|Lark|Feishu|BytedanceWebview|aweme|NewsArticle|Toutiao|xhs|discover|Telegram/i.test(UA),
+    walletUA: walletUA,
+    honor: /HONORBrowser|HihonorBrowser|MagicBrowser/i.test(UA) || (/HONOR/i.test(UA) && /HuaweiBrowser/i.test(UA)),
+    huawei: !/HONORBrowser|HihonorBrowser|MagicBrowser/i.test(UA) && (/HuaweiBrowser|ArkWeb|OpenHarmony/i.test(UA)),
+    xiaomi: /MiuiBrowser|XiaoMi|Mint\//i.test(UA),
     vivo: /VivoBrowser/i.test(UA),
     oppo: /HeyTapBrowser|OppoBrowser|ColorOSBrowser/i.test(UA),
     samsung: /SamsungBrowser/i.test(UA),
-    qqBrowser: /MQQBrowser/i.test(UA) && !/ QQ\/[\d.]/i.test(UA),
-    uc: /UCBrowser/i.test(UA),
+    qqBrowser: /MQQBrowser/i.test(UA) && !/\bQQ\/[\d.]/i.test(UA) && !/MicroMessenger/i.test(UA),
     quark: /Quark/i.test(UA),
-    edge: /EdgA/i.test(UA),
-    firefox: /Firefox/i.test(UA),
+    uc: /UCBrowser/i.test(UA) && !/Quark/i.test(UA),
+    edge: /EdgA|EdgiOS/i.test(UA),
+    firefox: /Firefox|FxiOS/i.test(UA),
     iosChrome: /CriOS/i.test(UA),
-    iosOther: /FxiOS|EdgiOS|UCBrowser|MQQBrowser|Quark|baiduboxapp|SogouMobileBrowser/i.test(UA)
+    iosEdge: /EdgiOS/i.test(UA),
+    iosFirefox: /FxiOS/i.test(UA),
+    iosOther: isIOS && /UCBrowser|MQQBrowser|Quark|baiduboxapp|SogouMobileBrowser|Alook|Opera|OPiOS|DuckDuckGo/i.test(UA)
   };
-  ENV.inApp = ENV.wechat || ENV.qq || ENV.other;
-  ENV.chrome = ENV.android && /Chrome\//.test(UA) && !(ENV.huawei || ENV.xiaomi || ENV.vivo || ENV.oppo || ENV.samsung || ENV.qqBrowser || ENV.uc || ENV.quark || ENV.edge || ENV.inApp);
-  // 手机牌子：从 UA 里的机型猜（HUAWEI ALN-AL00 / 23127PN0CC / V2307A / PJD110 / SM-S918B）
-  var MODEL = (UA.match(/Android [\d.]+; (?:[a-z]{2}-[a-z]{2}; )?([^;)]+?)(?: Build|\))/i) || [])[1] || "";
-  function brand() {
-    if (ENV.ios) return /iPad/i.test(UA) ? "iPad" : "iPhone";
-    var m = MODEL + " " + UA;
-    if (/HONOR/i.test(m)) return "荣耀";
-    if (/HUAWEI|HarmonyOS|OpenHarmony|ArkWeb|Huawei/i.test(m)) return "华为";
-    if (/Xiaomi|Redmi|POCO|MiuiBrowser|^(MI|M\d{4}|2\d{3}[A-Z0-9]{5,})/i.test(m)) return "小米";
-    if (/vivo|^V\d{4}|iQOO/i.test(m)) return "vivo";
-    if (/OPPO|realme|OnePlus|HeyTap|^(CPH|PJ|PH|PG|PE|RMX)/i.test(m)) return "OPPO";
-    if (/^SM-|Samsung/i.test(m)) return "三星";
-    if (/Pixel/i.test(m)) return "Google";
-    return ENV.android ? "安卓" : "";
+  ENV.inApp = ENV.wechat || ENV.qq || ENV.debox || ENV.baidu || ENV.social;
+  ENV.androidWv = isAndroid && /; wv\)/i.test(UA) && !ENV.inApp && !walletUA;
+  ENV.iosWv = isIOS && !/Safari\//i.test(UA) && !ENV.iosChrome && !ENV.iosEdge && !ENV.iosFirefox && !ENV.iosOther && !ENV.inApp && !walletUA;
+  ENV.chrome = (isAndroid || isHarmonyNext) && /Chrome\//.test(UA) && !(ENV.huawei || ENV.honor || ENV.xiaomi || ENV.vivo || ENV.oppo || ENV.samsung || ENV.qqBrowser || ENV.uc || ENV.quark || ENV.edge || ENV.firefox || ENV.inApp || ENV.androidWv || walletUA);
+
+  // 手机品牌与高熵机型补充（解决安卓 Chrome 110+ 把 UA 冻结成 "Android 10; K" 导致误报老版本）
+  var MODEL0 = (UA.match(/Android [\d.]+; (?:[a-z]{2}-[a-z]{2}; )?([^;)]+?)(?: Build|\))/i) || [])[1] || "";
+  var MODEL = MODEL0 === "K" ? "" : MODEL0;
+  var HI_MODEL = "", HI_VER = 0;
+  if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+    navigator.userAgentData.getHighEntropyValues(["model", "platformVersion"]).then(function (d) {
+      if (d && d.model) HI_MODEL = String(d.model).trim();
+      if (d && d.platformVersion) HI_VER = parseInt(String(d.platformVersion).split(".")[0], 10) || 0;
+      var el = document.querySelector(".wz-dev[data-auto='1']");
+      if (el) el.textContent = "✓ 已识别：" + deviceLine();
+    }).catch(function () {});
   }
-  var installPrompt = null; // 安卓 Chrome / Edge 的一键安装
-  // 注册 Service Worker：安卓 Chrome / Edge / 三星浏览器才会给「一键安装」；它还负责秒开缓存（首页和 dist 脚本存在手机里，见 sw.js）
+  function modelStr() { return HI_MODEL || MODEL; }
+  function brand() {
+    if (ENV.ios) return ENV.ipad ? "iPad" : "iPhone";
+    var m = modelStr() + " " + UA;
+    if (/HONOR|Hihonor/i.test(m)) return "荣耀";
+    if (/HUAWEI|HarmonyOS|OpenHarmony|ArkWeb|Huawei/i.test(m)) return "华为";
+    if (/Xiaomi|Redmi|POCO|MiuiBrowser|\b(MI|M\d{4}|2\d{3}[A-Z0-9]{5,})\b/i.test(m)) return "小米";
+    if (/vivo|\bV\d{4}|iQOO/i.test(m)) return "vivo";
+    if (/OPPO|realme|OnePlus|HeyTap|\b(CPH|PJ|PH|PG|PE|RMX)/i.test(m)) return "OPPO";
+    if (/\bSM-|Samsung/i.test(m)) return "三星";
+    if (/Pixel/i.test(m)) return "Google";
+    return ENV.mobile ? "安卓手机" : "";
+  }
+  function walletBrand() {
+    var ws = list();
+    if (ws.length) return ws[0].name;
+    if (/AstraCore/i.test(UA)) return "AC 钱包";
+    if (/OKApp|OKEx/i.test(UA)) return "OKX 钱包";
+    if (/TokenPocket/i.test(UA)) return "TokenPocket";
+    if (/BitKeep|Bitget/i.test(UA)) return "Bitget 钱包";
+    if (/imToken/i.test(UA)) return "imToken";
+    if (/MetaMaskMobile/i.test(UA)) return "MetaMask";
+    if (/Trust/i.test(UA)) return "Trust Wallet";
+    return "钱包 App";
+  }
+  var installPrompt = null; // Chrome / Edge / 三星等浏览器的原生一键安装事件
+  // 注册 Service Worker：浏览器才会触发一键安装，同时负责离线壳页缓存（sw.js）
   if ("serviceWorker" in navigator) window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () { /* 不支持也不影响使用 */ }); });
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); installPrompt = e; });
 
-  // 教程里的小示意图（不是截图，画出要点哪里，红框标出来）
+  // 教程示意图：用真实手机浏览器工具栏结构画出来，红框标出要点的地方
   var I = {
     share: '<svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     plus: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     dots: "···", kebab: "⋮", menu: "≡", grid: "∷"
   };
-  function bar(items) { // 浏览器的工具栏：[文字, 是否标红]
-    return '<div class="mk-bar">' + items.map(function (x) { return '<span class="' + (x[1] ? "hl" : "") + '">' + x[0] + "</span>"; }).join("") + "</div>";
+  function bar(items, pos) { // 浏览器工具栏：[文字, 是否标红]；pos="top" 表示顶部栏
+    return '<div class="mk-bar' + (pos === "top" ? " top" : "") + '">' + items.map(function (x) { return '<span class="' + (x[1] ? "hl" : "") + '">' + x[0] + "</span>"; }).join("") + "</div>";
   }
-  function menu(items, title) { // 弹出的菜单：[图标, 文字, 是否标红]
+  function menu(items, title) { // 弹出菜单：[图标, 文字, 是否标红]
     return '<div class="mk-menu">' + (title ? '<div class="mk-title">' + title + "</div>" : "") + items.map(function (x) {
       return '<div class="mk-item' + (x[2] ? " hl" : "") + '"><i>' + x[0] + "</i><span>" + x[1] + "</span></div>";
     }).join("") + "</div>";
@@ -339,253 +380,333 @@
   var ICON = '<img src="/favicon.png?v=hx2" alt="">';
   var DIALOG = '<div class="mk-dlg"><div class="mk-dlg-h"><span>取消</span><b>添加到主屏幕</b><span class="hl">添加</span></div><div class="mk-dlg-b">' + ICON + "<div><b>AiLGNS</b><small>https://ailgns.dev</small></div></div>" +
     '<div class="mk-dlg-t"><span>作为网页 App 打开</span><i class="mk-switch"></i></div></div>';
-  var ADROID_DLG = '<div class="mk-dlg"><div class="mk-dlg-b">' + ICON + "<div><b>AiLGNS</b><small>ailgns.dev</small></div></div>" + '<div class="mk-dlg-h"><span>取消</span><span class="hl">添加</span></div></div>';
+  var ADROID_DLG = '<div class="mk-dlg"><div class="mk-dlg-b">' + ICON + "<div><b>AiLGNS</b><small>ailgns.dev</small></div></div>" + '<div class="mk-dlg-h"><span>取消</span><span class="hl">安装 / 添加</span></div></div>';
   var HOME = '<div class="mk-home"><i></i><i></i><i></i><span>' + ICON + "<small>AiLGNS</small></span><i></i><i></i><i></i><i></i></div>";
-  function wxSheet(items) { // 微信 / QQ 底部弹出的一排圆形图标
+  function wxSheet(items) { // 微信 / QQ / DeBox 底部一排圆形图标
     return '<div class="mk-wx">' + items.map(function (x) { return '<span class="' + (x[2] ? "hl" : "") + '"><i>' + x[0] + "</i><small>" + x[1] + "</small></span>"; }).join("") + "</div>";
   }
-  var OPEN_BROWSER = menu([["↗", "在浏览器打开", true], ["⎘", "复制链接"], ["✉", "发送给朋友"]]);
   var SHARE_SHEET = '<div class="mk-sheet"><div class="mk-apps"><i></i><i></i><i></i><i></i></div>' + menu([["⎘", "拷贝"], ["☆", "添加到个人收藏"], [I.plus, "添加到主屏幕", 1]]) + "</div>";
-  var PERM_ANDROID = "提示没有权限、或者点了添加桌面上没图标：去手机<b>「设置 → 应用 → 应用管理 → 找到这个浏览器 → 权限」</b>，把<b>「桌面快捷方式」</b>（有的叫「创建桌面快捷方式」）打开，再回来加一次。";
+  var COPY_BOX = '<div class="app-copy"><span class="mono">https://ailgns.dev/#/app</span><button type="button" data-copy>📋 复制网址</button></div>';
+  var PERM_ANDROID = "点了添加但桌面没图标：去手机<b>「设置 → 应用 → 应用管理 → 找到当前浏览器 → 权限」</b>，打开<b>「桌面快捷方式」</b>（或「创建桌面快捷方式」）为「允许」，再回来添加一次。";
 
-  // 每套教程：name 标签、dev 手机、note 开头提醒、steps 一步一屏、alt 没找到按钮时的备用路线、perm 权限提示
+  // 每套教程：保持 name / dev / note 单行格式供 tools/gen-sitemap.js 自动抽取给 AI 客服
   var GUIDES = {
     safari26: {
-      name: "iPhone · Safari（iOS 26）", dev: "iPhone", note: "iOS 26 的 Safari 底部没有分享按钮了，分享藏在<b>地址栏左边的「≡」</b>里。",
+      name: "iPhone · Safari（iOS 26 新版紧凑栏）", dev: "iPhone", note: "iOS 26 默认把 Safari 底部收成了紧凑浮条，分享藏在<b>右下角「···」</b>里（如果底部中间直接能看到分享图标，点上方切换到「经典底栏」）。",
+      safariBar: 1,
       steps: [
-        ["点底部地址栏<b>左边的「≡」</b>。<br><small>有的手机这里没有「≡」，是在右下角的「···」，点它一样。</small>", bar([["‹"], [I.menu, 1], ["ailgns.dev"], ["↻"], ["⧉"]])],
-        ["在弹出的菜单里点<b>「分享」</b>。", menu([[I.share, "分享", 1], ["☆", "添加到个人收藏"], ["⌕", "在页面上查找"]])],
-        ["分享面板出来后，<b>往上滑</b>，点<b>「查看更多」</b>，再点<b>「添加到主屏幕」</b>。<br><small>列表里直接看到「添加到主屏幕」的，直接点它。</small>", '<div class="mk-sheet"><div class="mk-apps"><i></i><i></i><i></i><i></i></div>' + menu([["⎘", "拷贝"], ["⋯", "查看更多", 1], [I.plus, "添加到主屏幕", 1]]) + "</div>"],
-        ["保持<b>「作为网页 App 打开」</b>是开着的，点右上角<b>「添加」</b>。", DIALOG],
-        ["回到桌面，就有 AiLGNS 图标了，以后点它打开。", HOME]
+        ["点屏幕底部浮条<b>右边的「···」</b>。<br><small>如果界面左侧有「≡」且右边没有「···」，点「≡」效果相同。</small>", bar([["‹"], ["ailgns.dev"], [I.dots, 1]])],
+        ["在弹出的菜单里点<b>「分享」</b>（方框加向上箭头）。", menu([[I.share, "分享", 1], ["☆", "添加到个人收藏"], ["⌕", "在页面上查找"]])],
+        ["分享面板出来后<b>往上滑</b>，点<b>「更多」/「查看更多」</b>，再点<b>「添加到主屏幕」</b>。<br><small>直接看到「添加到主屏幕」的直接点它。</small>", '<div class="mk-sheet"><div class="mk-apps"><i></i><i></i><i></i><i></i></div>' + menu([["⎘", "拷贝"], ["⋯", "查看更多", 1], [I.plus, "添加到主屏幕", 1]]) + "</div>"],
+        ["确认<b>「作为网页 App 打开」</b>开关是绿色的，点右上角<b>「添加」</b>，回到桌面就能看到 AiLGNS 图标。", DIALOG]
       ],
-      alt: { title: "还是找不到「添加到主屏幕」？", steps: ["分享面板拉到最底下，点「编辑操作」，把「添加到主屏幕」加上，再回去点它。", "底部有「方框加箭头」分享按钮的（设置里改过标签页布局），直接点它，再往上滑找「添加到主屏幕」。"] }
+      alt: { title: "还是找不到「添加到主屏幕」？", steps: ["分享面板拉到最底，点「编辑操作」，把「添加到主屏幕」勾选加上，再回去点。", "如果在「设置 → App → Safari 浏览器」里改成过「底部/顶部标签页」，请点上方切到「经典底栏」教程。"] }
     },
     safari: {
-      name: "iPhone · Safari", dev: "iPhone", note: "请用 iPhone 自带的 <b>Safari</b>（指南针图标）打开，其他浏览器大多加不了。",
+      name: "iPhone · Safari（iOS 15~18 经典底栏）", dev: "iPhone", note: "请确认是在 iPhone 自带的 <b>Safari</b>（蓝色指南针图标）里打开；如果底部没有分享图标、只有右下角「···」，请点上方切到「iOS 26 新版紧凑栏」。",
+      safariBar: 1,
       steps: [
         ["点屏幕<b>底部中间的「分享」按钮</b>（方框加向上箭头）。", bar([["‹"], ["›"], [I.share, 1], ["📖"], ["⧉"]])],
-        ["分享面板出来后，<b>往上滑</b>，找到<b>「添加到主屏幕」</b>点一下。", SHARE_SHEET],
-        ["点右上角<b>「添加」</b>。", DIALOG],
-        ["回到桌面，就有 AiLGNS 图标了，以后点它打开。", HOME]
+        ["分享面板弹出后<b>往上滑</b>，找到并点<b>「添加到主屏幕」</b>。", SHARE_SHEET],
+        ["保持<b>「作为网页 App 打开」</b>开启，点右上角<b>「添加」</b>。", DIALOG],
+        ["回到桌面即可看到 <b>AiLGNS</b> 图标，以后直接点它全屏打开。", HOME]
       ],
-      alt: { title: "底部没有分享按钮？", steps: ["那是 iOS 26 的新布局：点地址栏左边的「≡」（或右下角「···」）→「分享」→「查看更多」→「添加到主屏幕」→「添加」。"] }
+      alt: { title: "底部没有「分享」按钮 / 列表里找不到「添加到主屏幕」？", steps: ["底部只有网址浮条 + 右下角「···」：这是 iOS 26 新布局，点上方切到「iOS 26 新版紧凑栏」照做。", "分享面板拉到最底下点「编辑操作」，把「添加到主屏幕」勾出来即可。", "若顶部没有地址栏/底部是别的 App 工具栏，说明不在 Safari 里，请复制网址到 Safari 打开。"] }
+    },
+    ipad: {
+      name: "iPad · Safari", dev: "iPad", note: "iPad 的 Safari 分享按钮不在底部，而在<b>顶部地址栏右侧</b>（方框加向上箭头）。",
+      steps: [
+        ["点屏幕<b>右上角地址栏旁的「分享」按钮</b>（方框加向上箭头）。", bar([["‹"], ["›"], ["ailgns.dev"], [I.share, 1], ["＋"]], "top")],
+        ["在弹出的菜单里往下滑，点<b>「添加到主屏幕」</b>。", SHARE_SHEET],
+        ["保持<b>「作为网页 App 打开」</b>开启，点<b>「添加」</b>，回到主屏幕即可看到 AiLGNS 图标。", DIALOG]
+      ],
+      alt: { title: "没看到「添加到主屏幕」？", steps: ["点分享菜单最底下的「编辑操作」，把「添加到主屏幕」添加进列表。", "确认用的是 iPad 自带 Safari，不是微信/DeBox 内置窗口。"] }
     },
     ioschrome: {
-      name: "iPhone · Chrome", dev: "iPhone", note: "iPhone 上的 Chrome 也能加（系统要 iOS 16.4 以上）。不行就换 Safari 打开。",
+      name: "iPhone · Chrome / Edge / Firefox", dev: "iPhone", note: "iOS 16.4 以上系统的 Chrome / Edge / Firefox 也能直接添加到主屏幕；老系统请换自带 Safari。",
       steps: [
-        ["点地址栏<b>右边的「分享」按钮</b>（方框加箭头）。", bar([["ailgns.dev"], [I.share, 1], ["⋯"]])],
-        ["往上滑，找到并点<b>「添加到主屏幕」</b>。", menu([["⎘", "复制"], [I.plus, "添加到主屏幕", 1], ["☆", "添加书签"]])],
-        ["点<b>「添加」</b>。", DIALOG],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
+        ["点<b>地址栏右侧的「分享」图标</b>（方框加向上箭头；Edge/Firefox 可点底部「≡ / ···」→「分享」）。", bar([["ailgns.dev"], [I.share, 1], ["⋯"]], "top")],
+        ["往上滑找到并点<b>「添加到主屏幕」</b>。", menu([["⎘", "复制"], [I.plus, "添加到主屏幕", 1], ["☆", "添加书签"]])],
+        ["点右上角<b>「添加」</b>，桌面即出现 AiLGNS 图标。", DIALOG]
       ],
-      alt: { title: "没有「添加到主屏幕」？", steps: ["系统低于 iOS 16.4 的 Chrome 没有这个功能。复制网址 ailgns.dev，打开自带的 Safari 粘贴，再按 Safari 的步骤做。"] }
+      alt: { title: "菜单里没有「添加到主屏幕」？", steps: ["系统低于 iOS 16.4 或当前浏览器精简了该入口：复制网址 https://ailgns.dev/#/app，打开 iPhone 自带 Safari 粘贴打开，按 Safari 步骤添加。"] }
     },
     iosother: {
-      name: "iPhone · 其他浏览器", dev: "iPhone", note: "你现在用的浏览器在 iPhone 上加不了桌面，要换成自带的 <b>Safari</b>。",
+      name: "iPhone · 夸克 / UC / 百度等浏览器", dev: "iPhone", note: "苹果系统限制第三方国产浏览器（夸克、UC、QQ浏览器、百度等）把网页加到桌面，请换 iPhone 自带 <b>Safari</b> 打开。",
       steps: [
-        ["点下面按钮复制网址。", '<div class="app-copy"><span class="mono">https://ailgns.dev/#/app</span><button data-copy>复制网址</button></div>'],
-        ["回到手机桌面，打开 <b>Safari</b>（蓝色指南针图标），点地址栏粘贴，打开。", bar([["🧭 Safari"], ["粘贴并前往", 1]])],
-        ["打开后页面会自动认出是 Safari，照着新出来的步骤做就行。", HOME]
+        ["先点下面按钮复制本页网址。", COPY_BOX],
+        ["回到桌面打开 <b>Safari</b>（蓝色指南针图标），点地址栏粘贴并访问。", bar([["🧭 Safari"], ["粘贴并前往", 1]])],
+        ["在 Safari 里打开后，本页会自动切换成 Safari 专属步骤，3 步完成安装。", HOME]
       ]
     },
-    chrome: {
-      name: "安卓 · Chrome", dev: "安卓", note: "Chrome 最简单，多数时候能一键安装。",
+    harmony: {
+      name: "华为 · 鸿蒙 5 / 6（纯血鸿蒙浏览器）", dev: "华为", note: "纯血鸿蒙（HarmonyOS 5 / 6）自带浏览器在网页里可直接<b>「添加至桌面」</b>，无需装任何安装包。",
       steps: [
-        ["点右上角的<b>三个点「⋮」</b>。", bar([["⌂"], ["ailgns.dev"], ["⧉"], [I.kebab, 1]])],
-        ["点<b>「添加到主屏幕」</b>（新版叫<b>「安装应用」</b>）。", menu([["↻", "刷新"], ["☆", "添加书签"], [I.plus, "添加到主屏幕 / 安装应用", 1], ["⚙", "设置"]])],
-        ["点<b>「安装」</b>或<b>「添加」</b>。", ADROID_DLG],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
+        ["点屏幕底部<b>右下角的「∷」</b>（四个点，部分版本是「···」或「≡」）。", bar([["‹"], ["›"], ["⌂"], ["⧉"], [I.grid, 1]])],
+        ["在弹出面板里点<b>「添加至桌面」</b>。<br><small>如果第一屏没看到，往左滑一页或点「工具箱 / 添加至 → 桌面」。</small>", menu([["☆", "添加至书签"], [I.plus, "添加至桌面", 1], ["🧰", "工具箱"], ["⚙", "设置"]], "菜单")],
+        ["名称保留 AiLGNS，点<b>「添加」</b>或<b>「✔」</b>，回到桌面即可看到图标（右下角带小标志属正常）。", ADROID_DLG]
       ],
-      perm: PERM_ANDROID
+      alt: { title: "面板里找不到「添加至桌面」？", steps: ["先点「添加至书签」收藏当前页面。", "回到浏览器首页，点「我的 → 书签/收藏」，<b>长按</b> AiLGNS 这条 → 选「添加至桌面」。"] },
+      perm: "鸿蒙 5 / 6 桌面没出现图标：去手机<b>「设置 → 应用和元服务 → 浏览器 → 权限」</b>，允许<b>「创建桌面快捷方式」</b>（或桌面右滑到最后一屏查看），再重新添加。"
     },
     huawei: {
-      name: "华为 / 荣耀 · 自带浏览器", dev: "安卓", note: "华为、荣耀自带浏览器的按钮叫<b>「添加至桌面」</b>。鸿蒙 5 以上在网页里就能点，老版本在「添加至」里。",
+      name: "华为 · 鸿蒙 3 / 4 自带浏览器", dev: "华为", note: "华为老版鸿蒙 / EMUI 浏览器在右下角<b>「∷」</b>菜单的<b>「添加至 → 桌面」</b>里。",
       steps: [
-        ["点屏幕<b>右下角的「∷」</b>（四个点，菜单）。", bar([["‹"], ["›"], ["⌂"], ["⧉"], [I.grid, 1]])],
-        ["鸿蒙 5 以上：直接点<b>「添加至桌面」</b>。<br><small>老版本：先点「添加至」，再选「桌面」。</small>", menu([["☆", "添加至书签"], [I.plus, "添加至桌面", 1], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
-        ["名字用默认的 AiLGNS 就行，点<b>「✔」</b>或<b>「添加」</b>。", ADROID_DLG],
-        ["回到桌面，就有 AiLGNS 图标了（图标上带小闪电也正常）。", HOME]
+        ["点屏幕<b>右下角的「∷」</b>（四个点菜单）。", bar([["‹"], ["›"], ["⌂"], ["⧉"], [I.grid, 1]])],
+        ["点<b>「添加至」</b>（或直接看到<b>「添加至桌面」</b>），选择<b>「桌面」</b>。", menu([["☆", "添加至书签"], [I.plus, "添加至 → 桌面", 1], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
+        ["点<b>「✔ / 确定」</b>，回到桌面即可看到 AiLGNS 图标。", ADROID_DLG]
       ],
-      alt: { title: "菜单里没有「添加至桌面」？", steps: ["先点「添加至书签」收藏本页。", "回到浏览器首页，点「我的 → 书签收藏 → 书签」，<b>长按</b> AiLGNS 这条，选「添加至桌面」。"] },
-      perm: PERM_ANDROID
+      alt: { title: "菜单里没有「添加至」？", steps: ["先点「添加至书签」收藏本页。", "点底部「我的 → 书签收藏」，<b>长按</b> AiLGNS → 选「添加至桌面」。"] },
+      perm: "华为桌面没出现图标：去<b>「设置 → 应用和服务 → 应用管理 → 浏览器 → 权限」</b>，把<b>「创建桌面快捷方式」</b>设为「允许」，再加一次。"
+    },
+    honor: {
+      name: "荣耀 · MagicOS 自带浏览器", dev: "荣耀", note: "荣耀 MagicOS（7 / 8 / 9）自带浏览器与华为不同：入口在底部菜单的<b>「添加书签 / 工具箱 → 添加到桌面」</b>。",
+      steps: [
+        ["点屏幕底部<b>「≡」</b>（部分版本在右下角「···」或「∷」）。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
+        ["点<b>「添加到桌面」</b>；没直接看到就点<b>「工具箱」</b>或<b>「添加书签」</b>再选<b>「桌面 / 手机桌面」</b>。", menu([["☆", "添加书签"], [I.plus, "添加到桌面", 1], ["🧰", "工具箱"], ["⚙", "设置"]], "菜单")],
+        ["点<b>「添加 / 确定」</b>，回到桌面即可看到 AiLGNS 图标。", ADROID_DLG]
+      ],
+      alt: { title: "荣耀浏览器里找不到入口？", steps: ["先「添加书签」，再打开书签列表<b>长按</b> AiLGNS → 「添加到桌面」。", "荣耀手机也支持用 Chrome / Edge 打开本页一键安装。"] },
+      perm: "荣耀桌面没出现图标：去<b>「设置 → 应用 → 权限管理 → 权限 → 创建桌面快捷方式 → 浏览器」</b>设为「允许」，再重新添加。"
     },
     xiaomi: {
-      name: "小米 / Redmi · 自带浏览器", dev: "安卓", note: "小米自带浏览器藏在<b>「工具箱」</b>里，叫「添加快捷方式」。",
+      name: "小米 / Redmi · HyperOS / MIUI 浏览器", dev: "小米", note: "小米澎湃 OS（HyperOS）与 MIUI 自带浏览器入口在底部<b>「≡ → 工具箱 → 添加快捷方式」</b>（部分新版在「添加书签 → 手机桌面」）。",
       steps: [
-        ["点屏幕<b>最下面的「≡」菜单</b>。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
-        ["点<b>「工具箱」</b>。", menu([["☆", "收藏"], ["🧰", "工具箱", 1], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
-        ["点<b>「添加快捷方式」</b>。", menu([["🖥", "电脑版"], [I.plus, "添加快捷方式", 1], ["🔍", "页内查找"]], "工具箱")],
-        ["选<b>「手机桌面」</b>，点<b>「确定」</b>。", menu([["☆", "收藏"], ["🏠", "手机桌面", 1]], "添加收藏至")],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
+        ["点屏幕最下面的<b>「≡」菜单</b>。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
+        ["点<b>「工具箱」</b>（如果第一排直接有「发送到桌面 / 添加快捷方式」，直接点它）。", menu([["☆", "添加书签"], ["🧰", "工具箱", 1], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
+        ["点<b>「添加快捷方式」</b>（或「发送到桌面」），选<b>「手机桌面」</b>点确定。", menu([["🖥", "电脑版"], [I.plus, "添加快捷方式 → 手机桌面", 1], ["🔍", "页内查找"]], "工具箱")],
+        ["回到桌面即可看到 AiLGNS 图标。", HOME]
       ],
-      alt: { title: "工具箱里没有「添加快捷方式」？", steps: ["小米手机大多装了 Chrome：复制网址 ailgns.dev 到 Chrome 打开，按 Chrome 的步骤一键安装。"] },
-      perm: "小米提示没有权限或桌面没图标：去<b>「设置 → 应用设置 → 授权管理 → 应用权限管理 → 浏览器 → 桌面快捷方式」</b>选「允许」，再加一次。"
+      alt: { title: "工具箱里没找到「添加快捷方式」？", steps: ["点「≡」→「添加书签」，在弹窗里勾选「手机桌面」再点确定。", "或者复制网址到手机里的 <b>Chrome / Edge</b> 打开，可一键直接安装。"] },
+      perm: "小米 / 澎湃 OS 桌面没图标（极常见，默认关着）：去<b>「设置 → 应用设置 → 权限管理 → 权限 → 桌面快捷方式 → 浏览器」</b>改为<b>「始终允许」</b>（老版 MIUI：设置 → 应用设置 → 授权管理 → 应用权限管理 → 浏览器 → 桌面快捷方式），然后回来再加一次！"
     },
     vivo: {
-      name: "vivo / iQOO · 自带浏览器", dev: "安卓", note: "vivo 自带浏览器是在<b>「添加书签」</b>里顺便放到桌面。",
+      name: "vivo / iQOO · OriginOS 自带浏览器", dev: "vivo", note: "vivo / iQOO 自带浏览器是在底部<b>「≡ → 添加书签」</b>里勾选<b>「手机桌面」</b>（部分 OriginOS 新版在「工具箱 → 添加到桌面」）。",
       steps: [
-        ["点屏幕<b>最下面的「≡」菜单</b>。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
-        ["点<b>「添加书签」</b>。", menu([[I.plus, "添加书签", 1], ["🧰", "工具箱"], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
-        ["在弹出的窗口里勾选 / 点<b>「添加到手机桌面」</b>，再点<b>「完成」</b>。", menu([["☆", "书签"], ["🏠", "添加到手机桌面", 1]], "添加至")],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
+        ["点屏幕最下面的<b>「≡」菜单</b>。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
+        ["点<b>「添加书签」</b>（若菜单或「工具箱」里直接有「添加到桌面」，可直接点）。", menu([[I.plus, "添加书签", 1], ["🧰", "工具箱"], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
+        ["在弹窗里勾选 / 选择<b>「添加到手机桌面」</b>，点<b>「完成 / 确定」</b>。", menu([["☆", "书签"], ["🏠", "添加到手机桌面", 1]], "添加至")],
+        ["回到桌面即可看到 AiLGNS 图标。", HOME]
       ],
-      alt: { title: "添加书签的窗口里没有「桌面」？", steps: ["先把本页添加书签。", "点底部「书签」，<b>长按</b> AiLGNS 这条，选「添加到桌面」。"] },
-      perm: "vivo 提示没有权限或桌面没图标：打开<b>「i 管家 → 应用管理 → 权限管理 → 桌面快捷方式 → 浏览器」</b>选「允许」，再加一次。"
+      alt: { title: "添加书签弹窗里没有「手机桌面」？", steps: ["先保存书签，再点底部「书签/收藏」，<b>长按</b> AiLGNS 这条 → 选「添加到桌面」。", "也可以复制网址到 Chrome 打开一键安装。"] },
+      perm: "vivo / OriginOS 桌面没图标（默认常关闭）：去<b>「设置 → 应用与权限 → 权限管理 → 权限 → 桌面快捷方式 → 浏览器」</b>设为<b>「允许」</b>（或打开 <b>i 管家 → 应用管理 → 权限管理 → 桌面快捷方式</b>），再加一次！"
     },
     oppo: {
-      name: "OPPO / realme / 一加 · 自带浏览器", dev: "安卓", note: "OPPO 自带浏览器是在<b>「添加书签」</b>里选「桌面书签」。",
+      name: "OPPO / 一加 / realme · ColorOS 浏览器", dev: "OPPO", note: "OPPO / 一加 / 真我自带浏览器是在<b>「≡ → 添加书签 / 添加到」</b>里选<b>「桌面书签 / 手机桌面」</b>。",
       steps: [
-        ["点屏幕<b>最下面的「≡」菜单</b>。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
-        ["点<b>「添加书签」</b>。", menu([[I.plus, "添加书签", 1], ["🧰", "工具箱"], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
-        ["选<b>「桌面书签」</b>（或「添加到桌面」），点<b>「确定」</b>。", menu([["☆", "书签"], ["🏠", "桌面书签", 1]], "添加到")],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
+        ["点屏幕最下面的<b>「≡」菜单</b>。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
+        ["点<b>「添加书签」</b>（部分新版在「工具箱 → 发送到桌面」）。", menu([[I.plus, "添加书签", 1], ["🧰", "工具箱"], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
+        ["选择<b>「桌面书签」</b>（或「添加到桌面」），点<b>「确定」</b>。", menu([["☆", "书签"], ["🏠", "桌面书签 / 添加到桌面", 1]], "添加到")],
+        ["回到桌面即可看到 AiLGNS 图标。", HOME]
       ],
-      alt: { title: "没有「桌面书签」？", steps: ["先把本页添加书签。", "打开书签列表，<b>长按</b> AiLGNS 这条，选「添加到桌面」。", "还是没有：OPPO 手机大多装了 Chrome，复制网址到 Chrome 打开，按 Chrome 的步骤一键安装。"] },
-      perm: PERM_ANDROID
+      alt: { title: "没有「桌面书签」选项？", steps: ["先添加为书签，再进书签列表<b>长按</b> AiLGNS → 选「添加到桌面」。", "OPPO / 一加也支持复制网址到 <b>Chrome</b> 一键安装。"] },
+      perm: "OPPO / ColorOS 桌面没图标：去<b>「设置 → 应用 → 应用管理 → 浏览器 → 权限 → 桌面快捷方式」</b>改为<b>「始终允许」</b>（部分机型在「设置 → 权限与隐私 → 权限管理 → 桌面快捷方式」），再加一次！"
     },
     samsung: {
-      name: "三星 · 自带浏览器", dev: "安卓", note: "三星浏览器的菜单在右下角，按钮叫<b>「添加页面到」</b>。",
+      name: "三星 · Samsung Internet 浏览器", dev: "三星", note: "三星自带浏览器支持一键安装，也可以通过右下角<b>「≡ → 添加页面到 → 主屏幕」</b>添加。",
       steps: [
-        ["点<b>右下角的「≡」</b>。", bar([["‹"], ["›"], ["⌂"], ["⧉"], [I.menu, 1]])],
+        ["点屏幕<b>右下角的「≡」</b>。", bar([["‹"], ["›"], ["⌂"], ["⧉"], [I.menu, 1]])],
         ["点<b>「添加页面到」</b>。", menu([["☆", "添加到书签"], [I.plus, "添加页面到", 1], ["⤓", "下载"], ["⚙", "设置"]])],
-        ["选<b>「主屏幕」</b>，再点<b>「添加」</b>。", menu([["☆", "书签"], ["🏠", "主屏幕", 1], ["▦", "快速访问"]], "添加页面到")],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
+        ["选<b>「主屏幕」</b>再点<b>「添加」</b>，回到桌面即可看到 AiLGNS 图标。", menu([["☆", "书签"], ["🏠", "主屏幕", 1], ["▦", "快速访问"]], "添加页面到")]
       ],
       perm: PERM_ANDROID
     },
-    qqb: {
-      name: "QQ浏览器", dev: "安卓", note: "QQ浏览器在<b>「工具箱」</b>里，叫「添加快捷方式」。",
+    chrome: {
+      name: "安卓 · Chrome 浏览器（最推荐）", dev: "安卓", note: "Chrome 对网页 App 支持最完整：优先点上方「一键安装」，或右上角<b>「⋮ → 添加到主屏幕 → 安装」</b>。",
       steps: [
-        ["点屏幕<b>最下面的「≡」菜单</b>。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
-        ["点<b>「工具箱」</b>。", menu([["☆", "收藏"], ["🧰", "工具箱", 1], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
-        ["点<b>「添加快捷方式」</b>，选<b>「手机桌面」</b>，点确定。", menu([["🖥", "电脑版"], [I.plus, "添加快捷方式", 1], ["🔍", "页内查找"]], "工具箱")],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
-      ],
-      alt: { title: "工具箱里没有？", steps: ["点「≡」→「添加书签」，书签加好后点提示里的<b>「编辑」</b>，再点<b>「发送到桌面」</b>。"] },
-      perm: PERM_ANDROID
-    },
-    uc: {
-      name: "UC / 夸克浏览器", dev: "安卓", note: "UC、夸克在<b>菜单</b>里直接有「添加到桌面」。",
-      steps: [
-        ["点屏幕<b>最下面的「≡」菜单</b>。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
-        ["找到并点<b>「添加到桌面」</b>（夸克在「工具箱」里）。", menu([["☆", "收藏"], [I.plus, "添加到桌面", 1], ["🧰", "工具箱"], ["⚙", "设置"]], "菜单")],
-        ["点<b>「添加」</b>。", ADROID_DLG],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
+        ["点右上角的<b>三个点「⋮」</b>。", bar([["⌂"], ["ailgns.dev"], ["⧉"], [I.kebab, 1]], "top")],
+        ["点<b>「添加到主屏幕」</b>（部分版本直接显示<b>「安装应用」</b>）。", menu([["↻", "刷新"], ["☆", "添加书签"], [I.plus, "添加到主屏幕 / 安装应用", 1], ["⚙", "设置"]])],
+        ["如果弹窗问「安装」还是「创建快捷方式」，请选<b>「安装」</b>（全屏无地址栏，体验最像原生 App）。", ADROID_DLG],
+        ["等待 2 秒，手机桌面就会出现 AiLGNS 图标。", HOME]
       ],
       perm: PERM_ANDROID
     },
     edge: {
-      name: "安卓 · Edge", dev: "安卓", note: "Edge 和 Chrome 差不多，多数能一键安装。",
+      name: "安卓 · Edge 浏览器", dev: "安卓", note: "Edge 支持一键安装，或底部菜单<b>「≡ / ··· → 添加到手机」</b>。",
       steps: [
-        ["点屏幕<b>最下面的「···」</b>。", bar([["‹"], ["⌂"], [I.dots, 1], ["⧉"], ["☆"]])],
-        ["点<b>「添加到手机」</b>。", menu([["☆", "添加到收藏夹"], [I.plus, "添加到手机", 1], ["⤓", "下载"]])],
-        ["点<b>「安装」</b>。", ADROID_DLG],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
+        ["点屏幕最下面的<b>「≡」或「···」</b>。", bar([["‹"], ["⌂"], [I.dots, 1], ["⧉"], ["☆"]])],
+        ["点<b>「添加到手机」</b>（或<b>「安装应用」</b>）。", menu([["☆", "添加到收藏夹"], [I.plus, "添加到手机 / 安装应用", 1], ["⤓", "下载"]])],
+        ["点<b>「安装 / 添加」</b>，桌面即出现 AiLGNS 图标。", ADROID_DLG]
       ],
       perm: PERM_ANDROID
     },
-    firefox: {
-      name: "安卓 · Firefox", dev: "安卓", note: "",
+    quark: {
+      name: "安卓 · 夸克浏览器", dev: "安卓", note: "夸克浏览器入口藏在底部右下角<b>「≡ → 工具箱 → 添加到桌面」</b>（苹果手机夸克不支持，请换 Safari）。",
       steps: [
-        ["点<b>右下角的「⋮」</b>。", bar([["ailgns.dev"], ["⧉"], [I.kebab, 1]])],
-        ["点<b>「添加到主屏幕」</b>。", menu([["☆", "书签"], [I.plus, "添加到主屏幕", 1], ["⚙", "设置"]])],
-        ["点<b>「添加」</b>。", ADROID_DLG],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
+        ["点屏幕<b>右下角的「≡」菜单</b>。", bar([["‹"], ["›"], ["⌂"], ["⧉"], [I.menu, 1]])],
+        ["点<b>「工具箱」</b>（部分版本在第一页直接可见「添加到桌面」）。", menu([["☆", "收藏"], ["🧰", "工具箱", 1], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
+        ["点<b>「添加到桌面 / 发送到桌面」</b>，再点<b>「添加」</b>即可。", menu([[I.plus, "添加到桌面", 1], ["🖥", "电脑版"], ["🔍", "页内查找"]], "工具箱")]
+      ],
+      alt: { title: "夸克里没找到「添加到桌面」？", steps: ["先点「收藏 / 添加书签」，在收藏夹里<b>长按</b> AiLGNS 选「发送到桌面」。", "或者复制网址到手机自带浏览器 / Chrome 打开安装。"] },
+      perm: PERM_ANDROID
+    },
+    uc: {
+      name: "安卓 · UC 浏览器", dev: "安卓", note: "UC 浏览器在底部菜单<b>「≡ → 工具箱 / 添加到桌面」</b>。",
+      steps: [
+        ["点屏幕最下面的<b>「≡」菜单</b>。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
+        ["点<b>「添加到桌面」</b>（没看到就点「工具箱」或「收藏 → 发送到桌面」）。", menu([["☆", "收藏"], [I.plus, "添加到桌面", 1], ["🧰", "工具箱"], ["⚙", "设置"]], "菜单")],
+        ["点<b>「添加」</b>，回到桌面即可看到 AiLGNS 图标。", ADROID_DLG]
+      ],
+      perm: PERM_ANDROID
+    },
+    qqb: {
+      name: "安卓 · QQ 浏览器", dev: "安卓", note: "QQ 浏览器入口在<b>「≡ → 工具箱 → 添加快捷方式 → 手机桌面」</b>。",
+      steps: [
+        ["点屏幕最下面的<b>「≡」菜单</b>。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
+        ["点<b>「工具箱」</b>。", menu([["☆", "收藏"], ["🧰", "工具箱", 1], ["⤓", "下载"], ["⚙", "设置"]], "菜单")],
+        ["点<b>「添加快捷方式」</b>→ 选<b>「手机桌面」</b>→ 确定。", menu([["🖥", "电脑版"], [I.plus, "添加快捷方式 → 手机桌面", 1], ["🔍", "页内查找"]], "工具箱")]
+      ],
+      alt: { title: "工具箱里没有？", steps: ["点「≡」→「添加书签」，保存后点提示里的<b>「编辑」</b>→<b>「发送到桌面」</b>。"] },
+      perm: PERM_ANDROID
+    },
+    firefox: {
+      name: "安卓 · Firefox 浏览器", dev: "安卓", note: "Firefox 点右下角或右上角<b>「⋮ → 安装 / 添加到主屏幕」</b>。",
+      steps: [
+        ["点地址栏旁的<b>「⋮」菜单</b>。", bar([["ailgns.dev"], ["⧉"], [I.kebab, 1]])],
+        ["点<b>「安装」</b>或<b>「添加到主屏幕」</b>。", menu([["☆", "书签"], [I.plus, "安装 / 添加到主屏幕", 1], ["⚙", "设置"]])],
+        ["点<b>「添加」</b>，回到桌面即可看到 AiLGNS 图标。", ADROID_DLG]
       ],
       perm: PERM_ANDROID
     },
     androidother: {
-      name: "安卓 · 其他浏览器", dev: "安卓", note: "认不出你用的浏览器。所有安卓浏览器的套路都一样：<b>菜单 → 添加到桌面</b>。",
+      name: "安卓 · 其他浏览器", dev: "安卓", note: "所有安卓浏览器套路相同：点菜单找<b>「添加到桌面 / 安装应用」</b>；找不到就复制网址去手机自带浏览器或 Chrome 打开。",
       steps: [
-        ["点屏幕<b>底部或右上角的菜单</b>（「≡」「⋮」或「···」）。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
-        ["找<b>「添加到桌面」「发送到桌面」「添加到主屏幕」「安装应用」</b>其中一个点进去（有的在「工具箱」「添加书签」里）。", menu([["☆", "收藏"], [I.plus, "添加到桌面 / 安装应用", 1], ["🧰", "工具箱"], ["⚙", "设置"]], "菜单")],
-        ["点<b>「添加」</b>。", ADROID_DLG],
-        ["回到桌面，就有 AiLGNS 图标了。", HOME]
+        ["点屏幕底部或右上角的菜单图标（<b>「≡」「⋮」「···」「∷」</b>之一）。", bar([["‹"], ["›"], [I.menu, 1], ["⧉"], ["⌂"]])],
+        ["找<b>「添加到桌面」「发送到桌面」「添加到主屏幕」「安装应用」</b>之一点进去（常藏在「工具箱」或「添加书签」里）。", menu([["☆", "收藏 / 书签"], [I.plus, "添加到桌面 / 安装应用", 1], ["🧰", "工具箱"], ["⚙", "设置"]], "菜单")],
+        ["点<b>「添加 / 安装」</b>；如果这个浏览器精简了该功能，复制下方网址到手机自带浏览器或 Chrome 打开。", COPY_BOX]
       ],
-      alt: { title: "实在找不到？", steps: ["复制网址 ailgns.dev，用手机自带浏览器或 Chrome 打开，页面会自动认出浏览器，再照着做。"] },
       perm: PERM_ANDROID
     },
-    wechat: {
-      name: "iPhone 微信 / QQ 里", dev: "iPhone", note: "微信、QQ 里的网页<b>放不到桌面</b>，要先跳到 iPhone 自带的 <b>Safari</b> 里打开（不用复制网址，点两下就行）。",
+    debox: {
+      name: "DeBox 群 / 朋友圈里", dev: "App内", note: "你现在是在 <b>DeBox 内置窗口</b>里打开的，DeBox 里不能直接装到手机桌面，请先跳到手机自带浏览器（2 秒搞定）。",
       steps: [
-        ["点屏幕<b>右上角的「···」</b>（跟着红色箭头）。", bar([["✕"], ["AiLGNS 服务站"], [I.dots, 1]])],
-        ["底部弹出一排圆形图标，<b>往左滑</b>，点<b>「在Safari中打开」</b>（指南针图标）。", wxSheet([["➤", "发送给朋友"], ["◎", "分享到朋友圈"], ["☆", "收藏"], ["🧭", "在Safari中打开", 1]])],
-        ["Safari 打开后，这一页会<b>自动换成 Safari 的步骤</b>，接着照做就行。", HOME]
+        ["点屏幕<b>右上角的「···」</b>（或者直接点下面「复制网址」按钮）。", bar([["✕"], ["AiLGNS"], [I.dots, 1]], "top")],
+        ["点<b>「在浏览器打开」/「在 Safari 中打开」</b>（没看到就点下面复制网址）。" + COPY_BOX, wxSheet([["🌐", "浏览器打开", 1], ["⎘", "复制链接", 1], ["➤", "转发"]])],
+        ["苹果用 <b>Safari</b>、安卓用<b>手机自带浏览器或 Chrome</b> 打开后，本页会自动识别你的机型并弹出安装步骤。", HOME]
+      ]
+    },
+    wechat: {
+      name: "iPhone 微信 / QQ 里", dev: "App内", note: "微信、QQ 内置浏览器<b>不能放到桌面</b>，请先点右上角跳到 iPhone 自带的 <b>Safari</b> 打开。",
+      steps: [
+        ["点屏幕<b>右上角的「···」</b>（看右上角红色箭头）。", bar([["✕"], ["AiLGNS"], [I.dots, 1]], "top")],
+        ["底部弹出一排图标，往左滑找到并点<b>「在Safari中打开」</b>（蓝色指南针）。", wxSheet([["➤", "发送给朋友"], ["◎", "朋友圈"], ["☆", "收藏"], ["🧭", "在Safari中打开", 1]])],
+        ["跳到 Safari 后，本页会自动切换成 iPhone 专属步骤，照点 3 下即可装好。", HOME]
       ],
-      alt: { title: "没有「在Safari中打开」？", steps: ["点「···」→「复制链接」。", "回到桌面打开 <b>Safari</b>（蓝色指南针），点地址栏粘贴，打开。"] }
+      alt: { title: "找不到「在Safari中打开」？", steps: ["点「···」→「复制链接」（或直接复制 https://ailgns.dev/#/app）。", "回到桌面打开 <b>Safari</b>，粘贴访问即可。"] }
     },
     wechatAndroid: {
-      name: "安卓微信 / QQ 里", dev: "安卓", note: "微信、QQ 里的网页<b>放不到桌面</b>，要先跳到手机浏览器里打开（不用复制网址，点两下就行）。",
+      name: "安卓 / 鸿蒙 微信 / QQ 里", dev: "App内", note: "微信、QQ 内置浏览器<b>不能放到桌面</b>，请先点右上角跳到手机浏览器打开。",
       steps: [
-        ["点屏幕<b>右上角的「···」</b>（跟着红色箭头）。", bar([["✕"], ["AiLGNS 服务站"], [I.dots, 1]])],
-        ["底部弹出一排圆形图标，<b>往左滑</b>，点<b>「在浏览器打开」</b>。<br><small>第一次会让你选浏览器：选手机自带浏览器或 Chrome，点「仅此一次」。</small>", wxSheet([["➤", "发送给朋友"], ["◎", "分享到朋友圈"], ["☆", "收藏"], ["🌐", "在浏览器打开", 1]])],
-        ["浏览器打开后，这一页会<b>自动换成你浏览器的步骤</b>，接着照做就行。", HOME]
+        ["点屏幕<b>右上角的「···」</b>（看右上角红色箭头）。", bar([["✕"], ["AiLGNS"], [I.dots, 1]], "top")],
+        ["底部弹出一排图标，往左滑点<b>「在浏览器打开」</b>（选手机自带浏览器或 Chrome）。", wxSheet([["➤", "发送给朋友"], ["◎", "朋友圈"], ["☆", "收藏"], ["🌐", "在浏览器打开", 1]])],
+        ["跳到浏览器后，本页会自动识别你的手机品牌，照着步骤 10 秒装好。", HOME]
       ],
-      alt: { title: "没有「在浏览器打开」？", steps: ["点「···」→「复制链接」。", "回到桌面打开手机自带浏览器或 Chrome，点地址栏粘贴，打开。"] }
+      alt: { title: "找不到「在浏览器打开」？", steps: ["点「···」→「复制链接」（或复制 https://ailgns.dev/#/app）。", "打开手机自带浏览器或 Chrome 粘贴访问即可。"] }
+    },
+    baidu: {
+      name: "百度 App 内", dev: "App内", note: "你现在在 <b>百度 App</b> 里打开了网页，百度 App 不支持装到手机桌面，请换手机自带浏览器（iPhone 用 Safari）打开。",
+      steps: [
+        ["点下面按钮复制本页网址。", COPY_BOX],
+        ["回到桌面打开手机自带浏览器（iPhone 用 <b>Safari</b>，安卓用华为/小米/OPPO/vivo 浏览器或 <b>Chrome</b>），粘贴打开。", bar([["🧭 自带浏览器"], ["粘贴并前往", 1]])],
+        ["打开后页面会自动识别你的真实机型，照步骤添加即可。", HOME]
+      ]
+    },
+    inapp: {
+      name: "其他 App 内置浏览器里", dev: "App内", note: "你现在是在某个 App 内置窗口（如抖音、小红书、钉钉、支付宝、Telegram 等）里打开的，内置窗口无法装到桌面，请换系统浏览器打开。",
+      steps: [
+        ["点右上角「···」选<b>「在浏览器中打开」</b>，或直接点下面复制网址。", COPY_BOX],
+        ["苹果打开 <b>Safari</b>、安卓打开<b>手机自带浏览器或 Chrome</b>，粘贴网址进入。", bar([["🌐 系统浏览器"], ["粘贴并前往", 1]])],
+        ["进入后会自动识别你的机型，照步骤几秒完成安装。", HOME]
+      ]
     },
     wallet: {
-      name: "钱包 App 里", dev: "", note: "你现在在<b>钱包 App</b> 里，钱包里不能装到桌面。",
+      name: "钱包 App 里（OKX / TP / Bitget / AC 等）", dev: "App内", note: "你现在在<b>钱包内置浏览器</b>里，钱包不支持把网页装到桌面；先复制到系统浏览器装好桌面图标，以后点桌面图标可一键跳回钱包交易。",
       steps: [
-        ["点下面按钮复制网址。", '<div class="app-copy"><span class="mono">https://ailgns.dev/#/app</span><button data-copy>复制网址</button></div>'],
-        ["回到手机桌面，打开浏览器（iPhone 用 <b>Safari</b>，安卓用自带浏览器或 <b>Chrome</b>），粘贴打开。", bar([["浏览器"], ["粘贴并前往", 1]])],
-        ["打开后页面会自动认出你的浏览器，照新出来的步骤做。装好后交易时点「在钱包 App 里打开」就会跳回钱包。", HOME]
+        ["点下面按钮复制本页网址。", COPY_BOX],
+        ["回到手机桌面，打开浏览器（苹果用 <b>Safari</b>，安卓用自带浏览器或 <b>Chrome</b>），粘贴访问。", bar([["🌐 系统浏览器"], ["粘贴并前往", 1]])],
+        ["装好桌面图标后，平时点图标看网址、看行情、进交流群；要交易时点图标里的钱包头像即可一键跳回钱包！", HOME]
       ]
     },
     desktop: {
-      name: "电脑", dev: "", note: "这是手机功能。用手机打开 ailgns.dev/#/app 就能看到自动识别的步骤。",
-      steps: [["手机扫下面的二维码，或者把网址发到手机上打开。", '<img class="app-qr" alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent("https://ailgns.dev/#/app") + '">']]
+      name: "电脑（Windows / Mac）", dev: "电脑", note: "电脑 Chrome / Edge 可直接点地址栏右侧「安装」图标装成桌面 App；手机用户扫码直接自动识别机型。",
+      steps: [
+        ["手机安装：用手机相机或浏览器扫下方二维码打开，自动匹配你的手机机型。", '<img class="app-qr" alt="二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent("https://ailgns.dev/#/app") + '">']
+      ]
     }
   };
-  // 手动选的菜单（认错了的时候）
-  var PICK = [["iPhone", ["safari26", "safari", "ioschrome", "iosother"]], ["安卓", ["chrome", "huawei", "xiaomi", "vivo", "oppo", "samsung", "qqb", "uc", "edge", "firefox", "androidother"]], ["App 里", ["wechat", "wechatAndroid", "wallet"]]];
 
-  // 自动认：先看是不是在 App 里，再看浏览器
+  // 分组快速切换（手机浏览器 / 微信·DeBox·钱包内 / 电脑）
+  var PICK_TABS = [
+    { id: "phone", label: "📱 手机浏览器", keys: ["safari", "safari26", "ipad", "ioschrome", "harmony", "huawei", "honor", "xiaomi", "vivo", "oppo", "samsung", "chrome", "edge", "quark", "uc", "qqb", "firefox", "androidother", "iosother"] },
+    { id: "inapp", label: "💬 DeBox / 微信 / 钱包内", keys: ["debox", "wechat", "wechatAndroid", "wallet", "baidu", "inapp"] },
+    { id: "pc", label: "💻 电脑", keys: ["desktop"] }
+  ];
+  var SHORT_NAME = {
+    safari: "iPhone 经典底栏", safari26: "iPhone iOS 26", ipad: "iPad Safari", ioschrome: "iPhone Chrome", iosother: "iPhone 其他浏览器",
+    harmony: "华为鸿蒙 5/6", huawei: "华为鸿蒙 3/4", honor: "荣耀", xiaomi: "小米 / 红米", vivo: "vivo / iQOO", oppo: "OPPO / 一加",
+    samsung: "三星", chrome: "Chrome", edge: "Edge", quark: "夸克", uc: "UC", qqb: "QQ浏览器", firefox: "Firefox", androidother: "其他安卓",
+    debox: "DeBox 内", wechat: "iPhone 微信/QQ", wechatAndroid: "安卓 微信/QQ", wallet: "钱包 App 内", baidu: "百度 App", inapp: "其他 App 内", desktop: "电脑桌面"
+  };
+
+  // 精准自动识别：钱包 > 微信/QQ/DeBox/百度/其他 App 内置 WebView > iPhone/iPad > 鸿蒙/荣耀/国产各厂/Chrome
   function detect() {
-    if (!ENV.ios && !ENV.android) return "desktop";
-    if (list().length) return "wallet";
-    if (ENV.inApp) return ENV.ios ? "wechat" : "wechatAndroid";
+    if (!ENV.mobile) return "desktop";
+    if (list().length || ENV.walletUA) return "wallet";
+    if (ENV.debox) return "debox";
+    if (ENV.wechat || ENV.qq) return ENV.ios ? "wechat" : "wechatAndroid";
+    if (ENV.baidu) return "baidu";
+    if (ENV.social || ENV.androidWv || ENV.iosWv) return "inapp";
     if (ENV.ios) {
-      if (ENV.iosChrome) return "ioschrome";
+      if (ENV.ipad && !ENV.iosChrome && !ENV.iosEdge && !ENV.iosFirefox && !ENV.iosOther) return "ipad";
+      if (ENV.iosChrome || ENV.iosEdge || ENV.iosFirefox) return "ioschrome";
       if (ENV.iosOther) return "iosother";
       return ENV.iosVer >= 26 ? "safari26" : "safari";
     }
+    if (ENV.harmonyNext) return "harmony";
+    if (ENV.honor) return "honor";
     if (ENV.huawei) return "huawei";
     if (ENV.xiaomi) return "xiaomi";
     if (ENV.vivo) return "vivo";
     if (ENV.oppo) return "oppo";
     if (ENV.samsung) return "samsung";
+    if (ENV.quark) return "quark";
+    if (ENV.uc) return "uc";
     if (ENV.qqBrowser) return "qqb";
-    if (ENV.uc || ENV.quark) return "uc";
     if (ENV.edge) return "edge";
     if (ENV.firefox) return "firefox";
     if (ENV.chrome) return "chrome";
     return "androidother";
   }
-  // 「已识别：华为 ALN-AL00 · 鸿蒙 · 华为浏览器」这一行
+
+  // 「已识别：华为 · 鸿蒙 NEXT · 华为浏览器」这一行
   function deviceLine() {
-    var b = brand(), parts = [];
-    if (!ENV.ios && !ENV.android) return "电脑浏览器";
-    if (b) parts.push(b + (MODEL && b !== "安卓" && !ENV.ios ? " " + MODEL : ""));
-    if (ENV.ios && ENV.iosVer && !ENV.inApp) parts.push("iOS " + ENV.iosVer); // 微信 / QQ 里拿不到准确的 iOS 版本，不显示
-    else if (ENV.harmonyNext) parts.push("鸿蒙 NEXT");
-    else if (/HarmonyOS/i.test(UA)) parts.push("鸿蒙");
-    else if (ENV.android) parts.push("安卓 " + (ver(/Android (\d+)/) || ""));
-    var br = ENV.wechat ? "微信" : ENV.qq ? "QQ" : ENV.other ? "钉钉 / 支付宝等" : list().length ? "钱包 App" :
-      ENV.iosChrome ? "Chrome" : ENV.ios ? (ENV.iosOther ? "非 Safari 浏览器" : "Safari") :
-      ENV.huawei ? "华为浏览器" : ENV.xiaomi ? "小米浏览器" : ENV.vivo ? "vivo 浏览器" : ENV.oppo ? "OPPO 浏览器" : ENV.samsung ? "三星浏览器" :
-      ENV.qqBrowser ? "QQ浏览器" : ENV.uc ? "UC" : ENV.quark ? "夸克" : ENV.edge ? "Edge" : ENV.firefox ? "Firefox" : ENV.chrome ? "Chrome" : "浏览器";
+    var b = brand(), parts = [], ms = modelStr();
+    if (!ENV.mobile) return (/Macintosh/.test(UA) ? "Mac" : /Windows/.test(UA) ? "Windows" : "电脑") + " · " + (/Edg\//.test(UA) ? "Edge" : /Chrome|Chromium/.test(UA) ? "Chrome" : /Safari/.test(UA) ? "Safari" : /Firefox/.test(UA) ? "Firefox" : "浏览器");
+    if (b) parts.push(b + (ms && b !== "安卓手机" && !ENV.ios ? " " + ms : ""));
+    if (ENV.ios && ENV.iosVer && !ENV.inApp && !ENV.iosWv) parts.push((ENV.ipad ? "iPadOS " : "iOS ") + ENV.iosVer);
+    else if (ENV.harmonyNext) parts.push("纯血鸿蒙");
+    else if (ENV.harmonyOld) parts.push("鸿蒙");
+    else if (ENV.android) {
+      var av = MODEL0 === "K" ? (HI_VER >= 11 || (HI_VER && HI_MODEL) ? HI_VER : 0) : (HI_VER || ver(/Android (\d+)/));
+      if (av) parts.push("安卓 " + av);
+    }
+    var br = (list().length || ENV.walletUA) ? walletBrand() :
+      ENV.debox ? "DeBox 内置窗口" : ENV.wechat ? "微信" : ENV.qq ? "QQ" : ENV.baidu ? "百度 App" : ENV.social ? "App 内置窗口" :
+      ENV.androidWv || ENV.iosWv ? "App 内置浏览器" :
+      ENV.iosChrome ? "Chrome" : ENV.iosEdge ? "Edge" : ENV.iosFirefox ? "Firefox" : ENV.ios ? (ENV.iosOther ? "第三方浏览器" : "Safari") :
+      ENV.honor ? "荣耀浏览器" : ENV.huawei ? "华为浏览器" : ENV.xiaomi ? "小米浏览器" : ENV.vivo ? "vivo 浏览器" : ENV.oppo ? "OPPO 浏览器" : ENV.samsung ? "三星浏览器" :
+      ENV.quark ? "夸克" : ENV.uc ? "UC" : ENV.qqBrowser ? "QQ浏览器" : ENV.edge ? "Edge" : ENV.firefox ? "Firefox" : ENV.chrome ? "Chrome" : "浏览器";
     parts.push(br);
     return parts.join(" · ");
   }
 
-  // 手机系统是英文的：菜单上的字是英文，教程里的按钮名后面补上英文（「分享 Share」），示意图里直接换成英文
+  // 英文系统手机自动在中文按钮名后附上英文对照
   var ZH = /^zh/i.test(navigator.language || "zh");
-  var EN = { "分享": "Share", "查看更多": "View More", "添加到主屏幕": "Add to Home Screen", "添加": "Add", "取消": "Cancel", "拷贝": "Copy", "复制": "Copy",
+  var EN = { "分享": "Share", "更多": "More", "查看更多": "View More", "添加到主屏幕": "Add to Home Screen", "添加": "Add", "取消": "Cancel", "拷贝": "Copy", "复制": "Copy",
     "添加到个人收藏": "Add to Favorites", "在页面上查找": "Find on Page", "作为网页 App 打开": "Open as Web App", "编辑操作": "Edit Actions", "添加书签": "Add Bookmark",
-    "添加到主屏幕 / 安装应用": "Add to Home screen / Install app", "安装应用": "Install app", "安装": "Install", "刷新": "Refresh", "设置": "Settings",
-    "添加页面到": "Add page to", "主屏幕": "Home screen", "添加到手机": "Add to phone", "添加到收藏夹": "Add to favorites", "下载": "Downloads", "书签": "Bookmarks",
-    "在浏览器打开": "Open in Browser", "在Safari中打开": "Open in Safari", "发送给朋友": "Send to Chat", "分享到朋友圈": "Share to Moments", "收藏": "Favorite", "在 Safari 中打开": "Open in Safari", "复制链接": "Copy Link", "快速访问": "Quick access" };
+    "添加到主屏幕 / 安装应用": "Add to Home screen / Install app", "安装应用": "Install app", "安装": "Install", "安装 / 添加": "Install / Add", "刷新": "Refresh", "设置": "Settings",
+    "添加页面到": "Add page to", "主屏幕": "Home screen", "添加到手机": "Add to phone", "添加到手机 / 安装应用": "Add to phone / Install app", "添加到收藏夹": "Add to favorites", "下载": "Downloads", "书签": "Bookmarks",
+    "在浏览器打开": "Open in Browser", "在Safari中打开": "Open in Safari", "发送给朋友": "Send to Chat", "朋友圈": "Moments", "收藏": "Favorite", "复制链接": "Copy Link", "快速访问": "Quick access" };
   function en(html) {
     if (ZH) return html;
     return html.replace(/「([^」<]+)」/g, function (m, t) { return EN[t] ? "「" + EN[t] + "」<small>(" + t + ")</small>" : m; })
@@ -593,50 +714,160 @@
       .replace(/(<b>)([^<]+)(<\/b>)/g, function (m, a, t, b) { return EN[t] ? a + EN[t] + b : m; });
   }
 
-  // 一步一屏的向导：box 容器，k 教程，onPick 换教程
-  function wizard(box, k, onPick) {
-    var g = GUIDES[k], i = 0, showAlt = false, auto = k === detect();
+  function copyInstallUrl(btn, url) {
+    url = url || "https://ailgns.dev/#/app";
+    var ok = function () { var t0 = btn.textContent; btn.textContent = "✅ 已复制"; setTimeout(function () { btn.textContent = t0; }, 2200); };
+    var fb = function () {
+      var ta = document.createElement("textarea"); ta.value = url; ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+      document.body.appendChild(ta); ta.focus(); ta.select();
+      var copied = false; try { copied = document.execCommand && document.execCommand("copy"); } catch (e) {}
+      ta.remove();
+      if (copied) ok(); else btn.textContent = "请长按左侧网址复制";
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(ok, fb);
+    else fb();
+  }
+
+  // 电脑端详细说明（可嵌套在向导里，也供电脑直接访问）
+  function pcGuideHtml() {
+    var isSafari = /Safari/.test(UA) && !/Chrome|Chromium|Edg/.test(UA), isEdge = /Edg\//.test(UA), isChrome = /Chrome|Chromium/.test(UA) && !isEdge, mac = /Macintosh/.test(UA);
+    var h = "";
+    if (installPrompt) h += '<button type="button" class="nm-go wz-one" id="app-pc-install">⚡ 一键安装到电脑桌面</button><p class="g-note" style="text-align:center">点击弹出确认框后点「安装」，桌面 / 启动台 / 开始菜单都会出现 AiLGNS 图标。</p>';
+    else if (isChrome || isEdge) h += '<ol class="wz-list"><li><div class="g-num">1</div><div class="g-txt">看浏览器<b>地址栏最右侧</b>：有一个电脑带向下箭头 ⬇ 的「安装」小图标，点它 → <b>「安装」</b>。</div></li><li><div class="g-num">2</div><div class="g-txt">没看到的话：点右上角 <b>⋮ 菜单</b> →「投放、保存和分享」/「应用」→ <b>「安装 AiLGNS…」</b>。</div></li><li><div class="g-num">3</div><div class="g-txt">装好后桌面' + (mac ? "和启动台" : "和开始菜单") + '会出现 AiLGNS 图标，随时一键直达。</div></li></ol>';
+    else if (isSafari && mac) h += '<ol class="wz-list"><li><div class="g-num">1</div><div class="g-txt">点 Mac 顶部菜单栏<b>「文件」</b>→<b>「添加到程序坞…」</b>。</div></li><li><div class="g-num">2</div><div class="g-txt">名称保留 AiLGNS，点<b>「添加」</b>（需 macOS 14 以上；老系统建议用 Chrome 打开）。</div></li></ol>';
+    else h += '<p class="g-note">当前电脑浏览器不支持安装桌面 App。建议用 <b>Chrome</b> 或 <b>Edge</b> 打开 <span class="mono">ailgns.dev/#/app</span>，地址栏右侧一键安装。</p>';
+    h += '<div class="wz-pcqr"><img class="app-qr" alt="手机扫码安装二维码" src="https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent("https://ailgns.dev/#/app") + '"><div><b>📱 给手机装？直接微信 / 相机扫码</b><p class="g-note">手机打开 <span class="mono">ailgns.dev/#/app</span> 自动匹配苹果 / 华为鸿蒙 / 荣耀 / 小米 / vivo / OPPO / 三星等全部机型。</p>' + COPY_BOX + '</div></div>';
+    return h;
+  }
+
+  // 全屏/弹窗通用教程组件：一屏展示完整步骤 + 顶部快速切换机型 + Safari 底栏所见即所得切换
+  function wizard(box, startKey, onPick, opts) {
+    var cur = GUIDES[startKey] ? startKey : detect();
+    var userPicked = !!(opts && opts.manual);
+    var activeTab = "phone";
+    function tabOf(key) {
+      for (var t = 0; t < PICK_TABS.length; t++) if (PICK_TABS[t].keys.indexOf(key) >= 0) return PICK_TABS[t].id;
+      return "phone";
+    }
+    activeTab = tabOf(cur);
+    var showSwitch = !!(opts && opts.showSwitch);
+    var showAlt = false;
+
     function draw() {
-      var st = g.steps[i], last = i === g.steps.length - 1, canOne = installPrompt && (k === "chrome" || k === "edge" || k === "androidother");
-      box.innerHTML = '<div class="wz">' +
-        '<div class="wz-top"><span class="wz-dev">' + (auto ? "✓ 已识别：" + deviceLine() : "📘 " + g.name) + '</span><button type="button" class="ghost wz-pick">不是这个？换一个</button></div>' +
-        (i === 0 && g.note ? '<p class="g-note">' + en(g.note) + "</p>" : "") +
-        (i === 0 && !ZH ? '<p class="g-note">🌐 你的手机是英文系统，按钮名按英文写，括号里是中文。</p>' : "") +
-        (i === 0 && canOne ? '<button class="paybtn wz-one">⚡ 一键安装到桌面（不用按步骤）</button><p class="g-note" style="text-align:center">点了没反应再按下面的步骤：</p>' : "") +
-        '<div class="wz-dots">' + g.steps.map(function (_, j) { return '<i class="' + (j < i ? "done" : j === i ? "on" : "") + '"></i>'; }).join("") + "</div>" +
-        '<div class="wz-step"><div class="g-num">' + (i + 1) + '</div><div class="g-txt">' + en(st[0]) + '</div><div class="g-pic">' + en(st[1]) + "</div></div>" +
-        '<div class="wz-nav">' + (i > 0 ? '<button type="button" class="ghost wz-prev">← 上一步</button>' : "<span></span>") +
-        (last ? '<button type="button" class="paybtn wz-done">✅ 加好了</button>' : '<button type="button" class="paybtn wz-next">做好了，下一步 →</button>') + "</div>" +
-        (g.alt || g.perm ? '<div class="wz-help"><a href="#" class="wz-alt">没找到这个按钮？</a>' + (showAlt ? '<div class="wz-altbox">' +
-          (g.alt ? "<b>" + g.alt.title + "</b><ol>" + g.alt.steps.map(function (s) { return "<li>" + en(s) + "</li>"; }).join("") + "</ol>" : "") +
-          (g.perm ? '<p class="g-note">' + g.perm + "</p>" : "") + "</div>" : "") + "</div>" : "") +
-        "</div>";
+      var det = detect(), g = GUIDES[cur], auto = cur === det;
+      var canOne = !!(installPrompt && cur !== "wechat" && cur !== "wechatAndroid" && cur !== "debox" && cur !== "wallet" && cur !== "baidu" && cur !== "inapp" && cur !== "desktop");
+      var h = '<div class="wz">';
+      // 1. 自动识别条 + 展开/收起机型切换
+      h += '<div class="wz-top">' +
+        '<span class="wz-dev" data-auto="' + (auto ? "1" : "0") + '">' + (auto ? "✓ 已识别：" + deviceLine() : "📘 当前查看：" + g.name) + '</span>' +
+        '<button type="button" class="ghost wz-pick" aria-expanded="' + (showSwitch ? "true" : "false") + '">' + (showSwitch ? "收起机型列表" : "不是这个？切换机型 ▾") + '</button>' +
+      '</div>';
+
+      // 2. 全机型快速切换面板（按「手机浏览器 / App内 / 电脑」分组）
+      if (showSwitch) {
+        h += '<div class="wz-sw">';
+        h += '<div class="wz-stabs">' + PICK_TABS.map(function (tb) {
+          return '<button type="button" data-stab="' + tb.id + '" class="' + (tb.id === activeTab ? "on" : "") + '">' + tb.label + '</button>';
+        }).join("") + '</div>';
+        var grp = PICK_TABS.filter(function (tb) { return tb.id === activeTab; })[0] || PICK_TABS[0];
+        h += '<div class="g-tabs wz-pills">' + grp.keys.map(function (x) {
+          return '<button type="button" data-g="' + x + '" class="' + (x === cur ? "on" : "") + '">' + (SHORT_NAME[x] || GUIDES[x].name) + (x === det ? " · 推荐" : "") + '</button>';
+        }).join("") + '</div></div>';
+      }
+
+      // 3. 原生一键安装（所有触发 beforeinstallprompt 的安卓/桌面浏览器一律置顶！）
+      if (canOne) {
+        h += '<button type="button" class="nm-go wz-one">⚡ 一键直接安装到桌面（推荐）</button>' +
+          '<p class="g-note" style="text-align:center;margin-top:0">点上面按钮弹出确认点「安装」即可；如无反应，直接按下面图文步骤做：</p>';
+      }
+
+      // 4. iPhone Safari 所见即所得「看底部栏选样式」切换器（解决 iOS 26 紧凑栏 vs 经典底栏 JS 无法探测的痛点）
+      if (g.safariBar) {
+        h += '<div class="wz-sbar"><p class="wz-sbar-t">👀 先看一眼你手机 Safari 底部长什么样？（点一下立即切换对应步骤）</p><div class="wz-sbar-g">' +
+          '<button type="button" class="wz-sb' + (cur === "safari" ? " on" : "") + '" data-g="safari"><b>底部中间有「分享」图标</b><span class="wz-sb-m">‹ &nbsp; › &nbsp; <em>↑</em> &nbsp; 📖 &nbsp; ⧉</span><small>iOS 15~18 / 经典底栏</small></button>' +
+          '<button type="button" class="wz-sb' + (cur === "safari26" ? " on" : "") + '" data-g="safari26"><b>底部只有浮条 + 右边「···」</b><span class="wz-sb-m">‹ &nbsp; ailgns.dev &nbsp; <em>···</em></span><small>iOS 26 新版紧凑栏</small></button>' +
+        '</div></div>';
+      }
+
+      // 5. 开头核心说明 + 英文系统提醒
+      if (g.note) h += '<p class="wz-note">' + en(g.note) + '</p>';
+      if (!ZH) h += '<p class="g-note">🌐 你的手机是英文系统，按钮名已附上英文对照。</p>';
+
+      // 6. 完整图文步骤一屏展示（电脑端用专用引导 + 二维码）
+      if (cur === "desktop") {
+        h += pcGuideHtml();
+      } else {
+        h += '<ol class="wz-list">' + g.steps.map(function (st, idx) {
+          return '<li class="wz-card"><div class="g-num">' + (idx + 1) + '</div><div class="g-txt">' + en(st[0]) + '</div><div class="g-pic">' + en(st[1]) + '</div></li>';
+        }).join("") + '</ol>';
+      }
+
+      // 7. 桌面快捷方式权限提醒（安卓/鸿蒙必显） + 备用路线折叠区
+      if (g.perm) {
+        h += '<div class="wz-perm"><b>🔒 点了添加，但桌面没出现图标？</b><p>' + g.perm + '</p></div>';
+      }
+      if (g.alt) {
+        h += '<div class="wz-help"><button type="button" class="wz-alt-btn">' + (showAlt ? "▾ 收起备用方法" : "❓ 没找到这个按钮？点这里看备用路线") + '</button>' +
+          (showAlt ? '<div class="wz-altbox"><b>' + g.alt.title + '</b><ol>' + g.alt.steps.map(function (s) { return "<li>" + en(s) + "</li>"; }).join("") + '</ol></div>' : "") + '</div>';
+      }
+
+      // 8. 底部操作条：已装好反馈 / 万能兜底复制网址
+      if (cur !== "desktop") {
+        h += '<div class="wz-foot"><button type="button" class="paybtn wz-done">✅ 我已经加到桌面了</button></div>';
+      }
+      h += '</div>';
+      box.innerHTML = h;
+
+      // 微信 / QQ / DeBox 内置浏览器右上角红箭头提示
       var arrow = document.getElementById("wx-arrow");
-      if ((k === "wechat" || k === "wechatAndroid") && i === 0 && ENV.inApp) {
+      if ((cur === "wechat" || cur === "wechatAndroid" || cur === "debox") && ENV.inApp) {
         if (!arrow) { arrow = document.createElement("div"); arrow.id = "wx-arrow"; arrow.innerHTML = "<b>↗</b><span>点这里「···」</span>"; document.body.appendChild(arrow); }
       } else if (arrow) arrow.remove();
+
       var q = function (s) { return box.querySelector(s); };
-      q(".wz-pick").onclick = function () { guidePicker(box, k, onPick); };
-      if (q(".wz-prev")) q(".wz-prev").onclick = function () { i--; draw(); };
-      if (q(".wz-next")) q(".wz-next").onclick = function () { i++; draw(); window.scrollTo(0, Math.max(0, box.offsetTop - 60)); };
+      q(".wz-pick").onclick = function () { showSwitch = !showSwitch; draw(); };
+      box.querySelectorAll("[data-stab]").forEach(function (b) {
+        b.onclick = function () { activeTab = b.getAttribute("data-stab"); draw(); };
+      });
+      box.querySelectorAll("[data-g]").forEach(function (b) {
+        b.onclick = function () {
+          var next = b.getAttribute("data-g");
+          if (!GUIDES[next]) return;
+          cur = next; userPicked = true; activeTab = tabOf(next); showAlt = false;
+          if (onPick) onPick(next);
+          draw();
+        };
+      });
+      if (q(".wz-alt-btn")) q(".wz-alt-btn").onclick = function () { showAlt = !showAlt; draw(); };
+      if (q(".wz-one")) q(".wz-one").onclick = function () {
+        if (!installPrompt) return;
+        installPrompt.prompt();
+        installPrompt.userChoice.then(function (c) {
+          if (c && c.outcome === "accepted") {
+            A.track && A.track("gd");
+            box.innerHTML = '<div class="app-done">🎉 安装成功！回到桌面找到 <b>AiLGNS</b> 图标就能直接打开。</div>';
+          }
+        });
+      };
       if (q(".wz-done")) q(".wz-done").onclick = function () {
         A.track && A.track("gd");
-        box.innerHTML = '<div class="app-done">🎉 回到手机桌面，点 <b>AiLGNS</b> 图标打开就行。<br><small>桌面上没有图标？</small> <a href="#" class="wz-redo">重新看一遍步骤</a></div>';
-        box.querySelector(".wz-redo").onclick = function (e) { e.preventDefault(); i = 0; showAlt = true; draw(); };
+        box.innerHTML = '<div class="app-done">🎉 太棒了！现在回到手机桌面，找到 <b>AiLGNS</b> 图标点开就行。<br><small>桌面上没看到图标？</small> <button type="button" class="link wz-redo">重新看步骤与权限设置</button></div>';
+        box.querySelector(".wz-redo").onclick = function () { showAlt = true; draw(); };
       };
-      if (q(".wz-alt")) q(".wz-alt").onclick = function (e) { e.preventDefault(); showAlt = !showAlt; draw(); };
-      if (q(".wz-one")) q(".wz-one").onclick = function () { installPrompt.prompt(); installPrompt.userChoice.then(function (c) { if (c && c.outcome === "accepted") q(".wz-done") ? q(".wz-done").click() : (i = g.steps.length - 1, draw()); }); };
-      var cp = q("[data-copy]");
-      if (cp) cp.onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText("https://ailgns.dev/#/app") : Promise.reject()).then(function () { cp.textContent = "已复制 ✓"; }, function () { cp.textContent = "请长按网址复制"; }); };
+      box.querySelectorAll("[data-copy]").forEach(function (cp) {
+        cp.onclick = function () { copyInstallUrl(cp, "https://ailgns.dev/#/app"); };
+      });
     }
+
     draw();
-  }
-  function guidePicker(box, cur, onPick) { // 安装教程的「选手机/浏览器」；以前也叫 picker，把上面选钱包的 picker 覆盖了，装了两个钱包的人一连接就报 querySelectorAll 错
-    box.innerHTML = '<div class="wz"><p class="g-note" style="margin-top:0">选你现在用的<b>手机</b>和<b>浏览器</b>（看屏幕上方的 App 名字，或问一下发链接给你的人）：</p>' +
-      PICK.map(function (grp) {
-        return '<div class="wz-grp"><b>' + grp[0] + '</b><div class="g-tabs">' + grp[1].map(function (x) { return '<button type="button" data-g="' + x + '" class="' + (x === cur ? "on" : "") + '">' + GUIDES[x].name.replace(/^(iPhone|安卓) · /, "") + "</button>"; }).join("") + "</div></div>";
-      }).join("") + "</div>";
-    box.querySelectorAll("[data-g]").forEach(function (b) { b.onclick = function () { onPick(b.getAttribute("data-g")); }; });
+    // 延迟 450ms 再检一次：应对部分钱包 App 晚注入 window.ethereum 的情况
+    if (!userPicked) {
+      setTimeout(function () {
+        if (userPicked || !document.contains(box)) return;
+        var d2 = detect();
+        if (d2 !== cur) { cur = d2; activeTab = tabOf(d2); draw(); }
+      }, 450);
+    }
   }
 
   // 弹窗版（页脚等地方的「添加到桌面」入口）
@@ -644,7 +875,7 @@
     var s = sheet('<div class="card-head"><h2>添加到手机桌面</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div><div id="g-body"></div>');
     s.el.classList.add("guide-modal");
     var body = s.el.querySelector("#g-body");
-    (function show(k) { wizard(body, k, show); })(detect());
+    wizard(body, detect(), null, { showSwitch: false });
   }
 
   // 顶部横幅：认出手机和浏览器后，一句话 + 「开始」按钮进向导；关掉后 3 天内不再出现
@@ -653,9 +884,8 @@
     try { off = Number(localStorage.getItem("ailgns-a2hs-off")) || 0; } catch (e) { /* 忽略 */ }
     if (!el || standalone() || Date.now() - off < 3 * 86400000) return;
     if (location.hash.indexOf("#/app") === 0) return; // 下载 App 页本身就是教程
-    // 电脑：引导装成桌面 App（Chrome / Edge 一键安装；Safari 文件 → 添加到程序坞）。失联保险：网站被封时只有 App 和群能找到我们
-    if (!(ENV.ios || ENV.android)) {
-      var mac = /Macintosh/.test(UA), isSafari = /Safari/.test(UA) && !/Chrome|Chromium|Edg/.test(UA);
+    // 电脑：引导装成桌面 App（Chrome / Edge 一键安装；Safari 文件 → 添加到程序坞）
+    if (!ENV.mobile) {
       function drawPc() {
         el.innerHTML = '<div class="a2hs"><div class="a2hs-head"><img src="/favicon.png?v=hx2" alt="" width="44" height="44"><div class="a2hs-t"><b>把 AiLGNS 装到电脑桌面</b><span>🛡 失联保险：网站被封时，只有 App 和交流群能找到我们' + (installPrompt ? " · 可以一键安装" : "") + "</span></div>" +
           '<button id="a2hs-go">' + (installPrompt ? "一键安装" : "怎么装") + '</button><button class="a2hs-x" id="a2hs-x" aria-label="关闭">×</button></div></div>';
@@ -681,9 +911,9 @@
       };
     }
     var drawn = false;
-    window.addEventListener("beforeinstallprompt", function () { if (drawn) draw(); }); // 安卓 Chrome 稍后才告诉我们能一键安装
+    window.addEventListener("beforeinstallprompt", function () { if (drawn) draw(); });
     setTimeout(function () {
-      if (list().length) return; // 钱包 App 里不提示
+      if (list().length || ENV.walletUA) return; // 钱包 App 里不打扰
       drawn = true;
       draw();
     }, 1200);
@@ -694,40 +924,42 @@
   });
   A.installGuide = installGuide;
 
-  // ---------- 页面：下载 App（其实是把网站装到手机桌面，打开和 App 一样）----------
-  // #/app/huawei 这种带教程名的链接可以直接发给客户，打开就是对应的步骤
-  // 电脑端安装教程（Chrome / Edge 一键；Safari 程序坞；其它浏览器复制网址到 Chrome）
-  function pcGuide() {
-    var isSafari = /Safari/.test(UA) && !/Chrome|Chromium|Edg/.test(UA), isEdge = /Edg\//.test(UA), isChrome = /Chrome|Chromium/.test(UA) && !isEdge, mac = /Macintosh/.test(UA);
-    var h = '<p class="g-note" style="margin:0 0 10px">🛡 <b>失联保险</b>：网站被封、被墙的时候，只有桌面上这个 App 和交流群能找到我们。装一次，图标永远在。</p>';
-    if (installPrompt) h += '<button type="button" class="nm-go" id="app-pc-install">⬇️ 一键安装到电脑桌面</button><p class="g-note">点了会弹出浏览器的安装确认，点「安装」就好；装好桌面 / 启动台 / 开始菜单里都会有 AiLGNS 图标。</p>';
-    else if (isChrome || isEdge) h += '<ol class="steps"><li>看浏览器<b>地址栏右侧</b>：有一个「安装」小图标（电脑屏幕带 ⬇ 的样子），点它 → 「安装」</li><li>没看到的话：右上角 <b>⋮ 菜单</b> → 「保存并分享」/「更多工具」 → <b>「安装 AiLGNS…」</b></li><li>装好后桌面' + (mac ? "和启动台" : "和开始菜单") + '里会有 AiLGNS 图标，打开就是 App</li></ol>';
-    else if (isSafari && mac) h += '<ol class="steps"><li>Safari 顶部菜单 <b>文件</b> → <b>「添加到程序坞…」</b></li><li>名字保持 AiLGNS，点「添加」</li><li>程序坞（Dock）最右边会出现 AiLGNS 图标，以后点它打开</li></ol><p class="g-note">需要 macOS 14 以上；老系统请用 Chrome 打开本页按上面装。</p>';
-    else h += '<p class="g-note">这个浏览器不支持装桌面 App。请用 <b>Chrome</b> 或 <b>Edge</b> 打开 <span class="mono">ailgns.dev/#/app</span>，地址栏右侧点「安装」。</p>';
-    h += '<p class="g-note" style="margin-top:10px">装好后从图标打开的是「永久入口」页：自动显示能用的网址、一键进钱包、交流群二维码。交易仍在钱包里完成。</p>';
-    setTimeout(function () { var b = document.getElementById("app-pc-install"); if (b) b.onclick = function () { installPrompt.prompt(); installPrompt.userChoice.then(function (c) { if (c && c.outcome === "accepted") b.outerHTML = '<div class="app-done">✅ 已安装，去桌面找 AiLGNS 图标吧</div>'; }); }; }, 0);
-    return h;
+  // ---------- 页面：下载 App（#/app 与 #/app/<机型> 专属直达链接）----------
+  function resolveGuideKey(raw) {
+    if (!raw) return "";
+    if (GUIDES[raw]) return raw;
+    var lo = String(raw).toLowerCase(), keys = Object.keys(GUIDES);
+    for (var i = 0; i < keys.length; i++) if (keys[i].toLowerCase() === lo) return keys[i];
+    return "";
   }
   A.pages.app = function () {
-    var want = (location.hash.split("/")[2] || "").toLowerCase(), k = GUIDES[want] ? want : detect();
+    var want = resolveGuideKey((location.hash.split("/")[2] || "").split("?")[0]), isManual = !!want, k = isManual ? want : detect();
+    var shareKeys = ["safari", "safari26", "ipad", "harmony", "huawei", "honor", "xiaomi", "vivo", "oppo", "samsung", "chrome", "quark", "debox", "wechat", "wechatAndroid", "wallet"];
     var html = '<section class="app-hero"><img src="/favicon.png?v=hx2" alt="" width="88" height="88">' +
-      '<div><h1>AiLGNS App · 永久入口</h1><p>🛡 失联保险：网站被封、被墙时，只有这个 App 和交流群能找到我们。装到手机 / 电脑桌面，图标永远在</p>' +
-      '<div class="app-feats"><span>📲 桌面一点就开</span><span>🔎 不用再找网址</span><span>🖥️ 全屏像 App</span><span>⚡ 自动更新</span></div></div></section>';
-    html += '<section class="card"><div class="card-head"><h2>安装到手机桌面</h2><span class="muted">不用下载安装包，不要任何权限</span></div>' +
-      (standalone() ? '<div class="app-done">✅ 你已经是从桌面图标打开的，App 已经装好了。</div>' : (ENV.ios || ENV.android) ? '<div id="app-wz"></div>' : pcGuide()) + "</section>";
-    html += '<section class="card"><div class="card-head"><h2>发给客户</h2></div><p class="g-note" style="margin:0">客户用自己的手机打开 <span class="mono">ailgns.dev/#/app</span>，会自动认出他的手机和浏览器。知道他用什么手机的话，可以直接发对应链接：</p>' +
-      '<div class="g-tabs" style="margin-top:8px">' + PICK[0][1].concat(PICK[1][1]).map(function (x) { return '<a href="#/app/' + x + '">' + GUIDES[x].name + "</a>"; }).join("") + "</div></section>";
-    html += '<section class="card"><div class="card-head"><h2>装好后怎么交易</h2></div><p class="g-note" style="margin:0">从桌面图标打开后，点「连接钱包」或「在钱包 App 里打开」，会自动跳到你的钱包（OKX、TokenPocket、MetaMask 等）里签名交易。</p></section>';
+      '<div><h1>AiLGNS App · 永久入口</h1><p>🛡 失联保险：网站被封、被墙时，只有这个桌面 App 和交流群能找到我们。全机型适配，装一次图标永远在</p>' +
+      '<div class="app-feats"><span>📲 桌面一点就开</span><span>🔎 自动换可用网址</span><span>🖥️ 全屏像原生 App</span><span>⚡ 免下载自动更新</span></div></div></section>';
+    html += '<section class="card"><div class="card-head"><h2>' + (ENV.mobile ? "安装到手机桌面" : "安装到桌面 / 手机扫码") + '</h2><span class="muted">不下载安装包 · 不要敏感权限</span></div>' +
+      (standalone() ? '<div class="app-done">✅ 你已经是从桌面图标打开的，AiLGNS App 已经装好啦！</div>' : '<div id="app-wz"></div>') + "</section>";
+    html += '<section class="card"><div class="card-head"><h2>发给朋友 / 客户（全机型直达）</h2></div><p class="g-note" style="margin:0 0 8px">直接发 <span class="mono">https://ailgns.dev/#/app</span>，打开会自动识别对方的手机和浏览器；知道对方机型也可以直接点下面切换或复制专属链接：</p>' +
+      '<div class="g-tabs">' + shareKeys.map(function (x) { return '<a href="#/app/' + x + '">' + (SHORT_NAME[x] || GUIDES[x].name) + "</a>"; }).join("") + '</div>' +
+      '<div class="app-copy" style="margin-top:10px"><span class="mono" id="app-share-url">https://ailgns.dev/#/app' + (isManual ? "/" + k : "") + '</span><button type="button" id="app-share-cp">📋 复制当前教程链接</button></div></section>';
+    html += '<section class="card"><div class="card-head"><h2>装好后怎么连钱包交易</h2></div><p class="g-note" style="margin:0">从桌面图标打开的是「永久发布页」：自动测速并亮出可用网址、展示新交流群二维码、内嵌 AI 客服；要交易时直接点下面的钱包图标（OKX、Bitget、TokenPocket、MetaMask、imToken、AC 钱包等），即可跳到钱包里安全签名交易。</p></section>';
     html += '<section class="card"><div class="card-head"><h2>常见问题</h2></div><dl class="app-faq">' +
-      "<dt>为什么要装？</dt><dd>失联保险。域名随时可能被封被墙，装了 App，图标一点开就自动显示当时能用的网址、一键进钱包、交流群二维码——网站全被封也能找到我们。</dd>" +
-      "<dt>安全吗？</dt><dd>就是官方认证网站 ailgns.dev 本身，不下载任何安装包，不要任何手机权限，也不会索取私钥或助记词。</dd>" +
-      "<dt>点了添加，桌面上没图标？</dt><dd>安卓手机多半是浏览器没有「桌面快捷方式」权限：设置 → 应用管理 → 浏览器 → 权限 → 桌面快捷方式 → 允许，再加一次。</dd>" +
-      "<dt>怎么删除？</dt><dd>和删 App 一样：长按桌面图标 → 删除 / 移除。</dd>" +
-      "<dt>要更新吗？</dt><dd>不用。每次打开都是最新版，自动更新。</dd>" +
-      "<dt>为什么苹果商店搜不到？</dt><dd>这是网页版 App，直接从网站装到桌面，不经过应用商店，打开和 App 一样。</dd></dl></section>";
+      "<dt>为什么要装桌面 App？</dt><dd>失联保险。网址随时可能被屏蔽，装了桌面 App 后，点图标就能看到实时可用的备用网址、一键进钱包和交流群二维码，哪怕主站打不开也绝不失联。</dd>" +
+      "<dt>安全吗？会要私钥吗？</dt><dd>100% 是官方站点 ailgns.dev 本身，不下载 APK/IPA 安装包、不读通讯录/相册权限，更绝不会要私钥或助记词。</dd>" +
+      "<dt>点了添加，但手机桌面上没有图标？</dt><dd>小米（澎湃 OS）、vivo（OriginOS）、OPPO（ColorOS）、华为鸿蒙、荣耀常默认关闭浏览器的「桌面快捷方式」权限：到手机「设置 → 应用权限管理 → 桌面快捷方式 → 找到当前浏览器 → 允许」，回来重新添加即可（上方对应机型教程里已写出精确路径）。</dd>" +
+      "<dt>在 DeBox / 微信 / 钱包里为什么装不了？</dt><dd>所有聊天和钱包 App 的内置浏览器都不允许创建手机桌面图标。先点右上角「···」选「在浏览器打开」，或复制网址到 Safari（苹果）/ 手机自带浏览器 / Chrome（安卓）打开即可 10 秒装好。</dd>" +
+      "<dt>怎么卸载 / 需要手动更新吗？</dt><dd>卸载和普通 App 一样（长按图标删除/移除）；不用手动更新，每次点开都是最新版。</dd></dl></section>";
     A.app.innerHTML = html;
     var box = document.getElementById("app-wz");
-    if (box) (function show(key) { wizard(box, key, show); })(k);
+    var shareSpan = document.getElementById("app-share-url");
+    if (box) {
+      wizard(box, k, function (picked) {
+        if (shareSpan) shareSpan.textContent = "https://ailgns.dev/#/app/" + picked;
+      }, { manual: isManual, showSwitch: !ENV.mobile });
+    }
+    var scp = document.getElementById("app-share-cp");
+    if (scp) scp.onclick = function () { copyInstallUrl(scp, shareSpan ? shareSpan.textContent : "https://ailgns.dev/#/app"); };
   };
   window.addEventListener("beforeinstallprompt", function () { if (location.hash.indexOf("#/app") === 0) setTimeout(A.pages.app, 0); });
 })();

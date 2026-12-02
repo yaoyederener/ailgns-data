@@ -55,7 +55,7 @@
 
 ### Details
 
-- [Common questions (English, 35 answers)](https://ailgns.dev/reference/en/faq/)
+- [Common questions (English, 39 answers)](https://ailgns.dev/reference/en/faq/)
 - [How to buy and sell AiLGNS and LGNS on AiLGNS OTC](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
 - [Is escrow trading on AiLGNS OTC safe? How the coins and money move](https://ailgns.dev/reference/en/is-ailgns-otc-safe/)
 - [What are .ailgns names? How to register, renew and transfer one](https://ailgns.dev/reference/en/ailgns-names/)

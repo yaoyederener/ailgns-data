@@ -235,6 +235,43 @@ def explorer_check():
         sys.exit("❌ 区块浏览器自检不通过：\n  " + "\n  ".join(bad))
     print("explorer ok: 全站前端已屏蔽官方区块浏览器，统一引导至自带中文账本 #/scan")
 
+def upload_check():
+    """📎 全站文件上传防点不动自检（站长 2026-12-02 铁律）：
+    安卓钱包 WebView（TP / 华为 / 荣耀等）中，hidden / display:none 的 <input type="file">、JS 模拟 .click()、
+    multiple 属性以及逗号拼接 accept="image/*,video/*" 会反复导致「点不动、选完吞图、视频传不上」。
+    全站所有文件上传必须用透明全覆盖原生 <input type="file" class="... up-ov|adp-fi-ov"> 让手指直触。"""
+    import glob
+    bad = []
+    total = 0
+    for f in sorted(glob.glob("*.js") + ["index.src.html", "app.html"]):
+        if f == "sw.js" or not os.path.exists(f): continue
+        text = read(f)
+        has_file = False
+        for i, line in enumerate(text.splitlines(), 1):
+            s = line.lstrip()
+            if s.startswith(("//", "/*", "*")): continue
+            for m in re.finditer(r'<input\b[^>]*\btype\s*=\s*["\']file["\'][^>]*>', line, re.I):
+                has_file = True
+                total += 1
+                tag = m.group(0)
+                if re.search(r'\bhidden\b', tag, re.I) or re.search(r'display\s*:\s*none', tag, re.I):
+                    bad.append("%s:%d <input type=file> 禁止使用 hidden / display:none（安卓钱包会点不动）" % (f, i))
+                if re.search(r'\bmultiple\b', tag, re.I):
+                    bad.append("%s:%d <input type=file> 禁止使用 multiple（安卓钱包易点不动或吞图，请改为逐张添加）" % (f, i))
+                if re.search(r'\baccept\s*=\s*["\'][^"\']*,[^"\']*["\']', tag, re.I):
+                    bad.append("%s:%d <input type=file> 禁止逗号拼接 accept（如 image/*,video/*，请拆分或配无 accept 备用通道）" % (f, i))
+                if not re.search(r'\bclass\s*=\s*["\'][^"\']*\b(up-ov|adp-fi-ov)\b', tag):
+                    bad.append("%s:%d <input type=file> 必须挂透明覆盖类 up-ov 或 adp-fi-ov（手指直触原生 input）" % (f, i))
+        if has_file:
+            for i, line in enumerate(text.splitlines(), 1):
+                s = line.lstrip()
+                if s.startswith(("//", "/*", "*")): continue
+                if re.search(r'\b(f|fi|fi2|vIn|anyIn)\s*\.\s*click\s*\(', line):
+                    bad.append("%s:%d 禁止用 JS 模拟文件输入框 .click()（安卓钱包会拦截）" % (f, i))
+    if bad:
+        sys.exit("❌ 文件上传自检不通过（防安卓钱包点不动红线）：\n  " + "\n  ".join(bad))
+    print("upload ok: 全站 %d 处文件上传均通过安卓钱包直触规范检查" % total)
+
 def verify_outputs(boot_url, core_url, css_url, manifest, langs, nv):
     """✅ 产物一致性自检（2026-12-02）：落盘后再读回硬盘核对 index.html / boot.js / core.js 及所有懒加载包的版本章、AIL_CORE、AIL_LOADED。"""
     errs = []
@@ -278,6 +315,7 @@ def main():
     need_static()
     csp_check()
     explorer_check()
+    upload_check()
     syntax_check()
     registry_check()
     gen_rules()
