@@ -14,18 +14,34 @@
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; frame-src https://ailgns-play.pages.dev https://arcade-host-preview.ailgns-play.pages.dev; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
 
-# 脚本和样式都带版本号（?v=…），改了就换版本号，所以可以放心让手机长期缓存，再次打开不用再问服务器
+# 脚本和样式都带版本号（?v=…），改了就换版本号，手机可以缓存，再次打开不用重下。
+# 2026-12-02 起只缓存 1 天、去掉 immutable（以前是一年 + immutable）：Cloudflare Pages 不看 ?v=，发版那一两分钟里还没换新的服务器
+#   会把「旧文件」配上「新版本号」发出去（12-01 出过事：ailgns.dev 一直卡在上一版）。一年 + immutable 时手机存下这份错的就一直错、
+#   刷新也没用（没有 Service Worker 的 iOS 钱包 / 微信里尤其如此）；现在最多错 1 天，过期后手机带 ETag 问一次服务器（没变回 304，很小）。
+#   Cloudflare 后台四个区的 /dist/ 都设了「不缓存」（缓存规则）；千万别再给 /dist/ 加「浏览器缓存时间」类规则——那种规则必须选
+#   「Eligible for cache」，会把「不缓存」顶掉（最后一条规则说了算）。详见 docs/运维/发版与缓存.md
 /*.js
   ! Cache-Control
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=86400
 /*.css
   ! Cache-Control
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=86400
 
-# 麻将报牌录音：文件名里带版本号（mj-voice-1.m4a），换录音就换名字，所以也可以长期缓存
+# 每日小游戏的脚本样式、桌面图标壳页的脚本：同一个文件名换 ?v=，页面和 Service Worker 都不核对内容，存错了没人发现 → 每次打开都问一次服务器（没变回 304）
+/play/*.js
+  ! Cache-Control
+  Cache-Control: no-cache
+/play/*.css
+  ! Cache-Control
+  Cache-Control: no-cache
+/app-shell.js
+  ! Cache-Control
+  Cache-Control: no-cache
+
+# 录音和音效：麻将报牌录音文件名带版本号（mj-voice-1.m4a），斗地主音效是同一文件名换 ?v=（ddz-sound.js）。和脚本一样缓存 1 天（2026-12-02 起，以前一年 + immutable）
 /snd/*
   ! Cache-Control
-  Cache-Control: public, max-age=31536000, immutable
+  Cache-Control: public, max-age=86400
 
 # Service Worker 不能长期缓存（改了要马上生效），覆盖上面 *.js 的一年缓存
 /sw.js
