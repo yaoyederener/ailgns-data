@@ -31,3 +31,8 @@
 /sw.js
   ! Cache-Control
   Cache-Control: no-cache
+
+/admin/ai-report/*
+  X-Robots-Tag: noindex, nofollow
+  ! Content-Security-Policy
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
