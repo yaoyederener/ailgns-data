@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AiLGNS OTC 的担保交易安全吗？币和钱是怎么走的？ | AiLGNS OTC</title>
+<meta name="description" content="AiLGNS OTC 用智能合约做担保：挂单的币锁在合约里，付款和收币在同一笔交易里完成，到期自动退回。本页说明资金流向、合约定死的规则、托管合约地址，以及合约保证不了的风险。">
+<link rel="canonical" href="https://ailgns.dev/reference/zh/is-ailgns-otc-safe/">
+<link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/is-ailgns-otc-safe/">
+<link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/is-ailgns-otc-safe/">
+<link rel="icon" href="/favicon.png?v=23541a11aa78">
+<link rel="stylesheet" href="/reference/assets/style.css?v=009d1346340d">
+</head>
+<body>
+<header><div class="wrap line"><a class="brand" href="/"><img src="/icons/helix-mark.svg?v=52cd0ade5e21" width="43" height="26" alt="">AiLGNS OTC</a>
+<nav class="switch" aria-label="语言"><a lang="zh-Hans" hreflang="zh-Hans" href="/reference/zh/is-ailgns-otc-safe/" aria-current="true">中文</a><a lang="en" hreflang="en" href="/reference/en/is-ailgns-otc-safe/" aria-current="false">English</a></nav></div></header>
+<main class="wrap"><nav class="crumb"><a href="/reference/zh/">Anubis 查询指南</a> &nbsp;/&nbsp; 交易安全</nav>
+<article><div class="layout"><div class="copy prose">
+<h1>AiLGNS OTC 的担保交易安全吗？币和钱是怎么走的？</h1><p class="lead">挂单的币锁在智能合约里，不经过任何人的手。成交时付款和收币在同一笔交易里完成，要么都成功，要么都不成功；到期没成交，币自动原路退回。合约没有管理员、不能升级，1% 的手续费写死在合约里，源码公开。但合约未经第三方审计，链上资产风险很高，建议先小额试用。</p>
+<div class="actions"><a class="button" href="/#/otc">打开 AiLGNS OTC ↗</a><a class="button" href="/#/scan">打开 AiLGNS 账本 ↗</a></div>
+<section id="flow"><h2>一笔交易里，币和钱怎么走</h2><ol><li><h3>挂单：币进托管合约</h3><p>发布卖单时，要卖的币从挂单人自己的钱包存进托管合约（挂买单时存进去的是 DAI）。成交或退回之前，一直锁在合约里。</p></li><li><h3>成交：一笔交易里同时交换</h3><p>吃单的一方付款，付的钱直接到挂单人的钱包，合约里锁着的币直接到吃单方的钱包。付款和收币在同一笔交易里，要么都成功，要么都不成功。</p></li><li><h3>没成交：原路退回</h3><p>挂单人随时可以撤单，币马上退回；有效期到了还没成交，剩下的币自动原路退回，不收费。</p></li></ol></section>
+<section id="rules"><h2>写死在合约里的规则</h2><ul><li>没有管理员，不能升级：合约部署以后，谁都改不了规则。</li><li>手续费固定 1%，由吃单方承担，从收到的币里扣；挂单、撤单、到期退回不收费。</li><li>挂单有效期最短 10 分钟，最长 30 天。</li><li>源码公开：<a href="https://github.com/yaoyederener/ailgns-data/blob/main/contracts/AilgnsOtcEscrow.sol" rel="noreferrer">https://github.com/yaoyederener/ailgns-data/blob/main/contracts/AilgnsOtcEscrow.sol</a> （OTC 页面上的「开源源码」链接就是它）。</li></ul></section>
+<section id="contracts"><h2>托管合约地址</h2><p>下面是 Anubis 链（Chain ID 6714）上 AiLGNS 和 LGNS 两个市场的托管合约，仅供核对。买卖请在网站页面上操作，不要直接向合约地址转账。</p><table aria-label="托管合约地址"><thead><tr><th>市场</th><th>托管合约地址</th><th>链</th></tr></thead><tbody><tr><th scope="row"><img src="/icons/tokens/ailgns.png?v=dda6a11a11a7" width="24" height="24" alt="">AiLGNS</th>
+<td><code>0x4e730be6d46be71223ded5a32dc45799f6d4bc15</code></td><td>Anubis</td></tr><tr><th scope="row"><img src="/icons/tokens/lgns.png?v=c24a3f52ad85" width="24" height="24" alt="">LGNS</th>
+<td><code>0xb6a7a3be9a17ad241665ab9bddbd9a573d488818</code></td><td>Anubis</td></tr></tbody></table><p class="note"><a href="/reference/zh/lgns-ailgns-contracts/">代币本身的合约地址，见「如何核对 LGNS 和 AiLGNS 的合约与网络？」 →</a></p></section>
+<section id="limits"><h2>合约保证不了的事</h2><ul><li>合约未经第三方审计。任何项目、合约都可能遭受攻击。</li><li>价格由挂单人自己定：挂错价、吃错单，合约都会照单成交，链上成交不能撤销。下单前自己核对单价和数量。</li><li>只有在官方网址上操作，用的才是这套合约。仿冒页面用的不是本站的合约，在那里付的钱没有经过本站，本站追不回。</li><li>fLGNS、RM 等是第三方项目的代币，本站只提供担保交易这个工具，不为币本身做担保。</li><li>本站绝不会向你索取私钥或助记词。任何以本站名义私聊要私钥、要转账的都是诈骗。</li></ul></section>
+<section id="faq"><h2>常见问题</h2><div class="qa"><h3>团队能动我挂单里的币吗？</h3><p>不能。合约没有管理员，也不能升级。锁在合约里的币只有两个去向：成交时给吃单的一方（其中 1% 是手续费），或者撤单、到期时退回挂单人。</p></div><div class="qa"><h3>这是官方的吗？</h3><p>本站是 AWAKE HELIX 官方认证的 AiLGNS OTC 服务站。</p></div><div class="qa"><h3>怎么自己核对一笔交易？</h3><p>打开账本 <a href="/#/scan">ailgns.dev/#/scan</a> ，输入你的钱包地址或交易哈希，能看到每一笔挂单、成交和退回。</p></div><div class="qa"><h3>出了问题找谁？</h3><p>到 <a href="/#/feedback">ailgns.dev/#/feedback</a> 提交工单，附上钱包地址、交易哈希和截图。</p></div></section>
+<section id="risk"><h2>风险提示</h2><p>本站所有产品与活动（OTC、域名、预言家、借贷、会员、荣耀榜等）均为社区自治，链上资产风险极高；相关代币、积分与奖励不具备法偿性，不是法定货币；任何项目、合约都可能遭受攻击。本站不邀请、不劝诱任何人参与，所有参与均为个人自愿；请遵守你所在地的法律法规（包括中国大陆关于虚拟货币的相关规定），所在地不允许的，请勿参与。参与即表示你理解并自行承担全部风险。</p></section>
+<section id="sources"><h2>相关资料</h2><ul><li><a href="/reference/zh/faq/">AiLGNS OTC 常见问题</a></li><li><a href="/reference/zh/how-to-buy-sell-ailgns/">怎么在 AiLGNS OTC 买卖 AiLGNS 和 LGNS？</a></li><li><a href="/reference/zh/ailgns-names/">.ailgns 域名是什么？怎么注册、续费和转让？</a></li><li><a href="/reference/zh/official-links/">AiLGNS OTC 的官方网址是什么？怎么分辨仿冒页面和假币？</a></li><li><a href="/reference/zh/anubis-wallet-balance/">怎样用公开地址查 Anubis 钱包余额？</a></li><li><a href="/reference/zh/lgns-ailgns-contracts/">如何核对 LGNS 和 AiLGNS 的合约与网络？</a></li></ul></section>
+</div><aside><nav><b>本页目录</b><a href="#flow">一笔交易里，币和钱怎么走</a><a href="#rules">写死在合约里的规则</a><a href="#contracts">托管合约地址</a><a href="#limits">合约保证不了的事</a><a href="#faq">常见问题</a><a href="#risk">风险提示</a></nav></aside></div></article></main>
+<footer class="wrap line"><a href="/">返回 AiLGNS OTC ↗</a><span>资料核对 <time datetime="2026-12-02">2026-12-02</time></span></footer>
+</body>
+</html>

@@ -148,9 +148,10 @@ def render_faq(lang):
         toc += f'<a href="#s{i}">{heading}</a>'
     risk = t('风险提示', 'Risk notice')
     toc += f'<a href="#risk">{risk}</a>'
-    guides = ''.join(f'<li><a href="{guide_path(lang, key)}">{label}</a></li>' for key, label in [
-        ('balance', t('怎样用公开地址查 Anubis 钱包余额？', 'How to check an Anubis wallet balance with a public address')),
-        ('contracts', t('如何核对 LGNS 和 AiLGNS 的合约与网络？', 'How to verify the LGNS and AiLGNS contracts and network'))])
+    from build_pages import links as page_links  # 四张说明页（tools/build_pages.py）
+    guides = ''.join(f'<li><a href="{href}">{escape(label, quote=False)}</a></li>' for href, label in page_links(lang) + [
+        (guide_path(lang, 'balance'), t('怎样用公开地址查 Anubis 钱包余额？', 'How to check an Anubis wallet balance with a public address')),
+        (guide_path(lang, 'contracts'), t('如何核对 LGNS 和 AiLGNS 的合约与网络？', 'How to verify the LGNS and AiLGNS contracts and network'))])
     stamp = t('资料核对', 'Reviewed') + f' <time datetime="{REVIEWED}">{REVIEWED}</time>'
     return f'''<!doctype html>
 <html lang="{LANGS[lang]}">
@@ -184,6 +185,8 @@ def render_faq(lang):
 def render_llms():
     """/llms.txt：给 AI 助手看的说明书（llmstxt.org 的写法）。事实都取自标准答案、网址池和已核对的代币表。"""
     faq, tokens = read_faq(), read_tokens()
+    from build_pages import links as page_links  # 四张说明页（tools/build_pages.py）
+    more = {lang: ''.join(f'- [{title}]({ORIGIN}{href})\n' for href, title in page_links(lang)) for lang in LANGS}
     en = json.loads((ROOT / 'i18n/en-frags.json').read_text(encoding='utf-8'))
     main, backups = read_domains()
     n = {lang: sum(len(rows) for _, rows in selected(lang)) for lang in LANGS}
@@ -215,7 +218,7 @@ def render_llms():
 ## 详细资料
 
 - [常见问题（中文，{n['zh']} 条）]({ORIGIN}{faq_path('zh')})：买卖、手续费、钱包、跨链、域名、防骗
-- [怎样用公开地址查 Anubis 钱包余额？]({ORIGIN}{guide_path('zh', 'balance')})
+{more['zh']}- [怎样用公开地址查 Anubis 钱包余额？]({ORIGIN}{guide_path('zh', 'balance')})
 - [如何核对 LGNS 和 AiLGNS 的合约与网络？]({ORIGIN}{guide_path('zh', 'contracts')})
 
 ## 主要页面
@@ -236,7 +239,7 @@ def render_llms():
 ### Details
 
 - [Common questions (English, {n['en']} answers)]({ORIGIN}{faq_path('en')})
-- [How to check an Anubis wallet balance with a public address]({ORIGIN}{guide_path('en', 'balance')})
+{more['en']}- [How to check an Anubis wallet balance with a public address]({ORIGIN}{guide_path('en', 'balance')})
 - [How to verify the LGNS and AiLGNS contracts and network]({ORIGIN}{guide_path('en', 'contracts')})
 
 ### Main pages
