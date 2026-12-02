@@ -442,7 +442,9 @@
     /* 站长 2026-11-24：「531,176」加一句「0.0002 个约 106 DAI」，他下意识算成 531 × 0.0002 = 0.1 DAI。
        改成：大数用「万」写（53.12 万，不会把逗号看成小数点）；举例换成三档对照表，手里有多少一眼对上 */
     var wan = q.px >= 10000 ? A.fmt(q.px / 10000, 2) + " 万" : A.fmt(q.px, 0);
-    return '<div class="lpv-big"><b class="num">' + wan + '</b><small>DAI / 1 个 LP（参考价，会随行情变）</small></div>';
+    var w2 = function (v) { return v >= 10000 ? A.fmt(v / 10000, 2) + " 万" : A.fmt(v, 0); };
+    return '<div class="lpv-big"><b class="num">' + wan + '</b><small>DAI / 1 个 LP（参考价，会随行情变）</small></div>' +
+      '<p class="lpv-band">🛡 价格保护：只显示、只能挂、只能成交参考价 ±10% 以内的单（约 ' + w2(q.px * (1 - LP_BAND)) + "～" + w2(q.px * (1 + LP_BAND)) + " DAI）</p>"; // 站长 2026-12-02
   }
   function lpCardFill() {
     lpQuote().then(function (q) {
@@ -864,8 +866,16 @@
     var net = dexNet(mkt), cut = net * LOW_BID;
     buys.forEach(function (o) { var p = priceOf(o); o._far = !!lo && p <= lo * 0.5; o._ref = lo; o._low = false; if (!o._far && cut && p < cut) { o._far = true; o._low = true; o._ref = net; } });
     sells.forEach(function (o) { o._far = !!hi && priceOf(o) >= hi * 2; o._ref = hi; });
+    var bd = lpBand(mkt); // LP：偏离参考价 ±10% 的也当离谱价处理（见 LP_BAND）
+    if (bd) sells.concat(buys).forEach(function (o) { if (outBand(priceOf(o), bd)) { o._far = true; o._band = true; o._low = false; o._ref = mkt; } });
   }
   function notFar(o) { return !o._far; }
+  /* 🚧 站长 2026-12-02：「lp 的价格 -10%～+10%」：LP 市场里单价偏离参考价（里面含的币去 DEX 卖出的到手价，见 lpValue）超过 10% 的买单、卖单——
+     不显示（盘口、一键扫单都跳过：markFar 里标 _far + _band）、不让挂（发布挂单时拦）、不让成交（成交弹窗拦）。挂单人自己在「我的挂单」里照样能看到、能撤。
+     参考价算不出来（税读不到等）时不拦，照旧显示。只管本站页面：绕过页面直接调合约的拦不住。AWAKE NFT 卡牌是自由价格，不受这条限制（站长 12-02 说明） */
+  var LP_BAND = 0.10;
+  function lpBand(mkt) { if (!M || !M.lp || !(mkt > 0)) return null; var tk = Math.pow(10, -PD); return { lo: Math.ceil(mkt * (1 - LP_BAND) / tk - 1e-9) * tk, hi: Math.floor(mkt * (1 + LP_BAND) / tk + 1e-9) * tk }; } // 按价格小数位取整
+  function outBand(p, bd) { return !!bd && (p < bd.lo - 1e-9 || p > bd.hi + 1e-9); }
   function swapLive(k, b) {
     useMarket(k);
     var now = Date.now() / 1000, live = ((b && b.orders) || []).filter(function (o) { return o.open && o.expiry > now && o.giveLeft > 0n && !isDust(o) && o.maker !== account; });
@@ -1569,6 +1579,8 @@
           var fold = k++ >= SHOW;
           var dust = o.open && isDust(o);
           var status = !o.open ? "已结束" : dust ? "剩余不足 1 DAI，已自动下架，点「取回」退回钱包" : o.expiry <= now ? "已过期，等待退回" : "挂单中 · 还剩 " + left(o.expiry - now) + '<br><span class="muted">' + A.timeBJ(o.expiry * 1000) + " 到期（北京时间）</span>";
+          var mbd = o.open && !dust && o.expiry > now ? lpBand(mkt) : null;
+          if (mbd && outBand(priceOf(o), mbd)) status += '<br><span class="down">⚠️ 单价偏离参考价超过 10%，盘口上不显示、别人吃不到。可以撤单后按 ' + A.fmt(mbd.lo, PD) + "～" + A.fmt(mbd.hi, PD) + " DAI 重新挂</span>";
           var r = mkt && o.open && o.expiry > now ? priceOf(o) / mkt : null, side = o.sellAilgns ? "sell" : "buy";
           var remain = dust && isCrumb(o, o.giveLeft) ? "零头" : o.sellAilgns ? tShow(o.giveLeft) + " " + SYM : show(o.giveLeft, 2) + " DAI";
           return '<tr' + (fold ? ' class="mine-x"' : "") + '><td data-l="编号">#' + o.id + '</td><td data-l="方向" class="l">' + (o.sellAilgns ? "卖 " : "买 ") + SYM + '</td><td data-l="单价">' + A.fmt(priceOf(o), PD) + '</td><td data-l="剩余">' + remain + '</td><td data-l="状态" class="l">' + status + '</td><td class="act">' +
@@ -1798,6 +1810,7 @@
           if (side === "buy" && bfl && xAsk && xAsk * (1 + CROSS_SLACK) <= (Math.floor(bfl / tk) + 1) * tk + tk * 1e-6 && !atAsk(num(p), xAsk, PD)) cx = "现在最低的卖单要价 " + A.fmt(xAsk, PD) + " DAI，已经不比买单最低出价高了。这时买单只能挂和它同价：请把单价填成 " + Number(xAsk).toFixed(PD) + "；或者直接点盘口里那张卖单的「买入」，马上成交。";
           if (cx) { far = true; block = true; farMsg = "⛔ " + cx; }
         }
+        { var lbd = lpBand(mkt); if (lbd && outBand(num(p), lbd)) { far = true; block = true; farMsg = "⛔ LP 的单价要在参考价（约 " + A.fmt(mkt, PD) + " DAI）的 ±10% 以内，也就是 " + A.fmt(lbd.lo, PD) + "～" + A.fmt(lbd.hi, PD) + " DAI。偏离太远的单不显示、也不能成交。"; } } // 见 LP_BAND
         sum.innerHTML = (side === "sell" ? "存入 <b>" + tShow(q) + " " + SYM + "</b>，全部成交后收到 <b>" + show(total, 2) + " DAI</b>" : "存入 <b>" + show(total, 2) + " DAI</b>，全部成交后收到 <b>" + tShow(q) + " " + SYM + "</b>") +
           (diff === null ? "" : '　<span class="' + (diff >= 0 ? "up" : "down") + '">比' + oref.n + ' ' + (diff >= 0 ? "高 " : "低 ") + Math.abs(diff).toFixed(2) + "%" + (side === "sell" && diff < 0 && otcAsk && !far ? "，挂出去排第一" : "") + "</span>") +
           (far ? '<div class="otc-far">' + farMsg + "</div>" : (r && verdict ? '<br><span class="down">' + verdict + "</span>" : ""));
@@ -2193,7 +2206,8 @@
       if (o._far) { // 离谱价：大红字说明 + 不让成交
         var fw = document.createElement("div"), fd = o._ref ? Math.abs((p / o._ref - 1) * 100) : 0;
         fw.className = "otc-far";
-        if (o._low) fw.textContent = "⛔ 这张买单出价 " + A.fmt(p, PD) + " DAI，比你自己把币拿去 DEX 卖的到手价（约 " + A.fmt(o._ref, PD) + " DAI）低 " + fd.toFixed(2) + "%。卖给它不如自己去 DEX 卖。出价比 DEX 到手价低 5% 以上的买单，本站不显示、也不让成交。请关闭后选价格正常的单。";
+        if (o._band) fw.textContent = "⛔ 这张" + (o.sellAilgns ? "卖单要价 " : "买单出价 ") + A.fmt(p, PD) + " DAI，偏离 LP 参考价（约 " + A.fmt(o._ref, PD) + " DAI）" + fd.toFixed(1) + "%，超出 ±10% 的价格保护范围。为了保护你，这张单不能成交，请关闭后选价格正常的单。";
+        else if (o._low) fw.textContent = "⛔ 这张买单出价 " + A.fmt(p, PD) + " DAI，比你自己把币拿去 DEX 卖的到手价（约 " + A.fmt(o._ref, PD) + " DAI）低 " + fd.toFixed(2) + "%。卖给它不如自己去 DEX 卖。出价比 DEX 到手价低 5% 以上的买单，本站不显示、也不让成交。请关闭后选价格正常的单。";
         else fw.textContent = "⛔ 这张" + (o.sellAilgns ? "卖单要价 " : "买单出价 ") + A.fmt(p, PD + 2) + " DAI，比现在的行情（约 " + A.fmt(o._ref, PD) + " DAI）" + (o.sellAilgns ? "高 " : "低 ") + (fd >= 99.99 && !o.sellAilgns ? "99.99" : fd.toFixed(fd < 1000 ? 2 : 0)) + "%。" +
           (o.sellAilgns ? "按这个价买，等于多花好几倍的钱" : "按这个价卖，等于把币白送给对方") + "，链上成交追不回来。为了保护你，这张单不能" + (o.sellAilgns ? "买" : "卖") + "。请关闭后选价格正常的单。";
         quote.parentNode.insertBefore(fw, quote);
