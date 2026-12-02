@@ -621,7 +621,7 @@
   function bootSkew() { return !!(window.AIL_BOOT_CORE && window.AIL_CORE && window.AIL_BOOT_CORE !== window.AIL_CORE); }
   function failCard(id) {
     lazyFails++;
-    app.innerHTML = '<section class="card"><h2>' + (lazyFails < 15 ? "⏳ 网络不太好，正在自动重试…" : "页面没加载出来") + '</h2><p class="muted">' + (lazyFails < 15 ? "不用动，网络一恢复就会自动出来；等不及可以" : "网络不太好，") + '<a href="javascript:location.reload()">点这里刷新</a>' + (lazyFails < 15 ? "。" : "再试一次。") + "</p></section>";
+    app.innerHTML = '<section class="card"><h2>' + (lazyFails < 15 ? "⏳ 网络不太好，正在自动重试…" : "页面没加载出来") + '</h2><p class="muted">' + (lazyFails < 15 ? "不用动，网络一恢复就会自动出来；等不及可以" : "网络不太好，") + '<a href="/" data-reload>点这里刷新</a>' + (lazyFails < 15 ? "。" : "再试一次。") + "</p></section>";
     if (lazyFails < 15) { clearTimeout(lazyTimer); lazyTimer = setTimeout(function () { if (id === renderId) route(); }, 4000); }
   }
   // 🩹 清单（boot.js）没下载下来：换个地址重下，下好了再进这一页；别把域名、预言家这些页悄悄显示成 OTC 页（以前清单在 core.js 里，不会单独缺）
@@ -729,7 +729,7 @@
       LAZY[tab].forEach(function (k) { navWant[k] = 1; });
       if (bootSkew()) { /* 新清单配旧主体：整页换新版；钱包正忙等换不了，就给一个能点的刷新 */
         if (skewReload()) return;
-        app.innerHTML = '<section class="card"><h2>页面没加载出来</h2><p class="muted">网站刚更新过，这一页和你打开的旧版本对不上。<a href="javascript:location.reload()">点这里刷新</a>就好。</p></section>';
+        app.innerHTML = '<section class="card"><h2>页面没加载出来</h2><p class="muted">网站刚更新过，这一页和你打开的旧版本对不上。<a href="/" data-reload>点这里刷新</a>就好。</p></section>';
         return;
       }
       if (!window.AIL_BUNDLES) { reBoot(id); return; }
@@ -741,7 +741,7 @@
           if (loopTab !== tab) { loopTab = tab; loopN = 0; }
           if (++loopN >= 2) {
             if (skewReload()) return;
-            app.innerHTML = '<section class="card"><h2>页面没加载出来</h2><p class="muted">网站刚更新过，这一页和你打开的旧版本对不上。<a href="javascript:location.reload()">点这里刷新</a>就好。</p></section>';
+            app.innerHTML = '<section class="card"><h2>页面没加载出来</h2><p class="muted">网站刚更新过，这一页和你打开的旧版本对不上。<a href="/" data-reload>点这里刷新</a>就好。</p></section>';
             return;
           }
         }
@@ -1220,9 +1220,23 @@
   // 免得客户切去钱包 App 签名、回来页面被刷掉）。10 分钟内最多自动换一次（记在 localStorage，钱包浏览器清掉 sessionStorage 也不会连环刷）；
   // 同一个新版本每次会话只换一次。切页面、点开菜单不再查新版本（少一次请求，也不会再出小条）
   var lastFresh = 0, freshLater = null, lastAct = Date.now(), lastType = 0, hidAt = 0, AWAY = 300e3, freshTapAt = 0;
+  /* 🩹 2026-12-02（站长：「电脑端还是老版本」）：以前写的是 document.querySelector(".modal")——可首页一直藏着一个没打开的弹窗壳（#otc-modal，带 hidden），
+     结果在首页 / OTC 页永远被当成「弹窗开着」，自动换新版从 11-19 起在这些页面一次都没换成过。现在只认真的显示出来的弹窗。 */
+  function modalOpen() {
+    try { var ms = document.querySelectorAll(".modal"); for (var i = 0; i < ms.length; i++) if (!ms[i].hidden && ms[i].getClientRects().length) return true; } catch (e) {}
+    return false;
+  }
+  /* 🩹 2026-12-02（站长：「提示刷新，但是刷新了也没反应」）：提示里的「点这里刷新」以前是 href="javascript:location.reload()"，
+     本站的安全策略（CSP）不许执行这种链接，点了什么都不发生。改成普通链接 + 这里统一接手：带上 ?v=现在的时间 重新打开，
+     手机里的缓存程序（sw.js）看到它就走网络拿最新版。客户自己点的，不受「10 分钟换一次」「钱包在忙」那些限制。 */
+  function hardReload() {
+    try { var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now())); try { freshCover(); } catch (e1) {} location.replace(location.pathname + "?" + sp.toString() + location.hash); }
+    catch (e) { try { location.reload(); } catch (e2) {} }
+  }
+  try { document.addEventListener("click", function (ev) { try { var t = ev.target && ev.target.closest && ev.target.closest("[data-reload]"); if (!t) return; ev.preventDefault(); hardReload(); } catch (e) {} }, true); } catch (e) {}
   function freshSafe(mode) {
     var now = Date.now(), w = window.AIL_WALLET || {}, el = document.activeElement;
-    if (document.documentElement.classList.contains("dw-lock") || document.querySelector(".modal")) return false; // 菜单 / 弹窗开着
+    if (document.documentElement.classList.contains("dw-lock") || modalOpen()) return false; // 菜单 / 弹窗开着
     if (mode === "open") return true;
     if ((w.n || 0) > 0 || now - (w.t || 0) < AWAY) return false; // 钱包正在等确认 / 刚用过钱包
     if (now - lastType < AWAY || (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return false; // 刚打过字 / 正停在输入框里
