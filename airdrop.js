@@ -207,7 +207,7 @@
         '</div>' +
 
         '<div class="adp-stage-l">' +
-          '<div class="adp-live-pill"><span class="adp-live-dot" aria-hidden="true"></span><span>今日名额开放中 · 剩余 <b id="adp-m-rem">500 / 500</b> 份</span></div>' +
+          '<div class="adp-live-pill"><span class="adp-live-dot" aria-hidden="true"></span><span id="adp-m-rem">今日名额开放中 · 剩余 500 / 500 份</span></div>' +
           '<div class="adp-h1-row">' +
             '<div class="adp-h1-copy">' +
               '<h1 class="adp-h1">局长 OTC 免费空投<br><span class="adp-h1-sub">发帖秒领</span> <span class="adp-h1-accent" id="adp-m-rew" data-rew>5 LGNS</span></h1>' +
@@ -293,7 +293,7 @@
           /* 真实 DeBox 动态预览框（所见即所得，告诉客户发出去长什么样） */
           '<div class="adp-dbx-card">' +
             '<div class="adp-dbx-hd">' +
-              '<span class="adp-dbx-av" aria-hidden="true">老</span>' +
+              '<span class="adp-dbx-av" aria-hidden="true">' + (window.AIL_LANG === "en" ? "OG" : window.AIL_LANG === "ko" ? "기존" : "老") + '</span>' +
               '<div class="adp-dbx-who"><b>你的 DeBox 老号</b><span>202X年X月加入 · 动态预览</span></div>' +
               '<button type="button" class="adp-dbx-zoom" id="adp-zoom-cur">放大海报</button>' +
             '</div>' +
@@ -452,7 +452,7 @@
       if (mageIn) mageIn.textContent = minAge > 0 ? "注册满 " + minAge + " 天以上老号" : "真实 DeBox 账号";
       var p4Tag = A.app.querySelector('[data-ptag="3"]');
       if (p4Tag) p4Tag.textContent = "发帖领 " + rew + " LGNS";
-      if (mrem) mrem.textContent = rem + " / " + cap;
+      if (mrem) mrem.textContent = "今日名额开放中 · 剩余 " + rem + " / " + cap + " 份";
       if (mTx) mTx.textContent = "已抢 " + paidToday + " · 剩 " + rem + " / " + cap;
       if (mFill) mFill.style.width = pct + "%";
       if (rcap) rcap.textContent = cap + " 人（" + (cap * rew).toLocaleString("en-US") + " LGNS/天）";

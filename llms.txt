@@ -51,7 +51,7 @@
 
 ### Details
 
-- [Common questions (English, 35 answers)](https://ailgns.dev/reference/en/faq/)
+- [Common questions (English, 39 answers)](https://ailgns.dev/reference/en/faq/)
 - [How to check an Anubis wallet balance with a public address](https://ailgns.dev/reference/en/anubis-wallet-balance/)
 - [How to verify the LGNS and AiLGNS contracts and network](https://ailgns.dev/reference/en/lgns-ailgns-contracts/)
 
