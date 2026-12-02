@@ -20,14 +20,14 @@ function pageSave(p) {
     }).catch(function () { return r; });
   });
 }
-var SHELL = ["/app", "/app-shell.js?v=10", "/icons/wallets/okx.png?v=1", "/icons/wallets/bitget.png?v=1", "/icons/wallets/tokenpocket.png?v=1", "/icons/wallets/imtoken.png?v=1", "/icons/wallets/metamask.png?v=1", "/icons/otc-group-qr.png?v=1", "/favicon.png?v=hx2"]; // App 壳页：缓存起来，网站全被封也能打开（联系方式、备用网址）
-var SHELL_C = "shell-v15"; // v15（2026-11-29）：壳页改成先给存好的；顺手清掉以前每次 ?chk= 多存的那堆旧壳页
+var SHELL = ["/app", "/app-shell.js?v=10", "/icons/wallets/okx.png?v=1", "/icons/wallets/bitget.png?v=1", "/icons/wallets/tokenpocket.png?v=1", "/icons/wallets/imtoken.png?v=1", "/icons/wallets/metamask.png?v=1", "/icons/otc-group2-qr.png?v=1", "/favicon.png?v=hx2"]; // App 壳页：缓存起来，网站全被封也能打开（联系方式、备用网址）
+var SHELL_C = "shell-v16"; // v16（2026-12-02）：交流群换成「Ailgns OTC2群」，壳页和群二维码重新存一份。// v15（2026-11-29）：壳页改成先给存好的；顺手清掉以前每次 ?chk= 多存的那堆旧壳页
 self.addEventListener("install", function (e) { self.skipWaiting(); e.waitUntil(Promise.all([caches.open(SHELL_C).then(function (c) { return c.addAll(SHELL).catch(function () {}); }), pageSave(fetch("/", { cache: "no-store" })).catch(function () {})])); });
 // 新壳页没存成（装的时候网络断了）：旧的壳页缓存先留着，没网时还能打开备用网址和群二维码；下次换新版时再清（独立审查 2026-11-29）
 self.addEventListener("activate", function (e) { e.waitUntil(Promise.all([self.clients.claim(), caches.open(SHELL_C).then(function (c) { return c.match(location.origin + "/app"); }).catch(function () { return null; }).then(function (ok) { return caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== SHELL_C && k !== PAGE && (ok || k.indexOf("shell-") !== 0); }).map(function (k) { return caches.delete(k); })); }); })])); });
 self.addEventListener("fetch", function (e) {
   var u = new URL(e.request.url);
-  if (u.origin === location.origin && (u.pathname === "/app" || u.pathname === "/app.html" || u.pathname === "/app-shell.js" || u.pathname.indexOf("/icons/wallets/") === 0 || u.pathname === "/icons/otc-group-qr.png" || u.pathname === "/favicon.png")) {
+  if (u.origin === location.origin && (u.pathname === "/app" || u.pathname === "/app.html" || u.pathname === "/app-shell.js" || u.pathname.indexOf("/icons/wallets/") === 0 || u.pathname === "/icons/otc-group2-qr.png" || u.pathname === "/icons/otc-group-qr.png" || u.pathname === "/favicon.png")) {
     // 🚀 壳页秒开（站长 2026-11-29，工单 #542「点桌面图标一时半会进不去」）：手机里存着就立刻给，同时后台去网络拿最新的存起来，下次打开就是新的。
     //   以前是先等网络（最多 8 秒）才用存的，大陆网络慢时点开桌面图标要干等。壳页出了新版，app-shell.js 自己会查（/app?chk=）并刷新一次。
     //   /app、/app.html 不管带什么参数都只存一份；/app?chk=…（壳页查新版本）一律走网络，拿到的新壳页顺手存起来，刷新后就是新的。

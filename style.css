@@ -5908,6 +5908,7 @@ html.night .gxl-c.hint { outline-color: #ffc83d; box-shadow: 0 0 12px rgba(255, 
 /* 进群提示：先把 DeBox 名字改成「志愿者+名字」 */
 .grp-need { margin: 10px 0 2px; padding: 10px 12px; border-radius: 12px; background: #fff8e8; border: 1px solid #fbd38d; color: #7c4a03; font-size: 14px; line-height: 1.6; text-align: left; }
 .grp-need b { color: #b45309; }
+.grp-new { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: #f3efff; border: 1px solid #d9ccff; color: #4b2fa8; font-size: 14px; line-height: 1.6; text-align: left; }
 .cb-need { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: #fff8e8; border: 1px solid #fbd38d; color: #7c4a03; font-size: 13px; line-height: 1.55; }
 .cb-need b { color: #b45309; }
 .cb-grp small.cb-need { margin-top: 6px; font-size: 12px; padding: 6px 9px; }
