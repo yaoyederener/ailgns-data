@@ -789,10 +789,5 @@ A.app.innerHTML='<section class="card tbn"><h2>🌀 涡轮助手 <small class="t
 if(guess){account=null;S=null;draw();}
 if(window.ethereum)K().connect().then(function(a){if(A.isCurrent(id))setAcct(String(a||K().account()||"").toLowerCase()||null);},function(){});},function(){});tick=setInterval(function(){if(!A.isCurrent(id)){clearInterval(tick);return;}
 if(!S||busy)return;var now=Math.floor(Date.now()/1000),due=false;Array.prototype.forEach.call(document.querySelectorAll(".tbn-left"),function(e){var at=Number(e.getAttribute("data-at"));if(at<=now)due=true;else e.textContent=T("还要")+" "+left(at-now);});if(due)draw();},30000);};})();}catch(e){console.error('[bundle] turbine.js',e);}
-<<<<<<< HEAD
-;(window.AIL_LOADED=window.AIL_LOADED||{})["misc"]="h9e1df73bb2";
-/*v:h9e1df73bb2*/
-=======
 ;(window.AIL_LOADED=window.AIL_LOADED||{})["misc"]="he8ec76ee2b";
 /*v:he8ec76ee2b*/
->>>>>>> aiseo
