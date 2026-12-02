@@ -94,30 +94,49 @@
   function keyOf(x) { if (catOf(x) !== "otc") return -1; for (var i = 0; i < KEYS.length; i++) if (KEYS[i][1].test((x.title || "") + " " + (x.topic || ""))) return i; return -1; }
   function keyMatch(x, idx) { return catOf(x) === "otc" && KEYS[idx] && KEYS[idx][1].test((x.title || "") + " " + (x.topic || "") + " " + (x.summary || "")); }
 
-  // 🎬 自动实拍教程专区已按站长要求暂停下线（留空返回，不发起多余请求，后续接入新视频方案时启用）
-  function loadAutoManifest() {
-    return Promise.resolve({ items: [] });
+  // 🎙️ 会议视频全自动同步接口（优先走当前域名 /api/meetings，备用站回落 https://ailgns.dev/api/meetings）
+  var MEET_BASE = /ailgns\.dev$|ailgnsotc\.cc$/i.test(location.hostname) ? "" : "https://ailgns.dev";
+  var meetDetailCache = {};
+  function fetchMeetings(refresh) {
+    var q = refresh ? "?refresh=1&_=" + Date.now() : "";
+    return fetch(MEET_BASE + "/api/meetings" + q)
+      .then(function (r) { return r.ok ? r.json() : { ok: false, items: [] }; }, function () { return { ok: false, items: [] }; });
+  }
+  function fetchMeetingPlay(item) {
+    if (!item) return Promise.resolve(null);
+    if (item.cfBase) {
+      return Promise.resolve({ ok: true, id: item.id, kind: "stream", iframe: item.cfBase + "/iframe?autoplay=true&preload=true" });
+    }
+    if (item.video) {
+      return Promise.resolve({ ok: true, id: item.id, kind: "mp4", video: item.video });
+    }
+    if (meetDetailCache[item.id]) return Promise.resolve(meetDetailCache[item.id]);
+    return fetch(MEET_BASE + "/api/meetings?id=" + encodeURIComponent(item.id))
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok) meetDetailCache[item.id] = j; return j; })
+      .catch(function () { return { ok: false, error: "读取播放地址失败，请重试" }; });
   }
 
   // ===== 客户看的页面 =====
   function page(id) {
     var seg = location.hash.split("/")[2] || "";
     if (seg === "admin") return admin(id);
-    var initSlug = seg.split("?")[0] || "";
-    A.app.innerHTML = '<section class="card vdg"><h2>🎬 视频教程</h2><p class="muted">不会操作的，点下面的视频跟着做。看完还不会，点「📮 问题反馈」找客服。</p><div id="vdg-list"><p class="muted">读取中…</p></div></section>';
+    var initSeg = seg.split("?")[0] || "";
+    A.app.innerHTML = '<section class="card vdg"><h2>🎬 视频教程</h2><p class="muted">不会操作的，点下面的视频跟着做；每日社区会议回放可在「🎙️ 会议视频」随时观看。看完还不会，点「📮 问题反馈」找客服。</p><div id="vdg-list"><p class="muted">读取中…</p></div></section>';
     Promise.all([
-      loadAutoManifest(),
+      fetchMeetings(false),
       fetch("/api/tutorial?list=1").then(function (r) { return r.json(); }, function () { return { list: [] }; })
     ]).then(function (res) {
       if (!A.isCurrent(id)) return;
       var el = document.getElementById("vdg-list");
-      var autoBox = res[0] || { items: [] }, autoList = autoBox.items || [];
+      var meetBox = res[0] || { items: [] }, meetList = Array.isArray(meetBox.items) ? meetBox.items : [];
       var list = (res[1] && res[1].list) || [];
       if (!el) return;
-      if (!autoList.length && !list.length) { el.innerHTML = '<p class="muted">教程视频正在录制，过几天再来看。着急的话点「📮 问题反馈」，客服教你。</p>'; return; }
+      if (!meetList.length && !list.length) { el.innerHTML = '<p class="muted">教程视频正在录制，过几天再来看。着急的话点「📮 问题反馈」，客服教你。</p>'; return; }
 
-      var cur = "", activeSlug = "";
-      if (initSlug && autoList.some(function (x) { return x.slug === initSlug; })) activeSlug = initSlug;
+      var cur = "", activeMeetId = "", activePlay = null, playLoading = false, playErr = "", meetQuery = "", meetLimit = 24, refreshing = false;
+      if (initSeg === "meetings" || initSeg === "meet") cur = "meet";
+      else if (/^m-\d+$/.test(initSeg)) { cur = "meet"; activeMeetId = initSeg.slice(2); }
 
       function pauseOthers(except) {
         Array.prototype.forEach.call(el.querySelectorAll("video"), function (v) {
@@ -129,111 +148,192 @@
         var top = node.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - 140;
         try { window.scrollTo({ top: Math.max(0, top), behavior: "smooth" }); } catch (e) { window.scrollTo(0, Math.max(0, top)); }
       }
+      function filteredMeetings() {
+        if (!meetQuery) return meetList;
+        var q = meetQuery.toLowerCase();
+        return meetList.filter(function (x) { return String(x.title || "").toLowerCase().indexOf(q) >= 0; });
+      }
+      function openMeeting(mid) {
+        var item = null;
+        for (var i = 0; i < meetList.length; i++) if (String(meetList[i].id) === String(mid)) { item = meetList[i]; break; }
+        if (!item) return;
+        pauseOthers(null);
+        activeMeetId = String(item.id);
+        activePlay = null;
+        playErr = "";
+        playLoading = true;
+        draw();
+        var st = document.getElementById("vdm-stage");
+        if (st) scrollToNode(st);
+        fetchMeetingPlay(item).then(function (p) {
+          if (!A.isCurrent(id) || activeMeetId !== String(item.id)) return;
+          playLoading = false;
+          if (p && p.ok) { activePlay = p; playErr = ""; }
+          else { activePlay = null; playErr = (p && p.error) || "播放地址暂时加载失败，请点重试"; }
+          draw();
+        });
+      }
 
-      function draw(autoPlayOnOpen) {
-        var showAuto = autoList.filter(function (x) { return !cur || catOf(x) === cur; });
-        var show = list.filter(function (x) { return !cur || catOf(x) === cur; });
-        var allItems = autoList.concat(list);
-        var tabs = '<div class="vdc-tabs">' + [["", "全部"]].concat(CATS).map(function (c) {
-          var cnt = allItems.filter(function (x) { return !c[0] || catOf(x) === c[0]; }).length;
-          return '<button type="button" data-c="' + c[0] + '"' + (cur === c[0] ? ' class="on"' : "") + ">" + c[1] + "<small>" + cnt + "</small></button>";
+      function renderMeetStage(pool) {
+        if (!activeMeetId) return "";
+        var activeItem = null, activePos = -1;
+        for (var i = 0; i < pool.length; i++) if (String(pool[i].id) === activeMeetId) { activeItem = pool[i]; activePos = i; break; }
+        if (!activeItem) {
+          for (var j = 0; j < meetList.length; j++) if (String(meetList[j].id) === activeMeetId) { activeItem = meetList[j]; activePos = j; pool = meetList; break; }
+        }
+        if (!activeItem) return "";
+        var prevItem = activePos > 0 ? pool[activePos - 1] : null;
+        var nextItem = activePos >= 0 && activePos + 1 < pool.length ? pool[activePos + 1] : null;
+        var shareUrl = "https://ailgns.dev/#/videos/m-" + encodeURIComponent(activeItem.id);
+        var playerHtml = "";
+        if (playLoading) {
+          playerHtml = '<div class="vdm-loading">⏳ 正在加载高清会议视频…</div>';
+        } else if (playErr) {
+          playerHtml = '<div class="vdm-loading"><span>⚠️ ' + esc(playErr) + '</span><button type="button" class="nm-go" id="vdm-retry">🔄 重试播放</button></div>';
+        } else if (activePlay && activePlay.iframe) {
+          playerHtml = '<iframe src="' + esc(activePlay.iframe) + '" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>';
+        } else if (activePlay && activePlay.video) {
+          playerHtml = '<video controls autoplay playsinline src="' + esc(activePlay.video) + '"></video>';
+        }
+        return '<div class="vdm-stage" id="vdm-stage">' +
+          '<div class="vdm-st-head"><div><span class="vdm-badge">🎙️ 会议回放</span>' +
+          (activeItem.views ? '<span class="vdm-meta">👁 ' + Number(activeItem.views).toLocaleString("en-US") + ' 次观看</span>' : '') + '</div>' +
+          '<button type="button" class="ghost vdm-close" id="vdm-close">收起 ✕</button></div>' +
+          '<h4 data-nobrand="1">' + esc(activeItem.title) + '</h4>' +
+          '<div class="vdm-pbox">' + playerHtml + '</div>' +
+          '<div class="vdm-act">' +
+          (prevItem ? '<button type="button" class="ghost vdm-nav" data-mid="' + esc(prevItem.id) + '">◀ 上一集</button>' : '') +
+          (nextItem ? '<button type="button" class="nm-go vdm-next" data-mid="' + esc(nextItem.id) + '">下一集 ▶</button>' : '') +
+          '<button type="button" class="ghost" id="vdm-copy" data-url="' + esc(shareUrl) + '">📋 复制本集链接</button>' +
+          '</div></div>';
+      }
+
+      function renderMeetCards(items) {
+        return '<div class="vdm-grid">' + items.map(function (it) {
+          var on = String(it.id) === activeMeetId;
+          var tag = it.kind === "bili" ? "B站精选" : "高清回放";
+          return '<button type="button" class="vdm-card' + (on ? ' on' : '') + '" data-mid="' + esc(it.id) + '">' +
+            '<div class="vdm-thumb">' +
+            (it.thumb ? '<img src="' + esc(it.thumb) + '" alt="' + esc(it.title) + '" loading="lazy" referrerpolicy="no-referrer">' : '') +
+            '<span class="vdm-play" aria-hidden="true">▶</span>' +
+            '<span class="vdm-tag' + (it.kind === "bili" ? ' bi' : '') + '">' + (on ? '🔊 播放中' : tag) + '</span>' +
+            '</div>' +
+            '<div class="vdm-cinfo"><b data-nobrand="1">' + esc(it.title) + '</b>' +
+            (it.views ? '<small>👁 ' + Number(it.views).toLocaleString("en-US") + '</small>' : '') +
+            '</div></button>';
+        }).join("") + '</div>';
+      }
+
+      function draw() {
+        var show = cur === "meet" ? [] : list.filter(function (x) { return !cur || catOf(x) === cur; });
+        var tabDefs = [
+          ["", "全部", list.length + meetList.length],
+          ["meet", "🎙️ 会议视频", meetList.length],
+          ["otc", "🏪 本站操作", list.filter(function (x) { return catOf(x) === "otc"; }).length],
+          ["off", "🌀 官网操作", list.filter(function (x) { return catOf(x) === "off"; }).length]
+        ];
+        var tabs = '<div class="vdc-tabs">' + tabDefs.map(function (c) {
+          return '<button type="button" data-c="' + c[0] + '"' + (cur === c[0] ? ' class="on"' : "") + ">" + c[1] + "<small>" + c[2] + "</small></button>";
         }).join("") + "</div>";
 
-        var showCombined = showAuto.concat(show);
+        var meetHtml = "";
+        if (cur === "meet") {
+          var fm = filteredMeetings();
+          var visible = fm.slice(0, meetLimit);
+          var leftCnt = Math.max(0, fm.length - visible.length);
+          meetHtml = '<div class="vdm-sec">' +
+            '<div class="vdm-hd"><h3>🎙️ 社区会议回放<small>' + fm.length + ' 集</small></h3>' +
+            '<div class="vdm-hdr">' +
+            '<span class="vdm-sync">⚡ 自动同步' + (meetBox.updatedAt ? ' · ' + esc(meetBox.updatedAt.slice(5)) : '') + '</span>' +
+            '<button type="button" class="ghost vdm-ref" id="vdm-ref"' + (refreshing ? ' disabled' : '') + '>' + (refreshing ? '同步中…' : '🔄 同步最新') + '</button>' +
+            '</div></div>' +
+            '<div class="vdm-search"><input type="search" id="vdm-q" value="' + esc(meetQuery) + '" placeholder="🔍 搜日期、讲师或主题（如：12月1日、Helix、晚会、局长）">' +
+            (meetQuery ? '<button type="button" class="vdm-clr" id="vdm-clr" aria-label="清空">✕</button>' : '') + '</div>' +
+            renderMeetStage(fm) +
+            (visible.length ? renderMeetCards(visible) : '<p class="muted vdm-empty">没搜到相关会议视频，换个关键词试试。</p>') +
+            (leftCnt > 0 ? '<div class="vdm-more"><button type="button" class="ghost" id="vdm-more">加载更多会议视频（还有 ' + leftCnt + ' 集）</button></div>' : '') +
+            '</div>';
+        } else if (cur === "" && meetList.length) {
+          var preview = meetList.slice(0, 6);
+          meetHtml = '<div class="vdm-sec">' +
+            '<div class="vdm-hd"><h3>🎙️ 最新会议视频<small>' + meetList.length + ' 集</small></h3>' +
+            '<button type="button" class="nm-go vdm-all" id="vdm-all">查看全部 ' + meetList.length + ' 集 →</button></div>' +
+            renderMeetStage(meetList) +
+            renderMeetCards(preview) +
+            '</div>';
+        }
+
         var keyOrder = [0, 9, 3, 4, 5, 7, 8, 6, 1, 2];
-        var keyIdx = keyOrder.filter(function (i) { return showCombined.some(function (x) { return keyMatch(x, i); }); });
-        var idx = keyIdx.length ? '<p class="muted vdc-tip">👇 点关键词，直接跳到那类视频</p><div class="vdc-idx">' + keyIdx.map(function (i) {
-          var cnt = showCombined.filter(function (x) { return keyMatch(x, i); }).length;
+        var keyIdx = cur === "meet" ? [] : keyOrder.filter(function (i) { return show.some(function (x) { return keyMatch(x, i); }); });
+        var idx = keyIdx.length ? '<p class="muted vdc-tip">👇 点关键词，直接跳到那类操作视频</p><div class="vdc-idx">' + keyIdx.map(function (i) {
+          var cnt = show.filter(function (x) { return keyMatch(x, i); }).length;
           return '<button type="button" class="vdc-k vdc-otc" data-key="' + i + '">' + KEYS[i][0] + (cnt > 1 ? "<small>" + cnt + "</small>" : "") + "</button>";
         }).join("") + "</div>" : "";
 
-        // 🎙️ 自动同步官方川普实拍精讲专区
-        var autoHtml = "";
-        if (showAuto.length) {
-          var activeItem = null, activePos = -1;
-          for (var ai = 0; ai < showAuto.length; ai++) {
-            if (showAuto[ai].slug === activeSlug) { activeItem = showAuto[ai]; activePos = ai; break; }
-          }
-          var stageHtml = "";
-          if (activeItem) {
-            var nextItem = showAuto[(activePos + 1) % showAuto.length];
-            var shareUrl = "https://ailgns.dev/#/videos/" + encodeURIComponent(activeItem.slug);
-            stageHtml = '<div class="vda-stage" id="vda-stage">' +
-              '<div class="vda-st-head"><div><span class="vda-badge">' + esc(activeItem.badge) + '</span><span class="vda-meta">' + durTxt(activeItem.duration) + ' · ' + mb(activeItem.size) + (activeItem.updated_at ? ' · 更新 ' + esc(activeItem.updated_at) : '') + '</span></div>' +
-              '<button type="button" class="ghost vda-close" id="vda-close">收起 ✕</button></div>' +
-              '<h4 data-nobrand="1">' + esc(activeItem.title) + '</h4>' +
-              '<p class="muted vda-desc">' + esc(activeItem.summary) + '</p>' +
-              '<div class="vda-vwrap"><video id="vda-vid" controls playsinline preload="metadata" poster="' + esc(activeItem.poster) + '" src="' + esc(activeItem.video) + '"></video></div>' +
-              '<div class="vda-act">' +
-              '<button type="button" class="nm-go vda-next" data-slug="' + esc(nextItem.slug) + '">下一集：' + esc(nextItem.short_title) + ' ▶</button>' +
-              '<button type="button" class="ghost" id="vda-copy" data-url="' + esc(shareUrl) + '">📋 复制本集链接</button>' +
-              '<a class="ghost vda-dl" href="' + esc(activeItem.video) + '" download="' + esc(activeItem.slug) + '.mp4">⬇️ 保存转发</a>' +
-              '</div></div>';
-          }
-          var syncDate = (showAuto[0] && showAuto[0].updated_at) ? showAuto[0].updated_at : "";
-          autoHtml = '<div class="vda-sec">' +
-            '<div class="vda-hd"><h3>🎙️ 局长川普实拍精讲<small>' + showAuto.length + ' 集</small></h3>' +
-            '<span class="vda-sync">⚡ 自动同步官网最新界面' + (syncDate ? ' · ' + esc(syncDate) : '') + '</span></div>' +
-            stageHtml +
-            '<div class="vda-grid">' + showAuto.map(function (it, k) {
-              var on = it.slug === activeSlug;
-              return '<button type="button" class="vda-card' + (on ? ' on' : '') + '" id="vda-' + esc(it.slug) + '" data-slug="' + esc(it.slug) + '">' +
-                '<div class="vda-thumb"><img src="' + esc(it.poster) + '" alt="' + esc(it.short_title) + '" loading="lazy">' +
-                (on ? '<span class="vda-cnow">🔊 播放中</span>' : '') +
-                '<span class="vda-cdur">' + durTxt(it.duration) + '</span></div>' +
-                '<div class="vda-cinfo"><b data-nobrand="1">' + (k + 1) + '. ' + esc(it.short_title) + '</b><small>' + esc(it.summary) + '</small></div>' +
-                '</button>';
-            }).join("") + '</div></div>';
-        }
-
         // 原有客服录屏教程列表（完全保留）
         var n = 0, body = "";
-        CATS.forEach(function (c) {
-          var g = show.filter(function (x) { return catOf(x) === c[0]; }); if (!g.length) return;
-          var gTitle = c[0] === "otc" && showAuto.length ? "🏪 本站更多录屏教程" : c[1];
-          body += '<h3 class="vdc-g">' + gTitle + "<small>" + g.length + "</small></h3>" + g.map(function (x) {
-            n++;
-            return '<div class="vdg-it" id="vd-' + esc(x.id) + '"><h3 data-nobrand="1">' + n + ". " + esc(x.title) + '</h3><video controls playsinline preload="none" src="/api/tutorial?v=' + encodeURIComponent(x.id) + '"></video></div>';
-          }).join("");
-        });
-
-        el.innerHTML = tabs + idx + autoHtml + body;
-
-        Array.prototype.forEach.call(el.querySelectorAll(".vdc-tabs button"), function (b) {
-          b.onclick = function () { cur = b.getAttribute("data-c"); draw(false); };
-        });
-
-        function openSlug(sl, doPlay) {
-          activeSlug = sl;
-          draw(doPlay);
-          var st = document.getElementById("vda-stage");
-          if (st) {
-            scrollToNode(st);
-            if (doPlay) {
-              var v = document.getElementById("vda-vid");
-              if (v) { try { var p = v.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
-            }
-          }
+        if (cur !== "meet") {
+          CATS.forEach(function (c) {
+            var g = show.filter(function (x) { return catOf(x) === c[0]; }); if (!g.length) return;
+            body += '<h3 class="vdc-g">' + c[1] + "<small>" + g.length + "</small></h3>" + g.map(function (x) {
+              n++;
+              return '<div class="vdg-it" id="vd-' + esc(x.id) + '"><h3 data-nobrand="1">' + n + ". " + esc(x.title) + '</h3><video controls playsinline preload="none" src="/api/tutorial?v=' + encodeURIComponent(x.id) + '"></video></div>';
+            }).join("");
+          });
         }
 
-        Array.prototype.forEach.call(el.querySelectorAll(".vda-card, .vda-next"), function (b) {
-          b.onclick = function () { openSlug(b.getAttribute("data-slug"), true); };
+        el.innerHTML = tabs + meetHtml + idx + body;
+
+        Array.prototype.forEach.call(el.querySelectorAll(".vdc-tabs button"), function (b) {
+          b.onclick = function () { cur = b.getAttribute("data-c"); draw(); };
         });
-        var cl = document.getElementById("vda-close");
-        if (cl) cl.onclick = function () { activeSlug = ""; draw(false); };
-        var cp = document.getElementById("vda-copy");
+        var allBtn = document.getElementById("vdm-all");
+        if (allBtn) allBtn.onclick = function () { cur = "meet"; draw(); };
+
+        Array.prototype.forEach.call(el.querySelectorAll("[data-mid]"), function (b) {
+          b.onclick = function () { openMeeting(b.getAttribute("data-mid")); };
+        });
+        var cl = document.getElementById("vdm-close");
+        if (cl) cl.onclick = function () { activeMeetId = ""; activePlay = null; playErr = ""; draw(); };
+        var rt = document.getElementById("vdm-retry");
+        if (rt) rt.onclick = function () { openMeeting(activeMeetId); };
+        var cp = document.getElementById("vdm-copy");
         if (cp) cp.onclick = function () {
           copyText(cp.getAttribute("data-url") || "").then(function () {
-            var old = cp.textContent; cp.textContent = "✅ 已复制链接，可直接发群";
+            var old = cp.textContent; cp.textContent = "✅ 已复制本集链接";
             setTimeout(function () { cp.textContent = old; }, 2200);
           });
         };
+        var moreBtn = document.getElementById("vdm-more");
+        if (moreBtn) moreBtn.onclick = function () { meetLimit += 24; draw(); };
+        var refBtn = document.getElementById("vdm-ref");
+        if (refBtn) refBtn.onclick = function () {
+          if (refreshing) return;
+          refreshing = true; draw();
+          fetchMeetings(true).then(function (j) {
+            if (!A.isCurrent(id)) return;
+            refreshing = false;
+            if (j && Array.isArray(j.items) && j.items.length) { meetBox = j; meetList = j.items; }
+            draw();
+          });
+        };
+        var qIn = document.getElementById("vdm-q");
+        if (qIn) {
+          qIn.oninput = function () {
+            var pos = qIn.selectionStart;
+            meetQuery = qIn.value.trim();
+            meetLimit = 24;
+            draw();
+            var q2 = document.getElementById("vdm-q");
+            if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} }
+          };
+        }
+        var qClr = document.getElementById("vdm-clr");
+        if (qClr) qClr.onclick = function () { meetQuery = ""; meetLimit = 24; draw(); };
 
         Array.prototype.forEach.call(el.querySelectorAll("[data-key]"), function (b) {
           b.onclick = function () {
             var k = Number(b.getAttribute("data-key"));
-            var autoHit = showAuto.filter(function (x) { return keyMatch(x, k); });
-            if (autoHit.length) { openSlug(autoHit[0].slug, false); return; }
             var its = show.filter(function (x) { return keyMatch(x, k); }).map(function (x) { return document.getElementById("vd-" + x.id); }).filter(Boolean);
             var it = its[0]; if (!it) return;
             scrollToNode(it);
@@ -243,16 +343,9 @@
 
         var vs = el.querySelectorAll("video");
         Array.prototype.forEach.call(vs, function (v) { v.addEventListener("play", function () { pauseOthers(v); }); });
-        if (autoPlayOnOpen) {
-          var av = document.getElementById("vda-vid");
-          if (av) { try { var pr = av.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {} }
-        }
       }
-      draw(false);
-      if (activeSlug) {
-        var st0 = document.getElementById("vda-stage");
-        if (st0) setTimeout(function () { scrollToNode(st0); }, 180);
-      }
+      draw();
+      if (activeMeetId) openMeeting(activeMeetId);
     }).catch(function () { var el = document.getElementById("vdg-list"); if (el) el.innerHTML = '<p class="muted">没读出来，请刷新再试。</p>'; });
   }
 

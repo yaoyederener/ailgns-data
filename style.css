@@ -5831,8 +5831,9 @@ a.mkt-more.mkt-all.on > span:last-child { font-weight: 600; color: #6d28d9; whit
 .lg-addrs .lg-cp { flex: none; padding: 6px 12px; font-size: 13px; white-space: nowrap; }
 
 /* 视频教程 · 分类页签 + 关键词目录 */
-.vdc-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 6px; }
-.vdc-tabs button { padding: 10px 4px; border-radius: 12px; border: 1px solid #e3d9ff; background: #fff; color: #5b5385; font-size: 14.5px; font-weight: 600; white-space: nowrap; }
+.vdc-tabs { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0 6px; }
+@media (min-width: 600px) { .vdc-tabs { grid-template-columns: repeat(4, 1fr); } }
+.vdc-tabs button { padding: 10px 6px; border-radius: 12px; border: 1px solid #e3d9ff; background: #fff; color: #5b5385; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .vdc-tabs button small { margin-left: 5px; font-weight: 500; opacity: .7; }
 .vdc-tabs button.on { background: #7c5cff; border-color: #7c5cff; color: #fff; }
 .vdc-tip { margin: 10px 0 6px; font-size: 13.5px; }
@@ -6848,36 +6849,47 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
 .fm-fr li > .fm-dcs { grid-column: 2; grid-row: 2; font-size: 18px; line-height: 1.15; letter-spacing: 2px; }
 .fm-fr li > small { grid-column: 2; grid-row: 3; margin-left: 0; justify-self: start; }
 .fm-fr li > button, .fm-fr li > .fm-wait { grid-column: 3; grid-row: 1 / span 3; }
-/* 🎬 全自动官方川普实拍教程专区（2026-11-30） */
-.vda-sec { margin: 16px 0 22px; padding: 14px; border-radius: 18px; background: linear-gradient(180deg, #faf7ff 0%, #f5f0ff 100%); border: 1px solid #e4d8ff; }
-.vda-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 12px; }
-.vda-hd h3 { margin: 0; font-size: 17px; color: #3c2f87; display: flex; align-items: center; gap: 7px; }
-.vda-hd h3 small { padding: 2px 8px; border-radius: 999px; background: #7c5cff; color: #fff; font-size: 12px; font-weight: 700; }
-.vda-sync { font-size: 12px; color: #6d5ca6; background: #fff; padding: 3px 9px; border-radius: 999px; border: 1px solid #e6dcff; }
-.vda-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-@media (min-width: 680px) { .vda-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
-.vda-card { display: flex; flex-direction: column; padding: 0; border-radius: 14px; overflow: hidden; background: #fff; border: 1.5px solid #e7deff; text-align: left; white-space: normal; cursor: pointer; transition: transform .18s, box-shadow .18s, border-color .18s; }
-.vda-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(96, 68, 200, .14); border-color: #9e82ff; }
-.vda-card.on { border-color: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, .24); }
-.vda-thumb { position: relative; width: 100%; aspect-ratio: 9 / 16; background: #14122b; overflow: hidden; }
-.vda-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.vda-cnow { position: absolute; top: 8px; right: 8px; padding: 3px 9px; border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #2b1400; font-size: 11px; font-weight: 800; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
-.vda-cdur { position: absolute; right: 8px; bottom: 8px; padding: 2px 7px; border-radius: 8px; background: rgba(12, 13, 28, .82); color: #fff8dc; font-size: 11.5px; font-weight: 700; }
-.vda-cinfo { padding: 9px 10px 11px; display: flex; flex-direction: column; gap: 4px; }
-.vda-cinfo b { font-size: 13.5px; line-height: 1.35; color: #241b50; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.vda-cinfo small { font-size: 11.5px; line-height: 1.4; color: #6e6791; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.vda-stage { margin: 0 0 14px; padding: 14px; border-radius: 16px; background: #fff; border: 2px solid #9d7dff; box-shadow: 0 10px 28px rgba(84, 56, 180, .14); scroll-margin-top: 140px; }
-.vda-st-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
-.vda-badge { display: inline-block; padding: 3px 9px; border-radius: 999px; background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #2b1400; font-size: 12px; font-weight: 800; margin-right: 8px; }
-.vda-meta { font-size: 12.5px; color: #706896; }
-.vda-close { padding: 5px 10px; font-size: 12.5px; }
-.vda-stage h4 { margin: 4px 0 4px; font-size: 17px; line-height: 1.4; color: #241b50; }
-.vda-desc { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
-.vda-vwrap { display: flex; justify-content: center; background: #0f1022; border-radius: 16px; padding: 6px; }
-.vda-vwrap video { display: block; width: 100%; max-width: 390px; max-height: 74vh; aspect-ratio: 9 / 16; border-radius: 12px; background: #0d0e1f; }
-.vda-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
-.vda-act .vda-next { flex: 1 1 180px; font-size: 14px; padding: 10px 14px; }
-.vda-act button, .vda-act .vda-dl { padding: 9px 12px; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; }
+/* 🎙️ 会议视频自动同步专区（2026-12-01） */
+.vdm-sec { margin: 14px 0 20px; padding: 14px; border-radius: 18px; background: linear-gradient(180deg, #faf7ff 0%, #f4efff 100%); border: 1px solid #e4d8ff; }
+.vdm-hd { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.vdm-hd h3 { margin: 0; font-size: 17px; color: #34257a; display: flex; align-items: center; gap: 7px; }
+.vdm-hd h3 small { padding: 2px 9px; border-radius: 999px; background: #7c5cff; color: #fff; font-size: 12px; font-weight: 700; }
+.vdm-hdr { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.vdm-sync { font-size: 12px; color: #6858a8; background: #fff; padding: 4px 10px; border-radius: 999px; border: 1px solid #e5dbff; }
+.vdm-ref { padding: 4px 10px; font-size: 12px; border-radius: 999px; }
+.vdm-all { padding: 7px 14px; font-size: 13px; border-radius: 999px; }
+.vdm-search { position: relative; margin-bottom: 12px; }
+.vdm-search input { width: 100%; padding: 10px 36px 10px 14px; border-radius: 12px; border: 1.5px solid #dfd4ff; background: #fff; font-size: 14px; color: #2b215a; box-sizing: border-box; }
+.vdm-search input:focus { outline: none; border-color: #7c5cff; box-shadow: 0 0 0 3px rgba(124, 92, 255, .14); }
+.vdm-clr { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: #efe9ff; color: #5b38f5; width: 24px; height: 24px; border-radius: 50%; font-size: 12px; cursor: pointer; }
+.vdm-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 680px) { .vdm-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } }
+.vdm-card { display: flex; flex-direction: column; padding: 0; border-radius: 14px; overflow: hidden; background: #fff; border: 1.5px solid #e7deff; text-align: left; white-space: normal; cursor: pointer; transition: transform .16s, box-shadow .16s, border-color .16s; }
+.vdm-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(96, 68, 200, .14); border-color: #9e82ff; }
+.vdm-card.on { border-color: #7c5cff; box-shadow: 0 0 0 3px rgba(124, 92, 255, .24); }
+.vdm-thumb { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #ebe5ff; overflow: hidden; }
+.vdm-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.vdm-play { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 50%; background: rgba(109, 74, 255, .88); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 15px; padding-left: 2px; box-shadow: 0 4px 12px rgba(45, 22, 128, .35); }
+.vdm-tag { position: absolute; top: 7px; right: 7px; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: #5b38f5; font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(0, 0, 0, .14); }
+.vdm-tag.bi { color: #db2777; }
+.vdm-cinfo { padding: 8px 10px 10px; display: flex; flex-direction: column; gap: 4px; }
+.vdm-cinfo b { font-size: 13px; line-height: 1.38; color: #241b50; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vdm-cinfo small { font-size: 11.5px; color: #7a719e; }
+.vdm-stage { margin: 0 0 14px; padding: 14px; border-radius: 16px; background: #fff; border: 2px solid #9d7dff; box-shadow: 0 10px 28px rgba(84, 56, 180, .14); scroll-margin-top: 140px; }
+.vdm-st-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.vdm-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; background: #7c5cff; color: #fff; font-size: 12px; font-weight: 700; margin-right: 8px; }
+.vdm-meta { font-size: 12.5px; color: #706896; }
+.vdm-close { padding: 5px 10px; font-size: 12.5px; }
+.vdm-stage h4 { margin: 4px 0 10px; font-size: 16.5px; line-height: 1.4; color: #241b50; }
+.vdm-pbox { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #100e24; }
+.vdm-pbox iframe, .vdm-pbox video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #000; }
+.vdm-loading { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #efeaff; font-size: 14px; text-align: center; padding: 16px; }
+.vdm-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; align-items: center; }
+.vdm-act .vdm-next { flex: 1 1 140px; font-size: 14px; padding: 9px 14px; }
+.vdm-act button { padding: 8px 12px; font-size: 13px; border-radius: 10px; }
+.vdm-more { text-align: center; margin-top: 14px; }
+.vdm-more button { padding: 10px 22px; font-size: 14px; border-radius: 999px; }
+.vdm-empty { text-align: center; padding: 18px 0; }
 
 /* 🎮 斗地主免费模拟体验桌入口与徽章（2026-11-30） */
 .ddz-hall-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
