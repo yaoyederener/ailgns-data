@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>AiLGNS 签名测试（内部）</title>
+<style>
+  :root { --bg:#f6f3ff; --card:#fff; --ink:#2b2540; --mut:#756f8a; --line:#e3dcf7; --pri:#6d55d9; --ok:#1c8a55; --bad:#c0392b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:18px 16px 48px; }
+  h1 { font-size:20px; margin:4px 0 6px; }
+  p { margin:6px 0; }
+  .mut { color:var(--mut); font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:12px 0; }
+  .card h2 { font-size:16px; margin:0 0 4px; }
+  button { display:block; width:100%; border:0; border-radius:12px; background:var(--pri); color:#fff; font-size:16px; font-weight:600; padding:13px 12px; margin-top:10px; }
+  button:active { transform:scale(.98); filter:brightness(.92); }
+  button:disabled { opacity:.5; }
+  .res { margin-top:10px; font-size:14px; white-space:pre-wrap; word-break:break-all; color:var(--mut); min-height:1.6em; }
+  .res.ok { color:var(--ok); } .res.bad { color:var(--bad); }
+  #info { font-size:13px; white-space:pre-wrap; word-break:break-all; color:var(--mut); }
+  ol { padding-left:20px; margin:6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>签名测试（内部用）</h1>
+  <p class="mut">这一页只做签名，不转账、不花 Gas、不动任何币。用来找出哪种签名办法不会弹「网络正确，继续交易」。</p>
+
+  <div class="card">
+    <h2>怎么测</h2>
+    <ol>
+      <li>欧易钱包 App → 底部「发现」→ 最上面的搜索栏粘贴本页网址 → 打开。</li>
+      <li>三个按钮各点一次。</li>
+      <li>每次看钱包<b>有没有弹</b>那个提示，记下来告诉助理：① 弹 / 不弹，② 弹 / 不弹，③ 弹 / 不弹。</li>
+    </ol>
+    <div id="info">如果这行字一直不变，说明页面脚本没有运行，请截图告诉助理。</div>
+  </div>
+
+  <div class="card">
+    <h2>① 直接签名</h2>
+    <p class="mut">网站现在看消息用的就是这种。</p>
+    <button id="b1">点这里测 ①</button>
+    <div class="res" id="r1"></div>
+  </div>
+
+  <div class="card">
+    <h2>② 先告诉钱包用 Anubis，再签名</h2>
+    <p class="mut">钱包可能多弹一次「切换网络」，点同意就行。</p>
+    <button id="b2">点这里测 ②</button>
+    <div class="res" id="r2"></div>
+  </div>
+
+  <div class="card">
+    <h2>③ 签名里写明是 Anubis</h2>
+    <p class="mut">换一种签名格式，里面带着网络号。</p>
+    <button id="b3">点这里测 ③</button>
+    <div class="res" id="r3"></div>
+  </div>
+</main>
+<script src="signtest.js?v=st3"></script>
+</body>
+</html>
