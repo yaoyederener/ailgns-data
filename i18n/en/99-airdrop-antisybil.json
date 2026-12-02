@@ -21,6 +21,8 @@
   "并非本钱包持有（须亲自持有该域名）": "is not owned by this wallet (must be directly owned)",
   "去域名页 →": "Go to Domains →",
   "当前钱包未持有并绑定 .ailgns 域名，暂不可领取": "This wallet does not own and bind a .ailgns domain yet",
+  "当前钱包未持有并绑定 .ailgns 主域名（新注册并设为主名字后立刻可领）": "This wallet does not own and bind a .ailgns primary domain yet (newly registered domains work immediately once set as Primary)",
+  "新注册的普通域名设为主名字后立刻就能领，不限创世或注册时长": "Newly registered regular domains work immediately once set as Primary (no genesis or age requirement)",
   "去注册并绑定域名 →": "Register & Bind Domain →",
   "防刷规则：收币钱包必须持有并绑定 .ailgns（或 .lgns）域名才能领取（每个域名终身限领 {0} 次）。请先前往「域名」页注册并设为主名字。": "Anti-sybil rule: Your receiving wallet must own and bind a .ailgns (or .lgns) domain ({0} lifetime claim per domain). Please register and set a Primary Name on Domains first.",
   "收币钱包必须持有并绑定 .ailgns 域名才能领取（每个域名终身限领 {0} 次）。请先前往「域名」页注册并设为主名字。": "Your receiving wallet must own and bind a .ailgns domain ({0} lifetime claim per domain). Please register and set a Primary Name on Domains first.",

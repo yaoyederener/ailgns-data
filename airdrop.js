@@ -420,7 +420,7 @@
         '<div id="adp-recent"><p class="muted">读取中…</p></div>' +
         '<details class="adp-rules"><summary><span>活动规则与防刷说明</span>' + IC.chev + '</summary>' +
           '<ul>' +
-            '<li><b>持有并绑定域名（防刷硬门槛）</b>：收币钱包必须亲自持有且已「设为主名字」绑定 <b>.ailgns（或 .lgns）未过期域名</b>才能领取；<b>每个域名终身限领 1 次</b>（把域名转给其他钱包也无法重复领）。还没有域名可点 <a href="#/names">前往域名页注册并绑定 →</a></li>' +
+            '<li><b>持有并绑定域名（防刷硬门槛）</b>：收币钱包必须亲自持有且已「设为主名字」绑定 <b>.ailgns（或 .lgns）未过期域名</b>才能领取；<b>新注册的普通域名设为主名字后立刻就能领，不限创世或注册时长</b>；<b>每个域名终身限领 1 次</b>（把域名转给其他钱包也无法重复领）。还没有域名可点 <a href="#/names">前往域名页注册并绑定 →</a></li>' +
             '<li><b>真实老号要求（严卡新号与改名刷单）</b>：DeBox 账号须<b id="adp-rule-age">注册满 20 天以上</b>，截图必须清晰露出个人主页的<b>「EVM 0x...」账号标识</b>与「202X年X月加入」时间（改昵称无法重复领取）。</li>' +
             '<li><b>发帖即领不限点赞</b>：把上面任意 1 张海报或宣传文案发到 DeBox 动态（含 <b>https://ailgns.dev/</b>），发完立刻截屏上传即可，<b>无需等观看数和点赞数</b>。</li>' +
             '<li><b>AI 自动秒审秒发</b>：提交后由 AI 视觉自动核对老号加入时间、主页 EVM 标识与已发动态截图，通过即刻链上直发 <span data-rew>5 LGNS</span>；如 AI 识别不确定或触发每小时风控上限将自动转人工快速复核。</li>' +
@@ -522,7 +522,7 @@
         ds.innerHTML = IC.alert + '<span>主域名 <b>' + esc(dc.domain || "") + '</b> 并非本钱包持有（须亲自持有该域名）</span><a class="adp-dom-go" href="#/names">去域名页 →</a>';
       } else if (dc.required !== false) {
         ds.className = "adp-dom-st is-bad";
-        ds.innerHTML = IC.alert + '<span>当前钱包未持有并绑定 .ailgns 域名，暂不可领取</span><a class="adp-dom-go" href="#/names">去注册并绑定域名 →</a>';
+        ds.innerHTML = IC.alert + '<span>当前钱包未持有并绑定 .ailgns 主域名（新注册并设为主名字后立刻可领）</span><a class="adp-dom-go" href="#/names">去注册并绑定域名 →</a>';
       } else {
         ds.hidden = true;
       }
