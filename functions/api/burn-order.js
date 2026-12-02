@@ -11,7 +11,7 @@
 import { recoverAddress } from "../../lib/evmsig.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { bjDay } from "../../lib/stats.js";
-import { payState, needCount, burnedCount, primaryName, burnCheck } from "../../lib/oracle.js";
+import { payState, needCount, burnedCount, primaryName, burnCheck, jpNewOnly, drawBlk } from "../../lib/oracle.js";
 
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 const burnText = (n, keep, a, day) => "AiLGNS 代销毁委托\n请机器人把我钱包里的 " + n + " 个 .ailgns 名字转进黑洞地址（永久销毁，拿不回来），用来领取预言家大奖。\n不动的名字：" + (keep ? keep + ".ailgns" : "无") + "\n我的地址：" + a + "\n日期：" + day;
@@ -78,7 +78,7 @@ export async function onRequestPost(ctx) {
   const origin = new URL(ctx.request.url).origin;
   let pays = (await kv.get("or:pay", "json")) || [];
   try { pays = (await burnCheck(kv, origin, pays, Date.now())).pays; } catch (e) { /* 核对不了就用现有的数 */ } // 先按链上记录把「已烧几个」刷新一遍，免得多烧
-  const jp = pays.filter((x) => x.a === a && needCount(x) > 1 && payState(x) === "wait")[0];
+  const jp = pays.filter((x) => x.a === a && (needCount(x) > 1 || jpNewOnly(x)) && payState(x) === "wait")[0];
   if (!jp) return json({ error: "这个钱包没有等着烧名字的大奖，不需要代烧" }, 400);
   const lack = needCount(jp) - burnedCount(jp);
   if (n > lack) return json({ error: "只差 " + lack + " 个了，请刷新页面重新委托" }, 400);
@@ -89,8 +89,10 @@ export async function onRequestPost(ctx) {
   if (primLabel !== keep) return json({ error: "主名字对不上，请刷新页面重新委托" }, 400);
   const own = await fetch(origin + "/api/name-owned?a=" + a).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   if (!own || !Array.isArray(own.list)) return json({ error: "读名字清单失败，请稍后再试" }, 503);
-  const ids = own.list.filter((x) => x && /^[0-9a-f]{64}$/.test(String(x.id || "")) && !/^0+$/.test(x.id) && x.label && x.label !== keep).sort((x, y) => (y.no || 0) - (x.no || 0)).slice(0, n).map((x) => x.id); // 新注册的先烧
-  if (ids.length < n) return json({ error: "钱包里能烧的名字只有 " + ids.length + " 个，请刷新页面重新委托" }, 400);
+  const nw = jpNewOnly(jp), blk0 = nw ? await drawBlk(kv, jp) : 0; // 🆕 2026-12-02 起的大奖：只烧开奖后、这个钱包自己新注册的名字（旧名字烧了不抵数，不能让机器人白烧）
+  if (nw && !blk0) return json({ error: "开奖记录暂时读不到，请稍后再试" }, 503);
+  const ids = own.list.filter((x) => x && /^[0-9a-f]{64}$/.test(String(x.id || "")) && !/^0+$/.test(x.id) && x.label && x.label !== keep && (!nw || (x.rs && x.rb > blk0))).sort((x, y) => (y.no || 0) - (x.no || 0)).slice(0, n).map((x) => x.id); // 新注册的先烧
+  if (ids.length < n) return json({ error: (nw ? "钱包里开奖后新注册、能烧的名字只有 " : "钱包里能烧的名字只有 ") + ids.length + " 个，请刷新页面重新委托" }, 400);
   const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6), o = { id, a, n, keep, day, sig, ids, t: Date.now(), state: "pending", done: 0, fail: 0, prize: jp.id };
   await kv.put("bo:" + id, JSON.stringify(o), { expirationTtl: TTL });
   const pend = (await kv.get(PEND, "json")) || []; pend.push(id); await kv.put(PEND, JSON.stringify(pend.slice(-50)));

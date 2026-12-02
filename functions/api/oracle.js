@@ -4,7 +4,7 @@
 // GET  ?pay=1&key=BACKUP_KEY          → 还没发的奖金（发奖程序用；2026-11-09 起只给「已销毁 1 枚创世名」的，没烧的等，3 天没烧作废）；POST { action: "paid", id, tx, key } → 记为已发
 // 签名文字必须和 oracle.js（前端）里的 guessText 一字不差
 import { recoverAddress } from "../../lib/evmsig.js";
-import { rpc, needSay, sayUrlOk, sayText, burnFixRun } from "../../lib/oracle.js";
+import { rpc, needSay, sayUrlOk, sayText, burnFixRun, jpNewOnly, drawBlk } from "../../lib/oracle.js";
 import { pushInbox } from "../../lib/inbox.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包），和工单后台同一个
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
@@ -161,7 +161,7 @@ export async function onRequestGet(ctx) {
         const mineAll = ((await kv.get("or:pay", "json")) || []).filter((x) => x.a === a), wait = mineAll.filter((x) => payState(x) === "wait");
         const sayDue = mineAll.filter((x) => needSay(x) && ["wait", "say", "review", "ready"].includes(payState(x))); // 📣 我还没到手的奖：要去 DeBox 宣告的
         if (sayDue.length) out.me.sayDue = sayDue.map((x) => ({ id: x.id, kind: x.kind, day: x.day, amt: x.amt, ail: x.ail || 0, st: payState(x), need: needCount(x), bn: burnedCount(x), url: x.say && sayUrlOk(x.say.url) ? x.say.url : "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), at: (x.say && x.say.at) || 0, ok: !!x.ok })); // at：最后一次收到凭证的时间（领奖卡上写「几点收到」，站长 2026-11-30）
-        if (wait.length) out.me.burnDue = wait.map((x) => ({ kind: x.kind, day: x.day, amt: x.amt, ail: x.ail || 0, due: payDue(x), need: needCount(x), bn: burnedCount(x), price: NAME_PRICE }));
+        if (wait.length) out.me.burnDue = await Promise.all(wait.map(async (x) => ({ kind: x.kind, day: x.day, amt: x.amt, ail: x.ail || 0, due: payDue(x), need: needCount(x), bn: burnedCount(x), price: NAME_PRICE, nw: jpNewOnly(x) ? 1 : 0, blk: jpNewOnly(x) ? await drawBlk(kv, x) : 0 }))); // nw = 只认开奖后新注册的名字（2026-12-02 起的大奖），blk = 那一期开奖的最后一个区块
         out.me.burnDays = BURN_DAYS;
       }
       if (tm) tm.total = Date.now() - tm0;
