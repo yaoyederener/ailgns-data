@@ -4846,6 +4846,24 @@ input.u2d-num::placeholder { color: #c3badf; }
 .dgc-n { background: #efedf6; color: #7a7396; }
 .dg-i.on b { color: #5b21b6; font-weight: 700; }
 .dg-i.on .dg-t { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #c4b5fd; }
+/* 手机端抽屉菜单精简（站长 2026-12-01）：去掉顶部 Logo 和连接钱包，紧凑上移，让 4 组栏目一屏尽量全显示 */
+@media (max-width: 767px) {
+  .dw-head { padding: 0; border-bottom: 0; gap: 0; height: 0; overflow: visible; }
+  .dw-top .hx-logo, .dw-wallet { display: none; }
+  .dw-x { position: absolute; top: calc(13px + env(safe-area-inset-top)); right: 16px; z-index: 5; width: 30px; height: 30px; background: #f4f0ff; border-color: #e2d8ff; }
+  .dw-x svg { width: 16px; height: 16px; }
+  .dw-body { padding: 8px 10px 6px; gap: 7px; }
+  .dg { border-radius: 14px; padding: 9px 4px 7px; }
+  .dg h3 { margin: 0 10px 9px; font-size: 14.5px; line-height: 1.25; }
+  .dg:first-child h3 { padding-right: 36px; }
+  .dg-g { row-gap: 9px; }
+  .dg-t { width: 38px; height: 38px; border-radius: 11px; }
+  .dg-t svg { width: 20px; height: 20px; }
+  .dg-t em.hot { top: -8px; height: 15px; line-height: 15px; font-size: 9.5px; padding: 0 5px; }
+  .dg-i { gap: 4px; padding: 1px 1px 2px; }
+  .dg-i b { font-size: 11px; line-height: 1.25; }
+  .dw-foot { padding: 6px 12px calc(7px + env(safe-area-inset-bottom)); font-size: 11px; }
+}
 
 /* 跨链桥：到账进度条 + 「为什么慢」说明（站长 2026-11-19） */
 .u2d-prog { padding: 14px 16px 12px; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgba(46, 38, 84, .05), 0 10px 26px rgba(76, 29, 149, .07); border: 1.5px solid #d9ccfb; }
