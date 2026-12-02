@@ -6,7 +6,7 @@
   var BASE = /ailgns\.dev$|ailgnsotc\.cc$/i.test(location.hostname) ? "" : "https://ailgns.dev";
   var NAV = '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb on">🎁 空投审核</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>';
 
-  var POSTER_V = "?v=light6";
+  var POSTER_V = "?v=royal1";
   var POSTERS = [
     { id: "p1", name: "旗舰全能版", tag: "安全 · 实名开发", file: "poster_1_flagship.jpg" },
     { id: "p2", name: "DeFi 通道版", tag: "0费跨链 · 一键涡轮", file: "poster_2_defi.jpg" },
