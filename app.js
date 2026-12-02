@@ -644,23 +644,25 @@
       var w = window.AIL_WALLET || {}; if ((w.n || 0) > 0) return false;
       var last = Number(sessionStorage.getItem("skew:at")) || 0; if (Date.now() - last < 60e3) return false;
       sessionStorage.setItem("skew:at", String(Date.now()));
-      var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now()));
-      freshCover();
-      location.replace(location.pathname + "?" + sp.toString() + location.hash);
+      hardReload(); // 先修好拿错的 boot / core 再换页（2026-12-02，见 hardReload）
       return true;
     } catch (e) { return false; }
   }
   // 🔄 整页换新版的那几秒（location.replace 发出后、新页面顶上来之前，钱包浏览器里常要好几秒）旧页面还能点：
   //   客户这时点开 ☰，菜单刚出来就被整页换掉，看起来就是闪退（工单 #537，2026-11-30）。现在先盖一层，旧页面点不了，客户也看得懂；
   //   15 秒后新页面还没来（换页被取消了），就把这层拿掉，旧页面照常用
+  var coverT = 0;
   function freshCover() {
     try {
-      if (document.getElementById("fresh-cover")) return;
-      var d = document.createElement("div"); d.id = "fresh-cover";
-      d.style.cssText = "position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:rgba(17,17,34,.6);color:#fff;font:600 16px/1.6 -apple-system,system-ui,sans-serif";
-      d.textContent = "正在更新到新版本…";
-      document.body.appendChild(d);
-      setTimeout(function () { try { d.remove(); } catch (e) { /* 已经换页了 */ } }, 15000);
+      var d = document.getElementById("fresh-cover");
+      if (!d) {
+        d = document.createElement("div"); d.id = "fresh-cover";
+        d.style.cssText = "position:fixed;inset:0;z-index:2147483646;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:rgba(17,17,34,.6);color:#fff;font:600 16px/1.6 -apple-system,system-ui,sans-serif";
+        d.textContent = "正在更新到新版本…";
+        document.body.appendChild(d);
+      }
+      // 每次调用都从现在起重新算 15 秒（2026-12-02：换页前可能先花几秒下好、核对新版本的文件，换页那一刻要重新盖满 15 秒，#537）
+      clearTimeout(coverT); coverT = setTimeout(function () { try { d.remove(); } catch (e) { /* 已经换页了 */ } }, 15000);
     } catch (e) { /* 盖不上也照样换 */ }
   }
   window.addEventListener("online", function () { if (lazyFails) { clearTimeout(lazyTimer); route(); } }); // 网络一恢复马上重试
@@ -1042,7 +1044,7 @@
     if (raw) { // 程序错误：大白话在上；技术信息折叠；一键报给客服（自动带上页面和错误）；刷新按钮（多数是浏览器还在用旧版本）
       d.querySelector("span").insertAdjacentHTML("afterend", '<details class="err-det"><summary>技术信息（给客服看的，你不用管）</summary><small class="err-raw">' + raw + "</small></details>");
       acts.innerHTML = '<button type="button" class="err-rf">🔄 刷新页面重试</button><button type="button" class="err-fb">📮 报给客服（自动带上错误）</button><button type="button" class="err-ok">知道了</button>';
-      acts.querySelector(".err-rf").onclick = function () { location.reload(); };
+      acts.querySelector(".err-rf").onclick = function () { hardReload(); }; // 先修好拿错的脚本再刷新（见 hardReload）
       acts.querySelector(".err-fb").onclick = function () { try { sessionStorage.setItem("fb:prefill", "页面报错：" + raw + "\n在哪个页面：" + location.hash + "\n我点的是："); } catch (e) {} d.remove(); location.hash = "#/feedback"; };
     } else acts.innerHTML = '<button type="button" class="err-ok">知道了</button>';
     acts.querySelector(".err-ok").onclick = function () { d.remove(); };
@@ -1205,8 +1207,8 @@
           if (!seenS) track("s_" + srcKey);
         }
       } catch (x) {}
-      // 自动刷新带的 ?v=… 和渠道参数 ?from= / ?utm_source= 加载完就从地址栏抹掉，复制出去只剩 https://ailgns.dev/#/页面
-      if (/[?&](v|from|utm_source)=/.test(location.search)) { try { var sp = new URLSearchParams(location.search); sp.delete("v"); sp.delete("from"); sp.delete("utm_source"); var rest = sp.toString(); history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash); } catch (x) { /* 忽略 */ } } // 只抹掉 v/from/utm_source，别把 chat= / full= 一起抹了
+      // 自动刷新带的 ?v=…（和修复记号 fx=1）、渠道参数 ?from= / ?utm_source= 加载完就从地址栏抹掉，复制出去只剩 https://ailgns.dev/#/页面
+      if (/[?&](v|from|utm_source|fx)=/.test(location.search)) { try { var sp = new URLSearchParams(location.search); sp.delete("v"); sp.delete("from"); sp.delete("utm_source"); sp.delete("fx"); var rest = sp.toString(); history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash); } catch (x) { /* 忽略 */ } } // 只抹掉 v/from/utm_source，别把 chat= / full= 一起抹了
       window.addEventListener("hashchange", route); route();
       setTimeout(prefetchAll, 5000);
       freshCheck("open"); freshWatch();
@@ -1220,6 +1222,7 @@
   // 而且这些时候也不换：菜单 / 弹窗开着、正停在输入框里、5 分钟内打过字、钱包正在等确认或 5 分钟内刚用过钱包（wallets.js 记在 AIL_WALLET，
   // 免得客户切去钱包 App 签名、回来页面被刷掉）。10 分钟内最多自动换一次（记在 localStorage，钱包浏览器清掉 sessionStorage 也不会连环刷）；
   // 同一个新版本每次会话只换一次。切页面、点开菜单不再查新版本（少一次请求，也不会再出小条）
+  var openedByFix = /[?&]fx=1(?:&|$)/.test(location.search); // hardReload 换页时带的记号（start() 里会从地址栏抹掉）：这一页是刚修过才打开的
   var lastFresh = 0, freshLater = null, lastAct = Date.now(), lastType = 0, hidAt = 0, AWAY = 300e3, freshTapAt = 0;
   /* 🩹 2026-12-02（站长：「电脑端还是老版本」）：以前写的是 document.querySelector(".modal")——可首页一直藏着一个没打开的弹窗壳（#otc-modal，带 hidden），
      结果在首页 / OTC 页永远被当成「弹窗开着」，自动换新版从 11-19 起在这些页面一次都没换成过。现在只认真的显示出来的弹窗。 */
@@ -1230,9 +1233,72 @@
   /* 🩹 2026-12-02（站长：「提示刷新，但是刷新了也没反应」）：提示里的「点这里刷新」以前是 href="javascript:location.reload()"，
      本站的安全策略（CSP）不许执行这种链接，点了什么都不发生。改成普通链接 + 这里统一接手：带上 ?v=现在的时间 重新打开，
      手机里的缓存程序（sw.js）看到它就走网络拿最新版。客户自己点的，不受「10 分钟换一次」「钱包在忙」那些限制。 */
+  /* 🩹 2026-12-02（发版与缓存，见 docs/运维/发版与缓存.md）：只带 ?v= 重开，换的只是网页本身——新页面要用的 boot.js / core.js 要是在发版那一分钟里
+     拿成了「旧内容配新版本号」，手机把这份错的存下了（以前存一年、现在 1 天），重开还是从手机缓存里读那份错的，刷多少次都是旧版（没有缓存程序的
+     iOS 钱包 / 微信里就是这样）。所以换页前：
+       ① 先问一次最新首页（/?fresh=，不走缓存），看新页面要用哪个 boot / core；
+       ② 新的网址：先下好、核对文件末尾的版本章（发版那一分钟里旧服务器可能回旧内容）；和现在一样的网址：只有页面自己那份拿错了才重下
+          （boot.js 里写着自己的版本 AIL_BUILD、core.js 开头写着 AIL_CORE，和网址里的 ?v= 对不上 = 拿错了）。都用 fetch(cache:"reload")：
+          跳过手机缓存、拿到后覆盖手机里那份；香港中转看到它带的 Pragma: no-cache，也会绕过自己的缓存去源站拿；
+       ③ 不对就隔 1.5 秒再下，一共最多 9 秒，到时间不管修没修好都照常换页（不比以前差）。
+     换页的网址带 fx=1：这一页是刚修过才打开的，自动修复这次不再试（不靠存储的防连环刷新，见 freshCheck）。样式、词典这里不动。 */
+  function vOf(src) { var m = String(src || "").match(/[?&]v=([a-z0-9]+)/); return m ? m[1] : ""; }
+  function ownSrc(name) { var s = document.querySelector('script[src*="dist/' + name + '.js"]:not([data-lazy])'); return (s && s.getAttribute("src")) || ""; }
+  function staleOwn() {
+    var out = [];
+    try {
+      [["boot", "AIL_BUILD"], ["core", "AIL_CORE"]].forEach(function (p) {
+        var u = ownSrc(p[0]), v = vOf(u);
+        if (v && window[p[1]] && window[p[1]] !== v) out.push(u);
+      });
+    } catch (e) { /* 查不了就当没拿错 */ }
+    return out;
+  }
+  function toFix(html) { // 新页面要用、换页前要先下好核对的网址
+    var out = [], bad = staleOwn();
+    ["boot", "core"].forEach(function (name) {
+      var m = String(html).match(new RegExp("dist/" + name + "\\.js\\?v=[a-z0-9]+")), u = m ? m[0] : "", mine = ownSrc(name);
+      if (u && (u !== mine || bad.indexOf(mine) > -1)) out.push(u);
+    });
+    return out;
+  }
+  function repairThen(urls, done) {
+    var t0 = Date.now(), over = false;
+    function fin() { if (!over) { over = true; done(); } }
+    if (!urls.length || !window.fetch || !window.Promise) return fin();
+    (function round(left) {
+      try {
+        Promise.all(left.map(function (u) {
+          var want = vOf(u);
+          return fetch(u, { cache: "reload", credentials: "same-origin" }).then(function (r) { return r.ok ? r.text() : ""; })
+            .then(function (t) { return t.indexOf("/*v:" + want + "*/") > -1 ? "" : u; }, function () { return u; });
+        })).then(function (bad) {
+          bad = bad.filter(Boolean);
+          if (!bad.length || Date.now() - t0 > 6000) return fin();
+          setTimeout(function () { round(bad); }, 1500);
+        }, fin);
+      } catch (e) { fin(); }
+    })(urls);
+  }
+  var reloading = false, reloadT = 0;
   function hardReload() {
-    try { var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now())); try { freshCover(); } catch (e1) {} location.replace(location.pathname + "?" + sp.toString() + location.hash); }
-    catch (e) { try { location.reload(); } catch (e2) {} }
+    if (reloading) return;
+    reloading = true; clearTimeout(reloadT); reloadT = setTimeout(function () { reloading = false; }, 15000); // 换页被取消了（15 秒还没走）：允许再来一次
+    try { freshCover(); } catch (e1) {}
+    var over = false;
+    function go() {
+      if (over) return; over = true;
+      try { freshCover(); } catch (e1) {} // 换页这一刻重新盖满 15 秒（#537）
+      clearTimeout(reloadT); reloadT = setTimeout(function () { reloading = false; }, 15000);
+      try { var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now())); sp.set("fx", "1"); location.replace(location.pathname + "?" + sp.toString() + location.hash); }
+      catch (e) { try { location.reload(); } catch (e2) {} }
+    }
+    setTimeout(go, 9000); // 问首页 + 下文件，一共最多等 9 秒
+    if (!window.fetch || !window.Promise) return go();
+    try {
+      fetch("/?fresh=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; })
+        .then(function (html) { repairThen(html ? toFix(html) : staleOwn(), go); }, function () { repairThen(staleOwn(), go); });
+    } catch (e) { repairThen(staleOwn(), go); }
   }
   try { document.addEventListener("click", function (ev) { try { var t = ev.target && ev.target.closest && ev.target.closest("[data-reload]"); if (!t) return; ev.preventDefault(); hardReload(); } catch (e) {} }, true); } catch (e) {}
   function freshSafe(mode) {
@@ -1267,14 +1333,28 @@
       if (!mine) return;
       fetch("/?fresh=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (html) {
         var latest = (html.match(/[a-z]+\.js\?v=[a-z0-9]+/g) || []).sort().join(",");
-        if (!latest || latest === mine || sessionStorage.getItem("fresh:to") === latest) return;
+        var stale = latest === mine && staleOwn().length > 0;
+        if (!latest || (latest === mine && !stale)) return;
+        if (stale) {
+          // 网址一样、内容却是旧的（发版那一分钟里拿错了，见 staleOwn）：先修好再换页。用单独的记号和节流（2026-12-02）——
+          //   不和下面「换新版」共用 fresh:to / fresh:at：刚自动换到新版就拿错了是最常见的情况，共用的话这次会话就再也不修了。
+          //   刚修过才打开的页面（网址带 fx=1，见 hardReload）不再自动修，存储坏了也不会连环刷新；同一个版本每次会话只自动修一次，两分钟内最多一次
+          if (openedByFix || sessionStorage.getItem("fresh:fix") === latest) return;
+          var fixAt = 0; try { fixAt = Number(localStorage.getItem("fresh:fixat")) || 0; } catch (e4) {}
+          if (Date.now() - fixAt <= 120e3 || !freshSafe(mode)) return;
+          if (mode !== "idle" && freshTapAt >= askAt) return;
+          try { localStorage.setItem("fresh:fixat", String(Date.now())); } catch (e5) {}
+          sessionStorage.setItem("fresh:fix", latest);
+          hardReload();
+          return;
+        }
+        if (sessionStorage.getItem("fresh:to") === latest) return;
         var lastAt = 0; try { lastAt = Number(localStorage.getItem("fresh:at")) || 0; } catch (e2) {}
         if (Date.now() - lastAt <= 600e3 || !freshSafe(mode)) return; // 不是安全的时刻：这次不换，等下一个安全时刻
         if (mode !== "idle" && freshTapAt >= askAt) return; // 问新版本的这一两秒里客户已经点了页面（比如点开 ☰）：别在他手底下换整页，等下一个安全时刻（#537）
         try { localStorage.setItem("fresh:at", String(Date.now())); } catch (e3) {}
         sessionStorage.setItem("fresh:to", latest);
-        freshCover();
-        var sp2 = new URLSearchParams(location.search); sp2.set("v", String(Date.now())); location.replace(location.pathname + "?" + sp2.toString() + location.hash);
+        hardReload();
       }).catch(function () {});
     } catch (e) { /* 忽略 */ }
   }
