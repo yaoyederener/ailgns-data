@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "include": [
+    "/.well-known/acme-challenge/*",
+    "/address/*",
+    "/api/*",
+    "/block/*",
+    "/token/*",
+    "/tx/*"
+  ],
+  "exclude": []
+}
