@@ -65,6 +65,12 @@ h3+p{margin-top:8px}
 .qa{border-top:1px solid var(--border);padding-top:20px;margin-top:20px}
 #sources ul{padding-left:20px;font-size:16px}
 #sources li{margin-top:10px;overflow-wrap:anywhere}
+.prose section>p+p,.prose section>ul+p,.prose section>p+ul{margin-top:12px}
+.prose section>h2+p,.prose section>h2+ul{margin-top:10px}
+.prose section>ul{padding-left:22px;margin-bottom:0;color:var(--muted);line-height:1.8}
+.prose section>ul li+li{margin-top:8px}
+.prose section>ul li{overflow-wrap:anywhere}
+.morelist{padding-left:20px;margin:14px 0 0;line-height:1.9}
 .related{display:block;padding:22px 26px;background:#ebeafa;border-radius:14px;margin-top:36px;font-weight:650}
 .related small{display:block;color:var(--muted);font-weight:500;margin-bottom:6px}
 @media(max-width:1000px){

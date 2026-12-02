@@ -75,6 +75,8 @@ def render(lang, topic, tokens):
 <table aria-label="{ref}"><thead><tr><th>{t("代币","Token")}</th><th>{t("合约地址","Contract address")}</th><th>{t("小数位","Decimals")}</th></tr></thead><tbody>{rows}</tbody></table></section>'''
     stamp = t('资料核对', 'Reviewed')+' <time datetime="2026-12-01">2026-12-01</time>'
     if index:
+        from build_pages import home_links  # 问答页和说明页的链接（tools/build_pages.py）
+        more = home_links(lang)
         cards = ''
         for i, key in enumerate(topics, 1):
             cards += f'''<a class="card {key}" href="{url(key)}">
@@ -83,7 +85,8 @@ def render(lang, topic, tokens):
 <span class="read">{t("阅读指南","Read guide")} <span aria-hidden="true">→</span></span></div></a>'''
         body = f'''<div class="intro"><h1>{home}</h1><p>{subtitle}</p></div>
 <div class="cards">{cards}</div>{table}
-<p class="note"><a href="{url('contracts')}#sources">{t("查看核对依据", "See verification sources")} →</a></p>'''
+<p class="note"><a href="{url('contracts')}#sources">{t("查看核对依据", "See verification sources")} →</a></p>
+{more}'''
     else:
         item = articles[topic]
         other = topics[1-topics.index(topic)]
@@ -144,6 +147,8 @@ def build():
             target.write_text(render(lang, topic, tokens), encoding='utf-8')
     from build_faq import build as build_faq  # 问答页 + llms.txt（tools/build_faq.py），也进 sitemap
     urls += build_faq()
+    from build_pages import build as build_pages  # 四张说明页（tools/build_pages.py），也进 sitemap
+    urls += build_pages()
     entries = ''.join(f'  <url><loc>{ORIGIN}{route}</loc></url>\n' for route in urls)
     (ROOT / 'sitemap.xml').write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'

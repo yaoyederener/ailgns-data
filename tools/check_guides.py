@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 
 from build_guides import LANGS, ORIGIN, ROOT, SLUGS, path, read_tokens, render
 from build_faq import faq_path, render_faq, render_llms
+from build_pages import SLUGS as PAGE_SLUGS, context as page_context, page_path, render_page
 
 
 class Page(HTMLParser):
@@ -47,7 +48,8 @@ def check(origin):
 
     robots = get('/robots.txt', ['text/plain']).decode()
     routes = {path(l, k): (l, k) for l in LANGS for k in SLUGS}
-    for route, paths in [('/sitemap.xml', ['/'] + list(routes) + [faq_path(l) for l in LANGS]), ('/play/sitemap.xml', ['/play/'])]:
+    extra = [faq_path(l) for l in LANGS] + [page_path(l, k) for l in LANGS for k in PAGE_SLUGS]  # build_faq.py + build_pages.py
+    for route, paths in [('/sitemap.xml', ['/'] + list(routes) + extra), ('/play/sitemap.xml', ['/play/'])]:
         assert 'Sitemap: ' + ORIGIN + route in robots.splitlines(), route
         xml = ET.fromstring(get(route, ['application/xml', 'text/xml']))
         locs = [e.text for e in xml.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
@@ -81,20 +83,36 @@ def check(origin):
         assert all(faq_path(l) in page.links for l in LANGS), route
         for href in page.links:
             u = urlsplit(href)
-            assert u.scheme == 'https' or u.path == '/' or u.path in pages or (not u.path and u.fragment in page.ids) or u.path in (faq_path(l) for l in LANGS), href
+            assert u.scheme == 'https' or u.path == '/' or u.path in pages or (not u.path and u.fragment in page.ids) or u.path in extra, href
         assets.update(page.assets)
     assert get('/llms.txt', ['text/plain']).decode() == render_llms(), '/llms.txt differs from build'
+    # Explainer pages (tools/build_pages.py): same rules as the FAQ pages.
+    ctx = page_context()
+    for lang in LANGS:
+        for topic in PAGE_SLUGS:
+            route = page_path(lang, topic)
+            html = get(route, ['text/html']).decode()
+            assert html == render_page(lang, topic, ctx), route + ' differs from build'
+            assert html.count('<h1>') == 1 and '<script' not in html, route
+            page = Page(html)
+            assert page.canonical == [ORIGIN + route], route
+            assert sorted(page.alternates) == sorted((t, ORIGIN + page_path(l, topic)) for l,t in LANGS.items())
+            assert all(page_path(l, topic) in page.links for l in LANGS), route
+            for href in page.links:
+                u = urlsplit(href)
+                assert u.scheme == 'https' or u.path == '/' or u.path in pages or (not u.path and u.fragment in page.ids) or u.path in extra, href
+            assets.update(page.assets)
     for route, page in pages.items():
         for href in page.links:
             u = urlsplit(href)
-            if u.scheme == 'https' or href in ('/', '/#/wallet', '/#/scan'):
+            if u.scheme == 'https' or href in ('/', '/#/wallet', '/#/scan') or u.path in extra:
                 continue
             dest = pages[u.path or route]
             assert not u.fragment or u.fragment in dest.ids, href
     for href in assets:
         data = get(href, ['image/png', 'image/svg+xml', 'text/css'])
         assert data == (ROOT / urlsplit(href).path.lstrip('/')).read_bytes(), href
-    print('OK: 6 guide pages, 2 FAQ pages, llms.txt, links, assets, sitemap entries and robots sitemap declarations')
+    print('OK: 6 guide pages, 2 FAQ pages, %d explainer pages, llms.txt, links, assets, sitemap entries and robots sitemap declarations' % (len(PAGE_SLUGS) * len(LANGS)))
 
 
 if __name__ == '__main__':
