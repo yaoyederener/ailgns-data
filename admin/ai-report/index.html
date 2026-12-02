@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>AI 搜索流量观察 · AiLGNS 私有报表</title>
+<style>
+:root{font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#142b37;background:#f1f5f5;--green:#09685e;--mute:#526975;--line:#d8e3e5}
+*{box-sizing:border-box}
+body{overflow-wrap:anywhere;margin:0;font-variant-numeric:tabular-nums}
+main,header>div{max-width:1140px;margin:auto;padding:22px 32px}
+header{background:#112d38;color:white}
+.brand{letter-spacing:.04em;font-weight:700;color:#94e6d2}
+.brand span{margin-left:14px;color:#d5e3e8;font-size:13px;font-weight:400}
+h1{font-size:clamp(26px,4vw,34px);line-height:1.35;margin:16px 0 5px}
+header p{color:#d5e3e8;font-size:14px}
+p,h2{margin:0}
+h2,summary{font-size:18px;font-weight:650}
+.warning{background:#fff7e8;color:#754716;border-left:4px solid #c3811c;padding:12px 16px;border-radius:4px}
+.filters,.tabs,.bar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.filters{margin:20px 0 12px;align-items:end}
+label{color:var(--mute);font-size:13px}
+input,select,button{font:inherit;color:#142b37;background:white;border:1px solid #afc1c5;border-radius:8px;min-height:42px;padding:6px 11px}
+input,select{display:block;width:165px;margin-top:4px;font-size:16px;min-width:0}
+button,select,summary{cursor:pointer}
+button:hover{background:#e3f4ef}
+button[aria-pressed="true"]{background:var(--green);color:white;border-color:var(--green)}
+:focus-visible{outline:3px solid #3774db;outline-offset:3px}
+small,.hint{display:block;color:var(--mute);font-size:13px;overflow-wrap:anywhere}
+.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0 10px}
+article,section,details{background:white;border:1px solid var(--line);border-radius:13px;padding:18px 20px}
+article{font-weight:600}
+article strong{display:block;font-size:32px;font-weight:680;margin:5px 0;line-height:1.35;overflow-wrap:anywhere}
+article small{font-weight:400}
+article:first-child{background:var(--green);color:white;border-color:var(--green)}
+article:first-child small{color:#e1fbf6}
+section,details{margin:18px 0}
+.bar{justify-content:space-between;margin-bottom:12px}
+.tabs{gap:6px}
+.tabs button{min-height:38px}
+.scroll{overflow:auto;max-height:440px;margin-top:12px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{text-align:left;white-space:nowrap;padding:11px 13px;border-bottom:1px solid var(--line)}
+th{background:#ecf3f3;position:sticky;top:0;color:#334e5a;font-weight:600;z-index:1}
+td:first-child{font-weight:550}
+tr:hover td{background-color:#f6faf9}
+.n{text-align:right}
+td.n{background-image:linear-gradient(to left,#a6dacd var(--w,0%),transparent 0);background-repeat:no-repeat;background-size:calc(100% - 26px) 3px;background-position:center calc(100% - 5px)}
+.zero{color:#637680}
+.empty{padding:25px 10px;color:var(--mute);text-align:center}
+details p{margin-top:12px;overflow-wrap:anywhere}
+.note{margin:9px 0 0;color:var(--mute);overflow-wrap:anywhere}
+#error{color:#913e0e}
+@media(max-width:850px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){main,header>div{padding:18px 15px}.filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}input,select{width:100%;padding:6px}.cards{gap:8px}article,section,details{padding:14px}article{font-size:14px}article strong{font-size:26px}.tabs button{padding:5px 9px;font-size:14px}.warning{font-size:14px}th,td{padding:10px}}
+[hidden]{display:none!important}
+a{color:var(--green);text-underline-offset:.22em}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top a{color:#d5e3e8;font-size:14px}
+#login{max-width:480px;margin:clamp(16px,6vh,68px) auto;padding:clamp(22px,5vw,36px)}
+#login h2{font-size:21px;margin-bottom:6px}
+#login form{display:grid;gap:12px;margin-top:16px}
+#login label{font-size:15px;color:#334e5a}
+#login input,#login button{width:100%;min-height:46px}
+.primary{background:var(--green);border-color:var(--green);color:white;font-weight:600}
+.primary:hover{background:#0b564c}
+button:disabled{opacity:.6;cursor:wait}
+#message:not(:empty){margin-top:14px}
+#message.problem{color:#913e0e}
+#actions{justify-content:flex-start}
+#stale{margin-bottom:12px}
+#quick{margin-bottom:12px}
+</style>
+<script defer src="/admin/ai-report/report.js?v=9aaaa4e946ab"></script>
+</head>
+<body>
+<header><div>
+<div class="top">
+<div class="brand">AiLGNS <span>私有报表</span></div>
+<a href="/#/feedback/admin">返回工单后台</a>
+</div>
+<h1>AI 搜索流量观察</h1>
+<p id="coverage"></p>
+</div></header>
+<main>
+<section id="login" aria-labelledby="login-title">
+<h2 id="login-title">工单后台登录</h2>
+<p class="hint">需要工单后台口令。此页面不会保存新输入的口令。退出报表不会清除工单后台已保存的口令。</p>
+<noscript>请启用 JavaScript 后重新打开此页。</noscript>
+<form id="auth" method="post" autocomplete="off" hidden>
+<button id="saved" type="button" hidden>使用本机已保存的工单口令</button>
+<label>工单后台口令<input type="password" id="key" required autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<button class="primary" id="open" type="submit">查看报表</button>
+</form>
+<p id="message" role="status"></p>
+</section>
+<div class="bar" id="actions" hidden>
+<button class="primary" type="button" id="refresh">刷新报表</button>
+<button type="button" id="logout">隐藏并退出报表</button>
+<span class="hint" id="progress" role="status">刷新会读取最新快照。</span>
+</div>
+<div id="report" hidden></div>
+<template id="layout">
+<p class="warning" role="alert" id="stale" hidden>距上次更新已超过 36 小时。请检查定时更新任务，当前快照可能缺少近期请求。</p>
+<p class="warning"><b>香港中转的 ailgns.dev、ailgnsotc.cc 和 ddz.ailgnsotc.cc 合并统计，无法单独归因于 ailgns.dev。</b> 指南从北京时间 2026 年 12 月 2 日 13:50 起计。抓取或引荐记录都无法证明 AI 在回答中引用了网站。</p>
+<details><summary>查看数据来源与覆盖限制</summary><div id="notes"></div></details>
+<div class="filters">
+<label>开始日期<input type="date" id="from" required></label>
+<label>结束日期<input type="date" id="to" required></label>
+<label>页面范围<select id="scope"><option>全部</option><option>指南</option><option>首页</option></select></label>
+<button id="reset" type="button">重置筛选</button>
+</div>
+<div class="tabs" id="quick" role="group" aria-label="按北京时间选择日期">
+<span class="hint">北京时间</span>
+<button id="today" type="button">今天</button>
+<button id="yesterday" type="button">昨天</button>
+</div>
+<p id="error" role="alert"></p>
+<div id="result" hidden>
+<p class="hint" id="period" aria-live="polite"></p>
+<div class="cards">
+<article>AI 引荐请求<strong id="ref"></strong><small>外部来源域可识别</small></article>
+<article>引荐访客人次估计<strong id="vis"></strong><small>按日去重，跨日累加</small></article>
+<article>参数线索<strong id="param"></strong><small>不计入引荐访客</small></article>
+<article>机器请求<strong id="bot"></strong><small id="confirmed"></small></article>
+</div>
+<p id="search"></p><p id="uniques"></p><p class="hint" id="sample"></p>
+<p class="hint">记录为 0 只表示已覆盖的日志中没有匹配项。真人访问量和 AI 实际引用次数均无法从这些日志确认。</p>
+<section>
+<div class="bar"><h2>请求分布</h2>
+<div class="tabs" role="group" aria-label="分组方式">
+<button data-mode="0">按日</button><button data-mode="2">平台与爬虫</button><button data-mode="1">页面</button>
+</div></div>
+<p class="hint" id="description"></p>
+<div id="grouped" class="scroll" role="region" aria-label="分组统计，可滚动查看" tabindex="0"></div>
+</section>
+<details><summary>查看机器请求的核验与响应状态</summary>
+<p class="hint">按所选日期合并。2xx 表示请求成功，3xx 包括跳转和缓存验证，403 表示访问被拒，429 表示请求受限。机器名称和用途依据客户端声明分类。</p>
+<div id="breakdown" class="scroll" role="region" aria-label="机器请求明细，可滚动查看" tabindex="0"></div>
+</details>
+</div>
+<details open><summary>统计口径与限制</summary>
+<p><b>AI 引荐与参数</b>　两项都只计首页和指南返回 HTTP 200 的浏览器 GET 请求。可识别的外部 AI 来源域计为引荐。仅有来源参数的请求单列为线索。来源可能缺失或被伪造。</p>
+<p><b>访客人次</b>　在选定范围内，按北京时间每天对引荐请求的 IP 与 User-Agent 组合去重，再逐日相加。同一组合在同一天访问首页和指南，在“全部”中只计一次。共享网络或更换设备会影响估计，无法判断是否为真人。整段日期另做跨日去重，仅在中转机内存中运算。本报表不含原始地址或可复用的访客标识。</p>
+<p><b>机器请求</b>　“全部”包含资源与其他路径。已核验表示来源 IP 匹配对应的校验表。未核验可能是缺少校验表或 IP 未匹配。用户触发取页仍计为机器请求。“其他机器”包括 Bytespider 等用途不明的爬虫，不能计为 AI 搜索。<span id="verified"></span></p>
+<p><b>引用与语言</b>　确认实际引用需查看 AI 回答及其来源链接。指南路径能确定页面语言。本报表无访客语言或国家地区数据。</p>
+</details>
+</template>
+</main>
+</body>
+</html>
