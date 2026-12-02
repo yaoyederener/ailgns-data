@@ -6,7 +6,7 @@
   var BASE = /ailgns\.dev$|ailgnsotc\.cc$/i.test(location.hostname) ? "" : "https://ailgns.dev";
   var NAV = '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb on">🎁 空投审核</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>';
 
-  var POSTER_V = "?v=light4";
+  var POSTER_V = "?v=light5";
   var POSTERS = [
     { id: "p1", name: "旗舰全能版", tag: "安全 · 实名开发", file: "poster_1_flagship.jpg" },
     { id: "p2", name: "DeFi 通道版", tag: "0费跨链 · 一键涡轮", file: "poster_2_defi.jpg" },
@@ -133,12 +133,12 @@
       '<section class="adp-hero">' +
         '<div class="adp-eyebrow">🇨🇦 加拿大局长技术团队实名开发 · 免费推广奖励</div>' +
         '<h2>🎁 局长 OTC 免费空投</h2>' +
-        '<p class="adp-sub">发 1 条 DeBox 宣传动态（带短网址 <b>https://ailgns.dev/</b>），审核通过即刻链上秒发 <b data-rew>5 LGNS</b> 到你的任意 Anubis 链收币钱包！</p>' +
+        '<p class="adp-sub">发 1 条 DeBox 宣传动态（带海报或短网址 <b>https://ailgns.dev/</b>），上传截图由 <b>AI 自动秒审</b>，通过即刻链上直发 <b data-rew>5 LGNS</b> 到你的 Anubis 钱包！</p>' +
         '<div class="adp-metrics" id="adp-metrics">' +
           '<div class="adp-m"><b id="adp-m-rew" data-rew>5 LGNS</b><small>单人奖励</small></div>' +
           '<div class="adp-m"><b id="adp-m-rem">500 / 500</b><small>今日剩余名额</small></div>' +
-          '<div class="adp-m"><b>≥ 10 天</b><small>DeBox 注册时长</small></div>' +
-          '<div class="adp-m"><b>30看 · 3赞</b><small>帖子达标门槛</small></div>' +
+          '<div class="adp-m"><b>发帖即领</b><small>无需等点赞观看</small></div>' +
+          '<div class="adp-m"><b>AI 秒审秒发</b><small>几秒直达钱包</small></div>' +
         '</div>' +
         '<div class="adp-pool" id="adp-pool">' +
           '<div class="adp-pool-top"><span>🏦 空投奖池热钱包（全网公开可查）</span><b id="adp-p-bal">读取链上余额…</b></div>' +
@@ -179,24 +179,19 @@
       '</section>' +
 
       '<section class="card adp-card">' +
-        '<div class="adp-step-hd"><span class="adp-no">3</span><div><h3>填写帖子信息 & 上传截图 → 免费签名提交</h3><p class="muted">待帖子达到 <b>观看 ≥ 30 且 点赞 ≥ 3</b> 后截图提交，后台核对通过后 <b>3 秒链上秒发 <span data-rew>5 LGNS</span></b></p></div></div>' +
+        '<div class="adp-step-hd"><span class="adp-no">3</span><div><h3>填昵称 & 传动态截图 → AI 秒审直发</h3><p class="muted">发完 DeBox 动态立刻就能截屏提交（<b>不要求观看数、不要求点赞数</b>），AI 核对通过后 <b>几秒链上直发 <span data-rew>5 LGNS</span></b></p></div></div>' +
         '<div class="adp-form">' +
           '<div class="adp-fg2">' +
             '<label><span>你的 DeBox 昵称 / UID *</span><input type="text" id="adp-dbx" maxlength="64" placeholder="例如：成都老王 或 DeBox ID"></label>' +
-            '<label><span>DeBox 已注册天数（需 ≥ 10 天）*</span><input type="number" id="adp-days" min="10" max="3650" inputmode="numeric" placeholder="例如：68"></label>' +
-          '</div>' +
-          '<label><span>DeBox 宣传帖分享链接 *</span><input type="url" id="adp-url" maxlength="500" placeholder="粘贴你的 DeBox 动态分享链接"></label>' +
-          '<div class="adp-fg2">' +
-            '<label><span>帖子当前观看数（需 ≥ 30）*</span><input type="number" id="adp-views" min="30" inputmode="numeric" placeholder="例如：46"></label>' +
-            '<label><span>帖子当前点赞数（需 ≥ 3）*</span><input type="number" id="adp-likes" min="3" inputmode="numeric" placeholder="例如：5"></label>' +
+            '<label><span>帖子分享链接（选填，不填也能领）</span><input type="url" id="adp-url" maxlength="500" placeholder="可不填，有链接可顺手粘贴"></label>' +
           '</div>' +
           '<div class="adp-up">' +
             '<input type="file" id="adp-fi" accept="image/*" multiple hidden>' +
-            '<button type="button" class="ghost adp-upbtn" id="adp-pick">📸 上传 DeBox 帖子截图（1~2 张）</button>' +
-            '<small class="muted">第 1 张必传：帖子详情截图（看清观看 ≥ 30、点赞 ≥ 3、短网址 ailgns.dev）；第 2 张选传：个人资料页（加速审核）</small>' +
+            '<button type="button" class="ghost adp-upbtn" id="adp-pick">📸 上传已发布的 DeBox 动态截图（1~2 张）</button>' +
+            '<small class="muted">请截取「已发布在 DeBox 动态里的完整界面」（能看到海报或 ailgns.dev 即可；不要只传海报原图）</small>' +
             '<div class="adp-thumbs" id="adp-thumbs"></div>' +
           '</div>' +
-          '<button type="button" class="nm-go adp-sub" id="adp-submit">✍️ 免费签名并提交领取 5 LGNS</button>' +
+          '<button type="button" class="nm-go adp-sub" id="adp-submit">✍️ 免费签名 → AI 秒审领 5 LGNS</button>' +
           '<p class="muted adp-st" id="adp-st"></p>' +
         '</div>' +
       '</section>' +
@@ -206,10 +201,10 @@
         '<div id="adp-recent"><p class="muted">读取中…</p></div>' +
         '<details class="adp-rules"><summary>📌 活动规则与防刷说明（点开查看）</summary>' +
           '<ul>' +
-            '<li><b>真实老号要求</b>：DeBox 账号须注册满 <b>10 天</b>以上，新注册小号不予发放。</li>' +
-            '<li><b>有效帖子要求</b>：内容须带官网短网址 <b>https://ailgns.dev/</b> 及宣传海报，帖子达到 <b>观看 ≥ 30 且 点赞 ≥ 3</b> 后截图提交。</li>' +
-            '<li><b>终身限领 1 次</b>：每个收币钱包、每个 DeBox 账号、每条帖子及每张截图仅限领取 1 次；全站每日上限 <b id="adp-rule-cap">500 人（2,500 LGNS/天）</b>。</li>' +
-            '<li><b>安全透明零套路</b>：提交时仅需 0 Gas 免费签名确认收币钱包归属，<b>绝不转账、绝不授权、绝不索要私钥</b>；审核通过后由独立空投热钱包链上直发 <span data-rew>5 LGNS</span>。</li>' +
+            '<li><b>发帖即领零门槛</b>：把上面任意 1 张海报或宣传文案发到 DeBox 动态（含 <b>https://ailgns.dev/</b>），发完立刻截屏上传即可，<b>无需等观看数和点赞数</b>。</li>' +
+            '<li><b>AI 自动秒审秒发</b>：提交后由 AI 视觉自动核对已发布动态截图，通过即刻由独立空投热钱包链上直发 <span data-rew>5 LGNS</span>；如 AI 识别不确定将自动转人工快速复核。</li>' +
+            '<li><b>终身限领 1 次</b>：每个收币钱包、每个 DeBox 账号及每张截图仅限领取 1 次；全站每日上限 <b id="adp-rule-cap">500 人（2,500 LGNS/天）</b>。</li>' +
+            '<li><b>安全透明零套路</b>：提交时仅需 0 Gas 免费签名确认收币钱包归属，<b>绝不转账、绝不授权、绝不索要私钥</b>，每笔发币均可在中文账本公开查验。</li>' +
           '</ul>' +
         '</details>' +
       '</section>';
@@ -254,7 +249,7 @@
         if (pcp) pcp.onclick = function () { copyText(hw.address, pcp, "✅ 已复制"); };
       }
       var subBtn = el("adp-submit");
-      if (subBtn && !busy) subBtn.textContent = "✍️ 免费签名并提交领取 " + rew + " LGNS";
+      if (subBtn && !busy) subBtn.textContent = (cfg.autoApprove !== false ? "✍️ 免费签名 → AI 秒审领 " : "✍️ 免费签名并提交领取 ") + rew + " LGNS";
 
       // 我的领取状态卡
       var mineBox = el("adp-mine");
@@ -387,22 +382,16 @@
       });
     };
 
-    // 免费签名并提交
+    // 免费签名并提交（发帖即领 + AI 自动秒审秒发）
     el("adp-submit").onclick = function () {
       if (busy) return;
       var deboxId = (el("adp-dbx").value || "").trim();
-      var days = Number(el("adp-days").value || 0);
-      var postUrl = (el("adp-url").value || "").trim();
-      var views = Number(el("adp-views").value || 0);
-      var likes = Number(el("adp-likes").value || 0);
-      var cfg = (statusData && statusData.config) || { minAgeDays: 10, minViews: 30, minLikes: 3, rewardLgns: 5 };
+      var postUrl = (el("adp-url") && el("adp-url").value || "").trim();
+      var cfg = (statusData && statusData.config) || { rewardLgns: 5, autoApprove: true };
+      var rew = Number(cfg.rewardLgns || 5);
 
       if (!deboxId || deboxId.length < 2) return say("请填写你的 DeBox 昵称或用户 ID。", true);
-      if (!days || days < cfg.minAgeDays) return say("DeBox 账号需注册满 " + cfg.minAgeDays + " 天以上。", true);
-      if (!postUrl || postUrl.length < 6) return say("请粘贴你的 DeBox 宣传帖链接。", true);
-      if (!views || views < cfg.minViews) return say("帖子观看数需达到 " + cfg.minViews + " 以上再提交。", true);
-      if (!likes || likes < cfg.minLikes) return say("帖子点赞数需达到 " + cfg.minLikes + " 以上再提交。", true);
-      if (!imgs.length) return say("请至少上传 1 张包含观看数、点赞数与短网址的 DeBox 帖子截图。", true);
+      if (!imgs.length) return say("请上传 1 张已发布的 DeBox 动态截图（能看到海报或 ailgns.dev 即可）。", true);
 
       busy = true;
       var subBtn = el("adp-submit");
@@ -416,21 +405,28 @@
         var msg = buildSignMessage(account, deboxId, day);
         say("请在钱包里点「签名」（0 Gas 免费签名，不转账、不授权）…");
         return A.wallets.ask(eth, { method: "personal_sign", params: [utf8hex(msg), account] }).then(function (sig) {
-          say("正在提交审核…");
+          say(cfg.autoApprove !== false ? "🤖 AI 正在自动核对截图并准备链上秒发，请稍候（约 5~15 秒）…" : "正在提交审核…");
           return fetch(BASE + "/api/airdrop/submit", {
             method: "POST",
             headers: { "content-type": "application/json" },
             body: JSON.stringify({
-              wallet: account, deboxId: deboxId, deboxDays: days,
-              postUrl: postUrl, views: views, likes: likes,
+              wallet: account, deboxId: deboxId, postUrl: postUrl,
               day: day, signature: sig, images: imgs
             })
           }).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j.ok) throw new Error((j && j.error) || "提交失败，请重试"); return j; }); });
         });
-      }).then(function () {
+      }).then(function (j) {
         busy = false; subBtn.disabled = false;
-        say("✅ 提交成功！后台核验截图通过后将 3 秒链上秒发 " + cfg.rewardLgns + " LGNS 到你的钱包。");
-        imgs = []; renderThumbs();
+        if (j && j.autoPaid) {
+          say("🎉 AI 审核通过！" + rew + " LGNS 已链上秒发到账你的钱包！");
+          imgs = []; renderThumbs();
+        } else if (j && j.aiRejected) {
+          say("⚠️ " + (j.aiWhy || "截图未通过 AI 核对，请上传已发布动态的完整截图后重试。"), true);
+          imgs = []; renderThumbs();
+        } else {
+          say("✅ " + ((j && j.aiWhy) || ("提交成功！已进入快速复核队列，通过后自动秒发 " + rew + " LGNS。")));
+          imgs = []; renderThumbs();
+        }
         loadStatus();
         try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) {}
       }, function (e) {
@@ -538,27 +534,34 @@
             '<div class="adp-aact">' +
               '<button type="button" class="nm-go adp-okbtn" data-ok="' + esc(c.id) + '">✅ 通过并秒发 ' + esc(c.rewardLgns) + ' LGNS</button>' +
               '<div class="adp-rejrow">' +
-                '<input type="text" data-rin="' + esc(c.id) + '" placeholder="退回原因（可点快捷理由）" value="截图未达标（需观看≥30、点赞≥3且含 ailgns.dev）">' +
+                '<input type="text" data-rin="' + esc(c.id) + '" placeholder="退回原因（可点快捷理由）" value="未看到已发布的 DeBox 动态截图（请发布后截完整界面重传）">' +
                 '<button type="button" class="ghost vdg-del" data-rej="' + esc(c.id) + '">❌ 退回</button>' +
               '</div>' +
               '<div class="adp-chips" data-cid="' + esc(c.id) + '">' +
-                '<button type="button" class="ghost">观看或点赞不足</button>' +
-                '<button type="button" class="ghost">缺短网址 ailgns.dev</button>' +
-                '<button type="button" class="ghost">DeBox 注册未满 10 天</button>' +
+                '<button type="button" class="ghost">未看到已发布的 DeBox 动态</button>' +
+                '<button type="button" class="ghost">缺海报或短网址 ailgns.dev</button>' +
+                '<button type="button" class="ghost">只传了海报原图请先发动态</button>' +
                 '<button type="button" class="ghost">截图模糊请重传</button>' +
               '</div>' +
             '</div>';
         } else if (c.status === "paid") {
-          actHtml = '<p class="adp-paid-ok">✅ 已于 ' + esc(fmtTime(c.paidAt)) + ' 秒发 <b>' + esc(c.rewardLgns) + ' LGNS</b> · <a href="#/scan/' + esc(c.txHash) + '">账本哈希 ' + esc(shortAddr(c.txHash)) + ' →</a></p>';
+          actHtml = '<p class="adp-paid-ok">✅ ' + (c.autoPaid ? '<b>🤖 AI 自动秒发</b> · ' : '') + '已于 ' + esc(fmtTime(c.paidAt)) + ' 秒发 <b>' + esc(c.rewardLgns) + ' LGNS</b> · <a href="#/scan/' + esc(c.txHash) + '">账本哈希 ' + esc(shortAddr(c.txHash)) + ' →</a></p>';
         } else if (c.status === "rejected") {
           actHtml = '<p class="nm-bad">❌ 已退回：' + esc(c.rejectReason || "") + '</p>';
         } else {
           actHtml = '<p class="muted">状态：' + esc(c.status) + (c.lastError ? " · " + esc(c.lastError) : "") + '</p>';
         }
 
+        var topMeta = (c.deboxDays || c.views || c.likes)
+          ? ('申报注册 ' + esc(c.deboxDays) + ' 天 · ' + esc(c.views) + ' 看 / ' + esc(c.likes) + ' 赞 · ' + esc(fmtTime(c.createdAt)))
+          : ('提交于 ' + esc(fmtTime(c.createdAt)));
+        var aiNote = c.aiReview
+          ? '<p class="muted" style="margin:4px 0 0;font-size:12.5px">🤖 AI 意见：' + esc(c.aiReview.why || c.aiReview.err || "") + (c.aiReview.note ? "（" + esc(c.aiReview.note) + "）" : "") + '</p>'
+          : "";
         return '<div class="adp-aitem">' +
-          '<div class="adp-atop"><b>DeBox：' + esc(c.deboxId) + '</b><span class="muted">申报注册 ' + esc(c.deboxDays) + ' 天 · ' + esc(c.views) + ' 看 / ' + esc(c.likes) + ' 赞 · ' + esc(fmtTime(c.createdAt)) + '</span></div>' +
-          '<div class="adp-ameta">收币钱包：<code class="mono">' + esc(c.wallet) + '</code><br>帖子链接：<a href="' + esc(/^https?:\/\//i.test(c.postUrl) ? c.postUrl : "https://" + c.postUrl) + '" target="_blank" rel="noopener">' + esc(c.postUrl) + '</a></div>' +
+          '<div class="adp-atop"><b>DeBox：' + esc(c.deboxId) + '</b><span class="muted">' + topMeta + '</span></div>' +
+          '<div class="adp-ameta">收币钱包：<code class="mono">' + esc(c.wallet) + '</code>' + (c.postUrl ? '<br>帖子链接：<a href="' + esc(/^https?:\/\//i.test(c.postUrl) ? c.postUrl : "https://" + c.postUrl) + '" target="_blank" rel="noopener">' + esc(c.postUrl) + '</a>' : '') + '</div>' +
+          aiNote +
           (c.lastError ? '<p class="nm-bad">上次发币报错：' + esc(c.lastError) + '</p>' : '') +
           '<div class="adp-aimgs">' + imgsHtml + '</div>' +
           actHtml +
@@ -628,12 +631,14 @@
 
         el("adp-cfg").innerHTML =
           '<label>活动状态<select id="adp-c-on"><option value="1"' + (cfg.enabled ? " selected" : "") + '>🟢 开启中</option><option value="0"' + (!cfg.enabled ? " selected" : "") + '>⏸ 已暂停</option></select></label>' +
+          '<label>审核模式<select id="adp-c-ai"><option value="1"' + (cfg.autoApprove !== false ? " selected" : "") + '>🤖 AI 自动秒发</option><option value="0"' + (cfg.autoApprove === false ? " selected" : "") + '>👤 仅人工审核</option></select></label>' +
           '<label>单人奖励 (LGNS)<input type="number" id="adp-c-rew" min="1" max="500" value="' + esc(cfg.rewardLgns) + '"></label>' +
           '<label>每日上限 (人)<input type="number" id="adp-c-cap" min="1" max="5000" value="' + esc(cfg.dailyCap) + '"></label>' +
           '<button type="button" class="ghost" id="adp-c-save">💾 保存设置</button><span class="muted" id="adp-c-st"></span>';
         el("adp-c-save").onclick = function () {
           admReq("config", {
             enabled: el("adp-c-on").value === "1",
+            autoApprove: el("adp-c-ai").value === "1",
             rewardLgns: Number(el("adp-c-rew").value),
             dailyCap: Number(el("adp-c-cap").value)
           }).then(function () {

@@ -113,6 +113,7 @@ export function createAirdropServer(opts = {}) {
   const uploadDir = path.join(dataDir, "uploads");
   const storeFile = path.join(dataDir, "claims.json");
   const authVerifyUrl = opts.authVerifyUrl || process.env.AIRDROP_AUTH_URL || "https://ailgnsotc.com/api/tutorial?list=1";
+  const aiReviewUrl = opts.aiReviewUrl || process.env.AIRDROP_AI_URL || "https://ailgnsotc.com/api/airdrop-ai";
   const staticAdminKey = opts.adminKey || process.env.AIRDROP_ADMIN_KEY || "";
 
   fs.mkdirSync(uploadDir, { recursive: true, mode: 0o700 });
@@ -120,11 +121,12 @@ export function createAirdropServer(opts = {}) {
 
   const defaultConfig = {
     enabled: true,
-    rewardLgns: 15,
-    dailyCap: 200,
-    minAgeDays: 10,
-    minViews: 30,
-    minLikes: 3
+    autoApprove: true,
+    rewardLgns: 5,
+    dailyCap: 500,
+    minAgeDays: 0,
+    minViews: 0,
+    minLikes: 0
   };
 
   let db = { config: { ...defaultConfig }, claims: [] };
@@ -233,6 +235,78 @@ export function createAirdropServer(opts = {}) {
     const next = payoutChain.then(fn, fn);
     payoutChain = next.catch(() => {});
     return next;
+  }
+
+  async function reviewImagesWithAi(dataUrls) {
+    if (opts.aiReviewFn) {
+      try {
+        return await opts.aiReviewFn(dataUrls);
+      } catch (e) {
+        return { ok: false, err: String((e && e.message) || e).slice(0, 120) };
+      }
+    }
+    try {
+      const ts = Date.now();
+      const digest = crypto.createHash("sha256").update(dataUrls.join("|")).digest("hex");
+      const signer = new ethers.Wallet(hot.privateKey);
+      const sig = await signer.signMessage(`ailgns-airdrop-ai:${ts}:${digest}`);
+      const r = await fetch(aiReviewUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json", "user-agent": "ailgns-airdrop-hk/1.0" },
+        body: JSON.stringify({ ts, hash: digest, sig, images: dataUrls }),
+        signal: AbortSignal.timeout(38000)
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j || !j.ok) {
+        return { ok: false, err: (j && j.err) || `AI HTTP ${r.status}` };
+      }
+      return {
+        ok: true,
+        pass: !!j.pass,
+        post: !!j.post,
+        promo: !!j.promo,
+        fake: !!j.fake,
+        why: String(j.why || "").slice(0, 180)
+      };
+    } catch (e) {
+      return { ok: false, err: String((e && e.message) || e).slice(0, 120) };
+    }
+  }
+
+  function executePayoutById(id, { auto = false } = {}) {
+    return enqueuePayout(async () => {
+      const c = db.claims.find(x => x.id === id);
+      if (!c) return { status: 404, body: { error: "未找到这条申请" } };
+      if (c.status === "paid") return { status: 400, body: { error: "这条申请已经发过币了，哈希：" + c.txHash } };
+      if (c.status !== "pending") return { status: 400, body: { error: "当前状态不可打款：" + c.status } };
+      if (todayPaidCount() >= db.config.dailyCap) {
+        return { status: 400, body: { error: `已达到今日上限（${db.config.dailyCap} 人/天），如需继续发币请先调高每日上限。` } };
+      }
+      // 双重防重：确认这个钱包或 DeBox 账号未在其他记录中已发币
+      if (db.claims.some(x => x.id !== c.id && x.status === "paid" && (x.wallet === c.wallet || x.deboxNorm === c.deboxNorm))) {
+        return { status: 400, body: { error: "风控拦截：该钱包或 DeBox 账号已领取过空投！" } };
+      }
+
+      c.status = "sending";
+      c.lastError = "";
+      saveDb();
+      try {
+        const tx = await sendLgnsOnChain(c.wallet, c.rewardLgns);
+        c.status = "paid";
+        c.txHash = tx.txHash;
+        c.paidAt = Date.now();
+        c.paidDay = bjDay();
+        if (auto) c.autoPaid = true;
+        saveDb();
+        return { status: 200, body: { ok: true, claim: c, txHash: tx.txHash } };
+      } catch (e) {
+        const msg = String(e && e.message || e).slice(0, 200);
+        c.status = /哈希：0x[0-9a-f]{64}/i.test(msg) ? "confirming" : "pending";
+        c.lastError = msg;
+        saveDb();
+        return { status: 500, body: { error: msg } };
+      }
+    });
   }
 
   async function sendLgnsOnChain(toAddr, lgnsAmount) {
@@ -373,11 +447,11 @@ export function createAirdropServer(opts = {}) {
         });
       }
 
-      // 2. 客户自助提交空投申请
+      // 2. 客户自助提交空投申请（方案 A：发帖即领 + AI 自动看图秒发，疑难单自动转人工兜底）
       if (req.method === "POST" && p === "/submit") {
         if (!db.config.enabled) return sendJson(res, 400, { error: "活动暂时关闭，请稍后再来。" });
         if (todayPaidCount() >= db.config.dailyCap) {
-          return sendJson(res, 400, { error: "今日全站 200 个名额已发完，请明天 0 点后再来领取！" });
+          return sendJson(res, 400, { error: `今日全站 ${db.config.dailyCap} 个名额已发完，请明天 0 点后再来领取！` });
         }
         const ip = String(req.headers["x-real-ip"] || req.socket.remoteAddress || "unknown");
         if (!rateOk(ip)) return sendJson(res, 429, { error: "提交太频繁，请稍后再试。" });
@@ -395,15 +469,15 @@ export function createAirdropServer(opts = {}) {
 
         if (!isAddr(wallet)) return sendJson(res, 400, { error: "请先连接你的 Anubis 收币钱包（支持 OKX / TP / 小狐狸等，非 DeBox 钱包）。" });
         if (!deboxId || deboxId.length < 2) return sendJson(res, 400, { error: "请填写你的 DeBox 昵称或用户 ID。" });
-        if (!Number.isFinite(deboxDays) || deboxDays < db.config.minAgeDays) {
+        if (db.config.minAgeDays > 0 && (!Number.isFinite(deboxDays) || deboxDays < db.config.minAgeDays)) {
           return sendJson(res, 400, { error: `DeBox 账号需注册满 ${db.config.minAgeDays} 天以上才符合资格（新注册小号不予发放）。` });
         }
-        const normUrl = normPostUrl(postUrl);
-        if (!normUrl) return sendJson(res, 400, { error: "请粘贴有效的 DeBox 宣传帖分享链接。" });
-        if (!Number.isFinite(views) || views < db.config.minViews) {
+        const normUrl = postUrl ? normPostUrl(postUrl) : "";
+        if (postUrl && !normUrl) return sendJson(res, 400, { error: "帖子分享链接格式不太对，留空或粘贴完整 https:// 链接即可。" });
+        if (db.config.minViews > 0 && (!Number.isFinite(views) || views < db.config.minViews)) {
           return sendJson(res, 400, { error: `帖子观看数需满 ${db.config.minViews} 次以上，达标后再提交即可。` });
         }
-        if (!Number.isFinite(likes) || likes < db.config.minLikes) {
+        if (db.config.minLikes > 0 && (!Number.isFinite(likes) || likes < db.config.minLikes)) {
           return sendJson(res, 400, { error: `帖子点赞数需满 ${db.config.minLikes} 个以上，达标后再提交即可。` });
         }
         if (day !== bjDay(0) && day !== bjDay(-1)) {
@@ -421,7 +495,7 @@ export function createAirdropServer(opts = {}) {
           return sendJson(res, 400, { error: "签名钱包与收币地址不一致，请用收币钱包亲自签名。" });
         }
 
-        if (!images.length) return sendJson(res, 400, { error: "请至少上传 1 张 DeBox 宣传帖截图（需能看清观看数 ≥ 30、点赞数 ≥ 3 及网址 ailgns.dev）。" });
+        if (!images.length) return sendJson(res, 400, { error: "请上传 1 张已发布的 DeBox 宣传动态截图（需能看到海报或 ailgns.dev）。" });
         const parsedImgs = [];
         for (const img of images) {
           const parsed = parseDataUrl(img);
@@ -438,7 +512,7 @@ export function createAirdropServer(opts = {}) {
         if (active.some(c => c.deboxNorm === nd)) {
           return sendJson(res, 400, { error: "该 DeBox 账号已提交过或已领取过空投（每个账号终身限领 1 次）。" });
         }
-        if (active.some(c => c.postNorm === normUrl)) {
+        if (normUrl && active.some(c => c.postNorm === normUrl)) {
           return sendJson(res, 400, { error: "这条帖子链接已被提交过，请勿重复使用同一条帖子。" });
         }
         for (const img of parsedImgs) {
@@ -455,7 +529,8 @@ export function createAirdropServer(opts = {}) {
           savedFiles.push(fname);
         }
 
-        // 如果这个钱包以前被退回过，保留旧记录在后面，新记录排最前面
+        const prevAiFails = db.claims.filter(c => c.wallet === wallet && c.status === "rejected" && c.aiReview && c.aiReview.pass === false).length;
+
         const claim = {
           id,
           status: "pending",
@@ -475,13 +550,85 @@ export function createAirdropServer(opts = {}) {
           paidAt: null,
           paidDay: "",
           txHash: "",
-          rejectReason: ""
+          rejectReason: "",
+          autoPaid: false,
+          aiReview: null
         };
         db.claims.unshift(claim);
         saveDb();
 
+        // 🤖 AI 自动看图秒发（开着 autoApprove 时）：过审立刻链上直发；第 1 次不过立刻提示重传；连续不过或 AI 异常自动转人工待审兜底
+        if (db.config.autoApprove) {
+          const ai = await reviewImagesWithAi(images);
+          if (ai.ok && ai.pass) {
+            claim.aiReview = { pass: true, why: ai.why, at: Date.now() };
+            saveDb();
+            const pay = await executePayoutById(claim.id, { auto: true });
+            if (pay.status === 200) {
+              return sendJson(res, 200, {
+                ok: true,
+                autoPaid: true,
+                txHash: pay.body.txHash,
+                aiWhy: ai.why,
+                claim: {
+                  id: claim.id,
+                  status: claim.status,
+                  rewardLgns: claim.rewardLgns,
+                  createdAt: claim.createdAt,
+                  paidAt: claim.paidAt,
+                  txHash: claim.txHash
+                }
+              });
+            }
+            // 发币遇到链上临时波动：留在 pending 给管理员兜底重试，不让客户白传
+            claim.aiReview.note = "AI 已通过，链上暂忙待人工一键补发：" + ((pay.body && pay.body.error) || "");
+            saveDb();
+            return sendJson(res, 200, {
+              ok: true,
+              autoPaid: false,
+              aiWhy: "AI 审核已通过，链上正在排队发放中（稍后自动到账）",
+              claim: {
+                id: claim.id,
+                status: claim.status,
+                rewardLgns: claim.rewardLgns,
+                createdAt: claim.createdAt
+              }
+            });
+          } else if (ai.ok && !ai.pass) {
+            claim.aiReview = { pass: false, why: ai.why, at: Date.now() };
+            if (prevAiFails === 0) {
+              // 第一次 AI 没通过：立刻友好退回并告诉客户缺什么，允许马上换清晰截图重交
+              claim.status = "rejected";
+              claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传已发布到 DeBox 动态的完整截图（需看清海报或 ailgns.dev）");
+              claim.reviewedAt = Date.now();
+              saveDb();
+              return sendJson(res, 200, {
+                ok: true,
+                autoPaid: false,
+                aiRejected: true,
+                aiWhy: claim.rejectReason,
+                claim: {
+                  id: claim.id,
+                  status: claim.status,
+                  rewardLgns: claim.rewardLgns,
+                  rejectReason: claim.rejectReason,
+                  createdAt: claim.createdAt
+                }
+              });
+            }
+            // 第二次提交 AI 仍拿不准：不再拦截真客户，直接落入人工待审核队列由站长拍板
+            claim.aiReview.note = "第 2 次提交 AI 仍拿不准，已转人工复核";
+            saveDb();
+          } else {
+            // AI 服务超时或异常：稳妥兜底转人工待审核
+            claim.aiReview = { pass: null, err: ai.err || "AI 暂忙", at: Date.now() };
+            saveDb();
+          }
+        }
+
         return sendJson(res, 200, {
           ok: true,
+          autoPaid: false,
           claim: {
             id: claim.id,
             status: claim.status,
@@ -539,6 +686,7 @@ export function createAirdropServer(opts = {}) {
         if (req.method === "POST" && p === "/admin/config") {
           const b = await readBody(req, 64 * 1024);
           if (typeof b.enabled === "boolean") db.config.enabled = b.enabled;
+          if (typeof b.autoApprove === "boolean") db.config.autoApprove = b.autoApprove;
           if (b.rewardLgns !== undefined) {
             const v = Math.round(Number(b.rewardLgns));
             if (v >= 1 && v <= 500) db.config.rewardLgns = v;
@@ -568,38 +716,7 @@ export function createAirdropServer(opts = {}) {
         if (req.method === "POST" && p === "/admin/approve") {
           const b = await readBody(req, 64 * 1024);
           const id = String(b.id || "");
-          const result = await enqueuePayout(async () => {
-            const c = db.claims.find(x => x.id === id);
-            if (!c) return { status: 404, body: { error: "未找到这条申请" } };
-            if (c.status === "paid") return { status: 400, body: { error: "这条申请已经发过币了，哈希：" + c.txHash } };
-            if (c.status !== "pending") return { status: 400, body: { error: "当前状态不可打款：" + c.status } };
-            if (todayPaidCount() >= db.config.dailyCap) {
-              return { status: 400, body: { error: `已达到今日上限（${db.config.dailyCap} 人/天），如需继续发币请先调高每日上限。` } };
-            }
-            // 双重防重：确认这个钱包或 DeBox 账号未在其他记录中已发币
-            if (db.claims.some(x => x.id !== c.id && x.status === "paid" && (x.wallet === c.wallet || x.deboxNorm === c.deboxNorm))) {
-              return { status: 400, body: { error: "风控拦截：该钱包或 DeBox 账号已领取过空投！" } };
-            }
-
-            c.status = "sending";
-            c.lastError = "";
-            saveDb();
-            try {
-              const tx = await sendLgnsOnChain(c.wallet, c.rewardLgns);
-              c.status = "paid";
-              c.txHash = tx.txHash;
-              c.paidAt = Date.now();
-              c.paidDay = bjDay();
-              saveDb();
-              return { status: 200, body: { ok: true, claim: c, txHash: tx.txHash } };
-            } catch (e) {
-              const msg = String(e && e.message || e).slice(0, 200);
-              c.status = /哈希：0x[0-9a-f]{64}/i.test(msg) ? "confirming" : "pending";
-              c.lastError = msg;
-              saveDb();
-              return { status: 500, body: { error: msg } };
-            }
-          });
+          const result = await executePayoutById(id, { auto: false });
           return sendJson(res, result.status, result.body);
         }
       }
