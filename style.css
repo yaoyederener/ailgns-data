@@ -7000,21 +7000,37 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
 }
 
+.adp-h1-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 12px;
+}
+.adp-h1-copy { min-width: 0; }
+.adp-mob-art { display: none; }
 .adp-h1 {
-  margin: 0 0 12px;
-  font-size: clamp(30px, 4.1vw, 46px);
+  margin: 0;
+  font-size: clamp(28px, 3.8vw, 42px);
   font-weight: 900;
-  line-height: 1.12;
-  letter-spacing: -0.03em;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
   color: #161334;
+}
+.adp-h1-sub {
+  font-size: 0.82em;
+  font-weight: 800;
+  color: #36277a;
 }
 .adp-h1-accent {
   display: inline-block;
   padding: 2px 14px 4px;
   margin-left: 2px;
-  border-radius: 16px;
+  border-radius: 15px;
   background: var(--grad-dot);
   color: #ffffff;
+  font-size: 0.92em;
   font-variant-numeric: tabular-nums;
   box-shadow: 0 10px 26px rgba(112, 39, 217, .30);
   vertical-align: 1px;
@@ -7220,7 +7236,25 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   text-decoration: none;
   white-space: nowrap;
 }
+.adp-tk-nick { font-weight: 800; color: #1f1946; }
+.adp-tk-id { display: inline-flex; align-items: center; }
 .adp-tk-it b { color: #059669; font-weight: 800; font-variant-numeric: tabular-nums; }
+.adp-dnm {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #f2ebff;
+  border: 1px solid #dccafd;
+  color: #5b22bf;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.adp-rec-id { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
 .adp-tk-dot { width: 6px; height: 6px; border-radius: 50%; background: #10b981; flex: none; }
 
 /* ==================== 统一按钮体系 + 流光主按钮 ==================== */
@@ -7915,8 +7949,15 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   .adp-rec-lk:hover { background: #f2ebff; text-decoration: none; }
 }
 
-/* ==================== 平板与手机端精调（App 级双页签工作台） ==================== */
+/* ==================== 平板与手机端精调（分屏平板保持全幅无缝背景，小屏手机切换紧凑侧浮羽化 3D 雕塑） ==================== */
 @media (max-width: 960px) {
+  .adp-stage {
+    padding: 24px 22px 20px;
+    grid-template-columns: minmax(0, 1.25fr) minmax(180px, 0.75fr);
+    grid-template-rows: minmax(236px, auto) auto;
+    gap: 18px 14px;
+  }
+  .adp-stage-bg img { object-position: 78% 38%; }
   .adp-vault { grid-template-columns: 1fr 1fr; }
   .adp-vault-foot { grid-column: 1 / -1; justify-content: space-between; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, .14); }
   .adp-mtabs { display: grid; }
@@ -7926,28 +7967,37 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   .adp-studio[data-tab="claim"] .adp-mat { display: none; }
   .adp-mob-next { display: inline-flex; }
 }
-@media (max-width: 820px) {
+@media (max-width: 640px) {
   .adp-stage {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto;
     padding: 18px 16px 16px;
     border-radius: 22px;
     gap: 14px;
+    background: radial-gradient(circle at 86% 18%, rgba(167, 139, 250, .18), transparent 46%), linear-gradient(155deg, #ffffff 0%, #f5f2ff 56%, #eef3ff 100%);
   }
-  .adp-stage-r { display: none; }
-  .adp-stage-bg {
-    position: relative;
-    height: 198px;
-    margin: -18px -16px -10px;
-    border-radius: 22px 22px 0 0;
-    background: #eeebfb;
+  .adp-stage-bg, .adp-stage-r { display: none; }
+  .adp-h1-row { margin-bottom: 10px; align-items: center; gap: 8px; }
+  .adp-mob-art {
+    display: block;
+    flex: none;
+    width: 118px;
+    height: 112px;
+    margin: -10px -8px -10px 0;
+    pointer-events: none;
   }
-  .adp-stage-bg img { object-fit: contain; object-position: center center; transform: none; }
-  .adp-stage-bg::after {
-    background: linear-gradient(180deg, rgba(244, 241, 255, 0) 64%, rgba(245, 242, 255, .86) 94%, #f6f4ff 100%);
+  .adp-mob-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 46%;
+    display: block;
+    mix-blend-mode: multiply;
+    -webkit-mask-image: radial-gradient(ellipse 68% 68% at 52% 50%, #000 56%, transparent 96%);
+    mask-image: radial-gradient(ellipse 68% 68% at 52% 50%, #000 56%, transparent 96%);
   }
-  .adp-h1 { font-size: 29px; }
-  .adp-h1-accent { padding: 1px 11px 3px; border-radius: 12px; }
+  .adp-h1 { font-size: 24px; line-height: 1.24; }
+  .adp-h1-accent { padding: 1px 10px 2px; border-radius: 11px; }
   .adp-lead { font-size: 13.5px; margin-bottom: 12px; }
   .adp-perks { gap: 6px; margin-bottom: 14px; }
   .adp-perk { font-size: 12px; padding: 4px 9px; }
@@ -7964,15 +8014,19 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   .adp-fg2 { grid-template-columns: 1fr; }
   .adp-bento { grid-template-columns: 1fr; }
 }
+@media (max-width: 360px) {
+  .adp-stage-cta { grid-template-columns: 1fr; }
+  .adp-mob-art { width: 92px; height: 90px; }
+  .adp-h1 { font-size: 22px; }
+}
 
 /* 夜间模式精修护航：保持 3D 舞台高质感与主按钮纯白字 */
 .night .adp-stage { background: linear-gradient(135deg, #1b1730 0%, #201a38 100%); border-color: #342c54; }
 .night .adp-stage-bg img { opacity: .82; filter: saturate(1.12) brightness(.88); }
 .night .adp-stage-bg::after { background: linear-gradient(92deg, rgba(24, 20, 42, .94) 0%, rgba(24, 20, 42, .80) 40%, rgba(24, 20, 42, .16) 64%, rgba(24, 20, 42, .05) 100%); }
-@media (max-width: 820px) {
-  .night .adp-stage-bg::after { background: linear-gradient(180deg, rgba(24, 20, 42, 0) 42%, rgba(27, 23, 48, .92) 92%, #1b1730 100%); }
-}
+.night .adp-mob-art img { mix-blend-mode: normal; opacity: .9; filter: saturate(1.2) brightness(.84) contrast(1.06); -webkit-mask-image: radial-gradient(ellipse 56% 56% at 52% 52%, #000 36%, transparent 86%); mask-image: radial-gradient(ellipse 56% 56% at 52% 52%, #000 36%, transparent 86%); }
 .night .adp-h1 { color: #f5f3ff; }
+.night .adp-h1-sub { color: #d5c8ff; }
 .night .adp-lead { color: #cfc9ec; }
 .night .adp-lead b { color: #ffffff; }
 .night .adp-h1-accent, .night .adp-btn-pri, .night .adp-btn-brand, .night .adp-wbtn:not(.is-chg), .night .adp-cptabs button.on, .night .adp-dbx-av, .night .adp-bav, .night .adp-pcard-ck, .night .adp-mtab.is-on .adp-mt-n { color: #ffffff; }

@@ -81,6 +81,12 @@ test("plan A lifecycle: simplified submit + AI instant 5 LGNS payout + AI reject
     assert.equal(payouts[0].to, user1.address.toLowerCase());
     assert.equal(payouts[0].rawAmt, "5000000000");
 
+    // 2b. Public status shows unmasked DeBox nickname + full wallet for .ailgns domain lookup
+    const st1 = await fetch(`${base}/status`).then(r => r.json());
+    assert.equal(st1.recent.length, 1);
+    assert.equal(st1.recent[0].debox, "chengdu_vip");
+    assert.equal(st1.recent[0].walletFull, user1.address.toLowerCase());
+
     // 3. Duplicate wallet / screenshot still strictly rejected
     const user2 = ethers.Wallet.createRandom();
     const sig2 = await user2.signMessage(buildSignMessage(user2.address, "other_user", day));

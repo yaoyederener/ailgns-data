@@ -420,7 +420,8 @@ export function createAirdropServer(opts = {}) {
           .slice(0, 12)
           .map(c => ({
             wallet: maskAddr(c.wallet),
-            debox: maskDebox(c.deboxId),
+            walletFull: c.wallet,
+            debox: String(c.deboxId || "").trim(),
             rewardLgns: c.rewardLgns,
             paidAt: c.paidAt,
             txHash: c.txHash

@@ -163,7 +163,34 @@
   function page(id) {
     if (/^#\/airdrop\/admin/i.test(location.hash)) return admin(id);
 
-    var eth = null, account = "", copyIdx = 0, posterIdx = 3, imgs = [], statusData = null, busy = false, step1Done = false, mobTab = "mat";
+    var eth = null, account = "", copyIdx = 0, posterIdx = 3, imgs = [], statusData = null, busy = false, step1Done = false, mobTab = "mat", nmCache = {};
+
+    function domainHtml(addr, fallbackShort) {
+      var a = String(addr || "").toLowerCase();
+      var nm = a && nmCache[a] ? nmCache[a] : "";
+      if (nm) return '<span class="adp-dnm">' + esc(nm) + '</span>';
+      return '<code class="mono adp-rec-w">' + esc(fallbackShort || shortAddr(a)) + '</code>';
+    }
+
+    function fillDomains(root) {
+      if (!root || !A.nameOf) return;
+      Array.prototype.forEach.call(root.querySelectorAll("[data-adp-a]"), function (node) {
+        var a = String(node.getAttribute("data-adp-a") || "").toLowerCase();
+        if (!a || !/^0x[0-9a-f]{40}$/.test(a)) return;
+        if (a in nmCache) {
+          if (nmCache[a]) node.innerHTML = domainHtml(a, node.getAttribute("data-adp-s"));
+          return;
+        }
+        nmCache[a] = "";
+        A.nameOf(a).then(function (n) {
+          nmCache[a] = n || "";
+          if (!n || !A.isCurrent(id)) return;
+          Array.prototype.forEach.call(A.app.querySelectorAll('[data-adp-a="' + a + '"]'), function (elNode) {
+            elNode.innerHTML = domainHtml(a, elNode.getAttribute("data-adp-s"));
+          });
+        }, function () { delete nmCache[a]; });
+      });
+    }
 
     function posterUrl(idx) {
       var p = POSTERS[idx] || POSTERS[0];
@@ -173,19 +200,21 @@
     A.app.innerHTML =
       '<div class="adp-wrap">' +
 
-      /* === 1. 旗舰非对称主视觉舞台（左：大字宣言 | 右：完整 3D 紫晶金库雕塑 + 悬浮玻璃奖池 HUD） === */
+      /* === 1. 旗舰非对称主视觉舞台（桌面/平板全幅无缝 3D 紫晶雕塑 | 手机端右侧羽化悬浮 3D 雕塑） === */
       '<section class="adp-stage">' +
         '<div class="adp-stage-bg" aria-hidden="true">' +
-          '<picture>' +
-            '<source media="(max-width: 820px)" srcset="images/airdrop-hero-m.webp?v=1">' +
-            '<img src="images/airdrop-hero.webp?v=1" alt="" decoding="async">' +
-          '</picture>' +
+          '<img src="images/airdrop-hero.webp?v=1" alt="" decoding="async">' +
         '</div>' +
 
         '<div class="adp-stage-l">' +
           '<div class="adp-live-pill"><span class="adp-live-dot" aria-hidden="true"></span><span>今日名额开放中 · 剩余 <b id="adp-m-rem">500 / 500</b> 份</span></div>' +
-          '<h1 class="adp-h1">发 1 条 DeBox 动态<br>秒领 <span class="adp-h1-accent" id="adp-m-rew" data-rew>5 LGNS</span></h1>' +
-          '<p class="adp-lead">仅限 DeBox <b id="adp-m-age-inline">注册满 10 天以上老号</b>，不限点赞和观看。截屏上传由 <b>AI 自动核对</b>，通过几秒链上直发你的钱包。</p>' +
+          '<div class="adp-h1-row">' +
+            '<div class="adp-h1-copy">' +
+              '<h1 class="adp-h1">局长 OTC 免费空投<br><span class="adp-h1-sub">发帖秒领</span> <span class="adp-h1-accent" id="adp-m-rew" data-rew>5 LGNS</span></h1>' +
+            '</div>' +
+            '<div class="adp-mob-art" aria-hidden="true"><img src="images/airdrop-hero-m.webp?v=1" alt="" decoding="async"></div>' +
+          '</div>' +
+          '<p class="adp-lead">仅限 DeBox <b id="adp-m-age-inline">注册满 10 天以上老号</b>，不限点赞和观看。发 1 条带短网址 <b>https://ailgns.dev/</b> 的宣传动态，截屏上传由 <b>AI 自动核对</b>，通过几秒链上直发你的钱包。</p>' +
           '<div class="adp-perks">' +
             '<span class="adp-perk">' + IC.check + '<b id="adp-m-age">注册＞10天老号</b></span>' +
             '<span class="adp-perk">' + IC.spark + '<b>AI 几秒直发</b></span>' +
@@ -459,7 +488,7 @@
         subBtn.innerHTML = IC.spark + '<span>' + (cfg.autoApprove !== false ? "免费签名 · AI 秒审领 " : "免费签名并提交领取 ") + rew + " LGNS</span>";
       }
 
-      // 实时播报条
+      // 实时播报条（显示完整昵称 + 优先显示 .ailgns 域名）
       var tk = el("adp-ticker"), tkt = el("adp-ticker-track");
       var recList = statusData.recent || [];
       if (tk && tkt) {
@@ -468,9 +497,11 @@
         } else {
           tk.hidden = false;
           var pills = recList.map(function (x) {
-            return '<a class="adp-tk-it" href="#/scan/' + esc(x.txHash || "") + '"><i class="adp-tk-dot" aria-hidden="true"></i><span class="mono">' + esc(x.wallet) + '</span><span>(' + esc(x.debox) + ')</span><b>+' + esc(x.rewardLgns) + ' LGNS</b></a>';
+            var wf = String(x.walletFull || "").toLowerCase();
+            return '<a class="adp-tk-it" href="#/scan/' + esc(x.txHash || wf || "") + '"><i class="adp-tk-dot" aria-hidden="true"></i><span class="adp-tk-nick">' + esc(x.debox) + '</span><span class="adp-tk-id" data-adp-a="' + esc(wf) + '" data-adp-s="' + esc(x.wallet) + '">' + domainHtml(wf, x.wallet) + '</span><b>+' + esc(x.rewardLgns) + ' LGNS</b></a>';
           }).join("");
           tkt.innerHTML = pills + pills;
+          fillDomains(tkt);
         }
       }
 
@@ -501,7 +532,7 @@
         }
       }
 
-      // 链上公示 Bento 卡片墙
+      // 链上公示 Bento 卡片墙（完整展示客户 DeBox 昵称 + .ailgns 域名）
       var recBox = el("adp-recent");
       if (recBox) {
         var list = statusData.recent || [];
@@ -510,10 +541,11 @@
         } else {
           recBox.innerHTML = '<div class="adp-bento">' + list.map(function (x, idx) {
             var ch = (String(x.debox || "L").trim().charAt(0) || "L").toUpperCase();
+            var wf = String(x.walletFull || "").toLowerCase();
             return '<div class="adp-bcard">' +
               '<div class="adp-bcard-top">' +
                 '<span class="adp-bav adp-bav-' + (idx % 4) + '" aria-hidden="true">' + esc(ch) + '</span>' +
-                '<div class="adp-bwho"><b class="adp-rec-u">' + esc(x.debox) + '</b><code class="mono adp-rec-w">' + esc(x.wallet) + '</code></div>' +
+                '<div class="adp-bwho"><b class="adp-rec-u" title="' + esc(x.debox) + '">' + esc(x.debox) + '</b><span class="adp-rec-id" data-adp-a="' + esc(wf) + '" data-adp-s="' + esc(x.wallet) + '">' + domainHtml(wf, x.wallet) + '</span></div>' +
                 '<em class="adp-plus">+' + esc(x.rewardLgns) + ' LGNS</em>' +
               '</div>' +
               '<div class="adp-bcard-bot">' +
@@ -521,6 +553,7 @@
                 (x.txHash ? '<a class="adp-rec-lk" href="#/scan/' + esc(x.txHash) + '"><span>查账本</span>' + IC.ext + '</a>' : '') +
               '</div></div>';
           }).join("") + '</div>';
+          fillDomains(recBox);
         }
       }
     }
