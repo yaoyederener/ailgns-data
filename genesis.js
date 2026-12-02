@@ -89,14 +89,24 @@
     A.genesisBurn = { html: burnHtml, bind: bindBurn, full: function (root) { render(root, false); } };
     // 🏆 大奖一键工具（站长 2026-11-10 定）：注册 K 个随机 .ailgns 名字（5 DAI/个，一次授权、钱包支持就一次确认发一串）→ 查 tokenId → 全部转进黑洞。
     //    注册打「批量注册」标记（2026-11-11 起费用和普通注册一样：30% 谷歌社交账号钱包、70% 每日奖池）。机器人下次来取名单时核对黑洞记录数 ≥ 需要数才发奖
+    // 🆕 大奖新规则的提醒（站长 2026-12-02）：只认开奖后、中奖钱包自己新注册的名字
+    function jpTip(jp) {
+      if (!jp || !jp.nw) return "";
+      return '<p class="gs-bwarn"><b>⚠️ 只认这一期开奖之后、用这个中奖钱包新注册的名字。</b><span>以前注册的、别人转给你的名字不算，烧了也不抵数，请不要烧。</span>' +
+        (jp.oldN > 0 ? '<span>你钱包里另有 <b>' + n(jp.oldN) + '</b> 个以前的名字，这里不会动它们。</span>' : "") + "</p>";
+    }
     function jackpotPanel(box, jp, own, prim) {
       var nm = A.nm, acct = nm.account(), K = jp.need - (jp.bn || 0), price = jp.price || 5;
       // 🔥 钱包里已经有名字（先用批量注册注册好的）：直接烧已有的，不用再花钱注册。主名字不动；编号大的（新注册的）先烧
-      var have = (own || []).filter(function (x) { return x && /^[0-9a-f]{64}$/.test(String(x.id || "")) && !/^0+$/.test(x.id) && x.label && x.label !== prim; }).sort(function (x, y) { return (y.no || 0) - (x.no || 0); });
+      // 🆕 2026-12-02 起开出的大奖（jp.nw）：只认这一期开奖之后、这个钱包自己新注册的名字（rb = 注册区块 > jp.blk，rs = 注册给本钱包）。
+      //    以前注册的、别人转来的烧了不抵数 → 这里干脆不列出来，免得中奖人白烧；直接读链那条退路没有注册区块，一律当成不能烧，让他走「一键注册并销毁」
+      var haveAll = (own || []).filter(function (x) { return x && /^[0-9a-f]{64}$/.test(String(x.id || "")) && !/^0+$/.test(x.id) && x.label && x.label !== prim; });
+      var have = (jp.nw ? haveAll.filter(function (x) { return x.rs && jp.blk > 0 && x.rb > jp.blk; }) : haveAll).sort(function (x, y) { return (y.no || 0) - (x.no || 0) || (y.rb || 0) - (x.rb || 0); });
+      jp.oldN = jp.nw ? haveAll.length - have.length : 0;
       var pick = have.slice(0, K);
       if (pick.length) return ownBurnPanel(box, jp, pick, have.length, prim, K);
       box.innerHTML = '<div class="gs-jp"><b>🏆 你有待领大奖 ' + n(jp.amt) + ' DAI（' + Number(jp.ail || 0).toFixed(4) + ' AiLGNS）</b>' +
-        '<p>领奖前要注册并销毁 <b>' + n(jp.need) + '</b> 个 .ailgns 名字（奖金 30% ÷ ' + price + ' DAI），已烧 <b>' + n(jp.bn || 0) + '</b> 个，还差 <b>' + n(K) + '</b> 个，约 <b>' + n(K * price) + ' DAI</b>。这些名字是领奖用的：注册费进每日大奖奖池，不算极速预言家的票。</p>' +
+        '<p>领奖前要注册并销毁 <b>' + n(jp.need) + '</b> 个 .ailgns 名字（奖金 30% ÷ ' + price + ' DAI），已烧 <b>' + n(jp.bn || 0) + '</b> 个，还差 <b>' + n(K) + '</b> 个，约 <b>' + n(K * price) + ' DAI</b>。这些名字是领奖用的：注册费进每日大奖奖池，不算极速预言家的票。</p>' + jpTip(jp) +
         '<p class="muted">点下面一键完成：先授权 DAI，再一次确认注册一批，再一次确认全部转进黑洞（钱包不支持批量就逐个确认，有进度）。截止 ' + new Date(jp.due + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " ") + '（北京时间）。</p>' +
         '<button type="button" class="nm-go gs-off gs-on gs-jpgo">⚡ 一键注册并销毁 ' + n(K) + ' 个名字（约 ' + n(K * price) + ' DAI）</button><p class="muted gs-jpst"></p></div>';
       var go = box.querySelector(".gs-jpgo"), st = box.querySelector(".gs-jpst"), say = function (t) { st.textContent = t || ""; };
@@ -213,7 +223,9 @@
       function seqP(items, fn) { return items.reduce(function (p, it, i) { return p.then(function () { return fn(it, i); }); }, Promise.resolve()); }
       box.innerHTML = '<div class="gs-jp"><b>🏆 你有待领大奖 ' + n(jp.amt) + ' DAI（' + Number(jp.ail || 0).toFixed(4) + ' AiLGNS）</b>' +
         '<p>领奖前要销毁 <b>' + n(jp.need) + '</b> 个 .ailgns 名字，已烧 <b>' + n(jp.bn || 0) + '</b> 个，还差 <b>' + n(K) + '</b> 个。</p>' +
-        '<p>✅ 你钱包里已经有 <b>' + n(haveN) + '</b> 个名字可以烧' + (prim ? "（主名字 <b>" + esc(prim) + ".ailgns</b> 不会动）" : "") + '，<b>不用再花钱注册</b>。' + (N < K ? "烧完这 " + n(N) + " 个还差 " + n(K - N) + " 个，到时候这里会出现注册按钮。" : "") + '</p>' +
+        jpTip(jp) +
+        (jp.nw ? '<p>✅ 你开奖后新注册的名字里，有 <b>' + n(haveN) + '</b> 个可以烧' + (prim ? "（主名字 <b>" + esc(prim) + ".ailgns</b> 不会动）" : "") + '。'
+          : '<p>✅ 你钱包里已经有 <b>' + n(haveN) + '</b> 个名字可以烧' + (prim ? "（主名字 <b>" + esc(prim) + ".ailgns</b> 不会动）" : "") + '，<b>不用再花钱注册</b>。') + (N < K ? "烧完这 " + n(N) + " 个还差 " + n(K - N) + " 个，到时候这里会出现注册按钮。" : "") + '</p>' +
         '<details class="gs-jpl"><summary>看看要烧哪 ' + n(N) + ' 个（新注册的先烧）</summary><p>' + pick.map(function (x) { return esc(x.label); }).join("、") + '</p></details>' +
         '<button type="button" class="nm-go gs-off gs-on gs-jpburn">' + label + '</button>' +
         '<p class="muted">销毁 = 转进黑洞地址，<b>永久拿不回来</b>；不扣钱，只花一点 Gas（每个约 0.001 DAI）。钱包支持批量的，每 50 个确认一次；不支持的要一个一个确认，页面有进度，中途停了再点一次接着烧。截止 ' + new Date(jp.due + 8 * 3600e3).toISOString().slice(5, 16).replace("T", " ") + '（北京时间）。</p><p class="muted gs-jpst"></p><div class="gs-bothost"></div></div>';
@@ -258,11 +270,11 @@
       var jp = null, prim = ""; // 这个钱包有没有待领大奖（要烧奖金 30% 的名字）；prim = 主名字（一键销毁时不动它）
       nm.connect().then(function (a) {
         acct = a; say("正在读取 " + A.short(a) + " 钱包里的创世名…");
-        return fetch("/api/oracle?a=" + a).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var d = (j && j.me && j.me.burnDue) || []; prim = String((j && j.me && j.me.name) || "").replace(/\.ailgns$/, ""); jp = d.filter(function (x) { return x.need > 1 && x.bn < x.need; })[0] || null; }, function () {});
+        return fetch("/api/oracle?a=" + a).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var d = (j && j.me && j.me.burnDue) || []; prim = String((j && j.me && j.me.name) || "").replace(/\.ailgns$/, ""); jp = d.filter(function (x) { return (x.need > 1 || x.nw) && x.bn < x.need; })[0] || null; }, function () {});
       }).then(function () {
         // 先走服务器快照接口（秒出，不读链）；接口不通再退回手机自己读链（慢）
         return fetch("/api/name-owned?a=" + acct).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); })
-          .then(function (j) { return (j.list || []).map(function (x) { return { t: "ailgns", id: x.id, label: x.label, no: x.no }; }); },
+          .then(function (j) { return (j.list || []).map(function (x) { return { t: "ailgns", id: x.id, label: x.label, no: x.no, rb: x.rb || 0, rs: x.rs || 0 }; }); },
             function () { say("快照读不到，改为直接读链，会慢一点，请稍等…"); return nm.owned(acct); });
       }).then(function (all) {
         var list = (all || []).filter(function (x) { return x && x.no && x.t === "ailgns"; }).sort(function (x, y) { return x.no - y.no; });

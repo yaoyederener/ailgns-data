@@ -1,7 +1,7 @@
 // 🔥 某个钱包现在手里有哪些 .ailgns 名（销毁领奖选名字用，站长 2026-11-09：「读取太慢，能不能快点」）
 // 以前手机自己读链：拉几万条 Transfer 记录 + 每个候选名字查 ownerOf / labelOf / expires，公共节点一慢就「读链上记录失败」。
 // 现在服务器直接用现成的日志快照算（/api/name-logs 的 Transfer + NameRegistered 快照，/api/name-genesis 的创世编号表），一次 RPC 都不用：
-//   GET ?a=0x… → { a, list: [{ id, label, no }], to, at }   owner = 每个 tokenId 最后一次 Transfer 的 to；挂在市场里的名字在市场合约名下，自然不在列表里
+//   GET ?a=0x… → { a, list: [{ id, label, no, rb, rs }], to, at }   rb = 最近一次注册的区块，rs = 1 表示是注册给这个钱包的（不是别人转来的）；   owner = 每个 tokenId 最后一次 Transfer 的 to；挂在市场里的名字在市场合约名下，自然不在列表里
 // 边缘缓存 10 秒。快照最多落后几个块：刚买 / 刚注册的名字等 1 分钟再点。
 import { rpcFetch } from "../../lib/rpcfetch.js";
 import { banned } from "../../lib/ban.js";
@@ -26,11 +26,11 @@ export async function onRequestGet(ctx) {
   if (!xf || !xf.l) return new Response("no data", { status: 503 });
   const owner = {};
   xf.l.slice().sort((p, q) => p[0] - q[0]).forEach((l) => { if (l[1] && l[1][3] && l[1][2]) owner[l[1][3].toLowerCase()] = "0x" + l[1][2].slice(26).toLowerCase(); });
-  const label = {};
-  ((rg && rg.l) || []).forEach((l) => { if (l[1] && l[1][1]) label[l[1][1].toLowerCase()] = decStr(l[2]); });
+  const label = {}, regB = {}, regTo = {}; // regB / regTo：这个名字最近一次注册在哪个区块、注册给谁（大奖销毁只认开奖后自己新注册的，2026-12-02）
+  ((rg && rg.l) || []).forEach((l) => { if (l[1] && l[1][1]) { const id = l[1][1].toLowerCase(); label[id] = decStr(l[2]); if (l[1][2] && (Number(l[0]) || 0) >= (regB[id] || 0)) { regB[id] = Number(l[0]) || 0; regTo[id] = "0x" + l[1][2].slice(26).toLowerCase(); } } });
   const g = (gen && gen.g) || {};
   const list = Object.keys(owner).filter((id) => owner[id] === a)
-    .map((id) => (isStolen(id) ? { id: id.slice(2), label: label[id] || "", no: 0, exp: 0, stolen: 1 } : { id: id.slice(2), label: label[id] || "", no: g[id.slice(2)] || 0, exp: 0 })) /* ⚠️ 被盗名单上的不算创世 */
+    .map((id) => (isStolen(id) ? { id: id.slice(2), label: label[id] || "", no: 0, exp: 0, stolen: 1 } : { id: id.slice(2), label: label[id] || "", no: g[id.slice(2)] || 0, exp: 0, rb: regB[id] || 0, rs: regTo[id] === a ? 1 : 0 })) /* ⚠️ 被盗名单上的不算创世 */
     .filter((x) => x.label && !banned(x.label))
     .sort((p, q) => (p.no || 1e9) - (q.no || 1e9));
   // 到期时间：一批 eth_call 读 expires(id)（站长 2026-11-09「查询域名超过 5 秒」：查钱包改走这个接口，列表要显示到期）
