@@ -73,3 +73,9 @@ test("配置：构建镜像按摘要锁死；默认要锁文件", () => {
   assert.equal(cfg.build.requireLockfile, true);
   assert.ok(cfg.build.maxPerRun >= 1 && cfg.build.timeoutSec <= 900);
 });
+
+test("锁文件：老的 http:// 官方源改成 https 后通过", () => {
+  const d = put(tmp(), { "package-lock.json": { packages: { "node_modules/a": { resolved: "http://registry.npmjs.org/a/-/a-1.tgz" } } } });
+  assert.ok(normalizeMirrors(d, { pm: "npm", lock: "package-lock.json" }));
+  assert.deepEqual(checkLockfile(d, { pm: "npm", lock: "package-lock.json" }), []);
+});

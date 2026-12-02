@@ -46,8 +46,8 @@ export function planBuild(repoDir, cfg) {
 }
 
 const REGISTRY_OK = /^https:\/\/registry\.(npmjs\.org|yarnpkg\.com)\//;
-// 国内常用的 npm 官方镜像：内容和官方源逐字节相同。装之前把锁文件里的地址改回官方源，实际下载只走官方源（锁文件里的校验和照样核对）
-const MIRRORS = /https?:\/\/registry\.(npmmirror\.com|npm\.taobao\.org)\//g;
+// 国内常用的 npm 官方镜像：内容和官方源逐字节相同；以及老锁文件里 http:// 的官方源。装之前把锁文件里的地址改回官方源，实际下载只走官方源（锁文件里的校验和照样核对）
+const MIRRORS = /https?:\/\/registry\.(npmmirror\.com|npm\.taobao\.org)\/|http:\/\/registry\.(npmjs\.org|yarnpkg\.com)\//g; // 旧锁文件里的 http:// 官方源也改成 https
 export function normalizeMirrors(repoDir, plan) {
   const p = path.join(repoDir, plan.lock), t = fs.readFileSync(p, "utf8"), u = t.replace(MIRRORS, plan.pm === "yarn" ? "https://registry.yarnpkg.com/" : "https://registry.npmjs.org/");
   if (u !== t) { fs.writeFileSync(p, u); return true; }
