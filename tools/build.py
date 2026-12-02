@@ -412,6 +412,8 @@ def main():
     html = html.replace("<!doctype html>", "<!doctype html>\n<!-- 由 tools/build.py 从 index.src.html 生成，别直接改这个文件 -->", 1)
     write("index.html", html)
     verify_outputs(boot_url, core_url, css_url, manifest, langs, nv)
+    from build_guides import build as build_guides
+    build_guides()
 
     total_src = sum(os.path.getsize(f) for f in grouped)
     print("minify:", "on" if MIN else "OFF (pip install --user rjsmin rcssmin)")
