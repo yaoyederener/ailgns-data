@@ -10,9 +10,9 @@ const reply = (status, data) => Response.json(data || {error: status}, {
 });
 const bot = {"OAI-SearchBot": "搜索抓取", "Claude-SearchBot": "搜索抓取", "PerplexityBot": "搜索抓取", "ChatGPT-User": "用户触发取页", "Claude-User": "用户触发取页", "Perplexity-User": "用户触发取页", "GPTBot": "训练抓取", "ClaudeBot": "训练抓取", "Bytespider": "其他机器", "meta-externalagent": "其他机器", "meta-externalfetcher": "其他机器", "MistralAI-User": "其他机器"};
 const sources = ["ChatGPT", "Perplexity", "Claude", "Gemini", "Copilot", "Grok", "豆包", "Kimi", "腾讯元宝", "DeepSeek", "千问", "文心"];
-const pages = ["/", "/reference/en/", "/reference/en/anubis-wallet-balance/", "/reference/en/lgns-ailgns-contracts/", "/reference/zh/", "/reference/zh/anubis-wallet-balance/", "/reference/zh/lgns-ailgns-contracts/"];
-const note = ["香港现存轮换日志可能有缺口，窗口首尾可能不足一天。主域切换到香港前的请求不在本机。指南按上线时间近似截断。", "引荐样本仅含首页和六个指南路径的 HTTP 200 GET。日志没有响应类型，无法证明浏览器渲染或阅读。站内测试、预加载和仿冒浏览器也可能被计入。", "可识别来源包括 ChatGPT、Perplexity、Claude、Gemini、Copilot、Grok、豆包、Kimi、腾讯元宝、DeepSeek、千问、文心 的指定产品域名。普通搜索、无来源、应用内丢失来源和缓存未到站的访问无法归因。仅有 utm_source 或 from 的请求单列。", "核验使用刷新当日的官方 IP 范围与对应 UA，历史范围可能不同。统计不含通用 Googlebot、Bingbot。其他机器仅作观察。", "缺失域名、国家地区、访客语言和真实引用数据。zh 与 en 只代表页面语言。"];
-const scope = ["全部", "首页", "指南"];
+const oldPages = ["/", "/reference/en/", "/reference/en/anubis-wallet-balance/", "/reference/en/lgns-ailgns-contracts/", "/reference/zh/", "/reference/zh/anubis-wallet-balance/", "/reference/zh/lgns-ailgns-contracts/"];
+const note = ["香港现存轮换日志可能有缺口，窗口首尾可能不足一天。主域切换到香港前的请求不在本机。指南按上线时间近似截断。", "引荐样本仅含首页和快照覆盖的资料页路径的 HTTP 200 GET。日志没有响应类型，无法证明浏览器渲染或阅读。站内测试、预加载和仿冒浏览器也可能被计入。", "可识别来源包括 ChatGPT、Perplexity、Claude、Gemini、Copilot、Grok、豆包、Kimi、腾讯元宝、DeepSeek、千问、文心 的指定产品域名。普通搜索、无来源、应用内丢失来源和缓存未到站的访问无法归因。仅有 utm_source 或 from 的请求单列。", "核验使用刷新当日的官方 IP 范围与对应 UA，历史范围可能不同。统计不含通用 Googlebot、Bingbot。其他机器仅作观察。", "缺失域名、国家地区、访客语言和真实引用数据。zh 与 en 只代表页面语言。"];
+const oldScope = ["全部", "首页", "指南"];
 const category = ["AI 引荐", "参数线索"];
 const date = s => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s);
 const stamp = s => typeof s === "string" && /^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/.test(s);
@@ -21,8 +21,16 @@ const list = (a, test) => Array.isArray(a) && a.every(test);
 const tuples = (a, n, test) => list(a, r => Array.isArray(r) && r.length === n && test(...r));
 const isBot = b => typeof b === "string" && Object.prototype.hasOwnProperty.call(bot, b);
 
+const allPages = oldPages.concat(...["zh","en"].map(lang =>
+  ["faq","how-to-buy-sell-ailgns","is-ailgns-otc-safe","ailgns-names","official-links"]
+    .map(slug => "/reference/" + lang + "/" + slug + "/")));
 function validate(d) {
-  if (!d || Object.keys(d).sort().join() !== "counts,days,end,invalid,rows,start,unique,updated,verified,visits") return false;
+  if (!d) return false;
+  const expanded = d.coverage === 2;
+  const pages = expanded ? allPages : oldPages;
+  const scope = expanded ? oldScope.concat("中文指南","英文指南") : oldScope;
+  if (Object.keys(d).sort().join() !== "counts," + (expanded ? "coverage," : "") +
+      "days,end,invalid,rows,start,unique,updated,verified,visits") return false;
   if (![d.start,d.end,d.updated].every(stamp) || d.start > d.end || d.end > d.updated) return false;
   const time = Date.parse(d.updated.replace(" ", "T") + "+08:00");
   if (!Number.isFinite(time) || Math.abs(Date.now() - time) > 900000) return false;

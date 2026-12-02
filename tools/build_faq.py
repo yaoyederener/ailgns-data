@@ -2,7 +2,7 @@
 
 站长 2026-12-02：「怎么让我的网站被 AI 收录」「这些微调能不能不让客户看到」。
 AI 爬虫不跑脚本，主站的内容它们读不到，所以把客服的标准答案做成不靠脚本也能读的问答页，再放一份给 AI 看的说明书（llms.txt）。
-- 内容只有一个来源：chat.js 的 FAQ（客服回答客户的那一份），这里不另写答案，所以不会出现「页面说的和客服说的不一样」。
+- 问题取自 chat.js，涉及 OTC 合约和站点逻辑的公开答复以 OTC_ANSWERS 为准。
 - 这些页面不进网站菜单，主站里没有任何入口，只列在 sitemap.xml 里给爬虫找（和 /reference/ 其它页面一样）。
 - 游戏、抽奖、领奖、活动类的问答故意不放：只放核心的买卖、钱包、跨链、域名、防骗。要加减，改下面的 SECTIONS。
 Run via tools/build.py (through build_guides.build) or on its own.
@@ -16,6 +16,61 @@ from build_guides import LANGS, ORIGIN, ROOT, asset, path as guide_path, read_to
 SLUG = 'faq/'
 REVIEWED = '2026-12-02'  # 下面这份清单最后一次人工通读的日期
 LEAD = '这个网站是做什么的？'
+# Public wording only. Keep read_faq() unchanged for support and build_pages'
+# source checks. Indexed by the original question so both languages and
+# llms.txt use the same review. Compare AilgnsOtcEscrow.sol (create, fill,
+# cancel, refundExpired), otc.js (approvals, price checks, order status).
+OTC_ANSWERS = {
+    LEAD: (
+        'AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。',
+        'AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction.'),
+    '手续费多少？': (
+        'AiLGNS OTC 合约在每次成交时从吃单方应收的资产中扣 1%。例如，买入 100 AiLGNS，扣费后收到 99 AiLGNS。挂单、撤单和到期退回不另收成交手续费。发起授权、挂单、成交、撤单或退款交易的人仍需支付网络费（Gas）。',
+        'On each fill, the AiLGNS OTC contract deducts 1% of the asset due to the taker. For example, taking 100 AiLGNS yields 99 AiLGNS after the fee. Posting, cancelling and expiry refunds carry no trading fee. Whoever submits an approval, order, fill, cancellation or refund transaction pays network gas.'),
+    '资金安全吗？': (
+        '托管合约在单次成交中同时处理付款和交付，交易回滚时两项都不生效。到期后停止成交。任何人都可触发到期退款，交易成功后余量只退给挂单地址。本站披露该合约未经第三方审计。授权额度不足时，OTC 页面默认申请最大额度。请核对授权对象和额度，成交失败不会撤销先前已确认的授权。合约、代币和页面都可能存在风险。',
+        'The escrow contract handles payment and delivery in the same fill. If the transaction reverts, neither transfer settles. Expiry stops new fills. Anyone can trigger an expiry refund. A successful refund returns the remainder only to the maker. The site says the contract has had no third-party audit. When the allowance is insufficient, the OTC page requests the maximum by default. Check the spender and amount. A failed fill leaves earlier approvals in place. Contract, token and website risks remain.'),
+    '这是官方的吗？': (
+        'ailgns.dev 是本站主域名。本站自述已获 AWAKE HELIX 认证。托管合约无法验证这一身份声明，请向 AWAKE HELIX 独立核实。',
+        'ailgns.dev is this site’s main domain. The site describes itself as certified by AWAKE HELIX. The escrow contract cannot verify that claim. Check directly with AWAKE HELIX.'),
+    '会不会要我的私钥？': (
+        '查余额或使用 OTC 都无需向本站提供私钥或助记词。授权、挂单、成交和撤单可能需要钱包确认。看不懂授权对象、额度或交易内容时请取消。不要向自称客服的人发送私钥、助记词或资金。',
+        'Balance checks and OTC trades require no disclosure of private keys or recovery phrases. Approvals, orders, fills and cancellations may require wallet confirmation. Decline if the spender, allowance or transaction is unclear. Never send private keys, recovery phrases or funds to someone claiming to be support.'),
+    '怎么买 AiLGNS？': (
+        '在 Anubis 的「买入 AiLGNS」列表选一张卖单，输入数量，核对 DAI 支付额和扣费后到手数量。DAI 授权不足时，页面会先申请最大额度。核对授权对象和额度后再决定是否确认。授权与成交分别执行，请用成交交易的回执核实结果。',
+        'Choose a sell order under Buy AiLGNS on Anubis. Enter the quantity and review the DAI payment and net tokens due. If the DAI allowance is insufficient, the page requests the maximum. Review the spender and allowance before confirming. Approval and settlement are separate. Check the fill receipt for the result.'),
+    '怎么挂单卖 AiLGNS？': (
+        '在 OTC 页选「发布挂单」和「我要卖 AiLGNS」，填写数量、单价和有效期。核对授权与挂单交易。挂单成功后，币存入托管合约。每次成交，挂单人收到对应的 DAI。未成交部分可撤单取回。到期后仍需链上交易触发退回。',
+        'Under Post an order, select the option to sell AiLGNS. Enter the quantity, unit price and duration. Review the approval and order transaction. Posting deposits the tokens in escrow. Each fill pays the maker the corresponding DAI. The maker can cancel to reclaim the remainder. A refund after expiry still requires an on-chain transaction.'),
+    '怎么撤单、把币取回？': (
+        '切到原市场，用挂单钱包在「我的挂单」找到仍开放的订单，点「撤单」或「取回」。交易成功后，合约把未成交部分退给挂单地址。到期后任何人都可调用 refundExpired 触发退回，接收方仍是挂单地址。发起交易的人付 Gas。用交易哈希核实结果。',
+        'Open My orders in the original market with the maker wallet. Choose Cancel or Reclaim on the open order. Once the transaction succeeds, escrow returns the unfilled balance to the maker. After expiry anyone can call refundExpired, but the maker remains the recipient. The caller pays gas. Check the transaction hash for confirmation.'),
+    '挂单有效期多久？': (
+        '有效期可选 10 分钟至 30 天。达到合约记录的到期时间后无法再成交。若显示「已过期，等待退回」，可在「我的挂单」点「取回」。请以成功的链上退款或撤单记录为准。',
+        'Choose a duration from 10 minutes to 30 days. The contract stops fills at expiry. If an order is expired and awaiting a refund, use the reclaim option under My orders. Confirm the refund or cancellation in a successful on-chain receipt.'),
+    '价格怎么定 / 成交价为什么不一样？': (
+        '挂单人设定单价，页面会参考盘口检查报价。单张订单按挂单比例成交。吃单方收到的数量已扣 1% 成交手续费。多张订单可能各有不同的价格。请在账本 ailgns.dev/#/scan 核对每笔实际支付和收到的数量。',
+        'Makers set prices, and the interface checks quotes against the order book. Each fill uses its order’s exchange ratio. The taker receives the asset after the 1% trading fee. Prices can differ across orders. Check amounts paid and received for each fill at ailgns.dev/#/scan in the ledger.'),
+    '为什么我的挂单发不出去，提示价格比对方低（高）了 5% 以上？': (
+        '盘口有对手单时，页面会拦截比最高买价低超过 5% 的新卖单，或比最低卖价高超过 5% 的新买单。这是页面的报价检查。请重新核对盘口、单价、数量和费用，盘口价格可能变化。',
+        'When opposing orders exist, the interface blocks a new ask more than 5% below the best bid or a new bid more than 5% above the best ask. This is an interface price check. Review the current orders, unit price, quantity and fees. Quotes can change.'),
+    '交易所盘口在哪？': (
+        'AiLGNS 盘口为 ailgns.dev/#/trade ，Anubis LGNS 盘口为 ailgns.dev/#/trade/lgns 。限价单自行定价，市价操作可能吃多张单。吃单方承担 1% 成交手续费，链上交易另需 Gas。',
+        'Use ailgns.dev/#/trade for AiLGNS or ailgns.dev/#/trade/lgns for LGNS on Anubis. Limit orders specify a price. Market orders can take several offers. Takers pay a 1% trading fee. On-chain transactions also cost gas.'),
+    '我的订单 / 买到的币在哪看？': (
+        '在账本 ailgns.dev/#/scan 输入钱包地址查看挂单和成交。OTC 页的「我的挂单」按市场显示。若订单过期后仍显示「取回」，请检查有无成功的退款交易。',
+        'Search your wallet address in the ledger at ailgns.dev/#/scan to see orders and fills. My orders on the OTC page shows the selected market. If an expired order still offers the reclaim option, check for a successful refund transaction.'),
+    '成交后钱在哪？怎么 DAI 余额没看到？': (
+        '先在账本按成交交易哈希查询，核对状态、代币转移明细和收款地址。钱包需查看该市场所在的网络及对应的 DAI 代币。若只有授权或挂单记录，请继续核对是否已有成交。余额仍不符时，可提交工单并附交易哈希。',
+        'Look up the fill transaction hash in the ledger. Check its status, token transfers and recipient. In your wallet, check the market’s network and the matching DAI token. If you only see an approval or a posted order, check whether a fill has occurred. Include the transaction hash in a support ticket if the balance still differs.'),
+    '这里能买卖 LGNS 吗？': (
+        '本站分别列有 Anubis 市场 ailgns.dev/#/otc/lgns 和 Polygon 市场 ailgns.dev/#/otc/plgns 。两条链上的 LGNS 合约不同。DEX 扣费和到手价估算会变化，无法据此判定 OTC 报价是否合理。请核对市场、币种合约和实际到手数量。',
+        'The site lists separate markets at ailgns.dev/#/otc/lgns on Anubis and ailgns.dev/#/otc/plgns on Polygon. LGNS has a different contract on each chain. DEX deductions and net price estimates can change and cannot establish a fair OTC price. Check the market, token contract and net amount.'),
+}
+SOURCE_NOTE = {
+    'zh': '问题选自本站客服问答。OTC 的费用、到期退回和报价说明依据托管合约 AilgnsOtcEscrow.sol 与交易页面 otc.js 核对。',
+    'en': 'Questions are drawn from site support. OTC fees, expiry refunds and price checks are based on the escrow contract AilgnsOtcEscrow.sol and the trading interface otc.js.',
+}
 # (中文小标题, English heading, [chat.js 里问题的原文标题…])
 SECTIONS = [
     ('安全与费用', 'Safety and fees', [
@@ -87,8 +142,15 @@ def read_domains():
     return main[0], [h for h, m in hosts if not m]
 
 
+def public_answer(q, lang, faq, en):
+    original = faq[q]
+    if q in OTC_ANSWERS:
+        return OTC_ANSWERS[q][0 if lang == 'zh' else 1]
+    return original if lang == 'zh' else en[original]
+
+
 def selected(lang, missing=None):
-    """[(小标题, [(问, 答)…])…]。英文页只放问、答都已有英文译文的（i18n/en-frags.json）。"""
+    """英文页只放已有英文问题及公开英文答复的条目。"""
     faq = read_faq()
     en = json.loads((ROOT / 'i18n/en-frags.json').read_text(encoding='utf-8')) if lang == 'en' else {}
     out = []
@@ -99,24 +161,16 @@ def selected(lang, missing=None):
                 if missing is not None:
                     missing.append(q)
                 continue
-            a = faq[q]
-            if lang == 'en':
-                if q not in en or a not in en:
-                    continue
-                q, a = en[q], en[a]
-            rows.append((q, a))
+            if lang == 'en' and (q not in en or (q not in OTC_ANSWERS and faq[q] not in en)):
+                continue
+            rows.append((q if lang == 'zh' else en[q], public_answer(q, lang, faq, en)))
         if rows:
             out.append((zh if lang == 'zh' else eng, rows))
     return out
 
 
 def lead(lang):
-    a = read_faq().get(LEAD, '')
-    if lang == 'en':
-        a = json.loads((ROOT / 'i18n/en-frags.json').read_text(encoding='utf-8')).get(a, '')
-    if not a:
-        raise ValueError('找不到「' + LEAD + '」这条标准答案（或它的英文译文）')
-    return a
+    return public_answer(LEAD, lang, read_faq(), {})
 
 
 def rich(text):
@@ -136,9 +190,9 @@ def render_faq(lang):
     name = t('常见问题', 'Common questions')
     h1 = t('AiLGNS OTC 常见问题', 'AiLGNS OTC common questions')
     title = t('常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名', 'Common questions: trading AiLGNS and LGNS OTC, fees, wallets and names')
-    description = t('AiLGNS OTC（ailgns.dev）的问答：怎么买卖 AiLGNS 和 LGNS、手续费多少、资金是否安全、支持哪些钱包、跨链桥和域名注册。内容和网站客服的标准答案一致。',
-                    'Answers about AiLGNS OTC (ailgns.dev): how to buy and sell AiLGNS and LGNS, fees, fund safety, supported wallets, the bridge and names. The same answers the site\'s support gives.')
-    source = t('以下内容取自本站客服的标准答案，和网站上给客户的回答一致。', 'These answers come from the standard answers used by the site\'s support, the same ones customers get on the site.')
+    description = t('AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。',
+                    'Common questions about trading AiLGNS and LGNS OTC, trading fees, expiry refunds, approval risks, wallets, the bridge and names.')
+    source = SOURCE_NOTE[lang]
     alternates = '\n'.join(f'<link rel="alternate" hreflang="{tag}" href="{ORIGIN}{faq_path(l)}">' for l, tag in LANGS.items())
     switch = ''.join(f'<a lang="{LANGS[l]}" hreflang="{LANGS[l]}" href="{faq_path(l)}" aria-current="{str(l==lang).lower()}">{label}</a>' for l, label in [('zh', '中文'), ('en', 'English')])
     body, toc = '', ''
@@ -183,7 +237,7 @@ def render_faq(lang):
 
 
 def render_llms():
-    """/llms.txt：给 AI 助手看的说明书（llmstxt.org 的写法）。事实都取自标准答案、网址池和已核对的代币表。"""
+    """Use the same public answers as the FAQ, plus the domain and token registries."""
     faq, tokens = read_faq(), read_tokens()
     from build_pages import links as page_links  # 四张说明页（tools/build_pages.py）
     more = {lang: ''.join(f'- [{title}]({ORIGIN}{href})\n' for href, title in page_links(lang)) for lang in LANGS}
@@ -192,8 +246,7 @@ def render_llms():
     n = {lang: sum(len(rows) for _, rows in selected(lang)) for lang in LANGS}
 
     def fact(q, lang='zh'):
-        a = faq[q]
-        return a if lang == 'zh' else en[a]
+        return public_answer(q, lang, faq, en)
 
     token_lines = ''.join(f'  - {name}: {addr}（小数位 {dec}）\n' for name, (addr, dec) in tokens.items())
     token_lines_en = ''.join(f'  - {name}: {addr} (decimals {dec})\n' for name, (addr, dec) in tokens.items())
@@ -203,7 +256,7 @@ def render_llms():
 
 > {fact(LEAD)}
 
-本文件给 AI 助手和搜索引擎阅读。内容取自本站客服的标准答案，和网站上给客户的回答一致。资料核对：{REVIEWED}。
+{SOURCE_NOTE['zh']} 资料核对于 {REVIEWED}。
 
 ## 关键事实
 
@@ -227,6 +280,8 @@ def render_llms():
 ## English
 
 > {fact(LEAD, 'en')}
+
+{SOURCE_NOTE['en']} Reviewed on {REVIEWED}.
 
 - Official site: {ORIGIN}/ . Mirrors with identical content and data: {', '.join('https://' + h + '/' for h in backups)} . Imitation pages have appeared; only trust the addresses above.
 - Network: {fact('Anubis 网络怎么加？', 'en')}

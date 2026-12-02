@@ -37,6 +37,11 @@ function start(data,filters){
  for(const note of data.notes){const p=node('p',note);p.className='note';$('notes').append(p);}
  put('verified',data.verified.length?'本次具备 IP 校验表的名称有 '+data.verified.join('、')+'。':'本次无可用 IP 校验表。');
  const dates=[...new Set(data.days)].sort(),a=$('from'),b=$('to'),s=$('scope');
+ const expanded=data.coverage===2;
+ if(expanded)s.append(node('option','中文指南'),node('option','英文指南'));
+ put('guideCoverage',expanded
+  ? '新版快照覆盖 16 个资料页，中英文各 8 页。按北京时间 2026 年 12 月 2 日保守起计，目录、钱包余额和代币合约共 6 页从 13:50 起计，常见问题（FAQ）2 页从 15:40 起计，其余 8 页从 17:15 起计。'
+  : '旧版快照仅覆盖 6 个资料页，包括中英文目录、钱包余额和代币合约。北京时间 2026 年 12 月 2 日 13:50 起计，无按页面语言去重的统计。');
  if(!dates.length){put('error','无可用日志日期，无法统计。');return;}
  a.min=b.min=dates[0];a.max=b.max=dates[dates.length-1];
  function render(){
@@ -46,19 +51,22 @@ function start(data,filters){
    put('error','当前快照未覆盖北京时间 '+a.value+'，无法统计这一天。请稍后刷新或选择其他日期。');return;
   }
   if(!a.validity.valid||!b.validity.valid||a.value>b.value){put('error','请选择日志范围内的有效起止日期，开始日期不能晚于结束日期。');return;}
-  const days=dates.filter(d=>d>=a.value&&d<=b.value&&(scope!=='指南'||d>='2026-12-02'));
-  if(!days.length){put('error','该时段没有可用的'+(scope==='指南'?'指南':'')+'日志日期。');return;}
+  const guideOnly=scope.endsWith('指南');
+  const guidePrefix=scope==='中文指南'?'/reference/zh/':scope==='英文指南'?'/reference/en/':'/reference/';
+  const inScope=page=>guideOnly?page.startsWith(guidePrefix):scope==='全部'||page==='/';
+  const days=dates.filter(d=>d>=a.value&&d<=b.value&&(!guideOnly||d>='2026-12-02'));
+  if(!days.length){put('error','该时段没有可用的'+(guideOnly?scope:'')+'日志日期。');return;}
   put('error','');
   const daily=new Map(days.map(d=>[d,0]));
   if(data.counts){
    let home=0,guides=0;
-   for(const [d,page,n] of data.counts)if(daily.has(d)){
+   for(const [d,page,n] of data.counts)if(daily.has(d)&&inScope(page)){
     if(page==='/')home+=n;
     if(page.startsWith('/reference/'))guides+=n;
    }
    const samples=[];
-   if(scope!=='指南')samples.push('首页 '+fmt(home)+' 次');
-   if(scope!=='首页')samples.push(days[days.length-1]<'2026-12-02'?'指南尚未起计':'指南 '+fmt(guides)+' 次');
+   if(!guideOnly)samples.push('首页 '+fmt(home)+' 次');
+   if(scope!=='首页')samples.push(days[days.length-1]<'2026-12-02'?'指南尚未起计':(guideOnly?scope:'指南')+' '+fmt(guides)+' 次');
    put('sample','所选时段通过浏览器筛选、返回 200 的 GET 请求合计为'+samples.join('、')+'，含测试与重复请求。');
   }
   let visits=0,confirmed=0;
@@ -67,7 +75,7 @@ function start(data,filters){
   if(mode===0)days.forEach(d=>groups.set(d,zero()));
   for(const row of data.rows){
    const [d,page,source,cat,status,n]=row;
-   if(!daily.has(d)||(scope==='指南'&&!page.startsWith('/reference/'))||(scope==='首页'&&page!=='/'))continue;
+   if(!daily.has(d)||!inScope(page))continue;
    const i=cats.indexOf(cat),k=row[mode];
    if(i<0||!n)continue;
    if(!groups.has(k))groups.set(k,zero());
@@ -112,7 +120,7 @@ function start(data,filters){
  $('reset').onclick=reset;
  if(filters){
   mode=filters.mode;
-  s.value=filters.scope;
+  s.value=(!expanded && filters.scope.endsWith('指南')) ? '指南' : filters.scope;
   a.value=filters.all ? a.min : filters.from;
   b.value=filters.all ? b.max : filters.to;
   render();
