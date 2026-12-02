@@ -106,7 +106,7 @@
   }
 
   // 🎉 我中的奖：三步领奖卡（中奖记录在 info.me.wins）。① DeBox 群里说一声 ② 朋友圈发我们的海报 ③ 上传截图 → AI 当场看 → 过了机器人自动发
-  var DEBOX_GROUP = "https://m.debox.pro/card?id=twbzjko7&invite_code=twbzjko7", upBusy = false, upMsg = {}, drAll = false;
+  var DEBOX_GROUP = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp", upBusy = false, upMsg = {}, drAll = false;
   var COPY = "🎉 我在 AiLGNS 创世域名分红中奖了！持有创世域名、每天免费签到就能参加，奖池每满 500 DAI 开一次奖，发 AiLGNS。\n局长 OTC（ailgns.dev）：AiLGNS 链上 OTC 交易、.ailgns 域名、每日预言家……\n👉 https://ailgns.dev/#/bonus";
   function bj(ms) { var d = new Date(ms + 8 * 3600e3); return (d.getUTCMonth() + 1) + " 月 " + d.getUTCDate() + " 日 " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
   function left(ms) { var t = Math.max(0, ms - Date.now()), dd = Math.floor(t / 86400e3), hh = Math.floor(t % 86400e3 / 3600e3); return dd > 0 ? dd + " 天 " + hh + " 小时" : hh > 0 ? hh + " 小时" : Math.ceil(t / 60e3) + " 分钟"; }
@@ -126,7 +126,7 @@
       var up = okd || w.st === "ai" ? "" : '<label class="nm-go or-say-up"><input type="file" class="bn-up" data-r="' + w.r + '" accept="image/*" multiple hidden>' + (has ? "🔁 重新上传截图" : "📷 上传朋友圈截图") + '</label><p class="or-stp-tip">从相册选 1～3 张截图，不用签名、不花钱。截图里要看得到发出去的朋友圈动态和我们的海报。</p>';
       return '<div class="or-say bn-cl"><b>🎉 你中了第 ' + w.r + " 轮创世分红：" + what + "（发 AiLGNS）</b>" +
         "<small>" + (okd ? "领奖步骤都做完了，等机器人发放。" : "截止：北京时间 " + bj(w.due) + "（还剩 " + left(w.due) + "）。按下面三步做完，AI 看过截图，机器人自动发。不用销毁创世域名。") + "</small>" +
-        stp(1, "到 DeBox 的 AiLGNS 群里说一声", has || okd, false, "<p>打开群，说一句「我中了创世分红第 " + w.r + " 轮 " + n(w.dai) + ' DAI」。</p><a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 AiLGNS 群 ↗</a>') +
+        stp(1, "到 DeBox 的 AiLGNS 群里说一声", has || okd, false, "<p>打开群，说一句「我中了创世分红第 " + w.r + " 轮 " + n(w.dai) + ' DAI」。</p><a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群（新群）↗</a>') +
         stp(2, "在 DeBox 朋友圈发我们的海报", has || okd, false, '<div class="pst-box" data-pst hidden></div><p>选一张海报存到相册，在 DeBox 朋友圈发一条动态：配上海报，再贴上这段话：</p><textarea class="bn-cpx" readonly rows="4">' + esc(COPY) + '</textarea><button type="button" class="ghost bn-cpb">📋 复制这段话</button><a class="or-say-g" href="#/posters">🖼 没看到海报？到宣传海报页去存</a>') +
         stp(3, "上传这条朋友圈的截图", okd, !okd && w.st !== "ai" && w.st !== "rv", st3 + why + up + '<p class="or-say-st' + (m && m.bad ? " bad" : "") + '" data-r="' + w.r + '">' + esc((m && m.t) || "") + "</p>") + "</div>";
     }).join("");
