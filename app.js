@@ -711,7 +711,7 @@
   function softRedraw(ms) {
     if (redrew || Date.now() - routeAt > ms || window.scrollY > 80) return;
     var ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
-    if (document.querySelector(".modal, dialog[open]")) return;
+    if (modalOpen() || document.querySelector("dialog[open]")) return;
     redrew = true; route();
   }
   window.addEventListener("ail:fresh", function (e) { if (e.detail && e.detail.changed) softRedraw(3000); });

@@ -358,7 +358,7 @@
         : !open ? '<p class="lch-soon">🧪 标准代币合约还在核对中，发币暂时没开放。开放时间会在收件箱和交流群通知。</p>'
         : '<button type="button" class="nm-go lch-go" id="lch-go">' + (now === 1 ? "🚀 开始发币" : "👉 接着做第 " + now + " 步") + "</button>" + (locked ? "" : "")) +
       '<p class="muted nm-st" id="lch-st"></p>' +
-      (locked && !lch.done ? '<p class="muted lch-reset"><a href="javascript:void(0)" id="lch-reset">放弃这一个，重新填（已经发出去的币和交易不受影响，花掉的 Gas 不退）</a></p>' : "") + "</section>" +
+      (locked && !lch.done ? '<p class="muted lch-reset"><a href="#/aiswap" id="lch-reset">放弃这一个，重新填（已经发出去的币和交易不受影响，花掉的 Gas 不退）</a></p>' : "") + "</section>" +
       '<section class="card lch-list"><h2>🪙 已经发的币</h2><p class="muted">平台只提供工具，不为任何币背书。新币风险极高，价格可能归零，买之前先看「发币人持仓」。</p><div id="lch-list"></div></section>';
     bindConn("lch-conn");
     var save = function () { ["name", "sym"].forEach(function (k) { var e = g("lch-" + k); if (e && !e.disabled) lch[k] = e.value.trim(); }); var su = g("lch-sup"); if (su && !su.disabled) lch.supply = lchNum(su.value); var qa = g("lch-qa"); if (qa && !qa.disabled) lch.q = qa.value.trim(); lchSave(); lchSum(); };
@@ -366,7 +366,7 @@
     A.app.querySelectorAll("[data-sup]").forEach(function (b) { b.onclick = function () { g("lch-sup").value = b.getAttribute("data-sup"); save(); }; });
     A.app.querySelectorAll("[data-pct]").forEach(function (b) { b.onclick = function () { if (b.disabled) return; lch.pct = Number(b.getAttribute("data-pct")); lchSave(); A.app.querySelectorAll("[data-pct]").forEach(function (x) { x.classList.toggle("on", x === b); }); lchSum(); }; });
     var go = g("lch-go"); if (go) go.onclick = lchGo;
-    var rs = g("lch-reset"); if (rs) rs.onclick = function () { if ((A.sure2 || confirm)("放弃这一个，重新填？已经发出去的币和交易不受影响，花掉的 Gas 不退。")) { lch = {}; lchSave(); lchRender(); } };
+    var rs = g("lch-reset"); if (rs) rs.onclick = function (ev) { ev.preventDefault(); if ((A.sure2 || confirm)("放弃这一个，重新填？已经发出去的币和交易不受影响，花掉的 Gas 不退。")) { lch = {}; lchSave(); lchRender(); } };
     var nw = g("lch-new"); if (nw) nw.onclick = function () { lch = {}; lchSave(); lchRender(); };
     var tr = g("lch-trade"); if (tr) tr.onclick = function () { lchTrade(lch.token); };
     lchSum(); lchList();
@@ -470,10 +470,10 @@
       row(5, "打开平台费：setFeeTo → 收款钱包", dep.feeToOk, '<div class="muted">收款地址 <span class="mono">' + esc(feeTo || "?") + '</span></div>' + (dep.feeToOk ? "" : '<button type="button" class="nm-go" data-dep="feeto"' + (dep.hashOk ? "" : " disabled") + '>设置并确认</button>')) +
       '</ol><p class="muted nm-st" id="as-dst"></p>' +
       (dep.router && dep.feeToOk ? '<div class="as-dep-done"><b>全部完成。把下面三行发给开发填进 lib/aiswap.js：</b><pre class="mono">weth: "' + esc(dep.weth) + '",\nfactory: "' + esc(dep.factory) + '",\nrouter: "' + esc(dep.router) + '"</pre></div>' : "") +
-      '<p class="muted"><a href="javascript:void(0)" id="as-dreset">清除本机进度（只清记录，不影响链上）</a></p></section>';
+      '<p class="muted"><a href="#/aiswap/deploy" id="as-dreset">清除本机进度（只清记录，不影响链上）</a></p></section>';
     bindConn("as-dc");
     A.app.querySelectorAll("[data-dep]").forEach(function (b) { b.onclick = function () { depStep(b.getAttribute("data-dep"), b); }; });
-    var rs = g("as-dreset"); if (rs) rs.onclick = function () { if ((A.sure || confirm)("清除本机记录？链上合约不受影响。")) { dep = {}; saveDep(); renderDeploy(); } };
+    var rs = g("as-dreset"); if (rs) rs.onclick = function (ev) { ev.preventDefault(); if ((A.sure || confirm)("清除本机记录？链上合约不受影响。")) { dep = {}; saveDep(); renderDeploy(); } };
     K().silentAccount().then(function () { account = K().account(); if (account) after(); });
   }
   function deployRaw(file, args, say) {
