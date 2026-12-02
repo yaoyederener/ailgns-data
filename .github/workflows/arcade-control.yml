@@ -1,0 +1,60 @@
+name: 小游戏开关
+# 暂停 / 恢复「每日开源小游戏」的全部自动发布；单款下架 / 恢复。只改 play/control.json、play/catalog.json 和生成的页面，不碰别的。
+# 最快的暂停：把仓库变量 ARCADE_PAUSED 设成 true（Settings → Secrets and variables → Actions → Variables），下一次定时任务就不会跑，不用等部署。
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "哪个站（必须在对应分支上运行：live=main，preview=sig-preview）"
+        type: choice
+        options: [live, preview]
+        default: live
+      action:
+        description: "pause=暂停全部自动发布  resume=恢复  disable=下架单款  enable=恢复单款（已回滚的不能恢复）"
+        type: choice
+        options: [pause, resume, disable, enable]
+        required: true
+      slug:
+        description: "单款操作要填：游戏的 slug（play/<slug>/ 里那一段，也在 play/catalog.json 里）"
+        type: string
+        required: false
+      reason:
+        description: "原因（会写进 control.json，公开可见，别写敏感信息）"
+        type: string
+        required: false
+      purge:
+        description: "下架单款时同时删除游戏域名上的游戏文件（有授权投诉时选是；选否可以随时 enable 恢复）"
+        type: boolean
+        default: false
+concurrency:
+  group: arcade-${{ inputs.target }}
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  control:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: 执行
+        env:
+          ARCADE_PUSH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          REF_NAME: ${{ github.ref_name }}
+          IN_TARGET: ${{ inputs.target }}
+          IN_ACTION: ${{ inputs.action }}
+          IN_SLUG: ${{ inputs.slug }}
+          IN_REASON: ${{ inputs.reason }}
+          IN_PURGE: ${{ inputs.purge }}
+        run: |
+          WANT=$(node -e "console.log(require('./tools/arcade/config.json').targets[process.env.IN_TARGET].contentBranch)")
+          [ "$REF_NAME" = "$WANT" ] || { echo "::error title=分支不对::target=$IN_TARGET 要在 $WANT 分支上运行"; exit 1; }
+          ARGS=""; [ "$IN_PURGE" = "true" ] && ARGS="--purge"
+          node tools/arcade/run.mjs control --target "$IN_TARGET" --action "$IN_ACTION" --slug "$IN_SLUG" --reason "$IN_REASON" $ARGS
