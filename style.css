@@ -5723,6 +5723,24 @@ html.lang-ko body { word-break: keep-all; }
 /* 工单 #595（2026-12-01）：「农场买了城堡，应该把城堡和茅草屋（谷仓）的图片位置换一下」——买了城堡的农场，顶上那幅画换成左右镜像的一张（icons/farm/hero-castle.jpg）：城堡到左边最显眼的位置，谷仓到右边。
    顺手修：旧版「有城堡时这幅画定高 130px」的规则还压在新版上，买了城堡的人这幅画被裁成一条；新版一律按图片比例显示 */
 .fmx .fm-scene.has-castle .fm-sky { height: auto; background-image: url("/icons/farm/hero-castle.jpg?v=1"); }
+/* ⛲ 工单 #605（2026-12-02 客户：「喷泉如果是动态就更漂亮了」）：买了喷泉的农场，顶图里画的喷泉上叠两层动画——落下的水珠、池子里一圈圈水波。
+   位置按画里喷泉的位置算（百分比跟着画一起缩放）：有城堡的那张画喷泉在左半边，没城堡的是左右镜像那张，喷泉在右半边 */
+.fmx .fm-scene.has-fountain .fm-sky::before, .fmx .fm-scene.has-fountain .fm-sky::after { content: ""; position: absolute; pointer-events: none; z-index: 1; }
+.fmx .fm-scene.has-fountain .fm-sky::before { left: 53.5%; top: 27%; width: 15%; height: 38%; transform: scaleX(-1); /* 沿画里的四股水流往下落 + 中间喷口往上冒（位置按有城堡那张画量的，没城堡的是镜像画，整层左右翻过去） */
+  background: radial-gradient(ellipse 1.6px 3px, rgba(255, 255, 255, .95) 60%, transparent 100%) 1% 0 / 8px 17px repeat-y,
+    radial-gradient(ellipse 1.5px 3px, rgba(255, 255, 255, .95) 60%, transparent 100%) 15% 9px / 8px 15px repeat-y,
+    radial-gradient(ellipse 1.5px 3px, rgba(255, 255, 255, .95) 60%, transparent 100%) 61% 4px / 8px 16px repeat-y,
+    radial-gradient(ellipse 1.6px 3px, rgba(255, 255, 255, .95) 60%, transparent 100%) 88% 6px / 8px 19px repeat-y,
+    radial-gradient(ellipse 1.3px 2.4px, rgba(215, 240, 255, .95) 60%, transparent 100%) 50% 3px / 8px 13px repeat-y;
+  -webkit-mask: linear-gradient(180deg, transparent 0, #000 18%, #000 78%, transparent 100%); mask: linear-gradient(180deg, transparent 0, #000 18%, #000 78%, transparent 100%);
+  animation: fm-drops .9s linear infinite; opacity: .9; }
+.fmx .fm-scene.has-fountain .fm-sky::after { left: 51%; top: 63%; width: 22%; height: 10%; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .85); box-shadow: 0 0 6px rgba(200, 235, 255, .7);
+  animation: fm-ripple 2.6s ease-out infinite; }
+.fmx .fm-scene.has-castle.has-fountain .fm-sky::before { left: 31.5%; transform: none; }
+.fmx .fm-scene.has-castle.has-fountain .fm-sky::after { left: 27%; }
+@keyframes fm-drops { from { background-position: 1% 0, 15% 9px, 61% 4px, 88% 6px, 50% 3px; } to { background-position: 1% 17px, 15% 24px, 61% 20px, 88% 25px, 50% -10px; } }
+@keyframes fm-ripple { 0% { transform: scale(.55); opacity: .9; } 100% { transform: scale(1.12); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fmx .fm-scene.has-fountain .fm-sky::before, .fmx .fm-scene.has-fountain .fm-sky::after { animation: none; } }
 .fmx .fm-scene.has-castle #fm-deco { left: auto; right: 8px; } /* 买到的装饰那一小排挪到右下角，别压在城堡上 */
 .fmx #fm-deco { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; padding: 3px 8px; border-radius: 99px; background: rgba(255, 255, 255, .86); box-shadow: 0 2px 8px rgba(90, 70, 140, .18); }
 .fmx #fm-deco:empty { display: none; }

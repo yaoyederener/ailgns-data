@@ -205,6 +205,7 @@
            现在画成一座大城堡（自己画的矢量图：三座尖顶塔、金旗、亮灯的窗、拱门，带闪光），有城堡的农场顶上那幅画也加高一截，给它留地方 */
         var hasCastle = (me.decor || []).indexOf("castle") >= 0, sc = document.querySelector(".fm-scene");
         if (sc) sc.classList.toggle("has-castle", hasCastle);
+        if (sc) sc.classList.toggle("has-fountain", (me.decor || []).indexOf("fountain") >= 0); // 工单 #605（2026-12-02）：买了喷泉的，顶图里的喷泉喷水（动画在 style.css）
         if (dz) dz.innerHTML = (me.decor || []).map(function (k) { return R.decor && R.decor[k] ? '<span class="fm-prop fm-deco d-' + k + '">' + (k === "rainbow" ? R.decor[k].icon : fmArt(k)) + "</span>" : ""; }).join("");
       } catch (e) { /* 装饰画不出来不影响农场 */ }
       if (seenWho !== sig.addr) { seenCoins = null; seenLv = null; seenWho = sig.addr; }
