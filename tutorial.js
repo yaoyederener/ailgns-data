@@ -94,37 +94,9 @@
   function keyOf(x) { if (catOf(x) !== "otc") return -1; for (var i = 0; i < KEYS.length; i++) if (KEYS[i][1].test((x.title || "") + " " + (x.topic || ""))) return i; return -1; }
   function keyMatch(x, idx) { return catOf(x) === "otc" && KEYS[idx] && KEYS[idx][1].test((x.title || "") + " " + (x.topic || "") + " " + (x.summary || "")); }
 
-  // 🎬 全自动官方川普实拍教程清单（优先走当前域名 /tutorials/，备用站自动回落到 https://ailgns.dev/tutorials/）
+  // 🎬 自动实拍教程专区已按站长要求暂停下线（留空返回，不发起多余请求，后续接入新视频方案时启用）
   function loadAutoManifest() {
-    function parse(r, base) {
-      if (!r || !r.ok) return null;
-      return r.json().then(function (j) {
-        if (!j || !Array.isArray(j.items)) return null;
-        return {
-          updated_at: j.updated_at || "",
-          items: j.items.map(function (it) {
-            var v = String(it.video || ""), p = String(it.poster || "");
-            return {
-              slug: it.slug, order: it.order || 0, badge: it.badge || "官方精讲",
-              topic: it.topic || "", cat: it.cat || "otc", title: it.title || "",
-              short_title: it.short_title || it.title || "", summary: it.summary || "",
-              duration: it.duration || 0, size: it.size || 0, updated_at: it.updated_at || "",
-              video: /^https?:/.test(v) ? v : base + v,
-              poster: /^https?:/.test(p) ? p : base + p
-            };
-          })
-        };
-      }).catch(function () { return null; });
-    }
-    return fetch("/tutorials/manifest.json?_=" + Math.floor(Date.now() / 60000))
-      .then(function (r) { return parse(r, ""); }, function () { return null; })
-      .then(function (res) {
-        if (res) return res;
-        if (/ailgns\.dev$/i.test(location.hostname)) return { items: [] };
-        return fetch("https://ailgns.dev/tutorials/manifest.json?_=" + Math.floor(Date.now() / 60000))
-          .then(function (r) { return parse(r, "https://ailgns.dev"); }, function () { return null; })
-          .then(function (r2) { return r2 || { items: [] }; });
-      });
+    return Promise.resolve({ items: [] });
   }
 
   // ===== 客户看的页面 =====
