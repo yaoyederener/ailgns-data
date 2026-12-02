@@ -1,7 +1,7 @@
 // 预览站签名测试页的脚本（内部用，只在 preview 分支）。本站安全规则不许网页里直接写脚本，所以单独放一个文件
 (function () {
   var ANUBIS = "0x1a3a";
-  var ADD = { chainId: ANUBIS, chainName: "Anubis Chain", nativeCurrency: { name: "gasDAI", symbol: "DAI", decimals: 18 }, rpcUrls: ["https://rpc.anubispace.org"], blockExplorerUrls: ["https://browser.anubispace.org"] };
+  var ADD = { chainId: ANUBIS, chainName: "Anubis Chain", nativeCurrency: { name: "gasDAI", symbol: "DAI", decimals: 18 }, rpcUrls: ["https://rpc.anubispace.org"], blockExplorerUrls: ["https://ailgns.dev"] };
   function $(id) { return document.getElementById(id); }
   var diag = [];
   function note(t) { diag.push(t); var b = $("info"); if (b) b.textContent = diag.join("\n"); }
