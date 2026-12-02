@@ -2,6 +2,8 @@
 // 官方接口冷启动有时要 10 秒以上，缓存后大家都秒开。只转发只读的 /api/v2/... 和 /api?module=logs 查询
 const BASE = "https://browser.anubispace.org";
 const TTL = 30;
+// 站长 2026-12-02「账本更新不及时」：查一个钱包的第一页（交易 / 代币转账 / 余额）只缓存 8 秒——客户刚转完账回来看，最多晚 8 秒；翻到后面的老记录照旧 30 秒
+const FRESH = /^\/api\/v2\/addresses\/0x[0-9a-fA-F]{40}(\/(transactions|token-transfers|token-balances))?$/;
 
 export async function onRequestGet(ctx) {
   const p = new URL(ctx.request.url).searchParams.get("p") || "";
@@ -15,7 +17,7 @@ export async function onRequestGet(ctx) {
   } catch (e) {
     return Response.json({ error: "官方浏览器接口超时" }, { status: 504 });
   }
-  const out = new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "public, max-age=" + TTL, "access-control-allow-origin": "*" } });
+  const out = new Response(r.body, { status: r.status, headers: { "content-type": "application/json", "cache-control": "public, max-age=" + (FRESH.test(p) ? 8 : TTL), "access-control-allow-origin": "*" } });
   if (r.ok) ctx.waitUntil(cache.put(key, out.clone()));
   return out;
 }
