@@ -7724,7 +7724,10 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   transition: border-color 160ms var(--adp-ease), background-color 160ms var(--adp-ease);
 }
 .adp-up.is-drag { border-color: var(--gold); background: #f2ebff; }
+.adp-up.is-err { border-color: #ef4444; background: #fff5f5; }
 .adp-up-hit {
+  position: relative;
+  overflow: hidden;
   width: 100%;
   display: flex;
   align-items: center;
@@ -7743,6 +7746,62 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   transition: transform 130ms var(--adp-ease), border-color 160ms var(--adp-ease);
 }
 .adp-up-hit:active { transform: scale(0.985); }
+.adp-fi-ov {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+  font-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.adp-up-alt { display: flex; align-items: center; justify-content: flex-start; padding: 0 2px; }
+.adp-up-alt-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 1px solid #dfd3fd;
+  background: #ffffff;
+  color: #5b21b6;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.adp-up-nf {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.adp-up-nf b { color: #92400e; }
+.adp-up-nf p { margin: 4px 0 8px; }
+.adp-nf-cp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid #f59e0b;
+  background: #ffffff;
+  color: #92400e;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
 .adp-up-ico {
   width: 40px;
   height: 40px;

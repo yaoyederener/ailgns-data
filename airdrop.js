@@ -105,30 +105,69 @@
     } catch (e) {}
   }
 
-  // 把手机大截图压成清晰且 ≤ 450KB 的 JPEG（防止钱包浏览器上传卡顿）
+  // 把手机大截图压成清晰且 ≤ 1.4MB 的 JPEG（兼容安卓钱包 WebView 白图兜底 + 超时保护）
   function compressImg(file) {
+    function paint(src, w, h, side, q) {
+      var k = Math.min(1, side / Math.max(w, h));
+      var c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * k));
+      c.height = Math.max(1, Math.round(h * k));
+      var g = c.getContext("2d");
+      g.fillStyle = "#ffffff";
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(src, 0, 0, c.width, c.height);
+      try {
+        var t = document.createElement("canvas");
+        t.width = 40; t.height = 80;
+        var tg = t.getContext("2d");
+        tg.drawImage(c, 0, 0, 40, 80);
+        var d = tg.getImageData(0, 0, 40, 80).data, i = 0;
+        while (i < d.length && d[i] > 249 && d[i + 1] > 249 && d[i + 2] > 249 && d[i + 3] > 249) i += 4;
+        if (i >= d.length) return "";
+      } catch (e) {}
+      var url = c.toDataURL("image/jpeg", q);
+      if (url.length > 1400 * 1024) url = c.toDataURL("image/jpeg", 0.65);
+      return /^data:image\/(jpeg|png|webp);base64,/i.test(url) && url.length > 200 ? url : "";
+    }
+    function safe(fn) { try { return fn() || ""; } catch (e) { return ""; } }
     return new Promise(function (ok, bad) {
+      var done = false, timer = setTimeout(function () {
+        if (!done) { done = true; bad(new Error("截图读取超时，请重选一张较小的截图重试")); }
+      }, 20000);
+      function finOk(v) { if (!done) { done = true; clearTimeout(timer); ok(v); } }
+      function finBad(e) { if (!done) { done = true; clearTimeout(timer); bad(e); } }
+
       var r = new FileReader();
       r.onload = function () {
-        var im = new Image();
+        var raw = String(r.result || "");
+        var im = new Image(), broke = false;
         im.onload = function () {
-          var w = im.naturalWidth, h = im.naturalHeight;
-          var side = 1500, k = Math.min(1, side / Math.max(w, h));
-          var c = document.createElement("canvas");
-          c.width = Math.max(1, Math.round(w * k));
-          c.height = Math.max(1, Math.round(h * k));
-          var g = c.getContext("2d");
-          g.fillStyle = "#ffffff";
-          g.fillRect(0, 0, c.width, c.height);
-          g.drawImage(im, 0, 0, c.width, c.height);
-          var url = c.toDataURL("image/jpeg", 0.82);
-          if (url.length > 1400 * 1024) url = c.toDataURL("image/jpeg", 0.65);
-          ok(url);
+          var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+          var u = safe(function () { return paint(im, w, h, 1500, 0.82); });
+          if (u) return finOk(u);
+          (window.createImageBitmap ? createImageBitmap(file) : Promise.reject(0))
+            .then(function (bm) {
+              var v = safe(function () { return paint(bm, bm.width, bm.height, 1500, 0.82); });
+              try { bm.close(); } catch (e) {}
+              return v;
+            }, function () { return ""; })
+            .then(function (v) {
+              return v || (im.decode ? im.decode() : Promise.resolve()).then(function () {
+                return safe(function () { return paint(im, im.naturalWidth || w, im.naturalHeight || h, 1000, 0.78); });
+              }, function () { broke = true; return ""; });
+            })
+            .then(function (v) {
+              if (v) return finOk(v);
+              if (!broke && /^data:image\/(jpeg|jpg|png|webp);base64,/i.test(raw) && raw.length <= 1450 * 1024) return finOk(raw);
+              finBad(new Error("这张截图在当前手机上读成白图了，请重新截一张图再选"));
+            }, function () {
+              finBad(new Error("图片打不开，请换成手机截图（JPG / PNG）"));
+            });
         };
-        im.onerror = function () { bad(new Error("图片打不开，请换成手机截图（JPG / PNG）")); };
-        im.src = r.result;
+        im.onerror = function () { finBad(new Error("图片打不开，请换成手机截图（JPG / PNG）")); };
+        im.src = raw;
       };
-      r.onerror = function () { bad(new Error("图片读取失败，请重试")); };
+      r.onerror = function () { finBad(new Error("图片读取失败，请重试")); };
       r.readAsDataURL(file);
     });
   }
@@ -334,29 +373,38 @@
           '<div class="adp-form">' +
             '<div class="adp-fg2">' +
               '<label class="adp-field"><span class="adp-flbl">DeBox 昵称 / UID <em class="adp-req">*</em></span><input type="text" id="adp-dbx" maxlength="64" autocomplete="off" enterkeyhint="next" placeholder="例：成都老王"></label>' +
-              '<label class="adp-field"><span class="adp-flbl">已注册天数（≥10）<em class="adp-req">*</em></span><input type="number" id="adp-days" min="10" max="3650" inputmode="numeric" enterkeyhint="next" placeholder="例：68"></label>' +
+              '<label class="adp-field"><span class="adp-flbl"><span id="adp-days-lbl">已注册天数（≥20）</span><em class="adp-req">*</em></span><input type="number" id="adp-days" min="20" max="3650" inputmode="numeric" enterkeyhint="next" placeholder="例：68"></label>' +
             '</div>' +
             '<label class="adp-field"><span class="adp-flbl">帖子分享链接 <i class="adp-opt">选填，不填也能领</i></span><input type="url" id="adp-url" maxlength="500" autocomplete="off" enterkeyhint="done" placeholder="有链接可顺手粘贴，没有直接留空"></label>' +
 
-            /* 交互截图上传区 */
+            /* 交互截图上传区：原生透明覆盖 input，兼容全系安卓/苹果钱包 WebView（不用 hidden + JS click，不加 multiple） */
             '<div class="adp-up" id="adp-drop">' +
-              '<input type="file" id="adp-fi" accept="image/*" multiple hidden>' +
-              '<button type="button" class="adp-up-hit" id="adp-pick">' +
+              '<label class="adp-up-hit" id="adp-pick" for="adp-fi">' +
+                '<input type="file" id="adp-fi" class="adp-fi-ov" accept="image/*">' +
                 '<span class="adp-up-ico" aria-hidden="true">' + IC.upload + '</span>' +
-                '<span class="adp-up-main"><b>上传 DeBox 主页 / 动态截图</b><small>1~2 张图片 · 自动高清压缩</small></span>' +
+                '<span class="adp-up-main"><b>上传 DeBox 主页 / 动态截图</b><small>点这里选相册截图（1~2 张 · 无需录视频）</small></span>' +
                 '<span class="adp-up-cnt" id="adp-up-cnt">0 / 2</span>' +
-              '</button>' +
+              '</label>' +
               '<div class="adp-up-checks">' +
                 '<span>' + IC.check + '露出「202X年X月加入」老号时间</span>' +
                 '<span>' + IC.check + '露出刚发的宣传动态（可 1 图全含或分 2 图）</span>' +
               '</div>' +
+              '<div class="adp-up-alt">' +
+                '<label class="adp-up-alt-btn" for="adp-fi2">' +
+                  '<input type="file" id="adp-fi2" class="adp-fi-ov">' +
+                  '<span>选不了图？点这里用备用相册/文件通道</span>' +
+                '</label>' +
+              '</div>' +
+              '<div class="adp-up-nf" id="adp-up-nf" hidden></div>' +
               '<div class="adp-thumbs" id="adp-thumbs"></div>' +
             '</div>' +
+
+            /* 提示条放在按钮正上方，手机一屏内点按钮立刻可见 */
+            '<p class="adp-st" id="adp-st" role="status" aria-live="polite"></p>' +
 
             /* 终极领币 CTA */
             '<button type="button" class="adp-btn-pri adp-submit-btn" id="adp-submit">' + IC.spark + '<span>免费签名 · AI 秒审领 5 LGNS</span></button>' +
             '<div class="adp-safe-line">' + IC.shield + '<span>仅 0 Gas 签名确认归属 · 绝不转账 · 绝不授权 · 绝不碰私钥</span></div>' +
-            '<p class="adp-st" id="adp-st" role="status" aria-live="polite"></p>' +
           '</div>' +
         '</section>' +
       '</div>' +
@@ -370,7 +418,7 @@
         '<div id="adp-recent"><p class="muted">读取中…</p></div>' +
         '<details class="adp-rules"><summary><span>活动规则与防刷说明</span>' + IC.chev + '</summary>' +
           '<ul>' +
-            '<li><b>真实老号要求（严卡新号）</b>：DeBox 账号须<b>注册满 10 天以上</b>，新注册小号不予发放；AI 会直接核对 DeBox 个人主页显示的「202X年X月加入」时间。</li>' +
+            '<li><b>真实老号要求（严卡新号）</b>：DeBox 账号须<b id="adp-rule-age">注册满 20 天以上</b>，新注册小号不予发放；AI 会直接核对 DeBox 个人主页显示的「202X年X月加入」时间。</li>' +
             '<li><b>发帖即领不限点赞</b>：把上面任意 1 张海报或宣传文案发到 DeBox 动态（含 <b>https://ailgns.dev/</b>），发完立刻截屏上传即可，<b>无需等观看数和点赞数</b>。</li>' +
             '<li><b>AI 自动秒审秒发</b>：提交后由 AI 视觉自动核对老号加入时间与已发动态截图，通过即刻链上直发 <span data-rew>5 LGNS</span>；如 AI 识别不确定将自动转人工快速复核。</li>' +
             '<li><b>终身限领 1 次</b>：每个收币钱包、每个 DeBox 账号及每张截图仅限领取 1 次；全站每日上限 <b id="adp-rule-cap">500 人（2,500 LGNS/天）</b>。</li>' +
@@ -384,6 +432,9 @@
       var st = el("adp-st"); if (!st) return;
       st.textContent = t || "";
       st.className = !t ? "adp-st" : (bad ? "adp-st is-show is-bad" : "adp-st is-show is-ok");
+      if (t && bad && st.scrollIntoView) {
+        try { st.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+      }
     }
 
     function setMobTab(t) {
@@ -447,9 +498,13 @@
 
       Array.prototype.forEach.call(A.app.querySelectorAll("[data-rew]"), function (node) { node.textContent = rew + " LGNS"; });
       var mrem = el("adp-m-rem"), rcap = el("adp-rule-cap"), mage = el("adp-m-age"), mageIn = el("adp-m-age-inline");
+      var daysLbl = el("adp-days-lbl"), daysIn = el("adp-days"), ruleAge = el("adp-rule-age");
       var mTx = el("adp-meter-tx"), mFill = el("adp-meter-fill"), rcnt = el("adp-rec-cnt");
       if (mage) mage.textContent = minAge > 0 ? "注册＞" + minAge + "天老号" : "发帖即领";
       if (mageIn) mageIn.textContent = minAge > 0 ? "注册满 " + minAge + " 天以上老号" : "真实 DeBox 账号";
+      if (daysLbl && minAge > 0) daysLbl.textContent = "已注册天数（≥" + minAge + "）";
+      if (daysIn && minAge > 0) daysIn.min = String(minAge);
+      if (ruleAge && minAge > 0) ruleAge.textContent = "注册满 " + minAge + " 天以上";
       var p4Tag = A.app.querySelector('[data-ptag="3"]');
       if (p4Tag) p4Tag.textContent = "发帖领 " + rew + " LGNS";
       if (mrem) mrem.textContent = "今日名额开放中 · 剩余 " + rem + " / " + cap + " 份";
@@ -585,16 +640,73 @@
       paintProgress();
     }
 
+    function hideNf() {
+      var nf = el("adp-up-nf");
+      if (nf) { nf.hidden = true; nf.innerHTML = ""; }
+    }
+    function showNf() {
+      var nf = el("adp-up-nf");
+      if (!nf || !A.isCurrent(id) || imgs.length > 0) return;
+      nf.hidden = false;
+      nf.innerHTML =
+        '<b>⚠️ 没有收到相册传回的图片</b>' +
+        '<p>部分安卓钱包内置浏览器会拦截选图。请先点上方<b>「备用相册/文件通道」</b>试一次；如仍无反应，请复制网址换 <b>OKX 钱包 / Bitget 钱包</b> 打开即可正常传图领取。</p>' +
+        '<button type="button" class="adp-nf-cp" id="adp-nf-cp">📋 复制空投页网址</button>';
+      var cpb = el("adp-nf-cp");
+      if (cpb) cpb.onclick = function () { copyText("https://ailgns.dev/#/airdrop", cpb, "已复制，换 OKX / Bitget 钱包打开"); };
+    }
+
+    var upPend = null;
+    function clearUpPend() {
+      if (upPend) { clearTimeout(upPend.k); upPend = null; }
+    }
+    function armUpPend() {
+      clearUpPend();
+      hideNf();
+      var snap = { t: Date.now(), cnt: imgs.length, k: 0 };
+      upPend = snap;
+      var check = function () {
+        if (upPend !== snap || !A.isCurrent(id)) return;
+        if (imgs.length > snap.cnt) { clearUpPend(); return; }
+        clearTimeout(snap.k);
+        snap.k = setTimeout(function () {
+          if (upPend === snap && A.isCurrent(id) && imgs.length <= snap.cnt) {
+            upPend = null;
+            showNf();
+          }
+        }, 3200);
+      };
+      var onVis = function () { if (!document.hidden) { document.removeEventListener("visibilitychange", onVis); check(); } };
+      var onFoc = function () { window.removeEventListener("focus", onFoc); check(); };
+      document.addEventListener("visibilitychange", onVis);
+      window.addEventListener("focus", onFoc);
+    }
+
     function handleFiles(fileList) {
-      var fs = Array.prototype.slice.call(fileList || []).filter(function (f) { return f && /^image\//i.test(f.type || "image/"); }).slice(0, 2);
-      if (!fs.length) return;
+      clearUpPend();
+      hideNf();
+      var rawList = Array.prototype.slice.call(fileList || []).filter(Boolean);
+      if (!rawList.length) return;
+      if (rawList.some(function (f) { return /^video\//i.test(f.type || "") || /\.(mp4|mov|m4v|webm|3gp|avi)$/i.test(f.name || ""); })) {
+        return say("空投只需要上传 1~2 张图片截图，不用录视频；请从相册选截图。", true);
+      }
+      // 兼容部分安卓钱包返回空 type 或 application/octet-stream 的图片文件
+      var fs = rawList.filter(function (f) {
+        var tp = String(f.type || "").toLowerCase();
+        return !tp || tp === "application/octet-stream" || tp.indexOf("image/") === 0;
+      }).slice(0, 2);
+      if (!fs.length) {
+        return say("请选择图片格式的截图（JPG / PNG / WebP）。", true);
+      }
+      var dropEl = el("adp-drop");
+      if (dropEl) dropEl.classList.remove("is-err");
       say("正在高清压缩截图…");
       Promise.all(fs.map(compressImg)).then(function (res) {
         imgs = imgs.concat(res).slice(0, 2);
         renderThumbs();
         say("已选 " + imgs.length + " 张截图，准备就绪。");
       }, function (e) {
-        say(e.message || "截图处理失败", true);
+        say((e && e.message) || "截图处理失败，请重选一张手机截图重试。", true);
       });
     }
 
@@ -697,13 +809,25 @@
       }).catch(function () {});
     }
 
-    // 上传压缩截图（支持点击 + 桌面端拖拽）
-    var fi = el("adp-fi"), drop = el("adp-drop");
-    el("adp-pick").onclick = function () { fi.click(); };
-    fi.onchange = function () {
-      handleFiles(fi.files);
-      fi.value = "";
-    };
+    // 上传压缩截图（原生透明覆盖 input 直触 + 备用无限制通道 + 桌面端拖拽）
+    var fi = el("adp-fi"), fi2 = el("adp-fi2"), drop = el("adp-drop");
+    function bindFileInput(inp) {
+      if (!inp) return;
+      inp.onclick = function (e) {
+        if (imgs.length >= 2) {
+          if (e && e.preventDefault) e.preventDefault();
+          say("最多上传 2 张截图，可先点缩略图右上角 × 删除再重选。", true);
+          return false;
+        }
+        armUpPend();
+      };
+      inp.onchange = function () {
+        handleFiles(inp.files);
+        try { inp.value = ""; } catch (e) {}
+      };
+    }
+    bindFileInput(fi);
+    bindFileInput(fi2);
     if (drop) {
       drop.ondragover = function (e) { e.preventDefault(); drop.classList.add("is-drag"); };
       drop.ondragleave = function () { drop.classList.remove("is-drag"); };
@@ -714,18 +838,31 @@
       };
     }
 
-    // 免费签名并提交（注册满 10 天老号发帖即领 + AI 自动秒审秒发）
+    // 免费签名并提交（老号发帖即领 + AI 自动秒审秒发）
     el("adp-submit").onclick = function () {
       if (busy) return;
       var deboxId = (el("adp-dbx").value || "").trim();
       var days = Number(el("adp-days") && el("adp-days").value || 0);
       var postUrl = (el("adp-url") && el("adp-url").value || "").trim();
-      var cfg = (statusData && statusData.config) || { rewardLgns: 5, minAgeDays: 10, autoApprove: true };
-      var rew = Number(cfg.rewardLgns || 5), minAge = Number(cfg.minAgeDays != null ? cfg.minAgeDays : 10);
+      var cfg = (statusData && statusData.config) || { rewardLgns: 5, minAgeDays: 20, autoApprove: true };
+      var rew = Number(cfg.rewardLgns || 5), minAge = Number(cfg.minAgeDays != null ? cfg.minAgeDays : 20);
 
-      if (!deboxId || deboxId.length < 2) return say("请填写你的 DeBox 昵称或用户 ID。", true);
-      if (minAge > 0 && (!days || days < minAge)) return say("活动仅限 DeBox 注册满 " + minAge + " 天以上的老号参与，新注册账号暂不符合资格。", true);
-      if (!imgs.length) return say("请上传 DeBox 主页/动态截图（需能看到「202X年X月加入」注册时间及刚发的宣传动态）。", true);
+      if (!deboxId || deboxId.length < 2) {
+        if (el("adp-dbx")) el("adp-dbx").focus();
+        return say("请填写你的 DeBox 昵称或用户 ID。", true);
+      }
+      if (minAge > 0 && (!days || days < minAge)) {
+        if (el("adp-days")) el("adp-days").focus();
+        return say("活动仅限 DeBox 注册满 " + minAge + " 天以上的老号参与，新注册账号暂不符合资格。", true);
+      }
+      if (!imgs.length) {
+        if (drop) {
+          drop.classList.remove("is-err");
+          void drop.offsetWidth;
+          drop.classList.add("is-err");
+        }
+        return say("当前未收到任何截图（仍为 0 / 2）！请先上传截图并看到缩略图后再点提交；若选过图仍是 0 / 2，请点「备用相册/文件通道」或换 OKX / Bitget 钱包打开。", true);
+      }
 
       busy = true;
       var subBtn = el("adp-submit");

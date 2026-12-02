@@ -25,6 +25,7 @@
   "活动仅限 DeBox 注册满 {0} 天以上的老号参与，新注册账号暂不符合资格。": "Only DeBox accounts registered for at least {0} days are eligible. Newly created accounts cannot claim.",
   "活动刚刚开启，快来抢占今天第 {0} 个 {1} LGNS 秒发名额！": "Event just opened — be the #{0} claim for {1} LGNS today!",
   "已上传 {0} 张截图，准备就绪。": "{0} screenshot(s) uploaded and ready.",
+  "已选 {0} 张截图，准备就绪。": "{0} screenshot(s) selected and ready.",
   "识别到加入时间为「{0}」，活动仅限注册满 {1} 天以上老号参与（新号不发）": "Detected join date “{0}”. Only accounts {1}+ days old are eligible (new accounts are excluded).",
   "今日全站 {0} 个名额已发完，请明天 {1} 点后再来领取！": "All {0} daily slots have been claimed. Please come back tomorrow after {1}:00 (UTC+8)!",
   "已核对为老号（{0}）且已发布宣传动态": "Verified veteran account ({0}) and published promo post",
