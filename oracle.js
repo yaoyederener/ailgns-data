@@ -411,9 +411,10 @@
       };
       var b1 = burnOk ? "<p>名字已烧够" + (big ? "（" + x.need + " 个）" : "") + "。</p>"
         : "<p>" + (big ? "要销毁 " + x.need + " 个 .ailgns 名字，已烧 " + (x.bn || 0) + " 个。" : "销毁 1 枚创世 .ailgns 名字。") + "</p>" + (lk ? '<p class="or-stp-tip">要用中奖的那个钱包在钱包 App 里烧，别的钱包烧了不算。</p>' : '<a class="nm-go or-stp-go" href="#/genesis">🔥 去销毁名字</a><p class="or-stp-tip">烧完一定要回到这一页，接着做第二步。</p>');
-      var up = x.ok ? "" : '<label class="nm-go or-say-up"><input type="file" class="or-say-f" data-i="' + i + '" accept="image/*,video/*" multiple hidden>' + (has ? "🔁 重新上传截图 / 视频" : "📷 上传截图 / 视频") + "</label>" +
+      var up = x.ok ? "" : '<label class="nm-go or-say-up up-lb"><input type="file" class="or-say-f up-ov" data-i="' + i + '" accept="image/*"><span>' + (has ? "🔁 重新上传截图" : "📷 上传截图") + '</span></label>' +
+        '<div class="up-alt"><label class="up-alt-btn"><input type="file" class="or-say-f up-ov" data-i="' + i + '"><span>🎬 传视频 / 点不动用备用通道</span></label></div>' +
         '<p class="or-say-st" data-i="' + i + '"></p><div class="or-say-nf" data-i="' + i + '" hidden></div>' +
-        '<p class="or-stp-tip">点上面的按钮，从相册选就行：截图最多 3 张；视频 20 秒以内（最大 20MB）。不用签名、不花钱。</p>';
+        '<p class="or-stp-tip">点上面的按钮，从相册选就行：截图可逐张传（最多 3 张）；视频 20 秒以内（最大 20MB）。不用签名、不花钱。</p>';
       var b2 = x.ok && !has ? "<p>团队已在群里看到你。</p>"
         : has ? "<p>凭证已交（" + what + "）。" + (when ? '<span class="or-say-at">' + when + "</span>" : "") + (x.url ? ' <a href="' + esc(x.url) + '" target="_blank" rel="noopener">看帖子 ↗</a>' : "") + "</p>" + up
         : '<div class="pst-box" data-pst hidden></div>' + // 🖼 站长 2026-11-28：放几张我们的海报，让中奖的人发群里帮忙宣传（没有海报时不显示，见 app.js posterBox）
@@ -814,6 +815,17 @@
   function bind(rid) {
     if (A.posterBox && document.querySelector("[data-pst]")) A.posterBox(A.app); // 🖼 领奖第二步的宣传海报
     // 📷 领奖凭证：选截图（最多 3 张，先压小）或一段视频（最多 20MB）→ 直接上传，不用签名（站长 2026-11-16：要方便）
+    var busyMap = {};
+    var vidMime = function (f) {
+      var t = String((f && f.type) || "").split(";")[0].trim().toLowerCase();
+      if (/^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/.test(t)) return t;
+      var nm = String((f && f.name) || "").toLowerCase();
+      if (/\.mov$/.test(nm)) return "video/quicktime";
+      if (/\.webm$/.test(nm)) return "video/webm";
+      if (/\.m4v$/.test(nm)) return "video/x-m4v";
+      if (/\.3gp$/.test(nm)) return "video/3gpp";
+      return "video/mp4";
+    };
     document.querySelectorAll(".or-say-f").forEach(function (fi) {
       // 🛡 2026-11-20 加固（工单 #327：客户说「发截图没反应」，服务器上一条都没收到，查不出卡在哪）：
       //   ① 一点上传就先在按钮下面写一句话——选完回来这里没变化 = 这个钱包 App 没把图片交给网页，告诉他别反复试、怎么办；
@@ -825,9 +837,8 @@
       var HELP2 = "在 DeBox 群里说一声自己中奖了、朋友圈发我们的海报，团队看到会手动通过。", HELP = "不用反复试：" + HELP2;
       var nf = document.querySelector('.or-say-nf[data-i="' + idx + '"]');
       var nfHide = function () { if (nf) { nf.hidden = true; nf.innerHTML = ""; } };
-      var busy = false; // 这一格正在上传（选同一批文件会只发 cancel、不发 change：别把正在传的当成「没交上去」）
       var nfShow = function (x) {
-        if (!nf || !document.contains(nf) || busy) return;
+        if (!nf || !document.contains(nf) || busyMap[idx]) return;
         if (x.shots || x.video || x.url) { nf.innerHTML = "<b>这次没选到新图片</b><p>之前交的凭证还在，不用再传。</p>"; nf.hidden = false; sayLog(x, "nofile", "has"); return; } // 已经交过：多半是自己退出了相册，别说「还没交上去」
         var who = account || upA; say(""); nf.innerHTML = nfHtml(); nf.hidden = false; sayLog(x, "nofile", "");
         var b = nf.querySelector(".or-say-cp"), lk = nf.querySelector(".or-say-lk"), url = upLink(who);
@@ -840,7 +851,7 @@
       var sure = false; // 用上传链接打开、这笔奖已经交过凭证：第一次点只提醒「会替换」，再点一次才打开相册
       fi.onclick = function (e) {
         var x = cur();
-        if (busy) { e.preventDefault(); return; } // 上一批还在传：等它传完
+        if (busyMap[idx]) { e.preventDefault(); return; } // 上一批还在传：等它传完
         if (x && !account && upA && (x.shots || x.video || x.url) && !sure) { e.preventDefault(); sure = true; say("这笔奖已经交过凭证了，再传会替换掉原来的。是你自己的奖，再点一次按钮才会重新上传。", true); return; }
         nfHide(); if (x && (account || upA)) { say("选好以后回到这一页，这里会显示上传进度。如果选完回来这里一直没变化，是这个钱包 App 没把图片交给网页。" + HELP, 0); sayLog(x, "open", ""); upPend = { t: Date.now(), fi: fi, show: function () { nfShow(x); } }; }
       };
@@ -850,18 +861,19 @@
         nfHide();
         var x = cur(), who = account || upA;
         var files = [].slice.call(fi.files || []);
-        var isImg = function (f) { return /^image\//.test(f.type) || (!f.type && /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name || "")); };
-        var isVid = function (f) { return /^video\//.test(f.type) || (!f.type && /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name || "")); };
+        var isRaw = function (f) { var t = String(f.type || "").toLowerCase(); return !t || t === "application/octet-stream"; };
+        var isImg = function (f) { return /^image\//.test(f.type) || (isRaw(f) && /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name || "")); };
+        var isVid = function (f) { return /^video\//.test(f.type) || (isRaw(f) && /\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(f.name || "")); };
         var imgs = files.filter(isImg).slice(0, 3), vid = files.filter(isVid)[0];
-        if (!imgs.length && !vid) imgs = files.filter(function (f) { return !f.type; }).slice(0, 3); // 钱包 App 没说这是什么文件：当图片试一下，打不开下面会明说
-        var done = function () { busy = false; try { fi.value = ""; } catch (e) { /* 清不掉也不要紧 */ } }; // 传完再清（有的钱包 App 一清，刚选的文件就读不出来了）；清了才能再选同一张
+        if (!imgs.length && !vid) imgs = files.filter(isRaw).slice(0, 3); // 钱包 App 没说这是什么文件：当图片试一下，打不开下面会明说
+        var done = function () { busyMap[idx] = false; try { fi.value = ""; } catch (e) { /* 清不掉也不要紧 */ } }; // 传完再清（有的钱包 App 一清，刚选的文件就读不出来了）；清了才能再选同一张
         if (!x || !who) { done(); return say("请先连接中奖的那个钱包，再上传", true); }
         sayLog(x, "files", files.length + "个:" + files.slice(0, 4).map(function (f) { return (f.type || "?") + "/" + Math.round(f.size / 1024) + "K"; }).join(","));
         if (!imgs.length && !vid) { done(); return say(files.length ? "选的不是图片或视频，请再选一次" : "没选到图片或视频，请再选一次；还不行就" + HELP2, true); }
         if (vid && vid.size > 20 * 1024 * 1024) { done(); return say("这段视频有 " + Math.round(vid.size / 1048576) + "MB，太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图", true); }
         var jsonOf = function (r) { return r.json().catch(function () { return { error: "服务器没回正常的数据，请过几秒再试" }; }); };
         var within = function (p, ms, msg) { return new Promise(function (ok, bad) { var t = setTimeout(function () { bad(new Error(msg)); }, ms); p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); bad(e); }); }); };
-        var step = Promise.resolve(), lastSt = "", sent = 0; busy = true;
+        var step = Promise.resolve(), lastSt = "", sent = 0; busyMap[idx] = true;
         // 一张一张接住（2026-11-30）：有一张读不出来（白图 / 打不开）别的照常交（交完页面会显示「凭证已交（N 张截图）」）；
         //   一张都读不出来、又选了视频，就只传视频；都没有才报错
         if (imgs.length) step = step.then(function () { say("收到 " + imgs.length + " 张截图，正在处理…"); return within(Promise.all(imgs.map(function (f) { return sayShrink(f).then(null, function (e) { return { e: e }; }); })), 30000, "图片处理不动（可能太大了），请换成手机截图再试"); })
@@ -874,7 +886,7 @@
           })
           .then(function (j) { if (!j) return; if (j.error) throw new Error(j.error); lastSt = j.st; });
         if (vid) step = step.then(function () { return sent ? new Promise(function (ok) { setTimeout(ok, 9000); say("截图已交，马上接着上传视频，请别关页面…"); }) : null; })
-          .then(function () { say("正在上传视频（" + Math.max(1, Math.round(vid.size / 1048576)) + "MB），网慢要等一会儿，请别关页面…"); return within(fetch("/api/oracle-proof?video=1&id=" + encodeURIComponent(x.id) + "&a=" + who, { method: "POST", headers: { "content-type": vid.type || "video/mp4" }, body: vid }).then(jsonOf), 240000, "视频传了 4 分钟还没传完，网络太慢。请改传截图"); })
+          .then(function () { say("正在上传视频（" + Math.max(1, Math.round(vid.size / 1048576)) + "MB），网慢要等一会儿，请别关页面…"); return within(fetch("/api/oracle-proof?video=1&id=" + encodeURIComponent(x.id) + "&a=" + who, { method: "POST", headers: { "content-type": vidMime(vid) }, body: vid }).then(jsonOf), 240000, "视频传了 4 分钟还没传完，网络太慢。请改传截图"); })
           .then(function (j) { if (j.error) throw new Error(j.error); lastSt = j.st; });
         step.then(function () { done(); sayLog(x, "ok", lastSt); say(lastSt === "ready" ? "✅ 交上去了，已自动通过，机器人几分钟内发奖" : lastSt === "wait" ? "✅ 交上去了。名字烧够以后机器人自动发奖" : "✅ 交上去了，等团队看一眼（一般当天）"); setTimeout(function () { load(rid); }, 1200); },
           function (e) { done(); var m = (e && e.message) || "网络不好，请再试一次"; sayLog(x, "fail", m); say("没交上：" + m + "。再试一次；还不行就" + HELP2, true); });

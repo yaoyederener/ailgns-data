@@ -72,7 +72,8 @@
     if (!x.say || x.say.ok || (x.st !== "wait" && x.st !== "say" && x.st !== "review")) return "";
     var pst = "，再把我们的宣传海报发到你的 DeBox 朋友圈，把这条朋友圈截个图传到这里"; // 🖼 站长 2026-11-30：说完还要在 DeBox 朋友圈发我们的海报，截这条朋友圈上传；没发海报的不发奖（以前是「发群里时带上一张」）
     var tail = (x.say.has ? "" : '<p class="or-stp-warn">⚠️ 一定要在朋友圈发我们的海报：截图里看不到海报的，不发奖。</p><div class="pst-box" data-pst hidden></div><a class="wkb-upg" href="#/posters">🖼 下面没有海报？到宣传海报页去存</a>') + '<a class="wkb-upg" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群（新群）↗</a>' +
-      '<label class="nm-go wkb-upb"><input type="file" class="wkb-upf" data-i="' + i + '" accept="image/*,video/*" multiple hidden>' + (x.say.has ? "🔁 重新上传截图 / 视频" : "📷 上传截图 / 视频") + "</label>" +
+      '<label class="nm-go wkb-upb up-lb"><input type="file" class="wkb-upf up-ov" data-i="' + i + '" accept="image/*"><span>' + (x.say.has ? "🔁 重新上传截图" : "📷 上传截图") + '</span></label>' +
+      '<div class="up-alt"><label class="up-alt-btn"><input type="file" class="wkb-upf up-ov" data-i="' + i + '"><span>🎬 传视频 / 点不动用备用通道</span></label></div>' +
       '<p class="wkb-ups" data-i="' + i + '"></p><div class="or-say-nf" data-i="' + i + '" hidden></div></li>';
     // 📊 站长 2026-11-30 选方案 B：最上面一条进度，交完一眼看到「已收到」（样式和预言家领奖卡同一套 .or-prg）
     var pi = function (k, label, st, sub) { return '<div class="or-prg-i' + (st ? " " + st : "") + '"><b>' + (st === "ok" ? "✓" : k) + "</b><span>" + label + "</span><em>" + sub + "</em></div>"; };
@@ -109,15 +110,25 @@
   }
   function bindUp(root, pays, reload) {
     if (A.posterBox && root.querySelector("[data-pst]")) A.posterBox(root); // 🖼 领奖那一步的宣传海报
+    var busyMap = {};
+    var vidMime = function (f) {
+      var t = String((f && f.type) || "").split(";")[0].trim().toLowerCase();
+      if (/^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/.test(t)) return t;
+      var nm = String((f && f.name) || "").toLowerCase();
+      if (/\.mov$/.test(nm)) return "video/quicktime";
+      if (/\.webm$/.test(nm)) return "video/webm";
+      if (/\.m4v$/.test(nm)) return "video/x-m4v";
+      if (/\.3gp$/.test(nm)) return "video/3gpp";
+      return "video/mp4";
+    };
     Array.prototype.forEach.call(root.querySelectorAll(".wkb-upf"), function (fi) {
       var idx = fi.getAttribute("data-i"), x = pays[Number(idx)];
       var say = function (t, bad) { var el = root.querySelector('.wkb-ups[data-i="' + idx + '"]'); if (el) { el.textContent = t; el.className = "wkb-ups" + (bad ? " bad" : bad === 0 ? " tip" : ""); } };
       var HELP2 = "在 DeBox 群里说一声自己中奖了、朋友圈发我们的海报，团队看到会手动通过。";
       var nf = root.querySelector('.or-say-nf[data-i="' + idx + '"]');
       var nfHide = function () { if (nf) { nf.hidden = true; nf.innerHTML = ""; } };
-      var busy = false; // 这一行正在上传：别把正在传的当成「没交上去」
       var nfShow = function () {
-        if (!nf || !document.contains(nf) || busy) return;
+        if (!nf || !document.contains(nf) || busyMap[idx]) return;
         if (x && x.say && x.say.has) { nf.innerHTML = "<b>这次没选到新图片</b><p>之前交的凭证还在，不用再传。</p>"; nf.hidden = false; return; } // 已经交过：多半是自己退出了相册
         say(""); nf.innerHTML = nfHtml(); nf.hidden = false;
         var b = nf.querySelector(".or-say-cp"), lk = nf.querySelector(".or-say-lk"), url = location.origin + "/#/weekly/claim"; // 现成的领奖深链：打开就滚到「🎁 中奖了在这里领奖」
@@ -127,22 +138,23 @@
           (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(url) : Promise.reject(0)).then(ok, hand);
         };
       };
-      fi.onclick = function (e) { if (busy) { e.preventDefault(); return; } nfHide(); say("选好以后回到这一页，这里会显示上传进度。如果选完回来这里一直没变化，是这个钱包 App 没把图片交给网页。不用反复试：" + HELP2, 0); upPend = { t: Date.now(), fi: fi, show: nfShow }; };
+      fi.onclick = function (e) { if (busyMap[idx]) { e.preventDefault(); return; } nfHide(); say("选好以后回到这一页，这里会显示上传进度。如果选完回来这里一直没变化，是这个钱包 App 没把图片交给网页。不用反复试：" + HELP2, 0); upPend = { t: Date.now(), fi: fi, show: nfShow }; };
       fi.onchange = function () {
         if (upPend && upPend.fi === fi) { clearTimeout(upPend.k); upPend = null; }
         nfHide();
         var files = [].slice.call(fi.files || []);
-        var isImg = function (f) { return /^image\//.test(f.type) || (!f.type && /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name || "")); };
-        var isVid = function (f) { return /^video\//.test(f.type) || (!f.type && /\.(mp4|mov|m4v|webm|3gp)$/i.test(f.name || "")); };
+        var isRaw = function (f) { var t = String(f.type || "").toLowerCase(); return !t || t === "application/octet-stream"; };
+        var isImg = function (f) { return /^image\//.test(f.type) || (isRaw(f) && /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(f.name || "")); };
+        var isVid = function (f) { return /^video\//.test(f.type) || (isRaw(f) && /\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(f.name || "")); };
         var imgs = files.filter(isImg).slice(0, 3), vid = files.filter(isVid)[0];
-        if (!imgs.length && !vid) imgs = files.filter(function (f) { return !f.type; }).slice(0, 3);
-        var done = function () { busy = false; try { fi.value = ""; } catch (e) { /* 清不掉也不要紧 */ } };
+        if (!imgs.length && !vid) imgs = files.filter(isRaw).slice(0, 3);
+        var done = function () { busyMap[idx] = false; try { fi.value = ""; } catch (e) { /* 清不掉也不要紧 */ } };
         if (!x) { done(); return; }
         if (!imgs.length && !vid) { done(); return say(files.length ? "选的不是图片或视频，请再选一次" : "没选到图片或视频，请再选一次；还不行就" + HELP2, true); }
         if (vid && vid.size > 20 * 1024 * 1024) { done(); return say("这段视频有 " + Math.round(vid.size / 1048576) + "MB，太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图", true); }
         var jsonOf = function (r) { return r.json().catch(function () { return { error: "服务器没回正常的数据，请过几秒再试" }; }); };
         var within = function (p, ms, msg) { return new Promise(function (ok, bad) { var t = setTimeout(function () { bad(new Error(msg)); }, ms); p.then(function (v) { clearTimeout(t); ok(v); }, function (e) { clearTimeout(t); bad(e); }); }); };
-        var step = Promise.resolve(), lastSt = "", sent = 0; busy = true;
+        var step = Promise.resolve(), lastSt = "", sent = 0; busyMap[idx] = true;
         // 一张一张接住（2026-11-30，和 oracle.js 一样）：有一张读不出来别的照常交；一张都读不出来、又选了视频，就只传视频；都没有才报错
         if (imgs.length) step = step.then(function () { say("收到 " + imgs.length + " 张截图，正在处理…"); return within(Promise.all(imgs.map(function (f) { return wkShrink(f).then(null, function (e) { return { e: e }; }); })), 30000, "图片处理不动（可能太大了），请换成手机截图再试"); })
           .then(function (rs) {
@@ -153,7 +165,7 @@
           })
           .then(function (j) { if (!j) return; if (j.error) throw new Error(j.error); lastSt = j.st; });
         if (vid) step = step.then(function () { return sent ? new Promise(function (ok) { setTimeout(ok, 9000); say("截图已交，马上接着上传视频，请别关页面…"); }) : null; })
-          .then(function () { say("正在上传视频（" + Math.max(1, Math.round(vid.size / 1048576)) + "MB），网慢要等一会儿，请别关页面…"); return within(fetch("/api/oracle-proof?video=1&id=" + encodeURIComponent(x.id) + "&a=" + x.a, { method: "POST", headers: { "content-type": vid.type || "video/mp4" }, body: vid }).then(jsonOf), 240000, "视频传了 4 分钟还没传完，网络太慢。请改传截图"); })
+          .then(function () { say("正在上传视频（" + Math.max(1, Math.round(vid.size / 1048576)) + "MB），网慢要等一会儿，请别关页面…"); return within(fetch("/api/oracle-proof?video=1&id=" + encodeURIComponent(x.id) + "&a=" + x.a, { method: "POST", headers: { "content-type": vidMime(vid) }, body: vid }).then(jsonOf), 240000, "视频传了 4 分钟还没传完，网络太慢。请改传截图"); })
           .then(function (j) { if (j.error) throw new Error(j.error); lastSt = j.st; });
         step.then(function () { done(); say(lastSt === "ready" ? "✅ 交上去了，已自动通过，机器人几分钟内发奖" : lastSt === "wait" ? "✅ 交上去了。销毁 1 枚创世名以后，机器人自动发奖" : "✅ 交上去了，等团队看一眼（一般当天）"); if (reload) setTimeout(reload, 1500); },
           function (e) { done(); say("没交上：" + ((e && e.message) || "网络不好，请再试一次") + "。再试一次；还不行就" + HELP2, true); });

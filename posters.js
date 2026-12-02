@@ -52,20 +52,34 @@
     A.app.innerHTML = '<section class="card vdg">' + NAV + '<div class="card-head"><h2>🖼 宣传海报</h2><a href="#/posters">看客户看到的 →</a></div>' +
       '<p class="muted">传上去以后，中奖的人在<b>预言家、周榜的领奖第二步</b>就能看到这些海报：点开保存，发到 DeBox 群，截图回来上传。排在前面的先看到。最多 12 张，每张最大 3MB（太大的会自动压一下）。</p>' +
       '<div class="vdg-form"><input type="text" id="pst-t" maxlength="20" placeholder="标题（可以不写），例如：OTC 0 滑点">' +
-      '<input type="file" id="pst-f" accept="image/*" multiple hidden><button type="button" class="ghost" id="pst-pick">🖼 选海报（可以一次选几张）</button><div class="pst-pre" id="pst-pre"></div>' +
+      '<div class="up-row"><label class="ghost up-lb" id="pst-pick"><input type="file" id="pst-f" class="up-ov" accept="image/*"><span>🖼 选海报（可逐张添加）</span></label><label class="up-alt-btn"><input type="file" id="pst-f2" class="up-ov"><span>备用相册/文件通道</span></label></div><div class="pst-pre" id="pst-pre"></div>' +
       '<button type="button" class="nm-go" id="pst-up">上传</button><p class="muted" id="pst-st"></p></div></section>' +
       '<section class="card vdg"><h2>已有的海报</h2><div id="pst-adm"><p class="muted">读取中…</p></div></section>';
-    var fi = document.getElementById("pst-f"), st = document.getElementById("pst-st"), pre = document.getElementById("pst-pre"), busy = false;
+    var fi = document.getElementById("pst-f"), fi2 = document.getElementById("pst-f2"), st = document.getElementById("pst-st"), pre = document.getElementById("pst-pre"), busy = false, queue = [];
     function say(t, bad) { st.textContent = t; st.className = bad ? "nm-bad" : "muted"; }
-    function picked() { return Array.prototype.slice.call(fi.files || []).filter(function (f) { return /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || ""); }); }
-    document.getElementById("pst-pick").onclick = function () { fi.click(); };
-    fi.onchange = function () {
-      var fs = picked(); say("");
-      pre.innerHTML = fs.map(function (f) { return '<span class="muted">' + esc(f.name) + "（" + kb(f.size) + "）</span>"; }).join("");
-    };
+    function isImg(f) {
+      var t = String((f && f.type) || "").toLowerCase(), nm = String((f && f.name) || "");
+      if (/^image\//.test(t)) return true;
+      if (/^video\//.test(t) || /\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(nm)) return false;
+      return !t || t === "application/octet-stream" || /\.(jpe?g|png|webp|heic|heif)$/i.test(nm);
+    }
+    function drawQueue() {
+      pre.innerHTML = queue.map(function (f, i) { return '<span class="pst-chip">' + esc(f.name || ("海报 " + (i + 1))) + "（" + kb(f.size) + '）<button type="button" data-qrm="' + i + '" aria-label="移除">✕</button></span>'; }).join("");
+      pre.querySelectorAll("[data-qrm]").forEach(function (b) { b.onclick = function () { queue.splice(Number(b.getAttribute("data-qrm")), 1); drawQueue(); }; });
+    }
+    function addPicked(inp) {
+      var list = Array.prototype.slice.call(inp.files || []), ok = list.filter(isImg);
+      try { inp.value = ""; } catch (e) {}
+      if (!ok.length) { if (list.length) say("选的不是图片，请选 JPG / PNG 海报", true); return; }
+      var room = 12 - queue.length;
+      if (room <= 0) return say("一次最多待传 12 张海报", true);
+      queue = queue.concat(ok.slice(0, room)); say(""); drawQueue();
+    }
+    fi.onchange = function () { addPicked(fi); };
+    if (fi2) fi2.onchange = function () { addPicked(fi2); };
     document.getElementById("pst-up").onclick = function () {
       if (busy) return;
-      var fs = picked(), title = document.getElementById("pst-t").value.trim();
+      var fs = queue.slice(), title = document.getElementById("pst-t").value.trim();
       if (!fs.length) return say("请先选海报", true);
       busy = true;
       var i = 0, okN = 0;
@@ -81,7 +95,7 @@
       }
       Promise.resolve().then(next).then(function () {
         busy = false; say("✅ 传好了 " + okN + " 张，领奖页已经能看到（最多晚 1 分钟）。");
-        document.getElementById("pst-t").value = ""; fi.value = ""; pre.innerHTML = ""; load();
+        document.getElementById("pst-t").value = ""; queue = []; drawQueue(); load();
       }, function (e) {
         busy = false;
         if (/口令/.test(e.message)) { try { localStorage.removeItem("fbKey"); } catch (x) { /* 忽略 */ } return login(id, "口令失效或不对，请重新输入"); }

@@ -7746,7 +7746,8 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   transition: transform 130ms var(--adp-ease), border-color 160ms var(--adp-ease);
 }
 .adp-up-hit:active { transform: scale(0.985); }
-.adp-fi-ov {
+.adp-fi-ov,
+.up-ov {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -7759,6 +7760,75 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   padding: 0;
   border: 0;
 }
+.up-lb,
+.fb-pick,
+.fb-rimpick,
+.or-say .or-say-up,
+.wkb-upl .wkb-upb {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+label.fb-pick {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 48px;
+  text-align: center;
+}
+label.ghost.up-lb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--purple-ink);
+  border: 1px solid var(--gold);
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.up-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.up-alt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 8px;
+}
+.up-alt.left { justify-content: flex-start; }
+.up-alt-btn {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  border: 1px solid #dfd3fd;
+  background: #ffffff;
+  color: #5b21b6;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.fb-up-nf { margin-top: 8px; text-align: left; }
+.pst-pre { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.pst-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: #f3ecff; color: #4c1d95; font-size: 12.5px; }
+.pst-chip button { border: 0; background: transparent; color: #7c3aed; font-weight: 800; cursor: pointer; padding: 0 2px; font-size: 13px; }
 .adp-up-alt { display: flex; align-items: center; justify-content: flex-start; padding: 0 2px; }
 .adp-up-alt-btn {
   position: relative;

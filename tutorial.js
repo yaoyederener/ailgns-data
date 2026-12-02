@@ -367,40 +367,59 @@
       '<p class="muted">传上去客户马上就能在「视频教程」里看到。视频最大 200MB，用手机录屏的 mp4 / mov 就行。</p>' +
       '<div class="vdg-form"><input type="text" id="vdg-t" maxlength="40" placeholder="标题，例如：怎么买 AiLGNS">' +
       '<div class="vdc-pick" id="vdg-c" data-c="otc"><span class="muted">这是哪一类：</span><button type="button" class="on" data-c="otc">🏪 本站操作</button><button type="button" data-c="off">🌀 官网操作</button></div>' +
-      '<input type="file" id="vdg-f" accept="video/*" hidden><button type="button" class="ghost" id="vdg-pick">🎬 选视频</button><div class="muted" id="vdg-fn">还没选视频</div>' +
+      '<div class="up-row"><label class="ghost up-lb" id="vdg-pick"><input type="file" id="vdg-f" class="up-ov" accept="video/*"><span>🎬 选视频</span></label><label class="up-alt-btn"><input type="file" id="vdg-f2" class="up-ov"><span>点不动？用备用文件通道</span></label></div><div class="muted" id="vdg-fn">还没选视频</div>' +
       '<button type="button" class="nm-go" id="vdg-up">上传</button><p class="muted" id="vdg-st"></p></div></section>' +
       '<section class="card vdg"><h2>已有的教程</h2><div id="vdg-adm"><p class="muted">读取中…</p></div></section>';
-    var fi = document.getElementById("vdg-f"), st = document.getElementById("vdg-st"), busy = false;
+    var fi = document.getElementById("vdg-f"), fi2 = document.getElementById("vdg-f2"), st = document.getElementById("vdg-st"), busy = false, pickedVid = null;
     function say(t, bad) { st.textContent = t; st.className = bad ? "nm-bad" : "muted"; }
-    document.getElementById("vdg-pick").onclick = function () { fi.click(); };
+    function isVid(f) {
+      var t = String((f && f.type) || "").toLowerCase(), nm = String((f && f.name) || "");
+      if (/^video\//.test(t)) return true;
+      if (/^image\//.test(t) || /\.(jpe?g|png|webp|gif|bmp|heic|heif)$/i.test(nm)) return false;
+      return !t || t === "application/octet-stream" || /\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(nm);
+    }
+    function vidMime(f) {
+      var t = String((f && f.type) || "").split(";")[0].trim().toLowerCase();
+      if (/^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/.test(t)) return t;
+      var nm = String((f && f.name) || "").toLowerCase();
+      if (/\.mov$/.test(nm)) return "video/quicktime";
+      if (/\.webm$/.test(nm)) return "video/webm";
+      if (/\.m4v$/.test(nm)) return "video/x-m4v";
+      if (/\.3gp$/.test(nm)) return "video/3gpp";
+      return "video/mp4";
+    }
     var cb = document.getElementById("vdg-c");
     Array.prototype.forEach.call(cb.querySelectorAll("button"), function (b) { b.onclick = function () { cb.setAttribute("data-c", b.getAttribute("data-c")); Array.prototype.forEach.call(cb.querySelectorAll("button"), function (o) { o.className = o === b ? "on" : ""; }); }; });
-    fi.onchange = function () {
-      var f = fi.files && fi.files[0], fn = document.getElementById("vdg-fn");
-      fn.textContent = f ? f.name + "（" + mb(f.size) + "）" : "还没选视频";
+    function onPick(inp) {
+      var f = inp.files && inp.files[0], fn = document.getElementById("vdg-fn");
       if (!f) return;
+      pickedVid = f;
+      fn.textContent = (f.name || "视频") + "（" + mb(f.size) + "）";
       fastStart(f).then(function (r) { // 选完就先看一眼：太大的提醒一句（不拦）
-        if (fi.files[0] !== f || !heavy(f.size, r.secs)) return;
-        fn.textContent = f.name + "（" + mb(f.size) + "，" + Math.round(r.secs) + " 秒）。⚠️ 这个视频偏大，客户打开会慢。能重录的话，录屏清晰度选 720p；不方便就照传，也能看。";
+        if (pickedVid !== f || !heavy(f.size, r.secs)) return;
+        fn.textContent = (f.name || "视频") + "（" + mb(f.size) + "，" + Math.round(r.secs) + " 秒）。⚠️ 这个视频偏大，客户打开会慢。能重录的话，录屏清晰度选 720p；不方便就照传，也能看。";
       });
-    };
+    }
+    fi.onchange = function () { onPick(fi); };
+    if (fi2) fi2.onchange = function () { onPick(fi2); };
     document.getElementById("vdg-up").onclick = function () {
       if (busy) return;
-      var f = fi.files && fi.files[0], title = document.getElementById("vdg-t").value.trim();
+      var f = pickedVid, title = document.getElementById("vdg-t").value.trim();
       if (!title) return say("请先写标题", true);
       if (!f) return say("请先选视频", true);
-      if (!/^video\//.test(f.type || "")) return say("这个文件不是视频，请选手机里的录屏 / 视频", true);
+      if (!isVid(f)) return say("这个文件不是视频，请选手机里的录屏 / 视频", true);
+      var mime = vidMime(f);
       busy = true; say("准备上传…");
       fastStart(f).then(function (fsr) {
         f = fsr.blob; // 目录挪到了前面的版本（没法挪就是原文件）；大小不变
-        return api({ action: "new", title: title, size: f.size, type: f.type, cat: cb.getAttribute("data-c") });
+        return api({ action: "new", title: title, size: f.size, type: mime, cat: cb.getAttribute("data-c") });
       }).then(function (j) {
         if (j.error) throw new Error(j.error);
         var i = 0, n = j.n, tries = 0;
         function next() {
           if (i >= n) return null;
           say("正在上传 " + Math.round(i / n * 100) + "%，请别关页面…");
-          return fetch("/api/tutorial?up=1&id=" + encodeURIComponent(j.id) + "&i=" + i, { method: "POST", headers: { "content-type": f.type, "x-key": key() }, body: f.slice(i * PART, Math.min(f.size, (i + 1) * PART)) })
+          return fetch("/api/tutorial?up=1&id=" + encodeURIComponent(j.id) + "&i=" + i, { method: "POST", headers: { "content-type": mime, "x-key": key() }, body: f.slice(i * PART, Math.min(f.size, (i + 1) * PART)) })
             .then(function (r) { return r.json(); }, function () { return { error: "网络断了", retry: 1 }; })
             .then(function (r) {
               if (r.error) { if (r.retry && tries++ < 3) return next(); throw new Error(r.error); }
@@ -410,7 +429,7 @@
         return next();
       }).then(function () {
         busy = false; say("✅ 传好了，客户已经能看到。");
-        document.getElementById("vdg-t").value = ""; fi.value = ""; document.getElementById("vdg-fn").textContent = "还没选视频";
+        document.getElementById("vdg-t").value = ""; pickedVid = null; try { fi.value = ""; } catch (e) {} try { if (fi2) fi2.value = ""; } catch (e) {} document.getElementById("vdg-fn").textContent = "还没选视频";
         load();
       }, function (e) {
         busy = false;
