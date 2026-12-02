@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: AiLGNS 工程治理规范（AGENTS.md）
+    url: https://github.com/yaoyederener/ailgns-data/blob/main/AGENTS.md
+    about: 提交需求或架构方案前请查阅风险分级与验收标准

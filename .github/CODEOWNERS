@@ -1,0 +1,31 @@
+# AiLGNS Mandatory Code Ownership & Approval Gate
+# Every Pull Request into main requires @yaoyederener review and merge approval.
+# When GitHub Branch Rulesets enforce "Require review from Code Owners",
+# no AI agent or bot account can bypass CEO approval.
+
+# Default: CEO owns all paths during initial autonomous rollout
+* @yaoyederener
+
+# Tier-3 Frozen High-Privilege Zones (Permanent CEO-Only Ownership)
+/contracts/ @yaoyederener
+/hk/ @yaoyederener
+/_headers @yaoyederener
+/_routes.json @yaoyederener
+/.github/ @yaoyederener
+/.ai/ @yaoyederener
+/AGENTS.md @yaoyederener
+/CLAUDE.md @yaoyederener
+/tools/build.py @yaoyederener
+/tools/policy_guard.py @yaoyederener
+/tools/games_guard.py @yaoyederener
+/lib/addresses.js @yaoyederener
+/lib/evmsig.js @yaoyederener
+/lib/flagged.js @yaoyederener
+/lib/stolen.js @yaoyederener
+/functions/api/airdrop* @yaoyederener
+/functions/api/bonus* @yaoyederener
+/functions/api/oracle* @yaoyederener
+/functions/api/debox* @yaoyederener
+/functions/api/feedback* @yaoyederener
+/functions/api/notify-owner* @yaoyederener
+/functions/api/admin* @yaoyederener

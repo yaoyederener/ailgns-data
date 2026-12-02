@@ -1,0 +1,42 @@
+name: "🐛 线上故障 / Bug 修复（Bug）"
+description: "记录客户反馈、工单报错或自动化巡检发现的故障"
+title: "[Bug] "
+labels: ["status:proposed", "agent:auto"]
+body:
+  - type: dropdown
+    id: priority
+    attributes:
+      label: 优先级
+      options:
+        - "priority:P0 — 线上核心功能不可用 / 客户报错暴涨"
+        - "priority:P1 — 影响重要流程（如钱包上传、交易显示）"
+        - "priority:P2 — 轻微样式或文案瑕疵"
+    validations:
+      required: true
+  - type: dropdown
+    id: risk
+    attributes:
+      label: 风险分级
+      options:
+        - "risk:L1 — 前端显示/交互 Bug"
+        - "risk:L2 — API/业务逻辑 Bug"
+        - "risk:L3 — 安全/鉴权/合约/资金相关（禁止自动修改，仅分析诊断）"
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 复现路径与现象
+      placeholder: |
+        页面路由：例如 https://ailgns.dev/#/airdrop
+        设备与钱包：例如 华为鸿蒙 / iPhone iOS 26 / TokenPocket / OKX 钱包
+        实际现象：
+        期望行为：
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 报错日志 / 脱敏截图说明
+      description: 严禁粘贴任何私钥、助记词、Cookie 或后台口令！
+      placeholder: 贴入脱敏后的控制台报错、/api/err 摘要或截图描述。

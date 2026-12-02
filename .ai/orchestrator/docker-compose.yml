@@ -1,0 +1,96 @@
+# AiLGNS Isolated Multi-AI Orchestrator Stack (Dev VPS ONLY!)
+# CRITICAL SECURITY RULE:
+#   NEVER deploy this stack on the Hong Kong production server (ailgnsotc.cc)!
+#   NEVER place wallet private keys, HK SSH keys, Cloudflare prod tokens, or fbKey in .env!
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ailgns_orch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-ailgns_orch}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ailgns_orch}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - orch_internal
+
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ailgns_orch}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-ailgns_orch}
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY in .env}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      STORE_MODEL_IN_DB: "True"
+    volumes:
+      - ./litellm_config.yaml:/app/config.yaml:ro
+    ports:
+      # Bind localhost ONLY — expose via reverse proxy + Cloudflare Access Zero-Trust
+      - "127.0.0.1:4000:4000"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - orch_internal
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:stable
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      litellm:
+        condition: service_started
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: ${POSTGRES_DB:-ailgns_orch}
+      DB_POSTGRESDB_USER: ${POSTGRES_USER:-ailgns_orch}
+      DB_POSTGRESDB_PASSWORD: ${POSTGRES_PASSWORD}
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY in .env}
+      N8N_HOST: ${N8N_HOST:-localhost}
+      N8N_PROTOCOL: https
+      WEBHOOK_URL: ${N8N_WEBHOOK_URL:-https://localhost/}
+      GENERIC_TIMEZONE: America/Vancouver
+      TZ: America/Vancouver
+      # Operational Hard Limits (referenced by WF-01..WF-05)
+      AILGNS_AI_PAUSED: ${AI_TEAM_PAUSED:-false}
+      AILGNS_DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-25}
+      AILGNS_MONTHLY_BUDGET_USD: ${MONTHLY_BUDGET_USD:-500}
+      AILGNS_MAX_RETRIES: ${MAX_RETRIES:-3}
+      AILGNS_MAX_CONCURRENT: ${MAX_CONCURRENT_TASKS:-2}
+      AILGNS_LITELLM_URL: http://litellm:4000
+      TELEGRAM_CEO_BOT_TOKEN: ${TELEGRAM_CEO_BOT_TOKEN:-}
+      TELEGRAM_CEO_CHAT_ID: ${TELEGRAM_CEO_CHAT_ID:-}
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./prompts:/opt/ailgns/prompts:ro
+    ports:
+      # Bind localhost ONLY — expose behind Caddy/Nginx + Cloudflare Access
+      - "127.0.0.1:5678:5678"
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - orch_internal
+
+volumes:
+  pg_data:
+  n8n_data:
+
+networks:
+  orch_internal:
+    driver: bridge

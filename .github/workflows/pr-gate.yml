@@ -1,0 +1,194 @@
+name: PR 合并前强门禁（Pre-Merge Gate）
+# 所有合并到 main 的 Pull Request 必须通过本流水线（最小权限、零生产密钥）：
+#   1. static-and-policy：打包产物一致性 + CSP/账本/安卓上传16处检查 + policy_guard.py 路径/预算/四语/密钥红线检查
+#   2. browser-e2e：涉及前端/接口/样式改动时，启动本地带 _headers CSP 服务 + 无头 Chrome 桌面/手机双端 28 路由全链路实测
+#   3. contract-tests：涉及 contracts/** 时，自动跑 py-evm 合约单元测试
+#   4. preview-comment：在 PR 中写入预览链接与门禁状态摘要，供 CEO 一键审阅合并
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: pr-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  static-and-policy:
+    name: Static, Build & Policy Guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    outputs:
+      run_e2e: ${{ steps.scope.outputs.run_e2e }}
+      run_contracts: ${{ steps.scope.outputs.run_contracts }}
+      risk: ${{ steps.scope.outputs.risk }}
+    steps:
+      - name: 检出 PR 代码（含基准提交历史用于 diff 护栏）
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 设置 Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 识别风险等级与变更范围
+        id: scope
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          labels = json.loads(os.environ.get("PR_LABELS", "[]"))
+          base = "origin/" + os.environ.get("BASE_REF", "main")
+          risk = "L2"  # 未标明风险等级默认按 L2 严格审查
+          for r in ("L3", "L2", "L1", "L0"):
+              if f"risk:{r}" in labels:
+                  risk = r
+                  break
+
+          diff = subprocess.check_output(
+              ["git", "diff", "--name-only", f"{base}...HEAD"], text=True
+          ).splitlines()
+
+          run_e2e = any(
+              p.endswith((".js", ".css", ".html"))
+              and not p.startswith(("docs/", ".ai/", "contracts/", "hk/"))
+              for p in diff
+          )
+          run_contracts = any(p.startswith("contracts/") for p in diff)
+
+          out = os.environ["GITHUB_OUTPUT"]
+          with open(out, "a", encoding="utf-8") as f:
+              f.write(f"risk={risk}\n")
+              f.write(f"run_e2e={'true' if run_e2e else 'false'}\n")
+              f.write(f"run_contracts={'true' if run_contracts else 'false'}\n")
+          print(f"Detected risk={risk}, changed_files={len(diff)}, run_e2e={run_e2e}, run_contracts={run_contracts}")
+          PY
+
+      - name: 运行策略与密钥护栏（tools/policy_guard.py）
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          BASE_REF: ${{ github.base_ref }}
+          RISK: ${{ steps.scope.outputs.risk }}
+        run: |
+          EXTRA=""
+          echo "$PR_LABELS" | grep -q '"skip:i18n-sync"' && EXTRA="$EXTRA --skip-i18n"
+          echo "$PR_LABELS" | grep -q '"rfc:approved"' && EXTRA="$EXTRA --rfc-approved"
+          python3 tools/policy_guard.py --base "origin/${BASE_REF}" --risk "${RISK}" $EXTRA
+
+      - name: 验证打包自检与产物一致性（tools/build.py）
+        if: steps.scope.outputs.run_e2e == 'true'
+        run: |
+          python3 tools/build.py
+          if ! git diff --quiet -- dist/ index.html _routes.json; then
+            echo "::error title=打包产物未同步::检测到修改了源码但未重新运行 python3 tools/build.py 提交最新 dist/ 或 index.html。"
+            git status --short -- dist/ index.html _routes.json
+            exit 1
+          fi
+          echo "✅ dist/、index.html、_routes.json 与最新 build.py 产物 100% 一致"
+
+  browser-e2e:
+    name: Headless Browser E2E (Desktop + Mobile)
+    needs: static-and-policy
+    if: needs.static-and-policy.outputs.run_e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装 Playwright 与 Chrome
+        run: |
+          pip install --quiet playwright==1.49.1
+          python3 -m playwright install --with-deps chrome
+
+      - name: 运行双端真实浏览器全链路门禁（桌面 1280x900 + 手机 390x844）
+        run: python3 tools/prepush_check.py --skip-build
+
+  contract-tests:
+    name: Smart Contract Unit Tests (py-evm)
+    needs: static-and-policy
+    if: needs.static-and-policy.outputs.run_contracts == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装测试依赖并运行合约测试
+        run: |
+          pip install --quiet pytest eth-tester py-evm web3
+          pytest contracts/test/test_escrow.py
+
+  preview-comment:
+    name: Post Preview & Gate Summary
+    needs: [static-and-policy, browser-e2e, contract-tests]
+    if: always() && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: 更新 PR 预览站与门禁摘要卡片
+        uses: actions/github-script@v7
+        env:
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          RISK: ${{ needs.static-and-policy.outputs.risk }}
+          ST_STATIC: ${{ needs.static-and-policy.result }}
+          ST_E2E: ${{ needs.browser-e2e.result }}
+          ST_CONTRACT: ${{ needs.contract-tests.result }}
+          PAUSED: ${{ vars.AI_TEAM_PAUSED }}
+        with:
+          script: |
+            const ref = process.env.HEAD_REF || "";
+            const slug = ref.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 28);
+            const previewUrl = `https://${slug}.ailgns-data.pages.dev/`;
+            const icon = (r) => r === "success" ? "✅ 通过" : r === "skipped" ? "⏭️ 无需运行" : r === "cancelled" ? "⚪ 已取消" : "❌ 未通过";
+            const marker = "<!-- ailgns-pr-gate-summary -->";
+            const pauseBanner = process.env.PAUSED === "true" ? "\n> ⚠️ **全局熔断开关 `AI_TEAM_PAUSED=true` 已开启**，当前处于暂停状态。\n" : "";
+            const body = `${marker}
+            ### 🛡️ AiLGNS PR 合并前门禁报告
+            ${pauseBanner}
+            | 检查项 | 状态 |
+            | :--- | :--- |
+            | 风险分级 | \`risk:${process.env.RISK || "L2"}\` |
+            | 静态构建 / 路径护栏 / 密钥扫描 | ${icon(process.env.ST_STATIC)} |
+            | 桌面 + 手机双端真浏览器 E2E | ${icon(process.env.ST_E2E)} |
+            | 智能合约单元测试（py-evm） | ${icon(process.env.ST_CONTRACT)} |
+
+            - **Cloudflare Pages 预览站**：${previewUrl}（部署完成约 60 秒后可打开）
+            - **合并要求**：本仓库受 \`CODEOWNERS\` 保护，所有检查全绿且跨家族独立 AI Reviewer 通过后，仍须 **CEO（@yaoyederener）亲自批准并合并**。`;
+
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.rest.issues.listComments({ owner, repo, issue_number, per_page: 50 });
+            const existing = comments.data.find((c) => c.body && c.body.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

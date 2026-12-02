@@ -1,0 +1,61 @@
+name: "✨ 新功能 / 优化任务（Feature）"
+description: "标准开发任务单：由 CEO 打上 ceo:approved 标签后，AI 团队才可自动接单执行"
+title: "[Feat] "
+labels: ["status:proposed", "agent:auto"]
+body:
+  - type: dropdown
+    id: risk
+    attributes:
+      label: 风险分级（Risk Tier）
+      description: 决定允许修改的文件路径、预算上限与测试矩阵（不明确按 L2 从严处理）
+      options:
+        - "risk:L0 — 文档 / 四语翻译 / SEO / 免审小游戏"
+        - "risk:L1 — 前端 UI / 交互优化 / 引导页 / 宣传素材"
+        - "risk:L2 — 后端 API / 核心业务页面 / KV 逻辑"
+        - "risk:L3 — 智能合约 / 资金流 / 香港节点 / 安全头（仅草案，必须 RFC + CEO 亲手执行）"
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: 指定主开发 Agent
+      options:
+        - "agent:auto（由 n8n 按任务特征自动路由）"
+        - "agent:claude（核心逻辑 / 后端 / 复杂重构）"
+        - "agent:antigravity（UI/UX / 视觉 / 真机浏览器 QA / 架构）"
+        - "agent:deepseek（四语批量翻译 / GEO/SEO / 初筛）"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: 业务目标与背景
+      placeholder: 清晰说明要解决什么问题、面向哪类用户、预期效果。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 验收标准（Definition of Done）
+      description: AI 开发与跨家族独立 Reviewer 将逐条核对以下标准
+      placeholder: |
+        - [ ] 桌面端 1280×900 与手机端 390×844 布局无错位、0 报错
+        - [ ] 同步更新 AI 客服知识库（lib/chatbot.js / chat.js / lib/updates.js）
+        - [ ] 补齐四语翻译（简体 / 繁體 / English / 한국어）
+        - [ ] 不涉及合约、私钥、香港生产机或资金操作
+    validations:
+      required: true
+  - type: input
+    id: files
+    attributes:
+      label: 预计涉及模块/路径（选填）
+      placeholder: "例如：wallets.js, style.css, i18n/en-frags.json"
+  - type: checkboxes
+    id: guardrails
+    attributes:
+      label: 安全与权限确认
+      options:
+        - label: 本任务不接触任何生产环境密钥、钱包私钥或客户资产
+          required: true
+        - label: 合并到 main 生产环境前必须经过 CEO 亲自审查批准
+          required: true

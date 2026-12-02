@@ -6,3 +6,6 @@ i18n/_ko_in/
 i18n/_ko_out/
 
 /tools/__pycache__/
+**/__pycache__/
+.env
+.ai/orchestrator/.env
