@@ -253,8 +253,9 @@
             '</div>' +
             '<div class="adp-mob-art" aria-hidden="true"><img src="images/airdrop-hero-m.webp?v=1" alt="" decoding="async"></div>' +
           '</div>' +
-          '<p class="adp-lead">仅限 DeBox <b id="adp-m-age-inline">注册满 10 天以上老号</b>，不限点赞和观看。发 1 条带短网址 <b>https://ailgns.dev/</b> 的宣传动态，截屏上传由 <b>AI 自动核对</b>，通过几秒链上直发你的钱包。</p>' +
+          '<p class="adp-lead">仅限<b>持有并绑定 .ailgns（或 .lgns）主域名</b>的钱包 + DeBox <b id="adp-m-age-inline">注册满 10 天以上老号</b>（每个域名终身限领 1 次）。发 1 条带短网址 <b>https://ailgns.dev/</b> 的宣传动态，截屏上传由 <b>AI 自动核对</b>，通过几秒链上直发你的钱包。</p>' +
           '<div class="adp-perks">' +
+            '<span class="adp-perk">' + IC.check + '<b>持域名并绑定主名字</b></span>' +
             '<span class="adp-perk">' + IC.check + '<b id="adp-m-age">注册＞10天老号</b></span>' +
             '<span class="adp-perk">' + IC.spark + '<b>AI 几秒直发</b></span>' +
             '<span class="adp-perk">' + IC.shield + '<b>0 Gas 免费签名</b></span>' +
@@ -366,7 +367,8 @@
               '<div class="adp-wbox" id="adp-wbox">未连接收币钱包</div>' +
               '<button type="button" class="adp-wbtn" id="adp-conn">' + IC.wallet + '<span>连接钱包</span></button>' +
             '</div>' +
-            '<div class="adp-wtip">' + IC.alert + '<span>请连 <b>OKX / TP / 小狐狸</b> 等 Anubis 链收币钱包，<b>不要填 DeBox 内置钱包</b></span></div>' +
+            '<div class="adp-dom-st" id="adp-dom-st" hidden></div>' +
+            '<div class="adp-wtip">' + IC.alert + '<span>请连接<b>持有并绑定 .ailgns 域名</b>的钱包（支持 <b>OKX / TP / 小狐狸</b>，<b>每个域名限领 1 次</b>，不要填 DeBox 内置钱包）</span></div>' +
           '</div>' +
 
           /* 表单字段 */
@@ -386,7 +388,7 @@
                 '<span class="adp-up-cnt" id="adp-up-cnt">0 / 2</span>' +
               '</label>' +
               '<div class="adp-up-checks">' +
-                '<span>' + IC.check + '露出「202X年X月加入」老号时间</span>' +
+                '<span>' + IC.check + '露出「EVM 0x...」标识与「202X年X月加入」老号时间（勿遮挡）</span>' +
                 '<span>' + IC.check + '露出刚发的宣传动态（可 1 图全含或分 2 图）</span>' +
               '</div>' +
               '<div class="adp-up-alt">' +
@@ -418,10 +420,11 @@
         '<div id="adp-recent"><p class="muted">读取中…</p></div>' +
         '<details class="adp-rules"><summary><span>活动规则与防刷说明</span>' + IC.chev + '</summary>' +
           '<ul>' +
-            '<li><b>真实老号要求（严卡新号）</b>：DeBox 账号须<b id="adp-rule-age">注册满 20 天以上</b>，新注册小号不予发放；AI 会直接核对 DeBox 个人主页显示的「202X年X月加入」时间。</li>' +
+            '<li><b>持有并绑定域名（防刷硬门槛）</b>：收币钱包必须亲自持有且已「设为主名字」绑定 <b>.ailgns（或 .lgns）未过期域名</b>才能领取；<b>每个域名终身限领 1 次</b>（把域名转给其他钱包也无法重复领）。还没有域名可点 <a href="#/names">前往域名页注册并绑定 →</a></li>' +
+            '<li><b>真实老号要求（严卡新号与改名刷单）</b>：DeBox 账号须<b id="adp-rule-age">注册满 20 天以上</b>，截图必须清晰露出个人主页的<b>「EVM 0x...」账号标识</b>与「202X年X月加入」时间（改昵称无法重复领取）。</li>' +
             '<li><b>发帖即领不限点赞</b>：把上面任意 1 张海报或宣传文案发到 DeBox 动态（含 <b>https://ailgns.dev/</b>），发完立刻截屏上传即可，<b>无需等观看数和点赞数</b>。</li>' +
-            '<li><b>AI 自动秒审秒发</b>：提交后由 AI 视觉自动核对老号加入时间与已发动态截图，通过即刻链上直发 <span data-rew>5 LGNS</span>；如 AI 识别不确定将自动转人工快速复核。</li>' +
-            '<li><b>终身限领 1 次</b>：每个收币钱包、每个 DeBox 账号及每张截图仅限领取 1 次；全站每日上限 <b id="adp-rule-cap">500 人（2,500 LGNS/天）</b>。</li>' +
+            '<li><b>AI 自动秒审秒发</b>：提交后由 AI 视觉自动核对老号加入时间、主页 EVM 标识与已发动态截图，通过即刻链上直发 <span data-rew>5 LGNS</span>；如 AI 识别不确定或触发每小时风控上限将自动转人工快速复核。</li>' +
+            '<li><b>六重终身防重</b>：每个收币钱包、每个绑定域名、每个 DeBox 账号（含 EVM 标识）、每条帖子链接及每张截图终身限领 1 次；全站每日上限 <b id="adp-rule-cap">500 人（2,500 LGNS/天）</b>。</li>' +
             '<li><b>安全透明零套路</b>：提交时仅需 0 Gas 免费签名确认收币钱包归属，<b>绝不转账、绝不授权、绝不索要私钥</b>，每笔发币均可在中文账本公开查验。</li>' +
           '</ul>' +
         '</details>' +
@@ -479,13 +482,50 @@
         wb.innerHTML = '<span class="adp-okdot"></span><span class="adp-wlbl">已连钱包</span><code class="mono adp-waddr" title="' + esc(account) + '">' + esc(shortAddr(account)) + '</code>';
         cb.className = "adp-wbtn is-chg";
         cb.innerHTML = '<span>更换</span>';
+        var ds = el("adp-dom-st");
+        if (ds && (!statusData || !statusData.domainCheck)) {
+          ds.hidden = false;
+          ds.className = "adp-dom-st is-wait";
+          ds.innerHTML = '<span>正在核对链上 .ailgns 域名持有与绑定状态…</span>';
+        }
       } else {
         if (wr) wr.classList.remove("is-ok");
         wb.innerHTML = '<span class="adp-offdot"></span><span>尚未连接 Anubis 收币钱包</span>';
         cb.className = "adp-wbtn";
         cb.innerHTML = IC.wallet + '<span>连接钱包</span>';
+        var ds0 = el("adp-dom-st");
+        if (ds0) { ds0.hidden = true; ds0.innerHTML = ""; }
       }
       paintProgress();
+    }
+
+    function paintDomainStatus() {
+      var ds = el("adp-dom-st");
+      if (!ds) return;
+      if (!account || !statusData || !statusData.domainCheck) {
+        ds.hidden = !account;
+        return;
+      }
+      var dc = statusData.domainCheck;
+      ds.hidden = false;
+      if (dc.ok && dc.domain) {
+        ds.className = "adp-dom-st is-ok";
+        ds.innerHTML = IC.check + '<span>已持有并绑定主域名：<b>' + esc(dc.domain) + '</b>（符合领币资格）</span>';
+      } else if (dc.alreadyClaimed) {
+        ds.className = "adp-dom-st is-bad";
+        ds.innerHTML = IC.alert + '<span>当前域名 <b>' + esc(dc.domain || "") + '</b> 已领取过空投（每个域名终身限领 1 次，换钱包不可重复领）</span>';
+      } else if (dc.ownedButUnset) {
+        ds.className = "adp-dom-st is-warn";
+        ds.innerHTML = IC.alert + '<span>检测到已持有域名，但尚未「设为主名字」</span><a class="adp-dom-go" href="#/names">去设为主名字 →</a>';
+      } else if (dc.pointedOnly) {
+        ds.className = "adp-dom-st is-bad";
+        ds.innerHTML = IC.alert + '<span>主域名 <b>' + esc(dc.domain || "") + '</b> 并非本钱包持有（须亲自持有该域名）</span><a class="adp-dom-go" href="#/names">去域名页 →</a>';
+      } else if (dc.required !== false) {
+        ds.className = "adp-dom-st is-bad";
+        ds.innerHTML = IC.alert + '<span>当前钱包未持有并绑定 .ailgns 域名，暂不可领取</span><a class="adp-dom-go" href="#/names">去注册并绑定域名 →</a>';
+      } else {
+        ds.hidden = true;
+      }
     }
 
     function paintStatus() {
@@ -542,6 +582,7 @@
       if (subBtn && !busy) {
         subBtn.innerHTML = IC.spark + '<span>' + (cfg.autoApprove !== false ? "免费签名 · AI 秒审领 " : "免费签名并提交领取 ") + rew + " LGNS</span>";
       }
+      paintDomainStatus();
 
       // 实时播报条（显示完整昵称 + 优先显示 .ailgns 域名）
       var tk = el("adp-ticker"), tkt = el("adp-ticker-track");
@@ -872,6 +913,9 @@
       var ensure = (eth && account) ? Promise.resolve() : connectWallet();
       ensure.then(function () {
         if (!account || !eth) throw new Error("请先连接你的 Anubis 收币钱包（支持 OKX / TP / 小狐狸等）");
+        if (statusData && statusData.domainCheck && statusData.domainCheck.required && !statusData.domainCheck.ok) {
+          throw new Error(statusData.domainCheck.reason || "收币钱包必须持有并绑定 .ailgns 域名才能领取（每个域名终身限领 1 次）。请先前往「域名」页注册并设为主名字。");
+        }
         var day = bjDay();
         var msg = buildSignMessage(account, deboxId, day);
         say("请在钱包里点「签名」（0 Gas 免费签名，不转账、不授权）…");
@@ -1010,8 +1054,10 @@
                 '<button type="button" class="ghost vdg-del" data-rej="' + esc(c.id) + '">❌ 退回</button>' +
               '</div>' +
               '<div class="adp-chips" data-cid="' + esc(c.id) + '">' +
+                '<button type="button" class="ghost">收币钱包未持有或未绑定 .ailgns 主域名</button>' +
+                '<button type="button" class="ghost">同 DeBox 账号改名重复领取（EVM 已领过）</button>' +
                 '<button type="button" class="ghost">DeBox 注册未满 10 天（新号不发）</button>' +
-                '<button type="button" class="ghost">缺个人主页加入时间截图</button>' +
+                '<button type="button" class="ghost">缺个人主页 EVM 标识或加入时间截图</button>' +
                 '<button type="button" class="ghost">未看到已发布的 DeBox 动态</button>' +
                 '<button type="button" class="ghost">缺海报或短网址 ailgns.dev</button>' +
               '</div>' +
@@ -1028,11 +1074,11 @@
           ? ('申报注册 ' + esc(c.deboxDays) + ' 天 · ' + esc(c.views) + ' 看 / ' + esc(c.likes) + ' 赞 · ' + esc(fmtTime(c.createdAt)))
           : ((c.deboxDays ? ('申报注册 ' + esc(c.deboxDays) + ' 天 · ') : '') + '提交于 ' + esc(fmtTime(c.createdAt)));
         var aiNote = c.aiReview
-          ? '<p class="muted" style="margin:4px 0 0;font-size:12.5px">🤖 AI 核对：' + (c.aiReview.joinDate ? '【' + esc(c.aiReview.joinDate) + '】' : '') + esc(c.aiReview.why || c.aiReview.err || "") + (c.aiReview.note ? "（" + esc(c.aiReview.note) + "）" : "") + '</p>'
+          ? '<p class="muted" style="margin:4px 0 0;font-size:12.5px">🤖 AI 核对：' + (c.aiReview.joinDate ? '【' + esc(c.aiReview.joinDate) + '】' : '') + (c.deboxEvm ? '【EVM ' + esc(c.deboxEvm) + '】' : '') + esc(c.aiReview.why || c.aiReview.err || "") + (c.aiReview.note ? "（" + esc(c.aiReview.note) + "）" : "") + '</p>'
           : "";
         return '<div class="adp-aitem">' +
-          '<div class="adp-atop"><b>DeBox：' + esc(c.deboxId) + '</b><span class="muted">' + topMeta + '</span></div>' +
-          '<div class="adp-ameta">收币钱包：<code class="mono">' + esc(c.wallet) + '</code>' + (c.postUrl ? '<br>帖子链接：<a href="' + esc(/^https?:\/\//i.test(c.postUrl) ? c.postUrl : "https://" + c.postUrl) + '" target="_blank" rel="noopener">' + esc(c.postUrl) + '</a>' : '') + '</div>' +
+          '<div class="adp-atop"><b>DeBox：' + esc(c.deboxId) + (c.domain ? ' · 🌐 ' + esc(c.domain) : '') + '</b><span class="muted">' + topMeta + '</span></div>' +
+          '<div class="adp-ameta">收币钱包：<code class="mono">' + esc(c.wallet) + '</code>' + (c.deboxEvm ? ' · DeBox EVM：<code class="mono">' + esc(c.deboxEvm) + '</code>' : '') + (c.ip ? ' · IP：<code class="mono">' + esc(c.ip) + '</code>' : '') + (c.postUrl ? '<br>帖子链接：<a href="' + esc(/^https?:\/\//i.test(c.postUrl) ? c.postUrl : "https://" + c.postUrl) + '" target="_blank" rel="noopener">' + esc(c.postUrl) + '</a>' : '') + '</div>' +
           aiNote +
           (c.lastError ? '<p class="nm-bad">上次发币报错：' + esc(c.lastError) + '</p>' : '') +
           '<div class="adp-aimgs">' + imgsHtml + '</div>' +
@@ -1104,16 +1150,20 @@
         el("adp-cfg").innerHTML =
           '<label>活动状态<select id="adp-c-on"><option value="1"' + (cfg.enabled ? " selected" : "") + '>🟢 开启中</option><option value="0"' + (!cfg.enabled ? " selected" : "") + '>⏸ 已暂停</option></select></label>' +
           '<label>审核模式<select id="adp-c-ai"><option value="1"' + (cfg.autoApprove !== false ? " selected" : "") + '>🤖 AI 自动秒发</option><option value="0"' + (cfg.autoApprove === false ? " selected" : "") + '>👤 仅人工审核</option></select></label>' +
+          '<label>域名门槛<select id="adp-c-dom"><option value="1"' + (cfg.requireDomain !== false ? " selected" : "") + '>🌐 必须持域名并绑定</option><option value="0"' + (cfg.requireDomain === false ? " selected" : "") + '>🔓 不限域名</option></select></label>' +
           '<label>单人奖励 (LGNS)<input type="number" id="adp-c-rew" min="1" max="500" value="' + esc(cfg.rewardLgns) + '"></label>' +
           '<label>每日上限 (人)<input type="number" id="adp-c-cap" min="1" max="5000" value="' + esc(cfg.dailyCap) + '"></label>' +
+          '<label>每小时自动上限<input type="number" id="adp-c-hcap" min="1" max="500" value="' + esc(cfg.hourlyAutoCap || 30) + '"></label>' +
           '<label>注册门槛 (天)<input type="number" id="adp-c-age" min="0" max="365" value="' + esc(cfg.minAgeDays != null ? cfg.minAgeDays : 10) + '"></label>' +
           '<button type="button" class="ghost" id="adp-c-save">💾 保存设置</button><span class="muted" id="adp-c-st"></span>';
         el("adp-c-save").onclick = function () {
           admReq("config", {
             enabled: el("adp-c-on").value === "1",
             autoApprove: el("adp-c-ai").value === "1",
+            requireDomain: el("adp-c-dom").value === "1",
             rewardLgns: Number(el("adp-c-rew").value),
             dailyCap: Number(el("adp-c-cap").value),
+            hourlyAutoCap: Number(el("adp-c-hcap").value),
             minAgeDays: Number(el("adp-c-age").value)
           }).then(function () {
             el("adp-c-st").textContent = "✅ 已保存";

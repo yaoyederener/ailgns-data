@@ -1,7 +1,13 @@
 #!/usr/bin/env node
-// 🎁 局长 OTC 免费空投 · 香港机独立热钱包与秒发审核服务 (Anubis Mainnet 6714 · 15 LGNS)
+// 🎁 局长 OTC 免费空投 · 香港机独立热钱包与秒发审核服务 (Anubis Mainnet 6714)
 // 私钥仅存于香港机 DATA_DIR/payout.key (chmod 600)，绝不入库、绝不打印。
 // 后台管理接口复用网站现有工单/视频/海报口令 (x-key)，实时向源站 /api/tutorial 核验。
+// 2026-12-02 防刷加固（5 层防护）：
+//   1. 链上硬门槛：收币钱包必须持有并绑定 .ailgns（或 .lgns）主域名（nameOf + ownerOf 双重核验，且每个域名终身限领 1 次）；
+//   2. DeBox 唯一 EVM 标识终身锁死（防止单号改昵称反复薅羊毛）+ 历史实锤黑产号封禁；
+//   3. 真实客户端 IP 限流（优先 CF-Connecting-IP，每小时最多 4 次提交、单 IP 每日最多成功领 2 笔）；
+//   4. 全站滚动 60 分钟自动发币熔断上限（默认 30 笔/小时，超限自动转人工复核）；
+//   5. 钱包 / 域名 / DeBox EVM / 昵称 / 帖子链接 / 截图哈希 6 重终身防重（提交与打款双校验）。
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
@@ -18,11 +24,27 @@ const ERC20_ABI = [
   "function balanceOf(address) view returns (uint256)",
   "function transfer(address to, uint256 amount) returns (bool)"
 ];
+const DOMAIN_REGISTRIES = [
+  { tld: "ailgns", addr: "0xbc408e9d7350967e7247c917a086cb4ece0ed988" },
+  { tld: "lgns", addr: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" }
+];
+const DOMAIN_ABI = [
+  "function nameOf(address) view returns (string)",
+  "function ownerOf(uint256) view returns (address)",
+  "function balanceOf(address) view returns (uint256)"
+];
 const RPCS = [
   "https://rpc.anubispace.org",
   "https://rpc2.anubispace.org",
   "https://rpc3.anubispace.org"
 ];
+
+// 2026-12-02 实锤高频改名薅羊毛 DeBox 主页 EVM 标识永久封禁名单
+const BANNED_DEBOX_EVMS = new Set([
+  "0x91c8...82d57",
+  "0xc8a1...67ea1e",
+  "0x4201...2bcb2"
+]);
 
 function bjDay(offsetDays = 0) {
   const ms = Date.now() + 8 * 3600 * 1000 + offsetDays * 86400 * 1000;
@@ -37,14 +59,29 @@ function maskAddr(a) {
   return isAddr(a) ? a.slice(0, 6) + "…" + a.slice(-4) : "";
 }
 
-function maskDebox(s) {
-  const t = String(s || "").trim();
-  if (t.length <= 3) return t.slice(0, 1) + "***";
-  return t.slice(0, 2) + "***" + t.slice(-2);
-}
-
 function normDebox(s) {
   return String(s || "").trim().replace(/^@+/, "").replace(/\s+/g, "").toLowerCase();
+}
+
+function normDeboxEvm(raw) {
+  const s = String(raw || "").trim().toLowerCase().replace(/\s+/g, "").replace(/…/g, "...").replace(/\.{2,}/g, "...");
+  const m = /(0x[0-9a-f]{4,6})\.\.\.([0-9a-f]{4,6})/.exec(s);
+  if (m) return m[1] + "..." + m[2];
+  const full = /(0x[0-9a-f]{40})/.exec(s);
+  if (full) return full[1].slice(0, 6) + "..." + full[1].slice(-5);
+  return "";
+}
+
+function normDomain(d) {
+  return String(d || "").trim().toLowerCase();
+}
+
+function getClientIp(req) {
+  const cf = String(req.headers["cf-connecting-ip"] || "").trim();
+  if (cf) return cf;
+  const xff = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  if (xff) return xff;
+  return String(req.headers["x-real-ip"] || req.socket.remoteAddress || "unknown").trim();
 }
 
 function normPostUrl(raw) {
@@ -54,7 +91,6 @@ function normPostUrl(raw) {
     const u = new URL(/^https?:\/\//i.test(s) ? s : "https://" + s);
     if (!/^https?:$/i.test(u.protocol)) return "";
     const host = u.hostname.toLowerCase();
-    // 保留核心路径与常见帖子 ID 参数，去掉分享追踪参数
     const keep = new URLSearchParams();
     for (const [k, v] of u.searchParams.entries()) {
       if (/^(id|post_?id|moment_?id|feed_?id|uid|code|p|m)$/i.test(k)) keep.set(k.toLowerCase(), v);
@@ -122,6 +158,8 @@ export function createAirdropServer(opts = {}) {
   const defaultConfig = {
     enabled: true,
     autoApprove: true,
+    requireDomain: true,
+    hourlyAutoCap: 30,
     rewardLgns: 5,
     dailyCap: 500,
     minAgeDays: 10,
@@ -143,15 +181,26 @@ export function createAirdropServer(opts = {}) {
   }
   const saveDb = () => atomicWriteJson(storeFile, db);
 
-  // Per-IP rate limit (max 10 submissions / hour)
+  // Per-IP rate limit (max 4 submissions / hour; max 2 paid claims / Beijing day)
   const ipHits = new Map();
   function rateOk(ip) {
     const now = Date.now();
     const list = (ipHits.get(ip) || []).filter(t => now - t < 3600 * 1000);
-    if (list.length >= 10) return false;
+    if (list.length >= 4) return false;
     list.push(now);
     ipHits.set(ip, list);
     return true;
+  }
+
+  function ipPaidTodayCount(ip) {
+    if (!ip || ip === "unknown" || ip === "127.0.0.1" || ip === "::1") return 0;
+    const today = bjDay();
+    return db.claims.filter(c => c.status === "paid" && c.paidDay === today && c.ip === ip).length;
+  }
+
+  function rollingHourlyAutoPaidCount() {
+    const cutoff = Date.now() - 3600 * 1000;
+    return db.claims.filter(c => c.status === "paid" && c.autoPaid && Number(c.paidAt || 0) >= cutoff).length;
   }
 
   // Verified admin key cache (stores SHA-256 only, never plaintext)
@@ -184,8 +233,10 @@ export function createAirdropServer(opts = {}) {
     }
   }
 
-  // Chain provider & balance cache
+  // Chain provider & caches
   let balCache = { at: 0, lgnsRaw: "0", lgns: 0, gasRaw: "0", gas: 0, err: "" };
+  const domainCache = new Map(); // wallet -> { at, res }
+
   async function withRpc(fn) {
     let lastErr;
     for (const url of RPCS) {
@@ -197,6 +248,101 @@ export function createAirdropServer(opts = {}) {
       }
     }
     throw lastErr || new Error("Anubis RPC 暂不可用");
+  }
+
+  // 核心防刷校验：收币钱包必须「亲自持有」且「已设为主名字」绑定 .ailgns（或 .lgns）未过期域名
+  async function verifyBoundOwnedDomain(wallet, { force = false } = {}) {
+    const w = String(wallet || "").toLowerCase();
+    if (!isAddr(w)) return { ok: false, domain: "", domainNorm: "", ownedButUnset: false, pointedOnly: false, reason: "钱包地址格式不正确" };
+
+    if (!force) {
+      const hit = domainCache.get(w);
+      if (hit && Date.now() - hit.at < 15000) return hit.res;
+    }
+
+    if (opts.verifyDomainFn) {
+      const res = await opts.verifyDomainFn(w);
+      domainCache.set(w, { at: Date.now(), res });
+      return res;
+    }
+
+    try {
+      const res = await withRpc(async (provider) => {
+        let ownedAny = false;
+        let pointedOnlyName = "";
+        for (const reg of DOMAIN_REGISTRIES) {
+          const c = new ethers.Contract(reg.addr, DOMAIN_ABI, provider);
+          const [rawName, balRaw] = await Promise.all([
+            c.nameOf(w).catch(() => ""),
+            c.balanceOf(w).catch(() => 0n)
+          ]);
+          const label = String(rawName || "").trim();
+          if (BigInt(balRaw || 0n) > 0n) ownedAny = true;
+          if (label) {
+            const tokenId = ethers.keccak256(ethers.toUtf8Bytes(label));
+            let owner = "";
+            try {
+              owner = String(await c.ownerOf(tokenId) || "").toLowerCase();
+            } catch (_) {
+              owner = "";
+            }
+            if (owner === w) {
+              const full = label.toLowerCase() + "." + reg.tld;
+              return {
+                ok: true,
+                domain: full,
+                domainNorm: normDomain(full),
+                tld: reg.tld,
+                ownedButUnset: false,
+                pointedOnly: false,
+                reason: ""
+              };
+            }
+            if (!pointedOnlyName) pointedOnlyName = label.toLowerCase() + "." + reg.tld;
+          }
+        }
+        if (pointedOnlyName) {
+          return {
+            ok: false,
+            domain: pointedOnlyName,
+            domainNorm: normDomain(pointedOnlyName),
+            ownedButUnset: false,
+            pointedOnly: true,
+            reason: `检测到主域名「${pointedOnlyName}」并非由当前钱包持有（他人指向不算），请使用实际持有并绑定该域名的钱包领取。`
+          };
+        }
+        if (ownedAny) {
+          return {
+            ok: false,
+            domain: "",
+            domainNorm: "",
+            ownedButUnset: true,
+            pointedOnly: false,
+            reason: "检测到你钱包已持有域名，但尚未「设为主名字」：请先前往「域名」页点击「设为主名字」绑定后再提交领取。"
+          };
+        }
+        return {
+          ok: false,
+          domain: "",
+          domainNorm: "",
+          ownedButUnset: false,
+          pointedOnly: false,
+          reason: "防刷规则：收币钱包必须持有并绑定 .ailgns（或 .lgns）域名才能领取（每个域名终身限领 1 次）。请先前往「域名」页注册并设为主名字。"
+        };
+      });
+      domainCache.set(w, { at: Date.now(), res });
+      return res;
+    } catch (e) {
+      return {
+        ok: false,
+        domain: "",
+        domainNorm: "",
+        ownedButUnset: false,
+        pointedOnly: false,
+        rpcErr: true,
+        reason: "暂时未能读取链上域名持有状态，请稍后再试：" + String(e && e.message || e).slice(0, 80)
+      };
+    }
   }
 
   async function readBalances(force = false) {
@@ -267,6 +413,9 @@ export function createAirdropServer(opts = {}) {
         promo: !!j.promo,
         ageOk: j.ageOk !== false,
         joinDate: String(j.joinDate || "").slice(0, 40),
+        evmOk: !!j.evmOk,
+        deboxEvm: normDeboxEvm(j.deboxEvm),
+        profileName: String(j.profileName || "").trim().slice(0, 64),
         fake: !!j.fake,
         why: String(j.why || "").slice(0, 200)
       };
@@ -284,9 +433,25 @@ export function createAirdropServer(opts = {}) {
       if (todayPaidCount() >= db.config.dailyCap) {
         return { status: 400, body: { error: `已达到今日上限（${db.config.dailyCap} 人/天），如需继续发币请先调高每日上限。` } };
       }
-      // 双重防重：确认这个钱包或 DeBox 账号未在其他记录中已发币
-      if (db.claims.some(x => x.id !== c.id && x.status === "paid" && (x.wallet === c.wallet || x.deboxNorm === c.deboxNorm))) {
-        return { status: 400, body: { error: "风控拦截：该钱包或 DeBox 账号已领取过空投！" } };
+      // 放币前再次强制链上核验域名持有与绑定 + 6 重唯一防重（防提交后立刻把域名转给小号）
+      if (db.config.requireDomain !== false) {
+        const dom = await verifyBoundOwnedDomain(c.wallet, { force: true });
+        if (!dom.ok) {
+          return { status: 400, body: { error: dom.reason || "收币钱包未持有并绑定 .ailgns 域名，无法放币。" } };
+        }
+        c.domain = dom.domain;
+        c.domainNorm = dom.domainNorm;
+      }
+      if (c.deboxEvm && BANNED_DEBOX_EVMS.has(c.deboxEvm)) {
+        return { status: 400, body: { error: `风控拦截：该 DeBox 账号（${c.deboxEvm}）已被列入防刷黑名单！` } };
+      }
+      if (db.claims.some(x => x.id !== c.id && x.status === "paid" && (
+        x.wallet === c.wallet ||
+        x.deboxNorm === c.deboxNorm ||
+        (c.domainNorm && x.domainNorm && x.domainNorm === c.domainNorm) ||
+        (c.deboxEvm && x.deboxEvm && x.deboxEvm === c.deboxEvm)
+      ))) {
+        return { status: 400, body: { error: "风控拦截：该钱包、绑定域名或 DeBox 账号已领取过空投！" } };
       }
 
       c.status = "sending";
@@ -387,10 +552,13 @@ export function createAirdropServer(opts = {}) {
       const u = new URL(req.url, "http://127.0.0.1");
       const p = u.pathname.replace(/^\/api\/airdrop/, "") || "/";
 
-      // 1. 公开活动状态 + 查询本人进度
+      // 1. 公开活动状态 + 查询本人进度与域名持有/绑定状态
       if (req.method === "GET" && p === "/status") {
-        const bal = await readBalances(false);
         const walletParam = (u.searchParams.get("wallet") || "").toLowerCase();
+        const [bal, domRes] = await Promise.all([
+          readBalances(false),
+          isAddr(walletParam) ? verifyBoundOwnedDomain(walletParam, { force: false }) : Promise.resolve(null)
+        ]);
         const todayPaid = todayPaidCount();
         const totalPaid = totalPaidCount();
         const pendingCount = db.claims.filter(c => c.status === "pending").length;
@@ -406,6 +574,7 @@ export function createAirdropServer(opts = {}) {
               status: hit.status,
               rewardLgns: hit.rewardLgns,
               deboxId: hit.deboxId,
+              domain: hit.domain || "",
               postUrl: hit.postUrl,
               createdAt: hit.createdAt,
               paidAt: hit.paidAt || null,
@@ -415,12 +584,32 @@ export function createAirdropServer(opts = {}) {
           }
         }
 
+        let domainCheck = null;
+        if (domRes) {
+          const active = activeClaims();
+          const alreadyClaimed = Boolean(
+            domRes.domainNorm && active.some(c => c.domainNorm === domRes.domainNorm && c.wallet !== walletParam)
+          );
+          domainCheck = {
+            required: db.config.requireDomain !== false,
+            ok: Boolean(domRes.ok && !alreadyClaimed),
+            domain: domRes.domain || "",
+            ownedButUnset: !!domRes.ownedButUnset,
+            pointedOnly: !!domRes.pointedOnly,
+            alreadyClaimed,
+            reason: alreadyClaimed
+              ? `该域名「${domRes.domain}」已经领取过空投（每个域名终身限领 1 次，转给其他钱包也无法重复领）。`
+              : (domRes.reason || "")
+          };
+        }
+
         const recent = db.claims
           .filter(c => c.status === "paid")
           .slice(0, 12)
           .map(c => ({
             wallet: maskAddr(c.wallet),
             walletFull: c.wallet,
+            domain: c.domain || "",
             debox: String(c.deboxId || "").trim(),
             rewardLgns: c.rewardLgns,
             paidAt: c.paidAt,
@@ -445,19 +634,23 @@ export function createAirdropServer(opts = {}) {
             hotWalletReady: hotSlots > 0 && bal.gas >= 0.0005,
             hotSlots
           },
+          domainCheck,
           mine,
           recent
         });
       }
 
-      // 2. 客户自助提交空投申请（方案 A：发帖即领 + AI 自动看图秒发，疑难单自动转人工兜底）
+      // 2. 客户自助提交空投申请（持域名+绑定主域名 + DeBox 唯一 EVM + AI 自动秒审秒发）
       if (req.method === "POST" && p === "/submit") {
         if (!db.config.enabled) return sendJson(res, 400, { error: "活动暂时关闭，请稍后再来。" });
         if (todayPaidCount() >= db.config.dailyCap) {
           return sendJson(res, 400, { error: `今日全站 ${db.config.dailyCap} 个名额已发完，请明天 0 点后再来领取！` });
         }
-        const ip = String(req.headers["x-real-ip"] || req.socket.remoteAddress || "unknown");
-        if (!rateOk(ip)) return sendJson(res, 429, { error: "提交太频繁，请稍后再试。" });
+        const ip = getClientIp(req);
+        if (!rateOk(ip)) return sendJson(res, 429, { error: "提交太频繁（每小时最多提交 4 次），请稍后再试。" });
+        if (ipPaidTodayCount(ip) >= 2) {
+          return sendJson(res, 429, { error: "当前网络今日已达到领取上限，请勿批量重复领取。" });
+        }
 
         const b = await readBody(req);
         const wallet = String(b.wallet || "").trim().toLowerCase();
@@ -498,7 +691,25 @@ export function createAirdropServer(opts = {}) {
           return sendJson(res, 400, { error: "签名钱包与收币地址不一致，请用收币钱包亲自签名。" });
         }
 
-        if (!images.length) return sendJson(res, 400, { error: "请上传 1 张已发布的 DeBox 宣传动态截图（需能看到海报或 ailgns.dev）。" });
+        // 防刷核心第 1 关：强制链上核验「持有并绑定主域名」+ 单域名终身限领 1 次（在调 AI 前拦截）
+        let boundDomain = "";
+        let boundDomainNorm = "";
+        if (db.config.requireDomain !== false) {
+          const dom = await verifyBoundOwnedDomain(wallet, { force: true });
+          if (!dom.ok) {
+            return sendJson(res, 400, { error: dom.reason || "收币钱包必须持有并绑定 .ailgns 域名才能领取。" });
+          }
+          boundDomain = dom.domain;
+          boundDomainNorm = dom.domainNorm;
+        } else {
+          const domOpt = await verifyBoundOwnedDomain(wallet, { force: false }).catch(() => null);
+          if (domOpt && domOpt.ok) {
+            boundDomain = domOpt.domain;
+            boundDomainNorm = domOpt.domainNorm;
+          }
+        }
+
+        if (!images.length) return sendJson(res, 400, { error: "请上传 1 张已发布的 DeBox 宣传动态截图（需能看到个人主页 EVM 标识、加入时间与宣传动态）。" });
         const parsedImgs = [];
         for (const img of images) {
           const parsed = parseDataUrl(img);
@@ -506,11 +717,14 @@ export function createAirdropServer(opts = {}) {
           parsedImgs.push(parsed);
         }
 
-        // 防刷查重（终身 1 次：钱包 / DeBox 账号 / 帖子链接 / 截图哈希）
+        // 防刷查重（终身 1 次：钱包 / 绑定域名 / DeBox 账号 / 帖子链接 / 截图哈希）
         const nd = normDebox(deboxId);
         const active = activeClaims();
         if (active.some(c => c.wallet === wallet)) {
           return sendJson(res, 400, { error: "这个收币钱包已经提交过或已领取过空投（每个钱包终身限领 1 次）。" });
+        }
+        if (boundDomainNorm && active.some(c => c.domainNorm === boundDomainNorm)) {
+          return sendJson(res, 400, { error: `域名「${boundDomain}」已领取过空投（每个域名终身限领 1 次，转让换钱包也不可重复领）。` });
         }
         if (active.some(c => c.deboxNorm === nd)) {
           return sendJson(res, 400, { error: "该 DeBox 账号已提交过或已领取过空投（每个账号终身限领 1 次）。" });
@@ -538,9 +752,13 @@ export function createAirdropServer(opts = {}) {
           id,
           status: "pending",
           wallet,
+          domain: boundDomain,
+          domainNorm: boundDomainNorm,
           deboxId,
           deboxNorm: nd,
+          deboxEvm: "",
           deboxDays: Math.round(deboxDays),
+          ip,
           postUrl,
           postNorm: normUrl,
           views: Math.round(views),
@@ -560,11 +778,50 @@ export function createAirdropServer(opts = {}) {
         db.claims.unshift(claim);
         saveDb();
 
-        // 🤖 AI 自动看图秒发（开着 autoApprove 时）：过审立刻链上直发；第 1 次不过立刻提示重传；连续不过或 AI 异常自动转人工待审兜底
+        // 🤖 AI 自动看图秒发（强制校验 DeBox 唯一 EVM 标识 + 防改名重复领 + 小时熔断保护）
         if (db.config.autoApprove) {
           const ai = await reviewImagesWithAi(images);
           if (ai.ok && ai.pass) {
-            claim.aiReview = { pass: true, joinDate: ai.joinDate || "", why: ai.why, at: Date.now() };
+            const aiEvm = normDeboxEvm(ai.deboxEvm);
+            claim.deboxEvm = aiEvm;
+            claim.aiReview = {
+              pass: true,
+              joinDate: ai.joinDate || "",
+              deboxEvm: aiEvm,
+              profileName: ai.profileName || "",
+              why: ai.why,
+              at: Date.now()
+            };
+
+            // 防刷核心第 2 关：核验 DeBox 主页唯一 EVM 标识（黑名单 / 已领过直接拦截，改昵称无效！）
+            if (!aiEvm) {
+              claim.status = "rejected";
+              claim.rejectReason = "未清晰识别到 DeBox 个人主页的「EVM 0x...」账号标识，请上传完整的个人主页截图后重试。";
+              claim.reviewedAt = Date.now();
+              saveDb();
+              return sendJson(res, 200, { ok: true, autoPaid: false, aiRejected: true, aiWhy: claim.rejectReason, claim: { id: claim.id, status: claim.status, rejectReason: claim.rejectReason, createdAt: claim.createdAt } });
+            }
+            if (BANNED_DEBOX_EVMS.has(aiEvm) || activeClaims().some(x => x.id !== claim.id && x.deboxEvm && x.deboxEvm === aiEvm)) {
+              claim.status = "rejected";
+              claim.rejectReason = `风控拦截：该 DeBox 账号（${aiEvm}）已领取过空投或存在异常刷单记录（每个 DeBox 账号终身限领 1 次，改昵称无法重复领取）。`;
+              claim.reviewedAt = Date.now();
+              saveDb();
+              return sendJson(res, 200, { ok: true, autoPaid: false, aiRejected: true, aiWhy: claim.rejectReason, claim: { id: claim.id, status: claim.status, rejectReason: claim.rejectReason, createdAt: claim.createdAt } });
+            }
+
+            // 防刷核心第 3 关：全站每小时自动发币熔断上限（超限自动转人工复核，防止异常爆刷）
+            const hourlyCap = Math.max(1, Number(db.config.hourlyAutoCap || 30));
+            if (rollingHourlyAutoPaidCount() >= hourlyCap) {
+              claim.aiReview.note = `已达每小时自动发币保护上限（${hourlyCap} 笔/小时），已转人工复核`;
+              saveDb();
+              return sendJson(res, 200, {
+                ok: true,
+                autoPaid: false,
+                aiWhy: "AI 已审核通过，当前领取人数较多，已进入快速人工复核队列。",
+                claim: { id: claim.id, status: claim.status, rewardLgns: claim.rewardLgns, createdAt: claim.createdAt }
+              });
+            }
+
             saveDb();
             const pay = await executePayoutById(claim.id, { auto: true });
             if (pay.status === 200) {
@@ -576,6 +833,7 @@ export function createAirdropServer(opts = {}) {
                 claim: {
                   id: claim.id,
                   status: claim.status,
+                  domain: claim.domain,
                   rewardLgns: claim.rewardLgns,
                   createdAt: claim.createdAt,
                   paidAt: claim.paidAt,
@@ -583,7 +841,6 @@ export function createAirdropServer(opts = {}) {
                 }
               });
             }
-            // 发币遇到链上临时波动：留在 pending 给管理员兜底重试，不让客户白传
             claim.aiReview.note = "AI 已通过，链上暂忙待人工一键补发：" + ((pay.body && pay.body.error) || "");
             saveDb();
             return sendJson(res, 200, {
@@ -598,11 +855,20 @@ export function createAirdropServer(opts = {}) {
               }
             });
           } else if (ai.ok && !ai.pass) {
-            claim.aiReview = { pass: false, ageOk: ai.ageOk, joinDate: ai.joinDate || "", why: ai.why, at: Date.now() };
+            const aiEvm = normDeboxEvm(ai.deboxEvm);
+            if (aiEvm) claim.deboxEvm = aiEvm;
+            claim.aiReview = {
+              pass: false,
+              ageOk: ai.ageOk,
+              evmOk: ai.evmOk,
+              deboxEvm: aiEvm,
+              joinDate: ai.joinDate || "",
+              why: ai.why,
+              at: Date.now()
+            };
             if (prevAiFails === 0) {
-              // 第一次 AI 没通过：立刻友好退回并告诉客户缺什么，允许马上换清晰截图重交
               claim.status = "rejected";
-              claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传能看到「202X年X月加入」注册时间（满 10 天老号）与已发宣传动态的截图");
+              claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传能清晰看到「EVM 0x...」标识、「202X年X月加入」老号时间与已发宣传动态的截图");
               claim.reviewedAt = Date.now();
               saveDb();
               return sendJson(res, 200, {
@@ -619,11 +885,9 @@ export function createAirdropServer(opts = {}) {
                 }
               });
             }
-            // 第二次提交 AI 仍拿不准：落入人工待审核队列由站长拍板（绝不自动发给疑似新号）
             claim.aiReview.note = "第 2 次提交 AI 仍未通过，已转人工复核";
             saveDb();
           } else {
-            // AI 服务超时或异常：稳妥兜底转人工待审核
             claim.aiReview = { pass: null, err: ai.err || "AI 暂忙", at: Date.now() };
             saveDb();
           }
@@ -666,6 +930,8 @@ export function createAirdropServer(opts = {}) {
             stats: {
               todayPaid,
               dailyCap: db.config.dailyCap,
+              hourlyAutoPaid: rollingHourlyAutoPaidCount(),
+              hourlyAutoCap: db.config.hourlyAutoCap || 30,
               pendingCount: pending.length,
               totalPaid,
               totalLgnsPaid: db.claims.filter(c => c.status === "paid").reduce((s, c) => s + Number(c.rewardLgns || 0), 0)
@@ -690,6 +956,11 @@ export function createAirdropServer(opts = {}) {
           const b = await readBody(req, 64 * 1024);
           if (typeof b.enabled === "boolean") db.config.enabled = b.enabled;
           if (typeof b.autoApprove === "boolean") db.config.autoApprove = b.autoApprove;
+          if (typeof b.requireDomain === "boolean") db.config.requireDomain = b.requireDomain;
+          if (b.hourlyAutoCap !== undefined) {
+            const v = Math.round(Number(b.hourlyAutoCap));
+            if (v >= 1 && v <= 500) db.config.hourlyAutoCap = v;
+          }
           if (b.rewardLgns !== undefined) {
             const v = Math.round(Number(b.rewardLgns));
             if (v >= 1 && v <= 500) db.config.rewardLgns = v;
