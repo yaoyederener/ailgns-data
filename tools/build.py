@@ -15,6 +15,7 @@
      2026-11-29 以前清单写在 core.js 开头：改一个懒加载页面（工单页、域名页…）core.js 的哈希也跟着变，
      客户每次都要重下 240 KB 的 core.js（工单 #542「一时半会进不去」）。现在只换几 KB 的 boot.js，core.js 只在核心代码真的改了才变。
      boot.js 的版本号 = 这一版整体的版本号（core 或任何一个懒加载包变了它都变）：上线后体检等新版、数客户报错都认它。
+  5. 生成 _routes.json（哪些网址交给 functions/ 里的程序，按目录合并；防 Cloudflare 自动生成超过 100 条后全站走函数，见 gen_routes）
 
 改了任何 .js / style.css / index.src.html 之后都要重新 build；.git/hooks/pre-commit 会自动跑。
 源码还是原来的文件，照常编辑；dist/ 是生成物，别手改。
@@ -206,9 +207,53 @@ def need_static():
     if miss: raise SystemExit("打包停止：" + "；".join(sorted(set(miss))))
 
 
+def gen_routes():
+    """2026-12-02：自己生成 _routes.json（哪些网址交给 functions/ 里的程序处理），不再让 Cloudflare 自动生成。
+    自动生成是一个函数文件一条规则，当时已经 97 条；超过 100 条 Cloudflare 会退化成「所有网址都走函数」——
+    脚本、样式、图片的每一次请求都变成一次计费的函数调用，函数整体出故障时整站一起打不开。
+    这里按顶层目录合并：文件多（≥5 个）的目录只写一条「/目录/*」（/api/* 一条盖住 90 多个接口）；文件少的目录照 Cloudflare 的规矩
+    一个文件一条（[参数] 那一段及后面换成 *）；目录里有 _middleware 的整个目录一条；functions/_middleware.* 管全站，就只写一条 /*。
+    新加函数文件后照常跑 build.py 就会更新；忘了跑，新接口不生效（返回首页），已有接口不受影响。"""
+    exts = (".js", ".ts", ".mjs")
+    # 用 os.walk 不用 glob：glob 默认跳过点开头的目录，会漏掉 functions/.well-known/（证书验证用的那个函数）
+    files = sorted(os.path.join(dp, f).replace(os.sep, "/") for dp, dn, fn in os.walk("functions") for f in fn if f.endswith(exts))
+    def route_of(rel):  # functions/ 下的相对路径 → Cloudflare 的路由（和自动生成同一规矩）
+        out = []
+        for s in re.sub(r"\.(js|ts|mjs)$", "", rel).split("/"):
+            if s.startswith("["): out.append("*"); break
+            if s == "index": break
+            out.append(s)
+        return "/" + "/".join(out)
+    exact = [route_of(f[len("functions/"):]) for f in files if not os.path.basename(f).startswith("_")]
+    if any(os.path.exists("functions/_middleware" + e) for e in exts):
+        include = ["/*"]
+    else:
+        tops = {}
+        for f in files:
+            rel = f[len("functions/"):]
+            if "/" not in rel: continue
+            t = tops.setdefault(rel.split("/")[0], {"routes": set(), "mw": False})
+            if os.path.basename(rel).startswith("_"): t["mw"] = True
+            else: t["routes"].add(route_of(rel))
+        include = sorted(set(route_of(f[len("functions/"):]) for f in files if "/" not in f[len("functions/"):] and not os.path.basename(f).startswith("_")))
+        for top, t in sorted(tops.items()):
+            if t["mw"] or len(t["routes"]) >= 5:
+                include.append("/" + top + "/*")
+                if ("/" + top) in t["routes"]: include.append("/" + top)  # functions/<目录>/index.js：/目录/* 不一定盖得住 /目录 本身
+            else:
+                include.extend(sorted(t["routes"]))
+    def covered(r):
+        return any(x == "/*" or x == r or (x.endswith("/*") and r.startswith(x[:-1])) for x in include)
+    miss = [r for r in exact if not covered(r)]
+    if miss: sys.exit("❌ _routes.json 没盖住这些函数路由：" + ", ".join(miss[:10]))
+    if not include or len(include) > 100: sys.exit("❌ _routes.json 规则数不对：%d（Cloudflare 上限 100）" % len(include))
+    write("_routes.json", json.dumps({"version": 1, "include": include, "exclude": []}, ensure_ascii=False, indent=2) + "\n")
+    print("routes: %d 条规则盖住 %d 个函数路由（_routes.json）" % (len(include), len(exact)))
+
 def main():
     need_static()
     syntax_check()
+    gen_routes()
     registry_check()
     gen_rules()
     gen_faq()

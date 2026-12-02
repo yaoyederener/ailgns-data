@@ -200,7 +200,8 @@ location /dist/ {
     add_header X-HK-Cache \$upstream_cache_status always;
 }
 
-# 网页和静态文件：香港本地缓存（带版本号的 js/css 按源站头缓存一年）
+# 网页和静态文件：香港本地缓存（源站头说存多久就存多久：js/css 1 天、/play/ 的脚本样式不存、网页本身 max-age=0 不存）。
+#   回来的如果是网页却挂在别的路径上（发版那一两分钟里旧服务器拿首页顶替还没上线的新文件），不存——和 /dist/ 同一个道理（2026-12-02）
 location / {
     proxy_pass https://ailgns_origin;
     include $SN/ailgns-upstream.conf;
@@ -208,6 +209,7 @@ location / {
     proxy_cache ailgns;
     proxy_cache_key "\$scheme\$request_method\$host\$request_uri";
     proxy_cache_valid 200 301 302 2m;
+    proxy_no_cache \$ailgns_html;
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
     proxy_cache_background_update on;
     proxy_cache_lock on;
