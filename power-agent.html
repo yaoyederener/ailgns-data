@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>算力代抢 · 代理后台</title>
+<style>
+  :root { --bg:#f6f4fb; --card:#fff; --ink:#221d38; --muted:#6f6889; --line:#e7e2f3; --pri:#6d3fe0; --ok:#0f8a5f; --bad:#c62828; --warn:#a65a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:18px 14px 48px; }
+  h1 { font-size:22px; margin:6px 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; margin:0 0 14px; }
+  h2 { font-size:17px; margin:0 0 10px; }
+  label { display:block; font-weight:600; margin:0 0 6px; font-size:14.5px; }
+  input,textarea { width:100%; font:inherit; padding:11px; border:2px solid var(--line); border-radius:10px; background:#fbfaff; }
+  textarea { min-height:96px; resize:vertical; font-family:ui-monospace,Consolas,monospace; font-size:14px; }
+  input:focus,textarea:focus { outline:none; border-color:var(--pri); }
+  button { font:inherit; font-weight:700; border:0; border-radius:10px; padding:11px 16px; cursor:pointer; }
+  .big { background:var(--pri); color:#fff; font-size:17px; margin-top:10px; }
+  .big:disabled { background:#c9c2df; cursor:not-allowed; }
+  .ghost { background:#efeaff; color:var(--pri); }
+  .mini { font-size:13px; padding:6px 10px; }
+  .muted { color:var(--muted); font-size:14px; }
+  .hide { display:none; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .addr { font-family:ui-monospace,Consolas,monospace; font-size:12.5px; word-break:break-all; }
+  .ok { color:var(--ok); font-weight:700; } .bad { color:var(--bad); font-weight:700; } .warn { color:var(--warn); font-weight:700; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:12px; font-weight:700; }
+  .pon { background:#e6f7ef; color:var(--ok); } .poff { background:#f1edf9; color:var(--muted); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .note { color:var(--muted); font-size:13px; margin-top:4px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>⚡ 算力代抢 · 代理后台</h1>
+
+  <div class="card" id="login">
+    <h2>登录</h2>
+    <label for="key">代理口令</label>
+    <input id="key" type="password" autocomplete="off" placeholder="输入口令">
+    <button class="big" id="btnLogin" type="button">进入</button>
+    <div class="note" id="loginMsg"></div>
+  </div>
+
+  <div id="app" class="hide">
+    <div class="card">
+      <h2>加客户</h2>
+      <label for="addrs">粘贴客户钱包地址（一行一个，可一次粘多个）</label>
+      <textarea id="addrs" placeholder="0x....&#10;0x...."></textarea>
+      <div class="note">客户要先在授权页完成授权；这里只负责检查资格、加进抢购名单。地址是公开信息，不要让客户发私钥。</div>
+      <button class="big" id="btnCheck" type="button">检查资格</button>
+      <div id="checkOut"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">抢购名单</h2>
+        <button class="ghost mini" id="btnRefresh" type="button">刷新</button>
+      </div>
+      <div class="note" id="listSummary"></div>
+      <div id="listOut"><p class="muted">加载中…</p></div>
+    </div>
+  </div>
+</main>
+<script src="power-agent.js"></script>
+</body>
+</html>
