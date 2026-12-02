@@ -644,9 +644,7 @@
       var w = window.AIL_WALLET || {}; if ((w.n || 0) > 0) return false;
       var last = Number(sessionStorage.getItem("skew:at")) || 0; if (Date.now() - last < 60e3) return false;
       sessionStorage.setItem("skew:at", String(Date.now()));
-      var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now()));
-      freshCover();
-      location.replace(location.pathname + "?" + sp.toString() + location.hash);
+      hardReload(); // 先修好拿错的 boot / core 再换页（2026-12-02，见 hardReload）
       return true;
     } catch (e) { return false; }
   }
@@ -1042,7 +1040,7 @@
     if (raw) { // 程序错误：大白话在上；技术信息折叠；一键报给客服（自动带上页面和错误）；刷新按钮（多数是浏览器还在用旧版本）
       d.querySelector("span").insertAdjacentHTML("afterend", '<details class="err-det"><summary>技术信息（给客服看的，你不用管）</summary><small class="err-raw">' + raw + "</small></details>");
       acts.innerHTML = '<button type="button" class="err-rf">🔄 刷新页面重试</button><button type="button" class="err-fb">📮 报给客服（自动带上错误）</button><button type="button" class="err-ok">知道了</button>';
-      acts.querySelector(".err-rf").onclick = function () { location.reload(); };
+      acts.querySelector(".err-rf").onclick = function () { hardReload(); }; // 先修好拿错的脚本再刷新（见 hardReload）
       acts.querySelector(".err-fb").onclick = function () { try { sessionStorage.setItem("fb:prefill", "页面报错：" + raw + "\n在哪个页面：" + location.hash + "\n我点的是："); } catch (e) {} d.remove(); location.hash = "#/feedback"; };
     } else acts.innerHTML = '<button type="button" class="err-ok">知道了</button>';
     acts.querySelector(".err-ok").onclick = function () { d.remove(); };
@@ -1230,9 +1228,51 @@
   /* 🩹 2026-12-02（站长：「提示刷新，但是刷新了也没反应」）：提示里的「点这里刷新」以前是 href="javascript:location.reload()"，
      本站的安全策略（CSP）不许执行这种链接，点了什么都不发生。改成普通链接 + 这里统一接手：带上 ?v=现在的时间 重新打开，
      手机里的缓存程序（sw.js）看到它就走网络拿最新版。客户自己点的，不受「10 分钟换一次」「钱包在忙」那些限制。 */
+  /* 🩹 2026-12-02（发版与缓存，见 docs/运维/发版与缓存.md）：只带 ?v= 重开，换的只是网页本身——页面自己的 boot.js / core.js 要是在发版那一分钟里
+     拿成了「旧内容配新版本号」，手机把这份错的存下了（以前存一年、现在 1 天），重开还是从手机缓存里读那份错的，刷多少次都是旧版（没有缓存程序的
+     iOS 钱包 / 微信里就是这样）。所以换页前先查：boot.js 里写着自己的版本（AIL_BUILD）、core.js 开头写着自己的版本（AIL_CORE），和页面上脚本网址里的 ?v=
+     对不上 = 拿错了 → 用 fetch(cache:"reload") 把它重下一遍（跳过手机缓存、拿到后覆盖手机里那份），核对文件末尾的版本章，对了再换页；
+     发版还在传播、拿到的还是旧的：隔 1.5 秒再下，最多 8 秒，到时间不管修没修好都照常换页（不比以前差）。
+     样式、词典这里不动：没法确认它们错没错，乱重下反而可能在发版那一分钟里把对的换成错的。 */
+  function vOf(src) { var m = String(src || "").match(/[?&]v=([a-z0-9]+)/); return m ? m[1] : ""; }
+  function staleOwn() {
+    var out = [];
+    try {
+      [["boot", "AIL_BUILD"], ["core", "AIL_CORE"]].forEach(function (p) {
+        var s = document.querySelector('script[src*="dist/' + p[0] + '.js"]:not([data-lazy])'), u = s && s.getAttribute("src"), v = vOf(u);
+        if (v && window[p[1]] && window[p[1]] !== v) out.push(u);
+      });
+    } catch (e) { /* 查不了就当没拿错 */ }
+    return out;
+  }
+  function repairThen(urls, done) {
+    var t0 = Date.now(), over = false;
+    function fin() { if (!over) { over = true; done(); } }
+    if (!urls.length || !window.fetch || !window.Promise) return fin();
+    setTimeout(fin, 8000);
+    (function round(left) {
+      try {
+        Promise.all(left.map(function (u) {
+          var want = vOf(u);
+          return fetch(u, { cache: "reload", credentials: "same-origin" }).then(function (r) { return r.ok ? r.text() : ""; })
+            .then(function (t) { return t.indexOf("/*v:" + want + "*/") > -1 ? "" : u; }, function () { return u; });
+        })).then(function (bad) {
+          bad = bad.filter(Boolean);
+          if (!bad.length || Date.now() - t0 > 6000) return fin();
+          setTimeout(function () { round(bad); }, 1500);
+        }, fin);
+      } catch (e) { fin(); }
+    })(urls);
+  }
+  var reloading = false;
   function hardReload() {
-    try { var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now())); try { freshCover(); } catch (e1) {} location.replace(location.pathname + "?" + sp.toString() + location.hash); }
-    catch (e) { try { location.reload(); } catch (e2) {} }
+    if (reloading) return;
+    reloading = true; setTimeout(function () { reloading = false; }, 15000); // 换页被取消了（15 秒还没走）：允许再来一次
+    try { freshCover(); } catch (e1) {}
+    repairThen(staleOwn(), function () {
+      try { var sp = new URLSearchParams(location.search); sp.set("v", String(Date.now())); location.replace(location.pathname + "?" + sp.toString() + location.hash); }
+      catch (e) { try { location.reload(); } catch (e2) {} }
+    });
   }
   try { document.addEventListener("click", function (ev) { try { var t = ev.target && ev.target.closest && ev.target.closest("[data-reload]"); if (!t) return; ev.preventDefault(); hardReload(); } catch (e) {} }, true); } catch (e) {}
   function freshSafe(mode) {
@@ -1267,14 +1307,14 @@
       if (!mine) return;
       fetch("/?fresh=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (html) {
         var latest = (html.match(/[a-z]+\.js\?v=[a-z0-9]+/g) || []).sort().join(",");
-        if (!latest || latest === mine || sessionStorage.getItem("fresh:to") === latest) return;
+        // 网址一样、内容却是旧的（发版那一分钟里拿错了，见 staleOwn）也算要换：换的时候先修好再换；修不好这一次会话不再试（fresh:to）
+        if (!latest || (latest === mine && !staleOwn().length) || sessionStorage.getItem("fresh:to") === latest) return;
         var lastAt = 0; try { lastAt = Number(localStorage.getItem("fresh:at")) || 0; } catch (e2) {}
         if (Date.now() - lastAt <= 600e3 || !freshSafe(mode)) return; // 不是安全的时刻：这次不换，等下一个安全时刻
         if (mode !== "idle" && freshTapAt >= askAt) return; // 问新版本的这一两秒里客户已经点了页面（比如点开 ☰）：别在他手底下换整页，等下一个安全时刻（#537）
         try { localStorage.setItem("fresh:at", String(Date.now())); } catch (e3) {}
         sessionStorage.setItem("fresh:to", latest);
-        freshCover();
-        var sp2 = new URLSearchParams(location.search); sp2.set("v", String(Date.now())); location.replace(location.pathname + "?" + sp2.toString() + location.hash);
+        hardReload();
       }).catch(function () {});
     } catch (e) { /* 忽略 */ }
   }
