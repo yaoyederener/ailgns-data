@@ -68,7 +68,7 @@ export async function onRequestPost({ request, env }) {
 
     const ts = Number(b.ts || 0);
     const sig = String(b.sig || "").trim();
-    const minAgeDays = Math.max(0, Math.min(365, Math.round(Number(b.minAgeDays ?? 10))));
+    const minAgeDays = Math.max(0, Math.min(365, Math.round(Number(b.minAgeDays != null ? b.minAgeDays : 10))));
     const imgs = Array.isArray(b.images) ? b.images.slice(0, 2) : [];
 
     if (!ts || Math.abs(Date.now() - ts) > 180000) {
@@ -113,18 +113,29 @@ export async function onRequestPost({ request, env }) {
     if (!o || typeof o.pass !== "boolean") {
       return Response.json({ ok: false, err: "AI 返回格式异常" }, { status: 502 });
     }
+    const post = !!o.post;
+    const promo = !!o.promo;
+    const fake = !!o.fake;
     const ageOk = minAgeDays > 0 ? !!o.ageOk : true;
-    const pass = !!(o.pass && o.post && o.promo && ageOk && !o.fake);
-    return Response.json({
-      ok: true,
-      pass,
-      post: !!o.post,
-      promo: !!o.promo,
-      ageOk,
-      joinDate: String(o.joinDate || "").slice(0, 40),
-      fake: !!o.fake,
-      why: String(o.why || (pass ? "已核对为老号且已发布宣传动态" : "未满足注册满 10 天老号或动态截图要求")).slice(0, 200)
-    });
+    const joinDate = String(o.joinDate || "").replace(/[^\u4e00-\u9fff0-9A-Za-z\s\-/.:]/g, "").trim().slice(0, 32);
+    const pass = !!(o.pass && post && promo && ageOk && !fake);
+    let why = "";
+    if (pass) {
+      why = "已核对为老号" + (joinDate ? "（" + joinDate + "）" : "") + "且已发布宣传动态";
+    } else if (fake) {
+      why = "截图模糊或存在异常，请上传清晰的 DeBox 原始截图后重试";
+    } else if (!post) {
+      why = "未看到已发布的 DeBox 动态界面（请勿只传海报原图），请发完动态后截完整界面上传";
+    } else if (!promo) {
+      why = "动态中未识别到本站海报或 ailgns.dev 推广内容，请带海报或短网址发布后重试";
+    } else if (!ageOk) {
+      why = joinDate
+        ? `识别到加入时间为「${joinDate}」，活动仅限注册满 ${minAgeDays} 天以上老号参与（新号不发）`
+        : `未看到 DeBox 注册时间，请补传个人主页截图（需含「202X年X月加入」字样），或直接截「个人主页 → 动态」一图全含`;
+    } else {
+      why = "未满足老号或已发布动态要求，请核对截图后重试";
+    }
+    return Response.json({ ok: true, pass, post, promo, ageOk, joinDate, fake, why });
   } catch (e) {
     return Response.json({ ok: false, err: String((e && e.message) || e || "AI 审核超时").slice(0, 140) }, { status: 502 });
   }
