@@ -142,6 +142,8 @@ def build():
             target = ROOT / route.lstrip('/') / 'index.html'
             target.parent.mkdir(exist_ok=True, parents=True)
             target.write_text(render(lang, topic, tokens), encoding='utf-8')
+    from build_faq import build as build_faq  # 问答页 + llms.txt（tools/build_faq.py），也进 sitemap
+    urls += build_faq()
     entries = ''.join(f'  <url><loc>{ORIGIN}{route}</loc></url>\n' for route in urls)
     (ROOT / 'sitemap.xml').write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
