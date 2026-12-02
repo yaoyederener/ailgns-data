@@ -5722,7 +5722,7 @@ html.lang-ko body { word-break: keep-all; }
 .fmx .fm-sky > i, .fmx .fm-sky > .fm-prop { display: none; }
 /* 工单 #595（2026-12-01）：「农场买了城堡，应该把城堡和茅草屋（谷仓）的图片位置换一下」——买了城堡的农场，顶上那幅画换成左右镜像的一张（icons/farm/hero-castle.jpg）：城堡到左边最显眼的位置，谷仓到右边。
    顺手修：旧版「有城堡时这幅画定高 130px」的规则还压在新版上，买了城堡的人这幅画被裁成一条；新版一律按图片比例显示 */
-.fmx .fm-scene.has-castle .fm-sky { height: auto; background-image: url("/icons/farm/hero-castle.jpg?v=2"); } /* v2（工单 #605，2026-12-02）：画往右挪 130 像素、左边补上城堡镜像的另一半——城堡整座露出来，谷仓靠到右边缘；复活节岛石像换成戴兜帽、刻 ₿ 的「中本聪」石像 */
+.fmx .fm-scene.has-castle .fm-sky { height: auto; background-image: url("/icons/farm/hero-castle.jpg?v=3"); } /* v3（2026-12-02）：重绘布达佩斯青铜兜帽中本聪雕像 + 奶油大理石底座（「中本聪」铭文）与童话手绘画风无缝融合，喷泉与城堡位置保持完全对齐 */
 /* ⛲ 工单 #605（2026-12-02 客户：「喷泉如果是动态就更漂亮了」）：买了喷泉的农场，顶图里画的喷泉上叠两层动画——落下的水珠、池子里一圈圈水波。
    位置按画里喷泉的位置算（百分比跟着画一起缩放）：有城堡的那张画喷泉在左半边，没城堡的是左右镜像那张，喷泉在右半边 */
 .fmx .fm-scene.has-fountain .fm-sky::before, .fmx .fm-scene.has-fountain .fm-sky::after { content: ""; position: absolute; pointer-events: none; z-index: 1; }
