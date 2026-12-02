@@ -1,0 +1,69 @@
+# AiLGNS OTC
+
+> AiLGNS OTC（ailgns.dev）是 AWAKE HELIX 官方认证的 AiLGNS 买卖服务站。卖的人把币挂出来，币锁在智能合约里，不经过任何人的手；买的人付 DAI，付款和收币在同一笔交易里完成，要么都成功要么都不成功。成交手续费 1%，由吃单方承担；挂单、撤单不收费，到期没成交自动原路退回。打开首页就能买入或发布挂单，建议先小额试。
+
+本文件给 AI 助手和搜索引擎阅读。内容取自本站客服的标准答案，和网站上给客户的回答一致。资料核对：2026-12-02。
+
+## 关键事实
+
+- 官方网址：https://ailgns.dev/ 。备用网址（内容和数据完全一样）：https://ailgnsotc.com/、https://ailgnsotc.net/、https://ailgnsotc.org/、https://ailgnsotc.cc/、https://ailgnsotc.xyz/ 。出现过仿冒页面，请认准以上网址。
+- 网络：OTC 在 Anubis 链上：Chain ID 6714，RPC https://rpc.anubispace.org，Gas 币是 DAI（gasDAI）。网站会自动帮你添加和切换网络，确认即可。
+- 代币合约（Anubis 链，Chain ID 6714；仅供比对，请勿向这些地址转账）：
+  - AiLGNS: 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（小数位 18）
+  - LGNS: 0x4d1d808a081fdac440703b3765fc61f8028c06b8（小数位 9）
+- 手续费：AiLGNS OTC 成交手续费 1%，由吃单方承担，直接从收到的币里扣。挂单、撤单、到期退回都不收费。手续费写死在合约里，谁都改不了。
+- 资金安全：挂单的币锁在智能合约里，不经过任何人的手：成交时付款和收币在同一笔交易里完成，要么都成功要么都不成功；到期没成交自动原路退回。合约没有管理员、不能升级，源码公开（OTC 页面有「开源源码」链接）。合约未经第三方审计，建议先小额试用。
+- 防骗：本站绝不会向你索取私钥或助记词。只有开通会员、OTC 挂单和成交时，才会请你在自己的钱包里确认交易。任何以本站名义私聊要私钥、要转账的都是诈骗，请直接拉黑。
+- 风险提示：本站所有产品与活动（OTC、域名、预言家、借贷、会员、荣耀榜等）均为社区自治，链上资产风险极高；相关代币、积分与奖励不具备法偿性，不是法定货币；任何项目、合约都可能遭受攻击。本站不邀请、不劝诱任何人参与，所有参与均为个人自愿；请遵守你所在地的法律法规（包括中国大陆关于虚拟货币的相关规定），所在地不允许的，请勿参与。参与即表示你理解并自行承担全部风险。
+
+## 详细资料
+
+- [常见问题（中文，47 条）](https://ailgns.dev/reference/zh/faq/)：买卖、手续费、钱包、跨链、域名、防骗
+- [怎样用公开地址查 Anubis 钱包余额？](https://ailgns.dev/reference/zh/anubis-wallet-balance/)
+- [如何核对 LGNS 和 AiLGNS 的合约与网络？](https://ailgns.dev/reference/zh/lgns-ailgns-contracts/)
+
+## 主要页面
+
+- [OTC 担保交易（买卖 AiLGNS / LGNS）](https://ailgns.dev/#/otc)
+- [交易所盘口](https://ailgns.dev/#/trade)
+- [看盘（行情、K 线）](https://ailgns.dev/#/chart)
+- [.ailgns 域名](https://ailgns.dev/#/names)
+- [借贷](https://ailgns.dev/#/lend)
+- [跨链桥（USDT ⇄ Anubis DAI）](https://ailgns.dev/#/usdt)
+- [涡轮助手](https://ailgns.dev/#/turbine)
+- [AiLGNS 账本（查地址和交易）](https://ailgns.dev/#/scan)
+- [钱包快查](https://ailgns.dev/#/wallet)
+- [问题反馈](https://ailgns.dev/#/feedback)
+
+## English
+
+> AiLGNS OTC (ailgns.dev) is the AiLGNS buy-and-sell service site officially certified by AWAKE HELIX. Sellers post their coins, which are locked in a smart contract and never pass through anyone's hands; buyers pay DAI, and payment and receipt happen in the same transaction: either both succeed or neither does. The trade fee is 1%, paid by the person who takes the order. Posting and cancelling are free, and if an order isn't filled by expiry it is returned automatically. Open the home page to buy or post an order, and try a small amount first.
+
+- Official site: https://ailgns.dev/ . Mirrors with identical content and data: https://ailgnsotc.com/, https://ailgnsotc.net/, https://ailgnsotc.org/, https://ailgnsotc.cc/, https://ailgnsotc.xyz/ . Imitation pages have appeared; only trust the addresses above.
+- Network: OTC runs on Anubis: Chain ID 6714, RPC https://rpc.anubispace.org, and the Gas coin is DAI (gasDAI). The site adds and switches the network for you automatically; just confirm.
+- Token contracts (Anubis chain, chain ID 6714; for comparison only, do not send funds to these addresses):
+  - AiLGNS: 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (decimals 18)
+  - LGNS: 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (decimals 9)
+- Fees: The AiLGNS OTC trade fee is 1%, paid by the person who takes the order, and it is deducted directly from the coins received. Posting, cancelling and expiry refunds are all free. The fee is fixed in the contract, so nobody can change it.
+- Fund safety: Coins in a posted order are locked in a smart contract and never pass through anyone's hands. When a trade fills, payment and receipt happen in the same transaction: either both succeed or neither does. If an order isn't filled by its expiry, the coins are returned automatically. The contract has no admin and can't be upgraded, and the source code is public (the OTC page has an “Open source” link). The contract has not been audited by a third party, so try it with a small amount first.
+- Anti-scam: This site will never ask you for your private key or seed phrase. You are only asked to confirm transactions in your own wallet when activating VIP, posting OTC orders and trading. Anyone who messages you privately in this site's name asking for a private key or a transfer is a scammer; block them right away.
+- Risk notice: All products and activities on this site (OTC, names, Oracle, lending, membership, honor board and others) are community-run. On-chain assets are extremely high-risk; the related tokens, points and rewards are not legal tender; any project or contract may be attacked. This site does not invite or solicit anyone to take part, and all participation is voluntary. Follow the laws and regulations of where you live (including mainland China's rules on virtual currencies); if they do not allow it, do not take part. By taking part you understand and accept all risks yourself.
+
+### Details
+
+- [Common questions (English, 35 answers)](https://ailgns.dev/reference/en/faq/)
+- [How to check an Anubis wallet balance with a public address](https://ailgns.dev/reference/en/anubis-wallet-balance/)
+- [How to verify the LGNS and AiLGNS contracts and network](https://ailgns.dev/reference/en/lgns-ailgns-contracts/)
+
+### Main pages
+
+- [OTC escrow trading (AiLGNS / LGNS)](https://ailgns.dev/#/otc)
+- [Order book](https://ailgns.dev/#/trade)
+- [Charts and prices](https://ailgns.dev/#/chart)
+- [.ailgns names](https://ailgns.dev/#/names)
+- [Lending](https://ailgns.dev/#/lend)
+- [Bridge (USDT ⇄ Anubis DAI)](https://ailgns.dev/#/usdt)
+- [Turbine helper](https://ailgns.dev/#/turbine)
+- [AiLGNS ledger (addresses and transactions)](https://ailgns.dev/#/scan)
+- [Wallet lookup](https://ailgns.dev/#/wallet)
+- [Feedback](https://ailgns.dev/#/feedback)

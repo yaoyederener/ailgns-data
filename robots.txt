@@ -1,0 +1,3 @@
+# Sitemap discovery only. Preserve any crawler rules supplied at the edge.
+Sitemap: https://ailgns.dev/sitemap.xml
+Sitemap: https://ailgns.dev/play/sitemap.xml

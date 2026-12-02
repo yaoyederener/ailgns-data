@@ -42,23 +42,35 @@ test("plan A lifecycle: simplified submit + AI instant 5 LGNS payout + AI reject
   try {
     assert.match(hotWallet.checksumAddress, /^0x[0-9a-fA-F]{40}$/);
 
-    // 1. Public status reflects Plan A defaults (5 LGNS, 500/day, autoApprove=true)
+    // 1. Public status reflects Plan A defaults (5 LGNS, 500/day, minAgeDays=10, autoApprove=true)
     const st0 = await fetch(`${base}/status`).then(r => r.json());
     assert.equal(st0.ok, true);
     assert.equal(st0.config.rewardLgns, 5);
     assert.equal(st0.config.dailyCap, 500);
+    assert.equal(st0.config.minAgeDays, 10);
     assert.equal(st0.config.autoApprove, true);
     assert.equal(st0.stats.todayRemaining, 500);
 
-    // 2. Simplified submit (NO views/likes/deboxDays/postUrl required!) + AI PASS -> instant on-chain 5 LGNS!
+    // 1b. New DeBox account (< 10 days) is rejected immediately
     const user1 = ethers.Wallet.createRandom();
     const day = bjDay();
     const sig1 = await user1.signMessage(buildSignMessage(user1.address, "chengdu_vip", day));
+    const tooNew = await fetch(`${base}/submit`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        wallet: user1.address, deboxId: "chengdu_vip", deboxDays: 5,
+        day, signature: sig1, images: [IMG_A]
+      })
+    });
+    assert.equal(tooNew.status, 400);
+
+    // 2. Old account (>= 10 days, NO views/likes/postUrl required!) + AI PASS -> instant on-chain 5 LGNS!
     const sub1 = await fetch(`${base}/submit`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        wallet: user1.address, deboxId: "chengdu_vip",
+        wallet: user1.address, deboxId: "chengdu_vip", deboxDays: 45,
         day, signature: sig1, images: [IMG_A]
       })
     }).then(r => r.json());
@@ -69,6 +81,12 @@ test("plan A lifecycle: simplified submit + AI instant 5 LGNS payout + AI reject
     assert.equal(payouts[0].to, user1.address.toLowerCase());
     assert.equal(payouts[0].rawAmt, "5000000000");
 
+    // 2b. Public status shows unmasked DeBox nickname + full wallet for .ailgns domain lookup
+    const st1 = await fetch(`${base}/status`).then(r => r.json());
+    assert.equal(st1.recent.length, 1);
+    assert.equal(st1.recent[0].debox, "chengdu_vip");
+    assert.equal(st1.recent[0].walletFull, user1.address.toLowerCase());
+
     // 3. Duplicate wallet / screenshot still strictly rejected
     const user2 = ethers.Wallet.createRandom();
     const sig2 = await user2.signMessage(buildSignMessage(user2.address, "other_user", day));
@@ -76,19 +94,19 @@ test("plan A lifecycle: simplified submit + AI instant 5 LGNS payout + AI reject
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        wallet: user2.address, deboxId: "other_user",
+        wallet: user2.address, deboxId: "other_user", deboxDays: 30,
         day, signature: sig2, images: [IMG_A]
       })
     });
     assert.equal(dupImg.status, 400);
 
-    // 4. AI rejects 1st upload (e.g. raw poster) -> friendly aiRejected & user can resubmit immediately
-    aiNext = { ok: true, pass: false, why: "只看到海报原图，请发到 DeBox 动态后截图上传" };
+    // 4. AI rejects 1st upload (e.g. missing join date) -> friendly aiRejected & user can resubmit immediately
+    aiNext = { ok: true, pass: false, ageOk: false, joinDate: "", why: "未看到 DeBox 个人主页加入时间，请补传主页截图" };
     const sub2First = await fetch(`${base}/submit`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        wallet: user2.address, deboxId: "other_user",
+        wallet: user2.address, deboxId: "other_user", deboxDays: 30,
         day, signature: sig2, images: [IMG_B]
       })
     }).then(r => r.json());
@@ -102,7 +120,7 @@ test("plan A lifecycle: simplified submit + AI instant 5 LGNS payout + AI reject
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        wallet: user2.address, deboxId: "other_user",
+        wallet: user2.address, deboxId: "other_user", deboxDays: 30,
         day, signature: sig2, images: [IMG_C]
       })
     }).then(r => r.json());
@@ -134,7 +152,7 @@ test("plan A lifecycle: simplified submit + AI instant 5 LGNS payout + AI reject
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        wallet: user3.address, deboxId: "manual_user",
+        wallet: user3.address, deboxId: "manual_user", deboxDays: 20,
         day, signature: sig3, images: [IMG_D]
       })
     }).then(r => r.json());

@@ -124,7 +124,7 @@ export function createAirdropServer(opts = {}) {
     autoApprove: true,
     rewardLgns: 5,
     dailyCap: 500,
-    minAgeDays: 0,
+    minAgeDays: 10,
     minViews: 0,
     minLikes: 0
   };
@@ -253,7 +253,7 @@ export function createAirdropServer(opts = {}) {
       const r = await fetch(aiReviewUrl, {
         method: "POST",
         headers: { "content-type": "application/json", "user-agent": "ailgns-airdrop-hk/1.0" },
-        body: JSON.stringify({ ts, hash: digest, sig, images: dataUrls }),
+        body: JSON.stringify({ ts, hash: digest, sig, minAgeDays: db.config.minAgeDays, images: dataUrls }),
         signal: AbortSignal.timeout(38000)
       });
       const j = await r.json().catch(() => null);
@@ -265,8 +265,10 @@ export function createAirdropServer(opts = {}) {
         pass: !!j.pass,
         post: !!j.post,
         promo: !!j.promo,
+        ageOk: j.ageOk !== false,
+        joinDate: String(j.joinDate || "").slice(0, 40),
         fake: !!j.fake,
-        why: String(j.why || "").slice(0, 180)
+        why: String(j.why || "").slice(0, 200)
       };
     } catch (e) {
       return { ok: false, err: String((e && e.message) || e).slice(0, 120) };
@@ -418,7 +420,8 @@ export function createAirdropServer(opts = {}) {
           .slice(0, 12)
           .map(c => ({
             wallet: maskAddr(c.wallet),
-            debox: maskDebox(c.deboxId),
+            walletFull: c.wallet,
+            debox: String(c.deboxId || "").trim(),
             rewardLgns: c.rewardLgns,
             paidAt: c.paidAt,
             txHash: c.txHash
@@ -561,7 +564,7 @@ export function createAirdropServer(opts = {}) {
         if (db.config.autoApprove) {
           const ai = await reviewImagesWithAi(images);
           if (ai.ok && ai.pass) {
-            claim.aiReview = { pass: true, why: ai.why, at: Date.now() };
+            claim.aiReview = { pass: true, joinDate: ai.joinDate || "", why: ai.why, at: Date.now() };
             saveDb();
             const pay = await executePayoutById(claim.id, { auto: true });
             if (pay.status === 200) {
@@ -595,11 +598,11 @@ export function createAirdropServer(opts = {}) {
               }
             });
           } else if (ai.ok && !ai.pass) {
-            claim.aiReview = { pass: false, why: ai.why, at: Date.now() };
+            claim.aiReview = { pass: false, ageOk: ai.ageOk, joinDate: ai.joinDate || "", why: ai.why, at: Date.now() };
             if (prevAiFails === 0) {
               // 第一次 AI 没通过：立刻友好退回并告诉客户缺什么，允许马上换清晰截图重交
               claim.status = "rejected";
-              claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传已发布到 DeBox 动态的完整截图（需看清海报或 ailgns.dev）");
+              claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传能看到「202X年X月加入」注册时间（满 10 天老号）与已发宣传动态的截图");
               claim.reviewedAt = Date.now();
               saveDb();
               return sendJson(res, 200, {
@@ -616,8 +619,8 @@ export function createAirdropServer(opts = {}) {
                 }
               });
             }
-            // 第二次提交 AI 仍拿不准：不再拦截真客户，直接落入人工待审核队列由站长拍板
-            claim.aiReview.note = "第 2 次提交 AI 仍拿不准，已转人工复核";
+            // 第二次提交 AI 仍拿不准：落入人工待审核队列由站长拍板（绝不自动发给疑似新号）
+            claim.aiReview.note = "第 2 次提交 AI 仍未通过，已转人工复核";
             saveDb();
           } else {
             // AI 服务超时或异常：稳妥兜底转人工待审核
@@ -694,6 +697,10 @@ export function createAirdropServer(opts = {}) {
           if (b.dailyCap !== undefined) {
             const v = Math.round(Number(b.dailyCap));
             if (v >= 1 && v <= 5000) db.config.dailyCap = v;
+          }
+          if (b.minAgeDays !== undefined) {
+            const v = Math.round(Number(b.minAgeDays));
+            if (v >= 0 && v <= 365) db.config.minAgeDays = v;
           }
           saveDb();
           return sendJson(res, 200, { ok: true, config: db.config });
