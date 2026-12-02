@@ -26,7 +26,16 @@ const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, de
 const page = await ctx.newPage();
 page.on("pageerror", (e) => note((e && (e.stack || e.message)) || e));
 page.on("console", (m) => { if (m.type() === "error" && /Uncaught/.test(m.text())) note(m.text()); });
-page.on("response", (r) => { const u = r.url(); if (u.startsWith(BASE) && /\.(js|css)(\?|$)/.test(u) && r.status() >= 400) badLoad.push(r.status() + " " + u.slice(BASE.length)); });
+// 2026-12-02 起 dist/ 下有 404.html：发版那一两分钟里，还没换新的服务器对「只在新版里才有的文件」回 404（不缓存）。
+//   这种 404 先记下，走完再复查（见文件末尾）：后来拿得到 = 发版还在传播，只算提醒；一直 404 = 真缺文件，才算加载失败
+const miss = new Map();
+page.on("response", (r) => {
+  const u = r.url();
+  if (!u.startsWith(BASE) || !/\.(js|css)(\?|$)/.test(u) || r.status() < 400) return;
+  const p = u.slice(BASE.length);
+  if (r.status() === 404 && p.startsWith("/dist/")) { const k = p.replace(/[?&]r=\d+/, ""); if (!miss.has(k)) miss.set(k, u); return; }
+  badLoad.push(r.status() + " " + p);
+});
 page.on("requestfailed", (r) => { const u = r.url(); if (u.startsWith(BASE) && /\/dist\/.*\.(js|css)(\?|$)/.test(u)) badLoad.push("失败 " + u.slice(BASE.length)); });
 
 let core = "", opened = true;
@@ -54,6 +63,20 @@ if (opened) {
   await page.waitForTimeout(2000);
 }
 await browser.close();
+
+// 复查走查时回 404 的 dist 文件：立刻、30 秒、60 秒、90 秒各问一次（每次换个查询参数，绕开香港中转的缓存）
+if (miss.size) {
+  await Promise.all([...miss].map(async ([p, u]) => {
+    for (let i = 0; i < 4; i++) {
+      if (i) await new Promise((ok) => setTimeout(ok, 30000));
+      try {
+        const res = await fetch(u + (u.includes("?") ? "&" : "?") + "hc=" + Date.now(), { headers: { "user-agent": "Mozilla/5.0 (iPhone; ailgns-healthcheck)" } });
+        if (res.status === 200 && /javascript|css/.test(res.headers.get("content-type") || "")) { warns.push("(复查) " + p + " 走查时回 404（发版还在传播），复查已正常"); return; }
+      } catch (e) { /* 网络抖一下：下一轮再问 */ }
+    }
+    badLoad.push("404 " + p + "（隔 90 秒复查 4 次仍然没有）");
+  }));
+}
 
 const uniq = (a) => [...new Set(a)];
 const E = uniq(errs), W = uniq(warns), L = uniq(badLoad), B = uniq(blank);
