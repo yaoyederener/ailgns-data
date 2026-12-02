@@ -627,6 +627,9 @@
   };
   KNOWN[C.pool] = "预言家奖池钱包";
   C.fast = "0x8610bf581b1c10cb7d372f93b8cdcde382a7c1d1"; KNOWN[C.fast] = "⚡ 极速预言家奖池"; /* 站长 2026-11-14：这个地址在账本里标成「极速预言家奖池」 */
+  /* 🎁 创世分红奖池（站长 2026-12-01 公开地址让大家查验；12-02「账本更新不及时」时发现进账被写成「运营费用支出」）：
+     进 = 团队钱包转入的普通域名销售收入，写「注入分红奖池」；出 = 机器人在 OTC 买 AiLGNS、转给中奖钱包，写「发放创世分红」；中奖钱包收到写「创世分红到账」 */
+  C.gen = "0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2"; KNOWN[C.gen] = "🎁 创世分红奖池";
   var who = function (a) { return a ? '<span data-a="' + a + '" class="lg-who">' + (KNOWN[a.toLowerCase()] || A.short(a)) + "</span>" : ""; };
   var who0 = who; // 不挂牌的原样（交易页「对象」那一格、依据里自己挂带角色的牌）
   who = function (a) { return who0(a) + (a && TP[String(a).toLowerCase()] ? tpTag(a) : ""); }; // 第三方程序的地址后面挂灰牌，全站账本的句子都带上；牌子在名字外面，换名字时冲不掉
@@ -707,6 +710,7 @@
       if (coinOut) return { ico: "⚖️", text: "<b>挂单调节盘口</b>，存入 " + fmtN(coinOut.v, coinOut.sym) + " 到 OTC 托管合约" };
     }
     if (outs.some(function (m) { return m.other === C.pool; })) return { ico: "🏆", text: "<b>注入预测奖池</b> " + list };
+    if (outs.some(function (m) { return m.other === C.gen; })) return { ico: "🎁", text: "<b>注入创世分红奖池</b> " + list + "（普通域名的销售收入）" };
     if (outs.some(function (m) { return TEAM[m.other]; })) return { ico: "🔧", text: "<b>团队内部调拨</b> " + list + "（运营钱包之间划转）" };
     return { ico: "🔧", text: "<b>运营维护支出</b> " + list + "（服务器、节点、客服等日常维护）" };
   }
@@ -798,12 +802,15 @@
     }
     if (!t && ms.some(function (m) { return C.loan[m.other]; })) return { ico: "✅", text: "借贷合约转来 " + ms.filter(function (m) { return m.dir === "in"; }).map(function (m) { return fmtN(m.v, m.sym); }).join("、") + "（对方还款 / 你的单成交 / 到期退回）" };
     // —— 普通转账、授权 ——
+    if (a === C.gen && t && C.tokens[to] && sel === "0xa9059cbb" && firstOut(ms)) { var og = firstOut(ms); return { ico: "🎁", text: "<b>发放创世分红</b> " + fmtN(og.v, og.sym) + " 给 " + who(og.other) }; }
     if (t && C.tokens[to] && sel === "0xa9059cbb" && firstOut(ms)) { var o = firstOut(ms); return { ico: "💸", text: "<b>转出</b> " + fmtN(o.v, o.sym) + " 给 " + who(o.other) }; }
     if (t && C.tokens[to] && sel === "0x095ea7b3") return { ico: "🔑", text: "<b>授权</b> " + esc(C.tokens[to]) + "（允许合约在交易时扣币，本身不扣钱）" };
     if (t && (!t.raw_input || t.raw_input === "0x") && Number(t.value) > 0) return { ico: "💸", text: "<b>转出</b> " + fmtN(Number(t.value) / 1e18, "DAI") + " 给 " + who(to) };
     if (!t && ms.length) {
       var mi = ms.filter(function (m) { return m.dir === "in"; })[0];
       if (mi) {
+        if (a === C.gen && TEAM[mi.other]) return { ico: "🎁", text: "<b>注入分红奖池</b> " + fmtN(mi.v, mi.sym) + "（普通域名的销售收入，团队钱包转入）" };
+        if (mi.other === C.gen) return { ico: "🎁", text: "<b>创世分红到账</b> " + fmtN(mi.v, mi.sym) + "（分红奖池发放）" };
         if (TEAM[mi.other]) return { ico: "🔧", text: "<b>运营费用支出</b> " + fmtN(mi.v, mi.sym) + "（服务器、节点、客服等运营维护）" };
         if (mi.other === C.pool) return { ico: "🏆", text: "<b>预言家奖金到账</b> " + fmtN(mi.v, mi.sym) + "（奖池钱包发放）" };
         return { ico: "📥", text: "<b>收到</b> " + (mi.nft ? "域名 " + nftTag(mi) : fmtN(mi.v, mi.sym)) + " 来自 " + who(mi.other) };
@@ -883,6 +890,9 @@
     if (/买单成交|买入|托底/.test(s)) return ["买入" + what, "buy"];
     if (/卖单成交|卖出/.test(s)) return ["卖出" + (what || "成交"), "sell"];
     if (/奖金到账/.test(s)) return ["奖金到账", "in"];
+    if (/创世分红到账/.test(s)) return ["分红到账", "in"]; // 🎁 创世分红（2026-12-02）：以前「奖池」两个字被下一行认成「预测」
+    if (/注入分红奖池/.test(s)) return ["奖池进账", "in"];
+    if (/注入创世分红奖池|发放创世分红/.test(s)) return ["创世分红", "out"];
     if (/预言家|预测|奖池/.test(s)) return ["预测", "game"];
     if (/销毁/.test(s)) return ["销毁", "out"];
     if (/注册域名/.test(s)) return ["注册域名", "name"];
@@ -1798,6 +1808,7 @@
     if (A.BOT && a === A.BOT && !isMe(a)) teamNote = '<section class="card"><h2>🤖 官方做市机器人</h2><p>这是团队的<b>做市机器人</b>，全天在本站 OTC 挂买单。它做的事只有一件：<b>把买单的价格拉高</b>，一直挂在紧贴官方 DEX 实际到手价的位置，让想卖 AiLGNS 的朋友随时有人接、卖得上价。</p>' +
       '<p>有它在，盘口上的最高买价比以前高出一截，而且全天不断档。</p>' +
       '<p class="muted">它是这样循环的：挂买单 → 有客户卖给它 → 把收到的币换回 DAI → 接着挂下一张买单。它自己不囤币，买进多少、换出多少，下面每一笔都能对上。</p><p>团队会继续努力，把买单的价格挂得更高、更稳。</p></section>';
+    if (a === C.gen) teamNote = '<section class="card"><h2>🎁 创世分红奖池</h2><p>这是<b>创世域名分红的奖池钱包</b>，地址公开，谁都能查：普通域名的销售收入由团队钱包转进来；奖池满 500 DAI 自动开奖，中奖的钱从这里出——在本站 OTC 买成 AiLGNS，直接转到中奖钱包。</p><p class="muted">下面的余额是直接读链的实时数字。官方区块浏览器页面上的「余额」有时要晚几个小时才更新，以这里为准。<a href="#/bonus">看分红规则和开奖结果 ›</a></p></section>';
     var fastNote = a === C.fast ? '<section class="card"><h2>⚡ 极速预言家奖池</h2><p>这是<b>极速预言家的奖池钱包</b>：客户批量注册域名换票的钱进到这里，猜中的奖金从这里发出（换成 AiLGNS 自动转到中奖的钱包）。</p><p class="muted">余额和每一笔进出都在链上，下面就能查。<a href="#/fast">去极速预言家 →</a></p></section>' : "";
     var S = { head: teamNote + fastNote + (C.market[a] ? '<section class="card"><p class="muted">🏷 这是<b>域名市场的托管合约</b>：所有正在出售的域名都暂时存在这里，不是某个人的钱包。下面列出的是全部在卖的域名。</p></section>' : "") +
       // 用地址查：上面搜索框里已经是地址了，不再重复显示（站长 2026-11-06）；用名字查才显示名字 + 地址
@@ -1883,7 +1894,13 @@
       var w = (x.reserves || "0x").slice(2).match(/.{64}/g); if (!w || w.length < 2) return;
       var d = Number(BigInt("0x" + w[0])) / 1e18, g = Number(BigInt("0x" + w[1])) / 1e18; px.gLGNS = g ? d / g : 0;
     }).catch(function () {});
-    Promise.all([get("/addresses/" + a + "/token-balances").catch(function () { return []; }), pxJob, pxG]).then(function (r) {
+    // 站长 2026-12-02「账本更新不及时」：官方浏览器记的余额有时比链上晚（DAI 付了手续费它不跟着减，原生余额有时晚几个小时）。
+    //   四种主要的币直接读链（和钱包里看到的一样），读不到才用浏览器的；其它小币照旧用浏览器的
+    var liveJob = Promise.all([W.rpcOn("anubis", "eth_getBalance", [a, "latest"]), call("0x256edb652db43e721ec6a12b6b51b6967d3bb8cb", "0x70a08231" + u256(a)), call("0x4d1d808a081fdac440703b3765fc61f8028c06b8", "0x70a08231" + u256(a)), call(GLGNS, "0x70a08231" + u256(a))]).then(function (x) {
+      var f = function (h, dec) { return Number(BigInt(h) / BigInt(Math.pow(10, dec - 6))) / 1e6; }; // 往下取到百万分之一
+      return { DAI: f(x[0], 18), AiLGNS: f(x[1], 18), LGNS: f(x[2], 9), gLGNS: f(x[3], 18) };
+    }).catch(function () { return null; });
+    Promise.all([get("/addresses/" + a + "/token-balances").catch(function () { return []; }), pxJob, pxG, liveJob]).then(function (r) {
       var bals = r[0] || [], main = ["AiLGNS", "LGNS", "DAI", "gLGNS"], num = {}, others = [];
       bals.forEach(function (b) {
         if (!b.token || b.token.type !== "ERC-20") return;
@@ -1891,6 +1908,7 @@
         var fk = fakeSym(b.token, ""), ta = String(b.token.address_hash || b.token.address || "").toLowerCase();
         if (!fk && main.indexOf(b.token.symbol) >= 0 && (b.token.symbol !== "gLGNS" || ta === GLGNS)) num[b.token.symbol] = v; else others.push({ sym: fk || b.token.symbol, v: v });
       });
+      if (r[3]) Object.keys(r[3]).forEach(function (k) { if (r[3][k] >= 1e-6) num[k] = r[3][k]; else delete num[k]; }); // 链上读到的为准
       var box = el("sc-bal"); if (!box) return;
       var fb = function (v) { return v >= 1000 ? v.toLocaleString("en-US", { maximumFractionDigits: 2 }) : v >= 100 ? v.toFixed(2) : v >= 1 ? (+v.toFixed(4)).toString() : v ? (+v.toPrecision(4)).toString() : "0"; }; // 大字余额：数字别太长，手机上不换行
       var total = (num.DAI || 0) + (num.AiLGNS || 0) * px.AiLGNS + (num.LGNS || 0) * px.LGNS + (num.gLGNS || 0) * px.gLGNS;

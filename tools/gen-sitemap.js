@@ -17,7 +17,7 @@ const TITLES = literal(app, "var PAGE_TITLES = ", "};\n");
 const GROUPS = literal(menu, "var GROUPS = ", "\n  ];");
 const strip = (s) => String(s).replace(/<[^>]+>/g, "").trim();
 const stepName = (s) => { const t = String(s[1] || ""); return strip(s[0]) + (t.startsWith("#/") ? "（跳到 " + t + "）" : ""); };
-const TOP = { otc: "OTC", names: "域名", oracle: "预言家", lend: "借贷", member: "会员", rank: "荣耀榜" };
+const TOP = { otc: "OTC", names: "域名", oracle: "预测", lend: "借贷", usdt: "跨链桥", turbine: "涡轮助手" };
 let out = "【网站地图（从网站代码自动生成，每次上线同步）】\n";
 out += "顶部 6 个栏目：" + Object.keys(TOP).map((k) => TOP[k] + "（#/" + k + "）").join("、") + "。左上角 ☰「更多」菜单里是其余功能。\n";
 out += "每个页面最上面都有一张引导卡，写着这页是干嘛的和编号步骤，客户点步骤名就跳到对应位置：\n";
@@ -26,7 +26,7 @@ for (const [k, g] of Object.entries(GUIDES)) {
 }
 out += "☰ 更多菜单（分组 → 功能 → 网址）：\n";
 for (const [name, , items] of GROUPS) {
-  out += "- " + name + "：" + items.map((x) => strip(x[1]) + (x[0].startsWith("#/") ? "（" + "ailgns.dev/" + x[0] + "）" : x[0] === "#group" ? "（弹出新群「Ailgns OTC2群」的二维码；群链接 https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp）" : "")).join("；") + "\n";
+  out += "- " + name + "：" + items.map((x) => strip(x[1]) + (x[0].startsWith("#/") ? "（ailgns.dev/" + x[0] + "）" : /^https?:\/\//.test(x[0]) ? "（" + x[0] + "）" : x[0].startsWith("/") ? "（ailgns.dev" + x[0] + "）" : x[0] === "#group" ? "（弹出新群「Ailgns OTC2群」的二维码；群链接 https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp）" : "")).join("；") + "\n";
 }
 out += "其他页面标题：" + Object.entries(TITLES).filter(([k]) => !GUIDES[k]).map(([k, v]) => strip(v) + "（#/" + k + "）").join("、") + "\n";
 // App 安装向导：wallets.js 里每种手机 / 浏览器一条（name + note）
