@@ -22,7 +22,7 @@
   var ST = { wait: "⏳ 等烧创世名", say: "📣 等上传宣传截图", review: "🔎 凭证已交，等认证", ready: "🕐 机器人待发", sending: "🕐 发放中", paid: "✅ 已到账", forfeit: "已放弃" };
   // 📣 站长 2026-11-22：分到超过 100 DAI 的奖，除了烧 1 枚创世名，还要上传宣传截图 / 视频；传上来像样就自动通过、机器人直接发，异常的才由团队在工单后台手动通过（站长当晚定）。
   // 上传和预言家领奖用同一个接口（/api/oracle-proof，不用签名、不用连钱包：凭证只给团队看，奖只发到上榜的钱包，别人乱传领不走）。
-  var DEBOX_GROUP = "https://m.debox.pro/card?id=twbzjko7&invite_code=twbzjko7";
+  var DEBOX_GROUP = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
   // 截图先压小再传（最长边 1400、JPEG 0.75）：feedback.js 的 shrinkImg 一模一样的副本。
   // ⚠️ 2026-11-30：安卓 WebView 偶尔画不上、压出一张纯白图（工单 #451 #546 #563）。画完先看是不是纯白，是就换条路子再画；
   //   还白、原图解得开又不太大就原样交原图（服务器 oracle-proof 每张上限 1.2e6 字）；都不行就请客户重截一张，不再交白图
@@ -71,7 +71,7 @@
   function upBox(x, i, min) { // 发放记录里「要交凭证、还没通过」的那一行下面的上传块
     if (!x.say || x.say.ok || (x.st !== "wait" && x.st !== "say" && x.st !== "review")) return "";
     var pst = "，再把我们的宣传海报发到你的 DeBox 朋友圈，把这条朋友圈截个图传到这里"; // 🖼 站长 2026-11-30：说完还要在 DeBox 朋友圈发我们的海报，截这条朋友圈上传；没发海报的不发奖（以前是「发群里时带上一张」）
-    var tail = (x.say.has ? "" : '<p class="or-stp-warn">⚠️ 一定要在朋友圈发我们的海报：截图里看不到海报的，不发奖。</p><div class="pst-box" data-pst hidden></div><a class="wkb-upg" href="#/posters">🖼 下面没有海报？到宣传海报页去存</a>') + '<a class="wkb-upg" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 AiLGNS 群 ↗</a>' +
+    var tail = (x.say.has ? "" : '<p class="or-stp-warn">⚠️ 一定要在朋友圈发我们的海报：截图里看不到海报的，不发奖。</p><div class="pst-box" data-pst hidden></div><a class="wkb-upg" href="#/posters">🖼 下面没有海报？到宣传海报页去存</a>') + '<a class="wkb-upg" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群（新群）↗</a>' +
       '<label class="nm-go wkb-upb"><input type="file" class="wkb-upf" data-i="' + i + '" accept="image/*,video/*" multiple hidden>' + (x.say.has ? "🔁 重新上传截图 / 视频" : "📷 上传截图 / 视频") + "</label>" +
       '<p class="wkb-ups" data-i="' + i + '"></p><div class="or-say-nf" data-i="' + i + '" hidden></div></li>';
     // 📊 站长 2026-11-30 选方案 B：最上面一条进度，交完一眼看到「已收到」（样式和预言家领奖卡同一套 .or-prg）

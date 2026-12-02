@@ -333,7 +333,7 @@
     }, function () {});
   }
   // 📣 先宣告再发奖（站长 2026-11-14 定）：中奖人烧完名字，还要到 DeBox 社区发帖宣告，把帖子链接交上来，团队认证后机器人才发奖
-  var DEBOX_GROUP = "https://m.debox.pro/card?id=twbzjko7&invite_code=twbzjko7";
+  var DEBOX_GROUP = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
   function sayText(id, url, a) { return "AiLGNS 每日预言家 · 领奖宣告\n奖项编号：" + id + "\n我在 DeBox 社区的宣告帖：" + url + "\n地址：" + a; } // 和 lib/oracle.js 的 sayText 一字不差
   // 截图先压小：最长边 1400、JPEG 0.75（手机截图几 MB → 200KB 左右），和工单截图同一个办法（feedback.js 的 shrinkImg，一模一样的副本）
   // ⚠️ 2026-11-30：安卓 WebView 偶尔画不上、压出一张纯白图（工单 #451 #546 #563）。画完先看是不是纯白，是就换条路子再画；
@@ -421,7 +421,7 @@
           '<li>在上面选一张我们的海报，点开存到相册（电脑点「下载海报」）。</li><li>打开 DeBox 的朋友圈，发一条动态：配上这张海报，写一句你中了什么（例如「我在 ailgns.dev 预言家中奖了」）。</li>' +
           '<li>把发出去的那条朋友圈截个图（要看得到海报和你的 DeBox 名字），回到这一页，点下面的按钮上传。</li></ol>' +
           '<p class="or-stp-warn">⚠️ 一定要在朋友圈发我们的海报：截图里看不到海报的，不发奖。</p>' +
-          '<a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 AiLGNS 群 ↗</a><a class="or-say-g" href="#/posters">🖼 上面没有海报？到宣传海报页去存</a>' + up;
+          '<a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群（新群）↗</a><a class="or-say-g" href="#/posters">🖼 上面没有海报？到宣传海报页去存</a>' + up;
       var b3 = "<p>" + (x.ok ? "团队已认证" + (burnOk ? "，机器人几分钟内把奖发到这个钱包。" : "，名字烧够后机器人自动发奖。") : has ? "等团队看一眼凭证（一般当天），看过后机器人自动把 AiLGNS 发到这个钱包。" : "前两步做完、团队看过后，机器人自动把 AiLGNS 发到这个钱包。") + "</p>";
       return '<div class="or-say">' + (lk ? '<p class="or-say-link">🔗 这是 ' + A.short(upA) + " 的领奖卡（用上传链接打开的，不用连钱包）。是你自己的奖才在这里传截图；不是你的，请别在这里传，用自己的钱包打开预言家页。</p>" : "") + "<b>🏆 " + (lk ? "这个钱包中了 " : "你中了 ") + dayCn(x.day) + " 的" + (KN[x.kind] || "奖") + "：" + (x.ail ? Number(x.ail).toFixed(4) + " AiLGNS（≈ " + dai(x.amt) + "）" : dai(x.amt)) + "</b>" +
         "<small>领奖一共三步，三步都做完才发奖。只烧名字、不在群里说一声、不在 DeBox 朋友圈发我们的海报并上传截图，领不到奖。</small>" + bar +

@@ -13,7 +13,7 @@ const LOANS = [ // 借款合约（每个抵押币一份）
   { key: "lgns", sym: "LGNS", dec: 9, addr: "0x439cb33e9c5d7a26dd1fa503efe6fd3033ac173b", deploy: 18110656 },
   { key: "glgns", sym: "gLGNS", dec: 18, addr: "0x00e674bb1559557966a6c2244c36d12a63218a5f", deploy: 18110662 }
 ];
-const GROUPS = ["oes8etcm", "fvg4wksw"]; // 营销群（和 OTC 成交播报同一批群）
+const GROUPS = ["pnydd9dc", "oes8etcm", "fvg4wksw"]; /* pnydd9dc = 新群「Ailgns OTC2群」（站长 2026-12-02，见 lib/group.js） */ // 营销群（和 OTC 成交播报同一批群）
 const LINK = "https://ailgns.dev/#/lend", TX = "https://ailgns.dev/#/scan/";
 const linkOf = (m) => LINK + (m.key === "ailgns" ? "" : "/" + m.key); // 每个抵押币市场一个页面
 const T = {

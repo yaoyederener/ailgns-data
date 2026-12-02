@@ -205,9 +205,79 @@ def need_static():
             if not os.path.exists(os.path.join(root, m.group(1))): miss.append("%s 引用了不存在的 %s" % (os.path.basename(f), m.group(1)))
     if miss: raise SystemExit("打包停止：" + "；".join(sorted(set(miss))))
 
+def csp_check():
+    """🔒 CSP 静态检查（2026-12-02 事故教训）：本站 CSP script-src 'self' 禁止 href=\"javascript:...\"，写了会导致点击完全无反应。"""
+    import glob
+    bad = []
+    for f in sorted(glob.glob("*.js") + ["index.src.html", "app.html"]):
+        if f == "sw.js" or not os.path.exists(f): continue
+        for i, line in enumerate(read(f).splitlines(), 1):
+            if re.search(r'href\s*=\s*["\']javascript:', line, re.I):
+                if line.lstrip().startswith(("//", "/*", "*")): continue
+                bad.append("%s:%d 含禁止的 javascript: 链接" % (f, i))
+    if bad:
+        sys.exit("❌ CSP 自检不通过（上线后点击会被浏览器拦截）：\n  " + "\n  ".join(bad))
+    print("csp ok: 未发现会被 CSP 拦截的 javascript: 链接")
+
+def explorer_check():
+    """📒 全站中文账本统一检查（站长 2026-12-02）：禁止前端页面出现跳转官方浏览器 browser.anubispace.org 的链接或钱包区块浏览器配置（纯 /api 数据接口除外）。"""
+    import glob
+    bad = []
+    for f in sorted(glob.glob("*.js") + ["index.src.html", "app.html"]):
+        if f == "sw.js" or not os.path.exists(f): continue
+        for i, line in enumerate(read(f).splitlines(), 1):
+            if "browser.anubispace.org" not in line: continue
+            s = line.lstrip()
+            if s.startswith(("//", "/*", "*")): continue
+            if re.search(r"browser\.anubispace\.org/api\b", line) or (f == "scan.js" and "var WEB =" in line): continue
+            bad.append("%s:%d 仍指向官方区块浏览器（请改用自带中文账本 #/scan 或 https://ailgns.dev）" % (f, i))
+    if bad:
+        sys.exit("❌ 区块浏览器自检不通过：\n  " + "\n  ".join(bad))
+    print("explorer ok: 全站前端已屏蔽官方区块浏览器，统一引导至自带中文账本 #/scan")
+
+def verify_outputs(boot_url, core_url, css_url, manifest, langs, nv):
+    """✅ 产物一致性自检（2026-12-02）：落盘后再读回硬盘核对 index.html / boot.js / core.js 及所有懒加载包的版本章、AIL_CORE、AIL_LOADED。"""
+    errs = []
+    idx = read("index.html")
+    for want in (boot_url, core_url, css_url):
+        if want not in idx:
+            errs.append("index.html 缺少引用 " + want)
+    bv = boot_url.split("v=")[1]
+    cv = core_url.split("v=")[1]
+    sv = css_url.split("v=")[1]
+    boot_txt = read("dist/boot.js")
+    core_txt = read("dist/core.js")
+    if 'window.AIL_BOOT_CORE="%s"' % cv not in boot_txt:
+        errs.append("dist/boot.js 的 AIL_BOOT_CORE 与 core.js 版本 %s 不一致" % cv)
+    if 'window.AIL_CORE="%s"' % cv not in core_txt[:120]:
+        errs.append("dist/core.js 开头的 AIL_CORE 与版本 %s 不一致" % cv)
+    checks = [
+        ("dist/boot.js", bv, None),
+        ("dist/core.js", cv, None),
+        ("dist/style.css", sv, None),
+        ("dist/night.css", nv, None),
+    ]
+    for k, u in manifest.items():
+        checks.append((u.split("?")[0], u.split("v=")[1], k))
+    for lg, u in langs.items():
+        checks.append((u.split("?")[0], u.split("v=")[1], None))
+    for path, ver, bundle_key in checks:
+        if not os.path.exists(path):
+            errs.append("缺少产物文件 " + path); continue
+        txt = read(path)
+        if ("/*v:%s*/" % ver) not in txt[-120:]:
+            errs.append("%s 末尾版本章与 ?v=%s 不一致" % (path, ver))
+        if bundle_key and ('["%s"]="%s"' % (bundle_key, ver)) not in txt[-160:]:
+            errs.append("%s 末尾 AIL_LOADED[%s] 与 ?v=%s 不一致" % (path, bundle_key, ver))
+    if errs:
+        sys.exit("❌ 打包自检不通过（请勿推送）：\n  " + "\n  ".join(errs))
+    print("selfcheck ok: %d 个 dist 产物版本章 & AIL_CORE & AIL_LOADED 全部一致" % len(checks))
+
 
 def main():
     need_static()
+    csp_check()
+    explorer_check()
     syntax_check()
     registry_check()
     gen_rules()
@@ -341,6 +411,7 @@ def main():
     html = re.sub(r'href="style\.css[^"]*"', 'href="%s"' % css_url, html)
     html = html.replace("<!doctype html>", "<!doctype html>\n<!-- 由 tools/build.py 从 index.src.html 生成，别直接改这个文件 -->", 1)
     write("index.html", html)
+    verify_outputs(boot_url, core_url, css_url, manifest, langs, nv)
 
     total_src = sum(os.path.getsize(f) for f in grouped)
     print("minify:", "on" if MIN else "OFF (pip install --user rjsmin rcssmin)")

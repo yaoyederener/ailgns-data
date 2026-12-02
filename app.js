@@ -557,12 +557,12 @@
   // 每个页面在浏览器标签和分享时显示的标题
   var PAGE_TITLES = { ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
     otc: "AiLGNS OTC 担保交易 · 0 滑点 手续费 1%", flows: "AiLGNS 资金流向 · 净流入监测", wallet: "钱包快查 · 等级算力团队", member: "会员中心",
-    team: "团队与等级查询", growth: "团队新增业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", airdrop: "🎁 局长 OTC 免费空投 · 发帖秒领 15 LGNS", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
+    team: "团队与等级查询", growth: "团队新增业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", airdrop: "🎁 局长 OTC 免费空投 · 发帖免费秒领 LGNS", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
   };
 
   // ---------- 页面：私人定制 · 商户合作（海报） ----------
   function renderCustom() {
-    var debox = "https://m.debox.pro/card?id=twbzjko7&invite_code=twbzjko7";
+    var debox = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
     var tags = ["数据监测", "团队分析", "社群机器人", "商户 OTC", "链上数据", "专属工具"];
     app.innerHTML = '<section class="poster">' +
       '<div class="poster-glow"></div><div class="poster-grid"></div>' +
@@ -711,7 +711,7 @@
   function softRedraw(ms) {
     if (redrew || Date.now() - routeAt > ms || window.scrollY > 80) return;
     var ae = document.activeElement; if (ae && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return;
-    if (document.querySelector(".modal, dialog[open]")) return;
+    if (modalOpen() || document.querySelector("dialog[open]")) return;
     redrew = true; route();
   }
   window.addEventListener("ail:fresh", function (e) { if (e.detail && e.detail.changed) softRedraw(3000); });
@@ -866,14 +866,15 @@
   }
   function repayRefresh() { rpAt = 0; rpFresh = true; repayBar(rpTab); }
   // 加 OTC 交流群：弹出 DeBox 群二维码（页面任何 [data-group] 按钮都能打开）
-  var GROUP_LINK = ""; // 群链接解析出来后填这里，有链接就多一个「在 DeBox 里打开」按钮
+  var GROUP_LINK = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp"; // 站长 2026-12-02：换到新群「Ailgns OTC2群」，全站只留这一个加群方式（二维码 icons/otc-group2-qr.png 是站长发的群名片截图裁的，扫出来就是这条链接）
   function groupModal() {
     var old = document.getElementById("grp-m"); if (old) old.remove();
     var d = document.createElement("div"); d.id = "grp-m"; d.className = "grp-m";
-    d.innerHTML = '<div class="grp-c"><button type="button" class="grp-x" aria-label="关闭">×</button><h3>💬 加入 AiLGNS OTC 交流群</h3><p class="muted">用 <b>DeBox</b> 扫一扫，进群聊 OTC、域名、预言家；站长和机器人都在群里</p>' +
+    d.innerHTML = '<div class="grp-c"><button type="button" class="grp-x" aria-label="关闭">×</button><h3>💬 加入 Ailgns OTC2群</h3><p class="muted">用 <b>DeBox</b> 扫一扫，进群聊 OTC、域名、预言家；站长和机器人都在群里</p>' +
+      '<p class="grp-new">📢 <b>新群已开：Ailgns OTC2群</b>。以后加群都进这个群，已经在老群的朋友也请扫码加入。</p>' +
       /* 站长 2026-11-26：「进群的时候要修改个人资料，把名字改成『志愿者+名字』再申请，否则申请不会被通过。所有进群提示都加一下」 */
       '<p class="grp-need">⚠️ <b>进群前先改资料</b>：在 DeBox 把自己的名字改成「<b>志愿者+名字</b>」（例如：志愿者+小张）再申请，否则申请不会通过。</p>' +
-      '<img src="icons/otc-group-qr.png?v=1" alt="OTC 交流群二维码" width="240" height="250">' +
+      '<img src="icons/otc-group2-qr.png?v=1" alt="Ailgns OTC2群二维码" width="240" height="240">' +
       (GROUP_LINK ? '<a class="nm-go" href="' + GROUP_LINK + '" target="_blank" rel="noopener">手机上点这里直接加群 →</a>' : "") +
       '<p class="muted grp-tip">手机：长按二维码保存 → 打开 DeBox → 扫一扫 → 相册选图。没有 DeBox？<a href="#/app">先看这里 →</a></p></div>';
     document.body.appendChild(d);
