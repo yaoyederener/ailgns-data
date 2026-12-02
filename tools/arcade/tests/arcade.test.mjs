@@ -129,7 +129,8 @@ test("响应头：游戏域名沙箱 CSP；主站 /play/* 只多放行游戏域�
   assert.ok(!/allow-same-origin|allow-popups|allow-top-navigation|unsafe-eval/.test(csp)); assert.equal(h["x-content-type-options"], "nosniff");
   const main = parseHeadersFile(fs.readFileSync(path.join(ROOT, "_headers"), "utf8")), mh = headersFor(main, "/play/demo/"), site = headersFor(main, "/index.html");
   assert.ok(mh["content-security-policy"].includes(`frame-src ${cfg.targets.live.gamesOrigin} ${cfg.targets.preview.gamesOrigin}`), "主站 CSP 放行了配置里的两个游戏域名");
-  assert.ok(!/frame-src/.test(site["content-security-policy"]) && /default-src 'self'/.test(site["content-security-policy"]), "主站其它页面的 CSP 一点没动");
+  const sc = site["content-security-policy"]; // 整站 CSP 自己可以有 frame-src（视频播放器等），但绝不能放行游戏域名
+  assert.ok(!sc.includes(cfg.targets.live.gamesOrigin) && !sc.includes(cfg.targets.preview.gamesOrigin) && /default-src 'self'/.test(sc) && /frame-ancestors 'none'/.test(sc), "主站其它页面的 CSP 没放行游戏域名、没放宽");
   assert.ok(!mh["content-security-policy"].includes(","), "/play/* 只有一份 CSP（没有和整站的叠加成逗号）");
   assert.match(mh["content-security-policy"], /script-src 'self'; /); assert.ok(!/unsafe-inline/.test(mh["content-security-policy"].split("style-src")[0]));
 });
