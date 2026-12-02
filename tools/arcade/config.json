@@ -28,6 +28,7 @@
     "maxFileBytes": 5242880,
     "startupBudgetMs": 8000,
     "verifyAtMost": 6,
+    "fetchAtMost": 30,
     "minStars": 30,
     "pushedWithinDays": 400
   },
@@ -35,7 +36,7 @@
   "sources": {
     "github": {
       "queries": [
-        "topic:html5-game", "topic:browser-game", "topic:javascript-game", "topic:canvas-game", "topic:js13k", "topic:phaser-game", "topic:puzzle-game language:JavaScript"
+        "topic:html5-game", "topic:browser-game", "topic:javascript-game", "topic:canvas-game", "topic:js13k", "topic:phaser-game", "topic:puzzle-game language:JavaScript", "topic:game language:HTML", "topic:html5-game language:HTML", "topic:puzzle-game language:HTML", "topic:arcade-game language:HTML", "topic:js13kgames", "topic:2d-game language:HTML"
       ],
       "perQuery": 20,
       "starPagesCap": 5
