@@ -7481,10 +7481,10 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
   position: relative;
   display: block;
   width: 100%;
-  aspect-ratio: 9 / 14;
+  aspect-ratio: 9 / 16;
   border-radius: 10px;
   overflow: hidden;
-  background: #f2edff;
+  background: #050102;
 }
 .adp-pcard-img img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 220ms var(--adp-ease); }
 .adp-pcard-ck {
@@ -7584,21 +7584,21 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
 .adp-dbx-imgbtn {
   position: relative;
   width: 100%;
-  max-height: 230px;
+  max-height: 360px;
   padding: 0;
   border: 1px solid #e3d9fb;
   border-radius: 14px;
   overflow: hidden;
-  background: #f3efff;
+  background: #050102;
   box-shadow: none;
   cursor: pointer;
   display: block;
 }
 .adp-dbx-imgbtn img {
   width: 100%;
-  height: 230px;
-  object-fit: cover;
-  object-position: center 22%;
+  height: 360px;
+  object-fit: contain;
+  object-position: center center;
   display: block;
   transition: transform 240ms var(--adp-ease);
 }
@@ -8160,8 +8160,10 @@ label.ghost.up-lb {
   .adp-vault-num b { font-size: 24px; }
   .adp-pane { padding: 16px; border-radius: 20px; }
   .adp-pstrip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .adp-pcard-img { aspect-ratio: 16 / 10; }
-  .adp-pcard-img img { object-position: center 18%; }
+  .adp-pcard-img { aspect-ratio: 9 / 16; background: #050102; }
+  .adp-pcard-img img { object-position: center center; }
+  .adp-dbx-imgbtn { max-height: 340px; }
+  .adp-dbx-imgbtn img { height: 340px; }
   .adp-cptxt { min-height: 240px; }
   .adp-mat-acts { grid-template-columns: 1fr; }
   .adp-fg2 { grid-template-columns: 1fr; }
