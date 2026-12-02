@@ -1,5 +1,12 @@
 // 🎁 创世域名分红 · 每日签到（站长 2026-11-21 定的五条：创世域名持有人 / 每日签到 / 奖池累计满 500 DAI 发一次 / 发 AiLGNS / 钱来自普通域名销售收入）
-// 这个接口只管「签到记账」，不碰钱：不转账、不读私钥、不调合约。发放是另一件事（还没做，做的时候另起文件）。
+// 这个接口不碰钱：不转账、不读私钥、不调合约。开奖、领奖、发放记账的规矩在 lib/bonusdraw.js（站长 2026-12-01 定「方案 2」）；真正转账的是 monita 的 gen_prize.py。
+// 2026-12-01 方案 2：一天的票 = √(签到那一刻的创世域名枚数)，内部按千分之一票的整数记在 metadata.q（老记录没有 q 的，排榜时估、开奖时逐条算准）。
+//   GET  ?draw=1&key=BACKUP_KEY → 开奖往前推一步 + 可以发的奖（发奖机器人每 5 分钟叫一次）
+//   GET  ?snap=<轮号>           → 那一轮的封榜快照（想自己复算抽签的人用）
+//   GET  ?aitest=1&key=…        → 拿一张宣传海报试试看图 AI 通不通（只读；&claude=1 试 Claude 那条线）
+//   POST { action: "shots", r, a, imgs } → 中奖人交推广截图（最多 3 张），AI 当场看
+//   POST { action: "says" | "view" | "approve", key } → 工单后台：AI 没看过的、人工看截图、通过 / 撤回（工单口令）
+//   POST { action: "lock" | "unlock" | "paid", id, key } → 发奖机器人（BACKUP_KEY）
 //   GET  ?a=0x…  → { day, round, goal, me: { held, ail, ailNeed, signed, days, tickets }, all: { w, today, t } }
 //   GET          → 同上但没有 me
 //   GET  ?rank=1 → 签到排行榜（站长 2026-11-21：「弄一个签到排行榜，把签到的创世域名都列出来」）：{ day, round, w, list: [{ a, t 票, n 天, td 今天签了没, gn 现在有几枚创世域名, g: [[创世编号, 名字]…] }] }
@@ -20,6 +27,9 @@ import { isStolen } from "../../lib/stolen.js";
 import { recoverAddress } from "../../lib/evmsig.js";
 import { banned } from "../../lib/ban.js";
 import { RPCS } from "../../lib/teamlib.js";
+import { pushInbox } from "../../lib/inbox.js";
+import { clientIp, fromHK } from "../../lib/clientip.js";
+import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, judge, tellOk, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
 
 export const GOAL = 500;
 // 站长 2026-11-21：「上级要求，域名分红，需要持有一枚 ailgns」→ 签到那一刻要有至少 1 枚 AiLGNS。
@@ -116,20 +126,21 @@ export function addDay(rec, day, held) {
   const fresh = !(day in d);
   if (fresh) d[day] = held;
   const days = Object.keys(d), t = days.reduce((s, k) => s + (Number(d[k]) || 0), 0);
-  return { rec: { d }, meta: { n: days.length, t, l: days.sort().slice(-1)[0] }, fresh };
+  return { rec: { d }, meta: { n: days.length, t, q: qOfRec(d), l: days.sort().slice(-1)[0] }, fresh }; // t：创世域名枚数合计（老规矩）；q：√ 票合计（千分之一票，方案 2）
 }
 // 纯计算：目录里各条的 metadata → 汇总（本轮签过的钱包数、今天签到的钱包数、总票数）
 export function sumAll(metas, day) {
   let w = 0, today = 0, t = 0;
-  for (const m of metas) { if (!m) continue; w++; t += Number(m.t) || 0; if (m.l === day) today++; }
-  return { w, today, t };
+  for (const m of metas) { if (!m) continue; w++; t += qOfMeta(m); if (m.l === day) today++; }
+  return { w, today, t: tk(t) };
 }
 
-// 纯计算：排行榜排序。票多的在前；票一样，签到天数多的在前；再一样按地址（保证每次顺序一样）
+// 纯计算：排行榜排序（方案 2：按 √ 票）。票多的在前；票一样，签到天数多的在前；再一样按地址（保证每次顺序一样）
 export function rankRows(rows, day, top) {
-  return rows.filter((r) => r && r.m && Number(r.m.t) > 0)
-    .map((r) => ({ a: r.a, t: Number(r.m.t) || 0, n: Number(r.m.n) || 0, td: r.m.l === day }))
-    .sort((p, q) => q.t - p.t || q.n - p.n || (p.a < q.a ? -1 : 1)).slice(0, top);
+  return rows.filter((r) => r && r.m && qOfMeta(r.m) > 0)
+    .map((r) => ({ a: r.a, q: qOfMeta(r.m), n: Number(r.m.n) || 0, td: r.m.l === day }))
+    .sort((p, q) => q.q - p.q || q.n - p.n || (p.a < q.a ? -1 : 1)).slice(0, top)
+    .map((r) => ({ a: r.a, t: tk(r.q), n: r.n, td: r.td }));
 }
 // 纯计算：.ailgns 的 Transfer / NameRegistered 快照 + 创世编号表 → 这些钱包现在各有哪些创世域名 { 地址: [[创世编号, 名字]…]（编号从小到大） }
 // 和 /api/name-owned 同一个规矩：主人 = 每个名字最后一次 Transfer 的接收方，所以挂在市场里的（在市场合约名下）、已销毁的（创世表里已删）都不算
@@ -196,21 +207,46 @@ async function allOf(kv, round, day, ctx) {
   return s;
 }
 
+// 最近两次开奖 + 奖池（余额 / 已抽中没发 / 下一轮攒了多少）：整份边缘缓存 60 秒（KV 读取是账单大头）
+async function drawsOf(kv, round, ctx) {
+  const cache = caches.default, ck = new Request("https://ailgns.dev/api/bonus/_draw?r=" + round);
+  try { const hit = await cache.match(ck); if (hit) return await hit.json(); } catch (e) { /* 没缓存就现算 */ }
+  const v = await drawView(kv, round);
+  try { ctx.waitUntil(cache.put(ck, Response.json(v, { headers: { "cache-control": "public, max-age=60" } }))); } catch (e) { /* 存不了不影响 */ }
+  return v;
+}
+
 export async function onRequestGet(ctx) {
   const kv = ctx.env.TEAM_KV; if (!kv) return json({ error: "签到暂时没开，稍后再试" }, 503);
   const u = new URL(ctx.request.url), a = (u.searchParams.get("a") || "").toLowerCase(), day = dayOf(Date.now());
   try {
+    if (u.searchParams.get("draw")) { // 🎲 发奖机器人：开奖往前推一步 + 可以发的奖
+      if (!ctx.env.BACKUP_KEY || u.searchParams.get("key") !== ctx.env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
+      return json(await drawTick(ctx.env, kv, Date.now(), rowsOf));
+    }
+    if (u.searchParams.get("aitest")) { // 上线后核对看图 AI 通不通（只读，什么都不写）：拿第一张宣传海报给 AI 看——海报本身不是朋友圈动态，正常应该判「不通过」
+      if (!admOk(ctx.env, u.searchParams.get("key"))) return new Response("forbidden", { status: 403 });
+      const x = ((await kv.get("po:list", "json")) || [])[0], im = x ? await kv.getWithMetadata("po:img:" + x.id, "arrayBuffer") : null;
+      if (!im || !im.value) return json({ error: "没有海报可以拿来试" });
+      const by = new Uint8Array(im.value); let bin = "";
+      for (let i = 0; i < by.length; i += 0x8000) bin += String.fromCharCode.apply(null, by.subarray(i, i + 0x8000));
+      const cn = !u.searchParams.get("claude"), t0 = Date.now(), res = await aiReview(ctx.env, ["data:" + ((im.metadata && im.metadata.type) || "image/jpeg") + ";base64," + btoa(bin)], cn);
+      return json({ route: cn ? "Cloudflare 看图 AI" : "Claude", ms: Date.now() - t0, res });
+    }
+    if (u.searchParams.get("snap")) { const v = await snapView(kv, Number(u.searchParams.get("snap")) || 0); return v ? json(v) : json({ error: "没有这一轮的快照" }, 404); }
     const round = await roundOf(kv);
     if (u.searchParams.get("rank")) return json(await rankOf(kv, u.origin, round, day, ctx));
-    const out = { day, round, goal: GOAL, all: await allOf(kv, round, day, ctx) };
+    const dv = await drawsOf(kv, round, ctx).catch(() => ({ draws: [], pool: null }));
+    const out = { day, round, goal: GOAL, all: await allOf(kv, round, day, ctx), draws: dv.draws, pool: dv.pool };
     if (/^0x[0-9a-f]{40}$/.test(a)) {
       let mq = (u.searchParams.get("m") || "").toLowerCase(), m = await mainOf(kv, a, mq); // m：小号页面上记着的主钱包；真的在作保才算
       if (!m) { const am = await autoMain(kv, a); if (am) { const m2 = await mainOf(kv, a, am); if (m2) { m = m2; mq = ""; } } } // 页面没带、或带的不对：自动查谁在给它作保
       const [rec, held, hold, back] = await Promise.all([kv.get("bn:s:" + round + ":" + a, "json"), heldOf(u.origin, a), holdOf(m ? [a, m] : [a]), kv.get("bn:bm:" + a, "json")]);
-      const d = (rec && rec.d) || {}, ks = Object.keys(d);
+      const d = (rec && rec.d) || {}, ks = Object.keys(d), wins = [];
+      for (const v of dv.draws || []) if (v.st === "drawn" && (v.list || []).some((x) => x.a === a)) { const w = await kv.get(wKey(v.r, a), "json"); if (w) wins.push(pubW(w)); } // 我中的奖（最近两次开奖）
       // ail / lgns：算进门槛的合计（钱包 + 质押的 LP + 作保的主钱包）；读不到是 -1。ok：够不够门槛（读不到是 null）。back：这个钱包自己正在给哪个小号作保
       out.me = { held, ail: hold ? hold.ail : -1, lgns: hold ? hold.lgns : -1, ailNeed: AIL_MIN, lgnsNeed: LGNS_MIN, ok: hold ? holdOk(hold) : null, main: m, mainBad: isAddr(mq) && !m ? mq : "",
-        back: back && isAddr(back.s) ? { s: back.s, t: Number(back.t) || 0, lock: BIND_LOCK } : null, signed: day in d, days: ks.length, tickets: ks.reduce((s, k) => s + (Number(d[k]) || 0), 0) };
+        back: back && isAddr(back.s) ? { s: back.s, t: Number(back.t) || 0, lock: BIND_LOCK } : null, signed: day in d, days: ks.length, tickets: tk(qOfRec(d)), tpd: held > 0 ? tk(sqM(held)) : 0, wins };
     }
     return json(out);
   } catch (e) { return json({ error: "签到数据暂时没读到，稍后再试" }, 503); }
@@ -219,6 +255,7 @@ export async function onRequestGet(ctx) {
 export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV; if (!kv) return json({ error: "签到暂时没开，稍后再试" }, 503);
   let b; try { b = await ctx.request.json(); } catch (e) { return json({ error: "bad" }, 400); }
+  if (b && b.action) { try { return await act(ctx, kv, b); } catch (e) { return json({ error: "没办成，稍后再试一次" }, 503); } }
   if (b && b.bind) { // 主钱包给小号作保：主钱包自己签名才算
     const main = String(b.main || "").toLowerCase(), sub = String(b.sub || "").toLowerCase(), ts = Number(b.ts), now = Date.now();
     if (!isAddr(main) || !isAddr(sub)) return json({ error: "钱包地址不对" }, 400);
@@ -256,6 +293,79 @@ export async function onRequestPost(ctx) {
     }
     const r = addDay(before, day, held);
     if (r.fresh) await kv.put(key, JSON.stringify(r.rec), { metadata: r.meta });
-    return json({ ok: true, already: !r.fresh, day, round, me: { held, signed: true, days: r.meta.n, tickets: r.meta.t } });
+    return json({ ok: true, already: !r.fresh, day, round, me: { held, signed: true, days: r.meta.n, tickets: tk(r.meta.q), tpd: tk(sqM(held)) } });
   } catch (e) { return json({ error: "没记上，稍后再点一次" }, 503); }
+}
+
+// 🎁 领奖 / 后台 / 发奖机器人（规矩在 lib/bonusdraw.js）
+const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY)); // 工单后台看截图、点「通过」用工单口令（和预言家、周榜一样）
+const IMG_MIN = 4000, IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function act(ctx, kv, b) {
+  const env = ctx.env, now = Date.now(), A = b.action;
+  if (A === "shots") { // 中奖人交推广截图：不用签名（奖只发到中奖钱包，别人乱传也领不走），AI 当场看
+    const a = String(b.a || "").toLowerCase(), r = Number(b.r);
+    if (!isAddr(a) || !(r >= 1)) return json({ error: "参数不对，请刷新页面再试" }, 400);
+    const imgs = Array.isArray(b.imgs) ? b.imgs.filter((x) => typeof x === "string") : [];
+    if (!imgs.length || imgs.length > MAX_IMG) return json({ error: "请选 1～" + MAX_IMG + " 张截图" }, 400);
+    if (imgs.some((x) => x.length > IMG_MAX || !IMG_RE.test(x))) return json({ error: "截图格式不对或太大，请换一张手机截图再试" }, 400);
+    if (imgs.some((x) => x.length < IMG_MIN)) return json({ error: "截图太小（可能是一张白图），请重新截一张再传" }, 400);
+    const ip = clientIp(ctx.request) || "x", rk = "bn:rl:" + ip; // 同一个网络 8 秒内只收一次，防乱刷
+    if (now - Number((await kv.get(rk)) || 0) < 8000) return json({ error: "交得太快了，请等 10 秒再试" }, 429);
+    await kv.put(rk, String(now), { expirationTtl: 60 });
+    const w = await kv.get(wKey(r, a), "json");
+    if (!w) return json({ error: "没找到这笔奖。请确认连的是中奖的那个钱包，刷新页面再试" }, 404);
+    if (w.st === "ok" || w.st === "lock" || w.st === "paid") return json({ error: "这笔奖已经审核通过了，等机器人发就行" }, 400);
+    if (w.st === "gone" || ((w.st === "up" || w.st === "bad") && now > Number(w.due) + GRACE)) return json({ error: "已经过了领奖截止时间，这笔奖按规则算放弃了，钱留在奖池滚到下一轮" }, 400);
+    if (w.st === "ai" && now - Number(w.upAt || 0) < 3 * 60e3) return json({ error: "上次交的截图 AI 还在看，请过几分钟刷新页面看结果" }, 400);
+    const hs = []; for (const x of imgs) hs.push(await hex256(x));
+    for (const h of hs) { const o = await kv.get("bn:ih:" + h); if (o && o !== pid(w)) return json({ error: "这张截图别的中奖钱包已经交过了，同一张截图不能领两份。请截你自己发的那条朋友圈" }, 400); }
+    if (w.st === "bad" && (w.lastH || []).length === hs.length && hs.every((h) => w.lastH.includes(h))) return json({ ok: true, st: "bad", same: 1, why: (w.ai && w.ai.why) || "", me: pubW(w) }); // 和上次没通过的是同一批图：结果一样，不再叫 AI
+    for (let k = 0; k < imgs.length; k++) await kv.put("bn:wi:" + r + ":" + a + ":" + k, imgs[k], { expirationTtl: 60 * 86400 });
+    for (const h of hs) await kv.put("bn:ih:" + h, pid(w), { expirationTtl: 60 * 86400 });
+    const cc = String((ctx.request.cf && ctx.request.cf.country) || "");
+    w.shots = imgs.length; w.h = hs; w.upAt = now; w.cn = fromHK(ctx.request) || !cc || /^(CN|HK|MO)$/.test(cc) ? 1 : 0; // 大陆 / 香港 / 澳门 / 走香港中转 / 看不出来的：AI 只用 Cloudflare 自带的，不走 Claude（站长 2026-11-12 的规矩）
+    if (w.st === "rv") { await wPut(kv, w); return json({ ok: true, st: "rv", me: pubW(w) }); } // 已经转人工：换了截图等站长看，不再叫 AI
+    w.st = "ai"; await wPut(kv, w); // 先记「AI 审核中」：他这时刷新页面能看到截图交上了
+    const t0 = Date.now(), res = await judge(env, kv, w, imgs, now);
+    if (Date.now() - t0 < 1100) await sleep(1100 - (Date.now() - t0)); // 同一个键 1 秒内写两次会被 KV 拒绝
+    await wPut(kv, w);
+    return json({ ok: true, st: w.st, why: res.why || "", wait: !!res.err, me: pubW(w) });
+  }
+  if (A === "says" || A === "view" || A === "approve") {
+    if (!admOk(env, b.key)) return json({ error: "口令不对" }, 403);
+    if (A === "says") { // 后台「中奖待认证」：要人工看的、AI 还没看成的、AI 已通过没发的（可以撤回）。只列目录不逐条读
+      const rows = (await wRows(kv)).filter((x) => x.m.st === "rv" || x.m.st === "ai" || x.m.st === "ok");
+      return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", shots: Number(x.m.s) || 0, video: false, has: Number(x.m.s) > 0, ok: x.m.st === "ok", why: x.m.y || "" })) });
+    }
+    const p = pidOf(b.id); if (!p) return json({ error: "没有这一笔" }, 404);
+    if (A === "view") { const img = await kv.get("bn:wi:" + p.r + ":" + p.a + ":" + (Number(b.n) || 0)); return img ? json({ img }) : json({ error: "截图已经过期或没交" }, 404); }
+    const w = await kv.get(wKey(p.r, p.a), "json");
+    if (!w) return json({ error: "没有这一笔" }, 404);
+    if (w.st === "paid" || w.st === "lock") return json({ error: "这笔已经发出去了（或者机器人正在发）" }, 400);
+    if (b.ok === false) { w.st = "rv"; w.okOff = now; } else { w.st = "ok"; w.ok = { at: now, by: "admin" }; }
+    await wPut(kv, w);
+    if (w.st === "ok") await tellOk(kv, w);
+    return json({ ok: true, st: w.st });
+  }
+  if (A !== "lock" && A !== "unlock" && A !== "paid") return json({ error: "不认识的操作" }, 400);
+  if (!env.BACKUP_KEY || b.key !== env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
+  const p = pidOf(b.id); if (!p) return json({ error: "没有这笔" }, 404);
+  const w = await kv.get(wKey(p.r, p.a), "json"); if (!w) return json({ error: "没有这笔" }, 404);
+  if (A === "lock") { // 机器人买币之前先锁住：只有「审核通过，等发放」的才给锁
+    if (w.st !== "ok") return json({ ok: false, st: w.st });
+    w.st = "lock"; w.lock = now; await wPut(kv, w);
+    return json({ ok: true, a: w.a, amt: w.dai });
+  }
+  if (A === "unlock") { // 锁了以后一枚币都没买到（钱没动）：放回去，下轮再来
+    if (w.st !== "lock" || w.tx) return json({ ok: false });
+    w.st = "ok"; delete w.lock; await wPut(kv, w);
+    return json({ ok: true });
+  }
+  if (!/^0x[0-9a-f]{64}$/.test(String(b.tx || ""))) return json({ error: "交易哈希不对" }, 400);
+  if (w.tx) return json({ ok: true, already: true });
+  w.tx = b.tx; w.paidAt = now; w.ail = Math.max(0, Math.round(Number(b.ail || 0) * 1e6) / 1e6); w.st = "paid";
+  await wPut(kv, w);
+  try { await pushInbox(kv, w.a, "sys", "✅ 创世域名分红到账\n第 " + w.r + " 轮的 " + w.dai + " DAI 已在本站 OTC 买成 " + w.ail + " AiLGNS，转到这个钱包。\n📣 欢迎把到账截图发到 DeBox 的 AiLGNS 群里晒一晒。", "#/scan/" + w.a); } catch (e) { /* 通知失败不影响记账 */ }
+  return json({ ok: true });
 }

@@ -264,20 +264,28 @@ class VoiceEngine:
         if os.path.exists(wav_path) and os.path.getsize(wav_path) > 4000:
             return wav_path
         self._ensure_loaded()
-        chunks, sr = [], 24000
-        for res in self.model.generate_custom_voice(
-            text=speech_text,
-            speaker=profile["speaker"],
-            language=profile["tts_language"],
-            instruct=profile["instruct"],
-            temperature=0.55,
-            top_p=0.90,
-            repetition_penalty=1.08,
-        ):
-            chunks.append(np.array(res.audio, dtype=np.float32))
-            sr = res.sample_rate
-        audio = self._clean_audio(np.concatenate(chunks), sr)
-        sf.write(wav_path, audio, sr, subtype="PCM_16")
+        best_audio, best_sr = None, 24000
+        for attempt, temp in enumerate((0.58, 0.75)):
+            chunks, sr = [], 24000
+            for res in self.model.generate_custom_voice(
+                text=speech_text,
+                speaker=profile["speaker"],
+                language=profile["tts_language"],
+                instruct=profile["instruct"],
+                temperature=temp,
+                max_tokens=240,
+                top_p=0.90,
+                repetition_penalty=1.12,
+            ):
+                chunks.append(np.array(res.audio, dtype=np.float32))
+                sr = res.sample_rate
+            cand = self._clean_audio(np.concatenate(chunks), sr)
+            best_audio, best_sr = cand, sr
+            if len(cand) / sr <= 14.5:
+                break
+            log(f"    ⚠️ TTS 超长 ({len(cand)/sr:.1f}s)，自动换采样重试…")
+        sf.write(wav_path, best_audio, best_sr, subtype="PCM_16")
+        log(f"    ♪ 配音完成 ({len(best_audio)/best_sr:.1f}s): {speech_text[:18]}…")
         return wav_path
 
 

@@ -943,12 +943,13 @@
     // 📣 预言家中奖待认证（站长 2026-11-14）：中奖人交了 DeBox 宣告帖 → 这里点「通过」→ 机器人才发奖
     function says() {
       var sb = document.getElementById("fb-says"); if (!sb) return;
-      var KN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三", week: "OTC 周榜" };
+      var KN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三", week: "OTC 周榜", bonus: "创世分红" };
       var postTo = function (url, o) { o.key = key(); return fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }); };
       var post = function (o) { o.key = key(); return fetch("/api/oracle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }); };
       // 🏆 周榜的奖（站长 2026-11-22 超过 100 DAI 的，2026-11-23 起所有上榜的）也要交宣传截图 / 视频、等这里点「通过」：和预言家的并在一起显示（周榜那边读不到不影响预言家）
-      Promise.all([post({ action: "says" }), postTo("/api/weekly", { action: "says" }).catch(function () { return null; })]).then(function (rs) {
-        var j = rs[0], L = ((j && j.list) || []).concat((rs[1] && rs[1].list) || []);
+      // 🎁 创世分红（站长 2026-12-01）：AI 没审过、转人工的截图也在这里看、点「通过」；AI 已通过还没发的也列出来，看到不对可以撤回
+      Promise.all([post({ action: "says" }), postTo("/api/weekly", { action: "says" }).catch(function () { return null; }), postTo("/api/bonus", { action: "says" }).catch(function () { return null; })]).then(function (rs) {
+        var j = rs[0], L = ((j && j.list) || []).concat((rs[1] && rs[1].list) || [], (rs[2] && rs[2].list) || []);
         // 那一大块挪到工单下面以后，上面只留一行提醒：有几笔、几笔已经上传在等你点通过；点一下滚过去
         var tp = document.getElementById("fb-says-tip");
         if (tp) {
@@ -957,8 +958,8 @@
           var gb = tp.querySelector(".fb-says-go"); if (gb) gb.onclick = function () { try { window.scrollTo(0, Math.max(0, sb.getBoundingClientRect().top + window.pageYOffset - 70)); } catch (e) { sb.scrollIntoView(); } }; // 直接跳过去：平滑滚动在有的环境里不动
         }
         if (!L.length) { sb.innerHTML = ""; return; }
-        sb.innerHTML = '<div class="fb-say"><b>🏆 中奖待认证 · 预言家 / 周榜（' + L.length + ' 笔）</b><small>中奖人在群里说一声、在 DeBox 朋友圈发我们的海报并上传截图 → 你点开看一眼（截图里要看得到朋友圈发了海报，没发的别通过；小奖自动通过的，看到没发海报可以撤回）→ 点「通过」→ 机器人自动发奖。不点就不发。</small>' + L.map(function (x, i) {
-          var burnOk = x.bn >= x.need, stT = x.ok ? (burnOk ? "✅ 已通过，机器人马上发" : "✅ 已通过，等他烧够名字（" + x.bn + "/" + x.need + "）") : x.has ? (burnOk ? "🔎 等你认证" : "🔎 凭证已交，名字还没烧够（" + x.bn + "/" + x.need + "）") : burnOk ? "📣 名字烧够了，等他上传截图 / 视频" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和上传凭证";
+        sb.innerHTML = '<div class="fb-say"><b>🏆 中奖待认证 · 预言家 / 周榜 / 创世分红（' + L.length + ' 笔）</b><small>中奖人在群里说一声、在 DeBox 朋友圈发我们的海报并上传截图 → 你点开看一眼（截图里要看得到朋友圈发了海报，没发的别通过；小奖自动通过的，看到没发海报可以撤回）→ 点「通过」→ 机器人自动发奖。不点就不发。</small>' + L.map(function (x, i) {
+          var burnOk = x.bn >= x.need, stT = x.src === "bonus" ? (x.ok ? "✅ 已通过（" + (x.why ? "AI：" + esc(x.why) : "已通过") + "），机器人马上发" : x.st === "ai" ? "🤖 AI 还没看成，可以你直接看" : "🔎 AI 没通过，等你看" + (x.why ? "（AI：" + esc(x.why) + "）" : "")) : x.ok ? (burnOk ? "✅ 已通过，机器人马上发" : "✅ 已通过，等他烧够名字（" + x.bn + "/" + x.need + "）") : x.has ? (burnOk ? "🔎 等你认证" : "🔎 凭证已交，名字还没烧够（" + x.bn + "/" + x.need + "）") : burnOk ? "📣 名字烧够了，等他上传截图 / 视频" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和上传凭证";
           return '<div class="fb-say-r"><span><b>' + esc(x.name) + "</b> · " + esc(x.day) + " · " + (KN[x.kind] || esc(x.kind)) + " · <b>" + Number(x.amt).toLocaleString("en-US") + " DAI</b></span><span>" + stT + "</span>" +
             (x.shots || x.video ? '<span class="fb-say-pv">' + (x.shots ? Array.apply(null, Array(x.shots)).map(function (_, n) { return '<button type="button" class="ghost" data-pv="' + i + '" data-n="' + n + '">🖼 看截图 ' + (n + 1) + "</button>"; }).join("") : "") + (x.video ? '<button type="button" class="ghost" data-pv="' + i + '" data-v="1">▶ 看视频</button>' : "") + "</span>" : "") +
             (x.say ? '<a href="' + esc(x.say) + '" target="_blank" rel="noopener">👉 打开他的 DeBox 宣告帖 ↗</a>' : "") +
@@ -971,7 +972,7 @@
             var x = L[Number(bt.getAttribute("data-pv"))], isV = bt.getAttribute("data-v") === "1", old = bt.textContent;
             bt.disabled = true; bt.textContent = "读取中…";
             var done = function () { bt.disabled = false; bt.textContent = old; };
-            fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(isV ? { action: "view", key: key(), id: x.id, video: 1 } : { action: "view", key: key(), id: x.id, n: Number(bt.getAttribute("data-n")) }) })
+            fetch(x.src === "bonus" ? "/api/bonus" : "/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(isV ? { action: "view", key: key(), id: x.id, video: 1 } : { action: "view", key: key(), id: x.id, n: Number(bt.getAttribute("data-n")) }) })
               .then(function (r) { if (isV && r.ok && !/json/.test(r.headers.get("content-type") || "")) return r.blob().then(function (b) { return { url: URL.createObjectURL(b) }; }); return r.json(); })
               .then(function (j) {
                 done();
@@ -1004,7 +1005,7 @@
             var x = L[Number(bt.getAttribute("data-i"))], ok = bt.getAttribute("data-ok") === "1";
             if (ok && !confirm((x.has ? "确认通过？" : "他还没在网站上传截图 / 视频。\n确认你已经在群里亲眼看到他说自己中奖了？") + "\n" + x.name + " · " + x.amt + " DAI\n通过后机器人会自动把奖金发给他，发出去收不回。")) return;
             bt.disabled = true;
-            (x.src === "week" ? postTo("/api/weekly", { action: "approve", id: x.id, ok: ok }) : post({ action: "approve", id: x.id, ok: ok })).then(function (r) { if (r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
+            (x.src === "week" ? postTo("/api/weekly", { action: "approve", id: x.id, ok: ok }) : x.src === "bonus" ? postTo("/api/bonus", { action: "approve", id: x.id, ok: ok }) : post({ action: "approve", id: x.id, ok: ok })).then(function (r) { if (r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
           };
         });
       }, function () {});
