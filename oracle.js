@@ -67,10 +67,42 @@
     // 现在每 30 秒重取一次名单，只更新排行那一块，不重画整页（不打断正在填的价格）；后台标签不取
     clearInterval(plTimer);
     plTimer = setInterval(function () { if (!A.isCurrent(rid)) return clearInterval(plTimer); if (!document.hidden) pullPlayers(rid); }, 30000);
+    // ⚡ 工单 #611（2026-12-02）：整份名单是服务器约 2 分钟一更新的快照，新交的预测上榜慢。另外每 10 秒读一张「最新预测」小表合并进来，新预测 10～15 秒就上榜
+    clearInterval(rcTimer); rcList = [];
+    rcTimer = setInterval(function () { if (!A.isCurrent(rid)) return clearInterval(rcTimer); if (!document.hidden) pullRecent(rid); }, 10000);
     var go = function () { load(rid); };
     if (!account && A.wallets && A.wallets.silent) A.wallets.silent().then(function (a) { if (a) account = String(a).toLowerCase(); go(); }, go); else go();
   }
-  var plTimer = null;
+  var plTimer = null, rcTimer = null, rcList = [];
+  // 把「最新预测」小表并进名单（名字已有就补上没有的价格，没有就加一个人）；返回有没有变化
+  function mergeRecent(players) {
+    var by = {}, changed = false;
+    players.forEach(function (g) { by[g.name] = g; });
+    rcList.forEach(function (x) {
+      if (!x || !x.name || !Array.isArray(x.ps)) return;
+      var g = by[x.name];
+      if (!g) { g = { name: x.name, ps: x.ps.slice(), tx: x.tx || "" }; players.push(g); by[x.name] = g; changed = true; return; }
+      x.ps.forEach(function (p) { if ((g.ps || (g.ps = [])).indexOf(p) < 0) { g.ps.push(p); changed = true; } });
+    });
+    return changed;
+  }
+  function showPlayers(players) {
+    var rows = [];
+    players.forEach(function (g) { (g.ps || []).forEach(function (p) { rows.push({ name: g.name, p: p, m: Math.round(Number(p) * RS) }); }); });
+    if (!rows.length || !document.getElementById("or-live")) return rows;
+    data.players = players; liveRows = rows; liveKey = "";
+    var cnt = document.getElementById("or-lcnt"); if (cnt) cnt.textContent = players.length + " 人 · " + rows.length + " 个预测";
+    liveRank();
+    return rows;
+  }
+  function pullRecent(rid) {
+    if (!data || !Array.isArray(data.players) || !document.getElementById("or-live")) return;
+    fetch("/api/oracle?recent=" + encodeURIComponent(data.round)).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); }).then(function (j) {
+      if (!A.isCurrent(rid) || !data || !j || j.day !== data.round || !Array.isArray(j.list)) return;
+      rcList = j.list;
+      if (mergeRecent(data.players)) showPlayers(data.players);
+    }).catch(function () { /* 这次没取到，10 秒后再来 */ });
+  }
   function pullPlayers(rid) {
     if (!data) return;
     fetch("/api/oracle", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); }).then(function (d) {
@@ -79,12 +111,9 @@
       /* 公开名单是服务器 2 分钟一更新的快照（站长 2026-11-27 省 KV 读取）：我自己刚交的预测可能还没进去，先补上，免得名单里我一会有一会没有 */
       var me = data.me;
       if (me && me.pname && me.ps && me.ps.length && !d.players.some(function (g) { return g.name === me.pname; })) d.players = d.players.concat([{ name: me.pname, ps: me.ps, tx: "" }]);
-      var rows = [];
-      d.players.forEach(function (g) { (g.ps || []).forEach(function (p) { rows.push({ name: g.name, p: p, m: Math.round(Number(p) * RS) }); }); });
-      if (!rows.length || !document.getElementById("or-live")) { if (rows.length && !liveRows.length) load(rid); return; } /* 原来一个人都没有、现在有了：整页重取才有排行这一块 */
-      data.players = d.players; liveRows = rows; liveKey = "";
-      var cnt = document.getElementById("or-lcnt"); if (cnt) cnt.textContent = d.players.length + " 人 · " + rows.length + " 个预测";
-      liveRank();
+      mergeRecent(d.players); // 快照里还没有的最新预测接着显示，不会一会有一会没有
+      if (!document.getElementById("or-live")) { if (d.players.some(function (g) { return g.ps && g.ps.length; }) && !liveRows.length) load(rid); return; } /* 原来一个人都没有、现在有了：整页重取才有排行这一块 */
+      showPlayers(d.players);
     }).catch(function () { /* 这次没取到，30 秒后再来 */ });
   }
   function livePx(rid) {
