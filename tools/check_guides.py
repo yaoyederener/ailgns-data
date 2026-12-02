@@ -8,6 +8,7 @@ from urllib.request import urlopen
 import xml.etree.ElementTree as ET
 
 from build_guides import LANGS, ORIGIN, ROOT, SLUGS, path, read_tokens, render
+from build_faq import faq_path, render_faq, render_llms
 
 
 class Page(HTMLParser):
@@ -46,7 +47,7 @@ def check(origin):
 
     robots = get('/robots.txt', ['text/plain']).decode()
     routes = {path(l, k): (l, k) for l in LANGS for k in SLUGS}
-    for route, paths in [('/sitemap.xml', ['/'] + list(routes)), ('/play/sitemap.xml', ['/play/'])]:
+    for route, paths in [('/sitemap.xml', ['/'] + list(routes) + [faq_path(l) for l in LANGS]), ('/play/sitemap.xml', ['/play/'])]:
         assert 'Sitemap: ' + ORIGIN + route in robots.splitlines(), route
         xml = ET.fromstring(get(route, ['application/xml', 'text/xml']))
         locs = [e.text for e in xml.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
@@ -68,6 +69,21 @@ def check(origin):
         assert sorted(page.alternates) == sorted((t, ORIGIN + path(l, topic)) for l,t in LANGS.items())
         assert all(path(l, topic) in page.links for l in LANGS), route
         assets.update(page.assets)
+    # FAQ pages and llms.txt (tools/build_faq.py): same rules, and they link into the app with /#/ routes.
+    for lang, tag in LANGS.items():
+        route = faq_path(lang)
+        html = get(route, ['text/html']).decode()
+        assert html == render_faq(lang), route + ' differs from build'
+        assert html.count('<h1>') == 1 and '<script' not in html, route
+        page = Page(html)
+        assert page.canonical == [ORIGIN + route], route
+        assert sorted(page.alternates) == sorted((t, ORIGIN + faq_path(l)) for l,t in LANGS.items())
+        assert all(faq_path(l) in page.links for l in LANGS), route
+        for href in page.links:
+            u = urlsplit(href)
+            assert u.scheme == 'https' or u.path == '/' or u.path in pages or (not u.path and u.fragment in page.ids) or u.path in (faq_path(l) for l in LANGS), href
+        assets.update(page.assets)
+    assert get('/llms.txt', ['text/plain']).decode() == render_llms(), '/llms.txt differs from build'
     for route, page in pages.items():
         for href in page.links:
             u = urlsplit(href)
@@ -78,7 +94,7 @@ def check(origin):
     for href in assets:
         data = get(href, ['image/png', 'image/svg+xml', 'text/css'])
         assert data == (ROOT / urlsplit(href).path.lstrip('/')).read_bytes(), href
-    print('OK: 6 pages, guide links, assets, sitemap entries and robots sitemap declarations')
+    print('OK: 6 guide pages, 2 FAQ pages, llms.txt, links, assets, sitemap entries and robots sitemap declarations')
 
 
 if __name__ == '__main__':
