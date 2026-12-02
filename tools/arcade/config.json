@@ -44,5 +44,14 @@
     "itch": { "enabled": true, "listUrl": "https://itch.io/games/tag-open-source/tag-html5", "maxPages": 1, "delayMs": 2500 }
   },
   "userAgent": "ailgns-arcade-bot/1.0 (+https://ailgns.dev/play/)",
-  "allowBuild": false
+  "allowBuild": true,
+  "build": {
+    "_说明": "只在一次性 Docker 容器里构建：不传任何环境变量 / 令牌，只挂载候选代码目录，非 root、丢掉全部权限、限内存 / CPU / 进程数 / 时长。安装一律 --ignore-scripts，必须有锁文件。镜像按摘要锁死。",
+    "image": "node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb",
+    "requireLockfile": true,
+    "timeoutSec": 480,
+    "maxPerRun": 4,
+    "memory": "3g",
+    "cpus": 2
+  }
 }

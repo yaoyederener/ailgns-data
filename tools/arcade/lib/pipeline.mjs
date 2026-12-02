@@ -11,6 +11,7 @@ import { verifyAll } from "./verify.mjs";
 import { renderGame, controlsZh, hostHeaders, GENRE_ZH } from "./render.mjs";
 import { createServer } from "./serve.mjs";
 import { syncAssets } from "./site.mjs";
+import { planBuild, runIsolatedBuild, bundledFromSourcemaps, bundledFromManifest, checkBundledLicenses, stripSourcemaps } from "./build.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const TOOLS = path.join(HERE, "..");
@@ -42,9 +43,30 @@ export async function evaluateCandidate(cand, ctx) {
   let up;
   try { up = fetchUpstream(cand, repoDir, { pin: cand.pinSha }); } catch (e) { return R(["fetch_failed：" + String(e.message || e).slice(0, 160)]); }
   log.info("candidate.fetch", `${cand.fullName} 锁定 commit ${up.sha.slice(0, 12)}`, up);
-  const entry = locateEntry(repoDir);
-  if (!entry) { const d = readDeps(repoDir); return R([d.buildScript ? "needs_build：没有现成的静态构建产物，需要先构建（自动流程默认不执行第三方构建）" : "no_static_entry：找不到可直接打开的静态 index.html"]); }
+  let entry = locateEntry(repoDir), built = null;
   const readme = readFirst(repoDir, README_NAMES), lic = readFirst(repoDir, LICENSE_NAMES);
+  if (!entry) {
+    const d = readDeps(repoDir);
+    if (!cfg.allowBuild || !d.buildScript) return R([d.buildScript ? "needs_build：没有现成的静态构建产物，需要先构建（自动流程没开构建）" : "no_static_entry：找不到可直接打开的静态 index.html"]);
+    // 构建很贵，先把不用构建就能判的都判掉：README 里的代理指令、仓库许可证、非商用、商业 IP
+    const rs0 = scanReadme(readme.text); if (!rs0.ok) return R([rs0.reason]);
+    const pre = checkLicense({ apiSpdx: cand.apiLicense, licenseText: lic.text, licenseFile: lic.name, readme: readme.text, docs: collectDocs(repoDir, repoDir), files: [], meta: { fullName: cand.fullName, description: cand.description, topics: cand.topics, title: cand.name } , override: overrideFor(cand, up.sha) }, cfg);
+    if (!pre.ok) return R(pre.reasons);
+    const plan = planBuild(repoDir, cfg); if (!plan.ok) return R(plan.reasons);
+    if (ctx.buildBudget && ctx.buildBudget.left <= 0) return R(["build_budget：这次运行的构建次数用完了（留给明天）"]);
+    if (ctx.buildBudget) ctx.buildBudget.left--;
+    built = runIsolatedBuild(repoDir, plan, cfg, log);
+    if (!built.ok) return R(built.reasons, { buildLog: built.log });
+    const outAbs = path.join(repoDir, built.outRel);
+    const pkgDirs = plan.kind === "vite" ? bundledFromSourcemaps(outAbs, repoDir) : bundledFromManifest(repoDir);
+    const viteDir = plan.kind === "vite" && fs.existsSync(path.join(repoDir, "node_modules", "vite")) ? [fs.realpathSync(path.join(repoDir, "node_modules", "vite"))] : []; // vite 会注入自己的少量运行时代码
+    const tp = checkBundledLicenses(pkgDirs, cfg, viteDir);
+    if (!tp.ok) return R(tp.reasons);
+    stripSourcemaps(outAbs);
+    built.thirdParty = tp; built.meta.bundledDetection = plan.kind === "vite" ? "sourcemap" : "dependency_closure";
+    const html = fs.readFileSync(path.join(outAbs, "index.html"), "utf8");
+    entry = { dir: built.outRel, title: cleanText((/<title[^>]*>([^<]*)<\/title>/i.exec(html) || [])[1], 80) };
+  }
   const rs = scanReadme(readme.text); if (!rs.ok) return R([rs.reason]);
   const slug = slugify(ctx.slugHint || cand.name), artDir = path.join(work, "artifact");
   const san = sanitizeArtifact(path.join(repoDir, entry.dir), artDir, { slug, limits: cfg.limits });
@@ -54,7 +76,9 @@ export async function evaluateCandidate(cand, ctx) {
   const L = checkLicense({ apiSpdx: cand.apiLicense, licenseText: lic.text, licenseFile: lic.name, readme: readme.text, docs, files, meta: { fullName: cand.fullName, description: cand.description, topics: cand.topics, title: entry.title }, override: overrideFor(cand, up.sha) }, cfg);
   if (!L.ok) return R(L.reasons, { scan: san });
   // 许可证文本随工件一起走（署名义务）
-  mkdirp(path.join(artDir, "licenses")); fs.writeFileSync(path.join(artDir, "licenses", "LICENSE.txt"), lic.text); san.artifactHash = dirHash(artDir);
+  mkdirp(path.join(artDir, "licenses")); fs.writeFileSync(path.join(artDir, "licenses", "LICENSE.txt"), lic.text);
+  if (built && built.thirdParty.text) fs.writeFileSync(path.join(artDir, "licenses", "THIRD-PARTY-LICENSES.txt"), built.thirdParty.text);
+  san.artifactHash = dirHash(artDir);
   // 验收用的预发布页面（真正的页面结构：主站 /play/<slug>/ + 游戏域名 iframe）
   const pb = playbookFor(cand), tmpl = templateDoc({ ...cand, name: entry.title || cand.name }, pb ? pb.controls || [] : ["tap"]);
   const author = (L.license.copyright[0] || "").replace(/^(copyright\s*(\(c\)|©)?\s*)?[\d,\s-]*/i, "").trim() || cand.owner;
@@ -62,9 +86,11 @@ export async function evaluateCandidate(cand, ctx) {
     slug, title: pb && pb.titleZh || tmpl.title, titleOriginal: cleanText(entry.title || cand.name, 80), status: "active", date: ctx.date, publishedAt: nowIso, genre: cand.genre,
     summary: pb && pb.summaryZh || tmpl.summary, howto: pb && pb.howto || tmpl.howto, controlsZh: controlsZh(pb && pb.controls || tmpl.controls), author: cleanText(author, 80),
     upstream: { fullName: cand.fullName, repoUrl: cand.repoUrl, commit: up.sha, commitUrl: `${cand.repoUrl}/commit/${up.sha}`, committedAt: up.committedAt, description: cleanText(cand.description, 240), itchUrl: cand.itch ? cand.itch.url : null },
-    license: { spdx: L.license.spdx, copyright: L.license.copyright }, attribution: L.attribution.lines, modifications: san.modifications,
+    license: { spdx: L.license.spdx, copyright: L.license.copyright }, attribution: built && built.thirdParty.packages.length ? [...L.attribution.lines, cleanText("游戏里打包的第三方开源库：" + built.thirdParty.packages.map((p) => `${p.name} ${p.version}（${p.license}）`).join("、") + "，许可证全文见游戏目录 licenses/THIRD-PARTY-LICENSES.txt", 600)] : L.attribution.lines,
+    modifications: built ? [`本站在一次性隔离容器里按上游锁文件从源码构建（${built.meta.pm}${built.meta.kind === "vite" ? "，vite 改为相对路径输出" : ""}），没有改动游戏逻辑`, ...san.modifications] : san.modifications,
     artifact: { hash: san.artifactHash, files: san.stats.files, bytes: san.stats.totalBytes, path: `g/${slug}/${up.sha.slice(0, 12)}/` },
     deps: readDeps(repoDir), externalHosts: san.externalHosts,
+    build: built ? { ...built.meta, outputDir: built.outRel, thirdParty: built.thirdParty.packages } : null,
   };
   const v = await ctx.verifyDraft(draft, artDir, lic.text, pb, log);
   if (!v.ok) return R(v.reasons, { verify: v, scan: san });
