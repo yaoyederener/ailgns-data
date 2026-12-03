@@ -1848,7 +1848,7 @@
         var l = g.list || [], el = document.createElement("section");
         el.className = "card sc-geo";
         el.innerHTML = '<div class="card-head"><h2>📍 连接地区</h2><span class="muted">只有站长看得到 · 留 30 天</span></div>' +
-          (l.length ? l.map(function (x) { return '<div class="sc-pay"><div><b>' + esc((CN[x.c] || x.c) + (x.r ? " · " + x.r : "")) + '</b>' + (x.dc ? '<br><small style="color:#b45309">⚠️ 疑似 VPN / 机房，位置不可信</small>' : "") + (x.net ? '<br><small class="muted">网络：' + esc(NET(x.net)) + "</small>" : "") + '</div><div class="sc-payr"><small class="muted">' + (x.t0 && x.t - x.t0 > 3600e3 ? bjt(x.t0) + " 起，最近 " : "") + bjt(x.t) + "（北京时间）</small></div></div>"; }).join("") : '<p class="muted">最近 30 天，没有人带着这个地址打开过本站（或者是在这个功能上线之前）。</p>') +
+          (l.length ? l.map(function (x) { return '<div class="sc-pay"><div>' + (x.relay ? '<b>经香港中转机打开</b><br><small class="muted">修复前的记录：只记到了本站中转机，不是客户位置</small>' : '<b>' + esc((CN[x.c] || x.c) + (x.r ? " · " + x.r : "")) + '</b>' + (x.dc ? '<br><small style="color:#b45309">⚠️ 疑似 VPN / 机房，位置不可信</small>' : "") + (x.net ? '<br><small class="muted">网络：' + esc(NET(x.net)) + "</small>" : "")) + '</div><div class="sc-payr"><small class="muted">' + (x.t0 && x.t - x.t0 > 3600e3 ? bjt(x.t0) + " 起，最近 " : "") + bjt(x.t) + "（北京时间）</small></div></div>"; }).join("") : '<p class="muted">最近 30 天，没有人带着这个地址打开过本站（或者是在这个功能上线之前）。</p>') +
           '<p class="muted" style="font-size:12.5px">只到省，不存 IP。位置是按上网出口猜的：手机流量的出口可能在别的省，开 VPN 的显示的是机房位置。只能说明有人带着这个地址从那里打开过网站，不能证明就是钱包主人。只当参考。</p>';
         out.insertBefore(el, out.firstElementChild.nextSibling);
       }).catch(function () {});

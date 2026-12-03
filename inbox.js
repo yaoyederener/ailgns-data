@@ -108,10 +108,24 @@
     } catch (e) { /* 提醒弹不出来不影响别的 */ }
   }
   try { window.addEventListener("hashchange", function () { setTimeout(prizePill, 300); }); } catch (e) { /* 忽略 */ }
+  // 📍 连接地区直连打点（2026-12-04）：主站走香港中转机，服务器那边只看得到中转机、记不到客户在哪（lib/geo.js）。
+  //   这里另外直接向留在 Cloudflare 的备用域名发一个空请求，那边按这条直连记「国家 / 省 + 运营商」（照旧不存 IP）。
+  //   一个地址一小时最多报一次；只在正式域名上报（本机调试、预览站不报）；备用域名自己不用报（它本来就是直连）；报不上就算了
+  function geoPing(a) {
+    try {
+      var h = location.hostname;
+      if (h === "ailgnsotc.com" || !/^(ailgns\.dev|ailgnsotc\.[a-z]+)$/.test(h) || !/^0x[0-9a-f]{40}$/.test(a)) return;
+      var k = "ib:geo:" + a, now = Date.now();
+      if (now - (+localStorage.getItem(k) || 0) < 3600e3) return;
+      localStorage.setItem(k, String(now));
+      navigator.sendBeacon("https://ailgnsotc.com/api/geo-ping?n=" + a);
+    } catch (e) { /* 报不上就算了，不影响页面 */ }
+  }
   // 没签名：只问未读数（不含内容）
   function count() {
     prizePill();
-    var a = getAcct(); if (!a || auth || document.hidden) return Promise.resolve(null);
+    var a = getAcct(); if (a && !document.hidden) geoPing(String(a).toLowerCase());
+    if (!a || auth || document.hidden) return Promise.resolve(null);
     return fetch("/api/inbox?n=" + a).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.error) return null;
       badge(j.unread); pill(j.dm, ""); pillSave(j.dm, "");
@@ -123,6 +137,7 @@
   function pull(render) {
     if (!auth) return count();
     prizePill();
+    if (!document.hidden) geoPing(String(auth.a).toLowerCase());
     return fetch("/api/inbox?" + q()).then(function (r) { return r.json(); }).then(function (j) {
       if (j.error) { if (/过期/.test(j.error)) logout(false); return null; }
       badge(j.unread);
