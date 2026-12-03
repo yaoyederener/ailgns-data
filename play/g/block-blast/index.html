@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Block Blast Neon</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 0%,#261855 0%,#120b29 70%);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans KR","Noto Sans Devanagari",system-ui,sans-serif}
+.app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;padding:8px 10px 10px;gap:8px}
+.hud{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-radius:16px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.stat{display:flex;flex-direction:column;line-height:1.15}
+.stat small{font-size:11px;color:#b8aee6;font-weight:600}
+.stat b{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.stat.best b{color:#fde047}
+.rst{padding:7px 11px;border-radius:11px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-size:12.5px;font-weight:700;cursor:pointer}
+.rst:active{transform:scale(.95)}
+.cv-wrap{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:5px 4px;border-radius:14px;border:1px solid rgba(196,181,253,.28);background:linear-gradient(180deg,rgba(124,58,237,.28),rgba(79,70,229,.22));color:#fff;cursor:pointer;font-weight:800;font-size:12.5px}
+.ibtn small{font-size:11px;color:#fde047;font-weight:700}
+.ibtn:active{transform:scale(.96)}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;background:rgba(12,7,28,.84);backdrop-filter:blur(8px);border-radius:18px;text-align:center}
+.ov[hidden]{display:none}
+.ov h2{margin:0;font-size:26px}
+.ov .sc{font-size:38px;font-weight:900;color:#fde047}
+.ov .acts{display:flex;flex-direction:column;gap:9px;width:100%;max-width:250px}
+.ov .btn{min-height:46px;border-radius:14px;border:0;font-size:15px;font-weight:800;cursor:pointer}
+.ov .btn-rev{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;box-shadow:0 8px 20px rgba(239,68,68,.35)}
+.ov .btn-new{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.22)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="stat"><small id="lbl-sc">得分</small><b id="val-sc">0</b></div>
+    <div class="stat best"><small id="lbl-best">最高</small><b id="val-best">0</b></div>
+    <button type="button" class="rst" id="btn-rst">↻ 重玩</button>
+  </div>
+  <div class="cv-wrap">
+    <canvas id="cv"></canvas>
+    <div class="ov" id="ov" hidden>
+      <h2 id="ov-t">没有可放位置了</h2>
+      <div class="sc" id="ov-sc">0</div>
+      <div class="acts">
+        <button type="button" class="btn btn-rev" id="btn-rev">⚡ 绝境复活 · 清半盘 (40 🪙)</button>
+        <button type="button" class="btn btn-new" id="btn-again">重新开始</button>
+      </div>
+    </div>
+  </div>
+  <div class="items">
+    <button type="button" class="ibtn" id="it-shuf"><span id="t-shuf">🔄 换一批</span><small>15 🪙</small></button>
+    <button type="button" class="ibtn" id="it-bomb"><span id="t-bomb">💣 3×3 炸弹</span><small>25 🪙</small></button>
+    <button type="button" class="ibtn" id="it-rev"><span id="t-rev">⚡ 清中心区</span><small>40 🪙</small></button>
+  </div>
+</div>
+<script src="/play/arcade-sdk.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

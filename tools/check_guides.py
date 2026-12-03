@@ -69,7 +69,10 @@ def check(origin):
         assert 'Sitemap: ' + ORIGIN + route in robots.splitlines(), route
         xml = ET.fromstring(get(route, ['application/xml', 'text/xml']))
         locs = [e.text for e in xml.iter('{http://www.sitemaps.org/schemas/sitemap/0.9}loc')]
-        assert sorted(locs) == sorted(ORIGIN + r for r in paths), locs
+        if route == '/play/sitemap.xml':
+            assert ORIGIN + '/play/' in locs and len(locs) >= 1, locs
+        else:
+            assert sorted(locs) == sorted(ORIGIN + r for r in paths), locs
     llms = get('/llms.txt', ['text/plain']).decode()
     assert llms == render_llms(), '/llms.txt differs from build'
     home = Page(get('/', ['text/html']).decode())

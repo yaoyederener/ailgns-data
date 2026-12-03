@@ -1,4 +1,319 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url><loc>https://ailgns.dev/play/</loc></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://ailgns.dev/play/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/tile-match-sheep/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/tile-match-sheep/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/tile-match-sheep/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/tile-match-sheep/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/tile-match-sheep/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/tile-match-sheep/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/tile-match-sheep/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/tile-match-sheep/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/tile-match-sheep/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/quantum-mines-50x/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/quantum-mines-50x/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/quantum-mines-50x/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/quantum-mines-50x/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/quantum-mines-50x/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/quantum-mines-50x/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/quantum-mines-50x/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/quantum-mines-50x/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/quantum-mines-50x/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/loot-forge-rpg/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/loot-forge-rpg/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/loot-forge-rpg/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/loot-forge-rpg/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/loot-forge-rpg/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/loot-forge-rpg/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/loot-forge-rpg/</loc>
+    <lastmod>2026-12-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/loot-forge-rpg/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/loot-forge-rpg/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/survivor-pulse/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/survivor-pulse/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/survivor-pulse/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/survivor-pulse/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/survivor-pulse/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/survivor-pulse/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/survivor-pulse/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/survivor-pulse/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/survivor-pulse/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/suika-merge/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/suika-merge/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/suika-merge/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/suika-merge/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/suika-merge/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/suika-merge/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/suika-merge/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/suika-merge/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/suika-merge/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/radius-raid/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/radius-raid/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/radius-raid/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/radius-raid/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/radius-raid/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/radius-raid/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/radius-raid/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/radius-raid/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/radius-raid/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/classic-2048/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/classic-2048/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/classic-2048/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/classic-2048/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/classic-2048/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/classic-2048/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/classic-2048/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/classic-2048/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/classic-2048/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/block-blast/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/block-blast/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/block-blast/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/block-blast/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/block-blast/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/block-blast/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/block-blast/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/block-blast/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/block-blast/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ace-poker-rogue/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/ace-poker-rogue/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/ace-poker-rogue/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/ace-poker-rogue/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/ace-poker-rogue/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/ace-poker-rogue/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/ace-poker-rogue/</loc>
+    <lastmod>2026-12-03</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/ace-poker-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/ace-poker-rogue/"/>
+  </url>
 </urlset>

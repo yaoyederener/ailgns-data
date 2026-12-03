@@ -2,22 +2,24 @@
 from html import escape
 
 from build_guides import LANGS, ORIGIN, ROOT, asset
-from topic_copy import COPY
+from geo_topics import GEO_COPY, GEO_SLUGS
+from topic_copy import COPY as BASE_COPY
 from trade_locales import TRADE
 
 LANGUAGES = {**LANGS, 'ko': 'ko', 'hi': 'hi'}
 NAMES = {'zh': '中文', 'en': 'English', 'ko': '한국어', 'hi': 'हिन्दी'}
 TRADE_SLUG = 'how-to-buy-sell-ailgns'
-TOPICS = (TRADE_SLUG, 'bridge', 'anubis-network', 'post-airdrop')
+TOPICS = (TRADE_SLUG, 'bridge', 'anubis-network', 'post-airdrop') + GEO_SLUGS
+COPY = {lang: {**BASE_COPY[lang], **GEO_COPY[lang]} for lang in LANGUAGES}
 UI = {
-    'zh': dict(home='Anubis 指南', topics='操作指南', language='语言', steps='核对步骤',
-               sources='依据与工具', contents='本页目录', back='返回 AiLGNS OTC'),
-    'en': dict(home='Anubis guides', topics='Practical guides', language='Language', steps='What to check',
-               sources='Sources and tools', contents='On this page', back='Back to AiLGNS OTC'),
-    'ko': dict(home='Anubis 이용 안내', topics='이용 가이드', language='언어', steps='확인할 사항',
-               sources='자료 및 도구', contents='목차', back='AiLGNS OTC로 돌아가기'),
-    'hi': dict(home='Anubis गाइड', topics='उपयोगी गाइड', language='भाषा', steps='क्या जाँचें',
-               sources='स्रोत और उपकरण', contents='इस पेज पर', back='AiLGNS OTC पर वापस जाएँ'),
+    'zh': dict(home='Anubis 指南', topics='操作指南与全网热点问答', language='语言', steps='核对步骤',
+               faq='常见问题', sources='依据与工具', contents='本页目录', back='返回 AiLGNS OTC'),
+    'en': dict(home='Anubis guides', topics='Practical guides & GEO hub', language='Language', steps='What to check',
+               faq='Common questions', sources='Sources and tools', contents='On this page', back='Back to AiLGNS OTC'),
+    'ko': dict(home='Anubis 이용 안내', topics='이용 가이드 · 핵심 질문', language='언어', steps='확인할 사항',
+               faq='자주 묻는 질문', sources='자료 및 도구', contents='목차', back='AiLGNS OTC로 돌아가기'),
+    'hi': dict(home='Anubis गाइड', topics='उपयोगी गाइड और मुख्य प्रश्न', language='भाषा', steps='क्या जाँचें',
+               faq='सामान्य प्रश्न', sources='स्रोत और उपकरण', contents='इस पेज पर', back='AiLGNS OTC पर वापस जाएँ'),
 }
 
 
@@ -69,14 +71,22 @@ def render_topic(lang, slug):
         title, description = page['title'], page['answer']
         steps = ''.join(f'<li><h3>{escape(heading)}</h3><p>{escape(detail)}</p></li>'
                         for heading, detail in page['steps'])
+        faq_rows = page.get('faq') or []
+        faq_html = ''
+        faq_toc = ''
+        if faq_rows:
+            qa = ''.join(f'<div class="qa"><h3>{escape(q)}</h3><p>{escape(a)}</p></div>' for q, a in faq_rows)
+            faq_html = f'<section id="faq"><h2>{labels["faq"]}</h2>{qa}</section>'
+            faq_toc = f'<a href="#faq">{labels["faq"]}</a>'
         sources = ''.join(f'<li><a href="{escape(href)}" rel="noreferrer">{escape(label)} ↗</a></li>'
                           for label, href in page['sources'])
         content = f'''<nav class="crumb"><a href="{topic_path(lang)}">{labels['home']}</a></nav>
 <article class="layout"><div class="copy prose">
 <h1>{escape(title)}</h1><p class="lead">{escape(description)}</p>
 <section id="steps"><h2>{labels['steps']}</h2><ol>{steps}</ol></section>
+{faq_html}
 <section id="sources"><h2>{labels['sources']}</h2><ul>{sources}</ul></section>
-</div><aside><nav><b>{labels['contents']}</b><a href="#steps">{labels['steps']}</a><a href="#sources">{labels['sources']}</a></nav></aside></article>'''
+</div><aside><nav><b>{labels['contents']}</b><a href="#steps">{labels['steps']}</a>{faq_toc}<a href="#sources">{labels['sources']}</a></nav></aside></article>'''
     else:
         title = labels['home']
         description = ' · '.join(name for _, name in topic_links(lang))

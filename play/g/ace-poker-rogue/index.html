@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Ace Poker Rogue — AiLGNS Arcade</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 0%,#14332a 0%,#09081b 75%);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans KR","Noto Sans Devanagari",system-ui,sans-serif}
+.app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;padding:7px 9px 9px;gap:6px}
+.hud{display:grid;grid-template-columns:1fr 1.25fr 1fr auto;align-items:center;gap:6px;padding:7px 10px;border-radius:15px;background:rgba(255,255,255,.07);border:1px solid rgba(52,211,153,.22)}
+.stat{display:flex;flex-direction:column;line-height:1.12}
+.stat small{font-size:10.5px;color:#9ee6cb;font-weight:700}
+.stat b{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}
+.stat.tgt b{color:#fde047}
+.stat.hd b{color:#38bdf8}
+.rst{padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.rst:active{transform:scale(.95)}
+.cv-wrap{position:relative;flex:1;min-height:0;border-radius:16px;overflow:hidden;border:1px solid rgba(52,211,153,.24);background:#081a17}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.ctrl{display:grid;grid-template-columns:1.3fr 1fr .75fr;gap:6px}
+.cbtn{min-height:44px;border-radius:13px;border:0;font-size:13.5px;font-weight:900;cursor:pointer;color:#fff;padding:6px 8px}
+.cbtn:active{transform:scale(.96)}
+.cbtn.play{background:linear-gradient(135deg,#22c55e,#16a34a);box-shadow:0 6px 16px rgba(34,197,94,.32)}
+.cbtn.disc{background:linear-gradient(135deg,#f43f5e,#e11d48);box-shadow:0 6px 16px rgba(244,63,94,.28)}
+.cbtn.sort{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);font-size:12px}
+.cbtn:disabled{opacity:.42;cursor:not-allowed}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:4px 4px;border-radius:13px;border:1px solid rgba(196,181,253,.28);background:linear-gradient(180deg,rgba(124,58,237,.32),rgba(79,70,229,.22));color:#fff;cursor:pointer;font-weight:800;font-size:11.5px}
+.ibtn small{font-size:10.5px;color:#fde047;font-weight:800}
+.ibtn:active{transform:scale(.96)}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;background:rgba(7,12,24,.9);backdrop-filter:blur(8px);text-align:center;z-index:6}
+.ov[hidden]{display:none}
+.ov h2{margin:0;font-size:22px}
+.ov .sub{font-size:12.5px;color:#a7f3d0;margin-top:-4px}
+.ov .sc{font-size:34px;font-weight:900;color:#fde047}
+.ov .acts{display:flex;flex-direction:column;gap:8px;width:100%;max-width:270px}
+.ov .btn{min-height:44px;border-radius:13px;border:0;font-size:14px;font-weight:800;cursor:pointer;padding:8px 12px}
+.ov .btn-rev{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff}
+.ov .btn-new{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.jcards{display:flex;flex-direction:column;gap:8px;width:100%;max-width:305px}
+.jcard{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;border:1px solid rgba(250,204,21,.38);background:linear-gradient(135deg,rgba(124,58,237,.35),rgba(15,23,42,.92));color:#fff;text-align:left;cursor:pointer}
+.jcard:active{transform:scale(.97)}
+.jcard .ic{font-size:26px;width:36px;text-align:center}
+.jcard .meta{display:flex;flex-direction:column;gap:2px}
+.jcard .meta b{font-size:13.5px;color:#fde047}
+.jcard .meta span{font-size:11.5px;color:#e2e8f0;line-height:1.3}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="stat"><small id="l-ante">盲注轮</small><b id="v-ante">Ante 1</b></div>
+    <div class="stat tgt"><small id="l-tgt">目标 / 当前</small><b id="v-tgt">0 / 300</b></div>
+    <div class="stat hd"><small id="l-hd">出牌 / 弃牌</small><b id="v-hd">4 / 3</b></div>
+    <button type="button" class="rst" id="btn-rst">↻ 重玩</button>
+  </div>
+  <div class="cv-wrap">
+    <canvas id="cv"></canvas>
+    <div class="ov" id="shop-ov" hidden>
+      <h2 id="shop-h">🎉 击破盲注！挑一张霓虹小丑</h2>
+      <div class="sub" id="shop-sub">小丑倍率可无限叠加，打造破万暴击牌组</div>
+      <div class="jcards" id="shop-cards"></div>
+    </div>
+    <div class="ov" id="ov" hidden>
+      <h2 id="ov-t">出牌次数耗尽！</h2>
+      <div class="sc" id="ov-sc">0</div>
+      <div class="sub" id="ov-stat"></div>
+      <div class="acts">
+        <button type="button" class="btn btn-rev" id="btn-rev">🔥 绝境续命 +2手出牌 (40 🪙)</button>
+        <button type="button" class="btn btn-new" id="btn-again">重新开局</button>
+      </div>
+    </div>
+  </div>
+  <div class="ctrl">
+    <button type="button" class="cbtn play" id="btn-play">⚡ 出牌</button>
+    <button type="button" class="cbtn disc" id="btn-disc">🗑 弃牌</button>
+    <button type="button" class="cbtn sort" id="btn-sort">⇅ 排序</button>
+  </div>
+  <div class="items">
+    <button type="button" class="ibtn" id="it-ref"><span id="t-ref">🃏 换牌+3弃</span><small>15 🪙</small></button>
+    <button type="button" class="ibtn" id="it-jok"><span id="t-jok">👑 传说小丑</span><small>25 🪙</small></button>
+    <button type="button" class="ibtn" id="it-ext"><span id="t-ext">🔥 +2手出牌</span><small>40 🪙</small></button>
+  </div>
+</div>
+<script src="/play/arcade-sdk.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
