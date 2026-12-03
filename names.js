@@ -398,7 +398,7 @@
     q = q.replace(/\.(ailgns|lgns)$/, "");
     if (TLD !== "ailgns") SRC_DAILY = false;
     A.app.innerHTML =
-      (SRC_DAILY ? '<section class="card nm-src"><b>🔮 你是从「每日预言家」进来注册的</b><p>在这一页注册 .ailgns 域名，注册费的 <b>95% 进每日预言家奖池</b>。要用 <b>DAI 或 AiLGNS</b> 付才算，用 LGNS 付的不进奖池。</p><p class="muted">这样注册的域名不算极速预言家的票；批量注册是极速预言家的通道，不在这里。</p><button type="button" class="nm-one" id="nm-one"><b>🎲 帮我挑名字</b><span>随机 / 自己填 / AI 起名 · 5 DAI 一个</span></button><a href="#/names" class="nm-src-x">只想买名字、不参加预测 → 改为普通注册</a></section>' : "") +
+      (SRC_DAILY ? '<section class="card nm-src"><b>🔮 你是从「每日预言家」进来注册的</b><p>在这一页注册 .ailgns 域名：每注册 1 个给 <b>5 次每日预言家预测</b>，注册费的 <b>95% 进每日预言家奖池</b>。要用 <b>DAI 或 AiLGNS</b> 付才算，用 LGNS 付的不进奖池、也不给预测次数。</p><p class="muted">这样注册的域名不算极速预言家的票；批量注册是极速预言家的通道，不在这里。</p><button type="button" class="nm-one" id="nm-one"><b>🎲 帮我挑名字</b><span>随机 / 自己填 / AI 起名 · 5 DAI 一个</span></button><a href="#/names" class="nm-src-x">只想买名字、不参加预测 → 改为普通注册</a></section>' : "") +
       '<section class="card nm-hero"><h2>🌐 .ailgns 域名</h2>' +
       '<ol class="nm-steps" id="nm-steps"><li data-s="1"><b>1</b>注册名字</li><li data-s="2"><b>2</b>设为主名字</li><li data-s="3"><b>3</b>OTC 出售</li></ol>' +
       '<p class="nm-hint" id="nm-hint">👇 输入你想要的名字，下面马上显示能不能注册</p>' +
@@ -1049,7 +1049,7 @@
           '<p class="gcn-cap">有了名字，能做这些</p>' +
           '<div class="gcn-grid">' +
           tile("🏡", "玩农场要它", "要有自己注册的主名字，才能玩、才能上榜", "必需") +
-          tile("🔮", "每日预言家的资格", "设好主名字，再持有 5 个自己注册的普通域名") +
+          tile("🔮", "每日预言家的资格", "设好主名字，从预言家页注册 1 个 = 5 次预测") +
           tile("⚡", "极速预言家的票", "批量注册时，每注册 1 个域名就是 1 张票") +
           tile("🏆", "上荣耀榜", "手里有自己注册的域名，才会出现在榜上") +
           tile("📒", "全站显示你的名字", "账本、挂单、榜单里显示名字，不是一串地址") +

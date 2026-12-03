@@ -9,7 +9,7 @@ import { pushInbox } from "../../lib/inbox.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包），和工单后台同一个
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
 const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY)); // 后台只用工单口令（站长：只留一个口令）
-import { poolFunds, POOL, otcHi, heldSince, priceMilli, openRound, drawStart, prevDay, settle, guessesOf, sealedGuesses, liveGuesses, mergeMe, normG, allotOf, primaryName, tierOf, otcBonus, fmtP, decOf, scOf, MAX_GUESS, FIRST_DAY, poolNow, eligibility, nmPokes, quotaOn, quotaAdd, QUOTA_FROM, PER_NAME, OTC_MIN, PLAIN_MIN, feeBoard, cycleStart, showName, KING, KING_SPLIT, KING_CAP, kingsOf, kingOn, weekStart, bjDay, kingBudget, KING_IN, KING_IN_FROM, burnCheck, payState, payDue, needBurn, BURN_DAYS, cutoffAt, needCount, burnedCount, NAME_PRICE, DAILY_FROM, DAILY_PRIZE, DAILY_TOP, DAILY_COOL_DAYS } from "../../lib/oracle.js";
+import { poolFunds, POOL, otcHi, heldSince, priceMilli, openRound, drawStart, prevDay, settle, guessesOf, sealedGuesses, liveGuesses, mergeMe, normG, allotOf, primaryName, tierOf, otcBonus, fmtP, decOf, scOf, MAX_GUESS, FIRST_DAY, poolNow, eligibility, nmPokes, quotaOn, quotaAdd, QUOTA_FROM, PER_NAME, TAG_BLOCK, OTC_MIN, PLAIN_MIN, feeBoard, cycleStart, showName, KING, KING_SPLIT, KING_CAP, kingsOf, kingOn, weekStart, bjDay, kingBudget, KING_IN, KING_IN_FROM, burnCheck, payState, payDue, needBurn, BURN_DAYS, cutoffAt, needCount, burnedCount, NAME_PRICE, DAILY_FROM, DAILY_PRIZE, DAILY_TOP, DAILY_COOL_DAYS } from "../../lib/oracle.js";
 
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
@@ -133,7 +133,7 @@ export async function onRequestGet(ctx) {
   }
   out = JSON.parse(JSON.stringify(out)); out.now = now; // 倒计时用当前时间，别用缓存里的
   const round = out.round;
-  out.quota = { from: QUOTA_FROM, per: PER_NAME, on: quotaOn(round) }; /* 🎫 2026-11-30：每注册 1 个普通域名 = 5 次预测，哪一轮起、这一轮算不算 */
+  out.quota = { from: QUOTA_FROM, per: PER_NAME, on: quotaOn(round), tag: TAG_BLOCK }; /* 🎫 2026-11-30：每注册 1 个普通域名 = 5 次预测，哪一轮起、这一轮算不算 */
   const a = (u.searchParams.get("a") || "").toLowerCase();
   if (isAddr(a)) {
     try {
@@ -277,10 +277,10 @@ export async function onRequestPost(ctx) {
   if (a === "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6" || a === "0x89dd06754bb239b6c4c92bc47c8fa72889084e27") return json({ error: "站长钱包不参加" }, 400);
   let el;
   try { el = await eligibility(kv, a); } catch (e) { return json({ error: "读链失败，请稍后再试" }, 502); }
-  if (el.q && el.cool) return json({ error: "恭喜你中过奖！" + (el.name || "这个钱包") + "（或这个钱包）已经领过奖，不能再参加。想继续玩：用一个新钱包，设好主名字，持有 1 枚没中过奖的 🌟 创世域名，或者注册 1 个普通域名（每个可以预测 " + PER_NAME + " 次）" }, 400);
+  if (el.q && el.cool) return json({ error: "恭喜你中过奖！" + (el.name || "这个钱包") + "（或这个钱包）已经领过奖，不能再参加。想继续玩：用一个新钱包，设好主名字，持有 1 枚没中过奖的 🌟 创世域名，或者从「预言家」页注册 1 个域名（每个可以预测 " + PER_NAME + " 次）" }, 400);
   if (el.cool) return json({ error: "恭喜你中过奖！" + (el.name || "这个钱包") + "（或这个钱包）已经领过奖，不能再参加。想继续玩：用一个新钱包，设好主名字，持有 1 枚没中过奖的 🌟 创世域名，或者持有 " + PLAIN_MIN + " 枚自己注册的普通域名" }, 400);
   if (!el.name && el.pass) return json({ error: "还差一步：先把一个 .ailgns 名字设为主名字（域名页点进名字 →「设为我的主名字」，不花钱，只付一点 Gas），设好就能参加" }, 400);
-  if (el.q && !el.ok) return json({ error: "还没有参加资格：先设一个 .ailgns 主名字，再注册 1 个普通域名——每注册 1 个可以预测 " + PER_NAME + " 次，用完再注册（买来的、别人转来的不算；刚注册的等 2 分钟再试）。钱包里持有创世域名的永久参加" }, 400);
+  if (el.q && !el.ok) return json({ error: "还没有参加资格：先设一个 .ailgns 主名字，再从「预言家」页注册 1 个域名——每注册 1 个可以预测 " + PER_NAME + " 次，用完再注册（批量注册、域名页注册的、买来的、别人转来的都不算；刚注册的等 2 分钟再试）。钱包里持有创世域名的永久参加" + (el.q.pend ? "。你有 " + el.q.pend + " 个刚注册的域名还在核对，过一两分钟再试" : "") }, 400);
   if (!el.ok) return json({ error: "还没有参加资格：先设一个 .ailgns 主名字，再满足其一——钱包里至少持有 1 枚创世域名，或者 OTC 累计成交满 " + OTC_MIN.toLocaleString("en-US") + " DAI，或者至少持有 " + PLAIN_MIN + " 枚自己注册的普通域名，满足其一就能参加（刚注册的等 2 分钟再试；买来的普通域名不算）" }, 400);
   const name = el.name || a.slice(0, 6) + "…" + a.slice(-4); // 没有域名、靠 OTC 成交参加的，用短地址显示
   const key = "or:g:" + round + ":" + el.key, mine = normG(await kv.get(key, "json"), round) || { a, name, ps: [] };
@@ -298,8 +298,8 @@ export async function onRequestPost(ctx) {
   if (!fresh.length) return json({ error: "这些价格你已经预测过了" }, 400);
   if (mine.ps.length + fresh.length > q.n) return json({ error: "次数不够：你这一轮共 " + q.n + " 次，已用 " + mine.ps.length + " 次" }, 400);
   if (el.q && !el.q.perm && fresh.length > el.q.left) return json({ quota: 1, error: el.q.left > 0
-    ? "预测次数不够：你还剩 " + el.q.left + " 次（注册过 " + el.q.regs + " 个普通域名，每个 " + PER_NAME + " 次，已用 " + el.q.used + " 次）。这次少填几个，或者再注册 1 个普通域名多得 " + PER_NAME + " 次"
-    : "预测次数用完了：你注册过 " + el.q.regs + " 个普通域名，共 " + el.q.total + " 次，已经用完。再注册 1 个普通域名就能再预测 " + PER_NAME + " 次（买来的、别人转来的不算；刚注册的等 2 分钟再试）" }, 400);
+    ? "预测次数不够：你还剩 " + el.q.left + " 次（算次数的域名 " + el.q.regs + " 个，每个 " + PER_NAME + " 次，已用 " + el.q.used + " 次）。这次少填几个，或者从「预言家」页再注册 1 个域名多得 " + PER_NAME + " 次"
+    : "预测次数用完了：你算次数的域名有 " + el.q.regs + " 个，共 " + el.q.total + " 次，已经用完。从「预言家」页再注册 1 个域名就能再预测 " + PER_NAME + " 次（批量注册、买来的、别人转来的不算；刚注册的等 2 分钟再试）" }, 400);
   const t = Date.now();
   fresh.forEach((p) => mine.ps.push([Math.round(Number(p) * sc), t]));
   mine.tier = q.tier; if (chainSubmit) mine.tx = chainSubmit.tx;
