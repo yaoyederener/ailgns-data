@@ -1,0 +1,22 @@
+services:
+  game-factory:
+    build:
+      context: .
+      dockerfile: tools/arcade-factory/Dockerfile
+    container_name: ailgns-game-factory
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      GF_MAX_GAMES_PER_DAY: "2"
+      GF_SCHEDULE_BJ: "10:00,20:00"
+      GF_MODEL: "deepseek-chat"
+      GF_API_BASE: "https://api.deepseek.com"
+      GF_STATE_DIR: "/data/game-factory"
+      GIT_SSH_COMMAND: "ssh -i /root/.ssh/deploy_key -o StrictHostKeyChecking=accept-new"
+    volumes:
+      - /opt/ailgns-game-factory/repo:/workspace
+      - /opt/ailgns-game-factory/data:/data/game-factory
+      - /opt/ailgns-game-factory/ssh:/root/.ssh:ro
+    mem_limit: "2g"
+    cpus: "2.0"

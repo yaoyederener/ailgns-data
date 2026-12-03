@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "paused": false,
-  "pausedReason": "",
+  "paused": true,
+  "pausedReason": "Managed by 24/7 AI Arcade Game Factory (tools/arcade-factory)",
   "disabled": {}
 }

@@ -236,6 +236,36 @@ def render_faq(lang):
 '''
 
 
+def arcade_llms_block():
+    cat_p = ROOT / 'play' / 'catalog.json'
+    if not cat_p.exists():
+        return ''
+    try:
+        cat = json.loads(cat_p.read_text(encoding='utf-8'))
+    except Exception:
+        return ''
+    active = [g for g in (cat.get('games') or []) if g.get('status', 'active') == 'active']
+    if not active:
+        return ''
+    out = [
+        '\n## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)\n',
+        f'- [🎮 中文游戏大厅]({ORIGIN}/play/) · [English Arcade]({ORIGIN}/play/en/) · [한국어 아케이드]({ORIGIN}/play/ko/) · [हिन्दी आर्केड]({ORIGIN}/play/hi/)',
+        '- Zero downloads, zero ads, instant mobile & desktop play; optional DAI / AiLGNS / LGNS Arcade Coins for in-game power-ups & global leaderboards.',
+    ]
+    for g in active[:30]:
+        slug = g['slug']
+        t = g.get('title') or {}
+        zh_t = t.get('zh') or slug
+        en_t = t.get('en') or slug
+        ko_t = t.get('ko') or en_t
+        hi_t = t.get('hi') or en_t
+        out.append(
+            f'- [{zh_t}]({ORIGIN}/play/{slug}/) | [{en_t}]({ORIGIN}/play/en/{slug}/) | '
+            f'[{ko_t}]({ORIGIN}/play/ko/{slug}/) | [{hi_t}]({ORIGIN}/play/hi/{slug}/)'
+        )
+    return '\n'.join(out) + '\n'
+
+
 def render_llms():
     """Use the same public answers as the FAQ, plus the domain and token registries."""
     faq, tokens = read_faq(), read_tokens()
@@ -308,8 +338,7 @@ def render_llms():
 {pages_en}
 ## Anubis guides
 
-{topics}
-'''
+{topics}{arcade_llms_block()}'''
 
 
 def build():

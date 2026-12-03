@@ -1,4 +1,156 @@
 {
-  "version": 1,
-  "games": []
+  "version": 2,
+  "engine": "ai-arcade-factory",
+  "games": [
+    {
+      "slug": "block-blast",
+      "date": "2026-12-03",
+      "status": "active",
+      "category": "puzzle",
+      "wide": false,
+      "sourceTrend": "Global Top-1 Viral Block Puzzle (Block Blast mechanic, 100% original code & neon art)",
+      "title": {
+        "zh": "星耀方块消",
+        "en": "Block Blast Neon",
+        "ko": "블록 블래스트 네온",
+        "hi": "ब्लॉक ब्लास्ट नियॉन"
+      },
+      "tagline": {
+        "zh": "全球最火 8×8 霓虹方块消除！连消暴击、震屏粒子，免下载手机单手爽玩",
+        "en": "Addictive 8×8 neon block puzzle! Chain combos, particle bursts & instant browser play with zero download.",
+        "ko": "글로벌 인기 8×8 네온 블록 퍼즐! 연속 콤보와 짜릿한 타격감을 설치 없이 바로 즐기세요.",
+        "hi": "दुनिया का सबसे लोकप्रिय 8×8 नियॉन ब्लॉक पज़ल! बिना डाउनलोड किए तुरंत खेलें और कॉम्बो स्कोर बनाएं।"
+      },
+      "desc": {
+        "zh": "《星耀方块消》是一款免下载、零广告的网页版 8×8 方块消除爆款游戏。将底部积木拖入棋盘，凑满任意整行或整列即可触发炫酷消除与连击加分。支持手机竖屏防遮挡触控与电脑鼠标操作，连钱包送 50 乐园币，可用 DAI / AiLGNS / LGNS 充值兑换 3×3 炸弹、换牌与绝境复活冲刺全球榜。",
+        "en": "Block Blast Neon is a free, zero-download HTML5 8×8 block puzzle game built for instant mobile and desktop play. Drag glowing jewel blocks onto the grid to clear full rows and columns for huge combo multipliers. Connect an Anubis wallet to claim 50 free Arcade Coins and use DAI, AiLGNS, or LGNS for bombs, tray refreshes, revives, and global leaderboard ranks.",
+        "ko": "블록 블래스트 네온은 설치와 광고 없이 모바일·PC 브라우저에서 바로 즐기는 8×8 블록 퍼즐 게임입니다. 블록을 드래그해 가로·세로 줄을 완성하고 연속 콤보로 최고 기록에 도전하세요. Anubis 지갑 연결 시 50 무료 코인을 드리며 DAI / AiLGNS / LGNS로 폭탄·교체·부활 아이템을 사용할 수 있습니다.",
+        "hi": "ब्लॉक ब्लास्ट नियॉन बिना डाउनलोड और बिना विज्ञापन का मुफ्त 8×8 ब्लॉक पज़ल वेब गेम है। चमकते ब्लॉक को ग्रिड में रखें, पूरी पंक्ति या कॉलम साफ करें और शानदार कॉम्बो स्कोर पाएं। Anubis वॉलेट कनेक्ट कर 50 मुफ्त आर्केड कॉइन पाएं और DAI / AiLGNS / LGNS से 3×3 बम व रिवाइव का उपयोग करें।"
+      },
+      "howTo": {
+        "zh": [
+          "按住底部任意方块拖入 8×8 棋盘空位，支持手机单手抬升预览防手指遮挡。",
+          "铺满任意一整行或一整列立即消除；连续每次落子都消除会触发递增 Combo 暴击倍率。",
+          "卡手或即将结束时，可使用「🔄 换一批 (15币)」「💣 3×3 炸弹 (25币)」「⚡ 绝境复活 (40币)」继续破纪录。"
+        ],
+        "en": [
+          "Drag any of the 3 glowing blocks from the bottom tray onto empty spaces on the 8×8 grid.",
+          "Complete full horizontal or vertical lines to blast them away; consecutive clears multiply your Combo score!",
+          "Stuck on a high-score run? Use Refresh (15 coins), 3×3 Bomb (25 coins), or Revive Center Clear (40 coins)."
+        ],
+        "ko": [
+          "하단의 네온 블록 3개를 8×8 보드의 빈칸으로 드래그해 배치하세요.",
+          "가로 또는 세로 한 줄이 가득 차면 즉시 삭제되며, 연속 삭제 시 콤보 배율이 올라갑니다.",
+          "위기 순간에는 블록 교체(15코인), 3×3 폭탄(25코인), 중앙 삭제 부활(40코인)으로 기록을 이어가세요."
+        ],
+        "hi": [
+          "नीचे से कोई भी चमकता ब्लॉक खींचकर 8×8 बोर्ड के खाली खानों में रखें।",
+          "पूरी क्षैतिज या लंबवत लाइन भरते ही वह साफ हो जाएगी; लगातार सफाई से कॉम्बो बोनस बढ़ता है।",
+          "मुश्किल स्थिति में नए ब्लॉक (15 कॉइन), 3×3 बम (25 कॉइन) या केंद्र साफ रिवाइव (40 कॉइन) का उपयोग करें।"
+        ]
+      },
+      "items": [
+        { "id": "shuffle", "cost": 15, "name": { "zh": "🔄 换一批方块", "en": "🔄 Refresh Block Tray", "ko": "🔄 블록 3개 교체", "hi": "🔄 नए ब्लॉक रिफ्रेश" } },
+        { "id": "bomb", "cost": 25, "name": { "zh": "💣 3×3 区域炸弹", "en": "💣 3×3 Area Bomb", "ko": "💣 3×3 구역 폭탄", "hi": "💣 3×3 एरिया बम" } },
+        { "id": "revive", "cost": 40, "name": { "zh": "⚡ 绝境复活清中心", "en": "⚡ Revive & Clear Center", "ko": "⚡ 중앙 삭제 부활", "hi": "⚡ केंद्र साफ रिवाइव" } }
+      ],
+      "faq": {
+        "zh": [
+          { "q": "星耀方块消（网页版 Block Blast）需要下载或注册吗？", "a": "完全不需要下载、免注册、无弹窗广告，手机和电脑浏览器打开 ailgns.dev/play/block-blast/ 就能直接免费畅玩。" },
+          { "q": "如何用 LGNS / DAI / AiLGNS 买复活和炸弹道具？", "a": "点页面右上角「连接钱包」可免费领取 50 乐园币体验金；需要更多时支持 Anubis 链 DAI / AiLGNS / LGNS 一键充值（首充双倍），所有 AI 小游戏通用。" },
+          { "q": "游戏里的得分能上全球排行榜吗？", "a": "连上钱包后每局得分会自动同步到本游戏全球榜，已绑定 .ailgns 主域名的玩家会直接展示专属域名。" }
+        ],
+        "en": [
+          { "q": "Is Block Blast Neon free to play online without downloading?", "a": "Yes! You can play Block Blast Neon instantly in any mobile or desktop browser at ailgns.dev/play/en/block-blast/ with zero downloads and zero ads." },
+          { "q": "How do power-ups and revives work with DAI, AiLGNS, or LGNS?", "a": "Connect your Anubis wallet once (0 Gas) to claim 50 free Arcade Coins. Top up anytime using DAI, AiLGNS, or LGNS (2× bonus on your first top-up) to use bombs, refreshes, and revives across every game." },
+          { "q": "Can I save my high score to the global leaderboard?", "a": "Yes — once your wallet is connected, your best scores automatically rank on the live global leaderboard, displaying your .ailgns domain name if set." }
+        ],
+        "ko": [
+          { "q": "블록 블래스트 네온은 설치 없이 무료로 플레이할 수 있나요?", "a": "네, 앱 설치나 로그인 없이 모바일·PC 브라우저에서 ailgns.dev/play/ko/block-blast/ 에 접속해 바로 무료로 즐길 수 있습니다." },
+          { "q": "DAI / AiLGNS / LGNS로 아이템을 어떻게 사용하나요?", "a": "지갑을 처음 연결하면 50 무료 아케이드 코인을 드리며, Anubis 체인 DAI / AiLGNS / LGNS로 첫 충전 2배 혜택을 받아 모든 게임에서 공용으로 사용할 수 있습니다." },
+          { "q": "글로벌 랭킹에 기록을 남길 수 있나요?", "a": "지갑 연결 후 플레이하면 최고 점수가 실시간 글로벌 랭킹에 자동 반영되며 .ailgns 도메인 이름이 표시됩니다." }
+        ],
+        "hi": [
+          { "q": "क्या ब्लॉक ब्लास्ट नियॉन बिना डाउनलोड के मुफ्त खेला जा सकता है?", "a": "हाँ! आप बिना किसी ऐप डाउनलोड या विज्ञापन के सीधे मोबाइल या पीसी ब्राउज़र में ailgns.dev/play/hi/block-blast/ पर मुफ्त खेल सकते हैं।" },
+          { "q": "DAI / AiLGNS / LGNS से पावर-अप और रिवाइव कैसे उपयोग करें?", "a": "पहली बार Anubis वॉलेट जोड़ने पर 50 मुफ्त आर्केड कॉइन मिलते हैं। आगे आप DAI, AiLGNS या LGNS से रिचार्ज कर सकते हैं (पहले रिचार्ज पर 2× बोनस) जो सभी गेम में चलते हैं।" },
+          { "q": "क्या मेरा स्कोर ग्लोबल लीडरबोर्ड पर दिखेगा?", "a": "जी हाँ, वॉलेट कनेक्ट होने पर आपका सर्वश्रेष्ठ स्कोर लाइव ग्लोबल लीडरबोर्ड पर आपके .ailgns नाम के साथ दर्ज होता है।" }
+        ]
+      }
+    },
+    {
+      "slug": "suika-merge",
+      "date": "2026-12-03",
+      "status": "active",
+      "category": "merge",
+      "wide": false,
+      "sourceTrend": "Global Viral Physics Merge (Suika / Watermelon Merge mechanic, 100% original cosmic physics engine)",
+      "title": {
+        "zh": "合成大星球",
+        "en": "Cosmic Suika Merge",
+        "ko": "우주 수박 합치기",
+        "hi": "कॉस्मिक सुइका मर्ज"
+      },
+      "tagline": {
+        "zh": "爆火物理合成大西瓜宇宙版！11 级星体连环进化，冲击超新星太阳神",
+        "en": "Viral Suika physics merge in space! Drop & fuse 11 glowing planets to forge the Supernova Sun.",
+        "ko": "글로벌 인기 수박게임 우주 버전! 11단계 행성을 물리 합체해 초신성 태양을 완성하세요.",
+        "hi": "वायरल सुइका फिजिक्स मर्ज का स्पेस संस्करण! 11 ग्रहों को मिलाकर सुपरनोवा सूर्य बनाएं।"
+      },
+      "desc": {
+        "zh": "《合成大星球》是一款基于真实 2D 刚体物理的网页版合成大西瓜升级玩法。左右滑动瞄准投放星体，相同星体相撞即合成更高等级，一路从陨石进化到土星环、蓝巨星直到终极超新星太阳！连钱包即送 50 乐园币，支持 DAI / AiLGNS / LGNS 充值使用敲碎挡路球、引力震荡与清顶复活。",
+        "en": "Cosmic Suika Merge brings the viral watermelon-drop physics game into deep space. Aim and drop planets into the gravity chamber so matching worlds collide and fuse through 11 cosmic tiers up to the Supernova Sun! Play free in your browser, or connect an Anubis wallet for 50 free Arcade Coins and DAI / AiLGNS / LGNS power-ups.",
+        "ko": "우주 수박 합치기는 60fps 2D 물리 엔진 기반의 중독성 넘치는 합체 퍼즐 게임입니다. 같은 행성을 부딪혀 11단계 초신성 태양까지 진화시키세요. 설치 없이 무료 플레이 가능하며 지갑 연결 시 50 무료 코인과 DAI / AiLGNS / LGNS 아이템을 지원합니다.",
+        "hi": "कॉस्मिक सुइका मर्ज एक मज़ेदार 2D फिजिक्स प्लैनेट मर्ज गेम है। एक जैसे ग्रहों को गिराकर मिलाएं और 11 स्तरों तक विकसित करके सुपरनोवा सूर्य बनाएं! ब्राउज़र में मुफ्त खेलें या 50 मुफ्त कॉइन और DAI / AiLGNS / LGNS पावर-अप के लिए वॉलेट कनेक्ट करें।"
+      },
+      "howTo": {
+        "zh": [
+          "按住屏幕左右滑动瞄准落点，松手投放星体，观察右上角「下个」提前布局。",
+          "两颗相同星体碰撞瞬间合成为更大星体并触发物理弹跳，小心别让星体堆过顶部红色警戒线超过 2 秒。",
+          "遇到卡位小球可点「🔨 敲碎挡路球 (20币)」「🌪️ 引力震荡 (15币)」触发连环合成，溢出时用「⚡ 清顶复活 (40币)」保住大球！"
+        ],
+        "en": [
+          "Slide left or right to aim your planet drop, then release; check NEXT to plan combos ahead.",
+          "Identical planets fuse into a bigger cosmic tier on contact — keep the stack below the red danger line!",
+          "Use Smash Top (20 coins), Gravity Shake (15 coins) for chain merges, or Clear Top Revive (40 coins) to save your giant planets."
+        ],
+        "ko": [
+          "화면을 좌우로 밀어 위치를 조준하고 손을 떼어 행성을 떨어뜨리세요.",
+          "같은 행성이 닿으면 더 큰 단계로 합체됩니다. 상단 빨간 경계선을 2초 이상 넘기지 않도록 주의하세요!",
+          "막힐 때는 방해 행성 파괴(20코인), 중력 흔들기(15코인), 상단 정리 부활(40코인)을 활용하세요."
+        ],
+        "hi": [
+          "ग्रह गिराने के लिए बाएं-दाएं स्लाइड करें और छोड़ें; आगे की योजना के लिए 'अगला' देखें।",
+          "दो समान ग्रह टकराकर बड़े ग्रह में बदल जाते हैं — ग्रहों को लाल खतरे की रेखा से नीचे रखें!",
+          "अटकने पर ग्रह तोड़ें (20 कॉइन), ग्रैविटी शेक (15 कॉइन) या ऊपर साफ रिवाइव (40 कॉइन) उपयोग करें।"
+        ]
+      },
+      "items": [
+        { "id": "smash", "cost": 20, "name": { "zh": "🔨 敲碎挡路球", "en": "🔨 Smash Top Blocker", "ko": "🔨 방해 행성 파괴", "hi": "🔨 बाधा ग्रह तोड़ें" } },
+        { "id": "shake", "cost": 15, "name": { "zh": "🌪️ 引力震荡", "en": "🌪️ Gravity Shake", "ko": "🌪️ 중력 흔들기", "hi": "🌪️ ग्रैविटी शेक" } },
+        { "id": "revive", "cost": 40, "name": { "zh": "⚡ 清顶复活", "en": "⚡ Clear Top & Revive", "ko": "⚡ 상단 비우고 부활", "hi": "⚡ ऊपर साफ रिवाइव" } }
+      ],
+      "faq": {
+        "zh": [
+          { "q": "合成大星球怎么免费在线玩？", "a": "手机或电脑浏览器直接打开 ailgns.dev/play/suika-merge/ 即可零广告免下载秒玩，不需要注册账号。" },
+          { "q": "一共有多少级星球？最高能合成什么？", "a": "共有 11 级星体，从最小陨石一路合成到土星环、蓝巨星、红超巨星，最高级为终极「☀️ 超新星太阳」（单次合成直接 +2048 分）。" },
+          { "q": "怎么用 LGNS / DAI / AiLGNS 购买引力震荡和清顶复活？", "a": "点击顶部「连接钱包」即赠 50 乐园币，可随时用 Anubis 链 DAI / AiLGNS / LGNS 充值（首充双倍），充值后全站所有小游戏通用。" }
+        ],
+        "en": [
+          { "q": "How do I play Cosmic Suika Merge online for free?", "a": "Simply open ailgns.dev/play/en/suika-merge/ on mobile or desktop — it runs smoothly at 60fps with zero download and zero ads." },
+          { "q": "How many planet tiers are in Cosmic Suika Merge?", "a": "There are 11 glowing cosmic tiers, culminating in the massive Supernova Sun worth +2,048 points in a single merge." },
+          { "q": "Can I use LGNS, DAI, or AiLGNS for Gravity Shake and Revive?", "a": "Yes! Connect your Anubis wallet to claim 50 free Arcade Coins, and top up anytime with DAI, AiLGNS, or LGNS (2× first top-up bonus)." }
+        ],
+        "ko": [
+          { "q": "우주 수박 합치기는 어떻게 무료로 플레이하나요?", "a": "모바일이나 PC 브라우저에서 ailgns.dev/play/ko/suika-merge/ 에 접속하면 다운로드·광고 없이 즉시 60fps로 플레이할 수 있습니다." },
+          { "q": "총 몇 단계까지 행성을 합칠 수 있나요?", "a": "소행성부터 토성, 청색 거성을 거쳐 최종 11단계 초신성 태양(+2,048점)까지 진화시킬 수 있습니다." },
+          { "q": "LGNS / DAI / AiLGNS로 중력 흔들기나 부활을 쓸 수 있나요?", "a": "네, Anubis 지갑 연결 시 50 무료 코인을 제공하며 DAI / AiLGNS / LGNS 충전으로 모든 게임에서 공용 사용 가능합니다." }
+        ],
+        "hi": [
+          { "q": "कॉस्मिक सुइका मर्ज ऑनलाइन मुफ्त कैसे खेलें?", "a": "मोबाइल या कंप्यूटर ब्राउज़र में ailgns.dev/play/hi/suika-merge/ खोलें और बिना डाउनलोड के तुरंत 60fps में खेलें।" },
+          { "q": "इसमें कुल कितने ग्रह स्तर हैं?", "a": "इसमें कुल 11 ब्रह्मांडीय स्तर हैं, जिनका सर्वोच्च स्तर सुपरनोवा सूर्य (+2,048 अंक) है।" },
+          { "q": "क्या LGNS / DAI / AiLGNS से ग्रैविटी शेक और रिवाइव खरीद सकते हैं?", "a": "हाँ! Anubis वॉलेट जोड़ने पर 50 मुफ्त कॉइन मिलते हैं और आप DAI / AiLGNS / LGNS से कभी भी रिचार्ज कर सकते हैं।" }
+        ]
+      }
+    }
+  ]
 }

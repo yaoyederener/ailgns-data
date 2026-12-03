@@ -101,3 +101,9 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Polygon पर रखे USDT को Anubis पर DAI के रूप में कैसे प्राप्त करें?](https://ailgns.dev/reference/hi/bridge/)
 - [Anubis की चेन आईडी क्या है और वॉलेट का RPC कैसे जाँचें?](https://ailgns.dev/reference/hi/anubis-network/)
 - [DeBox पोस्ट वाले एयरड्रॉप की पात्रता और आवेदन की स्थिति कैसे जाँचें?](https://ailgns.dev/reference/hi/post-airdrop/)
+## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
+
+- [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
+- Zero downloads, zero ads, instant mobile & desktop play; optional DAI / AiLGNS / LGNS Arcade Coins for in-game power-ups & global leaderboards.
+- [星耀方块消](https://ailgns.dev/play/block-blast/) | [Block Blast Neon](https://ailgns.dev/play/en/block-blast/) | [블록 블래스트 네온](https://ailgns.dev/play/ko/block-blast/) | [ब्लॉक ब्लास्ट नियॉन](https://ailgns.dev/play/hi/block-blast/)
+- [合成大星球](https://ailgns.dev/play/suika-merge/) | [Cosmic Suika Merge](https://ailgns.dev/play/en/suika-merge/) | [우주 수박 합치기](https://ailgns.dev/play/ko/suika-merge/) | [कॉस्मिक सुइका मर्ज](https://ailgns.dev/play/hi/suika-merge/)
