@@ -1,0 +1,265 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+🌐 AiLGNS 全自动 GEO 关键词雷达（harvester.py）
+每日自动抓取全球四语（中文 zh / 英文 en / 韩文 ko / 印地语+Hinglish hi）关于四大生态官网的真实搜索下拉联想词：
+  1. https://origindefi.io/
+  2. https://anubis.origindefi.io/swap
+  3. https://awakehelix.io/#/swap
+  4. https://ailgns.dev/
+结合去重与高转化长尾候选池，每日挑出最具搜索价值且本站尚未覆盖的主题供 writer.py 生成四语纯静态 GEO 页面。
+"""
+import json
+import re
+import time
+import urllib.parse
+import urllib.request
+
+SEEDS = {
+    "zh": ("zh-CN", "cn", "zh-CN", [
+        "origindefi", "origin defi", "anubis origindefi", "awakehelix", "awake helix",
+        "origin lgns 注册", "origin lgns 怎么买", "origin lgns 官网", "anubis swap",
+        "lgns 质押", "lgns 涡轮", "ailgns 价格", "ailgns 注册", "lgns 合约地址",
+    ]),
+    "en": ("en", "us", "en-US", [
+        "origindefi", "origindefi.io", "origin defi lgns", "anubis origindefi", "anubis swap",
+        "awakehelix", "awake helix", "awake helix genesis plan", "awake helix swap",
+        "origin lgns register", "origin lgns invite link", "origin lgns staking",
+        "anubis chain rpc", "ailgns price", "lgns token price",
+    ]),
+    "ko": ("ko", "kr", "ko-KR", [
+        "origindefi", "origin defi lgns", "awakehelix", "awake helix", "anubis swap",
+        "오리진 디파이", "오리진 lgns", "오리진 lgns 가입", "오리진 lgns 스테이킹",
+        "lgns 코인 가격", "lgns 코인 거래소", "아누비스 체인", "ailgns",
+    ]),
+    "hi": ("en", "in", "en-IN", [
+        "origindefi", "origindefi.io", "origin lgns login", "origin lgns registration",
+        "awakehelix", "awake helix kya hai", "awake helix price", "anubis origindefi",
+        "lgns token kya hai", "lgns coin price in india", "lgns swap", "ailgns",
+    ]),
+}
+
+# 严格过滤无关字典/百科词（如 "origin definition math", "helix piercing", "is anubis a jackal"）
+NOISE_RE = re.compile(
+    r"definition|piercing|jackal|egypt|god of|anatomy|biology|physics|geometry|algebra|"
+    r"for kids|bank|stand for|meaning in|synonym|movies|anime|song|lyrics|tattoo|sleep on",
+    re.I,
+)
+BRAND_RE = re.compile(
+    r"origindefi|origin\s*defi|origin\s*lgns|anubis|awake\s*helix|awakehelix|ailgns|lgns|"
+    r"오리진|아누비스|涡轮|质押|空投|跨链|swap|staking|token|coin|chain|rpc|otc|price|login|register|invite|kya hai|코인",
+    re.I,
+)
+
+# 高转化长尾精选候选库（与实时下拉联想词融合排序，确保每天产出真实高意图专题而非重复水文）
+EVERGREEN_BACKLOG = [
+    {
+        "slug": "awake-helix-genesis-plan-guide",
+        "target_sites": ["awakehelix.io/#/swap", "origindefi.io", "ailgns.dev"],
+        "angle": "AWAKE HELIX Genesis Plan Explained: How Genesis Plan Works, AiLGNS Token & Official Community Invite Link",
+        "keywords": ["awake helix genesis plan", "awake helix protocol", "awake helix kya hai", "awakehelix.io"],
+    },
+    {
+        "slug": "origin-lgns-login-wallet-setup",
+        "target_sites": ["origindefi.io", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Origin LGNS Website Wallet Login Guide (No Password / No APK): How to Connect MetaMask, Bitget, OKX & TokenPocket Safely",
+        "keywords": ["origin lgns login", "origin lgns website wallet login", "origin lgns login app", "origindefi io login"],
+    },
+    {
+        "slug": "lgns-coin-price-india-inr-guide",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "LGNS & AiLGNS Coin Price Today in India (INR / Rupees): Live DEX Pool Check, Safe Buying & Official Invite Link",
+        "keywords": ["lgns coin price in india", "lgns price today in rupees", "lgns token price inr", "lgns token kya hai"],
+    },
+    {
+        "slug": "origin-lgns-korea-beginner-guide",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Korean Beginner Guide to Origin LGNS, Anubis Swap & AWAKE HELIX: Moving From Exchanges to Web3 Wallet & Official Registration",
+        "keywords": ["오리진 lgns 가입", "lgns 코인 거래소", "오리진 디파이", "아누비스 스왑", "lgns 코인 사는법"],
+    },
+    {
+        "slug": "anubis-lgns-sell-tax-vs-otc",
+        "target_sites": ["anubis.origindefi.io/swap", "ailgns.dev"],
+        "angle": "Anubis Swap LGNS 50% Sell Tax Explained vs 0% Maker-Fee Non-Custodial OTC Escrow Comparison",
+        "keywords": ["anubis swap lgns tax", "anubis origindefi swap fee", "lgns sell tax 50%", "lgns otc vs dex"],
+    },
+    {
+        "slug": "awakehelix-lp-liquidity-sell-guide",
+        "target_sites": ["awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "How AWAKE HELIX AiLGNS/LGNS LP Liquidity Works: Why LP Cannot Be Split & How to Unstake or Trade LP Safely",
+        "keywords": ["awakehelix lp", "ailgns lgns lp", "remove liquidity awakehelix", "sell ailgns lp"],
+    },
+    {
+        "slug": "wallet-add-anubis-chain-6714-metamask-okx-tp",
+        "target_sites": ["anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "How to Add Anubis Chain (Chain ID 6714, RPC & Gas DAI) to MetaMask, OKX Wallet, Bitget Wallet & TokenPocket",
+        "keywords": ["anubis chain metamask", "anubis chain id 6714", "anubis chain rpc url", "add anubis network tokenpocket"],
+    },
+    {
+        "slug": "polygon-lgns-vs-anubis-lgns-difference",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "ailgns.dev"],
+        "angle": "Polygon Origin LGNS vs Anubis Bridged LGNS vs AiLGNS: Exact Contract Addresses, Decimals & Bridge Guide",
+        "keywords": ["polygon lgns contract", "anubis lgns contract", "lgns vs ailgns", "origindefi io lgns"],
+    },
+    {
+        "slug": "origindefi-stake-bond-turbine-workflow",
+        "target_sites": ["origindefi.io", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Origin DeFi Staking, Dynamic Emissions & Turbine Step-by-Step Workflow With One-Page Turbine Helper",
+        "keywords": ["origin defi stake", "lgns staking guide", "awake helix turbine", "lgns dynamic emission claim"],
+    },
+    {
+        "slug": "fix-anubis-dai-cannot-transfer-wallet",
+        "target_sites": ["anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Why Native DAI on Anubis Chain Cannot Transfer Directly & How to Add Transferable DAI Token Contract (0x83fd...de14)",
+        "keywords": ["anubis dai transfer failed", "anubis gas dai contract", "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14", "anubis dai wallet"],
+    },
+    {
+        "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
+        "target_sites": ["anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Step-by-Step Guide: Move USDT from Polygon or BSC to Anubis Chain DAI for Swapping, Staking & OTC",
+        "keywords": ["polygon usdt to anubis dai", "bsc usdt to anubis", "anubis chain bridge", "anubis bridge fee"],
+    },
+    {
+        "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Anti-Phishing Checklist for origindefi.io, awakehelix.io & AiLGNS: How to Spot Fake Login Sites, Fake AILGNS & DM Scams",
+        "keywords": ["origindefi io review", "origin lgns is real or fake", "awakehelix scam check", "fake ailgns token"],
+    },
+    {
+        "slug": "origindefi-awakehelix-mobile-dapp-browser-guide",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Mobile DApp Browser & PWA Setup Guide for origindefi.io, awakehelix.io & ailgns.dev on iPhone, Android & HarmonyOS",
+        "keywords": ["origin lgns app download", "awakehelix mobile app", "ailgns pwa install", "dapp browser connect wallet"],
+    },
+    {
+        "slug": "anubis-rpc-slow-failed-tx-troubleshooting",
+        "target_sites": ["anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Fix Stuck Transactions & Slow Balances on anubis.origindefi.io/swap and awakehelix.io With Backup RPC Nodes",
+        "keywords": ["anubis rpc not working", "anubis swap failed", "rpc.anubispace.org backup", "rpc.ailgns.dev"],
+    },
+    {
+        "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "How to Check Any Origin LGNS, Anubis Swap or AWAKE HELIX Transaction Hash & Wallet Balance Without Connecting a Wallet",
+        "keywords": ["anubis transaction hash lookup", "check lgns balance by address", "anubis block explorer scan", "awakehelix tx receipt"],
+    },
+    {
+        "slug": "glgns-flgns-otc-trading-lending-guide",
+        "target_sites": ["origindefi.io", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "What Are gLGNS & Peer-to-Peer DAI Lending on Anubis Chain? Escrow Collateral, OTC Markets & Risk Checklist",
+        "keywords": ["glgns token anubis", "lgns collateral lending dai", "ailgns lending guide", "origin lgns ecosystem tokens"],
+    },
+    {
+        "slug": "ailgns-web3-domain-identity-and-airdrop",
+        "target_sites": ["awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "How .ailgns On-Chain Domains Work: Registration, Primary Name Setup, Explorer Display & Verified Community Airdrop",
+        "keywords": ["ailgns domain register", "ailgns airdrop guide", "set primary name ailgns", "anubis web3 domain"],
+    },
+    {
+        "slug": "ailgns-ai-arcade-web3-games-guide",
+        "target_sites": ["awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Play Free Zero-Ad Browser Games in the AiLGNS Ecosystem: Cloud Saves, Sandbox Safety & Official Community Onboarding",
+        "keywords": ["ailgns games", "ailgns play arcade", "anubis web3 mini games", "free html5 crypto games"],
+    },
+]
+
+
+def _fetch_json(url: str, timeout: int = 8):
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8", "replace"))
+    except Exception:
+        return None
+
+
+def google_suggest(q: str, hl: str, gl: str) -> list:
+    u = f"https://suggestqueries.google.com/complete/search?client=firefox&hl={hl}&gl={gl}&q={urllib.parse.quote(q)}"
+    d = _fetch_json(u)
+    return d[1] if isinstance(d, list) and len(d) > 1 and isinstance(d[1], list) else []
+
+
+def bing_suggest(q: str, mkt: str) -> list:
+    u = f"https://api.bing.com/osjson.aspx?mkt={mkt}&query={urllib.parse.quote(q)}"
+    d = _fetch_json(u)
+    return d[1] if isinstance(d, list) and len(d) > 1 and isinstance(d[1], list) else []
+
+
+def ddg_suggest(q: str) -> list:
+    u = f"https://duckduckgo.com/ac/?q={urllib.parse.quote(q)}&type=list"
+    d = _fetch_json(u)
+    return d[1] if isinstance(d, list) and len(d) > 1 and isinstance(d[1], list) else []
+
+
+def clean_suggestions(items: list) -> list:
+    out, seen = [], set()
+    for raw in items:
+        s = re.sub(r"\s+", " ", str(raw or "")).strip()
+        k = s.lower()
+        if not s or len(s) < 3 or len(s) > 90 or k in seen:
+            continue
+        if NOISE_RE.search(s):
+            continue
+        if not BRAND_RE.search(s):
+            continue
+        seen.add(k)
+        out.append(s)
+    return out
+
+
+def harvest_live_keywords() -> dict:
+    """Harvest real live search autocomplete queries across zh / en / ko / hi."""
+    result = {}
+    for lang, (hl, gl, mkt, qs) in SEEDS.items():
+        bag = []
+        for q in qs:
+            bag.extend(google_suggest(q, hl, gl))
+            bag.extend(bing_suggest(q, mkt))
+            if lang == "en":
+                bag.extend(ddg_suggest(q))
+            time.sleep(0.12)
+        result[lang] = clean_suggestions(bag)
+    return result
+
+
+def pick_next_candidate(existing_slugs: set, live_kw: dict) -> dict:
+    """Select the highest-priority uncovered GEO topic candidate, enriched with today's live harvested keywords."""
+    all_live = []
+    for l in ("zh", "en", "ko", "hi"):
+        all_live.extend(live_kw.get(l) or [])
+    live_lower = " ".join(all_live).lower()
+
+    # 1) Score evergreen high-converting 3-site topics by live keyword overlap
+    available = [c for c in EVERGREEN_BACKLOG if c["slug"] not in existing_slugs]
+    if available:
+        def score(cand):
+            hits = sum(2 for kw in cand["keywords"] if kw.lower() in live_lower)
+            site_bonus = len(cand.get("target_sites") or [])
+            return (hits, site_bonus)
+
+        available.sort(key=score, reverse=True)
+        chosen = dict(available[0])
+        # Attach top live harvested queries for writer context
+        chosen["live_signals"] = {l: (live_kw.get(l) or [])[:15] for l in ("zh", "en", "ko", "hi")}
+        return chosen
+
+    # 2) Once all evergreen backlog topics are published, dynamically cluster fresh live queries
+    day_tag = time.strftime("%Y%m%d")
+    return {
+        "slug": f"origindefi-awakehelix-qa-{day_tag}",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Latest Global Questions on origindefi.io, anubis.origindefi.io/swap, awakehelix.io & AiLGNS (Live Search Digest + Official Invite Registration)",
+        "keywords": (live_kw.get("en") or [])[:6] + (live_kw.get("zh") or [])[:4] + (live_kw.get("ko") or [])[:3] + (live_kw.get("hi") or [])[:3],
+        "live_signals": {l: (live_kw.get(l) or [])[:15] for l in ("zh", "en", "ko", "hi")},
+    }
+
+
+if __name__ == "__main__":
+    kw = harvest_live_keywords()
+    for l, arr in kw.items():
+        print(f"=== {l.upper()} ({len(arr)}) ===")
+        for x in arr[:15]:
+            print(" ", x)

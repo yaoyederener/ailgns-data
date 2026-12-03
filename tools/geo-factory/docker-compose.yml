@@ -1,0 +1,23 @@
+services:
+  geo-factory:
+    build:
+      context: .
+      dockerfile: tools/geo-factory/Dockerfile
+    container_name: ailgns-geo-factory
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      GEO_MAX_TOPICS_PER_DAY: "1"
+      GEO_MAX_TOTAL_AUTO: "60"
+      GEO_SCHEDULE_BJ: "08:30"
+      GEO_MODEL: "deepseek-chat"
+      GEO_API_BASE: "https://api.deepseek.com"
+      GEO_STATE_DIR: "/data/geo-factory"
+      GIT_SSH_COMMAND: "ssh -i /root/.ssh/deploy_key -o IdentitiesOnly=yes -o UserKnownHostsFile=/root/.ssh/known_hosts -o StrictHostKeyChecking=accept-new"
+    volumes:
+      - /opt/ailgns-geo-factory/repo:/workspace
+      - /opt/ailgns-geo-factory/data:/data/geo-factory
+      - /opt/ailgns-game-factory/ssh:/root/.ssh:ro
+    mem_limit: "512m"
+    cpus: "1.0"

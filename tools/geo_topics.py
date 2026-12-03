@@ -495,3 +495,47 @@ GEO_COPY = {
         },
     },
 }
+
+
+def _load_auto_topics():
+    """Merge cloud-generated daily 4-language GEO topics from tools/geo_auto_topics.json."""
+    import json
+    from pathlib import Path
+
+    p = Path(__file__).resolve().with_name("geo_auto_topics.json")
+    if not p.exists():
+        return
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except Exception:
+        return
+    slugs = list(GEO_SLUGS)
+    for item in data.get("topics") or []:
+        slug = str(item.get("slug") or "").strip()
+        locales = item.get("locales") or {}
+        if not slug or slug in slugs:
+            continue
+        if not all(l in locales for l in ("zh", "en", "ko", "hi")):
+            continue
+        valid = True
+        for l in ("zh", "en", "ko", "hi"):
+            loc = locales[l]
+            if not (loc.get("title") and loc.get("answer") and loc.get("steps") and loc.get("sources")):
+                valid = False
+                break
+        if not valid:
+            continue
+        slugs.append(slug)
+        for l in ("zh", "en", "ko", "hi"):
+            loc = locales[l]
+            GEO_COPY[l][slug] = {
+                "title": str(loc["title"]),
+                "answer": str(loc["answer"]),
+                "steps": [(str(h), str(d)) for h, d in loc["steps"]],
+                "faq": [(str(q), str(a)) for q, a in (loc.get("faq") or [])],
+                "sources": [(str(lbl), str(href)) for lbl, href in loc["sources"]],
+            }
+    globals()["GEO_SLUGS"] = tuple(slugs)
+
+
+_load_auto_topics()
