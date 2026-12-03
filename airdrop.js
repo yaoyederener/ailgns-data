@@ -204,8 +204,13 @@
 
     var eth = null, account = "", copyIdx = 0, posterIdx = 3, imgs = [], statusData = null, busy = false, step1Done = false, mobTab = "mat", nmCache = {};
 
-    function domainHtml(addr, fallbackShort) {
+    function domainHtml(addr, fallbackShort, knownDomain) {
       var a = String(addr || "").toLowerCase();
+      var kd = String(knownDomain || "").trim();
+      if (kd) {
+        if (a) nmCache[a] = kd;
+        return '<span class="adp-dnm">' + esc(kd) + '</span>';
+      }
       var nm = a && nmCache[a] ? nmCache[a] : "";
       if (nm) return '<span class="adp-dnm">' + esc(nm) + '</span>';
       return '<code class="mono adp-rec-w">' + esc(fallbackShort || shortAddr(a)) + '</code>';
@@ -594,7 +599,8 @@
           tk.hidden = false;
           var pills = recList.map(function (x) {
             var wf = String(x.walletFull || "").toLowerCase();
-            return '<a class="adp-tk-it" href="#/scan/' + esc(x.txHash || wf || "") + '"><i class="adp-tk-dot" aria-hidden="true"></i><span class="adp-tk-nick">' + esc(x.debox) + '</span><span class="adp-tk-id" data-adp-a="' + esc(wf) + '" data-adp-s="' + esc(x.wallet) + '">' + domainHtml(wf, x.wallet) + '</span><b>+' + esc(x.rewardLgns) + ' LGNS</b></a>';
+            var dm = String(x.domain || "").trim();
+            return '<a class="adp-tk-it" href="#/scan/' + esc(x.txHash || wf || "") + '"><i class="adp-tk-dot" aria-hidden="true"></i><span class="adp-tk-nick">' + esc(x.debox) + '</span><span class="adp-tk-id"' + (dm ? '' : ' data-adp-a="' + esc(wf) + '" data-adp-s="' + esc(x.wallet) + '"') + '>' + domainHtml(wf, x.wallet, dm) + '</span><b>+' + esc(x.rewardLgns) + ' LGNS</b></a>';
           }).join("");
           tkt.innerHTML = pills + pills;
           fillDomains(tkt);
@@ -638,10 +644,11 @@
           recBox.innerHTML = '<div class="adp-bento">' + list.map(function (x, idx) {
             var ch = (String(x.debox || "L").trim().charAt(0) || "L").toUpperCase();
             var wf = String(x.walletFull || "").toLowerCase();
+            var dm = String(x.domain || "").trim();
             return '<div class="adp-bcard">' +
               '<div class="adp-bcard-top">' +
                 '<span class="adp-bav adp-bav-' + (idx % 4) + '" aria-hidden="true">' + esc(ch) + '</span>' +
-                '<div class="adp-bwho"><b class="adp-rec-u" title="' + esc(x.debox) + '">' + esc(x.debox) + '</b><span class="adp-rec-id" data-adp-a="' + esc(wf) + '" data-adp-s="' + esc(x.wallet) + '">' + domainHtml(wf, x.wallet) + '</span></div>' +
+                '<div class="adp-bwho"><b class="adp-rec-u" title="' + esc(x.debox) + '">' + esc(x.debox) + '</b><span class="adp-rec-id"' + (dm ? '' : ' data-adp-a="' + esc(wf) + '" data-adp-s="' + esc(x.wallet) + '"') + '>' + domainHtml(wf, x.wallet, dm) + '</span></div>' +
                 '<em class="adp-plus">+' + esc(x.rewardLgns) + ' LGNS</em>' +
               '</div>' +
               '<div class="adp-bcard-bot">' +
@@ -991,16 +998,26 @@
       '</section>';
 
     function admReq(path, body) {
+      var ctrl = typeof AbortController === "function" ? new AbortController() : null;
+      var tmr = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 18000) : null;
       return fetch(BASE + "/api/airdrop/admin/" + path, {
         method: body ? "POST" : "GET",
         headers: Object.assign({ "x-key": key() }, body ? { "content-type": "application/json" } : {}),
-        body: body ? JSON.stringify(body) : undefined
+        body: body ? JSON.stringify(body) : undefined,
+        signal: ctrl ? ctrl.signal : undefined
       }).then(function (r) {
-        return r.json().then(function (j) {
-          if (r.status === 403) throw Object.assign(new Error((j && j.error) || "口令不对"), { auth: 1 });
-          if (!r.ok) throw new Error((j && j.error) || "请求失败");
-          return j;
+        if (tmr) clearTimeout(tmr);
+        return r.text().then(function (txt) {
+          var j = null;
+          try { j = JSON.parse(txt); } catch (e) {}
+          if (r.status === 403) throw Object.assign(new Error((j && j.error) || "口令不对或已失效"), { auth: 1, status: 403 });
+          if (!r.ok) throw Object.assign(new Error((j && j.error) || ("请求失败（HTTP " + r.status + "）")), { status: r.status });
+          return j || { ok: true };
         });
+      }, function (err) {
+        if (tmr) clearTimeout(tmr);
+        if (err && err.name === "AbortError") throw new Error("网络请求超时，请稍后再点重试");
+        throw err;
       });
     }
 
@@ -1054,6 +1071,7 @@
                 '<button type="button" class="ghost vdg-del" data-rej="' + esc(c.id) + '">❌ 退回</button>' +
               '</div>' +
               '<div class="adp-chips" data-cid="' + esc(c.id) + '">' +
+                '<button type="button" class="ghost">头像与地址重复提交（已领过）</button>' +
                 '<button type="button" class="ghost">收币钱包未持有或未绑定 .ailgns 主域名</button>' +
                 '<button type="button" class="ghost">同 DeBox 账号改名重复领取（EVM 已领过）</button>' +
                 '<button type="button" class="ghost">DeBox 注册未满 10 天（新号不发）</button>' +
@@ -1061,6 +1079,7 @@
                 '<button type="button" class="ghost">未看到已发布的 DeBox 动态</button>' +
                 '<button type="button" class="ghost">缺海报或短网址 ailgns.dev</button>' +
               '</div>' +
+              '<p class="muted" data-ast="' + esc(c.id) + '" style="margin:6px 0 0;font-size:12.5px" hidden></p>' +
             '</div>';
         } else if (c.status === "paid") {
           actHtml = '<p class="adp-paid-ok">✅ ' + (c.autoPaid ? '<b>🤖 AI 自动秒发</b> · ' : '') + '已于 ' + esc(fmtTime(c.paidAt)) + ' 秒发 <b>' + esc(c.rewardLgns) + ' LGNS</b> · <a href="#/scan/' + esc(c.txHash) + '">账本哈希 ' + esc(shortAddr(c.txHash)) + ' →</a></p>';
@@ -1078,7 +1097,7 @@
           : "";
         return '<div class="adp-aitem">' +
           '<div class="adp-atop"><b>DeBox：' + esc(c.deboxId) + (c.domain ? ' · 🌐 ' + esc(c.domain) : '') + '</b><span class="muted">' + topMeta + '</span></div>' +
-          '<div class="adp-ameta">收币钱包：<code class="mono">' + esc(c.wallet) + '</code>' + (c.deboxEvm ? ' · DeBox EVM：<code class="mono">' + esc(c.deboxEvm) + '</code>' : '') + (c.ip ? ' · IP：<code class="mono">' + esc(c.ip) + '</code>' : '') + (c.postUrl ? '<br>帖子链接：<a href="' + esc(/^https?:\/\//i.test(c.postUrl) ? c.postUrl : "https://" + c.postUrl) + '" target="_blank" rel="noopener">' + esc(c.postUrl) + '</a>' : '') + '</div>' +
+          '<div class="adp-ameta">收币钱包：<code class="mono">' + esc(c.wallet) + '</code>' + (c.deboxEvm ? ' · DeBox EVM：<code class="mono">' + esc(c.deboxEvm) + '</code>' : '') + (c.deboxHandle ? ' · ID：<code class="mono">' + esc(c.deboxHandle) + '</code>' : '') + (c.avatarDesc ? ' · 头像：' + esc(c.avatarDesc) : '') + (c.ip ? ' · IP：<code class="mono">' + esc(c.ip) + '</code>' : '') + (c.postUrl ? '<br>帖子链接：<a href="' + esc(/^https?:\/\//i.test(c.postUrl) ? c.postUrl : "https://" + c.postUrl) + '" target="_blank" rel="noopener">' + esc(c.postUrl) + '</a>' : '') + '</div>' +
           aiNote +
           (c.lastError ? '<p class="nm-bad">上次发币报错：' + esc(c.lastError) + '</p>' : '') +
           '<div class="adp-aimgs">' + imgsHtml + '</div>' +
@@ -1086,13 +1105,31 @@
         '</div>';
       }).join("");
 
-      Array.prototype.forEach.call(box.querySelectorAll("img[data-auth-img]"), function (im) {
-        loadAuthImg(im.getAttribute("data-auth-img"), im);
-      });
+      var authImgs = box.querySelectorAll("img[data-auth-img]");
+      if (typeof IntersectionObserver === "function" && authImgs.length > 16) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (ent) {
+            if (!ent.isIntersecting) return;
+            var im = ent.target;
+            io.unobserve(im);
+            loadAuthImg(im.getAttribute("data-auth-img"), im);
+          });
+        }, { rootMargin: "320px 0px" });
+        Array.prototype.forEach.call(authImgs, function (im) { io.observe(im); });
+      } else {
+        Array.prototype.forEach.call(authImgs, function (im) {
+          loadAuthImg(im.getAttribute("data-auth-img"), im);
+        });
+      }
       Array.prototype.forEach.call(box.querySelectorAll(".adp-aimg"), function (b) {
         b.onclick = function () {
           var fn = b.getAttribute("data-fn");
-          if (imgBlobs[fn]) showLightbox(imgBlobs[fn], "客户提交截图（核对观看/点赞/短网址）");
+          if (imgBlobs[fn]) {
+            showLightbox(imgBlobs[fn], "客户提交截图（核对观看/点赞/短网址）");
+          } else {
+            var im = b.querySelector("img");
+            if (im) loadAuthImg(fn, im);
+          }
         };
       });
       Array.prototype.forEach.call(box.querySelectorAll(".adp-chips button"), function (b) {
@@ -1126,10 +1163,31 @@
       });
       Array.prototype.forEach.call(box.querySelectorAll("[data-rej]"), function (b) {
         b.onclick = function () {
+          if (b.disabled) return;
           var cid = b.getAttribute("data-rej");
           var inp = box.querySelector('[data-rin="' + cid + '"]');
+          var stEl = box.querySelector('[data-ast="' + cid + '"]');
+          var oldTxt = b.textContent;
           b.disabled = true;
-          admReq("reject", { id: cid, reason: inp ? inp.value : "" }).then(load, function () { b.disabled = false; });
+          b.textContent = "⏳ 退回中…";
+          if (stEl) { stEl.hidden = false; stEl.className = "muted"; stEl.textContent = "正在提交退回…"; }
+          admReq("reject", { id: cid, reason: inp ? inp.value : "" }).then(function () {
+            b.textContent = "✅ 已退回";
+            if (stEl) { stEl.hidden = false; stEl.textContent = "✅ 已退回，正在刷新列表…"; }
+            load();
+          }, function (e) {
+            b.disabled = false;
+            b.textContent = oldTxt;
+            var msg = (e && e.message) || "退回失败，请重试";
+            if (stEl) { stEl.hidden = false; stEl.className = "nm-bad"; stEl.textContent = "❌ " + msg; }
+            if (e && e.auth) {
+              try { localStorage.removeItem("fbKey"); } catch (x) {}
+              return login(id, "口令失效，请重新输入");
+            }
+            if (e && e.status === 400) {
+              setTimeout(load, 900);
+            }
+          });
         };
       });
     }

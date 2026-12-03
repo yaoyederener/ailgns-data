@@ -65,11 +65,25 @@ function normDebox(s) {
 
 function normDeboxEvm(raw) {
   const s = String(raw || "").trim().toLowerCase().replace(/\s+/g, "").replace(/…/g, "...").replace(/\.{2,}/g, "...");
-  const m = /(0x[0-9a-f]{4,6})\.\.\.([0-9a-f]{4,6})/.exec(s);
+  const m = /(0x[0-9a-f]{2,8})\.\.\.([0-9a-f]{3,8})/.exec(s);
   if (m) return m[1] + "..." + m[2];
   const full = /(0x[0-9a-f]{40})/.exec(s);
   if (full) return full[1].slice(0, 6) + "..." + full[1].slice(-5);
   return "";
+}
+
+function normDeboxHandle(raw) {
+  const s = String(raw || "").trim().toLowerCase().replace(/\s+/g, "");
+  const m = /@([a-z0-9_.-]{3,32})/.exec(s);
+  return m ? "@" + m[1] : "";
+}
+
+function normAvatarDesc(raw) {
+  return String(raw || "").replace(/[^\u4e00-\u9fff0-9A-Za-z]/g, "").trim().toLowerCase().slice(0, 32);
+}
+
+function normJoinDate(raw) {
+  return String(raw || "").replace(/\s+/g, "").trim().toLowerCase().slice(0, 24);
 }
 
 function normDomain(d) {
@@ -415,7 +429,10 @@ export function createAirdropServer(opts = {}) {
         joinDate: String(j.joinDate || "").slice(0, 40),
         evmOk: !!j.evmOk,
         deboxEvm: normDeboxEvm(j.deboxEvm),
+        deboxHandle: normDeboxHandle(j.deboxHandle),
         profileName: String(j.profileName || "").trim().slice(0, 64),
+        avatarDesc: String(j.avatarDesc || "").trim().slice(0, 32),
+        avatarCustom: !!j.avatarCustom,
         fake: !!j.fake,
         why: String(j.why || "").slice(0, 200)
       };
@@ -449,7 +466,8 @@ export function createAirdropServer(opts = {}) {
         x.wallet === c.wallet ||
         x.deboxNorm === c.deboxNorm ||
         (c.domainNorm && x.domainNorm && x.domainNorm === c.domainNorm) ||
-        (c.deboxEvm && x.deboxEvm && x.deboxEvm === c.deboxEvm)
+        (c.deboxEvm && x.deboxEvm && x.deboxEvm === c.deboxEvm) ||
+        (c.deboxHandle && x.deboxHandle && x.deboxHandle === c.deboxHandle)
       ))) {
         return { status: 400, body: { error: "风控拦截：该钱包、绑定域名或 DeBox 账号已领取过空投！" } };
       }
@@ -736,6 +754,9 @@ export function createAirdropServer(opts = {}) {
           if (active.some(c => Array.isArray(c.imgHashes) && c.imgHashes.includes(img.sha))) {
             return sendJson(res, 400, { error: "检测到重复上传的截图，请上传你本人新发布的 DeBox 帖子截图。" });
           }
+          if (db.claims.some(c => c.wallet === wallet && c.status === "rejected" && Array.isArray(c.imgHashes) && c.imgHashes.includes(img.sha))) {
+            return sendJson(res, 400, { error: "你上传了与上次退回完全相同的截图，请按要求重新截完整新图后再提交。" });
+          }
         }
 
         const id = "ad_" + Date.now().toString(36) + "_" + crypto.randomBytes(3).toString("hex");
@@ -747,6 +768,7 @@ export function createAirdropServer(opts = {}) {
         }
 
         const prevAiFails = db.claims.filter(c => c.wallet === wallet && c.status === "rejected" && c.aiReview && c.aiReview.pass === false).length;
+        const prevManualRejects = db.claims.filter(c => c.wallet === wallet && c.status === "rejected" && (!c.aiReview || c.aiReview.pass !== false || /风控拦截|重复|已领过|黑名单|头像/.test(String(c.rejectReason || "")))).length;
 
         const claim = {
           id,
@@ -757,6 +779,10 @@ export function createAirdropServer(opts = {}) {
           deboxId,
           deboxNorm: nd,
           deboxEvm: "",
+          deboxHandle: "",
+          profileName: "",
+          avatarDesc: "",
+          avatarCustom: false,
           deboxDays: Math.round(deboxDays),
           ip,
           postUrl,
@@ -778,115 +804,175 @@ export function createAirdropServer(opts = {}) {
         db.claims.unshift(claim);
         saveDb();
 
-        // 🤖 AI 自动看图秒发（强制校验 DeBox 唯一 EVM 标识 + 防改名重复领 + 小时熔断保护）
+        // 🤖 AI 自动看图秒发（强制校验 DeBox 唯一 EVM 标识 + 头像/主页地址防重直接拒绝 + 小时熔断保护）
         if (db.config.autoApprove) {
           const ai = await reviewImagesWithAi(images);
-          if (ai.ok && ai.pass) {
+          if (ai.ok) {
             const aiEvm = normDeboxEvm(ai.deboxEvm);
-            claim.deboxEvm = aiEvm;
-            claim.aiReview = {
-              pass: true,
-              joinDate: ai.joinDate || "",
-              deboxEvm: aiEvm,
-              profileName: ai.profileName || "",
-              why: ai.why,
-              at: Date.now()
-            };
+            const aiHandle = normDeboxHandle(ai.deboxHandle);
+            const aiProfile = String(ai.profileName || "").trim().slice(0, 64);
+            const aiProfileNorm = normDebox(aiProfile);
+            const aiAvatar = String(ai.avatarDesc || "").trim().slice(0, 32);
+            const aiAvatarNorm = normAvatarDesc(aiAvatar);
+            const aiAvatarCustom = !!ai.avatarCustom;
+            const aiJoinNorm = normJoinDate(ai.joinDate);
 
-            // 防刷核心第 2 关：核验 DeBox 主页唯一 EVM 标识（黑名单 / 已领过直接拦截，改昵称无效！）
-            if (!aiEvm) {
-              claim.status = "rejected";
-              claim.rejectReason = "未清晰识别到 DeBox 个人主页的「EVM 0x...」账号标识，请上传完整的个人主页截图后重试。";
-              claim.reviewedAt = Date.now();
-              saveDb();
-              return sendJson(res, 200, { ok: true, autoPaid: false, aiRejected: true, aiWhy: claim.rejectReason, claim: { id: claim.id, status: claim.status, rejectReason: claim.rejectReason, createdAt: claim.createdAt } });
-            }
-            if (BANNED_DEBOX_EVMS.has(aiEvm) || activeClaims().some(x => x.id !== claim.id && x.deboxEvm && x.deboxEvm === aiEvm)) {
-              claim.status = "rejected";
-              claim.rejectReason = `风控拦截：该 DeBox 账号（${aiEvm}）已领取过空投或存在异常刷单记录（每个 DeBox 账号终身限领 1 次，改昵称无法重复领取）。`;
-              claim.reviewedAt = Date.now();
-              saveDb();
-              return sendJson(res, 200, { ok: true, autoPaid: false, aiRejected: true, aiWhy: claim.rejectReason, claim: { id: claim.id, status: claim.status, rejectReason: claim.rejectReason, createdAt: claim.createdAt } });
-            }
-
-            // 防刷核心第 3 关：全站每小时自动发币熔断上限（超限自动转人工复核，防止异常爆刷）
-            const hourlyCap = Math.max(1, Number(db.config.hourlyAutoCap || 30));
-            if (rollingHourlyAutoPaidCount() >= hourlyCap) {
-              claim.aiReview.note = `已达每小时自动发币保护上限（${hourlyCap} 笔/小时），已转人工复核`;
-              saveDb();
-              return sendJson(res, 200, {
-                ok: true,
-                autoPaid: false,
-                aiWhy: "AI 已审核通过，当前领取人数较多，已进入快速人工复核队列。",
-                claim: { id: claim.id, status: claim.status, rewardLgns: claim.rewardLgns, createdAt: claim.createdAt }
-              });
-            }
-
-            saveDb();
-            const pay = await executePayoutById(claim.id, { auto: true });
-            if (pay.status === 200) {
-              return sendJson(res, 200, {
-                ok: true,
-                autoPaid: true,
-                txHash: pay.body.txHash,
-                aiWhy: ai.why,
-                claim: {
-                  id: claim.id,
-                  status: claim.status,
-                  domain: claim.domain,
-                  rewardLgns: claim.rewardLgns,
-                  createdAt: claim.createdAt,
-                  paidAt: claim.paidAt,
-                  txHash: claim.txHash
-                }
-              });
-            }
-            claim.aiReview.note = "AI 已通过，链上暂忙待人工一键补发：" + ((pay.body && pay.body.error) || "");
-            saveDb();
-            return sendJson(res, 200, {
-              ok: true,
-              autoPaid: false,
-              aiWhy: "AI 审核已通过，链上正在排队发放中（稍后自动到账）",
-              claim: {
-                id: claim.id,
-                status: claim.status,
-                rewardLgns: claim.rewardLgns,
-                createdAt: claim.createdAt
-              }
-            });
-          } else if (ai.ok && !ai.pass) {
-            const aiEvm = normDeboxEvm(ai.deboxEvm);
             if (aiEvm) claim.deboxEvm = aiEvm;
-            claim.aiReview = {
-              pass: false,
-              ageOk: ai.ageOk,
-              evmOk: ai.evmOk,
-              deboxEvm: aiEvm,
-              joinDate: ai.joinDate || "",
-              why: ai.why,
-              at: Date.now()
-            };
-            if (prevAiFails === 0) {
+            if (aiHandle) claim.deboxHandle = aiHandle;
+            if (aiProfile) claim.profileName = aiProfile;
+            if (aiAvatar) claim.avatarDesc = aiAvatar;
+            claim.avatarCustom = aiAvatarCustom;
+
+            // 防刷核心第 2 关（无论 AI pass 与否都先查重，命中重复直接自动拒绝，绝不进待审核队列！）
+            const others = activeClaims().filter(x => x.id !== claim.id);
+            const dupByEvm = Boolean(aiEvm && (BANNED_DEBOX_EVMS.has(aiEvm) || others.some(x => x.deboxEvm && x.deboxEvm === aiEvm)));
+            const dupByHandle = Boolean(aiHandle && others.some(x => x.deboxHandle && x.deboxHandle === aiHandle));
+            const dupByProfileAndJoin = Boolean(
+              aiProfileNorm && aiProfileNorm.length >= 2 && aiJoinNorm &&
+              others.some(x => {
+                const xp = normDebox(x.profileName || (x.aiReview && x.aiReview.profileName) || x.deboxId);
+                const xj = normJoinDate(x.aiReview && x.aiReview.joinDate);
+                return xp && xp === aiProfileNorm && xj && xj === aiJoinNorm;
+              })
+            );
+            const dupByAvatarAndAddr = Boolean(
+              aiAvatarCustom && aiAvatarNorm && aiAvatarNorm.length >= 4 &&
+              others.some(x => {
+                const xa = normAvatarDesc(x.avatarDesc || (x.aiReview && x.aiReview.avatarDesc));
+                if (!xa || xa !== aiAvatarNorm) return false;
+                const xj = normJoinDate(x.aiReview && x.aiReview.joinDate);
+                return (aiJoinNorm && xj && xj === aiJoinNorm) || (ip && ip !== "unknown" && x.ip && x.ip === ip) || (aiEvm && x.deboxEvm && x.deboxEvm === aiEvm);
+              })
+            );
+
+            if (dupByEvm || dupByHandle || dupByProfileAndJoin || dupByAvatarAndAddr) {
+              const dupWhy = dupByEvm
+                ? `风控拦截：该 DeBox 账号（${aiEvm}）已领取过空投或存在异常刷单记录（每个 DeBox 账号终身限领 1 次，改昵称无法重复领取）。`
+                : dupByHandle
+                  ? `风控拦截：该 DeBox ID（${aiHandle}）已领取过空投（每个 DeBox 账号终身限领 1 次）。`
+                  : "风控拦截：检测到头像与主页地址/账号信息与已领取记录一致，重复提交已自动拒绝（每人终身限领 1 次）。";
+              claim.aiReview = {
+                pass: false,
+                joinDate: ai.joinDate || "",
+                deboxEvm: aiEvm,
+                deboxHandle: aiHandle,
+                profileName: aiProfile,
+                avatarDesc: aiAvatar,
+                why: dupWhy,
+                at: Date.now()
+              };
               claim.status = "rejected";
-              claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传能清晰看到「EVM 0x...」标识、「202X年X月加入」老号时间与已发宣传动态的截图");
+              claim.rejectReason = dupWhy;
               claim.reviewedAt = Date.now();
+              saveDb();
+              return sendJson(res, 200, { ok: true, autoPaid: false, aiRejected: true, aiWhy: claim.rejectReason, claim: { id: claim.id, status: claim.status, rejectReason: claim.rejectReason, createdAt: claim.createdAt } });
+            }
+
+            if (ai.pass) {
+              claim.aiReview = {
+                pass: true,
+                joinDate: ai.joinDate || "",
+                deboxEvm: aiEvm,
+                deboxHandle: aiHandle,
+                profileName: aiProfile,
+                avatarDesc: aiAvatar,
+                why: ai.why,
+                at: Date.now()
+              };
+              if (!aiEvm) {
+                claim.status = "rejected";
+                claim.rejectReason = "未清晰识别到 DeBox 个人主页的「EVM 0x...」账号标识，请上传完整的个人主页截图后重试。";
+                claim.reviewedAt = Date.now();
+                saveDb();
+                return sendJson(res, 200, { ok: true, autoPaid: false, aiRejected: true, aiWhy: claim.rejectReason, claim: { id: claim.id, status: claim.status, rejectReason: claim.rejectReason, createdAt: claim.createdAt } });
+              }
+
+              // 防刷核心第 3 关：全站每小时自动发币熔断上限（超限自动转人工复核，防止异常爆刷）
+              const hourlyCap = Math.max(1, Number(db.config.hourlyAutoCap || 30));
+              if (rollingHourlyAutoPaidCount() >= hourlyCap) {
+                claim.aiReview.note = `已达每小时自动发币保护上限（${hourlyCap} 笔/小时），已转人工复核`;
+                saveDb();
+                return sendJson(res, 200, {
+                  ok: true,
+                  autoPaid: false,
+                  aiWhy: "AI 已审核通过，当前领取人数较多，已进入快速人工复核队列。",
+                  claim: { id: claim.id, status: claim.status, rewardLgns: claim.rewardLgns, createdAt: claim.createdAt }
+                });
+              }
+
+              saveDb();
+              const pay = await executePayoutById(claim.id, { auto: true });
+              if (pay.status === 200) {
+                return sendJson(res, 200, {
+                  ok: true,
+                  autoPaid: true,
+                  txHash: pay.body.txHash,
+                  aiWhy: ai.why,
+                  claim: {
+                    id: claim.id,
+                    status: claim.status,
+                    domain: claim.domain,
+                    rewardLgns: claim.rewardLgns,
+                    createdAt: claim.createdAt,
+                    paidAt: claim.paidAt,
+                    txHash: claim.txHash
+                  }
+                });
+              }
+              claim.aiReview.note = "AI 已通过，链上暂忙待人工一键补发：" + ((pay.body && pay.body.error) || "");
               saveDb();
               return sendJson(res, 200, {
                 ok: true,
                 autoPaid: false,
-                aiRejected: true,
-                aiWhy: claim.rejectReason,
+                aiWhy: "AI 审核已通过，链上正在排队发放中（稍后自动到账）",
                 claim: {
                   id: claim.id,
                   status: claim.status,
                   rewardLgns: claim.rewardLgns,
-                  rejectReason: claim.rejectReason,
                   createdAt: claim.createdAt
                 }
               });
+            } else {
+              claim.aiReview = {
+                pass: false,
+                post: ai.post,
+                promo: ai.promo,
+                ageOk: ai.ageOk,
+                evmOk: ai.evmOk,
+                fake: ai.fake,
+                deboxEvm: aiEvm,
+                deboxHandle: aiHandle,
+                profileName: aiProfile,
+                avatarDesc: aiAvatar,
+                joinDate: ai.joinDate || "",
+                why: ai.why,
+                at: Date.now()
+              };
+              // 明显不合格（没发动态 / 缺推广 / 新号不满天数 / 疑似造假）或此前已被人工退回过：一律直接自动拒绝，不积压人工待审核！
+              const hardFail = ai.fake === true || ai.post === false || ai.promo === false || ai.ageOk === false;
+              const canFallbackManual = !hardFail && prevAiFails >= 1 && prevManualRejects === 0;
+              if (!canFallbackManual) {
+                claim.status = "rejected";
+                claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传能清晰看到「EVM 0x...」标识、「202X年X月加入」老号时间与已发宣传动态的截图");
+                claim.reviewedAt = Date.now();
+                saveDb();
+                return sendJson(res, 200, {
+                  ok: true,
+                  autoPaid: false,
+                  aiRejected: true,
+                  aiWhy: claim.rejectReason,
+                  claim: {
+                    id: claim.id,
+                    status: claim.status,
+                    rewardLgns: claim.rewardLgns,
+                    rejectReason: claim.rejectReason,
+                    createdAt: claim.createdAt
+                  }
+                });
+              }
+              claim.aiReview.note = "第 2 次提交已发动态与老号无误、仅标识识别模糊，已转人工复核";
+              saveDb();
             }
-            claim.aiReview.note = "第 2 次提交 AI 仍未通过，已转人工复核";
-            saveDb();
           } else {
             claim.aiReview = { pass: null, err: ai.err || "AI 暂忙", at: Date.now() };
             saveDb();
@@ -983,6 +1069,8 @@ export function createAirdropServer(opts = {}) {
           const reason = String(b.reason || "未满足活动要求，请核对截图后重新提交").trim().slice(0, 140);
           const c = db.claims.find(x => x.id === id);
           if (!c) return sendJson(res, 404, { error: "未找到这条申请" });
+          if (c.status === "rejected") return sendJson(res, 200, { ok: true, already: true, claim: c });
+          if (c.status === "paid") return sendJson(res, 400, { error: "该申请已由其他管理员审核发币（已秒发），列表将自动刷新" });
           if (c.status !== "pending") return sendJson(res, 400, { error: "该申请当前状态不可退回：" + c.status });
           c.status = "rejected";
           c.rejectReason = reason;
