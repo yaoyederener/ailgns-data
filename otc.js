@@ -2194,7 +2194,8 @@
     }
 
     // 吃单弹窗：买入按付多少 DAI 填，卖出按卖多少 AiLGNS 填
-    function openFill(o, reload, mkt) {
+    /* sw（可不传）= 上一张单刚被撤换、自动换到这张单来的：{ from 原来那张单, hop 第几次换, typed 客户刚才填的数, auto 要不要直接接着走 }，见下面 swapTo() */
+    function openFill(o, reload, mkt, sw) {
       var m = document.getElementById("otc-modal"), p = priceOf(o);
       var maxAil = o.sellAilgns ? o.giveLeft : ceilDiv(o.giveLeft * o.wantTotal, o.giveTotal);
       m.hidden = false;
@@ -2272,6 +2273,43 @@
       };
       m.querySelector("[data-close]").onclick = function () { m.hidden = true; };
       m.onclick = function (e) { if (e.target === m) m.hidden = true; };
+      /* 🔄 站长 2026-12-03「做第 1 步」：做市机器人一两分钟就换一批单，客户填好数再点确认，选的那张多半已经撤换了。
+         以前：关弹窗、刷新列表，客户要重新选、重新填。现在：读最新挂单，换成同一边现在价格最好的那张，数量照客户刚才填的——
+         价格一样 / 更划算 / 只差 0.5% 以内，而且这张单接得下客户填的数：直接接着走（钱包照常弹确认，新旧单价写在弹窗里）；
+         差得多或者接不下：停在新弹窗里把新旧单价写明，客户看清楚自己点。最多自动换 2 次，再没了照旧刷新列表。只换页面上发哪张单，不碰合约。 */
+      var SW_AUTO = 0.005;
+      function goneTip() { m.hidden = true; freshNext = true; reload(); A.errTip("这张单刚被别人吃完或撤了，列表已自动刷新，请再选一张", document.querySelector(".otc-list, #app")); }
+      function swapTo() {
+        var typed = qty.value, hop = ((sw && sw.hop) || 0) + 1;
+        if (hop > 2) return goneTip();
+        say("这张单刚被撤换了，正在找现在价格最好的一张…");
+        return loadBook(true, true).then(function (b) {
+          if (m.hidden) return; // 客户已经把弹窗关了
+          var now = Date.now() / 1000, live = b.orders.filter(function (x) { return x.open && x.expiry > now && x.giveLeft > 0n && !isDust(x); });
+          var ss = live.filter(function (x) { return x.sellAilgns; }).sort(function (x, y) { return priceOf(x) - priceOf(y); });
+          var bb = live.filter(function (x) { return !x.sellAilgns; }).sort(function (x, y) { return priceOf(y) - priceOf(x); });
+          markFar(ss, bb, mkt || 0);
+          var n = (o.sellAilgns ? ss : bb).filter(function (x) { return x.maker !== account && !x._far && x.id !== o.id; })[0];
+          if (!n) return goneTip();
+          var o0 = (sw && sw.from) || o, pb = priceOf(o0), pn = priceOf(n); // 和客户最早选的那张比，换两次也不会一点点滑下去
+          var worse = o.sellAilgns ? pn / pb - 1 : 1 - pn / pb; // 对客户来说差了多少：买 = 贵了，卖 = 出价低了
+          openFill(n, reload, mkt, { from: o0, hop: hop, typed: typed, auto: worse <= SW_AUTO });
+        }).catch(goneTip);
+      }
+      if (sw && sw.from) {
+        try {
+          var p0 = priceOf(sw.from), q0 = toWei(sw.typed, payDec) || 0n, fits = o.sellAilgns ? q0 <= maxPay : q0 <= maxAil;
+          var same = Math.abs(p / p0 - 1) < 1e-9, good = o.sellAilgns ? p <= p0 : p >= p0, auto = !!sw.auto && fits && !o._far && q0 > 0n;
+          var nt = document.createElement("div");
+          nt.className = "otc-swapd" + (auto ? "" : " warn");
+          nt.textContent = "🔄 你刚才选的 #" + sw.from.id + " 已经被撤换了，" + (auto ? "已自动换成现在价格最好的这张" : "现在价格最好的是这张") + "：单价 " + A.fmt(p, PD + 2) + " DAI（原来 " + A.fmt(p0, PD + 2) + " DAI，" +
+            (same ? "价格一样" : (good ? "对你更划算 " : o.sellAilgns ? "贵了 " : "低了 ") + (Math.abs(p / p0 - 1) * 100).toFixed(2) + "%") + "）。" +
+            (auto ? "数量照你刚才填的，请在钱包里确认。" : (fits ? "" : "这张单没有你要的那么多，已按它剩下的全部算。") + "请看清楚下面的数字，愿意再点确认。");
+          quote.parentNode.insertBefore(nt, quote);
+          qty.value = sw.typed; plan();
+          if (auto) setTimeout(function () { var g = document.getElementById("f-go"); if (g && !m.hidden && !g.disabled) g.click(); }, 0);
+        } catch (e) { /* 提示画不出来不影响成交：客户照常自己点确认 */ }
+      }
       document.getElementById("f-go").onclick = function () {
         var btn = this, v = plan();
         if (o._far) { say("这张单价格离谱，已拦住，不能成交", true); return; }
@@ -2310,10 +2348,15 @@
           setTimeout(reload, 1500);
         }, function (e) {
           var msg = String((e && e.message) || e);
-          if (/ORDER_GONE|CLOSED|EXPIRED|NOTHING_FILLED|已经成交完/.test(msg)) { // 单没了：关掉弹窗、刷新列表、给一句话，客户再点一张就行
-            m.hidden = true; freshNext = true; reload();
-            A.errTip("这张单刚被别人吃完或撤了，列表已自动刷新，请再选一张", document.querySelector(".otc-list, #app"));
-            return;
+          if (/ORDER_GONE|CLOSED|EXPIRED|NOTHING_FILLED|已经成交完|成交完或撤销|已经过期/.test(msg)) return swapTo(); // 单没了：自动换成现在价格最好的那张（见 swapTo），换不到才关弹窗、刷新列表
+          /* 交易上链后才被拒（检查时单还在，钱包确认那几秒里被撤换了）：链上拒绝 = 这一笔什么都没成交。补看一眼这张单还在不在，没了一样自动换；还在就照实报错。
+             只认「被链上拒绝」这一种：还没确认的交易不能换（它之后可能成交，再发一张就买重了） */
+          if (/交易被链上拒绝/.test(msg)) {
+            return read(OTC, SEL.getOrders + u256(o.id) + u256(1)).then(function (h) {
+              var cur = parseOrders(h, o.id)[0];
+              if (!cur || !cur.open || cur.giveLeft === 0n) return swapTo();
+              say(niceError(e), true); btn.disabled = false;
+            }, function () { say(niceError(e), true); btn.disabled = false; });
           }
           say(niceError(e), true); btn.disabled = false;
         });
@@ -2530,7 +2573,32 @@
     /* 涡轮助手（turbine.js）第四步「复投」里「用 AiLGNS 复投」用（2026-11-27 起不单独显示卖出，换成 DAI 直接投进算力）：和闪兑第 1 步同一套——读最新盘口、从出价最高的买单吃起、离谱价的单不吃、批量扫单合约一笔成交。
        sellQuote(币数) → { p 计划, dai 扣完 1% 到手, tok 实际卖掉多少币, n 吃几张, bids 现在有几张能吃的买单, min 按最高的那张买单至少要多少币（每笔至少成交 1 DAI，见 MIN_DAI） }；sellFire(计划, say, 钱包提示文字?) → { paid 卖掉的币, got 到手 DAI, tx } */
     sellQuote: function (amt) { return swapBook("ailgns", true).then(function (b) { var buys = swapLive("ailgns", b).buys, p = sweepPlanTok(buys, amt), o = buys[0]; return { p: p, dai: swapNet(p.steps), tok: p.tok, n: p.steps.length, bids: buys.length, min: o ? ceilDiv(MIN_DAI * o.wantTotal, o.giveTotal) + 1n : 0n }; }); },
-    sellFire: function (p, say, label) { return swapFire("ailgns", false, p, undefined, say, label || "在 OTC 卖出 AiLGNS", function () {}); }
+    /* 🔄 站长 2026-12-03「做第 1 步」：带上 want（客户当初要换多少币）就会——
+       ① 发之前先读一次最新买单，按同样的币数重排一遍（做市机器人一两分钟就换一批单，报价时的那几张多半已经不在了）；
+       ② 检查时发现单没了（NOTHING_FILLED 等），或者交易上链后才被拒（= 什么都没成交），再读再排，最多重来 2 次；
+       ③ 新排出来的到手 DAI 比报价少 0.5% 以上：不替客户做主，抛 e.requote = true（e.dai = 现在能到手多少），页面拿去重新报价给客户看。
+       不带 want 就和以前一样，照报价时的计划发一次。只换页面上发哪几张单，不碰合约。 */
+    sellFire: function (p, say, label, want) {
+      var lab = label || "在 OTC 卖出 AiLGNS", chk = function () {};
+      if (!(want > 0n)) return swapFire("ailgns", false, p, undefined, say, lab, chk);
+      var base = swapNet(p.steps), tries = 0;
+      function fresh(cur) {
+        return swapBook("ailgns", true).then(function (b) {
+          var np = sweepPlanTok(swapLive("ailgns", b).buys, want), net = swapNet(np.steps), e;
+          if (!np.steps.length || net <= 0n) { e = new Error("OTC 的买单刚被别人吃完了，这一笔没有发，你的币没有动。稍等一下再点「算一下能投多少」。"); e.final = true; throw e; }
+          if (net * 1000n < base * 995n) { e = new Error("买单的价格刚变了，这一笔没有发，你的币没有动。请重新点「算一下能投多少」。"); e.requote = true; e.final = true; e.dai = net; throw e; }
+          return np;
+        }, function () { return cur; }); // 最新买单读不到：照手里这份发，发之前还会检查一次能不能成
+      }
+      function go(cur) {
+        return fresh(cur).then(function (np) { return swapFire("ailgns", false, np, undefined, say, lab, chk); }).catch(function (e) {
+          if ((e && e.final) || tries >= 2 || !(SWAP_RETRY.test(String((e && e.message) || e)) || /交易被链上拒绝/.test(String((e && e.message) || e)))) throw e;
+          tries++; say("买单刚换了一批，正在按最新的单重新来…");
+          return go(cur);
+        });
+      }
+      return go(p);
+    }
   };
   A.pages.otc = function (id) {
     // #/otc · #/otc/lgns · #/otc/plgns · #/otc/glgns（后面可再跟 /sell、/buy）；部署页 #/otc/deploy/<市场>

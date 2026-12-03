@@ -9431,5 +9431,16 @@
   "官方现在暂停了 DAI 参与算力，这一笔没投进去，DAI 还在你钱包里。等官方开放后再来。": "The official side has paused DAI deposits for hash power right now, so this deposit did not go in. Your DAI is still in your wallet. Come back once it reopens.",
   "数量不够官方每次的最低要求，这一笔没投进去。加大一点再投。": "The amount is below the official minimum per deposit, so this one did not go in. Increase the amount and try again.",
   "官方的报价这会儿没更新，这一笔没投进去，DAI 还在你钱包里。过几分钟再试。": "The official price feed has not updated just now, so this deposit did not go in. Your DAI is still in your wallet. Try again in a few minutes.",
-  "（合约原话：": " (the contract's own message: "
+  "（合约原话：": " (the contract's own message: ",
+  "你刚才选的 #": "The order you picked, #",
+  "已经被撤换了，已自动换成现在价格最好的这张：单价": "was just replaced; switched automatically to the best-priced order now: price",
+  "已经被撤换了，现在价格最好的是这张：单价": "was just replaced. The best-priced order now is this one: price",
+  "DAI，价格一样）。": "DAI, same price).",
+  "DAI，对你更划算": "DAI, better for you by",
+  "DAI，贵了": "DAI, higher by",
+  "DAI，低了": "DAI, lower by",
+  "数量照你刚才填的，请在钱包里确认。": "Same amount as you entered; please confirm in your wallet.",
+  "这张单没有你要的那么多，已按它剩下的全部算。": "This order is smaller than what you asked for, so it uses all that is left of it.",
+  "请看清楚下面的数字，愿意再点确认。": "Please check the numbers below and tap Confirm if you agree.",
+  "这张单刚被撤换了，正在找现在价格最好的一张…": "This order was just replaced; looking for the best-priced one now…"
 }
