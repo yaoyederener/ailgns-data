@@ -66,7 +66,8 @@ LANG_META = {
     "en": {
         "name": "English",
         "badge": "AiLGNS GLOBAL · EN DUB",
-        "cta": "Full 0-Fee Web3 Hub → ailgns.dev",
+        "brief_badge": "AiLGNS GLOBAL · ailgns.dev",
+        "cta": "0% Fee Web3 Hub  →  https://ailgns.dev",
         "full_cta": "Watch full conference & trade 0-fee OTC at https://ailgns.dev/",
         "hashtags": "#LGNS #AiLGNS #Helix #Web3 #DeFi #Crypto #AnubisChain",
         "tz": "America/New_York",
@@ -75,7 +76,8 @@ LANG_META = {
     "ko": {
         "name": "한국어",
         "badge": "AiLGNS 글로벌 · 한국어 더빙",
-        "cta": "수수료 0% 웹3 허브 → ailgns.dev",
+        "brief_badge": "AiLGNS 글로벌 · ailgns.dev",
+        "cta": "수수료 0% 웹3 허브  →  https://ailgns.dev",
         "full_cta": "전체 컨퍼런스 및 수수료 0% OTC 거래 → https://ailgns.dev/",
         "hashtags": "#LGNS #AiLGNS #Helix #웹3 #디파이 #코인 #크립토",
         "tz": "Asia/Seoul",
@@ -84,7 +86,8 @@ LANG_META = {
     "hi": {
         "name": "हिन्दी",
         "badge": "AiLGNS ग्लोबल · हिन्दी डब",
-        "cta": "0% फीस Web3 प्लेटफॉर्म → ailgns.dev",
+        "brief_badge": "AiLGNS ग्लोबल · ailgns.dev",
+        "cta": "0% फीस Web3 हब  →  https://ailgns.dev",
         "full_cta": "पूरी कॉन्फ्रेंस देखें और 0% फीस OTC ट्रेड करें → https://ailgns.dev/",
         "hashtags": "#LGNS #AiLGNS #Helix #Web3India #CryptoIndia #DeFi #HindiCrypto",
         "tz": "Asia/Kolkata",

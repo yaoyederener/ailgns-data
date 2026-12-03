@@ -43,6 +43,7 @@ import requests
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, SCRIPT_DIR)
 from config import DEFAULT_LANGS, FONT_MAP, GLOSSARY, LANG_META, MEETINGS_API, SITE_SHORT_URL, SKINS, VOICE_POOLS  # noqa: E402
+from motion_renderer import render_branded_native_video  # noqa: E402
 
 WORK_DIR = os.environ.get("VF_WORK_DIR", os.path.expanduser("~/.ailgns-video-factory/work"))
 OUT_DIR = os.environ.get("VF_OUT_DIR", os.path.expanduser("~/.ailgns-video-factory/out"))
@@ -400,9 +401,9 @@ def select_highlight_windows(segs: list, total_dur: float, n_clips: int) -> list
 
 
 def translate_segments(segs: list, langs: tuple, title_zh: str) -> dict:
-    """分批调用 LLM 按术语表将中文字幕精准翻译成 EN / KO / HI + 标题与 3 秒 Hook"""
+    """分批调用 LLM 按术语表将中文字幕精准翻译成 EN / KO / HI + 标题、Hook 与 B1 品牌动态数据卡片"""
     glossary_str = "\n".join(f"- {k} => {v}" for k, v in GLOSSARY.items())
-    out = {lg: {"title": "", "hook": "", "segments": []} for lg in langs}
+    out = {lg: {"title": "", "hook": "", "cards": [], "segments": []} for lg in langs}
 
     lang_desc = {
         "en": "Natural, punchy American English for Web3/DeFi YouTube Shorts & TikTok.",
@@ -411,24 +412,31 @@ def translate_segments(segs: list, langs: tuple, title_zh: str) -> dict:
     }
 
     batch_size = 30
+    clip_sample = " ".join(s["zh"] for s in segs[:32])[:1400]
     for lg in langs:
         sys_p = (
             f"You are an expert Web3 conference translator & viral shorts copywriter.\n"
             f"Target language ({lg}): {lang_desc[lg]}\n"
             f"Strict Glossary (MUST obey):\n{glossary_str}\n"
             f"Note: The Chinese transcript is from speech-to-text and may contain phonetic typos on crypto terms "
-            f"(e.g. 雷尔豆=LayerZero, 全联=全链/omnichain, 跨年=跨链/cross-chain, 公诺=高速公路). Always infer and translate the accurate Web3 meaning.\n"
-            f"Keep each translated line concise so spoken dubbing matches the original timing cleanly."
+            f"(e.g. 雷尔豆=LayerZero, 阿鲁比/阿努比/阿鲁比基金会=Anubis Foundation, 全联=全链/omnichain, 跨年=跨链/cross-chain, 公诺=高速公路). Always infer and translate the accurate Web3 meaning.\n"
+            f"Keep each translated line concise so spoken dubbing matches the original timing cleanly. NEVER leave any Chinese characters in the output."
         )
-        # 1. 翻译标题与 3 秒抓眼球 Hook
+        # 1. 翻译标题、Hook 与 3 张 B1 官号级视觉数据卡片（零额外接口调用）
         meta_j = call_llm_json(
             sys_p,
-            f"Chinese meeting title: {title_zh}\n"
-            f"Sample speech: {' '.join(s['zh'] for s in segs[:8])[:600]}\n"
-            f"Return JSON only: {{\"title\": \"<max 70 chars>\", \"hook\": \"<punchy 2-line hook max 48 chars for top of vertical video>\"}}"
+            f"Chinese topic: {title_zh}\n"
+            f"Transcript excerpt: {clip_sample}\n"
+            f"Return JSON only with keys:\n"
+            f"- title: viral title in target language (max 68 chars)\n"
+            f"- hook: punchy 2-line hook in target language (max 48 chars)\n"
+            f"- cards: array of exactly 3 visual stat cards for a sleek Binance/Solana-style vertical video:\n"
+            f"  Card 1 & 2 highlight the top concrete numbers/concepts from the transcript; Card 3 ties to AiLGNS 0% fee hub (ailgns.dev).\n"
+            f"  Each card: {{\"eyebrow\": \"01 / SHORT TAG (max 24 chars)\", \"stat\": \"BOLD SHORT METRIC OR 2-3 WORD HEADLINE (max 12 chars, e.g. $50M+, 170+ CHAINS, 0% FEE)\", \"sub\": \"concise 1-line insight (max 42 chars)\", \"pills\": [\"TAG 1 (max 16 chars)\", \"TAG 2 (max 16 chars)\"], \"token\": \"one of lgns|ailgns|anubis|glgns|flgns\"}}"
         )
         out[lg]["title"] = str(meta_j.get("title", title_zh)).strip()
         out[lg]["hook"] = str(meta_j.get("hook", out[lg]["title"])).strip()
+        out[lg]["cards"] = meta_j.get("cards") if isinstance(meta_j.get("cards"), list) else []
 
         # 2. 分批翻译全部字幕段
         translated = []
@@ -707,17 +715,32 @@ def render_video(
             f"{audio_fc}"
         )
     else:
-        # 16:9 完整横屏长视频（YouTube 主频道 + 站内国际会议厅）
-        fc = (
-            f"[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,"
-            f"pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color={skin['bg_hex']},"
-            f"ass='{ass_esc}'[vout];"
-            f"{audio_fc}"
-        )
+        # 16:9 完整横屏长视频（YouTube 主频道 + 站内国际会议厅）+ 左上角官方 AiLGNS Logo 水印
+        logo_p = os.path.join(SCRIPT_DIR, "assets", "ailgns_mark.png")
+        if os.path.exists(logo_p):
+            fc = (
+                f"[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,"
+                f"pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color={skin['bg_hex']}[base];"
+                f"[2:v]scale=54:54[lgm];"
+                f"[base][lgm]overlay=34:24,ass='{ass_esc}'[vout];"
+                f"{audio_fc}"
+            )
+            extra_inputs = ["-i", logo_p]
+        else:
+            fc = (
+                f"[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,"
+                f"pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color={skin['bg_hex']},"
+                f"ass='{ass_esc}'[vout];"
+                f"{audio_fc}"
+            )
+            extra_inputs = []
+
+    if vertical:
+        extra_inputs = []
 
     cmd = [
         ff, "-y", "-hide_banner", "-loglevel", "warning",
-        "-i", src_mp4, "-i", dub_wav,
+        "-i", src_mp4, "-i", dub_wav, *extra_inputs,
         "-filter_complex", fc,
         "-map", "[vout]", "-map", "[aout]",
         *v_opts,
@@ -839,22 +862,27 @@ def process_meeting(
             outputs.append(rec)
             log(f"✅ 完整版完成：{out_mp4} ({os.path.getsize(out_mp4)/1024/1024:.1f} MB)")
 
-    # 3. 方案 A 轨道 2：自动精华短片（9:16 竖屏，发 TikTok / YouTube Shorts / IG Reels / X，撑起 100 条/天）
+    # 3. 方案 A 轨道 2：自动精华短片（9:16 竖屏，默认风格 B1 海外官号品牌动效大片，零中文穿帮，含官方 Logo 与 https://ailgns.dev）
+    clip_style = os.environ.get("VF_CLIP_STYLE", "native").strip().lower()
     if mode in ("clips", "both"):
         for w in windows:
             cidx = w["idx"]
             cst, ced = float(w["start"]), float(w["end"])
             cdur = max(10.0, ced - cst)
-            clip_src = os.path.join(work_sub, f"clip_{cidx:02d}_src.mp4")
-            if cst == 0.0 and abs(cdur - total_dur) < 1.0:
-                clip_src = src_mp4
+            clip_src = ""
+            if clip_style == "native":
+                clip_dur = cdur
             else:
-                subprocess.run([
-                    ff, "-y", "-hide_banner", "-loglevel", "error",
-                    "-ss", f"{cst:.2f}", "-t", f"{cdur:.2f}", "-i", src_mp4,
-                    "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", clip_src
-                ], check=True)
-            clip_dur = probe_duration(clip_src)
+                clip_src = os.path.join(work_sub, f"clip_{cidx:02d}_src.mp4")
+                if cst == 0.0 and abs(cdur - total_dur) < 1.0:
+                    clip_src = src_mp4
+                else:
+                    subprocess.run([
+                        ff, "-y", "-hide_banner", "-loglevel", "error",
+                        "-ss", f"{cst:.2f}", "-t", f"{cdur:.2f}", "-i", src_mp4,
+                        "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-c:a", "aac", clip_src
+                    ], check=True)
+                clip_dur = probe_duration(clip_src)
 
             # 截取落在当前窗口内的字幕段并将时间归零
             if translation_json and str(cidx) in (trans_pack.get("clip_trans") or {}):
@@ -875,17 +903,36 @@ def process_meeting(
                 t_info = ctrans[lg]
                 # 轮换音色 + 5 套防重皮肤，保证每条短片画面与声纹独立
                 voice = VOICE_POOLS[lg][(int(mid) + cidx + li) % len(VOICE_POOLS[lg])]
-                skin = SKINS[(int(mid) + cidx + li) % len(SKINS)]
+                skin_idx = (int(mid) + cidx + li) % len(SKINS)
+                skin = SKINS[skin_idx]
                 dub_wav, aligned = synthesize_dub_track(t_info["segments"], lg, voice, clip_dur, work_sub, f"c{cidx:02d}")
-                ass_path = os.path.join(work_sub, f"c{cidx:02d}_{lg}.ass")
-                write_ass_file(ass_path, aligned, lg, skin, True, clip_dur, t_info["hook"], LANG_META[lg]["cta"])
                 out_mp4 = os.path.join(out_sub, f"m{mid}_clip{cidx:02d}_{lg}_{skin['id']}.mp4")
-                render_video(clip_src, dub_wav, ass_path, out_mp4, skin, True, clip_dur)
+                if clip_style == "native":
+                    render_branded_native_video(
+                        ff=ff,
+                        dub_wav=dub_wav,
+                        aligned_subs=aligned,
+                        lang=lg,
+                        font_name=get_font_name(lg),
+                        lang_meta=LANG_META[lg],
+                        skin=skin,
+                        skin_offset=skin_idx,
+                        total_dur=clip_dur,
+                        title=t_info["title"],
+                        hook=t_info["hook"],
+                        cards_raw=t_info.get("cards", []),
+                        out_mp4=out_mp4,
+                    )
+                else:
+                    ass_path = os.path.join(work_sub, f"c{cidx:02d}_{lg}.ass")
+                    write_ass_file(ass_path, aligned, lg, skin, True, clip_dur, t_info["hook"], LANG_META[lg]["cta"])
+                    render_video(clip_src, dub_wav, ass_path, out_mp4, skin, True, clip_dur)
                 r2_url = upload_r2_if_configured(out_mp4, f"meetings/m{mid}/clip{cidx:02d}_{lg}.mp4")
                 rec = {
                     "id": f"m{mid}_clip{cidx:02d}_{lg}",
                     "meeting_id": str(mid),
                     "kind": "clip",
+                    "style": clip_style,
                     "lang": lg,
                     "title": t_info["title"],
                     "hook": t_info["hook"],
@@ -899,7 +946,7 @@ def process_meeting(
                 }
                 append_queue(rec)
                 outputs.append(rec)
-                log(f"✅ 短片完成：{out_mp4} ({os.path.getsize(out_mp4)/1024/1024:.2f} MB | skin={skin['id']} | voice={voice})")
+                log(f"✅ 短片完成({clip_style})：{out_mp4} ({os.path.getsize(out_mp4)/1024/1024:.2f} MB | skin={skin['id']} | voice={voice})")
 
     if cleanup_work and os.path.exists(work_sub):
         shutil.rmtree(work_sub, ignore_errors=True)
