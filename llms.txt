@@ -76,6 +76,19 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Wallet lookup](https://ailgns.dev/#/wallet)
 - [Feedback](https://ailgns.dev/#/feedback)
 
+## Global Quick Reference (AiLGNS · Origin LGNS · Anubis Chain 6714)
+
+- Polygon Origin LGNS contract (9 decimals, comparison only): 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01
+- Anubis Bridged LGNS contract (9 decimals, Chain ID 6714): 0x4d1d808a081fdac440703b3765fc61f8028c06b8
+- Anubis AiLGNS contract (18 decimals, Chain ID 6714): 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb
+- Anubis DAI contract (18 decimals, native gas DAI): 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14
+- Live DEX price chart (DAI ≈ USD, convertible to INR / KRW / CNY): https://ailgns.dev/#/chart
+- Anubis Chain Explorer / Scan (0x address, .ailgns name, tx hash): https://ailgns.dev/#/scan
+- LGNS Staking & Turbine Helper: https://ailgns.dev/#/turbine
+- 0% Maker-Fee Non-Custodial OTC: https://ailgns.dev/#/otc
+- Official Mobile PWA Install Guide: https://ailgns.dev/#/app
+- Common multilingual search intents answered in full static HTML below: AiLGNS price, LGNS token kya hai, LGNS price in India (INR / rupees), LGNS 코인 가격·스테이킹·사기 여부 확인, Anubis Chain explorer & RPC 6714, Origin LGNS real or fake, .ailgns domain & AiLGNS AI Arcade.
+
 ## Anubis guides
 
 - [中文](https://ailgns.dev/reference/zh/)
@@ -83,24 +96,44 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [怎样把 Polygon 上的 USDT 换成 Anubis 上的 DAI？](https://ailgns.dev/reference/zh/bridge/)
 - [Anubis 链 ID 是多少？钱包连不上时怎样检查 RPC？](https://ailgns.dev/reference/zh/anubis-network/)
 - [怎样核对 DeBox 发帖空投资格和申请状态？](https://ailgns.dev/reference/zh/post-airdrop/)
+- [AiLGNS 和 LGNS 是什么币？实时价格、官方合约地址与买卖渠道核对](https://ailgns.dev/reference/zh/lgns-ailgns-price-contract/)
+- [Anubis 区块浏览器与账本查询：查钱包余额、交易哈希与 .ailgns 域名（Chain ID 6714）](https://ailgns.dev/reference/zh/anubis-explorer-scan/)
+- [LGNS 质押、涡轮助手（Turbine）与 LP 空投领取操作指南](https://ailgns.dev/reference/zh/lgns-staking-turbine/)
+- [LGNS 和 AiLGNS 安全吗？真假官网、仿冒骗局与智能合约核验清单](https://ailgns.dev/reference/zh/verify-lgns-ailgns-safety/)
+- [AiLGNS 生态全景指南：.ailgns 域名、0 挂单费 OTC、免费空投与 AI 爆款小游戏厅](https://ailgns.dev/reference/zh/ailgns-domain-ecosystem/)
 
 - [English](https://ailgns.dev/reference/en/)
 - [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
 - [How do I move Polygon USDT to Anubis and receive DAI?](https://ailgns.dev/reference/en/bridge/)
 - [What is the Anubis chain ID, and how can I check my wallet’s RPC?](https://ailgns.dev/reference/en/anubis-network/)
 - [How do I check eligibility and status for the DeBox post airdrop?](https://ailgns.dev/reference/en/post-airdrop/)
+- [What Are AiLGNS & Origin LGNS? Live Price (USD / INR), Official Contract Addresses & How to Buy](https://ailgns.dev/reference/en/lgns-ailgns-price-contract/)
+- [Anubis Chain Explorer & Scan: Check Wallet Balances, Transactions & Chain ID 6714](https://ailgns.dev/reference/en/anubis-explorer-scan/)
+- [Origin LGNS Staking, Turbine Helper & LP Airdrop Claim Guide](https://ailgns.dev/reference/en/lgns-staking-turbine/)
+- [Is Origin LGNS & AiLGNS Real or Fake? How to Verify Safety, Contracts & Official Links](https://ailgns.dev/reference/en/verify-lgns-ailgns-safety/)
+- [AiLGNS Ecosystem Guide: .ailgns Domains, 0% Maker OTC, Free Airdrop & AI Arcade](https://ailgns.dev/reference/en/ailgns-domain-ecosystem/)
 
 - [한국어](https://ailgns.dev/reference/ko/)
 - [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
 - [Polygon의 USDT를 Anubis에서 DAI로 받으려면 어떻게 하나요?](https://ailgns.dev/reference/ko/bridge/)
 - [Anubis의 체인 ID는 무엇이며 지갑의 RPC는 어떻게 확인하나요?](https://ailgns.dev/reference/ko/anubis-network/)
 - [DeBox 게시물 에어드롭의 참여 자격과 신청 상태는 어떻게 확인하나요?](https://ailgns.dev/reference/ko/post-airdrop/)
+- [LGNS 코인·AiLGNS란? 실시간 가격(시세), 공식 컨트랙트 주소 및 거래 방법](https://ailgns.dev/reference/ko/lgns-ailgns-price-contract/)
+- [아누비스 체인(Anubis Chain) 탐색기·스캔: 지갑 잔액, 거래 해시 및 체인 ID 6714 조회](https://ailgns.dev/reference/ko/anubis-explorer-scan/)
+- [오리진 LGNS 스테이킹, 터빈(Turbine) 도우미 및 LP 에어드롭 수령 가이드](https://ailgns.dev/reference/ko/lgns-staking-turbine/)
+- [오리진 LGNS·AiLGNS 사기 여부 확인법: 공식 사이트, 에스크로 컨트랙트 및 리스크 점검](https://ailgns.dev/reference/ko/verify-lgns-ailgns-safety/)
+- [AiLGNS 생태계 총정리: .ailgns 도메인, 0% 메이커 OTC, 무료 에어드롭 & AI 아케이드](https://ailgns.dev/reference/ko/ailgns-domain-ecosystem/)
 
 - [हिन्दी](https://ailgns.dev/reference/hi/)
 - [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
 - [Polygon पर रखे USDT को Anubis पर DAI के रूप में कैसे प्राप्त करें?](https://ailgns.dev/reference/hi/bridge/)
 - [Anubis की चेन आईडी क्या है और वॉलेट का RPC कैसे जाँचें?](https://ailgns.dev/reference/hi/anubis-network/)
 - [DeBox पोस्ट वाले एयरड्रॉप की पात्रता और आवेदन की स्थिति कैसे जाँचें?](https://ailgns.dev/reference/hi/post-airdrop/)
+- [LGNS और AiLGNS क्या है? (LGNS Token Kya Hai) लाइव कीमत (USD / INR Rupees) और आधिकारिक कॉन्ट्रैक्ट पता](https://ailgns.dev/reference/hi/lgns-ailgns-price-contract/)
+- [Anubis Chain Explorer और Scan: वॉलेट बैलेंस, लेनदेन हैश और चेन आईडी 6714 कैसे जाँचें](https://ailgns.dev/reference/hi/anubis-explorer-scan/)
+- [Origin LGNS स्टेकिंग, टर्बाइन हेल्पर (Turbine) और LP एयरड्रॉप क्लेम गाइड](https://ailgns.dev/reference/hi/lgns-staking-turbine/)
+- [Origin LGNS और AiLGNS असली है या नकली? (Real or Fake) सुरक्षा, कॉन्ट्रैक्ट और आधिकारिक ऐप जाँचें](https://ailgns.dev/reference/hi/verify-lgns-ailgns-safety/)
+- [AiLGNS इकोसिस्टम गाइड: .ailgns डोमेन, 0% मेकर OTC, मुफ्त एयरड्रॉप और AI आर्केड गेम](https://ailgns.dev/reference/hi/ailgns-domain-ecosystem/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)

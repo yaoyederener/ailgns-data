@@ -336,6 +336,19 @@ def render_llms():
 ### Main pages
 
 {pages_en}
+## Global Quick Reference (AiLGNS · Origin LGNS · Anubis Chain 6714)
+
+- Polygon Origin LGNS contract (9 decimals, comparison only): 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01
+- Anubis Bridged LGNS contract (9 decimals, Chain ID 6714): 0x4d1d808a081fdac440703b3765fc61f8028c06b8
+- Anubis AiLGNS contract (18 decimals, Chain ID 6714): 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb
+- Anubis DAI contract (18 decimals, native gas DAI): 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14
+- Live DEX price chart (DAI ≈ USD, convertible to INR / KRW / CNY): {ORIGIN}/#/chart
+- Anubis Chain Explorer / Scan (0x address, .ailgns name, tx hash): {ORIGIN}/#/scan
+- LGNS Staking & Turbine Helper: {ORIGIN}/#/turbine
+- 0% Maker-Fee Non-Custodial OTC: {ORIGIN}/#/otc
+- Official Mobile PWA Install Guide: {ORIGIN}/#/app
+- Common multilingual search intents answered in full static HTML below: AiLGNS price, LGNS token kya hai, LGNS price in India (INR / rupees), LGNS 코인 가격·스테이킹·사기 여부 확인, Anubis Chain explorer & RPC 6714, Origin LGNS real or fake, .ailgns domain & AiLGNS AI Arcade.
+
 ## Anubis guides
 
 {topics}{arcade_llms_block()}'''
