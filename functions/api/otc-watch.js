@@ -17,7 +17,7 @@ import { nmTop } from "../../lib/nmtop.js";
 import { oracleNotify } from "../../lib/ornotify.js";
 import { alertOwner, lagAlert } from "../../lib/alert.js";
 import { claimLines } from "../../lib/bcclaim.js";
-import { GROUP, OLD_GROUPS, groupLine } from "../../lib/group.js";
+import { GROUP, OLD_GROUPS } from "../../lib/group.js";
 
 // kv：进度等 KV 键的前缀（AiLGNS 沿用原来的键）；deploy：合约部署区块，第一次运行从这里开始读；otc 空着 = 还没部署，跳过
 // pd：单价显示几位小数；dex：AiLGNS 才说「比官方 DEX 买更便宜」（LGNS 在 DEX 买不扣税，不这么说）
@@ -56,7 +56,7 @@ const filledTopic = (m) => (m.nft ? NFT_FILLED : FILLED), closedTopic = (m) => (
 // 一笔成交的 DAI 金额（送会员、累计成交额用）：卡牌成交 = 成交价；代币成交：卖单看吃单人付的 DAI，买单看吃单人拿走的 DAI
 const fillDai = (m, o, d) => (m.nft ? num(d[1]) : o.sell ? num(d[1]) : num(d[0]));
 const GET_ORDERS = "0x8f72fc77", COUNT = "0x35daa731";
-const GROUPS = [GROUP.gid].concat(OLD_GROUPS); // 站长 2026-12-02：换到新群「Ailgns OTC2群」（pnydd9dc）；老群 fvg4wksw 过渡期照常播，好让老群的人看到「请加新群」，哪天停由站长定。以前的说明： 站长 2026-11-08 定：只播「Ailgns OTC」这一个群（fvg4wksw）；8c62txey 机器人不在群里、oes8etcm 是旧群，都不要了
+const GROUPS = [GROUP.gid].concat(OLD_GROUPS); // 站长 2026-12-02：换到新群「Ailgns OTC2群」（pnydd9dc）；老群 fvg4wksw 也一直播（站长 2026-12-03：「一直播，但是不要引导加新群」——播报里那行「请加新群」已去掉）。以前的说明： 站长 2026-11-08 定：只播「Ailgns OTC」这一个群（fvg4wksw）；8c62txey 机器人不在群里、oes8etcm 是旧群，都不要了
 const BACKFILL_STEPS = 6; // 每次最多补查几段（每段 5000 个块），几轮就补完
 
 // 在 OTC 成交过的地址（挂单被吃的挂单人 + 吃单人）记下来，并累计成交额（DAI）：
@@ -430,7 +430,6 @@ function bcText(fills, tot, names, newNames, pool, until, claim) {
     `2️⃣ 域名累计注册 ${n0(names)} 个` + (newNames > 0 ? `，近 4 小时新增 ${n0(newNames)} 个` : ""),
     `3️⃣ 持有创世域名并设好主名字，免费参与预测，奖池已累计 ${pool.ail.toLocaleString("en-US", { maximumFractionDigits: 2 })} AiLGNS（约 ${n0(pool.dai)} DAI）`, "",
     ...(claim && claim.length ? claim.concat("") : []), // 🎁 催领奖：有人没领才出这一段（lib/bcclaim.js）
-    groupLine(), "", // 📢 新群通知（站长 2026-12-02），站长说撤再撤
     SCAM, "",
     "👉 网址：" + SITE].join("\n");
 }
