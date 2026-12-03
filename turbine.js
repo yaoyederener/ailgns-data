@@ -242,6 +242,11 @@
     try { K().useMarket("ailgns"); } catch (e) {}
     K().connect().then(function (a) { account = String(a || K().account() || "").toLowerCase() || null; fresh = false; S = account ? recall(account) : null; draw(); if (account) return refresh(); }, function (e) { if (st) { st.textContent = K().niceError(e); st.className = "nm-bad nm-st"; } });
   }
+  // 「用 AiLGNS 复投」的报价整理成页面要的样子；want = 客户要换多少币（确认时按它重排最新买单，见 otc.js sellFire）
+  function mkQ(q, want) {
+    var avg = q.dai * (10n ** 18n) / q.tok;
+    return { p: q.p, dai: q.dai, tok: q.tok, n: q.n, want: want, short: q.tok < want * 99n / 100n, low: S.mkt > 0n && avg * 100n < S.mkt * LOW_SELL, full: false };
+  }
   function act(kind, btn) {
     try { var st0 = btn && btn.closest ? btn.closest(".tbn-step") : null; sayAt = { act: kind, step: st0 ? Array.prototype.indexOf.call(st0.parentNode.children, st0) : -1 }; } catch (x) { sayAt = null; }
     if (kind === "reload") { S = null; fresh = false; draw(); refresh().catch(function () { S = null; say("没读出来，再点一次「刷新数据」。", true); }); return; }
@@ -258,8 +263,7 @@
           if (q && q.bids > 0 && q.min > 0n && want < q.min) { var mn = (q.min + 10n ** 12n - 1n) / 10n ** 12n * 10n ** 12n; say("数量太少：每次至少要换够 1 DAI，现在大约 " + f(mn, 6) + " AiLGNS 起。", true); return; }
           say("OTC 现在没有能接的买单。可以先囤着，或者用 DAI 复投。", true); return;
         }
-        var avg = q.dai * (10n ** 18n) / q.tok;
-        var nq = { p: q.p, dai: q.dai, tok: q.tok, n: q.n, short: q.tok < want * 99n / 100n, low: S.mkt > 0n && avg * 100n < S.mkt * LOW_SELL, full: false };
+        var nq = mkQ(q, want);
         return capFull(q.dai).then(function (full) { nq.full = full; ailQ = nq; draw(); say(""); }); // 官方今天额度满了：按钮换成「先换成 DAI」，上面先说明
       }, function () { busy = false; say("没读到 OTC 的买单，再点一次。", true); });
       return;
@@ -291,8 +295,24 @@
          因为页面上对客户说的是「只会先换成 DAI 放在你钱包里」。想投的自己再点「直接用钱包里的 DAI 复投」 */
       if (kind === "ailgo" || kind === "ailswap") {
         if (!ailQ || ailQ.low) throw new Error("先点「算一下能投多少」");
-        var plan = ailQ.p, minD = S.minDai || 0n, only = kind === "ailswap";
-        return K().sellFire(plan, say, only ? "把 AiLGNS 换成 DAI" : "把 AiLGNS 换成 DAI（复投用）").then(function (r) {
+        var plan = ailQ.p, want0 = ailQ.want, dai0 = ailQ.dai, minD = S.minDai || 0n, only = kind === "ailswap";
+        /* 2026-12-03 站长「做第 1 步」：做市机器人换单勤，报价时的买单到点确认时多半已经撤换。带上 want0，otc.js 会在发之前按最新买单重排、单没了自动重来（最多 2 次）；
+           到手 DAI 比报价少 0.5% 以上就不发（e.requote）：这里按最新买单重新报价，把新数字摆出来，客户看清楚再点一次 */
+        return K().sellFire(plan, say, only ? "把 AiLGNS 换成 DAI" : "把 AiLGNS 换成 DAI（复投用）", want0).then(null, function (e) {
+          if (!e || !e.requote) throw e;
+          return K().sellQuote(want0).then(function (q) {
+            try { K().useMarket("ailgns"); } catch (x) {}
+            if (!q || !q.n || q.tok <= 0n) { ailQ = null; draw(); throw e; } // 现在没有买单：旧报价作废，客户重新算
+            var nq = mkQ(q, want0);
+            return capFull(q.dai).then(function (full) {
+              nq.full = full; ailQ = nq; busy = false; draw();
+              sayAt = { act: nq.full ? "ailswap" : "ailgo", step: sayAt ? sayAt.step : -1 };
+              say("买单的价格刚变了，这一笔没有发，你的币没有动。已按最新的重新算好：现在能换到 " + fd(q.dai) + " DAI（刚才是 " + fd(dai0) + " DAI）。看清楚再点一次。", true);
+              return null; // 没成交：下面那段「换完以后」不走
+            });
+          }, function () { ailQ = null; draw(); throw e; });
+        }).then(function (r) {
+          if (!r) return;
           ailQ = null; ailStr = ""; ailEdited = false;
           if (only) return done("✅ 已换到 " + fd(r.got) + " DAI，在你钱包里，这次没有投进算力。等官方放出新额度（一般是第二天），展开「直接用钱包里的 DAI 复投」再投。");
           return bal(DAI, account).then(function (have) {

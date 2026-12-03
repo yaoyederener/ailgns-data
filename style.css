@@ -3779,6 +3779,9 @@ details.lp-calc > summary { cursor: pointer; list-style: none; } details.lp-calc
 
 /* 挂单价偏离市价一倍以上：大字红框（站长 2026-11-11） */
 .otc-far { margin-top: 8px; padding: 10px 12px; border: 2px solid var(--down); border-radius: 10px; background: #fff3f3; color: var(--down); font-weight: 700; font-size: 15px; line-height: 1.5; }
+/* 选的那张单被撤换、自动换成现在价格最好的一张：浅紫提示（2026-12-03）；差得多 / 接不下时变琥珀色，提醒客户自己看清楚 */
+.otc-swapd { margin-top: 8px; padding: 9px 12px; border: 1px solid #c4b5fd; border-radius: 10px; background: #f5f3ff; color: #4c1d95; font-size: 14px; line-height: 1.55; }
+.otc-swapd.warn { border-color: #f59e0b; background: #fffbeb; color: #92400e; font-weight: 600; }
 .sc-cats .gd-xin,.oq-seg .gd-xin{width:1.5em;height:1.5em;font-size:.8em;box-shadow:none;vertical-align:-.3em;margin-right:1px}
 
 /* ===== 账本美化 2026-11-10（只作用于 #/scan：.sc-home 和 #sc-out 里面；配色用本站浅紫，不做深色大块） ===== */
