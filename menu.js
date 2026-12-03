@@ -75,7 +75,7 @@
     '<button type="button" class="dw-wallet" id="dw-wallet"><span class="dw-wi">' + svg("wallet") + '</span><b id="dw-wt">连接钱包</b>' + CHEV + "</button>" +
     '</div>' + // 站长 2026-11-08：头部到这里结束（以前没关上，列表被包进头部撑出屏幕，菜单滑不动）
     '<div class="dw-body" id="dw-body"></div>' +
-    '<p class="dw-foot">AWAKE HELIX 官方认证 AiLGNS OTC 服务站</p></aside>';
+    '<p class="dw-foot">AWAKE HELIX 官方认证 AiLGNS OTC 服务站<br><a href="https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322" target="_blank" rel="noopener" data-addrguard-skip>🚀 官方邀请链接注册社区 →</a></p></aside>';
   document.body.appendChild(dw);
   try { /* 🌐 右上角的小按钮（站长 2026-11-20：夜间模式和语言切换放在「更多」里太占地方，挪到上面做成一个小按钮）。
      点开是一个小浮层：夜间模式开关 + 简体 / 繁體 / English。出错不能连累菜单 */

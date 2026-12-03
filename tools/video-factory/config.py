@@ -8,6 +8,7 @@ import os
 
 MEETINGS_API = os.environ.get("AILGNS_MEETINGS_API", "https://ailgns.dev/api/meetings")
 SITE_SHORT_URL = "https://ailgns.dev/"
+COMMUNITY_INVITE_URL = "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
 DEFAULT_LANGS = ("en", "ko", "hi")
 
 # Web3 / AiLGNS 专属术语保护表（强制喂给翻译 LLM，严禁乱翻品牌与核心机制词）
@@ -83,7 +84,7 @@ LANG_META = {
         "badge": "AiLGNS GLOBAL · EN DUB",
         "brief_badge": "AiLGNS GLOBAL · ailgns.dev",
         "cta": "0% Fee Web3 Hub  →  https://ailgns.dev",
-        "full_cta": "Watch full conference & trade 0-fee OTC at https://ailgns.dev/",
+        "full_cta": "Watch full conference & trade 0-fee OTC at https://ailgns.dev/ | Official Community Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
         "hashtags": "#LGNS #AiLGNS #Helix #Web3 #DeFi #Crypto #AnubisChain",
         "tz": "America/New_York",
         "golden_hours": [9, 13, 18, 20, 22],
@@ -93,7 +94,7 @@ LANG_META = {
         "badge": "AiLGNS 글로벌 · 한국어 더빙",
         "brief_badge": "AiLGNS 글로벌 · ailgns.dev",
         "cta": "수수료 0% 웹3 허브  →  https://ailgns.dev",
-        "full_cta": "전체 컨퍼런스 및 수수료 0% OTC 거래 → https://ailgns.dev/",
+        "full_cta": "전체 컨퍼런스 및 수수료 0% OTC 거래 → https://ailgns.dev/ | 공식 커뮤니티 초대 가입 → https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
         "hashtags": "#LGNS #AiLGNS #Helix #웹3 #디파이 #코인 #크립토",
         "tz": "Asia/Seoul",
         "golden_hours": [12, 18, 20, 21, 22],
@@ -103,7 +104,7 @@ LANG_META = {
         "badge": "AiLGNS ग्लोबल · हिन्दी डब",
         "brief_badge": "AiLGNS ग्लोबल · ailgns.dev",
         "cta": "0% फीस Web3 हब  →  https://ailgns.dev",
-        "full_cta": "पूरी कॉन्फ्रेंस देखें और 0% फीस OTC ट्रेड करें → https://ailgns.dev/",
+        "full_cta": "पूरी कॉन्फ्रेंस देखें और 0% फीस OTC ट्रेड करें → https://ailgns.dev/ | आधिकारिक कम्युनिटी रजिस्ट्रेशन → https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
         "hashtags": "#LGNS #AiLGNS #Helix #Web3India #CryptoIndia #DeFi #HindiCrypto",
         "tz": "Asia/Kolkata",
         "golden_hours": [13, 19, 20, 21, 22],

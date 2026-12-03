@@ -9,6 +9,7 @@ from guide_copy import COPY
 
 ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://ailgns.dev'
+INVITE = 'https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322'
 LANGS = {'zh': 'zh-Hans', 'en': 'en'}
 SLUGS = {'home': '', 'balance': 'anubis-wallet-balance/', 'contracts': 'lgns-ailgns-contracts/'}
 # Reviewed against the public Anubis RPC on 2026-12-01. Changes need another review.
@@ -85,7 +86,7 @@ def render(lang, topic, tokens):
 <div class="illustration"><span class="number">0{i} &nbsp;/&nbsp; {labels[key]}</span><img src="{asset('reference/assets/'+key+'.svg')}" alt="" width="220" height="146"></div>
 <div class="cardbody"><h2>{escape(articles[key]['title'])}</h2><p>{summaries[key]}</p>
 <span class="read">{t("阅读指南","Read guide")} <span aria-hidden="true">→</span></span></div></a>'''
-        body = f'''<div class="intro"><h1>{home}</h1><p>{subtitle}</p></div>
+        body = f'''<div class="intro"><h1>{home}</h1><p>{subtitle}</p><div class="actions"><a class="button" href="{INVITE}" rel="noreferrer">{t("通过官方邀请链接注册 AWAKE HELIX 社区", "Register for AWAKE HELIX Community")} ↗</a><a class="button" href="/#/otc">{t("打开 AiLGNS OTC", "Open AiLGNS OTC")} ↗</a></div></div>
 {topic_list(lang)}
 <section class="cards" aria-label="{t('余额与合约', 'Balances and contracts')}">{cards}</section>{table}
 <p class="note"><a href="{url('contracts')}#sources">{t("查看核对依据", "See verification sources")} →</a></p>
@@ -102,7 +103,7 @@ def render(lang, topic, tokens):
         faq = ''.join(f'<div class="qa"><h3>{escape(q)}</h3><p>{escape(a)}</p></div>' for q,a in item['faq'])
         addresses = {name: data[0] for name, data in tokens.items()}
         sources = ''.join(f'<li><a href="{escape(href.format(**addresses))}" rel="noreferrer">{escape(label)} ↗</a></li>' for label,href in item['sources'])
-        tools = f'<a class="button" href="/#/scan">{t("打开 AiLGNS 账本","Open AiLGNS ledger")} ↗</a>'
+        tools = f'<a class="button" href="{INVITE}" rel="noreferrer">{t("官方邀请链接注册社区","Register via Official Invite")} ↗</a><a class="button" href="/#/scan">{t("打开 AiLGNS 账本","Open AiLGNS ledger")} ↗</a>'
         if topic == 'balance':
             tools = f'<a class="button" href="/#/wallet">{t("打开钱包快查","Open wallet lookup")} ↗</a>' + tools
         body = f'''<nav class="crumb"><a href="{url("home")}">{home}</a> &nbsp;/&nbsp; {labels[topic]}</nav>

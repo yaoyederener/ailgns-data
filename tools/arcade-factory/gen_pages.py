@@ -17,6 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 PLAY = ROOT / "play"
 ORIGIN = "https://ailgns.dev"
+INVITE_URL = "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
 LANGS = ("zh", "en", "ko", "hi")
 HTML_LANG = {"zh": "zh-CN", "en": "en", "ko": "ko", "hi": "hi"}
 HREFLANG = {"zh": "zh-Hans", "en": "en", "ko": "ko", "hi": "hi"}
@@ -34,6 +35,7 @@ HUB_COPY = {
         "playNow": "立即开玩 →",
         "empty": "游戏正在上线中，请稍候刷新。",
         "footer": "AiLGNS 销毁乐园 · AI 爆款小游戏厅。所有游戏运行在强制沙箱隔离环境，保护钱包绝对安全；乐园币仅限游戏内道具与复活消耗，不提现、不转赠。",
+        "joinCta": "🚀 通过官方邀请链接注册 AWAKE HELIX / AiLGNS 社区 →",
         "allGames": "← 全部游戏",
         "howTo": "📖 玩法说明",
         "itemsTitle": "⚡ 游戏内道具（乐园币全站通用）",
@@ -59,6 +61,7 @@ HUB_COPY = {
         "playNow": "Play Free →",
         "empty": "Games are loading — check back shortly.",
         "footer": "AiLGNS AI Arcade. Every game runs inside a strict opaque-origin sandbox so your wallet stays 100% isolated. Arcade Coins are non-withdrawable in-game points.",
+        "joinCta": "🚀 Register for AWAKE HELIX / Origin LGNS / AiLGNS Community (Official Invite) →",
         "allGames": "← All Games",
         "howTo": "📖 How to Play",
         "itemsTitle": "⚡ Power-Ups (Universal Arcade Coins)",
@@ -83,6 +86,7 @@ HUB_COPY = {
         "playNow": "바로 플레이 →",
         "empty": "게임을 준비 중입니다.",
         "footer": "AiLGNS AI 아케이드. 모든 게임은 강력한 샌드박스 격리 환경에서 실행되어 지갑을 안전하게 보호합니다. 아케이드 코인은 게임 전용 포인트이며 출금 불가입니다.",
+        "joinCta": "🚀 AWAKE HELIX · 오리진 LGNS · AiLGNS 공식 초대 링크로 커뮤니티 가입 →",
         "allGames": "← 전체 게임",
         "howTo": "📖 플레이 방법",
         "itemsTitle": "⚡ 게임 아이템 (전 게임 공용 코인)",
@@ -107,6 +111,7 @@ HUB_COPY = {
         "playNow": "मुफ्त खेलें →",
         "empty": "गेम जल्द उपलब्ध होंगे।",
         "footer": "AiLGNS AI आर्केड। हर गेम सख्त सैंडबॉक्स आइसोलेशन में चलता है जिससे आपका वॉलेट 100% सुरक्षित रहता है। आर्केड कॉइन केवल इन-गेम उपयोग के लिए हैं।",
+        "joinCta": "🚀 आधिकारिक इनवाइट लिंक से AWAKE HELIX / Origin LGNS / AiLGNS कम्युनिटी जुड़ें →",
         "allGames": "← सभी गेम",
         "howTo": "📖 कैसे खेलें",
         "itemsTitle": "⚡ पावर-अप (सभी गेम में चलने वाले कॉइन)",
@@ -251,7 +256,7 @@ def render_hub(lang: str, games: list, css_v: str, js_v: str) -> str:
   </section>
   <div class="cats" id="arc-cats">{cat_btns}</div>
   {grid_html}
-  <footer>{html.escape(c["footer"])}</footer>
+  <footer><p><a href="{INVITE_URL}" target="_blank" rel="noopener">{html.escape(c["joinCta"])}</a></p><p>{html.escape(c["footer"])}</p></footer>
 </div>
 <script src="/play/arcade-shell.js?v={js_v}" defer></script>
 </body>
@@ -378,7 +383,7 @@ def render_game(lang: str, g: dict, css_v: str, js_v: str) -> str:
     <aside class="card" id="arc-lb"></aside>
   </div>
   {f'<section class="card faq-box"><h3>{html.escape(c["faqTitle"])}</h3>{faq_html}</section>' if faq_html else ''}
-  <footer>{html.escape(c["footer"])}</footer>
+  <footer><p><a href="{INVITE_URL}" target="_blank" rel="noopener">{html.escape(c["joinCta"])}</a></p><p>{html.escape(c["footer"])}</p></footer>
 </div>
 <script src="/play/arcade-shell.js?v={js_v}" defer></script>
 </body>

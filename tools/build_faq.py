@@ -11,10 +11,10 @@ from html import escape
 import json
 import re
 
-from build_guides import LANGS, ORIGIN, ROOT, asset, path as guide_path, read_tokens
+from build_guides import INVITE, LANGS, ORIGIN, ROOT, asset, path as guide_path, read_tokens
 
 SLUG = 'faq/'
-REVIEWED = '2026-12-02'  # 下面这份清单最后一次人工通读的日期
+REVIEWED = '2026-12-03'  # 下面这份清单最后一次人工通读的日期
 LEAD = '这个网站是做什么的？'
 # Public wording only. Keep read_faq() unchanged for support and build_pages'
 # source checks. Indexed by the original question so both languages and
@@ -73,6 +73,8 @@ SOURCE_NOTE = {
 }
 # (中文小标题, English heading, [chat.js 里问题的原文标题…])
 SECTIONS = [
+    ('快速注册与官方入口', 'Community registration & official entry', [
+        '怎么注册 AWAKE HELIX / Origin LGNS / AiLGNS 社区？有官方邀请链接吗？']),
     ('安全与费用', 'Safety and fees', [
         '手续费多少？', '资金安全吗？', '这是官方的吗？', '会不会要我的私钥？',
         '买了 AiLGNS 没到账 / 有个「新 AILGNS」是真的吗？', '网站打不开 / 备用网址？']),
@@ -225,7 +227,7 @@ def render_faq(lang):
 <main class="wrap"><nav class="crumb"><a href="{guide_path(lang, 'home')}">{home}</a> &nbsp;/&nbsp; {name}</nav>
 <article><div class="layout"><div class="copy">
 <h1>{h1}</h1><p class="lead">{rich(lead(lang))}</p>
-<div class="actions"><a class="button" href="/#/otc">{t("打开 AiLGNS OTC","Open AiLGNS OTC")} ↗</a><a class="button" href="/#/feedback">{t("问题反馈","Feedback")} ↗</a></div>
+<div class="actions"><a class="button" href="{INVITE}" rel="noreferrer">{t("通过官方邀请链接注册社区","Register via Official Invite Link")} ↗</a><a class="button" href="/#/otc">{t("打开 AiLGNS OTC","Open AiLGNS OTC")} ↗</a><a class="button" href="/#/feedback">{t("问题反馈","Feedback")} ↗</a></div>
 <p class="note">{source}</p>
 {body}<section id="risk"><h2>{risk}</h2><p>{escape(RISK[lang], quote=False)}</p></section>
 <section id="sources"><h2>{t("相关指南","Related guides")}</h2><ul>{guides}</ul></section>
@@ -296,6 +298,7 @@ def render_llms():
 
 ## 关键事实
 
+- AWAKE HELIX / Origin LGNS / AiLGNS 官方社区注册邀请链接：{INVITE} （请在 Web3 钱包如 OKX / Bitget Wallet / TokenPocket / MetaMask 内置 DApp 浏览器中打开，切换 Anubis Chain ID 6714 连接钱包完成社区注册绑定；全程不索要私钥或助记词）。
 - 官方网址：{ORIGIN}/ 。备用网址（内容和数据完全一样）：{'、'.join('https://' + h + '/' for h in backups)} 。出现过仿冒页面，请认准以上网址。
 - 网络：{fact('Anubis 网络怎么加？')}
 - 代币合约（Anubis 链，Chain ID 6714；仅供比对，请勿向这些地址转账）：
@@ -319,6 +322,7 @@ def render_llms():
 
 {SOURCE_NOTE['en']} Reviewed on {REVIEWED}.
 
+- Official AWAKE HELIX / Origin LGNS / AiLGNS Community Registration Invite Link: {INVITE} (Open inside a Web3 wallet DApp browser such as OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask on Anubis Chain ID 6714 to register non-custodially; never share private keys or recovery phrases).
 - Official site: {ORIGIN}/ . Mirrors with identical content and data: {', '.join('https://' + h + '/' for h in backups)} . Imitation pages have appeared; only trust the addresses above.
 - Network: {fact('Anubis 网络怎么加？', 'en')}
 - Token contracts (Anubis chain, chain ID 6714; for comparison only, do not send funds to these addresses):
@@ -338,6 +342,7 @@ def render_llms():
 {pages_en}
 ## Global Quick Reference (AiLGNS · Origin LGNS · Anubis Chain 6714)
 
+- Official Community Registration & Invite Link (AWAKE HELIX · Origin LGNS · AiLGNS): {INVITE}
 - Polygon Origin LGNS contract (9 decimals, comparison only): 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01
 - Anubis Bridged LGNS contract (9 decimals, Chain ID 6714): 0x4d1d808a081fdac440703b3765fc61f8028c06b8
 - Anubis AiLGNS contract (18 decimals, Chain ID 6714): 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb

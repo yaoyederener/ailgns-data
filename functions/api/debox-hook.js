@@ -9,7 +9,9 @@ import { answer } from "../../lib/chatbot.js";
 import { faqPick } from "../../lib/faq.js";
 
 const MAX_ADDR = 10;
-const HELP = "👋 这里是 AiLGNS 服务站通知机器人。\n\n把你挂单用的钱包地址（0x 开头）直接发给我，就能绑定。之后这个钱包的 OTC 挂单：\n• 成交（包括部分成交）\n• 撤单退回\n• 到期自动退回\n都会第一时间私信通知你。\n\n其他指令：\n• 解绑 0x…  取消某个地址\n• 我的绑定  查看已绑定的地址\n\n👉 交易：https://ailgns.dev/#/otc";
+const INVITE_URL = "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322";
+const INVITE_REPLY = "🚀 注册加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接通过官方邀请链接注册：\n" + INVITE_URL + "\n\n操作步骤：\n1. 复制链接到 Web3 钱包（OKX / Bitget / TP / MetaMask）内置浏览器打开\n2. 切换到 Anubis 链（Chain ID 6714，可先在 https://ailgns.dev/#/rpc 一键添加）并连钱包\n3. 按页面指引完成社区注册绑定即可（全程不索要私钥或助记词）\n👉 0 挂单费 OTC 交易：https://ailgns.dev/#/otc";
+const HELP = "👋 这里是 AiLGNS 服务站通知机器人。\n\n把你挂单用的钱包地址（0x 开头）直接发给我，就能绑定。之后这个钱包的 OTC 挂单：\n• 成交（包括部分成交）\n• 撤单退回\n• 到期自动退回\n都会第一时间私信通知你。\n\n其他指令：\n• 解绑 0x…  取消某个地址\n• 我的绑定  查看已绑定的地址\n• 注册 / 邀请链接  获取官方社区注册入口\n\n🚀 新人注册社区：" + INVITE_URL + "\n👉 交易：https://ailgns.dev/#/otc";
 
 async function getList(kv, key) { return (await kv.get(key, "json")) || []; }
 // Webhook 的 key：机器人后台既可以写在地址 ?key=… 里，也可以填在「Webhook Key」栏（DeBox 会放到请求头里）
@@ -51,6 +53,7 @@ export async function onRequestPost(ctx) {
     if (!keyOk(ctx)) { ctx.waitUntil(kv.put("dbx:gkeymiss", String(Date.now()), { expirationTtl: 86400 })); return new Response("ok"); }
     ctx.waitUntil(kv.put("dbx:g:" + gid, "1", { expirationTtl: 90 * 86400 })); // 记住这个群，群发新网址时用
     if (/^@?\S*\s*(网址|新网址|备用网址|最新网址|网站打不开|打不开)\s*[?？!！]*$/.test(text)) { ctx.waitUntil(sendDebox(ctx.env, gid, domainsText(), "group").catch(() => {})); return new Response("ok"); }
+    if (/^@?\S*\s*(注册|怎么注册|邀请链接|注册链接|推荐链接|邀请码|社区注册|加入社区)\s*[?？!！]*$/.test(text)) { ctx.waitUntil(sendDebox(ctx.env, gid, INVITE_REPLY, "group").catch(() => {})); return new Response("ok"); }
     const mention = !!(u.mention_users && u.mention_users.length); // 有人被 @（一般就是 @客服）：优先接，不被群里别的问题挡住
     // 每一步为什么没回话都记一笔（不存正文），?diag=1 能看到最近 20 条：lock 限速挡住 / aierr 大脑没答成 / fallback 回了「线路忙」 / senderr 发不出去 / ok
     const glog = async (r0, extra) => { try { const l = (await kv.get("dbx:glog", "json")) || []; l.unshift(Object.assign({ t: Date.now(), r: r0, m: mention ? 1 : 0, colo: (ctx.request.cf && ctx.request.cf.colo) || "" }, extra || {})); await kv.put("dbx:glog", JSON.stringify(l.slice(0, 40))); } catch (e) { /* 记不上就算了 */ } };
@@ -103,6 +106,7 @@ export async function onRequestPost(ctx) {
   // 「我的ID」：把发信人的 DeBox 用户 id 告诉他（站长设置客服接收人时要用）
   if (/^(我的\s*id|id|我的编号|编号)$/i.test(text)) { ctx.waitUntil(reply("你的 DeBox 用户 ID 是：" + user + "\n把这个 ID 发给站长，就能把网站客服的咨询转发到你这里。")); return new Response("ok"); }
   if (/^(网址|新网址|备用网址|最新网址|网站打不开|打不开)\s*[?？!！]*$/.test(text)) { ctx.waitUntil(reply(domainsText())); return new Response("ok"); }
+  if (/^(注册|怎么注册|邀请链接|注册链接|推荐链接|邀请码|社区注册|加入社区)\s*[?？!！]*$/.test(text)) { ctx.waitUntil(reply(INVITE_REPLY)); return new Response("ok"); }
   // 站长发「推送网址」：给所有绑定过的用户私信 + 所有群 + 所有收件箱群发最新网址（被封当天用）
   if (user === SUPPORT_USER && /^推送网址$/.test(text)) {
     if (!keyOk(ctx)) { ctx.waitUntil(reply("⚠️ 没带 key，不执行")); return new Response("ok"); }

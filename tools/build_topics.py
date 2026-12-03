@@ -1,8 +1,9 @@
 """Four-language topic navigation and static reference pages."""
 from html import escape
+import re
 
 from build_guides import LANGS, ORIGIN, ROOT, asset
-from geo_topics import GEO_COPY, GEO_SLUGS
+from geo_topics import GEO_COPY, GEO_SLUGS, INVITE
 from topic_copy import COPY as BASE_COPY
 from trade_locales import TRADE
 
@@ -13,14 +14,30 @@ TOPICS = (TRADE_SLUG, 'bridge', 'anubis-network', 'post-airdrop') + GEO_SLUGS
 COPY = {lang: {**BASE_COPY[lang], **GEO_COPY[lang]} for lang in LANGUAGES}
 UI = {
     'zh': dict(home='Anubis 指南', topics='操作指南与全网热点问答', language='语言', steps='核对步骤',
-               faq='常见问题', sources='依据与工具', contents='本页目录', back='返回 AiLGNS OTC'),
+               faq='常见问题', sources='依据与工具', contents='本页目录', back='返回 AiLGNS OTC',
+               reg_cta='通过官方邀请链接注册社区', otc_cta='打开 AiLGNS OTC'),
     'en': dict(home='Anubis guides', topics='Practical guides & GEO hub', language='Language', steps='What to check',
-               faq='Common questions', sources='Sources and tools', contents='On this page', back='Back to AiLGNS OTC'),
+               faq='Common questions', sources='Sources and tools', contents='On this page', back='Back to AiLGNS OTC',
+               reg_cta='Register via Official Invite Link', otc_cta='Open AiLGNS OTC'),
     'ko': dict(home='Anubis 이용 안내', topics='이용 가이드 · 핵심 질문', language='언어', steps='확인할 사항',
-               faq='자주 묻는 질문', sources='자료 및 도구', contents='목차', back='AiLGNS OTC로 돌아가기'),
+               faq='자주 묻는 질문', sources='자료 및 도구', contents='목차', back='AiLGNS OTC로 돌아가기',
+               reg_cta='공식 초대 링크로 커뮤니티 가입', otc_cta='AiLGNS OTC 열기'),
     'hi': dict(home='Anubis गाइड', topics='उपयोगी गाइड और मुख्य प्रश्न', language='भाषा', steps='क्या जाँचें',
-               faq='सामान्य प्रश्न', sources='स्रोत और उपकरण', contents='इस पेज पर', back='AiLGNS OTC पर वापस जाएँ'),
+               faq='सामान्य प्रश्न', sources='स्रोत और उपकरण', contents='इस पेज पर', back='AiLGNS OTC पर वापस जाएँ',
+               reg_cta='आधिकारिक इनवाइट लिंक से रजिस्टर करें', otc_cta='AiLGNS OTC खोलें'),
 }
+
+
+def rich(text):
+    """Escape plain text and turn https:// URLs into clickable links."""
+    def link(m):
+        url, tail = m[0], ''
+        while url and url[-1] in '.,;:。，；、）)]':
+            url, tail = url[:-1], url[-1] + tail
+        return f'<a href="{url}" rel="noreferrer">{url}</a>{tail}'
+
+    s = escape(text, quote=False)
+    return re.sub(r'https?://[^\s<>"\'，。；、）)]+', link, s)
 
 
 def topic_path(lang, slug=''):
@@ -69,20 +86,22 @@ def render_topic(lang, slug):
     if slug:
         page = TRADE[lang] if slug == TRADE_SLUG else COPY[lang][slug]
         title, description = page['title'], page['answer']
-        steps = ''.join(f'<li><h3>{escape(heading)}</h3><p>{escape(detail)}</p></li>'
+        steps = ''.join(f'<li><h3>{escape(heading)}</h3><p>{rich(detail)}</p></li>'
                         for heading, detail in page['steps'])
         faq_rows = page.get('faq') or []
         faq_html = ''
         faq_toc = ''
         if faq_rows:
-            qa = ''.join(f'<div class="qa"><h3>{escape(q)}</h3><p>{escape(a)}</p></div>' for q, a in faq_rows)
+            qa = ''.join(f'<div class="qa"><h3>{escape(q)}</h3><p>{rich(a)}</p></div>' for q, a in faq_rows)
             faq_html = f'<section id="faq"><h2>{labels["faq"]}</h2>{qa}</section>'
             faq_toc = f'<a href="#faq">{labels["faq"]}</a>'
+        actions_html = f'<div class="actions"><a class="button" href="{escape(INVITE)}" rel="noreferrer">{escape(labels["reg_cta"])} ↗</a><a class="button" href="/#/otc">{escape(labels["otc_cta"])} ↗</a></div>'
         sources = ''.join(f'<li><a href="{escape(href)}" rel="noreferrer">{escape(label)} ↗</a></li>'
                           for label, href in page['sources'])
         content = f'''<nav class="crumb"><a href="{topic_path(lang)}">{labels['home']}</a></nav>
 <article class="layout"><div class="copy prose">
-<h1>{escape(title)}</h1><p class="lead">{escape(description)}</p>
+<h1>{escape(title)}</h1><p class="lead">{rich(description)}</p>
+{actions_html}
 <section id="steps"><h2>{labels['steps']}</h2><ol>{steps}</ol></section>
 {faq_html}
 <section id="sources"><h2>{labels['sources']}</h2><ul>{sources}</ul></section>
@@ -90,7 +109,8 @@ def render_topic(lang, slug):
     else:
         title = labels['home']
         description = ' · '.join(name for _, name in topic_links(lang))
-        content = f'<div class="intro"><h1>{title}</h1></div>{topic_list(lang)}'
+        actions_html = f'<div class="actions"><a class="button" href="{escape(INVITE)}" rel="noreferrer">{escape(labels["reg_cta"])} ↗</a><a class="button" href="/#/otc">{escape(labels["otc_cta"])} ↗</a></div>'
+        content = f'<div class="intro"><h1>{title}</h1>{actions_html}</div>{topic_list(lang)}'
     return f'''<!doctype html>
 <html lang="{LANGUAGES[lang]}">
 <head>

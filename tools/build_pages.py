@@ -12,7 +12,7 @@ from html import escape
 import json
 import re
 
-from build_guides import LANGS, ORIGIN, ROOT, asset, path as guide_path, read_tokens
+from build_guides import INVITE, LANGS, ORIGIN, ROOT, asset, path as guide_path, read_tokens
 from build_faq import RISK, faq_path, read_domains, read_faq
 
 REVIEWED = '2026-12-02'  # 下面的文字最后一次对着标准答案和合约通读的日期
@@ -312,6 +312,7 @@ def copy(lang, topic, c):
     if topic == 'official':
         if zh:
             channels = [
+                '官方社区注册邀请链接（AWAKE HELIX / Origin LGNS / AiLGNS）：' + INVITE + ' （请在 Web3 钱包内置 DApp 浏览器中打开并切至 Anubis Chain ID 6714 完成社区注册绑定）',
                 '问题反馈（工单）：ailgns.dev/#/feedback',
                 'App：不在苹果商店和安卓商店，是「把网站加到手机桌面」，做法见 ailgns.dev/#/app 。不下载安装包，不要权限。',
                 '备用节点：只认 ailgns.dev/#/rpc 页面上显示的地址。',
@@ -345,6 +346,7 @@ def copy(lang, topic, c):
                 ],
             }
         channels = [
+            'Official AWAKE HELIX / Origin LGNS / AiLGNS community registration invite link: ' + INVITE + ' (Open inside your Web3 wallet DApp browser on Anubis Chain ID 6714 to register non-custodially)',
             'Feedback (tickets): ailgns.dev/#/feedback',
             'App: it is not in the Apple or Android stores. It works by adding the website to your phone\'s home screen; see ailgns.dev/#/app . There is no installer to download and no permissions to grant.',
             'Backup node: only trust the address shown on the page ailgns.dev/#/rpc',
@@ -439,7 +441,7 @@ def render_page(lang, topic, c=None):
         (guide_path(lang, 'balance'), t('怎样用公开地址查 Anubis 钱包余额？', 'How to check an Anubis wallet balance with a public address')),
         (guide_path(lang, 'contracts'), t('如何核对 LGNS 和 AiLGNS 的合约与网络？', 'How to verify the LGNS and AiLGNS contracts and network'))]
     guides = ''.join(f'<li><a href="{href}">{escape(label, quote=False)}</a></li>' for href, label in related)
-    buttons = ''.join(f'<a class="button" href="{href}">{label} ↗</a>' for label, href in page['buttons'])
+    buttons = f'<a class="button" href="{INVITE}" rel="noreferrer">{t("通过官方邀请链接注册社区", "Register via Official Invite Link")} ↗</a>' + ''.join(f'<a class="button" href="{href}">{label} ↗</a>' for label, href in page['buttons'])
     reviewed = '2026-12-03' if topic == 'trade' else REVIEWED
     stamp = t('资料核对', 'Reviewed') + f' <time datetime="{reviewed}">{reviewed}</time>'
     return f'''<!doctype html>

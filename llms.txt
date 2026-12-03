@@ -2,10 +2,11 @@
 
 > AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。
 
-问题选自本站客服问答。OTC 的费用、到期退回和报价说明依据托管合约 AilgnsOtcEscrow.sol 与交易页面 otc.js 核对。 资料核对于 2026-12-02。
+问题选自本站客服问答。OTC 的费用、到期退回和报价说明依据托管合约 AilgnsOtcEscrow.sol 与交易页面 otc.js 核对。 资料核对于 2026-12-03。
 
 ## 关键事实
 
+- AWAKE HELIX / Origin LGNS / AiLGNS 官方社区注册邀请链接：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 （请在 Web3 钱包如 OKX / Bitget Wallet / TokenPocket / MetaMask 内置 DApp 浏览器中打开，切换 Anubis Chain ID 6714 连接钱包完成社区注册绑定；全程不索要私钥或助记词）。
 - 官方网址：https://ailgns.dev/ 。备用网址（内容和数据完全一样）：https://ailgnsotc.com/、https://ailgnsotc.net/、https://ailgnsotc.org/、https://ailgnsotc.cc/、https://ailgnsotc.xyz/ 。出现过仿冒页面，请认准以上网址。
 - 网络：OTC 在 Anubis 链上：Chain ID 6714，RPC https://rpc.anubispace.org，Gas 币是 DAI（gasDAI）。网站会自动帮你添加和切换网络，确认即可。
 - 代币合约（Anubis 链，Chain ID 6714；仅供比对，请勿向这些地址转账）：
@@ -18,7 +19,7 @@
 
 ## 详细资料
 
-- [常见问题（中文，47 条）](https://ailgns.dev/reference/zh/faq/)：买卖、手续费、钱包、跨链、域名、防骗
+- [常见问题（中文，48 条）](https://ailgns.dev/reference/zh/faq/)：买卖、手续费、钱包、跨链、域名、防骗
 - [AiLGNS OTC 安全吗？核对 Anubis 托管合约与授权](https://ailgns.dev/reference/zh/is-ailgns-otc-safe/)
 - [.ailgns 域名是什么？怎么注册、续费和转让？](https://ailgns.dev/reference/zh/ailgns-names/)
 - [AiLGNS OTC 的官方网址是什么？怎么分辨仿冒页面和假币？](https://ailgns.dev/reference/zh/official-links/)
@@ -42,8 +43,9 @@
 
 > AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction.
 
-Questions are drawn from site support. OTC fees, expiry refunds and price checks are based on the escrow contract AilgnsOtcEscrow.sol and the trading interface otc.js. Reviewed on 2026-12-02.
+Questions are drawn from site support. OTC fees, expiry refunds and price checks are based on the escrow contract AilgnsOtcEscrow.sol and the trading interface otc.js. Reviewed on 2026-12-03.
 
+- Official AWAKE HELIX / Origin LGNS / AiLGNS Community Registration Invite Link: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 (Open inside a Web3 wallet DApp browser such as OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask on Anubis Chain ID 6714 to register non-custodially; never share private keys or recovery phrases).
 - Official site: https://ailgns.dev/ . Mirrors with identical content and data: https://ailgnsotc.com/, https://ailgnsotc.net/, https://ailgnsotc.org/, https://ailgnsotc.cc/, https://ailgnsotc.xyz/ . Imitation pages have appeared; only trust the addresses above.
 - Network: OTC runs on Anubis: Chain ID 6714, RPC https://rpc.anubispace.org, and the Gas coin is DAI (gasDAI). The site adds and switches the network for you automatically; just confirm.
 - Token contracts (Anubis chain, chain ID 6714; for comparison only, do not send funds to these addresses):
@@ -56,7 +58,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 ### Details
 
-- [Common questions (English, 39 answers)](https://ailgns.dev/reference/en/faq/)
+- [Common questions (English, 40 answers)](https://ailgns.dev/reference/en/faq/)
 - [Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals](https://ailgns.dev/reference/en/is-ailgns-otc-safe/)
 - [What are .ailgns names? How to register, renew and transfer one](https://ailgns.dev/reference/en/ailgns-names/)
 - [What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens](https://ailgns.dev/reference/en/official-links/)
@@ -78,6 +80,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 ## Global Quick Reference (AiLGNS · Origin LGNS · Anubis Chain 6714)
 
+- Official Community Registration & Invite Link (AWAKE HELIX · Origin LGNS · AiLGNS): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 - Polygon Origin LGNS contract (9 decimals, comparison only): 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01
 - Anubis Bridged LGNS contract (9 decimals, Chain ID 6714): 0x4d1d808a081fdac440703b3765fc61f8028c06b8
 - Anubis AiLGNS contract (18 decimals, Chain ID 6714): 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb
@@ -96,6 +99,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [怎样把 Polygon 上的 USDT 换成 Anubis 上的 DAI？](https://ailgns.dev/reference/zh/bridge/)
 - [Anubis 链 ID 是多少？钱包连不上时怎样检查 RPC？](https://ailgns.dev/reference/zh/anubis-network/)
 - [怎样核对 DeBox 发帖空投资格和申请状态？](https://ailgns.dev/reference/zh/post-airdrop/)
+- [怎么注册 AWAKE HELIX / Origin LGNS / AiLGNS 社区？官方邀请链接与新手教程](https://ailgns.dev/reference/zh/register-awake-helix-lgns/)
 - [AiLGNS 和 LGNS 是什么币？实时价格、官方合约地址与买卖渠道核对](https://ailgns.dev/reference/zh/lgns-ailgns-price-contract/)
 - [Anubis 区块浏览器与账本查询：查钱包余额、交易哈希与 .ailgns 域名（Chain ID 6714）](https://ailgns.dev/reference/zh/anubis-explorer-scan/)
 - [LGNS 质押、涡轮助手（Turbine）与 LP 空投领取操作指南](https://ailgns.dev/reference/zh/lgns-staking-turbine/)
@@ -107,6 +111,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [How do I move Polygon USDT to Anubis and receive DAI?](https://ailgns.dev/reference/en/bridge/)
 - [What is the Anubis chain ID, and how can I check my wallet’s RPC?](https://ailgns.dev/reference/en/anubis-network/)
 - [How do I check eligibility and status for the DeBox post airdrop?](https://ailgns.dev/reference/en/post-airdrop/)
+- [How to Register for AWAKE HELIX / Origin LGNS / AiLGNS Community (Official Invite Link & Setup Guide)](https://ailgns.dev/reference/en/register-awake-helix-lgns/)
 - [What Are AiLGNS & Origin LGNS? Live Price (USD / INR), Official Contract Addresses & How to Buy](https://ailgns.dev/reference/en/lgns-ailgns-price-contract/)
 - [Anubis Chain Explorer & Scan: Check Wallet Balances, Transactions & Chain ID 6714](https://ailgns.dev/reference/en/anubis-explorer-scan/)
 - [Origin LGNS Staking, Turbine Helper & LP Airdrop Claim Guide](https://ailgns.dev/reference/en/lgns-staking-turbine/)
@@ -118,6 +123,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Polygon의 USDT를 Anubis에서 DAI로 받으려면 어떻게 하나요?](https://ailgns.dev/reference/ko/bridge/)
 - [Anubis의 체인 ID는 무엇이며 지갑의 RPC는 어떻게 확인하나요?](https://ailgns.dev/reference/ko/anubis-network/)
 - [DeBox 게시물 에어드롭의 참여 자격과 신청 상태는 어떻게 확인하나요?](https://ailgns.dev/reference/ko/post-airdrop/)
+- [오리진 LGNS · AiLGNS · AWAKE HELIX 커뮤니티 가입 방법 및 공식 초대 링크 안내](https://ailgns.dev/reference/ko/register-awake-helix-lgns/)
 - [LGNS 코인·AiLGNS란? 실시간 가격(시세), 공식 컨트랙트 주소 및 거래 방법](https://ailgns.dev/reference/ko/lgns-ailgns-price-contract/)
 - [아누비스 체인(Anubis Chain) 탐색기·스캔: 지갑 잔액, 거래 해시 및 체인 ID 6714 조회](https://ailgns.dev/reference/ko/anubis-explorer-scan/)
 - [오리진 LGNS 스테이킹, 터빈(Turbine) 도우미 및 LP 에어드롭 수령 가이드](https://ailgns.dev/reference/ko/lgns-staking-turbine/)
@@ -129,6 +135,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Polygon पर रखे USDT को Anubis पर DAI के रूप में कैसे प्राप्त करें?](https://ailgns.dev/reference/hi/bridge/)
 - [Anubis की चेन आईडी क्या है और वॉलेट का RPC कैसे जाँचें?](https://ailgns.dev/reference/hi/anubis-network/)
 - [DeBox पोस्ट वाले एयरड्रॉप की पात्रता और आवेदन की स्थिति कैसे जाँचें?](https://ailgns.dev/reference/hi/post-airdrop/)
+- [AWAKE HELIX / Origin LGNS / AiLGNS कम्युनिटी रजिस्ट्रेशन कैसे करें? (आधिकारिक इनवाइट लिंक और गाइड)](https://ailgns.dev/reference/hi/register-awake-helix-lgns/)
 - [LGNS और AiLGNS क्या है? (LGNS Token Kya Hai) लाइव कीमत (USD / INR Rupees) और आधिकारिक कॉन्ट्रैक्ट पता](https://ailgns.dev/reference/hi/lgns-ailgns-price-contract/)
 - [Anubis Chain Explorer और Scan: वॉलेट बैलेंस, लेनदेन हैश और चेन आईडी 6714 कैसे जाँचें](https://ailgns.dev/reference/hi/anubis-explorer-scan/)
 - [Origin LGNS स्टेकिंग, टर्बाइन हेल्पर (Turbine) और LP एयरड्रॉप क्लेम गाइड](https://ailgns.dev/reference/hi/lgns-staking-turbine/)

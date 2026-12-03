@@ -9467,5 +9467,12 @@
   "这张单剩得不多了，按剩下的": "Not much is left in this order; using the remaining",
   "每注册 1 个给 5 次每日预言家预测。": "Each name gives you 5 Daily Oracle predictions. ",
   "批量注册的域名只算极速票，不给每日预言家的预测次数。": " Batch-registered names only count as Fast tickets; they give no Daily Oracle predictions.",
-  "这张单刚被撤换了，正在找现在价格最好的一张…": "This order was just replaced; looking for the best-priced one now…"
+  "这张单刚被撤换了，正在找现在价格最好的一张…": "This order was just replaced; looking for the best-priced one now…",
+  "怎么注册 AWAKE HELIX / Origin LGNS / AiLGNS 社区？有官方邀请链接吗？": "How do I register for the AWAKE HELIX / Origin LGNS / AiLGNS community? Is there an official invite link?",
+  "🚀 注册加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接使用站长官方邀请注册链接：\nhttps://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n操作步骤：\n1️⃣ 复制上面这条链接，在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask 等）的内置 DApp 浏览器中打开。\n2️⃣ 确认钱包已切换到 Anubis 链（Chain ID 6714，可先在本站 ailgns.dev/#/rpc 一键添加网络）并连接钱包。\n3️⃣ 按页面提示完成社区注册绑定即可。全程只在自己钱包里交互，绝不索要私钥或助记词，也不要向陌生私聊转账。\n（说明：在本站 ailgns.dev 买卖 OTC 免注册、连钱包就能用；如果要注册 .ailgns 链上域名，请点顶部「域名」页 ailgns.dev/#/names 。）": "🚀 To register and join the AWAKE HELIX / Origin LGNS / AiLGNS community, use the official invite link directly:\nhttps://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\nSteps:\n1️⃣ Copy the link above and open it inside your Web3 wallet DApp browser (OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask).\n2️⃣ Switch your wallet to Anubis Chain (Chain ID 6714; you can add it in one tap at ailgns.dev/#/rpc) and connect your wallet.\n3️⃣ Follow the on-screen steps to complete community registration. Everything happens in your own wallet — never share your private key or recovery phrase, and never send funds to private DMs.\n(Note: Trading OTC at ailgns.dev requires no account registration — just connect a wallet. To register a .ailgns domain, open Names at ailgns.dev/#/names .)",
+  "新人加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接点下方官方邀请链接注册：": "New to AWAKE HELIX / Origin LGNS / AiLGNS? Register via the official invite link below:",
+  "🚀 通过官方邀请链接注册社区 →": "🚀 Register via Official Invite Link →",
+  "🚀 官方邀请链接注册 AWAKE HELIX 社区 →": "🚀 Register for AWAKE HELIX Community →",
+  "🚀 注册 AWAKE HELIX 社区": "🚀 Register for AWAKE HELIX",
+  "🚀 官方邀请链接注册社区 →": "🚀 Official Community Invite →"
 }

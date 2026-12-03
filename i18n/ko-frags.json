@@ -9444,5 +9444,12 @@
   "这张单剩得不多了，按剩下的": "이 주문은 남은 수량이 적어 남은 수량 기준으로",
   "每注册 1 个给 5 次每日预言家预测。": "1개 등록할 때마다 데일리 오라클 예측 5회가 주어집니다. ",
   "批量注册的域名只算极速票，不给每日预言家的预测次数。": " 일괄 등록한 도메인은 패스트 티켓으로만 계산되며, 데일리 오라클 예측 횟수는 주어지지 않습니다.",
-  "这张单刚被撤换了，正在找现在价格最好的一张…": "이 주문이 방금 교체되었습니다. 지금 가격이 가장 좋은 주문을 찾는 중…"
+  "这张单刚被撤换了，正在找现在价格最好的一张…": "이 주문이 방금 교체되었습니다. 지금 가격이 가장 좋은 주문을 찾는 중…",
+  "怎么注册 AWAKE HELIX / Origin LGNS / AiLGNS 社区？有官方邀请链接吗？": "AWAKE HELIX / 오리진 LGNS / AiLGNS 커뮤니티 가입 방법과 공식 초대 링크는 무엇인가요?",
+  "🚀 注册加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接使用站长官方邀请注册链接：\nhttps://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n操作步骤：\n1️⃣ 复制上面这条链接，在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask 等）的内置 DApp 浏览器中打开。\n2️⃣ 确认钱包已切换到 Anubis 链（Chain ID 6714，可先在本站 ailgns.dev/#/rpc 一键添加网络）并连接钱包。\n3️⃣ 按页面提示完成社区注册绑定即可。全程只在自己钱包里交互，绝不索要私钥或助记词，也不要向陌生私聊转账。\n（说明：在本站 ailgns.dev 买卖 OTC 免注册、连钱包就能用；如果要注册 .ailgns 链上域名，请点顶部「域名」页 ailgns.dev/#/names 。）": "🚀 AWAKE HELIX / 오리진 LGNS / AiLGNS 커뮤니티 가입은 아래 공식 초대 등록 링크를 바로 이용해 주세요:\nhttps://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n가입 방법:\n1️⃣ 위 링크를 복사해 Web3 지갑(OKX, Bitget Wallet, TokenPocket, MetaMask 등) 내장 DApp 브라우저에서 엽니다.\n2️⃣ 지갑 네트워크를 Anubis 체인(Chain ID 6714, ailgns.dev/#/rpc 에서 원클릭 추가 가능)으로 전환하고 지갑을 연결합니다.\n3️⃣ 화면 안내에 따라 커뮤니티 등록을 완료하세요. 모든 과정은 본인 지갑에서 진행되며 개인키나 시드 구문을 절대 요구하지 않습니다.\n(안내: ailgns.dev OTC 거래는 별도 가입 없이 지갑 연결만으로 이용 가능하며, .ailgns 도메인 등록은 ailgns.dev/#/names 에서 진행합니다.)",
+  "新人加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接点下方官方邀请链接注册：": "AWAKE HELIX · 오리진 LGNS · AiLGNS 커뮤니티 신규 가입은 아래 공식 초대 링크로 진행하세요:",
+  "🚀 通过官方邀请链接注册社区 →": "🚀 공식 초대 링크로 커뮤니티 가입 →",
+  "🚀 官方邀请链接注册 AWAKE HELIX 社区 →": "🚀 AWAKE HELIX 공식 초대 링크 가입 →",
+  "🚀 注册 AWAKE HELIX 社区": "🚀 AWAKE HELIX 커뮤니티 가입",
+  "🚀 官方邀请链接注册社区 →": "🚀 공식 초대 링크 가입 →"
 }
