@@ -413,7 +413,7 @@
   // ---------- 页面：会员 ----------
   function renderMember(id) {
     var app = A.app, m = member();
-    var head = '<h1>会员</h1><p class="sub sub-x">会员开在<b>地址</b>上：填要开通的地址，点付款，在钱包里确认一笔转账就开通，<b>不用签名、不用授权</b>。开通后可以查这个地址的「团队与等级」「团队新增业绩」「团队结构图」。</p>';
+    var head = '<h1>会员</h1><p class="sub sub-x">会员开在<b>地址</b>上：填地址、点付款，确认一笔转账就开通，<b>不用签名、不用授权</b>。</p>';
     if (m && m.tier === "pro") {
       app.innerHTML = head + memberCard(m) + '<section class="card"><div class="card-head"><h2>高级权益</h2><span class="muted">终生有效</span></div>' + perkList("pro") + "</section>";
       fillVol(m.addr);
@@ -1326,7 +1326,7 @@
       mountTree(id, demoData());
       return;
     }
-    var head = '<h1>团队结构图 <span class="lv p1" style="vertical-align:4px">会员</span></h1><p class="sub">你的团队结构：点地址框右边的 + 一层层往下展开；拖动平移，双指缩放；「导出图片」可保存到相册或发微信。</p>';
+    var head = '<h1>团队结构图 <span class="lv p1" style="vertical-align:4px">会员</span></h1><p class="sub">点地址框右边的 + 往下展开；拖动平移，双指缩放；可导出图片。</p>';
     var form = ownBar(m);
     if (!addr) {
       app.innerHTML = head + form + '<div class="empty">输入一个地址开始画图，或者 <a href="#/tree/' + m.addr + '">画我自己的团队</a></div>';
@@ -1722,7 +1722,7 @@
             '</td><td data-l="所属直推线" class="l">' + (r.line === "self" ? "本人" : A.addrLink(r.line, "team")) + '</td><td data-l="第几层">' + (r.line === "self" ? "—" : r.depth) + "</td></tr>";
         }).join("") + "</tbody></table></div>" +
         (rows.length > 500 ? '<p class="note">只显示最近 500 笔，导出表格可以拿到全部 ' + rows.length + " 笔。</p>" : "") +
-        '<p class="note">这里是链上逐笔记录：团队里每一笔用 DAI 买算力、销毁 LGNS 换算力，都能对应到具体地址和交易。新增入金 = 新增算力 ÷ 2.5，折算成真实投入的 DAI。销毁 LGNS 有两种：在算力合约里换算力的（计入新增入金）；在质押合约里按市价销毁的（数量照样统计、逐笔列出，但链上看官方登记的算力没有增加，所以不计入新增入金）。<b>这里只统计链上成功销毁的</b>：算力合约里的销毁每天中午 11:59 开放、全网只有 400 个名额，一两秒就抢完，没抢到的交易会失败，LGNS 原样留在钱包里、没有被销毁，所以不会出现在这里（2026-11-18 那天有位会员的团队 76 人去点了销毁，只有 32 人成功）。官方的「增长算力」是奖励公式算出来的数，和这里的原始投入不是同一个口径；P 等级的三区业绩只算 DAI 投入。时间按区块估算，误差在一分钟以内。</p>';
+        '<p class="note">团队里每一笔用 DAI 买算力、销毁 LGNS 换算力，都对应到具体地址和交易。新增入金 = 新增算力 ÷ 2.5。在质押合约里按市价销毁的 LGNS 只统计数量，不计入新增入金。<b>这里只统计链上成功销毁的</b>，没抢到名额的失败交易不算。时间按区块估算，误差在一分钟以内。</p>';
       shell(html);
       bindRefresh();
       document.getElementById("g-csv").onclick = proOnly(function () {
@@ -1824,7 +1824,7 @@
   }
   function renderUpline(id, addr) {
     var app = A.app, head = '<h1>上级查询 <span class="vip vip-pro" style="font-size:.5em">' + vipEmblem("pro", 18) + '高级 VIP</span></h1>' +
-      '<p class="sub">输入你团队里的任意地址（比如在 DEX 卖币的地址），列出他的上级、上级的上级……一直到最顶层，点任意一个地址还能接着往上查，整条链可以一次复制，用来锁定他在你团队里的哪条线（为防转错，单个别人的地址不提供复制）。</p>';
+      '<p class="sub">输入团队里的任意地址（比如卖币地址），列出他的整条上级线，可一次复制，用来锁定他在哪条线。</p>';
     if (!isPro()) {
       app.innerHTML = head + '<div class="demo-cta"><div><b>高级 VIP · 尊享级专属</b><span class="muted">' + (member() ? "你已是初级 VIP，补 " + (PRO_USD - FEE_USD) + " 美元差价即可升级" : PRO_USD + " 美元等值，一次付款终生使用") + '</span></div><a class="btn" href="#/member">' + (member() ? "去升级 →" : "开通会员 →") + "</a></div>" +
         '<div class="features"><div class="feature"><b>卖币地址锁定上级</b><span class="muted">输入团队里的卖币地址，立刻看到他的上级、上级的上级，一直到最顶层</span></div>' +
@@ -1864,7 +1864,7 @@
           '<div class="up-row up-self"><span class="up-n">查询地址</span><span class="mono up-a">' + a + '</span><span class="up-act"><button class="ghost" data-copy="' + a + '">复制</button></span></div>' +
           '<div class="up-list">' + rows + "</div>" +
           '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button id="up-copy-all">复制全部上级地址</button><button class="ghost" id="up-copy-lab">复制带层级的列表</button></div>' +
-          '<p class="note">上 1 级是他的直接推荐人，往下数字越大越靠近最顶层。数据来自 Anubis 链上推荐关系，绑定后不会改变。</p></section>';
+          '<p class="note">上 1 级是他的直接推荐人，数字越大越靠近最顶层。</p></section>';
         out.querySelectorAll("[data-copy]").forEach(function (b) { b.onclick = function () { copyText(b.getAttribute("data-copy"), b); }; });
         document.getElementById("up-copy-all").onclick = function () { copyText(plain, this); };
         document.getElementById("up-copy-lab").onclick = function () { copyText(labeled, this); };

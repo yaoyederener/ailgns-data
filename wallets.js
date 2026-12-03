@@ -943,9 +943,9 @@
     html += '<section class="card"><div class="card-head"><h2>发给朋友 / 客户（全机型直达）</h2></div><p class="g-note" style="margin:0 0 8px">直接发 <span class="mono">https://ailgns.dev/#/app</span>，打开会自动识别对方的手机和浏览器；知道对方机型也可以直接点下面切换或复制专属链接：</p>' +
       '<div class="g-tabs">' + shareKeys.map(function (x) { return '<a href="#/app/' + x + '">' + (SHORT_NAME[x] || GUIDES[x].name) + "</a>"; }).join("") + '</div>' +
       '<div class="app-copy" style="margin-top:10px"><span class="mono" id="app-share-url">https://ailgns.dev/#/app' + (isManual ? "/" + k : "") + '</span><button type="button" id="app-share-cp">📋 复制当前教程链接</button></div></section>';
-    html += '<section class="card"><div class="card-head"><h2>装好后怎么连钱包交易</h2></div><p class="g-note" style="margin:0">从桌面图标打开的是「永久发布页」：自动测速并亮出可用网址、展示新交流群二维码、内嵌 AI 客服；要交易时直接点下面的钱包图标（OKX、Bitget、TokenPocket、MetaMask、imToken、AC 钱包等），即可跳到钱包里安全签名交易。</p></section>';
+    html += '<section class="card"><div class="card-head"><h2>装好后怎么连钱包交易</h2></div><p class="g-note" style="margin:0">从桌面图标打开后，点下面的钱包图标（OKX、Bitget、TokenPocket、MetaMask、imToken、AC 钱包等），就能跳到钱包里交易。</p></section>';
     html += '<section class="card"><div class="card-head"><h2>常见问题</h2></div><dl class="app-faq">' +
-      "<dt>为什么要装桌面 App？</dt><dd>失联保险。网址随时可能被屏蔽，装了桌面 App 后，点图标就能看到实时可用的备用网址、一键进钱包和交流群二维码，哪怕主站打不开也绝不失联。</dd>" +
+      "<dt>为什么要装桌面 App？</dt><dd>网址随时可能被屏蔽。装了以后，点图标就能看到可用的备用网址和交流群二维码，主站打不开也不失联。</dd>" +
       "<dt>安全吗？会要私钥吗？</dt><dd>100% 是官方站点 ailgns.dev 本身，不下载 APK/IPA 安装包、不读通讯录/相册权限，更绝不会要私钥或助记词。</dd>" +
       "<dt>点了添加，但手机桌面上没有图标？</dt><dd>小米（澎湃 OS）、vivo（OriginOS）、OPPO（ColorOS）、华为鸿蒙、荣耀常默认关闭浏览器的「桌面快捷方式」权限：到手机「设置 → 应用权限管理 → 桌面快捷方式 → 找到当前浏览器 → 允许」，回来重新添加即可（上方对应机型教程里已写出精确路径）。</dd>" +
       "<dt>在 DeBox / 微信 / 钱包里为什么装不了？</dt><dd>所有聊天和钱包 App 的内置浏览器都不允许创建手机桌面图标。先点右上角「···」选「在浏览器打开」，或复制网址到 Safari（苹果）/ 手机自带浏览器 / Chrome（安卓）打开即可 10 秒装好。</dd>" +

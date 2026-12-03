@@ -323,7 +323,7 @@
       var today = days.length ? days[days.length - 1] : null;
       var yday = days.length > 1 ? days[days.length - 2] : null;
       var price = res ? res.dai / res.ail : null;
-      var html = '<h1>资金流向</h1><p class="sub sub-x">AiLGNS/DAI 主池每天的买单、卖单，以及池子是净流入还是净流出（北京时间自然日）</p>';
+      var html = '<h1>资金流向</h1><p class="sub sub-x">AiLGNS/DAI 主池每天的买卖和净流入（北京时间）</p>';
 
       if (today) html += verdict(days, flows.updated);
       html += '<div class="kpis">';
@@ -389,7 +389,7 @@
   }
 
   function renderWallet(id, addr) {
-    var head = '<h1>钱包快查</h1><p class="sub sub-x">输入地址，查看官方等级、算力、团队、每日奖励和余额。只读查询，不连接钱包。</p>';
+    var head = '<h1>钱包快查</h1><p class="sub sub-x">输入地址查等级、算力、团队、每日奖励和余额，不用连钱包。</p>';
     if (!addr) {
       var kit = window.AIL.otcKit, acc = (kit && kit.account && kit.account()) || "";
       if (acc) { location.replace("#/wallet/" + acc); return; } // 连过钱包：自动查自己的地址
@@ -489,7 +489,7 @@
   var lv_ = lv;
 
   function renderTeam(id, addr) {
-    var head = '<h1>团队与等级</h1><p class="sub sub-x">会员地址的直推线、每条线的团队地址数和入金（DAI），以及官方 P 等级。</p>';
+    var head = '<h1>团队与等级</h1><p class="sub sub-x">直推线、每条线的团队人数和入金，以及官方 P 等级。</p>';
     var box = function (v) { return window.AIL.ownOnly ? "" : searchBox("team", v); };
     app.innerHTML = head + box(addr) + '<div class="loading">正在读取…</div>';
     var levelP = api("/level").then(function (l) { THRESHOLDS = l.thresholds; return l; }).catch(function () { return null; });
@@ -517,8 +517,8 @@
         html += "</div>";
         if (me) html += zonesCard(me);
         html += '<section class="card"><div class="card-head"><h2>直推线</h2><span class="muted" id="lines-status"></span></div><div id="lines"><div class="loading">正在读取每条线…</div></div>' +
-          '<p class="note">按整条线的团队入金从大到小排列，前三条通常就是官方的三个区（官方未公开分区规则，以官方等级为准）。</p></section>';
-        html += '<a class="promo" href="#/growth/' + addr + '" style="margin-bottom:16px"><span class="promo-tag">会员</span><b>团队新增业绩</b><span class="promo-txt">这个团队今天、昨天、近 7 天新增了多少，具体到每个地址</span><span class="promo-go">去查看 →</span></a>';
+          '<p class="note">按团队入金从大到小排，前三条通常是官方的三个区。</p></section>';
+        html += '<a class="promo" href="#/growth/' + addr + '" style="margin-bottom:16px"><span class="promo-tag">会员</span><b>团队新增业绩</b><span class="promo-txt">今天、昨天、近 7 天的新增，具体到每个地址</span><span class="promo-go">去查看 →</span></a>';
         if (lvAll) html += levelOverview(lvAll);
         app.innerHTML = html;
 
@@ -794,7 +794,7 @@
     member: ["👑", "会员", "开通会员享受更多权益，三步完成", [["填开通地址", "第 1 步"], ["选付款方式", "选择付款方式"], ["付款开通", "付款开通"]]],
     rank: ["🏆", "荣耀榜", "OTC 成交大户排行，名字永久留名", [["看排行", "sel:#app .card"], ["名人堂", "名人堂"], ["段位规则", "段位规则"]]],
     feedback: ["📮", "问题反馈", "遇到问题提交工单，客服处理后回复你", [["提交问题", "问题反馈"], ["查看处理进度", "我的反馈进度"]]],
-    inbox: ["🔔", "收件箱", "成交、借贷、工单回复、中奖、留言的通知都在这里，不用加任何社交软件", [["钱包签名登录", "click:#ib-go"], ["开启浏览器通知", "click:#ib-notify"]]],
+    inbox: ["🔔", "收件箱", "成交、借贷、工单回复、中奖、留言的通知都在这里", [["钱包签名登录", "click:#ib-go"], ["开启浏览器通知", "click:#ib-notify"]]],
     /* 站长 2026-11-11：账本页引导卡去掉，只留极简搜索框 */
     _scanOff: ["📒", "AiLGNS 账本", "输入域名或钱包地址，每一笔买卖、挂单、注册、借贷都写成人话", [["查我的钱包", "sel:#sc-q"], ["我的钱", "我的钱"], ["我做过的事", "我做过的事"]]]
   };
@@ -873,7 +873,7 @@
     var old = document.getElementById("grp-m"); if (old) old.remove();
     var d = document.createElement("div"); d.id = "grp-m"; d.className = "grp-m";
     d.innerHTML = '<div class="grp-c"><button type="button" class="grp-x" aria-label="关闭">×</button><h3>💬 加入 Ailgns OTC2群</h3><p class="muted">用 <b>DeBox</b> 扫一扫，进群聊 OTC、域名、预言家；站长和机器人都在群里</p>' +
-      '<p class="grp-new">📢 <b>新群已开：Ailgns OTC2群</b>。以后加群都进这个群，已经在老群的朋友也请扫码加入。</p>' +
+      '<p class="grp-new">📢 <b>新群已开：Ailgns OTC2群</b>，老群的朋友也请扫码加入。</p>' +
       /* 站长 2026-11-26：「进群的时候要修改个人资料，把名字改成『志愿者+名字』再申请，否则申请不会被通过。所有进群提示都加一下」 */
       '<p class="grp-need">⚠️ <b>进群前先改资料</b>：在 DeBox 把自己的名字改成「<b>志愿者+名字</b>」（例如：志愿者+小张）再申请，否则申请不会通过。</p>' +
       '<img src="icons/otc-group2-qr.png?v=1" alt="Ailgns OTC2群二维码" width="240" height="240">' +
@@ -1159,7 +1159,7 @@
       Array.prototype.forEach.call(boxes, function (b) {
         b.innerHTML = '<p class="pst-h">📣 选一张我们的海报，发到你的 DeBox 朋友圈 👇</p><div class="pst-row">' + l.map(function (x, i) {
           return '<button type="button" class="pst-it" data-pi="' + i + '"><img loading="lazy" src="/api/posters?img=' + encodeURIComponent(x.id) + '" alt="' + esc(x.title || "宣传海报") + '"><span>' + esc(x.title || "海报 " + (i + 1)) + "</span></button>";
-        }).join("") + '</div><p class="pst-tip">点海报看大图 → 存到相册（电脑点「下载海报」）→ 打开 DeBox 朋友圈，发一条带这张海报的动态，配一句你中了什么 → 把发出去的那条截个图，回到这里上传</p>';
+        }).join("") + '</div><p class="pst-tip">点海报存到相册 → DeBox 朋友圈发一条带海报的动态 → 截图回到这里上传</p>';
         b.hidden = false;
         Array.prototype.forEach.call((b.parentNode || b).querySelectorAll(".pst-only"), function (s) { s.hidden = false; });
         Array.prototype.forEach.call(b.querySelectorAll("[data-pi]"), function (it) { it.onclick = function () { posterView(l[Number(it.getAttribute("data-pi"))]); }; });

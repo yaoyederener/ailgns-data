@@ -77,17 +77,17 @@
   }
   function hero(tag) {
     return '<section class="card lp-hero as-hero"><div class="lp-ht"><h2>🔁 aiswap 兑换池 <span class="lp-tag">' + tag + '</span></h2>' +
-      '<p>本站自己的「自动兑换池」，专门做<b>新币 / AiLGNS</b>：买卖发射台发出来的新币，<b>点一下马上成交</b>，不用等人接单。合约是 <b>PancakeSwap V2 原版，一行没改</b>，没有管理员，谁都动不了池子里的币。<b>AiLGNS 和 DAI 之间的买卖请去 <a href="#/otc">OTC 担保交易</a></b>（0 滑点、1%），这里不做。</p></div>' +
+      '<p>买卖发射台的<b>新币 / AiLGNS</b>，<b>点一下马上成交</b>。AiLGNS 和 DAI 的买卖请去 <a href="#/otc">OTC 担保交易</a>。</p></div>' +
       '<div class="lp-kpi"><div><small>每笔手续费</small><b>0.25%</b><span>0.17% 归放币的人 · 0.08% 归平台</span></div><div><small>新币报价</small><b>AiLGNS</b><span>换 DAI 去 OTC</span></div><div><small>你的币</small><b>自己管</b><span>只在你钱包和池子合约里</span></div></div></section>';
   }
   var RULES = '<section class="card lp-rules as-rules"><h2>📜 规则一页纸</h2><ol>' +
-    '<li><b>兑换</b>：随行就市、马上成交；大单会有滑点，页面先算好「最少到手」，低于它交易自动失败、钱原路不动。小额急用选这里，大额不急去 <a href="#/otc">OTC 担保交易</a>（0 滑点、1%）。</li>' +
-    '<li><b>手续费 0.25%</b>：0.17% 留在池子里归所有放币的人（LP），0.08% 归平台付服务器和开发。加 / 撤流动性不收费。</li>' +
-    '<li><b>新币一律用 AiLGNS 报价，aiswap 不做 AiLGNS / DAI</b>：新币池子都是「新币 / AiLGNS」。手里是 DAI？先去 <a href="#/otc">OTC 担保交易</a> 换成 AiLGNS 再来；卖掉新币拿到 AiLGNS，想变现也回 OTC 换成 DAI（0 滑点、1%）。</li>' +
-    '<li><b>做 LP 怎么赚</b>：你放 1,000 DAI + 等值 AiLGNS 占池子 10%，当天池子成交 5 万 DAI，LP 手续费 85 DAI 里你分 8.5。成交越多、份额越大赚越多。</li>' +
-    '<li><b>做 LP 会亏吗？会（无常损失）</b>：哪个币涨了，池子就自动卖掉它一部分换成另一个币。放进去时 1 AiLGNS = 1 DAI 各放 1,000；AiLGNS 涨到 4 DAI 时不放池子值 5,000，放了池子撤出来约 4,000，少赚的 1,000 就是无常损失。来回波动越大少赚越多，涨回去就没了。手续费能补一部分。<b>适合两个币都愿意长期拿、想吃手续费的人；觉得某个币要大涨就别放池子。</b></li>' +
-    '<li><b>不保本</b>：涨跌和无常损失自己承担，平台不参与盈亏、不做投资建议。新币谁都能发，平台不背书。</li>' +
-    '<li><b>你的币平台碰不到</b>：撤流动性随时、不用申请。一切链上可查：<a href="#/scan">账本</a>。</li></ol></section>';
+    '<li><b>兑换</b>：马上成交；大单有滑点，到手低于页面算的「最少到手」时交易自动失败、不扣钱。</li>' +
+    '<li><b>手续费 0.25%</b>：0.17% 归放币的人（LP），0.08% 归平台。加 / 撤流动性不收费。</li>' +
+    '<li><b>新币只用 AiLGNS 报价</b>：手里是 DAI，先去 <a href="#/otc">OTC 担保交易</a> 换成 AiLGNS。</li>' +
+    '<li><b>做 LP 怎么赚</b>：按你占池子的份额分手续费，成交越多赚越多。</li>' +
+    '<li><b>做 LP 会亏吗？会（无常损失）</b>：哪个币涨了，池子会自动卖掉它一部分；涨得越多，比不放池子少赚得越多。<b>觉得某个币要大涨就别放池子。</b></li>' +
+    '<li><b>不保本</b>：盈亏自己承担；新币谁都能发，平台不背书。</li>' +
+    '<li><b>你的币平台碰不到</b>：随时撤流动性，不用申请。</li></ol></section>';
   function render() {
     if (!cfg || !cfg.ready) return soon();
     A.app.innerHTML = hero("试运行") +
@@ -102,7 +102,6 @@
   function soon() {
     A.app.innerHTML = hero("测试网部署中") +
       '<section class="card as-soon"><h2>🧪 合约部署中</h2>' +
-      '<p>aiswap 用的是 PancakeSwap V2 原版合约（全球用了好几年、几千亿成交量验证过），我们一行不改地部署到 Anubis 链上，先彩排、再主网小额验收、验收通过才开放。</p>' +
       '<ol class="as-steps"><li class="done">✅ 方案、费率、报价币已定（2026-11-11）</li><li class="now">🧪 合约部署 + 小额验收中</li><li>⏳ 开放兑换 / 加撤流动性 / 池子列表</li><li>⏳ 发射台：持有 1 枚创世 .ailgns 域名才能发币</li></ol>' +
       '<p class="muted">开放时间会在收件箱和交流群通知。现在买卖 AiLGNS 请用 <a href="#/otc">OTC 担保交易</a>。</p></section>' + RULES;
   }
@@ -203,11 +202,11 @@
     var body = g("as-body"); if (!body) return;
     if (!tok(L.a)) L.a = pick(L.b); if (!tok(L.b)) L.b = pick(L.a);
     body.innerHTML = '<section class="card as-box"><div class="card-head"><h2>💧 加流动性</h2>' + connBtn("as-lc") + '</div>' +
-      '<p class="muted">两种币按池子现价各放一半，拿到「份额凭证」；别人每兑换一次你分 0.17% 里的一份；随时全部撤出。</p>' +
+      '<p class="muted">两种币按池子现价各放一半，按份额分手续费，随时撤出。</p>' +
       '<div class="as-row"><label>币 A<span class="muted" id="as-bal-a"></span></label><div class="as-in">' + tokSelect("as-ta", L.a, L.b) + '<input id="as-amta" inputmode="decimal" placeholder="0.0" value="' + esc(L.amtA) + '"></div></div>' +
       '<div class="as-row"><label>币 B<span class="muted" id="as-bal-b"></span></label><div class="as-in">' + tokSelect("as-tb", L.b, L.a) + '<input id="as-amtb" inputmode="decimal" placeholder="0.0" value="' + esc(L.amtB) + '"></div></div>' +
       '<div class="as-detail" id="as-ldetail"></div><p class="muted nm-st" id="as-lst"></p><button type="button" class="nm-go" id="as-lgo">加流动性</button>' +
-      '<p class="muted lp-note">⚠️ 做 LP 有「无常损失」：哪个币涨了池子会自动卖掉它一部分。适合两个币都愿意长期拿的人，不保本。规则见页面底部。</p></section>' +
+      '<p class="muted lp-note">⚠️ 做 LP 有「无常损失」，不保本。规则见页面底部。</p></section>' +
       '<section class="card"><div class="card-head"><h2>📒 我的份额</h2><span class="muted">撤出随时、不用申请</span></div><div id="as-mine"><p class="muted">连接钱包后显示你在每个池子里的份额</p></div></section>';
     bindConn("as-lc");
     onTokChange(g("as-ta"), function (v) { L.a = v; if (L.b === v) L.b = ""; L.amtA = L.amtB = ""; renderLiq(); });
@@ -336,9 +335,9 @@
     var stp = function (k, title, body) { return '<li class="' + (now > k ? "done" : now === k ? "now" : "") + '"><i>第 ' + k + " 步</i><b>" + title + "</b><em>" + (now > k ? "✅ 已完成" : now === k ? "👉 现在做这一步" : "⏳ 还没做") + "</em><span>" + body + "</span></li>"; };
     A.app.innerHTML =
       '<section class="card lp-hero as-hero lch-hero"><div class="lp-ht"><h2>🚀 一键发币 <span class="lp-tag">试运行</span></h2>' +
-      "<p>有自己社群的团队长，几分钟就能发一个自己的币，直接在 aiswap 开卖。币是<b>标准代币</b>：总量固定、不能增发、没有管理员、没有交易税，发出去以后谁也改不了。</p></div>" +
+      "<p>几分钟发一个自己的币，直接在 aiswap 开卖。<b>标准代币</b>：总量固定、不能增发、没有管理员、没有交易税。</p></div>" +
       '<div class="lp-kpi"><div><small>要持有</small><b>' + R.needGenesis + " 枚创世域名</b><span>在发币的钱包里</span></div><div><small>发币费</small><b>" + R.feeAil + " 枚 AiLGNS</b><span>上榜前交</span></div><div><small>首笔流动性</small><b>大于 " + R.minLiqAil + " 枚 AiLGNS</b><span>放进去就销毁</span></div></div></section>" +
-      '<section class="card lch-warn"><b>⚠️ 发币前请看清楚</b><ul><li>平台只提供工具，<b>不为任何币背书</b>，不保证任何币的价格。</li><li>放进池子的流动性会<b>当场销毁</b>，包括你自己在内，谁也撤不回来。</li><li>你自己留了多少币，会在币的页面上<b>公开显示</b>，买的人都看得见。</li><li>不要向别人承诺收益；发币、卖币是否合规由发币人自己负责。</li></ul></section>' +
+      '<section class="card lch-warn"><b>⚠️ 发币前请看清楚</b><ul><li>平台只提供工具，<b>不为任何币背书</b>，不保证任何币的价格。</li><li>放进池子的流动性会<b>当场销毁</b>，包括你自己在内，谁也撤不回来。</li><li>你自己留了多少币会<b>公开显示</b>。</li><li>不要向别人承诺收益；是否合规由发币人自己负责。</li></ul></section>' +
       '<section class="card as-box lch-form"><div class="card-head"><h2>① 填资料</h2>' + connBtn("lch-conn") + "</div>" +
       (account ? '<p class="lch-gen ' + (gen > 0 ? "ok" : gen === 0 ? "bad" : "") + '">' + (gen > 0 ? "✅ 这个钱包里有 " + gen + " 枚创世域名，可以发币" : gen === 0 ? '❌ 这个钱包里没有创世域名，不能发币。<a href="#/names">去域名市场买一个 →</a>' : "创世域名持有情况暂时查不到，登记上榜时会再核对") + "</p>" : '<p class="lch-gen">先连接钱包，看看有没有发币资格</p>') +
       '<div class="as-row"><label>币的名字 <span>最多 24 个字</span></label><input id="lch-name" maxlength="24" placeholder="例如：团队长的币" value="' + esc(lch.name || "") + '"' + (locked ? " disabled" : "") + "></div>" +
@@ -348,18 +347,18 @@
       '<div class="as-row"><label>放多少进池子 <span>剩下的留在你钱包</span></label><div class="seg lch-pct">' + [100, 80, 50].map(function (x) { return '<button type="button" data-pct="' + x + '"' + (pct === x ? ' class="on"' : "") + (lch.liqTx ? " disabled" : "") + ">" + x + "%</button>"; }).join("") + "</div></div>" +
       '<div class="as-row"><label>配多少 AiLGNS <span>必须大于 ' + R.minLiqAil + " 枚</span></label><input id=\"lch-qa\" inputmode=\"decimal\" placeholder=\"例如：1.5\" value=\"" + esc(lch.q || "") + '"' + (lch.liqTx ? " disabled" : "") + "></div>" +
       '<div class="lch-sum" id="lch-sum"></div></section>' +
-      '<section class="card lch-steps"><h2>② 照着做，一共 5 步</h2><p class="muted">每一步钱包会弹出来让你确认一次。做到哪一步会记在这台手机上，中途断了再点按钮接着做，不会重复扣钱。</p><ol>' +
-      stp(1, "发币", "在你自己的钱包里创建这个币，全部代币先到你钱包。只花一点 Gas。" + (lch.token ? '<br><span class="mono" data-addrguard-skip>' + esc(lch.token) + '</span> <a href="#/scan/' + esc(lch.token) + '">看账本</a>' : "")) +
+      '<section class="card lch-steps"><h2>② 照着做，一共 5 步</h2><p class="muted">每一步在钱包里确认一次；中途断了再点按钮接着做，不会重复扣钱。</p><ol>' +
+      stp(1, "发币", "创建这个币，全部代币先到你钱包。只花一点 Gas。" + (lch.token ? '<br><span class="mono" data-addrguard-skip>' + esc(lch.token) + '</span> <a href="#/scan/' + esc(lch.token) + '">看账本</a>' : "")) +
       stp(2, "授权", "允许兑换合约把新币和 AiLGNS 放进池子。确认 2 次，不扣钱。") +
-      stp(3, "建池子，加流动性并销毁", "新币和 AiLGNS 一起放进池子，流动性凭证直接进黑洞，谁也撤不走。") +
+      stp(3, "建池子，加流动性并销毁", "新币和 AiLGNS 放进池子，流动性凭证进黑洞，谁也撤不走。") +
       stp(4, "交发币费", "从你钱包转 " + R.feeAil + " 枚 AiLGNS 到平台收款钱包。") +
-      stp(5, "登记上榜", "网站核对链上记录，通过后你的币出现在下面的榜单和 aiswap 里。不花钱。") + "</ol>" +
+      stp(5, "登记上榜", "核对通过后，你的币出现在榜单和 aiswap 里。不花钱。") + "</ol>" +
       (lch.done ? '<p class="lch-ok">🎉 你的币已经上榜。</p><div class="lch-btns"><button type="button" class="nm-go" id="lch-trade">去 aiswap 看我的币</button><button type="button" class="ghost" id="lch-new">再发一个</button></div>'
         : !open ? '<p class="lch-soon">🧪 标准代币合约还在核对中，发币暂时没开放。开放时间会在收件箱和交流群通知。</p>'
         : '<button type="button" class="nm-go lch-go" id="lch-go">' + (now === 1 ? "🚀 开始发币" : "👉 接着做第 " + now + " 步") + "</button>" + (locked ? "" : "")) +
       '<p class="muted nm-st" id="lch-st"></p>' +
       (locked && !lch.done ? '<p class="muted lch-reset"><a href="#/aiswap" id="lch-reset">放弃这一个，重新填（已经发出去的币和交易不受影响，花掉的 Gas 不退）</a></p>' : "") + "</section>" +
-      '<section class="card lch-list"><h2>🪙 已经发的币</h2><p class="muted">平台只提供工具，不为任何币背书。新币风险极高，价格可能归零，买之前先看「发币人持仓」。</p><div id="lch-list"></div></section>';
+      '<section class="card lch-list"><h2>🪙 已经发的币</h2><p class="muted">平台不为任何币背书。新币可能归零，买之前先看「发币人持仓」。</p><div id="lch-list"></div></section>';
     bindConn("lch-conn");
     var save = function () { ["name", "sym"].forEach(function (k) { var e = g("lch-" + k); if (e && !e.disabled) lch[k] = e.value.trim(); }); var su = g("lch-sup"); if (su && !su.disabled) lch.supply = lchNum(su.value); var qa = g("lch-qa"); if (qa && !qa.disabled) lch.q = qa.value.trim(); lchSave(); lchSum(); };
     ["lch-name", "lch-sym", "lch-sup", "lch-qa"].forEach(function (id) { var e = g(id); if (e) e.oninput = save; });

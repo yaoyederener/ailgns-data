@@ -181,12 +181,12 @@
     var prefill = ""; try { prefill = sessionStorage.getItem("fb:prefill") || ""; sessionStorage.removeItem("fb:prefill"); } catch (e) {} // 错误弹窗「报给客服」带过来的内容
     A.app.innerHTML = '<section class="card fb"><div class="card-head"><h2>📮 问题反馈</h2><span class="muted">提交后生成工单，客服挨个处理</span></div>' +
       '<p class="fb-lead">遇到问题？按下面 3 步填好，<b>一次说清楚</b>，处理最快 👇</p>' +
-      '<div class="fb-slow">⏳ <b>回复会比较慢，请耐心等。</b>技术人员正忙着研究产品策略、极致优化体验，每一个客户的问题都要逐个优化、不断调试，没办法及时处理工单。你的钱在合约里不会因为等待受影响；提交后进度在下面「我的反馈进度」里看。</div>' +
+      '<div class="fb-slow">⏳ <b>回复会比较慢，请耐心等。</b>你的钱在合约里不会因为等待受影响；进度在下面「我的反馈进度」里看。</div>' +
       '<label class="fb-l"><b>① 你的钱包地址</b><small>出问题的那个钱包（0x 开头）</small></label>' +
       '<div class="fb-row"><input id="fb-a" placeholder="0x…" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" class="ghost" id="fb-pa">📋 粘贴</button></div>' +
       /* 站长 2026-12-01 选方案 B：截图和录屏合成一个框——「选截图」照旧（还是只收图片的那个选择器，手机上直接进相册），旁边加「🎬 选录屏」；
          截图缩略图和录屏放在同一排。没选东西时那一排不占地方（以前缩略图那一格借用了「我的反馈进度」卡片的样式，空着也显示一条白框） */
-      '<label class="fb-l"><b>② 截图 / 录屏</b><small>截图最多 4 张：交易记录、报错提示、钱包页面；闪退、卡住、点了没反应这类问题，再加 1 段录屏最说得清（100MB 以内，用手机自带的「录屏」最省流量）</small></label>' +
+      '<label class="fb-l"><b>② 截图 / 录屏</b><small>截图最多 4 张：交易记录、报错提示、钱包页面；闪退、卡住这类问题再加 1 段录屏（100MB 以内）</small></label>' +
       '<div class="fb-zone" id="fb-zone">' +
         '<div class="fb-picks"><label class="fb-pick up-lb" id="fb-pick"><input type="file" id="fb-f" class="up-ov" accept="image/*"><span>🖼️ 选截图</span></label><label class="fb-pick fb-vpk up-lb" id="fb-vpick"><input type="file" id="fb-v" class="up-ov" accept="video/*"><span id="fb-vtxt">🎬 选录屏</span></label></div>' +
         '<div class="up-alt"><label class="up-alt-btn"><input type="file" id="fb-any" class="up-ov"><span>点不动？用备用相册/文件通道（图/视频通用）</span></label></div>' +
@@ -198,7 +198,7 @@
       '<textarea id="fb-x" rows="5" maxlength="2000" placeholder="例如：今天下午 3 点在借贷页面借款，钱包扣了 1 个 AiLGNS，但我的借贷里查不到订单"></textarea>' +
       '<div class="fb-urg" id="fb-urg" hidden></div>' + // 🚨 加急：只有站长 / 产品优化员的设备才显示（urgCheck）
       '<button type="button" class="nm-go fb-go" id="fb-go">✅ 提交反馈</button><p class="fb-st" id="fb-st"></p>' +
-      '<div class="fb-dbx"><p>🔔 <b>客服回复第一时间通知你</b>：关注 DeBox 机器人并发送你的钱包地址，工单处理好了机器人会<b>私信</b>你，不用一直刷页面。</p><div id="dbx-slot"></div></div>' +
+      '<div class="fb-dbx"><p>🔔 <b>客服回复第一时间通知你</b>：关注 DeBox 机器人并发送你的钱包地址，工单处理好了机器人会<b>私信</b>你。</p><div id="dbx-slot"></div></div>' +
       '<p class="muted fb-safe">🔒 我们<b>绝不会</b>向你要私钥、助记词或密码；任何人找你要，都是骗子。</p></section>' +
       '<section class="card"><div class="card-head"><h2>🧾 我的反馈进度</h2><span class="muted">按钱包地址查</span></div>' + findForm("fb-mf", "输入你的工单号，如 402", "在我的工单里按工单号找", true) + '<div id="fb-mmsg"></div><div id="fb-mfound"></div><div id="fb-mine"><p class="muted">填好钱包地址后，这里显示你提交过的反馈和客服回复</p></div></section>';
     var mf = document.getElementById("fb-mf"); if (mf) mf.onsubmit = function (e) { e.preventDefault(); mineFind(); };
@@ -318,7 +318,7 @@
       if (nosigOk && !confirm(NOSIG_ASK)) return;
       go.disabled = true; say("提交中…");
       var uc = document.getElementById("fb-urgc"), urg = !!(uc && uc.checked && !document.getElementById("fb-urg").hidden), sg = fbSig(a) || (urg ? fbSig() : null); // 这台设备签过名的正是这个地址：一律带上签名，后台据此认「本人提交的」（站长 / 产品优化员的地址没签名的不算，见后台 nosig）
-      var okMsg = function (id, extra) { return "✅ 提交成功！工单号 #" + id + (j0.urg ? "（🚨 已加急，排在后台最上面）" : "") + (extra || "") + "。回复会比较慢，请耐心等：技术人员正忙着优化每一个客户的问题。进度在下面「我的反馈进度」里看"; }, j0 = {};
+      var okMsg = function (id, extra) { return "✅ 提交成功！工单号 #" + id + (j0.urg ? "（🚨 已加急，排在后台最上面）" : "") + (extra || "") + "。回复会比较慢，请耐心等。进度在下面「我的反馈进度」里看"; }, j0 = {};
       var body = { a: a, txt: x || (vid ? "（见视频）" : ""), imgs: imgs, v: vid ? 1 : 0 };
       if (urg) body.urg = 1;
       if (sg) { body.pa = sg.a; body.pts = sg.ts; body.psig = sg.sig; }

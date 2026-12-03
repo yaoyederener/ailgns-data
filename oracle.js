@@ -254,7 +254,7 @@
         '<div class="or-pz p4"><small><u class="or-rk">周榜 · 30%</u>💰 贡献王</small>' + tile(0.3) + "</div>" : '<div class="or-pz p3"><small><u class="or-rk">一等奖 · 85%</u>🔮 神算子</small>' + tile(0.85) + "</div>") +
         '<div class="or-pz p1"><small><u class="or-rk">三等奖 · 10%</u>👁 天眼通</small>' + tile(0.1) + "</div>" +
         '<div class="or-pz p2"><small><u class="or-rk">四等奖 · 5%</u>🌿 地灵通</small>' + tile(0.05) + "</div>" +
-      "</div>" + (dly ? '<p class="or-chg">📣 <b>' + dayCn(dly.from) + '起改规则</b>：贡献王已取消（本周不再结算，奖池里的钱全部留给大奖）；改成<b>每晚离揭晓价最近的 ' + dly.top + ' 个人各 ' + dly.prize + ' DAI</b>（天眼通、地灵通并进来），天天有人拿。</p>' : "")) +
+      "</div>" + (dly ? '<p class="or-chg">🎯 <b>每晚离揭晓价最近的 ' + dly.top + ' 个人各 ' + dly.prize + ' DAI</b>，天天有人拿。</p>' : "")) +
       "</div></section>";
     // 正在揭晓 / 刚开完
     if (inWin || (res && now - res.at < 20 * 3600e3)) html += drawCard(d);
@@ -273,7 +273,7 @@
     html += rules();
     // 🔔 最下面：关注 DeBox 机器人，揭晓结果、获奖私信、每天揭晓提醒
     html += '<section class="card or-dbx"><div class="card-head"><h2>🔔 揭晓通知 · DeBox</h2><span class="muted">免费 · 不错过每一期</span></div>' +
-      '<p>扫码关注 DeBox 机器人，<b>每晚揭晓结果</b>、<b>获奖通知</b>、<b>每天揭晓提醒</b>第一时间推送给你。绑定钱包地址后，获奖了机器人还会单独私信你。</p><div id="dbx-slot"></div></section>';
+      '<p>扫码关注 DeBox 机器人，<b>揭晓结果</b>和<b>获奖通知</b>第一时间推送给你。</p><div id="dbx-slot"></div></section>';
     o.innerHTML = html; fixHint();
     if (upGo) { var upT = o.querySelector(".or-up-note, .or-say"); if (upT) { upGo = false; setTimeout(function () { upT.scrollIntoView({ block: "start" }); }, 80); } } // 🔗 上传链接打开的：领奖卡在 5000 多像素下面，直接滚过去（不用平滑滚动：有的钱包浏览器滚不到位）
     if (A.otcKit && A.otcKit.deboxCard) A.otcKit.deboxCard(rid, { title: "关注机器人，揭晓结果 + 获奖通知 + 每日提醒", on: "揭晓结果、获奖私信、每天揭晓提醒都会推送到你的 DeBox" });
@@ -346,7 +346,7 @@
     return '<div class="or-funds"><span>💵 DAI <b>' + f.dai.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 2 }) + "</b></span>" +
       "<span>🪙 AiLGNS <b>" + f.ail.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 4 }) + "</b> <small>≈ " + ailV.toFixed(2) + " DAI</small></span>" +
       '<span class="or-tot">已到位 <b>' + tot.toLocaleString("en-US", { useGrouping: false, maximumFractionDigits: 2 }) + " DAI</b></span>" +
-      '<small class="or-fnote">奖池数字就是奖池钱包里的实际余额（AiLGNS 按现价折算），有多少发多少，获奖自动发到你的钱包；奖池的钱由团队注入，每一笔在链上都查得到。</small></div>';
+      '<small class="or-fnote">奖池数字是奖池钱包的实际余额，有多少发多少。</small></div>';
   }
   // 注册了域名却没设主名字的客户：直接告诉他名字在、差一步，一键跳到名字页去设（最常见的「不能参加」原因）
   function fixHint() {
@@ -457,7 +457,7 @@
         "<small>领奖一共三步，三步都做完才发奖。只烧名字、不在群里说一声、不在 DeBox 朋友圈发我们的海报并上传截图，领不到奖。</small>" + bar +
         (cur === 2 && !lk ? '<p class="or-stp-warn">⚠️ 你已经烧了名字，但还没上传截图 / 视频，奖还发不了。请做下面的第二步。</p>' : "") +
         stp(1, "销毁名字", burnOk, b1) + stp(2, "群里说一声 + 朋友圈发海报", said, b2) + stp(3, "等机器人发奖", false, b3) +
-        '<p class="or-stp-why">为什么要这样做：群里说一声，让大家看得见中奖的是真人、防作弊；朋友圈发海报，帮 AiLGNS OTC 让更多人知道。</p></div>';
+        '</div>';
     }).join("");
   }
   function meBox(d) {
@@ -547,7 +547,7 @@
     return '<p>你好，<b>' + esc(me.name || A.short(account)) + "</b>" + (me.gno ? ' <i class="or-gb">🌟 创世 #' + me.gno + "</i>" : me.vol >= me.need ? ' <i class="or-gb">💎 OTC 成交 ' + Number(me.vol).toLocaleString("en-US", { useGrouping: false }) + " DAI</i>" : "") + "！本轮你有 <b>" + me.n + "</b> 次预测机会（" + esc(me.tier) + (me.name ? "域名 " : " ") + me.base + " 次" + (me.bonus ? " + 今天 OTC 成交满 50 DAI 加 1 次" : "") + "），已用 <b>" + me.used + "</b> 次。</p>" + qLine +
       (me.ps.length ? '<p class="or-mine">我的预测：' + me.ps.map(function (p) { return "<b>" + p + "</b>"; }).join("、") + "</p>" + (me.chain ? '<p class="or-chain on">🔗 ' + A.timeBJ(me.chain.at) + ' 已写进链上存证 · <a href="#/scan/' + me.chain.tx + '">在账本里看 ›</a></p>' : '<p class="or-chain"><button type="button" class="nm-sw" id="or-chain">🔗 把这些预测补写到链上（约 0.001 DAI）</button></p>') : "") +
       decNote() + (rest > 0 ? '<div class="or-in"><input id="or-p" inputmode="decimal" placeholder="填 1 个价格，例如 ' + (RD === 4 ? "831.4625" : "831.462") + '" autocomplete="off"><button type="button" class="nm-go" id="or-go">🔗 上链预测</button></div>' +
-        '<p class="muted">还能预测 ' + rest + ' 次；有几次就填几个价格，用空格或逗号隔开。预测直接写进链上（给自己发一笔 0 元转账，Gas 约 0.001 DAI），<b>本站不收任何费用</b>，谁都能查、改不了。<a href="#" id="or-sig">钱包没 DAI 付 Gas？用签名方式</a></p>' :
+        '<p class="muted">还能预测 ' + rest + ' 次，多个价格用空格或逗号隔开。预测写进链上（0 元转账，Gas 约 0.001 DAI），<b>本站不收费</b>。<a href="#" id="or-sig">钱包没 DAI 付 Gas？用签名方式</a></p>' :
         (qOut ? '<p class="nm-bad">预测次数用完了。<a href="' + REG + '">从这里再注册 1 个域名（5 DAI）= 再得 ' + PER + ' 次 →</a><br><small>批量注册（极速票）的域名不给预测次数。</small></p>' : '<p class="muted">本轮次数已用完' + (me.bonus ? "" : "；今天在 OTC 成交一笔满 50 DAI，可以再加 1 次") + "。</p>")) +
       (me.ps.length ? '<button type="button" class="nm-sw" id="or-poster">📸 生成晒单海报</button>' : "") +
       '<p class="muted or-st" id="or-st"></p><div id="or-img"></div>';
@@ -575,14 +575,14 @@
     drRows = []; list.forEach(function (g) { (g.ps || []).forEach(function (p) { drRows.push({ name: g.name, p: p, m: Math.round(Number(p) * DS) }); }); });
     drDaily = !!(d.daily && dr.day >= d.daily.from); drKings = drDaily ? [] : (d.kings && d.kings.top) || []; drPot = (dr.allot || 0) + ((d.pool && d.pool.pool) || 0);
     return '<section class="card or-draw"><div class="card-head"><h2>🎲 ' + dayCn(dr.day) + ' 正在揭晓</h2><span class="muted">晚上 9:00–10:00 随机一刻 · 10:05 前公布</span></div>' +
-      "<p>本轮已锁定，共 <b>" + list.length + "</b> 人参与。揭晓价 = 9–10 点之间随机一刻的链上价格，由 10 点整那个区块的哈希决定，谁都没法提前知道。</p>" +
+      "<p>本轮已锁定，共 <b>" + list.length + "</b> 人参与。晚上 9–10 点随机一刻揭晓。</p>" +
       '<div class="or-sim" id="or-sim"><p class="muted">按当前价格模拟中…</p></div>' +
       (list.length ? proofBar(dr) + allGuess(list, 0, dr) : "") + "</section>";
   }
   // 🔗 链上存证说明条 + 弹窗
   function proofBar(dr) {
     var an = dr.anchor;
-    return '<div class="or-proof' + (an ? " on" : "") + '"><span class="or-pf-i">🔗</span><div><b>' + (an ? "本期全部预测已写入链上，任何人可查、不可篡改" : "封卷后本期全部预测将打包写入链上，不可篡改") + "</b><small>" + (an ? "交易 " + an.tx.slice(0, 10) + "… · 指纹 " + an.hash.slice(0, 12) + "… · " + an.n + " 人 " + an.guesses + " 个预测" : "每个预测都有钱包签名；下午 3 点封卷后奖池钱包发一笔 0 元交易，把全部预测的 SHA-256 指纹永久记在链上") + '</small></div><button type="button" class="ghost or-pf-btn" data-day="' + dr.day + '">' + (an ? "查看 / 验证" : "怎么验证") + "</button></div>";
+    return '<div class="or-proof' + (an ? " on" : "") + '"><span class="or-pf-i">🔗</span><div><b>' + (an ? "本期全部预测已写入链上，任何人可查、不可篡改" : "封卷后本期全部预测将打包写入链上，不可篡改") + "</b><small>" + (an ? "交易 " + an.tx.slice(0, 10) + "… · 指纹 " + an.hash.slice(0, 12) + "… · " + an.n + " 人 " + an.guesses + " 个预测" : "下午 3 点封卷后，全部预测的指纹写入链上") + '</small></div><button type="button" class="ghost or-pf-btn" data-day="' + dr.day + '">' + (an ? "查看 / 验证" : "怎么验证") + "</button></div>";
   }
   function proofModal(day) {
     var box = document.createElement("div"); box.className = "modal"; box.innerHTML = '<div class="modal-box"><div class="card-head"><h2>🔗 预测上链存证</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div><p class="muted">读取中…</p></div>';
@@ -657,7 +657,7 @@
       '<p>每晚揭晓后，<b>离揭晓价最近的 ' + y.top + " 个人各拿 " + y.prize + " DAI</b>（发 AiLGNS），不用等有人猜中大奖，天天发。</p>" +
       (low ? '<p class="muted">奖池里现在不够 ' + (y.prize * y.top) + " DAI，三个人平分奖池里的钱，每人 " + dai(y.each) + "。</p>" : "") +
       (me && me.dcool ? '<p class="or-chg">⏳ 你最近中过每日奖，冷却到 <b>' + dayCn(me.dcool) + "</b>。这几天照样能猜，完全猜中的大奖照拿。</p>" : "") +
-      '<ul class="or-dl"><li>💰 钱从<b>奖池钱包</b>里出；奖池不够时，三个人平分奖池里的钱。发完剩下的才是大奖。</li><li>🔥 领奖先在 3 天内销毁 1 枚创世名，过期算放弃。</li><li>⏳ 中一次休息 ' + y.cool + " 天（只停每日奖），名额顺延给下一位。</li><li>🙅 一个名字、一个钱包每晚只占一个名额；一样近，先提交的得。</li></ul></section>";
+      '<ul class="or-dl"><li>💰 奖池不够时，三个人平分奖池里的钱。</li><li>🔥 领奖先在 3 天内销毁 1 枚创世名，过期算放弃。</li><li>⏳ 中一次休息 ' + y.cool + " 天（只停每日奖），名额顺延给下一位。</li><li>🙅 一个名字、一个钱包每晚只占一个名额；一样近，先提交的得。</li></ul></section>";
   }
   function kingsCard(d, potV) {
     var k = d.kings; if (!k) return "";
@@ -674,7 +674,7 @@
     (d.players || []).forEach(function (g) { (g.ps || []).forEach(function (p) { liveRows.push({ name: g.name, p: p, m: Math.round(Number(p) * RS) }); }); });
     if (!liveRows.length) return "";
     return '<section class="card or-live"><div class="card-head"><h2>📈 ' + dayCn(d.round) + ' 实时排行</h2><span class="muted" id="or-lcnt">' + (d.players || []).length + " 人 · " + liveRows.length + ' 个预测</span></div>' +
-      '<p class="muted">按离<b>当前链上价</b>最近排序，价格每 8 秒刷新、名单每 30 秒刷新（别人新交的预测最多 1 分钟内上榜）；最终以当晚 9–10 点随机一刻的价格揭晓。</p><div id="or-live"></div></section>';
+      '<p class="muted">按离<b>当前链上价</b>最近排序；最终以当晚 9–10 点随机一刻的价格揭晓。</p><div id="or-live"></div></section>';
   }
   // 奖池数字滚动增加：从上次看到的数（第一次从 0）滚到现在的数
   var cntSeen = {};
@@ -746,22 +746,19 @@
   }
   function rules() {
     return '<details class="card or-rules"><summary>📜 玩法规则（点开看）</summary><ol>' +
-      "<li><b>谁能玩</b>：都要先设一个 .ailgns 主名字。<b>📣 2026 年 11 月 30 日起改规则</b>：① 从本页（每日预言家入口）自己注册域名——每注册 1 个可以预测 5 次，用完再注册 1 个又有 5 次（买来的、别人转来的不算）；② 钱包里至少持有 1 枚 🌟 创世域名的，永久参加，不消耗次数；③ 11 月 30 日改规则前已经自己注册、现在还持有满 5 枚普通域名的老玩家，同样永久参加。「OTC 累计成交满 5 万 DAI」不再单独算资格。11 月 30 日这一轮在改规则前已经提交的预测照常有效。<b>📣 12 月 3 日起再改一条</b>：只有从本页（每日预言家入口）注册的域名才给预测次数，这样注册的注册费 95% 进每日奖池；批量注册（极速票）、域名页注册、用 LGNS 付的不再给次数。这之前注册的照旧算，已经得到的次数不收回。</li>" +
-      "<li><b>猜什么</b>：猜揭晓价。<b>📣 11 月 15 日那一轮起精确到小数点后 4 位</b>，例如 827.3546（11 月 14 日那一轮和以前是 3 位）。原因：猜的人多了，11 月 13 日、14 日连续两晚 3 位小数被猜中，大奖池攒不起来；改 4 位难 10 倍，奖池才能滚大。11 月 15 日这一轮在改之前已经提交的 3 位预测照常有效，按末位补 0 计入（例如 854.686 算 854.6860）。以后人数再涨还会升到 5 位，升档都会提前在这里公告。</li>" +
-      "<li><b>「每个域名 5 次」怎么算</b>：按这个钱包从本页（每日预言家入口）自己注册的域名个数 × 5（12 月 3 日改规则前注册的，不管从哪个入口注册都算），每提交 1 个预测价格用掉 1 次；每轮能填几个价格照旧按主名字的档位算。注册以后把名字卖掉、转走，已经得到的次数不收回；买来的名字不带次数。预测页会显示你还剩几次。中奖领奖的规则不变。</li>" +
-      "<li><b>几次机会</b>：按主名字档位：普通 1 次、中文 2 字 2 次、英文 4 位 3 次、英文 3 位 5 次；当天在 OTC 成交一笔满 50 DAI 再加 1 次。一个名字每轮只能用一次。</li>" +
-      "<li><b>防刷规则</b>：一个钱包每轮<b>只认一个名字</b>，换主名字不会多出次数；名字必须在<b>本轮开放前</b>（上一期封卷前）就在你钱包里，转进来、买来的要等下一轮，<b>刚注册的马上能玩</b>；单钱包每轮<b>最多 5 次</b>。</li>" +
-      "<li><b>随时能猜</b>：<b>下午 3 点封卷</b>（11 月 12 日起；11 月 10–11 日是早上 9 点）。下午 3 点前提交的参加当晚揭晓；下午 3 点到晚上 9 点是锁定期（6 小时），这段时间提交的算第二天。</li>" +
-      "<li><b>怎么揭晓</b>：晚上 9:00–10:00 之间随机一刻的链上价格就是揭晓价；是哪一刻由 10 点整那个区块的哈希决定，谁都没法提前知道。10:05 前公布。</li>" +
-      "<li><b>奖金</b>：奖池的钱由<b>团队注入</b>（2026-11-15 起不再按域名收入自动划转），进了奖池的 DAI 会买成 AiLGNS；页面大字显示的就是奖池钱包的实际余额，有多少发多少。🔮 <b>神算子</b>（价格每一位都猜中）平分大奖池；没人猜中，大奖池继续滚大。</li>" +
-      "<li><b>🎯 每日前三</b>（2026-11-16 起）：每晚揭晓后，除神算子外<b>离揭晓价最近的 3 个人各拿 20 DAI</b>（发 AiLGNS），天天发。钱从<b>奖池钱包</b>里出，奖池不够 60 DAI 就三人平分奖池里的钱；发完剩下的才是大奖。一个名字、一个钱包每晚只占一个名额，一样近先提交的得。中一次休息 7 天（只停每日奖，照样能猜大奖），名额顺延。原来的天眼通、地灵通并进每日前三。</li>" +
-      "<li><b>💰 贡献王（已取消）</b>：原定 2026-11-15 发最后一期，现已取消，本周不再结算；奖池里的钱全部留给大奖。11-15 这一期有人猜中大奖的话，天眼通 10%、地灵通 5% 照老规则发，其余归神算子。</li>" +
-      "<li><b>奖池怎么折算</b>：预言机来自本站 OTC 市场，按 24 小时内真实成交最高价折算（只算单笔 ≥ 10 DAI 的成交，且不超过 DEX 现价 +50%，防小单刷价）。</li>" +
-      "<li><b>领奖要先烧名字</b>（2026-11-09 起）：每日前三、天眼通、地灵通、贡献王中奖后 3 天内到「🔥 创世域名销毁进行中」页（域名页注册卡下方）销毁 1 枚创世 .ailgns 名，烧自己的或去市场买一枚都行，一枚只抵一次。<b>神算子大奖</b>（2026-11-10 起）要<b>注册并销毁价值 ≥ 奖金 30% 的 .ailgns 名字</b>（按 5 DAI/个向上取整，页面有一键工具一次搞定）。<b>2026 年 12 月 2 日那一期起，只认开奖之后、用中奖钱包新注册的名字</b>；以前注册的、别人转来的名字烧了不算，请不要烧。机器人核对链上记录后才发奖，3 天不烧够视为放弃，奖金留在奖池；烧过的名字永久不算创世。</li>" +
-      "<li><b>📣 领奖要到社区宣告</b>（2026-11-13 那一期起，所有奖项）：名字烧够以后，中奖的人还要<b>到 DeBox 的 AiLGNS 群里说一声自己中奖了</b>，<b>再把我们的宣传海报发到自己的 DeBox 朋友圈</b>，把这条朋友圈截个图（或录一小段视频），在本页最上面上传（不用签名、不花钱）。团队看过后机器人才发奖。目的：让社区看得见中奖的是真人，防作弊、防质疑；也让更多人知道本站。不宣告、不发海报就不发，奖金留在奖池钱包里。</li>" +
-      "<li><b>奖金只发 AiLGNS</b>：奖池钱包（页面有地址，链上可查）里的 DAI 累计满 100 就自动在本站 OTC 买成 AiLGNS；揭晓时按 OTC 预言机价把各奖项折成 AiLGNS 数量，从奖池钱包直接转给获奖人，不发 DAI。</li>" +
-      "<li><b>大奖每个名字、每个钱包只能中一次</b>：拿到神算子（以及老规则下的天眼通、地灵通）后，这个名字和这个钱包都不能再参加了；想继续玩，用新钱包买一个新的 🌟 创世 .ailgns 域名设为主名字。<b>每日前三不拉黑</b>，只休息 7 天。</li>" +
-      "<li><b>公开透明</b>：揭晓区块、时间、价格全部公开，可以在 anubisscan 上核对。站长钱包不参加。</li>" +
+      "<li><b>谁能玩</b>：先设一个 .ailgns 主名字，再满足一条：① 从本页注册域名，每注册 1 个可以预测 5 次（买来的、转来的、批量注册、域名页注册、用 LGNS 付的都不给次数；12 月 3 日前注册的照旧算）；② 持有至少 1 枚 🌟 创世域名，永久参加、不消耗次数；③ 11 月 30 日前已自己注册并持有满 5 枚普通域名的老玩家，永久参加。</li>" +
+      "<li><b>猜什么</b>：猜揭晓价，精确到小数点后 4 位，例如 827.3546。每提交 1 个价格用掉 1 次；名字卖掉、转走，已得到的次数不收回。</li>" +
+      "<li><b>每轮几次</b>：按主名字档位：普通 1 次、中文 2 字 2 次、英文 4 位 3 次、英文 3 位 5 次；当天在 OTC 成交一笔满 50 DAI 再加 1 次。单钱包每轮最多 5 次。</li>" +
+      "<li><b>防刷</b>：一个钱包每轮<b>只认一个名字</b>，一个名字每轮只能用一次；名字必须在<b>本轮开放前</b>就在你钱包里（买来、转来的等下一轮，<b>刚注册的马上能玩</b>）。</li>" +
+      "<li><b>封卷</b>：<b>下午 3 点封卷</b>。之前提交的参加当晚揭晓，之后提交的算第二天。</li>" +
+      "<li><b>怎么揭晓</b>：晚上 9:00–10:00 之间随机一刻的链上价格就是揭晓价，是哪一刻由 10 点整那个区块的哈希决定。10:05 前公布。</li>" +
+      "<li><b>大奖</b>：🔮 <b>神算子</b>（价格每一位都猜中）平分大奖池；没人猜中，大奖池继续滚大。奖池由<b>团队注入</b>，页面显示的是奖池钱包的实际余额。</li>" +
+      "<li><b>🎯 每日前三</b>：除神算子外<b>离揭晓价最近的 3 个人各拿 20 DAI</b>；奖池不够 60 DAI 就三人平分。一个钱包每晚只占一个名额，一样近先提交的得。中一次休息 7 天（只停每日奖，照样能猜大奖）。</li>" +
+      "<li><b>奖金只发 AiLGNS</b>：按本站 OTC 24 小时内成交最高价折算，从奖池钱包直接转给获奖人。</li>" +
+      "<li><b>领奖要先烧名字</b>：每日前三 3 天内销毁 1 枚创世 .ailgns 名（自己的或去市场买一枚都行，一枚只抵一次）。<b>神算子大奖</b>要<b>注册并销毁价值 ≥ 奖金 30% 的 .ailgns 名字</b>（5 DAI/个，页面有一键工具），<b>只认开奖之后、用中奖钱包新注册的名字</b>，以前注册的、别人转来的烧了不算，请不要烧。3 天不烧够视为放弃，奖金留在奖池。</li>" +
+      "<li><b>领奖要到社区宣告</b>：名字烧够以后，<b>到 DeBox 的 AiLGNS 群里说一声自己中奖了</b>，<b>再把我们的宣传海报发到自己的 DeBox 朋友圈</b>，截图在本页最上面上传，团队看过后发奖。不做不发，奖金留在奖池。</li>" +
+      "<li><b>大奖每个名字、每个钱包只能中一次</b>：拿到神算子后，这个名字和这个钱包都不能再参加。<b>每日前三不拉黑</b>，只休息 7 天。</li>" +
+      "<li><b>公开透明</b>：揭晓区块、时间、价格全部公开。站长钱包不参加。</li>" +
       '<li class="muted">仅供娱乐，不构成任何投资建议。</li></ol></details>';
   }
 

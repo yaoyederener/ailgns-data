@@ -45,9 +45,9 @@
       '<div class="dt-wolf nap" id="dt-wolf">🐺</div><div class="dt-me" id="dt-me" hidden><i>🧑‍🌾</i><em>我</em></div></div>' +
       '<div id="dt-res"></div><section class="card dt-act" id="dt-act"></section>' +
       '<section class="card"><h3 class="dt-h">最近几局大灰狼进了哪间</h3><div class="dt-hist" id="dt-hist"><span class="muted">还没有记录</span></div></section>' +
-      '<details class="card dt-fold"><summary>怎么玩？（点开看）</summary><ol class="dt-rule"><li>每 60 秒一局。前 40 秒，选一个房间躲进去，押 10 到 1,000 金币。一局只能进一次，进了不能换。</li><li>关门后，大灰狼随机闯进一间<b>有人的房间</b>，那间房的人这一局押的金币就没了。</li><li>被吃掉的金币，10% 销毁，90% 分给其它房间活下来的人，押得多分得多。</li><li>只有一个房间有人就不开杀，押金原样退回。</li><li>金币和开心农场是同一份，赢的输的都记在农场金币里。</li></ol></details>' +
-      '<details class="card dt-fold"><summary>怎么保证公平？（点开看）</summary><p class="dt-fairp">每一局进哪个房间由一串「种子」决定，种子在你押注之前就定好了。押注时先公布种子的指纹，开杀后公布种子本身，任何人都能核对种子没被换过。</p><div class="dt-fair" id="dt-fair"></div></details>' +
-      '<p class="note">金币只能在游戏里玩，换不回币、不能提现、不能转给别人，没有奖金奖品。娱乐为主，量力而行。金币不够可以点右上角「充值金币」，也可以去 <a href="#/farm">开心农场</a> 签到、种菜。</p><div class="fm-toast" id="dt-toast" hidden></div><div class="modal" id="dt-modal" hidden></div>';
+      '<details class="card dt-fold"><summary>怎么玩？（点开看）</summary><ol class="dt-rule"><li>每 60 秒一局。前 40 秒选一个房间，押 10 到 1,000 金币，进了不能换。</li><li>大灰狼随机闯进一间<b>有人的房间</b>，那间房押的金币就没了：10% 销毁，90% 按押注分给其它房间的人。</li><li>只有一个房间有人就不开杀，押金退回。</li><li>金币和开心农场通用。</li></ol></details>' +
+      '<details class="card dt-fold"><summary>怎么保证公平？（点开看）</summary><p class="dt-fairp">进哪个房间由「种子」决定：押注前公布种子的指纹，开杀后公布种子，谁都能核对。</p><div class="dt-fair" id="dt-fair"></div></details>' +
+      '<p class="note">金币只能在游戏里玩，换不回币、不能提现，没有奖金奖品。</p><div class="fm-toast" id="dt-toast" hidden></div><div class="modal" id="dt-modal" hidden></div>';
     var $ = function (x) { return document.getElementById(x); };
 
     function toast(t, bad) {
@@ -144,7 +144,7 @@
       $("dt-res").innerHTML = h;
       /* 操作区 */
       var a = "";
-      if (!sig) a = '<button type="button" class="dt-go" id="dt-login">连接钱包进场</button><p class="dt-tip">只是签一条文字确认身份，不是转账，不花钱。新人送 200 金币。</p>';
+      if (!sig) a = '<button type="button" class="dt-go" id="dt-login">连接钱包进场</button><p class="dt-tip">只是签名，不花钱。新人送 200 金币。</p>';
       else if (!me) a = '<p class="muted">读取你的金币…</p>';
       else if (b) a = '<p class="dt-in">你躲在「<b>' + rn(b.r) + "</b>」，押了 <b>" + num(b.a) + "</b> 金币。" + (c.ph === "bet" ? "等关门。" : c.ph === "lock" ? "大灰狼出动了…" : "") + "</p>";
       else if (c.ph === "bet") a = '<div class="dt-chips">' + CHIPS.map(function (v) { return '<button type="button" data-v="' + v + '" class="' + (v === amt ? "on" : "") + '">' + num(v) + "</button>"; }).join("") + "</div>" +

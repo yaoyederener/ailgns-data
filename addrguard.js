@@ -107,7 +107,7 @@
   function refresh() { try { Array.prototype.forEach.call(document.querySelectorAll("button[data-addrguard]"), btn); } catch (e) { /* 忽略 */ } }
 
   // ---------- 复制拦截：复制的内容只是别人的一个地址 → 不让复制，提示原因 ----------
-  var MSG = "为防止转错，网站上别人的钱包地址不提供复制。转错到我们自己的地址，我们能退；转给别人，钱就拿不回来了。";
+  var MSG = "为防转错，别人的钱包地址不能复制。";
   var tip = null, tipT = 0;
   function warn() {
     try {

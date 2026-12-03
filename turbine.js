@@ -373,7 +373,7 @@
     if (account) S = recall(account);
     if (!hooked) { hooked = true; try { A.wallets.onAccounts(function (a) { if (location.hash.indexOf("#/turbine") === 0) setAcct(a && a[0] ? String(a[0]).toLowerCase() : null); }); } catch (e) {} }
     A.app.innerHTML = '<section class="card tbn"><h2>🌀 涡轮助手 <small class="tbn-tag">试运行</small></h2>' +
-      '<p class="muted">官方的「领排放 → 涡轮 → 领取」要在三个页面里来回点。这里放到一页，按第一步、第二步、第三步的顺序点就行。第四步是可选的：把领到的币复投进官方算力，或者留着囤。</p>' +
+      '<p class="muted">把官方的「领排放 → 涡轮 → 领取」放到一页，按顺序点就行。第四步可选：复投进官方算力，或者留着囤。</p>' +
       '<div id="tbn-box"></div>' +
       '<div class="tbn-note"><b>要知道的</b><ul><li>每一步调用的都是官方合约，本站不经手、不收费。</li>' +
       "<li>手续费、锁定时间是官方定的，以官方页面为准；官方改规则时，这一页可能要等技术人员跟着更新。</li>" +

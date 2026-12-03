@@ -212,7 +212,7 @@
       '<button type="button" class="gxl-b" data-gxl="undo">↩ 撤销</button><button type="button" class="gxl-b" data-gxl="reset">🔄 重来</button>' +
       '<button type="button" class="gxl-b" data-gxl="hint">💡 提示</button>' + (S.mode === "daily" ? '<button type="button" class="gxl-b" data-gxl="free">🎲 练习</button>' : '<button type="button" class="gxl-b" data-gxl="daily">📅 今日题</button>') + "</div>" +
       '<div id="gxl-msg">' + (S.done ? doneH() : '<p class="gxl-tip">每天一题，全站同一题，步数越少越好。用提示不扣分，但会写在分享里。</p>') + '</div>' +
-      '<p class="gxl-note">纯娱乐小游戏：不收费、不连钱包、没有任何币和奖励；成绩只存在这台设备上。由团队维护。</p></section>';
+      '<p class="gxl-note">纯娱乐：不收费、不连钱包、没有奖励，成绩只存在这台设备上。</p></section>';
   }
   function save() { if (S.mode === "daily") lsSet("gx:light:cur", JSON.stringify({ day: S.day, b: S.b, moves: S.moves, hints: S.hints, done: S.done, hist: S.hist })); }
   function finish() {

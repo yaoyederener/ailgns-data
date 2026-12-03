@@ -220,7 +220,7 @@
     }
     var html = (M.legacy
       ? '<h1>借贷 · 旧合约</h1><p class="sub sub-x">这是已下架的旧借款合约 <span class="mono">' + A.short(LOAN) + '</span>，<b>不能再挂新单</b>；之前在这里挂的单可以照常接单、撤单、还款、到期取回。新挂单请到 <a href="#/lend">借贷</a>。</p>'
-      : '<h1>借贷</h1><p class="sub sub-x">点对点抵押借款，双向挂单：借款人押 ' + M.sym + ' 挂单借 DAI，出借人挂单等人来借，条件（借多少、还多少、借几天）都由挂单人自己定。合约只认时间和数字：<b>到期前还上抵押币退回，到期没还抵押币归出借人</b>，不看价格、不清算。</p>' + marketTabs("#/lend") +
+      : '<h1>借贷</h1><p class="sub sub-x">点对点抵押借款：押 ' + M.sym + ' 借 DAI，条件由挂单人自己定。<b>到期前还上抵押币退回，到期没还抵押币归出借人</b>，不看价格、不清算。</p>' + marketTabs("#/lend") +
       '<div class="otc-acts"><button type="button" class="oa-sell" data-goform="borrow">我有 ' + M.sym + '，想借 DAI</button><button type="button" class="oa-buy" data-goform="lend">我有 DAI，想出借</button>' + (account && mine.length ? '<button type="button" class="ghost" data-gomine>我的借贷</button>' : "") + "</div>");
     /* 站长 2026-12-01：「借贷板块…下面解释也去掉，多余，客户能看懂」——市场标签下面那条黄色说明（手续费 1% · 左边红色 / 右边绿色 · 市价 · 钱包地址 / 连接钱包）整条去掉。
        手续费在挂单簿标题「实付本金 + 1%」、下单表单、确认弹窗和规则里都还写着；没连钱包的客户在表单「可用余额：连接钱包后显示」和下单时都能连 */
@@ -234,7 +234,6 @@
       '<div class="kpi"><div class="k">规则</div><div class="v" style="font-size:16px">金额不限 · 期限 1–90 天</div><div class="d">借多少、押多少、还多少由挂单人自己填（利息可以为 0）· 建议抵押率 1–7 天 130%、8–30 天 150%、31–90 天 200% · 没有管理员，部署后任何人改不了</div></div></div>';
     html += '<section class="card" id="ln-terms"><div class="card-head"><h2>借款约定</h2><span class="muted">接单即视为双方同意，全部由合约执行</span></div><ol class="addr-tips">' +
       '<li><b>利息自行协商。</b>借多少、到期还多少由挂单人填写，接单方认可就成交；页面的指导价（月息 5%，按天折算，最低 2%）只是参考。</li>' +
-      '<li><b>指导价怎么算。</b>默认期限 30 天：抵押率 150%、利息 5%（月息 5% 按天折算，最低 2%；1–7 天抵押率 130%，31–90 天 200%）；1% 手续费由出借人另付。到期还多少挂单时就写死，提前还款不退利息。</li>' +
       '<li><b>逾期不还，抵押币自动划给出借人。</b>到还款截止时间未还清约定金额，合约把全部抵押的 ' + M.sym + ' 划给出借人，借款结束；没有宽限期，划转后不能再还。</li>' +
       '<li><b>按时还清，抵押币原路退回。</b>还款金额付给出借人，抵押币同一笔交易退回借款地址。</li>' +
       '<li><b>手续费</b>为本金的 1%，由出借人在接单（或挂出借单）时另付；挂单、撤单、还款、违约划转都不收费。</li>' +
@@ -242,7 +241,7 @@
     html += '<section class="card" id="ln-howto"><div class="card-head"><h2>还款怎么操作</h2></div><ul class="addr-tips">' +
       '<li><b>可以提前还。</b>接单后任何时候都能还，还的金额就是挂单时写好的「到期还款」数，提前还不打折、不加钱。</li>' +
       '<li><b>不会自动扣款。</b>合约没法从你钱包里扣 DAI：你要自己到「我的借贷」点「还款」，钱包里有足够的 DAI，确认一笔授权、一笔还款，DAI 直接付给出借人，抵押的 ' + M.sym + ' 同一笔交易里退回你钱包。</li>' +
-      '<li><b>用哪个钱包还？</b>点「还款」时连接的钱包付 DAI，抵押币退回的永远是<b>当初借款的那个地址</b>。所以用借款钱包还最省事；用别的钱包替他还也行，钱照样付给出借人，币退给借款人。</li>' +
+      '<li><b>用哪个钱包还？</b>哪个钱包都行，抵押币永远退回<b>当初借款的那个地址</b>。</li>' +
       '<li><b>到期没还会怎样？</b>到了还款截止时间，抵押币就归出借人（机器人几分钟内自动划转），没有宽限期，之后不能再还。到期前请把 DAI 准备好。</li>' +
       '<li>还款截止时间在「借款中」列表和「我的借贷」里都按北京时间显示。</li></ul></section>';
     html += '<p class="note"><b>出借前请自己判断风险：</b>合约不会清算。抵押币跌了借款人可能不还，到期你拿到的只是那些抵押币，可能不值借出去的钱。「抵押率参考」按 DEX 市价换算，只是参考。<b>借款人请记好还款截止时间：</b>到期没还抵押币直接归出借人，没有宽限期。本站只提供链上托管撮合，不参与借贷、不承诺收益；智能合约未经第三方审计，请先小额试用。</p>';
@@ -322,7 +321,7 @@
       guideEl.innerHTML = '<div class="guide-head"><span class="guide-tag">指导价</span><b class="num">利息 ' + (guideRate(term) * 100).toFixed(2).replace(/\.?0+$/, "") + "% · 抵押率 " + Math.round(over * 100) + '%</b><small>' + days(term) + " · 手续费 1% 由出借人另付</small>" +
         '<button type="button" class="ghost" id="ln-guse">全部按指导价</button></div>' +
         "<p>" + (cl && mkt ? "抵押 <b>" + cs + " " + M.sym + "</b>（现值约 " + A.fmt(tokN(cl) * mkt, 2) + " DAI）" : "抵押：市价还没读到，请自己填") + " · 借款 <b>" + dai(pr) + " DAI</b> · 到期还 <b>" + dai(g) + " DAI</b>（利息 " + dai(g - pr) + "）· 手续费 " + dai(fe) + " DAI，出借人实付 " + dai(pr + fe) + " DAI</p>" +
-        '<p class="muted">三格填哪一格都行，另外两格按上面的比例自动算；你自己改过的数字不会被覆盖，点「全部按指导价」重新算。利息按月息 ' + (GUIDE_MONTHLY * 100) + "% 一天一天算（最低 " + (GUIDE_MIN * 100) + "%），按 " + M.sym + (M.liveTax ? " 扣掉 DEX 卖出手续费（链上实测约 " + Math.round(taxOf() * 100) + "%）后实际能卖到的价 " : " 当前市价 ") + (mkt ? A.fmt(mkt, M.dec === 9 ? 5 : 2) : "—") + ' DAI 算，只是参考：借多少、押多少、利息多少都由双方自己协商。抵押率建议 1–7 天 130%、8–30 天 150%、31–90 天 200%：合约不清算，币价跌破借款金额时借款人多半不还，抵押越足出借人越安全。</p>';
+        '<p class="muted">三格填一格，另外两格自动算，都可以再改。利息按月息 ' + (GUIDE_MONTHLY * 100) + "%（最低 " + (GUIDE_MIN * 100) + "%），按 " + M.sym + (M.liveTax ? " 扣掉 DEX 卖出手续费后的价 " : " 当前市价 ") + (mkt ? A.fmt(mkt, M.dec === 9 ? 5 : 2) : "—") + ' DAI 算，只是参考。抵押率建议 1–7 天 130%、8–30 天 150%、31–90 天 200%：合约不清算，抵押越足出借人越安全。</p>';
       document.getElementById("ln-guse").onclick = function () { // 只留最后填的那一格；那一格是空的 / 算不出本金，就留指导框现在用的来源格
         var v = { c: mkt ? c : null, p: p, r: r }[src], keepF = v && v > 0n ? src : from;
         if (!keepF) return;

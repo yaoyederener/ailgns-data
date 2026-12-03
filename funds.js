@@ -34,7 +34,7 @@
     return m < 1 ? "刚刚" : m < 60 ? m + " 分钟前" : m < 1440 ? Math.round(m / 60) + " 小时前" : Math.round(m / 1440) + " 天前";
   }
   function draw(d, state) {
-    var wan = A.wan, fmt = A.fmt, html = '<h1>📊 官方资金池</h1><p class="sub">官方公布的 7 个资金地址，链上余额原样读出来，所有人免费看。</p>';
+    var wan = A.wan, fmt = A.fmt, html = '<h1>📊 官方资金池</h1><p class="sub">官方公布的 7 个资金地址的链上余额。</p>';
     if (!ok(d)) {
       A.app.innerHTML = html + '<section class="card"><p class="muted">' + (state === "fail" ? '链上数据暂时没读到，<a href="/" data-reload>点这里刷新</a>再试。' : "⏳ 正在读链上余额…") + "</p></section>";
       return;
@@ -53,7 +53,7 @@
       (price ? '<div><span>底池现价</span><b class="num">' + fmt(price, 2) + " DAI / AiLGNS</b></div>" : "") +
       (d.prev && d.prev.six > 0 ? '<div><span>六个池合计比昨天</span><b class="num ' + (six >= d.prev.six ? "up" : "down") + '">' + (six >= d.prev.six ? "+" : "−") + wan(Math.abs(six - d.prev.six)) + " DAI</b></div>" : "") +
       "</div>" +
-      '<p class="fd-note">这是链上此刻的真实数字，不是承诺。币价会涨也会跌，买不买、拿不拿请自己判断，本页不构成投资建议。</p></section>';
+      '<p class="fd-note">链上实时数字，不构成投资建议。</p></section>';
     html += '<div class="fd-list">' + FUNDS.map(function (f, i) {
       var x = d.f[i], extra = [];
       var main = i === 1 ? wan(x.ail) + "<small>AiLGNS</small>" : wan(x.dai) + "<small>DAI</small>";
@@ -65,8 +65,7 @@
         '<p class="fd-what">' + f.w + "</p></section>";
     }).join("") + "</div>";
     html += '<section class="card fd-foot"><p class="muted">数据时间：' + ago(d.at) + (state === "loading" ? " · 正在更新…" : "") + "（约 5 分钟更新一次）</p>" +
-      "<details><summary>这些数字怎么来的？</summary><p>直接读 Anubis 链上这 7 个地址的余额，谁都可以自己核对：点每张卡片右上角的地址，就能在本站账本里看到它的每一笔进出。</p>" +
-      "<p>每个池子的用途，是按官方公布的名称用大白话解释的；具体什么时候动用、怎么动用，以官方公告为准。本站只负责把链上余额原样读出来。</p>" +
+      "<details><summary>这些数字怎么来的？</summary><p>直接读 Anubis 链上这 7 个地址的余额；点卡片右上角的地址能看每一笔进出。池子的用途以官方公告为准。</p>" +
       "<p>「家底厚 / 家底够 / 家底偏薄」是按数字自动算的：六个资金池的 DAI 合计 ÷ 底池里的 DAI，≥ 2 倍算厚，≥ 1 倍算够，不到 1 倍算偏薄。</p></details></section>";
     A.app.innerHTML = html;
   }

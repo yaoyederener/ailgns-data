@@ -298,7 +298,7 @@
       return '<section class="card fm-field"><div class="card-head"><h2>🌾 菜地</h2><span class="fm-hdb">' + (emptyN ? '<button type="button" id="fm-plantall">🌱 一键种菜（' + emptyN + "）</button>" : "") + '<button type="button" id="fm-harvest"' + (ripe ? ' class="fm-ripe"' : " disabled") + ">" + (ripe ? "🧺 一键收获（" + ripe + "）" : "一键收获") + "</button></span></div>" +
         '<div class="fm-grid">' + plots + more + "</div></section>" +
         '<section class="card fm-coop"><div class="card-head"><h2>🐔 鸡舍</h2><span class="muted">每 2 小时下 1 个蛋，蛋 ' + H.egg + " 金币</span></div>" +
-        (hens ? '<div class="fm-grid">' + hens + "</div>" : '<p class="muted">还没有鸡。买一只小母鸡，喂饱了每 2 小时下一个蛋（最多攒 4 个，攒多了会被人偷）。</p>') +
+        (hens ? '<div class="fm-grid">' + hens + "</div>" : '<p class="muted">还没有鸡。小母鸡喂饱了每 2 小时下一个蛋，最多攒 4 个。</p>') +
         '<div class="fm-acts"><button type="button" id="fm-eggs"' + (eggs ? "" : " disabled") + ">捡蛋" + (eggs ? "（" + eggs + "）" : "") + "</button>" +
         (me.hens.length ? '<button type="button" class="ghost" id="fm-feed"' + (hungry ? "" : " disabled") + ">喂鸡（" + H.feed + " 金币/只）</button>" : "") +
         (me.hens.filter(function (h) { return !h.g; }).length < H.max ? '<button type="button" class="ghost" id="fm-hen">买鸡（' + H.price + " 金币）</button>" : "") + "</div></section>" + barn +
@@ -314,7 +314,7 @@
           Object.keys(R.decor).map(function (k) {
             var d = R.decor[k], has = (me.decor || []).indexOf(k) >= 0;
             return '<button type="button" data-decor="' + k + '"' + (has ? ' disabled class="has"' : "") + '><span class="fm-ic">' + fmArt(k) + "</span><b>" + d.name + "</b><small>" + (has ? "✅ 已拥有" : A.fmt(d.price) + " 金币") + "</small></button>";
-          }).join("") + '</div><p class="note">装饰没有别的作用，就是好看：摆在你农场顶上那幅画里，好友列表和金币榜上你的名字后面也会显示。</p></section>' : "") +
+          }).join("") + '</div><p class="note">装饰只是好看，会显示在你的农场和榜单名字后面。</p></section>' : "") +
         (me.log.length ? '<section class="card"><div class="card-head"><h2>📜 农场动态</h2></div><ul class="fm-log">' + me.log.slice(0, 10).map(function (l) {
           return "<li><small>" + new Date(l.t * 1000).toLocaleString("zh-CN", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) + "</small> " + logText(l) + "</li>";
         }).join("") + "</ul></section>" : "");
@@ -343,7 +343,7 @@
       if (!rows.length) return '<section class="card"><p class="muted">' + (top ? "还没有人" : "还没有别的农场主。把 ailgns.dev/#/farm 发给朋友，一起来偷菜！") + "</p></section>";
       var cm = top ? {} : copMap(), skip = top ? 0 : rows.filter(function (x) { return x.ripe && cm[x.a]; }).length;
       var can = top ? 0 : rows.filter(function (x) { return x.ripe && !cm[x.a]; }).length; // 站长 2026-11-12：一键偷菜，把现在能偷的人家一家一家偷过去
-      return (can ? '<section class="card fm-allc"><button type="button" id="fm-all" class="fm-all">🧺 一键偷菜（' + can + ' 家能偷）</button>' + (skip ? '<p class="fm-skip">👮 有 ' + skip + ' 家的警察 1 天内抓过你，这一轮自动绕开</p>' : "") + '<p class="muted">一家一家偷过去，每家算 1 次；有的人家养了狗或请了警察，可能被咬、被抓。<b>一轮偷下来要是亏了，系统补回到不亏</b>（每天最多补 ' + ((R && R.baodi) || 100) + ' 金币）。被警察抓过的农场，1 天内一键偷菜自动绕开；想再试可以单独点那一家。</p></section>' : "") +
+      return (can ? '<section class="card fm-allc"><button type="button" id="fm-all" class="fm-all">🧺 一键偷菜（' + can + ' 家能偷）</button>' + (skip ? '<p class="fm-skip">👮 有 ' + skip + ' 家的警察 1 天内抓过你，这一轮自动绕开</p>' : "") + '<p class="muted">每家算 1 次，可能被狗咬、被警察抓。<b>一轮偷下来亏了，系统补回到不亏</b>（每天最多补 ' + ((R && R.baodi) || 100) + ' 金币）。</p></section>' : "") +
         '<section class="card"><ul class="fm-fr">' + rows.map(function (x, i) {
         return "<li" + (top ? (i < 3 ? ' class="r' + (i + 1) + '"' : "") : x.ripe ? ' class="can"' : "") + ">" + (top ? '<span class="fm-n">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1) + "</span>" : "") + '<span class="fm-who">' + (x.king ? "👑 " : "") + A.nameTag(x.a) + "</span>" + (x.dc ? '<span class="fm-dcs" title="农场装饰">' + esc(x.dc) + "</span>" : "") + "<small>⭐" + x.lv + " · 💰" + A.fmt(x.c) + "</small>" + /* #586：装饰单独一行、放大（只有买了的才显示） */
           (top ? "" : x.ripe ? '<button type="button" data-steal="' + x.a + '"' + (cm[x.a] ? ' data-cop="1" class="cop">👮 抓过你' : ">🕵️ 偷") + "</button>" : '<span class="muted fm-wait">没熟</span>') + "</li>";
@@ -389,7 +389,7 @@
         return;
       }
       if (!sig) {
-        out.innerHTML = '<section class="card fm-login"><div class="fm-big"><span>🧑‍🌾</span><span>🐔</span><span>🥬</span></div><p>用钱包签个名就能进农场，<b>不是转账、不花 Gas</b>，7 天内不用再签。</p><p>要有<b>自己注册的 .ailgns 主名字</b>才能玩、才能上榜（到「域名」页注册一个，再设为主名字；买来的普通域名不算）。</p><p class="muted">新农场送 200 金币和 6 块地。</p><button type="button" id="fm-login">🔑 签名进入农场</button></section>';
+        out.innerHTML = '<section class="card fm-login"><div class="fm-big"><span>🧑‍🌾</span><span>🐔</span><span>🥬</span></div><p>签名就能进农场，<b>不转账、不花 Gas</b>。</p><p>要有<b>自己注册的 .ailgns 主名字</b>才能玩（买来的普通域名不算）。</p><p class="muted">新农场送 200 金币和 6 块地。</p><button type="button" id="fm-login">🔑 签名进入农场</button></section>';
         document.getElementById("fm-login").onclick = login;
         return;
       }
@@ -426,7 +426,7 @@
       var want = tab;
       fetch("/api/farm?list=1&me=" + sig.addr).then(function (r) { return r.json(); }).then(function (d) {
         if (!A.isCurrent(rid) || tab !== want) return;
-        out.innerHTML = friendsHtml(d, tab === "top") + (tab === "friends" ? '<p class="note">🌿 <b>别人家熟了的韭菜可以帮忙割</b>：割下来和对方对半分，每块每人 ' + chiveMin() + " 金币起；你手里的金币越少割得越多（不到 500 金币翻倍，不到 5000 金币 1.5 倍）。狗和警察不拦，点「偷」就一起割了。</p>" + '<p class="note">🎁 <b>每天第一次偷不会被罚</b>。被人偷了？回农场首页「农场动态」点「⚔️ 偷回去」，那一次同样不会被罚。</p><p class="note">别人的菜熟了没收，就能去偷：没人看守的每块地一次偷走 ' + (R.stealRate || 10) + "%，每块地合计最多被偷走 " + Math.round((R.stealShare || 0.7) * 100) + "%；同一家 24 小时只能偷一次；鸡蛋攒到 2 个以上能偷 1 个。每天最多偷 " + R.stealDay + " 次。🐕 有的农场养了看门狗，从外面看不出来：只能偷到 " + (R.dog.take || 5) + "%，还有 " + (R.dog.hit || 30) + "% 的机会被咬、赔 " + R.dog.bite + " 金币。" + (R.cop ? "👮 有的农场请了警察，也看不出来：警察执勤时只能偷到 " + (R.cop.dutyTake || 2) + "%，还罚 " + R.cop.fine + " 金币；巡逻时偷到 " + (R.cop.walkTake || 5) + "%；打盹时偷到 " + R.cop.take + "%。" : "") + "</p>" : "");
+        out.innerHTML = friendsHtml(d, tab === "top") + (tab === "friends" ? '<p class="note">🌿 <b>别人家熟了的韭菜可以帮忙割</b>：和对方对半分，每块每人 ' + chiveMin() + " 金币起，点「偷」就一起割了。</p>" + '<p class="note">🎁 <b>每天第一次偷不会被罚</b>；在「农场动态」点「⚔️ 偷回去」也不会被罚。</p><p class="note">每块地一次偷走 ' + (R.stealRate || 10) + "%；同一家 24 小时只能偷一次，每天最多偷 " + R.stealDay + " 次。🐕 有狗的农场有 " + (R.dog.hit || 30) + "% 的机会被咬、赔 " + R.dog.bite + " 金币。" + (R.cop ? "👮 有警察的农场可能被罚 " + R.cop.fine + " 金币。" : "") + "</p>" : "");
         var all = out.querySelector("#fm-all");
         if (all) all.onclick = function () {
           var bs = [].slice.call(out.querySelectorAll("[data-steal]")).filter(function (b) { return !b.disabled && !b.hasAttribute("data-cop"); }), c0 = me ? me.coins : 0, ok = 0, bad = 0, no = 0, cops = 0, i = 0, tally = {}, cutN = 0, cutGot = 0, lostAll = 0, best = null, batch = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); // 这一轮的编号，服务器按它算保底

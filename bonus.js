@@ -352,7 +352,7 @@
   }
   function render() {
     A.app.innerHTML =
-      '<section class="card bn"><h1>🎁 创世域名分红计划</h1><p class="sub">持有创世域名，再加至少 1 枚 AiLGNS 或 1 万枚 LGNS，每天签到。奖池每满 ' + n(GOAL) + ' DAI 自动开奖，分 ' + n(WIN) + ' 份：' + n(WIN_T) + ' 份按票抽（票数 = 创世域名枚数开平方，一个钱包最多中 ' + WIN_CAP + ' 份），' + n(WIN_W) + ' 份阳光普照（人人机会一样），发 AiLGNS。</p>' +
+      '<section class="card bn"><h1>🎁 创世域名分红计划</h1><p class="sub">持有创世域名，每天免费签到。奖池每满 ' + n(GOAL) + ' DAI 自动开奖，分 ' + n(WIN) + ' 份，发 AiLGNS。</p>' +
       '<div id="bn-claim" hidden></div>' +
       '<div class="bn-cd"><p class="bn-cap">分红奖池现在有</p><div class="bn-big"><b id="bn-pool">…</b><span>DAI</span></div>' +
       '<div class="bn-bar"><i id="bn-fill"></i></div><p class="bn-meta"><span id="bn-need">读取中…</span><span id="bn-all"></span></p><p class="bn-bk" id="bn-bk" hidden></p>' +
@@ -361,33 +361,29 @@
       '<p class="bn-me" id="bn-me" hidden></p>' +
       '<button type="button" class="bn-go bn-sign" id="bn-sign">连接钱包签到</button><p class="bn-st" id="bn-st" hidden></p>' +
       '<details class="bn-bind" id="bn-bind"><summary>创世域名和币不在同一个钱包？作保一次，永久有效</summary>' +
-      '<p>创世域名在一个钱包，AiLGNS、LGNS 或质押的 LP 在另一个钱包的：让<b>放币的钱包</b>签一次名，给<b>有创世域名的钱包</b>「作保」。<b>只做一次，永久有效</b>，以后每天只用有创世域名的钱包点签到，不用再填地址。只是签名，不转账、不花钱。一个放币的钱包同一时间只能给一个钱包作保，要换得等 7 天。</p>' +
+      '<p>让<b>放币的钱包</b>签一次名，给<b>有创世域名的钱包</b>「作保」，<b>只做一次，永久有效</b>。只是签名，不花钱。一个放币的钱包同一时间只能给一个钱包作保，要换得等 7 天。</p>' +
       '<div class="bn-bind-b"><b>第一步（只做一次）：用「放币的钱包」打开这页，填「有创世域名的钱包」地址</b><input type="text" id="bn-b-sub" class="mono" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="有创世域名的钱包地址 0x…"><button type="button" class="bn-bind-go" id="bn-b-go">✍️ 放币的钱包签名作保（免费）</button></div>' +
-      '<div class="bn-bind-b"><b>第二步：换到「有创世域名的钱包」，直接点上面的签到</b><small>会自动认出谁在给它作保，不用填。票和奖都记在有创世域名的钱包上。</small>' +
+      '<div class="bn-bind-b"><b>第二步：换到「有创世域名的钱包」，直接点上面的签到</b><small>票和奖都记在有创世域名的钱包上。</small>' +
       '<details class="bn-bind-x"><summary>没自动认出来？手动填</summary><input type="text" id="bn-b-main" class="mono" inputmode="latin" autocomplete="off" spellcheck="false" placeholder="放币的钱包地址 0x…"><button type="button" class="bn-bind-go ghost" id="bn-b-save">保存放币的钱包地址</button></details></div>' +
       '<p class="bn-st" id="bn-b-st" hidden></p></details>' +
-      '<p class="note">签到只是在钱包里签个名，不花钱、不转账、不用 Gas。奖池的钱在链上，<a href="#/scan/' + POOL + '">随时可查</a>。</p></section>' +
+      '<p class="note">签到只是签名，不转账、不花钱。</p></section>' +
       '<section class="card bn" id="bn-draw" hidden></section>' +
-      '<section class="card bn"><h2>🏆 签到排行榜</h2><div id="bn-rk"></div><p class="note">每分钟更新一次。名字是钱包现在手里的创世域名；挂在市场里卖的不算。</p></section>' +
+      '<section class="card bn"><h2>🏆 签到排行榜</h2><div id="bn-rk"></div><p class="note">挂在市场里卖的创世域名不算。</p></section>' +
       '<section class="card bn"><h2>规则一共五条</h2><p class="bn-warn">⚠️ 试运行中，规则可能随时调整，以本页最新显示为准。</p><ol class="bn-rules">' +
-      "<li><b>谁能领：有创世域名，并持有 1 枚 AiLGNS 或 1 万枚 LGNS</b><span>钱包里至少有 1 枚创世域名；另外还要持有至少 1 枚 AiLGNS，或者至少 1 万枚 LGNS，满足一个就行。官方质押里的 LGNS 也算；质押在官方流动性池里的 LP 也算，按里面实际含的 AiLGNS 和 LGNS 折算。持仓够门槛就行，多了不加票。</span></li>" +
-      "<li><b>怎么参加：每天签到，票数 = 创世域名枚数开平方</b><span>每天来这页点一次签到，免费。签到一天记的票 = 那一刻钱包里创世域名枚数开平方：1 枚 1 票，4 枚 2 票，9 枚 3 票，100 枚 10 票。创世域名越多票越多，但不是多一倍就多一倍，大户、散户都有机会。不签到的那天没有票。</span></li>" +
-      "<li><b>怎么抽：奖池满 " + n(GOAL) + " DAI 自动开奖，分 " + n(WIN) + " 份</b><span>① 按票抽 " + n(WIN_T) + " 份：从这一轮所有的票里抽，票越多越容易中，同一个钱包最多中 " + WIN_CAP + " 份。② 阳光普照 " + n(WIN_W) + " 份：从这一轮签到过、按票没中的钱包里抽 " + n(WIN_W) + " 个，每个钱包机会一样。奖池满了先封榜，再用封榜以后才出的区块哈希抽签，谁都改不了、谁都能复算。人不够抽满的份数留在奖池，滚到下一轮。抽完开始下一轮，票从头算。</span></li>" +
-      "<li><b>怎么领：7 天内按三步推广，AI 审核后自动发 AiLGNS</b><span>每份约 " + n(GOAL / WIN) + " DAI。中了以后 7 天内：① 到 DeBox 的 AiLGNS 群里说一声；② 在 DeBox 朋友圈发我们的宣传海报；③ 把这条朋友圈截图传到这一页。AI 看过截图，机器人就用这份 DAI 在本站 OTC 买成 AiLGNS，直接打到中奖钱包。不用销毁创世域名。过期没完成的算放弃，钱滚到下一轮。</span></li>" +
-      "<li><b>钱从哪里来</b><span>普通域名的销售收入。以后计划加入极速预言奖池的分红。奖池钱包公开，每一笔进出谁都能在链上查。</span></li>" +
+      "<li><b>谁能领：有创世域名，并持有 1 枚 AiLGNS 或 1 万枚 LGNS</b><span>官方质押里的 LGNS、质押的 LP 也算。持仓够门槛就行，多了不加票。</span></li>" +
+      "<li><b>怎么参加：每天签到，票数 = 创世域名枚数开平方</b><span>1 枚 1 票，4 枚 2 票，100 枚 10 票。不签到的那天没有票。</span></li>" +
+      "<li><b>怎么抽：奖池满 " + n(GOAL) + " DAI 自动开奖，分 " + n(WIN) + " 份</b><span>① 按票抽 " + n(WIN_T) + " 份，一个钱包最多中 " + WIN_CAP + " 份。② 阳光普照 " + n(WIN_W) + " 份：签到过、按票没中的钱包机会一样。用封榜后才出的区块哈希抽签，谁都改不了。抽完票从头算。</span></li>" +
+      "<li><b>怎么领：7 天内按三步推广，AI 审核后自动发 AiLGNS</b><span>每份约 " + n(GOAL / WIN) + " DAI。7 天内：① DeBox 的 AiLGNS 群里说一声；② DeBox 朋友圈发我们的海报；③ 截图传到这一页。不用销毁创世域名。过期算放弃，钱滚到下一轮。</span></li>" +
+      "<li><b>钱从哪里来</b><span>普通域名的销售收入。</span></li>" +
       '</ol></section>' +
       '<section class="card bn"><h2>常见问题</h2>' +
-      "<details><summary>签到要花钱吗？</summary><p>不花钱。签到只是在钱包里签个名，不转账、不用 Gas。任何让你转账才能签到的都是骗子。</p></details>" +
-      "<details><summary>挂在市场上卖的创世域名算票吗？</summary><p>不算。挂单的名字存在市场里，不在你钱包里。撤单拿回钱包就算。已销毁的也不算。</p></details>" +
-      "<details><summary>AiLGNS / LGNS 要放在哪？不够怎么办？</summary><p>至少 1 枚 AiLGNS，或者至少 1 万枚 LGNS，满足一个就行。算的是：签到钱包里的余额，加上官方质押里的 LGNS（长期质押、即时质押、折扣质押等都算），再加上质押在官方流动性池里的 LP（按里面实际含的币折算）。挂在 OTC 卖单里的、押在借贷里的不算。不够可以去 <a href=\"#/otc\">OTC</a> 买。之前已经签到的票照旧保留。</p></details>" +
-      "<details><summary>创世域名在一个钱包，币在另一个钱包，怎么办？</summary><p>让放币的钱包给有创世域名的钱包「作保」，只做一次，永久有效：先用放币的钱包打开这页，在签到按钮下面「作保一次，永久有效」里填有创世域名的钱包地址、签一次名（免费，不转账）；以后每天换到有创世域名的钱包，直接点签到，不用再填。以后门槛按小号和主钱包的持仓合起来算，票和奖都记在小号上。一个主钱包同一时间只能给一个小号作保，换小号要等 7 天。</p></details>" +
-      "<details><summary>刚买的创世域名签不了？</summary><p>等 1 分钟再点。网站要等链上记录同步过来才认得出。</p></details>" +
-      "<details><summary>没有创世域名怎么办？</summary><p>1 万枚创世域名已经全部注册完，现在只能去 <a href=\"#/names/otc\">域名市场</a> 买别人挂出来的。</p></details>" +
-      "<details><summary>什么时候抽？</summary><p>没有固定日期。奖池攒满 " + n(GOAL) + " DAI，系统几分钟内自动开奖（两次开奖至少隔 2 天），上面的进度条能看到还差多少。</p></details>" +
-      "<details><summary>中了怎么领？要销毁创世域名吗？</summary><p>不用销毁。中奖的人这一页最上面会出现领奖卡，站内信也会通知。7 天内照着三步做：DeBox 群里说一声、朋友圈发我们的海报、上传这条朋友圈的截图。AI 看过截图就自动发 AiLGNS；AI 说没通过的，按它说的改好再传；连着 3 次没通过的转站长人工看。</p></details>" +
-      "<details><summary>开奖公平吗？谁能改结果？</summary><p>谁都改不了。奖池满了先封榜，把每个钱包的票拍成快照，再指定一个当时还没出的区块，用它的哈希抽签。区块哈希没人能提前知道、也改不了。抽签算法和快照都公开在开奖结果里，谁都能自己算一遍。</p></details>" +
-      "<details><summary>签到了就一定有吗？</summary><p>不一定。每轮一共 " + n(WIN) + " 份：" + n(WIN_T) + " 份按票抽，签到天数越多、创世域名越多，票就越多，越容易中，一个钱包最多中 " + WIN_CAP + " 份；" + n(WIN_W) + " 份阳光普照，只要这一轮签到过、按票没中，每个钱包机会一样。</p></details>" +
-      "<details><summary>为什么票数要开平方？</summary><p>为了兼顾大户和散户：创世域名多的票更多、更容易中，但 100 枚是 10 票、不是 100 票；再加上一个钱包一轮最多中 " + WIN_CAP + " 份，还有 " + n(WIN_W) + " 份阳光普照只看钱包不看票，散户也有实打实的机会。</p></details></section>";
+      "<details><summary>签到要花钱吗？</summary><p>不花钱，只是签名。让你转账才能签到的都是骗子。</p></details>" +
+      "<details><summary>挂在市场上卖的创世域名算票吗？</summary><p>不算。撤单拿回钱包就算。</p></details>" +
+      "<details><summary>AiLGNS / LGNS 要放在哪？不够怎么办？</summary><p>签到钱包里的余额、官方质押里的 LGNS、质押在官方流动性池里的 LP 都算；挂在 OTC 卖单里的、押在借贷里的不算。不够可以去 <a href=\"#/otc\">OTC</a> 买。</p></details>" +
+      "<details><summary>创世域名在一个钱包，币在另一个钱包，怎么办？</summary><p>用签到按钮下面的「作保一次，永久有效」，照两步做。</p></details>" +
+      "<details><summary>刚买的创世域名签不了？</summary><p>等 1 分钟再点。</p></details>" +
+      "<details><summary>没有创世域名怎么办？</summary><p>创世域名已注册完，去 <a href=\"#/names/otc\">域名市场</a> 买。</p></details>" +
+      "<details><summary>什么时候抽？</summary><p>没有固定日期。奖池攒满 " + n(GOAL) + " DAI，几分钟内自动开奖（两次开奖至少隔 2 天）。</p></details></section>";
     el("bn-sign").onclick = function () { try { onSign(); } catch (e) { busy = false; say("没签成，稍后再点一次。", true); } };
     var cp = el("bn-cp"); if (cp) cp.onclick = function () { copyText(POOL, cp, "复制地址"); }; // 复制奖池地址
     el("bn-claim").onchange = function (e) { var t = e.target; if (t && t.classList && t.classList.contains("bn-up")) { try { onUp(t); } catch (x) { upBusy = false; } } };

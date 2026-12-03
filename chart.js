@@ -73,9 +73,9 @@
   }
   function drawList() { var el = document.getElementById("cht-rows"); if (el) el.innerHTML = ORDER.map(rowHtml).join(""); }
   function pageList(id) {
-    A.app.innerHTML = '<section class="card cht"><h2>📈 看盘</h2><p class="muted">官方 DEX 池子的真实价格和成交，几秒更新一次。先上架这几只，点进去看 K 线和实时成交。</p>' +
+    A.app.innerHTML = '<section class="card cht"><h2>📈 看盘</h2><p class="muted">官方 DEX 池子的实时价格，点进去看 K 线和成交。</p>' +
       '<div class="cht-h"><span>币种</span><span>最新价（DAI） / 24 小时</span></div><div id="cht-rows"></div>' +
-      '<p class="muted cht-tip">这里只看行情，不动钱包。价格是池子的标价；LGNS 在 DEX 卖出要扣手续费，实际到手会比标价少。</p></section>';
+      '<p class="muted cht-tip">LGNS 在 DEX 卖出要扣手续费，实际到手比标价少。</p></section>';
     drawList();
     var tick = function () {
       if (!A.isCurrent(id)) { clearInterval(timer); return; }
@@ -109,7 +109,7 @@
       cell("24 小时最高", day && day.full ? num(day.hi, C.pd) : "—") + cell("24 小时最低", day && day.full ? num(day.lo, C.pd) : "—") + cell("24 小时成交额（DAI）", day && day.full ? big(day.vol) : "—") +
       cell("池子资金（DAI）", d ? big(d.liq) : "—") + cell("持币地址", d && d.info ? big(d.info.holders) : "—") + cell("发行总量", d && d.info ? big(d.info.supply) : "—");
     if ((el = document.getElementById("cht-lag"))) el.textContent = day && !day.full ? "K 线历史还在补读，24 小时数据补齐后显示。" : "";
-    if ((el = document.getElementById("cht-pool"))) el.innerHTML = d ? "<span>池子里现在有：</span><b>" + big(d.coin) + " " + esc(C.sym) + "</b> + <b>" + big(d.dai) + " DAI</b>" + (C.tax ? "<br><span>LGNS 在 DEX 卖出要扣手续费（比例会变），实际到手比标价少，卖之前可以先看看本站 OTC 的买单。</span>" : "") : "";
+    if ((el = document.getElementById("cht-pool"))) el.innerHTML = d ? "<span>池子里现在有：</span><b>" + big(d.coin) + " " + esc(C.sym) + "</b> + <b>" + big(d.dai) + " DAI</b>" + (C.tax ? "<br><span>LGNS 在 DEX 卖出要扣手续费，实际到手比标价少，可以先看看本站 OTC 的买单。</span>" : "") : "";
     if ((el = document.getElementById("cht-tr"))) {
       var list = d && d.list ? d.list : null;
       el.innerHTML = !list ? '<p class="muted">读取中…</p>' : !list.length ? '<p class="muted">最近一会儿没有成交</p>' :
@@ -150,7 +150,7 @@
   function pageLp(id) {
     A.app.innerHTML = '<section class="card cht">' + headHtml("lp", "AiLGNS-LGNS 的 LP · 参考价") + caHtml("lp") +
       '<div class="cht-px" id="cht-px"></div><div class="cht-st" id="cht-st"></div>' +
-      '<p class="muted cht-tip">LP 现在拆不开，DEX 上也没有能直接卖 LP 的池子，所以没有 K 线和成交记录。这个参考价是按「1 个 LP 里含的 AiLGNS 和 LGNS，拿去 DEX 卖出实际到手多少 DAI」折算的，会随行情和 LGNS 卖出手续费变化，只供参考。</p>' +
+      '<p class="muted cht-tip">LP 没有直接买卖的池子，所以没有 K 线。参考价按「1 个 LP 里含的 AiLGNS 和 LGNS 在 DEX 卖出到手多少 DAI」折算，只供参考。</p>' +
       '<a class="btn cht-go" href="#/otc/lp">去本站 LP 市场买卖</a></section>';
     drawLp(); caBind();
     var tick = function () {

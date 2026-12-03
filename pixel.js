@@ -108,7 +108,7 @@
       "<li>空格子 <b>" + UNIT + " LGNS</b> 一格；被涂过的格子更贵：第 k 次涂要 <b>" + UNIT + "×k LGNS</b>（10、15、20…）</li>" +
       "<li>选 Anubis 链或 Polygon 链的 LGNS（价格一样，涂在同一面墙上），点「支付并涂色」，在钱包里确认一笔 LGNS 转账（Anubis 链 Gas 用 DAI，Polygon 链 Gas 用 POL），几秒后就涂上</li>" +
       "<li>" + burnShort() + "，只换来墙上的格子和排行榜名次，不返还任何币</li></ol>" +
-      '<p class="note">付款转账里附带了这次所选格子的校验码，后台核对链上转账后才涂上，付款不会被别人冒用。同一时间有人抢先涂了同一格，你付款前 10 分钟内被涂的照样给你涂上。</p></section>';
+      '<p class="note">有人抢先涂了同一格，你付款前 10 分钟内被涂的照样给你涂上。</p></section>';
     bind(id);
     paintAll();
     summary();

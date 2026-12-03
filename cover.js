@@ -38,26 +38,26 @@
     var open = !!(info && info.open), bal = info && info.pool ? info.pool.bal : null, me = info && info.me, top = R.tiers[R.tiers.length - 1][1];
     A.app.innerHTML =
       '<section class="card lp-hero cvr-hero"><div class="lp-ht"><h2>🛡 互助保障 <span class="lp-tag">试运行</span></h2>' +
-      "<p>大家每年各交 <b>" + R.fee + " DAI</b> 进一个公开的保障池。谁的账户被盗了，或者因为平台失误亏了钱，就从池子里赔。<b>池子里有多少，最多赔多少</b>，每一笔进出链上都查得到。</p></div>" +
+      "<p>大家每年各交 <b>" + R.fee + " DAI</b> 进公开的保障池，账户被盗或因平台失误亏了钱，从池子里赔。<b>池子里有多少，最多赔多少</b>。</p></div>" +
       '<div class="lp-kpi"><div><small>保障池现在有</small><b>' + (bal == null ? "—" : dai(bal) + " DAI") + "</b><span>" + (open ? "链上公开" : "钱包准备中") + "</span></div><div><small>已加入</small><b>" + ((info && info.members) || 0) + " 人</b><span>人越多池子越大</span></div><div><small>被盗最高赔</small><b>" + dai(top) + " DAI</b><span>连续加入满 1 年</span></div></div>" +
       (open && info.pool.addr ? '<p class="cvr-addr"><small>保障池钱包（点开能看每一笔进出）</small><a href="#/scan/' + esc(info.pool.addr) + '">' + esc(info.pool.addr) + "</a></p>" : "") + "</section>" +
       '<section class="card cvr-what"><h2>能赔什么</h2>' +
-      '<div class="cvr-k"><b>① 平台失误</b><p>合约出了漏洞、网站出错、机器人转错了钱，让你亏了。<b>损失多少赔多少</b>，最高到整个保障池；同时有好几个人出事、池子不够时，按比例分。加入当天就算。</p></div>' +
-      '<div class="cvr-k"><b>② 账户被盗</b><p>私钥泄露、点了钓鱼链接，币被人转走了。最高赔多少，看你连续加入了多久：</p>' +
+      '<div class="cvr-k"><b>① 平台失误</b><p>合约漏洞、网站出错、机器人转错钱。<b>损失多少赔多少</b>，池子不够时按比例分。加入当天就算。</p></div>' +
+      '<div class="cvr-k"><b>② 账户被盗</b><p>私钥泄露、被钓鱼，币被转走。最高赔多少看连续加入多久：</p>' +
       '<table class="cvr-tb"><thead><tr><th>连续加入满</th><th>最高赔</th></tr></thead><tbody>' + R.tiers.map(function (x) { return "<tr><td>" + x[0] + " 个月</td><td><b>" + dai(x[1]) + " DAI</b></td></tr>"; }).join("") + "</tbody></table>" +
       "<p>损失比上限少的，按实际损失赔。</p></div></section>" +
       '<section class="card cvr-warn"><b>⚠️ 加入前请看清楚</b><ul>' +
       "<li>这是大家互相帮忙的保障池，<b>不是保险公司的保险</b>，不承诺一定足额赔。</li>" +
       "<li><b>以保障池余额为限。</b>被盗类每个月最多动用池子的 " + Math.round(R.monthBudget * 100) + "%" + (bal == null ? "" : "（现在约 " + dai(bal * R.monthBudget) + " DAI）") + "，当月要赔的超过这个数，大家<b>按比例打折</b>。</li>" +
       "<li>被盗保障在加入满 <b>" + R.waitDays + " 天</b>后才生效；被盗后 <b>" + R.reportHours + " 小时内</b>必须提工单，过期不受理。</li>" +
-      "<li>每笔保费的 <b>" + ops + "%</b> 是运营费（人工核对、服务器），<b>" + (100 - ops) + "%</b> 留在保障池。上面显示的保障池金额已经扣掉运营费。</li>" +
+      "<li>每笔保费的 <b>" + ops + "%</b> 是运营费，<b>" + (100 - ops) + "%</b> 留在保障池。</li>" +
       "<li><b>赔不赔由加入的成员投票决定。</b>每笔理赔<b>公示 " + R.noticeDays + " 天</b>（公开钱包地址、金额、币去了哪里），这 " + R.noticeDays + " 天就是投票期：在这笔理赔登记之前已经加入满 " + R.waitDays + " 天的成员一人一票，申请人自己不能投；赞成多于反对、而且至少 " + Math.round(R.voteQuorum * 100) + "% 的人投了票，才算通过。通过的每月结算一次。</li>" +
       "<li>有资格投票的不满 " + R.voteMin + " 人，或者投票的人不够时，由团队核对链上记录后决定。团队发现骗赔证据可以否决，并公开理由。</li>" +
       "<li><b>一个钱包只赔一次。</b>赔过以后这个钱包不再受保。</li>" +
       "<li>理赔款<b>只打到你加入时登记的备用收款钱包</b>。备用钱包请用另一组助记词，和这个钱包分开放。</li>" +
       "<li>保费交了不退。发现骗赔的，不赔并公开。</li></ul></section>" +
       '<section class="card cvr-me" id="cvr-me">' + meBox(R, open, me) + "</section>" +
-      '<section class="card cvr-how"><h2>出事了怎么申请</h2><ol><li>先别慌，<b>不要理任何私聊你的「客服」</b>。平台不会私聊你，更不会让你先转钱。</li><li>打开 <a href="#/feedback">☰ 更多 → 服务 → 问题反馈</a>，标题写「互助保障理赔」。</li><li>写清楚：哪个钱包、什么时候、丢了多少、被盗那几笔交易的交易号，能截图就截图。</li><li>团队核对链上记录后公示 ' + R.noticeDays + " 天，成员投票通过后进入当月结算，理赔款打到你登记的备用收款钱包。</li></ol></section>" +
+      '<section class="card cvr-how"><h2>出事了怎么申请</h2><ol><li><b>不要理任何私聊你的「客服」</b>，平台不会私聊你。</li><li>打开 <a href="#/feedback">☰ 更多 → 服务 → 问题反馈</a>，标题写「互助保障理赔」。</li><li>写清楚：哪个钱包、什么时候、丢了多少、交易号。</li><li>团队核对链上记录后公示 ' + R.noticeDays + " 天，成员投票通过后进入当月结算，理赔款打到你登记的备用收款钱包。</li></ol></section>" +
       '<section class="card cvr-list"><h2>📢 理赔公示</h2><div id="cvr-claims">' + claimsBox() + "</div></section>";
     bind(R);
   }

@@ -159,7 +159,7 @@
       '<div class="u2d-dt" id="gbx-q" hidden></div>' +
       '<button type="button" class="u2d-go" id="gbx-go"></button><p class="u2d-say" id="gbx-say"></p><div id="gbx-prog"></div>' +
       "</section>" +
-      '<p class="gbx-note"><b>这是第三方 GaleBridge 的服务，不是本站，也不是官方桥。</b>你的币进的是 GaleBridge 的合约，由它在目标链付给你；到手的数是按它最近的实际成交估的，以实际到账为准。出了问题要找 GaleBridge 处理。</p>' +
+      '<p class="gbx-note"><b>这是第三方 GaleBridge 的服务，不是本站，也不是官方桥。</b>到手数量以实际到账为准，出了问题要找 GaleBridge。</p>' +
       "</div>";
     var a = g("gbx-a"); a.value = amtStr; a.oninput = function () { amtStr = a.value.replace(/[^\d.]/g, ""); if (a.value !== amtStr) a.value = amtStr; paint(); };
     g("gbx-max").onclick = function () {

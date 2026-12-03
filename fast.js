@@ -325,16 +325,16 @@
     ruleV2 = false;
     A.app.innerHTML = '<div id="fx-wrap">' +
       '<section class="card fx"><h1>⚡ 极速预言家 <small>试运行</small></h1><p class="sub" id="fx-sub">' + subT(false) + '</p><a class="fx-px" href="#/oracle"><span>AiLGNS 现价</span><b id="fx-px">…</b><span>DAI</span><i>去猜价格 ›</i></a><div id="fx-main"><p class="muted">读取中…</p></div></section>' +
-      '<section class="card fx" id="fx-draws" hidden><h2>最近开奖</h2><div class="fx-balls"></div><p class="note">紫色大字是开奖数字：它是开奖区块的哈希换算成 10 进制后的<b>最后一位</b>，前面灰色的是它前面 5 位。区块哈希谁也没法提前知道。<b>点任意一格</b>就能看到这一期怎么核对：开奖区块、哈希、换成 10 进制后的最后一位，公开透明，谁都能自己验证。</p></section>' +
+      '<section class="card fx" id="fx-draws" hidden><h2>最近开奖</h2><div class="fx-balls"></div><p class="note">开奖数字 = 开奖区块哈希换成 10 进制后的<b>最后一位</b>。<b>点任意一格</b>看这一期怎么核对。</p></section>' +
       // 📈 走势图（站长 2026-11-20：照彩票走势图的样子做）：一期一行、0–9 十列，开出来的数字是一个球，球和球连线；别的格子写「遗漏」= 这个数字已经连续几期没开
-      '<section class="card fx" id="fx-trend" hidden><h2>走势图</h2><div id="fxt"></div><p class="note">一行是一期，从上到下越来越新，最下面是刚开的。球是那一期开出的数字；格子里的小数字是「遗漏」：这个数字已经连续几期没开了。</p><p class="note">每一期的数字都来自区块哈希，期和期之间没有任何关系。走势图只是把开过的数字排出来，<b>不能用来预测下一期</b>。</p></section>' +
+      '<section class="card fx" id="fx-trend" hidden><h2>走势图</h2><div id="fxt"></div><p class="note">一行是一期，最下面是最新的。小数字是「遗漏」：这个数字连续几期没开。</p><p class="note">每期数字来自区块哈希，互不相关，走势图<b>不能用来预测下一期</b>。</p></section>' +
       '<section class="card fx" id="fx-mine" hidden><h2>我的下注</h2><div class="fx-list"></div></section>' +
       '<section class="card fx" id="fx-done" hidden><h2>最近几期结果</h2><div class="fx-list"></div></section>' +
       '<section class="card fx" id="fx-rules">' + rulesH(false) + "</section>" +
       '<section class="card fx"><h2>常见问题</h2>' +
-      "<details><summary>票用完了，域名还在吗？</summary><p>在。域名还是你的，照常能用、能转、能卖。只是这个域名不能再换票，想继续玩要再注册新的。</p></details>" +
-      "<details><summary>钱包为什么显示「转账 0 DAI」？</summary><p>下注就是给极速奖池发一笔 0 元的转账，里面写着你猜的数字和票数。不花钱，只花一点点 Gas。这样每一笔下注链上都有记录，谁也改不了。</p></details>" +
-      "<details><summary>快结束的时候压，算哪一期？</summary><p>看这笔交易被链上记下来的时间。如果记下来时本期已经结束，就算下一期。最后 20 秒建议等下一期再压。</p></details>" +
+      "<details><summary>票用完了，域名还在吗？</summary><p>在。域名照常能用、能转、能卖，只是不能再换票。</p></details>" +
+      "<details><summary>钱包为什么显示「转账 0 DAI」？</summary><p>下注是给极速奖池发一笔 0 元转账，里面写着你猜的数字和票数。只花一点点 Gas。</p></details>" +
+      "<details><summary>快结束的时候压，算哪一期？</summary><p>看交易上链的时间：上链时本期已结束就算下一期。最后 20 秒建议等下一期。</p></details>" +
       "<details><summary>压的票比我有的多会怎样？</summary><p>按你剩下的票数算。一张都不剩的那笔作废，只白花了 Gas。</p></details></section></div>";
     try { var sv = JSON.parse(localStorage.getItem("fx:last") || "null"); if (sv && sv.open && Date.now() / 1000 - sv.now < 600) { data = sv; data.me = null; paint(); } } catch (e) {}
     stT = ""; if (Date.now() - keepT > 20 * 60e3) picks = []; /* #583：刚去买过票（20 分钟内）就不清，选好的数字和倍数原样留着 */

@@ -42,7 +42,7 @@
       '<p class="muted">每小时自动更新一次，只看标题就行。 <span id="ainw-at"></span></p>' +
       '<div id="ainw-top" class="ainw-top"></div>' +
       '<div id="ainw-list" class="ainw-list"><p class="muted">加载中…</p></div>' +
-      '<p class="muted ainw-foot">资讯标题来自国外第三方媒体，中文标题是机器翻译的，可能不准。不代表本站观点，不构成投资建议。</p></section>';
+      '<p class="muted ainw-foot">标题为机器翻译，不代表本站观点，不构成投资建议。</p></section>';
     var top = document.getElementById("ainw-top");
     if (top) { top.addEventListener("touchstart", function () { hold = true; }, { passive: true }); top.addEventListener("touchend", function () { hold = false; }, { passive: true }); top.addEventListener("mouseenter", function () { hold = true; }); top.addEventListener("mouseleave", function () { hold = false; }); }
     hold = false;
