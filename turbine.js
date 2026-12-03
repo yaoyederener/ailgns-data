@@ -181,7 +181,7 @@
           (ailQ.low ? '<p class="tbn-warn">现在 OTC 买单的出价太低（比涡轮的市场价低 10% 以上），先别换。可以先囤着，或者用下面的 DAI 直接复投。</p>'
             /* 站长 2026-12-03「满了也换币」：官方额度满了照常能换；同一天又说「我们要引导客户在 otc 交易」。所以按钮照给（先换成 DAI），上面一句话说明白：今天投不进算力，换好的 DAI 留在钱包里等有额度再投 */
             : ailQ.full ? '<p class="tbn-warn">官方今天的复投总额度已经满了，今天投不进算力。可以现在先把 AiLGNS 换成 DAI 放在你钱包里，等官方放出新额度（一般是第二天）再用这些 DAI 直接投。</p>' +
-              '<button type="button" class="nm-go tbn-go" data-act="ailgo">先换成 DAI</button><p class="muted tbn-sm">钱包会弹 1～2 次：把 AiLGNS 换成 DAI（第一次用还要先授权一次 AiLGNS）。</p>'
+              '<button type="button" class="nm-go tbn-go" data-act="ailswap">先换成 DAI</button><p class="muted tbn-sm">钱包会弹 1～2 次：把 AiLGNS 换成 DAI（第一次用还要先授权一次 AiLGNS）。</p>'
             : '<button type="button" class="nm-go tbn-go" data-act="ailgo">确认复投</button><p class="muted tbn-sm">钱包会弹几次：先把 AiLGNS 换成 DAI，再授权、投入算力（第一次用还要先授权一次 AiLGNS）。</p>');
       } else s4 += '<button type="button" class="nm-go tbn-go" data-act="ailq">算一下能投多少</button>';
       s4 += rule + '<details class="tbn-dai2" id="tbn-dai2"' + (daiFold ? " open" : "") + '><summary>直接用钱包里的 DAI 复投（有 ' + f(S.dai, 2) + " DAI）</summary>" + daiForm + "</details>";
@@ -284,11 +284,16 @@
         if (!ids.length) throw new Error("还没有解锁的");
         return K().send(TURBINE, SEL.claimUnlocked + u(32) + u(ids.length) + ids.map(u).join(""), say, "领取已解锁的 AiLGNS").then(function () { return done("✅ 已经领到钱包了。"); });
       }
-      if (kind === "ailgo") { // 用 AiLGNS 复投：① 按 OTC 现成买单换成 DAI ② 换到的 DAI 投进算力（留一点 DAI 付 Gas）
+      /* 两个按钮分开（2026-12-03 复查后改）：
+         「确认复投」(ailgo) = ① 按 OTC 现成买单换成 DAI ② 换到的 DAI 投进算力（留一点 DAI 付 Gas）；
+         「先换成 DAI」(ailswap，官方额度满了才出现) = 只做 ①，换完就结束——哪怕换完那一刻官方额度又放出来了，也不再弹授权、不弹「投入算力」，
+         因为页面上对客户说的是「只会先换成 DAI 放在你钱包里」。想投的自己再点「直接用钱包里的 DAI 复投」 */
+      if (kind === "ailgo" || kind === "ailswap") {
         if (!ailQ || ailQ.low) throw new Error("先点「算一下能投多少」");
-        var plan = ailQ.p, minD = S.minDai || 0n;
-        return K().sellFire(plan, say, "把 AiLGNS 换成 DAI（复投用）").then(function (r) {
+        var plan = ailQ.p, minD = S.minDai || 0n, only = kind === "ailswap";
+        return K().sellFire(plan, say, only ? "把 AiLGNS 换成 DAI" : "把 AiLGNS 换成 DAI（复投用）").then(function (r) {
           ailQ = null; ailStr = ""; ailEdited = false;
+          if (only) return done("✅ 已换到 " + fd(r.got) + " DAI，在你钱包里，这次没有投进算力。等官方放出新额度（一般是第二天），展开「直接用钱包里的 DAI 复投」再投。");
           return bal(DAI, account).then(function (have) {
             var inv = r.got; if (have - inv < GAS_KEEP) inv = have > GAS_KEEP ? have - GAS_KEEP : 0n;
             if (inv <= 0n || (minD > 0n && inv < minD)) return done("✅ 已换到 " + fd(r.got) + " DAI，在你钱包里。" + (minD > 0n ? "不够官方每次最少 " + f(minD, 2) + " DAI，" : "") + "这次没投进算力。");
