@@ -9,7 +9,7 @@
 //   奖池满 500 DAI 自动开奖（封榜以后才出的区块哈希当种子）；中奖的人按三步推广、上传截图，AI 审核通过后机器人自动发 AiLGNS。不要求销毁创世域名。
 //   这页多了两块：① 我中的奖 → 三步领奖卡（#bn-claim）；② 最近一次开奖结果（#bn-draw）。
 (function () {
-  var A = window.AIL, GOAL = 500, WIN = 50, WIN_T = 30, WIN_W = 20, WIN_CAP = 5, AI_TRIES = 3, POOL = "0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2", timer = 0, eth = null, account = "", info = null, busy = false, pool = null, linkA = "";
+  var A = window.AIL, GOAL = 500, WIN = 50, WIN_T = 30, WIN_W = 20, WIN_CAP = 5, AI_TRIES = 3, RV_MAX = 9, POOL = "0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2", timer = 0, eth = null, account = "", info = null, busy = false, pool = null, linkA = "", seenLa = "";
   function n(v) { return Number(v || 0).toLocaleString("en-US"); }
   function n2(v) { return Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function el(id) { return document.getElementById(id); }
@@ -121,9 +121,9 @@
       var stp = function (k, title, done, now, body) { return '<div class="or-stp' + (done ? " done" : now ? " now" : "") + '"><div class="or-stp-h"><i>' + ["第一步", "第二步", "第三步"][k - 1] + "</i><b>" + title + "</b><em>" + (done ? "✅ 已完成" : now ? "👉 现在做这一步" : "") + "</em></div>" + body + "</div>"; };
       var st3 = okd ? "<p>✅ 审核通过。机器人会用这份 DAI 在本站 OTC 买成 AiLGNS，自动转到这个钱包，一般几分钟内到账" + (w.st === "lock" ? "（正在发放）" : "") + "。</p>"
         : w.st === "ai" ? "<p>⏳ 截图已收到，AI 正在看（偶尔要等几分钟）。不用重传，过几分钟刷新页面看结果。</p>"
-        : w.st === "rv" ? (has ? "<p>🔎 截图已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。想补一张更清楚的截图，也可以再上传（前面交的都留着）。</p>" : "<p>🔎 已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。能传截图的话，也可以在下面上传。</p>") + (w.why ? '<p class="or-stp-warn">AI 最后一次说：' + esc(w.why) + "</p>" : "") : ""; // 不写「一般当天处理」：做不到就别许（2026-12-03 流程检查）
-      var why = w.st === "bad" && w.why ? '<p class="or-stp-warn">❌ AI 没通过：' + esc(w.why) + "<br>改好以后重新上传" + (w.tries < AI_TRIES ? "（还能让 AI 看 " + (AI_TRIES - w.tries) + " 次，再不过就转人工审核）" : "") + "。</p>" : "";
-      var up = okd || w.st === "ai" ? "" : '<label class="nm-go or-say-up up-lb"><input type="file" class="bn-up up-ov" data-r="' + w.r + '" accept="image/*"><span>' + (w.st === "rv" && has ? "➕ 再补一张截图" : has ? "🔁 重新上传截图" : "📷 上传朋友圈截图") + '</span></label>' +
+        : w.st === "rv" ? (has ? (w.shots >= RV_MAX ? "<p>🔎 截图已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。已经交满 " + RV_MAX + " 张截图，不用再传了；要补充请到 DeBox 群里说一声。</p>" : "<p>🔎 截图已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。想补一张更清楚的截图，也可以再上传（前面交的都留着）。</p>") : "<p>🔎 已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。能传截图的话，也可以在下面上传。</p>") + (w.why ? '<p class="or-stp-warn"><b>AI 最后一次说：</b>' + esc(w.why) + "</p>" : "") : ""; // 不写「一般当天处理」：做不到就别许（2026-12-03 流程检查）
+      var why = w.st === "bad" && w.why ? '<p class="or-stp-warn"><b>❌ AI 没通过：</b>' + esc(w.why) + "<br><span>" + (w.tries < AI_TRIES ? "改好以后重新上传（还能让 AI 看 " + (AI_TRIES - w.tries) + " 次，再不过就转人工审核）。" : "改好以后重新上传。") + "</span></p>" : ""; // 固定的字单独一段，英 / 韩 / 印能整句翻（AI 说的原因是中文，照原样）
+      var up = okd || w.st === "ai" || (w.st === "rv" && w.shots >= RV_MAX) ? "" : '<label class="nm-go or-say-up up-lb"><input type="file" class="bn-up up-ov" data-r="' + w.r + '" accept="image/*"><span>' + (w.st === "rv" && has ? "➕ 再补一张截图" : has ? "🔁 重新上传截图" : "📷 上传朋友圈截图") + '</span></label>' +
         '<div class="up-alt"><label class="up-alt-btn"><input type="file" class="bn-up up-ov" data-r="' + w.r + '"><span>点不动？用备用相册/文件通道</span></label></div>' +
         '<div class="or-say-nf" data-r="' + w.r + '" hidden></div>' +
         '<p class="or-stp-tip">从相册选朋友圈截图（不用签名、不花钱）。截图里要看得到发出去的朋友圈动态和我们的海报。</p>' +
@@ -189,7 +189,7 @@
         : j.st === "bad" ? (j.same ? { t: "这几张截图上次已经看过了，结果一样。请按上面说的改好，换新的截图再传。", bad: true } : null)
         : j.st === "rv" ? { t: "🔎 截图已收到，已转人工审核。" } : { t: "⏳ 截图已收到，AI 这会儿忙没看成。不用重传，几分钟后系统自动再看，刷新页面看结果。" };
       paintClaim();
-    }).catch(function (e) { sayU(acc, r, /[一-龥]/.test((e && e.message) || "") ? e.message : "没传上，网络不好，请再试一次", true); })
+    }).catch(function (e) { var t = (e && e.message) || ""; sayU(acc, r, /[一-龥]/.test(t) ? t : "没传上，网络不好，请再试一次", true); if (acc === account && /审核通过|算放弃|还在看/.test(t)) loadInfo(); }) // 这笔的状态变了（团队判过 / 过期 / AI 在看）：重读一次，卡片照实显示
       .then(function () { upBusy = false; try { inp.value = ""; } catch (e) {} });
   }
   // 截图先压小再传（最长边 1400、JPEG 0.75）：oracle.js 的 sayShrink 一模一样的副本（安卓 WebView 偶尔画出白图：换路子再画；还不行交原图；都不行请他重截）
@@ -277,7 +277,7 @@
   }
   function connect() {
     return A.wallets.choose().then(function (p) { return A.wallets.ask(p, { method: "eth_requestAccounts" }).then(function (a) { eth = p; return a; }); }) // 钱包真给了地址才记下 eth：取消 / 没解锁的，下次点还会重新连；从链接打开时不会拿链接里的地址去签名（2026-12-03 第二轮复查）
-      .then(function (a) { var got = String(a[0]).toLowerCase(); linkA = ""; if (got !== account) { account = got; info = info ? { day: info.day, round: info.round, goal: info.goal, all: info.all } : null; } return account; });
+      .then(function (a) { var got = String(a[0]).toLowerCase(), la2 = String(location.hash.split("/")[2] || "").toLowerCase(); linkA = ""; seenLa = /^0x[0-9a-f]{40}$/.test(la2) ? la2 : ""; /* 记下是在哪个领奖链接上连的钱包：在没带地址的分红页连的，再按返回回到链接，还显示链接那张领奖卡（2026-12-04 第六轮复查） */ if (got !== account) { account = got; info = info ? { day: info.day, round: info.round, goal: info.goal, all: info.all } : null; } return account; });
   }
   function onSign() {
     if (busy) return;
@@ -400,13 +400,14 @@
     el("bn-b-go").onclick = function () { try { onBind(); } catch (e) { busy = false; sayB("没办成，稍后再点一次。", true); } };
     el("bn-b-save").onclick = function () { try { onSaveMain(); } catch (e) { sayB("没办成，稍后再点一次。", true); } };
     info = null; busy = false;
-    var wasLink = linkA; linkA = "";
-    if (!eth || !account || wasLink) { // 这次打开网站还没在这页连过钱包：先用上次认得的地址显示，点签到时再真正连
+    var wasLink = linkA, la = String(location.hash.split("/")[2] || "").toLowerCase(); linkA = ""; // la：从「复制分红页链接」打开的（#/bonus/0x…）：先显示链接里这个钱包的领奖卡；只用来看和传截图，签到时照样连钱包、用钱包里的地址
+    if (!/^0x[0-9a-f]{40}$/.test(la)) la = "";
+    var newLa = la && la !== seenLa; if (la) seenLa = la; // 新打开了一个领奖链接（和上次打开的不一样）；同一个链接还在网址里、他已经在这页连了自己的钱包，重画时不拉回链接；中间去了没带地址的页面再回来，也不算新链接（2026-12-04 第五轮）
+    if (!eth || !account || wasLink || newLa) { // 这次打开网站还没在这页连过钱包：先用上次认得的地址显示，点签到时再真正连；这页连着别的钱包、又打开了另一个钱包的领奖链接，也按链接显示（2026-12-04 第四轮复查）
       eth = null; account = "";
       var saved = ""; try { saved = String(localStorage.getItem("ib:acct") || "").toLowerCase(); } catch (e) {}
       if (/^0x[0-9a-f]{40}$/.test(saved)) account = saved;
-      var la = String(location.hash.split("/")[2] || "").toLowerCase(); // 从「复制分红页链接」打开的（#/bonus/0x…）：先显示链接里这个钱包的领奖卡；只用来看和传截图，签到时照样连钱包、用钱包里的地址
-      if (/^0x[0-9a-f]{40}$/.test(la)) account = linkA = la;
+      if (la) account = linkA = la;
     }
     paint(); loadPool(); loadInfo(); loadRank();
     el("bn-rk").onclick = function (e) {

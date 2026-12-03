@@ -1034,6 +1034,7 @@
     if (qin) qin.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); search(); } };
     // 📣 预言家中奖待认证（站长 2026-11-14）：中奖人交了 DeBox 宣告帖 → 这里点「通过」→ 机器人才发奖
     var saysWOpen = false; // 「创世分红 · 还在等他交截图的」那个折叠开着没有：重画时照旧
+    var bnDone = {}; // 刚在这里点过的创世分红：列表（KV 目录）要一两分钟才跟上，这期间那一行不再给按钮，免得点第二次（2026-12-04 第四轮复查）
     function says() {
       var sb = document.getElementById("fb-says"); if (!sb) return;
       var KN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三", week: "OTC 周榜", bonus: "创世分红" };
@@ -1041,7 +1042,7 @@
       var post = function (o) { o.key = key(); return fetch("/api/oracle", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(o) }).then(function (r) { return r.json(); }); };
       // 🏆 周榜的奖（站长 2026-11-22 超过 100 DAI 的，2026-11-23 起所有上榜的）也要交宣传截图 / 视频、等这里点「通过」：和预言家的并在一起显示（周榜那边读不到不影响预言家）
       // 🎁 创世分红（站长 2026-12-01）：AI 没审过、转人工的截图也在这里看、点「通过」；AI 已通过还没发的也列出来，看到不对可以撤回
-      Promise.all([post({ action: "says" }), postTo("/api/weekly", { action: "says" }).catch(function () { return null; }), postTo("/api/bonus", { action: "says" }).catch(function () { return null; })]).then(function (rs) {
+      Promise.all([post({ action: "says" }), postTo("/api/weekly", { action: "says" }).catch(function () { return null; }), postTo("/api/bonus", { action: "says", v: 2 }).catch(function () { return null; })]).then(function (rs) {
         var j = rs[0], L = ((j && j.list) || []).concat((rs[1] && rs[1].list) || [], (rs[2] && rs[2].list) || []);
         // 🎁 创世分红还在等他交 / 重交截图的（2026-12-03 起也列出来）：不用你动，收进最下面一个折叠里；传不了图、在群里说了的，点开手动通过
         var bnW = function (x) { return x.src === "bonus" && (x.st === "up" || x.st === "bad"); };
@@ -1058,14 +1059,14 @@
         }
         if (!L.length) { sb.innerHTML = ""; return; }
         var row = function (x) {
-          var i = L.indexOf(x), burnOk = x.bn >= x.need, stT = x.src === "bonus" ? (x.ok ? (x.ab ? "✅ 你已手动通过，机器人马上发" : "✅ 已通过（" + (x.why ? "AI：" + esc(x.why) : "已通过") + "），机器人马上发") : x.st === "ai" ? "🤖 AI 还没看成，可以你直接看" : x.st === "up" ? "⏳ 还没交截图" + due(x) : x.st === "bad" ? "↩️ AI 没通过" + (x.why ? "（AI：" + esc(x.why) + "）" : "") + "，他还能改了重传" + due(x) : !x.has ? "⏸ 已转人工（没交截图，截止时间已停）：核实完点「手动通过」或「不通过」" : "🔎 已转人工，等你看截图" + (x.why ? "（AI 上次说：" + esc(x.why) + "）" : "")) : x.ok ? (burnOk ? "✅ 已通过，机器人马上发" : "✅ 已通过，等他烧够名字（" + x.bn + "/" + x.need + "）") : x.has ? (burnOk ? "🔎 等你认证" : "🔎 凭证已交，名字还没烧够（" + x.bn + "/" + x.need + "）") : burnOk ? "📣 名字烧够了，等他上传截图 / 视频" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和上传凭证";
+          var i = L.indexOf(x), burnOk = x.bn >= x.need, bd = x.src === "bonus" && bnDone[x.id] && bnDone[x.id].st !== x.st && Date.now() - bnDone[x.id].at < 150e3 ? bnDone[x.id] : null, aiT = Math.max(x.up || 0, x.ai || 0), aiBusy = x.src === "bonus" && x.st === "ai" && aiT > 0 && x.seen - aiT < 180e3, lk = !!(bd || aiBusy || (x.src === "bonus" && x.late)), stT = x.src === "bonus" ? (bd ? "✅ 你刚点过「" + bd.t + "」，列表一两分钟后跟上" : x.late ? "⌛ 过了领奖截止时间还没交上 / 没通过：系统几分钟内自动作废（钱回奖池），不能再操作" : aiBusy ? "🤖 AI 正在看他刚交的截图（最多 3 分钟），一会儿刷新再看" : x.ok ? (x.ab ? "✅ 你已手动通过，机器人几分钟内发" : "✅ 已通过（" + (x.why ? "AI：" + esc(x.why) : "已通过") + "），机器人几分钟内发") : x.st === "ai" ? "🤖 AI 还没看成，可以你直接看" : x.st === "up" ? "⏳ 还没交截图" + due(x) : x.st === "bad" ? "↩️ AI 没通过" + (x.why ? "（AI：" + esc(x.why) + "）" : "") + "，他还能改了重传" + due(x) : !x.has ? "⏸ 已转人工（没交截图，截止时间已停）：核实完点「手动通过」或「不通过」" : "🔎 已转人工，等你看截图" + (x.why ? "（AI 上次说：" + esc(x.why) + "）" : "")) : x.ok ? (burnOk ? "✅ 已通过，机器人马上发" : "✅ 已通过，等他烧够名字（" + x.bn + "/" + x.need + "）") : x.has ? (burnOk ? "🔎 等你认证" : "🔎 凭证已交，名字还没烧够（" + x.bn + "/" + x.need + "）") : burnOk ? "📣 名字烧够了，等他上传截图 / 视频" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和上传凭证";
           return '<div class="fb-say-r"><span><b>' + esc(x.name) + "</b> · " + esc(x.day) + " · " + (KN[x.kind] || esc(x.kind)) + " · <b>" + Number(x.amt).toLocaleString("en-US") + " DAI</b></span><span>" + stT + "</span>" +
             (x.shots || x.video ? '<span class="fb-say-pv">' + (x.shots ? Array.apply(null, Array(x.shots)).map(function (_, n) { return '<button type="button" class="ghost" data-pv="' + i + '" data-n="' + n + '">🖼 看截图 ' + (n + 1) + "</button>"; }).join("") : "") + (x.video ? '<button type="button" class="ghost" data-pv="' + i + '" data-v="1">▶ 看视频</button>' : "") + "</span>" : "") +
             (x.say ? '<a href="' + esc(x.say) + '" target="_blank" rel="noopener">👉 打开他的 DeBox 宣告帖 ↗</a>' : "") +
             (!burnOk && x.src !== "week" ? '<button type="button" class="ghost" data-fix="' + i + '">🩹 他用别的钱包烧的？补认销毁</button>' : "") +
-            (x.ok ? '<button type="button" class="ghost" data-i="' + i + '" data-ok="0">撤回通过</button>' : x.has ? '<button type="button" class="nm-go" data-i="' + i + '" data-ok="1">✅ 通过，发奖</button>' : x.src === "bonus" ? '<small>他还没在网站上传截图。传不了图的会在 DeBox 群里说一声；你核实他朋友圈确实发了我们的海报，可以直接通过：</small><button type="button" class="ghost" data-i="' + i + '" data-ok="1">🖐 我核实过了，手动通过，发奖</button>' : burnOk ? '<small>他还没在网站上传截图 / 视频。你已经在群里亲眼看到他说了，也可以直接通过：</small><button type="button" class="ghost" data-i="' + i + '" data-ok="1">🖐 我已看到他的宣告，手动通过，发奖</button>' : "") +
-            (x.src === "bonus" && (x.st === "up" || x.st === "bad") ? '<button type="button" class="ghost" data-i="' + i + '" data-ok="0">⏸ 先转人工（截止时间停下）</button>' : "") +
-            (x.src === "bonus" && !x.ok ? '<button type="button" class="ghost" data-drop="' + i + '">❌ 不通过（算放弃，钱回奖池）</button>' : "") + "</div>";
+            (lk ? "" : x.ok ? '<button type="button" class="ghost" data-i="' + i + '" data-ok="0">撤回通过</button>' : x.has ? '<button type="button" class="nm-go" data-i="' + i + '" data-ok="1">✅ 通过，发奖</button>' : x.src === "bonus" ? '<small>他还没在网站上传截图。传不了图的会在 DeBox 群里说一声；你核实他朋友圈确实发了我们的海报，可以直接通过：</small><button type="button" class="ghost" data-i="' + i + '" data-ok="1">🖐 我核实过了，手动通过，发奖</button>' : burnOk ? '<small>他还没在网站上传截图 / 视频。你已经在群里亲眼看到他说了，也可以直接通过：</small><button type="button" class="ghost" data-i="' + i + '" data-ok="1">🖐 我已看到他的宣告，手动通过，发奖</button>' : "") +
+            (!lk && x.src === "bonus" && (x.st === "up" || x.st === "bad") ? '<button type="button" class="ghost" data-i="' + i + '" data-ok="0">⏸ 先转人工（截止时间停下）</button>' : "") +
+            (!lk && x.src === "bonus" && !x.ok ? '<button type="button" class="ghost" data-drop="' + i + '">❌ 不通过（算放弃，钱回奖池）</button>' : "") + "</div>";
         };
         sb.innerHTML = (M.length ? '<div class="fb-say"><b>🏆 中奖待认证 · 预言家 / 周榜 / 创世分红（' + M.length + ' 笔）</b><small>中奖人在群里说一声、在 DeBox 朋友圈发我们的海报并上传截图 → 你点开看一眼（截图里要看得到朋友圈发了海报，没发的别通过；小奖自动通过的，看到没发海报可以撤回）→ 点「通过」→ 机器人自动发奖。不点就不发。创世分红看了确实不行的，点「不通过」，这笔算放弃、钱回奖池。</small>' + M.map(row).join("") + "</div>" : "") +
           (W.length ? '<details class="fb-say fb-say-w"' + (saysWOpen ? " open" : "") + '><summary>🎁 创世分红 · 还在等他交 / 重交截图的 ' + W.length + ' 位（不用你动，点开看）</summary><small>他们在分红页自己上传截图，AI 看过就发。传不了图的会在 DeBox 群里说一声：核实他朋友圈确实发了海报，点「手动通过」；一时核实不完，先点「⏸ 先转人工」，截止时间就停下，不会自动作废。过了截止时间还没交、也没转人工的，系统自动算放弃。</small>' + W.map(row).join("") + "</details>" : "");
@@ -1076,7 +1077,7 @@
             var x = L[Number(bt.getAttribute("data-pv"))], isV = bt.getAttribute("data-v") === "1", old = bt.textContent;
             bt.disabled = true; bt.textContent = "读取中…";
             var done = function () { bt.disabled = false; bt.textContent = old; };
-            fetch(x.src === "bonus" ? "/api/bonus" : "/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(isV ? { action: "view", key: key(), id: x.id, video: 1 } : { action: "view", key: key(), id: x.id, n: Number(bt.getAttribute("data-n")) }) })
+            fetch(x.src === "bonus" ? "/api/bonus" : "/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(isV ? { action: "view", key: key(), id: x.id, video: 1 } : { action: "view", key: key(), id: x.id, n: Number(bt.getAttribute("data-n")), b: x.src === "bonus" ? x.b0 || 0 : undefined }) })
               .then(function (r) { if (isV && r.ok && !/json/.test(r.headers.get("content-type") || "")) return r.blob().then(function (b) { return { url: URL.createObjectURL(b) }; }); return r.json(); })
               .then(function (j) {
                 done();
@@ -1110,17 +1111,17 @@
             var q = (x.has ? "确认通过？" : x.src === "bonus" ? "他还没在网站上传截图。\n确认你核实过他在 DeBox 朋友圈发了我们的海报？" : "他还没在网站上传截图 / 视频。\n确认你已经在群里亲眼看到他说自己中奖了？") + "\n" + x.name + " · " + x.amt + " DAI\n通过后机器人会自动把奖金发给他，发出去收不回。";
             if (ok && !(A && A.sure2 ? A.sure2(q) : confirm(q))) return; // 钱包里不弹确认框时，A.sure2 把这段话放在页面底部、再点一次才算
             bt.disabled = true;
-            (x.src === "week" ? postTo("/api/weekly", { action: "approve", id: x.id, ok: ok }) : x.src === "bonus" ? postTo("/api/bonus", { action: "approve", id: x.id, ok: ok, st: x.st, seen: x.seen, up: x.up }) : post({ action: "approve", id: x.id, ok: ok })).then(function (r) { if (r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
+            (x.src === "week" ? postTo("/api/weekly", { action: "approve", id: x.id, ok: ok }) : x.src === "bonus" ? postTo("/api/bonus", { action: "approve", id: x.id, ok: ok, st: x.st, seen: x.seen, up: x.up }) : post({ action: "approve", id: x.id, ok: ok })).then(function (r) { if (r.error) alert(r.error); else if (x.src === "bonus") { bnDone[x.id] = { st: r.st, at: Date.now(), t: ok ? (x.has ? "通过" : "手动通过") : x.ok ? "撤回通过" : "先转人工" }; if (r.late) alert("已撤回。不过通过已超过 2 分钟，机器人可能正好在发：3 分钟后刷新后台，这一行还在（显示转人工）就是拦住了；不见了就是已经发出去了"); } says(); }, function () { bt.disabled = false; });
           };
         });
         // ❌ 创世分红「不通过」（站长 2026-12-03）：这笔算放弃、钱回奖池滚到下一轮；原因会发给中奖人（可以不填）。点「取消」就什么都不做
         sb.querySelectorAll("button[data-drop]").forEach(function (bt) {
           bt.onclick = function () {
-            var x = L[Number(bt.getAttribute("data-drop"))], q = "判「不通过」？这笔奖算放弃，钱回到奖池滚到下一轮，改不回来。\n" + x.day + " · " + x.name + " · " + x.amt + " DAI\n\n原因（会发给中奖人看，可以不填），点「确定」就判不通过：";
+            var x = L[Number(bt.getAttribute("data-drop"))], q = "判「不通过」？这笔奖算放弃，钱回到奖池滚到下一轮，改不回来。\n" + x.day + " · " + x.name + " · " + x.amt + " DAI\n\n原因（会写在他的领奖卡上，拿到他领奖链接的人都看得到；可以不填），点「确定」就判不通过：";
             (A && A.askText ? A.askText(q, "") : Promise.resolve(prompt(q, ""))).then(function (why) {
               if (why == null) return;
               bt.disabled = true;
-              postTo("/api/bonus", { action: "approve", id: x.id, drop: true, st: x.st, seen: x.seen, up: x.up, why: String(why).trim().slice(0, 80) }).then(function (r) { if (r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
+              postTo("/api/bonus", { action: "approve", id: x.id, drop: true, ok: false, st: x.st, seen: x.seen, up: x.up, why: String(why).trim().slice(0, 80) }).then(function (r) { if (r.error) alert(r.error); else bnDone[x.id] = { st: "gone", at: Date.now(), t: "不通过" }; says(); }, function () { bt.disabled = false; }); // ok:false：万一网站被自动退回老版本，老版本不认识 drop，会按「先转人工」办，不会当成通过
             });
           };
         });

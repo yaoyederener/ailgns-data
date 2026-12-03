@@ -15,5 +15,19 @@
  "🔎 截图已收到，已转人工审核。": "🔎 Screenshot received; it has gone to manual review.",
  "未通过": "Not approved",
  "➕ 再补一张截图": "➕ Add another screenshot",
- "这笔已经交了 {0} 张截图，在等人工审核，不用再传了。要补充请到 DeBox 群里说一声": "You have already sent {0} screenshot(s) for this prize and it is waiting for manual review, so there is no need to upload more. To add anything, please say so in the DeBox group"
+ "这笔已经交了 {0} 张截图，在等人工审核，不用再传了。要补充请到 DeBox 群里说一声": "You have already sent {0} screenshot(s) for this prize and it is waiting for manual review, so there is no need to upload more. To add anything, please say so in the DeBox group",
+ "❌ AI 没通过：": "❌ AI did not approve: ",
+ "改好以后重新上传（还能让 AI 看 {0} 次，再不过就转人工审核）。": "Fix it and upload again (the AI can check it {0} more time(s); if it still fails, it goes to manual review).",
+ "改好以后重新上传。": "Fix it and upload again.",
+ "AI 最后一次说：": "The AI's last comment: ",
+ "🔎 截图已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。已经交满 {0} 张截图，不用再传了；要补充请到 DeBox 群里说一声。": "🔎 Your screenshots have gone to manual review. After the team checks them, the bot pays out automatically if approved; if not, the prize counts as forfeited under the rules. You have already submitted {0} screenshots, so there is no need to upload more; if you want to add something, say so in the DeBox group.",
+ "这笔奖团队审核没通过，按规则算放弃了，钱留在奖池滚到下一轮": "The team's review did not approve this prize, so under the rules it is forfeited; the money stays in the prize pool and rolls over to the next round",
+ "这张截图已经交过了，不用重复传": "You have already submitted this screenshot, no need to upload it again",
+ "这笔奖已经审核通过了，等机器人发就行": "This prize has already been approved; just wait for the bot to pay it out",
+ "上次交的截图 AI 还在看，请过几分钟刷新页面看结果": "The AI is still checking the screenshot you sent last time; please refresh the page in a few minutes to see the result",
+ "已经过了领奖截止时间，这笔奖按规则算放弃了，钱留在奖池滚到下一轮": "The claim deadline has passed, so under the rules this prize is forfeited; the money stays in the prize pool and rolls over to the next round",
+ "🎁 创世域名分红第 {0} 轮的 {1} DAI：领奖人工审核没通过，按规则算放弃，钱留在奖池滚到下一轮。下一轮继续签到还有机会。有疑问可以在网站提工单。": "🎁 Genesis name dividend round {0}, {1} DAI: the claim was not approved in manual review, so under the rules it is forfeited; the money stays in the prize pool and rolls over to the next round. Keep checking in for another chance next round. If you have questions, open a ticket on the website.",
+ "✅ 你的创世分红领奖已审核通过（第 {0} 轮，{1} DAI）。机器人会用这份 DAI 在本站 OTC 买成 AiLGNS，自动转到这个钱包，一般几分钟内到账。": "✅ Your Genesis dividend claim has been approved (round {0}, {1} DAI). The bot will use this DAI to buy AiLGNS on our OTC and send it to this wallet automatically, usually within a few minutes.",
+ "⚠️ 领奖全程自助，官方不会私聊你。": "⚠️ Claiming is fully self-service; we never message you privately.",
+ "🔎 创世分红第 {0} 轮的 {1} DAI：团队要人工复核你的截图，先不发放，审核完会再通知你。以这条为准。": "🔎 Genesis dividend round {0}, {1} DAI: the team needs to review your screenshot manually, so it won't be paid out yet. We'll notify you again when the review is done. Please go by this message."
 }

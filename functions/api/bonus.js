@@ -29,7 +29,7 @@ import { banned } from "../../lib/ban.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
-import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, judge, tellOk, tellDrop, toOwner, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
+import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, judge, tellOk, tellDrop, tellHold, toOwner, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE, LOCK_WAIT, admGet, admPut, admAll, admPeek, admNow, wPeek, effSt } from "../../lib/bonusdraw.js";
 
 export const GOAL = 500;
 // 站长 2026-11-21：「上级要求，域名分红，需要持有一枚 ailgns」→ 签到那一刻要有至少 1 枚 AiLGNS。
@@ -243,7 +243,7 @@ export async function onRequestGet(ctx) {
       if (!m) { const am = await autoMain(kv, a); if (am) { const m2 = await mainOf(kv, a, am); if (m2) { m = m2; mq = ""; } } } // 页面没带、或带的不对：自动查谁在给它作保
       const [rec, held, hold, back] = await Promise.all([kv.get("bn:s:" + round + ":" + a, "json"), heldOf(u.origin, a), holdOf(m ? [a, m] : [a]), kv.get("bn:bm:" + a, "json")]);
       const d = (rec && rec.d) || {}, ks = Object.keys(d), wins = [];
-      for (const v of dv.draws || []) if (v.st === "drawn" && (v.list || []).some((x) => x.a === a)) { const w = await kv.get(wKey(v.r, a), "json"); if (w) wins.push(pubW(w)); } // 我中的奖（最近两次开奖）
+      for (const v of dv.draws || []) if (v.st === "drawn" && (v.list || []).some((x) => x.a === a)) { const [w, d] = await Promise.all([kv.get(wKey(v.r, a), "json"), admPeek(kv, v.r, a)]); if (w) { const st = effSt(w.st, d); if (st !== w.st) { w.st = st; if (st === "gone" && d && d.st === "gone" && !w.drop) w.drop = { at: d.at, by: "admin", why: d.why || "" }; } if ((w.st === "up" || w.st === "bad") && Date.now() > Number(w.due) + GRACE) w.st = "gone"; wins.push(pubW(w)); } } // 过了截止 + 宽限的直接显示「已过期」（机器人 5 分钟内才会真正作废，这几分钟别让他以为还能传） // 我中的奖（最近两次开奖）；站长判过的按站长的显示（中奖记录可能被旧数据盖掉过）
       // ail / lgns：算进门槛的合计（钱包 + 质押的 LP + 作保的主钱包）；读不到是 -1。ok：够不够门槛（读不到是 null）。back：这个钱包自己正在给哪个小号作保
       out.me = { held, ail: hold ? hold.ail : -1, lgns: hold ? hold.lgns : -1, ailNeed: AIL_MIN, lgnsNeed: LGNS_MIN, ok: hold ? holdOk(hold) : null, main: m, mainBad: isAddr(mq) && !m ? mq : "",
         back: back && isAddr(back.s) ? { s: back.s, t: Number(back.t) || 0, lock: BIND_LOCK } : null, signed: day in d, days: ks.length, tickets: tk(qOfRec(d)), tpd: held > 0 ? tk(sqM(held)) : 0, wins };
@@ -315,59 +315,81 @@ async function act(ctx, kv, b) {
     await kv.put(rk, String(now), { expirationTtl: 60 });
     const w = await kv.get(wKey(r, a), "json");
     if (!w) return json({ error: "没找到这笔奖。请确认连的是中奖的那个钱包，刷新页面再试" }, 404);
-    if (w.st === "ok" || w.st === "lock" || w.st === "paid") return json({ error: "这笔奖已经审核通过了，等机器人发就行" }, 400);
-    if (w.st === "gone" || ((w.st === "up" || w.st === "bad") && now > Number(w.due) + GRACE)) return json({ error: "已经过了领奖截止时间，这笔奖按规则算放弃了，钱留在奖池滚到下一轮" }, 400);
-    if (w.st === "ai" && (now - Math.max(Number(w.upAt || 0), Number(w.aiAt || 0)) < 3 * 60e3 || now > Number(w.due) + GRACE)) return json({ error: "上次交的截图 AI 还在看，请过几分钟刷新页面看结果" }, 400); // aiAt：机器人正在补看；过了截止时间的不再收新图，截止前交的那批机器人照样补看（2026-12-03 第三轮复查：别人过了截止再传一张垃圾图，会把它推成「没通过」再被判过期）
-    const off = w.st === "rv" ? Number(w.shots) || 0 : 0; // 已经转人工的：新图接在后面，前面交的都留着，后台都能看（传图不用签名，别人乱传也盖不掉本人交的。2026-12-03 第三轮复查）
-    if (off + imgs.length > RV_MAX) return json({ error: "这笔已经交了 " + off + " 张截图，在等人工审核，不用再传了。要补充请到 DeBox 群里说一声" }, 400);
-    const hs = []; for (const x of imgs) hs.push(await hex256(x));
+    const adm = await admNow(kv, r, a), st0 = effSt(w.st, adm); // 站长判过的按站长的算：中奖记录可能是这个机房的旧数据（2026-12-04 第四轮复查）；两种读法取新的（第五轮）
+    if (st0 === "ok" || st0 === "lock" || st0 === "paid") return json({ error: "这笔奖已经审核通过了，等机器人发就行" }, 400);
+    if (st0 === "gone" && ((adm && adm.st === "gone") || w.drop)) return json({ error: "这笔奖团队审核没通过，按规则算放弃了，钱留在奖池滚到下一轮" }, 400);
+    if (st0 === "gone" || ((st0 === "up" || st0 === "bad") && now > Number(w.due) + GRACE)) return json({ error: "已经过了领奖截止时间，这笔奖按规则算放弃了，钱留在奖池滚到下一轮" }, 400);
+    if (st0 === "ai" && (now - Math.max(Number(w.upAt || 0), Number(w.aiAt || 0)) < 3 * 60e3 || now > Number(w.due) + GRACE)) return json({ error: "上次交的截图 AI 还在看，请过几分钟刷新页面看结果" }, 400); // aiAt：机器人正在补看；过了截止时间的不再收新图，截止前交的那批机器人照样补看（2026-12-03 第三轮复查：别人过了截止再传一张垃圾图，会把它推成「没通过」再被判过期）
+    const off = st0 === "rv" ? Number(w.shots) || 0 : 0, nx = Number(w.nx) || (Number(w.b0) || 0) + (Number(w.shots) || 0); // nx：下一个没用过的截图格子。格子只写一次、不覆盖：重传的放在新格子里，后台、机器人不会读到这个机房缓存着的上一版图（2026-12-04 第五轮复查）。已经转人工的：新图接在后面，前面交的都留着，后台都能看（传图不用签名，别人乱传也盖不掉本人交的。2026-12-03 第三轮复查）
+    const hs0 = []; for (const x of imgs) hs0.push(await hex256(x));
+    const keep = hs0.map((h, k) => hs0.indexOf(h) === k && !(off && (w.h || []).includes(h))); // 转人工以后补传：一模一样的图不再占位置
+    const nI = imgs.filter((x, k) => keep[k]), hs = hs0.filter((h, k) => keep[k]);
+    if (!nI.length) return json({ error: "这张截图已经交过了，不用重复传" }, 400);
+    if (off + nI.length > RV_MAX) return json({ error: "这笔已经交了 " + off + " 张截图，在等人工审核，不用再传了。要补充请到 DeBox 群里说一声" }, 400);
     for (const h of hs) { const o = await kv.get("bn:ih:" + h); if (o && o !== pid(w)) return json({ error: "这张截图别的中奖钱包已经交过了，同一张截图不能领两份。请截你自己发的那条朋友圈" }, 400); }
-    if (w.st === "bad" && (w.lastH || []).length === hs.length && hs.every((h) => w.lastH.includes(h))) return json({ ok: true, st: "bad", same: 1, why: (w.ai && w.ai.why) || "", me: pubW(w) }); // 和上次没通过的是同一批图：结果一样，不再叫 AI
-    for (let k = 0; k < imgs.length; k++) await kv.put("bn:wi:" + r + ":" + a + ":" + (off + k), imgs[k], { expirationTtl: 60 * 86400 });
+    if (st0 === "bad" && (w.lastH || []).length === hs.length && hs.every((h) => w.lastH.includes(h))) return json({ ok: true, st: "bad", same: 1, why: (w.ai && w.ai.why) || "", me: pubW(w) }); // 和上次没通过的是同一批图：结果一样，不再叫 AI
+    for (let k = 0; k < nI.length; k++) await kv.put("bn:wi:" + r + ":" + a + ":" + (nx + k), nI[k], { expirationTtl: 60 * 86400 });
     for (const h of hs) await kv.put("bn:ih:" + h, pid(w), { expirationTtl: 60 * 86400 });
     const cc = String((ctx.request.cf && ctx.request.cf.country) || "");
-    w.shots = off + imgs.length; w.h = (off ? w.h || [] : []).concat(hs); w.upAt = now; w.cn = fromHK(ctx.request) || !cc || /^(CN|HK|MO)$/.test(cc) ? 1 : 0; // 大陆 / 香港 / 澳门 / 走香港中转 / 看不出来的：AI 只用 Cloudflare 自带的，不走 Claude（站长 2026-11-12 的规矩）
-    if (w.st === "rv") { // 已经转人工：换了截图等站长看，不再叫 AI；告诉站长有新截图（后台那块不会自己刷新；同一笔半小时内只提醒一次，防乱刷。2026-12-03 复查）
-      if (now - Number(w.rvTold || 0) > 30 * 60e3 && await toOwner(kv, w, "这笔已经转人工，又收到 " + imgs.length + " 张新截图（现在共 " + w.shots + " 张，后台都能看；上传不用签名，不一定是本人传的）")) w.rvTold = now; // 提醒发成功了才记时间：同一秒两笔一起提醒时收件箱那条可能写不进去，下次补传还会再提醒
-      await wPut(kv, w);
+    w.shots = off + nI.length; w.b0 = off ? Number(w.b0) || 0 : nx; w.nx = nx + nI.length; w.h = (off ? w.h || [] : []).concat(hs); w.upAt = now; w.cn = fromHK(ctx.request) || !cc || /^(CN|HK|MO)$/.test(cc) ? 1 : 0; // 大陆 / 香港 / 澳门 / 走香港中转 / 看不出来的：AI 只用 Cloudflare 自带的，不走 Claude（站长 2026-11-12 的规矩）
+    if (st0 === "rv") { // 已经转人工：补的截图等站长看，不再叫 AI；告诉站长有新截图（后台那块不会自己刷新；同一笔半小时内只提醒一次，防乱刷。2026-12-03 复查）
+      const d2 = await admPeek(kv, r, a); // 存图这一会儿站长可能刚判过：判了的不再写记录（目录读法，不受开头那次单条读的缓存影响。2026-12-04 第五轮）
+      if (d2 && d2.st === "gone") return json({ error: "这笔奖团队审核没通过，按规则算放弃了，钱留在奖池滚到下一轮" }, 400);
+      if (d2 && d2.st === "ok") return json({ error: "这笔奖已经审核通过了，等机器人发就行" }, 400);
+      w.st = "rv"; await wPut(kv, w); // 先把图记进记录、再提醒站长：提醒要发推送，可能好几秒，先提醒再写的话这几秒里站长点的会被盖掉（2026-12-04 第四轮复查）
+      const tk2 = "bn:rvt:" + r + ":" + a; let told = 0; try { told = Number(await kv.get(tk2)) || 0; } catch (e) { /* 读不到当没提醒过 */ }
+      if (now - told > 30 * 60e3 && await toOwner(kv, w, "这笔已经转人工，又收到 " + nI.length + " 张新截图（现在共 " + w.shots + " 张，后台都能看；上传不用签名，不一定是本人传的）")) { try { await kv.put(tk2, String(now), { expirationTtl: 30 * 86400 }); } catch (e) { /* 记不上下次多提醒一次 */ } } // 提醒发成功了才记时间（单独一个键，不碰中奖记录）
       return json({ ok: true, st: "rv", me: pubW(w) });
     }
     w.st = "ai"; await wPut(kv, w); // 先记「AI 审核中」：他这时刷新页面能看到截图交上了
-    const t0 = Date.now(), res = await judge(env, kv, w, imgs, now);
+    const t0 = Date.now(), res = await judge(env, kv, w, nI, now, () => admPeek(kv, r, a));
     if (Date.now() - t0 < 1100) await sleep(1100 - (Date.now() - t0)); // 同一个键 1 秒内写两次会被 KV 拒绝
-    await wPut(kv, w);
-    return json({ ok: true, st: w.st, why: res.why || "", wait: !!res.err, me: pubW(w) });
+    await wPut(kv, w); // AI 看图那几秒站长判了的（res.adm）：上面「AI 审核中」那次写把站长的盖了，这里按站长的写回去
+    if (res.adm === "gone") return json({ error: "这笔奖团队审核没通过，按规则算放弃了，钱留在奖池滚到下一轮" }, 400);
+    if (res.adm === "ok") return json({ error: "这笔奖已经审核通过了，等机器人发就行" }, 400);
+    return json({ ok: true, st: w.st, why: res.adm ? "" : res.why || "", wait: !res.adm && !!res.err, me: pubW(w) });
   }
   if (A === "says" || A === "view" || A === "approve") {
     if (!admOk(env, b.key)) return json({ error: "口令不对" }, 403);
     if (A === "says") { // 后台「中奖待认证」：要人工看的、AI 还没看成的、AI 已通过没发的（可以撤回）；还在等他交 / 重交截图的也列上（2026-12-03：传不了图的在群里说了，站长可以手动通过）。只列目录不逐条读
-      const rows = (await wRows(kv)).filter((x) => ["rv", "ai", "ok", "bad", "up"].includes(x.m.st));
-      return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", shots: Number(x.m.s) || 0, video: false, has: Number(x.m.s) > 0, ok: x.m.st === "ok", why: x.m.y || "", seen: now, up: x.m.u == null ? -1 : Number(x.m.u) || 0, ab: Number(x.m.ab) || 0 })) }); // seen：这份列表是几点读的。点按钮时带回来，他在这之后又传了截图就拦下（状态名没变也拦，比如转人工以后补传）
+      const [all, adm] = await Promise.all([wRows(kv), admAll(kv).catch(() => new Map())]);
+      const rows = all.map((x) => { const d = adm.get(x.r + ":" + x.a); return d ? Object.assign({}, x, { d, m: Object.assign({}, x.m, { st: effSt(x.m.st, d) }) }) : x; }).filter((x) => (Number(b.v) >= 2 ? ["rv", "ai", "ok", "bad", "up"] : ["rv", "ai", "ok"]).includes(x.m.st)); // 站长判过的按站长的显示（中奖记录可能被旧数据盖掉过）。v：新版后台才列「等他推广 / 没通过」的（旧版后台没有截止时间的拦法，2026-12-04 第五轮复查）
+      return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", shots: Number(x.m.s) || 0, b0: Number(x.m.b) || 0, ai: Number(x.m.ai) || 0, video: false, has: Number(x.m.s) > 0, ok: x.m.st === "ok", why: x.m.y || "", seen: now, up: x.m.u == null ? -1 : Number(x.m.u) || 0, ab: Number(x.m.ab) || (x.d && x.d.st === "ok") ? 1 : 0, late: (x.m.st === "up" || x.m.st === "bad") && now > Number(x.m.t) ? 1 : 0 })) }); // late：过了截止时间，后台不能再点（几分钟内自动作废） // seen：这份列表是几点读的。点按钮时带回来，他在这之后又传了截图就拦下（状态名没变也拦，比如转人工以后补传）
     }
     const p = pidOf(b.id); if (!p) return json({ error: "没有这一笔" }, 404);
-    if (A === "view") { const img = await kv.get("bn:wi:" + p.r + ":" + p.a + ":" + (Number(b.n) || 0)); return img ? json({ img }) : json({ error: "截图已经过期或没交" }, 404); }
-    const w = await kv.get(wKey(p.r, p.a), "json");
+    if (A === "view") { const b0 = b.b != null ? Number(b.b) || 0 : Number(((await wPeek(kv, p.r, p.a)) || {}).b) || 0, img = await kv.get("bn:wi:" + p.r + ":" + p.a + ":" + (b0 + (Number(b.n) || 0))); return img ? json({ img }) : json({ error: "截图已经过期或没交" }, 404); } // b：列表上那一版截图从第几格开始（旧版后台不带：按目录里的，不用单条读——单条读会把这个机房的中奖记录缓存一分钟，紧接着点按钮就读到旧的。2026-12-04 第六轮复查）
+    const [w, adm, wm] = await Promise.all([kv.get(wKey(p.r, p.a), "json"), admNow(kv, p.r, p.a), wPeek(kv, p.r, p.a)]); // wm：目录里的那份（单条读可能是这个机房缓存的旧版，机器人刚锁 / 刚发的看不到）
     if (!w) return json({ error: "没有这一笔" }, 404);
-    if (w.st === "paid" || w.st === "lock") return json({ error: "这笔已经发出去了（或者机器人正在发）" }, 400);
-    if (w.st === "gone") return json({ error: "这笔已经作废了（过了截止时间或判了不通过），钱已经回到奖池" }, 400); // 作废的不能再救回来：钱可能已经算进下一轮
-    if (w.st === "ai" && now - Math.max(Number(w.upAt || 0), Number(w.aiAt || 0)) < 3 * 60e3) return json({ error: "AI 正在看他的截图（最多 3 分钟），等一会儿刷新再点" }, 400); // 免得和 AI 的结果互相覆盖
-    if (b.st && w.st !== b.st) return json({ error: "这笔的状态刚变了（他可能刚重传了截图，AI 已经看过），列表已刷新，请再看一眼再点" }, 409); // 后台这块不会自己刷新：别照着旧画面判（2026-12-03 复查）
-    const upNow = Number(w.upAt || 0), upSaw = b.up == null ? -1 : Number(b.up); // up：列表上那一行是哪一版截图（交截图那一刻的时间）；老记录 metadata 里没有，就退回按列表读取时间 seen 比（第三轮复查：上传正在写、KV 目录晚几十秒时 seen 拦不住）
-    if (upSaw >= 0 ? upNow !== upSaw : Number(b.seen) > 0 && upNow > Number(b.seen)) return json({ error: "他在你打开列表以后又传了截图，列表已刷新，请先看新截图再点" }, 409); // 转人工（rv）以后补传，状态名不变，上一行拦不住（2026-12-03 第二轮复查）
-    if (b.drop === true && w.st === "ok") return json({ error: "这笔已经审核通过了。确实不行，先点「撤回通过」，再判不通过" }, 400);
-    if (b.drop === true) { w.st = "gone"; w.goneAt = now; w.drop = { at: now, by: "admin", why: String(b.why || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 80) }; } // ❌ 不通过：算放弃，钱回奖池滚到下一轮（站长 2026-12-03）
-    else if (b.ok === false) { w.st = "rv"; w.okOff = now; } else { w.st = "ok"; w.ok = { at: now, by: "admin" }; }
-    await wPut(kv, w);
+    const st0 = effSt(w.st, adm); // 合上站长以前的决定（中奖记录可能被旧数据盖掉过）
+    if (st0 === "paid" || st0 === "lock" || (wm && (wm.st === "paid" || wm.st === "lock"))) return json({ error: "这笔已经发出去了（或者机器人正在发）" }, 400);
+    if (st0 === "gone") return json({ error: "这笔已经作废了（过了截止时间或判了不通过），钱已经回到奖池" }, 400); // 作废的不能再救回来：钱可能已经算进下一轮
+    if (st0 === "ai" && now - Math.max(Number(w.upAt || 0), Number(w.aiAt || 0)) < 3 * 60e3) return json({ error: "AI 正在看他的截图（最多 3 分钟），等一会儿刷新再点" }, 400); // 免得和 AI 的结果互相覆盖
+    if ((st0 === "up" || st0 === "bad") && now > Number(w.due)) return json({ error: "已经过了领奖截止时间，系统几分钟内会自动作废（钱回奖池），不能再操作" }, 400); // 后台的截止就是 due（中奖人传图还有 2 分钟宽限，过期作废在那之后）：站长最后一下和自动作废至少隔 2 分钟，不会互相盖掉（2026-12-04 第四轮复查）
+    if (!b.st && (st0 === "up" || st0 === "bad")) return json({ error: "后台页面是旧版本，请刷新后台再点" }, 409); // 旧版后台不带 st，也不知道截止时间：这两种状态只让新版后台点（2026-12-04 第五轮复查）
+    if (b.st && st0 !== b.st) return json({ error: "这笔的状态和你看到的不一样了（可能他刚传了截图，也可能你刚点过、列表还没跟上），列表已刷新，请再看一眼再点" }, 409); // 后台这块不会自己刷新：别照着旧画面判（2026-12-03 复查）
+    const upNow = Number(w.upAt || 0), upSaw = b.up == null ? -1 : Number(b.up); // up：列表上那一行是哪一版截图（交截图那一刻的时间）
+    if (upSaw >= 0 ? upNow !== upSaw : Number(b.seen) > 0 && upNow > Number(b.seen) - 90e3) return json({ error: "他在你打开列表前后刚传了截图，列表可能还没跟上，请过一分钟刷新、看了新截图再点" }, 409); // 老记录（列表里没有 u）：列表最多晚一分钟左右，读列表前 90 秒内或之后传过图的都拦下（2026-12-04 第四轮复查）
+    if (b.drop === true && st0 === "ok") return json({ error: "这笔已经审核通过了。确实不行，先点「撤回通过」，再判不通过" }, 400);
+    const okAt0 = Math.max(Number(w.okAt || 0), adm && adm.st === "ok" ? Number(adm.at) || 0 : 0), back = st0 === "ok" && b.ok === false && b.drop !== true; // back：撤回通过
+    const late = back && now - okAt0 >= LOCK_WAIT - 60e3; // 通过已经超过 2 分钟才撤回：机器人可能正好在锁、在发，拦不拦得住说不准，照实告诉站长（2026-12-04 第五轮复查）
+    const d = b.drop === true ? { st: "gone", at: now, why: String(b.why || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 80) } : b.ok === false ? { st: "rv", at: now } : { st: "ok", at: now };
+    await admPut(kv, p.r, p.a, d); // 只记站长的决定：只有这里写，中奖人传图、AI、机器人都盖不掉（2026-12-04 第四轮复查）。中奖记录不在这里改（第六轮复查：读到的可能是旧版，整条写回会盖掉机器人刚记的发放中 / 已发），各处都按这份决定算，机器人每 5 分钟把记录改过来
+    if (d.st === "gone") { w.st = "gone"; w.goneAt = now; w.drop = { at: now, by: "admin", why: d.why }; } // ❌ 不通过：算放弃，钱回奖池滚到下一轮（站长 2026-12-03）。这几行只改手里这份、用来写下面的通知，不存回去
+    else if (d.st === "rv") { w.st = "rv"; w.okOff = now; } else { w.st = "ok"; w.ok = { at: now, by: "admin" }; w.okAt = now; }
     if (w.st === "ok") await tellOk(kv, w);
     if (w.st === "gone") await tellDrop(kv, w);
-    return json({ ok: true, st: w.st });
+    if (back) await tellHold(kv, w); // 他可能已经收到「审核通过」：告诉他先不发、以这条为准
+    return json({ ok: true, st: w.st, late: late ? 1 : 0 });
   }
   if (A !== "lock" && A !== "unlock" && A !== "paid") return json({ error: "不认识的操作" }, 400);
   if (!env.BACKUP_KEY || b.key !== env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
   const p = pidOf(b.id); if (!p) return json({ error: "没有这笔" }, 404);
   const w = await kv.get(wKey(p.r, p.a), "json"); if (!w) return json({ error: "没有这笔" }, 404);
-  if (A === "lock") { // 机器人买币之前先锁住：只有「审核通过，等发放」的才给锁
-    if (w.st !== "ok") return json({ ok: false, st: w.st });
+  if (A === "lock") { // 机器人买币之前先锁住：只有「审核通过，等发放」的才给锁；站长判过的按站长的（判了不通过 / 撤回的永远不锁）
+    const adm = await admNow(kv, p.r, p.a), st0 = effSt(w.st, adm); // 两种读法取新的；读不到就抛错 → 503，机器人这轮不发
+    if (st0 !== "ok") return json({ ok: false, st: st0 });
+    const okAt = Math.max(Number(w.okAt || 0), adm && adm.st === "ok" ? Number(adm.at) || 0 : 0);
+    if (now - okAt < LOCK_WAIT) return json({ ok: false, st: "ok", wait: Math.ceil((LOCK_WAIT - (now - okAt)) / 1000) }); // 通过满 3 分钟才锁：站长通过后 2 分钟内点的「撤回 / 不通过」一般各机房都看得到了；再晚的不保证（后台会提示）（2026-12-04 第四、五轮复查）
     w.st = "lock"; w.lock = now; await wPut(kv, w);
     return json({ ok: true, a: w.a, amt: w.dai });
   }
