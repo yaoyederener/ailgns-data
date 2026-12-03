@@ -42,8 +42,9 @@ import requests
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, SCRIPT_DIR)
-from config import DEFAULT_LANGS, FONT_MAP, GLOSSARY, LANG_META, MEETINGS_API, SITE_SHORT_URL, SKINS, VOICE_POOLS  # noqa: E402
-from motion_renderer import render_branded_native_video  # noqa: E402
+from config import ANCHOR_VOICE_POOLS, DEFAULT_LANGS, FONT_MAP, GLOSSARY, LANG_META, MEETINGS_API, SITE_SHORT_URL, SKINS, VOICE_POOLS  # noqa: E402
+from digital_anchor import generate_talking_anchor  # noqa: E402
+from motion_renderer import render_anchor_split_video, render_branded_native_video  # noqa: E402
 
 WORK_DIR = os.environ.get("VF_WORK_DIR", os.path.expanduser("~/.ailgns-video-factory/work"))
 OUT_DIR = os.environ.get("VF_OUT_DIR", os.path.expanduser("~/.ailgns-video-factory/out"))
@@ -792,6 +793,8 @@ def process_meeting(
     duration_sec: float = 0.0,
     translation_json: str = "",
     cleanup_work: bool = False,
+    clip_style_override: str = "",
+    avatar_engine_override: str = "",
 ) -> list:
     detail = get_meeting_detail(mid)
     if not detail.get("ok"):
@@ -862,15 +865,16 @@ def process_meeting(
             outputs.append(rec)
             log(f"✅ 完整版完成：{out_mp4} ({os.path.getsize(out_mp4)/1024/1024:.1f} MB)")
 
-    # 3. 方案 A 轨道 2：自动精华短片（9:16 竖屏，默认风格 B1 海外官号品牌动效大片，零中文穿帮，含官方 Logo 与 https://ailgns.dev）
-    clip_style = os.environ.get("VF_CLIP_STYLE", "native").strip().lower()
+    # 3. 方案 A 轨道 2：自动精华短片（9:16 竖屏，支持 anchor=数字人分屏播报 / native=B1 品牌动效大片 / screen=原录屏）
+    clip_style = (clip_style_override or os.environ.get("VF_CLIP_STYLE", "native")).strip().lower()
+    avatar_engine = (avatar_engine_override or os.environ.get("VF_AVATAR_ENGINE", "latentsync")).strip().lower()
     if mode in ("clips", "both"):
         for w in windows:
             cidx = w["idx"]
             cst, ced = float(w["start"]), float(w["end"])
             cdur = max(10.0, ced - cst)
             clip_src = ""
-            if clip_style == "native":
+            if clip_style in ("native", "anchor"):
                 clip_dur = cdur
             else:
                 clip_src = os.path.join(work_sub, f"clip_{cidx:02d}_src.mp4")
@@ -901,13 +905,64 @@ def process_meeting(
 
             for li, lg in enumerate(langs):
                 t_info = ctrans[lg]
-                # 轮换音色 + 5 套防重皮肤，保证每条短片画面与声纹独立
-                voice = VOICE_POOLS[lg][(int(mid) + cidx + li) % len(VOICE_POOLS[lg])]
+                # 数字人模式严格匹配主播性别音色；纯动效模式轮换全池音色
+                vpool = ANCHOR_VOICE_POOLS.get(lg, VOICE_POOLS[lg]) if clip_style == "anchor" else VOICE_POOLS[lg]
+                voice = vpool[(int(mid) + cidx + li) % len(vpool)]
                 skin_idx = (int(mid) + cidx + li) % len(SKINS)
                 skin = SKINS[skin_idx]
                 dub_wav, aligned = synthesize_dub_track(t_info["segments"], lg, voice, clip_dur, work_sub, f"c{cidx:02d}")
-                out_mp4 = os.path.join(out_sub, f"m{mid}_clip{cidx:02d}_{lg}_{skin['id']}.mp4")
-                if clip_style == "native":
+                used_style = clip_style
+                out_mp4 = os.path.join(out_sub, f"m{mid}_clip{cidx:02d}_{lg}_{used_style}_{skin['id']}.mp4")
+                if clip_style == "anchor":
+                    try:
+                        anchor_mp4 = generate_talking_anchor(
+                            ff=ff,
+                            lang=lg,
+                            dub_wav=dub_wav,
+                            total_dur=clip_dur,
+                            work_sub=work_sub,
+                            state_dir=STATE_DIR,
+                            tag=f"c{cidx:02d}",
+                            engine=avatar_engine,
+                            log_fn=log,
+                        )
+                        render_anchor_split_video(
+                            ff=ff,
+                            anchor_mp4=anchor_mp4,
+                            dub_wav=dub_wav,
+                            aligned_subs=aligned,
+                            lang=lg,
+                            font_name=get_font_name(lg),
+                            lang_meta=LANG_META[lg],
+                            skin=skin,
+                            skin_offset=skin_idx,
+                            total_dur=clip_dur,
+                            title=t_info["title"],
+                            hook=t_info["hook"],
+                            cards_raw=t_info.get("cards", []),
+                            out_mp4=out_mp4,
+                        )
+                    except Exception as e:
+                        log(f"⚠️ 数字人对口型失败，自动降级为 B1 品牌动效成片：{e}")
+                        used_style = "native"
+                        out_mp4 = os.path.join(out_sub, f"m{mid}_clip{cidx:02d}_{lg}_{skin['id']}.mp4")
+                        render_branded_native_video(
+                            ff=ff,
+                            dub_wav=dub_wav,
+                            aligned_subs=aligned,
+                            lang=lg,
+                            font_name=get_font_name(lg),
+                            lang_meta=LANG_META[lg],
+                            skin=skin,
+                            skin_offset=skin_idx,
+                            total_dur=clip_dur,
+                            title=t_info["title"],
+                            hook=t_info["hook"],
+                            cards_raw=t_info.get("cards", []),
+                            out_mp4=out_mp4,
+                        )
+                elif clip_style == "native":
+                    out_mp4 = os.path.join(out_sub, f"m{mid}_clip{cidx:02d}_{lg}_{skin['id']}.mp4")
                     render_branded_native_video(
                         ff=ff,
                         dub_wav=dub_wav,
@@ -924,6 +979,7 @@ def process_meeting(
                         out_mp4=out_mp4,
                     )
                 else:
+                    out_mp4 = os.path.join(out_sub, f"m{mid}_clip{cidx:02d}_{lg}_{skin['id']}.mp4")
                     ass_path = os.path.join(work_sub, f"c{cidx:02d}_{lg}.ass")
                     write_ass_file(ass_path, aligned, lg, skin, True, clip_dur, t_info["hook"], LANG_META[lg]["cta"])
                     render_video(clip_src, dub_wav, ass_path, out_mp4, skin, True, clip_dur)
@@ -932,7 +988,7 @@ def process_meeting(
                     "id": f"m{mid}_clip{cidx:02d}_{lg}",
                     "meeting_id": str(mid),
                     "kind": "clip",
-                    "style": clip_style,
+                    "style": used_style,
                     "lang": lg,
                     "title": t_info["title"],
                     "hook": t_info["hook"],
@@ -946,7 +1002,7 @@ def process_meeting(
                 }
                 append_queue(rec)
                 outputs.append(rec)
-                log(f"✅ 短片完成({clip_style})：{out_mp4} ({os.path.getsize(out_mp4)/1024/1024:.2f} MB | skin={skin['id']} | voice={voice})")
+                log(f"✅ 短片完成({used_style})：{out_mp4} ({os.path.getsize(out_mp4)/1024/1024:.2f} MB | skin={skin['id']} | voice={voice})")
 
     if cleanup_work and os.path.exists(work_sub):
         shutil.rmtree(work_sub, ignore_errors=True)
@@ -998,6 +1054,8 @@ def main():
     ap.add_argument("--start-sec", type=float, default=0.0, help="仅拉取起始秒数（试跑样片用）")
     ap.add_argument("--duration-sec", type=float, default=0.0, help="仅拉取时长秒数（试跑样片用，0=整场）")
     ap.add_argument("--translation-json", type=str, default="", help="离线/预审翻译稿 JSON 路径")
+    ap.add_argument("--style", choices=["", "native", "anchor", "screen"], default="", help="竖屏风格：anchor=数字人分屏 / native=B1品牌动效 / screen=原录屏")
+    ap.add_argument("--avatar-engine", choices=["", "latentsync", "kling_avatar"], default="", help="数字人引擎：latentsync(省钱日更) / kling_avatar(旗舰电影级)")
     ap.add_argument("--cleanup", action="store_true", help="完成后自动删除临时缓存文件")
     ap.add_argument("--daemon", action="store_true", help="启动 24/7 云端守护模式")
     ap.add_argument("--poll-sec", type=int, default=1800, help="守护模式巡检间隔秒数（默认 1800）")
@@ -1025,6 +1083,8 @@ def main():
         duration_sec=args.duration_sec,
         translation_json=args.translation_json,
         cleanup_work=args.cleanup,
+        clip_style_override=args.style,
+        avatar_engine_override=args.avatar_engine,
     )
     print(json.dumps({"ok": True, "count": len(res), "outputs": res}, ensure_ascii=False, indent=2))
 

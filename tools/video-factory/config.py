@@ -47,6 +47,21 @@ VOICE_POOLS = {
     ],
 }
 
+# 数字人主播专属音色池（严格匹配各语种定妆照性别：EN 男主播 / KO 女主播 / HI 男主播）
+ANCHOR_VOICE_POOLS = {
+    "en": [
+        "en-US-AndrewMultilingualNeural",
+        "en-US-BrianNeural",
+        "en-GB-RyanNeural",
+    ],
+    "ko": [
+        "ko-KR-SunHiNeural",
+    ],
+    "hi": [
+        "hi-IN-MadhurNeural",
+    ],
+}
+
 # 各语种字幕字体（Linux Docker 使用 Noto 全家桶；macOS 自动匹配系统原生韩文/天城文字体，零方块乱码）
 FONT_MAP = {
     "linux": {

@@ -351,12 +351,52 @@ def _esc_ass(t: str) -> str:
 
 def _wrap_text(text: str, lang: str, max_chars: int, max_lines: int = 2) -> str:
     t = re.sub(r"\s+", " ", text).strip()
-    lines = textwrap.wrap(t, width=max_chars, break_long_words=False, break_on_hyphens=False)
+    lines = textwrap.wrap(t, width=max_chars, break_long_words=True, break_on_hyphens=False)
     if not lines:
         return ""
     if len(lines) > max_lines:
-        lines = lines[:max_lines - 1] + [" ".join(lines[max_lines - 1:])]
+        lines = lines[:max_lines]
     return "\\N".join(_esc_ass(x) for x in lines)
+
+
+def _split_sub_beats(aligned_subs: list, lang: str, max_chars_per_line: int, max_lines: int = 2) -> list:
+    """将较长的单句字幕按字数比例自动切分为高频 1~2 行短视频节奏拍，杜绝任何字幕超宽裁切"""
+    max_beat = max_chars_per_line * max_lines
+    out = []
+    for seg in aligned_subs:
+        txt = re.sub(r"\s+", " ", (seg.get("text") or "")).strip()
+        if not txt:
+            continue
+        st_s, ed_s = float(seg["start"]), float(seg["end"])
+        dur = ed_s - st_s
+        if dur < 0.15:
+            continue
+        if len(txt) <= max_beat:
+            out.append({"start": st_s, "end": ed_s, "text": txt})
+            continue
+        # 按词边界（英文/韩文/印地语均为空格分词）切成每段 <= max_beat 的紧凑字幕拍
+        words = txt.split(" ")
+        beats = []
+        cur = []
+        for w in words:
+            cand = (" ".join(cur + [w])).strip()
+            if cur and len(cand) > max_beat:
+                beats.append(" ".join(cur))
+                cur = [w]
+            else:
+                cur.append(w)
+        if cur:
+            if beats and len(" ".join(cur)) < max_chars_per_line // 2 and len(beats[-1]) + 1 + len(" ".join(cur)) <= max_beat + 6:
+                beats[-1] += " " + " ".join(cur)
+            else:
+                beats.append(" ".join(cur))
+        tot_len = sum(len(b) for b in beats) or 1
+        cur_t = st_s
+        for b in beats:
+            bd = dur * (len(b) / tot_len)
+            out.append({"start": cur_t, "end": cur_t + bd, "text": b})
+            cur_t += bd
+    return out
 
 
 def _normalize_cards(cards: list, lang: str, title: str, hook: str, lang_meta: dict) -> list:
@@ -498,19 +538,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             f"{{\\an5\\pos(540,852)\\fad(280,160)\\c{gold_ass}&}}{_esc_ass(pill_line)}"
         )
 
-    # 4. 下方动态口播大字幕（短句高节奏，安全区 y=1235）
-    cap_wrap = 18 if lang == "ko" else (26 if lang == "hi" else 25)
-    for seg in aligned_subs:
-        txt = (seg.get("text") or "").strip()
-        if not txt:
-            continue
-        st_s, ed_s = float(seg["start"]), float(seg["end"])
-        if ed_s - st_s < 0.15:
-            continue
-        wrapped = _wrap_text(txt, lang, cap_wrap, max_lines=2)
-        # 匹配当前幕主题色给关键词轻微点亮（整句尾行保持高对比纯白易读）
+    # 4. 下方动态口播大字幕（自动切拍为高频 1~2 行，安全区 y=1235，永不超宽）
+    cap_wrap = 18 if lang == "ko" else (24 if lang == "hi" else 24)
+    for seg in _split_sub_beats(aligned_subs, lang, cap_wrap, max_lines=2):
+        wrapped = _wrap_text(seg["text"], lang, cap_wrap, max_lines=2)
         ev.append(
-            f"Dialogue: 2,{_ass_time(st_s)},{_ass_time(ed_s)},KineticSub,,0,0,0,,"
+            f"Dialogue: 2,{_ass_time(seg['start'])},{_ass_time(seg['end'])},KineticSub,,0,0,0,,"
             f"{{\\an8\\pos(540,1230)\\fad(90,70)}}{wrapped}"
         )
 
@@ -670,5 +703,327 @@ def render_branded_native_video(
         ret = proc.wait()
         if ret != 0:
             raise RuntimeError(f"branded B1 ffmpeg exited with code {ret}")
+
+    return out_mp4
+
+
+def _render_anchor_overlay_png(
+    scene_idx: int,
+    n_scenes: int,
+    pal: dict,
+    focus_token: str,
+    lang: str,
+    grid: Image.Image,
+    ailgns_mark: Image.Image | None,
+    token_imgs: dict,
+    f_ticker: ImageFont.FreeTypeFont,
+    glow_shift: tuple,
+    out_png: str,
+) -> str:
+    """
+    预渲染数字人上下分屏的透明镂空前景蒙版 PNG（1080×1920 RGBA）：
+      - 顶部 AiLGNS GLOBAL · ailgns.dev 胶囊
+      - 上半屏紧凑 AiLGNS 品牌数据卡（x=66..1014, y=204..714，AiLGNS 代币绝对 C 位居中发光）
+      - 下半屏全透明圆角演播室视窗（x=66..1014, y=752..1598，底部自带柔和暗角渐变托底字幕 + 左上角 AiLGNS DESK 标识）
+      - 底部官方 AiLGNS + https://ailgns.dev 导流胶囊
+    由单条 ffmpeg C 级滤镜直接把真实对口型数字人视频贴进透明窗口，单条压片仅需 ~8 秒！
+    """
+    accent = pal["accent"]
+    gold = pal["gold"]
+
+    bg = Image.new("RGBA", (W, H), (9, 6, 18, 255))
+    g1 = _make_glow_blob(880, accent, 195)
+    g2 = _make_glow_blob(720, gold, 120)
+    bg.alpha_composite(g1, (-180 + glow_shift[0], 80 + glow_shift[1]))
+    bg.alpha_composite(g2, (440 - glow_shift[0], 1080 - glow_shift[1]))
+    bg.alpha_composite(grid, (0, 0))
+
+    d = ImageDraw.Draw(bg)
+
+    # 1. 顶部官方品牌胶囊（紧致居中，含 AiLGNS 主标 + 绿点 + ailgns.dev）
+    pw, ph = 600, 68
+    px, py = (W - pw) // 2, 108
+    d.rounded_rectangle((px, py, px + pw, py + ph), radius=34, fill=(20, 15, 38, 228), outline=(*accent, 175), width=2)
+    if ailgns_mark is not None:
+        bg.alpha_composite(ailgns_mark.resize((42, 42), Image.Resampling.LANCZOS), (px + 20, py + 13))
+    d.ellipse((px + 76, py + 26, px + 92, py + 42), fill=(52, 211, 153, 255))
+
+    # 2. 上半屏紧凑 AiLGNS 品牌数据卡（y=204..714）
+    cw, ch = 948, 510
+    cx, cy = (W - cw) // 2, 204
+    d.rounded_rectangle((cx - 4, cy - 4, cx + cw + 4, cy + ch + 4), radius=46, outline=(*accent, 85), width=5)
+    d.rounded_rectangle((cx, cy, cx + cw, cy + ch), radius=42, fill=(16, 12, 32, 234), outline=(*accent, 215), width=3)
+    d.line([(cx + 64, cy + 3), (cx + cw - 64, cy + 3)], fill=(255, 255, 255, 95), width=2)
+
+    # 卡片右上角淡雅 AiLGNS 水印
+    if ailgns_mark is not None:
+        wm = ailgns_mark.resize((170, 170), Image.Resampling.LANCZOS).copy()
+        rc, gc, bc, ac = wm.split()
+        wm = Image.merge("RGBA", (rc, gc, bc, ac.point(lambda v: int(v * 0.085))))
+        bg.alpha_composite(wm, (cx + cw - 190, cy + 16))
+
+    # 代币条（AiLGNS 绝对 C 位居中放大发光）
+    side_right = focus_token if focus_token in ("anubis", "glgns", "flgns") else "anubis"
+    trio = ["lgns", "ailgns", side_right]
+    ry = cy + 80
+    pos = [W // 2 - 178, W // 2, W // 2 + 178]
+    d.line([(pos[0] + 38, ry), (pos[1] - 54, ry)], fill=(*accent, 130), width=2)
+    d.line([(pos[1] + 54, ry), (pos[2] - 38, ry)], fill=(*accent, 130), width=2)
+    for idx_t, tk in enumerate(trio):
+        is_center = idx_t == 1
+        _, ticker, ring_c = TOKEN_META[tk]
+        img_t = token_imgs.get(tk) or ailgns_mark
+        diam = 86 if is_center else 56
+        if img_t is not None:
+            badge = _make_circular_badge(img_t, diam, gold if is_center else ring_c, glow=is_center)
+            bg.alpha_composite(badge, (pos[idx_t] - badge.width // 2, ry - badge.height // 2))
+        tb = d.textbbox((0, 0), ticker, font=f_ticker)
+        tw = tb[2] - tb[0]
+        ty = ry + (50 if is_center else 38)
+        d.text((pos[idx_t] - tw // 2, ty), ticker, font=f_ticker, fill=(*gold, 255) if is_center else (190, 185, 220, 210))
+
+    d.line([(cx + 80, cy + 162), (cx + cw - 80, cy + 162)], fill=(255, 255, 255, 28), width=1)
+
+    # 3. 底部官方 AiLGNS + https://ailgns.dev 导流胶囊（y=1646..1738）
+    ctaw, ctah = 780, 92
+    ctax, ctay = (W - ctaw) // 2, 1646
+    d.rounded_rectangle((ctax, ctay, ctax + ctaw, ctay + ctah), radius=46, fill=(22, 16, 40, 238), outline=(*gold, 220), width=3)
+    if ailgns_mark is not None:
+        bg.alpha_composite(ailgns_mark.resize((52, 52), Image.Resampling.LANCZOS), (ctax + 22, ctay + 20))
+
+    # 4. 镂空下半屏圆角演播室视窗（x=66..1014, y=752..1598, 948×846, radius=42）
+    aw, ah = 948, 846
+    ax, ay = (W - aw) // 2, 752
+    cut_mask = Image.new("L", (W, H), 255)
+    ImageDraw.Draw(cut_mask).rounded_rectangle((ax, ay, ax + aw, ay + ah), radius=42, fill=0)
+    r_c, g_c, b_c, a_c = bg.split()
+    a_c = Image.fromarray(np.minimum(np.array(a_c), np.array(cut_mask)))
+    bg = Image.merge("RGBA", (r_c, g_c, b_c, a_c))
+
+    # 在视窗底部铺一层柔和暗角渐变（只作用于透明窗底部 270px，衬托高对比大字幕且绝不遮挡嘴巴）
+    vig = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    vd = ImageDraw.Draw(vig)
+    for yy in range(ay + ah - 270, ay + ah):
+        frac = (yy - (ay + ah - 270)) / 270.0
+        va = int(218 * (frac ** 1.45))
+        vd.line([(ax, yy), (ax + aw, yy)], fill=(9, 6, 18, va))
+    # 裁剪暗角到圆角视窗内部
+    in_mask = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(in_mask).rounded_rectangle((ax, ay, ax + aw, ay + ah), radius=42, fill=255)
+    vr, vg, vb, va_ch = vig.split()
+    va_ch = Image.fromarray(np.minimum(np.array(va_ch), np.array(in_mask)))
+    bg.alpha_composite(Image.merge("RGBA", (vr, vg, vb, va_ch)))
+
+    # 视窗亮金外框 + 左上角 AiLGNS DESK 机构标牌
+    d2 = ImageDraw.Draw(bg)
+    d2.rounded_rectangle((ax, ay, ax + aw, ay + ah), radius=42, outline=(*gold, 195), width=3)
+    d2.rounded_rectangle((ax + 24, ay + 22, ax + 266, ay + 66), radius=22, fill=(14, 10, 28, 215), outline=(52, 211, 153, 185), width=2)
+    d2.ellipse((ax + 40, ay + 36, ax + 54, ay + 50), fill=(52, 211, 153, 255))
+    desk_txt = f"AiLGNS DESK · {lang.upper()}"
+    d2.text((ax + 66, ay + 32), desk_txt, font=f_ticker, fill=(246, 245, 255, 248))
+
+    bg.save(out_png)
+    return out_png
+
+
+def _write_anchor_split_ass(
+    ass_path: str,
+    font_name: str,
+    lang: str,
+    lang_meta: dict,
+    cards: list,
+    spans: list,
+    palettes: list,
+    aligned_subs: list,
+    total_dur: float,
+) -> str:
+    """生成数字人上下分屏专用全语种 HarfBuzz ASS 字幕（顶部标签 + 上半屏紧凑数据卡 + 主播胸前大字幕 + 底部网址）"""
+    header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {W}
+PlayResY: {H}
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: TopLabel,{font_name},28,&H00F8F6FF,&H00FFFFFF,&H00120B24,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,4,0,0,0,1
+Style: Eyebrow,{font_name},28,&H0015CCFA,&H00FFFFFF,&H00120B24,&H00000000,-1,0,0,0,100,100,0,0,1,1,0,5,60,60,0,1
+Style: HeroStat,{font_name},112,&H00FFFFFF,&H00FFFFFF,&H00381C6B,&H64000000,-1,0,0,0,100,100,0,0,1,4,4,5,80,80,0,1
+Style: CardSub,{font_name},34,&H00EAE4F8,&H00FFFFFF,&H00120B24,&H00000000,-1,0,0,0,100,100,0,0,1,2,1,5,95,95,0,1
+Style: CardPill,{font_name},26,&H00FFFFFF,&H00FFFFFF,&H003E1C22,&HB83E1C22,-1,0,0,0,100,100,0,0,3,10,0,5,90,90,0,1
+Style: AnchorSub,{font_name},52,&H00FFFFFF,&H0015CCFA,&H00090612,&HA000000,-1,0,0,0,100,100,0,0,1,4.5,3,2,96,96,356,1
+Style: BottomCTA,{font_name},32,&H00FFFFFF,&H00FFFFFF,&H00120B24,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,4,0,0,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    ev = []
+    t_end = _ass_time(total_dur)
+
+    # 1. 顶部品牌标签（紧挨左侧 AiLGNS Logo + 绿点，x=344, y=142）
+    badge_txt = lang_meta.get("brief_badge") or "AiLGNS GLOBAL · ailgns.dev"
+    if "ailgns.dev" in badge_txt:
+        bl, br = badge_txt.split("ailgns.dev", 1)
+        badge_ass = f"{_esc_ass(bl)}{{\\c&H0015CCFA&}}ailgns.dev{{\\c&H00F8F6FF&}}{_esc_ass(br)}"
+    else:
+        badge_ass = _esc_ass(badge_txt)
+    ev.append(f"Dialogue: 3,0:00:00.00,{t_end},TopLabel,,0,0,0,,{{\\an4\\pos(344,142)}}{badge_ass}")
+
+    # 2. 底部 CTA 文案（x=242, y=1692）
+    cta_raw = lang_meta.get("cta", "0% Fee Web3 Hub  →  https://ailgns.dev")
+    url_token = "https://ailgns.dev" if "https://ailgns.dev" in cta_raw else ("ailgns.dev" if "ailgns.dev" in cta_raw else "")
+    if url_token:
+        left_p, right_p = cta_raw.split(url_token, 1)
+        cta_ass = f"{_esc_ass(left_p)}{{\\c&H0015CCFA&}}{_esc_ass(url_token)}{{\\c&H00FFFFFF&}}{_esc_ass(right_p)}"
+    else:
+        cta_ass = _esc_ass(cta_raw)
+    ev.append(f"Dialogue: 3,0:00:00.00,{t_end},BottomCTA,,0,0,0,,{{\\an4\\pos(242,1692)}}{cta_ass}")
+
+    # 3. 上半屏紧凑卡片 3 幕动态文字（位于 y=385..670）
+    sub_wrap = 24 if lang == "ko" else (28 if lang == "hi" else 34)
+    for si, (card, (s0, s1), pal) in enumerate(zip(cards, spans, palettes)):
+        ts0, ts1 = _ass_time(s0), _ass_time(s1)
+        gold_ass = pal["gold_ass"]
+        acc_ass = pal["accent_ass"]
+        ev.append(
+            f"Dialogue: 2,{ts0},{ts1},Eyebrow,,0,0,0,,"
+            f"{{\\an5\\pos(540,404)\\fad(200,150)\\c{gold_ass}&}}{_esc_ass(card['eyebrow'])}"
+        )
+        st_txt = card["stat"]
+        st_len = len(st_txt)
+        if lang == "ko":
+            fs = 96 if st_len <= 7 else (76 if st_len <= 11 else 60)
+        elif lang == "hi":
+            fs = 94 if st_len <= 8 else (74 if st_len <= 13 else 58)
+        else:
+            fs = 114 if st_len <= 7 else (92 if st_len <= 11 else (74 if st_len <= 15 else 60))
+        ev.append(
+            f"Dialogue: 2,{ts0},{ts1},HeroStat,,0,0,0,,"
+            f"{{\\an5\\pos(540,492)\\fs{fs}\\3c{acc_ass}&\\fad(220,150)}}{_esc_ass(st_txt)}"
+        )
+        sub_wrapped = _wrap_text(card["sub"], lang, sub_wrap, max_lines=2)
+        ev.append(
+            f"Dialogue: 2,{ts0},{ts1},CardSub,,0,0,0,,"
+            f"{{\\an5\\pos(540,590)\\fad(240,150)}}{sub_wrapped}"
+        )
+        pill_line = "   ·   ".join(card["pills"][:2])
+        ev.append(
+            f"Dialogue: 2,{ts0},{ts1},CardPill,,0,0,0,,"
+            f"{{\\an5\\pos(540,664)\\fad(260,150)\\c{gold_ass}&}}{_esc_ass(pill_line)}"
+        )
+
+    # 4. 下半屏主播胸前大字幕（自动切拍 1~2 行，MarginV=356 精准落在暗角托底区，永不超宽、绝不挡脸）
+    cap_wrap = 18 if lang == "ko" else (24 if lang == "hi" else 22)
+    for seg in _split_sub_beats(aligned_subs, lang, cap_wrap, max_lines=2):
+        wrapped = _wrap_text(seg["text"], lang, cap_wrap, max_lines=2)
+        ev.append(
+            f"Dialogue: 3,{_ass_time(seg['start'])},{_ass_time(seg['end'])},AnchorSub,,0,0,0,,"
+            f"{{\\fad(80,60)}}{wrapped}"
+        )
+
+    with open(ass_path, "w", encoding="utf-8") as f:
+        f.write(header + "\n".join(ev) + "\n")
+    return ass_path
+
+
+def render_anchor_split_video(
+    ff: str,
+    anchor_mp4: str,
+    dub_wav: str,
+    aligned_subs: list,
+    lang: str,
+    font_name: str,
+    lang_meta: dict,
+    skin: dict,
+    skin_offset: int,
+    total_dur: float,
+    title: str,
+    hook: str,
+    cards_raw: list,
+    out_mp4: str,
+) -> str:
+    """
+    渲染「上：AiLGNS 品牌数据卡 · 下：精准对口型数字人演播室主播」1080×1920 旗舰广播成片！
+    采用 3 张透明视窗 PNG + 单条 ffmpeg C 级滤镜直合，单条压片仅需 ~8 秒。
+    """
+    os.makedirs(os.path.dirname(out_mp4), exist_ok=True)
+    cards = _normalize_cards(cards_raw, lang, title, hook, lang_meta)
+    n_scenes = len(cards)
+    seg_dur = total_dur / n_scenes
+    spans = [(i * seg_dur, total_dur if i == n_scenes - 1 else (i + 1) * seg_dur) for i in range(n_scenes)]
+    palettes = [SCENE_PALETTES[(skin_offset + i) % len(SCENE_PALETTES)] for i in range(n_scenes)]
+
+    ailgns_mark = _load_logo("ailgns_mark.png")
+    token_imgs = {k: _load_logo(v[0]) for k, v in TOKEN_META.items()}
+    grid = _make_grid_overlay()
+    f_ticker = _load_latin_font(20, bold=True)
+
+    with tempfile.TemporaryDirectory() as td:
+        mix_wav = os.path.join(td, "mix_bgm.wav")
+        _mix_ambient_bgm(dub_wav, mix_wav, total_dur, spans)
+
+        rng = random.Random(skin_offset * 733 + len(title))
+        ov_paths = []
+        for si in range(n_scenes):
+            shift = (rng.randint(-38, 38), rng.randint(-28, 28))
+            p = os.path.join(td, f"ov_{si}.png")
+            _render_anchor_overlay_png(
+                si, n_scenes, palettes[si], cards[si]["token"], lang,
+                grid, ailgns_mark, token_imgs, f_ticker, shift, p
+            )
+            ov_paths.append(p)
+
+        ass_path = os.path.join(td, f"anchor_{lang}.ass")
+        _write_anchor_split_ass(ass_path, font_name, lang, lang_meta, cards, spans, palettes, aligned_subs, total_dur)
+        ass_esc = ass_path.replace("\\", "/").replace(":", "\\:").replace("'", "\\'")
+
+        vcodec = "h264_videotoolbox" if platform.system().lower() == "darwin" else "libx264"
+        v_opts = (
+            ["-c:v", "h264_videotoolbox", "-b:v", "5200k"]
+            if vcodec == "h264_videotoolbox"
+            else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"]
+        )
+
+        # 输入：0=数字人视频，1=混音配音+BGM，2..4=3 幕透明镂空品牌前景 PNG
+        # 滤镜链：把数字人按 948x846 精准裁剪并居中贴入下半屏 (66, 752)，再按时间区间叠 3 幕透明前景 + 进度条 + ASS 字幕
+        bar_hex = skin.get("bar_hex", "0xF59E0B")
+        fc_parts = [
+            f"color=c=0x090612:s={W}x{H}:r=25:d={total_dur:.2f}[canvas]",
+            "[0:v]scale=948:948:force_original_aspect_ratio=increase,crop=948:846:0:18,fps=25,setsar=1[anc]",
+            "[canvas][anc]overlay=66:752:shortest=0[v0]",
+        ]
+        prev = "v0"
+        for si, (s0, s1) in enumerate(spans):
+            inp_idx = 2 + si
+            nxt = f"v{si + 1}"
+            cond = f"between(t,{s0:.3f},{s1 + 0.08:.3f})"
+            fc_parts.append(f"[{prev}][{inp_idx}:v]overlay=0:0:enable='{cond}'[{nxt}]")
+            prev = nxt
+
+        fc_parts.append(
+            f"[{prev}]drawbox=x=0:y=1906:w='iw*min(1,t/{max(1.0, total_dur):.2f})':h=14:color={bar_hex}@0.95:t=fill,"
+            f"ass='{ass_esc}'[vout]"
+        )
+
+        cmd = [
+            ff, "-y", "-hide_banner", "-loglevel", "warning",
+            "-i", anchor_mp4,
+            "-i", mix_wav,
+            "-loop", "1", "-i", ov_paths[0],
+            "-loop", "1", "-i", ov_paths[1],
+            "-loop", "1", "-i", ov_paths[2],
+            "-filter_complex", ";".join(fc_parts),
+            "-map", "[vout]", "-map", "1:a:0",
+            *v_opts,
+            "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "160k",
+            "-map_metadata", "-1",
+            "-metadata", f"comment=ailgns-anchor-{skin['id']}-{random.randint(100000, 999999)}",
+            "-movflags", "+faststart",
+            "-t", f"{total_dur:.2f}",
+            out_mp4,
+        ]
+        subprocess.run(cmd, check=True)
 
     return out_mp4
