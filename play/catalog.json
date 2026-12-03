@@ -3,6 +3,146 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "bitcoin-block-dash",
+      "category": "x-trend",
+      "sourceEngine": "x-trend",
+      "xTrendTopic": "Bitcoin (BTC)",
+      "wide": false,
+      "sourceTrend": "Bitcoin is trending on X and crypto charts as BTC tests key resistance levels, sparking a wave of 'block dash' memes and trading adrenaline. Players want fast, risk-reward action tied to the orange coin.",
+      "title": {
+        "zh": "比特币区块冲刺",
+        "en": "Bitcoin Block Dash",
+        "ko": "비트코인 블록 대시",
+        "hi": "बिटकॉइन ब्लॉक डैश"
+      },
+      "tagline": {
+        "zh": "驾驭牛市，躲避熊市，冲刺加密巅峰！",
+        "en": "Ride the bull, dodge the bear, dash to crypto glory!",
+        "ko": "불장을 타고 약세장을 피해 암호화폐 정점으로 질주하세요!",
+        "hi": "बुल पर सवार हों, बियर से बचें, क्रिप्टो महिमा की ओर दौड़ें!"
+      },
+      "desc": {
+        "zh": "《比特币区块冲刺》是一款快节奏的加密主题跑酷游戏，灵感来自比特币的实时热度。在三条车道上飞驰，收集聪币，躲避熊市障碍，挑战巨鲸Boss。连击倍数越高，得分越疯狂！用护盾、磁铁和复活道具突破极限，冲击排行榜。",
+        "en": "Bitcoin Block Dash is a fast-paced crypto-themed endless runner inspired by Bitcoin's live trend. Race through three lanes, collect satoshis, dodge bear obstacles, and battle whale bosses. The higher your combo multiplier, the crazier your score! Use Shield, Magnet, and Revive power-ups to push your limits and climb the leaderboard.",
+        "ko": "비트코인 블록 대시는 비트코인의 실시간 트렌드에서 영감을 받은 빠른 템포의 암호화폐 테마 러너 게임입니다. 세 개의 레인을 질주하며 사토시를 모으고, 약세장 장애물을 피하고, 고래 보스를 물리치세요. 콤보 배수가 높을수록 점수는 폭발적으로 증가합니다! 실드, 자석, 부활 파워업으로 한계를 돌파하고 리더보드 정상에 도전하세요.",
+        "hi": "बिटकॉइन ब्लॉक डैश एक तेज़-तर्रार क्रिप्टो-थीम वाला एंडलेस रनर है जो बिटकॉइन के लाइव ट्रेंड से प्रेरित है। तीन लेन में दौड़ें, सातोशी इकट्ठा करें, बियर बाधाओं से बचें और व्हेल बॉस से लड़ें। आपका कॉम्बो मल्टीप्लायर जितना ऊँचा होगा, स्कोर उतना ही ज़्यादा होगा! शील्ड, मैग्नेट और रिवाइव पावर-अप्स का उपयोग करके अपनी सीमाओं को पार करें और लीडरबोर्ड पर चढ़ें।"
+      },
+      "howTo": {
+        "zh": [
+          "左右滑动或按A/D键切换车道，上滑或W跳跃，下滑或S滑铲。",
+          "收集金色聪币提升连击倍数，躲避红色熊市障碍。",
+          "每5波出现巨鲸Boss，收集金币攻击它。使用护盾、磁铁和复活道具延长生存。"
+        ],
+        "en": [
+          "Swipe left/right or press A/D to switch lanes, swipe up or W to jump, swipe down or S to slide.",
+          "Collect golden satoshis to boost your combo multiplier and dodge red bear obstacles.",
+          "Every 5 waves a whale boss appears—collect coins to attack it. Use Shield, Magnet, and Revive to survive longer."
+        ],
+        "ko": [
+          "좌우로 스와이프하거나 A/D 키를 눌러 레인을 전환하고, 위로 스와이프하거나 W를 눌러 점프하고, 아래로 스와이프하거나 S를 눌러 슬라이드하세요.",
+          "황금 사토시를 모아 콤보 배수를 높이고 빨간 약세장 장애물을 피하세요.",
+          "5웨이브마다 고래 보스가 나타납니다—코인을 모아 공격하세요. 실드, 자석, 부활을 사용해 더 오래 살아남으세요."
+        ],
+        "hi": [
+          "बाएँ/दाएँ स्वाइप करें या A/D दबाएँ लेन बदलने के लिए, ऊपर स्वाइप करें या W दबाएँ कूदने के लिए, नीचे स्वाइप करें या S दबाएँ स्लाइड करने के लिए।",
+          "सुनहरे सातोशी इकट्ठा करें अपना कॉम्बो मल्टीप्लायर बढ़ाने के लिए और लाल बियर बाधाओं से बचें।",
+          "हर 5 वेव पर एक व्हेल बॉस आता है—उस पर हमला करने के लिए सिक्के इकट्ठा करें। शील्ड, मैग्नेट और रिवाइव का उपयोग करके अधिक समय तक जीवित रहें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "护盾",
+            "en": "Shield",
+            "ko": "실드",
+            "hi": "शील्ड"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "磁铁",
+            "en": "Magnet",
+            "ko": "자석",
+            "hi": "मैग्नेट"
+          }
+        },
+        {
+          "id": "revive",
+          "cost": 40,
+          "name": {
+            "zh": "复活",
+            "en": "Revive",
+            "ko": "부활",
+            "hi": "रिवाइव"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何获得更高的分数？",
+            "a": "通过连续收集聪币提升连击倍数，倍数越高得分越快。躲避障碍和击败Boss也能获得大量分数。"
+          },
+          {
+            "q": "游戏支持哪些操作方式？",
+            "a": "支持触摸滑动、键盘（方向键或WASD）和鼠标点击/拖动，适配手机和桌面。"
+          },
+          {
+            "q": "道具可以重复使用吗？",
+            "a": "护盾和磁铁每次使用后需要重新购买，复活每局只能使用一次。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I get a higher score?",
+            "a": "Boost your combo multiplier by collecting satoshis consecutively—the higher the multiplier, the faster you score. Dodging obstacles and defeating bosses also grant big points."
+          },
+          {
+            "q": "What controls are supported?",
+            "a": "Touch swipe, keyboard (arrow keys or WASD), and mouse click/drag are all supported for mobile and desktop."
+          },
+          {
+            "q": "Can power-ups be reused?",
+            "a": "Shield and Magnet must be repurchased after each use, while Revive can only be used once per run."
+          }
+        ],
+        "ko": [
+          {
+            "q": "더 높은 점수를 얻으려면 어떻게 해야 하나요?",
+            "a": "사토시를 연속으로 모아 콤보 배수를 높이세요—배수가 높을수록 점수가 빠르게 올라갑니다. 장애물을 피하고 보스를 물리치면 큰 점수를 얻을 수 있습니다."
+          },
+          {
+            "q": "어떤 조작 방식을 지원하나요?",
+            "a": "터치 스와이프, 키보드(방향키 또는 WASD), 마우스 클릭/드래그를 모두 지원하여 모바일과 데스크톱에서 플레이할 수 있습니다."
+          },
+          {
+            "q": "파워업을 재사용할 수 있나요?",
+            "a": "실드와 자석은 사용 후 다시 구매해야 하며, 부활은 한 판에 한 번만 사용할 수 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "मैं अधिक स्कोर कैसे प्राप्त करूँ?",
+            "a": "लगातार सातोशी इकट्ठा करके अपना कॉम्बो मल्टीप्लायर बढ़ाएँ—मल्टीप्लायर जितना ऊँचा होगा, स्कोर उतना तेज़ी से बढ़ेगा। बाधाओं से बचने और बॉस को हराने पर भी बड़े अंक मिलते हैं।"
+          },
+          {
+            "q": "कौन-से नियंत्रण समर्थित हैं?",
+            "a": "टच स्वाइप, कीबोर्ड (एरो कीज़ या WASD), और माउस क्लिक/ड्रैग सभी मोबाइल और डेस्कटॉप के लिए समर्थित हैं।"
+          },
+          {
+            "q": "क्या पावर-अप्स का दोबारा उपयोग किया जा सकता है?",
+            "a": "शील्ड और मैग्नेट को हर उपयोग के बाद फिर से खरीदना होता है, जबकि रिवाइव का उपयोग प्रति रन केवल एक बार किया जा सकता है।"
+          }
+        ]
+      },
+      "date": "2026-12-04",
+      "status": "active"
+    },
+    {
       "slug": "survivor-pulse",
       "date": "2026-12-03",
       "status": "active",
