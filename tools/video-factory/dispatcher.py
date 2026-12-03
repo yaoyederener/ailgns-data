@@ -84,14 +84,26 @@ def publish_telegram_video(item: dict, acct: dict, caption: str) -> dict:
     if not (token and chat_id):
         raise RuntimeError("缺少 TG_BOT_TOKEN 或 chat_id")
     proxies = {"https": acct["proxy"], "http": acct["proxy"]} if acct.get("proxy") else None
-    with open(item["local_path"], "rb") as vf:
+    lp = item.get("local_path", "")
+    r2_url = item.get("r2_url", "")
+    if lp and os.path.exists(lp):
+        with open(lp, "rb") as vf:
+            r = requests.post(
+                f"https://api.telegram.org/bot{token}/sendVideo",
+                data={"chat_id": chat_id, "caption": caption[:1000], "supports_streaming": "true"},
+                files={"video": vf},
+                proxies=proxies,
+                timeout=180,
+            )
+    elif r2_url.startswith("https://"):
         r = requests.post(
             f"https://api.telegram.org/bot{token}/sendVideo",
-            data={"chat_id": chat_id, "caption": caption[:1000], "supports_streaming": "true"},
-            files={"video": vf},
+            data={"chat_id": chat_id, "video": r2_url, "caption": caption[:1000], "supports_streaming": "true"},
             proxies=proxies,
-            timeout=180,
+            timeout=120,
         )
+    else:
+        raise RuntimeError("本地文件已清理且缺少 R2 HTTPS 直链，无法发送到 Telegram")
     r.raise_for_status()
     js = r.json()
     if not js.get("ok"):

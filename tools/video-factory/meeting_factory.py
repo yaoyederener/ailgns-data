@@ -774,7 +774,14 @@ def upload_r2_if_configured(local_path: str, key: str) -> str:
         region_name="auto",
     )
     s3.upload_file(local_path, bucket, key, ExtraArgs={"ContentType": "video/mp4"})
-    return f"{pub_base}/{key}" if pub_base else f"r2://{bucket}/{key}"
+    url = f"{pub_base}/{key}" if pub_base else f"r2://{bucket}/{key}"
+    # 上传 R2 成功后按开关自动清理本地大文件，彻底杜绝 160G 硬盘爆盘
+    if os.environ.get("VF_DELETE_LOCAL_AFTER_R2", "1").strip() == "1" and url.startswith("https://"):
+        try:
+            os.remove(local_path)
+        except OSError:
+            pass
+    return url
 
 
 def append_queue(item: dict) -> None:
@@ -846,6 +853,7 @@ def process_meeting(
             write_ass_file(ass_path, aligned, lg, skin, False, total_dur, t_info["hook"], LANG_META[lg]["cta"])
             out_mp4 = os.path.join(out_sub, f"m{mid}_full_{lg}.mp4")
             render_video(src_mp4, dub_wav, ass_path, out_mp4, skin, False, total_dur)
+            sz_mb = os.path.getsize(out_mp4) / 1024 / 1024
             r2_url = upload_r2_if_configured(out_mp4, f"meetings/m{mid}/full_{lg}.mp4")
             rec = {
                 "id": f"m{mid}_full_{lg}",
@@ -863,7 +871,7 @@ def process_meeting(
             }
             append_queue(rec)
             outputs.append(rec)
-            log(f"✅ 完整版完成：{out_mp4} ({os.path.getsize(out_mp4)/1024/1024:.1f} MB)")
+            log(f"✅ 完整版完成：{r2_url or out_mp4} ({sz_mb:.1f} MB)")
 
     # 3. 方案 A 轨道 2：自动精华短片（9:16 竖屏，支持 anchor=数字人分屏播报 / native=B1 品牌动效大片 / screen=原录屏）
     clip_style = (clip_style_override or os.environ.get("VF_CLIP_STYLE", "native")).strip().lower()
@@ -983,6 +991,7 @@ def process_meeting(
                     ass_path = os.path.join(work_sub, f"c{cidx:02d}_{lg}.ass")
                     write_ass_file(ass_path, aligned, lg, skin, True, clip_dur, t_info["hook"], LANG_META[lg]["cta"])
                     render_video(clip_src, dub_wav, ass_path, out_mp4, skin, True, clip_dur)
+                sz_mb = os.path.getsize(out_mp4) / 1024 / 1024
                 r2_url = upload_r2_if_configured(out_mp4, f"meetings/m{mid}/clip{cidx:02d}_{lg}.mp4")
                 rec = {
                     "id": f"m{mid}_clip{cidx:02d}_{lg}",
@@ -1002,7 +1011,7 @@ def process_meeting(
                 }
                 append_queue(rec)
                 outputs.append(rec)
-                log(f"✅ 短片完成({used_style})：{out_mp4} ({os.path.getsize(out_mp4)/1024/1024:.2f} MB | skin={skin['id']} | voice={voice})")
+                log(f"✅ 短片完成({used_style})：{r2_url or out_mp4} ({sz_mb:.2f} MB | skin={skin['id']} | voice={voice})")
 
     if cleanup_work and os.path.exists(work_sub):
         shutil.rmtree(work_sub, ignore_errors=True)
@@ -1012,7 +1021,12 @@ def process_meeting(
 def run_daemon(langs: tuple, mode: str, n_clips: int, poll_sec: int) -> None:
     os.makedirs(STATE_DIR, exist_ok=True)
     done_file = os.path.join(STATE_DIR, "processed_meetings.json")
-    log(f"🚀 AiLGNS 云端会议视频工厂守护进程启动 | mode={mode} | langs={','.join(langs)} | clips={n_clips}")
+    daily_file = os.path.join(STATE_DIR, "daily_meetings.json")
+    max_per_day = max(1, int(os.environ.get("VF_MAX_MEETINGS_PER_DAY", "3")))
+    log(
+        f"🚀 AiLGNS 云端会议视频工厂守护进程启动 | mode={mode} | style={os.environ.get('VF_CLIP_STYLE', 'native')} "
+        f"| langs={','.join(langs)} | clips={n_clips} | max_per_day={max_per_day}"
+    )
     while True:
         try:
             has_llm = any(os.environ.get(k, "").strip() for k in ("LLM_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY"))
@@ -1025,6 +1039,13 @@ def run_daemon(langs: tuple, mode: str, n_clips: int, poll_sec: int) -> None:
                 log(f"⚠️ 磁盘剩余仅 {free_gb:.1f} GB（安全阈值 20 GB），暂停新生产，请配置 R2 或清理旧成片")
                 time.sleep(min(poll_sec, 600))
                 continue
+            today_key = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+            daily_cnt = json.load(open(daily_file, "r", encoding="utf-8")) if os.path.exists(daily_file) else {}
+            used_today = int(daily_cnt.get(today_key, 0))
+            if used_today >= max_per_day:
+                log(f"🛡️ 今日已达上限（{used_today}/{max_per_day} 场，锁死日预算不超支），等待明日自动继续…")
+                time.sleep(min(poll_sec, 1800))
+                continue
             done = set(json.load(open(done_file, "r", encoding="utf-8"))) if os.path.exists(done_file) else set()
             items = list_meetings()
             # 每次巡检最多连续处理 1 场最新未处理会议，平稳控流不爆盘
@@ -1032,11 +1053,14 @@ def run_daemon(langs: tuple, mode: str, n_clips: int, poll_sec: int) -> None:
             if todo:
                 target = todo[0]
                 mid = str(target["id"])
-                log(f"🆕 发现待加工会议 #{mid}：{target.get('title')}")
+                log(f"🆕 发现待加工会议 #{mid}（今日第 {used_today + 1}/{max_per_day} 场）：{target.get('title')}")
                 process_meeting(mid, langs, mode, n_clips, cleanup_work=True)
                 done.add(mid)
                 with open(done_file, "w", encoding="utf-8") as f:
                     json.dump(sorted(done), f, indent=2)
+                daily_cnt[today_key] = used_today + 1
+                with open(daily_file, "w", encoding="utf-8") as f:
+                    json.dump(daily_cnt, f, indent=2)
             else:
                 log("💤 暂无新会议视频，休眠等待下一轮巡检…")
         except Exception as e:
