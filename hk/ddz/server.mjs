@@ -228,6 +228,7 @@ function applyAction(room, seat, action, turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS
   if (g.turn !== seat) fail(409, "请等待你的回合。");
   if (!room.timeouts) room.timeouts = [0, 0, 0];
   room.timeouts[seat] = 0;
+  room.idlePasses = 0;
   if (action.type === "bid") {
     if (action.take) assignLandlord(g, seat);
     else if (++room.bidsPassed === 3) deal(room, undefined, turnTimeoutMs);
@@ -246,14 +247,21 @@ function applyTimeout(room, turnTimeoutMs = DEFAULT_TURN_TIMEOUT_MS) {
   if (!room.timeouts) room.timeouts = [0, 0, 0];
   room.timeouts[seat] = (room.timeouts[seat] || 0) + 1;
   if (stage === "bidding") {
-    if (++room.bidsPassed === 3) deal(room, undefined, turnTimeoutMs);
-    else g.turn = (seat + 1) % 3;
+    if (++room.bidsPassed === 3) {
+      room.idlePasses = (room.idlePasses || 0) + 1;
+      if (!room.funding && room.idlePasses >= 2) {
+        room.expires = 0;
+        room.revision++;
+        return true;
+      }
+      deal(room, undefined, turnTimeoutMs);
+    } else g.turn = (seat + 1) % 3;
   } else {
     const cards = g.last ? [] : [Math.min(...g.hands[seat])];
     if (!applyMove(g, cards)) return false;
   }
   resetTurnClock(room, turnTimeoutMs);
-  touch(room);
+  room.revision++;
   return true;
 }
 
@@ -406,7 +414,7 @@ export function createDdzServer({chain = null, stateDir, roundSeconds = 2700, tu
     return list;
   }
   function lobbySummary() {
-    const live = listLiveRooms();
+    const live = chain ? listLiveRooms().filter(room => Boolean(room.funding)) : listLiveRooms();
     let onlinePlayers = 0, activeTables = 0;
     const waitingTables = [], tierCounts = {};
     for (const room of live) {

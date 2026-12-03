@@ -98,7 +98,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     // 站长 2026-11-12：「不要毛收入，要统计谷歌账户留存的真实收入，我也不作假」。成交额×1%、域名×30% 这种算出来的数全撤掉，
     // 只写链上真转进谷歌社交账号钱包的钱（r.fl 后台逐笔扫链；r.src 外面钱包直接转来的）。各种币分开写、不折算（2026-11-11 定）
     // 2026-11-30 站长对账后「改吧」：这是当天收入（已扣转进奖池的），不是钱包余额；自己挂单成交的货款、付给自己的手续费不算；补上借贷手续费和 gLGNS
-    var TK = ["dai", "ail", "lgns", "glgns"], MK = { dai: "mDai", ail: "mAil", lgns: "mLgns" }, GK = ["otc", "loan", "nm", "pool", "mem", "oth", "all"];
+    var TK = ["dai", "ail", "lgns", "glgns"], MK = { dai: "mDai", ail: "mAil", lgns: "mLgns" }, GK = ["otc", "loan", "ddz", "nm", "pool", "mem", "oth", "all"];
     var Z = function () { return { dai: 0, ail: 0, lgns: 0, glgns: 0 }; };
     var tk = function (o) {
       var a = [];
@@ -108,37 +108,37 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       if (Math.abs(o.glgns || 0) >= 0.0000005) a.push('<b>' + fm(o.glgns, 6) + "</b> gLGNS"); /* gLGNS 一个值几千 DAI，手续费常常只有零点零零几 */
       return a.length ? a.join(" + ") : "<b>0</b>";
     };
-    var parts = function (r) { // 一天的收入：OTC 手续费 + 借贷手续费 + （域名钱进来 − 转给奖池）+ 会员费 + 其它
+    var parts = function (r) { // 一天的收入：OTC 手续费 + 借贷手续费 + 斗地主抽水 + （域名钱进来 − 转给奖池）+ 会员费 + 其它
       if (!r.fl || !r.src) return null; // 链上还没扫到、或会员费 / 其它还没轮到算：不拿半截当整天，显示「—」
       var f = r.fl, x = r.src || {}, g = function (k) { return f[k] || {}; };
-      var P = { otc: Z(), loan: Z(), nm: Z(), pool: Z(), mem: Z(), oth: Z(), all: Z(), memN: x.memN || 0, usd: x.mem || 0, othN: (x.n || 0) + (g("oth").n || 0), k: 1 };
+      var P = { otc: Z(), loan: Z(), ddz: Z(), nm: Z(), pool: Z(), mem: Z(), oth: Z(), all: Z(), ddzN: g("ddz").n || 0, memN: x.memN || 0, usd: x.mem || 0, othN: (x.n || 0) + (g("oth").n || 0), k: 1 };
       TK.forEach(function (t) {
-        P.otc[t] = g("otc")[t] || 0; P.loan[t] = g("loan")[t] || 0; P.pool[t] = g("pool")[t] || 0; P.nm[t] = (g("nm")[t] || 0) - P.pool[t];
+        P.otc[t] = g("otc")[t] || 0; P.loan[t] = g("loan")[t] || 0; P.ddz[t] = g("ddz")[t] || 0; P.pool[t] = g("pool")[t] || 0; P.nm[t] = (g("nm")[t] || 0) - P.pool[t];
         P.mem[t] = (MK[t] && x[MK[t]]) || 0; P.oth[t] = (x[t] || 0) + (g("oth")[t] || 0);
-        P.all[t] = P.otc[t] + P.loan[t] + P.nm[t] + P.mem[t] + P.oth[t];
+        P.all[t] = P.otc[t] + P.loan[t] + P.ddz[t] + P.nm[t] + P.mem[t] + P.oth[t];
       });
       return P;
     };
     var PS = w7.map(parts), SUM = PS.reduce(function (S, P) {
       if (!P) return S;
       GK.forEach(function (g) { TK.forEach(function (t) { S[g][t] += P[g][t]; }); });
-      S.memN += P.memN; S.usd += P.usd; S.othN += P.othN; S.k++;
+      S.ddzN += P.ddzN; S.memN += P.memN; S.usd += P.usd; S.othN += P.othN; S.k++;
       return S;
-    }, { otc: Z(), loan: Z(), nm: Z(), pool: Z(), mem: Z(), oth: Z(), all: Z(), memN: 0, usd: 0, othN: 0, k: 0 });
+    }, { otc: Z(), loan: Z(), ddz: Z(), nm: Z(), pool: Z(), mem: Z(), oth: Z(), all: Z(), ddzN: 0, memN: 0, usd: 0, othN: 0, k: 0 });
     var flWait = j.flLag > 3000 ? Math.ceil(j.flLag / 29400) * 5 : 0; // 后台每 5 分钟补 6 段 × 4900 块
     /* 站长 2026-11-13：股东版——一句话 + 三小卡 + 4 列表。三种币按当天 OTC 最后成交价折成 DAI 一个数（估值，带 ≈），真实到手的三种币点开那天看 */
     var PXN = j.pxNow || { ail: j.price || 0, lgns: 0, glgns: 0 };
     var conv = function (o, px) { return (o.dai || 0) + (o.ail || 0) * px.ail + (o.lgns || 0) * px.lgns + (o.glgns || 0) * (px.glgns || 0); };
-    var CK = ["otc", "loan", "nm", "mem", "oth"], CN = { otc: "OTC 手续费", loan: "借贷", nm: "域名", mem: "会员", oth: "其它" };
-    var SC = { loan: "#3a8fd9" }, scs = function (k) { return SC[k] ? "background:" + SC[k] + ";" : ""; }; /* 借贷的颜色直接写在这（style.css 只有另外四种） */
-    var DV = w7.map(function (r, i) { /* 每天折成 DAI：合计 + 四个来源 */
+    var CK = ["otc", "loan", "ddz", "nm", "mem", "oth"], CN = { otc: "OTC 手续费", loan: "借贷", ddz: "🃏 斗地主", nm: "域名", mem: "会员", oth: "其它" };
+    var SC = { loan: "#3a8fd9", ddz: "#16a34a" }, scs = function (k) { return SC[k] ? "background:" + SC[k] + ";" : ""; }; /* 借贷 / 斗地主颜色直接写在这 */
+    var DV = w7.map(function (r, i) { /* 每天折成 DAI：合计 + 各来源 */
       var P = PS[i]; if (!P) return null;
       var p = r.px || {}, px = { ail: p.ail || PXN.ail || 0, lgns: p.lgns || PXN.lgns || 0, glgns: p.glgns || PXN.glgns || 0 };
       var o = { all: conv(P.all, px), px: px, est: !r.px || !!p.e, ge: !r.px || !!p.ge, miss: px.lgns ? 0 : P.all.lgns, missG: px.glgns ? 0 : P.all.glgns };
       CK.forEach(function (k) { o[k] = conv(P[k], px); });
       return o;
     });
-    var W = DV.reduce(function (S, o) { if (!o) return S; S.all += o.all; S.miss += o.miss; S.missG += o.missG; S.k++; if (o.est) S.est = 1; CK.forEach(function (k) { S[k] += o[k]; }); return S; }, { all: 0, otc: 0, loan: 0, nm: 0, mem: 0, oth: 0, miss: 0, missG: 0, k: 0, est: 0 });
+    var W = DV.reduce(function (S, o) { if (!o) return S; S.all += o.all; S.miss += o.miss; S.missG += o.missG; S.k++; if (o.est) S.est = 1; CK.forEach(function (k) { S[k] += o[k]; }); return S; }, { all: 0, otc: 0, loan: 0, ddz: 0, nm: 0, mem: 0, oth: 0, miss: 0, missG: 0, k: 0, est: 0 });
     /* 链上收入数到哪一刻：每一行按日期看，链上还没数过那天的半夜 12 点，那天就还缺一点（今天本来就没过完） */
     var flT = j.flT ? j.flT * 1000 : 0, todayD = j.today || (w7[0] && w7[0].day) || "";
     var dayEnd = function (d) { return Date.parse(d + "T00:00:00+08:00") + 864e5; };
@@ -157,7 +157,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     };
     var shareTot = CK.reduce(function (t, k) { return t + Math.max(0, W[k]); }, 0);
     var share = shareTot > 0 ? '<div class="ptn-share">' + CK.map(function (k) { var p = Math.max(0, W[k]) / shareTot * 100; return p >= 0.5 ? '<i class="s-' + k + '" style="' + scs(k) + "width:" + p.toFixed(1) + '%"></i>' : ""; }).join("") + '</div><div class="ptn-lg">' +
-      CK.filter(function (k) { return k !== "loan" || W.loan > 0; }).map(function (k) { var pc = Math.max(0, W[k]) / shareTot * 100; return '<span><i class="s-' + k + '"' + (SC[k] ? ' style="' + scs(k) + '"' : "") + "></i>" + CN[k] + " <b>" + (pc > 0 && pc < 1 ? "&lt;1" : Math.round(pc)) + "%</b></span>"; }).join("") + "</div>" : '<p class="muted">正在从链上补</p>';
+      CK.filter(function (k) { return (k !== "loan" || W.loan > 0) && (k !== "ddz" || W.ddz > 0); }).map(function (k) { var pc = Math.max(0, W[k]) / shareTot * 100; return '<span><i class="s-' + k + '"' + (SC[k] ? ' style="' + scs(k) + '"' : "") + "></i>" + CN[k] + " <b>" + (pc > 0 && pc < 1 ? "&lt;1" : Math.round(pc)) + "%</b></span>"; }).join("") + "</div>" : '<p class="muted">正在从链上补</p>';
     var cards = '<div class="ptn-c3"><div class="ptn-c"><small>钱从哪来（近 ' + (W.k || 7) + " 天收入）</small>" + share + "</div>" +
       '<div class="ptn-c"><small>生意大不大 · OTC 成交额</small><b>' + fm(d0.fillDai, 0) + " <span>DAI 今天</span></b>" + bars("fillDai") + "<small>昨天 " + fm(d1.fillDai, 0) + "</small></div>" +
       '<div class="ptn-c"><small>人多不多 · 来访人数（每个浏览器每天算一次）</small><b>' + fm(d0.v1, 0) + " <span>人 今天</span></b>" + bars("v1") + "<small>昨天 " + fm(d1.v1, 0) + " 人</small></div></div>";
@@ -168,6 +168,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       return '<div class="ptn-dd">' +
         row("OTC 手续费", tk(P.otc) + "<small>全站 " + (fills || 0) + " 笔成交</small>") +
         (anyTk(P.loan) ? row("借贷手续费", tk(P.loan)) : "") +
+        row("🃏 斗地主抽水", tk(P.ddz) + "<small>" + (P.ddzN ? P.ddzN + " 局链上结算 · 净赢 2%" : "0 局链上结算（不含免费模拟桌）") + "</small>") +
         row("域名收入", tk(P.nm) + "<small>卖 " + (nmN || 0) + " 个 · 已扣转进奖池的 " + tk(P.pool).replace(/<\/?b>/g, "") + "</small>") +
         row("会员费", tk(P.mem) + (P.memN ? "<small>" + P.memN + " 笔 · 合 " + fm(P.usd, 0) + " 美元</small>" : "")) +
         row("其它", tk(P.oth) + (P.othN ? "<small>" + P.othN + " 笔</small>" : "")) +
@@ -191,7 +192,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       (flWait ? '<p class="muted ptn-dn">⏳ 前几天的数正在从链上一笔一笔补，大约 ' + flWait + " 分钟补齐，没补到的日子先显示「—」。</p>" : "") +
       '<details class="ptn-how"><summary>这些数怎么算的</summary><p class="muted ptn-dn">收入 = 每天从链上一笔一笔数出来、真转进谷歌社交账号钱包的钱，减掉从这个钱包转给预言家奖池 / 极速资金池的钱（那是客户的奖金，不是我们的）。它是当天的收入，不是钱包余额：钱包里的钱还会被自己买币换币、分给合伙人、转去冷钱包、付 Gas 用掉，这些都不从收入里减，所以收入加起来不会等于钱包里剩的钱。' +
       '为了一眼看懂，把收到的 DAI、AiLGNS、LGNS、gLGNS 按当天 OTC 最后一笔成交价折成 DAI 一个数（带 ≈ 的都是折算，是估值，不是真换成了 DAI）；真实收到的各种币各多少，点开那一天看。当天的价存下来以后不再变，过去的日子不会跟着币价动。</p>' +
-      '<p class="muted ptn-dn">OTC 手续费 = Anubis 链上 OTC 各币种市场和 AWAKE 卡牌成交时收的手续费（DAI、AiLGNS、LGNS、gLGNS 这四种币；LP、fLGNS、RM 市场用自己那种币收的手续费和 Polygon 链上 LGNS 市场的手续费没算进来，「全站 N 笔成交」是所有市场的笔数）。借贷手续费 = 借贷成交时收的手续费。域名收入 = 域名的钱（含域名市场的手续费）转进钱包的数，减掉转给预言家奖池 / 极速资金池的数。会员费 = 会员页开通 / 升级实际收到的币。其它 = 外面的钱包直接转进来的钱（游戏充值、钱包自己卖域名收到的钱等）和像素墙收入。</p>' +
+      '<p class="muted ptn-dn">OTC 手续费 = Anubis 链上 OTC 各币种市场和 AWAKE 卡牌成交时收的手续费（DAI、AiLGNS、LGNS、gLGNS 这四种币；LP、fLGNS、RM 市场用自己那种币收的手续费和 Polygon 链上 LGNS 市场的手续费没算进来，「全站 N 笔成交」是所有市场的笔数）。借贷手续费 = 借贷成交时收的手续费。🃏 斗地主抽水 = Anubis 链 DdzEscrow 托管合约（0x531c…57b2）真币牌局链上结算时扣收的赢家净赢 2% 抽水（DAI / AiLGNS / LGNS，免费模拟体验桌不上链不计费）。域名收入 = 域名的钱（含域名市场的手续费）转进钱包的数，减掉转给预言家奖池 / 极速资金池的数。会员费 = 会员页开通 / 升级实际收到的币。其它 = 外面的钱包直接转进来的钱（游戏充值、钱包自己卖域名收到的钱等）和像素墙收入。</p>' +
       '<p class="muted ptn-dn">不算收入的：这个钱包自己挂的单（币或卡牌）被人吃了收到的货款、钱包自己发起的买卖换回来的币（DEX 换币、自己吃单、一键扫单）——那是自己买进 / 卖出，不是赚的；钱包自己出的手续费；钱包自己放贷收回的还款、借进来的本金；自己挂单的本金进出、撤单退回、自己钱包之间互转。给客户的退款、分给合伙人的、提走的钱没有从这里减。</p>' +
       '<p class="muted ptn-dn">面板大约每 5 分钟重算一次，「今天」数到页面上写的那个时间。来访人数 = 当天打开过网站的浏览器数，每个浏览器每天算一次（同一个人换手机、换浏览器、换备用网址会算成 2 人）。</p></details>';
     var b = j.bal.src;
@@ -250,7 +251,9 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       tile("工单", "今天 " + j.tk.today + " 张", (j.tk.yest != null ? vs(j.tk.today, j.tk.yest, " 张") + (j.tk.yest2 != null ? " · 前天 " + j.tk.yest2 + " 张" : "") + " · " : "") + (j.tk.open ? "⚠️ " + j.tk.open + " 张没回，最久等了 " + j.tk.oldestH + " 小时" : "全部回完") + (j.tk.avgH ? " · 平均 " + j.tk.avgH + " 小时回复" : ""), j.tk.open && j.tk.oldestH >= 2 ? "warn" : "") +
       "</div>" +
       (j.tk.latest.length ? '<div class="ptn-tk">' + j.tk.latest.map(function (t) { return '<div><span class="muted">' + tm(t.t) + "</span> " + (t.done ? "✅" : "⏳") + " " + esc(t.txt) + "</div>"; }).join("") + '<p class="muted">详细回复在 <a href="#/feedback/admin">工单后台</a>（需要站长口令）</p></div>' : "") +
-      '<h3 class="ad-h">🎮 本周游戏榜（近 7 天打开次数）</h3><p class="muted" id="ptn-games">读取中…</p>' +
+      '<h3 class="ad-h">🎮 本周游戏榜（近 7 天打开次数）</h3>' +
+      (j.ddzLive ? '<p class="muted">🃏 斗地主 Anubis 真币实时大厅：在线 <b>' + j.ddzLive.online + '</b> 人 · 实战 <b>' + j.ddzLive.active + '</b> 桌 · 等待 <b>' + j.ddzLive.waiting + '</b> 桌（近 7 天链上结算 <b>' + (SUM.ddzN || 0) + '</b> 局，抽水 ' + tk(SUM.ddz) + '）</p>' : "") +
+      '<p class="muted" id="ptn-games">读取中…</p>' +
       // 5. 计划
       '<h3 class="ad-h">🗺️ 开发计划</h3><div class="ptn-plan" id="ptn-plan">' + (j.plan.length ? j.plan.map(function (p, i) { return "<label" + (p.done ? ' class="done"' : "") + '><input type="checkbox" data-i="' + i + '"' + (p.done ? " checked" : "") + (j.canWrite ? "" : " disabled") + "> " + esc(p.t) + "</label>"; }).join("") : '<p class="muted">还没写计划' + (j.canWrite ? "，站长在下面加" : "") + "</p>") + "</div>" +
       (j.canWrite ? '<p class="ptn-cfg"><input id="ptn-plan-new" placeholder="加一条计划，回车保存" style="width:100%"></p>' : "") +
