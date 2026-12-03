@@ -210,7 +210,8 @@
       if (at && at.nextSibling !== e) at.parentNode.insertBefore(e, at.nextSibling);
     } catch (x) {}
     e.textContent = t || ""; e.className = (bad ? "nm-bad tbn-bad" : "muted") + " nm-st tbn-st";
-    if (t && bad) try { var r = e.getBoundingClientRect(), vh = window.innerHeight || 0; if (r.top < 70 || r.bottom > vh - 16) e.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {}
+    // 出错、或者一步做完的结果（✅ / ⚠️ 开头）：不在屏幕里就滚过去。做完一步页面会重画、高度变了，结果那句话常被挤到屏幕外（2026-12-03 验收时看到）；「正在…」这种过程提示不滚，免得页面乱跳
+    if (t && (bad || /^(✅|⚠️)/.test(t))) try { var r = e.getBoundingClientRect(), vh = window.innerHeight || 0; if (r.top < 70 || r.bottom > vh - 16) e.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {}
   }
   function refresh() {
     var who = account;
