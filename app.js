@@ -974,6 +974,13 @@
   // 出错时：屏幕底部弹出原因（不会被滚走），同时把页面滚到出问题的地方，客户照着提示改了再点
   // 合约报错翻译成客户看得懂的话（去掉一长串 0x 数据）
   // 把钱包 / 合约 / 网络 / 程序抛出来的英文错误，翻成客户看得懂的中文 + 原因 + 怎么办（站长 2026-11-07 定）；程序自身错误顺手上报，我们能看到
+  var REVERT_RE = /execution reverted|revert/i;
+  // 合约拒绝、又没有现成中文的：把合约的原话附在后面（客户截图给客服就能查到是哪一条），不再只有一句「多半是……」
+  function revertWhy(t) {
+    var m = /execution reverted:\s*([^\n]+)/i.exec(String(t || "")); if (!m) return "";
+    var s = m[1].replace(/:?\s*0x[0-9a-f]{8,}[\s\S]*$/i, "").replace(/^["'\s]+|["'\s.]+$/g, "");
+    return /[A-Za-z]{3}/.test(s) && s.length <= 100 ? s : "";
+  }
   var ERRS = [
     [/NOTHING_FILLED/, "你要吃的单刚刚被别人抢先成交或撤单了，这一笔一张都没吃到，已自动作废：你的币没有被扣。请刷新挂单列表，看最新价格再点一次。"],
     [/user reject|user denied|rejected the request|rejected by user|\bcancell?ed\b|\bcancel\b|(用户|用戶|你|您|已)(取消|拒绝|拒絕)|^(取消|拒绝|拒絕)|^\s*(rejected|denied)\.?\s*$|(^|[^0-9a-fx])4001([^0-9a-f]|$)/i, "钱包没有把这笔操作发出去：一般是在钱包里点了「拒绝 / 取消」，或者钱包自己拦下了（比如没有 DAI 付 Gas）。想继续就再点一次，在钱包里点「确认」；还不行，把下面「钱包原话」截图发给客服。"],
@@ -981,7 +988,13 @@
     [/insufficient allowance|transfer amount exceeds allowance|ERC20: insufficient/i, "授权额度不够：请先点「授权」把币授权给托管合约（只需一次），再重新提交。"],
     [/transfer amount exceeds balance|exceeds balance|BALANCE/i, "余额不够：钱包里的币比你要用的少。先充值或改小数量。"],
     [/nonce too low|replacement transaction underpriced|already known|in-flight transaction limit/i, "钱包里有一笔还没确认的交易挡住了。等它确认（一般几秒），或者在钱包里取消那笔再试。"],
-    [/execution reverted|revert/i, "合约拒绝了这笔交易：多半是单子刚被别人成交/撤单、金额不够最低要求、或授权不够。刷新页面看最新状态再试。"],
+    /* 官方算力合约（PowerLedger，涡轮助手「复投」用）拒绝时的英文原话 → 中文。站长 2026-12-03：「复投额度满了是英文提示，你修改成中文，我的客户几乎都是中国人」。
+       原话是 2026-12-03 从官方合约里读出来、并在额度真满的时候试算核对过的（execution reverted: PowerLedger: daily DAI deposit cap reached） */
+    [/daily DAI deposit cap/i, "官方今天的复投总额度已经满了，这一笔投不进去，DAI 还在你钱包里。等官方放出新额度（一般是第二天）再来。"],
+    [/PowerLedger: deposits (closed|not open)/i, "官方现在暂停了 DAI 参与算力，这一笔没投进去，DAI 还在你钱包里。等官方开放后再来。"],
+    [/PowerLedger: below min/i, "数量不够官方每次的最低要求，这一笔没投进去。加大一点再投。"],
+    [/PowerLedger: (stale price|oracle not set|zero oracle|twap rate)/i, "官方的报价这会儿没更新，这一笔没投进去，DAI 还在你钱包里。过几分钟再试。"],
+    [REVERT_RE, "合约拒绝了这笔交易：多半是单子刚被别人成交/撤单、金额不够最低要求、或授权不够。刷新页面看最新状态再试。"],
     [/Invalid custom network|custom network param/i, "钱包没能自动添加 Anubis 链。请在钱包的「自定义网络」里手动添加：链 ID 填 6714，RPC 填 https://rpc.anubispace.org，币种符号填 DAI；加好后切到 Anubis 链，再刷新本页。"],
     [/already pending|request is pending|already in progress/i, "钱包里还有一个弹窗没处理完。请打开钱包 App，把那个弹窗点掉（确认或拒绝都行），再回来点一次。"],
     [/Failed to connect to MetaMask|Java bridge|No bridge available|invoking postMessage/i, "钱包 App 没接住这次请求。请先打开钱包解锁，再回来点一次；还不行就把本页关掉重新打开。"],
@@ -999,7 +1012,7 @@
   ];
   function friendly(t) {
     t = String(t || "");
-    for (var i = 0; i < ERRS.length; i++) if (ERRS[i][0].test(t)) { if (i === ERRS.length - 1) { report(t); lastRaw = t; } if (i === 1) lastWal = t; return ERRS[i][1]; }
+    for (var i = 0; i < ERRS.length; i++) if (ERRS[i][0].test(t)) { if (i === ERRS.length - 1) { report(t); lastRaw = t; } if (i === 1) lastWal = t; if (ERRS[i][0] === REVERT_RE) { var why = revertWhy(t); if (why) return ERRS[i][1] + "（合约原话：" + why + "）"; } return ERRS[i][1]; }
     var s = t.replace(/:?\s*0x[0-9a-f]{40,}/gi, "").trim();
     if (!s) return "操作没完成，请刷新页面再试一次；还不行就提交工单。";
     if (/^[\x00-\x7f]+$/.test(s)) { report(s); return "操作没成功（原因：" + s.slice(0, 120) + "）。请刷新重试；还不行请提交工单并附截图，我们会按轻重缓急处理。"; } // 纯英文：翻不了的也要给出路
