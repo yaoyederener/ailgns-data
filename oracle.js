@@ -56,7 +56,7 @@
     A.app.innerHTML =
       '<div id="or-top"></div>' +
       '<section class="card or-dm"><div class="or-dmsky" id="or-dmsky"><span class="or-dmtip">💬 弹幕加载中…</span></div><div class="or-dmin"><input id="or-dmt" maxlength="30" placeholder="说点什么吧（30 字内，不花钱）" autocomplete="off"><button type="button" class="nm-go" id="or-dmgo">发弹幕</button><button type="button" class="ghost or-dmcs" id="or-dmcs">💬 在线客服</button></div></section>' +
-      '<section class="card or-hero"><div class="or-h"><h2>🔮 AiLGNS 每日预言家</h2><span class="muted">先设主名字 · 每注册 1 个普通域名 = 5 次预测 · 持有创世域名永久参加</span></div>' +
+      '<section class="card or-hero"><div class="or-h"><h2>🔮 AiLGNS 每日预言家</h2><span class="muted">先设主名字 · 从本页注册 1 个域名 = 5 次预测 · 持有创世域名永久参加</span></div>' +
       '<div class="or-px2"><div class="or-pxl"><small>AiLGNS 现价（链上实时）</small><div><b id="or-px">读取中…</b><span>DAI</span></div><small class="or-pxs">每 8 秒更新 · 晚上 9–10 点随机一刻揭晓</small></div><div class="or-lead" id="or-lead"></div><div class="or-how"><a class="or-reg" href="#/names/~daily"><b>🌐 注册域名，参加每日预测</b><span>5 DAI 一个 · 注册费 95% 进每日奖池</span><span class="or-reg-s">每注册 1 个 = 5 次预测；再设一个主名字就能猜</span><i>去注册 →</i></a><b>🎯 怎么玩？怎么算中奖？</b><div class="or-hwq"><p>✍️ 猜<b>今晚揭晓那一刻</b>的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。下午 3 点前提交，晚上 9–10 点揭晓。</p><p>🥇 <b>每晚前三名</b>：谁猜的价格<b>和揭晓价差得最少</b>，谁就是前三，<b>每人 20 DAI，天天发</b>。</p><p>🔮 <b>神算子</b>：每一位都猜对，平分<b>整个大奖池</b>；没人猜中就继续滚大。</p><p>📢 为了发奖<b>公平、公正、有效</b>，规则会随时调整，以本页为准。</p></div><details class="or-hwd"><summary>👉 点开看详细规则和例子（前三名怎么算、怎么领奖）</summary><div class="or-hwg"><div><p class="or-hwt">① 猜什么</p><p>✍️ 猜<b>今晚揭晓那一刻</b> AiLGNS 的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。</p><p>⏰ 每天<b>下午 3 点</b>前提交，之后封卷不能再改；<b>晚上 9–10 点</b>之间随机一刻揭晓。</p><p>🎫 自己每注册 1 个普通域名可以预测 5 次，用完再注册；持有创世域名的永久参加。预测本身不另外收费。</p><p class="or-hwt">② 🔮 神算子大奖</p><p>价格<b>每一位都猜对</b>（小数点后 <span class="or-decn">3</span> 位一位不差，<b class="or-decrng">000–999 共 1000 种</b>可能）→ 平分<b>整个大奖池</b>。</p><p>没人完全猜中，大奖池就继续滚大，留到下一晚。</p><p class="or-hwt">③ 谁能玩</p><p><b>先设一个 .ailgns 主名字。</b>再满足其一：钱包里<b>至少持有 1 枚创世域名</b>，或者在本站 OTC <b>累计成交满 5 万 DAI</b>，或者<b>至少持有 5 枚自己注册的普通域名</b>。一个钱包每轮最多猜 5 次。</p></div><div class="or-hw3"><p class="or-hwt">④ 🥇 每晚前三名怎么算（天天发）</p><p>揭晓价出来后，把<b>每个人猜的价格和揭晓价相减，看差了多少</b>。差得最少的是第 1 名，再往后是第 2、第 3 名。猜高了、猜低了都一样，<b>只看差多少</b>。</p><div class="or-hwex"><b>举个例子</b>：今晚揭晓价是 <b>830.9625</b><span>王阿姨猜 830.9630 → 差 0.0005　🥇 第 1 名</span><span>李叔猜 830.9600 → 差 0.0025　🥈 第 2 名</span><span>张姐猜 831.0000 → 差 0.0375　🥉 第 3 名</span><span>赵哥猜 829.5000 → 差 1.4625　没进前三</span></div><p>🎁 前三名<b>每人 20 DAI</b>（发 AiLGNS），<b>不用等有人猜中大奖，每天都发</b>。</p><p>⚖️ 差得一样多：<b>谁先提交算谁的</b>。</p><p>👤 一个钱包、一个名字每晚只占一个名额：你猜了好几个价格，只拿最接近的那一个来比。</p><p>⏳ 中过一次，<b>休息 7 天</b>再参加每日前三（这 7 天照样能猜，猜中大奖照拿），名额让给下一位，让更多人有机会。</p><p>💰 奖池钱包里不够 60 DAI 的那天，三个人平分钱包里实际有的钱。</p></div><div class="or-hwf"><p class="or-hwt">⑤ 中了怎么领</p><p>中奖后 <b>3 天内</b>做完两步，机器人自动把奖发到你的钱包：<b>第 1 步</b>销毁 1 枚创世 .ailgns 域名（神算子大奖是销毁价值不低于奖金 30% 的域名）；<b>第 2 步</b>到 DeBox 的 AiLGNS 群里说一声自己中奖了，再把<b>我们的宣传海报发到你的 DeBox 朋友圈</b>，然后把<b>这条朋友圈截个图</b>，在本页最上面点「上传截图 / 视频」提交即可（不用签名）。<b>没在朋友圈发海报的，不发奖。</b>注：3 天内没做完算放弃，钱留在奖池。</p><p class="or-hwt">⑥ 📢 规则会调整</p><p>为了让奖金发得<b>最公平、公正、有效</b>，规则会根据实际情况<b>随时调整</b>，不另行逐个通知，一律<b>以本页面当时显示的为准</b>。</p></div></div></details><small>看不懂的地方，点左下角「客服」直接问。</small></div></div>' +
       '<div id="or-chart" class="or-kc"></div>' +
       '<p class="or-src">数据来源：<a href="' + SCAN + 'address/' + PAIR + '" target="_blank" rel="noopener">AiLGNS/DAI 交易池 0x0a1C…caf0（Anubis 链）↗</a> · 真实成交 K 线，最近 7 天，每 5 秒刷新</p></section>' +
@@ -503,21 +503,29 @@
     };
     return once();
   }
+  /* 🏷 站长 2026-12-03：只有从每日预言家入口注册的名字才给预测次数（lib/oracle.js TAG_BLOCK）。
+     q.other = 改规则后从别的入口注册的（批量 / 域名页，不给次数），q.pend = 刚注册、服务器还在核对的 */
+  function qNote(q) {
+    var s = [];
+    if (q && Number(q.other) > 0) s.push("另有 " + Number(q.other) + " 个是批量注册或域名页注册的，不给预测次数");
+    if (q && Number(q.pend) > 0) s.push("有 " + Number(q.pend) + " 个刚注册的还在核对，过一两分钟再看");
+    return s.join("；");
+  }
   function meBox0(d) {
     var me = d.me;
     /* 🎫 站长 2026-11-30：「以后参与的人需要注册一个普通域名，每个普通域名可以预测 5 次…创世域名永久参与，之前注册 5 个也永久参与」
        服务器在 d.quota.on 那一轮起按新规则算（lib/oracle.js QUOTA_FROM），me.q = { perm, regs, total, used, left, old }；之前的轮次没有 me.q，页面照旧 */
     var QN = d.quota && d.quota.on ? d.quota : null, PER = (d.quota && d.quota.per) || 5, REG = '#/names/~daily';
-    if (!account && QN) return '<p>参加资格：<b>先设一个 .ailgns 主名字</b>，再满足其一：① <b>注册普通域名</b>——每注册 1 个可以预测 ' + PER + ' 次，用完再注册（买来的、别人转来的不算） ② <b>持有 1 枚 🌟 创世域名</b>，永久参加。</p><button type="button" class="nm-go" id="or-conn">🔗 连接钱包参加</button>';
+    if (!account && QN) return '<p>参加资格：<b>先设一个 .ailgns 主名字</b>，再满足其一：① <b>从本页注册域名</b>——每注册 1 个可以预测 ' + PER + ' 次，用完再注册（批量注册、买来的、别人转来的不算） ② <b>持有 1 枚 🌟 创世域名</b>，永久参加。</p><button type="button" class="nm-go" id="or-conn">🔗 连接钱包参加</button>';
     if (!account) return '<p>参加资格：<b>先设一个 .ailgns 主名字</b>，再满足其一：① <b>至少持有 1 枚 🌟 创世域名</b> ② <b>OTC 累计成交满 5 万 DAI</b> ③ <b>至少持有 5 枚自己注册的普通域名</b>。免费预测。</p><button type="button" class="nm-go" id="or-conn">🔗 连接钱包参加</button>';
     if (!me || me.err) return '<p class="muted">' + esc((me && me.err) || "读取中…") + "</p>";
-    if (me.cool && QN) return '<p>🎉 恭喜 <b>' + esc(me.name || A.short(account)) + '</b> 中过奖！每个名字、每个钱包<b>只能中一次奖</b>，把机会留给更多人。</p><p class="muted">想继续玩：用一个<b>新钱包</b>，设好主名字，<a href="#/names/otc">持有 1 枚没中过奖的 🌟 创世域名</a>，或者<a href="' + REG + '">注册 1 个普通域名（每个 ' + PER + ' 次预测）</a>，就能再参加。</p>';
+    if (me.cool && QN) return '<p>🎉 恭喜 <b>' + esc(me.name || A.short(account)) + '</b> 中过奖！每个名字、每个钱包<b>只能中一次奖</b>，把机会留给更多人。</p><p class="muted">想继续玩：用一个<b>新钱包</b>，设好主名字，<a href="#/names/otc">持有 1 枚没中过奖的 🌟 创世域名</a>，或者<a href="' + REG + '">从这里注册 1 个域名（每个 ' + PER + ' 次预测）</a>，就能再参加。</p>';
     if (!me.ok && me.q) return (me.name ? "" : '<div id="or-fix" hidden></div>') + '<p>钱包 <span class="mono">' + A.short(account) + '</span> 还没有参加资格。</p>' +
       '<p class="or-step"><b>第 1 步（必须）</b>：设一个 .ailgns 主名字</p><ul class="or-req"><li class="or-hl-n">' + (me.name ? "✅ 主名字已设：<b>" + esc(me.name) + "</b>" : '❌ <mark>还没有设主名字</mark>。<a href="#/names">去域名页，点进你的名字 →「设为我的主名字」（不花钱，只付一点 Gas）→</a>') + '</li></ul>' +
       '<p class="or-step"><b>第 2 步（满足其一）</b></p><ul class="or-req">' +
-      '<li class="or-hl-p">' + (Number(me.q.regs) > 0 ? "✅" : "❌") + ' <mark>注册普通域名：每注册 1 个 = ' + PER + ' 次预测</mark>：这个钱包自己注册过 <b>' + Number(me.q.regs || 0) + "</b> 个" + (Number(me.q.regs) > 0 ? "，共 " + Number(me.q.total) + " 次，已用 " + Number(me.q.used) + " 次，还剩 " + Number(me.q.left) + " 次" : "") + (me.pb ? "（手里另有 " + Number(me.pb) + " 枚是买来或别人转来的，不算）" : "") + '。<a href="' + REG + '">从这里注册普通域名（5 DAI 一个，注册费的 95% 进每日奖池）→</a></li>' +
+      '<li class="or-hl-p">' + (Number(me.q.regs) > 0 ? "✅" : "❌") + ' <mark>从本页注册域名：每注册 1 个 = ' + PER + ' 次预测</mark>：这个钱包算次数的域名有 <b>' + Number(me.q.regs || 0) + "</b> 个" + (Number(me.q.regs) > 0 ? "，共 " + Number(me.q.total) + " 次，已用 " + Number(me.q.used) + " 次，还剩 " + Number(me.q.left) + " 次" : "") + (qNote(me.q) ? "（" + qNote(me.q) + "）" : "") + (me.pb ? "（手里另有 " + Number(me.pb) + " 枚是买来或别人转来的，不算）" : "") + '。<a href="' + REG + '">从这里注册（5 DAI 一个，注册费的 95% 进每日奖池）→</a></li>' +
       '<li class="or-hl-g">' + (Number(me.gh) > 0 ? "✅" : "❌") + ' <mark>持有 1 枚创世域名：永久参加</mark>：这个钱包现在有 <b>' + Number(me.gh || 0) + "</b> 枚" + (me.ghWait ? "（另有 " + Number(me.ghWait) + " 枚是这一轮才转进来的，下一轮才算）" : "") + '。<a href="#/names/otc">去域名市场买创世域名 →</a></li></ul>' +
-      '<p class="muted">普通域名只认自己注册的（注册完等 2 分钟就算），买来的、别人转来的不算；次数用完，再注册 1 个就又有 ' + PER + ' 次。创世域名买来的也算，下一轮起算。</p>';
+      '<p class="muted">只认从本页（每日预言家入口）自己注册的域名，注册完等 2 分钟就算；批量注册（极速票）、域名页注册的、买来的、别人转来的都不算。改规则前注册的照旧算。次数用完，再从本页注册 1 个就又有 ' + PER + ' 次。创世域名买来的也算，下一轮起算。</p>';
     if (me.cool) return '<p>🎉 恭喜 <b>' + esc(me.name || A.short(account)) + '</b> 中过奖！每个名字、每个钱包<b>只能中一次奖</b>，把机会留给更多人。</p><p class="muted">想继续玩：用一个<b>新钱包</b>，设好主名字，<a href="#/names/otc">持有 1 枚没中过奖的 🌟 创世域名</a>，或者<a href="#/names">持有 5 枚自己注册的普通域名</a>，就能再参加。</p>';
     if (!me.ok) return (me.name ? "" : '<div id="or-fix" hidden></div>') + '<p>钱包 <span class="mono">' + A.short(account) + '</span> 还没有参加资格。</p>' +
       // 站长 2026-11-21：「所有都要设置主域名才能玩」→ 分两步写：第 1 步必须有主名字；第 2 步三条里满足一条。已经满足的打 ✅
@@ -535,12 +543,12 @@
     var q = me.q, qOut = !!(q && !q.perm && q.left <= 0);
     var qLine = !q ? "" : q.perm === "gen" ? '<p class="or-q">🌟 你持有创世域名：<b>永久参加</b>，不消耗次数。</p>'
       : q.perm === "old5" ? '<p class="or-q">🏅 你是老玩家（规则调整前已经自己注册并持有满 5 枚普通域名）：<b>永久参加</b>，不消耗次数。</p>'
-      : q.perm ? "" : '<p class="or-q">🎫 预测次数：你自己注册过 <b>' + Number(q.regs) + '</b> 个普通域名，共 ' + Number(q.total) + ' 次，已用 ' + Number(q.used) + ' 次，<b>还剩 ' + Number(q.left) + ' 次</b>。<a href="' + REG + '">再注册 1 个 = 多 ' + PER + ' 次 →</a></p>';
+      : q.perm ? "" : '<p class="or-q">🎫 预测次数：你有 <b>' + Number(q.regs) + '</b> 个域名算次数，共 ' + Number(q.total) + ' 次，已用 ' + Number(q.used) + ' 次，<b>还剩 ' + Number(q.left) + ' 次</b>。<a href="' + REG + '">从这里再注册 1 个 = 多 ' + PER + ' 次 →</a>' + (qNote(q) ? '<br><small>' + qNote(q) + '。</small>' : "") + '</p>';
     return '<p>你好，<b>' + esc(me.name || A.short(account)) + "</b>" + (me.gno ? ' <i class="or-gb">🌟 创世 #' + me.gno + "</i>" : me.vol >= me.need ? ' <i class="or-gb">💎 OTC 成交 ' + Number(me.vol).toLocaleString("en-US", { useGrouping: false }) + " DAI</i>" : "") + "！本轮你有 <b>" + me.n + "</b> 次预测机会（" + esc(me.tier) + (me.name ? "域名 " : " ") + me.base + " 次" + (me.bonus ? " + 今天 OTC 成交满 50 DAI 加 1 次" : "") + "），已用 <b>" + me.used + "</b> 次。</p>" + qLine +
       (me.ps.length ? '<p class="or-mine">我的预测：' + me.ps.map(function (p) { return "<b>" + p + "</b>"; }).join("、") + "</p>" + (me.chain ? '<p class="or-chain on">🔗 ' + A.timeBJ(me.chain.at) + ' 已写进链上存证 · <a href="#/scan/' + me.chain.tx + '">在账本里看 ›</a></p>' : '<p class="or-chain"><button type="button" class="nm-sw" id="or-chain">🔗 把这些预测补写到链上（约 0.001 DAI）</button></p>') : "") +
       decNote() + (rest > 0 ? '<div class="or-in"><input id="or-p" inputmode="decimal" placeholder="填 1 个价格，例如 ' + (RD === 4 ? "831.4625" : "831.462") + '" autocomplete="off"><button type="button" class="nm-go" id="or-go">🔗 上链预测</button></div>' +
         '<p class="muted">还能预测 ' + rest + ' 次；有几次就填几个价格，用空格或逗号隔开。预测直接写进链上（给自己发一笔 0 元转账，Gas 约 0.001 DAI），<b>本站不收任何费用</b>，谁都能查、改不了。<a href="#" id="or-sig">钱包没 DAI 付 Gas？用签名方式</a></p>' :
-        (qOut ? '<p class="nm-bad">预测次数用完了。<a href="' + REG + '">再注册 1 个普通域名（5 DAI）= 再得 ' + PER + ' 次 →</a></p>' : '<p class="muted">本轮次数已用完' + (me.bonus ? "" : "；今天在 OTC 成交一笔满 50 DAI，可以再加 1 次") + "。</p>")) +
+        (qOut ? '<p class="nm-bad">预测次数用完了。<a href="' + REG + '">从这里再注册 1 个域名（5 DAI）= 再得 ' + PER + ' 次 →</a><br><small>批量注册（极速票）的域名不给预测次数。</small></p>' : '<p class="muted">本轮次数已用完' + (me.bonus ? "" : "；今天在 OTC 成交一笔满 50 DAI，可以再加 1 次") + "。</p>")) +
       (me.ps.length ? '<button type="button" class="nm-sw" id="or-poster">📸 生成晒单海报</button>' : "") +
       '<p class="muted or-st" id="or-st"></p><div id="or-img"></div>';
   }
@@ -738,9 +746,9 @@
   }
   function rules() {
     return '<details class="card or-rules"><summary>📜 玩法规则（点开看）</summary><ol>' +
-      "<li><b>谁能玩</b>：都要先设一个 .ailgns 主名字。<b>📣 2026 年 11 月 30 日起改规则</b>：① 自己注册普通域名——每注册 1 个可以预测 5 次，用完再注册 1 个又有 5 次（买来的、别人转来的不算）；② 钱包里至少持有 1 枚 🌟 创世域名的，永久参加，不消耗次数；③ 11 月 30 日改规则前已经自己注册、现在还持有满 5 枚普通域名的老玩家，同样永久参加。「OTC 累计成交满 5 万 DAI」不再单独算资格。11 月 30 日这一轮在改规则前已经提交的预测照常有效。</li>" +
+      "<li><b>谁能玩</b>：都要先设一个 .ailgns 主名字。<b>📣 2026 年 11 月 30 日起改规则</b>：① 从本页（每日预言家入口）自己注册域名——每注册 1 个可以预测 5 次，用完再注册 1 个又有 5 次（买来的、别人转来的不算）；② 钱包里至少持有 1 枚 🌟 创世域名的，永久参加，不消耗次数；③ 11 月 30 日改规则前已经自己注册、现在还持有满 5 枚普通域名的老玩家，同样永久参加。「OTC 累计成交满 5 万 DAI」不再单独算资格。11 月 30 日这一轮在改规则前已经提交的预测照常有效。<b>📣 12 月 3 日起再改一条</b>：只有从本页（每日预言家入口）注册的域名才给预测次数，这样注册的注册费 95% 进每日奖池；批量注册（极速票）、域名页注册、用 LGNS 付的不再给次数。这之前注册的照旧算，已经得到的次数不收回。</li>" +
       "<li><b>猜什么</b>：猜揭晓价。<b>📣 11 月 15 日那一轮起精确到小数点后 4 位</b>，例如 827.3546（11 月 14 日那一轮和以前是 3 位）。原因：猜的人多了，11 月 13 日、14 日连续两晚 3 位小数被猜中，大奖池攒不起来；改 4 位难 10 倍，奖池才能滚大。11 月 15 日这一轮在改之前已经提交的 3 位预测照常有效，按末位补 0 计入（例如 854.686 算 854.6860）。以后人数再涨还会升到 5 位，升档都会提前在这里公告。</li>" +
-      "<li><b>「每个域名 5 次」怎么算</b>：按这个钱包自己注册过的普通域名个数 × 5（以前注册的也算），每提交 1 个预测价格用掉 1 次；每轮能填几个价格照旧按主名字的档位算。注册以后把名字卖掉、转走，已经得到的次数不收回；买来的名字不带次数。预测页会显示你还剩几次。中奖领奖的规则不变。</li>" +
+      "<li><b>「每个域名 5 次」怎么算</b>：按这个钱包从本页（每日预言家入口）自己注册的域名个数 × 5（12 月 3 日改规则前注册的，不管从哪个入口注册都算），每提交 1 个预测价格用掉 1 次；每轮能填几个价格照旧按主名字的档位算。注册以后把名字卖掉、转走，已经得到的次数不收回；买来的名字不带次数。预测页会显示你还剩几次。中奖领奖的规则不变。</li>" +
       "<li><b>几次机会</b>：按主名字档位：普通 1 次、中文 2 字 2 次、英文 4 位 3 次、英文 3 位 5 次；当天在 OTC 成交一笔满 50 DAI 再加 1 次。一个名字每轮只能用一次。</li>" +
       "<li><b>防刷规则</b>：一个钱包每轮<b>只认一个名字</b>，换主名字不会多出次数；名字必须在<b>本轮开放前</b>（上一期封卷前）就在你钱包里，转进来、买来的要等下一轮，<b>刚注册的马上能玩</b>；单钱包每轮<b>最多 5 次</b>。</li>" +
       "<li><b>随时能猜</b>：<b>下午 3 点封卷</b>（11 月 12 日起；11 月 10–11 日是早上 9 点）。下午 3 点前提交的参加当晚揭晓；下午 3 点到晚上 9 点是锁定期（6 小时），这段时间提交的算第二天。</li>" +
