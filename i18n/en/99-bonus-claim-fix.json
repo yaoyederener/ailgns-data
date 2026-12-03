@@ -4,7 +4,7 @@
  "🎉 你中了第 {0} 轮创世分红：{1} 份，共 {2} DAI（发 AiLGNS）": "🎉 You won Genesis dividend round {0}: {1} share(s), {2} DAI in total (paid in AiLGNS)",
  "🎁 钱包 {0} 的领奖卡（从链接打开）：第 {1} 轮创世分红 {2} 份，共 {3} DAI（发 AiLGNS）": "🎁 Claim card for wallet {0} (opened from a link): Genesis dividend round {1}, {2} share(s), {3} DAI in total (paid in AiLGNS)",
  "奖只会发到这个钱包。领奖全程自助、不收任何费用，官方不会私聊你；让你转账、交手续费的都是骗子。": "The prize can only go to this wallet. Claiming is fully self-service and free; we never message you privately. Anyone asking you to transfer money or pay a fee is a scammer.",
- "🔎 截图已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。想换一张更清楚的截图，也可以重新上传。": "🔎 Your screenshot has gone to manual review. After the team checks it, the bot pays out automatically if it's approved; if it isn't, it counts as forfeited under the rules. You can also upload a clearer screenshot.",
+ "🔎 截图已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。想补一张更清楚的截图，也可以再上传（前面交的都留着）。": "🔎 Your screenshot has gone to manual review. After the team checks it, the bot pays out automatically if it's approved; if it isn't, it counts as forfeited under the rules. You can also add a clearer screenshot (the ones you already sent are kept).",
  "🔎 已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。能传截图的话，也可以在下面上传。": "🔎 This has gone to manual review. After the team checks it, the bot pays out automatically if it's approved; if it isn't, it counts as forfeited under the rules. If you can upload a screenshot, you can still do it below.",
  "截图已转人工审核，审核期间过了截止时间也不会作废。不用销毁创世域名。": "Your screenshot is in manual review and won't expire during the review, even past the deadline. No need to burn a Genesis name.",
  "已转人工审核，审核期间过了截止时间也不会作废。不用销毁创世域名。": "This is in manual review and won't expire during the review, even past the deadline. No need to burn a Genesis name.",
@@ -13,5 +13,7 @@
  "传不了图？尽早（别拖到截止那天）到 DeBox 群里说一声「我是 {0}，中了第 {1} 轮分红，传不了截图」，团队核实你朋友圈发了海报后，可以手动通过。": "Can't upload? As early as you can (don't leave it to deadline day), say in the DeBox group: “I'm {0}, I won dividend round {1} but can't upload the screenshot.” Once the team confirms your Moments post with our poster, they can approve it by hand.",
  "多半是这个钱包 App 不让网页读相册。可以这样试：① 点上面「用备用相册/文件通道」；② 复制下面的链接，到手机自带的浏览器（Safari / Chrome）或 OKX 钱包里打开再传，链接里带着你的钱包地址，不用连钱包；③ 还是不行，尽早到 DeBox 群里说一声（别拖到截止那天），团队核实后可以手动通过。": "This wallet app most likely won't let web pages read your photo library. Try this: ① tap “Use backup gallery / file picker” above; ② copy the link below and open it in your phone's own browser (Safari / Chrome) or in OKX Wallet, then upload there; the link carries your wallet address, so no wallet connection is needed; ③ if it still doesn't work, say so in the DeBox group as early as you can (don't leave it to deadline day), and the team can approve it by hand after checking.",
  "🔎 截图已收到，已转人工审核。": "🔎 Screenshot received; it has gone to manual review.",
- "未通过": "Not approved"
+ "未通过": "Not approved",
+ "➕ 再补一张截图": "➕ Add another screenshot",
+ "这笔已经交了 {0} 张截图，在等人工审核，不用再传了。要补充请到 DeBox 群里说一声": "You have already sent {0} screenshot(s) for this prize and it is waiting for manual review, so there is no need to upload more. To add anything, please say so in the DeBox group"
 }

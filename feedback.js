@@ -1058,7 +1058,7 @@
         }
         if (!L.length) { sb.innerHTML = ""; return; }
         var row = function (x) {
-          var i = L.indexOf(x), burnOk = x.bn >= x.need, stT = x.src === "bonus" ? (x.ok ? "✅ 已通过（" + (x.why ? "AI：" + esc(x.why) : "已通过") + "），机器人马上发" : x.st === "ai" ? "🤖 AI 还没看成，可以你直接看" : x.st === "up" ? "⏳ 还没交截图" + due(x) : x.st === "bad" ? "↩️ AI 没通过" + (x.why ? "（AI：" + esc(x.why) + "）" : "") + "，他还能改了重传" + due(x) : !x.has ? "⏸ 已转人工（没交截图，截止时间已停）：核实完点「手动通过」或「不通过」" : "🔎 AI 没通过，等你看" + (x.why ? "（AI：" + esc(x.why) + "）" : "")) : x.ok ? (burnOk ? "✅ 已通过，机器人马上发" : "✅ 已通过，等他烧够名字（" + x.bn + "/" + x.need + "）") : x.has ? (burnOk ? "🔎 等你认证" : "🔎 凭证已交，名字还没烧够（" + x.bn + "/" + x.need + "）") : burnOk ? "📣 名字烧够了，等他上传截图 / 视频" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和上传凭证";
+          var i = L.indexOf(x), burnOk = x.bn >= x.need, stT = x.src === "bonus" ? (x.ok ? (x.ab ? "✅ 你已手动通过，机器人马上发" : "✅ 已通过（" + (x.why ? "AI：" + esc(x.why) : "已通过") + "），机器人马上发") : x.st === "ai" ? "🤖 AI 还没看成，可以你直接看" : x.st === "up" ? "⏳ 还没交截图" + due(x) : x.st === "bad" ? "↩️ AI 没通过" + (x.why ? "（AI：" + esc(x.why) + "）" : "") + "，他还能改了重传" + due(x) : !x.has ? "⏸ 已转人工（没交截图，截止时间已停）：核实完点「手动通过」或「不通过」" : "🔎 已转人工，等你看截图" + (x.why ? "（AI 上次说：" + esc(x.why) + "）" : "")) : x.ok ? (burnOk ? "✅ 已通过，机器人马上发" : "✅ 已通过，等他烧够名字（" + x.bn + "/" + x.need + "）") : x.has ? (burnOk ? "🔎 等你认证" : "🔎 凭证已交，名字还没烧够（" + x.bn + "/" + x.need + "）") : burnOk ? "📣 名字烧够了，等他上传截图 / 视频" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和上传凭证";
           return '<div class="fb-say-r"><span><b>' + esc(x.name) + "</b> · " + esc(x.day) + " · " + (KN[x.kind] || esc(x.kind)) + " · <b>" + Number(x.amt).toLocaleString("en-US") + " DAI</b></span><span>" + stT + "</span>" +
             (x.shots || x.video ? '<span class="fb-say-pv">' + (x.shots ? Array.apply(null, Array(x.shots)).map(function (_, n) { return '<button type="button" class="ghost" data-pv="' + i + '" data-n="' + n + '">🖼 看截图 ' + (n + 1) + "</button>"; }).join("") : "") + (x.video ? '<button type="button" class="ghost" data-pv="' + i + '" data-v="1">▶ 看视频</button>' : "") + "</span>" : "") +
             (x.say ? '<a href="' + esc(x.say) + '" target="_blank" rel="noopener">👉 打开他的 DeBox 宣告帖 ↗</a>' : "") +
@@ -1110,7 +1110,7 @@
             var q = (x.has ? "确认通过？" : x.src === "bonus" ? "他还没在网站上传截图。\n确认你核实过他在 DeBox 朋友圈发了我们的海报？" : "他还没在网站上传截图 / 视频。\n确认你已经在群里亲眼看到他说自己中奖了？") + "\n" + x.name + " · " + x.amt + " DAI\n通过后机器人会自动把奖金发给他，发出去收不回。";
             if (ok && !(A && A.sure2 ? A.sure2(q) : confirm(q))) return; // 钱包里不弹确认框时，A.sure2 把这段话放在页面底部、再点一次才算
             bt.disabled = true;
-            (x.src === "week" ? postTo("/api/weekly", { action: "approve", id: x.id, ok: ok }) : x.src === "bonus" ? postTo("/api/bonus", { action: "approve", id: x.id, ok: ok, st: x.st }) : post({ action: "approve", id: x.id, ok: ok })).then(function (r) { if (r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
+            (x.src === "week" ? postTo("/api/weekly", { action: "approve", id: x.id, ok: ok }) : x.src === "bonus" ? postTo("/api/bonus", { action: "approve", id: x.id, ok: ok, st: x.st, seen: x.seen, up: x.up }) : post({ action: "approve", id: x.id, ok: ok })).then(function (r) { if (r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
           };
         });
         // ❌ 创世分红「不通过」（站长 2026-12-03）：这笔算放弃、钱回奖池滚到下一轮；原因会发给中奖人（可以不填）。点「取消」就什么都不做
@@ -1120,7 +1120,7 @@
             (A && A.askText ? A.askText(q, "") : Promise.resolve(prompt(q, ""))).then(function (why) {
               if (why == null) return;
               bt.disabled = true;
-              postTo("/api/bonus", { action: "approve", id: x.id, drop: true, st: x.st, why: String(why).trim().slice(0, 80) }).then(function (r) { if (r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
+              postTo("/api/bonus", { action: "approve", id: x.id, drop: true, st: x.st, seen: x.seen, up: x.up, why: String(why).trim().slice(0, 80) }).then(function (r) { if (r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
             });
           };
         });

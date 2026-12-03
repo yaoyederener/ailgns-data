@@ -29,7 +29,7 @@ import { banned } from "../../lib/ban.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
-import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, judge, tellOk, tellDrop, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
+import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, judge, tellOk, tellDrop, toOwner, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
 
 export const GOAL = 500;
 // 站长 2026-11-21：「上级要求，域名分红，需要持有一枚 ailgns」→ 签到那一刻要有至少 1 枚 AiLGNS。
@@ -299,7 +299,7 @@ export async function onRequestPost(ctx) {
 
 // 🎁 领奖 / 后台 / 发奖机器人（规矩在 lib/bonusdraw.js）
 const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY)); // 工单后台看截图、点「通过」用工单口令（和预言家、周榜一样）
-const IMG_MIN = 4000, IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const IMG_MIN = 4000, RV_MAX = 9, IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function act(ctx, kv, b) {
   const env = ctx.env, now = Date.now(), A = b.action;
@@ -317,15 +317,21 @@ async function act(ctx, kv, b) {
     if (!w) return json({ error: "没找到这笔奖。请确认连的是中奖的那个钱包，刷新页面再试" }, 404);
     if (w.st === "ok" || w.st === "lock" || w.st === "paid") return json({ error: "这笔奖已经审核通过了，等机器人发就行" }, 400);
     if (w.st === "gone" || ((w.st === "up" || w.st === "bad") && now > Number(w.due) + GRACE)) return json({ error: "已经过了领奖截止时间，这笔奖按规则算放弃了，钱留在奖池滚到下一轮" }, 400);
-    if (w.st === "ai" && now - Number(w.upAt || 0) < 3 * 60e3) return json({ error: "上次交的截图 AI 还在看，请过几分钟刷新页面看结果" }, 400);
+    if (w.st === "ai" && (now - Math.max(Number(w.upAt || 0), Number(w.aiAt || 0)) < 3 * 60e3 || now > Number(w.due) + GRACE)) return json({ error: "上次交的截图 AI 还在看，请过几分钟刷新页面看结果" }, 400); // aiAt：机器人正在补看；过了截止时间的不再收新图，截止前交的那批机器人照样补看（2026-12-03 第三轮复查：别人过了截止再传一张垃圾图，会把它推成「没通过」再被判过期）
+    const off = w.st === "rv" ? Number(w.shots) || 0 : 0; // 已经转人工的：新图接在后面，前面交的都留着，后台都能看（传图不用签名，别人乱传也盖不掉本人交的。2026-12-03 第三轮复查）
+    if (off + imgs.length > RV_MAX) return json({ error: "这笔已经交了 " + off + " 张截图，在等人工审核，不用再传了。要补充请到 DeBox 群里说一声" }, 400);
     const hs = []; for (const x of imgs) hs.push(await hex256(x));
     for (const h of hs) { const o = await kv.get("bn:ih:" + h); if (o && o !== pid(w)) return json({ error: "这张截图别的中奖钱包已经交过了，同一张截图不能领两份。请截你自己发的那条朋友圈" }, 400); }
     if (w.st === "bad" && (w.lastH || []).length === hs.length && hs.every((h) => w.lastH.includes(h))) return json({ ok: true, st: "bad", same: 1, why: (w.ai && w.ai.why) || "", me: pubW(w) }); // 和上次没通过的是同一批图：结果一样，不再叫 AI
-    for (let k = 0; k < imgs.length; k++) await kv.put("bn:wi:" + r + ":" + a + ":" + k, imgs[k], { expirationTtl: 60 * 86400 });
+    for (let k = 0; k < imgs.length; k++) await kv.put("bn:wi:" + r + ":" + a + ":" + (off + k), imgs[k], { expirationTtl: 60 * 86400 });
     for (const h of hs) await kv.put("bn:ih:" + h, pid(w), { expirationTtl: 60 * 86400 });
     const cc = String((ctx.request.cf && ctx.request.cf.country) || "");
-    w.shots = imgs.length; w.h = hs; w.upAt = now; w.cn = fromHK(ctx.request) || !cc || /^(CN|HK|MO)$/.test(cc) ? 1 : 0; // 大陆 / 香港 / 澳门 / 走香港中转 / 看不出来的：AI 只用 Cloudflare 自带的，不走 Claude（站长 2026-11-12 的规矩）
-    if (w.st === "rv") { await wPut(kv, w); return json({ ok: true, st: "rv", me: pubW(w) }); } // 已经转人工：换了截图等站长看，不再叫 AI
+    w.shots = off + imgs.length; w.h = (off ? w.h || [] : []).concat(hs); w.upAt = now; w.cn = fromHK(ctx.request) || !cc || /^(CN|HK|MO)$/.test(cc) ? 1 : 0; // 大陆 / 香港 / 澳门 / 走香港中转 / 看不出来的：AI 只用 Cloudflare 自带的，不走 Claude（站长 2026-11-12 的规矩）
+    if (w.st === "rv") { // 已经转人工：换了截图等站长看，不再叫 AI；告诉站长有新截图（后台那块不会自己刷新；同一笔半小时内只提醒一次，防乱刷。2026-12-03 复查）
+      if (now - Number(w.rvTold || 0) > 30 * 60e3 && await toOwner(kv, w, "这笔已经转人工，又收到 " + imgs.length + " 张新截图（现在共 " + w.shots + " 张，后台都能看；上传不用签名，不一定是本人传的）")) w.rvTold = now; // 提醒发成功了才记时间：同一秒两笔一起提醒时收件箱那条可能写不进去，下次补传还会再提醒
+      await wPut(kv, w);
+      return json({ ok: true, st: "rv", me: pubW(w) });
+    }
     w.st = "ai"; await wPut(kv, w); // 先记「AI 审核中」：他这时刷新页面能看到截图交上了
     const t0 = Date.now(), res = await judge(env, kv, w, imgs, now);
     if (Date.now() - t0 < 1100) await sleep(1100 - (Date.now() - t0)); // 同一个键 1 秒内写两次会被 KV 拒绝
@@ -336,7 +342,7 @@ async function act(ctx, kv, b) {
     if (!admOk(env, b.key)) return json({ error: "口令不对" }, 403);
     if (A === "says") { // 后台「中奖待认证」：要人工看的、AI 还没看成的、AI 已通过没发的（可以撤回）；还在等他交 / 重交截图的也列上（2026-12-03：传不了图的在群里说了，站长可以手动通过）。只列目录不逐条读
       const rows = (await wRows(kv)).filter((x) => ["rv", "ai", "ok", "bad", "up"].includes(x.m.st));
-      return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", shots: Number(x.m.s) || 0, video: false, has: Number(x.m.s) > 0, ok: x.m.st === "ok", why: x.m.y || "" })) });
+      return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", shots: Number(x.m.s) || 0, video: false, has: Number(x.m.s) > 0, ok: x.m.st === "ok", why: x.m.y || "", seen: now, up: x.m.u == null ? -1 : Number(x.m.u) || 0, ab: Number(x.m.ab) || 0 })) }); // seen：这份列表是几点读的。点按钮时带回来，他在这之后又传了截图就拦下（状态名没变也拦，比如转人工以后补传）
     }
     const p = pidOf(b.id); if (!p) return json({ error: "没有这一笔" }, 404);
     if (A === "view") { const img = await kv.get("bn:wi:" + p.r + ":" + p.a + ":" + (Number(b.n) || 0)); return img ? json({ img }) : json({ error: "截图已经过期或没交" }, 404); }
@@ -344,8 +350,10 @@ async function act(ctx, kv, b) {
     if (!w) return json({ error: "没有这一笔" }, 404);
     if (w.st === "paid" || w.st === "lock") return json({ error: "这笔已经发出去了（或者机器人正在发）" }, 400);
     if (w.st === "gone") return json({ error: "这笔已经作废了（过了截止时间或判了不通过），钱已经回到奖池" }, 400); // 作废的不能再救回来：钱可能已经算进下一轮
-    if (w.st === "ai" && now - Number(w.upAt || 0) < 3 * 60e3) return json({ error: "他刚交的截图 AI 还在看（最多 3 分钟），等一会儿刷新再点" }, 400); // 免得和 AI 的结果互相覆盖
+    if (w.st === "ai" && now - Math.max(Number(w.upAt || 0), Number(w.aiAt || 0)) < 3 * 60e3) return json({ error: "AI 正在看他的截图（最多 3 分钟），等一会儿刷新再点" }, 400); // 免得和 AI 的结果互相覆盖
     if (b.st && w.st !== b.st) return json({ error: "这笔的状态刚变了（他可能刚重传了截图，AI 已经看过），列表已刷新，请再看一眼再点" }, 409); // 后台这块不会自己刷新：别照着旧画面判（2026-12-03 复查）
+    const upNow = Number(w.upAt || 0), upSaw = b.up == null ? -1 : Number(b.up); // up：列表上那一行是哪一版截图（交截图那一刻的时间）；老记录 metadata 里没有，就退回按列表读取时间 seen 比（第三轮复查：上传正在写、KV 目录晚几十秒时 seen 拦不住）
+    if (upSaw >= 0 ? upNow !== upSaw : Number(b.seen) > 0 && upNow > Number(b.seen)) return json({ error: "他在你打开列表以后又传了截图，列表已刷新，请先看新截图再点" }, 409); // 转人工（rv）以后补传，状态名不变，上一行拦不住（2026-12-03 第二轮复查）
     if (b.drop === true && w.st === "ok") return json({ error: "这笔已经审核通过了。确实不行，先点「撤回通过」，再判不通过" }, 400);
     if (b.drop === true) { w.st = "gone"; w.goneAt = now; w.drop = { at: now, by: "admin", why: String(b.why || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 80) }; } // ❌ 不通过：算放弃，钱回奖池滚到下一轮（站长 2026-12-03）
     else if (b.ok === false) { w.st = "rv"; w.okOff = now; } else { w.st = "ok"; w.ok = { at: now, by: "admin" }; }
