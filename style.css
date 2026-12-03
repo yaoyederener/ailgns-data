@@ -4478,6 +4478,7 @@ button.fx-ball { border: 0; width: 100%; font: inherit; cursor: pointer; white-s
 .fb-say > b { display: block; font-size: 16px; color: #4c1d95; } .fb-say > small { display: block; color: #6b5a9a; margin-bottom: 6px; }
 .fb-say-r { display: flex; flex-direction: column; gap: 4px; padding: 10px 0; border-top: 1px solid #ddd0ff; } .fb-say-r button { align-self: flex-start; }
 .fb-say-pv { display: flex; flex-wrap: wrap; gap: 6px; }
+.fb-say-w > summary { cursor: pointer; font-size: 15px; font-weight: 600; color: #4c1d95; padding: 2px 0 6px; } /* 创世分红 · 还在等他交截图的（折叠） */
 .fb-pvo { position: fixed; inset: 0; z-index: 300; background: rgba(40, 28, 80, .55); display: flex; align-items: center; justify-content: center; padding: 12px; }
 .fb-pvb { background: #fff; border-radius: 16px; padding: 12px; max-width: min(96vw, 760px); max-height: 94vh; display: flex; flex-direction: column; gap: 8px; }
 .fb-pvh { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14.5px; color: #3d2f66; }

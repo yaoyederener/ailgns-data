@@ -29,7 +29,7 @@ import { banned } from "../../lib/ban.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
-import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, judge, tellOk, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
+import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, judge, tellOk, tellDrop, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
 
 export const GOAL = 500;
 // 站长 2026-11-21：「上级要求，域名分红，需要持有一枚 ailgns」→ 签到那一刻要有至少 1 枚 AiLGNS。
@@ -334,8 +334,8 @@ async function act(ctx, kv, b) {
   }
   if (A === "says" || A === "view" || A === "approve") {
     if (!admOk(env, b.key)) return json({ error: "口令不对" }, 403);
-    if (A === "says") { // 后台「中奖待认证」：要人工看的、AI 还没看成的、AI 已通过没发的（可以撤回）。只列目录不逐条读
-      const rows = (await wRows(kv)).filter((x) => x.m.st === "rv" || x.m.st === "ai" || x.m.st === "ok");
+    if (A === "says") { // 后台「中奖待认证」：要人工看的、AI 还没看成的、AI 已通过没发的（可以撤回）；还在等他交 / 重交截图的也列上（2026-12-03：传不了图的在群里说了，站长可以手动通过）。只列目录不逐条读
+      const rows = (await wRows(kv)).filter((x) => ["rv", "ai", "ok", "bad", "up"].includes(x.m.st));
       return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", shots: Number(x.m.s) || 0, video: false, has: Number(x.m.s) > 0, ok: x.m.st === "ok", why: x.m.y || "" })) });
     }
     const p = pidOf(b.id); if (!p) return json({ error: "没有这一笔" }, 404);
@@ -343,9 +343,15 @@ async function act(ctx, kv, b) {
     const w = await kv.get(wKey(p.r, p.a), "json");
     if (!w) return json({ error: "没有这一笔" }, 404);
     if (w.st === "paid" || w.st === "lock") return json({ error: "这笔已经发出去了（或者机器人正在发）" }, 400);
-    if (b.ok === false) { w.st = "rv"; w.okOff = now; } else { w.st = "ok"; w.ok = { at: now, by: "admin" }; }
+    if (w.st === "gone") return json({ error: "这笔已经作废了（过了截止时间或判了不通过），钱已经回到奖池" }, 400); // 作废的不能再救回来：钱可能已经算进下一轮
+    if (w.st === "ai" && now - Number(w.upAt || 0) < 3 * 60e3) return json({ error: "他刚交的截图 AI 还在看（最多 3 分钟），等一会儿刷新再点" }, 400); // 免得和 AI 的结果互相覆盖
+    if (b.st && w.st !== b.st) return json({ error: "这笔的状态刚变了（他可能刚重传了截图，AI 已经看过），列表已刷新，请再看一眼再点" }, 409); // 后台这块不会自己刷新：别照着旧画面判（2026-12-03 复查）
+    if (b.drop === true && w.st === "ok") return json({ error: "这笔已经审核通过了。确实不行，先点「撤回通过」，再判不通过" }, 400);
+    if (b.drop === true) { w.st = "gone"; w.goneAt = now; w.drop = { at: now, by: "admin", why: String(b.why || "").replace(/[\u0000-\u001f<>]/g, " ").trim().slice(0, 80) }; } // ❌ 不通过：算放弃，钱回奖池滚到下一轮（站长 2026-12-03）
+    else if (b.ok === false) { w.st = "rv"; w.okOff = now; } else { w.st = "ok"; w.ok = { at: now, by: "admin" }; }
     await wPut(kv, w);
     if (w.st === "ok") await tellOk(kv, w);
+    if (w.st === "gone") await tellDrop(kv, w);
     return json({ ok: true, st: w.st });
   }
   if (A !== "lock" && A !== "unlock" && A !== "paid") return json({ error: "不认识的操作" }, 400);

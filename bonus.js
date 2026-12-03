@@ -9,7 +9,7 @@
 //   奖池满 500 DAI 自动开奖（封榜以后才出的区块哈希当种子）；中奖的人按三步推广、上传截图，AI 审核通过后机器人自动发 AiLGNS。不要求销毁创世域名。
 //   这页多了两块：① 我中的奖 → 三步领奖卡（#bn-claim）；② 最近一次开奖结果（#bn-draw）。
 (function () {
-  var A = window.AIL, GOAL = 500, WIN = 50, WIN_T = 30, WIN_W = 20, WIN_CAP = 5, AI_TRIES = 3, POOL = "0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2", timer = 0, eth = null, account = "", info = null, busy = false, pool = null;
+  var A = window.AIL, GOAL = 500, WIN = 50, WIN_T = 30, WIN_W = 20, WIN_CAP = 5, AI_TRIES = 3, POOL = "0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2", timer = 0, eth = null, account = "", info = null, busy = false, pool = null, linkA = "";
   function n(v) { return Number(v || 0).toLocaleString("en-US"); }
   function n2(v) { return Number(v || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function el(id) { return document.getElementById(id); }
@@ -44,7 +44,7 @@
     var box = el("bn-me"), btn = el("bn-sign"); if (!box || !btn) return;
     var me = info && info.me;
     btn.disabled = busy;
-    if (!account) { box.hidden = true; btn.textContent = "连接钱包签到"; return; }
+    if (!account || linkA) { box.hidden = true; btn.textContent = "连接钱包签到"; return; } // linkA：从链接打开的，账户只是拿来看领奖卡，签到要先连钱包
     box.hidden = false;
     if (!me) { box.textContent = "钱包 " + short(account) + "：签到数据读取中…"; btn.textContent = "✍️ 今日签到（免费）"; return; }
     if (me.held < 0) { box.textContent = "钱包 " + short(account) + "：暂时没读到你的域名，过一分钟再来。"; btn.textContent = "✍️ 今日签到（免费）"; return; }
@@ -84,7 +84,7 @@
     if (!list.length) { box.innerHTML = '<p class="muted">这一轮还没有人签到。你来当第一个。</p>'; return; }
     var show = rkAll ? list.length : Math.min(10, list.length);
     box.innerHTML = '<p class="bn-rk-top">第 ' + n(rk.round) + " 轮 · 共 " + n(rk.w) + ' 个钱包签到 · 按票数排</p><ol class="bn-rk-l">' + list.slice(0, show).map(function (r, i) {
-      var g = r.g || [], open = !!rkOpen[r.a], cut = open ? g.length : Math.min(3, g.length), me = account && r.a === account;
+      var g = r.g || [], open = !!rkOpen[r.a], cut = open ? g.length : Math.min(3, g.length), me = account && !linkA && r.a === account;
       var who = me ? '<b class="bn-rk-me">我</b>' : (A.nameTag ? A.nameTag(r.a) : short(r.a));
       return '<li class="bn-rk-i' + (me ? " me" : "") + '"><div class="bn-rk-h"><i class="bn-rk-no' + (i < 3 ? " top" : "") + '">' + (i + 1) + '</i><span class="bn-rk-w mono">' + who + '</span><b class="bn-rk-t">' + tf(r.t) + " 票</b></div>" +
         '<p class="bn-rk-s">签到 ' + n(r.n) + " 天 · " + (r.td ? "今天已签" : "今天还没签") + (r.gn >= 0 ? " · 现在有 " + n(r.gn) + " 枚创世域名" : "") + "</p>" +
@@ -116,19 +116,21 @@
     var h = ws.map(function (w) {
       var what = n(w.n) + " 份，共 " + n(w.dai) + " DAI";
       if (w.st === "paid") return '<p class="bn-won">✅ 第 ' + w.r + " 轮创世分红 " + what + " 已发放" + (w.ail ? "：" + w.ail + " AiLGNS" : "") + (w.tx ? ' <a href="#/scan/' + w.tx + '">看这笔转账 ›</a>' : "") + "</p>";
-      if (w.st === "gone") return '<p class="bn-won gone">第 ' + w.r + " 轮创世分红 " + what + " 过了领奖截止时间，按规则算放弃，钱留在奖池滚到下一轮。</p>";
+      if (w.st === "gone") return '<p class="bn-won gone">第 ' + w.r + " 轮创世分红 " + what + (w.drop ? " 人工审核没通过" : " 过了领奖截止时间") + "，按规则算放弃，钱留在奖池滚到下一轮。" + (w.drop && w.dropWhy ? '<br><small class="bn-dwhy">原因：' + esc(w.dropWhy) + "</small>" : "") + "</p>";
       var has = w.shots > 0, okd = w.st === "ok" || w.st === "lock", m = upMsg[w.r];
       var stp = function (k, title, done, now, body) { return '<div class="or-stp' + (done ? " done" : now ? " now" : "") + '"><div class="or-stp-h"><i>' + ["第一步", "第二步", "第三步"][k - 1] + "</i><b>" + title + "</b><em>" + (done ? "✅ 已完成" : now ? "👉 现在做这一步" : "") + "</em></div>" + body + "</div>"; };
-      var st3 = okd ? "<p>✅ AI 审核通过。机器人会用这份 DAI 在本站 OTC 买成 AiLGNS，自动转到这个钱包，一般几分钟内到账" + (w.st === "lock" ? "（正在发放）" : "") + "。</p>"
+      var st3 = okd ? "<p>✅ 审核通过。机器人会用这份 DAI 在本站 OTC 买成 AiLGNS，自动转到这个钱包，一般几分钟内到账" + (w.st === "lock" ? "（正在发放）" : "") + "。</p>"
         : w.st === "ai" ? "<p>⏳ 截图已收到，AI 正在看（偶尔要等几分钟）。不用重传，过几分钟刷新页面看结果。</p>"
-        : w.st === "rv" ? "<p>🔎 截图已转给站长人工审核，一般当天处理，通过后机器人自动发。想换一张更清楚的截图，也可以重新上传。</p>" : "";
-      var why = w.st === "bad" && w.why ? '<p class="or-stp-warn">❌ AI 没通过：' + esc(w.why) + "<br>改好以后重新上传" + (w.tries < AI_TRIES ? "（还能让 AI 看 " + (AI_TRIES - w.tries) + " 次，再不过就转站长人工看）" : "") + "。</p>" : "";
+        : w.st === "rv" ? (has ? "<p>🔎 截图已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。想换一张更清楚的截图，也可以重新上传。</p>" : "<p>🔎 已转人工审核。团队核实后，通过了机器人自动发；不通过的按规则算放弃。能传截图的话，也可以在下面上传。</p>") + (w.why ? '<p class="or-stp-warn">AI 最后一次说：' + esc(w.why) + "</p>" : "") : ""; // 不写「一般当天处理」：做不到就别许（2026-12-03 流程检查）
+      var why = w.st === "bad" && w.why ? '<p class="or-stp-warn">❌ AI 没通过：' + esc(w.why) + "<br>改好以后重新上传" + (w.tries < AI_TRIES ? "（还能让 AI 看 " + (AI_TRIES - w.tries) + " 次，再不过就转人工审核）" : "") + "。</p>" : "";
       var up = okd || w.st === "ai" ? "" : '<label class="nm-go or-say-up up-lb"><input type="file" class="bn-up up-ov" data-r="' + w.r + '" accept="image/*"><span>' + (has ? "🔁 重新上传截图" : "📷 上传朋友圈截图") + '</span></label>' +
         '<div class="up-alt"><label class="up-alt-btn"><input type="file" class="bn-up up-ov" data-r="' + w.r + '"><span>点不动？用备用相册/文件通道</span></label></div>' +
         '<div class="or-say-nf" data-r="' + w.r + '" hidden></div>' +
-        '<p class="or-stp-tip">从相册选朋友圈截图（不用签名、不花钱）。截图里要看得到发出去的朋友圈动态和我们的海报。</p>';
-      return '<div class="or-say bn-cl"><b>🎉 你中了第 ' + w.r + " 轮创世分红：" + what + "（发 AiLGNS）</b>" +
-        "<small>" + (okd ? "领奖步骤都做完了，等机器人发放。" : "截止：北京时间 " + bj(w.due) + "（还剩 " + left(w.due) + "）。按下面三步做完，AI 看过截图，机器人自动发。不用销毁创世域名。") + "</small>" +
+        '<p class="or-stp-tip">从相册选朋友圈截图（不用签名、不花钱）。截图里要看得到发出去的朋友圈动态和我们的海报。</p>' +
+        (has || w.st === "rv" ? "" : '<p class="or-stp-tip">传不了图？尽早（别拖到截止那天）到 DeBox 群里说一声「我是 ' + short(account) + "，中了第 " + w.r + " 轮分红，传不了截图」，团队核实你朋友圈发了海报后，可以手动通过。</p>");
+      return '<div class="or-say bn-cl"><b>' + (linkA ? "🎁 钱包 " + short(account) + " 的领奖卡（从链接打开）：第 " + w.r + " 轮创世分红 " + what + "（发 AiLGNS）" : "🎉 你中了第 " + w.r + " 轮创世分红：" + what + "（发 AiLGNS）") + "</b>" +
+        (linkA ? '<small class="bn-lkw">奖只会发到这个钱包。领奖全程自助、不收任何费用，官方不会私聊你；让你转账、交手续费的都是骗子。</small>' : "") +
+        "<small>" + (okd ? "领奖步骤都做完了，等机器人发放。" : w.st === "rv" ? (has ? "截图已转人工审核，审核期间过了截止时间也不会作废。不用销毁创世域名。" : "已转人工审核，审核期间过了截止时间也不会作废。不用销毁创世域名。") : "截止：北京时间 " + bj(w.due) + "（还剩 " + left(w.due) + "）。按下面三步做完，AI 看过截图，机器人自动发。不用销毁创世域名。") + "</small>" +
         stp(1, "到 DeBox 的 AiLGNS 群里说一声", has || okd, false, "<p>打开群，说一句「我中了创世分红第 " + w.r + " 轮 " + n(w.dai) + ' DAI」。</p><a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群（新群）↗</a>') +
         stp(2, "在 DeBox 朋友圈发我们的海报", has || okd, false, '<div class="pst-box" data-pst hidden></div><p>选一张海报存到相册，在 DeBox 朋友圈发一条动态：配上海报，再贴上这段话：</p><textarea class="bn-cpx" readonly rows="4">' + esc(COPY) + '</textarea><button type="button" class="ghost bn-cpb">📋 复制这段话</button><a class="or-say-g" href="#/posters">🖼 没看到海报？到宣传海报页去存</a>') +
         stp(3, "上传这条朋友圈的截图", okd, !okd && w.st !== "ai" && w.st !== "rv", st3 + why + up + '<p class="or-say-st' + (m && m.bad ? " bad" : "") + '" data-r="' + w.r + '">' + esc((m && m.t) || "") + "</p>") + "</div>";
@@ -146,7 +148,7 @@
     var nf = document.querySelector('#bn-claim .or-say-nf[data-r="' + r + '"]');
     if (!nf || !document.contains(nf)) return;
     nf.hidden = false;
-    nf.innerHTML = '<b>❌ 没收到你选的图片，还没交上去</b><p>如果已经选了截图但页面没反应，是当前钱包内置浏览器拦截了相册回传：请点上面「用备用相册/文件通道」，或复制链接去 OKX 钱包 / 手机浏览器打开。</p><button type="button" class="or-say-cp" data-bncp="1">📋 复制分红页链接</button>';
+    nf.innerHTML = '<b>❌ 没收到你选的图片，还没交上去</b><p>多半是这个钱包 App 不让网页读相册。可以这样试：① 点上面「用备用相册/文件通道」；② 复制下面的链接，到手机自带的浏览器（Safari / Chrome）或 OKX 钱包里打开再传，链接里带着你的钱包地址，不用连钱包；③ 还是不行，尽早到 DeBox 群里说一声（别拖到截止那天），团队核实后可以手动通过。</p><button type="button" class="or-say-cp" data-bncp="1">📋 复制分红页链接</button>';
   }
   function armBnPend(r) {
     clearBnPend();
@@ -185,7 +187,7 @@
       if (j.me && info && info.me && info.me.wins) info.me.wins = info.me.wins.map(function (w) { return w.r === r ? j.me : w; });
       upMsg[r] = j.st === "ok" ? { t: "✅ AI 审核通过！机器人会自动把 AiLGNS 发到这个钱包，一般几分钟内到账。" }
         : j.st === "bad" ? (j.same ? { t: "这几张截图上次已经看过了，结果一样。请按上面说的改好，换新的截图再传。", bad: true } : null)
-        : j.st === "rv" ? { t: "🔎 已转给站长人工审核，一般当天处理。" } : { t: "⏳ 截图已收到，AI 这会儿忙没看成。不用重传，几分钟后系统自动再看，刷新页面看结果。" };
+        : j.st === "rv" ? { t: "🔎 截图已收到，已转人工审核。" } : { t: "⏳ 截图已收到，AI 这会儿忙没看成。不用重传，几分钟后系统自动再看，刷新页面看结果。" };
       paintClaim();
     }).catch(function (e) { sayU(r, /[一-龥]/.test((e && e.message) || "") ? e.message : "没传上，网络不好，请再试一次", true); })
       .then(function () { upBusy = false; try { inp.value = ""; } catch (e) {} });
@@ -248,9 +250,9 @@
       var L = dd.list || [], show = drAll ? L.length : Math.min(10, L.length), sumS = L.reduce(function (t, x) { return t + x.nt + x.ns; }, 0);
       h += "<h2>🎲 第 " + dd.r + ' 轮开奖结果</h2><p class="bn-rk-top">' + bj(dd.at) + " 开奖 · " + n(dd.n) + " 个钱包参加、共 " + tf(dd.t) + " 票 · " + n(L.length) + " 个钱包中了 " + n(sumS) + " 份（每份 " + n(dd.share) + " DAI）</p>" +
         '<ol class="bn-rk-l">' + L.slice(0, show).map(function (x, k) {
-          var me = account && x.a === account, who = me ? '<b class="bn-rk-me">我</b>' : (A.nameTag ? A.nameTag(x.a) : short(x.a));
+          var me = account && !linkA && x.a === account, who = me ? '<b class="bn-rk-me">我</b>' : (A.nameTag ? A.nameTag(x.a) : short(x.a));
           return '<li class="bn-rk-i' + (me ? " me" : "") + '"><div class="bn-rk-h"><i class="bn-rk-no">' + (k + 1) + '</i><span class="bn-rk-w mono">' + who + '</span><b class="bn-rk-t">' + n((x.nt + x.ns) * dd.share) + " DAI</b></div>" +
-            '<p class="bn-rk-s">' + (x.nt ? "按票中 " + x.nt + " 份" : "阳光普照 1 份") + ' · <span class="bn-wst' + (x.st === "paid" ? " ok" : x.st === "gone" ? " gone" : "") + '">' + (WST[x.st] || "待领奖") + "</span>" + (x.st === "paid" && x.tx ? ' · <a href="#/scan/' + x.tx + '">看转账 ›</a>' : "") + "</p></li>";
+            '<p class="bn-rk-s">' + (x.nt ? "按票中 " + x.nt + " 份" : "阳光普照 1 份") + ' · <span class="bn-wst' + (x.st === "paid" ? " ok" : x.st === "gone" ? " gone" : "") + '">' + (x.st === "gone" && x.dr ? "未通过" : WST[x.st] || "待领奖") + "</span>" + (x.st === "paid" && x.tx ? ' · <a href="#/scan/' + x.tx + '">看转账 ›</a>' : "") + "</p></li>";
         }).join("") + "</ol>" + (L.length > 10 ? '<button type="button" class="bn-rk-all" id="bn-dr-all">' + (drAll ? "收起" : "看全部 " + n(L.length) + " 个中奖钱包") + "</button>" : "") +
         '<details class="bn-vf"><summary>怎么核对开奖是公平的？</summary><p>① 奖池满了先封榜：这一轮每个钱包多少票拍成快照（快照指纹 <span class="mono">' + esc(dd.snapHash) + "</span>）。② 指定一个当时还没出的区块（第 " + n(dd.seedBlock) + ' 号），等它出来，用它的哈希 <span class="mono">' + esc(dd.seed) + "</span> 当种子抽签。区块哈希谁都改不了，所以谁都没法挑结果。③ 按票抽第 k 份 = sha256(种子 + \":t:\" + k) 除以还能中的钱包的票数合计取余数，按快照里的顺序数票落到谁（中满 " + WIN_CAP + ' 份的钱包退出）；阳光普照第 j 个 = sha256(种子 + ":s:" + j) 除以按票没中的人数取余数。<a href="/api/bonus?snap=' + dd.r + '" target="_blank" rel="noopener">下载这一轮的快照 ↗</a>（每个钱包的票按千分之一票记），懂技术的可以自己算一遍。</p></details>';
     }
@@ -268,20 +270,21 @@
     }).catch(function () { if (el("bn-need") && pool === null) el("bn-need").textContent = "奖池金额暂时没读到，稍后自动重试"; });
   }
   function loadInfo() {
+    var q = account; // 回来时地址已经换了（刚连上钱包 / 换了号）：这次的结果是旧地址的，扔掉
     return fetch("/api/bonus" + (account ? "?a=" + account + (mainOf(account) ? "&m=" + mainOf(account) : "") : "")).then(function (r) { return r.json().then(function (j) { if (!r.ok || !j || j.error) throw new Error((j && j.error) || "bad"); return j; }); })
-      .then(function (j) { info = j; paint(); return j; })
-      .catch(function (e) { if (account && el("bn-me")) { el("bn-me").hidden = false; el("bn-me").textContent = "钱包 " + short(account) + "：" + (e && /[一-龥]/.test(e.message || "") ? e.message : "签到数据暂时没读到，稍后再试"); } return null; });
+      .then(function (j) { if (q !== account) return null; info = j; paint(); return j; })
+      .catch(function (e) { if (q !== account) return null; if (account && el("bn-me")) { el("bn-me").hidden = false; el("bn-me").textContent = "钱包 " + short(account) + "：" + (e && /[一-龥]/.test(e.message || "") ? e.message : "签到数据暂时没读到，稍后再试"); } return null; });
   }
   function connect() {
     return A.wallets.choose().then(function (p) { eth = p; return A.wallets.ask(eth, { method: "eth_requestAccounts" }); })
-      .then(function (a) { var got = String(a[0]).toLowerCase(); if (got !== account) { account = got; info = info ? { day: info.day, round: info.round, goal: info.goal, all: info.all } : null; } return account; });
+      .then(function (a) { var got = String(a[0]).toLowerCase(); linkA = ""; if (got !== account) { account = got; info = info ? { day: info.day, round: info.round, goal: info.goal, all: info.all } : null; } return account; });
   }
   function onSign() {
     if (busy) return;
     var me = info && info.me;
-    if (account && me && me.held === 0 && me.back) { say("这个钱包里没有创世域名，不能用它签到。请在钱包 App 里切换到 " + short(me.back.s) + "（有创世域名的那个钱包）再点签到。", true); return; }
-    if (account && me && me.held === 0) { location.hash = "#/names/otc"; return; }
-    if (account && me && me.held > 0 && !me.signed && me.ok === false) { location.hash = "#/otc"; return; }
+    if (!linkA && account && me && me.held === 0 && me.back) { say("这个钱包里没有创世域名，不能用它签到。请在钱包 App 里切换到 " + short(me.back.s) + "（有创世域名的那个钱包）再点签到。", true); return; }
+    if (!linkA && account && me && me.held === 0) { location.hash = "#/names/otc"; return; }
+    if (!linkA && account && me && me.held > 0 && !me.signed && me.ok === false) { location.hash = "#/otc"; return; }
     busy = true; say(""); paint();
     var done = function () { busy = false; paint(); };
     (eth && account ? Promise.resolve() : connect()).then(function () { paint(); return loadInfo(); }).then(function (j) {
@@ -337,7 +340,7 @@
   // 第二步：现在连着的是小号，记下主钱包地址（只记在这台设备上），签到时带上
   function onSaveMain() {
     var m = String((el("bn-b-main") || {}).value || "").trim().toLowerCase();
-    if (!account) { sayB("请先点上面的按钮连接钱包。", true); return; }
+    if (!account || linkA) { sayB("请先点上面的按钮连接钱包。", true); return; }
     if (m && !isAddr(m)) { sayB("请先填对放币的钱包地址。", true); return; }
     if (m === account) { sayB("你填的地址和现在连的钱包是同一个，不用填。", true); return; }
     setMain(account, m);
@@ -391,16 +394,19 @@
       var t = e.target;
       if (t && t.classList && t.classList.contains("bn-up")) { if (upBusy) { e.preventDefault(); return; } armBnPend(Number(t.getAttribute("data-r"))); return; }
       if (t && t.classList && t.classList.contains("bn-cpb")) copyText(COPY, t, "📋 复制这段话");
-      if (t && t.getAttribute && t.getAttribute("data-bncp")) copyText(location.origin + "/#/bonus", t, "📋 复制分红页链接");
+      if (t && t.getAttribute && t.getAttribute("data-bncp")) copyText(location.origin + "/#/bonus" + (account ? "/" + account : ""), t, "📋 复制分红页链接"); // 链接带上中奖钱包地址：手机浏览器里没有钱包也能看到领奖卡、传截图（传截图本来就不用签名）
     };
     el("bn-draw").onclick = function (e) { if (e.target && e.target.id === "bn-dr-all") { drAll = !drAll; paintDraw(); } };
     el("bn-b-go").onclick = function () { try { onBind(); } catch (e) { busy = false; sayB("没办成，稍后再点一次。", true); } };
     el("bn-b-save").onclick = function () { try { onSaveMain(); } catch (e) { sayB("没办成，稍后再点一次。", true); } };
     info = null; busy = false;
+    linkA = "";
     if (!eth || !account) { // 这次打开网站还没在这页连过钱包：先用上次认得的地址显示，点签到时再真正连
       eth = null; account = "";
       var saved = ""; try { saved = String(localStorage.getItem("ib:acct") || "").toLowerCase(); } catch (e) {}
       if (/^0x[0-9a-f]{40}$/.test(saved)) account = saved;
+      var la = String(location.hash.split("/")[2] || "").toLowerCase(); // 从「复制分红页链接」打开的（#/bonus/0x…）：先显示链接里这个钱包的领奖卡；只用来看和传截图，签到时照样连钱包、用钱包里的地址
+      if (/^0x[0-9a-f]{40}$/.test(la)) account = linkA = la;
     }
     paint(); loadPool(); loadInfo(); loadRank();
     el("bn-rk").onclick = function (e) {
@@ -411,7 +417,7 @@
       } catch (x) {}
     };
     // 不弹窗问一下钱包现在是哪个地址：和上次记的不一样（客户在钱包里换了号再刷新，工单 #361）就换成现在这个，重新读签到状态
-    if (!eth) { try { if (A.wallets && A.wallets.silent) A.wallets.silent().then(function (a) { a = String(a || "").toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(a) && !eth && a !== account) { account = a; info = null; paint(); loadInfo(); } }, function () {}); } catch (e) {} }
+    if (!eth) { try { if (A.wallets && A.wallets.silent) A.wallets.silent().then(function (a) { a = String(a || "").toLowerCase(); if (/^0x[0-9a-f]{40}$/.test(a) && !eth) { if (linkA) { if (a === linkA) { linkA = ""; paint(); } return; } if (a !== account) { account = a; info = null; paint(); loadInfo(); } } }, function () {}); } catch (e) {} }
     clearInterval(timer);
     timer = setInterval(function () { if (!el("bn-pool")) { clearInterval(timer); return; } loadPool(); if (!busy) loadInfo(); loadRank(); }, 60000);
   }
