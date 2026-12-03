@@ -40,7 +40,6 @@ VOICE_POOLS = {
         "ko-KR-InJoonNeural",
         "ko-KR-HyunsuMultilingualNeural",
         "ko-KR-SunHiNeural",
-        "ko-KR-BongJinNeural",
     ],
     "hi": [
         "hi-IN-MadhurNeural",

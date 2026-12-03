@@ -35,6 +35,7 @@ import tempfile
 import textwrap
 import time
 import urllib.request
+import wave
 
 import edge_tts
 import requests
@@ -323,24 +324,34 @@ def call_llm_json(system_prompt: str, user_prompt: str) -> dict:
         base_url = "https://api.groq.com/openai/v1"
         model = os.environ.get("LLM_MODEL", "llama-3.3-70b-versatile")
 
-    resp = requests.post(
-        f"{base_url}/chat/completions",
-        headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-        json={
-            "model": model,
-            "temperature": 0.2,
-            "response_format": {"type": "json_object"},
-            "messages": [
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_prompt},
-            ],
-        },
-        timeout=120,
-    )
-    resp.raise_for_status()
-    content = resp.json()["choices"][0]["message"]["content"]
-    m = re.search(r"\{[\s\S]*\}", content)
-    return json.loads(m.group(0) if m else content)
+    last_err = None
+    for attempt in range(4):
+        try:
+            resp = requests.post(
+                f"{base_url}/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                json={
+                    "model": model,
+                    "temperature": 0.2,
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {"role": "system", "content": system_prompt},
+                        {"role": "user", "content": user_prompt},
+                    ],
+                },
+                timeout=120,
+            )
+            resp.raise_for_status()
+            content = resp.json()["choices"][0]["message"]["content"]
+            m = re.search(r"\{[\s\S]*\}", content)
+            return json.loads(m.group(0) if m else content)
+        except Exception as e:
+            last_err = e
+            if attempt < 3:
+                wait_s = 2.0 * (attempt + 1)
+                log(f"⚠️ LLM 调用第 {attempt + 1} 次异常，{wait_s:.0f}s 后重试：{e}")
+                time.sleep(wait_s)
+    raise last_err
 
 
 def select_highlight_windows(segs: list, total_dur: float, n_clips: int) -> list:
@@ -442,9 +453,27 @@ def translate_segments(segs: list, langs: tuple, title_zh: str) -> dict:
     return out
 
 
-async def _tts_one(text: str, voice: str, out_mp3: str) -> None:
-    comm = edge_tts.Communicate(text=text, voice=voice, rate="+6%")
-    await comm.save(out_mp3)
+async def _tts_one(text: str, voice: str, out_mp3: str, fallback_voice: str = "") -> None:
+    clean = re.sub(r"[\s\.,;:!?。，；：！？\-—~…\"'()\[\]{}]+", "", text)
+    if not clean:
+        return
+    voices_to_try = [voice, voice]
+    if fallback_voice and fallback_voice != voice:
+        voices_to_try += [fallback_voice, fallback_voice]
+    else:
+        voices_to_try += [voice, voice]
+    last_err = None
+    for attempt, v in enumerate(voices_to_try):
+        try:
+            comm = edge_tts.Communicate(text=text, voice=v, rate="+6%")
+            await comm.save(out_mp3)
+            if os.path.exists(out_mp3) and os.path.getsize(out_mp3) >= 200:
+                return
+        except Exception as e:
+            last_err = e
+            if attempt < len(voices_to_try) - 1:
+                await asyncio.sleep(1.0 * (attempt + 1))
+    log(f"⚠️ 单句 TTS 跳过（重试仍失败）：{text[:30]} | {last_err}")
 
 
 def synthesize_dub_track(segments: list, lang: str, voice: str, total_dur: float, work_sub: str, tag: str) -> tuple:
@@ -464,7 +493,8 @@ def synthesize_dub_track(segments: list, lang: str, voice: str, total_dur: float
             p = os.path.join(seg_dir, f"s{idx:04d}.mp3")
             paths.append(p)
             if not os.path.exists(p) or os.path.getsize(p) < 500:
-                tasks.append(_tts_one(txt, voice, p))
+                fb = VOICE_POOLS[lang][0] if VOICE_POOLS.get(lang) else voice
+                tasks.append(_tts_one(txt, voice, p, fallback_voice=fb))
         # 限制并发 4 路避免触发微软限流
         sem = asyncio.Semaphore(4)
         async def guarded(coro):
@@ -477,11 +507,15 @@ def synthesize_dub_track(segments: list, lang: str, voice: str, total_dur: float
     mp3_paths = asyncio.run(run_all())
 
     # 对齐时间轴并做柔和 atempo 调速（0.94 ~ 1.30），保证不重叠、不拖拍、不发尖
+    sr = 24000
+    nch = 2
+    sampwidth = 2
+    frame_bytes = nch * sampwidth
     aligned = []
     placed_wavs = []
     cursor = 0.0
     for idx, (s, mp3) in enumerate(zip(segments, mp3_paths)):
-        if not mp3 or not os.path.exists(mp3):
+        if not mp3 or not os.path.exists(mp3) or os.path.getsize(mp3) < 200:
             continue
         raw_dur = probe_duration(mp3)
         if raw_dur <= 0.05:
@@ -496,54 +530,46 @@ def synthesize_dub_track(segments: list, lang: str, voice: str, total_dur: float
         if st + 0.3 >= total_dur:
             break
         wav_i = os.path.join(seg_dir, f"a{idx:04d}.wav")
-        af = f"atempo={tempo:.3f},aresample=44100" if tempo > 1.02 else "aresample=44100"
+        af = f"atempo={tempo:.3f},aresample={sr}" if tempo > 1.02 else f"aresample={sr}"
         subprocess.run([
             ff, "-y", "-hide_banner", "-loglevel", "error",
-            "-i", mp3, "-af", af, "-ac", "2", wav_i
+            "-i", mp3, "-af", af, "-ac", str(nch), "-ar", str(sr), "-c:a", "pcm_s16le", wav_i
         ], check=True)
         end_t = min(total_dur, st + eff_dur)
         aligned.append({"start": round(st, 2), "end": round(end_t, 2), "text": s["text"]})
         placed_wavs.append((st, wav_i))
         cursor = end_t
 
+    # 顺序流式拼接单一 24kHz 立体声 WAV（各句严格非重叠，80 分钟长片仅耗时 <1 秒、零 16GB 中间文件膨胀）
     dub_wav = os.path.join(work_sub, f"dub_{tag}_{lang}.wav")
-    if not placed_wavs:
-        subprocess.run([
-            ff, "-y", "-hide_banner", "-loglevel", "error",
-            "-f", "lavfi", "-i", f"anullsrc=r=44100:cl=stereo:d={total_dur:.2f}", dub_wav
-        ], check=True)
-        return dub_wav, aligned
+    total_frames = max(1, int(round(total_dur * sr)))
+    zero_chunk = b"\x00" * (sr * frame_bytes)  # 1s 静音块
 
-    # 分批混音（每批最多 40 段避免超长 filter_complex，支持 80 分钟长视频 800+ 段字幕！）
-    batch_files = []
-    bsz = 40
-    for bi in range(0, len(placed_wavs), bsz):
-        chunk = placed_wavs[bi:bi + bsz]
-        b_out = os.path.join(seg_dir, f"mix_{bi:04d}.wav")
-        cmd = [ff, "-y", "-hide_banner", "-loglevel", "error",
-               "-f", "lavfi", "-i", f"anullsrc=r=44100:cl=stereo:d={total_dur:.2f}"]
-        fc = []
-        labels = ["[0:a]"]
-        for k, (st, wf) in enumerate(chunk, 1):
-            cmd += ["-i", wf]
-            ms = max(0, int(round(st * 1000)))
-            fc.append(f"[{k}:a]adelay={ms}|{ms}[d{k}]")
-            labels.append(f"[d{k}]")
-        fc.append(f"{''.join(labels)}amix=inputs={len(labels)}:duration=first:normalize=0[out]")
-        cmd += ["-filter_complex", ";".join(fc), "-map", "[out]", "-t", f"{total_dur:.2f}", b_out]
-        subprocess.run(cmd, check=True)
-        batch_files.append(b_out)
+    def _write_silence(wf_out, frames: int) -> None:
+        while frames > 0:
+            n = min(frames, sr)
+            wf_out.writeframesraw(zero_chunk[:n * frame_bytes])
+            frames -= n
 
-    if len(batch_files) == 1:
-        shutil.copyfile(batch_files[0], dub_wav)
-    else:
-        cmd = [ff, "-y", "-hide_banner", "-loglevel", "error"]
-        for bf in batch_files:
-            cmd += ["-i", bf]
-        lbls = "".join(f"[{i}:a]" for i in range(len(batch_files)))
-        cmd += ["-filter_complex", f"{lbls}amix=inputs={len(batch_files)}:duration=first:normalize=0,alimiter=limit=0.95[out]",
-                "-map", "[out]", "-t", f"{total_dur:.2f}", dub_wav]
-        subprocess.run(cmd, check=True)
+    written_frames = 0
+    with wave.open(dub_wav, "wb") as wf_out:
+        wf_out.setnchannels(nch)
+        wf_out.setsampwidth(sampwidth)
+        wf_out.setframerate(sr)
+        for st, wf_path in placed_wavs:
+            target_frame = min(total_frames, max(written_frames, int(round(st * sr))))
+            if target_frame > written_frames:
+                _write_silence(wf_out, target_frame - written_frames)
+                written_frames = target_frame
+            if written_frames >= total_frames:
+                break
+            with wave.open(wf_path, "rb") as wf_in:
+                rem = total_frames - written_frames
+                data = wf_in.readframes(rem)
+                wf_out.writeframesraw(data)
+                written_frames += len(data) // frame_bytes
+        if written_frames < total_frames:
+            _write_silence(wf_out, total_frames - written_frames)
     return dub_wav, aligned
 
 
@@ -591,7 +617,10 @@ def write_ass_file(
     sub_size = 56 if (vertical and lang == "en") else (52 if vertical else 48)
     hook_size = 64 if lang == "en" else 58
     badge_size = 34
-    cta_size = 38
+    cta_size = 38 if vertical else 28
+    cta_align = 2 if vertical else 9
+    cta_margin_v = 140 if vertical else 26
+    cta_margin_r = 48 if vertical else 36
     margin_v = 340 if vertical else 58
 
     header = f"""[Script Info]
@@ -606,7 +635,7 @@ Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour,
 Style: Sub,{font},{sub_size},&H00FFFFFF,&H0000FFFF,&H00120B24,&H96000000,-1,0,0,0,100,100,0,0,1,4.5,2,2,64,64,{margin_v},1
 Style: Badge,{font},{badge_size},{skin['gold_ass']},&H00FFFFFF,&H00120B24,&HB0120B24,-1,0,0,0,100,100,0,0,3,10,0,8,50,50,155,1
 Style: Hook,{font},{hook_size},&H00FFFFFF,&H00FFFFFF,&H00120B24,&H80000000,-1,0,0,0,100,100,0,0,1,5,3,8,56,56,245,1
-Style: CTA,{font},{cta_size},{skin['gold_ass']},&H00FFFFFF,&H00120B24,&HC0120B24,-1,0,0,0,100,100,0,0,3,10,0,2,48,48,140,1
+Style: CTA,{font},{cta_size},{skin['gold_ass']},&H00FFFFFF,&H00120B24,&HC0120B24,-1,0,0,0,100,100,0,0,3,10,0,{cta_align},48,{cta_margin_r},{cta_margin_v},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -886,6 +915,11 @@ def run_daemon(langs: tuple, mode: str, n_clips: int, poll_sec: int) -> None:
             has_llm = any(os.environ.get(k, "").strip() for k in ("LLM_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY"))
             if not has_llm:
                 log("⏸ 云端工厂已就绪待命：等待在 .env 中填入 DEEPSEEK_API_KEY / GROQ_API_KEY 后重启即可自动开跑（不浪费流量与算力）")
+                time.sleep(min(poll_sec, 600))
+                continue
+            free_gb = shutil.disk_usage(OUT_DIR if os.path.exists(OUT_DIR) else "/").free / (1024 ** 3)
+            if free_gb < 20.0:
+                log(f"⚠️ 磁盘剩余仅 {free_gb:.1f} GB（安全阈值 20 GB），暂停新生产，请配置 R2 或清理旧成片")
                 time.sleep(min(poll_sec, 600))
                 continue
             done = set(json.load(open(done_file, "r", encoding="utf-8"))) if os.path.exists(done_file) else set()
