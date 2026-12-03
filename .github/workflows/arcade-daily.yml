@@ -2,7 +2,9 @@ name: 每日开源小游戏
 # 站内唯一入口：☰ 更多 → 销毁乐园 → 🎮 每日开源小游戏（页面 /play/）。每个温哥华自然日最多上线 1 款，全自动、不逐款审批。
 # 流程拆成三个权限不同的任务（详见 docs/每日开源小游戏/运行手册.md）：
 #   decide  只读        看今天要不要跑（暂停开关、时间、当天名额）
-#   pick    只读、无密钥  找候选（联网读 GitHub / itch.io 公开接口）→ 取上游代码（只下载不执行）→ 授权与扫描 → 浏览器验收。第三方代码只在这里被浏览器打开，且浏览器被锁成只能访问本机
+#   pick    只读、无密钥  找候选（联网读 GitHub / itch.io 公开接口）→ 取上游代码 → 授权预检 →（需要时）隔离构建 → 扫描 → 浏览器验收
+#           隔离构建：依赖在宿主机按锁文件下载（--ignore-scripts，不执行任何包代码）；构建脚本只在一次性 Docker 容器里跑——断网、无任何环境变量 / 令牌、
+#           只挂载这一个候选的临时目录、非 root、丢掉全部权限、限资源和时长。第三方代码只在这个容器和被锁成只能访问本机的浏览器里执行
 #   publish 可写（仅限游戏区） 只接收 pick 产出的「验收过的静态工件 + 结构化清单」，推两条分支，上线后检查，不过就只回滚这一条
 # 全自动（站长 2026-12-01 定）：定时触发就真发布，不需要任何开关。游戏域名还没就绪（Cloudflare 游戏 Pages 项目没建 / 域名没绑）时，发布器会在推主站之前发现并撤回游戏文件，主站不受影响、不占当天名额，任务标红提醒；项目建好后第二天自动开始上线。
 # 暂停全部自动发布：把仓库变量 ARCADE_PAUSED 设成 true（立即生效，不用改代码），或运行「小游戏开关」工作流选 pause。
@@ -78,7 +80,7 @@ jobs:
     needs: decide
     if: needs.decide.outputs.run == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 75
     permissions:
       contents: read
     outputs:
@@ -94,11 +96,13 @@ jobs:
         run: |
           npm i --no-save --no-audit --no-fund playwright@1.49.1
           npx playwright install --with-deps chromium
+      - name: 准备隔离构建用的镜像（按摘要锁死，见 tools/arcade/config.json build.image）
+        run: docker pull "$(node -e "console.log(require('./tools/arcade/config.json').build.image)")"
       - name: 找候选（只有这一步带令牌；令牌只能读本仓库，用来提高 GitHub 公开接口的限额）
         env:
           GH_TOKEN: ${{ github.token }}
         run: node tools/arcade/run.mjs discover --out "$RUNNER_TEMP/candidates.json"
-      - name: 取上游 → 授权与扫描 → 浏览器验收（这一步没有任何令牌 / 密钥；上游代码只下载、不执行）
+      - name: 取上游 → 授权预检 → 隔离构建 → 扫描 → 浏览器验收（这一步没有任何令牌 / 密钥；第三方代码只在断网容器和受限浏览器里执行）
         id: p
         env:
           ARCADE_PAUSED: ${{ vars.ARCADE_PAUSED }}

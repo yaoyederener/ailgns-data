@@ -87,6 +87,15 @@ export async function onRequestGet(ctx) {
     if (/^0x[0-9a-f]{40}$/.test(qa)) pf.mine = (await kv.get("or:gtx:" + day + ":" + qa, "json")) || null; // 查看者自己的链上存证（时间、预测价、交易）
     return json(pf);
   }
+  if (u.searchParams.get("recent")) { // ⚡ 最新预测（工单 #611，见 POST 里记的 or:recent）：页面每 10 秒读一次，本机房缓存 5 秒，一次只读 1 个 KV
+    const day = String(u.searchParams.get("recent")).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return Response.json({ list: [] });
+    const RK = new Request("https://ailgns.dev/api/oracle?__recent=" + day), rc = caches.default;
+    try { const hit = await rc.match(RK); if (hit) return hit; } catch (e) { /* 没缓存就读 KV */ }
+    const res = Response.json({ day, list: (await kv.get("or:recent:" + day, "json")) || [] }, { headers: { "cache-control": "public, max-age=5" } });
+    ctx.waitUntil(rc.put(RK, res.clone()).catch(() => {}));
+    return res;
+  }
   if (u.searchParams.get("res")) { const r = await kv.get("or:res:" + String(u.searchParams.get("res")).slice(0, 10), "json"); return Response.json(r ? { day: r.day, px: r.px, sc: r.sc || (String(r.day) >= "2026-11-15" ? 10000 : 1000) } : { day: null }, { headers: { "cache-control": "public, max-age=60" } }); }
   if (u.searchParams.get("pay")) {
     if (!ctx.env.BACKUP_KEY || u.searchParams.get("key") !== ctx.env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
@@ -297,6 +306,13 @@ export async function onRequestPost(ctx) {
   if (dec === 4) mine.sc = 10000; /* 4 位小数的轮次：记上「已经是 ×10000」，读的时候不再补 0 */
   await kv.put(key, JSON.stringify(mine), { expirationTtl: 400 * 86400 });
   if (!lk) await kv.put("or:w:" + round + ":" + a, el.key, { expirationTtl: 3 * 86400 });
+  /* ⚡ 最新预测（工单 #611「预测前几名不是实时更新的」，站长 2026-12-02 让我定）：公开名单约 2 分钟才整体重算一次（11-27 为省 KV 读取），新交的预测要很久才上榜。
+     这里顺手记一张小表（最近交的 60 个名字），页面每 10 秒只读这一张合并进排行。几乎同时交的两笔可能盖掉一笔，2 分钟后整份名单会补上——只影响显示，不影响开奖 */
+  try {
+    const rk = "or:recent:" + round, rec = ((await kv.get(rk, "json")) || []).filter((x) => x && x.name !== name);
+    rec.push({ name, ps: mine.ps.map((x) => fmtP(x[0], round)), tx: mine.tx || "", t });
+    await kv.put(rk, JSON.stringify(rec.slice(-60)), { expirationTtl: 3 * 86400 });
+  } catch (e) { /* 记不上不影响这次提交 */ }
   let qLeft = null;
   if (el.q && !el.q.perm) { try { await quotaAdd(kv, a, fresh.length); } catch (e) { /* 记不上不影响这次提交 */ } qLeft = Math.max(0, el.q.left - fresh.length); }
   return json({ ok: true, round, name, ps: mine.ps.map((x) => fmtP(x[0], round)), left: qLeft === null ? q.n - mine.ps.length : Math.min(q.n - mine.ps.length, qLeft), qLeft });

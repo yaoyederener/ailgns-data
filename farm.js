@@ -196,7 +196,7 @@
       if (!me || !R) { el.innerHTML = ""; return; } /* 规则还没读到就先不画（网慢时点得快会报错，2026-11-21 报错清扫） */
       fmTitle();
       var lv = me.lv, lo = (lv - 1) * (lv - 1) * 10, hi = lv * lv * 10, pct = Math.max(0, Math.min(100, (me.xp - lo) / (hi - lo) * 100));
-      var t = now(), dog = me.dog > t ? Math.ceil((me.dog - t) / 3600) : 0, cop = me.cop > t ? Math.ceil((me.cop - t) / 3600) : 0;
+      var t = now(), dog = me.dog > t ? Math.ceil((me.dog - t) / 3600) : 0, cop = me.cop > t ? Math.ceil((me.cop - t) / 3600) : 0, rbh = me.rb > t ? Math.ceil((me.rb - t) / 3600) : 0;
       // 站长 2026-11-16：以前超过 48 小时只写「3 天」（四舍五入），续买后看不出是 3 天整还是 3 天 10 小时；狗和警察一个写小时一个写天也让人糊涂。现在统一写「几天几小时」
       var dh = function (h) { return h >= 24 ? Math.floor(h / 24) + " 天" + (h % 24 ? " " + (h % 24) + " 小时" : "") : h + " 小时"; };
       try { /* 站长 2026-11-18 装饰：买了的摆进顶上那幅画里，每样有固定位置 */
@@ -205,13 +205,14 @@
            现在画成一座大城堡（自己画的矢量图：三座尖顶塔、金旗、亮灯的窗、拱门，带闪光），有城堡的农场顶上那幅画也加高一截，给它留地方 */
         var hasCastle = (me.decor || []).indexOf("castle") >= 0, sc = document.querySelector(".fm-scene");
         if (sc) sc.classList.toggle("has-castle", hasCastle);
+        if (sc) sc.classList.toggle("has-fountain", (me.decor || []).indexOf("fountain") >= 0); // 工单 #605（2026-12-02）：买了喷泉的，顶图里的喷泉喷水（动画在 style.css）
         if (dz) dz.innerHTML = (me.decor || []).map(function (k) { return R.decor && R.decor[k] ? '<span class="fm-prop fm-deco d-' + k + '">' + (k === "rainbow" ? R.decor[k].icon : fmArt(k)) + "</span>" : ""; }).join("");
       } catch (e) { /* 装饰画不出来不影响农场 */ }
       if (seenWho !== sig.addr) { seenCoins = null; seenLv = null; seenWho = sig.addr; }
       var d0 = seenCoins == null ? 0 : me.coins - seenCoins, up = seenLv != null && lv > seenLv;
       seenCoins = me.coins; seenLv = lv;
       el.innerHTML = '<div class="fm-hud"><span class="fm-pill fm-gold" id="fm-coins"><i class="fm-coin"></i><b class="num">' + A.fmt(me.coins) + '</b> 金币</span><span class="fm-pill fm-lv">⭐ <b>' + lv + "</b> 级</span>" + (me.paid >= R.king ? '<span class="fm-king">👑 农场主</span>' : "") +
-        (cop ? '<span class="fm-dog">👮 ' + dh(cop) + "</span>" : "") + (dog ? '<span class="fm-dog">🐕 ' + dh(dog) + "</span>" : "") + '<button type="button" class="fm-pay' + (me.paid ? "" : " first") + '" id="fm-pay"><i class="fm-coin"></i> 充值' + (me.paid ? "" : " · 首充翻倍") + "</button></div>" +
+        (cop ? '<span class="fm-dog">👮 ' + dh(cop) + "</span>" : "") + (dog ? '<span class="fm-dog">🐕 ' + dh(dog) + "</span>" : "") + (rbh ? '<span class="fm-dog" title="收菜机器人：菜熟 1 小时没收自动帮你收">🤖 ' + dh(rbh) + "</span>" : "") + '<button type="button" class="fm-pay' + (me.paid ? "" : " first") + '" id="fm-pay"><i class="fm-coin"></i> 充值' + (me.paid ? "" : " · 首充翻倍") + "</button></div>" +
         '<div class="fm-xp"><i style="width:' + pct.toFixed(0) + '%"></i><em>经验 ' + me.xp + " / " + hi + '</em></div><small class="fm-sub"><span class="fm-who">' + A.nameTag(sig.addr) + '</span> <button type="button" class="fmw-sw" id="fmw-sw">换钱包</button> · 升级解锁更贵的种子' + (burned ? " · 🔥 全站农场已销毁 <b>" + A.fmt(burned, 0) + "</b> LGNS" : "") + "</small>" +
         (walletNow && walletNow !== sig.addr ? '<div class="fmw-bar">👛 钱包现在是 <b>' + A.short(walletNow) + "</b>，这里还是 <b>" + A.short(sig.addr) + '</b> 的农场。<button type="button" id="fmw-go">进 ' + A.short(walletNow) + " 的农场</button></div>" : "");
       document.getElementById("fm-pay").onclick = payPicker;
@@ -304,6 +305,7 @@
         '<section class="card fm-shop"><div class="card-head"><h2>🏪 道具商店</h2></div><div class="fm-items">' +
         '<button type="button" id="fm-dog"><span class="fm-ic">' + fmArt("dog") + '</span><b>看门狗</b><small>' + R.dog.price + " 金币 · " + R.dog.days + " 天</small><em>稳：每块地一次最多被偷走 " + (R.dog.take || 5) + "%（没狗是 " + (R.stealRate || 10) + "%），小偷有 " + (R.dog.hit || 30) + "% 的机会被咬、赔你 " + R.dog.bite + " 金币。和警察只能请一个</em></button>" +
         (R.cop ? '<button type="button" id="fm-cop"><span class="fm-ic">' + fmArt("cop") + '</span><b>警察</b><small>' + R.cop.price + " 金币 · " + R.cop.days + " 天</small><em>" + (R.cop.duty || 60) + "% 的时候在执勤：每块地只丢 " + (R.cop.dutyTake || 2) + "%，还罚小偷 " + R.cop.fine + " 金币给你；" + (R.cop.walk || 10) + "% 在巡逻（丢 " + (R.cop.walkTake || 5) + "%）；" + R.cop.nap + "% 在打盹（丢 " + R.cop.take + "%）。和狗只能请一个</em></button>" : "") +
+        (R.robot ? '<button type="button" id="fm-robot"' + (me.paid ? "" : ' class="vip"') + '><span class="fm-ic">🤖</span><b>收菜机器人</b><small>' + R.robot.price + " 金币 · " + R.robot.days + " 天</small><em>" + (me.paid ? "菜熟了 " + R.robot.wait + " 小时还没收，自动帮你收进仓库（头 " + R.robot.wait + " 小时别人还能偷）" + (me.rbGot ? "；已帮你收了 " + me.rbGot + " 金币" : "") : "👑 充值玩家专属，充值任意一档就能买") + "</em></button>" : "") + // 🤖 工单 #613（2026-12-02）
         '<button type="button" id="fm-ghen"' + (me.paid ? "" : ' class="vip"') + '><span class="fm-ic">' + fmArt("goldhen") + '</span><b>金鸡</b><small>' + R.goldHen.price + " 金币 · 最多 " + R.goldHen.max + " 只</small><em>" + (me.paid ? "金蛋每个 " + R.goldHen.egg + " 金币，是普通蛋的 3 倍多" : "👑 充值玩家专属：金蛋每个 " + R.goldHen.egg + " 金币") + "</em></button>" +
         '<button type="button" id="fm-pump"' + (me.paid ? "" : ' class="vip"') + '><span class="fm-ic">🎃</span><b>黄金南瓜</b><small>种子 ' + R.crops.pumpkin.seed + " · 24 小时</small><em>" + (me.paid ? "一块地卖 " + R.crops.pumpkin.yield * R.crops.pumpkin.price + " 金币，到空地里种" : "👑 充值玩家专属：一块地卖 " + R.crops.pumpkin.yield * R.crops.pumpkin.price + " 金币") + "</em></button>" +
         '<button type="button" id="fm-pay2"><span class="fm-ic"><i class="fm-coin"></i></span><b>充值金币</b><small>1 LGNS = 100 金币</small><em>' + (me.paid ? "档位越大送得越多" : "🔥 首充金币翻倍，每日签到变 " + R.dailyVip) + "</em></button>" +
@@ -412,6 +414,7 @@
         out.querySelectorAll("[data-decor]").forEach(function (b) { b.onclick = function () { var k = b.getAttribute("data-decor"), d = R.decor[k]; if ((A.sure || confirm)("花 " + d.price + " 金币买「" + d.name + "」？只是好看，没有别的作用")) run("buyDecor", { k: k }); }; });
         on("fm-dog", function () { if ((A.sure || confirm)("花 " + R.dog.price + " 金币请看门狗看 " + R.dog.days + " 天？")) run("dog"); });
         on("fm-cop", function () { if ((A.sure || confirm)("花 " + R.cop.price + " 金币请警察看 " + R.cop.days + " 天？")) run("cop"); });
+        on("fm-robot", function () { if (!me.paid) return payPicker(); if ((A.sure || confirm)("花 " + R.robot.price + " 金币请收菜机器人干 " + R.robot.days + " 天？\n菜熟了 " + R.robot.wait + " 小时还没收，它自动帮你收进仓库；熟了的头 " + R.robot.wait + " 小时别人还能来偷。")) run("robot"); });
         on("fm-ghen", function () { if (!me.paid) return payPicker(); if ((A.sure || confirm)("花 " + R.goldHen.price + " 金币买一只金鸡？")) run("goldHen"); });
         on("fm-pump", function () { if (!me.paid) return payPicker(); var i = me.plots.indexOf(null); if (i < 0) return toast("没有空地了，先收菜或开垦新地", true); seedPicker(i); });
         on("fm-pay2", payPicker);

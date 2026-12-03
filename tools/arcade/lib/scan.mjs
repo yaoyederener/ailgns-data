@@ -74,7 +74,7 @@ export function sanitizeArtifact(srcDir, outDir, { slug, limits }) {
       const L = [
         [/\bfetch\s*\(\s*[`"']\s*(https?:)?\/\//i, "fetch 外部地址"],
         [/\bnew\s+WebSocket\s*\(/i, "WebSocket"], [/\bnew\s+EventSource\s*\(/i, "EventSource"],
-        [/\bsendBeacon\s*\(/i, "sendBeacon"], [/\bimportScripts\s*\(/i, "importScripts"],
+        [/\bsendBeacon\s*\(/i, "sendBeacon"], [/\bimportScripts\s*\(\s*["'`]\s*(https?:)?\/\//i, "importScripts 外部地址"],
         [/\bXMLHttpRequest[\s\S]{0,200}?\.open\s*\(\s*["'`][A-Z]+["'`]\s*,\s*["'`]\s*(https?:)?\/\//i, "XHR 外部地址"],
         [/\.src\s*=\s*["'`]\s*(https?:)?\/\//i, "脚本 / 图片动态加载外部地址"],
         [/\bimport\s*\(\s*["'`]\s*https?:/i, "动态 import 外部模块"],
@@ -82,6 +82,7 @@ export function sanitizeArtifact(srcDir, outDir, { slug, limits }) {
       ];
       for (const [re, why] of L) if (re.test(t)) loaders.push(`${f.rel}：${why}`);
       if (/\beval\s*\(|new\s+Function\s*\(/.test(t)) warnings.push(`${f.rel} 用了 eval / new Function（CSP 不放行，运行时会失败）`);
+      if (/\bimportScripts\s*\(/.test(t)) warnings.push(`${f.rel} 用了 importScripts（只能加载游戏域名自己的文件，外部地址会被 CSP 拦下、浏览器验收不通过）`);
       if (/\bwindow\.open\s*\(/.test(t)) warnings.push(`${f.rel} 调用 window.open（沙箱禁止弹窗）`);
       for (const u of t.match(/https?:\/\/[a-z0-9.-]+\.[a-z]{2,}[^\s"'`)<>]*/gi) || []) if (!NS_OK.test(u)) externalHosts.add(hostOf(u));
     }

@@ -186,7 +186,20 @@
     Array.prototype.forEach.call(box.querySelectorAll("[data-act]"), function (b) { b.onclick = function () { act(b.getAttribute("data-act"), b); }; if (!fresh) b.disabled = true; });
     wire();
   }
-  function say(t, bad) { var e = document.getElementById("tbn-st"); if (e) { e.textContent = t || ""; e.className = (bad ? "nm-bad" : "muted") + " nm-st"; } }
+  /* 📍 提示显示在刚点的那个按钮正下方（站长 2026-12-03「复投错误提示不明显…在下方提示了，手机看不到」：原来所有提示都写在整页最底下那一行）。
+     按钮重画后没了（比如领完了）：放在那一步卡片的小标题下面；都找不到才留在页面最底下。出错的那种加 tbn-bad（淡红底的框），不在屏幕里就滚过去 */
+  var sayAt = null; // { act: 刚点的按钮的 data-act, step: 它在第几步（从 0 数，不在步骤里是 -1）}
+  function say(t, bad) {
+    var e = document.getElementById("tbn-st"); if (!e) return;
+    try {
+      var bx = document.getElementById("tbn-box"), at = null, b0 = sayAt && bx && bx.querySelector('[data-act="' + sayAt.act + '"]');
+      if (b0) at = b0.closest(".tbn-in,.tbn-hero") || b0; // 输入框那一排、顶上那一排是横着排的：放在整排下面
+      else if (sayAt && sayAt.step >= 0 && bx) { var sp = bx.querySelectorAll(".tbn-step")[sayAt.step]; at = sp && sp.querySelector(".tbn-sub"); }
+      if (at && at.nextSibling !== e) at.parentNode.insertBefore(e, at.nextSibling);
+    } catch (x) {}
+    e.textContent = t || ""; e.className = (bad ? "nm-bad tbn-bad" : "muted") + " nm-st tbn-st";
+    if (t && bad) try { var r = e.getBoundingClientRect(), vh = window.innerHeight || 0; if (r.top < 70 || r.bottom > vh - 16) e.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (x) {}
+  }
   function refresh() {
     var who = account;
     return load().then(function (st) { return fit(st).then(function (F) {
@@ -217,6 +230,7 @@
     K().connect().then(function (a) { account = String(a || K().account() || "").toLowerCase() || null; fresh = false; S = account ? recall(account) : null; draw(); if (account) return refresh(); }, function (e) { if (st) { st.textContent = K().niceError(e); st.className = "nm-bad nm-st"; } });
   }
   function act(kind, btn) {
+    try { var st0 = btn && btn.closest ? btn.closest(".tbn-step") : null; sayAt = { act: kind, step: st0 ? Array.prototype.indexOf.call(st0.parentNode.children, st0) : -1 }; } catch (x) { sayAt = null; }
     if (kind === "reload") { S = null; fresh = false; draw(); refresh().catch(function () { S = null; say("没读出来，再点一次「刷新数据」。", true); }); return; }
     if (kind === "ailall") { ailStr = plain(S.ail, 6); if (BigInt(K().toWei(ailStr, 18)) > S.ail) ailStr = plain(S.ail - 10n ** 12n, 6); ailQ = null; draw(); return; }
     if (kind === "ailq") { // 用 AiLGNS 复投：先算能换多少 DAI、记多少算力，给客户看了再确认

@@ -74,7 +74,7 @@ button:disabled{opacity:.6;cursor:wait}
 #stale{margin-bottom:12px}
 #quick{margin-bottom:12px}
 </style>
-<script defer src="/admin/ai-report/report.js?v=9aaaa4e946ab"></script>
+<script defer src="/admin/ai-report/report.js?v=4ef7f8badc73"></script>
 </head>
 <body>
 <header><div>
@@ -105,7 +105,9 @@ button:disabled{opacity:.6;cursor:wait}
 <div id="report" hidden></div>
 <template id="layout">
 <p class="warning" role="alert" id="stale" hidden>距上次更新已超过 36 小时。请检查定时更新任务，当前快照可能缺少近期请求。</p>
-<p class="warning"><b>香港中转的 ailgns.dev、ailgnsotc.cc 和 ddz.ailgnsotc.cc 合并统计，无法单独归因于 ailgns.dev。</b> 指南从北京时间 2026 年 12 月 2 日 13:50 起计。抓取或引荐记录都无法证明 AI 在回答中引用了网站。</p>
+<p class="warning"><b>香港中转的 ailgns.dev、ailgnsotc.cc 和 ddz.ailgnsotc.cc 合并统计，无法单独归因于 ailgns.dev。</b> 抓取或引荐记录都无法证明 AI 在回答中引用了网站。</p>
+<p class="note" id="guideCoverage"></p>
+<p class="hint">指南的语言由页面路径确定，无法推断访客的语言或国家地区。同一访客可能看过两种语言的页面，各语言的访客人次估计不能直接相加。</p>
 <details><summary>查看数据来源与覆盖限制</summary><div id="notes"></div></details>
 <div class="filters">
 <label>开始日期<input type="date" id="from" required></label>

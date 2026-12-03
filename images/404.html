@@ -1,0 +1,6 @@
+<!doctype html>
+<!-- 2026-12-02（发版与缓存，见 docs/运维/发版与缓存.md）：这个目录下找不到的文件回这一页，状态 404、Cloudflare Pages 会自动加 no-store（不让任何一层缓存存下）。
+     以前没有这一页时，Pages 会拿首页顶替（200 + 这个路径的一年缓存头），发版那一两分钟里还没换新的服务器对「只在新版里才有的文件」就会这样回，
+     手机和中转会把一份首页当成脚本 / 样式 / 录音存下来。别删；tools/build.py 只清理 dist/ 里的 .js / .css，不会动它。 -->
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>404 · 找不到这个文件</title></head>
+<body><p>找不到这个文件。网站可能刚更新，过一会儿再试；或者 <a href="/">回首页</a>。</p></body></html>

@@ -22,6 +22,9 @@ write_snippets() {
   mkdir -p "$ACME/.well-known/acme-challenge" "$SN"
   # 回来的是网页（text/html）就记 1：/dist/ 下面这种不存（见 ailgns-locations.conf 的 location /dist/）
   echo 'map $upstream_http_content_type $ailgns_html { default 0; ~*text/html 1; }' > "$CONFD/ailgns-html.conf"
+  # 带 Pragma: no-cache 的请求记 1（客户强制刷新，或页面发现拿错了文件、用 fetch(cache:"reload") 重下时浏览器会带上）：
+  #   /dist/ 这时绕过香港缓存去源站拿，拿到的照样存回来——香港存错的那份也顺便修好（2026-12-02，见 location /dist/）
+  echo 'map $http_pragma $ailgns_reload { default 0; ~*no-cache 1; }' > "$CONFD/ailgns-reload.conf"
   # 🚑 2026-11-30 晚：主站一阵一阵 502。原因：以前 proxy_pass 直接写源站域名，nginx 默认「一个请求超时就把这个源站地址记成挂了 10 秒」；
   #   晚上开奖时几个慢接口同时超时，几个地址全被记成挂了 → 这 10 秒里所有请求（网页、接口）直接 502（日志里是 no live upstreams）。
   #   改成单独一组 ailgns_origin，max_fails=0 = 不因为个别请求失败就把源站记成挂了；慢请求自己超时，不连累别人。
@@ -193,6 +196,7 @@ location /dist/ {
     proxy_cache_key "\$scheme\$request_method\$host\$request_uri";
     proxy_ignore_headers Cache-Control Expires;
     proxy_cache_valid 200 2m;
+    proxy_cache_bypass \$ailgns_reload;
     proxy_no_cache \$ailgns_html;
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
     proxy_cache_background_update on;
@@ -200,7 +204,8 @@ location /dist/ {
     add_header X-HK-Cache \$upstream_cache_status always;
 }
 
-# 网页和静态文件：香港本地缓存（带版本号的 js/css 按源站头缓存一年）
+# 网页和静态文件：香港本地缓存（源站头说存多久就存多久：js/css 1 天、/play/ 的脚本样式不存、网页本身 max-age=0 不存）。
+#   回来的如果是网页却挂在别的路径上（发版那一两分钟里旧服务器拿首页顶替还没上线的新文件），不存——和 /dist/ 同一个道理（2026-12-02）
 location / {
     proxy_pass https://ailgns_origin;
     include $SN/ailgns-upstream.conf;
@@ -208,6 +213,7 @@ location / {
     proxy_cache ailgns;
     proxy_cache_key "\$scheme\$request_method\$host\$request_uri";
     proxy_cache_valid 200 301 302 2m;
+    proxy_no_cache \$ailgns_html;
     proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
     proxy_cache_background_update on;
     proxy_cache_lock on;

@@ -15,6 +15,7 @@
      2026-11-29 以前清单写在 core.js 开头：改一个懒加载页面（工单页、域名页…）core.js 的哈希也跟着变，
      客户每次都要重下 240 KB 的 core.js（工单 #542「一时半会进不去」）。现在只换几 KB 的 boot.js，core.js 只在核心代码真的改了才变。
      boot.js 的版本号 = 这一版整体的版本号（core 或任何一个懒加载包变了它都变）：上线后体检等新版、数客户报错都认它。
+  5. 生成 _routes.json（默认交给 functions/，只排除根目录下的静态文件目录；防 Cloudflare 自动生成超过 100 条后连静态文件都走函数，见 gen_routes）
 
 改了任何 .js / style.css / index.src.html 之后都要重新 build；.git/hooks/pre-commit 会自动跑。
 源码还是原来的文件，照常编辑；dist/ 是生成物，别手改。
@@ -311,12 +312,34 @@ def verify_outputs(boot_url, core_url, css_url, manifest, langs, nv):
     print("selfcheck ok: %d 个 dist 产物版本章 & AIL_CORE & AIL_LOADED 全部一致" % len(checks))
 
 
+def gen_routes():
+    """2026-12-02：自己生成 _routes.json（哪些网址交给 functions/ 里的程序处理），不再让 Cloudflare 自动生成。
+    自动生成是一个函数文件一条规则，12-02 已经 101 条；超过 100 条 Cloudflare 会退化成「所有网址都走函数」，
+    连 dist/ 下的脚本样式、图片、录音的每一次请求都变成一次计费的函数调用。
+    这里写成「默认都交给函数（/*），只把仓库根目录下的静态文件目录排除掉（/dist/*、/icons/* …）」：
+      · 新加的接口（哪怕新开一个顶层目录）不用改这个文件也照样生效——不会出现「忘了跑 build.py，新接口在线上返回首页」；
+      · 脚本、样式、图片、录音这些静态文件不经过函数（省调用次数）。网页本身（/、/app …）照旧经过函数，和现在一样。
+    哪个根目录里也有函数（functions/<同名目录>/），就不排除它（以后 functions/dist/ 守卫上线时，/dist/* 会自动不再排除）。
+    functions/_middleware.* 管全站：有它就什么都不排除。"""
+    exts = (".js", ".ts", ".mjs")
+    # 用 os.walk 不用 glob：glob 默认跳过点开头的目录，会漏掉 functions/.well-known/（证书验证用的那个函数）
+    files = sorted(os.path.join(dp, f).replace(os.sep, "/") for dp, dn, fn in os.walk("functions") for f in fn if f.endswith(exts))
+    fn_tops = set(f[len("functions/"):].split("/")[0] for f in files if "/" in f[len("functions/"):])
+    root_mw = any(os.path.exists("functions/_middleware" + e) for e in exts)
+    static_dirs = sorted(d for d in os.listdir(".") if os.path.isdir(d) and not d.startswith((".", "_")) and d not in ("functions", "node_modules") and d not in fn_tops)
+    include = ["/*"]
+    exclude = [] if root_mw else ["/" + d + "/*" for d in static_dirs]
+    if len(include) + len(exclude) > 100: sys.exit("❌ _routes.json 规则数 %d 超过 Cloudflare 上限 100" % (len(include) + len(exclude)))
+    write("_routes.json", json.dumps({"version": 1, "include": include, "exclude": exclude}, ensure_ascii=False, indent=2) + "\n")
+    print("routes: 默认走函数（%d 个函数文件），排除 %d 个静态目录（_routes.json）" % (len(files), len(exclude)))
+
 def main():
     need_static()
     csp_check()
     explorer_check()
     upload_check()
     syntax_check()
+    gen_routes()
     registry_check()
     gen_rules()
     gen_faq()

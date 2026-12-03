@@ -109,174 +109,114 @@ def copy(lang, topic, c):
         if zh:
             return {
                 'label': '买卖教程',
-                'title': '怎么在 AiLGNS OTC 买卖 AiLGNS 和 LGNS？',
-                'description': '在 AiLGNS OTC（ailgns.dev）买入、卖出、挂单和撤单的完整步骤：要准备什么钱包和 DAI，手续费 1% 由谁付，成交后钱到哪里，挂单发不出去怎么办。',
-                'lead': '用钱包打开 ailgns.dev，在首页的挂单列表里挑一张，点「买入」或「卖出」，输入数量，在钱包里确认，一笔交易就完成：币和 DAI 同时交换，各自直接到钱包。也可以点「发布挂单」自己定价，等别人来成交。成交手续费 1%，由吃单的一方付；挂单、撤单不收费。',
-                'buttons': [('打开 AiLGNS OTC', '/#/otc'), ('交易所盘口', '/#/trade')],
+                'title': '在 Anubis 链上哪里可以用 DAI 买卖 LGNS？',
+                'description': '查找 Anubis 链上 LGNS 和 AiLGNS 各自的 OTC 市场，了解挂单、吃单、1% 手续费、钱包授权和过期取回。',
+                'lead': 'AiLGNS OTC 的 Anubis LGNS 市场在 ailgns.dev/#/otc/lgns 。这里的挂单用 DAI 报价和结算。买 LGNS 时选卖单，卖 LGNS 时选买单。没有合适的对手单，可以自己挂单等待。AiLGNS 有独立市场。',
+                'buttons': [('Anubis LGNS 挂单', '/#/otc/lgns'), ('Anubis AiLGNS 挂单', '/#/otc')],
                 'sections': [
-                    ('prepare', '开始前要准备什么', [
+                    ('prepare', '先核对网络和钱包', [
                         ('ul', [
-                            '钱包：支持 OKX、Bitget Wallet、TokenPocket、MetaMask 等。手机上在钱包 App 的「DApp 浏览器 / 发现」里打开 ailgns.dev，网站会自动识别钱包；电脑上要装浏览器插件钱包。不用注册账号，没有密码。',
-                            '网络：AiLGNS OTC 在 Anubis 链上（Chain ID 6714，RPC https://rpc.anubispace.org ）。网站会自动帮你添加和切换网络，在钱包里确认即可。',
-                            'DAI：买币用 Anubis 链上的 DAI 付款，另外留一点 DAI 付 Gas。DAI 是 Anubis 链的主币，钱包切到 Anubis 链后，主余额就是它。',
-                            '不用开会员，也不用注册域名，连上钱包就能买卖。',
+                            '用钱包内置浏览器或浏览器钱包插件连接。核对 Anubis 链 ID 6714，并留出原生 DAI 支付网络费（Gas）。',
+                            'Anubis LGNS 和 AiLGNS 的代币合约、托管合约各不相同。核对钱包里的代币地址，再选择对应的市场。',
+                            'Polygon LGNS 有单独的市场 ailgns.dev/#/otc/plgns ，网络费用 POL 支付。切换网络不会把余额转到另一条链。',
                         ]),
-                        ('p', '手里只有 USDT 的，可以先用跨链桥换成 Anubis 链的 DAI：ailgns.dev/#/usdt （试运行中，第一次请先用小额试）。'),
+                        ('link', ('核对代币合约和网络', guide_path(lang, 'contracts'))),
                     ]),
-                    ('buy', '买入步骤', [('ol', [
-                        ('打开 OTC 页', '打开 ailgns.dev/#/otc 。默认是 AiLGNS 市场；要买 LGNS，把上面的币种切到「LGNS」。'),
-                        ('挑一张卖单', '在「买入 AiLGNS」列表里挑一张。每张单的单价都是挂单人自己定的，你吃哪张，就按那张单上写的单价成交。'),
-                        ('输入数量', '点「买入」，输入要买的数量。'),
-                        ('在钱包里确认', '第一次会先请你授权 DAI，再确认成交。成交后，币直接到你的钱包。'),
+                    ('buy', '怎样用 DAI 买 LGNS？', [('ol', [
+                        ('选择卖单', '在 LGNS 市场查看可成交数量、每枚 LGNS 的 DAI 价格和剩余时间。点「买入」，填写数量，核对付款额和扣费后预计收到的 LGNS。'),
+                        ('检查授权', '已有额度不足时，页面先请求 DAI 授权，默认申请最大额度。核对代币、获授权的合约和额度。不接受这项授权就拒绝签名。'),
+                        ('确认成交', '除了授权，还要检查成交交易。钱包可能要求单独确认。以链上成功回执为准。其他人先成交或挂单到期，都可能使这笔交易失败。'),
                     ])]),
-                    ('sell', '卖出的两种办法', [('ol', [
-                        ('直接卖给现成的买单', '在「卖出 AiLGNS」列表里挑一张买单，点「卖出」，输入数量，在钱包里确认，马上成交，DAI 直接到你的钱包。这时你是吃单的一方，付 1% 手续费。'),
-                        ('自己挂单，等人来买', '点「发布挂单」→ 选「我要卖 AiLGNS」→ 填数量、单价、有效期 → 在钱包里确认。币会存进托管合约，有人买就自动成交，DAI 直接到你的钱包。挂单的一方不付手续费。'),
-                        ('不想卖了就撤单', '成交前随时可以在「我的挂单」里撤单，币马上退回。有效期到了还没成交，剩下的币自动原路退回，不收任何费用。'),
+                    ('sell', '怎样把 LGNS 卖成 DAI？', [('ul', [
+                        '吃买单。选择买单，点「卖出」，核对卖出的 LGNS 和扣费后预计收到的 DAI。若需授权 LGNS，先检查授权，再核对成交交易。',
+                        '发布卖单。填写数量、单价和有效期（10 分钟至 30 天）。挂单交易成功后，LGNS 存入该市场的托管合约。买家可以只买一部分，也可能一直无人买入。挂买单时存入的是 DAI。',
                     ])]),
-                    ('fees', '手续费和价格', [('ul', [
-                        '成交手续费 1%，由吃单方承担，直接从收到的币里扣。挂单、撤单、到期退回都不收费。手续费写死在合约里，谁都改不了。',
-                        '价格都是挂单人自己定的，网站不给指导价。把手续费算进去，实际到手的均价会和挂单价差 1% 左右。',
-                        '挂单有效期从 10 分钟到 30 天自选。',
-                        '卖单的价比盘口里现成的最高买单低 5% 以上，或者买单的价比现成的最低卖单高 5% 以上，都发不出去：这种情况直接吃那张单更划算，或者按页面提示调整单价。',
-                        '买卖 LGNS 要留意：LGNS 在 Anubis 链 DEX 卖出要扣约 50% 的税，所以场外 LGNS 的合理价本来就比 DEX 显示价低不少，下单前自己核对一遍价格。',
+                    ('fees', '手续费从哪种资产扣？', [('ul', [
+                        '吃单方支付 1%，从收到的资产扣除。买入 100 枚 LGNS，扣费后收到 99 枚。卖出所得若为 100 DAI，扣费后收到 99 DAI。示例未计网络费。',
+                        '挂单方不付成交手续费。挂单、撤单和过期取回没有额外的 OTC 手续费，发起链上交易仍需支付网络费。',
+                        '价格由挂单人决定。网页显示参考价格，也会限制部分报价，例如卖价比最高买价低超过 5% 或买价比最低卖价高超过 5%。Anubis 上的 LGNS 在 DEX 卖出时税率会变动，页面估算值可能采用备用数据。',
                     ])]),
-                    ('faq', '成交之后', [('qa', [
-                        ('成交后钱在哪？', '成交那一刻，币和 DAI 就直接到了各自的钱包，不用再领，本站不经手。把钱包切到 Anubis 链，主余额就是 DAI，在别的链上看不到。'),
-                        ('在哪查我的订单和成交？', '打开账本 ailgns.dev/#/scan ，输入你的钱包地址，能看到正在挂的单和每一笔成交。'),
-                        ('交易失败或没到账怎么办？', '先看钱包里这笔交易的状态：显示「失败」的，币不会被扣，只花了少量 Gas；一直「等待中」的，通常是 Gas 不够或网络拥堵。还解决不了，请到 ailgns.dev/#/feedback 提交工单，附上钱包地址和交易哈希。'),
-                        ('有交易所那样的盘口吗？', '有：ailgns.dev/#/trade ，有买卖盘深度、K 线和一键买卖。限价是自己定价挂单，市价是从最优价逐张自动吃单。撮合用的还是同一个 OTC 托管合约，和普通版是同一批挂单。'),
-                        ('还有别的市场吗？', '除了 AiLGNS 和 LGNS，OTC 页「更多币种」里还有 gLGNS、LP、fLGNS、RM 等市场，都用 DAI 结算，吃单手续费 1%。fLGNS 和 RM 是第三方项目的代币，本站只提供担保交易这个工具，不为币本身做担保。'),
+                    ('faq', '挂单、撤单与查账', [('qa', [
+                        ('在哪里查看 LGNS 盘口？', 'Anubis LGNS 盘口在 ailgns.dev/#/trade/lgns 。AiLGNS 盘口在 ailgns.dev/#/trade 。'),
+                        ('为什么挂单过期了还没退款？', '到期后停止成交，退款需要链上交易触发。用挂单钱包打开对应市场的「我的挂单」。仍开放的单可以撤单，已过期的单可点「取回」。交易成功后只退回未成交部分。'),
+                        ('授权成功了，为什么余额没变？', '授权只授予支出权限。用成交交易的哈希在钱包里检查回执，再在 ailgns.dev/#/scan 核对订单和成交记录。交易待确认时先核查状态，避免重复提交。'),
                     ])]),
                 ],
             }
         return {
             'label': 'How to trade',
-            'title': 'How to buy and sell AiLGNS and LGNS on AiLGNS OTC',
-            'description': 'Step-by-step guide to buying, selling, posting and cancelling orders on AiLGNS OTC (ailgns.dev): the wallet and DAI you need, who pays the 1% fee, where the money goes after a trade, and what to do when an order will not post.',
-            'lead': 'Open ailgns.dev in your wallet, pick an order from the list on the home page, tap “Buy” or “Sell”, enter the amount and confirm in your wallet. One transaction completes the trade: the coins and the DAI swap at the same moment and go straight to each wallet. You can also tap “Post an order” to set your own price and wait for someone to take it. The trade fee is 1%, paid by the side that takes the order; posting and cancelling are free.',
-            'buttons': [('Open AiLGNS OTC', '/#/otc'), ('Order book', '/#/trade')],
+            'title': 'Where can I trade LGNS OTC on Anubis Chain?',
+            'description': 'Find the Anubis LGNS and AiLGNS order books. Learn how to buy or sell for DAI, check wallet approvals, calculate the 1% taker fee and recover an expired order.',
+            'lead': 'AiLGNS OTC lists Anubis LGNS orders at ailgns.dev/#/otc/lgns. Prices and payments are in DAI. To buy LGNS, take a sell order. To sell LGNS, take a buy order. You can also post your own order and wait. AiLGNS trades in a separate market.',
+            'buttons': [('Anubis LGNS orders', '/#/otc/lgns'), ('Anubis AiLGNS orders', '/#/otc')],
             'sections': [
-                ('prepare', 'What you need before you start', [
+                ('prepare', 'Check the network and wallet', [
                     ('ul', [
-                        'A wallet: OKX, Bitget Wallet, TokenPocket, MetaMask and others are supported. On a phone, open ailgns.dev inside the wallet app\'s “DApp browser / Discover” and the site detects the wallet; on a computer you need a browser-extension wallet. There is no account to register and no password.',
-                        'The network: AiLGNS OTC runs on the Anubis chain (chain ID 6714, RPC https://rpc.anubispace.org ). The site adds and switches the network for you; just confirm in your wallet.',
-                        'DAI: you pay for coins with DAI on the Anubis chain, and you need a little extra DAI for gas. DAI is the main coin of the Anubis chain, so once your wallet is on Anubis the main balance is DAI.',
-                        'No membership and no name registration is needed. Connect a wallet and you can trade.',
+                        'Connect through a wallet browser or browser extension. Check that the Anubis chain ID is 6714 and leave some native DAI for network fees (gas).',
+                        'Anubis LGNS and AiLGNS each have their own token and escrow contracts. Match the token address in your wallet to the market you select.',
+                        'Polygon LGNS has its own market at ailgns.dev/#/otc/plgns and uses POL for gas. Switching networks does not move a balance between chains.',
                     ]),
-                    ('p', 'If you only hold USDT, you can first use the bridge to get DAI on Anubis: ailgns.dev/#/usdt (trial run; try a small amount the first time).'),
+                    ('link', ('Check token contracts and networks', guide_path(lang, 'contracts'))),
                 ]),
-                ('buy', 'How to buy', [('ol', [
-                    ('Open the OTC page', 'Open ailgns.dev/#/otc . It starts on the AiLGNS market; to buy LGNS, switch the coin at the top to “LGNS”.'),
-                    ('Pick a sell order', 'Choose one from the “Buy AiLGNS” list. Every order\'s price is set by the person who posted it, and you trade at the price written on the order you take.'),
-                    ('Enter the amount', 'Tap “Buy” and enter how much you want to buy.'),
-                    ('Confirm in your wallet', 'The first time, you approve DAI first and then confirm the trade. After it fills, the coins go straight to your wallet.'),
+                ('buy', 'How do I buy LGNS with DAI?', [('ol', [
+                    ('Choose a sell order', 'In the LGNS market, check the quantity available, price in DAI per LGNS and time left. Select Buy, enter an amount and review the payment and the LGNS you would receive after fees.'),
+                    ('Check the approval', 'If your allowance is too low, the page requests approval to spend DAI. It requests the maximum allowance by default. Check the token, spender address and spending limit. Reject the request if you do not accept that permission.'),
+                    ('Confirm the trade', 'Review the fill as well as the approval. Your wallet may ask for a separate confirmation. Check the transaction receipt for success. The trade can fail if the order expires or someone else takes it first.'),
                 ])]),
-                ('sell', 'Two ways to sell', [('ol', [
-                    ('Sell straight into an existing buy order', 'Choose a buy order from the “Sell AiLGNS” list, tap “Sell”, enter the amount and confirm in your wallet. It fills at once and the DAI goes straight to your wallet. Here you are the side taking the order, so you pay the 1% fee.'),
-                    ('Post your own order and wait for a buyer', 'Tap “Post an order” → choose “I want to sell AiLGNS” → enter the amount, price and valid time → confirm in your wallet. Your coins go into the escrow contract. When someone buys, it fills automatically and the DAI goes straight to your wallet. The side that posts the order pays no fee.'),
-                    ('Cancel if you change your mind', 'Any time before it fills, you can cancel under “My orders” and the coins come back right away. If the valid time runs out before it fills, the remaining coins are returned automatically, with no fee.'),
+                ('sell', 'How do I sell LGNS for DAI?', [('ul', [
+                    'Take a buy order. Select Sell and check how much LGNS you would spend and how much DAI you would receive after fees. Review any LGNS approval before confirming the fill.',
+                    'Post a sell order. Set the amount, price and duration (10 minutes to 30 days). Once posted, the LGNS is held in the market’s escrow contract. Buyers can fill part of the order, and it may never fill. Posting a buy order deposits DAI.',
                 ])]),
-                ('fees', 'Fees and prices', [('ul', [
-                    'The trade fee is 1%, paid by the side that takes the order and deducted from the coins received. Posting, cancelling and expiry refunds are free. The fee is fixed in the contract and nobody can change it.',
-                    'Prices are set by the people who post orders; the site gives no guide price. With the fee included, your actual average price differs from the posted price by about 1%.',
-                    'An order\'s valid time is your choice, from 10 minutes to 30 days.',
-                    'A sell order will not post if its price is more than 5% below the highest existing buy order, and a buy order will not post if its price is more than 5% above the lowest existing sell order. In that case taking that order directly is the better deal, or adjust the price as the page suggests.',
-                    'A note on LGNS: selling LGNS on the Anubis DEX carries a tax of about 50%, so a fair OTC price for LGNS is naturally well below the price the DEX displays. Check the price yourself before you trade.',
+                ('fees', 'Which asset pays the trading fee?', [('ul', [
+                    'The taker pays 1% of the asset received. A buyer taking 100 LGNS receives 99 LGNS. A seller taking a bid worth 100 DAI receives 99 DAI. These examples exclude gas.',
+                    'The maker pays no trading fee. Posting, cancelling and reclaiming an expired order carry no additional OTC fee. Whoever submits a transaction still pays gas.',
+                    'Makers set prices. The site shows reference prices and can reject some orders, including asks more than 5% below the best bid or bids more than 5% above the best ask. The DEX sell tax on Anubis LGNS varies, and estimates on the site may use fallback data.',
                 ])]),
-                ('faq', 'After the trade', [('qa', [
-                    ('Where is my money after a trade?', 'The moment a trade fills, the coins and the DAI are already in each wallet. There is nothing to claim and the site never holds the funds. Switch your wallet to the Anubis chain and the main balance is DAI; you cannot see it on other chains.'),
-                    ('Where can I see my orders and trades?', 'Open the ledger at ailgns.dev/#/scan and enter your wallet address to see your open orders and every trade.'),
-                    ('What if a trade fails or nothing arrives?', 'Check the transaction\'s status in your wallet. If it says “failed”, no coins were taken and you only spent a little gas. If it stays “pending”, there is usually not enough gas or the network is busy. If that does not solve it, submit a ticket at ailgns.dev/#/feedback with your wallet address and the transaction hash.'),
-                    ('Is there an exchange-style order book?', 'Yes: ailgns.dev/#/trade has order-book depth, candlestick charts and one-tap buying and selling. A limit order posts at your own price; a market order takes orders one by one from the best price. Matching uses the same OTC escrow contract and the same set of orders as the standard page.'),
-                    ('Are there other markets?', 'Besides AiLGNS and LGNS, “More coins” on the OTC page lists markets for gLGNS, LP, fLGNS, RM and others, all settled in DAI with a 1% fee for the side that takes the order. fLGNS and RM are third-party tokens: the site only provides the escrow trading tool and does not vouch for the tokens themselves.'),
+                ('faq', 'Orders, refunds and receipts', [('qa', [
+                    ('Where can I see LGNS order book depth?', 'Open ailgns.dev/#/trade/lgns for Anubis LGNS or ailgns.dev/#/trade for AiLGNS.'),
+                    ('Why hasn’t my expired LGNS OTC order been refunded?', 'Expiry stops further fills. A transaction must trigger the refund. With the wallet that placed the order, open My orders in the same market. You can cancel an open order or select Take back for an expired one. Only the unfilled balance returns once the transaction succeeds.'),
+                    ('My approval succeeded. Why is my balance unchanged?', 'Approval only grants spending permission. Check the fill transaction hash and receipt in your wallet, then review orders and trades at ailgns.dev/#/scan. Check pending transactions before resubmitting.'),
                 ])]),
             ],
         }
     if topic == 'safety':
-        if zh:
-            sections = [
-                ('flow', '一笔交易里，币和钱怎么走', [('ol', [
-                    ('挂单：币进托管合约', '发布卖单时，要卖的币从挂单人自己的钱包存进托管合约（挂买单时存进去的是 DAI）。成交或退回之前，一直锁在合约里。'),
-                    ('成交：一笔交易里同时交换', '吃单的一方付款，付的钱直接到挂单人的钱包，合约里锁着的币直接到吃单方的钱包。付款和收币在同一笔交易里，要么都成功，要么都不成功。'),
-                    ('没成交：原路退回', '挂单人随时可以撤单，币马上退回；有效期到了还没成交，剩下的币自动原路退回，不收费。'),
-                ])]),
-                ('rules', '写死在合约里的规则', [('ul', [
-                    '没有管理员，不能升级：合约部署以后，谁都改不了规则。',
-                    '手续费固定 1%，由吃单方承担，从收到的币里扣；挂单、撤单、到期退回不收费。',
-                    '挂单有效期最短 10 分钟，最长 30 天。',
-                    '源码公开：' + SOURCE + ' （OTC 页面上的「开源源码」链接就是它）。',
-                ])]),
-            ]
-            if c['escrow']:
-                sections.append(('contracts', '托管合约地址', [
-                    ('p', '下面是 Anubis 链（Chain ID 6714）上 AiLGNS 和 LGNS 两个市场的托管合约，仅供核对。买卖请在网站页面上操作，不要直接向合约地址转账。'),
-                    ('table', [('AiLGNS', c['escrow']['AiLGNS']), ('LGNS', c['escrow']['LGNS'])]),
-                    ('link', ('代币本身的合约地址，见「如何核对 LGNS 和 AiLGNS 的合约与网络？」', guide_path(lang, 'contracts'))),
-                ]))
-            sections += [
-                ('limits', '合约保证不了的事', [('ul', [
-                    '合约未经第三方审计。任何项目、合约都可能遭受攻击。',
-                    '价格由挂单人自己定：挂错价、吃错单，合约都会照单成交，链上成交不能撤销。下单前自己核对单价和数量。',
-                    '只有在官方网址上操作，用的才是这套合约。仿冒页面用的不是本站的合约，在那里付的钱没有经过本站，本站追不回。',
-                    'fLGNS、RM 等是第三方项目的代币，本站只提供担保交易这个工具，不为币本身做担保。',
-                    '本站绝不会向你索取私钥或助记词。任何以本站名义私聊要私钥、要转账的都是诈骗。',
-                ])]),
-                ('faq', '常见问题', [('qa', [
-                    ('团队能动我挂单里的币吗？', '不能。合约没有管理员，也不能升级。锁在合约里的币只有两个去向：成交时给吃单的一方（其中 1% 是手续费），或者撤单、到期时退回挂单人。'),
-                    ('这是官方的吗？', '本站是 AWAKE HELIX 官方认证的 AiLGNS OTC 服务站。'),
-                    ('怎么自己核对一笔交易？', '打开账本 ailgns.dev/#/scan ，输入你的钱包地址或交易哈希，能看到每一笔挂单、成交和退回。'),
-                    ('出了问题找谁？', '到 ailgns.dev/#/feedback 提交工单，附上钱包地址、交易哈希和截图。'),
-                ])]),
-            ]
-            return {
-                'label': '交易安全',
-                'title': 'AiLGNS OTC 的担保交易安全吗？币和钱是怎么走的？',
-                'description': 'AiLGNS OTC 用智能合约做担保：挂单的币锁在合约里，付款和收币在同一笔交易里完成，到期自动退回。本页说明资金流向、合约定死的规则、托管合约地址，以及合约保证不了的风险。',
-                'lead': '挂单的币锁在智能合约里，不经过任何人的手。成交时付款和收币在同一笔交易里完成，要么都成功，要么都不成功；到期没成交，币自动原路退回。合约没有管理员、不能升级，1% 的手续费写死在合约里，源码公开。但合约未经第三方审计，链上资产风险很高，建议先小额试用。',
-                'buttons': [('打开 AiLGNS OTC', '/#/otc'), ('打开 AiLGNS 账本', '/#/scan')],
-                'sections': sections,
-            }
+        def t(a, b):
+            return a if zh else b
+
         sections = [
-            ('flow', 'How coins and money move in one trade', [('ol', [
-                ('Posting: the coins go into escrow', 'When a sell order is posted, the coins for sale move from the poster\'s own wallet into the escrow contract (for a buy order, DAI goes in instead). They stay locked in the contract until the order fills or is refunded.'),
-                ('Filling: both sides swap in one transaction', 'The side that takes the order pays; the payment goes straight to the poster\'s wallet and the coins locked in the contract go straight to the taker\'s wallet. Payment and delivery happen in the same transaction: either both succeed or neither does.'),
-                ('Not filled: returned the way it came', 'The poster can cancel at any time and the coins come back right away. If the valid time runs out before the order fills, the remaining coins are returned automatically, with no fee.'),
+            ('flow', t('单笔交易怎样结算？', 'How does a single order settle?'), [('ol', [
+                (t('挂单', 'Post'), t('卖方挂单时将代币存入托管合约。买方挂单时存入 DAI。', 'A maker deposits tokens for a sell order or DAI for a buy order. The escrow contract holds that deposit.')),
+                (t('成交', 'Fill'), t('吃单方支付的资产转给挂单人，合约从对应的存款中扣除 1% 后交付给吃单方。两笔转账在同一笔成交交易中执行。', 'The taker pays the maker. The contract releases the corresponding share of the deposit to the taker after deducting 1%. Both transfers execute in the same fill transaction.')),
+                (t('退回余额', 'Return the remainder'), t('挂单人可撤销仍开放的订单。到期后任何人都能触发退款交易，未成交余额只退给原挂单钱包。', 'The maker can cancel an open order. After expiry anyone can trigger a refund transaction. The unfilled balance goes only to the original maker wallet.')),
             ])]),
-            ('rules', 'Rules fixed in the contract', [('ul', [
-                'No admin and no upgrades: once the contract is deployed, nobody can change the rules.',
-                'The fee is fixed at 1%, paid by the side that takes the order and deducted from the coins received. Posting, cancelling and expiry refunds are free.',
-                'An order\'s valid time is at least 10 minutes and at most 30 days.',
-                'The source code is public: ' + SOURCE + ' (this is the “Open source” link on the OTC page).',
-            ])]),
+            ('rules', t('能从源码核对什么？', 'What can I check in the source?'), [
+                ('p', t('公开的托管合约源码没有管理员改费率或升级合约的入口。源码中的成交费率为 1%，有效期为 10 分钟至 30 天。读源码本身不能确认钱包当前调用的地址或该地址部署的代码。', 'The published escrow source has no administrator function to change the fee or upgrade the contract. It sets a 1% taker fee and a duration of 10 minutes to 30 days. Reading the source alone does not verify which address your wallet calls or what code runs there.')),
+                ('link', (t('查看托管合约源码', 'Read the escrow contract source'), SOURCE)),
+            ]),
         ]
         if c['escrow']:
-            sections.append(('contracts', 'Escrow contract addresses', [
-                ('p', 'These are the escrow contracts of the AiLGNS and LGNS markets on the Anubis chain (chain ID 6714), listed for comparison only. Trade on the site\'s pages; do not send funds directly to a contract address.'),
-                ('table', [('AiLGNS', c['escrow']['AiLGNS']), ('LGNS', c['escrow']['LGNS'])]),
-                ('link', ('For the token contracts themselves, see “How to verify the LGNS and AiLGNS contracts and network”', guide_path(lang, 'contracts'))),
+            sections.append(('contracts', t('Anubis 托管合约地址', 'Anubis escrow contract addresses'), [
+                ('p', t('以下地址来自本站的 Anubis 市场配置（链 ID 6714），用于核对普通单笔交易。不要直接向这些地址转账。', 'These addresses come from the site’s Anubis market configuration (chain ID 6714) for standard single-order trades. Do not send funds directly to them.')),
+                ('table', [(name, c['escrow'][name]) for name in ('LGNS', 'AiLGNS')]),
+                ('link', (t('对照代币合约地址', 'Compare the token contract addresses'), guide_path(lang, 'contracts'))),
             ]))
         sections += [
-            ('limits', 'What the contract cannot guarantee', [('ul', [
-                'The contract has not been audited by a third party. Any project or contract may be attacked.',
-                'Prices are set by the people who post orders. If you post at the wrong price or take the wrong order, the contract fills it exactly as written, and an on-chain trade cannot be undone. Check the price and the amount yourself before you confirm.',
-                'You are only using this contract when you trade on the official addresses. Imitation pages do not use this site\'s contracts; money paid there never passes through this site and cannot be recovered by it.',
-                'fLGNS, RM and similar coins are third-party tokens. The site only provides the escrow trading tool and does not vouch for the tokens themselves.',
-                'This site will never ask for your private key or seed phrase. Anyone who messages you privately in this site\'s name asking for a private key or a transfer is a scammer.',
+            ('limits', t('签名前检查什么？', 'What should I check before signing?'), [('ul', [
+                t('核对网址、网络、代币、获授权的合约和额度。当前页面在授权不足时默认申请最大额度。批量扫单可能使用不同的合约。无法核对时拒绝签名。', 'Check the site address, chain, token, spender and allowance. If the current allowance is insufficient, the site requests the maximum by default. Batch trades may use a different spender. Reject a request you cannot verify.'),
+                t('核对成交单价、数量、网络费和扣费后的到手数量。撤单不能撤回已完成的成交。', 'Review the price, quantity, gas and amount received after fees. Cancelling an order cannot reverse completed fills.'),
+                t('本站说明该托管合约未经第三方审计。合约缺陷、假代币、仿冒页面和价格波动都可能造成损失。不要向任何人提供私钥或助记词。', 'The site states that this escrow contract has not had a third-party audit. Contract bugs, counterfeit tokens, phishing and price changes can cause losses. Never share your private key or recovery phrase.'),
             ])]),
-            ('faq', 'Common questions', [('qa', [
-                ('Can the team move the coins in my order?', 'No. The contract has no admin and cannot be upgraded. Coins locked in the contract can only go two ways: to the side that takes the order when it fills (1% of that is the fee), or back to the poster on cancellation or expiry.'),
-                ('Is this official?', 'This site is the AiLGNS OTC service site officially certified by AWAKE HELIX.'),
-                ('How can I check a trade myself?', 'Open the ledger at ailgns.dev/#/scan and enter your wallet address or a transaction hash to see every order posted, filled or refunded.'),
-                ('Who do I contact if something goes wrong?', 'Submit a ticket at ailgns.dev/#/feedback with your wallet address, the transaction hash and a screenshot.'),
+            ('faq', t('交易失败或过期怎么办？', 'What if a trade fails or expires?'), [('qa', [
+                (t('成交失败，授权也会撤销吗？', 'Does a failed fill cancel my approval?'), t('单笔成交回滚时，该笔交易内的交换不会生效，但仍可能消耗网络费。此前单独成功的授权可能仍然有效，请在钱包中核对。', 'If a fill reverts, the exchange in that transaction does not take effect. Gas may still be spent. A separate successful approval can remain active. Check your wallet permissions.')),
+                (t('到期后多久能取回？', 'When does an expired order return my funds?'), t('没有固定到账时间。查看「我的挂单」，若过期后仍显示待退回，可点「取回」，并核对链上回执。', 'There is no fixed refund time. If My orders still shows an expired order awaiting a refund, select Take back and check the transaction receipt.')),
             ])]),
         ]
         return {
-            'label': 'Trade safety',
-            'title': 'Is escrow trading on AiLGNS OTC safe? How the coins and money move',
-            'description': 'AiLGNS OTC uses a smart contract as escrow: posted coins are locked in the contract, payment and delivery happen in one transaction, and unfilled orders are refunded at expiry. This page covers the flow of funds, the rules fixed in the contract, the escrow addresses and the risks the contract cannot remove.',
-            'lead': 'Coins in a posted order are locked in a smart contract and never pass through anyone\'s hands. When a trade fills, payment and delivery happen in the same transaction: either both succeed or neither does. If an order is not filled by its expiry, the coins are returned automatically. The contract has no admin and cannot be upgraded, the 1% fee is fixed in the contract, and the source code is public. The contract has not been audited by a third party and on-chain assets are high-risk, so try a small amount first.',
-            'buttons': [('Open AiLGNS OTC', '/#/otc'), ('Open AiLGNS ledger', '/#/scan')],
+            'label': t('托管与风险', 'Escrow and risks'),
+            'title': t('AiLGNS OTC 安全吗？核对 Anubis 托管合约与授权', 'Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals'),
+            'description': t('核对 LGNS 和 AiLGNS 的托管地址，了解单笔成交、部分成交、过期取回和最大额度授权的风险。', 'Check the LGNS and AiLGNS escrow addresses, how partial fills and refunds work, and the risks of unlimited token approvals.'),
+            'lead': t('Anubis 上的 LGNS 和 AiLGNS 普通 OTC 订单通过托管合约结算。单笔成交把付款和交付放在同一笔链上交易中。托管无法保证报价合理、一定成交或资金安全。', 'Standard LGNS and AiLGNS OTC orders on Anubis use escrow. Payment and delivery happen in the same fill transaction. Escrow cannot guarantee a fair price, a fill or the safety of your funds.'),
+            'buttons': [(t('买卖与取回步骤', 'Trade and refund steps'), page_path(lang, 'trade')), (t('核对成交记录', 'Check trade records'), '/#/scan')],
             'sections': sections,
         }
     if topic == 'names':
@@ -386,7 +326,7 @@ def copy(lang, topic, c):
                 'sections': [
                     ('urls', '官方网址和备用网址', [
                         ('ul', [urls[0] + ' （主站）'] + [u + ' （备用）' for u in urls[1:]]),
-                        ('p', '本站是 AWAKE HELIX 官方认证的 AiLGNS OTC 服务站。备用网址的内容和数据与主站完全一样。'),
+                        ('p', '本站自述获 AWAKE HELIX 认证。若需确认认证状态，请向 AWAKE HELIX 独立核实。以下备用网址取自本站域名配置。'),
                     ]),
                     ('channels', '官方渠道', [('ul', channels)]),
                     ('spot', '怎么分辨仿冒', [('ol', [
@@ -419,7 +359,7 @@ def copy(lang, topic, c):
             'sections': [
                 ('urls', 'Official and backup addresses', [
                     ('ul', [urls[0] + ' (main site)'] + [u + ' (backup)' for u in urls[1:]]),
-                    ('p', 'This site is the AiLGNS OTC service site officially certified by AWAKE HELIX. The backup addresses carry exactly the same content and data as the main site.'),
+                    ('p', 'The site states that AWAKE HELIX has certified it. Verify that claim independently with AWAKE HELIX. The backup addresses come from the site’s domain configuration.'),
                 ]),
                 ('channels', 'Official channels', [('ul', channels)]),
                 ('spot', 'How to spot an imitation', [('ol', [
@@ -464,6 +404,9 @@ def render_page(lang, topic, c=None):
     switch = ''.join(f'<a lang="{LANGS[l]}" hreflang="{LANGS[l]}" href="{page_path(l, topic)}" aria-current="{str(l==lang).lower()}">{label}</a>' for l, label in [('zh', '中文'), ('en', 'English')])
     body, toc = '', ''
     for sid, heading, blocks in page['sections']:
+        if topic == 'trade' and sid == 'fees':
+            blocks = blocks + [('link', (t('核对手续费与退回规则的合约源码',
+                                           'Check fee and refund rules in the contract source'), SOURCE))]
         inner = ''
         for kind, data in blocks:
             if kind == 'p':

@@ -59,9 +59,13 @@ export async function pick(args, cfg, log) {
   const ranked = firstPass(cands, published, cfg);
   const verifyDraft = makeDraftVerifier({ cfg, siteRoot: ROOT, target, tmp });
   const results = [], qualified = [];
-  for (const c of ranked.slice(0, cfg.limits.verifyAtMost)) {
+  const buildBudget = { left: cfg.allowBuild ? (cfg.build && cfg.build.maxPerRun) || 4 : 0 };
+  let browserRuns = 0; // verifyAtMost 只限「真正进浏览器验收」的数量；只做静态检查就被拒的（要构建、没入口、没授权…）很便宜，上限另算（fetchAtMost）
+  for (const c of ranked.slice(0, cfg.limits.fetchAtMost || cfg.limits.verifyAtMost)) {
+    if (browserRuns >= cfg.limits.verifyAtMost) break;
     const work = path.join(tmp, "c-" + results.length);
-    const r = await evaluateCandidate(c, { cfg, log, work, published, siteRoot: ROOT, nowIso: now.toISOString(), date: d.date, verifyDraft });
+    const r = await evaluateCandidate(c, { cfg, log, work, published, siteRoot: ROOT, nowIso: now.toISOString(), date: d.date, verifyDraft, buildBudget });
+    if (r.ok || r.verify) browserRuns++;
     results.push({ id: c.id, fullName: c.fullName, ok: r.ok, reasons: r.reasons || [], scores: c.scores, missing: c.missing, metrics: c.metrics, velocity: c.velocity || null, sampledAt: c.sampledAt, finalScore: r.finalScore || null });
     if (r.ok) { log.info("candidate.accept", `${c.fullName} 通过全部验收，最终得分 ${r.finalScore}`); qualified.push({ ...r, work }); if (qualified.length >= 2) break; }
   }
