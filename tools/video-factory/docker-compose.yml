@@ -8,9 +8,9 @@ services:
     volumes:
       - ./data:/data
       - ./accounts.json:/app/accounts.json:ro
-    # 限制内存防止突发任务影响宿主机其他容器
-    mem_limit: 12g
-    cpus: "6.0"
+    # 适配 4C8G~8C16G 云主机，限制内存防止突发任务影响宿主机
+    mem_limit: 6g
+    cpus: "3.5"
 
   dispatcher:
     build: .
@@ -22,5 +22,5 @@ services:
     volumes:
       - ./data:/data
       - ./accounts.json:/app/accounts.json:ro
-    mem_limit: 2g
-    cpus: "1.0"
+    mem_limit: 1g
+    cpus: "0.5"

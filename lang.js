@@ -34,6 +34,24 @@
 (function () {
   "use strict";
   var KEY = "ail:lang", OKS = { zh: 1, hant: 1, en: 1, ko: 1 }, root = document.documentElement, lang = "zh";
+  /* 🌏 站长 2026-12-03：从没选过语言的新访客，按「人在哪」给默认语言——韩国给韩文，中国大陆照旧简体，开着 VPN 的大陆客户不能被当成外国人。
+     不看 IP：① 主域名走香港中转，后台看到的 IP 全是香港；② VPN 会把 IP 换成别的国家。看的是这台设备自己的设置（VPN 改不了）：
+       1. 设备语言里有中文 → 简体（人在韩国、开着 VPN 也一样；不自动给繁体）；
+       2. 设备第一语言是韩文 → 韩文；
+       3. 别的语言（多半是英文）再看设备时区：Asia/Seoul → 韩文；
+       4. 其余一律照旧：简体。
+     只在「没选过」时用，不写进存储：客户点过一次语言，以后永远按他选的。出任何错都回到简体。
+     以后加语言（比如印地语）：先有词典、进了 OKS，再在这里加对应的设备语言 / 时区。 */
+  function guess() {
+    try {
+      var ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""], i, tz = "";
+      for (i = 0; i < ls.length; i++) if (/^zh\b/i.test(String(ls[i] || ""))) return "zh";
+      if (/^ko\b/i.test(String(ls[0] || ""))) return "ko";
+      try { tz = String(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch (e1) { tz = ""; }
+      if (tz === "Asia/Seoul") return "ko";
+    } catch (e) { /* 读不到设备设置：简体 */ }
+    return "zh";
+  }
   try {
     var q = /[?&]lang=(zh|hant|en|ko)\b/.exec(location.search);
     if (q) {
@@ -42,7 +60,7 @@
       // 记住了：把网址里的 ?lang= 抹掉，复制出去的链接是干净的；记不住（存储被禁用）就留着它，这样刷新以后语言还在
       if (kept) { try { var sp0 = new URLSearchParams(location.search); sp0.delete("lang"); var r0 = sp0.toString(); history.replaceState(null, "", location.pathname + (r0 ? "?" + r0 : "") + location.hash); } catch (e5) { /* 抹不掉不要紧 */ } }
     }
-    else { var sv = localStorage.getItem(KEY); if (sv && OKS[sv]) lang = sv; }
+    else { var sv = null; try { sv = localStorage.getItem(KEY); } catch (e6) { sv = null; } if (sv && OKS[sv]) lang = sv; else { var g = guess(); if (OKS[g]) lang = g; } }
   } catch (e) { lang = "zh"; }
   window.AIL_LANG = lang;
   window.AIL_LANG_SET = function (l) {
