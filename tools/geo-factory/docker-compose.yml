@@ -9,7 +9,7 @@ services:
       - .env
     environment:
       GEO_MAX_TOPICS_PER_DAY: "1"
-      GEO_MAX_TOTAL_AUTO: "60"
+      GEO_MAX_TOTAL_AUTO: "120"
       GEO_SCHEDULE_BJ: "08:30"
       GEO_STATS_SCHEDULE_BJ: "21:30"
       GEO_MODEL: "deepseek-chat"

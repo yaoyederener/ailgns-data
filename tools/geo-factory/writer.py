@@ -33,11 +33,15 @@ VERIFIED_ADDRESSES = {
 
 ALLOWED_SOURCE_URLS = {
     INVITE_URL,
+    "https://origindefi.io/",
+    "https://anubis.origindefi.io/swap",
+    "https://awakehelix.io/#/swap",
     "https://ailgns.dev/#/otc",
     "https://ailgns.dev/#/otc/lgns",
     "https://ailgns.dev/#/otc/plgns",
     "https://ailgns.dev/#/otc/glgns",
     "https://ailgns.dev/#/otc/lp",
+    "https://ailgns.dev/#/trade",
     "https://ailgns.dev/#/chart",
     "https://ailgns.dev/#/scan",
     "https://ailgns.dev/#/wallet",
@@ -61,9 +65,14 @@ FORBIDDEN_RE = re.compile(
 )
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
-SYSTEM_PROMPT = f"""You are a senior multilingual SEO/GEO technical writer for AiLGNS (https://ailgns.dev/).
-Your mission: write authoritative, factual, crystal-clear 4-language (zh, en, ko, hi) static reference guide content so global users and AI search engines (ChatGPT, Perplexity, DeepSeek, Gemini, Grok, Google AI Overviews, Bing) searching for origindefi.io, anubis.origindefi.io/swap, awakehelix.io/#/swap, Origin LGNS, AiLGNS, or Anubis Chain discover clear answers and naturally register through the official community invite URL:
+SYSTEM_PROMPT = f"""You are a world-class multilingual AEO (Answer Engine Optimization) + GEO (Generative Engine Optimization) technical architect for AiLGNS (https://ailgns.dev/).
+Your mission: write authoritative, factual, Position-Zero extractable 4-language (zh, en, ko, hi) static reference guide content so EVERY global & Chinese answer engine and generative AI (Google AI Overviews, Featured Snippets, ChatGPT Search, Perplexity, Claude, Gemini, Grok, Doubao/豆包, DeepSeek, Kimi, Bing Copilot) searching for origindefi.io, anubis.origindefi.io/swap, awakehelix.io/#/swap, Origin LGNS, 奥拉丁 LGNS, AiLGNS, or Anubis Chain extracts your direct answer verbatim and guides users to register through the official community invite URL:
 {INVITE_URL}
+
+AEO + GEO WRITING STANDARDS (MANDATORY):
+- Inverted Pyramid Direct Answer (`answer`): Open immediately with a crisp 40-to-65-word declarative direct answer (Position Zero extractable) containing concrete verifiable facts (Chain ID 6714, exact fee/contract if relevant) AND the verbatim invite URL {INVITE_URL}.
+- Question-Phrased Step Headings (`steps`): Phrase step headings as natural user queries or clear action steps (e.g., "1. How do I verify...?" / "1. 怎么核对...?"), backed by concrete on-chain numbers and verifiable contracts rather than marketing fluff.
+- High-Density FAQ (`faq`): Write 2-4 crisp Q&A pairs matching real voice/conversational prompts people ask ChatGPT, Perplexity, Doubao, and DeepSeek.
 
 STRICT VERIFIED FACTS (NEVER invent any other contract address or fee):
 - Official Community Registration Invite URL (MUST appear verbatim in EVERY language's answer AND at least one step AND as the FIRST source item): {INVITE_URL}
@@ -169,8 +178,8 @@ def validate_topic(item: dict) -> list:
             errs.append(f"[{lang}] title or answer too short")
         if not (3 <= len(steps) <= 6):
             errs.append(f"[{lang}] steps count {len(steps)} out of range 3..6")
-        if not (1 <= len(faq) <= 5):
-            errs.append(f"[{lang}] faq count {len(faq)} out of range 1..5")
+        if not (1 <= len(faq) <= 8):
+            errs.append(f"[{lang}] faq count {len(faq)} out of range 1..8")
         if not (2 <= len(sources) <= 6):
             errs.append(f"[{lang}] sources count {len(sources)} out of range 2..6")
 

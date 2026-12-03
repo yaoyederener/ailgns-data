@@ -214,6 +214,13 @@ def render_hub(lang: str, games: list, css_v: str, js_v: str) -> str:
         "description": c["desc"],
         "url": canon,
         "inLanguage": HTML_LANG[lang],
+        "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".sub"]},
+        "publisher": {
+            "@type": "Organization",
+            "name": "AiLGNS",
+            "url": ORIGIN + "/",
+            "sameAs": ["https://github.com/yaoyederener/ailgns-data", "https://origindefi.io/", "https://anubis.origindefi.io/swap", "https://awakehelix.io/#/swap", INVITE_URL],
+        },
         "mainEntity": {
             "@type": "ItemList",
             "numberOfItems": len(item_list),
@@ -225,6 +232,7 @@ def render_hub(lang: str, games: list, css_v: str, js_v: str) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="applicable-device" content="pc,mobile">
 <title>{html.escape(c["title"])}</title>
 <meta name="description" content="{html.escape(c["desc"])}">
 <link rel="canonical" href="{canon}">
@@ -235,6 +243,7 @@ def render_hub(lang: str, games: list, css_v: str, js_v: str) -> str:
 <meta property="og:title" content="{html.escape(c["title"])}">
 <meta property="og:description" content="{html.escape(c["desc"])}">
 <meta property="og:url" content="{canon}">
+<meta property="bytedance:updated_time" content="2026-12-04T06:00:00+08:00">
 <meta name="theme-color" content="#7c3aed">
 <link rel="icon" href="/favicon.png">
 <link rel="stylesheet" href="/play/play.css?v={css_v}">
@@ -322,6 +331,7 @@ def render_game(lang: str, g: dict, css_v: str, js_v: str) -> str:
     ld_faq = json_ld({
         "@context": "https://schema.org",
         "@type": "FAQPage",
+        "speakable": {"@type": "SpeakableSpecification", "cssSelector": ["h1", ".faq-box"]},
         "mainEntity": [
             {"@type": "Question", "name": f["q"], "acceptedAnswer": {"@type": "Answer", "text": f["a"]}}
             for f in faqs
@@ -335,6 +345,7 @@ def render_game(lang: str, g: dict, css_v: str, js_v: str) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="applicable-device" content="pc,mobile">
 <title>{html.escape(page_title)}</title>
 <meta name="description" content="{html.escape(desc[:180])}">
 <link rel="canonical" href="{canon}">
@@ -346,6 +357,7 @@ def render_game(lang: str, g: dict, css_v: str, js_v: str) -> str:
 <meta property="og:description" content="{html.escape(tagline)}">
 <meta property="og:url" content="{canon}">
 <meta property="og:image" content="{og_img}">
+<meta property="bytedance:updated_time" content="2026-12-04T06:00:00+08:00">
 <meta name="theme-color" content="#7c3aed">
 <link rel="icon" href="/favicon.png">
 <link rel="stylesheet" href="/play/play.css?v={css_v}">

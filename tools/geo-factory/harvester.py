@@ -19,6 +19,7 @@ SEEDS = {
     "zh": ("zh-CN", "cn", "zh-CN", [
         "origindefi", "origin defi", "anubis origindefi", "awakehelix", "awake helix",
         "origin lgns 注册", "origin lgns 怎么买", "origin lgns 官网", "anubis swap",
+        "奥拉丁 lgns", "奥拉丁官网", "起源协议 lgns", "阿努比斯链 swap", "螺旋觉醒 awakehelix",
         "lgns 质押", "lgns 涡轮", "ailgns 价格", "ailgns 注册", "lgns 合约地址",
     ]),
     "en": ("en", "us", "en-US", [
@@ -47,7 +48,7 @@ NOISE_RE = re.compile(
 )
 BRAND_RE = re.compile(
     r"origindefi|origin\s*defi|origin\s*lgns|anubis|awake\s*helix|awakehelix|ailgns|lgns|"
-    r"오리진|아누비스|涡轮|质押|空投|跨链|swap|staking|token|coin|chain|rpc|otc|price|login|register|invite|kya hai|코인",
+    r"奥拉丁|起源协议|阿努比斯|螺旋觉醒|오리진|아누비스|涡轮|质押|空投|跨链|swap|staking|token|coin|chain|rpc|otc|price|login|register|invite|kya hai|코인",
     re.I,
 )
 
@@ -161,6 +162,79 @@ EVERGREEN_BACKLOG = [
         "angle": "Play Free Zero-Ad Browser Games in the AiLGNS Ecosystem: Cloud Saves, Sandbox Safety & Official Community Onboarding",
         "keywords": ["ailgns games", "ailgns play arcade", "anubis web3 mini games", "free html5 crypto games"],
     },
+    # === Wave-3 Future Autonomous Backlog (AEO × GEO 2.0 Continuous Expansion) ===
+    {
+        "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "OKX Wallet Complete Guide for origindefi.io, Anubis Swap (ID 6714) & AWAKE HELIX Official Registration",
+        "keywords": ["okx wallet anubis chain", "okx wallet origindefi", "okx awakehelix register", "okx 钱包 anubis"],
+    },
+    {
+        "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "TokenPocket (TP Wallet) Guide: Adding Anubis Chain 6714, Transferable DAI & Registering on AWAKE HELIX",
+        "keywords": ["tokenpocket anubis chain", "tp 钱包 anubis", "tokenpocket awakehelix", "tp wallet origindefi"],
+    },
+    {
+        "slug": "bitget-wallet-anubis-lgns-ailgns-guide",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Bitget Wallet Guide for Origin LGNS, Anubis Chain (6714) & AWAKE HELIX Community Registration",
+        "keywords": ["bitget wallet anubis", "bitget wallet lgns", "bitget awakehelix", "bitget origindefi"],
+    },
+    {
+        "slug": "metamask-anubis-chain-origindefi-setup",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "MetaMask Desktop & Mobile Setup for Anubis Chain (6714), origindefi.io & AWAKE HELIX Invite Onboarding",
+        "keywords": ["metamask anubis chain 6714", "metamask origindefi.io", "metamask awakehelix", "add anubis rpc metamask"],
+    },
+    {
+        "slug": "korea-upbit-bithumb-to-anubis-lgns-guide",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Korea Onboarding Path: Moving Assets From Local Exchanges to Web3 Wallet, Anubis DAI & AWAKE HELIX Invite",
+        "keywords": ["업비트 아누비스 체인", "빗썸 lgns 지갑", "오리진 lgns 구매 방법", "아누비스 dai 브리지"],
+    },
+    {
+        "slug": "india-beginner-anubis-lgns-awakehelix-walkthrough",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Complete India Beginner Walkthrough: Origin LGNS, AWAKE HELIX Genesis Plan, Live INR Check & Safe Registration",
+        "keywords": ["origin lgns india guide", "awake helix india registration", "lgns coin kaise kharide", "anubis chain india"],
+    },
+    {
+        "slug": "anubis-chain-gas-fee-dai-explained",
+        "target_sites": ["anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Anubis Chain (ID 6714) Gas Fees Explained: How Much Native DAI You Need for Registration, Swap & OTC",
+        "keywords": ["anubis chain gas fee", "anubis native dai gas", "anubis chain insufficient funds", "anubis gas 费用"],
+    },
+    {
+        "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+        "target_sites": ["anubis.origindefi.io/swap", "ailgns.dev"],
+        "angle": "How to Cancel an Open Order or Refund an Expired Order on AiLGNS Immutable OTC Escrow (0% Cancel Fee)",
+        "keywords": ["ailgns otc cancel order", "ailgns otc refund expired", "otc 撤单", "ailgns 订单到期退回"],
+    },
+    {
+        "slug": "awake-nft-card-otc-trading-guide",
+        "target_sites": ["awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "AWAKE NFT Card Escrow OTC Market & One-Click Floor Sweep Explained on Anubis Chain",
+        "keywords": ["awake nft card", "awake helix nft otc", "awake 卡牌买卖", "anubis nft escrow"],
+    },
+    {
+        "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Origin DeFi Bonds vs Staking vs OTC Escrow: Practical Fee, Lockup & Liquidity Comparison",
+        "keywords": ["origin defi bond vs stake", "lgns 债券 质押 区别", "origindefi staking guide", "lgns otc comparison"],
+    },
+    {
+        "slug": "revoke-suspicious-token-approvals-anubis-security",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Wallet Security Hygiene on Anubis Chain: Auditing Approvals, Spotting Fake Airdrops & Safe Signing",
+        "keywords": ["anubis revoke approval", "lgns wallet security", "取消授权 anubis", "origin lgns 防盗币"],
+    },
+    {
+        "slug": "origindefi-anubis-awakehelix-official-links-directory",
+        "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
+        "angle": "Master Verified Links Directory for origindefi.io, anubis.origindefi.io/swap, awakehelix.io & ailgns.dev Mirrors",
+        "keywords": ["origindefi official link", "awakehelix official url", "ailgns 备用网址", "anubis swap official link"],
+    },
 ]
 
 
@@ -194,6 +268,13 @@ def ddg_suggest(q: str) -> list:
     return d[1] if isinstance(d, list) and len(d) > 1 and isinstance(d[1], list) else []
 
 
+def baidu_suggest(q: str) -> list:
+    """Harvest live Mainland China Baidu autocomplete queries (key Chinese RAG signal for Doubao & DeepSeek)."""
+    u = f"https://suggestion.baidu.com/su?wd={urllib.parse.quote(q)}&action=opensearch&ie=utf-8"
+    d = _fetch_json(u, timeout=6)
+    return d[1] if isinstance(d, list) and len(d) > 1 and isinstance(d[1], list) else []
+
+
 def clean_suggestions(items: list) -> list:
     out, seen = [], set()
     for raw in items:
@@ -218,7 +299,9 @@ def harvest_live_keywords() -> dict:
         for q in qs:
             bag.extend(google_suggest(q, hl, gl))
             bag.extend(bing_suggest(q, mkt))
-            if lang == "en":
+            if lang == "zh":
+                bag.extend(baidu_suggest(q))
+            elif lang == "en":
                 bag.extend(ddg_suggest(q))
             time.sleep(0.12)
         result[lang] = clean_suggestions(bag)

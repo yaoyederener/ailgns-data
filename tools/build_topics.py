@@ -2,7 +2,11 @@
 from html import escape
 import re
 
-from build_guides import LANGS, ORIGIN, ROOT, asset, render_ecosystem_table, render_reg_box, render_reg_footer
+from build_guides import (
+    LANGS, ORIGIN, ROOT, asset,
+    render_aeo_answer_box, render_ecosystem_table, render_entity_glossary,
+    render_entity_microdata, render_geo_meta, render_reg_box, render_reg_footer,
+)
 from geo_topics import GEO_COPY, GEO_SLUGS, INVITE
 from topic_copy import COPY as BASE_COPY
 from trade_locales import TRADE
@@ -108,7 +112,7 @@ def render_topic(lang, slug):
         # Topical authority cross-linking mesh (same language sibling guides)
         siblings = [(href, lbl) for href, lbl in topic_links(lang) if href != route]
         # Prioritize core 3-site + registration pages first in related mesh
-        priority = ('register-awake-helix-lgns', 'origindefi-io-guide', 'anubis-origindefi-swap', 'awakehelix-io-swap-community', 'origin-anubis-awakehelix-ecosystem-map', 'lgns-ailgns-price-contract')
+        priority = ('aeo-direct-answers', 'register-awake-helix-lgns', 'origindefi-io-guide', 'anubis-origindefi-swap', 'awakehelix-io-swap-community', 'origin-anubis-awakehelix-ecosystem-map', 'origin-lgns-aladdin-official-guide')
         siblings.sort(key=lambda pair: (0 if any(p in pair[0] for p in priority) else 1))
         rel_items = ''.join(f'<li><a href="{href}">{escape(lbl)}</a></li>' for href, lbl in siblings[:6])
         rel_html = f'<section id="related"><h2>{labels["related"]}</h2><ul class="morelist">{rel_items}</ul></section>' if rel_items else ''
@@ -118,7 +122,8 @@ def render_topic(lang, slug):
                           for label, href in page['sources'])
         content = f'''<nav class="crumb" itemscope itemtype="https://schema.org/BreadcrumbList"><span itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem"><a itemprop="item" href="{topic_path(lang)}"><span itemprop="name">{labels['home']}</span></a><meta itemprop="position" content="1"></span></nav>
 <article class="layout" itemscope itemtype="https://schema.org/HowTo"><meta itemprop="name" content="{escape(title)}"><div class="copy prose">
-<h1>{escape(title)}</h1><p class="lead" itemprop="description">{rich(description)}</p>
+<h1>{escape(title)}</h1>
+{render_aeo_answer_box(lang, rich(description))}
 {render_reg_box(lang)}
 {actions_html}
 <section id="steps"><h2>{labels['steps']}</h2><ol>{steps}</ol></section>
@@ -131,7 +136,7 @@ def render_topic(lang, slug):
     else:
         title = labels['home']
         description = ' · '.join(name for _, name in topic_links(lang))
-        content = f'<div class="intro"><h1>{title}</h1></div>{render_reg_box(lang)}{topic_list(lang)}{render_ecosystem_table(lang)}{render_reg_footer(lang)}'
+        content = f'<div class="intro"><h1>{title}</h1></div>{render_aeo_answer_box(lang, escape(description))}{render_reg_box(lang)}{topic_list(lang)}{render_ecosystem_table(lang)}{render_entity_glossary(lang)}{render_reg_footer(lang)}'
     return f'''<!doctype html>
 <html lang="{LANGUAGES[lang]}">
 <head>
@@ -139,12 +144,14 @@ def render_topic(lang, slug):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} | AiLGNS OTC</title>
 <meta name="description" content="{escape(description)}">
+{render_geo_meta(lang, title, description, ORIGIN + route)}
 <link rel="canonical" href="{ORIGIN}{route}">
 {alternates}
 <link rel="icon" href="{asset('favicon.png')}">
 <link rel="stylesheet" href="{asset('reference/assets/style.css')}">
 </head>
-<body>
+<body itemscope itemtype="https://schema.org/WebPage">
+{render_entity_microdata(lang, ORIGIN + route)}
 <header><div class="wrap line"><a class="brand" href="/"><img src="{asset('icons/helix-mark.svg')}" width="43" height="26" alt="">AiLGNS OTC</a>
 <nav class="switch" aria-label="{labels['language']}">{switch}</nav></div></header>
 <main class="wrap">{content}</main>

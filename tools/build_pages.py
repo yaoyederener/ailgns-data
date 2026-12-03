@@ -12,7 +12,10 @@ from html import escape
 import json
 import re
 
-from build_guides import INVITE, LANGS, ORIGIN, ROOT, asset, path as guide_path, read_tokens, render_reg_box, render_reg_footer
+from build_guides import (
+    INVITE, LANGS, ORIGIN, ROOT, asset, path as guide_path, read_tokens,
+    render_aeo_answer_box, render_entity_microdata, render_geo_meta, render_reg_box, render_reg_footer,
+)
 from build_faq import RISK, faq_path, read_domains, read_faq
 
 REVIEWED = '2026-12-02'  # 下面的文字最后一次对着标准答案和合约通读的日期
@@ -451,17 +454,20 @@ def render_page(lang, topic, c=None):
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(page['title'], quote=False)} | AiLGNS OTC</title>
 <meta name="description" content="{escape(page['description'])}">
+{render_geo_meta(lang, page['title'], page['description'], ORIGIN + route)}
 <link rel="canonical" href="{ORIGIN}{route}">
 {alternates}
 <link rel="icon" href="{asset('favicon.png')}">
 <link rel="stylesheet" href="{asset('reference/assets/style.css')}">
 </head>
-<body>
+<body itemscope itemtype="https://schema.org/WebPage">
+{render_entity_microdata(lang, ORIGIN + route)}
 <header><div class="wrap line"><a class="brand" href="/"><img src="{asset('icons/helix-mark.svg')}" width="43" height="26" alt="">AiLGNS OTC</a>
 <nav class="switch" aria-label="{t('语言','Language')}">{switch}</nav></div></header>
 <main class="wrap"><nav class="crumb"><a href="{guide_path(lang, 'home')}">{home}</a> &nbsp;/&nbsp; {page['label']}</nav>
-<article><div class="layout"><div class="copy prose">
-<h1>{escape(page['title'], quote=False)}</h1><p class="lead">{rich(page['lead'])}</p>
+<article itemscope itemtype="https://schema.org/TechArticle"><meta itemprop="headline" content="{escape(page['title'], quote=False)}"><div class="layout"><div class="copy prose">
+<h1>{escape(page['title'], quote=False)}</h1>
+{render_aeo_answer_box(lang, rich(page['lead']))}
 {render_reg_box(lang)}
 <div class="actions">{buttons}</div>
 {body}<section id="risk"><h2>{risk}</h2><p>{escape(RISK[lang], quote=False)}</p></section>

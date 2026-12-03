@@ -84,6 +84,20 @@ h3+p{margin-top:8px}
 .reg-foot b{display:block;font-size:16px;color:#1e1640}
 .reg-foot span{display:block;font-size:13.5px;color:#4a436e;margin-top:3px;word-break:break-all}
 .reg-foot .reg-cta{margin-top:0;padding:10px 18px;font-size:15px}
+.aeo-answer{margin-top:18px;padding:18px 22px;border-radius:15px;background:#ffffff;border:1.5px solid #c7d2fe;box-shadow:0 6px 20px rgba(73,68,174,.07)}
+.aeo-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.aeo-badge{display:inline-block;background:#eef2ff;color:#3730a3;border:1px solid #c7d2fe;font-size:12px;font-weight:750;padding:3px 10px;border-radius:999px;letter-spacing:.02em}
+.aeo-head time{font-size:12.5px;color:var(--muted)}
+.aeo-lead{font-size:17.5px;line-height:1.72;color:var(--ink);overflow-wrap:anywhere}
+.aeo-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:14px 0 0;padding-top:14px;border-top:1px dashed var(--border)}
+.aeo-facts div{min-width:0}
+.aeo-facts dt{font-size:12px;font-weight:700;color:#56596e;text-transform:uppercase;letter-spacing:.03em}
+.aeo-facts dd{margin:3px 0 0;font-size:14px;color:var(--ink);overflow-wrap:anywhere;word-break:break-word}
+.aeo-facts dd code{font-size:12.5px}
+.aeo-glossary{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:18px}
+.aeo-term{background:#fff;border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.aeo-term dt{font-size:16px;font-weight:750;color:var(--ink)}
+.aeo-term dd{margin:6px 0 0;font-size:14.5px;color:var(--muted);line-height:1.65;overflow-wrap:anywhere}
 #ecosystem-matrix th{white-space:normal;overflow-wrap:anywhere}
 #ecosystem-matrix td:last-child,#ecosystem-matrix thead th:last-child{text-align:left}
 @media(max-width:1000px){
@@ -92,7 +106,7 @@ h3+p{margin-top:8px}
   .number{left:20px;top:12px}
 }
 @media(max-width:800px){
-  .cards{grid-template-columns:1fr;gap:18px}
+  .cards,.aeo-facts,.aeo-glossary{grid-template-columns:1fr;gap:14px}
   h2{font-size:22px}
   .intro{margin:32px 0 22px}
   .intro p,.lead{font-size:17px}

@@ -1,6 +1,56 @@
-# AiLGNS (ailgns.dev) — Open AI & Search Discovery Policy
-# Explicitly welcomes major AI search crawlers, LLM agents, and search engines.
+# AiLGNS (ailgns.dev) — Open Global & Chinese AI Search Discovery Policy
+# Explicitly welcomes all major global & Chinese AI search crawlers (ChatGPT, Perplexity, Claude, Gemini, Doubao/ByteDance, DeepSeek, Baidu, Bing, Sogou, Quark).
 
+# === Chinese AI & Search Engines (豆包 / DeepSeek / 百度 / 搜狗 / 夸克 / Kimi / 360) ===
+User-agent: Bytespider
+Allow: /
+Disallow: /admin/
+
+User-agent: ByteDance
+Allow: /
+Disallow: /admin/
+
+User-agent: DeepSeekBot
+Allow: /
+Disallow: /admin/
+
+User-agent: Baiduspider
+Allow: /
+Disallow: /admin/
+
+User-agent: Baiduspider-render
+Allow: /
+Disallow: /admin/
+
+User-agent: Sogou web spider
+Allow: /
+Disallow: /admin/
+
+User-agent: Sogou inst spider
+Allow: /
+Disallow: /admin/
+
+User-agent: YisouSpider
+Allow: /
+Disallow: /admin/
+
+User-agent: 360Spider
+Allow: /
+Disallow: /admin/
+
+User-agent: HaosouSpider
+Allow: /
+Disallow: /admin/
+
+User-agent: Kimi-Bot
+Allow: /
+Disallow: /admin/
+
+User-agent: MoonshotBot
+Allow: /
+Disallow: /admin/
+
+# === Global AI & Search Engines ===
 User-agent: GPTBot
 Allow: /
 Disallow: /admin/
@@ -61,10 +111,13 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 
-# Machine-readable AI Knowledge Feeds:
+# Machine-readable AEO & GEO Knowledge Feeds:
 # https://ailgns.dev/llms.txt
+# https://ailgns.dev/llms-zh.txt
 # https://ailgns.dev/llms-full.txt
 # https://ailgns.dev/ai-index.json
+# https://ailgns.dev/aeo-answers.json
+# https://ailgns.dev/schema-graph.jsonld
 
 Sitemap: https://ailgns.dev/sitemap.xml
 Sitemap: https://ailgns.dev/play/sitemap.xml

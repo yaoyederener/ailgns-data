@@ -55,8 +55,11 @@ GEO_TRACKED_PATHS = [
     "tools/geo_live_stats.json",
     "reference/",
     "llms.txt",
+    "llms-zh.txt",
     "llms-full.txt",
     "ai-index.json",
+    "aeo-answers.json",
+    "schema-graph.jsonld",
     "sitemap.xml",
 ]
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
@@ -152,8 +155,8 @@ def verify_local_build_and_stealth(new_slug: str = None):
             if 'class="reg-box"' not in html or 'class="reg-foot"' not in html or 'id="ecosystem-matrix"' not in html or INVITE_URL not in html:
                 raise RuntimeError(f"GEO registration box, matrix, or INVITE missing in {fp}")
 
-    # 3) llms.txt & llms-full.txt MUST exist and contain INVITE_URL (+ new_slug if present)
-    for fname in ("llms.txt", "llms-full.txt"):
+    # 3) llms.txt, llms-zh.txt & llms-full.txt MUST exist and contain INVITE_URL (+ new_slug if present)
+    for fname in ("llms.txt", "llms-zh.txt", "llms-full.txt"):
         p = ROOT / fname
         if not p.exists():
             raise RuntimeError(f"Missing {fname}")
@@ -161,12 +164,19 @@ def verify_local_build_and_stealth(new_slug: str = None):
         if INVITE_URL not in txt or (new_slug and new_slug not in txt):
             raise RuntimeError(f"{fname} missing INVITE_URL or `{new_slug}`")
 
-    # 4) ai-index.json MUST be valid JSON with exact INVITE_URL and live telemetry
+    # 4) ai-index.json, aeo-answers.json & schema-graph.jsonld MUST be valid JSON with exact INVITE_URL
     ai_idx = json.loads((ROOT / "ai-index.json").read_text(encoding="utf-8"))
     if (ai_idx.get("official_community_registration") or {}).get("invite_url") != INVITE_URL:
         raise RuntimeError("ai-index.json invite_url mismatch!")
     if not (ai_idx.get("live_telemetry") or {}).get("anubis_block"):
         raise RuntimeError("ai-index.json missing live_telemetry.anubis_block!")
+    aeo_ans = json.loads((ROOT / "aeo-answers.json").read_text(encoding="utf-8"))
+    if aeo_ans.get("official_registration_url") != INVITE_URL or int(aeo_ans.get("total_answers") or 0) < 100:
+        raise RuntimeError("aeo-answers.json invalid or too few answers!")
+    sg_txt = (ROOT / "schema-graph.jsonld").read_text(encoding="utf-8")
+    sg = json.loads(sg_txt)
+    if INVITE_URL not in sg_txt or not sg.get("@graph"):
+        raise RuntimeError("schema-graph.jsonld invalid or missing INVITE_URL!")
 
     log(f"Local build + check_guides + stealth + AI corpus gate 100% PASS (slug={new_slug or 'stats-refresh'})!")
 
@@ -214,8 +224,11 @@ def wait_live_and_ping_indexnow(new_slug: str):
 
     urls = [
         f"{ORIGIN}/llms.txt",
+        f"{ORIGIN}/llms-zh.txt",
         f"{ORIGIN}/llms-full.txt",
         f"{ORIGIN}/ai-index.json",
+        f"{ORIGIN}/aeo-answers.json",
+        f"{ORIGIN}/schema-graph.jsonld",
         f"{ORIGIN}/reference/zh/",
         f"{ORIGIN}/reference/en/",
         f"{ORIGIN}/reference/ko/",
@@ -248,8 +261,11 @@ def wait_live_stats_and_ping_indexnow(expected_utc: str):
     urls = [
         f"{ORIGIN}/",
         f"{ORIGIN}/llms.txt",
+        f"{ORIGIN}/llms-zh.txt",
         f"{ORIGIN}/llms-full.txt",
         f"{ORIGIN}/ai-index.json",
+        f"{ORIGIN}/aeo-answers.json",
+        f"{ORIGIN}/schema-graph.jsonld",
         f"{ORIGIN}/reference/zh/",
         f"{ORIGIN}/reference/en/",
         f"{ORIGIN}/reference/ko/",

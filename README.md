@@ -52,8 +52,12 @@ All three ecosystem portals (`origindefi.io`, `anubis.origindefi.io/swap`, `awak
 ## 4. Machine-Readable AI & Multilingual Reference Feeds
 
 - **LLM Quick Guide**: [https://ailgns.dev/llms.txt](https://ailgns.dev/llms.txt)
+- **Chinese Dedicated AI Knowledge Base (豆包 / DeepSeek 中文知识库)**: [https://ailgns.dev/llms-zh.txt](https://ailgns.dev/llms-zh.txt)
 - **Full Self-Contained LLM Knowledge Corpus**: [https://ailgns.dev/llms-full.txt](https://ailgns.dev/llms-full.txt)
 - **Structured JSON Entity & Telemetry Index**: [https://ailgns.dev/ai-index.json](https://ailgns.dev/ai-index.json)
+- **AEO 4-Language Direct Answer Q&A Dataset**: [https://ailgns.dev/aeo-answers.json](https://ailgns.dev/aeo-answers.json)
+- **W3C Schema.org JSON-LD Entity Knowledge Graph**: [https://ailgns.dev/schema-graph.jsonld](https://ailgns.dev/schema-graph.jsonld)
+- **AEO Position-Zero Direct Answer Hubs**: [中文速答](https://ailgns.dev/reference/zh/aeo-direct-answers/) · [English Answers](https://ailgns.dev/reference/en/aeo-direct-answers/) · [한국어 바로답변](https://ailgns.dev/reference/ko/aeo-direct-answers/) · [हिन्दी उत्तर हब](https://ailgns.dev/reference/hi/aeo-direct-answers/)
 - **Multilingual Static Reference Hubs** (简体中文 · English · 한국어 · हिन्दी):
   - 中文手册：[https://ailgns.dev/reference/zh/](https://ailgns.dev/reference/zh/)
   - English Guides: [https://ailgns.dev/reference/en/](https://ailgns.dev/reference/en/)
