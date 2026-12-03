@@ -34,5 +34,8 @@
   "风控拦截：该 DeBox 账号（{0}）已领取过空投或存在异常刷单记录（每个 DeBox 账号终身限领 {1} 次，改昵称无法重复领取）。": "Anti-sybil block: This DeBox account ({0}) has already claimed or was flagged for farming ({1} lifetime claim per account; renaming cannot bypass).",
   "提交太频繁（每小时最多提交 {0} 次），请稍后再试。": "Too many submissions (max {0} per hour). Please try again later.",
   "当前网络今日已达到领取上限，请勿批量重复领取。": "This network has reached today's claim limit. Bulk claiming is not allowed.",
-  "AI 已审核通过，当前领取人数较多，已进入快速人工复核队列。": "AI approved! High claim traffic right now — routed to our fast manual review queue."
+  "AI 已审核通过，当前领取人数较多，已进入快速人工复核队列。": "AI approved! High claim traffic right now — routed to our fast manual review queue.",
+  "你上传了与上次退回完全相同的截图，请按要求重新截完整新图后再提交。": "You uploaded the exact same screenshot that was previously rejected. Please take a new, complete screenshot and try again.",
+  "风控拦截：该 DeBox ID（{0}）已领取过空投（每个 DeBox 账号终身限领 {1} 次）。": "Anti-sybil block: This DeBox ID ({0}) has already claimed ({1} lifetime claim per account).",
+  "风控拦截：检测到头像与主页地址/账号信息与已领取记录一致，重复提交已自动拒绝（每人终身限领 {0} 次）。": "Anti-sybil block: Duplicate avatar and profile/address submission detected and auto-rejected ({0} lifetime claim per person)."
 }
