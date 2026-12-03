@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Quantum Mines 50× — AiLGNS Arcade</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#071226;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans KR","Noto Sans Devanagari",system-ui,sans-serif}
+.app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;padding:7px 9px 9px;gap:6px;background:linear-gradient(180deg,rgba(6,16,38,.55),rgba(5,10,26,.88)),url(bg.jpg) center/cover no-repeat}
+.hud{display:grid;grid-template-columns:1.25fr 1fr 1fr;align-items:center;gap:6px;padding:7px 11px;border-radius:15px;background:rgba(10,20,46,.8);backdrop-filter:blur(10px);border:1px solid rgba(56,189,248,.28)}
+.stat{display:flex;flex-direction:column;line-height:1.12}
+.stat small{font-size:10px;color:#93c5fd;font-weight:700}
+.stat b{font-size:17px;font-weight:900;font-variant-numeric:tabular-nums}
+.stat.vault b{color:#fde047}
+.stat.mult b{color:#34d399}
+.stat.strk b{color:#fb923c}
+.risk-row{display:flex;align-items:center;gap:6px}
+.rpill{flex:1;min-height:32px;border-radius:10px;border:1px solid rgba(147,197,253,.28);background:rgba(15,23,42,.74);color:#cbd5e1;font-size:11.5px;font-weight:800;cursor:pointer}
+.rpill.on{background:linear-gradient(135deg,#0284c7,#2563eb);color:#fff;border-color:#38bdf8;box-shadow:0 4px 12px rgba(37,99,235,.35)}
+.cv-wrap{position:relative;flex:1;min-height:0;border-radius:16px;overflow:hidden;border:1px solid rgba(56,189,248,.24)}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.cash-btn{min-height:46px;border-radius:14px;border:0;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 8px 20px rgba(16,185,129,.38);letter-spacing:.2px}
+.cash-btn:active{transform:scale(.97)}
+.cash-btn:disabled{background:rgba(30,41,59,.78);color:#94a3b8;box-shadow:none;cursor:not-allowed}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:4px 4px;border-radius:14px;border:1px solid rgba(250,204,21,.36);background:linear-gradient(180deg,rgba(30,58,138,.78),rgba(15,23,42,.92));color:#fff;cursor:pointer;font-weight:800;font-size:11.5px}
+.ibtn small{font-size:10.5px;color:#fde047;font-weight:900}
+.ibtn:active{transform:scale(.95)}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;background:rgba(8,14,32,.9);backdrop-filter:blur(10px);border-radius:16px;text-align:center;z-index:8}
+.ov[hidden]{display:none}
+.ov .badge{padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#ef4444,#b91c1c);font-size:12px;font-weight:900}
+.ov h2{margin:0;font-size:22px}
+.ov .big{font-size:38px;font-weight:900;color:#fde047}
+.ov .sub{font-size:13px;color:#cbd5e1;line-height:1.45;max-width:280px}
+.ov .acts{display:flex;flex-direction:column;gap:8px;width:100%;max-width:275px}
+.ov .btn{min-height:46px;border-radius:14px;border:0;font-size:14.5px;font-weight:900;cursor:pointer;padding:8px 14px}
+.ov .btn-rev{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;box-shadow:0 8px 22px rgba(239,68,68,.42)}
+.ov .btn-new{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.22)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="stat vault"><small id="l-vault">永久金库总分</small><b id="v-vault">0</b></div>
+    <div class="stat mult"><small id="l-mult">本局实时倍率</small><b id="v-mult">1.00×</b></div>
+    <div class="stat strk"><small id="l-strk">连胜 / 最高倍</small><b id="v-strk">0 · 1.0×</b></div>
+  </div>
+  <div class="risk-row" id="risk-row">
+    <button type="button" class="rpill" data-m="3" id="r-3">💎 3雷 · 稳健</button>
+    <button type="button" class="rpill on" data-m="5" id="r-5">⚡ 5雷 · 高倍</button>
+    <button type="button" class="rpill" data-m="8" id="r-8">🔥 8雷 · 50×狂暴</button>
+  </div>
+  <div class="cv-wrap">
+    <canvas id="cv"></canvas>
+    <div class="ov" id="ov" hidden>
+      <span class="badge" id="ov-badge">💥 触发量子雷！</span>
+      <h2 id="ov-t">差点抱走高倍战果！</h2>
+      <div class="big" id="ov-mult">6.80×</div>
+      <div class="sub" id="ov-sub">激活量子免爆护盾，立即抹除这颗雷并保住全部倍率继续冲 50×！</div>
+      <div class="acts">
+        <button type="button" class="btn btn-rev" id="btn-rev">🛡️ 免爆护盾保住战果 (40 🪙)</button>
+        <button type="button" class="btn btn-new" id="btn-again">开启新一局</button>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="cash-btn" id="btn-cash" disabled>💎 点击上方格子寻宝（连翻倍率飙升）</button>
+  <div class="items">
+    <button type="button" class="ibtn" id="it-scan"><span id="t-scan">📡 透视 2 钻石</span><small>15 🪙</small></button>
+    <button type="button" class="ibtn" id="it-x2"><span id="t-x2">⚡ 本局倍率 ×2</span><small>25 🪙</small></button>
+    <button type="button" class="ibtn" id="it-shld"><span id="t-shld">🛡️ 预装免爆盾</span><small>40 🪙</small></button>
+  </div>
+</div>
+<script src="/play/arcade-sdk.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

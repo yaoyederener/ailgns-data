@@ -8,10 +8,11 @@ services:
     env_file:
       - .env
     environment:
-      GF_MAX_GAMES_PER_DAY: "4"
-      GF_BATCH_SIZE: "2"
+      GF_MAX_GAMES_PER_DAY: "2"
+      GF_BATCH_SIZE: "1"
       GF_SCHEDULE_BJ: "10:00,20:00"
       GF_MODEL: "deepseek-chat"
+      GF_PLANNER_MODEL: "deepseek-reasoner"
       GF_API_BASE: "https://api.deepseek.com"
       GF_STATE_DIR: "/data/game-factory"
       GIT_SSH_COMMAND: "ssh -i /root/.ssh/deploy_key -o StrictHostKeyChecking=accept-new"

@@ -28,8 +28,8 @@ HUB_COPY = {
         "title": "AiLGNS 爆款小游戏厅 · X 实时热榜 & 全球高分 H5 爽游免费玩（AI 每日上新）",
         "desc": "双引擎 AI 游戏工作室：每日自动追踪 X 实时热榜与全球高分开源大作，每天上新 3～5 款真正好玩的肉鸽割草、扑克肉鸽、动作弹幕与经典神作。免下载零广告，支持 Anubis 链 DAI / AiLGNS / LGNS。",
         "h1": "🎮 AiLGNS 爆款小游戏厅",
-        "sub": "紧跟 X 实时热榜 + 精选全球高分 MIT 开源名作，AI 每日全自动上新 3～5 款真爽游。零广告免下载秒开，连钱包送 50 乐园币，支持 DAI / AiLGNS / LGNS 全站通用。",
-        "badges": ["🔥 紧跟 X 实时热榜", "🏆 高分开源 + 肉鸽爽游", "🎁 连钱包送 50 体验币", "💎 支持 DAI / AiLGNS / LGNS"],
+        "sub": "S 级商业画质 + 钱包永久云存档 + 高爽感成瘾玩法，AI 工作室每日精造 1～2 款真爆款。零广告免下载秒开，连钱包送 50 乐园币，支持 DAI / AiLGNS / LGNS 全站通用。",
+        "badges": ["👑 S 级商业画质", "💾 钱包永久云存档", "🎁 连钱包送 50 体验币", "💎 支持 DAI / AiLGNS / LGNS"],
         "cats": [("all", "全部游戏"), ("x-trend", "🔥 X 热榜"), ("arcade", "⚔️ 动作肉鸽"), ("strategy", "🃏 卡牌策略"), ("classic", "🏆 开源经典"), ("puzzle", "🧩 消除益智"), ("merge", "🪐 物理合成")],
         "playNow": "立即开玩 →",
         "empty": "游戏正在上线中，请稍候刷新。",
@@ -43,6 +43,7 @@ HUB_COPY = {
         "mute": "🔊 静音",
         "share": "🔗 分享",
         "newTag": "NEW",
+        "sTag": "👑 S级精品",
         "xTag": "🔥 X 热榜",
         "ossTag": "🏆 MIT 开源"
     },
@@ -175,7 +176,9 @@ def render_hub(lang: str, games: list, css_v: str, js_v: str) -> str:
         cat = g.get("category", "arcade")
         cat_label = dict(c["cats"]).get(cat, cat)
         src_eng = g.get("sourceEngine", "")
-        if src_eng == "x-trend" or cat == "x-trend":
+        if src_eng == "s-tier":
+            top_badge = f'<span class="gcard-new is-s">{html.escape(c.get("sTag", "👑 S-TIER"))}</span>'
+        elif src_eng == "x-trend" or cat == "x-trend":
             top_badge = f'<span class="gcard-new is-x">{html.escape(c["xTag"])}</span>'
         elif src_eng == "oss":
             top_badge = f'<span class="gcard-new is-oss">{html.escape(c["ossTag"])}</span>'

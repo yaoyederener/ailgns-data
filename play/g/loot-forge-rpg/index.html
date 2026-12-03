@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Mythic Chest Forge RPG — AiLGNS Arcade</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#120826;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans KR","Noto Sans Devanagari",system-ui,sans-serif}
+.app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;padding:7px 9px 9px;gap:6px;background:linear-gradient(180deg,rgba(14,7,32,.48),rgba(10,6,24,.84)),url(bg.jpg) center/cover no-repeat}
+.hud{display:grid;grid-template-columns:1.25fr 1fr 1fr auto;align-items:center;gap:6px;padding:7px 10px;border-radius:15px;background:rgba(16,9,38,.78);backdrop-filter:blur(10px);border:1px solid rgba(250,204,21,.28)}
+.stat{display:flex;flex-direction:column;line-height:1.12}
+.stat small{font-size:10px;color:#d8b4fe;font-weight:700}
+.stat b{font-size:16.5px;font-weight:900;font-variant-numeric:tabular-nums}
+.stat.pw b{color:#fde047}
+.stat.ch b{color:#38bdf8}
+.stat.bx b{color:#fb923c}
+.auto-btn{padding:6px 9px;border-radius:10px;border:1px solid rgba(250,204,21,.35);background:rgba(255,255,255,.1);color:#fde047;font-size:11.5px;font-weight:900;cursor:pointer}
+.auto-btn.on{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border-color:#fde047}
+.cv-wrap{position:relative;flex:1;min-height:175px;border-radius:16px;overflow:hidden;border:1px solid rgba(250,204,21,.22)}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.slot{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 2px;border-radius:11px;background:rgba(15,10,34,.82);border:1.5px solid rgba(148,163,184,.35);font-size:10px;line-height:1.15}
+.slot .ic{font-size:18px}
+.slot b{font-size:10px;color:#e2e8f0;margin-top:2px}
+.slot.r1{border-color:#94a3b8}
+.slot.r2{border-color:#4ade80;box-shadow:inset 0 0 10px rgba(74,222,128,.2)}
+.slot.r3{border-color:#38bdf8;box-shadow:inset 0 0 12px rgba(56,189,248,.25)}
+.slot.r4{border-color:#c084fc;box-shadow:inset 0 0 14px rgba(192,132,252,.32)}
+.slot.r5{border-color:#facc15;box-shadow:0 0 10px rgba(250,204,21,.35),inset 0 0 14px rgba(250,204,21,.28)}
+.slot.r6{border-color:#ef4444;box-shadow:0 0 14px rgba(239,68,68,.5),inset 0 0 16px rgba(239,68,68,.35)}
+.loot-bar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:rgba(15,10,36,.88);border:1.5px solid rgba(250,204,21,.34);min-height:66px}
+.loot-ic{width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(255,255,255,.08);border:2px solid #94a3b8;flex:0 0 auto}
+.loot-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.loot-meta b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.loot-meta span{font-size:11px;color:#cbd5e1}
+.loot-meta .delta{font-weight:900}
+.loot-meta .delta.up{color:#4ade80}
+.loot-meta .delta.dn{color:#f87171}
+.loot-acts{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+.lbtn{padding:5px 11px;border-radius:9px;border:0;font-size:11.5px;font-weight:900;cursor:pointer;color:#fff}
+.lbtn:active{transform:scale(.95)}
+.lbtn.eq{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.lbtn.sl{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.22)}
+.lbtn.open{background:linear-gradient(135deg,#f59e0b,#ef4444);padding:11px 16px;font-size:13.5px;border-radius:12px;box-shadow:0 6px 18px rgba(245,158,11,.4)}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:4px 4px;border-radius:14px;border:1px solid rgba(250,204,21,.38);background:linear-gradient(180deg,rgba(124,58,237,.44),rgba(59,7,100,.72));color:#fff;cursor:pointer;font-weight:800;font-size:11.5px}
+.ibtn small{font-size:10.5px;color:#fde047;font-weight:900}
+.ibtn:active{transform:scale(.95)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="stat pw"><small id="l-pw">永久总战力</small><b id="v-pw">120</b></div>
+    <div class="stat ch"><small id="l-ch">当前章节</small><b id="v-ch">Ch.1</b></div>
+    <div class="stat bx"><small id="l-bx">宝箱 / 阶位</small><b id="v-bx">25 · T1</b></div>
+    <button type="button" class="auto-btn" id="btn-auto">🤖 自动开</button>
+  </div>
+  <div class="cv-wrap">
+    <canvas id="cv"></canvas>
+  </div>
+  <div class="slots" id="slots"></div>
+  <div class="loot-bar" id="loot-bar"></div>
+  <div class="items">
+    <button type="button" class="ibtn" id="it-pack"><span id="t-pack">📦 +35 神装箱</span><small>15 🪙</small></button>
+    <button type="button" class="ibtn" id="it-myth"><span id="t-myth">👑 必出金/红装</span><small>25 🪙</small></button>
+    <button type="button" class="ibtn" id="it-awak"><span id="t-awak">🔥 永久觉醒+45%</span><small>40 🪙</small></button>
+  </div>
+</div>
+<script src="/play/arcade-sdk.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

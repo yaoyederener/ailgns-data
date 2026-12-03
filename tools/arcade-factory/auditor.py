@@ -265,9 +265,9 @@ def browser_audit(slug: str, capture_cover: bool = False):
                 if shot1 == shot2:
                     errs.append(f"[{tag}] 交互后游戏画面未变化（可能卡死或未响应输入）")
 
-                # 3. 截高清 16:10 封面图（截取舞台中下主玩法区，确保大厅卡片直接呈现核心画面）
-                if capture_cover and tag == "desktop":
-                    cov_path = PLAY / "g" / slug / "cover.png"
+                # 3. 若尚无 Fal.ai 商业封面图，则截高清 16:10 封面图兜底（绝不覆盖已有商业 3D 封面）
+                cov_path = PLAY / "g" / slug / "cover.png"
+                if capture_cover and tag == "desktop" and not cov_path.exists():
                     sbox = page.locator("#stage").first.bounding_box()
                     if sbox and sbox["width"] > 200 and sbox["height"] > 200:
                         th = min(sbox["height"], sbox["width"] * 10 / 16)

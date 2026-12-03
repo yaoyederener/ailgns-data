@@ -1,7 +1,7 @@
 // 🎮 全站 AI 小游戏乐园币与三币（DAI / AiLGNS / LGNS）充值接口
 // GET  /api/arcade?u=<addr>&g=<slug>   → 查余额、充值套餐、实时币价、游戏全球榜与统计
 // POST /api/arcade { act: "login" | "quote" | "recharge" | "buy" | "score", ... }
-import { getState, loginUser, quotePack, verifyRecharge, buyItem, submitScore } from "../../lib/arcade-coin.js";
+import { getState, loginUser, quotePack, verifyRecharge, buyItem, submitScore, saveProgress } from "../../lib/arcade-coin.js";
 
 const NO_STORE = { headers: { "cache-control": "no-store" } };
 
@@ -30,6 +30,7 @@ export async function onRequestPost(ctx) {
     if (act === "recharge") return Response.json(await verifyRecharge(kv, ctx.env, b.tx), NO_STORE);
     if (act === "buy") return Response.json(await buyItem(kv, b), NO_STORE);
     if (act === "score") return Response.json(await submitScore(kv, b), NO_STORE);
+    if (act === "save") return Response.json(await saveProgress(kv, b), NO_STORE);
     return Response.json({ error: "不支持的操作" }, { status: 400, ...NO_STORE });
   } catch (e) {
     return Response.json({ error: String((e && e.message) || e) }, { status: 400, ...NO_STORE });

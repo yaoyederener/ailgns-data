@@ -3,6 +3,351 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "loot-forge-rpg",
+      "date": "2026-12-04",
+      "status": "active",
+      "category": "arcade",
+      "wide": false,
+      "sourceEngine": "s-tier",
+      "sourceTrend": "Top-Grossing Permanent Chest-Loot Progression RPG (寻道大千 / 咸鱼之王 permanent gear + Boss chapters + wallet cloud save)",
+      "title": {
+        "zh": "星际开箱爆神装 · 无限战力榜",
+        "en": "Mythic Chest Forge · Permanent Power RPG",
+        "ko": "미식 상자 대장간 · 영구 전투력 RPG",
+        "hi": "मिथिक चेस्ट फोर्ज · स्थायी पावर RPG"
+      },
+      "tagline": {
+        "zh": "疯狂开箱狂爆金色传说与神话红装！连钱包永久保存战力与神格觉醒，碾压百层巨型 Boss 霸全服榜",
+        "en": "Smash mythic chests for Gold & Red Supreme gear! Permanent wallet cloud save keeps your Power, Awakening wings & Boss chapters forever.",
+        "ko": "전설·레드 신화 장비 무한 파밍! 지갑 클라우드 영구 저장으로 전투력과 영구 각성을 보존하며 보스 챕터를 돌파하세요.",
+        "hi": "गोल्ड और रेड सुप्रीम हथियारों के लिए चेस्ट खोलें! वॉलेट क्लाउड सेव आपकी शक्ति और अवेकनिंग को हमेशा सुरक्षित रखता है।"
+      },
+      "desc": {
+        "zh": "《星际开箱爆神装》是专为高爽感长期养成打造的 S 级 RPG：一边自动激战百层章节 Boss，一边狂点宝箱爆出 6 大部位神装（白→绿→蓝→紫→金→红神话装），分解升箱阶、永久保存至钱包云存档！支持用 DAI / AiLGNS / LGNS 补给 35 宝箱、开启必出金/红装神话箱与永久 +45% 战力神格觉醒。",
+        "en": "Mythic Chest Forge combines non-stop Boss combat with hyper-addictive chest-looting RPG progression. Roll 6 gear slots up to Red Supreme rarity, salvage to upgrade your Chest Tier, and permanently save your Power & Awakening levels to your wallet cloud save.",
+        "ko": "미식 상자 대장간은 자동 보스 전투와 끝없는 장비 파밍의 쾌감을 결합한 S급 RPG입니다. 6개 장비 슬롯을 레드 신화 등급까지 업그레이드하고 지갑에 영구 저장하세요.",
+        "hi": "मिथिक चेस्ट फोर्ज नॉन-स्टॉप बॉस बैटल और चेस्ट लूट RPG का शानदार संगम है। 6 गियर स्लॉट को रेड सुप्रीम तक अपग्रेड करें और वॉलेट में हमेशा के लिए सेव करें।"
+      },
+      "howTo": {
+        "zh": [
+          "点击画面下方金色大宝箱（或开启右上角「🤖 自动开」）疯狂爆出 6 大部位装备，对比战力增幅一键装备或熔炼升级宝箱阶位。",
+          "上方英雄自动斩杀章节 Boss 掉落海量免费宝箱，点击战场上方还能触发额外强力斩击暴击！",
+          "所有红装、章节、战力与「🔥 永久神格觉醒 (+45% 战力与黄金羽翼)」均自动永久保存在你的钱包云存档中，下次回来继续变强霸榜！"
+        ],
+        "en": [
+          "Tap the glowing Mythic Chest (or toggle Auto-Open) to forge gear across 6 slots — Equip power upgrades or Salvage to boost your Chest Tier!",
+          "Your Paladin auto-battles escalating Chapter Bosses for free bonus chests; tap the arena for extra critical slashes!",
+          "Every Red Supreme item, Boss chapter, and Permanent Awakening (+45% Power & Golden Wings) saves permanently to your wallet cloud save."
+        ],
+        "ko": [
+          "황금 상자를 탭(또는 자동 열기)해 6개 부위 신화 장비를 획득하고, 전투력 상승 시 장착하거나 분해해 상자 등급을 올리세요.",
+          "상단 영웅이 보스 챕터를 자동 격파하며 무료 상자를 획득합니다.",
+          "획득한 레드 신화 장비와 영구 각성(+45% 전투력)은 지갑 클라우드에 영구 저장됩니다."
+        ],
+        "hi": [
+          "सुनहरे चेस्ट पर टैप करें (या ऑटो-ओपन चालू करें) और 6 स्लॉट में शक्तिशाली हथियार पाएं — बेहतर होने पर पहनें या चेस्ट टियर बढ़ाने के लिए पिघलाएं।",
+          "आपका हीरो हर अध्याय के बॉस को हराकर मुफ्त चेस्ट जीतता है।",
+          "आपके सभी रेड सुप्रीम हथियार और स्थायी अवेकनिंग (+45% शक्ति) वॉलेट क्लाउड में हमेशा सेव रहते हैं।"
+        ]
+      },
+      "items": [
+        {
+          "id": "chest_pack_35",
+          "cost": 15,
+          "name": {
+            "zh": "📦 +35 个神装宝箱",
+            "en": "📦 +35 Mythic Chests",
+            "ko": "📦 +35 신화 상자",
+            "hi": "📦 +35 मिथिक चेस्ट"
+          }
+        },
+        {
+          "id": "guaranteed_mythic",
+          "cost": 25,
+          "name": {
+            "zh": "👑 必出金/红装神话箱",
+            "en": "👑 Guaranteed Gold/Red Supreme",
+            "ko": "👑 전설/레드 신화 확정",
+            "hi": "👑 गोल्ड/रेड सुप्रीम गारंटी"
+          }
+        },
+        {
+          "id": "perm_awaken",
+          "cost": 40,
+          "name": {
+            "zh": "🔥 永久神格觉醒(+45%战力)",
+            "en": "🔥 Permanent Awakening (+45% PWR)",
+            "ko": "🔥 영구 각성 (+45% 전투력)",
+            "hi": "🔥 स्थायी अवेकनिंग (+45%)"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "我开出来的红装和买的「永久觉醒」下次进来还在吗？",
+            "a": "全部永久保留！本游戏接入了钱包云存档系统，连钱包后你的全部 6 件神装、宝箱阶位、章节与永久神格觉醒都会安全保存在云端，换设备也不丢。"
+          },
+          {
+            "q": "怎么用 DAI / AiLGNS / LGNS 变强冲全服战力榜？",
+            "a": "连钱包首次免费送 50 乐园币体验金，也可用 Anubis 链 DAI / AiLGNS / LGNS 充值（首充双倍）开启必出金/红装神话箱或叠加永久觉醒。"
+          }
+        ],
+        "en": [
+          {
+            "q": "Are my Red Supreme gear and Permanent Awakening saved forever?",
+            "a": "Yes! Your gear, Chest Tier, Boss Chapter, and stackable Permanent Awakening levels sync automatically to your wallet cloud save."
+          },
+          {
+            "q": "How do I top up Arcade Coins with DAI / AiLGNS / LGNS?",
+            "a": "Connect an Anubis wallet for 50 free welcome coins, or top up anytime (2× first bonus) for mythic chests and permanent awakenings."
+          }
+        ],
+        "ko": [
+          {
+            "q": "획득한 장비와 영구 각성은 저장되나요?",
+            "a": "네, 지갑 클라우드 저장을 통해 모든 신화 장비, 챕터, 영구 각성이 영구 보관됩니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "क्या मेरे हथियार और स्थायी अवेकनिंग सेव रहते हैं?",
+            "a": "जी हां! आपका पूरा गियर, अध्याय और स्थायी अवेकनिंग वॉलेट क्लाउड में सुरक्षित रहता है।"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "quantum-mines-50x",
+      "date": "2026-12-04",
+      "status": "active",
+      "category": "strategy",
+      "wide": false,
+      "sourceEngine": "s-tier",
+      "sourceTrend": "Top-Converting Web3 Adrenaline Multiplier Mines (5×5 vault gems, 1.2× to 50×+ multiplier cash-out, shield rescue & cloud bankroll)",
+      "title": {
+        "zh": "量子雷区 50× 夺宝",
+        "en": "Quantum Mines 50× · Vault Multiplier",
+        "ko": "퀀텀 마인즈 50× · 금고 배수 챌린지",
+        "hi": "क्वांटम माइन्स 50× · वॉल्ट मल्टीप्लायर"
+      },
+      "tagline": {
+        "zh": "极致心跳倍率寻宝！3/5/8 雷自由选，每翻一颗翡翠钻倍率暴涨 1.2×→50×+，随时落袋或护盾保命冲榜",
+        "en": "Pure adrenaline 5×5 diamond vault! Pick 3/5/8 mines, climb 1.2× → 50×+, cash out anytime or trigger Blast Shield to save your multiplier.",
+        "ko": "짜릿한 5×5 양자 금고 배수 챌린지! 3/5/8 지뢰 선택, 다이아를 열수록 1.2×→50× 폭등, 폭발 순간 방어막으로 배수를 지키세요.",
+        "hi": "रोमांचक 5×5 डायमंड वॉल्ट! 3/5/8 माइन चुनें, 1.2× से 50×+ मल्टीप्लायर बढ़ाएं, कभी भी कैश आउट करें या ब्लास्ट शील्ड से स्कोर बचाएं।"
+      },
+      "desc": {
+        "zh": "《量子雷区 50× 夺宝》带来币圈玩家最上头的心跳倍增体验！在 5×5 量子蓝宝石金库中翻开翡翠钻石，倍率实时飙升至 10×、25×、50×+，随时一键落袋计入永久金库总分并冲刺全球 .ailgns 排行榜。支持透视 2 颗钻石、本局倍率立即 ×2，以及踩雷瞬间激活「🛡️ 免爆护盾」抹除地雷保住高倍战果！",
+        "en": "Quantum Mines 50× delivers pure high-stakes multiplier thrill in a sleek sapphire vault. Uncover emerald diamonds to escalate multipliers past 50×, lock gains into your permanent cloud Vault Score anytime, or deploy Quantum Scan, ×2 Double Mult, and Blast Shield rescue.",
+        "ko": "퀀텀 마인즈 50×는 매 클릭마다 심장이 뛰는 배수 탐험 게임입니다. 다이아몬드를 찾아 50배 이상으로 치솟는 배수를 영구 금고에 정산하고 글로벌 랭킹에 도전하세요.",
+        "hi": "क्वांटम माइन्स 50× में हर क्लिक पर रोमांच बढ़ता है। हीरे खोजकर 50×+ मल्टीप्लायर बनाएं, स्थायी वॉल्ट में स्कोर सेव करें और ग्लोबल लीडरबोर्ड टॉप करें।"
+      },
+      "howTo": {
+        "zh": [
+          "顶部任选难度（3雷稳健 / 5雷高倍 / 8雷 50×狂暴），首格必安全，点击格子翻出翡翠钻石，倍率极速飙升！",
+          "随时可点绿色「💎 立即落袋」把当前高倍积分存入永久金库并叠加连胜加成，或继续搏下一颗冲 50×！",
+          "高倍时刻善用「📡 透视 2 钻石」「⚡ 本局倍率 ×2」；万一踩雷可立即激活「🛡️ 免爆护盾」抹雷保住全部战果！"
+        ],
+        "en": [
+          "Choose 3, 5, or 8 Mines (your very first tap is always safe!) and uncover glowing emerald Diamonds as your multiplier rockets skyward.",
+          "Tap Cash Out anytime to lock points into your permanent Vault Score & build Streak Fever — or push for 50×+!",
+          "Use Quantum Scan (15🪙), Double Mult ×2 (25🪙), or Blast Shield Rescue (40🪙) to neutralize a mine and keep your entire multiplier alive."
+        ],
+        "ko": [
+          "3·5·8 지뢰 난이도를 선택하고 타일을 열어 다이아몬드 배수를 올리세요(첫 클릭은 항상 안전!).",
+          "원하는 순간 즉시 정산으로 영구 금고 점수와 연승 보너스를 확보하거나 50×에 도전하세요.",
+          "다이아 투시(15코인), 현재 배수 ×2(25코인), 폭발 방어막(40코인)으로 고배수 기록을 지키세요."
+        ],
+        "hi": [
+          "3, 5 या 8 माइन चुनें (पहला क्लिक हमेशा सुरक्षित!) और हीरे खोलकर मल्टीप्लायर बढ़ाएं।",
+          "कभी भी कैश आउट करके स्थायी वॉल्ट स्कोर और स्ट्रीक बोनस लॉक करें या 50× तक बढ़ें।",
+          "2 हीरे स्कैन (15 कॉइन), मल्टीप्लायर ×2 (25 कॉइन) या ब्लास्ट शील्ड (40 कॉइन) से बड़ा रिकॉर्ड बचाएं।"
+        ]
+      },
+      "items": [
+        {
+          "id": "quantum_scan",
+          "cost": 15,
+          "name": {
+            "zh": "📡 透视 2 颗钻石",
+            "en": "📡 Scan 2 Safe Gems",
+            "ko": "📡 다이아 2개 투시",
+            "hi": "📡 2 हीरे स्कैन"
+          }
+        },
+        {
+          "id": "mult_x2",
+          "cost": 25,
+          "name": {
+            "zh": "⚡ 本局倍率 ×2",
+            "en": "⚡ Double Mult ×2",
+            "ko": "⚡ 현재 배수 ×2",
+            "hi": "⚡ मल्टीप्लायर ×2"
+          }
+        },
+        {
+          "id": "blast_shield",
+          "cost": 40,
+          "name": {
+            "zh": "🛡️ 免爆护盾保命",
+            "en": "🛡️ Blast Shield Rescue",
+            "ko": "🛡️ 폭발 방어막 보존",
+            "hi": "🛡️ ब्लास्ट शील्ड"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "《量子雷区 50×》的积分和乐园币可以提现吗？",
+            "a": "不可以。本游戏是纯娱乐积分冲榜竞技游戏，金库总分永久保存在钱包云存档用于争夺全球 .ailgns 荣耀榜，乐园币仅用于游戏内道具，不提现、不涉赌。"
+          },
+          {
+            "q": "踩雷后还能保住当前十几倍战果吗？",
+            "a": "可以！踩雷瞬间会弹出免爆护盾救场，花费 40 乐园币立即抹除这颗雷并附赠额外一层护盾，保住全部倍率继续冲 50×！"
+          }
+        ],
+        "en": [
+          {
+            "q": "Are Quantum Mines scores or Arcade Coins withdrawable?",
+            "a": "No — Quantum Mines 50× is a pure entertainment leaderboard game. Vault Scores save permanently to your wallet for global .ailgns rankings, and Arcade Coins are non-withdrawable in-game items."
+          },
+          {
+            "q": "Can I save my high multiplier if I hit a mine?",
+            "a": "Yes! Triggering Blast Shield Rescue erases the mine, keeps your entire live multiplier intact, and even arms an extra shield."
+          }
+        ],
+        "ko": [
+          {
+            "q": "지뢰를 밟아도 쌓아둔 배수를 지킬 수 있나요?",
+            "a": "네, 폭발 방어막(40코인)을 사용하면 지뢰를 제거하고 현재 배수를 그대로 보존해 이어갈 수 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "क्या माइन पर क्लिक होने के बाद मल्टीप्लायर बचा सकते हैं?",
+            "a": "हां! ब्लास्ट शील्ड (40 कॉइन) माइन को हटा देता है और आपका पूरा मल्टीप्लायर सुरक्षित रखता है।"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "tile-match-sheep",
+      "date": "2026-12-04",
+      "status": "active",
+      "category": "puzzle",
+      "wide": false,
+      "sourceEngine": "s-tier",
+      "sourceTrend": "Top-Converting 3D Triple-Tile Daily Challenge (羊了个羊 2-stage viral curve: 10s warmup -> daily 0.8% global clear challenge)",
+      "title": {
+        "zh": "魔性羊了个羊 · 每日 0.8% 通关",
+        "en": "Sheep Match 3D · Daily 0.8% Challenge",
+        "ko": "네온 양떼 3매치 · 오늘의 0.8% 도전",
+        "hi": "शीप मैच 3D · डेली 0.8% चैलेंज"
+      },
+      "tagline": {
+        "zh": "全网最上头 3D 立体叠牌三消！第 1 关 10 秒秒通，第 2 关全球同图 0.8% 通关率，差最后一步绝不甘心",
+        "en": "Ultra-addictive 3D layered triple-tile puzzle! Breeze through Stage 1 in 10s, then face today's global 0.8% clear challenge.",
+        "ko": "중독성 최강 3D 3매치 타일 퍼즐! 1단계 10초 클리어 후 전 세계 0.8%만 통과하는 오늘의 지옥 스테이지에 도전하세요.",
+        "hi": "बेहद मज़ेदार 3D ट्रिपल-टाइल पज़ल! 10 सेकंड में स्टेज 1 जीतें और आज के ग्लोबल 0.8% चैलेंज का सामना करें।"
+      },
+      "desc": {
+        "zh": "《魔性羊了个羊》采用商业级 3D 玉石立体牌面与丝滑弧线飞入动效，复刻全网最上头的双关曲线：第 1 关 10 秒热身爽通，第 2 关全球同种子同步发牌，仅 0.8% 玩家能通关！内置专属顶部 3 格暂存架，支持移出 3 张暂存、撤回一步、魔力洗牌与差一步续命翻盘，生涯通关次数永久云存档！",
+        "en": "Sheep Match 3D brings crisp 3D beveled ceramic tiles and silky arc-flight animations to the world's most addictive two-stage daily puzzle. Warm up in 10 seconds, then battle today's synchronized global Stage 2 with a dedicated 3-tile Staging Rack, Undo, Magic Shuffle & Rescue.",
+        "ko": "네온 양떼 3매치는 입체 3D 타일과 부드러운 애니메이션으로 전 세계를 열광시킨 2단계 데일리 퍼즐입니다. 3장 임시 보관함, 무르기, 마법 셔플로 0.8% 클리어에 도전하세요.",
+        "hi": "शीप मैच 3D में खूबसूरत 3D टाइल्स और दो-चरण वाला मज़ेदार डेली चैलेंज है। 3 टाइल बाहर निकालने, अनडू और मैजिक शफल के साथ 0.8% चैंपियन बनें।"
+      },
+      "howTo": {
+        "zh": [
+          "点击棋盘上亮起的顶层立体方块飞入底部 7 格木槽，凑齐 3 个相同图案自动连击爆裂消除！",
+          "第 1 关 10 秒秒通热身；第 2 关进入今日全球同图地狱挑战（每日 0 点刷新），注意观察下方被压住的暗色牌层。",
+          "槽位告急时点「📤 移出 3 张」把前 3 张牌移到顶部金色暂存架随时取用，或用「↩️ 撤回」「🔀 洗牌」绝境翻盘！"
+        ],
+        "en": [
+          "Tap illuminated top-layer 3D tiles to launch them into the 7-slot wooden dock — match 3 identical icons for combo bursts!",
+          "Crush Stage 1 in 10 seconds to unlock today's synchronized global 0.8% challenge!",
+          "Running out of slots? Use Move 3 Out (15🪙) to park tiles on the golden Staging Rack, Undo (15🪙), Magic Shuffle (25🪙), or Rescue (40🪙)."
+        ],
+        "ko": [
+          "밝게 빛나는 맨 위 3D 타일을 탭해 하단 7칸 슬롯으로 보내고 같은 그림 3개를 맞춰 연속 콤보로 제거하세요.",
+          "1단계 워밍업 후 전 세계 동일 퍼즐 0.8% 지옥 스테이지에 도전합니다.",
+          "위기 순간 3장 빼기(15코인), 무르기(15코인), 마법 셔플(25코인)로 역전하세요!"
+        ],
+        "hi": [
+          "चमकती हुई ऊपरी 3D टाइल पर टैप करें और नीचे 7 स्लॉट में 3 एक जैसी टाइल मिलाकर कॉम्बो धमाका करें।",
+          "स्टेज 1 जीतकर आज के ग्लोबल 0.8% चैलेंज में प्रवेश करें।",
+          "स्लॉट भरने पर 3 बाहर निकालें (15 कॉइन), अनडू (15 कॉइन) या मैजिक शफल (25 कॉइन) का उपयोग करें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "move_out_3",
+          "cost": 15,
+          "name": {
+            "zh": "📤 移出 3 张暂存",
+            "en": "📤 Move 3 to Rack",
+            "ko": "📤 3장 임시 보관",
+            "hi": "📤 3 बाहर निकालें"
+          }
+        },
+        {
+          "id": "undo_step",
+          "cost": 15,
+          "name": {
+            "zh": "↩️ 撤回上一步",
+            "en": "↩️ Undo Move",
+            "ko": "↩️ 한 수 무르기",
+            "hi": "↩️ अनडू करें"
+          }
+        },
+        {
+          "id": "magic_shuffle",
+          "cost": 25,
+          "name": {
+            "zh": "🔀 全盘魔力洗牌",
+            "en": "🔀 Magic Shuffle",
+            "ko": "🔀 마법 셔플",
+            "hi": "🔀 मैजिक शफल"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "第 2 关真的能通关吗？每天题目一样吗？",
+            "a": "所有方块严格按 3 的倍数成组生成，100% 有解！第 2 关采用全球每日统一随机种子，全服玩家挑战同一张图，善用顶部 3 格暂存区与洗牌可大幅提高通关率。"
+          },
+          {
+            "q": "通关次数会保存吗？",
+            "a": "会！连接钱包后你的生涯通关次数、最高进度与分数都会永久保存在云存档并登上全球榜。"
+          }
+        ],
+        "en": [
+          {
+            "q": "Is Stage 2 actually solvable? Does it refresh daily?",
+            "a": "Yes! Every tile spawns in exact triples and Stage 2 uses a global daily seed so players worldwide compete on the exact same board."
+          },
+          {
+            "q": "Are my lifetime clears saved?",
+            "a": "Yes — lifetime clears and high scores save permanently to your wallet cloud profile and global leaderboard."
+          }
+        ],
+        "ko": [
+          {
+            "q": "2단계 지옥 스테이지는 매일 바뀌나요?",
+            "a": "네, 매일 UTC 0시 전 세계 동일 퍼즐이 갱신되며 클리어 횟수가 지갑 클라우드에 영구 저장됩니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "क्या स्टेज 2 हर दिन नया होता है?",
+            "a": "हां! हर दिन दुनिया भर के खिलाड़ियों के लिए नया डेली चैलेंज आता है और आपकी जीत वॉलेट में सेव होती है।"
+          }
+        ]
+      }
+    },
+    {
       "slug": "bitcoin-block-dash",
       "category": "x-trend",
       "sourceEngine": "x-trend",
@@ -140,7 +485,7 @@
         ]
       },
       "date": "2026-12-04",
-      "status": "active"
+      "status": "retired"
     },
     {
       "slug": "survivor-pulse",

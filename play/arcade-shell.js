@@ -240,6 +240,21 @@
       .then(function (r) { return r.json().then(function (j) { if (!r.ok && (!j || !j.needCoins)) throw new Error((j && j.error) || "请求失败"); return j; }); });
   }
 
+  function readLocalSave() {
+    if (!SLUG) return null;
+    try { return JSON.parse(localStorage.getItem("ail_arc_save_" + SLUG) || "null"); } catch (e) { return null; }
+  }
+  function writeLocalSave(obj) {
+    if (!SLUG || !obj) return;
+    try { localStorage.setItem("ail_arc_save_" + SLUG, JSON.stringify(obj)); } catch (e) {}
+  }
+  function pushSaveToFrame() {
+    var fr = d.getElementById("game");
+    if (!fr || !fr.contentWindow || !state.save) return;
+    try { fr.contentWindow.postMessage({ ailArcade: 1, type: "saveData", data: state.save }, "*"); } catch (x) {}
+  }
+  state.save = readLocalSave();
+
   function refreshState() {
     var u = state.auth ? state.auth.addr : "";
     var url = "/api/arcade?" + (u ? "u=" + encodeURIComponent(u) + "&" : "") + (SLUG ? "g=" + encodeURIComponent(SLUG) : "");
@@ -250,6 +265,15 @@
       if (j.user) {
         state.coins = j.user.coins || 0;
         state.firstBonus = !!j.user.firstBonus;
+      }
+      if (j.save && typeof j.save === "object") {
+        var loc = state.save;
+        var cloudTs = Number(j.save._ts || 0), locTs = Number((loc && loc._ts) || 0);
+        if (!loc || cloudTs >= locTs) {
+          state.save = j.save;
+          writeLocalSave(j.save);
+          pushSaveToFrame();
+        }
       }
       if (Array.isArray(j.board)) state.board = j.board;
       paintTopWallet();
@@ -554,13 +578,24 @@
       frame.src = src + (src.indexOf("?") >= 0 ? "&" : "?") + "lang=" + encodeURIComponent(LANG);
     });
 
-    var started = false, bestSent = 0;
+    var started = false, bestSent = 0, saveTimer = null;
     window.addEventListener("message", function (e) {
       if (!frame.contentWindow || e.source !== frame.contentWindow) return;
       var m = e.data;
       if (!m || m.ailArcade !== 1) return;
       if (m.type === "ready") {
         try { frame.contentWindow.postMessage({ ailArcade: 1, type: "lang", lang: LANG }, "*"); } catch (x) {}
+        if (state.save) pushSaveToFrame();
+      } else if (m.type === "save" && m.data && typeof m.data === "object") {
+        var payload = Object.assign({}, m.data, { _ts: Date.now() });
+        state.save = payload;
+        writeLocalSave(payload);
+        if (state.auth) {
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(function () {
+            apiPost({ act: "save", addr: state.auth.addr, day: state.auth.day, sig: state.auth.sig, game: SLUG, data: state.save }).catch(function () {});
+          }, 900);
+        }
       } else if (m.type === "start" && !started) {
         started = true;
         if (TOK_ID) beacon("g_ps" + TOK_ID);

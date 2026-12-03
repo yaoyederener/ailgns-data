@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sheep Match 3D — AiLGNS Arcade</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0e2e24;color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans KR","Noto Sans Devanagari",system-ui,sans-serif}
+.app{position:relative;display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;padding:7px 9px 9px;gap:6px;background:linear-gradient(180deg,rgba(8,32,24,.45),rgba(10,22,36,.72)),url(bg.jpg) center/cover no-repeat}
+.hud{display:grid;grid-template-columns:1.1fr 1.1fr 1fr auto;align-items:center;gap:6px;padding:7px 10px;border-radius:15px;background:rgba(12,24,38,.72);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.18);box-shadow:0 4px 16px rgba(0,0,0,.22)}
+.stat{display:flex;flex-direction:column;line-height:1.12}
+.stat small{font-size:10px;color:#bbf7d0;font-weight:700}
+.stat b{font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+.stat.pct b{color:#fde047}
+.stat.clr b{color:#38bdf8}
+.rst{padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.12);color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.rst:active{transform:scale(.95)}
+.pbar{position:relative;height:20px;border-radius:999px;background:rgba(12,24,38,.74);border:1px solid rgba(255,255,255,.16);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.pfill{position:absolute;left:0;top:0;bottom:0;width:0%;background:linear-gradient(90deg,#22c55e,#eab308,#f97316);transition:width .25s ease-out}
+.ptxt{position:relative;z-index:2;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+.cv-wrap{position:relative;flex:1;min-height:0;border-radius:16px;overflow:hidden}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding:5px 4px;border-radius:15px;border:1px solid rgba(254,240,138,.36);background:linear-gradient(180deg,rgba(30,41,59,.88),rgba(15,23,42,.92));color:#fff;cursor:pointer;font-weight:800;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.28)}
+.ibtn small{font-size:11px;color:#fde047;font-weight:900}
+.ibtn:active{transform:scale(.95)}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:18px;background:rgba(10,16,30,.88);backdrop-filter:blur(10px);border-radius:16px;text-align:center;z-index:8}
+.ov[hidden]{display:none}
+.ov .badge{padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#f97316,#ef4444);font-size:12px;font-weight:900;letter-spacing:.2px}
+.ov h2{margin:0;font-size:23px;line-height:1.25}
+.ov .sub{font-size:13px;color:#e2e8f0;line-height:1.45;max-width:290px}
+.ov .big{font-size:38px;font-weight:900;color:#fde047;font-variant-numeric:tabular-nums}
+.ov .acts{display:flex;flex-direction:column;gap:9px;width:100%;max-width:275px}
+.ov .btn{min-height:48px;border-radius:14px;border:0;font-size:15px;font-weight:900;cursor:pointer;padding:8px 14px}
+.ov .btn-rev{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;box-shadow:0 8px 22px rgba(239,68,68,.42)}
+.ov .btn-go{background:linear-gradient(135deg,#22c55e,#10b981);color:#fff;box-shadow:0 8px 22px rgba(16,185,129,.35)}
+.ov .btn-new{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.24)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="stat"><small id="l-lv">当前关卡</small><b id="v-lv">第 1 关</b></div>
+    <div class="stat pct"><small id="l-sc">累计得分</small><b id="v-sc">0</b></div>
+    <div class="stat clr"><small id="l-clr">全服通关</small><b id="v-clr">0 次</b></div>
+    <button type="button" class="rst" id="btn-rst">↻ 重玩</button>
+  </div>
+  <div class="pbar"><div class="pfill" id="pfill"></div><span class="ptxt" id="ptxt">热身关 · 消除全部 18 块进入今日 0.8% 地狱榜！</span></div>
+  <div class="cv-wrap">
+    <canvas id="cv"></canvas>
+    <div class="ov" id="win-ov" hidden>
+      <span class="badge" id="win-badge">🔥 通关成功</span>
+      <h2 id="win-h">太丝滑了！热身关秒通！</h2>
+      <div class="big" id="win-sc">+500</div>
+      <div class="sub" id="win-sub">下一关为今日全服同图地狱挑战（目前仅 0.8% 玩家通关）！</div>
+      <div class="acts">
+        <button type="button" class="btn btn-go" id="btn-next">🚀 挑战今日 0.8% 地狱关</button>
+      </div>
+    </div>
+    <div class="ov" id="ov" hidden>
+      <span class="badge" id="ov-badge">😱 只差最后一步！</span>
+      <h2 id="ov-t">槽位满啦！就差一点通关</h2>
+      <div class="big" id="ov-pct">86%</div>
+      <div class="sub" id="ov-sub">已超越全服 92% 玩家！移出 3 张暂存立即续命翻盘！</div>
+      <div class="acts">
+        <button type="button" class="btn btn-rev" id="btn-rev">🔥 移出 3 张继续冲刺 (40 🪙)</button>
+        <button type="button" class="btn btn-new" id="btn-again">放弃本局重开</button>
+      </div>
+    </div>
+  </div>
+  <div class="items">
+    <button type="button" class="ibtn" id="it-out"><span id="t-out">📤 移出 3 张</span><small>15 🪙</small></button>
+    <button type="button" class="ibtn" id="it-undo"><span id="t-undo">↩️ 撤回一步</span><small>15 🪙</small></button>
+    <button type="button" class="ibtn" id="it-shuf"><span id="t-shuf">🔀 魔力洗牌</span><small>25 🪙</small></button>
+  </div>
+</div>
+<script src="/play/arcade-sdk.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

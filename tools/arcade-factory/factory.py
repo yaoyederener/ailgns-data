@@ -169,7 +169,7 @@ def run_batch(dry_run: bool = False, forced_slug: str = "", mode: str = "auto", 
     model = os.environ.get("GF_MODEL", "deepseek-chat")
 
     day = bj_now().strftime("%Y-%m-%d")
-    max_per_day = int(os.environ.get("GF_MAX_GAMES_PER_DAY", "4"))
+    max_per_day = int(os.environ.get("GF_MAX_GAMES_PER_DAY", "2"))
     st = load_state()
     today_cnt = int(st["by_day"].get(day, 0))
     if not dry_run and not forced_slug and today_cnt >= max_per_day:
@@ -182,9 +182,9 @@ def run_batch(dry_run: bool = False, forced_slug: str = "", mode: str = "auto", 
     slots_left = max(1, max_per_day - today_cnt) if not (dry_run or forced_slug) else batch_size
     n_run = min(batch_size, slots_left)
 
-    # 双引擎自动配比：第 1 款跑 X 实时热榜 (x-trend)，第 2 款跑精选开源 (oss) / 深度爽游 (viral-hit)
+    # S 级商业精造节奏（每天 1～2 款）：优先使用顶级高付费黄金模式 + Fal.ai 3D 商业美术 + 永久云存档
     if mode == "auto":
-        plan = ["x-trend" if i % 2 == 0 else ("oss" if i == 1 else "viral-hit") for i in range(n_run)]
+        plan = ["s-tier" if (today_cnt + i) % 2 == 0 else "x-trend" for i in range(n_run)]
     else:
         plan = [mode] * n_run
 
@@ -252,10 +252,10 @@ def run_batch(dry_run: bool = False, forced_slug: str = "", mode: str = "auto", 
 
 def daemon_loop():
     slots = [s.strip() for s in os.environ.get("GF_SCHEDULE_BJ", "10:00,20:00").split(",") if s.strip()]
-    batch_sz = int(os.environ.get("GF_BATCH_SIZE", "2"))
+    batch_sz = int(os.environ.get("GF_BATCH_SIZE", "1"))
     fired = set()
     print(
-        f"[factory] 24/7 双引擎守护启动 | 北京时间排期={slots} | 每批={batch_sz}款 | 每日上限={os.environ.get('GF_MAX_GAMES_PER_DAY', '4')}",
+        f"[factory] 24/7 S级商业游戏工坊启动 | 北京时间排期={slots} | 每批={batch_sz}款 | 每日上限={os.environ.get('GF_MAX_GAMES_PER_DAY', '2')}",
         flush=True,
     )
     while True:
@@ -280,7 +280,7 @@ def main():
     ap.add_argument("--once", action="store_true")
     ap.add_argument("--daemon", action="store_true")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--mode", default="auto", choices=["auto", "x-trend", "oss", "viral-hit"])
+    ap.add_argument("--mode", default="auto", choices=["auto", "s-tier", "x-trend", "oss", "viral-hit"])
     ap.add_argument("--batch", type=int, default=1)
     ap.add_argument("--slug", default="")
     args = ap.parse_args()
