@@ -1,0 +1,75 @@
+{
+  "note": "复制为 accounts.json 后填入你的矩阵号。每号默认每日 3~4 条，30 个号即可安全稳跑 100 条/天。",
+  "accounts": [
+    {
+      "id": "yt_long_en_01",
+      "platform": "youtube_long",
+      "driver": "zernio",
+      "lang": "en",
+      "kinds": ["full"],
+      "daily_cap": 3,
+      "remote_account_id": "REPLACE_WITH_ZERNIO_YT_EN_ID",
+      "enabled": true
+    },
+    {
+      "id": "yt_long_ko_01",
+      "platform": "youtube_long",
+      "driver": "zernio",
+      "lang": "ko",
+      "kinds": ["full"],
+      "daily_cap": 3,
+      "remote_account_id": "REPLACE_WITH_ZERNIO_YT_KO_ID",
+      "enabled": true
+    },
+    {
+      "id": "yt_long_hi_01",
+      "platform": "youtube_long",
+      "driver": "zernio",
+      "lang": "hi",
+      "kinds": ["full"],
+      "daily_cap": 3,
+      "remote_account_id": "REPLACE_WITH_ZERNIO_YT_HI_ID",
+      "enabled": true
+    },
+    {
+      "id": "tt_en_01",
+      "platform": "tiktok",
+      "driver": "zernio",
+      "lang": "en",
+      "kinds": ["clip"],
+      "daily_cap": 4,
+      "remote_account_id": "REPLACE_WITH_ZERNIO_TT_EN_01",
+      "enabled": true
+    },
+    {
+      "id": "tt_ko_01",
+      "platform": "tiktok",
+      "driver": "zernio",
+      "lang": "ko",
+      "kinds": ["clip"],
+      "daily_cap": 4,
+      "remote_account_id": "REPLACE_WITH_ZERNIO_TT_KO_01",
+      "enabled": true
+    },
+    {
+      "id": "tt_hi_01",
+      "platform": "tiktok",
+      "driver": "zernio",
+      "lang": "hi",
+      "kinds": ["clip"],
+      "daily_cap": 4,
+      "remote_account_id": "REPLACE_WITH_ZERNIO_TT_HI_01",
+      "enabled": true
+    },
+    {
+      "id": "tg_en_01",
+      "platform": "telegram",
+      "driver": "telegram",
+      "lang": "en",
+      "kinds": ["clip", "full"],
+      "daily_cap": 10,
+      "chat_id": "@REPLACE_EN_CHANNEL",
+      "enabled": false
+    }
+  ]
+}
