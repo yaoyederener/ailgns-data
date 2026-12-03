@@ -5704,6 +5704,9 @@ html.lang-ko body { word-break: keep-all; }
 .tbn-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #a78bfa, #7c3aed); }
 .tbn-otc { display: block; width: 100%; margin-top: 8px; padding: 11px; text-align: center; text-decoration: none; font-size: 14.5px; box-sizing: border-box; }
 .tbn-st { margin-top: 12px; } .tbn-st:empty { display: none; }
+/* 出错的提示：淡红底的框，紧跟在刚点的按钮下面（站长 2026-12-03：原来是页面最底下一行红字，手机上看不到） */
+.tbn-st.tbn-bad { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: #fef2f2; border: 1px solid #fca5a5; color: #b91c1c; font-size: 14.5px; font-weight: 600; line-height: 1.6; }
+.tbn-st.tbn-bad::before { content: "⚠️ "; }
 .tbn-note { margin-top: 18px; padding: 12px 14px; border-radius: 16px; background: #fffaf3; border: 1px solid #fde3c0; font-size: 13px; line-height: 1.65; color: #6b4a1b; }
 .tbn-note ul { margin: 6px 0 0; padding-left: 18px; }
 .tbn-in { display: flex; gap: 8px; margin: 10px 0 0; }
