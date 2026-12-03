@@ -306,7 +306,10 @@
         if (amt <= 0n) throw new Error("先填要投多少 DAI");
         if (amt > S.dai) throw new Error("钱包里没有这么多 DAI");
         if (S.minDai > 0n && amt < S.minDai) throw new Error("官方要求每次最少 " + f(S.minDai, 2) + " DAI");
-        return K().allowance(DAI, account, LEDGER).then(function (al) {
+        return capFull(amt).then(function (full) { // 额度满了：授权那一笔也不用发了
+          if (full) throw new Error(CAP_TXT);
+          return K().allowance(DAI, account, LEDGER);
+        }).then(function (al) {
           if (al >= amt) return;
           return K().send(DAI, SEL.approve + u(LEDGER) + u(amt), say, "授权这一次要投的 DAI（" + fd(amt) + " DAI）");
         }).then(function () { return K().send(LEDGER, SEL.participate + u(amt), say, "DAI 投入算力"); })
