@@ -552,8 +552,9 @@ def render_video(
     skin: dict,
     vertical: bool,
     total_dur: float,
+    orig_vol: float = 0.0,
 ) -> str:
-    """渲染高清成片（支持竖屏 1080x1920 防重皮肤包装 + 横屏 1920x1080 完整版；自动清空元数据哈希防搬运）"""
+    """渲染高清成片（支持竖屏 1080x1920 防重皮肤包装 + 横屏 1920x1080 完整版；默认 orig_vol=0 完全去除中文原声，只保留纯净外语配音）"""
     ff = get_ffmpeg()
     os.makedirs(os.path.dirname(out_mp4), exist_ok=True)
     # 转义 ASS 路径中特殊字符给 ffmpeg filtergraph
@@ -562,6 +563,16 @@ def render_video(
     v_opts = ["-c:v", "h264_videotoolbox", "-b:v", "4200k"] if vcodec == "h264_videotoolbox" else [
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "22"
     ]
+
+    if orig_vol > 0.001:
+        audio_fc = (
+            f"[0:a]volume={orig_vol:.2f}[origa];"
+            f"[1:a]volume=1.08[duba];"
+            f"[origa][duba]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[aout]"
+        )
+    else:
+        # 100% 纯净外语配音，彻底静音原视频中文音轨，无双语串音干扰
+        audio_fc = "[1:a]volume=1.10,alimiter=limit=0.95[aout]"
 
     if vertical:
         # 9:16 竖屏：柔和暗色虚化背景 + 中央清晰会议主画面（16:9 完整无裁切）+ 品牌高亮边框 + 底部实时进度条 + ASS 标题/字幕/CTA
@@ -577,9 +588,7 @@ def render_video(
             f"[bg][fg]overlay=(W-w)/2:(H-h)/2-90[comp];"
             f"[comp]drawbox=x=0:y=1906:w='iw*min(1,t/{max(1.0, total_dur):.2f})':h=14:color={bar_col}@0.95:t=fill,"
             f"ass='{ass_esc}'[vout];"
-            f"[0:a]volume=0.12[origa];"
-            f"[1:a]volume=1.08[duba];"
-            f"[origa][duba]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[aout]"
+            f"{audio_fc}"
         )
     else:
         # 16:9 完整横屏长视频（YouTube 主频道 + 站内国际会议厅）
@@ -587,9 +596,7 @@ def render_video(
             f"[0:v]scale=1920:1080:force_original_aspect_ratio=decrease,"
             f"pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color={skin['bg_hex']},"
             f"ass='{ass_esc}'[vout];"
-            f"[0:a]volume=0.12[origa];"
-            f"[1:a]volume=1.08[duba];"
-            f"[origa][duba]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[aout]"
+            f"{audio_fc}"
         )
 
     cmd = [
