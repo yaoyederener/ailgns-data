@@ -143,7 +143,7 @@ export async function onRequestPost(ctx) {
         if (!us.includes(user)) { us.push(user); await kv.put("dbx:a:" + a, JSON.stringify(us.slice(-20))); }
       }
       await kv.put("dbx:u:" + user, JSON.stringify(all));
-      out = "✅ 已绑定 " + addrs.map(short).join("、") + "\n这个钱包的 OTC 挂单成交、撤单、到期退回都会通知你。\n\n已绑定 " + all.length + " 个地址，发「我的绑定」查看。";
+      out = "✅ 已绑定 " + addrs.map(short).join("、") + "\n这个钱包的 OTC 挂单成交、撤单、到期退回都会通知你（一小时超过 3 条就改成每个整点汇总一条，免得刷屏）。\n\n已绑定 " + all.length + " 个地址，发「我的绑定」查看。";
     }
   } else if (/我的绑定|绑定列表|list/i.test(text)) {
     out = mine.length ? "已绑定 " + mine.length + " 个地址：\n" + mine.join("\n") : "还没有绑定地址。把你的钱包地址（0x 开头）直接发给我就能绑定。";

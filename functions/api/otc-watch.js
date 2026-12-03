@@ -7,6 +7,7 @@
 import { RPCS } from "../../lib/teamlib.js";
 import { sendDebox, sendDeboxFans } from "../../lib/debox.js";
 import { pushMany } from "../../lib/inbox.js";
+import { dqApply, DQ_LIM } from "../../lib/otcdigest.js";
 import { addRebate, sampleLiquidity } from "../../lib/lp.js";
 import { rebuildIfNeeded } from "../../lib/pixel.js";
 import { bjDay } from "../../lib/stats.js";
@@ -522,18 +523,22 @@ export async function onRequestGet(ctx) {
         if (m.nft) { // 卡牌：整张成交
           if (l.topics[0] === NFT_FILLED) {
             const taker = "0x" + l.topics[2].slice(26), tokenId = BigInt("0x" + d[0]).toString(), price = num(d[1]), fee = num(d[2]), nm = await itemName(m, tokenId), kind = m.kind || "卡牌";
+            const unit = kind === "域名" ? "个域名" : "张" + kind; // 每小时汇总里数件数用（lib/otcdigest.js）
             msgs.push([o.maker, o.sell
               ? `🎉 你的${kind}卖单 #${id} 成交了！\n${nm} 已卖出，收到 ${fmt(price)} DAI` + link
-              : `🎉 你的${kind}求购单 #${id} 成交了！\n收到 ${nm}，付出 ${fmt(price)} DAI（另付 3% 手续费 ${fmt(fee)}）` + link]);
+              : `🎉 你的${kind}求购单 #${id} 成交了！\n收到 ${nm}，付出 ${fmt(price)} DAI（另付 3% 手续费 ${fmt(fee)}）` + link,
+              { lb: kind + (o.sell ? "卖单" : "求购单"), ty: "fill", sell: o.sell, a: o.sell ? [1, unit] : [price + fee, "DAI"], b: o.sell ? [price, "DAI"] : [1, unit], nm }]);
             msgs.push([taker, o.sell
               ? `✅ 买入成功 #${id}\n收到 ${nm}，付出 ${fmt(price)} DAI（另付 3% 手续费 ${fmt(fee)}）` + link
-              : `✅ 卖出成功 #${id}\n${nm} 已卖给求购方，收到 ${fmt(price)} DAI` + link]);
+              : `✅ 卖出成功 #${id}\n${nm} 已卖给求购方，收到 ${fmt(price)} DAI` + link,
+              { lb: kind, ty: "take", a: o.sell ? [price + fee, "DAI"] : [1, unit], b: o.sell ? [1, unit] : [price, "DAI"], nm }]);
             fills.push({ m, qty: 1, price, k: l.transactionHash + l.logIndex, nm: m.names ? nm : undefined });
           } else {
             if (soldIn.has(l.transactionHash + ":" + l.topics[1])) continue; // 成交带出来的收尾记录，不是撤单
             const expired = BigInt("0x" + d[0]) === 1n;
             const kind = m.kind || "卡牌", nm = o.sell ? await itemName(m, o.tokenId) : "";
-            msgs.push([o.maker, (expired ? `⏰ 你的${kind}${o.sell ? "卖单" : "求购单"} #${id} 到期未成交，已自动退回` : `↩️ 你的${kind}${o.sell ? "卖单" : "求购单"} #${id} 已撤单，已退回`) + (o.sell ? " " + nm : " DAI（含预存的手续费）") + " 到你的钱包" + link]);
+            msgs.push([o.maker, (expired ? `⏰ 你的${kind}${o.sell ? "卖单" : "求购单"} #${id} 到期未成交，已自动退回` : `↩️ 你的${kind}${o.sell ? "卖单" : "求购单"} #${id} 已撤单，已退回`) + (o.sell ? " " + nm : " DAI（含预存的手续费）") + " 到你的钱包" + link,
+              { lb: kind + (o.sell ? "卖单" : "求购单"), ty: expired ? "exp" : "cxl", sell: o.sell, a: o.sell ? [1, kind === "域名" ? "个域名" : "张" + kind] : null, nm: o.sell ? nm : "" }]);
           }
           continue;
         }
@@ -542,13 +547,16 @@ export async function onRequestGet(ctx) {
           const got = o.give ? Number((o.give - BigInt("0x" + d[3])) * o.want / o.give) / 10 ** wd : 0; // 这张单到现在一共收到多少
           msgs.push([o.maker, `🎉 你的${side} #${id} 成交了！\n这笔：${o.sell ? "卖出" : "付出"} ${fmt(amount)} ${giveSym}，收到 ${fmt(paid)} ${wantSym}${inWallet(wantSym)}\n` +
             (o.give ? `本单累计：已收到 ${fmt(got)} / ${fmt(Number(o.want) / 10 ** wd)} ${wantSym}\n` : "") +
-            ((o.sell ? left * paid / amount : left) >= 1 ? `还剩 ${fmt(left)} ${giveSym} 在挂单中` : "✅ 已全部成交" + (left > 0 ? `（剩 ${fmt(left)} ${giveSym} 不足 1 DAI，已自动下架，可在网站「我的挂单」点取回）` : "")) + mine(o.maker)]);
+            ((o.sell ? left * paid / amount : left) >= 1 ? `还剩 ${fmt(left)} ${giveSym} 在挂单中` : "✅ 已全部成交" + (left > 0 ? `（剩 ${fmt(left)} ${giveSym} 不足 1 DAI，已自动下架，可在网站「我的挂单」点取回）` : "")) + mine(o.maker),
+            { lb: (m.key === "ailgns" ? "AiLGNS " : "") + side, ty: "fill", sell: o.sell, a: [amount, giveSym], b: [paid, wantSym] }]);
           fills.push({ m, qty: o.sell ? amount : paid, price: o.sell ? paid / amount : amount / paid, k: l.transactionHash + l.logIndex });
-          msgs.push([taker, `✅ 吃单成功 #${id}\n付出 ${fmt(paid)} ${wantSym}，收到 ${fmt(amount - fee)} ${giveSym}（已扣 1% 手续费 ${fmt(fee)}）` + inWallet(giveSym) + mine(taker)]);
+          msgs.push([taker, `✅ 吃单成功 #${id}\n付出 ${fmt(paid)} ${wantSym}，收到 ${fmt(amount - fee)} ${giveSym}（已扣 1% 手续费 ${fmt(fee)}）` + inWallet(giveSym) + mine(taker),
+            { lb: label(m), ty: "take", a: [paid, wantSym], b: [amount - fee, giveSym] }]);
         } else {
           const refunded = num(d[0], gd), expired = BigInt("0x" + d[1]) === 1n;
           if (refunded <= 0) continue; // 全部成交时的关闭，上面已经通知过
-          msgs.push([o.maker, (expired ? `⏰ 你的${side} #${id} 到期未成交，已自动退回 ` : `↩️ 你的${side} #${id} 已撤单，退回 `) + `${fmt(refunded)} ${giveSym} 到你的钱包` + mine(o.maker)]);
+          msgs.push([o.maker, (expired ? `⏰ 你的${side} #${id} 到期未成交，已自动退回 ` : `↩️ 你的${side} #${id} 已撤单，退回 `) + `${fmt(refunded)} ${giveSym} 到你的钱包` + mine(o.maker),
+            { lb: (m.key === "ailgns" ? "AiLGNS " : "") + side, ty: expired ? "exp" : "cxl", sell: o.sell, a: [refunded, giveSym] }]);
         }
       }
       done.push([m, logs, cache, from, upto]);
@@ -617,7 +625,14 @@ export async function onRequestGet(ctx) {
   }
   let sent = 0, failed = 0, skipped = 0;
   const sweep = {};
-  await timed("inbox", 20000, () => pushMany(kv, msgs, "otc")); // 🔔 先写站内信（不依赖 DeBox）
+  // 🤖 订单通知一小时汇报一次（站长 2026-12-03，lib/otcdigest.js）：机器人这类通知多的钱包，攒着整点发一条汇总；读写状态出问题就照旧逐条发
+  let send = msgs.map((x) => [x[0], x[1]]), dq = null;
+  await timed("dq", 8000, async () => {
+    const r = dqApply(await kv.get("otcw:dq", "json"), msgs, Date.now());
+    if (r.changed) await kv.put("otcw:dq", JSON.stringify(r.st));
+    send = r.out; dq = { in: msgs.length, out: r.out.length };
+  });
+  await timed("inbox", 20000, () => pushMany(kv, send, "otc")); // 🔔 先写站内信（不依赖 DeBox）
   // 先记账、存进度，再发 DeBox 私信：后面哪一步卡了，这一轮读到的东西也不会白读
   for (const [m, logs, cache, from, latest] of done) {
     await timed("rec:" + m.key, 30000, async () => {
@@ -635,10 +650,10 @@ export async function onRequestGet(ctx) {
     });
   }
   const tDm = Date.now();
-  const dmTo = {}, dmAddrs = [...new Set(msgs.map((x) => x[0]))];
+  const dmTo = {}, dmAddrs = [...new Set(send.map((x) => x[0]))];
   await timed("dmwho", 10000, async () => { for (let i = 0; i < dmAddrs.length; i += 10) await Promise.all(dmAddrs.slice(i, i + 10).map(async (a) => { dmTo[a] = (await kv.get("dbx:a:" + a, "json").catch(() => null)) || []; })); });
   let dmStop = false;
-  for (const [addr, text] of msgs) {
+  for (const [addr, text] of send) {
     const users = dmTo[addr] || [];
     if (!users.length) continue;
     if (dmStop || Date.now() - T0 > 70000) { skipped++; continue; } /* 这一轮已经跑了 70 秒：剩下的 DeBox 私信不发了（站内信上面已经写了） */
@@ -669,5 +684,5 @@ export async function onRequestGet(ctx) {
     await kv.put("hb:watch", String(Date.now()));
     const la = lagAlert(status); if (la) await alertOwner(ctx.env, kv, la[0], la[1], la[2], la[3]);
   });
-  return Response.json({ status, ms: Date.now() - T0, stage, sweep, messages: msgs.length, sent, failed, skipped, groupSent, fans, oracle, pixel, backfilledTo: await kv.get("otct2:scan"), vipScan: Object.fromEntries(await Promise.all(MARKETS.map(async (m) => [m.key, await kv.get(m.kv + "otcq:scan")]))) });
+  return Response.json({ status, ms: Date.now() - T0, stage, sweep, messages: msgs.length, dq, sent, failed, skipped, groupSent, fans, oracle, pixel, backfilledTo: await kv.get("otct2:scan"), vipScan: Object.fromEntries(await Promise.all(MARKETS.map(async (m) => [m.key, await kv.get(m.kv + "otcq:scan")]))) });
 }
