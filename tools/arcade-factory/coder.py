@@ -96,7 +96,7 @@ canvas{{width:100%;height:100%;display:block;touch-action:none}}
 {chr(10).join(it_btns)}
   </div>
 </div>
-<script src="/play/arcade-sdk.js"></script>
+<script src="/play/arcade-sdk.js?v=2"></script>
 <script src="game.js"></script>
 </body>
 </html>
