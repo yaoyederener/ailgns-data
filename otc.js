@@ -2358,11 +2358,16 @@
           var ss = live.filter(function (x) { return x.sellAilgns; }).sort(function (x, y) { return priceOf(x) - priceOf(y); });
           var bb = live.filter(function (x) { return !x.sellAilgns; }).sort(function (x, y) { return priceOf(y) - priceOf(x); });
           markFar(ss, bb, mkt || 0);
-          var n = (o.sellAilgns ? ss : bb).filter(function (x) { return x.maker !== account && !x._far && x.id !== o.id; })[0];
-          if (!n) return goneTip();
-          var o0 = (sw && sw.from) || o, pb = priceOf(o0), pn = priceOf(n); // 和客户最早选的那张比，换两次也不会一点点滑下去
-          var worse = o.sellAilgns ? pn / pb - 1 : 1 - pn / pb; // 对客户来说差了多少：买 = 贵了，卖 = 出价低了
-          openFill(n, reload, mkt, { from: o0, hop: hop, typed: typed, auto: worse <= SW_AUTO });
+          var cand = (o.sellAilgns ? ss : bb).filter(function (x) { return x.maker !== account && !x._far && x.id !== o.id; });
+          if (!cand.length) return goneTip();
+          var o0 = (sw && sw.from) || o, pb = priceOf(o0), q0 = 0n; // 和客户最早选的那张比，换两次也不会一点点滑下去
+          try { q0 = toWei(typed, payDec) || 0n; } catch (e) { /* 数读不出来就当没填，按价格最好的那张来 */ }
+          function worseOf(x) { var pn = priceOf(x); return o.sellAilgns ? pn / pb - 1 : 1 - pn / pb; } // 对客户来说差了多少：买 = 贵了，卖 = 出价低了
+          function takes(x) { return q0 > 0n && q0 <= ceilDiv(x.giveLeft * x.wantTotal, x.giveTotal); } // 这张单接得下客户填的数
+          // 顺延到下一张：先在「差 0.5% 以内、又接得下」的单里挑价格最好的（排在前面但太小的单跳过，不然客户填 20 它只有 4 就卡住了）；
+          // 没有这样的单，才拿价格最好的那张停下来给客户看
+          var n = cand.filter(function (x) { return worseOf(x) <= SW_AUTO && takes(x); })[0] || cand[0];
+          openFill(n, reload, mkt, { from: o0, hop: hop, typed: typed, auto: worseOf(n) <= SW_AUTO });
         }).catch(goneTip);
       }
       if (sw && sw.from) {
