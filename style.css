@@ -6957,6 +6957,21 @@ html.lang-ko .debox-group .tb-l::before { content: "참여"; }
 .vdm-more { text-align: center; margin-top: 14px; }
 .vdm-more button { padding: 10px 22px; font-size: 14px; border-radius: 999px; }
 .vdm-empty { text-align: center; padding: 18px 0; }
+.vdm-dl { margin: 8px 0 0; font-size: 12.5px; line-height: 1.55; color: #706896; }
+.vdm-act .vdm-fs { font-weight: 700; }
+.vdg-vbox { position: relative; }
+.vdg-fsrow { margin-top: 6px; text-align: right; }
+.vdg-fsrow .vdm-fs { padding: 6px 12px; font-size: 13px; border-radius: 10px; }
+
+/* 📺 本站自己的「全屏看」（工单 #620）：播放框铺满整个屏幕；竖着拿手机时把画面横过来（宽高由脚本按屏幕填 --fw / --fh） */
+.vdm-fx { display: none; }
+html.vdm-lock, html.vdm-lock body { overflow: hidden !important; overscroll-behavior: none; }
+.vdm-full { position: fixed !important; inset: 0 !important; width: auto !important; height: auto !important; max-width: none !important; aspect-ratio: auto !important; margin: 0 !important; padding: 0 !important; border-radius: 0 !important; background: #000 !important; z-index: 2147483000 !important; overflow: hidden !important; }
+.vdm-full > iframe, .vdm-full > video { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-height: none !important; border: 0 !important; border-radius: 0 !important; object-fit: contain; background: #000; }
+.vdm-full.vdm-rot > iframe, .vdm-full.vdm-rot > video { inset: auto !important; left: 50% !important; top: 50% !important; width: var(--fh) !important; height: var(--fw) !important; transform: translate(-50%, -50%) rotate(90deg); }
+.vdm-full > .vdm-fx { display: block; position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 2; padding: 7px 12px; border: 1px solid rgba(255, 255, 255, .45); border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 13px; font-weight: 700; line-height: 1.2; cursor: pointer; }
+/* 画面横过来后，「退出全屏」也跟着转，落在横屏时的右上角（竖屏手机的右下角），不压住播放器底部的控制条 */
+.vdm-full.vdm-rot > .vdm-fx { top: auto; right: max(10px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); transform-origin: 100% 0; transform: translateY(100%) rotate(90deg); }
 
 /* 🎮 斗地主免费模拟体验桌入口与徽章（2026-11-30） */
 .ddz-hall-nav { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

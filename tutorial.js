@@ -117,6 +117,78 @@
       .catch(function () { return { ok: false, error: "读取播放地址失败，请重试" }; });
   }
 
+  // 📺 本站自己的「全屏看」（工单 #620：vivo 手机上会议视频放大不了）。
+  //   手机钱包、vivo 等浏览器里，嵌入播放器自带的全屏按钮常常点了没反应。
+  //   做法：先用样式把播放框铺满整个屏幕（任何浏览器都行），竖着拿手机时把画面横过来；
+  //   浏览器支持真全屏的，再顺手进真全屏（藏掉地址栏）并锁横屏，失败也不影响。
+  //   不挪动播放器在页面里的位置：一挪 iframe 就会重新加载，视频从头放。
+  var fullBox = null, fullPushed = false, fullReal = false;
+  function fullLayout() {
+    if (!fullBox) return;
+    var w = window.innerWidth, h = window.innerHeight, rot = h > w * 1.05;
+    fullBox.classList.toggle("vdm-rot", rot);
+    fullBox.style.setProperty("--fw", w + "px");
+    fullBox.style.setProperty("--fh", h + "px");
+  }
+  function fullKey(e) { if (e.key === "Escape" || e.key === "Esc") fullExit(); }
+  function fullPop() { fullPushed = false; fullExit(); }
+  function fullHash() { fullPushed = false; fullExit(); } // 已经换到别的页面了：不能再「返回」一步，否则会把客户退回上一页
+  function fullChange() {
+    var fe = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fe) { fullReal = true; return; }
+    if (fullReal) { fullReal = false; fullExit(); } // 系统手势 / 返回键先退了真全屏：铺满也一起收起
+  }
+  function fullExit() {
+    var b = fullBox; if (!b) return;
+    fullBox = null;
+    b.classList.remove("vdm-full", "vdm-rot");
+    b.style.removeProperty("--fw"); b.style.removeProperty("--fh");
+    document.documentElement.classList.remove("vdm-lock");
+    window.removeEventListener("resize", fullLayout);
+    window.removeEventListener("orientationchange", fullLayout);
+    window.removeEventListener("popstate", fullPop);
+    window.removeEventListener("hashchange", fullHash);
+    document.removeEventListener("keydown", fullKey);
+    document.removeEventListener("fullscreenchange", fullChange);
+    document.removeEventListener("webkitfullscreenchange", fullChange);
+    try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {}
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      try { var p = (document.exitFullscreen || document.webkitExitFullscreen).call(document); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+    }
+    fullReal = false;
+    if (fullPushed) { fullPushed = false; try { history.back(); } catch (e) {} } // 把进全屏时加的那一步「返回」还回去
+  }
+  function fullEnter(box) {
+    if (!box || fullBox) return;
+    fullBox = box;
+    box.classList.add("vdm-full");
+    document.documentElement.classList.add("vdm-lock");
+    fullLayout();
+    window.addEventListener("resize", fullLayout);
+    window.addEventListener("orientationchange", fullLayout);
+    window.addEventListener("hashchange", fullHash);
+    document.addEventListener("keydown", fullKey);
+    document.addEventListener("fullscreenchange", fullChange);
+    document.addEventListener("webkitfullscreenchange", fullChange);
+    // 手机的返回键 / 返回手势：先退出全屏，而不是离开这一页（地址不变，不会触发换页）
+    try { history.pushState({ vdmFull: 1 }, "", location.href); fullPushed = true; window.addEventListener("popstate", fullPop); } catch (e) {}
+    var rq = box.requestFullscreen || box.webkitRequestFullscreen;
+    if (!rq) return;
+    var lock = function () {
+      if (fullBox !== box) return;
+      try { var o = screen.orientation; if (o && o.lock) { var q = o.lock("landscape"); if (q && q.catch) q.catch(function () {}); } } catch (e) {}
+    };
+    try { var p = rq.call(box); if (p && p.then) p.then(lock, function () {}); else lock(); } catch (e) {}
+  }
+  function fullBtn(boxId) { return '<button type="button" class="ghost vdm-fs" data-fs="' + boxId + '">⛶ 全屏看</button>'; }
+  var FULL_X = '<button type="button" class="vdm-fx" aria-label="退出全屏">✕ 退出全屏</button>';
+  function bindFull(root) {
+    Array.prototype.forEach.call(root.querySelectorAll("[data-fs]"), function (b) {
+      b.onclick = function () { fullEnter(document.getElementById(b.getAttribute("data-fs"))); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll(".vdm-fx"), function (b) { b.onclick = function () { fullExit(); }; });
+  }
+
   // ===== 客户看的页面 =====
   function page(id) {
     var seg = location.hash.split("/")[2] || "";
@@ -185,27 +257,32 @@
         var prevItem = activePos > 0 ? pool[activePos - 1] : null;
         var nextItem = activePos >= 0 && activePos + 1 < pool.length ? pool[activePos + 1] : null;
         var shareUrl = "https://ailgns.dev/#/videos/m-" + encodeURIComponent(activeItem.id);
-        var playerHtml = "";
+        var playerHtml = "", canFull = false;
         if (playLoading) {
           playerHtml = '<div class="vdm-loading">⏳ 正在加载高清会议视频…</div>';
         } else if (playErr) {
           playerHtml = '<div class="vdm-loading"><span>⚠️ ' + esc(playErr) + '</span><button type="button" class="nm-go" id="vdm-retry">🔄 重试播放</button></div>';
         } else if (activePlay && activePlay.iframe) {
           playerHtml = '<iframe src="' + esc(activePlay.iframe) + '" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>';
+          canFull = true;
         } else if (activePlay && activePlay.video) {
           playerHtml = '<video controls autoplay playsinline src="' + esc(activePlay.video) + '"></video>';
+          canFull = true;
         }
         return '<div class="vdm-stage" id="vdm-stage">' +
           '<div class="vdm-st-head"><div><span class="vdm-badge">🎙️ 会议回放</span>' +
           (activeItem.views ? '<span class="vdm-meta">👁 ' + Number(activeItem.views).toLocaleString("en-US") + ' 次观看</span>' : '') + '</div>' +
           '<button type="button" class="ghost vdm-close" id="vdm-close">收起 ✕</button></div>' +
           '<h4 data-nobrand="1">' + esc(activeItem.title) + '</h4>' +
-          '<div class="vdm-pbox">' + playerHtml + '</div>' +
+          '<div class="vdm-pbox" id="vdm-pbox">' + playerHtml + (canFull ? FULL_X : '') + '</div>' +
           '<div class="vdm-act">' +
+          (canFull ? fullBtn("vdm-pbox") : '') +
           (prevItem ? '<button type="button" class="ghost vdm-nav" data-mid="' + esc(prevItem.id) + '">◀ 上一集</button>' : '') +
           (nextItem ? '<button type="button" class="nm-go vdm-next" data-mid="' + esc(nextItem.id) + '">下一集 ▶</button>' : '') +
           '<button type="button" class="ghost" id="vdm-copy" data-url="' + esc(shareUrl) + '">📋 复制本集链接</button>' +
-          '</div></div>';
+          '</div>' +
+          '<p class="vdm-dl">📥 会议视频存在 LGNS 官方的视频服务器上，官方没有开放下载，本站也下载不了；随时回这一页点开就能看，想转给朋友点「📋 复制本集链接」。</p>' +
+          '</div>';
       }
 
       function renderMeetCards(items) {
@@ -277,12 +354,15 @@
             var g = show.filter(function (x) { return catOf(x) === c[0]; }); if (!g.length) return;
             body += '<h3 class="vdc-g">' + c[1] + "<small>" + g.length + "</small></h3>" + g.map(function (x) {
               n++;
-              return '<div class="vdg-it" id="vd-' + esc(x.id) + '"><h3 data-nobrand="1">' + n + ". " + esc(x.title) + '</h3><video controls playsinline preload="none" src="/api/tutorial?v=' + encodeURIComponent(x.id) + '"></video></div>';
+              var bid = "vdg-box-" + esc(x.id);
+              return '<div class="vdg-it" id="vd-' + esc(x.id) + '"><h3 data-nobrand="1">' + n + ". " + esc(x.title) + '</h3><div class="vdg-vbox" id="' + bid + '"><video controls playsinline preload="none" src="/api/tutorial?v=' + encodeURIComponent(x.id) + '"></video>' + FULL_X + '</div><div class="vdg-fsrow">' + fullBtn(bid) + '</div></div>';
             }).join("");
           });
         }
 
+        if (fullBox) fullExit(); // 重画会换掉播放框：先收起全屏，免得页面一直锁着不能滑
         el.innerHTML = tabs + meetHtml + idx + body;
+        bindFull(el);
 
         Array.prototype.forEach.call(el.querySelectorAll(".vdc-tabs button"), function (b) {
           b.onclick = function () { cur = b.getAttribute("data-c"); draw(); };
