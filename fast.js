@@ -313,7 +313,7 @@
     var cap = (data && data.cap2) || 20, vAt = data && data.oldVoidAt, soon = data && !data.oldVoid && vAt && vAt * 1000 > Date.now();
     var when = soon ? (function (d) { return (d.getMonth() + 1) + " 月 " + d.getDate() + " 日 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); })(new Date(vAt * 1000)) : "";
     return '<h2>规则一共五条</h2><ol class="bn-rules">' +
-      "<li><b>票怎么来</b><span>用「批量注册」10 分钟内注册 2 个及以上 .ailgns 域名，每个域名付多少 DAI 就得多少张票（5 DAI = 5 张）。只注册 1 个、续费都不算票。</span></li>" +
+      "<li><b>票怎么来</b><span>用「批量注册」10 分钟内注册 2 个及以上 .ailgns 域名，每个域名付多少 DAI 就得多少张票（5 DAI = 5 张）。只注册 1 个、续费都不算票。批量注册的域名只算极速票，不给每日预言家的预测次数。</span></li>" +
       "<li><b>怎么猜</b><span>每 10 分钟一期。选 0 到 9 的数字（可以多选），每个数字押几张票，钱包确认一次。每个钱包每期最多押 <strong>" + cap + "</strong> 张。" + (data && data.capdPct ? "另外每个数字每期所有人加起来有总限额：资金池的 " + data.capdPct + "% ÷ " + wf() + (data.capd != null ? "，这一期是 <strong>" + data.capd + "</strong> 张" : "") + "；资金池越大限额越高。满了就押不进去，票留在钱包里下期再用。" : "") + "</span></li>" +
       "<li><b>怎么开奖</b><span>本期结束后链上出的第一个区块，它的哈希除以 10 的余数就是开奖数字。谁都能上链核对。</span></li>" +
       "<li><b>猜中发多少</b><span>每张票发 <strong>" + wf() + " DAI</strong>，换成 AiLGNS，开奖后约 1 分钟自动到你下注的钱包。没猜中，票就用掉了，不退。</span></li>" +
