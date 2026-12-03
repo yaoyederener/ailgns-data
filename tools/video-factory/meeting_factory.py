@@ -97,24 +97,111 @@ def probe_duration(path: str) -> float:
     return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
 
 
+def _resolve_hls_streams(master_url: str, max_height: int = 1080) -> tuple:
+    """解析 Cloudflare Stream master.m3u8，只选单路清晰度视频 + 单路音频（避免 ffmpeg 同时拉 5 路分辨率卡死）"""
+    if ".m3u8" not in master_url:
+        return (master_url, None)
+    r = requests.get(master_url, headers={"User-Agent": UA}, timeout=20)
+    r.raise_for_status()
+    txt = r.text
+    if "#EXT-X-STREAM-INF" not in txt:
+        return (master_url, None)
+    base = master_url.rsplit("/", 1)[0] + "/"
+    audio_url = None
+    for line in txt.splitlines():
+        if line.startswith("#EXT-X-MEDIA:") and "TYPE=AUDIO" in line:
+            m = re.search(r'URI="([^"]+)"', line)
+            if m:
+                u = m.group(1)
+                audio_url = u if u.startswith("http") else base + u
+                break
+    best_v, best_h = None, -1
+    lines = [l.strip() for l in txt.splitlines() if l.strip()]
+    for i, line in enumerate(lines):
+        if line.startswith("#EXT-X-STREAM-INF:") and i + 1 < len(lines) and not lines[i + 1].startswith("#"):
+            m = re.search(r"RESOLUTION=\d+x(\d+)", line)
+            h = int(m.group(1)) if m else 720
+            u = lines[i + 1]
+            vurl = u if u.startswith("http") else base + u
+            if h <= max_height and h > best_h:
+                best_h, best_v = h, vurl
+            elif best_v is None:
+                best_h, best_v = h, vurl
+    return (best_v or master_url, audio_url)
+
+
+def _slice_media_m3u8(media_url: str, out_m3u8: str, start_sec: float, duration_sec: float) -> str:
+    """只把目标时间区间 [start_sec, start_sec+duration_sec] 的分片写成精简本地 m3u8，实现秒级精准拉取"""
+    r = requests.get(media_url, headers={"User-Agent": UA}, timeout=20)
+    r.raise_for_status()
+    base = media_url.rsplit("/", 1)[0] + "/"
+    lines = r.text.splitlines()
+    headers, segs = [], []
+    cur_dur = 0.0
+    in_body = False
+    for line in lines:
+        s = line.strip()
+        if not s:
+            continue
+        if s.startswith("#EXT-X-MAP:"):
+            m = re.search(r'URI="([^"]+)"', s)
+            if m and not m.group(1).startswith("http"):
+                s = s.replace(f'URI="{m.group(1)}"', f'URI="{base}{m.group(1)}"')
+            headers.append(s)
+        elif s.startswith("#EXTINF:"):
+            in_body = True
+            cur_dur = float(s.split(":")[1].split(",")[0])
+        elif s.startswith("#EXT-X-ENDLIST"):
+            continue
+        elif s.startswith("#") and not in_body:
+            headers.append(s)
+        elif not s.startswith("#"):
+            u = s if s.startswith("http") else base + s
+            segs.append((cur_dur, u))
+
+    # 选出覆盖 [start_sec, start_sec + duration_sec] 的分片（前后各多留 1 片保关键帧）
+    t = 0.0
+    end_t = start_sec + duration_sec if duration_sec > 0 else 1e12
+    chosen = []
+    for d, u in segs:
+        if t + d >= max(0.0, start_sec - 4.0) and t <= end_t + 4.0:
+            chosen.append((d, u))
+        t += d
+    if not chosen:
+        chosen = segs[:10]
+    with open(out_m3u8, "w", encoding="utf-8") as f:
+        for h in headers:
+            f.write(h + "\n")
+        for d, u in chosen:
+            f.write(f"#EXTINF:{d:.6f},\n{u}\n")
+        f.write("#EXT-X-ENDLIST\n")
+    return out_m3u8
+
+
 def download_source(m3u8_or_url: str, out_mp4: str, start_sec: float = 0.0, duration_sec: float = 0.0) -> str:
-    """从 Cloudflare Stream HLS 或直链 MP4 拉取源视频（支持整场拉取或只拉指定区间用于快速试跑）"""
+    """从 Cloudflare Stream HLS 或直链 MP4 极速拉取源视频（自动锁定单路清晰度 + 区间分片直拉，杜绝多路卡顿）"""
     ff = get_ffmpeg()
     os.makedirs(os.path.dirname(out_mp4), exist_ok=True)
-    cmd = [ff, "-y", "-hide_banner", "-loglevel", "warning"]
-    if start_sec > 0:
-        cmd += ["-ss", f"{start_sec:.2f}"]
-    cmd += ["-user_agent", UA, "-i", m3u8_or_url]
-    if duration_sec > 0:
-        cmd += ["-t", f"{duration_sec:.2f}"]
-    # 如果只拉片段，快速重编码为关键帧对齐的干净 MP4；拉整场则流拷贝极速落盘
-    if duration_sec > 0:
-        vcodec = "h264_videotoolbox" if platform.system().lower() == "darwin" else "libx264"
-        cmd += ["-c:v", vcodec, "-b:v", "2800k", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out_mp4]
-    else:
-        cmd += ["-c", "copy", "-bsf:a", "aac_adtstoasc", "-movflags", "+faststart", out_mp4]
-    log(f"⬇️ 拉取源视频 -> {os.path.basename(out_mp4)} (start={start_sec}s, dur={duration_sec or 'FULL'})")
-    subprocess.run(cmd, check=True)
+    v_url, a_url = _resolve_hls_streams(m3u8_or_url, max_height=1080)
+    with tempfile.TemporaryDirectory() as td:
+        if ".m3u8" in v_url and duration_sec > 0:
+            v_in = _slice_media_m3u8(v_url, os.path.join(td, "v.m3u8"), start_sec, duration_sec)
+            a_in = _slice_media_m3u8(a_url, os.path.join(td, "a.m3u8"), start_sec, duration_sec) if a_url else None
+            # 精简分片已对齐到 start_sec 附近，只需从 0 截 duration_sec 即可
+            cmd = [ff, "-y", "-hide_banner", "-loglevel", "warning",
+                   "-protocol_whitelist", "file,http,https,tcp,tls,crypto", "-i", v_in]
+            if a_in:
+                cmd += ["-protocol_whitelist", "file,http,https,tcp,tls,crypto", "-i", a_in, "-map", "0:v:0", "-map", "1:a:0"]
+            vcodec = "h264_videotoolbox" if platform.system().lower() == "darwin" else "libx264"
+            v_opts = ["-c:v", vcodec, "-b:v", "2800k"] if vcodec == "h264_videotoolbox" else ["-c:v", "libx264", "-preset", "veryfast", "-crf", "21"]
+            cmd += ["-t", f"{duration_sec:.2f}", *v_opts, "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", out_mp4]
+        else:
+            cmd = [ff, "-y", "-hide_banner", "-loglevel", "warning", "-user_agent", UA, "-i", v_url]
+            if a_url:
+                cmd += ["-user_agent", UA, "-i", a_url, "-map", "0:v:0", "-map", "1:a:0"]
+            cmd += ["-c", "copy", "-movflags", "+faststart", out_mp4]
+        log(f"⬇️ 拉取源视频 -> {os.path.basename(out_mp4)} (start={start_sec}s, dur={duration_sec or 'FULL'})")
+        subprocess.run(cmd, check=True)
     return out_mp4
 
 
@@ -581,8 +668,8 @@ def render_video(
         bar_col = skin["bar_hex"]
         acc_col = skin["accent_hex"]
         fc = (
-            f"[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,"
-            f"gblur=sigma=28,eq=brightness=-0.28:saturation=0.75[bg];"
+            f"[0:v]scale=135:240:force_original_aspect_ratio=increase,crop=135:240,"
+            f"gblur=sigma=4,scale=1080:1920:flags=bilinear,eq=brightness=-0.28:saturation=0.75[bg];"
             f"[0:v]scale=1036:-2:force_original_aspect_ratio=decrease,eq=saturation={sat}:brightness={bri},"
             f"pad=1044:ih+8:4:4:{acc_col}[fg];"
             f"[bg][fg]overlay=(W-w)/2:(H-h)/2-90[comp];"
