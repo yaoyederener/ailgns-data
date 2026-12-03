@@ -1,7 +1,7 @@
 services:
   geo-factory:
     build:
-      context: .
+      context: ./repo
       dockerfile: tools/geo-factory/Dockerfile
     container_name: ailgns-geo-factory
     restart: unless-stopped
@@ -11,6 +11,7 @@ services:
       GEO_MAX_TOPICS_PER_DAY: "1"
       GEO_MAX_TOTAL_AUTO: "60"
       GEO_SCHEDULE_BJ: "08:30"
+      GEO_STATS_SCHEDULE_BJ: "21:30"
       GEO_MODEL: "deepseek-chat"
       GEO_API_BASE: "https://api.deepseek.com"
       GEO_STATE_DIR: "/data/geo-factory"

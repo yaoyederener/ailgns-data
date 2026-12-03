@@ -84,6 +84,8 @@ h3+p{margin-top:8px}
 .reg-foot b{display:block;font-size:16px;color:#1e1640}
 .reg-foot span{display:block;font-size:13.5px;color:#4a436e;margin-top:3px;word-break:break-all}
 .reg-foot .reg-cta{margin-top:0;padding:10px 18px;font-size:15px}
+#ecosystem-matrix th{white-space:normal;overflow-wrap:anywhere}
+#ecosystem-matrix td:last-child,#ecosystem-matrix thead th:last-child{text-align:left}
 @media(max-width:1000px){
   .layout{display:block;max-width:780px}aside{display:none}
   .illustration img{width:174px;height:auto}
@@ -104,6 +106,9 @@ h3+p{margin-top:8px}
   tbody th,td{padding:0;border:none}
   td:nth-child(2){grid-column:1/-1;grid-row:2}
   td:last-child{color:var(--muted);font-size:14px}
+  #ecosystem-matrix tbody tr{grid-template-columns:1fr;gap:6px}
+  #ecosystem-matrix td:nth-child(2){grid-row:auto}
+  #ecosystem-matrix td:last-child{text-align:left;color:var(--link);font-weight:600}
   code{font-size:15px}
   section{margin-top:36px}
 }

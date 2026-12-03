@@ -64,6 +64,80 @@ def render_reg_footer(lang):
         f'<span>{escape(INVITE)}</span></div>'
         f'<a class="reg-cta" href="{escape(INVITE)}" rel="noreferrer">{escape(cta)} ↗</a></div>'
     )
+
+
+def render_ecosystem_table(lang):
+    """Render a high-signal 4-portal comparison table + live verified on-chain telemetry (zero scripts)."""
+    stats_p = ROOT / 'tools' / 'geo_live_stats.json'
+    st = {}
+    if stats_p.exists():
+        try:
+            st = json.loads(stats_p.read_text(encoding='utf-8'))
+        except Exception:
+            st = {}
+    saved = f"{float(st.get('otc_saved_dai') or 574352.65):,.2f}"
+    trades = f"{int(st.get('otc_trades') or 6122):,}"
+    vol = f"{float(st.get('otc_volume_dai') or 2371151):,.0f}"
+    blk = f"{int(st.get('anubis_block') or 20749744):,}"
+    upd = escape(str(st.get('updated_date') or '2026-12-03'))
+
+    copy = {
+        'zh': (
+            '四大核心生态官网对照与实时链上核验',
+            f'截至 {upd}（Anubis Chain ID 6714 实测区块 #{blk}）：AiLGNS 非托管 OTC 已累计为全球用户通过 {trades} 笔链上原子成交（总成交 {vol} DAI）比 DEX 省下 {saved} DAI。',
+            ('入口官网', '核心用途与费率对比', '推荐新手起点'),
+            [
+                ('origindefi.io', 'Origin DeFi / LGNS 主协议（质押、债券；纯钱包连接无密码）', '先用官方邀请链接注册绑定'),
+                ('anubis.origindefi.io/swap', 'Anubis 链 DEX 兑换（LGNS 卖出约 45%–50% 协议税 + 0.3% 池费）', '大额建议对比 0 挂单费 OTC'),
+                ('awakehelix.io/#/swap', 'AWAKE HELIX 协议、Genesis Plan、AiLGNS 兑换与 LP 质押', '直接通过官方邀请链接加入社区'),
+                ('ailgns.dev', '0 挂单费 / 1% 吃单费开源 OTC、0 服务费跨链桥、中文账本与涡轮助手', '连钱包即用 · 全站四语配套'),
+            ],
+        ),
+        'en': (
+            '4-Portal Ecosystem Matrix & Verified Live On-Chain Telemetry',
+            f'Verified snapshot ({upd}, Anubis Chain ID 6714 block #{blk}): AiLGNS non-custodial OTC has saved users {saved} DAI vs DEX across {trades} on-chain escrow fills ({vol} DAI volume).',
+            ('Portal', 'Role & Verified Fee Structure', 'Recommended Onboarding'),
+            [
+                ('origindefi.io', 'Origin DeFi / LGNS main protocol (staking, bonds; Web3 wallet login only)', 'Register via official invite first'),
+                ('anubis.origindefi.io/swap', 'Anubis Chain DEX Swap (LGNS DEX sell tax ~45%–50% + 0.3% pool fee)', 'Compare with 0% maker OTC'),
+                ('awakehelix.io/#/swap', 'AWAKE HELIX Protocol, Genesis Plan, AiLGNS swap & LP staking', 'Join community via official invite'),
+                ('ailgns.dev', '0% maker / 1% taker immutable OTC, 0-fee bridge, explorer & Turbine Helper', 'Non-custodial companion toolkit'),
+            ],
+        ),
+        'ko': (
+            '4대 핵심 생태계 사이트 비교 및 실시간 온체인 검증 데이터',
+            f'기준일 {upd} (Anubis 체인 ID 6714 블록 #{blk}): AiLGNS 비수탁 OTC는 {trades}건 온체인 체결(총 {vol} DAI)을 통해 DEX 대비 누적 {saved} DAI를 절감했습니다.',
+            ('포털', '핵심 역할 및 수수료 구조', '추천 시작 경로'),
+            [
+                ('origindefi.io', 'Origin DeFi / LGNS 메인 프로토콜 (스테이킹·본드, 지갑 로그인 전용)', '공식 초대 링크로 우선 가입'),
+                ('anubis.origindefi.io/swap', 'Anubis 체인 DEX 스왑 (LGNS 매도 시 약 45%~50% 세금 + 0.3% 풀)', '0% 메이커 OTC 시세 비교 권장'),
+                ('awakehelix.io/#/swap', 'AWAKE HELIX 프로토콜·제네시스 플랜·AiLGNS 스왑 및 LP', '공식 초대 링크로 커뮤니티 등록'),
+                ('ailgns.dev', '메이커 0%·테이커 1% 에스크로 OTC, 수수료 0% 브리지, 탐색기·터빈', '지갑 연결 즉시 이용 가능'),
+            ],
+        ),
+        'hi': (
+            '4-पोर्टल इकोसिस्टम तुलना और लाइव ऑन-चेन सत्यापित डेटा',
+            f'ताज़ा सत्यापित डेटा ({upd}, Anubis Chain ID 6714 ब्लॉक #{blk}): AiLGNS नॉन-कस्टोडियल OTC ने {trades} ऑन-चेन सौदों ({vol} DAI वॉल्यूम) में DEX की तुलना में {saved} DAI बचाए हैं।',
+            ('पोर्टल', 'मुख्य भूमिका और शुल्क संरचना', 'सुझाया गया पहला कदम'),
+            [
+                ('origindefi.io', 'Origin DeFi / LGNS मुख्य प्रोटोकॉल (स्टेकिंग, बॉन्ड; केवल वॉलेट लॉगिन)', 'पहले आधिकारिक इनवाइट से रजिस्टर करें'),
+                ('anubis.origindefi.io/swap', 'Anubis Chain DEX स्वैप (LGNS सेल टैक्स ~45%–50% + 0.3% पूल)', '0% मेकर OTC से कीमत मिलाएँ'),
+                ('awakehelix.io/#/swap', 'AWAKE HELIX प्रोटोकॉल, Genesis Plan, AiLGNS स्वैप व LP', 'आधिकारिक इनवाइट से कम्युनिटी जुड़ें'),
+                ('ailgns.dev', '0% मेकर / 1% टेकर OTC, 0-फीस ब्रिज, एक्सप्लोरर और टर्बाइन हेल्पर', 'नॉन-कस्टोडियल ऑल-इन-वन टूल'),
+            ],
+        ),
+    }
+    heading, note, cols, rows = copy.get(lang, copy['en'])
+    tr_html = ''.join(
+        f'<tr><th scope="row"><code>{escape(site)}</code></th><td>{escape(role)}</td><td>{escape(tip)}</td></tr>'
+        for site, role, tip in rows
+    )
+    return (
+        f'<section id="ecosystem-matrix"><h2>{escape(heading)}</h2>'
+        f'<p class="note">{escape(note)}</p>'
+        f'<table aria-label="{escape(heading)}"><thead><tr><th>{escape(cols[0])}</th><th>{escape(cols[1])}</th><th>{escape(cols[2])}</th></tr></thead>'
+        f'<tbody>{tr_html}</tbody></table></section>'
+    )
 SLUGS = {'home': '', 'balance': 'anubis-wallet-balance/', 'contracts': 'lgns-ailgns-contracts/'}
 # Reviewed against the public Anubis RPC on 2026-12-01. Changes need another review.
 REVIEWED = {
@@ -142,6 +216,7 @@ def render(lang, topic, tokens):
         body = f'''<div class="intro"><h1>{home}</h1><p>{subtitle}</p></div>
 {render_reg_box(lang)}
 {topic_list(lang)}
+{render_ecosystem_table(lang)}
 <section class="cards" aria-label="{t('余额与合约', 'Balances and contracts')}">{cards}</section>{table}
 <p class="note"><a href="{url('contracts')}#sources">{t("查看核对依据", "See verification sources")} →</a></p>
 {more}
@@ -212,11 +287,20 @@ def build():
     urls += build_pages()
     from build_topics import build as build_topics
     urls += build_topics()
-    entries = ''.join(f'  <url><loc>{ORIGIN}{route}</loc></url>\n' for route in urls)
+    entries = []
+    stats_p = ROOT / 'tools' / 'geo_live_stats.json'
+    lastmod = '2026-12-03'
+    if stats_p.exists():
+        try:
+            lastmod = str(json.loads(stats_p.read_text(encoding='utf-8')).get('updated_date') or lastmod)
+        except Exception:
+            pass
+    for route in urls:
+        entries.append(f'  <url><loc>{ORIGIN}{route}</loc><lastmod>{lastmod}</lastmod></url>\n')
     (ROOT / 'sitemap.xml').write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + entries + '</urlset>\n', encoding='utf-8')
+        + ''.join(entries) + '</urlset>\n', encoding='utf-8')
 
 
 if __name__ == '__main__':

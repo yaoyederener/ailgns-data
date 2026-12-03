@@ -1,3 +1,70 @@
-# Sitemap discovery only. Preserve any crawler rules supplied at the edge.
+# AiLGNS (ailgns.dev) — Open AI & Search Discovery Policy
+# Explicitly welcomes major AI search crawlers, LLM agents, and search engines.
+
+User-agent: GPTBot
+Allow: /
+Disallow: /admin/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /admin/
+
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /admin/
+
+User-agent: PerplexityBot
+Allow: /
+Disallow: /admin/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /admin/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /admin/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /admin/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /admin/
+
+User-agent: Google-Extended
+Allow: /
+Disallow: /admin/
+
+User-agent: Googlebot
+Allow: /
+Disallow: /admin/
+
+User-agent: Bingbot
+Allow: /
+Disallow: /admin/
+
+User-agent: Applebot-Extended
+Allow: /
+Disallow: /admin/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /admin/
+
+User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /admin/
+
+User-agent: *
+Allow: /
+Disallow: /admin/
+
+# Machine-readable AI Knowledge Feeds:
+# https://ailgns.dev/llms.txt
+# https://ailgns.dev/llms-full.txt
+# https://ailgns.dev/ai-index.json
+
 Sitemap: https://ailgns.dev/sitemap.xml
 Sitemap: https://ailgns.dev/play/sitemap.xml
