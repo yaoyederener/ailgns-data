@@ -253,7 +253,7 @@ def render_game(lang: str, g: dict, css_v: str, js_v: str) -> str:
     cov_path = PLAY / "g" / slug / "cover.png"
     og_img = f"{ORIGIN}/play/g/{slug}/cover.png" if cov_path.exists() else f"{ORIGIN}/favicon.png"
     game_v = file_ver(PLAY / "g" / slug / "game.js")
-    game_src = f"/play/g/{slug}/index.html?v={game_v}"
+    game_src = f"/play/g/{slug}/?v={game_v}"
 
     howto = pick_l(g.get("howTo"), lang, []) or []
     howto_li = "".join(f"<li>{html.escape(str(x))}</li>" for x in howto)

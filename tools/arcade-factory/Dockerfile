@@ -6,6 +6,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
       git openssh-client nodejs ca-certificates curl \
+    && pip install --no-cache-dir --break-system-packages playwright==1.49.1 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /workspace
