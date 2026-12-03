@@ -796,6 +796,11 @@ def run_daemon(langs: tuple, mode: str, n_clips: int, poll_sec: int) -> None:
     log(f"🚀 AiLGNS 云端会议视频工厂守护进程启动 | mode={mode} | langs={','.join(langs)} | clips={n_clips}")
     while True:
         try:
+            has_llm = any(os.environ.get(k, "").strip() for k in ("LLM_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY", "GROQ_API_KEY"))
+            if not has_llm:
+                log("⏸ 云端工厂已就绪待命：等待在 .env 中填入 DEEPSEEK_API_KEY / GROQ_API_KEY 后重启即可自动开跑（不浪费流量与算力）")
+                time.sleep(min(poll_sec, 600))
+                continue
             done = set(json.load(open(done_file, "r", encoding="utf-8"))) if os.path.exists(done_file) else set()
             items = list_meetings()
             # 每次巡检最多连续处理 1 场最新未处理会议，平稳控流不爆盘
