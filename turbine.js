@@ -76,7 +76,8 @@
   function bal(token, who) { return read(token, "0x70a08231" + u(who)).then(BigInt); }
   /* 🚧 官方每天的复投总额度（站长 2026-12-03「复投额度满了是英文提示，你修改成中文」）：拿这个数量、按这个钱包试算一遍 participate。
      额度满了官方回 "PowerLedger: daily DAI deposit cap reached"；这一条检查排在扣款前面，没授权也试得出来（2026-12-03 额度真满时链上试过）。
-     用 AiLGNS 复投是「先换成 DAI、再投」：额度满了就先不换，免得币换成了 DAI 却投不进去。读不出来 / 别的原因不过，都当「没满」，交给后面的正常流程去报 */
+     用 AiLGNS 复投是「先换成 DAI、再投」：额度满了照常能换（站长 2026-12-03「满了也换币」），但页面先说明白「今天只会换成 DAI、投不进算力」，换完也不再发授权；
+     直接用 DAI 复投的，满了就不发授权、直接说明。读不出来 / 别的原因不过，都当「没满」，交给后面的正常流程去报 */
   var CAP_TXT = "官方今天的复投总额度已经满了，今天投不进去。等官方放出新额度（一般是第二天）再来；你的币没有动。";
   function capFull(amt) {
     return A.rpc("eth_call", [{ from: account, to: LEDGER, data: SEL.participate + u(amt > 0n ? amt : 10n ** 18n) }, "latest"])
@@ -177,8 +178,10 @@
         var pw = S.rate ? ailQ.dai * BigInt(Math.round(S.rate)) / 10000n : 0n;
         s4 += '<div class="tbn-kv"><div><span>用掉</span><b>' + f(ailQ.tok, 6) + ' AiLGNS</b></div><div><span>换成</span><b>约 ' + fd(ailQ.dai) + " DAI</b></div>" + (pw > 0n ? "<div><span>记算力</span><b>约 " + f(pw, 2) + "</b></div>" : "") + "</div>" +
           (ailQ.short ? '<p class="tbn-warn">现在的买单只够换 ' + f(ailQ.tok, 6) + " AiLGNS，剩下的这次换不了。</p>" : "") +
-          (ailQ.full ? '<p class="tbn-warn">官方今天的复投总额度已经满了：现在换了也投不进去，先别换。等官方放出新额度（一般是第二天）再来，或者先囤着。</p>'
-            : ailQ.low ? '<p class="tbn-warn">现在 OTC 买单的出价太低（比涡轮的市场价低 10% 以上），先别换。可以先囤着，或者用下面的 DAI 直接复投。</p>'
+          (ailQ.low ? '<p class="tbn-warn">现在 OTC 买单的出价太低（比涡轮的市场价低 10% 以上），先别换。可以先囤着，或者用下面的 DAI 直接复投。</p>'
+            /* 站长 2026-12-03「满了也换币」：官方额度满了照常能换；同一天又说「我们要引导客户在 otc 交易」。所以按钮照给（先换成 DAI），上面一句话说明白：今天投不进算力，换好的 DAI 留在钱包里等有额度再投 */
+            : ailQ.full ? '<p class="tbn-warn">官方今天的复投总额度已经满了，今天投不进算力。可以现在先把 AiLGNS 换成 DAI 放在你钱包里，等官方放出新额度（一般是第二天）再用这些 DAI 直接投。</p>' +
+              '<button type="button" class="nm-go tbn-go" data-act="ailgo">先换成 DAI</button><p class="muted tbn-sm">钱包会弹 1～2 次：把 AiLGNS 换成 DAI（第一次用还要先授权一次 AiLGNS）。</p>'
             : '<button type="button" class="nm-go tbn-go" data-act="ailgo">确认复投</button><p class="muted tbn-sm">钱包会弹几次：先把 AiLGNS 换成 DAI，再授权、投入算力（第一次用还要先授权一次 AiLGNS）。</p>');
       } else s4 += '<button type="button" class="nm-go tbn-go" data-act="ailq">算一下能投多少</button>';
       s4 += rule + '<details class="tbn-dai2" id="tbn-dai2"' + (daiFold ? " open" : "") + '><summary>直接用钱包里的 DAI 复投（有 ' + f(S.dai, 2) + " DAI）</summary>" + daiForm + "</details>";
@@ -256,7 +259,7 @@
         }
         var avg = q.dai * (10n ** 18n) / q.tok;
         var nq = { p: q.p, dai: q.dai, tok: q.tok, n: q.n, short: q.tok < want * 99n / 100n, low: S.mkt > 0n && avg * 100n < S.mkt * LOW_SELL, full: false };
-        return capFull(q.dai).then(function (full) { nq.full = full; ailQ = nq; draw(); say(""); }); // 官方今天额度满了：不给「确认复投」，直接说明
+        return capFull(q.dai).then(function (full) { nq.full = full; ailQ = nq; draw(); say(""); }); // 官方今天额度满了：按钮换成「先换成 DAI」，上面先说明
       }, function () { busy = false; say("没读到 OTC 的买单，再点一次。", true); });
       return;
     }
@@ -284,20 +287,24 @@
       if (kind === "ailgo") { // 用 AiLGNS 复投：① 按 OTC 现成买单换成 DAI ② 换到的 DAI 投进算力（留一点 DAI 付 Gas）
         if (!ailQ || ailQ.low) throw new Error("先点「算一下能投多少」");
         var plan = ailQ.p, minD = S.minDai || 0n;
-        return capFull(ailQ.dai).then(function (full) { // 点确认这一刻再问一次：额度可能刚好在这几十秒里满了
-          if (full) throw new Error(CAP_TXT);
-          return K().sellFire(plan, say, "把 AiLGNS 换成 DAI（复投用）");
-        }).then(function (r) {
+        return K().sellFire(plan, say, "把 AiLGNS 换成 DAI（复投用）").then(function (r) {
           ailQ = null; ailStr = ""; ailEdited = false;
           return bal(DAI, account).then(function (have) {
             var inv = r.got; if (have - inv < GAS_KEEP) inv = have > GAS_KEEP ? have - GAS_KEEP : 0n;
             if (inv <= 0n || (minD > 0n && inv < minD)) return done("✅ 已换到 " + fd(r.got) + " DAI，在你钱包里。" + (minD > 0n ? "不够官方每次最少 " + f(minD, 2) + " DAI，" : "") + "这次没投进算力。");
-            return K().allowance(DAI, account, LEDGER).then(function (al) {
+            return capFull(inv).then(function (full) { // 换完再看一眼官方额度：满了就不发授权了，DAI 留在钱包里（站长 2026-12-03「满了也换币」）
+              if (full) return "full";
+              return K().allowance(DAI, account, LEDGER);
+            }).then(function (al) {
+              if (al === "full") { var fe = new Error("CAP_FULL"); fe.capFull = true; throw fe; }
               if (al >= inv) return;
               return K().send(DAI, SEL.approve + u(LEDGER) + u(inv), say, "授权这一次要投的 DAI（" + fd(inv) + " DAI）");
             }).then(function () { return K().send(LEDGER, SEL.participate + u(inv), say, "DAI 投入算力"); })
               .then(function () { return done("✅ 用 " + f(r.paid, 6) + " AiLGNS 换到 " + fd(r.got) + " DAI，已投入算力 " + fd(inv) + " DAI。"); },
-                function (e) { return done("⚠️ AiLGNS 已经换成 " + fd(r.got) + " DAI，在你钱包里；投入算力这一步没成功：" + K().niceError(e) + " 这些 DAI 之后可以展开「直接用钱包里的 DAI 复投」再投。"); });
+                function (e) {
+                  if (e && e.capFull) return done("✅ 已换到 " + fd(r.got) + " DAI，在你钱包里。官方今天的复投总额度已经满了，这次没投进算力；等官方放出新额度（一般是第二天），展开「直接用钱包里的 DAI 复投」再投。");
+                  return done("⚠️ AiLGNS 已经换成 " + fd(r.got) + " DAI，在你钱包里；投入算力这一步没成功：" + K().niceError(e) + " 这些 DAI 之后可以展开「直接用钱包里的 DAI 复投」再投。");
+                });
           });
         });
       }
