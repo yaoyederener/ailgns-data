@@ -125,7 +125,7 @@ def copy(lang, topic, c):
                     ('buy', '怎样用 DAI 买 LGNS？', [('ol', [
                         ('选择卖单', '在 LGNS 市场查看可成交数量、每枚 LGNS 的 DAI 价格和剩余时间。点「买入」，填写数量，核对付款额和扣费后预计收到的 LGNS。'),
                         ('检查授权', '已有额度不足时，页面先请求 DAI 授权，默认申请最大额度。核对代币、获授权的合约和额度。不接受这项授权就拒绝签名。'),
-                        ('确认成交', '除了授权，还要检查成交交易。钱包可能要求单独确认。以链上成功回执为准。其他人先成交或挂单到期，都可能使这笔交易失败。'),
+                        ('确认成交', '除了授权，还要检查成交交易。钱包可能要求单独确认。签名前再看订单编号、单价和预计到手数量。如果原单已撤、过期或已被吃完，弹窗可能改用另一张单。成交后以链上回执为准。'),
                     ])]),
                     ('sell', '怎样把 LGNS 卖成 DAI？', [('ul', [
                         '吃买单。选择买单，点「卖出」，核对卖出的 LGNS 和扣费后预计收到的 DAI。若需授权 LGNS，先检查授权，再核对成交交易。',
@@ -137,6 +137,7 @@ def copy(lang, topic, c):
                         '价格由挂单人决定。网页显示参考价格，也会限制部分报价，例如卖价比最高买价低超过 5% 或买价比最低卖价高超过 5%。Anubis 上的 LGNS 在 DEX 卖出时税率会变动，页面估算值可能采用备用数据。',
                     ])]),
                     ('faq', '挂单、撤单与查账', [('qa', [
+                        ('为什么钱包确认前，LGNS 的订单号或报价变了？', '点一张单成交时，如果原单已失效，页面会重新读取同一市场的挂单。若另一张单接得下你输入的数量，且价格更好、相同或比最初报价差不超过 0.5%，页面可直接继续，最多顺延三次。比如买入时原价是每枚 100 DAI，100.5 DAI 就到了自动换单的上限。若候选单价格差幅超限或数量不够，弹窗会显示新报价，等你确认。若找不到候选单，列表会刷新。'),
                         ('在哪里查看 LGNS 盘口？', 'Anubis LGNS 盘口在 ailgns.dev/#/trade/lgns 。AiLGNS 盘口在 ailgns.dev/#/trade 。'),
                         ('为什么挂单过期了还没退款？', '到期后停止成交，退款需要链上交易触发。用挂单钱包打开对应市场的「我的挂单」。仍开放的单可以撤单，已过期的单可点「取回」。交易成功后只退回未成交部分。'),
                         ('授权成功了，为什么余额没变？', '授权只授予支出权限。用成交交易的哈希在钱包里检查回执，再在 ailgns.dev/#/scan 核对订单和成交记录。交易待确认时先核查状态，避免重复提交。'),
@@ -161,7 +162,7 @@ def copy(lang, topic, c):
                 ('buy', 'How do I buy LGNS with DAI?', [('ol', [
                     ('Choose a sell order', 'In the LGNS market, check the quantity available, price in DAI per LGNS and time left. Select Buy, enter an amount and review the payment and the LGNS you would receive after fees.'),
                     ('Check the approval', 'If your allowance is too low, the page requests approval to spend DAI. It requests the maximum allowance by default. Check the token, spender address and spending limit. Reject the request if you do not accept that permission.'),
-                    ('Confirm the trade', 'Review the fill as well as the approval. Your wallet may ask for a separate confirmation. Check the transaction receipt for success. The trade can fail if the order expires or someone else takes it first.'),
+                    ('Confirm the trade', 'Review the fill as well as the approval. Your wallet may ask for a separate confirmation. Check the order ID, unit price and net amount in the dialog before signing. If the original order has expired, was cancelled or was taken, the dialog may switch to another order. Check the receipt to confirm the fill.'),
                 ])]),
                 ('sell', 'How do I sell LGNS for DAI?', [('ul', [
                     'Take a buy order. Select Sell and check how much LGNS you would spend and how much DAI you would receive after fees. Review any LGNS approval before confirming the fill.',
@@ -173,6 +174,7 @@ def copy(lang, topic, c):
                     'Makers set prices. The site shows reference prices and can reject some orders, including asks more than 5% below the best bid or bids more than 5% above the best ask. The DEX sell tax on Anubis LGNS varies, and estimates on the site may use fallback data.',
                 ])]),
                 ('faq', 'Orders, refunds and receipts', [('qa', [
+                    ('Why did my LGNS order ID or price change before I signed?', 'When you select a single order and it becomes unavailable, the page checks the same market for a replacement. It can proceed up to three times with an order that covers your amount at the same price, a better price, or a price at most 0.5% worse than the first quote. For example, if you chose to buy at 100 DAI per LGNS, 100.5 DAI is the automatic replacement limit. If the available price is worse than this limit or the order is too small, review the revised quote and confirm again. If there is no candidate, the list refreshes.'),
                     ('Where can I see LGNS order book depth?', 'Open ailgns.dev/#/trade/lgns for Anubis LGNS or ailgns.dev/#/trade for AiLGNS.'),
                     ('Why hasn’t my expired LGNS OTC order been refunded?', 'Expiry stops further fills. A transaction must trigger the refund. With the wallet that placed the order, open My orders in the same market. You can cancel an open order or select Take back for an expired one. Only the unfilled balance returns once the transaction succeeds.'),
                     ('My approval succeeded. Why is my balance unchanged?', 'Approval only grants spending permission. Check the fill transaction hash and receipt in your wallet, then review orders and trades at ailgns.dev/#/scan. Check pending transactions before resubmitting.'),
@@ -404,6 +406,9 @@ def render_page(lang, topic, c=None):
     switch = ''.join(f'<a lang="{LANGS[l]}" hreflang="{LANGS[l]}" href="{page_path(l, topic)}" aria-current="{str(l==lang).lower()}">{label}</a>' for l, label in [('zh', '中文'), ('en', 'English')])
     body, toc = '', ''
     for sid, heading, blocks in page['sections']:
+        if topic == 'trade' and sid == 'faq':
+            blocks = blocks + [('link', (t('查看单笔订单的换单规则', 'Read the single-order replacement logic'),
+                                          'https://github.com/yaoyederener/ailgns-data/blob/c00fc2e0786120f3fa3d8a4fe7bf87b37c1b9a10/otc.js#L2349-L2389'))]
         if topic == 'trade' and sid == 'fees':
             blocks = blocks + [('link', (t('核对手续费与退回规则的合约源码',
                                            'Check fee and refund rules in the contract source'), SOURCE))]
@@ -434,7 +439,8 @@ def render_page(lang, topic, c=None):
         (guide_path(lang, 'contracts'), t('如何核对 LGNS 和 AiLGNS 的合约与网络？', 'How to verify the LGNS and AiLGNS contracts and network'))]
     guides = ''.join(f'<li><a href="{href}">{escape(label, quote=False)}</a></li>' for href, label in related)
     buttons = ''.join(f'<a class="button" href="{href}">{label} ↗</a>' for label, href in page['buttons'])
-    stamp = t('资料核对', 'Reviewed') + f' <time datetime="{REVIEWED}">{REVIEWED}</time>'
+    reviewed = '2026-12-03' if topic == 'trade' else REVIEWED
+    stamp = t('资料核对', 'Reviewed') + f' <time datetime="{reviewed}">{reviewed}</time>'
     return f'''<!doctype html>
 <html lang="{LANGS[lang]}">
 <head>
