@@ -1,0 +1,114 @@
+"""Four-language topic navigation and static reference pages."""
+from html import escape
+
+from build_guides import LANGS, ORIGIN, ROOT, asset
+from topic_copy import COPY
+from trade_locales import TRADE
+
+LANGUAGES = {**LANGS, 'ko': 'ko', 'hi': 'hi'}
+NAMES = {'zh': '中文', 'en': 'English', 'ko': '한국어', 'hi': 'हिन्दी'}
+TRADE_SLUG = 'how-to-buy-sell-ailgns'
+TOPICS = (TRADE_SLUG, 'bridge', 'anubis-network', 'post-airdrop')
+UI = {
+    'zh': dict(home='Anubis 指南', topics='操作指南', language='语言', steps='核对步骤',
+               sources='依据与工具', contents='本页目录', back='返回 AiLGNS OTC'),
+    'en': dict(home='Anubis guides', topics='Practical guides', language='Language', steps='What to check',
+               sources='Sources and tools', contents='On this page', back='Back to AiLGNS OTC'),
+    'ko': dict(home='Anubis 이용 안내', topics='이용 가이드', language='언어', steps='확인할 사항',
+               sources='자료 및 도구', contents='목차', back='AiLGNS OTC로 돌아가기'),
+    'hi': dict(home='Anubis गाइड', topics='उपयोगी गाइड', language='भाषा', steps='क्या जाँचें',
+               sources='स्रोत और उपकरण', contents='इस पेज पर', back='AiLGNS OTC पर वापस जाएँ'),
+}
+
+
+def topic_path(lang, slug=''):
+    return f'/reference/{lang}/' + (slug + '/' if slug else '')
+
+
+def languages(lang, locales, page_for):
+    alternate, switch = [], []
+    for code, tag in locales.items():
+        route = page_for(code)
+        alternate.append(f'<link rel="alternate" hreflang="{tag}" href="{ORIGIN}{route}">')
+        switch.append(f'<a lang="{tag}" hreflang="{tag}" href="{route}" '
+                      f'aria-current="{str(code == lang).lower()}">{NAMES[code]}</a>')
+    return '\n'.join(alternate), ''.join(switch)
+
+
+def topic_links(lang):
+    if lang in LANGS:
+        from build_pages import copy as page_copy, context
+        trade_title = page_copy(lang, 'trade', context())['title']
+    else:
+        trade_title = TRADE[lang]['title']
+    rows = [(topic_path(lang, TRADE_SLUG), trade_title)]
+    rows.extend((topic_path(lang, slug), COPY[lang][slug]['title']) for slug in TOPICS[1:])
+    return rows
+
+
+def topic_list(lang):
+    items = ''.join(f'<li><a href="{href}">{escape(title)}</a></li>' for href, title in topic_links(lang))
+    return f'<section><h2>{UI[lang]["topics"]}</h2><ul class="morelist">{items}</ul></section>'
+
+
+def new_routes():
+    for lang in LANGUAGES:
+        if lang not in LANGS:
+            yield lang, ''
+            yield lang, TRADE_SLUG
+        for slug in TOPICS[1:]:
+            yield lang, slug
+
+
+def render_topic(lang, slug):
+    labels = UI[lang]
+    route = topic_path(lang, slug)
+    alternates, switch = languages(lang, LANGUAGES, lambda code: topic_path(code, slug))
+    if slug:
+        page = TRADE[lang] if slug == TRADE_SLUG else COPY[lang][slug]
+        title, description = page['title'], page['answer']
+        steps = ''.join(f'<li><h3>{escape(heading)}</h3><p>{escape(detail)}</p></li>'
+                        for heading, detail in page['steps'])
+        sources = ''.join(f'<li><a href="{escape(href)}" rel="noreferrer">{escape(label)} ↗</a></li>'
+                          for label, href in page['sources'])
+        content = f'''<nav class="crumb"><a href="{topic_path(lang)}">{labels['home']}</a></nav>
+<article class="layout"><div class="copy prose">
+<h1>{escape(title)}</h1><p class="lead">{escape(description)}</p>
+<section id="steps"><h2>{labels['steps']}</h2><ol>{steps}</ol></section>
+<section id="sources"><h2>{labels['sources']}</h2><ul>{sources}</ul></section>
+</div><aside><nav><b>{labels['contents']}</b><a href="#steps">{labels['steps']}</a><a href="#sources">{labels['sources']}</a></nav></aside></article>'''
+    else:
+        title = labels['home']
+        description = ' · '.join(name for _, name in topic_links(lang))
+        content = f'<div class="intro"><h1>{title}</h1></div>{topic_list(lang)}'
+    return f'''<!doctype html>
+<html lang="{LANGUAGES[lang]}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{escape(title)} | AiLGNS OTC</title>
+<meta name="description" content="{escape(description)}">
+<link rel="canonical" href="{ORIGIN}{route}">
+{alternates}
+<link rel="icon" href="{asset('favicon.png')}">
+<link rel="stylesheet" href="{asset('reference/assets/style.css')}">
+</head>
+<body>
+<header><div class="wrap line"><a class="brand" href="/"><img src="{asset('icons/helix-mark.svg')}" width="43" height="26" alt="">AiLGNS OTC</a>
+<nav class="switch" aria-label="{labels['language']}">{switch}</nav></div></header>
+<main class="wrap">{content}</main>
+<footer class="wrap line"><a href="/">{labels['back']} ↗</a></footer>
+</body>
+</html>
+'''
+
+
+def build():
+    routes = []
+    for lang, slug in new_routes():
+        route = topic_path(lang, slug)
+        target = ROOT / route.lstrip('/') / 'index.html'
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(render_topic(lang, slug), encoding='utf-8')
+        routes.append(route)
+    return routes

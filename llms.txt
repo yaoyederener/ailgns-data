@@ -19,7 +19,6 @@
 ## 详细资料
 
 - [常见问题（中文，47 条）](https://ailgns.dev/reference/zh/faq/)：买卖、手续费、钱包、跨链、域名、防骗
-- [在 Anubis 链上哪里可以用 DAI 买卖 LGNS？](https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/)
 - [AiLGNS OTC 安全吗？核对 Anubis 托管合约与授权](https://ailgns.dev/reference/zh/is-ailgns-otc-safe/)
 - [.ailgns 域名是什么？怎么注册、续费和转让？](https://ailgns.dev/reference/zh/ailgns-names/)
 - [AiLGNS OTC 的官方网址是什么？怎么分辨仿冒页面和假币？](https://ailgns.dev/reference/zh/official-links/)
@@ -58,7 +57,6 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 ### Details
 
 - [Common questions (English, 39 answers)](https://ailgns.dev/reference/en/faq/)
-- [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
 - [Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals](https://ailgns.dev/reference/en/is-ailgns-otc-safe/)
 - [What are .ailgns names? How to register, renew and transfer one](https://ailgns.dev/reference/en/ailgns-names/)
 - [What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens](https://ailgns.dev/reference/en/official-links/)
@@ -77,3 +75,29 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [AiLGNS ledger (addresses and transactions)](https://ailgns.dev/#/scan)
 - [Wallet lookup](https://ailgns.dev/#/wallet)
 - [Feedback](https://ailgns.dev/#/feedback)
+
+## Anubis guides
+
+- [中文](https://ailgns.dev/reference/zh/)
+- [在 Anubis 链上哪里可以用 DAI 买卖 LGNS？](https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/)
+- [怎样把 Polygon 上的 USDT 换成 Anubis 上的 DAI？](https://ailgns.dev/reference/zh/bridge/)
+- [Anubis 链 ID 是多少？钱包连不上时怎样检查 RPC？](https://ailgns.dev/reference/zh/anubis-network/)
+- [怎样核对 DeBox 发帖空投资格和申请状态？](https://ailgns.dev/reference/zh/post-airdrop/)
+
+- [English](https://ailgns.dev/reference/en/)
+- [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
+- [How do I move Polygon USDT to Anubis and receive DAI?](https://ailgns.dev/reference/en/bridge/)
+- [What is the Anubis chain ID, and how can I check my wallet’s RPC?](https://ailgns.dev/reference/en/anubis-network/)
+- [How do I check eligibility and status for the DeBox post airdrop?](https://ailgns.dev/reference/en/post-airdrop/)
+
+- [한국어](https://ailgns.dev/reference/ko/)
+- [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
+- [Polygon의 USDT를 Anubis에서 DAI로 받으려면 어떻게 하나요?](https://ailgns.dev/reference/ko/bridge/)
+- [Anubis의 체인 ID는 무엇이며 지갑의 RPC는 어떻게 확인하나요?](https://ailgns.dev/reference/ko/anubis-network/)
+- [DeBox 게시물 에어드롭의 참여 자격과 신청 상태는 어떻게 확인하나요?](https://ailgns.dev/reference/ko/post-airdrop/)
+
+- [हिन्दी](https://ailgns.dev/reference/hi/)
+- [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
+- [Polygon पर रखे USDT को Anubis पर DAI के रूप में कैसे प्राप्त करें?](https://ailgns.dev/reference/hi/bridge/)
+- [Anubis की चेन आईडी क्या है और वॉलेट का RPC कैसे जाँचें?](https://ailgns.dev/reference/hi/anubis-network/)
+- [DeBox पोस्ट वाले एयरड्रॉप की पात्रता और आवेदन की स्थिति कैसे जाँचें?](https://ailgns.dev/reference/hi/post-airdrop/)

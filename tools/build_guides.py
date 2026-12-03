@@ -53,7 +53,7 @@ def render(lang, topic, tokens):
         'contracts': t('核对链 ID、完整代币地址和小数位，分清代币合约与 OTC 交易合约。', 'Match the chain ID, full address and decimals. Learn how token and OTC contracts differ.')
     }
     home = t('Anubis 查询指南', 'Anubis guides')
-    subtitle = t('在 Anubis 上查钱包余额、核对 LGNS 和 AiLGNS 代币合约。两项查询都无需签名。', 'Check wallet balances and verify LGNS and AiLGNS token contracts on Anubis. Neither lookup requires a signature.')
+    subtitle = t('查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。', 'Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.')
     title = home if index else escape(articles[topic]['title'])
     description = subtitle if index else {
         'balance': t('用公开地址在钱包快查查看 Anubis 上的 DAI 和 AiLGNS，在账本查 LGNS。了解余额为空或显示为零时如何复核。',
@@ -61,8 +61,9 @@ def render(lang, topic, tokens):
         'contracts': t('核对本站使用的 Anubis 链 ID 6714、LGNS 和 AiLGNS 的完整代币合约与小数位，分清 OTC 订单中的资产与托管合约。',
                        'Check Anubis chain ID 6714, LGNS and AiLGNS token addresses and decimals. Distinguish token contracts from OTC escrow contracts.')
     }[topic]
-    alternates = '\n'.join(f'<link rel="alternate" hreflang="{tag}" href="{ORIGIN}{path(l,topic)}">' for l, tag in LANGS.items())
-    switch = ''.join(f'<a lang="{LANGS[l]}" hreflang="{LANGS[l]}" href="{path(l,topic)}" aria-current="{str(l==lang).lower()}">{name}</a>' for l,name in [('zh','中文'),('en','English')])
+    from build_topics import LANGUAGES, languages, topic_list
+    locales = LANGUAGES if index else LANGS
+    alternates, switch = languages(lang, locales, lambda code: path(code, topic))
     ref = t('Anubis 代币合约', 'Anubis token contracts')
     warning = t('以下为代币合约地址，仅供比对。请勿向这些地址转账。', 'Use these token contracts for comparison only. Do not send funds to these addresses.')
     rows = ''
@@ -73,7 +74,8 @@ def render(lang, topic, tokens):
     table = f'''<section id="reference"><div class="line"><h2>{ref}</h2><span class="chain">{t("链 ID","Chain ID")} 6714</span></div>
 <p class="note">{warning} <a href="{url('contracts')}#faq">{t('为什么配网文档写的是 56？', 'Why does the setup guide say 56?')}</a></p>
 <table aria-label="{ref}"><thead><tr><th>{t("代币","Token")}</th><th>{t("合约地址","Contract address")}</th><th>{t("小数位","Decimals")}</th></tr></thead><tbody>{rows}</tbody></table></section>'''
-    stamp = t('资料核对', 'Reviewed')+' <time datetime="2026-12-01">2026-12-01</time>'
+    reviewed = t('代币合约核对', 'Token contracts reviewed') if index else t('资料核对', 'Reviewed')
+    stamp = reviewed + ' <time datetime="2026-12-01">2026-12-01</time>'
     if index:
         from build_pages import home_links  # 问答页和说明页的链接（tools/build_pages.py）
         more = home_links(lang)
@@ -84,7 +86,8 @@ def render(lang, topic, tokens):
 <div class="cardbody"><h2>{escape(articles[key]['title'])}</h2><p>{summaries[key]}</p>
 <span class="read">{t("阅读指南","Read guide")} <span aria-hidden="true">→</span></span></div></a>'''
         body = f'''<div class="intro"><h1>{home}</h1><p>{subtitle}</p></div>
-<div class="cards">{cards}</div>{table}
+{topic_list(lang)}
+<section class="cards" aria-label="{t('余额与合约', 'Balances and contracts')}">{cards}</section>{table}
 <p class="note"><a href="{url('contracts')}#sources">{t("查看核对依据", "See verification sources")} →</a></p>
 {more}'''
     else:
@@ -149,6 +152,8 @@ def build():
     urls += build_faq()
     from build_pages import build as build_pages  # 四张说明页（tools/build_pages.py），也进 sitemap
     urls += build_pages()
+    from build_topics import build as build_topics
+    urls += build_topics()
     entries = ''.join(f'  <url><loc>{ORIGIN}{route}</loc></url>\n' for route in urls)
     (ROOT / 'sitemap.xml').write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'

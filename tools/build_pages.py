@@ -389,7 +389,7 @@ def links(lang, c=None):
 def home_links(lang):
     """指南首页（build_guides.render 的 home）底下的「更多说明」。"""
     zh = lang == 'zh'
-    rows = [(faq_path(lang), 'AiLGNS OTC 常见问题' if zh else 'AiLGNS OTC common questions')] + links(lang)
+    rows = [(faq_path(lang), 'AiLGNS OTC 常见问题' if zh else 'AiLGNS OTC common questions')] + [r for r in links(lang) if r[0] != page_path(lang, 'trade')]
     items = ''.join(f'<li><a href="{href}">{escape(title, quote=False)}</a></li>' for href, title in rows)
     return f'<section id="more"><h2>{"更多说明" if zh else "More guides"}</h2><ul class="morelist">{items}</ul></section>'
 
@@ -402,8 +402,9 @@ def render_page(lang, topic, c=None):
     page = copy(lang, topic, c)
     route = page_path(lang, topic)
     home = t('Anubis 查询指南', 'Anubis guides')
-    alternates = '\n'.join(f'<link rel="alternate" hreflang="{tag}" href="{ORIGIN}{page_path(l, topic)}">' for l, tag in LANGS.items())
-    switch = ''.join(f'<a lang="{LANGS[l]}" hreflang="{LANGS[l]}" href="{page_path(l, topic)}" aria-current="{str(l==lang).lower()}">{label}</a>' for l, label in [('zh', '中文'), ('en', 'English')])
+    from build_topics import LANGUAGES, languages
+    locales = LANGUAGES if topic == 'trade' else LANGS
+    alternates, switch = languages(lang, locales, lambda code: page_path(code, topic))
     body, toc = '', ''
     for sid, heading, blocks in page['sections']:
         if topic == 'trade' and sid == 'faq':

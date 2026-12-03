@@ -239,8 +239,8 @@ def render_faq(lang):
 def render_llms():
     """Use the same public answers as the FAQ, plus the domain and token registries."""
     faq, tokens = read_faq(), read_tokens()
-    from build_pages import links as page_links  # 四张说明页（tools/build_pages.py）
-    more = {lang: ''.join(f'- [{title}]({ORIGIN}{href})\n' for href, title in page_links(lang)) for lang in LANGS}
+    from build_pages import links as page_links, page_path
+    more = {lang: ''.join(f'- [{title}]({ORIGIN}{href})\n' for href, title in page_links(lang) if href != page_path(lang, 'trade')) for lang in LANGS}
     en = json.loads((ROOT / 'i18n/en-frags.json').read_text(encoding='utf-8'))
     main, backups = read_domains()
     n = {lang: sum(len(rows) for _, rows in selected(lang)) for lang in LANGS}
@@ -252,6 +252,12 @@ def render_llms():
     token_lines_en = ''.join(f'  - {name}: {addr} (decimals {dec})\n' for name, (addr, dec) in tokens.items())
     pages = ''.join(f'- [{zh}]({ORIGIN}/{route})\n' for zh, _, route in PAGES)
     pages_en = ''.join(f'- [{eng}]({ORIGIN}/{route})\n' for _, eng, route in PAGES)
+    from build_topics import LANGUAGES, NAMES, topic_links, topic_path
+    directories = []
+    for lang in LANGUAGES:
+        entries = [(topic_path(lang), NAMES[lang])] + topic_links(lang)
+        directories.append('\n'.join(f'- [{label}]({ORIGIN}{url})' for url, label in entries))
+    topics = '\n\n'.join(directories)
     return f'''# AiLGNS OTC
 
 > {fact(LEAD)}
@@ -299,7 +305,11 @@ def render_llms():
 
 ### Main pages
 
-{pages_en}'''
+{pages_en}
+## Anubis guides
+
+{topics}
+'''
 
 
 def build():

@@ -11,7 +11,7 @@ const reply = (status, data) => Response.json(data || {error: status}, {
 const bot = {"OAI-SearchBot": "搜索抓取", "Claude-SearchBot": "搜索抓取", "PerplexityBot": "搜索抓取", "ChatGPT-User": "用户触发取页", "Claude-User": "用户触发取页", "Perplexity-User": "用户触发取页", "GPTBot": "训练抓取", "ClaudeBot": "训练抓取", "Bytespider": "其他机器", "meta-externalagent": "其他机器", "meta-externalfetcher": "其他机器", "MistralAI-User": "其他机器"};
 const sources = ["ChatGPT", "Perplexity", "Claude", "Gemini", "Copilot", "Grok", "豆包", "Kimi", "腾讯元宝", "DeepSeek", "千问", "文心"];
 const oldPages = ["/", "/reference/en/", "/reference/en/anubis-wallet-balance/", "/reference/en/lgns-ailgns-contracts/", "/reference/zh/", "/reference/zh/anubis-wallet-balance/", "/reference/zh/lgns-ailgns-contracts/"];
-const note = ["香港现存轮换日志可能有缺口，窗口首尾可能不足一天。主域切换到香港前的请求不在本机。指南按上线时间近似截断。", "引荐样本仅含首页和快照覆盖的资料页路径的 HTTP 200 GET。日志没有响应类型，无法证明浏览器渲染或阅读。站内测试、预加载和仿冒浏览器也可能被计入。", "可识别来源包括 ChatGPT、Perplexity、Claude、Gemini、Copilot、Grok、豆包、Kimi、腾讯元宝、DeepSeek、千问、文心 的指定产品域名。普通搜索、无来源、应用内丢失来源和缓存未到站的访问无法归因。仅有 utm_source 或 from 的请求单列。", "核验使用刷新当日的官方 IP 范围与对应 UA，历史范围可能不同。统计不含通用 Googlebot、Bingbot。其他机器仅作观察。", "缺失域名、国家地区、访客语言和真实引用数据。zh 与 en 只代表页面语言。"];
+const note = ["香港现存轮换日志可能有缺口，窗口首尾可能不足一天。主域切换到香港前的请求不在本机。指南按上线时间近似截断。", "引荐样本仅含首页和快照覆盖的资料页路径的 HTTP 200 GET。日志没有响应类型，无法证明浏览器渲染或阅读。站内测试、预加载和仿冒浏览器也可能被计入。", "可识别来源包括 ChatGPT、Perplexity、Claude、Gemini、Copilot、Grok、豆包、Kimi、腾讯元宝、DeepSeek、千问、文心 的指定产品域名。普通搜索、无来源、应用内丢失来源和缓存未到站的访问无法归因。仅有 utm_source 或 from 的请求单列。", "核验使用刷新当日的官方 IP 范围与对应 UA，历史范围可能不同。统计不含通用 Googlebot、Bingbot。其他机器仅作观察。", "缺失域名、国家地区、访客语言和真实引用数据。语言由落地页确定。专题问题由页面路径归类。"];
 const oldScope = ["全部", "首页", "指南"];
 const category = ["AI 引荐", "参数线索"];
 const date = s => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s);
@@ -24,25 +24,37 @@ const isBot = b => typeof b === "string" && Object.prototype.hasOwnProperty.call
 const allPages = oldPages.concat(...["zh","en"].map(lang =>
   ["faq","how-to-buy-sell-ailgns","is-ailgns-otc-safe","ailgns-names","official-links"]
     .map(slug => "/reference/" + lang + "/" + slug + "/")));
+const topicPages = new Set();
+for (const language of ["zh", "en", "ko", "hi"]) {
+  for (const slug of ["", "bridge/", "anubis-network/", "post-airdrop/", "how-to-buy-sell-ailgns/"]) {
+    const page = "/reference/" + language + "/" + slug;
+    if (!allPages.includes(page)) topicPages.add(page);
+  }
+}
 function validate(d) {
   if (!d) return false;
-  const expanded = d.coverage === 2;
+  if (d.coverage !== undefined && ![1, 2, 3].includes(d.coverage)) return false;
+  const topics = d.coverage === 3;
+  const expanded = topics || d.coverage === 2;
+  if (topics && !stamp(d.topicsStart)) return false;
   const pages = expanded ? allPages : oldPages;
+  const visible = (day, page) => pages.includes(page) || (topics && topicPages.has(page) && day >= d.topicsStart.slice(0, 10) && d.end >= d.topicsStart);
   const scope = expanded ? oldScope.concat("中文指南","英文指南") : oldScope;
-  if (Object.keys(d).sort().join() !== "counts," + (expanded ? "coverage," : "") +
-      "days,end,invalid,rows,start,unique,updated,verified,visits") return false;
+  if (topics) scope.push("韩文指南", "印地文指南");
+  if (Object.keys(d).sort().join() !== "counts," + (d.coverage !== undefined ? "coverage," : "") +
+      "days,end,invalid,rows,start," + (topics ? "topicsStart," : "") + "unique,updated,verified,visits") return false;
   if (![d.start,d.end,d.updated].every(stamp) || d.start > d.end || d.end > d.updated) return false;
   const time = Date.parse(d.updated.replace(" ", "T") + "+08:00");
   if (!Number.isFinite(time) || Math.abs(Date.now() - time) > 900000) return false;
   if (!list(d.days, date) || !d.days.length || d.days.length > 45 || !list(d.verified, isBot) || !count(d.invalid)) return false;
   const day = s => d.days.includes(s);
-  return tuples(d.counts,3,(t,p,n) => day(t) && pages.includes(p) && count(n)) &&
+  return tuples(d.counts,3,(t,p,n) => day(t) && visible(t,p) && count(n)) &&
     tuples(d.visits,3,(t,r,n) => day(t) && scope.includes(r) && count(n)) &&
     tuples(d.unique,3,(r,c,n) => scope.includes(r) && category.includes(c) && count(n)) &&
     tuples(d.rows,6,(t,p,k,c,s,n) => {
       if (!day(t) || !count(n)) return false;
-      if (category.includes(c)) return pages.includes(p) && sources.includes(k) && s === "2xx";
-      return (pages.includes(p) || ["其他路径","/robots.txt","/sitemap.xml"].includes(p)) &&
+      if (category.includes(c)) return visible(t,p) && sources.includes(k) && s === "2xx";
+      return (visible(t,p) || ["其他路径","/robots.txt","/sitemap.xml"].includes(p)) &&
         isBot(k) && bot[k] === c && typeof s === "string" && /^(已核验|未核验) · ([1-5]xx|403|429)$/.test(s);
     });
 }

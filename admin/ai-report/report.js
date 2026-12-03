@@ -7,6 +7,42 @@ const fmt=n=>n.toLocaleString('zh-CN');
 const cats=['AI 引荐','参数线索','搜索抓取','用户触发取页','训练抓取','其他机器'];
 const modes=['日期','页面','平台与爬虫'];
 let mode=0;
+const languageScopes = {'中文指南':'zh', '英文指南':'en', '韩文指南':'ko', '印地文指南':'hi'};
+const topicQuestions = {
+ 'bridge':'Polygon USDT 怎样跨链换成 Anubis DAI？',
+ 'anubis-network':'Anubis 链 ID 是多少，RPC 连不上怎样排查？',
+ 'post-airdrop':'怎样核对 DeBox 发帖空投资格和申请状态？',
+ 'how-to-buy-sell-ailgns':'在 Anubis 哪里可以用 DAI 买卖 LGNS？',
+ 'anubis-wallet-balance':'怎样用公开地址查 Anubis 钱包余额？',
+ 'lgns-ailgns-contracts':'怎样核对 LGNS 与 AiLGNS 的合约和网络？',
+ 'is-ailgns-otc-safe':'怎样核对 OTC 托管合约与授权？',
+ 'ailgns-names':'怎样注册、续期和转让 .ailgns 域名？',
+ 'official-links':'怎样辨认官网与仿冒地址？',
+ 'faq':'常见问题',
+ '':'资料目录'
+};
+function intentPages(data){
+ const result=[{page:'/',label:'站点首页',since:'0000-00-00 00:00:00'}];
+ const standard=['', 'anubis-wallet-balance', 'lgns-ailgns-contracts'];
+ const topics=['bridge','anubis-network','post-airdrop','how-to-buy-sell-ailgns'];
+ const extra=['faq', 'how-to-buy-sell-ailgns', 'is-ailgns-otc-safe','ailgns-names','official-links'];
+ for(const lang of Object.values(languageScopes)){
+  const original=lang==='zh'||lang==='en';
+  const slugs=new Set(original?standard:[]);
+  if(original && data.coverage>=2) extra.forEach(slug=>slugs.add(slug));
+  if(data.coverage===3){
+   slugs.add('');
+   topics.forEach(slug=>slugs.add(slug));
+  }
+  for(const slug of slugs){
+   let since=data.topicsStart;
+   if(original && standard.includes(slug)) since='2026-12-02 13:50:00';
+   if(original && extra.includes(slug)) since='2026-12-02 '+(slug==='faq'?'15:40:00':'17:15:00');
+   result.push({page:'/reference/'+lang+'/'+(slug?slug+'/':''),label:topicQuestions[slug],since});
+  }
+ }
+ return result;
+}
 function table(id,titles,items,firstNumber){
  const el=$(id);
  el.replaceChildren();el.scrollLeft=el.scrollTop=0;
@@ -37,9 +73,19 @@ function start(data,filters){
  for(const note of data.notes){const p=node('p',note);p.className='note';$('notes').append(p);}
  put('verified',data.verified.length?'本次具备 IP 校验表的名称有 '+data.verified.join('、')+'。':'本次无可用 IP 校验表。');
  const dates=[...new Set(data.days)].sort(),a=$('from'),b=$('to'),s=$('scope');
- const expanded=data.coverage===2;
+ const topics=data.coverage===3;
+ const expanded=topics || data.coverage===2;
+ const catalog=intentPages(data);
+ const sources=$('intentSource');
+ const observed=new Set(data.rows.filter(r=>r[3]==='AI 引荐'||r[3]==='参数线索').map(r=>r[2]));
+ for(const label of [...observed].sort()) if(label!=='ChatGPT') sources.append(node('option',label));
  if(expanded)s.append(node('option','中文指南'),node('option','英文指南'));
- put('guideCoverage',expanded
+ if(topics)s.append(node('option','韩文指南'),node('option','印地文指南'));
+ const oldCoverage='首批 6 页从北京时间 2026 年 12 月 2 日 13:50 起计，FAQ 两页从 15:40 起计，其余原有 8 页从 17:15 起计。';
+ const newCoverage=topics && data.topicsStart>data.end
+  ? '新一批 16 页在当前快照结束时尚未起计。'
+  : '新一批 16 页从北京时间 '+data.topicsStart+' 起计。';
+ put('guideCoverage',topics?'名单共 32 页，中文和英文各 11 页，韩文和印地文各 5 页。'+oldCoverage+newCoverage:expanded
   ? '新版快照覆盖 16 个资料页，中英文各 8 页。按北京时间 2026 年 12 月 2 日保守起计，目录、钱包余额和代币合约共 6 页从 13:50 起计，常见问题（FAQ）2 页从 15:40 起计，其余 8 页从 17:15 起计。'
   : '旧版快照仅覆盖 6 个资料页，包括中英文目录、钱包余额和代币合约。北京时间 2026 年 12 月 2 日 13:50 起计，无按页面语言去重的统计。');
  if(!dates.length){put('error','无可用日志日期，无法统计。');return;}
@@ -52,9 +98,11 @@ function start(data,filters){
   }
   if(!a.validity.valid||!b.validity.valid||a.value>b.value){put('error','请选择日志范围内的有效起止日期，开始日期不能晚于结束日期。');return;}
   const guideOnly=scope.endsWith('指南');
-  const guidePrefix=scope==='中文指南'?'/reference/zh/':scope==='英文指南'?'/reference/en/':'/reference/';
+  const lang=languageScopes[scope];
+  const guidePrefix=lang?'/reference/'+lang+'/':'/reference/';
   const inScope=page=>guideOnly?page.startsWith(guidePrefix):scope==='全部'||page==='/';
-  const days=dates.filter(d=>d>=a.value&&d<=b.value&&(!guideOnly||d>='2026-12-02'));
+  const starting=(lang==='ko'||lang==='hi')?data.topicsStart:'2026-12-02 13:50:00';
+  const days=dates.filter(d=>d>=a.value&&d<=b.value&&(!guideOnly||(d>=starting.slice(0,10)&&data.end>=starting)));
   if(!days.length){put('error','该时段没有可用的'+(guideOnly?scope:'')+'日志日期。');return;}
   put('error','');
   const daily=new Map(days.map(d=>[d,0]));
@@ -102,13 +150,23 @@ function start(data,filters){
   if(mode===0)entries.reverse();else entries.sort((a,b)=>sum(b[1])-sum(a[1]));
   table('grouped',[modes[mode],cats[0],...(mode===0?['访客人次估计']:[]),...cats.slice(1)],
    entries.map(([k,ns])=>[k,ns[0],...(mode===0?[daily.get(k)]:[]),...ns.slice(1)]),1);
+  const until=[b.value+' 23:59:59',data.end].sort()[0];
+  const byIntent=new Map(catalog.filter(p=>inScope(p.page)&&p.since<=until).map(p=>[p.page,[p.label,p.page,0,0]]));
+  for(const [day,page,source,category,,n] of data.rows){
+   const row=byIntent.get(page);
+   if(!row || !daily.has(day) || (category!==cats[0] && category!==cats[1]))continue;
+   if(sources.value==='全部平台'||sources.value===source)row[category===cats[0]?2:3]+=n;
+  }
+  const intents=[...byIntent.values()].sort((a,b)=>b[2]-a[2] || b[3]-a[3] || a[1].localeCompare(b[1]));
+  table('intents',['问题或用途','落地路径','AI 引荐请求','参数线索'],intents,2);
+  if(!intents.length)put('intents','所选时段没有已起计的资料页。');
   table('breakdown',['爬虫名称','类别','核验与响应','页面','请求数'],
    [...bots].sort((a,b)=>b[1]-a[1]).map(([key,n])=>[...JSON.parse(key),n]),4);
   tabs.forEach(tab=>tab.setAttribute('aria-pressed',Number(tab.dataset.mode)===mode));
   $('result').hidden=false;
  }
  tabs.forEach(tab=>tab.onclick=()=>{mode=Number(tab.dataset.mode);render();});
- a.onchange=b.onchange=s.onchange=render;
+ a.onchange=b.onchange=s.onchange=sources.onchange=render;
  function selectDay(daysAgo){
   const date = new Date(Date.now() + (8 - 24 * daysAgo) * 3600000).toISOString().slice(0, 10);
   a.value=b.value=date;
@@ -116,11 +174,12 @@ function start(data,filters){
  }
  $('today').onclick=()=>selectDay(0);
  $('yesterday').onclick=()=>selectDay(1);
- function reset(){a.value=a.min;b.value=b.max;s.selectedIndex=0;mode=0;render();}
+ function reset(){a.value=a.min;b.value=b.max;s.selectedIndex=sources.selectedIndex=0;mode=0;render();}
  $('reset').onclick=reset;
  if(filters){
   mode=filters.mode;
-  s.value=(!expanded && filters.scope.endsWith('指南')) ? '指南' : filters.scope;
+  s.value=[...s.options].some(o=>o.value===filters.scope)?filters.scope:'指南';
+  if([...sources.options].some(o=>o.value===filters.source))sources.value=filters.source;
   a.value=filters.all ? a.min : filters.from;
   b.value=filters.all ? b.max : filters.to;
   render();
@@ -245,7 +304,7 @@ $('refresh').onclick = () => {
   if (!activeKey) return;
   const from = $('from'), to = $('to');
   load(activeKey, {
-    from: from.value, to: to.value, scope: $('scope').value, mode,
+    from: from.value, to: to.value, scope: $('scope').value, source: $('intentSource').value, mode,
     all: from.value === from.min && to.value === to.max
   });
 };

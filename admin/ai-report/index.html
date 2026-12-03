@@ -74,7 +74,7 @@ button:disabled{opacity:.6;cursor:wait}
 #stale{margin-bottom:12px}
 #quick{margin-bottom:12px}
 </style>
-<script defer src="/admin/ai-report/report.js?v=4ef7f8badc73"></script>
+<script defer src="/admin/ai-report/report.js?v=1ec6ac842b79"></script>
 </head>
 <body>
 <header><div>
@@ -138,6 +138,12 @@ button:disabled{opacity:.6;cursor:wait}
 </div></div>
 <p class="hint" id="description"></p>
 <div id="grouped" class="scroll" role="region" aria-label="分组统计，可滚动查看" tabindex="0"></div>
+</section>
+<section>
+<div class="bar"><h2>哪些问题页带来 AI 引荐？</h2>
+<label>本表平台<select id="intentSource"><option>全部平台</option><option>ChatGPT</option></select></label></div>
+<p class="hint">问题按落地页主题归类，用户输入的原句未知。AI 引荐按外部来源域识别。只有推广参数时计入参数线索。下表按所选日期和页面范围显示已起计的页面。</p>
+<div id="intents" class="scroll" role="region" aria-label="问题、落地路径与来源，可滚动查看" tabindex="0"></div>
 </section>
 <details><summary>查看机器请求的核验与响应状态</summary>
 <p class="hint">按所选日期合并。2xx 表示请求成功，3xx 包括跳转和缓存验证，403 表示访问被拒，429 表示请求受限。机器名称和用途依据客户端声明分类。</p>
