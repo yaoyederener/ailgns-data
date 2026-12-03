@@ -9462,5 +9462,8 @@
   "数量照你刚才填的，请在钱包里确认。": "Same amount as you entered; please confirm in your wallet.",
   "这张单没有你要的那么多，已按它剩下的全部算。": "This order is smaller than what you asked for, so it uses all that is left of it.",
   "请看清楚下面的数字，愿意再点确认。": "Please check the numbers below and tap Confirm if you agree.",
+  "正在按最新的挂单成交…": "Filling at the latest orders…",
+  "挂单刚换了一批，列表已自动刷新，请再选一张": "The orders were just replaced. The list has refreshed — please pick one again",
+  "这张单剩得不多了，按剩下的": "Not much is left in this order; using the remaining",
   "这张单刚被撤换了，正在找现在价格最好的一张…": "This order was just replaced; looking for the best-priced one now…"
 }

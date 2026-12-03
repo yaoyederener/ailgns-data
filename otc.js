@@ -2343,12 +2343,15 @@
          以前：关弹窗、刷新列表，客户要重新选、重新填。现在：读最新挂单，换成同一边现在价格最好的那张，数量照客户刚才填的——
          价格一样 / 更划算 / 只差 0.5% 以内，而且这张单接得下客户填的数：直接接着走（钱包照常弹确认，新旧单价写在弹窗里）；
          差得多或者接不下：停在新弹窗里把新旧单价写明，客户看清楚自己点。最多自动换 2 次，再没了照旧刷新列表。只换页面上发哪张单，不碰合约。 */
+      /* 站长 2026-12-03 再提：「吃单也修改下？不要提示这个？被吃了，顺延到下一笔？」——和一键扫单一样做成无感：
+         差 0.5% 以内自动顺延时不再出那条「你刚才选的 #… 已经被撤换了」，弹窗里的单价和金额本来就是新这张单的，钱包照常弹确认；最多顺延 3 次。
+         差得多 / 接不下的还是停下来写明新旧单价（要多付钱的事不能悄悄来）。 */
       var SW_AUTO = 0.005;
-      function goneTip() { m.hidden = true; freshNext = true; reload(); A.errTip("这张单刚被别人吃完或撤了，列表已自动刷新，请再选一张", document.querySelector(".otc-list, #app")); }
+      function goneTip() { m.hidden = true; freshNext = true; reload(); A.errTip("挂单刚换了一批，列表已自动刷新，请再选一张", document.querySelector(".otc-list, #app")); }
       function swapTo() {
         var typed = qty.value, hop = ((sw && sw.hop) || 0) + 1;
-        if (hop > 2) return goneTip();
-        say("这张单刚被撤换了，正在找现在价格最好的一张…");
+        if (hop > 3) return goneTip();
+        say("正在按最新的挂单成交…");
         return loadBook(true, true).then(function (b) {
           if (m.hidden) return; // 客户已经把弹窗关了
           var now = Date.now() / 1000, live = b.orders.filter(function (x) { return x.open && x.expiry > now && x.giveLeft > 0n && !isDust(x); });
@@ -2366,12 +2369,14 @@
         try {
           var p0 = priceOf(sw.from), q0 = toWei(sw.typed, payDec) || 0n, fits = o.sellAilgns ? q0 <= maxPay : q0 <= maxAil;
           var same = Math.abs(p / p0 - 1) < 1e-9, good = o.sellAilgns ? p <= p0 : p >= p0, auto = !!sw.auto && fits && !o._far && q0 > 0n;
-          var nt = document.createElement("div");
-          nt.className = "otc-swapd" + (auto ? "" : " warn");
-          nt.textContent = "🔄 你刚才选的 #" + sw.from.id + " 已经被撤换了，" + (auto ? "已自动换成现在价格最好的这张" : "现在价格最好的是这张") + "：单价 " + A.fmt(p, PD + 2) + " DAI（原来 " + A.fmt(p0, PD + 2) + " DAI，" +
-            (same ? "价格一样" : (good ? "对你更划算 " : o.sellAilgns ? "贵了 " : "低了 ") + (Math.abs(p / p0 - 1) * 100).toFixed(2) + "%") + "）。" +
-            (auto ? "数量照你刚才填的，请在钱包里确认。" : (fits ? "" : "这张单没有你要的那么多，已按它剩下的全部算。") + "请看清楚下面的数字，愿意再点确认。");
-          quote.parentNode.insertBefore(nt, quote);
+          if (!auto) { // 自动顺延的不出提示；只有要客户自己看一眼再点的才写
+            var nt = document.createElement("div");
+            nt.className = "otc-swapd warn";
+            nt.textContent = "🔄 你刚才选的 #" + sw.from.id + " 已经被撤换了，现在价格最好的是这张：单价 " + A.fmt(p, PD + 2) + " DAI（原来 " + A.fmt(p0, PD + 2) + " DAI，" +
+              (same ? "价格一样" : (good ? "对你更划算 " : o.sellAilgns ? "贵了 " : "低了 ") + (Math.abs(p / p0 - 1) * 100).toFixed(2) + "%") + "）。" +
+              (fits ? "" : "这张单没有你要的那么多，已按它剩下的全部算。") + "请看清楚下面的数字，愿意再点确认。";
+            quote.parentNode.insertBefore(nt, quote);
+          }
           qty.value = sw.typed; plan();
           if (auto) setTimeout(function () { var g = document.getElementById("f-go"); if (g && !m.hidden && !g.disabled) g.click(); }, 0);
         } catch (e) { /* 提示画不出来不影响成交：客户照常自己点确认 */ }
@@ -2401,7 +2406,7 @@
           return read(OTC, SEL.getOrders + u256(o.id) + u256(1)).then(function (h) {
             var cur = parseOrders(h, o.id)[0];
             if (!cur || !cur.open || cur.giveLeft === 0n) throw new Error("ORDER_GONE");
-            if (cur.giveLeft < v.amount) { v.amount = cur.giveLeft; v.pay = ceilDiv(v.amount * o.wantTotal, o.giveTotal); say("这张单刚被别人吃掉一部分，按剩余 " + tShow(v.amount) + " " + SYM + " 成交"); }
+            if (cur.giveLeft < v.amount) { v.amount = cur.giveLeft; v.pay = ceilDiv(v.amount * o.wantTotal, o.giveTotal); say("这张单剩得不多了，按剩下的 " + tShow(v.amount) + " " + SYM + " 成交"); }
           }, function (e) { if (String(e && e.message) === "ORDER_GONE") throw e; /* 读不到就按原计划发，合约会兜底 */ });
         }).then(function () {
           return send(OTC, SEL.fill + u256(o.id) + u256(v.amount) + u256(v.pay), say, "成交");
