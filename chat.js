@@ -3,7 +3,6 @@
   "use strict";
 
   var DEBOX = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
-  var INVITE = "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322";
   var TZ = "America/Vancouver"; // 人工客服按温哥华时间 10:00–22:00
   var OPEN = 10, CLOSE = 22;
 
@@ -193,7 +192,7 @@
         reply((g.length ? "我没完全看懂，你是想问下面哪个？点一下就行：" + '<div class="cb-guess">' + g.map(function (x) { return '<button type="button" data-i="' + FAQ.indexOf(x.f) + '">' + esc(x.f.q) + "</button>"; }).join("") + "</div>" + "都不是的话，" : "这个问题我暂时答不好，") + "可以直接问人工：<br>" + humanHtml(), "问答库没对上，给了相近问题，建议联系人工");
       });
   }
-  var GRP = '<div class="cb-grp"><a href="' + INVITE + '" target="_blank" rel="noopener" data-addrguard-skip>🚀 官方邀请链接注册 AWAKE HELIX 社区 →</a><br><a href="#" data-group>💬 欢迎进大群，一起冲 10 万人 →</a><small class="cb-need">进群前先在 DeBox 把名字改成「志愿者+名字」，否则申请不会通过</small></div>'; // 每条回复都带注册入口与进群入口
+  var GRP = '<div class="cb-grp"><a href="#" data-group>💬 欢迎进大群，一起冲 10 万人 →</a><small class="cb-need">进群前先在 DeBox 把名字改成「志愿者+名字」，否则申请不会通过</small></div>'; // 每条回复都带进群入口（站长 2026-11-09 晚）
   function reply(html, plain) {
     add("bot", html + (/data-group/.test(html) ? "" : GRP));
     history.push({ role: "assistant", content: plain });
@@ -258,7 +257,7 @@
       if (open) fab.classList.remove("cb-new");
       // 站长 2026-11-08（工单 #33）：打开窗口先打招呼，第一件事引导加群（最快有人回）；只显示一次，不算进对话
       // 站长 2026-11-09 晚：开场先说「有问题发我」，再欢迎进大群（2026-11-26 站长：改成 10 万人大群，这是我们的目标。群现在约 7 千人，所以写成「目标 / 一起冲」，不写成已经有 10 万人）；很多人进群问的都是客服能答的简单问题
-      if (open && !list.children.length) add("bot", '您好 👋 我是 AiLGNS 客服。<br><b>有任何问题直接发给我，我来帮你解决。</b><br>新人加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接点下方官方邀请链接注册：<br><a class="cb-human cb-hi" href="' + INVITE + '" target="_blank" rel="noopener" data-addrguard-skip>🚀 通过官方邀请链接注册社区 →</a><br>另外欢迎进入大群，我们的目标是 <b>10 万人大群</b>，和大家交流心得：<br><a class="cb-human" href="#" data-group>💬 点这里进群，一起冲 10 万人 →</a><br><span class="cb-need">⚠️ 进群前先改资料：在 DeBox 把自己的名字改成「<b>志愿者+名字</b>」（例如：志愿者+小张）再申请，否则申请不会通过。</span>');
+      if (open && !list.children.length) add("bot", '您好 👋 我是 AiLGNS 客服。<br><b>有任何问题直接发给我，我来帮你解决。</b><br>另外欢迎进入大群，我们的目标是 <b>10 万人大群</b>，和大家交流心得：<br><a class="cb-human cb-hi" href="#" data-group>💬 点这里进群，一起冲 10 万人 →</a><br><span class="cb-need">⚠️ 进群前先改资料：在 DeBox 把自己的名字改成「<b>志愿者+名字</b>」（例如：志愿者+小张）再申请，否则申请不会通过。</span>');
       schedule();
       if (open && matchMedia("(min-width: 601px)").matches) input.focus();
     }

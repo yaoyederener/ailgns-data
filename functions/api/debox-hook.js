@@ -11,7 +11,7 @@ import { faqPick } from "../../lib/faq.js";
 const MAX_ADDR = 10;
 const INVITE_URL = "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322";
 const INVITE_REPLY = "🚀 注册加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接通过官方邀请链接注册：\n" + INVITE_URL + "\n\n操作步骤：\n1. 复制链接到 Web3 钱包（OKX / Bitget / TP / MetaMask）内置浏览器打开\n2. 切换到 Anubis 链（Chain ID 6714，可先在 https://ailgns.dev/#/rpc 一键添加）并连钱包\n3. 按页面指引完成社区注册绑定即可（全程不索要私钥或助记词）\n👉 0 挂单费 OTC 交易：https://ailgns.dev/#/otc";
-const HELP = "👋 这里是 AiLGNS 服务站通知机器人。\n\n把你挂单用的钱包地址（0x 开头）直接发给我，就能绑定。之后这个钱包的 OTC 挂单：\n• 成交（包括部分成交）\n• 撤单退回\n• 到期自动退回\n都会第一时间私信通知你。\n\n其他指令：\n• 解绑 0x…  取消某个地址\n• 我的绑定  查看已绑定的地址\n• 注册 / 邀请链接  获取官方社区注册入口\n\n🚀 新人注册社区：" + INVITE_URL + "\n👉 交易：https://ailgns.dev/#/otc";
+const HELP = "👋 这里是 AiLGNS 服务站通知机器人。\n\n把你挂单用的钱包地址（0x 开头）直接发给我，就能绑定。之后这个钱包的 OTC 挂单：\n• 成交（包括部分成交）\n• 撤单退回\n• 到期自动退回\n都会第一时间私信通知你。\n\n其他指令：\n• 解绑 0x…  取消某个地址\n• 我的绑定  查看已绑定的地址\n\n👉 交易：https://ailgns.dev/#/otc";
 
 async function getList(kv, key) { return (await kv.get(key, "json")) || []; }
 // Webhook 的 key：机器人后台既可以写在地址 ?key=… 里，也可以填在「Webhook Key」栏（DeBox 会放到请求头里）

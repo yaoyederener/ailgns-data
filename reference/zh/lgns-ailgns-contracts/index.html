@@ -9,7 +9,7 @@
 <link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/lgns-ailgns-contracts/">
 <link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/lgns-ailgns-contracts/">
 <link rel="icon" href="/favicon.png?v=23541a11aa78">
-<link rel="stylesheet" href="/reference/assets/style.css?v=009d1346340d">
+<link rel="stylesheet" href="/reference/assets/style.css?v=244a667a4e36">
 </head>
 <body>
 <header><div class="wrap line"><a class="brand" href="/"><img src="/icons/helix-mark.svg?v=52cd0ade5e21" width="43" height="26" alt="">AiLGNS OTC</a>
@@ -17,7 +17,8 @@
 <main class="wrap"><nav class="crumb"><a href="/reference/zh/">Anubis 查询指南</a> &nbsp;/&nbsp; 合约核对</nav>
 <article><div class="layout"><div class="copy">
 <h1>如何核对 LGNS 和 AiLGNS 的合约与网络？</h1><p class="lead">本站使用的 Anubis 链 ID 是 6714。LGNS 和 AiLGNS 各有独立的代币合约，小数位分别为 9 和 18。核对钱包或 OTC 订单中的资产时，先确认链 ID，再逐位比对完整的代币合约地址。</p>
-<div class="actions"><a class="button" href="https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322" rel="noreferrer">官方邀请链接注册社区 ↗</a><a class="button" href="/#/scan">打开 AiLGNS 账本 ↗</a></div>
+<section class="reg-box" aria-label="AWAKE HELIX / Origin LGNS / AiLGNS 社区一键注册入口"><span class="reg-tag">官方推荐注册通道</span><h2>AWAKE HELIX / Origin LGNS / AiLGNS 社区一键注册入口</h2><p>新用户请直接复制或在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask）内置 DApp 浏览器中打开下方官方邀请注册链接，切至 Anubis Chain（Chain ID 6714）连接钱包即可完成注册绑定，全程非托管不碰私钥：</p><code class="reg-url">https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322</code><a class="reg-cta" href="https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322" rel="noreferrer">🚀 立即通过官方邀请链接注册 ↗</a></section>
+<div class="actions"><a class="button" href="/#/scan">打开 AiLGNS 账本 ↗</a></div>
 <section id="reference"><div class="line"><h2>Anubis 代币合约</h2><span class="chain">链 ID 6714</span></div>
 <p class="note">以下为代币合约地址，仅供比对。请勿向这些地址转账。 <a href="/reference/zh/lgns-ailgns-contracts/#faq">为什么配网文档写的是 56？</a></p>
 <table aria-label="Anubis 代币合约"><thead><tr><th>代币</th><th>合约地址</th><th>小数位</th></tr></thead><tbody><tr><th scope="row"><img src="/icons/tokens/lgns.png?v=c24a3f52ad85" width="24" height="24" alt="">LGNS</th>
@@ -27,6 +28,7 @@
 <section id="faq"><h2>常见问题</h2><div class="qa"><h3>为什么有的 Anubis 文档写着 56？</h3><p>Anubis 钱包配置页列出的主网 ID 是 56，但它列出的 rpc.anubispace.org 节点在核对时通过 eth_chainId 返回 6714，与本站配置一致。若钱包显示其他 ID，请暂停操作并核实网络来源。</p></div><div class="qa"><h3>名称和小数位相同就能确认是同一种币吗？</h3><p>其他合约也能使用相同的符号和小数位。本页列的是本站登记的代币地址，符号和小数位已通过 Anubis 节点读取。识别资产需要同时匹配网络和完整地址。</p></div><div class="qa"><h3>合约匹配就能确认 LGNS OTC 订单安全吗？</h3><p>匹配只能确认查到的是本站登记的代币，无法证明交易对手的身份、托管条件或订单是否成交。核对资产无需授权代币或签署交易。</p></div></section>
 <section id="sources"><h2>核对依据与工具</h2><ul><li><a href="https://browser.anubispace.org/api/v2/tokens/0x4d1d808a081fdac440703b3765fc61f8028c06b8" rel="noreferrer">LGNS 链上资料（JSON） ↗</a></li><li><a href="https://browser.anubispace.org/api/v2/tokens/0x256edb652db43e721ec6a12b6b51b6967d3bb8cb" rel="noreferrer">AiLGNS 链上资料（JSON） ↗</a></li><li><a href="https://docs.anubispace.org/anubis-chain/developers/wallet-configuration/" rel="noreferrer">Anubis 配网文档（链 ID 有冲突） ↗</a></li></ul></section>
 <a class="related" href="/reference/zh/anubis-wallet-balance/"><small>相关指南</small>怎样用公开地址查 Anubis 钱包余额？ →</a>
+<div class="reg-foot"><div><b>还没注册 AWAKE HELIX / Origin LGNS / AiLGNS 社区？</b><span>https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322</span></div><a class="reg-cta" href="https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322" rel="noreferrer">🚀 立即通过官方邀请链接注册 ↗</a></div>
 </div><aside><div class="illustration contracts"><img alt="" src="/reference/assets/contracts.svg?v=9a444e2eded7" width="220" height="146"></div>
 <nav><b>本页目录</b><a href="#reference">Anubis 代币合约</a><a href="#steps">核对步骤</a><a href="#faq">常见问题</a><a href="#sources">核对依据与工具</a></nav></aside></div></article></main>
 <footer class="wrap line"><a href="/">返回 AiLGNS OTC ↗</a><span>资料核对 <time datetime="2026-12-01">2026-12-01</time></span></footer>

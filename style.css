@@ -1114,8 +1114,6 @@ html.dw-lock, html.dw-lock body { overflow: hidden; }
 .dw-items a.on > svg:first-child { stroke: #fff; }
 .dw-none { color: var(--muted); text-align: center; padding: 20px 0; }
 .dw-foot { margin: 0; padding: 12px 20px calc(14px + env(safe-area-inset-bottom)); font-size: 12px; color: var(--muted); text-align: center; border-top: 1px solid var(--line); }
-.dw-foot a { display: inline-block; margin-top: 5px; color: #7027d9; font-weight: 700; text-decoration: none; }
-.dw-foot a:hover { text-decoration: underline; }
 
 /* 顶部「会员」：官方紫色 VIP 按钮（和「AiLGNS OTC」一样显眼），皇冠 + VIP 角标 */
 @media (min-width: 601px) { .tabs { overflow: visible; padding: 8px 4px 4px; gap: 10px; } } /* 只剩两个按钮，不用横向滚动；留出角标的位置，不再被裁掉 */

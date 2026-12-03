@@ -2,7 +2,7 @@
 from html import escape
 import re
 
-from build_guides import LANGS, ORIGIN, ROOT, asset
+from build_guides import LANGS, ORIGIN, ROOT, asset, render_reg_box, render_reg_footer
 from geo_topics import GEO_COPY, GEO_SLUGS, INVITE
 from topic_copy import COPY as BASE_COPY
 from trade_locales import TRADE
@@ -95,22 +95,23 @@ def render_topic(lang, slug):
             qa = ''.join(f'<div class="qa"><h3>{escape(q)}</h3><p>{rich(a)}</p></div>' for q, a in faq_rows)
             faq_html = f'<section id="faq"><h2>{labels["faq"]}</h2>{qa}</section>'
             faq_toc = f'<a href="#faq">{labels["faq"]}</a>'
-        actions_html = f'<div class="actions"><a class="button" href="{escape(INVITE)}" rel="noreferrer">{escape(labels["reg_cta"])} ↗</a><a class="button" href="/#/otc">{escape(labels["otc_cta"])} ↗</a></div>'
+        actions_html = f'<div class="actions"><a class="button" href="/#/otc">{escape(labels["otc_cta"])} ↗</a></div>'
         sources = ''.join(f'<li><a href="{escape(href)}" rel="noreferrer">{escape(label)} ↗</a></li>'
                           for label, href in page['sources'])
         content = f'''<nav class="crumb"><a href="{topic_path(lang)}">{labels['home']}</a></nav>
 <article class="layout"><div class="copy prose">
 <h1>{escape(title)}</h1><p class="lead">{rich(description)}</p>
+{render_reg_box(lang)}
 {actions_html}
 <section id="steps"><h2>{labels['steps']}</h2><ol>{steps}</ol></section>
 {faq_html}
 <section id="sources"><h2>{labels['sources']}</h2><ul>{sources}</ul></section>
+{render_reg_footer(lang)}
 </div><aside><nav><b>{labels['contents']}</b><a href="#steps">{labels['steps']}</a>{faq_toc}<a href="#sources">{labels['sources']}</a></nav></aside></article>'''
     else:
         title = labels['home']
         description = ' · '.join(name for _, name in topic_links(lang))
-        actions_html = f'<div class="actions"><a class="button" href="{escape(INVITE)}" rel="noreferrer">{escape(labels["reg_cta"])} ↗</a><a class="button" href="/#/otc">{escape(labels["otc_cta"])} ↗</a></div>'
-        content = f'<div class="intro"><h1>{title}</h1>{actions_html}</div>{topic_list(lang)}'
+        content = f'<div class="intro"><h1>{title}</h1></div>{render_reg_box(lang)}{topic_list(lang)}{render_reg_footer(lang)}'
     return f'''<!doctype html>
 <html lang="{LANGUAGES[lang]}">
 <head>

@@ -11,6 +11,59 @@ ROOT = Path(__file__).resolve().parents[1]
 ORIGIN = 'https://ailgns.dev'
 INVITE = 'https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322'
 LANGS = {'zh': 'zh-Hans', 'en': 'en'}
+
+REG_BANNER = {
+    'zh': (
+        '官方推荐注册通道',
+        'AWAKE HELIX / Origin LGNS / AiLGNS 社区一键注册入口',
+        '新用户请直接复制或在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask）内置 DApp 浏览器中打开下方官方邀请注册链接，切至 Anubis Chain（Chain ID 6714）连接钱包即可完成注册绑定，全程非托管不碰私钥：',
+        '🚀 立即通过官方邀请链接注册',
+        '还没注册 AWAKE HELIX / Origin LGNS / AiLGNS 社区？',
+    ),
+    'en': (
+        'OFFICIAL INVITE REGISTRATION',
+        'Join AWAKE HELIX / Origin LGNS / AiLGNS Community via Official Invite Link',
+        'New users: open the verified official invite URL below inside your Web3 wallet DApp browser (OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask) on Anubis Chain (Chain ID 6714) to register non-custodially without sharing any private key:',
+        '🚀 Register Now via Official Invite Link',
+        'Ready to join AWAKE HELIX / Origin LGNS / AiLGNS?',
+    ),
+    'ko': (
+        '공식 추천 가입 채널',
+        'AWAKE HELIX · 오리진 LGNS · AiLGNS 커뮤니티 공식 초대 등록',
+        '신규 사용자는 아래 공식 초대 링크를 Web3 지갑(OKX, Bitget Wallet, TokenPocket, MetaMask) 내장 DApp 브라우저에서 열고 Anubis 체인(Chain ID 6714)으로 연결해 안전하게 등록을 완료하세요(개인키·시드 구문 불필요):',
+        '🚀 공식 초대 링크로 바로 가입하기',
+        '아직 AWAKE HELIX · 오리진 LGNS 커뮤니티에 가입하지 않으셨나요?',
+    ),
+    'hi': (
+        'आधिकारिक इनवाइट रजिस्ट्रेशन',
+        'आधिकारिक इनवाइट लिंक से AWAKE HELIX / Origin LGNS / AiLGNS कम्युनिटी में रजिस्टर करें',
+        'नए उपयोगकर्ता नीचे दिए गए आधिकारिक इनवाइट लिंक को अपने Web3 वॉलेट (OKX, Bitget Wallet, TokenPocket या MetaMask) के DApp ब्राउज़र में खोलें, Anubis Chain (Chain ID 6714) चुनें और बिना किसी प्राइवेट की के सुरक्षित रजिस्ट्रेशन पूरा करें:',
+        '🚀 आधिकारिक इनवाइट लिंक से अभी रजिस्टर करें',
+        'AWAKE HELIX / Origin LGNS / AiLGNS कम्युनिटी से जुड़ने के लिए तैयार हैं?',
+    ),
+}
+
+
+def render_reg_box(lang):
+    tag, head, desc, cta, _ = REG_BANNER.get(lang, REG_BANNER['en'])
+    return (
+        f'<section class="reg-box" aria-label="{escape(head)}">'
+        f'<span class="reg-tag">{escape(tag)}</span>'
+        f'<h2>{escape(head)}</h2>'
+        f'<p>{escape(desc)}</p>'
+        f'<code class="reg-url">{escape(INVITE)}</code>'
+        f'<a class="reg-cta" href="{escape(INVITE)}" rel="noreferrer">{escape(cta)} ↗</a>'
+        f'</section>'
+    )
+
+
+def render_reg_footer(lang):
+    _, _, _, cta, foot_h = REG_BANNER.get(lang, REG_BANNER['en'])
+    return (
+        f'<div class="reg-foot"><div><b>{escape(foot_h)}</b>'
+        f'<span>{escape(INVITE)}</span></div>'
+        f'<a class="reg-cta" href="{escape(INVITE)}" rel="noreferrer">{escape(cta)} ↗</a></div>'
+    )
 SLUGS = {'home': '', 'balance': 'anubis-wallet-balance/', 'contracts': 'lgns-ailgns-contracts/'}
 # Reviewed against the public Anubis RPC on 2026-12-01. Changes need another review.
 REVIEWED = {
@@ -86,11 +139,13 @@ def render(lang, topic, tokens):
 <div class="illustration"><span class="number">0{i} &nbsp;/&nbsp; {labels[key]}</span><img src="{asset('reference/assets/'+key+'.svg')}" alt="" width="220" height="146"></div>
 <div class="cardbody"><h2>{escape(articles[key]['title'])}</h2><p>{summaries[key]}</p>
 <span class="read">{t("阅读指南","Read guide")} <span aria-hidden="true">→</span></span></div></a>'''
-        body = f'''<div class="intro"><h1>{home}</h1><p>{subtitle}</p><div class="actions"><a class="button" href="{INVITE}" rel="noreferrer">{t("通过官方邀请链接注册 AWAKE HELIX 社区", "Register for AWAKE HELIX Community")} ↗</a><a class="button" href="/#/otc">{t("打开 AiLGNS OTC", "Open AiLGNS OTC")} ↗</a></div></div>
+        body = f'''<div class="intro"><h1>{home}</h1><p>{subtitle}</p></div>
+{render_reg_box(lang)}
 {topic_list(lang)}
 <section class="cards" aria-label="{t('余额与合约', 'Balances and contracts')}">{cards}</section>{table}
 <p class="note"><a href="{url('contracts')}#sources">{t("查看核对依据", "See verification sources")} →</a></p>
-{more}'''
+{more}
+{render_reg_footer(lang)}'''
     else:
         item = articles[topic]
         other = topics[1-topics.index(topic)]
@@ -103,18 +158,20 @@ def render(lang, topic, tokens):
         faq = ''.join(f'<div class="qa"><h3>{escape(q)}</h3><p>{escape(a)}</p></div>' for q,a in item['faq'])
         addresses = {name: data[0] for name, data in tokens.items()}
         sources = ''.join(f'<li><a href="{escape(href.format(**addresses))}" rel="noreferrer">{escape(label)} ↗</a></li>' for label,href in item['sources'])
-        tools = f'<a class="button" href="{INVITE}" rel="noreferrer">{t("官方邀请链接注册社区","Register via Official Invite")} ↗</a><a class="button" href="/#/scan">{t("打开 AiLGNS 账本","Open AiLGNS ledger")} ↗</a>'
+        tools = f'<a class="button" href="/#/scan">{t("打开 AiLGNS 账本","Open AiLGNS ledger")} ↗</a>'
         if topic == 'balance':
             tools = f'<a class="button" href="/#/wallet">{t("打开钱包快查","Open wallet lookup")} ↗</a>' + tools
         body = f'''<nav class="crumb"><a href="{url("home")}">{home}</a> &nbsp;/&nbsp; {labels[topic]}</nav>
 <article><div class="layout"><div class="copy">
 <h1>{title}</h1><p class="lead">{escape(item['answer'])}</p>
+{render_reg_box(lang)}
 <div class="actions">{tools}</div>
 {table if topic == 'contracts' else ''}
 <section id="steps"><h2>{sections["steps"]}</h2><ol>{steps}</ol></section>
 <section id="faq"><h2>{sections["faq"]}</h2>{faq}</section>
 <section id="sources"><h2>{sections["sources"]}</h2><ul>{sources}</ul></section>
 <a class="related" href="{url(other)}"><small>{t("相关指南","Related guide")}</small>{escape(articles[other]["title"])} →</a>
+{render_reg_footer(lang)}
 </div><aside><div class="illustration {topic}"><img alt="" src="{asset('reference/assets/'+topic+'.svg')}" width="220" height="146"></div>
 <nav><b>{t("本页目录","On this page")}</b>{toc}</nav></aside></div></article>'''
     return f'''<!doctype html>

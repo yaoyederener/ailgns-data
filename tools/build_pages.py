@@ -12,7 +12,7 @@ from html import escape
 import json
 import re
 
-from build_guides import INVITE, LANGS, ORIGIN, ROOT, asset, path as guide_path, read_tokens
+from build_guides import INVITE, LANGS, ORIGIN, ROOT, asset, path as guide_path, read_tokens, render_reg_box, render_reg_footer
 from build_faq import RISK, faq_path, read_domains, read_faq
 
 REVIEWED = '2026-12-02'  # 下面的文字最后一次对着标准答案和合约通读的日期
@@ -441,7 +441,7 @@ def render_page(lang, topic, c=None):
         (guide_path(lang, 'balance'), t('怎样用公开地址查 Anubis 钱包余额？', 'How to check an Anubis wallet balance with a public address')),
         (guide_path(lang, 'contracts'), t('如何核对 LGNS 和 AiLGNS 的合约与网络？', 'How to verify the LGNS and AiLGNS contracts and network'))]
     guides = ''.join(f'<li><a href="{href}">{escape(label, quote=False)}</a></li>' for href, label in related)
-    buttons = f'<a class="button" href="{INVITE}" rel="noreferrer">{t("通过官方邀请链接注册社区", "Register via Official Invite Link")} ↗</a>' + ''.join(f'<a class="button" href="{href}">{label} ↗</a>' for label, href in page['buttons'])
+    buttons = ''.join(f'<a class="button" href="{href}">{label} ↗</a>' for label, href in page['buttons'])
     reviewed = '2026-12-03' if topic == 'trade' else REVIEWED
     stamp = t('资料核对', 'Reviewed') + f' <time datetime="{reviewed}">{reviewed}</time>'
     return f'''<!doctype html>
@@ -462,9 +462,11 @@ def render_page(lang, topic, c=None):
 <main class="wrap"><nav class="crumb"><a href="{guide_path(lang, 'home')}">{home}</a> &nbsp;/&nbsp; {page['label']}</nav>
 <article><div class="layout"><div class="copy prose">
 <h1>{escape(page['title'], quote=False)}</h1><p class="lead">{rich(page['lead'])}</p>
+{render_reg_box(lang)}
 <div class="actions">{buttons}</div>
 {body}<section id="risk"><h2>{risk}</h2><p>{escape(RISK[lang], quote=False)}</p></section>
 <section id="sources"><h2>{t("相关资料","Related pages")}</h2><ul>{guides}</ul></section>
+{render_reg_footer(lang)}
 </div><aside><nav><b>{t("本页目录","On this page")}</b>{toc}</nav></aside></div></article></main>
 <footer class="wrap line"><a href="/">{t("返回 AiLGNS OTC","Back to AiLGNS OTC")} ↗</a><span>{stamp}</span></footer>
 </body>
