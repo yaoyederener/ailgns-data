@@ -252,7 +252,7 @@
           n = String(n || "").replace(/\.(ailgns|lgns)$/, "");
           if (!n || !h.isConnected) return;
           var L = window.AIL_LANG;
-          h.textContent = L === "en" ? n + "'s Farm" : L === "ko" ? n + "의 농장" : n + "的农场";
+          h.textContent = L === "en" ? n + "'s Farm" : L === "ko" ? n + "의 농장" : L === "hi" ? n + " का फार्म" : n + "的农场";
           h.classList.toggle("long", h.textContent.length > 8);
         }).catch(function () {});
       } catch (e) { /* 名字读不到就留着「我的农场」 */ }

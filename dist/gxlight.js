@@ -17,7 +17,7 @@ function bjDay(ms){return new Date((ms===undefined?Date.now():ms)+8*3600e3).toIS
 function dayOf(day){return makePuzzle(hashStr("gxlight:"+day));}
 function daysBetween(a,b){return Math.round((Date.parse(b+"T00:00:00Z")-Date.parse(a+"T00:00:00Z"))/86400e3);}
 function grade(moves,min){if(moves<=min)return 3;if(moves<=min+3)return 2;return 1;}
-function shareText(day,moves,min,hints,lang){var g=grade(moves,min),stars=g===3?"⭐⭐⭐":g===2?"⭐⭐":"⭐";if(lang==="en")return"💡 Daily Lights-Out "+day.slice(5)+" "+stars+"\n"+moves+" moves (best "+min+")"+(hints?" · "+hints+" hint"+(hints>1?"s":"")+" used":"")+"\nailgns.dev/#/gxlight";if(lang==="ko")return"💡 매일 불 끄기 "+day.slice(5)+" "+stars+"\n"+moves+"수 (최소 "+min+"수)"+(hints?" · 힌트 "+hints+"회 사용":"")+"\nailgns.dev/#/gxlight";if(lang==="hant")return toHant(zhShare(day,stars,moves,min,hints));return zhShare(day,stars,moves,min,hints);}
+function shareText(day,moves,min,hints,lang){var g=grade(moves,min),stars=g===3?"⭐⭐⭐":g===2?"⭐⭐":"⭐";if(lang==="en")return"💡 Daily Lights-Out "+day.slice(5)+" "+stars+"\n"+moves+" moves (best "+min+")"+(hints?" · "+hints+" hint"+(hints>1?"s":"")+" used":"")+"\nailgns.dev/#/gxlight";if(lang==="ko")return"💡 매일 불 끄기 "+day.slice(5)+" "+stars+"\n"+moves+"수 (최소 "+min+"수)"+(hints?" · 힌트 "+hints+"회 사용":"")+"\nailgns.dev/#/gxlight";if(lang==="hi")return"💡 डेली लाइट्स-आउट "+day.slice(5)+" "+stars+"\n"+moves+" चालें (न्यूनतम "+min+")"+(hints?" · "+hints+" हिंट":"")+"\nailgns.dev/#/gxlight";if(lang==="hant")return toHant(zhShare(day,stars,moves,min,hints));return zhShare(day,stars,moves,min,hints);}
 function zhShare(day,stars,moves,min,hints){return"💡 每日熄灯 "+day.slice(5)+" "+stars+"\n"+moves+" 步（最少 "+min+" 步）"+(hints?" · 用了 "+hints+" 次提示":"")+"\nailgns.dev/#/gxlight";}
 function toHant(t){var D=typeof window!=="undefined"&&window.AIL_LANG_DATA,out="",i,k;if(!D||D.t!=="hant"||!D.s||!D.d)return t;for(i=0;i<t.length;i++){k=D.s.indexOf(t.charAt(i));out+=k>=0&&D.d.charAt(k)?D.d.charAt(k):t.charAt(i);}
 return out;}
@@ -55,5 +55,5 @@ function loadDaily(){var g=newGame("daily");try{var c=JSON.parse(ls("gx:light:cu
 return g;}
 A.pages.gxlight=function(){try{if(!bound){bound=true;document.addEventListener("click",onClick);}
 if(document.getElementById("gxl-root")&&!(S&&S.mode==="daily"&&S.day!==bjDay()))return;if(!S||(S.mode==="daily"&&S.day!==bjDay()))S=loadDaily();draw();}catch(e){A.app.innerHTML='<section class="card"><p class="note">每日熄灯页面打开失败，请刷新再试。</p></section>';}};})();}catch(e){console.error('[bundle] gx-light.js',e);}
-;(window.AIL_LOADED=window.AIL_LOADED||{})["gxlight"]="hfb3e08bb21";
-/*v:hfb3e08bb21*/
+;(window.AIL_LOADED=window.AIL_LOADED||{})["gxlight"]="h0142955b0a";
+/*v:h0142955b0a*/

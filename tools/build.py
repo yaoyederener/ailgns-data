@@ -412,7 +412,25 @@ def main():
         if "{" not in k and "<" not in k: kof.setdefault(k, v.strip())
     print("韩文词典: %d 句（其中 %d 句还没有韩文、暂用英文），小段 %d 段" % (len(ko), ko_fb, len(kof)))
     if kof: lang_src["ko"] = "window.AIL_LANG_DATA=" + json.dumps({"t": "ko", "d": ko, "f": kof}, ensure_ascii=False, separators=(",", ":")) + ";"
-    for lg in [x for x in ("hant", "en", "ko") if x in lang_src]:
+    # 🇮🇳 印地语词典（2026-12-03）：和英文/韩文同一套——整句 i18n/hi/*.json、小段 i18n/hi-frags.json。译文不许有汉字、不许多出 {数字}。
+    hi = {}
+    for fp in sorted(glob.glob("i18n/hi/*.json")):
+        for k, v in json.loads(read(fp)).items():
+            if k in hi and hi[k] != v: sys.exit("印地语词典里同一句有两种译法：%s（%s）" % (k[:40], fp))
+            if re.search(r"[\u4e00-\u9fff]", v.replace("简体", "").replace("繁體", "")): sys.exit("印地语词典的译文里还有汉字：%s（%s）" % (k[:40], fp))
+            if set(re.findall(r"\{\d+\}", v)) - set(re.findall(r"\{\d+\}", k)): sys.exit("印地语词典的译文里多了原句没有的 {数字}：%s（%s）" % (k[:40], fp))
+            hi[k] = v
+    hi_fb = 0
+    for k, v in en.items():
+        if k not in hi: hi[k] = v; hi_fb += 1
+    hif = json.loads(read("i18n/hi-frags.json")) if os.path.exists("i18n/hi-frags.json") else {}
+    hif = {k: v for k, v in hif.items() if k not in hi}
+    for k, v in hi.items():
+        if "{" not in k and "<" not in k: hif.setdefault(k, v.strip())
+    if hif:
+        print("印地语词典: %d 句（其中 %d 句还没有印地语、暂用英文），小段 %d 段" % (len(hi), hi_fb, len(hif)))
+        lang_src["hi"] = "window.AIL_LANG_DATA=" + json.dumps({"t": "hi", "d": hi, "f": hif}, ensure_ascii=False, separators=(",", ":")) + ";"
+    for lg in [x for x in ("hant", "en", "ko", "hi") if x in lang_src]:
         ljs = minjs(lang_src[lg])
         lv = hv(ljs)
         out["dist/lang-%s.js" % lg] = ljs + "\n/*v:%s*/" % lv

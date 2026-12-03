@@ -27,9 +27,11 @@ export async function post(ctx, forceDs) {
   // 其它地区照旧 Claude。DeepSeek 没答成就和以前一样回 502，网页端退回人写的标准答案。没配 DeepSeek 密钥时这段不生效。
   const cc = ctx.request.headers.get("cf-ipcountry") || "";
   const ds = !!ctx.env.DEEPSEEK_API_KEY && (forceDs || cc === "CN" || cc === "HK");
-  // 英文版页面（lang.js）问的：让 AI 用英文答。事实、数字还是只看知识库，一个字不能多编
+  // 多语页面（lang.js）问的：让 AI 用对应语言答。事实、数字还是只看知识库，一个字不能多编
   const style = body.lang === "en" ? "【这位客户用的是英文版页面】请用简单的英文回答（AiLGNS、LGNS、DAI、.ailgns 这些名字保持原样）；知识库里没有的不要编。"
-    : body.lang === "ko" ? "【这位客户用的是韩文版页面】请用简单、礼貌的韩文回答（한국어，~합니다 / ~하세요 的说法；AiLGNS、LGNS、DAI、.ailgns 这些名字保持原样，不要用汉字）；知识库里没有的不要编。" : "";
+    : body.lang === "ko" ? "【这位客户用的是韩文版页面】请用简单、礼貌的韩文回答（한국어，~합니다 / ~하세요 的说法；AiLGNS、LGNS、DAI、.ailgns 这些名字保持原样，不要用汉字）；知识库里没有的不要编。"
+    : body.lang === "hi" ? "【这位客户用的是印地语版页面】请用简单、自然的现代印地语（हिन्दी，Devanagari 字母；AiLGNS、LGNS、DAI、USDT、.ailgns、OTC、DeBox 这些名称保持原样）回答；知识库里没有的不要编。"
+    : body.lang === "hant" ? "【這位客戶用的是繁體中文版頁面】請用繁體中文簡潔回答（AiLGNS、LGNS、DAI、.ailgns 保持原樣）；知識庫裡沒有的不要編。" : "";
   const r = await answer(ctx.env, body.messages, { a: body.a, ctxLines: body.ctx, engine: ds ? "deepseek" : "", style });
   if (r.error === "no question") return new Response("no question", { status: 400 });
   const colo = (ctx.request.cf && ctx.request.cf.colo) || "";

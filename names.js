@@ -38,7 +38,7 @@
   // 创世 = 金色放光的大徽章；普通 = 灰白的素圆牌，上面直接写「普通 / 域名」，不发光、不带金色。字按语言换（标了 data-nolang，翻译脚本不碰）。
   // 只在「确实读到了创世编号表、这个名字不在表里」时才用；表没读到就还是显示 🌐，宁可不标也不能把创世错标成普通。
   function plainEmblem(s) {
-    var L = window.AIL_LANG === "en" ? ["REGULAR", "NAME", 7.4, 9] : window.AIL_LANG === "ko" ? ["일반", "도메인", 13, 10] : ["普通", "域名", 14, 14];
+    var L = window.AIL_LANG === "en" ? ["REGULAR", "NAME", 7.4, 9] : window.AIL_LANG === "ko" ? ["일반", "도메인", 13, 10] : window.AIL_LANG === "hi" ? ["साधारण", "डोमेन", 10.5, 10.5] : ["普通", "域名", 14, 14];
     var tx = function (y, t, z) { return '<text x="32" y="' + y + '" text-anchor="middle" font-size="' + z + '" font-weight="800" fill="#4b5563" font-family="system-ui,-apple-system,PingFang SC,sans-serif">' + t + "</text>"; };
     return '<svg class="pl-emb" data-nolang width="' + s + '" height="' + s + '" viewBox="0 0 64 64" aria-hidden="true">' +
       '<circle cx="32" cy="32" r="27" fill="#e9ecf1" stroke="#b7bfcb" stroke-width="1.6"/>' +

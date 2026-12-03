@@ -105,6 +105,7 @@
     var g = grade(moves, min), stars = g === 3 ? "⭐⭐⭐" : g === 2 ? "⭐⭐" : "⭐";
     if (lang === "en") return "💡 Daily Lights-Out " + day.slice(5) + " " + stars + "\n" + moves + " moves (best " + min + ")" + (hints ? " · " + hints + " hint" + (hints > 1 ? "s" : "") + " used" : "") + "\nailgns.dev/#/gxlight";
     if (lang === "ko") return "💡 매일 불 끄기 " + day.slice(5) + " " + stars + "\n" + moves + "수 (최소 " + min + "수)" + (hints ? " · 힌트 " + hints + "회 사용" : "") + "\nailgns.dev/#/gxlight";
+    if (lang === "hi") return "💡 डेली लाइट्स-आउट " + day.slice(5) + " " + stars + "\n" + moves + " चालें (न्यूनतम " + min + ")" + (hints ? " · " + hints + " हिंट" : "") + "\nailgns.dev/#/gxlight";
     if (lang === "hant") return toHant(zhShare(day, stars, moves, min, hints));
     return zhShare(day, stars, moves, min, hints);
   }

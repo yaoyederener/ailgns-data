@@ -338,7 +338,7 @@
           /* 真实 DeBox 动态预览框（所见即所得，告诉客户发出去长什么样） */
           '<div class="adp-dbx-card">' +
             '<div class="adp-dbx-hd">' +
-              '<span class="adp-dbx-av" aria-hidden="true">' + (window.AIL_LANG === "en" ? "OG" : window.AIL_LANG === "ko" ? "기존" : "老") + '</span>' +
+              '<span class="adp-dbx-av" aria-hidden="true">' + (window.AIL_LANG === "en" || window.AIL_LANG === "hi" ? "OG" : window.AIL_LANG === "ko" ? "기존" : "老") + '</span>' +
               '<div class="adp-dbx-who"><b>你的 DeBox 老号</b><span>202X年X月加入 · 动态预览</span></div>' +
               '<button type="button" class="adp-dbx-zoom" id="adp-zoom-cur">放大海报</button>' +
             '</div>' +

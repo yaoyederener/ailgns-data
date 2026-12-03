@@ -3,8 +3,9 @@
 //   · 简体（默认）：这个文件什么都不做，不多下载一个字节，页面一个像素都不变
 //   · 繁體：下载转换表 dist/lang-hant.js（tools/hant.py 生成），把页面上出现的字换成繁体，新冒出来的字也跟着换
 //   · 한국어（站长 2026-11-20：「语言加一个韩文版本」）：和英文同一套办法，词典是 dist/lang-ko.js（i18n/ko/*.json + i18n/ko-frags.json）
+//   · हिन्दी（站长 2026-12-03：「加一个最常用的印度语」）：印地语，和英文/韩文同一套办法，词典是 dist/lang-hi.js（i18n/hi/*.json + i18n/hi-frags.json）
 //   · English：下载词典 dist/lang-en.js（lang-en.js，人工翻译），页面上的句子在词典里查得到就换成英文，查不到的保持中文（还在分批翻译）
-// 选择记在这台设备上（ail:lang）；网址带 ?lang=en / ?lang=hant / ?lang=zh 也能切（方便把英文版链接发给人）。
+// 选择记在这台设备上（ail:lang）；网址带 ?lang=en / ?lang=hant / ?lang=ko / ?lang=hi / ?lang=zh 也能切（方便把对应语言链接发给人）。
 // 不碰的地方：输入框里客户自己打的字、地址和哈希（.mono）、带 .ailgns 的名字（链上的名字一个字都不能变）、标了 data-nolang 的块。
 // 画布上画出来的字（小游戏、K 线）换不了。全站 DOM 脚本：每一步都包 try/catch，出错只是不翻译，不能连累页面（brand.js 2026-11-08 的教训）。
 // 🧹 本地存储满了的保险（站长 2026-11-20：手机上点「繁體 / English」没反应）。
@@ -33,27 +34,48 @@
 })();
 (function () {
   "use strict";
-  var KEY = "ail:lang", OKS = { zh: 1, hant: 1, en: 1, ko: 1 }, root = document.documentElement, lang = "zh";
-  /* 🌏 站长 2026-12-03：从没选过语言的新访客，按「人在哪」给默认语言——韩国给韩文，中国大陆照旧简体，开着 VPN 的大陆客户不能被当成外国人。
-     不看 IP：① 主域名走香港中转，后台看到的 IP 全是香港；② VPN 会把 IP 换成别的国家。看的是这台设备自己的设置（VPN 改不了）：
-       1. 设备语言里有中文 → 简体（人在韩国、开着 VPN 也一样；不自动给繁体）；
-       2. 设备第一语言是韩文 → 韩文；
-       3. 别的语言（多半是英文）再看设备时区：Asia/Seoul → 韩文；
-       4. 其余一律照旧：简体。
-     只在「没选过」时用，不写进存储：客户点过一次语言，以后永远按他选的。出任何错都回到简体。
-     以后加语言（比如印地语）：先有词典、进了 OKS，再在这里加对应的设备语言 / 时区。 */
+  var KEY = "ail:lang", OKS = { zh: 1, hant: 1, en: 1, ko: 1, hi: 1 }, root = document.documentElement, lang = "zh";
+  /* 🌏 站长 2026-12-03：从没选过语言的新访客，按地区自动匹配语言（不看 IP，因为主域名走香港中转且 VPN 会换出口 IP；改用 VPN 改不了的设备语言 / 时区 / 国产 App 内核）：
+       1. 中国大陆（无论是否开 VPN）：设备语言含 zh-CN / zh-Hans / zh-SG，或系统时区在中国大陆（Asia/Shanghai 等），或国产 App/钱包 WebView + UTC+8（非港台时区）→ 简体中文 zh；
+       2. 台湾 / 香港 / 澳门：设备语言含 zh-TW / zh-HK / zh-MO / zh-Hant，或设备时区在 Asia/Taipei / Asia/Hong_Kong / Asia/Macau → 繁體中文 hant；
+       3. 韩国：设备语言含 ko 或时区 Asia/Seoul → 한국어 ko；
+       4. 印度：设备语言含 hi / *-IN 或时区 Asia/Kolkata（Calcutta）→ हिन्दी hi；
+       5. 其它海外地区（有正常语言或时区信号）→ English en；读不到任何环境信息时保底简体 zh。
+     只在「没选过」时生效，不写进存储：客户点 🌐 手动选过一次，以后永远按他选的。出任何错都回到简体。 */
   function guess() {
     try {
-      var ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""], i, tz = "";
-      for (i = 0; i < ls.length; i++) if (/^zh\b/i.test(String(ls[i] || ""))) return "zh";
-      if (/^ko\b/i.test(String(ls[0] || ""))) return "ko";
+      var ls = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""], i, s, tz = "", ua = "", off = null;
       try { tz = String(Intl.DateTimeFormat().resolvedOptions().timeZone || ""); } catch (e1) { tz = ""; }
-      if (tz === "Asia/Seoul") return "ko";
+      try { ua = String(navigator.userAgent || ""); } catch (e2) { ua = ""; }
+      try { off = new Date().getTimezoneOffset(); } catch (e3) { off = null; }
+      var tzCN = /^(?:Asia\/(?:Shanghai|Chongqing|Chungking|Harbin|Urumqi|Kashgar)|PRC)$/i.test(tz);
+      var tzHant = /^Asia\/(?:Taipei|Hong_Kong|Macau|Macao)$/i.test(tz);
+      var tzKR = /^Asia\/Seoul$/i.test(tz);
+      var tzIN = /^Asia\/(?:Kolkata|Calcutta)$/i.test(tz);
+      var cnApp = /MicroMessenger|MQQBrowser|\bQQ\/|DeBox|MiuiBrowser|HuaweiBrowser|HonorBrowser|HeyTapBrowser|VivoBrowser|OPPOBrowser|UCBrowser|Quark|baiduboxapp|DingTalk|WeCom|Alipay/i.test(ua);
+      for (i = 0; i < ls.length; i++) {
+        s = String(ls[i] || "").trim();
+        if (!s) continue;
+        if (/^zh-(?:hans|cn|sg)\b/i.test(s)) return "zh";
+        if (/^zh-(?:hant|tw|hk|mo)\b/i.test(s)) return "hant";
+        if (/^zh$/i.test(s)) return tzHant ? "hant" : "zh";
+      }
+      if (tzCN) return "zh";
+      if (cnApp && off === -480 && !tzHant) return "zh";
+      if (tzHant) return "hant";
+      for (i = 0; i < ls.length; i++) if (/^ko\b/i.test(String(ls[i] || ""))) return "ko";
+      if (tzKR) return "ko";
+      for (i = 0; i < ls.length; i++) {
+        s = String(ls[i] || "").trim();
+        if (/^hi\b/i.test(s) || /^[a-z]{2,3}-in\b/i.test(s)) return "hi";
+      }
+      if (tzIN) return "hi";
+      if (tz || /[a-z]/i.test(ls.join(""))) return "en";
     } catch (e) { /* 读不到设备设置：简体 */ }
     return "zh";
   }
   try {
-    var q = /[?&]lang=(zh|hant|en|ko)\b/.exec(location.search);
+    var q = /[?&]lang=(zh|hant|en|ko|hi)\b/.exec(location.search);
     if (q) {
       lang = q[1];
       var kept = false; try { localStorage.setItem(KEY, q[1]); kept = localStorage.getItem(KEY) === q[1]; } catch (e0) { /* 记不住就只管这一次 */ }
@@ -74,8 +96,8 @@
     } catch (e2) { location.reload(); }
   };
   if (lang === "zh") return;
-  var DICT = lang === "en" || lang === "ko", KO = lang === "ko"; // DICT = 查词典的语言（英文 / 韩文）；繁体是逐字换，走另一条路
-  try { root.setAttribute("lang", lang === "en" ? "en" : KO ? "ko" : "zh-Hant"); root.classList.add("lang-" + lang); } catch (e) { /* 不要紧 */ }
+  var DICT = lang === "en" || lang === "ko" || lang === "hi", KO = lang === "ko", HI = lang === "hi"; // DICT = 查词典的语言（英文 / 韩文 / 印地语）；繁体是逐字换，走另一条路
+  try { root.setAttribute("lang", lang === "en" ? "en" : KO ? "ko" : HI ? "hi" : "zh-Hant"); root.classList.add("lang-" + lang); } catch (e) { /* 不要紧 */ }
 
   var CJK = /[\u4e00-\u9fff]/, NEED = DICT ? /[\u4e00-\u9fff，。：；（）、！？「」]/ : /[\u4e00-\u9fff]/, SKIP = { SCRIPT: 1, STYLE: 1, TEXTAREA: 1, CODE: 1, CANVAS: 1, NOSCRIPT: 1 };
   var NAME = /[^\s，。、：:；;（）()「」《》<>"'=\/|·,!！?？]+\.ailgns/gi; // 链上的名字：原样保留
@@ -125,9 +147,9 @@
     for (k in frag) if (own.call(frag, k)) { (idx[k.charAt(0)] = idx[k.charAt(0)] || []).push(k); if ((k.match(/[一-鿿]/g) || []).length <= 2) SHORT[k] = 1; }
     for (k in idx) idx[k].sort(function (a, b) { return b.length - a.length; });
     var PUN = { "，": ", ", "。": ". ", "：": ": ", "；": "; ", "（": " (", "）": ") ", "、": ", ", "！": "! ", "？": "? ", "「": "“", "」": "”", "『": "“", "』": "”", "《": "“", "》": "”", "～": "–" };
-    // 两段译文之间要不要补空格：英文看字母数字；韩文的字（가-힣）也算「词」。
+    // 两段译文之间要不要补空格：英文看字母数字；韩文（가-힣）与印地语 Devanagari（\u0900-\u097f）也算「词」。
     // 韩文另有一条：数字后面紧跟量词（5 + 건 / 3 + 분）不空格，写成「5건」「3분」才像韩文
-    var A_END = KO ? /[A-Za-z0-9%”)\uac00-\ud7a3]$/ : /[A-Za-z0-9%”)]$/, A_START = KO ? /^[A-Za-z0-9“($\uac00-\ud7a3]/ : /^[A-Za-z0-9“($]/;
+    var A_END = KO ? /[A-Za-z0-9%”)\uac00-\ud7a3]$/ : HI ? /[A-Za-z0-9%”)\u0900-\u097f]$/ : /[A-Za-z0-9%”)]$/, A_START = KO ? /^[A-Za-z0-9“($\uac00-\ud7a3]/ : HI ? /^[A-Za-z0-9“($\u0900-\u097f]/ : /^[A-Za-z0-9“($]/;
     var KO_CNT = /^(?:개월|시간|단계|라운드|블록|회차|레벨|번째|퍼센트|개|장|건|명|번|회|분|초|일|주|년|배|위|층|칸|점|판|매|줄|원|차|호)(?![\uac00-\ud7a3])/;
     function gap(out, p) {
       if (!A_END.test(out) || !A_START.test(p)) return "";
@@ -162,7 +184,7 @@
           i += hit.length; any = true; last = true;
         } else {
           p = own.call(PUN, c) ? PUN[c] : c;
-          out += (last && out && A_END.test(out) && (KO ? /^[A-Za-z0-9\uac00-\ud7a3]/ : /^[A-Za-z0-9]/).test(p) && !(KO && /[0-9]$/.test(out) && KO_CNT.test(p)) ? " " : "") + p;
+          out += (last && out && A_END.test(out) && (KO ? /^[A-Za-z0-9\uac00-\ud7a3]/ : HI ? /^[A-Za-z0-9\u0900-\u097f]/ : /^[A-Za-z0-9]/).test(p) && !(KO && /[0-9]$/.test(out) && KO_CNT.test(p)) ? " " : "") + p;
           i++; last = false;
         }
       }
@@ -170,7 +192,7 @@
       /* 大半句都不认识（只换掉了零星几个词）：半中半英比全中文更难看，整句不动 */
       var left = (out.match(/[\u4e00-\u9fff]/g) || []).length;
       if (left >= 8 && left * 10 > (t.match(/[\u4e00-\u9fff]/g) || []).length * 3) return t;
-      return out.replace(/[  ]{2,}/g, " ").replace(/ +([,.;:!?)”])/g, "$1").replace(/([(“]) +/g, "$1");
+      return out.replace(/[  ]{2,}/g, " ").replace(/ +([,.;:!?)”।])/g, "$1").replace(/([(“]) +/g, "$1");
     }
     var look = function (t, exactOnly) {
       if (!NEED.test(t)) return t;
@@ -219,9 +241,9 @@
           var BLK = /^(BR|DIV|P|LI|H\d|TD|TH|TR|UL|OL|SECTION|BUTTON|SVG|IMG|DETAILS|SUMMARY)$/, a = t.previousSibling, b = t.nextSibling;
           var at = a ? (a.nodeType === 3 ? a.nodeValue : a.nodeType === 1 && !BLK.test(a.tagName) ? a.textContent : "") : "";
           var bt = b ? (b.nodeType === 3 ? b.nodeValue : b.nodeType === 1 && !BLK.test(b.tagName) ? b.textContent : "") : "";
-          var W1 = KO ? /^[A-Za-z0-9(\uac00-\ud7a3]/ : /^[A-Za-z0-9(]/, W2 = KO ? /[A-Za-z0-9,.:;!?)\uac00-\ud7a3]$/ : /[A-Za-z0-9,.:;!?)]$/;
+          var W1 = KO ? /^[A-Za-z0-9(\uac00-\ud7a3]/ : HI ? /^[A-Za-z0-9(\u0900-\u097f]/ : /^[A-Za-z0-9(]/, W2 = KO ? /[A-Za-z0-9,.:;!?)\uac00-\ud7a3]$/ : HI ? /[A-Za-z0-9,.:;!?)\u0900-\u097f]$/ : /[A-Za-z0-9,.:;!?)]$/;
           var KC = /^(?:개월|시간|단계|라운드|블록|회차|레벨|번째|개|장|건|명|번|회|분|초|일|주|년|배|위|층|칸|점|판|매|줄|원|차|호)(?![\uac00-\ud7a3])/;
-          if (at && (KO ? /[A-Za-z0-9%)\uac00-\ud7a3]$/ : /[A-Za-z0-9%)]$/).test(at) && W1.test(r) && !(KO && /[0-9]$/.test(at) && KC.test(r))) r = " " + r;
+          if (at && (KO ? /[A-Za-z0-9%)\uac00-\ud7a3]$/ : HI ? /[A-Za-z0-9%)\u0900-\u097f]$/ : /[A-Za-z0-9%)]$/).test(at) && W1.test(r) && !(KO && /[0-9]$/.test(at) && KC.test(r))) r = " " + r;
           if (bt && W1.test(bt) && W2.test(r)) r = r + " ";
         } catch (e2) { /* 不补 */ }
       }
