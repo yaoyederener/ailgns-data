@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Survivor Pulse — AiLGNS Arcade</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 0%,#24124d 0%,#0b071c 75%);color:#fff;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans KR","Noto Sans Devanagari",system-ui,sans-serif}
+.app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;padding:7px 9px 9px;gap:7px}
+.hud{display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:center;gap:6px;padding:7px 11px;border-radius:15px;background:rgba(255,255,255,.07);border:1px solid rgba(196,181,253,.18)}
+.stat{display:flex;flex-direction:column;line-height:1.1}
+.stat small{font-size:10.5px;color:#b8aee6;font-weight:700}
+.stat b{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+.stat.lv b{color:#38bdf8}
+.stat.kl b{color:#f472b6}
+.stat.tm b{color:#fde047}
+.rst{padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);color:#fff;font-size:12px;font-weight:800;cursor:pointer}
+.rst:active{transform:scale(.95)}
+.xp-bar{height:7px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;border:1px solid rgba(196,181,253,.16)}
+.xp-fill{height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#a855f7,#f472b6);transition:width .16s ease-out}
+.cv-wrap{position:relative;flex:1;min-height:0;border-radius:16px;overflow:hidden;border:1px solid rgba(196,181,253,.18);background:#090517}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.items{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.ibtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:48px;padding:5px 4px;border-radius:14px;border:1px solid rgba(196,181,253,.28);background:linear-gradient(180deg,rgba(124,58,237,.32),rgba(79,70,229,.22));color:#fff;cursor:pointer;font-weight:800;font-size:12px}
+.ibtn small{font-size:11px;color:#fde047;font-weight:800}
+.ibtn:active{transform:scale(.96)}
+.ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:18px;background:rgba(9,5,24,.88);backdrop-filter:blur(8px);text-align:center;z-index:5}
+.ov[hidden]{display:none}
+.ov h2{margin:0;font-size:23px;letter-spacing:-.2px}
+.ov .sub{font-size:13px;color:#c4b5fd;margin-top:-4px}
+.ov .sc{font-size:36px;font-weight:900;color:#fde047;font-variant-numeric:tabular-nums}
+.ov .acts{display:flex;flex-direction:column;gap:9px;width:100%;max-width:270px}
+.ov .btn{min-height:46px;border-radius:14px;border:0;font-size:14.5px;font-weight:800;cursor:pointer;padding:8px 14px}
+.ov .btn-rev{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;box-shadow:0 8px 22px rgba(239,68,68,.38)}
+.ov .btn-new{background:rgba(255,255,255,.13);color:#fff;border:1px solid rgba(255,255,255,.22)}
+.cards{display:flex;flex-direction:column;gap:8px;width:100%;max-width:310px}
+.scard{display:flex;align-items:center;gap:11px;padding:11px 13px;border-radius:14px;border:1px solid rgba(196,181,253,.32);background:linear-gradient(135deg,rgba(124,58,237,.35),rgba(30,27,75,.85));color:#fff;text-align:left;cursor:pointer;transition:transform .12s,border-color .12s}
+.scard:active{transform:scale(.97);border-color:#fde047}
+.scard .ic{font-size:26px;flex:0 0 auto;width:36px;text-align:center}
+.scard .meta{display:flex;flex-direction:column;gap:2px}
+.scard .meta b{font-size:14px;color:#fff}
+.scard .meta span{font-size:11.5px;color:#d8ccf8;line-height:1.3}
+.scard .tag{margin-left:auto;font-size:10.5px;font-weight:800;padding:3px 7px;border-radius:999px;background:rgba(250,204,21,.2);color:#fde047;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="hud">
+    <div class="stat lv"><small id="l-lv">等级</small><b id="v-lv">Lv.1</b></div>
+    <div class="stat kl"><small id="l-kl">击杀</small><b id="v-kl">0</b></div>
+    <div class="stat tm"><small id="l-tm">得分</small><b id="v-sc">0</b></div>
+    <button type="button" class="rst" id="btn-rst">↻ 重玩</button>
+  </div>
+  <div class="xp-bar"><div class="xp-fill" id="xp-fill"></div></div>
+  <div class="cv-wrap">
+    <canvas id="cv"></canvas>
+    <div class="ov" id="lvl-ov" hidden>
+      <h2 id="lvl-h">⚡ 升级！选一项神装进化</h2>
+      <div class="sub" id="lvl-sub">拖动摇杆走位 · 武器自动索敌扫射</div>
+      <div class="cards" id="lvl-cards"></div>
+    </div>
+    <div class="ov" id="ov" hidden>
+      <h2 id="ov-t">防线被突破！</h2>
+      <div class="sc" id="ov-sc">0</div>
+      <div class="sub" id="ov-stat"></div>
+      <div class="acts">
+        <button type="button" class="btn btn-rev" id="btn-rev">⚡ 满血复活 + 8秒无敌 (40 🪙)</button>
+        <button type="button" class="btn btn-new" id="btn-again">重新挑战</button>
+      </div>
+    </div>
+  </div>
+  <div class="items">
+    <button type="button" class="ibtn" id="it-mag"><span id="t-mag">🧲 全屏吸晶</span><small>15 🪙</small></button>
+    <button type="button" class="ibtn" id="it-nuke"><span id="t-nuke">☢️ 核爆清屏</span><small>25 🪙</small></button>
+    <button type="button" class="ibtn" id="it-shld"><span id="t-shld">🛡️ 满血+护盾</span><small>40 🪙</small></button>
+  </div>
+</div>
+<script src="/play/arcade-sdk.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

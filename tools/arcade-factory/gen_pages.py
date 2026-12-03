@@ -25,12 +25,12 @@ HUB_COPY = {
     "zh": {
         "brand": "🎮 AiLGNS 爆款游戏厅",
         "home": "返回 OTC 首页",
-        "title": "AiLGNS 爆款小游戏厅 · 全球热门 H5 游戏免下载在线玩（AI 每日上新）",
-        "desc": "AI 每天自主研发上线 1～2 款全球最火网页小游戏，手机电脑免下载、无广告直接玩。连钱包免费送 50 乐园币，支持 Anubis 链 DAI / AiLGNS / LGNS 充值道具与冲全球榜。",
+        "title": "AiLGNS 爆款小游戏厅 · X 实时热榜 & 全球高分 H5 爽游免费玩（AI 每日上新）",
+        "desc": "双引擎 AI 游戏工作室：每日自动追踪 X 实时热榜与全球高分开源大作，每天上新 3～5 款真正好玩的肉鸽割草、扑克肉鸽、动作弹幕与经典神作。免下载零广告，支持 Anubis 链 DAI / AiLGNS / LGNS。",
         "h1": "🎮 AiLGNS 爆款小游戏厅",
-        "sub": "AI 全自动追踪全球热榜、每日自主研发上新 1～2 款爆款玩法。手机电脑零广告免下载秒开，连钱包送 50 乐园币，支持 DAI / AiLGNS / LGNS 三币全站通用。",
-        "badges": ["🤖 AI 每日上新 1～2 款", "⚡ 0 下载 · 0 广告秒开", "🎁 连钱包送 50 体验币", "💎 支持 DAI / AiLGNS / LGNS"],
-        "cats": [("all", "全部游戏"), ("puzzle", "🧩 消除益智"), ("merge", "🪐 物理合成"), ("arcade", "🕹️ 街机动作"), ("strategy", "♟️ 策略塔防")],
+        "sub": "紧跟 X 实时热榜 + 精选全球高分 MIT 开源名作，AI 每日全自动上新 3～5 款真爽游。零广告免下载秒开，连钱包送 50 乐园币，支持 DAI / AiLGNS / LGNS 全站通用。",
+        "badges": ["🔥 紧跟 X 实时热榜", "🏆 高分开源 + 肉鸽爽游", "🎁 连钱包送 50 体验币", "💎 支持 DAI / AiLGNS / LGNS"],
+        "cats": [("all", "全部游戏"), ("x-trend", "🔥 X 热榜"), ("arcade", "⚔️ 动作肉鸽"), ("strategy", "🃏 卡牌策略"), ("classic", "🏆 开源经典"), ("puzzle", "🧩 消除益智"), ("merge", "🪐 物理合成")],
         "playNow": "立即开玩 →",
         "empty": "游戏正在上线中，请稍候刷新。",
         "footer": "AiLGNS 销毁乐园 · AI 爆款小游戏厅。所有游戏运行在强制沙箱隔离环境，保护钱包绝对安全；乐园币仅限游戏内道具与复活消耗，不提现、不转赠。",
@@ -42,17 +42,19 @@ HUB_COPY = {
         "fs": "⛶ 全屏",
         "mute": "🔊 静音",
         "share": "🔗 分享",
-        "newTag": "NEW"
+        "newTag": "NEW",
+        "xTag": "🔥 X 热榜",
+        "ossTag": "🏆 MIT 开源"
     },
     "en": {
         "brand": "🎮 AiLGNS AI Arcade",
         "home": "Back to OTC",
-        "title": "AiLGNS AI Arcade · Play Viral HTML5 Mini-Games Free Online (New Daily)",
-        "desc": "Play trending browser games built daily by AI — Block Blast, Cosmic Suika Merge & more. Zero downloads, zero ads, instant mobile & desktop play with optional DAI / AiLGNS / LGNS power-ups.",
+        "title": "AiLGNS AI Arcade · Play Viral X-Trending & Top Open-Source HTML5 Games Free",
+        "desc": "Dual-engine autonomous arcade launching 3–5 addictive browser games daily: Vampire-Survivors roguelikes, Balatro poker, X real-time trend hits & MIT classics. Zero downloads, zero ads, optional DAI / AiLGNS / LGNS power-ups.",
         "h1": "🎮 AiLGNS AI Arcade",
-        "sub": "Autonomous AI game studio launching 1–2 global viral mini-games daily. Play free right in your browser with zero ads — connect an Anubis wallet for 50 free coins & DAI / AiLGNS / LGNS power-ups.",
-        "badges": ["🤖 1–2 New AI Games Daily", "⚡ Instant Play · Zero Ads", "🎁 50 Free Coins on Connect", "💎 DAI / AiLGNS / LGNS Supported"],
-        "cats": [("all", "All Games"), ("puzzle", "🧩 Puzzle"), ("merge", "🪐 Merge"), ("arcade", "🕹️ Arcade"), ("strategy", "♟️ Strategy")],
+        "sub": "Live X-Trend viral games + curated MIT classics & deep roguelikes — 3–5 fresh titles daily. Play free with zero ads; connect an Anubis wallet for 50 free coins & DAI / AiLGNS / LGNS power-ups.",
+        "badges": ["🔥 Live X-Trend Radar", "🏆 Roguelikes & MIT Classics", "🎁 50 Free Coins on Connect", "💎 DAI / AiLGNS / LGNS Supported"],
+        "cats": [("all", "All Games"), ("x-trend", "🔥 X-Trending"), ("arcade", "⚔️ Action & Rogue"), ("strategy", "🃏 Cards & Strategy"), ("classic", "🏆 Open Classics"), ("puzzle", "🧩 Puzzle"), ("merge", "🪐 Merge")],
         "playNow": "Play Free →",
         "empty": "Games are loading — check back shortly.",
         "footer": "AiLGNS AI Arcade. Every game runs inside a strict opaque-origin sandbox so your wallet stays 100% isolated. Arcade Coins are non-withdrawable in-game points.",
@@ -64,17 +66,19 @@ HUB_COPY = {
         "fs": "⛶ Fullscreen",
         "mute": "🔊 Mute",
         "share": "🔗 Share",
-        "newTag": "NEW"
+        "newTag": "NEW",
+        "xTag": "🔥 X TREND",
+        "ossTag": "🏆 MIT OSS"
     },
     "ko": {
         "brand": "🎮 AiLGNS AI 아케이드",
         "home": "OTC 홈",
-        "title": "AiLGNS AI 아케이드 · 글로벌 인기 웹 미니게임 무료 플레이 (매일 신작)",
-        "desc": "AI가 매일 1~2종씩 선보이는 글로벌 인기 HTML5 미니게임! 블록 블래스트, 우주 수박 합치기 등을 설치·광고 없이 무료로 즐기고 DAI / AiLGNS / LGNS로 랭킹에 도전하세요.",
+        "title": "AiLGNS AI 아케이드 · X 실시간 트렌드 & 글로벌 명작 HTML5 게임 무료 플레이",
+        "desc": "매일 3~5종씩 업데이트되는 듀얼 엔진 AI 아케이드! 뱀서라이크 로그라이크, 발라트로 포커, X 실시간 트렌드 게임과 MIT 오픈소스 명작을 설치·광고 없이 무료로 즐기세요.",
         "h1": "🎮 AiLGNS AI 아케이드",
-        "sub": "AI가 글로벌 트렌드를 분석해 매일 1~2종의 인기 미니게임을 자동 출시합니다. 설치·광고 없이 무료 플레이, 지갑 연결 시 50코인 무료 증정 및 DAI / AiLGNS / LGNS 지원.",
-        "badges": ["🤖 매일 AI 신작 1~2종", "⚡ 무설치 · 무광고 즉시 플레이", "🎁 첫 연결 50 무료 코인", "💎 DAI / AiLGNS / LGNS 지원"],
-        "cats": [("all", "전체"), ("puzzle", "🧩 퍼즐"), ("merge", "🪐 합치기"), ("arcade", "🕹️ 아케이드"), ("strategy", "♟️ 전략")],
+        "sub": "X 실시간 인기 트렌드 게임 + 글로벌 명작 로그라이크·MIT 오픈소스 히트작을 매일 3~5종 자동 출시! 지갑 연결 시 50코인 무료 증정 및 DAI / AiLGNS / LGNS 지원.",
+        "badges": ["🔥 X 실시간 트렌드", "🏆 로그라이크 & MIT 명작", "🎁 첫 연결 50 무료 코인", "💎 DAI / AiLGNS / LGNS 지원"],
+        "cats": [("all", "전체"), ("x-trend", "🔥 X 트렌드"), ("arcade", "⚔️ 액션·로그라이크"), ("strategy", "🃏 카드·전략"), ("classic", "🏆 오픈소스 명작"), ("puzzle", "🧩 퍼즐"), ("merge", "🪐 합치기")],
         "playNow": "바로 플레이 →",
         "empty": "게임을 준비 중입니다.",
         "footer": "AiLGNS AI 아케이드. 모든 게임은 강력한 샌드박스 격리 환경에서 실행되어 지갑을 안전하게 보호합니다. 아케이드 코인은 게임 전용 포인트이며 출금 불가입니다.",
@@ -86,17 +90,19 @@ HUB_COPY = {
         "fs": "⛶ 전체화면",
         "mute": "🔊 음소거",
         "share": "🔗 공유",
-        "newTag": "NEW"
+        "newTag": "NEW",
+        "xTag": "🔥 X 트렌드",
+        "ossTag": "🏆 MIT 명작"
     },
     "hi": {
         "brand": "🎮 AiLGNS AI आर्केड",
         "home": "OTC होम",
-        "title": "AiLGNS AI आर्केड · बिना डाउनलोड मुफ्त ऑनलाइन वायरल वेब गेम (रोज़ नए गेम)",
-        "desc": "AI द्वारा रोज़ बनाए जाने वाले 1–2 सबसे लोकप्रिय HTML5 वेब गेम खेलें — ब्लॉक ब्लास्ट, कॉस्मिक सुइका मर्ज आदि। मुफ्त खेलें, वॉलेट जोड़ने पर 50 कॉइन मुफ्त और DAI / AiLGNS / LGNS सपोर्ट।",
+        "title": "AiLGNS AI आर्केड · X रियल-टाइम ट्रेंडिंग और टॉप ओपन-सोर्स वेब गेम मुफ्त खेलें",
+        "desc": "रोज़ 3–5 नए मज़ेदार ब्राउज़र गेम: रोगलाइक सर्वाइवर, पोकर मल्टीप्लायर, X रियल-टाइम ट्रेंड गेम और MIT क्लासिक्स। बिना विज्ञापन मुफ्त खेलें और DAI / AiLGNS / LGNS से बूस्टर अनलॉक करें।",
         "h1": "🎮 AiLGNS AI आर्केड",
-        "sub": "AI हर दिन दुनिया के सबसे ट्रेंडिंग 1–2 नए मिनी-गेम लॉन्च करता है। मोबाइल और कंप्यूटर पर बिना विज्ञापन मुफ्त खेलें — वॉलेट जोड़ें और 50 मुफ्त कॉइन पाएं।",
-        "badges": ["🤖 रोज़ 1–2 नए AI गेम", "⚡ बिना डाउनलोड · बिना विज्ञापन", "🎁 वॉलेट पर 50 मुफ्त कॉइन", "💎 DAI / AiLGNS / LGNS सपोर्ट"],
-        "cats": [("all", "सभी गेम"), ("puzzle", "🧩 पज़ल"), ("merge", "🪐 मर्ज"), ("arcade", "🕹️ आर्केड"), ("strategy", "♟️ रणनीति")],
+        "sub": "लाइव X ट्रेंडिंग गेम + टॉप रोगलाइक और MIT ओपन-सोर्स क्लासिक्स — रोज़ 3–5 नए हिट गेम। मुफ्त खेलें, वॉलेट जोड़ने पर 50 कॉइन मुफ्त पाएं।",
+        "badges": ["🔥 X रियल-टाइम ट्रेंड", "🏆 रोगलाइक व MIT क्लासिक्स", "🎁 वॉलेट पर 50 मुफ्त कॉइन", "💎 DAI / AiLGNS / LGNS सपोर्ट"],
+        "cats": [("all", "सभी गेम"), ("x-trend", "🔥 X ट्रेंड"), ("arcade", "⚔️ एक्शन·रोगलाइक"), ("strategy", "🃏 कार्ड·रणनीति"), ("classic", "🏆 ओपन क्लासिक्स"), ("puzzle", "🧩 पज़ल"), ("merge", "🪐 मर्ज")],
         "playNow": "मुफ्त खेलें →",
         "empty": "गेम जल्द उपलब्ध होंगे।",
         "footer": "AiLGNS AI आर्केड। हर गेम सख्त सैंडबॉक्स आइसोलेशन में चलता है जिससे आपका वॉलेट 100% सुरक्षित रहता है। आर्केड कॉइन केवल इन-गेम उपयोग के लिए हैं।",
@@ -108,7 +114,9 @@ HUB_COPY = {
         "fs": "⛶ फुलस्क्रीन",
         "mute": "🔊 म्यूट",
         "share": "🔗 शेयर",
-        "newTag": "NEW"
+        "newTag": "NEW",
+        "xTag": "🔥 X ट्रेंड",
+        "ossTag": "🏆 MIT OSS"
     }
 }
 
@@ -166,13 +174,20 @@ def render_hub(lang: str, games: list, css_v: str, js_v: str) -> str:
         cov = f"/play/g/{slug}/cover.png?v={file_ver(cov_path)}" if cov_path.exists() else "/favicon.png"
         cat = g.get("category", "arcade")
         cat_label = dict(c["cats"]).get(cat, cat)
-        is_new = idx <= 2
-        new_badge = f'<span class="gcard-new">{html.escape(c["newTag"])}</span>' if is_new else ""
+        src_eng = g.get("sourceEngine", "")
+        if src_eng == "x-trend" or cat == "x-trend":
+            top_badge = f'<span class="gcard-new is-x">{html.escape(c["xTag"])}</span>'
+        elif src_eng == "oss":
+            top_badge = f'<span class="gcard-new is-oss">{html.escape(c["ossTag"])}</span>'
+        elif idx <= 2:
+            top_badge = f'<span class="gcard-new">{html.escape(c["newTag"])}</span>'
+        else:
+            top_badge = ""
         cards.append(
             f'<a class="gcard" href="{url}" data-cat="{html.escape(cat)}">'
             f'<div class="gcard-cover"><img src="{cov}" alt="{html.escape(title)}" loading="lazy" decoding="async">'
             f'<span class="gcard-badge">{html.escape(cat_label)}</span>'
-            f'{new_badge}</div>'
+            f'{top_badge}</div>'
             f'<div class="gcard-body"><h2>{html.escape(title)}</h2><p>{html.escape(tag)}</p>'
             f'<div class="gcard-ft"><span class="gcard-date">{html.escape(g.get("date", ""))}</span>'
             f'<span class="gcard-go">{html.escape(c["playNow"])}</span></div></div></a>'

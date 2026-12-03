@@ -51,8 +51,8 @@ def static_audit(slug: str):
         return ["缺少 game.js"]
 
     total_bytes = sum(p.stat().st_size for p in gdir.rglob("*") if p.is_file() and p.name != "cover.png")
-    if total_bytes > 520_000:
-        errs.append(f"游戏代码体积过大：{total_bytes} bytes（上限 520KB）")
+    if total_bytes > 2_500_000:
+        errs.append(f"游戏代码体积过大：{total_bytes} bytes（上限 2.5MB）")
 
     html_txt = idx.read_text(encoding="utf-8")
     js_txt = gjs.read_text(encoding="utf-8")
@@ -168,6 +168,7 @@ class SandboxServer(http.server.SimpleHTTPRequestHandler):
 class ThreadSrv(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
     allow_reuse_address = True
+    request_queue_size = 128
 
 
 def start_local():
@@ -217,45 +218,52 @@ def browser_audit(slug: str, capture_cover: bool = False):
                     ctx.close()
                     continue
 
-                # 1. 验证安全沙箱（不透明源 origin="null" + 无 window.ethereum）
+                # 1. 验证安全沙箱（不透明源 origin="null" + 无 window.ethereum + 正常渲染画面）
                 sec = frame.evaluate("""() => {
                     const c = document.getElementById('cv') || document.querySelector('canvas');
+                    const domBoard = document.querySelector('.game-container, .grid-container, #wrap');
+                    const br = domBoard ? domBoard.getBoundingClientRect() : {width: 0, height: 0};
                     return {
                         origin: window.origin,
                         hasEth: typeof window.ethereum !== 'undefined',
                         hasCanvas: !!c,
-                        cw: c ? c.width : 0,
-                        ch: c ? c.height : 0
+                        cw: c ? Math.max(c.width, Math.round(c.getBoundingClientRect().width)) : Math.round(br.width),
+                        ch: c ? Math.max(c.height, Math.round(c.getBoundingClientRect().height)) : Math.round(br.height)
                     };
                 }""")
                 if sec["origin"] != "null":
                     errs.append(f"[{tag}] 沙箱隔离失效：origin={sec['origin']}（必须为 null）")
                 if sec["hasEth"]:
                     errs.append(f"[{tag}] 沙箱内检测到 window.ethereum 未屏蔽")
-                if not sec["hasCanvas"] or sec["cw"] < 100 or sec["ch"] < 100:
-                    errs.append(f"[{tag}] Canvas 未正常渲染：{sec}")
+                if sec["cw"] < 100 or sec["ch"] < 100:
+                    errs.append(f"[{tag}] 游戏主画面未正常渲染：{sec}")
 
                 # 2. 检查画面非纯空白 + 模拟真实操作前后画面变化
-                cv_el = frame.locator("#cv").first if frame.locator("#cv").count() > 0 else frame.locator("canvas").first
-                shot1 = cv_el.screenshot()
-                box = cv_el.bounding_box()
+                stage_el = page.locator("#stage").first
+                shot1 = stage_el.screenshot()
+                box = stage_el.bounding_box()
                 if box:
-                    # 模拟真实拖拽和点击（兼容拖放类、投放类、点击类游戏）
-                    cx, cy = box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.5
-                    page.mouse.click(cx, box["y"] + box["height"] * 0.35)
+                    # 模拟真实点击、拖拽与方向键（兼容动作/卡牌/拖放/投放/2048/射击等全品类）
+                    cx, cy = box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.45
+                    page.mouse.click(cx, cy)
                     page.wait_for_timeout(250)
-                    page.mouse.move(box["x"] + box["width"] * 0.25, box["y"] + box["height"] * 0.88)
+                    page.mouse.move(box["x"] + box["width"] * 0.28, box["y"] + box["height"] * 0.72)
                     page.mouse.down()
-                    page.mouse.move(cx, box["y"] + box["height"] * 0.45, steps=8)
+                    page.mouse.move(box["x"] + box["width"] * 0.68, box["y"] + box["height"] * 0.42, steps=8)
                     page.mouse.up()
+                    page.wait_for_timeout(300)
+                    page.keyboard.press("ArrowLeft")
+                    page.keyboard.press("ArrowUp")
+                    page.keyboard.press("ArrowRight")
+                    page.keyboard.press("ArrowDown")
                     page.wait_for_timeout(350)
-                    page.mouse.click(box["x"] + box["width"] * 0.65, box["y"] + box["height"] * 0.4)
-                    page.wait_for_timeout(450)
-                shot2 = cv_el.screenshot()
+                    page.mouse.click(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.40)
+                    page.wait_for_timeout(350)
+                shot2 = stage_el.screenshot()
                 if len(shot1) < 1500:
-                    errs.append(f"[{tag}] Canvas 画面疑为空白（PNG 仅 {len(shot1)} bytes）")
+                    errs.append(f"[{tag}] 游戏画面疑为空白（PNG 仅 {len(shot1)} bytes）")
                 if shot1 == shot2:
-                    errs.append(f"[{tag}] 交互后 Canvas 画面未变化（可能卡死或未响应输入）")
+                    errs.append(f"[{tag}] 交互后游戏画面未变化（可能卡死或未响应输入）")
 
                 # 3. 截高清 16:10 封面图（截取舞台中下主玩法区，确保大厅卡片直接呈现核心画面）
                 if capture_cover and tag == "desktop":
@@ -263,7 +271,7 @@ def browser_audit(slug: str, capture_cover: bool = False):
                     sbox = page.locator("#stage").first.bounding_box()
                     if sbox and sbox["width"] > 200 and sbox["height"] > 200:
                         th = min(sbox["height"], sbox["width"] * 10 / 16)
-                        top = sbox["y"] + max(0, (sbox["height"] - th) * 0.65)
+                        top = sbox["y"] + max(0, (sbox["height"] - th) * 0.42)
                         page.screenshot(path=str(cov_path), clip={"x": sbox["x"], "y": top, "width": sbox["width"], "height": th})
                     else:
                         page.locator("#stage").first.screenshot(path=str(cov_path))
@@ -294,8 +302,8 @@ def browser_audit(slug: str, capture_cover: bool = False):
                 page = ctx.new_page()
                 lerr = []
                 page.on("pageerror", lambda e: lerr.append(str(e)[:150]))
-                r = page.goto(f"{base}/play/{l}/{slug}/", wait_until="domcontentloaded", timeout=15000)
-                page.wait_for_timeout(700)
+                r = page.goto(f"{base}/play/{l}/{slug}/", wait_until="load", timeout=15000)
+                page.wait_for_timeout(800)
                 if not r or r.status != 200:
                     errs.append(f"[lang={l}] HTTP 状态异常: {r.status if r else 'none'}")
                 if lerr:

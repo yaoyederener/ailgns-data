@@ -3,6 +3,504 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "survivor-pulse",
+      "date": "2026-12-03",
+      "status": "active",
+      "category": "arcade",
+      "wide": false,
+      "sourceEngine": "flagship",
+      "sourceTrend": "Global Top Roguelike Action Survivor (Vampire Survivors / Brotato mobile wave combat + 5 evolvable weapons + Bosses)",
+      "title": {
+        "zh": "霓虹割草幸存者",
+        "en": "Survivor Pulse · Neon Roguelike",
+        "ko": "서바이버 펄스 · 네온 뱀서라이크",
+        "hi": "सर्वाइवर पल्स · नियॉन रोगलाइक"
+      },
+      "tagline": {
+        "zh": "单指走位无限割草！5 大自动进化武器 + 三选一神装 + Boss 狂潮，越打越上头",
+        "en": "One-thumb cyber swarm roguelike! Evolve 5 auto-weapons, crush giant Boss waves & climb the global leaderboard.",
+        "ko": "한 손 조이스틱 네온 뱀서라이크! 5종 자동 무기 진화, 3선택 스킬, 보스 웨이브까지 끝없는 쾌감!",
+        "hi": "एक उंगली से नॉन-स्टॉप साइबर रोगलाइक एक्शन! 5 ऑटो-हथियार अपग्रेड करें और बॉस वेव्स को ध्वस्त करें।"
+      },
+      "desc": {
+        "zh": "《霓虹割草幸存者》（Survivor Pulse）是专为手机单手和电脑键鼠打造的 60fps 弹幕割草肉鸽爽游。拖动虚拟摇杆即可走位躲弹，等离子脉冲、环绕光刃、连锁雷电、冲击波与追踪导弹全自动扫射进化！每 40 秒迎战巨型 Boss，支持用 DAI / AiLGNS / LGNS 兑换全屏吸晶、核爆清屏与 8 秒无敌复活。",
+        "en": "Survivor Pulse is a high-octane 60fps Vampire-Survivors style roguelike built for instant mobile & desktop browser play. Move with one thumb (or WASD) while evolving Plasma Pulses, Orbit Blades, Chain Lightning, Nova Shockwaves, and Homing Missiles against escalating swarms and mega bosses.",
+        "ko": "서바이버 펄스는 설치 없이 브라우저에서 즉시 즐기는 60fps 뱀서라이크 액션 게임입니다. 플라즈마 펄스, 회전 광검, 체인 라이트닝, 노바 충격파, 유도 미사일을 조합 진화해 보스 웨이브를 돌파하세요.",
+        "hi": "सर्वाइवर पल्स मोबाइल और पीसी के लिए 60fps रोगलाइक सर्वाइवर गेम है। एक अंगूठे से बचते हुए 5 सुपर हथियार अपग्रेड करें, बॉस को हराएं और ग्लोबल रैंक पाएं।"
+      },
+      "howTo": {
+        "zh": [
+          "手机按住屏幕任意位置拖动虚拟摇杆走位，电脑用 WASD 或方向键移动，武器全自动索敌扫射。",
+          "拾取敌人掉落的经验晶体升级，每次升级三选一神装进化：解锁环绕光刃、连锁雷电、冲击波与追踪导弹！",
+          "面对密集怪潮或巨型 Boss 时，可点击底部「🧲 全屏吸晶」「☢️ 核爆清屏」「🛡️ 满血+8秒无敌护盾」逆风翻盘。"
+        ],
+        "en": [
+          "Drag anywhere on mobile (or use WASD/Arrows on PC) to weave through neon swarms — all weapons auto-fire.",
+          "Collect glowing XP gems to level up and choose 1 of 3 weapon evolutions: Orbit Blades, Chain Lightning, Nova Blast & Homing Missiles!",
+          "Unleash Mega Magnet (15 coins), Screen Nuke (25 coins), or Full Heal + 8s Invincible Shield (40 coins) during Boss waves."
+        ],
+        "ko": [
+          "모바일 화면을 드래그하거나 PC에서 WASD/방향키로 이동하면 무기가 자동으로 적을 조준 사격합니다.",
+          "경험치 보석을 모아 레벨업하고 회전 광검, 체인 라이트닝, 유도 미사일 등 3가지 중 1종을 진화시키세요!",
+          "보스 웨이브 위기에는 전체 자석(15코인), 화면 핵폭발(25코인), 풀피 부활+무적(40코인)으로 역전하세요."
+        ],
+        "hi": [
+          "मोबाइल पर कहीं भी ड्रैग करें या पीसी पर WASD से चलें — सभी हथियार अपने आप फायर करते हैं।",
+          "XP जेम्स उठाकर लेवल अप करें और 3 में से 1 सुपर हथियार चुनें: ऑर्बिट ब्लेड, चेन लाइटनिंग, नोवा और होमिंग मिसाइल!",
+          "बॉस वेव में मेगा मैग्नेट (15 कॉइन), न्यूक ब्लास्ट (25 कॉइन) या फुल हील+शील्ड (40 कॉइन) चलाएं।"
+        ]
+      },
+      "items": [
+        {
+          "id": "magnet",
+          "cost": 15,
+          "name": {
+            "zh": "🧲 全屏吸晶升级",
+            "en": "🧲 Mega XP Magnet",
+            "ko": "🧲 전체 경험치 자석",
+            "hi": "🧲 मेगा XP मैग्नेट"
+          }
+        },
+        {
+          "id": "nuke",
+          "cost": 25,
+          "name": {
+            "zh": "☢️ EMP 核爆清屏",
+            "en": "☢️ Screen Nuke Blast",
+            "ko": "☢️ 화면 핵폭발",
+            "hi": "☢️ स्क्रीन न्यूक ब्लास्ट"
+          }
+        },
+        {
+          "id": "shield",
+          "cost": 40,
+          "name": {
+            "zh": "🛡️ 满血+8秒无敌复活",
+            "en": "🛡️ Full Heal + 8s Shield",
+            "ko": "🛡️ 풀피 부활+8초 무적",
+            "hi": "🛡️ फुल हील + 8s शील्ड"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "《霓虹割草幸存者》免费玩吗？支持手机竖屏吗？",
+            "a": "完全免费、零广告、免下载！原生针对手机竖屏单指虚拟摇杆优化，电脑也支持 WASD / 方向键流畅走位。"
+          },
+          {
+            "q": "有哪些强力武器可以进化？",
+            "a": "共有 5 大自动武器可无限叠加升级：等离子脉冲炮、环绕光刃、连锁雷电、全向脉冲冲击波与追踪爆裂导弹。"
+          },
+          {
+            "q": "死了可以保留武器复活吗？",
+            "a": "可以！连钱包领 50 免费乐园币或用 DAI / AiLGNS / LGNS 充值，点击满血复活即可保留全部神装与当前分数继续冲全球榜。"
+          }
+        ],
+        "en": [
+          {
+            "q": "Can I play Survivor Pulse free on mobile without downloading?",
+            "a": "Yes! Play free in any mobile or desktop browser with instant one-thumb joystick controls and zero ads."
+          },
+          {
+            "q": "What weapons can I evolve in Survivor Pulse?",
+            "a": "You can unlock and stack 5 auto-firing weapons: Plasma Pulse, Orbiting Cyber Blades, Chain Lightning, Nova Shockwave, and Homing Missiles."
+          },
+          {
+            "q": "How do power-ups and revives work?",
+            "a": "Connect an Anubis wallet for 50 free welcome coins, or top up with DAI, AiLGNS, or LGNS to revive with all evolved weapons intact."
+          }
+        ],
+        "ko": [
+          {
+            "q": "서바이버 펄스는 무료로 바로 플레이할 수 있나요?",
+            "a": "네, 앱 설치나 광고 없이 브라우저에서 바로 무료로 즐길 수 있는 60fps 뱀서라이크 게임입니다."
+          },
+          {
+            "q": "죽어도 무기를 유지한 채 부활할 수 있나요?",
+            "a": "지갑 연결 시 제공되는 50 무료 코인 또는 DAI/AiLGNS/LGNS 코인으로 풀피+8초 무적 부활이 가능합니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "क्या सर्वाइवर पल्स बिना डाउनलोड के मुफ्त खेला जा सकता है?",
+            "a": "हां! मोबाइल और कंप्यूटर दोनों पर बिना किसी विज्ञापन के तुरंत मुफ्त खेलें।"
+          },
+          {
+            "q": "क्या हारने के बाद अपने अपग्रेड हथियार बचाए जा सकते हैं?",
+            "a": "हां, आर्केड कॉइन से फुल रिवाइव + 8 सेकंड शील्ड का उपयोग करके सभी हथियार और स्कोर बचाकर खेल जारी रखें।"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "ace-poker-rogue",
+      "date": "2026-12-03",
+      "status": "active",
+      "category": "strategy",
+      "wide": false,
+      "sourceEngine": "flagship",
+      "sourceTrend": "Global Viral Poker Deckbuilder Roguelike (Balatro-inspired Poker Hand × Neon Joker exponential multiplier combos)",
+      "title": {
+        "zh": "王牌肉鸽扑克",
+        "en": "Ace Poker Rogue · Balatro Multiplier",
+        "ko": "에이스 포커 로그 · 조커 배수 덱빌더",
+        "hi": "एस पोकर रोग · जोकर मल्टीप्लायर"
+      },
+      "tagline": {
+        "zh": "风靡全球的扑克倍率肉鸽！选牌凑同花顺、叠 5 张霓虹小丑倍率，单手轰出破万暴击",
+        "en": "Addictive Balatro-style Poker roguelike! Build Poker hands, stack 5 Neon Jokers & explode Chips × Mult past every Blind.",
+        "ko": "전 세계를 강타한 포커 배수 로그라이크! 족보를 조합하고 5장의 네온 조커 배수를 중첩해 블라인드를 격파하세요.",
+        "hi": "दुनिया का सबसे मज़ेदार पोकर रोगलाइक! पोकर हैंड बनाएं, 5 नियॉन जोकर जोड़ें और चिप्स × मल्टीप्लायर से विशाल स्कोर बनाएं।"
+      },
+      "desc": {
+        "zh": "《王牌肉鸽扑克》（Ace Poker Rogue）将经典德州扑克牌型与肉鸽小丑倍率构建完美结合！每轮从 8 张手牌中挑 1～5 张出牌（一对、顺子、同花、葫芦、四条、同花顺），击破盲注即可挑选霓虹小丑实现 ×2、×3、×3.5 倍率叠乘暴击！免下载免费开玩，支持用 DAI / AiLGNS / LGNS 召唤传说小丑或续命出牌。",
+        "en": "Ace Poker Rogue fuses classic Poker hands with roguelike Neon Joker deckbuilding! Select 1–5 cards from your 8-card hand to score Chips × Mult, defeat escalating Blinds, and draft multiplicative Neon Jokers to shatter the global leaderboard.",
+        "ko": "에이스 포커 로그는 포커 족보와 로그라이크 조커 배수 콤보를 결합한 중독성 최고의 전략 카드 게임입니다. 매 라운드 블라인드를 격파하고 전설 조커를 수집해 천문학적인 점수를 기록하세요.",
+        "hi": "एस पोकर रोग क्लासिक पोकर हैंड और नियॉन जोकर रोगलाइक मल्टीप्लायर का रोमांचक संगम है। हर राउंड में नए जोकर चुनें और भारी स्कोर के साथ ग्लोबल रैंक हासिल करें।"
+      },
+      "howTo": {
+        "zh": [
+          "点击下方扑克牌选中 1～5 张，顶部实时预览牌型与「筹码 × 倍率」，点「⚡ 出牌」轰出暴击得分。",
+          "凑不齐顺子或同花时点「🗑 弃牌」换新牌，或点「⇅ 排序」按点数/花色一键理牌。",
+          "击破当前盲注目标后任选 1 张霓虹小丑叠加倍率；关键时刻可用「👑 召唤传说小丑(×2.5)」或「🔥 续命+2手出牌」连破高轮！"
+        ],
+        "en": [
+          "Tap 1–5 cards to form Poker hands (Pair, Straight, Flush, Full House, Four of a Kind) — preview live Chips × Mult and hit Play Hand.",
+          "Use Discard to fish for massive hands and Sort to toggle rank/suit ordering instantly.",
+          "Beat each Blind to draft Neon Jokers that multiply your score, or trigger Redraw+3 (15🪙), Mythic Joker ×2.5 (25🪙), or +2 Extra Hands (40🪙)."
+        ],
+        "ko": [
+          "하단 카드 1~5장을 탭해 원페어·스트레이트·플러시·풀하우스 등 족보를 만들고 핸드 내기를 누르세요.",
+          "버리기(Discard)로 더 강한 패를 노리고 정렬 버튼으로 숫자/무늬순으로 깔끔하게 정리하세요.",
+          "블라인드 격파 후 네온 조커를 획득해 배수를 폭증시키세요. 위기에는 전설 조커(25코인)나 +2 핸드(40코인)를 활용할 수 있습니다."
+        ],
+        "hi": [
+          "पेयर, स्ट्रेट, फ्लश या फुल हाउस बनाने के लिए नीचे से 1–5 कार्ड चुनें और कार्ड खेलें दबाएं।",
+          "बेहतर कार्ड पाने के लिए डिस्कार्ड करें और रैंक/सूट के अनुसार सॉर्ट करें।",
+          "हर ब्लाइंड जीतने पर नियॉन जोकर चुनें या लेजेंड जोकर (25 कॉइन) और +2 हैंड (40 कॉइन) से बड़ा रिकॉर्ड बनाएं।"
+        ]
+      },
+      "items": [
+        {
+          "id": "redraw",
+          "cost": 15,
+          "name": {
+            "zh": "🃏 换新牌 +3 弃牌",
+            "en": "🃏 Redraw + 3 Discards",
+            "ko": "🃏 패교체 + 3 버림",
+            "hi": "🃏 नए कार्ड + 3 डिस्कार्ड"
+          }
+        },
+        {
+          "id": "legend_joker",
+          "cost": 25,
+          "name": {
+            "zh": "👑 召唤传说小丑(×2.5)",
+            "en": "👑 Mythic Joker (×2.5)",
+            "ko": "👑 전설 조커 소환(×2.5)",
+            "hi": "👑 लेजेंड जोकर (×2.5)"
+          }
+        },
+        {
+          "id": "extra_hands",
+          "cost": 40,
+          "name": {
+            "zh": "🔥 绝境续命 +2 手出牌",
+            "en": "🔥 Revive +2 Extra Hands",
+            "ko": "🔥 부활 +2 핸드 추가",
+            "hi": "🔥 रिवाइव +2 एक्स्ट्रा हैंड"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "《王牌肉鸽扑克》怎么玩？需要懂复杂德州规则吗？",
+            "a": "超简单！只需要选 1～5 张扑克牌凑常见牌型（对子、顺子、同花、葫芦等），顶部会自动实时算出筹码和倍率，新手 10 秒上手。"
+          },
+          {
+            "q": "霓虹小丑倍率怎么叠最爽？",
+            "a": "每破一轮盲注可免费三选一小丑（最多同时装备 5 张），乘法小丑（×2 / ×3 / 传说 ×2.5）与加法小丑组合能轻松打出上万分！"
+          },
+          {
+            "q": "支持哪些币买道具？",
+            "a": "连钱包免费送 50 乐园币，也支持 Anubis 链 DAI / AiLGNS / LGNS 充值全站通用。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do you play Ace Poker Rogue?",
+            "a": "Tap 1–5 cards to build standard Poker hands. The table automatically shows your live Chips × Mult before you play, and winning each round unlocks stackable Neon Jokers."
+          },
+          {
+            "q": "Is Ace Poker Rogue free online?",
+            "a": "Yes — zero downloads, zero ads, instant free play on mobile & desktop, with optional DAI / AiLGNS / LGNS Arcade Coin boosts."
+          }
+        ],
+        "ko": [
+          {
+            "q": "에이스 포커 로그는 초보자도 쉽게 할 수 있나요?",
+            "a": "카드를 선택하면 상단에 족보 이름과 칩×배수가 실시간 표시되어 누구나 10초 만에 바로 즐길 수 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "क्या एस पोकर रोग नए खिलाड़ियों के लिए आसान है?",
+            "a": "जी हां! कार्ड चुनते ही स्क्रीन पर हैंड का नाम और चिप्स × मल्टीप्लायर अपने आप दिख जाता है।"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "radius-raid",
+      "date": "2026-12-03",
+      "status": "active",
+      "category": "classic",
+      "wide": false,
+      "sourceEngine": "oss",
+      "upstream": "jackrugile/radius-raid-js13k",
+      "license": "MIT",
+      "title": {
+        "zh": "星域弹幕突围 · 经典开源重制",
+        "en": "Radius Raid · Cyber Space Shooter",
+        "ko": "래디어스 레이드 · 우주 탄막 슈팅",
+        "hi": "रेडियस रेड · साइबर स्पेस शूटर"
+      },
+      "tagline": {
+        "zh": "传奇 JS13k 冠军双摇杆星际弹幕射击！横扫五类机械敌舰与终极弹幕狂潮。",
+        "en": "Legendary MIT open-source neon twin-stick space shooter! Blast enemy waves, grab energy orbs & chase global high scores.",
+        "ko": "전설적인 JS13k 우주 슈팅 명작! 사방에서 몰려드는 네온 적함을 격파하고 최고 기록에 도전하세요.",
+        "hi": "प्रसिद्ध ओपन-सोर्स नियॉन स्पेस शूटर! दुश्मनों की लहरों को ध्वस्त करें और ग्लोबल लीडरबोर्ड टॉप करें।"
+      },
+      "desc": {
+        "zh": "《星域弹幕突围》（Radius Raid）改编自 GitHub 高分 MIT 开源名作，现已针对手机触控与电脑鼠键双端优化，并接入 AiLGNS 乐园币双倍冲榜与慢放护盾道具，无需下载、无广告秒开即玩。",
+        "en": "Radius Raid is an acclaimed MIT open-source HTML5 neon space shoot-'em-up enhanced for instant mobile & desktop play on AiLGNS AI Arcade with optional DAI / AiLGNS / LGNS power-ups.",
+        "ko": "래디어스 레이드는 MIT 오픈소스 명작 슈팅 게임을 모바일·PC 모두 완벽 지원하도록 업그레이드한 네온 우주 슈터입니다.",
+        "hi": "रेडियस रेड एक लोकप्रिय MIT ओपन-सोर्स HTML5 स्पेस शूटर है जिसे मोबाइल और डेस्कटॉप दोनों के लिए तुरंत खेलने योग्य बनाया गया है।"
+      },
+      "howTo": {
+        "zh": [
+          "点击画面中的 PLAY 开始战斗；电脑用 WASD/方向键移动 + 鼠标瞄准射击，手机直接拖动虚拟摇杆自动开火。",
+          "消灭敌舰拾取武器升级与回血能量，连续击杀叠加倍率冲击高分。",
+          "关键时刻开启底部乐园币道具：双倍冲榜、子弹时间慢放或护盾冲刺。"
+        ],
+        "en": [
+          "Tap PLAY to launch. Desktop: WASD/Arrows to move + mouse to aim/shoot; Mobile: drag anywhere to move & auto-fire.",
+          "Destroy enemy formations, collect power orbs, and chain combos for huge scores.",
+          "Activate Arcade Coin boosters below for 2× Score Rush, Slow-Mo Matrix, or Shield Surge."
+        ],
+        "ko": [
+          "PLAY를 눌러 시작하세요. PC는 WASD+마우스 조준, 모바일은 화면 드래그로 이동하며 자동 사격합니다.",
+          "적 편대를 격파하고 에너지 오브를 모아 고득점 콤보를 이어가세요.",
+          "하단 아케이드 코인 부스터로 2배 점수, 슬로우 모션, 보호막을 발동할 수 있습니다."
+        ],
+        "hi": [
+          "शुरू करने के लिए PLAY दबाएं। कंप्यूटर पर WASD+माउस, मोबाइल पर स्क्रीन ड्रैग करके मूव और ऑटो-फायर करें।",
+          "दुश्मन जहाजों को नष्ट करें और बड़े स्कोर के लिए पावर ऑर्ब्स पकड़ें।",
+          "नीचे दिए आर्केड कॉइन बूस्टर से 2× स्कोर, स्लो-मो या शील्ड सक्रिय करें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "x2_score",
+          "cost": 15,
+          "name": {
+            "zh": "2× 双倍冲榜(60s)",
+            "en": "2× Score Rush (60s)",
+            "ko": "2배 점수 러시(60초)",
+            "hi": "2× स्कोर रश (60s)"
+          }
+        },
+        {
+          "id": "slow_mo",
+          "cost": 25,
+          "name": {
+            "zh": "子弹时间慢放(15s)",
+            "en": "Bullet-Time Slow (15s)",
+            "ko": "불릿타임 슬로우(15초)",
+            "hi": "स्लो-मो मैट्रिक्स (15s)"
+          }
+        },
+        {
+          "id": "mega_boost",
+          "cost": 40,
+          "name": {
+            "zh": "满血护盾+冲榜加分",
+            "en": "Max Shield + Score Surge",
+            "ko": "풀 실드 + 보너스 점수",
+            "hi": "फुल शील्ड + स्कोर बूस्ट"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "《星域弹幕突围》需要下载吗？手机能玩吗？",
+            "a": "无需下载、0 广告，在浏览器直接打开即可秒玩，已专门加入手机触屏拖动与自动开火适配。"
+          },
+          {
+            "q": "为什么这款游戏标注了 MIT 开源？",
+            "a": "本游戏基于 GitHub 经典 MIT 开源作品 Radius Raid 进行合规适配、沙箱隔离与四语道具增强，保留原作者 MIT 许可证。"
+          },
+          {
+            "q": "乐园币怎么充值？支持哪些币？",
+            "a": "连钱包首次免费领 50 乐园币，也可用 Anubis 链 DAI、AiLGNS、LGNS 充值全站通用。"
+          }
+        ],
+        "en": [
+          {
+            "q": "Is Radius Raid free on mobile & desktop?",
+            "a": "Yes! Play free in any mobile or desktop browser with zero downloads and zero ads."
+          },
+          {
+            "q": "What license is Radius Raid based on?",
+            "a": "Adapted from the acclaimed MIT-licensed open-source HTML5 classic jackrugile/radius-raid-js13k with strict sandbox isolation and AiLGNS Arcade Coin boosters."
+          },
+          {
+            "q": "How do Arcade Coin boosters work?",
+            "a": "Connect a wallet for 50 free welcome coins, or top up with Anubis DAI, AiLGNS, or LGNS."
+          }
+        ],
+        "ko": [
+          {
+            "q": "모바일에서도 무료로 플레이할 수 있나요?",
+            "a": "네, 설치와 광고 없이 모바일 터치 드래그 및 PC 키보드·마우스로 바로 무료 플레이할 수 있습니다."
+          },
+          {
+            "q": "어떤 오픈소스 기반인가요?",
+            "a": "MIT 라이선스 명작 Radius Raid를 AiLGNS 보안 샌드박스와 4개 국어·부스터 시스템으로 업그레이드했습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "क्या रेडियस रेड मोबाइल पर मुफ्त चलता है?",
+            "a": "हां, बिना डाउनलोड और बिना विज्ञापन के मोबाइल और कंप्यूटर ब्राउज़र में तुरंत मुफ्त खेलें।"
+          },
+          {
+            "q": "आर्केड कॉइन कैसे मिलते हैं?",
+            "a": "वॉलेट जोड़ने पर 50 मुफ्त कॉइन मिलते हैं, या Anubis DAI / AiLGNS / LGNS से टॉप-अप करें।"
+          }
+        ]
+      }
+    },
+    {
+      "slug": "classic-2048",
+      "date": "2026-12-03",
+      "status": "active",
+      "category": "classic",
+      "wide": false,
+      "sourceEngine": "oss",
+      "upstream": "gabrielecirulli/2048",
+      "license": "MIT",
+      "title": {
+        "zh": "经典原版 2048 · 霓虹冲榜版",
+        "en": "Classic 2048 · Neon Leaderboard Edition",
+        "ko": "오리지널 2048 · 네온 랭킹 에디션",
+        "hi": "क्लासिक 2048 · नियॉन लीडरबोर्ड एडिशन"
+      },
+      "tagline": {
+        "zh": "全球 13,500+ 星标原版 MIT 2048！原汁原味丝滑滑动合成，叠加双倍积分冲全服榜。",
+        "en": "The iconic 13,500-star MIT open-source 2048! Silky swipe & arrow merging upgraded with 2× Score Rush and global leaderboards.",
+        "ko": "전 세계 13,500스타 오리지널 MIT 2048! 부드러운 스와이프 합치기에 글로벌 랭킹과 부스터를 더했습니다.",
+        "hi": "दुनिया का प्रसिद्ध MIT ओपन-सोर्स 2048! स्मूद स्वाइप मर्जिंग, ग्लोबल लीडरबोर्ड और बूस्टर के साथ मुफ्त खेलें।"
+      },
+      "desc": {
+        "zh": "基于原版 MIT 开源 2048 打造，保留最纯粹的 4×4 数字翻倍手感，新增全站 .ailgns 排行榜、四语支持与双倍冲榜道具，随时随地一秒开局。",
+        "en": "Built directly from the original MIT-licensed 2048 with pristine 4×4 merge physics, now enhanced with 5-language support, .ailgns leaderboards, and optional Arcade Coin boosts.",
+        "ko": "오리지널 MIT 2048의 완벽한 손맛을 그대로 유지하면서 글로벌 리더보드와 아케이드 코인 부스터를 결합했습니다.",
+        "hi": "मूल MIT 2048 के सटीक 4×4 मर्ज गेमप्ले के साथ अब ग्लोबल लीडरबोर्ड और आर्केड कॉइन बूस्टर उपलब्ध हैं।"
+      },
+      "howTo": {
+        "zh": [
+          "手机滑动屏幕、电脑按方向键/WASD 移动所有数字方块。",
+          "相同数字相撞自动合并翻倍，一路合成 2048、4096 甚至 8192！",
+          "开启底部双倍冲榜道具，合并得分实时翻倍冲击全球榜首。"
+        ],
+        "en": [
+          "Swipe on mobile or use Arrow keys / WASD on desktop to slide tiles.",
+          "Matching numbers merge and double — aim for 2048, 4096, and beyond!",
+          "Use Arcade Coin boosters below for 2× Score Rush or Instant Bonus Surge."
+        ],
+        "ko": [
+          "모바일 스와이프 또는 PC 방향키/WASD로 숫자 타일을 이동하세요.",
+          "같은 숫자가 만나면 합쳐져 2배가 됩니다. 2048과 4096에 도전하세요!",
+          "하단 코인 부스터로 2배 점수 러시를 켜고 랭킹 1위를 노려보세요."
+        ],
+        "hi": [
+          "मोबाइल पर स्वाइप करें या कंप्यूटर पर एरो की/WASD दबाएं।",
+          "समान संख्याएं मिलकर दोगुनी हो जाती हैं — 2048 और 4096 तक पहुंचें!",
+          "2× स्कोर रश के लिए नीचे दिए आर्केड कॉइन बूस्टर का उपयोग करें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "x2_score",
+          "cost": 15,
+          "name": {
+            "zh": "2× 双倍冲榜(60s)",
+            "en": "2× Score Rush (60s)",
+            "ko": "2배 점수 러시(60초)",
+            "hi": "2× स्कोर रश (60s)"
+          }
+        },
+        {
+          "id": "lucky_tile",
+          "cost": 25,
+          "name": {
+            "zh": "幸运冲分 +500",
+            "en": "Lucky +500 Bonus",
+            "ko": "럭키 +500 보너스",
+            "hi": "लकी +500 बोनस"
+          }
+        },
+        {
+          "id": "mega_boost",
+          "cost": 40,
+          "name": {
+            "zh": "3× 狂暴冲榜(90s)",
+            "en": "3× Hyper Rush (90s)",
+            "ko": "3배 하이퍼 러시(90초)",
+            "hi": "3× हाइपर रश (90s)"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "这是原版 2048 吗？免费玩吗？",
+            "a": "是的，基于 Gabriele Cirulli 原版 MIT 开源代码构建，零广告、免下载完全免费玩。"
+          },
+          {
+            "q": "高分如何上全球排行榜？",
+            "a": "在游戏顶部连接 Anubis 钱包签名登录（0 Gas）后，每局高分会自动同步至全站排行榜。"
+          }
+        ],
+        "en": [
+          {
+            "q": "Is this the real open-source 2048?",
+            "a": "Yes! Adapted from Gabriele Cirulli's official MIT-licensed 2048 with zero ads and instant mobile play."
+          },
+          {
+            "q": "How do I save my high score to the leaderboard?",
+            "a": "Connect your Anubis wallet once (0 gas sign-in) and your scores automatically post to the global board."
+          }
+        ],
+        "ko": [
+          {
+            "q": "오리지널 2048 무료 게임인가요?",
+            "a": "네, MIT 오픈소스 원작 2048 기반이며 광고와 설치 없이 완전 무료로 즐길 수 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "क्या यह असली ओपन-सोर्स 2048 है?",
+            "a": "हां, यह मूल MIT 2048 पर आधारित है और बिना किसी विज्ञापन के बिल्कुल मुफ्त है।"
+          }
+        ]
+      }
+    },
+    {
       "slug": "block-blast",
       "date": "2026-12-03",
       "status": "active",
@@ -50,30 +548,93 @@
         ]
       },
       "items": [
-        { "id": "shuffle", "cost": 15, "name": { "zh": "🔄 换一批方块", "en": "🔄 Refresh Block Tray", "ko": "🔄 블록 3개 교체", "hi": "🔄 नए ब्लॉक रिफ्रेश" } },
-        { "id": "bomb", "cost": 25, "name": { "zh": "💣 3×3 区域炸弹", "en": "💣 3×3 Area Bomb", "ko": "💣 3×3 구역 폭탄", "hi": "💣 3×3 एरिया बम" } },
-        { "id": "revive", "cost": 40, "name": { "zh": "⚡ 绝境复活清中心", "en": "⚡ Revive & Clear Center", "ko": "⚡ 중앙 삭제 부활", "hi": "⚡ केंद्र साफ रिवाइव" } }
+        {
+          "id": "shuffle",
+          "cost": 15,
+          "name": {
+            "zh": "🔄 换一批方块",
+            "en": "🔄 Refresh Block Tray",
+            "ko": "🔄 블록 3개 교체",
+            "hi": "🔄 नए ब्लॉक रिफ्रेश"
+          }
+        },
+        {
+          "id": "bomb",
+          "cost": 25,
+          "name": {
+            "zh": "💣 3×3 区域炸弹",
+            "en": "💣 3×3 Area Bomb",
+            "ko": "💣 3×3 구역 폭탄",
+            "hi": "💣 3×3 एरिया बम"
+          }
+        },
+        {
+          "id": "revive",
+          "cost": 40,
+          "name": {
+            "zh": "⚡ 绝境复活清中心",
+            "en": "⚡ Revive & Clear Center",
+            "ko": "⚡ 중앙 삭제 부활",
+            "hi": "⚡ केंद्र साफ रिवाइव"
+          }
+        }
       ],
       "faq": {
         "zh": [
-          { "q": "星耀方块消（网页版 Block Blast）需要下载或注册吗？", "a": "完全不需要下载、免注册、无弹窗广告，手机和电脑浏览器打开 ailgns.dev/play/block-blast/ 就能直接免费畅玩。" },
-          { "q": "如何用 LGNS / DAI / AiLGNS 买复活和炸弹道具？", "a": "点页面右上角「连接钱包」可免费领取 50 乐园币体验金；需要更多时支持 Anubis 链 DAI / AiLGNS / LGNS 一键充值（首充双倍），所有 AI 小游戏通用。" },
-          { "q": "游戏里的得分能上全球排行榜吗？", "a": "连上钱包后每局得分会自动同步到本游戏全球榜，已绑定 .ailgns 主域名的玩家会直接展示专属域名。" }
+          {
+            "q": "星耀方块消（网页版 Block Blast）需要下载或注册吗？",
+            "a": "完全不需要下载、免注册、无弹窗广告，手机和电脑浏览器打开 ailgns.dev/play/block-blast/ 就能直接免费畅玩。"
+          },
+          {
+            "q": "如何用 LGNS / DAI / AiLGNS 买复活和炸弹道具？",
+            "a": "点页面右上角「连接钱包」可免费领取 50 乐园币体验金；需要更多时支持 Anubis 链 DAI / AiLGNS / LGNS 一键充值（首充双倍），所有 AI 小游戏通用。"
+          },
+          {
+            "q": "游戏里的得分能上全球排行榜吗？",
+            "a": "连上钱包后每局得分会自动同步到本游戏全球榜，已绑定 .ailgns 主域名的玩家会直接展示专属域名。"
+          }
         ],
         "en": [
-          { "q": "Is Block Blast Neon free to play online without downloading?", "a": "Yes! You can play Block Blast Neon instantly in any mobile or desktop browser at ailgns.dev/play/en/block-blast/ with zero downloads and zero ads." },
-          { "q": "How do power-ups and revives work with DAI, AiLGNS, or LGNS?", "a": "Connect your Anubis wallet once (0 Gas) to claim 50 free Arcade Coins. Top up anytime using DAI, AiLGNS, or LGNS (2× bonus on your first top-up) to use bombs, refreshes, and revives across every game." },
-          { "q": "Can I save my high score to the global leaderboard?", "a": "Yes — once your wallet is connected, your best scores automatically rank on the live global leaderboard, displaying your .ailgns domain name if set." }
+          {
+            "q": "Is Block Blast Neon free to play online without downloading?",
+            "a": "Yes! You can play Block Blast Neon instantly in any mobile or desktop browser at ailgns.dev/play/en/block-blast/ with zero downloads and zero ads."
+          },
+          {
+            "q": "How do power-ups and revives work with DAI, AiLGNS, or LGNS?",
+            "a": "Connect your Anubis wallet once (0 Gas) to claim 50 free Arcade Coins. Top up anytime using DAI, AiLGNS, or LGNS (2× bonus on your first top-up) to use bombs, refreshes, and revives across every game."
+          },
+          {
+            "q": "Can I save my high score to the global leaderboard?",
+            "a": "Yes — once your wallet is connected, your best scores automatically rank on the live global leaderboard, displaying your .ailgns domain name if set."
+          }
         ],
         "ko": [
-          { "q": "블록 블래스트 네온은 설치 없이 무료로 플레이할 수 있나요?", "a": "네, 앱 설치나 로그인 없이 모바일·PC 브라우저에서 ailgns.dev/play/ko/block-blast/ 에 접속해 바로 무료로 즐길 수 있습니다." },
-          { "q": "DAI / AiLGNS / LGNS로 아이템을 어떻게 사용하나요?", "a": "지갑을 처음 연결하면 50 무료 아케이드 코인을 드리며, Anubis 체인 DAI / AiLGNS / LGNS로 첫 충전 2배 혜택을 받아 모든 게임에서 공용으로 사용할 수 있습니다." },
-          { "q": "글로벌 랭킹에 기록을 남길 수 있나요?", "a": "지갑 연결 후 플레이하면 최고 점수가 실시간 글로벌 랭킹에 자동 반영되며 .ailgns 도메인 이름이 표시됩니다." }
+          {
+            "q": "블록 블래스트 네온은 설치 없이 무료로 플레이할 수 있나요?",
+            "a": "네, 앱 설치나 로그인 없이 모바일·PC 브라우저에서 ailgns.dev/play/ko/block-blast/ 에 접속해 바로 무료로 즐길 수 있습니다."
+          },
+          {
+            "q": "DAI / AiLGNS / LGNS로 아이템을 어떻게 사용하나요?",
+            "a": "지갑을 처음 연결하면 50 무료 아케이드 코인을 드리며, Anubis 체인 DAI / AiLGNS / LGNS로 첫 충전 2배 혜택을 받아 모든 게임에서 공용으로 사용할 수 있습니다."
+          },
+          {
+            "q": "글로벌 랭킹에 기록을 남길 수 있나요?",
+            "a": "지갑 연결 후 플레이하면 최고 점수가 실시간 글로벌 랭킹에 자동 반영되며 .ailgns 도메인 이름이 표시됩니다."
+          }
         ],
         "hi": [
-          { "q": "क्या ब्लॉक ब्लास्ट नियॉन बिना डाउनलोड के मुफ्त खेला जा सकता है?", "a": "हाँ! आप बिना किसी ऐप डाउनलोड या विज्ञापन के सीधे मोबाइल या पीसी ब्राउज़र में ailgns.dev/play/hi/block-blast/ पर मुफ्त खेल सकते हैं।" },
-          { "q": "DAI / AiLGNS / LGNS से पावर-अप और रिवाइव कैसे उपयोग करें?", "a": "पहली बार Anubis वॉलेट जोड़ने पर 50 मुफ्त आर्केड कॉइन मिलते हैं। आगे आप DAI, AiLGNS या LGNS से रिचार्ज कर सकते हैं (पहले रिचार्ज पर 2× बोनस) जो सभी गेम में चलते हैं।" },
-          { "q": "क्या मेरा स्कोर ग्लोबल लीडरबोर्ड पर दिखेगा?", "a": "जी हाँ, वॉलेट कनेक्ट होने पर आपका सर्वश्रेष्ठ स्कोर लाइव ग्लोबल लीडरबोर्ड पर आपके .ailgns नाम के साथ दर्ज होता है।" }
+          {
+            "q": "क्या ब्लॉक ब्लास्ट नियॉन बिना डाउनलोड के मुफ्त खेला जा सकता है?",
+            "a": "हाँ! आप बिना किसी ऐप डाउनलोड या विज्ञापन के सीधे मोबाइल या पीसी ब्राउज़र में ailgns.dev/play/hi/block-blast/ पर मुफ्त खेल सकते हैं।"
+          },
+          {
+            "q": "DAI / AiLGNS / LGNS से पावर-अप और रिवाइव कैसे उपयोग करें?",
+            "a": "पहली बार Anubis वॉलेट जोड़ने पर 50 मुफ्त आर्केड कॉइन मिलते हैं। आगे आप DAI, AiLGNS या LGNS से रिचार्ज कर सकते हैं (पहले रिचार्ज पर 2× बोनस) जो सभी गेम में चलते हैं।"
+          },
+          {
+            "q": "क्या मेरा स्कोर ग्लोबल लीडरबोर्ड पर दिखेगा?",
+            "a": "जी हाँ, वॉलेट कनेक्ट होने पर आपका सर्वश्रेष्ठ स्कोर लाइव ग्लोबल लीडरबोर्ड पर आपके .ailgns नाम के साथ दर्ज होता है।"
+          }
         ]
       }
     },
@@ -125,30 +686,93 @@
         ]
       },
       "items": [
-        { "id": "smash", "cost": 20, "name": { "zh": "🔨 敲碎挡路球", "en": "🔨 Smash Top Blocker", "ko": "🔨 방해 행성 파괴", "hi": "🔨 बाधा ग्रह तोड़ें" } },
-        { "id": "shake", "cost": 15, "name": { "zh": "🌪️ 引力震荡", "en": "🌪️ Gravity Shake", "ko": "🌪️ 중력 흔들기", "hi": "🌪️ ग्रैविटी शेक" } },
-        { "id": "revive", "cost": 40, "name": { "zh": "⚡ 清顶复活", "en": "⚡ Clear Top & Revive", "ko": "⚡ 상단 비우고 부활", "hi": "⚡ ऊपर साफ रिवाइव" } }
+        {
+          "id": "smash",
+          "cost": 20,
+          "name": {
+            "zh": "🔨 敲碎挡路球",
+            "en": "🔨 Smash Top Blocker",
+            "ko": "🔨 방해 행성 파괴",
+            "hi": "🔨 बाधा ग्रह तोड़ें"
+          }
+        },
+        {
+          "id": "shake",
+          "cost": 15,
+          "name": {
+            "zh": "🌪️ 引力震荡",
+            "en": "🌪️ Gravity Shake",
+            "ko": "🌪️ 중력 흔들기",
+            "hi": "🌪️ ग्रैविटी शेक"
+          }
+        },
+        {
+          "id": "revive",
+          "cost": 40,
+          "name": {
+            "zh": "⚡ 清顶复活",
+            "en": "⚡ Clear Top & Revive",
+            "ko": "⚡ 상단 비우고 부활",
+            "hi": "⚡ ऊपर साफ रिवाइव"
+          }
+        }
       ],
       "faq": {
         "zh": [
-          { "q": "合成大星球怎么免费在线玩？", "a": "手机或电脑浏览器直接打开 ailgns.dev/play/suika-merge/ 即可零广告免下载秒玩，不需要注册账号。" },
-          { "q": "一共有多少级星球？最高能合成什么？", "a": "共有 11 级星体，从最小陨石一路合成到土星环、蓝巨星、红超巨星，最高级为终极「☀️ 超新星太阳」（单次合成直接 +2048 分）。" },
-          { "q": "怎么用 LGNS / DAI / AiLGNS 购买引力震荡和清顶复活？", "a": "点击顶部「连接钱包」即赠 50 乐园币，可随时用 Anubis 链 DAI / AiLGNS / LGNS 充值（首充双倍），充值后全站所有小游戏通用。" }
+          {
+            "q": "合成大星球怎么免费在线玩？",
+            "a": "手机或电脑浏览器直接打开 ailgns.dev/play/suika-merge/ 即可零广告免下载秒玩，不需要注册账号。"
+          },
+          {
+            "q": "一共有多少级星球？最高能合成什么？",
+            "a": "共有 11 级星体，从最小陨石一路合成到土星环、蓝巨星、红超巨星，最高级为终极「☀️ 超新星太阳」（单次合成直接 +2048 分）。"
+          },
+          {
+            "q": "怎么用 LGNS / DAI / AiLGNS 购买引力震荡和清顶复活？",
+            "a": "点击顶部「连接钱包」即赠 50 乐园币，可随时用 Anubis 链 DAI / AiLGNS / LGNS 充值（首充双倍），充值后全站所有小游戏通用。"
+          }
         ],
         "en": [
-          { "q": "How do I play Cosmic Suika Merge online for free?", "a": "Simply open ailgns.dev/play/en/suika-merge/ on mobile or desktop — it runs smoothly at 60fps with zero download and zero ads." },
-          { "q": "How many planet tiers are in Cosmic Suika Merge?", "a": "There are 11 glowing cosmic tiers, culminating in the massive Supernova Sun worth +2,048 points in a single merge." },
-          { "q": "Can I use LGNS, DAI, or AiLGNS for Gravity Shake and Revive?", "a": "Yes! Connect your Anubis wallet to claim 50 free Arcade Coins, and top up anytime with DAI, AiLGNS, or LGNS (2× first top-up bonus)." }
+          {
+            "q": "How do I play Cosmic Suika Merge online for free?",
+            "a": "Simply open ailgns.dev/play/en/suika-merge/ on mobile or desktop — it runs smoothly at 60fps with zero download and zero ads."
+          },
+          {
+            "q": "How many planet tiers are in Cosmic Suika Merge?",
+            "a": "There are 11 glowing cosmic tiers, culminating in the massive Supernova Sun worth +2,048 points in a single merge."
+          },
+          {
+            "q": "Can I use LGNS, DAI, or AiLGNS for Gravity Shake and Revive?",
+            "a": "Yes! Connect your Anubis wallet to claim 50 free Arcade Coins, and top up anytime with DAI, AiLGNS, or LGNS (2× first top-up bonus)."
+          }
         ],
         "ko": [
-          { "q": "우주 수박 합치기는 어떻게 무료로 플레이하나요?", "a": "모바일이나 PC 브라우저에서 ailgns.dev/play/ko/suika-merge/ 에 접속하면 다운로드·광고 없이 즉시 60fps로 플레이할 수 있습니다." },
-          { "q": "총 몇 단계까지 행성을 합칠 수 있나요?", "a": "소행성부터 토성, 청색 거성을 거쳐 최종 11단계 초신성 태양(+2,048점)까지 진화시킬 수 있습니다." },
-          { "q": "LGNS / DAI / AiLGNS로 중력 흔들기나 부활을 쓸 수 있나요?", "a": "네, Anubis 지갑 연결 시 50 무료 코인을 제공하며 DAI / AiLGNS / LGNS 충전으로 모든 게임에서 공용 사용 가능합니다." }
+          {
+            "q": "우주 수박 합치기는 어떻게 무료로 플레이하나요?",
+            "a": "모바일이나 PC 브라우저에서 ailgns.dev/play/ko/suika-merge/ 에 접속하면 다운로드·광고 없이 즉시 60fps로 플레이할 수 있습니다."
+          },
+          {
+            "q": "총 몇 단계까지 행성을 합칠 수 있나요?",
+            "a": "소행성부터 토성, 청색 거성을 거쳐 최종 11단계 초신성 태양(+2,048점)까지 진화시킬 수 있습니다."
+          },
+          {
+            "q": "LGNS / DAI / AiLGNS로 중력 흔들기나 부활을 쓸 수 있나요?",
+            "a": "네, Anubis 지갑 연결 시 50 무료 코인을 제공하며 DAI / AiLGNS / LGNS 충전으로 모든 게임에서 공용 사용 가능합니다."
+          }
         ],
         "hi": [
-          { "q": "कॉस्मिक सुइका मर्ज ऑनलाइन मुफ्त कैसे खेलें?", "a": "मोबाइल या कंप्यूटर ब्राउज़र में ailgns.dev/play/hi/suika-merge/ खोलें और बिना डाउनलोड के तुरंत 60fps में खेलें।" },
-          { "q": "इसमें कुल कितने ग्रह स्तर हैं?", "a": "इसमें कुल 11 ब्रह्मांडीय स्तर हैं, जिनका सर्वोच्च स्तर सुपरनोवा सूर्य (+2,048 अंक) है।" },
-          { "q": "क्या LGNS / DAI / AiLGNS से ग्रैविटी शेक और रिवाइव खरीद सकते हैं?", "a": "हाँ! Anubis वॉलेट जोड़ने पर 50 मुफ्त कॉइन मिलते हैं और आप DAI / AiLGNS / LGNS से कभी भी रिचार्ज कर सकते हैं।" }
+          {
+            "q": "कॉस्मिक सुइका मर्ज ऑनलाइन मुफ्त कैसे खेलें?",
+            "a": "मोबाइल या कंप्यूटर ब्राउज़र में ailgns.dev/play/hi/suika-merge/ खोलें और बिना डाउनलोड के तुरंत 60fps में खेलें।"
+          },
+          {
+            "q": "इसमें कुल कितने ग्रह स्तर हैं?",
+            "a": "इसमें कुल 11 ब्रह्मांडीय स्तर हैं, जिनका सर्वोच्च स्तर सुपरनोवा सूर्य (+2,048 अंक) है।"
+          },
+          {
+            "q": "क्या LGNS / DAI / AiLGNS से ग्रैविटी शेक और रिवाइव खरीद सकते हैं?",
+            "a": "हाँ! Anubis वॉलेट जोड़ने पर 50 मुफ्त कॉइन मिलते हैं और आप DAI / AiLGNS / LGNS से कभी भी रिचार्ज कर सकते हैं।"
+          }
         ]
       }
     }
