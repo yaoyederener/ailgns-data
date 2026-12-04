@@ -1170,12 +1170,26 @@
   function posterView(x) { // 点开大图：手机长按保存；电脑点「下载」；手机浏览器支持系统分享的，多一个「分享」直接交给 DeBox
     var src = "/api/posters?img=" + encodeURIComponent(x.id), ext = /png/.test(x.type || "") ? "png" : /webp/.test(x.type || "") ? "webp" : "jpg";
     var name = "AiLGNS-OTC-" + String(x.title || "海报").replace(/[\\/:*?"<>|\s]+/g, "-") + "." + ext;
+    // 站长 2026-12-03：安卓 App 里的内置浏览器（DeBox、钱包）点「下载海报」没反应——那些 App 不接网页的下载。
+    //   手机上点了下载，就在下面亮出别的办法（长按保存 / 全屏后截屏）；不拦下载本身，真浏览器照样能下。手机多一个「🔍 全屏」，方便截一张干净的海报
+    var ua = navigator.userAgent || "", phone = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     var m = document.createElement("div"); m.className = "pst-ov";
     m.innerHTML = '<div class="pst-ovb"><img src="' + src + '" alt="' + esc(x.title || "宣传海报") + '"><p>📱 手机：<b>长按图片</b> → 存到相册<span data-shtip hidden>（或点「分享」直接发到 DeBox）</span><br>💻 电脑：点「下载海报」</p>' +
-      '<div class="pst-ova"><a class="nm-go" href="' + src + '" download="' + esc(name) + '">⬇ 下载海报</a><button type="button" class="ghost" data-sh hidden>📤 分享</button><button type="button" class="ghost" data-x>关闭</button></div></div>';
+      '<p class="pst-dlh" data-dlh hidden>点了没开始下载？有的 App 里不能直接下载，换个办法：<b>长按海报 → 保存图片</b>；长按也没反应，就点「🔍 全屏」再<b>截屏</b>，截屏一样能发。</p>' +
+      '<div class="pst-ova"><a class="nm-go" href="' + src + '" download="' + esc(name) + '" data-dl>⬇ 下载海报</a><button type="button" class="ghost" data-sh hidden>📤 分享</button><button type="button" class="ghost" data-fs' + (phone ? "" : " hidden") + '>🔍 全屏</button><button type="button" class="ghost" data-x>关闭</button></div></div>';
     var bye = function () { m.remove(); window.removeEventListener("hashchange", bye); };
     m.onclick = function (e) { if (e.target === m) bye(); };
     m.querySelector("[data-x]").onclick = bye;
+    try {
+      if (phone) m.querySelector("[data-dl]").onclick = function () { var h = m.querySelector("[data-dlh]"); h.hidden = false; try { h.scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } };
+      m.querySelector("[data-fs]").onclick = function () { // 全屏：海报铺满屏幕，客户直接截屏；点一下回来（提示 2.5 秒后淡出，截出来是干净的海报）
+        var f = document.createElement("div"); f.className = "pst-fs";
+        f.innerHTML = '<img src="' + src + '" alt="' + esc(x.title || "宣传海报") + '"><p>现在截屏保存 · 点一下返回</p>';
+        f.onclick = function () { f.remove(); };
+        m.appendChild(f);
+        setTimeout(function () { var p = f.querySelector("p"); if (p) p.classList.add("pst-fsgo"); }, 2500);
+      };
+    } catch (e) { /* 出错也不影响：长按照样能存 */ }
     window.addEventListener("hashchange", bye);
     document.body.appendChild(m);
     var sh = m.querySelector("[data-sh]");

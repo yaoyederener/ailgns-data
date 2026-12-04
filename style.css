@@ -6064,6 +6064,12 @@ html.night .gxl-c.hint { outline-color: #ffc83d; box-shadow: 0 0 12px rgba(255, 
 .pst-ova { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .pst-ova .nm-go { display: inline-block; width: auto; margin: 0; padding: 10px 18px; text-decoration: none; }
 .pst-ova button { margin: 0; }
+.pst-ovb .pst-dlh { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #f6f2ff; text-align: left; }
+.pst-fs { position: fixed; inset: 0; z-index: 310; background: #fff; display: flex; align-items: center; justify-content: center; }
+.pst-fs img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; -webkit-touch-callout: default; }
+.pst-fs p { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 99px; background: rgba(20, 12, 50, .72); color: #fff; font-size: 13px; white-space: nowrap; transition: opacity .4s; pointer-events: none; }
+.pst-fs p.pst-fsgo { opacity: 0; }
+html.night .pst-fs p { color: #fff; } /* 夜间：深色胶囊上的字保持白色（night.py 不翻 .night 规则） */
 .pst-page .pst-box { background: none; border: 0; padding: 0; }
 .pst-page .pst-h { display: none; }
 .pst-page .pst-row { flex-wrap: wrap; overflow: visible; }
