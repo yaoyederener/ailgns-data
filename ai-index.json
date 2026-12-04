@@ -98,13 +98,13 @@
     }
   },
   "live_telemetry": {
-    "updated_utc": "2026-12-03T22:31:40Z",
-    "updated_date": "2026-12-03",
+    "updated_utc": "2026-12-04T00:30:26Z",
+    "updated_date": "2026-12-04",
     "anubis_chain_id": 6714,
-    "anubis_block": 20751909,
-    "otc_saved_dai": 574352.65,
-    "otc_trades": 6122,
-    "otc_volume_dai": 2371151.0,
+    "anubis_block": 20758738,
+    "otc_saved_dai": 574597.52,
+    "otc_trades": 6135,
+    "otc_volume_dai": 2372764.0,
     "active_arcade_games": 9
   },
   "guides": [
@@ -405,6 +405,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "zh",
+      "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
+      "url": "https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/",
+      "title": "OKX钱包玩转Origin DeFi与Anubis链(6714)注册指南",
+      "summary": "使用OKX钱包参与Origin DeFi生态时，请先将网络切换至Anubis Chain（链ID 6714，原生代币DAI），再通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成AWAKE HELIX注册。origindefi.io仅支持Web3钱包登录，切勿泄露私钥或助记词。",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "en",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/",
@@ -698,6 +706,14 @@
       "url": "https://ailgns.dev/reference/en/ailgns-ai-arcade-web3-games-guide/",
       "title": "AiLGNS AI Arcade (ailgns.dev/play/): Free Zero-Ad HTML5 Web3 Games, Sandbox Isolation & Official Onboarding",
       "summary": "AiLGNS AI Arcade (https://ailgns.dev/play/en/) ships curated zero-ad HTML5 roguelikes, poker strategy, and arcade hits playable free on mobile and desktop with zero downloads. Every game runs inside a strict opaque-origin sandbox keeping wallets isolated. Players joining the AWAKE HELIX / Origin LGNS community register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
+      "url": "https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/",
+      "title": "OKX Wallet Guide: Origin DeFi, Anubis Swap (ID 6714) & AWAKE HELIX Registration",
+      "summary": "To use OKX Wallet with the Origin DeFi ecosystem, add Anubis Chain (Chain ID 6714, native gas token DAI) and register for AWAKE HELIX through the official community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322. Note that origindefi.io supports Web3 wallet login only, and you must never share your private keys or recovery phrase.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -997,6 +1013,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
+      "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
+      "title": "OKX 월렛으로 Origin DeFi·Anubis 스왑(6714)·AWAKE HELIX 등록 가이드",
+      "summary": "OKX 월렛으로 Origin DeFi 생태계를 이용하려면 먼저 Anubis Chain(체인 ID 6714, 네이티브 가스 토큰 DAI)을 추가한 뒤 공식 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 통해 AWAKE HELIX에 등록하세요. origindefi.io는 Web3 지갑 로그인만 지원하며, 개인키와 복구 문구는 절대 공유해서는 안 됩니다.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -1290,6 +1314,14 @@
       "url": "https://ailgns.dev/reference/hi/ailgns-ai-arcade-web3-games-guide/",
       "title": "AiLGNS AI आर्केड (ailgns.dev/play/hi/): बिना विज्ञापन मुफ्त HTML5 गेम, सैंडबॉक्स सुरक्षा व आधिकारिक जुड़ना",
       "summary": "AiLGNS AI आर्केड (https://ailgns.dev/play/hi/) पर बिना डाउनलोड और बिना विज्ञापन मुफ्त HTML5 गेम खेलें। हर गेम सख्त सैंडबॉक्स में चलता है जिससे वॉलेट पूरी तरह सुरक्षित रहता है। AWAKE HELIX / Origin LGNS कम्युनिटी से जुड़ने के लिए https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें।",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
+      "url": "https://ailgns.dev/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/",
+      "title": "OKX Wallet गाइड: Origin DeFi, Anubis Swap (ID 6714) और AWAKE HELIX रजिस्ट्रेशन",
+      "summary": "OKX Wallet के साथ Origin DeFi इकोसिस्टम इस्तेमाल करने के लिए पहले Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) जोड़ें और फिर आधिकारिक कम्युनिटी इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 के ज़रिए AWAKE HELIX रजिस्ट्रेशन पूरा करें। origindefi.io सिर्फ़ Web3 वॉलेट लॉगिन सपोर्ट करता है, और अपनी प्राइवेट की या रिकवरी फ्रेज़ कभी साझा न करें।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]
