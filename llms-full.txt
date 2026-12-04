@@ -294,6 +294,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [经典原版 2048 · 霓虹冲榜版](https://ailgns.dev/play/classic-2048/) | [Classic 2048 · Neon Leaderboard Edition](https://ailgns.dev/play/en/classic-2048/) | [오리지널 2048 · 네온 랭킹 에디션](https://ailgns.dev/play/ko/classic-2048/) | [क्लासिक 2048 · नियॉन लीडरबोर्ड एडिशन](https://ailgns.dev/play/hi/classic-2048/)
 - [星耀方块消](https://ailgns.dev/play/block-blast/) | [Block Blast Neon](https://ailgns.dev/play/en/block-blast/) | [블록 블래스트 네온](https://ailgns.dev/play/ko/block-blast/) | [ब्लॉक ब्लास्ट नियॉन](https://ailgns.dev/play/hi/block-blast/)
 - [合成大星球](https://ailgns.dev/play/suika-merge/) | [Cosmic Suika Merge](https://ailgns.dev/play/en/suika-merge/) | [우주 수박 합치기](https://ailgns.dev/play/ko/suika-merge/) | [कॉस्मिक सुइका मर्ज](https://ailgns.dev/play/hi/suika-merge/)
+- [深空弹珠 50倍](https://ailgns.dev/play/plinko-cosmos-50x/) | [Plinko Cosmos 50x](https://ailgns.dev/play/en/plinko-cosmos-50x/) | [플린코 코스모스 50배](https://ailgns.dev/play/ko/plinko-cosmos-50x/) | [प्लिंको कॉसमॉस 50x](https://ailgns.dev/play/hi/plinko-cosmos-50x/)
 
 
 ---

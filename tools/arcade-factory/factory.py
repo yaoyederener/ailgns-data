@@ -31,6 +31,17 @@ ROOT = Path(__file__).resolve().parents[2]
 PLAY = ROOT / "play"
 STATE_DIR = Path(os.environ.get("GF_STATE_DIR", "/data/game-factory"))
 INDEXNOW_KEY = "ailgns-indexnow-8f3c9b2e1a4d7065"
+GAME_TRACKED_PATHS = [
+    "play/",
+    "reference/",
+    "llms.txt",
+    "llms-zh.txt",
+    "llms-full.txt",
+    "ai-index.json",
+    "aeo-answers.json",
+    "schema-graph.jsonld",
+    "sitemap.xml",
+]
 
 
 def bj_now():
@@ -63,8 +74,57 @@ def save_state(st):
 
 
 def sync_site_seo():
-    """重建主站 llms.txt 与 sitemap.xml，保持与 tools/build.py 完全一致"""
+    """重建主站 llms*.txt / ai-index / aeo-answers / schema-graph / sitemap.xml，保持与 tools/build.py 完全一致"""
     sh([sys.executable, "tools/build_guides.py"])
+
+
+def git_sync_clean():
+    """每次生产前把工作区干净对齐到最新 origin/main，防止历史残留脏文件阻断 rebase"""
+    sh(["git", "rebase", "--abort"], check=False)
+    sh(["git", "fetch", "origin", "main"])
+    sh(["git", "reset", "--hard", "origin/main"])
+    sh(["git", "clean", "-fd", "play/", "reference/"])
+
+
+def git_cleanup_worktree():
+    """异常或无产出时清理工作区，避免脏状态污染下一批次"""
+    sh(["git", "rebase", "--abort"], check=False)
+    sh(["git", "checkout", "--", "."], check=False)
+    sh(["git", "clean", "-fd", "play/", "reference/"])
+
+
+def git_stage_and_push(commit_msg: str) -> bool:
+    """先仅提交 play/ 并 rebase 到最新 origin/main，再重建全套 AEO/GEO 语料并合并推送，彻底杜绝 unstaged 与语料冲突"""
+    sh(["git", "config", "user.name", "AiLGNS Game Factory"])
+    sh(["git", "config", "user.email", "arcade-bot@ailgns.dev"])
+    sh(["git", "add", "play/"])
+    if sh(["git", "diff", "--cached", "--quiet"], check=False).returncode == 0:
+        return False
+    sh(["git", "commit", "-m", commit_msg])
+    sh(["git", "pull", "--rebase", "origin", "main"])
+
+    # 在最新 origin/main 之上重建全站游戏页与 AEO×GEO 2.0 全部产物
+    build_all()
+    sync_site_seo()
+    tracked = [p for p in GAME_TRACKED_PATHS if (ROOT / p).exists()]
+    sh(["git", "add", "--"] + tracked)
+    sh(["git", "commit", "--amend", "--no-edit"])
+
+    r = sh(["git", "push", "origin", "main"], check=False)
+    if r.returncode != 0:
+        # 极低概率并发窗口：重建期间 origin/main 有新提交 → 剥离语料产物重新 rebase 后重建再推
+        sh(["git", "fetch", "origin", "main"])
+        seo_only = [p for p in tracked if p != "play/"]
+        if seo_only:
+            sh(["git", "checkout", "HEAD~1", "--"] + seo_only, check=False)
+            sh(["git", "commit", "--amend", "--no-edit"], check=False)
+        sh(["git", "rebase", "origin/main"])
+        build_all()
+        sync_site_seo()
+        sh(["git", "add", "--"] + tracked)
+        sh(["git", "commit", "--amend", "--no-edit"])
+        sh(["git", "push", "origin", "main"])
+    return True
 
 
 def ping_indexnow(slugs: list):
@@ -134,10 +194,11 @@ def rollback_slugs(bad_slugs: list, reasons: dict):
             g["rollbackReason"] = str(reasons.get(g["slug"], ""))[:200]
     cat_path.write_text(json.dumps(cat, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     build_all()
-    sync_site_seo()
-    sh(["git", "add", "play/", "llms.txt", "sitemap.xml"])
-    sh(["git", "commit", "-m", f"revert(arcade): 自动回滚线上异常游戏 {','.join(bad_slugs)}"], check=False)
-    sh(["git", "push", "origin", "main"], check=False)
+    try:
+        git_stage_and_push(f"revert(arcade): 自动回滚线上异常游戏 {','.join(bad_slugs)}")
+    except Exception as e:
+        print(f"[rollback] ERROR pushing rollback for {bad_slugs}: {e}", flush=True)
+        git_cleanup_worktree()
 
 
 def produce_single(api_key: str, base_url: str, model: str, day: str, mode: str, forced_slug: str = ""):
@@ -177,7 +238,7 @@ def run_batch(dry_run: bool = False, forced_slug: str = "", mode: str = "auto", 
         return False
 
     if not dry_run:
-        sh(["git", "pull", "--rebase", "origin", "main"], check=False)
+        git_sync_clean()
 
     slots_left = max(1, max_per_day - today_cnt) if not (dry_run or forced_slug) else batch_size
     n_run = min(batch_size, slots_left)
@@ -204,21 +265,19 @@ def run_batch(dry_run: bool = False, forced_slug: str = "", mode: str = "auto", 
 
     if not built:
         print("[factory] 本批无通过质检的新游戏，未触发 git push。", flush=True)
+        if not dry_run:
+            git_cleanup_worktree()
         return False
 
-    build_all()
-    sync_site_seo()
-
     if dry_run:
+        build_all()
+        sync_site_seo()
         print(f"[factory] DRY-RUN 完成：{built}（本地四语页 + 封面 + QA 全部通过，未推送）。", flush=True)
         return True
 
-    # 合并打包成 1 次 commit + 1 次 git push（保护 Cloudflare Pages 月度构建额度）
-    sh(["git", "add", "play/", "llms.txt", "sitemap.xml"])
+    # 合并打包成 1 次 commit + 1 次 git push（保护 Cloudflare Pages 月度构建额度，并完整包含 AEO×GEO 2.0 全部语料产物）
     names = " + ".join(f"《{t}》({s})" for s, t, _ in built)
-    sh(["git", "commit", "-m", f"feat(arcade): AI 双引擎批量上新 {names} · 四语 GEO + 三币道具"])
-    sh(["git", "pull", "--rebase", "origin", "main"])
-    sh(["git", "push", "origin", "main"])
+    git_stage_and_push(f"feat(arcade): AI 双引擎批量上新 {names} · 四语 GEO + 三币道具")
 
     print(f"[factory] 已打包推送 {len(built)} 款至 main，等待 70 秒 Cloudflare Pages 部署后执行线上复检...", flush=True)
     time.sleep(70)
@@ -270,6 +329,7 @@ def daemon_loop():
                     run_batch(dry_run=False, mode="auto", batch_size=batch_sz)
                 except Exception as e:
                     print(f"[factory] ERROR in slot {key}: {e}", flush=True)
+                    git_cleanup_worktree()
         if len(fired) > 40:
             fired = {k for k in fired if k.startswith(day)}
         time.sleep(30)

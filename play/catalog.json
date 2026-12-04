@@ -1260,6 +1260,126 @@
           }
         ]
       }
+    },
+    {
+      "slug": "plinko-cosmos-50x",
+      "category": "strategy",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "multiplier",
+      "wide": false,
+      "sourceTrend": "Plinko-style multiplier games with high max payouts (50x+) and permanent bankroll progression drive massive engagement and repeat spending in social casino and arcade apps.",
+      "title": {
+        "zh": "深空弹珠 50倍",
+        "en": "Plinko Cosmos 50x",
+        "ko": "플린코 코스모스 50배",
+        "hi": "प्लिंको कॉसमॉस 50x"
+      },
+      "tagline": {
+        "zh": "弹珠落金，50倍暴富！",
+        "en": "Drop, Bounce, Win 50x!",
+        "ko": "떨어뜨리고 튕겨서 50배 획득!",
+        "hi": "गिराओ, उछालो, 50x जीतो!"
+      },
+      "desc": {
+        "zh": "深空霓虹弹珠塔震撼来袭！投放发光能量球，穿越11层水晶钉阵，冲击底部15倍/50倍黄金巨奖槽。永久金库存档，冲击全服排行榜！三大强力道具助你狂揽倍率：十连黄金狂潮球、扩大50倍黄金槽、全盘3倍狂暴倍率。每一次弹跳都心跳加速，每一次落槽都可能暴富！",
+        "en": "The cosmic neon plinko tower is here! Drop glowing energy orbs through 11 layers of crystal pegs to hit the 15x/50x golden jackpot slots. Permanent bankroll saved to cloud, compete for global leaderboard! Three powerful power-ups: Tenfold Golden Rush, Widen 50x Slots, and Frenzy 3x Multiplier. Every bounce is thrilling, every drop could make you rich!",
+        "ko": "우주 네온 플린코 타워가 찾아왔습니다! 빛나는 에너지 구슬을 떨어뜨려 11층 수정 페그를 통과하고 하단의 15배/50배 황금 잭팟 슬롯을 노리세요. 영구 금고 저장으로 글로벌 리더보드 도전! 세 가지 강력한 파워업: 10배 황금 러시, 50배 슬롯 확장, 3배 프렌지. 모든 바운스가 스릴 넘치고, 모든 드롭이 부자가 될 기회!",
+        "hi": "कॉस्मिक नियॉन प्लिंको टॉवर यहाँ है! चमकते ऊर्जा गोले गिराएं, 11 परत क्रिस्टल पेग से गुजरें और नीचे 15x/50x गोल्डन जैकपॉट स्लॉट पर लैंड करें। स्थायी बैंकरोल क्लाउड में सुरक्षित, ग्लोबल लीडरबोर्ड के लिए मुकाबला! तीन शक्तिशाली पावर-अप: टेनफोल्ड गोल्डन रश, 50x स्लॉट चौड़ा करें, और फ्रेंजी 3x मल्टीप्लायर। हर उछाल रोमांचक, हर ड्रॉप आपको अमीर बना सकता है!"
+      },
+      "howTo": {
+        "zh": [
+          "点击屏幕任意位置投放发光能量球",
+          "能量球在钉阵中弹跳，最终落入底部倍率槽",
+          "落槽倍率乘以你的投注额，赢得金币",
+          "使用道具提升倍率或增加球数，冲击50倍巨奖！"
+        ],
+        "en": [
+          "Tap anywhere to drop a glowing energy orb",
+          "The orb bounces through pegs and lands in a multiplier slot",
+          "Slot multiplier times your bet wins you coins",
+          "Use power-ups to boost multipliers or drop more orbs for 50x jackpots!"
+        ],
+        "ko": [
+          "화면을 탭하여 빛나는 에너지 구슬을 떨어뜨리세요",
+          "구슬이 페그를 튕기며 하단 배율 슬롯에 착지합니다",
+          "슬롯 배율 × 베팅 금액만큼 코인 획득",
+          "파워업으로 배율을 높이거나 구슬을 추가로 떨어뜨려 50배 잭팟을 노리세요!"
+        ],
+        "hi": [
+          "चमकता ऊर्जा गोला गिराने के लिए कहीं भी टैप करें",
+          "गोला पेग से टकराता हुआ नीचे मल्टीप्लायर स्लॉट में गिरता है",
+          "स्लॉट मल्टीप्लायर × आपका दांव = जीते गए सिक्के",
+          "पावर-अप से मल्टीप्लायर बढ़ाएं या अधिक गोले गिराएं और 50x जैकपॉट जीतें!"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "十连黄金狂潮球",
+            "en": "Tenfold Golden Rush",
+            "ko": "10배 황금 러시",
+            "hi": "टेनफोल्ड गोल्डन रश"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "扩大50倍黄金槽",
+            "en": "Widen 50x Slots",
+            "ko": "50배 슬롯 확장",
+            "hi": "50x स्लॉट चौड़ा करें"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "全盘3倍狂暴倍率",
+            "en": "Frenzy 3x Multiplier",
+            "ko": "3배 프렌지 멀티플라이어",
+            "hi": "फ्रेंजी 3x मल्टीप्लायर"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何获得50倍奖励？",
+            "a": "使用“扩大50倍黄金槽”道具后，边缘槽位变为50倍，持续3次掉落。"
+          },
+          {
+            "q": "金币会丢失吗？",
+            "a": "不会，金币永久保存在云端，随时继续游戏。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I get the 50x reward?",
+            "a": "Use the 'Widen 50x Slots' power-up to turn edge slots into 50x for 3 drops."
+          },
+          {
+            "q": "Will I lose my coins?",
+            "a": "No, your coins are permanently saved to the cloud and always available."
+          }
+        ],
+        "ko": [
+          {
+            "q": "50배 보상은 어떻게 얻나요?",
+            "a": "'50배 슬롯 확장' 파워업을 사용하면 3회 드롭 동안 가장자리 슬롯이 50배로 변합니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "50x इनाम कैसे मिलेगा?",
+            "a": "'50x स्लॉट चौड़ा करें' पावर-अप का उपयोग करें, 3 ड्रॉप के लिए किनारे के स्लॉट 50x हो जाते हैं।"
+          }
+        ]
+      },
+      "date": "2026-12-04",
+      "status": "active"
     }
   ]
 }
