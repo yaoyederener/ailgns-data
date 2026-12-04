@@ -352,6 +352,7 @@ button:active, .btn:active { transform: translateY(1px); }
 .trust i { grid-row: span 2; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--grad-dot); color: #fff; box-shadow: 0 6px 14px rgba(112, 39, 217, .25); }
 .trust i svg { width: 20px; height: 20px; }
 .kpis-2 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.kpis-1 { grid-template-columns: 1fr; }
 
 /* 页脚 */
 .foot { border-top: 1px solid var(--line); margin-top: 40px; padding: 30px 0 calc(36px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, .6); }
@@ -1335,8 +1336,15 @@ html.dw-lock, html.dw-lock body { overflow: hidden; }
 .sw-pnl small { display: block; }
 .sweep .sw-get { background: #f5f3ff; border: 1px solid #ddd6fe; color: #3b0764; box-shadow: none; }
 .sweep .sw-get b { font-size: 24px; }
-.sweep .sw-go { background: #6d28d9 !important; color: #fff !important; border: 0; box-shadow: 0 6px 16px rgba(109, 40, 217, .3); } /* 站长 2026-11-08：付款蓝和下方统计重复，改成本站紫 */
-.sweep .sw-go:disabled { background: #c4b5fd !important; box-shadow: none; }
+/* 站长 2026-12-04：一键扫单确认付款主按钮升级为翡翠绿渐变质感，卖出态联动珊瑚红渐变 */
+.sweep .sw-go { position: relative; overflow: hidden; border: 0; border-radius: 17px; background: linear-gradient(135deg, #047857 0%, #059669 44%, #10b981 100%); color: #ffffff; box-shadow: 0 12px 26px -6px rgba(5, 150, 105, .44), 0 4px 10px -2px rgba(4, 120, 87, .24), inset 0 1px 0 rgba(255, 255, 255, .36), inset 0 -1px 0 rgba(2, 44, 34, .18); text-shadow: 0 1px 2px rgba(2, 60, 44, .24); user-select: none; -webkit-user-select: none; transition: transform .14s cubic-bezier(.23, 1, .32, 1), box-shadow .2s ease, filter .2s ease; }
+.sweep .sw-go::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255, 255, 255, .20) 0%, rgba(255, 255, 255, .03) 48%, rgba(0, 0, 0, .06) 100%); pointer-events: none; }
+.sweep .sw-go b, .sweep .sw-go small { position: relative; z-index: 1; }
+.sweep .sw-go:active:not(:disabled) { transform: scale(.985); filter: brightness(.97); }
+.sweep .sw-go:disabled { background: linear-gradient(180deg, #9ad4bf 0%, #83c5ad 100%); color: rgba(255, 255, 255, .94); box-shadow: none; text-shadow: none; opacity: .78; cursor: not-allowed; }
+.sweep .sw-go.is-sell { background: linear-gradient(135deg, #d92d3f 0%, #f04850 48%, #fb6f5c 100%); box-shadow: 0 12px 26px -6px rgba(240, 72, 80, .44), 0 4px 10px -2px rgba(217, 45, 63, .24), inset 0 1px 0 rgba(255, 255, 255, .36), inset 0 -1px 0 rgba(127, 29, 29, .20); text-shadow: 0 1px 2px rgba(127, 29, 29, .26); }
+.sweep .sw-go.is-sell:disabled { background: linear-gradient(180deg, #f3b5ae 0%, #e89e97 100%); color: rgba(255, 255, 255, .94); box-shadow: none; text-shadow: none; opacity: .78; cursor: not-allowed; }
+.otc-fills-note { margin: -6px 0 6px; }
 .gm-big { text-align: center; text-decoration: none; box-sizing: border-box; }
 .gm-big.alt { background: #fff; color: #5b21b6; border: 1.5px solid #c4b5fd; font-size: 16px; padding: 12px; }
 .note.down { color: var(--down); font-weight: 700; }
@@ -8745,9 +8753,14 @@ html.night .u2d .u2d-hero .u2d-mode em.paid { background: rgba(251, 191, 36, .16
 html.night .u2d .u2d-hero .u2d-mode button.on em.paid { background: rgba(251, 191, 36, .20); border-color: rgba(251, 191, 36, .48); color: #fcd34d; }
 html.night .u2d .u2d-go:not(.dim):not(.off) { background: linear-gradient(110deg, #0ea5ff 0%, #5b46ff 52%, #a832ff 100%); color: #ffffff; box-shadow: 0 10px 26px -6px rgba(91, 70, 255, .55), inset 0 1px 0 rgba(255, 255, 255, .24); }
 html.night .u2d .u2d-ch.ch-net { background: #1e1c30; }
+html.night .sweep .sw-go { background: linear-gradient(135deg, #047857 0%, #059669 44%, #10b981 100%); color: #ffffff; box-shadow: 0 12px 28px -6px rgba(16, 185, 129, .42), inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(2, 44, 34, .28); text-shadow: 0 1px 2px rgba(2, 44, 34, .32); }
+html.night .sweep .sw-go::before { background: linear-gradient(180deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .02) 48%, rgba(0, 0, 0, .10) 100%); }
+html.night .sweep .sw-go:disabled { background: linear-gradient(180deg, #1f3c33 0%, #1a3029 100%); color: rgba(209, 250, 229, .58); box-shadow: none; text-shadow: none; }
+html.night .sweep .sw-go.is-sell { background: linear-gradient(135deg, #d92d3f 0%, #f04850 48%, #fb6f5c 100%); color: #ffffff; box-shadow: 0 12px 28px -6px rgba(240, 72, 80, .42), inset 0 1px 0 rgba(255, 255, 255, .26), inset 0 -1px 0 rgba(127, 29, 29, .28); text-shadow: 0 1px 2px rgba(127, 29, 29, .32); }
+html.night .sweep .sw-go.is-sell:disabled { background: linear-gradient(180deg, #432227 0%, #361b1f 100%); color: rgba(254, 205, 211, .58); box-shadow: none; text-shadow: none; }
 
 /* 移动端防粘滞 hover：先清掉全局按钮的裸 hover，仅在桌面精确指针设备上启用悬停反馈 */
-.u2d button:hover, .gbx button:hover, .swp .u2d-flip:hover, .swp .u2d-max:hover { filter: none; }
+.u2d button:hover, .gbx button:hover, .swp .u2d-flip:hover, .swp .u2d-max:hover, .sweep .sw-go:hover { filter: none; }
 .u2d-flip:hover { background: linear-gradient(180deg, #ffffff 0%, #f8f5ff 100%); }
 button.u2d-tok:hover { box-shadow: 0 3px 10px rgba(46, 38, 84, .08), 0 1px 2px rgba(46, 38, 84, .04), inset 0 1px 0 #ffffff; }
 @media (hover: hover) and (pointer: fine) {
@@ -8758,6 +8771,8 @@ button.u2d-tok:hover { box-shadow: 0 3px 10px rgba(46, 38, 84, .08), 0 1px 2px r
   button.u2d-tok:hover:not(:disabled) { border-color: rgba(112, 39, 217, .34); box-shadow: 0 5px 16px rgba(89, 32, 173, .15), 0 0 0 1px rgba(112, 39, 217, .10); }
   .u2d-flip:hover:not(:disabled) { background: linear-gradient(180deg, #f6f0ff 0%, #ebe1ff 100%); box-shadow: 0 0 0 1.5px rgba(112, 39, 217, .36), 0 8px 18px rgba(89, 32, 173, .22); transform: rotate(180deg); }
   .u2d-go:hover:not(.dim):not(.off):not(:disabled) { filter: brightness(1.06); box-shadow: 0 14px 30px -6px rgba(75, 56, 255, .52), 0 3px 10px rgba(112, 39, 217, .26), inset 0 1px 0 rgba(255, 255, 255, .38); }
+  .sweep .sw-go:hover:not(:disabled) { filter: brightness(1.05); box-shadow: 0 14px 30px -6px rgba(5, 150, 105, .52), 0 4px 12px -2px rgba(4, 120, 87, .28), inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -1px 0 rgba(2, 44, 34, .18); }
+  .sweep .sw-go.is-sell:hover:not(:disabled) { filter: brightness(1.05); box-shadow: 0 14px 30px -6px rgba(240, 72, 80, .52), 0 4px 12px -2px rgba(217, 45, 63, .28), inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -1px 0 rgba(127, 29, 29, .20); }
   .u2d-hr:hover { background: #f2ebff; border-color: rgba(112, 39, 217, .32); }
 }
 @media (max-width: 600px) {
@@ -8802,5 +8817,5 @@ button.u2d-tok:hover { box-shadow: 0 3px 10px rgba(46, 38, 84, .08), 0 1px 2px r
 }
 @media (prefers-reduced-motion: reduce) {
   .u2d-bar i, .u2d-pk, .u2d-live i, .u2d-way li.ar::before { animation: none; }
-  .u2d-mode button, .u2d-net button, .u2d-qbar button, .u2d-box, .u2d-max, button.u2d-tok, .u2d-car, .u2d-flip, .u2d-go, .u2d-why summary::after, .u2d-faq summary::after { transition: none; }
+  .u2d-mode button, .u2d-net button, .u2d-qbar button, .u2d-box, .u2d-max, button.u2d-tok, .u2d-car, .u2d-flip, .u2d-go, .sweep .sw-go, .u2d-why summary::after, .u2d-faq summary::after { transition: none; }
 }

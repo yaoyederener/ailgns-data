@@ -1318,7 +1318,7 @@
     box.className = "modal";
     box.innerHTML = '<div class="modal-box"><div class="card-head"><h2>' + title + '</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' + html +
       (extra || "") + '<p class="done-tip">涡轮之后，一定记得到 OTC 交易哦，赚得更多 💜</p>' + // 站长 2026-11-08：每次吃单 / 扫单成功都提醒一句
-      '<a class="gm-big" style="text-align:center;text-decoration:none" href="#/scan/' + account + '/otc" data-close>📋 查我的订单</a><p class="note" style="text-align:center">以后在页面上方「📋 查我的订单」填钱包地址点「查询」就能看</p></div>';
+      '<a class="gm-big" style="text-align:center;text-decoration:none" href="#/scan/' + account + '/otc" data-close>📋 查我的订单</a><p class="note" style="text-align:center">以后在页面上方点「订单查询」，或在页面最底部点「成交查询」就能看</p></div>';
     document.body.appendChild(box);
     box.addEventListener("click", function (e) { if (e.target === box || e.target.closest("[data-close]")) box.remove(); });
     return box;
@@ -1328,9 +1328,9 @@
     if (A.just) A.just.set("otc", MK || "");
     var box = document.createElement("div");
     box.className = "modal";
-    // 站长 2026-11-08：下单后第一时间引导客户去「查我的订单」（和页面上方查订单条查出来的是同一页）
+    // 站长 2026-11-08：下单后第一时间引导客户查订单（2026-12-04 去掉 OTC 页「查我的订单」条后改为引导点顶部订单查询 / 底部成交查询）
     var mine = (account ? '<a class="gm-big" href="#/scan/' + account + '/otc" data-close>📋 查我的订单</a>' : "") +
-      '<button type="button" class="gm-big alt" data-seemine>看页面上的「我的挂单」</button><p class="note" style="text-align:center">以后在页面上方「📋 查我的订单」填钱包地址点「查询」，随时能看这张单的状态</p>';
+      '<button type="button" class="gm-big alt" data-seemine>看页面上的「我的挂单」</button><p class="note" style="text-align:center">以后在页面上方点「订单查询」，或在页面最底部点「成交查询」，随时能看这张单的状态</p>';
     if (!dbx || !dbx.ready || dbx.bound || !account) {
       box.innerHTML = '<div class="modal-box"><div class="card-head"><h2>✅ 挂单成功！</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' + mine + "</div>";
     } else box.innerHTML = '<div class="modal-box"><div class="card-head"><h2>✅ 挂单成功！</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' + mine +
@@ -1509,7 +1509,6 @@
         if (botBuy) html += '<div class="bot-bar"><span class="bot-bar-i">🤖</span><div><b>官方做市机器人正在收 ' + SYM + '</b><small>现在出价 <b>' + A.fmt(priceOf(botBuy), PD) + ' DAI</b> · 价格跟着官方 DEX 实时调整 · 想卖的直接点下面带 🤖 的那一行「卖出」</small></div></div>';
       }
       html += book("buys", "卖出 " + SYM, buys, "卖成 DAI · 价格从高到低" + (lowN ? " · 另有 " + lowN + " 张出价太低已隐藏" : "")) + book("sells", "买入 " + SYM, sells, "用 DAI 买 · 价格从低到高"); // 卖出放上面：鼓励大家卖
-      html += '<div id="otc-guide-slot"></div>'; // 站长 2026-11-08：客户进来先看币种和挂单簿，担保交易引导卡 + 查我的订单 放在挂单簿下面
       fetch("/api/saved" + (account ? "?a=" + account : "")).then(function (r) { return r.json(); }).then(function (j) {
         var el = document.getElementById("saved-bar"); if (!el || !j.all || !(j.all.dai > 0)) return;
         el.hidden = false; el.innerHTML = '<span>💚 本站客户累计比 DEX <b>多赚 ' + A.fmt(j.all.dai, 0) + ' DAI</b>（' + j.all.n + ' 笔）</span>' + (j.me && j.me.dai > 0 ? '<span class="saved-me">你多赚 <b>' + A.fmt(j.me.dai, 2) + ' DAI</b></span>' : '<span class="muted">卖币先来这里，每一单都比 DEX 划算</span>');
@@ -1518,26 +1517,23 @@
       if (RETIRED[MK]) { // 已下架市场：不给扫单、不给发新单，只留挂单簿 + 我的挂单（撤单）
         html += account ? myOrders(mine, now, mkt) : '<section class="card"><p class="muted">连接钱包后这里显示你在这个市场的挂单和「撤单」按钮。</p></section>';
       } else {
-      html += sweepHtml();
-      html += '<div id="otc-tot">' + totalsHtml(totals) + "</div>"; // 全站累计放在挂单下面，上面留给买卖
-      html += '<p class="note" style="margin:-6px 0 14px">成交后想核对记录？<a href="#/scan' + (account ? "/" + account : "") + '">成交查询 →</a> 输入任意地址就能看它在本站的全部成交。</p>';
-      html += createForm();
-      if (account) html += myOrders(mine, now, mkt);
+        html += sweepHtml();
+        html += createForm();
+        if (account) html += myOrders(mine, now, mkt);
       }
-      html += '<div class="kpis kpis-2">' +
-        '<div class="kpi"><div class="k">托管合约</div><div class="v" style="font-size:16px"><a class="mono" target="_blank" rel="noopener" href="' + EXPLORER + "/address/" + OTC + '">' + A.short(OTC) + ' ↗</a></div><div class="d"><a target="_blank" rel="noopener" href="' + SOURCE + '">开源源码 ↗</a> · <a target="_blank" rel="noopener" href="' + VERIFY + '">编译参数与核对 ↗</a></div></div>' +
-        '<div class="kpi" id="otc-wallet"></div></div>';
-      html += '<p class="note">🎁 成交后到「会员」页填这个钱包地址点「查询」，会员就能用。<a href="#/promo">为什么在这里交易更划算 →</a></p>';
-      html += '<p class="note">成交手续费 1%，由吃单方承担（从收到的币里扣）；挂单、撤单、过期退回都不收费。' + (M.gas === "POL" ? "Polygon 链的 Gas 用 POL 支付，钱包里要留一点 POL。" : "") + '智能合约未经第三方审计，请先小额试用。本站为 AWAKE HELIX 官方认证的 AiLGNS OTC 服务站。</p>';
+      // 站长 2026-12-04：删掉 OKX Wallet / VIP 进度卡及下方会员/手续费说明；今日成交统计与成交查询移到托管合约下方（页面最底部）
+      html += '<div class="kpis kpis-1">' +
+        '<div class="kpi"><div class="k">托管合约</div><div class="v" style="font-size:16px"><a class="mono" target="_blank" rel="noopener" href="' + EXPLORER + "/address/" + OTC + '">' + A.short(OTC) + ' ↗</a></div><div class="d"><a target="_blank" rel="noopener" href="' + SOURCE + '">开源源码 ↗</a> · <a target="_blank" rel="noopener" href="' + VERIFY + '">编译参数与核对 ↗</a></div></div></div>';
+      html += '<div id="otc-tot">' + totalsHtml(totals) + "</div>";
+      html += '<p class="note otc-fills-note">成交后想核对记录？<a href="#/scan' + (account ? "/" + account : "") + '">成交查询 →</a> 输入任意地址就能看它在本站的全部成交。</p>';
       html += '<div class="modal" id="otc-modal" hidden></div>';
       A.app.innerHTML = html;
-      moveGuides();
       A.fillNames(A.app); // 挂单人有 .ailgns / .lgns 主名字的，显示名字
       bind(id, orders, mkt);
       if (document.getElementById("otc-sweep")) bindSweep(sells, buys, mkt, function () { if (A.isCurrent(id)) { freshNext = true; renderOtc(id); } });
       walletCard();
       var tc = document.getElementById("otc-top-c");
-      if (tc) tc.onclick = function () { var c = document.getElementById("otc-connect"); if (c) c.click(); };
+      if (tc) tc.onclick = doConnect;
       // 站长 2026-11-08：在钱包 App 里打开就自动连钱包，不用手点；每次打开只自动弹一次，用户拒绝了不反复弹
       try {
         if (tc && window.ethereum && /Android|iPhone|iPad/i.test(navigator.userAgent) && !sessionStorage.getItem("otc-autoconn")) {
@@ -1589,8 +1585,13 @@
       if (gs) gs.onclick = function () { jump("otc-sweep"); };
     }
 
-    // 我的钱包：地址 + AiLGNS / DAI 余额；连接后随时刷新
+    // 连接钱包并刷新当前 OTC 页（2026-12-04 去掉底部钱包卡后，顶部「连接钱包」与表单「连接钱包后显示」直连这里）
+    function doConnect() {
+      return connect().then(function () { if (A.isCurrent(id)) renderOtc(id); }, function (e) { errTip(niceError(e)); });
+    }
+    // 我的钱包：2026-12-04 首页已删掉底部钱包/VIP 进度卡；保留兜底函数，连上钱包时顺手收掉顶部「连接钱包」按钮
     function walletCard() {
+      if (account) { var tc0 = document.getElementById("otc-top-c"); if (tc0) tc0.remove(); }
       var el = document.getElementById("otc-wallet");
       if (!el) return;
       if (!account) {
@@ -1903,7 +1904,7 @@
       function pick() {
         var el = document.getElementById("otc-pick");
         if (!el) return; // 余额晚到时客户已切走页面（#/names 等），元素不在了：不报错
-        if (!account) { el.innerHTML = '<span class="muted">可用余额：</span><a href="#" id="otc-pick-c">连接钱包后显示</a>'; document.getElementById("otc-pick-c").onclick = function (e) { e.preventDefault(); var c = document.getElementById("otc-connect"); if (c) c.click(); }; return; }
+        if (!account) { el.innerHTML = '<span class="muted">可用余额：</span><a href="#" id="otc-pick-c">连接钱包后显示</a>'; document.getElementById("otc-pick-c").onclick = function (e) { e.preventDefault(); doConnect(); }; return; }
         if (!bal) { el.innerHTML = balFail ? '<span class="muted">余额没读出来 · </span><a href="#" id="otc-pick-r">点我重试</a>' : '<span class="muted">可用余额读取中…</span>'; var rb = document.getElementById("otc-pick-r"); if (rb) rb.onclick = function (e) { e.preventDefault(); balFail = false; pick(); loadBalances(); }; return; }
         var m = maxQty(), mi = maxIn(), mq = mi || 0n;
         var qNow = inWei(), pNow = mq > 0n && qNow > 0n ? Number(qNow * 100n / mq) : 0;
@@ -2025,7 +2026,7 @@
         '<div class="sw-pct"><b id="sw-pv">90%</b><input type="range" id="sw-r" min="1" max="9000" value="9000" step="1" aria-label="扫单比例"></div>' +
         '<div class="sw-quick">' + [10, 20, 30, 50, 90].map(function (x) { return '<button type="button" data-swp="' + x * 100 + '">' + x + "%</button>"; }).join("") + '<button type="button" data-swp="max" class="sw-max">最大</button></div>' +
         '<div class="sw-out" id="sw-out"></div><div class="sw-ladder" id="sw-ladder"></div>' +
-        '<button type="button" id="sw-go" class="sw-go">👉 点击确认付款</button><p class="note" id="sw-st"></p><div id="sw-rec"></div></section>';
+        '<button type="button" id="sw-go" class="sw-go' + (sweepSide === "sell" ? " is-sell" : "") + '">👉 点击确认付款</button><p class="note" id="sw-st"></p><div id="sw-rec"></div></section>';
     }
     function gasKeep(n) { return M.gas === "DAI" ? GAS_RESERVE + GAS_RESERVE / 10n * BigInt(n + 1) : 0n; } // Anubis 上 Gas 用 DAI 付：固定留 0.1，每张再留 0.01
     // 赚了多少：和同样数量在 DEX 买 / 卖比（已算 DEX 手续费、卖出税和本站 1% 手续费）。只在真的比 DEX 划算时显示，不划算就不显示（不能把亏的说成赚的）
@@ -2120,9 +2121,10 @@
         r.style.setProperty("--p", bp / 100 + "%");
         r.style.setProperty("--m", m / 100 + "%");
         box.querySelectorAll(".sw-quick [data-swp]").forEach(function (q) { var v = q.getAttribute("data-swp"); q.disabled = v !== "max" && Number(v) > m; q.classList.toggle("on", (v === "max" ? m : Number(v)) === bp); });
-        if (!l.length) { out.innerHTML = bandNote() + '<div class="empty">现在没有可以扫的' + (side === "buy" ? "卖单" : "买单") + "</div>"; ladder.innerHTML = ""; go.disabled = true; return; }
+        go.classList.toggle("is-sell", side === "sell"); // 买入翡翠绿渐变、卖出联动珊瑚红渐变（站长 2026-12-04）
+        if (!l.length) { out.innerHTML = bandNote() + '<div class="empty">现在没有可以扫的' + (side === "buy" ? "卖单" : "买单") + "</div>"; ladder.innerHTML = ""; go.disabled = true; if (!sweeping) go.innerHTML = side === "buy" ? "<b>👉 点击确认付款</b>" : "<b>👉 点击确认卖出</b>"; return; }
         go.disabled = sweeping || !p.steps.length; // 正在扫单时别把按钮点亮，防止连点两次
-        if (!p.steps.length) { out.innerHTML = balLine(m) + '<div class="empty">' + (m === 0 ? "钱包里的" + (side === "buy" ? " DAI " : " " + SYM + " ") + "不够扫一张单" : "往右拖一点，至少要吃到一张单") + "</div>"; ladder.innerHTML = ""; return; }
+        if (!p.steps.length) { out.innerHTML = balLine(m) + '<div class="empty">' + (m === 0 ? "钱包里的" + (side === "buy" ? " DAI " : " " + SYM + " ") + "不够扫一张单" : "往右拖一点，至少要吃到一张单") + "</div>"; ladder.innerHTML = ""; if (!sweeping) go.innerHTML = side === "buy" ? "<b>👉 点击确认付款</b>" : "<b>👉 点击确认卖出</b>"; return; }
         var buy = side === "buy", fee = buy ? p.tok / 100n : p.dai / 100n, net = buy ? p.tok - fee : p.dai - fee;
         var pnl = pnlHtml(buy, buy ? net : p.tok, buy ? p.dai : net, mkt); lastPnl = pnlOf(buy, buy ? net : p.tok, buy ? p.dai : net, mkt);
         var more = lastPnl ? " · 比" + (buy && M.buyRef ? "场外行情" : " DEX ") + (buy ? "省 " : "多拿 ") + A.fmt(lastPnl.d, 2) + " DAI" : ""; // 按钮上也写一遍多拿多少
