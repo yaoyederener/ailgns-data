@@ -1333,6 +1333,7 @@
      样式、词典这里不动：没法确认它们错没错，乱重下反而可能在发版那一分钟里把对的换成错的。 */
   function vOf(src) { var m = String(src || "").match(/[?&]v=([a-z0-9]+)/); return m ? m[1] : ""; }
   function ownSrc(name) { var s = document.querySelector('script[src*="dist/' + name + '.js"]:not([data-lazy])'); return (s && s.getAttribute("src")) || ""; }
+  function ownCss() { var l = document.querySelector('link[rel="stylesheet"][href*="dist/style.css"]'); return (l && l.getAttribute("href")) || ""; }
   function staleOwn() {
     var out = [];
     try {
@@ -1343,13 +1344,15 @@
     } catch (e) { /* 查不了就当没拿错 */ }
     return out;
   }
-  function toFix(html) { // 新页面要用、换页前要先下好核对的网址
+  function toFix(html) { // 新页面要用、换页前要先下好核对的网址（含 dist/style.css 版本章核对，避免发版窗口拿到旧样式卡住 1 天）
     var out = [], bad = staleOwn(), got = 0;
     ["boot", "core"].forEach(function (name) {
       var m = String(html || "").match(new RegExp("dist/" + name + "\\.js\\?v=[a-z0-9]+")), u = m ? m[0] : "", mine = ownSrc(name);
       if (u) got++;
       if (u && (u !== mine || bad.indexOf(mine) > -1)) out.push(u);
     });
+    var cm = String(html || "").match(/dist\/style\.css\?v=[a-z0-9]+/), cu = cm ? cm[0] : "";
+    if (cu && cu !== ownCss()) out.push(cu);
     return got ? out : bad; // 问到的不是本站首页（里面没有 dist/ 脚本）：只修自己拿错的
   }
   function repairThen(urls, fresh, done) { // fresh：一开始就要跳过缓存重下的网址（页面自己拿错的那份）；done(ok)
@@ -1436,12 +1439,13 @@
       if (mode !== "open" && Date.now() - lastFresh < (mode === "idle" ? 600e3 : 60e3)) return; // 闲着的页面最多 10 分钟问一次，别白白打服务器
       lastFresh = Date.now();
       var askAt = lastFresh;
-      // 只比对首页自己的两个脚本（dist/boot.js、dist/core.js）：以前页面上所有带 ?v= 的脚本都算，显示过 DeBox 二维码后
-      //   动态加进来的二维码库（vendor/qrcode…js?v=2）会被当成「有新版本」，白白整页刷新一次（2026-11-30 查 #537 时发现）
-      var mine = Array.prototype.map.call(document.querySelectorAll('script[src*="dist/"]:not([data-lazy])'), function (s) { return (s.getAttribute("src") || "").match(/[a-z]+\.js\?v=[a-z0-9]+/); }).filter(Boolean).map(String).sort().join(",");
-      if (!mine) return;
+      // 只比对首页自己的两个脚本（dist/boot.js、dist/core.js）和主样式（dist/style.css）：避免把动态加载的二维码库误判成新版本，同时确保样式更新也会触发版本章核对与切换
+      var mineJs = Array.prototype.map.call(document.querySelectorAll('script[src*="dist/"]:not([data-lazy])'), function (s) { return (s.getAttribute("src") || "").match(/[a-z]+\.js\?v=[a-z0-9]+/); }).filter(Boolean).map(String);
+      if (!mineJs.length) return;
+      var mineCss = ownCss().match(/style\.css\?v=[a-z0-9]+/);
+      var mine = mineJs.concat(mineCss ? [mineCss[0]] : []).sort().join(",");
       fetch("/?fresh=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (html) {
-        var latest = (html.match(/[a-z]+\.js\?v=[a-z0-9]+/g) || []).sort().join(",");
+        var latest = ((html.match(/[a-z]+\.js\?v=[a-z0-9]+/g) || []).concat(html.match(/style\.css\?v=[a-z0-9]+/g) || [])).sort().join(",");
         var stale = latest === mine && staleOwn().length > 0;
         if (!latest || (latest === mine && !stale)) return;
         if (stale) {

@@ -1521,9 +1521,10 @@
         html += createForm();
         if (account) html += myOrders(mine, now, mkt);
       }
-      // 站长 2026-12-04：删掉 OKX Wallet / VIP 进度卡及下方会员/手续费说明；今日成交统计与成交查询移到托管合约下方（页面最底部）
-      html += '<div class="kpis kpis-1">' +
-        '<div class="kpi"><div class="k">托管合约</div><div class="v" style="font-size:16px"><a class="mono" target="_blank" rel="noopener" href="' + EXPLORER + "/address/" + OTC + '">' + A.short(OTC) + ' ↗</a></div><div class="d"><a target="_blank" rel="noopener" href="' + SOURCE + '">开源源码 ↗</a> · <a target="_blank" rel="noopener" href="' + VERIFY + '">编译参数与核对 ↗</a></div></div></div>';
+      // 站长 2026-12-04：删掉 OKX Wallet / VIP 进度卡及下方会员/手续费说明；托管合约改为紧凑单条适配手机；今日成交统计与成交查询移到托管合约下方（页面最底部）
+      html += '<div class="otc-escrow">' +
+        '<span class="oe-main"><span class="oe-k">托管合约</span><a class="mono oe-a" target="_blank" rel="noopener" href="' + EXPLORER + "/address/" + OTC + '">' + A.short(OTC) + ' ↗</a></span>' +
+        '<span class="oe-links"><a target="_blank" rel="noopener" href="' + SOURCE + '">开源源码 ↗</a><i aria-hidden="true">·</i><a target="_blank" rel="noopener" href="' + VERIFY + '">编译参数与核对 ↗</a></span></div>';
       html += '<div id="otc-tot">' + totalsHtml(totals) + "</div>";
       html += '<p class="note otc-fills-note">成交后想核对记录？<a href="#/scan' + (account ? "/" + account : "") + '">成交查询 →</a> 输入任意地址就能看它在本站的全部成交。</p>';
       html += '<div class="modal" id="otc-modal" hidden></div>';
