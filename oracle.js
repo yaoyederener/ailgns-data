@@ -57,7 +57,7 @@
       '<div id="or-top"></div>' +
       '<section class="card or-dm"><div class="or-dmsky" id="or-dmsky"><span class="or-dmtip">💬 弹幕加载中…</span></div><div class="or-dmin"><input id="or-dmt" maxlength="30" placeholder="说点什么吧（30 字内，不花钱）" autocomplete="off"><button type="button" class="nm-go" id="or-dmgo">发弹幕</button><button type="button" class="ghost or-dmcs" id="or-dmcs">💬 在线客服</button></div></section>' +
       '<section class="card or-hero"><div class="or-h"><h2>🔮 AiLGNS 每日预言家</h2><span class="muted">先设主名字 · 从本页注册 1 个域名 = 5 次预测 · 持有创世域名永久参加</span></div>' +
-      '<div class="or-px2"><div class="or-pxl"><small>AiLGNS 现价（链上实时）</small><div><b id="or-px">读取中…</b><span>DAI</span></div><small class="or-pxs">每 8 秒更新 · 晚上 9–10 点随机一刻揭晓</small></div><div class="or-lead" id="or-lead"></div><div class="or-how"><a class="or-reg" href="#/names/~daily"><b>🌐 注册域名，参加每日预测</b><span>5 DAI 一个 · 注册费 95% 进每日奖池</span><span class="or-reg-s">每注册 1 个 = 5 次预测；再设一个主名字就能猜</span><i>去注册 →</i></a><b>🎯 怎么玩？怎么算中奖？</b><div class="or-hwq"><p>✍️ 猜<b>今晚揭晓那一刻</b>的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。下午 3 点前提交，晚上 9–10 点揭晓。</p><p>🥇 <b>每晚前三名</b>：谁猜的价格<b>和揭晓价差得最少</b>，谁就是前三，<b>每人 20 DAI，天天发</b>。</p><p>🔮 <b>神算子</b>：每一位都猜对，平分<b>整个大奖池</b>；没人猜中就继续滚大。</p><p>📢 为了发奖<b>公平、公正、有效</b>，规则会随时调整，以本页为准。</p></div><details class="or-hwd"><summary>👉 点开看详细规则和例子（前三名怎么算、怎么领奖）</summary><div class="or-hwg"><div><p class="or-hwt">① 猜什么</p><p>✍️ 猜<b>今晚揭晓那一刻</b> AiLGNS 的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。</p><p>⏰ 每天<b>下午 3 点</b>前提交，之后封卷不能再改；<b>晚上 9–10 点</b>之间随机一刻揭晓。</p><p>🎫 自己每注册 1 个普通域名可以预测 5 次，用完再注册；持有创世域名的永久参加。预测本身不另外收费。</p><p class="or-hwt">② 🔮 神算子大奖</p><p>价格<b>每一位都猜对</b>（小数点后 <span class="or-decn">3</span> 位一位不差，<b class="or-decrng">000–999 共 1000 种</b>可能）→ 平分<b>整个大奖池</b>。</p><p>没人完全猜中，大奖池就继续滚大，留到下一晚。</p><p class="or-hwt">③ 谁能玩</p><p><b>先设一个 .ailgns 主名字。</b>再满足其一：钱包里<b>至少持有 1 枚创世域名</b>，或者在本站 OTC <b>累计成交满 5 万 DAI</b>，或者<b>至少持有 5 枚自己注册的普通域名</b>。一个钱包每轮最多猜 5 次。</p></div><div class="or-hw3"><p class="or-hwt">④ 🥇 每晚前三名怎么算（天天发）</p><p>揭晓价出来后，把<b>每个人猜的价格和揭晓价相减，看差了多少</b>。差得最少的是第 1 名，再往后是第 2、第 3 名。猜高了、猜低了都一样，<b>只看差多少</b>。</p><div class="or-hwex"><b>举个例子</b>：今晚揭晓价是 <b>830.9625</b><span>王阿姨猜 830.9630 → 差 0.0005　🥇 第 1 名</span><span>李叔猜 830.9600 → 差 0.0025　🥈 第 2 名</span><span>张姐猜 831.0000 → 差 0.0375　🥉 第 3 名</span><span>赵哥猜 829.5000 → 差 1.4625　没进前三</span></div><p>🎁 前三名<b>每人 20 DAI</b>（发 AiLGNS），<b>不用等有人猜中大奖，每天都发</b>。</p><p>⚖️ 差得一样多：<b>谁先提交算谁的</b>。</p><p>👤 一个钱包、一个名字每晚只占一个名额：你猜了好几个价格，只拿最接近的那一个来比。</p><p>⏳ 中过一次，<b>休息 7 天</b>再参加每日前三（这 7 天照样能猜，猜中大奖照拿），名额让给下一位，让更多人有机会。</p><p>💰 奖池钱包里不够 60 DAI 的那天，三个人平分钱包里实际有的钱。</p></div><div class="or-hwf"><p class="or-hwt">⑤ 中了怎么领</p><p>中奖后 <b>3 天内</b>做完以下硬条件，AI 看图核验通过后机器人自动把奖发到你的钱包：<b>前提</b>：中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>；<b>第 1 步</b>销毁 1 枚创世 .ailgns 域名（神算子大奖是销毁价值不低于奖金 30% 的域名）；<b>第 2 步</b>必须成功<b>邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存领奖卡里的二群海报或复制链接发给好友，提醒好友进群前改名「志愿者+名字」），把群内显示 <b>3 人入群的系统记录截图（1～5 张）</b>在本页最上面上传并点「🤖 提交截图并 AI 审核」（不用签名）。<b>未设主域名或未拉满 3 人进二群不发奖；连试 3 次未过自动转人工复核。</b>注：3 天内没做完算放弃，钱留在奖池。</p><p class="or-hwt">⑥ 📢 规则会调整</p><p>为了让奖金发得<b>最公平、公正、有效</b>，规则会根据实际情况<b>随时调整</b>，不另行逐个通知，一律<b>以本页面当时显示的为准</b>。</p></div></div></details><small>看不懂的地方，点左下角「客服」直接问。</small></div></div>' +
+      '<div class="or-px2"><div class="or-pxl"><small>AiLGNS 现价（链上实时）</small><div><b id="or-px">读取中…</b><span>DAI</span></div><small class="or-pxs">每 8 秒更新 · 晚上 9–10 点随机一刻揭晓</small></div><div class="or-lead" id="or-lead"></div><div class="or-how"><a class="or-reg" href="#/names/~daily"><b>🌐 注册域名，参加每日预测</b><span>5 DAI 一个 · 注册费 95% 进每日奖池</span><span class="or-reg-s">每注册 1 个 = 5 次预测；再设一个主名字就能猜</span><i>去注册 →</i></a><b>🎯 怎么玩？怎么算中奖？</b><div class="or-hwq"><p>✍️ 猜<b>今晚揭晓那一刻</b>的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。下午 3 点前提交，晚上 9–10 点揭晓。</p><p>🥇 <b>每晚前三名</b>：谁猜的价格<b>和揭晓价差得最少</b>，谁就是前三，<b>每人 20 DAI，天天发</b>。</p><p>🔮 <b>神算子</b>：每一位都猜对，平分<b>整个大奖池</b>；没人猜中就继续滚大。</p><p>📢 为了发奖<b>公平、公正、有效</b>，规则会随时调整，以本页为准。</p></div><details class="or-hwd"><summary>👉 点开看详细规则和例子（前三名怎么算、怎么领奖）</summary><div class="or-hwg"><div><p class="or-hwt">① 猜什么</p><p>✍️ 猜<b>今晚揭晓那一刻</b> AiLGNS 的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。</p><p>⏰ 每天<b>下午 3 点</b>前提交，之后封卷不能再改；<b>晚上 9–10 点</b>之间随机一刻揭晓。</p><p>🎫 自己每注册 1 个普通域名可以预测 5 次，用完再注册；持有创世域名的永久参加。预测本身不另外收费。</p><p class="or-hwt">② 🔮 神算子大奖</p><p>价格<b>每一位都猜对</b>（小数点后 <span class="or-decn">3</span> 位一位不差，<b class="or-decrng">000–999 共 1000 种</b>可能）→ 平分<b>整个大奖池</b>。</p><p>没人完全猜中，大奖池就继续滚大，留到下一晚。</p><p class="or-hwt">③ 谁能玩</p><p><b>先设一个 .ailgns 主名字。</b>再满足其一：钱包里<b>至少持有 1 枚创世域名</b>，或者在本站 OTC <b>累计成交满 5 万 DAI</b>，或者<b>至少持有 5 枚自己注册的普通域名</b>。一个钱包每轮最多猜 5 次。</p></div><div class="or-hw3"><p class="or-hwt">④ 🥇 每晚前三名怎么算（天天发）</p><p>揭晓价出来后，把<b>每个人猜的价格和揭晓价相减，看差了多少</b>。差得最少的是第 1 名，再往后是第 2、第 3 名。猜高了、猜低了都一样，<b>只看差多少</b>。</p><div class="or-hwex"><b>举个例子</b>：今晚揭晓价是 <b>830.9625</b><span>王阿姨猜 830.9630 → 差 0.0005　🥇 第 1 名</span><span>李叔猜 830.9600 → 差 0.0025　🥈 第 2 名</span><span>张姐猜 831.0000 → 差 0.0375　🥉 第 3 名</span><span>赵哥猜 829.5000 → 差 1.4625　没进前三</span></div><p>🎁 前三名<b>每人 20 DAI</b>（发 AiLGNS），<b>不用等有人猜中大奖，每天都发</b>。</p><p>⚖️ 差得一样多：<b>谁先提交算谁的</b>。</p><p>👤 一个钱包、一个名字每晚只占一个名额：你猜了好几个价格，只拿最接近的那一个来比。</p><p>⏳ 中过一次，<b>休息 7 天</b>再参加每日前三（这 7 天照样能猜，猜中大奖照拿），名额让给下一位，让更多人有机会。</p><p>💰 奖池钱包里不够 60 DAI 的那天，三个人平分钱包里实际有的钱。</p></div><div class="or-hwf"><p class="or-hwt">⑤ 中了怎么领</p><p>中奖后 <b>3 天内</b>做完以下硬条件，AI 看图核验通过后机器人自动把奖发到你的钱包：<b>前提</b>：中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>；<b>第 1 步</b>销毁 1 枚创世 .ailgns 域名（神算子大奖是销毁价值不低于奖金 30% 的域名）；<b>第 2 步</b>必须成功<b>邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存领奖卡里的二群海报或复制链接发给好友，提醒好友进群前改名「志愿者+名字」），把群内显示 <b>3 人入群的系统记录截图（1～5 张）</b>在本页最上面上传并点「🤖 提交截图并 AI 审核」（不用签名）。<b>未设主域名或未邀请满 3 人进二群不发奖；连试 3 次未过自动转人工复核。</b>注：3 天内没做完算放弃，钱留在奖池。</p><p class="or-hwt">⑥ 📢 规则会调整</p><p>为了让奖金发得<b>最公平、公正、有效</b>，规则会根据实际情况<b>随时调整</b>，不另行逐个通知，一律<b>以本页面当时显示的为准</b>。</p></div></div></details><small>看不懂的地方，点左下角「客服」直接问。</small></div></div>' +
       '<div id="or-chart" class="or-kc"></div>' +
       '<p class="or-src">数据来源：<a href="' + SCAN + 'address/' + PAIR + '" target="_blank" rel="noopener">AiLGNS/DAI 交易池 0x0a1C…caf0（Anubis 链）↗</a> · 真实成交 K 线，最近 7 天，每 5 秒刷新</p></section>' +
       '<div id="or-out"><section class="card"><p class="muted">读取中…</p></section></div>';
@@ -430,7 +430,7 @@
       var pi = function (k, label, st, sub) { return '<div class="or-prg-i' + (st ? " " + st : "") + '"><b>' + (st === "ok" ? "✓" : k) + "</b><span>" + label + "</span><em>" + sub + "</em></div>"; };
       var bar = '<div class="or-prg">' +
         pi(1, "销毁名字", burnOk ? "ok" : "now", burnOk ? "已完成" : big ? "已烧 " + (x.bn || 0) + " / " + x.need : "还没烧") +
-        pi(2, "拉3人进二群", said ? "ok" : inRev ? "wait" : cur === 2 ? "now" : "", said ? "AI 已通过" : inRev ? "人工复核中" : aiBad ? "未通过，请补图" : "待上传截图") +
+        pi(2, "邀3人进二群", said ? "ok" : inRev ? "wait" : cur === 2 ? "now" : "", said ? "AI 已通过" : inRev ? "人工复核中" : aiBad ? "未通过，请补图" : "待上传截图") +
         pi(3, "发奖", said && burnOk ? "wait" : "", said ? (burnOk ? "几分钟内发" : "名字烧够后发") : inRev ? "复核通过就发" : "前两步做完") + "</div>";
       var bj = x.at ? new Date(x.at + 8 * 3600e3) : null, when = bj ? (bj.getUTCMonth() + 1) + " 月 " + bj.getUTCDate() + " 日 " + String(bj.getUTCHours()).padStart(2, "0") + ":" + String(bj.getUTCMinutes()).padStart(2, "0") + " 收到" : "";
       var lk = !account && !!upA;
@@ -438,10 +438,10 @@
         return '<div class="or-stp' + (done ? " done" : k === cur ? " now" : "") + '"><div class="or-stp-h"><i>' + ["第一步", "第二步", "第三步"][k - 1] + "</i><b>" + title + "</b><em>" + (done ? "✅ 已完成" : k === 3 ? (cur === 3 ? "⏳ 不用操作，等着就行" : "前两步做完自动发") : k === cur ? "👉 现在做这一步" : "⏳ 还没做") + "</em></div>" + body + "</div>";
       };
       var b1 = burnOk ? "<p>名字已烧够" + (big ? "（" + x.need + " 个）" : "") + "。</p>"
-        : "<p>" + (big ? "要销毁 " + x.need + " 个 .ailgns 名字，已烧 " + (x.bn || 0) + " 个。" : "销毁 1 枚创世 .ailgns 名字。") + "</p>" + (lk ? '<p class="or-stp-tip">要用中奖的那个钱包在钱包 App 里烧，别的钱包烧了不算。</p>' : '<a class="nm-go or-stp-go" href="#/genesis">🔥 去销毁名字</a><p class="or-stp-tip">烧完一定要回到这一页，接着完成第二步「拉 3 人进二群」。</p>');
+        : "<p>" + (big ? "要销毁 " + x.need + " 个 .ailgns 名字，已烧 " + (x.bn || 0) + " 个。" : "销毁 1 枚创世 .ailgns 名字。") + "</p>" + (lk ? '<p class="or-stp-tip">要用中奖的那个钱包在钱包 App 里烧，别的钱包烧了不算。</p>' : '<a class="nm-go or-stp-go" href="#/genesis">🔥 去销毁名字</a><p class="or-stp-tip">烧完一定要回到这一页，接着完成第二步「邀请 3 人进二群」。</p>');
       var aiBox = "";
       if (x.ok) {
-        aiBox = '<div class="inv3-ai ok"><b>✅ AI 核验通过（已拉满 3 人进 DeBox 二群）</b>' + (x.ai && x.ai.why ? esc(x.ai.why) : "凭证已核验通过，无需重传。") + "</div>";
+        aiBox = '<div class="inv3-ai ok"><b>✅ AI 核验通过（已邀请满 3 人进 DeBox 二群）</b>' + (x.ai && x.ai.why ? esc(x.ai.why) : "凭证已核验通过，无需重传。") + "</div>";
       } else if (aiBad) {
         var leftT = Math.max(0, 3 - Number(x.tries || 0));
         aiBox = '<div class="inv3-ai bad"><b>❌ 上次截图未通过 AI 核验</b>' + esc((x.ai && x.ai.why) || "未清晰看到 3 位好友加入 Ailgns OTC2群的入群记录，请补齐截图重传") + (leftT > 0 ? "<br>还可让 AI 复审 " + leftT + " 次；3 次未过会自动转人工复核。" : "") + "</div>";
@@ -466,9 +466,9 @@
           (A.inviteGroupHtml ? A.inviteGroupHtml() : '<a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群 ↗</a>') +
           '<div class="pst-box" data-pst hidden></div>' +
           '<a class="or-say-g" href="#/posters">🖼 查看全部带 DeBox 二群二维码的宣传海报 ›</a>' + up;
-      var b3 = "<p>" + (x.ok ? "AI / 团队已核验通过" + (burnOk ? "，机器人几分钟内把 AiLGNS 发到这个钱包。" : "，名字烧够后机器人自动发奖。") : inRev ? "凭证已转人工复核（一般当天），审核通过后机器人自动发奖。" : "保持已设主域名 + 拉满 3 人进二群并上传入群截图 → AI 几秒自动核验通过后，机器人立刻把 AiLGNS 发到这个钱包（存疑或 3 次不过自动转人工复核）。") + "</p>";
+      var b3 = "<p>" + (x.ok ? "AI / 团队已核验通过" + (burnOk ? "，机器人几分钟内把 AiLGNS 发到这个钱包。" : "，名字烧够后机器人自动发奖。") : inRev ? "凭证已转人工复核（一般当天），审核通过后机器人自动发奖。" : "保持已设主域名 + 邀请满 3 人进二群并上传入群截图 → AI 几秒自动核验通过后，机器人立刻把 AiLGNS 发到这个钱包（存疑或 3 次不过自动转人工复核）。") + "</p>";
       return '<div class="or-say">' + (lk ? '<p class="or-say-link">🔗 这是 ' + A.short(upA) + " 的领奖卡（用上传链接打开的，不用连钱包）。是你自己的奖才在这里传截图；不是你的，请别在这里传，用自己的钱包打开预言家页。</p>" : "") + "<b>🏆 " + (lk ? "这个钱包中了 " : "你中了 ") + dayCn(x.day) + " 的" + (KN[x.kind] || "奖") + "：" + (x.ail ? Number(x.ail).toFixed(4) + " AiLGNS（≈ " + dai(x.amt) + "）" : dai(x.amt)) + "</b>" +
-        "<small>领奖必须保持中奖钱包已设主域名并拉满 3 人进 DeBox 二群。只烧名字、未设主域名或未拉满 3 人进二群并交入群截图，领不到奖。</small>" +
+        "<small>领奖必须保持中奖钱包已设主域名并邀请满 3 人进 DeBox 二群。只烧名字、未设主域名或未邀请满 3 人进二群并交入群截图，领不到奖。</small>" +
         (A.claimPriHtml ? A.claimPriHtml(pri) : "") + bar +
         (cur === 2 && !lk && !inRev ? '<p class="or-stp-warn">⚠️ 你已经烧完名字，只差最后一步：邀请 3 位好友进 DeBox「Ailgns OTC2群」并上传入群截图即可发奖。</p>' : "") +
         stp(1, "销毁名字", burnOk, b1) + stp(2, "邀 3 人进 DeBox 二群并上传入群截图", said, b2) + stp(3, "AI 审核通过自动发奖", false, b3) +
@@ -752,7 +752,7 @@
       var big = (x.need || 1) > 1, burnt = big ? "🔥 已烧 " + x.need + " 个名字" : (x.burn ? "🔥 已烧创世 #" + x.burn : "");
       var tail = x.tx ? '<a href="#/scan/' + esc(x.tx) + '">查看转账 →</a>' + (burnt ? "<small>" + burnt + "</small>" : "")
         : x.st === "forfeit" ? '<small class="or-pay-no">❌ 3 天内没销毁' + (big ? "够名字" : "创世名") + '，放弃，奖金留在奖池</small>'
-        : x.st === "say" ? "<small>👥 " + (burnt ? burnt + "，" : "") + "等中奖人拉 3 人进 DeBox 二群并上传入群截图</small>"
+        : x.st === "say" ? "<small>👥 " + (burnt ? burnt + "，" : "") + "等中奖人邀请 3 人进 DeBox 二群并上传入群截图</small>"
         : x.st === "bad" ? "<small class=\"or-pay-no\">❌ 截图未通过 AI 核验，等中奖人补齐 3 人入群截图</small>"
         : x.st === "review" ? (x.say ? '<a href="' + esc(x.say) + '" target="_blank" rel="noopener">🔎 已提交，人工复核中 · 看帖子 ↗</a>' : "<small>🔎 入群截图 / 视频已交，人工复核中</small>")
         : x.st === "wait" ? '<a href="#/genesis">⏳ ' + (big ? "等中奖人注册并销毁名字 " + (x.bn || 0) + "/" + x.need + " 个" : "等中奖人销毁 1 枚创世名") + "（" + (x.due ? "截止 " + bjShort(x.due) : "3 天内") + "）→</a>"
@@ -772,7 +772,7 @@
       "<li><b>🎯 每日前三</b>：除神算子外<b>离揭晓价最近的 3 个人各拿 20 DAI</b>；奖池不够 60 DAI 就三人平分。一个钱包每晚只占一个名额，一样近先提交的得。中一次休息 7 天（只停每日奖，照样能猜大奖）。</li>" +
       "<li><b>奖金只发 AiLGNS</b>：按本站 OTC 24 小时内成交最高价折算，从奖池钱包直接转给获奖人。</li>" +
       "<li><b>领奖要先烧名字</b>：每日前三 3 天内销毁 1 枚创世 .ailgns 名（自己的或去市场买一枚都行，一枚只抵一次）。<b>神算子大奖</b>要<b>注册并销毁价值 ≥ 奖金 30% 的 .ailgns 名字</b>（5 DAI/个，页面有一键工具），<b>只认开奖之后、用中奖钱包新注册的名字</b>，以前注册的、别人转来的烧了不算，请不要烧。3 天不烧够视为放弃，奖金留在奖池。</li>" +
-      "<li><b>领奖必须设主域名并拉 3 人进 DeBox 二群</b>：中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>，名字烧够以后<b>必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存领奖卡里带二群二维码的海报引流拉人，提醒好友进群前改名「志愿者+名字」），再把群内 3 人入群记录截图（1～5 张）上传到本页。AI 看图核验通过后机器人自动发奖（存疑或 3 次不过自动转人工复核）。未设主域名或未拉满 3 人进二群不发奖，奖金留在奖池。</li>" +
+      "<li><b>领奖必须设主域名并邀请 3 人进 DeBox 二群</b>：中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>，名字烧够以后<b>必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存领奖卡里带二群二维码的海报邀请好友，提醒好友进群前改名「志愿者+名字」），再把群内 3 人入群记录截图（1～5 张）上传到本页。AI 看图核验通过后机器人自动发奖（存疑或 3 次不过自动转人工复核）。未设主域名或未邀请满 3 人进二群不发奖，奖金留在奖池。</li>" +
       "<li><b>大奖每个名字、每个钱包只能中一次</b>：拿到神算子后，这个名字和这个钱包都不能再参加。<b>每日前三不拉黑</b>，只休息 7 天。</li>" +
       "<li><b>公开透明</b>：揭晓区块、时间、价格全部公开。站长钱包不参加。</li>" +
       '<li class="muted">仅供娱乐，不构成任何投资建议。</li></ol></details>';
@@ -864,7 +864,7 @@
   function bind(rid) {
     if (A.posterBox && document.querySelector("[data-pst]")) A.posterBox(A.app);
     if (A.inviteGroupBind) A.inviteGroupBind(A.app);
-    // 📷 领奖凭证：逐张添加 1～5 张拉 3 人进二群入群截图（兼容安卓钱包，不加 multiple）→ 点提交按钮统一送 AI 核验；视频录屏走人工复核
+    // 📷 领奖凭证：逐张添加 1～5 张邀请 3 人进二群入群截图（兼容安卓钱包，不加 multiple）→ 点提交按钮统一送 AI 核验；视频录屏走人工复核
     var busyMap = {}, queues = {};
     var vidMime = function (f) {
       var t = String((f && f.type) || "").split(";")[0].trim().toLowerCase();
@@ -985,7 +985,7 @@
         if (busyMap[idx] || !q.length) return;
         if (!x || !who) return say("请先连接中奖的那个钱包再提交", true);
         busyMap[idx] = true; paintQueue(idx);
-        say("🤖 正在上传 " + q.length + " 张截图，AI 正在核验是否拉满 3 人进二群（约 5～20 秒），请别关页面…", 0);
+        say("🤖 正在上传 " + q.length + " 张截图，AI 正在核验是否邀请满 3 人进二群（约 5～20 秒），请别关页面…", 0);
         within(fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", a: who, id: x.id, imgs: q }) }).then(jsonOf), 90000, "审核超时（网络较慢），请稍后刷新页面查看结果")
           .then(function (j) {
             busyMap[idx] = false;
@@ -1149,7 +1149,7 @@
         x.font = "36px sans-serif"; x.fillStyle = "#c9b8ff"; x.fillText("ailgns.dev · 免费参与 · 猜中平分大奖", W / 2, 1386);
       }
       var url = cv.toDataURL("image/png"), box = document.getElementById("or-img");
-      if (box) box.innerHTML = '<p class="muted">长按图片保存，已带 DeBox 二群二维码，发给好友拉人进群 👇</p><img class="or-poster" src="' + url + '" alt="晒单海报">';
+      if (box) box.innerHTML = '<p class="muted">长按图片保存，已带 DeBox 二群二维码，发给好友邀请进群 👇</p><img class="or-poster" src="' + url + '" alt="晒单海报">';
     }
     var qr = new Image();
     qr.onload = function () { finish(qr); };

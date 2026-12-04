@@ -19,7 +19,7 @@
       };
     });
   };
-  var ST = { wait: "⏳ 等烧创世名", say: "👥 等拉 3 人进二群", bad: "❌ AI 未通过，请补图", review: "🔎 人工复核中", ready: "🕐 机器人待发", sending: "🕐 发放中", paid: "✅ 已到账", forfeit: "已放弃" };
+  var ST = { wait: "⏳ 等烧创世名", say: "👥 等邀请 3 人进二群", bad: "❌ AI 未通过，请补图", review: "🔎 人工复核中", ready: "🕐 机器人待发", sending: "🕐 发放中", paid: "✅ 已到账", forfeit: "已放弃" };
   // 📣 站长 2026-11-22：分到超过 100 DAI 的奖，除了烧 1 枚创世名，还要上传宣传截图 / 视频；传上来像样就自动通过、机器人直接发，异常的才由团队在工单后台手动通过（站长当晚定）。
   // 上传和预言家领奖用同一个接口（/api/oracle-proof，不用签名、不用连钱包：凭证只给团队看，奖只发到上榜的钱包，别人乱传领不走）。
   var DEBOX_GROUP = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
@@ -68,7 +68,7 @@
       r.readAsDataURL(file);
     });
   }
-  function upBox(x, i, min) { // 发放记录里「要交拉 3 人进群凭证、还没通过」的那一行下面的领奖引导块
+  function upBox(x, i, min) { // 发放记录里「要交邀请 3 人进群凭证、还没通过」的那一行下面的领奖引导块
     if (!x.say || x.say.ok || (x.st !== "wait" && x.st !== "say" && x.st !== "bad" && x.st !== "review")) return "";
     var aiBad = x.st === "bad" && x.say.ai && !x.say.ai.ok;
     var inRev = x.st === "review" || !!x.say.rv;
@@ -81,10 +81,10 @@
     var pi = function (k, label, st, sub) { return '<div class="or-prg-i' + (st ? " " + st : "") + '"><b>' + (st === "ok" ? "✓" : k) + "</b><span>" + label + "</span><em>" + sub + "</em></div>"; };
     var burnt = x.st !== "wait", n = 0;
     var bar = '<div class="or-prg">' + (x.burn === false ? "" : pi(++n, "销毁名字", burnt ? "ok" : "now", burnt ? "已完成" : "还没烧")) +
-      pi(++n, "拉3人进二群", inRev ? "wait" : burnt ? "now" : "", inRev ? "人工复核中" : aiBad ? "未通过，请补图" : "待上传截图") +
+      pi(++n, "邀3人进二群", inRev ? "wait" : burnt ? "now" : "", inRev ? "人工复核中" : aiBad ? "未通过，请补图" : "待上传截图") +
       pi(++n, "AI 审核发奖", "", inRev ? "复核通过就发" : burnt || x.burn === false ? "通过即秒发" : "前两步做完") + "</div>";
     var tail = (A.claimPriHtml ? A.claimPriHtml(("pri" in x) ? x.pri : null) : "") + aiBox +
-      '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖硬条件 · 必做</span><b>必须设置主域名 + 成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b><p>领奖钱包须保持已设置 .ailgns 主名字；保存下方带 DeBox 二群二维码的海报发给好友，拉满 3 人后截群内入群记录上传，AI 看图核验通过即自动发奖。</p></div>' +
+      '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖硬条件 · 必做</span><b>必须设置主域名 + 成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b><p>领奖钱包须保持已设置 .ailgns 主名字；保存下方带 DeBox 二群二维码的海报发给好友，邀请满 3 人后截群内入群记录上传，AI 看图核验通过即自动发奖。</p></div>' +
       (A.inviteGroupHtml ? A.inviteGroupHtml() : '<a class="wkb-upg" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群 ↗</a>') +
       '<div class="pst-box" data-pst hidden></div><a class="wkb-upg" href="#/posters">🖼 查看全部带 DeBox 二群二维码的宣传海报 ›</a>' +
       '<div class="inv3-guide"><b>📷 怎么截图一次过 AI 审核？</b><ul>' +
@@ -99,7 +99,7 @@
     if (x.burn === false) return '<li class="wkb-upl"><p>这笔不用销毁创世名，领奖一共两步。这一行是你的话，照着做：</p>' + bar +
       '<ol class="wkb-stp"><li class="' + (inRev ? "done" : "now") + '">第一步：成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」，截取群内 3 人入群记录并上传' + (inRev ? " 🔎 已转人工复核" : " 👉 现在做这一步") + "</li>" +
       "<li>第二步：AI 核验通过后机器人自动发 AiLGNS（存疑或 3 次未过自动转人工复核）</li></ol>" + tail;
-    return '<li class="wkb-upl"><p>这笔超过 ' + min + " DAI，领奖一共三步，必须拉满 3 人进二群且烧完名字才发奖。这一行是你的话，照着做：</p>" + bar +
+    return '<li class="wkb-upl"><p>这笔超过 ' + min + " DAI，领奖一共三步，必须邀请满 3 人进二群且烧完名字才发奖。这一行是你的话，照着做：</p>" + bar +
       '<ol class="wkb-stp"><li class="' + (x.st === "wait" ? "now" : "done") + '">第一步：销毁 1 枚创世名' + (x.st === "wait" ? " 👉 现在做这一步" : " ✅ 已完成") + "</li>" +
       '<li class="' + (inRev ? "done" : x.st === "wait" ? "" : "now") + '">第二步：成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」，截取群内 3 人入群记录并上传' + (inRev ? " 🔎 已转人工复核" : x.st === "wait" ? "" : " 👉 现在做这一步") + "</li>" +
       "<li>第三步：AI 核验通过后机器人自动发 AiLGNS（存疑或 3 次未过自动转人工复核）</li></ol>" +
@@ -234,7 +234,7 @@
         var say = function (t, bad) { var el = root.querySelector('.wkb-ups[data-i="' + idx + '"]'); if (el) { el.textContent = t; el.className = "wkb-ups" + (bad ? " bad" : bad === 0 ? " tip" : ""); } };
         if (busyMap[idx] || !q.length || !x) return;
         busyMap[idx] = true; paintQueue(idx);
-        say("🤖 正在上传 " + q.length + " 张截图，AI 正在核验是否拉满 3 人进二群（约 5～20 秒），请别关页面…", 0);
+        say("🤖 正在上传 " + q.length + " 张截图，AI 正在核验是否邀请满 3 人进二群（约 5～20 秒），请别关页面…", 0);
         within(fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", a: x.a, id: x.id, imgs: q }) }).then(jsonOf), 90000, "审核超时（网络较慢），请稍后刷新页面查看结果")
           .then(function (j) {
             busyMap[idx] = false;
@@ -292,11 +292,11 @@
       "<li><b>排什么</b><span>每周一到周日（北京时间），你在本站 OTC <b>吃单付的手续费</b>加起来，从高到低排。挂单被别人吃不付手续费，不算。</span></li>" +
       "<li><b>谁能分</b><span>前 " + d.rules.top + " 名。钱包要先设好 .ailgns 主名字才上榜，没设的跳过、名额顺延。</span></li>" +
       "<li><b>分多少</b><span>周一结算那一刻，奖金钱包里<b>有多少就分多少</b>，按前 " + d.rules.top + " 名各自手续费的占比分。钱是团队手动转进去的，<b>不承诺金额，也可能是 0</b>。</span></li>" +
-      "<li><b>怎么领（必设主域名 + 必拉 3 人进二群）</b><span>结算后 " + d.rules.burnDays + " 天内，中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>并<b>成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存本页带二群二维码的新海报发给好友引流，提醒好友进群前改名「志愿者+名字」），再把群内 3 人入群记录截图（1～5 张）传到本页「发放记录」里自己那一行。AI 看图核验通过后机器人自动发到你的钱包（存疑或 3 次未过自动转人工复核）。</span></li>" +
+      "<li><b>怎么领（必设主域名 + 必邀 3 人进二群）</b><span>结算后 " + d.rules.burnDays + " 天内，中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>并<b>成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存本页带二群二维码的新海报发给好友引流，提醒好友进群前改名「志愿者+名字」），再把群内 3 人入群记录截图（1～5 张）传到本页「发放记录」里自己那一行。AI 看图核验通过后机器人自动发到你的钱包（存疑或 3 次未过自动转人工复核）。</span></li>" +
       "<li><b>超过 " + (d.rules.burnMin || 50) + " DAI</b><span>分到超过 " + (d.rules.burnMin || 50) + " DAI 的，还要在结算后 " + d.rules.burnDays + " 天内先到「🔥 创世域名销毁」页销毁 1 枚创世名。" + (d.rules.burnMin || 50) + " DAI 及以下的不用销毁。</span></li>" +
       "<li><b>到账记得晒</b><span>奖金到账后，记得把到账截图发到 DeBox「Ailgns OTC2群」里晒一晒，让更多人看到周榜是真发奖。自愿的，不发也不影响领奖。</span></li>" +
       "<li><b>发什么</b><span>发 <b>AiLGNS</b>：机器人用你分到的这笔 DAI，在本站 OTC 按当时最便宜的卖价买成 AiLGNS 转给你，买到多少发多少。分到不足 1 DAI 的买不了币，不发，留到下周。</span></li>" +
-      "<li><b>没领的</b><span>" + d.rules.burnDays + " 天内没做算放弃：超过 " + (d.rules.burnMin || 50) + " DAI 的看有没有销毁创世名，" + (d.rules.burnMin || 50) + " DAI 及以下的看有没有完成拉 3 人进二群并通过核验。这笔钱留在奖金钱包里，滚到下一周。</span></li>" +
+      "<li><b>没领的</b><span>" + d.rules.burnDays + " 天内没做算放弃：超过 " + (d.rules.burnMin || 50) + " DAI 的看有没有销毁创世名，" + (d.rules.burnMin || 50) + " DAI 及以下的看有没有完成邀请 3 人进二群并通过核验。这笔钱留在奖金钱包里，滚到下一周。</span></li>" +
       '</ul><a class="wkb-cta wkb-cta2" href="#/genesis">🔥 超过 50 DAI 的去销毁创世名 ›</a><p class="muted wkb-tip">📐 试运行期间规则可能调整，以本页为准。</p></section>';
     if (d.last && d.last.top && d.last.top.length) {
       var lp = {}, lowe = 0;

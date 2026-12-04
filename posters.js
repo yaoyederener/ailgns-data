@@ -50,7 +50,7 @@
   function admin(id) {
     if (!key()) return login(id);
     A.app.innerHTML = '<section class="card vdg">' + NAV + '<div class="card-head"><h2>🖼 宣传海报</h2><a href="#/posters">看客户看到的 →</a></div>' +
-      '<p class="muted">传上去以后，中奖的人在<b>预言家、周榜、创世分红的领奖步骤</b>里就能看到这些带 DeBox 二群二维码的海报：点开保存发给好友，拉 3 人进二群后截入群记录回来上传。排在前面的先看到。最多 12 张，每张最大 3MB（太大的会自动压一下）。</p>' +
+      '<p class="muted">传上去以后，中奖的人在<b>预言家、周榜、创世分红的领奖步骤</b>里就能看到这些带 DeBox 二群二维码的海报：点开保存发给好友，邀请 3 人进二群后截入群记录回来上传。排在前面的先看到。最多 12 张，每张最大 3MB（太大的会自动压一下）。</p>' +
       '<div class="vdg-form"><input type="text" id="pst-t" maxlength="20" placeholder="标题（可以不写），例如：OTC 0 滑点">' +
       '<div class="up-row"><label class="ghost up-lb" id="pst-pick"><input type="file" id="pst-f" class="up-ov" accept="image/*"><span>🖼 选海报（可逐张添加）</span></label><label class="up-alt-btn"><input type="file" id="pst-f2" class="up-ov"><span>备用相册/文件通道</span></label></div><div class="pst-pre" id="pst-pre"></div>' +
       '<button type="button" class="nm-go" id="pst-up">上传</button><p class="muted" id="pst-st"></p></div></section>' +

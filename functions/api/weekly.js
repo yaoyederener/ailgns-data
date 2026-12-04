@@ -18,7 +18,7 @@ const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-co
 const WK_SHARE = "📣 奖金到账后，记得把到账截图或视频发到 DeBox 的 AiLGNS 群里晒一晒，让更多人看到周榜是真发奖。";
 const rules = () => ({ top: WK_TOP, burnDays: WK_BURN_DAYS, gas: WK_GAS, from: WK_FROM, sayMin: WK_SAY_MIN, sayAll: WK_SAY_ALL, burnMin: WK_BURN_MIN });
 const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY)); // 工单后台看凭证、点「通过」用工单口令（和预言家一样）
-const pub = (x) => ({ id: x.id, cyc: x.cyc, a: x.a, name: x.name, fee: x.fee, amt: x.amt, ail: x.ail || 0, st: wkState(x), tx: x.tx || "", due: payDue(x), burn: needBurn(x), say: wkNeedSay(x) ? { has: wkSayHas(x), ok: !!x.ok, shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), ai: x.ai ? { ok: !!x.ai.ok, n: x.ai.n || 0, why: x.ai.why || "" } : null, tries: x.tries || 0, rv: !!x.aiRv } : null }); // say：拉3人进群凭证状态与AI核验结果
+const pub = (x) => ({ id: x.id, cyc: x.cyc, a: x.a, name: x.name, fee: x.fee, amt: x.amt, ail: x.ail || 0, st: wkState(x), tx: x.tx || "", due: payDue(x), burn: needBurn(x), say: wkNeedSay(x) ? { has: wkSayHas(x), ok: !!x.ok, shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), ai: x.ai ? { ok: !!x.ai.ok, n: x.ai.n || 0, why: x.ai.why || "" } : null, tries: x.tries || 0, rv: !!x.aiRv } : null }); // say：邀3人进群凭证状态与AI核验结果
 
 function demo(now) { // 预览站用的示例数据
   const cyc = weekStart(bjDay(now)), names = ["示例甲", "示例乙", "示例丙", "示例丁", "示例戊", "示例己", "示例庚", "示例辛", "示例壬", "示例癸"];
@@ -67,7 +67,7 @@ export async function onRequestGet(ctx) {
       if (x.cyc !== "2026-11-16" || x.tx || x.forfeit || x.n2 || Number(x.amt || 0) > WK_SAY_MIN || x.ok || wkSayHas(x)) continue; /* 超过 100 的早就知道要上传 */
       x.n2 = now; touched = true;
       const due = new Date(payDue(x) + 8 * 3600e3).toISOString(), dueCn = "北京时间 " + Number(due.slice(5, 7)) + " 月 " + Number(due.slice(8, 10)) + " 日 " + due.slice(11, 16);
-      const how = "邀请 3 位好友加入 DeBox「Ailgns OTC2群」，把群内 3 人入群记录截图（1～5 张）传到周榜页「发放记录」里自己那一行（未拉满 3 人进二群不发奖）";
+      const how = "邀请 3 位好友加入 DeBox「Ailgns OTC2群」，把群内 3 人入群记录截图（1～5 张）传到周榜页「发放记录」里自己那一行（未邀请满 3 人进二群不发奖）";
       try { await pushInbox(kv, x.a, "sys", "🏆 OTC 手续费周榜 · 领奖规则调整\n你上周分到 " + x.amt + " DAI，还没领。" + (needBurn(x)
         ? "现在领奖多了一步：除了销毁 1 枚创世名，还要" + how + "。名字烧了、截图也传了，机器人就自动发。\n截止时间不变：" + dueCn + " 前没销毁创世名算放弃。"
         : "现在分到 " + WK_BURN_MIN + " DAI 及以下的不用销毁创世名了，改成：" + how + "，传上来机器人就自动发。\n截止时间不变：" + dueCn + " 前没上传算放弃。") + "\n⚠️ 领奖全程在网页上自助，官方不会私聊你，不会索要助记词、私钥。", "#/weekly"); } catch (e) { /* 通知失败不影响发奖 */ }

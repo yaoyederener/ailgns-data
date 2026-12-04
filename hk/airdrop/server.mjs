@@ -729,7 +729,7 @@ export function createAirdropServer(opts = {}) {
           }
         }
 
-        if (!images.length) return sendJson(res, 400, { error: "请上传截图（须包含 DeBox 个人主页 EVM 标识与加入时间 + 拉 3 人进 Ailgns OTC2群入群记录截图，1~4 张）。" });
+        if (!images.length) return sendJson(res, 400, { error: "请上传截图（须包含 DeBox 个人主页 EVM 标识与加入时间 + 邀请 3 人进 Ailgns OTC2群入群记录截图，1~4 张）。" });
         const parsedImgs = [];
         for (const img of images) {
           const parsed = parseDataUrl(img);
@@ -959,7 +959,7 @@ export function createAirdropServer(opts = {}) {
               const canFallbackManual = !hardFail && prevAiFails >= 2 && prevManualRejects === 0;
               if (!canFallbackManual) {
                 claim.status = "rejected";
-                claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传清晰包含「拉 3 人进 Ailgns OTC2群入群记录」及「DeBox 个人主页 EVM 标识和加入时间」的截图（1~4 张）");
+                claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传清晰包含「邀请 3 人进 Ailgns OTC2群入群记录」及「DeBox 个人主页 EVM 标识和加入时间」的截图（1~4 张）");
                 claim.reviewedAt = Date.now();
                 saveDb();
                 return sendJson(res, 200, {

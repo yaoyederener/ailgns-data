@@ -43,7 +43,7 @@ const AI_ASK = (n, minAgeDays, todayStr) => {
     : `3. ageOk：固定为 true。\n4. joinDate：如果看到加入时间就抄出来，没看到填空字符串 ""。\n`;
 
   return (
-    `请综合审核这 ${n} 张截图（通常为 1 张 DeBox 个人主页截图 + 1~3 张群内拉 3 人进二群的入群记录截图）：\n` +
+    `请综合审核这 ${n} 张截图（通常为 1 张 DeBox 个人主页截图 + 1~3 张群内邀请 3 人进二群的入群记录截图）：\n` +
     `1. inGroup（布尔）：截图中能清晰看到 DeBox 群聊界面或群邀请/入群记录界面，且能看出是 AiLGNS / Ailgns OTC2群 / OTC2群 / AiLGNS交流群相关的群聊或入群记录。只有单独海报原图、二维码原图、私聊框、未点确认的选人界面、我们网站首页截图或无关群聊，inGroup 必须为 false。\n` +
     `2. inviteCount（整数 0~10）：综合所有截图去重统计，清晰可见的【被邀请加入群聊的不同好友人数】。\n` +
     `   - 认可群聊系统提示如「XXX 邀请 A 加入群聊」「XXX 邀请 A、B、C 加入群聊」「A 通过 XXX 分享的二维码/链接加入群聊」「invited ... to join the group」等明确显示新成员进群的记录；\n` +
@@ -168,7 +168,7 @@ export async function onRequestPost({ request, env }) {
     } else if (!inGroup) {
       why = "未看到 DeBox「Ailgns OTC2群」群内入群记录截图（请勿只传海报原图），请邀请 3 人进二群后截群内入群提示上传";
     } else if (inviteCount < INVITE_MIN) {
-      why = `当前截图只看到 ${inviteCount} 位好友入群记录（须满 ${INVITE_MIN} 人），还差 ${INVITE_MIN - inviteCount} 人，请再拉人进 Ailgns OTC2群并补齐截图重试`;
+      why = `当前截图只看到 ${inviteCount} 位好友入群记录（须满 ${INVITE_MIN} 人），还差 ${INVITE_MIN - inviteCount} 人，请再邀请好友进 Ailgns OTC2群并补齐截图重试`;
     } else if (!evmOk) {
       why = "未清晰看到 DeBox 个人主页的「EVM 0x...」账号标识（请勿裁掉或涂抹），请补传 1 张完整个人主页截图后重试";
     } else if (!ageOk) {
@@ -176,7 +176,7 @@ export async function onRequestPost({ request, env }) {
         ? `识别到加入时间为「${joinDate}」，活动仅限注册满 ${minAgeDays} 天以上老号参与（新号不发）`
         : `未看到 DeBox 注册时间，请补传 1 张个人主页截图（需露出「EVM 0x...」与「202X年X月加入」字样）`;
     } else {
-      why = "未满足拉 3 人进二群、老号或个人主页 EVM 标识要求，请核对截图后重试";
+      why = "未满足邀请 3 人进二群、老号或个人主页 EVM 标识要求，请核对截图后重试";
     }
     return Response.json({
       ok: true,

@@ -172,7 +172,7 @@ export async function onRequestGet(ctx) {
       if (tm) { tm.okblk = Date.now() - tm0; out.me.ms = tm; }
       { // 🔥 我有没有等着销毁创世名才能领的奖（给预言家页 / 销毁页提示用）；中奖后已停赛，所以放在 el.ok 外面
         const mineAll = ((await kv.get("or:pay", "json")) || []).filter((x) => x.a === a), wait = mineAll.filter((x) => payState(x) === "wait");
-        const sayDue = mineAll.filter((x) => needSay(x) && ["wait", "say", "bad", "review", "ready"].includes(payState(x))); // 📣 我还没到手的奖：要设主域名 + 拉 3 人进 DeBox 二群并交截图的
+        const sayDue = mineAll.filter((x) => needSay(x) && ["wait", "say", "bad", "review", "ready"].includes(payState(x))); // 📣 我还没到手的奖：要设主域名 + 邀请 3 人进 DeBox 二群并交截图的
         if (sayDue.length) {
           let pri = out.me.name || "";
           if (!pri) { try { const p = await claimPrimaryOf(a); pri = p.ok ? p.name : p.ok === false ? "" : null; } catch (e) { pri = null; } }

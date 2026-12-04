@@ -2,8 +2,8 @@
 // 这页做「讲规则 + 铸造实况 + 销毁按钮（选创世名 → 转黑洞）+ 引导去注册 / 去市场买」；数据走 /api/name-genesis（有缓存，秒开）
 (function () {
   "use strict";
-  // 烧完当场写明：这只是第一步，奖还没到手，还差第二步「拉 3 人进 DeBox 二群」
-  var GS_NEXT = '<div class="gs-stp"><b>⚠️ 奖还没到手：这只是第一步</b><ol><li class="done">第一步：销毁名字 ✅ 已完成</li><li class="now">第二步：必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」（可保存领奖页带二群二维码的海报拉人），并把群内 3 人入群记录截图（1～5 张）上传到领奖页 👉 现在做这一步</li><li>第三步：AI 看图核验通过后，机器人自动发奖（存疑或 3 次未过自动转人工复核）</li></ol><a class="nm-go" href="#/oracle">👉 去预言家页完成第二步：拉 3 人传截图</a></div>';
+  // 烧完当场写明：这只是第一步，奖还没到手，还差第二步「邀请 3 人进 DeBox 二群」
+  var GS_NEXT = '<div class="gs-stp"><b>⚠️ 奖还没到手：这只是第一步</b><ol><li class="done">第一步：销毁名字 ✅ 已完成</li><li class="now">第二步：必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」（可保存领奖页带二群二维码的海报邀请好友），并把群内 3 人入群记录截图（1～5 张）上传到领奖页 👉 现在做这一步</li><li>第三步：AI 看图核验通过后，机器人自动发奖（存疑或 3 次未过自动转人工复核）</li></ol><a class="nm-go" href="#/oracle">👉 去预言家页完成第二步：邀请 3 人传截图</a></div>';
   try {
     var A = window.AIL; if (!A || !A.pages) return;
     var GENESIS = 10000;

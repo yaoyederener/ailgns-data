@@ -90,7 +90,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         return '<li><span class="ad-pr-n">' + (i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1) + " " + esc(REF_N[k] || k) + '</span><span class="ad-pr-b"><i style="width:' + Math.max(4, Math.round(p[k] / top * 100)) + '%"></i></span><b>' + p[k] + " 人</b></li>"; }).join("") + "</ol>"
         : '<p class="muted">还没有带渠道参数的访客</p>') + "</div>";
     };
-    return '<h3 class="ad-h">📣 每天哪个推广渠道拉人最多</h3><div class="ad-pr">' + col(rows[0], "今天") + col(rows[1], "昨天") + '</div><p class="muted">发 YouTube / X / TikTok / DeBox 时挂 <code>https://ailgns.dev/?from=yt_zh</code>（或 <code>x_zh</code> / <code>tt_zh</code> / <code>debox</code> / <code>yt_ko</code> / <code>yt_en</code>），进站即自动统计并隐藏网址后缀。</p>';
+    return '<h3 class="ad-h">📣 每天哪个推广渠道邀请最多</h3><div class="ad-pr">' + col(rows[0], "今天") + col(rows[1], "昨天") + '</div><p class="muted">发 YouTube / X / TikTok / DeBox 时挂 <code>https://ailgns.dev/?from=yt_zh</code>（或 <code>x_zh</code> / <code>tt_zh</code> / <code>debox</code> / <code>yt_ko</code> / <code>yt_en</code>），进站即自动统计并隐藏网址后缀。</p>';
   }
   function render(rid, j) {
     var d0 = j.rows[0] || {}, d1 = j.rows[1] || {}, d2 = j.rows[2] || {}, w7 = j.rows.slice(0, 7); // d2 = 前天（站长 2026-11-09：两天太少，看三天）

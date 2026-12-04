@@ -1050,18 +1050,18 @@
           var gb = tp.querySelector(".fb-says-go"); if (gb) gb.onclick = function () { try { window.scrollTo(0, Math.max(0, sb.getBoundingClientRect().top + window.pageYOffset - 70)); } catch (e) { sb.scrollIntoView(); } }; // 直接跳过去：平滑滚动在有的环境里不动
         }
         if (!L.length) { sb.innerHTML = ""; return; }
-        sb.innerHTML = '<div class="fb-say"><b>🏆 中奖待认证 · 预言家 / 周榜 / 创世分红（' + L.length + ' 笔）</b><small>硬条件：中奖钱包必须已设置主域名 + 拉满 3 人进 DeBox「Ailgns OTC2群」并上传群内入群截图 → AI 自动核验通过直接发奖，存疑或 3 次不过自动转这里人工复核（核对确有 3 人入群再点「通过」；AI 自动通过的抽查有误可点「撤回通过」；未设主域名的钱包系统会自动暂停发奖）。</small>' + L.map(function (x, i) {
+        sb.innerHTML = '<div class="fb-say"><b>🏆 中奖待认证 · 预言家 / 周榜 / 创世分红（' + L.length + ' 笔）</b><small>硬条件：中奖钱包必须已设置主域名 + 邀请满 3 人进 DeBox「Ailgns OTC2群」并上传群内入群截图 → AI 自动核验通过直接发奖，存疑或 3 次不过自动转这里人工复核（核对确有 3 人入群再点「通过」；AI 自动通过的抽查有误可点「撤回通过」；未设主域名的钱包系统会自动暂停发奖）。</small>' + L.map(function (x, i) {
           var burnOk = x.bn >= x.need, aiTail = x.why ? "（AI" + (x.aiN ? " 识别 " + x.aiN + " 人" : "") + "：" + esc(x.why) + "）" : "";
           var stT = x.src === "bonus" ? (x.ok ? "✅ 已通过" + aiTail + "，机器人马上发" : x.st === "ai" ? "🤖 AI 审核中，可直接人工看" : "🔎 AI 未通过/转人工" + aiTail)
             : x.ok ? (burnOk ? "✅ 已通过" + aiTail + "，机器人马上发" : "✅ 已通过" + aiTail + "，等他烧够名字（" + x.bn + "/" + x.need + "）")
             : x.st === "bad" ? "❌ AI 未通过（第 " + (x.tries || 1) + "/3 次）" + aiTail
             : x.has ? (burnOk ? "🔎 等你人工复核" + aiTail : "🔎 凭证已交待复核" + aiTail + "，名字还没烧够（" + x.bn + "/" + x.need + "）")
-            : burnOk ? "👥 名字烧够了，等他拉 3 人进二群上传截图" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和拉 3 人进二群";
+            : burnOk ? "👥 名字烧够了，等他邀请 3 人进二群上传截图" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和邀请 3 人进二群";
           return '<div class="fb-say-r"><span><b>' + esc(x.name) + "</b> · " + esc(x.day) + " · " + (KN[x.kind] || esc(x.kind)) + " · <b>" + Number(x.amt).toLocaleString("en-US") + " DAI</b></span><span>" + stT + "</span>" +
             (x.shots || x.video ? '<span class="fb-say-pv">' + (x.shots ? Array.apply(null, Array(x.shots)).map(function (_, n) { return '<button type="button" class="ghost" data-pv="' + i + '" data-n="' + n + '">🖼 看截图 ' + (n + 1) + "</button>"; }).join("") : "") + (x.video ? '<button type="button" class="ghost" data-pv="' + i + '" data-v="1">▶ 看视频</button>' : "") + "</span>" : "") +
             (x.say ? '<a href="' + esc(x.say) + '" target="_blank" rel="noopener">👉 打开他的 DeBox 宣告帖 ↗</a>' : "") +
             (!burnOk && x.src !== "week" ? '<button type="button" class="ghost" data-fix="' + i + '">🩹 他用别的钱包烧的？补认销毁</button>' : "") +
-            (x.ok ? '<button type="button" class="ghost" data-i="' + i + '" data-ok="0">撤回通过</button>' : x.has ? '<button type="button" class="nm-go" data-i="' + i + '" data-ok="1">✅ 通过，发奖</button>' : burnOk ? '<small>他还没在网站上传 3 人入群截图。如果你已在二群亲眼核实他拉满 3 人，也可以直接通过：</small><button type="button" class="ghost" data-i="' + i + '" data-ok="1">🖐 已核实拉满 3 人，手动通过</button>' : "") + "</div>";
+            (x.ok ? '<button type="button" class="ghost" data-i="' + i + '" data-ok="0">撤回通过</button>' : x.has ? '<button type="button" class="nm-go" data-i="' + i + '" data-ok="1">✅ 通过，发奖</button>' : burnOk ? '<small>他还没在网站上传 3 人入群截图。如果你已在二群亲眼核实他邀请满 3 人，也可以直接通过：</small><button type="button" class="ghost" data-i="' + i + '" data-ok="1">🖐 已核实邀请满 3 人，手动通过</button>' : "") + "</div>";
         }).join("") + "</div>";
         // 🖼 / ▶ 看凭证：口令走请求正文，拿回来的图 / 视频放进一个盖在页面上的浮层里（后台每 20 秒刷新，浮层不受影响）
         sb.querySelectorAll("button[data-pv]").forEach(function (bt) {
@@ -1100,7 +1100,7 @@
         sb.querySelectorAll("button[data-i]").forEach(function (bt) {
           bt.onclick = function () {
             var x = L[Number(bt.getAttribute("data-i"))], ok = bt.getAttribute("data-ok") === "1";
-            if (ok && !confirm((x.has ? "确认已核实截图拉满 3 人进 DeBox 二群并通过？" : "他还没在网站上传 3 人入群截图。\n确认你已在二群亲眼核实他拉满 3 人进群？") + "\n" + x.name + " · " + x.amt + " DAI\n通过后机器人会自动把奖金发给他，发出去收不回。")) return;
+            if (ok && !confirm((x.has ? "确认已核实截图邀请满 3 人进 DeBox 二群并通过？" : "他还没在网站上传 3 人入群截图。\n确认你已在二群亲眼核实他邀请满 3 人进群？") + "\n" + x.name + " · " + x.amt + " DAI\n通过后机器人会自动把奖金发给他，发出去收不回。")) return;
             bt.disabled = true;
             (x.src === "week" ? postTo("/api/weekly", { action: "approve", id: x.id, ok: ok }) : x.src === "bonus" ? postTo("/api/bonus", { action: "approve", id: x.id, ok: ok }) : post({ action: "approve", id: x.id, ok: ok })).then(function (r) { if (r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
           };
