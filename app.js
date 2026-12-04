@@ -1167,12 +1167,26 @@
       return l;
     }).catch(function () { return []; }); // 读不到海报：不显示这一块，领奖步骤照旧
   }
+  // 📱 是不是手机 / 平板：安卓 App 内置浏览器（DeBox、钱包）不接网页下载，存图要给别的办法。新 iPad 的浏览器自称 Macintosh，靠触摸点数认
+  function isPhone() { var ua = navigator.userAgent || ""; return /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); }
+  // 🔍 全屏看一张图：铺满屏幕，客户直接截屏；点一下回来（提示 2.5 秒后淡出，截出来是干净的图）。host 不给就挂在 body 上；换页自动收起
+  //   领奖海报弹窗、空投页的「保存选中海报 / 保存高清原图」都用这一份
+  function posterFull(src, alt, host) {
+    var f = document.createElement("div"); f.className = "pst-fs";
+    f.innerHTML = '<img src="' + esc(src) + '" alt="' + esc(alt || "宣传海报") + '"><p>现在截屏保存 · 点一下返回</p>';
+    var off = function () { f.remove(); window.removeEventListener("hashchange", off); };
+    f.onclick = off;
+    window.addEventListener("hashchange", off);
+    (host || document.body).appendChild(f);
+    setTimeout(function () { var p = f.querySelector("p"); if (p) p.classList.add("pst-fsgo"); }, 2500);
+    return f;
+  }
   function posterView(x) { // 点开大图：手机长按保存；电脑点「下载」；手机浏览器支持系统分享的，多一个「分享」直接交给 DeBox
     var src = "/api/posters?img=" + encodeURIComponent(x.id), ext = /png/.test(x.type || "") ? "png" : /webp/.test(x.type || "") ? "webp" : "jpg";
     var name = "AiLGNS-OTC-" + String(x.title || "海报").replace(/[\\/:*?"<>|\s]+/g, "-") + "." + ext;
     // 站长 2026-12-03：安卓 App 里的内置浏览器（DeBox、钱包）点「下载海报」没反应——那些 App 不接网页的下载。
     //   手机上点了下载，就在下面亮出别的办法（长按保存 / 全屏后截屏）；不拦下载本身，真浏览器照样能下。手机多一个「🔍 全屏」，方便截一张干净的海报
-    var ua = navigator.userAgent || "", phone = /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var phone = isPhone();
     var m = document.createElement("div"); m.className = "pst-ov";
     m.innerHTML = '<div class="pst-ovb"><img src="' + src + '" alt="' + esc(x.title || "宣传海报") + '"><p>📱 手机：<b>长按图片</b> → 存到相册<span data-shtip hidden>（或点「分享」直接发到 DeBox）</span><br>💻 电脑：点「下载海报」</p>' +
       '<p class="pst-dlh" data-dlh hidden>点了没开始下载？有的 App 里不能直接下载，换个办法：<b>长按海报 → 保存图片</b>；长按也没反应，就点「🔍 全屏」再<b>截屏</b>，截屏一样能发。</p>' +
@@ -1182,13 +1196,7 @@
     m.querySelector("[data-x]").onclick = bye;
     try {
       if (phone) m.querySelector("[data-dl]").onclick = function () { var h = m.querySelector("[data-dlh]"); h.hidden = false; try { h.scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } };
-      m.querySelector("[data-fs]").onclick = function () { // 全屏：海报铺满屏幕，客户直接截屏；点一下回来（提示 2.5 秒后淡出，截出来是干净的海报）
-        var f = document.createElement("div"); f.className = "pst-fs";
-        f.innerHTML = '<img src="' + src + '" alt="' + esc(x.title || "宣传海报") + '"><p>现在截屏保存 · 点一下返回</p>';
-        f.onclick = function () { f.remove(); };
-        m.appendChild(f);
-        setTimeout(function () { var p = f.querySelector("p"); if (p) p.classList.add("pst-fsgo"); }, 2500);
-      };
+      m.querySelector("[data-fs]").onclick = function () { posterFull(src, x.title, m); };
     } catch (e) { /* 出错也不影响：长按照样能存 */ }
     window.addEventListener("hashchange", bye);
     document.body.appendChild(m);
@@ -1202,7 +1210,7 @@
       }).catch(function () {});
     } catch (e) { /* 不支持分享：长按 / 下载照样能存 */ }
   }
-  window.AIL = { useBundle: function (k) { return loadBundle(k); }, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
+  window.AIL = { useBundle: function (k) { return loadBundle(k); }, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, posterFull: posterFull, isPhone: isPhone, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
     // 站长自己的钱包：本站不显示它们的域名、创世编号，域名搜到也不显示指向哪个地址（链上匿名）
     hidden: { "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6": 1, "0x89dd06754bb239b6c4c92bc47c8fa72889084e27": 1 },
     // 站长和四哥注册的前 4 个创世域名：不进「最近被抢注」、不显示编号和持有人（站长要求）

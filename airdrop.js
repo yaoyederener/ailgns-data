@@ -172,6 +172,8 @@
     });
   }
 
+  // 手机上点了保存 / 下载之后亮出来的办法：和 app.js posterView 里那句一字不差（共用同一条英 / 韩 / 印译文），改的时候两边一起改
+  var DL_HELP = "点了没开始下载？有的 App 里不能直接下载，换个办法：<b>长按海报 → 保存图片</b>；长按也没反应，就点「🔍 全屏」再<b>截屏</b>，截屏一样能发。";
   function showLightbox(src, title, dlName) {
     var old = document.getElementById("adp-lb");
     if (old) old.remove();
@@ -181,12 +183,23 @@
     d.setAttribute("role", "dialog");
     d.setAttribute("aria-modal", "true");
     d.setAttribute("aria-label", title || "预览大图");
+    // 2026-12-04：安卓 App 内置浏览器（DeBox、钱包）不接网页下载，「保存高清原图」点了没反应。手机上点了就亮出长按保存 / 全屏截屏（和领奖海报弹窗 app.js posterView 同一个办法、同一句话），不拦下载本身。
+    //   只有海报（带 dlName）才有；客户自己传的截图、后台看截图不出这两样。主包还是旧的（没有 A.posterFull）就保持原样
+    var help = !!(dlName && A.isPhone && A.posterFull && A.isPhone());
     d.innerHTML = '<div class="adp-lb-in">' +
       '<div class="adp-lb-top"><b>' + esc(title || "预览大图") + '</b><button type="button" class="adp-lb-x" id="adp-lb-x" aria-label="关闭">' + IC.x + '</button></div>' +
       '<div class="adp-lb-stage"><img src="' + esc(src) + '" alt="' + esc(title || "") + '"></div>' +
+      (help ? '<p class="adp-dlh" data-dlh hidden>' + DL_HELP + '</p>' : "") +
       '<div class="adp-lb-act">' +
       (dlName ? '<a class="adp-btn-pri adp-lb-dl" href="' + esc(src) + '" download="' + esc(dlName) + '">' + IC.dl + '<span>保存高清原图</span></a>' : "") +
+      (help ? '<button type="button" class="adp-btn-sec adp-lb-fs" data-fs>🔍 全屏</button>' : "") +
       '<span class="adp-lb-tip">手机端也可长按图片直接存到相册</span></div></div>';
+    if (help) {
+      try {
+        d.querySelector(".adp-lb-dl").onclick = function () { var h = d.querySelector("[data-dlh]"); h.hidden = false; try { h.scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } };
+        d.querySelector("[data-fs]").onclick = function () { A.posterFull(src, title, d); };
+      } catch (e) { /* 出错也不影响：长按照样能存 */ }
+    }
     function closeLb() {
       document.removeEventListener("keydown", onKey);
       d.remove();
@@ -353,6 +366,8 @@
             '<button type="button" class="adp-btn-brand" id="adp-copy-btn">' + IC.copy + '<span>一键复制宣传文案</span></button>' +
             '<a class="adp-btn-sec" id="adp-dl-cur" href="' + esc(posterUrl(posterIdx)) + '" download="ailgns_' + esc(POSTERS[posterIdx].file) + '">' + IC.dl + '<span>保存选中海报</span></a>' +
           '</div>' +
+          /* 手机上点了「保存选中海报」才出现：长按保存 / 全屏截屏（安卓 App 内置浏览器点保存没反应） */
+          '<div class="adp-dlh-box" id="adp-dl-help" hidden><p class="adp-dlh">' + DL_HELP + '</p><button type="button" class="adp-btn-sec adp-dlh-fs" id="adp-fs-cur">🔍 全屏</button></div>' +
 
           /* 手机端顺滑引导到第 2 步 */
           '<button type="button" class="adp-mob-next" id="adp-mob-to-claim"><span>发完动态了？去第 2 步传图秒领 <b data-rew>5 LGNS</b></span>' + IC.ext + '</button>' +
@@ -806,7 +821,13 @@
     var curThumb = el("adp-cur-thumb"), curZoom = el("adp-zoom-cur"), dlCur = el("adp-dl-cur");
     if (curThumb) curThumb.onclick = openCurrentPoster;
     if (curZoom) curZoom.onclick = openCurrentPoster;
-    if (dlCur) dlCur.onclick = function () { step1Done = true; paintProgress(); };
+    if (dlCur) dlCur.onclick = function () {
+      step1Done = true; paintProgress();
+      // 手机上：亮出「长按保存 / 全屏截屏」。不拦下载本身，真浏览器照样能下
+      try { var hb = el("adp-dl-help"); if (hb && A.isPhone && A.posterFull && A.isPhone()) { hb.hidden = false; hb.scrollIntoView({ block: "nearest" }); } } catch (e) { /* 出错也不影响：长按照样能存 */ }
+    };
+    var fsCur = el("adp-fs-cur");
+    if (fsCur) fsCur.onclick = function () { try { var p = POSTERS[posterIdx] || POSTERS[0]; A.posterFull(posterUrl(posterIdx), p.name); } catch (e) { /* 忽略 */ } };
 
     // 文案切换 + 复制
     var tabs = el("adp-cptabs"), ta = el("adp-cptxt");

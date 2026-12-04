@@ -8179,6 +8179,11 @@ label.ghost.up-lb {
 .adp-lb-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .adp-lb-dl { min-height: 42px; padding: 0 16px; font-size: 14px; }
 .adp-lb-tip { font-size: 12px; color: #756e9c; }
+/* 空投页：手机上点了保存，亮出「长按保存 / 全屏截屏」（安卓 App 内置浏览器不接网页下载；2026-12-04） */
+.adp-dlh { margin: 0; padding: 9px 12px; border-radius: 12px; background: #f6f2ff; color: #463a76; font-size: 13px; line-height: 1.6; text-align: left; }
+.adp-dlh-box { margin-top: 10px; display: grid; gap: 8px; justify-items: start; }
+.adp-dlh-box[hidden] { display: none; }
+.adp-dlh-fs, .adp-lb-fs { min-height: 42px; padding: 0 16px; font-size: 14px; }
 
 /* 精确指针设备专属悬停微交互（杜绝手机粘滞 hover） */
 @media (hover: hover) and (pointer: fine) {
