@@ -926,7 +926,7 @@
       // 直接复用跨链桥的样式类 u2d-*，两页长得一样。换币的逻辑一行没动，只是换了外壳
       '<div class="u2d-box"><div class="u2d-bh"><span>你付出</span><span>余额 <b id="swp-bal">—</b><button type="button" class="u2d-max" id="swp-max">全部</button></span></div>' +
       '<div class="u2d-bm"><input id="swp-amt" class="u2d-num" inputmode="decimal" placeholder="0" autocomplete="off"><div class="u2d-tok" id="swp-t1"></div></div></div>' +
-      '<div class="u2d-mid"><button type="button" class="u2d-flip" id="swp-flip" aria-label="付出和到账对调" title="点一下，付出和到账对调">⇅</button></div>' +
+      '<div class="u2d-mid"><button type="button" class="u2d-flip" id="swp-flip" aria-label="付出和到账对调" title="点一下，付出和到账对调"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v12m0 0-3-3m3 3 3-3M13 16V4m0 0-3 3m3-3 3 3"/></svg></button></div>' +
       '<div class="u2d-box end"><div class="u2d-bh"><span>你到账</span><span>余额 <b id="swp-bal2">—</b></span></div>' +
       '<div class="u2d-bm"><output id="swp-get" class="u2d-num zero">0</output><div class="u2d-tok" id="swp-t2"></div></div></div>' +
       '<div class="sw-out" id="swp-out"></div>' +

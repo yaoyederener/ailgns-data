@@ -142,22 +142,40 @@
   }
 
   // ---------- 画面 ----------
-  function tokIn(o, anubis) { return '<span class="u2d-cw"><i class="u2d-coin ' + (o.sym === "USDT" ? "usdt" : "dai") + '"><img src="/icons/tokens/' + (o.sym === "USDT" ? "usdt" : "dai") + '.png?v=1" alt="" width="30" height="30">' + (o.sym === "USDT" ? "₮" : "◈") + "</i>" + (anubis ? '<em class="u2d-ch" title="Anubis 链"></em>' : "") + "</span><span><b>" + o.sym + "</b><small>" + (anubis ? "Anubis" : o.chain) + " 链</small></span>"; }
-  function tokBtn(side) { var o = side === "src" ? SRC[src] : DST[dst]; return '<button type="button" class="u2d-tok u2d-tb" data-side="' + side + '" aria-label="换一个币">' + tokIn(o, side === "src") + '<i class="u2d-car"></i></button>'; }
+  var SVG_POL = '<svg class="u2d-csvg" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#8247e5"/><path d="M15.8 9.2c-.3-.2-.7-.2-1 0l-2.3 1.3-1.6.9-2.3 1.3c-.3.2-.7.2-1 0l-1.8-1c-.3-.2-.5-.5-.5-.9V8.8c0-.4.2-.7.5-.9l1.8-1c.3-.2.7-.2 1 0l1.8 1c.3.2.5.5.5.9v1.3l1.6-.9V7.9c0-.4-.2-.7-.5-.9l-3.3-1.9c-.3-.2-.7-.2-1 0L4.3 7c-.3.2-.5.5-.5.9v3.8c0 .4.2.7.5.9l3.3 1.9c.3.2.7.2 1 0l2.3-1.3 1.6-.9 2.3-1.3c.3-.2.7-.2 1 0l1.8 1c.3.2.5.5.5.9v2c0 .4-.2.7-.5.9l-1.8 1c-.3.2-.7.2-1 0l-1.8-1c-.3-.2-.5-.5-.5-.9v-1.3l-1.6.9v1.3c0 .4.2.7.5.9l3.3 1.9c.3.2.7.2 1 0l3.3-1.9c.3-.2.5-.5.5-.9v-3.8c0-.4-.2-.7-.5-.9l-3.4-1.9z" fill="#fff"/></svg>';
+  var SVG_BSC = '<svg class="u2d-csvg" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f0b90b"/><path d="M12 6.4l3.2 3.2-1.3 1.3-1.9-1.9-1.9 1.9-1.3-1.3L12 6.4zm0 11.2l-3.2-3.2 1.3-1.3 1.9 1.9 1.9-1.9 1.3 1.3-3.2 3.2zM6.4 12l1.3-1.3 1.3 1.3-1.3 1.3L6.4 12zm11.2 0l-1.3 1.3-1.3-1.3 1.3-1.3 1.3 1.3zM12 10.5l1.5 1.5-1.5 1.5-1.5-1.5 1.5-1.5z" fill="#fff"/></svg>';
+  function tokIn(o, anubis) { var ch = anubis ? '<em class="u2d-ch ch-an" title="Anubis 链"></em>' : '<em class="u2d-ch ch-net" title="' + o.chain + ' 链">' + (o.key === "bsc" ? SVG_BSC : SVG_POL) + "</em>"; return '<span class="u2d-cw"><i class="u2d-coin ' + (o.sym === "USDT" ? "usdt" : "dai") + '"><img src="/icons/tokens/' + (o.sym === "USDT" ? "usdt" : "dai") + '.png?v=1" alt="" width="34" height="34">' + (o.sym === "USDT" ? "₮" : "◈") + "</i>" + ch + "</span><span><b>" + o.sym + "</b><small>" + (anubis ? "Anubis" : o.chain) + " 链</small></span>"; }
+  function tokBtn(side) { var o = side === "src" ? SRC[src] : DST[dst]; return '<button type="button" class="u2d-tok u2d-tb" data-side="' + side + '" aria-expanded="' + (pick === side ? "true" : "false") + '" aria-label="换一个币">' + tokIn(o, side === "src") + '<i class="u2d-car"></i></button>'; }
   function pickList(side) {
     var all = side === "src" ? SRC : DST, cur = side === "src" ? src : dst;
     return '<div class="u2d-pk"><p>' + (side === "src" ? "你要付出哪个币" : "你要到账哪个币") + "</p>" + Object.keys(all).filter(function (k) { return k !== cur; }).map(function (k) { return '<button type="button" class="u2d-tok" data-side="' + side + '" data-k="' + k + '">' + tokIn(all[k], side === "src") + "</button>"; }).join("") + "</div>";
   }
+  function paintQbar() {
+    var el = g("gbx-qbar"); if (!el) return;
+    var s = SRC[src], sp = bal[src] || 0n; if (s.native) sp = sp > GAS_KEEP ? sp - GAS_KEEP : 0n;
+    sp = sp * 10000n / (10000n + FEE_BPS);
+    var items = sp > 0n
+      ? [{ lb: "25%", v: show(sp * 25n / 100n, s.d, s.d === 6 ? 2 : 4) }, { lb: "50%", v: show(sp * 50n / 100n, s.d, s.d === 6 ? 2 : 4) }, { lb: "75%", v: show(sp * 75n / 100n, s.d, s.d === 6 ? 2 : 4) }, { lb: "100%", v: show(sp, s.d, s.d === 6 ? 2 : 4) }]
+      : [{ lb: "50", v: "50" }, { lb: "100", v: "100" }, { lb: "500", v: "500" }, { lb: "1,000", v: "1000" }];
+    var cur = String(amtStr || "").trim();
+    el.innerHTML = items.map(function (it) { return '<button type="button" data-qv="' + it.v + '"' + (cur === it.v ? ' class="on"' : "") + (busy ? " disabled" : "") + ">" + it.lb + "</button>"; }).join("");
+    [].forEach.call(el.querySelectorAll("button"), function (bt) { bt.onclick = function () { if (busy) return; var a = g("gbx-a"); if (!a) return; amtStr = bt.getAttribute("data-qv"); a.value = amtStr; paint(); }; });
+  }
   function draw() {
     if (!host) return;
-    host.innerHTML = '<div class="gbx"><section class="u2d-card">' +
-      '<div class="u2d-box"><div class="u2d-bh"><span>你付出</span><span>余额 <b id="gbx-b1">—</b><button type="button" class="u2d-max" id="gbx-max">全部</button></span></div>' +
-      '<div class="u2d-bm"><input id="gbx-a" class="u2d-num" inputmode="decimal" autocomplete="off" placeholder="0">' + tokBtn("src") + "</div>" + (pick === "src" ? pickList("src") : "") + "</div>" +
-      '<div class="u2d-mid"><i>↓</i></div>' +
-      '<div class="u2d-box end"><div class="u2d-bh"><span>预计到手</span><span>约 20 秒到</span></div>' +
+    var trust = '<div class="u2d-trust">' +
+      '<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>约 20 秒到账</span>' +
+      '<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>合约链上体检</span>' +
+      '<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>自动追踪到账</span>' +
+      "</div>";
+    host.innerHTML = '<div class="gbx"><section class="u2d-card u2d-main">' +
+      '<div class="u2d-box"><div class="u2d-bh"><span class="u2d-tag from"><i></i>你付出</span><span class="u2d-balr">余额 <b id="gbx-b1">—</b><button type="button" class="u2d-max" id="gbx-max">全部</button></span></div>' +
+      '<div class="u2d-bm"><input id="gbx-a" class="u2d-num" inputmode="decimal" autocomplete="off" placeholder="0">' + tokBtn("src") + '</div><div class="u2d-qbar" id="gbx-qbar"></div>' + (pick === "src" ? pickList("src") : "") + "</div>" +
+      '<div class="u2d-mid"><i><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12m0 0-4.5-4.5M10 16l4.5-4.5"/></svg></i></div>' +
+      '<div class="u2d-box end"><div class="u2d-bh"><span class="u2d-tag to"><i></i>预计到手</span><span>约 20 秒到</span></div>' +
       '<div class="u2d-bm"><output id="gbx-out" class="u2d-num zero">0</output>' + tokBtn("dst") + "</div>" + (pick === "dst" ? pickList("dst") : "") + "</div>" +
       '<div class="u2d-dt" id="gbx-q" hidden></div>' +
-      '<button type="button" class="u2d-go" id="gbx-go"></button><p class="u2d-say" id="gbx-say"></p><div id="gbx-prog"></div>' +
+      '<button type="button" class="u2d-go" id="gbx-go"></button>' + trust + '<p class="u2d-say" id="gbx-say"></p><div id="gbx-prog"></div>' +
       "</section>" +
       '<p class="gbx-note"><b>这是第三方 GaleBridge 的服务，不是本站，也不是官方桥。</b>到手数量以实际到账为准，出了问题要找 GaleBridge。</p>' +
       "</div>";
@@ -178,6 +196,7 @@
     var c = calc(), st = check(c), out = g("gbx-out"), q = g("gbx-q"), go = g("gbx-go"), b1 = g("gbx-b1");
     if (!out || !q || !go) return;
     if (b1) b1.textContent = bal[src] == null ? "—" : show(bal[src], SRC[src].d, SRC[src].d === 6 ? 2 : 4);
+    paintQbar();
     var okNum = c && c.p && info && info.ok;
     out.textContent = okNum ? num2(c.outN) : "0"; out.className = "u2d-num" + (okNum ? "" : " zero");
     var html = "";
@@ -193,7 +212,7 @@
     go.textContent = busy ? "处理中…" : st.wait || st.retry || !info.ok ? st.short : !account ? "连接钱包" : (!c ? "输入数量" : st.ok ? "开始秒到跨链" : st.short);
     go.className = "u2d-go" + (!busy && account && (!c || !st.ok) ? " off" : "");
   }
-  function lock(on) { busy = on; if (host) [].forEach.call(host.querySelectorAll("#gbx-go, #gbx-max, .u2d-tb, .u2d-pk button"), function (b) { b.disabled = on; }); var a = g("gbx-a"); if (a) a.readOnly = on; paint(); }
+  function lock(on) { busy = on; if (host) [].forEach.call(host.querySelectorAll("#gbx-go, #gbx-max, #gbx-qbar button, .u2d-tb, .u2d-pk button"), function (b) { b.disabled = on; }); var a = g("gbx-a"); if (a) a.readOnly = on; paint(); }
 
   // ---------- 钱包和读链 ----------
   function rd(chain, to, data) { return W.rpcOn(chain, "eth_call", [{ to: to, data: data }, "latest"]).then(function (x) { return BigInt(x && x !== "0x" ? x : "0x0"); }); }
