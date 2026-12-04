@@ -1050,7 +1050,7 @@
           var gb = tp.querySelector(".fb-says-go"); if (gb) gb.onclick = function () { try { window.scrollTo(0, Math.max(0, sb.getBoundingClientRect().top + window.pageYOffset - 70)); } catch (e) { sb.scrollIntoView(); } }; // 直接跳过去：平滑滚动在有的环境里不动
         }
         if (!L.length) { sb.innerHTML = ""; return; }
-        sb.innerHTML = '<div class="fb-say"><b>🏆 中奖待认证 · 预言家 / 周榜 / 创世分红（' + L.length + ' 笔）</b><small>硬条件：必须拉满 3 人进 DeBox「Ailgns OTC2群」并上传群内入群截图 → AI 自动核验通过直接发奖，存疑或 3 次不过自动转这里人工复核（核对确有 3 人入群再点「通过」；AI 自动通过的抽查有误可点「撤回通过」）。</small>' + L.map(function (x, i) {
+        sb.innerHTML = '<div class="fb-say"><b>🏆 中奖待认证 · 预言家 / 周榜 / 创世分红（' + L.length + ' 笔）</b><small>硬条件：中奖钱包必须已设置主域名 + 拉满 3 人进 DeBox「Ailgns OTC2群」并上传群内入群截图 → AI 自动核验通过直接发奖，存疑或 3 次不过自动转这里人工复核（核对确有 3 人入群再点「通过」；AI 自动通过的抽查有误可点「撤回通过」；未设主域名的钱包系统会自动暂停发奖）。</small>' + L.map(function (x, i) {
           var burnOk = x.bn >= x.need, aiTail = x.why ? "（AI" + (x.aiN ? " 识别 " + x.aiN + " 人" : "") + "：" + esc(x.why) + "）" : "";
           var stT = x.src === "bonus" ? (x.ok ? "✅ 已通过" + aiTail + "，机器人马上发" : x.st === "ai" ? "🤖 AI 审核中，可直接人工看" : "🔎 AI 未通过/转人工" + aiTail)
             : x.ok ? (burnOk ? "✅ 已通过" + aiTail + "，机器人马上发" : "✅ 已通过" + aiTail + "，等他烧够名字（" + x.bn + "/" + x.need + "）")

@@ -83,8 +83,8 @@
     var bar = '<div class="or-prg">' + (x.burn === false ? "" : pi(++n, "销毁名字", burnt ? "ok" : "now", burnt ? "已完成" : "还没烧")) +
       pi(++n, "拉3人进二群", inRev ? "wait" : burnt ? "now" : "", inRev ? "人工复核中" : aiBad ? "未通过，请补图" : "待上传截图") +
       pi(++n, "AI 审核发奖", "", inRev ? "复核通过就发" : burnt || x.burn === false ? "通过即秒发" : "前两步做完") + "</div>";
-    var tail = aiBox +
-      '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖硬条件 · 必做</span><b>必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b><p>保存下方带 DeBox 二群二维码的海报发给好友，或直接复制进群链接拉人；拉满 3 人后截群内入群记录上传，AI 看图核验通过即自动发奖。</p></div>' +
+    var tail = (A.claimPriHtml ? A.claimPriHtml(("pri" in x) ? x.pri : null) : "") + aiBox +
+      '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖硬条件 · 必做</span><b>必须设置主域名 + 成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b><p>领奖钱包须保持已设置 .ailgns 主名字；保存下方带 DeBox 二群二维码的海报发给好友，拉满 3 人后截群内入群记录上传，AI 看图核验通过即自动发奖。</p></div>' +
       (A.inviteGroupHtml ? A.inviteGroupHtml() : '<a class="wkb-upg" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群 ↗</a>') +
       '<div class="pst-box" data-pst hidden></div><a class="wkb-upg" href="#/posters">🖼 查看全部带 DeBox 二群二维码的宣传海报 ›</a>' +
       '<div class="inv3-guide"><b>📷 怎么截图一次过 AI 审核？</b><ul>' +
@@ -292,7 +292,7 @@
       "<li><b>排什么</b><span>每周一到周日（北京时间），你在本站 OTC <b>吃单付的手续费</b>加起来，从高到低排。挂单被别人吃不付手续费，不算。</span></li>" +
       "<li><b>谁能分</b><span>前 " + d.rules.top + " 名。钱包要先设好 .ailgns 主名字才上榜，没设的跳过、名额顺延。</span></li>" +
       "<li><b>分多少</b><span>周一结算那一刻，奖金钱包里<b>有多少就分多少</b>，按前 " + d.rules.top + " 名各自手续费的占比分。钱是团队手动转进去的，<b>不承诺金额，也可能是 0</b>。</span></li>" +
-      "<li><b>怎么领（必拉 3 人进二群）</b><span>结算后 " + d.rules.burnDays + " 天内，<b>必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存本页带二群二维码的新海报发给好友引流，提醒好友进群前改名「志愿者+名字」），再把群内 3 人入群记录截图（1～5 张）传到本页「发放记录」里自己那一行。AI 看图核验通过后机器人自动发到你的钱包（存疑或 3 次未过自动转人工复核）。</span></li>" +
+      "<li><b>怎么领（必设主域名 + 必拉 3 人进二群）</b><span>结算后 " + d.rules.burnDays + " 天内，中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>并<b>成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存本页带二群二维码的新海报发给好友引流，提醒好友进群前改名「志愿者+名字」），再把群内 3 人入群记录截图（1～5 张）传到本页「发放记录」里自己那一行。AI 看图核验通过后机器人自动发到你的钱包（存疑或 3 次未过自动转人工复核）。</span></li>" +
       "<li><b>超过 " + (d.rules.burnMin || 50) + " DAI</b><span>分到超过 " + (d.rules.burnMin || 50) + " DAI 的，还要在结算后 " + d.rules.burnDays + " 天内先到「🔥 创世域名销毁」页销毁 1 枚创世名。" + (d.rules.burnMin || 50) + " DAI 及以下的不用销毁。</span></li>" +
       "<li><b>到账记得晒</b><span>奖金到账后，记得把到账截图发到 DeBox「Ailgns OTC2群」里晒一晒，让更多人看到周榜是真发奖。自愿的，不发也不影响领奖。</span></li>" +
       "<li><b>发什么</b><span>发 <b>AiLGNS</b>：机器人用你分到的这笔 DAI，在本站 OTC 按当时最便宜的卖价买成 AiLGNS 转给你，买到多少发多少。分到不足 1 DAI 的买不了币，不发，留到下周。</span></li>" +

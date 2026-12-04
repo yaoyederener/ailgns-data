@@ -5339,6 +5339,16 @@ html.lang-hi .adp-hero-acts button, html.lang-hi .adp-hero-acts a { font-size: 1
 
 /* 🎯 拉 3 人进 DeBox 二群领奖引导卡（全站预言家 / 周榜 / 创世分红 / 免费空投统一视觉） */
 .inv3-ban { margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #f6f1ff 0%, #fffaf0 100%); border: 1.5px solid #d6c5ff; text-align: left; }
+.inv3-pri { margin: 10px 0; padding: 11px 13px; border-radius: 13px; text-align: left; font-size: 13.5px; line-height: 1.55; }
+.inv3-pri.ok { background: #ecfdf5; border: 1.5px solid #86efac; color: #166534; }
+.inv3-pri.ok code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; padding: 1px 6px; border-radius: 6px; background: rgba(22, 101, 52, .1); }
+.inv3-pri.no { background: #fef2f2; border: 1.5px solid #fca5a5; color: #991b1b; }
+.inv3-pri.no b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+.inv3-pri.no p { margin: 0 0 9px; font-size: 13px; color: #7f1d1d; }
+.inv3-pri.tip { background: #f6f1ff; border: 1.5px solid #ddd0ff; color: #4c1d95; }
+.inv3-pri.tip a { color: #6d28d9; font-weight: 700; text-decoration: underline; }
+.inv3-pbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border-radius: 11px; background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff !important; font-size: 13.5px; font-weight: 700; text-decoration: none !important; box-shadow: 0 4px 12px rgba(109, 40, 217, .24); }
+.inv3-pbtn:active { transform: scale(.98); }
 .inv3-tag { display: inline-block; padding: 3px 10px; border-radius: 999px; background: linear-gradient(135deg, #6d28d9, #7c3aed); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .02em; margin-bottom: 6px; }
 .inv3-ban b { display: block; font-size: 15.5px; color: #2d1b69; line-height: 1.45; }
 .inv3-ban p { margin: 4px 0 0; font-size: 13.5px; color: #5b4984; line-height: 1.55; }
@@ -5372,7 +5382,7 @@ html.lang-hi .adp-hero-acts button, html.lang-hi .adp-hero-acts a { font-size: 1
 .inv3-go:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
 .inv3-up-add { background: #f5f0ff !important; color: #5b21b6 !important; border: 1.5px dashed #a78bfa !important; box-shadow: none !important; }
 .wkb-pays .inv3-guide li { display: block; padding: 0; border: 0; margin: 4px 0; }
-.wkb-pays .inv3-grp > b, .wkb-pays .inv3-ginfo > b, .wkb-pays .inv3-ban b, .wkb-pays .inv3-ai b { white-space: normal; overflow: visible; text-overflow: clip; }
+.wkb-pays .inv3-grp > b, .wkb-pays .inv3-ginfo > b, .wkb-pays .inv3-ban b, .wkb-pays .inv3-ai b, .wkb-pays .inv3-pri b { white-space: normal; overflow: visible; text-overflow: clip; }
 @media (max-width: 480px) {
   .inv3-grp { align-items: flex-start; gap: 10px; padding: 10px; }
   .inv3-qr { width: 78px; height: 78px; }

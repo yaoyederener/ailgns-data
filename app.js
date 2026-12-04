@@ -1205,6 +1205,15 @@
   // 👥 全站领奖共用：DeBox 官方二群二维码直展 + 一键拉人进群卡片（预言家 / 周榜 / 创世分红 / 免费空投统一调用）
   var INV_GROUP_URL = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
   var INV_SHARE_TXT = "邀请你加入 AiLGNS 官方 DeBox 二群「Ailgns OTC2群」！进群前请先把 DeBox 名字改成「志愿者+名字」再申请 👉 " + INV_GROUP_URL;
+  function claimPriHtml(pri) {
+    if (typeof pri === "string" && pri) {
+      return '<div class="inv3-pri ok">✅ <b>主域名已设：</b><code>' + esc(pri) + "</code>（符合领奖主域名硬条件）</div>";
+    }
+    if (pri === "") {
+      return '<div class="inv3-pri no"><b>⚠️ 领奖硬条件：中奖钱包尚未设置主域名</b><p>全站领奖必须先给中奖钱包设置 .ailgns 主名字，未设置前无法提交截图且不会发奖。</p><a class="inv3-pbtn" href="#/names">🌐 去「域名」页设为我的主名字（免费） →</a></div>';
+    }
+    return '<div class="inv3-pri tip">🌐 <b>领奖硬条件</b>：领奖钱包必须已设置 <b>.ailgns 主域名</b>（未设请先到 <a href="#/names">域名页</a> 免费设为主名字）。</div>';
+  }
   function inviteGroupHtml(compact) {
     return '<div class="inv3-grp">' +
       '<button type="button" class="inv3-qr" data-inv-qr aria-label="点击放大 DeBox 二群二维码"><img src="icons/otc-group2-qr.png?v=1" alt="Ailgns OTC2群二维码"></button>' +
@@ -1240,7 +1249,7 @@
       };
     });
   }
-  window.AIL = { useBundle: function (k) { return loadBundle(k); }, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, inviteGroupHtml: inviteGroupHtml, inviteGroupBind: inviteGroupBind, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
+  window.AIL = { useBundle: function (k) { return loadBundle(k); }, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, claimPriHtml: claimPriHtml, inviteGroupHtml: inviteGroupHtml, inviteGroupBind: inviteGroupBind, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
     // 站长自己的钱包：本站不显示它们的域名、创世编号，域名搜到也不显示指向哪个地址（链上匿名）
     hidden: { "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6": 1, "0x89dd06754bb239b6c4c92bc47c8fa72889084e27": 1 },
     // 站长和四哥注册的前 4 个创世域名：不进「最近被抢注」、不显示编号和持有人（站长要求）

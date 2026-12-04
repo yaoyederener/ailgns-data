@@ -146,9 +146,11 @@
         '<button type="button" class="inv3-go bn-upgo" data-r="' + w.r + '" disabled>🤖 提交截图并 AI 审核</button>' +
         '<div class="or-say-nf" data-r="' + w.r + '" hidden></div>' +
         '<p class="or-stp-tip">逐张选好入群记录截图后点紫色按钮提交（不用签名、不花钱）。</p>';
+      var pri = info && info.me && ("primary" in info.me) ? info.me.primary : null;
       return '<div class="or-say bn-cl"><b>🎉 你中了第 ' + w.r + " 轮创世分红：" + what + "（发 AiLGNS）</b>" +
-        "<small>" + (okd ? "领奖步骤都做完了，等机器人发放。" : "截止：北京时间 " + bj(w.due) + "（还剩 " + left(w.due) + "）。必须成功邀请 3 位好友进 DeBox 二群才可领奖，不用销毁创世域名。") + "</small>" +
-        (okd ? "" : '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖硬条件 · 必做</span><b>必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b><p>保存带二群二维码的新海报发给好友引流，或直接复制进群链接拉人；拉满 3 人后把群内入群记录截图上传，AI 核验通过即自动发奖。</p></div>') +
+        "<small>" + (okd ? "领奖步骤都做完了，等机器人发放。" : "截止：北京时间 " + bj(w.due) + "（还剩 " + left(w.due) + "）。必须设置主域名并成功邀请 3 位好友进 DeBox 二群才可领奖，不用销毁创世域名。") + "</small>" +
+        (A.claimPriHtml ? A.claimPriHtml(pri) : "") +
+        (okd ? "" : '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖硬条件 · 必做</span><b>必须设置主域名 + 成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b><p>先确保中奖钱包已在「域名」页设为主名字；保存带二群二维码的新海报发给好友引流，拉满 3 人后把群内入群记录截图上传，AI 核验通过即自动发奖。</p></div>') +
         stp(1, "拉 3 位好友进 DeBox「Ailgns OTC2群」", okd, !okd && w.st !== "ai" && w.st !== "rv",
           (A.inviteGroupHtml ? A.inviteGroupHtml() : '<a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群 ↗</a>') +
           '<div class="pst-box" data-pst hidden></div><a class="or-say-g" href="#/posters">🖼 查看全部带 DeBox 二群二维码的海报 ›</a>' +
@@ -417,7 +419,7 @@
       "<li><b>谁能领：有创世域名，并持有 1 枚 AiLGNS 或 1 万枚 LGNS</b><span>官方质押里的 LGNS、质押的 LP 也算。持仓够门槛就行，多了不加票。</span></li>" +
       "<li><b>怎么参加：每天签到，票数 = 创世域名枚数开平方</b><span>1 枚 1 票，4 枚 2 票，100 枚 10 票。不签到的那天没有票。</span></li>" +
       "<li><b>怎么抽：奖池满 " + n(GOAL) + " DAI 自动开奖，分 " + n(WIN) + " 份</b><span>① 按票抽 " + n(WIN_T) + " 份，一个钱包最多中 " + WIN_CAP + " 份。② 阳光普照 " + n(WIN_W) + " 份：签到过、按票没中的钱包机会一样。用封榜后才出的区块哈希抽签，谁都改不了。抽完票从头算。</span></li>" +
-      "<li><b>怎么领：7 天内拉 3 人进 DeBox 二群，AI 审核后自动发 AiLGNS</b><span>每份约 " + n(GOAL / WIN) + " DAI。7 天内：① 用本页带二群二维码的海报或链接，成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」（进群前提醒好友改名「志愿者+名字」）；② 将群内 3 人入群记录截图（1～5 张）传到这一页，AI 看图核验通过后机器人自动发 AiLGNS（存疑或 3 次不过自动转人工复核）。不用销毁创世域名。过期算放弃，钱滚到下一轮。</span></li>" +
+      "<li><b>怎么领：7 天内设主域名 + 拉 3 人进 DeBox 二群，AI 审核后自动发 AiLGNS</b><span>每份约 " + n(GOAL / WIN) + " DAI。7 天内：① 先确保中奖钱包已在「域名」页设置主域名（.ailgns 主名字，免费设）；② 用本页带二群二维码的海报或链接，成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」（进群前提醒好友改名「志愿者+名字」）；③ 将群内 3 人入群记录截图（1～5 张）传到这一页，AI 看图核验通过后机器人自动发 AiLGNS（存疑或 3 次不过自动转人工复核）。不用销毁创世域名。过期算放弃，钱滚到下一轮。</span></li>" +
       "<li><b>钱从哪里来</b><span>普通域名的销售收入。</span></li>" +
       '</ol></section>' +
       '<section class="card bn"><h2>常见问题</h2>' +

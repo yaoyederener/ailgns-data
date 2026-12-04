@@ -8,7 +8,7 @@ import { needSay, payState, needBurn, payDue } from "../../lib/oracle.js";
 import { pushInbox, OWNER } from "../../lib/inbox.js";
 import { wkNeedSay, wkSayHas, wkState, loadPays, pinSet } from "../../lib/weekly.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
-import { inviteReview, PROOF_MAX_IMG, PROOF_AI_TRIES, sha256Hex } from "../../lib/invitereview.js";
+import { inviteReview, PROOF_MAX_IMG, PROOF_AI_TRIES, sha256Hex, claimPrimaryOf, NEED_PRIMARY_ERR } from "../../lib/invitereview.js";
 
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
 const TTL = 60 * 86400, MAX_IMG = PROOF_MAX_IMG, IMG_MAX = 1200000, IMG_MIN = 4000, VID_MAX = 20 * 1024 * 1024;
@@ -81,6 +81,9 @@ export async function onRequestPost(ctx) {
     if (!VID_OK.test(type)) return json({ error: "这个文件不是常见的视频格式，请换成手机直接录的视频，或者改传截图" }, 400);
     if (Number(ctx.request.headers.get("content-length") || 0) > VID_MAX) return json({ error: "视频太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图" }, 400);
     const m = await mine(kv, id, a); if (m.err) return m.err;
+    const pri = await claimPrimaryOf(a);
+    if (pri.ok === false) return json({ error: NEED_PRIMARY_ERR }, 400);
+    if (pri.ok === null) return json({ error: "暂时未能核对主域名状态，请稍后再试一次" }, 503);
     const rl = await limit(kv, ctx); if (rl) return rl;
     const buf = await ctx.request.arrayBuffer();
     if (!buf.byteLength) return json({ error: "视频是空的，请重新选一次" }, 400);
@@ -107,6 +110,9 @@ export async function onRequestPost(ctx) {
     if (imgs.some((s) => s.length > IMG_MAX)) return json({ error: "有一张截图太大了，请换一张手机截图再试" }, 400);
     if (imgs.some((s) => s.length < IMG_MIN)) return json({ error: "有截图太小（可能是白图），请重新截一张再试" }, 400);
     const m = await mine(kv, id, a); if (m.err) return m.err;
+    const pri = await claimPrimaryOf(a);
+    if (pri.ok === false) return json({ error: NEED_PRIMARY_ERR }, 400);
+    if (pri.ok === null) return json({ error: "暂时未能核对主域名状态，请稍后再试一次" }, 503);
     const rl = await limit(kv, ctx); if (rl) return rl;
 
     // 截图哈希防重：防止把同一张拉人截图拿去领两笔奖
