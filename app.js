@@ -1195,8 +1195,8 @@
     m.onclick = function (e) { if (e.target === m) bye(); };
     m.querySelector("[data-x]").onclick = bye;
     try {
-      if (phone) m.querySelector("[data-dl]").onclick = function () { var h = m.querySelector("[data-dlh]"); h.hidden = false; try { h.scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } };
-      m.querySelector("[data-fs]").onclick = function () { posterFull(src, x.title); }; // 挂在 body 上：弹窗这一层（300）压不住「客服回复 / 站内信」气泡（950），全屏层自己的层级才够
+      if (phone) m.querySelector("[data-dl]").onclick = function () { var h = m.querySelector("[data-dlh]"); h.hidden = false; try { (m.querySelector(".pst-ova") || h).scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } }; // 滚到按钮那一排（提示紧贴在它上面，一起露出来）：矮屏上提示会把按钮挤到弹窗底边以下，客户读到「点全屏」却找不到按钮
+      m.querySelector("[data-fs]").onclick = function () { posterFull(src, x.title); }; // 挂在 body 上，用全屏层自己的层级（9990），盖过页面上所有东西
     } catch (e) { /* 出错也不影响：长按照样能存 */ }
     window.addEventListener("hashchange", bye);
     document.body.appendChild(m);
@@ -1248,7 +1248,7 @@
         m.onclick = function (e) { if (e.target === m) bye(); };
         m.querySelector("[data-x]").onclick = bye;
         try {
-          if (phone) m.querySelector("[data-dl]").onclick = function () { var h = m.querySelector("[data-dlh]"); h.hidden = false; try { h.scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } };
+          if (phone) m.querySelector("[data-dl]").onclick = function () { var h = m.querySelector("[data-dlh]"); h.hidden = false; try { (m.querySelector(".pst-ova") || h).scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } }; // 滚到按钮那一排，提示紧贴在上面一起露出（同 posterView）
           m.querySelector("[data-fs]").onclick = function () { posterFull(src, alt).classList.add("pst-fsqr"); }; // 挂在 body 上（层级 9990）；pst-fsqr：夜间模式也保持白底，二维码四周留白，截出来才好扫
         } catch (e) { /* 出错也不影响：长按照样能存 */ }
         window.addEventListener("hashchange", bye);
