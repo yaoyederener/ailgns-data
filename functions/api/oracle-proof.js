@@ -1,75 +1,79 @@
-// 📷 预言家领奖凭证（站长 2026-11-16）：很多人不会在 DeBox 发帖贴链接，改成「在群里说一声自己中奖了 → 截图或录一小段视频 → 在预言家页上传」。
-// 团队在工单后台点开看一眼，再点「通过」，机器人才发奖（发奖那一步没变，还是 functions/api/oracle.js 的 approve）。
-//   POST JSON  { action: "shots", a, id, imgs: [dataURL…] }          中奖人交截图（最多 3 张，前端已压成 JPEG）
-//   POST 二进制 ?video=1&id=…&a=…   正文就是视频文件                    中奖人交视频（最多 20MB）
+// 📷 预言家 & OTC 周榜领奖凭证（2026-12 升级：必须邀请 3 位好友加入 DeBox「Ailgns OTC2群」+ AI 看图核验，存疑或 3 次不过转工单后台人工复核）
+//   POST JSON  { action: "shots", a, id, imgs: [dataURL…] }          中奖人交入群记录截图（最多 5 张，前端已压成 JPEG）→ AI 看图核验
+//   POST 二进制 ?video=1&id=…&a=…   正文就是视频文件                    中奖人交录屏视频（最多 20MB）→ 转工单后台人工审核
 //   POST JSON  { action: "view", key, id, n }  /  { action: "view", key, id, video: 1 }   后台看图 / 看视频（口令走正文，不进网址）
-// 存 KV：or:proof:<奖项编号>:i0..i2（图片 dataURL）、or:proof:<奖项编号>:v（视频原文件），留 60 天。
-// 不要求钱包签名（站长要方便）：凭证只是给团队看的，奖只会发到中奖钱包，别人乱传也领不走钱；通过不通过由团队看了算。
-import { needSay, payState, autoOk, needBurn, payDue } from "../../lib/oracle.js";
+// 存 KV：or:proof:<奖项编号>:i0..i4（图片 dataURL）、or:proof:<奖项编号>:v（视频原文件）、or:ih:<截图哈希>（防同一张图领两份），留 60 天。
+// 不要求钱包签名：奖只会发到中奖钱包，别人乱传也领不走钱；所有凭证均需 AI 核验通过或团队后台点「通过」才放行发奖（彻底关闭按文件大小盲目自动通过）。
+import { needSay, payState, needBurn, payDue } from "../../lib/oracle.js";
 import { pushInbox, OWNER } from "../../lib/inbox.js";
-import { wkNeedSay, wkSayHas, wkState, loadPays, pinSet } from "../../lib/weekly.js"; // 周榜的奖也在这里交凭证（2026-11-22 超过 100 DAI 的；2026-11-23 起所有上榜的），编号以 wk: 开头，名单在 wk:pay
-import { clientIp } from "../../lib/clientip.js";
+import { wkNeedSay, wkSayHas, wkState, loadPays, pinSet } from "../../lib/weekly.js";
+import { clientIp, fromHK } from "../../lib/clientip.js";
+import { inviteReview, PROOF_MAX_IMG, PROOF_AI_TRIES, sha256Hex } from "../../lib/invitereview.js";
+
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
-const TTL = 60 * 86400, MAX_IMG = 3, IMG_MAX = 1200000, VID_MAX = 20 * 1024 * 1024;
+const TTL = 60 * 86400, MAX_IMG = PROOF_MAX_IMG, IMG_MAX = 1200000, IMG_MIN = 4000, VID_MAX = 20 * 1024 * 1024;
 const VID_OK = /^video\/(mp4|quicktime|webm|x-m4v|3gpp)$/i;
 const admOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
 
-async function mine(kv, id, a, again) { // 找到这笔奖，并确认还收凭证。again = 文件已经存好、写之前再核一遍（截止时间开头核过了，这次不再核：踩着截止点传完的不能误拒）
-  if (/^wk:/.test(String(id))) { // 🏆 周榜的奖
-    const pay = (await loadPays(kv)).pays, x = pay.find((p) => String(p.id) === String(id) && p.a === a); // 补过钉子的名单（2026-11-30 #575：以前这里读到旧的一份写回去，盖掉了别人的「已发」）
+async function mine(kv, id, a, again) {
+  if (/^wk:/.test(String(id))) {
+    const pay = (await loadPays(kv)).pays, x = pay.find((p) => String(p.id) === String(id) && p.a === a);
     if (!x) return { err: json({ error: "没找到这笔奖，请刷新页面再试一次" }, 404) };
     const st = wkState(x);
     if (!wkNeedSay(x) || st === "paid" || st === "forfeit" || st === "sending") return { err: json({ error: "这笔奖不用再交了" }, 400) };
-    if (x.ok && !x.ok.auto) return { err: json({ error: "这笔奖已经认证通过，等机器人发奖就行" }, 400) };
-    // 不用烧名字的奖：过了上传截止时间、又从没交过凭证的，按规则算放弃（lib/weekly.js 的 wkExpire）。以前要等机器人下一轮（最多 5 分钟）才判，
-    // 这几分钟里交上来的也收了，还会把机器人刚判的「放弃」盖回去（2026-11-30 工单 #575 的审查）。交过的再补传照收
-    if (!again && !needBurn(x) && !x.ok && !wkSayHas(x) && Date.now() > payDue(x)) return { err: json({ error: "已经过了上传截止时间，这笔奖按规则算放弃了，钱留在奖金钱包里滚到下一周" }, 400) };
+    if (x.ok) return { err: json({ error: "这笔奖已经审核通过，等机器人发奖就行" }, 400) };
+    if (!again && !needBurn(x) && !x.ok && (!wkSayHas(x) || (x.ai && !x.ai.ok && !x.aiRv)) && Date.now() > payDue(x)) {
+      return { err: json({ error: "已经过了上传截止时间，这笔奖按规则算放弃了，钱留在奖金钱包里滚到下一周" }, 400) };
+    }
     return { pay, x, key: "wk:pay", wk: 1, st: () => wkState(x) };
   }
   const pay = (await kv.get("or:pay", "json")) || [], x = pay.find((p) => String(p.id) === String(id) && p.a === a);
   if (!x) return { err: json({ error: "没找到这笔奖。请确认连的是中奖的那个钱包，再刷新页面试一次" }, 404) };
   const st = payState(x);
   if (!needSay(x) || st === "paid" || st === "forfeit") return { err: json({ error: "这笔奖不用再交了" }, 400) };
-  if (x.ok && !x.ok.auto) return { err: json({ error: "这笔奖已经认证通过，等机器人发奖就行" }, 400) };
+  if (x.ok) return { err: json({ error: "这笔奖已经审核通过，等机器人发奖就行" }, 400) };
   return { pay, x, key: "or:pay", st: () => payState(x) };
 }
-async function limit(kv, ctx) { // 同一个网络 8 秒内只收一次，防乱刷（前端传完截图会等 9 秒再传视频）
-  const ip = clientIp(ctx.request) || "x", k = "or:proof:rl:" + ip; // 走香港中转的也按客户自己的 IP 算（lib/clientip.js）
+
+async function limit(kv, ctx) {
+  const ip = clientIp(ctx.request) || "x", k = "or:proof:rl:" + ip;
   if (Date.now() - Number((await kv.get(k)) || 0) < 8000) return json({ error: "交得太快了，请等 10 秒再试" }, 429);
   await kv.put(k, String(Date.now()), { expirationTtl: 60 });
   return null;
 }
-const IMG_MIN = 4000, VID_MIN = 100 * 1024; // 🤖 简单审核：截图不能是空白小图、视频不能只有一丁点；不够格的留给站长手动看
-function tell(ctx, kv, x, what, good) {
-  if (x.kind === "week") { // 🏆 周榜。站长 2026-11-22 晚：「机器人最好自动发放，异常才手动发」→ 凭证像样（不是空白小图 / 一丁点视频）就自动通过，站长只收一条通知；不像样的才留给他手动看
+
+function labelOf(x) {
+  return x.kind === "week"
+    ? (x.name + " · " + x.cyc + " 周榜 · " + x.amt + " DAI")
+    : (x.name + " · " + x.day + " · " + (KIND_CN[x.kind] || x.kind) + " · " + x.amt + " DAI");
+}
+
+function notifyAiPass(ctx, kv, x, why) {
+  if (x.kind === "week") {
     ctx.waitUntil(kv.delete("wk:cache").catch(() => {}));
-    if (x.ok) return; // 已经通过了又重传：不重复通知
-    if (good) {
-      x.ok = { at: Date.now(), auto: 1 };
-      const next = wkState(x) === "ready" ? "机器人几分钟内发奖。" : "他销毁 1 枚创世名后机器人自动发。";
-      ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🤖 周榜奖已自动通过（" + what + "）\n" + x.name + " · " + x.cyc + " 那一周 · " + x.amt + " DAI\n" + next + "不用你点；想看凭证或撤回，到工单后台最上面。", "#/feedback/admin").catch(() => {}));
-      ctx.waitUntil(pushInbox(kv, x.a, "sys", "✅ 你的周榜领奖凭证已通过（" + x.cyc + " 那一周）。" + (wkState(x) === "ready" ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "销毁 1 枚创世名以后，机器人自动把 AiLGNS 发到这个钱包。") + "\n⚠️ 领奖全程自助，官方不会私聊你。", "#/weekly").catch(() => {}));
-      return;
-    }
-    ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🏆 周榜中奖人交了领奖凭证（" + what + "），文件太小、系统没敢自动通过，等你认证\n" + x.name + " · " + x.cyc + " 那一周 · " + x.amt + " DAI\n到工单后台最上面点开看一眼，再点「通过」，机器人才会发奖。", "#/feedback/admin").catch(() => {}));
+    const ready = wkState(x) === "ready";
+    ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🤖 周榜领奖 AI 核验通过（已拉满 3 人进二群）\n" + labelOf(x) + "\nAI：" + why + "\n" + (ready ? "机器人几分钟内发奖。" : "他销毁 1 枚创世名后机器人自动发。") + "如需抽查或撤回，请到工单后台最下面。", "#/feedback/admin").catch(() => {}));
+    ctx.waitUntil(pushInbox(kv, x.a, "sys", "✅ 你的周榜拉 3 人进群截图已通过 AI 核验（" + x.cyc + " 那一周）。" + (ready ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "销毁 1 枚创世名以后，机器人自动把 AiLGNS 发到这个钱包。") + "\n⚠️ 领奖全程自助，官方不会私聊你。", "#/weekly").catch(() => {}));
     return;
   }
-  if (good && autoOk(x) && !x.ok) { // 小奖：凭证像样就自动通过，站长只收一条「已自动通过」的通知，想撤回还可以到后台撤
-    x.ok = { at: Date.now(), auto: 1 };
-    ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🤖 小奖已自动通过（" + what + "）\n" + x.name + " · " + x.day + " · " + (KIND_CN[x.kind] || x.kind) + " · " + x.amt + " DAI\n" + (payState(x) === "ready" ? "机器人几分钟内发奖。" : "他名字烧够后机器人自动发。") + "不用你点；想看凭证或撤回，到工单后台最上面。", "#/feedback/admin").catch(() => {}));
-    ctx.waitUntil(pushInbox(kv, x.a, "oracle", "✅ 你的领奖凭证已通过（" + x.day + " · " + (KIND_CN[x.kind] || x.kind) + "）。" + (payState(x) === "ready" ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "名字烧够以后，机器人自动把 AiLGNS 发到这个钱包。") + "\n⚠️ 领奖全程自助，不需要任何客服帮忙；有人私聊你「指导领奖」都是骗子。", "#/oracle").catch(() => {}));
-    return;
-  }
-  ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🏆 中奖人交了领奖凭证（" + what + "），等你认证\n" + x.name + " · " + x.day + " · " + (KIND_CN[x.kind] || x.kind) + " · " + x.amt + " DAI\n到工单后台最上面点开看一眼，再点「通过」，机器人才会发奖。", "#/feedback/admin").catch(() => {}));
+  const ready = payState(x) === "ready";
+  ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🤖 预言家领奖 AI 核验通过（已拉满 3 人进二群）\n" + labelOf(x) + "\nAI：" + why + "\n" + (ready ? "机器人几分钟内发奖。" : "他名字烧够后机器人自动发。") + "如需抽查或撤回，请到工单后台最下面。", "#/feedback/admin").catch(() => {}));
+  ctx.waitUntil(pushInbox(kv, x.a, "oracle", "✅ 你的拉 3 人进群领奖截图已通过 AI 核验（" + x.day + " · " + (KIND_CN[x.kind] || x.kind) + "）。" + (ready ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "名字烧够以后，机器人自动把 AiLGNS 发到这个钱包。") + "\n⚠️ 领奖全程自助，不需要任何客服帮忙；有人私聊你「指导领奖」都是骗子。", "#/oracle").catch(() => {}));
+}
+
+function notifyManual(ctx, kv, x, reason) {
+  if (x.kind === "week") ctx.waitUntil(kv.delete("wk:cache").catch(() => {}));
+  ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🏆 领奖凭证待人工复核\n" + labelOf(x) + "\n" + reason + "\n请到工单后台「中奖待认证」核对是否拉满 3 人进 Ailgns OTC2群，确认无误再点「通过」。", "#/feedback/admin").catch(() => {}));
 }
 
 export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV;
   if (!kv) return json({ error: "数据库没连上" }, 503);
   const u = new URL(ctx.request.url);
-  // —— 视频：正文就是文件 ——
+
+  // —— 视频：始终转工单后台人工核验，绝不盲目自动通过 ——
   if (u.searchParams.get("video")) {
     const a = String(u.searchParams.get("a") || "").toLowerCase(), id = String(u.searchParams.get("id") || "");
     const type = String(ctx.request.headers.get("content-type") || "").split(";")[0].trim();
@@ -82,37 +86,102 @@ export async function onRequestPost(ctx) {
     if (!buf.byteLength) return json({ error: "视频是空的，请重新选一次" }, 400);
     if (buf.byteLength > VID_MAX) return json({ error: "视频太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图" }, 400);
     await kv.put("or:proof:" + id + ":v", buf, { expirationTtl: TTL, metadata: { type, size: buf.byteLength } });
-    // 视频要传好一会儿：按现在的名单再核一遍、再改再写，不写回开头读的那一份（开头那份可能已经旧了，2026-11-30 工单 #575 的审查）
     const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err;
     m2.x.say = Object.assign({}, m2.x.say || {}, { v: 1, vt: type, at: Date.now() });
-    const ok0 = !!m2.x.ok;
-    tell(ctx, kv, m2.x, "视频", buf.byteLength >= VID_MIN);
+    m2.x.aiRv = 1;
+    notifyManual(ctx, kv, m2.x, "客户上传了拉人进群录屏视频，请人工核对。");
     await kv.put(m2.key, JSON.stringify(m2.pay));
-    if (m2.wk) { try { await pinSet(kv, m2.x.id, { say: m2.x.say, ok: !ok0 && m2.x.ok ? m2.x.ok : undefined }); } catch (e) { /* 钉不上：名单里已经记了 */ } } // 只钉这一次新给的「自动通过」
-    return json({ ok: true, st: m2.st() });
+    if (m2.wk) { try { await pinSet(kv, m2.x.id, { say: m2.x.say, aiRv: 1 }); } catch (e) {} }
+    return json({ ok: true, st: m2.st(), rv: true });
   }
+
   let b = {};
   try { b = await ctx.request.json(); } catch (e) { return json({ error: "格式不对" }, 400); }
-  // —— 截图 ——
+
+  // —— 截图：最多 5 张 → 去重校验 → AI 看图核验拉满 3 人进 DeBox 二群 → 通过秒放行，存疑或 3 次不过转工单后台人工复核 ——
   if (b.action === "shots") {
     const a = String(b.a || "").toLowerCase(), id = String(b.id || "");
     const imgs = (Array.isArray(b.imgs) ? b.imgs : []).filter((s) => typeof s === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)).slice(0, MAX_IMG);
     if (!isAddr(a)) return json({ error: "请先连接钱包" }, 400);
     if (!imgs.length) return json({ error: "没收到图片，请重新选一次截图" }, 400);
-    if (imgs.some((s) => s.length > IMG_MAX)) return json({ error: "有一张截图太大了，请换一张" }, 400);
+    if (imgs.some((s) => s.length > IMG_MAX)) return json({ error: "有一张截图太大了，请换一张手机截图再试" }, 400);
+    if (imgs.some((s) => s.length < IMG_MIN)) return json({ error: "有截图太小（可能是白图），请重新截一张再试" }, 400);
     const m = await mine(kv, id, a); if (m.err) return m.err;
     const rl = await limit(kv, ctx); if (rl) return rl;
+
+    // 截图哈希防重：防止把同一张拉人截图拿去领两笔奖
+    const hs = [];
+    for (const s of imgs) hs.push(await sha256Hex(s));
+    for (const h of hs) {
+      const usedBy = await kv.get("or:ih:" + h);
+      if (usedBy && usedBy !== id) {
+        return json({ error: "这张截图别的中奖钱包已经用过了，同一张拉人截图不能重复领奖。请上传你自己邀请 3 位好友进 DeBox 二群的新截图" }, 400);
+      }
+    }
+    if (m.x.ai && !m.x.ai.ok && !m.x.aiRv && Array.isArray(m.x.lastH) && m.x.lastH.length === hs.length && hs.every((h) => m.x.lastH.includes(h))) {
+      return json({ ok: true, st: m.st(), same: 1, ai: m.x.ai, tries: m.x.tries || 0, maxTries: PROOF_AI_TRIES, rv: false });
+    }
+
     for (let i = 0; i < imgs.length; i++) await kv.put("or:proof:" + id + ":i" + i, imgs[i], { expirationTtl: TTL });
-    const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err; // 截图都存好了：按现在的名单再核一遍、再改再写（同上）
-    m2.x.say = Object.assign({}, m2.x.say || {}, { n: imgs.length, at: Date.now() });
-    const ok0 = !!m2.x.ok;
-    tell(ctx, kv, m2.x, imgs.length + " 张截图", imgs.some((s) => s.length >= IMG_MIN));
+    for (const h of hs) await kv.put("or:ih:" + h, id, { expirationTtl: TTL });
+
+    // 已经转人工复核的，补传替换截图直接通知人工看，不再重复调用 AI
+    if (m.x.aiRv) {
+      const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err;
+      m2.x.say = Object.assign({}, m2.x.say || {}, { n: imgs.length, at: Date.now() });
+      m2.x.lastH = hs;
+      notifyManual(ctx, kv, m2.x, "客户重新上传了 " + imgs.length + " 张截图，请人工复核。");
+      await kv.put(m2.key, JSON.stringify(m2.pay));
+      if (m2.wk) { try { await pinSet(kv, m2.x.id, { say: m2.x.say, aiRv: 1, lastH: hs }); } catch (e) {} }
+      return json({ ok: true, st: m2.st(), rv: true, ai: m2.x.ai || null });
+    }
+
+    const cc = String((ctx.request.cf && ctx.request.cf.country) || "");
+    const cn = fromHK(ctx.request) || !cc || /^(CN|HK|MO)$/.test(cc) ? 1 : 0;
+    const res = await inviteReview(ctx.env, imgs, cn);
+
+    const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err;
+    const now = Date.now();
+    m2.x.say = Object.assign({}, m2.x.say || {}, { n: imgs.length, at: now });
+    m2.x.lastH = hs;
+
+    if (res.err) {
+      m2.x.aiRv = 1;
+      m2.x.ai = { ok: 0, n: 0, why: "AI 暂时繁忙，已自动转站长人工复核（一般当天处理）", at: now, err: res.err };
+      notifyManual(ctx, kv, m2.x, "AI 看图暂忙（" + res.err + "），已上传 " + imgs.length + " 张截图转人工复核。");
+    } else if (res.ok) {
+      m2.x.ai = { ok: 1, n: res.inviteCount, why: res.why, at: now };
+      m2.x.ok = { at: now, ai: 1 };
+      delete m2.x.aiRv;
+      notifyAiPass(ctx, kv, m2.x, res.why);
+    } else {
+      m2.x.tries = (Number(m2.x.tries) || 0) + 1;
+      m2.x.ai = { ok: 0, n: res.inviteCount, why: res.why, at: now };
+      if (m2.x.tries >= PROOF_AI_TRIES) {
+        m2.x.aiRv = 1;
+        notifyManual(ctx, kv, m2.x, "AI 连续 " + m2.x.tries + " 次未通过，最后一次说：" + res.why);
+      } else if (m2.wk) {
+        ctx.waitUntil(kv.delete("wk:cache").catch(() => {}));
+      }
+    }
+
     await kv.put(m2.key, JSON.stringify(m2.pay));
-    if (m2.wk) { try { await pinSet(kv, m2.x.id, { say: m2.x.say, ok: !ok0 && m2.x.ok ? m2.x.ok : undefined }); } catch (e) { /* 钉不上：名单里已经记了 */ } }
-    return json({ ok: true, st: m2.st() });
+    if (m2.wk) {
+      try {
+        await pinSet(kv, m2.x.id, {
+          say: m2.x.say,
+          ai: m2.x.ai,
+          aiRv: m2.x.aiRv ? 1 : 0,
+          tries: m2.x.tries || 0,
+          lastH: hs,
+          ok: m2.x.ok || undefined
+        });
+      } catch (e) {}
+    }
+    return json({ ok: true, st: m2.st(), ai: m2.x.ai, tries: m2.x.tries || 0, maxTries: PROOF_AI_TRIES, rv: !!m2.x.aiRv });
   }
-  // —— 上传过程留痕（2026-11-20，工单 #327：客户说「发截图没反应」，服务器上一条都没收到，查不出卡在哪一步）——
-  // 页面在「点了上传 / 选到几个文件 / 失败原因 / 成功」各报一条。只收确实有待领奖的钱包（mine 核过，别人刷不进来），留最近 200 条、30 天；后台用工单口令看（action: "logs"）
+
+  // —— 上传过程留痕 ——
   if (b.action === "log") {
     const a = String(b.a || "").toLowerCase(), id = String(b.id || "");
     if (!isAddr(a)) return json({ ok: false });
@@ -127,6 +196,7 @@ export async function onRequestPost(ctx) {
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
     return json({ list: (await kv.get("or:uplog", "json")) || [] });
   }
+
   // —— 后台看凭证 ——
   if (b.action === "view") {
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);

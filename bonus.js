@@ -105,11 +105,23 @@
     }).catch(function () { try { if (!rk && el("bn-rk")) el("bn-rk").innerHTML = '<p class="muted">排行榜暂时没读到，稍后自动重试。</p>'; } catch (e) {} });
   }
 
-  // 🎉 我中的奖：三步领奖卡（中奖记录在 info.me.wins）。① DeBox 群里说一声 ② 朋友圈发我们的海报 ③ 上传截图 → AI 当场看 → 过了机器人自动发
-  var DEBOX_GROUP = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp", upBusy = false, upMsg = {}, drAll = false;
-  var COPY = "🎉 我在 AiLGNS 创世域名分红中奖了！持有创世域名、每天免费签到就能参加，奖池每满 500 DAI 开一次奖，发 AiLGNS。\n局长 OTC（ailgns.dev）：AiLGNS 链上 OTC 交易、.ailgns 域名、每日预言家……\n👉 https://ailgns.dev/#/bonus";
+  // 🎉 我中的奖：领奖引导卡（中奖记录在 info.me.wins）。① 邀请 3 位好友进 DeBox「Ailgns OTC2群」 ② 上传群内 3 人入群记录截图（1～5 张）→ AI 当场看 → 过了机器人自动发
+  var DEBOX_GROUP = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp", upBusy = false, upMsg = {}, bnQ = {}, drAll = false;
+  var COPY = "🎉 我在 AiLGNS 创世域名分红中奖了！持有创世域名每天免费签到就能参加，奖池每满 500 DAI 自动开奖发 AiLGNS。\n快来加入官方 DeBox 二群「Ailgns OTC2群」（进群前请把名字改成「志愿者+名字」）：\n👉 https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp\n官网：https://ailgns.dev/";
   function bj(ms) { var d = new Date(ms + 8 * 3600e3); return (d.getUTCMonth() + 1) + " 月 " + d.getUTCDate() + " 日 " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
   function left(ms) { var t = Math.max(0, ms - Date.now()), dd = Math.floor(t / 86400e3), hh = Math.floor(t % 86400e3 / 3600e3); return dd > 0 ? dd + " 天 " + hh + " 小时" : hh > 0 ? hh + " 小时" : Math.ceil(t / 60e3) + " 分钟"; }
+  function paintBnQ(r) {
+    var q = bnQ[r] || [];
+    var box = document.querySelector('#bn-claim .inv3-ths[data-r="' + r + '"]');
+    var addTxt = document.querySelector('#bn-claim .bn-add-txt[data-r="' + r + '"]');
+    var goBtn = document.querySelector('#bn-claim .bn-upgo[data-r="' + r + '"]');
+    if (addTxt) addTxt.textContent = q.length >= 5 ? "📷 已满 5 张截图（可点缩略图 × 移除）" : "📷 添加 3 人入群截图（已选 " + q.length + " / 5）";
+    if (goBtn) { goBtn.disabled = !q.length || upBusy; goBtn.textContent = q.length ? "🤖 提交 " + q.length + " 张截图并 AI 审核" : "🤖 提交截图并 AI 审核"; }
+    if (!box) return;
+    box.innerHTML = q.map(function (src, k) {
+      return '<div class="inv3-th"><img src="' + src + '" alt="入群截图 ' + (k + 1) + '"><button type="button" data-bnrm="' + r + ':' + k + '" aria-label="移除截图">✕</button></div>';
+    }).join("");
+  }
   function paintClaim() {
     var box = el("bn-claim"); if (!box) return;
     var ws = (account && info && info.me && info.me.wins) || [];
@@ -117,26 +129,39 @@
       var what = n(w.n) + " 份，共 " + n(w.dai) + " DAI";
       if (w.st === "paid") return '<p class="bn-won">✅ 第 ' + w.r + " 轮创世分红 " + what + " 已发放" + (w.ail ? "：" + w.ail + " AiLGNS" : "") + (w.tx ? ' <a href="#/scan/' + w.tx + '">看这笔转账 ›</a>' : "") + "</p>";
       if (w.st === "gone") return '<p class="bn-won gone">第 ' + w.r + " 轮创世分红 " + what + " 过了领奖截止时间，按规则算放弃，钱留在奖池滚到下一轮。</p>";
-      var has = w.shots > 0, okd = w.st === "ok" || w.st === "lock", m = upMsg[w.r];
-      var stp = function (k, title, done, now, body) { return '<div class="or-stp' + (done ? " done" : now ? " now" : "") + '"><div class="or-stp-h"><i>' + ["第一步", "第二步", "第三步"][k - 1] + "</i><b>" + title + "</b><em>" + (done ? "✅ 已完成" : now ? "👉 现在做这一步" : "") + "</em></div>" + body + "</div>"; };
-      var st3 = okd ? "<p>✅ AI 审核通过。机器人会用这份 DAI 在本站 OTC 买成 AiLGNS，自动转到这个钱包，一般几分钟内到账" + (w.st === "lock" ? "（正在发放）" : "") + "。</p>"
-        : w.st === "ai" ? "<p>⏳ 截图已收到，AI 正在看（偶尔要等几分钟）。不用重传，过几分钟刷新页面看结果。</p>"
-        : w.st === "rv" ? "<p>🔎 截图已转给站长人工审核，一般当天处理，通过后机器人自动发。想换一张更清楚的截图，也可以重新上传。</p>" : "";
-      var why = w.st === "bad" && w.why ? '<p class="or-stp-warn">❌ AI 没通过：' + esc(w.why) + "<br>改好以后重新上传" + (w.tries < AI_TRIES ? "（还能让 AI 看 " + (AI_TRIES - w.tries) + " 次，再不过就转站长人工看）" : "") + "。</p>" : "";
-      var up = okd || w.st === "ai" ? "" : '<label class="nm-go or-say-up up-lb"><input type="file" class="bn-up up-ov" data-r="' + w.r + '" accept="image/*"><span>' + (has ? "🔁 重新上传截图" : "📷 上传朋友圈截图") + '</span></label>' +
+      var okd = w.st === "ok" || w.st === "lock", m = upMsg[w.r];
+      var stp = function (k, title, done, now, body) { return '<div class="or-stp' + (done ? " done" : now ? " now" : "") + '"><div class="or-stp-h"><i>' + ["第一步", "第二步"][k - 1] + "</i><b>" + title + "</b><em>" + (done ? "✅ 已完成" : now ? "👉 现在做这一步" : "") + "</em></div>" + body + "</div>"; };
+      var stBox = okd ? '<div class="inv3-ai ok"><b>✅ AI 审核通过（已拉满 3 人进 DeBox 二群）</b>机器人会用这份 DAI 在本站 OTC 买成 AiLGNS 自动转到这个钱包，一般几分钟内到账' + (w.st === "lock" ? "（正在发放）" : "") + "。</div>"
+        : w.st === "ai" ? '<div class="inv3-ai rv"><b>⏳ 截图已收到，AI 正在审核</b>请过几分钟刷新页面查看结果，不用重复提交。</div>'
+        : w.st === "rv" ? '<div class="inv3-ai rv"><b>🔎 已转工单后台人工复核</b>一般当天处理，通过后机器人自动发奖。如需补充更清晰的 3 人入群截图，也可在下方重新上传。</div>'
+        : w.st === "bad" && w.why ? '<div class="inv3-ai bad"><b>❌ 上次截图未通过 AI 核验</b>' + esc(w.why) + "<br>补齐后重新上传" + (w.tries < AI_TRIES ? "（还能让 AI 复审 " + (AI_TRIES - w.tries) + " 次，3 次不过自动转人工复核）" : "") + "。</div>" : "";
+      var up = okd || w.st === "ai" ? "" :
+        '<div class="inv3-guide"><b>📷 怎么截图一次过 AI 审核？</b><ul>' +
+        '<li>✅ 截图须在 <b>DeBox「Ailgns OTC2群」</b>内，清晰露出 <b>3 位不同好友入群的系统记录</b>（如「XXX 邀请 A 加入群聊」「通过二维码加入群聊」）。</li>' +
+        '<li>✅ 3 人分多次进群？<b>可逐张添加 1～5 张截图</b>，凑齐后点下方按钮一起提交，AI 自动合并去重计数。</li>' +
+        '<li>❌ 仅传宣传海报原图、私聊聊天框或未满 3 人不会通过。</li></ul></div>' +
+        '<label class="nm-go or-say-up inv3-up-add up-lb"><input type="file" class="bn-up up-ov" data-r="' + w.r + '" accept="image/*"><span class="bn-add-txt" data-r="' + w.r + '">📷 添加 3 人入群截图（已选 0 / 5）</span></label>' +
         '<div class="up-alt"><label class="up-alt-btn"><input type="file" class="bn-up up-ov" data-r="' + w.r + '"><span>点不动？用备用相册/文件通道</span></label></div>' +
+        '<div class="inv3-ths" data-r="' + w.r + '"></div>' +
+        '<button type="button" class="inv3-go bn-upgo" data-r="' + w.r + '" disabled>🤖 提交截图并 AI 审核</button>' +
         '<div class="or-say-nf" data-r="' + w.r + '" hidden></div>' +
-        '<p class="or-stp-tip">从相册选朋友圈截图（不用签名、不花钱）。截图里要看得到发出去的朋友圈动态和我们的海报。</p>';
+        '<p class="or-stp-tip">逐张选好入群记录截图后点紫色按钮提交（不用签名、不花钱）。</p>';
       return '<div class="or-say bn-cl"><b>🎉 你中了第 ' + w.r + " 轮创世分红：" + what + "（发 AiLGNS）</b>" +
-        "<small>" + (okd ? "领奖步骤都做完了，等机器人发放。" : "截止：北京时间 " + bj(w.due) + "（还剩 " + left(w.due) + "）。按下面三步做完，AI 看过截图，机器人自动发。不用销毁创世域名。") + "</small>" +
-        stp(1, "到 DeBox 的 AiLGNS 群里说一声", has || okd, false, "<p>打开群，说一句「我中了创世分红第 " + w.r + " 轮 " + n(w.dai) + ' DAI」。</p><a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群（新群）↗</a>') +
-        stp(2, "在 DeBox 朋友圈发我们的海报", has || okd, false, '<div class="pst-box" data-pst hidden></div><p>选一张海报存到相册，在 DeBox 朋友圈发一条动态：配上海报，再贴上这段话：</p><textarea class="bn-cpx" readonly rows="4">' + esc(COPY) + '</textarea><button type="button" class="ghost bn-cpb">📋 复制这段话</button><a class="or-say-g" href="#/posters">🖼 没看到海报？到宣传海报页去存</a>') +
-        stp(3, "上传这条朋友圈的截图", okd, !okd && w.st !== "ai" && w.st !== "rv", st3 + why + up + '<p class="or-say-st' + (m && m.bad ? " bad" : "") + '" data-r="' + w.r + '">' + esc((m && m.t) || "") + "</p>") + "</div>";
+        "<small>" + (okd ? "领奖步骤都做完了，等机器人发放。" : "截止：北京时间 " + bj(w.due) + "（还剩 " + left(w.due) + "）。必须成功邀请 3 位好友进 DeBox 二群才可领奖，不用销毁创世域名。") + "</small>" +
+        (okd ? "" : '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖硬条件 · 必做</span><b>必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b><p>保存带二群二维码的新海报发给好友引流，或直接复制进群链接拉人；拉满 3 人后把群内入群记录截图上传，AI 核验通过即自动发奖。</p></div>') +
+        stp(1, "拉 3 位好友进 DeBox「Ailgns OTC2群」", okd, !okd && w.st !== "ai" && w.st !== "rv",
+          (A.inviteGroupHtml ? A.inviteGroupHtml() : '<a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群 ↗</a>') +
+          '<div class="pst-box" data-pst hidden></div><a class="or-say-g" href="#/posters">🖼 查看全部带 DeBox 二群二维码的海报 ›</a>' +
+          '<p>可复制这段拉人推荐语配海报一起发给好友：</p><textarea class="bn-cpx" readonly rows="4">' + esc(COPY) + '</textarea><button type="button" class="ghost bn-cpb">📋 复制这段话</button>') +
+        stp(2, "上传 3 人入群记录截图 · AI 自动发奖", okd, !okd && w.st !== "ai" && w.st !== "rv", stBox + up + '<p class="or-say-st' + (m && m.bad ? " bad" : "") + '" data-r="' + w.r + '">' + esc((m && m.t) || "") + "</p>") + "</div>";
     }).join("");
     box.hidden = !h;
-    if (box._h === h) return; // 内容没变不重画：不然每分钟刷新一次，正在选图的上传按钮会被换掉
-    box._h = h; box.innerHTML = h;
-    if (A.posterBox && box.querySelector("[data-pst]")) A.posterBox(box);
+    if (box._h !== h) {
+      box._h = h; box.innerHTML = h;
+      if (A.posterBox && box.querySelector("[data-pst]")) A.posterBox(box);
+      if (A.inviteGroupBind) A.inviteGroupBind(box);
+    }
+    ws.forEach(function (w) { paintBnQ(w.r); });
   }
   function sayU(r, t, bad) { upMsg[r] = t ? { t: t, bad: !!bad } : null; var x = document.querySelector('#bn-claim .or-say-st[data-r="' + r + '"]'); if (x) { x.textContent = t || ""; x.className = "or-say-st" + (bad ? " bad" : ""); } }
   var bnUpPend = null;
@@ -172,23 +197,42 @@
       if (/^image\//.test(t)) return true;
       if (/^video\//.test(t) || /\.(mp4|mov|m4v|webm|3gp|mkv)$/i.test(nm)) return false;
       return !t || t === "application/octet-stream";
-    }).slice(0, 3);
-    if (!fs.length) { try { inp.value = ""; } catch (e) {} sayU(r, "没选到图片，请从相册选截图", true); return; }
-    if (upBusy || !account) return;
-    upBusy = true; sayU(r, "收到 " + fs.length + " 张截图，正在处理…");
-    var slow = new Promise(function (ok, bad) { setTimeout(function () { bad(new Error("等了一分半钟还没回话：截图可能已经交上了，过几分钟刷新页面看结果；没交上再传一次")); }, 90000); });
+    });
+    var clearInp = function () { try { inp.value = ""; } catch (e) {} };
+    if (!fs.length) { clearInp(); sayU(r, "没选到图片，请从相册选入群记录截图", true); return; }
+    if (upBusy || !account) { clearInp(); return; }
+    var room = 5 - (bnQ[r] || []).length;
+    if (room <= 0) { clearInp(); sayU(r, "最多添加 5 张截图，可先点缩略图 × 移除再选", true); return; }
+    fs = fs.slice(0, room);
+    upBusy = true; paintBnQ(r); sayU(r, "正在处理选中的 " + fs.length + " 张截图…");
     Promise.all(fs.map(shrink)).then(function (imgs) {
-      sayU(r, "正在上传，AI 看截图大约要 10～30 秒，请别关页面…");
-      return Promise.race([fetch("/api/bonus", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", r: r, a: account, imgs: imgs }) }).then(function (x) { return x.json(); }), slow]);
-    }).then(function (j) {
-      if (!j || j.error) throw new Error((j && j.error) || "没传上，请再试一次");
-      if (j.me && info && info.me && info.me.wins) info.me.wins = info.me.wins.map(function (w) { return w.r === r ? j.me : w; });
-      upMsg[r] = j.st === "ok" ? { t: "✅ AI 审核通过！机器人会自动把 AiLGNS 发到这个钱包，一般几分钟内到账。" }
-        : j.st === "bad" ? (j.same ? { t: "这几张截图上次已经看过了，结果一样。请按上面说的改好，换新的截图再传。", bad: true } : null)
-        : j.st === "rv" ? { t: "🔎 已转给站长人工审核，一般当天处理。" } : { t: "⏳ 截图已收到，AI 这会儿忙没看成。不用重传，几分钟后系统自动再看，刷新页面看结果。" };
-      paintClaim();
-    }).catch(function (e) { sayU(r, /[一-龥]/.test((e && e.message) || "") ? e.message : "没传上，网络不好，请再试一次", true); })
-      .then(function () { upBusy = false; try { inp.value = ""; } catch (e) {} });
+      bnQ[r] = (bnQ[r] || []).concat(imgs).slice(0, 5);
+      upBusy = false; clearInp(); paintBnQ(r);
+      sayU(r, "已加入队列（共 " + bnQ[r].length + " 张）。凑齐 3 人入群截图后，点下方紫色按钮提交 AI 审核！");
+    }).catch(function (e) {
+      upBusy = false; clearInp(); paintBnQ(r);
+      sayU(r, /[一-龥]/.test((e && e.message) || "") ? e.message : "图片处理失败，请换一张手机截图再试", true);
+    });
+  }
+  function submitBn(r) {
+    var imgs = (bnQ[r] || []).slice();
+    if (upBusy || !account || !imgs.length) return;
+    upBusy = true; paintBnQ(r);
+    sayU(r, "🤖 正在上传 " + imgs.length + " 张截图，AI 正在核验是否拉满 3 人进二群（约 10～30 秒），请别关页面…");
+    var slow = new Promise(function (ok, bad) { setTimeout(function () { bad(new Error("等了一分半钟还没回话：截图可能已经交上了，过几分钟刷新页面看结果；没交上再传一次")); }, 90000); });
+    Promise.race([fetch("/api/bonus", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", r: r, a: account, imgs: imgs }) }).then(function (x) { return x.json(); }), slow])
+      .then(function (j) {
+        if (!j || j.error) throw new Error((j && j.error) || "没传上，请再试一次");
+        bnQ[r] = [];
+        if (j.me && info && info.me && info.me.wins) info.me.wins = info.me.wins.map(function (w) { return w.r === r ? j.me : w; });
+        upMsg[r] = j.st === "ok" ? { t: "✅ AI 审核通过（已核验拉满 3 人进二群）！机器人会自动把 AiLGNS 发到这个钱包，一般几分钟内到账。" }
+          : j.st === "bad" ? (j.same ? { t: "这几张截图上次已经看过了，结果一样。请按上面提示补齐 3 人入群截图再传。", bad: true } : null)
+          : j.st === "rv" ? { t: "🔎 已转给工单后台人工复核，一般当天处理。" } : { t: "⏳ 截图已收到，AI 这会儿忙没看成。不用重传，几分钟后系统自动再看，刷新页面看结果。" };
+        upBusy = false; paintClaim();
+      }).catch(function (e) {
+        upBusy = false; paintBnQ(r);
+        sayU(r, /[一-龥]/.test((e && e.message) || "") ? e.message : "没传上，网络不好，请再试一次", true);
+      });
   }
   // 截图先压小再传（最长边 1400、JPEG 0.75）：oracle.js 的 sayShrink 一模一样的副本（安卓 WebView 偶尔画出白图：换路子再画；还不行交原图；都不行请他重截）
   function shrink(file) {
@@ -373,7 +417,7 @@
       "<li><b>谁能领：有创世域名，并持有 1 枚 AiLGNS 或 1 万枚 LGNS</b><span>官方质押里的 LGNS、质押的 LP 也算。持仓够门槛就行，多了不加票。</span></li>" +
       "<li><b>怎么参加：每天签到，票数 = 创世域名枚数开平方</b><span>1 枚 1 票，4 枚 2 票，100 枚 10 票。不签到的那天没有票。</span></li>" +
       "<li><b>怎么抽：奖池满 " + n(GOAL) + " DAI 自动开奖，分 " + n(WIN) + " 份</b><span>① 按票抽 " + n(WIN_T) + " 份，一个钱包最多中 " + WIN_CAP + " 份。② 阳光普照 " + n(WIN_W) + " 份：签到过、按票没中的钱包机会一样。用封榜后才出的区块哈希抽签，谁都改不了。抽完票从头算。</span></li>" +
-      "<li><b>怎么领：7 天内按三步推广，AI 审核后自动发 AiLGNS</b><span>每份约 " + n(GOAL / WIN) + " DAI。7 天内：① DeBox 的 AiLGNS 群里说一声；② DeBox 朋友圈发我们的海报；③ 截图传到这一页。不用销毁创世域名。过期算放弃，钱滚到下一轮。</span></li>" +
+      "<li><b>怎么领：7 天内拉 3 人进 DeBox 二群，AI 审核后自动发 AiLGNS</b><span>每份约 " + n(GOAL / WIN) + " DAI。7 天内：① 用本页带二群二维码的海报或链接，成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」（进群前提醒好友改名「志愿者+名字」）；② 将群内 3 人入群记录截图（1～5 张）传到这一页，AI 看图核验通过后机器人自动发 AiLGNS（存疑或 3 次不过自动转人工复核）。不用销毁创世域名。过期算放弃，钱滚到下一轮。</span></li>" +
       "<li><b>钱从哪里来</b><span>普通域名的销售收入。</span></li>" +
       '</ol></section>' +
       '<section class="card bn"><h2>常见问题</h2>' +
@@ -389,7 +433,20 @@
     el("bn-claim").onchange = function (e) { var t = e.target; if (t && t.classList && t.classList.contains("bn-up")) { try { onUp(t); } catch (x) { upBusy = false; } } };
     el("bn-claim").onclick = function (e) {
       var t = e.target;
-      if (t && t.classList && t.classList.contains("bn-up")) { if (upBusy) { e.preventDefault(); return; } armBnPend(Number(t.getAttribute("data-r"))); return; }
+      if (t && t.classList && t.classList.contains("bn-up")) {
+        var rr = Number(t.getAttribute("data-r"));
+        if (upBusy) { e.preventDefault(); return; }
+        if ((bnQ[rr] || []).length >= 5 && t.getAttribute("accept")) { e.preventDefault(); sayU(rr, "最多添加 5 张截图，可先点缩略图 × 移除再选", true); return; }
+        armBnPend(rr); return;
+      }
+      var rm = t && t.closest ? t.closest("[data-bnrm]") : null;
+      if (rm) {
+        var ps = String(rm.getAttribute("data-bnrm") || "").split(":"), r0 = Number(ps[0]), k0 = Number(ps[1]);
+        if (!upBusy && bnQ[r0]) { bnQ[r0].splice(k0, 1); paintBnQ(r0); }
+        return;
+      }
+      var go = t && t.closest ? t.closest(".bn-upgo") : null;
+      if (go) { submitBn(Number(go.getAttribute("data-r"))); return; }
       if (t && t.classList && t.classList.contains("bn-cpb")) copyText(COPY, t, "📋 复制这段话");
       if (t && t.getAttribute && t.getAttribute("data-bncp")) copyText(location.origin + "/#/bonus", t, "📋 复制分红页链接");
     };

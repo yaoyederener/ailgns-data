@@ -5337,6 +5337,48 @@ html.lang-hi .adp-hero-acts button, html.lang-hi .adp-hero-acts a { font-size: 1
 .gs-stp .nm-go { display: block; text-align: center; text-decoration: none; }
 .wkb-upl a.wkb-upb { text-decoration: none; margin-bottom: 10px; }
 
+/* 🎯 拉 3 人进 DeBox 二群领奖引导卡（全站预言家 / 周榜 / 创世分红 / 免费空投统一视觉） */
+.inv3-ban { margin: 10px 0; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #f6f1ff 0%, #fffaf0 100%); border: 1.5px solid #d6c5ff; text-align: left; }
+.inv3-tag { display: inline-block; padding: 3px 10px; border-radius: 999px; background: linear-gradient(135deg, #6d28d9, #7c3aed); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .02em; margin-bottom: 6px; }
+.inv3-ban b { display: block; font-size: 15.5px; color: #2d1b69; line-height: 1.45; }
+.inv3-ban p { margin: 4px 0 0; font-size: 13.5px; color: #5b4984; line-height: 1.55; }
+.inv3-grp { display: flex; align-items: center; gap: 12px; margin: 10px 0; padding: 11px 12px; border-radius: 14px; background: #fff; border: 1.5px solid #e4dafa; box-shadow: 0 2px 10px rgba(92, 61, 184, .06); text-align: left; }
+.inv3-qr { flex-shrink: 0; width: 88px; height: 88px; padding: 4px; border-radius: 12px; border: 1.5px solid #e4dafa; background: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; transition: transform .15s ease; }
+.inv3-qr:active { transform: scale(.96); }
+.inv3-qr img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; display: block; }
+.inv3-ginfo { flex: 1; min-width: 0; }
+.inv3-ginfo > b { display: block; font-size: 15px; color: #2d1b69; line-height: 1.35; }
+.inv3-gnote { margin: 4px 0 8px; font-size: 12.5px; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 5px 8px; line-height: 1.45; font-weight: 600; }
+.inv3-gacts { display: flex; flex-wrap: wrap; gap: 8px; }
+.inv3-gbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 7px 12px; border-radius: 10px; font-size: 13.5px; font-weight: 700; text-decoration: none; cursor: pointer; border: 1.5px solid #d4c5ff; background: #f5f0ff; color: #5b21b6; transition: transform .14s ease, background .14s ease; }
+.inv3-gbtn:active { transform: scale(.97); }
+.inv3-gbtn.pri { background: linear-gradient(135deg, #6d28d9, #7c3aed); border-color: transparent; color: #fff; }
+.inv3-guide { margin: 10px 0; padding: 10px 12px; border-radius: 12px; background: #faf8ff; border: 1px solid #e5dcfa; text-align: left; }
+.inv3-guide > b { display: block; font-size: 14px; color: #3b2672; margin-bottom: 5px; }
+.inv3-guide ul { list-style: none; margin: 0; padding: 0; }
+.inv3-guide li { margin: 4px 0; font-size: 13.5px; line-height: 1.55; color: #4c3b73; }
+.inv3-ai { margin: 8px 0; padding: 10px 12px; border-radius: 12px; font-size: 14px; line-height: 1.55; text-align: left; }
+.inv3-ai b { display: block; font-size: 14.5px; margin-bottom: 2px; }
+.inv3-ai.ok { background: #ecfdf5; border: 1.5px solid #a7f3d0; color: #065f46; }
+.inv3-ai.bad { background: #fef2f2; border: 1.5px solid #fecaca; color: #991b1b; }
+.inv3-ai.rv { background: #eff6ff; border: 1.5px solid #bfdbfe; color: #1e40af; }
+.inv3-ths { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+.inv3-ths:empty { display: none; }
+.inv3-th { position: relative; width: 72px; height: 72px; border-radius: 10px; overflow: hidden; border: 1.5px solid #d4c5ff; background: #fff; flex-shrink: 0; }
+.inv3-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.inv3-th button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(15, 23, 42, .76); color: #fff; font-size: 12px; line-height: 22px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.inv3-go { display: block; width: 100%; box-sizing: border-box; min-height: 50px; margin: 10px 0 4px; padding: 12px 14px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #6d28d9, #7c3aed); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(109, 40, 217, .22); transition: transform .14s ease, opacity .14s ease; }
+.inv3-go:active { transform: scale(.98); }
+.inv3-go:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
+.inv3-up-add { background: #f5f0ff !important; color: #5b21b6 !important; border: 1.5px dashed #a78bfa !important; box-shadow: none !important; }
+.wkb-pays .inv3-guide li { display: block; padding: 0; border: 0; margin: 4px 0; }
+.wkb-pays .inv3-grp > b, .wkb-pays .inv3-ginfo > b, .wkb-pays .inv3-ban b, .wkb-pays .inv3-ai b { white-space: normal; overflow: visible; text-overflow: clip; }
+@media (max-width: 480px) {
+  .inv3-grp { align-items: flex-start; gap: 10px; padding: 10px; }
+  .inv3-qr { width: 78px; height: 78px; }
+  .inv3-gbtn { flex: 1 1 auto; min-height: 42px; font-size: 13px; padding: 7px 10px; }
+}
+
 /* 🚀 一键发币 #/aiswap/launch（aiswap.js lch*） */
 .lch-entry { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #f4efff, #ece4ff); border: 1.5px solid #cbb9ff; text-decoration: none; color: #4a2bc2; }
 .lch-entry b { font-size: 16px; white-space: nowrap; } .lch-entry span { font-size: 13px; color: #7a68b8; text-align: right; }
@@ -8247,8 +8289,8 @@ label.ghost.up-lb {
   .adp-lead { font-size: 13.5px; margin-bottom: 12px; }
   .adp-perks { gap: 6px; margin-bottom: 14px; }
   .adp-perk { font-size: 12px; padding: 4px 9px; }
-  .adp-stage-cta { width: 100%; display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; }
-  .adp-stage-cta .adp-btn-pri, .adp-stage-cta .adp-btn-sec { padding: 0 12px; font-size: 14px; min-height: 46px; }
+  .adp-stage-cta { width: 100%; display: grid; grid-template-columns: 1.18fr 1fr; gap: 8px; }
+  .adp-stage-cta .adp-btn-pri, .adp-stage-cta .adp-btn-sec { min-width: 0; padding: 6px 10px; font-size: 13.5px; line-height: 1.24; white-space: normal; text-align: center; min-height: 46px; }
   .adp-vault { grid-template-columns: 1fr; padding: 14px 15px; gap: 12px; border-radius: 18px; }
   .adp-vault-num b { font-size: 24px; }
   .adp-pane { padding: 16px; border-radius: 20px; }

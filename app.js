@@ -557,7 +557,7 @@
   // 每个页面在浏览器标签和分享时显示的标题
   var PAGE_TITLES = { ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
     otc: "AiLGNS OTC 担保交易 · 0 滑点 手续费 1%", flows: "AiLGNS 资金流向 · 净流入监测", wallet: "钱包快查 · 等级算力团队", member: "会员中心",
-    team: "团队与等级查询", growth: "团队新增业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", airdrop: "🎁 局长 OTC 免费空投 · 发帖免费秒领 LGNS", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
+    team: "团队与等级查询", growth: "团队新增业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", airdrop: "🎁 局长 OTC 免费空投 · 邀 3 人进群免费领 LGNS", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
   };
 
   // ---------- 页面：私人定制 · 商户合作（海报） ----------
@@ -1157,9 +1157,9 @@
     return got.then(function (l) {
       if (!l.length) return l;
       Array.prototype.forEach.call(boxes, function (b) {
-        b.innerHTML = '<p class="pst-h">📣 选一张我们的海报，发到你的 DeBox 朋友圈 👇</p><div class="pst-row">' + l.map(function (x, i) {
-          return '<button type="button" class="pst-it" data-pi="' + i + '"><img loading="lazy" src="/api/posters?img=' + encodeURIComponent(x.id) + '" alt="' + esc(x.title || "宣传海报") + '"><span>' + esc(x.title || "海报 " + (i + 1)) + "</span></button>";
-        }).join("") + '</div><p class="pst-tip">点海报存到相册 → DeBox 朋友圈发一条带海报的动态 → 截图回到这里上传</p>';
+        b.innerHTML = '<p class="pst-h">📣 带 DeBox 二群二维码的引流海报（存图发好友 / 朋友圈拉 3 人进群）👇</p><div class="pst-row">' + l.map(function (x, i) {
+          return '<button type="button" class="pst-it" data-pi="' + i + '"><img loading="lazy" src="/api/posters?img=' + encodeURIComponent(x.id) + '&v=g2" alt="' + esc(x.title || "宣传海报") + '"><span>' + esc(x.title || "海报 " + (i + 1)) + "</span></button>";
+        }).join("") + '</div><p class="pst-tip">点海报存到相册 → 发给好友或发朋友圈，邀请 3 位好友扫码进「Ailgns OTC2群」→ 把群内 3 人入群记录截图回到这里上传</p>';
         b.hidden = false;
         Array.prototype.forEach.call((b.parentNode || b).querySelectorAll(".pst-only"), function (s) { s.hidden = false; });
         Array.prototype.forEach.call(b.querySelectorAll("[data-pi]"), function (it) { it.onclick = function () { posterView(l[Number(it.getAttribute("data-pi"))]); }; });
@@ -1168,7 +1168,7 @@
     }).catch(function () { return []; }); // 读不到海报：不显示这一块，领奖步骤照旧
   }
   function posterView(x) { // 点开大图：手机长按保存；电脑点「下载」；手机浏览器支持系统分享的，多一个「分享」直接交给 DeBox
-    var src = "/api/posters?img=" + encodeURIComponent(x.id), ext = /png/.test(x.type || "") ? "png" : /webp/.test(x.type || "") ? "webp" : "jpg";
+    var src = "/api/posters?img=" + encodeURIComponent(x.id) + "&v=g2", ext = /png/.test(x.type || "") ? "png" : /webp/.test(x.type || "") ? "webp" : "jpg";
     var name = "AiLGNS-OTC-" + String(x.title || "海报").replace(/[\\/:*?"<>|\s]+/g, "-") + "." + ext;
     // 站长 2026-12-03：安卓 App 里的内置浏览器（DeBox、钱包）点「下载海报」没反应——那些 App 不接网页的下载。
     //   手机上点了下载，就在下面亮出别的办法（长按保存 / 全屏后截屏）；不拦下载本身，真浏览器照样能下。手机多一个「🔍 全屏」，方便截一张干净的海报
@@ -1202,7 +1202,45 @@
       }).catch(function () {});
     } catch (e) { /* 不支持分享：长按 / 下载照样能存 */ }
   }
-  window.AIL = { useBundle: function (k) { return loadBundle(k); }, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
+  // 👥 全站领奖共用：DeBox 官方二群二维码直展 + 一键拉人进群卡片（预言家 / 周榜 / 创世分红 / 免费空投统一调用）
+  var INV_GROUP_URL = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
+  var INV_SHARE_TXT = "邀请你加入 AiLGNS 官方 DeBox 二群「Ailgns OTC2群」！进群前请先把 DeBox 名字改成「志愿者+名字」再申请 👉 " + INV_GROUP_URL;
+  function inviteGroupHtml(compact) {
+    return '<div class="inv3-grp">' +
+      '<button type="button" class="inv3-qr" data-inv-qr aria-label="点击放大 DeBox 二群二维码"><img src="icons/otc-group2-qr.png?v=1" alt="Ailgns OTC2群二维码"></button>' +
+      '<div class="inv3-ginfo"><b>DeBox 官方二群 · Ailgns OTC2群</b>' +
+      '<div class="inv3-gnote">⚠️ 进群前提醒好友把 DeBox 名字改成「志愿者+名字」再申请，否则不会通过</div>' +
+      '<div class="inv3-gacts">' +
+        '<a class="inv3-gbtn pri" href="' + INV_GROUP_URL + '" target="_blank" rel="noopener">👉 打开 DeBox 二群 ↗</a>' +
+        '<button type="button" class="inv3-gbtn" data-inv-cp>📋 复制拉人进群链接</button>' +
+      '</div></div></div>' + (compact ? "" : "");
+  }
+  function inviteGroupBind(root) {
+    if (!root) return;
+    Array.prototype.forEach.call(root.querySelectorAll("[data-inv-qr]"), function (b) {
+      if (b._invB) return; b._invB = 1;
+      b.onclick = function () {
+        var m = document.createElement("div"); m.className = "pst-ov";
+        m.innerHTML = '<div class="pst-ovb"><img src="icons/otc-group2-qr.png?v=1" alt="Ailgns OTC2群二维码" style="background:#fff;padding:12px;border-radius:16px"><p>📱 <b>长按保存二群二维码</b>发给好友，邀请 3 人加入「Ailgns OTC2群」<br>⚠️ 提醒好友进群前改名「志愿者+名字」再申请</p>' +
+          '<div class="pst-ova"><a class="nm-go" href="icons/otc-group2-qr.png?v=1" download="Ailgns-OTC2-DeBox-QR.png">⬇ 保存二维码</a><button type="button" class="ghost" data-x>关闭</button></div></div>';
+        var bye = function () { m.remove(); window.removeEventListener("hashchange", bye); };
+        m.onclick = function (e) { if (e.target === m) bye(); };
+        m.querySelector("[data-x]").onclick = bye;
+        window.addEventListener("hashchange", bye);
+        document.body.appendChild(m);
+      };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-inv-cp]"), function (b) {
+      if (b._invC) return; b._invC = 1;
+      b.onclick = function () {
+        var old = b.textContent;
+        var done = function () { b.textContent = "✅ 已复制，快发给好友进群"; setTimeout(function () { b.textContent = old; }, 2200); };
+        var fb = function () { try { var ta = document.createElement("textarea"); ta.value = INV_SHARE_TXT; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-999px;opacity:0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); done(); } catch (e) { b.textContent = "请点左侧打开二群分享"; } };
+        try { navigator.clipboard.writeText(INV_SHARE_TXT).then(done, fb); } catch (e) { fb(); }
+      };
+    });
+  }
+  window.AIL = { useBundle: function (k) { return loadBundle(k); }, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, inviteGroupHtml: inviteGroupHtml, inviteGroupBind: inviteGroupBind, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
     // 站长自己的钱包：本站不显示它们的域名、创世编号，域名搜到也不显示指向哪个地址（链上匿名）
     hidden: { "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6": 1, "0x89dd06754bb239b6c4c92bc47c8fa72889084e27": 1 },
     // 站长和四哥注册的前 4 个创世域名：不进「最近被抢注」、不显示编号和持有人（站长要求）
