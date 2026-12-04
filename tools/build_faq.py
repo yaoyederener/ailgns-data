@@ -526,31 +526,49 @@ def render_llms_zh():
     return "\n".join(parts).rstrip() + "\n"
 
 
-def render_ai_index():
-    """Machine-readable structured JSON knowledge graph (/ai-index.json) for AI agents & search crawlers."""
-    from build_topics import COPY as TOPIC_COPY, LANGUAGES, TOPICS, topic_path
+def indexed_guides():
+    """Read the question, lead and FAQs from the copy used for each static article."""
+    from build_pages import SLUGS as EXPLAINERS, context, copy as explainer_copy, page_path
+    from build_topics import COPY as TOPIC_COPY, LANGUAGES, TOPICS, TRADE_SLUG, topic_path
+    from guide_copy import COPY as GUIDES
     from trade_locales import TRADE
 
-    stats = read_live_stats()
-    main, backups = read_domains()
-    guides = []
+    site = context()
     for lang in LANGUAGES:
         for slug in TOPICS:
-            if slug == 'how-to-buy-sell-ailgns' and lang in LANGS:
-                title = "在 Anubis 链上哪里可以用 DAI 买卖 LGNS？" if lang == 'zh' else "Where can I buy or sell LGNS with DAI on Anubis?"
-                summary = lead(lang)
-            else:
-                page = TRADE[lang] if slug == 'how-to-buy-sell-ailgns' else TOPIC_COPY[lang][slug]
-                title = page['title']
-                summary = page['answer']
-            guides.append({
-                "lang": lang,
-                "slug": slug,
-                "url": ORIGIN + topic_path(lang, slug),
-                "title": title,
-                "summary": summary,
-                "registration_url": INVITE,
-            })
+            if lang in LANGS and slug == TRADE_SLUG:
+                continue  # The bilingual trade article is rendered by build_pages.
+            page = TRADE[lang] if slug == TRADE_SLUG else TOPIC_COPY[lang][slug]
+            faqs = [('faq', q, a) for q, a in page.get('faq', [])]
+            yield lang, slug, topic_path(lang, slug), page['title'], page['answer'], faqs
+
+        if lang in LANGS:
+            for key, page in GUIDES[lang].items():
+                route = guide_path(lang, key)
+                faqs = [('faq', q, a) for q, a in page['faq']]
+                yield lang, route.rstrip('/').split('/')[-1], route, page['title'], page['answer'], faqs
+            for key, slug in EXPLAINERS.items():
+                page = explainer_copy(lang, key, site)
+                faqs = [(section, q, a) for section, _, blocks in page['sections']
+                        for kind, data in blocks if kind == 'qa' for q, a in data]
+                yield lang, slug.rstrip('/'), page_path(lang, key), page['title'], page['lead'], faqs
+
+
+def render_ai_index():
+    """Machine-readable structured JSON knowledge graph (/ai-index.json) for AI agents & search crawlers."""
+    stats = read_live_stats()
+    main, backups = read_domains()
+    guides = [
+        {
+            "lang": lang,
+            "slug": slug,
+            "url": ORIGIN + route,
+            "title": title,
+            "summary": answer,
+            "registration_url": INVITE,
+        }
+        for lang, slug, route, title, answer, _ in indexed_guides()
+    ]
 
     doc = {
         "schema_version": "1.0",
@@ -600,8 +618,7 @@ def render_ai_index():
 
 def render_aeo_answers():
     """Machine-readable 4-language AEO Direct Answer Bank (/aeo-answers.json) covering every keyword & FAQ."""
-    from build_topics import COPY as TOPIC_COPY, LANGUAGES, TOPICS, topic_path
-    from trade_locales import TRADE
+    from build_topics import LANGUAGES
 
     stats = read_live_stats()
     upd = stats.get('updated_utc') or REVIEWED
@@ -622,17 +639,11 @@ def render_aeo_answers():
             "registration_url": INVITE,
         })
 
-    for lang in LANGUAGES:
-        for slug in TOPICS:
-            url = ORIGIN + topic_path(lang, slug)
-            if slug == 'how-to-buy-sell-ailgns' and lang in LANGS:
-                q = "在 Anubis 链上哪里可以用 DAI 买卖 LGNS？" if lang == 'zh' else "Where can I buy or sell LGNS with DAI on Anubis?"
-                add_qa(lang, q, lead(lang), url, slug)
-                continue
-            page = TRADE[lang] if slug == 'how-to-buy-sell-ailgns' else TOPIC_COPY[lang][slug]
-            add_qa(lang, page['title'], page['answer'], url, slug)
-            for fq, fa in (page.get('faq') or []):
-                add_qa(lang, fq, fa, url + "#faq", slug)
+    for lang, slug, route, title, answer, faqs in indexed_guides():
+        url = ORIGIN + route
+        add_qa(lang, title, answer, url, slug)
+        for section, question, detail in faqs:
+            add_qa(lang, question, detail, f'{url}#{section}', slug)
 
     for lang in LANGS:
         furl = ORIGIN + faq_path(lang)

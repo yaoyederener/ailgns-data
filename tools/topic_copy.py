@@ -3,6 +3,7 @@
 SITE = "https://ailgns.dev"
 BRIDGE = SITE + "/#/usdt"
 BRIDGE_APP = "https://app.anubisbridge.com/"
+BRIDGE_PROGRESS = "https://github.com/yaoyederener/ailgns-data/blob/eba3c3d106cc39bcd7093f2a906859aaee3b4974/usdt.js#L330-L339"
 NODES = SITE + "/#/rpc"
 AIRDROP = SITE + "/#/airdrop"
 LEDGER = SITE + "/#/scan"
@@ -20,7 +21,11 @@ COPY = {
                 ("逐笔核对钱包请求", "兑换和跨链分步执行。若钱包要求授权，请核对网络、获授权合约和额度。保存跨链交易哈希，到桥的 History 核对进度，再到目标链查看余额。源链交易成功时，目标链可能仍在确认。"),
                 ("从 Anubis 换回 Polygon USDT", "选择用 Anubis DAI 支付、到账为 Polygon USDT。第一步到 Polygon 的是 DAI。等 DAI 到账，再回页面确认兑换 USDT。页面显示的是预计到账时间。"),
             ],
-            "sources": [("USDT 跨链桥", BRIDGE), ("Anubis Bridge 与交易历史", BRIDGE_APP), ("本站通道的路由代码", CODE + "usdt.js")],
+            "faq": [
+                ("从 Polygon 跨到 Anubis 后，怎样确认这笔 DAI 已到账？",
+                 "在 Anubis Bridge 的 History 中查看自己钱包的订单，用 Polygon 跨链交易回执核对方向、金额和时间。若该行的 Tx 栏已有目标链哈希，用它查看 Anubis 上的转入记录，核对收款地址和 DAI 数量。本站进度条在目标钱包余额增加时也会显示到账，另一笔入账就可能触发这个提示。"),
+            ],
+            "sources": [("USDT 跨链桥", BRIDGE), ("Anubis Bridge 与交易历史", BRIDGE_APP), ("本站通道的路由代码", CODE + "usdt.js"), ("进度条如何判断到账", BRIDGE_PROGRESS)],
         },
         "anubis-network": {
             "title": "Anubis 链 ID 是多少？钱包连不上时怎样检查 RPC？",
@@ -54,7 +59,11 @@ COPY = {
                 ("Review each wallet request", "The swap and bridge are separate transactions. Check the network, spender and amount for each token approval. Save the bridge transaction hash, check History in Anubis Bridge and verify the balance on the destination chain. Destination confirmation can take longer than the source transaction."),
                 ("Convert back to USDT on Polygon", "For the reverse route, choose Anubis DAI as the input and Polygon USDT as the output. DAI arrives on Polygon first. Return to the page after it arrives and confirm the swap to USDT. Arrival times are estimates."),
             ],
-            "sources": [("USDT bridge", BRIDGE), ("Anubis Bridge and History", BRIDGE_APP), ("Standard route implementation", CODE + "usdt.js")],
+            "faq": [
+                ("How can I confirm my DAI arrived on Anubis after bridging from Polygon?",
+                 "Open History in Anubis Bridge for your own wallet. Match the route, amount and time to your Polygon bridge receipt. If the Tx column shows a destination hash, use it to check the recipient and DAI amount on Anubis. This site’s progress bar can also mark a transfer as received when your destination balance rises, even from another deposit."),
+            ],
+            "sources": [("USDT bridge", BRIDGE), ("Anubis Bridge and History", BRIDGE_APP), ("Standard route implementation", CODE + "usdt.js"), ("How the progress bar detects arrival", BRIDGE_PROGRESS)],
         },
         "anubis-network": {
             "title": "What is the Anubis chain ID, and how can I check my wallet’s RPC?",
@@ -88,7 +97,11 @@ COPY = {
                 ("단계별로 지갑 요청 확인", "교환과 브리지 전송은 별도 거래입니다. 토큰 사용 승인을 요청하면 네트워크, 권한을 받을 컨트랙트, 허용 수량을 확인하세요. 브리지 거래 해시를 보관하고 Anubis Bridge의 History와 도착 체인의 잔액을 확인하세요. 출발 체인에서 거래가 성공한 뒤에도 도착 확인에는 시간이 걸릴 수 있습니다."),
                 ("Polygon에서 다시 USDT로 받기", "반대 방향은 보낼 자산을 Anubis DAI, 받을 자산을 Polygon USDT로 선택합니다. Polygon에 먼저 DAI가 도착합니다. 도착한 뒤 페이지로 돌아와 USDT 교환을 확인하세요. 화면에 표시된 도착 시간은 예상치입니다."),
             ],
-            "sources": [("USDT 브리지", BRIDGE), ("Anubis Bridge 거래 내역", BRIDGE_APP), ("기본 경로 소스 코드", CODE + "usdt.js")],
+            "faq": [
+                ("Polygon에서 보낸 DAI가 Anubis에 입금됐는지 어떻게 확인하나요?",
+                 "Anubis Bridge의 History에서 내 지갑의 주문을 열고 전송 방향, 수량, 시각을 Polygon 브리지 거래 영수증과 대조하세요. 해당 행의 Tx 열에 도착 체인의 거래 해시가 있으면 그 해시로 Anubis에서 수령 주소와 DAI 수량을 확인하세요. 이 사이트의 진행 표시줄은 도착 지갑의 잔액이 늘어도 입금 완료로 표시하므로 다른 입금으로도 표시가 바뀔 수 있습니다."),
+            ],
+            "sources": [("USDT 브리지", BRIDGE), ("Anubis Bridge 거래 내역", BRIDGE_APP), ("기본 경로 소스 코드", CODE + "usdt.js"), ("진행 표시줄의 입금 판단 기준", BRIDGE_PROGRESS)],
         },
         "anubis-network": {
             "title": "Anubis의 체인 ID는 무엇이며 지갑의 RPC는 어떻게 확인하나요?",
@@ -122,7 +135,11 @@ COPY = {
                 ("वॉलेट के हर अनुरोध को पढ़ें", "टोकन बदलना और ब्रिज से भेजना दो अलग लेनदेन हैं। टोकन खर्च करने की अनुमति मांगी जाए तो नेटवर्क, अनुमति पाने वाला कॉन्ट्रैक्ट और राशि जाँचें। ब्रिज लेनदेन का हैश सहेजें। Anubis Bridge के History भाग में प्रगति देखें और गंतव्य नेटवर्क पर बैलेंस जाँचें। स्रोत नेटवर्क पर पुष्टि के बाद भी गंतव्य पर समय लग सकता है।"),
                 ("Polygon पर वापस USDT पाना", "वापसी के लिए भुगतान में Anubis DAI और प्राप्ति में Polygon USDT चुनें। पहले Polygon पर DAI आता है। उसके बाद पेज पर लौटकर DAI को USDT में बदलने की पुष्टि करें। दिखाया गया समय अनुमान है।"),
             ],
-            "sources": [("USDT ब्रिज", BRIDGE), ("Anubis Bridge और लेनदेन का इतिहास", BRIDGE_APP), ("सामान्य मार्ग का सोर्स कोड", CODE + "usdt.js")],
+            "faq": [
+                ("कैसे जाँचें कि Polygon से ब्रिज करके भेजा गया DAI Anubis पर पहुँच गया है?",
+                 "Anubis Bridge की History में अपने वॉलेट का ऑर्डर देखें। नेटवर्क की दिशा, राशि और समय को Polygon के ब्रिज लेनदेन की रसीद से मिलाएँ। अगर उस पंक्ति के Tx कॉलम में गंतव्य नेटवर्क का हैश दिखे, तो उससे Anubis पर प्राप्तकर्ता का पता और DAI की राशि जाँचें। इस साइट का प्रगति संकेतक गंतव्य वॉलेट का बैलेंस बढ़ने पर भी भुगतान पूरा दिखा सकता है, भले ही वह राशि किसी और लेनदेन से आई हो।"),
+            ],
+            "sources": [("USDT ब्रिज", BRIDGE), ("Anubis Bridge और लेनदेन का इतिहास", BRIDGE_APP), ("सामान्य मार्ग का सोर्स कोड", CODE + "usdt.js"), ("प्रगति संकेतक भुगतान की स्थिति कैसे तय करता है", BRIDGE_PROGRESS)],
         },
         "anubis-network": {
             "title": "Anubis की चेन आईडी क्या है और वॉलेट का RPC कैसे जाँचें?",

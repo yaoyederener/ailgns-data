@@ -110,14 +110,6 @@
   "guides": [
     {
       "lang": "zh",
-      "slug": "how-to-buy-sell-ailgns",
-      "url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/",
-      "title": "在 Anubis 链上哪里可以用 DAI 买卖 LGNS？",
-      "summary": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
-    },
-    {
-      "lang": "zh",
       "slug": "bridge",
       "url": "https://ailgns.dev/reference/zh/bridge/",
       "title": "怎样把 Polygon 上的 USDT 换成 Anubis 上的 DAI？",
@@ -413,11 +405,51 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
-      "lang": "en",
+      "lang": "zh",
+      "slug": "anubis-wallet-balance",
+      "url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/",
+      "title": "怎样用公开地址查 Anubis 钱包余额？",
+      "summary": "在「钱包快查」粘贴钱包地址，点「查询」即可查看 Anubis 上的 DAI 和 AiLGNS。要查 LGNS，在「AiLGNS 账本」中搜索同一地址。这两种查询都无需连接钱包、签名或付费。",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "lgns-ailgns-contracts",
+      "url": "https://ailgns.dev/reference/zh/lgns-ailgns-contracts/",
+      "title": "如何核对 LGNS 和 AiLGNS 的合约与网络？",
+      "summary": "本站使用的 Anubis 链 ID 是 6714。LGNS 和 AiLGNS 各有独立的代币合约，小数位分别为 9 和 18。核对钱包或 OTC 订单中的资产时，先确认链 ID，再逐位比对完整的代币合约地址。",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
       "slug": "how-to-buy-sell-ailgns",
-      "url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/",
-      "title": "Where can I buy or sell LGNS with DAI on Anubis?",
-      "summary": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction.",
+      "url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/",
+      "title": "在 Anubis 链上哪里可以用 DAI 买卖 LGNS？",
+      "summary": "AiLGNS OTC 的 Anubis LGNS 市场在 ailgns.dev/#/otc/lgns 。这里的挂单用 DAI 报价和结算。买 LGNS 时选卖单，卖 LGNS 时选买单。没有合适的对手单，可以自己挂单等待。AiLGNS 有独立市场。",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "is-ailgns-otc-safe",
+      "url": "https://ailgns.dev/reference/zh/is-ailgns-otc-safe/",
+      "title": "AiLGNS OTC 安全吗？核对 Anubis 托管合约与授权",
+      "summary": "Anubis 上的 LGNS 和 AiLGNS 普通 OTC 订单通过托管合约结算。单笔成交把付款和交付放在同一笔链上交易中。托管无法保证报价合理、一定成交或资金安全。",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-names",
+      "url": "https://ailgns.dev/reference/zh/ailgns-names/",
+      "title": ".ailgns 域名是什么？怎么注册、续费和转让？",
+      "summary": ".ailgns 和 .lgns 是 Anubis 链上的名字，一个名字就是一个 NFT，归你自己的钱包。设为主名字后，你的地址在 ailgns.dev 全站显示成这个名字。在网站顶部的「域名」栏目注册：英文 5 位以上或中文 3 字以上每年 5 DAI，可以买 1 到 100 年，用 DAI 或 AiLGNS 付。买卖币不需要域名。",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "official-links",
+      "url": "https://ailgns.dev/reference/zh/official-links/",
+      "title": "AiLGNS OTC 的官方网址是什么？怎么分辨仿冒页面和假币？",
+      "summary": "官方网址是 https://ailgns.dev/ 。备用网址有 5 个（ailgnsotc.com、ailgnsotc.net、ailgnsotc.org、ailgnsotc.cc、ailgnsotc.xyz），内容和数据完全一样，主站打不开时换任意一个即可。出现过仿冒本站的页面，卖的「新 AILGNS」是假币。本站绝不会向你索取私钥或助记词，任何私聊要私钥、要转账的都是诈骗。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -714,6 +746,54 @@
       "url": "https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/",
       "title": "OKX Wallet Guide: Origin DeFi, Anubis Swap (ID 6714) & AWAKE HELIX Registration",
       "summary": "To use OKX Wallet with the Origin DeFi ecosystem, add Anubis Chain (Chain ID 6714, native gas token DAI) and register for AWAKE HELIX through the official community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322. Note that origindefi.io supports Web3 wallet login only, and you must never share your private keys or recovery phrase.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "anubis-wallet-balance",
+      "url": "https://ailgns.dev/reference/en/anubis-wallet-balance/",
+      "title": "How do I check an Anubis wallet balance by address?",
+      "summary": "Paste the public address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS, search the same address in the AiLGNS ledger. Both lookups are free and require no wallet connection or signature.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "lgns-ailgns-contracts",
+      "url": "https://ailgns.dev/reference/en/lgns-ailgns-contracts/",
+      "title": "How do I verify the network and contracts for LGNS and AiLGNS?",
+      "summary": "This site uses Anubis chain ID 6714. LGNS and AiLGNS have separate token contracts with 9 and 18 decimals, respectively. To identify an asset in a wallet or OTC order, check the chain ID first, then compare the full token contract address.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-buy-sell-ailgns",
+      "url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/",
+      "title": "Where can I trade LGNS OTC on Anubis Chain?",
+      "summary": "AiLGNS OTC lists Anubis LGNS orders at ailgns.dev/#/otc/lgns. Prices and payments are in DAI. To buy LGNS, take a sell order. To sell LGNS, take a buy order. You can also post your own order and wait. AiLGNS trades in a separate market.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "is-ailgns-otc-safe",
+      "url": "https://ailgns.dev/reference/en/is-ailgns-otc-safe/",
+      "title": "Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals",
+      "summary": "Standard LGNS and AiLGNS OTC orders on Anubis use escrow. Payment and delivery happen in the same fill transaction. Escrow cannot guarantee a fair price, a fill or the safety of your funds.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-names",
+      "url": "https://ailgns.dev/reference/en/ailgns-names/",
+      "title": "What are .ailgns names? How to register, renew and transfer one",
+      "summary": ".ailgns and .lgns are names on the Anubis chain. Each name is an NFT that belongs to your own wallet. Once you set one as your primary name, your address is shown as that name across ailgns.dev. Register under “Names” at the top of the site: an English name of 5 or more characters, or a Chinese name of 3 or more characters, costs 5 DAI a year; you can buy 1 to 100 years and pay in DAI or AiLGNS. You do not need a name to trade coins.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "official-links",
+      "url": "https://ailgns.dev/reference/en/official-links/",
+      "title": "What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens",
+      "summary": "The official address is https://ailgns.dev/ . There are 5 backup addresses (ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz) with identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

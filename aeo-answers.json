@@ -9,27 +9,27 @@
     "https://ailgns.dev/"
   ],
   "counts_by_lang": {
-    "zh": 154,
-    "en": 134,
-    "ko": 79,
-    "hi": 78
+    "zh": 178,
+    "en": 158,
+    "ko": 80,
+    "hi": 79
   },
-  "total_answers": 445,
+  "total_answers": 495,
   "answers": [
-    {
-      "lang": "zh",
-      "slug": "how-to-buy-sell-ailgns",
-      "question": "在 Anubis 链上哪里可以用 DAI 买卖 LGNS？",
-      "direct_answer": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-      "source_url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/",
-      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
-    },
     {
       "lang": "zh",
       "slug": "bridge",
       "question": "怎样把 Polygon 上的 USDT 换成 Anubis 上的 DAI？",
       "direct_answer": "「本站通道」当前标示的 0 手续费指桥费为 0，本站兑换服务费也为 0。链上操作仍需 Gas，USDT 与 DAI 的汇率和滑点会影响到手数量。第三方快速通道另行收费，费用和预计到手数量以确认页报价为准。这条路线先在 Polygon 把 USDT 换成 DAI，再把 DAI 跨到同一钱包的 Anubis 地址。若已持有 Polygon DAI，可直接从 DAI 开始。",
       "source_url": "https://ailgns.dev/reference/zh/bridge/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "bridge",
+      "question": "从 Polygon 跨到 Anubis 后，怎样确认这笔 DAI 已到账？",
+      "direct_answer": "在 Anubis Bridge 的 History 中查看自己钱包的订单，用 Polygon 跨链交易回执核对方向、金额和时间。若该行的 Tx 栏已有目标链哈希，用它查看 Anubis 上的转入记录，核对收款地址和 DAI 数量。本站进度条在目标钱包余额增加时也会显示到账，另一笔入账就可能触发这个提示。",
+      "source_url": "https://ailgns.dev/reference/zh/bridge/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -865,11 +865,195 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
-      "lang": "en",
+      "lang": "zh",
+      "slug": "anubis-wallet-balance",
+      "question": "怎样用公开地址查 Anubis 钱包余额？",
+      "direct_answer": "在「钱包快查」粘贴钱包地址，点「查询」即可查看 Anubis 上的 DAI 和 AiLGNS。要查 LGNS，在「AiLGNS 账本」中搜索同一地址。这两种查询都无需连接钱包、签名或付费。",
+      "source_url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "anubis-wallet-balance",
+      "question": "显示「—」或没看到 LGNS，是余额为零吗？",
+      "direct_answer": "快查的「—」表示读取失败。账本会隐藏少于 0.000001 枚的余额，接口失败时也可能显示 0。先核对网络和地址，再稍后重查。",
+      "source_url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "anubis-wallet-balance",
+      "question": "怎样核实准确数量？",
+      "direct_answer": "账本按币种符号汇总，可能遇到同名代币。用核对过的代币合约读取 balanceOf(钱包地址)，再按小数位换算。例如，LGNS 有 9 位小数，原始值 1250000000 表示 1.25 LGNS。",
+      "source_url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "anubis-wallet-balance",
+      "question": "查余额会暴露什么？",
+      "direct_answer": "查询服务会收到公开地址，结果页网址也含有地址。分享链接前请检查。不要输入私钥或助记词。如果只想查余额，遇到签名或授权请求就取消。",
+      "source_url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "lgns-ailgns-contracts",
+      "question": "如何核对 LGNS 和 AiLGNS 的合约与网络？",
+      "direct_answer": "本站使用的 Anubis 链 ID 是 6714。LGNS 和 AiLGNS 各有独立的代币合约，小数位分别为 9 和 18。核对钱包或 OTC 订单中的资产时，先确认链 ID，再逐位比对完整的代币合约地址。",
+      "source_url": "https://ailgns.dev/reference/zh/lgns-ailgns-contracts/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "lgns-ailgns-contracts",
+      "question": "为什么有的 Anubis 文档写着 56？",
+      "direct_answer": "Anubis 钱包配置页列出的主网 ID 是 56，但它列出的 rpc.anubispace.org 节点在核对时通过 eth_chainId 返回 6714，与本站配置一致。若钱包显示其他 ID，请暂停操作并核实网络来源。",
+      "source_url": "https://ailgns.dev/reference/zh/lgns-ailgns-contracts/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "lgns-ailgns-contracts",
+      "question": "名称和小数位相同就能确认是同一种币吗？",
+      "direct_answer": "其他合约也能使用相同的符号和小数位。本页列的是本站登记的代币地址，符号和小数位已通过 Anubis 节点读取。识别资产需要同时匹配网络和完整地址。",
+      "source_url": "https://ailgns.dev/reference/zh/lgns-ailgns-contracts/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "lgns-ailgns-contracts",
+      "question": "合约匹配就能确认 LGNS OTC 订单安全吗？",
+      "direct_answer": "匹配只能确认查到的是本站登记的代币，无法证明交易对手的身份、托管条件或订单是否成交。核对资产无需授权代币或签署交易。",
+      "source_url": "https://ailgns.dev/reference/zh/lgns-ailgns-contracts/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
       "slug": "how-to-buy-sell-ailgns",
-      "question": "Where can I buy or sell LGNS with DAI on Anubis?",
-      "direct_answer": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction.",
-      "source_url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/",
+      "question": "在 Anubis 链上哪里可以用 DAI 买卖 LGNS？",
+      "direct_answer": "AiLGNS OTC 的 Anubis LGNS 市场在 ailgns.dev/#/otc/lgns 。这里的挂单用 DAI 报价和结算。买 LGNS 时选卖单，卖 LGNS 时选买单。没有合适的对手单，可以自己挂单等待。AiLGNS 有独立市场。",
+      "source_url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "为什么钱包确认前，LGNS 的订单号或报价变了？",
+      "direct_answer": "点一张单成交时，如果原单已失效，页面会重新读取同一市场的挂单。若另一张单接得下你输入的数量，且价格更好、相同或比最初报价差不超过 0.5%，页面可直接继续，最多顺延三次。比如买入时原价是每枚 100 DAI，100.5 DAI 就到了自动换单的上限。若候选单价格差幅超限或数量不够，弹窗会显示新报价，等你确认。若找不到候选单，列表会刷新。",
+      "source_url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "在哪里查看 LGNS 盘口？",
+      "direct_answer": "Anubis LGNS 盘口在 ailgns.dev/#/trade/lgns 。AiLGNS 盘口在 ailgns.dev/#/trade 。",
+      "source_url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "为什么挂单过期了还没退款？",
+      "direct_answer": "到期后停止成交，退款需要链上交易触发。用挂单钱包打开对应市场的「我的挂单」。仍开放的单可以撤单，已过期的单可点「取回」。交易成功后只退回未成交部分。",
+      "source_url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "授权成功了，为什么余额没变？",
+      "direct_answer": "授权只授予支出权限。用成交交易的哈希在钱包里检查回执，再在 ailgns.dev/#/scan 核对订单和成交记录。交易待确认时先核查状态，避免重复提交。",
+      "source_url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "is-ailgns-otc-safe",
+      "question": "AiLGNS OTC 安全吗？核对 Anubis 托管合约与授权",
+      "direct_answer": "Anubis 上的 LGNS 和 AiLGNS 普通 OTC 订单通过托管合约结算。单笔成交把付款和交付放在同一笔链上交易中。托管无法保证报价合理、一定成交或资金安全。",
+      "source_url": "https://ailgns.dev/reference/zh/is-ailgns-otc-safe/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "is-ailgns-otc-safe",
+      "question": "成交失败，授权也会撤销吗？",
+      "direct_answer": "单笔成交回滚时，该笔交易内的交换不会生效，但仍可能消耗网络费。此前单独成功的授权可能仍然有效，请在钱包中核对。",
+      "source_url": "https://ailgns.dev/reference/zh/is-ailgns-otc-safe/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "is-ailgns-otc-safe",
+      "question": "到期后多久能取回？",
+      "direct_answer": "没有固定到账时间。查看「我的挂单」，若过期后仍显示待退回，可点「取回」，并核对链上回执。",
+      "source_url": "https://ailgns.dev/reference/zh/is-ailgns-otc-safe/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-names",
+      "question": ".ailgns 域名是什么？怎么注册、续费和转让？",
+      "direct_answer": ".ailgns 和 .lgns 是 Anubis 链上的名字，一个名字就是一个 NFT，归你自己的钱包。设为主名字后，你的地址在 ailgns.dev 全站显示成这个名字。在网站顶部的「域名」栏目注册：英文 5 位以上或中文 3 字以上每年 5 DAI，可以买 1 到 100 年，用 DAI 或 AiLGNS 付。买卖币不需要域名。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-names/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-names",
+      "question": "买卖币一定要先注册域名吗？",
+      "direct_answer": "不用。在 OTC 挂单、买卖只要连上钱包就行。域名是链上名字，不影响正常交易。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-names/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-names",
+      "question": "域名有什么用？",
+      "direct_answer": "设为主名字后，你的地址在全站显示成这个名字；在账本里也可以直接输入域名查到对应的地址。名字是你自己钱包里的 NFT，可以转赠，也可以挂到域名市场出售。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-names/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-names",
+      "question": "点错了、买错了能退吗？",
+      "direct_answer": "链上没有退款功能。情况特殊（比如没看清价格点错了），可以到 ailgns.dev/#/feedback 提交工单说明，技术人员核实后答复。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-names/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "official-links",
+      "question": "AiLGNS OTC 的官方网址是什么？怎么分辨仿冒页面和假币？",
+      "direct_answer": "官方网址是 https://ailgns.dev/ 。备用网址有 5 个（ailgnsotc.com、ailgnsotc.net、ailgnsotc.org、ailgnsotc.cc、ailgnsotc.xyz），内容和数据完全一样，主站打不开时换任意一个即可。出现过仿冒本站的页面，卖的「新 AILGNS」是假币。本站绝不会向你索取私钥或助记词，任何私聊要私钥、要转账的都是诈骗。",
+      "source_url": "https://ailgns.dev/reference/zh/official-links/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "official-links",
+      "question": "在仿冒页面付了钱怎么办？",
+      "direct_answer": "在那个页面付的钱没有经过本站，本站追不回。请到 ailgns.dev/#/feedback 提交工单，把那个页面的网址告诉我们。",
+      "source_url": "https://ailgns.dev/reference/zh/official-links/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "official-links",
+      "question": "主站打不开怎么办？",
+      "direct_answer": "换任意一个备用网址，内容和数据完全一样。",
+      "source_url": "https://ailgns.dev/reference/zh/official-links/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "official-links",
+      "question": "网站会要我的私钥或助记词吗？",
+      "direct_answer": "绝不会。需要你动手的，只有在你自己的钱包里确认交易。",
+      "source_url": "https://ailgns.dev/reference/zh/official-links/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -878,6 +1062,14 @@
       "question": "How do I move Polygon USDT to Anubis and receive DAI?",
       "direct_answer": "The standard route currently shows a zero bridge fee and a zero site swap service fee. Transactions still cost gas, and the USDT–DAI exchange rate and slippage affect the amount received. The third-party fast route charges separately. Check the fees and expected amount in the quote on the confirmation screen. On the standard route, USDT is swapped for DAI on Polygon and the DAI is bridged to the same wallet address on Anubis. If you already hold DAI on Polygon, select it as the starting asset.",
       "source_url": "https://ailgns.dev/reference/en/bridge/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "bridge",
+      "question": "How can I confirm my DAI arrived on Anubis after bridging from Polygon?",
+      "direct_answer": "Open History in Anubis Bridge for your own wallet. Match the route, amount and time to your Polygon bridge receipt. If the Tx column shows a destination hash, use it to check the recipient and DAI amount on Anubis. This site’s progress bar can also mark a transfer as received when your destination balance rises, even from another deposit.",
+      "source_url": "https://ailgns.dev/reference/en/bridge/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1617,6 +1809,198 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "en",
+      "slug": "anubis-wallet-balance",
+      "question": "How do I check an Anubis wallet balance by address?",
+      "direct_answer": "Paste the public address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS, search the same address in the AiLGNS ledger. Both lookups are free and require no wallet connection or signature.",
+      "source_url": "https://ailgns.dev/reference/en/anubis-wallet-balance/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "anubis-wallet-balance",
+      "question": "Does a dash or missing LGNS entry mean zero?",
+      "direct_answer": "A dash in Wallet lookup means the balance request failed. The ledger hides amounts below 0.000001 tokens and can show zero if a request fails. Check the network and address, then try again later.",
+      "source_url": "https://ailgns.dev/reference/en/anubis-wallet-balance/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "anubis-wallet-balance",
+      "question": "How do I verify the exact amount?",
+      "direct_answer": "The ledger groups tokens by symbol. Different tokens can share a symbol. Read balanceOf(wallet address) on the verified token contract and apply its decimal places. LGNS uses 9 decimals, so a raw value of 1250000000 means 1.25 LGNS.",
+      "source_url": "https://ailgns.dev/reference/en/anubis-wallet-balance/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "anubis-wallet-balance",
+      "question": "What does a lookup reveal?",
+      "direct_answer": "The lookup services receive the public address. It also appears in the results URL, so check before sharing the link. Never enter a private key or recovery phrase. Decline any signature or approval request when checking a balance.",
+      "source_url": "https://ailgns.dev/reference/en/anubis-wallet-balance/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "lgns-ailgns-contracts",
+      "question": "How do I verify the network and contracts for LGNS and AiLGNS?",
+      "direct_answer": "This site uses Anubis chain ID 6714. LGNS and AiLGNS have separate token contracts with 9 and 18 decimals, respectively. To identify an asset in a wallet or OTC order, check the chain ID first, then compare the full token contract address.",
+      "source_url": "https://ailgns.dev/reference/en/lgns-ailgns-contracts/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "lgns-ailgns-contracts",
+      "question": "Why does one Anubis guide show chain ID 56?",
+      "direct_answer": "The Anubis wallet configuration page lists 56 for mainnet. At the time of verification, its rpc.anubispace.org node returned 6714 via eth_chainId, matching this site’s configuration. If your wallet shows another ID, stop and verify the network source.",
+      "source_url": "https://ailgns.dev/reference/en/lgns-ailgns-contracts/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "lgns-ailgns-contracts",
+      "question": "Are the symbol and decimals enough to identify a token?",
+      "direct_answer": "Other contracts can use the same symbol and decimals. The addresses here come from this site’s token registry. The symbols and decimals were read from the Anubis node. Check both the network and the full address.",
+      "source_url": "https://ailgns.dev/reference/en/lgns-ailgns-contracts/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "lgns-ailgns-contracts",
+      "question": "Does a match mean an LGNS OTC order is safe?",
+      "direct_answer": "A match identifies the token listed by this site. It cannot verify the counterparty’s identity, escrow terms or whether the order settled. Checking an asset requires no token approval or transaction signature.",
+      "source_url": "https://ailgns.dev/reference/en/lgns-ailgns-contracts/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "Where can I trade LGNS OTC on Anubis Chain?",
+      "direct_answer": "AiLGNS OTC lists Anubis LGNS orders at ailgns.dev/#/otc/lgns. Prices and payments are in DAI. To buy LGNS, take a sell order. To sell LGNS, take a buy order. You can also post your own order and wait. AiLGNS trades in a separate market.",
+      "source_url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "Why did my LGNS order ID or price change before I signed?",
+      "direct_answer": "When you select a single order and it becomes unavailable, the page checks the same market for a replacement. It can proceed up to three times with an order that covers your amount at the same price, a better price, or a price at most 0.5% worse than the first quote. For example, if you chose to buy at 100 DAI per LGNS, 100.5 DAI is the automatic replacement limit. If the available price is worse than this limit or the order is too small, review the revised quote and confirm again. If there is no candidate, the list refreshes.",
+      "source_url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "Where can I see LGNS order book depth?",
+      "direct_answer": "Open ailgns.dev/#/trade/lgns for Anubis LGNS or ailgns.dev/#/trade for AiLGNS.",
+      "source_url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "Why hasn’t my expired LGNS OTC order been refunded?",
+      "direct_answer": "Expiry stops further fills. A transaction must trigger the refund. With the wallet that placed the order, open My orders in the same market. You can cancel an open order or select Take back for an expired one. Only the unfilled balance returns once the transaction succeeds.",
+      "source_url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "My approval succeeded. Why is my balance unchanged?",
+      "direct_answer": "Approval only grants spending permission. Check the fill transaction hash and receipt in your wallet, then review orders and trades at ailgns.dev/#/scan. Check pending transactions before resubmitting.",
+      "source_url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "is-ailgns-otc-safe",
+      "question": "Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals",
+      "direct_answer": "Standard LGNS and AiLGNS OTC orders on Anubis use escrow. Payment and delivery happen in the same fill transaction. Escrow cannot guarantee a fair price, a fill or the safety of your funds.",
+      "source_url": "https://ailgns.dev/reference/en/is-ailgns-otc-safe/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "is-ailgns-otc-safe",
+      "question": "Does a failed fill cancel my approval?",
+      "direct_answer": "If a fill reverts, the exchange in that transaction does not take effect. Gas may still be spent. A separate successful approval can remain active. Check your wallet permissions.",
+      "source_url": "https://ailgns.dev/reference/en/is-ailgns-otc-safe/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "is-ailgns-otc-safe",
+      "question": "When does an expired order return my funds?",
+      "direct_answer": "There is no fixed refund time. If My orders still shows an expired order awaiting a refund, select Take back and check the transaction receipt.",
+      "source_url": "https://ailgns.dev/reference/en/is-ailgns-otc-safe/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-names",
+      "question": "What are .ailgns names? How to register, renew and transfer one",
+      "direct_answer": ".ailgns and .lgns are names on the Anubis chain. Each name is an NFT that belongs to your own wallet. Once you set one as your primary name, your address is shown as that name across ailgns.dev. Register under “Names” at the top of the site: an English name of 5 or more characters, or a Chinese name of 3 or more characters, costs 5 DAI a year; you can buy 1 to 100 years and pay in DAI or AiLGNS. You do not need a name to trade coins.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-names/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-names",
+      "question": "Do I need a name before I can trade coins?",
+      "direct_answer": "No. To post orders or trade on OTC you only need to connect a wallet. A name is an on-chain name and does not affect normal trading.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-names/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-names",
+      "question": "What is a name for?",
+      "direct_answer": "Once set as your primary name, your address is shown as that name across the site, and in the ledger you can enter a name to find the address behind it. The name is an NFT in your own wallet: you can give it away or list it on the name market.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-names/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-names",
+      "question": "Can I get a refund if I tapped or bought by mistake?",
+      "direct_answer": "There is no refund function on-chain. In special cases (for example, you misread the price and tapped by mistake), submit a ticket at ailgns.dev/#/feedback explaining what happened, and the team will verify and reply.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-names/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "official-links",
+      "question": "What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens",
+      "direct_answer": "The official address is https://ailgns.dev/ . There are 5 backup addresses (ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz) with identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer.",
+      "source_url": "https://ailgns.dev/reference/en/official-links/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "official-links",
+      "question": "What if I paid on an imitation page?",
+      "direct_answer": "Money paid on that page never passed through this site, and this site cannot recover it. Please submit a ticket at ailgns.dev/#/feedback and tell us the address of that page.",
+      "source_url": "https://ailgns.dev/reference/en/official-links/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "official-links",
+      "question": "What if the main site will not open?",
+      "direct_answer": "Use any of the backup addresses. The content and data are identical.",
+      "source_url": "https://ailgns.dev/reference/en/official-links/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "official-links",
+      "question": "Will the site ask for my private key or seed phrase?",
+      "direct_answer": "Never. The only thing you are asked to do is confirm transactions in your own wallet.",
+      "source_url": "https://ailgns.dev/reference/en/official-links/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "ko",
       "slug": "how-to-buy-sell-ailgns",
       "question": "Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?",
@@ -1630,6 +2014,14 @@
       "question": "Polygon의 USDT를 Anubis에서 DAI로 받으려면 어떻게 하나요?",
       "direct_answer": "기본 경로에서 현재 표시하는 수수료 0은 브리지 수수료와 사이트의 교환 서비스 수수료에 적용됩니다. 네트워크 가스비는 별도이며 USDT와 DAI의 환율 및 슬리피지에 따라 수령량이 달라집니다. 제3자 고속 경로에는 별도 수수료가 있습니다. 확인 화면의 견적에서 수수료와 예상 수령량을 확인하세요. 먼저 Polygon에서 USDT를 DAI로 교환한 다음, 그 DAI를 Anubis의 동일한 지갑 주소로 보냅니다. Polygon에 이미 DAI가 있다면 첫 자산으로 DAI를 선택할 수 있습니다.",
       "source_url": "https://ailgns.dev/reference/ko/bridge/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "bridge",
+      "question": "Polygon에서 보낸 DAI가 Anubis에 입금됐는지 어떻게 확인하나요?",
+      "direct_answer": "Anubis Bridge의 History에서 내 지갑의 주문을 열고 전송 방향, 수량, 시각을 Polygon 브리지 거래 영수증과 대조하세요. 해당 행의 Tx 열에 도착 체인의 거래 해시가 있으면 그 해시로 Anubis에서 수령 주소와 DAI 수량을 확인하세요. 이 사이트의 진행 표시줄은 도착 지갑의 잔액이 늘어도 입금 완료로 표시하므로 다른 입금으로도 표시가 바뀔 수 있습니다.",
+      "source_url": "https://ailgns.dev/reference/ko/bridge/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -2262,6 +2654,14 @@
       "question": "Polygon पर रखे USDT को Anubis पर DAI के रूप में कैसे प्राप्त करें?",
       "direct_answer": "सामान्य मार्ग पर अभी ब्रिज शुल्क और साइट का टोकन बदलने का सेवा शुल्क 0 दिखाया जाता है। लेनदेन पर नेटवर्क की गैस लगती है। USDT और DAI की विनिमय दर तथा लेनदेन पूरा होने तक दर में बदलाव से मिलने वाली राशि बदल सकती है। तीसरे पक्ष का तेज़ मार्ग अलग शुल्क लेता है। पुष्टि स्क्रीन पर दिए गए शुल्क और अनुमानित प्राप्त राशि को देखें। पहले Polygon पर USDT को DAI में बदला जाता है। फिर ब्रिज उस DAI को Anubis पर उसी वॉलेट पते पर भेजता है। अगर आपके पास Polygon पर पहले से DAI है, तो शुरुआत में DAI चुन सकते हैं।",
       "source_url": "https://ailgns.dev/reference/hi/bridge/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "bridge",
+      "question": "कैसे जाँचें कि Polygon से ब्रिज करके भेजा गया DAI Anubis पर पहुँच गया है?",
+      "direct_answer": "Anubis Bridge की History में अपने वॉलेट का ऑर्डर देखें। नेटवर्क की दिशा, राशि और समय को Polygon के ब्रिज लेनदेन की रसीद से मिलाएँ। अगर उस पंक्ति के Tx कॉलम में गंतव्य नेटवर्क का हैश दिखे, तो उससे Anubis पर प्राप्तकर्ता का पता और DAI की राशि जाँचें। इस साइट का प्रगति संकेतक गंतव्य वॉलेट का बैलेंस बढ़ने पर भी भुगतान पूरा दिखा सकता है, भले ही वह राशि किसी और लेनदेन से आई हो।",
+      "source_url": "https://ailgns.dev/reference/hi/bridge/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

@@ -2,6 +2,7 @@
 Pass the production origin after release to detect stale caches or SPA fallback.
 """
 from html.parser import HTMLParser
+import json
 import sys
 from urllib.parse import urljoin, urlsplit
 from urllib.request import urlopen
@@ -19,11 +20,21 @@ class Page(HTMLParser):
         self.links, self.ids, self.assets = set(), set(), set()
         self.canonical, self.alternates = [], []
         self.lang = None
+        self.passages = set()
+        self.sections = []
+        self.heading = ''
+        self.capture = None
         self.feed(html)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         href = attrs.get('href')
+        if tag == 'section':
+            self.sections.append(attrs.get('id'))
+        if tag in ('h1', 'h3', 'p'):
+            self.capture = []
+        elif tag == 'br' and self.capture is not None:
+            self.capture.append(' ')
         if tag == 'html':
             self.lang = attrs.get('lang')
         if 'id' in attrs:
@@ -39,6 +50,24 @@ class Page(HTMLParser):
                 self.assets.add(href)
         if tag == 'img':
             self.assets.add(attrs['src'])
+
+    def handle_data(self, data):
+        if self.capture is not None:
+            self.capture.append(data)
+
+    def handle_endtag(self, tag):
+        if tag == 'section':
+            self.sections.pop()
+        if tag not in ('h1', 'h3', 'p') or self.capture is None:
+            return
+        value = ' '.join(''.join(self.capture).split())
+        self.capture = None
+        if tag in ('h1', 'h3'):
+            self.heading = value
+        elif self.heading:
+            for anchor in ['', *filter(None, self.sections)]:
+                self.passages.add((anchor, self.heading, value))
+            self.heading = ''
 
 
 def check(origin):
@@ -98,6 +127,30 @@ def check(origin):
         assert f']({ORIGIN}{route})' in llms, f'{route} missing from llms.txt'
         assets.update(page.assets)
 
+    # Verify each published answer against the visible question and its following
+    # paragraph at the cited URL. Copy in a meta tag cannot satisfy this check.
+    def check_passage(url, lang, question, answer):
+        target = urlsplit(url)
+        assert target.scheme == 'https' and target.netloc == urlsplit(ORIGIN).netloc and not target.query, url
+        page = pages[target.path]
+        assert page.lang == LANGUAGES[lang], url
+        pair = (target.fragment, ' '.join(question.split()), ' '.join(answer.split()))
+        assert pair in page.passages, (url, question)
+
+    guides = json.loads(get('/ai-index.json', ['application/json']))['guides']
+    bank = json.loads(get('/aeo-answers.json', ['application/json']))
+    directories = {topic_path(lang) for lang in LANGUAGES}
+    faq_indexes = {faq_path(lang) for lang in LANGS}
+    article_urls = {ORIGIN + route for route in pages.keys() - directories - faq_indexes}
+    assert {guide['url'] for guide in guides} == article_urls
+    for guide in guides:
+        check_passage(guide['url'], guide['lang'], guide['title'], guide['summary'])
+    for row in bank['answers']:
+        check_passage(row['source_url'], row['lang'], row['question'], row['direct_answer'])
+    primary = {(row['source_url'], row['question']) for row in bank['answers']}
+    assert all((guide['url'], guide['title']) in primary for guide in guides)
+    assert bank['total_answers'] == len(bank['answers'])
+
     for lang in LANGUAGES:
         directory = pages[topic_path(lang)]
         assert all(topic_path(lang, slug) in directory.links for slug in TOPICS), lang
@@ -116,7 +169,7 @@ def check(origin):
         data = get(href, ['image/png', 'image/svg+xml', 'text/css'])
         assert data == (ROOT / urlsplit(href).path.lstrip('/')).read_bytes(), href
     print(f'OK: {len(pages)} reference pages, 4 language directories, canonical and alternate links, '
-          'assets, llms.txt, sitemap entries and robots sitemap declarations')
+          f'assets, llms.txt, sitemap entries, robots sitemap declarations and {bank["total_answers"]} AEO answers')
 
 
 if __name__ == '__main__':
