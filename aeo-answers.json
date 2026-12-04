@@ -3156,7 +3156,7 @@
       "lang": "zh",
       "slug": "faq",
       "question": "涡轮助手怎么用？",
-      "direct_answer": "打开 ☰ 更多 → 交易 →「🌀 涡轮助手（试运行）」，连上钱包后按顺序点：第一步领排放；第二步激活涡轮（要付 DAI，页面会先算给你看）；第三步锁定时间到了回来领取。第四步可选「复投或囤币」：复投进官方算力（默认用钱包里的 AiLGNS：页面先换成 DAI 再投进去；也可以展开「直接用钱包里的 DAI 复投」），或者不复投，领到的 AiLGNS 留在钱包里囤着（什么都不用点）。调用的是官方合约，手续费和锁定时间以官方为准。本页只是把操作变简单，不是投资建议。",
+      "direct_answer": "打开顶部「涡轮助手」（ailgns.dev/#/turbine），连上钱包后按 4 步顺序点：第 1 步领排放（支持 LP 空投、个人排放、社区动态排放）；第 2 步激活涡轮（要付 DAI，页面会先算给你看）；第 3 步锁定时间到了回来领取；第 4 步可选「复投或囤币」：复投进官方算力（默认用钱包里的 AiLGNS 换成 DAI 投入，也可展开「直接用 DAI 复投」），或不复投直接把 AiLGNS 留在钱包囤着。全程直连官方合约，手续费和锁定时间以官方为准，不构成投资建议。",
       "source_url": "https://ailgns.dev/reference/zh/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -3500,7 +3500,7 @@
       "lang": "en",
       "slug": "faq",
       "question": "How do I use Turbine Helper?",
-      "direct_answer": "Open Turbine Helper from the top bar (or ☰ More → Trade), connect your wallet, and follow the steps: Step 1 Claim emissions; Step 2 Activate Turbine (requires DAI, previewed upfront); Step 3 Return after lockup to claim; Step 4 Optionally reinvest into official hashrate or keep AiLGNS in your wallet. Calls official contracts directly—fees and lockup follow official rules. Tool only, not financial advice.",
+      "direct_answer": "Open Turbine Helper in the top bar (ailgns.dev/#/turbine), connect your wallet, and follow the 4 steps: Step 1 claim emissions (LP airdrop, personal, and community dynamic); Step 2 activate turbine (pays DAI, quoted upfront); Step 3 return to claim once unlocked; Step 4 optional Reinvest or Hold (defaults to swapping wallet AiLGNS to DAI and depositing into official power, or expand Reinvest with DAI directly; or simply keep AiLGNS in your wallet). Calls official contracts directly; fees and lock durations follow official rules. Not investment advice.",
       "source_url": "https://ailgns.dev/reference/en/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },

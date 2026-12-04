@@ -54,18 +54,18 @@ function notifyAiPass(ctx, kv, x, why) {
   if (x.kind === "week") {
     ctx.waitUntil(kv.delete("wk:cache").catch(() => {}));
     const ready = wkState(x) === "ready";
-    ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🤖 周榜领奖 AI 核验通过（已拉满 3 人进二群）\n" + labelOf(x) + "\nAI：" + why + "\n" + (ready ? "机器人几分钟内发奖。" : "他销毁 1 枚创世名后机器人自动发。") + "如需抽查或撤回，请到工单后台最下面。", "#/feedback/admin").catch(() => {}));
-    ctx.waitUntil(pushInbox(kv, x.a, "sys", "✅ 你的周榜拉 3 人进群截图已通过 AI 核验（" + x.cyc + " 那一周）。" + (ready ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "销毁 1 枚创世名以后，机器人自动把 AiLGNS 发到这个钱包。") + "\n⚠️ 领奖全程自助，官方不会私聊你。", "#/weekly").catch(() => {}));
+    ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🤖 周榜领奖 AI 核验通过（已邀请满 3 人进二群）\n" + labelOf(x) + "\nAI：" + why + "\n" + (ready ? "机器人几分钟内发奖。" : "他销毁 1 枚创世名后机器人自动发。") + "如需抽查或撤回，请到工单后台最下面。", "#/feedback/admin").catch(() => {}));
+    ctx.waitUntil(pushInbox(kv, x.a, "sys", "✅ 你的周榜邀请 3 人进群截图已通过 AI 核验（" + x.cyc + " 那一周）。" + (ready ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "销毁 1 枚创世名以后，机器人自动把 AiLGNS 发到这个钱包。") + "\n⚠️ 领奖全程自助，官方不会私聊你。", "#/weekly").catch(() => {}));
     return;
   }
   const ready = payState(x) === "ready";
-  ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🤖 预言家领奖 AI 核验通过（已拉满 3 人进二群）\n" + labelOf(x) + "\nAI：" + why + "\n" + (ready ? "机器人几分钟内发奖。" : "他名字烧够后机器人自动发。") + "如需抽查或撤回，请到工单后台最下面。", "#/feedback/admin").catch(() => {}));
-  ctx.waitUntil(pushInbox(kv, x.a, "oracle", "✅ 你的拉 3 人进群领奖截图已通过 AI 核验（" + x.day + " · " + (KIND_CN[x.kind] || x.kind) + "）。" + (ready ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "名字烧够以后，机器人自动把 AiLGNS 发到这个钱包。") + "\n⚠️ 领奖全程自助，不需要任何客服帮忙；有人私聊你「指导领奖」都是骗子。", "#/oracle").catch(() => {}));
+  ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🤖 预言家领奖 AI 核验通过（已邀请满 3 人进二群）\n" + labelOf(x) + "\nAI：" + why + "\n" + (ready ? "机器人几分钟内发奖。" : "他名字烧够后机器人自动发。") + "如需抽查或撤回，请到工单后台最下面。", "#/feedback/admin").catch(() => {}));
+  ctx.waitUntil(pushInbox(kv, x.a, "oracle", "✅ 你的邀请 3 人进群领奖截图已通过 AI 核验（" + x.day + " · " + (KIND_CN[x.kind] || x.kind) + "）。" + (ready ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "名字烧够以后，机器人自动把 AiLGNS 发到这个钱包。") + "\n⚠️ 领奖全程自助，不需要任何客服帮忙；有人私聊你「指导领奖」都是骗子。", "#/oracle").catch(() => {}));
 }
 
 function notifyManual(ctx, kv, x, reason) {
   if (x.kind === "week") ctx.waitUntil(kv.delete("wk:cache").catch(() => {}));
-  ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🏆 领奖凭证待人工复核\n" + labelOf(x) + "\n" + reason + "\n请到工单后台「中奖待认证」核对是否拉满 3 人进 Ailgns OTC2群，确认无误再点「通过」。", "#/feedback/admin").catch(() => {}));
+  ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🏆 领奖凭证待人工复核\n" + labelOf(x) + "\n" + reason + "\n请到工单后台「中奖待认证」核对是否邀请满 3 人进 Ailgns OTC2群，确认无误再点「通过」。", "#/feedback/admin").catch(() => {}));
 }
 
 export async function onRequestPost(ctx) {
@@ -92,7 +92,7 @@ export async function onRequestPost(ctx) {
     const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err;
     m2.x.say = Object.assign({}, m2.x.say || {}, { v: 1, vt: type, at: Date.now() });
     m2.x.aiRv = 1;
-    notifyManual(ctx, kv, m2.x, "客户上传了拉人进群录屏视频，请人工核对。");
+    notifyManual(ctx, kv, m2.x, "客户上传了邀请进群录屏视频，请人工核对。");
     await kv.put(m2.key, JSON.stringify(m2.pay));
     if (m2.wk) { try { await pinSet(kv, m2.x.id, { say: m2.x.say, aiRv: 1 }); } catch (e) {} }
     return json({ ok: true, st: m2.st(), rv: true });
@@ -101,7 +101,7 @@ export async function onRequestPost(ctx) {
   let b = {};
   try { b = await ctx.request.json(); } catch (e) { return json({ error: "格式不对" }, 400); }
 
-  // —— 截图：最多 5 张 → 去重校验 → AI 看图核验拉满 3 人进 DeBox 二群 → 通过秒放行，存疑或 3 次不过转工单后台人工复核 ——
+  // —— 截图：最多 5 张 → 去重校验 → AI 看图核验邀请满 3 人进 DeBox 二群 → 通过秒放行，存疑或 3 次不过转工单后台人工复核 ——
   if (b.action === "shots") {
     const a = String(b.a || "").toLowerCase(), id = String(b.id || "");
     const imgs = (Array.isArray(b.imgs) ? b.imgs : []).filter((s) => typeof s === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)).slice(0, MAX_IMG);
@@ -115,13 +115,13 @@ export async function onRequestPost(ctx) {
     if (pri.ok === null) return json({ error: "暂时未能核对主域名状态，请稍后再试一次" }, 503);
     const rl = await limit(kv, ctx); if (rl) return rl;
 
-    // 截图哈希防重：防止把同一张拉人截图拿去领两笔奖
+    // 截图哈希防重：防止把同一张邀请截图拿去领两笔奖
     const hs = [];
     for (const s of imgs) hs.push(await sha256Hex(s));
     for (const h of hs) {
       const usedBy = await kv.get("or:ih:" + h);
       if (usedBy && usedBy !== id) {
-        return json({ error: "这张截图别的中奖钱包已经用过了，同一张拉人截图不能重复领奖。请上传你自己邀请 3 位好友进 DeBox 二群的新截图" }, 400);
+        return json({ error: "这张截图别的中奖钱包已经用过了，同一张邀请截图不能重复领奖。请上传你自己邀请 3 位好友进 DeBox 二群的新截图" }, 400);
       }
     }
     if (m.x.ai && !m.x.ai.ok && !m.x.aiRv && Array.isArray(m.x.lastH) && m.x.lastH.length === hs.length && hs.every((h) => m.x.lastH.includes(h))) {

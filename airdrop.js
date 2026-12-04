@@ -6,17 +6,17 @@
   var BASE = /ailgns\.dev$|ailgnsotc\.cc$/i.test(location.hostname) ? "" : "https://ailgns.dev";
   var NAV = '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb on">🎁 空投审核</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>';
 
-  var POSTER_V = "?v=g2";
+  var POSTER_V = "?v=g2b";
   var POSTERS = [
     { id: "p1", name: "旗舰全能版", tag: "含二群码 · 实名开发", file: "poster_1_flagship.jpg" },
     { id: "p2", name: "DeFi 通道版", tag: "含二群码 · 0费跨链", file: "poster_2_defi.jpg" },
     { id: "p3", name: "爆款玩法版", tag: "含二群码 · 斗地主农场", file: "poster_3_games.jpg" },
-    { id: "p4", name: "空投暴击版", tag: "拉 3 人领 5 LGNS", file: "poster_4_airdrop.jpg" }
+    { id: "p4", name: "空投暴击版", tag: "邀请 3 人领 5 LGNS", file: "poster_4_airdrop.jpg" }
   ];
 
   var COPIES = [
     {
-      name: "拉人进二群（推荐）",
+      name: "邀请进二群（推荐）",
       text: "强烈安利宝藏 Web3 平台「局长 OTC」，加拿大实名技术团队开发，挂单/跨链全 0 手续费、还有每晚猜价赢大奖池、斗地主和 0 Gas 开心农场🔥\n快来加入官方 DeBox 二群「Ailgns OTC2群」交流领福利（进群前记得把 DeBox 名字改成「志愿者+名字」再申请）👇\n进群链接👉 https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp\n官网短网址👉 https://ailgns.dev/"
     },
     {
@@ -267,7 +267,7 @@
           '<div class="adp-live-pill"><span class="adp-live-dot" aria-hidden="true"></span><span id="adp-m-rem">今日名额开放中 · 剩余 500 / 500 份</span></div>' +
           '<div class="adp-h1-row">' +
             '<div class="adp-h1-copy">' +
-              '<h1 class="adp-h1">局长 OTC 免费空投<br><span class="adp-h1-sub">拉 3 人进群秒领</span> <span class="adp-h1-accent" id="adp-m-rew" data-rew>5 LGNS</span></h1>' +
+              '<h1 class="adp-h1">局长 OTC 免费空投<br><span class="adp-h1-sub">邀请 3 人进群秒领</span> <span class="adp-h1-accent" id="adp-m-rew" data-rew>5 LGNS</span></h1>' +
             '</div>' +
             '<div class="adp-mob-art" aria-hidden="true"><img src="images/airdrop-hero-m.webp?v=1" alt="" decoding="async"></div>' +
           '</div>' +
@@ -275,12 +275,12 @@
           '<div class="adp-perks">' +
             '<span class="adp-perk">' + IC.check + '<b>持域名并绑定主名字</b></span>' +
             '<span class="adp-perk">' + IC.check + '<b id="adp-m-age">注册＞10天老号</b></span>' +
-            '<span class="adp-perk">' + IC.spark + '<b>拉 3 人进 DeBox 二群</b></span>' +
+            '<span class="adp-perk">' + IC.spark + '<b>邀请 3 人进 DeBox 二群</b></span>' +
             '<span class="adp-perk">' + IC.shield + '<b>AI 几秒直发 · 0 Gas</b></span>' +
           '</div>' +
           '<div class="adp-stage-cta">' +
-            '<button type="button" class="adp-btn-pri adp-cta-main" id="adp-go-s1"><span>拿海报拉 3 人领 <em data-rew>5 LGNS</em></span>' + IC.arrowDown + '</button>' +
-            '<button type="button" class="adp-btn-sec" id="adp-go-claim">' + IC.upload + '<span>已拉 3 人？去交图</span></button>' +
+            '<button type="button" class="adp-btn-pri adp-cta-main" id="adp-go-s1"><span>拿海报邀请 3 人领 <em data-rew>5 LGNS</em></span>' + IC.arrowDown + '</button>' +
+            '<button type="button" class="adp-btn-sec" id="adp-go-claim">' + IC.upload + '<span>已邀请 3 人？去交图</span></button>' +
           '</div>' +
         '</div>' +
 
@@ -320,17 +320,17 @@
 
       /* === 移动端 App 级双页切换栏（电脑端自动隐藏，直接双栏并排展示） === */
       '<div class="adp-mtabs" id="adp-mtabs" role="tablist">' +
-        '<button type="button" role="tab" aria-selected="true" class="adp-mtab is-on" data-mtab="mat" id="adp-mt-mat"><span class="adp-mt-n" id="adp-mtn-1">1</span><span>拿二群海报拉 3 人</span></button>' +
+        '<button type="button" role="tab" aria-selected="true" class="adp-mtab is-on" data-mtab="mat" id="adp-mt-mat"><span class="adp-mt-n" id="adp-mtn-1">1</span><span>拿二群海报邀请 3 人</span></button>' +
         '<button type="button" role="tab" aria-selected="false" class="adp-mtab" data-mtab="claim" id="adp-mt-claim"><span class="adp-mt-n" id="adp-mtn-2">2</span><span>连钱包交图领币</span></button>' +
       '</div>' +
 
       /* === 2. 核心双栏「领币工作台」（左：DeBox 二群引流工坊 | 右：吸顶秒审领币台） === */
       '<div class="adp-studio" id="adp-studio" data-tab="mat">' +
 
-        /* 左栏：DeBox 二群拉人工坊 */
+        /* 左栏：DeBox 二群邀请工坊 */
         '<section class="adp-pane adp-mat" id="adp-s1">' +
           '<div class="adp-pane-hd">' +
-            '<div><span class="adp-tag-step">STEP 01 · 邀 3 位好友进 DeBox 二群</span><h2>保存二群海报或复制话术，拉 3 人进群</h2></div>' +
+            '<div><span class="adp-tag-step">STEP 01 · 邀 3 位好友进 DeBox 二群</span><h2>保存二群海报或复制话术，邀请 3 人进群</h2></div>' +
             '<span class="adp-done-pill" id="adp-s1-done" hidden>' + IC.check + '已拿素材</span>' +
           '</div>' +
 
@@ -350,14 +350,14 @@
             return '<button type="button" role="tab" aria-selected="' + (i === 0 ? "true" : "false") + '" data-ci="' + i + '"' + (i === 0 ? ' class="on"' : "") + ">" + esc(c.name) + "</button>";
           }).join("") + '</div>' +
 
-          /* 真实 DeBox 拉人话术预览框 */
+          /* 真实 DeBox 邀请话术预览框 */
           '<div class="adp-dbx-card">' +
             '<div class="adp-dbx-hd">' +
               '<span class="adp-dbx-av" aria-hidden="true">' + (window.AIL_LANG === "en" || window.AIL_LANG === "hi" ? "OG" : window.AIL_LANG === "ko" ? "기존" : "老") + '</span>' +
-              '<div class="adp-dbx-who"><b>你的 DeBox 老号</b><span>发给好友 / 群里拉 3 人进二群</span></div>' +
+              '<div class="adp-dbx-who"><b>你的 DeBox 老号</b><span>发给好友 / 群里邀请 3 人进二群</span></div>' +
               '<button type="button" class="adp-dbx-zoom" id="adp-zoom-cur">放大海报</button>' +
             '</div>' +
-            '<textarea class="adp-cptxt" id="adp-cptxt" rows="6" readonly aria-label="拉人进群话术">' + esc(COPIES[0].text) + '</textarea>' +
+            '<textarea class="adp-cptxt" id="adp-cptxt" rows="6" readonly aria-label="邀请进群话术">' + esc(COPIES[0].text) + '</textarea>' +
             '<div class="adp-dbx-media">' +
               '<button type="button" class="adp-dbx-imgbtn" id="adp-cur-thumb" aria-label="点击放大当前选中的海报"><img id="adp-cur-img" src="' + esc(posterUrl(posterIdx)) + '" alt="' + esc(POSTERS[posterIdx].name) + '" decoding="async"><span class="adp-dbx-imgbadge" id="adp-cur-name">' + esc(POSTERS[posterIdx].name) + ' · 含二群二维码 · 点开存大图</span></button>' +
             '</div>' +
@@ -365,14 +365,14 @@
 
           /* 素材底部双动作条 */
           '<div class="adp-mat-acts">' +
-            '<button type="button" class="adp-btn-brand" id="adp-copy-btn">' + IC.copy + '<span>一键复制拉人话术</span></button>' +
+            '<button type="button" class="adp-btn-brand" id="adp-copy-btn">' + IC.copy + '<span>一键复制邀请话术</span></button>' +
             '<a class="adp-btn-sec" id="adp-dl-cur" href="' + esc(posterUrl(posterIdx)) + '" download="ailgns_' + esc(POSTERS[posterIdx].file) + '">' + IC.dl + '<span>保存二群海报</span></a>' +
           '</div>' +
           /* 手机上点了「保存二群海报」才出现：长按保存 / 全屏截屏（安卓 App 内置浏览器点保存没反应） */
           '<div class="adp-dlh-box" id="adp-dl-help" hidden><p class="adp-dlh">' + DL_HELP + '</p><button type="button" class="adp-btn-sec adp-dlh-fs" id="adp-fs-cur">🔍 全屏</button></div>' +
 
           /* 手机端顺滑引导到第 2 步 */
-          '<button type="button" class="adp-mob-next" id="adp-mob-to-claim"><span>已拉满 3 人进二群？去第 2 步传图秒领 <b data-rew>5 LGNS</b></span>' + IC.ext + '</button>' +
+          '<button type="button" class="adp-mob-next" id="adp-mob-to-claim"><span>已邀请满 3 人进二群？去第 2 步传图秒领 <b data-rew>5 LGNS</b></span>' + IC.ext + '</button>' +
         '</section>' +
 
         /* 右栏：一体化吸顶「秒审领币台」 */
@@ -443,7 +443,7 @@
           '<ul>' +
             '<li><b>要有主名字</b>：收币钱包要持有并「设为主名字」一个 .ailgns（或 .lgns）域名，新注册的也行；<b>每个域名只能领 1 次</b>。<a href="#/names">去注册 →</a></li>' +
             '<li><b>老号才能领</b>：DeBox 账号须<b id="adp-rule-age">注册满 10 天以上</b>，须附 1 张个人主页截图露出<b>「EVM 0x...」标识</b>和加入时间。</li>' +
-            '<li><b>必须拉 3 人进 DeBox 二群</b>：用新版带二群二维码海报或链接，成功邀请 <b>3 位好友加入 DeBox「Ailgns OTC2群」</b>（提醒好友进群前改名「志愿者+名字」），截取群内 3 人入群系统记录（1~3 张）一并上传，无需发朋友圈动态。</li>' +
+            '<li><b>必须邀请 3 人进 DeBox 二群</b>：用新版带二群二维码海报或链接，成功邀请 <b>3 位好友加入 DeBox「Ailgns OTC2群」</b>（提醒好友进群前改名「志愿者+名字」），截取群内 3 人入群系统记录（1~3 张）一并上传，无需发朋友圈动态。</li>' +
             '<li><b>AI 自动核验</b>：通过后几秒链上直发 <span data-rew>5 LGNS</span>；存疑或连续 3 次 AI 未通过自动转人工复核。</li>' +
             '<li><b>每人限领 1 次</b>：钱包、域名、DeBox 账号（EVM）、截图均终身限领 1 次；全站每日上限 <b id="adp-rule-cap">300 人（1,500 LGNS/天）</b>。</li>' +
             '<li><b>安全透明零套路</b>：提交时仅需 0 Gas 免费签名确认收币钱包归属，<b>绝不转账、绝不授权、绝不索要私钥</b>，每笔发币均可在中文账本公开查验。</li>' +
@@ -561,13 +561,13 @@
       var mrem = el("adp-m-rem"), rcap = el("adp-rule-cap"), mage = el("adp-m-age"), mageIn = el("adp-m-age-inline");
       var daysLbl = el("adp-days-lbl"), daysIn = el("adp-days"), ruleAge = el("adp-rule-age");
       var mTx = el("adp-meter-tx"), mFill = el("adp-meter-fill"), rcnt = el("adp-rec-cnt");
-      if (mage) mage.textContent = minAge > 0 ? "注册＞" + minAge + "天老号" : "拉 3 人进二群";
+      if (mage) mage.textContent = minAge > 0 ? "注册＞" + minAge + "天老号" : "邀请 3 人进二群";
       if (mageIn) mageIn.textContent = minAge > 0 ? "注册满 " + minAge + " 天以上老号" : "真实 DeBox 账号";
       if (daysLbl && minAge > 0) daysLbl.textContent = "已注册天数（≥" + minAge + "）";
       if (daysIn && minAge > 0) daysIn.min = String(minAge);
       if (ruleAge && minAge > 0) ruleAge.textContent = "注册满 " + minAge + " 天以上";
       var p4Tag = A.app.querySelector('[data-ptag="3"]');
-      if (p4Tag) p4Tag.textContent = "拉 3 人领 " + rew + " LGNS";
+      if (p4Tag) p4Tag.textContent = "邀请 3 人领 " + rew + " LGNS";
       if (mrem) mrem.textContent = "今日名额开放中 · 剩余 " + rem + " / " + cap + " 份";
       if (mTx) mTx.textContent = "已抢 " + paidToday + " · 剩 " + rem + " / " + cap;
       if (mFill) mFill.style.width = pct + "%";
@@ -773,7 +773,7 @@
       Promise.all(fs.map(compressImg)).then(function (res) {
         imgs = imgs.concat(res).slice(0, 4);
         renderThumbs();
-        say("已选 " + imgs.length + " / 4 张截图（须含个人主页图 + 拉 3 人进二群入群记录图），准备就绪。");
+        say("已选 " + imgs.length + " / 4 张截图（须含个人主页图 + 邀请 3 人进二群入群记录图），准备就绪。");
         fin();
       }, function (e) {
         say((e && e.message) || "截图处理失败，请重选一张手机截图重试。", true);
@@ -937,7 +937,7 @@
           void drop.offsetWidth;
           drop.classList.add("is-err");
         }
-        return say("当前未收到任何截图（仍为 0 / 4）！请先上传「个人主页 + 拉 3 人进二群」截图并看到缩略图后再点提交；若选过图仍是 0 / 4，请点「备用相册/文件通道」或换 OKX / Bitget 钱包打开。", true);
+        return say("当前未收到任何截图（仍为 0 / 4）！请先上传「个人主页 + 邀请 3 人进二群」截图并看到缩略图后再点提交；若选过图仍是 0 / 4，请点「备用相册/文件通道」或换 OKX / Bitget 钱包打开。", true);
       }
 
       busy = true;
@@ -955,7 +955,7 @@
         var msg = buildSignMessage(account, deboxId, day);
         say("请在钱包里点「签名」（0 Gas 免费签名，不转账、不授权）…");
         return A.wallets.ask(eth, { method: "personal_sign", params: [utf8hex(msg), account] }).then(function (sig) {
-          say(cfg.autoApprove !== false ? "AI 正在核对老号主页与拉 3 人进二群记录并准备秒发，请稍候（约 5~15 秒）…" : "正在提交审核…");
+          say(cfg.autoApprove !== false ? "AI 正在核对老号主页与邀请 3 人进二群记录并准备秒发，请稍候（约 5~15 秒）…" : "正在提交审核…");
           return fetch(BASE + "/api/airdrop/submit", {
             method: "POST",
             headers: { "content-type": "application/json" },

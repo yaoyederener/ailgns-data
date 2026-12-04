@@ -323,7 +323,7 @@ async function act(ctx, kv, b) {
     if (pri.ok === null) return json({ error: "暂时未能核对主域名状态，请稍后再试一次" }, 503);
     if (w.st === "ai" && now - Number(w.upAt || 0) < 3 * 60e3) return json({ error: "上次交的截图 AI 还在看，请过几分钟刷新页面看结果" }, 400);
     const hs = []; for (const x of imgs) hs.push(await hex256(x));
-    for (const h of hs) { const o = await kv.get("bn:ih:" + h); if (o && o !== pid(w)) return json({ error: "这张截图别的中奖钱包已经交过了，同一张拉人截图不能领两份。请上传你自己邀请 3 位好友进 DeBox 二群的新截图" }, 400); }
+    for (const h of hs) { const o = await kv.get("bn:ih:" + h); if (o && o !== pid(w)) return json({ error: "这张截图别的中奖钱包已经交过了，同一张邀请截图不能领两份。请上传你自己邀请 3 位好友进 DeBox 二群的新截图" }, 400); }
     if (w.st === "bad" && (w.lastH || []).length === hs.length && hs.every((h) => w.lastH.includes(h))) return json({ ok: true, st: "bad", same: 1, why: (w.ai && w.ai.why) || "", me: pubW(w) }); // 和上次没通过的是同一批图：结果一样，不再叫 AI
     for (let k = 0; k < imgs.length; k++) await kv.put("bn:wi:" + r + ":" + a + ":" + k, imgs[k], { expirationTtl: 60 * 86400 });
     for (const h of hs) await kv.put("bn:ih:" + h, pid(w), { expirationTtl: 60 * 86400 });

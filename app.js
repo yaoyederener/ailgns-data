@@ -1157,7 +1157,7 @@
     return got.then(function (l) {
       if (!l.length) return l;
       Array.prototype.forEach.call(boxes, function (b) {
-        b.innerHTML = '<p class="pst-h">📣 带 DeBox 二群二维码的引流海报（存图发好友 / 朋友圈拉 3 人进群）👇</p><div class="pst-row">' + l.map(function (x, i) {
+        b.innerHTML = '<p class="pst-h">📣 带 DeBox 二群二维码的引流海报（存图发好友 / 朋友圈邀请 3 人进群）👇</p><div class="pst-row">' + l.map(function (x, i) {
           return '<button type="button" class="pst-it" data-pi="' + i + '"><img loading="lazy" src="/api/posters?img=' + encodeURIComponent(x.id) + '&v=g2" alt="' + esc(x.title || "宣传海报") + '"><span>' + esc(x.title || "海报 " + (i + 1)) + "</span></button>";
         }).join("") + '</div><p class="pst-tip">点海报存到相册 → 发给好友或发朋友圈，邀请 3 位好友扫码进「Ailgns OTC2群」→ 把群内 3 人入群记录截图回到这里上传</p>';
         b.hidden = false;
@@ -1210,7 +1210,7 @@
       }).catch(function () {});
     } catch (e) { /* 不支持分享：长按 / 下载照样能存 */ }
   }
-  // 👥 全站领奖共用：DeBox 官方二群二维码直展 + 一键拉人进群卡片（预言家 / 周榜 / 创世分红 / 免费空投统一调用）
+  // 👥 全站领奖共用：DeBox 官方二群二维码直展 + 一键邀请进群卡片（预言家 / 周榜 / 创世分红 / 免费空投统一调用）
   var INV_GROUP_URL = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
   var INV_SHARE_TXT = "邀请你加入 AiLGNS 官方 DeBox 二群「Ailgns OTC2群」！进群前请先把 DeBox 名字改成「志愿者+名字」再申请 👉 " + INV_GROUP_URL;
   function claimPriHtml(pri) {
@@ -1229,7 +1229,7 @@
       '<div class="inv3-gnote">⚠️ 进群前提醒好友把 DeBox 名字改成「志愿者+名字」再申请，否则不会通过</div>' +
       '<div class="inv3-gacts">' +
         '<a class="inv3-gbtn pri" href="' + INV_GROUP_URL + '" target="_blank" rel="noopener">👉 打开 DeBox 二群 ↗</a>' +
-        '<button type="button" class="inv3-gbtn" data-inv-cp>📋 复制拉人进群链接</button>' +
+        '<button type="button" class="inv3-gbtn" data-inv-cp>📋 复制邀请进群链接</button>' +
       '</div></div></div>' + (compact ? "" : "");
   }
   function inviteGroupBind(root) {
