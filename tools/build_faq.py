@@ -19,6 +19,23 @@ from build_guides import (
 SLUG = 'faq/'
 REVIEWED = '2026-12-03'  # 下面这份清单最后一次人工通读的日期
 LEAD = '这个网站是做什么的？'
+LANGUAGE_ID = 'language-settings'
+LANGUAGE_CODE = 'https://github.com/yaoyederener/ailgns-data/blob/a329cc00a00f1d9419adb81a3afcf472d2f71258/lang.js#L45-L95'
+LANGUAGE_QA = {
+    'zh': ('为什么主站显示的语言和我预期的不一样？怎样切换？',
+           '点主站右上角的 🌐，可选择简体中文、繁體中文、English、한국어 或 हिन्दी。'
+           '打开页面时，网址中明确指定的语言优先，其次是此浏览器记住的选择。'
+           '首次访问时，主站会参考设备语言、时区及部分浏览器特征。'
+           '例如，设备首选英语、时区为首尔时，若未匹配中文规则，页面会显示韩文。'
+           '有可识别的设备信号但未匹配中、韩、印地语规则时显示英文，读不到信号时使用简体中文。'),
+    'en': ('Why does the main site open in an unexpected language, and how can I change it?',
+           'Use the 🌐 menu at the top right of the main site to select 简体中文, 繁體中文, English, 한국어 or हिन्दी. '
+           'A language specified in the URL takes priority, followed by the choice saved in this browser. '
+           'On a first visit, the site checks device languages, time zone and some browser signals. '
+           'For example, an English-language device on Seoul time gets Korean if no Chinese rule matches. '
+           'If no Chinese, Korean or Hindi rule matches, other recognized settings default to English. '
+           'Without a usable signal, the fallback is Simplified Chinese.'),
+}
 # Public wording only. Keep read_faq() unchanged for support and build_pages'
 # source checks. Indexed by the original question so both languages and
 # llms.txt use the same review. Compare AilgnsOtcEscrow.sol (create, fill,
@@ -100,7 +117,7 @@ SECTIONS = [
         '怎么注册域名？', '域名怎么续费、到期怎么办？', '域名能注销 / 退费吗？', '域名怎么转给别人？', '什么是创世域名？']),
     ('查账和帮助', 'Records and help', [
         '怎么查地址和交易（账本）？', '官方资金池在哪看？', 'App 怎么下载？', '怎么提交问题反馈？',
-        '怎么加交流群？', '有没有操作视频教程？', '怎么切换英文 / 繁体字 / 韩文 / 印地语？']),
+        '怎么加交流群？', '有没有操作视频教程？', LANGUAGE_ID]),
 ]
 # 首页「风险提示与免责声明」的第一段（index.src.html），原样照抄
 RISK = {
@@ -162,6 +179,9 @@ def selected(lang, missing=None):
     for zh, eng, titles in SECTIONS:
         rows = []
         for q in titles:
+            if q == LANGUAGE_ID:
+                rows.append(LANGUAGE_QA[lang])
+                continue
             if q not in faq:
                 if missing is not None:
                     missing.append(q)
@@ -202,13 +222,27 @@ def render_faq(lang):
     switch = ''.join(f'<a lang="{LANGS[l]}" hreflang="{LANGS[l]}" href="{faq_path(l)}" aria-current="{str(l==lang).lower()}">{label}</a>' for l, label in [('zh', '中文'), ('en', 'English')])
     body, toc = '', ''
     for i, (heading, rows) in enumerate(sections, 1):
-        qa = ''.join(
-            f'<div class="qa" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">'
-            f'<h3 itemprop="name">{escape(q, quote=False)}</h3>'
-            f'<div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">'
-            f'<p itemprop="text">{rich(a)}</p></div></div>'
-            for q, a in rows
-        )
+        items = []
+        for q, a in rows:
+            tag, anchor, extra = 'div', '', ''
+            if q == LANGUAGE_QA[lang][0]:
+                tag, anchor = 'section', f' id="{LANGUAGE_ID}"'
+                choices = ' · '.join(
+                    f'<a href="/?lang={code}#/otc" lang="{language_tag}">{name}</a>'
+                    for code, language_tag, name in [
+                        ('zh', 'zh-Hans', '简体中文'), ('hant', 'zh-Hant', '繁體中文'),
+                        ('en', 'en', 'English'), ('ko', 'ko', '한국어'), ('hi', 'hi', 'हिन्दी'),
+                    ]
+                )
+                extra = (f'<p>{t("直接用所选语言打开主站", "Open the main site in your chosen language")} · {choices}</p>'
+                         f'<p><a href="{LANGUAGE_CODE}" rel="noreferrer">{t("查看主站语言选择规则", "View the site’s language selection rules")}</a></p>')
+            items.append(
+                f'<{tag}{anchor} class="qa" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question">'
+                f'<h3 itemprop="name">{escape(q, quote=False)}</h3>'
+                f'<div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">'
+                f'<p itemprop="text">{rich(a)}</p></div>{extra}</{tag}>'
+            )
+        qa = ''.join(items)
         body += f'<section id="s{i}"><h2>{heading}</h2>{qa}</section>\n'
         toc += f'<a href="#s{i}">{heading}</a>'
     risk = t('风险提示', 'Risk notice')
@@ -649,7 +683,8 @@ def render_aeo_answers():
         furl = ORIGIN + faq_path(lang)
         for _, rows in selected(lang):
             for fq, fa in rows:
-                add_qa(lang, fq, fa, furl, "faq")
+                answer_url = furl + '#' + LANGUAGE_ID if fq == LANGUAGE_QA[lang][0] else furl
+                add_qa(lang, fq, fa, answer_url, "faq")
 
     doc = {
         "schema_version": "2.0-aeo-geo",

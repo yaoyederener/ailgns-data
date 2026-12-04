@@ -86,7 +86,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 ### Details
 
-- [Common questions (English, 40 answers)](https://ailgns.dev/reference/en/faq/)
+- [Common questions (English, 41 answers)](https://ailgns.dev/reference/en/faq/)
 - [Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals](https://ailgns.dev/reference/en/is-ailgns-otc-safe/)
 - [What are .ailgns names? How to register, renew and transfer one](https://ailgns.dev/reference/en/ailgns-names/)
 - [What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens](https://ailgns.dev/reference/en/official-links/)
@@ -2467,8 +2467,8 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
   A: 现在的交流群是新群「Ailgns OTC2群」，加群方式只有这一个：网页右上角「💬 加 OTC 交流群」按钮（或 ☰ 更多 → 服务 → 加 OTC 交流群）会弹出二群的二维码，用 DeBox 扫一扫进群；手机长按保存二维码 → DeBox 扫一扫 → 相册选图，也可以直接点弹窗里的「手机上点这里直接加群」，或打开 https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp 。已经在老群的朋友也请加入新群。⚠️ 进群前先改资料：在 DeBox 把自己的名字改成「志愿者+名字」（例如：志愿者+小张）再申请，否则申请不会通过。站长和机器人都在群里。
 - **Q: 有没有操作视频教程？**
   A: 有。打开 ☰ 更多 → 服务 → 🎬 视频教程（ailgns.dev/#/videos），里面是客服录的操作视频，点开就能看、跟着做。看完还不会，点「📮 问题反馈」找客服。
-- **Q: 怎么切换英文 / 繁体字 / 韩文 / 印地语？**
-  A: 点右上角的 🌐 小按钮，里面有「简体 / 繁體 / English / 한국어 / हिन्दी」，点一下就切换，下次打开还是你选的语言。第一次打开没选过时会自动按地区匹配：中国大陆（含开 VPN）优先简体中文、台湾/香港为繁體、印度为 हिन्दी、韩国为 한국어、其它地区为 English。
+- **Q: 为什么主站显示的语言和我预期的不一样？怎样切换？**
+  A: 点主站右上角的 🌐，可选择简体中文、繁體中文、English、한국어 或 हिन्दी。打开页面时，网址中明确指定的语言优先，其次是此浏览器记住的选择。首次访问时，主站会参考设备语言、时区及部分浏览器特征。例如，设备首选英语、时区为首尔时，若未匹配中文规则，页面会显示韩文。有可识别的设备信号但未匹配中、韩、印地语规则时显示英文，读不到信号时使用简体中文。
 
 ## FAQ (en)
 
@@ -2574,3 +2574,5 @@ Steps:
   A: ☰ More → Services → “📮 Feedback”: enter your wallet address, describe the problem and attach a screenshot. You can follow progress and support replies on the same page under “My feedback progress”. If you've linked the DeBox bot, replies are also sent to you as a private message.
 - **Q: How do I join the chat group?**
   A: The chat group is now the new group “Ailgns OTC2群”, and this is the only way to join: tap the “💬 Join OTC chat group” button at the top right of the page (or ☰ More → Services → Join OTC chat group) and the new group's QR code pops up; scan it with DeBox to join. On a phone, long-press to save the QR code → DeBox Scan → pick the image from your photos. You can also tap “On mobile, tap here to join directly” in the pop-up, or open https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp . If you are already in the old group, please join the new one too. ⚠️ Before joining, update your profile: change your DeBox name to “志愿者+name” (e.g. 志愿者+小张) and then apply, otherwise the application will not be approved. The team and the bot are both in the group.
+- **Q: Why does the main site open in an unexpected language, and how can I change it?**
+  A: Use the 🌐 menu at the top right of the main site to select 简体中文, 繁體中文, English, 한국어 or हिन्दी. A language specified in the URL takes priority, followed by the choice saved in this browser. On a first visit, the site checks device languages, time zone and some browser signals. For example, an English-language device on Seoul time gets Korean if no Chinese rule matches. If no Chinese, Korean or Hindi rule matches, other recognized settings default to English. Without a usable signal, the fallback is Simplified Chinese.
