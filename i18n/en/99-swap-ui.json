@@ -1,0 +1,20 @@
+{
+  "闪兑": "Flash Swap",
+  "AiLGNS ⇄ LGNS · Anubis 链": "AiLGNS ⇄ LGNS · Anubis Chain",
+  "OTC 盘口直连": "OTC Live",
+  "闪兑规则与安全说明": "Swap Rules & Security",
+  "卖出换 DAI": "Sell for DAI",
+  "买入 LGNS": "Buy LGNS",
+  "AiLGNS 买单 · {0}%": "AiLGNS bids · {0}%",
+  "LGNS 买单 · {0}%": "LGNS bids · {0}%",
+  "OTC 卖单 · {0}%": "OTC asks · {0}%",
+  "{0} AiLGNS ≈ {1} LGNS · 两步各 {2}%": "{0} AiLGNS ≈ {1} LGNS · {2}% per step",
+  "全程直连本站现有 OTC 合约，资金仅在你自己钱包进出。": "Routed directly through our existing OTC contracts; funds move only in and out of your own wallet.",
+  "① 第 {0} 步在本站 OTC 卖成 DAI，第 {1} 步用这笔 DAI 买入目标币；钱包需确认 {2} 次（首次需先点一次授权）。": "1) Step {0} sells your token for DAI on our OTC, and Step {1} buys the target token with that DAI; your wallet confirms {2} times (plus one approval the first time).",
+  "② 每步收 {0}% 手续费（与平时扫单一致），两步合计约 {1}%，上方预计到账已扣除。": "2) Each step charges a {0}% fee (same as regular sweeps), about {1}% total, already deducted from the estimated receive amount above.",
+  "③ 若第 {0} 步成交、第 {1} 步未完成，DAI 一分不少留在你钱包，回来点「继续换」或留着都行。": "3) If Step {0} completes and Step {1} stops, every cent of DAI stays in your wallet—come back to tap Resume or keep the DAI.",
+  "④ 全程直连本站现有 OTC 合约，无新合约，资金仅在你自己钱包进出，本站不经手。": "4) Uses our existing OTC contracts directly with no new contract; funds stay solely in your own wallet and never pass through us.",
+  "正在读取两个市场的挂单…": "Loading orders from both markets…",
+  "{0} 次": "{0} times",
+  "⚡ 「闪兑」（ailgns.dev/#/otc/swap）同步升级跨链桥同款旗舰界面：全新皇家紫蓝顶部舱（一键切换 AiLGNS → LGNS / LGNS → AiLGNS）、Anubis 链角标、快捷比例/预设金额条（未连钱包可一键预览报价，连钱包有余额自动切 {0}% / {1}% / {2}% / {3}%）、主操作按钮前置、折叠式两步路线与报价详情及夜间模式适配；两步 OTC 换币规则与每步 {4}% 手续费不变。": "⚡ Flash Swap (ailgns.dev/#/otc/swap) upgraded to match the flagship Bridge interface: royal violet-blue header with 1-tap AiLGNS → LGNS / LGNS → AiLGNS switcher, Anubis chain badges, quick percentage/preset amount bar (instant quote presets before connecting, auto {0}% / {1}% / {2}% / {3}% with balance), prominent action button up front, collapsible 2-step route & quote details, and Night Mode polish; 2-step OTC swap rules and {4}% per-step fee stay unchanged."
+}

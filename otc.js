@@ -915,46 +915,92 @@
     var hp = location.hash.split("/");
     if (hp[3] === "l2a" || hp[3] === "a2l") swapDir = hp[3];
     if (!swapSeen) { swapSeen = true; swapHit("swp"); }
-    var bk = { ailgns: null, lgns: null }, bal = {}, q = null, working = false;
+    var bk = { ailgns: null, lgns: null }, bal = {}, q = null, working = false, dtOpen = false, stepNow = 0;
     function from() { return swapDir === "a2l" ? "ailgns" : "lgns"; }
     function to() { return swapDir === "a2l" ? "lgns" : "ailgns"; }
     function fmt(v, k) { return show(v, SWAP_D[k], SWAP_DEC[k]); }
     function amt2(v, k) { return fmt(v, k) + " " + SWAP_NAME[k]; }
-    app.innerHTML = placeTabs() + '<section class="card sweep swp" id="swp"><div class="swp-in"><div class="card-head"><h2>⚡ 闪兑</h2><span class="muted">AiLGNS 和 LGNS 直接互换 · 试运行</span></div>' +
+    // 站长 2026-12-04「界面也优化一下，跟跨链桥一个风格」：对齐 #/usdt 跨链桥旗舰视觉体系（皇家紫蓝 Hero + 方向玻璃坞 + 重叠纯白玻璃主卡 + 快捷比例/金额条 + Anubis 链角标 + 确认按钮前置 + 极简折叠详情栏与安全说明卡），换币与合约逻辑一行不变
+    app.innerHTML = placeTabs() +
+      '<div class="u2d swp" id="swp">' +
+      '<header class="u2d-hd u2d-hero swp-hero"><div class="u2d-htop"><div class="u2d-hleft">' +
+      '<span class="u2d-hico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4.5 13.5h6.5L10 22l9.5-11.5H13L13 2z"/></svg></span>' +
+      '<div><h2>闪兑</h2><p class="u2d-hsub">AiLGNS ⇄ LGNS · Anubis 链</p></div></div>' +
+      '<span class="u2d-live"><i></i><em>OTC 盘口直连</em></span></div>' +
+      '<div class="u2d-mode swp-mode" id="swp-mode">' +
+      '<button type="button" data-dir="a2l"><b>AiLGNS → LGNS</b></button>' +
+      '<button type="button" data-dir="l2a"><b>LGNS → AiLGNS</b></button>' +
+      '</div></header>' +
+      '<div class="swp-body">' +
       '<div id="swp-pend"></div>' +
-      // 站长 2026-11-20「闪兑这个界面优化下，精美一点」：换成和跨链桥同一套兑换卡（上面付出、下面到账、中间 ⇅ 对调、币带官方图标、下面是明细行），
-      // 直接复用跨链桥的样式类 u2d-*，两页长得一样。换币的逻辑一行没动，只是换了外壳
-      '<div class="u2d-box"><div class="u2d-bh"><span>你付出</span><span>余额 <b id="swp-bal">—</b><button type="button" class="u2d-max" id="swp-max">全部</button></span></div>' +
-      '<div class="u2d-bm"><input id="swp-amt" class="u2d-num" inputmode="decimal" placeholder="0" autocomplete="off"><div class="u2d-tok" id="swp-t1"></div></div></div>' +
-      '<div class="u2d-mid"><button type="button" class="u2d-flip" id="swp-flip" aria-label="付出和到账对调" title="点一下，付出和到账对调"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v12m0 0-3-3m3 3 3-3M13 16V4m0 0-3 3m3-3 3 3"/></svg></button></div>' +
-      '<div class="u2d-box end"><div class="u2d-bh"><span>你到账</span><span>余额 <b id="swp-bal2">—</b></span></div>' +
+      '<section class="u2d-card u2d-main">' +
+      '<div class="u2d-box"><div class="u2d-bh"><span class="u2d-tag from"><i></i>你付出</span><span class="u2d-balr">余额 <b id="swp-bal">—</b><button type="button" class="u2d-max" id="swp-max">全部</button></span></div>' +
+      '<div class="u2d-bm"><input id="swp-amt" class="u2d-num" inputmode="decimal" placeholder="0" autocomplete="off"><div class="u2d-tok" id="swp-t1"></div></div>' +
+      '<div class="u2d-qbar" id="swp-qbar"></div></div>' +
+      '<div class="u2d-mid"><button type="button" class="u2d-flip" id="swp-flip" aria-label="付出和到账对调" title="点一下，付出和到账对调"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v12m0 0-3-3m3 3 3-3M13 16V4m0 0-3 3m3-3 3 3"/></svg></button></div>' +
+      '<div class="u2d-box end"><div class="u2d-bh"><span class="u2d-tag to"><i></i>你到账</span><span class="u2d-balr">余额 <b id="swp-bal2">—</b></span></div>' +
       '<div class="u2d-bm"><output id="swp-get" class="u2d-num zero">0</output><div class="u2d-tok" id="swp-t2"></div></div></div>' +
-      '<div class="sw-out" id="swp-out"></div>' +
-      '<button type="button" id="swp-go" class="sw-go"></button><p class="note" id="swp-st"></p>' +
-      '<details class="swp-how"><summary>闪兑是怎么换的？要注意什么？</summary>' +
-      "<ol><li>第 1 步：把你的币在本站 OTC 卖成 DAI。</li><li>第 2 步：用这笔 DAI 在本站 OTC 买入另一种币。</li></ol>" +
-      "<p>· 每一步收 1% 手续费（和平时扫单一样），两步合计约 2%。上面的「预计到手」已经扣掉了。</p>" +
-      "<p>· 钱包要确认 2 次；第一次用还要先点授权（只需一次）。</p>" +
-      "<p>· 两步是两笔交易。万一第 1 步成了、第 2 步没成，你拿到的是 DAI，一分不少：回到这页点「继续换」，或者 DAI 留着都行。</p>" +
-      "<p>· 全程走本站现有的 OTC 合约，没有新合约；币只在你自己的钱包进出，本站不经手。</p></details></div></section>";
-    var box = document.getElementById("swp"), inp = document.getElementById("swp-amt"), out = document.getElementById("swp-out"), go = document.getElementById("swp-go"),
-      st = document.getElementById("swp-st"), balEl = document.getElementById("swp-bal"), bal2El = document.getElementById("swp-bal2"), getEl = document.getElementById("swp-get"), pendEl = document.getElementById("swp-pend");
-    function tokHtml(k) { return '<span class="u2d-cw"><i class="u2d-coin swp-c"><img src="/icons/tokens/' + k + '.png?v=1" alt="" width="30" height="30"></i></span><span><b>' + SWAP_NAME[k] + "</b><small>Anubis 链</small></span>"; }
-    function rows(list) { return '<div class="u2d-dt"><dl class="u2d-rows">' + list.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl></div>"; }
+      '<button type="button" id="swp-go" class="u2d-go dim"></button><p class="u2d-say" id="swp-st"></p>' +
+      '<div class="u2d-dt" id="swp-dt"><div id="swp-way"></div><div id="swp-out"></div></div>' +
+      '</section>' +
+      '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>闪兑规则与安全说明</span></summary>' +
+      '<p class="note">① 第 1 步在本站 OTC 卖成 DAI，第 2 步用这笔 DAI 买入目标币；钱包需确认 2 次（首次需先点一次授权）。</p>' +
+      '<p class="note">② 每步收 1% 手续费（与平时扫单一致），两步合计约 2%，上方预计到账已扣除。</p>' +
+      '<p class="note">③ 若第 1 步成交、第 2 步未完成，DAI 一分不少留在你钱包，回来点「继续换」或留着都行。</p>' +
+      '<p class="note">④ 全程直连本站现有 OTC 合约，无新合约，资金仅在你自己钱包进出，本站不经手。</p>' +
+      '</details></section></div></div>';
+    var box = document.getElementById("swp"), inp = document.getElementById("swp-amt"), out = document.getElementById("swp-out"), wayEl = document.getElementById("swp-way"),
+      go = document.getElementById("swp-go"), st = document.getElementById("swp-st"), balEl = document.getElementById("swp-bal"),
+      bal2El = document.getElementById("swp-bal2"), getEl = document.getElementById("swp-get"), pendEl = document.getElementById("swp-pend"),
+      qbarEl = document.getElementById("swp-qbar"), modeEl = document.getElementById("swp-mode");
+    function tokHtml(k) { return '<span class="u2d-cw"><i class="u2d-coin swp-c"><img src="/icons/tokens/' + k + '.png?v=1" alt="" width="34" height="34"></i><em class="u2d-ch ch-an" title="Anubis 链"></em></span><span><b>' + SWAP_NAME[k] + "</b><small>Anubis 链</small></span>"; }
+    function rowsHtml(list) { return '<dl class="u2d-rows">' + list.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl>"; }
+    function swapWayHtml(f, t, now) {
+      var steps = [{ t: "卖出换 DAI", s: SWAP_NAME[f] + " 买单 · 1%" }, { t: "买入 " + SWAP_NAME[t], s: "OTC 卖单 · 1%" }];
+      return '<ol class="u2d-way">' + steps.map(function (x, i) { var cl = now > i + 1 ? "ok" : now === i + 1 ? "now" : ""; return '<li class="' + cl + '"><i>' + (cl === "ok" ? "✓" : i + 1) + '</i><span><b>' + x.t + "</b><small>" + x.s + "</small></span></li>"; }).join('<li class="ar"></li>') + "</ol>";
+    }
+    function paintWay() { if (!alive() || !wayEl) return; wayEl.innerHTML = stepNow > 0 ? swapWayHtml(from(), to(), stepNow) : ""; }
+    function paintDir() {
+      if (!alive() || !modeEl) return;
+      Array.prototype.forEach.call(modeEl.querySelectorAll("button"), function (b) { b.className = b.getAttribute("data-dir") === swapDir ? "on" : ""; b.disabled = working; });
+    }
+    function paintQbar() {
+      if (!alive() || !qbarEl) return;
+      var f = from(), b = bal[f], hasBal = b !== undefined && b > 0n, d = Math.min(SWAP_DEC[f], 6), dec = SWAP_DEC[f];
+      var items = hasBal
+        ? [25, 50, 75, 100].map(function (p) { return { lb: p + "%", v: floorStr(b * BigInt(p) / 100n, d, dec) || "0" }; })
+        : (f === "ailgns"
+          ? [{ lb: "0.1", v: "0.1" }, { lb: "0.5", v: "0.5" }, { lb: "1", v: "1" }, { lb: "5", v: "5" }]
+          : [{ lb: "1,000", v: "1000" }, { lb: "5,000", v: "5000" }, { lb: "10,000", v: "10000" }, { lb: "50,000", v: "50000" }]);
+      var cur = String(inp.value || "").trim();
+      qbarEl.innerHTML = items.map(function (it) { return '<button type="button" data-qv="' + it.v + '"' + (cur === it.v ? ' class="on"' : "") + (working ? " disabled" : "") + ">" + it.lb + "</button>"; }).join("");
+      Array.prototype.forEach.call(qbarEl.querySelectorAll("button"), function (bt) {
+        bt.onclick = function () { if (working) return; inp.value = bt.getAttribute("data-qv"); say(""); draw(); };
+      });
+    }
     function setGet(v) { if (!getEl) return; getEl.textContent = v ? fmt(v, to()) : "0"; getEl.className = "u2d-num" + (v ? "" : " zero"); }
     function alive() { return document.getElementById("swp") === box; }
     function chk() { if (!alive()) throw new Error("你离开了闪兑页，已经停下；回到闪兑页可以接着换"); }
-    function say(t, bad) { if (!alive()) return; st.className = "note" + (bad ? " down" : ""); st.textContent = t; if (bad) errTip(t, st); }
+    function say(t, bad) { if (!alive()) return; st.className = "u2d-say" + (bad ? " bad" : t ? " on" : ""); st.textContent = t || ""; if (bad) errTip(t, st); }
     function amtWei() { var v = toWei(inp.value, SWAP_DEC[from()]); return v && v > 0n ? v : null; }
-    function busy(on) { working = swapBusy = on; if (alive()) { go.disabled = inp.disabled = on; if (on) pendEl.innerHTML = ""; } }
+    function busy(on) {
+      working = swapBusy = on;
+      if (!on) stepNow = 0;
+      if (!alive()) return;
+      go.disabled = inp.disabled = on;
+      Array.prototype.forEach.call(box.querySelectorAll("#swp-flip, #swp-max, #swp-mode button, #swp-qbar button"), function (el) { el.disabled = on; });
+      if (on) pendEl.innerHTML = "";
+      paintWay();
+    }
     function goText() {
       if (working) return;
       go.disabled = false;
-      var a0 = amtWei(), f0 = from();
-      go.innerHTML = q ? (bal[f0] !== undefined && bal[f0] < q.p1.tok ? "<b>" + SWAP_NAME[f0] + " 余额不足</b>" : "<b>开始闪兑</b>") : a0 ? "<b>暂时换不了</b>" : "<b>输入数量</b>";
-      var p = !q && !amtWei() && pend();
-      go.classList.toggle("ready", !!((q && !(bal[f0] !== undefined && bal[f0] < q.p1.tok)) || p)); // 能点了才上色；没填数量 / 余额不够时是浅紫的提示样子
+      var a0 = amtWei(), f0 = from(), p = !q && !a0 && pend();
+      var lack = q && bal[f0] !== undefined && bal[f0] < q.p1.tok;
+      var readyGo = !!(p || (q && !lack));
+      go.className = "u2d-go" + (readyGo ? "" : " dim");
       if (p) go.innerHTML = "<b>继续换成 " + SWAP_NAME[p.to] + "</b><small>上次第 1 步换来的 " + show(BigInt(p.dai), 2) + " DAI 还没换完 · 钱包确认 1 次</small>";
+      else go.innerHTML = q ? (lack ? "<b>" + SWAP_NAME[f0] + " 余额不足</b>" : "<b>开始闪兑</b>") : a0 ? "<b>暂时换不了</b>" : "<b>输入数量</b>";
     }
     /* 没填数量时先给个参考价：按两边最优的那张单算 */
     function refRate() {
@@ -965,30 +1011,46 @@
       return swapDir === "a2l" ? pa * 0.9801 / pl : pa / (pl * 0.9801);
     }
     function rateTxt(r) { return "1 AiLGNS ≈ " + A.fmt(r, r >= 100 ? 0 : 2) + " LGNS"; }
+    function paintFold(warnHtml, sumLeft, list, f, t) {
+      var body = (stepNow === 0 ? swapWayHtml(f, t, 0) : "") + (list && list.length ? rowsHtml(list) : "") + '<p class="u2d-fnote">全程直连本站现有 OTC 合约，资金仅在你自己钱包进出。</p>';
+      out.innerHTML = (warnHtml || "") + '<details class="u2d-fold" id="swp-fold"' + (dtOpen ? " open" : "") + '><summary><span class="u2d-fsum">' + sumLeft + '</span><span class="u2d-fmore">详情</span></summary><div class="u2d-fbody">' + body + "</div></details>";
+      var fd = document.getElementById("swp-fold");
+      if (fd) fd.ontoggle = function () { dtOpen = fd.open; };
+    }
     function draw() {
       if (!alive()) return;
       var f = from(), t = to(), amt = amtWei(), w = [];
+      paintDir(); paintQbar(); paintWay();
       var t1 = document.getElementById("swp-t1"), t2 = document.getElementById("swp-t2");
       if (t1 && t1.getAttribute("data-k") !== f) { t1.setAttribute("data-k", f); t1.innerHTML = tokHtml(f); t2.innerHTML = tokHtml(t); } // 方向变了才重画两个币，免得每敲一个数字图标闪一下
       balEl.textContent = bal[f] !== undefined ? fmt(bal[f], f) : "—";
       if (bal2El) bal2El.textContent = bal[t] !== undefined ? fmt(bal[t], t) : "—";
       q = null; setGet(null);
-      if (!bk[f] || !bk[t]) { out.innerHTML = '<p class="muted">正在读取两个市场的挂单…</p>'; return goText(); }
-      if (!amt) { var r0 = refRate(); out.innerHTML = r0 ? rows([["参考比例", rateTxt(r0)], ["手续费", "两步各 1%，已算在比例里"], ["说明", "换得多，比例会差一些"]]) : '<p class="swp-warn">现在两个市场的挂单不够，暂时换不了。</p>'; return goText(); }
+      if (!bk[f] || !bk[t]) { paintFold("", "正在读取两个市场的挂单…", [], f, t); return goText(); }
+      if (!amt) {
+        var r0 = refRate();
+        if (r0) paintFold("", rateTxt(r0) + " · 两步各 1%", [["参考比例", rateTxt(r0)], ["手续费", "两步各 1%，已算在比例里"], ["说明", "换得多，比例会差一些"]], f, t);
+        else out.innerHTML = '<p class="u2d-warn">现在两个市场的挂单不够，暂时换不了。</p>';
+        return goText();
+      }
       var x = swapQuote(bk, f, t, amt);
-      if (!x.p1.steps.length) { out.innerHTML = '<p class="swp-warn">' + SWAP_NAME[f] + " 现在没有合适的买单接，暂时换不了。数量太小（不到 1 DAI）也换不了。</p>"; return goText(); }
-      if (!x.p2.steps.length || x.out <= 0n) { out.innerHTML = '<p class="swp-warn">' + SWAP_NAME[t] + " 现在没有卖单，或者数量太小，暂时换不了。</p>"; return goText(); }
+      if (!x.p1.steps.length) { out.innerHTML = '<p class="u2d-warn">' + SWAP_NAME[f] + " 现在没有合适的买单接，暂时换不了。数量太小（不到 1 DAI）也换不了。</p>"; return goText(); }
+      if (!x.p2.steps.length || x.out <= 0n) { out.innerHTML = '<p class="u2d-warn">' + SWAP_NAME[t] + " 现在没有卖单，或者数量太小，暂时换不了。</p>"; return goText(); }
       q = x;
       if (q.p1.tok < amt - amt / 1000n) w.push("现在的买单只够接 " + amt2(q.p1.tok, f) + "，这次按这个数换。");
       var lost = q.dai - q.p2.dai;
       if (lost > 10n ** 18n && lost * 50n > q.dai) w.push(SWAP_NAME[t] + " 的卖单不够：大约有 " + show(lost, 2) + " DAI 换不完，会留在你钱包里。建议把数量改小。");
       var ra = swapDir === "a2l" ? num(q.out, 9) / num(q.p1.tok, 18) : num(q.p1.tok, 9) / num(q.out, 18);
       setGet(q.out);
-      out.innerHTML = w.map(function (s) { return '<p class="swp-warn">⚠️ ' + s + "</p>"; }).join("") +
-        rows([["兑换比例", rateTxt(ra)], ["手续费", "两步各 1%，已扣"],
+      paintFold(
+        w.map(function (s) { return '<p class="u2d-warn">⚠️ ' + s + "</p>"; }).join(""),
+        rateTxt(ra) + " · 两步各 1%",
+        [["兑换比例", rateTxt(ra)], ["手续费", "两步各 1%，已扣"],
           ["第 1 步", amt2(q.p1.tok, f) + " → " + show(q.dai, 2) + " DAI"],
           ["第 2 步", show(q.dai, 2) + " DAI → " + amt2(q.out, t)],
-          ["钱包确认", "2 次"]]);
+          ["钱包确认", "2 次"]],
+        f, t
+      );
       goText();
     }
     function pend() { try { var p = JSON.parse(localStorage.getItem(SWAP_PEND) || "null"); return p && p.dai && SWAP_NAME[p.to] && SWAP_NAME[p.from] && Date.now() - p.t < 7 * 86400e3 ? p : null; } catch (e) { return null; } }
@@ -1008,7 +1070,7 @@
       return Promise.all([swapBal("ailgns"), swapBal("lgns")]).then(function (x) { bal.ailgns = x[0]; bal.lgns = x[1]; if (!working) draw(); });
     }
     function refresh(fresh) {
-      swapBooks(fresh).then(function (b) { if (!alive() || working) return; bk = b; draw(); }, function () { if (alive() && !bk.ailgns) out.innerHTML = '<p class="swp-warn">挂单没读到，请检查网络后刷新本页。</p>'; });
+      swapBooks(fresh).then(function (b) { if (!alive() || working) return; bk = b; draw(); }, function () { if (alive() && !bk.ailgns) out.innerHTML = '<p class="u2d-warn">挂单没读到，请检查网络后刷新本页。</p>'; });
     }
     /* 第 1 步：卖出换 DAI。单被抢先就读最新买单自动再试 1 次，少拿 1% 以上先问一句 */
     function leg1(f, amt) {
@@ -1065,7 +1127,7 @@
     }
     function stop(msg) { busy(false); if (!alive()) return; useMarket("ailgns"); draw(); drawPend(); say(msg, true); }
     function resume(p) {
-      busy(true);
+      stepNow = 2; busy(true);
       go.innerHTML = "<b>⏳ 继续第 2 步</b><small>用 DAI 买入 " + SWAP_NAME[p.to] + " · 请看钱包</small>";
       useMarket(p.to);
       ready().then(function () {
@@ -1073,19 +1135,22 @@
         return leg2(p.to, BigInt(p.dai), 0n, true);
       }).then(function (r2) { done(p.from, p.to, { paid: BigInt(p.paid || "0"), got: BigInt(p.dai), tx: p.tx }, r2); }, function (e) { stop(niceError(e)); });
     }
+    Array.prototype.forEach.call(modeEl.querySelectorAll("button"), function (b) {
+      b.onclick = function () { if (working) return; var d = b.getAttribute("data-dir"); if (d === swapDir) return; swapDir = d; inp.value = ""; say(""); draw(); };
+    });
     document.getElementById("swp-flip").onclick = function () { if (working) return; swapDir = swapDir === "a2l" ? "l2a" : "a2l"; inp.value = ""; say(""); draw(); };
     inp.oninput = function () { say(""); draw(); };
     document.getElementById("swp-max").onclick = function () {
       if (working) return;
       var f = from();
-      function fill() { if (bal[f] === undefined) return; inp.value = floorStr(bal[f], Math.min(SWAP_DEC[f], 6), SWAP_DEC[f]); draw(); }
+      function fill() { if (bal[f] === undefined) return; inp.value = floorStr(bal[f], Math.min(SWAP_DEC[f], 6), SWAP_DEC[f]); say(""); draw(); }
       if (account && bal[f] !== undefined) return fill();
       useMarket("ailgns");
       (account ? Promise.resolve() : connect()).then(loadBal).then(fill, function (e) { say(niceError(e), true); });
     };
     go.onclick = function () {
       var f = from(), t = to(), amt = amtWei(), q0 = q, r1 = null;
-      if (!amt) { var p0 = pend(); if (p0) return resume(p0); say("先在上面填要换多少 " + SWAP_NAME[f], true); return; }
+      if (!amt) { var p0 = pend(); if (p0) return resume(p0); inp.focus(); say("先在上面填要换多少 " + SWAP_NAME[f]); return; }
       busy(true);
       go.innerHTML = "<b>⏳ 正在打开钱包…</b><small>" + (account ? "正在核对最新挂单，马上弹出钱包确认" : "请在钱包里点「连接」") + "</small>";
       say(account ? "正在核对最新挂单和余额…" : "正在连接钱包…");
@@ -1099,12 +1164,14 @@
         if (x[1] < q.p1.tok) throw new Error("余额不足：要换出 " + amt2(q.p1.tok, f) + "，钱包里有 " + fmt(x[1], f) + "。把数量改小一点");
         if (x[2] < 2n * 10n ** 17n) throw new Error("钱包里的 DAI 不够付 Gas：Anubis 链 Gas 用 DAI 付，请先转一点 DAI（约 0.3）进来");
         if (q0 && q.out * 100n < q0.out * 99n && !(A.sure2 || confirm)("挂单刚变了：现在预计到手 " + amt2(q.out, t) + "（刚才是 " + fmt(q0.out, t) + "）。继续吗？")) throw new Error("已取消，没有扣你的币");
+        stepNow = 1; paintWay();
         go.innerHTML = "<b>⏳ 第 1 步 / 共 2 步</b><small>卖出 " + amt2(q.p1.tok, f) + " 换成 DAI · 请看钱包</small>";
         return leg1(f, amt);
       }).then(function (r) {
         r1 = r;
         setPend({ a: account, from: f, to: t, dai: r.got.toString(), paid: r.paid.toString(), tx: r.tx, t: Date.now() });
         swapHit("swp1");
+        stepNow = 2; paintWay();
         if (alive()) go.innerHTML = "<b>⏳ 第 2 步 / 共 2 步</b><small>第 1 步已到账 " + show(r.got, 2) + " DAI · 正在买入 " + SWAP_NAME[t] + "</small>";
         return leg2(t, r.got, q && q.dai > 0n ? q.out * r.got / q.dai : 0n, false);
       }).then(function (r2) { done(f, t, r1, r2); }, function (e) {

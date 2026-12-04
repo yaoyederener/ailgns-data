@@ -4341,7 +4341,6 @@ button.fx-ball { border: 0; width: 100%; font: inherit; cursor: pointer; white-s
 .swp .sw-go { background: #ede4ff !important; color: #6b5a94 !important; box-shadow: none; border: 1px solid var(--soft-line); min-height: 54px; padding: 11px 16px; }
 .swp .sw-go.ready { background: var(--grad-dot) !important; color: #fff !important; border: 0; box-shadow: 0 4px 14px rgba(105, 39, 219, .22); }
 .swp .sw-go:disabled { background: #f1ecfb !important; color: #9a8fbb !important; box-shadow: none; }
-.swp #swp-bal { margin: 6px 0 12px; min-height: 1em; }
 .swp-ref { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--soft); border: 1px solid var(--soft-line); color: var(--purple-ink); font-size: 15px; }
 .swp-ref small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; }
 .swp-steps { margin: 0 0 10px; padding: 10px 12px 10px 32px; border-radius: 12px; background: var(--soft); border: 1px solid var(--soft-line); font-size: 14px; line-height: 1.6; }
@@ -8507,6 +8506,8 @@ button.u2d-tok[aria-expanded="true"] .u2d-car { transform: rotate(-135deg); marg
 .u2d-way li { display: flex; align-items: center; gap: 8px; flex: none; }
 .u2d-way li > span { display: grid; gap: 1px; line-height: 1.2; }
 .u2d-way i { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(112, 39, 217, .24); background: #ffffff; color: #6d28d9; font-style: normal; font-size: 11.5px; font-weight: 800; display: grid; place-items: center; line-height: 1; box-shadow: 0 2px 5px rgba(89, 32, 173, .10); flex: none; }
+.u2d-way .ai-b i { width: auto; height: auto; border: 0; border-radius: 0; background: transparent; color: inherit; box-shadow: none; }
+.u2d-hero .ai-b i { opacity: .9; }
 .u2d-way b { font-size: 13px; font-weight: 800; color: #28204f; }
 .u2d-way small { font-size: 10.5px; font-weight: 600; color: #7e75a3; white-space: nowrap; }
 .u2d-way li.ar { position: relative; flex: 1; min-width: 28px; height: 3px; border-radius: 999px; background: linear-gradient(90deg, rgba(112, 39, 217, .22), rgba(73, 54, 255, .45), rgba(245, 163, 0, .40)); overflow: visible; }
@@ -8548,9 +8549,21 @@ button.u2d-tok[aria-expanded="true"] .u2d-car { transform: rotate(-135deg); marg
 .u2d-qfast { width: 100%; margin-top: 8px; padding: 8px 12px; min-height: 36px; border-radius: 13px; border: 1px solid rgba(217, 119, 6, .24); background: linear-gradient(180deg, #fffcf2 0%, #fff5db 100%); box-shadow: none; color: #9a3412; font: inherit; font-size: 12.5px; font-weight: 700; text-align: center; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform .12s ease, background .15s ease; }
 .u2d-qfast:active { transform: scale(.985); }
 .u2d-dt .u2d-warn { margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; font-size: 12.5px; }
-#u2d-way:not(:empty) { margin-bottom: 8px; border: 1px solid rgba(112, 39, 217, .12); border-radius: 15px; overflow: hidden; }
+#u2d-way:not(:empty), #swp-way:not(:empty) { margin-bottom: 8px; border: 1px solid rgba(112, 39, 217, .12); border-radius: 15px; overflow: hidden; }
 #u2d-way:not(:empty) + #u2d-q:not(:empty) { border-top: 0; }
-.swp .u2d-dt { border: 1px solid rgba(112, 39, 217, .10); background: #ffffff; overflow: hidden; }
+/* ⚡ 闪兑 #/otc/swap 旗舰对齐跨链桥（2026-12-04） */
+.u2d.swp { padding-top: 2px; }
+.swp-body { position: relative; z-index: 3; margin-top: -20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+#swp-pend:empty, #swp-way:empty { display: none; }
+.u2d-hero .u2d-mode.swp-mode { padding: 4px; gap: 5px; border-radius: 16px; }
+.u2d-hero .u2d-mode.swp-mode button { justify-content: center; text-align: center; padding: 8px 10px; border-radius: 12px; min-height: 36px; }
+.u2d-hero .u2d-mode.swp-mode b { font-size: 13.5px; letter-spacing: 0; }
+.swp .u2d-go { display: grid; place-items: center; gap: 2px; line-height: 1.25; }
+.swp .u2d-go b { display: block; font-weight: 800; }
+.swp .u2d-go small { display: block; font-size: 12px; font-weight: 500; opacity: .92; }
+.swp .swp-pend { margin: 0; padding: 14px 16px; border-radius: 22px; background: linear-gradient(180deg, #fffdf7 0%, #fff6e0 100%); border: 1.5px solid rgba(217, 119, 6, .28); box-shadow: 0 8px 24px -6px rgba(180, 83, 9, .12); color: #7c2d12; font-size: 13.5px; }
+.swp .swp-pend .row button { border-radius: 12px; min-height: 40px; font-weight: 700; }
+.swp .u2d-rows dd { max-width: 68%; text-align: right; word-break: break-word; }
 
 /* 旗舰流光主操作按钮（紧跟到账框，首屏免滑直触） */
 .u2d-go { position: relative; overflow: hidden; width: 100%; margin-top: 11px; min-height: 52px; padding: 14px 18px; border-radius: 17px; border: 0; background: linear-gradient(110deg, #0ea5ff 0%, #4b38ff 52%, #9d1df8 100%); color: #ffffff; font-size: 16px; font-weight: 800; letter-spacing: .02em; box-shadow: 0 12px 26px -6px rgba(75, 56, 255, .44), 0 3px 8px rgba(112, 39, 217, .22), inset 0 1px 0 rgba(255, 255, 255, .32); user-select: none; -webkit-user-select: none; transition: transform .14s cubic-bezier(.23, 1, .32, 1), box-shadow .2s ease, filter .2s ease; }
@@ -8647,6 +8660,8 @@ button.u2d-tok:hover { box-shadow: 0 3px 10px rgba(46, 38, 84, .08), 0 1px 2px r
   .u2d-hero .u2d-mode b { font-size: 13.5px; }
   .u2d-hero .u2d-mode em { font-size: 10px; padding: 1.5px 6px; }
   .u2d-hero .u2d-mode small { font-size: 10px; line-height: 1.35; }
+  .u2d-hero .u2d-mode.swp-mode button { padding: 7px 8px; min-height: 34px; }
+  .u2d-hero .u2d-mode.swp-mode b { font-size: 12.5px; }
   .u2d-card, .u2d-card.u2d-main { padding: 11px; border-radius: 22px; }
   .u2d-net { margin-bottom: 9px; padding-bottom: 9px; }
   .u2d-box { padding: 11px 12px 17px; border-radius: 17px; }
