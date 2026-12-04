@@ -123,79 +123,136 @@
     return read(TURBINE, SEL.quote + u(amt)).then(function (h) { var q = { buy: big(word(h, 0)), fee: big(word(h, 1)), total: big(word(h, 2)) }, max = q.total + q.total * SLIP_BPS / 10000n; return max <= have ? { amt: amt, q: q, max: max, part: true } : null; }, function () { return null; });
   }
 
-  /* 版式（站长 2026-11-25「把这五步做精美一点」；11-27 第四、五步合并后是四步）：左边一条竖线串起圆点（像物流进度），右边是卡片。
-     轮到要做的那一步：圆点实心、卡片白底描紫边带一点阴影，标题旁有「现在可以做」；没事可做的：圆点空心、卡片淡一档。第四步带「可选」小标 */
-  function step(n, title, sub, body, done, opt) {
-    return '<div class="tbn-step' + (done ? " off" : " on") + '"><div class="tbn-dot">' + n + '</div><div class="tbn-card"><div class="tbn-h"><b data-nobrand>' + title + "</b>" +
-      (opt ? '<em class="tbn-opt">可选</em>' : "") + (done ? "" : '<em class="tbn-now">现在可以做</em>') + '</div><p class="tbn-sub">' + sub + "</p>" + body + "</div></div>";
+  /* 版式（站长 2026-12-04 旗舰升级：去掉试运行、对齐跨链桥/闪兑皇家紫蓝视觉、步骤更清晰、文字精简）：
+     顶部紫蓝 Hero 内嵌钱包与三项核心资产卡，下方重叠 4 步总览导轨 + 精简步骤卡（空闲步收紧为单/双行，可操作步高亮白卡+流光主按钮） */
+  function tokBadge(k, sym) {
+    return '<div class="u2d-tok tbn-tok"><span class="u2d-cw"><i class="u2d-coin swp-c"><img src="/icons/tokens/' + k + '.png?v=1" alt="" width="30" height="30"></i><em class="u2d-ch ch-an" title="Anubis 链"></em></span><span><b>' + sym + '</b><small>Anubis 链</small></span></div>';
+  }
+  function step(n, title, sub, body, state, badge, opt) {
+    var cls = state === "on" ? " on" : state === "wait" ? " wait" : " off";
+    var pill = badge ? '<em class="tbn-badge ' + state + '">' + badge + "</em>" : "";
+    return '<div class="tbn-step' + cls + '" id="tbn-s' + n + '"><div class="tbn-dot">' + n + '</div><div class="tbn-card"><div class="tbn-h"><div class="tbn-ht"><b data-nobrand>' + title + "</b>" +
+      (opt ? '<em class="tbn-opt">可选</em>' : "") + '</div>' + pill + '</div>' + (sub ? '<p class="tbn-sub">' + sub + "</p>" : "") + (body ? '<div class="tbn-bd">' + body + "</div>" : "") + "</div></div>";
   }
   function draw() {
-    var box = document.getElementById("tbn-box"); if (!box) return;
-    if (!account) { box.innerHTML = '<button type="button" class="nm-go tbn-go" id="tbn-conn">连接钱包</button><p class="muted nm-st" id="tbn-cst"></p>'; document.getElementById("tbn-conn").onclick = conn; return; }
-    var whoBar = '<div class="tbn-who"><span>' + T("当前钱包") + ' <b class="mono">' + sa(account) + '</b></span><button type="button" class="link" id="tbn-sw">' + T("换账号") + '</button></div><p class="muted tbn-sm" id="tbn-who-st"></p>';
-    var wire = function () { var sw = document.getElementById("tbn-sw"); if (sw) sw.onclick = switchAcct; };
-    if (!S) { box.innerHTML = whoBar + '<div class="tbn-sk"><i></i><i></i><i></i></div><p class="muted">' + T("正在读取你的排放和涡轮数据…") + "</p>"; wire(); return; }
+    var root = document.getElementById("tbn"), deck = document.getElementById("tbn-deck"), box = document.getElementById("tbn-box");
+    if (!root || !box) return;
+    if (!account) {
+      if (deck) deck.innerHTML = "";
+      box.innerHTML = '<section class="u2d-card u2d-main tbn-conn-card">' +
+        '<div class="tbn-rail tbn-rail-pre">' +
+        '<span><i>1</i><b>领排放</b></span><em class="ar"></em><span><i>2</i><b>激活</b></span><em class="ar"></em><span><i>3</i><b>领取</b></span><em class="ar"></em><span><i>4</i><b>复投</b></span></div>' +
+        '<p class="tbn-pre-tip">连钱包后自动读取可领排放、涡轮锁仓与算力数据</p>' +
+        '<button type="button" class="u2d-go tbn-go" id="tbn-conn">连接钱包</button><p class="muted nm-st" id="tbn-cst"></p></section>';
+      document.getElementById("tbn-conn").onclick = conn;
+      return;
+    }
+    var whoBar = '<div class="tbn-wbar"><span class="tbn-wa"><i></i><b class="mono">' + sa(account) + '</b></span><div class="tbn-wact">' +
+      '<button type="button" class="tbn-wbtn" data-act="reload" aria-label="刷新数据">↻ 刷新</button>' +
+      '<button type="button" class="tbn-wbtn" id="tbn-sw">' + T("换账号") + '</button></div></div><p class="tbn-werr" id="tbn-who-st"></p>';
+    var wire = function () {
+      var sw = document.getElementById("tbn-sw"); if (sw) sw.onclick = switchAcct;
+      Array.prototype.forEach.call(root.querySelectorAll("[data-act]"), function (b) { b.onclick = function () { act(b.getAttribute("data-act"), b); }; if (!fresh && b.getAttribute("data-act") !== "reload") b.disabled = true; });
+    };
+    if (!S) {
+      if (deck) deck.innerHTML = whoBar + '<div class="tbn-sk"><i></i><i></i><i></i></div>';
+      box.innerHTML = '<section class="u2d-card tbn-loading"><p class="muted">' + T("正在读取你的排放和涡轮数据…") + "</p></section>";
+      wire(); return;
+    }
     var now = Math.floor(Date.now() / 1000), open = S.locks.filter(function (l) { return l.at <= now; }), shut = S.locks.filter(function (l) { return l.at > now; });
     var openAmt = open.reduce(function (x, l) { return x + l.amt; }, 0n), F = S.fit, fee = (S.feeBps / 100) + "%", hrs = Math.round(S.lockSec / 3600);
-    var lp = typeof S.lp === "bigint" ? S.lp : 0n, s1 = "";
-    if (lp > 0n) s1 += '<p>现在可以领 <b class="tbn-n">' + f(lp, 6) + '</b> AiLGNS 的 LP 空投。</p><button type="button" class="nm-go tbn-go" data-act="claimlp">领取 LP 空投到涡轮</button>';
-    if (S.stat > 0n) s1 += '<p>现在可以领 <b class="tbn-n">' + f(S.stat, 6) + '</b> AiLGNS 的个人排放。</p><button type="button" class="nm-go tbn-go" data-act="claim">领取排放</button>';
+    var lp = typeof S.lp === "bigint" ? S.lp : 0n;
     var dc = S.dynC && typeof S.dynC.amt === "bigint" ? S.dynC : { amt: typeof S.dyn === "bigint" ? S.dyn : 0n, cum: "", proof: null };
-    if (dc.amt > 0n) s1 += '<p>现在可以领 <b class="tbn-n">' + f(dc.amt, 6) + '</b> AiLGNS 的社区动态排放。</p><button type="button" class="nm-go tbn-go" data-act="claimdyn">领取社区动态排放</button>' +
-      (typeof dc.full === "bigint" && dc.full > dc.amt ? '<p class="muted tbn-sm">你累计的动态排放比这个数多，多出来的部分受官方 NFT 额度限制，暂时领不了，以官方页面为准。</p>' : "");
-    if (lp <= 0n && S.stat <= 0n && dc.amt <= 0n) s1 = '<p class="muted">现在没有可领的 LP 空投、个人排放和社区动态排放。' + (S.wait > 0n ? "之前领的还在第二步等着激活。" : "") + '</p>' +
-      '<p class="muted tbn-sm">LP 空投由官方每天记一次账（一般在北京时间凌晨）。官方页面上显示的「奖励」要等记完账才变成可领取；今天已经领过的，要等明天。</p>';
-    var s2;
-    if (S.wait <= 0n) s2 = '<p class="muted">没有等着激活的排放。先做第一步。</p>';
-    else if (!S.quote) s2 = '<p>有 <b class="tbn-n">' + f(S.wait, 6) + '</b> AiLGNS 等着激活，但这会儿没读到官方报价。</p><button type="button" class="ghost tbn-go" data-act="reload">重新读取</button>';
-    else if (!F) s2 = '<p>有 <b class="tbn-n">' + f(S.wait, 6) + "</b> AiLGNS 等着激活，全部激活要付约 <b>" + f(S.quote.total, 2) + " DAI</b>。</p><p class=\"tbn-warn\">你钱包里只有 " + f(S.dai, 2) + ' DAI，不够。先准备好 DAI 再回来点「重新读取」。</p><button type="button" class="ghost tbn-go" data-act="reload">重新读取</button>';
-    else s2 = "<p>" + (F.part ? "有 " + f(S.wait, 6) + " AiLGNS 等着激活，你的 DAI 只够先激活 " : "激活 ") + '<b class="tbn-n">' + f(F.amt, 6) + "</b> AiLGNS：</p>" +
-      '<div class="tbn-kv"><div><span>要付</span><b>' + fd(F.q.total) + " DAI</b></div><div><span>其中官方手续费（" + fee + "）</span><b>" + fd(F.q.fee) + " DAI</b></div>" +
-      "<div><span>付完马上到钱包</span><b>" + f(F.amt, 6) + " AiLGNS</b></div><div><span>" + hrs + " 小时后再到手</span><b>" + f(F.amt, 6) + " AiLGNS</b></div><div><span>你的 DAI 余额</span><b>" + f(S.dai, 2) + " DAI</b></div></div>" +
-      '<p class="muted tbn-sm">官方规则：付的 DAI 用来在市场上买同样数量的 AiLGNS，买到的马上给你；排放的那一份锁 ' + hrs + " 小时。市价会动，实际付的可能比上面略多一点，多太多就不成交。</p>" +
-      '<button type="button" class="nm-go tbn-go" data-act="activate">授权并激活涡轮</button><p class="muted tbn-sm">钱包会弹 2 次：先授权这一次要付的 DAI，再激活。</p>';
+    var s1On = lp > 0n || S.stat > 0n || dc.amt > 0n;
+    var s2On = S.wait > 0n;
+    var s3State = open.length ? "on" : shut.length ? "wait" : "off";
+    var s4On = (S.dai > 0n || S.ail >= AIL_DUST) && S.open !== false;
+
+    if (deck) {
+      deck.innerHTML = whoBar +
+        '<div class="tbn-kpi">' +
+        '<div><span>AiLGNS</span><b>' + f(S.ail, 4) + '</b></div>' +
+        '<div><span>DAI</span><b>' + f(S.dai, 2) + '</b></div>' +
+        '<div><span>' + T("算力") + '</span><b>' + f(S.pow + S.powWait, 0) + '</b>' + (S.powWait > 0n ? '<small>待生效 ' + f(S.powWait, 0) + '</small>' : "") + '</div></div>' +
+        (fresh ? "" : '<p class="tbn-upd">' + T("先显示上次的数据，正在读最新的…") + "</p>");
+    }
+
+    // 第 1 步：领排放
+    var s1 = "";
+    if (lp > 0n) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>LP 空投</span><b class="tbn-n">' + f(lp, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claimlp">领取 LP 空投到涡轮</button></div>';
+    if (S.stat > 0n) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>个人排放</span><b class="tbn-n">' + f(S.stat, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claim">领取个人排放</button></div>';
+    if (dc.amt > 0n) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>社区动态排放</span><b class="tbn-n">' + f(dc.amt, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claimdyn">领取社区动态排放</button>' +
+      (typeof dc.full === "bigint" && dc.full > dc.amt ? '<p class="muted tbn-sm">超出官方 NFT 额度部分暂不可领，以官方页为准。</p>' : "") + '</div>';
+    if (!s1On) s1 = '<p class="tbn-idle">' + (S.wait > 0n ? "已领入涡轮，请直接做第 2 步激活" : "LP 空投每日凌晨记账，记账后即可领取") + "</p>";
+
+    // 第 2 步：激活涡轮
+    var s2 = "";
+    if (!s2On) s2 = '<p class="tbn-idle">先完成第 1 步领排放</p>';
+    else if (!S.quote) s2 = '<p class="tbn-idle">待激活 <b class="tbn-n">' + f(S.wait, 6) + '</b> AiLGNS，暂未读到官方报价</p><button type="button" class="ghost tbn-go tbn-ghost" data-act="reload">重新读取</button>';
+    else if (!F) s2 = '<p class="tbn-warn">待激活 <b>' + f(S.wait, 6) + "</b> AiLGNS，约需 <b>" + f(S.quote.total, 2) + " DAI</b>（当前余额 " + f(S.dai, 2) + ' DAI 不足）。</p><button type="button" class="ghost tbn-go tbn-ghost" data-act="reload">备好 DAI 后刷新</button>';
+    else s2 = (F.part ? '<p class="tbn-sm">待激活 ' + f(S.wait, 6) + " AiLGNS，当前 DAI 先激活 <b>" + f(F.amt, 6) + "</b> 枚</p>" : "") +
+      '<div class="tbn-kv"><div><span>需付 DAI</span><b>' + fd(F.q.total) + ' DAI</b></div>' +
+      '<div><span>含官方手续费（' + fee + '）</span><b>' + fd(F.q.fee) + ' DAI</b></div>' +
+      '<div><span>立即到钱包</span><b>' + f(F.amt, 6) + ' AiLGNS</b></div>' +
+      '<div><span>' + hrs + ' 小时后领取</span><b>' + f(F.amt, 6) + ' AiLGNS</b></div></div>' +
+      '<button type="button" class="u2d-go tbn-go" data-act="activate">授权并激活涡轮</button>' +
+      '<p class="tbn-hint">钱包确认 2 次（授权 DAI + 激活），实际以市价为准</p>';
+
+    // 第 3 步：到点领取
     var s3 = "";
-    if (open.length) s3 += '<p>已经解锁 <b class="tbn-n">' + f(openAmt, 6) + "</b> AiLGNS（" + open.length + ' 笔），可以领了。</p><button type="button" class="nm-go tbn-go" data-act="unlock">领取已解锁的</button>';
-    if (shut.length) s3 += '<div class="tbn-locks">' + shut.map(function (l) { var pct = S.lockSec > 0 ? Math.max(3, Math.min(100, Math.round((S.lockSec - (l.at - now)) / S.lockSec * 100))) : 0; return '<div class="tbn-lock"><div class="tbn-lockr"><span>' + f(l.amt, 6) + ' AiLGNS</span><b class="tbn-left" data-at="' + l.at + '">' + T("还要") + " " + left(l.at - now) + '</b></div><div class="tbn-bar"><i style="width:' + pct + '%"></i></div></div>'; }).join("") + "</div>";
-    if (!s3) s3 = '<p class="muted">没有锁着的。第二步激活后，' + hrs + " 小时回来这里领。</p>";
+    if (open.length) s3 += '<div class="tbn-item"><div class="tbn-ir"><span>已解锁可领（' + open.length + ' 笔）</span><b class="tbn-n">' + f(openAmt, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="unlock">领取已解锁的</button></div>';
+    if (shut.length) s3 += '<div class="tbn-locks">' + shut.map(function (l) { var pct = S.lockSec > 0 ? Math.max(4, Math.min(100, Math.round((S.lockSec - (l.at - now)) / S.lockSec * 100))) : 0; return '<div class="tbn-lock"><div class="tbn-lockr"><span>' + f(l.amt, 6) + ' AiLGNS</span><b class="tbn-left" data-at="' + l.at + '">' + T("还要") + " " + left(l.at - now) + '</b></div><div class="tbn-bar"><i style="width:' + pct + '%"></i></div></div>'; }).join("") + "</div>";
+    if (!s3) s3 = '<p class="tbn-idle">第 2 步激活后锁仓 ' + hrs + " 小时，到点回来领</p>";
+
+    // 第 4 步：复投或囤币（复投置顶标「推荐」，囤币紧随其下；页面绝不出现「卖出」）
     if (!daiStr) { var ld = mem("dai"); try { if (ld && BigInt(ld) > 0n && BigInt(ld) <= S.dai) daiStr = plain(BigInt(ld), 2); } catch (e) {} }
-    // 🔁 第四步「复投或囤币」（站长 2026-11-27 先说「领导说引导大家囤币不要卖」；同日又定「复投放在上面，囤币引导放在下面，我们还是优先客户复投」）：
-    //    上面复投算力（标「推荐」，站长同日「推荐也加上」），下面囤币（不想复投就留在钱包，什么都不用点）
     var rateX = S.rate ? (S.rate / 10000) : 0;
-    var hold = '<div class="tbn-hold"><b>🏦 囤币</b><p>不想复投？领到的 AiLGNS 留在钱包里就是囤着，<b>什么都不用点</b>。你钱包里现在有 <b class="tbn-n">' + f(S.ail, 6) + "</b> AiLGNS。</p></div>";
-    var s4 = '<div class="tbn-reinv"><b>🔁 复投算力<em>推荐</em></b>';
-    var rule = rateX ? '<p class="muted tbn-sm">官方现在的规则：1 DAI 记 ' + rateX + " 算力。投进去的不能取回。官方每天有总额度，满了这一步会不成功。</p>" : "";
-    var daiForm = '<div class="tbn-in"><input id="tbn-dai" inputmode="decimal" autocomplete="off" placeholder="投多少 DAI" value="' + esc(daiStr) + '"><button type="button" class="ghost" data-act="daiall">全部</button></div>' +
-      '<button type="button" class="nm-go tbn-go" data-act="invest">授权并投入算力</button><p class="muted tbn-sm">钱包会弹 2 次：先授权这一次的 DAI，再投入。</p>';
-    if (S.open === false) s4 += '<p class="tbn-warn">官方现在暂停了 DAI 参与算力，等开放后再来。</p>';
+    var rule = rateX ? '<p class="tbn-hint">1 DAI = ' + rateX + " 算力 · 投入不可取回 · 每日有官方额度</p>" : "";
+    var daiSlot = '<div class="u2d-box tbn-slot"><div class="u2d-bh"><span class="u2d-tag from"><i></i>投入 DAI</span><span class="u2d-balr">余额 <b>' + f(S.dai, 2) + '</b><button type="button" class="u2d-max" data-act="daiall">全部</button></span></div>' +
+      '<div class="u2d-bm"><input id="tbn-dai" class="u2d-num" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(daiStr) + '">' + tokBadge("dai", "DAI") + '</div></div>' +
+      '<button type="button" class="u2d-go tbn-go" data-act="invest">授权并投入算力</button><p class="tbn-hint">钱包确认 2 次（授权 DAI + 投入算力）</p>';
+    var s4 = '<div class="tbn-reinv">';
+    if (S.open === false) s4 += '<p class="tbn-warn">官方暂停了 DAI 参与算力，开放后再试。</p>';
     else if (S.ail >= AIL_DUST) {
-      /* 💱 站长 2026-11-27「复投算力这一步默认把 AiLGNS 换成 DAI 复投」：钱包里有 AiLGNS 就默认走这条——按 OTC 现成的买单换成 DAI，直接投进算力；
-         数量默认填钱包里全部的 AiLGNS（客户改过就按他填的）。页面上只说「换成 DAI」，不出现「卖出」。直接用 DAI 复投收进下面的折叠里 */
       if (!ailStr && !ailEdited) { ailStr = plain(S.ail, 6); try { if (BigInt(K().toWei(ailStr, 18)) > S.ail) ailStr = plain(S.ail - 10n ** 12n, 6); } catch (e) {} }
-      s4 += '<p>把钱包里的 AiLGNS 换成 DAI，直接投进官方算力：</p>' +
-        '<div class="tbn-in"><input id="tbn-ail" inputmode="decimal" autocomplete="off" placeholder="用多少 AiLGNS" value="' + esc(ailStr) + '"><button type="button" class="ghost" data-act="ailall">全部</button></div>';
+      s4 += '<div class="u2d-box tbn-slot"><div class="u2d-bh"><span class="u2d-tag from"><i></i>复投算力<em class="tbn-rec">推荐</em></span><span class="u2d-balr">余额 <b>' + f(S.ail, 6) + '</b><button type="button" class="u2d-max" data-act="ailall">全部</button></span></div>' +
+        '<div class="u2d-bm"><input id="tbn-ail" class="u2d-num" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(ailStr) + '">' + tokBadge("ailgns", "AiLGNS") + '</div></div>';
       if (ailQ) {
         var pw = S.rate ? ailQ.dai * BigInt(Math.round(S.rate)) / 10000n : 0n;
-        s4 += '<div class="tbn-kv"><div><span>用掉</span><b>' + f(ailQ.tok, 6) + ' AiLGNS</b></div><div><span>换成</span><b>约 ' + fd(ailQ.dai) + " DAI</b></div>" + (pw > 0n ? "<div><span>记算力</span><b>约 " + f(pw, 2) + "</b></div>" : "") + "</div>" +
-          (ailQ.short ? '<p class="tbn-warn">现在的买单只够换 ' + f(ailQ.tok, 6) + " AiLGNS，剩下的这次换不了。</p>" : "") +
-          (ailQ.low ? '<p class="tbn-warn">现在 OTC 买单的出价太低（比涡轮的市场价低 10% 以上），先别换。可以先囤着，或者用下面的 DAI 直接复投。</p>'
-            /* 站长 2026-12-03「满了也换币」：官方额度满了照常能换；同一天又说「我们要引导客户在 otc 交易」。所以按钮照给（先换成 DAI），上面一句话说明白：今天投不进算力，换好的 DAI 留在钱包里等有额度再投 */
-            : ailQ.full ? '<p class="tbn-warn">官方今天的复投总额度已经满了，今天投不进算力。可以现在先把 AiLGNS 换成 DAI 放在你钱包里，等官方放出新额度（一般是第二天）再用这些 DAI 直接投。</p>' +
-              '<button type="button" class="nm-go tbn-go" data-act="ailswap">先换成 DAI</button><p class="muted tbn-sm">钱包会弹 1～2 次：把 AiLGNS 换成 DAI（第一次用还要先授权一次 AiLGNS）。</p>'
-            : '<button type="button" class="nm-go tbn-go" data-act="ailgo">确认复投</button><p class="muted tbn-sm">钱包会弹几次：先把 AiLGNS 换成 DAI，再授权、投入算力（第一次用还要先授权一次 AiLGNS）。</p>');
-      } else s4 += '<button type="button" class="nm-go tbn-go" data-act="ailq">算一下能投多少</button>';
-      s4 += rule + '<details class="tbn-dai2" id="tbn-dai2"' + (daiFold ? " open" : "") + '><summary>直接用钱包里的 DAI 复投（有 ' + f(S.dai, 2) + " DAI）</summary>" + daiForm + "</details>";
-    } else s4 += '<p>钱包里有 <b class="tbn-n">' + f(S.dai, 2) + "</b> DAI。想投多少进官方算力，填在下面：</p>" + daiForm + rule; // 没有 AiLGNS：直接用 DAI 复投
-    s4 += '<p class="muted tbn-sm">你现在的算力：生效中 ' + f(S.pow, 2) + (S.powWait > 0n ? "，等生效 " + f(S.powWait, 2) : "") + "。</p></div>" + hold; // 囤币放在复投下面
-    box.innerHTML = whoBar + (fresh ? "" : '<p class="tbn-upd">' + T("先显示上次的数据，正在读最新的…") + "</p>") + '<div class="tbn-hero"><div><span>AiLGNS</span><b>' + f(S.ail, 4) + "</b></div><div><span>DAI</span><b>" + f(S.dai, 2) + "</b></div><div><span>" + T("算力") + "</span><b>" + f(S.pow + S.powWait, 0) + '</b></div><button type="button" class="tbn-re" data-act="reload" aria-label="刷新数据">↻</button></div>' +
-      '<div class="tbn-steps">' + step(1, "领排放", "把 LP 空投、个人排放、社区动态排放领进涡轮", s1, S.stat <= 0n && lp <= 0n && dc.amt <= 0n) + step(2, "激活涡轮", "付 DAI，换回同样数量的币", s2, S.wait <= 0n) + step(3, "到点领取", "锁满 " + hrs + " 小时后领回排放的那一份", s3, !open.length) +
-      step(4, "复投或囤币", "把领到的币投进官方算力，或者留着囤", s4, (S.dai <= 0n && S.ail < AIL_DUST) || S.open === false, 1) + "</div>" +
-      '<p class="muted nm-st tbn-st" id="tbn-st"></p>';
+        s4 += '<div class="tbn-kv"><div><span>换出 AiLGNS</span><b>' + f(ailQ.tok, 6) + ' AiLGNS</b></div><div><span>约换 DAI</span><b>' + fd(ailQ.dai) + ' DAI</b></div>' + (pw > 0n ? '<div><span>预计记算力</span><b>约 ' + f(pw, 2) + '</b></div>' : "") + '</div>' +
+          (ailQ.short ? '<p class="tbn-warn">当前买单仅够换 ' + f(ailQ.tok, 6) + " AiLGNS，其余暂无法兑换。</p>" : "") +
+          (ailQ.low ? '<p class="tbn-warn">当前买单价偏低（低于市价 10% 以上），暂不建议兑换；可先囤币或直接用 DAI 复投。</p>'
+            : ailQ.full ? '<p class="tbn-warn">官方今日复投额度已满：可先换成 DAI 放钱包，明日放出新额度后再直接投入。</p>' +
+              '<button type="button" class="u2d-go tbn-go" data-act="ailswap">先换成 DAI</button><p class="tbn-hint">仅把 AiLGNS 换成 DAI 存钱包，今日不投算力</p>'
+            : '<button type="button" class="u2d-go tbn-go" data-act="ailgo">确认复投</button><p class="tbn-hint">钱包按步确认：换成 DAI → 投入官方算力</p>');
+      } else s4 += '<button type="button" class="u2d-go tbn-go" data-act="ailq">算一下能投多少</button>';
+      s4 += rule + '<details class="u2d-fold tbn-dai2" id="tbn-dai2"' + (daiFold ? " open" : "") + '><summary><span class="u2d-fsum">直接用 DAI 复投（余额 ' + f(S.dai, 2) + ' DAI）</span><span class="u2d-fmore">展开</span></summary><div class="u2d-fbody tbn-d2b">' + daiSlot + "</div></details>";
+    } else {
+      s4 += '<div class="tbn-rhd"><b>复投算力<em class="tbn-rec">推荐</em></b></div>' + daiSlot + rule;
+    }
+    s4 += '</div><div class="tbn-hold"><span class="tbn-hico">🏦</span><p><b>囤币</b><span>不复投直接留钱包即可，当前余额 ' + f(S.ail, 6) + " AiLGNS</span></p></div>";
+
+    var railIt = function (n, lb, st) { return '<button type="button" class="tbn-ri ' + st + '" data-jump="tbn-s' + n + '"><i>' + n + "</i><span>" + lb + "</span></button>"; };
+    var rail = '<div class="u2d-card tbn-rail-card"><div class="tbn-rail">' +
+      railIt(1, "领排放", s1On ? "on" : "off") + '<em class="ar"></em>' +
+      railIt(2, "激活", s2On ? "on" : "off") + '<em class="ar"></em>' +
+      railIt(3, "领取", s3State) + '<em class="ar"></em>' +
+      railIt(4, "复投", s4On ? "on" : "off") + '</div></div>';
+
+    box.innerHTML = rail + '<div class="tbn-steps">' +
+      step(1, "领排放", s1On ? "LP 空投 · 个人排放 · 社区动态排放" : "", s1, s1On ? "on" : "off", s1On ? "可领取" : "暂无可领") +
+      step(2, "激活涡轮", s2On ? "付 DAI 激活 · 立即到手 + 锁 " + hrs + "h" : "", s2, s2On ? "on" : "off", s2On ? "可激活" : "待第 1 步") +
+      step(3, "到点领取", s3State !== "off" ? "锁满 " + hrs + " 小时领回排放份额" : "", s3, s3State, s3State === "on" ? "可领取" : s3State === "wait" ? "锁仓中" : "暂无锁仓") +
+      step(4, "复投或囤币", "投进官方算力，或留钱包囤币", s4, s4On ? "on" : "off", s4On ? "可操作" : "暂无可用", 1) +
+      '</div><p class="muted nm-st tbn-st" id="tbn-st"></p>';
+
     var i5 = document.getElementById("tbn-dai"), i6 = document.getElementById("tbn-ail"), d2 = document.getElementById("tbn-dai2");
-    if (d2) d2.ontoggle = function () { daiFold = d2.open; }; // 客户自己点开 / 收起都记住
+    if (d2) d2.ontoggle = function () { daiFold = d2.open; };
     if (i5) i5.oninput = function () { daiStr = i5.value; };
     if (i6) i6.oninput = function () { ailStr = i6.value; ailEdited = true; if (ailQ) { ailQ = null; draw(); var n6 = document.getElementById("tbn-ail"); if (n6) { n6.focus(); try { n6.setSelectionRange(n6.value.length, n6.value.length); } catch (e) {} } } };
-    Array.prototype.forEach.call(box.querySelectorAll("[data-act]"), function (b) { b.onclick = function () { act(b.getAttribute("data-act"), b); }; if (!fresh) b.disabled = true; });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-jump]"), function (jb) {
+      jb.onclick = function () { var t = document.getElementById(jb.getAttribute("data-jump")); if (t) try { t.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} };
+    });
     wire();
   }
   /* 📍 提示显示在刚点的那个按钮正下方（站长 2026-12-03「复投错误提示不明显…在下方提示了，手机看不到」：原来所有提示都写在整页最底下那一行）。
@@ -204,9 +261,9 @@
   function say(t, bad) {
     var e = document.getElementById("tbn-st"); if (!e) return;
     try {
-      var bx = document.getElementById("tbn-box"), at = null, b0 = sayAt && bx && bx.querySelector('[data-act="' + sayAt.act + '"]');
-      if (b0) at = b0.closest(".tbn-in,.tbn-hero") || b0; // 输入框那一排、顶上那一排是横着排的：放在整排下面
-      else if (sayAt && sayAt.step >= 0 && bx) { var sp = bx.querySelectorAll(".tbn-step")[sayAt.step]; at = sp && sp.querySelector(".tbn-sub"); }
+      var rt = document.getElementById("tbn"), bx = document.getElementById("tbn-box"), at = null, b0 = sayAt && rt && rt.querySelector('[data-act="' + sayAt.act + '"]');
+      if (b0 && bx && bx.contains(b0)) at = b0.closest(".tbn-slot,.tbn-in") || b0;
+      else if (sayAt && sayAt.step >= 0 && bx) { var sp = bx.querySelectorAll(".tbn-step")[sayAt.step]; at = sp && (sp.querySelector(".tbn-sub") || sp.querySelector(".tbn-h")); }
       if (at && at.nextSibling !== e) at.parentNode.insertBefore(e, at.nextSibling);
     } catch (x) {}
     e.textContent = t || ""; e.className = (bad ? "nm-bad tbn-bad" : "muted") + " nm-st tbn-st";
@@ -372,14 +429,20 @@
     if (!account) { try { guess = localStorage.getItem("tbn:last") || ""; } catch (e) {} if (/^0x[0-9a-f]{40}$/.test(guess)) account = guess; } // 钱包还没回话：先按上次的账号画
     if (account) S = recall(account);
     if (!hooked) { hooked = true; try { A.wallets.onAccounts(function (a) { if (location.hash.indexOf("#/turbine") === 0) setAcct(a && a[0] ? String(a[0]).toLowerCase() : null); }); } catch (e) {} }
-    A.app.innerHTML = '<section class="card tbn"><h2>🌀 涡轮助手 <small class="tbn-tag">试运行</small></h2>' +
-      '<p class="muted">把官方的「领排放 → 涡轮 → 领取」放到一页，按顺序点就行。第四步可选：复投进官方算力，或者留着囤。</p>' +
-      '<div id="tbn-box"></div>' +
-      '<div class="tbn-note"><b>要知道的</b><ul><li>每一步调用的都是官方合约，本站不经手、不收费。</li>' +
-      "<li>手续费、锁定时间是官方定的，以官方页面为准；官方改规则时，这一页可能要等技术人员跟着更新。</li>" +
-      "<li>本页只是把操作变简单，不是投资建议。要不要激活、要不要复投，请自己判断。</li></ul></div></section>";
+    A.app.innerHTML = '<div class="u2d tbn" id="tbn">' +
+      '<header class="u2d-hd u2d-hero tbn-top"><div class="u2d-htop"><div class="u2d-hleft">' +
+      '<span class="u2d-hico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg></span>' +
+      '<div><h2>涡轮助手</h2><p class="u2d-hsub">领排放 → 激活 → 领取 → 复投</p></div></div>' +
+      '<span class="u2d-live"><i></i><em>官方合约直连</em></span></div>' +
+      '<div id="tbn-deck"></div></header>' +
+      '<div class="tbn-body"><div id="tbn-box"></div>' +
+      '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>合约与规则说明</span></summary>' +
+      '<p class="note">① 全程直连官方合约，本站 0 手续费、不经手资金；DAI 授权仅按当次数量批准。</p>' +
+      '<p class="note">② 手续费、锁仓时长、LP 每日凌晨记账及每日复投总额度均以官方规则为准。</p>' +
+      '<p class="note">③ 本页仅简化操作流程，不构成投资建议，请自行判断是否激活或复投。</p>' +
+      '</details></section></div></div>';
     draw();
-    var failed = function () { if (S) return; var b = document.getElementById("tbn-box"); if (b && A.isCurrent(id)) b.innerHTML = '<p class="nm-bad">没读出来。</p><button type="button" class="ghost tbn-go" id="tbn-again">再读一次</button>'; var g = document.getElementById("tbn-again"); if (g) g.onclick = function () { S = null; draw(); refresh().catch(function () {}); }; };
+    var failed = function () { if (S) return; var b = document.getElementById("tbn-box"); if (b && A.isCurrent(id)) b.innerHTML = '<section class="u2d-card"><p class="nm-bad">没读出来。</p><button type="button" class="ghost tbn-go tbn-ghost" id="tbn-again">再读一次</button></section>'; var g = document.getElementById("tbn-again"); if (g) g.onclick = function () { S = null; draw(); refresh().catch(function () {}); }; };
     if (account) refresh().catch(failed); // 数据是公开的链上数据，不用等钱包回话就能先读
     if (!known) Promise.resolve().then(function () { return K().silentAccount(); }).then(function () {
       if (!A.isCurrent(id)) return;
