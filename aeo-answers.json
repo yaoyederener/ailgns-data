@@ -3436,7 +3436,7 @@
       "lang": "zh",
       "slug": "faq",
       "question": "AiLGNS 和 LGNS 能直接互换吗？（闪兑）",
-      "direct_answer": "能，试运行中。OTC 页最上面币种那一排的第 4 个按钮「⚡ 闪兑 AiLGNS ⇄ LGNS」（ailgns.dev/#/otc/swap）。它帮你分两步走：先把你的币在本站 OTC 卖成 DAI，再用这笔 DAI 在本站 OTC 买入另一种币。每一步收 1% 手续费（和平时扫单一样），两步合计约 2%，页面上的「预计到手」已经扣掉了。钱包要确认 2 次，第一次用还要先点授权。万一第 1 步成了、第 2 步没成，你拿到的是 DAI，一分不少，回到闪兑页点「继续换」就行，DAI 留着也可以。全程走本站现有的 OTC 合约，币只在你自己的钱包进出。",
+      "direct_answer": "能。OTC 页最上面币种那一排的第 4 个按钮「⚡ 闪兑」（ailgns.dev/#/otc/swap）支持 4 个方向：① AiLGNS ⇄ DAI 一步直兑：不会挂单买卖的客户直接走这里，输入数量即可按当前最优 OTC 盘口成交，手续费 1%，钱包只需确认 1 次（首次需先点一次授权）；② AiLGNS ⇄ LGNS 两步互换：先在 OTC 卖成 DAI，再用这笔 DAI 买入目标币，每步收 1%（合计约 2%），钱包确认 2 次；万一第 1 步成了、第 2 步没成，DAI 一分不少留在你钱包，回来点「继续换」或留着都行。页面上的「你到账」均已扣除手续费；全程走本站现有的 OTC 合约，币只在你自己的钱包进出（Anubis 链 Gas 用 DAI 付，请预留约 0.1 DAI）。",
       "source_url": "https://ailgns.dev/reference/zh/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -3820,7 +3820,7 @@
       "lang": "en",
       "slug": "faq",
       "question": "Can AiLGNS and LGNS be swapped directly? (Swap)",
-      "direct_answer": "Yes, in beta. It's the 4th button in the coin row at the top of the OTC page, “⚡ Swap AiLGNS ⇄ LGNS” (ailgns.dev/#/otc/swap). It takes two steps for you: first it sells your coin for DAI on this site's OTC, then uses that DAI to buy the other coin on this site's OTC. Each step charges a 1% fee (same as a normal sweep), about 2% in total, and the “Estimated you receive” on the page already has it deducted. Your wallet confirms twice, and the first time you also need to tap approve. If step 1 succeeds but step 2 doesn't, what you hold is DAI, not a cent short; go back to the swap page and tap “Continue swapping”, or just keep the DAI. The whole thing uses this site's existing OTC contracts, and coins only move in and out of your own wallet.",
+      "direct_answer": "Yes. The 4th tab \"⚡ Flash Swap\" (ailgns.dev/#/otc/swap) on the OTC page supports 4 directions: 1) AiLGNS ⇄ DAI 1-step direct swap — ideal if you prefer not to place limit orders; enter an amount to fill against the best OTC orders with a 1% fee and 1 wallet confirmation (plus 1 approval the first time); 2) AiLGNS ⇄ LGNS 2-step swap — sells for DAI on OTC then buys the target token, 1% per step (~2% total) with 2 confirmations; if Step 1 completes and Step 2 stops, all DAI remains safely in your wallet to resume or keep. All \"You Receive\" quotes already deduct fees, and funds move only through our existing OTC contracts (keep ~0.1 DAI for Anubis Gas).",
       "source_url": "https://ailgns.dev/reference/en/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },

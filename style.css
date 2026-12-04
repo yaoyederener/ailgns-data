@@ -8612,9 +8612,10 @@ button.u2d-tok[aria-expanded="true"] .u2d-car { transform: rotate(-135deg); marg
 .u2d.swp { padding-top: 2px; }
 .swp-body { position: relative; z-index: 3; margin-top: -20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 #swp-pend:empty, #swp-way:empty { display: none; }
-.u2d-hero .u2d-mode.swp-mode { padding: 4px; gap: 5px; border-radius: 16px; }
-.u2d-hero .u2d-mode.swp-mode button { justify-content: center; text-align: center; padding: 8px 10px; border-radius: 12px; min-height: 36px; }
-.u2d-hero .u2d-mode.swp-mode b { font-size: 13.5px; letter-spacing: 0; }
+.u2d-hero .u2d-mode.swp-mode { padding: 5px; gap: 5px; border-radius: 17px; }
+.u2d-hero .u2d-mode.swp-mode button { flex-direction: column; flex-wrap: nowrap; align-items: center; align-content: center; justify-content: center; text-align: center; gap: 1px; padding: 8px 8px 7px; border-radius: 12px; min-height: 44px; }
+.u2d-hero .u2d-mode.swp-mode b { font-size: 13.5px; letter-spacing: 0; white-space: nowrap; }
+.u2d-hero .u2d-mode.swp-mode small { flex: none; margin-top: 1px; font-size: 10.5px; font-weight: 600; line-height: 1.25; }
 .swp .u2d-go { display: grid; place-items: center; gap: 2px; line-height: 1.25; }
 .swp .u2d-go b { display: block; font-weight: 800; }
 .swp .u2d-go small { display: block; font-size: 12px; font-weight: 500; opacity: .92; }
@@ -8841,8 +8842,9 @@ button.u2d-tok:hover { box-shadow: 0 3px 10px rgba(46, 38, 84, .08), 0 1px 2px r
   .u2d-hero .u2d-mode b { font-size: 13.5px; }
   .u2d-hero .u2d-mode em { font-size: 10px; padding: 1.5px 6px; }
   .u2d-hero .u2d-mode small { font-size: 10px; line-height: 1.35; }
-  .u2d-hero .u2d-mode.swp-mode button { padding: 7px 8px; min-height: 34px; }
+  .u2d-hero .u2d-mode.swp-mode button { padding: 6.5px 6px 6px; min-height: 44px; }
   .u2d-hero .u2d-mode.swp-mode b { font-size: 12.5px; }
+  .u2d-hero .u2d-mode.swp-mode small { font-size: 10px; }
   .tbn-kpi b { font-size: 16.5px; }
   .u2d.tbn .tbn-step { padding-left: 33px; }
   .u2d.tbn .tbn-step::before { left: 11px; }
