@@ -81,7 +81,7 @@ location /api/airdrop/ {
     proxy_set_header X-Real-IP \$remote_addr;
     proxy_set_header X-Forwarded-For \$remote_addr;
     proxy_read_timeout 60s;
-    client_max_body_size 6m;
+    client_max_body_size 10m;
 }
 
 # 🖼 免费空投 4 张高清宣传海报（香港 CN2 直出）

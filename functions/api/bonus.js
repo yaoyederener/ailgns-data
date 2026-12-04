@@ -30,6 +30,7 @@ import { RPCS } from "../../lib/teamlib.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
 import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, judge, tellOk, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
+import { claimPrimaryOf, NEED_PRIMARY_ERR } from "../../lib/invitereview.js";
 
 export const GOAL = 500;
 // 站长 2026-11-21：「上级要求，域名分红，需要持有一枚 ailgns」→ 签到那一刻要有至少 1 枚 AiLGNS。
@@ -241,12 +242,12 @@ export async function onRequestGet(ctx) {
     if (/^0x[0-9a-f]{40}$/.test(a)) {
       let mq = (u.searchParams.get("m") || "").toLowerCase(), m = await mainOf(kv, a, mq); // m：小号页面上记着的主钱包；真的在作保才算
       if (!m) { const am = await autoMain(kv, a); if (am) { const m2 = await mainOf(kv, a, am); if (m2) { m = m2; mq = ""; } } } // 页面没带、或带的不对：自动查谁在给它作保
-      const [rec, held, hold, back] = await Promise.all([kv.get("bn:s:" + round + ":" + a, "json"), heldOf(u.origin, a), holdOf(m ? [a, m] : [a]), kv.get("bn:bm:" + a, "json")]);
+      const [rec, held, hold, back, pri] = await Promise.all([kv.get("bn:s:" + round + ":" + a, "json"), heldOf(u.origin, a), holdOf(m ? [a, m] : [a]), kv.get("bn:bm:" + a, "json"), claimPrimaryOf(a).catch(() => ({ ok: null, name: "" }))]);
       const d = (rec && rec.d) || {}, ks = Object.keys(d), wins = [];
       for (const v of dv.draws || []) if (v.st === "drawn" && (v.list || []).some((x) => x.a === a)) { const w = await kv.get(wKey(v.r, a), "json"); if (w) wins.push(pubW(w)); } // 我中的奖（最近两次开奖）
-      // ail / lgns：算进门槛的合计（钱包 + 质押的 LP + 作保的主钱包）；读不到是 -1。ok：够不够门槛（读不到是 null）。back：这个钱包自己正在给哪个小号作保
+      // ail / lgns：算进门槛的合计（钱包 + 质押的 LP + 作保的主钱包）；读不到是 -1。ok：够不够门槛（读不到是 null）。back：这个钱包自己正在给哪个小号作保；primary：链上当前主域名（"" 未设置，null 暂未读到）
       out.me = { held, ail: hold ? hold.ail : -1, lgns: hold ? hold.lgns : -1, ailNeed: AIL_MIN, lgnsNeed: LGNS_MIN, ok: hold ? holdOk(hold) : null, main: m, mainBad: isAddr(mq) && !m ? mq : "",
-        back: back && isAddr(back.s) ? { s: back.s, t: Number(back.t) || 0, lock: BIND_LOCK } : null, signed: day in d, days: ks.length, tickets: tk(qOfRec(d)), tpd: held > 0 ? tk(sqM(held)) : 0, wins };
+        back: back && isAddr(back.s) ? { s: back.s, t: Number(back.t) || 0, lock: BIND_LOCK } : null, primary: pri.ok ? pri.name : pri.ok === false ? "" : null, signed: day in d, days: ks.length, tickets: tk(qOfRec(d)), tpd: held > 0 ? tk(sqM(held)) : 0, wins };
     }
     return json(out);
   } catch (e) { return json({ error: "签到数据暂时没读到，稍后再试" }, 503); }
@@ -317,9 +318,12 @@ async function act(ctx, kv, b) {
     if (!w) return json({ error: "没找到这笔奖。请确认连的是中奖的那个钱包，刷新页面再试" }, 404);
     if (w.st === "ok" || w.st === "lock" || w.st === "paid") return json({ error: "这笔奖已经审核通过了，等机器人发就行" }, 400);
     if (w.st === "gone" || ((w.st === "up" || w.st === "bad") && now > Number(w.due) + GRACE)) return json({ error: "已经过了领奖截止时间，这笔奖按规则算放弃了，钱留在奖池滚到下一轮" }, 400);
+    const pri = await claimPrimaryOf(a);
+    if (pri.ok === false) return json({ error: NEED_PRIMARY_ERR }, 400);
+    if (pri.ok === null) return json({ error: "暂时未能核对主域名状态，请稍后再试一次" }, 503);
     if (w.st === "ai" && now - Number(w.upAt || 0) < 3 * 60e3) return json({ error: "上次交的截图 AI 还在看，请过几分钟刷新页面看结果" }, 400);
     const hs = []; for (const x of imgs) hs.push(await hex256(x));
-    for (const h of hs) { const o = await kv.get("bn:ih:" + h); if (o && o !== pid(w)) return json({ error: "这张截图别的中奖钱包已经交过了，同一张截图不能领两份。请截你自己发的那条朋友圈" }, 400); }
+    for (const h of hs) { const o = await kv.get("bn:ih:" + h); if (o && o !== pid(w)) return json({ error: "这张截图别的中奖钱包已经交过了，同一张拉人截图不能领两份。请上传你自己邀请 3 位好友进 DeBox 二群的新截图" }, 400); }
     if (w.st === "bad" && (w.lastH || []).length === hs.length && hs.every((h) => w.lastH.includes(h))) return json({ ok: true, st: "bad", same: 1, why: (w.ai && w.ai.why) || "", me: pubW(w) }); // 和上次没通过的是同一批图：结果一样，不再叫 AI
     for (let k = 0; k < imgs.length; k++) await kv.put("bn:wi:" + r + ":" + a + ":" + k, imgs[k], { expirationTtl: 60 * 86400 });
     for (const h of hs) await kv.put("bn:ih:" + h, pid(w), { expirationTtl: 60 * 86400 });
@@ -352,8 +356,10 @@ async function act(ctx, kv, b) {
   if (!env.BACKUP_KEY || b.key !== env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
   const p = pidOf(b.id); if (!p) return json({ error: "没有这笔" }, 404);
   const w = await kv.get(wKey(p.r, p.a), "json"); if (!w) return json({ error: "没有这笔" }, 404);
-  if (A === "lock") { // 机器人买币之前先锁住：只有「审核通过，等发放」的才给锁
+  if (A === "lock") { // 机器人买币之前先锁住：只有「审核通过，等发放」且钱包已设主域名的才给锁
     if (w.st !== "ok") return json({ ok: false, st: w.st });
+    const pri = await claimPrimaryOf(w.a);
+    if (!pri.ok) return json({ ok: false, st: "no_primary" });
     w.st = "lock"; w.lock = now; await wPut(kv, w);
     return json({ ok: true, a: w.a, amt: w.dai });
   }

@@ -12,7 +12,7 @@
 
   function page(id) {
     if (/^#\/posters\/admin/.test(location.hash)) return admin(id);
-    A.app.innerHTML = '<section class="card pst-page"><h2>🖼 AiLGNS OTC 宣传海报</h2><p class="muted">点海报看大图 → 存到相册 → 发到 DeBox / 微信群，帮我们宣传。谢谢支持！</p><div data-pst hidden></div><p class="muted" id="pst-none">读取中…</p></section>';
+    A.app.innerHTML = '<section class="card pst-page"><h2>🖼 AiLGNS OTC 宣传海报（含 DeBox 二群二维码）</h2><p class="muted">每张海报均已嵌入「Ailgns OTC2群」二维码：点海报看大图 → 存到相册 → 发给好友或发朋友圈，邀请 3 人进二群即可凭入群截图领取平台奖励！</p><div data-pst hidden></div><p class="muted" id="pst-none">读取中…</p></section>';
     A.posterBox(A.app).then(function (l) {
       if (!A.isCurrent(id)) return;
       var n = document.getElementById("pst-none"); if (!n) return;
@@ -50,7 +50,7 @@
   function admin(id) {
     if (!key()) return login(id);
     A.app.innerHTML = '<section class="card vdg">' + NAV + '<div class="card-head"><h2>🖼 宣传海报</h2><a href="#/posters">看客户看到的 →</a></div>' +
-      '<p class="muted">传上去以后，中奖的人在<b>预言家、周榜的领奖第二步</b>就能看到这些海报：点开保存，发到 DeBox 群，截图回来上传。排在前面的先看到。最多 12 张，每张最大 3MB（太大的会自动压一下）。</p>' +
+      '<p class="muted">传上去以后，中奖的人在<b>预言家、周榜、创世分红的领奖步骤</b>里就能看到这些带 DeBox 二群二维码的海报：点开保存发给好友，拉 3 人进二群后截入群记录回来上传。排在前面的先看到。最多 12 张，每张最大 3MB（太大的会自动压一下）。</p>' +
       '<div class="vdg-form"><input type="text" id="pst-t" maxlength="20" placeholder="标题（可以不写），例如：OTC 0 滑点">' +
       '<div class="up-row"><label class="ghost up-lb" id="pst-pick"><input type="file" id="pst-f" class="up-ov" accept="image/*"><span>🖼 选海报（可逐张添加）</span></label><label class="up-alt-btn"><input type="file" id="pst-f2" class="up-ov"><span>备用相册/文件通道</span></label></div><div class="pst-pre" id="pst-pre"></div>' +
       '<button type="button" class="nm-go" id="pst-up">上传</button><p class="muted" id="pst-st"></p></div></section>' +
@@ -108,7 +108,7 @@
         if (d.error) { try { localStorage.removeItem("fbKey"); } catch (x) { /* 忽略 */ } return login(id, "口令失效或不对，请重新输入"); }
         var el = document.getElementById("pst-adm"), list = d.list || []; if (!el) return;
         el.innerHTML = list.length ? list.map(function (x, i) {
-          return '<div class="vdg-row pst-arow" data-id="' + esc(x.id) + '"><a class="pst-ath" href="/api/posters?img=' + encodeURIComponent(x.id) + '" target="_blank" rel="noopener"><img loading="lazy" src="/api/posters?img=' + encodeURIComponent(x.id) + '" alt=""></a>' +
+          return '<div class="vdg-row pst-arow" data-id="' + esc(x.id) + '"><a class="pst-ath" href="/api/posters?img=' + encodeURIComponent(x.id) + '&v=g2" target="_blank" rel="noopener"><img loading="lazy" src="/api/posters?img=' + encodeURIComponent(x.id) + '&v=g2" alt=""></a>' +
             '<div class="pst-ainfo"><div class="vdg-rt"><b>' + (i + 1) + ". " + esc(x.title || "（没写标题）") + '</b><small class="muted">' + (x.w && x.h ? x.w + "×" + x.h + " · " : "") + kb(x.size || 0) + "</small></div>" +
             '<div class="vdg-btns"><button type="button" class="ghost" data-a="up"' + (i ? "" : " disabled") + '>上移</button><button type="button" class="ghost" data-a="down"' + (i < list.length - 1 ? "" : " disabled") + '>下移</button>' +
             '<button type="button" class="ghost" data-a="name">改标题</button><button type="button" class="ghost vdg-del" data-a="del">删除</button></div></div></div>';

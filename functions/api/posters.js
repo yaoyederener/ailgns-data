@@ -12,8 +12,16 @@ const json = (o, s, h) => Response.json(o, { status: s || 200, headers: Object.a
 const keyOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
 const getList = async (kv) => (await kv.get("po:list", "json")) || [];
 const pub = (x) => ({ id: x.id, title: x.title || "", type: x.type, w: x.w || 0, h: x.h || 0 });
-const LIST_CK = () => new Request("https://ailgns.dev/api/posters?list=1&v=1");
-const IMG_CK = (id) => new Request("https://ailgns.dev/api/posters?img=" + encodeURIComponent(id));
+const LIST_CK = () => new Request("https://ailgns.dev/api/posters?list=1&v=2");
+const IMG_CK = (id, v) => new Request("https://ailgns.dev/api/posters?img=" + encodeURIComponent(id) + "&v=" + encodeURIComponent(v || "g2"));
+const GROUP2_STATIC = {
+  mx2l0t934tvx: "/images/posters/mx2l0t934tvx.jpg",
+  mx2l0x0n9oms: "/images/posters/mx2l0x0n9oms.jpg",
+  mx8bi64ndkvm: "/images/posters/poster_4_airdrop.jpg",
+  mx8bive39try: "/images/posters/poster_3_games.jpg",
+  mx8bix0um6bp: "/images/posters/poster_2_defi.jpg",
+  mx8biybl3ajz: "/images/posters/poster_1_flagship.jpg",
+};
 const cleanId = (s) => String(s || "").replace(/[^a-z0-9]/g, "").slice(0, 24);
 const cleanTitle = (s) => String(s || "").replace(/\s+/g, " ").trim().slice(0, 20);
 
@@ -21,12 +29,25 @@ export async function onRequestGet(ctx) {
   const kv = ctx.env.TEAM_KV, u = new URL(ctx.request.url), cache = caches.default;
   const img = cleanId(u.searchParams.get("img"));
   if (img) {
-    const hit = await cache.match(IMG_CK(img)); if (hit) return hit;
+    const ver = GROUP2_STATIC[img] ? "g2" : (u.searchParams.get("v") || "1");
+    const hit = await cache.match(IMG_CK(img, ver)); if (hit) return hit;
+    if (GROUP2_STATIC[img]) {
+      try {
+        const assetUrl = new URL(GROUP2_STATIC[img], ctx.request.url);
+        const sr = ctx.env.ASSETS ? await ctx.env.ASSETS.fetch(new Request(assetUrl)) : await fetch(assetUrl);
+        if (sr && sr.ok) {
+          const buf = await sr.arrayBuffer();
+          const res = new Response(buf, { headers: { "content-type": "image/jpeg", "cache-control": "public, max-age=31536000, immutable" } });
+          ctx.waitUntil(cache.put(IMG_CK(img, ver), res.clone()));
+          return res;
+        }
+      } catch (e) { /* 回退 KV */ }
+    }
     const r = await kv.getWithMetadata("po:img:" + img, "arrayBuffer");
     if (!r || !r.value) return new Response("not found", { status: 404, headers: { "cache-control": "no-store" } });
     const type = (r.metadata && TYPE_OK.test(r.metadata.type || "") && r.metadata.type) || "image/jpeg";
     const res = new Response(r.value, { headers: { "content-type": type, "cache-control": "public, max-age=31536000, immutable" } });
-    ctx.waitUntil(cache.put(IMG_CK(img), res.clone()));
+    ctx.waitUntil(cache.put(IMG_CK(img, ver), res.clone()));
     return res;
   }
   if (!u.searchParams.get("list")) return json({ error: "?" }, 400);

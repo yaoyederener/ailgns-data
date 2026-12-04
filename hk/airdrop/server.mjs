@@ -423,6 +423,8 @@ export function createAirdropServer(opts = {}) {
       return {
         ok: true,
         pass: !!j.pass,
+        inGroup: j.inGroup != null ? !!j.inGroup : !!j.post,
+        inviteCount: Number.isFinite(Number(j.inviteCount)) ? Math.max(0, Math.floor(Number(j.inviteCount))) : (j.promo ? 3 : 0),
         post: !!j.post,
         promo: !!j.promo,
         ageOk: j.ageOk !== false,
@@ -539,7 +541,7 @@ export function createAirdropServer(opts = {}) {
     res.end(JSON.stringify(data));
   }
 
-  async function readBody(req, maxBytes = 4 * 1024 * 1024) {
+  async function readBody(req, maxBytes = 8 * 1024 * 1024) {
     const chunks = [];
     let total = 0;
     for await (const ch of req) {
@@ -679,7 +681,7 @@ export function createAirdropServer(opts = {}) {
         const likes = Number(b.likes || 0);
         const day = String(b.day || "").trim();
         const signature = String(b.signature || "").trim();
-        const images = Array.isArray(b.images) ? b.images.slice(0, 2) : [];
+        const images = Array.isArray(b.images) ? b.images.slice(0, 4) : [];
 
         if (!isAddr(wallet)) return sendJson(res, 400, { error: "请先连接你的 Anubis 收币钱包（支持 OKX / TP / 小狐狸等，非 DeBox 钱包）。" });
         if (!deboxId || deboxId.length < 2) return sendJson(res, 400, { error: "请填写你的 DeBox 昵称或用户 ID。" });
@@ -727,7 +729,7 @@ export function createAirdropServer(opts = {}) {
           }
         }
 
-        if (!images.length) return sendJson(res, 400, { error: "请上传 1 张已发布的 DeBox 宣传动态截图（需能看到个人主页 EVM 标识、加入时间与宣传动态）。" });
+        if (!images.length) return sendJson(res, 400, { error: "请上传截图（须包含 DeBox 个人主页 EVM 标识与加入时间 + 拉 3 人进 Ailgns OTC2群入群记录截图，1~4 张）。" });
         const parsedImgs = [];
         for (const img of images) {
           const parsed = parseDataUrl(img);
@@ -752,7 +754,7 @@ export function createAirdropServer(opts = {}) {
         }
         for (const img of parsedImgs) {
           if (active.some(c => Array.isArray(c.imgHashes) && c.imgHashes.includes(img.sha))) {
-            return sendJson(res, 400, { error: "检测到重复上传的截图，请上传你本人新发布的 DeBox 帖子截图。" });
+            return sendJson(res, 400, { error: "检测到重复上传的截图，请上传你本人邀请 3 位好友进 DeBox 二群的新截图。" });
           }
           if (db.claims.some(c => c.wallet === wallet && c.status === "rejected" && Array.isArray(c.imgHashes) && c.imgHashes.includes(img.sha))) {
             return sendJson(res, 400, { error: "你上传了与上次退回完全相同的截图，请按要求重新截完整新图后再提交。" });
@@ -871,6 +873,8 @@ export function createAirdropServer(opts = {}) {
             if (ai.pass) {
               claim.aiReview = {
                 pass: true,
+                inGroup: ai.inGroup !== false,
+                inviteCount: Number(ai.inviteCount || 3),
                 joinDate: ai.joinDate || "",
                 deboxEvm: aiEvm,
                 deboxHandle: aiHandle,
@@ -935,6 +939,8 @@ export function createAirdropServer(opts = {}) {
             } else {
               claim.aiReview = {
                 pass: false,
+                inGroup: ai.inGroup,
+                inviteCount: Number(ai.inviteCount || 0),
                 post: ai.post,
                 promo: ai.promo,
                 ageOk: ai.ageOk,
@@ -948,12 +954,12 @@ export function createAirdropServer(opts = {}) {
                 why: ai.why,
                 at: Date.now()
               };
-              // 明显不合格（没发动态 / 缺推广 / 新号不满天数 / 疑似造假）或此前已被人工退回过：一律直接自动拒绝，不积压人工待审核！
-              const hardFail = ai.fake === true || ai.post === false || ai.promo === false || ai.ageOk === false;
-              const canFallbackManual = !hardFail && prevAiFails >= 1 && prevManualRejects === 0;
+              // 明显造假或新号直接拒绝；若非造假且非新号，连续 3 次 AI 未通过（prevAiFails >= 2）且未被人工退回过，自动转工单/空投后台人工复核
+              const hardFail = ai.fake === true || ai.ageOk === false;
+              const canFallbackManual = !hardFail && prevAiFails >= 2 && prevManualRejects === 0;
               if (!canFallbackManual) {
                 claim.status = "rejected";
-                claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传能清晰看到「EVM 0x...」标识、「202X年X月加入」老号时间与已发宣传动态的截图");
+                claim.rejectReason = "AI 核对未通过：" + (ai.why || "请上传清晰包含「拉 3 人进 Ailgns OTC2群入群记录」及「DeBox 个人主页 EVM 标识和加入时间」的截图（1~4 张）");
                 claim.reviewedAt = Date.now();
                 saveDb();
                 return sendJson(res, 200, {
@@ -970,7 +976,7 @@ export function createAirdropServer(opts = {}) {
                   }
                 });
               }
-              claim.aiReview.note = "第 2 次提交已发动态与老号无误、仅标识识别模糊，已转人工复核";
+              claim.aiReview.note = "第 3 次提交 AI 存疑，已自动转人工复核";
               saveDb();
             }
           } else {

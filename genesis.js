@@ -2,8 +2,8 @@
 // 这页做「讲规则 + 铸造实况 + 销毁按钮（选创世名 → 转黑洞）+ 引导去注册 / 去市场买」；数据走 /api/name-genesis（有缓存，秒开）
 (function () {
   "use strict";
-  // 站长 2026-11-23：「很多人烧了域名没有宣传」→ 烧完当场写明：这只是第一步，奖还没到手，还差第二步
-  var GS_NEXT = '<div class="gs-stp"><b>⚠️ 奖还没到手：这只是第一步</b><ol><li class="done">第一步：销毁名字 ✅ 已完成</li><li class="now">第二步：到 DeBox 的 AiLGNS 群里说一声自己中奖了，再把我们的宣传海报发到你的 DeBox 朋友圈，把这条朋友圈截个图，到预言家页上传 👉 现在做这一步</li><li>第三步：团队看过后，机器人自动发奖</li></ol><a class="nm-go" href="#/oracle">👉 去做第二步：上传截图 / 视频</a></div>';
+  // 烧完当场写明：这只是第一步，奖还没到手，还差第二步「拉 3 人进 DeBox 二群」
+  var GS_NEXT = '<div class="gs-stp"><b>⚠️ 奖还没到手：这只是第一步</b><ol><li class="done">第一步：销毁名字 ✅ 已完成</li><li class="now">第二步：必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」（可保存领奖页带二群二维码的海报拉人），并把群内 3 人入群记录截图（1～5 张）上传到领奖页 👉 现在做这一步</li><li>第三步：AI 看图核验通过后，机器人自动发奖（存疑或 3 次未过自动转人工复核）</li></ol><a class="nm-go" href="#/oracle">👉 去预言家页完成第二步：拉 3 人传截图</a></div>';
   try {
     var A = window.AIL; if (!A || !A.pages) return;
     var GENESIS = 10000;
@@ -26,7 +26,7 @@
       '<li>先查有没有中奖：<a href="#/oracle/result">点这里看揭晓结果 ›</a>。结果里有你的名字或钱包，后面写着「等中奖人销毁」，才需要烧。</li>' +
       '<li>中奖了，点红色按钮，连<b>中奖的那个钱包</b>。</li>' +
       '<li>选一枚创世名，点「销毁这枚」，在钱包里确认。钱包里没有创世名，再去域名市场买一枚。</li>' +
-      '<li>烧完不用再做别的，机器人核对后把奖金发到中奖钱包。</li></ol>' +
+      '<li>烧完后回到对应活动页（预言家 / 周榜），完成第二步<b>「邀请 3 人进 DeBox 二群并上传入群截图」</b>，AI 核验通过后机器人自动发奖。</li></ol>' +
       '<p>没中奖的：不用点、不用买、不用烧。</p></div>';
     var seq = 0;
     function render(root, full) {
@@ -140,7 +140,7 @@
             return nm.sendCalls(calls, say).then(function (ok) { if (ok) { done += grp.length; return; } return seqP(grp, function (id, i) { return nm.tx(nm.NAMES(), "0x23b872dd" + A.pad(acct) + A.pad(DEAD) + id, say, "🔥 销毁第 " + (gi * 50 + i + 1) + " / " + ids.length + " 个名字，请在钱包确认").then(function () { done++; }); }); }, function () { return seqP(grp, function (id) { return nm.tx(nm.NAMES(), "0x23b872dd" + A.pad(acct) + A.pad(DEAD) + id, say, "🔥 销毁名字，请在钱包确认").then(function () { done++; }); }); });
           }).then(function () { return done; });
         }).then(function (done) {
-          box.innerHTML = '<div class="gs-bdone"><b>✅ 已注册并销毁 ' + n(done) + ' 个名字</b><p>名字烧够后还有最后一步：到 DeBox 的 AiLGNS 群里说一声自己中奖了，再把我们的宣传海报发到你的 DeBox 朋友圈，把这条朋友圈截个图，到<a href="#/oracle">预言家页</a>上传，团队看过后机器人把大奖 AiLGNS 发到这个钱包。</p>' + (done < K ? '<p class="muted">还差 ' + n(K - done) + ' 个没完成，再点一次销毁按钮继续。</p>' : "") + '<p><a href="#/scan/' + acct + '">📒 在账本里看这些销毁 ›</a></p></div>';
+          box.innerHTML = '<div class="gs-bdone"><b>✅ 已注册并销毁 ' + n(done) + ' 个名字</b><p>名字烧够后还有最后一步：必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」，把群内 3 人入群记录截图（1～5 张）传到<a href="#/oracle">预言家页</a>，AI 核验通过后机器人把大奖 AiLGNS 发到这个钱包。</p>' + (done < K ? '<p class="muted">还差 ' + n(K - done) + ' 个没完成，再点一次销毁按钮继续。</p>' : "") + '<p><a href="#/scan/' + acct + '">📒 在账本里看这些销毁 ›</a></p></div>';
           try { fetch("/api/hit?e=jpburn", { method: "POST" }); } catch (x) {}
           setTimeout(loadBurns, 5000); setTimeout(loadBurns, 60000);
         }).catch(function (e) { go.disabled = false; say(""); if (e && e.message !== "已取消") A.errTip((e && e.message) || "没完成，请重试", go); });
@@ -304,7 +304,7 @@
             b.removeAttribute("data-sure"); b.textContent = "🔥 销毁这枚";
             box.querySelectorAll(".gs-bpick").forEach(function (x) { x.disabled = true; });
             nm.tx(nm.NAMES(), "0x23b872dd" + A.pad(acct) + A.pad(DEAD) + id, say, "🔥 销毁 " + full + "（创世 #" + no + "）：转进黑洞地址，永久拿不回。请在钱包确认").then(function (h) {
-              box.innerHTML = '<div class="gs-bdone"><b>✅ ' + esc(full) + '（创世 #' + n(no) + '）已销毁</b><p>机器人会核对这条链上记录，核对无误后发奖；奖金发到你中奖时用的钱包。</p>' +
+              box.innerHTML = '<div class="gs-bdone"><b>✅ ' + esc(full) + '（创世 #' + n(no) + '）已销毁</b>' + GS_NEXT +
                 '<p><a href="#/scan/' + h + '">📒 在账本里看这笔销毁 ›</a></p><p class="muted">交易 ' + h.slice(0, 10) + '…' + h.slice(-6) + '。一枚只抵一次奖，下次中奖要再烧一枚。</p></div>';
               try { fetch("/api/hit?e=burn", { method: "POST" }); } catch (x) {}
               setTimeout(loadBurns, 5000); setTimeout(loadBurns, 60000);
