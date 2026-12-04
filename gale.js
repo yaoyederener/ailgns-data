@@ -163,21 +163,16 @@
   }
   function draw() {
     if (!host) return;
-    var trust = '<div class="u2d-trust">' +
-      '<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>约 20 秒到账</span>' +
-      '<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>合约链上体检</span>' +
-      '<span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>自动追踪到账</span>' +
-      "</div>";
     host.innerHTML = '<div class="gbx"><section class="u2d-card u2d-main">' +
       '<div class="u2d-box"><div class="u2d-bh"><span class="u2d-tag from"><i></i>你付出</span><span class="u2d-balr">余额 <b id="gbx-b1">—</b><button type="button" class="u2d-max" id="gbx-max">全部</button></span></div>' +
       '<div class="u2d-bm"><input id="gbx-a" class="u2d-num" inputmode="decimal" autocomplete="off" placeholder="0">' + tokBtn("src") + '</div><div class="u2d-qbar" id="gbx-qbar"></div>' + (pick === "src" ? pickList("src") : "") + "</div>" +
       '<div class="u2d-mid"><i><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12m0 0-4.5-4.5M10 16l4.5-4.5"/></svg></i></div>' +
       '<div class="u2d-box end"><div class="u2d-bh"><span class="u2d-tag to"><i></i>预计到手</span><span>约 20 秒到</span></div>' +
       '<div class="u2d-bm"><output id="gbx-out" class="u2d-num zero">0</output>' + tokBtn("dst") + "</div>" + (pick === "dst" ? pickList("dst") : "") + "</div>" +
-      '<div class="u2d-dt" id="gbx-q" hidden></div>' +
-      '<button type="button" class="u2d-go" id="gbx-go"></button>' + trust + '<p class="u2d-say" id="gbx-say"></p><div id="gbx-prog"></div>' +
+      '<button type="button" class="u2d-go" id="gbx-go"></button><p class="u2d-say" id="gbx-say"></p>' +
+      '<div class="u2d-dt" id="gbx-q" hidden></div><div id="gbx-prog"></div>' +
       "</section>" +
-      '<p class="gbx-note"><b>这是第三方 GaleBridge 的服务，不是本站，也不是官方桥。</b>到手数量以实际到账为准，出了问题要找 GaleBridge。</p>' +
+      '<p class="gbx-note"><b>第三方 GaleBridge 服务</b>（非本站 / 非官方桥），实际到账以链上为准。</p>' +
       "</div>";
     var a = g("gbx-a"); a.value = amtStr; a.oninput = function () { amtStr = a.value.replace(/[^\d.]/g, ""); if (a.value !== amtStr) a.value = amtStr; paint(); };
     g("gbx-max").onclick = function () {
