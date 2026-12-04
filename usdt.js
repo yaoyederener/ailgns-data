@@ -137,36 +137,59 @@
   // ---------- 报价 ----------
   function getQuote(amt) { var d = sdir, nk = net; return fetch("/api/u2d?amt=" + amt + "&dir=" + d + (nk === "polygon" ? "" : "&chain=" + nk)).then(function (r) { return r.json(); }).then(function (j) { if (!j || j.error || !j.ok) throw new Error((j && j.error) || "现在拿不到报价，稍后再试"); if ((j.dir || "in") !== d || (j.chain || "polygon") !== nk) throw new Error("报价方向不对，请重新填一次数量"); return { dir: d, net: nk, amt: amt, out: BigInt(j.out), fee: BigInt(j.fee || 0), feeBps: Number(j.feeBps) || 0, sum: j.sum, via: j.via, at: Date.now() }; }); }
   function amtIn() { return units(amtStr, C(from).d); }
-  var FEE_WEI = BigInt(Math.round(FEE * 1e6)) * 10n ** 12n;
-  // 「你到账」那个数 + 下面的说明。到账数 = 整趟走完最后到手的数（显示即所得）
+  var FEE_WEI = BigInt(Math.round(FEE * 1e6)) * 10n ** 12n, dtOpen = false, qLoading = false;
+  function wayStepsHtml(k, now) {
+    if (k !== "UA" && k !== "AU") return "";
+    var brSub = k === "UA" ? (net === "bsc" ? "官方桥 · 约 4 分钟" : "官方桥 · 约 2 分钟") : "官方桥 · 约 2 小时 10 分";
+    var steps = k === "UA" ? [{ t: "换币", s: "聚合器最优价" }, { t: "过桥", s: brSub }] : [{ t: "过桥", s: brSub }, { t: "换币", s: "聚合器最优价" }];
+    return '<ol class="u2d-way">' + steps.map(function (x, i) { var cl = now > i + 1 ? "ok" : now === i + 1 ? "now" : ""; return '<li class="' + cl + '"><i>' + (cl === "ok" ? "✓" : i + 1) + '</i><span><b>' + x.t + "</b><small>" + x.s + "</small></span></li>"; }).join('<li class="ar"></li>') + "</ol>";
+  }
+  // 「你到账」那个数 + 按钮下方一条极简折叠「详情」栏（默认收起，减少文字干扰；点开看步骤图、汇率明细和说明）
   function paintInfo(err) {
-    var el = g("u2d-q"), o = g("u2d-out"), cf = C(from), ct = C(to), sw = has("swap"), br = has("bridge"); if (!el) return;
+    var el = g("u2d-q"), wEl = g("u2d-way"), o = g("u2d-out"), cf = C(from), ct = C(to), sw = has("swap"), br = has("bridge"); if (!el) return;
+    if (err !== undefined) qLoading = false;
     var amt = amtIn(), okq = sw && !err && !!q && q.dir === sdir && q.net === net && q.amt === amt.toString();
     var outWei = !sw ? (n(amt, 18) >= BMIN ? amt - FEE_WEI : 0n) : !okq ? 0n : (from === "U" && to === "A") ? (q.out > FEE_WEI ? q.out - FEE_WEI : 0n) : q.out;
     if (o) { o.textContent = outWei > 0n ? f(n(outWei, ct.d)) : "0"; o.className = "u2d-num" + (outWei > 0n ? "" : " zero"); }
     paintBtn();
-    if (err) { el.innerHTML = '<p class="u2d-warn">' + esc(err) + "</p>"; return dtVis(); }
-    if (amt === 0n) { el.innerHTML = ""; return dtVis(); }
-    if (br && !sw && n(amt, 18) < BMIN) { el.innerHTML = '<p class="u2d-warn">官方桥最少跨 ' + BMIN + " DAI。</p>"; return dtVis(); }
-    if (sw && !okq) return dtVis(); // 报价还在路上，onAmt 已经写了「正在找价」
-    // 明细行照主流兑换页的排法：左边名目、右边数字；解释性的话收在下面「这些数是怎么算的？」里，想看的人再点开
-    var rows = [], why = "", warn = "";
-    if (sw) {
-      // out 已经是扣完本站服务费之后的到手数；gap = 除服务费以外的差额，主要是 USDT 和 DAI 两个币本身的市价差，不是手续费
-      var p = P(), inU = n(q.amt, p.sd), out = n(q.out, p.dd), fee = n(q.fee, p.dd), pct = q.feeBps / 100, gap = (1 - (out + fee) / inU) * 100, min = out * (1 - SLIP / 10000);
-      var feeTxt = q.feeBps ? "含本站服务费 " + pct + "%（约 " + f(fee) + " " + p.dn + "）" : "0 平台手续费，全网聚合比价";
-      rows.push(["兑换比例", "1 " + p.sn + " ≈ " + f(out / inU, 4) + " " + p.dn]);
-      rows.push(["手续费", q.feeBps ? pct + "%" : '<b class="free">0</b>']);
-      rows.push(["最少到手", f(min) + " " + p.dn]);
-      why += '<p class="note">' + feeTxt + (gap > 0.005 ? "；约 " + f(gap, 2) + "% 为市价差。" : "。") + "成交价滑点超 0.5% 自动取消。</p>";
-      if (gap > 1) warn += '<p class="u2d-warn">⚠️ 市价差超 1%，建议分批或稍后再换。</p>';
-      if (from === "U" && to === "A" && out < BMIN) warn += '<p class="u2d-warn">换出不足 ' + BMIN + " DAI（官方桥最低 " + BMIN + " DAI），请加大数量。</p>";
-      if (from === "A" && n(amt, 18) < BMIN) warn += '<p class="u2d-warn">官方桥最少跨 ' + BMIN + " DAI。</p>";
-    } else rows.push(["手续费", FEE ? FEE + " DAI" : '<b class="free">0</b>']);
-    rows.push(["预计到账", !br ? "十几秒" : dir === "out" ? dur(EXPECT.out) : net === "bsc" ? "几分钟" : dur(expOf("in", net))]);
-    rows.push(["到账地址", "当前钱包 · " + ct.chain + " 链"]);
-    if (br) why += '<p class="note">' + (FEE ? "官方桥收 " + FEE + " DAI" : "官方桥不收费，最低 " + BMIN + " DAI") + "，直达你当前钱包。</p>";
-    el.innerHTML = warn + '<dl class="u2d-rows">' + rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + '</dl><details class="u2d-why"><summary>费用与到账说明</summary>' + why + "</details>";
+    var k = way ? way.k : from + to, now = way ? way.now : 0, twoStep = k === "UA" || k === "AU";
+    var wHtml = wayStepsHtml(k, now);
+    if (wEl) wEl.innerHTML = now > 0 ? wHtml : ""; // 正在走两步中途时直接把步骤条露在外面，平时收进「详情」
+    var warn = "", rows = [], etaTxt = !br ? "约十几秒" : dir === "out" ? "约2小时10分" : net === "bsc" ? "约4分钟" : "约2分钟";
+    if (err) warn = '<p class="u2d-warn">' + esc(err) + "</p>";
+    else if (br && !sw && amt > 0n && n(amt, 18) < BMIN) warn = '<p class="u2d-warn">官方桥最少跨 ' + BMIN + " DAI。</p>";
+    var sumLeft = qLoading ? "正在找最优价…" : "";
+    var note = "";
+    if (!err && amt > 0n && (!sw || okq) && !(br && !sw && n(amt, 18) < BMIN)) {
+      if (sw) {
+        var p = P(), inU = n(q.amt, p.sd), out = n(q.out, p.dd), fee = n(q.fee, p.dd), pct = q.feeBps / 100, gap = (1 - (out + fee) / inU) * 100, min = out * (1 - SLIP / 10000);
+        rows.push(["兑换比例", "1 " + p.sn + " ≈ " + f(out / inU, 4) + " " + p.dn]);
+        rows.push(["手续费", q.feeBps ? pct + "%" : '<b class="free">0</b>']);
+        rows.push(["最少到手", f(min) + " " + p.dn]);
+        if (gap > 1) warn += '<p class="u2d-warn">⚠️ 市价差超 1%，建议分批或稍后再换。</p>';
+        if (from === "U" && to === "A" && out < BMIN) warn += '<p class="u2d-warn">换出不足 ' + BMIN + " DAI（官方桥最低 " + BMIN + " DAI），请加大数量。</p>";
+        if (from === "A" && n(amt, 18) < BMIN) warn += '<p class="u2d-warn">官方桥最少跨 ' + BMIN + " DAI。</p>";
+        sumLeft = (q.feeBps ? pct + "%" : '<b class="free">0手续费</b>') + " · " + etaTxt + (k === "AU" ? " · 分2步" : "");
+      } else {
+        rows.push(["手续费", FEE ? FEE + " DAI" : '<b class="free">0</b>']);
+        sumLeft = (FEE ? FEE + " DAI" : '<b class="free">0手续费</b>') + " · " + etaTxt;
+      }
+      rows.push(["预计到账", !br ? "十几秒" : dir === "out" ? dur(EXPECT.out) : net === "bsc" ? "几分钟" : dur(expOf("in", net))]);
+      rows.push(["到账地址", "当前钱包 · " + ct.chain + " 链"]);
+    } else if (!sumLeft) {
+      sumLeft = (FEE ? FEE + " DAI" : '<b class="free">0手续费</b>') + " · " + etaTxt + (k === "AU" ? " · 分2步" : twoStep ? " · 换币→过桥" : "");
+    }
+    note = k === "AU" ? "分两步：先过桥约 2 小时 10 分钟（官方桥需等 7200 区块，到账 DAI），到后再点一次换 USDT。"
+      : (br && dir === "out") ? "官方桥提出需等 7200 区块确认（约 2 小时 10 分钟），无法加急，等待期间币不会丢。"
+      : sw ? "0 平台手续费，成交滑点超 0.5% 自动取消" + (br ? "，官方桥最低 " + BMIN + " DAI。" : "。")
+      : "官方桥 0 手续费，最低 " + BMIN + " DAI，直达当前钱包。";
+    var body = (now === 0 ? wHtml : "") +
+      (rows.length ? '<dl class="u2d-rows">' + rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl>" : "") +
+      '<p class="u2d-fnote">' + note + "</p>";
+    var fastBtn = (br && dir === "out") ? '<button type="button" class="u2d-qfast" id="u2d-qfast">⚡ 着急？切换秒到通道（约 20 秒）→</button>' : "";
+    el.innerHTML = warn + '<details class="u2d-fold" id="u2d-fold"' + (dtOpen ? " open" : "") + '><summary><span class="u2d-fsum">' + sumLeft + '</span><span class="u2d-fmore">详情</span></summary><div class="u2d-fbody">' + body + "</div></details>" + fastBtn;
+    var fd = g("u2d-fold"); if (fd) fd.ontoggle = function () { dtOpen = fd.open; };
+    var fb = g("u2d-qfast"); if (fb) fb.onclick = function () { if (busy) return; mode = "fast"; paintMode(); };
     dtVis();
   }
   // 明细那一块（步骤条 + 明细行）两样都没有的时候整块收起来，不留一个空框
@@ -183,10 +206,10 @@
   function onAmt() {
     clearTimeout(qTimer); var seq = ++qSeq, a = g("u2d-a1"); if (a) amtStr = a.value;
     var amt = amtIn(), cf = C(from), one = 10n ** BigInt(cf.d);
-    if (!has("swap")) { q = null; return paintInfo(); }
-    if (amt < one) { q = null; return amt > 0n ? paintInfo("最少换 1 " + cf.sym) : paintInfo(); }
-    var el = g("u2d-q"); if (el) el.innerHTML = '<p class="muted">正在全网找最划算的价…</p>'; dtVis(); paintBtn();
-    qTimer = setTimeout(function () { getQuote(amt.toString()).then(function (x) { if (seq !== qSeq) return; q = x; paintInfo(); }, function (e) { if (seq !== qSeq) return; q = null; paintInfo(String((e && e.message) || e)); }); }, 450);
+    if (!has("swap")) { q = null; qLoading = false; return paintInfo(); }
+    if (amt < one) { q = null; qLoading = false; return amt > 0n ? paintInfo("最少换 1 " + cf.sym) : paintInfo(); }
+    qLoading = true; paintInfo();
+    qTimer = setTimeout(function () { getQuote(amt.toString()).then(function (x) { if (seq !== qSeq) return; q = x; qLoading = false; paintInfo(); }, function (e) { if (seq !== qSeq) return; q = null; qLoading = false; paintInfo(String((e && e.message) || e)); }); }, 450);
   }
 
   // ---------- 换币（在客户选的那条链上）。成功后返回这一笔实际到手多少 ----------
@@ -378,19 +401,9 @@
     el.innerHTML = items.map(function (it) { return '<button type="button" data-qv="' + it.v + '"' + (cur === it.v ? ' class="on"' : "") + (busy ? " disabled" : "") + ">" + it.lb + "</button>"; }).join("");
     [].forEach.call(el.querySelectorAll("button"), function (bt) { bt.onclick = function () { if (busy) return; var a1 = g("u2d-a1"); if (!a1) return; a1.value = bt.getAttribute("data-qv"); onAmt(); paintQbar(); }; });
   }
-  function paintAll() { paintBal(); paintInfo(); paintWay(); paintQbar(); }
-  // 两步的那一趟：框下面一行「第 1 步 → 第 2 步」，走到哪步亮哪步。只有一步的（只换币 / 只过桥）不显示
-  function paintWay() {
-    var el = g("u2d-way"); if (!el) return;
-    var k = way ? way.k : from + to, now = way ? way.now : 0;
-    if (k !== "UA" && k !== "AU") { el.innerHTML = ""; dtVis(); paintBtn(); return; }
-    var brSub = k === "UA" ? (net === "bsc" ? "官方桥 · 约 4 分钟" : "官方桥 · 约 2 分钟") : "官方桥 · 约 2 小时 10 分";
-    var steps = k === "UA" ? [{ t: "换币", s: "聚合器最优价" }, { t: "过桥", s: brSub }] : [{ t: "过桥", s: brSub }, { t: "换币", s: "聚合器最优价" }];
-    el.innerHTML = '<ol class="u2d-way">' + steps.map(function (x, i) { var cl = now > i + 1 ? "ok" : now === i + 1 ? "now" : ""; return '<li class="' + cl + '"><i>' + (cl === "ok" ? "✓" : i + 1) + '</i><span><b>' + x.t + "</b><small>" + x.s + "</small></span></li>"; }).join('<li class="ar"></li>') + "</ol>" +
-      /* 工单 #451（2026-11-25）：客户以为跨过去自动变成 USDT，其实到账的先是 DAI，要回来再点一次 */
-      (k === "AU" && now < 2 ? '<p class="u2d-two">⚠️ 分两步：先过桥到 ' + C(to).chain + "（" + dur(EXPECT.out) + "，到账 <b>DAI</b>），到了再点一次换成 USDT。</p>" : "");
-    dtVis(); paintBtn();
-  }
+  function paintAll() { paintBal(); paintInfo(); paintQbar(); }
+  // 两步状态变更时刷新步骤条与折叠明细
+  function paintWay() { paintInfo(); }
   // 币的图标用官方标志：icons/tokens/usdt.png、dai.png，图片万一没加载出来，后面还垫着原来的色块和符号。
   // 每个币的右下角压一个对应链的小标志（Anubis / Polygon / BSC），和钱包里显示「哪条链上的币」一个画法
   function tokIn(k) { var c = C(k), badge = k === "A" ? '<em class="u2d-ch ch-an" title="Anubis 链"></em>' : '<em class="u2d-ch ch-net" title="' + c.chain + ' 链">' + netSvg(net) + "</em>"; return '<span class="u2d-cw"><i class="u2d-coin ' + c.cls + '"><img src="/icons/tokens/' + (c.sym === "USDT" ? "usdt" : "dai") + '.png?v=1" alt="" width="34" height="34">' + c.ch + "</i>" + badge + "</span><span><b>" + c.sym + "</b><small>" + c.chain + " 链</small></span>"; }
@@ -414,12 +427,6 @@
     var k = from + to, two = way && way.now === 2;
     return k === "UA" || k === "AU" ? "开始跨链" : k === "UD" ? "换成 DAI" : k === "DU" ? (two ? "第 2 步：换成 USDT" : "换成 USDT") : (two ? "第 2 步：" : "") + "跨到 " + C(to).chain;
   }
-  function etaHtml() {
-    if (!has("bridge")) return "";
-    if (dir === "in") return ""; // 往里充的到账时间写在明细行「预计到账」里
-    return '<div class="u2d-eta slow"><p>⏳ 官方桥提出约 <b>2 小时 10 分钟</b> · <a class="u2d-fastlnk" href="#/gale">⚡ 秒到通道（约 20 秒）→</a></p><details><summary>为什么慢？能加急吗？</summary>' +
-      '<p>慢的是 Anubis 官方桥安全规则（需等 7200 个区块确认，约 2 小时），无法加急；等待期间币不会丢，关掉页面回来也能看进度。着急请走上方「秒到通道」（第三方 GaleBridge，约 20 秒，收手续费）。</p></details></div>';
-  }
   function card() {
     var canFlip = N().canOut || to !== "A"; // 对调以后付出的币不能是 Anubis 的 DAI（这条链不能往外提）
     var netBar = '<div class="u2d-net" id="u2d-net"><span>你的币在哪条链</span><div class="u2d-netg">' + Object.keys(NETS).map(function (k) { return '<button type="button" data-net="' + k + '"' + (k === net ? ' class="on"' : "") + ">" + netSvg(k) + "<span>" + NETS[k].name + "</span></button>"; }).join("") + "</div></div>";
@@ -430,7 +437,7 @@
       '<div class="u2d-box end"><div class="u2d-bh"><span class="u2d-tag to"><i></i>你到账</span><span class="u2d-balr">余额 <b id="u2d-b2">—</b></span></div>' +
       '<div class="u2d-bm"><output id="u2d-out" class="u2d-num zero">0</output>' + tokBtn("to", to) + "</div>" + (pick === "to" ? pickList("to") : "") + "</div>" +
       '<button type="button" class="u2d-go" id="u2d-go">' + goLabel() + '</button><p class="u2d-say" id="u2d-say"></p>' +
-      '<div class="u2d-dt" id="u2d-dt" hidden><div id="u2d-way"></div><div id="u2d-q"></div></div>' + etaHtml() +
+      '<div class="u2d-dt" id="u2d-dt" hidden><div id="u2d-way"></div><div id="u2d-q"></div></div>' +
       (has("swap") && N().cap ? '<p class="note">' + N().name + " 池子较浅，单笔限 " + N().cap / 10000 + " 万，大额请选 Polygon。</p>" : "") + "</section>";
   }
   function render() {

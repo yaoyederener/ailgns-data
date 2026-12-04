@@ -9514,5 +9514,20 @@
   "第三方 GaleBridge 服务": "Third-party GaleBridge",
   "（非本站 / 非官方桥），实际到账以链上为准。": " (not official bridge). Final arrival depends on on-chain execution.",
   "⚠️ 市价差超 1%，建议分批或稍后再换。": "⚠️ Market spread >1%. Consider splitting or waiting.",
-  "进约2分 · 出约2小时10分": "~2 min in · ~2h 10m out"
+  "进约2分 · 出约2小时10分": "~2 min in · ~2h 10m out",
+  "正在找最优价…": "Finding best rate…",
+  " · 分2步": " · 2 steps",
+  " · 换币→过桥": " · Swap→Bridge",
+  "约十几秒": "~15s",
+  "约2分钟": "~2 min",
+  "约4分钟": "~4 min",
+  "约2小时10分": "~2h 10m",
+  "详情": "Details",
+  "⚡ 着急？切换秒到通道（约 20 秒）→": "⚡ In a hurry? Switch to Instant Lane (~20s) →",
+  "分两步：先过桥约 2 小时 10 分钟（官方桥需等 7200 区块，到账 DAI），到后再点一次换 USDT。": "2 steps: Bridge first (~2h 10m, 7,200 blocks, arrives as DAI), then tap once more to swap to USDT.",
+  "官方桥提出需等 7200 区块确认（约 2 小时 10 分钟），无法加急，等待期间币不会丢。": "Official bridge exit requires 7,200 blocks (~2h 10m) and cannot be expedited. Funds stay safe.",
+  "0 平台手续费，成交滑点超 0.5% 自动取消": "0 platform fee · auto-cancels if slippage >0.5%",
+  "，官方桥最低 ": ", official bridge min ",
+  "官方桥 0 手续费，最低 ": "Official bridge 0 fee, min ",
+  "约 20 秒 · 手续费约 ": "~20s · Fee ~"
 }

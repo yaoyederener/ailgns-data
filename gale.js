@@ -29,7 +29,7 @@
     BD: { k: "BD", c: "56", key: "bsc", chain: "BSC", sym: "DAI", addr: "0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3", d: 18, scan: "https://bscscan.com/tx/" }
   };
   var GAS_KEEP = 50000000000000000n; // 付出 DAI 时在 Anubis 上留 0.05 DAI 当 Gas
-  var src = "DAI", dst = "PD", amtStr = "", account = null, bal = {}, info = null, infoAt = 0, live = {}, busy = false, pick = null, host = null, rid = 0, hooked = false, pend = null, timer = null;
+  var src = "DAI", dst = "PD", amtStr = "", account = null, bal = {}, info = null, infoAt = 0, live = {}, busy = false, pick = null, host = null, rid = 0, hooked = false, pend = null, timer = null, qOpen = false;
 
   function g(id) { return document.getElementById(id); }
   function low(s) { return String(s || "").toLowerCase(); }
@@ -197,13 +197,15 @@
     var html = "";
     if (st.long) html += '<p class="u2d-warn">' + esc(st.long) + "</p>";
     if (okNum) {
-      html += '<dl class="u2d-rows">' +
-        "<div><dt>手续费</dt><dd>约 " + num2(c.galeN + c.oursN) + " " + c.s.sym + '<small class="gbx-in">含本站 0.05%</small></dd></div>' +
-        "<div><dt>到账地址</dt><dd>" + (account ? esc(A.short ? A.short(account) : account.slice(0, 6) + "…" + account.slice(-4)) : "你连接的钱包") + " · " + c.d.chain + "</dd></div>" +
+      var feeTxt = num2(c.galeN + c.oursN) + " " + c.s.sym;
+      html += '<details class="u2d-fold" id="gbx-fold"' + (qOpen ? " open" : "") + '><summary><span class="u2d-fsum">约 20 秒 · 手续费约 ' + feeTxt + '</span><span class="u2d-fmore">详情</span></summary><div class="u2d-fbody"><dl class="u2d-rows">' +
+        "<div><dt>手续费</dt><dd>约 " + feeTxt + '<small class="gbx-in">含本站 0.05%</small></dd></div>' +
+        "<div><dt>到账地址</dt><dd>" + (account ? esc(A.short ? A.short(account) : account.slice(0, 6) + "…" + account.slice(-4)) : "当前钱包") + " · " + c.d.chain + "</dd></div>" +
         "<div><dt>钱包要确认</dt><dd>2～3 次（授权、服务费、跨链）</dd></div>" +
-        "</dl>";
+        "</dl></div></details>";
     }
     q.innerHTML = html; q.hidden = !html;
+    var fd = g("gbx-fold"); if (fd) fd.ontoggle = function () { qOpen = fd.open; };
     go.textContent = busy ? "处理中…" : st.wait || st.retry || !info.ok ? st.short : !account ? "连接钱包" : (!c ? "输入数量" : st.ok ? "开始秒到跨链" : st.short);
     go.className = "u2d-go" + (!busy && account && (!c || !st.ok) ? " off" : "");
   }
