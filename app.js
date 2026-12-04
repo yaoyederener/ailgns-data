@@ -1237,12 +1237,20 @@
     Array.prototype.forEach.call(root.querySelectorAll("[data-inv-qr]"), function (b) {
       if (b._invB) return; b._invB = 1;
       b.onclick = function () {
+        // 站长 2026-12-04：这里的「⬇ 保存二维码」在安卓 App 内置浏览器（DeBox、钱包）里一样点了没反应——照海报弹窗（posterView）的办法：
+        //   手机上点了保存，就在下面亮出别的办法（长按保存 / 全屏后截屏），多一个「🔍 全屏」；不拦下载本身，真浏览器照样能下，电脑版不变
+        var src = "icons/otc-group2-qr.png?v=1", alt = "Ailgns OTC2群二维码", phone = isPhone();
         var m = document.createElement("div"); m.className = "pst-ov";
-        m.innerHTML = '<div class="pst-ovb"><img src="icons/otc-group2-qr.png?v=1" alt="Ailgns OTC2群二维码" style="background:#fff;padding:12px;border-radius:16px"><p>📱 <b>长按保存二群二维码</b>发给好友，邀请 3 人加入「Ailgns OTC2群」<br>⚠️ 提醒好友进群前改名「志愿者+名字」再申请</p>' +
-          '<div class="pst-ova"><a class="nm-go" href="icons/otc-group2-qr.png?v=1" download="Ailgns-OTC2-DeBox-QR.png">⬇ 保存二维码</a><button type="button" class="ghost" data-x>关闭</button></div></div>';
+        m.innerHTML = '<div class="pst-ovb"><img src="' + src + '" alt="' + alt + '" style="background:#fff;padding:12px;border-radius:16px"><p>📱 <b>长按保存二群二维码</b>发给好友，邀请 3 人加入「Ailgns OTC2群」<br>⚠️ 提醒好友进群前改名「志愿者+名字」再申请</p>' +
+          '<p class="pst-dlh" data-dlh hidden>点了没开始下载？有的 App 里不能直接下载，换个办法：<b>长按二维码 → 保存图片</b>；长按也没反应，就点「🔍 全屏」再<b>截屏</b>，截屏一样能发。</p>' +
+          '<div class="pst-ova"><a class="nm-go" href="' + src + '" download="Ailgns-OTC2-DeBox-QR.png" data-dl>⬇ 保存二维码</a><button type="button" class="ghost" data-fs' + (phone ? "" : " hidden") + '>🔍 全屏</button><button type="button" class="ghost" data-x>关闭</button></div></div>';
         var bye = function () { m.remove(); window.removeEventListener("hashchange", bye); };
         m.onclick = function (e) { if (e.target === m) bye(); };
         m.querySelector("[data-x]").onclick = bye;
+        try {
+          if (phone) m.querySelector("[data-dl]").onclick = function () { var h = m.querySelector("[data-dlh]"); h.hidden = false; try { h.scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } };
+          m.querySelector("[data-fs]").onclick = function () { posterFull(src, alt).classList.add("pst-fsqr"); }; // 挂在 body 上（层级 9990）；pst-fsqr：夜间模式也保持白底，二维码四周留白，截出来才好扫
+        } catch (e) { /* 出错也不影响：长按照样能存 */ }
         window.addEventListener("hashchange", bye);
         document.body.appendChild(m);
       };

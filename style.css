@@ -6122,6 +6122,7 @@ html.night .gxl-c.hint { outline-color: #ffc83d; box-shadow: 0 0 12px rgba(255, 
 .pst-fs p { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 99px; background: rgba(20, 12, 50, .72); color: #fff; font-size: 13px; white-space: nowrap; transition: opacity .4s; pointer-events: none; }
 .pst-fs p.pst-fsgo { opacity: 0; }
 html.night .pst-fs p { color: #fff; } /* 夜间：深色胶囊上的字保持白色（night.py 不翻 .night 规则） */
+html.night .pst-fs.pst-fsqr { background: #fff; } /* 夜间：二群二维码全屏保持白底，四周留白截屏出来才好扫（白天本来就是白底） */
 .pst-page .pst-box { background: none; border: 0; padding: 0; }
 .pst-page .pst-h { display: none; }
 .pst-page .pst-row { flex-wrap: wrap; overflow: visible; }
