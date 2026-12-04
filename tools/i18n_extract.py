@@ -105,7 +105,7 @@ def main():
     for f in files:
         if not os.path.exists(f): continue
         src = open(f, encoding="utf-8", errors="ignore").read()
-        if f == "chat.js":  # 客服问答里的 k: [...] 是用来对上客户问题的关键词，不显示，不用翻
+        if f in ("chat.js", "lib/faq.js"):  # 客服问答里的 k: [...] 是用来对上客户问题的关键词，不显示，不用翻（lib/faq.js 是从 chat.js 自动生成的同一份）
             src = re.sub(r"\bk:\s*\[[^\]]*\]", "k: []", src)
         if f.endswith(".html"):
             body = re.sub(r"<script[\s\S]*?</script>|<style[\s\S]*?</style>|<!--[\s\S]*?-->", "", src)
