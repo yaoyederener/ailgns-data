@@ -1483,7 +1483,7 @@
     box.className = "modal";
     box.innerHTML = '<div class="modal-box"><div class="card-head"><h2>' + title + '</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' + html +
       (extra || "") + '<p class="done-tip">涡轮之后，一定记得到 OTC 交易哦，赚得更多 💜</p>' + // 站长 2026-11-08：每次吃单 / 扫单成功都提醒一句
-      '<a class="gm-big" style="text-align:center;text-decoration:none" href="#/scan/' + account + '/otc" data-close>📋 查我的订单</a><p class="note" style="text-align:center">以后在页面上方点「订单查询」，或在页面最底部点「成交查询」就能看</p></div>';
+      '<a class="gm-big" style="text-align:center;text-decoration:none" href="#/scan/' + account + '" data-close>📋 查我的订单</a><p class="note" style="text-align:center">以后在页面上方点「订单查询」，或在页面最底部点「成交查询」就能看</p></div>';
     document.body.appendChild(box);
     box.addEventListener("click", function (e) { if (e.target === box || e.target.closest("[data-close]")) box.remove(); });
     return box;
@@ -1494,7 +1494,7 @@
     var box = document.createElement("div");
     box.className = "modal";
     // 站长 2026-11-08：下单后第一时间引导客户查订单（2026-12-04 去掉 OTC 页「查我的订单」条后改为引导点顶部订单查询 / 底部成交查询）
-    var mine = (account ? '<a class="gm-big" href="#/scan/' + account + '/otc" data-close>📋 查我的订单</a>' : "") +
+    var mine = (account ? '<a class="gm-big" href="#/scan/' + account + '" data-close>📋 查我的订单</a>' : "") +
       '<button type="button" class="gm-big alt" data-seemine>看页面上的「我的挂单」</button><p class="note" style="text-align:center">以后在页面上方点「订单查询」，或在页面最底部点「成交查询」，随时能看这张单的状态</p>';
     if (!dbx || !dbx.ready || dbx.bound || !account) {
       box.innerHTML = '<div class="modal-box"><div class="card-head"><h2>✅ 挂单成功！</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' + mine + "</div>";
@@ -1663,7 +1663,7 @@
       var acts = '<div class="otc-acts" hidden><button type="button" class="oa-sell" data-goform="sell">＋ 我要挂单卖 ' + SYM + '</button><button type="button" class="oa-buy" data-goform="buy">＋ 我要挂单买 ' + SYM + "</button>" +
         '<button type="button" data-gomine>📋 我的挂单' + (account && mine.length ? '<span class="gm-n">' + mine.length + "</span>" : "") + "</button></div>"; // 没连钱包也显示，点了先连钱包再跳过去
       // 打开就是交易：最上面只留一条「交易就送会员」+ 连钱包，紧接着就是挂单簿和挂单表单；介绍、DEX 对比这些营销内容在「营销广告」栏目
-      var html = placeTabs() + (M.lp ? lpCard() + lpSteps() : M.third ? thirdCard() : "") + acts + '<div class="otc-top"><a class="ot-sw" href="#/scan/' + (account || "~") + '/otc">订单查询</a>' + (MK === "ailgns" || MK === "lgns" ? '<a class="ot-sw" href="#/trade' + (MK === "lgns" ? "/lgns" : "") + '">盘口</a>' : "") + // 站长 2026-11-09 晚：三个按钮 订单查询 / 一键扫单 / 盘口（挂单、做市在上面四步引导卡里）
+      var html = placeTabs() + (M.lp ? lpCard() + lpSteps() : M.third ? thirdCard() : "") + acts + '<div class="otc-top"><a class="ot-sw" href="#/scan/' + (account || "~") + '">订单查询</a>' + (MK === "ailgns" || MK === "lgns" ? '<a class="ot-sw" href="#/trade' + (MK === "lgns" ? "/lgns" : "") + '">盘口</a>' : "") + // 站长 2026-11-09 晚：三个按钮 订单查询 / 一键扫单 / 盘口（挂单、做市在上面四步引导卡里）
      '' + // 站长 2026-11-08：顶部只留三个按钮，送会员的说明文字去掉（规则在会员页）
         (account ? "" : '<button class="ot-c" id="otc-top-c">' + (A.wallets && !window.ethereum && /Android|iPhone|iPad/i.test(navigator.userAgent) ? "在钱包 App 里打开" : "连接钱包") + "</button>") + "</div>";
       html += '<div class="saved-bar" id="saved-bar" hidden></div>';

@@ -1189,7 +1189,7 @@
     document.getElementById("sc-f").onsubmit = function (e) {
       e.preventDefault();
       var v = document.getElementById("sc-q").value.trim();
-      if (v) location.hash = "#/scan/" + encodeURIComponent(v) + (cat ? "/" + cat : "");
+      if (v) location.hash = "#/scan/" + encodeURIComponent(v); // 站长 2026-12-04：点「查询」一律到「全部」，不沿用上一次的分类
     };
     var out = document.getElementById("sc-out");
     // 自动认出当前钱包：没输东西时直接给「查我的订单」四个按钮，输入框也先填上
@@ -1766,8 +1766,8 @@
   // 给其它页面用的「查订单」条：输入框自动填当前钱包，四个分类按钮，一键到账本
   A.orderQuery = function (host, cat) {
     host.innerHTML = '<section class="card oq"><form class="oq-f"><span class="oq-l">📋 查我的订单</span><input class="oq-in" placeholder="钱包地址 / 域名（连过钱包会自动填）" autocomplete="off" autocapitalize="none" spellcheck="false">' +
-      '<span class="seg oq-seg">' + ["otc", "loan", "names", "other"].map(function (k) { return '<button type="button" data-c="' + k + '"' + (k === cat ? ' class="on"' : "") + ">" + CATS[k] + "</button>"; }).join("") + '</span><button type="submit" class="oq-go">查询</button></form></section>';
-    var inp = host.querySelector(".oq-in"), seg = host.querySelector(".oq-seg"), c = cat || "otc";
+      '<span class="seg oq-seg">' + ["all", "otc", "loan", "names", "other"].map(function (k) { return '<button type="button" data-c="' + k + '"' + (k === "all" ? ' class="on"' : "") + ">" + CATS[k] + "</button>"; }).join("") + '</span><button type="submit" class="oq-go">查询</button></form></section>';
+    var inp = host.querySelector(".oq-in"), seg = host.querySelector(".oq-seg"), c = "all"; // 站长 2026-12-04：点「查询」默认到「全部」（以前默认跳到 OTC 分类，客户的单不在那一类就以为没有）；想只看一类自己点分类按钮
     seg.onclick = function (e) { var b = e.target.closest("button[data-c]"); if (!b) return; c = b.getAttribute("data-c"); seg.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x === b); }); if (inp.value.trim()) go(true); };
     // 没填地址：先自动去连钱包（钱包浏览器里一点就连上），连上直接查；连不上才提示（站长 2026-11-09 晚：客户以为没自动连钱包）
     var connecting = false;
@@ -1786,14 +1786,14 @@
         }
         inp.focus(); return A.errTip("先连钱包，或粘贴一个钱包地址 / 域名", inp);
       }
-      location.hash = "#/scan/" + encodeURIComponent(v) + "/" + c;
+      location.hash = "#/scan/" + encodeURIComponent(v) + (c === "all" ? "" : "/" + c);
     }
     host.querySelector(".oq-f").onsubmit = function (e) { e.preventDefault(); go(!!(e && e.isTrusted)); };
     var fill = function (acc) { if (acc && !inp.value) inp.value = String(acc).toLowerCase(); };
     if (A.wallets && A.wallets.silent) A.wallets.silent().then(fill).catch(function () {});
     if (A.otcKit && A.otcKit.account && A.otcKit.account()) fill(A.otcKit.account());
     if (A.wallets && A.wallets.onAccounts) A.wallets.onAccounts(function (accs) { var a = Array.isArray(accs) ? accs[0] : accs; if (a) fill(a); }); // 钱包稍后连上也自动填
-    return { set: function (k) { c = k; seg.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-c") === k); }); }, fill: fill };
+    return { set: function () { c = "all"; seg.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-c") === "all"); }); }, fill: fill }; // 换页面也回到「全部」
   };
   function addrView(a, out, via, cat) {
     var wait = '<p class="muted sc-wait">读取中…</p>';
