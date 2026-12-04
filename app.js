@@ -1169,7 +1169,7 @@
   }
   // 📱 是不是手机 / 平板：安卓 App 内置浏览器（DeBox、钱包）不接网页下载，存图要给别的办法。新 iPad 的浏览器自称 Macintosh，靠触摸点数认
   function isPhone() { var ua = navigator.userAgent || ""; return /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); }
-  // 🔍 全屏看一张图：铺满屏幕，客户直接截屏；点一下回来（提示 2.5 秒后淡出，截出来是干净的图）。host 不给就挂在 body 上；换页自动收起
+  // 🔍 全屏看一张图：铺满屏幕，客户直接截屏；点一下回来（提示 2.5 秒后淡出，截出来是干净的图）。host 不给就挂在 body 上（样式里层级 9990，盖过消息气泡）；空投页的大图灯箱层级更高（9999），要把灯箱当 host 传进来；换页自动收起
   //   领奖海报弹窗、空投页的「保存选中海报 / 保存高清原图」都用这一份
   function posterFull(src, alt, host) {
     var f = document.createElement("div"); f.className = "pst-fs";
@@ -1196,7 +1196,7 @@
     m.querySelector("[data-x]").onclick = bye;
     try {
       if (phone) m.querySelector("[data-dl]").onclick = function () { var h = m.querySelector("[data-dlh]"); h.hidden = false; try { h.scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } };
-      m.querySelector("[data-fs]").onclick = function () { posterFull(src, x.title, m); };
+      m.querySelector("[data-fs]").onclick = function () { posterFull(src, x.title); }; // 挂在 body 上：弹窗这一层（300）压不住「客服回复 / 站内信」气泡（950），全屏层自己的层级才够
     } catch (e) { /* 出错也不影响：长按照样能存 */ }
     window.addEventListener("hashchange", bye);
     document.body.appendChild(m);
