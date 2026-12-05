@@ -42,9 +42,9 @@
     nft: { sym: "AWAKE NFT", chain: "anubis", chainName: "Anubis", nft: true, otc: "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed", token: "0x58839f46bd0E3F4494E2BEB8ca93Da9352208615", dai: ANUBIS_DAI, dec: 0, pd: 2,
       explorer: ANUBIS_EXPLORER, gas: "DAI", eg: [1, 500] }
   };
-  var MKEYS = ["ailgns", "lgns", "nft", "glgns", "plgns", "lp", "rm", "flgns"], MK_MAIN = 3; // 站长 2026-11-07：按成交量排，前 3 个常驻，其余进「全部市场」；2026-11-11 Polygon LGNS 应客户要求恢复；2026-11-19 gLGNS 应客户要求重新上架
-  var RETIRED = {}; // 下架的市场（前端不显示、不接新单，只留给有老挂单的客户撤单）。gLGNS 2026-11-10 下架过，2026-11-19 站长说客户还是要，放回来了
-  var MK_NEW = { glgns: 1, lp: 1, rm: 1, flgns: 1 }; // 市场列表里挂「新上架」的
+  var MKEYS = ["ailgns", "lgns", "nft", "glgns", "plgns", "lp"], MK_MAIN = 3; // 站长 2026-11-07：按成交量排，前 3 个常驻，其余进「全部市场」；2026-11-11 Polygon LGNS 恢复；2026-11-19 gLGNS 重新上架；2026-12-05 RM / fLGNS 下架全部市场并统一迁移至「🚀 聚合闪兑」
+  var RETIRED = { rm: "RM", flgns: "fLGNS" }; // 下架的市场（前端不显示、不接新单，只留给有老挂单的客户撤单；2026-12-05 RM / fLGNS 已纳入聚合闪兑，老挂单可继续撤单）
+  var MK_NEW = { glgns: 1, lp: 1 }; // 市场列表里挂「新上架」的
   // 市场列表里的币种图标（站长 2026-11-19：加上官方 logo）。AiLGNS / LGNS / gLGNS 取自官方区块浏览器 browser.anubispace.org 的代币图标，缩成 96 像素；
   // 卡牌没有官方图标，用 AWAKE HELIX 的标志。图片读不出来时，底下的字母还在
   var MK_ICON = { ailgns: "icons/tokens/ailgns.png?v=1", lgns: "icons/tokens/lgns.png?v=1", plgns: "icons/tokens/lgns.png?v=1", glgns: "icons/tokens/glgns.png?v=1", nft: "icons/helix-mark.svg?v=1", rm: "icons/tokens/rm.png?v=1", flgns: "icons/tokens/flgns.png?v=1" /* 站长 2026-11-26 发来的官方图标（官方浏览器上没有登记，原来是本站画的「f」） */, lp: "icons/tokens/lp.png?v=2" /* LP：AiLGNS + LGNS 两个官方图标叠在一起，本站自己拼的 */ };
@@ -671,8 +671,8 @@
     return '<nav class="mkt-tabs mkt4" aria-label="选择交易币种">' + main.map(tab).join("") + '<a href="#/otc/swap" class="mkt-swap' + (swapOn ? " on" : "") + '"><i class="mkt-hot">新</i><b>⚡ 闪兑</b></a></nav>' +
       // 站长 2026-11-19：点 gLGNS / Polygon LGNS 要和点 AiLGNS 一样「跳过去」。以前选了「更多」里的币，这张列表会一直摊开压在盘口上面，看着像没跳。
       // 现在选完就收起，这一行变成一个高亮的小牌子写着「正在看：哪个币」，下面直接就是它的盘口；想换币再点这一行
-      /* 站长 2026-11-26：「我要上架 n 个币种，以后做成大型交易所的那种」→ 这一行不再原地展开，点了进独立的「全部市场」页（#/otc/markets） */
-      (rest.length ? '<a class="mkt-more mkt-all' + (restOn ? " on" : "") + '" href="#/otc/markets">' +
+      /* 站长 2026-11-26：「我要上架 n 个币种，以后做成大型交易所的那种」→ 这一行不再原地展开，点了进独立的「全部市场」页（#/otc/markets）；站长 2026-12-05：点「⚡ 闪兑」时不显示「全部市场」行 */
+      (!swapOn && rest.length ? '<a class="mkt-more mkt-all' + (restOn ? " on" : "") + '" href="#/otc/markets">' +
         (restOn ? '<span class="mkt-cur">' + (MK_ICON[MK] ? '<img src="' + MK_ICON[MK] + '" alt="">' : "") + "<b>正在看：" + M.sym + "</b><small>" + (M.full ? M.full + " · " : "") + M.chainName + " 链</small></span><span>换币种 ›</span>"
           : "<span>📊 全部市场（共 " + MKEYS.length + " 个）</span><small>" + rest.slice(0, 4).map(function (k) { return MARKETS[k].sym; }).join("、") + (rest.length > 4 ? " …" : "") + "</small><em>›</em>") +
         "</a>" : "");
@@ -750,7 +750,15 @@
       if (mkpSort === "name") return mkpDir * MARKETS[a].sym.toLowerCase().localeCompare(MARKETS[b].sym.toLowerCase());
       return mkpDir * (val(a) - val(b)) || MKEYS.indexOf(a) - MKEYS.indexOf(b);
     });
-    if (!keys.length) return '<p class="mkl-none">' + (mkpTab === "fav" && !q ? "还没有自选。点币种左边的 ☆ 就能收进来。" : "没有找到这个币种。想上新币可以点右下角「客服」留言。") + "</p>";
+    if (!keys.length) {
+      if (mkpTab === "fav" && !q) return '<p class="mkl-none">还没有自选。点币种左边的 ☆ 就能收进来。</p>';
+      var retK = q ? Object.keys(RETIRED).filter(function (k) {
+        var m = MARKETS[k];
+        return m && (m.sym + " " + (m.full || "") + " " + k + " " + (m.token || "")).toLowerCase().indexOf(q) >= 0;
+      })[0] : "";
+      if (retK) return '<p class="mkl-none"><b data-nolang>' + mklEsc(MARKETS[retK].sym) + '</b> <span>已从 OTC 下架并迁移至聚合闪兑。</span> <a href="#/stocks/' + retK + '">去聚合闪兑买卖 ›</a> · <a href="#/otc/' + retK + '">老挂单撤单 ›</a></p>';
+      return '<p class="mkl-none">没有找到这个币种。想上新币可以点右下角「客服」留言。</p>';
+    }
     return keys.map(function (k) {
       var m = MARKETS[k], x = d[k], on = fav.indexOf(k) >= 0;
       return '<div class="mkp-r"><button type="button" class="mkp-star' + (on ? " on" : "") + '" data-mkpfav="' + k + '" aria-label="' + (on ? "取消自选" : "加入自选") + '">' + (on ? "★" : "☆") + "</button>" +
@@ -1673,7 +1681,7 @@
      '' + // 站长 2026-11-08：顶部只留三个按钮，送会员的说明文字去掉（规则在会员页）
         (account ? "" : '<button class="ot-c" id="otc-top-c">' + (A.wallets && !window.ethereum && /Android|iPhone|iPad/i.test(navigator.userAgent) ? "在钱包 App 里打开" : "连接钱包") + "</button>") + "</div>";
       html += '<div class="saved-bar" id="saved-bar" hidden></div>';
-      if (RETIRED[MK]) html += '<section class="card otc-retired"><h2>⚠️ ' + RETIRED[MK] + ' 市场已下架</h2><p>用的人不多，这个市场不再接受新挂单和扫单。<b>还有挂单的客户请连接钱包，在下面「我的挂单」点「撤单」</b>，币马上退回钱包；到期的单也会自动退回。想继续交易请去 <a href="#/otc">AiLGNS</a> 或 <a href="#/otc/lgns">LGNS（Anubis 链）</a> 市场。</p></section>';
+      if (RETIRED[MK]) html += '<section class="card otc-retired"><h2>⚠️ <span data-nolang>' + RETIRED[MK] + '</span> <span>OTC 市场已下架</span></h2><p><span>该币种已迁移至</span><a href="#/stocks/' + MK + '">🚀 聚合闪兑</a><span>，本 OTC 市场不再接受新挂单和扫单。</span><b>还有老挂单的客户请连接钱包，在下面「我的挂单」点「撤单」</b><span>，币马上退回钱包；到期的单也会自动退回。</span><a href="#/stocks/' + MK + '">去聚合闪兑买卖 ›</a></p></section>';
       { /* 站长 2026-11-17：盘口上方挂一条醒目的提示，让所有客户知道本站有官方做市机器人在收。只在它真的有买单挂着时显示，写的是它现在的实际出价；
            不写「保价 / 托底」：这张单量不大、价格跟着官方 DEX 走 */
         var botBuy = A.BOT ? buys.filter(function (o) { return o.maker === A.BOT; })[0] : null;

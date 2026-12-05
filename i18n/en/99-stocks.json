@@ -159,5 +159,16 @@
   "平台费 0.3%": "0.3% Fee",
   "添加到钱包显示": "Add to Wallet",
   "最优买入": "Best-Rate Buy",
-  "最优卖出": "Best-Rate Sell"
+  "最优卖出": "Best-Rate Sell",
+  "OTC 市场已下架": "OTC Market Delisted",
+  "该币种已迁移至": "This token has moved to ",
+  "，本 OTC 市场不再接受新挂单和扫单。": ". New OTC orders and sweeps are disabled here. ",
+  "还有老挂单的客户请连接钱包，在下面「我的挂单」点「撤单」": "If you still have open orders, connect your wallet and tap Cancel under My Orders below",
+  "，币马上退回钱包；到期的单也会自动退回。": " to get your funds back immediately; expired orders refund automatically. ",
+  "去聚合闪兑买卖 ›": "Trade on Aggregator ›",
+  "已从 OTC 下架并迁移至聚合闪兑。": "has been delisted from OTC and moved to Aggregator.",
+  "老挂单撤单 ›": "Cancel Old Orders ›",
+  "能，fLGNS 现已从 OTC 全部市场下架并统一归口至「🚀 聚合闪兑」（ailgns.dev/#/stocks/flgns，入口：OTC → ⚡ 闪兑 → 🚀 聚合闪兑）：支持用 DAI / USDT 一键闪兑，平台路由费 0.3%（已含在实时报价内；fLGNS 合约自带约 2.4% 卖出税，页面会自动调高卖出滑点并预演）。若之前在旧 OTC 还有未成交挂单，仍可打开 ailgns.dev/#/otc/flgns 连钱包免费撤单。fLGNS 是第三方项目代币，本站仅提供非托管交易工具、不为该币做担保，请自行判断风险。": "Yes. fLGNS has moved from OTC All Markets to 🚀 Aggregator (ailgns.dev/#/stocks/flgns, via OTC -> ⚡ Swap -> 🚀 Aggregator). Swap with DAI/USDT with a 0.3% routing fee (included in the quote; fLGNS has a ~2.4% contract sell tax, handled with auto-slippage and simulation). Open old OTC orders can still be cancelled for free at ailgns.dev/#/otc/flgns. fLGNS is a third-party token; this site only provides a non-custodial tool with no guarantee.",
+  "能，RM 现已从 OTC 全部市场下架并统一归口至「🚀 聚合闪兑」（ailgns.dev/#/stocks/rm，入口：OTC → ⚡ 闪兑 → 🚀 聚合闪兑）：支持用 DAI / USDT 一键闪兑，平台路由费 0.3%（已含在实时报价内；RM 合约自带较高卖出税，页面会自动标注并调高卖出滑点）。若之前在旧 OTC 还有未成交挂单，仍可打开 ailgns.dev/#/otc/rm 连钱包点「撤单」，资金马上免费退回钱包。请注意：RM 是第三方项目代币，不是本站也不是 AWAKE 官方发行的，本站只提供非托管交易工具、不为该币做担保，请自行判断风险。": "Yes. RM has moved from OTC All Markets to 🚀 Aggregator (ailgns.dev/#/stocks/rm, via OTC -> ⚡ Swap -> 🚀 Aggregator). Swap with DAI/USDT with a 0.3% routing fee (included in the quote; RM has a high contract sell tax, badged with auto-slippage). Open old OTC orders can still be cancelled for free at ailgns.dev/#/otc/rm to return funds immediately. RM is a third-party token not issued by this site or AWAKE; judge risks yourself.",
+  "⚡ 闪兑与 OTC 全部市场精简优化：① 点顶部「⚡ 闪兑」不再重复显示「全部市场」栏，页面直接进入「⚡ OTC 闪兑 / 🚀 聚合闪兑 / 📈 美股闪兑」三通道更清爽；② OTC「全部市场」正式下架 fLGNS 与 RM（现保留 6 个核心 OTC 市场），两个币种统一归口至「🚀 聚合闪兑」（ailgns.dev/#/stocks/rm、ailgns.dev/#/stocks/flgns，0.3% 路由费一键直兑）；原 OTC 还有未成交老挂单的客户仍可通过原链接连钱包「撤单」免费取回资金。": "⚡ Cleaner Swap & OTC All Markets: (1) Tapping ⚡ Swap no longer shows the redundant All Markets strip, jumping straight into the 3 Swap channels (OTC Swap / Aggregator / US Stocks); (2) fLGNS and RM are delisted from OTC All Markets (now 6 core OTC markets) and unified under 🚀 Aggregator (ailgns.dev/#/stocks/rm, ailgns.dev/#/stocks/flgns, 0.3% routing fee). Existing open OTC orders can still be cancelled for free via their original OTC links."
 }

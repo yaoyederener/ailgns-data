@@ -86,7 +86,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 ### Details
 
-- [Common questions (English, 41 answers)](https://ailgns.dev/reference/en/faq/)
+- [Common questions (English, 40 answers)](https://ailgns.dev/reference/en/faq/)
 - [Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals](https://ailgns.dev/reference/en/is-ailgns-otc-safe/)
 - [What are .ailgns names? How to register, renew and transfer one](https://ailgns.dev/reference/en/ailgns-names/)
 - [What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens](https://ailgns.dev/reference/en/official-links/)
@@ -2482,9 +2482,9 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 - **Q: gLGNS（大 G）能在这里交易吗？**
   A: 能。gLGNS（大 G）的 OTC 市场 2026-11-19 已经重新上架：OTC 页点开「更多币种」，在列表里点 gLGNS 那一行，或直接打开 ailgns.dev/#/otc/glgns。和其他市场一样用 DAI 结算、吃单手续费 1%。gLGNS 也可以在借贷里当抵押借 DAI（ailgns.dev/#/lend/glgns）。
 - **Q: 这里能买卖 fLGNS 吗？**
-  A: 能，试运行中：OTC 页 →「更多币种」→ fLGNS（ailgns.dev/#/otc/flgns）。用 DAI 结算，成交手续费 1%，由吃单的一方付；卖家把 fLGNS 存进担保合约，买家付 DAI，一笔交易里完成交换，没成交随时撤单。fLGNS 是第三方项目的代币，不是本站发行的，本站只提供担保交易工具、不为这个币做担保，买不买请自己判断。
+  A: 能，fLGNS 现已从 OTC 全部市场下架并统一归口至「🚀 聚合闪兑」（ailgns.dev/#/stocks/flgns，入口：OTC → ⚡ 闪兑 → 🚀 聚合闪兑）：支持用 DAI / USDT 一键闪兑，平台路由费 0.3%（已含在实时报价内；fLGNS 合约自带约 2.4% 卖出税，页面会自动调高卖出滑点并预演）。若之前在旧 OTC 还有未成交挂单，仍可打开 ailgns.dev/#/otc/flgns 连钱包免费撤单。fLGNS 是第三方项目代币，本站仅提供非托管交易工具、不为该币做担保，请自行判断风险。
 - **Q: 这里能买卖 RM 吗？**
-  A: 能，试运行中：OTC 页 →「更多币种」→ RM（ailgns.dev/#/otc/rm）。用 DAI 结算，成交手续费 1%，由吃单的一方付；卖家把 RM 存进担保合约，买家付 DAI，一笔交易里完成交换，没成交随时撤单。手里是 USDT 的，先到官方 DEX 换成 DAI。请注意：RM 是第三方项目的代币，不是本站发行的，也不是 AWAKE 官方的，它的合约可以由发行方修改规则，本站不为这个币做任何担保，只提供担保交易这个工具，买不买请自己判断。
+  A: 能，RM 现已从 OTC 全部市场下架并统一归口至「🚀 聚合闪兑」（ailgns.dev/#/stocks/rm，入口：OTC → ⚡ 闪兑 → 🚀 聚合闪兑）：支持用 DAI / USDT 一键闪兑，平台路由费 0.3%（已含在实时报价内；RM 合约自带较高卖出税，页面会自动标注并调高卖出滑点）。若之前在旧 OTC 还有未成交挂单，仍可打开 ailgns.dev/#/otc/rm 连钱包点「撤单」，资金马上免费退回钱包。请注意：RM 是第三方项目代币，不是本站也不是 AWAKE 官方发行的，本站只提供非托管交易工具、不为该币做担保，请自行判断风险。
 - **Q: 加了流动性的 LP 怎么卖 / 怎么拆？**
   A: 官方 AiLGNS/LGNS 的流动性（LP）目前拆不开，这是官方代币合约的规则，任何网站都拆不了。想变现可以把 LP 整个卖掉：① 打开本站 OTC →「更多币种」→ LP（ailgns.dev/#/otc/lp），点「⚡ 一键取回我的 LP」，官方扣 5%，剩下 95% 的 LP 回到你钱包（拿回来的还是 LP，不是币；也可以去官方网站 awakehelix.io「流动性」页点「移除」，效果一样）；② 在同一页挂卖单等人买，或者直接卖给现有的买单，成交后 DAI 到你钱包。页面顶上有「1 个 LP 大约值多少」的参考价，只是参考，实际卖多少看买家出价。成交手续费 1% 由吃单方付。有人私聊说能帮你拆 LP 的都是骗子。
 - **Q: 哪里能看 K 线、实时价格和成交？**
@@ -2600,8 +2600,6 @@ Steps:
   A: AiLGNS token contract address (Anubis, Chain ID 6714): 0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB. Reminder: only trust the address shown on this site's pages, and don't trust addresses sent in private messages. This site will never ask for your private key or seed phrase.
 - **Q: Can AiLGNS and LGNS be swapped directly? (Swap)**
   A: Yes. The 4th tab "⚡ Flash Swap" (ailgns.dev/#/otc/swap) on the OTC page supports 4 directions: 1) AiLGNS ⇄ DAI 1-step direct swap — ideal if you prefer not to place limit orders; enter an amount to fill against the best OTC orders with a 1% fee and 1 wallet confirmation (plus 1 approval the first time); 2) AiLGNS ⇄ LGNS 2-step swap — sells for DAI on OTC then buys the target token, 1% per step (~2% total) with 2 confirmations; if Step 1 completes and Step 2 stops, all DAI remains safely in your wallet to resume or keep. All "You Receive" quotes already deduct fees, and funds move only through our existing OTC contracts (keep ~0.1 DAI for Anubis Gas).
-- **Q: Can I trade fLGNS here?**
-  A: Yes (beta): OTC → “All Markets / More Tokens” → fLGNS (ailgns.dev/#/otc/flgns). Settled in DAI with a 1% taker fee via smart-contract escrow; cancel unfilled orders anytime. fLGNS is a third-party token not issued or endorsed by us—DYOR.
 ### Wallets and network
 
 - **Q: Which wallets are supported and how do I connect?**

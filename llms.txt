@@ -86,7 +86,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 ### Details
 
-- [Common questions (English, 41 answers)](https://ailgns.dev/reference/en/faq/)
+- [Common questions (English, 40 answers)](https://ailgns.dev/reference/en/faq/)
 - [Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals](https://ailgns.dev/reference/en/is-ailgns-otc-safe/)
 - [What are .ailgns names? How to register, renew and transfer one](https://ailgns.dev/reference/en/ailgns-names/)
 - [What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens](https://ailgns.dev/reference/en/official-links/)
