@@ -98,9 +98,9 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     // 站长 2026-11-12：「不要毛收入，要统计谷歌账户留存的真实收入，我也不作假」。成交额×1%、域名×30% 这种算出来的数全撤掉，
     // 只写链上真转进谷歌社交账号钱包的钱（r.fl 后台逐笔扫链；r.src 外面钱包直接转来的）。各种币分开写、不折算（2026-11-11 定）
     // 2026-11-30 站长对账后「改吧」：这是当天收入（已扣转进奖池的），不是钱包余额；自己挂单成交的货款、付给自己的手续费不算；补上借贷手续费和 gLGNS
-    var TK = ["dai", "ail", "lgns", "glgns"], MK = { dai: "mDai", ail: "mAil", lgns: "mLgns" }, GK = ["otc", "loan", "ddz", "nm", "pool", "mem", "oth", "all", "nmIn", "pix", "out"];
+    var TK = ["dai", "ail", "lgns", "glgns"], MK = { dai: "mDai", ail: "mAil", lgns: "mLgns" }, GK = ["otc", "loan", "ddz", "nm", "pool", "mem", "oth", "all", "nmIn", "pix", "out", "own"];
     var Z = function () { return { dai: 0, ail: 0, lgns: 0, glgns: 0 }; };
-    var Z0 = function () { var o = { sub: {}, ddzN: 0, memN: 0, usd: 0, othN: 0, k: 0 }; GK.forEach(function (g) { o[g] = Z(); }); return o; };
+    var Z0 = function () { var o = { sub: {}, ddzN: 0, memN: 0, usd: 0, othN: 0, ownN: 0, k: 0 }; GK.forEach(function (g) { o[g] = Z(); }); return o; };
     /* 站长 2026-12-05「我想知道到底哪些项目收入了哪些钱，标注的不是很清晰」：手续费按市场分、转奖池按每日 / 极速分（后台 r.fl 里带冒号的键，如 otc:ail、pool:fast；老数据没有就不出小行） */
     var MKO = ["ail", "lgns", "glgns", "nft", "lp", "flgns", "rm"], MKN = { ail: "AiLGNS 市场", lgns: "LGNS 市场", glgns: "gLGNS 市场", nft: "AWAKE 卡牌", lp: "LP 市场", flgns: "fLGNS 市场", rm: "RM 市场" };
     var LKO = ["ail", "lgns", "glgns"], LKN = { ail: "AiLGNS 借贷", lgns: "LGNS 借贷", glgns: "gLGNS 借贷" };
@@ -116,6 +116,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       if (!r.fl || !r.src) return null; // 链上还没扫到、或会员费 / 其它还没轮到算：不拿半截当整天，显示「—」
       var f = r.fl, x = r.src || {}, g = function (k) { return f[k] || {}; };
       var P = Z0(); P.ddzN = g("ddz").n || 0; P.memN = x.memN || 0; P.usd = x.mem || 0; P.othN = (x.n || 0) + (g("oth").n || 0); P.k = 1;
+      P.own.dai = x.oDai || 0; P.own.ail = x.oAil || 0; P.own.lgns = x.oLgns || 0; P.ownN = x.oN || 0; /* 站长自己转进来的本金：不算收入，单独写一行 */
       TK.forEach(function (t) { /* nmIn = 域名的钱进来多少（没减奖池）；out = 外面钱包直接转来的；pix = 像素墙 */
         P.otc[t] = g("otc")[t] || 0; P.loan[t] = g("loan")[t] || 0; P.ddz[t] = g("ddz")[t] || 0; P.pool[t] = g("pool")[t] || 0; P.nmIn[t] = g("nm")[t] || 0; P.nm[t] = P.nmIn[t] - P.pool[t];
         P.mem[t] = (MK[t] && x[MK[t]]) || 0; P.out[t] = x[t] || 0; P.pix[t] = g("oth")[t] || 0; P.oth[t] = P.out[t] + P.pix[t];
@@ -128,7 +129,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       if (!P) return S;
       GK.forEach(function (g) { TK.forEach(function (t) { S[g][t] += P[g][t]; }); });
       Object.keys(P.sub).forEach(function (k) { var c = S.sub[k] || (S.sub[k] = Z()); TK.forEach(function (t) { c[t] += P.sub[k][t]; }); });
-      S.ddzN += P.ddzN; S.memN += P.memN; S.usd += P.usd; S.othN += P.othN; S.k++;
+      S.ddzN += P.ddzN; S.memN += P.memN; S.usd += P.usd; S.othN += P.othN; S.ownN += P.ownN; S.k++;
       return S;
     }, Z0());
     var flWait = j.flLag > 3000 ? Math.ceil(j.flLag / 29400) * 5 : 0; // 后台每 5 分钟补 6 段 × 4900 块
@@ -210,6 +211,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         G("oth", "其它", othNote, anyTk(P.pix) && anyTk(P.out) ? sb("外面钱包直接转来的", P.out, v.out) + sb("像素墙", P.pix, v.pix) : "");
       return '<div class="ptn-dd">' + h +
         (zero.length ? '<p class="ptn-z">没进账的：' + zero.join("、") + "</p>" : "") +
+        (anyTk(P.own) ? '<p class="ptn-z">不算收入：站长自己转进来的本金 ' + tk(P.own).replace(/<\/?b>/g, "") + "（" + P.ownN + " 笔）</p>" : "") +
         '<p class="ptn-g ptn-tt"><span>' + (allLab || "当天收入合计") + "</span><span>" + amt(P.all, v.all) + real(P.all) + "<small>已扣转进奖池的，不是钱包余额</small></span></p>" +
         (o ? row("折算用的价", "1 AiLGNS ≈ " + fm(o.px.ail, 0) + " DAI" + (o.px.lgns ? " · 1 LGNS ≈ " + fm(o.px.lgns, 4) + " DAI" : " · LGNS 暂无成交价") + (anyTk({ glgns: P.all.glgns }) ? (o.px.glgns ? " · 1 gLGNS ≈ " + fm(o.px.glgns, 0) + " DAI" + (o.ge ? "（按后来的价估）" : "") : " · gLGNS 暂无成交价") : "") + "<small>" + (o.est ? "没存到当天的价，按后来的价估算" : "当天 OTC 最后一笔成交价") + "</small>") : "") +
         extra + "</div>";
@@ -230,7 +232,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       (flWait ? '<p class="muted ptn-dn">⏳ 前几天的数正在从链上一笔一笔补，大约 ' + flWait + " 分钟补齐，没补到的日子先显示「—」。</p>" : "") +
       '<details class="ptn-how"><summary>这些数怎么算的</summary><p class="muted ptn-dn">收入 = 每天从链上一笔一笔数出来、真转进谷歌社交账号钱包的钱，减掉从这个钱包转给预言家奖池 / 极速资金池的钱（那是客户的奖金，不是我们的）。它是当天的收入，不是钱包余额：钱包里的钱还会被自己买币换币、分给合伙人、转去冷钱包、付 Gas 用掉，这些都不从收入里减，所以收入加起来不会等于钱包里剩的钱。' +
       '为了一眼看懂，把收到的 DAI、AiLGNS、LGNS、gLGNS 按当天 OTC 最后一笔成交价折成 DAI 一个数（带 ≈ 的都是折算，是估值，不是真换成了 DAI）；真实收到的各种币各多少，点开那一天看小字「真实收到」；只收了 DAI 的那一行不带 ≈，就是实数。每行后面的百分数 = 这一项占当天收入的几成。当天的价存下来以后不再变，过去的日子不会跟着币价动。</p>' +
-      '<p class="muted ptn-dn">OTC 手续费 = Anubis 链上 OTC 各币种市场和 AWAKE 卡牌成交时收的手续费（DAI、AiLGNS、LGNS、gLGNS 这四种币；LP、fLGNS、RM 市场用自己那种币收的手续费和 Polygon 链上 LGNS 市场的手续费没算进来，「全站 N 笔成交」是所有市场的笔数）。点开一天，OTC 手续费下面按市场分开写（AiLGNS 市场 / LGNS 市场 / gLGNS 市场 / AWAKE 卡牌…），一键扫单、一键做市成交的手续费也记在成交的那个市场里。借贷手续费 = 借贷成交时收的手续费。🃏 斗地主抽水 = Anubis 链 DdzEscrow 托管合约（0x531c…57b2）真币牌局链上结算时扣收的赢家净赢 2% 抽水（DAI / AiLGNS / LGNS，免费模拟体验桌不上链不计费）。域名 = 域名的钱（注册费 + 域名市场的手续费）转进钱包的数，减掉转给每日预言家奖池 / 极速资金池的数，两个池各转了多少分开写；极速预言家的票、每日预言家的预测次数都是注册域名买的，所以这两个项目的钱都记在「域名」里（域名的钱是机器人一批一批转进钱包的，分不出每一笔是从哪个入口注册的）。会员费 = 会员页开通 / 升级实际收到的币。其它 = 外面的钱包直接转进来的钱（游戏充值、钱包自己卖域名收到的钱等）和像素墙收入。</p>' +
+      '<p class="muted ptn-dn">OTC 手续费 = Anubis 链上 OTC 各币种市场和 AWAKE 卡牌成交时收的手续费（DAI、AiLGNS、LGNS、gLGNS 这四种币；LP、fLGNS、RM 市场用自己那种币收的手续费和 Polygon 链上 LGNS 市场的手续费没算进来，「全站 N 笔成交」是所有市场的笔数）。点开一天，OTC 手续费下面按市场分开写（AiLGNS 市场 / LGNS 市场 / gLGNS 市场 / AWAKE 卡牌…），一键扫单、一键做市成交的手续费也记在成交的那个市场里。借贷手续费 = 借贷成交时收的手续费。🃏 斗地主抽水 = Anubis 链 DdzEscrow 托管合约（0x531c…57b2）真币牌局链上结算时扣收的赢家净赢 2% 抽水（DAI / AiLGNS / LGNS，免费模拟体验桌不上链不计费）。域名 = 域名的钱（注册费 + 域名市场的手续费）转进钱包的数，减掉转给每日预言家奖池 / 极速资金池的数，两个池各转了多少分开写；极速预言家的票、每日预言家的预测次数都是注册域名买的，所以这两个项目的钱都记在「域名」里（域名的钱是机器人一批一批转进钱包的，分不出每一笔是从哪个入口注册的）。会员费 = 会员页开通 / 升级实际收到的币。其它 = 外面的钱包直接转进来的钱（游戏充值、钱包自己卖域名收到的钱等）和像素墙收入；站长自己转进来的本金不算收入，点开那一天会单独写一行「不算收入」。</p>' +
       '<p class="muted ptn-dn">不算收入的：这个钱包自己挂的单（币或卡牌）被人吃了收到的货款、钱包自己发起的买卖换回来的币（DEX 换币、自己吃单、一键扫单）——那是自己买进 / 卖出，不是赚的；钱包自己出的手续费；钱包自己放贷收回的还款、借进来的本金；自己挂单的本金进出、撤单退回、自己钱包之间互转。给客户的退款、分给合伙人的、提走的钱没有从这里减。</p>' +
       '<p class="muted ptn-dn">面板大约每 5 分钟重算一次，「今天」数到页面上写的那个时间。来访人数 = 当天打开过网站的浏览器数，每个浏览器每天算一次（同一个人换手机、换浏览器、换备用网址会算成 2 人）。</p></details>';
     var b = j.bal.src;
