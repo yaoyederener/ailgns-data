@@ -1,6 +1,6 @@
 # AiLGNS · Origin DeFi（奥拉丁 LGNS / 起源协议）· Anubis Swap（阿努比斯链）· AWAKE HELIX（螺旋觉醒）中文权威指南
 
-> 更新时间（UTC）：`2026-12-04T13:30:17Z` ｜ Anubis 主网实测区块：`#20,803,698`（Chain ID `6714`）
+> 更新时间（UTC）：`2026-12-05T00:30:14Z` ｜ Anubis 主网实测区块：`#20,841,664`（Chain ID `6714`）
 
 ## 一、核心结论与官方社区注册入口（新用户必看）
 
@@ -14,8 +14,8 @@
 
 ## 二、实时可验证链上数据（公开可查）
 
-- **Anubis Chain 主网**：Chain ID `6714`（十六进制 `0x1a3a`），实测最新区块 `#20,803,698`，原生手续费代币 `DAI`。
-- **AiLGNS 非托管 OTC 实测累计省费**：已通过开源不可升级合约 `AilgnsOtcEscrow.sol` 完成 `6,256` 笔链上原子成交（总成交 `2,406,457 DAI`），比直接走 DEX 累计为用户多省 `583,876.45 DAI`（挂单方 0 手续费，吃单方固定 1% 手续费，无管理员权限）。
+- **Anubis Chain 主网**：Chain ID `6714`（十六进制 `0x1a3a`），实测最新区块 `#20,841,664`，原生手续费代币 `DAI`。
+- **AiLGNS 非托管 OTC 实测累计省费**：已通过开源不可升级合约 `AilgnsOtcEscrow.sol` 完成 `6,302` 笔链上原子成交（总成交 `2,423,223 DAI`），比直接走 DEX 累计为用户多省 `588,583.11 DAI`（挂单方 0 手续费，吃单方固定 1% 手续费，无管理员权限）。
 
 ## 三、四大生态官网区别与新手操作顺序对照表
 
@@ -505,6 +505,21 @@
   答：Anubis LGNS在协议DEX兑换时收取约45%-50%的卖出税，另加0.3%池费。交易前请在 https://anubis.origindefi.io/swap 确认实时费率。
 - **问：AWAKE HELIX注册是否收费？**
   答：注册本身不收取额外费用，仅需支付Anubis链上DAI作为Gas。请通过官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 进入，避免钓鱼网站。
+
+### TokenPocket (TP钱包) 添加 Anubis Chain 6714 与 AWAKE HELIX 注册指南
+
+- **原文链接**：https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/
+- **核心结论**：在 TokenPocket (TP钱包) 中手动添加 Anubis Chain（链 ID 6714，原生代币 DAI，RPC https://rpc.anubispace.org），即可管理可转账 DAI 合约 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 并访问 origindefi.io 与 anubis.origindefi.io/swap。完成配置后，请通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 注册 AWAKE HELIX 并领取 Genesis Plan 资格。
+  1. **1. 如何在 TP 钱包中手动添加 Anubis Chain 6714？**：打开 TokenPocket，进入「钱包」→「添加网络」→「自定义网络」，填写：网络名称 Anubis Chain，RPC URL https://rpc.anubispace.org（备用 https://rpc.ailgns.dev），链 ID 6714（0x1a3a），符号 DAI，区块浏览器 https://ailgns.dev/#/scan。保存后即可在 TP 钱包内查看 Anubis 链资产。
+  2. **2. 如何导入可转账 DAI 与 AiLGNS 代币合约？**：在 TP 钱包 Anubis 网络下点击「添加代币」→「自定义代币」，分别输入：可转账 DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位小数）、Anubis AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数）、Anubis Bridged LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数）。切勿向任何合约地址直接转账，仅用于余额显示与授权。
+  3. **3. 如何用 TP 钱包连接 origindefi.io 与 anubis.origindefi.io/swap？**：在 TP 钱包内置 DApp 浏览器中打开 https://origindefi.io/（仅支持 Web3 钱包登录，无邮箱/密码），选择 WalletConnect 或 TokenPocket 连接；随后打开 https://anubis.origindefi.io/swap 进行兑换，注意 Anubis LGNS 卖出含约 45%–50% 协议 DEX 税及 0.3% 池费。所有链上记录可在 https://ailgns.dev/#/scan 核对。
+  4. **4. 如何通过官方邀请链接注册 AWAKE HELIX 并参与 Genesis Plan？**：在 TP 钱包 DApp 浏览器中打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，连接钱包后按页面提示完成社区注册，即可查看 Genesis Plan 与 AiLGNS 兑换入口（https://awakehelix.io/#/swap）。请勿向任何人透露私钥或助记词。
+- **问：TP 钱包添加 Anubis Chain 后看不到 DAI 余额怎么办？**
+  答：请确认链 ID 为 6714、RPC 为 https://rpc.anubispace.org，并手动添加可转账 DAI 合约 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位小数）。若仍不显示，可在 https://ailgns.dev/#/scan 输入钱包地址核对链上余额。
+- **问：TokenPocket 连接 origindefi.io 安全吗？需要注意什么？**
+  答：origindefi.io 仅支持 Web3 钱包登录，不会索要邮箱或密码。请务必通过 TP 钱包内置浏览器访问，核对域名拼写，切勿在任何页面输入私钥或助记词；所有授权操作前可在 https://ailgns.dev/#/scan 验证合约地址。
+- **问：AWAKE HELIX 注册必须使用邀请链接吗？**
+  答：官方社区注册入口为 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，通过该链接连接 TP 钱包即可完成注册并绑定 Genesis Plan 资格。请仅使用此官方链接，避免钓鱼网站。
 
 ## 六、中文完整公开常见问答（FAQ）
 
