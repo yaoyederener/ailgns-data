@@ -1474,4 +1474,11 @@
       }).catch(function () {});
     } catch (e) { /* 忽略 */ }
   }
+  // 🎯 点击跨链桥 / 闪兑 / 涡轮输入槽空白区域也自动聚焦输入框并触发红框高亮（防手机点歪没反应）
+  document.addEventListener("click", function (e) {
+    var b = e.target && e.target.closest ? e.target.closest(".u2d-box") : null;
+    if (!b || (e.target.closest && e.target.closest("button,a,input,textarea,select,label"))) return;
+    var inp = b.querySelector("input:not([disabled]):not([readonly])");
+    if (inp) { try { inp.focus(); } catch (x) {} }
+  });
 })();
