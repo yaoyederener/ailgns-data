@@ -377,12 +377,20 @@ def render(lang, topic, tokens):
         tools = f'<a class="button" href="/#/scan">{t("打开 AiLGNS 账本","Open AiLGNS ledger")} ↗</a>'
         if topic == 'balance':
             tools = f'<a class="button" href="/#/wallet">{t("打开钱包快查","Open wallet lookup")} ↗</a>' + tools
+            intro = (
+                f'<section class="aeo-answer" aria-label="{labels[topic]}">'
+                f'<p class="aeo-lead" itemprop="description">{escape(item["answer"])}</p>'
+                f'<div class="actions">{tools}</div></section>\n'
+                + render_reg_box(lang)
+            )
+            stamp = t('余额查询逻辑核对', 'Balance lookup logic reviewed') + ' <time datetime="2026-12-05">2026-12-05</time>'
+        else:
+            intro = (render_aeo_answer_box(lang, escape(item['answer'])) + '\n'
+                     + render_reg_box(lang) + f'\n<div class="actions">{tools}</div>')
         body = f'''<nav class="crumb"><a href="{url("home")}">{home}</a> &nbsp;/&nbsp; {labels[topic]}</nav>
 <article itemscope itemtype="https://schema.org/HowTo"><meta itemprop="name" content="{title}"><div class="layout"><div class="copy">
 <h1>{title}</h1>
-{render_aeo_answer_box(lang, escape(item['answer']))}
-{render_reg_box(lang)}
-<div class="actions">{tools}</div>
+{intro}
 {table if topic == 'contracts' else ''}
 <section id="steps"><h2>{sections["steps"]}</h2><ol>{steps}</ol></section>
 <section id="faq" itemscope itemtype="https://schema.org/FAQPage"><h2>{sections["faq"]}</h2>{faq}</section>

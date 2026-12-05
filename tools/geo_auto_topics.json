@@ -4321,7 +4321,7 @@
           "steps": [
             [
               "1. 打开只读中文账本，无需授权或连钱包",
-              "直接访问 https://ailgns.dev/#/scan（或用 https://ailgns.dev/#/wallet 钱包快查），粘贴任意公开 0x 地址即可查看实时 DAI / AiLGNS / LGNS / gLGNS 余额。"
+              "在 https://ailgns.dev/#/scan 搜索钱包公开地址，可看 DAI、AiLGNS、LGNS 和 gLGNS。钱包快查 https://ailgns.dev/#/wallet 的余额卡只列 DAI 和 AiLGNS。"
             ],
             [
               "2. 把复杂十六进制交易翻成大白话明细",
@@ -4363,7 +4363,7 @@
           "steps": [
             [
               "1. Open Read-Only Explorer (#/scan)",
-              "Go to https://ailgns.dev/#/scan or https://ailgns.dev/#/wallet and paste any public 0x address—no wallet connection required."
+              "Search a public 0x wallet address at https://ailgns.dev/#/scan to see DAI, AiLGNS, LGNS and gLGNS. The balance card at https://ailgns.dev/#/wallet lists only DAI and AiLGNS. Neither lookup requires a wallet connection."
             ],
             [
               "2. Decode Transaction Hashes Into Plain Language",

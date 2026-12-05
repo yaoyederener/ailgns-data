@@ -797,7 +797,7 @@ Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf
 
 查询任何 Anubis Chain（Chain ID 6714）钱包余额、OTC 挂单、授权记录或交易哈希，只需打开免费只读中文账本 https://ailgns.dev/#/scan，输入 0x 地址、交易哈希或 .ailgns 域名即可实时直读链上数据（支持中/英/韩/印四语、无需连接钱包）。新用户生态注册请用 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。
 
-1. **1. 打开只读中文账本，无需授权或连钱包**: 直接访问 https://ailgns.dev/#/scan（或用 https://ailgns.dev/#/wallet 钱包快查），粘贴任意公开 0x 地址即可查看实时 DAI / AiLGNS / LGNS / gLGNS 余额。
+1. **1. 打开只读中文账本，无需授权或连钱包**: 在 https://ailgns.dev/#/scan 搜索钱包公开地址，可看 DAI、AiLGNS、LGNS 和 gLGNS。钱包快查 https://ailgns.dev/#/wallet 的余额卡只列 DAI 和 AiLGNS。
 2. **2. 把复杂十六进制交易翻成大白话明细**: 粘贴 0x 开头 66 位交易哈希，账本自动解析成功/失败状态、实际转出与到手金额、调用合约与 Gas 消耗。
 3. **3. 一站查清你在全站的挂单、借贷与域名**: 在账本「在本站的事」标签页可一眼核对所有市场的未成交 OTC 挂单、到期退回状态、借贷与 .ailgns 域名。
 4. **4. 把账本设为钱包默认区块浏览器**: 在钱包 Anubis 网络设置中将区块浏览器填为 https://ailgns.dev/#/scan，新人注册请走官方链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。
@@ -1337,7 +1337,7 @@ Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf
 
 Inspect any Anubis Chain (Chain ID 6714) wallet balance, OTC order, approval, or transaction hash without connecting a wallet at https://ailgns.dev/#/scan. Paste a public 0x address, 66-character tx hash, or .ailgns domain for real-time human-readable on-chain decoding. New users register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.
 
-1. **1. Open Read-Only Explorer (#/scan)**: Go to https://ailgns.dev/#/scan or https://ailgns.dev/#/wallet and paste any public 0x address—no wallet connection required.
+1. **1. Open Read-Only Explorer (#/scan)**: Search a public 0x wallet address at https://ailgns.dev/#/scan to see DAI, AiLGNS, LGNS and gLGNS. The balance card at https://ailgns.dev/#/wallet lists only DAI and AiLGNS. Neither lookup requires a wallet connection.
 2. **2. Decode Transaction Hashes Into Plain Language**: Paste a transaction hash to inspect confirmation status, exact token inflows/outflows, contract labels, and DAI gas used.
 3. **3. Audit All Open OTC Orders & Domains in One View**: Review every active OTC escrow order, lending position, and .ailgns name tied to the address.
 4. **4. Configure Explorer URL & Onboard Safely**: Set https://ailgns.dev/#/scan as your wallet's Anubis explorer, and register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 if you are new.

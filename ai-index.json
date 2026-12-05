@@ -417,7 +417,7 @@
       "slug": "anubis-wallet-balance",
       "url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/",
       "title": "怎样用公开地址查 Anubis 钱包余额？",
-      "summary": "在「钱包快查」粘贴钱包地址，点「查询」即可查看 Anubis 上的 DAI 和 AiLGNS。要查 LGNS，在「AiLGNS 账本」中搜索同一地址。这两种查询都无需连接钱包、签名或付费。",
+      "summary": "把钱包的公开 0x 地址粘贴到「钱包快查」，点「查询」，可看 Anubis 上的 DAI 和 AiLGNS。要看 LGNS 或 gLGNS，在「AiLGNS 账本」搜索同一地址。两个工具都支持只读查询，无需连接钱包、签名或支付 Gas。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -769,7 +769,7 @@
       "slug": "anubis-wallet-balance",
       "url": "https://ailgns.dev/reference/en/anubis-wallet-balance/",
       "title": "How do I check an Anubis wallet balance by address?",
-      "summary": "Paste the public address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS, search the same address in the AiLGNS ledger. Both lookups are free and require no wallet connection or signature.",
+      "summary": "Paste your public 0x address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS or gLGNS, search the same address in the AiLGNS ledger. Checking a balance requires no wallet connection, signature or gas payment.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

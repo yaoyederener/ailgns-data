@@ -3,26 +3,30 @@
 ERC20 = "https://eips.ethereum.org/EIPS/eip-20"
 CONFIG = "https://docs.anubispace.org/anubis-chain/developers/wallet-configuration/"
 TOKEN_API = "https://browser.anubispace.org/api/v2/tokens/"
+CODE = "https://github.com/yaoyederener/ailgns-data/blob/fa7e65082b0698dd5957db4ed5f5a07d76ca305b/"
 
 COPY = {
     "zh": {
         "balance": {
             "title": "怎样用公开地址查 Anubis 钱包余额？",
-            "answer": "在「钱包快查」粘贴钱包地址，点「查询」即可查看 Anubis 上的 DAI 和 AiLGNS。要查 LGNS，在「AiLGNS 账本」中搜索同一地址。这两种查询都无需连接钱包、签名或付费。",
+            "answer": "把钱包的公开 0x 地址粘贴到「钱包快查」，点「查询」，可看 Anubis 上的 DAI 和 AiLGNS。要看 LGNS 或 gLGNS，在「AiLGNS 账本」搜索同一地址。两个工具都支持只读查询，无需连接钱包、签名或支付 Gas。",
             "steps": [
                 ("复制钱包的公开地址", "从钱包的收款页面复制完整地址。它以 0x 开头，后接 40 个十六进制字符。确认资产在 Anubis 上，同一地址在 Polygon 上的余额单独计算。"),
                 ("查 DAI 和 AiLGNS", "打开「钱包快查」，粘贴地址并点「查询」。在「钱包余额」卡片里，上面是 DAI 代币余额，下面是 AiLGNS，显示值可能经过取整。如果之前连过钱包，页面可能自动查询旧地址，请核对当前查询的账户。"),
-                ("查 LGNS", "打开「AiLGNS 账本」，在顶部搜索框输入同一地址并点「查询」。找到 LGNS 旁的数量，标有 ≈ 的 DAI 金额是估值。gLGNS 和 AiLGNS 各自单独列出。"),
+                ("在账本查 LGNS 或 gLGNS", "在「AiLGNS 账本」顶部搜索同一地址，看对应币种旁的数量。≈ 后面的 DAI 是估值。账本优先通过 eth_getBalance 查询该地址的原生 DAI。快查显示的是 DAI 合约返回的余额。"),
             ],
             "faq": [
-                ("显示「—」或没看到 LGNS，是余额为零吗？", "快查的「—」表示读取失败。账本会隐藏少于 0.000001 枚的余额，接口失败时也可能显示 0。先核对网络和地址，再稍后重查。"),
-                ("怎样核实准确数量？", "账本按币种符号汇总，可能遇到同名代币。用核对过的代币合约读取 balanceOf(钱包地址)，再按小数位换算。例如，LGNS 有 9 位小数，原始值 1250000000 表示 1.25 LGNS。"),
+                ("快查显示「—」，或账本显示 0，该怎样判断？", "快查的「—」表示该币种读取失败。账本直接读取原生 DAI 和三个指定合约的 AiLGNS、LGNS、gLGNS。四项中有一项读取失败，这四种币便改用区块浏览器的索引数据。少于 0.000001 枚的余额会被隐藏。若也取不到索引，页面可能显示 0。请核对网络和地址，再复查对应币种。"),
+                ("怎样核实 LGNS 的准确数量？", "在 Anubis（链 ID 6714）核对 LGNS 的完整代币合约地址，用该合约的只读方法 balanceOf 查询钱包公开地址，再把整数结果除以 10 的 9 次方。例如，1250000000 表示 1.25 LGNS。这样可以避开同名代币和显示时的舍入。"),
                 ("查余额会暴露什么？", "查询服务会收到公开地址，结果页网址也含有地址。分享链接前请检查。不要输入私钥或助记词。如果只想查余额，遇到签名或授权请求就取消。"),
             ],
             "sources": [
                 ("钱包快查", "/#/wallet"),
                 ("AiLGNS 账本", "/#/scan"),
                 ("ERC-20 余额与小数位规范", ERC20),
+                ("钱包快查读取的币种与显示逻辑", CODE + "app.js#L391-L420"),
+                ("账本的链上读取、索引回退与显示门槛", CODE + "scan.js#L1927-L1949"),
+                ("Anubis 上的 LGNS 合约与小数位（JSON）", TOKEN_API + "{LGNS}"),
             ],
         },
         "contracts": {
@@ -48,21 +52,24 @@ COPY = {
     "en": {
         "balance": {
             "title": "How do I check an Anubis wallet balance by address?",
-            "answer": "Paste the public address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS, search the same address in the AiLGNS ledger. Both lookups are free and require no wallet connection or signature.",
+            "answer": "Paste your public 0x address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS or gLGNS, search the same address in the AiLGNS ledger. Checking a balance requires no wallet connection, signature or gas payment.",
             "steps": [
                 ("Copy the public address", "Copy the full address from your wallet’s Receive screen. It starts with 0x followed by 40 hexadecimal characters. Check that the assets are on Anubis. The same address has separate balances on Polygon."),
                 ("Find DAI and AiLGNS", "Open Wallet lookup (钱包快查), paste the address and select Search (查询). The Wallet balance card shows the DAI token balance above AiLGNS. Values may be rounded. A previously connected account may load automatically, so check which address you’re viewing."),
-                ("Find LGNS", "Enter the same address in the search box at the top of the AiLGNS ledger (账本) and select Search. Read the quantity next to LGNS. The DAI figure marked ≈ is an estimate of its value. gLGNS and AiLGNS have separate entries."),
+                ("Find LGNS or gLGNS in the ledger", "Search the same address in the AiLGNS ledger (账本) and read the quantity beside the token. A DAI figure marked ≈ is an estimated value. For DAI, the ledger first asks the node for the native balance with eth_getBalance. Wallet lookup reads the balance returned by the DAI contract."),
             ],
             "faq": [
-                ("Does a dash or missing LGNS entry mean zero?", "A dash in Wallet lookup means the balance request failed. The ledger hides amounts below 0.000001 tokens and can show zero if a request fails. Check the network and address, then try again later."),
-                ("How do I verify the exact amount?", "The ledger groups tokens by symbol. Different tokens can share a symbol. Read balanceOf(wallet address) on the verified token contract and apply its decimal places. LGNS uses 9 decimals, so a raw value of 1250000000 means 1.25 LGNS."),
+                ("Why does Wallet lookup show a dash, or the ledger show zero?", "A dash means Wallet lookup could not read that asset. The ledger reads native DAI and checks the contracts for AiLGNS, LGNS and gLGNS. If any one of those four reads fails, it uses the block explorer’s indexed balances for all four. It hides amounts below 0.000001 tokens and can show zero if the index is also unavailable. Check the network and address, then verify the individual asset."),
+                ("How do I verify my exact LGNS balance?", "On Anubis (chain ID 6714), check the full LGNS token contract address. Use its read-only balanceOf method with your public wallet address and divide the integer result by 10 to the power of 9. For example, 1250000000 means 1.25 LGNS. This avoids lookalike token symbols and display rounding."),
                 ("What does a lookup reveal?", "The lookup services receive the public address. It also appears in the results URL, so check before sharing the link. Never enter a private key or recovery phrase. Decline any signature or approval request when checking a balance."),
             ],
             "sources": [
                 ("Wallet lookup", "/#/wallet"),
                 ("AiLGNS ledger", "/#/scan"),
                 ("ERC-20 balance and decimals specification", ERC20),
+                ("Wallet lookup balance requests and display", CODE + "app.js#L391-L420"),
+                ("Ledger on-chain reads, index fallback and display threshold", CODE + "scan.js#L1927-L1949"),
+                ("LGNS contract and decimals on Anubis (JSON)", TOKEN_API + "{LGNS}"),
             ],
         },
         "contracts": {

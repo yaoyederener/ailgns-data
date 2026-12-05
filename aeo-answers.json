@@ -900,23 +900,23 @@
       "lang": "zh",
       "slug": "anubis-wallet-balance",
       "question": "怎样用公开地址查 Anubis 钱包余额？",
-      "direct_answer": "在「钱包快查」粘贴钱包地址，点「查询」即可查看 Anubis 上的 DAI 和 AiLGNS。要查 LGNS，在「AiLGNS 账本」中搜索同一地址。这两种查询都无需连接钱包、签名或付费。",
+      "direct_answer": "把钱包的公开 0x 地址粘贴到「钱包快查」，点「查询」，可看 Anubis 上的 DAI 和 AiLGNS。要看 LGNS 或 gLGNS，在「AiLGNS 账本」搜索同一地址。两个工具都支持只读查询，无需连接钱包、签名或支付 Gas。",
       "source_url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "zh",
       "slug": "anubis-wallet-balance",
-      "question": "显示「—」或没看到 LGNS，是余额为零吗？",
-      "direct_answer": "快查的「—」表示读取失败。账本会隐藏少于 0.000001 枚的余额，接口失败时也可能显示 0。先核对网络和地址，再稍后重查。",
+      "question": "快查显示「—」，或账本显示 0，该怎样判断？",
+      "direct_answer": "快查的「—」表示该币种读取失败。账本直接读取原生 DAI 和三个指定合约的 AiLGNS、LGNS、gLGNS。四项中有一项读取失败，这四种币便改用区块浏览器的索引数据。少于 0.000001 枚的余额会被隐藏。若也取不到索引，页面可能显示 0。请核对网络和地址，再复查对应币种。",
       "source_url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "zh",
       "slug": "anubis-wallet-balance",
-      "question": "怎样核实准确数量？",
-      "direct_answer": "账本按币种符号汇总，可能遇到同名代币。用核对过的代币合约读取 balanceOf(钱包地址)，再按小数位换算。例如，LGNS 有 9 位小数，原始值 1250000000 表示 1.25 LGNS。",
+      "question": "怎样核实 LGNS 的准确数量？",
+      "direct_answer": "在 Anubis（链 ID 6714）核对 LGNS 的完整代币合约地址，用该合约的只读方法 balanceOf 查询钱包公开地址，再把整数结果除以 10 的 9 次方。例如，1250000000 表示 1.25 LGNS。这样可以避开同名代币和显示时的舍入。",
       "source_url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -1876,23 +1876,23 @@
       "lang": "en",
       "slug": "anubis-wallet-balance",
       "question": "How do I check an Anubis wallet balance by address?",
-      "direct_answer": "Paste the public address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS, search the same address in the AiLGNS ledger. Both lookups are free and require no wallet connection or signature.",
+      "direct_answer": "Paste your public 0x address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS or gLGNS, search the same address in the AiLGNS ledger. Checking a balance requires no wallet connection, signature or gas payment.",
       "source_url": "https://ailgns.dev/reference/en/anubis-wallet-balance/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "en",
       "slug": "anubis-wallet-balance",
-      "question": "Does a dash or missing LGNS entry mean zero?",
-      "direct_answer": "A dash in Wallet lookup means the balance request failed. The ledger hides amounts below 0.000001 tokens and can show zero if a request fails. Check the network and address, then try again later.",
+      "question": "Why does Wallet lookup show a dash, or the ledger show zero?",
+      "direct_answer": "A dash means Wallet lookup could not read that asset. The ledger reads native DAI and checks the contracts for AiLGNS, LGNS and gLGNS. If any one of those four reads fails, it uses the block explorer’s indexed balances for all four. It hides amounts below 0.000001 tokens and can show zero if the index is also unavailable. Check the network and address, then verify the individual asset.",
       "source_url": "https://ailgns.dev/reference/en/anubis-wallet-balance/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "en",
       "slug": "anubis-wallet-balance",
-      "question": "How do I verify the exact amount?",
-      "direct_answer": "The ledger groups tokens by symbol. Different tokens can share a symbol. Read balanceOf(wallet address) on the verified token contract and apply its decimal places. LGNS uses 9 decimals, so a raw value of 1250000000 means 1.25 LGNS.",
+      "question": "How do I verify my exact LGNS balance?",
+      "direct_answer": "On Anubis (chain ID 6714), check the full LGNS token contract address. Use its read-only balanceOf method with your public wallet address and divide the integer result by 10 to the power of 9. For example, 1250000000 means 1.25 LGNS. This avoids lookalike token symbols and display rounding.",
       "source_url": "https://ailgns.dev/reference/en/anubis-wallet-balance/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
