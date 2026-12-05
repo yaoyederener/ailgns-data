@@ -5625,6 +5625,38 @@ html.lang-hi .adp-hero-acts button, html.lang-hi .adp-hero-acts a { font-size: 1
 .sc-3pc p.muted { color: #64748b; font-size: 13px; }
 .sc-3pw { margin: 10px 0 0; font-size: 13px; line-height: 1.6; color: #334155; overflow-wrap: anywhere; }
 /* 账本：授权检查 */
+.sc-mine .sc-cats { margin: 0; }
+.sc-ap-jump {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 36px; padding: 6px 14px; border: 0; border-radius: 999px;
+  background: linear-gradient(135deg, #ff4d5a 0%, #f97316 100%);
+  color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .2px; line-height: 1.2;
+  white-space: nowrap; cursor: pointer;
+  box-shadow: 0 6px 16px -6px rgba(244, 63, 94, .65), inset 0 1px 0 rgba(255, 255, 255, .28);
+  transition: transform .14s ease, filter .15s ease, box-shadow .18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+@media (hover: hover) {
+  .sc-ap-jump:hover { filter: brightness(1.05); box-shadow: 0 8px 20px -6px rgba(244, 63, 94, .75), inset 0 1px 0 rgba(255, 255, 255, .35); }
+}
+.sc-ap-jump:active { transform: scale(.96); }
+.sc-ap-tip { font-size: 12.5px; line-height: 1.45; }
+.sc-ap-err { color: #dc2626; font-weight: 600; }
+@keyframes scApHi {
+  0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, .55); border-color: #f97316; }
+  35% { box-shadow: 0 0 0 8px rgba(249, 115, 22, .22); border-color: #ff4d5a; }
+  100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); border-color: #e4dcfb; }
+}
+#sc-apc.sc-apc-hi { border: 2px solid #ff4d5a; animation: scApHi 2.4s ease-out; }
+html.night .sc-ap-jump { background: linear-gradient(135deg, #fb4f67 0%, #f97316 100%); color: #fff; box-shadow: 0 6px 18px -6px rgba(251, 79, 103, .55); }
+html.night .sc-ap-err { color: #fca5a5; }
+html.night #sc-apc.sc-apc-hi { border-color: #fb7185; }
+@media (max-width: 600px) {
+  .sc-ap-jump { min-height: 40px; padding: 7px 15px; font-size: 13.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-ap-jump, #sc-apc.sc-apc-hi { transition: none; animation: none !important; }
+}
 .sc-apgo { width: 100%; padding: 12px; font-size: 15px; }
 .sc-apok, .sc-apwarn { margin: 10px 0; padding: 10px 12px; border-radius: 12px; font-size: 14px; line-height: 1.6; }
 .sc-apok { background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534; }

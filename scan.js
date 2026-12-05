@@ -1175,45 +1175,71 @@
     return load();
   }
 
+  function jumpToAppr() {
+    var sec = document.getElementById("sc-apc");
+    if (!sec) return false;
+    sec.classList.remove("sc-apc-hi");
+    void sec.offsetWidth;
+    sec.classList.add("sc-apc-hi");
+    window.scrollTo({ top: Math.max(0, sec.getBoundingClientRect().top + window.pageYOffset - 76), behavior: "smooth" });
+    setTimeout(function () { if (sec && sec.isConnected) sec.classList.remove("sc-apc-hi"); }, 2600);
+    return true;
+  }
+
   function page() {
     var segs = location.hash.split("/").slice(2).map(function (x) { return decodeURIComponent(x || "").trim(); }).filter(Boolean);
     if (segs.length > 1 && /^(tx|address|token)$/.test(segs[0])) segs.shift(); // 兼容 #/scan/tx/哈希、#/scan/address/地址（全站以前指向官方浏览器的链接）
-    var q = segs[0] || "", cat = CATS[segs[1]] ? segs[1] : "";
+    var q = segs[0] || "", isAppr = segs[1] === "appr", cat = CATS[segs[1]] ? segs[1] : "";
     // 站长 2026-11-12：点「订单查询」不要中转。#/scan/~/otc = 查我自己的：认出钱包就直接跳到结果，认不出才回搜索页
     if (q === "~") {
       A.app.innerHTML = '<section class="card"><p class="muted">查询中…</p></section>';
       var back = function () { if (location.hash.indexOf("#/scan/~") === 0) location.replace("#/scan"); };
       if (!A.wallets || !A.wallets.silent) return back();
-      A.wallets.silent().then(function (acc) { if (location.hash.indexOf("#/scan/~") !== 0) return; if (acc) location.replace("#/scan/" + acc + (cat ? "/" + cat : "")); else back(); }, back);
+      A.wallets.silent().then(function (acc) { if (location.hash.indexOf("#/scan/~") !== 0) return; if (acc) location.replace("#/scan/" + acc + (isAppr ? "/appr" : cat ? "/" + cat : "")); else back(); }, back);
       return;
     }
-    /* 站长 2026-11-11：极简——一个高亮大搜索框 + 一行例子，别的都不要 */
+    var apJumpHtml = '<button type="button" class="sc-ap-jump" id="sc-ap-jump">🔑 授权检查</button>';
+    /* 站长 2026-11-11：极简——一个高亮大搜索框 + 一行例子；2026-12-05 加特殊高亮「🔑 授权检查」直达按钮，资产被盗时一点直跳下面检查区 */
     A.app.innerHTML = '<section class="card sc-home"><form class="nm-search sc-search" id="sc-f"><input id="sc-q" placeholder="域名 / 钱包地址 / 交易哈希" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(/^0x[0-9a-fA-F]{40}$/.test(q) && window.AIL.addrOK && !window.AIL.addrOK(q) ? "" : q) + '"><button type="submit">查询</button></form>' /* 🛡 防转错：别人的完整地址不预填进搜索框 */ +
-      '<p class="muted sc-tip">例：发财.ailgns、0x 开头的地址、交易哈希 · 每一笔都写成人话</p><div id="sc-me"></div></section><div id="sc-out"></div>';
+      '<p class="muted sc-tip">例：发财.ailgns、0x 开头的地址、交易哈希 · 每一笔都写成人话</p><div id="sc-me"><div class="sc-mine sc-mine-guest">' + apJumpHtml + '<span class="muted sc-ap-tip" id="sc-ap-hint">资产异常或疑似被盗？一键跳转检查钱包授权</span></div></div></section><div id="sc-out"></div>';
+    function bindApJump(myAcc) {
+      var b = document.getElementById("sc-ap-jump"); if (!b) return;
+      b.onclick = function () {
+        var inp = document.getElementById("sc-q"), v = inp ? inp.value.trim() : "", hint = document.getElementById("sc-ap-hint");
+        var sameCur = !v || (q && v.toLowerCase() === q.toLowerCase());
+        if (sameCur && jumpToAppr()) return;
+        var target = v || myAcc || "";
+        if (target) { location.hash = "#/scan/" + encodeURIComponent(target) + "/appr"; return; }
+        if (inp) inp.focus();
+        if (hint) { hint.hidden = false; hint.className = "sc-ap-tip sc-ap-err"; hint.textContent = TL("请先在上方输入钱包地址或域名，再点「授权检查」"); }
+      };
+    }
+    bindApJump("");
     document.getElementById("sc-f").onsubmit = function (e) {
       e.preventDefault();
       var v = document.getElementById("sc-q").value.trim();
       if (v) location.hash = "#/scan/" + encodeURIComponent(v); // 站长 2026-12-04：点「查询」一律到「全部」，不沿用上一次的分类
     };
     var out = document.getElementById("sc-out");
-    // 自动认出当前钱包：没输东西时直接给「查我的订单」四个按钮，输入框也先填上
+    // 自动认出当前钱包：没输东西时直接给「查我的订单」四个按钮 + 高亮「授权检查」直达按钮，输入框也先填上
     if (A.wallets && A.wallets.silent) A.wallets.silent().then(function (acc) {
       var me = document.getElementById("sc-me"), inp = document.getElementById("sc-q"); if (!acc || !me) return;
       if (inp && !inp.value) inp.value = acc;
-      me.innerHTML = '<div class="sc-mine"><span>👤 我的钱包 <b class="mono">' + A.short(acc) + '</b></span>' + catBtns(acc, q.toLowerCase() === acc ? (cat || "all") : "") + "</div>";
+      me.innerHTML = '<div class="sc-mine"><span>👤 我的钱包 <b class="mono">' + A.short(acc) + '</b></span>' + catBtns(acc, q.toLowerCase() === acc && !isAppr ? (cat || "all") : "") + apJumpHtml + '<span class="muted sc-ap-tip" id="sc-ap-hint" hidden></span></div>';
+      bindApJump(acc);
     }).catch(function () {});
     if (!q) return;
     var low = q.toLowerCase();
     out.innerHTML = '<section class="card"><p class="muted">查询中…</p></section>';
     var job;
     if (/^0x[0-9a-f]{64}$/.test(low)) job = txView(low, out);
-    else if (/^0x[0-9a-f]{40}$/.test(low)) job = addrView(low, out, "", cat);
-    else job = nameView(low, out, cat);
+    else if (/^0x[0-9a-f]{40}$/.test(low)) job = addrView(low, out, "", cat, isAppr);
+    else job = nameView(low, out, cat, isAppr);
     job.catch(function (e) { out.innerHTML = '<section class="card"><p class="nm-bad">查询失败：' + esc(e.message || e) + "</p></section>"; });
   }
 
   // 域名：没写后缀就两个后缀都查
-  function nameView(q, out, cat) {
+  function nameView(q, out, cat, isAppr) {
     var m = q.match(/^(.+)\.(ailgns|lgns)$/), tries = m ? [[m[1], m[2]]] : [[q, "ailgns"], [q, "lgns"]];
     return Promise.all(tries.map(function (t) { return call(NAMES[t[1]], SEL.resolve + str(t[0])).then(function (r) { return { label: t[0], tld: t[1], a: "0x" + r.slice(26) }; }); })).then(function (rs) {
       var hit = rs.filter(function (r) { return r.a !== ZERO; })[0];
@@ -1230,7 +1256,7 @@
         });
       }
       if ((A.hidden && A.hidden[hit.a.toLowerCase()]) || (A.hiddenNames || {})[hit.label + "." + hit.tld]) { out.innerHTML = '<section class="card"><h2>🌐 ' + esc(hit.label + "." + hit.tld) + '</h2><p class="muted">🔒 这个域名的持有人选择匿名，不公开地址。</p></section>'; return; }
-      return addrView(hit.a, out, hit.label + "." + hit.tld, cat);
+      return addrView(hit.a, out, hit.label + "." + hit.tld, cat, isAppr);
     });
   }
 
@@ -1799,7 +1825,7 @@
     if (A.wallets && A.wallets.onAccounts) A.wallets.onAccounts(function (accs) { var a = Array.isArray(accs) ? accs[0] : accs; if (a) fill(a); }); // 钱包稍后连上也自动填
     return { set: function () { c = "all"; seg.querySelectorAll("button").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-c") === "all"); }); }, fill: fill }; // 换页面也回到「全部」
   };
-  function addrView(a, out, via, cat) {
+  function addrView(a, out, via, cat, isAppr) {
     var wait = '<p class="muted sc-wait">读取中…</p>';
     try { out.style.setProperty("--sc-h", String(225 + parseInt(a.slice(2, 8), 16) % 70)); } catch (e) {} // 每个地址一个专属的紫蓝色调（只管头像色）
     // 站长 2026-11-10：运营地址不再整页隐藏（站长自己也看不到挂单没法撤）；对外顶部一张说明卡，明细照常显示但支出说法婉转（见 translate）
@@ -1943,6 +1969,14 @@
     if (window.MutationObserver) { var mo = new MutationObserver(function () { applyCat(out, cat); }); mo.observe(out, { childList: true, subtree: true }); }
     applyCat(out, cat);
     if (cat) setTimeout(function () { var p = el("sc-posc"); if (p) window.scrollTo({ top: p.getBoundingClientRect().top + window.pageYOffset - 70, behavior: "smooth" }); }, 700);
+    if (isAppr) {
+      setTimeout(function () { jumpToAppr(); }, 180);
+      setTimeout(function () {
+        var s = el("sc-apc"); if (!s) return;
+        var top = s.getBoundingClientRect().top;
+        if (top < 40 || top > 260) jumpToAppr();
+      }, 850);
+    }
     if (cat && cat !== "all" && el("sc-lg")) el("sc-lg").setAttribute("data-open", "1"); // 按分类查订单时不截断，不然筛完可能一条都看不到
     ledger(a, el("sc-lg"));
     return Promise.resolve();
