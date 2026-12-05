@@ -176,7 +176,9 @@
   var FAKE_TOKEN = "0xdf14564c8a4a6a55a1dc5ed0e966c414c1e22092", FAKE = {};
   FAKE[FAKE_TOKEN] = "🚫 假 AILGNS（不是真的 AiLGNS）";
   ["0x94ad9d377ce48ee83487cdd3f78f3e07a2b4d8f5", "0x78e126b836e40b9fb6d937629fa9ef7d78a59d48", "0xdd5e47faa3c5e54e46dbd2c2d5c4930c4f4d0a1d", "0x93f3b88539076bb8a71eb4fabdf9bdc87c01aa71",
-   "0xdc786545eabd4dd569b69f25f0d41d3bb9eda142", "0x592546753d8dcb268ffcfd6b7bcb602ebc1224cf"].forEach(function (x) { FAKE[x] = "🚫 卖假 AILGNS 的仿冒交易合约"; });
+   "0xdc786545eabd4dd569b69f25f0d41d3bb9eda142", "0x592546753d8dcb268ffcfd6b7bcb602ebc1224cf",
+   /* 站长 2026-12-05「加进去」：仿冒网站 ailgns.fun 后台列的另外 2 个合约，链上读过收费人都是 0x8da1 */
+   "0xf99a3cd817a6f9e0372ed6c42bf2b3bc2e724bfc", "0x79ee8e9420e9af490a7195633c95b3913a852867"].forEach(function (x) { FAKE[x] = "🚫 卖假 AILGNS 的仿冒交易合约"; });
   FAKE["0x8da1aad78fdc8348b43d64dad1b612a1f957caff"] = "🚫 卖假 AILGNS 的收款地址";
   FAKE["0xb18f0a4d5911fc78cd6151ca014f15653ac285f1"] = "🚫 假 AILGNS 的发币地址";
   Object.keys(FAKE).forEach(function (x) { KNOWN[x] = FAKE[x]; });
@@ -1804,7 +1806,7 @@
     var teamNote = TEAM[a] && !isMe(a) ? '<section class="card"><h2>🔧 运营维护地址</h2><p>这是本站<b>运营维护和市场托底</b>用的地址：服务器、节点、客服、开发等日常开支，以及在 OTC 挂买单托底、注入预测奖池的资金都从这里出。</p><p class="muted">客户的钱从不经过这里：挂单资金在 OTC 托管合约，借贷资金在借贷合约，域名在域名合约，都可以在账本里查到每一笔。</p></section>' : "";
     // 站长随后还要加一句「把 AiLGNS 拉升 100 倍」：没写。那是对币价的承诺，机器人只是跟着 DEX 价挂买单、抬不了币价，写了就是骗客户进场，涨不到还要担责；只写了做得到的「把买单价挂得更高更稳」。手续费那句按他说的删了
     // 站长 2026-11-17 深夜：说明里不要出现「抛售」两个字（哪怕是「不是抛售」），那个词本身会引起恐慌 → 改讲它做的正事：把买单价格拉高。它会把收来的币换回 DAI 这件事照实保留
-    if (FAKE[a]) teamNote = '<section class="card sc-flag"><h2>🚫 风险提示：假 AILGNS</h2><p>' + (a === FAKE_TOKEN ? '这个币叫「AILGNS / 新 AILGNS」，但它<b>不是真的 AiLGNS</b>，全链只有几个地址持有。真的 AiLGNS 合约是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb。' : '这个地址和「假 AILGNS」有关：有人仿冒本站做了一个「AiLGNS OTC 担保交易」页面，卖的是假币，买家付的 DAI 直接进了对方钱包。技术人员已经在链上逐个核对过。') + '</p><p>它不是本站的合约或钱包。请不要向它付款、不要给它授权；本站只有 ailgns.dev 这一个正式网址。</p><p class="muted">官方不会主动私聊你，不会索要助记词、私钥。</p></section>';
+    if (FAKE[a]) teamNote = '<section class="card sc-flag"><h2>🚫 风险提示：假 AILGNS</h2><p>' + (a === FAKE_TOKEN ? '这个币叫「AILGNS / 新 AILGNS」，但它<b>不是真的 AiLGNS</b>，全链只有几个地址持有。真的 AiLGNS 合约是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb。' : '这个地址和「假 AILGNS」有关：有人仿冒本站做了一个「AiLGNS OTC 担保交易」页面，卖的是假币，买家付的 DAI 直接进了对方钱包。技术人员已经在链上逐个核对过。') + '</p><p>它不是本站的合约或钱包。请不要向它付款、不要给它授权；本站只有 ailgns.dev 这一个正式网址。</p><p>仿冒网站的网址是 ailgns.fun，它不是本站。请不要打开它，不要在上面连接钱包、点授权。</p><p class="muted">官方不会主动私聊你，不会索要助记词、私钥。</p></section>';
     if (FLAG[a]) teamNote = '<section class="card sc-flag"><h2>⚠️ 风险提示：涉嫌盗号钱包</h2>' + (FLAG_WHY[a] || '<p>有客户报案：2026 年 11 月 22 日被冒充客服的骗子骗走助记词，钱包里的创世域名被转到了这个地址。技术人员已经逐笔核对过链上记录。</p><p>本站域名市场已不再展示这个地址的挂单。请不要和它交易。</p>') + '<p class="muted">官方不会主动私聊你，不会索要助记词、私钥。凡是私聊你的「客服」都是骗子。</p></section>';
     if (TP[a]) teamNote = tpCard(a);
     if (A.BOT && a === A.BOT && !isMe(a)) teamNote = '<section class="card"><h2>🤖 官方做市机器人</h2><p>这是团队的<b>做市机器人</b>，全天在本站 OTC 挂买单。它做的事只有一件：<b>把买单的价格拉高</b>，一直挂在紧贴官方 DEX 实际到手价的位置，让想卖 AiLGNS 的朋友随时有人接、卖得上价。</p>' +
