@@ -180,6 +180,42 @@
     };
     try { var p = rq.call(box); if (p && p.then) p.then(lock, function () {}); else lock(); } catch (e) {}
   }
+  // 🚚 教程视频不走香港中转（2026-12-06）：主站 ailgns.dev 和备用站 ailgnsotc.cc 都指向香港那台按流量计费的机器，
+  //   教程视频占了它出站流量的六成（一个月 500GB 不够用，12-05 用完停过一次机）。
+  //   所以在这两个域名上，视频改从 Cloudflare 上的同一套站点 ailgnsotc.com 直接取（同一份数据、同一个接口），不经过香港。
+  //   取不到（报错），或者点了播放 8 秒还没读到视频信息，就自动换回本站地址（走香港），客户什么都不用做，最多换一次。
+  //   预览站（*.pages.dev）没接数据库，本来放不了教程视频，也从 ailgnsotc.com 取，顺便能在预览站验证这条路。
+  //   其它域名（ailgnsotc.com / .net / .org / .xyz）本来就不经过香港，照旧用本站地址。
+  //   _headers 里 media-src 要有 https://ailgnsotc.com，不然浏览器会拦。
+  var VID_HOST = /^(ailgns\.dev|ailgnsotc\.cc)$|\.pages\.dev$/i.test(location.hostname) ? "https://ailgnsotc.com" : "";
+  function vidAttrs(id) {
+    var own = "/api/tutorial?v=" + encodeURIComponent(id);
+    return VID_HOST ? 'src="' + VID_HOST + own + '" data-alt="' + own + '"' : 'src="' + own + '"';
+  }
+  function vidGuard(v) {
+    try {
+      var alt = v.getAttribute("data-alt"); if (!alt) return;
+      var timer = 0, done = false, wanted = false;
+      var back = function () {
+        if (done) return; done = true; clearTimeout(timer);
+        try {
+          var go = wanted && !v.paused;   // 客户点过播放、而且没按暂停，才接着放；没点过不自己放（load 会把它变回暂停，所以先记下）
+          v.removeAttribute("data-alt");
+          v.src = alt; v.load();
+          if (go) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        } catch (e) {}
+      };
+      v.addEventListener("error", back);
+      v.addEventListener("play", function () {
+        wanted = true;
+        if (done || v.readyState >= 1) return;
+        clearTimeout(timer);
+        timer = setTimeout(function () { if (!done && v.readyState < 1) back(); }, 8000);
+      });
+      v.addEventListener("loadedmetadata", function () { clearTimeout(timer); });
+    } catch (e) {}
+  }
+
   function fullBtn(boxId) { return '<button type="button" class="ghost vdm-fs" data-fs="' + boxId + '">⛶ 全屏看</button>'; }
   var FULL_X = '<button type="button" class="vdm-fx" aria-label="退出全屏">✕ 退出全屏</button>';
   function bindFull(root) {
@@ -355,7 +391,7 @@
             body += '<h3 class="vdc-g">' + c[1] + "<small>" + g.length + "</small></h3>" + g.map(function (x) {
               n++;
               var bid = "vdg-box-" + esc(x.id);
-              return '<div class="vdg-it" id="vd-' + esc(x.id) + '"><h3 data-nobrand="1">' + n + ". " + esc(x.title) + '</h3><div class="vdg-vbox" id="' + bid + '"><video controls playsinline preload="none" src="/api/tutorial?v=' + encodeURIComponent(x.id) + '"></video>' + FULL_X + '</div><div class="vdg-fsrow">' + fullBtn(bid) + '</div></div>';
+              return '<div class="vdg-it" id="vd-' + esc(x.id) + '"><h3 data-nobrand="1">' + n + ". " + esc(x.title) + '</h3><div class="vdg-vbox" id="' + bid + '"><video controls playsinline preload="none" ' + vidAttrs(x.id) + '></video>' + FULL_X + '</div><div class="vdg-fsrow">' + fullBtn(bid) + '</div></div>';
             }).join("");
           });
         }
@@ -422,7 +458,7 @@
         });
 
         var vs = el.querySelectorAll("video");
-        Array.prototype.forEach.call(vs, function (v) { v.addEventListener("play", function () { pauseOthers(v); }); });
+        Array.prototype.forEach.call(vs, function (v) { v.addEventListener("play", function () { pauseOthers(v); }); vidGuard(v); });
       }
       draw();
       if (activeMeetId) openMeeting(activeMeetId);
