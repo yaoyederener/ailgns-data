@@ -5429,8 +5429,22 @@ html.lang-hi .adp-hero-acts button, html.lang-hi .adp-hero-acts a { font-size: 1
 .inv3-go:active { transform: scale(.98); }
 .inv3-go:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
 .inv3-up-add { background: #f5f0ff !important; color: #5b21b6 !important; border: 1.5px dashed #a78bfa !important; box-shadow: none !important; }
+.inv3-form { display: flex; flex-direction: column; gap: 10px; margin: 10px 0; text-align: left; }
+.inv3-f { display: flex; flex-direction: column; gap: 5px; }
+.inv3-f > span { font-size: 13.5px; font-weight: 700; color: #3b2672; }
+.inv3-f > span em { font-style: normal; color: #dc2626; margin-left: 2px; }
+.inv3-f input, .inv3-f textarea { width: 100%; box-sizing: border-box; min-height: 44px; padding: 10px 12px; border-radius: 12px; border: 1.5px solid #d8ccfb; background: #fff; color: #24164f; font-size: 16px; line-height: 1.45; font-family: inherit; transition: border-color .15s ease, box-shadow .15s ease; }
+.inv3-f textarea { min-height: 64px; resize: vertical; }
+.inv3-f input:focus, .inv3-f textarea:focus { outline: none; border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124, 58, 237, .14); }
+.inv3-subd { margin-top: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .72); border: 1px solid rgba(59, 130, 246, .22); font-size: 13px; color: #1e3a8a; line-height: 1.55; word-break: break-all; }
+.fb-say-inv { margin: 4px 0; padding: 9px 11px; border-radius: 11px; background: #fff; border: 1.5px solid #ddd0ff; font-size: 13.5px; line-height: 1.55; color: #2d1b69; display: flex; flex-direction: column; gap: 4px; }
+.fb-say-inv b { color: #5b21b6; }
+.fb-say-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; align-items: center; }
+.fb-say-acts button { min-height: 40px; }
 .wkb-pays .inv3-guide li { display: block; padding: 0; border: 0; margin: 4px 0; }
 .wkb-pays .inv3-grp > b, .wkb-pays .inv3-ginfo > b, .wkb-pays .inv3-ban b, .wkb-pays .inv3-ai b, .wkb-pays .inv3-pri b { white-space: normal; overflow: visible; text-overflow: clip; }
+.adp-ainv { margin: 6px 0; padding: 8px 11px; border-radius: 10px; background: #f8f5ff; border: 1.5px solid #dfd3ff; font-size: 13.5px; color: #2d1b69; line-height: 1.55; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.adp-ainv b { color: #5b21b6; }
 @media (max-width: 480px) {
   .inv3-grp { align-items: flex-start; gap: 10px; padding: 10px; }
   .inv3-qr { width: 78px; height: 78px; }
@@ -6168,7 +6182,7 @@ html.night .gxl-c.hint { outline-color: #ffc83d; box-shadow: 0 0 12px rgba(255, 
 /* 全屏看海报的白底层：挂在 body 上时要盖过「客服回复 / 站内信」气泡（.fb-pill 950），又让出错提示（.err-tip 9999、.fb-okt 9998）照样在上面 */
 .pst-fs { position: fixed; inset: 0; z-index: 9990; background: #fff; display: flex; align-items: center; justify-content: center; }
 .pst-fs img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; -webkit-touch-callout: default; }
-.pst-fs p { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); margin: 0; padding: 6px 14px; border-radius: 99px; background: rgba(20, 12, 50, .72); color: #fff; font-size: 13px; white-space: nowrap; transition: opacity .4s; pointer-events: none; }
+.pst-fs p { position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; max-width: calc(100vw - 24px); padding: 8px 16px; border-radius: 18px; background: rgba(20, 12, 50, .78); color: #fff; font-size: 13px; line-height: 1.45; text-align: center; transition: opacity .4s; pointer-events: none; }
 .pst-fs p.pst-fsgo { opacity: 0; }
 html.night .pst-fs p { color: #fff; } /* 夜间：深色胶囊上的字保持白色（night.py 不翻 .night 规则） */
 .pst-fs.pst-fsqr { padding: 0 24px; } /* 二群二维码全屏：左右留白，不贴屏幕边，截屏出来四周都是白的才好扫 */
@@ -8284,6 +8298,7 @@ label.ghost.up-lb {
 .adp-lb-tip { font-size: 12px; color: #756e9c; }
 /* 空投页：手机上点了保存，亮出「长按保存 / 全屏截屏」（安卓 App 内置浏览器不接网页下载；2026-12-04） */
 .adp-dlh { margin: 0; padding: 9px 12px; border-radius: 12px; background: #f6f2ff; color: #463a76; font-size: 13px; line-height: 1.6; text-align: left; }
+.adp-dlh-mob { margin-top: 10px; }
 .adp-dlh-box { margin-top: 10px; display: grid; gap: 8px; scroll-margin-bottom: 80px; } /* 按钮整行宽 + 自动滚动时离屏幕底 80px：别落到左下角「客服」悬浮按钮底下 */
 .adp-dlh-box[hidden] { display: none; }
 .adp-dlh-fs, .adp-lb-fs { min-height: 42px; padding: 0 16px; font-size: 14px; }
@@ -8394,6 +8409,11 @@ label.ghost.up-lb {
 .night .adp-vault-brand, .night .adp-vault-slots, .night .adp-meter-hd { color: rgba(232, 226, 255, .86); }
 .night .adp-vbtn { background: rgba(255, 255, 255, .14); border-color: rgba(255, 255, 255, .24); }
 .night .adp-vaddr { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .18); }
+.night .inv3-f > span { color: #d5c8ff; }
+.night .inv3-f input, .night .inv3-f textarea { background: #1d1834; border-color: #3a3060; color: #f5f3ff; }
+.night .inv3-subd { background: rgba(30, 41, 59, .72); border-color: rgba(147, 197, 253, .28); color: #dbeafe; }
+.night .fb-say-inv, .night .adp-ainv { background: #1d1834; border-color: #3a3060; color: #e9e4ff; }
+.night .fb-say-inv b, .night .adp-ainv b { color: #c4b5fd; }
 
 @media (prefers-reduced-motion: reduce) {
   .adp-live-dot, .adp-ticker-track, .adp-btn-pri::after { animation: none !important; }

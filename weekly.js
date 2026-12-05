@@ -19,7 +19,7 @@
       };
     });
   };
-  var ST = { wait: "⏳ 等烧创世名", say: "👥 等邀请 3 人进二群", bad: "❌ AI 未通过，请补图", review: "🔎 人工复核中", ready: "🕐 机器人待发", sending: "🕐 发放中", paid: "✅ 已到账", forfeit: "已放弃" };
+  var ST = { wait: "⏳ 等烧创世名", say: "👥 待填邀3人名单", bad: "❌ 审核退回，请修改", review: "🔎 人工审核中", ready: "🕐 机器人待发", sending: "🕐 发放中", paid: "✅ 已到账", forfeit: "已放弃" };
   // 📣 站长 2026-11-22：分到超过 100 DAI 的奖，除了烧 1 枚创世名，还要上传宣传截图 / 视频；传上来像样就自动通过、机器人直接发，异常的才由团队在工单后台手动通过（站长当晚定）。
   // 上传和预言家领奖用同一个接口（/api/oracle-proof，不用签名、不用连钱包：凭证只给团队看，奖只发到上榜的钱包，别人乱传领不走）。
   var DEBOX_GROUP = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
@@ -68,41 +68,44 @@
       r.readAsDataURL(file);
     });
   }
-  function upBox(x, i, min) { // 发放记录里「要交邀请 3 人进群凭证、还没通过」的那一行下面的领奖引导块
+  function upBox(x, i, min) { // 发放记录里「要交邀请 3 人进群名单、还没通过」的那一行下面的领奖引导块
     if (!x.say || x.say.ok || (x.st !== "wait" && x.st !== "say" && x.st !== "bad" && x.st !== "review")) return "";
-    var aiBad = x.st === "bad" && x.say.ai && !x.say.ai.ok;
-    var inRev = x.st === "review" || !!x.say.rv;
-    var leftT = Math.max(0, 3 - Number(x.say.tries || 0));
-    var aiBox = aiBad
-      ? '<div class="inv3-ai bad"><b>❌ 上次截图未通过 AI 核验</b>' + esc((x.say.ai && x.say.ai.why) || "未清晰看到 3 位好友加入 Ailgns OTC2群的入群记录，请补齐截图重传") + (leftT > 0 ? "<br>还可让 AI 复审 " + leftT + " 次；3 次未过自动转人工复核。" : "") + "</div>"
+    var rejBad = x.st === "bad";
+    var inRev = !rejBad && (x.st === "review" || !!x.say.rv);
+    var aiBox = rejBad
+      ? '<div class="inv3-ai bad"><b>❌ 上次提交暂未通过审核，请核对修改后重新提交</b>' + esc(x.say.rej || (x.say.ai && x.say.ai.why) || "群里暂未核对满 3 位受邀好友，请核对好友群昵称后重新提交") + "</div>"
       : inRev
-        ? '<div class="inv3-ai rv"><b>🔎 已转工单后台人工复核</b>凭证已收到，团队核对通过后机器人自动发奖（一般当天处理）。如需补充更清晰的 3 人入群截图，也可在下方重新上传。</div>'
+        ? '<div class="inv3-ai rv"><b>🔎 已提交，等待站长人工审核</b>申请已收到，一般当天核对完成，通过后机器人自动发奖。如需修改好友名单或补充截图，可在下方重新提交。' + ((x.say.dbx || x.say.inv) ? '<div class="inv3-subd">👤 本人 DeBox：<b>' + esc(x.say.dbx || "未填") + "</b><br>👥 邀请好友：<b>" + esc(x.say.inv || "未填") + "</b></div>" : "") + "</div>"
         : "";
     var pi = function (k, label, st, sub) { return '<div class="or-prg-i' + (st ? " " + st : "") + '"><b>' + (st === "ok" ? "✓" : k) + "</b><span>" + label + "</span><em>" + sub + "</em></div>"; };
     var burnt = x.st !== "wait", n = 0;
     var bar = '<div class="or-prg">' + (x.burn === false ? "" : pi(++n, "销毁名字", burnt ? "ok" : "now", burnt ? "已完成" : "还没烧")) +
-      pi(++n, "邀3人进二群", inRev ? "wait" : burnt ? "now" : "", inRev ? "人工复核中" : aiBad ? "未通过，请补图" : "待上传截图") +
-      pi(++n, "AI 审核发奖", "", inRev ? "复核通过就发" : burnt || x.burn === false ? "通过即秒发" : "前两步做完") + "</div>";
+      pi(++n, "邀3人进二群", inRev ? "wait" : burnt ? "now" : "", inRev ? "人工审核中" : rejBad ? "已退回，请修改" : "待填好友名单") +
+      pi(++n, "审核通过发奖", "", inRev ? "审核通过就发" : burnt || x.burn === false ? "核对通过就发" : "前两步做完") + "</div>";
     var tail = (A.claimPriHtml ? A.claimPriHtml(("pri" in x) ? x.pri : null) : "") + aiBox +
-      '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖硬条件 · 必做</span><b>必须设置主域名 + 成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b><p>领奖钱包须保持已设置 .ailgns 主名字；保存下方带 DeBox 二群二维码的海报发给好友，邀请满 3 人后截群内入群记录上传，AI 看图核验通过即自动发奖。</p></div>' +
+      '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖硬条件 · 必做</span><b>必须设置主域名 + 成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b><p>领奖钱包须保持已设置 .ailgns 主名字；保存下方带 DeBox 二群二维码的海报发给好友，满 3 人入群后填好你和 3 位好友的群昵称提交人工审核即可发奖。</p></div>' +
       (A.inviteGroupHtml ? A.inviteGroupHtml() : '<a class="wkb-upg" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群 ↗</a>') +
       '<div class="pst-box" data-pst hidden></div><a class="wkb-upg" href="#/posters">🖼 查看全部带 DeBox 二群二维码的宣传海报 ›</a>' +
-      '<div class="inv3-guide"><b>📷 怎么截图一次过 AI 审核？</b><ul>' +
-      '<li>✅ 截图须在 <b>DeBox「Ailgns OTC2群」</b>内，清晰露出 <b>3 位不同好友入群的系统记录</b>。</li>' +
-      '<li>✅ 3 人分多次进群？<b>可逐张添加 1～5 张截图</b>，凑齐后统一提交，AI 自动合并去重计数。</li>' +
-      '<li>❌ 仅传宣传海报原图、私聊聊天框或未满 3 人不会通过。</li></ul></div>' +
-      '<label class="nm-go wkb-upb inv3-up-add up-lb"><input type="file" class="wkb-upf up-ov" data-i="' + i + '" accept="image/*"><span class="wkb-add-txt" data-i="' + i + '">📷 添加 3 人入群截图（已选 0 / 5）</span></label>' +
-      '<div class="up-alt"><label class="up-alt-btn"><input type="file" class="wkb-upf up-ov" data-i="' + i + '"><span>🎬 传视频 / 点不动用备用相册通道</span></label></div>' +
+      '<div class="inv3-guide"><b>📋 怎么快速通过人工审核？（全程 10 秒）</b><ul>' +
+      '<li>✅ 邀请 3 位好友加入 <b>DeBox「Ailgns OTC2群」</b>（提醒好友进群前改名「志愿者+名字」），<b>不用找群内入群截图</b>。</li>' +
+      '<li>✅ 填好下方你的 DeBox 昵称和 3 位好友的群昵称直接提交，站长在群里核对通过后机器人自动发奖。</li>' +
+      '<li>📎 聊天/邀请截图为<b>选传（0～5 张）</b>，不传图也可以直接提交。</li></ul></div>' +
+      '<div class="inv3-form">' +
+        '<label class="inv3-f"><span>我的 DeBox 昵称 <em>*</em></span><input type="text" class="wkb-dbx" data-i="' + i + '" maxlength="64" autocomplete="off" placeholder="例：志愿者+小张" value="' + esc(x.say.dbx || "") + '"></label>' +
+        '<label class="inv3-f"><span>邀请的 3 位好友群昵称 <em>*</em></span><textarea class="wkb-inv" data-i="' + i + '" rows="2" maxlength="200" placeholder="用逗号或顿号隔开，例：志愿者+张三、志愿者+李四、志愿者+王五">' + esc(x.say.inv || "") + '</textarea></label>' +
+      '</div>' +
+      '<label class="nm-go wkb-upb inv3-up-add up-lb"><input type="file" class="wkb-upf up-ov" data-i="' + i + '" accept="image/*"><span class="wkb-add-txt" data-i="' + i + '">📎 选传：添加邀请/聊天截图（可不传 · 0 / 5）</span></label>' +
+      '<div class="up-alt"><label class="up-alt-btn"><input type="file" class="wkb-upf up-ov" data-i="' + i + '"><span>🎬 选传视频 / 点不动用备用相册通道</span></label></div>' +
       '<div class="inv3-ths" data-i="' + i + '"></div>' +
-      '<button type="button" class="inv3-go wkb-upgo" data-i="' + i + '" disabled>🤖 提交截图并 AI 审核</button>' +
+      '<button type="button" class="inv3-go wkb-upgo" data-i="' + i + '">📨 提交人工审核</button>' +
       '<p class="wkb-ups" data-i="' + i + '"></p><div class="or-say-nf" data-i="' + i + '" hidden></div></li>';
     if (x.burn === false) return '<li class="wkb-upl"><p>这笔不用销毁创世名，领奖一共两步。这一行是你的话，照着做：</p>' + bar +
-      '<ol class="wkb-stp"><li class="' + (inRev ? "done" : "now") + '">第一步：成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」，截取群内 3 人入群记录并上传' + (inRev ? " 🔎 已转人工复核" : " 👉 现在做这一步") + "</li>" +
-      "<li>第二步：AI 核验通过后机器人自动发 AiLGNS（存疑或 3 次未过自动转人工复核）</li></ol>" + tail;
+      '<ol class="wkb-stp"><li class="' + (inRev ? "done" : "now") + '">第一步：成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」，填好你和 3 位好友的群昵称提交（截图选传）' + (inRev ? " 🔎 人工审核中" : " 👉 现在做这一步") + "</li>" +
+      "<li>第二步：站长人工核对通过后机器人自动发 AiLGNS</li></ol>" + tail;
     return '<li class="wkb-upl"><p>这笔超过 ' + min + " DAI，领奖一共三步，必须邀请满 3 人进二群且烧完名字才发奖。这一行是你的话，照着做：</p>" + bar +
       '<ol class="wkb-stp"><li class="' + (x.st === "wait" ? "now" : "done") + '">第一步：销毁 1 枚创世名' + (x.st === "wait" ? " 👉 现在做这一步" : " ✅ 已完成") + "</li>" +
-      '<li class="' + (inRev ? "done" : x.st === "wait" ? "" : "now") + '">第二步：成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」，截取群内 3 人入群记录并上传' + (inRev ? " 🔎 已转人工复核" : x.st === "wait" ? "" : " 👉 现在做这一步") + "</li>" +
-      "<li>第三步：AI 核验通过后机器人自动发 AiLGNS（存疑或 3 次未过自动转人工复核）</li></ol>" +
+      '<li class="' + (inRev ? "done" : x.st === "wait" ? "" : "now") + '">第二步：成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」，填好你和 3 位好友的群昵称提交（截图选传）' + (inRev ? " 🔎 人工审核中" : x.st === "wait" ? "" : " 👉 现在做这一步") + "</li>" +
+      "<li>第三步：站长人工核对通过后机器人自动发 AiLGNS</li></ol>" +
       (x.st === "wait" ? '<a class="nm-go wkb-upb" href="#/genesis">🔥 去销毁名字</a>' : "") + tail;
   }
   // 📭 选了图却没交回网页（站长 2026-11-30，和 oracle.js 同一个办法）：点了上传 → 回到这一页 → 2.5 秒还没收到文件，就明说没交上去，给两条能走通的路
@@ -143,11 +146,11 @@
       var box = root.querySelector('.inv3-ths[data-i="' + idx + '"]');
       var addTxt = root.querySelector('.wkb-add-txt[data-i="' + idx + '"]');
       var goBtn = root.querySelector('.wkb-upgo[data-i="' + idx + '"]');
-      if (addTxt) addTxt.textContent = q.length >= 5 ? "📷 已满 5 张截图（可点缩略图 × 移除）" : "📷 添加 3 人入群截图（已选 " + q.length + " / 5）";
-      if (goBtn) { goBtn.disabled = !q.length || !!busyMap[idx]; goBtn.textContent = q.length ? "🤖 提交 " + q.length + " 张截图并 AI 审核" : "🤖 提交截图并 AI 审核"; }
+      if (addTxt) addTxt.textContent = q.length >= 5 ? "📎 已满 5 张选传截图（可点缩略图 × 移除）" : "📎 选传：添加邀请/聊天截图（可不传 · " + q.length + " / 5）";
+      if (goBtn) { goBtn.disabled = !!busyMap[idx]; goBtn.textContent = q.length ? "📨 提交人工审核（附 " + q.length + " 张截图）" : "📨 提交人工审核"; }
       if (!box) return;
       box.innerHTML = q.map(function (src, k) {
-        return '<div class="inv3-th"><img src="' + src + '" alt="入群截图 ' + (k + 1) + '"><button type="button" data-qrm="' + k + '" aria-label="移除截图">✕</button></div>';
+        return '<div class="inv3-th"><img src="' + src + '" alt="补充截图 ' + (k + 1) + '"><button type="button" data-qrm="' + k + '" aria-label="移除截图">✕</button></div>';
       }).join("");
       Array.prototype.forEach.call(box.querySelectorAll("[data-qrm]"), function (b) {
         b.onclick = function () { if (busyMap[idx]) return; q.splice(Number(b.getAttribute("data-qrm")), 1); paintQueue(idx); };
@@ -174,7 +177,7 @@
         if (busyMap[idx]) { e.preventDefault(); return; }
         if ((queues[idx] || []).length >= 5 && fi.getAttribute("accept")) { e.preventDefault(); say("最多添加 5 张截图，可先点缩略图 × 移除再选", true); return; }
         nfHide();
-        say("选好后回到这一页会显示缩略图；3 人分多次进群可逐张添加，凑齐后点下方紫色按钮提交 AI 审核。", 0);
+        say("选好后回到这一页会显示缩略图；截图为选传，填好上方昵称后点紫色按钮直接提交人工审核。", 0);
         upPend = { t: Date.now(), fi: fi, show: nfShow };
       };
       fi.onchange = function () {
@@ -191,13 +194,15 @@
         if (!imgs.length && !vid) { clearInp(); return say(files.length ? "选的不是图片或视频，请再选一次" : "没选到图片或视频，请再选一次；还不行请" + HELP2, true); }
         if (vid && !imgs.length) {
           if (vid.size > 20 * 1024 * 1024) { clearInp(); return say("这段视频有 " + Math.round(vid.size / 1048576) + "MB，太大了（最多 20MB）。请录短一点（20 秒以内），或者改传截图", true); }
+          var dbxInV = root.querySelector('.wkb-dbx[data-i="' + idx + '"]'), invInV = root.querySelector('.wkb-inv[data-i="' + idx + '"]');
+          var vqs = "&dbx=" + encodeURIComponent(((dbxInV && dbxInV.value) || "").trim()) + "&inv=" + encodeURIComponent(((invInV && invInV.value) || "").trim());
           busyMap[idx] = true; paintQueue(idx);
-          say("正在上传视频（" + Math.max(1, Math.round(vid.size / 1048576)) + "MB），视频将转人工复核，请别关页面…");
-          within(fetch("/api/oracle-proof?video=1&id=" + encodeURIComponent(x.id) + "&a=" + x.a, { method: "POST", headers: { "content-type": vidMime(vid) }, body: vid }).then(jsonOf), 240000, "视频传了 4 分钟还没传完，网络太慢。请改传截图")
+          say("正在上传视频（" + Math.max(1, Math.round(vid.size / 1048576)) + "MB），请别关页面…");
+          within(fetch("/api/oracle-proof?video=1&id=" + encodeURIComponent(x.id) + "&a=" + x.a + vqs, { method: "POST", headers: { "content-type": vidMime(vid) }, body: vid }).then(jsonOf), 240000, "视频传了 4 分钟还没传完，网络太慢。请改传截图或直接文字提交")
             .then(function (j) {
               busyMap[idx] = false; clearInp(); paintQueue(idx);
               if (j.error) throw new Error(j.error);
-              say("✅ 视频已上传，已转工单后台人工复核（一般当天处理）");
+              say("✅ 视频已上传，等待站长人工审核（一般当天处理）");
               if (reload) setTimeout(reload, 1500);
             }).catch(function (e) {
               busyMap[idx] = false; clearInp(); paintQueue(idx);
@@ -220,7 +225,7 @@
             }
             queues[idx] = (queues[idx] || []).concat(us).slice(0, 5);
             paintQueue(idx);
-            say("已加入队列（共 " + queues[idx].length + " 张）。凑齐 3 人入群截图后，点下方紫色按钮提交 AI 审核！", 0);
+            say("已附加 " + queues[idx].length + " 张截图。填好上方昵称后，点下方紫色按钮提交人工审核！", 0);
           }).catch(function (e) {
             busyMap[idx] = false; clearInp(); paintQueue(idx);
             say((e && e.message) || "处理图片失败，请换一张重试", true);
@@ -231,20 +236,21 @@
       var idx = btn.getAttribute("data-i"), x = pays[Number(idx)];
       btn.onclick = function () {
         var q = (queues[idx] || []).slice();
+        var dbxIn = root.querySelector('.wkb-dbx[data-i="' + idx + '"]'), invIn = root.querySelector('.wkb-inv[data-i="' + idx + '"]');
+        var dbx = ((dbxIn && dbxIn.value) || "").trim(), inv = ((invIn && invIn.value) || "").trim();
         var say = function (t, bad) { var el = root.querySelector('.wkb-ups[data-i="' + idx + '"]'); if (el) { el.textContent = t; el.className = "wkb-ups" + (bad ? " bad" : bad === 0 ? " tip" : ""); } };
-        if (busyMap[idx] || !q.length || !x) return;
+        if (busyMap[idx] || !x) return;
+        if (dbx.length < 2) { if (dbxIn) dbxIn.focus(); return say("请填写你本人的 DeBox 昵称（至少 2 个字）", true); }
+        if (inv.length < 4) { if (invIn) invIn.focus(); return say("请填写邀请进群的 3 位好友 DeBox 群昵称（用逗号或顿号隔开）", true); }
         busyMap[idx] = true; paintQueue(idx);
-        say("🤖 正在上传 " + q.length + " 张截图，AI 正在核验是否邀请满 3 人进二群（约 5～20 秒），请别关页面…", 0);
-        within(fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", a: x.a, id: x.id, imgs: q }) }).then(jsonOf), 90000, "审核超时（网络较慢），请稍后刷新页面查看结果")
+        say("📨 正在提交领奖申请（人工审核），请稍候…", 0);
+        within(fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", a: x.a, id: x.id, dbx: dbx, inv: inv, imgs: q }) }).then(jsonOf), 60000, "提交超时（网络较慢），请稍后刷新页面查看结果")
           .then(function (j) {
             busyMap[idx] = false;
             if (j.error) throw new Error(j.error);
             queues[idx] = []; paintQueue(idx);
-            if (j.st === "ready") say("✅ AI 审核通过！" + ((j.ai && j.ai.why) || "") + " 机器人几分钟内自动发奖！");
-            else if (j.st === "wait") say("✅ AI 审核通过！" + ((j.ai && j.ai.why) || "") + " 销毁 1 枚创世名以后机器人自动发奖！");
-            else if (j.st === "review" || j.rv) say("🔎 " + ((j.ai && j.ai.why) || "已自动转工单后台人工复核（一般当天处理）"));
-            else say("❌ AI 未通过：" + ((j.ai && j.ai.why) || "未清晰看到 3 人进二群记录，请补齐截图重传"), true);
-            if (reload) setTimeout(reload, 1500);
+            say("✅ 提交成功！等待站长人工核对（一般当天处理），审核通过后机器人自动发奖！");
+            if (reload) setTimeout(reload, 1200);
           }).catch(function (e) {
             busyMap[idx] = false; paintQueue(idx);
             say("提交失败：" + ((e && e.message) || "网络不好，请再试一次"), true);
@@ -263,7 +269,7 @@
     var tag = !pay ? "" : st === "paid" ? '<span class="wkb-lt ok">✅ 已发</span>'
       : due ? '<span class="wkb-lt due">⏰ 还没领' + (pay.due > Date.now() ? " · 还剩 " + left(pay.due) : "") + "</span>"
       : st === "forfeit" ? '<span class="wkb-lt off">已放弃</span>'
-      : '<span class="wkb-lt">' + (st === "review" ? "🔎 复核中" : "🕐 发放中") + "</span>";
+      : '<span class="wkb-lt">' + (st === "review" ? "🔎 审核中" : "🕐 发放中") + "</span>";
     return "<li" + (due ? ' class="wkb-due"' : "") + '><i class="wkb-no' + (i < 3 ? " top" : "") + '">' + (i + 1) + '</i><div class="wkb-who"><b data-a="' + esc(x.a) + '">' + esc(x.name) + "</b><small>付手续费 " + dai(x.fee) + " DAI · 占 " + pct(x.share) + "</small>" + tag + "</div>" +
       '<em class="num">' + (x.amt > 0 ? "≈ " + dai(x.amt) : "—") + "<small>DAI</small></em></li>";
   }
@@ -292,11 +298,11 @@
       "<li><b>排什么</b><span>每周一到周日（北京时间），你在本站 OTC <b>吃单付的手续费</b>加起来，从高到低排。挂单被别人吃不付手续费，不算。</span></li>" +
       "<li><b>谁能分</b><span>前 " + d.rules.top + " 名。钱包要先设好 .ailgns 主名字才上榜，没设的跳过、名额顺延。</span></li>" +
       "<li><b>分多少</b><span>周一结算那一刻，奖金钱包里<b>有多少就分多少</b>，按前 " + d.rules.top + " 名各自手续费的占比分。钱是团队手动转进去的，<b>不承诺金额，也可能是 0</b>。</span></li>" +
-      "<li><b>怎么领（必设主域名 + 必邀 3 人进二群）</b><span>结算后 " + d.rules.burnDays + " 天内，中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>并<b>成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存本页带二群二维码的新海报发给好友引流，提醒好友进群前改名「志愿者+名字」），再把群内 3 人入群记录截图（1～5 张）传到本页「发放记录」里自己那一行。AI 看图核验通过后机器人自动发到你的钱包（存疑或 3 次未过自动转人工复核）。</span></li>" +
+      "<li><b>怎么领（必设主域名 + 必邀 3 人进二群）</b><span>结算后 " + d.rules.burnDays + " 天内，中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>并<b>成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存本页带二群二维码的海报发给好友引流，提醒好友进群前改名「志愿者+名字」），再在本页「发放记录」里自己那一行填写你和 3 位好友的 DeBox 群昵称提交人工审核（截图选传）。站长核对通过后机器人自动发到你的钱包。</span></li>" +
       "<li><b>超过 " + (d.rules.burnMin || 50) + " DAI</b><span>分到超过 " + (d.rules.burnMin || 50) + " DAI 的，还要在结算后 " + d.rules.burnDays + " 天内先到「🔥 创世域名销毁」页销毁 1 枚创世名。" + (d.rules.burnMin || 50) + " DAI 及以下的不用销毁。</span></li>" +
       "<li><b>到账记得晒</b><span>奖金到账后，记得把到账截图发到 DeBox「Ailgns OTC2群」里晒一晒，让更多人看到周榜是真发奖。自愿的，不发也不影响领奖。</span></li>" +
       "<li><b>发什么</b><span>发 <b>AiLGNS</b>：机器人用你分到的这笔 DAI，在本站 OTC 按当时最便宜的卖价买成 AiLGNS 转给你，买到多少发多少。分到不足 1 DAI 的买不了币，不发，留到下周。</span></li>" +
-      "<li><b>没领的</b><span>" + d.rules.burnDays + " 天内没做算放弃：超过 " + (d.rules.burnMin || 50) + " DAI 的看有没有销毁创世名，" + (d.rules.burnMin || 50) + " DAI 及以下的看有没有完成邀请 3 人进二群并通过核验。这笔钱留在奖金钱包里，滚到下一周。</span></li>" +
+      "<li><b>没领的</b><span>" + d.rules.burnDays + " 天内没做算放弃：超过 " + (d.rules.burnMin || 50) + " DAI 的看有没有销毁创世名，" + (d.rules.burnMin || 50) + " DAI 及以下的看有没有完成邀请 3 人进二群并提交人工审核。这笔钱留在奖金钱包里，滚到下一周。</span></li>" +
       '</ul><a class="wkb-cta wkb-cta2" href="#/genesis">🔥 超过 50 DAI 的去销毁创世名 ›</a><p class="muted wkb-tip">📐 试运行期间规则可能调整，以本页为准。</p></section>';
     if (d.last && d.last.top && d.last.top.length) {
       var lp = {}, lowe = 0;

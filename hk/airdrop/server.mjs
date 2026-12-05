@@ -171,7 +171,7 @@ export function createAirdropServer(opts = {}) {
 
   const defaultConfig = {
     enabled: true,
-    autoApprove: true,
+    autoApprove: false,
     requireDomain: true,
     hourlyAutoCap: 30,
     rewardLgns: 5,
@@ -594,6 +594,7 @@ export function createAirdropServer(opts = {}) {
               status: hit.status,
               rewardLgns: hit.rewardLgns,
               deboxId: hit.deboxId,
+              invitees: hit.invitees || "",
               domain: hit.domain || "",
               postUrl: hit.postUrl,
               createdAt: hit.createdAt,
@@ -660,7 +661,7 @@ export function createAirdropServer(opts = {}) {
         });
       }
 
-      // 2. 客户自助提交空投申请（持域名+绑定主域名 + DeBox 唯一 EVM + AI 自动秒审秒发）
+      // 2. 客户自助提交空投申请（持域名+绑定主域名 + 3 位受邀好友昵称 + 个人主页截图，默认人工审核秒发）
       if (req.method === "POST" && p === "/submit") {
         if (!db.config.enabled) return sendJson(res, 400, { error: "活动暂时关闭，请稍后再来。" });
         if (todayPaidCount() >= db.config.dailyCap) {
@@ -675,6 +676,7 @@ export function createAirdropServer(opts = {}) {
         const b = await readBody(req);
         const wallet = String(b.wallet || "").trim().toLowerCase();
         const deboxId = String(b.deboxId || "").trim().slice(0, 64);
+        const invitees = String(b.invitees || "").trim().slice(0, 200);
         const deboxDays = Number(b.deboxDays || 0);
         const postUrl = String(b.postUrl || "").trim().slice(0, 500);
         const views = Number(b.views || 0);
@@ -685,6 +687,7 @@ export function createAirdropServer(opts = {}) {
 
         if (!isAddr(wallet)) return sendJson(res, 400, { error: "请先连接你的 Anubis 收币钱包（支持 OKX / TP / 小狐狸等，非 DeBox 钱包）。" });
         if (!deboxId || deboxId.length < 2) return sendJson(res, 400, { error: "请填写你的 DeBox 昵称或用户 ID。" });
+        if (!invitees || invitees.length < 4) return sendJson(res, 400, { error: "请填写你邀请进 DeBox 二群的 3 位好友群昵称（用逗号或顿号隔开）。" });
         if (db.config.minAgeDays > 0 && (!Number.isFinite(deboxDays) || deboxDays < db.config.minAgeDays)) {
           return sendJson(res, 400, { error: `DeBox 账号需注册满 ${db.config.minAgeDays} 天以上才符合资格（新注册小号不予发放）。` });
         }
@@ -729,7 +732,7 @@ export function createAirdropServer(opts = {}) {
           }
         }
 
-        if (!images.length) return sendJson(res, 400, { error: "请上传截图（须包含 DeBox 个人主页 EVM 标识与加入时间 + 邀请 3 人进 Ailgns OTC2群入群记录截图，1~4 张）。" });
+        if (!images.length) return sendJson(res, 400, { error: "请上传 1 张 DeBox 个人主页截图（需露出 EVM 标识与加入时间，群内/邀请截图选传，共 1~4 张）。" });
         const parsedImgs = [];
         for (const img of images) {
           const parsed = parseDataUrl(img);
@@ -754,7 +757,7 @@ export function createAirdropServer(opts = {}) {
         }
         for (const img of parsedImgs) {
           if (active.some(c => Array.isArray(c.imgHashes) && c.imgHashes.includes(img.sha))) {
-            return sendJson(res, 400, { error: "检测到重复上传的截图，请上传你本人邀请 3 位好友进 DeBox 二群的新截图。" });
+            return sendJson(res, 400, { error: "检测到重复上传的截图，请上传你本人的 DeBox 个人主页新截图。" });
           }
           if (db.claims.some(c => c.wallet === wallet && c.status === "rejected" && Array.isArray(c.imgHashes) && c.imgHashes.includes(img.sha))) {
             return sendJson(res, 400, { error: "你上传了与上次退回完全相同的截图，请按要求重新截完整新图后再提交。" });
@@ -780,6 +783,7 @@ export function createAirdropServer(opts = {}) {
           domainNorm: boundDomainNorm,
           deboxId,
           deboxNorm: nd,
+          invitees,
           deboxEvm: "",
           deboxHandle: "",
           profileName: "",

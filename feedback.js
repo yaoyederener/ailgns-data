@@ -1042,27 +1042,51 @@
       // 🎁 创世分红（站长 2026-12-01）：AI 没审过、转人工的截图也在这里看、点「通过」；AI 已通过还没发的也列出来，看到不对可以撤回
       Promise.all([post({ action: "says" }), postTo("/api/weekly", { action: "says" }).catch(function () { return null; }), postTo("/api/bonus", { action: "says" }).catch(function () { return null; })]).then(function (rs) {
         var j = rs[0], L = ((j && j.list) || []).concat((rs[1] && rs[1].list) || [], (rs[2] && rs[2].list) || []);
-        // 那一大块挪到工单下面以后，上面只留一行提醒：有几笔、几笔已经上传在等你点通过；点一下滚过去
+        // 那一大块挪到工单下面以后，上面只留一行提醒：有几笔、几笔已提交在等你审核；点一下滚过去
         var tp = document.getElementById("fb-says-tip");
         if (tp) {
-          var wait = L.filter(function (x) { return x.has && !x.ok; }).length;
-          tp.innerHTML = L.length ? '<button type="button" class="ghost fb-says-go">🏆 中奖待认证 ' + L.length + " 笔" + (wait ? "，其中 <b>" + wait + " 笔已上传、等你通过</b>" : "") + " · 在工单下面 ↓</button>" : "";
+          var wait = L.filter(function (x) { return x.has && !x.ok && x.st !== "bad"; }).length;
+          tp.innerHTML = L.length ? '<button type="button" class="ghost fb-says-go">🏆 中奖待审核 ' + L.length + " 笔" + (wait ? "，其中 <b>" + wait + " 笔已提交、等你人工审核</b>" : "") + " · 在工单下面 ↓</button>" : "";
           var gb = tp.querySelector(".fb-says-go"); if (gb) gb.onclick = function () { try { window.scrollTo(0, Math.max(0, sb.getBoundingClientRect().top + window.pageYOffset - 70)); } catch (e) { sb.scrollIntoView(); } }; // 直接跳过去：平滑滚动在有的环境里不动
         }
         if (!L.length) { sb.innerHTML = ""; return; }
-        sb.innerHTML = '<div class="fb-say"><b>🏆 中奖待认证 · 预言家 / 周榜 / 创世分红（' + L.length + ' 笔）</b><small>硬条件：中奖钱包必须已设置主域名 + 邀请满 3 人进 DeBox「Ailgns OTC2群」并上传群内入群截图 → AI 自动核验通过直接发奖，存疑或 3 次不过自动转这里人工复核（核对确有 3 人入群再点「通过」；AI 自动通过的抽查有误可点「撤回通过」；未设主域名的钱包系统会自动暂停发奖）。</small>' + L.map(function (x, i) {
-          var burnOk = x.bn >= x.need, aiTail = x.why ? "（AI" + (x.aiN ? " 识别 " + x.aiN + " 人" : "") + "：" + esc(x.why) + "）" : "";
-          var stT = x.src === "bonus" ? (x.ok ? "✅ 已通过" + aiTail + "，机器人马上发" : x.st === "ai" ? "🤖 AI 审核中，可直接人工看" : "🔎 AI 未通过/转人工" + aiTail)
-            : x.ok ? (burnOk ? "✅ 已通过" + aiTail + "，机器人马上发" : "✅ 已通过" + aiTail + "，等他烧够名字（" + x.bn + "/" + x.need + "）")
-            : x.st === "bad" ? "❌ AI 未通过（第 " + (x.tries || 1) + "/3 次）" + aiTail
-            : x.has ? (burnOk ? "🔎 等你人工复核" + aiTail : "🔎 凭证已交待复核" + aiTail + "，名字还没烧够（" + x.bn + "/" + x.need + "）")
-            : burnOk ? "👥 名字烧够了，等他邀请 3 人进二群上传截图" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和邀请 3 人进二群";
+        sb.innerHTML = '<div class="fb-say"><b>🏆 中奖待审核 · 预言家 / 周榜 / 创世分红（' + L.length + ' 笔）</b><small>全部改为人工审核：复制客户提交的 3 位好友群昵称去 DeBox「Ailgns OTC2群」核对，确认确有 3 人入群点「✅ 通过，发奖」（机器人自动买 AiLGNS 发奖）；核对不到点「❌ 退回重填」通知客户修改（未设主域名的钱包系统会自动暂停发奖）。</small>' + L.map(function (x, i) {
+          var burnOk = x.bn >= x.need, rejTail = (x.rej || x.why) ? "（原因：" + esc(x.rej || x.why) + "）" : "";
+          var stT = x.src === "bonus" ? (x.ok ? "✅ 已通过，机器人马上发" : x.st === "bad" ? "❌ 已退回待客户修改" + rejTail : "🔎 已提交，等你人工审核")
+            : x.ok ? (burnOk ? "✅ 已通过，机器人马上发" : "✅ 已通过，等他烧够名字（" + x.bn + "/" + x.need + "）")
+            : x.st === "bad" ? "❌ 已退回待客户修改" + rejTail
+            : x.has ? (burnOk ? "🔎 已提交，等你人工审核" : "🔎 已提交待审核，名字还没烧够（" + x.bn + "/" + x.need + "）")
+            : burnOk ? "👥 名字烧够了，等他填 3 位好友昵称提交" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和邀请 3 人进二群";
+          var invCard = (x.dbx || x.inv)
+            ? '<div class="fb-say-inv"><div><b>👤 本人 DeBox：</b><span>' + esc(x.dbx || "未填") + '</span></div><div><b>👥 邀请 3 位好友：</b><span>' + esc(x.inv || "未填") + '</span></div><div><button type="button" class="ghost fb-say-cp" data-cp="' + i + '">📋 复制好友名单去群里搜</button></div></div>'
+            : "";
           return '<div class="fb-say-r"><span><b>' + esc(x.name) + "</b> · " + esc(x.day) + " · " + (KN[x.kind] || esc(x.kind)) + " · <b>" + Number(x.amt).toLocaleString("en-US") + " DAI</b></span><span>" + stT + "</span>" +
+            invCard +
             (x.shots || x.video ? '<span class="fb-say-pv">' + (x.shots ? Array.apply(null, Array(x.shots)).map(function (_, n) { return '<button type="button" class="ghost" data-pv="' + i + '" data-n="' + n + '">🖼 看截图 ' + (n + 1) + "</button>"; }).join("") : "") + (x.video ? '<button type="button" class="ghost" data-pv="' + i + '" data-v="1">▶ 看视频</button>' : "") + "</span>" : "") +
             (x.say ? '<a href="' + esc(x.say) + '" target="_blank" rel="noopener">👉 打开他的 DeBox 宣告帖 ↗</a>' : "") +
             (!burnOk && x.src !== "week" ? '<button type="button" class="ghost" data-fix="' + i + '">🩹 他用别的钱包烧的？补认销毁</button>' : "") +
-            (x.ok ? '<button type="button" class="ghost" data-i="' + i + '" data-ok="0">撤回通过</button>' : x.has ? '<button type="button" class="nm-go" data-i="' + i + '" data-ok="1">✅ 通过，发奖</button>' : burnOk ? '<small>他还没在网站上传 3 人入群截图。如果你已在二群亲眼核实他邀请满 3 人，也可以直接通过：</small><button type="button" class="ghost" data-i="' + i + '" data-ok="1">🖐 已核实邀请满 3 人，手动通过</button>' : "") + "</div>";
+            (x.ok ? '<div class="fb-say-acts"><button type="button" class="ghost" data-i="' + i + '" data-ok="0">撤回通过</button></div>'
+              : x.has ? '<div class="fb-say-acts"><button type="button" class="nm-go" data-i="' + i + '" data-ok="1">✅ 通过，发奖</button><button type="button" class="ghost vdg-del" data-rej="' + i + '">❌ 退回重填</button></div>'
+              : burnOk ? '<small>他还没在网站提交名单。如果你已在二群亲眼核实他邀请满 3 人，也可以直接通过：</small><div class="fb-say-acts"><button type="button" class="ghost" data-i="' + i + '" data-ok="1">🖐 已核实邀请满 3 人，手动通过</button></div>' : "") + "</div>";
         }).join("") + "</div>";
+        sb.querySelectorAll("button[data-cp]").forEach(function (bt) {
+          bt.onclick = function () {
+            var x = L[Number(bt.getAttribute("data-cp"))], txt = x.inv || x.dbx || "", old = bt.textContent;
+            if (!txt) return;
+            var done = function () { bt.textContent = "✅ 已复制名单"; setTimeout(function () { bt.textContent = old; }, 2000); };
+            var fb = function () { try { var ta = document.createElement("textarea"); ta.value = txt; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-999px;opacity:0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); done(); } catch (e) {} };
+            try { navigator.clipboard.writeText(txt).then(done, fb); } catch (e) { fb(); }
+          };
+        });
+        sb.querySelectorAll("button[data-rej]").forEach(function (bt) {
+          bt.onclick = function () {
+            var x = L[Number(bt.getAttribute("data-rej"))];
+            var why = (prompt("填写退回原因（会站内信通知客户修改重交）：\n" + x.name + " · " + x.amt + " DAI", "群里暂未核对满 3 位受邀好友，请核对好友群昵称后重新提交") || "").trim();
+            if (!why) return;
+            bt.disabled = true;
+            (x.src === "week" ? postTo("/api/weekly", { action: "reject", id: x.id, why: why }) : x.src === "bonus" ? postTo("/api/bonus", { action: "reject", id: x.id, why: why }) : post({ action: "reject", id: x.id, why: why })).then(function (r) { if (r && r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
+          };
+        });
         // 🖼 / ▶ 看凭证：口令走请求正文，拿回来的图 / 视频放进一个盖在页面上的浮层里（后台每 20 秒刷新，浮层不受影响）
         sb.querySelectorAll("button[data-pv]").forEach(function (bt) {
           bt.onclick = function () {
@@ -1100,7 +1124,7 @@
         sb.querySelectorAll("button[data-i]").forEach(function (bt) {
           bt.onclick = function () {
             var x = L[Number(bt.getAttribute("data-i"))], ok = bt.getAttribute("data-ok") === "1";
-            if (ok && !confirm((x.has ? "确认已核实截图邀请满 3 人进 DeBox 二群并通过？" : "他还没在网站上传 3 人入群截图。\n确认你已在二群亲眼核实他邀请满 3 人进群？") + "\n" + x.name + " · " + x.amt + " DAI\n通过后机器人会自动把奖金发给他，发出去收不回。")) return;
+            if (ok && !confirm((x.has ? "确认已在 DeBox 二群核对满 3 位受邀好友并通过？" : "他还没在网站提交名单。\n确认你已在二群亲眼核实他邀请满 3 人进群？") + "\n" + x.name + " · " + x.amt + " DAI" + (x.inv ? "\n受邀好友：" + x.inv : "") + "\n通过后机器人会自动把奖金发给他，发出去收不回。")) return;
             bt.disabled = true;
             (x.src === "week" ? postTo("/api/weekly", { action: "approve", id: x.id, ok: ok }) : x.src === "bonus" ? postTo("/api/bonus", { action: "approve", id: x.id, ok: ok }) : post({ action: "approve", id: x.id, ok: ok })).then(function (r) { if (r.error) alert(r.error); says(); }, function () { bt.disabled = false; });
           };

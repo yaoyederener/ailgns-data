@@ -1156,9 +1156,9 @@
     return got.then(function (l) {
       if (!l.length) return l;
       Array.prototype.forEach.call(boxes, function (b) {
-        b.innerHTML = '<p class="pst-h">📣 带 DeBox 二群二维码的引流海报（存图发好友 / 朋友圈邀请 3 人进群）👇</p><div class="pst-row">' + l.map(function (x, i) {
+        b.innerHTML = '<p class="pst-h">📣 带 DeBox 二群二维码的引流海报（点开全屏截屏发好友，邀请 3 人进群）👇</p><div class="pst-row">' + l.map(function (x, i) {
           return '<button type="button" class="pst-it" data-pi="' + i + '"><img loading="lazy" src="/api/posters?img=' + encodeURIComponent(x.id) + '&v=g2" alt="' + esc(x.title || "宣传海报") + '"><span>' + esc(x.title || "海报 " + (i + 1)) + "</span></button>";
-        }).join("") + '</div><p class="pst-tip">点海报存到相册 → 发给好友或发朋友圈，邀请 3 位好友扫码进「Ailgns OTC2群」→ 把群内 3 人入群记录截图回到这里上传</p>';
+        }).join("") + '</div><p class="pst-tip">点开海报 → 手机直接「📸 全屏截屏保存」（不用下载，也可长按存图）→ 发给好友或发朋友圈，邀请 3 位好友扫码进「Ailgns OTC2群」→ 回到领奖页填好本人和 3 位好友群昵称提交人工审核</p>';
         b.hidden = false;
         Array.prototype.forEach.call((b.parentNode || b).querySelectorAll(".pst-only"), function (s) { s.hidden = false; });
         Array.prototype.forEach.call(b.querySelectorAll("[data-pi]"), function (it) { it.onclick = function () { posterView(l[Number(it.getAttribute("data-pi"))]); }; });
@@ -1166,48 +1166,49 @@
       return l;
     }).catch(function () { return []; }); // 读不到海报：不显示这一块，领奖步骤照旧
   }
-  // 📱 是不是手机 / 平板：安卓 App 内置浏览器（DeBox、钱包）不接网页下载，存图要给别的办法。新 iPad 的浏览器自称 Macintosh，靠触摸点数认
-  function isPhone() { var ua = navigator.userAgent || ""; return /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1); }
-  // 🔍 全屏看一张图：铺满屏幕，客户直接截屏；点一下回来（提示 2.5 秒后淡出，截出来是干净的图）。host 不给就挂在 body 上（样式里层级 9990，盖过消息气泡）；空投页的大图灯箱层级更高（9999），要把灯箱当 host 传进来；换页自动收起
-  //   领奖海报弹窗、空投页的「保存选中海报 / 保存高清原图」都用这一份
+  // 📱 是不是手机 / 平板：安卓 App 内置浏览器（DeBox、钱包）不接网页下载，手机端一律优先引导全屏截屏保存。新 iPad 自称 Macintosh，靠触摸点数认；部分钱包桌面模式靠屏宽+触控认
+  function isPhone() { var ua = navigator.userAgent || ""; return /Android|iPhone|iPad|iPod|Mobile|HarmonyOS/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (window.innerWidth <= 820 && ("ontouchstart" in window || navigator.maxTouchPoints > 0)); }
+  // 🔍 全屏看一张图：铺满屏幕，客户直接截屏；点一下回来（提示 2.2 秒后淡出，截出来是干净的图）。host 不给就挂在 body 上（样式里层级 9990，盖过消息气泡）；空投页的大图灯箱层级更高（9999），要把灯箱当 host 传进来；换页自动收起
+  //   领奖海报弹窗、空投页的「📸 全屏截屏存海报」都用这一份
   function posterFull(src, alt, host) {
     var f = document.createElement("div"); f.className = "pst-fs";
-    f.innerHTML = '<img src="' + esc(src) + '" alt="' + esc(alt || "宣传海报") + '"><p>现在截屏保存 · 点一下返回</p>';
+    f.innerHTML = '<img src="' + esc(src) + '" alt="' + esc(alt || "宣传海报") + '"><p>📸 现在直接用手机截屏保存（2 秒后隐藏提示 · 点一下返回）</p>';
     var off = function () { f.remove(); window.removeEventListener("hashchange", off); };
     f.onclick = off;
     window.addEventListener("hashchange", off);
     (host || document.body).appendChild(f);
-    setTimeout(function () { var p = f.querySelector("p"); if (p) p.classList.add("pst-fsgo"); }, 2500);
+    setTimeout(function () { var p = f.querySelector("p"); if (p) p.classList.add("pst-fsgo"); }, 2200);
     return f;
   }
-  function posterView(x) { // 点开大图：手机长按保存；电脑点「下载」；手机浏览器支持系统分享的，多一个「分享」直接交给 DeBox
+  function posterView(x) { // 点开大图：手机优先引导「📸 全屏截屏保存」（钱包/DeBox 内置浏览器常无法直接下载），也可长按存相册/系统分享；电脑保留「⬇ 下载海报」
     var src = "/api/posters?img=" + encodeURIComponent(x.id) + "&v=g2", ext = /png/.test(x.type || "") ? "png" : /webp/.test(x.type || "") ? "webp" : "jpg";
     var name = "AiLGNS-OTC-" + String(x.title || "海报").replace(/[\\/:*?"<>|\s]+/g, "-") + "." + ext;
-    // 站长 2026-12-03：安卓 App 里的内置浏览器（DeBox、钱包）点「下载海报」没反应——那些 App 不接网页的下载。
-    //   手机上点了下载，就在下面亮出别的办法（长按保存 / 全屏后截屏）；不拦下载本身，真浏览器照样能下。手机多一个「🔍 全屏」，方便截一张干净的海报
     var phone = isPhone();
     var m = document.createElement("div"); m.className = "pst-ov";
-    m.innerHTML = '<div class="pst-ovb"><img src="' + src + '" alt="' + esc(x.title || "宣传海报") + '"><p>📱 手机：<b>长按图片</b> → 存到相册<span data-shtip hidden>（或点「分享」直接发到 DeBox）</span><br>💻 电脑：点「下载海报」</p>' +
-      '<p class="pst-dlh" data-dlh hidden>点了没开始下载？有的 App 里不能直接下载，换个办法：<b>长按海报 → 保存图片</b>；长按也没反应，就点「🔍 全屏」再<b>截屏</b>，截屏一样能发。</p>' +
-      '<div class="pst-ova"><a class="nm-go" href="' + src + '" download="' + esc(name) + '" data-dl>⬇ 下载海报</a><button type="button" class="ghost" data-sh hidden>📤 分享</button><button type="button" class="ghost" data-fs' + (phone ? "" : " hidden") + '>🔍 全屏</button><button type="button" class="ghost" data-x>关闭</button></div></div>';
+    m.innerHTML = '<div class="pst-ovb"><img src="' + src + '" alt="' + esc(x.title || "宣传海报") + '">' +
+      (phone
+        ? '<p class="pst-dlh">📱 <b>不用下载，直接截屏最快：</b>钱包/DeBox 内常不支持下载，点下方<b>「📸 全屏截屏保存」</b>铺满屏幕后用手机截屏即可（也可<b>长按海报</b>存相册<span data-shtip hidden>，或点「📤 分享」发到 DeBox</span>），截屏一样高清能扫码！</p>' +
+          '<div class="pst-ova"><button type="button" class="nm-go" data-fs>📸 全屏截屏保存</button><button type="button" class="ghost" data-sh hidden>📤 分享</button><button type="button" class="ghost" data-x>关闭</button></div>'
+        : '<p>💻 电脑：点下方「⬇ 下载海报」保存高清原图，或右键图片另存为</p>' +
+          '<div class="pst-ova"><a class="nm-go" href="' + src + '" download="' + esc(name) + '" data-dl>⬇ 下载海报</a><button type="button" class="ghost" data-fs>🔍 全屏预览</button><button type="button" class="ghost" data-x>关闭</button></div>') +
+      '</div>';
     var bye = function () { m.remove(); window.removeEventListener("hashchange", bye); };
     m.onclick = function (e) { if (e.target === m) bye(); };
     m.querySelector("[data-x]").onclick = bye;
     try {
-      if (phone) m.querySelector("[data-dl]").onclick = function () { var h = m.querySelector("[data-dlh]"); h.hidden = false; try { (m.querySelector(".pst-ova") || h).scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } }; // 滚到按钮那一排（提示紧贴在它上面，一起露出来）：矮屏上提示会把按钮挤到弹窗底边以下，客户读到「点全屏」却找不到按钮
       m.querySelector("[data-fs]").onclick = function () { posterFull(src, x.title); }; // 挂在 body 上，用全屏层自己的层级（9990），盖过页面上所有东西
     } catch (e) { /* 出错也不影响：长按照样能存 */ }
     window.addEventListener("hashchange", bye);
     document.body.appendChild(m);
     var sh = m.querySelector("[data-sh]");
     try {
-      if (navigator.canShare && navigator.share && window.File) fetch(src).then(function (r) { return r.blob(); }).then(function (bl) {
+      if (sh && navigator.canShare && navigator.share && window.File) fetch(src).then(function (r) { return r.blob(); }).then(function (bl) {
         var f = new File([bl], name, { type: bl.type || "image/" + (ext === "jpg" ? "jpeg" : ext) });
         if (!navigator.canShare({ files: [f] }) || !m.isConnected) return;
-        sh.hidden = false; m.querySelector("[data-shtip]").hidden = false;
+        sh.hidden = false; var st = m.querySelector("[data-shtip]"); if (st) st.hidden = false;
         sh.onclick = function () { navigator.share({ files: [f], text: "AiLGNS OTC · ailgns.dev" }).catch(function () { /* 客户自己取消了 */ }); };
       }).catch(function () {});
-    } catch (e) { /* 不支持分享：长按 / 下载照样能存 */ }
+    } catch (e) { /* 不支持分享：截屏 / 长按照样能存 */ }
   }
   // 👥 全站领奖共用：DeBox 官方二群二维码直展 + 一键邀请进群卡片（预言家 / 周榜 / 创世分红 / 免费空投统一调用）
   var INV_GROUP_URL = "https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp";
@@ -1217,7 +1218,7 @@
       return '<div class="inv3-pri ok">✅ <b>主域名已设：</b><code>' + esc(pri) + "</code>（符合领奖主域名硬条件）</div>";
     }
     if (pri === "") {
-      return '<div class="inv3-pri no"><b>⚠️ 领奖硬条件：中奖钱包尚未设置主域名</b><p>全站领奖必须先给中奖钱包设置 .ailgns 主名字，未设置前无法提交截图且不会发奖。</p><a class="inv3-pbtn" href="#/names">🌐 去「域名」页设为我的主名字（免费） →</a></div>';
+      return '<div class="inv3-pri no"><b>⚠️ 领奖硬条件：中奖钱包尚未设置主域名</b><p>全站领奖必须先给中奖钱包设置 .ailgns 主名字，未设置前无法提交领奖申请且不会发奖。</p><a class="inv3-pbtn" href="#/names">🌐 去「域名」页设为我的主名字（免费） →</a></div>';
     }
     return '<div class="inv3-pri tip">🌐 <b>领奖硬条件</b>：领奖钱包必须已设置 <b>.ailgns 主域名</b>（未设请先到 <a href="#/names">域名页</a> 免费设为主名字）。</div>';
   }
@@ -1236,19 +1237,22 @@
     Array.prototype.forEach.call(root.querySelectorAll("[data-inv-qr]"), function (b) {
       if (b._invB) return; b._invB = 1;
       b.onclick = function () {
-        // 站长 2026-12-04：这里的「⬇ 保存二维码」在安卓 App 内置浏览器（DeBox、钱包）里一样点了没反应——照海报弹窗（posterView）的办法：
-        //   手机上点了保存，就在下面亮出别的办法（长按保存 / 全屏后截屏），多一个「🔍 全屏」；不拦下载本身，真浏览器照样能下，电脑版不变
+        // 站长 2026-12-04：手机端钱包/DeBox 内置浏览器无法直接下载，二维码弹窗直接以「📸 全屏截屏保存」为主按钮，不再引导点下载；电脑端照常保留「⬇ 保存二维码」
         var src = "icons/otc-group2-qr.png?v=1", alt = "Ailgns OTC2群二维码", phone = isPhone();
         var m = document.createElement("div"); m.className = "pst-ov";
-        m.innerHTML = '<div class="pst-ovb"><img src="' + src + '" alt="' + alt + '" style="background:#fff;padding:12px;border-radius:16px"><p>📱 <b>长按保存二群二维码</b>发给好友，邀请 3 人加入「Ailgns OTC2群」<br>⚠️ 提醒好友进群前改名「志愿者+名字」再申请</p>' +
-          '<p class="pst-dlh" data-dlh hidden>点了没开始下载？有的 App 里不能直接下载，换个办法：<b>长按二维码 → 保存图片</b>；长按也没反应，就点「🔍 全屏」再<b>截屏</b>，截屏一样能发。</p>' +
-          '<div class="pst-ova"><a class="nm-go" href="' + src + '" download="Ailgns-OTC2-DeBox-QR.png" data-dl>⬇ 保存二维码</a><button type="button" class="ghost" data-fs' + (phone ? "" : " hidden") + '>🔍 全屏</button><button type="button" class="ghost" data-x>关闭</button></div></div>';
+        m.innerHTML = '<div class="pst-ovb"><img src="' + src + '" alt="' + alt + '" style="background:#fff;padding:12px;border-radius:16px">' +
+          (phone
+            ? '<p class="pst-dlh">📱 <b>不用下载，推荐直接截屏保存：</b>点下方<b>「📸 全屏截屏保存」</b>铺满屏幕后用手机截屏（也可<b>长按二维码</b>存相册），发给好友扫码进「Ailgns OTC2群」<br>⚠️ 提醒好友进群前改名「志愿者+名字」再申请</p>' +
+              '<div class="pst-ova"><button type="button" class="nm-go" data-fs>📸 全屏截屏保存</button><button type="button" class="ghost" data-x>关闭</button></div>'
+            : '<p>📱 手机扫码或点下方保存二群二维码发给好友，邀请 3 人加入「Ailgns OTC2群」<br>⚠️ 提醒好友进群前改名「志愿者+名字」再申请</p>' +
+              '<div class="pst-ova"><a class="nm-go" href="' + src + '" download="Ailgns-OTC2-DeBox-QR.png" data-dl>⬇ 保存二维码</a><button type="button" class="ghost" data-x>关闭</button></div>') +
+          '</div>';
         var bye = function () { m.remove(); window.removeEventListener("hashchange", bye); };
         m.onclick = function (e) { if (e.target === m) bye(); };
         m.querySelector("[data-x]").onclick = bye;
         try {
-          if (phone) m.querySelector("[data-dl]").onclick = function () { var h = m.querySelector("[data-dlh]"); h.hidden = false; try { (m.querySelector(".pst-ova") || h).scrollIntoView({ block: "nearest" }); } catch (e) { /* 老浏览器 */ } }; // 滚到按钮那一排，提示紧贴在上面一起露出（同 posterView）
-          m.querySelector("[data-fs]").onclick = function () { posterFull(src, alt).classList.add("pst-fsqr"); }; // 挂在 body 上（层级 9990）；pst-fsqr：夜间模式也保持白底，二维码四周留白，截出来才好扫
+          var fsb = m.querySelector("[data-fs]");
+          if (fsb) fsb.onclick = function () { posterFull(src, alt).classList.add("pst-fsqr"); }; // 挂在 body 上（层级 9990）；pst-fsqr：夜间模式也保持白底，二维码四周留白，截出来才好扫
         } catch (e) { /* 出错也不影响：长按照样能存 */ }
         window.addEventListener("hashchange", bye);
         document.body.appendChild(m);

@@ -29,7 +29,7 @@ import { banned } from "../../lib/ban.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
-import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, judge, tellOk, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
+import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, toOwner, tellOk, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
 import { claimPrimaryOf, NEED_PRIMARY_ERR } from "../../lib/invitereview.js";
 
 export const GOAL = 500;
@@ -304,11 +304,15 @@ const IMG_MIN = 4000, IMG_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function act(ctx, kv, b) {
   const env = ctx.env, now = Date.now(), A = b.action;
-  if (A === "shots") { // 中奖人交推广截图：不用签名（奖只发到中奖钱包，别人乱传也领不走），AI 当场看
+  if (A === "shots") { // 中奖人交好友名单与选传截图（0~5 张）：全部直进工单后台人工审核
     const a = String(b.a || "").toLowerCase(), r = Number(b.r);
     if (!isAddr(a) || !(r >= 1)) return json({ error: "参数不对，请刷新页面再试" }, 400);
+    const dbx = String(b.dbx || "").trim().slice(0, 64);
+    const inv = String(b.inv || "").trim().slice(0, 200);
+    if (dbx.length < 2) return json({ error: "请填写你本人的 DeBox 昵称（至少 2 个字）" }, 400);
+    if (inv.length < 4) return json({ error: "请填写你邀请进群的 3 位好友 DeBox 群昵称（用逗号或顿号隔开）" }, 400);
     const imgs = Array.isArray(b.imgs) ? b.imgs.filter((x) => typeof x === "string") : [];
-    if (!imgs.length || imgs.length > MAX_IMG) return json({ error: "请选 1～" + MAX_IMG + " 张截图" }, 400);
+    if (imgs.length > MAX_IMG) return json({ error: "最多选 " + MAX_IMG + " 张截图" }, 400);
     if (imgs.some((x) => x.length > IMG_MAX || !IMG_RE.test(x))) return json({ error: "截图格式不对或太大，请换一张手机截图再试" }, 400);
     if (imgs.some((x) => x.length < IMG_MIN)) return json({ error: "截图太小（可能是一张白图），请重新截一张再传" }, 400);
     const ip = clientIp(ctx.request) || "x", rk = "bn:rl:" + ip; // 同一个网络 8 秒内只收一次，防乱刷
@@ -321,33 +325,39 @@ async function act(ctx, kv, b) {
     const pri = await claimPrimaryOf(a);
     if (pri.ok === false) return json({ error: NEED_PRIMARY_ERR }, 400);
     if (pri.ok === null) return json({ error: "暂时未能核对主域名状态，请稍后再试一次" }, 503);
-    if (w.st === "ai" && now - Number(w.upAt || 0) < 3 * 60e3) return json({ error: "上次交的截图 AI 还在看，请过几分钟刷新页面看结果" }, 400);
-    const hs = []; for (const x of imgs) hs.push(await hex256(x));
-    for (const h of hs) { const o = await kv.get("bn:ih:" + h); if (o && o !== pid(w)) return json({ error: "这张截图别的中奖钱包已经交过了，同一张邀请截图不能领两份。请上传你自己邀请 3 位好友进 DeBox 二群的新截图" }, 400); }
-    if (w.st === "bad" && (w.lastH || []).length === hs.length && hs.every((h) => w.lastH.includes(h))) return json({ ok: true, st: "bad", same: 1, why: (w.ai && w.ai.why) || "", me: pubW(w) }); // 和上次没通过的是同一批图：结果一样，不再叫 AI
-    for (let k = 0; k < imgs.length; k++) await kv.put("bn:wi:" + r + ":" + a + ":" + k, imgs[k], { expirationTtl: 60 * 86400 });
-    for (const h of hs) await kv.put("bn:ih:" + h, pid(w), { expirationTtl: 60 * 86400 });
-    const cc = String((ctx.request.cf && ctx.request.cf.country) || "");
-    w.shots = imgs.length; w.h = hs; w.upAt = now; w.cn = fromHK(ctx.request) || !cc || /^(CN|HK|MO)$/.test(cc) ? 1 : 0; // 大陆 / 香港 / 澳门 / 走香港中转 / 看不出来的：AI 只用 Cloudflare 自带的，不走 Claude（站长 2026-11-12 的规矩）
-    if (w.st === "rv") { await wPut(kv, w); return json({ ok: true, st: "rv", me: pubW(w) }); } // 已经转人工：换了截图等站长看，不再叫 AI
-    w.st = "ai"; await wPut(kv, w); // 先记「AI 审核中」：他这时刷新页面能看到截图交上了
-    const t0 = Date.now(), res = await judge(env, kv, w, imgs, now);
-    if (Date.now() - t0 < 1100) await sleep(1100 - (Date.now() - t0)); // 同一个键 1 秒内写两次会被 KV 拒绝
+    const hs = [];
+    if (imgs.length) {
+      for (const x of imgs) hs.push(await hex256(x));
+      for (const h of hs) { const o = await kv.get("bn:ih:" + h); if (o && o !== pid(w)) return json({ error: "这张截图别的中奖钱包已经交过了，同一张截图不能领两份。可移除该图直接提交，或换新的截图" }, 400); }
+      for (let k = 0; k < imgs.length; k++) await kv.put("bn:wi:" + r + ":" + a + ":" + k, imgs[k], { expirationTtl: 60 * 86400 });
+      for (const h of hs) await kv.put("bn:ih:" + h, pid(w), { expirationTtl: 60 * 86400 });
+    }
+    w.dbx = dbx; w.inv = inv;
+    if (imgs.length) { w.shots = imgs.length; w.h = hs; }
+    w.rej = ""; delete w.ai; w.upAt = now; w.st = "rv";
     await wPut(kv, w);
-    return json({ ok: true, st: w.st, why: res.why || "", wait: !!res.err, me: pubW(w) });
+    await toOwner(kv, w, "本人 DeBox：" + dbx + "\n邀请好友：" + inv + (imgs.length ? "\n附带截图：" + imgs.length + " 张" : "\n（未附截图，直接在 DeBox 二群按昵称核对即可）"));
+    return json({ ok: true, st: "rv", me: pubW(w) });
   }
-  if (A === "says" || A === "view" || A === "approve") {
+  if (A === "says" || A === "view" || A === "approve" || A === "reject") {
     if (!admOk(env, b.key)) return json({ error: "口令不对" }, 403);
-    if (A === "says") { // 后台「中奖待认证」：要人工看的、AI 还没看成的、AI 已通过没发的（可以撤回）。只列目录不逐条读
-      const rows = (await wRows(kv)).filter((x) => x.m.st === "rv" || x.m.st === "ai" || x.m.st === "ok");
-      return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", shots: Number(x.m.s) || 0, video: false, has: Number(x.m.s) > 0, ok: x.m.st === "ok", why: x.m.y || "" })) });
+    if (A === "says") { // 后台「中奖待认证」：待人工审核的、退回重填的、已通过没发的（可以撤回）。只列目录不逐条读
+      const rows = (await wRows(kv)).filter((x) => x.m.st === "rv" || x.m.st === "ai" || x.m.st === "ok" || x.m.st === "bad");
+      return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", dbx: x.m.dbx || "", inv: x.m.inv || "", shots: Number(x.m.s) || 0, video: false, has: !!(x.m.dbx || x.m.inv || Number(x.m.s) > 0), ok: x.m.st === "ok", rej: x.m.st === "bad" ? (x.m.y || "") : "", why: x.m.y || "" })) });
     }
     const p = pidOf(b.id); if (!p) return json({ error: "没有这一笔" }, 404);
     if (A === "view") { const img = await kv.get("bn:wi:" + p.r + ":" + p.a + ":" + (Number(b.n) || 0)); return img ? json({ img }) : json({ error: "截图已经过期或没交" }, 404); }
     const w = await kv.get(wKey(p.r, p.a), "json");
     if (!w) return json({ error: "没有这一笔" }, 404);
     if (w.st === "paid" || w.st === "lock") return json({ error: "这笔已经发出去了（或者机器人正在发）" }, 400);
-    if (b.ok === false) { w.st = "rv"; w.okOff = now; } else { w.st = "ok"; w.ok = { at: now, by: "admin" }; }
+    if (A === "reject") {
+      const why = String(b.why || "群里暂未核对满 3 位受邀好友，请核对好友群昵称后重新提交").trim().slice(0, 140);
+      w.st = "bad"; w.rej = why; delete w.ok; w.okOff = now;
+      await wPut(kv, w);
+      try { await pushInbox(kv, w.a, "sys", "❌ 你的创世分红领奖申请暂未通过审核（第 " + w.r + " 轮，" + w.dai + " DAI）\n原因：" + why + "\n请到创世分红页核对或补充 3 位好友群昵称后重新提交。", "#/bonus"); } catch (e) { /* 通知失败不影响退回 */ }
+      return json({ ok: true, st: w.st });
+    }
+    if (b.ok === false) { w.st = "rv"; w.okOff = now; } else { w.st = "ok"; w.rej = ""; w.ok = { at: now, by: "admin" }; }
     await wPut(kv, w);
     if (w.st === "ok") await tellOk(kv, w);
     return json({ ok: true, st: w.st });

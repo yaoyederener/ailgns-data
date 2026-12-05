@@ -4,7 +4,7 @@
 // GET  ?pay=1&key=BACKUP_KEY          → 还没发的奖金（发奖程序用；2026-11-09 起只给「已销毁 1 枚创世名」的，没烧的等，3 天没烧作废）；POST { action: "paid", id, tx, key } → 记为已发
 // 签名文字必须和 oracle.js（前端）里的 guessText 一字不差
 import { recoverAddress } from "../../lib/evmsig.js";
-import { rpc, needSay, sayUrlOk, sayText, burnFixRun, jpNewOnly, drawBlk } from "../../lib/oracle.js";
+import { rpc, needSay, sayHas, sayUrlOk, sayText, burnFixRun, jpNewOnly, drawBlk } from "../../lib/oracle.js";
 import { claimPrimaryBatch, claimPrimaryOf } from "../../lib/invitereview.js";
 import { pushInbox } from "../../lib/inbox.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包），和工单后台同一个
@@ -177,7 +177,7 @@ export async function onRequestGet(ctx) {
           let pri = out.me.name || "";
           if (!pri) { try { const p = await claimPrimaryOf(a); pri = p.ok ? p.name : p.ok === false ? "" : null; } catch (e) { pri = null; } }
           out.me.pri = pri;
-          out.me.sayDue = sayDue.map((x) => ({ id: x.id, kind: x.kind, day: x.day, amt: x.amt, ail: x.ail || 0, st: payState(x), need: needCount(x), bn: burnedCount(x), url: x.say && sayUrlOk(x.say.url) ? x.say.url : "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), at: (x.say && x.say.at) || 0, ok: !!x.ok, ai: x.ai ? { ok: !!x.ai.ok, n: x.ai.n || 0, why: x.ai.why || "" } : null, tries: x.tries || 0, rv: !!x.aiRv }));
+          out.me.sayDue = sayDue.map((x) => ({ id: x.id, kind: x.kind, day: x.day, amt: x.amt, ail: x.ail || 0, st: payState(x), need: needCount(x), bn: burnedCount(x), url: x.say && sayUrlOk(x.say.url) ? x.say.url : "", dbx: (x.say && x.say.dbx) || "", inv: (x.say && x.say.inv) || "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), at: (x.say && x.say.at) || 0, ok: !!x.ok, rej: (x.rej && x.rej.why) || "", ai: x.ai ? { ok: !!x.ai.ok, n: x.ai.n || 0, why: x.ai.why || "" } : null, tries: x.tries || 0, rv: !!x.aiRv }));
         }
         if (wait.length) out.me.burnDue = await Promise.all(wait.map(async (x) => ({ kind: x.kind, day: x.day, amt: x.amt, ail: x.ail || 0, due: payDue(x), need: needCount(x), bn: burnedCount(x), price: NAME_PRICE, nw: jpNewOnly(x) ? 1 : 0, blk: jpNewOnly(x) ? await drawBlk(kv, x) : 0 }))); // nw = 只认开奖后新注册的名字（2026-12-02 起的大奖），blk = 那一期开奖的最后一个区块
         out.me.burnDays = BURN_DAYS;
@@ -241,19 +241,31 @@ export async function onRequestPost(ctx) {
     ctx.waitUntil(pushInbox(kv, OWNER, "oracle", "🏆 中奖人交了 DeBox 宣告帖，等你认证\n" + x.name + " · " + x.day + " · " + (KIND_CN[x.kind] || x.kind) + " · " + x.amt + " DAI\n" + url + "\n到工单后台最上面点「通过」，机器人才会发奖。", "#/feedback/admin").catch(() => {}));
     return json({ ok: true, st: payState(x) });
   }
-  if (b.action === "says") { // 📣 工单后台：还没发的奖（等烧名字 / 等宣告 / 等认证 / 已通过等机器人发）。口令走请求正文，不进网址
+  if (b.action === "says") { // 📣 工单后台：还没发的奖（等烧名字 / 等提交 / 等人工审核 / 已通过等机器人发）。口令走请求正文，不进网址
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
     const { pays } = await burnCheck(kv, new URL(ctx.request.url).origin, (await kv.get("or:pay", "json")) || [], Date.now());
-    return json({ list: pays.filter((x) => !x.tx && !x.forfeit && needSay(x)).map((x) => ({ id: x.id, day: x.day, kind: x.kind, name: x.name, a: x.a, amt: x.amt, ail: x.ail || 0, st: payState(x), need: needCount(x), bn: burnedCount(x), due: needBurn(x) ? payDue(x) : 0, say: x.say && sayUrlOk(x.say.url) ? x.say.url : "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), has: !!(x.say && (x.say.url || x.say.n > 0 || x.say.v)), sayAt: (x.say && x.say.at) || 0, ok: x.ok ? x.ok.at : 0, why: (x.ai && x.ai.why) || "", aiN: (x.ai && x.ai.n) || 0, tries: x.tries || 0, rv: !!x.aiRv })) });
+    return json({ list: pays.filter((x) => !x.tx && !x.forfeit && needSay(x)).map((x) => ({ id: x.id, day: x.day, kind: x.kind, name: x.name, a: x.a, amt: x.amt, ail: x.ail || 0, st: payState(x), need: needCount(x), bn: burnedCount(x), due: needBurn(x) ? payDue(x) : 0, say: x.say && sayUrlOk(x.say.url) ? x.say.url : "", dbx: (x.say && x.say.dbx) || "", inv: (x.say && x.say.inv) || "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), has: sayHas(x), sayAt: (x.say && x.say.at) || 0, ok: x.ok ? x.ok.at : 0, rej: (x.rej && x.rej.why) || "", why: (x.rej && x.rej.why) || (x.ai && x.ai.why) || "", aiN: (x.ai && x.ai.n) || 0, tries: x.tries || 0, rv: !!x.aiRv })) });
   }
   if (b.action === "approve") { // 📣 团队认证：通过 / 撤回（工单口令）
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
     const pay = (await kv.get("or:pay", "json")) || [], x = pay.find((p) => String(p.id) === String(b.id || ""));
     if (!x) return json({ error: "没有这一笔" }, 404);
     if (x.tx) return json({ error: "这笔已经发出去了" }, 400);
-    if (b.ok === false) delete x.ok; else x.ok = { at: Date.now() };
+    if (b.ok === false) delete x.ok; else { x.ok = { at: Date.now() }; delete x.rej; }
     await kv.put("or:pay", JSON.stringify(pay));
-    if (x.ok) ctx.waitUntil(pushInbox(kv, x.a, "oracle", "✅ 你的中奖宣告已通过认证（" + x.day + " · " + (KIND_CN[x.kind] || x.kind) + "）。" + (payState(x) === "ready" ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "名字烧够以后，机器人自动把 AiLGNS 发到这个钱包。"), "#/oracle").catch(() => {}));
+    if (x.ok) ctx.waitUntil(pushInbox(kv, x.a, "oracle", "✅ 你的中奖领奖申请已通过人工审核（" + x.day + " · " + (KIND_CN[x.kind] || x.kind) + "）。" + (payState(x) === "ready" ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "名字烧够以后，机器人自动把 AiLGNS 发到这个钱包。"), "#/oracle").catch(() => {}));
+    return json({ ok: true, st: payState(x) });
+  }
+  if (b.action === "reject") { // ❌ 人工审核退回重填（工单口令）
+    if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
+    const pay = (await kv.get("or:pay", "json")) || [], x = pay.find((p) => String(p.id) === String(b.id || ""));
+    if (!x) return json({ error: "没有这一笔" }, 404);
+    if (x.tx) return json({ error: "这笔已经发出去了" }, 400);
+    const why = String(b.why || "群里暂未核对满 3 位受邀好友，请核对好友群昵称后重新提交").trim().slice(0, 140);
+    delete x.ok; delete x.aiRv;
+    x.rej = { why, at: Date.now() };
+    await kv.put("or:pay", JSON.stringify(pay));
+    ctx.waitUntil(pushInbox(kv, x.a, "oracle", "❌ 你的领奖申请暂未通过审核（" + x.day + " · " + (KIND_CN[x.kind] || x.kind) + "）\n原因：" + why + "\n请到预言家页核对或补充 3 位好友群昵称后重新提交。", "#/oracle").catch(() => {}));
     return json({ ok: true, st: payState(x) });
   }
   if (b.action === "burnfix") { // 🩹 补认销毁：中奖人用别的钱包烧的名字，团队核对后记到这笔奖上（工单口令；后台先 dry 看一眼，站长确认了再真记）。规则在 lib/oracle.js burnFix
@@ -262,7 +274,7 @@ export async function onRequestPost(ctx) {
     if (r.error) return json({ error: r.error }, 400);
     const x = r.x, st = payState(x), nos = r.hit.map((h) => (h.no ? "创世 #" + h.no : "名字")).join("、");
     if (!b.go) return json({ ok: true, dry: true, name: x.name, day: x.day, kind: x.kind, amt: x.amt, hit: r.hit, n: r.n, need: r.need });
-    ctx.waitUntil(pushInbox(kv, x.a, "oracle", "✅ 你用另一个钱包烧的" + nos + "已经核对，记到你这笔奖上了（" + x.day + " · " + (KIND_CN[x.kind] || x.kind) + " · " + x.amt + " DAI）。" + (st === "ready" ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : st === "wait" ? "名字还没烧够（" + r.n + "/" + r.need + "）。" : "接着到预言家页最上面上传中奖宣告的截图 / 视频，通过后机器人把 AiLGNS 发到这个钱包。"), "#/oracle").catch(() => {}));
+    ctx.waitUntil(pushInbox(kv, x.a, "oracle", "✅ 你用另一个钱包烧的" + nos + "已经核对，记到你这笔奖上了（" + x.day + " · " + (KIND_CN[x.kind] || x.kind) + " · " + x.amt + " DAI）。" + (st === "ready" ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : st === "wait" ? "名字还没烧够（" + r.n + "/" + r.need + "）。" : "接着到预言家页最上面填写你和 3 位好友的 DeBox 群昵称提交人工审核，通过后机器人把 AiLGNS 发到这个钱包。"), "#/oracle").catch(() => {}));
     return json({ ok: true, st, name: x.name, hit: r.hit, n: r.n, need: r.need });
   }
   if (b.action === "paid") {
