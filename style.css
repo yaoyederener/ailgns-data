@@ -8973,8 +8973,8 @@ html.night body .stk-pk-head input:focus {
 
 .stk-ico { display: inline-flex !important; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; font-style: normal; color: #ffffff !important; font-size: 10px; font-weight: 900; letter-spacing: -.03em; line-height: 1; flex-shrink: 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 4px 10px -4px rgba(15, 23, 42, .38); }
 .stk-ico.sm { width: 32px; height: 32px; border-radius: 10px; font-size: 9px; }
-.stk-pc-usdt { background: linear-gradient(135deg, #10b981 0%, #059669 100%); display: inline-flex; align-items: center; justify-content: center; }
-.stk-usdt-g { color: #fff; font-size: 18px; font-weight: 900; line-height: 1; }
+.swp .u2d-coin.stk-pc-usdt { background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important; color: #ffffff !important; display: inline-flex; align-items: center; justify-content: center; }
+.stk-usdt-g { color: #ffffff !important; font-size: 18px; font-weight: 900; line-height: 1; }
 .stk-pickbtn { min-height: 44px; cursor: pointer; }
 .stk-sm { font-size: 18px !important; }
 
@@ -9007,6 +9007,36 @@ html.night body .stk-pk-head input:focus {
 .stk-probe.warn .stk-probe-btn { background: linear-gradient(135deg, #d97706 0%, #ea580c 100%); }
 .stk-otc-hint { margin: 0 0 9px; padding: 8px 11px; border-radius: 11px; background: #fffbeb; border: 1px solid rgba(217, 119, 6, .28); font-size: 12px; color: #92400e; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .stk-otc-hint a { color: #b45309; font-weight: 800; white-space: nowrap; text-decoration: none; }
+.stk-nets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.stk-nets button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 44px; padding: 6px 4px; border-radius: 13px; border: 1px solid rgba(112, 39, 217, .14); background: rgba(255, 255, 255, .74); color: #473c73; font: inherit; cursor: pointer; transition: transform .13s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease; }
+.stk-nets button b { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+.stk-nets button b i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+.stk-nets button small { font-size: 9.5px; font-weight: 600; color: #786ea0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.stk-nets button.on { background: #ffffff; border-color: rgba(109, 40, 217, .48); color: #261060; box-shadow: 0 6px 16px -8px rgba(96, 46, 216, .34); }
+.stk-nets button.on small { color: #6d28d9; }
+.stk-nets button:active { transform: scale(.97); }
+.stk-cmp { margin: 8px 0; padding: 9px 11px; border-radius: 13px; background: #f7f4ff; border: 1px solid rgba(109, 40, 217, .15); }
+.stk-cmp-hd { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 11.5px; font-weight: 800; color: #4c1d95; }
+.stk-cmp-hd small { font-weight: 600; color: #746a9c; }
+.stk-cmp-list { display: grid; gap: 5px; }
+.stk-cmp-it { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 9px; border-radius: 10px; background: #fff; border: 1px solid rgba(112, 39, 217, .09); font-size: 12px; color: #362c5f; }
+.stk-cmp-it.best { background: linear-gradient(135deg, #ecfdf5 0%, #f5f3ff 100%); border-color: rgba(16, 185, 129, .36); }
+.stk-cmp-l { min-width: 0; }
+.stk-cmp-l b { display: block; font-size: 12px; font-weight: 800; color: #1b1640; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stk-cmp-l small { display: block; font-size: 10.5px; color: #6f669a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stk-cmp-r { text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.stk-cmp-r b { display: block; font-size: 12px; font-weight: 800; color: #1b1640; }
+.stk-cmp-r em { display: inline-block; font-style: normal; font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 999px; }
+.stk-cmp-r em.win { background: #dcfce7; color: #15803d; }
+.stk-cmp-r em.diff { color: #7c73a6; }
+.swp .u2d-coin.stk-pc-bnb { background: linear-gradient(135deg, #f59e0b 0%, #ca8a04 100%) !important; color: #ffffff !important; display: inline-flex; align-items: center; justify-content: center; }
+.swp .u2d-coin.stk-pc-pol { background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%) !important; color: #ffffff !important; display: inline-flex; align-items: center; justify-content: center; }
+.swp .u2d-coin.stk-pc-eth { background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important; color: #ffffff !important; display: inline-flex; align-items: center; justify-content: center; }
+.swp .u2d-coin.stk-pc-usdc { background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important; color: #ffffff !important; display: inline-flex; align-items: center; justify-content: center; }
+.stk-pay-g { color: #ffffff !important; font-size: 11px; font-weight: 900; line-height: 1; letter-spacing: -.03em; }
+.u2d-ch.stk-ch-bsc { background: #eab308 !important; color: #fff; font-style: normal; font-size: 9px; font-weight: 900; line-height: 1; }
+.u2d-ch.stk-ch-polygon { background: #8b5cf6 !important; color: #fff; font-style: normal; font-size: 9px; font-weight: 900; line-height: 1; }
+.u2d-ch.stk-ch-ethereum { background: #2563eb !important; color: #fff; font-style: normal; font-size: 9px; font-weight: 900; line-height: 1; }
 .stk-act-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .stk-mini-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 34px; padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(112, 39, 217, .20); background: #f7f4ff; color: #4c1d95; font: inherit; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .stk-mini-btn.pri { background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%); border-color: transparent; color: #fff; }
@@ -9103,4 +9133,17 @@ html.night .stk-tax { background: rgba(245, 158, 11, .18); color: #fcd34d; borde
 html.night .stk-probe { background: #221d40; border-color: rgba(167, 139, 250, .34); color: #f1eeff; }
 html.night .stk-probe.warn, html.night .stk-otc-hint { background: rgba(245, 158, 11, .14); border-color: rgba(251, 191, 36, .34); color: #fde68a; }
 html.night .stk-otc-hint a { color: #fcd34d; }
+html.night .stk-nets button { background: rgba(29, 26, 51, .86); border-color: rgba(167, 139, 250, .18); color: #cfc8ef; }
+html.night .stk-nets button small { color: #9a91c4; }
+html.night .stk-nets button.on { background: linear-gradient(135deg, #2d2359 0%, #3a2773 100%); border-color: rgba(167, 139, 250, .54); color: #fff; box-shadow: none; }
+html.night .stk-nets button.on small { color: #d8c8ff; }
+html.night .stk-cmp { background: #1a172e; border-color: rgba(167, 139, 250, .20); }
+html.night .stk-cmp-hd { color: #d8b4fe; }
+html.night .stk-cmp-hd small { color: #9c93c6; }
+html.night .stk-cmp-it { background: #211e38; border-color: rgba(167, 139, 250, .14); color: #e2dcff; }
+html.night .stk-cmp-it.best { background: linear-gradient(135deg, rgba(16, 185, 129, .14) 0%, rgba(124, 58, 237, .22) 100%); border-color: rgba(52, 211, 153, .42); }
+html.night .stk-cmp-l b, html.night .stk-cmp-r b { color: #f6f4ff; }
+html.night .stk-cmp-l small { color: #a197cc; }
+html.night .stk-cmp-r em.win { background: rgba(16, 185, 129, .22); color: #6ee7b7; }
+html.night .stk-cmp-r em.diff { color: #9a91c4; }
 

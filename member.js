@@ -28,6 +28,10 @@
     bsc: { // 2026-11-20：USDT 跨链桥加 BSC（只用于 #/usdt：读余额、换币、过桥到 Anubis）
       name: "BSC", explorer: "https://bscscan.com", gas: "BNB", rpc: "https://bsc-rpc.publicnode.com",
       params: { chainId: "0x38", chainName: "BNB Smart Chain", nativeCurrency: { name: "BNB", symbol: "BNB", decimals: 18 }, rpcUrls: ["https://bsc-rpc.publicnode.com"], blockExplorerUrls: ["https://bscscan.com"] }
+    },
+    ethereum: { // 2026-12-05：多链 DEX 聚合闪兑加以太坊主网（用于 #/stocks/coins）
+      name: "Ethereum", explorer: "https://etherscan.io", gas: "ETH", rpc: "https://ethereum-rpc.publicnode.com",
+      params: { chainId: "0x1", chainName: "Ethereum Mainnet", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://ethereum-rpc.publicnode.com"], blockExplorerUrls: ["https://etherscan.io"] }
     }
   };
 

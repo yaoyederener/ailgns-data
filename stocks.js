@@ -1,23 +1,23 @@
-// 🚀 Anubis 链全币种 & 美股闪兑（#/stocks & #/stocks/coins，站长 2026-12-05 定：方案 A 全上 + 0.3% 平台服务费 + 火箭交易所全币种不含 AiLGNS/LGNS）
-// - 接入 Anubis 链上 RocketSwap 全量高流动性标的：
-//     1) 美股专区（#/stocks）：全部 15 只 Ondo 映射美股（AnubisOndoStockOFT）
-//     2) 火箭全币种（#/stocks/coins）：6 只主流/黄金（WBTC、ETH、BNB、POL、USDC、PAXG）+ 14 只火箭生态币（RM、ADAO2、gLGNS、GOT、A、GD、VES、GWKEY、AUG、OFT、fLGNS、Sweets、MUSE、VST）+ 粘贴任意火箭 0x 合约一键查池闪兑
-//     3) 严格排除 AiLGNS 与 LGNS（两币保留在本站 OTC 闪兑 #/otc/swap，免 DEX 卖税、0 滑点）
-// - 交易全程直连 RocketSwap 官方 UniversalRouter（0x8DF6...0257），1 笔原子交易完成：
-//     买入：PERMIT2_TRANSFER_FROM(稳定币 → Router) → PAY_PORTION(0.3% 稳定币 → 收入钱包) → V2/V3 兑换 → 代币直达客户钱包
-//     卖出：V2/V3 兑换(代币 → 稳定币留 Router，原生支持含卖出税合约) → PAY_PORTION(0.3% 稳定币 → 收入钱包) → SWEEP(剩余 99.7% 稳定币带滑点保护直达客户钱包)
+// 🚀 Anubis + 全网多链超级 DEX 聚合闪兑 & 美股专区（#/stocks & #/stocks/coins，站长 2026-12-05 定：Anubis + 全网均做聚合，0.3% 平台费，排除 AiLGNS / LGNS）
+// - 四链合一：
+//     1) Anubis 链（6714）：多池/多 DEX 实时比价聚合（RocketSwap V2 × 3 稳定币基准 + RocketSwap V3 0.3%/0.05% + AiSwap V2），执行直连 UniversalRouter（0x8DF6...0257）原子收 0.3% 稳定币费
+//     2) BSC 币安链（56）/ Polygon（137）/ Ethereum 以太坊（1）：经本站边缘接口 /api/agg 并行比价 KyberSwap + ParaSwap v6.2（聚合全网 100+ DEX：PancakeSwap、Uniswap、QuickSwap、Curve、Balancer、DODO、Sushi 等），原生原子收 0.3% 分润，4 层安全校验 + 链上预演
+// - 严格排除 AiLGNS 与 LGNS（含 Anubis 与 Polygon 合约），自动引导至本站 OTC 闪兑（#/otc/swap）或 OTC 盘口（#/otc），0 滑点免 DEX 卖税
 (function () {
   "use strict";
   var A = window.AIL, W = A.wallet;
 
   var FEE_BPS = 30n; // 平台服务费：千分之三 = 0.3%
-  var PAYEE = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 本站收入钱包
+  var PAYEE = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 本站收入钱包（多链同地址）
   var UR = "0x8df61e2a082f8b0bce37c81577a86803495a0257"; // RocketSwap UniversalRouter
   var PERMIT2 = "0x6efe5f61af18fde03d0058f98d4f2bea060748a4"; // RocketSwap Permit2
   var V2_ROUTER = "0x3e412e02b6157fbe80b6c6697f3ce1142e629019"; // RocketSwap V2 Router02
   var V2_FACTORY = "0xaf6f4e641c86a25518509bc840051a8652af598a"; // RocketSwap V2 Factory
   var V3_FACTORY = "0xbf1b0e9878e782c799010454c1a65acd334f666f"; // RocketSwap V3 Factory
   var V3_QUOTER = "0xf6e8378bac869885c6dc9d233ddc4e46392e44de"; // RocketSwap V3 QuoterV2
+  var AISWAP_FAC = "0x431c87b1ec15cb955c60262bd4d2ce798281e501"; // 本站 AiSwap V2 Factory
+  var AISWAP_RTR = "0x477abc5b8f2de7bf50e0728a44707ca0c670a982"; // 本站 AiSwap V2 Router
+  var NATIVE_ADDR = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
   var ZERO_ADDR = "0x0000000000000000000000000000000000000000";
   var ADDR_SENDER = "0x0000000000000000000000000000000000000001";
   var ADDR_THIS = "0x0000000000000000000000000000000000000002";
@@ -25,12 +25,12 @@
   var MAX_U256 = (1n << 256n) - 1n;
   var MAX_U160 = (1n << 160n) - 1n;
   var MAX_U48 = (1n << 48n) - 1n;
-  var GAS_KEEP = 50000000000000000n; // 用 DAI 付时预留 0.05 DAI 作 Gas
 
-  // 严格排除 AiLGNS 与 LGNS（必须走本站 OTC 闪兑 #/otc/swap）
+  // 严格排除 AiLGNS 与 LGNS（含 Anubis 与 Polygon 合约）
   var BLOCKED = {
-    "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb": "AiLGNS",
-    "0x4d1d808a081fdac440703b3765fc61f8028c06b8": "LGNS"
+    "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb": { sym: "AiLGNS", href: "#/otc/swap", lb: "去 OTC 闪兑 ›" },
+    "0x4d1d808a081fdac440703b3765fc61f8028c06b8": { sym: "LGNS", href: "#/otc/swap", lb: "去 OTC 闪兑 ›" },
+    "0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01": { sym: "LGNS (Polygon)", href: "#/otc", lb: "去 OTC 市场 ›" }
   };
 
   var SEL = {
@@ -41,85 +41,184 @@
     decimals: "0x313ce567",
     getPair: "0xe6a43905",
     getPool: "0x1698ee82",
-    p2Allow: "0x927da105", // Permit2.allowance(address,address,address)
-    p2Approve: "0x87517c45", // Permit2.approve(address,address,uint160,uint48)
+    p2Allow: "0x927da105",
+    p2Approve: "0x87517c45",
     getAmountsOut: "0xd06ca61f",
     quoteV3Single: "0xc6a5026a",
     execute: "0x3593564c"
   };
 
-  var PAYS = {
-    DAI:    { k: "DAI",    sym: "DAI",     tag: "DAI",       addr: "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14", d: 18, native: true },
-    USDT:   { k: "USDT",   sym: "USDT",    tag: "USDT 桥接", addr: "0xdfb6a28bc6dc51fed17c27c880f2c66cdd040a3e", d: 6,  native: false },
-    LZUSDT: { k: "LZUSDT", sym: "USDT·LZ", tag: "LZ-USDT",   addr: "0xa0bd8b3d33718f623c5c1f1551b5b069f6a4f127", d: 6,  native: false }
+  // ---------- 四大网络配置 ----------
+  var NET_ORDER = ["anubis", "bsc", "polygon", "ethereum"];
+  var NETS = {
+    anubis:   { k: "anubis",   name: "Anubis",  cn: "Anubis 链",  sub: "多池聚合",        dot: "#7c3aed", gas: "DAI", gasKeep: 50000000000000000n, gasStr: "0.05 DAI", exp: "#/scan", badge: "Anubis 多池聚合", hSub: "RocketSwap V2/V3 · AiSwap 智能比价（不含 AiLGNS / LGNS）· 0.3%" },
+    bsc:      { k: "bsc",      name: "BSC",     cn: "BSC 币安链", sub: "50+ DEX",         dot: "#eab308", gas: "BNB", gasKeep: 5000000000000000n,  gasStr: "0.005 BNB", exp: "https://bscscan.com", badge: "全网 DEX 聚合", hSub: "BSC 全网 50+ DEX 自动比价（PancakeSwap · Uniswap 等）· 0.3%" },
+    polygon:  { k: "polygon",  name: "Polygon", cn: "Polygon 链", sub: "50+ DEX",         dot: "#8b5cf6", gas: "POL", gasKeep: 50000000000000000n, gasStr: "0.05 POL", exp: "https://polygonscan.com", badge: "全网 DEX 聚合", hSub: "Polygon 全网 50+ DEX 自动比价（QuickSwap · Uniswap 等）· 0.3%" },
+    ethereum: { k: "ethereum", name: "以太坊",  cn: "以太坊主网", sub: "50+ DEX",         dot: "#2563eb", gas: "ETH", gasKeep: 4000000000000000n,  gasStr: "0.004 ETH", exp: "https://etherscan.io", badge: "全网 DEX 聚合", hSub: "以太坊全网 50+ DEX 自动比价（Uniswap · Curve · Balancer 等）· 0.3%" }
   };
-  var PAY_KEYS = ["DAI", "USDT", "LZUSDT"];
-  var DAI_ADDR = PAYS.DAI.addr, OLD_USDT = PAYS.USDT.addr, LZ_USDT = PAYS.LZUSDT.addr;
-  var STABLE_SET = {};
-  STABLE_SET[DAI_ADDR] = 1; STABLE_SET[OLD_USDT] = 1; STABLE_SET[LZ_USDT] = 1;
 
-  // 全量 35 只已链上买卖双向实测通过的 RocketSwap 标的（15 只美股 + 6 只主流/黄金 + 14 只火箭生态，不含 AiLGNS / LGNS）
-  // group: "stock" | "major" | "eco"；base: "lz" | "dai" | "old"；tax: 实测合约卖出税近似百分比（0 = 无税）
-  var ASSETS = [
-    // —— 15 只 Ondo 映射美股 ——
-    { id: "nvda",   sym: "NVDAon",  short: "NVDA",  cn: "英伟达",     en: "NVIDIA",       group: "stock", hot: 1, bg: "#15803d", addr: "0xcc1b7bc3ddec73986c63e878c7c81e614d030a5d", d: 18, kind: "v2", pool: "0xbf8d0e1fae298696fa4f1b9be6e9dfb1c9edd4d7", fee: 0,    base: "lz",  tax: 0 },
-    { id: "tsla",   sym: "TSLAon",  short: "TSLA",  cn: "特斯拉",     en: "Tesla",        group: "stock", hot: 1, bg: "#dc2626", addr: "0x2700fdffbbc8be673e80b7faf8a302f5b5196c90", d: 18, kind: "v3", pool: "0x6f9eee6e7e7d8ea579f5fcbef013cd35e3f326c3", fee: 3000, base: "lz",  tax: 0 },
-    { id: "aapl",   sym: "AAPLon",  short: "AAPL",  cn: "苹果",       en: "Apple",        group: "stock", hot: 1, bg: "#334155", addr: "0xc6d0778718d40f31422e60f25299a04878e8d9c2", d: 18, kind: "v3", pool: "0x7cfc00299a3234b04a4ea869c8d082370b5c01b3", fee: 3000, base: "lz",  tax: 0 },
-    { id: "spcx",   sym: "SPCXon",  short: "SPCX",  cn: "SpaceX",     en: "SpaceX",       group: "stock", hot: 1, bg: "#1e3a8a", addr: "0x4ab3dab17a8607f874cd9987ee57fc972bee8d04", d: 18, kind: "v2", pool: "0x903eb7db5bb81d3f7d48f0e766fdfff71f46b8a8", fee: 0,    base: "lz",  tax: 0 },
-    { id: "googl",  sym: "GOOGLon", short: "GOOG",  cn: "谷歌",       en: "Alphabet",     group: "stock", hot: 1, bg: "#2563eb", addr: "0xa37e25c021851f49a14f3490be2c410b8a2226f8", d: 18, kind: "v3", pool: "0x1f53510ecc2b657d4901ab21d76577633611e09b", fee: 3000, base: "lz",  tax: 0 },
-    { id: "msft",   sym: "MSFTon",  short: "MSFT",  cn: "微软",       en: "Microsoft",    group: "stock", hot: 1, bg: "#0284c7", addr: "0xc8fa84483eebf11f2a7f61acc0417e84e7043845", d: 18, kind: "v3", pool: "0x643b73ba42447eb94aabfb67d0b5a6e5176d8a6a", fee: 3000, base: "lz",  tax: 0 },
-    { id: "amd",    sym: "AMDon",   short: "AMD",   cn: "超威 AMD",   en: "AMD",          group: "stock", hot: 1, bg: "#b91c1c", addr: "0x7c2ff3733683817b66834b29562a6af4a70ef7f9", d: 18, kind: "v3", pool: "0x9a31218eb4825da2f57f4cbf71b9521b421537bc", fee: 3000, base: "lz",  tax: 0 },
-    { id: "intc",   sym: "INTCon",  short: "INTC",  cn: "英特尔",     en: "Intel",        group: "stock", hot: 1, bg: "#1d4ed8", addr: "0x7c29ce7aaa51c3cc671805449a79078d926babc3", d: 18, kind: "v3", pool: "0x764d957d1b090d7cdbc811aec2243fc1f39dec90", fee: 3000, base: "lz",  tax: 0 },
-    { id: "crcl",   sym: "CRCLon",  short: "CRCL",  cn: "Circle",     en: "Circle",       group: "stock", hot: 0, bg: "#0d9488", addr: "0xd578d5f983da24f27f5506fa5285ee54778ac8ff", d: 18, kind: "v3", pool: "0x6b042ce125f6028526898a617d59082c43c3ff66", fee: 3000, base: "lz",  tax: 0 },
-    { id: "mrna",   sym: "MRNAon",  short: "MRNA",  cn: "莫德纳",     en: "Moderna",      group: "stock", hot: 0, bg: "#0369a1", addr: "0x551f93186cc1a123481b7bbc11d056a899d7b9e1", d: 18, kind: "v3", pool: "0x3c34d81402221f7e24732b9659593a1695b2cd60", fee: 3000, base: "lz",  tax: 0 },
-    { id: "mu",     sym: "MUon",    short: "MU",    cn: "美光",       en: "Micron",       group: "stock", hot: 0, bg: "#4f46e5", addr: "0x567c7f4587532ff4645d46c2546e80ade6782b12", d: 18, kind: "v3", pool: "0xb61dc1ecdc03d7e403a1ccda9815f9229a37bb9c", fee: 3000, base: "lz",  tax: 0 },
-    { id: "gme",    sym: "GMEon",   short: "GME",   cn: "游戏驿站",   en: "GameStop",     group: "stock", hot: 0, bg: "#e11d48", addr: "0x033815b275eda321bccfa5487728cbc7f87beb20", d: 18, kind: "v3", pool: "0x734697b518208800d16c2ff98f3b39871ff33f70", fee: 3000, base: "lz",  tax: 0 },
-    { id: "nflx",   sym: "NFLXon",  short: "NFLX",  cn: "奈飞",       en: "Netflix",      group: "stock", hot: 0, bg: "#991b1b", addr: "0xa77609896bb3d6d4db05d06c957cb0c611f58f31", d: 18, kind: "v3", pool: "0xf2c1ea59577176d3fccc19ea99da7dd07dd37159", fee: 3000, base: "lz",  tax: 0 },
-    { id: "sndk",   sym: "SNDKon",  short: "SNDK",  cn: "闪迪",       en: "SanDisk",      group: "stock", hot: 0, bg: "#7c3aed", addr: "0x51dbea18a37b503c1207b6b6ceb678182f72a91e", d: 18, kind: "v3", pool: "0xb5b8d609cf6efbd69e351f0ab627b8174563e221", fee: 3000, base: "lz",  tax: 0 },
-    { id: "mstr",   sym: "MSTRon",  short: "MSTR",  cn: "微策略",     en: "Strategy",     group: "stock", hot: 0, bg: "#c2410c", addr: "0x0dfd1c436ddcafe468eea8d67e47a5bb315f389c", d: 18, kind: "v3", pool: "0x60d0f4394c8e7d0f72016779885311bb36398a1d", fee: 3000, base: "lz",  tax: 0 },
-    // —— 6 只主流币与黄金 ——
-    { id: "wbtc",   sym: "WBTC",    short: "BTC",   cn: "比特币",     en: "Wrapped BTC",  group: "major", hot: 1, bg: "#d97706", addr: "0x287a0e98fec5c41fbaf53b63882a602a24d21640", d: 8,  kind: "v2", pool: "0x32f8fc097059dfb864abaedccf14685a342090e4", fee: 0,    base: "lz",  tax: 0 },
-    { id: "eth",    sym: "ETH",     short: "ETH",   cn: "以太坊",     en: "Ethereum",     group: "major", hot: 1, bg: "#4f46e5", addr: "0xca326ae4fe47d07e7d20421170dadacd92ed694c", d: 18, kind: "v2", pool: "0xb300517edddc428ca9da0816310beb423c61371b", fee: 0,    base: "dai", tax: 0 },
-    { id: "bnb",    sym: "BNB",     short: "BNB",   cn: "币安币",     en: "Bridged BNB",  group: "major", hot: 1, bg: "#ca8a04", addr: "0x699d13487ed6b78953da2750887b58ef738f9636", d: 18, kind: "v2", pool: "0x32a56994c3c26281a3e10f3a5bfd217acb5e901e", fee: 0,    base: "dai", tax: 0 },
-    { id: "pol",    sym: "POL",     short: "POL",   cn: "Polygon",    en: "Bridged POL",  group: "major", hot: 0, bg: "#7e22ce", addr: "0x72cf15f74657bb00dd1d8dd475248dee644f689a", d: 18, kind: "v2", pool: "0xf8fb91118b49c05e43ad2b6d1ba91ce19ac0818f", fee: 0,    base: "dai", tax: 0 },
-    { id: "usdc",   sym: "USDC",    short: "USDC",  cn: "美元稳定币", en: "Bridged USDC", group: "major", hot: 1, bg: "#2563eb", addr: "0x7dd9c7cbc32df500fa3c06fd60cd62c4e97b2eef", d: 6,  kind: "v2", pool: "0x02fece8875b5f00561d883289794b46dc94dfe92", fee: 0,    base: "dai", tax: 0 },
-    { id: "paxg",   sym: "PAXG",    short: "GOLD",  cn: "黄金",       en: "PAX Gold",     group: "major", hot: 1, bg: "#b45309", addr: "0x7a0b1fa85d1e89116256d5250d4c368d752c3e79", d: 18, kind: "v2", pool: "0x306c616022a76c72772b2cb5fe9293d26d62a7e5", fee: 0,    base: "lz",  tax: 0 },
-    // —— 14 只 RocketSwap 高流动性生态币 ——
-    { id: "rm",     sym: "RM",      short: "RM",    cn: "Rome",       en: "Rome",         group: "eco",   hot: 1, bg: "#be123c", addr: "0x2e045e1380f5f5b6e7550328910a7377c9fce59d", d: 9,  kind: "v2", pool: "0x8cbabf4e076baaad295fd32b3249e7f9d812b9c5", fee: 0,    base: "old", tax: 30 },
-    { id: "adao2",  sym: "ADAO2",   short: "ADAO",  cn: "Anubis DAO2",en: "Anubis DAO2",  group: "eco",   hot: 1, bg: "#6d28d9", addr: "0x7a242e5815c9b406dab597388f33c83bb0caa79e", d: 9,  kind: "v2", pool: "0xb49e0c3685d9c0a4e4fdf1f56cf567de77b73a0f", fee: 0,    base: "old", tax: 11 },
-    { id: "glgns",  sym: "gLGNS",   short: "gLG",   cn: "治理 LGNS",  en: "Gov LGNS",     group: "eco",   hot: 1, bg: "#7c3aed", addr: "0xf140a92c156e76f5a1d3d6f96284b250330f8f4c", d: 18, kind: "v2", pool: "0x8c4ea5dac01e2e8fb67f50201aa2e10a6949c58d", fee: 0,    base: "dai", tax: 2 },
-    { id: "got",    sym: "GOT",     short: "GOT",   cn: "Golden Pact",en: "GOLDEN PACT",  group: "eco",   hot: 0, bg: "#b45309", addr: "0x90bc71d80923f85c1d73f60bd462fbf512a3558f", d: 9,  kind: "v2", pool: "0x813a08e26c33e72268968e4550c28990faa2d823", fee: 0,    base: "old", tax: 30 },
-    { id: "a",      sym: "A",       short: "A",     cn: "Bridged A",  en: "Bridged A",    group: "eco",   hot: 1, bg: "#0f766e", addr: "0xa921267c56b3a57696d6fd7949c9fad0a8e0c177", d: 18, kind: "v2", pool: "0xda24d74aa53c68911648b90a23517f8a92d3e730", fee: 0,    base: "dai", tax: 0 },
-    { id: "gd",     sym: "GD",      short: "GD",    cn: "角斗士",     en: "Gladiator",    group: "eco",   hot: 0, bg: "#9a3412", addr: "0x21b6b0b3fab224921d3054d187e324a673411b4c", d: 18, kind: "v2", pool: "0x5c4e917a8877a752bdf54b81a6cbd2c6e61da2aa", fee: 0,    base: "old", tax: 3 },
-    { id: "ves",    sym: "VES",     short: "VES",   cn: "VEST Coin",  en: "VEST Coin",    group: "eco",   hot: 0, bg: "#0369a1", addr: "0xde25bcbf9717e4551801312b04b1a9f3c508ef75", d: 9,  kind: "v2", pool: "0x7e634f7fa12658a80f609cf206634b05a257808f", fee: 0,    base: "old", tax: 33 },
-    { id: "gwkey",  sym: "GWKEY",   short: "GWK",   cn: "治理 WKEY",  en: "Gov WKEY",     group: "eco",   hot: 0, bg: "#4338ca", addr: "0xcb1f55dc842f22e5f1ffcfde83c24b068c887eca", d: 18, kind: "v2", pool: "0x5ee094d77791956a975c9a64a73ce104d5efb5f1", fee: 0,    base: "old", tax: 4 },
-    { id: "aug",    sym: "AUG",     short: "AUG",   cn: "Aurum Gov",  en: "AURUM GOV",    group: "eco",   hot: 0, bg: "#a16207", addr: "0x5df8fd82020d7e128f4006bf91465987b1dea57f", d: 18, kind: "v2", pool: "0x1c208b7b3b9cc435b490ca07c51a80e10dbb68a5", fee: 0,    base: "old", tax: 2 },
-    { id: "oft",    sym: "OFT",     short: "OFT",   cn: "Off The Feed",en: "OFF THE FEED",group: "eco",   hot: 0, bg: "#059669", addr: "0x90ba17416946622b37a833580aaebb2512558858", d: 18, kind: "v2", pool: "0x5d064ebe2d7f46a11f4e238b75cb9588eb8120b1", fee: 0,    base: "dai", tax: 0 },
-    { id: "flgns",  sym: "fLGNS",   short: "fLG",   cn: "Fun Longinus",en: "Fun Longinus",group: "eco",   hot: 0, bg: "#db2777", addr: "0xffffbe730e2cde54d8928d36f547e41deb66aaaa", d: 18, kind: "v2", pool: "0xb4d6674f47a93b17588908aa2e7c6cb3dceb046a", fee: 0,    base: "dai", tax: 0 },
-    { id: "sweets", sym: "Sweets",  short: "SWT",   cn: "Sweets",     en: "Sweets",       group: "eco",   hot: 0, bg: "#e11d48", addr: "0x2654d71e897d769dab854d9dc00b3165716f3fa7", d: 18, kind: "v2", pool: "0x9f831816b32fe71971b00634bdd75e1071eac653", fee: 0,    base: "old", tax: 5 },
-    { id: "muse",   sym: "MUSE",    short: "MUSE",  cn: "AUMMUSE",    en: "AUMMUSE",      group: "eco",   hot: 0, bg: "#6366f1", addr: "0x4a70b520451fb4fdb507cee569642c1b5a1a78a0", d: 18, kind: "v2", pool: "0x3a6e4181133b6100458b1ff0f8b574719380c789", fee: 0,    base: "dai", tax: 5 },
-    { id: "vst",    sym: "VST",     short: "VST",   cn: "VEST Token", en: "VEST Token",   group: "eco",   hot: 0, bg: "#0284c7", addr: "0x2241691acf995f0fd64a014ca0abf6027c116992", d: 18, kind: "v2", pool: "0xf4ffaecbe3c436c9bf2f28b6cfbbbbacc9dbef42", fee: 0,    base: "old", tax: 2 }
-  ];
+  // 各链结算币种配置
+  var PAYS_BY_NET = {
+    anubis: {
+      keys: ["DAI", "USDT", "LZUSDT"],
+      map: {
+        DAI:    { k: "DAI",    sym: "DAI",     tag: "DAI",       addr: "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14", d: 18, native: true,  cls: "dai" },
+        USDT:   { k: "USDT",   sym: "USDT",    tag: "USDT 桥接", addr: "0xdfb6a28bc6dc51fed17c27c880f2c66cdd040a3e", d: 6,  native: false, cls: "usdt" },
+        LZUSDT: { k: "LZUSDT", sym: "USDT·LZ", tag: "LZ-USDT",   addr: "0xa0bd8b3d33718f623c5c1f1551b5b069f6a4f127", d: 6,  native: false, cls: "usdt" }
+      }
+    },
+    bsc: {
+      keys: ["USDT", "USDC", "BNB"],
+      map: {
+        USDT: { k: "USDT", sym: "USDT", tag: "USDT", addr: "0x55d398326f99059ff775485246999027b3197955", d: 18, native: false, cls: "usdt" },
+        USDC: { k: "USDC", sym: "USDC", tag: "USDC", addr: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", d: 18, native: false, cls: "usdc" },
+        BNB:  { k: "BNB",  sym: "BNB",  tag: "BNB",  addr: NATIVE_ADDR,                                  d: 18, native: true,  cls: "bnb" }
+      }
+    },
+    polygon: {
+      keys: ["USDT", "USDC", "DAI", "POL"],
+      map: {
+        USDT: { k: "USDT", sym: "USDT", tag: "USDT", addr: "0xc2132d05d31c914a87c6611c10748aeb04b58e8f", d: 6,  native: false, cls: "usdt" },
+        USDC: { k: "USDC", sym: "USDC", tag: "USDC", addr: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", d: 6,  native: false, cls: "usdc" },
+        DAI:  { k: "DAI",  sym: "DAI",  tag: "DAI",  addr: "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063", d: 18, native: false, cls: "dai" },
+        POL:  { k: "POL",  sym: "POL",  tag: "POL",  addr: NATIVE_ADDR,                                  d: 18, native: true,  cls: "pol" }
+      }
+    },
+    ethereum: {
+      keys: ["USDT", "USDC", "DAI", "ETH"],
+      map: {
+        USDT: { k: "USDT", sym: "USDT", tag: "USDT", addr: "0xdac17f958d2ee523a2206206994597c13d831ec7", d: 6,  native: false, cls: "usdt" },
+        USDC: { k: "USDC", sym: "USDC", tag: "USDC", addr: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", d: 6,  native: false, cls: "usdc" },
+        DAI:  { k: "DAI",  sym: "DAI",  tag: "DAI",  addr: "0x6b175474e89094c44da98b954eedeac495271d0f", d: 18, native: false, cls: "dai" },
+        ETH:  { k: "ETH",  sym: "ETH",  tag: "ETH",  addr: NATIVE_ADDR,                                  d: 18, native: true,  cls: "eth" }
+      }
+    }
+  };
+  var DAI_ADDR = PAYS_BY_NET.anubis.map.DAI.addr;
+  var OLD_USDT = PAYS_BY_NET.anubis.map.USDT.addr;
+  var LZ_USDT = PAYS_BY_NET.anubis.map.LZUSDT.addr;
+  var ANUBIS_STABLE = {};
+  ANUBIS_STABLE[DAI_ADDR] = 1; ANUBIS_STABLE[OLD_USDT] = 1; ANUBIS_STABLE[LZ_USDT] = 1;
+
+  // ---------- 全量各链严选标的（全部已链上验证）----------
+  var ASSETS_BY_NET = {
+    anubis: [
+      // —— 15 只 Ondo 映射美股 ——
+      { id: "nvda",   sym: "NVDAon",  short: "NVDA",  cn: "英伟达",     en: "NVIDIA",       group: "stock", hot: 1, bg: "#15803d", addr: "0xcc1b7bc3ddec73986c63e878c7c81e614d030a5d", d: 18, kind: "v2", pool: "0xbf8d0e1fae298696fa4f1b9be6e9dfb1c9edd4d7", fee: 0,    base: "lz",  tax: 0 },
+      { id: "tsla",   sym: "TSLAon",  short: "TSLA",  cn: "特斯拉",     en: "Tesla",        group: "stock", hot: 1, bg: "#dc2626", addr: "0x2700fdffbbc8be673e80b7faf8a302f5b5196c90", d: 18, kind: "v3", pool: "0x6f9eee6e7e7d8ea579f5fcbef013cd35e3f326c3", fee: 3000, base: "lz",  tax: 0 },
+      { id: "aapl",   sym: "AAPLon",  short: "AAPL",  cn: "苹果",       en: "Apple",        group: "stock", hot: 1, bg: "#334155", addr: "0xc6d0778718d40f31422e60f25299a04878e8d9c2", d: 18, kind: "v3", pool: "0x7cfc00299a3234b04a4ea869c8d082370b5c01b3", fee: 3000, base: "lz",  tax: 0 },
+      { id: "spcx",   sym: "SPCXon",  short: "SPCX",  cn: "SpaceX",     en: "SpaceX",       group: "stock", hot: 1, bg: "#1e3a8a", addr: "0x4ab3dab17a8607f874cd9987ee57fc972bee8d04", d: 18, kind: "v2", pool: "0x903eb7db5bb81d3f7d48f0e766fdfff71f46b8a8", fee: 0,    base: "lz",  tax: 0 },
+      { id: "googl",  sym: "GOOGLon", short: "GOOG",  cn: "谷歌",       en: "Alphabet",     group: "stock", hot: 1, bg: "#2563eb", addr: "0xa37e25c021851f49a14f3490be2c410b8a2226f8", d: 18, kind: "v3", pool: "0x1f53510ecc2b657d4901ab21d76577633611e09b", fee: 3000, base: "lz",  tax: 0 },
+      { id: "msft",   sym: "MSFTon",  short: "MSFT",  cn: "微软",       en: "Microsoft",    group: "stock", hot: 1, bg: "#0284c7", addr: "0xc8fa84483eebf11f2a7f61acc0417e84e7043845", d: 18, kind: "v3", pool: "0x643b73ba42447eb94aabfb67d0b5a6e5176d8a6a", fee: 3000, base: "lz",  tax: 0 },
+      { id: "amd",    sym: "AMDon",   short: "AMD",   cn: "超威 AMD",   en: "AMD",          group: "stock", hot: 1, bg: "#b91c1c", addr: "0x7c2ff3733683817b66834b29562a6af4a70ef7f9", d: 18, kind: "v3", pool: "0x9a31218eb4825da2f57f4cbf71b9521b421537bc", fee: 3000, base: "lz",  tax: 0 },
+      { id: "intc",   sym: "INTCon",  short: "INTC",  cn: "英特尔",     en: "Intel",        group: "stock", hot: 1, bg: "#1d4ed8", addr: "0x7c29ce7aaa51c3cc671805449a79078d926babc3", d: 18, kind: "v3", pool: "0x764d957d1b090d7cdbc811aec2243fc1f39dec90", fee: 3000, base: "lz",  tax: 0 },
+      { id: "crcl",   sym: "CRCLon",  short: "CRCL",  cn: "Circle",     en: "Circle",       group: "stock", hot: 0, bg: "#0d9488", addr: "0xd578d5f983da24f27f5506fa5285ee54778ac8ff", d: 18, kind: "v3", pool: "0x6b042ce125f6028526898a617d59082c43c3ff66", fee: 3000, base: "lz",  tax: 0 },
+      { id: "mrna",   sym: "MRNAon",  short: "MRNA",  cn: "莫德纳",     en: "Moderna",      group: "stock", hot: 0, bg: "#0369a1", addr: "0x551f93186cc1a123481b7bbc11d056a899d7b9e1", d: 18, kind: "v3", pool: "0x3c34d81402221f7e24732b9659593a1695b2cd60", fee: 3000, base: "lz",  tax: 0 },
+      { id: "mu",     sym: "MUon",    short: "MU",    cn: "美光",       en: "Micron",       group: "stock", hot: 0, bg: "#4f46e5", addr: "0x567c7f4587532ff4645d46c2546e80ade6782b12", d: 18, kind: "v3", pool: "0xb61dc1ecdc03d7e403a1ccda9815f9229a37bb9c", fee: 3000, base: "lz",  tax: 0 },
+      { id: "gme",    sym: "GMEon",   short: "GME",   cn: "游戏驿站",   en: "GameStop",     group: "stock", hot: 0, bg: "#e11d48", addr: "0x033815b275eda321bccfa5487728cbc7f87beb20", d: 18, kind: "v3", pool: "0x734697b518208800d16c2ff98f3b39871ff33f70", fee: 3000, base: "lz",  tax: 0 },
+      { id: "nflx",   sym: "NFLXon",  short: "NFLX",  cn: "奈飞",       en: "Netflix",      group: "stock", hot: 0, bg: "#991b1b", addr: "0xa77609896bb3d6d4db05d06c957cb0c611f58f31", d: 18, kind: "v3", pool: "0xf2c1ea59577176d3fccc19ea99da7dd07dd37159", fee: 3000, base: "lz",  tax: 0 },
+      { id: "sndk",   sym: "SNDKon",  short: "SNDK",  cn: "闪迪",       en: "SanDisk",      group: "stock", hot: 0, bg: "#7c3aed", addr: "0x51dbea18a37b503c1207b6b6ceb678182f72a91e", d: 18, kind: "v3", pool: "0xb5b8d609cf6efbd69e351f0ab627b8174563e221", fee: 3000, base: "lz",  tax: 0 },
+      { id: "mstr",   sym: "MSTRon",  short: "MSTR",  cn: "微策略",     en: "Strategy",     group: "stock", hot: 0, bg: "#c2410c", addr: "0x0dfd1c436ddcafe468eea8d67e47a5bb315f389c", d: 18, kind: "v3", pool: "0x60d0f4394c8e7d0f72016779885311bb36398a1d", fee: 3000, base: "lz",  tax: 0 },
+      // —— 6 只主流币与黄金 ——
+      { id: "wbtc",   sym: "WBTC",    short: "BTC",   cn: "比特币",     en: "Wrapped BTC",  group: "major", hot: 1, bg: "#d97706", addr: "0x287a0e98fec5c41fbaf53b63882a602a24d21640", d: 8,  kind: "v2", pool: "0x32f8fc097059dfb864abaedccf14685a342090e4", fee: 0,    base: "lz",  tax: 0 },
+      { id: "eth",    sym: "ETH",     short: "ETH",   cn: "以太坊",     en: "Ethereum",     group: "major", hot: 1, bg: "#4f46e5", addr: "0xca326ae4fe47d07e7d20421170dadacd92ed694c", d: 18, kind: "v2", pool: "0xb300517edddc428ca9da0816310beb423c61371b", fee: 0,    base: "dai", tax: 0 },
+      { id: "bnb",    sym: "BNB",     short: "BNB",   cn: "币安币",     en: "Bridged BNB",  group: "major", hot: 1, bg: "#ca8a04", addr: "0x699d13487ed6b78953da2750887b58ef738f9636", d: 18, kind: "v2", pool: "0x32a56994c3c26281a3e10f3a5bfd217acb5e901e", fee: 0,    base: "dai", tax: 0 },
+      { id: "pol",    sym: "POL",     short: "POL",   cn: "Polygon",    en: "Bridged POL",  group: "major", hot: 0, bg: "#7e22ce", addr: "0x72cf15f74657bb00dd1d8dd475248dee644f689a", d: 18, kind: "v2", pool: "0xf8fb91118b49c05e43ad2b6d1ba91ce19ac0818f", fee: 0,    base: "dai", tax: 0 },
+      { id: "usdc",   sym: "USDC",    short: "USDC",  cn: "美元稳定币", en: "Bridged USDC", group: "major", hot: 1, bg: "#2563eb", addr: "0x7dd9c7cbc32df500fa3c06fd60cd62c4e97b2eef", d: 6,  kind: "v2", pool: "0x02fece8875b5f00561d883289794b46dc94dfe92", fee: 0,    base: "dai", tax: 0 },
+      { id: "paxg",   sym: "PAXG",    short: "GOLD",  cn: "黄金",       en: "PAX Gold",     group: "major", hot: 1, bg: "#b45309", addr: "0x7a0b1fa85d1e89116256d5250d4c368d752c3e79", d: 18, kind: "v2", pool: "0x306c616022a76c72772b2cb5fe9293d26d62a7e5", fee: 0,    base: "lz",  tax: 0 },
+      // —— 14 只 RocketSwap 生态币 ——
+      { id: "rm",     sym: "RM",      short: "RM",    cn: "Rome",       en: "Rome",         group: "eco",   hot: 1, bg: "#be123c", addr: "0x2e045e1380f5f5b6e7550328910a7377c9fce59d", d: 9,  kind: "v2", pool: "0x8cbabf4e076baaad295fd32b3249e7f9d812b9c5", fee: 0,    base: "old", tax: 30 },
+      { id: "adao2",  sym: "ADAO2",   short: "ADAO",  cn: "Anubis DAO2",en: "Anubis DAO2",  group: "eco",   hot: 1, bg: "#6d28d9", addr: "0x7a242e5815c9b406dab597388f33c83bb0caa79e", d: 9,  kind: "v2", pool: "0xb49e0c3685d9c0a4e4fdf1f56cf567de77b73a0f", fee: 0,    base: "old", tax: 11 },
+      { id: "glgns",  sym: "gLGNS",   short: "gLG",   cn: "治理 LGNS",  en: "Gov LGNS",     group: "eco",   hot: 1, bg: "#7c3aed", addr: "0xf140a92c156e76f5a1d3d6f96284b250330f8f4c", d: 18, kind: "v2", pool: "0x8c4ea5dac01e2e8fb67f50201aa2e10a6949c58d", fee: 0,    base: "dai", tax: 2 },
+      { id: "got",    sym: "GOT",     short: "GOT",   cn: "Golden Pact",en: "GOLDEN PACT",  group: "eco",   hot: 0, bg: "#b45309", addr: "0x90bc71d80923f85c1d73f60bd462fbf512a3558f", d: 9,  kind: "v2", pool: "0x813a08e26c33e72268968e4550c28990faa2d823", fee: 0,    base: "old", tax: 30 },
+      { id: "a",      sym: "A",       short: "A",     cn: "Bridged A",  en: "Bridged A",    group: "eco",   hot: 1, bg: "#0f766e", addr: "0xa921267c56b3a57696d6fd7949c9fad0a8e0c177", d: 18, kind: "v2", pool: "0xda24d74aa53c68911648b90a23517f8a92d3e730", fee: 0,    base: "dai", tax: 0 },
+      { id: "gd",     sym: "GD",      short: "GD",    cn: "角斗士",     en: "Gladiator",    group: "eco",   hot: 0, bg: "#9a3412", addr: "0x21b6b0b3fab224921d3054d187e324a673411b4c", d: 18, kind: "v2", pool: "0x5c4e917a8877a752bdf54b81a6cbd2c6e61da2aa", fee: 0,    base: "old", tax: 3 },
+      { id: "ves",    sym: "VES",     short: "VES",   cn: "VEST Coin",  en: "VEST Coin",    group: "eco",   hot: 0, bg: "#0369a1", addr: "0xde25bcbf9717e4551801312b04b1a9f3c508ef75", d: 9,  kind: "v2", pool: "0x7e634f7fa12658a80f609cf206634b05a257808f", fee: 0,    base: "old", tax: 33 },
+      { id: "gwkey",  sym: "GWKEY",   short: "GWK",   cn: "治理 WKEY",  en: "Gov WKEY",     group: "eco",   hot: 0, bg: "#4338ca", addr: "0xcb1f55dc842f22e5f1ffcfde83c24b068c887eca", d: 18, kind: "v2", pool: "0x5ee094d77791956a975c9a64a73ce104d5efb5f1", fee: 0,    base: "old", tax: 4 },
+      { id: "aug",    sym: "AUG",     short: "AUG",   cn: "Aurum Gov",  en: "AURUM GOV",    group: "eco",   hot: 0, bg: "#a16207", addr: "0x5df8fd82020d7e128f4006bf91465987b1dea57f", d: 18, kind: "v2", pool: "0x1c208b7b3b9cc435b490ca07c51a80e10dbb68a5", fee: 0,    base: "old", tax: 2 },
+      { id: "oft",    sym: "OFT",     short: "OFT",   cn: "Off The Feed",en: "OFF THE FEED",group: "eco",   hot: 0, bg: "#059669", addr: "0x90ba17416946622b37a833580aaebb2512558858", d: 18, kind: "v2", pool: "0x5d064ebe2d7f46a11f4e238b75cb9588eb8120b1", fee: 0,    base: "dai", tax: 0 },
+      { id: "flgns",  sym: "fLGNS",   short: "fLG",   cn: "Fun Longinus",en: "Fun Longinus",group: "eco",   hot: 0, bg: "#db2777", addr: "0xffffbe730e2cde54d8928d36f547e41deb66aaaa", d: 18, kind: "v2", pool: "0xb4d6674f47a93b17588908aa2e7c6cb3dceb046a", fee: 0,    base: "dai", tax: 0 },
+      { id: "sweets", sym: "Sweets",  short: "SWT",   cn: "Sweets",     en: "Sweets",       group: "eco",   hot: 0, bg: "#e11d48", addr: "0x2654d71e897d769dab854d9dc00b3165716f3fa7", d: 18, kind: "v2", pool: "0x9f831816b32fe71971b00634bdd75e1071eac653", fee: 0,    base: "old", tax: 5 },
+      { id: "muse",   sym: "MUSE",    short: "MUSE",  cn: "AUMMUSE",    en: "AUMMUSE",      group: "eco",   hot: 0, bg: "#6366f1", addr: "0x4a70b520451fb4fdb507cee569642c1b5a1a78a0", d: 18, kind: "v2", pool: "0x3a6e4181133b6100458b1ff0f8b574719380c789", fee: 0,    base: "dai", tax: 5 },
+      { id: "vst",    sym: "VST",     short: "VST",   cn: "VEST Token", en: "VEST Token",   group: "eco",   hot: 0, bg: "#0284c7", addr: "0x2241691acf995f0fd64a014ca0abf6027c116992", d: 18, kind: "v2", pool: "0xf4ffaecbe3c436c9bf2f28b6cfbbbbacc9dbef42", fee: 0,    base: "old", tax: 2 }
+    ],
+    bsc: [
+      { id: "sol",  sym: "SOL",  short: "SOL",  cn: "索拉纳",     en: "Solana (BSC)",  group: "hot",   bg: "#7c3aed", addr: "0x570a5d26f7765ecb712c0924e4de545b89fd43df", d: 18, tax: 0 },
+      { id: "bnb",  sym: "BNB",  short: "BNB",  cn: "币安币",     en: "BNB Native",    group: "hot",   bg: "#ca8a04", addr: NATIVE_ADDR,                                  d: 18, tax: 0, native: true },
+      { id: "btcb", sym: "BTCB", short: "BTC",  cn: "比特币",     en: "Bitcoin (BSC)", group: "hot",   bg: "#d97706", addr: "0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c", d: 18, tax: 0 },
+      { id: "eth",  sym: "ETH",  short: "ETH",  cn: "以太坊",     en: "Ethereum (BSC)",group: "hot",   bg: "#4f46e5", addr: "0x2170ed0880ac9a755fd29b2688956bd959f933f8", d: 18, tax: 0 },
+      { id: "cake", sym: "CAKE", short: "CAKE", cn: "薄饼币",     en: "PancakeSwap",   group: "hot",   bg: "#0891b2", addr: "0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82", d: 18, tax: 0 },
+      { id: "xrp",  sym: "XRP",  short: "XRP",  cn: "瑞波币",     en: "XRP (BSC)",     group: "hot",   bg: "#334155", addr: "0x1d2f0da169ceb9fc7b3144628db156f3f6c60dbe", d: 18, tax: 0 },
+      { id: "doge", sym: "DOGE", short: "DOGE", cn: "狗狗币",     en: "Dogecoin",      group: "alt",   bg: "#b45309", addr: "0xba2ae424d960c26247dd6c32edc70b295c744c43", d: 8,  tax: 0 },
+      { id: "ada",  sym: "ADA",  short: "ADA",  cn: "艾达币",     en: "Cardano",       group: "alt",   bg: "#1d4ed8", addr: "0x3ee2200efb3400fabb9aacf31297cbdd1d435d47", d: 18, tax: 0 },
+      { id: "link", sym: "LINK", short: "LINK", cn: "预言机",     en: "Chainlink",     group: "alt",   bg: "#2563eb", addr: "0xf8a0bf9cf54bb92f17374d9e9a321e6a111a51bd", d: 18, tax: 0 },
+      { id: "uni",  sym: "UNI",  short: "UNI",  cn: "Uniswap",    en: "Uniswap",       group: "alt",   bg: "#db2777", addr: "0xbf5140a22578168fd562dccf235e5d43a02ce9b1", d: 18, tax: 0 },
+      { id: "usdc", sym: "USDC", short: "USDC", cn: "美元稳定币", en: "USD Coin",      group: "stable",bg: "#2563eb", addr: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", d: 18, tax: 0 },
+      { id: "dai",  sym: "DAI",  short: "DAI",  cn: "DAI 稳定币", en: "DAI (BSC)",     group: "stable",bg: "#d97706", addr: "0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3", d: 18, tax: 0 }
+    ],
+    polygon: [
+      { id: "pol",   sym: "POL",   short: "POL",  cn: "Polygon",    en: "POL Native",   group: "hot",    bg: "#7c3aed", addr: NATIVE_ADDR,                                  d: 18, tax: 0, native: true },
+      { id: "weth",  sym: "WETH",  short: "ETH",  cn: "以太坊",     en: "Wrapped ETH",  group: "hot",    bg: "#4f46e5", addr: "0x7ceb23fd6bc0add59e62ac25578270cff1b9f619", d: 18, tax: 0 },
+      { id: "wbtc",  sym: "WBTC",  short: "BTC",  cn: "比特币",     en: "Wrapped BTC",  group: "hot",    bg: "#d97706", addr: "0x1bfd67037b42cf73acf2047067bd4f2c47d9bfd6", d: 8,  tax: 0 },
+      { id: "usdc",  sym: "USDC",  short: "USDC", cn: "美元稳定币", en: "Native USDC",  group: "stable", bg: "#2563eb", addr: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", d: 6,  tax: 0 },
+      { id: "dai",   sym: "DAI",   short: "DAI",  cn: "DAI 稳定币", en: "DAI (Polygon)",group: "stable", bg: "#d97706", addr: "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063", d: 18, tax: 0 },
+      { id: "link",  sym: "LINK",  short: "LINK", cn: "预言机",     en: "Chainlink",    group: "alt",    bg: "#2563eb", addr: "0x53e0bca35ec356bd5dddfebbd1fc0fd03fabad39", d: 18, tax: 0 },
+      { id: "aave",  sym: "AAVE",  short: "AAVE", cn: "AAVE 借贷",  en: "Aave",         group: "alt",    bg: "#0d9488", addr: "0xd6df932a45c0f255f85145f286ea0b292b21c90b", d: 18, tax: 0 },
+      { id: "uni",   sym: "UNI",   short: "UNI",  cn: "Uniswap",    en: "Uniswap",      group: "alt",    bg: "#db2777", addr: "0xb33eaad8d922b1083446dc23f610c2567fb5180f", d: 18, tax: 0 },
+      { id: "quick", sym: "QUICK", short: "QCK",  cn: "QuickSwap",  en: "QuickSwap",    group: "alt",    bg: "#0284c7", addr: "0xb5c064f955d8e7f38fe0460c556a72987494ee17", d: 18, tax: 0 }
+    ],
+    ethereum: [
+      { id: "eth",  sym: "ETH",  short: "ETH",  cn: "以太坊",     en: "Ethereum",   group: "hot",    bg: "#4f46e5", addr: NATIVE_ADDR,                                  d: 18, tax: 0, native: true },
+      { id: "wbtc", sym: "WBTC", short: "BTC",  cn: "比特币",     en: "Wrapped BTC",group: "hot",    bg: "#d97706", addr: "0x2260fac5e5542a773aa44fbcfedf7c193bc2c599", d: 8,  tax: 0 },
+      { id: "paxg", sym: "PAXG", short: "GOLD", cn: "黄金",       en: "PAX Gold",   group: "hot",    bg: "#b45309", addr: "0x45804880de22913dafe09f4980848ece6ecbaf78", d: 18, tax: 0 },
+      { id: "ondo", sym: "ONDO", short: "ONDO", cn: "Ondo RWA",   en: "Ondo",       group: "hot",    bg: "#0f766e", addr: "0xfaba6f8e4a5e8ab82f62fe7c39859fa577269be3", d: 18, tax: 0 },
+      { id: "link", sym: "LINK", short: "LINK", cn: "预言机",     en: "Chainlink",  group: "alt",    bg: "#2563eb", addr: "0x514910771af9ca656af840dff83e8264ecf986ca", d: 18, tax: 0 },
+      { id: "uni",  sym: "UNI",  short: "UNI",  cn: "Uniswap",    en: "Uniswap",    group: "alt",    bg: "#db2777", addr: "0x1f9840a85d5af5bf1d1762f925bdaddc4201f984", d: 18, tax: 0 },
+      { id: "aave", sym: "AAVE", short: "AAVE", cn: "AAVE 借贷",  en: "Aave",       group: "alt",    bg: "#0d9488", addr: "0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9", d: 18, tax: 0 },
+      { id: "pepe", sym: "PEPE", short: "PEPE", cn: "佩佩蛙",     en: "Pepe",       group: "alt",    bg: "#15803d", addr: "0x6982508145454ce325ddbe47a25d4ec3d2311933", d: 18, tax: 0 },
+      { id: "shib", sym: "SHIB", short: "SHIB", cn: "柴犬币",     en: "Shiba Inu",  group: "alt",    bg: "#ea580c", addr: "0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce", d: 18, tax: 0 },
+      { id: "usdc", sym: "USDC", short: "USDC", cn: "美元稳定币", en: "USD Coin",   group: "stable", bg: "#2563eb", addr: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", d: 6,  tax: 0 },
+      { id: "dai",  sym: "DAI",  short: "DAI",  cn: "DAI 稳定币", en: "DAI",        group: "stable", bg: "#d97706", addr: "0x6b175474e89094c44da98b954eedeac495271d0f", d: 18, tax: 0 }
+    ]
+  };
+
   var BY_ID = {}, BY_ADDR = {};
-  function indexAsset(a) { BY_ID[a.id] = a; BY_ADDR[low(a.addr)] = a; }
-  ASSETS.forEach(indexAsset);
+  function rebuildIndex(nk) {
+    BY_ID[nk] = {}; BY_ADDR[nk] = {};
+    ASSETS_BY_NET[nk].forEach(function (a) { BY_ID[nk][a.id] = a; BY_ADDR[nk][low(a.addr)] = a; });
+  }
+  NET_ORDER.forEach(rebuildIndex);
 
   // 页面状态
-  var rid = 0, viewMode = "stocks", dir = "buy", selId = "nvda", payKey = "DAI", amtStr = "", slipPct = 1, manualSlip = false;
-  var account = null, bal = {}, mkt = {}, daiRate = 1, mktAt = 0;
+  var rid = 0, viewMode = "stocks", netKey = "anubis", dir = "buy", selId = "nvda", payKey = "DAI", amtStr = "", slipPct = 1, manualSlip = false;
+  var account = null, balByNet = { anubis: {}, bsc: {}, polygon: {}, ethereum: {} };
+  var mktByNet = { anubis: {}, bsc: {}, polygon: {}, ethereum: {} };
+  var mktAtByNet = { anubis: 0, bsc: 0, polygon: 0, ethereum: 0 };
+  var anubisPoolsCache = {};
   var quote = null, quoteSeq = 0, quoteTimer = null, quoting = false;
   var busy = false, pickOpen = false, dtOpen = false, listCat = "stock", listQ = "", lastDone = null;
   var probeCache = {}, probeSeq = 0;
 
-  // ---------- 工具 ----------
+  // ---------- 基础工具 ----------
   function g(id) { return document.getElementById(id); }
   function low(s) { return String(s || "").toLowerCase(); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function pad(h) { return String(h).replace(/^0x/i, "").toLowerCase().padStart(64, "0"); }
   function u256(v) { return BigInt(v).toString(16).padStart(64, "0"); }
   function isAddr(s) { return /^0x[0-9a-fA-F]{40}$/.test(String(s || "").trim()); }
+  function netCfg() { return NETS[netKey] || NETS.anubis; }
+  function curAssets() { return ASSETS_BY_NET[netKey] || ASSETS_BY_NET.anubis; }
+  function curPays() { return PAYS_BY_NET[netKey] || PAYS_BY_NET.anubis; }
+  function curBal() { return balByNet[netKey]; }
+  function curMkt() { return mktByNet[netKey]; }
+  function asset() { return (BY_ID[netKey] && BY_ID[netKey][selId]) || curAssets()[0]; }
+  function payTok() { var cp = curPays(); return cp.map[payKey] || cp.map[cp.keys[0]]; }
+  function alive() { return A.isCurrent(rid) && !!g("stk-root"); }
+  function isCoinsView() { return viewMode === "coins"; }
+  function isAnubis() { return netKey === "anubis"; }
+
   function toWei(str, dec) {
-    var m = /^(\d{0,12})(?:\.(\d{0,18}))?$/.exec(String(str || "").trim());
+    var m = /^(\d{0,14})(?:\.(\d{0,18}))?$/.exec(String(str || "").trim());
     if (!m || (!m[1] && !m[2])) return null;
     return BigInt(m[1] || "0") * 10n ** BigInt(dec) + BigInt(((m[2] || "") + "0".repeat(dec)).slice(0, dec) || "0");
   }
@@ -138,12 +237,10 @@
     if (p >= 1000) return Math.round(p).toLocaleString("en-US");
     if (p >= 1) return Number(p).toFixed(2);
     if (p >= 0.01) return Number(p).toFixed(4);
-    return Number(p).toFixed(6).replace(/0+$/, "");
+    if (p >= 0.0001) return Number(p).toFixed(6).replace(/0+$/, "");
+    return Number(p).toFixed(8).replace(/0+$/, "");
   }
-  function fmtPx(p) {
-    var s = fmtNumPx(p);
-    return s === "—" ? "—" : "$" + s;
-  }
+  function fmtPx(p) { var s = fmtNumPx(p); return s === "—" ? "—" : "$" + s; }
   function fmtTvl(v) {
     if (!v || !isFinite(v)) return "—";
     if (v >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
@@ -159,14 +256,31 @@
     var el = g("stk-say");
     if (el) { el.textContent = t || ""; el.className = "u2d-say" + (bad ? " bad" : t ? " on" : ""); }
   }
-  function asset() { return BY_ID[selId] || ASSETS[0]; }
-  function payTok() { return PAYS[payKey] || PAYS.DAI; }
-  function alive() { return A.isCurrent(rid) && !!g("stk-root"); }
-  function isCoinsView() { return viewMode === "coins"; }
-
+  function expTokenLink(addr) {
+    if (isAnubis()) return '<a href="#/scan/token/' + addr + '" class="mono">' + addr.slice(0, 8) + "…" + addr.slice(-6) + "</a>";
+    if (low(addr) === NATIVE_ADDR) return '<span class="mono">' + esc(netCfg().gas) + " 原生主币</span>";
+    return '<a href="' + netCfg().exp + '/token/' + addr + '" target="_blank" rel="noopener" class="mono">' + addr.slice(0, 8) + "…" + addr.slice(-6) + "</a>";
+  }
+  function expTxHref(hash) {
+    return isAnubis() ? "#/scan/tx/" + esc(hash) : netCfg().exp + "/tx/" + esc(hash);
+  }
+  function ensureDistinctPair(preferChangePay) {
+    var a = asset(), p = payTok(), cp = curPays();
+    if (low(a.addr) !== low(p.addr)) return;
+    if (preferChangePay) {
+      for (var i = 0; i < cp.keys.length; i++) {
+        if (low(cp.map[cp.keys[i]].addr) !== low(a.addr)) { payKey = cp.keys[i]; return; }
+      }
+    } else {
+      var list = curAssets();
+      for (var j = 0; j < list.length; j++) {
+        if (low(list[j].addr) !== low(p.addr)) { selId = list[j].id; return; }
+      }
+    }
+  }
   function syncAutoSlip() {
     var a = asset();
-    if (dir === "sell" && a.tax > 0) {
+    if (isAnubis() && dir === "sell" && a.tax > 0) {
       var need = Math.min(49, Math.max(5, a.tax + 5));
       if (!manualSlip || slipPct < need) { slipPct = need; manualSlip = false; }
     } else if (dir === "sell" && a.custom) {
@@ -176,10 +290,11 @@
     }
   }
 
-  // ---------- ABI 编码与 3 基准稳定币路由（DAI / OldUSDT / LZ-USDT）----------
+  // ---------- Anubis ABI 编码 + 多池/多 DEX 聚合路由 ----------
   function baseAddr(b) { return b === "dai" ? DAI_ADDR : b === "old" ? OLD_USDT : LZ_USDT; }
   function baseDec(b) { return b === "dai" ? 18 : 6; }
   function basePayKey(b) { return b === "dai" ? "DAI" : b === "old" ? "USDT" : "LZUSDT"; }
+  function baseName(b) { return b === "dai" ? "DAI" : b === "old" ? "桥接 USDT" : "LZ-USDT"; }
   function stablePath(fromK, toBase) {
     if (fromK === basePayKey(toBase)) return null;
     if (toBase === "dai") return fromK === "USDT" ? [OLD_USDT, DAI_ADDR] : [LZ_USDT, OLD_USDT, DAI_ADDR];
@@ -220,88 +335,67 @@
     var cmdsBlk = encBytes(cmdsHex), inBlk = encBytesArr(inputsHex);
     return SEL.execute + u256(96) + u256(96 + cmdsBlk.length / 2) + u256(deadline) + cmdsBlk + inBlk;
   }
-
-  function v2PathFor(isBuy, a, p) {
-    var sp = stablePath(p.k, a.base);
-    var arr = sp ? sp.concat([a.addr]) : [baseAddr(a.base), a.addr];
+  function v2PathFor(isBuy, r, p) {
+    var sp = stablePath(p.k, r.base);
+    var arr = sp ? sp.concat([r.addr]) : [baseAddr(r.base), r.addr];
     return isBuy ? arr : arr.slice().reverse();
   }
-  function routeLabels(isBuy, a, p) {
-    var sp = stablePath(p.k, a.base);
-    var arr = (sp ? sp.map(tokLabel) : [tokLabel(baseAddr(a.base))]).concat([a.sym]);
+  function routeLabels(isBuy, r, p) {
+    var sp = stablePath(p.k, r.base);
+    var arr = (sp ? sp.map(tokLabel) : [tokLabel(baseAddr(r.base))]).concat([r.sym]);
     return isBuy ? arr : arr.slice().reverse();
   }
-  function hopCount(a, p) {
-    var sp = stablePath(p.k, a.base);
+  function hopCount(r, p) {
+    var sp = stablePath(p.k, r.base);
     return sp ? sp.length : 1;
   }
-  function dexFeeEstPct(a, p) { return (hopCount(a, p) * 0.3).toFixed(1); }
+  function dexFeeEstPct(r, p) { return (hopCount(r, p) * 0.3).toFixed(1); }
 
-  // 构建买入 / 卖出原子交易 calldata（含 0.3% PAY_PORTION 稳定币入账收入钱包）
-  function buildSwapCalldata(isBuy, a, p, amtIn, minOut) {
-    var cmds = "", ins = [], sp = stablePath(p.k, a.base), bAddr = baseAddr(a.base);
+  function buildAnubisCalldata(isBuy, r, p, amtIn, minOut) {
+    var cmds = "", ins = [], sp = stablePath(p.k, r.base), bAddr = baseAddr(r.base);
     if (isBuy) {
-      // 1) PERMIT2_TRANSFER_FROM(payToken -> UniversalRouter, amtIn)
-      cmds += "02";
-      ins.push(pad(p.addr) + pad(ADDR_THIS) + u256(amtIn));
-      // 2) PAY_PORTION(payToken -> PAYEE, 30 bps = 0.3%)
-      cmds += "06";
-      ins.push(pad(p.addr) + pad(PAYEE) + u256(FEE_BPS));
-      // 3) 用剩余 99.7% (CONTRACT_BAL) 兑换成目标标的直发客户钱包
-      if (a.kind === "v2") {
-        cmds += "08";
-        ins.push(encV2Swap(ADDR_SENDER, CONTRACT_BAL, minOut, v2PathFor(true, a, p), false));
+      cmds += "02"; ins.push(pad(p.addr) + pad(ADDR_THIS) + u256(amtIn));
+      cmds += "06"; ins.push(pad(p.addr) + pad(PAYEE) + u256(FEE_BPS));
+      if (r.kind === "v2") {
+        cmds += "08"; ins.push(encV2Swap(ADDR_SENDER, CONTRACT_BAL, minOut, v2PathFor(true, r, p), false));
       } else {
-        if (sp) {
-          cmds += "08";
-          ins.push(encV2Swap(ADDR_THIS, CONTRACT_BAL, 0n, sp, false));
-        }
-        cmds += "00";
-        ins.push(encV3Swap(ADDR_SENDER, CONTRACT_BAL, minOut, encV3Path(bAddr, a.fee, a.addr), false));
+        if (sp) { cmds += "08"; ins.push(encV2Swap(ADDR_THIS, CONTRACT_BAL, 0n, sp, false)); }
+        cmds += "00"; ins.push(encV3Swap(ADDR_SENDER, CONTRACT_BAL, minOut, encV3Path(bAddr, r.fee, r.addr), false));
       }
     } else {
-      // 1) 卖出标的换回目标稳定币，暂存 UniversalRouter（ADDRESS_THIS）
-      if (a.kind === "v2") {
-        cmds += "08";
-        ins.push(encV2Swap(ADDR_THIS, amtIn, 0n, v2PathFor(false, a, p), true));
+      if (r.kind === "v2") {
+        cmds += "08"; ins.push(encV2Swap(ADDR_THIS, amtIn, 0n, v2PathFor(false, r, p), true));
       } else {
-        cmds += "00";
-        ins.push(encV3Swap(ADDR_THIS, amtIn, 0n, encV3Path(a.addr, a.fee, bAddr), true));
-        if (sp) {
-          cmds += "08";
-          ins.push(encV2Swap(ADDR_THIS, CONTRACT_BAL, 0n, sp.slice().reverse(), false));
-        }
+        cmds += "00"; ins.push(encV3Swap(ADDR_THIS, amtIn, 0n, encV3Path(r.addr, r.fee, bAddr), true));
+        if (sp) { cmds += "08"; ins.push(encV2Swap(ADDR_THIS, CONTRACT_BAL, 0n, sp.slice().reverse(), false)); }
       }
-      // 2) PAY_PORTION(payToken -> PAYEE, 30 bps = 0.3%)
-      cmds += "06";
-      ins.push(pad(p.addr) + pad(PAYEE) + u256(FEE_BPS));
-      // 3) SWEEP(payToken -> 客户钱包, minOut 滑点保护)
-      cmds += "04";
-      ins.push(pad(p.addr) + pad(ADDR_SENDER) + u256(minOut));
+      cmds += "06"; ins.push(pad(p.addr) + pad(PAYEE) + u256(FEE_BPS));
+      cmds += "04"; ins.push(pad(p.addr) + pad(ADDR_SENDER) + u256(minOut));
     }
     return buildExecute(cmds, ins);
   }
 
-  // ---------- 链上只读、实时报价与任意火箭合约查池 ----------
-  function rpcCall(to, data) {
-    return W.rpcOn("anubis", "eth_call", [{ to: to, data: data }, "latest"]);
-  }
-  function v2Quote(amtIn, path) {
+  // ---------- 链上只读与多 DEX 聚合报价 ----------
+  function rpcOn(nk, to, data) { return W.rpcOn(nk, "eth_call", [{ to: to, data: data }, "latest"]); }
+  function rpcCall(to, data) { return rpcOn(netKey, to, data); }
+  function v2QuoteOn(router, amtIn, path) {
     var data = SEL.getAmountsOut + u256(amtIn) + u256(64) + encAddrArr(path);
-    return rpcCall(V2_ROUTER, data).then(function (hex) {
+    return rpcOn("anubis", router, data).then(function (hex) {
       if (!hex || hex.length < 130) return 0n;
       var n = Number(BigInt("0x" + hex.slice(66, 130)));
       if (n < path.length || hex.length < 130 + n * 64) return 0n;
       return BigInt("0x" + hex.slice(130 + (n - 1) * 64, 130 + n * 64));
     });
   }
+  function v2Quote(amtIn, path) { return v2QuoteOn(V2_ROUTER, amtIn, path); }
   function v3QuoteSingle(tIn, tOut, amtIn, fee) {
     var data = SEL.quoteV3Single + pad(tIn) + pad(tOut) + u256(amtIn) + u256(fee) + u256(0);
-    return rpcCall(V3_QUOTER, data).then(function (hex) {
+    return rpcOn("anubis", V3_QUOTER, data).then(function (hex) {
       if (!hex || hex.length < 66) return 0n;
       return BigInt("0x" + hex.slice(2, 66));
     });
   }
+  function extractAddr(hex) { return (!hex || hex.length < 66) ? ZERO_ADDR : "0x" + hex.slice(hex.length - 40).toLowerCase(); }
   function decodeAbiString(hex) {
     if (!hex || hex.length < 66) return "";
     var raw = hex.slice(2);
@@ -310,196 +404,291 @@
         var len = Number(BigInt("0x" + raw.slice(64, 128)));
         if (len > 0 && len <= 64) {
           var sub = raw.slice(128, 128 + len * 2), out = "";
-          for (var i = 0; i < sub.length; i += 2) {
-            var c = parseInt(sub.slice(i, i + 2), 16);
-            if (c >= 32 && c <= 126) out += String.fromCharCode(c);
-          }
+          for (var i = 0; i < sub.length; i += 2) { var c = parseInt(sub.slice(i, i + 2), 16); if (c >= 32 && c <= 126) out += String.fromCharCode(c); }
           return out.trim().slice(0, 16);
         }
       }
-      // bytes32 兜底
       var b32 = raw.slice(0, 64), s2 = "";
-      for (var j = 0; j < b32.length; j += 2) {
-        var c2 = parseInt(b32.slice(j, j + 2), 16);
-        if (c2 === 0) break;
-        if (c2 >= 32 && c2 <= 126) s2 += String.fromCharCode(c2);
-      }
+      for (var j = 0; j < b32.length; j += 2) { var c2 = parseInt(b32.slice(j, j + 2), 16); if (c2 === 0) break; if (c2 >= 32 && c2 <= 126) s2 += String.fromCharCode(c2); }
       return s2.trim().slice(0, 16);
     } catch (e) { return ""; }
-  }
-  function extractAddr(hex) {
-    if (!hex || hex.length < 66) return ZERO_ADDR;
-    return "0x" + hex.slice(hex.length - 40).toLowerCase();
   }
   function pickColor(addr) {
     var pal = ["#6d28d9", "#0284c7", "#0f766e", "#be123c", "#b45309", "#4f46e5", "#15803d", "#9a3412"];
     return pal[parseInt(addr.slice(2, 4), 16) % pal.length];
   }
 
-  // 动态探测任意 RocketSwap ERC-20 合约池子（严格拦截 AiLGNS / LGNS）
+  // Anubis 链多池/多 DEX 自动发现（RocketSwap V2 × 3 基准 + V3 × 3 基准 + 本站 AiSwap V2），按代币缓存
+  function discoverAnubisPools(a) {
+    var k = low(a.addr);
+    if (anubisPoolsCache[k]) return Promise.resolve(anubisPoolsCache[k]);
+    var checks = [
+      { dex: "rocket", kind: "v2", base: "dai", fee: 0,    p: rpcOn("anubis", V2_FACTORY, SEL.getPair + pad(k) + pad(DAI_ADDR)) },
+      { dex: "rocket", kind: "v2", base: "old", fee: 0,    p: rpcOn("anubis", V2_FACTORY, SEL.getPair + pad(k) + pad(OLD_USDT)) },
+      { dex: "rocket", kind: "v2", base: "lz",  fee: 0,    p: rpcOn("anubis", V2_FACTORY, SEL.getPair + pad(k) + pad(LZ_USDT)) },
+      { dex: "rocket", kind: "v3", base: "dai", fee: 3000, p: rpcOn("anubis", V3_FACTORY, SEL.getPool + pad(k) + pad(DAI_ADDR) + u256(3000)) },
+      { dex: "rocket", kind: "v3", base: "old", fee: 3000, p: rpcOn("anubis", V3_FACTORY, SEL.getPool + pad(k) + pad(OLD_USDT) + u256(3000)) },
+      { dex: "rocket", kind: "v3", base: "lz",  fee: 3000, p: rpcOn("anubis", V3_FACTORY, SEL.getPool + pad(k) + pad(LZ_USDT) + u256(3000)) },
+      { dex: "rocket", kind: "v3", base: "lz",  fee: 500,  p: rpcOn("anubis", V3_FACTORY, SEL.getPool + pad(k) + pad(LZ_USDT) + u256(500)) },
+      { dex: "aiswap", kind: "v2", base: "dai", fee: 0,    p: rpcOn("anubis", AISWAP_FAC, SEL.getPair + pad(k) + pad(DAI_ADDR)) }
+    ];
+    return Promise.all(checks.map(function (c) { return c.p.catch(function () { return ""; }); })).then(function (res) {
+      var list = [], seen = {};
+      function push(dex, kind, base, fee, pool) {
+        var key = dex + ":" + kind + ":" + base + ":" + fee;
+        if (seen[key]) return;
+        seen[key] = 1;
+        list.push({ dex: dex, kind: kind, base: base, fee: fee, pool: pool, addr: a.addr, sym: a.sym, d: a.d });
+      }
+      if (a.pool) push("rocket", a.kind, a.base, a.fee || 0, a.pool);
+      for (var i = 0; i < checks.length; i++) {
+        var pa = extractAddr(res[i]);
+        if (pa && pa !== ZERO_ADDR) push(checks[i].dex, checks[i].kind, checks[i].base, checks[i].fee, pa);
+      }
+      anubisPoolsCache[k] = list;
+      return list;
+    });
+  }
+
+  function quoteAnubisSingle(isBuy, r, p, amtIn) {
+    if (r.dex === "aiswap") {
+      if (p.k !== "DAI") return Promise.resolve(null);
+      var ap = isBuy ? [DAI_ADDR, r.addr] : [r.addr, DAI_ADDR];
+      return v2QuoteOn(AISWAP_RTR, amtIn, ap).then(function (outA) {
+        if (!outA || outA <= 0n) return null;
+        return { dex: "aiswap", name: "AiSwap V2（本站池）", sub: "DAI 直连 · 仅供参考", outAmt: outA, feeAmt: 0n, route: r, exec: false };
+      }, function () { return null; });
+    }
+    var sp = stablePath(p.k, r.base), bAddr = baseAddr(r.base);
+    var rName = "RocketSwap " + (r.kind === "v2" ? "V2" : "V3" + (r.fee === 500 ? " 0.05%" : ""));
+    var rSub = routeLabels(isBuy, r, p).join(" → ");
+    if (isBuy) {
+      var feeAmt = amtIn * FEE_BPS / 10000n, netIn = amtIn - feeAmt;
+      if (netIn <= 0n) return Promise.resolve(null);
+      var prom = r.kind === "v2" ? v2Quote(netIn, v2PathFor(true, r, p))
+        : (!sp ? v3QuoteSingle(bAddr, r.addr, netIn, r.fee)
+          : v2Quote(netIn, sp).then(function (bo) { return bo > 0n ? v3QuoteSingle(bAddr, r.addr, bo, r.fee) : 0n; }));
+      return prom.then(function (outAmt) {
+        if (!outAmt || outAmt <= 0n) return null;
+        return { dex: "rocket", name: rName, sub: rSub, outAmt: outAmt, feeAmt: feeAmt, route: r, exec: true };
+      }, function () { return null; });
+    } else {
+      var promS = r.kind === "v2" ? v2Quote(amtIn, v2PathFor(false, r, p))
+        : v3QuoteSingle(r.addr, bAddr, amtIn, r.fee).then(function (bo) {
+            if (!bo || bo <= 0n) return 0n;
+            return sp ? v2Quote(bo, sp.slice().reverse()) : bo;
+          });
+      return promS.then(function (grossOut) {
+        if (!grossOut || grossOut <= 0n) return null;
+        var feeAmtS = grossOut * FEE_BPS / 10000n, netOut = grossOut - feeAmtS;
+        if (netOut <= 0n) return null;
+        return { dex: "rocket", name: rName, sub: rSub, outAmt: netOut, feeAmt: feeAmtS, route: r, exec: true };
+      }, function () { return null; });
+    }
+  }
+
+  function quoteAnubisAgg(isBuy, a, p, amtIn) {
+    return discoverAnubisPools(a).then(function (pools) {
+      return Promise.all(pools.map(function (r) { return quoteAnubisSingle(isBuy, r, p, amtIn); })).then(function (arr) {
+        var valid = arr.filter(function (x) { return x && x.outAmt > 0n; });
+        var execs = valid.filter(function (x) { return x.exec; });
+        if (!execs.length) return null;
+        execs.sort(function (x, y) { return y.outAmt > x.outAmt ? 1 : y.outAmt < x.outAmt ? -1 : 0; });
+        var best = execs[0];
+        var cmp = execs.slice(0, 3);
+        var ai = valid.filter(function (x) { return !x.exec; })[0];
+        if (ai) cmp.push(ai);
+        return {
+          mode: "anubis", isBuy: isBuy, a: a, p: p, amtIn: amtIn,
+          feeAmt: best.feeAmt, outAmt: best.outAmt,
+          execRoute: best.route, bestName: best.name, bestSub: best.sub,
+          cmp: cmp
+        };
+      });
+    });
+  }
+
+  // 全网 EVM 链（BSC / Polygon / Ethereum）通过边缘 /api/agg 并行比价 KyberSwap + ParaSwap
+  function quoteEvmAgg(isBuy, a, p, amtIn) {
+    var src = isBuy ? p.addr : a.addr, dst = isBuy ? a.addr : p.addr;
+    var sd = isBuy ? p.d : a.d, dd = isBuy ? a.d : p.d;
+    var url = "/api/agg?chain=" + encodeURIComponent(netKey) +
+      "&src=" + encodeURIComponent(src) + "&dst=" + encodeURIComponent(dst) +
+      "&amt=" + encodeURIComponent(amtIn.toString()) + "&sd=" + sd + "&dd=" + dd;
+    return fetch(url).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (j) {
+      if (!j || !j.ok || !j.best) throw new Error((j && j.error) || "聚合器暂未返回报价，请稍后再试。");
+      var b = j.best;
+      var cmp = (j.quotes || []).map(function (q) {
+        return {
+          dex: q.via,
+          name: q.name,
+          sub: (q.dexes && q.dexes.length) ? q.dexes.join(" · ") : "全网 DEX 自动路由",
+          outAmt: BigInt(q.out),
+          gasUsd: q.gasUsd || 0,
+          exec: true
+        };
+      });
+      return {
+        mode: "evm", isBuy: isBuy, a: a, p: p, amtIn: amtIn,
+        src: src, dst: dst, sd: sd, dd: dd,
+        outAmt: BigInt(b.out), feeAmt: BigInt(b.fee || "0"),
+        via: b.via, router: b.router, sum: b.sum,
+        gasUsd: b.gasUsd || 0,
+        bestName: b.name,
+        bestSub: (b.dexes && b.dexes.length) ? b.dexes.join(" · ") : "全网 DEX 自动路由",
+        cmp: cmp
+      };
+    });
+  }
+
+  function quoteExact(isBuy, a, p, amtIn) {
+    if (!amtIn || amtIn <= 0n) return Promise.resolve(null);
+    return isAnubis() ? quoteAnubisAgg(isBuy, a, p, amtIn) : quoteEvmAgg(isBuy, a, p, amtIn);
+  }
+
+  // ---------- 动态 0x 合约地址探测（支持四条链！）----------
   function probeCustomToken(addrRaw) {
     var addr = low(addrRaw.trim());
     if (!isAddr(addr)) return Promise.resolve(null);
+    var cacheKey = netKey + ":" + addr;
     if (BLOCKED[addr]) {
-      probeCache[addr] = { status: "blocked", sym: BLOCKED[addr], addr: addr };
-      return Promise.resolve(probeCache[addr]);
+      probeCache[cacheKey] = { status: "blocked", blk: BLOCKED[addr], addr: addr };
+      return Promise.resolve(probeCache[cacheKey]);
     }
-    if (STABLE_SET[addr]) {
-      probeCache[addr] = { status: "stable", addr: addr };
-      return Promise.resolve(probeCache[addr]);
+    if (isAnubis() && ANUBIS_STABLE[addr]) {
+      probeCache[cacheKey] = { status: "stable", addr: addr };
+      return Promise.resolve(probeCache[cacheKey]);
     }
-    if (BY_ADDR[addr]) {
-      probeCache[addr] = { status: "ready", asset: BY_ADDR[addr] };
-      return Promise.resolve(probeCache[addr]);
+    if (BY_ADDR[netKey] && BY_ADDR[netKey][addr]) {
+      probeCache[cacheKey] = { status: "ready", asset: BY_ADDR[netKey][addr] };
+      return Promise.resolve(probeCache[cacheKey]);
     }
-    if (probeCache[addr] && probeCache[addr].status !== "loading") return Promise.resolve(probeCache[addr]);
-    probeCache[addr] = { status: "loading", addr: addr };
-    var seq = ++probeSeq;
+    if (probeCache[cacheKey] && probeCache[cacheKey].status !== "loading") return Promise.resolve(probeCache[cacheKey]);
+    probeCache[cacheKey] = { status: "loading", addr: addr };
+    var seq = ++probeSeq, nk = netKey;
+
+    if (!isAnubis()) {
+      // BSC / Polygon / Ethereum：直接读链上 symbol() + decimals()，即刻接入全网 100+ DEX 聚合报价
+      return Promise.all([
+        rpcOn(nk, addr, SEL.symbol).catch(function () { return ""; }),
+        rpcOn(nk, addr, SEL.decimals).catch(function () { return ""; })
+      ]).then(function (res) {
+        var sym = decodeAbiString(res[0]);
+        var dec = res[1] && res[1].length >= 66 ? Number(BigInt(res[1])) : -1;
+        if (!sym || dec < 0 || dec > 36) {
+          probeCache[cacheKey] = { status: "none", addr: addr, reason: "该地址在 " + NETS[nk].cn + " 上不是有效的 ERC-20 代币合约" };
+          return probeCache[cacheKey];
+        }
+        var aObj = {
+          id: "c_" + addr.slice(2, 10), sym: sym,
+          short: sym.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase() || "TOK",
+          cn: NETS[nk].name + " 自选合约", en: addr.slice(0, 8) + "…" + addr.slice(-4),
+          group: "alt", custom: 1, bg: pickColor(addr), addr: addr, d: dec, tax: 0
+        };
+        if (!BY_ADDR[nk][addr]) { ASSETS_BY_NET[nk].push(aObj); rebuildIndex(nk); }
+        probeCache[cacheKey] = { status: "ready", asset: BY_ADDR[nk][addr] };
+        return probeCache[cacheKey];
+      }, function () {
+        probeCache[cacheKey] = { status: "none", addr: addr, reason: "链上读取合约超时，请稍后再试" };
+        return probeCache[cacheKey];
+      }).then(function (out) {
+        if (seq === probeSeq && alive()) { paintProbe(); paintBoard(); if (pickOpen) paintPicker(); }
+        return out;
+      });
+    }
+
+    // Anubis 链：查 RocketSwap V2 / V3 全部池子
     var candidates = [
-      { kind: "v2", base: "dai", fee: 0,    call: rpcCall(V2_FACTORY, SEL.getPair + pad(addr) + pad(DAI_ADDR)) },
-      { kind: "v2", base: "old", fee: 0,    call: rpcCall(V2_FACTORY, SEL.getPair + pad(addr) + pad(OLD_USDT)) },
-      { kind: "v2", base: "lz",  fee: 0,    call: rpcCall(V2_FACTORY, SEL.getPair + pad(addr) + pad(LZ_USDT)) },
-      { kind: "v3", base: "dai", fee: 3000, call: rpcCall(V3_FACTORY, SEL.getPool + pad(addr) + pad(DAI_ADDR) + u256(3000)) },
-      { kind: "v3", base: "old", fee: 3000, call: rpcCall(V3_FACTORY, SEL.getPool + pad(addr) + pad(OLD_USDT) + u256(3000)) },
-      { kind: "v3", base: "lz",  fee: 3000, call: rpcCall(V3_FACTORY, SEL.getPool + pad(addr) + pad(LZ_USDT) + u256(3000)) },
-      { kind: "v3", base: "lz",  fee: 500,  call: rpcCall(V3_FACTORY, SEL.getPool + pad(addr) + pad(LZ_USDT) + u256(500)) }
+      { kind: "v2", base: "dai", fee: 0,    call: rpcOn("anubis", V2_FACTORY, SEL.getPair + pad(addr) + pad(DAI_ADDR)) },
+      { kind: "v2", base: "old", fee: 0,    call: rpcOn("anubis", V2_FACTORY, SEL.getPair + pad(addr) + pad(OLD_USDT)) },
+      { kind: "v2", base: "lz",  fee: 0,    call: rpcOn("anubis", V2_FACTORY, SEL.getPair + pad(addr) + pad(LZ_USDT)) },
+      { kind: "v3", base: "dai", fee: 3000, call: rpcOn("anubis", V3_FACTORY, SEL.getPool + pad(addr) + pad(DAI_ADDR) + u256(3000)) },
+      { kind: "v3", base: "old", fee: 3000, call: rpcOn("anubis", V3_FACTORY, SEL.getPool + pad(addr) + pad(OLD_USDT) + u256(3000)) },
+      { kind: "v3", base: "lz",  fee: 3000, call: rpcOn("anubis", V3_FACTORY, SEL.getPool + pad(addr) + pad(LZ_USDT) + u256(3000)) },
+      { kind: "v3", base: "lz",  fee: 500,  call: rpcOn("anubis", V3_FACTORY, SEL.getPool + pad(addr) + pad(LZ_USDT) + u256(500)) }
     ];
     return Promise.all([
-      rpcCall(addr, SEL.symbol).catch(function () { return ""; }),
-      rpcCall(addr, SEL.decimals).catch(function () { return ""; })
+      rpcOn("anubis", addr, SEL.symbol).catch(function () { return ""; }),
+      rpcOn("anubis", addr, SEL.decimals).catch(function () { return ""; })
     ].concat(candidates.map(function (c) { return c.call.catch(function () { return ""; }); }))).then(function (res) {
       var sym = decodeAbiString(res[0]);
       var dec = res[1] && res[1].length >= 66 ? Number(BigInt(res[1])) : -1;
       if (!sym || dec < 0 || dec > 36) {
-        probeCache[addr] = { status: "none", addr: addr, reason: "该地址不是有效的 ERC-20 代币合约" };
-        return probeCache[addr];
+        probeCache[cacheKey] = { status: "none", addr: addr, reason: "该地址不是有效的 ERC-20 代币合约" };
+        return probeCache[cacheKey];
       }
       var live = [];
       for (var i = 0; i < candidates.length; i++) {
         var pAddr = extractAddr(res[i + 2]);
-        if (pAddr && pAddr !== ZERO_ADDR) {
-          live.push({ kind: candidates[i].kind, base: candidates[i].base, fee: candidates[i].fee, pool: pAddr });
-        }
+        if (pAddr && pAddr !== ZERO_ADDR) live.push({ kind: candidates[i].kind, base: candidates[i].base, fee: candidates[i].fee, pool: pAddr });
       }
       if (!live.length) {
-        probeCache[addr] = { status: "none", addr: addr, sym: sym, reason: "未在 RocketSwap 查到 " + sym + " 的 DAI / USDT 交易池" };
-        return probeCache[addr];
+        probeCache[cacheKey] = { status: "none", addr: addr, sym: sym, reason: "未在 RocketSwap 查到 " + sym + " 的 DAI / USDT 交易池" };
+        return probeCache[cacheKey];
       }
       return Promise.all(live.map(function (c) {
-        return rpcCall(baseAddr(c.base), SEL.balanceOf + pad(c.pool)).then(function (h) {
+        return rpcOn("anubis", baseAddr(c.base), SEL.balanceOf + pad(c.pool)).then(function (h) {
           return h && h.length > 2 ? Number(BigInt(h)) / Math.pow(10, baseDec(c.base)) : 0;
         }, function () { return 0; });
       })).then(function (bals) {
         var bestIdx = -1, bestU = 0;
-        for (var j = 0; j < live.length; j++) {
-          if (bals[j] > bestU) { bestU = bals[j]; bestIdx = j; }
-        }
+        for (var j = 0; j < live.length; j++) if (bals[j] > bestU) { bestU = bals[j]; bestIdx = j; }
         if (bestIdx < 0 || bestU < 10) {
-          probeCache[addr] = { status: "none", addr: addr, sym: sym, reason: sym + " 池子流动性过低（不足 $10），暂不支持闪兑" };
-          return probeCache[addr];
+          probeCache[cacheKey] = { status: "none", addr: addr, sym: sym, reason: sym + " 池子流动性过低（不足 $10），暂不支持闪兑" };
+          return probeCache[cacheKey];
         }
         var best = live[bestIdx];
         var qAmt = 10n * (10n ** BigInt(baseDec(best.base)));
-        var qP = best.kind === "v2"
-          ? v2Quote(qAmt, [baseAddr(best.base), addr])
-          : v3QuoteSingle(baseAddr(best.base), addr, qAmt, best.fee);
+        var qP = best.kind === "v2" ? v2Quote(qAmt, [baseAddr(best.base), addr]) : v3QuoteSingle(baseAddr(best.base), addr, qAmt, best.fee);
         return qP.catch(function () { return 0n; }).then(function (qOut) {
           var qTok = Number(qOut) / Math.pow(10, dec);
           var rawPx = qTok > 0 ? (10 * 0.997) / qTok : 0;
           var px = rawPx >= 100 ? Math.round(rawPx * 100) / 100 : rawPx >= 1 ? Math.round(rawPx * 1000) / 1000 : rawPx > 0 ? Math.round(rawPx * 1e6) / 1e6 : 0;
           var aObj = {
-            id: "c_" + addr.slice(2, 10),
-            sym: sym,
+            id: "c_" + addr.slice(2, 10), sym: sym,
             short: sym.replace(/[^A-Za-z0-9]/g, "").slice(0, 4).toUpperCase() || "TOK",
-            cn: "火箭自选合约",
-            en: addr.slice(0, 8) + "…" + addr.slice(-4),
-            group: "eco",
-            hot: 0,
-            custom: 1,
-            bg: pickColor(addr),
-            addr: addr,
-            d: dec,
-            kind: best.kind,
-            pool: best.pool,
-            fee: best.fee,
-            base: best.base,
-            tax: 0
+            cn: "火箭自选合约", en: addr.slice(0, 8) + "…" + addr.slice(-4),
+            group: "eco", custom: 1, bg: pickColor(addr), addr: addr, d: dec,
+            kind: best.kind, pool: best.pool, fee: best.fee, base: best.base, tax: 0
           };
-          if (!BY_ADDR[addr]) { ASSETS.push(aObj); indexAsset(aObj); }
-          mkt[aObj.id] = { px: px, tvl: Math.round(bestU * 2), u: Math.round(bestU) };
-          probeCache[addr] = { status: "ready", asset: BY_ADDR[addr] };
-          return probeCache[addr];
+          if (!BY_ADDR.anubis[addr]) { ASSETS_BY_NET.anubis.push(aObj); rebuildIndex("anubis"); }
+          mktByNet.anubis[aObj.id] = { px: px, tvl: Math.round(bestU * 2), u: Math.round(bestU) };
+          probeCache[cacheKey] = { status: "ready", asset: BY_ADDR.anubis[addr] };
+          return probeCache[cacheKey];
         });
       });
     }, function () {
-      probeCache[addr] = { status: "none", addr: addr, reason: "链上查池超时，请稍后再试" };
-      return probeCache[addr];
+      probeCache[cacheKey] = { status: "none", addr: addr, reason: "链上查池超时，请稍后再试" };
+      return probeCache[cacheKey];
     }).then(function (out) {
       if (seq === probeSeq && alive()) { paintProbe(); paintBoard(); if (pickOpen) paintPicker(); }
       return out;
     });
   }
 
-  // 实时链上精确报价（完全按合约实际扣除 0.3% 后的真实到账计算）
-  function quoteExact(isBuy, a, p, amtIn) {
-    if (!amtIn || amtIn <= 0n) return Promise.resolve(null);
-    var sp = stablePath(p.k, a.base), bAddr = baseAddr(a.base);
-    if (isBuy) {
-      var feeAmt = amtIn * FEE_BPS / 10000n;
-      var netIn = amtIn - feeAmt;
-      if (netIn <= 0n) return Promise.resolve(null);
-      var prom;
-      if (a.kind === "v2") {
-        prom = v2Quote(netIn, v2PathFor(true, a, p));
-      } else if (!sp) {
-        prom = v3QuoteSingle(bAddr, a.addr, netIn, a.fee);
-      } else {
-        prom = v2Quote(netIn, sp).then(function (bOut) {
-          if (!bOut || bOut <= 0n) return 0n;
-          return v3QuoteSingle(bAddr, a.addr, bOut, a.fee);
-        });
-      }
-      return prom.then(function (outAmt) {
-        if (!outAmt || outAmt <= 0n) return null;
-        return { isBuy: true, a: a, p: p, amtIn: amtIn, feeAmt: feeAmt, outAmt: outAmt };
-      });
-    } else {
-      var promS;
-      if (a.kind === "v2") {
-        promS = v2Quote(amtIn, v2PathFor(false, a, p));
-      } else {
-        promS = v3QuoteSingle(a.addr, bAddr, amtIn, a.fee).then(function (bOut) {
-          if (!bOut || bOut <= 0n) return 0n;
-          if (!sp) return bOut;
-          return v2Quote(bOut, sp.slice().reverse());
-        });
-      }
-      return promS.then(function (grossOut) {
-        if (!grossOut || grossOut <= 0n) return null;
-        var feeAmtS = grossOut * FEE_BPS / 10000n;
-        var netOut = grossOut - feeAmtS;
-        if (netOut <= 0n) return null;
-        return { isBuy: false, a: a, p: p, amtIn: amtIn, feeAmt: feeAmtS, outAmt: netOut };
-      });
-    }
-  }
-
-  // 加载 35 只标的行情 + TVL：优先 /api/stocks（30 秒边缘缓存，秒开）；失败自动退回前端链上直读
+  // ---------- 加载行情与余额（按网络）----------
   function loadMarkets(force) {
-    if (!force && mktAt && Date.now() - mktAt < 30000 && Object.keys(mkt).length >= 20) return Promise.resolve();
+    var nk = netKey, mkt = mktByNet[nk];
+    if (!force && mktAtByNet[nk] && Date.now() - mktAtByNet[nk] < 35000 && Object.keys(mkt).length >= 5) return Promise.resolve();
+    if (nk !== "anubis") {
+      return fetch("/api/agg?prices=1&chain=" + encodeURIComponent(nk)).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (j && j.items) {
+          Object.keys(j.items).forEach(function (k) { mktByNet[nk][k] = j.items[k]; });
+          mktAtByNet[nk] = Date.now();
+        }
+      }, function () {});
+    }
     return fetch("/api/stocks").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (j && j.ok && j.items && Object.keys(j.items).length > 0) {
-        Object.keys(j.items).forEach(function (k) { mkt[k] = j.items[k]; });
-        if (j.daiRate && j.daiRate > 0.9 && j.daiRate < 1.1) daiRate = j.daiRate;
-        mktAt = Date.now();
+        Object.keys(j.items).forEach(function (k) { mktByNet.anubis[k] = j.items[k]; });
+        mktAtByNet.anubis = Date.now();
         return;
       }
-      return loadMarketsRpc();
-    }, function () { return loadMarketsRpc(); });
+      return loadAnubisMarketsRpc();
+    }, function () { return loadAnubisMarketsRpc(); });
   }
-  function loadMarketsRpc() {
-    // 兜底：优先读当前视图资产，再分批读其余标的
-    var ordered = ASSETS.slice().sort(function (x, y) {
+  function loadAnubisMarketsRpc() {
+    var ordered = ASSETS_BY_NET.anubis.slice().sort(function (x, y) {
       if (x.id === selId) return -1;
       if (y.id === selId) return 1;
       var xm = isCoinsView() ? (x.group !== "stock" ? 0 : 1) : (x.group === "stock" ? 0 : 1);
@@ -509,61 +698,54 @@
     var i = 0;
     function batch() {
       var slice = ordered.slice(i, i + 5);
-      if (!slice.length) { mktAt = Date.now(); return Promise.resolve(); }
+      if (!slice.length) { mktAtByNet.anubis = Date.now(); return Promise.resolve(); }
       i += 5;
       return Promise.all(slice.map(function (a) {
         var bAddr = baseAddr(a.base), bDec = baseDec(a.base);
         var qAmt = 100n * (10n ** BigInt(bDec));
-        var qP = a.kind === "v2"
-          ? v2Quote(qAmt, [bAddr, a.addr])
-          : v3QuoteSingle(bAddr, a.addr, qAmt, a.fee);
-        var uP = rpcCall(bAddr, SEL.balanceOf + pad(a.pool)).then(function (h) {
+        var qP = a.kind === "v2" ? v2Quote(qAmt, [bAddr, a.addr]) : v3QuoteSingle(bAddr, a.addr, qAmt, a.fee);
+        var uP = rpcOn("anubis", bAddr, SEL.balanceOf + pad(a.pool)).then(function (h) {
           return h && h.length > 2 ? Number(BigInt(h)) / Math.pow(10, bDec) : 0;
         }, function () { return 0; });
         return Promise.all([qP.catch(function () { return 0n; }), uP]).then(function (res) {
           var qTok = Number(res[0]) / Math.pow(10, a.d);
           var rawPx = qTok > 0 ? (100 * 0.997) / qTok : 0;
           var px = rawPx >= 100 ? Math.round(rawPx * 100) / 100 : rawPx >= 1 ? Math.round(rawPx * 1000) / 1000 : rawPx > 0 ? Math.round(rawPx * 1e6) / 1e6 : 0;
-          mkt[a.id] = { px: px, tvl: Math.round(res[1] * 2), u: Math.round(res[1]) };
+          mktByNet.anubis[a.id] = { px: px, tvl: Math.round(res[1] * 2), u: Math.round(res[1]) };
         });
       })).then(function () {
-        if (alive()) { paintBoard(); paintSelectedMeta(); }
+        if (alive() && isAnubis()) { paintBoard(); paintSelectedMeta(); }
         return batch();
       });
     }
     return batch();
   }
 
-  // 加载钱包余额（3 种稳定币 + 当前选中标的优先，其余后台静默加载）
+  function readBal(nk, addr, me, isNat) {
+    if (isNat || low(addr) === NATIVE_ADDR) {
+      return W.rpcOn(nk, "eth_getBalance", [me, "latest"]).then(function (x) { return BigInt(x || "0x0"); });
+    }
+    return rpcOn(nk, addr, SEL.balanceOf + pad(me)).then(function (x) { return BigInt(x && x !== "0x" ? x : "0x0"); });
+  }
   function loadBalances() {
     if (!account) return Promise.resolve();
-    var me = account;
-    var pStable = Promise.all([
-      W.rpcOn("anubis", "eth_getBalance", [me, "latest"]).then(function (x) { bal.DAI = BigInt(x || "0x0"); }),
-      rpcCall(OLD_USDT, SEL.balanceOf + pad(me)).then(function (x) { bal.USDT = BigInt(x && x !== "0x" ? x : "0x0"); }),
-      rpcCall(LZ_USDT, SEL.balanceOf + pad(me)).then(function (x) { bal.LZUSDT = BigInt(x && x !== "0x" ? x : "0x0"); })
-    ]).catch(function () {});
-    var curA = asset();
-    var pCur = rpcCall(curA.addr, SEL.balanceOf + pad(me)).then(function (x) {
-      bal[curA.id] = BigInt(x && x !== "0x" ? x : "0x0");
-    }).catch(function () {});
-    return Promise.all([pStable, pCur]).then(function () {
-      if (alive() && !busy) { paintBal(); paintGo(); }
-      var rest = ASSETS.filter(function (a) { return a.id !== curA.id; }).sort(function (x, y) {
-        var xm = isCoinsView() ? (x.group !== "stock" ? 0 : 1) : (x.group === "stock" ? 0 : 1);
-        var ym = isCoinsView() ? (y.group !== "stock" ? 0 : 1) : (y.group === "stock" ? 0 : 1);
-        return xm - ym;
-      }), idx = 0;
+    var me = account, nk = netKey, bMap = balByNet[nk], cp = curPays(), curA = asset();
+    var pPays = Promise.all(cp.keys.map(function (k) {
+      var pt = cp.map[k];
+      return readBal(nk, pt.addr, me, pt.native).then(function (v) { bMap["P_" + k] = v; }, function () {});
+    }));
+    var pCur = readBal(nk, curA.addr, me, curA.native).then(function (v) { bMap[curA.id] = v; }, function () {});
+    return Promise.all([pPays, pCur]).then(function () {
+      if (alive() && netKey === nk && !busy) { paintBal(); paintGo(); }
+      var rest = ASSETS_BY_NET[nk].filter(function (a) { return a.id !== curA.id; }), idx = 0;
       (function next() {
-        if (!alive() || account !== me) return;
+        if (!alive() || account !== me || netKey !== nk) return;
         var grp = rest.slice(idx, idx + 5);
         if (!grp.length) { paintBoard(); return; }
         idx += 5;
         Promise.all(grp.map(function (a) {
-          return rpcCall(a.addr, SEL.balanceOf + pad(me)).then(function (x) {
-            bal[a.id] = BigInt(x && x !== "0x" ? x : "0x0");
-          }, function () {});
-        })).then(function () { if (alive() && account === me) { paintBoard(); next(); } });
+          return readBal(nk, a.addr, me, a.native).then(function (v) { bMap[a.id] = v; }, function () {});
+        })).then(function () { if (alive() && account === me && netKey === nk) { paintBoard(); next(); } });
       })();
     });
   }
@@ -576,34 +758,35 @@
       return A.wallets.ask(eth, { method: "eth_requestAccounts" });
     }).then(function (a) {
       account = low(a[0]);
-      return W.switchTo(eth, "anubis");
+      return W.switchTo(eth, netKey);
     }).then(function () { return account; });
   }
   function ready() {
     return Promise.resolve().then(function () {
-      return account ? W.switchTo(W.get(), "anubis") : connect();
+      return account ? W.switchTo(W.get(), netKey) : connect();
     });
   }
-  function waitTx(hash) {
+  function waitTx(nk, hash) {
     var tries = 0;
     return new Promise(function (ok, fail) {
       (function poll() {
-        W.rpcOn("anubis", "eth_getTransactionReceipt", [hash]).then(function (r) {
+        W.rpcOn(nk, "eth_getTransactionReceipt", [hash]).then(function (r) {
           if (r) return r.status === "0x1" ? ok(r) : fail(new Error("这笔交易在链上未通过（可能价格波动超过滑点或含税代币滑点偏低），币没有动，只花了一点 Gas。"));
-          if (++tries > 60) return fail(new Error("等了 2 分钟链上还没确认，请勿重复提交，稍后在中文账本里查看。"));
-          setTimeout(poll, 1500);
+          if (++tries > 75) return fail(new Error("等了 2 分钟链上还没确认，请勿重复提交，稍后在区块浏览器里查看。"));
+          setTimeout(poll, 1600);
         }, function () { setTimeout(poll, 2500); });
       })();
     });
   }
-  function sendTx(tx, label) {
+  function sendTx(nk, tx, label) {
     say("请在钱包里确认「" + label + "」");
     return A.wallets.ask(W.get(), { method: "eth_sendTransaction", params: [tx] }).then(function (h) {
       say(label + "已提交，等链上确认…");
-      return waitTx(h).then(function () { return h; });
+      return waitTx(nk, h).then(function () { return h; });
     });
   }
   function watchAsset(a) {
+    if (a.native || low(a.addr) === NATIVE_ADDR) { say(a.sym + " 是当前链的主币，钱包会自动显示，无需手动添加。"); return; }
     var eth = W.get();
     if (!eth) { say("请先连接钱包再添加到钱包显示", true); return; }
     A.wallets.ask(eth, {
@@ -616,23 +799,28 @@
     });
   }
 
-  // ---------- 渲染与交互 ----------
+  // ---------- UI 渲染 ----------
   function badgeHtml(a, sm) {
     return '<i class="stk-ico' + (sm ? " sm" : "") + '" style="background:' + a.bg + '" aria-hidden="true">' + esc(a.short.slice(0, 4)) + "</i>";
   }
   function payBadgeHtml(p) {
-    var cls = p.k === "DAI" ? "dai" : "usdt";
-    var ico = p.k === "DAI" ? '<img src="/icons/tokens/dai.png?v=1" alt="" width="34" height="34">' : '<span class="stk-usdt-g">₮</span>';
-    return '<span class="u2d-cw"><i class="u2d-coin swp-c stk-pc-' + cls + '">' + ico + '</i><em class="u2d-ch ch-an" title="Anubis 链"></em></span>';
+    var ico = p.cls === "dai" ? '<img src="/icons/tokens/dai.png?v=1" alt="" width="34" height="34">'
+      : p.cls === "usdt" ? '<span class="stk-usdt-g">₮</span>'
+      : '<span class="stk-pay-g">' + esc(p.sym.slice(0, 4)) + "</span>";
+    var chTag = netKey === "anubis" ? '<em class="u2d-ch ch-an" title="Anubis 链"></em>'
+      : '<em class="u2d-ch ch-net stk-ch-' + netKey + '" title="' + esc(netCfg().cn) + '">' + (netKey === "bsc" ? "B" : netKey === "polygon" ? "P" : "E") + "</em>";
+    return '<span class="u2d-cw"><i class="u2d-coin swp-c stk-pc-' + p.cls + '">' + ico + "</i>" + chTag + "</span>";
   }
   function usableInBal() {
-    var a = asset(), p = payTok();
+    var a = asset(), p = payTok(), bMap = curBal(), nc = netCfg();
     if (dir === "buy") {
-      var b = bal[p.k];
+      var b = bMap["P_" + p.k];
       if (b == null) return null;
-      return p.native ? (b > GAS_KEEP ? b - GAS_KEEP : 0n) : b;
+      return p.native ? (b > nc.gasKeep ? b - nc.gasKeep : 0n) : b;
     }
-    return bal[a.id] != null ? bal[a.id] : null;
+    var ab = bMap[a.id];
+    if (ab == null) return null;
+    return a.native ? (ab > nc.gasKeep ? ab - nc.gasKeep : 0n) : ab;
   }
 
   function scheduleQuote() {
@@ -641,44 +829,124 @@
     var a = asset(), p = payTok();
     var dec = dir === "buy" ? p.d : a.d;
     var amt = toWei(amtStr, dec);
-    if (!amt || amt <= 0n) {
-      quoting = false;
-      paintQuote();
-      paintGo();
-      return;
-    }
+    if (!amt || amt <= 0n) { quoting = false; paintQuote(); paintGo(); return; }
     quoting = true;
     paintQuote();
     paintGo();
-    var seq = ++quoteSeq;
+    var seq = ++quoteSeq, snapNet = netKey;
     quoteTimer = setTimeout(function () {
       quoteExact(dir === "buy", a, p, amt).then(function (q) {
-        if (seq !== quoteSeq || !alive()) return;
+        if (seq !== quoteSeq || !alive() || netKey !== snapNet) return;
         quoting = false;
         quote = q;
         paintQuote();
         paintGo();
-      }, function () {
-        if (seq !== quoteSeq || !alive()) return;
+      }, function (err) {
+        if (seq !== quoteSeq || !alive() || netKey !== snapNet) return;
         quoting = false;
         quote = null;
-        paintQuote("链上报价读取超时，请稍后再试。");
+        paintQuote((err && err.message) || "链上报价读取超时，请稍后再试。");
         paintGo();
       });
-    }, 180);
+    }, 220);
   }
 
   function paintBal() {
-    var a = asset(), p = payTok();
+    var a = asset(), p = payTok(), bMap = curBal();
+    var pb = bMap["P_" + p.k], ab = bMap[a.id];
     var b1 = g("stk-b1"), b2 = g("stk-b2");
-    if (b1) b1.textContent = dir === "buy" ? (bal[p.k] != null ? fmtWei(bal[p.k], p.d) : "—") : (bal[a.id] != null ? fmtWei(bal[a.id], a.d) : "—");
-    if (b2) b2.textContent = dir === "buy" ? (bal[a.id] != null ? fmtWei(bal[a.id], a.d) : "—") : (bal[p.k] != null ? fmtWei(bal[p.k], p.d) : "—");
+    if (b1) b1.textContent = dir === "buy" ? (pb != null ? fmtWei(pb, p.d) : "—") : (ab != null ? fmtWei(ab, a.d) : "—");
+    if (b2) b2.textContent = dir === "buy" ? (ab != null ? fmtWei(ab, a.d) : "—") : (pb != null ? fmtWei(pb, p.d) : "—");
     paintQbar();
   }
+
+  function paintNets() {
+    var el = g("stk-nets");
+    if (!el) return;
+    if (!isCoinsView()) { el.hidden = true; el.innerHTML = ""; return; }
+    el.hidden = false;
+    el.innerHTML = NET_ORDER.map(function (nk) {
+      var nc = NETS[nk];
+      return '<button type="button" data-nk="' + nk + '"' + (nk === netKey ? ' class="on"' : "") + (busy ? " disabled" : "") + ">" +
+        '<b><i style="background:' + nc.dot + '"></i>' + esc(nc.name) + "</b><small>" + esc(nc.sub) + "</small></button>";
+    }).join("");
+    [].forEach.call(el.querySelectorAll("button[data-nk]"), function (bt) {
+      bt.onclick = function () {
+        if (busy) return;
+        var nk = bt.getAttribute("data-nk");
+        if (nk === netKey) return;
+        switchNetwork(nk);
+      };
+    });
+  }
+
+  function switchNetwork(nk, reqAssetId) {
+    if (!NETS[nk]) return;
+    netKey = nk;
+    var cp = curPays();
+    payKey = cp.keys[0];
+    var list = curAssets();
+    if (reqAssetId && BY_ID[nk][reqAssetId]) {
+      selId = reqAssetId;
+    } else if (nk === "anubis") {
+      selId = isCoinsView() ? "eth" : "nvda";
+    } else {
+      selId = list[0].id;
+    }
+    ensureDistinctPair(true);
+    listCat = nk === "anubis" ? (isCoinsView() ? "coins" : "stock") : "all";
+    listQ = "";
+    amtStr = "";
+    quote = null;
+    quoting = false;
+    pickOpen = false;
+    manualSlip = false;
+    syncAutoSlip();
+    var inp = g("stk-amt"); if (inp) inp.value = "";
+    var sq = g("stk-q"); if (sq) sq.value = "";
+    say("");
+    paintChrome();
+    paintNets();
+    paintMode();
+    paintSelectedMeta();
+    paintBal();
+    paintQuote();
+    paintGo();
+    paintProbe();
+    paintBoard();
+    loadMarkets(false).then(function () {
+      if (!alive() || netKey !== nk) return;
+      paintBoard(); paintSelectedMeta();
+      if (!amtStr) paintQuote();
+    });
+    if (account) loadBalances();
+  }
+
+  function paintChrome() {
+    var nc = netCfg(), coinsOn = isCoinsView();
+    var subEl = g("stk-hsub"), lvEl = g("stk-live-t"), mtEl = g("stk-mtitle"), sq = g("stk-q"), sellSubEl = g("stk-sell-sub");
+    if (subEl) subEl.textContent = coinsOn ? nc.hSub : "Anubis 链 15 只 Ondo 映射美股 · 多池比价 · 平台费 0.3%";
+    if (lvEl) lvEl.textContent = coinsOn ? nc.badge : "Anubis 多池聚合";
+    if (sellSubEl) {
+      var p1 = curPays().keys.slice(0, 2).join(" / ");
+      sellSubEl.textContent = (coinsOn ? "代币秒换 " : "美股秒换 ") + p1;
+    }
+    if (mtEl) {
+      if (!coinsOn) mtEl.textContent = "全部链上美股（15 只 · 可切看多链聚合）";
+      else if (isAnubis()) mtEl.textContent = "Anubis 链全币种（20 只热门 + 任意 0x 合约）";
+      else mtEl.textContent = nc.cn + "热门币种（" + curAssets().length + " 只 + 任意 0x 合约）";
+    }
+    if (sq) {
+      sq.placeholder = !coinsOn ? "搜股票代码或中文名（如 NVDA、特斯拉），也可粘贴 0x 合约地址…"
+        : isAnubis() ? "搜币名 / 代码（如 ETH、BNB、RM、ADAO2），或粘贴火箭 0x 合约地址…"
+        : "搜 " + nc.name + " 币名 / 代码（如 " + curAssets().slice(0, 3).map(function (x) { return x.sym; }).join("、") + "），或粘贴任意 0x 合约地址…";
+    }
+  }
+
   function paintSelectedMeta() {
-    var a = asset(), p = payTok(), m = mkt[a.id];
+    var a = asset(), p = payTok(), m = curMkt()[a.id], nc = netCfg();
     var t1 = g("stk-t1"), t2 = g("stk-t2");
-    var payBox = payBadgeHtml(p) + '<span><b>' + esc(p.sym) + '</b><small>Anubis 链</small></span>';
+    var payBox = payBadgeHtml(p) + '<span><b>' + esc(p.sym) + '</b><small>' + esc(nc.cn) + "</small></span>";
     var stockBtn = '<button type="button" class="u2d-tok u2d-tb stk-pickbtn" id="stk-pickbtn">' +
       badgeHtml(a, false) + '<span><b>' + esc(a.sym) + '</b><small>' + esc(a.cn) + (m && m.px ? " · " + fmtPx(m.px) : "") + '</small></span>' +
       '<svg class="u2d-car' + (pickOpen ? " on" : "") + '" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg></button>';
@@ -686,42 +954,44 @@
     if (t2) t2.innerHTML = dir === "buy" ? stockBtn : '<div class="u2d-tok">' + payBox + "</div>";
     var pb = g("stk-pickbtn");
     if (pb) pb.onclick = function (e) { e.stopPropagation(); if (busy) return; pickOpen = !pickOpen; paintPicker(); var c = pb.querySelector(".u2d-car"); if (c) c.classList.toggle("on", pickOpen); };
-    var pRow = g("stk-payrow");
+    var pRow = g("stk-payrow"), cp = curPays();
     if (pRow) {
       pRow.innerHTML = '<span class="stk-plb">' + (dir === "buy" ? "支付币种" : "到账币种") + "</span>" +
-        PAY_KEYS.map(function (k) {
-          var pk = PAYS[k];
+        cp.keys.map(function (k) {
+          var pk = cp.map[k];
           return '<button type="button" data-pk="' + k + '"' + (k === payKey ? ' class="on"' : "") + (busy ? " disabled" : "") + ">" + esc(pk.tag) + "</button>";
         }).join("");
       [].forEach.call(pRow.querySelectorAll("button"), function (bt) {
         bt.onclick = function () {
           if (busy) return;
           payKey = bt.getAttribute("data-pk");
-          paintSelectedMeta(); paintBal(); scheduleQuote();
+          ensureDistinctPair(false);
+          paintSelectedMeta(); paintBal(); paintBoard(); scheduleQuote();
         };
       });
     }
     paintPicker();
   }
+
   function probeBoxHtml(rawQ) {
     var trimmed = String(rawQ || "").trim(), kw = low(trimmed);
     if (!kw) return "";
     if (isAddr(trimmed)) {
-      var st = probeCache[kw];
+      var st = probeCache[netKey + ":" + kw];
       if (!st || st.status === "loading") {
-        return '<div class="stk-probe"><div><b>🔍 正在 RocketSwap 链上查池…</b><small class="mono">' + esc(kw.slice(0, 12) + "…" + kw.slice(-6)) + "</small></div></div>";
+        return '<div class="stk-probe"><div><b>🔍 正在 ' + esc(netCfg().name) + ' 链上读取合约…</b><small class="mono">' + esc(kw.slice(0, 12) + "…" + kw.slice(-6)) + "</small></div></div>";
       }
       if (st.status === "blocked") {
-        return '<div class="stk-probe warn"><div><b>⚠️ <span data-nolang>' + esc(st.sym) + '</span> · <span>请使用「OTC 闪兑」</span></b><small>本站 OTC 闪兑 0 滑点、免 DEX 卖税，本专区仅聚合火箭其余币种</small></div><a class="stk-probe-btn" href="#/otc/swap">去 OTC 闪兑 ›</a></div>';
+        return '<div class="stk-probe warn"><div><b>⚠️ <span data-nolang>' + esc(st.blk.sym) + '</span> · <span>请使用「OTC 闪兑」</span></b><small>本站 OTC 闪兑 0 滑点、免 DEX 卖税，本专区仅聚合其余币种</small></div><a class="stk-probe-btn" href="' + st.blk.href + '">' + esc(st.blk.lb) + "</a></div>";
       }
       if (st.status === "stable") {
         return '<div class="stk-probe"><div><b>ℹ️ 该地址是结算稳定币</b><small>请直接在上方「支付 / 到账币种」胶囊栏切换 DAI / 桥接 USDT / LZ-USDT</small></div></div>';
       }
       if (st.status === "ready" && st.asset) {
-        var ca = st.asset, cm = mkt[ca.id];
-        return '<div class="stk-probe"><div><b>✅ <span>已找到火箭池子</span> · <span data-nolang>' + esc(ca.sym) + "</span>" + (cm && cm.px ? " · " + fmtPx(cm.px) : "") + '</b><small>' + (ca.kind === "v2" ? "V2" : "V3") + " · <span>池子深度</span> " + (cm && cm.tvl ? fmtTvl(cm.tvl) : "—") + ' · <span>平台费 0.3%</span></small></div><button type="button" class="stk-probe-btn" data-pick-custom="' + esc(ca.id) + '">立即闪兑</button></div>';
+        var ca = st.asset, cm = curMkt()[ca.id];
+        return '<div class="stk-probe"><div><b>✅ <span>已识别合约</span> · <span data-nolang>' + esc(ca.sym) + "</span>" + (cm && cm.px ? " · " + fmtPx(cm.px) : "") + '</b><small>' + esc(netCfg().cn) + (cm && cm.tvl ? " · 池 " + fmtTvl(cm.tvl) : " · 全网 DEX 聚合比价") + ' · <span>平台费 0.3%</span></small></div><button type="button" class="stk-probe-btn" data-pick-custom="' + esc(ca.id) + '">立即闪兑</button></div>';
       }
-      return '<div class="stk-probe warn"><div><b>未查到可用交易池</b><small>' + esc(st.reason || "该合约在 RocketSwap 暂无足够流动性的 DAI / USDT 池子") + "</small></div></div>";
+      return '<div class="stk-probe warn"><div><b>未查到可用交易池</b><small>' + esc(st.reason || "该合约暂无足够流动性的交易池") + "</small></div></div>";
     }
     if (kw === "ailgns" || kw === "lgns") {
       return '<div class="stk-otc-hint"><span>⚡ 买卖 AiLGNS / LGNS 请走本站「OTC 闪兑」（0 滑点、免 DEX 卖税）</span><a href="#/otc/swap">去 OTC 闪兑 ›</a></div>';
@@ -750,27 +1020,27 @@
     if (!el) return;
     el.hidden = !pickOpen;
     if (!pickOpen) { el.innerHTML = ""; return; }
-    el.innerHTML = '<div class="stk-pk-head"><input id="stk-pk-q" type="search" placeholder="搜币名 / 代码，或粘贴火箭 0x 合约地址" value="' + esc(listQ) + '" autocomplete="off"><button type="button" class="stk-pk-x" id="stk-pk-x">收起</button></div>' +
-      '<div id="stk-pk-probe"></div>' +
-      '<div class="stk-pk-grid" id="stk-pk-grid"></div>';
+    el.innerHTML = '<div class="stk-pk-head"><input id="stk-pk-q" type="search" placeholder="搜币名 / 代码，或粘贴 0x 合约地址" value="' + esc(listQ) + '" autocomplete="off"><button type="button" class="stk-pk-x" id="stk-pk-x">收起</button></div>' +
+      '<div id="stk-pk-probe"></div><div class="stk-pk-grid" id="stk-pk-grid"></div>';
     var qIn = g("stk-pk-q");
     function drawPkList() {
       var raw = (qIn ? qIn.value : listQ).trim(), kw = low(raw);
       var pb = g("stk-pk-probe");
       if (pb) { pb.innerHTML = probeBoxHtml(raw); bindProbeActions(pb); }
       var grid = g("stk-pk-grid"); if (!grid) return;
-      var list = ASSETS.filter(function (a) {
-        if (!kw) return isCoinsView() ? a.group !== "stock" : a.group === "stock";
+      var mkt = curMkt(), bMap = curBal();
+      var list = curAssets().filter(function (a) {
+        if (!kw) return isAnubis() ? (isCoinsView() ? a.group !== "stock" : a.group === "stock") : true;
         return low(a.sym + " " + a.short + " " + a.cn + " " + a.en + " " + a.addr).indexOf(kw) >= 0;
       });
       grid.innerHTML = list.map(function (a) {
-        var m = mkt[a.id], hb = bal[a.id] && bal[a.id] > 0n ? fmtWei(bal[a.id], a.d, 4) : "";
+        var m = mkt[a.id], hb = bMap[a.id] && bMap[a.id] > 0n ? fmtWei(bMap[a.id], a.d, 4) : "";
         return '<button type="button" class="stk-pk-it' + (a.id === selId ? " on" : "") + '" data-aid="' + a.id + '">' +
           badgeHtml(a, true) +
           '<span class="stk-pk-t"><b>' + esc(a.sym) + (a.tax > 0 ? '<i class="stk-tax">含税</i>' : "") + '</b><small>' + esc(a.cn) + (hb ? " · 持 " + hb : "") + "</small></span>" +
-          '<span class="stk-pk-p"><b>' + (m && m.px ? fmtPx(m.px) : "—") + '</b><small>池 ' + (m && m.tvl ? fmtTvl(m.tvl) : "—") + "</small></span>" +
+          '<span class="stk-pk-p"><b>' + (m && m.px ? fmtPx(m.px) : "—") + '</b><small>' + (m && m.tvl ? "池 " + fmtTvl(m.tvl) : esc(netCfg().name)) + "</small></span>" +
           "</button>";
-      }).join("") || (isAddr(raw) ? "" : '<p class="stk-empty">没找到匹配标的，可直接粘贴 0x 合约地址查池</p>');
+      }).join("") || (isAddr(raw) ? "" : '<p class="stk-empty">没找到匹配标的，可直接粘贴 0x 合约地址</p>');
       [].forEach.call(grid.querySelectorAll("button[data-aid]"), function (bt) {
         bt.onclick = function () { selectAsset(bt.getAttribute("data-aid"), false); };
       });
@@ -784,19 +1054,26 @@
     };
     var cx = g("stk-pk-x"); if (cx) cx.onclick = function () { pickOpen = false; paintPicker(); };
   }
+
   function paintQbar() {
     var el = g("stk-qbar"); if (!el) return;
     var a = asset(), p = payTok(), u = usableInBal(), items;
     if (u != null && u > 0n) {
-      var dec = dir === "buy" ? p.d : a.d, dg = dir === "buy" ? 2 : 6;
+      var dec = dir === "buy" ? p.d : a.d, dg = dir === "buy" ? (p.native && !isAnubis() ? 4 : 2) : 6;
       items = [25n, 50n, 75n, 100n].map(function (pct) {
         return { lb: pct + "%", v: fmtWei(u * pct / 100n, dec, dg).replace(/,/g, "") };
       });
     } else if (dir === "buy") {
-      items = [{ lb: "10", v: "10" }, { lb: "50", v: "50" }, { lb: "100", v: "100" }, { lb: "500", v: "500" }];
+      if (p.native && (netKey === "bsc" || netKey === "ethereum")) {
+        items = netKey === "bsc" ? [{ lb: "0.1", v: "0.1" }, { lb: "0.5", v: "0.5" }, { lb: "1", v: "1" }, { lb: "5", v: "5" }]
+          : [{ lb: "0.05", v: "0.05" }, { lb: "0.1", v: "0.1" }, { lb: "0.5", v: "0.5" }, { lb: "1", v: "1" }];
+      } else {
+        items = [{ lb: "10", v: "10" }, { lb: "50", v: "50" }, { lb: "100", v: "100" }, { lb: "500", v: "500" }];
+      }
     } else {
-      var m = mkt[a.id];
+      var m = curMkt()[a.id];
       if (m && m.px && m.px >= 5000) items = [{ lb: "0.001", v: "0.001" }, { lb: "0.005", v: "0.005" }, { lb: "0.01", v: "0.01" }, { lb: "0.05", v: "0.05" }];
+      else if (m && m.px && m.px < 0.01) items = [{ lb: "100000", v: "100000" }, { lb: "500000", v: "500000" }, { lb: "1000000", v: "1000000" }, { lb: "5000000", v: "5000000" }];
       else if (m && m.px && m.px < 1) items = [{ lb: "100", v: "100" }, { lb: "500", v: "500" }, { lb: "2000", v: "2000" }, { lb: "10000", v: "10000" }];
       else items = [{ lb: "0.1", v: "0.1" }, { lb: "0.5", v: "0.5" }, { lb: "1", v: "1" }, { lb: "5", v: "5" }];
     }
@@ -815,6 +1092,7 @@
       };
     });
   }
+
   function slipChoices(a) {
     var baseList;
     if (dir === "sell" && (a.tax > 0 || a.custom)) {
@@ -826,151 +1104,194 @@
     }
     return baseList;
   }
+
+  function cmpBoxHtml(q, outDec, outSym) {
+    if (!q || !q.cmp || !q.cmp.length) return "";
+    var bestAmt = q.outAmt;
+    var outNum0 = Number(bestAmt) / Math.pow(10, outDec);
+    var dg = outNum0 >= 100 ? 2 : outNum0 >= 0.01 ? 4 : outNum0 >= 0.0001 ? 6 : 8;
+    var rows = q.cmp.map(function (c, idx) {
+      var isWin = idx === 0 && c.exec;
+      var tag = isWin ? '<em class="win">最优</em>' : "";
+      if (!isWin && bestAmt > 0n) {
+        var diffPct = (Number(c.outAmt - bestAmt) * 100) / Number(bestAmt);
+        tag = '<em class="diff">' + (diffPct >= 0 ? "+" : "") + diffPct.toFixed(2) + "%</em>";
+      }
+      return '<div class="stk-cmp-it' + (isWin ? " best" : "") + '">' +
+        '<div class="stk-cmp-l"><b>' + (isWin ? "🏆 " : "") + esc(c.name) + '</b><small>' + esc(c.sub) + "</small></div>" +
+        '<div class="stk-cmp-r"><b>' + fmtWei(c.outAmt, outDec, dg) + " " + esc(outSym) + "</b>" + tag + "</div></div>";
+    }).join("");
+    return '<div class="stk-cmp"><div class="stk-cmp-hd"><span>⚡ 全网聚合实时比价</span><small>已比对 ' + q.cmp.length + " 条渠道 · 自动选最优</small></div><div class=\"stk-cmp-list\">" + rows + "</div></div>";
+  }
+
   function paintQuote(errMsg) {
     var outEl = g("stk-get"), dtEl = g("stk-dt");
     if (!outEl || !dtEl) return;
-    var a = asset(), p = payTok(), m = mkt[a.id];
+    var a = asset(), p = payTok(), m = curMkt()[a.id];
     var outDec = dir === "buy" ? a.d : p.d;
+    var outSym = dir === "buy" ? a.sym : p.sym;
     if (quoting) {
-      outEl.textContent = "报价中…";
+      outEl.textContent = "全网比价中…";
       outEl.className = "u2d-num zero stk-sm";
     } else if (quote && quote.outAmt > 0n) {
       var outNum0 = Number(quote.outAmt) / Math.pow(10, outDec);
-      var outDg = dir === "buy" ? (outNum0 >= 100 ? 2 : outNum0 >= 0.01 ? 4 : outNum0 >= 0.0001 ? 6 : 8) : 2;
+      var outDg = dir === "buy" ? (outNum0 >= 100 ? 2 : outNum0 >= 0.01 ? 4 : outNum0 >= 0.0001 ? 6 : 8) : (outNum0 >= 10 ? 2 : 4);
       outEl.textContent = fmtWei(quote.outAmt, outDec, outDg);
       outEl.className = "u2d-num";
     } else {
       outEl.textContent = "0";
       outEl.className = "u2d-num zero";
     }
+
     var warnHtml = "";
     if (errMsg) warnHtml += '<p class="u2d-warn">⚠️ ' + esc(errMsg) + "</p>";
-    if (dir === "sell" && a.tax > 0) {
+    if (isAnubis() && dir === "sell" && a.tax > 0) {
       warnHtml += '<p class="u2d-warn">⚠️ <b data-nolang>' + esc(a.sym) + "</b> <span>合约自带约 " + a.tax + "% 卖出税（代币合约扣除，非本站收费）。上方为税前池价，滑点已自动调至 " + slipPct + "% 防失败，确认前会自动链上预演。</span></p>";
     } else if (dir === "sell" && a.custom) {
       warnHtml += '<p class="u2d-warn">⚠️ 自选合约代币若自带卖出税，请在下方详情里调高滑点（确认前会自动链上预演，过不了不发交易）。</p>';
     }
+
+    var cmpHtml = quote ? cmpBoxHtml(quote, outDec, outSym) : "";
     var sumLeft = "", rows = [];
-    var hops = routeLabels(dir === "buy", a, p);
-    var directTip = a.base === "dai"
-      ? (p.k === "DAI" ? "（DAI 直连池，仅 1 跳 0.3% 池费）" : "（切用 DAI 直连可省池费）")
-      : a.base === "old"
-        ? (p.k === "USDT" ? "（桥接 USDT 直连池，仅 1 跳 0.3% 池费）" : "（若手里有桥接 USDT 可切直连省 0.3% 池费）")
-        : (p.k === "DAI" ? "（若手里有 LZ-USDT 可切直连省 0.6% 池费）" : "");
     if (quote && quote.outAmt > 0n) {
       var inNum = Number(quote.amtIn) / Math.pow(10, dir === "buy" ? p.d : a.d);
       var outNum = Number(quote.outAmt) / Math.pow(10, outDec);
       var effPx = dir === "buy" ? (inNum / outNum) : (outNum / inNum);
-      var spot = m && m.px ? m.px : 0;
-      var hc = hopCount(a, p);
-      var impact = spot > 0 ? Math.max(0, (dir === "buy" ? (effPx / spot - 1) : (1 - effPx / spot)) * 100 - (0.3 + hc * 0.3)) : 0;
-      if (impact > 5) warnHtml += '<p class="u2d-warn">⚠️ 金额较大，预计价格冲击约 ' + impact.toFixed(1) + '%（池子深度 ' + fmtTvl(m ? m.tvl : 0) + '），建议分批小额兑换。</p>';
-      else if (impact > 2) warnHtml += '<p class="u2d-warn">⚠️ 本笔金额相对池子偏大，滑点/价格影响约 ' + impact.toFixed(1) + "%，请核对下方均价。</p>";
       var minOut = quote.outAmt * BigInt(10000 - Math.round(slipPct * 100)) / 10000n;
       sumLeft = "1 " + a.sym + " ≈ " + fmtNumPx(effPx) + " " + p.sym + " · 平台费 0.3%";
-      rows = [
-        ["成交均价", "1 " + a.sym + " ≈ " + fmtNumPx(effPx) + " " + p.sym],
-        ["平台服务费", "0.3%（约 " + fmtWei(quote.feeAmt, p.d, 4) + " " + p.sym + "，已扣除）"],
-        ["池子手续费", "约 " + dexFeeEstPct(a, p) + "%（RocketSwap " + hc + " 跳，已含在报价内）"]
-      ];
-      if (dir === "sell" && a.tax > 0) {
-        var afterTax = quote.outAmt * BigInt(100 - a.tax) / 100n;
-        rows.push(["预估税后到手（扣约 " + a.tax + "% 合约税）", "约 " + fmtWei(afterTax, p.d, 2) + " " + p.sym]);
+      if (quote.mode === "anubis") {
+        var r = quote.execRoute, hc = hopCount(r, p);
+        var spot = m && m.px ? m.px : 0;
+        var impact = spot > 0 ? Math.max(0, (dir === "buy" ? (effPx / spot - 1) : (1 - effPx / spot)) * 100 - (0.3 + hc * 0.3)) : 0;
+        if (impact > 5) warnHtml += '<p class="u2d-warn">⚠️ 金额较大，预计价格冲击约 ' + impact.toFixed(1) + '%（池子深度 ' + fmtTvl(m ? m.tvl : 0) + '），建议分批小额兑换。</p>';
+        else if (impact > 2) warnHtml += '<p class="u2d-warn">⚠️ 本笔金额相对池子偏大，滑点/价格影响约 ' + impact.toFixed(1) + "%，请核对下方均价。</p>";
+        rows = [
+          ["最优渠道", esc(quote.bestName)],
+          ["成交均价", "1 " + a.sym + " ≈ " + fmtNumPx(effPx) + " " + p.sym],
+          ["平台服务费", "0.3%（约 " + fmtWei(quote.feeAmt, p.d, 4) + " " + p.sym + "，已扣除）"],
+          ["池子手续费", "约 " + dexFeeEstPct(r, p) + "%（" + hc + " 跳，已含在报价内）"]
+        ];
+        if (dir === "sell" && a.tax > 0) {
+          var afterTax = quote.outAmt * BigInt(100 - a.tax) / 100n;
+          rows.push(["预估税后到手（扣约 " + a.tax + "% 合约税）", "约 " + fmtWei(afterTax, p.d, 2) + " " + p.sym]);
+        }
+        rows.push(["最少到手（滑点 " + slipPct + "%）", fmtWei(minOut, outDec, dir === "buy" ? 6 : 2) + " " + outSym]);
+        rows.push(["兑换路线", esc(quote.bestSub)]);
+        rows.push(["标的合约", expTokenLink(a.addr)]);
+      } else {
+        rows = [
+          ["最优聚合器", esc(quote.bestName) + "（" + esc(quote.bestSub) + "）"],
+          ["成交均价", "1 " + a.sym + " ≈ " + fmtNumPx(effPx) + " " + p.sym],
+          ["平台服务费", "0.3%（约 " + fmtWei(quote.feeAmt, outDec, 6) + " " + outSym + "，已扣除）"],
+          ["预估矿工费", quote.gasUsd > 0 ? "约 $" + quote.gasUsd.toFixed(2) + "（以 " + netCfg().gas + " 支付）" : "按链上实时 Gas"],
+          ["最少到手（滑点 " + slipPct + "%）", fmtWei(minOut, outDec, dir === "buy" ? 6 : 2) + " " + outSym],
+          ["标的合约", expTokenLink(a.addr)]
+        ];
       }
-      rows.push(["最少到手（滑点 " + slipPct + "%）", fmtWei(minOut, outDec, dir === "buy" ? 6 : 2) + " " + (dir === "buy" ? a.sym : p.sym)]);
-      rows.push(["兑换路线", hops.join(" → ")]);
-      rows.push(["标的合约", '<a href="#/scan/token/' + a.addr + '" class="mono">' + a.addr.slice(0, 8) + "…" + a.addr.slice(-6) + "</a>"]);
     } else {
       var refStr = m && m.px ? ("1 " + a.sym + " ≈ " + fmtPx(m.px)) : (a.sym + " · " + a.cn);
       sumLeft = refStr + " · 平台费 0.3%";
       rows = [
-        ["参考市价", m && m.px ? fmtPx(m.px) + "（Anubis 链上实时）" : "读取中…"],
-        ["池子深度", m && m.tvl ? fmtTvl(m.tvl) + "（RocketSwap " + (a.kind === "v2" ? "V2" : "V3") + "）" : "读取中…"],
-        ["平台服务费", "0.3%（买卖均按稳定币自动结算，页面报价已扣）"],
-        ["兑换路线", hops.join(" → ") + directTip],
-        ["标的合约", '<a href="#/scan/token/' + a.addr + '" class="mono">' + a.addr.slice(0, 8) + "…" + a.addr.slice(-6) + "</a>"]
+        ["当前网络", esc(netCfg().cn) + "（" + esc(netCfg().badge) + "）"],
+        ["参考市价", m && m.px ? fmtPx(m.px) + "（实时）" : "输入数量即时询价"],
+        ["平台服务费", "0.3%（单笔原子结算，上方「预计到账」已扣）"],
+        ["标的合约", expTokenLink(a.addr)]
       ];
+      if (isAnubis() && m && m.tvl) rows.splice(2, 0, ["池子深度", fmtTvl(m.tvl) + "（自动比价 V2 / V3 全部池子）"]);
     }
+
     var slipBar = '<div class="stk-slip"><span>滑点容差</span><div>' +
       slipChoices(a).map(function (v) {
         return '<button type="button" data-sl="' + v + '"' + (slipPct === v ? ' class="on"' : "") + ">" + v + "%</button>";
       }).join("") + "</div></div>";
     var dl = '<dl class="u2d-rows">' + rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl>";
-    var watchBtn = '<div class="stk-act-row"><button type="button" class="stk-mini-btn" id="stk-watch">➕ 添加 ' + esc(a.sym) + ' 到钱包显示</button><a class="stk-mini-btn" href="#/scan/token/' + a.addr + '">📒 查看链上合约</a></div>';
-    dtEl.innerHTML = warnHtml +
+    var expBtn = isAnubis() ? '<a class="stk-mini-btn" href="#/scan/token/' + a.addr + '">📒 查看链上合约</a>'
+      : (a.native ? "" : '<a class="stk-mini-btn" href="' + netCfg().exp + '/token/' + a.addr + '" target="_blank" rel="noopener">📒 查看链上合约</a>');
+    var watchBtn = '<div class="stk-act-row">' + (a.native ? "" : '<button type="button" class="stk-mini-btn" id="stk-watch">➕ 添加 ' + esc(a.sym) + ' 到钱包显示</button>') + expBtn + "</div>";
+    var footNote = isAnubis()
+      ? "自动比价 RocketSwap V2 / V3 全部池子并直连官方路由单笔原子成交，纯非托管；首次需授权代币与路由。"
+      : "经 KyberSwap + ParaSwap 并行比价全网 100+ DEX 并直连官方聚合路由单笔成交，纯非托管；首次卖出 ERC-20 需 1 次授权。";
+    dtEl.innerHTML = warnHtml + cmpHtml +
       '<details class="u2d-fold" id="stk-fold"' + (dtOpen ? " open" : "") + '>' +
       '<summary><span class="u2d-fsum">' + esc(sumLeft) + '</span><span class="u2d-fmore">详情</span></summary>' +
-      '<div class="u2d-fbody">' + dl + slipBar + watchBtn + '<p class="u2d-fnote">全程直连 RocketSwap 官方合约，单笔原子成交，币仅在你钱包进出；首次需授权代币与路由。</p></div></details>';
+      '<div class="u2d-fbody">' + dl + slipBar + watchBtn + '<p class="u2d-fnote">' + footNote + "</p></div></details>";
     var fd = g("stk-fold"); if (fd) fd.ontoggle = function () { dtOpen = fd.open; };
     [].forEach.call(dtEl.querySelectorAll("button[data-sl]"), function (b) {
       b.onclick = function () { slipPct = Number(b.getAttribute("data-sl")); manualSlip = true; paintQuote(); };
     });
     var wb = g("stk-watch"); if (wb) wb.onclick = function () { watchAsset(a); };
   }
+
   function paintGo() {
     var go = g("stk-go"); if (!go) return;
-    var a = asset(), p = payTok();
+    var a = asset(), p = payTok(), nc = netCfg();
     var dec = dir === "buy" ? p.d : a.d;
     var amt = toWei(amtStr, dec);
     var u = usableInBal();
+    var isNatIn = dir === "buy" ? p.native : a.native;
     var txt, off = false;
     if (busy) { txt = "处理中…"; off = true; }
     else if (!account) { txt = "连接钱包"; off = false; }
     else if (!amt || amt <= 0n) { txt = "输入" + (dir === "buy" ? "买入金额" : "卖出数量"); off = true; }
-    else if (u != null && amt > u) { txt = (dir === "buy" ? p.sym : a.sym) + " 余额不足" + (dir === "buy" && p.native ? "（需留 0.05 DAI Gas）" : ""); off = true; }
-    else if (quoting) { txt = "正在获取链上报价…"; off = true; }
+    else if (u != null && amt > u) { txt = (dir === "buy" ? p.sym : a.sym) + " 余额不足" + (isNatIn ? "（需留 " + nc.gasStr + " Gas）" : ""); off = true; }
+    else if (quoting) { txt = "正在全网聚合比价…"; off = true; }
     else if (!quote || quote.outAmt <= 0n) { txt = "当前数量暂无法报价"; off = true; }
-    else { txt = dir === "buy" ? ("闪兑买入 " + a.sym + "（" + a.cn + "）") : ("卖出 " + a.sym + " 换 " + p.sym); off = false; }
+    else { txt = dir === "buy" ? ("最优买入 " + a.sym + "（" + a.cn + "）") : ("最优卖出 " + a.sym + " 换 " + p.sym); off = false; }
     go.textContent = txt;
     go.className = "u2d-go" + (off ? " off" : "");
   }
+
   function paintDone() {
     var el = g("stk-done"); if (!el) return;
     if (!lastDone) { el.innerHTML = ""; return; }
     var d = lastDone;
+    var extAttr = d.net === "anubis" ? "" : ' target="_blank" rel="noopener"';
     el.innerHTML = '<div class="stk-done">' +
-      '<b>✅ 闪兑成交：' + esc(d.summary) + '</b>' +
-      '<p>代币已实时转入你的 Anubis 钱包，可在中文账本查验明细。</p>' +
+      '<b>✅ 聚合闪兑成交：' + esc(d.summary) + '</b>' +
+      '<p>代币已实时转入你的 ' + esc(NETS[d.net].cn) + ' 钱包，可在链上查验明细。</p>' +
       '<div class="stk-done-ops">' +
-      '<a class="stk-mini-btn pri" href="#/scan/tx/' + esc(d.hash) + '">📒 查看链上记录</a>' +
-      (d.isBuy ? '<button type="button" class="stk-mini-btn" id="stk-done-w">➕ 添加 ' + esc(d.a.sym) + ' 到钱包显示</button>' : "") +
+      '<a class="stk-mini-btn pri" href="' + d.href + '"' + extAttr + '>📒 查看链上记录</a>' +
+      (d.isBuy && !d.a.native ? '<button type="button" class="stk-mini-btn" id="stk-done-w">➕ 添加 ' + esc(d.a.sym) + ' 到钱包显示</button>' : "") +
       '<button type="button" class="stk-mini-btn" id="stk-done-x">知道了</button>' +
       "</div></div>";
     var wbt = g("stk-done-w"); if (wbt) wbt.onclick = function () { watchAsset(d.a); };
     var xbt = g("stk-done-x"); if (xbt) xbt.onclick = function () { lastDone = null; paintDone(); };
   }
+
   function paintBoard() {
     var el = g("stk-board"); if (!el) return;
-    var kw = low(listQ.trim());
-    var coinCnt = ASSETS.filter(function (a) { return a.group !== "stock"; }).length;
-    var ecoCnt = ASSETS.filter(function (a) { return a.group === "eco"; }).length;
-    var list = ASSETS.filter(function (a) {
-      if (kw) {
-        return low(a.sym + " " + a.short + " " + a.cn + " " + a.en + " " + a.addr).indexOf(kw) >= 0;
+    var kw = low(listQ.trim()), all = curAssets(), mkt = curMkt(), bMap = curBal();
+    var list = all.filter(function (a) {
+      if (kw) return low(a.sym + " " + a.short + " " + a.cn + " " + a.en + " " + a.addr).indexOf(kw) >= 0;
+      if (isAnubis()) {
+        if (listCat === "coins" && a.group === "stock") return false;
+        if (listCat === "major" && a.group !== "major") return false;
+        if (listCat === "eco" && a.group !== "eco") return false;
+        if (listCat === "stock" && a.group !== "stock") return false;
+        if (listCat === "hot" && !(a.group === "stock" && a.hot)) return false;
+        if (listCat === "mine" && !(bMap[a.id] && bMap[a.id] > 0n)) return false;
+        return true;
       }
-      if (listCat === "coins" && a.group === "stock") return false;
-      if (listCat === "major" && a.group !== "major") return false;
-      if (listCat === "eco" && a.group !== "eco") return false;
-      if (listCat === "stock" && a.group !== "stock") return false;
-      if (listCat === "hot" && !(a.group === "stock" && a.hot)) return false;
-      if (listCat === "mine" && !(bal[a.id] && bal[a.id] > 0n)) return false;
+      if (listCat === "hot" && a.group !== "hot") return false;
+      if (listCat === "alt" && a.group !== "alt") return false;
+      if (listCat === "stable" && a.group !== "stable") return false;
+      if (listCat === "mine" && !(bMap[a.id] && bMap[a.id] > 0n)) return false;
       return true;
     });
-    var mineCnt = ASSETS.filter(function (a) { return bal[a.id] && bal[a.id] > 0n; }).length;
-    var tabs = isCoinsView()
-      ? [
-          ["coins", "全部币种 " + coinCnt],
-          ["major", "主流 · 黄金 6"],
-          ["eco", "火箭生态 " + ecoCnt],
-          ["stock", "美股 15"]
-        ]
-      : [
-          ["stock", "全部美股 15"],
-          ["hot", "热门美股 8"],
-          ["major", "主流 · 黄金 6"],
-          ["eco", "火箭生态 " + ecoCnt]
-        ];
+
+    var mineCnt = all.filter(function (a) { return bMap[a.id] && bMap[a.id] > 0n; }).length;
+    var tabs;
+    if (isAnubis()) {
+      var coinCnt = all.filter(function (a) { return a.group !== "stock"; }).length;
+      var ecoCnt = all.filter(function (a) { return a.group === "eco"; }).length;
+      tabs = isCoinsView()
+        ? [["coins", "全部币种 " + coinCnt], ["major", "主流 · 黄金 6"], ["eco", "火箭生态 " + ecoCnt], ["stock", "美股 15"]]
+        : [["stock", "全部美股 15"], ["hot", "热门美股 8"], ["major", "主流 · 黄金 6"], ["eco", "火箭生态 " + ecoCnt]];
+    } else {
+      tabs = [["all", "全部 " + all.length], ["hot", "热门主流"], ["alt", "生态 · Meme"], ["stable", "稳定币"]];
+    }
     if (mineCnt > 0) tabs.push(["mine", "我持有 " + mineCnt]);
+
     var tbar = g("stk-cats");
     if (tbar) {
       tbar.innerHTML = tabs.map(function (t) {
@@ -980,18 +1301,23 @@
         b.onclick = function () { listCat = b.getAttribute("data-cat"); paintBoard(); };
       });
     }
+
     el.innerHTML = list.map(function (a) {
-      var m = mkt[a.id], h = bal[a.id], hasH = h != null && h > 0n;
+      var m = mkt[a.id], h = bMap[a.id], hasH = h != null && h > 0n;
       var taxTag = a.tax > 0 ? '<i class="stk-tax">约 ' + a.tax + "% 卖税</i>" : "";
+      var subMeta = isAnubis()
+        ? esc(a.en) + " · 池 " + (m && m.tvl ? fmtTvl(m.tvl) : "—")
+        : esc(a.en) + " · " + esc(netCfg().name) + " 全网聚合";
+      var rightTag = isAnubis() ? (a.kind === "v2" ? "V2/V3" : "V3") : "100+ DEX";
       return '<div class="stk-row' + (a.id === selId ? " on" : "") + '" data-aid="' + a.id + '">' +
         '<div class="stk-rl">' + badgeHtml(a, true) +
         '<div class="stk-rn"><b>' + esc(a.sym) + ' <em>' + esc(a.cn) + "</em>" + taxTag + '</b>' +
-        '<small>' + esc(a.en) + " · 池 " + (m && m.tvl ? fmtTvl(m.tvl) : "—") + (hasH ? ' · <i class="stk-hold">持 ' + fmtWei(h, a.d, 4) + "</i>" : "") + "</small></div></div>" +
-        '<div class="stk-rr"><div class="stk-rpx"><b>' + (m && m.px ? fmtPx(m.px) : "—") + '</b><small>' + (a.kind === "v2" ? "V2" : "V3") + "</small></div>" +
+        '<small>' + subMeta + (hasH ? ' · <i class="stk-hold">持 ' + fmtWei(h, a.d, 4) + "</i>" : "") + "</small></div></div>" +
+        '<div class="stk-rr"><div class="stk-rpx"><b>' + (m && m.px ? fmtPx(m.px) : "—") + '</b><small>' + rightTag + "</small></div>" +
         '<div class="stk-rbs"><button type="button" class="stk-rb buy" data-go-buy="' + a.id + '">买</button>' +
         (hasH ? '<button type="button" class="stk-rb sell" data-go-sell="' + a.id + '">卖</button>' : "") +
         "</div></div></div>";
-    }).join("") || (isAddr(listQ.trim()) ? "" : '<p class="stk-empty">没有找到对应标的，可直接粘贴 RocketSwap 的 0x 合约地址查池闪兑</p>');
+    }).join("") || (isAddr(listQ.trim()) ? "" : '<p class="stk-empty">没有找到对应标的，可直接粘贴该链的 0x 合约地址一键聚合闪兑</p>');
     [].forEach.call(el.querySelectorAll(".stk-row"), function (row) {
       row.onclick = function (e) {
         var bSell = e.target.closest("[data-go-sell]");
@@ -1005,8 +1331,9 @@
   }
 
   function selectAsset(id, scrollTop) {
-    if (!BY_ID[id]) return;
+    if (!BY_ID[netKey] || !BY_ID[netKey][id]) return;
     selId = id;
+    ensureDistinctPair(true);
     pickOpen = false;
     quote = null;
     manualSlip = false;
@@ -1018,10 +1345,11 @@
     paintBoard();
     paintProbe();
     scheduleQuote();
-    if (account && bal[id] == null) {
-      rpcCall(BY_ID[id].addr, SEL.balanceOf + pad(account)).then(function (x) {
-        bal[id] = BigInt(x && x !== "0x" ? x : "0x0");
-        if (alive()) { paintBal(); paintBoard(); }
+    if (account && curBal()[id] == null) {
+      var aObj = BY_ID[netKey][id], nk = netKey;
+      readBal(nk, aObj.addr, account, aObj.native).then(function (v) {
+        balByNet[nk][id] = v;
+        if (alive() && netKey === nk) { paintBal(); paintBoard(); }
       }, function () {});
     }
     if (scrollTop) {
@@ -1040,18 +1368,18 @@
     busy = on;
     var root = g("stk-root"); if (!root) return;
     var inp = g("stk-amt"); if (inp) inp.disabled = on;
-    [].forEach.call(root.querySelectorAll("#stk-flip, #stk-max, #stk-mode button, #stk-qbar button, #stk-payrow button"), function (el) { el.disabled = on; });
+    [].forEach.call(root.querySelectorAll("#stk-flip, #stk-max, #stk-mode button, #stk-qbar button, #stk-payrow button, #stk-nets button"), function (el) { el.disabled = on; });
     paintGo();
   }
 
-  // ---------- 执行闪兑 ----------
+  // ---------- 执行聚合闪兑（Anubis 与 全网 EVM 双引擎）----------
   function onGo() {
     if (busy) return;
     if (!account) {
       connect().then(function () { say(""); return loadBalances(); }).then(function () { paintGo(); }, function (e) { say(nice(e), true); });
       return;
     }
-    var a = asset(), p = payTok(), isBuy = dir === "buy";
+    var a = asset(), p = payTok(), isBuy = dir === "buy", nk = netKey;
     var inTok = isBuy ? p : a, outTok = isBuy ? a : p;
     var amt = toWei(amtStr, inTok.d);
     if (!amt || amt <= 0n) { var inp = g("stk-amt"); if (inp) inp.focus(); return; }
@@ -1060,92 +1388,160 @@
     if (amt >= MAX_U160) { say("输入数量过大", true); return; }
 
     setBusy(true); lastDone = null; paintDone();
-    say("正在获取最新链上报价…");
-    var liveQ = null, calldata = "";
-    ready().then(function () {
-      return quoteExact(isBuy, a, p, amt);
-    }).then(function (q) {
-      if (!q || q.outAmt <= 0n) throw new Error("当前池子暂无法报价，请减小金额或稍后再试。");
-      liveQ = q;
-      quote = q;
-      if (alive()) paintQuote();
-      var minOut = q.outAmt * BigInt(10000 - Math.round(slipPct * 100)) / 10000n;
-      if (minOut <= 0n) minOut = 1n;
-      calldata = buildSwapCalldata(isBuy, a, p, amt, minOut);
-      say("正在检查代币授权状态…");
-      return rpcCall(inTok.addr, SEL.allowance + pad(account) + pad(PERMIT2));
-    }).then(function (alHex) {
-      var al = BigInt(alHex && alHex !== "0x" ? alHex : "0x0");
-      if (al >= amt) return;
-      return sendTx({ from: account, to: inTok.addr, data: SEL.approve + pad(PERMIT2) + u256(MAX_U256) }, "授权 " + inTok.sym + "（首次一次性）");
-    }).then(function () {
-      return rpcCall(PERMIT2, SEL.p2Allow + pad(account) + pad(inTok.addr) + pad(UR));
-    }).then(function (p2Hex) {
-      var p2Amt = p2Hex && p2Hex.length >= 66 ? BigInt("0x" + p2Hex.slice(2, 66)) : 0n;
-      var p2Exp = p2Hex && p2Hex.length >= 130 ? Number(BigInt("0x" + p2Hex.slice(66, 130))) : 0;
-      var nowS = Math.floor(Date.now() / 1000);
-      if (p2Amt >= amt && p2Exp > nowS + 300) return;
-      return sendTx({ from: account, to: PERMIT2, data: SEL.p2Approve + pad(inTok.addr) + pad(UR) + u256(MAX_U160) + u256(MAX_U48) }, "授权闪兑路由（首次一次性）");
-    }).then(function () {
-      say("正在链上安全预演…");
-      return W.rpcOn("anubis", "eth_call", [{ from: account, to: UR, data: calldata }, "latest"]).catch(function () {
-        throw new Error("链上预演未通过（可能价格刚波动超过滑点、含税币滑点偏低或余额不足），已拦下未发交易，币没有动。请适当调大滑点后再试。");
-      });
-    }).then(function () {
-      var lbl = isBuy ? ("买入 " + a.sym + "（付 " + fmtWei(amt, p.d, 2) + " " + p.sym + "）") : ("卖出 " + fmtWei(amt, a.d, 4) + " " + a.sym);
-      return sendTx({ from: account, to: UR, data: calldata }, lbl);
-    }).then(function (hash) {
+    say("正在获取全网最新最优报价…");
+    var liveQ = null;
+
+    if (nk === "anubis") {
+      var calldata = "";
+      ready().then(function () {
+        return quoteAnubisAgg(isBuy, a, p, amt);
+      }).then(function (q) {
+        if (!q || q.outAmt <= 0n) throw new Error("当前池子暂无法报价，请减小金额或稍后再试。");
+        liveQ = q; quote = q;
+        if (alive()) paintQuote();
+        var minOut = q.outAmt * BigInt(10000 - Math.round(slipPct * 100)) / 10000n;
+        if (minOut <= 0n) minOut = 1n;
+        calldata = buildAnubisCalldata(isBuy, q.execRoute, p, amt, minOut);
+        say("正在检查代币授权状态…");
+        return rpcOn("anubis", inTok.addr, SEL.allowance + pad(account) + pad(PERMIT2));
+      }).then(function (alHex) {
+        var al = BigInt(alHex && alHex !== "0x" ? alHex : "0x0");
+        if (al >= amt) return;
+        return sendTx("anubis", { from: account, to: inTok.addr, data: SEL.approve + pad(PERMIT2) + u256(MAX_U256) }, "授权 " + inTok.sym + "（首次一次性）");
+      }).then(function () {
+        return rpcOn("anubis", PERMIT2, SEL.p2Allow + pad(account) + pad(inTok.addr) + pad(UR));
+      }).then(function (p2Hex) {
+        var p2Amt = p2Hex && p2Hex.length >= 66 ? BigInt("0x" + p2Hex.slice(2, 66)) : 0n;
+        var p2Exp = p2Hex && p2Hex.length >= 130 ? Number(BigInt("0x" + p2Hex.slice(66, 130))) : 0;
+        if (p2Amt >= amt && p2Exp > Math.floor(Date.now() / 1000) + 300) return;
+        return sendTx("anubis", { from: account, to: PERMIT2, data: SEL.p2Approve + pad(inTok.addr) + pad(UR) + u256(MAX_U160) + u256(MAX_U48) }, "授权闪兑路由（首次一次性）");
+      }).then(function () {
+        say("正在链上安全预演…");
+        return W.rpcOn("anubis", "eth_call", [{ from: account, to: UR, data: calldata }, "latest"]).catch(function () {
+          throw new Error("链上预演未通过（可能价格刚波动超过滑点、含税币滑点偏低或余额不足），已拦下未发交易，币没有动。请适当调大滑点后再试。");
+        });
+      }).then(function () {
+        var lbl = isBuy ? ("买入 " + a.sym + "（付 " + fmtWei(amt, p.d, 2) + " " + p.sym + "）") : ("卖出 " + fmtWei(amt, a.d, 4) + " " + a.sym);
+        return sendTx("anubis", { from: account, to: UR, data: calldata }, lbl);
+      }).then(function (hash) {
+        onSwapDone(nk, hash, isBuy, a, inTok, outTok, amt, liveQ.outAmt);
+      }, onSwapFail);
+    } else {
+      // BSC / Polygon / Ethereum 全网多聚合器执行
+      var built = null;
+      ready().then(function () {
+        return quoteEvmAgg(isBuy, a, p, amt);
+      }).then(function (q) {
+        if (!q || q.outAmt <= 0n) throw new Error("当前币种暂无法报价，请稍后再试。");
+        liveQ = q; quote = q;
+        if (alive()) paintQuote();
+        say("正在构建 " + q.bestName + " 交易数据…");
+        return fetch("/api/agg", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            chain: nk, src: q.src, dst: q.dst, sd: q.sd, dd: q.dd,
+            amt: amt.toString(), sender: account, slip: Math.round(slipPct * 100),
+            via: q.via, sum: q.sum
+          })
+        }).then(function (r) { return r.json().catch(function () { return null; }); });
+      }).then(function (b) {
+        if (!b || !b.ok || !b.to || !b.data) throw new Error((b && b.error) || "交易构建失败，请重新报价后再试。");
+        built = b;
+        if (inTok.native || low(inTok.addr) === NATIVE_ADDR) return;
+        say("正在检查 " + inTok.sym + " 授权状态…");
+        return rpcOn(nk, inTok.addr, SEL.allowance + pad(account) + pad(built.to)).then(function (alHex) {
+          var al = BigInt(alHex && alHex !== "0x" ? alHex : "0x0");
+          if (al >= amt) return;
+          return sendTx(nk, { from: account, to: inTok.addr, data: SEL.approve + pad(built.to) + u256(MAX_U256) }, "授权 " + inTok.sym + "（首次一次性）");
+        });
+      }).then(function () {
+        say("正在 " + NETS[nk].cn + " 链上安全预演…");
+        var valHex = "0x" + BigInt(built.value || "0").toString(16);
+        var callObj = { from: account, to: built.to, data: built.data };
+        if (built.value && built.value !== "0") callObj.value = valHex;
+        return W.rpcOn(nk, "eth_call", [callObj, "latest"]).catch(function () {
+          throw new Error("链上预演未通过（可能价格波动超过滑点或余额/Gas 不足），已拦下未发交易，币没有动。请适当调大滑点或重新报价。");
+        });
+      }).then(function () {
+        var valHex = "0x" + BigInt(built.value || "0").toString(16);
+        var tx = { from: account, to: built.to, data: built.data };
+        if (built.value && built.value !== "0") tx.value = valHex;
+        var lbl = isBuy ? ("买入 " + a.sym + "（" + NETS[nk].name + "）") : ("卖出 " + a.sym + " 换 " + p.sym);
+        return sendTx(nk, tx, lbl);
+      }).then(function (hash) {
+        onSwapDone(nk, hash, isBuy, a, inTok, outTok, amt, BigInt(built.out || liveQ.outAmt));
+      }, onSwapFail);
+    }
+
+    function onSwapDone(chainK, hash, buyFlag, aObj, inT, outT, inAmt, outAmt) {
       lastDone = {
-        hash: hash,
-        isBuy: isBuy,
-        a: a,
-        summary: fmtWei(amt, inTok.d, isBuy ? 2 : 4) + " " + inTok.sym + " → 约 " + fmtWei(liveQ.outAmt, outTok.d, isBuy ? 5 : 2) + " " + outTok.sym
+        net: chainK, hash: hash, href: expTxHref(hash), isBuy: buyFlag, a: aObj,
+        summary: fmtWei(inAmt, inT.d, buyFlag ? 4 : 4) + " " + inT.sym + " → 约 " + fmtWei(outAmt, outT.d, buyFlag ? 5 : 2) + " " + outT.sym
       };
       amtStr = ""; quote = null;
       var inp = g("stk-amt"); if (inp) inp.value = "";
       say(""); setBusy(false);
       paintDone(); paintQuote();
       loadBalances(); loadMarkets(true).then(function () { if (alive()) { paintBoard(); paintSelectedMeta(); } });
-    }, function (e) {
+    }
+    function onSwapFail(e) {
       setBusy(false);
       say(nice(e), true);
       loadBalances();
-    });
+    }
   }
 
-  // ---------- 入口 ----------
+  // ---------- 页面入口 ----------
   function page(id, sub) {
     rid = id;
     var parts = location.hash.replace(/^#\/?/, "").split("/");
-    var rawSub = low(sub || parts[1] || "");
-    var normSub = rawSub.replace(/on$/, "");
+    var p1 = low(sub || parts[1] || ""), p2 = low(parts[2] || "");
+    var norm1 = p1.replace(/on$/, "");
     var customAddrReq = "";
     listQ = "";
 
-    if (rawSub === "coins" || rawSub === "all") {
+    if (p1 === "bsc" || p1 === "polygon" || p1 === "ethereum") {
       viewMode = "coins";
-      listCat = "coins";
-      if (!BY_ID[selId] || BY_ID[selId].group === "stock") selId = "eth";
-    } else if (isAddr(rawSub)) {
+      netKey = p1;
+      payKey = curPays().keys[0];
+      listCat = "all";
+      if (p2 && BY_ID[netKey][p2]) selId = p2;
+      else if (isAddr(p2)) { customAddrReq = p2; listQ = p2; selId = curAssets()[0].id; }
+      else selId = curAssets()[0].id;
+    } else if (p1 === "coins" || p1 === "all") {
       viewMode = "coins";
-      listCat = "coins";
-      if (BY_ADDR[rawSub]) {
-        selId = BY_ADDR[rawSub].id;
-        if (BY_ADDR[rawSub].group === "stock") { viewMode = "stocks"; listCat = "stock"; }
+      if (!NETS[netKey]) netKey = "anubis";
+      payKey = curPays().keys[0];
+      listCat = isAnubis() ? "coins" : "all";
+      if (isAnubis() && (!BY_ID.anubis[selId] || BY_ID.anubis[selId].group === "stock")) selId = "eth";
+      else if (!BY_ID[netKey][selId]) selId = curAssets()[0].id;
+    } else if (isAddr(p1)) {
+      viewMode = "coins";
+      if (!NETS[netKey]) netKey = "anubis";
+      payKey = curPays().keys[0];
+      listCat = isAnubis() ? "coins" : "all";
+      if (BY_ADDR[netKey][p1]) {
+        selId = BY_ADDR[netKey][p1].id;
+        if (isAnubis() && BY_ADDR.anubis[p1].group === "stock") { viewMode = "stocks"; listCat = "stock"; }
       } else {
-        customAddrReq = rawSub;
-        listQ = rawSub;
-        if (!BY_ID[selId] || BY_ID[selId].group === "stock") selId = "eth";
+        customAddrReq = p1; listQ = p1;
+        selId = isAnubis() ? "eth" : curAssets()[0].id;
       }
-    } else if (normSub && BY_ID[normSub]) {
-      selId = normSub;
-      viewMode = BY_ID[normSub].group === "stock" ? "stocks" : "coins";
+    } else if (norm1 && BY_ID.anubis[norm1]) {
+      netKey = "anubis";
+      payKey = PAYS_BY_NET.anubis.keys[0];
+      selId = norm1;
+      viewMode = BY_ID.anubis[norm1].group === "stock" ? "stocks" : "coins";
       listCat = viewMode === "stocks" ? "stock" : "coins";
     } else {
+      netKey = "anubis";
+      payKey = PAYS_BY_NET.anubis.keys[0];
       viewMode = "stocks";
       listCat = "stock";
-      if (!BY_ID[selId] || BY_ID[selId].group !== "stock") selId = "nvda";
+      if (!BY_ID.anubis[selId] || BY_ID.anubis[selId].group !== "stock") selId = "nvda";
     }
+    ensureDistinctPair(true);
     pickOpen = false;
     quote = null;
     manualSlip = false;
@@ -1153,12 +1549,8 @@
     try { if (A.otcKit && A.otcKit.M && A.otcKit.M().chain !== "anubis") A.otcKit.useMarket("ailgns"); } catch (e) {}
 
     var coinsOn = isCoinsView();
-    var hTitle = coinsOn ? "全币种闪兑" : "美股闪兑";
-    var hSub = coinsOn ? "RocketSwap 全币种（不含 AiLGNS / LGNS）· 平台费 0.3%" : "Anubis 链 15 只 Ondo 映射美股 · 平台费 0.3%";
+    var hTitle = coinsOn ? "全网聚合闪兑" : "美股闪兑";
     var buyLb = coinsOn ? "买入代币" : "买入美股";
-    var sellSub = coinsOn ? "代币秒换 DAI / USDT" : "美股秒换 DAI / USDT";
-    var mktTitle = coinsOn ? "全部火箭币种与主流 RWA（20 只 + 任意合约）" : "全部链上美股（15 只 · 可切看全币种）";
-    var searchPh = coinsOn ? "搜币名 / 代码（如 ETH、BNB、RM、ADAO2），或粘贴火箭 0x 合约地址…" : "搜股票代码或中文名（如 NVDA、特斯拉），也可粘贴火箭 0x 合约地址…";
     var heroSvg = coinsOn
       ? '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>'
       : '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5"/><path d="M14.5 7H19v4.5"/></svg>';
@@ -1167,16 +1559,17 @@
       '<div class="u2d swp stk" id="stk-root">' +
       '<nav class="swp-jump" aria-label="闪兑通道切换">' +
       '<a href="#/otc/swap"><span>⚡ OTC 闪兑</span><small>AiLGNS · LGNS</small></a>' +
-      '<a href="#/stocks/coins"' + (coinsOn ? ' class="on"' : "") + '><span>🚀 全币种闪兑' + (coinsOn ? "" : '<em class="stk-new">新</em>') + '</span><small>火箭全币种 · 0.3%</small></a>' +
+      '<a href="#/stocks/coins"' + (coinsOn ? ' class="on"' : "") + '><span>🚀 聚合闪兑' + (coinsOn ? "" : '<em class="stk-new">新</em>') + '</span><small>全网多链 · 0.3%</small></a>' +
       '<a href="#/stocks"' + (!coinsOn ? ' class="on"' : "") + '><span>📈 美股闪兑</span><small>15 只美股 · 0.3%</small></a>' +
       "</nav>" +
       '<header class="u2d-hd u2d-hero stk-hero"><div class="u2d-htop"><div class="u2d-hleft">' +
       '<span class="u2d-hico">' + heroSvg + "</span>" +
-      '<div><h2>' + hTitle + '</h2><p class="u2d-hsub">' + hSub + "</p></div></div>" +
-      '<span class="u2d-live"><i></i><em>RocketSwap 直连</em></span></div>' +
+      '<div><h2>' + hTitle + '</h2><p class="u2d-hsub" id="stk-hsub"></p></div></div>' +
+      '<span class="u2d-live"><i></i><em id="stk-live-t"></em></span></div>' +
+      '<div class="stk-nets" id="stk-nets"></div>' +
       '<div class="u2d-mode swp-mode" id="stk-mode">' +
-      '<button type="button" data-dir="buy" class="on"><b>' + buyLb + '</b><small>DAI / USDT 1 步直买</small></button>' +
-      '<button type="button" data-dir="sell"><b>卖出变现</b><small>' + sellSub + "</small></button>" +
+      '<button type="button" data-dir="buy" class="on"><b>' + buyLb + '</b><small>全网自动比价最优成交</small></button>' +
+      '<button type="button" data-dir="sell"><b>卖出变现</b><small id="stk-sell-sub"></small></button>' +
       "</div></header>" +
       '<div class="swp-body">' +
       '<div id="stk-done"></div>' +
@@ -1193,18 +1586,18 @@
       '<div class="u2d-dt" id="stk-dt"></div>' +
       "</section>" +
       '<section class="u2d-card stk-mkt-card">' +
-      '<div class="stk-mkt-hd"><div><h3>' + mktTitle + '</h3><small>点任意标的即可切换买入 / 卖出 · Anubis 链实时池价</small></div>' +
+      '<div class="stk-mkt-hd"><div><h3 id="stk-mtitle"></h3><small>点任意标的即可切换买入 / 卖出 · 全网实时比价</small></div>' +
       '<button type="button" class="stk-ref" id="stk-ref">刷新行情</button></div>' +
-      '<div class="stk-search"><input id="stk-q" type="search" placeholder="' + searchPh + '" value="' + esc(listQ) + '" autocomplete="off"></div>' +
+      '<div class="stk-search"><input id="stk-q" type="search" value="' + esc(listQ) + '" autocomplete="off"></div>' +
       '<div id="stk-probe"></div>' +
       '<div class="stk-cats" id="stk-cats"></div>' +
       '<div class="stk-board" id="stk-board"></div>' +
       "</section>" +
-      '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>全币种与美股闪兑规则、费用与风险提示</span></summary>' +
-      '<p class="note">① <b>覆盖范围</b>：已全量接入 RocketSwap 上 35 只高流动性标的（15 只 Ondo 映射美股 + 6 只主流/黄金 WBTC / ETH / BNB / POL / USDC / PAXG + 14 只火箭生态币 RM / ADAO2 / gLGNS / GOT / A / GD / VES / GWKEY / AUG / OFT / fLGNS / Sweets / MUSE / VST），并支持在搜索框直接粘贴任意火箭 0x 合约地址查池闪兑。<b>AiLGNS 与 LGNS 除外</b>（请用顶部「⚡ OTC 闪兑」，0 滑点免 DEX 卖税）。</p>' +
-      '<p class="note">② <b>手续费与合约卖税</b>：本站每笔收取 <b>0.3%</b> 平台路由服务费（买卖均以 DAI / USDT 自动结算，上方「预计到账」已扣除）；另含 RocketSwap 流动性池手续费（每跳 0.3%，已算进报价）。部分生态币合约本身自带卖出税（列表已标「约 X% 卖税」），该税由代币合约扣除、非本站收取，卖出时页面会自动调高滑点并在发交易前链上预演防失败。</p>' +
-      '<p class="note">③ <b>钱包操作</b>：全程非托管直连 RocketSwap 官方 UniversalRouter 合约，1 笔原子成交；首次使用某个币种时钱包需一次性完成代币授权与路由授权，之后每次闪兑只需确认 1 次。买到的代币若钱包里没默认显示，点「添加到钱包显示」即可。</p>' +
-      '<p class="note">④ <b>风险与合规声明</b>：链上代币与美股映射代币并非传统券商账户，不代表股东投票权或分红承诺；部分第三方项目币存在高波动或合约税变动风险。本站仅提供非托管前端路由工具，不发币、不托管资金，请遵守所在地法律法规，交易风险自担。</p>' +
+      '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>全网多链聚合与美股闪兑规则、费用与风险提示</span></summary>' +
+      '<p class="note">① <b>多链全网聚合</b>：支持 <b>Anubis 链</b>（自动比价 RocketSwap V2 / V3 全部池子与 AiSwap，涵盖 15 只 Ondo 美股 + 20 只主流/火箭生态币 + 任意 0x 合约）以及 <b>BSC 币安链 / Polygon / 以太坊主网</b>（并行比价 KyberSwap + ParaSwap，聚合 PancakeSwap、Uniswap、QuickSwap、Curve、Balancer 等 100+ DEX，含 SOL、BNB、ETH、BTCB、PEPE、SHIB 等热门币及任意 0x 合约）。<b>AiLGNS 与 LGNS 除外</b>（请用顶部「⚡ OTC 闪兑」，0 滑点免 DEX 卖税）。</p>' +
+      '<p class="note">② <b>手续费与合约卖税</b>：全链统一每笔收取 <b>0.3%</b> 平台路由服务费（原生原子结算，上方「预计到账」已扣除）。部分链上生态币合约本身自带卖出税（列表已标「约 X% 卖税」），该税由代币合约扣除、非本站收取，卖出时页面会自动调高滑点并在发交易前链上预演防失败。</p>' +
+      '<p class="note">③ <b>非托管安全保障</b>：全部交易均直连各链官方路由合约单笔原子成交，本站不托管任何资金；BSC / Polygon / 以太坊路由经四层安全校检（白名单路由、收币地址核验、金额精确匹配与链上预演），过不了绝不弹出钱包、零浪费 Gas。</p>' +
+      '<p class="note">④ <b>风险与合规声明</b>：链上代币与美股映射代币并非传统券商账户，不代表股东投票权或分红承诺；第三方项目币存在高波动或合约税变动风险。本站仅提供非托管前端聚合路由工具，请遵守所在地法律法规，交易风险自担。</p>' +
       "</details></section>" +
       "</div></div>";
 
@@ -1265,7 +1658,7 @@
       paintProbe(); paintBoard();
     };
 
-    paintMode(); paintSelectedMeta(); paintBal(); paintQuote(); paintGo(); paintDone(); paintProbe(); paintBoard();
+    paintChrome(); paintNets(); paintMode(); paintSelectedMeta(); paintBal(); paintQuote(); paintGo(); paintDone(); paintProbe(); paintBoard();
     if (customAddrReq) {
       probeCustomToken(customAddrReq).then(function (r) {
         if (alive() && r && r.status === "ready" && r.asset) selectAsset(r.asset.id, false);
