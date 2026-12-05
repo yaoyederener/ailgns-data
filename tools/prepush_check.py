@@ -198,7 +198,7 @@ def run_browser_check(base_url):
                 open: !!dw && getComputedStyle(dw).display !== 'none',
                 logoVis: !!logo && getComputedStyle(logo).display !== 'none',
                 walVis: !!wal && getComputedStyle(wal).display !== 'none',
-                hasRemoved: /创世销毁|大逃杀|商户合作|商务合作/.test(txt)
+                hasRemoved: /创世销毁|大逃杀|商户合作|商务合作|每日熄灯/.test(txt)
             };
         }""")
         print(f"[{name}] DRAWER: {drawer}")

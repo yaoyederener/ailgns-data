@@ -142,5 +142,5 @@ test("小工具：robots.txt / 文字清洗", () => {
 test("配置：主站菜单里有且只有一个入口；首页脚本只多了版本号变化", () => {
   const menu = fs.readFileSync(path.join(ROOT, "menu.js"), "utf8");
   assert.equal((menu.match(/\["\/play\/"/g) || []).length, 1);
-  assert.ok(menu.includes('"🎮 每日开源小游戏": ["开源小游戏"'));
+  assert.ok(menu.includes('"🎮 爆款游戏（小游戏厅）": ["爆款游戏"'));
 });

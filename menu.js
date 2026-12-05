@@ -38,12 +38,12 @@
     ["链上身份", "ON-CHAIN", [["#/scan", "📒 AiLGNS 账本", "wallet"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/inbox", "🔔 收件箱", "bell"], ["#/square", "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）", "chat"]]],
     // 站长 2026-11-26「先把做市商通道下架」（当天一键做市串价事故，见 lp.js）：菜单入口撤掉，页面本身也停用（lp.js LP_OFF）
     ["交易", "TRADE", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/aiswap", "aiswap 兑换池（试运行）", "swap"], ["#/aiswap/launch", "一键发币（试运行）", "bolt"], ["#/chart", "看盘", "candle"], ["#/cover", "互助保障（试运行）", "bolt"]]], // 站长 2026-11-11：订单查询从这组撤下（页面顶部「查我的订单」和「链上身份 → 账本」都能查）；金融类新功能都先放这组试运行，冷启动、不宣传。资金流向 2026-11-09 从菜单撤下（页面 #/flows 还在，站长：交易组留给区块链底层玩法冷启动）
-    ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/gxlight", "💡 每日熄灯（每天一题）", "grid"], ["/play/", "🎮 每日开源小游戏", "grid"]]], // 2026-12-01 站长撤下大逃杀（页面 #/br 保留）；每日开源小游戏在 /play/
+    ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["/play/", "🎮 爆款游戏（小游戏厅）", "grid"]]], // 2026-12-05 站长下架每日熄灯、将开源小游戏更名「爆款游戏」（加「热」角标），5 项整排展示不再折叠；/play/ 为 S 级爆款小游戏厅
     ["服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["#/rank", "🏆 荣耀榜", "promo"], ["#/app", "📲 下载 App", "app"], ["#/feedback", "📮 问题反馈", "chat"], ["#/rpc", "🛰 备用节点", "promo"], ["#/ainews", "🤖 AI 资讯", "promo"], ["#group", "💬 加 OTC 交流群（二维码）", "chat"], ["#/videos", "🎬 视频教程", "promo"]]],
   ];
   // 🎮 游戏按最近 7 天打开次数排序（站长 2026-11-08：玩得最多的放上面，顺便知道哪个最火）；接口读不到就保持默认顺序
-  // 站长 2026-11-11：开心农场、血流成河麻将固定在最上面，其它游戏收进「其它小游戏」，点一下再展开
-  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "#/farm": 5, "https://ddz.ailgnsotc.cc/": 4, "#/mj": 3, "#/gd": 1 }, moreOpen = false;
+  // 站长 2026-12-05：下架每日熄灯后正好 5 个游戏，全部固定排成一排，不出现第二行和「更多/收起」
+  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "#/farm": 5, "https://ddz.ailgnsotc.cc/": 4, "#/mj": 3, "#/gd": 2, "/play/": 1 }, moreOpen = false;
   function sortGames(counts) {
     if (!GAME_GROUP || !counts) return;
     gameHot = counts;
@@ -166,7 +166,7 @@
     "💬 链上留言（在账本里）": ["链上留言", "message-2", "g"],
     "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）": ["链上广场", "building-community", "p"],
     "🏡 开心农场": ["开心农场", "plant-2", "g"],
-    "🎮 每日开源小游戏": ["开源小游戏", "device-gamepad-2", "p"],
+    "🎮 爆款游戏（小游戏厅）": ["爆款游戏", "device-gamepad-2", "p", "热"],
     "🀄 血流成河麻将（试玩）": ["麻将", "layout-grid", "r"],
     "🐺 大逃杀（试运行）": ["大逃杀", "paw", "p"],
     "🃏 掼蛋（单机 · 联机）": ["掼蛋", "play-card", "b"],
