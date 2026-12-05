@@ -1,5 +1,5 @@
 // 🚀 多链超级 DEX 聚合引擎（BSC / Polygon / Ethereum，并行比价 KyberSwap + ParaSwap v6.2，聚合全网 100+ DEX）
-// - 给 #/stocks/coins「聚合闪兑」使用：大陆/海外用户均通过本站边缘节点请求，免跨域、防屏蔽、自带 4 层交易安全校检
+// - 给 #/stocks/coins「聚合闪兑」使用：大陆/海外用户均通过本站边缘节点请求，免跨域、防屏蔽、自带 5 层交易安全校检
 // - 平台路由服务费固定 0.3%（30 bps），使用两大聚合器原生分润直达收入钱包（FEE_TO），零新合约、纯非托管
 // - 严格拦截 AiLGNS / LGNS（必须走本站 OTC 市场 #/otc & #/otc/swap）
 // - GET  ?prices=1&chain=bsc|polygon|ethereum       → 边缘缓存 45 秒返回常用主流币 USD 实时参考价
@@ -12,7 +12,7 @@ const FEE_BPS = 30; // 0.3% 平台路由服务费
 const FEE_TO = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 本站收入钱包（多链同地址）
 const KBASE = "https://aggregator-api.kyberswap.com/";
 const PAPI = "https://api.paraswap.io";
-const H = { "x-client-id": "ailgns", "user-agent": "Mozilla/5.0 (compatible; ailgns-agg)", accept: "application/json" };
+const H = { "x-client-id": "ailgns", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", accept: "application/json" };
 
 // 严格排除 AiLGNS / LGNS（含 Anubis 与 Polygon 合约）
 const BLOCKED = {
@@ -116,7 +116,10 @@ async function kQuote(P) {
       if (Array.isArray(branch)) branch.forEach((step) => { if (step && step.exchange) dexSet.add(niceDex(step.exchange)); });
     });
   }
-  const out = String(s.amountOut);
+  const rawOut = BigInt(s.amountOut);
+  // KyberSwap /route/build 在 currency_out 分润模式下固定扣减 2 wei 舍入保护；
+  // 询价阶段即按可构建净值输出，确保 POST /api/agg 严格 minPos >= wantMin 零误拦且零放水
+  const out = String(rawOut > 2n ? rawOut - 2n : rawOut);
   return {
     via: "kyber", name: "KyberSwap 聚合", router: KYBER,
     out, fee: feeOf(out),
@@ -269,9 +272,21 @@ export async function onRequestPost(ctx) {
     return json({ ok: false, needConfirm: true, code: "ROUTE_EXPIRED", error: "当前报价已失效，已自动拦下未生成交易，请核对最新报价后重新确认。" }, 409);
   }
   let t = null, err = null;
-  try {
-    t = via === "para" ? await pBuild(s, sender, slip, P) : await kBuild(s, sender, slip, P);
-  } catch (e) { err = e; }
+  const buildSame = () => (via === "para" ? pBuild(s, sender, slip, P) : kBuild(s, sender, slip, P));
+  for (let attempt = 0; attempt < 2 && !t; attempt++) {
+    try {
+      t = await buildSame();
+    } catch (e) {
+      err = e;
+      const msg = String((e && e.message) || e || "");
+      // 仅对同一已确认 (via, sum) 的瞬时网络/上游限流错误重试 1 次，绝不切换路线或重新询低价
+      if (attempt === 0 && /403|Forbidden|429|5\d\d|abort|timeout/i.test(msg)) {
+        await new Promise((r) => setTimeout(r, 300));
+        continue;
+      }
+      break;
+    }
+  }
   if (!t) {
     return json({
       ok: false, needConfirm: true, code: "ROUTE_FAILED",

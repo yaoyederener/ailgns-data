@@ -1215,8 +1215,8 @@
       : (a.native ? "" : '<a class="stk-mini-btn" href="' + netCfg().exp + '/token/' + a.addr + '" target="_blank" rel="noopener">📒 查看链上合约</a>');
     var watchBtn = '<div class="stk-act-row">' + (a.native ? "" : '<button type="button" class="stk-mini-btn" id="stk-watch">➕ 添加 ' + esc(a.sym) + ' 到钱包显示</button>') + expBtn + "</div>";
     var footNote = isAnubis()
-      ? "自动比价 RocketSwap V2 / V3 全部池子并直连官方路由单笔原子成交，纯非托管；首次需授权代币与路由。"
-      : "经 KyberSwap + ParaSwap 并行比价全网 100+ DEX 并直连官方聚合路由单笔成交，纯非托管；首次卖出 ERC-20 需 1 次授权。";
+      ? "自动比价 RocketSwap V2 / V3 全部池子并直连官方路由单笔原子成交，纯非托管；代币与路由授权一律仅限当次数量，不默认无限授权。"
+      : "经 KyberSwap + ParaSwap 并行比价全网 100+ DEX 并直连官方聚合路由单笔成交，纯非托管；ERC-20 授权一律仅限当次数量，不默认无限授权。";
     dtEl.innerHTML = warnHtml + cmpHtml +
       '<details class="u2d-fold" id="stk-fold"' + (dtOpen ? " open" : "") + '>' +
       '<summary><span class="u2d-fsum">' + esc(sumLeft) + '</span><span class="u2d-fmore">详情</span></summary>' +
