@@ -3383,8 +3383,8 @@ table.book.buys tbody tr { --bkc: rgba(14,203,129,.13); } table.book.sells tbody
 .ptn-share { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; margin: 8px 0 6px; }
 .ptn-lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: #4a4470; } .ptn-lg span { white-space: nowrap; }
 .ptn-lg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
-.ptn-share i.s-otc, .ptn-lg i.s-otc { background: #7c5cff; } .ptn-share i.s-nm, .ptn-lg i.s-nm { background: #2fa37a; }
-.ptn-share i.s-mem, .ptn-lg i.s-mem { background: #e0a23a; } .ptn-share i.s-oth, .ptn-lg i.s-oth { background: #9aa3b5; }
+.ptn-share i.s-otc, .ptn-lg i.s-otc, .ptn-br i.s-otc { background: #7c5cff; } .ptn-share i.s-nm, .ptn-lg i.s-nm, .ptn-br i.s-nm { background: #2fa37a; }
+.ptn-share i.s-mem, .ptn-lg i.s-mem, .ptn-br i.s-mem { background: #e0a23a; } .ptn-share i.s-oth, .ptn-lg i.s-oth, .ptn-br i.s-oth { background: #9aa3b5; }
 .ptn-l { border: 1px solid #e6dcff; border-radius: 12px; overflow: hidden; background: #fff; }
 .ptn-lh, .ptn-day > summary { display: grid; grid-template-columns: 1.2fr 1.2fr 1.2fr .8fr; gap: 6px; align-items: baseline; padding: 9px 10px; font-size: 13px; }
 .ptn-lh { background: #f6f2ff; color: #6b5aa6; font-size: 12px; }
@@ -3398,6 +3398,13 @@ table.book.buys tbody tr { --bkc: rgba(14,203,129,.13); } table.book.sells tbody
 .ptn-dd { padding: 6px 10px 10px; font-size: 12.5px; color: #333055; background: #fcfbff; }
 .ptn-dd p { margin: 5px 0; display: flex; gap: 10px; justify-content: space-between; } .ptn-dd p > span:first-child { color: #8a7fb0; flex: none; } .ptn-dd p > span:last-child { text-align: right; min-width: 0; }
 .ptn-dd small { display: block; color: #8a7fb0; font-size: 11px; }
+/* 站长 2026-12-05：点开一天，每个项目一行（折成 DAI + 占几成），下面细到每个市场 / 每个奖池 */
+.ptn-dd p.ptn-g { margin: 10px 0 3px; align-items: baseline; } .ptn-dd p.ptn-g > span:first-child { color: #191839; font-weight: 700; } .ptn-dd p.ptn-g > span:last-child > b { font-size: 14px; color: #0a7a52; }
+.ptn-pc { font-style: normal; font-weight: 400; font-size: 11px; color: #6b5aa6; background: #efe8ff; border-radius: 8px; padding: 0 5px; margin-left: 2px; }
+.ptn-br { height: 3px; border-radius: 2px; background: #efe8ff; overflow: hidden; margin: 0 0 5px; } .ptn-br i { display: block; height: 100%; border-radius: 2px; background: #9aa3b5; }
+.ptn-dd p.ptn-sb { margin: 3px 0 3px 8px; padding-left: 8px; border-left: 2px solid #e6dcff; font-size: 12px; } .ptn-dd p.ptn-sb > span:first-child { flex: 1 1 auto; min-width: 0; color: #6b6590; } .ptn-dd p.ptn-sb > span:last-child { flex: none; max-width: 62%; }
+.ptn-dd p.ptn-z { display: block; color: #8a7fb0; font-size: 11.5px; margin: 8px 0 0; }
+.ptn-dd p.ptn-tt { margin-top: 10px; padding-top: 9px; border-top: 1px solid #e6dcff; } .ptn-dd p.ptn-tt > span:last-child > b { font-size: 15px; }
 .ptn-est { font-style: normal; font-size: 10px; font-weight: 400; color: #8a5a1a; background: #fff1d6; border-radius: 4px; padding: 0 3px; margin-left: 3px; vertical-align: 1px; }
 .ptn-how > summary { cursor: pointer; color: #6b5aa6; font-size: 12.5px; margin: 6px 0; }
 @media (max-width: 600px) { .ptn-c3 { grid-template-columns: 1fr 1fr; } .ptn-c3 > .ptn-c:first-child { grid-column: 1 / -1; } }

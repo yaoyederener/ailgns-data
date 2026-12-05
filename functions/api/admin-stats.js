@@ -2,7 +2,7 @@
 // GET ?key=<FEEDBACK_KEY 或 BACKUP_KEY>
 import { build } from "../../lib/adminstats.js";
 // 💰 钱包留存（站长 2026-11-12：「不要毛收入，按谷歌账户留存的真实收入」）：和合伙人面板同一份链上数据
-// 最近 8 天取 ptn:res2（今天、昨天的会员费/其它是现算的），更早的取 ptn:fl2 + ptn:src3；没扫到的日子不给，前端显示「—」
+// 最近 8 天取 ptn:res2（今天、昨天的会员费/其它是现算的），更早的取 ptn:fl3（没有的日子取旧的 ptn:fl2）+ ptn:src3；没扫到的日子不给，前端显示「—」
 // 2026-11-30 和合伙人面板一起改口径：加借贷手续费、gLGNS；自己挂单成交的货款、付给自己的手续费不算（lib/partner.js scanFlow）
 async function keepOf(kv) {
   const TK = ["dai", "ail", "lgns", "glgns"], MK = { dai: "mDai", ail: "mAil", lgns: "mLgns" }, out = {};
@@ -11,8 +11,9 @@ async function keepOf(kv) {
     TK.forEach((t) => { P.otc[t] = g("otc")[t] || 0; P.loan[t] = g("loan")[t] || 0; P.nm[t] = (g("nm")[t] || 0) - (g("pool")[t] || 0); P.mem[t] = (x && MK[t] && x[MK[t]]) || 0; P.oth[t] = ((x && x[t]) || 0) + (g("oth")[t] || 0); P.all[t] = P.otc[t] + P.loan[t] + P.nm[t] + P.mem[t] + P.oth[t]; });
     return P;
   };
-  const [res, fl, src] = await Promise.all([kv.get("ptn:res2", "json"), kv.get("ptn:fl2", "json"), kv.get("ptn:src3", "json")]);
-  if (fl && fl.dt && src) Object.keys(fl.d || {}).forEach((d) => { if (d > fl.d0 && d <= fl.dt && src[d]) out[d] = one(fl.d[d], src[d]); });
+  // 2026-12-05 收入扫描换了新钥匙 ptn:fl3（加市场细分，合计不变）：旧钥匙 fl2 不再更新，先拿它铺底（老日子），新钥匙数过的日子盖上去
+  const [res, fl, flOld, src] = await Promise.all([kv.get("ptn:res2", "json"), kv.get("ptn:fl3", "json"), kv.get("ptn:fl2", "json"), kv.get("ptn:src3", "json")]);
+  [flOld, fl].forEach((s) => { if (s && s.dt && src) Object.keys(s.d || {}).forEach((d) => { if (d > s.d0 && (s === fl ? d < s.dt : d <= s.dt) && src[d]) out[d] = one(s.d[d], src[d]); }); });
   ((res && res.rows) || []).forEach((r) => { if (r.fl) out[r.day] = one(r.fl, r.src || {}); });
   return out;
 }
