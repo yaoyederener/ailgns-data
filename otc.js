@@ -771,6 +771,7 @@
   function renderMarkets(id) {
     var tab = function (k, n) { return '<button type="button" data-mkptab="' + k + '"' + (mkpTab === k ? ' class="on"' : "") + ">" + n + "</button>"; };
     A.app.innerHTML = '<section class="card mkp"><div class="mkp-top"><a class="mkp-back" href="#/otc">‹ 返回</a><h2>全部市场</h2><span class="muted">共 ' + MKEYS.length + " 个</span></div>" +
+      '<a class="stk-mkt-banner" href="#/stocks"><div><b>📈 Anubis 链美股闪兑（全 15 只美股 + 黄金 / BTC）</b><small>英伟达 · 特斯拉 · 苹果 · SpaceX · 谷歌 · 微软等，DAI / USDT 一键闪兑 · 0.3%</small></div><em>去闪兑 ›</em></a>' +
       '<input class="mkl-q" id="mkp-q" placeholder="🔍 搜币种名，或粘贴合约地址" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + mklEsc(mkpQ) + '">' +
       '<div class="mkp-tabs" id="mkp-tabs">' + tab("fav", "⭐ 自选") + tab("all", "全部") + tab("new", "🆕 新上架") + tab("nft", "卡牌") + "</div>" +
       '<div class="mkp-h" id="mkp-h">' + mkpHead() + '</div><div id="mkp-rows">' + mkpRows() + "</div>" +
@@ -974,6 +975,10 @@
     // 站长 2026-12-04：对齐 #/usdt 跨链桥旗舰视觉体系，并新增 AiLGNS ⇄ DAI 一步直兑（2×2 方向舱），不会挂单买卖的客户直接走闪兑
     app.innerHTML = placeTabs() +
       '<div class="u2d swp" id="swp">' +
+      '<nav class="swp-jump" aria-label="闪兑通道切换">' +
+      '<a href="#/otc/swap" class="on"><span>⚡ 币币闪兑</span><small>AiLGNS · LGNS · DAI</small></a>' +
+      '<a href="#/stocks"><span>📈 美股闪兑<em class="stk-new">新</em></span><small>15 美股 + 黄金/BTC · 0.3%</small></a>' +
+      '</nav>' +
       '<header class="u2d-hd u2d-hero swp-hero"><div class="u2d-htop"><div class="u2d-hleft">' +
       '<span class="u2d-hico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4.5 13.5h6.5L10 22l9.5-11.5H13L13 2z"/></svg></span>' +
       '<div><h2>闪兑</h2><p class="u2d-hsub">免挂单直兑 · Anubis 链</p></div></div>' +

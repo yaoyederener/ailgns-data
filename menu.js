@@ -37,7 +37,7 @@
   var GROUPS = [
     ["链上身份", "ON-CHAIN", [["#/scan", "📒 AiLGNS 账本", "wallet"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/inbox", "🔔 收件箱", "bell"], ["#/square", "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）", "chat"]]],
     // 站长 2026-11-26「先把做市商通道下架」（当天一键做市串价事故，见 lp.js）：菜单入口撤掉，页面本身也停用（lp.js LP_OFF）
-    ["交易", "TRADE", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/aiswap", "aiswap 兑换池（试运行）", "swap"], ["#/aiswap/launch", "一键发币（试运行）", "bolt"], ["#/chart", "看盘", "candle"], ["#/cover", "互助保障（试运行）", "bolt"]]], // 站长 2026-11-11：订单查询从这组撤下（页面顶部「查我的订单」和「链上身份 → 账本」都能查）；金融类新功能都先放这组试运行，冷启动、不宣传。资金流向 2026-11-09 从菜单撤下（页面 #/flows 还在，站长：交易组留给区块链底层玩法冷启动）
+    ["交易", "TRADE", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/stocks", "📈 美股闪兑（试运行）", "candle"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/aiswap", "aiswap 兑换池（试运行）", "swap"], ["#/aiswap/launch", "一键发币（试运行）", "bolt"], ["#/chart", "看盘", "candle"], ["#/cover", "互助保障（试运行）", "bolt"]]], // 站长 2026-11-11：订单查询从这组撤下（页面顶部「查我的订单」和「链上身份 → 账本」都能查）；金融类新功能都先放这组试运行，冷启动、不宣传。资金流向 2026-11-09 从菜单撤下（页面 #/flows 还在，站长：交易组留给区块链底层玩法冷启动）
     ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["/play/", "🎮 爆款游戏（小游戏厅）", "grid"]]], // 2026-12-05 站长下架每日熄灯、将开源小游戏更名「爆款游戏」（加「热」角标），5 项整排展示不再折叠；/play/ 为 S 级爆款小游戏厅
     ["服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["#/rank", "🏆 荣耀榜", "promo"], ["#/app", "📲 下载 App", "app"], ["#/feedback", "📮 问题反馈", "chat"], ["#/rpc", "🛰 备用节点", "promo"], ["#/ainews", "🤖 AI 资讯", "promo"], ["#group", "💬 加 OTC 交流群（二维码）", "chat"], ["#/videos", "🎬 视频教程", "promo"]]],
   ];
@@ -159,6 +159,7 @@
     "做市商（✅ 认证称号）": ["做市商", "droplet", "g"],
     "交易所盘口（专业版）": ["盘口", "chart-area-line", "r", "订单簿"], /* 站长 2026-11-26：盘口上面加「订单簿」小字 */
     "🎁 局长 OTC 免费空投": ["免费空投", "gift", "r", "疯抢"],
+    "📈 美股闪兑（试运行）": ["美股闪兑", "chart-area-line", "g", "新"],
     "🎁 创世域名分红 · 每日签到": ["签到分红", "gift", "r"],
     "🔥 创世域名销毁进行中": ["创世销毁", "flame", "o"],
     "🔔 收件箱": ["收件箱", "bell", "y"],
@@ -199,7 +200,7 @@
     return '<a class="dg-i' + (it[0] === cur ? " on" : "") + '" href="' + (it[0] === "#group" ? "#" : it[0]) + '"' + (it[0] === "#group" ? " data-group" : "") + (it[3] ? ' target="_blank" rel="noopener"' : "") + ' title="' + String(it[1]).replace(/"/g, "&quot;") + '"><span class="dg-t dgc-' + m[2] + '">' + gsvg(m[1]) + (m[3] ? '<em class="hot">' + m[3] + "</em>" : trial ? "<em>试</em>" : "") + "</span><b>" + m[0] + "</b></a>";
   }
   // 站长 2026-11-26：「交易这一栏，保留盘口、极速、跨链、涡轮，其它弄成销毁乐园更多模式——客户常用的留下，没人感兴趣的放后面」
-  var TRADE_PIN = { "#/airdrop": 1, "#/trade": 1, "#/fast": 1, "#/usdt": 1, "#/turbine": 1 }, tradeOpen = false;
+  var TRADE_PIN = { "#/airdrop": 1, "#/stocks": 1, "#/trade": 1, "#/fast": 1, "#/usdt": 1, "#/turbine": 1 }, tradeOpen = false;
   function drawGrid(cur) {
     return GROUPS.map(function (g) {
       var items = g[2], cells;
