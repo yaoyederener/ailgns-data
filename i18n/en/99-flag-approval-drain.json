@@ -1,0 +1,4 @@
+{
+ "有客户报案：{0} 年 {1} 月 {2} 日，钱包里的 AiLGNS 被这个地址用「授权」划走——客户以前给它的合约点过授权。它也是「假 AILGNS」的收款地址。技术人员已经逐笔核对过链上记录。": "A customer has reported that on {1}/{2}/{0} the AiLGNS in their wallet was pulled out by this address using an \"approval\" - the customer had earlier given an approval to one of its contracts. It is also the address that collects payments for the \"fake AILGNS\". Our technicians have checked the on-chain records one by one.",
+ "给过它或它的合约授权的，请马上到自己的账本页「🔑 授权检查」里取消。本站域名市场不展示这个地址的挂单。请不要和它交易，不要向它付款。": "If you have ever given an approval to it or to its contracts, cancel it right now under \"🔑 Approval check\" on your own ledger page. This site's name market does not show listings from this address. Do not trade with it and do not pay it."
+}
