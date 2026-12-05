@@ -4,7 +4,7 @@
 // - 严格拦截 AiLGNS / LGNS（必须走本站 OTC 市场 #/otc & #/otc/swap）
 // - GET  ?prices=1&chain=bsc|polygon|ethereum       → 边缘缓存 45 秒返回常用主流币 USD 实时参考价
 // - GET  ?chain=...&src=0x..&dst=0x..&amt=..&sd=..&dd=.. → 并行询价 KyberSwap + ParaSwap，返回最优渠道与全渠道比价清单
-// - POST { chain, src, dst, sd, dd, amt, sender, slip, via, sum } → 构建已通过 4 层校验的交易数据（主渠道异常时自动无缝切备用）
+// - POST { chain, src, dst, sd, dd, amt, sender, slip, via, sum, minOut } → 严格按用户确认的路线与最低到手构建交易（禁止静默换路线或降价放行，必须前端刷新报价让用户重新确认）
 const KYBER = "0x6131b5fae19ea4f9d964eac0408e4408b66337b5"; // KyberSwap MetaAggregationRouterV2
 const PARA = "0x6a000f20005980200259b80c5102003040001068"; // ParaSwap Augustus v6.2
 const NATIVE = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
@@ -257,29 +257,29 @@ export async function onRequestPost(ctx) {
   if (!isAddr(sender)) return json({ error: "钱包地址不对" }, 400);
   const P = parseParams(b || {});
   if (P.err) return json({ error: P.err }, 400);
-  const via = b && b.via === "para" ? "para" : "kyber";
+  const via = b && b.via === "para" ? "para" : b && b.via === "kyber" ? "kyber" : "";
+  if (!via) return json({ error: "缺少已确认的聚合路线参数" }, 400);
   const slip = Math.min(4900, Math.max(10, Math.round(Number(b && b.slip) || 100)));
+  const wantMin = numOk(b && b.minOut) ? BigInt(b.minOut) : 0n;
   const s = b && b.sum;
 
-  let t = null, used = via, err = null;
-  if (s && (via === "para" ? pSumOk(s, P) : kSumOk(s, P))) {
-    try { t = via === "para" ? await pBuild(s, sender, slip, P) : await kBuild(s, sender, slip, P); } catch (e) { err = e; }
+  // 严格禁止静默切换备用路由或静默重新询价出低价交易：
+  // 仅允许按用户页面已确认的 via + routeSummary 构建；主路由失效/过期一律拦截并要求前端重新报价让用户确认。
+  if (!s || !(via === "para" ? pSumOk(s, P) : kSumOk(s, P))) {
+    return json({ ok: false, needConfirm: true, code: "ROUTE_EXPIRED", error: "当前报价已失效，已自动拦下未生成交易，请核对最新报价后重新确认。" }, 409);
   }
-  // 主聚合器临时失败或报价过期 → 自动切备用聚合器重新询价并构建
+  let t = null, err = null;
+  try {
+    t = via === "para" ? await pBuild(s, sender, slip, P) : await kBuild(s, sender, slip, P);
+  } catch (e) { err = e; }
   if (!t) {
-    const order = via === "para" ? ["kyber", "para"] : ["para", "kyber"];
-    for (const alt of order) {
-      try {
-        const q2 = alt === "para" ? await pQuote(P) : await kQuote(P);
-        t = alt === "para" ? await pBuild(q2.sum, sender, slip, P) : await kBuild(q2.sum, sender, slip, P);
-        used = alt;
-        break;
-      } catch (e2) { err = e2; }
-    }
+    return json({
+      ok: false, needConfirm: true, code: "ROUTE_FAILED",
+      error: "主路由构建失败或报价已过期（" + short(err) + "），已自动拦下未切换低价路线，请核对最新报价与最少到手后重新确认。",
+    }, 409);
   }
-  if (!t) return json({ error: "构建交易失败（" + short(err) + "），你的币没有动，请重新报价后再试" }, 502);
 
-  // 四道安全红线：白名单路由、原生币金额精准匹配、收币人与分润地址必须存在于 calldata
+  // 五道安全红线：白名单路由、原生币金额精准匹配、收币人与分润地址必须存在于 calldata、构建后的最少到手绝不低于用户确认值
   const wantVal = P.src === NATIVE ? P.amt : "0";
   if (
     t.to !== t.want ||
@@ -292,6 +292,14 @@ export async function onRequestPost(ctx) {
     return json({ error: "聚合交易未通过安全校检，已自动拦截，你的币没有动。" }, 502);
   }
   const out = BigInt(t.out);
-  const min = out * BigInt(10000 - slip) / 10000n;
-  return json({ ok: true, chain: P.chain, to: t.to, router: t.to, data: t.data, value: wantVal, out: String(out), min: String(min > 0n ? min : 1n), slip, via: used, feeBps: FEE_BPS });
+  const minRaw = out * BigInt(10000 - slip) / 10000n;
+  const minPos = minRaw > 0n ? minRaw : 1n;
+  if (wantMin > 0n && minPos < wantMin) {
+    return json({
+      ok: false, needConfirm: true, code: "MIN_OUT_DROP",
+      out: String(out), min: String(minPos),
+      error: "最新最少到手金额低于页面原确认值，已自动拦下未发起签名，请核对最新报价后重新确认。",
+    }, 409);
+  }
+  return json({ ok: true, chain: P.chain, to: t.to, router: t.to, data: t.data, value: wantVal, out: String(out), min: String(minPos), slip, via, feeBps: FEE_BPS });
 }

@@ -22,9 +22,14 @@
   var ADDR_SENDER = "0x0000000000000000000000000000000000000001";
   var ADDR_THIS = "0x0000000000000000000000000000000000000002";
   var CONTRACT_BAL = 1n << 255n;
-  var MAX_U256 = (1n << 256n) - 1n;
-  var MAX_U160 = (1n << 160n) - 1n;
-  var MAX_U48 = (1n << 48n) - 1n;
+  var MAX_U160 = (1n << 160n) - 1n; // 仅用于输入数量防溢出校验；授权一律按当次数量精确限额，绝不默认无限授权
+  var EVM_ROUTERS = {
+    kyber: "0x6131b5fae19ea4f9d964eac0408e4408b66337b5",
+    para: "0x6a000f20005980200259b80c5102003040001068"
+  };
+  var ETH_ZERO_RESET_TOKENS = { "0xdac17f958d2ee523a2206206994597c13d831ec7": 1 }; // 以太坊 USDT：旧额度非 0 改额前需先归 0
+  var PERMIT2_TTL_SEC = 1800; // Permit2 路由当次授权有效期 30 分钟
+  var QUOTE_TTL_MS = 45000; // 页面报价有效期 45 秒，超期自动刷新并要求重新确认
 
   // 严格排除 AiLGNS 与 LGNS（含 Anubis 与 Polygon 合约）
   var BLOCKED = {
@@ -499,7 +504,7 @@
         var ai = valid.filter(function (x) { return !x.exec; })[0];
         if (ai) cmp.push(ai);
         return {
-          mode: "anubis", isBuy: isBuy, a: a, p: p, amtIn: amtIn,
+          mode: "anubis", netKey: "anubis", at: Date.now(), isBuy: isBuy, a: a, p: p, amtIn: amtIn,
           feeAmt: best.feeAmt, outAmt: best.outAmt,
           execRoute: best.route, bestName: best.name, bestSub: best.sub,
           cmp: cmp
@@ -510,9 +515,10 @@
 
   // 全网 EVM 链（BSC / Polygon / Ethereum）通过边缘 /api/agg 并行比价 KyberSwap + ParaSwap
   function quoteEvmAgg(isBuy, a, p, amtIn) {
+    var nkSnap = netKey;
     var src = isBuy ? p.addr : a.addr, dst = isBuy ? a.addr : p.addr;
     var sd = isBuy ? p.d : a.d, dd = isBuy ? a.d : p.d;
-    var url = "/api/agg?chain=" + encodeURIComponent(netKey) +
+    var url = "/api/agg?chain=" + encodeURIComponent(nkSnap) +
       "&src=" + encodeURIComponent(src) + "&dst=" + encodeURIComponent(dst) +
       "&amt=" + encodeURIComponent(amtIn.toString()) + "&sd=" + sd + "&dd=" + dd;
     return fetch(url).then(function (r) { return r.json().catch(function () { return null; }); }).then(function (j) {
@@ -529,7 +535,7 @@
         };
       });
       return {
-        mode: "evm", isBuy: isBuy, a: a, p: p, amtIn: amtIn,
+        mode: "evm", netKey: nkSnap, at: Date.now(), isBuy: isBuy, a: a, p: p, amtIn: amtIn,
         src: src, dst: dst, sd: sd, dd: dd,
         outAmt: BigInt(b.out), feeAmt: BigInt(b.fee || "0"),
         via: b.via, router: b.router, sum: b.sum,
@@ -1372,7 +1378,32 @@
     paintGo();
   }
 
-  // ---------- 执行聚合闪兑（Anubis 与 全网 EVM 双引擎）----------
+  // ---------- 执行聚合闪兑（Anubis 与 全网 EVM 双引擎：严格锁价防降级 + 按当次额度精确授权）----------
+  function calcMinOut(outAmt) {
+    var m = outAmt * BigInt(10000 - Math.round(slipPct * 100)) / 10000n;
+    return m > 0n ? m : 1n;
+  }
+  function anubisRouteKey(r) {
+    return r ? (r.dex + ":" + r.kind + ":" + r.base + ":" + (r.fee || 0) + ":" + low(r.pool || "")) : "";
+  }
+  function quoteMatchesCur(q, nk, isBuy, aObj, pObj, amt) {
+    return !!(q && q.outAmt > 0n && q.netKey === nk && q.isBuy === isBuy &&
+      q.a && q.a.id === aObj.id && q.p && q.p.k === pObj.k && q.amtIn === amt);
+  }
+  function approveExact(nk, tok, spender, amt) {
+    return rpcOn(nk, tok.addr, SEL.allowance + pad(account) + pad(spender)).then(function (alHex) {
+      var al = BigInt(alHex && alHex !== "0x" ? alHex : "0x0");
+      if (al >= amt) return;
+      var amtLb = fmtWei(amt, tok.d, 4) + " " + tok.sym;
+      var resetP = (al > 0n && nk === "ethereum" && ETH_ZERO_RESET_TOKENS[low(tok.addr)])
+        ? sendTx(nk, { from: account, to: tok.addr, data: SEL.approve + pad(spender) + u256(0n) }, "重置 " + tok.sym + " 旧授权额度为 0")
+        : Promise.resolve();
+      return resetP.then(function () {
+        return sendTx(nk, { from: account, to: tok.addr, data: SEL.approve + pad(spender) + u256(amt) }, "授权本次 " + amtLb + "（仅当次额度）");
+      });
+    });
+  }
+
   function onGo() {
     if (busy) return;
     if (!account) {
@@ -1387,9 +1418,31 @@
     if (u != null && amt > u) { say(inTok.sym + " 余额不足", true); return; }
     if (amt >= MAX_U160) { say("输入数量过大", true); return; }
 
+    // 执行前必须已有当前币对、当前数量且在 45 秒有效期内的页面报价；否则先刷新展示，要求用户核对后再确认，绝不盲签
+    if (!quoteMatchesCur(quote, nk, isBuy, a, p, amt) || (Date.now() - (quote.at || 0)) > QUOTE_TTL_MS) {
+      setBusy(true); lastDone = null; paintDone();
+      say("正在刷新最新实时报价…");
+      quoteExact(isBuy, a, p, amt).then(function (q) {
+        if (alive() && netKey === nk) { quote = q; paintQuote(); }
+        setBusy(false);
+        if (q && q.outAmt > 0n) say("已刷新最新报价与最少到手金额，请核对后再点一次确认兑换。", true);
+        else say("当前暂无法报价，请减小金额或稍后再试。", true);
+      }, function (e) {
+        setBusy(false);
+        say(nice(e), true);
+      });
+      return;
+    }
+
+    var snapQ = quote;
+    var slipBps = Math.round(slipPct * 100);
+    var wantMin = calcMinOut(snapQ.outAmt);
+    var wantVia = snapQ.via || "";
+    var wantRouteKey = anubisRouteKey(snapQ.execRoute);
+
     setBusy(true); lastDone = null; paintDone();
-    say("正在获取全网最新最优报价…");
-    var liveQ = null;
+    say("正在复核最新路线与最少到手金额…");
+    var liveQ = snapQ;
 
     if (nk === "anubis") {
       var calldata = "";
@@ -1397,24 +1450,27 @@
         return quoteAnubisAgg(isBuy, a, p, amt);
       }).then(function (q) {
         if (!q || q.outAmt <= 0n) throw new Error("当前池子暂无法报价，请减小金额或稍后再试。");
+        var liveMin = calcMinOut(q.outAmt);
+        var liveRouteKey = anubisRouteKey(q.execRoute);
+        // 路线变化或最新最少到手低于页面原确认值：自动拦截，刷新页面报价，强制用户重新核对确认
+        if (liveRouteKey !== wantRouteKey || liveMin < wantMin) {
+          quote = q;
+          if (alive()) paintQuote();
+          throw new Error("最新路线或最少到手金额已变动（原确认最少 " + fmtWei(wantMin, outTok.d, isBuy ? 6 : 2) + "，现为 " + fmtWei(liveMin, outTok.d, isBuy ? 6 : 2) + " " + outTok.sym + "），已自动拦下未发起签名。请核对最新报价后再点一次确认。");
+        }
         liveQ = q; quote = q;
         if (alive()) paintQuote();
-        var minOut = q.outAmt * BigInt(10000 - Math.round(slipPct * 100)) / 10000n;
-        if (minOut <= 0n) minOut = 1n;
-        calldata = buildAnubisCalldata(isBuy, q.execRoute, p, amt, minOut);
+        calldata = buildAnubisCalldata(isBuy, q.execRoute, p, amt, liveMin);
         say("正在检查代币授权状态…");
-        return rpcOn("anubis", inTok.addr, SEL.allowance + pad(account) + pad(PERMIT2));
-      }).then(function (alHex) {
-        var al = BigInt(alHex && alHex !== "0x" ? alHex : "0x0");
-        if (al >= amt) return;
-        return sendTx("anubis", { from: account, to: inTok.addr, data: SEL.approve + pad(PERMIT2) + u256(MAX_U256) }, "授权 " + inTok.sym + "（首次一次性）");
+        return approveExact("anubis", inTok, PERMIT2, amt);
       }).then(function () {
         return rpcOn("anubis", PERMIT2, SEL.p2Allow + pad(account) + pad(inTok.addr) + pad(UR));
       }).then(function (p2Hex) {
         var p2Amt = p2Hex && p2Hex.length >= 66 ? BigInt("0x" + p2Hex.slice(2, 66)) : 0n;
         var p2Exp = p2Hex && p2Hex.length >= 130 ? Number(BigInt("0x" + p2Hex.slice(66, 130))) : 0;
-        if (p2Amt >= amt && p2Exp > Math.floor(Date.now() / 1000) + 300) return;
-        return sendTx("anubis", { from: account, to: PERMIT2, data: SEL.p2Approve + pad(inTok.addr) + pad(UR) + u256(MAX_U160) + u256(MAX_U48) }, "授权闪兑路由（首次一次性）");
+        if (p2Amt >= amt && p2Exp > Math.floor(Date.now() / 1000) + 180) return;
+        var exp = BigInt(Math.floor(Date.now() / 1000) + PERMIT2_TTL_SEC);
+        return sendTx("anubis", { from: account, to: PERMIT2, data: SEL.p2Approve + pad(inTok.addr) + pad(UR) + u256(amt) + u256(exp) }, "授权路由本次额度（30 分钟有效）");
       }).then(function () {
         say("正在链上安全预演…");
         return W.rpcOn("anubis", "eth_call", [{ from: account, to: UR, data: calldata }, "latest"]).catch(function () {
@@ -1427,34 +1483,35 @@
         onSwapDone(nk, hash, isBuy, a, inTok, outTok, amt, liveQ.outAmt);
       }, onSwapFail);
     } else {
-      // BSC / Polygon / Ethereum 全网多聚合器执行
+      // BSC / Polygon / Ethereum 全网多聚合器执行：严格锁定用户确认的 via 与 wantMin，禁止静默切路由降价放行
       var built = null;
       ready().then(function () {
-        return quoteEvmAgg(isBuy, a, p, amt);
-      }).then(function (q) {
-        if (!q || q.outAmt <= 0n) throw new Error("当前币种暂无法报价，请稍后再试。");
-        liveQ = q; quote = q;
-        if (alive()) paintQuote();
-        say("正在构建 " + q.bestName + " 交易数据…");
+        say("正在按已确认路线构建 " + snapQ.bestName + " 交易数据…");
         return fetch("/api/agg", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
-            chain: nk, src: q.src, dst: q.dst, sd: q.sd, dd: q.dd,
-            amt: amt.toString(), sender: account, slip: Math.round(slipPct * 100),
-            via: q.via, sum: q.sum
+            chain: nk, src: snapQ.src, dst: snapQ.dst, sd: snapQ.sd, dd: snapQ.dd,
+            amt: amt.toString(), sender: account, slip: slipBps,
+            via: wantVia, sum: snapQ.sum, minOut: wantMin.toString()
           })
         }).then(function (r) { return r.json().catch(function () { return null; }); });
       }).then(function (b) {
-        if (!b || !b.ok || !b.to || !b.data) throw new Error((b && b.error) || "交易构建失败，请重新报价后再试。");
+        var routeMismatch = !b || !b.ok || b.needConfirm || b.via !== wantVia || !b.to || !b.data || low(b.to) !== EVM_ROUTERS[wantVia];
+        var minDrop = !routeMismatch && (!b.min || BigInt(b.min) < wantMin);
+        if (routeMismatch || minDrop) {
+          var reason = (b && b.error) || "主路由构建失败或最新最少到手金额低于原确认值，已自动拦截未发起签名。";
+          return quoteEvmAgg(isBuy, a, p, amt).then(function (fq) {
+            if (alive() && netKey === nk && fq && fq.outAmt > 0n) { quote = fq; paintQuote(); }
+            throw new Error(reason + " 页面已刷新最新路线与最少到手金额，请重新核对后再点一次确认。");
+          }, function () {
+            throw new Error(reason + " 请重新刷新报价后再试。");
+          });
+        }
         built = b;
         if (inTok.native || low(inTok.addr) === NATIVE_ADDR) return;
         say("正在检查 " + inTok.sym + " 授权状态…");
-        return rpcOn(nk, inTok.addr, SEL.allowance + pad(account) + pad(built.to)).then(function (alHex) {
-          var al = BigInt(alHex && alHex !== "0x" ? alHex : "0x0");
-          if (al >= amt) return;
-          return sendTx(nk, { from: account, to: inTok.addr, data: SEL.approve + pad(built.to) + u256(MAX_U256) }, "授权 " + inTok.sym + "（首次一次性）");
-        });
+        return approveExact(nk, inTok, built.to, amt);
       }).then(function () {
         say("正在 " + NETS[nk].cn + " 链上安全预演…");
         var valHex = "0x" + BigInt(built.value || "0").toString(16);
@@ -1596,7 +1653,7 @@
       '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>全网多链聚合与美股闪兑规则、费用与风险提示</span></summary>' +
       '<p class="note">① <b>多链全网聚合</b>：支持 <b>Anubis 链</b>（自动比价 RocketSwap V2 / V3 全部池子与 AiSwap，涵盖 15 只 Ondo 美股 + 20 只主流/火箭生态币 + 任意 0x 合约）以及 <b>BSC 币安链 / Polygon / 以太坊主网</b>（并行比价 KyberSwap + ParaSwap，聚合 PancakeSwap、Uniswap、QuickSwap、Curve、Balancer 等 100+ DEX，含 SOL、BNB、ETH、BTCB、PEPE、SHIB 等热门币及任意 0x 合约）。<b>AiLGNS 与 LGNS 除外</b>（请用顶部「⚡ OTC 闪兑」，0 滑点免 DEX 卖税）。</p>' +
       '<p class="note">② <b>手续费与合约卖税</b>：全链统一每笔收取 <b>0.3%</b> 平台路由服务费（原生原子结算，上方「预计到账」已扣除）。部分链上生态币合约本身自带卖出税（列表已标「约 X% 卖税」），该税由代币合约扣除、非本站收取，卖出时页面会自动调高滑点并在发交易前链上预演防失败。</p>' +
-      '<p class="note">③ <b>非托管安全保障</b>：全部交易均直连各链官方路由合约单笔原子成交，本站不托管任何资金；BSC / Polygon / 以太坊路由经四层安全校检（白名单路由、收币地址核验、金额精确匹配与链上预演），过不了绝不弹出钱包、零浪费 Gas。</p>' +
+      '<p class="note">③ <b>非托管安全保障（五层防线 + 仅当次授权）</b>：全部交易直连各链官方白名单路由单笔原子成交，本站不托管资金；<b>代币授权一律仅批当次交易数量</b>（绝不默认给路由无限额度，Anubis Permit2 亦仅限当次额度与 30 分钟有效期）；发交易前严格核验<b>白名单路由、收币地址、原生币金额、链上预演与最低到手底线</b>——主路由失效、路线切换或最新最少到手低于页面原确认值时一律自动拦截并刷新报价要求重新确认，绝不静默降级成交。</p>' +
       '<p class="note">④ <b>风险与合规声明</b>：链上代币与美股映射代币并非传统券商账户，不代表股东投票权或分红承诺；第三方项目币存在高波动或合约税变动风险。本站仅提供非托管前端聚合路由工具，请遵守所在地法律法规，交易风险自担。</p>' +
       "</details></section>" +
       "</div></div>";
