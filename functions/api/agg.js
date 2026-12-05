@@ -91,10 +91,10 @@ async function reqJson(url, init, ms) {
 function niceDex(name) {
   const s = String(name || "").trim();
   if (!s) return "";
-  return s.replace(/^pmm-\d+\//i, "").replace(/pancakeswap/i, "PancakeSwap").replace(/pancake/i, "PancakeSwap")
-    .replace(/uniswap/i, "Uniswap").replace(/quickswap/i, "QuickSwap").replace(/sushiswap/i, "SushiSwap")
-    .replace(/curve/i, "Curve").replace(/balancer/i, "Balancer").replace(/dodo/i, "DODO")
-    .replace(/-v(\d)/gi, " V$1").replace(/v(\d)$/i, " V$1").slice(0, 24);
+  return s.replace(/^pmm-\d+\//i, "").replace(/pancakeswap|pancake/gi, "PancakeSwap")
+    .replace(/uniswap/gi, "Uniswap").replace(/quickswap/gi, "QuickSwap").replace(/sushiswap/gi, "SushiSwap")
+    .replace(/curve/gi, "Curve").replace(/balancer/gi, "Balancer").replace(/dodo/gi, "DODO")
+    .replace(/[-_\s]*v(\d)/gi, " V$1").replace(/\s+/g, " ").trim().slice(0, 24);
 }
 
 // ---- KyberSwap ----
