@@ -41,25 +41,27 @@
   var PAY_KEYS = ["DAI", "USDT", "LZUSDT"];
   var DAI_ADDR = PAYS.DAI.addr, OLD_USDT = PAYS.USDT.addr, LZ_USDT = PAYS.LZUSDT.addr;
 
-  // 全量 17 只 Anubis 链上 RWA 标的（15 只 Ondo 美股 + 黄金 PAXG + 比特币 WBTC）
+  // 全量 18 只 Anubis 链上 RWA 与主流币标的（15 只 Ondo 美股 + 比特币 WBTC + 以太坊 ETH + 黄金 PAXG）
+  // base: "lz" = RocketSwap 池子计价币为 LZ-USDT；"dai" = 直连 DAI 深池（DAI 买卖仅 1 跳）
   var ASSETS = [
-    { id: "nvda",  sym: "NVDAon",  short: "NVDA",  cn: "英伟达",   en: "NVIDIA",      cat: "hot",   rwa: "stock", bg: "#15803d", addr: "0xcc1b7bc3ddec73986c63e878c7c81e614d030a5d", d: 18, kind: "v2", pool: "0xbf8d0e1fae298696fa4f1b9be6e9dfb1c9edd4d7", fee: 0 },
-    { id: "tsla",  sym: "TSLAon",  short: "TSLA",  cn: "特斯拉",   en: "Tesla",       cat: "hot",   rwa: "stock", bg: "#dc2626", addr: "0x2700fdffbbc8be673e80b7faf8a302f5b5196c90", d: 18, kind: "v3", pool: "0x6f9eee6e7e7d8ea579f5fcbef013cd35e3f326c3", fee: 3000 },
-    { id: "aapl",  sym: "AAPLon",  short: "AAPL",  cn: "苹果",     en: "Apple",       cat: "hot",   rwa: "stock", bg: "#334155", addr: "0xc6d0778718d40f31422e60f25299a04878e8d9c2", d: 18, kind: "v3", pool: "0x7cfc00299a3234b04a4ea869c8d082370b5c01b3", fee: 3000 },
-    { id: "spcx",  sym: "SPCXon",  short: "SPCX",  cn: "SpaceX",   en: "SpaceX",      cat: "hot",   rwa: "stock", bg: "#1e3a8a", addr: "0x4ab3dab17a8607f874cd9987ee57fc972bee8d04", d: 18, kind: "v2", pool: "0x903eb7db5bb81d3f7d48f0e766fdfff71f46b8a8", fee: 0 },
-    { id: "googl", sym: "GOOGLon", short: "GOOG",  cn: "谷歌",     en: "Alphabet",    cat: "hot",   rwa: "stock", bg: "#2563eb", addr: "0xa37e25c021851f49a14f3490be2c410b8a2226f8", d: 18, kind: "v3", pool: "0x1f53510ecc2b657d4901ab21d76577633611e09b", fee: 3000 },
-    { id: "msft",  sym: "MSFTon",  short: "MSFT",  cn: "微软",     en: "Microsoft",   cat: "hot",   rwa: "stock", bg: "#0284c7", addr: "0xc8fa84483eebf11f2a7f61acc0417e84e7043845", d: 18, kind: "v3", pool: "0x643b73ba42447eb94aabfb67d0b5a6e5176d8a6a", fee: 3000 },
-    { id: "amd",   sym: "AMDon",   short: "AMD",   cn: "超威 AMD", en: "AMD",         cat: "hot",   rwa: "stock", bg: "#b91c1c", addr: "0x7c2ff3733683817b66834b29562a6af4a70ef7f9", d: 18, kind: "v3", pool: "0x9a31218eb4825da2f57f4cbf71b9521b421537bc", fee: 3000 },
-    { id: "intc",  sym: "INTCon",  short: "INTC",  cn: "英特尔",   en: "Intel",       cat: "hot",   rwa: "stock", bg: "#1d4ed8", addr: "0x7c29ce7aaa51c3cc671805449a79078d926babc3", d: 18, kind: "v3", pool: "0x764d957d1b090d7cdbc811aec2243fc1f39dec90", fee: 3000 },
-    { id: "crcl",  sym: "CRCLon",  short: "CRCL",  cn: "Circle",   en: "Circle",      cat: "stock", rwa: "stock", bg: "#0d9488", addr: "0xd578d5f983da24f27f5506fa5285ee54778ac8ff", d: 18, kind: "v3", pool: "0x6b042ce125f6028526898a617d59082c43c3ff66", fee: 3000 },
-    { id: "mrna",  sym: "MRNAon",  short: "MRNA",  cn: "莫德纳",   en: "Moderna",     cat: "stock", rwa: "stock", bg: "#0369a1", addr: "0x551f93186cc1a123481b7bbc11d056a899d7b9e1", d: 18, kind: "v3", pool: "0x3c34d81402221f7e24732b9659593a1695b2cd60", fee: 3000 },
-    { id: "mu",    sym: "MUon",    short: "MU",    cn: "美光",     en: "Micron",      cat: "stock", rwa: "stock", bg: "#4f46e5", addr: "0x567c7f4587532ff4645d46c2546e80ade6782b12", d: 18, kind: "v3", pool: "0xb61dc1ecdc03d7e403a1ccda9815f9229a37bb9c", fee: 3000 },
-    { id: "gme",   sym: "GMEon",   short: "GME",   cn: "游戏驿站", en: "GameStop",    cat: "stock", rwa: "stock", bg: "#e11d48", addr: "0x033815b275eda321bccfa5487728cbc7f87beb20", d: 18, kind: "v3", pool: "0x734697b518208800d16c2ff98f3b39871ff33f70", fee: 3000 },
-    { id: "nflx",  sym: "NFLXon",  short: "NFLX",  cn: "奈飞",     en: "Netflix",     cat: "stock", rwa: "stock", bg: "#991b1b", addr: "0xa77609896bb3d6d4db05d06c957cb0c611f58f31", d: 18, kind: "v3", pool: "0xf2c1ea59577176d3fccc19ea99da7dd07dd37159", fee: 3000 },
-    { id: "sndk",  sym: "SNDKon",  short: "SNDK",  cn: "闪迪",     en: "SanDisk",     cat: "stock", rwa: "stock", bg: "#7c3aed", addr: "0x51dbea18a37b503c1207b6b6ceb678182f72a91e", d: 18, kind: "v3", pool: "0xb5b8d609cf6efbd69e351f0ab627b8174563e221", fee: 3000 },
-    { id: "mstr",  sym: "MSTRon",  short: "MSTR",  cn: "微策略",   en: "Strategy",    cat: "stock", rwa: "stock", bg: "#c2410c", addr: "0x0dfd1c436ddcafe468eea8d67e47a5bb315f389c", d: 18, kind: "v3", pool: "0x60d0f4394c8e7d0f72016779885311bb36398a1d", fee: 3000 },
-    { id: "paxg",  sym: "PAXG",    short: "GOLD",  cn: "黄金",     en: "PAX Gold",    cat: "rwa",   rwa: "rwa",   bg: "#b45309", addr: "0x7a0b1fa85d1e89116256d5250d4c368d752c3e79", d: 18, kind: "v2", pool: "0x306c616022a76c72772b2cb5fe9293d26d62a7e5", fee: 0 },
-    { id: "wbtc",  sym: "WBTC",    short: "BTC",   cn: "比特币",   en: "Wrapped BTC", cat: "rwa",   rwa: "rwa",   bg: "#d97706", addr: "0x287a0e98fec5c41fbaf53b63882a602a24d21640", d: 8,  kind: "v2", pool: "0x32f8fc097059dfb864abaedccf14685a342090e4", fee: 0 }
+    { id: "nvda",  sym: "NVDAon",  short: "NVDA",  cn: "英伟达",   en: "NVIDIA",      cat: "hot",   rwa: "stock", bg: "#15803d", addr: "0xcc1b7bc3ddec73986c63e878c7c81e614d030a5d", d: 18, kind: "v2", pool: "0xbf8d0e1fae298696fa4f1b9be6e9dfb1c9edd4d7", fee: 0,    base: "lz" },
+    { id: "tsla",  sym: "TSLAon",  short: "TSLA",  cn: "特斯拉",   en: "Tesla",       cat: "hot",   rwa: "stock", bg: "#dc2626", addr: "0x2700fdffbbc8be673e80b7faf8a302f5b5196c90", d: 18, kind: "v3", pool: "0x6f9eee6e7e7d8ea579f5fcbef013cd35e3f326c3", fee: 3000, base: "lz" },
+    { id: "aapl",  sym: "AAPLon",  short: "AAPL",  cn: "苹果",     en: "Apple",       cat: "hot",   rwa: "stock", bg: "#334155", addr: "0xc6d0778718d40f31422e60f25299a04878e8d9c2", d: 18, kind: "v3", pool: "0x7cfc00299a3234b04a4ea869c8d082370b5c01b3", fee: 3000, base: "lz" },
+    { id: "spcx",  sym: "SPCXon",  short: "SPCX",  cn: "SpaceX",   en: "SpaceX",      cat: "hot",   rwa: "stock", bg: "#1e3a8a", addr: "0x4ab3dab17a8607f874cd9987ee57fc972bee8d04", d: 18, kind: "v2", pool: "0x903eb7db5bb81d3f7d48f0e766fdfff71f46b8a8", fee: 0,    base: "lz" },
+    { id: "googl", sym: "GOOGLon", short: "GOOG",  cn: "谷歌",     en: "Alphabet",    cat: "hot",   rwa: "stock", bg: "#2563eb", addr: "0xa37e25c021851f49a14f3490be2c410b8a2226f8", d: 18, kind: "v3", pool: "0x1f53510ecc2b657d4901ab21d76577633611e09b", fee: 3000, base: "lz" },
+    { id: "msft",  sym: "MSFTon",  short: "MSFT",  cn: "微软",     en: "Microsoft",   cat: "hot",   rwa: "stock", bg: "#0284c7", addr: "0xc8fa84483eebf11f2a7f61acc0417e84e7043845", d: 18, kind: "v3", pool: "0x643b73ba42447eb94aabfb67d0b5a6e5176d8a6a", fee: 3000, base: "lz" },
+    { id: "amd",   sym: "AMDon",   short: "AMD",   cn: "超威 AMD", en: "AMD",         cat: "hot",   rwa: "stock", bg: "#b91c1c", addr: "0x7c2ff3733683817b66834b29562a6af4a70ef7f9", d: 18, kind: "v3", pool: "0x9a31218eb4825da2f57f4cbf71b9521b421537bc", fee: 3000, base: "lz" },
+    { id: "intc",  sym: "INTCon",  short: "INTC",  cn: "英特尔",   en: "Intel",       cat: "hot",   rwa: "stock", bg: "#1d4ed8", addr: "0x7c29ce7aaa51c3cc671805449a79078d926babc3", d: 18, kind: "v3", pool: "0x764d957d1b090d7cdbc811aec2243fc1f39dec90", fee: 3000, base: "lz" },
+    { id: "crcl",  sym: "CRCLon",  short: "CRCL",  cn: "Circle",   en: "Circle",      cat: "stock", rwa: "stock", bg: "#0d9488", addr: "0xd578d5f983da24f27f5506fa5285ee54778ac8ff", d: 18, kind: "v3", pool: "0x6b042ce125f6028526898a617d59082c43c3ff66", fee: 3000, base: "lz" },
+    { id: "mrna",  sym: "MRNAon",  short: "MRNA",  cn: "莫德纳",   en: "Moderna",     cat: "stock", rwa: "stock", bg: "#0369a1", addr: "0x551f93186cc1a123481b7bbc11d056a899d7b9e1", d: 18, kind: "v3", pool: "0x3c34d81402221f7e24732b9659593a1695b2cd60", fee: 3000, base: "lz" },
+    { id: "mu",    sym: "MUon",    short: "MU",    cn: "美光",     en: "Micron",      cat: "stock", rwa: "stock", bg: "#4f46e5", addr: "0x567c7f4587532ff4645d46c2546e80ade6782b12", d: 18, kind: "v3", pool: "0xb61dc1ecdc03d7e403a1ccda9815f9229a37bb9c", fee: 3000, base: "lz" },
+    { id: "gme",   sym: "GMEon",   short: "GME",   cn: "游戏驿站", en: "GameStop",    cat: "stock", rwa: "stock", bg: "#e11d48", addr: "0x033815b275eda321bccfa5487728cbc7f87beb20", d: 18, kind: "v3", pool: "0x734697b518208800d16c2ff98f3b39871ff33f70", fee: 3000, base: "lz" },
+    { id: "nflx",  sym: "NFLXon",  short: "NFLX",  cn: "奈飞",     en: "Netflix",     cat: "stock", rwa: "stock", bg: "#991b1b", addr: "0xa77609896bb3d6d4db05d06c957cb0c611f58f31", d: 18, kind: "v3", pool: "0xf2c1ea59577176d3fccc19ea99da7dd07dd37159", fee: 3000, base: "lz" },
+    { id: "sndk",  sym: "SNDKon",  short: "SNDK",  cn: "闪迪",     en: "SanDisk",     cat: "stock", rwa: "stock", bg: "#7c3aed", addr: "0x51dbea18a37b503c1207b6b6ceb678182f72a91e", d: 18, kind: "v3", pool: "0xb5b8d609cf6efbd69e351f0ab627b8174563e221", fee: 3000, base: "lz" },
+    { id: "mstr",  sym: "MSTRon",  short: "MSTR",  cn: "微策略",   en: "Strategy",    cat: "stock", rwa: "stock", bg: "#c2410c", addr: "0x0dfd1c436ddcafe468eea8d67e47a5bb315f389c", d: 18, kind: "v3", pool: "0x60d0f4394c8e7d0f72016779885311bb36398a1d", fee: 3000, base: "lz" },
+    { id: "wbtc",  sym: "WBTC",    short: "BTC",   cn: "比特币",   en: "Wrapped BTC", cat: "rwa",   rwa: "rwa",   bg: "#d97706", addr: "0x287a0e98fec5c41fbaf53b63882a602a24d21640", d: 8,  kind: "v2", pool: "0x32f8fc097059dfb864abaedccf14685a342090e4", fee: 0,    base: "lz" },
+    { id: "eth",   sym: "ETH",     short: "ETH",   cn: "以太坊",   en: "Ethereum",    cat: "rwa",   rwa: "rwa",   bg: "#4f46e5", addr: "0xca326ae4fe47d07e7d20421170dadacd92ed694c", d: 18, kind: "v2", pool: "0xb300517edddc428ca9da0816310beb423c61371b", fee: 0,    base: "dai" },
+    { id: "paxg",  sym: "PAXG",    short: "GOLD",  cn: "黄金",     en: "PAX Gold",    cat: "rwa",   rwa: "rwa",   bg: "#b45309", addr: "0x7a0b1fa85d1e89116256d5250d4c368d752c3e79", d: 18, kind: "v2", pool: "0x306c616022a76c72772b2cb5fe9293d26d62a7e5", fee: 0,    base: "lz" }
   ];
   var BY_ID = {};
   ASSETS.forEach(function (a) { BY_ID[a.id] = a; });
@@ -144,6 +146,21 @@
     return SEL.execute + u256(96) + u256(96 + cmdsBlk.length / 2) + u256(deadline) + cmdsBlk + inBlk;
   }
 
+  // V2 路由路径（同时兼容 LZ-USDT 计价池与 DAI 直连池如 ETH）
+  function v2PathFor(isBuy, a, p) {
+    var arr;
+    if (a.base === "dai") {
+      arr = p.k === "DAI" ? [DAI_ADDR, a.addr]
+        : p.k === "USDT" ? [OLD_USDT, DAI_ADDR, a.addr]
+        : [LZ_USDT, OLD_USDT, DAI_ADDR, a.addr];
+    } else {
+      arr = p.k === "DAI" ? [DAI_ADDR, OLD_USDT, LZ_USDT, a.addr]
+        : p.k === "USDT" ? [OLD_USDT, LZ_USDT, a.addr]
+        : [LZ_USDT, a.addr];
+    }
+    return isBuy ? arr : arr.slice().reverse();
+  }
+
   // 构建买入 / 卖出原子交易 calldata（含 0.3% PAY_PORTION 稳定币入账收入钱包）
   function buildSwapCalldata(isBuy, a, p, amtIn, minOut) {
     var cmds = "", ins = [];
@@ -154,12 +171,10 @@
       // 2) PAY_PORTION(payToken -> PAYEE, 30 bps = 0.3%)
       cmds += "06";
       ins.push(pad(p.addr) + pad(PAYEE) + u256(FEE_BPS));
-      // 3) 用剩余 99.7% (CONTRACT_BAL) 兑换成目标美股直发客户钱包
+      // 3) 用剩余 99.7% (CONTRACT_BAL) 兑换成目标标的直发客户钱包
       if (a.kind === "v2") {
-        var pathB = p.k === "DAI" ? [DAI_ADDR, OLD_USDT, LZ_USDT, a.addr]
-          : p.k === "USDT" ? [OLD_USDT, LZ_USDT, a.addr] : [LZ_USDT, a.addr];
         cmds += "08";
-        ins.push(encV2Swap(ADDR_SENDER, CONTRACT_BAL, minOut, pathB, false));
+        ins.push(encV2Swap(ADDR_SENDER, CONTRACT_BAL, minOut, v2PathFor(true, a, p), false));
       } else {
         if (p.k !== "LZUSDT") {
           var stPathB = p.k === "DAI" ? [DAI_ADDR, OLD_USDT, LZ_USDT] : [OLD_USDT, LZ_USDT];
@@ -170,12 +185,10 @@
         ins.push(encV3Swap(ADDR_SENDER, CONTRACT_BAL, minOut, encV3Path(LZ_USDT, a.fee, a.addr), false));
       }
     } else {
-      // 1) 卖出美股换回目标稳定币，暂存 UniversalRouter（ADDRESS_THIS）
+      // 1) 卖出标的换回目标稳定币，暂存 UniversalRouter（ADDRESS_THIS）
       if (a.kind === "v2") {
-        var pathS = p.k === "DAI" ? [a.addr, LZ_USDT, OLD_USDT, DAI_ADDR]
-          : p.k === "USDT" ? [a.addr, LZ_USDT, OLD_USDT] : [a.addr, LZ_USDT];
         cmds += "08";
-        ins.push(encV2Swap(ADDR_THIS, amtIn, 0n, pathS, true));
+        ins.push(encV2Swap(ADDR_THIS, amtIn, 0n, v2PathFor(false, a, p), true));
       } else {
         cmds += "00";
         ins.push(encV3Swap(ADDR_THIS, amtIn, 0n, encV3Path(a.addr, a.fee, LZ_USDT), true));
@@ -225,9 +238,7 @@
       if (netIn <= 0n) return Promise.resolve(null);
       var prom;
       if (a.kind === "v2") {
-        var pathB = p.k === "DAI" ? [DAI_ADDR, OLD_USDT, LZ_USDT, a.addr]
-          : p.k === "USDT" ? [OLD_USDT, LZ_USDT, a.addr] : [LZ_USDT, a.addr];
-        prom = v2Quote(netIn, pathB);
+        prom = v2Quote(netIn, v2PathFor(true, a, p));
       } else if (p.k === "LZUSDT") {
         prom = v3QuoteSingle(LZ_USDT, a.addr, netIn, a.fee);
       } else {
@@ -244,9 +255,7 @@
     } else {
       var promS;
       if (a.kind === "v2") {
-        var pathS = p.k === "DAI" ? [a.addr, LZ_USDT, OLD_USDT, DAI_ADDR]
-          : p.k === "USDT" ? [a.addr, LZ_USDT, OLD_USDT] : [a.addr, LZ_USDT];
-        promS = v2Quote(amtIn, pathS);
+        promS = v2Quote(amtIn, v2PathFor(false, a, p));
       } else {
         promS = v3QuoteSingle(a.addr, LZ_USDT, amtIn, a.fee).then(function (lzOut) {
           if (!lzOut || lzOut <= 0n) return 0n;
@@ -286,10 +295,13 @@
       if (!slice.length) { mktAt = Date.now(); return Promise.resolve(); }
       i += 4;
       return Promise.all(slice.map(function (a) {
+        var isDai = a.base === "dai";
+        var qTokAddr = isDai ? DAI_ADDR : LZ_USDT;
+        var qAmt = isDai ? 100n * 10n ** 18n : 100n * 10n ** 6n;
         var qP = a.kind === "v2"
-          ? v2Quote(100n * 10n ** 6n, [LZ_USDT, a.addr])
-          : v3QuoteSingle(LZ_USDT, a.addr, 100n * 10n ** 6n, a.fee);
-        var uP = rpcCall(LZ_USDT, SEL.balanceOf + pad(a.pool)).then(function (h) { return h && h.length > 2 ? Number(BigInt(h)) / 1e6 : 0; }, function () { return 0; });
+          ? v2Quote(qAmt, [qTokAddr, a.addr])
+          : v3QuoteSingle(qTokAddr, a.addr, qAmt, a.fee);
+        var uP = rpcCall(qTokAddr, SEL.balanceOf + pad(a.pool)).then(function (h) { return h && h.length > 2 ? Number(BigInt(h)) / (isDai ? 1e18 : 1e6) : 0; }, function () { return 0; });
         return Promise.all([qP.catch(function () { return 0n; }), uP]).then(function (res) {
           var qTok = Number(res[0]) / Math.pow(10, a.d);
           var px = qTok > 0 ? Math.round(((100 * 0.997) / qTok) * 100) / 100 : 0;
@@ -392,14 +404,24 @@
     return '<span class="u2d-cw"><i class="u2d-coin swp-c stk-pc-' + cls + '">' + ico + '</i><em class="u2d-ch ch-an" title="Anubis 链"></em></span>';
   }
   function routeLabels(isBuy, a, p) {
-    var arr = isBuy
-      ? (p.k === "DAI" ? ["DAI", "桥接 USDT", "LZ-USDT", a.sym] : p.k === "USDT" ? ["桥接 USDT", "LZ-USDT", a.sym] : ["LZ-USDT", a.sym])
-      : (p.k === "DAI" ? [a.sym, "LZ-USDT", "桥接 USDT", "DAI"] : p.k === "USDT" ? [a.sym, "LZ-USDT", "桥接 USDT"] : [a.sym, "LZ-USDT"]);
-    return arr;
+    var arr;
+    if (a.base === "dai") {
+      arr = p.k === "DAI" ? ["DAI", a.sym]
+        : p.k === "USDT" ? ["桥接 USDT", "DAI", a.sym]
+        : ["LZ-USDT", "桥接 USDT", "DAI", a.sym];
+    } else {
+      arr = p.k === "DAI" ? ["DAI", "桥接 USDT", "LZ-USDT", a.sym]
+        : p.k === "USDT" ? ["桥接 USDT", "LZ-USDT", a.sym]
+        : ["LZ-USDT", a.sym];
+    }
+    return isBuy ? arr : arr.slice().reverse();
   }
-  function dexFeeEstPct(p) {
-    // 每经过 1 个池子 0.3%（DAI→OldUSDT→LZ_USDT→Stock 为 3 跳 ≈ 0.9%，OldUSDT 为 2 跳 ≈ 0.6%，LZUSDT 直连为 1 跳 ≈ 0.3%）
-    return ((p.hops + 1) * 0.3).toFixed(1);
+  function hopCount(a, p) {
+    if (a.base === "dai") return p.k === "DAI" ? 1 : p.k === "USDT" ? 2 : 3;
+    return p.hops + 1;
+  }
+  function dexFeeEstPct(a, p) {
+    return (hopCount(a, p) * 0.3).toFixed(1);
   }
   function usableInBal() {
     var a = asset(), p = payTok();
@@ -564,7 +586,8 @@
       var outNum = Number(quote.outAmt) / Math.pow(10, outDec);
       var effPx = dir === "buy" ? (inNum / outNum) : (outNum / inNum);
       var spot = m && m.px ? m.px : 0;
-      var impact = spot > 0 ? Math.max(0, (dir === "buy" ? (effPx / spot - 1) : (1 - effPx / spot)) * 100 - (0.3 + (p.hops + 1) * 0.3)) : 0;
+      var hc = hopCount(a, p);
+      var impact = spot > 0 ? Math.max(0, (dir === "buy" ? (effPx / spot - 1) : (1 - effPx / spot)) * 100 - (0.3 + hc * 0.3)) : 0;
       if (impact > 5) warnHtml += '<p class="u2d-warn">⚠️ 金额较大，预计价格冲击约 ' + impact.toFixed(1) + '%（池子深度 ' + fmtTvl(m ? m.tvl : 0) + '），建议分批小额兑换。</p>';
       else if (impact > 2) warnHtml += '<p class="u2d-warn">⚠️ 本笔金额相对池子偏大，滑点/价格影响约 ' + impact.toFixed(1) + "%，请核对下方均价。</p>";
       var minOut = quote.outAmt * BigInt(10000 - Math.round(slipPct * 100)) / 10000n;
@@ -572,7 +595,7 @@
       rows = [
         ["成交均价", "1 " + a.sym + " ≈ " + (effPx >= 1000 ? Math.round(effPx).toLocaleString("en-US") : effPx.toFixed(2)) + " " + p.sym],
         ["平台服务费", "0.3%（约 " + fmtWei(quote.feeAmt, p.d, 4) + " " + p.sym + "，已扣除）"],
-        ["池子手续费", "约 " + dexFeeEstPct(p) + "%（RocketSwap " + (p.hops + 1) + " 跳，已含在报价内）"],
+        ["池子手续费", "约 " + dexFeeEstPct(a, p) + "%（RocketSwap " + hc + " 跳，已含在报价内）"],
         ["最少到手（滑点 " + slipPct + "%）", fmtWei(minOut, outDec, dir === "buy" ? 6 : 2) + " " + (dir === "buy" ? a.sym : p.sym)],
         ["兑换路线", hops.join(" → ")],
         ["标的合约", '<a href="#/scan/token/' + a.addr + '" class="mono">' + a.addr.slice(0, 8) + "…" + a.addr.slice(-6) + "</a>"]
@@ -584,7 +607,7 @@
         ["参考市价", m && m.px ? fmtPx(m.px) + "（Anubis 链上实时）" : "读取中…"],
         ["池子深度", m && m.tvl ? fmtTvl(m.tvl) + "（RocketSwap " + (a.kind === "v2" ? "V2" : "V3") + "）" : "读取中…"],
         ["平台服务费", "0.3%（买卖均按稳定币自动结算，页面报价已扣）"],
-        ["兑换路线", hops.join(" → ") + (p.k === "DAI" ? "（若手里有 LZ-USDT 可切直连省 0.6% 池费）" : "")],
+        ["兑换路线", hops.join(" → ") + (a.base === "dai" ? (p.k === "DAI" ? "（DAI 直连池，仅 1 跳 0.3% 池费）" : "（切用 DAI 直连可省池费）") : (p.k === "DAI" ? "（若手里有 LZ-USDT 可切直连省 0.6% 池费）" : ""))],
         ["标的合约", '<a href="#/scan/token/' + a.addr + '" class="mono">' + a.addr.slice(0, 8) + "…" + a.addr.slice(-6) + "</a>"]
       ];
     }
@@ -649,10 +672,10 @@
     });
     var mineCnt = ASSETS.filter(function (a) { return bal[a.id] && bal[a.id] > 0n; }).length;
     var tabs = [
-      ["all", "全部 17"],
+      ["all", "全部 18"],
       ["hot", "热门美股 8"],
       ["stock", "全部美股 15"],
-      ["rwa", "黄金 · BTC"]
+      ["rwa", "BTC · ETH · 黄金"]
     ];
     if (mineCnt > 0) tabs.push(["mine", "我持有 " + mineCnt]);
     var tbar = g("stk-cats");
@@ -811,11 +834,11 @@
       '<div class="u2d swp stk" id="stk-root">' +
       '<nav class="swp-jump" aria-label="闪兑通道切换">' +
       '<a href="#/otc/swap"><span>⚡ 币币闪兑</span><small>AiLGNS · LGNS · DAI</small></a>' +
-      '<a href="#/stocks" class="on"><span>📈 美股闪兑</span><small>15 美股 + 黄金/BTC · 0.3%</small></a>' +
+      '<a href="#/stocks" class="on"><span>📈 美股闪兑</span><small>15 美股 + BTC/ETH/黄金 · 0.3%</small></a>' +
       "</nav>" +
       '<header class="u2d-hd u2d-hero stk-hero"><div class="u2d-htop"><div class="u2d-hleft">' +
       '<span class="u2d-hico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5"/><path d="M14.5 7H19v4.5"/></svg></span>' +
-      '<div><h2>美股闪兑</h2><p class="u2d-hsub">Anubis 链 15 只美股 + 黄金 / BTC · 平台费 0.3%</p></div></div>' +
+      '<div><h2>美股闪兑</h2><p class="u2d-hsub">Anubis 链 15 只美股 + BTC / ETH / 黄金 · 平台费 0.3%</p></div></div>' +
       '<span class="u2d-live"><i></i><em>RocketSwap 直连</em></span></div>' +
       '<div class="u2d-mode swp-mode" id="stk-mode">' +
       '<button type="button" data-dir="buy" class="on"><b>买入美股</b><small>DAI / USDT 1 步直买</small></button>' +
@@ -836,14 +859,14 @@
       '<div class="u2d-dt" id="stk-dt"></div>' +
       "</section>" +
       '<section class="u2d-card stk-mkt-card">' +
-      '<div class="stk-mkt-hd"><div><h3>全部链上美股与 RWA（17 只）</h3><small>点任意标的即可切换买入 / 卖出 · Anubis 链实时池价</small></div>' +
+      '<div class="stk-mkt-hd"><div><h3>全部链上美股与主流 RWA（18 只）</h3><small>点任意标的即可切换买入 / 卖出 · Anubis 链实时池价</small></div>' +
       '<button type="button" class="stk-ref" id="stk-ref">刷新行情</button></div>' +
-      '<div class="stk-search"><input id="stk-q" type="search" placeholder="搜索代码或中文名，如 NVDA、特斯拉、苹果、黄金…" value="' + esc(listQ) + '" autocomplete="off"></div>' +
+      '<div class="stk-search"><input id="stk-q" type="search" placeholder="搜索代码或中文名，如 NVDA、特斯拉、以太坊、黄金…" value="' + esc(listQ) + '" autocomplete="off"></div>' +
       '<div class="stk-cats" id="stk-cats"></div>' +
       '<div class="stk-board" id="stk-board"></div>' +
       "</section>" +
       '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>美股闪兑规则、费用与风险提示</span></summary>' +
-      '<p class="note">① <b>资产来源</b>：全部 15 只美股代币为 Anubis 链上已公开部署的 LayerZero 跨链映射合约（AnubisOndoStockOFT，对应 Ondo 体系美股标的），另支持链上黄金 PAXG 与比特币 WBTC。本站不发行代币、不托管客户资产、不代客开设证券账户。</p>' +
+      '<p class="note">① <b>资产来源</b>：全部 15 只美股代币为 Anubis 链上已公开部署的 LayerZero 跨链映射合约（AnubisOndoStockOFT，对应 Ondo 体系美股标的），另支持链上比特币 WBTC、以太坊 ETH（Bridged ETH，直连 DAI 深池）与黄金 PAXG。本站不发行代币、不托管客户资产、不代客开设证券账户。</p>' +
       '<p class="note">② <b>手续费透明</b>：本站每笔收取 <b>0.3%</b> 平台路由服务费（买入和卖出均以 DAI / USDT 自动结算，上方「预计到账」已扣除）；另含 RocketSwap 链上流动性池手续费（每跳 0.3%，按经过池子数量合计约 0.3%～0.9%，同样已算进报价内）。</p>' +
       '<p class="note">③ <b>钱包操作</b>：全程直连 RocketSwap 官方 UniversalRouter 合约，1 笔原子成交；首次使用某个币种时钱包需一次性完成代币授权与路由授权，之后每次闪兑只需确认 1 次。买到的美股代币若钱包里没默认显示，点「添加到钱包显示」即可。</p>' +
       '<p class="note">④ <b>风险与合规声明</b>：链上美股映射代币并非传统券商股票账户，不代表上市公司的股东投票权或股息分红承诺；美股休市期间、极端行情或大额交易可能出现明显溢价与滑点。本站仅提供开源非托管前端路由工具，请遵守所在地法律法规，受限司法辖区用户请勿使用，交易风险自担。</p>' +
