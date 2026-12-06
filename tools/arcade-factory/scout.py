@@ -154,9 +154,11 @@ def call_llm_json(api_key: str, base_url: str, model: str, system: str, user: st
     raise RuntimeError(f"Scout LLM failed: {last_err}")
 
 
-def pick_next_gdd(api_key: str, base_url: str, model: str, forced_slug: str = "", mode: str = "s-tier") -> dict:
+def pick_next_gdd(api_key: str, base_url: str, model: str, forced_slug: str = "", mode: str = "s-tier", skip_slugs=None) -> dict:
     cat = json.loads((PLAY / "catalog.json").read_text(encoding="utf-8"))
     existing = {g["slug"] for g in (cat.get("games") or [])}
+    skipped = {str(s).strip() for s in (skip_slugs or []) if str(s).strip()}
+    blocked = existing | skipped
 
     planner_model = os.environ.get("GF_PLANNER_MODEL", model)
     x_trends = fetch_x_realtime_trends() if mode == "x-trend" else {}
@@ -168,7 +170,7 @@ def pick_next_gdd(api_key: str, base_url: str, model: str, forced_slug: str = ""
         if not chosen:
             chosen = (forced_slug, "strategy", "multiplier", f"S 级高付费商业小游戏：{forced_slug}", f"vibrant glossy 3D commercial mobile game scene for {forced_slug}")
     else:
-        chosen = next((r for r in S_TIER_BACKLOG if r[0] not in existing), None)
+        chosen = next((r for r in S_TIER_BACKLOG if r[0] not in blocked), None)
 
     if chosen:
         seed_block = (
@@ -227,10 +229,16 @@ Return STRICT JSON ONLY:
   }
 }"""
 
-    user_prompt = f"Already published slugs (DO NOT reuse): {sorted(existing)}\n\n{seed_block}\n{rev_stats}\nGenerate the S-Tier GDD JSON now."
+    user_prompt = f"Already published or skipped slugs (DO NOT reuse): {sorted(blocked)}\n\n{seed_block}\n{rev_stats}\nGenerate the S-Tier GDD JSON now."
     gdd = call_llm_json(api_key, base_url, planner_model, sys_prompt, user_prompt, max_tokens=4096)
     gdd["slug"] = re.sub(r"[^a-z0-9-]", "-", str(gdd.get("slug") or (chosen[0] if chosen else "s-tier-hit")).lower()).strip("-")[:30]
-    if not gdd["slug"] or gdd["slug"] in existing:
-        gdd["slug"] = (gdd["slug"][:24] or "s-hit") + "-pro"
+    if not gdd["slug"] or gdd["slug"] in blocked:
+        base_s = (gdd["slug"][:24] or "s-hit")
+        cand = base_s + "-pro"
+        idx = 2
+        while cand in blocked:
+            cand = f"{base_s[:22]}-v{idx}"
+            idx += 1
+        gdd["slug"] = cand
     gdd["sourceEngine"] = "s-tier"
     return gdd

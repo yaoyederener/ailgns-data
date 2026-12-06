@@ -201,7 +201,45 @@ def rollback_slugs(bad_slugs: list, reasons: dict):
         git_cleanup_worktree()
 
 
-def produce_single(api_key: str, base_url: str, model: str, day: str, mode: str, forced_slug: str = ""):
+def recent_cooldown_slugs(st: dict, today: str, fail_threshold: int = 2, cooldown_days: int = 7) -> set:
+    """统计最近 N 天内连续失败 >= fail_threshold 次且未曾成功上线的题材，自动冷却跳过，防止死磕同一款失败游戏"""
+    try:
+        today_dt = datetime.date.fromisoformat(today)
+    except Exception:
+        return set()
+    fail_counts = {}
+    for h in st.get("history") or []:
+        slug = str(h.get("slug") or "").strip()
+        if not slug:
+            continue
+        if h.get("ok"):
+            fail_counts.pop(slug, None)
+            continue
+        try:
+            d = datetime.date.fromisoformat(str(h.get("day") or ""))
+            if (today_dt - d).days <= cooldown_days:
+                fail_counts[slug] = fail_counts.get(slug, 0) + 1
+        except Exception:
+            continue
+    return {s for s, cnt in fail_counts.items() if cnt >= fail_threshold}
+
+
+def verify_live_with_retry(slug: str, max_attempts: int = 6, retry_wait: int = 25) -> list:
+    """轮询等待 Cloudflare Pages 部署生效后再做最终判定，避免构建耗时 >70s 时误回滚"""
+    last_errs = []
+    for attempt in range(1, max_attempts + 1):
+        last_errs = verify_live(slug)
+        if not last_errs:
+            if attempt > 1:
+                print(f"[verify_live] {slug} 第 {attempt} 次线上复检通过！", flush=True)
+            return []
+        if attempt < max_attempts:
+            print(f"[verify_live] {slug} 第 {attempt}/{max_attempts} 次复检等待部署生效（{retry_wait}s 后重试）: {last_errs[:2]}", flush=True)
+            time.sleep(retry_wait)
+    return last_errs
+
+
+def produce_single(api_key: str, base_url: str, model: str, day: str, mode: str, forced_slug: str = "", skip_slugs=None):
     """按指定引擎生产并审核 1 款游戏（尚未推送 git）"""
     if mode == "oss" and not forced_slug:
         spec = pick_next_oss()
@@ -212,7 +250,7 @@ def produce_single(api_key: str, base_url: str, model: str, day: str, mode: str,
         print("[engine:oss] 精选开源池已导入完毕，自动切入深度爽游自研 (viral-hit)", flush=True)
         mode = "viral-hit"
 
-    gdd = pick_next_gdd(api_key, base_url, model, forced_slug=forced_slug, mode=mode)
+    gdd = pick_next_gdd(api_key, base_url, model, forced_slug=forced_slug, mode=mode, skip_slugs=skip_slugs)
     gdd["date"] = day
     slug = gdd["slug"]
     title_zh = gdd["title"].get("zh", slug)
@@ -249,19 +287,36 @@ def run_batch(dry_run: bool = False, forced_slug: str = "", mode: str = "auto", 
     else:
         plan = [mode] * n_run
 
+    skip_slugs = set() if forced_slug else recent_cooldown_slugs(st, day)
+    if skip_slugs:
+        print(f"[factory] 自动跳过近期连续失败冷却中的题材: {sorted(skip_slugs)}", flush=True)
+
+    max_attempts_per_slot = 1 if forced_slug else int(os.environ.get("GF_MAX_ATTEMPTS", "3"))
     built = []
-    for idx, m in enumerate(plan):
+    for idx, base_mode in enumerate(plan):
         fslug = forced_slug if idx == 0 else ""
-        try:
-            ok, slug, title_zh, errs = produce_single(api_key, base_url, model, day, m, forced_slug=fslug)
-            if ok:
-                built.append((slug, title_zh, m))
-            else:
-                print(f"[factory] ⚠️ {slug} ({m}) 未通过 QA，已跳过: {errs[:3]}", flush=True)
-                st["history"].append({"day": day, "slug": slug, "mode": m, "ok": False, "errs": errs[:4]})
+        for attempt in range(1, max_attempts_per_slot + 1):
+            cur_mode = base_mode if attempt < max_attempts_per_slot else ("x-trend" if base_mode == "s-tier" else base_mode)
+            try:
+                ok, slug, title_zh, errs = produce_single(
+                    api_key, base_url, model, day, cur_mode, forced_slug=fslug, skip_slugs=skip_slugs
+                )
+                skip_slugs.add(slug)
+                if ok:
+                    built.append((slug, title_zh, cur_mode))
+                    break
+                print(
+                    f"[factory] ⚠️ {slug} ({cur_mode}, 尝试 {attempt}/{max_attempts_per_slot}) 未通过 QA，已跳过: {errs[:3]}",
+                    flush=True,
+                )
+                st["history"].append({"day": day, "slug": slug, "mode": cur_mode, "ok": False, "errs": errs[:4]})
                 save_state(st)
-        except Exception as e:
-            print(f"[factory] ⚠️ 本槽 ({m}) 异常跳过: {e}", flush=True)
+                if not built and not dry_run:
+                    git_cleanup_worktree()
+            except Exception as e:
+                print(f"[factory] ⚠️ 本槽 ({cur_mode}, 尝试 {attempt}/{max_attempts_per_slot}) 异常跳过: {e}", flush=True)
+                if not built and not dry_run:
+                    git_cleanup_worktree()
 
     if not built:
         print("[factory] 本批无通过质检的新游戏，未触发 git push。", flush=True)
@@ -279,14 +334,14 @@ def run_batch(dry_run: bool = False, forced_slug: str = "", mode: str = "auto", 
     names = " + ".join(f"《{t}》({s})" for s, t, _ in built)
     git_stage_and_push(f"feat(arcade): AI 双引擎批量上新 {names} · 四语 GEO + 三币道具")
 
-    print(f"[factory] 已打包推送 {len(built)} 款至 main，等待 70 秒 Cloudflare Pages 部署后执行线上复检...", flush=True)
-    time.sleep(70)
+    print(f"[factory] 已打包推送 {len(built)} 款至 main，等待 65 秒 Cloudflare Pages 部署后执行带重试的线上复检...", flush=True)
+    time.sleep(65)
 
     good_slugs = []
     bad_slugs = []
     bad_reasons = {}
     for slug, title_zh, m in built:
-        lerr = verify_live(slug)
+        lerr = verify_live_with_retry(slug)
         if lerr:
             bad_slugs.append(slug)
             bad_reasons[slug] = "; ".join(lerr)

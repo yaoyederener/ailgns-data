@@ -238,31 +238,48 @@ def browser_audit(slug: str, capture_cover: bool = False):
                 if sec["cw"] < 100 or sec["ch"] < 100:
                     errs.append(f"[{tag}] 游戏主画面未正常渲染：{sec}")
 
-                # 2. 检查画面非纯空白 + 模拟真实操作前后画面变化
+                # 2. 检查画面非纯空白 + 模拟真实操作前后画面变化（网格多点点击 + 主操作按钮 + 拖拽 + 方向键，避免解谜类小目标误杀）
                 stage_el = page.locator("#stage").first
                 shot1 = stage_el.screenshot()
+                changed = False
                 box = stage_el.bounding_box()
                 if box:
-                    # 模拟真实点击、拖拽与方向键（兼容动作/卡牌/拖放/投放/2048/射击等全品类）
-                    cx, cy = box["x"] + box["width"] * 0.5, box["y"] + box["height"] * 0.45
-                    page.mouse.click(cx, cy)
-                    page.wait_for_timeout(250)
-                    page.mouse.move(box["x"] + box["width"] * 0.28, box["y"] + box["height"] * 0.72)
-                    page.mouse.down()
-                    page.mouse.move(box["x"] + box["width"] * 0.68, box["y"] + box["height"] * 0.42, steps=8)
-                    page.mouse.up()
-                    page.wait_for_timeout(300)
-                    page.keyboard.press("ArrowLeft")
-                    page.keyboard.press("ArrowUp")
-                    page.keyboard.press("ArrowRight")
-                    page.keyboard.press("ArrowDown")
-                    page.wait_for_timeout(350)
-                    page.mouse.click(box["x"] + box["width"] * 0.62, box["y"] + box["height"] * 0.40)
-                    page.wait_for_timeout(350)
+                    # 优先轻点游戏内可见的主操作按钮（排除 .ibtn 付费道具按钮）
+                    try:
+                        act_btn = frame.locator("button:not(.ibtn)").first
+                        if act_btn.count() > 0 and act_btn.is_visible():
+                            act_btn.click(timeout=1500)
+                            page.wait_for_timeout(250)
+                            if stage_el.screenshot() != shot1:
+                                changed = True
+                    except Exception:
+                        pass
+
+                    # 网格多点采样点击（覆盖中心、棋盘/螺丝/炮台/底部操作区）
+                    for rx, ry in [(0.50, 0.45), (0.34, 0.40), (0.66, 0.40), (0.50, 0.60), (0.35, 0.62), (0.65, 0.62), (0.50, 0.78)]:
+                        page.mouse.click(box["x"] + box["width"] * rx, box["y"] + box["height"] * ry)
+                        page.wait_for_timeout(160)
+                        if not changed and stage_el.screenshot() != shot1:
+                            changed = True
+                            break
+
+                    if not changed:
+                        page.mouse.move(box["x"] + box["width"] * 0.28, box["y"] + box["height"] * 0.72)
+                        page.mouse.down()
+                        page.mouse.move(box["x"] + box["width"] * 0.68, box["y"] + box["height"] * 0.42, steps=8)
+                        page.mouse.up()
+                        page.wait_for_timeout(260)
+                        page.keyboard.press("ArrowLeft")
+                        page.keyboard.press("ArrowUp")
+                        page.keyboard.press("ArrowRight")
+                        page.keyboard.press("ArrowDown")
+                        page.wait_for_timeout(300)
                 shot2 = stage_el.screenshot()
+                if shot1 != shot2:
+                    changed = True
                 if len(shot1) < 1500:
                     errs.append(f"[{tag}] 游戏画面疑为空白（PNG 仅 {len(shot1)} bytes）")
-                if shot1 == shot2:
+                if not changed:
                     errs.append(f"[{tag}] 交互后游戏画面未变化（可能卡死或未响应输入）")
 
                 # 3. 若尚无 Fal.ai 商业封面图，则截高清 16:10 封面图兜底（绝不覆盖已有商业 3D 封面）
