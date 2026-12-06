@@ -6,7 +6,7 @@ import { RPCS } from "../../lib/teamlib.js";
 
 const POLYGON_RPCS = ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"];
 const MARKETS = {
-  ailgns: { otc: "0x4e730be6d46be71223ded5a32dc45799f6d4bc15", pair: "0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", rpcs: RPCS },
+  ailgns: { otc: "0x4e730be6d46be71223ded5a32dc45799f6d4bc15", pair: "0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", queue: "0xf0bbdc646977dbfef6d693227b7893283eba820d", rpcs: RPCS },
   lgns: { otc: "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818", pair: "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0", rpcs: RPCS },
   plgns: { otc: "0x4060f38d3e837843b69014d9f85ecfb3e29fa2db", pair: "0x882df4b0fb50a229c3b4124eb18c759911485bfb", rpcs: POLYGON_RPCS },
   glgns: { otc: "0x2b0ab121d60f823fffc4cef75af26055df388e2b", pair: "0x8c4ea5dac01e2e8fb67f50201aa2e10a6949c58d", rpcs: RPCS },
@@ -20,7 +20,7 @@ const MARKETS = {
   lend_lgns: { otc: "0x439cb33e9c5d7a26dd1fa503efe6fd3033ac173b", pair: "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0", rpcs: RPCS, count: "0x9d11ed75", get: "0x86b20104" },
   lend_glgns: { otc: "0x00e674bb1559557966a6c2244c36d12a63218a5f", pair: "0x8c4ea5dac01e2e8fb67f50201aa2e10a6949c58d", rpcs: RPCS, count: "0x9d11ed75", get: "0x86b20104" } // AWAKE NFT 卡牌托管（AwakeNftEscrow，订单结构不同但同样用 ordersCount/getOrders 读）；没有 DEX 池子
 };
-const COUNT = "0x35daa731", GET_ORDERS = "0x8f72fc77", RESERVES = "0x0902f1ac";
+const COUNT = "0x35daa731", GET_ORDERS = "0x8f72fc77", RESERVES = "0x0902f1ac", QUEUE_INFO = "0x95b6fe64";
 const MAX = 1000; // 和前端一样只读最近 1000 张
 /* 站长 2026-11-18：做市机器人的新买单「不能及时上架、看到」。以前：缓存 8 秒后才后台刷新，而且再旧的缓存也照发（这个机房几分钟没人来，第一个人看到的就是几分钟前的盘口）。
    现在：超过 3 秒就后台刷新；超过 15 秒的旧缓存不再发，当场现读一份（读链失败才退回用旧的）。回应里带 x-age（这份数据多少毫秒前读的），页面据此决定要不要马上再拿一次 */
@@ -79,15 +79,25 @@ async function oldOpen(m, k, from, maxAge) {
 
 function fnv(s) { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(16).padStart(8, "0") + s.length.toString(36); }
 async function refresh(m, key, k, fresh) {
-  const [count, reserves] = await Promise.all([call(m, m.otc, m.count || COUNT), m.pair ? call(m, m.pair, RESERVES).catch(() => null) : null]);
+  const [count, reserves, qinfo] = await Promise.all([
+    call(m, m.otc, m.count || COUNT),
+    m.pair ? call(m, m.pair, RESERVES).catch(() => null) : null,
+    m.queue ? call(m, m.queue, QUEUE_INFO).catch(() => null) : null
+  ]);
   const n = Number(BigInt(count)), from = Math.max(0, n - MAX);
   const [orders, old] = await Promise.all([n ? call(m, m.otc, (m.get || GET_ORDERS) + u256(from) + u256(n - from)) : "0x", OLD_MK[k] && !m.get ? oldOpen(m, k, from, fresh ? OLD_FRESH : OLD_STALE).catch(() => []) : null]);
-  /* h = 这份盘口里「挂单 + 老单」的指纹。页面下次带着 ?h= 来问，挂单没变就只回 {same:1, reserves}（两百来个字节），不用再发 46 万字。
-     池子余额（reserves）不算进指纹：DEX 上几秒就有人交易，算进去就次次都「变了」；它单独放在回应里，页面照样拿到最新市价 */
+  /* h = 这份盘口里「挂单 + 老单」的指纹。页面下次带着 ?h= 来问，挂单没变就只回 {same:1, reserves, qinfo}（几百个字节），不用再发 46 万字。
+     池子余额（reserves）与做市队列状态（qinfo）不进指纹，单独放在回应里，页面照样拿到最新市价和 100 额度变化 */
   const h = fnv(from + "|" + orders + "|" + (old ? old.map((x) => x.id + ":" + x.o[x.o.length - 1]).join(",") : ""));
-  const at = Date.now(), body = JSON.stringify(old ? { at, from, orders, reserves, old, h } : { at, from, orders, reserves, h });
-  await caches.default.put(key, new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=3600", "x-at": String(at), "x-h": h, "x-rsv": /^0x[0-9a-f]{1,400}$/i.test(reserves || "") ? reserves : "" } }));
-  return { body, h, reserves };
+  const at = Date.now(), payload = old ? { at, from, orders, reserves, old, h } : { at, from, orders, reserves, h };
+  if (qinfo) payload.qinfo = qinfo;
+  const body = JSON.stringify(payload);
+  await caches.default.put(key, new Response(body, { headers: {
+    "content-type": "application/json", "cache-control": "public, max-age=3600", "x-at": String(at), "x-h": h,
+    "x-rsv": /^0x[0-9a-f]{1,400}$/i.test(reserves || "") ? reserves : "",
+    "x-qi": /^0x[0-9a-f]{1,900}$/i.test(qinfo || "") ? qinfo : ""
+  } }));
+  return { body, h, reserves, qinfo };
 }
 
 // 老单补读：市场超过 1000 张单后，更早的单页面看不到（客户的单被挡在窗口外、撤不了）。?mine=0x… 把窗口之前属于这个地址、还开着的单找出来
@@ -122,14 +132,14 @@ export async function onRequestGet(ctx) {
     try { return out(await olderMine(m, k, mine, u.searchParams.get("fresh") === "1"), "mine"); } catch (e) { return Response.json({ older: [], error: String((e && e.message) || e) }); }
   }
   let old = null, oldAge = 0;
-  const want = String(u.searchParams.get("h") || ""), same = (age, rsv) => out(JSON.stringify(rsv ? { same: 1, reserves: rsv } : { same: 1 }), "same", age); /* 页面手里那份的指纹；一样就不重发 */
+  const want = String(u.searchParams.get("h") || ""), same = (age, rsv, qi) => out(JSON.stringify(Object.assign({ same: 1 }, rsv ? { reserves: rsv } : {}, qi ? { qinfo: qi } : {})), "same", age); /* 页面手里那份的指纹；一样就不重发 */
   if (u.searchParams.get("fresh") !== "1") {
     const hit = await caches.default.match(key);
     if (hit) {
       const age = Date.now() - Number(hit.headers.get("x-at") || 0);
       if (age <= MAX_STALE) {
         if (age > STALE) ctx.waitUntil(refresh(m, key, k, false).catch(() => {}));
-        if (want && want === hit.headers.get("x-h")) return same(age, hit.headers.get("x-rsv") || "");
+        if (want && want === hit.headers.get("x-h")) return same(age, hit.headers.get("x-rsv") || "", hit.headers.get("x-qi") || "");
         return out(await hit.text(), "hit", age);
       }
       old = hit; oldAge = age; /* 太旧：先不发，下面现读；读不成再用它 */
@@ -137,7 +147,7 @@ export async function onRequestGet(ctx) {
   }
   try {
     const r = await refresh(m, key, k, u.searchParams.get("fresh") === "1");
-    if (want && want === r.h && u.searchParams.get("fresh") !== "1") return same(0, r.reserves || "");
+    if (want && want === r.h && u.searchParams.get("fresh") !== "1") return same(0, r.reserves || "", r.qinfo || "");
     return out(r.body, "miss", 0);
   } catch (e) {
     if (old) return out(await old.text(), "stale", oldAge);

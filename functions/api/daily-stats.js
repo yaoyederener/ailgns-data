@@ -32,8 +32,10 @@ const PAY_TOKENS = { // 会员费能用的币
   anubis: { "0x4d1d808a081fdac440703b3765fc61f8028c06b8": ["LGNS", 9], "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb": ["AiLGNS", 18], "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14": ["DAI", 18] },
   polygon: { "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063": ["DAI", 18], "0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01": ["LGNS", 9] }
 };
-// 合约转进原收款钱包的是 OTC 手续费、像素墙收入，不是会员费
-const NOT_MEMBER = new Set([...MARKETS.map((m) => m.otc), "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c", "0x2b0ab121d60f823fffc4cef75af26055df388e2b"]);
+// 合约转进原收款钱包的是 OTC 手续费、像素墙收入、做市队列手续费，不是会员费
+const SPLIT_Q = "0xf0bbdc646977dbfef6d693227b7893283eba820d", SPLIT_Q_DEPLOY = 20950446;
+const SPLIT_CHUNK_FILLED = "0xc1ae5d3b93b68d724336547dd119d2190f23b28f41a429335dc5fc3edbb5c774";
+const NOT_MEMBER = new Set([...MARKETS.map((m) => m.otc), SPLIT_Q, "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c", "0x2b0ab121d60f823fffc4cef75af26055df388e2b"]);
 const CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff"; // Created(id, maker, sellAilgns, give, want, expiry)
 // 卡牌托管合约：Created(id, maker, sell, tokenId, price, expiry)、Filled(id, taker, tokenId, price, fee)
 const NFT_CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff", NFT_FILLED = "0xdef4cdb91e8c5e2777b0bf9645ce2c7e0b64a3b3fb94e37c6d78cde1043f80cb";
@@ -113,7 +115,7 @@ async function catchUp(kv) {
   for (const c of Object.keys(CHAINS)) latest[c] = parseInt(await rpc(c, "eth_blockNumber", []), 16);
   // 追上之后每小时读一次就够了（每次读一段，省节点请求和 KV 写入）
   const behindOf = (k, c) => (st.cur[k] || 0) < latest[c] - CHAINS[c].span;
-  const anyBehind = MARKETS.some((m) => behindOf(m.key, m.chain)) || Object.keys(CHAINS).some((c) => behindOf("pay_" + c, c)) || behindOf("nm", "anubis");
+  const anyBehind = MARKETS.some((m) => behindOf(m.key, m.chain)) || Object.keys(CHAINS).some((c) => behindOf("pay_" + c, c)) || behindOf("nm", "anubis") || behindOf("split_q", "anubis");
   if (!anyBehind && new Date().getUTCMinutes() >= 5) return { behind: false, skipped: true };
 
   const days = {}, ts = {};
@@ -195,6 +197,15 @@ async function catchUp(kv) {
     });
     st.sides[m.key] = s;
   }
+  // 官方做市机器人分批卖出队列（AilgnsSplitSellQueue）：ChunkFilled(id, seller, ailSold, netDai, feeDai, ailLeft) 并入 ailgns 市场成交统计
+  await walk("split_q", "anubis", SPLIT_Q_DEPLOY, { address: SPLIT_Q, topics: [SPLIT_CHUNK_FILLED] }, async (l, d) => {
+    const w = words(l.data), v = dai(w[1] + w[2]), seller = "0x" + l.topics[2].slice(26);
+    const mm = d.m.ailgns || (d.m.ailgns = { orders: 0, orderDai: 0, fills: 0, fillDai: 0 });
+    d.fills++; d.fillDai += v; mm.fills++; mm.fillDai += v; tot.fills++; tot.fillDai += v;
+    if (!d.takers.includes(seller)) d.takers.push(seller);
+    if (!mm.takers) mm.takers = [];
+    if (!mm.takers.includes(seller) && mm.takers.length < 2000) mm.takers.push(seller);
+  });
   // 会员付款：转进原收款钱包的会员费币（第一次从大约一天前开始读）
   for (const [chain, toks] of Object.entries(PAY_TOKENS)) {
     const k = "pay_" + chain, back = chain === "polygon" ? 45000 : 50000;
@@ -232,7 +243,7 @@ async function catchUp(kv) {
   for (const [d, v] of Object.entries(days)) await kv.put("st:d:" + d, JSON.stringify(v), { expirationTtl: 90 * 86400 });
   await kv.put("st:tot", JSON.stringify(tot));
   await kv.put("st:cur", JSON.stringify(st));
-  const behind = MARKETS.some((m) => behindOf(m.key, m.chain)) || Object.keys(CHAINS).some((c) => behindOf("pay_" + c, c)) || behindOf("nm", "anubis");
+  const behind = MARKETS.some((m) => behindOf(m.key, m.chain)) || Object.keys(CHAINS).some((c) => behindOf("pay_" + c, c)) || behindOf("nm", "anubis") || behindOf("split_q", "anubis");
   return { behind, cur: st.cur, budgetLeft: budget, ...(errors.length ? { errors } : {}) };
 }
 

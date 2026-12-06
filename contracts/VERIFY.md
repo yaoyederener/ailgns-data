@@ -134,3 +134,16 @@ DAI 和手续费收款地址同上表。2026-11-02 核对：两份合约的链�
   - `operator_`（2% 净赢抽水收款地址）：`0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6`
   - `tokens`（允许代币白名单）：DAI `0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14`（18 位）、LGNS `0x4d1d808a081fdac440703b3765fc61f8028c06b8`（9 位）、AiLGNS `0x256edb652db43e721ec6a12b6b51b6967d3bb8cb`（18 位）
 - 裁判钱包 `referee`：`0x6B517c681dCd041607E7A4B693E98Ab6ef1cAc35`（部署者写入 immutable；仅能调用 `open` / `settle`，无法将玩家托管本金转给自己；到期后任何人皆可调用 `refund` 原路全额退回已锁定本金）
+
+## 官方做市机器人分批卖出队列合约 AilgnsSplitSellQueue（Anubis，2026-12-06）
+- 合约地址（Anubis 链，链 ID 6714）：`0xf0bbdc646977dbfef6d693227b7893283eba820d`，部署区块 `20950446`，部署交易 `0x592f5c355deff2c49083981db9c0855d1f4a8aa595a22b0fe9e21cc3eb0bbf26`
+- 编译：solc `0.8.26+commit.8a97fa7a`，优化开启 200 runs，EVM 版本 `paris`；源码 [`AilgnsSplitSellQueue.sol`](AilgnsSplitSellQueue.sol)，标准输入 [`AilgnsSplitSellQueue.standard-input.json`](AilgnsSplitSellQueue.standard-input.json)，编译产物 [`AilgnsSplitSellQueue.json`](AilgnsSplitSellQueue.json)
+- 构造参数（全部 `immutable` 不可篡改）：
+  - `AILGNS`：`0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB`
+  - `DAI`：`0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14`
+  - `ROUTER`：`0x3E412E02B6157fBE80b6C6697f3Ce1142E629019`
+  - `FEE_TO`（固定 1% 手续费收款地址）：`0xEdb9C6900A11d2dd37Da6B59f3604C35A39DB1e6`
+  - `keeper`（仅付 Gas 触发执行，无提款权限）：`0x728f7ECB50760D4655b71753B58DD478C09646C2`
+- 安全约束与测试：
+  - `FEE_BPS = 100`（1% 写死不可改）；每笔分批成交后 99% DAI 秒到卖家钱包、1% DAI 秒到 `FEE_TO`；卖家随时可调用 `cancelOrder` 一键撤回剩余 AiLGNS（暂停状态亦不拦截）；
+  - 本地单元测试：[`test/test_split_sell_queue.py`](test/test_split_sell_queue.py)（14 项全通过）；部署后已在 Anubis 主网完成实盘 2 笔分批成交 + 撤单全额退回验收。
