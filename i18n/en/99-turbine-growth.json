@@ -60,5 +60,14 @@
   "打开「☰ 更多 → 服务 → 会员中心」，在会员顶部栏目点「涡轮业绩」（或直达 ailgns.dev/#/tgrowth，也可在「团队新增业绩」页顶部一键切换到「🌀 新生态涡轮业绩」）。会员可一键查询自己团队今天、昨天、近 {0} 天在新生态 Helix 涡轮合约的真实链上激活明细：包含团队实付 DAI、净入池买盘 DAI、激活 AiLGNS、按直推线汇总排行，以及精确到时间、钱包地址、激活数量、实付/净买盘 DAI、所属直推线和层级的地址明细表（支持按地址或直推线搜索筛选）。高级 VIP 还支持「🌀 谁在激活涡轮」一键复制伞下全部激活地址/金额与导出 CSV 表格对账。": "Open ☰ More → Services → Member Center and tap Turbine Perf at the top (or visit ailgns.dev/#/tgrowth, or switch directly from Team Growth). Members can query verified on-chain Helix Turbine activations across today, yesterday, and the past {0} days: team paid DAI, net pool buy DAI, activated AiLGNS, direct-line rankings, and a searchable per-address table with timestamp, wallet, AiLGNS, paid/buy DAI, direct line, and depth. Pro VIP also unlocks Active Turbine Addresses one-click copy and CSV export.",
   "🌀 会员中心重磅新增「新生态涡轮业绩」地址明细（ailgns.dev/#/tgrowth，入口：会员顶部栏「涡轮业绩」或在「团队新增业绩 / 团队与等级」页一键直达）：① 实时统计团队今天、昨天、近 {0} 天在新生态 Helix 涡轮合约的链上真实激活业绩（实付 DAI、净入池买盘 DAI、{1}% 官方手续费、激活 AiLGNS 与本人涡轮业绩）；② 自动按直推线汇总排行，并逐笔展示精确到时间、钱包地址、激活 AiLGNS、实付/净买盘 DAI、所属直推线与层级的完整地址明细（支持按地址或直推线实时搜索筛选，每日索引增量加速、秒开不卡顿）；③ 高级 VIP 独享「🌀 谁在激活涡轮」去重地址雷达（按业绩从高到低一键复制全部地址或地址+金额）与 CSV 表格导出（手机端一键复制对账）。": "🌀 New in Member Center — New-Eco Turbine Performance Address Details (ailgns.dev/#/tgrowth, via the top Turbine Perf tab or one-click switch from Team Growth / Team & Level): ① Track verified on-chain Helix Turbine team activations across today, yesterday, and past {0} days (paid DAI, net pool buy DAI, {1}% official fee, activated AiLGNS, and personal performance); ② Ranked direct-line breakdown plus searchable per-address table (timestamp, wallet, AiLGNS, paid/net buy DAI, direct line & depth), accelerated by incremental daily indexing for instant loading; ③ Pro VIP unlocks the Active Turbine Addresses radar (deduplicated & ranked by volume with one-click copy) and CSV export (mobile one-tap copy).",
   "{0} 美元起（LGNS / AiLGNS / DAI 任选），初级永久、高级终生": "From ${0} (LGNS / AiLGNS / DAI), Basic permanent · Pro lifetime",
-  "{0} 笔 · {1} 个地址": "{0} txs · {1} addresses"
+  "{0} 笔 · {1} 个地址": "{0} txs · {1} addresses",
+  "共 {0} 笔 · {1} 个地址": "{0} txs · {1} addresses",
+  "展开明细 ▾": "Expand Details ▾",
+  "收起明细 ▴": "Collapse Details ▴",
+  "展开地址列表（{0}）▾": "Show Address List ({0}) ▾",
+  "收起地址列表 ▴": "Hide Address List ▴",
+  "展开全部 {0} 条直推线 ▾": "Show All {0} Direct Lines ▾",
+  "收起直推线 ▴": "Collapse Direct Lines ▴",
+  "显示更多（已显示 {0} / {1} 笔）▾": "Load More ({0} / {1} shown) ▾",
+  "已默认折叠（共 {0} 笔 · {1} 个地址），点击「展开明细」查看或按地址筛选。": "Collapsed by default ({0} txs · {1} addresses). Tap Expand Details to view or search by address."
 }

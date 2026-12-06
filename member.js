@@ -1969,7 +1969,7 @@
         return;
       }
 
-      // 💰 谁在激活涡轮（高级 VIP 雷达区）：去重按实付 DAI 从大到小排
+      // 🌀 谁在激活涡轮（高级 VIP 雷达区）：去重按实付 DAI 从大到小排，地址列表默认折叠按需展开
       var byAddr = {};
       teamRows.forEach(function (r) {
         var x = byAddr[r.addr] || (byAddr[r.addr] = { addr: r.addr, paid: 0, buy: 0, ail: 0, n: 0, line: r.line, depth: r.depth, t: r.t });
@@ -1979,42 +1979,97 @@
       var plabel = (PERIODS.filter(function (p) { return p[0] === period; })[0] || ["", "这段时间"])[1];
       html += '<section class="radar"><div class="card-head"><h3 class="g-h" style="margin:0">🌀 谁在激活涡轮 <span class="vip vip-pro" style="font-size:12px;vertical-align:2px">' + vipEmblem("pro", 14) + '高级 VIP</span></h3><span class="muted">' + plabel + "伞下涡轮激活 " + radar.length + " 个地址 · 按实付 DAI 从大到小排</span></div>" +
         (isPro()
-          ? '<div class="radar-acts"><button class="ghost" id="trd-all">复制全部地址（' + radar.length + '）</button><button class="ghost" id="trd-all2">复制地址 + 金额</button></div>' +
-            '<div class="radar-list">' + radar.slice(0, 300).map(function (x) {
-              return '<div class="rd-row"><div class="rd-main"><span class="mono rd-addr">' + x.addr + '</span><small class="muted">' + fmtT(x.t) + " · " + x.n + " 笔 · " + A.fmt(x.ail, 4) + " AiLGNS · 直推线 " + A.short(x.line) + " · 第 " + x.depth + ' 层</small></div><b class="num">+' + A.fmt(x.paid, 2) + ' DAI</b><button class="ghost rd-copy" data-a="' + x.addr + '">复制</button></div>';
-            }).join("") + (radar.length > 300 ? '<p class="note">仅显示前 300 个地址，点下方「导出表格」可拿全量明细。</p>' : "") + "</div>"
+          ? '<div class="radar-acts"><button class="ghost" id="trd-all">复制全部地址（' + radar.length + '）</button><button class="ghost" id="trd-all2">复制地址 + 金额</button><button class="ghost tg-btn-fold" id="trd-toggle">展开地址列表（' + radar.length + '）▾</button></div><div id="trd-box" hidden></div>'
           : '<div class="rd-lock"><span class="muted">高级 VIP 专属：' + plabel + '伞下激活涡轮的 ' + radar.length + ' 个地址按业绩从高到低列出，单个复制或一键复制全部，不用翻结构图。</span><button class="ghost" id="trd-unlock">解锁高级 VIP</button></div>') + "</section>";
 
-      html += '<h3 class="g-h">按直推线汇总</h3><div class="tbl-wrap"><table class="cards"><thead><tr><th class="l">直推线</th><th>实付 DAI</th><th>净买盘 DAI</th><th>激活 AiLGNS</th><th>笔数</th><th>地址数</th></tr></thead><tbody>' +
-        lineList.map(function (L) {
-          return '<tr><td data-l="直推线" class="l">' + A.addrLink(L.line, "team") + '</td><td data-l="实付 DAI"><b>' + A.fmt(L.paid, 2) + '</b></td><td data-l="净买盘 DAI">' + A.fmt(L.buy, 2) + '</td><td data-l="激活 AiLGNS">' + A.fmt(L.ail, 4) +
-            '</td><td data-l="笔数">' + L.n + '</td><td data-l="地址数">' + Object.keys(L.who).length + "</td></tr>";
-        }).join("") + "</tbody></table></div>";
+      html += '<h3 class="g-h">按直推线汇总</h3><div id="tg-lines-box"></div>';
 
-      html += '<div class="card-head" style="margin-top:18px;gap:8px;flex-wrap:wrap"><h3 class="g-h" style="margin:0">涡轮业绩地址明细</h3><div class="tg-tools"><input class="tg-flt" id="tg-q" placeholder="筛选地址或直推线…" value="' + A.esc(fltQ) + '" autocomplete="off" spellcheck="false"><button class="ghost" id="tg-csv" style="padding:6px 14px">导出表格</button></div></div>' +
-        '<div id="tg-tbl-box"></div>' +
+      var uniqAll = uniq(rows);
+      html += '<section class="tg-fold" id="tg-fold"><div class="tg-fold-hd" id="tg-fold-hd">' +
+        '<div class="tg-fold-title"><h3 class="g-h" style="margin:0">涡轮业绩地址明细</h3><span class="tg-cnt">共 ' + rows.length + " 笔 · " + uniqAll + ' 个地址</span></div>' +
+        '<div class="tg-fold-acts"><button class="ghost tg-btn-fold" id="tg-toggle">展开明细 ▾</button><button class="ghost" id="tg-csv" style="padding:6px 14px">导出表格</button></div></div>' +
+        '<div class="tg-fold-hint" id="tg-fold-hint">已默认折叠（共 ' + rows.length + " 笔 · " + uniqAll + ' 个地址），点击「展开明细」查看或按地址筛选。</div>' +
+        '<div id="tg-detail-body" hidden><div class="tg-tools" style="margin-top:10px"><input class="tg-flt" id="tg-q" placeholder="筛选地址或直推线…" value="' + A.esc(fltQ) + '" autocomplete="off" spellcheck="false"></div><div id="tg-tbl-box"></div></div></section>' +
         '<p class="note">统计新生态 Helix 涡轮合约（0xe884…9bad）链上每一次成功激活记录。实付 DAI = 进底池买币的净买盘 DAI + 2.5% 官方手续费，每笔均对应具体钱包地址。每日索引约每 2 分钟增量同步，并自动补齐最新区块，时间按区块估算误差在一分钟以内。</p>';
 
       shell(html);
       bindRefresh();
 
+      // 直推线汇总：默认显示前 8 条，超过 8 条折叠展开
+      var linesOpen = false;
+      function paintLines() {
+        var lb = document.getElementById("tg-lines-box");
+        if (!lb) return;
+        var show = linesOpen ? lineList : lineList.slice(0, 8);
+        lb.innerHTML = '<div class="tbl-wrap"><table class="cards"><thead><tr><th class="l">直推线</th><th>实付 DAI</th><th>净买盘 DAI</th><th>激活 AiLGNS</th><th>笔数</th><th>地址数</th></tr></thead><tbody>' +
+          show.map(function (L) {
+            return '<tr><td data-l="直推线" class="l">' + A.addrLink(L.line, "team") + '</td><td data-l="实付 DAI"><b>' + A.fmt(L.paid, 2) + '</b></td><td data-l="净买盘 DAI">' + A.fmt(L.buy, 2) + '</td><td data-l="激活 AiLGNS">' + A.fmt(L.ail, 4) +
+              '</td><td data-l="笔数">' + L.n + '</td><td data-l="地址数">' + Object.keys(L.who).length + "</td></tr>";
+          }).join("") + "</tbody></table></div>" +
+          (lineList.length > 8 ? '<div class="tg-more-bar"><button class="ghost" id="tg-lines-more">' + (linesOpen ? "收起直推线 ▴" : "展开全部 " + lineList.length + " 条直推线 ▾") + "</button></div>" : "");
+        var lm = document.getElementById("tg-lines-more");
+        if (lm) lm.onclick = function () { linesOpen = !linesOpen; paintLines(); };
+      }
+      paintLines();
+
+      // 高级 VIP 雷达列表：默认折叠，点击展开时懒渲染
+      var radarOpen = false, radarPainted = false;
+      var trdBtn = document.getElementById("trd-toggle"), trdBox = document.getElementById("trd-box");
+      if (trdBtn && trdBox) trdBtn.onclick = function () {
+        radarOpen = !radarOpen;
+        if (radarOpen && !radarPainted) {
+          radarPainted = true;
+          trdBox.innerHTML = '<div class="radar-list">' + radar.slice(0, 300).map(function (x) {
+            return '<div class="rd-row"><div class="rd-main"><span class="mono rd-addr">' + x.addr + '</span><small class="muted">' + fmtT(x.t) + " · " + x.n + " 笔 · " + A.fmt(x.ail, 4) + " AiLGNS · 直推线 " + A.short(x.line) + " · 第 " + x.depth + ' 层</small></div><b class="num">+' + A.fmt(x.paid, 2) + ' DAI</b><button class="ghost rd-copy" data-a="' + x.addr + '">复制</button></div>';
+          }).join("") + (radar.length > 300 ? '<p class="note">仅显示前 300 个地址，点下方「导出表格」可拿全量明细。</p>' : "") + "</div>";
+          trdBox.querySelectorAll(".rd-copy").forEach(function (b) { b.onclick = function () { copyText(b.getAttribute("data-a"), b); }; });
+        }
+        trdBox.hidden = !radarOpen;
+        trdBtn.textContent = radarOpen ? "收起地址列表 ▴" : "展开地址列表（" + radar.length + "）▾";
+      };
+
+      // 涡轮业绩地址明细：默认折叠，展开后默认每次展示 20 笔、按需继续展开
+      var detailOpen = false, detailLim = 20;
+      var togBtn = document.getElementById("tg-toggle"), bodyEl = document.getElementById("tg-detail-body"), hintEl = document.getElementById("tg-fold-hint");
+      function setDetailOpen(open) {
+        detailOpen = open;
+        if (bodyEl) bodyEl.hidden = !open;
+        if (hintEl) hintEl.hidden = open;
+        if (togBtn) togBtn.textContent = open ? "收起明细 ▴" : "展开明细 ▾";
+        if (open) paintTable();
+      }
       function paintTable() {
         var q = fltQ.trim().toLowerCase();
         var list = q ? rows.filter(function (r) { return r.addr.indexOf(q) >= 0 || r.line.indexOf(q) >= 0; }) : rows;
         var box = document.getElementById("tg-tbl-box");
         if (!box) return;
         if (!list.length) { box.innerHTML = '<div class="empty">没有匹配的地址明细。</div>'; return; }
+        var maxCap = Math.min(list.length, 500), lim = Math.min(detailLim, maxCap);
+        var moreHtml = "";
+        if (lim < maxCap || lim > 10) {
+          moreHtml = '<div class="tg-more-bar">' +
+            (lim < maxCap ? '<button class="ghost" id="tg-more">显示更多（已显示 ' + lim + " / " + maxCap + ' 笔）▾</button>' : "") +
+            '<button class="ghost" id="tg-collapse-btm">收起明细 ▴</button></div>';
+        }
         box.innerHTML = '<div class="tbl-wrap"><table class="cards"><thead><tr><th class="l">时间</th><th class="l">地址</th><th>激活 AiLGNS</th><th>实付 DAI（含费）</th><th>净买盘 DAI</th><th class="l">所属直推线</th><th>第几层</th></tr></thead><tbody>' +
-          list.slice(0, 500).map(function (r) {
+          list.slice(0, lim).map(function (r) {
             return '<tr><td data-l="时间" class="l">' + fmtT(r.t) + '</td><td data-l="地址" class="l">' + A.addrLink(r.addr, "team") + '</td><td data-l="激活 AiLGNS">' + A.fmt(r.ail, 4) +
               '</td><td data-l="实付 DAI"><b>' + A.fmt(r.paid, 2) + '</b></td><td data-l="净买盘 DAI">' + A.fmt(r.buy, 2) +
               '</td><td data-l="所属直推线" class="l">' + (r.line === "self" ? "本人" : A.addrLink(r.line, "team")) + '</td><td data-l="第几层">' + (r.line === "self" ? "—" : r.depth) + "</td></tr>";
-          }).join("") + "</tbody></table></div>" +
-          (list.length > 500 ? '<p class="note">只显示最近 500 笔，导出表格可拿到全部 ' + list.length + " 笔。</p>" : "");
+          }).join("") + "</tbody></table></div>" + moreHtml +
+          (list.length > 500 && lim >= 500 ? '<p class="note">只显示最近 500 笔，导出表格可拿到全部 ' + list.length + " 笔。</p>" : "");
+        var mb = document.getElementById("tg-more"), cb = document.getElementById("tg-collapse-btm");
+        if (mb) mb.onclick = function () { detailLim = Math.min(500, detailLim + 50); paintTable(); };
+        if (cb) cb.onclick = function () {
+          setDetailOpen(false);
+          var fd = document.getElementById("tg-fold");
+          if (fd) fd.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
       }
-      paintTable();
+      if (togBtn) togBtn.onclick = function () { setDetailOpen(!detailOpen); };
+      if (hintEl) hintEl.onclick = function () { setDetailOpen(true); };
       var qEl = document.getElementById("tg-q");
-      if (qEl) qEl.oninput = function () { fltQ = qEl.value; paintTable(); };
+      if (qEl) qEl.oninput = function () { fltQ = qEl.value; detailLim = 20; paintTable(); };
 
       document.getElementById("tg-csv").onclick = proOnly(function () {
         var csv = "时间,地址,激活AiLGNS,实付DAI,净买盘DAI,手续费DAI,所属直推线,第几层\n" + lastRows.map(function (r) {
@@ -2023,7 +2078,7 @@
         if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || !("download" in document.createElement("a"))) {
           var tsv = lastRows.map(function (r) { return r.addr + "  " + r.paid.toFixed(2) + " DAI  (" + r.ail.toFixed(4) + " AiLGNS)"; }).join("\n");
           var box = document.getElementById("tg-csv-box");
-          if (!box) { box = document.createElement("div"); box.id = "tg-csv-box"; document.getElementById("tg-csv").closest(".card-head").insertAdjacentElement("afterend", box); }
+          if (!box) { box = document.createElement("div"); box.id = "tg-csv-box"; document.getElementById("tg-fold-hd").insertAdjacentElement("afterend", box); }
           box.innerHTML = '<div class="csv-box"><div class="card-head"><b>涡轮地址 + 实付 DAI（' + lastRows.length + ' 行）</b><button class="ghost" id="tg-csv-copy" style="padding:6px 14px">复制全部</button></div><textarea readonly rows="6"></textarea><p class="muted">手机浏览器不能直接下载文件：点「复制全部」，直接粘到微信或备忘录。</p></div>';
           box.querySelector("textarea").value = tsv;
           document.getElementById("tg-csv-copy").onclick = function () { copyText(tsv, this); };
@@ -2037,7 +2092,6 @@
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
       });
       proMark(document.getElementById("tg-csv"));
-      el.querySelectorAll(".rd-copy").forEach(function (b) { b.onclick = function () { copyText(b.getAttribute("data-a"), b); }; });
       var ra = document.getElementById("trd-all"), ra2 = document.getElementById("trd-all2"), ru = document.getElementById("trd-unlock");
       if (ra) ra.onclick = function () { copyText(radar.map(function (x) { return x.addr; }).join("\n"), ra); };
       if (ra2) ra2.onclick = function () { copyText(radar.map(function (x) { return x.addr + "\t" + x.paid.toFixed(2) + " DAI\t" + x.ail.toFixed(4) + " AiLGNS\t" + x.n + " 笔"; }).join("\n"), ra2); };
