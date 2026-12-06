@@ -9,12 +9,12 @@
     "https://ailgns.dev/"
   ],
   "counts_by_lang": {
-    "zh": 186,
-    "en": 166,
-    "ko": 88,
-    "hi": 87
+    "zh": 187,
+    "en": 167,
+    "ko": 89,
+    "hi": 88
   },
-  "total_answers": 527,
+  "total_answers": 531,
   "answers": [
     {
       "lang": "zh",
@@ -998,6 +998,14 @@
       "question": "在 Anubis 链上哪里可以用 DAI 买卖 LGNS？",
       "direct_answer": "AiLGNS OTC 的 Anubis LGNS 市场在 ailgns.dev/#/otc/lgns 。这里的挂单用 DAI 报价和结算。买 LGNS 时选卖单，卖 LGNS 时选买单。没有合适的对手单，可以自己挂单等待。AiLGNS 有独立市场。",
       "source_url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "为什么还没到最低卖价，LGNS 买单也可能被拒？",
+      "direct_answer": "Anubis 的 LGNS 挂单页还会看卖家在 DEX 卖出 1 LGNS 后预计能拿到多少 DAI。有这项估算时，买价如果低于盘口上其他人的最低卖价，就必须高于预计净到手单价的 95%。例如，假设预计净到手为 1 DAI/LGNS，最低卖价为 1.10 DAI/LGNS，出价恰好 0.95 DAI/LGNS 也会被拦。出价达到挂单表单当前采用的最低对手卖价时，这项净价检查通过，买价仍不能超过该卖价的 105%。105% 上限向下取到可报的价格档位，页面通过价格检查也不保证成交。",
+      "source_url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -2011,6 +2019,14 @@
     {
       "lang": "en",
       "slug": "how-to-buy-sell-ailgns",
+      "question": "Why can my LGNS buy order be rejected even below the lowest ask?",
+      "direct_answer": "The Anubis LGNS order form also checks how much DAI a seller would receive for 1 LGNS on the DEX. When that estimate is available, a bid below the lowest ask from another maker must exceed 95% of the estimated net proceeds per LGNS. For example, if the estimate is 1 DAI/LGNS and the lowest ask is 1.10 DAI/LGNS, a bid of exactly 0.95 DAI/LGNS is rejected. If the bid reaches the lowest opposing ask the form is using, it passes the net-proceeds check. The bid must still be at or below 105% of that ask. The form rounds that cap down to a valid price increment. Passing these checks does not guarantee a fill.",
+      "source_url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-buy-sell-ailgns",
       "question": "Why did my LGNS order ID or price change before I signed?",
       "direct_answer": "When you select a single order and it becomes unavailable, the page checks the same market for a replacement. It can proceed up to three times with an order that covers your amount at the same price, a better price, or a price at most 0.5% worse than the first quote. For example, if you chose to buy at 100 DAI per LGNS, 100.5 DAI is the automatic replacement limit. If the available price is worse than this limit or the order is too small, review the revised quote and confirm again. If there is no candidate, the list refreshes.",
       "source_url": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/#faq",
@@ -2134,6 +2150,14 @@
       "question": "Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?",
       "direct_answer": "AiLGNS OTC에서 Anubis LGNS 주문장을 여세요. LGNS를 사려면 매도 주문을, 팔려면 매수 주문을 선택합니다. 가격과 결제 금액은 DAI로 표시됩니다. AiLGNS와 Polygon의 LGNS에는 각각 별도의 주문장이 있습니다.",
       "source_url": "https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "LGNS 매수 주문이 최저 매도가보다 낮은데도 왜 거절되나요?",
+      "direct_answer": "Anubis의 LGNS 주문 화면은 DEX에서 1 LGNS를 팔 때 수수료 등을 뺀 뒤 받을 DAI도 확인합니다. 이 추정값이 있을 때 다른 사람의 최저 매도가보다 낮은 매수가는 1 LGNS당 예상 실수령액의 95%를 넘어야 합니다. 예를 들어 예상 실수령액이 1 DAI/LGNS이고 최저 매도가가 1.10 DAI/LGNS라면, 정확히 0.95 DAI/LGNS를 제시해도 거절됩니다. 매수가가 주문 화면이 현재 기준으로 삼는 상대방의 최저 매도가 이상이면 실수령액 기준은 적용하지 않지만, 그 매도가의 105%를 넘을 수는 없습니다. 화면은 이 상한을 호가 단위에 맞춰 내림합니다. 가격 검사를 통과해도 체결이 보장되지는 않습니다.",
+      "source_url": "https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -2838,6 +2862,14 @@
       "question": "Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?",
       "direct_answer": "AiLGNS OTC में Anubis का LGNS ऑर्डर बुक खोलें। LGNS खरीदने के लिए किसी विक्रेता का ऑर्डर चुनें। बेचने के लिए किसी खरीदार का ऑर्डर चुनें। भाव और भुगतान DAI में होते हैं। AiLGNS और Polygon पर मौजूद LGNS के लिए अलग ऑर्डर बुक हैं।",
       "source_url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "how-to-buy-sell-ailgns",
+      "question": "सबसे कम बिक्री भाव से नीचे भी मेरा LGNS खरीद ऑर्डर क्यों अस्वीकार हो सकता है?",
+      "direct_answer": "Anubis पर LGNS का ऑर्डर पेज यह भी देखता है कि DEX पर 1 LGNS बेचने के बाद विक्रेता को कितने DAI मिलने का अनुमान है। यह अनुमान उपलब्ध हो तो किसी दूसरे विक्रेता के सबसे कम बिक्री भाव से नीचे की बोली प्रति LGNS मिलने वाली अनुमानित शुद्ध रकम के 95% से अधिक होनी चाहिए। मिसाल के लिए, अनुमान 1 DAI/LGNS और सबसे कम बिक्री भाव 1.10 DAI/LGNS हो तो ठीक 0.95 DAI/LGNS की बोली भी अस्वीकार होगी। ऑर्डर पेज जिस सबसे कम बिक्री भाव को आधार मानता है, उसके बराबर या उससे ऊपर की बोली पर शुद्ध रकम वाली शर्त हट जाती है, लेकिन बोली उस भाव के 105% से अधिक नहीं हो सकती। अगर यह ऊपरी सीमा दो मान्य भावों के बीच है, तो पेज नीचे वाला भाव लेता है। जाँच पार करने पर भी सौदा होना तय नहीं है।",
+      "source_url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -3628,7 +3660,7 @@
       "lang": "zh",
       "slug": "faq",
       "question": "为什么我的挂单发不出去，提示价格比对方低（高）了 5% 以上？",
-      "direct_answer": "盘口有对手单时，页面会拦截比最高买价低超过 5% 的新卖单，或比最低卖价高超过 5% 的新买单。这是页面的报价检查。请重新核对盘口、单价、数量和费用，盘口价格可能变化。",
+      "direct_answer": "有对手单时，新卖价不得低于最高对手买价的 95%，新买价不得高于最低对手卖价的 105%。在 Anubis 的 LGNS、AiLGNS 市场，页面还会参考 DEX 卖出该币的预计净到手单价。如果有净价估算，但没有对手卖单，或买价还没达到表单采用的最低对手卖价，出价就必须高于估算值的 95%，等于也会被拦。达到最低对手卖价时仍要检查 105% 上限。",
       "source_url": "https://ailgns.dev/reference/zh/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -4012,7 +4044,7 @@
       "lang": "en",
       "slug": "faq",
       "question": "Why can't I post my order? It says my price is more than 5% below (above) the other side",
-      "direct_answer": "When opposing orders exist, the interface blocks a new ask more than 5% below the best bid or a new bid more than 5% above the best ask. This is an interface price check. Review the current orders, unit price, quantity and fees. Quotes can change.",
+      "direct_answer": "With opposing orders, the page rejects a new ask below 95% of the best opposing bid or a new bid above 105% of the lowest opposing ask. For LGNS and AiLGNS on Anubis, the page also checks the estimated net DEX proceeds per token when available. If there is no opposing ask, or the bid is below the lowest ask the form uses, the bid must exceed 95% of that estimate. An exact match fails. At or above that ask, the 105% cap still applies.",
       "source_url": "https://ailgns.dev/reference/en/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },

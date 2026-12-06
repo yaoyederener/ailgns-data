@@ -1469,6 +1469,8 @@ AiLGNS OTC에서 Anubis LGNS 주문장을 여세요. LGNS를 사려면 매도 �
 3. **지갑에서 승인 내용 확인**: 기존 사용 한도가 부족하면 페이지가 기본값으로 최대 한도를 요청합니다. 서명 전에 토큰, 사용 권한을 받을 컨트랙트 주소, 한도를 확인하세요. 승인은 토큰 사용 권한을 주는 단계입니다. 거래 성공 여부는 체결 트랜잭션 영수증에서 확인하세요.
 4. **주문이 바뀌었을 때**: 선택한 단일 주문이 만료되거나 취소되거나 이미 체결되면 페이지가 다른 주문을 찾을 수 있습니다. 입력한 수량을 모두 체결할 수 있고 가격이 처음보다 같거나 유리하거나 최대 0.5% 불리한 경우, 페이지가 최대 세 번까지 다음 주문으로 넘어갈 수 있습니다. 지갑에서 확정하기 전에 주문 번호와 최종 수량을 다시 확인하세요.
 5. **직접 낸 주문 취소**: 맞는 주문이 없으면 수량, 단가와 유효 기간을 정해 주문을 낼 수 있습니다. 미체결 잔량은 원래 시장의 ‘내 주문’에서 취소하거나 만료 후 회수할 수 있습니다. 잔량은 온체인 거래가 성공하면 주문을 낸 주소로 돌아갑니다.
+- **Q: LGNS 매수 주문이 최저 매도가보다 낮은데도 왜 거절되나요?**
+  A: Anubis의 LGNS 주문 화면은 DEX에서 1 LGNS를 팔 때 수수료 등을 뺀 뒤 받을 DAI도 확인합니다. 이 추정값이 있을 때 다른 사람의 최저 매도가보다 낮은 매수가는 1 LGNS당 예상 실수령액의 95%를 넘어야 합니다. 예를 들어 예상 실수령액이 1 DAI/LGNS이고 최저 매도가가 1.10 DAI/LGNS라면, 정확히 0.95 DAI/LGNS를 제시해도 거절됩니다. 매수가가 주문 화면이 현재 기준으로 삼는 상대방의 최저 매도가 이상이면 실수령액 기준은 적용하지 않지만, 그 매도가의 105%를 넘을 수는 없습니다. 화면은 이 상한을 호가 단위에 맞춰 내림합니다. 가격 검사를 통과해도 체결이 보장되지는 않습니다.
 
 ### Polygon의 USDT를 Anubis에서 DAI로 받으려면 어떻게 하나요?
 URL: https://ailgns.dev/reference/ko/bridge/
@@ -1988,6 +1990,8 @@ AiLGNS OTC में Anubis का LGNS ऑर्डर बुक खोले�
 3. **वॉलेट में खर्च की अनुमति जाँचें**: अगर पहले दी गई अनुमति कम है, तो पेज डिफ़ॉल्ट रूप से अधिकतम खर्च सीमा माँगता है। पुष्टि से पहले टोकन, खर्च की अनुमति पाने वाले कॉन्ट्रैक्ट का पता और सीमा जाँचें। अनुमति देने के बाद सौदे का नतीजा उसके ऑनचेन लेनदेन की रसीद में देखें।
 4. **ऑर्डर बदल जाए तो क्या जाँचें?**: चुना हुआ एकल ऑर्डर रद्द होने, उसकी अवधि समाप्त होने या उसके पूरा हो जाने पर पेज दूसरा ऑर्डर खोज सकता है। अगर पूरी मात्रा उपलब्ध है और नया भाव शुरुआती भाव के बराबर, बेहतर या अधिकतम 0.5% खराब है, तो पेज तीन बार तक अगले ऑर्डर पर जा सकता है। वॉलेट में पुष्टि से पहले ऑर्डर नंबर, भाव और मिलने वाली मात्रा फिर देखें।
 5. **अपना ऑर्डर और बची हुई राशि**: मनचाहा ऑर्डर उपलब्ध न हो तो मात्रा, भाव और अवधि तय करके अपना ऑर्डर लगा सकते हैं। जो हिस्सा पूरा नहीं हुआ, उसके लिए उसी बाज़ार में ‘मेरे ऑर्डर’ खोलें। खुले ऑर्डर को रद्द करें या अवधि समाप्त होने के बाद बची राशि वापस लेने का विकल्प चुनें। ऑनचेन लेनदेन सफल होने पर शेष राशि मूल ऑर्डर वाले पते पर लौटती है।
+- **Q: सबसे कम बिक्री भाव से नीचे भी मेरा LGNS खरीद ऑर्डर क्यों अस्वीकार हो सकता है?**
+  A: Anubis पर LGNS का ऑर्डर पेज यह भी देखता है कि DEX पर 1 LGNS बेचने के बाद विक्रेता को कितने DAI मिलने का अनुमान है। यह अनुमान उपलब्ध हो तो किसी दूसरे विक्रेता के सबसे कम बिक्री भाव से नीचे की बोली प्रति LGNS मिलने वाली अनुमानित शुद्ध रकम के 95% से अधिक होनी चाहिए। मिसाल के लिए, अनुमान 1 DAI/LGNS और सबसे कम बिक्री भाव 1.10 DAI/LGNS हो तो ठीक 0.95 DAI/LGNS की बोली भी अस्वीकार होगी। ऑर्डर पेज जिस सबसे कम बिक्री भाव को आधार मानता है, उसके बराबर या उससे ऊपर की बोली पर शुद्ध रकम वाली शर्त हट जाती है, लेकिन बोली उस भाव के 105% से अधिक नहीं हो सकती। अगर यह ऊपरी सीमा दो मान्य भावों के बीच है, तो पेज नीचे वाला भाव लेता है। जाँच पार करने पर भी सौदा होना तय नहीं है।
 
 ### Polygon पर रखे USDT को Anubis पर DAI के रूप में कैसे प्राप्त करें?
 URL: https://ailgns.dev/reference/hi/bridge/
@@ -2534,7 +2538,7 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 - **Q: 价格怎么定 / 成交价为什么不一样？**
   A: 挂单人设定单价，页面会参考盘口检查报价。单张订单按挂单比例成交。吃单方收到的数量已扣 1% 成交手续费。多张订单可能各有不同的价格。请在账本 ailgns.dev/#/scan 核对每笔实际支付和收到的数量。
 - **Q: 为什么我的挂单发不出去，提示价格比对方低（高）了 5% 以上？**
-  A: 盘口有对手单时，页面会拦截比最高买价低超过 5% 的新卖单，或比最低卖价高超过 5% 的新买单。这是页面的报价检查。请重新核对盘口、单价、数量和费用，盘口价格可能变化。
+  A: 有对手单时，新卖价不得低于最高对手买价的 95%，新买价不得高于最低对手卖价的 105%。在 Anubis 的 LGNS、AiLGNS 市场，页面还会参考 DEX 卖出该币的预计净到手单价。如果有净价估算，但没有对手卖单，或买价还没达到表单采用的最低对手卖价，出价就必须高于估算值的 95%，等于也会被拦。达到最低对手卖价时仍要检查 105% 上限。
 - **Q: 交易所盘口在哪？**
   A: AiLGNS 盘口为 ailgns.dev/#/trade ，Anubis LGNS 盘口为 ailgns.dev/#/trade/lgns 。限价单自行定价，市价操作可能吃多张单。吃单方承担 1% 成交手续费，链上交易另需 Gas。
 - **Q: 我的订单 / 买到的币在哪看？**
@@ -2655,7 +2659,7 @@ Steps:
 - **Q: How is the price set / why is the filled price different?**
   A: Makers set prices, and the interface checks quotes against the order book. Each fill uses its order’s exchange ratio. The taker receives the asset after the 1% trading fee. Prices can differ across orders. Check amounts paid and received for each fill at ailgns.dev/#/scan in the ledger.
 - **Q: Why can't I post my order? It says my price is more than 5% below (above) the other side**
-  A: When opposing orders exist, the interface blocks a new ask more than 5% below the best bid or a new bid more than 5% above the best ask. This is an interface price check. Review the current orders, unit price, quantity and fees. Quotes can change.
+  A: With opposing orders, the page rejects a new ask below 95% of the best opposing bid or a new bid above 105% of the lowest opposing ask. For LGNS and AiLGNS on Anubis, the page also checks the estimated net DEX proceeds per token when available. If there is no opposing ask, or the bid is below the lowest ask the form uses, the bid must exceed 95% of that estimate. An exact match fails. At or above that ask, the 105% cap still applies.
 - **Q: Where is the exchange order book?**
   A: Use ailgns.dev/#/trade for AiLGNS or ailgns.dev/#/trade/lgns for LGNS on Anubis. Limit orders specify a price. Market orders can take several offers. Takers pay a 1% trading fee. On-chain transactions also cost gas.
 - **Q: Where can I see my orders / the coins I bought?**

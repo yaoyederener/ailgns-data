@@ -1,4 +1,45 @@
-"""Korean and Hindi guides for the existing Anubis LGNS order book."""
+"""Anubis LGNS order-book copy shared by the localized trade guides."""
+
+OTC_SOURCE = "https://github.com/yaoyederener/ailgns-data/blob/77d25d5f5127cc395fd5ebcbee4e2ddc83fbab51/otc.js"
+BID_LIMITS = OTC_SOURCE + "#L79-L106"
+BID_FORM = OTC_SOURCE + "#L2155-L2161"
+BID_SOURCES = {
+    "zh": [("买价参考线与盘口上限的计算（报价规则核对于 2026-12-06）", BID_LIMITS),
+           ("挂单页如何比较买价与这两项限价", BID_FORM)],
+    "en": [("How the bid threshold and order-book cap are calculated (price rules checked 2026-12-06)", BID_LIMITS),
+           ("How the order form compares your bid with both limits", BID_FORM)],
+    "ko": [("매수가 기준선과 호가 상한 계산 방식 (가격 규칙 확인일 2026-12-06)", BID_LIMITS),
+           ("주문 화면에서 매수가와 두 기준을 비교하는 코드", BID_FORM)],
+    "hi": [("बोली की न्यूनतम सीमा और बिक्री भाव से ऊपरी सीमा की गणना (भाव के नियमों की जाँच 2026-12-06)", BID_LIMITS),
+           ("ऑर्डर पेज पर दोनों सीमाओं से बोली की तुलना", BID_FORM)],
+}
+
+BID_QA = {
+    "zh": ("为什么还没到最低卖价，LGNS 买单也可能被拒？",
+           "Anubis 的 LGNS 挂单页还会看卖家在 DEX 卖出 1 LGNS 后预计能拿到多少 DAI。有这项估算时，"
+           "买价如果低于盘口上其他人的最低卖价，就必须高于预计净到手单价的 95%。例如，假设预计净到手为 1 DAI/LGNS，"
+           "最低卖价为 1.10 DAI/LGNS，出价恰好 0.95 DAI/LGNS 也会被拦。"
+           "出价达到挂单表单当前采用的最低对手卖价时，这项净价检查通过，买价仍不能超过该卖价的 105%。"
+           "105% 上限向下取到可报的价格档位，页面通过价格检查也不保证成交。"),
+    "en": ("Why can my LGNS buy order be rejected even below the lowest ask?",
+           "The Anubis LGNS order form also checks how much DAI a seller would receive for 1 LGNS on the DEX. "
+           "When that estimate is available, a bid below the lowest ask from another maker must exceed 95% of the estimated net proceeds per LGNS. "
+           "For example, if the estimate is 1 DAI/LGNS and the lowest ask is 1.10 DAI/LGNS, a bid of exactly 0.95 DAI/LGNS is rejected. "
+           "If the bid reaches the lowest opposing ask the form is using, it passes the net-proceeds check. The bid must still be at or below 105% of that ask. "
+           "The form rounds that cap down to a valid price increment. Passing these checks does not guarantee a fill."),
+    "ko": ("LGNS 매수 주문이 최저 매도가보다 낮은데도 왜 거절되나요?",
+           "Anubis의 LGNS 주문 화면은 DEX에서 1 LGNS를 팔 때 수수료 등을 뺀 뒤 받을 DAI도 확인합니다. "
+           "이 추정값이 있을 때 다른 사람의 최저 매도가보다 낮은 매수가는 1 LGNS당 예상 실수령액의 95%를 넘어야 합니다. "
+           "예를 들어 예상 실수령액이 1 DAI/LGNS이고 최저 매도가가 1.10 DAI/LGNS라면, 정확히 0.95 DAI/LGNS를 제시해도 거절됩니다. "
+           "매수가가 주문 화면이 현재 기준으로 삼는 상대방의 최저 매도가 이상이면 실수령액 기준은 적용하지 않지만, 그 매도가의 105%를 넘을 수는 없습니다. "
+           "화면은 이 상한을 호가 단위에 맞춰 내림합니다. 가격 검사를 통과해도 체결이 보장되지는 않습니다."),
+    "hi": ("सबसे कम बिक्री भाव से नीचे भी मेरा LGNS खरीद ऑर्डर क्यों अस्वीकार हो सकता है?",
+           "Anubis पर LGNS का ऑर्डर पेज यह भी देखता है कि DEX पर 1 LGNS बेचने के बाद विक्रेता को कितने DAI मिलने का अनुमान है। "
+           "यह अनुमान उपलब्ध हो तो किसी दूसरे विक्रेता के सबसे कम बिक्री भाव से नीचे की बोली प्रति LGNS मिलने वाली अनुमानित शुद्ध रकम के 95% से अधिक होनी चाहिए। "
+           "मिसाल के लिए, अनुमान 1 DAI/LGNS और सबसे कम बिक्री भाव 1.10 DAI/LGNS हो तो ठीक 0.95 DAI/LGNS की बोली भी अस्वीकार होगी। "
+           "ऑर्डर पेज जिस सबसे कम बिक्री भाव को आधार मानता है, उसके बराबर या उससे ऊपर की बोली पर शुद्ध रकम वाली शर्त हट जाती है, लेकिन बोली उस भाव के 105% से अधिक नहीं हो सकती। "
+           "अगर यह ऊपरी सीमा दो मान्य भावों के बीच है, तो पेज नीचे वाला भाव लेता है। जाँच पार करने पर भी सौदा होना तय नहीं है।"),
+}
 
 TRADE = {
     "ko": {
@@ -11,7 +52,9 @@ TRADE = {
             ("주문이 바뀌었을 때", "선택한 단일 주문이 만료되거나 취소되거나 이미 체결되면 페이지가 다른 주문을 찾을 수 있습니다. 입력한 수량을 모두 체결할 수 있고 가격이 처음보다 같거나 유리하거나 최대 0.5% 불리한 경우, 페이지가 최대 세 번까지 다음 주문으로 넘어갈 수 있습니다. 지갑에서 확정하기 전에 주문 번호와 최종 수량을 다시 확인하세요."),
             ("직접 낸 주문 취소", "맞는 주문이 없으면 수량, 단가와 유효 기간을 정해 주문을 낼 수 있습니다. 미체결 잔량은 원래 시장의 ‘내 주문’에서 취소하거나 만료 후 회수할 수 있습니다. 잔량은 온체인 거래가 성공하면 주문을 낸 주소로 돌아갑니다."),
         ],
+        "faq": [BID_QA["ko"]],
         "sources": [
+            *BID_SOURCES["ko"],
             ("Anubis LGNS 주문장", "/#/otc/lgns"),
             ("LGNS 체결 내역 확인", "/#/scan"),
             ("에스크로 컨트랙트 소스 코드", "https://github.com/yaoyederener/ailgns-data/blob/b445dbd3165b4ef084f69a256b3d866279f18d00/contracts/AilgnsOtcEscrow.sol"),
@@ -28,7 +71,9 @@ TRADE = {
             ("ऑर्डर बदल जाए तो क्या जाँचें?", "चुना हुआ एकल ऑर्डर रद्द होने, उसकी अवधि समाप्त होने या उसके पूरा हो जाने पर पेज दूसरा ऑर्डर खोज सकता है। अगर पूरी मात्रा उपलब्ध है और नया भाव शुरुआती भाव के बराबर, बेहतर या अधिकतम 0.5% खराब है, तो पेज तीन बार तक अगले ऑर्डर पर जा सकता है। वॉलेट में पुष्टि से पहले ऑर्डर नंबर, भाव और मिलने वाली मात्रा फिर देखें।"),
             ("अपना ऑर्डर और बची हुई राशि", "मनचाहा ऑर्डर उपलब्ध न हो तो मात्रा, भाव और अवधि तय करके अपना ऑर्डर लगा सकते हैं। जो हिस्सा पूरा नहीं हुआ, उसके लिए उसी बाज़ार में ‘मेरे ऑर्डर’ खोलें। खुले ऑर्डर को रद्द करें या अवधि समाप्त होने के बाद बची राशि वापस लेने का विकल्प चुनें। ऑनचेन लेनदेन सफल होने पर शेष राशि मूल ऑर्डर वाले पते पर लौटती है।"),
         ],
+        "faq": [BID_QA["hi"]],
         "sources": [
+            *BID_SOURCES["hi"],
             ("Anubis पर LGNS ऑर्डर बुक", "/#/otc/lgns"),
             ("लेनदेन की रसीद जाँचें", "/#/scan"),
             ("एस्क्रो कॉन्ट्रैक्ट का सोर्स कोड", "https://github.com/yaoyederener/ailgns-data/blob/b445dbd3165b4ef084f69a256b3d866279f18d00/contracts/AilgnsOtcEscrow.sol"),

@@ -17,6 +17,7 @@ from build_guides import (
     render_aeo_answer_box, render_entity_microdata, render_geo_meta, render_reg_box, render_reg_footer,
 )
 from build_faq import RISK, faq_path, read_domains, read_faq
+from trade_locales import BID_QA, BID_SOURCES
 
 REVIEWED = '2026-12-02'  # 下面的文字最后一次对着标准答案和合约通读的日期
 SLUGS = {
@@ -109,6 +110,7 @@ def copy(lang, topic, c):
     urls = ['https://' + c['main'] + '/'] + ['https://' + h + '/' for h in c['backups']]
     backups = ('、' if zh else ', ').join(c['backups'])
     if topic == 'trade':
+        bid_check = [('qa', [BID_QA[lang]])] + [('link', source) for source in BID_SOURCES[lang]]
         if zh:
             return {
                 'label': '买卖教程',
@@ -139,7 +141,7 @@ def copy(lang, topic, c):
                         '挂单方不付成交手续费。挂单、撤单和过期取回没有额外的 OTC 手续费，发起链上交易仍需支付网络费。',
                         '价格由挂单人决定。网页显示参考价格，也会限制部分报价，例如卖价比最高买价低超过 5% 或买价比最低卖价高超过 5%。Anubis 上的 LGNS 在 DEX 卖出时税率会变动，页面估算值可能采用备用数据。',
                     ])]),
-                    ('faq', '挂单、撤单与查账', [('qa', [
+                    ('faq', '挂单、撤单与查账', bid_check + [('qa', [
                         ('为什么钱包确认前，LGNS 的订单号或报价变了？', '点一张单成交时，如果原单已失效，页面会重新读取同一市场的挂单。若另一张单接得下你输入的数量，且价格更好、相同或比最初报价差不超过 0.5%，页面可直接继续，最多顺延三次。比如买入时原价是每枚 100 DAI，100.5 DAI 就到了自动换单的上限。若候选单价格差幅超限或数量不够，弹窗会显示新报价，等你确认。若找不到候选单，列表会刷新。'),
                         ('在哪里查看 LGNS 盘口？', 'Anubis LGNS 盘口在 ailgns.dev/#/trade/lgns 。AiLGNS 盘口在 ailgns.dev/#/trade 。'),
                         ('为什么挂单过期了还没退款？', '到期后停止成交，退款需要链上交易触发。用挂单钱包打开对应市场的「我的挂单」。仍开放的单可以撤单，已过期的单可点「取回」。交易成功后只退回未成交部分。'),
@@ -176,7 +178,7 @@ def copy(lang, topic, c):
                     'The maker pays no trading fee. Posting, cancelling and reclaiming an expired order carry no additional OTC fee. Whoever submits a transaction still pays gas.',
                     'Makers set prices. The site shows reference prices and can reject some orders, including asks more than 5% below the best bid or bids more than 5% above the best ask. The DEX sell tax on Anubis LGNS varies, and estimates on the site may use fallback data.',
                 ])]),
-                ('faq', 'Orders, refunds and receipts', [('qa', [
+                ('faq', 'Orders, refunds and receipts', bid_check + [('qa', [
                     ('Why did my LGNS order ID or price change before I signed?', 'When you select a single order and it becomes unavailable, the page checks the same market for a replacement. It can proceed up to three times with an order that covers your amount at the same price, a better price, or a price at most 0.5% worse than the first quote. For example, if you chose to buy at 100 DAI per LGNS, 100.5 DAI is the automatic replacement limit. If the available price is worse than this limit or the order is too small, review the revised quote and confirm again. If there is no candidate, the list refreshes.'),
                     ('Where can I see LGNS order book depth?', 'Open ailgns.dev/#/trade/lgns for Anubis LGNS or ailgns.dev/#/trade for AiLGNS.'),
                     ('Why hasn’t my expired LGNS OTC order been refunded?', 'Expiry stops further fills. A transaction must trigger the refund. With the wallet that placed the order, open My orders in the same market. You can cancel an open order or select Take back for an expired one. Only the unfilled balance returns once the transaction succeeds.'),

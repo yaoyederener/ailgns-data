@@ -72,8 +72,8 @@ OTC_ANSWERS = {
         '挂单人设定单价，页面会参考盘口检查报价。单张订单按挂单比例成交。吃单方收到的数量已扣 1% 成交手续费。多张订单可能各有不同的价格。请在账本 ailgns.dev/#/scan 核对每笔实际支付和收到的数量。',
         'Makers set prices, and the interface checks quotes against the order book. Each fill uses its order’s exchange ratio. The taker receives the asset after the 1% trading fee. Prices can differ across orders. Check amounts paid and received for each fill at ailgns.dev/#/scan in the ledger.'),
     '为什么我的挂单发不出去，提示价格比对方低（高）了 5% 以上？': (
-        '盘口有对手单时，页面会拦截比最高买价低超过 5% 的新卖单，或比最低卖价高超过 5% 的新买单。这是页面的报价检查。请重新核对盘口、单价、数量和费用，盘口价格可能变化。',
-        'When opposing orders exist, the interface blocks a new ask more than 5% below the best bid or a new bid more than 5% above the best ask. This is an interface price check. Review the current orders, unit price, quantity and fees. Quotes can change.'),
+        '有对手单时，新卖价不得低于最高对手买价的 95%，新买价不得高于最低对手卖价的 105%。在 Anubis 的 LGNS、AiLGNS 市场，页面还会参考 DEX 卖出该币的预计净到手单价。如果有净价估算，但没有对手卖单，或买价还没达到表单采用的最低对手卖价，出价就必须高于估算值的 95%，等于也会被拦。达到最低对手卖价时仍要检查 105% 上限。',
+        'With opposing orders, the page rejects a new ask below 95% of the best opposing bid or a new bid above 105% of the lowest opposing ask. For LGNS and AiLGNS on Anubis, the page also checks the estimated net DEX proceeds per token when available. If there is no opposing ask, or the bid is below the lowest ask the form uses, the bid must exceed 95% of that estimate. An exact match fails. At or above that ask, the 105% cap still applies.'),
     '交易所盘口在哪？': (
         'AiLGNS 盘口为 ailgns.dev/#/trade ，Anubis LGNS 盘口为 ailgns.dev/#/trade/lgns 。限价单自行定价，市价操作可能吃多张单。吃单方承担 1% 成交手续费，链上交易另需 Gas。',
         'Use ailgns.dev/#/trade for AiLGNS or ailgns.dev/#/trade/lgns for LGNS on Anubis. Limit orders specify a price. Market orders can take several offers. Takers pay a 1% trading fee. On-chain transactions also cost gas.'),
