@@ -24,7 +24,7 @@ CRED_DIR = os.path.join(STUDIO_HOME, "credentials")
 TIKTOK_CRED_PATH = os.path.join(CRED_DIR, "tiktok_zernio.json")
 
 API_BASE = os.environ.get("ZERNIO_API_BASE", "https://zernio.com/api/v1")
-HK_HOST = os.environ.get("AILGNS_HK_HOST", "root@140.235.99.27")
+HK_HOST = os.environ.get("AILGNS_HK_HOST", "root@191.222.216.149")
 HK_SHORTS_DIR = "/var/www/ailgns-tutorials/shorts"
 PUBLIC_SHORTS_BASE = "https://ailgns.dev/tutorials/shorts"
 

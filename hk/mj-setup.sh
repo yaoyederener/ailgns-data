@@ -1,8 +1,8 @@
 #!/bin/bash
 # 香港机上装「麻将联机房间服务」：Node 常驻（不装第三方包），普通用户身份跑，nginx 把 https://ailgnsotc.cc/mj/ 转给它
 # 用法（在 Mac 的 ailgns-data 目录运行）：
-#   ssh root@140.235.99.27 mkdir -p /opt/ailgns-mj/vendor && scp hk/mj/server.mjs mj.js lib/evmsig.js root@140.235.99.27:/opt/ailgns-mj/ && scp lib/vendor/secp256k1.js root@140.235.99.27:/opt/ailgns-mj/vendor/ && scp hk/mj-setup.sh root@140.235.99.27:/root/ && ssh root@140.235.99.27 bash /root/mj-setup.sh
-# 以后只更新代码：重复上面的 scp，然后 ssh root@140.235.99.27 systemctl restart ailgns-mj（没打完的房间会自动退房卡）
+#   ssh root@191.222.216.149 mkdir -p /opt/ailgns-mj/vendor && scp hk/mj/server.mjs mj.js lib/evmsig.js root@191.222.216.149:/opt/ailgns-mj/ && scp lib/vendor/secp256k1.js root@191.222.216.149:/opt/ailgns-mj/vendor/ && scp hk/mj-setup.sh root@191.222.216.149:/root/ && ssh root@191.222.216.149 bash /root/mj-setup.sh
+# 以后只更新代码：重复上面的 scp，然后 ssh root@191.222.216.149 systemctl restart ailgns-mj（没打完的房间会自动退房卡）
 set -e
 command -v node >/dev/null || { apt-get update -qq; apt-get install -y -qq nodejs >/dev/null; }
 id ailgnsmj >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin ailgnsmj

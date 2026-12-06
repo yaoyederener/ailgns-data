@@ -53,7 +53,7 @@ FONT_BOLD = "/System/Library/Fonts/Hiragino Sans GB.ttc"  # index 2 = W6
 FONT_PF = "/System/Library/AssetsV2/com_apple_MobileAsset_Font8/86ba2c91f017a3749571a82f2c6d890ac7ffb2fb.asset/AssetData/PingFang.ttc"
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 
-REMOTE_HOST = os.environ.get("AILGNS_HK_HOST", "root@140.235.99.27")
+REMOTE_HOST = os.environ.get("AILGNS_HK_HOST", "root@191.222.216.149")
 REMOTE_DIR = os.environ.get("AILGNS_HK_TUT_DIR", "/var/www/ailgns-tutorials")
 PUBLIC_BASE = os.environ.get("AILGNS_PUBLIC_BASE", "https://ailgns.dev")
 

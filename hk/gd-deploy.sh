@@ -5,7 +5,7 @@
 # 这个服务手里没有任何私钥，只读链上的付款记录。重启时没打完的房间会自动退房卡，所以有人在打牌时默认不重启。
 set -e
 cd "$(dirname "$0")/.."
-H=root@140.235.99.27
+H=root@191.222.216.149   # 2026-12-06 搬到新香港机（旧机器 140.235.99.27 留作备用到 2027-01-10）
 for f in hk/mj/server.mjs hk/mj/gdroom.mjs gd.js mj.js; do [ -f "$f" ] || { echo "找不到 $f，请在网站代码目录里运行"; exit 1; }; done
 echo "① 正在连香港机（十几秒没动静是正常的，别关窗口）…"
 ssh -o ConnectTimeout=20 $H 'rm -rf /tmp/gdnew && mkdir -p /tmp/gdnew'

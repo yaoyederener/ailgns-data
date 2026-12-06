@@ -6,7 +6,7 @@
 #   bash ailgns-dev.sh cert      ② 申请 ailgns.dev 的证书（这时 ailgns.dev 还在 Cloudflare，网站把验证请求转到这台机器），拿到后加上 ailgns.dev 站点
 #   bash ailgns-dev.sh status    看现在的状态
 #   bash ailgns-dev.sh rollback  恢复第一次跑 prep 之前的配置
-# ③ 最后一步在 Cloudflare 后台做：ailgns.dev 的记录改成 A 140.235.99.27、仅 DNS（灰云）。回退：改回原来的橙云记录。
+# ③ 最后一步在 Cloudflare 后台做：ailgns.dev 的记录改成 A 191.222.216.149、仅 DNS（灰云）。回退：改回原来的橙云记录。
 set -euo pipefail
 NG=/etc/nginx/sites-available/ailgns
 SN=/etc/nginx/snippets
@@ -280,7 +280,7 @@ case "${1:-status}" in
     write_site yes
     apply_site
     curl -s -o /dev/null --resolve ailgns.dev:443:127.0.0.1 -w "[ailgns-dev] 自检 ailgns.dev（本机）%{http_code} %{http_version}\n" https://ailgns.dev/
-    say "✅ 香港机这边准备好了。最后一步：Cloudflare 后台把 ailgns.dev 改成 A 140.235.99.27、仅 DNS（灰云）"
+    say "✅ 香港机这边准备好了。最后一步：Cloudflare 后台把 ailgns.dev 改成 A 191.222.216.149、仅 DNS（灰云）"
     ;;
   rollback)
     [ -e "$BAK" ] || { say "没有找到备份 $BAK"; exit 1; }

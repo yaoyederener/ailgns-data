@@ -1,7 +1,7 @@
 #!/bin/bash
 # 香港机上装「撮合机器人常驻循环」：每 3 秒检查 LGNS / AiLGNS 市场的交叉单，有就调用撮合合约（合约只认触发钱包 0x89dd）
 # 用法（在 Mac 上运行，会提示你粘贴触发钱包私钥，私钥只进服务器的 /etc/ailgns/keeper.env）：
-#   scp hk/matcher-setup.sh root@140.235.99.27:/root/ && ssh -t root@140.235.99.27 bash /root/matcher-setup.sh
+#   scp hk/matcher-setup.sh root@191.222.216.149:/root/ && ssh -t root@191.222.216.149 bash /root/matcher-setup.sh
 set -e
 umask 077
 mkdir -p /opt/ailgns /etc/ailgns
