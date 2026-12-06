@@ -265,8 +265,8 @@ async function report(kv, day) {
   lines.push("👀 访问", `· 访问人数：${c.uv || 0}（按设备去重）`, `· 访问次数：${c.pv || 0}`, "");
   lines.push("📲 手机桌面 App", `· 新装：${c.app_new || 0} 台`, `· 从桌面图标打开：${c.app_uv || 0} 台`, `· 累计装到桌面：${apps} 台（${APP_FROM} 起统计）`, `· 安装教程点「加好了」：${c.app_guide || 0} 次`, "");
   if (c.swp) lines.push("⚡ 闪兑（试运行）", `· 打开页面：${c.swp} 次 · 走完第 1 步：${c.swp1 || 0} 笔 · 换成功：${c.swp2 || 0} 笔`, "");
-  const qAll = q("member") + q("wallet") + q("team") + q("growth") + q("tree") + q("upline");
-  lines.push(`🔍 查询：${qAll} 次`, `· 会员查询 ${q("member")} · 钱包快查 ${q("wallet")} · 团队与等级 ${q("team")}`, `· 团队新增业绩 ${q("growth")} · 团队结构图 ${q("tree")} · 上级查询 ${q("upline")}`, "");
+  const qAll = q("member") + q("wallet") + q("team") + q("growth") + q("tgrowth") + q("tree") + q("upline");
+  lines.push(`🔍 查询：${qAll} 次`, `· 会员查询 ${q("member")} · 钱包快查 ${q("wallet")} · 团队与等级 ${q("team")}`, `· 团队新增业绩 ${q("growth")} · 新生态涡轮业绩 ${q("tgrowth")} · 团队结构图 ${q("tree")} · 上级查询 ${q("upline")}`, "");
   lines.push("📝 挂单", `· 新挂单：${d.orders} 张，${d.makers.length} 个地址，共 ${money(d.orderDai)} DAI`);
   lines.push("", "🤝 成交", `· 成交：${d.fills} 笔，${d.takers.length} 个吃单地址，共 ${money(d.fillDai)} DAI`);
   for (const m of MARKETS) {

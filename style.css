@@ -258,14 +258,27 @@ table.book td.act { width: 1%; padding-right: 14px; }
 .subnav svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .subnav a.on svg { stroke: var(--gold); }
 @media (max-width: 600px) {
-  /* 手机：两行宫格，每格图标在上、文字在下，不用左右拖 */
-  .subnav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding-top: 14px; }
-  .subnav a { grid-column: span 2; }
-  /* 6 项：两行各 3 格 */
-  .subnav a { flex-direction: column; justify-content: center; gap: 4px; padding: 10px 4px 9px; border-radius: 14px; font-size: 13px; text-align: center; line-height: 1.25; min-height: 64px; }
+  /* 手机：8 项 4×2 对称宫格，每格图标在上、文字在下，不用左右拖 */
+  .subnav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; padding-top: 14px; }
+  .subnav a { grid-column: span 1; flex-direction: column; justify-content: center; gap: 4px; padding: 9px 3px 8px; border-radius: 13px; font-size: 12px; text-align: center; line-height: 1.2; min-height: 62px; }
   .subnav a span { display: block; }
-  .subnav svg { width: 22px; height: 22px; }
-  .subnav .vip-mini { margin-left: 2px; }
+  .subnav svg { width: 20px; height: 20px; }
+  .subnav .vip-mini { margin-left: 1px; font-size: 10px; padding: 0 4px; }
+}
+.tg-sw { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 14px; }
+.tg-sw a { display: inline-flex; align-items: center; gap: 6px; padding: 9px 15px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); font-size: 14px; font-weight: 700; box-shadow: var(--shadow); text-decoration: none; transition: transform .12s ease; }
+.tg-sw a:active { transform: scale(.98); }
+.tg-sw a.on { background: var(--grad-dot); color: #fff; border-color: transparent; box-shadow: 0 6px 16px -6px rgba(112, 39, 217, .45); }
+.tg-sw .tg-new { font-style: normal; font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: rgba(16, 185, 129, .14); color: #059669; }
+.tg-sw a.on .tg-new { background: rgba(255, 255, 255, .24); color: #fff; }
+.tg-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tg-flt { height: 34px; padding: 0 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font-size: 13px; min-width: 170px; outline: none; }
+.tg-flt:focus { border-color: var(--gold); background: var(--panel); }
+@media (max-width: 600px) {
+  .tg-sw { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tg-sw a { justify-content: center; padding: 10px 8px; font-size: 13px; }
+  .tg-tools { width: 100%; }
+  .tg-flt { flex: 1 1 auto; min-width: 0; font-size: 16px; }
 }
 .subnav a:hover { color: var(--text); text-decoration: none; }
 .subnav a.on { color: #5920ad; border-color: var(--gold); background: var(--gold-soft); }

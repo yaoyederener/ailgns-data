@@ -518,7 +518,8 @@
         if (me) html += zonesCard(me);
         html += '<section class="card"><div class="card-head"><h2>直推线</h2><span class="muted" id="lines-status"></span></div><div id="lines"><div class="loading">正在读取每条线…</div></div>' +
           '<p class="note">按团队入金从大到小排，前三条通常是官方的三个区。</p></section>';
-        html += '<a class="promo" href="#/growth/' + addr + '" style="margin-bottom:16px"><span class="promo-tag">会员</span><b>团队新增业绩</b><span class="promo-txt">今天、昨天、近 7 天的新增，具体到每个地址</span><span class="promo-go">去查看 →</span></a>';
+        html += '<a class="promo" href="#/growth/' + addr + '" style="margin-bottom:10px"><span class="promo-tag">会员</span><b>团队新增业绩</b><span class="promo-txt">今天、昨天、近 7 天的新增，具体到每个地址</span><span class="promo-go">去查看 →</span></a>';
+        html += '<a class="promo" href="#/tgrowth/' + addr + '" style="margin-bottom:16px"><span class="promo-tag">新</span><b>新生态涡轮业绩</b><span class="promo-txt">Helix 涡轮激活明细（今天 / 昨天 / 近 7 天，具体到每个地址）</span><span class="promo-go">去查看 →</span></a>';
         if (lvAll) html += levelOverview(lvAll);
         app.innerHTML = html;
 
@@ -557,7 +558,7 @@
   // 每个页面在浏览器标签和分享时显示的标题
   var PAGE_TITLES = { stocks: "🚀 全网六链聚合闪兑 & 美股（Anubis · Base · BSC · ETH · Arb · Polygon · 0.3%）", ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
     otc: "AiLGNS OTC 担保交易 · 0 滑点 手续费 1%", flows: "AiLGNS 资金流向 · 净流入监测", wallet: "钱包快查 · 等级算力团队", member: "会员中心",
-    team: "团队与等级查询", growth: "团队新增业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", airdrop: "🎁 局长 OTC 免费空投 · 邀 3 人进群免费领 LGNS", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
+    team: "团队与等级查询", growth: "团队新增业绩", tgrowth: "新生态涡轮业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", airdrop: "🎁 局长 OTC 免费空投 · 邀 3 人进群免费领 LGNS", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
   };
 
   // ---------- 页面：私人定制 · 商户合作（海报） ----------
@@ -758,7 +759,7 @@
     if (["flows", "wallet", "team", "custom"].indexOf(tab) < 0 && !extra[tab]) tab = "otc";
     document.title = tab === "otc" ? "AiLGNS OTC 平台 · 加拿大局长技术团队实名开发维护" : (PAGE_TITLES[tab] ? PAGE_TITLES[tab] + " · " : "") + "AiLGNS OTC 平台"; // 浏览器历史/标签里别被截成一串（站长 2026-11-09 晚）
     if (a && !isAddr(a)) a = "";
-    if (a && ["wallet", "team", "growth", "tree", "upline"].indexOf(tab) >= 0 && !tracked[tab + a]) { tracked[tab + a] = 1; track("q_" + tab); }
+    if (a && ["wallet", "team", "growth", "tgrowth", "tree", "upline"].indexOf(tab) >= 0 && !tracked[tab + a]) { tracked[tab + a] = 1; track("q_" + tab); }
     if (GAMES[tab] && !tracked["g" + tab]) { tracked["g" + tab] = 1; track("g_" + tab); } // 🎮 游戏打开计数（菜单按热度排、面板看哪个最火）
     try { prodHit(tab); } catch (x) { /* 统计失败不影响使用 */ }
     document.querySelectorAll(".tabs a").forEach(function (el) {

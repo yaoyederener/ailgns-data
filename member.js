@@ -378,8 +378,8 @@
 
   // 两个等级各自有什么
   var PERKS = {
-    basic: ["团队与等级（会员地址）", "团队新增业绩：今天、昨天、近 7 天", "团队结构图：定位、筛选、逐层展开", "结构图每 30 分钟更新"],
-    pro: ["包含初级 VIP 全部功能", "上级查询：查自己团队里任意地址（比如卖币地址）的整条上级线", "导出全部数据：结构图长图、完整名单 CSV、新增业绩表格", "结构图优先刷新：每 5 分钟更新", "尊享级标识，一次付款终生有效"]
+    basic: ["团队与等级（会员地址）", "团队新增业绩：今天、昨天、近 7 天", "新生态涡轮业绩：今天、昨天、近 7 天，具体到地址明细", "团队结构图：定位、筛选、逐层展开", "结构图每 30 分钟更新"],
+    pro: ["包含初级 VIP 全部功能", "上级查询：查自己团队里任意地址（比如卖币地址）的整条上级线", "导出全部数据：结构图长图、完整名单 CSV、新增业绩与涡轮业绩表格", "结构图优先刷新：每 5 分钟更新", "尊享级标识，一次付款终生有效"]
   };
   function perkList(t) { return '<ul class="perks">' + PERKS[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
   // 会员标志：高级 VIP 是金色皇冠勋章，初级 VIP 是绿色盾牌
@@ -1801,9 +1801,282 @@
       return;
     }
     app.innerHTML = head + form + '<div class="crumbs"><b class="mono">' + A.short(addr) + '</b><a href="#/team/' + addr + '" style="margin-left:auto">团队与等级 →</a><a href="#/tree/' + addr + '">结构图 →</a></div>' +
+      '<div class="tg-sw"><a class="on" href="#/growth/' + addr + '">📊 算力 / 销毁业绩</a><a href="#/tgrowth/' + addr + '">🌀 新生态涡轮业绩 <em class="tg-new">新</em></a></div>' +
       '<section class="card" id="growth"></section>';
     bindForm("growth");
     teamGrowth(id, addr, document.getElementById("growth"));
+  }
+
+  // ---------- 新生态涡轮业绩（会员）：Helix 涡轮（0xe884…9bad）链上激活明细，具体到每个地址 ----------
+  var HTURBINE = "0xe884a336550a4482ca6a17a3f93aa30ed4ed9bad";
+  var HTURBINE_ACT = "0xacaa259a17211f2c464e051f86e9a8b4fccdd520290cc654066eb91e6d23359a"; // Activated(user, ailgns, buyDai, feeDai, ...)
+  var HT_MAGIC = 0x41495442;
+  var HEX256 = (function () { var a = []; for (var i = 0; i < 256; i++) a.push(i.toString(16).padStart(2, "0")); return a; })();
+  function bytesToAddr(u8, off) {
+    var s = "0x";
+    for (var i = 0; i < 20; i++) s += HEX256[u8[off + i]];
+    return s;
+  }
+  function turbineBetween(from, to) {
+    if (to < from) return Promise.resolve([]);
+    var ranges = [];
+    for (var b = from; b <= to; b += 5000) ranges.push([b, Math.min(to, b + 4999)]);
+    var groups = [];
+    for (var i = 0; i < ranges.length; i += 8) groups.push(ranges.slice(i, i + 8));
+    return A.pool(groups, 3, function (g) {
+      return batchRpc(g.map(function (r) {
+        return ["eth_getLogs", [{ address: HTURBINE, topics: [HTURBINE_ACT], fromBlock: "0x" + r[0].toString(16), toBlock: "0x" + r[1].toString(16) }]];
+      })).then(function (res) {
+        if (res.some(function (x) { return x == null; })) throw new Error("部分涡轮记录没读到");
+        return [].concat.apply([], res);
+      });
+    }).then(function (chunks) {
+      return [].concat.apply([], chunks.map(function (c) { return c || []; })).map(function (l) {
+        var d = l.data.slice(2);
+        var ail = Number(BigInt("0x" + d.slice(0, 64))) / 1e18;
+        var buy = Number(BigInt("0x" + d.slice(64, 128))) / 1e18;
+        var fee = Number(BigInt("0x" + d.slice(128, 192))) / 1e18;
+        return { addr: ("0x" + l.topics[1].slice(26)).toLowerCase(), buy: buy, fee: fee, paid: buy + fee, ail: ail, block: parseInt(l.blockNumber, 16) };
+      });
+    });
+  }
+  function turbineDayBin(date) {
+    function get(url) {
+      return fetch(url).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.arrayBuffer(); });
+    }
+    return get("/api/turbine-days/" + date).catch(function () {
+      return get("/hk/turbine/" + date + ".bin");
+    }).then(function (buf) {
+      if (!buf || buf.byteLength < 24) return null;
+      var dv = new DataView(buf);
+      if (dv.getUint32(0, true) !== HT_MAGIC) return null;
+      return { date: date, from: dv.getUint32(8, true), to: dv.getUint32(12, true), final: (dv.getUint32(16, true) & 1) === 1, count: dv.getUint32(20, true), buf: buf };
+    }).catch(function () { return null; });
+  }
+  function loadTurbineDays(r, from, to, latest, team) {
+    var dates = [];
+    for (var t = r[0]; t < (r[1] || Date.now() / 1000); t += 86400) dates.push({ d: bjDate(t), t0: t, t1: Math.min(t + 86400, r[1] || latest.t) });
+    return Promise.all(dates.map(function (x) { return turbineDayBin(x.d).then(function (b) { return { meta: x, bin: b }; }); })).then(function (parts) {
+      var rows = [], scanned = 0, covered = 0, missingAny = false;
+      parts.forEach(function (p) {
+        if (!p.bin) { missingAny = true; return; }
+        var b = p.bin, u8 = new Uint8Array(b.buf), dv = new DataView(b.buf);
+        var span = Math.max(1, b.to - b.from), dt0 = p.meta.t0, dt1 = p.meta.t1;
+        scanned += b.count;
+        if (b.to > covered) covered = b.to;
+        for (var i = 0, off = 24; i < b.count; i++, off += 36) {
+          var blk = dv.getUint32(off + 32, true);
+          if (blk < from || blk > to) continue;
+          var addr = bytesToAddr(u8, off);
+          var info = team[addr];
+          if (!info) continue;
+          var buy = dv.getUint32(off + 20, true) / 100;
+          var fee = dv.getUint32(off + 24, true) / 100;
+          var ail = dv.getUint32(off + 28, true) / 10000;
+          rows.push({ addr: addr, buy: buy, fee: fee, paid: buy + fee, ail: ail, block: blk, line: info.line, depth: info.depth, t: dt0 + (blk - b.from) / span * (dt1 - dt0) });
+        }
+      });
+      if (missingAny && !scanned) {
+        // 索引未就绪时：若时间跨度 <= 9 万块（约 1 天）直接从链补扫；更长则提示稍候
+        if (to - from > 100000) return { rows: rows, scanned: 0, partial: true };
+        return turbineBetween(from, to).then(function (raw) {
+          var span = Math.max(1, to - from), t0 = r[0], t1 = r[1] || latest.t;
+          raw.forEach(function (d) {
+            var info = team[d.addr];
+            if (!info) return;
+            rows.push({ addr: d.addr, buy: d.buy, fee: d.fee, paid: d.paid, ail: d.ail, block: d.block, line: info.line, depth: info.depth, t: t0 + (d.block - from) / span * (t1 - t0) });
+          });
+          return { rows: rows, scanned: raw.length, partial: false };
+        });
+      }
+      // 补齐最新未落盘的几分钟区块（最多补最近 15000 块，约 4 小时）
+      var needTail = covered > 0 && covered < to && (to - covered) <= 15000;
+      if (!needTail) return { rows: rows, scanned: scanned, partial: missingAny };
+      return turbineBetween(covered + 1, to).then(function (raw) {
+        var span = Math.max(1, to - covered), tailT0 = latest.t - (to - covered), tailT1 = latest.t;
+        scanned += raw.length;
+        raw.forEach(function (d) {
+          var info = team[d.addr];
+          if (!info) return;
+          rows.push({ addr: d.addr, buy: d.buy, fee: d.fee, paid: d.paid, ail: d.ail, block: d.block, line: info.line, depth: info.depth, t: tailT0 + (d.block - covered) / span * Math.max(1, tailT1 - tailT0) });
+        });
+        return { rows: rows, scanned: scanned, partial: missingAny };
+      }).catch(function () {
+        return { rows: rows, scanned: scanned, partial: missingAny };
+      });
+    });
+  }
+
+  function turbineGrowth(id, root, el) {
+    if (!el || !member()) return;
+    root = root.toLowerCase();
+    var period = "today", lastRows = [], fltQ = "";
+    function shell(body) {
+      el.innerHTML = '<div class="card-head"><h2>🌀 新生态涡轮业绩</h2><div class="seg" id="tg-period">' +
+        PERIODS.map(function (p) { return '<button data-p="' + p[0] + '"' + (p[0] === period ? ' class="on"' : "") + ">" + p[1] + "</button>"; }).join("") + "</div></div>" + body;
+      el.querySelectorAll("#tg-period button").forEach(function (b) { b.onclick = function () { period = b.getAttribute("data-p"); fltQ = ""; run(); }; });
+    }
+    function run(fresh) {
+      var my = ++runId, r = periodRange(period), latest, from, to, team = null, at = null;
+      var say = function (t) { if (my === runId && A.isCurrent(id)) shell('<div class="loading">' + t + "</div>"); };
+      var cached = !fresh && loadTeamCache(root);
+      say(cached ? "正在读取新生态涡轮激活记录…" : "正在读取团队名单与新生态涡轮激活记录…");
+      Promise.all([
+        buildTeam(root, null, fresh).then(function (t) { team = t; at = teamCache[root] ? teamCache[root].at : Date.now(); return t; }),
+        A.rpc("eth_getBlockByNumber", ["latest", false]).then(function (b) {
+          latest = { n: parseInt(b.number, 16), t: parseInt(b.timestamp, 16) };
+          return periodBlocks(r, latest);
+        })
+      ]).then(function (res) {
+        if (my !== runId || !A.isCurrent(id)) return;
+        from = res[1][0]; to = res[1][1];
+        say("正在按团队名单匹配涡轮激活明细…");
+        return loadTurbineDays(r, from, to, latest, team);
+      }).then(function (pack) {
+        if (!pack || my !== runId || !A.isCurrent(id)) return;
+        var rows = pack.rows.sort(function (a, b) { return b.t - a.t; });
+        lastRows = rows;
+        var n = team.__n || Object.keys(team).length - 1;
+        var st = '团队 ' + A.fmt(n) + ' 个地址 · 全网扫描 ' + A.fmt(pack.scanned) + ' 笔涡轮激活 · 名单更新于 ' + (at ? Math.max(1, Math.round((Date.now() - at) / 60000)) + " 分钟前" : "刚刚") +
+          (pack.partial ? " · 部分早期日期正在后台同步" : "") + ' · <a href="#" id="tg-refresh">重新读取团队</a>';
+        draw(rows, pack.scanned, st);
+      }).catch(function () {
+        if (my === runId && A.isCurrent(id)) shell('<div class="card err">涡轮业绩读取失败，请稍后再试。</div>');
+      });
+    }
+    function draw(rows, scanned, status) {
+      var teamRows = rows.filter(function (r) { return r.line !== "self"; }), selfRows = rows.filter(function (r) { return r.line === "self"; });
+      var sum = function (l, k) { return l.reduce(function (t, r) { return t + (r[k] || 0); }, 0); };
+      var uniq = function (l) { return Object.keys(l.reduce(function (o, r) { o[r.addr] = 1; return o; }, {})).length; };
+      var lines = {};
+      teamRows.forEach(function (r) {
+        var L = lines[r.line] || (lines[r.line] = { line: r.line, paid: 0, buy: 0, fee: 0, ail: 0, n: 0, who: {} });
+        L.paid += r.paid; L.buy += r.buy; L.fee += r.fee; L.ail += r.ail; L.n++; L.who[r.addr] = 1;
+      });
+      var lineList = Object.keys(lines).map(function (k) { return lines[k]; }).sort(function (a, b) { return b.paid - a.paid; });
+      var fmtT = function (t) { return new Date(t * 1000).toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }); };
+
+      var html = '<p class="note g-status">' + status + "</p>" +
+        '<div class="kpis" style="margin-top:4px">' +
+        '<div class="kpi hero"><div class="k">团队涡轮业绩（实付 DAI）</div><div class="v num">' + A.fmt(sum(teamRows, "paid"), 2) + '<small>DAI</small></div><div class="d">' + teamRows.length + " 笔 · " + uniq(teamRows) + " 个地址</div></div>" +
+        '<div class="kpi"><div class="k">其中净入池买盘</div><div class="v num">' + A.fmt(sum(teamRows, "buy"), 2) + '<small>DAI</small></div><div class="d">另有 2.5% 官方手续费 ' + A.fmt(sum(teamRows, "fee"), 2) + " DAI</div></div>" +
+        '<div class="kpi"><div class="k">团队激活 AiLGNS</div><div class="v num">' + A.fmt(sum(teamRows, "ail"), 4) + '<small>AiLGNS</small></div><div class="d">Helix 涡轮（0xe884…9bad）实测激活</div></div>' +
+        '<div class="kpi"><div class="k">本人涡轮业绩</div><div class="v num">' + A.fmt(sum(selfRows, "paid"), 2) + '<small>DAI</small></div><div class="d">' + selfRows.length + " 笔 · " + A.fmt(sum(selfRows, "ail"), 4) + " AiLGNS（不计入团队）</div></div></div>";
+
+      if (!rows.length) {
+        shell(html + '<div class="empty">这段时间团队里没有新生态涡轮激活记录（全网共扫描 ' + A.fmt(scanned) + " 笔）。</div>");
+        bindRefresh();
+        return;
+      }
+
+      // 💰 谁在激活涡轮（高级 VIP 雷达区）：去重按实付 DAI 从大到小排
+      var byAddr = {};
+      teamRows.forEach(function (r) {
+        var x = byAddr[r.addr] || (byAddr[r.addr] = { addr: r.addr, paid: 0, buy: 0, ail: 0, n: 0, line: r.line, depth: r.depth, t: r.t });
+        x.paid += r.paid; x.buy += r.buy; x.ail += r.ail; x.n++; if (r.t > x.t) x.t = r.t;
+      });
+      var radar = Object.keys(byAddr).map(function (k) { return byAddr[k]; }).sort(function (a, b) { return b.paid - a.paid; });
+      var plabel = (PERIODS.filter(function (p) { return p[0] === period; })[0] || ["", "这段时间"])[1];
+      html += '<section class="radar"><div class="card-head"><h3 class="g-h" style="margin:0">🌀 谁在激活涡轮 <span class="vip vip-pro" style="font-size:12px;vertical-align:2px">' + vipEmblem("pro", 14) + '高级 VIP</span></h3><span class="muted">' + plabel + "伞下涡轮激活 " + radar.length + " 个地址 · 按实付 DAI 从大到小排</span></div>" +
+        (isPro()
+          ? '<div class="radar-acts"><button class="ghost" id="trd-all">复制全部地址（' + radar.length + '）</button><button class="ghost" id="trd-all2">复制地址 + 金额</button></div>' +
+            '<div class="radar-list">' + radar.slice(0, 300).map(function (x) {
+              return '<div class="rd-row"><div class="rd-main"><span class="mono rd-addr">' + x.addr + '</span><small class="muted">' + fmtT(x.t) + " · " + x.n + " 笔 · " + A.fmt(x.ail, 4) + " AiLGNS · 直推线 " + A.short(x.line) + " · 第 " + x.depth + ' 层</small></div><b class="num">+' + A.fmt(x.paid, 2) + ' DAI</b><button class="ghost rd-copy" data-a="' + x.addr + '">复制</button></div>';
+            }).join("") + (radar.length > 300 ? '<p class="note">仅显示前 300 个地址，点下方「导出表格」可拿全量明细。</p>' : "") + "</div>"
+          : '<div class="rd-lock"><span class="muted">高级 VIP 专属：' + plabel + '伞下激活涡轮的 ' + radar.length + ' 个地址按业绩从高到低列出，单个复制或一键复制全部，不用翻结构图。</span><button class="ghost" id="trd-unlock">解锁高级 VIP</button></div>') + "</section>";
+
+      html += '<h3 class="g-h">按直推线汇总</h3><div class="tbl-wrap"><table class="cards"><thead><tr><th class="l">直推线</th><th>实付 DAI</th><th>净买盘 DAI</th><th>激活 AiLGNS</th><th>笔数</th><th>地址数</th></tr></thead><tbody>' +
+        lineList.map(function (L) {
+          return '<tr><td data-l="直推线" class="l">' + A.addrLink(L.line, "team") + '</td><td data-l="实付 DAI"><b>' + A.fmt(L.paid, 2) + '</b></td><td data-l="净买盘 DAI">' + A.fmt(L.buy, 2) + '</td><td data-l="激活 AiLGNS">' + A.fmt(L.ail, 4) +
+            '</td><td data-l="笔数">' + L.n + '</td><td data-l="地址数">' + Object.keys(L.who).length + "</td></tr>";
+        }).join("") + "</tbody></table></div>";
+
+      html += '<div class="card-head" style="margin-top:18px;gap:8px;flex-wrap:wrap"><h3 class="g-h" style="margin:0">涡轮业绩地址明细</h3><div class="tg-tools"><input class="tg-flt" id="tg-q" placeholder="筛选地址或直推线…" value="' + A.esc(fltQ) + '" autocomplete="off" spellcheck="false"><button class="ghost" id="tg-csv" style="padding:6px 14px">导出表格</button></div></div>' +
+        '<div id="tg-tbl-box"></div>' +
+        '<p class="note">统计新生态 Helix 涡轮合约（0xe884…9bad）链上每一次成功激活记录。实付 DAI = 进底池买币的净买盘 DAI + 2.5% 官方手续费，每笔均对应具体钱包地址。每日索引约每 2 分钟增量同步，并自动补齐最新区块，时间按区块估算误差在一分钟以内。</p>';
+
+      shell(html);
+      bindRefresh();
+
+      function paintTable() {
+        var q = fltQ.trim().toLowerCase();
+        var list = q ? rows.filter(function (r) { return r.addr.indexOf(q) >= 0 || r.line.indexOf(q) >= 0; }) : rows;
+        var box = document.getElementById("tg-tbl-box");
+        if (!box) return;
+        if (!list.length) { box.innerHTML = '<div class="empty">没有匹配的地址明细。</div>'; return; }
+        box.innerHTML = '<div class="tbl-wrap"><table class="cards"><thead><tr><th class="l">时间</th><th class="l">地址</th><th>激活 AiLGNS</th><th>实付 DAI（含费）</th><th>净买盘 DAI</th><th class="l">所属直推线</th><th>第几层</th></tr></thead><tbody>' +
+          list.slice(0, 500).map(function (r) {
+            return '<tr><td data-l="时间" class="l">' + fmtT(r.t) + '</td><td data-l="地址" class="l">' + A.addrLink(r.addr, "team") + '</td><td data-l="激活 AiLGNS">' + A.fmt(r.ail, 4) +
+              '</td><td data-l="实付 DAI"><b>' + A.fmt(r.paid, 2) + '</b></td><td data-l="净买盘 DAI">' + A.fmt(r.buy, 2) +
+              '</td><td data-l="所属直推线" class="l">' + (r.line === "self" ? "本人" : A.addrLink(r.line, "team")) + '</td><td data-l="第几层">' + (r.line === "self" ? "—" : r.depth) + "</td></tr>";
+          }).join("") + "</tbody></table></div>" +
+          (list.length > 500 ? '<p class="note">只显示最近 500 笔，导出表格可拿到全部 ' + list.length + " 笔。</p>" : "");
+      }
+      paintTable();
+      var qEl = document.getElementById("tg-q");
+      if (qEl) qEl.oninput = function () { fltQ = qEl.value; paintTable(); };
+
+      document.getElementById("tg-csv").onclick = proOnly(function () {
+        var csv = "时间,地址,激活AiLGNS,实付DAI,净买盘DAI,手续费DAI,所属直推线,第几层\n" + lastRows.map(function (r) {
+          return [fmtT(r.t), r.addr, r.ail.toFixed(4), r.paid.toFixed(2), r.buy.toFixed(2), r.fee.toFixed(2), r.line === "self" ? "本人" : r.line, r.line === "self" ? 0 : r.depth].join(",");
+        }).join("\n");
+        if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || !("download" in document.createElement("a"))) {
+          var tsv = lastRows.map(function (r) { return r.addr + "  " + r.paid.toFixed(2) + " DAI  (" + r.ail.toFixed(4) + " AiLGNS)"; }).join("\n");
+          var box = document.getElementById("tg-csv-box");
+          if (!box) { box = document.createElement("div"); box.id = "tg-csv-box"; document.getElementById("tg-csv").closest(".card-head").insertAdjacentElement("afterend", box); }
+          box.innerHTML = '<div class="csv-box"><div class="card-head"><b>涡轮地址 + 实付 DAI（' + lastRows.length + ' 行）</b><button class="ghost" id="tg-csv-copy" style="padding:6px 14px">复制全部</button></div><textarea readonly rows="6"></textarea><p class="muted">手机浏览器不能直接下载文件：点「复制全部」，直接粘到微信或备忘录。</p></div>';
+          box.querySelector("textarea").value = tsv;
+          document.getElementById("tg-csv-copy").onclick = function () { copyText(tsv, this); };
+          box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          return;
+        }
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+        a.download = "新生态涡轮业绩-" + root.slice(2, 8) + "-" + period + ".csv";
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      });
+      proMark(document.getElementById("tg-csv"));
+      el.querySelectorAll(".rd-copy").forEach(function (b) { b.onclick = function () { copyText(b.getAttribute("data-a"), b); }; });
+      var ra = document.getElementById("trd-all"), ra2 = document.getElementById("trd-all2"), ru = document.getElementById("trd-unlock");
+      if (ra) ra.onclick = function () { copyText(radar.map(function (x) { return x.addr; }).join("\n"), ra); };
+      if (ra2) ra2.onclick = function () { copyText(radar.map(function (x) { return x.addr + "\t" + x.paid.toFixed(2) + " DAI\t" + x.ail.toFixed(4) + " AiLGNS\t" + x.n + " 笔"; }).join("\n"), ra2); };
+      if (ru) ru.onclick = proOnly(function () {});
+    }
+    function bindRefresh() {
+      var b = document.getElementById("tg-refresh");
+      if (b) b.onclick = function (e) { e.preventDefault(); delete teamCache[root]; run(true); };
+    }
+    run();
+  }
+  A.turbineGrowth = turbineGrowth;
+
+  // 新生态涡轮业绩：会员专属页面（#/tgrowth）
+  function renderTurbineGrowth(id, addr) {
+    var app = A.app, m = member();
+    var head = '<h1>🌀 新生态涡轮业绩 <span class="lv p1" style="vertical-align:4px">会员</span></h1>' +
+      '<p class="sub">统计团队今天、昨天、近 7 天在新生态 Helix 涡轮（0xe884…9bad）的真实激活业绩：按直推线汇总，具体到每个地址与金额（高级 VIP 可一键复制与导出表格）。</p>';
+    if (!m) {
+      app.innerHTML = head +
+        '<div class="demo-cta"><div><b>会员专属功能</b><span class="muted">' + FEE_USD + ' 美元起（LGNS / AiLGNS / DAI 任选），初级永久、高级终生</span></div><a class="btn" href="#/member">开通会员 →</a></div>' +
+        '<div class="features">' +
+        '<div class="feature"><b>团队涡轮业绩汇总</b><span class="muted">今天 / 昨天 / 近 7 天实付 DAI、净买盘 DAI 与激活 AiLGNS 一眼看清</span></div>' +
+        '<div class="feature"><b>按直推线排行</b><span class="muted">每条直推线有多少个地址在激活涡轮、各自贡献多少业绩</span></div>' +
+        '<div class="feature"><b>具体到每个地址</b><span class="muted">精确记录谁、什么时间激活了多少 AiLGNS、付了多少 DAI，支持按地址筛选</span></div>' +
+        '<div class="feature"><b>一键复制与导出 · 高级 VIP</b><span class="muted">伞下激活地址一键复制或导出 CSV 表格，发团队群对账超方便</span></div></div>';
+      return;
+    }
+    var form = ownBar(m);
+    if (!addr) {
+      app.innerHTML = head + form + '<div class="empty">输入一个地址开始查询，或者 <a href="#/tgrowth/' + m.addr + '">查我自己的涡轮业绩</a></div>';
+      bindForm("tgrowth");
+      return;
+    }
+    app.innerHTML = head + form + '<div class="crumbs"><b class="mono">' + A.short(addr) + '</b><a href="#/team/' + addr + '" style="margin-left:auto">团队与等级 →</a><a href="#/tree/' + addr + '">结构图 →</a></div>' +
+      '<div class="tg-sw"><a href="#/growth/' + addr + '">📊 算力 / 销毁业绩</a><a class="on" href="#/tgrowth/' + addr + '">🌀 新生态涡轮业绩 <em class="tg-new">新</em></a></div>' +
+      '<section class="card" id="tgrowth"></section>';
+    bindForm("tgrowth");
+    turbineGrowth(id, addr, document.getElementById("tgrowth"));
   }
 
   // 团队与等级：会员专属
@@ -1817,7 +2090,7 @@
       '<div class="feature"><b>三个区业绩</b><span class="muted">对比下一级门槛，差多少一目了然</span></div>' +
       '<div class="feature"><b>一层层往下查</b><span class="muted">点任意直推，继续看他的团队</span></div>' +
       '<div class="feature"><b>全网等级分布</b><span class="muted">P1–P7 各有多少个地址、门槛多少</span></div></div>' +
-      '<p class="note">开通后同时解锁「团队新增业绩」和「团队结构图」。<a href="#/tree">先看看结构图示例 →</a></p>';
+      '<p class="note">开通后同时解锁「团队新增业绩」「新生态涡轮业绩」和「团队结构图」。<a href="#/tree">先看看结构图示例 →</a></p>';
   }
 
   // ---------- 页面：上级查询（高级 VIP）：输入任意地址（比如卖币的地址），列出他的所有上级，一直到最顶层 ----------
@@ -1886,28 +2159,29 @@
     }
   }
 
-  // 会员区的二级菜单：会员中心 / 钱包快查 / 团队与等级 / 团队结构图 …（钱包快查原来在顶部导航，挪到这里省地方）
+  // 会员区的二级菜单：会员中心 / 钱包快查 / 团队与等级 / 团队新增业绩 / 涡轮业绩 / 团队结构图 / 上级查询 / 官方资金池（8 格对称）
   function subnav() {
     var el = document.getElementById("subnav");
     if (!el) return;
     var tab = (location.hash.replace(/^#\/?/, "").split("/")[0]) || "";
-    if (["member", "wallet", "team", "growth", "tree", "upline", "funds"].indexOf(tab) < 0) { el.hidden = true; return; }
+    if (["member", "wallet", "team", "growth", "tgrowth", "tree", "upline", "funds"].indexOf(tab) < 0) { el.hidden = true; return; }
     var lock = member() ? "" : ' <span class="lock">🔒</span>';
     el.hidden = false;
     var mm = member();
-    // 每项一个小图标；手机上排成两行宫格，不用左右拖
+    // 每项一个小图标；手机上排成两行 4×2 对称宫格，不用左右拖
     var ICON = {
       member: '<path d="M4 17h16l-1.6-8.5-4.4 3.3L12 6l-2 5.8-4.4-3.3z"/><path d="M5 20h14"/>',
       wallet: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.3"/>',
       team: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.2c2.4.2 4 1.8 4.6 4.8"/>',
       growth: '<path d="M4 19h16"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5"/><path d="M14.5 7H19v4.5"/>',
+      tgrowth: '<circle cx="12" cy="12" r="2.2"/><path d="M12 9.8V4.5c2.2 0 4 1.2 4.8 3"/><path d="M14.2 12h5.3c0 2.2-1.2 4-3 4.8"/><path d="M12 14.2v5.3c-2.2 0-4-1.2-4.8-3"/><path d="M9.8 12H4.5c0-2.2 1.2-4 3-4.8"/>',
       tree: '<rect x="9" y="3" width="6" height="4.5" rx="1.2"/><rect x="3" y="16" width="6" height="4.5" rx="1.2"/><rect x="15" y="16" width="6" height="4.5" rx="1.2"/><path d="M12 7.5V12M6 16v-2.5h12V16"/>',
       upline: '<path d="M12 21V8"/><path d="M7 12.5L12 7.5l5 5"/><circle cx="12" cy="4" r="1.6"/>',
       funds: '<path d="M4 20h16"/><rect x="5" y="11" width="3.4" height="6" rx="1"/><rect x="10.3" y="6" width="3.4" height="11" rx="1"/><rect x="15.6" y="9" width="3.4" height="8" rx="1"/>',
       rank: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/>'
     };
-    el.innerHTML = [["member", "会员中心", mm ? ' <span class="vip-mini ' + (mm.tier === "pro" ? "gold" : "green") + '">' + TIERS[mm.tier].short + "</span>" : ""], ["wallet", "钱包快查", ""], ["team", "团队与等级", lock], ["growth", "团队新增业绩", lock], ["tree", "团队结构图", lock], ["upline", "上级查询", isPro() ? "" : ' <span class="vip-mini">高级</span>'], ["funds", "官方资金池", ' <span class="vip-mini green">免费</span>']].map(function (t) {
-      return '<a href="#/' + t[0] + '"' + (t[0] === tab ? ' class="on' + (t[0] === "funds" ? " wide" : "") + '"' : t[0] === "funds" ? ' class="wide"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t[0]] + "</svg><span>" + t[1] + t[2] + "</span></a>";
+    el.innerHTML = [["member", "会员中心", mm ? ' <span class="vip-mini ' + (mm.tier === "pro" ? "gold" : "green") + '">' + TIERS[mm.tier].short + "</span>" : ""], ["wallet", "钱包快查", ""], ["team", "团队与等级", lock], ["growth", "团队新增业绩", lock], ["tgrowth", "涡轮业绩", lock || ' <span class="vip-mini green">新</span>'], ["tree", "团队结构图", lock], ["upline", "上级查询", isPro() ? "" : ' <span class="vip-mini">高级</span>'], ["funds", "官方资金池", ' <span class="vip-mini green">免费</span>']].map(function (t) {
+      return '<a href="#/' + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t[0]] + "</svg><span>" + t[1] + t[2] + "</span></a>";
     }).join("");
   }
   window.addEventListener("hashchange", subnav);
@@ -1926,7 +2200,7 @@
   }
   window.addEventListener("hashchange", function () {
     var tab = location.hash.replace(/^#\/?/, "").split("/")[0];
-    if (["team", "growth", "tree"].indexOf(tab) < 0) A.ownOnly = null;
+    if (["team", "growth", "tgrowth", "tree"].indexOf(tab) < 0) A.ownOnly = null;
   });
   if (member()) warmTree(member().addr);
   // 本浏览器存的是初级：打开网站时后台再查一次（站长手动升级、补差价到账、OTC 成交满额等），查到高级就自动升级，不用顾客手动「换个地址」重查
@@ -1948,6 +2222,7 @@
   A.pages.tree = ownOnly("tree", renderTree);
   A.pages.team = ownOnly("team", renderTeamGate);
   A.pages.growth = ownOnly("growth", renderGrowth);
+  A.pages.tgrowth = ownOnly("tgrowth", renderTurbineGrowth);
   A.pages.upline = function (id, a) { A.ownOnly = null; subnav(); renderUpline(id, a); };
   // 给 otc.js 用的钱包工具
   A.wallet = { get: wallet, switchChain: switchChain, switchTo: switchTo, waitReceipt: waitReceipt, waitOn: waitOn, rpcOn: rpcOn, error: walletError, CHAIN: CHAIN, CHAINS: CHAINS };
