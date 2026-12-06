@@ -73,8 +73,23 @@ button:disabled{opacity:.6;cursor:wait}
 #actions{justify-content:flex-start}
 #stale{margin-bottom:12px}
 #quick{margin-bottom:12px}
+
+h3{font-size:16px;margin:18px 0 5px}
+.timeBins{display:grid;grid-template-columns:repeat(auto-fit,minmax(106px,1fr));gap:8px;margin:12px 0}
+.timeBins:empty{display:none}
+.timeBins div{padding:8px 11px;background:#edf5f3;border-radius:6px}
+.timeBins dt{color:var(--mute);font-size:13px}
+.timeBins dd{margin:0;font-weight:650;font-size:19px}
+.detailFilters label:last-child{max-width:100%;min-width:0}
+.detailFilters #landing{width:clamp(160px,32vw,355px);max-width:100%}
+#visitRows td small{white-space:normal;min-width:155px;max-width:320px}
+#visitRows td:first-child{font-weight:400}
+#queryImport input[type=file]{width:100%;max-width:520px}
+#queryImport .scroll td:first-child{white-space:normal;min-width:160px}
+@media(max-width:620px){.detailFilters label:last-child{grid-column:1/-1}.detailFilters #landing{width:100%}}
 </style>
-<script defer src="/admin/ai-report/report.js?v=1ec6ac842b79"></script>
+<script defer src="/admin/ai-report/search-queries.js?v=9c61ab9ad328"></script>
+<script defer src="/admin/ai-report/report.js?v=a0340b12263c"></script>
 </head>
 <body>
 <header><div>
@@ -131,6 +146,24 @@ button:disabled{opacity:.6;cursor:wait}
 </div>
 <p id="search"></p><p id="uniques"></p><p class="hint" id="sample"></p>
 <p class="hint">记录为 0 只表示已覆盖的日志中没有匹配项。真人访问量和 AI 实际引用次数均无法从这些日志确认。</p>
+<section aria-labelledby="visitsTitle">
+<h2 id="visitsTitle">AI 来访明细</h2>
+<p class="hint">按北京时间、来源平台和落地页合并请求。页面主题可以说明访客打开了哪类内容。ChatGPT 等平台的提问原文在这份日志中不可见。</p>
+<div class="filters detailFilters">
+<label>来源平台<select id="intentSource"><option>全部平台</option><option>ChatGPT</option></select></label>
+<label>来源证据<select id="evidence"><option value="">全部证据</option><option>AI 引荐</option><option>参数线索</option></select></label>
+<label>落地页<select id="landing"></select></label>
+</div>
+<p id="landingSummary"></p>
+<h3>到下一页用了多久</h3>
+<p id="timingSummary" aria-live="polite"></p>
+<dl id="timingBins" class="timeBins"></dl>
+<p class="hint">只在后续网页请求的来源明确指向 ailgns.dev 对应落地页时估算间隔。单页阅读、切到后台、离站和页面内的 # 跳转都缺少可靠计时。表中秒数表示两次请求的间隔。实际阅读时长未知，靠近快照截止时间的访问可能还未观察满 30 分钟。</p>
+<h3>按日期查看落地记录</h3>
+<div id="visitRows" class="scroll" role="region" aria-label="AI 来访记录分组，可横向滚动" tabindex="0"></div>
+<details><summary>查看纳入统计的落地页</summary><div id="intents" class="scroll" role="region" aria-label="已覆盖页面" tabindex="0"></div></details>
+</section>
+
 <section>
 <div class="bar"><h2>请求分布</h2>
 <div class="tabs" role="group" aria-label="分组方式">
@@ -139,21 +172,21 @@ button:disabled{opacity:.6;cursor:wait}
 <p class="hint" id="description"></p>
 <div id="grouped" class="scroll" role="region" aria-label="分组统计，可滚动查看" tabindex="0"></div>
 </section>
-<section>
-<div class="bar"><h2>哪些问题页带来 AI 引荐？</h2>
-<label>本表平台<select id="intentSource"><option>全部平台</option><option>ChatGPT</option></select></label></div>
-<p class="hint">问题按落地页主题归类，用户输入的原句未知。AI 引荐按外部来源域识别。只有推广参数时计入参数线索。下表按所选日期和页面范围显示已起计的页面。</p>
-<div id="intents" class="scroll" role="region" aria-label="问题、落地路径与来源，可滚动查看" tabindex="0"></div>
-</section>
+
 <details><summary>查看机器请求的核验与响应状态</summary>
 <p class="hint">按所选日期合并。2xx 表示请求成功，3xx 包括跳转和缓存验证，403 表示访问被拒，429 表示请求受限。机器名称和用途依据客户端声明分类。</p>
 <div id="breakdown" class="scroll" role="region" aria-label="机器请求明细，可滚动查看" tabindex="0"></div>
 </details>
 </div>
+<section aria-labelledby="queryTitle">
+<h2 id="queryTitle">Google 搜索原词</h2>
+<div id="queryImport"></div>
+</section>
 <details open><summary>统计口径与限制</summary>
 <p><b>AI 引荐与参数</b>　两项都只计首页和指南返回 HTTP 200 的浏览器 GET 请求。可识别的外部 AI 来源域计为引荐。仅有来源参数的请求单列为线索。来源可能缺失或被伪造。</p>
 <p><b>访客人次</b>　在选定范围内，按北京时间每天对引荐请求的 IP 与 User-Agent 组合去重，再逐日相加。同一组合在同一天访问首页和指南，在“全部”中只计一次。共享网络或更换设备会影响估计，无法判断是否为真人。整段日期另做跨日去重，仅在中转机内存中运算。本报表不含原始地址或可复用的访客标识。</p>
 <p><b>机器请求</b>　“全部”包含资源与其他路径。已核验表示来源 IP 匹配对应的校验表。未核验可能是缺少校验表或 IP 未匹配。用户触发取页仍计为机器请求。“其他机器”包括 Bytespider 等用途不明的爬虫，不能计为 AI 搜索。<span id="verified"></span></p>
+<p><b>翻页间隔</b>　在中转机内存里，按同一 IP 与浏览器标识组合寻找落地后 30 分钟内的下一次已覆盖页面请求。仅在时间顺序清楚、页面不同且来源路径匹配时计入。首页还须匹配入站来源参数，因为只含主域的来源可能经过浏览器截短。报表仅保存各秒数区间的请求次数。</p>
 <p><b>引用与语言</b>　确认实际引用需查看 AI 回答及其来源链接。指南路径能确定页面语言。本报表无访客语言或国家地区数据。</p>
 </details>
 </template>

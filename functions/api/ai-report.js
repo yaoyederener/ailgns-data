@@ -31,6 +31,33 @@ for (const language of ["zh", "en", "ko", "hi"]) {
     if (!allPages.includes(page)) topicPages.add(page);
   }
 }
+
+// Each row counts elapsed intervals of 1–10, 11–60, 61–300 and 301–1800 seconds.
+function validEngagement(d) {
+  const engagement = d.engagement;
+  if (engagement === undefined) return true;
+  if (!engagement || engagement.version !== 1 || !Array.isArray(engagement.rows) ||
+      Object.keys(engagement).length !== 2) return false;
+
+  // d.rows has already passed the snapshot's date, coverage, page and source allowlists.
+  const evidence = new Map();
+  for (const [day, path, platform, kind, status, n] of d.rows) {
+    if (!category.includes(kind) || status !== "2xx") continue;
+    const key = JSON.stringify([day, path, platform, kind]);
+    evidence.set(key, (evidence.get(key) || 0) + n);
+  }
+  return tuples(engagement.rows, 8, (day, path, platform, kind, ...buckets) => {
+    const key = JSON.stringify([day, path, platform, kind]);
+    const limit = evidence.get(key);
+    if (limit === undefined || day < d.start.slice(0, 10) || day > d.end.slice(0, 10) ||
+        !buckets.every(count)) return false;
+    const total = buckets.reduce((sum, n) => sum + n, 0);
+    if (total === 0 || !Number.isSafeInteger(total) || total > limit) return false;
+    evidence.delete(key); // Every combination may appear only once.
+    return true;
+  });
+}
+
 function validate(d) {
   if (!d) return false;
   if (d.coverage !== undefined && ![1, 2, 3].includes(d.coverage)) return false;
@@ -42,7 +69,8 @@ function validate(d) {
   const scope = expanded ? oldScope.concat("中文指南","英文指南") : oldScope;
   if (topics) scope.push("韩文指南", "印地文指南");
   if (Object.keys(d).sort().join() !== "counts," + (d.coverage !== undefined ? "coverage," : "") +
-      "days,end,invalid,rows,start," + (topics ? "topicsStart," : "") + "unique,updated,verified,visits") return false;
+      "days,end," + (d.engagement === undefined ? "" : "engagement,") +
+      "invalid,rows,start," + (topics ? "topicsStart," : "") + "unique,updated,verified,visits") return false;
   if (![d.start,d.end,d.updated].every(stamp) || d.start > d.end || d.end > d.updated) return false;
   const time = Date.parse(d.updated.replace(" ", "T") + "+08:00");
   if (!Number.isFinite(time) || Math.abs(Date.now() - time) > 900000) return false;
@@ -56,7 +84,7 @@ function validate(d) {
       if (category.includes(c)) return visible(t,p) && sources.includes(k) && s === "2xx";
       return (visible(t,p) || ["其他路径","/robots.txt","/sitemap.xml"].includes(p)) &&
         isBot(k) && bot[k] === c && typeof s === "string" && /^(已核验|未核验) · ([1-5]xx|403|429)$/.test(s);
-    });
+    }) && validEngagement(d);
 }
 
 async function payload(request, limit) {

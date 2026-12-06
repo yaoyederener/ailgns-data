@@ -9,20 +9,20 @@ const modes=['日期','页面','平台与爬虫'];
 let mode=0;
 const languageScopes = {'中文指南':'zh', '英文指南':'en', '韩文指南':'ko', '印地文指南':'hi'};
 const topicQuestions = {
- 'bridge':'Polygon USDT 怎样跨链换成 Anubis DAI？',
- 'anubis-network':'Anubis 链 ID 是多少，RPC 连不上怎样排查？',
- 'post-airdrop':'怎样核对 DeBox 发帖空投资格和申请状态？',
- 'how-to-buy-sell-ailgns':'在 Anubis 哪里可以用 DAI 买卖 LGNS？',
- 'anubis-wallet-balance':'怎样用公开地址查 Anubis 钱包余额？',
- 'lgns-ailgns-contracts':'怎样核对 LGNS 与 AiLGNS 的合约和网络？',
- 'is-ailgns-otc-safe':'怎样核对 OTC 托管合约与授权？',
- 'ailgns-names':'怎样注册、续期和转让 .ailgns 域名？',
- 'official-links':'怎样辨认官网与仿冒地址？',
+ 'bridge':'Polygon 至 Anubis 跨链',
+ 'anubis-network':'Anubis 配网与 RPC',
+ 'post-airdrop':'DeBox 发帖空投',
+ 'how-to-buy-sell-ailgns':'LGNS 场外买卖',
+ 'anubis-wallet-balance':'Anubis 钱包余额',
+ 'lgns-ailgns-contracts':'LGNS 与 AiLGNS 合约核对',
+ 'is-ailgns-otc-safe':'OTC 托管与授权',
+ 'ailgns-names':'.ailgns 域名管理',
+ 'official-links':'官网入口核对',
  'faq':'常见问题',
- '':'资料目录'
+ '':'资料目录 · 需求未知'
 };
 function intentPages(data){
- const result=[{page:'/',label:'站点首页',since:'0000-00-00 00:00:00'}];
+ const result=[{page:'/',label:'首页 · 需求未知',since:'0000-00-00 00:00:00'}];
  const standard=['', 'anubis-wallet-balance', 'lgns-ailgns-contracts'];
  const topics=['bridge','anubis-network','post-airdrop','how-to-buy-sell-ailgns'];
  const extra=['faq', 'how-to-buy-sell-ailgns', 'is-ailgns-otc-safe','ailgns-names','official-links'];
@@ -51,7 +51,7 @@ function table(id,titles,items,firstNumber){
   msg.className='empty';el.append(msg);return;
  }
  const t=node('table'),head=t.createTHead().insertRow(),body=t.createTBody();
- const max=titles.map((_,i)=>i<firstNumber?0:items.reduce((a,row)=>Math.max(a,row[i]),0));
+ const max=titles.map((_,i)=>i<firstNumber?0:items.reduce((a,row)=>Math.max(a,Number(row[i])||0),0));
  titles.forEach((title,i)=>{
   const th=node('th',title);th.scope='col';if(i>=firstNumber)th.className='n';head.append(th);
  });
@@ -59,14 +59,70 @@ function table(id,titles,items,firstNumber){
   const tr=body.insertRow();
   row.forEach((v,i)=>{
    const td=tr.insertCell();
-   if(i>=firstNumber){
+   if(i>=firstNumber && typeof v==='number'){
     td.className='n'+(v?'':' zero');td.textContent=fmt(v);
     if(v)td.style.setProperty('--w',(100*v/max[i])+'%');
-   }else td.textContent=v;
+   }else if(v instanceof Node){td.append(v);}else td.textContent=v;
   });
  });
  el.append(t);
 }
+const intervalLabels=['1–10 秒','11–60 秒','61–300 秒','301–1800 秒'];
+function visitDetails(data, days, pages, sourceChoice) {
+ const picker=$('landing'), previous=picker.value;
+ picker.replaceChildren(new Option('全部已起计页面',''));
+ for(const item of pages) picker.append(new Option(item.page+' · '+item.label,item.page));
+ if(pages.some(p=>p.page===previous)) picker.value=previous;
+ const selected=pages.filter(p=>!picker.value || p.page===picker.value);
+ const catalog=new Map(selected.map(item=>[item.page,item]));
+ const totals=new Map(selected.map(item=>[item.page,[0,0]]));
+ const kind=$('evidence').value;
+ const timed=data.engagement?.version===1 && Array.isArray(data.engagement.rows);
+ const measured=new Map();
+ if(timed){
+  for(const [day,page,platform,category,...bins] of data.engagement.rows){
+   measured.set(JSON.stringify([day,page,platform,category]),bins);
+  }
+ }
+ const observed=new Map();
+ for(const [day,page,platform,category,,n] of data.rows){
+  if(!n || !days.has(day) || !catalog.has(page) || !['AI 引荐','参数线索'].includes(category))continue;
+  if((sourceChoice!=='全部平台' && sourceChoice!==platform) || (kind && kind!==category))continue;
+  totals.get(page)[category==='AI 引荐'?0:1]+=n;
+  const key=JSON.stringify([day,page,platform,category]);
+  observed.set(key,(observed.get(key)||0)+n);
+ }
+ const detail=[], sums=[0,0,0,0];
+ let entries=0, paired=0, topicLandings=0;
+ for(const [key,n] of observed){
+  const [day,page,platform,category]=JSON.parse(key);
+  const bins=measured.get(key)||[0,0,0,0];
+  const count=bins.reduce((a,b)=>a+b,0);
+  bins.forEach((v,i)=>sums[i]+=v);
+  entries+=n; paired+=count;
+  if(/^\/reference\/[^/]+\/[^/]+\/$/.test(page)) topicLandings+=n;
+  const landing=node('div',catalog.get(page).label);
+  landing.append(node('small',page));
+  const intervals=bins.flatMap((v,i)=>v?[intervalLabels[i]+' × '+fmt(v)]:[]).join('，');
+  detail.push([day,platform,category,landing,timed?(intervals||'未观测到'):'旧快照未统计',n,timed?n-count:'—']);
+ }
+ detail.sort((x,y)=>y[0].localeCompare(x[0]) || y[5]-x[5] || x[1].localeCompare(y[1]));
+ table('visitRows',['日期','平台','来源证据','落地主题与路径','翻页间隔分布','请求数','无法估算'],detail,5);
+ if(!detail.length) put('visitRows','所选条件下没有识别到 AI 来源域或参数线索。');
+ const summary=!timed?'这份历史快照没有翻页间隔数据。':!entries?'所选条件下没有可分析的落地请求。':
+  '共 '+fmt(entries)+' 次落地请求，'+fmt(paired)+' 次可估算翻页间隔，'+fmt(entries-paired)+' 次无法估算。';
+ put('landingSummary',entries ? fmt(topicLandings)+' 次落地在具体专题，另有 '+fmt(entries-topicLandings)+' 次落地在首页或目录，需求未知。' : '');
+ put('timingSummary',summary);
+ const display=$('timingBins');display.replaceChildren();
+ if(timed && entries) [...intervalLabels,'无法估算'].forEach((label,i)=>{
+  const group=node('div');group.append(node('dt',label),node('dd',fmt(i<4?sums[i]:entries-paired)+' 次'));display.append(group);
+ });
+ const intents=[...totals].map(([page,values])=>[catalog.get(page).label,page,...values])
+  .sort((a,b)=>b[2]-a[2] || b[3]-a[3] || a[1].localeCompare(b[1]));
+ table('intents',['页面主题','落地路径','AI 引荐请求','参数线索'],intents,2);
+ if(!intents.length)put('intents','所选时段没有已起计的落地页。');
+}
+
 function start(data,filters){
  const tabs=[...$('report').querySelectorAll('[data-mode]')];
  put('coverage','日志范围 '+data.start+' 至 '+data.end+'  ·  更新于 '+data.updated+'  ·  北京时间');
@@ -151,22 +207,14 @@ function start(data,filters){
   table('grouped',[modes[mode],cats[0],...(mode===0?['访客人次估计']:[]),...cats.slice(1)],
    entries.map(([k,ns])=>[k,ns[0],...(mode===0?[daily.get(k)]:[]),...ns.slice(1)]),1);
   const until=[b.value+' 23:59:59',data.end].sort()[0];
-  const byIntent=new Map(catalog.filter(p=>inScope(p.page)&&p.since<=until).map(p=>[p.page,[p.label,p.page,0,0]]));
-  for(const [day,page,source,category,,n] of data.rows){
-   const row=byIntent.get(page);
-   if(!row || !daily.has(day) || (category!==cats[0] && category!==cats[1]))continue;
-   if(sources.value==='全部平台'||sources.value===source)row[category===cats[0]?2:3]+=n;
-  }
-  const intents=[...byIntent.values()].sort((a,b)=>b[2]-a[2] || b[3]-a[3] || a[1].localeCompare(b[1]));
-  table('intents',['问题或用途','落地路径','AI 引荐请求','参数线索'],intents,2);
-  if(!intents.length)put('intents','所选时段没有已起计的资料页。');
+  visitDetails(data,daily,catalog.filter(p=>inScope(p.page)&&p.since<=until),sources.value);
   table('breakdown',['爬虫名称','类别','核验与响应','页面','请求数'],
    [...bots].sort((a,b)=>b[1]-a[1]).map(([key,n])=>[...JSON.parse(key),n]),4);
   tabs.forEach(tab=>tab.setAttribute('aria-pressed',Number(tab.dataset.mode)===mode));
   $('result').hidden=false;
  }
  tabs.forEach(tab=>tab.onclick=()=>{mode=Number(tab.dataset.mode);render();});
- a.onchange=b.onchange=s.onchange=sources.onchange=render;
+ a.onchange=b.onchange=s.onchange=sources.onchange=$('landing').onchange=$('evidence').onchange=render;
  function selectDay(daysAgo){
   const date = new Date(Date.now() + (8 - 24 * daysAgo) * 3600000).toISOString().slice(0, 10);
   a.value=b.value=date;
@@ -174,15 +222,19 @@ function start(data,filters){
  }
  $('today').onclick=()=>selectDay(0);
  $('yesterday').onclick=()=>selectDay(1);
- function reset(){a.value=a.min;b.value=b.max;s.selectedIndex=sources.selectedIndex=0;mode=0;render();}
+ function reset(){a.value=a.min;b.value=b.max;s.selectedIndex=sources.selectedIndex=0;$('landing').value=$('evidence').value='';mode=0;render();}
  $('reset').onclick=reset;
  if(filters){
   mode=filters.mode;
   s.value=[...s.options].some(o=>o.value===filters.scope)?filters.scope:'指南';
   if([...sources.options].some(o=>o.value===filters.source))sources.value=filters.source;
+  $('evidence').value=filters.evidence||'';
   a.value=filters.all ? a.min : filters.from;
   b.value=filters.all ? b.max : filters.to;
   render();
+  if(filters.landing && [...$('landing').options].some(o=>o.value===filters.landing)){
+   $('landing').value=filters.landing;render();
+  }
  }else reset();
 }
 
@@ -192,6 +244,7 @@ if (!allowed) {
   return;
 }
 
+let clearQueryFile;
 let activeKey = '', pending = null, ageTimer = 0;
 function savedKey() {
   try { return (localStorage.getItem('fbKey') || '').trim(); }
@@ -199,6 +252,8 @@ function savedKey() {
 }
 
 function clearReport() {
+  if(clearQueryFile) clearQueryFile();
+  clearQueryFile=undefined;
   clearTimeout(ageTimer);
   put('coverage', '');
   $('report').hidden = true;
@@ -275,6 +330,9 @@ async function load(key, filters) {
     }
     $('report').append($('layout').content.cloneNode(true));
     start(data, filters);
+    if(typeof window.setupSearchQueries==='function'){
+      clearQueryFile=window.setupSearchQueries($('queryImport'));
+    }else put('queryImport','搜索词查看器未能加载，请刷新页面重试。');
     checkAge(updated);
     activeKey = key;
     $('login').hidden = true;
@@ -304,7 +362,7 @@ $('refresh').onclick = () => {
   if (!activeKey) return;
   const from = $('from'), to = $('to');
   load(activeKey, {
-    from: from.value, to: to.value, scope: $('scope').value, source: $('intentSource').value, mode,
+    from: from.value, to: to.value, scope: $('scope').value, source: $('intentSource').value, evidence:$('evidence').value, landing:$('landing').value, mode,
     all: from.value === from.min && to.value === to.max
   });
 };
