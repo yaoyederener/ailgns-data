@@ -3,6 +3,122 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "rocket-crash-100x",
+      "category": "strategy",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "multiplier",
+      "wide": false,
+      "sourceTrend": "Crash gambling games like Aviator and Rocket Crash have proven to be highly engaging with a risk-reward multiplier that keeps players on the edge of their seats, leading to high retention and monetization through cash-out mechanics and rescue shields.",
+      "title": {
+        "zh": "星际火箭 100×",
+        "en": "Rocket Crash 100x",
+        "ko": "로켓 크래시 100x",
+        "hi": "रॉकेट क्रैश 100x"
+      },
+      "tagline": {
+        "zh": "心跳加速，倍率飙升，落袋为安！",
+        "en": "Heart-pounding multipliers, cash out before it explodes!",
+        "ko": "심장이 뛰는 배율, 폭발 전에 현금화하세요!",
+        "hi": "दिल की धड़कन बढ़ाने वाले मल्टीप्लायर, धमाके से पहले कैश आउट करें!"
+      },
+      "desc": {
+        "zh": "星际火箭 100× 是一款高肾上腺素 Crash 游戏。火箭升空，倍率从 1.00× 实时飙升！在爆炸前点击落袋，赢取丰厚奖励。使用护盾保命，推进器加速，翻倍器狂飙！永久保存你的战绩，冲击全球排行榜！",
+        "en": "Rocket Crash 100x is a high-adrenaline crash game. The rocket launches and the multiplier skyrockets from 1.00x in real-time! Cash out before it explodes to win big. Use shields to save your bet, boosters to start higher, and doublers to accelerate! Permanent progression and global leaderboards!",
+        "ko": "로켓 크래시 100x는 아드레날린 넘치는 크래시 게임입니다. 로켓이 발사되고 배율이 1.00x에서 실시간으로 치솟습니다! 폭발하기 전에 현금화하여 큰 승리를 거두세요. 보호막으로 베팅을 지키고, 부스터로 더 높이 시작하고, 더블러로 가속하세요! 영구 진행과 글로벌 리더보드!",
+        "hi": "रॉकेट क्रैश 100x एक हाई-एड्रेनालिन क्रैश गेम है। रॉकेट लॉन्च होता है और मल्टीप्लायर 1.00x से रीयल-टाइम में आसमान छूता है! धमाके से पहले कैश आउट करें और बड़ा जीतें। बेट बचाने के लिए शील्ड, ऊंची शुरुआत के लिए बूस्टर, और तेजी के लिए डबलर का उपयोग करें! स्थायी प्रगति और वैश्विक लीडरबोर्ड!"
+      },
+      "howTo": {
+        "zh": [
+          "设置赌注并点击发射火箭，倍率开始上升。",
+          "在火箭爆炸前点击「落袋」按钮，赢取赌注乘以当前倍率。",
+          "使用道具：推进器（下局起步2×）、翻倍器（下局倍率翻倍）、护盾（爆炸时保命并自动落袋）。"
+        ],
+        "en": [
+          "Set your bet and launch the rocket to start the multiplier rising.",
+          "Tap 'Cash Out' before the rocket explodes to win your bet times the current multiplier.",
+          "Use power-ups: Booster (start next round at 2x), Doubler (double multiplier growth next round), Shield (save your bet and auto cash out on explosion)."
+        ],
+        "ko": [
+          "베팅을 설정하고 로켓을 발사하여 배율 상승을 시작하세요.",
+          "로켓이 폭발하기 전에 '현금화'를 탭하여 현재 배율만큼 베팅금을 획득하세요.",
+          "파워업 사용: 부스터(다음 라운드 2x 시작), 더블러(다음 라운드 배율 성장 2배), 보호막(폭발 시 베팅 보호 및 자동 현금화)."
+        ],
+        "hi": [
+          "अपनी बेट सेट करें और रॉकेट लॉन्च करें ताकि मल्टीप्लायर बढ़ना शुरू हो।",
+          "रॉकेट फटने से पहले 'कैश आउट' पर टैप करें और वर्तमान मल्टीप्लायर गुना बेट जीतें।",
+          "पावर-अप्स का उपयोग करें: बूस्टर (अगला राउंड 2x से शुरू), डबलर (अगले राउंड में मल्टीप्लायर ग्रोथ दोगुनी), शील्ड (धमाके पर बेट बचाएं और ऑटो कैश आउट)।"
+        ]
+      },
+      "items": [
+        {
+          "id": "booster",
+          "cost": 15,
+          "name": {
+            "zh": "推进器",
+            "en": "Booster",
+            "ko": "부스터",
+            "hi": "बूस्टर"
+          }
+        },
+        {
+          "id": "doubler",
+          "cost": 25,
+          "name": {
+            "zh": "翻倍器",
+            "en": "Doubler",
+            "ko": "더블러",
+            "hi": "डबलर"
+          }
+        },
+        {
+          "id": "shield",
+          "cost": 40,
+          "name": {
+            "zh": "逃生护盾",
+            "en": "Escape Shield",
+            "ko": "탈출 보호막",
+            "hi": "एस्केप शील्ड"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "游戏是否公平？",
+            "a": "是的，我们的游戏使用可证明公平的随机数生成器，确保每次爆炸时间都是随机的。"
+          },
+          {
+            "q": "如何获得更多金币？",
+            "a": "您可以通过赢得赌注、完成每日任务或购买金币包来获得更多金币。"
+          }
+        ],
+        "en": [
+          {
+            "q": "Is the game fair?",
+            "a": "Yes, our game uses a provably fair random number generator to ensure each explosion time is random."
+          },
+          {
+            "q": "How can I get more coins?",
+            "a": "You can earn more coins by winning bets, completing daily challenges, or purchasing coin packs."
+          }
+        ],
+        "ko": [
+          {
+            "q": "게임은 공정한가요?",
+            "a": "네, 저희 게임은 공정한 난수 생성기를 사용하여 각 폭발 시간이 무작위임을 보장합니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "क्या खेल निष्पक्ष है?",
+            "a": "हाँ, हमारा गेम सिद्ध-निष्पक्ष यादृच्छिक संख्या जनरेटर का उपयोग करता है ताकि प्रत्येक विस्फोट समय यादृच्छिक हो।"
+          }
+        ]
+      },
+      "date": "2026-12-06",
+      "status": "active"
+    },
+    {
       "slug": "loot-forge-rpg",
       "date": "2026-12-04",
       "status": "active",
