@@ -859,7 +859,7 @@
   // ---------- UI 渲染 ----------
   var ICON_V = "2";
   var CHAIN_ICONS = {
-    anubis: "/icons/tokens/anubis.png?v=" + ICON_V,
+    anubis: "/icons/tokens/chain-anubis.png?v=3",
     base: "/icons/tokens/chain-base.png?v=" + ICON_V,
     bsc: "/icons/tokens/chain-bsc.png?v=" + ICON_V,
     ethereum: "/icons/tokens/chain-ethereum.png?v=" + ICON_V,
