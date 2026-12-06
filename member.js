@@ -32,6 +32,14 @@
     ethereum: { // 2026-12-05：多链 DEX 聚合闪兑加以太坊主网（用于 #/stocks/coins）
       name: "Ethereum", explorer: "https://etherscan.io", gas: "ETH", rpc: "https://ethereum-rpc.publicnode.com",
       params: { chainId: "0x1", chainName: "Ethereum Mainnet", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://ethereum-rpc.publicnode.com"], blockExplorerUrls: ["https://etherscan.io"] }
+    },
+    base: { // 2026-12-06：高交易量 EVM 第 2 大公链 Base（用于 #/stocks/coins 5 路超级聚合）
+      name: "Base", explorer: "https://basescan.org", gas: "ETH", rpc: "https://base-rpc.publicnode.com",
+      params: { chainId: "0x2105", chainName: "Base", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://base-rpc.publicnode.com"], blockExplorerUrls: ["https://basescan.org"] }
+    },
+    arbitrum: { // 2026-12-06：高交易量 EVM 公链 Arbitrum One（用于 #/stocks/coins 5 路超级聚合）
+      name: "Arbitrum", explorer: "https://arbiscan.io", gas: "ETH", rpc: "https://arbitrum-one-rpc.publicnode.com",
+      params: { chainId: "0xa4b1", chainName: "Arbitrum One", nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, rpcUrls: ["https://arbitrum-one-rpc.publicnode.com"], blockExplorerUrls: ["https://arbiscan.io"] }
     }
   };
 

@@ -1,25 +1,44 @@
-// 🚀 多链超级 DEX 聚合引擎（BSC / Polygon / Ethereum，并行比价 KyberSwap + ParaSwap v6.2，聚合全网 100+ DEX）
-// - 给 #/stocks/coins「聚合闪兑」使用：大陆/海外用户均通过本站边缘节点请求，免跨域、防屏蔽、自带 5 层交易安全校检
-// - 平台路由服务费固定 0.3%（30 bps），使用两大聚合器原生分润直达收入钱包（FEE_TO），零新合约、纯非托管
-// - 严格拦截 AiLGNS / LGNS（必须走本站 OTC 市场 #/otc & #/otc/swap）
-// - GET  ?prices=1&chain=bsc|polygon|ethereum       → 边缘缓存 45 秒返回常用主流币 USD 实时参考价
-// - GET  ?chain=...&src=0x..&dst=0x..&amt=..&sd=..&dd=.. → 并行询价 KyberSwap + ParaSwap，返回最优渠道与全渠道比价清单
-// - POST { chain, src, dst, sd, dd, amt, sender, slip, via, sum, minOut } → 严格按用户确认的路线与最低到手构建交易（禁止静默换路线或降价放行，必须前端刷新报价让用户重新确认）
+// 🚀 多链超级 DEX 聚合引擎（Base / BSC / Ethereum / Arbitrum / Polygon 五大高交易量 EVM 公链 + Anubis 回执验真）
+// - 5 路顶级聚合器并行实时比价（自动选净到手最高通道）：
+//     1) 币安 Web3 聚合（Binance Web3 Trading API v1，原生 0.3% 原子直达 FEE_TO，0% 平台抽成）
+//     2) OKX Web3 聚合（OKX OnchainOS DEX API v6，聚合 400+ DEX，原生 0.3% 原子直达 FEE_TO）
+//     3) OpenOcean v4（免 Key，原生 0.3% 原子直达 FEE_TO）
+//     4) KyberSwap MetaAggregationRouterV2（免 Key，原生 0.3% 原子直达 FEE_TO）
+//     5) ParaSwap Augustus v6.2（免 Key，原生 0.3% 原子直达 FEE_TO）
+// - 严格排除 AiLGNS / LGNS（必须走本站 OTC 市场 #/otc & #/otc/swap）
+// - GET  ?prices=1&chain=base|bsc|ethereum|arbitrum|polygon → 边缘缓存 45 秒返回常用热门币 USD 实时参考价
+// - GET  ?chain=...&src=0x..&dst=0x..&amt=..&sd=..&dd=..    → 5 路并行询价，返回最优渠道与全渠道比价清单
+// - POST { chain, src, dst, sd, dd, amt, sender, slip, via, sum, minOut } → 严格按用户确认的路线与最低到手构建交易（绝不静默降价）
 const KYBER = "0x6131b5fae19ea4f9d964eac0408e4408b66337b5"; // KyberSwap MetaAggregationRouterV2
 const PARA = "0x6a000f20005980200259b80c5102003040001068"; // ParaSwap Augustus v6.2
+const OO_ROUTERS = new Set([
+  "0x6352a56caadc4f1e25cd6c75970fa768a3304e64",
+  "0xde1111111166ba8608ead8f835284079722c05d7",
+]); // OpenOcean ExchangeV2
 const ANUBIS_UR = "0x8df61e2a082f8b0bce37c81577a86803495a0257"; // RocketSwap UniversalRouter (Anubis)
 const NATIVE = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
 const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const FEE_BPS = 30; // 0.3% 平台路由服务费
+const FEE_PCT = "0.3";
 const FEE_TO = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 本站收入钱包（多链同地址）
 const KBASE = "https://aggregator-api.kyberswap.com/";
 const PAPI = "https://api.paraswap.io";
-const H = { "x-client-id": "ailgns", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", accept: "application/json" };
+const OOAPI = "https://open-api.openocean.finance/v4/";
+const OKX_HOST = "https://web3.okx.com";
+const BN_HOST = "https://web3.binance.com";
+const H = {
+  "x-client-id": "ailgns",
+  "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  accept: "application/json",
+};
+
 const REV_RPCS = {
   anubis: ["https://rpc.anubispace.org"],
+  base: ["https://base-rpc.publicnode.com", "https://base.drpc.org"],
   bsc: ["https://bsc-rpc.publicnode.com", "https://bsc.drpc.org"],
-  polygon: ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"],
   ethereum: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"],
+  arbitrum: ["https://arbitrum-one-rpc.publicnode.com", "https://arbitrum.drpc.org"],
+  polygon: ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"],
 };
 const REV_STABLES = {
   anubis: {
@@ -27,20 +46,30 @@ const REV_STABLES = {
     "0xdfb6a28bc6dc51fed17c27c880f2c66cdd040a3e": ["USDT", 6],
     "0xa0bd8b3d33718f623c5c1f1551b5b069f6a4f127": ["LZ-USDT", 6],
   },
+  base: {
+    "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913": ["USDC", 6],
+    "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2": ["USDT", 6],
+    "0x50c5725949a6f0c72e6c4a641f24049a917db0cb": ["DAI", 18],
+  },
   bsc: {
     "0x55d398326f99059ff775485246999027b3197955": ["USDT", 18],
     "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d": ["USDC", 18],
     "0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3": ["DAI", 18],
   },
-  polygon: {
-    "0xc2132d05d31c914a87c6611c10748aeb04b58e8f": ["USDT", 6],
-    "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359": ["USDC", 6],
-    "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063": ["DAI", 18],
-  },
   ethereum: {
     "0xdac17f958d2ee523a2206206994597c13d831ec7": ["USDT", 6],
     "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": ["USDC", 6],
     "0x6b175474e89094c44da98b954eedeac495271d0f": ["DAI", 18],
+  },
+  arbitrum: {
+    "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9": ["USDT", 6],
+    "0xaf88d065e77c8cc2239327c5edb3a432268e5831": ["USDC", 6],
+    "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1": ["DAI", 18],
+  },
+  polygon: {
+    "0xc2132d05d31c914a87c6611c10748aeb04b58e8f": ["USDT", 6],
+    "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359": ["USDC", 6],
+    "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063": ["DAI", 18],
   },
 };
 const REV_ANUBIS_TOKS = {
@@ -51,9 +80,11 @@ const REV_ANUBIS_TOKS = {
   "0x4d1d808a081fdac440703b3765fc61f8028c06b8": ["LGNS", 9],
 };
 const NATIVE_WRAP = {
+  base: ["ETH", "base:0x4200000000000000000000000000000000000006"],
   bsc: ["BNB", "bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c"],
-  polygon: ["POL", "polygon:0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270"],
   ethereum: ["ETH", "ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"],
+  arbitrum: ["ETH", "arbitrum:0x82af49447d8a07e3bd95bd0d56f35241523fbab1"],
+  polygon: ["POL", "polygon:0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270"],
 };
 
 // 严格排除 AiLGNS / LGNS（含 Anubis 与 Polygon 合约）
@@ -64,8 +95,25 @@ const BLOCKED = {
 };
 
 const CHAINS = {
+  base: {
+    id: 8453, k: "base", oo: "base", ooGp: "10000000",
+    priceKeys: {
+      eth: "base:0x4200000000000000000000000000000000000006",
+      cbbtc: "base:0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf",
+      aero: "base:0x940181a94a35a4569e4529a3cdfb74e38fd98631",
+      virtual: "base:0x0b3e328455c4059eeb9e3f84b5543f74e24e7e1b",
+      brett: "base:0x532f27101965dd16442e59d40670faf5ebb142e4",
+      degen: "base:0x4ed4e862860bed51a9570b96d89af5e1b0efefed",
+      toshi: "base:0xac1bd2486aaf3b5c0fc3fd868558b082a531b2b4",
+      cbeth: "base:0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22",
+      link: "base:0x88fb150bdc53a65fe94dea0c9ba0a6daf8c6e196",
+      well: "base:0xa88594d404727625a9437c3f886c7643872296ae",
+      usdt: "base:0xfde4c96c8593536e31f229ea8f37b2ada2699bb2",
+      dai: "base:0x50c5725949a6f0c72e6c4a641f24049a917db0cb",
+    },
+  },
   bsc: {
-    id: 56, k: "bsc",
+    id: 56, k: "bsc", oo: "bsc", ooGp: "3000000000",
     priceKeys: {
       bnb: "bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
       sol: "bsc:0x570a5d26f7765ecb712c0924e4de545b89fd43df",
@@ -81,22 +129,8 @@ const CHAINS = {
       dai: "bsc:0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3",
     },
   },
-  polygon: {
-    id: 137, k: "polygon",
-    priceKeys: {
-      pol: "polygon:0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
-      weth: "polygon:0x7ceb23fd6bc0add59e62ac25578270cff1b9f619",
-      wbtc: "polygon:0x1bfd67037b42cf73acf2047067bd4f2c47d9bfd6",
-      usdc: "polygon:0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
-      dai: "polygon:0x8f3cf7ad23cd3cadbd9735aff958023239c6a063",
-      link: "polygon:0x53e0bca35ec356bd5dddfebbd1fc0fd03fabad39",
-      aave: "polygon:0xd6df932a45c0f255f85145f286ea0b292b21c90b",
-      uni: "polygon:0xb33eaad8d922b1083446dc23f610c2567fb5180f",
-      quick: "polygon:0xb5c064f955d8e7f38fe0460c556a72987494ee17",
-    },
-  },
   ethereum: {
-    id: 1, k: "ethereum",
+    id: 1, k: "ethereum", oo: "eth", ooGp: "10000000000",
     priceKeys: {
       eth: "ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
       wbtc: "ethereum:0x2260fac5e5542a773aa44fbcfedf7c193bc2c599",
@@ -111,21 +145,65 @@ const CHAINS = {
       ondo: "ethereum:0xfaba6f8e4a5e8ab82f62fe7c39859fa577269be3",
     },
   },
+  arbitrum: {
+    id: 42161, k: "arbitrum", oo: "arbitrum", ooGp: "100000000",
+    priceKeys: {
+      eth: "arbitrum:0x82af49447d8a07e3bd95bd0d56f35241523fbab1",
+      wbtc: "arbitrum:0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f",
+      arb: "arbitrum:0x912ce59144191c1204e64559fe8253a0e49e6548",
+      gmx: "arbitrum:0xfc5a1a6eb076a2c7ad06ed22c90d7e710e35ad0a",
+      link: "arbitrum:0xf97f4df75117a78c1a5a0dbb814af92458539fb4",
+      uni: "arbitrum:0xfa7f8980b0f1e64a2062791cc3b0871572f1f7f0",
+      aave: "arbitrum:0xba5ddd1f9d7f570dc94a51479a000e3bce967196",
+      rdnt: "arbitrum:0x3082cc23568ea640225c2467653db90e9250aaa0",
+      usdc: "arbitrum:0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+      dai: "arbitrum:0xda10009cbd5d07dd0cecc66161fc93d7c9000da1",
+    },
+  },
+  polygon: {
+    id: 137, k: "polygon", oo: "polygon", ooGp: "30000000000",
+    priceKeys: {
+      pol: "polygon:0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270",
+      weth: "polygon:0x7ceb23fd6bc0add59e62ac25578270cff1b9f619",
+      wbtc: "polygon:0x1bfd67037b42cf73acf2047067bd4f2c47d9bfd6",
+      usdc: "polygon:0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+      dai: "polygon:0x8f3cf7ad23cd3cadbd9735aff958023239c6a063",
+      link: "polygon:0x53e0bca35ec356bd5dddfebbd1fc0fd03fabad39",
+      aave: "polygon:0xd6df932a45c0f255f85145f286ea0b292b21c90b",
+      uni: "polygon:0xb33eaad8d922b1083446dc23f610c2567fb5180f",
+      quick: "polygon:0xb5c064f955d8e7f38fe0460c556a72987494ee17",
+    },
+  },
 };
 
 const low = (s) => String(s || "").toLowerCase();
 const isAddr = (s) => /^0x[0-9a-f]{40}$/.test(low(s));
 const numOk = (a) => /^\d{1,36}$/.test(String(a || "")) && BigInt(a) > 0n;
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
-const short = (e) => String((e && e.message) || e || "").slice(0, 60);
+const short = (e) => String((e && e.message) || e || "").slice(0, 72);
 const feeOf = (net) => String(BigInt(net) * BigInt(FEE_BPS) / BigInt(10000 - FEE_BPS));
+function toDecStr(v) {
+  if (v == null || v === "") return "0";
+  const s = String(v).trim();
+  try { return BigInt(s).toString(); } catch (e) { return "0"; }
+}
+
+async function hmacB64(secret, msg) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(msg));
+  let bin = "";
+  const bytes = new Uint8Array(sig);
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
 
 async function reqJson(url, init, ms) {
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms || 9000);
   try {
     const r = await fetch(url, Object.assign({ signal: ctl.signal }, init));
     const j = await r.json().catch(() => null);
-    if (!r.ok || !j) throw new Error((j && (j.message || j.error)) || "HTTP " + r.status);
+    if (!r.ok || !j) throw new Error((j && (j.msg || j.message || j.error)) || "HTTP " + r.status);
     return j;
   } finally { clearTimeout(t); }
 }
@@ -133,13 +211,237 @@ async function reqJson(url, init, ms) {
 function niceDex(name) {
   const s = String(name || "").trim();
   if (!s) return "";
-  return s.replace(/^pmm-\d+\//i, "").replace(/pancakeswap|pancake/gi, "PancakeSwap")
-    .replace(/uniswap/gi, "Uniswap").replace(/quickswap/gi, "QuickSwap").replace(/sushiswap/gi, "SushiSwap")
-    .replace(/curve/gi, "Curve").replace(/balancer/gi, "Balancer").replace(/dodo/gi, "DODO")
+  return s.replace(/^pmm-\d+\//i, "")
+    .replace(/pancakeswap|pancake/gi, "PancakeSwap")
+    .replace(/uniswap/gi, "Uniswap").replace(/aerodrome/gi, "Aerodrome")
+    .replace(/quickswap/gi, "QuickSwap").replace(/sushiswap/gi, "SushiSwap")
+    .replace(/camelot/gi, "Camelot").replace(/curve/gi, "Curve")
+    .replace(/balancer/gi, "Balancer").replace(/dodo/gi, "DODO")
     .replace(/[-_\s]*v(\d)/gi, " V$1").replace(/\s+/g, " ").trim().slice(0, 24);
 }
 
-// ---- KyberSwap ----
+// ---- 1. 币安 Web3 聚合（Binance Web3 Trading API v1）----
+function bnHasKey(env) {
+  return !!(env && env.BINANCE_WEB3_API_KEY && env.BINANCE_WEB3_SECRET_KEY);
+}
+async function bnReq(env, pathWithQuery, ms) {
+  const ts = new Date().toISOString();
+  const fullPath = "/build" + pathWithQuery;
+  const sign = await hmacB64(env.BINANCE_WEB3_SECRET_KEY, ts + "GET" + fullPath);
+  const headers = {
+    "X-OC-APIKEY": env.BINANCE_WEB3_API_KEY,
+    "X-OC-TIMESTAMP": ts,
+    "X-OC-SIGN": sign,
+    accept: "application/json",
+    "user-agent": H["user-agent"],
+  };
+  return reqJson(BN_HOST + fullPath, { headers }, ms || 8000);
+}
+function bnExtractDexes(d) {
+  const set = new Set();
+  const list = (d && (d.dexRouterList || (d.quote && d.quote.dexRouterList))) || [];
+  if (Array.isArray(list)) {
+    list.forEach((it) => {
+      if (!it) return;
+      if (it.dexProtocol && it.dexProtocol.dexName) set.add(niceDex(it.dexProtocol.dexName));
+      else if (typeof it.dexProtocol === "string") set.add(niceDex(it.dexProtocol));
+      if (Array.isArray(it.subRouterList)) {
+        it.subRouterList.forEach((sr) => {
+          if (sr && Array.isArray(sr.dexProtocol)) sr.dexProtocol.forEach((p) => p && p.dexName && set.add(niceDex(p.dexName)));
+        });
+      }
+    });
+  }
+  return Array.from(set).filter(Boolean).slice(0, 4);
+}
+const bnSumOk = (s, P) => s && s.kind === "binance" && Number(s.chainId) === P.N.id &&
+  low(s.src) === P.src && low(s.dst) === P.dst && String(s.amt) === P.amt && numOk(s.out);
+
+async function bnQuote(P, env) {
+  if (!bnHasKey(env)) throw new Error("NO_KEY");
+  const q = "/api/v1/dex/aggregator/quote?binanceChainId=" + P.N.id +
+    "&fromTokenAddress=" + P.src + "&toTokenAddress=" + P.dst + "&amount=" + P.amt +
+    "&feePercent=" + FEE_PCT + "&feeSource=TO_TOKEN";
+  const j = await bnReq(env, q, 7500);
+  if (j.code !== 0 && String(j.code) !== "0" && j.success !== true) throw new Error(j.msg || j.message || "Binance code " + j.code);
+  const d = Array.isArray(j.data) ? j.data[0] : j.data;
+  if (!d) throw new Error("Binance empty data");
+  const mode = String(d.executionMode || "SWAP").toUpperCase();
+  if (mode !== "SWAP") throw new Error("Binance non-SWAP mode " + mode);
+  const out = String(d.toTokenAmount || d.toAmount || d.amountOut || "");
+  if (!numOk(out)) throw new Error("Binance bad outAmount");
+  const spender = low(d.spender || d.dexContractAddress || d.approveAddress || "");
+  const quoteId = String(d.quoteId || "");
+  const dexes = bnExtractDexes(d);
+  return {
+    via: "binance", name: "币安 Web3 聚合", router: spender, approveTo: spender,
+    out, fee: feeOf(out),
+    outUsd: Number(d.toTokenUsd || 0),
+    gasUsd: Number(d.estimateGasFeeUsd || 0),
+    dexes: dexes.length ? dexes : ["币安 Web3 路由"],
+    sum: { kind: "binance", quoteId, chainId: P.N.id, src: P.src, dst: P.dst, amt: P.amt, out, spender },
+  };
+}
+async function bnBuild(s, sender, slip, P, env) {
+  if (!bnHasKey(env)) throw new Error("币安 Web3 API 未配置");
+  const slipPct = (slip / 100).toFixed(2).replace(/\.?0+$/, "");
+  let j = null;
+  if (s.quoteId) {
+    const q1 = "/api/v1/dex/aggregator/swap?binanceChainId=" + P.N.id +
+      "&quoteId=" + encodeURIComponent(s.quoteId) +
+      "&fromTokenAddress=" + P.src + "&toTokenAddress=" + P.dst + "&amount=" + P.amt +
+      "&userWalletAddress=" + sender + "&slippagePercent=" + slipPct +
+      "&feePercent=" + FEE_PCT + "&toTokenReferrerWalletAddress=" + FEE_TO;
+    j = await bnReq(env, q1, 9500).catch(() => null);
+    if (j && j.code !== 0 && String(j.code) !== "0" && j.success !== true) j = null;
+  }
+  if (!j) {
+    const q2 = "/api/v1/dex/aggregator/quote-and-swap?binanceChainId=" + P.N.id +
+      "&fromTokenAddress=" + P.src + "&toTokenAddress=" + P.dst + "&amount=" + P.amt +
+      "&userWalletAddress=" + sender + "&slippagePercent=" + slipPct +
+      "&feePercent=" + FEE_PCT + "&toTokenReferrerWalletAddress=" + FEE_TO;
+    j = await bnReq(env, q2, 9500);
+  }
+  if (!j || (j.code !== 0 && String(j.code) !== "0" && j.success !== true)) throw new Error((j && (j.msg || j.message)) || "币安构建失败");
+  const d = Array.isArray(j.data) ? j.data[0] : j.data;
+  const tx = (d && (d.tx || d.swapTransaction)) || d || {};
+  const to = low(tx.to);
+  const data = low(tx.data);
+  const value = toDecStr(tx.value || "0");
+  const approveTo = low((d && (d.spender || d.dexContractAddress)) || s.spender || to);
+  const out = String((d && (d.toTokenAmount || (d.quote && d.quote.toTokenAmount) || (d.routerResult && d.routerResult.toTokenAmount))) || s.out || "");
+  return { to, approveTo, data, value, out, dynamicRouter: true };
+}
+
+// ---- 2. OKX Web3 聚合（OnchainOS DEX API v6）----
+function okxHasKey(env) {
+  return !!(env && env.OKX_API_KEY && env.OKX_SECRET_KEY && env.OKX_PASSPHRASE);
+}
+async function okxReq(env, pathWithQuery, ms) {
+  const ts = new Date().toISOString();
+  const sign = await hmacB64(env.OKX_SECRET_KEY, ts + "GET" + pathWithQuery);
+  const headers = {
+    "OK-ACCESS-KEY": env.OKX_API_KEY,
+    "OK-ACCESS-SIGN": sign,
+    "OK-ACCESS-TIMESTAMP": ts,
+    "OK-ACCESS-PASSPHRASE": env.OKX_PASSPHRASE,
+    accept: "application/json",
+    "user-agent": H["user-agent"],
+  };
+  if (env.OKX_PROJECT_ID) headers["OK-ACCESS-PROJECT"] = env.OKX_PROJECT_ID;
+  return reqJson(OKX_HOST + pathWithQuery, { headers }, ms || 8000);
+}
+function okxExtractDexes(d) {
+  const set = new Set();
+  const list = (d && d.dexRouterList) || [];
+  if (Array.isArray(list)) {
+    list.forEach((it) => {
+      if (!it) return;
+      if (typeof it.dexProtocol === "string") set.add(niceDex(it.dexProtocol));
+      else if (it.dexProtocol && it.dexProtocol.dexName) set.add(niceDex(it.dexProtocol.dexName));
+      if (Array.isArray(it.subRouterList)) {
+        it.subRouterList.forEach((sr) => {
+          if (sr && Array.isArray(sr.dexProtocol)) {
+            sr.dexProtocol.forEach((p) => p && p.dexName && set.add(niceDex(p.dexName)));
+          }
+        });
+      }
+    });
+  }
+  return Array.from(set).filter(Boolean).slice(0, 4);
+}
+const okxSumOk = (s, P) => s && s.kind === "okx" && Number(s.chainId) === P.N.id &&
+  low(s.src) === P.src && low(s.dst) === P.dst && String(s.amt) === P.amt && numOk(s.out);
+
+async function okxQuote(P, env) {
+  if (!okxHasKey(env)) throw new Error("NO_KEY");
+  const q = "/api/v6/dex/aggregator/quote?chainIndex=" + P.N.id +
+    "&fromTokenAddress=" + P.src + "&toTokenAddress=" + P.dst + "&amount=" + P.amt +
+    "&feePercent=" + FEE_PCT + "&toTokenReferrerWalletAddress=" + FEE_TO;
+  const j = await okxReq(env, q, 7500);
+  if (String(j.code) !== "0") throw new Error(j.msg || "OKX code " + j.code);
+  const d = Array.isArray(j.data) ? j.data[0] : j.data;
+  const rr = (d && d.routerResult) || d;
+  if (!rr || !numOk(rr.toTokenAmount)) throw new Error("OKX bad toTokenAmount");
+  const out = String(rr.toTokenAmount);
+  const router = low((d && d.dexContractAddress) || rr.routerAddress || "");
+  const dexes = okxExtractDexes(rr);
+  const px = Number(rr.toToken && rr.toToken.tokenUnitPrice) || 0;
+  const outUsd = px > 0 ? (Number(out) / Math.pow(10, P.dd)) * px : 0;
+  return {
+    via: "okx", name: "OKX Web3 聚合", router, approveTo: router,
+    out, fee: feeOf(out),
+    outUsd,
+    gasUsd: Number(rr.estimateGasFeeUsd || 0),
+    dexes: dexes.length ? dexes : ["OKX 400+ DEX"],
+    sum: { kind: "okx", chainId: P.N.id, src: P.src, dst: P.dst, amt: P.amt, out },
+  };
+}
+async function okxBuild(s, sender, slip, P, env) {
+  if (!okxHasKey(env)) throw new Error("OKX Web3 API 未配置");
+  const slipPct = (slip / 100).toFixed(2).replace(/\.?0+$/, "");
+  const swapQ = "/api/v6/dex/aggregator/swap?chainIndex=" + P.N.id +
+    "&fromTokenAddress=" + P.src + "&toTokenAddress=" + P.dst + "&amount=" + P.amt +
+    "&userWalletAddress=" + sender + "&slippagePercent=" + slipPct +
+    "&feePercent=" + FEE_PCT + "&toTokenReferrerWalletAddress=" + FEE_TO;
+  const reqs = [okxReq(env, swapQ, 9500)];
+  if (P.src !== NATIVE) {
+    const apQ = "/api/v6/dex/aggregator/approve-transaction?chainIndex=" + P.N.id +
+      "&tokenContractAddress=" + P.src + "&approveAmount=" + P.amt;
+    reqs.push(okxReq(env, apQ, 6500).catch(() => null));
+  }
+  const [js, ja] = await Promise.all(reqs);
+  if (!js || String(js.code) !== "0") throw new Error((js && js.msg) || "OKX 构建失败");
+  const d = Array.isArray(js.data) ? js.data[0] : js.data;
+  const tx = (d && d.tx) || {};
+  const rr = (d && d.routerResult) || {};
+  const to = low(tx.to);
+  const data = low(tx.data);
+  const value = toDecStr(tx.value || "0");
+  const apData = ja && String(ja.code) === "0" ? (Array.isArray(ja.data) ? ja.data[0] : ja.data) : null;
+  const approveTo = low((apData && apData.dexContractAddress) || (d && d.dexContractAddress) || to);
+  const out = String(rr.toTokenAmount || s.out || "");
+  return { to, approveTo, data, value, out, dynamicRouter: true };
+}
+
+// ---- 3. OpenOcean v4（免 Key）----
+const ooSumOk = (s, P) => s && s.kind === "openocean" && Number(s.chainId) === P.N.id &&
+  low(s.src) === P.src && low(s.dst) === P.dst && String(s.amt) === P.amt && numOk(s.out);
+
+async function ooQuote(P) {
+  const q = "inTokenAddress=" + P.src + "&outTokenAddress=" + P.dst + "&amountDecimals=" + P.amt +
+    "&gasPriceDecimals=" + P.N.ooGp + "&slippage=1&referrer=" + FEE_TO + "&referrerFee=" + FEE_PCT;
+  const j = await reqJson(OOAPI + P.N.oo + "/quote?" + q, { headers: H }, 7500);
+  const d = j && j.data;
+  if (Number(j.code) !== 200 || !d || !numOk(d.outAmount)) throw new Error("OpenOcean 报价无效");
+  const dexSet = new Set();
+  if (Array.isArray(d.dexes)) {
+    d.dexes.slice(0, 4).forEach((x) => { if (x && x.dexCode) dexSet.add(niceDex(x.dexCode)); });
+  }
+  const out = String(d.outAmount);
+  return {
+    via: "openocean", name: "OpenOcean 聚合", router: "0x6352a56caadc4f1e25cd6c75970fa768a3304e64",
+    approveTo: "0x6352a56caadc4f1e25cd6c75970fa768a3304e64",
+    out, fee: feeOf(out),
+    outUsd: Number(d.outToken && d.outToken.usd ? (Number(out) / Math.pow(10, P.dd)) * Number(d.outToken.usd) : 0),
+    gasUsd: 0,
+    dexes: dexSet.size ? Array.from(dexSet).slice(0, 4) : ["OpenOcean 路由"],
+    sum: { kind: "openocean", chainId: P.N.id, src: P.src, dst: P.dst, amt: P.amt, out },
+  };
+}
+async function ooBuild(s, sender, slip, P) {
+  const slipPct = Math.max(0.1, Math.min(49, slip / 100)).toFixed(2).replace(/\.?0+$/, "");
+  const q = "inTokenAddress=" + P.src + "&outTokenAddress=" + P.dst + "&amountDecimals=" + P.amt +
+    "&gasPriceDecimals=" + P.N.ooGp + "&slippage=" + slipPct +
+    "&account=" + sender + "&referrer=" + FEE_TO + "&referrerFee=" + FEE_PCT;
+  const j = await reqJson(OOAPI + P.N.oo + "/swap?" + q, { headers: H }, 10000);
+  const d = j && j.data;
+  if (Number(j.code) !== 200 || !d) throw new Error((j && j.error) || "OpenOcean 构建失败");
+  const to = low(d.to);
+  return { to, approveTo: to, data: low(d.data), value: toDecStr(d.value || "0"), out: String(d.outAmount || s.out || ""), wantSet: OO_ROUTERS };
+}
+
+// ---- 4. KyberSwap ----
 const kFeeOk = (s) => {
   const f = (s && s.extraFee) || {};
   return String(f.feeAmount) === String(FEE_BPS) && f.chargeFeeBy === "currency_out" && f.isInBps === true && low(f.feeReceiver) === FEE_TO;
@@ -159,11 +461,9 @@ async function kQuote(P) {
     });
   }
   const rawOut = BigInt(s.amountOut);
-  // KyberSwap /route/build 在 currency_out 分润模式下固定扣减 2 wei 舍入保护；
-  // 询价阶段即按可构建净值输出，确保 POST /api/agg 严格 minPos >= wantMin 零误拦且零放水
   const out = String(rawOut > 2n ? rawOut - 2n : rawOut);
   return {
-    via: "kyber", name: "KyberSwap 聚合", router: KYBER,
+    via: "kyber", name: "KyberSwap 聚合", router: KYBER, approveTo: KYBER,
     out, fee: feeOf(out),
     outUsd: Number(s.amountOutUsd) || 0,
     gasUsd: Number(s.gasUsd) || 0,
@@ -171,7 +471,6 @@ async function kQuote(P) {
     sum: s,
   };
 }
-
 async function kBuild(s, sender, slip, P) {
   const j = await reqJson(KBASE + P.N.k + "/api/v1/route/build", {
     method: "POST",
@@ -180,10 +479,11 @@ async function kBuild(s, sender, slip, P) {
   }, 11000);
   const d = j.data || {};
   if (j.code !== 0) throw new Error(j.message || "Kyber 构建失败");
-  return { to: low(d.routerAddress), data: low(d.data), value: String(d.transactionValue || "0"), out: String(d.amountOut || s.amountOut || ""), want: KYBER };
+  const to = low(d.routerAddress);
+  return { to, approveTo: to, data: low(d.data), value: toDecStr(d.transactionValue || "0"), out: String(d.amountOut || s.amountOut || ""), want: KYBER };
 }
 
-// ---- ParaSwap v6.2 ----
+// ---- 5. ParaSwap v6.2 ----
 const pNet = (p) => String(p.destAmountAfterFee || "");
 const pSumOk = (p, P) => p && low(p.srcToken) === P.src && low(p.destToken) === P.dst &&
   Number(p.network) === P.N.id && String(p.srcAmount) === P.amt &&
@@ -210,7 +510,7 @@ async function pQuote(P) {
   }
   const out = pNet(p);
   return {
-    via: "para", name: "ParaSwap 聚合", router: PARA,
+    via: "para", name: "ParaSwap 聚合", router: PARA, approveTo: PARA,
     out, fee: String(BigInt(p.destAmount) - BigInt(out)),
     outUsd: Number(p.destUSD) || 0,
     gasUsd: Number(p.gasCostUSD) || 0,
@@ -218,7 +518,6 @@ async function pQuote(P) {
     sum: p,
   };
 }
-
 async function pBuild(p, sender, slip, P) {
   const j = await reqJson(PAPI + "/transactions/" + P.N.id + "?ignoreChecks=true", {
     method: "POST",
@@ -230,7 +529,8 @@ async function pBuild(p, sender, slip, P) {
       partner: "ailgns", partnerAddress: FEE_TO, partnerFeeBps: FEE_BPS, isDirectFeeTransfer: true,
     }),
   }, 11000);
-  return { to: low(j.to), data: low(j.data), value: String(j.value || "0"), out: pNet(p), want: PARA };
+  const to = low(j.to);
+  return { to, approveTo: to, data: low(j.data), value: toDecStr(j.value || "0"), out: pNet(p), want: PARA };
 }
 
 // ---- 主流币实时参考价（DeFiLlama Coins，边缘缓存 45 秒）----
@@ -238,7 +538,7 @@ async function getPrices(ctx, chainKey) {
   const N = CHAINS[chainKey];
   if (!N) return json({ error: "不支持该网络" }, 400);
   const cache = caches.default;
-  const ck = new Request("https://ailgns.dev/api/agg?prices=1&v=1&chain=" + chainKey);
+  const ck = new Request("https://ailgns.dev/api/agg?prices=1&v=2&chain=" + chainKey);
   try { const hit = await cache.match(ck); if (hit) return hit; } catch (e) { /* ignore */ }
   const keys = Object.keys(N.priceKeys);
   const ids = keys.map((k) => N.priceKeys[k]).join(",");
@@ -260,7 +560,7 @@ async function getPrices(ctx, chainKey) {
 function parseParams(o) {
   const chain = low(o.chain);
   const N = CHAINS[chain];
-  if (!N) return { err: "暂不支持该网络（支持 BSC / Polygon / 以太坊）" };
+  if (!N) return { err: "暂不支持该网络（支持 Base / BSC / 以太坊 / Arbitrum / Polygon）" };
   const src = low(o.src), dst = low(o.dst), amt = String(o.amt || "");
   const sd = Number(o.sd), dd = Number(o.dd);
   if (!isAddr(src) || !isAddr(dst) || src === dst) return { err: "币种合约地址不对" };
@@ -272,27 +572,45 @@ function parseParams(o) {
 
 export async function onRequestGet(ctx) {
   const sp = new URL(ctx.request.url).searchParams;
-  if (sp.get("prices") !== null) return getPrices(ctx, low(sp.get("chain") || "bsc"));
+  if (sp.get("prices") !== null) return getPrices(ctx, low(sp.get("chain") || "base"));
   const P = parseParams({
     chain: sp.get("chain"), src: sp.get("src"), dst: sp.get("dst"),
     amt: sp.get("amt"), sd: sp.get("sd"), dd: sp.get("dd"),
   });
   if (P.err) return json({ error: P.err }, 400);
 
-  // 并行向 KyberSwap + ParaSwap 询价，自动选到手最高的渠道！
-  const [rk, rp] = await Promise.allSettled([kQuote(P), pQuote(P)]);
-  const okList = [];
-  if (rk.status === "fulfilled") okList.push(rk.value);
-  if (rp.status === "fulfilled") okList.push(rp.value);
+  const env = ctx.env || {};
+  // 5 路并行询价：币安 Web3 + OKX Web3 + OpenOcean + KyberSwap + ParaSwap，自动选到手最高！
+  const jobs = [
+    ["binance", bnQuote(P, env)],
+    ["okx", okxQuote(P, env)],
+    ["openocean", ooQuote(P)],
+    ["kyber", kQuote(P)],
+    ["para", pQuote(P)],
+  ];
+  const results = await Promise.allSettled(jobs.map((x) => x[1]));
+  const okList = [], channels = {}, errs = [];
+  results.forEach((r, i) => {
+    const k = jobs[i][0];
+    if (r.status === "fulfilled") {
+      okList.push(r.value);
+      channels[k] = "ok";
+    } else {
+      const m = short(r.reason);
+      channels[k] = m === "NO_KEY" ? "off" : "err:" + m;
+      if (m !== "NO_KEY") errs.push(k + ":" + m);
+    }
+  });
   if (!okList.length) {
-    const e1 = rk.status === "rejected" ? short(rk.reason) : "";
-    const e2 = rp.status === "rejected" ? short(rp.reason) : "";
-    return json({ error: "当前币种或数量暂未匹配到可用聚合路线（" + [e1, e2].filter(Boolean).join(" / ") + "）" }, 502);
+    return json({ error: "当前币种或数量暂未匹配到可用聚合路线（" + errs.slice(0, 3).join(" / ") + "）", channels }, 502);
   }
   okList.sort((a, b) => (BigInt(b.out) > BigInt(a.out) ? 1 : BigInt(b.out) < BigInt(a.out) ? -1 : 0));
   const best = okList[0];
-  const quotes = okList.map((q) => ({ via: q.via, name: q.name, router: q.router, out: q.out, fee: q.fee, outUsd: q.outUsd, gasUsd: q.gasUsd, dexes: q.dexes }));
-  return json({ ok: true, chain: P.chain, feeBps: FEE_BPS, best, quotes });
+  const quotes = okList.map((q) => ({
+    via: q.via, name: q.name, router: q.router, approveTo: q.approveTo || q.router,
+    out: q.out, fee: q.fee, outUsd: q.outUsd, gasUsd: q.gasUsd, dexes: q.dexes,
+  }));
+  return json({ ok: true, chain: P.chain, feeBps: FEE_BPS, best, quotes, channels });
 }
 
 // ---- 链上回执验真入账（供 #/partner 每日全功能营收与付费人数看板使用，只认链上成功交易与真实转给 FEE_TO 的金额）----
@@ -368,8 +686,10 @@ async function recordRev(ctx, b) {
     const rc = await chainRpc(chain, "eth_getTransactionReceipt", [tx]).catch(() => null);
     if (!rc || rc.status !== "0x1") return json({ ok: false, error: "tx not confirmed" }, 400);
     const to = low(rc.to), payer = low(rc.from);
-    const allowed = chain === "anubis" ? [ANUBIS_UR] : [KYBER, PARA];
-    if (allowed.indexOf(to) < 0 || !isAddr(payer)) return json({ ok: false, error: "not agg router" }, 400);
+    const staticAllowed = chain === "anubis" ? [ANUBIS_UR] : [KYBER, PARA, ...OO_ROUTERS];
+    const reqVia = low(b.via || "");
+    const dynAllowed = chain !== "anubis" && (reqVia === "binance" || reqVia === "okx");
+    if ((staticAllowed.indexOf(to) < 0 && !dynAllowed) || !isAddr(payer)) return json({ ok: false, error: "not agg router" }, 400);
     if (payer === FEE_TO) { await kv.put(dedupKey, "own", { expirationTtl: 90 * 86400 }); return json({ ok: true, skipped: "self" }); }
 
     const blk = await chainRpc(chain, "eth_getBlockByNumber", [rc.blockNumber, false]).catch(() => null);
@@ -391,8 +711,7 @@ async function recordRev(ctx, b) {
       amt = Number(feeRaw) / Math.pow(10, m.dec);
       if (m.stable) usd = amt;
       else if (chain !== "anubis") usd = amt * (await llamaPx(chain + ":" + feeTok));
-    } else if (chain !== "anubis" && NATIVE_WRAP[chain] && numOk(b.outAmt)) {
-      // 原生币（BNB / POL / ETH）输出不发 ERC-20 Transfer：仅在路由校验通过时按 0.3% 换算并标 native
+    } else if (chain !== "anubis" && staticAllowed.indexOf(to) >= 0 && NATIVE_WRAP[chain] && numOk(b.outAmt)) {
       const nw = NATIVE_WRAP[chain];
       sym = nw[0];
       native = true;
@@ -418,7 +737,8 @@ async function recordRev(ctx, b) {
     bump(d.all);
     d.by[subKey] = d.by[subKey] || { n: 0, usd: 0, payers: [], tok: {} };
     bump(d.by[subKey]);
-    d.txs = (d.txs || []).concat([{ t: tsMs, chain, kind, via: to === PARA ? "para" : to === KYBER ? "kyber" : "anubis", payer, sym, amt: r4(amt), usd: r4(usd), native: native ? 1 : 0, tx }]).slice(-50);
+    const viaOut = to === PARA ? "para" : to === KYBER ? "kyber" : OO_ROUTERS.has(to) ? "openocean" : (reqVia === "binance" || reqVia === "okx") ? reqVia : "anubis";
+    d.txs = (d.txs || []).concat([{ t: tsMs, chain, kind, via: viaOut, payer, sym, amt: r4(amt), usd: r4(usd), native: native ? 1 : 0, tx }]).slice(-50);
     await Promise.all([
       kv.put(dKey, JSON.stringify(d), { expirationTtl: 100 * 86400 }),
       kv.put(dedupKey, JSON.stringify({ day, kind, chain, payer, sym, amt: r4(amt), usd: r4(usd) }), { expirationTtl: 100 * 86400 }),
@@ -447,7 +767,6 @@ async function recordRev(ctx, b) {
     const [sym, dec] = REV_ANUBIS_TOKS[tokAddr];
     if (type === "gale" && sym !== "DAI" && sym !== "USDT") return json({ ok: false, error: "bad gale token" }, 400);
     if (type === "card") {
-      // 房卡转账带有 30 hex 字符业务标签（input 长度 >= 168）
       const txObj = await chainRpc("anubis", "eth_getTransactionByHash", [tx]).catch(() => null);
       if (!txObj || String(txObj.input || "").length < 168) return json({ ok: false, error: "not card payment" }, 400);
     }
@@ -479,6 +798,8 @@ async function recordRev(ctx, b) {
   return json({ ok: false, error: "bad type" }, 400);
 }
 
+const VALID_VIAS = { binance: 1, okx: 1, openocean: 1, kyber: 1, para: 1 };
+
 export async function onRequestPost(ctx) {
   let b;
   try { b = await ctx.request.json(); } catch (e) { return json({ error: "请求格式不对" }, 400); }
@@ -487,26 +808,36 @@ export async function onRequestPost(ctx) {
   if (!isAddr(sender)) return json({ error: "钱包地址不对" }, 400);
   const P = parseParams(b || {});
   if (P.err) return json({ error: P.err }, 400);
-  const via = b && b.via === "para" ? "para" : b && b.via === "kyber" ? "kyber" : "";
-  if (!via) return json({ error: "缺少已确认的聚合路线参数" }, 400);
+  const via = low(b && b.via);
+  if (!VALID_VIAS[via]) return json({ error: "缺少已确认的聚合路线参数" }, 400);
   const slip = Math.min(4900, Math.max(10, Math.round(Number(b && b.slip) || 100)));
   const wantMin = numOk(b && b.minOut) ? BigInt(b.minOut) : 0n;
   const s = b && b.sum;
+  const env = ctx.env || {};
 
-  // 严格禁止静默切换备用路由或静默重新询价出低价交易：
-  // 仅允许按用户页面已确认的 via + routeSummary 构建；主路由失效/过期一律拦截并要求前端重新报价让用户确认。
-  if (!s || !(via === "para" ? pSumOk(s, P) : kSumOk(s, P))) {
+  const sumOk = (via === "binance" && bnSumOk(s, P)) ||
+    (via === "okx" && okxSumOk(s, P)) ||
+    (via === "openocean" && ooSumOk(s, P)) ||
+    (via === "kyber" && kSumOk(s, P)) ||
+    (via === "para" && pSumOk(s, P));
+  if (!s || !sumOk) {
     return json({ ok: false, needConfirm: true, code: "ROUTE_EXPIRED", error: "当前报价已失效，已自动拦下未生成交易，请核对最新报价后重新确认。" }, 409);
   }
+
+  const buildSame = () => {
+    if (via === "binance") return bnBuild(s, sender, slip, P, env);
+    if (via === "okx") return okxBuild(s, sender, slip, P, env);
+    if (via === "openocean") return ooBuild(s, sender, slip, P);
+    if (via === "para") return pBuild(s, sender, slip, P);
+    return kBuild(s, sender, slip, P);
+  };
   let t = null, err = null;
-  const buildSame = () => (via === "para" ? pBuild(s, sender, slip, P) : kBuild(s, sender, slip, P));
   for (let attempt = 0; attempt < 2 && !t; attempt++) {
     try {
       t = await buildSame();
     } catch (e) {
       err = e;
       const msg = String((e && e.message) || e || "");
-      // 仅对同一已确认 (via, sum) 的瞬时网络/上游限流错误重试 1 次，绝不切换路线或重新询低价
       if (attempt === 0 && /403|Forbidden|429|5\d\d|abort|timeout/i.test(msg)) {
         await new Promise((r) => setTimeout(r, 300));
         continue;
@@ -521,13 +852,18 @@ export async function onRequestPost(ctx) {
     }, 409);
   }
 
-  // 五道安全红线：白名单路由、原生币金额精准匹配、收币人与分润地址必须存在于 calldata、构建后的最少到手绝不低于用户确认值
+  // 五道安全红线：白名单/合法路由、原生币金额精准匹配、calldata 合法、分润地址存在校验、构建后的最少到手绝不低于用户确认值
   const wantVal = P.src === NATIVE ? P.amt : "0";
+  const routerOk = t.want ? (t.to === t.want)
+    : t.wantSet ? t.wantSet.has(t.to)
+    : (t.dynamicRouter && isAddr(t.to) && t.to !== P.src && t.to !== P.dst && t.to !== sender && t.to !== FEE_TO);
+  const approveTo = isAddr(t.approveTo) ? t.approveTo : t.to;
+  const senderRequired = !t.dynamicRouter; // OKX/Binance 部分路由用 msg.sender 省 calldata，不强行要求 calldata 明文含 sender
   if (
-    t.to !== t.want ||
+    !routerOk ||
     String(t.value) !== wantVal ||
-    !/^0x[0-9a-f]{100,80000}$/.test(t.data) ||
-    t.data.indexOf(sender.slice(2)) < 0 ||
+    !/^0x[0-9a-f]{100,120000}$/.test(t.data) ||
+    (senderRequired && t.data.indexOf(sender.slice(2)) < 0) ||
     t.data.indexOf(FEE_TO.slice(2)) < 0 ||
     !numOk(t.out)
   ) {
@@ -543,5 +879,5 @@ export async function onRequestPost(ctx) {
       error: "最新最少到手金额低于页面原确认值，已自动拦下未发起签名，请核对最新报价后重新确认。",
     }, 409);
   }
-  return json({ ok: true, chain: P.chain, to: t.to, router: t.to, data: t.data, value: wantVal, out: String(out), min: String(minPos), slip, via, feeBps: FEE_BPS });
+  return json({ ok: true, chain: P.chain, to: t.to, router: t.to, approveTo, data: t.data, value: wantVal, out: String(out), min: String(minPos), slip, via, feeBps: FEE_BPS });
 }

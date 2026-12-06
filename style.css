@@ -9081,7 +9081,7 @@ html.night body .stk-pk-head input:focus {
 .stk-probe.warn .stk-probe-btn { background: linear-gradient(135deg, #d97706 0%, #ea580c 100%); }
 .stk-otc-hint { margin: 0 0 9px; padding: 8px 11px; border-radius: 11px; background: #fffbeb; border: 1px solid rgba(217, 119, 6, .28); font-size: 12px; color: #92400e; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .stk-otc-hint a { color: #b45309; font-weight: 800; white-space: nowrap; text-decoration: none; }
-.stk-nets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.stk-nets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
 .stk-nets button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 44px; padding: 6px 4px; border-radius: 13px; border: 1px solid rgba(112, 39, 217, .14); background: rgba(255, 255, 255, .74); color: #473c73; font: inherit; cursor: pointer; transition: transform .13s ease, background .16s ease, border-color .16s ease, box-shadow .16s ease; }
 .stk-nets button b { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; white-space: nowrap; }
 .stk-nets button b i { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
@@ -9111,6 +9111,8 @@ html.night body .stk-pk-head input:focus {
 .u2d-ch.stk-ch-bsc { background: #eab308 !important; color: #fff; font-style: normal; font-size: 9px; font-weight: 900; line-height: 1; }
 .u2d-ch.stk-ch-polygon { background: #8b5cf6 !important; color: #fff; font-style: normal; font-size: 9px; font-weight: 900; line-height: 1; }
 .u2d-ch.stk-ch-ethereum { background: #2563eb !important; color: #fff; font-style: normal; font-size: 9px; font-weight: 900; line-height: 1; }
+.u2d-ch.stk-ch-base { background: #0052ff !important; color: #fff; font-style: normal; font-size: 8px; font-weight: 900; line-height: 1; }
+.u2d-ch.stk-ch-arbitrum { background: #28a0f0 !important; color: #fff; font-style: normal; font-size: 8px; font-weight: 900; line-height: 1; }
 .stk-act-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .stk-mini-btn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 34px; padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(112, 39, 217, .20); background: #f7f4ff; color: #4c1d95; font: inherit; font-size: 12px; font-weight: 700; text-decoration: none; cursor: pointer; }
 .stk-mini-btn.pri { background: linear-gradient(135deg, #6d28d9 0%, #4f46e5 100%); border-color: transparent; color: #fff; }

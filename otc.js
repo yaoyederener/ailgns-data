@@ -838,7 +838,7 @@
   function renderMarkets(id) {
     var tab = function (k, n) { return '<button type="button" data-mkptab="' + k + '"' + (mkpTab === k ? ' class="on"' : "") + ">" + n + "</button>"; };
     A.app.innerHTML = '<section class="card mkp"><div class="mkp-top"><a class="mkp-back" href="#/otc">‹ 返回</a><h2>全部市场</h2><span class="muted">共 ' + MKEYS.length + " 个</span></div>" +
-      '<a class="stk-mkt-banner" href="#/stocks/coins"><div><b>🚀 全网多链聚合闪兑 & 美股（Anubis · BSC · Polygon · 以太坊 · 0.3%）</b><small>聚合 100+ DEX 自动比价：SOL · ETH · BTC · BNB · RM · 英伟达 · 特斯拉等一键最优成交</small></div><em>去闪兑 ›</em></a>' +
+      '<a class="stk-mkt-banner" href="#/stocks/coins"><div><b>🚀 全网六链聚合闪兑 & 美股（Anubis · Base · BSC · ETH · Arb · Polygon · 0.3%）</b><small>币安 Web3 · OKX · OpenOcean 等 5 路聚合 400+ DEX：ETH · BTC · SOL · BNB · AERO · 英伟达等一键最优成交</small></div><em>去闪兑 ›</em></a>' +
       '<input class="mkl-q" id="mkp-q" placeholder="🔍 搜币种名，或粘贴合约地址" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + mklEsc(mkpQ) + '">' +
       '<div class="mkp-tabs" id="mkp-tabs">' + tab("fav", "⭐ 自选") + tab("all", "全部") + tab("new", "🆕 新上架") + tab("nft", "卡牌") + "</div>" +
       '<div class="mkp-h" id="mkp-h">' + mkpHead() + '</div><div id="mkp-rows">' + mkpRows() + "</div>" +

@@ -27,11 +27,13 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
   function addrTable(j) {
     var L = j.addrs || []; if (!L.length) return "";
     var bad = L.filter(function (d) { return d.st !== "✅"; }), good = L.filter(function (d) { return d.st === "✅"; });
-    var CN_MAP = { anubis: "Anubis", polygon: "Polygon", bsc: "BSC", ethereum: "以太坊" };
+    var CN_MAP = { anubis: "Anubis", base: "Base", bsc: "BSC", ethereum: "以太坊", arbitrum: "Arbitrum", polygon: "Polygon" };
     var scan = function (d) {
-      if (d.c === "polygon") return "https://polygonscan.com/address/" + d.a;
+      if (d.c === "base") return "https://basescan.org/address/" + d.a;
       if (d.c === "bsc") return "https://bscscan.com/address/" + d.a;
       if (d.c === "ethereum") return "https://etherscan.io/address/" + d.a;
+      if (d.c === "arbitrum") return "https://arbiscan.io/address/" + d.a;
+      if (d.c === "polygon") return "https://polygonscan.com/address/" + d.a;
       return "#/scan/" + d.a;
     };
     var f4 = function (v) { return v == null ? "—" : v >= 100 ? fm(v, 0) : String(Math.round(v * 1e4) / 1e4); };
@@ -72,9 +74,9 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         '<div class="ptn-ch-usd">' + (c.ok && c.usd != null ? "≈ $" + fm(c.usd, 2) : '<span class="muted">读取中…</span>') + "</div>" +
         '<div class="ptn-ch-ls">' + (items.length ? items.map(function (x) { return "<div>" + x + "</div>"; }).join("") : '<small class="muted">暂无持仓</small>') + "</div></div>";
     }).join("");
-    return '<h3 class="ad-h">🏦 收款钱包四链余额（<code>0xedb9…1e6</code> · 合计 ≈ $' + fm(ch.totalUsd || 0, 2) + '）</h3>' +
+    return '<h3 class="ad-h">🏦 收款钱包六链余额（<code>0xedb9…1e6</code> · 合计 ≈ $' + fm(ch.totalUsd || 0, 2) + '）</h3>' +
       '<div class="ptn-chs">' + cards + '</div>' +
-      '<p class="muted ptn-dn">Anubis 链收 OTC / 域名 / 借贷 / 斗地主 / 美股与聚合闪兑（DAI / USDT / LZ-USDT）；BSC / Polygon / 以太坊实时收多链聚合闪兑 0.3% 原生直达分润（按实时币价折 USD，不含 LGNS）。</p>';
+      '<p class="muted ptn-dn">Anubis 链收 OTC / 域名 / 借贷 / 斗地主 / 美股与聚合闪兑（DAI / USDT / LZ-USDT）；Base / BSC / 以太坊 / Arbitrum / Polygon 实时收多链 5 路聚合闪兑 0.3% 原生直达分润（按实时币价折 USD，不含 LGNS）。</p>';
   }
   function allocHtml(j) {
     var L = j.alloc || []; if (!L.length) return "";
@@ -142,7 +144,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     };
     var MKO = ["ail", "lgns", "glgns", "nft", "lp", "flgns", "rm"], MKN = { ail: "AiLGNS 市场", lgns: "LGNS 市场", glgns: "gLGNS 市场", nft: "AWAKE 卡牌", lp: "LP 市场", flgns: "fLGNS 市场", rm: "RM 市场" };
     var LKO = ["ail", "lgns", "glgns"], LKN = { ail: "AiLGNS 借贷", lgns: "LGNS 借贷", glgns: "gLGNS 借贷" };
-    var AGO = ["coins_anubis", "coins_bsc", "coins_polygon", "coins_ethereum"], AGN = { coins_anubis: "Anubis 全币种", coins_bsc: "BSC 币安链", coins_polygon: "Polygon 链", coins_ethereum: "以太坊主网" };
+    var AGO = ["coins_anubis", "coins_base", "coins_bsc", "coins_ethereum", "coins_arbitrum", "coins_polygon"], AGN = { coins_anubis: "Anubis 全币种", coins_base: "Base 链", coins_bsc: "BSC 币安链", coins_ethereum: "以太坊主网", coins_arbitrum: "Arbitrum 链", coins_polygon: "Polygon 链" };
     var tk = function (o) {
       var a = [];
       if (Math.abs(o.dai || 0) >= 0.005) a.push('<b>' + fm(o.dai, Math.abs(o.dai) >= 100 ? 0 : 2) + "</b> DAI");
@@ -388,7 +390,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         });
       };
       pushF("otc", "OTC 交易手续费（含 OTC 闪兑）", P.usr.otc, P.cnt.otc, "笔", P.otcSwapN ? "含 OTC 闪兑/扫单 " + P.otcSwapN + " 笔" : "全站盘口 + 闪兑", subRows(P, v, "otc", MKO, MKN));
-      pushF("agg", "🚀 多链聚合闪兑（0.3%）", P.usr.agg, P.cnt.agg, "笔", "Anubis · BSC · Polygon · 以太坊", aggSubRows(P));
+      pushF("agg", "🚀 多链聚合闪兑（0.3%）", P.usr.agg, P.cnt.agg, "笔", "Anubis · Base · BSC · 以太坊 · Arbitrum · Polygon", aggSubRows(P));
       pushF("stocks", "📈 美股闪兑（Anubis 0.3%）", P.usr.stocks, P.cnt.stocks, "笔", "15 只 Ondo 链上美股", "");
       var nmNote = [];
       if (P.fastN > 0 || P.fastDai > 0) nmNote.push("含极速预言家 " + (P.fastU ? P.fastU + " 人 " : "") + P.fastN + " 笔 " + nn(P.fastDai) + " DAI");
@@ -411,7 +413,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       var zeroNames = CK.filter(function (k) { return !activeKs[k]; }).map(function (k) { return CN[k]; });
       var covBar = P.covN > 0 ? '<div class="ptn-fnote cov">🛡 <b>互助保障池（独立资金池，未混入上方主钱包净营收）</b>：' + P.covU + " 人投保 · " + P.covN + " 笔 · 共收保费 <b>" + nn(P.covDai) + " DAI</b>（其中 10% 运营费 ≈ <b>" + nn(P.covOps) + " DAI</b>）</div>" : "";
       var recentTx = P.txs && P.txs.length ? '<details class="ptn-ahist"><summary>⚡ 查看最近 ' + P.txs.length + ' 笔聚合/美股闪兑实单（链上核验）</summary>' + P.txs.slice(0, 12).map(function (t) {
-        var exp = t.chain === "bsc" ? "https://bscscan.com/tx/" + t.tx : t.chain === "polygon" ? "https://polygonscan.com/tx/" + t.tx : t.chain === "ethereum" ? "https://etherscan.io/tx/" + t.tx : "#/scan/" + t.tx;
+        var exp = t.chain === "base" ? "https://basescan.org/tx/" + t.tx : t.chain === "bsc" ? "https://bscscan.com/tx/" + t.tx : t.chain === "arbitrum" ? "https://arbiscan.io/tx/" + t.tx : t.chain === "polygon" ? "https://polygonscan.com/tx/" + t.tx : t.chain === "ethereum" ? "https://etherscan.io/tx/" + t.tx : "#/scan/" + t.tx;
         var ext = t.chain !== "anubis";
         return '<div><b>' + tm(t.t) + "</b> · " + esc(t.chain.toUpperCase()) + " · " + (t.kind === "stocks" ? "美股" : "聚合") + " · <code>" + esc(t.payer.slice(0, 6) + "…" + t.payer.slice(-4)) + "</code> · 收 <b>" + fm(t.amt, 4) + " " + esc(t.sym) + "</b>（≈$" + fm(t.usd, 2) + '）<a href="' + exp + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">查链 ›</a></div>";
       }).join("") + "</details>" : "";
@@ -493,8 +495,8 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     var biz = '<h3 class="ad-h">📊 每日营收总览</h3>' + hero + cards + revTabs + daySwitch + prodHtml(allRows) + refHtml(allRows) +
       '<p class="muted ptn-dn">👆 上方「哪些功能有人付费」可一键切今天 / 昨天 / 近 7 天 / 近 30 天；下方每日列表点开任意一天，看当天全站每个功能的付费人数、笔数与真实到账币种。' + (W.est ? "带「估」的日子按后续成交价折算。" : "") + "</p>" +
       (flWait ? '<p class="muted ptn-dn">⏳ 链上历史明细正在自动补扫，大约 ' + flWait + " 分钟补齐，补齐前先显示已有口径数据。</p>" : "") +
-      '<details class="ptn-how"><summary>这些数怎么算的（完整口径说明）</summary><p class="muted ptn-dn">净营收 = 链上真实转进收款钱包（<code>0xedb9…1e6</code>，含 Anubis / BSC / Polygon / 以太坊四链）的各功能手续费与付费，减去转给每日预言家奖池 / 极速资金池的客户奖金。它是当天的真实业务收入，不是钱包余额。</p>' +
-      '<p class="muted ptn-dn">各功能口径：① <b>OTC 手续费</b>：Anubis 链 7 个市场（AiLGNS / LGNS / gLGNS / 卡牌 / LP / fLGNS / RM）盘口吃单与 ⚡ OTC 闪兑/一键扫单 1% 吃单费，并按真实吃单钱包去重算付费人数；② <b>🚀 聚合闪兑 / 📈 美股闪兑</b>：Anubis / BSC / Polygon / 以太坊四链 0.3% 原生路由费，每笔成交经链上回执验真入账（Anubis 同时配链上 UniversalRouter 兜底扫描防漏）；③ <b>🌐 域名</b>：注册 / 续费 / 域名市场 3% / 付费置顶（含每日与极速预言家购票），扣减转入奖池部分为净留存；④ <b>🏦 借贷 / 👑 会员 / 🃏 斗地主 2% / 🎮 乐园币 / 🀄 麻将掼蛋房卡 / ⚡ 秒到跨链 0.05% / 🎨 像素墙</b>：全部单独拆分统计人数、笔数与金额，不混在「其它」里；⑤ <b>🛡 互助保障池</b>：客户保费进独立保障池 <code>0xab90…4f1</code>（其中 10% 为运营费），单独展示不混入主钱包净营收。</p>' +
+      '<details class="ptn-how"><summary>这些数怎么算的（完整口径说明）</summary><p class="muted ptn-dn">净营收 = 链上真实转进收款钱包（<code>0xedb9…1e6</code>，含 Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链）的各功能手续费与付费，减去转给每日预言家奖池 / 极速资金池的客户奖金。它是当天的真实业务收入，不是钱包余额。</p>' +
+      '<p class="muted ptn-dn">各功能口径：① <b>OTC 手续费</b>：Anubis 链 7 个市场（AiLGNS / LGNS / gLGNS / 卡牌 / LP / fLGNS / RM）盘口吃单与 ⚡ OTC 闪兑/一键扫单 1% 吃单费，并按真实吃单钱包去重算付费人数；② <b>🚀 聚合闪兑 / 📈 美股闪兑</b>：Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链 0.3% 原生路由费，每笔成交经链上回执验真入账（Anubis 同时配链上 UniversalRouter 兜底扫描防漏）；③ <b>🌐 域名</b>：注册 / 续费 / 域名市场 3% / 付费置顶（含每日与极速预言家购票），扣减转入奖池部分为净留存；④ <b>🏦 借贷 / 👑 会员 / 🃏 斗地主 2% / 🎮 乐园币 / 🀄 麻将掼蛋房卡 / ⚡ 秒到跨链 0.05% / 🎨 像素墙</b>：全部单独拆分统计人数、笔数与金额，不混在「其它」里；⑤ <b>🛡 互助保障池</b>：客户保费进独立保障池 <code>0xab90…4f1</code>（其中 10% 为运营费），单独展示不混入主钱包净营收。</p>' +
       '<p class="muted ptn-dn">不算收入的：钱包自己挂单成交货款、自己换币买卖、自己付给自己的手续费、放贷收回本金、撤单退回、站长自己转入本金。面板约每 5 分钟重算一次。</p></details>';
     var b = j.bal.src;
     /* 💼 分配比例：现在待分配多少、每人按比例应分多少（一行一个人） */

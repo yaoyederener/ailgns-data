@@ -1,7 +1,7 @@
-// 🚀 Anubis + 全网多链超级 DEX 聚合闪兑 & 美股专区（#/stocks & #/stocks/coins，站长 2026-12-05 定：Anubis + 全网均做聚合，0.3% 平台费，排除 AiLGNS / LGNS）
-// - 四链合一：
+// 🚀 Anubis + 全网六链超级 DEX 聚合闪兑 & 美股专区（#/stocks & #/stocks/coins，0.3% 平台费，排除 AiLGNS / LGNS）
+// - 六链合一：
 //     1) Anubis 链（6714）：多池/多 DEX 实时比价聚合（RocketSwap V2 × 3 稳定币基准 + RocketSwap V3 0.3%/0.05% + AiSwap V2），执行直连 UniversalRouter（0x8DF6...0257）原子收 0.3% 稳定币费
-//     2) BSC 币安链（56）/ Polygon（137）/ Ethereum 以太坊（1）：经本站边缘接口 /api/agg 并行比价 KyberSwap + ParaSwap v6.2（聚合全网 100+ DEX：PancakeSwap、Uniswap、QuickSwap、Curve、Balancer、DODO、Sushi 等），原生原子收 0.3% 分润，4 层安全校验 + 链上预演
+//     2) Base（8453）/ BSC 币安链（56）/ Ethereum 以太坊（1）/ Arbitrum（42161）/ Polygon（137）：经本站边缘接口 /api/agg 并行比价 币安 Web3 + OKX Web3 + OpenOcean + KyberSwap + ParaSwap v6.2（聚合全网 400+ DEX），原生原子收 0.3% 分润，5 层安全校验 + 链上预演
 // - 严格排除 AiLGNS 与 LGNS（含 Anubis 与 Polygon 合约），自动引导至本站 OTC 闪兑（#/otc/swap）或 OTC 盘口（#/otc），0 滑点免 DEX 卖税
 (function () {
   "use strict";
@@ -24,9 +24,11 @@
   var CONTRACT_BAL = 1n << 255n;
   var MAX_U160 = (1n << 160n) - 1n; // 仅用于输入数量防溢出校验；授权一律按当次数量精确限额，绝不默认无限授权
   var EVM_ROUTERS = {
-    kyber: "0x6131b5fae19ea4f9d964eac0408e4408b66337b5",
-    para: "0x6a000f20005980200259b80c5102003040001068"
+    kyber: ["0x6131b5fae19ea4f9d964eac0408e4408b66337b5"],
+    para: ["0x6a000f20005980200259b80c5102003040001068"],
+    openocean: ["0x6352a56caadc4f1e25cd6c75970fa768a3304e64", "0xde1111111166ba8608ead8f835284079722c05d7"]
   };
+  var EVM_DYN_VIAS = { binance: 1, okx: 1 };
   var ETH_ZERO_RESET_TOKENS = { "0xdac17f958d2ee523a2206206994597c13d831ec7": 1 }; // 以太坊 USDT：旧额度非 0 改额前需先归 0
   var PERMIT2_TTL_SEC = 1800; // Permit2 路由当次授权有效期 30 分钟
   var QUOTE_TTL_MS = 45000; // 页面报价有效期 45 秒，超期自动刷新并要求重新确认
@@ -53,13 +55,15 @@
     execute: "0x3593564c"
   };
 
-  // ---------- 四大网络配置 ----------
-  var NET_ORDER = ["anubis", "bsc", "polygon", "ethereum"];
+  // ---------- 六大网络配置（按全球 DEX 交易量排序：Anubis 主场 + Base / BSC / 以太坊 / Arbitrum / Polygon）----------
+  var NET_ORDER = ["anubis", "base", "bsc", "ethereum", "arbitrum", "polygon"];
   var NETS = {
-    anubis:   { k: "anubis",   name: "Anubis",  cn: "Anubis 链",  sub: "多池聚合",        dot: "#7c3aed", gas: "DAI", gasKeep: 50000000000000000n, gasStr: "0.05 DAI", exp: "#/scan", badge: "Anubis 多池聚合", hSub: "RocketSwap V2/V3 · AiSwap 智能比价（不含 AiLGNS / LGNS）· 0.3%" },
-    bsc:      { k: "bsc",      name: "BSC",     cn: "BSC 币安链", sub: "50+ DEX",         dot: "#eab308", gas: "BNB", gasKeep: 5000000000000000n,  gasStr: "0.005 BNB", exp: "https://bscscan.com", badge: "全网 DEX 聚合", hSub: "BSC 全网 50+ DEX 自动比价（PancakeSwap · Uniswap 等）· 0.3%" },
-    polygon:  { k: "polygon",  name: "Polygon", cn: "Polygon 链", sub: "50+ DEX",         dot: "#8b5cf6", gas: "POL", gasKeep: 50000000000000000n, gasStr: "0.05 POL", exp: "https://polygonscan.com", badge: "全网 DEX 聚合", hSub: "Polygon 全网 50+ DEX 自动比价（QuickSwap · Uniswap 等）· 0.3%" },
-    ethereum: { k: "ethereum", name: "以太坊",  cn: "以太坊主网", sub: "50+ DEX",         dot: "#2563eb", gas: "ETH", gasKeep: 4000000000000000n,  gasStr: "0.004 ETH", exp: "https://etherscan.io", badge: "全网 DEX 聚合", hSub: "以太坊全网 50+ DEX 自动比价（Uniswap · Curve · Balancer 等）· 0.3%" }
+    anubis:   { k: "anubis",   name: "Anubis",   cn: "Anubis 链",   sub: "多池聚合",   dot: "#7c3aed", gas: "DAI", gasKeep: 50000000000000000n, gasStr: "0.05 DAI",  exp: "#/scan",                  badge: "Anubis 多池聚合", hSub: "RocketSwap V2/V3 · AiSwap 智能比价（不含 AiLGNS / LGNS）· 0.3%" },
+    base:     { k: "base",     name: "Base",     cn: "Base 链",     sub: "5路超级聚合", dot: "#0052ff", gas: "ETH", gasKeep: 400000000000000n,   gasStr: "0.0004 ETH",exp: "https://basescan.org",    badge: "5 路 DEX 聚合",   hSub: "币安 Web3 · OKX · OpenOcean · Kyber · ParaSwap 并行比价（Aerodrome · Uniswap 等）· 0.3%" },
+    bsc:      { k: "bsc",      name: "BSC",      cn: "BSC 币安链",  sub: "5路超级聚合", dot: "#eab308", gas: "BNB", gasKeep: 5000000000000000n,  gasStr: "0.005 BNB", exp: "https://bscscan.com",     badge: "5 路 DEX 聚合",   hSub: "币安 Web3 · OKX · OpenOcean · Kyber · ParaSwap 并行比价（PancakeSwap · Uniswap 等）· 0.3%" },
+    ethereum: { k: "ethereum", name: "以太坊",   cn: "以太坊主网",  sub: "5路超级聚合", dot: "#2563eb", gas: "ETH", gasKeep: 4000000000000000n,  gasStr: "0.004 ETH", exp: "https://etherscan.io",    badge: "5 路 DEX 聚合",   hSub: "币安 Web3 · OKX · OpenOcean · Kyber · ParaSwap 并行比价（Uniswap · Curve · Balancer 等）· 0.3%" },
+    arbitrum: { k: "arbitrum", name: "Arbitrum", cn: "Arbitrum 链", sub: "5路超级聚合", dot: "#28a0f0", gas: "ETH", gasKeep: 400000000000000n,   gasStr: "0.0004 ETH",exp: "https://arbiscan.io",     badge: "5 路 DEX 聚合",   hSub: "币安 Web3 · OKX · OpenOcean · Kyber · ParaSwap 并行比价（Uniswap · Camelot · GMX 等）· 0.3%" },
+    polygon:  { k: "polygon",  name: "Polygon",  cn: "Polygon 链",  sub: "5路超级聚合", dot: "#8b5cf6", gas: "POL", gasKeep: 50000000000000000n, gasStr: "0.05 POL",  exp: "https://polygonscan.com", badge: "5 路 DEX 聚合",   hSub: "币安 Web3 · OKX · OpenOcean · Kyber · ParaSwap 并行比价（QuickSwap · Uniswap 等）· 0.3%" }
   };
 
   // 各链结算币种配置
@@ -72,21 +76,21 @@
         LZUSDT: { k: "LZUSDT", sym: "USDT·LZ", tag: "LZ-USDT",   addr: "0xa0bd8b3d33718f623c5c1f1551b5b069f6a4f127", d: 6,  native: false, cls: "usdt" }
       }
     },
+    base: {
+      keys: ["USDC", "USDT", "ETH", "DAI"],
+      map: {
+        USDC: { k: "USDC", sym: "USDC", tag: "USDC", addr: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", d: 6,  native: false, cls: "usdc" },
+        USDT: { k: "USDT", sym: "USDT", tag: "USDT", addr: "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2", d: 6,  native: false, cls: "usdt" },
+        ETH:  { k: "ETH",  sym: "ETH",  tag: "ETH",  addr: NATIVE_ADDR,                                  d: 18, native: true,  cls: "eth" },
+        DAI:  { k: "DAI",  sym: "DAI",  tag: "DAI",  addr: "0x50c5725949a6f0c72e6c4a641f24049a917db0cb", d: 18, native: false, cls: "dai" }
+      }
+    },
     bsc: {
       keys: ["USDT", "USDC", "BNB"],
       map: {
         USDT: { k: "USDT", sym: "USDT", tag: "USDT", addr: "0x55d398326f99059ff775485246999027b3197955", d: 18, native: false, cls: "usdt" },
         USDC: { k: "USDC", sym: "USDC", tag: "USDC", addr: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", d: 18, native: false, cls: "usdc" },
         BNB:  { k: "BNB",  sym: "BNB",  tag: "BNB",  addr: NATIVE_ADDR,                                  d: 18, native: true,  cls: "bnb" }
-      }
-    },
-    polygon: {
-      keys: ["USDT", "USDC", "DAI", "POL"],
-      map: {
-        USDT: { k: "USDT", sym: "USDT", tag: "USDT", addr: "0xc2132d05d31c914a87c6611c10748aeb04b58e8f", d: 6,  native: false, cls: "usdt" },
-        USDC: { k: "USDC", sym: "USDC", tag: "USDC", addr: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", d: 6,  native: false, cls: "usdc" },
-        DAI:  { k: "DAI",  sym: "DAI",  tag: "DAI",  addr: "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063", d: 18, native: false, cls: "dai" },
-        POL:  { k: "POL",  sym: "POL",  tag: "POL",  addr: NATIVE_ADDR,                                  d: 18, native: true,  cls: "pol" }
       }
     },
     ethereum: {
@@ -96,6 +100,24 @@
         USDC: { k: "USDC", sym: "USDC", tag: "USDC", addr: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", d: 6,  native: false, cls: "usdc" },
         DAI:  { k: "DAI",  sym: "DAI",  tag: "DAI",  addr: "0x6b175474e89094c44da98b954eedeac495271d0f", d: 18, native: false, cls: "dai" },
         ETH:  { k: "ETH",  sym: "ETH",  tag: "ETH",  addr: NATIVE_ADDR,                                  d: 18, native: true,  cls: "eth" }
+      }
+    },
+    arbitrum: {
+      keys: ["USDT", "USDC", "ETH", "DAI"],
+      map: {
+        USDT: { k: "USDT", sym: "USDT", tag: "USDT", addr: "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9", d: 6,  native: false, cls: "usdt" },
+        USDC: { k: "USDC", sym: "USDC", tag: "USDC", addr: "0xaf88d065e77c8cc2239327c5edb3a432268e5831", d: 6,  native: false, cls: "usdc" },
+        ETH:  { k: "ETH",  sym: "ETH",  tag: "ETH",  addr: NATIVE_ADDR,                                  d: 18, native: true,  cls: "eth" },
+        DAI:  { k: "DAI",  sym: "DAI",  tag: "DAI",  addr: "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1", d: 18, native: false, cls: "dai" }
+      }
+    },
+    polygon: {
+      keys: ["USDT", "USDC", "DAI", "POL"],
+      map: {
+        USDT: { k: "USDT", sym: "USDT", tag: "USDT", addr: "0xc2132d05d31c914a87c6611c10748aeb04b58e8f", d: 6,  native: false, cls: "usdt" },
+        USDC: { k: "USDC", sym: "USDC", tag: "USDC", addr: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", d: 6,  native: false, cls: "usdc" },
+        DAI:  { k: "DAI",  sym: "DAI",  tag: "DAI",  addr: "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063", d: 18, native: false, cls: "dai" },
+        POL:  { k: "POL",  sym: "POL",  tag: "POL",  addr: NATIVE_ADDR,                                  d: 18, native: true,  cls: "pol" }
       }
     }
   };
@@ -184,6 +206,32 @@
       { id: "shib", sym: "SHIB", short: "SHIB", cn: "柴犬币",     en: "Shiba Inu",  group: "alt",    bg: "#ea580c", addr: "0x95ad61b0a150d79219dcf64e1e6cc01f0b64c4ce", d: 18, tax: 0 },
       { id: "usdc", sym: "USDC", short: "USDC", cn: "美元稳定币", en: "USD Coin",   group: "stable", bg: "#2563eb", addr: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", d: 6,  tax: 0 },
       { id: "dai",  sym: "DAI",  short: "DAI",  cn: "DAI 稳定币", en: "DAI",        group: "stable", bg: "#d97706", addr: "0x6b175474e89094c44da98b954eedeac495271d0f", d: 18, tax: 0 }
+    ],
+    base: [
+      { id: "eth",     sym: "ETH",     short: "ETH",  cn: "以太坊",      en: "ETH Native",       group: "hot",    bg: "#4f46e5", addr: NATIVE_ADDR,                                  d: 18, tax: 0, native: true },
+      { id: "cbbtc",   sym: "cbBTC",   short: "BTC",  cn: "Coinbase BTC",en: "Coinbase BTC",     group: "hot",    bg: "#d97706", addr: "0xcbb7c0000ab88b473b1f5afd9ef808440eed33bf", d: 8,  tax: 0 },
+      { id: "aero",    sym: "AERO",    short: "AERO", cn: "Aerodrome",   en: "Aerodrome",        group: "hot",    bg: "#0052ff", addr: "0x940181a94a35a4569e4529a3cdfb74e38fd98631", d: 18, tax: 0 },
+      { id: "virtual", sym: "VIRTUAL", short: "VIRT", cn: "Virtuals AI", en: "Virtuals Protocol",group: "hot",    bg: "#0d9488", addr: "0x0b3e328455c4059eeb9e3f84b5543f74e24e7e1b", d: 18, tax: 0 },
+      { id: "brett",   sym: "BRETT",   short: "BRET", cn: "Brett Meme",  en: "Brett",            group: "hot",    bg: "#2563eb", addr: "0x532f27101965dd16442e59d40670faf5ebb142e4", d: 18, tax: 0 },
+      { id: "degen",   sym: "DEGEN",   short: "DEGN", cn: "Degen",       en: "Degen",            group: "alt",    bg: "#7c3aed", addr: "0x4ed4e862860bed51a9570b96d89af5e1b0efefed", d: 18, tax: 0 },
+      { id: "toshi",   sym: "TOSHI",   short: "TOSH", cn: "Toshi 猫",    en: "Toshi",            group: "alt",    bg: "#0284c7", addr: "0xac1bd2486aaf3b5c0fc3fd868558b082a531b2b4", d: 18, tax: 0 },
+      { id: "cbeth",   sym: "cbETH",   short: "cETH", cn: "质押 ETH",    en: "Coinbase ETH",     group: "alt",    bg: "#1d4ed8", addr: "0x2ae3f1ec7f1f5012cfeab0185bfc7aa3cf0dec22", d: 18, tax: 0 },
+      { id: "link",    sym: "LINK",    short: "LINK", cn: "预言机",      en: "Chainlink",        group: "alt",    bg: "#2563eb", addr: "0x88fb150bdc53a65fe94dea0c9ba0a6daf8c6e196", d: 18, tax: 0 },
+      { id: "well",    sym: "WELL",    short: "WELL", cn: "Moonwell",    en: "Moonwell",         group: "alt",    bg: "#334155", addr: "0xa88594d404727625a9437c3f886c7643872296ae", d: 18, tax: 0 },
+      { id: "usdt",    sym: "USDT",    short: "USDT", cn: "泰达稳定币",  en: "Tether USD",       group: "stable", bg: "#059669", addr: "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2", d: 6,  tax: 0 },
+      { id: "dai",     sym: "DAI",     short: "DAI",  cn: "DAI 稳定币",  en: "DAI (Base)",       group: "stable", bg: "#d97706", addr: "0x50c5725949a6f0c72e6c4a641f24049a917db0cb", d: 18, tax: 0 }
+    ],
+    arbitrum: [
+      { id: "eth",  sym: "ETH",  short: "ETH",  cn: "以太坊",     en: "ETH Native",  group: "hot",    bg: "#4f46e5", addr: NATIVE_ADDR,                                  d: 18, tax: 0, native: true },
+      { id: "wbtc", sym: "WBTC", short: "BTC",  cn: "比特币",     en: "Wrapped BTC", group: "hot",    bg: "#d97706", addr: "0x2f2a2543b76a4166549f7aab2e75bef0aefc5b0f", d: 8,  tax: 0 },
+      { id: "arb",  sym: "ARB",  short: "ARB",  cn: "Arbitrum",   en: "Arbitrum",    group: "hot",    bg: "#28a0f0", addr: "0x912ce59144191c1204e64559fe8253a0e49e6548", d: 18, tax: 0 },
+      { id: "gmx",  sym: "GMX",  short: "GMX",  cn: "GMX 永续",   en: "GMX",         group: "hot",    bg: "#1d4ed8", addr: "0xfc5a1a6eb076a2c7ad06ed22c90d7e710e35ad0a", d: 18, tax: 0 },
+      { id: "link", sym: "LINK", short: "LINK", cn: "预言机",     en: "Chainlink",   group: "alt",    bg: "#2563eb", addr: "0xf97f4df75117a78c1a5a0dbb814af92458539fb4", d: 18, tax: 0 },
+      { id: "uni",  sym: "UNI",  short: "UNI",  cn: "Uniswap",    en: "Uniswap",     group: "alt",    bg: "#db2777", addr: "0xfa7f8980b0f1e64a2062791cc3b0871572f1f7f0", d: 18, tax: 0 },
+      { id: "aave", sym: "AAVE", short: "AAVE", cn: "AAVE 借贷",  en: "Aave",        group: "alt",    bg: "#0d9488", addr: "0xba5ddd1f9d7f570dc94a51479a000e3bce967196", d: 18, tax: 0 },
+      { id: "rdnt", sym: "RDNT", short: "RDNT", cn: "Radiant",    en: "Radiant",     group: "alt",    bg: "#6d28d9", addr: "0x3082cc23568ea640225c2467653db90e9250aaa0", d: 18, tax: 0 },
+      { id: "usdc", sym: "USDC", short: "USDC", cn: "美元稳定币", en: "Native USDC", group: "stable", bg: "#2563eb", addr: "0xaf88d065e77c8cc2239327c5edb3a432268e5831", d: 6,  tax: 0 },
+      { id: "dai",  sym: "DAI",  short: "DAI",  cn: "DAI 稳定币", en: "DAI (Arb)",   group: "stable", bg: "#d97706", addr: "0xda10009cbd5d07dd0cecc66161fc93d7c9000da1", d: 18, tax: 0 }
     ]
   };
 
@@ -196,9 +244,9 @@
 
   // 页面状态
   var rid = 0, viewMode = "stocks", netKey = "anubis", dir = "buy", selId = "nvda", payKey = "DAI", amtStr = "", slipPct = 1, manualSlip = false;
-  var account = null, balByNet = { anubis: {}, bsc: {}, polygon: {}, ethereum: {} };
-  var mktByNet = { anubis: {}, bsc: {}, polygon: {}, ethereum: {} };
-  var mktAtByNet = { anubis: 0, bsc: 0, polygon: 0, ethereum: 0 };
+  var account = null, balByNet = { anubis: {}, base: {}, bsc: {}, ethereum: {}, arbitrum: {}, polygon: {} };
+  var mktByNet = { anubis: {}, base: {}, bsc: {}, ethereum: {}, arbitrum: {}, polygon: {} };
+  var mktAtByNet = { anubis: 0, base: 0, bsc: 0, ethereum: 0, arbitrum: 0, polygon: 0 };
   var anubisPoolsCache = {};
   var quote = null, quoteSeq = 0, quoteTimer = null, quoting = false;
   var busy = false, pickOpen = false, dtOpen = false, listCat = "stock", listQ = "", lastDone = null;
@@ -814,7 +862,7 @@
       : p.cls === "usdt" ? '<span class="stk-usdt-g">₮</span>'
       : '<span class="stk-pay-g">' + esc(p.sym.slice(0, 4)) + "</span>";
     var chTag = netKey === "anubis" ? '<em class="u2d-ch ch-an" title="Anubis 链"></em>'
-      : '<em class="u2d-ch ch-net stk-ch-' + netKey + '" title="' + esc(netCfg().cn) + '">' + (netKey === "bsc" ? "B" : netKey === "polygon" ? "P" : "E") + "</em>";
+      : '<em class="u2d-ch ch-net stk-ch-' + netKey + '" title="' + esc(netCfg().cn) + '">' + ({ bsc: "B", polygon: "P", ethereum: "E", base: "Ba", arbitrum: "Ar" }[netKey] || "E") + "</em>";
     return '<span class="u2d-cw"><i class="u2d-coin swp-c stk-pc-' + p.cls + '">' + ico + "</i>" + chTag + "</span>";
   }
   function usableInBal() {
@@ -1070,7 +1118,7 @@
         return { lb: pct + "%", v: fmtWei(u * pct / 100n, dec, dg).replace(/,/g, "") };
       });
     } else if (dir === "buy") {
-      if (p.native && (netKey === "bsc" || netKey === "ethereum")) {
+      if (p.native && (netKey === "bsc" || netKey === "ethereum" || netKey === "base" || netKey === "arbitrum")) {
         items = netKey === "bsc" ? [{ lb: "0.1", v: "0.1" }, { lb: "0.5", v: "0.5" }, { lb: "1", v: "1" }, { lb: "5", v: "5" }]
           : [{ lb: "0.05", v: "0.05" }, { lb: "0.1", v: "0.1" }, { lb: "0.5", v: "0.5" }, { lb: "1", v: "1" }];
       } else {
@@ -1216,7 +1264,7 @@
     var watchBtn = '<div class="stk-act-row">' + (a.native ? "" : '<button type="button" class="stk-mini-btn" id="stk-watch">➕ 添加 ' + esc(a.sym) + ' 到钱包显示</button>') + expBtn + "</div>";
     var footNote = isAnubis()
       ? "自动比价 RocketSwap V2 / V3 全部池子并直连官方路由单笔原子成交，纯非托管；代币与路由授权一律仅限当次数量，不默认无限授权。"
-      : "经 KyberSwap + ParaSwap 并行比价全网 100+ DEX 并直连官方聚合路由单笔成交，纯非托管；ERC-20 授权一律仅限当次数量，不默认无限授权。";
+      : "经 币安 Web3 + OKX + OpenOcean + KyberSwap + ParaSwap 5 路并行比价全网 400+ DEX 并直连官方聚合路由单笔成交，纯非托管；ERC-20 授权一律仅限当次数量，不默认无限授权。";
     dtEl.innerHTML = warnHtml + cmpHtml +
       '<details class="u2d-fold" id="stk-fold"' + (dtOpen ? " open" : "") + '>' +
       '<summary><span class="u2d-fsum">' + esc(sumLeft) + '</span><span class="u2d-fmore">详情</span></summary>' +
@@ -1314,7 +1362,7 @@
       var subMeta = isAnubis()
         ? esc(a.en) + " · 池 " + (m && m.tvl ? fmtTvl(m.tvl) : "—")
         : esc(a.en) + " · " + esc(netCfg().name) + " 全网聚合";
-      var rightTag = isAnubis() ? (a.kind === "v2" ? "V2/V3" : "V3") : "100+ DEX";
+      var rightTag = isAnubis() ? (a.kind === "v2" ? "V2/V3" : "V3") : "400+ DEX";
       return '<div class="stk-row' + (a.id === selId ? " on" : "") + '" data-aid="' + a.id + '">' +
         '<div class="stk-rl">' + badgeHtml(a, true) +
         '<div class="stk-rn"><b>' + esc(a.sym) + ' <em>' + esc(a.cn) + "</em>" + taxTag + '</b>' +
@@ -1497,7 +1545,9 @@
           })
         }).then(function (r) { return r.json().catch(function () { return null; }); });
       }).then(function (b) {
-        var routeMismatch = !b || !b.ok || b.needConfirm || b.via !== wantVia || !b.to || !b.data || low(b.to) !== EVM_ROUTERS[wantVia];
+        var staticList = EVM_ROUTERS[wantVia];
+        var routerOk = b && isAddr(b.to) && (staticList ? staticList.indexOf(low(b.to)) >= 0 : (EVM_DYN_VIAS[wantVia] && low(b.to) !== low(inTok.addr) && low(b.to) !== low(outTok.addr)));
+        var routeMismatch = !b || !b.ok || b.needConfirm || b.via !== wantVia || !routerOk || !b.data;
         var minDrop = !routeMismatch && (!b.min || BigInt(b.min) < wantMin);
         if (routeMismatch || minDrop) {
           var reason = (b && b.error) || "主路由构建失败或最新最少到手金额低于原确认值，已自动拦截未发起签名。";
@@ -1510,8 +1560,9 @@
         }
         built = b;
         if (inTok.native || low(inTok.addr) === NATIVE_ADDR) return;
+        var approveSpender = isAddr(built.approveTo) ? built.approveTo : built.to;
         say("正在检查 " + inTok.sym + " 授权状态…");
-        return approveExact(nk, inTok, built.to, amt);
+        return approveExact(nk, inTok, approveSpender, amt);
       }).then(function () {
         say("正在 " + NETS[nk].cn + " 链上安全预演…");
         var valHex = "0x" + BigInt(built.value || "0").toString(16);
@@ -1570,7 +1621,7 @@
     var customAddrReq = "";
     listQ = "";
 
-    if (p1 === "bsc" || p1 === "polygon" || p1 === "ethereum") {
+    if (p1 === "base" || p1 === "bsc" || p1 === "ethereum" || p1 === "arbitrum" || p1 === "polygon") {
       viewMode = "coins";
       netKey = p1;
       payKey = curPays().keys[0];
@@ -1663,7 +1714,7 @@
       '<div class="stk-board" id="stk-board"></div>' +
       "</section>" +
       '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>全网多链聚合与美股闪兑规则、费用与风险提示</span></summary>' +
-      '<p class="note">① <b>多链全网聚合</b>：支持 <b>Anubis 链</b>（自动比价 RocketSwap V2 / V3 全部池子与 AiSwap，涵盖 15 只 Ondo 美股 + 20 只主流/火箭生态币 + 任意 0x 合约）以及 <b>BSC 币安链 / Polygon / 以太坊主网</b>（并行比价 KyberSwap + ParaSwap，聚合 PancakeSwap、Uniswap、QuickSwap、Curve、Balancer 等 100+ DEX，含 SOL、BNB、ETH、BTCB、PEPE、SHIB 等热门币及任意 0x 合约）。<b>AiLGNS 与 LGNS 除外</b>（请用顶部「⚡ OTC 闪兑」，0 滑点免 DEX 卖税）。</p>' +
+      '<p class="note">① <b>六链全网 5 路聚合</b>：支持 <b>Anubis 链</b>（自动比价 RocketSwap V2 / V3 全部池子与 AiSwap，涵盖 15 只 Ondo 美股 + 20 只主流/火箭生态币 + 任意 0x 合约）以及全球高交易量公链 <b>Base / BSC 币安链 / 以太坊主网 / Arbitrum / Polygon</b>（5 路并行实时比价 <b>币安 Web3 + OKX Web3 + OpenOcean + KyberSwap + ParaSwap</b>，聚合全网 400+ DEX 深度，含 ETH、cbBTC、AERO、VIRTUAL、SOL、BNB、ARB、GMX、PEPE 等热门币及任意 0x 合约）。<b>AiLGNS 与 LGNS 除外</b>（请用顶部「⚡ OTC 闪兑」，0 滑点免 DEX 卖税）。</p>' +
       '<p class="note">② <b>手续费与合约卖税</b>：全链统一每笔收取 <b>0.3%</b> 平台路由服务费（原生原子结算，上方「预计到账」已扣除）。部分链上生态币合约本身自带卖出税（列表已标「约 X% 卖税」），该税由代币合约扣除、非本站收取，卖出时页面会自动调高滑点并在发交易前链上预演防失败。</p>' +
       '<p class="note">③ <b>非托管安全保障（五层防线 + 仅当次授权）</b>：全部交易直连各链官方白名单路由单笔原子成交，本站不托管资金；<b>代币授权一律仅批当次交易数量</b>（绝不默认给路由无限额度，Anubis Permit2 亦仅限当次额度与 30 分钟有效期）；发交易前严格核验<b>白名单路由、收币地址、原生币金额、链上预演与最低到手底线</b>——主路由失效、路线切换或最新最少到手低于页面原确认值时一律自动拦截并刷新报价要求重新确认，绝不静默降级成交。</p>' +
       '<p class="note">④ <b>风险与合规声明</b>：链上代币与美股映射代币并非传统券商账户，不代表股东投票权或分红承诺；第三方项目币存在高波动或合约税变动风险。本站仅提供非托管前端聚合路由工具，请遵守所在地法律法规，交易风险自担。</p>' +

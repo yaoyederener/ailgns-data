@@ -9715,5 +9715,19 @@
   "已秒到账": "Paid",
   "· 不设保护价": "· No price floor",
   "⛽ 自动补 Gas 合约": "⛽ Auto Gas Refill Contract",
-  "自动补 Gas": "Auto Gas Refill"
+  "自动补 Gas": "Auto Gas Refill",
+  "Base 链": "Base Chain",
+  "Arbitrum 链": "Arbitrum Chain",
+  "币安 Web3 聚合": "Binance Web3 Aggregator",
+  "OKX Web3 聚合": "OKX Web3 Aggregator",
+  "OpenOcean 聚合": "OpenOcean Aggregator",
+  "币安 Web3 路由": "Binance Web3 Router",
+  "OpenOcean 路由": "OpenOcean Router",
+  "5路超级聚合": "5-Route Super Agg",
+  "5 路 DEX 聚合": "5-Route DEX Agg",
+  "Toshi 猫": "Toshi",
+  "质押 ETH": "Staked ETH",
+  "泰达稳定币": "Tether USD",
+  "GMX 永续": "GMX Perps",
+  "全网聚合": "Multi-DEX Agg"
 }
