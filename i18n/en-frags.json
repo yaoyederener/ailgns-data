@@ -4940,7 +4940,7 @@
   "这张单剩下的全部（你的余额够）": "All that remains in this order (your balance is enough)",
   "已按你的 DAI 余额填入最大金额，留了 0.1 DAI 付 Gas": "Filled with your maximum DAI balance, keeping 0.1 DAI for gas",
   "已按你的钱包余额填入最大数量": "Filled with your maximum wallet balance",
-  "这张单价格离谱，已拦住，不能成交": "This order's price is absurd and blocked, so it can't be filled",
+  "这张单和链上的记录对不上，已拦住，没有成交。请刷新页面后再试":"This order does not match the on-chain record, so it was blocked and nothing was traded. Please refresh the page and try again","这张单价格离谱，已拦住，不能成交": "This order's price is absurd and blocked, so it can't be filled",
   "请输入数量": "Please enter an amount",
   "正在检查余额…": "Checking balance…",
   "要留一点 DAI 付 Gas：请把金额改小一点（或点「最大」自动留 0.1 DAI）": "Keep a little DAI for gas: please lower the amount (or tap “Max” to keep 0.1 DAI automatically)",
