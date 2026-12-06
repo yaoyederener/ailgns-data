@@ -23,9 +23,9 @@ const FEE_PCT = "0.3";
 const FEE_TO = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 本站收入钱包（多链同地址）
 const KBASE = "https://aggregator-api.kyberswap.com/";
 const PAPI = "https://api.paraswap.io";
-const OOAPI = "https://open-api.openocean.finance/v4/";
+const OOAPI = "https://rpc.ailgns.dev/_agg/oo/"; // 经 EU 中继转发至 OpenOcean v4（规避 CF Workers IP 被 OpenOcean WAF 403）
 const OKX_HOST = "https://web3.okx.com";
-const BN_HOST = "https://web3.binance.com";
+const BN_RELAY = "https://rpc.ailgns.dev/_agg/bn/"; // 经 EU 中继转发至 Binance Web3 Trading API v1（规避 CF Workers 美区 IP 合规限制）
 const H = {
   "x-client-id": "ailgns",
   "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
@@ -235,7 +235,8 @@ async function bnReq(env, pathWithQuery, ms) {
     accept: "application/json",
     "user-agent": H["user-agent"],
   };
-  return reqJson(BN_HOST + fullPath, { headers }, ms || 8000);
+  const rel = pathWithQuery.replace(/^\/api\/v1\/dex\/aggregator\//, "");
+  return reqJson(BN_RELAY + rel, { headers }, ms || 8000);
 }
 function bnExtractDexes(d) {
   const set = new Set();
