@@ -98,6 +98,13 @@ location = /hk/ping.txt {
     return 200 "ok\n";
 }
 
+# 📊 本月流量用了多少（/usr/local/bin/ailgns-traffic-rec 每 5 分钟写一次，hk/traffic-setup.sh 装的；网站的站长提醒读它，到 70% / 85% 提醒）
+location = /hk/usage.json {
+    alias /var/www/ailgns-traffic/usage.json;
+    default_type application/json;
+    add_header Cache-Control no-store always;
+}
+
 # 麻将 / 掼蛋房间服务
 location /mj/ {
     limit_req zone=mj burst=60 nodelay;
