@@ -170,6 +170,8 @@ async function catchUp(kv) {
           const v = dai(w[1]), taker = "0x" + l.topics[2].slice(26);
           d.fills++; d.fillDai += v; mm.fills++; mm.fillDai += v; tot.fills++; tot.fillDai += v;
           if (!d.takers.includes(taker)) d.takers.push(taker);
+          if (!mm.takers) mm.takers = [];
+          if (!mm.takers.includes(taker) && mm.takers.length < 2000) mm.takers.push(taker);
         }
         return;
       }
@@ -187,6 +189,8 @@ async function catchUp(kv) {
         const v = dai(side === "1" ? w[1] : w[0]), taker = "0x" + l.topics[2].slice(26); // 卖单：吃单人付的 DAI；买单：吃单人拿走的 DAI
         d.fills++; d.fillDai += v; mm.fills++; mm.fillDai += v; tot.fills++; tot.fillDai += v;
         if (!d.takers.includes(taker)) d.takers.push(taker);
+        if (!mm.takers) mm.takers = [];
+        if (!mm.takers.includes(taker) && mm.takers.length < 2000) mm.takers.push(taker);
       }
     });
     st.sides[m.key] = s;
@@ -205,13 +209,20 @@ async function catchUp(kv) {
   let paidTx = new Set(), fastSet = new Set(); // fastSet：极速预言家的票款（上线后新注册的纯数字 .ailgns），单独记在 nm.fast，不进每日奖池
   const tn = tot.nm || (tot.nm = { n: 0, dai: 0, tok: {}, top: 0 });
   await walk("nm", "anubis", NM.deploy, { address: NM.names.concat([NM.lgns]), topics: [FAST_START ? [NM.paid, TRANSFER, FAST_REG_TOPIC] : [NM.paid, TRANSFER]] }, async (l, d) => {
-    const dn = d.nm || (d.nm = { n: 0, dai: 0, tok: {}, top: 0 });
+    const dn = d.nm || (d.nm = { n: 0, dai: 0, tok: {}, top: 0, payers: [], fastN: 0, fastPayers: [] });
     if (l.topics[0] === NM.paid) {
       const payer = "0x" + l.topics[1].slice(26), tok = "0x" + l.topics[2].slice(26), w = words(l.data);
       if (NM.own.has(payer)) return;
       const [sym, dec] = PAY_TOKENS.anubis[tok] || [tok.slice(0, 8), 18], a = Number(w[0]) / 10 ** dec, v = dai(w[1]);
       for (const x of [dn, tn]) { x.n++; x.dai += v; x.tok[sym] = (x.tok[sym] || 0) + a; }
-      if (fastSet.has(l.transactionHash + ":" + parseInt(l.logIndex, 16))) for (const x of [dn, tn]) x.fast = (x.fast || 0) + v;
+      if (!dn.payers) dn.payers = [];
+      if (!dn.payers.includes(payer) && dn.payers.length < 2000) dn.payers.push(payer);
+      if (fastSet.has(l.transactionHash + ":" + parseInt(l.logIndex, 16))) {
+        for (const x of [dn, tn]) x.fast = (x.fast || 0) + v;
+        dn.fastN = (dn.fastN || 0) + 1;
+        if (!dn.fastPayers) dn.fastPayers = [];
+        if (!dn.fastPayers.includes(payer) && dn.fastPayers.length < 2000) dn.fastPayers.push(payer);
+      }
       else if (sym === "LGNS") for (const x of [dn, tn]) x.lg = (x.lg || 0) + v; /* 站长 2026-11-14：客户用 LGNS 付的域名费（按 DAI 标价）不进每日奖池，单独记，和发奖机器人同一个口径 */
     } else if (l.address.toLowerCase() === NM.lgns && "0x" + l.topics[2].slice(26) === NM.payee && !paidTx.has(l.transactionHash) && !NM.own.has("0x" + l.topics[1].slice(26))) {
       const a = Number(BigInt(l.data)) / 1e9;

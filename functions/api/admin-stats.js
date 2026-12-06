@@ -11,9 +11,10 @@ async function keepOf(kv) {
     TK.forEach((t) => { P.otc[t] = g("otc")[t] || 0; P.loan[t] = g("loan")[t] || 0; P.nm[t] = (g("nm")[t] || 0) - (g("pool")[t] || 0); P.mem[t] = (x && MK[t] && x[MK[t]]) || 0; P.oth[t] = ((x && x[t]) || 0) + (g("oth")[t] || 0); P.all[t] = P.otc[t] + P.loan[t] + P.nm[t] + P.mem[t] + P.oth[t]; });
     return P;
   };
-  // 2026-12-05 收入扫描换了新钥匙 ptn:fl3（加市场细分，合计不变）：旧钥匙 fl2 不再更新，先拿它铺底（老日子），新钥匙数过的日子盖上去
-  const [res, fl, flOld, src] = await Promise.all([kv.get("ptn:res2", "json"), kv.get("ptn:fl3", "json"), kv.get("ptn:fl2", "json"), kv.get("ptn:src3", "json")]);
-  [flOld, fl].forEach((s) => { if (s && s.dt && src) Object.keys(s.d || {}).forEach((d) => { if (d > s.d0 && (s === fl ? d < s.dt : d <= s.dt) && src[d]) out[d] = one(s.d[d], src[d]); }); });
+  // 2026-12-05 收入扫描换新钥匙 ptn:fl4（四链聚合闪兑兜底 + 去重付费人数），兼容 fl3 / fl2 铺底老日子
+  const [res, fl4, fl3, flOld, src4, src3] = await Promise.all([kv.get("ptn:res2", "json"), kv.get("ptn:fl4", "json"), kv.get("ptn:fl3", "json"), kv.get("ptn:fl2", "json"), kv.get("ptn:src4", "json"), kv.get("ptn:src3", "json")]);
+  const src = Object.assign({}, src3 || {}, src4 || {});
+  [flOld, fl3, fl4].forEach((s) => { if (s && s.dt && src) Object.keys(s.d || {}).forEach((d) => { if (d > s.d0 && (s === fl4 ? d < s.dt : d <= s.dt) && src[d]) out[d] = one(s.d[d], src[d]); }); });
   ((res && res.rows) || []).forEach((r) => { if (r.fl) out[r.day] = one(r.fl, r.src || {}); });
   return out;
 }

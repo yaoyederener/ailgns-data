@@ -7,12 +7,54 @@
 // - POST { chain, src, dst, sd, dd, amt, sender, slip, via, sum, minOut } → 严格按用户确认的路线与最低到手构建交易（禁止静默换路线或降价放行，必须前端刷新报价让用户重新确认）
 const KYBER = "0x6131b5fae19ea4f9d964eac0408e4408b66337b5"; // KyberSwap MetaAggregationRouterV2
 const PARA = "0x6a000f20005980200259b80c5102003040001068"; // ParaSwap Augustus v6.2
+const ANUBIS_UR = "0x8df61e2a082f8b0bce37c81577a86803495a0257"; // RocketSwap UniversalRouter (Anubis)
 const NATIVE = "0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee";
+const TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const FEE_BPS = 30; // 0.3% 平台路由服务费
 const FEE_TO = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 本站收入钱包（多链同地址）
 const KBASE = "https://aggregator-api.kyberswap.com/";
 const PAPI = "https://api.paraswap.io";
 const H = { "x-client-id": "ailgns", "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36", accept: "application/json" };
+const REV_RPCS = {
+  anubis: ["https://rpc.anubispace.org"],
+  bsc: ["https://bsc-rpc.publicnode.com", "https://bsc.drpc.org"],
+  polygon: ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"],
+  ethereum: ["https://ethereum-rpc.publicnode.com", "https://eth.drpc.org"],
+};
+const REV_STABLES = {
+  anubis: {
+    "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14": ["DAI", 18],
+    "0xdfb6a28bc6dc51fed17c27c880f2c66cdd040a3e": ["USDT", 6],
+    "0xa0bd8b3d33718f623c5c1f1551b5b069f6a4f127": ["LZ-USDT", 6],
+  },
+  bsc: {
+    "0x55d398326f99059ff775485246999027b3197955": ["USDT", 18],
+    "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d": ["USDC", 18],
+    "0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3": ["DAI", 18],
+  },
+  polygon: {
+    "0xc2132d05d31c914a87c6611c10748aeb04b58e8f": ["USDT", 6],
+    "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359": ["USDC", 6],
+    "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063": ["DAI", 18],
+  },
+  ethereum: {
+    "0xdac17f958d2ee523a2206206994597c13d831ec7": ["USDT", 6],
+    "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": ["USDC", 6],
+    "0x6b175474e89094c44da98b954eedeac495271d0f": ["DAI", 18],
+  },
+};
+const REV_ANUBIS_TOKS = {
+  "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14": ["DAI", 18],
+  "0xdfb6a28bc6dc51fed17c27c880f2c66cdd040a3e": ["USDT", 6],
+  "0xa0bd8b3d33718f623c5c1f1551b5b069f6a4f127": ["LZ-USDT", 6],
+  "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb": ["AiLGNS", 18],
+  "0x4d1d808a081fdac440703b3765fc61f8028c06b8": ["LGNS", 9],
+};
+const NATIVE_WRAP = {
+  bsc: ["BNB", "bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c"],
+  polygon: ["POL", "polygon:0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270"],
+  ethereum: ["ETH", "ethereum:0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2"],
+};
 
 // 严格排除 AiLGNS / LGNS（含 Anubis 与 Polygon 合约）
 const BLOCKED = {
@@ -253,9 +295,194 @@ export async function onRequestGet(ctx) {
   return json({ ok: true, chain: P.chain, feeBps: FEE_BPS, best, quotes });
 }
 
+// ---- 链上回执验真入账（供 #/partner 每日全功能营收与付费人数看板使用，只认链上成功交易与真实转给 FEE_TO 的金额）----
+const isTxHash = (s) => /^0x[0-9a-f]{64}$/.test(low(s));
+const bjDay = (ms) => new Date((ms || Date.now()) + 8 * 3600e3).toISOString().slice(0, 10);
+const r4 = (x) => Math.round((Number(x) || 0) * 1e4) / 1e4;
+const r2 = (x) => Math.round((Number(x) || 0) * 100) / 100;
+
+async function chainRpc(chain, method, params) {
+  const list = REV_RPCS[chain] || [];
+  let err;
+  for (const url of list) {
+    try {
+      const j = await reqJson(url, {
+        method: "POST",
+        headers: { "content-type": "application/json", "user-agent": H["user-agent"] },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      }, 7000);
+      if (j.error) throw new Error(j.error.message || "rpc error");
+      return j.result;
+    } catch (e) { err = e; }
+  }
+  throw err || new Error("rpc unavailable");
+}
+
+function addPayer(list, addr) {
+  if (!Array.isArray(list)) return [addr];
+  if (addr && list.indexOf(addr) < 0 && list.length < 2000) list.push(addr);
+  return list;
+}
+
+async function llamaPx(key) {
+  try {
+    const j = await reqJson("https://coins.llama.fi/prices/current/" + encodeURIComponent(key), { headers: { "user-agent": H["user-agent"] } }, 6000);
+    const c = j && j.coins && j.coins[key];
+    return c && c.price > 0 ? Number(c.price) : 0;
+  } catch (e) { return 0; }
+}
+
+async function tokenMeta(chain, addr) {
+  const st = (REV_STABLES[chain] && REV_STABLES[chain][addr]) || (chain === "anubis" && REV_ANUBIS_TOKS[addr]);
+  if (st) return { sym: st[0], dec: st[1], stable: !!(REV_STABLES[chain] && REV_STABLES[chain][addr]) };
+  let dec = 18, sym = addr.slice(0, 8);
+  try {
+    const dHex = await chainRpc(chain, "eth_call", [{ to: addr, data: "0x313ce567" }, "latest"]);
+    const d = parseInt(dHex || "0x12", 16);
+    if (d >= 0 && d <= 36) dec = d;
+  } catch (e) {}
+  try {
+    const sHex = await chainRpc(chain, "eth_call", [{ to: addr, data: "0x95d89b41" }, "latest"]);
+    if (sHex && sHex.length >= 130) {
+      const len = parseInt(sHex.slice(66, 130), 16);
+      const raw = sHex.slice(130, 130 + Math.min(len, 24) * 2);
+      const txt = raw.replace(/(..)/g, (m) => String.fromCharCode(parseInt(m, 16))).replace(/[^\x20-\x7e]/g, "").trim();
+      if (txt) sym = txt.slice(0, 16);
+    }
+  } catch (e) {}
+  return { sym, dec, stable: false };
+}
+
+async function recordRev(ctx, b) {
+  const kv = ctx.env && ctx.env.TEAM_KV;
+  if (!kv) return json({ ok: false, error: "no kv" }, 503);
+  const type = String((b && b.type) || "agg");
+  const tx = low(b && b.tx);
+  if (!isTxHash(tx)) return json({ ok: false, error: "bad tx" }, 400);
+
+  if (type === "agg") {
+    const chain = low(b.chain);
+    if (!REV_RPCS[chain]) return json({ ok: false, error: "bad chain" }, 400);
+    const dedupKey = "rev:agg:tx:" + chain + ":" + tx;
+    if (await kv.get(dedupKey)) return json({ ok: true, already: true });
+    const rc = await chainRpc(chain, "eth_getTransactionReceipt", [tx]).catch(() => null);
+    if (!rc || rc.status !== "0x1") return json({ ok: false, error: "tx not confirmed" }, 400);
+    const to = low(rc.to), payer = low(rc.from);
+    const allowed = chain === "anubis" ? [ANUBIS_UR] : [KYBER, PARA];
+    if (allowed.indexOf(to) < 0 || !isAddr(payer)) return json({ ok: false, error: "not agg router" }, 400);
+    if (payer === FEE_TO) { await kv.put(dedupKey, "own", { expirationTtl: 90 * 86400 }); return json({ ok: true, skipped: "self" }); }
+
+    const blk = await chainRpc(chain, "eth_getBlockByNumber", [rc.blockNumber, false]).catch(() => null);
+    const tsMs = blk && blk.timestamp ? parseInt(blk.timestamp, 16) * 1000 : Date.now();
+    const day = bjDay(tsMs);
+
+    const feePad = "0x" + FEE_TO.slice(2).padStart(64, "0");
+    let feeTok = "", feeRaw = 0n;
+    for (const lg of rc.logs || []) {
+      if (lg && Array.isArray(lg.topics) && lg.topics.length === 3 && low(lg.topics[0]) === TRANSFER_TOPIC && low(lg.topics[2]) === feePad) {
+        const v = BigInt(lg.data || "0x0");
+        if (v > feeRaw) { feeRaw = v; feeTok = low(lg.address); }
+      }
+    }
+    let sym = "", amt = 0, usd = 0, native = false;
+    if (feeTok && feeRaw > 0n) {
+      const m = await tokenMeta(chain, feeTok);
+      sym = m.sym;
+      amt = Number(feeRaw) / Math.pow(10, m.dec);
+      if (m.stable) usd = amt;
+      else if (chain !== "anubis") usd = amt * (await llamaPx(chain + ":" + feeTok));
+    } else if (chain !== "anubis" && NATIVE_WRAP[chain] && numOk(b.outAmt)) {
+      // 原生币（BNB / POL / ETH）输出不发 ERC-20 Transfer：仅在路由校验通过时按 0.3% 换算并标 native
+      const nw = NATIVE_WRAP[chain];
+      sym = nw[0];
+      native = true;
+      const estFee = Number(BigInt(b.outAmt) * BigInt(FEE_BPS) / BigInt(10000 - FEE_BPS)) / 1e18;
+      if (estFee > 0 && estFee < 500) {
+        amt = estFee;
+        usd = amt * (await llamaPx(nw[1]));
+      }
+    }
+    if (!(amt > 0)) return json({ ok: false, error: "no fee found" }, 400);
+
+    const kind = chain === "anubis" && b.kind === "stocks" ? "stocks" : "coins";
+    const subKey = kind + "_" + chain;
+    const dKey = "rev:agg:d:" + day;
+    const d = (await kv.get(dKey, "json")) || { all: { n: 0, usd: 0, payers: [], tok: {} }, by: {}, txs: [] };
+    const bump = (box) => {
+      box.n = (box.n || 0) + 1;
+      box.usd = r4((box.usd || 0) + usd);
+      box.payers = addPayer(box.payers || [], payer);
+      box.tok = box.tok || {};
+      box.tok[sym] = r4((box.tok[sym] || 0) + amt);
+    };
+    bump(d.all);
+    d.by[subKey] = d.by[subKey] || { n: 0, usd: 0, payers: [], tok: {} };
+    bump(d.by[subKey]);
+    d.txs = (d.txs || []).concat([{ t: tsMs, chain, kind, via: to === PARA ? "para" : to === KYBER ? "kyber" : "anubis", payer, sym, amt: r4(amt), usd: r4(usd), native: native ? 1 : 0, tx }]).slice(-50);
+    await Promise.all([
+      kv.put(dKey, JSON.stringify(d), { expirationTtl: 100 * 86400 }),
+      kv.put(dedupKey, JSON.stringify({ day, kind, chain, payer, sym, amt: r4(amt), usd: r4(usd) }), { expirationTtl: 100 * 86400 }),
+    ]);
+    return json({ ok: true, day, kind, chain, sym, amt: r4(amt), usd: r4(usd) });
+  }
+
+  if (type === "gale" || type === "card") {
+    const dedupKey = "rev:" + type + ":tx:" + tx;
+    if (await kv.get(dedupKey)) return json({ ok: true, already: true });
+    const rc = await chainRpc("anubis", "eth_getTransactionReceipt", [tx]).catch(() => null);
+    if (!rc || rc.status !== "0x1") return json({ ok: false, error: "tx not confirmed" }, 400);
+    const payer = low(rc.from);
+    if (!isAddr(payer) || payer === FEE_TO) return json({ ok: false, error: "bad payer" }, 400);
+    const feePad = "0x" + FEE_TO.slice(2).padStart(64, "0");
+    const payerPad = "0x" + payer.slice(2).padStart(64, "0");
+    let tokAddr = "", rawAmt = 0n;
+    for (const lg of rc.logs || []) {
+      const la = low(lg && lg.address);
+      if (REV_ANUBIS_TOKS[la] && Array.isArray(lg.topics) && lg.topics.length === 3 && low(lg.topics[0]) === TRANSFER_TOPIC && low(lg.topics[1]) === payerPad && low(lg.topics[2]) === feePad) {
+        const v = BigInt(lg.data || "0x0");
+        if (v > rawAmt) { rawAmt = v; tokAddr = la; }
+      }
+    }
+    if (!tokAddr || !(rawAmt > 0n)) return json({ ok: false, error: "no transfer to payee" }, 400);
+    const [sym, dec] = REV_ANUBIS_TOKS[tokAddr];
+    if (type === "gale" && sym !== "DAI" && sym !== "USDT") return json({ ok: false, error: "bad gale token" }, 400);
+    if (type === "card") {
+      // 房卡转账带有 30 hex 字符业务标签（input 长度 >= 168）
+      const txObj = await chainRpc("anubis", "eth_getTransactionByHash", [tx]).catch(() => null);
+      if (!txObj || String(txObj.input || "").length < 168) return json({ ok: false, error: "not card payment" }, 400);
+    }
+    const blk = await chainRpc("anubis", "eth_getBlockByNumber", [rc.blockNumber, false]).catch(() => null);
+    const tsMs = blk && blk.timestamp ? parseInt(blk.timestamp, 16) * 1000 : Date.now();
+    const day = bjDay(tsMs);
+    const amt = Number(rawAmt) / Math.pow(10, dec);
+    const game = b.game === "gd" ? "gd" : "mj";
+    const cards = Math.max(1, Math.min(100, Math.round(Number(b.cards) || 1)));
+    const dKey = "rev:" + type + ":d:" + day;
+    const d = (await kv.get(dKey, "json")) || { n: 0, dai: 0, usdt: 0, ail: 0, lgns: 0, cards: 0, payers: [], by: {} };
+    d.n = (d.n || 0) + 1;
+    d.payers = addPayer(d.payers || [], payer);
+    if (sym === "DAI") d.dai = r4((d.dai || 0) + amt);
+    else if (sym === "USDT" || sym === "LZ-USDT") d.usdt = r4((d.usdt || 0) + amt);
+    else if (sym === "AiLGNS") d.ail = r4((d.ail || 0) + amt);
+    else if (sym === "LGNS") d.lgns = r2((d.lgns || 0) + amt);
+    if (type === "card") {
+      d.cards = (d.cards || 0) + cards;
+      const g = d.by[game] || (d.by[game] = { n: 0, cards: 0, payers: [] });
+      g.n++; g.cards += cards; g.payers = addPayer(g.payers, payer);
+    }
+    await Promise.all([
+      kv.put(dKey, JSON.stringify(d), { expirationTtl: 100 * 86400 }),
+      kv.put(dedupKey, JSON.stringify({ day, payer, sym, amt: r4(amt), game: type === "card" ? game : undefined, cards: type === "card" ? cards : undefined }), { expirationTtl: 100 * 86400 }),
+    ]);
+    return json({ ok: true, type, day, sym, amt: r4(amt) });
+  }
+  return json({ ok: false, error: "bad type" }, 400);
+}
+
 export async function onRequestPost(ctx) {
   let b;
   try { b = await ctx.request.json(); } catch (e) { return json({ error: "请求格式不对" }, 400); }
+  if (b && b.action === "record") return recordRev(ctx, b);
   const sender = low(b && b.sender);
   if (!isAddr(sender)) return json({ error: "钱包地址不对" }, 400);
   const P = parseParams(b || {});

@@ -1480,7 +1480,7 @@
         var lbl = isBuy ? ("买入 " + a.sym + "（付 " + fmtWei(amt, p.d, 2) + " " + p.sym + "）") : ("卖出 " + fmtWei(amt, a.d, 4) + " " + a.sym);
         return sendTx("anubis", { from: account, to: UR, data: calldata }, lbl);
       }).then(function (hash) {
-        onSwapDone(nk, hash, isBuy, a, inTok, outTok, amt, liveQ.outAmt);
+        onSwapDone(nk, hash, isBuy, a, inTok, outTok, amt, liveQ.outAmt, "anubis");
       }, onSwapFail);
     } else {
       // BSC / Polygon / Ethereum 全网多聚合器执行：严格锁定用户确认的 via 与 wantMin，禁止静默切路由降价放行
@@ -1527,11 +1527,23 @@
         var lbl = isBuy ? ("买入 " + a.sym + "（" + NETS[nk].name + "）") : ("卖出 " + a.sym + " 换 " + p.sym);
         return sendTx(nk, tx, lbl);
       }).then(function (hash) {
-        onSwapDone(nk, hash, isBuy, a, inTok, outTok, amt, BigInt(built.out || liveQ.outAmt));
+        onSwapDone(nk, hash, isBuy, a, inTok, outTok, amt, BigInt(built.out || liveQ.outAmt), built.via || wantVia);
       }, onSwapFail);
     }
 
-    function onSwapDone(chainK, hash, buyFlag, aObj, inT, outT, inAmt, outAmt) {
+    function onSwapDone(chainK, hash, buyFlag, aObj, inT, outT, inAmt, outAmt, viaTag) {
+      // 成交后静默上报 tx 哈希给后端独立查链核验并记入每日营收明细（失败不影响成交体验）
+      try {
+        fetch("/api/agg", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            action: "record", type: "agg", chain: chainK, tx: hash,
+            kind: (chainK === "anubis" && aObj && aObj.group === "stock") ? "stocks" : "coins",
+            via: viaTag || "", outAmt: outAmt ? outAmt.toString() : "0"
+          })
+        }).catch(function () {});
+      } catch (e) {}
       lastDone = {
         net: chainK, hash: hash, href: expTxHref(hash), isBuy: buyFlag, a: aObj,
         summary: fmtWei(inAmt, inT.d, buyFlag ? 4 : 4) + " " + inT.sym + " → 约 " + fmtWei(outAmt, outT.d, buyFlag ? 5 : 2) + " " + outT.sym

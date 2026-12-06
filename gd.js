@@ -781,7 +781,10 @@
         sent = true; lsSet("mj:tx", tx); lsSet("mj:addr", me);
         if ((ls("mj:tok") || "").split(".")[0] !== me) lsSet("mj:tok", ""); // 换了钱包付款：开房间时重新签名，用这个钱包的房卡
         st("已付款，等链上确认…");
-        return WL.waitOn("anubis", tx).then(function () { st("正在记账…"); return confirmTx(tx, 8); });
+        return WL.waitOn("anubis", tx).then(function () {
+          try { fetch("/api/agg", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "record", type: "card", game: "gd", cards: b.n, tx: tx }) }).catch(function () {}); } catch (e) {}
+          st("正在记账…"); return confirmTx(tx, 8);
+        });
       })
       .then(function (j) { lsSet("mj:tx", ""); BUY = null; buyDraw(); setCards(j.cards); note(j.n ? "买好了，到账 " + j.n + " 张房卡。" : "这笔付款之前已经记过账了。"); })
       .then(null, function (e) {
