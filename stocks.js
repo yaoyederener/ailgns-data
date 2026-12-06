@@ -642,6 +642,7 @@
         };
         if (!BY_ADDR[nk][addr]) { ASSETS_BY_NET[nk].push(aObj); rebuildIndex(nk); }
         probeCache[cacheKey] = { status: "ready", asset: BY_ADDR[nk][addr] };
+        fetchCustomLogo(nk, BY_ADDR[nk][addr]);
         return probeCache[cacheKey];
       }, function () {
         probeCache[cacheKey] = { status: "none", addr: addr, reason: "链上读取合约超时，请稍后再试" };
@@ -709,6 +710,7 @@
           if (!BY_ADDR.anubis[addr]) { ASSETS_BY_NET.anubis.push(aObj); rebuildIndex("anubis"); }
           mktByNet.anubis[aObj.id] = { px: px, tvl: Math.round(bestU * 2), u: Math.round(bestU) };
           probeCache[cacheKey] = { status: "ready", asset: BY_ADDR.anubis[addr] };
+          fetchCustomLogo("anubis", BY_ADDR.anubis[addr]);
           return probeCache[cacheKey];
         });
       });
@@ -855,16 +857,58 @@
   }
 
   // ---------- UI 渲染 ----------
-  function badgeHtml(a, sm) {
-    return '<i class="stk-ico' + (sm ? " sm" : "") + '" style="background:' + a.bg + '" aria-hidden="true">' + esc(a.short.slice(0, 4)) + "</i>";
+  var ICON_V = "2";
+  var CHAIN_ICONS = {
+    anubis: "/icons/tokens/anubis.png?v=" + ICON_V,
+    base: "/icons/tokens/chain-base.png?v=" + ICON_V,
+    bsc: "/icons/tokens/chain-bsc.png?v=" + ICON_V,
+    ethereum: "/icons/tokens/chain-ethereum.png?v=" + ICON_V,
+    arbitrum: "/icons/tokens/chain-arbitrum.png?v=" + ICON_V,
+    polygon: "/icons/tokens/chain-polygon.png?v=" + ICON_V
+  };
+  var LOCAL_ICONS = {
+    nvda: 1, tsla: 1, aapl: 1, spcx: 1, googl: 1, msft: 1, amd: 1, intc: 1, crcl: 1, mrna: 1, mu: 1, gme: 1, nflx: 1, sndk: 1, mstr: 1,
+    wbtc: 1, eth: 1, weth: 1, bnb: 1, pol: 1, usdc: 1, usdt: 1, dai: 1, paxg: 1, btcb: 1, cbbtc: 1, cbeth: 1, sol: 1,
+    cake: 1, xrp: 1, doge: 1, ada: 1, link: 1, uni: 1, aave: 1, ondo: 1, pepe: 1, shib: 1, arb: 1, gmx: 1, rdnt: 1, quick: 1,
+    aero: 1, virtual: 1, brett: 1, degen: 1, toshi: 1, well: 1,
+    rm: 1, adao2: 1, glgns: 1, got: 1, a: 1, gd: 1, ves: 1, gwkey: 1, aug: 1, oft: 1, flgns: 1, sweets: 1, muse: 1, vst: 1
+  };
+  function chainIconSrc(nk) { return CHAIN_ICONS[nk] || CHAIN_ICONS.ethereum; }
+  function tokIconSrc(a) {
+    if (!a) return "";
+    if (a.logo) return a.logo;
+    if (LOCAL_ICONS[a.id]) return "/icons/tokens/" + a.id + ".png?v=" + ICON_V;
+    return "";
+  }
+  function fetchCustomLogo(nk, aObj) {
+    if (!aObj || aObj.logo || LOCAL_ICONS[aObj.id] || !isAddr(aObj.addr)) return;
+    fetch("/api/agg?logo=1&chain=" + encodeURIComponent(nk) + "&addr=" + encodeURIComponent(aObj.addr))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!j || !j.logo) return;
+        aObj.logo = j.logo;
+        if (alive() && netKey === nk) { paintSelectedMeta(); paintBoard(); paintProbe(); if (pickOpen) paintPicker(); }
+      }, function () {});
+  }
+  function chainSubHtml(nk) {
+    var cn = (NETS[nk] && NETS[nk].cn) || nk;
+    return '<em class="u2d-ch swp-chsub" title="' + esc(cn) + '"><img src="' + chainIconSrc(nk) + '" alt="" width="14" height="14"></em>';
+  }
+  function badgeHtml(a, sm, withChain) {
+    var src = tokIconSrc(a);
+    var core = '<span class="stk-ico-w' + (sm ? " sm" : "") + '" aria-hidden="true">' +
+      '<i class="stk-ico-fb" style="background:' + a.bg + '">' + esc(a.short.slice(0, 4)) + "</i>" +
+      (src ? '<img class="stk-ico-img" src="' + esc(src) + '" alt="" width="' + (sm ? 32 : 36) + '" height="' + (sm ? 32 : 36) + '">' : "") +
+      "</span>";
+    if (!withChain) return core;
+    return '<span class="u2d-cw">' + core + chainSubHtml(netKey) + "</span>";
   }
   function payBadgeHtml(p) {
-    var ico = p.cls === "dai" ? '<img src="/icons/tokens/dai.png?v=1" alt="" width="34" height="34">'
-      : p.cls === "usdt" ? '<span class="stk-usdt-g">₮</span>'
+    var src = LOCAL_ICONS[p.cls] ? ("/icons/tokens/" + p.cls + ".png?v=" + ICON_V) : "";
+    var inner = src
+      ? '<img class="stk-ico-img" src="' + src + '" alt="" width="34" height="34">'
       : '<span class="stk-pay-g">' + esc(p.sym.slice(0, 4)) + "</span>";
-    var chTag = netKey === "anubis" ? '<em class="u2d-ch ch-an" title="Anubis 链"></em>'
-      : '<em class="u2d-ch ch-net stk-ch-' + netKey + '" title="' + esc(netCfg().cn) + '">' + ({ bsc: "B", polygon: "P", ethereum: "E", base: "Ba", arbitrum: "Ar" }[netKey] || "E") + "</em>";
-    return '<span class="u2d-cw"><i class="u2d-coin swp-c stk-pc-' + p.cls + '">' + ico + "</i>" + chTag + "</span>";
+    return '<span class="u2d-cw"><i class="u2d-coin swp-c stk-pc-img stk-pc-' + p.cls + '">' + inner + "</i>" + chainSubHtml(netKey) + "</span>";
   }
   function usableInBal() {
     var a = asset(), p = payTok(), bMap = curBal(), nc = netCfg();
@@ -964,11 +1008,10 @@
     if (!isCoinsView()) { el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
     var SHORT_N = { anubis: "Anubis", base: "Base", bsc: "BSC", ethereum: "ETH", arbitrum: "Arb", polygon: "POL" };
-    var ABBR = { anubis: "A", base: "Ba", bsc: "B", ethereum: "E", arbitrum: "Ar", polygon: "P" };
     el.innerHTML = '<div class="stk-nets-rail">' + NET_ORDER.map(function (nk) {
       var nc = NETS[nk];
       return '<button type="button" data-nk="' + nk + '"' + (nk === netKey ? ' class="on"' : "") + (busy ? " disabled" : "") + ">" +
-        '<i class="swp-chdot" style="background:' + nc.dot + '">' + (ABBR[nk] || "E") + '</i><span>' + esc(SHORT_N[nk] || nc.name) + "</span></button>";
+        '<img class="swp-chimg" src="' + chainIconSrc(nk) + '" alt="" width="16" height="16"><span>' + esc(SHORT_N[nk] || nc.name) + "</span></button>";
     }).join("") + "</div>";
     [].forEach.call(el.querySelectorAll("button[data-nk]"), function (bt) {
       bt.onclick = function () {
@@ -1069,7 +1112,7 @@
     var payBtn = '<button type="button" class="u2d-tok u2d-tb stk-pickbtn" id="stk-paybtn">' +
       payBadgeHtml(p) + '<span><b>' + esc(p.sym) + '</b><small>' + esc(nc.cn) + "</small></span>" + carSvg + "</button>";
     var stockBtn = '<button type="button" class="u2d-tok u2d-tb stk-pickbtn" id="stk-pickbtn">' +
-      badgeHtml(a, false) + '<span><b>' + esc(a.sym) + '</b><small>' + esc(a.cn) + (m && m.px ? " · " + fmtPx(m.px) : "") + '</small></span>' + carSvg + "</button>";
+      badgeHtml(a, false, true) + '<span><b>' + esc(a.sym) + '</b><small>' + esc(a.cn) + (m && m.px ? " · " + fmtPx(m.px) : "") + '</small></span>' + carSvg + "</button>";
     if (t1) t1.innerHTML = dir === "buy" ? payBtn : stockBtn;
     if (t2) t2.innerHTML = dir === "buy" ? stockBtn : payBtn;
     var pb = g("stk-pickbtn");
@@ -1940,9 +1983,14 @@
       paintGear();
     };
     var rootEl = g("stk-root");
-    if (rootEl) rootEl.onclick = function (e) {
-      if (gearOpen && !e.target.closest("#stk-gear-pop, #stk-gear")) { gearOpen = false; paintGear(); }
-    };
+    if (rootEl) {
+      rootEl.onclick = function (e) {
+        if (gearOpen && !e.target.closest("#stk-gear-pop, #stk-gear")) { gearOpen = false; paintGear(); }
+      };
+      rootEl.addEventListener("error", function (e) {
+        if (e.target && e.target.classList && e.target.classList.contains("stk-ico-img")) e.target.style.display = "none";
+      }, true);
+    }
     g("stk-go").onclick = onGo;
     g("stk-ref").onclick = function () {
       var bt = g("stk-ref"); if (bt) bt.textContent = "刷新中…";

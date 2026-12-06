@@ -88,5 +88,6 @@
   "查看路由、滑点与合约明细": "Route, Slippage & Contract Details",
   "查看 OTC 吃单明细与步骤": "OTC Fill Breakdown & Steps",
   "搜 Base 币名 / 代码（如 ETH、cbBTC、AERO），或粘贴任意 0x 合约地址…": "Search Base token (ETH, cbBTC, AERO) or paste any 0x contract…",
-  "搜 Arbitrum 币名 / 代码（如 ETH、WBTC、ARB），或粘贴任意 0x 合约地址…": "Search Arbitrum token (ETH, WBTC, ARB) or paste any 0x contract…"
+  "搜 Arbitrum 币名 / 代码（如 ETH、WBTC、ARB），或粘贴任意 0x 合约地址…": "Search Arbitrum token (ETH, WBTC, ARB) or paste any 0x contract…",
+  "🪙 闪兑全链代币与公链官方高清 Logo 全面上线（ailgns.dev/#/stocks/coins · #/stocks · #/otc/swap）：① 覆盖 {0} 条公链（Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon）与全部 {1} 只主流币、{2} 只美股及火箭生态币市场官方高清圆形图标 + 右下角链角标（本地极速加载、日夜模式双高对比度）；② 搜索粘贴任意 {3}x 自选合约时自动拉取链上/全网代币真实 Logo。": "🪙 Official HD Token & Chain Logos Live across all Swap channels (ailgns.dev/#/stocks/coins · #/stocks · #/otc/swap): (1) Local instant-load circular icons + corner chain sub-badges for all {0} chains (Anubis / Base / BSC / Ethereum / Arbitrum / Polygon) and all {1} curated crypto tokens, {2} US stocks, and RocketSwap ecosystem tokens with light/dark clarity; (2) Automatic live logo lookup for any pasted {3}x custom contract."
 }

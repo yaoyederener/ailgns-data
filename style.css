@@ -9488,6 +9488,80 @@ html.night .ptn-gas-cust input { background: #18142b; border-color: rgba(167, 13
   display: inline-grid; place-items: center; flex-shrink: 0;
   color: #ffffff; font-style: normal; font-size: 8.5px; font-weight: 900; line-height: 1;
 }
+.swp-pro .swp-chimg {
+  width: 16px; height: 16px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
+  display: block; box-shadow: 0 0 0 1px rgba(109, 40, 217, .12);
+}
+
+/* 🪙 市场官方高清代币 Logo + 右下角链角标（圆形裁切 + 双模式高对比度） */
+.swp-pro .stk-ico-w {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgba(109, 40, 217, .12), 0 3px 8px -3px rgba(30, 20, 70, .18);
+}
+.swp-pro .stk-ico-w.sm { width: 34px; height: 34px; }
+.swp-pro .u2d-tok .stk-ico-w { width: 32px; height: 32px; }
+.swp-pro .stk-ico-fb {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: -.03em;
+  line-height: 1;
+}
+.swp-pro .stk-ico-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
+.swp-pro .u2d-coin.stk-pc-img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  overflow: hidden;
+  padding: 0;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 1px rgba(109, 40, 217, .12), 0 3px 8px -3px rgba(30, 20, 70, .18);
+}
+.swp-pro .u2d-ch.swp-chsub {
+  width: 16px;
+  height: 16px;
+  right: -3px;
+  bottom: -2px;
+  padding: 0;
+  z-index: 3;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 0;
+  background: #ffffff !important;
+  box-shadow: 0 0 0 2px #ffffff, 0 2px 5px rgba(15, 23, 42, .24);
+  display: block;
+}
+.swp-pro .u2d-ch.swp-chsub::after { display: none !important; content: none !important; }
+.swp-pro .u2d-ch.swp-chsub img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: block;
+}
 
 /* OTC 简洁 2 组币对切换条 */
 .swp-pro .otc-pair-rail {
@@ -9779,7 +9853,8 @@ body .swp-pro .stk-pk-head input:focus {
   border-radius: 999px; border: 1px solid rgba(109, 40, 217, .14); background: #f7f5ff;
   color: #17132a; font: inherit; font-size: 12px; font-weight: 800; cursor: pointer;
 }
-.swp-pro .swp-pk-chip .stk-ico.sm { width: 22px; height: 22px; border-radius: 50%; font-size: 7.5px; }
+.swp-pro .swp-pk-chip .stk-ico.sm,
+.swp-pro .swp-pk-chip .stk-ico-w.sm { width: 22px; height: 22px; border-radius: 50%; font-size: 7.5px; }
 .swp-pro .swp-pk-chip.on { background: #ede9fe; border-color: #6d28d9; color: #5b21b6; }
 .swp-pro .swp-modal-sheet .stk-pk-grid { grid-template-columns: minmax(0, 1fr); max-height: none; flex: 1; min-height: 0; }
 
@@ -9818,7 +9893,8 @@ body .swp-pro .stk-pk-head input:focus {
     text-align: left; font: inherit; cursor: pointer;
   }
   .swp-pro .swp-peek-chip.on { background: #ede9fe; border-color: rgba(109, 40, 217, .34); }
-  .swp-pro .swp-peek-chip .stk-ico.sm { width: 24px; height: 24px; border-radius: 8px; font-size: 8px; }
+  .swp-pro .swp-peek-chip .stk-ico.sm,
+  .swp-pro .swp-peek-chip .stk-ico-w.sm { width: 24px; height: 24px; border-radius: 50%; font-size: 8px; }
   .swp-pro .swp-peek-chip span { min-width: 0; }
   .swp-pro .swp-peek-chip b { display: block; font-size: 11.5px; font-weight: 800; color: #17132a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .swp-pro .swp-peek-chip small { display: block; font-size: 10px; font-weight: 700; color: #059669; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -9847,6 +9923,8 @@ body .swp-pro .stk-pk-head input:focus {
   .swp-pro .u2d-box { padding: 10px 12px 11px; border-radius: 15px; }
   .swp-pro .u2d-num, .swp-pro .u2d-bm input.u2d-num { font-size: 27px !important; }
   .swp-pro .u2d-tok { min-height: 40px; padding: 4px 9px 4px 5px; gap: 6px; }
+  .swp-pro .u2d-tok .stk-ico-w, .swp-pro .u2d-coin.stk-pc-img { width: 28px; height: 28px; }
+  .swp-pro .u2d-ch.swp-chsub { width: 14px; height: 14px; right: -2px; bottom: -2px; }
   .swp-pro .u2d-tok b { font-size: 13.5px; }
   .swp-pro .u2d-tok small { max-width: 82px; font-size: 10px; }
   .swp-pro .u2d-go { min-height: 46px; font-size: 14.5px; border-radius: 14px; }
@@ -9921,6 +9999,9 @@ html.night .swp-pro .u2d-box.end { background: linear-gradient(180deg, #191530 0
 html.night .swp-pro .u2d-num, html.night .swp-pro .u2d-bm input.u2d-num { color: #f6f4ff; }
 html.night .swp-pro .u2d-num.zero { color: #5f5785; }
 html.night .swp-pro .u2d-tok { background: #252042; border-color: rgba(167, 139, 250, .24); box-shadow: none; }
+html.night .swp-pro .u2d-ch.swp-chsub { box-shadow: 0 0 0 2px #252042, 0 2px 5px rgba(0, 0, 0, .45); }
+html.night .swp-pro .stk-ico-w,
+html.night .swp-pro .u2d-coin.stk-pc-img { box-shadow: 0 0 0 1px rgba(167, 139, 250, .24); }
 html.night .swp-pro .u2d-tok b { color: #ffffff; }
 html.night .swp-pro .u2d-tok small { color: #a79ed4; }
 html.night .swp-pro .u2d-flip { background: #252042; border-color: #1a162e; color: #c4b5fd; box-shadow: 0 0 0 1px rgba(167, 139, 250, .34); }

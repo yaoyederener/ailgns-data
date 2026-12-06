@@ -558,6 +558,44 @@ async function getPrices(ctx, chainKey) {
   return res;
 }
 
+const GT_NETS = { base: "base", bsc: "bsc", ethereum: "eth", arbitrum: "arbitrum", polygon: "polygon_pos" };
+const DS_CHAINS = { base: "base", bsc: "bsc", ethereum: "ethereum", arbitrum: "arbitrum", polygon: "polygon" };
+function safeImgUrl(u) {
+  const s = String(u || "").trim();
+  return /^https:\/\/[^\s"'<>]{8,400}$/i.test(s) && !/missing\.png$/i.test(s) ? s : "";
+}
+async function getTokenLogo(ctx, chainKey, addrRaw) {
+  const chain = low(chainKey), addr = low(addrRaw);
+  if (!isAddr(addr) || !(chain === "anubis" || GT_NETS[chain])) return json({ ok: false, logo: "" }, 400);
+  const cache = caches.default;
+  const ck = new Request("https://ailgns.dev/__agg_logo_v1/" + chain + "/" + addr);
+  const hit = await cache.match(ck);
+  if (hit) return hit;
+  let logo = "";
+  if (chain === "anubis") {
+    try {
+      const j = await reqJson("https://browser.anubispace.org/api/v2/tokens/" + addr, { headers: { "user-agent": H["user-agent"] } }, 6000);
+      logo = safeImgUrl(j && j.icon_url);
+    } catch (e) {}
+  } else {
+    const gt = GT_NETS[chain], ds = DS_CHAINS[chain];
+    const [rDs, rGt] = await Promise.allSettled([
+      reqJson("https://api.dexscreener.com/latest/dex/tokens/" + addr, { headers: { "user-agent": H["user-agent"] } }, 5500),
+      reqJson("https://api.geckoterminal.com/api/v2/networks/" + gt + "/tokens/" + addr, { headers: { "user-agent": H["user-agent"], accept: "application/json" } }, 5500),
+    ]);
+    if (rDs.status === "fulfilled" && rDs.value && Array.isArray(rDs.value.pairs)) {
+      const pair = rDs.value.pairs.find((p) => p && low(p.chainId) === ds && p.info && p.info.imageUrl) || rDs.value.pairs.find((p) => p && p.info && p.info.imageUrl);
+      if (pair) logo = safeImgUrl(pair.info.imageUrl);
+    }
+    if (!logo && rGt.status === "fulfilled" && rGt.value && rGt.value.data && rGt.value.data.attributes) {
+      logo = safeImgUrl(rGt.value.data.attributes.image_url);
+    }
+  }
+  const res = Response.json({ ok: !!logo, chain, addr, logo }, { headers: { "cache-control": "public, max-age=" + (logo ? 86400 : 600) } });
+  try { ctx.waitUntil(cache.put(ck, res.clone())); } catch (e) {}
+  return res;
+}
+
 function parseParams(o) {
   const chain = low(o.chain);
   const N = CHAINS[chain];
@@ -574,6 +612,7 @@ function parseParams(o) {
 export async function onRequestGet(ctx) {
   const sp = new URL(ctx.request.url).searchParams;
   if (sp.get("prices") !== null) return getPrices(ctx, low(sp.get("chain") || "base"));
+  if (sp.get("logo") !== null) return getTokenLogo(ctx, sp.get("chain"), sp.get("addr"));
   const P = parseParams({
     chain: sp.get("chain"), src: sp.get("src"), dst: sp.get("dst"),
     amt: sp.get("amt"), sd: sp.get("sd"), dd: sp.get("dd"),

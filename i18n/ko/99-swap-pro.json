@@ -88,5 +88,6 @@
   "查看路由、滑点与合约明细": "경로 · 슬리피지 · 컨트랙트 상세",
   "查看 OTC 吃单明细与步骤": "OTC 체결 상세 및 단계",
   "搜 Base 币名 / 代码（如 ETH、cbBTC、AERO），或粘贴任意 0x 合约地址…": "Base 토큰 검색 (ETH, cbBTC, AERO) 또는 0x 컨트랙트 붙여넣기…",
-  "搜 Arbitrum 币名 / 代码（如 ETH、WBTC、ARB），或粘贴任意 0x 合约地址…": "Arbitrum 토큰 검색 (ETH, WBTC, ARB) 또는 0x 컨트랙트 붙여넣기…"
+  "搜 Arbitrum 币名 / 代码（如 ETH、WBTC、ARB），或粘贴任意 0x 合约地址…": "Arbitrum 토큰 검색 (ETH, WBTC, ARB) 또는 0x 컨트랙트 붙여넣기…",
+  "🪙 闪兑全链代币与公链官方高清 Logo 全面上线（ailgns.dev/#/stocks/coins · #/stocks · #/otc/swap）：① 覆盖 {0} 条公链（Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon）与全部 {1} 只主流币、{2} 只美股及火箭生态币市场官方高清圆形图标 + 右下角链角标（本地极速加载、日夜模式双高对比度）；② 搜索粘贴任意 {3}x 自选合约时自动拉取链上/全网代币真实 Logo。": "🪙 스왑 전체 체인·토큰 공식 HD 로고 전면 적용 (ailgns.dev/#/stocks/coins · #/stocks · #/otc/swap): ① {0}개 체인(Anubis / Base / BSC / 이더리움 / Arbitrum / Polygon)과 {1}개 주요 토큰·{2}개 미국 주식·로켓 생태계 토큰의 공식 원형 로고 및 체인 서브 배지 로컬 고속 로딩; ② 임의의 {3}x 컨트랙트 붙여넣기 시 온체인/전망 실제 토큰 로고 자동 조회."
 }
