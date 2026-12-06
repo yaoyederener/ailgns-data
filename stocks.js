@@ -249,7 +249,8 @@
   var mktAtByNet = { anubis: 0, base: 0, bsc: 0, ethereum: 0, arbitrum: 0, polygon: 0 };
   var anubisPoolsCache = {};
   var quote = null, quoteSeq = 0, quoteTimer = null, quoting = false;
-  var busy = false, pickOpen = false, dtOpen = false, listCat = "stock", listQ = "", lastDone = null;
+  var busy = false, pickOpen = false, pickSide = "asset", gearOpen = false, cmpOpen = null, dtOpen = false, listCat = "stock", listQ = "", lastDone = null;
+  var quoteCd = 0, quoteCdTimer = null;
   var probeCache = {}, probeSeq = 0;
 
   // ---------- 基础工具 ----------
@@ -877,14 +878,55 @@
     return a.native ? (ab > nc.gasKeep ? ab - nc.gasKeep : 0n) : ab;
   }
 
-  function scheduleQuote() {
+  function payUsdPx(p) {
+    if (!p) return 1;
+    if (!p.native) return 1;
+    var mkt = curMkt();
+    if (netKey === "bsc") return (mkt.bnb && mkt.bnb.px) || 0;
+    if (netKey === "polygon") return (mkt.pol && mkt.pol.px) || 0;
+    if (netKey === "anubis") return 1;
+    return (mkt.eth && mkt.eth.px) || 0;
+  }
+  function fmtUsd(v) {
+    if (!(v > 0) || !isFinite(v)) return "";
+    if (v >= 1000) return "$" + v.toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 });
+    if (v >= 1) return "$" + v.toFixed(2);
+    if (v >= 0.01) return "$" + v.toFixed(2);
+    return "$" + v.toFixed(4);
+  }
+  function stopCd() { clearInterval(quoteCdTimer); quoteCdTimer = null; quoteCd = 0; paintCd(); }
+  function paintCd() {
+    var bt = g("stk-cd"), rg = g("stk-cd-ring"); if (!bt) return;
+    var lb = g("stk-cd-t") || bt.querySelector("span");
+    if (lb) lb.textContent = quoting ? "…" : quoteCd > 0 ? quoteCd + "s" : "实时";
+    if (rg) rg.classList.toggle("spin", quoting);
+  }
+  function startCd() {
+    clearInterval(quoteCdTimer);
+    quoteCd = 15;
+    paintCd();
+    quoteCdTimer = setInterval(function () {
+      if (!alive() || busy || quoting) return;
+      if (!amtStr || !(Number(amtStr) > 0)) { stopCd(); return; }
+      quoteCd--;
+      if (quoteCd <= 0) {
+        clearInterval(quoteCdTimer); quoteCdTimer = null;
+        scheduleQuote(true);
+      } else {
+        paintCd();
+      }
+    }, 1000);
+  }
+  function scheduleQuote(immediate) {
     clearTimeout(quoteTimer);
+    clearInterval(quoteCdTimer); quoteCdTimer = null;
     quote = null;
     var a = asset(), p = payTok();
     var dec = dir === "buy" ? p.d : a.d;
     var amt = toWei(amtStr, dec);
-    if (!amt || amt <= 0n) { quoting = false; paintQuote(); paintGo(); return; }
+    if (!amt || amt <= 0n) { quoting = false; quoteCd = 0; paintCd(); paintQuote(); paintGo(); return; }
     quoting = true;
+    paintCd();
     paintQuote();
     paintGo();
     var seq = ++quoteSeq, snapNet = netKey;
@@ -893,16 +935,18 @@
         if (seq !== quoteSeq || !alive() || netKey !== snapNet) return;
         quoting = false;
         quote = q;
+        startCd();
         paintQuote();
         paintGo();
       }, function (err) {
         if (seq !== quoteSeq || !alive() || netKey !== snapNet) return;
         quoting = false;
         quote = null;
+        quoteCd = 0; paintCd();
         paintQuote((err && err.message) || "链上报价读取超时，请稍后再试。");
         paintGo();
       });
-    }, 220);
+    }, immediate ? 20 : 220);
   }
 
   function paintBal() {
@@ -919,11 +963,13 @@
     if (!el) return;
     if (!isCoinsView()) { el.hidden = true; el.innerHTML = ""; return; }
     el.hidden = false;
-    el.innerHTML = NET_ORDER.map(function (nk) {
+    var SHORT_N = { anubis: "Anubis", base: "Base", bsc: "BSC", ethereum: "ETH", arbitrum: "Arb", polygon: "POL" };
+    var ABBR = { anubis: "A", base: "Ba", bsc: "B", ethereum: "E", arbitrum: "Ar", polygon: "P" };
+    el.innerHTML = '<div class="stk-nets-rail">' + NET_ORDER.map(function (nk) {
       var nc = NETS[nk];
       return '<button type="button" data-nk="' + nk + '"' + (nk === netKey ? ' class="on"' : "") + (busy ? " disabled" : "") + ">" +
-        '<b><i style="background:' + nc.dot + '"></i>' + esc(nc.name) + "</b><small>" + esc(nc.sub) + "</small></button>";
-    }).join("");
+        '<i class="swp-chdot" style="background:' + nc.dot + '">' + (ABBR[nk] || "E") + '</i><span>' + esc(SHORT_N[nk] || nc.name) + "</span></button>";
+    }).join("") + "</div>";
     [].forEach.call(el.querySelectorAll("button[data-nk]"), function (bt) {
       bt.onclick = function () {
         if (busy) return;
@@ -953,7 +999,9 @@
     amtStr = "";
     quote = null;
     quoting = false;
+    stopCd();
     pickOpen = false;
+    gearOpen = false;
     manualSlip = false;
     syncAutoSlip();
     var inp = g("stk-amt"); if (inp) inp.value = "";
@@ -961,7 +1009,7 @@
     say("");
     paintChrome();
     paintNets();
-    paintMode();
+    paintGear();
     paintSelectedMeta();
     paintBal();
     paintQuote();
@@ -978,13 +1026,8 @@
 
   function paintChrome() {
     var nc = netCfg(), coinsOn = isCoinsView();
-    var subEl = g("stk-hsub"), lvEl = g("stk-live-t"), mtEl = g("stk-mtitle"), sq = g("stk-q"), sellSubEl = g("stk-sell-sub");
-    if (subEl) subEl.textContent = coinsOn ? nc.hSub : "Anubis 链 15 只 Ondo 映射美股 · 多池比价 · 平台费 0.3%";
-    if (lvEl) lvEl.textContent = coinsOn ? nc.badge : "Anubis 多池聚合";
-    if (sellSubEl) {
-      var p1 = curPays().keys.slice(0, 2).join(" / ");
-      sellSubEl.textContent = (coinsOn ? "代币秒换 " : "美股秒换 ") + p1;
-    }
+    var lvEl = g("stk-live-t"), mtEl = g("stk-mtitle"), sq = g("stk-q");
+    if (lvEl) lvEl.textContent = coinsOn ? (isAnubis() ? "Anubis 多池" : "5 路比价中") : "Anubis 多池";
     if (mtEl) {
       if (!coinsOn) mtEl.textContent = "全部链上美股（15 只 · 可切看多链聚合）";
       else if (isAnubis()) mtEl.textContent = "Anubis 链全币种（20 只热门 + 任意 0x 合约）";
@@ -997,33 +1040,42 @@
     }
   }
 
+  function paintGear() {
+    var lb = g("stk-slip-lb"); if (lb) lb.textContent = slipPct + "%";
+    var pop = g("stk-gear-pop"); if (!pop) return;
+    pop.hidden = !gearOpen;
+    if (!gearOpen) { pop.innerHTML = ""; return; }
+    var a = asset();
+    pop.innerHTML =
+      '<div class="swp-pop-hd"><b>交易与安全设置</b><button type="button" class="swp-pop-x" id="stk-gear-x">✕</button></div>' +
+      '<div class="swp-pop-lb">滑点容差（含税币自动适配）</div>' +
+      '<div class="swp-slip-grid">' + slipChoices(a).map(function (v) {
+        return '<button type="button" data-sl="' + v + '"' + (slipPct === v ? ' class="on"' : "") + ">" + v + "%</button>";
+      }).join("") + "</div>" +
+      '<div class="swp-sec-rows">' +
+      '<div class="swp-sec-r"><div><b>🛡 仅批当次精确额度</b><small>成交即用尽，绝不给路由默认无限授权</small></div><span class="swp-sec-on">已开启</span></div>' +
+      '<div class="swp-sec-r"><div><b>🔒 链上预演 + 锁价防降级</b><small>发交易前模拟校验，到手低于原确认值自动拦下</small></div><span class="swp-sec-on">已开启</span></div>' +
+      "</div>";
+    var gx = g("stk-gear-x"); if (gx) gx.onclick = function () { gearOpen = false; paintGear(); };
+    [].forEach.call(pop.querySelectorAll("button[data-sl]"), function (b) {
+      b.onclick = function () { slipPct = Number(b.getAttribute("data-sl")); manualSlip = true; paintGear(); paintQuote(); };
+    });
+  }
+
   function paintSelectedMeta() {
     var a = asset(), p = payTok(), m = curMkt()[a.id], nc = netCfg();
     var t1 = g("stk-t1"), t2 = g("stk-t2");
-    var payBox = payBadgeHtml(p) + '<span><b>' + esc(p.sym) + '</b><small>' + esc(nc.cn) + "</small></span>";
+    var carSvg = '<svg class="u2d-car" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg>';
+    var payBtn = '<button type="button" class="u2d-tok u2d-tb stk-pickbtn" id="stk-paybtn">' +
+      payBadgeHtml(p) + '<span><b>' + esc(p.sym) + '</b><small>' + esc(nc.cn) + "</small></span>" + carSvg + "</button>";
     var stockBtn = '<button type="button" class="u2d-tok u2d-tb stk-pickbtn" id="stk-pickbtn">' +
-      badgeHtml(a, false) + '<span><b>' + esc(a.sym) + '</b><small>' + esc(a.cn) + (m && m.px ? " · " + fmtPx(m.px) : "") + '</small></span>' +
-      '<svg class="u2d-car' + (pickOpen ? " on" : "") + '" width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7.5l5 5 5-5"/></svg></button>';
-    if (t1) t1.innerHTML = dir === "buy" ? '<div class="u2d-tok">' + payBox + "</div>" : stockBtn;
-    if (t2) t2.innerHTML = dir === "buy" ? stockBtn : '<div class="u2d-tok">' + payBox + "</div>";
+      badgeHtml(a, false) + '<span><b>' + esc(a.sym) + '</b><small>' + esc(a.cn) + (m && m.px ? " · " + fmtPx(m.px) : "") + '</small></span>' + carSvg + "</button>";
+    if (t1) t1.innerHTML = dir === "buy" ? payBtn : stockBtn;
+    if (t2) t2.innerHTML = dir === "buy" ? stockBtn : payBtn;
     var pb = g("stk-pickbtn");
-    if (pb) pb.onclick = function (e) { e.stopPropagation(); if (busy) return; pickOpen = !pickOpen; paintPicker(); var c = pb.querySelector(".u2d-car"); if (c) c.classList.toggle("on", pickOpen); };
-    var pRow = g("stk-payrow"), cp = curPays();
-    if (pRow) {
-      pRow.innerHTML = '<span class="stk-plb">' + (dir === "buy" ? "支付币种" : "到账币种") + "</span>" +
-        cp.keys.map(function (k) {
-          var pk = cp.map[k];
-          return '<button type="button" data-pk="' + k + '"' + (k === payKey ? ' class="on"' : "") + (busy ? " disabled" : "") + ">" + esc(pk.tag) + "</button>";
-        }).join("");
-      [].forEach.call(pRow.querySelectorAll("button"), function (bt) {
-        bt.onclick = function () {
-          if (busy) return;
-          payKey = bt.getAttribute("data-pk");
-          ensureDistinctPair(false);
-          paintSelectedMeta(); paintBal(); paintBoard(); scheduleQuote();
-        };
-      });
-    }
+    if (pb) pb.onclick = function (e) { e.stopPropagation(); if (busy) return; pickSide = "asset"; pickOpen = !pickOpen; gearOpen = false; paintGear(); paintPicker(); };
+    var payb = g("stk-paybtn");
+    if (payb) payb.onclick = function (e) { e.stopPropagation(); if (busy) return; pickSide = "pay"; pickOpen = !pickOpen; gearOpen = false; paintGear(); paintPicker(); };
     paintPicker();
   }
 
@@ -1039,7 +1091,7 @@
         return '<div class="stk-probe warn"><div><b>⚠️ <span data-nolang>' + esc(st.blk.sym) + '</span> · <span>请使用「OTC 闪兑」</span></b><small>本站 OTC 闪兑 0 滑点、免 DEX 卖税，本专区仅聚合其余币种</small></div><a class="stk-probe-btn" href="' + st.blk.href + '">' + esc(st.blk.lb) + "</a></div>";
       }
       if (st.status === "stable") {
-        return '<div class="stk-probe"><div><b>ℹ️ 该地址是结算稳定币</b><small>请直接在上方「支付 / 到账币种」胶囊栏切换 DAI / 桥接 USDT / LZ-USDT</small></div></div>';
+        return '<div class="stk-probe"><div><b>ℹ️ 该地址是结算稳定币</b><small>请直接点击上方币种胶囊切换 DAI / 桥接 USDT / LZ-USDT</small></div></div>';
       }
       if (st.status === "ready" && st.asset) {
         var ca = st.asset, cm = curMkt()[ca.id];
@@ -1074,16 +1126,64 @@
     if (!el) return;
     el.hidden = !pickOpen;
     if (!pickOpen) { el.innerHTML = ""; return; }
-    el.innerHTML = '<div class="stk-pk-head"><input id="stk-pk-q" type="search" placeholder="搜币名 / 代码，或粘贴 0x 合约地址" value="' + esc(listQ) + '" autocomplete="off"><button type="button" class="stk-pk-x" id="stk-pk-x">收起</button></div>' +
-      '<div id="stk-pk-probe"></div><div class="stk-pk-grid" id="stk-pk-grid"></div>';
+    var nc = netCfg(), bMap = curBal();
+    if (pickSide === "pay") {
+      var cp = curPays();
+      el.innerHTML =
+        '<div class="swp-modal-bg" id="stk-pk-bg"></div>' +
+        '<div class="swp-modal-sheet" role="dialog" aria-modal="true">' +
+        '<div class="swp-modal-hd"><b>选择结算币种 · ' + esc(nc.cn) + '</b><button type="button" class="swp-modal-x" id="stk-pk-x" aria-label="关闭">✕</button></div>' +
+        '<div class="stk-pk-grid" id="stk-pk-grid">' +
+        cp.keys.map(function (pk) {
+          var p = cp.map[pk], hb = bMap["P_" + pk] != null && bMap["P_" + pk] > 0n ? fmtWei(bMap["P_" + pk], p.d, 4) : "";
+          return '<button type="button" class="stk-pk-it' + (pk === payKey ? " on" : "") + '" data-pay="' + pk + '">' +
+            payBadgeHtml(p) +
+            '<span class="stk-pk-t"><b>' + esc(p.sym) + '</b><small>' + esc(p.lb) + ' · ' + esc(nc.name) + '</small></span>' +
+            '<span class="stk-pk-p"><b>' + (hb || (pk === payKey ? "当前" : "可选")) + '</b><small>' + (hb ? "钱包余额" : esc(nc.cn)) + "</small></span>" +
+            "</button>";
+        }).join("") +
+        "</div></div>";
+      [].forEach.call(el.querySelectorAll("button[data-pay]"), function (bt) {
+        bt.onclick = function () {
+          var pk = bt.getAttribute("data-pay");
+          pickOpen = false;
+          if (pk !== payKey) {
+            payKey = pk;
+            ensureDistinctPair(false);
+            quote = null;
+            stopCd();
+          }
+          paintPicker(); paintSelectedMeta(); paintBal(); paintQuote(); paintGo(); scheduleQuote(true);
+        };
+      });
+      var bg0 = g("stk-pk-bg"), cx0 = g("stk-pk-x");
+      if (bg0) bg0.onclick = function () { pickOpen = false; paintPicker(); };
+      if (cx0) cx0.onclick = function () { pickOpen = false; paintPicker(); };
+      return;
+    }
+
+    var allA = curAssets();
+    var hotChips = allA.filter(function (a) {
+      return isAnubis() ? (isCoinsView() ? a.group !== "stock" : a.group === "stock") : true;
+    }).slice(0, 5);
+    el.innerHTML =
+      '<div class="swp-modal-bg" id="stk-pk-bg"></div>' +
+      '<div class="swp-modal-sheet" role="dialog" aria-modal="true">' +
+      '<div class="swp-modal-hd"><b>选择兑换代币 · ' + esc(nc.cn) + '</b><button type="button" class="swp-modal-x" id="stk-pk-x" aria-label="关闭">✕</button></div>' +
+      '<div class="stk-pk-head"><input id="stk-pk-q" type="search" placeholder="搜币名 / 代码，或粘贴 0x 合约地址" value="' + esc(listQ) + '" autocomplete="off"></div>' +
+      '<div class="swp-pk-chips">' + hotChips.map(function (a) {
+        return '<button type="button" class="swp-pk-chip' + (a.id === selId ? " on" : "") + '" data-aid="' + a.id + '">' + badgeHtml(a, true) + '<span>' + esc(a.sym) + "</span></button>";
+      }).join("") + "</div>" +
+      '<div id="stk-pk-probe"></div><div class="stk-pk-grid" id="stk-pk-grid"></div>' +
+      "</div>";
     var qIn = g("stk-pk-q");
     function drawPkList() {
       var raw = (qIn ? qIn.value : listQ).trim(), kw = low(raw);
       var pb = g("stk-pk-probe");
       if (pb) { pb.innerHTML = probeBoxHtml(raw); bindProbeActions(pb); }
       var grid = g("stk-pk-grid"); if (!grid) return;
-      var mkt = curMkt(), bMap = curBal();
-      var list = curAssets().filter(function (a) {
+      var mkt = curMkt();
+      var list = allA.filter(function (a) {
         if (!kw) return isAnubis() ? (isCoinsView() ? a.group !== "stock" : a.group === "stock") : true;
         return low(a.sym + " " + a.short + " " + a.cn + " " + a.en + " " + a.addr).indexOf(kw) >= 0;
       });
@@ -1092,21 +1192,28 @@
         return '<button type="button" class="stk-pk-it' + (a.id === selId ? " on" : "") + '" data-aid="' + a.id + '">' +
           badgeHtml(a, true) +
           '<span class="stk-pk-t"><b>' + esc(a.sym) + (a.tax > 0 ? '<i class="stk-tax">含税</i>' : "") + '</b><small>' + esc(a.cn) + (hb ? " · 持 " + hb : "") + "</small></span>" +
-          '<span class="stk-pk-p"><b>' + (m && m.px ? fmtPx(m.px) : "—") + '</b><small>' + (m && m.tvl ? "池 " + fmtTvl(m.tvl) : esc(netCfg().name)) + "</small></span>" +
+          '<span class="stk-pk-p"><b>' + (m && m.px ? fmtPx(m.px) : "—") + '</b><small>' + (m && m.tvl ? "池 " + fmtTvl(m.tvl) : esc(nc.name)) + "</small></span>" +
           "</button>";
       }).join("") || (isAddr(raw) ? "" : '<p class="stk-empty">没找到匹配标的，可直接粘贴 0x 合约地址</p>');
       [].forEach.call(grid.querySelectorAll("button[data-aid]"), function (bt) {
         bt.onclick = function () { selectAsset(bt.getAttribute("data-aid"), false); };
       });
     }
+    [].forEach.call(el.querySelectorAll(".swp-pk-chip[data-aid]"), function (bt) {
+      bt.onclick = function () { selectAsset(bt.getAttribute("data-aid"), false); };
+    });
     drawPkList();
-    if (qIn) qIn.oninput = function () {
-      listQ = qIn.value;
-      var sq = g("stk-q"); if (sq) sq.value = listQ;
-      if (isAddr(listQ.trim())) probeCustomToken(listQ.trim());
-      drawPkList(); paintProbe(); paintBoard();
-    };
-    var cx = g("stk-pk-x"); if (cx) cx.onclick = function () { pickOpen = false; paintPicker(); };
+    if (qIn) {
+      qIn.oninput = function () {
+        listQ = qIn.value;
+        var sq = g("stk-q"); if (sq) sq.value = listQ;
+        if (isAddr(listQ.trim())) probeCustomToken(listQ.trim());
+        drawPkList(); paintProbe(); paintBoard();
+      };
+    }
+    var bg = g("stk-pk-bg"), cx = g("stk-pk-x");
+    if (bg) bg.onclick = function () { pickOpen = false; paintPicker(); };
+    if (cx) cx.onclick = function () { pickOpen = false; paintPicker(); };
   }
 
   function paintQbar() {
@@ -1159,42 +1266,69 @@
     return baseList;
   }
 
-  function cmpBoxHtml(q, outDec, outSym) {
+  function cmpBoxHtml(q, outDec, outSym, outUsdPx) {
     if (!q || !q.cmp || !q.cmp.length) return "";
     var bestAmt = q.outAmt;
     var outNum0 = Number(bestAmt) / Math.pow(10, outDec);
     var dg = outNum0 >= 100 ? 2 : outNum0 >= 0.01 ? 4 : outNum0 >= 0.0001 ? 6 : 8;
+    var isOpen = cmpOpen === null ? (typeof window !== "undefined" && window.innerWidth >= 960) : !!cmpOpen;
+    var advTxt = "";
+    if (q.cmp.length >= 2 && bestAmt > 0n && q.cmp[1].outAmt > 0n && bestAmt > q.cmp[1].outAmt) {
+      var diffTok = Number(bestAmt - q.cmp[1].outAmt) / Math.pow(10, outDec);
+      var diffUsd = outUsdPx > 0 ? diffTok * outUsdPx : 0;
+      var diffPct0 = (Number(bestAmt - q.cmp[1].outAmt) * 100) / Number(q.cmp[1].outAmt);
+      if (diffUsd >= 0.01) advTxt = "多拿 +" + fmtUsd(diffUsd);
+      else if (diffPct0 >= 0.01) advTxt = "多拿 +" + diffPct0.toFixed(2) + "%";
+    }
+    var winName = q.cmp[0] ? q.cmp[0].name : q.bestName;
     var rows = q.cmp.map(function (c, idx) {
       var isWin = idx === 0 && c.exec;
-      var tag = isWin ? '<em class="win">最优</em>' : "";
+      var tag = isWin ? '<em class="r-diff win">最优</em>' : "";
       if (!isWin && bestAmt > 0n) {
         var diffPct = (Number(c.outAmt - bestAmt) * 100) / Number(bestAmt);
-        tag = '<em class="diff">' + (diffPct >= 0 ? "+" : "") + diffPct.toFixed(2) + "%</em>";
+        tag = '<em class="r-diff">' + (diffPct >= 0 ? "+" : "") + diffPct.toFixed(2) + "%</em>";
       }
-      return '<div class="stk-cmp-it' + (isWin ? " best" : "") + '">' +
-        '<div class="stk-cmp-l"><b>' + (isWin ? "🏆 " : "") + esc(c.name) + '</b><small>' + esc(c.sub) + "</small></div>" +
-        '<div class="stk-cmp-r"><b>' + fmtWei(c.outAmt, outDec, dg) + " " + esc(outSym) + "</b>" + tag + "</div></div>";
+      return '<div class="swp-rrow' + (isWin ? " best" : "") + '">' +
+        '<div class="swp-rl"><b>' + (isWin ? "🏆 " : "") + esc(c.name) + '</b><span>' + esc(c.sub) + "</span></div>" +
+        '<div class="swp-rr"><b>' + fmtWei(c.outAmt, outDec, dg) + " " + esc(outSym) + "</b>" + tag + "</div></div>";
     }).join("");
-    return '<div class="stk-cmp"><div class="stk-cmp-hd"><span>⚡ 全网聚合实时比价</span><small>已比对 ' + q.cmp.length + " 条渠道 · 自动选最优</small></div><div class=\"stk-cmp-list\">" + rows + "</div></div>";
+    return '<div class="swp-route-box">' +
+      '<div class="swp-route-hd">' +
+      '<div class="swp-route-win"><span class="swp-win-pill">最优</span><b>' + esc(winName) + "</b>" + (advTxt ? '<small class="swp-adv">' + esc(advTxt) + "</small>" : "") + "</div>" +
+      '<button type="button" class="swp-route-tog" id="stk-cmp-tog">' + q.cmp.length + " 路比价 " + (isOpen ? "▴" : "▾") + "</button>" +
+      "</div>" +
+      (isOpen ? '<div class="swp-route-list">' + rows + "</div>" : "") +
+      "</div>";
   }
 
   function paintQuote(errMsg) {
-    var outEl = g("stk-get"), dtEl = g("stk-dt");
+    var outEl = g("stk-get"), dtEl = g("stk-dt"), cmpSlot = g("stk-cmp-slot"), rateBar = g("stk-rate-bar");
+    var usd1 = g("stk-usd1"), usd2 = g("stk-usd2");
     if (!outEl || !dtEl) return;
     var a = asset(), p = payTok(), m = curMkt()[a.id];
     var outDec = dir === "buy" ? a.d : p.d;
     var outSym = dir === "buy" ? a.sym : p.sym;
+    var pUsd = payUsdPx(p), aUsd = (m && m.px > 0) ? m.px : 0;
+    var inNumRaw = Number(amtStr || 0);
+    var inUsdVal = inNumRaw > 0 ? inNumRaw * (dir === "buy" ? pUsd : aUsd) : 0;
+    if (usd1) usd1.textContent = inUsdVal > 0 ? ("≈ " + fmtUsd(inUsdVal)) : "";
+
+    var outUsdPx = dir === "buy" ? aUsd : pUsd;
     if (quoting) {
       outEl.textContent = "全网比价中…";
       outEl.className = "u2d-num zero stk-sm";
+      if (usd2) usd2.innerHTML = "";
     } else if (quote && quote.outAmt > 0n) {
       var outNum0 = Number(quote.outAmt) / Math.pow(10, outDec);
       var outDg = dir === "buy" ? (outNum0 >= 100 ? 2 : outNum0 >= 0.01 ? 4 : outNum0 >= 0.0001 ? 6 : 8) : (outNum0 >= 10 ? 2 : 4);
       outEl.textContent = fmtWei(quote.outAmt, outDec, outDg);
       outEl.className = "u2d-num";
+      var outUsdVal = outUsdPx > 0 ? outNum0 * outUsdPx : (inUsdVal > 0 ? inUsdVal * 0.997 : 0);
+      if (usd2) usd2.innerHTML = (outUsdVal > 0 ? ("≈ " + fmtUsd(outUsdVal) + " · ") : "") + '<span class="pos">已扣 0.3% 路由费</span>';
     } else {
       outEl.textContent = "0";
       outEl.className = "u2d-num zero";
+      if (usd2) usd2.innerHTML = "";
     }
 
     var warnHtml = "";
@@ -1202,17 +1336,28 @@
     if (isAnubis() && dir === "sell" && a.tax > 0) {
       warnHtml += '<p class="u2d-warn">⚠️ <b data-nolang>' + esc(a.sym) + "</b> <span>合约自带约 " + a.tax + "% 卖出税（代币合约扣除，非本站收费）。上方为税前池价，滑点已自动调至 " + slipPct + "% 防失败，确认前会自动链上预演。</span></p>";
     } else if (dir === "sell" && a.custom) {
-      warnHtml += '<p class="u2d-warn">⚠️ 自选合约代币若自带卖出税，请在下方详情里调高滑点（确认前会自动链上预演，过不了不发交易）。</p>';
+      warnHtml += '<p class="u2d-warn">⚠️ 自选合约代币若自带卖出税，请在右上角 ⚙ 设置里调高滑点（确认前会自动链上预演，过不了不发交易）。</p>';
     }
 
-    var cmpHtml = quote ? cmpBoxHtml(quote, outDec, outSym) : "";
-    var sumLeft = "", rows = [];
+    if (cmpSlot) {
+      cmpSlot.innerHTML = quote ? cmpBoxHtml(quote, outDec, outSym, outUsdPx) : "";
+      var tog = g("stk-cmp-tog");
+      if (tog) tog.onclick = function () {
+        var cur = cmpOpen === null ? (typeof window !== "undefined" && window.innerWidth >= 960) : !!cmpOpen;
+        cmpOpen = !cur;
+        paintQuote(errMsg);
+      };
+    }
+
+    var sumLeft = "", rateLeft = "", rateRight = "", rows = [];
     if (quote && quote.outAmt > 0n) {
       var inNum = Number(quote.amtIn) / Math.pow(10, dir === "buy" ? p.d : a.d);
       var outNum = Number(quote.outAmt) / Math.pow(10, outDec);
       var effPx = dir === "buy" ? (inNum / outNum) : (outNum / inNum);
       var minOut = quote.outAmt * BigInt(10000 - Math.round(slipPct * 100)) / 10000n;
-      sumLeft = "1 " + a.sym + " ≈ " + fmtNumPx(effPx) + " " + p.sym + " · 平台费 0.3%";
+      rateLeft = "1 " + a.sym + " ≈ " + fmtNumPx(effPx) + " " + p.sym;
+      sumLeft = rateLeft + " · 平台费 0.3%";
+      rateRight = (quote.gasUsd > 0 ? "Gas ~$" + quote.gasUsd.toFixed(2) + " · " : "") + '<span class="swp-guard">🛡 仅当次授权</span>';
       if (quote.mode === "anubis") {
         var r = quote.execRoute, hc = hopCount(r, p);
         var spot = m && m.px ? m.px : 0;
@@ -1221,7 +1366,7 @@
         else if (impact > 2) warnHtml += '<p class="u2d-warn">⚠️ 本笔金额相对池子偏大，滑点/价格影响约 ' + impact.toFixed(1) + "%，请核对下方均价。</p>";
         rows = [
           ["最优渠道", esc(quote.bestName)],
-          ["成交均价", "1 " + a.sym + " ≈ " + fmtNumPx(effPx) + " " + p.sym],
+          ["成交均价", rateLeft],
           ["平台服务费", "0.3%（约 " + fmtWei(quote.feeAmt, p.d, 4) + " " + p.sym + "，已扣除）"],
           ["池子手续费", "约 " + dexFeeEstPct(r, p) + "%（" + hc + " 跳，已含在报价内）"]
         ];
@@ -1235,7 +1380,7 @@
       } else {
         rows = [
           ["最优聚合器", esc(quote.bestName) + "（" + esc(quote.bestSub) + "）"],
-          ["成交均价", "1 " + a.sym + " ≈ " + fmtNumPx(effPx) + " " + p.sym],
+          ["成交均价", rateLeft],
           ["平台服务费", "0.3%（约 " + fmtWei(quote.feeAmt, outDec, 6) + " " + outSym + "，已扣除）"],
           ["预估矿工费", quote.gasUsd > 0 ? "约 $" + quote.gasUsd.toFixed(2) + "（以 " + netCfg().gas + " 支付）" : "按链上实时 Gas"],
           ["最少到手（滑点 " + slipPct + "%）", fmtWei(minOut, outDec, dir === "buy" ? 6 : 2) + " " + outSym],
@@ -1244,7 +1389,9 @@
       }
     } else {
       var refStr = m && m.px ? ("1 " + a.sym + " ≈ " + fmtPx(m.px)) : (a.sym + " · " + a.cn);
+      rateLeft = refStr;
       sumLeft = refStr + " · 平台费 0.3%";
+      rateRight = '<span>平台费 0.3%</span><span class="swp-guard">🛡 仅当次授权</span>';
       rows = [
         ["当前网络", esc(netCfg().cn) + "（" + esc(netCfg().badge) + "）"],
         ["参考市价", m && m.px ? fmtPx(m.px) + "（实时）" : "输入数量即时询价"],
@@ -1252,6 +1399,10 @@
         ["标的合约", expTokenLink(a.addr)]
       ];
       if (isAnubis() && m && m.tvl) rows.splice(2, 0, ["池子深度", fmtTvl(m.tvl) + "（自动比价 V2 / V3 全部池子）"]);
+    }
+
+    if (rateBar) {
+      rateBar.innerHTML = '<span class="swp-rate-l">' + esc(rateLeft) + '</span><span class="swp-rate-r">' + rateRight + "</span>";
     }
 
     var slipBar = '<div class="stk-slip"><span>滑点容差</span><div>' +
@@ -1265,13 +1416,13 @@
     var footNote = isAnubis()
       ? "自动比价 RocketSwap V2 / V3 全部池子并直连官方路由单笔原子成交，纯非托管；代币与路由授权一律仅限当次数量，不默认无限授权。"
       : "经 币安 Web3 + OKX + OpenOcean + KyberSwap + ParaSwap 5 路并行比价全网 400+ DEX 并直连官方聚合路由单笔成交，纯非托管；ERC-20 授权一律仅限当次数量，不默认无限授权。";
-    dtEl.innerHTML = warnHtml + cmpHtml +
+    dtEl.innerHTML = warnHtml +
       '<details class="u2d-fold" id="stk-fold"' + (dtOpen ? " open" : "") + '>' +
-      '<summary><span class="u2d-fsum">' + esc(sumLeft) + '</span><span class="u2d-fmore">详情</span></summary>' +
+      '<summary><span class="u2d-fsum">查看路由、滑点与合约明细</span><span class="u2d-fmore">详情</span></summary>' +
       '<div class="u2d-fbody">' + dl + slipBar + watchBtn + '<p class="u2d-fnote">' + footNote + "</p></div></details>";
     var fd = g("stk-fold"); if (fd) fd.ontoggle = function () { dtOpen = fd.open; };
     [].forEach.call(dtEl.querySelectorAll("button[data-sl]"), function (b) {
-      b.onclick = function () { slipPct = Number(b.getAttribute("data-sl")); manualSlip = true; paintQuote(); };
+      b.onclick = function () { slipPct = Number(b.getAttribute("data-sl")); manualSlip = true; paintGear(); paintQuote(); };
     });
     var wb = g("stk-watch"); if (wb) wb.onclick = function () { watchAsset(a); };
   }
@@ -1382,6 +1533,24 @@
         else selectAsset(id, true);
       };
     });
+    var peek = g("stk-mob-peek");
+    if (peek) {
+      var hotList = all.filter(function (a) {
+        return isAnubis() ? (isCoinsView() ? a.group !== "stock" : a.group === "stock") : true;
+      }).slice(0, 3);
+      peek.innerHTML =
+        '<div class="swp-peek-hd"><b>🔥 ' + (isCoinsView() ? esc(netCfg().name) + " 热门直达" : "热门美股直达") + '</b><button type="button" id="stk-peek-all">全部 ' + all.length + " 只 ›</button></div>" +
+        '<div class="swp-peek-chips">' + hotList.map(function (a) {
+          var m = mkt[a.id];
+          return '<button type="button" class="swp-peek-chip' + (a.id === selId ? " on" : "") + '" data-aid="' + a.id + '">' +
+            badgeHtml(a, true) + '<span><b>' + esc(a.sym) + '</b><small>' + (m && m.px ? fmtPx(m.px) : esc(a.cn)) + "</small></span></button>";
+        }).join("") + "</div>";
+      [].forEach.call(peek.querySelectorAll("button[data-aid]"), function (bt) {
+        bt.onclick = function () { selectAsset(bt.getAttribute("data-aid"), true); };
+      });
+      var pAll = g("stk-peek-all");
+      if (pAll) pAll.onclick = function () { pickSide = "asset"; pickOpen = true; gearOpen = false; paintGear(); paintPicker(); };
+    }
   }
 
   function selectAsset(id, scrollTop) {
@@ -1394,6 +1563,7 @@
     syncAutoSlip();
     if (dir === "sell") { amtStr = ""; var inp = g("stk-amt"); if (inp) inp.value = ""; }
     paintMode();
+    paintGear();
     paintSelectedMeta();
     paintBal();
     paintBoard();
@@ -1411,18 +1581,12 @@
       if (hero && hero.scrollIntoView) hero.scrollIntoView({ behavior: "smooth", block: "start" });
     }
   }
-  function paintMode() {
-    var mEl = g("stk-mode"); if (!mEl) return;
-    [].forEach.call(mEl.querySelectorAll("button[data-dir]"), function (b) {
-      b.classList.toggle("on", b.getAttribute("data-dir") === dir);
-      b.disabled = busy;
-    });
-  }
+  function paintMode() {}
   function setBusy(on) {
     busy = on;
     var root = g("stk-root"); if (!root) return;
     var inp = g("stk-amt"); if (inp) inp.disabled = on;
-    [].forEach.call(root.querySelectorAll("#stk-flip, #stk-max, #stk-mode button, #stk-qbar button, #stk-payrow button, #stk-nets button"), function (el) { el.disabled = on; });
+    [].forEach.call(root.querySelectorAll("#stk-flip, #stk-max, #stk-qbar button, #stk-nets button, #stk-cd, #stk-gear, #stk-paybtn, #stk-pickbtn"), function (el) { el.disabled = on; });
     paintGo();
   }
 
@@ -1670,41 +1834,45 @@
 
     var coinsOn = isCoinsView();
     var hTitle = coinsOn ? "全网聚合闪兑" : "美股闪兑";
-    var buyLb = coinsOn ? "买入代币" : "买入美股";
-    var heroSvg = coinsOn
-      ? '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>'
-      : '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5"/><path d="M14.5 7H19v4.5"/></svg>';
+    gearOpen = false;
+    stopCd();
 
     A.app.innerHTML =
-      '<div class="u2d swp stk" id="stk-root">' +
-      '<nav class="swp-jump" aria-label="闪兑通道切换">' +
+      '<div class="u2d swp stk swp-pro" id="stk-root">' +
+      '<div class="swp-seg-wrap"><nav class="swp-jump swp-seg" aria-label="闪兑通道切换">' +
       '<a href="#/otc/swap"><span>⚡ OTC 闪兑</span><small>AiLGNS · LGNS</small></a>' +
-      '<a href="#/stocks/coins"' + (coinsOn ? ' class="on"' : "") + '><span>🚀 聚合闪兑' + (coinsOn ? "" : '<em class="stk-new">新</em>') + '</span><small>全网多链 · 0.3%</small></a>' +
+      '<a href="#/stocks/coins"' + (coinsOn ? ' class="on"' : "") + '><span>🚀 聚合闪兑' + (coinsOn ? "" : '<em class="stk-new">新</em>') + '</span><small>6 链 5 路 · 0.3%</small></a>' +
       '<a href="#/stocks"' + (!coinsOn ? ' class="on"' : "") + '><span>📈 美股闪兑</span><small>15 只美股 · 0.3%</small></a>' +
-      "</nav>" +
-      '<header class="u2d-hd u2d-hero stk-hero"><div class="u2d-htop"><div class="u2d-hleft">' +
-      '<span class="u2d-hico">' + heroSvg + "</span>" +
-      '<div><h2>' + hTitle + '</h2><p class="u2d-hsub" id="stk-hsub"></p></div></div>' +
-      '<span class="u2d-live"><i></i><em id="stk-live-t"></em></span></div>' +
-      '<div class="stk-nets" id="stk-nets"></div>' +
-      '<div class="u2d-mode swp-mode" id="stk-mode">' +
-      '<button type="button" data-dir="buy" class="on"><b>' + buyLb + '</b><small>全网自动比价最优成交</small></button>' +
-      '<button type="button" data-dir="sell"><b>卖出变现</b><small id="stk-sell-sub"></small></button>' +
-      "</div></header>" +
-      '<div class="swp-body">' +
+      "</nav></div>" +
+      '<div class="swp-stage">' +
+      '<div class="swp-col-main">' +
       '<div id="stk-done"></div>' +
-      '<section class="u2d-card u2d-main">' +
-      '<div class="stk-payrow" id="stk-payrow"></div>' +
-      '<div class="u2d-box" id="stk-box1"><div class="u2d-bh"><span class="u2d-tag from"><i></i>你付出</span><span class="u2d-balr">余额 <b id="stk-b1">—</b><button type="button" class="u2d-max" id="stk-max">全部</button></span></div>' +
-      '<div class="u2d-bm"><input id="stk-amt" class="u2d-num" inputmode="decimal" placeholder="0" autocomplete="off"><div id="stk-t1"></div></div>' +
+      '<section class="u2d-card u2d-main swp-card">' +
+      '<div class="swp-top">' +
+      '<div class="swp-top-l"><h2 class="swp-h1">' + hTitle + '</h2><span class="u2d-live swp-live"><i></i><em id="stk-live-t"></em></span></div>' +
+      '<div class="swp-top-r">' +
+      '<button type="button" class="swp-tool" id="stk-cd" title="点击立即刷新全网报价"><i class="swp-ring" id="stk-cd-ring"></i><span id="stk-cd-t">实时</span></button>' +
+      '<button type="button" class="swp-tool" id="stk-gear" title="滑点与安全设置">⚙ <span id="stk-slip-lb">' + slipPct + '%</span></button>' +
+      "</div></div>" +
+      '<div class="swp-pop" id="stk-gear-pop" hidden></div>' +
+      '<div class="stk-nets" id="stk-nets"></div>' +
+      '<div class="swp-stack">' +
+      '<div class="u2d-box" id="stk-box1"><div class="u2d-bh"><span class="u2d-tag from"><i></i>卖出</span><span class="u2d-balr">余额 <b id="stk-b1">—</b><button type="button" class="u2d-max" id="stk-max">最大</button></span></div>' +
+      '<div class="u2d-bm"><div class="swp-amt-col"><input id="stk-amt" class="u2d-num" inputmode="decimal" placeholder="0" autocomplete="off"><div class="swp-usd" id="stk-usd1"></div></div><div id="stk-t1"></div></div>' +
       '<div class="u2d-qbar" id="stk-qbar"></div></div>' +
-      '<div class="u2d-mid"><button type="button" class="u2d-flip" id="stk-flip" aria-label="买入和卖出对调" title="点一下，买入和卖出对调"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v12m0 0-3-3m3 3 3-3M13 16V4m0 0-3 3m3-3 3 3"/></svg></button></div>' +
+      '<div class="u2d-mid"><button type="button" class="u2d-flip" id="stk-flip" aria-label="买入和卖出对调" title="点一下，卖出与到账对调"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v12m0 0-3-3m3 3 3-3M13 16V4m0 0-3 3m3-3 3 3"/></svg></button></div>' +
       '<div class="u2d-box end"><div class="u2d-bh"><span class="u2d-tag to"><i></i>预计到账</span><span class="u2d-balr">余额 <b id="stk-b2">—</b></span></div>' +
-      '<div class="u2d-bm"><output id="stk-get" class="u2d-num zero">0</output><div id="stk-t2"></div></div></div>' +
-      '<div class="stk-picker" id="stk-picker" hidden></div>' +
+      '<div class="u2d-bm"><div class="swp-amt-col"><output id="stk-get" class="u2d-num zero">0</output><div class="swp-usd" id="stk-usd2"></div></div><div id="stk-t2"></div></div></div>' +
+      "</div>" +
+      '<div id="stk-cmp-slot"></div>' +
+      '<div class="swp-rate-bar" id="stk-rate-bar"></div>' +
       '<button type="button" id="stk-go" class="u2d-go"></button><p class="u2d-say" id="stk-say"></p>' +
+      '<div class="swp-trust"><span>⚡ 单笔原子直连</span><span>🔒 链上预演防降级</span><span>🛡 仅批当次额度</span></div>' +
       '<div class="u2d-dt" id="stk-dt"></div>' +
       "</section>" +
+      '<div class="swp-mob-peek" id="stk-mob-peek"></div>' +
+      "</div>" +
+      '<div class="swp-col-side">' +
       '<section class="u2d-card stk-mkt-card">' +
       '<div class="stk-mkt-hd"><div><h3 id="stk-mtitle"></h3><small>点任意标的即可切换买入 / 卖出 · 全网实时比价</small></div>' +
       '<button type="button" class="stk-ref" id="stk-ref">刷新行情</button></div>' +
@@ -1713,13 +1881,16 @@
       '<div class="stk-cats" id="stk-cats"></div>' +
       '<div class="stk-board" id="stk-board"></div>' +
       "</section>" +
+      "</div>" +
+      "</div>" +
+      '<div class="stk-picker swp-modal" id="stk-picker" hidden></div>' +
       '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>全网多链聚合与美股闪兑规则、费用与风险提示</span></summary>' +
       '<p class="note">① <b>六链全网 5 路聚合</b>：支持 <b>Anubis 链</b>（自动比价 RocketSwap V2 / V3 全部池子与 AiSwap，涵盖 15 只 Ondo 美股 + 20 只主流/火箭生态币 + 任意 0x 合约）以及全球高交易量公链 <b>Base / BSC 币安链 / 以太坊主网 / Arbitrum / Polygon</b>（5 路并行实时比价 <b>币安 Web3 + OKX Web3 + OpenOcean + KyberSwap + ParaSwap</b>，聚合全网 400+ DEX 深度，含 ETH、cbBTC、AERO、VIRTUAL、SOL、BNB、ARB、GMX、PEPE 等热门币及任意 0x 合约）。<b>AiLGNS 与 LGNS 除外</b>（请用顶部「⚡ OTC 闪兑」，0 滑点免 DEX 卖税）。</p>' +
       '<p class="note">② <b>手续费与合约卖税</b>：全链统一每笔收取 <b>0.3%</b> 平台路由服务费（原生原子结算，上方「预计到账」已扣除）。部分链上生态币合约本身自带卖出税（列表已标「约 X% 卖税」），该税由代币合约扣除、非本站收取，卖出时页面会自动调高滑点并在发交易前链上预演防失败。</p>' +
       '<p class="note">③ <b>非托管安全保障（五层防线 + 仅当次授权）</b>：全部交易直连各链官方白名单路由单笔原子成交，本站不托管资金；<b>代币授权一律仅批当次交易数量</b>（绝不默认给路由无限额度，Anubis Permit2 亦仅限当次额度与 30 分钟有效期）；发交易前严格核验<b>白名单路由、收币地址、原生币金额、链上预演与最低到手底线</b>——主路由失效、路线切换或最新最少到手低于页面原确认值时一律自动拦截并刷新报价要求重新确认，绝不静默降级成交。</p>' +
       '<p class="note">④ <b>风险与合规声明</b>：链上代币与美股映射代币并非传统券商账户，不代表股东投票权或分红承诺；第三方项目币存在高波动或合约税变动风险。本站仅提供非托管前端聚合路由工具，请遵守所在地法律法规，交易风险自担。</p>' +
       "</details></section>" +
-      "</div></div>";
+      "</div>";
 
     var inp = g("stk-amt");
     inp.value = amtStr;
@@ -1743,25 +1914,35 @@
       amtStr = fmtWei(u, dir === "buy" ? p.d : a.d, dir === "buy" ? 4 : 6).replace(/,/g, "");
       inp.value = amtStr;
       paintQbar();
-      scheduleQuote();
+      scheduleQuote(true);
     };
     g("stk-flip").onclick = function () {
       if (busy) return;
+      var fl = g("stk-flip");
+      if (fl) { fl.classList.add("rot"); setTimeout(function () { if (fl) fl.classList.remove("rot"); }, 240); }
       dir = dir === "buy" ? "sell" : "buy";
       amtStr = ""; inp.value = ""; quote = null; manualSlip = false;
+      stopCd();
       syncAutoSlip();
-      paintMode(); paintSelectedMeta(); paintBal(); paintQuote(); paintGo();
+      paintGear(); paintSelectedMeta(); paintBal(); paintQuote(); paintGo();
     };
-    [].forEach.call(g("stk-mode").querySelectorAll("button[data-dir]"), function (b) {
-      b.onclick = function () {
-        if (busy) return;
-        var nd = b.getAttribute("data-dir");
-        if (nd === dir) return;
-        dir = nd; amtStr = ""; inp.value = ""; quote = null; manualSlip = false;
-        syncAutoSlip();
-        paintMode(); paintSelectedMeta(); paintBal(); paintQuote(); paintGo();
-      };
-    });
+    g("stk-cd").onclick = function () {
+      if (busy) return;
+      if (amtStr && Number(amtStr) > 0) scheduleQuote(true);
+      else loadMarkets(true).then(function () { if (alive()) { paintBoard(); paintSelectedMeta(); paintQuote(); } });
+    };
+    g("stk-gear").onclick = function (e) {
+      e.stopPropagation();
+      if (busy) return;
+      gearOpen = !gearOpen;
+      pickOpen = false;
+      paintPicker();
+      paintGear();
+    };
+    var rootEl = g("stk-root");
+    if (rootEl) rootEl.onclick = function (e) {
+      if (gearOpen && !e.target.closest("#stk-gear-pop, #stk-gear")) { gearOpen = false; paintGear(); }
+    };
     g("stk-go").onclick = onGo;
     g("stk-ref").onclick = function () {
       var bt = g("stk-ref"); if (bt) bt.textContent = "刷新中…";
@@ -1778,7 +1959,7 @@
       paintProbe(); paintBoard();
     };
 
-    paintChrome(); paintNets(); paintMode(); paintSelectedMeta(); paintBal(); paintQuote(); paintGo(); paintDone(); paintProbe(); paintBoard();
+    paintChrome(); paintNets(); paintGear(); paintSelectedMeta(); paintBal(); paintQuote(); paintGo(); paintDone(); paintProbe(); paintBoard();
     if (customAddrReq) {
       probeCustomToken(customAddrReq).then(function (r) {
         if (alive() && r && r.status === "ready" && r.asset) selectAsset(r.asset.id, false);

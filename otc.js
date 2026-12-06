@@ -918,13 +918,22 @@
   function swapBook(k, fresh) {
     return fetch("/api/book?m=" + k + (fresh ? "&fresh=1" : "")).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || j.error || !j.orders) throw new Error("book");
-      return { orders: withOld(parseOrders(j.orders, j.from), j) };
+      var mktPx = null;
+      if (j.reserves) {
+        try {
+          var prevMk = MK;
+          useMarket(k);
+          mktPx = priceFromReserves(j.reserves);
+          useMarket(prevMk || "ailgns");
+        } catch (e) {}
+      }
+      return { orders: withOld(parseOrders(j.orders, j.from), j), mkt: mktPx };
     }).catch(function () {
       var otc = MARKETS[k].otc;
       return swapCall(otc, SEL.ordersCount).then(function (h) {
         var count = Number(BigInt(h)), from = Math.max(0, count - 1000);
-        if (!count) return { orders: [] };
-        return swapCall(otc, SEL.getOrders + u256(from) + u256(count - from)).then(function (r) { return { orders: parseOrders(r, from) }; });
+        if (!count) return { orders: [], mkt: null };
+        return swapCall(otc, SEL.getOrders + u256(from) + u256(count - from)).then(function (r) { return { orders: parseOrders(r, from), mkt: null }; });
       });
     });
   }
@@ -1059,46 +1068,60 @@
     function fmt(v, k) { return show(v, SWAP_D[k], SWAP_DEC[k]); }
     function amt2(v, k) { return fmt(v, k) + " " + SWAP_NAME[k]; }
     function usableBal(k) { var b = bal[k]; if (b === undefined) return undefined; return k === "dai" ? (b > SWAP_GAS ? b - SWAP_GAS : 0n) : b; }
-    // 站长 2026-12-04：对齐 #/usdt 跨链桥旗舰视觉体系，并新增 AiLGNS ⇄ DAI 一步直兑（2×2 方向舱），不会挂单买卖的客户直接走闪兑
+    // 站长 2026-12-06：旗舰双栏闪兑重构（与 #/stocks/coins 统一视觉体系：简洁 2 组币对 + 中心翻转 + 实时美元估值 + 比 DEX 多拿提示 + 右侧实时盘口吃单深度）
     app.innerHTML = placeTabs() +
-      '<div class="u2d swp" id="swp">' +
-      '<nav class="swp-jump" aria-label="闪兑通道切换">' +
+      '<div class="u2d swp swp-pro" id="swp">' +
+      '<div class="swp-seg-wrap"><nav class="swp-jump swp-seg" aria-label="闪兑通道切换">' +
       '<a href="#/otc/swap" class="on"><span>⚡ OTC 闪兑</span><small>AiLGNS · LGNS</small></a>' +
-      '<a href="#/stocks/coins"><span>🚀 聚合闪兑<em class="stk-new">新</em></span><small>全网多链 · 0.3%</small></a>' +
+      '<a href="#/stocks/coins"><span>🚀 聚合闪兑<em class="stk-new">新</em></span><small>6 链 5 路 · 0.3%</small></a>' +
       '<a href="#/stocks"><span>📈 美股闪兑</span><small>15 只美股 · 0.3%</small></a>' +
-      '</nav>' +
-      '<header class="u2d-hd u2d-hero swp-hero"><div class="u2d-htop"><div class="u2d-hleft">' +
-      '<span class="u2d-hico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L4.5 13.5h6.5L10 22l9.5-11.5H13L13 2z"/></svg></span>' +
-      '<div><h2>闪兑</h2><p class="u2d-hsub">免挂单直兑 · Anubis 链</p></div></div>' +
-      '<span class="u2d-live"><i></i><em>OTC 盘口直连</em></span></div>' +
-      '<div class="u2d-mode swp-mode" id="swp-mode">' +
-      '<button type="button" data-dir="a2d"><b>AiLGNS → DAI</b><small>1 步直兑 · 1%</small></button>' +
-      '<button type="button" data-dir="d2a"><b>DAI → AiLGNS</b><small>1 步直兑 · 1%</small></button>' +
-      '<button type="button" data-dir="a2l"><b>AiLGNS → LGNS</b><small>2 步互换 · 各 1%</small></button>' +
-      '<button type="button" data-dir="l2a"><b>LGNS → AiLGNS</b><small>2 步互换 · 各 1%</small></button>' +
-      '</div></header>' +
-      '<div class="swp-body">' +
+      '</nav></div>' +
+      '<div class="swp-stage">' +
+      '<div class="swp-col-main">' +
       '<div id="swp-pend"></div>' +
-      '<section class="u2d-card u2d-main">' +
-      '<div class="u2d-box"><div class="u2d-bh"><span class="u2d-tag from"><i></i>你付出</span><span class="u2d-balr">余额 <b id="swp-bal">—</b><button type="button" class="u2d-max" id="swp-max">全部</button></span></div>' +
-      '<div class="u2d-bm"><input id="swp-amt" class="u2d-num" inputmode="decimal" placeholder="0" autocomplete="off"><div class="u2d-tok" id="swp-t1"></div></div>' +
+      '<section class="u2d-card u2d-main swp-card">' +
+      '<div class="swp-top">' +
+      '<div class="swp-top-l"><h2 class="swp-h1">OTC 闪兑</h2><span class="u2d-live swp-live"><i></i><em>0 滑点直连</em></span></div>' +
+      '<div class="swp-top-r">' +
+      '<button type="button" class="swp-tool" id="swp-ref" title="刷新 OTC 盘口"><i class="swp-ring"></i><span id="swp-ref-t">实时</span></button>' +
+      '<span class="swp-tool swp-fee-pill" id="swp-fee-pill">费率 1%</span>' +
+      '</div></div>' +
+      '<div class="otc-pair-rail" id="swp-mode">' +
+      '<button type="button" data-pair="ad" class="op-btn"><b>AiLGNS ⇄ DAI</b><small>1 步直兑 · 1%</small></button>' +
+      '<button type="button" data-pair="al" class="op-btn"><b>AiLGNS ⇄ LGNS</b><small>2 步互换 · 各 1%</small></button>' +
+      '</div>' +
+      '<div class="swp-stack">' +
+      '<div class="u2d-box" id="swp-box1"><div class="u2d-bh"><span class="u2d-tag from"><i></i>卖出</span><span class="u2d-balr">余额 <b id="swp-bal">—</b><button type="button" class="u2d-max" id="swp-max">最大</button></span></div>' +
+      '<div class="u2d-bm"><div class="swp-amt-col"><input id="swp-amt" class="u2d-num" inputmode="decimal" placeholder="0" autocomplete="off"><div class="swp-usd" id="swp-usd1"></div></div><div class="u2d-tok" id="swp-t1"></div></div>' +
       '<div class="u2d-qbar" id="swp-qbar"></div></div>' +
-      '<div class="u2d-mid"><button type="button" class="u2d-flip" id="swp-flip" aria-label="付出和到账对调" title="点一下，付出和到账对调"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v12m0 0-3-3m3 3 3-3M13 16V4m0 0-3 3m3-3 3 3"/></svg></button></div>' +
-      '<div class="u2d-box end"><div class="u2d-bh"><span class="u2d-tag to"><i></i>你到账</span><span class="u2d-balr">余额 <b id="swp-bal2">—</b></span></div>' +
-      '<div class="u2d-bm"><output id="swp-get" class="u2d-num zero">0</output><div class="u2d-tok" id="swp-t2"></div></div></div>' +
+      '<div class="u2d-mid"><button type="button" class="u2d-flip" id="swp-flip" aria-label="卖出和到账对调" title="点一下，卖出和到账对调"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v12m0 0-3-3m3 3 3-3M13 16V4m0 0-3 3m3-3 3 3"/></svg></button></div>' +
+      '<div class="u2d-box end"><div class="u2d-bh"><span class="u2d-tag to"><i></i>预计到账</span><span class="u2d-balr">余额 <b id="swp-bal2">—</b></span></div>' +
+      '<div class="u2d-bm"><div class="swp-amt-col"><output id="swp-get" class="u2d-num zero">0</output><div class="swp-usd" id="swp-usd2"></div></div><div class="u2d-tok" id="swp-t2"></div></div></div>' +
+      '</div>' +
+      '<div id="swp-save"></div>' +
+      '<div class="swp-rate-bar" id="swp-rate-bar"></div>' +
       '<button type="button" id="swp-go" class="u2d-go dim"></button><p class="u2d-say" id="swp-st"></p>' +
+      '<div class="swp-trust"><span>⚡ 免挂单直连 OTC</span><span>🛡 合约托管不经手</span><span>🔒 0 滑点吃盘口</span></div>' +
       '<div class="u2d-dt" id="swp-dt"><div id="swp-way"></div><div id="swp-out"></div></div>' +
       '</section>' +
+      '</div>' +
+      '<div class="swp-col-side">' +
+      '<section class="u2d-card swp-depth-card" id="swp-depth"></section>' +
+      '</div>' +
+      '</div>' +
       '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>闪兑规则与安全说明</span></summary>' +
       '<p class="note">① AiLGNS ⇄ DAI 一步直兑：不用学挂单，输入数量直接按最优 OTC 盘口成交，钱包仅需确认 1 次（首次需先点一次授权），手续费 1%。</p>' +
       '<p class="note">② AiLGNS ⇄ LGNS 两步互换：第 1 步在 OTC 卖成 DAI，第 2 步用这笔 DAI 买入目标币；钱包确认 2 次，每步 1%（合计约 2%），上方预计到账已扣除。</p>' +
       '<p class="note">③ 两步互换若第 1 步成交、第 2 步未完成，DAI 一分不少留在你钱包，回来点「继续换」或留着都行。</p>' +
       '<p class="note">④ 全程直连本站现有 OTC 合约，无新合约，资金仅在你自己钱包进出，本站不经手（Anubis 链 Gas 用 DAI 付，请预留约 0.1 DAI）。</p>' +
-      '</details></section></div></div>';
+      '</details></section></div>';
     var box = document.getElementById("swp"), inp = document.getElementById("swp-amt"), out = document.getElementById("swp-out"), wayEl = document.getElementById("swp-way"),
       go = document.getElementById("swp-go"), st = document.getElementById("swp-st"), balEl = document.getElementById("swp-bal"),
       bal2El = document.getElementById("swp-bal2"), getEl = document.getElementById("swp-get"), pendEl = document.getElementById("swp-pend"),
-      qbarEl = document.getElementById("swp-qbar"), modeEl = document.getElementById("swp-mode");
+      qbarEl = document.getElementById("swp-qbar"), modeEl = document.getElementById("swp-mode"),
+      usd1El = document.getElementById("swp-usd1"), usd2El = document.getElementById("swp-usd2"),
+      saveEl = document.getElementById("swp-save"), rateEl = document.getElementById("swp-rate-bar"),
+      depthEl = document.getElementById("swp-depth"), feeEl = document.getElementById("swp-fee-pill");
     function tokHtml(k) { return '<span class="u2d-cw"><i class="u2d-coin swp-c"><img src="/icons/tokens/' + k + '.png?v=1" alt="" width="34" height="34"></i><em class="u2d-ch ch-an" title="Anubis 链"></em></span><span><b>' + SWAP_NAME[k] + "</b><small>Anubis 链</small></span>"; }
     function rowsHtml(list) { return '<dl class="u2d-rows">' + list.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl>"; }
     function swapWayHtml(f, t, now) {
@@ -1113,7 +1136,123 @@
     function paintWay() { if (!alive() || !wayEl) return; wayEl.innerHTML = stepNow > 0 ? swapWayHtml(from(), to(), stepNow) : ""; }
     function paintDir() {
       if (!alive() || !modeEl) return;
-      Array.prototype.forEach.call(modeEl.querySelectorAll("button"), function (b) { b.className = b.getAttribute("data-dir") === swapDir ? "on" : ""; b.disabled = working; });
+      var pair = dirInfo().direct ? "ad" : "al";
+      Array.prototype.forEach.call(modeEl.querySelectorAll("button[data-pair]"), function (b) {
+        b.classList.toggle("on", b.getAttribute("data-pair") === pair);
+        b.disabled = working;
+      });
+      if (feeEl) feeEl.textContent = dirInfo().direct ? "费率 1%" : "两步各 1%";
+    }
+    function tokUsdPx(k) {
+      if (k === "dai") return 1;
+      if (k === "ailgns") {
+        if (bk.ailgns && bk.ailgns.mkt > 0) return bk.ailgns.mkt;
+        if (bk.ailgns) { var lv = swapLive("ailgns", bk.ailgns); useMarket("ailgns"); return (lv.buys[0] && priceOf(lv.buys[0])) || (lv.sells[0] && priceOf(lv.sells[0])) || 0; }
+      }
+      if (k === "lgns") {
+        if (bk.lgns && bk.lgns.mkt > 0) return bk.lgns.mkt * 0.5;
+        if (bk.lgns) { var lv2 = swapLive("lgns", bk.lgns); useMarket("ailgns"); return (lv2.buys[0] && priceOf(lv2.buys[0])) || (lv2.sells[0] && priceOf(lv2.sells[0])) || 0; }
+      }
+      return 0;
+    }
+    function paintSideAndSave(rDisp) {
+      var d = dirInfo(), f = d.from, t = d.to;
+      // 实时美元估值
+      var inV = Number(inp.value || 0), pxF = tokUsdPx(f), pxT = tokUsdPx(t);
+      if (usd1El) usd1El.textContent = inV > 0 && pxF > 0 ? ("≈ $" + A.fmt(inV * pxF, 2)) : "";
+      if (usd2El) {
+        if (q && q.out > 0n) {
+          var outN = num(q.out, SWAP_DEC[t]);
+          var outUsd = pxT > 0 ? outN * pxT : 0;
+          usd2El.innerHTML = (outUsd > 0 ? ("≈ $" + A.fmt(outUsd, 2) + " · ") : "") + '<span class="pos">' + (d.direct ? "已扣 1% 费 · 0 滑点" : "已扣两步各 1%") + "</span>";
+        } else {
+          usd2El.innerHTML = "";
+        }
+      }
+      // 1 行汇率条
+      if (rateEl) {
+        var rTxt = rDisp ? rateTxt(rDisp) : "读取盘口参考价…";
+        rateEl.innerHTML = '<span class="swp-rate-l">' + rTxt + '</span><span class="swp-rate-r"><span class="swp-guard">0 滑点直连</span></span>';
+      }
+      // 对比官方 DEX 多拿绿卡
+      var aiMkt = bk.ailgns && bk.ailgns.mkt > 0 ? bk.ailgns.mkt : 0;
+      if (saveEl) {
+        var sHtml = "";
+        if (d.direct && !d.buy && aiMkt > 0) {
+          var dexUnit = aiMkt * MARKETS.ailgns.dexSell;
+          if (q && q.out > 0n && q.pay > 0n) {
+            var aiAmt = num(q.pay, 18), otcDai = num(q.out, 18), dexDai = aiAmt * dexUnit, diff = otcDai - dexDai;
+            if (diff > 0.05) {
+              sHtml = '<div class="swp-save-banner"><div class="swp-save-l"><b>💚 比去官方 DEX 卖出多拿</b><small>免 3% 卖税 + 0 滑点吃单 · 仅收 1% 费</small></div><span class="swp-save-num">+' + A.fmt(diff, 2) + " DAI</span></div>";
+            }
+          } else if (rDisp > dexUnit + 0.05) {
+            sHtml = '<div class="swp-save-banner"><div class="swp-save-l"><b>💚 卖出免 3% 官方卖税 · 0 滑点</b><small>按当前最优买单估算，每卖 1 枚比 DEX 多拿</small></div><span class="swp-save-num">+' + A.fmt(rDisp - dexUnit, 2) + " DAI</span></div>";
+          }
+        } else if (d.direct && d.buy && aiMkt > 0) {
+          var dexBuyUnit = aiMkt * MARKETS.ailgns.dexBuy;
+          if (rDisp > 0 && rDisp < dexBuyUnit - 0.05) {
+            var savePct = ((dexBuyUnit - rDisp) / dexBuyUnit * 100);
+            sHtml = '<div class="swp-save-banner"><div class="swp-save-l"><b>💚 比官方 DEX 买入更划算</b><small>直接吃 OTC 现成低价卖单 · 0 滑点成交</small></div><span class="swp-save-num">省 ' + savePct.toFixed(1) + "%</span></div>";
+          }
+        } else if (!d.direct) {
+          sHtml = '<div class="swp-save-banner"><div class="swp-save-l"><b>💚 绕开 DEX 高额卖税 · 两步自动互换</b><small>全程按 OTC 现成盘口 0 滑点成交，中途未完 DAI 原样留钱包</small></div><span class="swp-save-num">0 滑点</span></div>';
+        }
+        saveEl.innerHTML = sHtml;
+      }
+      // 右侧：实时 OTC 盘口吃单深度卡
+      if (!depthEl) return;
+      var mkShow = d.direct ? "ailgns" : f;
+      var bookObj = bk[mkShow];
+      if (!bookObj) {
+        depthEl.innerHTML = '<div class="swp-dp-hd"><h3>📊 实时 OTC 吃单深度</h3><a class="swp-dp-lnk" href="#/otc">完整盘口 ›</a></div><p class="swp-dp-sub">正在读取链上实时盘口…</p>';
+        return;
+      }
+      var live0 = swapLive(mkShow, bookObj);
+      var isBuyOrderBook = d.direct ? d.buy : false; // d2a 吃卖单(sells), a2d/a2l/l2a 第 1 步吃买单(buys)
+      var list0 = (isBuyOrderBook ? live0.sells : live0.buys).slice(0, 5);
+      var pd0 = MARKETS[mkShow].pd, td0 = MARKETS[mkShow].dec, sym0 = MARKETS[mkShow].sym;
+      var usedIds = {};
+      if (q && q.p1 && q.p1.steps) q.p1.steps.forEach(function (s) { usedIds[s.o.id] = 1; });
+      var maxDai = 0;
+      var parsed = list0.map(function (o) {
+        var px = priceOf(o);
+        var tokAmt = o.sellAilgns ? Number(o.giveLeft) / Math.pow(10, td0) : (px > 0 ? (Number(o.giveLeft) / 1e18) / px : 0);
+        var daiAmt = o.sellAilgns ? tokAmt * px : (Number(o.giveLeft) / 1e18);
+        if (daiAmt > maxDai) maxDai = daiAmt;
+        return { o: o, px: px, tok: tokAmt, dai: daiAmt };
+      });
+      useMarket("ailgns");
+      var rows = parsed.map(function (it) {
+        var pctW = maxDai > 0 ? Math.max(8, Math.round(it.dai / maxDai * 100)) : 20;
+        var isBot = A.BOT && it.o.maker === A.BOT;
+        var hit = !!usedIds[it.o.id];
+        var makerLb = isBot ? '<span class="swp-bot-tag">🤖 官方做市</span>' : ('<span class="swp-mk-tag">' + A.nameTag(it.o.maker) + "</span>");
+        return '<div class="swp-dp-row' + (hit ? " hit" : "") + '">' +
+          '<i class="swp-dp-bar" style="width:' + pctW + '%"></i>' +
+          '<b class="swp-dp-px">' + A.fmt(it.px, pd0) + '</b>' +
+          '<span class="swp-dp-mk">' + makerLb + '</span>' +
+          '<span class="swp-dp-qt">' + A.fmt(it.tok, td0 === 18 ? 3 : 0) + '</span>' +
+          '<span class="swp-dp-val">$' + A.fmt(it.dai, 0) + "</span>" +
+          "</div>";
+      }).join("") || '<p class="stk-empty">当前暂无可用盘口挂单</p>';
+
+      var cmpCard = "";
+      if (d.direct && aiMkt > 0 && parsed.length) {
+        var otcP = d.buy ? parsed[0].px / 0.99 : parsed[0].px * 0.99;
+        var dexP = d.buy ? aiMkt * MARKETS.ailgns.dexBuy : aiMkt * MARKETS.ailgns.dexSell;
+        var otcWins = d.buy ? (otcP <= dexP) : (otcP >= dexP);
+        cmpCard = '<div class="swp-vs">' +
+          '<div class="swp-vs-box' + (otcWins ? " win" : "") + '"><small>本站 OTC 闪兑（实得）</small><b>' + A.fmt(otcP, 2) + ' DAI</b><span>1% 手续费 · 0 滑点</span></div>' +
+          '<div class="swp-vs-box"><small>官方 DEX 估算（实得）</small><b>' + A.fmt(dexP, 2) + ' DAI</b><span>' + (d.buy ? "含池费 + 滑点" : "含 3% 卖税 + 池费") + "</span></div>" +
+          "</div>";
+      }
+      var hitN = q && q.p1 && q.p1.steps ? q.p1.steps.length : 0;
+      depthEl.innerHTML =
+        '<div class="swp-dp-hd"><div><h3>📊 实时 OTC 吃单深度</h3><small>' +
+        (hitN > 0 ? ("本笔将自动吃下高亮的 " + hitN + " 张最优" + (isBuyOrderBook ? "卖单" : "买单")) : (sym0 + " 最优前 " + parsed.length + " 档" + (isBuyOrderBook ? "卖单" : "买单") + " · 0 滑点直吃")) +
+        '</small></div><a class="swp-dp-lnk" href="#/otc">完整盘口 ›</a></div>' +
+        '<div class="swp-dp-th"><span>单价 DAI</span><span>挂单方</span><span>数量 ' + sym0 + '</span><span>总额</span></div>' +
+        '<div class="swp-dp-list">' + rows + "</div>" + cmpCard;
     }
     function paintQbar() {
       if (!alive() || !qbarEl) return;
@@ -1141,7 +1280,7 @@
       if (!on) stepNow = 0;
       if (!alive()) return;
       go.disabled = inp.disabled = on;
-      Array.prototype.forEach.call(box.querySelectorAll("#swp-flip, #swp-max, #swp-mode button, #swp-qbar button"), function (el) { el.disabled = on; });
+      Array.prototype.forEach.call(box.querySelectorAll("#swp-flip, #swp-max, #swp-mode button, #swp-qbar button, #swp-ref"), function (el) { el.disabled = on; });
       if (on) pendEl.innerHTML = "";
       paintWay();
     }
@@ -1177,7 +1316,7 @@
     function rateTxt(r) { return dirInfo().direct ? ("1 AiLGNS ≈ " + A.fmt(r, 2) + " DAI") : ("1 AiLGNS ≈ " + A.fmt(r, r >= 100 ? 0 : 2) + " LGNS"); }
     function paintFold(warnHtml, sumLeft, list, f, t) {
       var body = (stepNow === 0 ? swapWayHtml(f, t, 0) : "") + (list && list.length ? rowsHtml(list) : "") + '<p class="u2d-fnote">全程直连本站现有 OTC 合约，免挂单，资金仅在你自己钱包进出。</p>';
-      out.innerHTML = (warnHtml || "") + '<details class="u2d-fold" id="swp-fold"' + (dtOpen ? " open" : "") + '><summary><span class="u2d-fsum">' + sumLeft + '</span><span class="u2d-fmore">详情</span></summary><div class="u2d-fbody">' + body + "</div></details>";
+      out.innerHTML = (warnHtml || "") + '<details class="u2d-fold" id="swp-fold"' + (dtOpen ? " open" : "") + '><summary><span class="u2d-fsum">查看 OTC 吃单明细与步骤</span><span class="u2d-fmore">详情</span></summary><div class="u2d-fbody">' + body + "</div></details>";
       var fd = document.getElementById("swp-fold");
       if (fd) fd.ontoggle = function () { dtOpen = fd.open; };
     }
@@ -1190,9 +1329,10 @@
       balEl.textContent = bal[f] !== undefined ? fmt(bal[f], f) : "—";
       if (bal2El) bal2El.textContent = bal[t] !== undefined ? fmt(bal[t], t) : "—";
       q = null; setGet(null);
-      if (d.direct ? !bk.ailgns : (!bk[f] || !bk[t])) { paintFold("", d.direct ? "正在读取 AiLGNS 盘口挂单…" : "正在读取两个市场的挂单…", [], f, t); return goText(); }
+      if (d.direct ? !bk.ailgns : (!bk[f] || !bk[t])) { paintSideAndSave(0); paintFold("", d.direct ? "正在读取 AiLGNS 盘口挂单…" : "正在读取两个市场的挂单…", [], f, t); return goText(); }
       if (!amt) {
         var r0 = refRate();
+        paintSideAndSave(r0);
         if (d.direct) {
           if (r0) paintFold("", rateTxt(r0) + " · 1 步直兑 1%", [["参考价格", rateTxt(r0)], ["手续费", "1%，已算在价格里"], ["说明", "不用挂单，按当前最优 OTC 盘口直接成交"]], f, t);
           else out.innerHTML = '<p class="u2d-warn">现在 AiLGNS 市场暂时没有合适的' + (d.buy ? "卖单" : "买单") + "，请稍后再试。</p>";
@@ -1204,8 +1344,8 @@
       }
       var x = swapQuote(bk, swapDir, amt);
       if (d.direct) {
-        if (d.buy && amt < MIN_DAI) { out.innerHTML = '<p class="u2d-warn">金额太小（不到 1 DAI），至少需要 1 DAI。</p>'; return goText(); }
-        if (!x.p1.steps.length || x.out <= 0n) { out.innerHTML = '<p class="u2d-warn">AiLGNS 现在没有合适的' + (d.buy ? "卖单" : "买单") + "，或者数量太小（不到 1 DAI），暂时换不了。</p>"; return goText(); }
+        if (d.buy && amt < MIN_DAI) { paintSideAndSave(refRate()); out.innerHTML = '<p class="u2d-warn">金额太小（不到 1 DAI），至少需要 1 DAI。</p>'; return goText(); }
+        if (!x.p1.steps.length || x.out <= 0n) { paintSideAndSave(refRate()); out.innerHTML = '<p class="u2d-warn">AiLGNS 现在没有合适的' + (d.buy ? "卖单" : "买单") + "，或者数量太小（不到 1 DAI），暂时换不了。</p>"; return goText(); }
         q = x;
         if (d.buy) {
           if (q.pay < amt - amt / 1000n && amt - q.pay >= MIN_DAI) w.push("现在的卖单只够用掉 " + show(q.pay, 2) + " DAI，这次按这个数换，多余 DAI 留在你钱包。");
@@ -1219,6 +1359,7 @@
           if (slip > 0.03) w.push("金额较大，本次均价与盘口最优价相差约 " + (slip * 100).toFixed(1) + "%，请确认下方比例再兑换。");
         }
         setGet(q.out);
+        paintSideAndSave(rd);
         paintFold(
           w.map(function (s) { return '<p class="u2d-warn">⚠️ ' + s + "</p>"; }).join(""),
           rateTxt(rd) + " · 1 步直兑 1%",
@@ -1229,14 +1370,15 @@
         );
         return goText();
       }
-      if (!x.p1.steps.length) { out.innerHTML = '<p class="u2d-warn">' + SWAP_NAME[f] + " 现在没有合适的买单接，暂时换不了。数量太小（不到 1 DAI）也换不了。</p>"; return goText(); }
-      if (!x.p2.steps.length || x.out <= 0n) { out.innerHTML = '<p class="u2d-warn">' + SWAP_NAME[t] + " 现在没有卖单，或者数量太小，暂时换不了。</p>"; return goText(); }
+      if (!x.p1.steps.length) { paintSideAndSave(refRate()); out.innerHTML = '<p class="u2d-warn">' + SWAP_NAME[f] + " 现在没有合适的买单接，暂时换不了。数量太小（不到 1 DAI）也换不了。</p>"; return goText(); }
+      if (!x.p2.steps.length || x.out <= 0n) { paintSideAndSave(refRate()); out.innerHTML = '<p class="u2d-warn">' + SWAP_NAME[t] + " 现在没有卖单，或者数量太小，暂时换不了。</p>"; return goText(); }
       q = x;
       if (q.p1.tok < amt - amt / 1000n) w.push("现在的买单只够接 " + amt2(q.p1.tok, f) + "，这次按这个数换。");
       var lost = q.dai - q.p2.dai;
       if (lost > 10n ** 18n && lost * 50n > q.dai) w.push(SWAP_NAME[t] + " 的卖单不够：大约有 " + show(lost, 2) + " DAI 换不完，会留在你钱包里。建议把数量改小。");
       var ra = swapDir === "a2l" ? num(q.out, 9) / num(q.p1.tok, 18) : num(q.p1.tok, 9) / num(q.out, 18);
       setGet(q.out);
+      paintSideAndSave(ra);
       paintFold(
         w.map(function (s) { return '<p class="u2d-warn">⚠️ ' + s + "</p>"; }).join(""),
         rateTxt(ra) + " · 两步各 1%",
@@ -1363,10 +1505,35 @@
         return leg2(p.to, BigInt(p.dai), 0n, true);
       }).then(function (r2) { done(p.from, p.to, { paid: BigInt(p.paid || "0"), got: BigInt(p.dai), tx: p.tx }, r2); }, function (e) { stop(niceError(e)); });
     }
-    Array.prototype.forEach.call(modeEl.querySelectorAll("button"), function (b) {
-      b.onclick = function () { if (working) return; var d = b.getAttribute("data-dir"); if (d === swapDir || !SWAP_DIRS[d]) return; swapDir = d; inp.value = ""; say(""); draw(); };
+    Array.prototype.forEach.call(modeEl.querySelectorAll("button[data-pair]"), function (b) {
+      b.onclick = function () {
+        if (working) return;
+        var pair = b.getAttribute("data-pair");
+        var curPair = dirInfo().direct ? "ad" : "al";
+        if (pair === curPair) return;
+        swapDir = pair === "ad" ? "a2d" : "a2l";
+        inp.value = ""; say(""); draw();
+      };
     });
-    document.getElementById("swp-flip").onclick = function () { if (working) return; swapDir = dirInfo().flip; inp.value = ""; say(""); draw(); };
+    var refBt = document.getElementById("swp-ref");
+    if (refBt) refBt.onclick = function () {
+      if (working) return;
+      var rt = document.getElementById("swp-ref-t");
+      if (rt) rt.textContent = "刷新中";
+      refresh(true);
+      setTimeout(function () { if (alive() && rt) rt.textContent = "实时"; }, 900);
+    };
+    var swpBox1 = document.getElementById("swp-box1");
+    if (swpBox1) swpBox1.onclick = function (e) {
+      if (working || e.target.closest("button, a, input")) return;
+      inp.focus();
+    };
+    document.getElementById("swp-flip").onclick = function () {
+      if (working) return;
+      var fl = document.getElementById("swp-flip");
+      if (fl) { fl.classList.add("rot"); setTimeout(function () { if (fl) fl.classList.remove("rot"); }, 240); }
+      swapDir = dirInfo().flip; inp.value = ""; say(""); draw();
+    };
     inp.oninput = function () { say(""); draw(); };
     document.getElementById("swp-max").onclick = function () {
       if (working) return;
