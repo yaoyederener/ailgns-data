@@ -69,6 +69,11 @@
         if (lo) bids = bids.filter(function (o) { return priceOf(o) > lo * 0.5; });
         var lowCut = 0; try { lowCut = K().lowBidCut ? K().lowBidCut(mkt) : 0; } catch (e) { lowCut = 0; } // 站长 2026-11-22：出价比 DEX 到手价低 5% 以上的买单不显示、不撮合（和 otc.js markFar 同一条线）
         if (lowCut) bids = bids.filter(function (o) { return priceOf(o) >= lowCut; });
+        try { // 工单 #661：和 otc.js markFar 同一条线——买单资金中位价的一半以下不显示不撮合；已知的坑单按单号拦死
+          var mid = K().bidMid ? K().bidMid(bids) : 0;
+          if (mid) bids = bids.filter(function (o) { return priceOf(o) > mid * 0.5; });
+          if (K().isTrap) bids = bids.filter(function (o) { return !K().isTrap(o, MK); });
+        } catch (e) { /* 保险算不出来不影响盘口 */ }
         if (hi) asks = asks.filter(function (o) { return priceOf(o) < hi * 2; });
       }
       book = { asks: asks, bids: bids, all: all, mkt: mkt };
@@ -382,6 +387,7 @@
             return K().read(OTC, "0x8f72fc77" + u256(s.o.id) + u256(1)).then(function (h) {
               var o = parseOrders(h, s.o.id)[0];
               if (!o || !o.open || o.giveLeft === 0n) return next();
+              if (K().isTrap && (K().isTrap(o, MK) || !K().sameOrder(o, s.o))) return next(); // 工单 #661：坑单 / 和链上对不上的单不吃
               var amount = s.amount > o.giveLeft ? o.giveLeft : s.amount, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
               return K().send(OTC, SEL.fill + u256(o.id) + u256(amount) + u256(pay), function (t) { say(tag + "：" + t); }, "成交").then(function () { done++; return next(); });
             });

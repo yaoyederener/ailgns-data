@@ -892,6 +892,21 @@
      买单出价 ≤ 参考价一半、卖单要价 ≥ 参考价两倍 → 标 _far：弹窗不让成交，一键扫单 / 闪兑 / 限价撮合都跳过。
      参考价取对吃单人最宽松的那个（买单比 DEX 市价和最低卖价里低的；卖单比 DEX 市价和最高买价里高的），正常的单不会被误伤。
      sells 要按价从低到高、buys 从高到低排好再传进来；mkt 没有就传 0 */
+  /* 工单 #661（2026-12-06）：客户的 0.2366 AiLGNS 卖给了 #4609 这张出价 0.0749 的老买单，少拿 200 多 DAI。按链上当时的盘口重算，上面的规则本该拦住它，
+     说明客户页面上当时的参考价 / 盘口不对（哪一步不对没查到）。所以再加三道不靠「参考价读对了」的保险：
+     ① 已知的坑单按单号直接拦死（TRAPS，按市场分）；
+     ② 买单再和「买单资金的中位价」比一次（bidMid）：一半以上的买单资金都出到某个价，出价还不到它一半的就是坑。只看本市场的买单，不看 DEX 市价、不看卖单；
+     ③ 发成交交易前，把链上这张单和页面上这张单对一遍（sameOrder），对不上就不发——防串市场、防旧数据。 */
+  var TRAPS = { ailgns: { 4609: 1 } };
+  function isTrap(o, k) { var t = TRAPS[k || MK]; return !!(t && o && t[o.id]); }
+  function bidMid(buys) { // buys 按出价从高到低排好；从最高价往下累加买单里的钱，累到一半时的那个出价。不到 2 张买单不算
+    if (!buys || buys.length < 2) return 0;
+    var tot = 0n, acc = 0n, i;
+    for (i = 0; i < buys.length; i++) tot += buys[i].giveLeft;
+    for (i = 0; i < buys.length; i++) { acc += buys[i].giveLeft; if (acc * 2n >= tot) return priceOf(buys[i]); }
+    return 0;
+  }
+  function sameOrder(a, b) { return !!a && !!b && String(a.maker).toLowerCase() === String(b.maker).toLowerCase() && a.sellAilgns === b.sellAilgns && a.giveTotal === b.giveTotal && a.wantTotal === b.wantTotal; }
   function markFar(sells, buys, mkt) {
     var ask = sells.length ? priceOf(sells[0]) : 0, bid = buys.length ? priceOf(buys[0]) : 0;
     /* LP 拆不开，买家出价比参考价低三四成都算正常，不能按「一半」拦：买单按参考价的 3 成当基准（出价不到参考价 15% 才算离谱，多半是少写了一位）；卖单照旧（要价 ≥ 参考价两倍算离谱） */
@@ -900,6 +915,8 @@
     if (!hi) hi = ask;
     var net = dexNet(mkt), cut = net * LOW_BID;
     buys.forEach(function (o) { var p = priceOf(o); o._far = !!lo && p <= lo * 0.5; o._ref = lo; o._low = false; if (!o._far && cut && p < cut) { o._far = true; o._low = true; o._ref = net; } });
+    var mid = bidMid(buys); // 工单 #661：不靠 DEX 市价的两道保险（说明见上面）
+    buys.forEach(function (o) { if (!o._far && mid && priceOf(o) <= mid * 0.5) { o._far = true; o._ref = mid; } if (isTrap(o)) { o._far = true; o._low = false; if (!(o._ref > 0)) o._ref = mid; } });
     sells.forEach(function (o) { o._far = !!hi && priceOf(o) >= hi * 2; o._ref = hi; });
     var bd = lpBand(mkt); // LP：偏离参考价 ±10% 的也当离谱价处理（见 LP_BAND）
     if (bd) sells.concat(buys).forEach(function (o) { if (outBand(priceOf(o), bd)) { o._far = true; o._band = true; o._low = false; o._ref = mkt; } });
@@ -2014,6 +2031,7 @@
             return read(OTC, SEL.getOrders + u256(s.o.id) + u256(1)).then(function (h) {
               var o = parseOrders(h, s.o.id)[0];
               if (!o || !o.open || o.giveLeft === 0n) return next(); // 被别人抢先吃了，跳过（这部分会留在钱包里）
+              if (isTrap(o) || !sameOrder(o, s.o)) return next(); // 工单 #661：坑单 / 和链上对不上的单不吃
               var amount = s.amount > o.giveLeft ? o.giveLeft : s.amount, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
               return send(OTC, SEL.fill + u256(o.id) + u256(amount) + u256(pay), function (t) { msay(tag + "：" + t); }, "成交").then(function () { done++; return next(); });
             });
@@ -2486,6 +2504,7 @@
             return read(OTC, SEL.getOrders + u256(s.o.id) + u256(1)).then(function (h) {
               var o = parseOrders(h, s.o.id)[0];
               if (!o || !o.open || o.giveLeft === 0n) { skipped++; return next(); }
+              if (isTrap(o) || !sameOrder(o, s.o)) { skipped++; return next(); } // 工单 #661：坑单 / 和链上对不上的单不吃
               var amount = s.amount > o.giveLeft ? o.giveLeft : s.amount, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
               return send(OTC, SEL.fill + u256(o.id) + u256(amount) + u256(pay), function (t) { say(tag + "：" + t); }, "成交").then(function (rc) {
                 done++; paid += pay; got += amount - amount / 100n; // 到手 = 吃下的数量扣 1% 手续费
@@ -2637,7 +2656,7 @@
       }
       document.getElementById("f-go").onclick = function () {
         var btn = this, v = plan();
-        if (o._far) { say("这张单价格离谱，已拦住，不能成交", true); return; }
+        if (o._far || isTrap(o)) { say("这张单价格离谱，已拦住，不能成交", true); return; }
         if (!v) { say("请输入数量", true); return; }
         var token = o.sellAilgns ? DAI : AILGNS, name = payName;
         btn.disabled = true;
@@ -2660,6 +2679,7 @@
           return read(OTC, SEL.getOrders + u256(o.id) + u256(1)).then(function (h) {
             var cur = parseOrders(h, o.id)[0];
             if (!cur || !cur.open || cur.giveLeft === 0n) throw new Error("ORDER_GONE");
+            if (!sameOrder(cur, o)) throw new Error("这张单和链上的记录对不上，已拦住，没有成交。请刷新页面后再试"); // 工单 #661：页面上的单和链上同一个单号的单不是同一张（串了市场 / 旧数据）
             if (cur.giveLeft < v.amount) { v.amount = cur.giveLeft; v.pay = ceilDiv(v.amount * o.wantTotal, o.giveTotal); say("这张单剩得不多了，按剩下的 " + tShow(v.amount) + " " + SYM + " 成交"); }
           }, function (e) { if (String(e && e.message) === "ORDER_GONE") throw e; /* 读不到就按原计划发，合约会兜底 */ });
         }).then(function () {
@@ -2890,6 +2910,7 @@
     M: function () { return M; }, OTC: function () { return OTC; }, DAI: function () { return DAI; }, EXPLORER: function () { return EXPLORER; },
     useMarket: useMarket, // lend.js 用：切到对应市场，让链、钱包切链都对
     cancelMany: cancelMany, // 账本「一键批量撤单」用
+    isTrap: isTrap, bidMid: bidMid, sameOrder: sameOrder, // 工单 #661 的三道保险，交易所盘口页也用
     bidFloor: bidFloor, lowBidCut: lowBidCut, loadTax: loadTax, atAsk: atAsk, // 一键做市铺买单也守「买单最低出价」（站长 2026-11-21）
     deboxCard: deboxCard, // 借贷 / 卡牌页复用 DeBox 通知绑定卡片
     lpQuote: lpQuote, // 看盘页（chart.js）显示 LP 参考价
