@@ -199,6 +199,11 @@
     var s = (v / 10n ** BigInt(dec - d)).toString().padStart(d + 1, "0");
     return (s.slice(0, -d) + "." + s.slice(-d)).replace(/\.?0+$/, "");
   }
+  // 往上取到 d 位小数的字符串（展示合约最低起卖量用，确保照着输入一定 ≥ 合约下限）
+  function ceilStr(v, d, dec) {
+    var u = 10n ** BigInt(dec - d), s = ((v + u - 1n) / u).toString().padStart(d + 1, "0");
+    return (s.slice(0, -d) + "." + s.slice(-d)).replace(/\.?0+$/, "");
+  }
   function ceilDiv(a, b) { return (a + b - 1n) / b; }
   // 零头：剩下的不到 0.0001 个（挂单币或换回的币），吃单按 4 位小数往下取时会剩这么一点
   function isCrumb(o, left) {
@@ -353,6 +358,7 @@
   // 🤖 官方做市机器人分批卖出队列合约（2026-12-06 部署）：挂 100 枚额度，每笔成交 99% DAI 秒到卖家、1% 手续费秒到收款钱包，随时可撤回
   var SPLIT_Q = "0xf0bbdc646977dbfef6d693227b7893283eba820d";
   var SPLIT_MIN = 20618556701030926n, SPLIT_CHUNK0 = 10309278350515463n;
+  var SPLIT_MIN_TXT = ceilStr(SPLIT_MIN, 5, 18); // 合约 MIN_ORDER = 0.0206185567…，向上取整展示 0.02062，避免四舍五入成 0.0206 后填 0.02061 仍被拒
   var SPLIT_SEL = { info: "0x95b6fe64", user: "0x020fdae2", create: "0x79109baa", cancel: "0x514fcac7", minPrice: "0xe626fb0b" };
   function parseQueueInfo(h) {
     if (!h || h === "0x" || h.length < 2 + 64 * 9) return null;
@@ -2525,7 +2531,7 @@
       m.hidden = false;
       m.innerHTML = '<div class="modal-box"><div class="card-head"><h2>卖出 ' + SYM + ' · 🤖 官方做市机器人</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' +
         '<dl class="dl"><dt>当前参考价</dt><dd>' + A.fmt(p, PD) + ' DAI</dd><dt>当前可卖额度</dt><dd>' + tShow(maxAil, 4) + ' ' + SYM + '</dd><dt>手续费</dt><dd>1%</dd></dl>' +
-        '<label class="full">卖出数量（' + SYM + '）<div class="row"><input id="sq-qty" inputmode="decimal" placeholder="最少 0.021"><button class="ghost" id="sq-max" style="padding:0 14px">最大</button></div></label>' +
+        '<label class="full">卖出数量（' + SYM + '）<div class="row"><input id="sq-qty" inputmode="decimal" placeholder="最少 ' + SPLIT_MIN_TXT + '"><button class="ghost" id="sq-max" style="padding:0 14px">最大</button></div></label>' +
         '<div class="sq-slip-w"><span class="sq-slip-l">跌价保护（低于此价自动暂停）</span><div class="sq-slip" id="sq-slip">' +
         '<button type="button" data-sl="3" class="on">−3%（推荐）</button><button type="button" data-sl="5">−5%</button><button type="button" data-sl="1">−1%</button><button type="button" data-sl="0">不限</button></div></div>' +
         '<div class="quote" id="sq-quote">输入数量后显示预计到账与耗时</div><div class="note" id="sq-bal" style="margin:0"></div>' +
@@ -2534,7 +2540,7 @@
 
       var qty = document.getElementById("sq-qty"), quote = document.getElementById("sq-quote"), st = document.getElementById("sq-st"), bal = null;
       function say(t, bad) { st.className = "note" + (bad ? " down" : ""); st.textContent = t; if (bad) errTip(t, st); }
-      function showBal(b) { var el = document.getElementById("sq-bal"); if (el) el.textContent = "你的余额：" + tShow(b, 4) + " " + SYM; }
+      function showBal(b) { var el = document.getElementById("sq-bal"); if (el) el.textContent = "你的余额：" + (b >= 10n ** BigInt(TD - 5) && b < 10n ** BigInt(TD) ? floorStr(b, 5, TD) : tShow(b, 4)) + " " + SYM; }
       function loadBal() { return balance(AILGNS, account).then(function (b) { bal = b; showBal(b); return b; }); }
       if (account) { var bc0 = balCached(account); if (bc0) { bal = bc0.ail; showBal(bal); } loadBal(); }
 
@@ -2543,7 +2549,7 @@
         if (!q) { quote.textContent = "输入数量后显示预计到账与耗时"; return null; }
         var capped = q > maxAil;
         if (capped) q = maxAil;
-        if (q < SPLIT_MIN) { quote.innerHTML = '<span class="down">单笔最少卖出 ' + tShow(SPLIT_MIN, 4) + ' ' + SYM + '（约 ' + A.fmt(tNum(SPLIT_MIN) * p, 1) + ' DAI）</span>'; return null; }
+        if (q < SPLIT_MIN) { quote.innerHTML = '<span class="down">单笔最少卖出 ' + SPLIT_MIN_TXT + ' ' + SYM + '（约 ' + A.fmt(tNum(SPLIT_MIN) * p, 1) + ' DAI）</span>'; return null; }
         var grossDai = tNum(q) * p, feeDai = grossDai * 0.01, netDai = grossDai - feeDai;
         var netUnit = p * 0.99, minPriceNum = slipPct > 0 ? netUnit * (1 - slipPct / 100) : 0;
         var minPriceWei = minPriceNum > 0 ? BigInt(Math.floor(minPriceNum * 1e6)) * 10n ** 12n : 0n;
@@ -2565,8 +2571,11 @@
       document.getElementById("sq-max").onclick = function () {
         (account ? (bal !== null ? Promise.resolve(bal) : loadBal()) : ready().then(function () { walletCard(); return loadBal(); })).then(function (b) {
           var q = b < maxAil ? b : maxAil;
-          if (q < SPLIT_MIN) { qty.value = ""; plan(); say("钱包里的 " + SYM + " 不足最低起卖量（" + tShow(SPLIT_MIN, 4) + " " + SYM + "）", true); return; }
-          qty.value = floorStr(q, 6, TD);
+          if (q < SPLIT_MIN) { qty.value = ""; plan(); say("钱包里的 " + SYM + " 不足最低起卖量（" + SPLIT_MIN_TXT + " " + SYM + "）", true); return; }
+          var s = floorStr(q, 6, TD);
+          if ((toWei(s, TD) || 0n) < SPLIT_MIN) s = floorStr(q, 8, TD);
+          if ((toWei(s, TD) || 0n) < SPLIT_MIN) s = floorStr(q, TD, TD);
+          qty.value = s;
           plan();
           say(q >= maxAil ? "已按当前可卖额度最大数量填入" : "已按你的钱包余额填入最大数量");
         }, function (e) { say(niceError(e), true); });
@@ -2576,13 +2585,17 @@
 
       document.getElementById("sq-go").onclick = function () {
         var btn = this, v = plan();
-        if (!v) { say("请输入有效的卖出数量（最少 " + tShow(SPLIT_MIN, 4) + " " + SYM + "）", true); return; }
+        if (!v) { say("请输入有效的卖出数量（最少 " + SPLIT_MIN_TXT + " " + SYM + "）", true); return; }
         btn.disabled = true;
         ready().then(function () {
           walletCard();
           return Promise.all([balance(AILGNS, account), gasBalance(account), allowance(AILGNS, account, SPLIT_Q), readQueueInfo().catch(function () { return null; })]);
         }).then(function (res) {
-          if (res[0] < v.q) throw new Error(SYM + " 余额不足：需要 " + tShow(v.q) + "，钱包里有 " + tShow(res[0]));
+          if (res[0] < v.q) {
+            var qTxt = tShow(v.q), bTxt = tShow(res[0]);
+            if (qTxt === bTxt) { qTxt = ceilStr(v.q, 6, TD); bTxt = floorStr(res[0], 6, TD); }
+            throw new Error(SYM + " 余额不足：需要 " + qTxt + "，钱包里有 " + bTxt);
+          }
           if (res[1] < GAS_RESERVE / 10n) throw new Error("钱包里要有一点 DAI 付 Gas（0.01 DAI 就够），现在只有 " + show(res[1], 4) + " DAI");
           if (res[3]) {
             if (res[3].paused) throw new Error("官方做市机器人暂时休市，请稍后再试或挂普通卖单");
