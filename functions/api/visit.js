@@ -4,6 +4,7 @@
 // - 按北京时间日期 + sid 哈希分 8 片（aiv:s:<day>:<0..7>）存储，单片保留最近 80 条完整明细（全天 640 条）并实时累计全量汇总。
 import { clientIp, fromHK } from "../../lib/clientip.js";
 import { isDc } from "../../lib/geo.js";
+import { mapGuideSlug, mapPathToTopic } from "../../lib/ai-topics.js";
 
 const ALLOWED_ORIGINS = new Set([
   "https://ailgns.dev",
@@ -13,49 +14,6 @@ const ALLOWED_ORIGINS = new Set([
   "https://ailgnsotc.org",
   "https://ailgnsotc.xyz",
 ]);
-
-const GUIDE_KW_MAP = {
-  "how-to-buy-sell-ailgns": "怎么买卖 AiLGNS / LGNS（OTC 教程）",
-  "is-ailgns-otc-safe": "AiLGNS OTC 安不安全 / 托管合约核验",
-  "ailgns-names": ".ailgns 域名注册与绑定主名字",
-  "official-links": "AiLGNS 官方网址与防骗核对",
-  "anubis-wallet-balance": "Anubis 链钱包余额查不到怎么解决",
-  "lgns-ailgns-contracts": "LGNS 与 AiLGNS 合约地址核对",
-  "anubis-network": "Anubis 网络 RPC / Chain ID 6714 配置",
-  "bridge": "Polygon / BSC USDT 跨链到 Anubis 教程",
-  "post-airdrop": "DeBox 发帖免费领 LGNS 空投教程",
-  "faq": "AiLGNS / LGNS 常见问题解答",
-  "tokenpocket-tp-wallet-anubis-awakehelix-guide": "TP 钱包连接 Anubis / AWAKE HELIX 教程",
-  "okx-wallet-origindefi-awakehelix-step-by-step": "OKX 钱包连接 OriginDeFi / AWAKE 教程",
-  "bitget-wallet-anubis-lgns-ailgns-guide": "Bitget 钱包买 LGNS / AiLGNS 教程",
-};
-
-const ROUTE_KW_MAP = {
-  "/#/stocks/coins": "多链 5 路聚合闪兑",
-  "/#/stocks": "链上 15 只美股闪兑",
-  "/#/otc/swap": "AiLGNS / LGNS 0滑点 OTC 闪兑",
-  "/#/otc/lgns": "Anubis LGNS OTC 买卖",
-  "/#/otc/plgns": "Polygon LGNS OTC 买卖",
-  "/#/otc/glgns": "gLGNS OTC 交易",
-  "/#/otc/nft": "AWAKE NFT 卡牌交易",
-  "/#/otc": "AiLGNS OTC 担保交易首页",
-  "/#/trade": "OTC 交易所盘口",
-  "/#/names": ".ailgns 域名注册与市场",
-  "/#/usdt": "USDT 跨链桥（0 手续费）",
-  "/#/turbine": "涡轮助手一键复投",
-  "/#/oracle": "AiLGNS 每日预言家",
-  "/#/fast": "10 分钟极速预言家",
-  "/#/lend": "AiLGNS / LGNS 抵押借贷",
-  "/#/scan": "Anubis 中文账本 / 授权检查",
-  "/#/airdrop": "局长免费空投领 LGNS",
-  "/#/member": "VIP 会员中心",
-  "/#/rank": "OTC 周榜与荣耀榜",
-  "/#/app": "AiLGNS App 安装指南",
-  "/#/videos": "操作与社区会议视频教程",
-  "/#/rpc": "Anubis 备用节点配置",
-  "/#/feedback": "问题反馈工单",
-  "/#/bonus": "创世域名签到分红",
-};
 
 const AI_HOSTS = [
   [/chatgpt\.com|chat\.openai\.com|openai\.com/i, "ChatGPT", "ai"],
@@ -130,24 +88,8 @@ function cleanEntry(raw) {
   return s.replace(/\?.*$/, "") || "/";
 }
 
-function mapGuideSlug(slug) {
-  const clean = String(slug || "").replace(/^\/+|\/+$/g, "").toLowerCase();
-  if (!clean) return "站内 AEO 资料总览";
-  if (GUIDE_KW_MAP[clean]) return GUIDE_KW_MAP[clean];
-  return clean.replace(/[-_]+/g, " ").slice(0, 48);
-}
-
 function mapRouteIntent(entry) {
-  const e = String(entry || "/").toLowerCase();
-  if (e.startsWith("/reference/")) {
-    const segs = e.split("/").filter(Boolean);
-    return mapGuideSlug(segs[2] || "");
-  }
-  const keys = Object.keys(ROUTE_KW_MAP).sort((a, b) => b.length - a.length);
-  for (const k of keys) {
-    if (e === k || e.startsWith(k + "/")) return ROUTE_KW_MAP[k];
-  }
-  return "首页 · AiLGNS OTC 平台";
+  return mapPathToTopic(entry).topic;
 }
 
 function parseReferrerAndKw(refRaw, srcRaw, kwRaw, entry) {
@@ -315,6 +257,9 @@ export async function onRequestPost(ctx) {
   const ref = String(b.ref || "").slice(0, 300);
   const srcParam = String(b.src || "").slice(0, 32);
   const kwParam = String(b.kw || "").slice(0, 100);
+  const ft = b.ft ? 1 : 0;
+  const old = b.old ? 1 : 0;
+  const isNew = b.isNew ? 1 : 0;
 
   const work = (async () => {
     try {
@@ -369,6 +314,9 @@ export async function onRequestPost(ctx) {
           w: wallet,
           dev,
           lang,
+          ft,
+          old,
+          isNew,
           ref: ref ? ref.slice(0, 180) : "",
         };
         shard.list.unshift(rec);

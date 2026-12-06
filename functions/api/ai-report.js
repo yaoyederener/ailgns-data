@@ -5,6 +5,8 @@
 //    - snapshot：香港中转机全量 AI 爬虫（OAI-SearchBot / Claude / Perplexity / Bytespider 等）抓取核验与状态
 //    - chatInsights：现有 KV 400 条真实客户站内提问自动聚类高频需求词与人工转接痛点
 //    - advice：基于实时数据自动生成的 P0/P1/P2 可落地待优化建议
+import { mapPathToTopic, LANG_LABELS } from "../../lib/ai-topics.js";
+
 const PUBLIC = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAoKXjz91ItV+B9g2sIZF0N4Ae7aBBSj5DcqnzS0NjhVep6MX4sCIN5fTT5BuSZ2YGaqrN/JgzBWsPFhsDeE/mXqKrnfa7Zz9bFYadNx118N/j98+rcFnh2yBnX0pY/Jv9NMU1YDkHU2a/24MW95ztChXOrDuiFXnbCSpe40FotJX8lxjkSR/Gtt8NfJVbyhXQC5UV9HIo9r32QBjM8V1XlxigoN3g7fyMWBs4PyNcJgqmdugd7eH9V76kpgiHXXu2s0uQxbpFfYiH1Oz72+jnX+7bemV9z6/UmbZRKe7nkq/kxs7NxFHAeiZURMhFaDdWUznQ12KvQMKmAyHs38bktpdmj+SsF2pEsJ/S5ktjAsSL7EMrpr0uUVYn+V7BnqLrSfxa1zv9GO8IzNhEQUycearPqxpG1fGXSK0Ubhw4EVsOrA7Qhk3Uukcf49HpOZZZoOghZVC+XViKgUK9ejTVneU+DYt1htmVFwjDs97p/1XPwSHsnP+UufS0Y7sye9C5AgMBAAE=";
 const SLOT = "private:ai-report:v1";
 const enc = new TextEncoder();
@@ -184,13 +186,7 @@ function listDays(fromStr, toStr) {
   return out;
 }
 
-async function loadLiveVisits(kv, days) {
-  const keys = [];
-  for (const d of days) {
-    for (let i = 0; i < 8; i++) keys.push({ d, k: "aiv:s:" + d + ":" + i });
-  }
-  const shards = await Promise.all(keys.map((x) => kv.get(x.k, "json").catch(() => null)));
-
+function aggregateSessions(rawList, days) {
   const sessions = [];
   const ipSet = new Set();
   const ccMap = new Map();
@@ -198,6 +194,13 @@ async function loadLiveVisits(kv, days) {
   const kwMap = new Map();
   const pgMap = new Map();
   const dayMap = new Map(days.map((d) => [d, { day: d, total: 0, ai: 0, search: 0, guide: 0, ips: new Set(), dwellSum: 0, dwellN: 0 }]));
+  const chOrder = [
+    { key: "ai", label: "🤖 AI 平台引荐" },
+    { key: "search", label: "🔍 搜索引擎" },
+    { key: "guide", label: "📖 AEO 指南转化" },
+    { key: "social", label: "📣 社媒 / 推广外链" },
+  ];
+  const chMap = new Map(chOrder.map((c) => [c.key, { key: c.key, label: c.label, n: 0, ips: new Set(), dwellSum: 0, bounce: 0, deep: 0, w: 0 }]));
 
   const bins = [
     { key: "b0", label: "< 10秒（秒退）", n: 0 },
@@ -207,63 +210,69 @@ async function loadLiveVisits(kv, days) {
     { key: "b4", label: "> 5分钟（高粘性）", n: 0 },
   ];
 
-  let total = 0, aiCnt = 0, searchCnt = 0, guideCnt = 0, socialCnt = 0, directCnt = 0, walletCnt = 0, dcCnt = 0;
+  let total = 0, aiCnt = 0, searchCnt = 0, guideCnt = 0, socialCnt = 0, directCnt = 0, walletCnt = 0, dcCnt = 0, newExtCnt = 0, ftRetCnt = 0;
   let dwellSum = 0, dwellN = 0, bounceCnt = 0, deepCnt = 0, pvSum = 0;
   const dwells = [];
 
-  for (let idx = 0; idx < shards.length; idx++) {
-    const sh = shards[idx];
-    if (!sh || !Array.isArray(sh.list)) continue;
-    const dStr = keys[idx].d;
-    const dm = dayMap.get(dStr);
-    for (const r of sh.list) {
-      if (!r || !r.sid) continue;
-      sessions.push(r);
-      total++;
-      if (r.ip) { ipSet.add(r.ip); if (dm) dm.ips.add(r.ip); }
-      if (r.cat === "ai") { aiCnt++; if (dm) dm.ai++; }
-      else if (r.cat === "search") { searchCnt++; if (dm) dm.search++; }
-      else if (r.cat === "guide") { guideCnt++; if (dm) dm.guide++; }
-      else if (r.cat === "social") socialCnt++;
-      else directCnt++;
-      if (r.w) walletCnt++;
-      if (r.dc) dcCnt++;
-      pvSum += Number(r.pv) || 1;
-      if (dm) dm.total++;
+  for (const item of rawList) {
+    const r = item.r;
+    const dm = dayMap.get(item.d);
+    sessions.push(r);
+    total++;
+    if (r.ip) { ipSet.add(r.ip); if (dm) dm.ips.add(r.ip); }
+    if (r.cat === "ai") { aiCnt++; if (dm) dm.ai++; }
+    else if (r.cat === "search") { searchCnt++; if (dm) dm.search++; }
+    else if (r.cat === "guide") { guideCnt++; if (dm) dm.guide++; }
+    else if (r.cat === "social" || r.cat === "campaign" || r.cat === "referral") socialCnt++;
+    else directCnt++;
+    if (r.w) walletCnt++;
+    if (r.dc) dcCnt++;
+    if (r.isNew) newExtCnt++;
+    if (r.ft) ftRetCnt++;
+    pvSum += Number(r.pv) || 1;
+    if (dm) dm.total++;
 
-      const dw = Number(r.dwell) || 0;
-      dwellSum += dw; dwellN++; dwells.push(dw);
-      if (dm) { dm.dwellSum += dw; dm.dwellN++; }
-      if (dw < 10) { bins[0].n++; bounceCnt++; }
-      else if (dw < 30) bins[1].n++;
-      else if (dw < 90) { bins[2].n++; deepCnt++; }
-      else if (dw < 300) { bins[3].n++; deepCnt++; }
-      else { bins[4].n++; deepCnt++; }
+    const dw = Number(r.dwell) || 0;
+    dwellSum += dw; dwellN++; dwells.push(dw);
+    if (dm) { dm.dwellSum += dw; dm.dwellN++; }
+    if (dw < 10) { bins[0].n++; bounceCnt++; }
+    else if (dw < 30) bins[1].n++;
+    else if (dw < 90) { bins[2].n++; deepCnt++; }
+    else if (dw < 300) { bins[3].n++; deepCnt++; }
+    else { bins[4].n++; deepCnt++; }
 
-      const cc = r.cc || "未知";
-      const co = ccMap.get(cc) || { cc, n: 0, ai: 0, dwellSum: 0, w: 0 };
-      co.n++; if (r.cat === "ai" || r.cat === "search" || r.cat === "guide") co.ai++; co.dwellSum += dw; if (r.w) co.w++;
-      ccMap.set(cc, co);
-
-      const src = r.src || "直接访问";
-      const so = srcMap.get(src) || { src, cat: r.cat || "direct", n: 0, dwellSum: 0, w: 0 };
-      so.n++; so.dwellSum += dw; if (r.w) so.w++;
-      srcMap.set(src, so);
-
-      if (r.kw) {
-        const ko = kwMap.get(r.kw) || { kw: r.kw, kt: r.kt || "landing", n: 0, ai: 0, dwellSum: 0, w: 0 };
-        ko.n++; if (r.cat === "ai" || r.cat === "search" || r.cat === "guide") ko.ai++;
-        ko.dwellSum += dw; if (r.w) ko.w++;
-        if (r.kt === "query") ko.kt = "query";
-        else if (r.kt === "ai_guide" && ko.kt === "landing") ko.kt = "ai_guide";
-        kwMap.set(r.kw, ko);
-      }
-
-      const pg = r.entry || "/";
-      const po = pgMap.get(pg) || { page: pg, n: 0, dwellSum: 0, bounce: 0, deep: 0, w: 0 };
-      po.n++; po.dwellSum += dw; if (dw < 10) po.bounce++; if (dw >= 30) po.deep++; if (r.w) po.w++;
-      pgMap.set(pg, po);
+    const chKey = r.cat === "ai" ? "ai" : r.cat === "search" ? "search" : r.cat === "guide" ? "guide" : (r.cat !== "direct" ? "social" : "");
+    if (chKey && chMap.has(chKey)) {
+      const ch = chMap.get(chKey);
+      ch.n++; if (r.ip) ch.ips.add(r.ip); ch.dwellSum += dw;
+      if (dw < 10) ch.bounce++;
+      if (dw >= 30) ch.deep++;
+      if (r.w) ch.w++;
     }
+
+    const cc = r.cc || "未知";
+    const co = ccMap.get(cc) || { cc, n: 0, ai: 0, dwellSum: 0, w: 0 };
+    co.n++; if (r.cat === "ai" || r.cat === "search" || r.cat === "guide") co.ai++; co.dwellSum += dw; if (r.w) co.w++;
+    ccMap.set(cc, co);
+
+    const src = r.src || "直接访问";
+    const so = srcMap.get(src) || { src, cat: r.cat || "direct", n: 0, dwellSum: 0, w: 0 };
+    so.n++; so.dwellSum += dw; if (r.w) so.w++;
+    srcMap.set(src, so);
+
+    if (r.kw) {
+      const ko = kwMap.get(r.kw) || { kw: r.kw, kt: r.kt || "landing", n: 0, ai: 0, dwellSum: 0, w: 0, bounce: 0 };
+      ko.n++; if (r.cat === "ai" || r.cat === "search" || r.cat === "guide") ko.ai++;
+      ko.dwellSum += dw; if (r.w) ko.w++; if (dw < 10) ko.bounce++;
+      if (r.kt === "query") ko.kt = "query";
+      else if (r.kt === "ai_guide" && ko.kt === "landing") ko.kt = "ai_guide";
+      kwMap.set(r.kw, ko);
+    }
+
+    const pg = r.entry || "/";
+    const po = pgMap.get(pg) || { page: pg, n: 0, dwellSum: 0, bounce: 0, deep: 0, w: 0 };
+    po.n++; po.dwellSum += dw; if (dw < 10) po.bounce++; if (dw >= 30) po.deep++; if (r.w) po.w++;
+    pgMap.set(pg, po);
   }
 
   sessions.sort((a, b) => (b.t || 0) - (a.t || 0));
@@ -282,12 +291,21 @@ async function loadLiveVisits(kv, days) {
       directCnt,
       walletCnt,
       dcCnt,
+      newExtCnt,
+      ftRetCnt,
       avgDwell: dwellN ? Math.round(dwellSum / dwellN) : 0,
       medDwell,
       bounceCnt,
       deepCnt,
       avgPv: total ? Math.round((pvSum / total) * 10) / 10 : 0,
     },
+    channels: [...chMap.values()].map((c) => ({
+      key: c.key, label: c.label, n: c.n, ips: c.ips.size, w: c.w,
+      avgDwell: c.n ? Math.round(c.dwellSum / c.n) : 0,
+      bounceRate: c.n ? Math.round((c.bounce / c.n) * 100) : 0,
+      deepRate: c.n ? Math.round((c.deep / c.n) * 100) : 0,
+      walRate: c.n ? Math.round((c.w / c.n) * 100) : 0,
+    })),
     sessions: sessions.slice(0, 350),
     countries: [...ccMap.values()]
       .map((x) => ({ cc: x.cc, n: x.n, ai: x.ai, w: x.w, avgDwell: x.n ? Math.round(x.dwellSum / x.n) : 0 }))
@@ -298,7 +316,11 @@ async function loadLiveVisits(kv, days) {
       .sort((a, b) => b.n - a.n)
       .slice(0, 24),
     keywords: [...kwMap.values()]
-      .map((x) => ({ kw: x.kw, kt: x.kt, n: x.n, ai: x.ai, w: x.w, avgDwell: x.n ? Math.round(x.dwellSum / x.n) : 0 }))
+      .map((x) => ({
+        kw: x.kw, kt: x.kt, n: x.n, ai: x.ai, w: x.w,
+        avgDwell: x.n ? Math.round(x.dwellSum / x.n) : 0,
+        bounceRate: x.n ? Math.round((x.bounce / x.n) * 100) : 0,
+      }))
       .sort((a, b) => b.n - a.n)
       .slice(0, 40),
     pages: [...pgMap.values()]
@@ -315,6 +337,148 @@ async function loadLiveVisits(kv, days) {
       day: d.day, total: d.total, ai: d.ai, search: d.search, guide: d.guide,
       uniqueIps: d.ips.size, avgDwell: d.dwellN ? Math.round(d.dwellSum / d.dwellN) : 0,
     })),
+  };
+}
+
+async function loadLiveVisits(kv, days) {
+  const keys = [];
+  for (const d of days) {
+    for (let i = 0; i < 8; i++) keys.push({ d, k: "aiv:s:" + d + ":" + i });
+  }
+  const shards = await Promise.all(keys.map((x) => kv.get(x.k, "json").catch(() => null)));
+  const allRaw = [], extRaw = [];
+  for (let idx = 0; idx < shards.length; idx++) {
+    const sh = shards[idx];
+    if (!sh || !Array.isArray(sh.list)) continue;
+    const dStr = keys[idx].d;
+    for (const r of sh.list) {
+      if (!r || !r.sid) continue;
+      allRaw.push({ d: dStr, r });
+      if (r.cat !== "direct") extRaw.push({ d: dStr, r });
+    }
+  }
+  const all = aggregateSessions(allRaw, days);
+  const ext = aggregateSessions(extRaw, days);
+  return {
+    ...all,
+    ext,
+    directFilteredCnt: all.summary.directCnt,
+  };
+}
+
+// ---------- 🧠 AI 到底搜索了什么？全漏斗主题聚合（AI 实时查页 × AI 索引 × 外部点进来 × 停留转化）----------
+function botShortBrand(name) {
+  if (/OAI|ChatGPT|GPTBot/i.test(name)) return "ChatGPT / OpenAI";
+  if (/Claude/i.test(name)) return "Claude";
+  if (/Perplexity/i.test(name)) return "Perplexity";
+  if (/Bytespider|豆包/i.test(name)) return "豆包 / 头条";
+  if (/Gemini/i.test(name)) return "Gemini";
+  if (/DeepSeek/i.test(name)) return "DeepSeek";
+  if (/Kimi/i.test(name)) return "Kimi";
+  if (/meta/i.test(name)) return "Meta AI";
+  if (/Mistral/i.test(name)) return "Mistral";
+  return name;
+}
+
+function buildAiSearchTopics(extLive, snapshot, days) {
+  const map = new Map();
+  const ensure = (topic, samplePath = "") => {
+    let row = map.get(topic);
+    if (!row) {
+      row = {
+        topic, samplePath, langs: new Set(), engines: new Set(),
+        userFetch: 0, searchBot: 0, snapRef: 0, blocked: 0,
+        extVisits: 0, extDwellSum: 0, extBounce: 0, extWallet: 0, isQuery: false,
+      };
+      map.set(topic, row);
+    } else if (!row.samplePath && samplePath) {
+      row.samplePath = samplePath;
+    }
+    return row;
+  };
+
+  let usedFullSnap = false;
+  if (snapshot && Array.isArray(snapshot.rows)) {
+    const d0 = days[0], d1 = days[days.length - 1];
+    const inWin = snapshot.rows.filter((r) => r[0] >= d0 && r[0] <= d1);
+    const snapRows = inWin.length ? inWin : snapshot.rows;
+    if (!inWin.length && snapshot.rows.length) usedFullSnap = true;
+
+    for (const [, page, name, cat, st, n] of snapRows) {
+      if (!n) continue;
+      if (page === "/robots.txt" || page === "/sitemap.xml" || page === "其他路径") continue;
+      const info = mapPathToTopic(page);
+      const row = ensure(info.topic, page);
+      if (info.lang && LANG_LABELS[info.lang]) row.langs.add(LANG_LABELS[info.lang]);
+      row.engines.add(botShortBrand(name));
+      if (cat === "AI 引荐" || cat === "参数线索") {
+        row.snapRef += n;
+      } else if (cat === "用户触发取页") {
+        row.userFetch += n;
+        if (/403|429|5xx/.test(String(st))) row.blocked += n;
+      } else {
+        row.searchBot += n;
+        if (/403|429|5xx/.test(String(st))) row.blocked += n;
+      }
+    }
+  }
+
+  for (const r of (extLive.sessions || [])) {
+    if (!r.kw) continue;
+    const row = ensure(r.kw, r.entry || "/");
+    if (r.src && r.src !== "直接访问") row.engines.add(r.src);
+    if (r.kt === "query") row.isQuery = true;
+    const refMatch = String(r.ref || "").match(/\/reference\/(zh|en|ko|hi)\//i);
+    if (refMatch && LANG_LABELS[refMatch[1].toLowerCase()]) row.langs.add(LANG_LABELS[refMatch[1].toLowerCase()]);
+    row.extVisits++;
+    const dw = Number(r.dwell) || 0;
+    row.extDwellSum += dw;
+    if (dw < 10) row.extBounce++;
+    if (r.w) row.extWallet++;
+  }
+
+  const list = [...map.values()].map((x) => {
+    const totalFetch = x.userFetch + x.searchBot;
+    const totalExt = x.extVisits + (x.extVisits === 0 ? x.snapRef : 0);
+    const avgDwell = x.extVisits ? Math.round(x.extDwellSum / x.extVisits) : 0;
+    const bounceRate = x.extVisits ? Math.round((x.extBounce / x.extVisits) * 100) : 0;
+    const convRate = totalFetch ? Math.min(100, Math.round((totalExt / totalFetch) * 1000) / 10) : (totalExt ? 100 : 0);
+    let diag = { code: "growing", label: "🌱 潜力上升词", cls: "search" };
+    if (x.blocked > 0) diag = { code: "blocked", label: `🔒 爬虫被拦 ${x.blocked}次`, cls: "dc" };
+    else if (totalFetch >= 8 && totalExt <= 1) diag = { code: "ai_ate_click", label: "🚨 AI答完没点进来·加钩子", cls: "dc" };
+    else if (x.extVisits >= 2 && (bounceRate >= 50 || avgDwell < 15)) diag = { code: "high_bounce", label: "⚠️ 外部新客秒退·改首屏", cls: "dc" };
+    else if (totalExt >= 3 && (avgDwell >= 30 || x.extWallet > 0)) diag = { code: "hot_winner", label: "🔥 爆款引流词·放大铺量", cls: "ai" };
+    else if (x.userFetch >= 3) diag = { code: "live_asked", label: "⚡ 外部真人正在AI提问", cls: "guide" };
+
+    return {
+      topic: x.topic,
+      samplePath: x.samplePath,
+      langs: [...x.langs],
+      engines: [...x.engines].slice(0, 5),
+      userFetch: x.userFetch,
+      searchBot: x.searchBot,
+      totalFetch,
+      snapRef: x.snapRef,
+      extVisits: x.extVisits,
+      totalExt,
+      blocked: x.blocked,
+      avgDwell,
+      bounceRate,
+      extWallet: x.extWallet,
+      convRate,
+      isQuery: x.isQuery,
+      diag,
+    };
+  }).sort((a, b) =>
+    (b.userFetch * 4 + b.totalExt * 5 + b.searchBot) - (a.userFetch * 4 + a.totalExt * 5 + a.searchBot)
+  );
+
+  return {
+    usedFullSnap,
+    totalUserFetch: list.reduce((s, x) => s + x.userFetch, 0),
+    totalSearchBot: list.reduce((s, x) => s + x.searchBot, 0),
+    totalAiExt: list.reduce((s, x) => s + x.totalExt, 0),
+    topics: list.slice(0, 40),
   };
 }
 
@@ -368,20 +532,34 @@ function analyzeChatLog(list) {
   };
 }
 
-// ---------- 智能待优化建议引擎（完全基于真实数据动态生成 P0 / P1 / P2 行动方案）----------
-function buildAdvice(live, snapshot, chat, days) {
+// ---------- 智能待优化建议引擎（聚焦「AI 搜索获客 + 外部新客转化」，屏蔽老客直访噪音）----------
+function buildAdvice(live, snapshot, chat, aiSearch, days) {
   const out = [];
-  const S = live.summary;
+  const E = live.ext.summary;
+  const A = live.summary;
 
-  // 1. 爬虫拦截 / 403 / 429 / 缺口诊断
+  // 1. 高搜低点告警：AI 替用户查了很多次，但几乎没引来真实外部点击！
+  const ateList = (aiSearch.topics || []).filter((t) => t.diag && t.diag.code === "ai_ate_click");
+  if (ateList.length) {
+    const top = ateList[0];
+    out.push({
+      level: "P0", tag: "AI 搜到却没点进来",
+      title: `AI 已抓取「${top.topic}」${top.totalFetch} 次（含实时提问 ${top.userFetch} 次），但外部进站仅 ${top.totalExt} 人`,
+      metric: `涉及引擎：${top.engines.join("、") || "主流 AI"} · 同类「AI 答完就走」主题共 ${ateList.length} 个`,
+      problem: "AI 直接把页面里的文字答案摘给用户看完了，页面缺少「必须点进来才能查到」的实时数据钩子，导致有曝光没流量！",
+      action: `立即在 ${top.samplePath || "/reference/zh/"} 首屏直答卡末尾加入「查看今日实时盘口报价 / 0 滑点计算器 → ailgns.dev」强交互钩子，把纯问答变成进站成交入口。`,
+      impact: "把 AI 抓取转化率从 <2% 拉到 10%+，直接放大外部免费精准新客。",
+    });
+  }
+
+  // 2. 爬虫拦截 / 403 / 429 / 缺失 AI 引擎诊断
   if (snapshot && Array.isArray(snapshot.rows)) {
     const d0 = days[0], d1 = days[days.length - 1];
     const inWin = snapshot.rows.filter((r) => r[0] >= d0 && r[0] <= d1);
     const snapRows = inWin.length ? inWin : snapshot.rows;
-    let blocked = 0, oai = 0, claude = 0, pplx = 0, byte = 0, refTotal = 0;
+    let blocked = 0, oai = 0, claude = 0, pplx = 0, byte = 0;
     const blockNames = new Set();
-    for (const [, , name, cat, st, n] of snapRows) {
-      if (cat === "AI 引荐") refTotal += n;
+    for (const [, , name, , st, n] of snapRows) {
       if (/403|429|5xx/.test(st)) { blocked += n; blockNames.add(name); }
       if (name === "OAI-SearchBot" || name === "ChatGPT-User") oai += n;
       if (name === "Claude-SearchBot" || name === "ClaudeBot" || name === "Claude-User") claude += n;
@@ -390,12 +568,12 @@ function buildAdvice(live, snapshot, chat, days) {
     }
     if (blocked > 0) {
       out.push({
-        level: "P0", tag: "AI 爬虫拦截",
-        title: `发现 ${blocked} 次 AI 爬虫被 403/429 拦截`,
+        level: "P0", tag: "AI 爬虫被拦",
+        title: `发现 ${blocked} 次 AI 爬虫被 403/429 拦截，直接损失外部 AI 引用`,
         metric: `受影响爬虫：${[...blockNames].join("、")}`,
-        problem: "主流 AI 搜索引擎抓取受阻会直接降低站点在 ChatGPT / Perplexity / 豆包 中的引用率。",
-        action: "检查 Cloudflare WAF / 速率限制规则与香港中转机限流，把 OAI-SearchBot、PerplexityBot、Claude-SearchBot、Bytespider 加入明确放行白名单。",
-        impact: "解除拦截后 3–7 天内可恢复 AI 问答实时抓页与引用露出。",
+        problem: "主流 AI 引擎实时抓页被拦会直接导致 ChatGPT / Claude / Perplexity / 豆包回答时不引用 ailgns.dev。",
+        action: "检查 Cloudflare WAF / 限流规则与香港中转机，把 OAI-SearchBot、ChatGPT-User、PerplexityBot、Claude-SearchBot、Bytespider 加入明确放行白名单。",
+        impact: "解除拦截后 3–7 天内即可恢复 AI 实时抓页与引用导流。",
       });
     }
     const missingEngines = [];
@@ -405,121 +583,91 @@ function buildAdvice(live, snapshot, chat, days) {
     if (byte === 0) missingEngines.push("豆包/头条 (Bytespider)");
     if (missingEngines.length) {
       out.push({
-        level: "P1", tag: "AI 引擎收录缺口",
-        title: `当前窗口尚未捕获 ${missingEngines.join("、")} 抓取`,
-        metric: `已收录：OpenAI ${oai} · Claude ${claude} · Perplexity ${pplx} · 豆包 ${byte}`,
-        problem: "单一引擎抓取正常，但部分中文/国际 AI 引擎尚未主动发现站点或外链锚点偏少。",
-        action: "在知乎、今日头条、掘金、Medium、X 发布带 https://ailgns.dev/reference/zh/ 权威指南外链的问答帖，并提交百度/头条/Bing 站长平台触发主动抓取。",
-        impact: "显著提升多模型同时引用率，预计带来 2–4 倍自然 AI 搜索流量。",
+        level: "P1", tag: "外部 AI 引擎缺口",
+        title: `尚未捕获 ${missingEngines.join("、")} 主动抓取`,
+        metric: `已活跃：OpenAI ${oai} · Claude ${claude} · Perplexity ${pplx} · 豆包 ${byte}`,
+        problem: "外部 AI 模型需要通过知乎、头条、掘金、Medium、X 等高权重外链节点发现并反复信任你的指南页。",
+        action: "用右侧「蓝海必抢词」在知乎 / 头条 / 掘金 / X 发布带 https://ailgns.dev/reference/zh/ 原文外链的问答帖，并提交百度/头条/Bing 站长平台。",
+        impact: "打通缺失 AI 引擎后，预计带来 2–4 倍全网免费外部新客。",
       });
     }
-    if (refTotal < 10 && (oai + claude + pplx) > 20) {
+  }
+
+  // 3. 专门针对「外部新客（剔除老客户直访）」的停留秒退 & 连钱包断点诊断
+  if (E.total >= 3) {
+    const extBounce = Math.round((E.bounceCnt / E.total) * 100);
+    if (extBounce >= 40) {
+      const worst = live.ext.pages.filter((p) => p.n >= 2).sort((a, b) => b.bounceRate - a.bounceRate)[0];
       out.push({
-        level: "P1", tag: "抓取→点击转化",
-        title: `AI 爬虫已抓取 ${oai + claude + pplx} 次，但真实 AI 引荐点击仅 ${refTotal} 次`,
-        metric: `收录活跃但点击转化偏低`,
-        problem: "AI 读了页面内容直接替用户答完了问题，但缺少吸引用户点击进站操作的「实时工具钩子」。",
-        action: "在高频被抓取的 /reference/ 指南首屏直答卡末尾加入「查看今日实时盘口与 5 路聚合比价 → ailgns.dev」强行动号召（只有点进来才能查实时价格和成交）。",
-        impact: "将 AI 回答里的「只看不点」转化为真实进站交易客户。",
+        level: "P0", tag: "外部新客秒退",
+        title: `外部引流新客秒退率偏高（${extBounce}% 停留不足 10 秒）`,
+        metric: worst ? `最差外部落地页：${worst.page}（秒退 ${worst.bounceRate}% · 均停 ${worst.avgDwell}秒）` : `外部新客平均停留 ${E.avgDwell} 秒`,
+        problem: "老客户进来直接操作，但从 AI / Google 进来的外部新客第一眼看不懂「这是干嘛的、怎么省 50% 税、怎么用钱包打开」，10 秒内就流失了！",
+        action: `针对外部新客优化 ${worst ? worst.page : "首屏"}：顶部一行大白话写清「0 挂单费省 50% 卖税 · 链上托管不碰私钥」，并给未连钱包的外部新客放「TP / OKX 钱包一键打开教程」入口。`,
+        impact: "把外部新客秒退率压到 30% 以下，拉新转化效率直接翻倍。",
+      });
+    }
+    const extWalRate = Math.round((E.walletCnt / E.total) * 100);
+    if (E.total >= 8 && extWalRate < 20) {
+      out.push({
+        level: "P1", tag: "AI 客连钱包断点",
+        title: `外部引流新客连钱包转化仅 ${extWalRate}%（${E.walletCnt}/${E.total}）`,
+        metric: `外部新客平均停留 ${E.avgDwell}秒 · 深度阅读 ${Math.round((E.deepCnt / E.total) * 100)}%`,
+        problem: "AI 来的外部新客大多是从手机微信/浏览器/豆包 App 里点链接进来的，没有内置 Web3 钱包，点「连接钱包」直接卡壳离开！",
+        action: "在未检测到钱包插件的外部新客页面底部，弹出极简引导条：「复制本页网址 → 打开 TP / OKX / Bitget 钱包内置浏览器粘贴即可免税交易」。",
+        impact: "直接救回 50%+ 卡在普通浏览器里的 AI 外部精准新客。",
       });
     }
   } else {
     out.push({
-      level: "P1", tag: "爬虫快照",
-      title: "香港中转机 AI 爬虫定时快照尚未同步",
-      metric: "当前仅显示实时访客追踪数据",
-      problem: "实时前端追踪只能看到真人浏览器访客，看不到无头 AI 爬虫（OAI-SearchBot / PerplexityBot 等）的抓取状态。",
-      action: "检查香港中转机的定时上传脚本是否正常运行，确保每小时向 /api/ai-report 推送最新爬虫日志。",
-      impact: "补全「AI 爬虫抓取 → 真人引荐点击 → 站内成交」完整漏斗。",
+      level: "P2", tag: "外部拉新探针已就绪",
+      title: `已自动过滤 ${A.directCnt} 条老客户直访，正在实时追踪外部导入新客`,
+      metric: `当前窗口捕获外部访客 ${E.total} 人（全站含老客共 ${A.total} 次）`,
+      problem: "本报表默认屏蔽老客户直访，专盯 AI 平台、搜索引擎、AEO 指南转化与带 ?from= 的外部推广新客。",
+      action: "实测方法：把 https://ailgns.dev/?from=doubao&kw=AiLGNS怎么买 或任意 /reference/zh/ 指南页点进主站并停留 15 秒，刷新即能看到「外部纯新客」完整画像；以后外发短视频/群链接务必都带上 ?from=渠道名。",
+      impact: "区分清「老客户反复刷」和「真正外部拉新」，把推广精力 100% 砸在高 ROI 外部渠道。",
     });
   }
 
-  // 2. 停留时长 & 高跳出页诊断
-  if (S.total >= 5) {
-    const bounceRate = Math.round((S.bounceCnt / S.total) * 100);
-    if (bounceRate >= 45) {
-      const worst = live.pages.filter((p) => p.n >= 3).sort((a, b) => b.bounceRate - a.bounceRate)[0];
-      out.push({
-        level: "P0", tag: "停留与跳出优化",
-        title: `整体秒退率偏高（${bounceRate}% 访客停留不足 10 秒）`,
-        metric: worst ? `最差落地页：${worst.page}（跳出 ${worst.bounceRate}% · 均停 ${worst.avgDwell}秒）` : `平均停留 ${S.avgDwell} 秒`,
-        problem: "大量新访客进站 10 秒内即离开，通常是首屏信息过杂、加载慢或未一眼看到搜索问题的答案/操作入口。",
-        action: `优化 ${worst ? worst.page : "首页"} 首屏：把核心价值（0 滑点省税 / 6 链 5 路最优价）和主按钮放到第一屏黄金位置，减少首屏弹窗干扰。`,
-        impact: "把秒退率压到 30% 以下可直接提升钱包连接与成交率 40%+。",
-      });
-    }
-    const walRate = Math.round((S.walletCnt / S.total) * 100);
-    if (S.total >= 15 && walRate < 15) {
-      out.push({
-        level: "P1", tag: "连钱包转化",
-        title: `进站访客连钱包转化率偏低（${walRate}%）`,
-        metric: `${S.total} 次访问中 ${S.walletCnt} 次完成钱包连接`,
-        problem: "很多通过搜索/AI 进来的新用户是手机浏览器直开，不会在 TP/OKX 钱包里打开站点。",
-        action: "在未连钱包用户的核心按钮下方增加 1 行「用 TP / OKX / Bitget 钱包打开本页一键复制」快捷入口。",
-        impact: "直接减少手机浏览器小白用户流失。",
-      });
-    }
-  } else {
-    out.push({
-      level: "P2", tag: "实时追踪已就绪",
-      title: "新版实时 IP / 国家 / 关键词 / 停留时长探针已上线运行",
-      metric: `当前所选 ${days.length} 天已采集 ${S.total} 条实时会话`,
-      problem: "新版真实访客明细探针刚随本次升级部署，历史日期不含逐 IP 停留明细，需积累 12–24 小时自然流量后形成完整转化画像。",
-      action: "建议用手机或外部链接（例如带 ?from=test&kw=AiLGNS怎么买）打开一次主站并停留 15 秒后点上方「刷新」，即可立刻验收实时 IP、国家、关键词和精确停留秒数。",
-      impact: "积累 24 小时后系统会自动锁定高跳出页面与高转化国家。",
-    });
-  }
-
-  // 3. 站内真实客户高频提问词 → 反向指导 AEO/GEO 内容发力
+  // 4. 客户高频问但 AI 还没抓到的「蓝海必抢词」
   if (chat && chat.topics && chat.topics.length) {
-    const top1 = chat.topics[0];
-    const highHuman = chat.topics.filter((t) => t.human >= 3).sort((a, b) => b.human - a.human)[0];
-    if (top1 && top1.n >= 5) {
+    const aiTopicText = (aiSearch.topics || []).filter((x) => x.totalFetch > 0).map((x) => x.topic).join(" ");
+    const blueOcean = chat.topics.find((t) => t.id !== "other" && t.n >= 8 && !aiTopicText.includes(t.label.slice(0, 4)));
+    if (blueOcean) {
       out.push({
-        level: "P1", tag: "高频搜索选题",
-        title: `用户问得最多的是「${top1.label}」（${top1.n} 次真实提问）`,
-        metric: top1.samples.length ? `原话示例：「${top1.samples[0]}」` : `占全部站内咨询 ${Math.round((top1.n / Math.max(1, chat.total)) * 100)}%`,
-        problem: "站内客户反复问的问题，正是全网用户在豆包、DeepSeek、ChatGPT、Google 上搜索频次最高的真需求。",
-        action: `强化对应专题页（${top1.page}）标题与首段大白话直答卡，并用相同长尾关键词在知乎/头条/YouTube 做 3 篇配套引流内容，把「问客服」变成「全网搜到我们」。`,
-        impact: "精准承接最高意图买方/卖方流量，直接拉升 OTC 与闪兑成交额。",
-      });
-    }
-    if (highHuman) {
-      out.push({
-        level: "P0", tag: "高摩擦转人工痛点",
-        title: `「${highHuman.label}」触发 ${highHuman.human} 次转人工客服`,
-        metric: `该主题总咨询 ${highHuman.n} 次，人工求助率 ${Math.round((highHuman.human / highHuman.n) * 100)}%`,
-        problem: "说明页面引导或 AI 客服答案在这个问题上还不够直观，导致客户卡壳找人工。",
-        action: `立即在 ${highHuman.page} 补充图文/一步操作按钮，并同步更新 lib/chatbot.js 标准答复，消除客户操作断点。`,
-        impact: "同时降低人工客服负担并提升该路径自助成交率。",
+        level: "P1", tag: "AI 必抢蓝海词",
+        title: `客户狂问「${blueOcean.label}」（${blueOcean.n} 次），但 AI 引擎几乎还没搜到！`,
+        metric: blueOcean.samples.length ? `真实原话：「${blueOcean.samples[0]}」` : `转人工 ${blueOcean.human} 次`,
+        problem: "这是站内最高频的真实痛点词，意味着全网小白也在豆包 / DeepSeek / ChatGPT 上狂搜这个问题，但我们的 AEO 页面还没被外部 AI 密集收录。",
+        action: `用完全一致的大白话问句作为标题，强化 ${blueOcean.page} 直答段落，并同步在知乎、今日头条、YouTube 发 2–3 篇外链问答直接喂给 AI 搜索。`,
+        impact: "抢占竞争对手还没布局的高意图长尾词，精准导入外部买卖新客。",
       });
     }
   }
 
-  // 4. 国家/地区与多语种流量机会
-  const nonCn = live.countries.filter((c) => c.cc && c.cc !== "CN" && c.cc !== "未知");
-  const cnObj = live.countries.find((c) => c.cc === "CN");
-  if (nonCn.length >= 2) {
-    const topOverseas = nonCn.slice(0, 3).map((c) => `${c.cc}(${c.n})`).join("、");
+  // 5. 海外与多语种外部新客机会（仅看外部新客，不含老客直访）
+  const extNonCn = live.ext.countries.filter((c) => c.cc && c.cc !== "CN" && c.cc !== "未知");
+  if (extNonCn.length >= 2) {
+    const topOverseas = extNonCn.slice(0, 3).map((c) => `${c.cc}(${c.n})`).join("、");
     out.push({
-      level: "P2", tag: "出海与多语种机会",
-      title: `已识别海外/跨境地区访客：${topOverseas}`,
-      metric: `共覆盖 ${live.summary.countriesCnt} 个国家/地区${cnObj ? ` · 中国大陆 ${cnObj.n} 次` : ""}`,
-      problem: "海外与华语圈访客（台湾/香港/新加坡/马来西亚/美加/韩国）是 Google / ChatGPT / Perplexity 引流的核心增长盘。",
-      action: "针对流量前 3 的海外国家，优先推广对应繁體 / English / 한국어 版本的聚合闪兑与美股闪兑页，并在 X / YouTube / Telegram 挂 ?from= 专属归因短链。",
-      impact: "扩大全球非大陆自然搜索占比，降低单一渠道依赖。",
+      level: "P2", tag: "海外外部拉新机会",
+      title: `外部新客已覆盖 ${live.ext.summary.countriesCnt} 个国家/地区：${topOverseas}`,
+      metric: `海外外部新客占比 ${Math.round((extNonCn.reduce((s, x) => s + x.n, 0) / Math.max(1, E.total)) * 100)}%`,
+      problem: "港台、新加坡、美加、韩国是 Google / ChatGPT / Perplexity 外部自然搜索转化率最高的市场。",
+      action: "针对前 3 海外国家，在 X / YouTube / Naver / Medium 定向投放对应繁體 / EN / 한국어 AEO 指南与聚合闪兑链接（带 ?from=x_en / ?from=naver_ko）。",
+      impact: "持续拉高高净值海外外部新客占比。",
     });
   }
 
-  // 5. 推广归因缺口诊断
-  if (S.total >= 10 && S.directCnt / S.total > 0.75) {
+  // 6. 老客户直访占比过高提醒挂 ?from= 归因
+  if (A.total >= 15 && A.directCnt / A.total >= 0.7) {
     out.push({
-      level: "P2", tag: "渠道归因缺失",
-      title: `${Math.round((S.directCnt / S.total) * 100)}% 访问归为「直接访问」，缺少来源标记`,
-      metric: `直接访问 ${S.directCnt} / 总计 ${S.total}`,
-      problem: "DeBox 群聊、微信、短视频简介直接发裸链 ailgns.dev 会丢失 Referer，看不出哪个群、哪条视频带来的客户最多。",
-      action: "外发推广统一带上 ?from= 标记（如 ailgns.dev/?from=debox2、ailgns.dev/#/stocks/coins?from=x_zh），本报表会自动按渠道统计留存与钱包转化。",
-      impact: "一眼看清每条推广渠道的真实 ROI，把精力聚焦在最赚钱的渠道。",
+      level: "P2", tag: "外发链接归因防丢失",
+      title: `全站 ${Math.round((A.directCnt / A.total) * 100)}% 流量归为「直接访问」（含部分没挂参数的外部推广）`,
+      metric: `老客/直访 ${A.directCnt} · 已识别外部导入 ${E.total}`,
+      problem: "在微信、DeBox、抖音/快手简介发裸链 ailgns.dev 会丢掉来源 Referer，导致本来是外部拉来的新客被错归进「老客直访」里！",
+      action: "所有外发链接统一加 ?from= 标记（例如 ailgns.dev/?from=douyin1、ailgns.dev/#/stocks/coins?from=x_zh、ailgns.dev/?from=debox_new），本系统就会自动归入「外部拉新」统计留存和连钱包率。",
+      impact: "100% 还原真实外部拉新量，精准知道哪条视频/帖子最赚钱。",
     });
   }
 
@@ -560,7 +708,8 @@ export async function onRequest({ request, env }) {
       if (snapshot.invalid) snapshot.notes.push("香港快照中有 " + snapshot.invalid + " 条日志未能解析，已排除。");
     }
     const chatInsights = analyzeChatLog(chatRaw);
-    const advice = buildAdvice(live, snapshot, chatInsights, days);
+    const aiSearch = buildAiSearchTopics(live.ext, snapshot, days);
+    const advice = buildAdvice(live, snapshot, chatInsights, aiSearch, days);
 
     const siteTotals = admRes && Array.isArray(admRes.days)
       ? admRes.days.slice(0, 14).map((d) => ({ day: d.day, uv: d.uv || 0, pv: d.pv || 0, srcs: d.srcs || {} }))
@@ -572,6 +721,7 @@ export async function onRequest({ request, env }) {
       data: snapshot, // 保留旧字段名向下兼容
       snapshot,
       live,
+      aiSearch,
       chatInsights,
       siteTotals,
       advice,

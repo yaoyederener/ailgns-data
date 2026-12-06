@@ -1346,11 +1346,41 @@
             var ms = accMs + (visAt ? Math.max(0, Date.now() - visAt) : 0);
             return Math.min(7200, Math.round(ms / 1000));
           };
+          var seenBefore = 0, ftRec = null;
+          try {
+            seenBefore = localStorage.getItem("ail:vseen") ? 1 : 0;
+            var rawFt = localStorage.getItem("ail:ft");
+            if (rawFt) {
+              var parsedFt = JSON.parse(rawFt);
+              if (parsedFt && parsedFt.t && (Date.now() - parsedFt.t) < 14 * 86400e3) ftRec = parsedFt;
+            }
+          } catch (e) {}
+          var rawRef = (document.referrer || "").slice(0, 300);
+          var hasExtRef = false;
+          if (rawRef) {
+            try {
+              var ru = new URL(rawRef);
+              if (!/^(ailgns\.dev|ailgnsotc\.(com|cc|net|org|xyz))$/.test(ru.hostname.toLowerCase())) hasExtRef = true;
+              else if (ru.pathname.indexOf("/reference/") === 0 || ru.pathname.indexOf("/play/") === 0) hasExtRef = true;
+            } catch (e) {}
+          }
+          var isCurExt = !!(hasExtRef || vSrc || vKw);
+          if (isCurExt) {
+            try {
+              localStorage.setItem("ail:ft", JSON.stringify({ ref: rawRef, src: vSrc, kw: vKw, t: Date.now() }));
+            } catch (e) {}
+          }
+          try { localStorage.setItem("ail:vseen", "1"); } catch (e) {}
           var mkBody = function (t) {
+            var useFt = (t === "open" && !isCurExt && ftRec);
             return JSON.stringify({
               sid: sid, t: t, entry: entry0, page: curPath(),
-              ref: t === "open" ? (document.referrer || "").slice(0, 300) : "",
-              src: t === "open" ? vSrc : "", kw: t === "open" ? vKw : "",
+              ref: t === "open" ? (isCurExt ? rawRef : (useFt ? (ftRec.ref || "") : "")) : "",
+              src: t === "open" ? (isCurExt ? vSrc : (useFt ? (ftRec.src || "") : "")) : "",
+              kw: t === "open" ? (isCurExt ? vKw : (useFt ? (ftRec.kw || "") : "")) : "",
+              ft: useFt ? 1 : 0,
+              old: (!isCurExt && !useFt && seenBefore) ? 1 : 0,
+              isNew: (!seenBefore && isCurExt) ? 1 : 0,
               dwell: getDwell(), pv: pv, sc: maxSc, w: hasWal(),
               dev: dev, lang: (navigator.language || "").slice(0, 16)
             });

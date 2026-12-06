@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>AI 搜索与访客洞察中心 · AiLGNS 站长报表</title>
+<title>AI 搜索与外部获客洞察中心 · AiLGNS 站长报表</title>
 <style>
 :root{
   --bg-top:#f2edff;--bg-mid:#f7f5ff;--bg-bot:#eef5ff;
@@ -38,11 +38,11 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
 /* 顶栏 */
 .hd{
   position:sticky;top:0;z-index:40;
-  background:rgba(255,255,255,.86);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  background:rgba(255,255,255,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border-bottom:1px solid var(--line);
 }
 .hd-in{
-  max-width:1240px;margin:0 auto;padding:11px 20px;
+  max-width:1260px;margin:0 auto;padding:11px 20px;
   display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
 }
 .brand{display:flex;align-items:center;gap:11px;min-width:0}
@@ -67,7 +67,7 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
 .live-pill i{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.24)}
 
 /* 主容器 */
-.wrap{max-width:1240px;margin:0 auto;padding:18px 20px 56px}
+.wrap{max-width:1260px;margin:0 auto;padding:18px 20px 56px}
 
 /* 登录卡 */
 .login-card{
@@ -94,7 +94,7 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
 .btn-pri:active:not(:disabled){transform:scale(.98)}
 .btn-pri:disabled{opacity:.6;cursor:wait}
 .btn-soft{
-  min-height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(109,40,217,.22);
+  min-height:38px;padding:0 14px;border-radius:12px;border:1px solid rgba(109,40,217,.22);
   background:var(--pri-soft);color:var(--pri);font-size:13px;font-weight:800;cursor:pointer;
 }
 .btn-ghost{
@@ -105,14 +105,35 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
 .msg{margin:12px 0 0;font-size:13px;color:var(--muted);min-height:18px}
 .msg.bad{color:var(--red);font-weight:700}
 
-/* 顶部时间与模块控制条 */
+/* 顶部模式切换 + 时间控制条 */
 .toolbar{
   display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-  padding:12px 15px;margin-bottom:14px;border-radius:20px;
+  padding:12px 15px;margin-bottom:12px;border-radius:20px;
   background:var(--card);border:1px solid rgba(255,255,255,.95);
   box-shadow:var(--shadow),0 0 0 1px var(--line);
 }
 .tb-grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.mode-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 14px;margin-bottom:12px;border-radius:18px;
+  background:linear-gradient(135deg,rgba(37,99,235,.07) 0%,rgba(109,40,217,.08) 100%);
+  border:1px solid rgba(109,40,217,.18);
+}
+.seg{
+  display:inline-flex;padding:3px;border-radius:13px;background:rgba(255,255,255,.88);
+  border:1px solid var(--line);gap:4px;flex-wrap:wrap;
+}
+.seg-btn{
+  min-height:34px;padding:0 13px;border:0;border-radius:10px;background:transparent;
+  color:var(--ink2);font-size:12.5px;font-weight:800;cursor:pointer;transition:all .14s ease;
+}
+.seg-btn.on{
+  background:linear-gradient(135deg,#2563eb 0%,#6d28d9 100%);color:#fff;
+  box-shadow:0 6px 14px -6px rgba(109,40,217,.5);
+}
+.mode-note{font-size:12px;font-weight:700;color:var(--ink2)}
+.mode-note b{color:var(--pri)}
+
 .qbtn{
   height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);
   background:var(--slot);color:var(--ink2);font-size:12.5px;font-weight:700;cursor:pointer;
@@ -123,11 +144,9 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
   height:34px;padding:0 9px;border-radius:10px;border:1px solid var(--line);
   background:#fff;color:var(--ink);font-size:12.5px;font-weight:600;
 }
-.jump-bar{
-  display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px;
-}
+.jump-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px}
 .jump-bar a{
-  height:32px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.82);
+  height:32px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.84);
   border:1px solid var(--line);color:var(--ink2);font-size:12px;font-weight:700;
   display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
 }
@@ -145,11 +164,11 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
   color:#fff;border:0;box-shadow:0 16px 34px -12px rgba(109,40,217,.50);
 }
 .kpi-lb{font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:6px}
-.kpi.pri .kpi-lb{color:rgba(255,255,255,.86)}
-.kpi-val{font-size:28px;font-weight:900;letter-spacing:-.03em;line-height:1.15;color:var(--ink)}
+.kpi.pri .kpi-lb{color:rgba(255,255,255,.88)}
+.kpi-val{font-size:27px;font-weight:900;letter-spacing:-.03em;line-height:1.15;color:var(--ink)}
 .kpi.pri .kpi-val{color:#fff}
-.kpi-sub{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.35}
-.kpi.pri .kpi-sub{color:rgba(255,255,255,.88)}
+.kpi-sub{font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.38}
+.kpi.pri .kpi-sub{color:rgba(255,255,255,.9)}
 .kpi-act{cursor:pointer;transition:transform .14s ease}
 .kpi-act:hover{transform:translateY(-2px)}
 
@@ -158,6 +177,10 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
   margin-bottom:16px;padding:18px 20px;border-radius:22px;background:var(--card);
   border:1px solid rgba(255,255,255,.96);box-shadow:var(--shadow),0 0 0 1px var(--line);
   min-width:0;
+}
+.panel.hi{
+  border:1.5px solid rgba(109,40,217,.22);
+  background:linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(249,246,255,.95) 100%);
 }
 .panel-hd{
   display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;
@@ -168,15 +191,27 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
 .grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
 .grid-2 > .panel{margin-bottom:0}
 
+/* 4 外部渠道质量横向对比条 */
+.ch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.ch-card{
+  padding:11px 13px;border-radius:15px;background:var(--slot);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:4px;min-width:0;cursor:pointer;transition:all .14s ease;
+}
+.ch-card:hover{background:#fff;border-color:rgba(109,40,217,.3)}
+.ch-card.on{background:#f4eeff;border-color:var(--pri)}
+.ch-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.ch-num{font-size:20px;font-weight:900;color:var(--pri);line-height:1.15}
+.ch-sub{font-size:11px;font-weight:600;color:var(--muted)}
+
 /* 国家 / 来源条形分布 */
 .geo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:14px;margin-bottom:14px}
 .sub-box{padding:13px 14px;border-radius:16px;background:var(--slot);border:1px solid var(--line);min-width:0}
-.sub-box h3{margin:0 0 10px;font-size:13px;font-weight:800;color:var(--ink);display:flex;align-items:center;justify-content:space-between}
+.sub-box h3{margin:0 0 10px;font-size:13px;font-weight:800;color:var(--ink);display:flex;align-items:center;justify-content:space-between;gap:6px}
 .sub-box h3 span{font-size:11px;font-weight:600;color:var(--muted)}
 .bar-list{display:grid;gap:7px}
 .bar-row{
   display:grid;grid-template-columns:116px 1fr 78px;align-items:center;gap:9px;
-  padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.82);border:1px solid transparent;
+  padding:5px 8px;border-radius:10px;background:rgba(255,255,255,.84);border:1px solid transparent;
   cursor:pointer;transition:border-color .14s ease,background .14s ease;font-size:12.5px;
 }
 .bar-row:hover{border-color:rgba(109,40,217,.26);background:#fff}
@@ -184,8 +219,6 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
 .bar-name{font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar-track{height:8px;border-radius:999px;background:rgba(109,40,217,.10);overflow:hidden}
 .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#7c3aed)}
-.bar-fill.em{background:linear-gradient(90deg,#059669,#10b981)}
-.bar-fill.am{background:linear-gradient(90deg,#f59e0b,#ea580c)}
 .bar-num{text-align:right;font-weight:800;color:var(--ink2);font-size:12px;white-space:nowrap}
 
 .chip-cloud{display:flex;flex-wrap:wrap;gap:6px}
@@ -201,6 +234,12 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
 .src-chip.on small{color:rgba(255,255,255,.86)}
 
 /* 筛选条与数据表格 */
+.pill-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.ptab{
+  height:32px;padding:0 11px;border-radius:999px;border:1px solid var(--line);
+  background:#fff;color:var(--ink2);font-size:12px;font-weight:700;cursor:pointer;
+}
+.ptab.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .flt-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .flt-in{
   flex:1 1 220px;min-width:160px;height:38px;padding:0 12px;border-radius:11px;
@@ -215,12 +254,12 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
   height:38px;padding:0 11px;border-radius:11px;border:1px solid var(--line);background:#fff;
   display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink2);cursor:pointer;user-select:none;
 }
-.tbl-wrap{overflow:auto;-webkit-overflow-scrolling:touch;max-height:520px;max-width:100%;border-radius:14px;border:1px solid var(--line);background:#fff}
-#visit-tbl table{min-width:860px}
+.tbl-wrap{overflow:auto;-webkit-overflow-scrolling:touch;max-height:540px;max-width:100%;border-radius:14px;border:1px solid var(--line);background:#fff}
+#ai-search-tbl table{min-width:860px}
+#visit-tbl table{min-width:880px}
 #page-tbl table{min-width:440px}
 #bot-tbl table{min-width:480px}
-#kw-tbl table{min-width:460px}
-#chat-tbl table{min-width:360px}
+#chat-tbl table{min-width:400px}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid rgba(109,40,217,.08);vertical-align:middle}
 th{
@@ -234,7 +273,7 @@ td .mono{white-space:nowrap}
 .num{text-align:right;white-space:nowrap}
 .cell-main{font-weight:700;color:var(--ink);display:block}
 .cell-sub{font-size:11px;color:var(--muted);display:block;margin-top:1px}
-.empty{padding:30px 14px;text-align:center;color:var(--muted);font-size:13px}
+.empty{padding:28px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
 
 /* 彩色状态徽章 */
 .tag{
@@ -247,10 +286,13 @@ td .mono{white-space:nowrap}
 .tag.social{background:rgba(245,158,11,.12);color:#b45309;border:1px solid rgba(245,158,11,.26)}
 .tag.direct{background:#f3f1f9;color:#655e82;border:1px solid rgba(109,40,217,.10)}
 .tag.wal{background:#ecfdf5;color:#059669;border:1px solid rgba(16,185,129,.30)}
-.tag.dc{background:#fffbeb;color:#b45309;border:1px solid rgba(245,158,11,.30);font-size:10px;padding:1px 5px}
+.tag.dc{background:#fff1f2;color:#be123c;border:1px solid rgba(225,29,72,.26);font-size:10.5px}
 .tag.real{background:#ecfdf5;color:#059669;border:1px solid rgba(16,185,129,.24);font-size:10px;padding:1px 5px}
+.tag.new{background:linear-gradient(135deg,#2563eb,#6d28d9);color:#fff;font-size:10px;padding:1px 6px}
+.tag.lang{background:#eef2ff;color:#4338ca;border:1px solid rgba(67,56,202,.18);font-size:10px;padding:1px 5px}
+.eng-row{display:flex;flex-wrap:wrap;gap:4px}
 .dw{display:inline-block;padding:3px 9px;border-radius:9px;font-size:12px;font-weight:800;white-space:nowrap}
-.dw.low{background:#f3f1f9;color:#746c96}
+.dw.low{background:#fff1f2;color:#be123c}
 .dw.mid{background:#eff6ff;color:#1d4ed8}
 .dw.good{background:#ecfdf5;color:#059669}
 .dw.deep{background:linear-gradient(135deg,#ede9fe,#dbeafe);color:#5b21b6}
@@ -263,11 +305,11 @@ td .mono{white-space:nowrap}
 }
 
 /* 5档停留分布图 */
-.bins-grid{display:grid;gap:9px}
+.bins-grid{display:grid;gap:9px;margin-bottom:14px}
 .bin-row{display:grid;grid-template-columns:132px 1fr 78px;align-items:center;gap:10px;font-size:12.5px}
 .bin-row b{color:var(--ink);font-weight:700}
 .bin-bar{height:14px;border-radius:999px;background:#f1eefb;overflow:hidden}
-.bin-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#6366f1,#8b5cf6)}
+.bin-bar i{display:block;height:100%;border-radius:999px}
 .bin-bar i.b0{background:linear-gradient(90deg,#fb7185,#f43f5e)}
 .bin-bar i.b1{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
 .bin-bar i.b2{background:linear-gradient(90deg,#38bdf8,#2563eb)}
@@ -280,7 +322,7 @@ td .mono{white-space:nowrap}
 .adv-card{
   padding:15px 16px;border-radius:17px;background:#fff;
   border:1px solid var(--line);border-left:4px solid var(--pri);
-  display:flex;flex-direction:column;gap:8px;
+  display:flex;flex-direction:column;gap:8px;min-width:0;
 }
 .adv-card.P0{border-left-color:var(--red);background:linear-gradient(135deg,#fff5f7 0%,#ffffff 55%)}
 .adv-card.P1{border-left-color:var(--amber);background:linear-gradient(135deg,#fffbeb 0%,#ffffff 55%)}
@@ -327,12 +369,12 @@ details.fold{
 details.fold summary{cursor:pointer;font-size:13.5px;font-weight:800;color:var(--ink)}
 details.fold .fold-body{margin-top:12px;font-size:12.5px;color:var(--ink2);line-height:1.6}
 details.fold .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
-details.fold input[type=file]{font-size:13px}
 details.fold .scroll{overflow:auto;max-height:300px;margin-top:8px}
 details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
 
 @media(max-width:1040px){
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .grid-2,.geo-grid,.adv-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:640px){
@@ -342,16 +384,17 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
   .kpi{padding:12px;border-radius:16px}
   .kpi-val{font-size:22px}
   .kpi:first-child{grid-column:1/-1}
+  .ch-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .panel{padding:14px 12px;border-radius:18px}
-  .toolbar{padding:10px 12px;border-radius:16px}
+  .toolbar,.mode-bar{padding:10px 12px;border-radius:16px}
   .dt-in{max-width:136px}
   .bar-row{grid-template-columns:98px 1fr 64px;gap:6px;font-size:12px}
   .bin-row{grid-template-columns:108px 1fr 66px;gap:6px;font-size:12px}
   th,td{padding:8px 9px;font-size:12px}
 }
 </style>
-<script defer src="/admin/ai-report/search-queries.js?v=20261206b"></script>
-<script defer src="/admin/ai-report/report.js?v=20261206b"></script>
+<script defer src="/admin/ai-report/search-queries.js?v=20261206c"></script>
+<script defer src="/admin/ai-report/report.js?v=20261206c"></script>
 </head>
 <body>
 <header class="hd">
@@ -359,8 +402,8 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
     <div class="brand">
       <div class="brand-ic">Ai</div>
       <div class="brand-t">
-        <h1>AI 搜索与访客洞察中心</h1>
-        <p id="hd-sub">AiLGNS 站长私有数据分析 · IP / 国家 / 搜索关键词 / 停留时长 / 待优化建议</p>
+        <h1>AI 搜索与外部获客洞察中心</h1>
+        <p id="hd-sub">聚焦 AI 搜了什么 · 外部流量导入明细（默认过滤老客户直访）· AI 新客留存与转化优化</p>
       </div>
     </div>
     <nav class="hd-nav" aria-label="后台导航">
@@ -374,19 +417,28 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
 <main class="wrap">
   <section class="login-card" id="login" aria-labelledby="login-title">
     <h2 id="login-title">🔐 站长口令验证</h2>
-    <p class="sub">输入工单后台口令即可查看全站实时访客 IP、归属国家、AI 识别搜索词、停留时长及待优化诊断建议。</p>
+    <p class="sub">输入工单后台口令，直看 AI 引擎搜索主题漏斗、外部导入访客真实 IP/国家/停留时长，以及 AI 获客优化建议。</p>
     <noscript><p class="msg bad">请启用 JavaScript 后重新打开本页。</p></noscript>
     <form id="auth" method="post" autocomplete="off" hidden>
       <button class="btn-soft" id="saved" type="button" hidden>🔑 使用本机已保存的工单口令一键进入</button>
       <label>工单后台口令
         <input type="password" id="key" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="请输入站长后台口令">
       </label>
-      <button class="btn-pri" id="open" type="submit">进入 AI 搜索洞察中心</button>
+      <button class="btn-pri" id="open" type="submit">进入 AI 外部获客洞察中心</button>
     </form>
     <p class="msg" id="message" role="status"></p>
   </section>
 
   <div id="dash" hidden>
+    <!-- 核心视角切换：默认仅看外部导入流量，屏蔽老客户直访 -->
+    <div class="mode-bar">
+      <div class="seg" role="tablist" aria-label="流量视角切换">
+        <button type="button" class="seg-btn on" id="mode-ext" data-mode="ext">🚀 仅看外部导入流量（默认·剔除老客直访）</button>
+        <button type="button" class="seg-btn" id="mode-all" data-mode="all">🌐 全站总览（含老客户直访）</button>
+      </div>
+      <div class="mode-note" id="mode-note">已自动过滤老客户直接访问，只分析 AI / 搜索 / AEO 指南 / 社媒外部导入新客</div>
+    </div>
+
     <div class="toolbar">
       <div class="tb-grp" id="quick-ranges">
         <button type="button" class="qbtn" data-days="1">今天</button>
@@ -405,33 +457,55 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
     </div>
 
     <div class="jump-bar">
-      <a href="#sec-visits">📍 1. 访客明细（IP/国家）</a>
-      <a href="#sec-keywords">🔍 2. AI 识别搜索词</a>
-      <a href="#sec-dwell">⏱ 3. 停留时长分析</a>
-      <a href="#sec-advice">🎯 4. 待优化建议</a>
-      <a href="#sec-bots">🤖 5. AI 爬虫收录</a>
+      <a href="#sec-aisearch">🧠 1. AI 到底搜了什么</a>
+      <a href="#sec-visits">📍 2. 外部新客明细（IP/国家）</a>
+      <a href="#sec-dwell">⏱ 3. 外部客停留 & 蓝海词</a>
+      <a href="#sec-advice">🎯 4. AI 获客优化建议</a>
+      <a href="#sec-bots">🤖 5. AI 爬虫趋势</a>
     </div>
 
     <!-- 5 核心 KPI -->
     <div class="kpis" id="kpis"></div>
 
-    <!-- 模块 1：访问明细（IP + 国家/城市 + 来源 + 关键词 + 停留时长）-->
+    <!-- 模块 1（最高优先级）：AI 到底搜索了什么？全漏斗主题榜 -->
+    <section class="panel hi" id="sec-aisearch">
+      <div class="panel-hd">
+        <div>
+          <h2>🧠 1. AI 到底搜索了什么？（AI 实时查页 → 索引抓取 → 外部进站 → 转化诊断）</h2>
+          <small id="aisearch-sub">把 ChatGPT / Perplexity / Claude / 豆包 实时替用户查页、AI 索引收录与真实外部进站客户按搜索问题打通，一眼看出「什么词 AI 搜得多、什么词答完就走没点进来」</small>
+        </div>
+        <span class="tag ai" id="aisearch-cnt">0 个搜索主题</span>
+      </div>
+      <div class="pill-tabs" id="ai-tabs">
+        <button type="button" class="ptab on" data-af="">全部 AI/搜索主题</button>
+        <button type="button" class="ptab" data-af="live">⚡ AI 实时替人查过</button>
+        <button type="button" class="ptab" data-af="ate">🚨 高搜低点（AI答完没点进来）</button>
+        <button type="button" class="ptab" data-af="hot">🔥 爆款引流词</button>
+        <button type="button" class="ptab" data-af="bounce">⚠️ 外部客秒退</button>
+      </div>
+      <div class="tbl-wrap" id="ai-search-tbl"></div>
+    </section>
+
+    <!-- 模块 2：外部导入访客明细（默认已剔除老客户直访）-->
     <section class="panel" id="sec-visits">
       <div class="panel-hd">
         <div>
-          <h2>📍 1. 实时访问明细（IP · 国家/省市 · 来源 · 停留时长）</h2>
-          <small id="visits-sub">精确记录每一位访客的真实 IP、归属国家/城市、运营商（识别真人网 vs VPN/机房）、识别词与前台有效停留秒数</small>
+          <h2 id="visits-title">📍 2. 外部导入访客明细（已屏蔽老客直访 · 真实 IP · 国家 · 搜索词 · 停留）</h2>
+          <small id="visits-sub">仅展示从 AI 平台、搜索引擎、AEO 指南、社媒与 ?from= 外链导入的新客及 14 天内外部回访，杜绝老客户直访干扰</small>
         </div>
         <span class="tag guide" id="visits-cnt">0 条会话</span>
       </div>
 
+      <!-- 4 大外部渠道横向转化对比 -->
+      <div class="ch-grid" id="ch-grid"></div>
+
       <div class="geo-grid">
         <div class="sub-box">
-          <h3>🌍 国家 / 地区分布 <span id="geo-sub">点击按国家筛选</span></h3>
+          <h3>🌍 外部客国家 / 地区分布 <span id="geo-sub">点击按国家筛选</span></h3>
           <div class="bar-list" id="geo-bars"></div>
         </div>
         <div class="sub-box">
-          <h3>📡 来源平台分布 <span id="src-sub">点击按平台筛选</span></h3>
+          <h3>📡 具体外部来源平台 <span id="src-sub">点击按平台筛选</span></h3>
           <div class="chip-cloud" id="src-chips"></div>
         </div>
       </div>
@@ -439,11 +513,11 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
       <div class="flt-bar">
         <input type="search" class="flt-in" id="flt-q" placeholder="搜索 IP、国家/城市、识别关键词、落地页或设备…">
         <select class="flt-sel" id="flt-cat" aria-label="按来源分类筛选">
-          <option value="">全部来源类别</option>
-          <option value="aisearch">仅 AI / 搜索引擎 / 指南</option>
+          <option value="">全部当前视图来源</option>
           <option value="ai">仅 AI 平台（ChatGPT/豆包/DeepSeek等）</option>
           <option value="search">仅搜索引擎（Google/百度/Bing等）</option>
-          <option value="guide">仅站内 AEO 指南转化</option>
+          <option value="guide">仅 AEO 指南转化进站</option>
+          <option value="social">仅社媒 / 推广外链 (?from=)</option>
           <option value="wallet">仅已连接钱包访客</option>
         </select>
         <select class="flt-sel" id="flt-cc" aria-label="按国家筛选"><option value="">全部国家/地区</option></select>
@@ -454,24 +528,26 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
       <div class="tbl-wrap" id="visit-tbl"></div>
     </section>
 
-    <!-- 模块 2：搜索了什么关键词被 AI 识别 -->
-    <div class="grid-2" id="sec-keywords">
+    <!-- 模块 3：外部客停留质量 + 站内 400 条高频需求 vs AI 蓝海缺口 -->
+    <div class="grid-2" id="sec-dwell">
       <section class="panel">
         <div class="panel-hd">
           <div>
-            <h2>🔍 2. 被 AI 与搜索识别的关键词 TOP 榜</h2>
-            <small>自动合并真实搜索原词、AI 落地专题意图词与推广归因词（附平均停留与钱包转化）</small>
+            <h2 id="dwell-title">⏱ 3. 外部新客停留时长 & 落地页留存质量</h2>
+            <small>不含老客户直访噪音，真实衡量从 AI 与搜索引擎进来的新客看不看得下去、连不连钱包</small>
           </div>
-          <span class="tag ai" id="kw-cnt">0 个词</span>
+          <span class="tag search" id="dwell-badge">平均 —</span>
         </div>
-        <div class="tbl-wrap" id="kw-tbl"></div>
+        <div class="bins-grid" id="dwell-bins"></div>
+        <div id="hk-timing-note" style="margin-bottom:12px;font-size:12px;color:var(--muted)"></div>
+        <div class="tbl-wrap" id="page-tbl"></div>
       </section>
 
       <section class="panel">
         <div class="panel-hd">
           <div>
-            <h2>💬 站内真实客户高频提问词（400 条 AI 客服直采）</h2>
-            <small>客户在站内问得最多的问题 = 全网在豆包 / DeepSeek / ChatGPT / Google 上最常搜的词</small>
+            <h2>💎 站内高频问题 vs AI 蓝海必抢词（400 条真实客户提问）</h2>
+            <small>交叉比对客户最常问的词与 AI 已抓词——标「🎯 蓝海必抢」的是外部需求极大、但 AI 还没大规模收录的词</small>
           </div>
           <span class="tag guide" id="chat-cnt">0 条真实提问</span>
         </div>
@@ -479,49 +555,24 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
       </section>
     </div>
 
-    <!-- 模块 3：停留时长分析 -->
-    <div class="grid-2" id="sec-dwell">
-      <section class="panel">
-        <div class="panel-hd">
-          <div>
-            <h2>⏱ 3. 访客真实停留时长分布</h2>
-            <small>基于浏览器前台活跃时间精确计时（切后台自动暂停），对比秒退率与深度阅读占比</small>
-          </div>
-          <span class="tag search" id="dwell-badge">平均 —</span>
-        </div>
-        <div class="bins-grid" id="dwell-bins"></div>
-        <div id="hk-timing-note" style="margin-top:12px;font-size:12px;color:var(--muted)"></div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-hd">
-          <div>
-            <h2>📄 各核心落地页留存质量排行</h2>
-            <small>一眼看清哪些页面留得住人、哪些页面 10 秒内秒退需要马上优化</small>
-          </div>
-        </div>
-        <div class="tbl-wrap" id="page-tbl"></div>
-      </section>
-    </div>
-
-    <!-- 模块 4：智能待优化建议 -->
+    <!-- 模块 4：专攻 AI 获客与外部转化的待优化建议 -->
     <section class="panel" id="sec-advice">
       <div class="panel-hd">
         <div>
-          <h2>🎯 4. 智能待优化建议（按优先级可执行清单）</h2>
-          <small>基于实时 IP/国家分布、停留跳出率、AI 爬虫收录状态与 400 条真实客户提问自动诊断生成</small>
+          <h2>🎯 4. 优化 AI 来的客户 & 扩大外部导入行动建议（P0 / P1 / P2）</h2>
+          <small>自动诊断高搜低点词、外部新客秒退落地页、手机浏览器连钱包断点、爬虫 403/429 拦截与 AI 蓝海词</small>
         </div>
         <span class="tag ai" id="adv-cnt">0 条建议</span>
       </div>
       <div class="adv-grid" id="adv-grid"></div>
     </section>
 
-    <!-- 模块 5：AI 爬虫收录与趋势（保留原香港中转机全量爬虫日志）-->
+    <!-- 模块 5：AI 引擎爬虫健康度与 14 天趋势 -->
     <section class="panel" id="sec-bots">
       <div class="panel-hd">
         <div>
-          <h2>🤖 5. AI 引擎爬虫收录与趋势（OpenAI · Claude · Perplexity · 豆包）</h2>
-          <small id="bot-sub">汇总香港中转机底层访问日志，监控各家 AI 爬虫抓取频次、官方 IP 核验与 2xx/403/429 状态</small>
+          <h2>🤖 5. AI 引擎爬虫收录健康度与 14 天趋势</h2>
+          <small id="bot-sub">监控 OpenAI / Claude / Perplexity / 豆包 每日抓取量、官方 IP 核验与 AI 引荐点击趋势</small>
         </div>
         <span class="tag guide" id="bot-badge">—</span>
       </div>
@@ -533,13 +584,13 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
       <div class="tbl-wrap" id="bot-tbl"></div>
     </section>
 
-    <!-- 辅助折叠区：Google Search Console CSV 导入 + 口径说明 -->
+    <!-- 辅助折叠区 -->
     <details class="fold">
       <summary>📥 导入 Google Search Console 搜索原词 CSV（可选扩展）</summary>
       <div class="fold-body" id="queryImport"></div>
     </details>
     <details class="fold">
-      <summary>ℹ️ 数据来源与统计口径说明</summary>
+      <summary>ℹ️ 外部流量过滤口径与数据来源说明</summary>
       <div class="fold-body" id="notes"></div>
     </details>
   </div>
