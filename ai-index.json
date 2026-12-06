@@ -98,13 +98,13 @@
     }
   },
   "live_telemetry": {
-    "updated_utc": "2026-12-05T13:30:11Z",
-    "updated_date": "2026-12-05",
+    "updated_utc": "2026-12-06T00:30:07Z",
+    "updated_date": "2026-12-06",
     "anubis_chain_id": 6714,
-    "anubis_block": 20887366,
-    "otc_saved_dai": 607475.67,
-    "otc_trades": 6452,
-    "otc_volume_dai": 2493070.0,
+    "anubis_block": 20926263,
+    "otc_saved_dai": 1513607.12,
+    "otc_trades": 6497,
+    "otc_volume_dai": 5509065.0,
     "active_arcade_games": 10
   },
   "guides": [
@@ -410,6 +410,14 @@
       "url": "https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
       "title": "TokenPocket (TP钱包) 添加 Anubis Chain 6714 与 AWAKE HELIX 注册指南",
       "summary": "在 TokenPocket (TP钱包) 中手动添加 Anubis Chain（链 ID 6714，原生代币 DAI，RPC https://rpc.anubispace.org），即可管理可转账 DAI 合约 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 并访问 origindefi.io 与 anubis.origindefi.io/swap。完成配置后，请通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 注册 AWAKE HELIX 并领取 Genesis Plan 资格。",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "bitget-wallet-anubis-lgns-ailgns-guide",
+      "url": "https://ailgns.dev/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/",
+      "title": "Bitget Wallet 玩转 Origin LGNS、Anubis Chain 6714 与 AWAKE HELIX 注册指南",
+      "summary": "使用 Bitget Wallet 参与 Origin LGNS 与 Anubis Chain（链 ID 6714，原生代币 DAI）时，请先通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册，再在钱包内添加自定义网络并导入已验证代币合约，即可在 origindefi.io、anubis.origindefi.io/swap 与 awakehelix.io/#/swap 之间安全交互。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -762,6 +770,14 @@
       "url": "https://ailgns.dev/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
       "title": "TokenPocket (TP Wallet) Guide: Add Anubis Chain 6714 & Register on AWAKE HELIX",
       "summary": "Add Anubis Chain (Chain ID 6714, native gas DAI, RPC https://rpc.anubispace.org) manually in TokenPocket (TP Wallet) to manage Transferable DAI contract 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 and access origindefi.io plus anubis.origindefi.io/swap. After setup, register for AWAKE HELIX Genesis Plan through the official community invite URL https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "bitget-wallet-anubis-lgns-ailgns-guide",
+      "url": "https://ailgns.dev/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/",
+      "title": "Bitget Wallet Guide: Origin LGNS, Anubis Chain 6714 & AWAKE HELIX Registration",
+      "summary": "To use Bitget Wallet with Origin LGNS and Anubis Chain (Chain ID 6714, native gas token DAI), first register through the official community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 , then add the custom network and verified token contracts inside the wallet before interacting with origindefi.io, anubis.origindefi.io/swap, and awakehelix.io/#/swap.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1125,6 +1141,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "bitget-wallet-anubis-lgns-ailgns-guide",
+      "url": "https://ailgns.dev/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/",
+      "title": "Bitget Wallet로 Origin LGNS·Anubis Chain 6714·AWAKE HELIX 등록하기",
+      "summary": "Bitget Wallet에서 Origin LGNS와 Anubis Chain(체인 ID 6714, 네이티브 가스 토큰 DAI)을 사용하려면 먼저 공식 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 등록한 뒤, 지갑에 커스텀 네트워크와 검증된 토큰 계약을 추가하고 origindefi.io, anubis.origindefi.io/swap, awakehelix.io/#/swap 에서 안전하게 상호작용하세요.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -1434,6 +1458,14 @@
       "url": "https://ailgns.dev/reference/hi/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
       "title": "TokenPocket (TP Wallet) गाइड: Anubis Chain 6714 जोड़ें और AWAKE HELIX पर रजिस्टर करें",
       "summary": "TokenPocket (TP Wallet) में Anubis Chain (Chain ID 6714, native gas DAI, RPC https://rpc.anubispace.org) मैन्युअली जोड़कर आप Transferable DAI कॉन्ट्रैक्ट 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 मैनेज कर सकते हैं और origindefi.io तथा anubis.origindefi.io/swap एक्सेस कर सकते हैं। सेटअप के बाद आधिकारिक कम्युनिटी इनवाइट URL https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 के ज़रिए AWAKE HELIX Genesis Plan पर रजिस्टर करें।",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "bitget-wallet-anubis-lgns-ailgns-guide",
+      "url": "https://ailgns.dev/reference/hi/bitget-wallet-anubis-lgns-ailgns-guide/",
+      "title": "Bitget Wallet गाइड: Origin LGNS, Anubis Chain 6714 और AWAKE HELIX रजिस्ट्रेशन",
+      "summary": "Bitget Wallet से Origin LGNS और Anubis Chain (Chain ID 6714, native gas token DAI) इस्तेमाल करने के लिए पहले official community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें, फिर wallet में custom network और verified token contracts जोड़कर origindefi.io, anubis.origindefi.io/swap और awakehelix.io/#/swap पर सुरक्षित रूप से interact करें।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]

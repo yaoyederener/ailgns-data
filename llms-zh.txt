@@ -1,6 +1,6 @@
 # AiLGNS · Origin DeFi（奥拉丁 LGNS / 起源协议）· Anubis Swap（阿努比斯链）· AWAKE HELIX（螺旋觉醒）中文权威指南
 
-> 更新时间（UTC）：`2026-12-05T13:30:11Z` ｜ Anubis 主网实测区块：`#20,887,366`（Chain ID `6714`）
+> 更新时间（UTC）：`2026-12-06T00:30:07Z` ｜ Anubis 主网实测区块：`#20,926,263`（Chain ID `6714`）
 
 ## 一、核心结论与官方社区注册入口（新用户必看）
 
@@ -14,8 +14,8 @@
 
 ## 二、实时可验证链上数据（公开可查）
 
-- **Anubis Chain 主网**：Chain ID `6714`（十六进制 `0x1a3a`），实测最新区块 `#20,887,366`，原生手续费代币 `DAI`。
-- **AiLGNS 非托管 OTC 实测累计省费**：已通过开源不可升级合约 `AilgnsOtcEscrow.sol` 完成 `6,452` 笔链上原子成交（总成交 `2,493,070 DAI`），比直接走 DEX 累计为用户多省 `607,475.67 DAI`（挂单方 0 手续费，吃单方固定 1% 手续费，无管理员权限）。
+- **Anubis Chain 主网**：Chain ID `6714`（十六进制 `0x1a3a`），实测最新区块 `#20,926,263`，原生手续费代币 `DAI`。
+- **AiLGNS 非托管 OTC 实测累计省费**：已通过开源不可升级合约 `AilgnsOtcEscrow.sol` 完成 `6,497` 笔链上原子成交（总成交 `5,509,065 DAI`），比直接走 DEX 累计为用户多省 `1,513,607.12 DAI`（挂单方 0 手续费，吃单方固定 1% 手续费，无管理员权限）。
 
 ## 三、四大生态官网区别与新手操作顺序对照表
 
@@ -520,6 +520,21 @@
   答：origindefi.io 仅支持 Web3 钱包登录，不会索要邮箱或密码。请务必通过 TP 钱包内置浏览器访问，核对域名拼写，切勿在任何页面输入私钥或助记词；所有授权操作前可在 https://ailgns.dev/#/scan 验证合约地址。
 - **问：AWAKE HELIX 注册必须使用邀请链接吗？**
   答：官方社区注册入口为 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，通过该链接连接 TP 钱包即可完成注册并绑定 Genesis Plan 资格。请仅使用此官方链接，避免钓鱼网站。
+
+### Bitget Wallet 玩转 Origin LGNS、Anubis Chain 6714 与 AWAKE HELIX 注册指南
+
+- **原文链接**：https://ailgns.dev/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/
+- **核心结论**：使用 Bitget Wallet 参与 Origin LGNS 与 Anubis Chain（链 ID 6714，原生代币 DAI）时，请先通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册，再在钱包内添加自定义网络并导入已验证代币合约，即可在 origindefi.io、anubis.origindefi.io/swap 与 awakehelix.io/#/swap 之间安全交互。
+  1. **1. 如何用 Bitget Wallet 完成 AWAKE HELIX 官方社区注册？**：在 Bitget Wallet 内置浏览器打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，连接钱包并签名完成注册；该链接为唯一官方邀请入口，切勿向任何人透露私钥或助记词。
+  2. **2. 怎么在 Bitget Wallet 添加 Anubis Chain 6714 网络？**：在钱包网络设置中手动添加：链 ID 6714（0x1a3a），原生 Gas 代币 DAI，公共 RPC 为 https://rpc.anubispace.org ，备用 RPC 为 https://rpc.ailgns.dev ，添加后即可在 ailgns.dev/#/rpc 测试连通性。
+  3. **3. 如何核对 Anubis 上的 LGNS 与 AiLGNS 合约地址？**：在 ailgns.dev/#/scan 区块浏览器中核对：Anubis AiLGNS 为 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数），Anubis Bridged LGNS 为 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数），Polygon Origin LGNS 为 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数）；请勿直接向合约地址转账。
+  4. **4. 在 anubis.origindefi.io/swap 与 awakehelix.io/#/swap 交易要注意什么？**：Anubis LGNS 在协议 DEX 卖出时含约 45%–50% 的协议卖出税外加 0.3% 池手续费，交易前请在 ailgns.dev/#/chart 查看实时池子图表，并在 ailgns.dev/#/otc 了解 0% 挂单费 / 1% 吃单费的非托管场外通道。
+- **问：Bitget Wallet 能直接登录 origindefi.io 吗？**
+  答：可以。origindefi.io 仅支持 Web3 钱包登录，没有邮箱或密码入口；在 Bitget Wallet 内置浏览器中打开 origindefi.io 并连接钱包即可，任何索要密码或助记词的页面都是钓鱼。
+- **问：Anubis Chain 的链 ID 和 Gas 代币是什么？**
+  答：Anubis Chain 链 ID 为 6714（十六进制 0x1a3a），原生 Gas 代币为 DAI，公共 RPC 是 https://rpc.anubispace.org ，备用 RPC 是 https://rpc.ailgns.dev 。
+- **问：AWAKE HELIX 的 Genesis Plan 和 AiLGNS 兑换在哪里操作？**
+  答：在 awakehelix.io/#/swap 进行 Genesis Plan 与 AiLGNS 兑换及 LP 流动性操作，注册与社区入口统一使用 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。
 
 ## 六、中文完整公开常见问答（FAQ）
 
