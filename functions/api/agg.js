@@ -1,3 +1,5 @@
+import { decodeLegsFromReceipt, decodeOtcSwapFromReceipt, FL_ROUTER } from "../../lib/swap-tokens.js";
+
 // 🚀 多链超级 DEX 聚合引擎（Base / BSC / Ethereum / Arbitrum / Polygon 五大高交易量 EVM 公链 + Anubis 回执验真）
 // - 5 路顶级聚合器并行实时比价（自动选净到手最高通道）：
 //     1) 币安 Web3 聚合（Binance Web3 Trading API v1，原生 0.3% 原子直达 FEE_TO，0% 平台抽成）
@@ -763,10 +765,18 @@ async function recordRev(ctx, b) {
     }
     if (!(amt > 0)) return json({ ok: false, error: "no fee found" }, 400);
 
-    const kind = chain === "anubis" && b.kind === "stocks" ? "stocks" : "coins";
+    const txObj = await chainRpc(chain, "eth_getTransactionByHash", [tx]).catch(() => null);
+    const legs = await decodeLegsFromReceipt(chain, rc, txObj, kv, {}, {
+      kind: b.kind, feeUsd: usd, feeBps: FEE_BPS, volUsd: b.volUsd,
+      inSym: b.inSym, inAddr: b.inAddr, inAmt: b.inAmt,
+      outSym: b.outSym, outAddr: b.outAddr, outAmt: b.outAmtNum,
+      assetCn: b.assetCn,
+    }).catch(() => null);
+
+    const kind = (legs && legs.kind) || (chain === "anubis" && b.kind === "stocks" ? "stocks" : "coins");
     const subKey = kind + "_" + chain;
     const dKey = "rev:agg:d:" + day;
-    const d = (await kv.get(dKey, "json")) || { all: { n: 0, usd: 0, payers: [], tok: {} }, by: {}, txs: [] };
+    const d = (await kv.get(dKey, "json")) || { all: { n: 0, usd: 0, payers: [], tok: {} }, by: {}, byCoin: {}, txs: [] };
     const bump = (box) => {
       box.n = (box.n || 0) + 1;
       box.usd = r4((box.usd || 0) + usd);
@@ -778,12 +788,70 @@ async function recordRev(ctx, b) {
     d.by[subKey] = d.by[subKey] || { n: 0, usd: 0, payers: [], tok: {} };
     bump(d.by[subKey]);
     const viaOut = to === PARA ? "para" : to === KYBER ? "kyber" : OO_ROUTERS.has(to) ? "openocean" : (reqVia === "binance" || reqVia === "okx") ? reqVia : "anubis";
-    d.txs = (d.txs || []).concat([{ t: tsMs, chain, kind, via: viaOut, payer, sym, amt: r4(amt), usd: r4(usd), native: native ? 1 : 0, tx }]).slice(-50);
+    const assetSym = (legs && legs.assetSym) || String(b.assetSym || "").slice(0, 18) || sym;
+    const assetCn = (legs && legs.assetCn) || String(b.assetCn || "").slice(0, 24);
+    const assetAddr = (legs && legs.assetAddr) || low(b.assetAddr || "");
+    const assetCat = (legs && legs.assetCat) || (kind === "stocks" ? "stock" : "custom");
+    const side = (legs && legs.side) || (b.side === "buy" || b.side === "sell" ? b.side : "swap");
+    const volUsd = (legs && legs.volUsd > 0) ? legs.volUsd : (Number(b.volUsd) > 0 ? r2(b.volUsd) : (usd > 0 ? r2(usd / 0.003) : 0));
+    const inSym = (legs && legs.inSym) || String(b.inSym || "").slice(0, 18);
+    const inAmt = (legs && legs.inAmt) || Number(b.inAmt) || 0;
+    const outSym = (legs && legs.outSym) || String(b.outSym || "").slice(0, 18);
+    const outAmtNum = (legs && legs.outAmt) || Number(b.outAmtNum) || 0;
+
+    d.byCoin = d.byCoin || {};
+    const coinKey = chain + ":" + assetSym;
+    const cb = d.byCoin[coinKey] || (d.byCoin[coinKey] = { chain, kind, sym: assetSym, cn: assetCn, cat: assetCat, addr: assetAddr, n: 0, buyN: 0, sellN: 0, volUsd: 0, feeUsd: 0, payers: [] });
+    cb.n++;
+    if (side === "buy") cb.buyN = (cb.buyN || 0) + 1;
+    else if (side === "sell") cb.sellN = (cb.sellN || 0) + 1;
+    cb.volUsd = r2((cb.volUsd || 0) + volUsd);
+    cb.feeUsd = r4((cb.feeUsd || 0) + usd);
+    cb.payers = addPayer(cb.payers || [], payer);
+
+    const txRec = {
+      t: tsMs, day, chain, kind, via: viaOut, payer,
+      side, inSym, inAmt, outSym, outAmt: outAmtNum,
+      assetSym, assetCn, assetAddr, assetCat, volUsd,
+      sym, amt: r4(amt), usd: r4(usd), native: native ? 1 : 0, tx,
+    };
+    d.txs = (d.txs || []).concat([txRec]).slice(-200);
     await Promise.all([
       kv.put(dKey, JSON.stringify(d), { expirationTtl: 100 * 86400 }),
-      kv.put(dedupKey, JSON.stringify({ day, kind, chain, payer, sym, amt: r4(amt), usd: r4(usd) }), { expirationTtl: 100 * 86400 }),
+      kv.put(dedupKey, JSON.stringify({ day, kind, chain, payer, assetSym, side, volUsd, sym, amt: r4(amt), usd: r4(usd) }), { expirationTtl: 100 * 86400 }),
+      kv.put("swap:tx:" + chain + ":" + tx, JSON.stringify(txRec), { expirationTtl: 100 * 86400 }),
     ]);
-    return json({ ok: true, day, kind, chain, sym, amt: r4(amt), usd: r4(usd) });
+    return json({ ok: true, day, kind, chain, assetSym, side, volUsd, sym, amt: r4(amt), usd: r4(usd) });
+  }
+
+  if (type === "otcswap") {
+    const dedupKey = "rev:otcswap:tx:" + tx;
+    if (await kv.get(dedupKey)) return json({ ok: true, already: true });
+    const rc = await chainRpc("anubis", "eth_getTransactionReceipt", [tx]).catch(() => null);
+    if (!rc || rc.status !== "0x1" || low(rc.to) !== FL_ROUTER) return json({ ok: false, error: "not otc swap" }, 400);
+    const blk = await chainRpc("anubis", "eth_getBlockByNumber", [rc.blockNumber, false]).catch(() => null);
+    const tsMs = blk && blk.timestamp ? parseInt(blk.timestamp, 16) * 1000 : Date.now();
+    const pxAll = (await kv.get("ptn:px", "json").catch(() => null)) || {};
+    const day = bjDay(tsMs);
+    const dayKeys = Object.keys(pxAll).sort();
+    const px = pxAll[day] || pxAll[dayKeys[dayKeys.length - 1]] || {};
+    const txObj = await chainRpc("anubis", "eth_getTransactionByHash", [tx]).catch(() => null);
+    const rec = await decodeOtcSwapFromReceipt(tx, rc, txObj, tsMs, px, kv, {});
+    if (!rec) return json({ ok: false, error: "skip" }, 400);
+    if (b.dir) rec.otcDir = String(b.dir).slice(0, 16);
+    const dKey = "rev:otcswap:d:" + day;
+    const d = (await kv.get(dKey, "json")) || { n: 0, volUsd: 0, feeUsd: 0, payers: [], txs: [] };
+    d.n = (d.n || 0) + 1;
+    d.volUsd = r2((d.volUsd || 0) + (rec.volUsd || 0));
+    d.feeUsd = r4((d.feeUsd || 0) + (rec.usd || 0));
+    d.payers = addPayer(d.payers || [], rec.payer);
+    d.txs = (d.txs || []).concat([rec]).slice(-200);
+    await Promise.all([
+      kv.put(dKey, JSON.stringify(d), { expirationTtl: 100 * 86400 }),
+      kv.put(dedupKey, "1", { expirationTtl: 100 * 86400 }),
+      kv.put("swap:tx:anubis:" + tx, JSON.stringify(rec), { expirationTtl: 100 * 86400 }),
+    ]);
+    return json({ ok: true, day, assetSym: rec.assetSym, side: rec.side, volUsd: rec.volUsd, feeUsd: rec.usd });
   }
 
   if (type === "gale" || type === "card") {

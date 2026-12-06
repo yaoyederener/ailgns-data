@@ -1790,15 +1790,26 @@
     }
 
     function onSwapDone(chainK, hash, buyFlag, aObj, inT, outT, inAmt, outAmt, viaTag) {
-      // 成交后静默上报 tx 哈希给后端独立查链核验并记入每日营收明细（失败不影响成交体验）
+      // 成交后静默上报 tx 哈希与币种明细给后端独立查链核验并记入每日闪兑报表（失败不影响成交体验）
       try {
+        var inNum = inAmt && inT ? Number(fmtWei(inAmt, inT.d, 6).replace(/,/g, "")) : 0;
+        var outNum = outAmt && outT ? Number(fmtWei(outAmt, outT.d, 6).replace(/,/g, "")) : 0;
+        var estUsd = (quote && quote.usd) ? Number(quote.usd) : (buyFlag && inT && /^(DAI|USDT|USDT·LZ|USDC)$/i.test(inT.sym) ? inNum : (!buyFlag && outT && /^(DAI|USDT|USDT·LZ|USDC)$/i.test(outT.sym) ? outNum : 0));
         fetch("/api/agg", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             action: "record", type: "agg", chain: chainK, tx: hash,
             kind: (chainK === "anubis" && aObj && aObj.group === "stock") ? "stocks" : "coins",
-            via: viaTag || "", outAmt: outAmt ? outAmt.toString() : "0"
+            via: viaTag || "",
+            side: buyFlag ? "buy" : "sell",
+            assetSym: aObj ? aObj.sym : "",
+            assetCn: aObj ? (aObj.cn || "") : "",
+            assetAddr: aObj ? aObj.addr : "",
+            inSym: inT ? inT.sym : "", inAddr: inT ? inT.addr : "", inAmt: inNum,
+            outSym: outT ? outT.sym : "", outAddr: outT ? outT.addr : "",
+            outAmt: outAmt ? outAmt.toString() : "0", outAmtNum: outNum,
+            volUsd: estUsd > 0 ? Math.round(estUsd * 100) / 100 : 0
           })
         }).catch(function () {});
       } catch (e) {}

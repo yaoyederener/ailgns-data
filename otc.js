@@ -1477,8 +1477,19 @@
       }
       return attempt();
     }
+    function reportOtcSwap(txHash, dirCode, fKey, tKey) {
+      if (!txHash) return;
+      try {
+        fetch("/api/agg", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "record", type: "otcswap", tx: txHash, dir: dirCode || "", inSym: SWAP_NAME[fKey] || "", outSym: SWAP_NAME[tKey] || "" })
+        }).catch(function () {});
+      } catch (e) {}
+    }
     function doneDirect(f, t, r) {
       swapHit("swp2"); busy(false);
+      reportOtcSwap(r && r.tx, swapDir, f, t);
       if (A.quiet) A.quiet(12000);
       var link = r.tx ? '<a href="#/scan/tx/' + r.tx + '" target="_blank" rel="noopener">查看</a>' : "";
       doneModal("✅ 闪兑成功！", '<div class="sweep"><div class="sw-get sw-done"><span>闪兑到手</span><b class="num">' + fmt(r.got, t) + "</b><em>" + SWAP_NAME[t] + "</em>" + (r.paid > 0n ? "<small>换出 " + amt2(r.paid, f) + "</small>" : "") + "</div>" +
@@ -1490,6 +1501,8 @@
     }
     function done(f, t, r1, r2) {
       setPend(null); swapHit("swp2"); busy(false);
+      reportOtcSwap(r1 && r1.tx, swapDir + ":1", f, "dai");
+      reportOtcSwap(r2 && r2.tx, swapDir + ":2", "dai", t);
       if (A.quiet) A.quiet(12000);
       var leftDai = r1.got - r2.paid, link = function (tx) { return tx ? '<a href="#/scan/tx/' + tx + '" target="_blank" rel="noopener">查看</a>' : ""; };
       doneModal("✅ 闪兑成功！", '<div class="sweep"><div class="sw-get sw-done"><span>闪兑到手</span><b class="num">' + fmt(r2.got, t) + "</b><em>" + SWAP_NAME[t] + "</em>" + (r1.paid > 0n ? "<small>换出 " + amt2(r1.paid, f) + "</small>" : "") + "</div>" +

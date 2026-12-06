@@ -3286,6 +3286,76 @@ table.book.buys tbody tr { --bkc: rgba(14,203,129,.13); } table.book.sells tbody
 .ptn-tk div,.ptn-upd div{font-size:13px;padding:4px 0;border-bottom:1px dashed #eee6ff}
 .ptn-plan label{display:block;padding:6px 0;font-size:14px}.ptn-plan label.done{color:#9a8acc;text-decoration:line-through}
 .ptn-note{font-size:11.5px;margin-top:12px}
+/* ⚡ 闪兑后台深度报表（#/partner/swap 与 #/partner 内嵌联动） */
+.sr-cta-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#f6f1ff 0%,#eef7ff 100%);border:1px solid #d9ccff}
+.sr-cta-bar b{display:block;font-size:14px;color:#3b1d82}
+.sr-cta-bar small{display:block;margin-top:2px;font-size:12px;color:#6b5aa6}
+.sr-cta-bar a.nm-go{white-space:nowrap;padding:8px 16px;font-size:13px;text-decoration:none}
+.sr-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sr-hd h2{margin:0}
+.sr-hd-acts{display:flex;gap:8px;flex-wrap:wrap}
+.sr-hd-acts a.ghost,.sr-hd-acts button.ghost{padding:7px 14px;font-size:13px;text-decoration:none;display:inline-flex;align-items:center}
+.sr-sync{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:9px 13px;border-radius:12px;background:#fff8e6;border:1px solid #f5d88e;color:#7c5200;font-size:13px}
+.sr-sync button{padding:5px 12px;font-size:12.5px}
+.sr-filters{display:grid;gap:8px;margin-bottom:14px}
+.sr-filters .ptn-tabs{flex-wrap:wrap}
+.sr-filters .ptn-tabs em{font-style:normal;opacity:.75;font-size:11px;margin-left:2px}
+.sr-chains{display:flex;flex-wrap:wrap;gap:6px}
+.sr-chains button{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel-2);color:var(--muted);font-size:12.5px;font-weight:600;cursor:pointer;transition:transform .12s ease}
+.sr-chains button:active{transform:scale(.97)}
+.sr-chains button.on{background:#5920ad;color:#fff;border-color:#5920ad}
+.sr-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.sr-kpi{padding:12px 14px;border-radius:14px;background:var(--panel-2);border:1px solid var(--line);min-width:0}
+.sr-kpi.hero{background:linear-gradient(155deg,#f6f0ff 0%,#ffffff 100%);border-color:#d5c4fc}
+.sr-kpi.fee{background:linear-gradient(155deg,#e9fbf2 0%,#ffffff 100%);border-color:#b8ebd0}
+.sr-kpi.hot{background:linear-gradient(155deg,#fff8e8 0%,#ffffff 100%);border-color:#f3d893}
+.sr-kpi small{display:block;font-size:12px;color:var(--muted)}
+.sr-kpi b{display:block;font-size:21px;line-height:1.25;margin:4px 0 3px;color:var(--text);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr-kpi.fee b{color:#0a7a52}
+.sr-kpi span{display:block;font-size:11.5px;color:var(--muted);line-height:1.4}
+.sr-sec{margin-top:4px;padding:14px;border-radius:16px;background:var(--panel-2);border:1px solid var(--line)}
+.sr-sec-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sr-ctbl td small.muted{display:block;margin-top:2px;font-size:11.5px}
+.sr-ctbl .sr-cname small.muted{display:inline;margin-top:0}
+.sr-ctbl tbody tr.sr-crow{cursor:pointer;transition:background .12s ease}
+@media (hover:hover){.sr-ctbl tbody tr.sr-crow:hover td{background:rgba(124,58,237,.05)}}
+.sr-ctbl tbody tr.sr-crow.on td{background:rgba(124,58,237,.11)}
+.sr-cname{display:flex;align-items:flex-start;gap:7px}
+.sr-rk{font-size:13px;font-weight:700;color:var(--muted);min-width:22px}
+.sr-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.sr-ch{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:#eee6ff;color:#5920ad}
+.sr-cat{font-style:normal;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;background:#eef2f7;color:#475569}
+.sr-cat.stock{background:#dcfce7;color:#15803d}
+.sr-cat.otc{background:#fef3c7;color:#b45309}
+.sr-cat.eco{background:#fce7f3;color:#be185d}
+.sr-cat.major{background:#dbeafe;color:#1d4ed8}
+.sr-cat.custom{background:#f3e8ff;color:#7c3aed}
+.sr-bs{display:block;font-size:11.5px;margin-top:2px}
+.sr-bs i,.sr-b{font-style:normal;font-weight:700}
+.sr-b{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px}
+.sr-b.buy{background:#dcfce7;color:#15803d}
+.sr-b.sell{background:#fee2e2;color:#b91c1c}
+.sr-b.swap{background:#ede9fe;color:#6d28d9}
+.sr-flow{min-width:110px}
+.sr-fbar{height:7px;border-radius:999px;background:#fca5a5;overflow:hidden;margin-bottom:3px}
+.sr-fbar i{display:block;height:100%;background:#16a34a;border-radius:999px}
+.sr-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.sr-box{padding:14px;border-radius:16px;background:var(--panel-2);border:1px solid var(--line);min-width:0}
+.sr-dist-r{margin-bottom:9px}
+.sr-dist-r:last-child{margin-bottom:0}
+.sr-dist-t{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px;flex-wrap:wrap}
+.sr-dist-b{height:7px;border-radius:999px;background:var(--line);overflow:hidden}
+.sr-dist-b i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#7c3aed,#3b82f6)}
+.sr-funnel{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--panel-2);border:1px dashed var(--line);font-size:13px;color:var(--muted)}
+.sr-ctags{display:flex;flex-wrap:wrap;gap:4px}
+.sr-ctag{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--gold-soft);color:#5920ad}
+.sr-txtools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sr-chips{display:flex;gap:6px;flex-wrap:wrap}
+.sr-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#ede9fe;color:#5920ad;font-size:12px;font-weight:700}
+.sr-chip button{border:0;background:transparent;color:inherit;font-weight:800;cursor:pointer;padding:0 2px}
+.sr-pair{font-size:13px;white-space:nowrap}
+@media (max-width:960px){.sr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.sr-kpi.hot{grid-column:1 / -1}.sr-grid2{grid-template-columns:1fr}}
+@media (max-width:600px){.sr-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sr-kpi b{font-size:17px}.sr-sec,.sr-box{padding:11px}.sr-pair{white-space:normal}.sr-txtools .tg-flt{width:100%;flex:1 1 100%}}
 
 /* 错误弹窗：动作按钮 + 折叠技术信息 */
 .err-acts{display:grid;gap:6px;margin-top:10px}.err-acts button{margin-top:0!important}

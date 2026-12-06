@@ -138,7 +138,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     var GK = ["otc", "agg", "stocks", "loan", "ddz", "nm", "pool", "mem", "arc", "card", "gale", "pix", "oth", "all", "nmIn", "out", "own"];
     var Z = function () { return { dai: 0, ail: 0, lgns: 0, glgns: 0, usdt: 0 }; };
     var Z0 = function () {
-      var o = { sub: {}, cnt: {}, usr: {}, aggTok: {}, aggBy: {}, cardBy: {}, ddzN: 0, memN: 0, usd: 0, othN: 0, ownN: 0, payersN: 0, pinN: 0, pinU: 0, pinDai: 0, covN: 0, covU: 0, covDai: 0, covOps: 0, fastN: 0, fastU: 0, fastDai: 0, otcSwapN: 0, otcSwapU: 0, otcSwapDai: 0, txs: [], k: 0 };
+      var o = { sub: {}, cnt: {}, usr: {}, aggTok: {}, aggBy: {}, aggCoins: {}, cardBy: {}, ddzN: 0, memN: 0, usd: 0, othN: 0, ownN: 0, payersN: 0, pinN: 0, pinU: 0, pinDai: 0, covN: 0, covU: 0, covDai: 0, covOps: 0, fastN: 0, fastU: 0, fastDai: 0, otcSwapN: 0, otcSwapU: 0, otcSwapDai: 0, txs: [], k: 0 };
       GK.forEach(function (g) { o[g] = Z(); });
       return o;
     };
@@ -188,6 +188,12 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         fb.n += rv.aggFallback.n || 0; fb.usd += rv.aggFallback.usd;
       }
       if (ag && Array.isArray(ag.txs)) P.txs = ag.txs.slice();
+      if (ag && ag.byCoin) {
+        Object.keys(ag.byCoin).forEach(function (ck) {
+          var c = ag.byCoin[ck];
+          if (c && c.n > 0) P.aggCoins[ck] = Object.assign({}, c);
+        });
+      }
       P.stocks.dai = stUsd; P.agg.dai = coinsUsd;
       // 乐园币 / 麻将掼蛋房卡 / 秒到跨链：优先取实时回执验真记录，兼容 srcOf 拆分（绝不重复算）
       var ar = rv.arc, ca = rv.card, ga = rv.gale;
@@ -244,6 +250,10 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
           var a = S.aggBy[k] || (S.aggBy[k] = { n: 0, u: 0, usd: 0, tok: {} });
           a.n += P.aggBy[k].n || 0; a.u += P.aggBy[k].u || 0; a.usd += P.aggBy[k].usd || 0;
           Object.keys(P.aggBy[k].tok || {}).forEach(function (s) { a.tok[s] = (a.tok[s] || 0) + (P.aggBy[k].tok[s] || 0); });
+        });
+        Object.keys(P.aggCoins || {}).forEach(function (ck) {
+          var c = P.aggCoins[ck], t = S.aggCoins[ck] || (S.aggCoins[ck] = { chain: c.chain, kind: c.kind, sym: c.sym, cn: c.cn || "", cat: c.cat || "", n: 0, buyN: 0, sellN: 0, volUsd: 0, feeUsd: 0, u: 0 });
+          t.n += c.n || 0; t.buyN += c.buyN || 0; t.sellN += c.sellN || 0; t.volUsd += c.volUsd || 0; t.feeUsd += c.feeUsd || 0; t.u += c.u || 0;
         });
         Object.keys(P.cardBy).forEach(function (k) {
           var a = S.cardBy[k] || (S.cardBy[k] = { n: 0, cards: 0, u: 0 });
@@ -389,9 +399,18 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
           "</div>"
         });
       };
+      var aggCoinLine = function (wantKind) {
+        var arr = Object.keys(P.aggCoins || {}).map(function (k) { return P.aggCoins[k]; })
+          .filter(function (c) { return wantKind === "stocks" ? c.kind === "stocks" : c.kind !== "stocks"; })
+          .sort(function (a, b) { return (b.volUsd || 0) - (a.volUsd || 0) || b.n - a.n; });
+        if (!arr.length) return "";
+        return '<p class="ptn-sb"><span>↳ 闪兑币种：' + arr.slice(0, 6).map(function (c) {
+          return '<b>' + esc(c.sym) + "</b>(" + c.n + "笔" + (c.volUsd > 0 ? " $" + fm(c.volUsd, 0) : "") + ")";
+        }).join(" · ") + (arr.length > 6 ? " 等 " + arr.length + " 种" : "") + '</span><span><a href="#/partner/swap">看全部 ›</a></span></p>';
+      };
       pushF("otc", "OTC 交易手续费（含 OTC 闪兑）", P.usr.otc, P.cnt.otc, "笔", P.otcSwapN ? "含 OTC 闪兑/扫单 " + P.otcSwapN + " 笔" : "全站盘口 + 闪兑", subRows(P, v, "otc", MKO, MKN));
-      pushF("agg", "🚀 多链聚合闪兑（0.3%）", P.usr.agg, P.cnt.agg, "笔", "Anubis · Base · BSC · 以太坊 · Arbitrum · Polygon", aggSubRows(P));
-      pushF("stocks", "📈 美股闪兑（Anubis 0.3%）", P.usr.stocks, P.cnt.stocks, "笔", "15 只 Ondo 链上美股", "");
+      pushF("agg", "🚀 多链聚合闪兑（0.3%）", P.usr.agg, P.cnt.agg, "笔", "Anubis · Base · BSC · 以太坊 · Arbitrum · Polygon", aggSubRows(P) + aggCoinLine("coins"));
+      pushF("stocks", "📈 美股闪兑（Anubis 0.3%）", P.usr.stocks, P.cnt.stocks, "笔", "15 只 Ondo 链上美股", aggCoinLine("stocks"));
       var nmNote = [];
       if (P.fastN > 0 || P.fastDai > 0) nmNote.push("含极速预言家 " + (P.fastU ? P.fastU + " 人 " : "") + P.fastN + " 笔 " + nn(P.fastDai) + " DAI");
       if (P.pinN > 0) nmNote.push("含域名置顶 " + P.pinU + " 人 " + P.pinN + " 笔 " + nn(P.pinDai) + " DAI");
@@ -412,16 +431,20 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       var activeKs = {}; rowsF.forEach(function (x) { activeKs[x.k] = 1; });
       var zeroNames = CK.filter(function (k) { return !activeKs[k]; }).map(function (k) { return CN[k]; });
       var covBar = P.covN > 0 ? '<div class="ptn-fnote cov">🛡 <b>互助保障池（独立资金池，未混入上方主钱包净营收）</b>：' + P.covU + " 人投保 · " + P.covN + " 笔 · 共收保费 <b>" + nn(P.covDai) + " DAI</b>（其中 10% 运营费 ≈ <b>" + nn(P.covOps) + " DAI</b>）</div>" : "";
-      var recentTx = P.txs && P.txs.length ? '<details class="ptn-ahist"><summary>⚡ 查看最近 ' + P.txs.length + ' 笔聚合/美股闪兑实单（链上核验）</summary>' + P.txs.slice(0, 12).map(function (t) {
+      var recentTx = P.txs && P.txs.length ? '<details class="ptn-ahist"><summary>⚡ 查看最近 ' + P.txs.length + ' 笔聚合/美股闪兑实单（链上核验）</summary>' + P.txs.slice(0, 15).map(function (t) {
         var exp = t.chain === "base" ? "https://basescan.org/tx/" + t.tx : t.chain === "bsc" ? "https://bscscan.com/tx/" + t.tx : t.chain === "arbitrum" ? "https://arbiscan.io/tx/" + t.tx : t.chain === "polygon" ? "https://polygonscan.com/tx/" + t.tx : t.chain === "ethereum" ? "https://etherscan.io/tx/" + t.tx : "#/scan/" + t.tx;
         var ext = t.chain !== "anubis";
-        return '<div><b>' + tm(t.t) + "</b> · " + esc(t.chain.toUpperCase()) + " · " + (t.kind === "stocks" ? "美股" : "聚合") + " · <code>" + esc(t.payer.slice(0, 6) + "…" + t.payer.slice(-4)) + "</code> · 收 <b>" + fm(t.amt, 4) + " " + esc(t.sym) + "</b>（≈$" + fm(t.usd, 2) + '）<a href="' + exp + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">查链 ›</a></div>";
+        var sideTag = t.side === "buy" ? '<i class="sr-b buy">买</i> ' : t.side === "sell" ? '<i class="sr-b sell">卖</i> ' : "";
+        var pairStr = (t.inSym && t.outSym) ? (fm(t.inAmt, t.inAmt >= 100 ? 1 : 4) + " " + esc(t.inSym) + " → " + fm(t.outAmt, t.outAmt >= 100 ? 1 : 4) + " " + esc(t.outSym)) : (t.assetSym ? esc(t.assetSym) : "");
+        return '<div><b>' + tm(t.t) + "</b> · " + esc((t.chain || "").toUpperCase()) + " · " + sideTag + (pairStr ? "<b>" + pairStr + "</b>" : (t.kind === "stocks" ? "美股" : "聚合")) +
+          (t.volUsd > 0 ? " · 额 $" + fm(t.volUsd, 2) : "") + " · <code>" + esc((t.payer || "").slice(0, 6) + "…" + (t.payer || "").slice(-4)) + "</code> · 费 <b>" + fm(t.amt, 4) + " " + esc(t.sym) + "</b>（≈$" + fm(t.usd, 2) + '）<a href="' + exp + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">查链 ›</a></div>";
       }).join("") + "</details>" : "";
+      var swapDeepCta = '<div class="sr-cta-bar"><div><b>⚡ 闪兑币种明细报表（聚合 · 美股 · OTC 闪兑全通道）</b><small>查看客户具体闪兑了哪些币种、买卖方向、成交额、各链/路由占比、活跃大户与逐笔实单</small></div><a class="nm-go" href="#/partner/swap">进入闪兑报表 ›</a></div>';
       return '<div class="ptn-fsum"><span>合计净营收 <b>' + ap(v.all) + '</b></span><span>' + payCntTxt(P, isMulti) + "</span></div>" +
         '<div class="ptn-fh"><span>付费功能</span><span>付费人数</span><span>笔数</span><span>付了多少</span></div>' +
         (rowsF.length ? rowsF.map(function (x) { return x.html; }).join("") : '<p class="muted" style="padding:10px">该时段暂无付费进账</p>') +
         (zeroNames.length ? '<p class="ptn-fnote">该时段 0 进账：' + zeroNames.join("、") + "</p>" : "") +
-        covBar + recentTx;
+        covBar + recentTx + swapDeepCta;
     };
     var detail = function (P, o, fills, nmN, extra, allLab, v, isMulti) {
       if (!P || !v) return '<div class="ptn-dd">' + row("收入", "正在从链上补") + extra + "</div>";
@@ -588,7 +611,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       (j.canWrite ? '<p class="ptn-cfg"><input id="ptn-plan-new" placeholder="加一条计划，回车保存" style="width:100%"></p>' : "") +
       '<div id="ptn-upd" class="ptn-upd"></div>' +
       addrTable(j) +
-      (j.canWrite ? '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="https://ailgns.dev/admin/ai-report/" class="ad-nb">AI 流量报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/partner" class="ad-nb on">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>' : "") +
+      (j.canWrite ? '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/partner/swap" class="ad-nb">⚡ 闪兑报表</a><a href="https://ailgns.dev/admin/ai-report/" class="ad-nb">AI 流量报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/partner" class="ad-nb on">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>' : "") +
       '<p class="muted ptn-note">' + esc(j.note) + "</p></section>";
     A.app.innerHTML = h;
     bindRevTabs();
@@ -811,6 +834,449 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     loadGas("");
   }
 
+  // ⚡ 闪兑后台深度报表（#/partner/swap）：聚合 + 美股 + OTC 闪兑全通道币种排行、六链/路由分布、活跃大户与逐笔实单
+  function renderSwapReport(rid, j, refreshFn) {
+    var allTxs = Array.isArray(j.txs) ? j.txs : [];
+    var funnel = Array.isArray(j.dailyFunnel) ? j.dailyFunnel : [];
+    var meta = j.meta || {};
+    var todayD = j.today || new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
+    var dayBack = function (n) { return new Date(Date.parse(todayD + "T00:00:00+08:00") - n * 86400e3 + 8 * 3600e3).toISOString().slice(0, 10); };
+    var yestD = dayBack(1), d7 = dayBack(6), d30 = dayBack(29);
+
+    var CHAINS_N = { anubis: "Anubis", base: "Base", bsc: "BSC", ethereum: "以太坊", arbitrum: "Arbitrum", polygon: "Polygon" };
+    var CHAIN_ORD = ["anubis", "base", "bsc", "ethereum", "arbitrum", "polygon"];
+    var CHAN_N = { all: "全部通道", agg: "🚀 多链聚合", stocks: "📈 美股闪兑", otc: "⚡ OTC 闪兑" };
+    var VIA_N = { anubis: "RocketSwap / AiSwap", binance: "币安 Web3", okx: "OKX Web3", openocean: "OpenOcean", kyber: "KyberSwap", para: "ParaSwap", otc: "OTC 闪兑路由" };
+    var CAT_N = { stock: "美股", major: "主流", eco: "生态", otc: "OTC", alt: "热门", stable: "稳定币", custom: "自选" };
+
+    var st = {
+      period: "w7",
+      channel: "all",
+      chain: "all",
+      sort: "vol",
+      side: "all",
+      selCoin: "",
+      selWallet: "",
+      q: "",
+      coinsAll: false,
+      tradersOpen: false,
+      txOpen: true,
+      txLim: 20
+    };
+
+    // 如果近 7 天是空的但近 30 天有数据，自动切到近 30 天
+    var inPeriod = function (t, p) {
+      if (p === "d0") return t.day === todayD;
+      if (p === "d1") return t.day === yestD;
+      if (p === "w7") return t.day >= d7;
+      return t.day >= d30;
+    };
+    if (!allTxs.some(function (t) { return inPeriod(t, "w7"); }) && allTxs.length) st.period = "w30";
+
+    var txExp = function (t) {
+      if (t.chain === "base") return ["https://basescan.org/tx/" + t.tx, true];
+      if (t.chain === "bsc") return ["https://bscscan.com/tx/" + t.tx, true];
+      if (t.chain === "arbitrum") return ["https://arbiscan.io/tx/" + t.tx, true];
+      if (t.chain === "polygon") return ["https://polygonscan.com/tx/" + t.tx, true];
+      if (t.chain === "ethereum") return ["https://etherscan.io/tx/" + t.tx, true];
+      return ["#/scan/" + t.tx, false];
+    };
+    var addrExp = function (chain, addr) {
+      if (chain === "base") return ["https://basescan.org/address/" + addr, true];
+      if (chain === "bsc") return ["https://bscscan.com/address/" + addr, true];
+      if (chain === "arbitrum") return ["https://arbiscan.io/address/" + addr, true];
+      if (chain === "polygon") return ["https://polygonscan.com/address/" + addr, true];
+      if (chain === "ethereum") return ["https://etherscan.io/address/" + addr, true];
+      return ["#/scan/" + addr, false];
+    };
+    var fAmt = function (v) {
+      var n = Number(v) || 0;
+      if (n >= 1000) return fm(n, 1);
+      if (n >= 1) return fm(n, 4);
+      return Number(n.toFixed(6)).toString();
+    };
+    var fUsd = function (v) { return "$" + fm(v, Math.abs(v) >= 100 ? 0 : 2); };
+
+    function paint() {
+      var pTxs = allTxs.filter(function (t) { return inPeriod(t, st.period); });
+      var chTxs = pTxs.filter(function (t) { return st.channel === "all" || t.channel === st.channel; });
+      var baseTxs = chTxs.filter(function (t) { return st.chain === "all" || t.chain === st.chain; });
+
+      // 周期计数与通道/链计数
+      var cntP = { d0: 0, d1: 0, w7: 0, w30: 0 };
+      allTxs.forEach(function (t) {
+        if (t.day === todayD) cntP.d0++;
+        if (t.day === yestD) cntP.d1++;
+        if (t.day >= d7) cntP.w7++;
+        if (t.day >= d30) cntP.w30++;
+      });
+      var cntCh = { all: pTxs.length, agg: 0, stocks: 0, otc: 0 };
+      pTxs.forEach(function (t) { cntCh[t.channel] = (cntCh[t.channel] || 0) + 1; });
+      var cntChain = { all: chTxs.length };
+      chTxs.forEach(function (t) { cntChain[t.chain] = (cntChain[t.chain] || 0) + 1; });
+
+      // 汇总统计：KPI、币种排行、链分布、路由分布、大户钱包
+      var totVol = 0, buyVol = 0, sellVol = 0, totFee = 0, feeAgg = 0, feeOtc = 0;
+      var buyN = 0, sellN = 0, swapN = 0;
+      var walletMap = {}, coinMap = {}, chainMap = {}, viaMap = {};
+
+      baseTxs.forEach(function (t) {
+        var v = Number(t.volUsd) || 0, fe = Number(t.feeUsd) || 0;
+        totVol += v; totFee += fe;
+        if (t.channel === "otc") feeOtc += fe; else feeAgg += fe;
+        if (t.side === "buy") { buyN++; buyVol += v; }
+        else if (t.side === "sell") { sellN++; sellVol += v; }
+        else swapN++;
+
+        // 币种聚合（按 chain + assetSym + channel 区分清晰；同名跨链保留链标签）
+        var ck = t.chain + "|" + (t.assetSym || t.feeSym || "?") + "|" + (t.channel === "otc" ? "otc" : "dex");
+        var C = coinMap[ck] || (coinMap[ck] = {
+          key: ck, sym: t.assetSym || t.feeSym || "?", cn: t.assetCn || "", chain: t.chain, channel: t.channel,
+          cat: t.assetCat || (t.channel === "stocks" ? "stock" : t.channel === "otc" ? "otc" : "custom"),
+          addr: t.assetAddr || "", n: 0, buyN: 0, sellN: 0, swapN: 0,
+          vol: 0, buyVol: 0, sellVol: 0, fee: 0, buyQty: 0, sellQty: 0, users: {}
+        });
+        C.n++; C.vol += v; C.fee += fe;
+        if (t.payer) C.users[t.payer] = 1;
+        if (t.side === "buy") { C.buyN++; C.buyVol += v; C.buyQty += Number(t.outAmt) || 0; }
+        else if (t.side === "sell") { C.sellN++; C.sellVol += v; C.sellQty += Number(t.inAmt) || 0; }
+        else { C.swapN++; C.buyQty += Number(t.outAmt) || 0; }
+
+        // 链分布
+        var CH = chainMap[t.chain] || (chainMap[t.chain] = { chain: t.chain, n: 0, vol: 0, fee: 0, users: {} });
+        CH.n++; CH.vol += v; CH.fee += fe; if (t.payer) CH.users[t.payer] = 1;
+
+        // 路由分布
+        var vk = t.via || (t.channel === "otc" ? "otc" : "anubis");
+        var VR = viaMap[vk] || (viaMap[vk] = { via: vk, n: 0, vol: 0, fee: 0, users: {} });
+        VR.n++; VR.vol += v; VR.fee += fe; if (t.payer) VR.users[t.payer] = 1;
+
+        // 交易钱包
+        if (t.payer) {
+          var W = walletMap[t.payer] || (walletMap[t.payer] = { addr: t.payer, n: 0, vol: 0, fee: 0, coins: {}, chains: {}, last: 0 });
+          W.n++; W.vol += v; W.fee += fe;
+          if (t.assetSym) W.coins[t.assetSym] = (W.coins[t.assetSym] || 0) + 1;
+          W.chains[t.chain] = 1;
+          if (t.t > W.last) W.last = t.t;
+        }
+      });
+
+      var traders = Object.keys(walletMap).map(function (k) { return walletMap[k]; }).sort(function (a, b) { return b.vol - a.vol || b.n - a.n; });
+      var repeatU = traders.filter(function (w) { return w.n >= 2; }).length;
+      var avgTicket = baseTxs.length ? totVol / baseTxs.length : 0;
+
+      var coins = Object.keys(coinMap).map(function (k) {
+        var c = coinMap[k]; c.u = Object.keys(c.users).length; return c;
+      }).sort(function (a, b) {
+        if (st.sort === "n") return b.n - a.n || b.vol - a.vol;
+        if (st.sort === "u") return b.u - a.u || b.vol - a.vol;
+        if (st.sort === "fee") return b.fee - a.fee || b.vol - a.vol;
+        return b.vol - a.vol || b.n - a.n;
+      });
+      var topCoin = coins[0] || null;
+      var chainsList = Object.keys(chainMap).map(function (k) { var c = chainMap[k]; c.u = Object.keys(c.users).length; return c; }).sort(function (a, b) { return b.vol - a.vol || b.n - a.n; });
+      var viasList = Object.keys(viaMap).map(function (k) { var v = viaMap[k]; v.u = Object.keys(v.users).length; return v; }).sort(function (a, b) { return b.vol - a.vol || b.n - a.n; });
+
+      // 漏斗统计（匹配周期）
+      var fnSlice = funnel.filter(function (f) {
+        if (st.period === "d0") return f.day === todayD;
+        if (st.period === "d1") return f.day === yestD;
+        if (st.period === "w7") return f.day >= d7;
+        return true;
+      });
+      var pvStk = fnSlice.reduce(function (s, x) { return s + (x.pvStocks || 0); }, 0);
+      var pvOtc = fnSlice.reduce(function (s, x) { return s + (x.pvOtcSwap || 0); }, 0);
+      var swpOpen = fnSlice.reduce(function (s, x) { return s + (x.swpOpen || 0); }, 0);
+
+      // 明细表筛选
+      var qLow = st.q.trim().toLowerCase();
+      var detailTxs = baseTxs.filter(function (t) {
+        if (st.selCoin) {
+          var ck = t.chain + "|" + (t.assetSym || t.feeSym || "?") + "|" + (t.channel === "otc" ? "otc" : "dex");
+          if (ck !== st.selCoin) return false;
+        }
+        if (st.selWallet && t.payer !== st.selWallet) return false;
+        if (st.side !== "all" && t.side !== st.side) return false;
+        if (qLow) {
+          var hay = ((t.assetSym || "") + " " + (t.assetCn || "") + " " + (t.inSym || "") + " " + (t.outSym || "") + " " + (t.payer || "") + " " + (t.tx || "") + " " + (t.via || "")).toLowerCase();
+          if (hay.indexOf(qLow) < 0) return false;
+        }
+        return true;
+      });
+
+      var backHrs = meta.anubisBackfillLeft > 0 ? Math.ceil(meta.anubisBackfillLeft / 3500) : 0;
+      var syncBar = (backHrs > 0 || meta.pendingCount > 0)
+        ? '<div class="sr-sync"><span>⏳ 链上历史索引继续中：' + (meta.pendingCount > 0 ? "待解码 " + meta.pendingCount + " 笔" : "") + (backHrs > 0 ? (meta.pendingCount > 0 ? " · " : "") + "剩余约 " + backHrs + " 小时历史区块" : "") + '</span><button type="button" class="ghost" id="sr-backfill">继续补扫一批 ›</button></div>'
+        : "";
+
+      // 顶部栏 + 筛选栏
+      var h = '<section class="card ptn-top sr-page">' +
+        '<div class="sr-hd"><div><h2>⚡ 闪兑后台深度报表</h2><p class="muted" style="margin:3px 0 0;font-size:12.5px">链上回执实测还原：客户具体闪兑了哪些币种、买卖方向、成交额与实收手续费 · 同步于 ' + tm(meta.syncedAt || j.at) + '</p></div>' +
+        '<div class="sr-hd-acts"><a class="ghost" href="#/partner">← 数据面板</a><button type="button" class="ghost" id="sr-ref">🔄 刷新同步</button></div></div>' +
+        syncBar +
+        '<div class="sr-filters">' +
+          '<div class="ptn-tabs" id="sr-ptabs">' +
+            [["d0", "今天"], ["d1", "昨天"], ["w7", "近 7 天"], ["w30", "近 30 天"]].map(function (p) {
+              return '<button type="button" data-p="' + p[0] + '"' + (st.period === p[0] ? ' class="on"' : "") + ">" + p[1] + (cntP[p[0]] ? " <em>" + cntP[p[0]] + "</em>" : "") + "</button>";
+            }).join("") +
+          "</div>" +
+          '<div class="ptn-tabs" id="sr-chtabs">' +
+            ["all", "agg", "stocks", "otc"].map(function (k) {
+              return '<button type="button" data-ch="' + k + '"' + (st.channel === k ? ' class="on"' : "") + ">" + CHAN_N[k] + (cntCh[k] ? " <em>" + cntCh[k] + "</em>" : "") + "</button>";
+            }).join("") +
+          "</div>" +
+          '<div class="sr-chains" id="sr-chains">' +
+            '<button type="button" data-c="all"' + (st.chain === "all" ? ' class="on"' : "") + '>全 6 链' + (cntChain.all ? " (" + cntChain.all + ")" : "") + "</button>" +
+            CHAIN_ORD.map(function (c) {
+              return '<button type="button" data-c="' + c + '"' + (st.chain === c ? ' class="on"' : "") + ">" + CHAINS_N[c] + (cntChain[c] ? " (" + cntChain[c] + ")" : "") + "</button>";
+            }).join("") +
+          "</div>" +
+        "</div>";
+
+      // 5 张核心 KPI 卡
+      h += '<div class="sr-kpis">' +
+        '<div class="sr-kpi hero"><small>闪兑总成交额（链上实测）</small><b>' + fUsd(totVol) + '</b><span>买 ' + fUsd(buyVol) + " · 卖 " + fUsd(sellVol) + "</span></div>" +
+        '<div class="sr-kpi fee"><small>平台实收手续费</small><b>' + fUsd(totFee) + '</b><span>聚合/美股 ' + fUsd(feeAgg) + " · OTC " + fUsd(feeOtc) + "</span></div>" +
+        '<div class="sr-kpi"><small>闪兑总笔数</small><b>' + fm(baseTxs.length, 0) + ' 笔</b><span>买 ' + buyN + " · 卖 " + sellN + (swapN ? " · 互换 " + swapN : "") + "</span></div>" +
+        '<div class="sr-kpi"><small>去重交易客户</small><b>' + fm(traders.length, 0) + ' 人</b><span>客单价 ' + fUsd(avgTicket) + " · 复购 " + repeatU + " 人</span></div>" +
+        '<div class="sr-kpi hot"><small>最热闪兑币种 Top 1</small><b>' + (topCoin ? esc(topCoin.sym) : "暂无") + '</b><span>' + (topCoin ? fUsd(topCoin.vol) + " · " + topCoin.n + " 笔 · " + topCoin.u + " 人" : "所选时段暂无成交") + "</span></div>" +
+      "</div>";
+
+      // 🔥 核心看板：客户闪兑币种明细排行
+      var showCoins = st.coinsAll ? coins : coins.slice(0, 15);
+      h += '<div class="sr-sec"><div class="sr-sec-hd"><h3 class="ad-h" style="margin:0">🔥 客户闪兑币种明细排行（共 ' + coins.length + ' 种币）</h3>' +
+        '<div class="ptn-tabs" id="sr-sort">' +
+          [["vol", "按成交额"], ["n", "按笔数"], ["u", "按人数"], ["fee", "按手续费"]].map(function (s) {
+            return '<button type="button" data-s="' + s[0] + '"' + (st.sort === s[0] ? ' class="on"' : "") + ">" + s[1] + "</button>";
+          }).join("") +
+        "</div></div>" +
+        '<p class="muted" style="margin:2px 0 8px;font-size:12px">点击任意币种行，自动筛选下方逐笔链上实单明细；绿色代表客户买入该币、红色代表客户卖出该币。</p>';
+
+      if (!coins.length) {
+        h += '<p class="muted" style="padding:18px 8px;text-align:center">当前筛选条件下暂无链上闪兑成交记录（可切换「近 7 天 / 近 30 天」或点「继续补扫历史」）。</p>';
+      } else {
+        h += '<div class="tbl-wrap"><table class="cards sr-ctbl"><thead><tr>' +
+          '<th class="l">币种 / 公链</th><th>客户数</th><th>笔数（买/卖）</th><th>总成交额</th><th class="l">买卖净流向</th><th>累计交易量</th><th>实收手续费</th></tr></thead><tbody>' +
+          showCoins.map(function (c, idx) {
+            var net = c.buyVol - c.sellVol;
+            var bp = c.vol > 0 ? Math.round(c.buyVol / c.vol * 100) : 50;
+            var isSel = st.selCoin === c.key;
+            var rank = idx < 3 ? ["🥇", "🥈", "🥉"][idx] : (idx + 1) + ".";
+            var qtyTxt = [];
+            if (c.buyQty > 0) qtyTxt.push('<span class="up">买 ' + fAmt(c.buyQty) + "</span>");
+            if (c.sellQty > 0) qtyTxt.push('<span class="down">卖 ' + fAmt(c.sellQty) + "</span>");
+            return '<tr class="sr-crow' + (isSel ? " on" : "") + '" data-ck="' + esc(c.key) + '">' +
+              '<td data-l="币种" class="l"><div class="sr-cname"><span class="sr-rk">' + rank + '</span><div><b>' + esc(c.sym) + '</b>' + (c.cn && c.cn !== c.sym ? ' <small class="muted">' + esc(c.cn) + "</small>" : "") +
+                '<div class="sr-tags"><i class="sr-ch">' + esc(CHAINS_N[c.chain] || c.chain) + '</i><i class="sr-cat ' + esc(c.cat) + '">' + esc(CAT_N[c.cat] || c.cat) + "</i></div></div></div></td>" +
+              '<td data-l="客户数"><b>' + c.u + '</b> 人</td>' +
+              '<td data-l="笔数"><b>' + c.n + '</b><small class="sr-bs"><i class="up">买' + c.buyN + '</i> / <i class="down">卖' + c.sellN + "</i></small></td>" +
+              '<td data-l="总成交额"><b>' + fUsd(c.vol) + '</b><small class="muted">买' + fUsd(c.buyVol) + " · 卖" + fUsd(c.sellVol) + "</small></td>" +
+              '<td data-l="买卖净流向" class="l"><div class="sr-flow"><div class="sr-fbar"><i style="width:' + bp + '%"></i></div><small class="' + (net >= 0 ? "up" : "down") + '">' + (net >= 0 ? "净买 +" : "净卖 −") + fUsd(Math.abs(net)) + "</small></div></td>" +
+              '<td data-l="累计交易量">' + (qtyTxt.length ? qtyTxt.join("<br>") + ' <small class="muted">' + esc(c.sym) + "</small>" : "—") + "</td>" +
+              '<td data-l="实收手续费"><b class="up">+' + fUsd(c.fee) + "</b></td></tr>";
+          }).join("") + "</tbody></table></div>" +
+          (coins.length > 15 ? '<div class="tg-more-bar"><button type="button" class="ghost" id="sr-coins-all">' + (st.coinsAll ? "收起币种列表 ▴" : "展开全部 " + coins.length + " 种币 ▾") + "</button></div>" : "");
+      }
+      h += "</div>";
+
+      // 双栏：六链分布 + 路由通道分布
+      var barRows = function (arr, nameFn, tot) {
+        if (!arr.length) return '<p class="muted" style="margin:6px 0">暂无成交</p>';
+        return arr.map(function (x) {
+          var pc = tot > 0 ? Math.round(x.vol / tot * 100) : 0;
+          return '<div class="sr-dist-r"><div class="sr-dist-t"><b>' + esc(nameFn(x)) + '</b><span>' + x.u + " 人 · " + x.n + " 笔 · <b>" + fUsd(x.vol) + '</b> <small class="up">(费 ' + fUsd(x.fee) + ")</small></span></div>" +
+            '<div class="sr-dist-b"><i style="width:' + Math.max(2, pc) + '%"></i></div></div>';
+        }).join("");
+      };
+      h += '<div class="sr-grid2">' +
+        '<div class="sr-box"><h3 class="ad-h" style="margin:0 0 8px">⛓️ 六链闪兑分布</h3>' + barRows(chainsList, function (x) { return CHAINS_N[x.chain] || x.chain; }, totVol) + "</div>" +
+        '<div class="sr-box"><h3 class="ad-h" style="margin:0 0 8px">🧭 路由与通道占比</h3>' + barRows(viasList, function (x) { return VIA_N[x.via] || x.via; }, totVol) + "</div>" +
+      "</div>";
+      if (pvStk || pvOtc || swpOpen) {
+        h += '<div class="sr-funnel">📊 同期访问漏斗（近 14 天内统计）：美股 / 聚合闪兑访问 <b>' + fm(pvStk, 0) + "</b> 人次 · OTC 闪兑访问 <b>" + fm(pvOtc, 0) + "</b> 人次" + (swpOpen ? " · 触发打开 <b>" + fm(swpOpen, 0) + "</b> 次" : "") + "</div>";
+      }
+
+      // 👥 活跃闪兑客户榜（默认折叠防刷屏）
+      if (traders.length) {
+        h += '<section class="tg-fold" style="margin-top:14px"><div class="tg-fold-hd">' +
+          '<div class="tg-fold-title"><h3 class="ad-h" style="margin:0">👥 闪兑活跃客户榜</h3><span class="tg-cnt">共 ' + traders.length + " 个钱包 · 复购 " + repeatU + " 人</span></div>" +
+          '<button type="button" class="ghost tg-btn-fold" id="sr-trd-tog">' + (st.tradersOpen ? "收起客户榜 ▴" : "展开客户榜（" + traders.length + "）▾") + "</button></div>" +
+          (st.tradersOpen
+            ? '<div class="tbl-wrap" style="margin-top:10px"><table class="cards"><thead><tr><th class="l">客户钱包</th><th class="l">闪兑过的币种</th><th>笔数</th><th>总成交额</th><th>贡献手续费</th><th>操作</th></tr></thead><tbody>' +
+              traders.slice(0, 30).map(function (w) {
+                var mainCh = Object.keys(w.chains)[0] || "anubis";
+                var ax = addrExp(mainCh, w.addr);
+                var coinTags = Object.keys(w.coins).sort(function (a, b) { return w.coins[b] - w.coins[a]; }).map(function (s) {
+                  return '<i class="sr-ctag">' + esc(s) + "×" + w.coins[s] + "</i>";
+                }).join(" ");
+                return '<tr><td data-l="客户钱包" class="l"><a class="mono" href="' + ax[0] + '"' + (ax[1] ? ' target="_blank" rel="noopener"' : "") + ">" + esc(w.addr.slice(0, 8) + "…" + w.addr.slice(-6)) + '</a></td>' +
+                  '<td data-l="闪兑币种" class="l"><div class="sr-ctags">' + coinTags + '</div></td>' +
+                  '<td data-l="笔数">' + w.n + ' 笔</td>' +
+                  '<td data-l="总成交额"><b>' + fUsd(w.vol) + '</b></td>' +
+                  '<td data-l="贡献手续费"><b class="up">+' + fUsd(w.fee) + '</b></td>' +
+                  '<td data-l="操作"><button type="button" class="ghost" style="padding:4px 10px;font-size:12px" data-fw="' + esc(w.addr) + '">筛 TA 的单</button></td></tr>';
+              }).join("") + "</tbody></table></div>"
+            : '<div class="tg-fold-hint" id="sr-trd-hint">已默认折叠，点「展开客户榜」查看哪些钱包闪兑最多及各自换了哪些币种。</div>') + "</section>";
+      }
+
+      // 📜 逐笔链上实单明细
+      var activeChips = [];
+      if (st.selCoin) {
+        var sp = st.selCoin.split("|");
+        activeChips.push('<span class="sr-chip">币种：' + esc(sp[1]) + "（" + esc(CHAINS_N[sp[0]] || sp[0]) + '）<button type="button" id="sr-clr-c">✕</button></span>');
+      }
+      if (st.selWallet) {
+        activeChips.push('<span class="sr-chip">钱包：' + esc(st.selWallet.slice(0, 8) + "…" + st.selWallet.slice(-4)) + ' <button type="button" id="sr-clr-w">✕</button></span>');
+      }
+      var showTxs = detailTxs.slice(0, st.txLim);
+      h += '<section class="tg-fold" style="margin-top:14px" id="sr-txsec"><div class="tg-fold-hd">' +
+        '<div class="tg-fold-title"><h3 class="ad-h" style="margin:0">📜 逐笔链上实单明细</h3><span class="tg-cnt">共 ' + detailTxs.length + " 笔</span></div>" +
+        '<div class="tg-fold-acts"><button type="button" class="ghost tg-btn-fold" id="sr-tx-tog">' + (st.txOpen ? "收起明细 ▴" : "展开明细 ▾") + '</button><button type="button" class="ghost" id="sr-csv" style="padding:6px 14px">📥 导出 CSV</button></div></div>';
+
+      if (st.txOpen) {
+        h += '<div class="sr-txtools">' +
+          '<div class="ptn-tabs" id="sr-side">' +
+            [["all", "全部方向"], ["buy", "买入"], ["sell", "卖出"]].map(function (x) {
+              return '<button type="button" data-sd="' + x[0] + '"' + (st.side === x[0] ? ' class="on"' : "") + ">" + x[1] + "</button>";
+            }).join("") +
+          "</div>" +
+          '<input class="tg-flt" id="sr-q" placeholder="筛选币种 / 钱包 / 哈希 / 路由…" value="' + esc(st.q) + '" autocomplete="off" spellcheck="false">' +
+          (activeChips.length ? '<div class="sr-chips">' + activeChips.join("") + "</div>" : "") +
+        "</div>";
+        if (!detailTxs.length) {
+          h += '<p class="muted" style="padding:14px 6px;text-align:center">没有匹配的闪兑实单。</p>';
+        } else {
+          h += '<div class="tbl-wrap" style="margin-top:8px"><table class="cards"><thead><tr>' +
+            '<th class="l">时间</th><th class="l">公链 · 通道</th><th>方向</th><th class="l">完整交易对（付出 → 到手）</th><th>成交额</th><th>平台手续费</th><th class="l">路由</th><th class="l">客户钱包</th><th>链上</th></tr></thead><tbody>' +
+            showTxs.map(function (t) {
+              var ex = txExp(t), ax = addrExp(t.chain, t.payer);
+              var sBadge = t.side === "buy" ? '<i class="sr-b buy">买入</i>' : t.side === "sell" ? '<i class="sr-b sell">卖出</i>' : '<i class="sr-b swap">互换</i>';
+              var chTag = t.channel === "stocks" ? "美股" : t.channel === "otc" ? "OTC" : "聚合";
+              var pairHtml = (t.inSym && t.outSym)
+                ? '<span class="sr-pair">' + fAmt(t.inAmt) + " <b>" + esc(t.inSym) + "</b> → " + fAmt(t.outAmt) + " <b>" + esc(t.outSym) + "</b></span>"
+                : '<b>' + esc(t.assetSym) + "</b>";
+              return '<tr><td data-l="时间" class="l">' + tm(t.t) + '</td>' +
+                '<td data-l="公链·通道" class="l"><i class="sr-ch">' + esc(CHAINS_N[t.chain] || t.chain) + '</i> <small class="muted">' + chTag + '</small></td>' +
+                '<td data-l="方向">' + sBadge + '</td>' +
+                '<td data-l="交易对" class="l">' + pairHtml + '</td>' +
+                '<td data-l="成交额"><b>' + fUsd(t.volUsd) + '</b></td>' +
+                '<td data-l="平台手续费"><b class="up">+' + fUsd(t.feeUsd) + '</b><small class="muted" style="display:block">' + fAmt(t.feeAmt) + " " + esc(t.feeSym) + "</small></td>" +
+                '<td data-l="路由" class="l"><small>' + esc(VIA_N[t.via] || t.via) + '</small></td>' +
+                '<td data-l="客户钱包" class="l"><a class="mono" href="' + ax[0] + '"' + (ax[1] ? ' target="_blank" rel="noopener"' : "") + ">" + esc((t.payer || "").slice(0, 6) + "…" + (t.payer || "").slice(-4)) + '</a></td>' +
+                '<td data-l="链上"><a href="' + ex[0] + '"' + (ex[1] ? ' target="_blank" rel="noopener"' : "") + '>查链 ›</a></td></tr>';
+            }).join("") + "</tbody></table></div>" +
+            (detailTxs.length > st.txLim ? '<div class="tg-more-bar"><button type="button" class="ghost" id="sr-tx-more">显示更多（已显示 ' + st.txLim + " / " + detailTxs.length + " 笔）▾</button></div>" : "");
+        }
+      } else {
+        h += '<div class="tg-fold-hint" id="sr-tx-hint">已折叠 ' + detailTxs.length + " 笔链上实单，点「展开明细」查看逐笔交易对与钱包。</div>";
+      }
+      h += "</section>";
+
+      h += '<div class="ad-nav" style="margin-top:16px"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/partner/swap" class="ad-nb on">⚡ 闪兑报表</a><a href="https://ailgns.dev/admin/ai-report/" class="ad-nb">AI 流量报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a></div>' +
+        "</section>";
+
+      A.app.innerHTML = h;
+
+      // 绑定全部交互事件（严格 CSP 兼容）
+      var on = function (id, fn) { var el = document.getElementById(id); if (el) el.onclick = fn; };
+      on("sr-ref", function () { refreshFn(true); });
+      on("sr-backfill", function () { refreshFn(true); });
+      on("sr-coins-all", function () { st.coinsAll = !st.coinsAll; paint(); });
+      on("sr-trd-tog", function () { st.tradersOpen = !st.tradersOpen; paint(); });
+      on("sr-trd-hint", function () { st.tradersOpen = true; paint(); });
+      on("sr-tx-tog", function () { st.txOpen = !st.txOpen; paint(); });
+      on("sr-tx-hint", function () { st.txOpen = true; paint(); });
+      on("sr-tx-more", function () { st.txLim += 50; paint(); });
+      on("sr-clr-c", function () { st.selCoin = ""; st.txLim = 20; paint(); });
+      on("sr-clr-w", function () { st.selWallet = ""; st.txLim = 20; paint(); });
+
+      var bindGroup = function (id, attr, prop) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.onclick = function (e) {
+          var bt = e.target && e.target.closest ? e.target.closest("button[" + attr + "]") : null;
+          if (!bt) return;
+          st[prop] = bt.getAttribute(attr);
+          if (prop === "period" || prop === "channel" || prop === "chain") { st.selCoin = ""; st.txLim = 20; }
+          paint();
+        };
+      };
+      bindGroup("sr-ptabs", "data-p", "period");
+      bindGroup("sr-chtabs", "data-ch", "channel");
+      bindGroup("sr-chains", "data-c", "chain");
+      bindGroup("sr-sort", "data-s", "sort");
+      bindGroup("sr-side", "data-sd", "side");
+
+      [].forEach.call(A.app.querySelectorAll(".sr-crow[data-ck]"), function (tr) {
+        tr.onclick = function () {
+          var ck = tr.getAttribute("data-ck");
+          st.selCoin = st.selCoin === ck ? "" : ck;
+          st.txOpen = true; st.txLim = 20;
+          paint();
+          if (st.selCoin) {
+            var sec = document.getElementById("sr-txsec");
+            if (sec) sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        };
+      });
+      [].forEach.call(A.app.querySelectorAll("button[data-fw]"), function (bt) {
+        bt.onclick = function () {
+          st.selWallet = bt.getAttribute("data-fw");
+          st.txOpen = true; st.txLim = 20;
+          paint();
+          var sec = document.getElementById("sr-txsec");
+          if (sec) sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        };
+      });
+      var qEl = document.getElementById("sr-q");
+      if (qEl) {
+        qEl.oninput = function () {
+          st.q = qEl.value; st.txLim = 20;
+          var pos = qEl.selectionStart;
+          paint();
+          var q2 = document.getElementById("sr-q");
+          if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} }
+        };
+      }
+      on("sr-csv", function () {
+        var rows = ["时间,公链,通道,方向,核心币种,付出数量,付出币种,到手数量,到手币种,成交额USD,平台手续费USD,手续费数量,手续费币种,路由,客户钱包,交易哈希"];
+        detailTxs.forEach(function (t) {
+          rows.push([tm(t.t), t.chain, t.channel, t.side, t.assetSym, t.inAmt, t.inSym, t.outAmt, t.outSym, t.volUsd, t.feeUsd, t.feeAmt, t.feeSym, t.via, t.payer, t.tx].join(","));
+        });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["\ufeff" + rows.join("\n")], { type: "text/csv" }));
+        a.download = "闪兑明细报表-" + st.period + "-" + todayD + ".csv";
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+      });
+    }
+    paint();
+  }
+
+  function loadSwapReport(rid, fresh) {
+    var k = key();
+    if (!k) {
+      A.app.innerHTML = '<section class="card ptn-login"><h2>⚡ 闪兑后台深度报表</h2><p class="muted">输入站长 / 合伙人口令查看各链闪兑币种与实单明细。</p>' +
+        '<input id="ptn-k" type="password" placeholder="口令" autocomplete="current-password"><button type="button" class="nm-go" id="ptn-go">进入</button></section>';
+      var go = document.getElementById("ptn-go"), inp = document.getElementById("ptn-k");
+      go.onclick = function () { var v = inp.value.trim(); if (!v) return; try { localStorage.setItem("ptnKey", v); } catch (e) {} loadSwapReport(rid, false); };
+      inp.onkeydown = function (e) { if (e.key === "Enter") go.click(); };
+      return;
+    }
+    A.app.innerHTML = '<section class="card"><p class="muted">正在从六链与链上回执同步闪兑币种明细…</p></section>';
+    fetch("/api/swap-report?key=" + encodeURIComponent(k) + "&days=30" + (fresh ? "&fresh=1" : "")).then(function (r) { return r.json(); }).then(function (j) {
+      if (!A.isCurrent(rid)) return;
+      if (j.error) {
+        if (/口令/.test(j.error)) { try { localStorage.removeItem("ptnKey"); } catch (e) {} return login(rid, j.error); }
+        A.app.innerHTML = '<section class="card"><p class="nm-bad">' + esc(j.error) + "</p></section>";
+        return;
+      }
+      renderSwapReport(rid, j, function (f) { loadSwapReport(rid, f); });
+    }, function (e) {
+      if (A.isCurrent(rid)) A.app.innerHTML = '<section class="card"><p class="nm-bad">闪兑报表读取失败：' + esc((e && e.message) || e) + "</p></section>";
+    });
+  }
+
   function load(rid) {
     var k = key(); if (!k) return login(rid);
     A.app.innerHTML = '<section class="card"><p class="muted">读取中…</p></section>';
@@ -820,5 +1286,9 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       render(rid, j);
     }, function (e) { if (A.isCurrent(rid)) A.app.innerHTML = '<section class="card"><p class="nm-bad">读取失败：' + esc(e.message || e) + "</p></section>"; });
   }
-  A.pages.partner = function (rid) { load(rid); };
+  A.pages.partner = function (rid, sub) {
+    var p1 = String(sub || location.hash.replace(/^#\/?/, "").split("/")[1] || "").toLowerCase();
+    if (p1 === "swap") return loadSwapReport(rid, false);
+    load(rid);
+  };
 })();
