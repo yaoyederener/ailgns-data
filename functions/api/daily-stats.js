@@ -35,7 +35,7 @@ const PAY_TOKENS = { // 会员费能用的币
 // 合约转进原收款钱包的是 OTC 手续费、像素墙收入、做市队列手续费，不是会员费
 const SPLIT_Q = "0xf0bbdc646977dbfef6d693227b7893283eba820d", SPLIT_Q_DEPLOY = 20950446;
 const SPLIT_CHUNK_FILLED = "0xc1ae5d3b93b68d724336547dd119d2190f23b28f41a429335dc5fc3edbb5c774";
-const NOT_MEMBER = new Set([...MARKETS.map((m) => m.otc), SPLIT_Q, "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c", "0x2b0ab121d60f823fffc4cef75af26055df388e2b"]);
+const NOT_MEMBER = new Set([...MARKETS.map((m) => m.otc), SPLIT_Q, "0xdee883146124ab29cd36939c6daf46576e6f681b", "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c", "0x2b0ab121d60f823fffc4cef75af26055df388e2b"]);
 const CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff"; // Created(id, maker, sellAilgns, give, want, expiry)
 // 卡牌托管合约：Created(id, maker, sell, tokenId, price, expiry)、Filled(id, taker, tokenId, price, fee)
 const NFT_CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff", NFT_FILLED = "0xdef4cdb91e8c5e2777b0bf9645ce2c7e0b64a3b3fb94e37c6d78cde1043f80cb";

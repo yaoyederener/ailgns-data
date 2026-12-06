@@ -13,7 +13,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-from eth_abi import encode
+from eth_abi import decode, encode
 from eth_account import Account
 from eth_utils import keccak, to_checksum_address
 
@@ -26,10 +26,15 @@ RPCS = [
 CHAIN_ID = 6714
 PAIR = "0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0"
 QUEUE = os.environ.get("QUEUE_ADDR", "0xf0bbdc646977dbfef6d693227b7893283eba820d").strip()
+REFILL_ADDR = os.environ.get("REFILL_ADDR", "0xdee883146124ab29cd36939c6daf46576e6f681b").strip()
+SPLIT_KEEPER_ADDR = "0x728f7ECB50760D4655b71753B58DD478C09646C2"
+MATCHER_KEEPER_ADDR = "0x89Dd06754bb239b6C4C92Bc47C8Fa72889084E27"
+REGBOT_KEEPER_ADDR = "0x21425f852A1e0FB798fB9ebEB288def27bc0F2d1"
 IDLE_SLEEP = float(os.environ.get("SPLIT_IDLE_SLEEP", "1.5"))
 CHUNK_GAP = float(os.environ.get("SPLIT_CHUNK_GAP", "0.35"))
 SLIPPAGE_BPS = int(os.environ.get("SPLIT_SLIPPAGE_BPS", "100"))  # 1% sandwich guard per chunk
 GAS_WARN_DAI = float(os.environ.get("SPLIT_GAS_WARN_DAI", "2.0"))
+REFILL_CHECK_SEC = float(os.environ.get("REFILL_CHECK_SEC", "60"))
 DUST_TAIL = 10**12
 E18 = 10**18
 
@@ -42,6 +47,9 @@ SEL_OPEN = sel("getOpenOrders()")
 SEL_CHUNK = sel("chunkAil()")
 SEL_EXEC = sel("executeChunk(uint256,uint256)")
 SEL_RESERVES = "0x0902f1ac"
+SEL_GET_STATUS = sel("getStatus()")
+SEL_CAN_REFILL = sel("canRefill(address)")
+SEL_REFILL = sel("refill(address)")
 
 
 def rpc(method: str, params: list):
@@ -142,15 +150,85 @@ def send_exec(acct: Account, order_id: int, min_out: int) -> tuple:
     raise RuntimeError(f"executeChunk timeout: {tx_hash}")
 
 
+def send_refill(acct: Account, target: str) -> tuple:
+    target_cs = to_checksum_address(target)
+    data = SEL_REFILL + encode(["address"], [target_cs]).hex()
+    est = int(rpc("eth_estimateGas", [{"from": acct.address, "to": REFILL_ADDR, "data": data}]), 16)
+    gas = min(max(int(est * 1.25), 160_000), 400_000)
+    gas_price = int(rpc("eth_gasPrice", []), 16)
+    nonce = int(rpc("eth_getTransactionCount", [acct.address, "pending"]), 16)
+    tx = {
+        "to": to_checksum_address(REFILL_ADDR),
+        "data": data,
+        "value": 0,
+        "gas": gas,
+        "gasPrice": gas_price,
+        "nonce": nonce,
+        "chainId": CHAIN_ID,
+    }
+    raw = acct.sign_transaction(tx).raw_transaction.hex()
+    tx_hash = rpc("eth_sendRawTransaction", [raw if raw.startswith("0x") else "0x" + raw])
+    for _ in range(90):
+        rec = rpc("eth_getTransactionReceipt", [tx_hash])
+        if rec:
+            if rec.get("status") != "0x1":
+                raise RuntimeError(f"refill reverted: {tx_hash}")
+            return tx_hash, int(rec.get("gasUsed", "0x0"), 16)
+        time.sleep(0.6)
+    raise RuntimeError(f"refill timeout: {tx_hash}")
+
+
+def maybe_refill_gas(acct: Account, log_heartbeat: bool = False):
+    if not REFILL_ADDR:
+        return None
+    raw = rpc("eth_call", [{"to": REFILL_ADDR, "data": SEL_GET_STATUS}, "latest"])
+    src_bal, src_allow, today_used, daily_cap, split_bal, matcher_bal, regbot_bal, _total_all = decode(
+        ["uint256"] * 8, bytes.fromhex(raw[2:])
+    )
+    if log_heartbeat:
+        print(
+            f"[splitbot] heartbeat | gas(split={split_bal/E18:.4f}, matcher={matcher_bal/E18:.2f}, regbot={regbot_bal/E18:.2f}) | allow={src_allow/E18:.2f} | today={today_used/E18:.2f}/{daily_cap/E18:.0f} DAI",
+            flush=True,
+        )
+        if split_bal / E18 < GAS_WARN_DAI:
+            print(f"[splitbot] ⚠️ LOW GAS WARNING: keeper {acct.address} only has {split_bal/E18:.4f} DAI!", flush=True)
+
+    targets = [
+        ("split", SPLIT_KEEPER_ADDR, split_bal, 10 * E18),
+        ("matcher", MATCHER_KEEPER_ADDR, matcher_bal, 10 * E18),
+        ("regbot", REGBOT_KEEPER_ADDR, regbot_bal, 5 * E18),
+    ]
+    for label, addr, cur_bal, min_bal in targets:
+        if cur_bal >= min_bal:
+            continue
+        can_raw = rpc(
+            "eth_call",
+            [{"to": REFILL_ADDR, "data": SEL_CAN_REFILL + encode(["address"], [to_checksum_address(addr)]).hex()}, "latest"],
+        )
+        ok, amount, _, _, _ = decode(["bool", "uint256", "uint256", "uint256", "uint256"], bytes.fromhex(can_raw[2:]))
+        if not ok or amount <= 0:
+            continue
+        try:
+            txh, gu = send_refill(acct, addr)
+            print(
+                f"[splitbot] ⛽ auto-refilled {label} ({addr[:10]}) +{amount/E18:.4f} DAI | gas={gu} tx={txh[:14]}",
+                flush=True,
+            )
+        except Exception as e:
+            print(f"[splitbot] ⚠️ refill {label} err: {e}", flush=True)
+    return split_bal / E18
+
+
 def main():
     key = os.environ.get("SPLIT_KEY", "").strip()
     if not key:
         raise SystemExit("Missing SPLIT_KEY")
     acct = Account.from_key(key)
-    print(f"[splitbot] started | keeper={acct.address} | queue={QUEUE}", flush=True)
+    print(f"[splitbot] started | keeper={acct.address} | queue={QUEUE} | refill={REFILL_ADDR}", flush=True)
 
     rr_idx = 0
     last_gas_check = 0.0
+    last_refill_check = 0.0
     last_chunk_fetch = 0.0
     chunk_ail = 10_309_278_350_515_463
     skip_until = {}  # order_id -> monotonic ts (backoff for orders blocked by minPrice18)
@@ -158,13 +236,15 @@ def main():
     while True:
         try:
             now = time.monotonic()
-            if now - last_gas_check > 300:
-                gbal = int(rpc("eth_getBalance", [acct.address, "latest"]), 16) / E18
-                last_gas_check = now
-                if gbal < GAS_WARN_DAI:
-                    print(f"[splitbot] ⚠️ LOW GAS WARNING: keeper {acct.address} only has {gbal:.4f} DAI!", flush=True)
-                else:
-                    print(f"[splitbot] heartbeat | gas={gbal:.4f} DAI", flush=True)
+            if now - last_refill_check > REFILL_CHECK_SEC:
+                hb = (now - last_gas_check) > 300
+                try:
+                    maybe_refill_gas(acct, log_heartbeat=hb)
+                    if hb:
+                        last_gas_check = now
+                except Exception as e:
+                    print(f"[splitbot] ⚠️ gas refill check err: {e}", flush=True)
+                last_refill_check = now
 
             if now - last_chunk_fetch > 60:
                 chunk_ail = get_chunk_ail()

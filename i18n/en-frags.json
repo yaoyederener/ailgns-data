@@ -9713,5 +9713,7 @@
   "已存入": "Deposited",
   "已成": "Filled",
   "已秒到账": "Paid",
-  "· 不设保护价": "· No price floor"
+  "· 不设保护价": "· No price floor",
+  "⛽ 自动补 Gas 合约": "⛽ Auto Gas Refill Contract",
+  "自动补 Gas": "Auto Gas Refill"
 }

@@ -9246,5 +9246,44 @@ html.night .sq-slip button.on { background: rgba(139, 92, 246, .24); border-colo
 html.night .sq-tip { background: rgba(139, 92, 246, .14); border-color: rgba(167, 139, 250, .28); color: #ede9fe; }
 html.night .sq-item { background: #1b1730; border-color: rgba(167, 139, 250, .2); }
 html.night .sq-meta b { color: #f5f3ff; }
+/* ⛽ 合伙人后台 · 机器人自动补 Gas 授权卡片（2026-12-06） */
+.ptn-gas { padding: 14px; border-radius: 16px; background: #faf8ff; border: 1px solid #dfd3ff; margin: 8px 0 12px; }
+.ptn-gas-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.ptn-gas-top-l { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.ptn-gas-top-r { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.ptn-gas-sec { margin: 0 0 10px; padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #ece5ff; font-size: 12.5px; line-height: 1.55; color: #4b4370; }
+.ptn-gas-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-bottom: 10px; }
+.ptn-gas-st { padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #ece5ff; }
+.ptn-gas-st small { display: block; font-size: 11.5px; color: #7b729c; margin-bottom: 2px; }
+.ptn-gas-st b { font-size: 17px; color: #191839; font-variant-numeric: tabular-nums; }
+.ptn-gas-st.on { border-color: #86efac; background: #f0fdf4; }
+.ptn-gas-st.on b { color: #15803d; }
+.ptn-gas-st.off { border-color: #fcd34d; background: #fffbeb; }
+.ptn-gas-st.off b { color: #b45309; }
+.ptn-gas-ks { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.ptn-gas-k { padding: 10px 12px; border-radius: 12px; background: #fff; border: 1px solid #e7dfff; }
+.ptn-gas-k.low { background: #fff7ed; border-color: #fdba74; }
+.ptn-gas-kh { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13.5px; color: #2d2352; }
+.ptn-gas-kv { margin: 4px 0 2px; font-size: 20px; font-weight: 800; color: #191839; font-variant-numeric: tabular-nums; }
+.ptn-gas-kv small { font-size: 12px; font-weight: 600; color: #8a7fb0; margin-left: 4px; }
+.ptn-gas-kr { font-size: 12px; color: #6e6691; display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 4px; }
+.ptn-gas-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.ptn-gas-btns button { min-height: 44px; padding: 8px 14px; border-radius: 12px; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: transform .12s ease; }
+.ptn-gas-btns button:active { transform: scale(.97); }
+.ptn-gas-cust { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.ptn-gas-cust input { flex: 1 1 160px; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid #d5c7fa; background: #fff; font-size: 16px; color: #191839; }
+.ptn-gas-cust button { min-height: 44px; padding: 8px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 700; }
+.ptn-gas-msg { margin: 6px 0 0; font-size: 13px; line-height: 1.5; min-height: 18px; }
+.ptn-gas-msg.ok { color: #0a7a52; font-weight: 600; }
+.ptn-gas-msg.bad { color: #c0392b; font-weight: 600; }
+html.night .ptn-gas { background: #1d1934; border-color: rgba(167, 139, 250, .28); }
+html.night .ptn-gas-sec, html.night .ptn-gas-st, html.night .ptn-gas-k { background: #262142; border-color: rgba(167, 139, 250, .2); color: #e2dcff; }
+html.night .ptn-gas-st b, html.night .ptn-gas-kv, html.night .ptn-gas-kh { color: #f6f4ff; }
+html.night .ptn-gas-st.on { background: rgba(16, 185, 129, .14); border-color: rgba(52, 211, 153, .4); }
+html.night .ptn-gas-st.on b { color: #6ee7b7; }
+html.night .ptn-gas-st.off, html.night .ptn-gas-k.low { background: rgba(245, 158, 11, .14); border-color: rgba(251, 191, 36, .4); }
+html.night .ptn-gas-st.off b { color: #fcd34d; }
+html.night .ptn-gas-cust input { background: #18142b; border-color: rgba(167, 139, 250, .3); color: #f6f4ff; }
+
 
 

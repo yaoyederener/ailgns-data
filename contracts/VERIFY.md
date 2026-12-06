@@ -147,3 +147,16 @@ DAI 和手续费收款地址同上表。2026-11-02 核对：两份合约的链�
 - 安全约束与测试：
   - `FEE_BPS = 100`（1% 写死不可改）；每笔分批成交后 99% DAI 秒到卖家钱包、1% DAI 秒到 `FEE_TO`；卖家随时可调用 `cancelOrder` 一键撤回剩余 AiLGNS（暂停状态亦不拦截）；
   - 本地单元测试：[`test/test_split_sell_queue.py`](test/test_split_sell_queue.py)（14 项全通过）；部署后已在 Anubis 主网完成实盘 2 笔分批成交 + 撤单全额退回验收。
+
+## 机器人自动补 Gas 合约 AilgnsGasRefill（Anubis，2026-12-06）
+- 合约地址（Anubis 链，链 ID 6714）：`0xdee883146124ab29cd36939c6daf46576e6f681b`，部署区块 `20952554`，部署交易 `0xb47265ce03fe42e331f2f25665a19bd6829d6dae44989f80d05a947749e1dab1`
+- 编译：solc `0.8.26+commit.8a97fa7a`，优化开启 200 runs，EVM 版本 `paris`；源码 [`AilgnsGasRefill.sol`](AilgnsGasRefill.sol)，标准输入 [`AilgnsGasRefill.standard-input.json`](AilgnsGasRefill.standard-input.json)，编译产物 [`AilgnsGasRefill.json`](AilgnsGasRefill.json)
+- 构造参数（全部 `immutable` 不可改，无管理员、不可升级、无任意提款）：
+  - `DAI`：`0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14`
+  - `SOURCE`（谷歌收款钱包）：`0xEdb9C6900A11d2dd37Da6B59f3604C35A39DB1e6`
+  - `SPLIT_KEEPER`（做市拆单执行钱包，低于 10 DAI 自动补到 30 DAI）：`0x728f7ECB50760D4655b71753B58DD478C09646C2`
+  - `MATCHER_KEEPER`（撮合触发钱包，低于 10 DAI 自动补到 30 DAI）：`0x89Dd06754bb239b6C4C92Bc47C8Fa72889084E27`
+  - `REGBOT_KEEPER`（代注册机器人钱包，低于 5 DAI 自动补到 20 DAI）：`0x21425f852A1e0FB798fB9ebEB288def27bc0F2d1`
+- 安全约束与测试：
+  - 三重硬顶：仅写死的 3 个官方 Gas 钱包可收款、每日全站累计硬顶 `150 DAI`、`SOURCE` 永远保底留 `10 DAI` 付 Gas；仅靠谷歌收款钱包主动 `DAI.approve` 有限额度，随时可设为 `0` 一键撤销；
+  - 本地单元测试：[`test/test_gas_refill.py`](test/test_gas_refill.py)（10 项全通过）。
