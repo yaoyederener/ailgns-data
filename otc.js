@@ -250,10 +250,11 @@
     } catch (e) { return list; }
   }
   function oldSig(j) { try { return (j.old || []).map(function (x) { return x.id + ":" + x.o[6].replace(/^0+/, ""); }).join(","); } catch (e) { return ""; } } /* 老单有变化也要重画 */
-  function bookOf(j) {
+  /* mk = 这份盘口是哪个市场的（工单 #661：参考价按它算，不按屏幕上当前的市场）；got = 这份盘口最后一次和后台核对过的时间（本机时间，0 = 本地存的、还没核对过） */
+  function bookOf(j, mk) {
     var qi = j && j.qinfo ? parseQueueInfo(j.qinfo) : null;
     var qsig = qi ? "|q:" + (qi.avail / 10n ** 15n) + ":" + (qi.paused ? 1 : 0) : "";
-    return { orders: withOld(parseOrders(j.orders, j.from), j), mkt: j.reserves ? priceFromReserves(j.reserves) : null, qinfo: qi, raw: j.orders + oldSig(j) + qsig };
+    return { orders: withOld(parseOrders(j.orders, j.from), j), mkt: j.reserves ? priceFromReserves(j.reserves, mk) : null, qinfo: qi, raw: j.orders + oldSig(j) + qsig, mk: mk || MK, got: 0 };
   }
   /* 站长 2026-11-18：盘口 5 秒一刷，但一份有 46 万字。手里这份的指纹（j.h）带给后台，没变化后台只回 {same:1}，页面接着用手里这份——刷得勤也不费流量 */
   var lastBook = {};
@@ -273,7 +274,7 @@
   } catch (e) { /* 忽略 */ }
   function savedBook() {
     if (lastBook[MK] && lastBook[MK].b) return lastBook[MK].b; // 这次打开期间已经拿到过：直接用内存里的，不用再从本地存储解一遍 47 万字
-    try { var j = JSON.parse(localStorage.getItem(BOOK_KEY + MK) || "null"), b = j && j.orders ? bookOf(j) : null; if (b && j.h && !lastBook[MK]) lastBook[MK] = { h: j.h, b: b }; return b; } catch (e) { return null; }
+    try { var j = JSON.parse(localStorage.getItem(BOOK_KEY + MK) || "null"), b = j && j.orders ? bookOf(j, MK) : null; if (b && j.h && !lastBook[MK]) lastBook[MK] = { h: j.h, b: b }; return b; } catch (e) { return null; }
   }
   // 市场超过 1000 张单后，自己更早挂的单不在窗口里（客户反馈「我的挂单」空的、撤不了）：连了钱包就再问后台要一次自己的老单，合并进来
   function withMine(b, fresh) {
@@ -297,8 +298,8 @@
     var have = !fresh && lastBook[mk] ? lastBook[mk] : null;
     var book = fetch("/api/book?m=" + mk + (fresh ? "&fresh=1" : have ? "&h=" + have.h : "")).then(function (r) { try { age = Number(r.headers.get("x-age")) || 0; } catch (e) { age = 0; } return r.json(); }).then(function (j) {
       if (j && j.same && have) {
-        have.b.age = age;
-        if (j.reserves) { try { have.b.mkt = priceFromReserves(j.reserves); } catch (e) { /* 市价算不出就用上一份的 */ } }
+        have.b.age = age; have.b.got = Date.now();
+        if (j.reserves) { try { have.b.mkt = priceFromReserves(j.reserves, mk); } catch (e) { /* 市价算不出就用上一份的 */ } }
         if (j.qinfo) {
           var qi2 = parseQueueInfo(j.qinfo);
           if (qi2) {
@@ -311,13 +312,14 @@
       } /* 挂单没变化：接着用手里这份，只换最新市价和做市队列额度 */
       if (!j || j.error || !j.orders) throw new Error("book");
       saveBook(mk, j);
-      var b = bookOf(j); b.age = age; if (j.h) lastBook[mk] = { h: j.h, b: b }; return b;
+      var b = bookOf(j, mk); b.age = age; b.got = Date.now(); if (j.h) lastBook[mk] = { h: j.h, b: b }; return b;
     }).catch(function () {
+      if (MK !== mk) throw new Error("market changed"); // 工单 #661：下面三个都是按当前市场读的，客户已经切走就不读了
       return Promise.all([
         readOrders(),
         marketPrice().catch(function () { return null; }),
         mk === "ailgns" ? readQueueInfo().catch(function () { return null; }) : Promise.resolve(null)
-      ]).then(function (r) { return { orders: r[0], mkt: r[1], qinfo: r[2], raw: null }; });
+      ]).then(function (r) { if (MK !== mk) throw new Error("market changed"); return { orders: r[0], mkt: r[1], qinfo: r[2], raw: null, mk: mk, got: Date.now() }; });
     }).then(function (b) {
       if (mk !== "lp") return b; // LP 没有 DEX 报价：参考价按里面含的币折算，算不出来就当没有参考价（不乱给）
       return lpQuote().then(function (q) { b.mkt = q.px; return b; }, function () { b.mkt = null; return b; });
@@ -396,7 +398,7 @@
     });
   }
   // DEX 市价：每枚挂单币值多少 DAI
-  function marketPrice() { return M.lp ? lpQuote().then(function (q) { return q.px; }) : read(M.pair, "0x0902f1ac").then(priceFromReserves); }
+  function marketPrice() { var k = MK; return M.lp ? lpQuote().then(function (q) { return q.px; }) : read(M.pair, "0x0902f1ac").then(function (h) { return priceFromReserves(h, k); }); }
   /* 1 个 LP 大约值多少 DAI（站长 2026-11-24：「价格估算要做好，不要出错」）。纯计算，不读链，数字全部由调用的人给：
      resLp / supLp = LP 池子（AiLGNS 在前、LGNS 在后）的 getReserves、totalSupply 原始返回；resAil / resLgns = AiLGNS/DAI、LGNS/DAI 两个池子的 getReserves（都是币在前、DAI 在后）；
      tax = LGNS 在 DEX 卖出实测扣费（0～1）。算法：1 个 LP 占池子的份额 × 池子里的币 = 里面含多少 AiLGNS、多少 LGNS（用整数算，不丢精度）；
@@ -515,8 +517,12 @@
       var el = document.getElementById("lpv-box"); if (el && !lpQ) el.innerHTML = '<p class="muted">链上数据暂时没读出来，参考价先不显示（不乱给数）。请过一会儿刷新再看。</p>';
     });
   }
-  function priceFromReserves(h) {
-    var dai = Number(A.word(h, M.pairDai)) / Math.pow(10, M.qdec || 18), tok = Number(A.word(h, 1 - M.pairDai)) / Math.pow(10, TD); // qdec：池子另一边不是 DAI 而是 USDT（6 位小数）时用
+  /* 工单 #661 查出来的根子（2026-12-06）：这里以前只按「屏幕上当前的市场」的小数位算。AiLGNS 的盘口还在路上、客户已经切到 LGNS，
+     应答回来就拿 LGNS 的 9 位小数去算 AiLGNS 的池子 → 参考价变成 0.0000009，存进内存；切回 AiLGNS 先画的就是这份，离谱价保护全部失灵。
+     现在调用的人把「这份数据是哪个市场的」（k）带进来，按那个市场的设置算；不带 k 才用当前市场（只给同步的老调用留着）。 */
+  function priceFromReserves(h, k) {
+    var m = (k && MARKETS[k]) || M;
+    var dai = Number(A.word(h, m.pairDai)) / Math.pow(10, m.qdec || 18), tok = Number(A.word(h, 1 - m.pairDai)) / Math.pow(10, m.dec); // qdec：池子另一边不是 DAI 而是 USDT（6 位小数）时用
     return dai / tok;
   }
   // 每枚挂单币的 DAI 价格
@@ -1790,6 +1796,26 @@
     var snap = savedBook(), shown = null, fresh = freshNext;
     freshNext = false;
     hookTouch(); clearTimeout(pendTimer); pendBook = null;
+    /* 工单 #661（2026-12-06）：客户点「卖出」时，屏幕上是白天留下的旧盘口（刚打开时先画上次存的 / 标签页放了半天 / 填过表所以没自动刷新）。
+       drawnGot = 屏幕上这份盘口最后一次和后台核对过的时间；超过 BOOK_STALE 没核对，点买入 / 卖出就先拿最新的重画，再开弹窗（见 freshFill）。
+       drawnMkt = 画的时候用的参考价：挂单没变但参考价动了 1% 以上，也要重画（离谱价是按参考价标的） */
+    var BOOK_STALE = 20000, drawnGot = 0, drawnMkt = null, freshBusy = false;
+    function drawB(x) { drawnGot = x.got || 0; drawnMkt = x.mkt || null; draw(id, x.orders, x.mkt, x.qinfo); }
+    function mktMoved(v) { v = v || null; return (!v) !== (!drawnMkt) || (!!v && !!drawnMkt && Math.abs(v / drawnMkt - 1) > 0.01); }
+    function freshFill(fid, btn) {
+      if (freshBusy) return;
+      freshBusy = true;
+      var txt0 = btn.textContent; btn.disabled = true; btn.textContent = "…";
+      loadBook(false).then(function (b) {
+        freshBusy = false;
+        if (!A.isCurrent(id) || !b) return;
+        pendBook = null; bookRaw = b.raw; var y = window.scrollY; drawB(b); window.scrollTo(0, y);
+        drawnGot = Date.now(); // 刚拿到的就是最新的（直接读链的那条路也算），下面这一下直接开弹窗，不会再绕回来
+        var nb = A.app.querySelector('[data-fill="' + fid + '"]');
+        if (nb && !/离谱/.test(nb.textContent)) nb.click();
+        else A.errTip("挂单刚换了一批，列表已自动刷新，请再选一张", document.querySelector(".otc-list, #app"));
+      }, function () { freshBusy = false; btn.disabled = false; btn.textContent = txt0; A.errTip("订单读取失败，请稍后刷新。", document.querySelector(".otc-list, #app")); });
+    }
     // 手指在操作时先不重画：等手停了（每 350 毫秒看一眼）再把拿在手里的最新盘口画上去；force = 内容没变也要画（合并了自己的老单）
     function showWhenIdle(b, force) {
       pendBook = b; clearTimeout(pendTimer);
@@ -1799,11 +1825,11 @@
           if (touchBusy()) return tick();
           var x = pendBook; pendBook = null;
           if (!quiet() || !x.raw || (!force && x.raw === bookRaw)) return; // 这会儿在填表 / 开着弹窗：不画，下一轮自动刷新会补
-          bookRaw = x.raw; var y = window.scrollY; draw(id, x.orders, x.mkt, x.qinfo); window.scrollTo(0, y);
+          bookRaw = x.raw; var y = window.scrollY; drawB(x); window.scrollTo(0, y);
         }, 350);
       })();
     }
-    if (snap) { draw(id, snap.orders, snap.mkt, snap.qinfo); shown = snap.raw; bookRaw = shown; }
+    if (snap) { drawB(snap); shown = snap.raw; bookRaw = shown; }
     else app.innerHTML = placeTabs() + '<div class="loading">正在读取订单…</div>';
     var acct0 = account;
     Promise.all([loadBook(fresh), silentAccount()]).then(function (r) {
@@ -1815,12 +1841,12 @@
       if (pendingJump) { pendingJump = false; setTimeout(function () { var g = app.querySelector("[data-gomine]"); if (g) g.click(); }, 80); }
       var b = r[0];
       if (b.age > 2500) setTimeout(pull, 1200); /* 站长 2026-11-18：刚拿到的这份偏旧（后台此刻正在读新的）→ 1 秒多后再拿一次，新挂的单（做市机器人换单）不用等下一轮 */
-      if (shown !== null && b.raw === shown && account === acct0 && !b.olderN) { bookRaw = b.raw; if (MK === "ailgns" && account) loadUserQueue(id, b.mkt, b.qinfo); return; } // 没变化（合并了自己的老单就要重画，否则老单一直不显示）
+      if (shown !== null && b.raw === shown && !mktMoved(b.mkt) && account === acct0 && !b.olderN) { bookRaw = b.raw; drawnGot = b.got || drawnGot; if (MK === "ailgns" && account) loadUserQueue(id, b.mkt, b.qinfo); return; } // 没变化（合并了自己的老单就要重画，否则老单一直不显示）
       /* 2026-11-18 修：这里以前用 busy()，它把表单里预填的指导价当成「客户正在填表」→ 最新盘口不画，屏幕上一直是上次存下的旧盘口（做市机器人的新单看不到、旧单点了失败），
          而且 bookRaw 已经记成新的，后面的自动刷新也以为「没变化」。改成 quiet()（只看弹窗 / 扫单中 / 光标在输入框 / 客户真改过输入框）；这次不能画就不记 bookRaw，下一轮自动刷新会补画 */
       if (shown !== null && !quiet()) return;
       if (shown !== null && touchBusy()) return void showWhenIdle(b, true); // 先画了上次存的盘口，客户已经在点 / 在滑：等手停了再换成最新的
-      bookRaw = b.raw; var y0 = shown !== null ? window.scrollY : -1; draw(id, b.orders, b.mkt, b.qinfo); if (y0 >= 0) window.scrollTo(0, y0);
+      bookRaw = b.raw; var y0 = shown !== null ? window.scrollY : -1; drawB(b); if (y0 >= 0) window.scrollTo(0, y0);
     }, function () {
       if (A.isCurrent(id) && shown === null) app.innerHTML = placeTabs() + '<div class="card err">订单读取失败，请稍后刷新。</div>';
     });
@@ -1842,9 +1868,10 @@
         if (!A.isCurrent(id) || !b) return;
         if (again !== true && b.age > 2500) setTimeout(function () { pull(true); }, 1200);
         if (MK === "ailgns" && account && document.getElementById("otc-q-mine")) loadUserQueue(id, b.mkt, b.qinfo);
-        if (!quiet() || !b.raw || b.raw === bookRaw) return;
-        if (touchBusy()) return void showWhenIdle(b);
-        pendBook = null; bookRaw = b.raw; var y = window.scrollY; draw(id, b.orders, b.mkt, b.qinfo); window.scrollTo(0, y);
+        if (b.raw && b.raw === bookRaw && !mktMoved(b.mkt)) { drawnGot = b.got || drawnGot; return; } // 和屏幕上的一样：记一下「刚核对过」
+        if (!quiet() || !b.raw) return;
+        if (touchBusy()) return void showWhenIdle(b, b.raw === bookRaw);
+        pendBook = null; bookRaw = b.raw; var y = window.scrollY; drawB(b); window.scrollTo(0, y);
       }).catch(function () {});
     }
     clearInterval(bookTimer);
@@ -2461,7 +2488,8 @@
       // 吃单
       A.app.querySelectorAll("[data-fill]").forEach(function (b) {
         b.onclick = function () {
-          var o = orders.filter(function (x) { return x.id === Number(b.getAttribute("data-fill")); })[0];
+          var fid = Number(b.getAttribute("data-fill")), o = orders.filter(function (x) { return x.id === fid; })[0];
+          if (o && Date.now() - drawnGot > BOOK_STALE) return freshFill(fid, b); // 工单 #661：屏幕上这份不是刚核对过的 → 先拿最新的重画，再开弹窗
           openFill(o, reload, mkt);
         };
       });
@@ -3036,7 +3064,7 @@
           var now = Date.now() / 1000, live = b.orders.filter(function (x) { return x.open && x.expiry > now && x.giveLeft > 0n && !isDust(x); });
           var ss = live.filter(function (x) { return x.sellAilgns; }).sort(function (x, y) { return priceOf(x) - priceOf(y); });
           var bb = live.filter(function (x) { return !x.sellAilgns; }).sort(function (x, y) { return priceOf(y) - priceOf(x); });
-          markFar(ss, bb, mkt || 0);
+          markFar(ss, bb, b.mkt || mkt || 0); // 工单 #661：先用刚拿到的参考价
           var cand = (o.sellAilgns ? ss : bb).filter(function (x) { return x.maker !== account && !x._far && dead.indexOf(x.id) < 0; });
           if (!cand.length) return goneTip();
           var o0 = (sw && sw.from) || o, pb = priceOf(o0), q0 = 0n; // 和客户最早选的那张比，换两次也不会一点点滑下去
