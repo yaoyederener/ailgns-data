@@ -1,378 +1,737 @@
 (() => {
-'use strict';
-const $=id=>document.getElementById(id);
-const put=(id,value)=>$(id).textContent=value;
-const node=(tag,value)=>{const el=document.createElement(tag);if(value!=null)el.textContent=value;return el;};
-const fmt=n=>n.toLocaleString('zh-CN');
-const cats=['AI 引荐','参数线索','搜索抓取','用户触发取页','训练抓取','其他机器'];
-const modes=['日期','页面','平台与爬虫'];
-let mode=0;
-const languageScopes = {'中文指南':'zh', '英文指南':'en', '韩文指南':'ko', '印地文指南':'hi'};
-const topicQuestions = {
- 'bridge':'Polygon 至 Anubis 跨链',
- 'anubis-network':'Anubis 配网与 RPC',
- 'post-airdrop':'DeBox 发帖空投',
- 'how-to-buy-sell-ailgns':'LGNS 场外买卖',
- 'anubis-wallet-balance':'Anubis 钱包余额',
- 'lgns-ailgns-contracts':'LGNS 与 AiLGNS 合约核对',
- 'is-ailgns-otc-safe':'OTC 托管与授权',
- 'ailgns-names':'.ailgns 域名管理',
- 'official-links':'官网入口核对',
- 'faq':'常见问题',
- '':'资料目录 · 需求未知'
-};
-function intentPages(data){
- const result=[{page:'/',label:'首页 · 需求未知',since:'0000-00-00 00:00:00'}];
- const standard=['', 'anubis-wallet-balance', 'lgns-ailgns-contracts'];
- const topics=['bridge','anubis-network','post-airdrop','how-to-buy-sell-ailgns'];
- const extra=['faq', 'how-to-buy-sell-ailgns', 'is-ailgns-otc-safe','ailgns-names','official-links'];
- for(const lang of Object.values(languageScopes)){
-  const original=lang==='zh'||lang==='en';
-  const slugs=new Set(original?standard:[]);
-  if(original && data.coverage>=2) extra.forEach(slug=>slugs.add(slug));
-  if(data.coverage===3){
-   slugs.add('');
-   topics.forEach(slug=>slugs.add(slug));
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, txt) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (txt != null) n.textContent = txt;
+    return n;
+  };
+  const fmt = (n) => (Number(n) || 0).toLocaleString('zh-CN');
+
+  // 完整国家/地区代码 → 国旗 + 中文名映射
+  const CC_INFO = {
+    CN: ['🇨🇳', '中国大陆'], HK: ['🇭🇰', '中国香港'], TW: ['🇹🇼', '中国台湾'], MO: ['🇲🇴', '中国澳门'],
+    SG: ['🇸🇬', '新加坡'], MY: ['🇲🇾', '马来西亚'], US: ['🇺🇸', '美国'], CA: ['🇨🇦', '加拿大'],
+    KR: ['🇰🇷', '韩国'], JP: ['🇯🇵', '日本'], GB: ['🇬🇧', '英国'], AU: ['🇦🇺', '澳大利亚'],
+    DE: ['🇩🇪', '德国'], FR: ['🇫🇷', '法国'], NL: ['🇳🇱', '荷兰'], IN: ['🇮🇳', '印度'],
+    VN: ['🇻🇳', '越南'], TH: ['🇹🇭', '泰国'], PH: ['🇵🇭', '菲律宾'], ID: ['🇮🇩', '印尼'],
+    AE: ['🇦🇪', '阿联酋'], CH: ['🇨🇭', '瑞士'], RU: ['🇷🇺', '俄罗斯'], BR: ['🇧🇷', '巴西'],
+    NZ: ['🇳🇿', '新西兰'], IT: ['🇮🇹', '意大利'], ES: ['🇪🇸', '西班牙'], SE: ['🇸🇪', '瑞典'],
+    FI: ['🇫🇮', '芬兰'], IE: ['🇮🇪', '爱尔兰'], TR: ['🇹🇷', '土耳其'], NG: ['🇳🇬', '尼日利亚'],
+  };
+  function ccLabel(cc) {
+    if (!cc || cc === '未知') return '🌐 未知地区';
+    const c = String(cc).toUpperCase();
+    const hit = CC_INFO[c];
+    return hit ? `${hit[0]} ${hit[1]}` : `🌍 ${c}`;
   }
-  for(const slug of slugs){
-   let since=data.topicsStart;
-   if(original && standard.includes(slug)) since='2026-12-02 13:50:00';
-   if(original && extra.includes(slug)) since='2026-12-02 '+(slug==='faq'?'15:40:00':'17:15:00');
-   result.push({page:'/reference/'+lang+'/'+(slug?slug+'/':''),label:topicQuestions[slug],since});
+  function fmtDwell(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (s === 0) return '< 1秒';
+    if (s < 60) return s + '秒';
+    const m = Math.floor(s / 60), r = s % 60;
+    return r ? `${m}分${r}秒` : `${m}分钟`;
   }
- }
- return result;
-}
-function table(id,titles,items,firstNumber){
- const el=$(id);
- el.replaceChildren();el.scrollLeft=el.scrollTop=0;
- if(!items.length){
-  const msg=node('p','所选日期与范围内没有匹配的请求。');
-  msg.className='empty';el.append(msg);return;
- }
- const t=node('table'),head=t.createTHead().insertRow(),body=t.createTBody();
- const max=titles.map((_,i)=>i<firstNumber?0:items.reduce((a,row)=>Math.max(a,Number(row[i])||0),0));
- titles.forEach((title,i)=>{
-  const th=node('th',title);th.scope='col';if(i>=firstNumber)th.className='n';head.append(th);
- });
- items.forEach(row=>{
-  const tr=body.insertRow();
-  row.forEach((v,i)=>{
-   const td=tr.insertCell();
-   if(i>=firstNumber && typeof v==='number'){
-    td.className='n'+(v?'':' zero');td.textContent=fmt(v);
-    if(v)td.style.setProperty('--w',(100*v/max[i])+'%');
-   }else if(v instanceof Node){td.append(v);}else td.textContent=v;
-  });
- });
- el.append(t);
-}
-const intervalLabels=['1–10 秒','11–60 秒','61–300 秒','301–1800 秒'];
-function visitDetails(data, days, pages, sourceChoice) {
- const picker=$('landing'), previous=picker.value;
- picker.replaceChildren(new Option('全部已起计页面',''));
- for(const item of pages) picker.append(new Option(item.page+' · '+item.label,item.page));
- if(pages.some(p=>p.page===previous)) picker.value=previous;
- const selected=pages.filter(p=>!picker.value || p.page===picker.value);
- const catalog=new Map(selected.map(item=>[item.page,item]));
- const totals=new Map(selected.map(item=>[item.page,[0,0]]));
- const kind=$('evidence').value;
- const timed=data.engagement?.version===1 && Array.isArray(data.engagement.rows);
- const measured=new Map();
- if(timed){
-  for(const [day,page,platform,category,...bins] of data.engagement.rows){
-   measured.set(JSON.stringify([day,page,platform,category]),bins);
+  function dwellClass(sec) {
+    const s = Number(sec) || 0;
+    if (s < 10) return 'low';
+    if (s < 30) return 'mid';
+    if (s < 90) return 'good';
+    return 'deep';
   }
- }
- const observed=new Map();
- for(const [day,page,platform,category,,n] of data.rows){
-  if(!n || !days.has(day) || !catalog.has(page) || !['AI 引荐','参数线索'].includes(category))continue;
-  if((sourceChoice!=='全部平台' && sourceChoice!==platform) || (kind && kind!==category))continue;
-  totals.get(page)[category==='AI 引荐'?0:1]+=n;
-  const key=JSON.stringify([day,page,platform,category]);
-  observed.set(key,(observed.get(key)||0)+n);
- }
- const detail=[], sums=[0,0,0,0];
- let entries=0, paired=0, topicLandings=0;
- for(const [key,n] of observed){
-  const [day,page,platform,category]=JSON.parse(key);
-  const bins=measured.get(key)||[0,0,0,0];
-  const count=bins.reduce((a,b)=>a+b,0);
-  bins.forEach((v,i)=>sums[i]+=v);
-  entries+=n; paired+=count;
-  if(/^\/reference\/[^/]+\/[^/]+\/$/.test(page)) topicLandings+=n;
-  const landing=node('div',catalog.get(page).label);
-  landing.append(node('small',page));
-  const intervals=bins.flatMap((v,i)=>v?[intervalLabels[i]+' × '+fmt(v)]:[]).join('，');
-  detail.push([day,platform,category,landing,timed?(intervals||'未观测到'):'旧快照未统计',n,timed?n-count:'—']);
- }
- detail.sort((x,y)=>y[0].localeCompare(x[0]) || y[5]-x[5] || x[1].localeCompare(y[1]));
- table('visitRows',['日期','平台','来源证据','落地主题与路径','翻页间隔分布','请求数','无法估算'],detail,5);
- if(!detail.length) put('visitRows','所选条件下没有识别到 AI 来源域或参数线索。');
- const summary=!timed?'这份历史快照没有翻页间隔数据。':!entries?'所选条件下没有可分析的落地请求。':
-  '共 '+fmt(entries)+' 次落地请求，'+fmt(paired)+' 次可估算翻页间隔，'+fmt(entries-paired)+' 次无法估算。';
- put('landingSummary',entries ? fmt(topicLandings)+' 次落地在具体专题，另有 '+fmt(entries-topicLandings)+' 次落地在首页或目录，需求未知。' : '');
- put('timingSummary',summary);
- const display=$('timingBins');display.replaceChildren();
- if(timed && entries) [...intervalLabels,'无法估算'].forEach((label,i)=>{
-  const group=node('div');group.append(node('dt',label),node('dd',fmt(i<4?sums[i]:entries-paired)+' 次'));display.append(group);
- });
- const intents=[...totals].map(([page,values])=>[catalog.get(page).label,page,...values])
-  .sort((a,b)=>b[2]-a[2] || b[3]-a[3] || a[1].localeCompare(b[1]));
- table('intents',['页面主题','落地路径','AI 引荐请求','参数线索'],intents,2);
- if(!intents.length)put('intents','所选时段没有已起计的落地页。');
-}
-
-function start(data,filters){
- const tabs=[...$('report').querySelectorAll('[data-mode]')];
- put('coverage','日志范围 '+data.start+' 至 '+data.end+'  ·  更新于 '+data.updated+'  ·  北京时间');
- for(const note of data.notes){const p=node('p',note);p.className='note';$('notes').append(p);}
- put('verified',data.verified.length?'本次具备 IP 校验表的名称有 '+data.verified.join('、')+'。':'本次无可用 IP 校验表。');
- const dates=[...new Set(data.days)].sort(),a=$('from'),b=$('to'),s=$('scope');
- const topics=data.coverage===3;
- const expanded=topics || data.coverage===2;
- const catalog=intentPages(data);
- const sources=$('intentSource');
- const observed=new Set(data.rows.filter(r=>r[3]==='AI 引荐'||r[3]==='参数线索').map(r=>r[2]));
- for(const label of [...observed].sort()) if(label!=='ChatGPT') sources.append(node('option',label));
- if(expanded)s.append(node('option','中文指南'),node('option','英文指南'));
- if(topics)s.append(node('option','韩文指南'),node('option','印地文指南'));
- const oldCoverage='首批 6 页从北京时间 2026 年 12 月 2 日 13:50 起计，FAQ 两页从 15:40 起计，其余原有 8 页从 17:15 起计。';
- const newCoverage=topics && data.topicsStart>data.end
-  ? '新一批 16 页在当前快照结束时尚未起计。'
-  : '新一批 16 页从北京时间 '+data.topicsStart+' 起计。';
- put('guideCoverage',topics?'名单共 32 页，中文和英文各 11 页，韩文和印地文各 5 页。'+oldCoverage+newCoverage:expanded
-  ? '新版快照覆盖 16 个资料页，中英文各 8 页。按北京时间 2026 年 12 月 2 日保守起计，目录、钱包余额和代币合约共 6 页从 13:50 起计，常见问题（FAQ）2 页从 15:40 起计，其余 8 页从 17:15 起计。'
-  : '旧版快照仅覆盖 6 个资料页，包括中英文目录、钱包余额和代币合约。北京时间 2026 年 12 月 2 日 13:50 起计，无按页面语言去重的统计。');
- if(!dates.length){put('error','无可用日志日期，无法统计。');return;}
- a.min=b.min=dates[0];a.max=b.max=dates[dates.length-1];
- function render(){
-  $('result').hidden=true;
-  const scope=s.value;
-  if(a.value && a.value===b.value && !dates.includes(a.value)){
-   put('error','当前快照未覆盖北京时间 '+a.value+'，无法统计这一天。请稍后刷新或选择其他日期。');return;
+  function maskIp(ip, masked) {
+    if (!ip) return '—';
+    if (!masked) return ip;
+    if (ip.includes(':')) return ip.split(':').slice(0, 3).join(':') + '::*';
+    return ip.replace(/\.\d+\.\d+$/, '.*.*');
   }
-  if(!a.validity.valid||!b.validity.valid||a.value>b.value){put('error','请选择日志范围内的有效起止日期，开始日期不能晚于结束日期。');return;}
-  const guideOnly=scope.endsWith('指南');
-  const lang=languageScopes[scope];
-  const guidePrefix=lang?'/reference/'+lang+'/':'/reference/';
-  const inScope=page=>guideOnly?page.startsWith(guidePrefix):scope==='全部'||page==='/';
-  const starting=(lang==='ko'||lang==='hi')?data.topicsStart:'2026-12-02 13:50:00';
-  const days=dates.filter(d=>d>=a.value&&d<=b.value&&(!guideOnly||(d>=starting.slice(0,10)&&data.end>=starting)));
-  if(!days.length){put('error','该时段没有可用的'+(guideOnly?scope:'')+'日志日期。');return;}
-  put('error','');
-  const daily=new Map(days.map(d=>[d,0]));
-  if(data.counts){
-   let home=0,guides=0;
-   for(const [d,page,n] of data.counts)if(daily.has(d)&&inScope(page)){
-    if(page==='/')home+=n;
-    if(page.startsWith('/reference/'))guides+=n;
-   }
-   const samples=[];
-   if(!guideOnly)samples.push('首页 '+fmt(home)+' 次');
-   if(scope!=='首页')samples.push(days[days.length-1]<'2026-12-02'?'指南尚未起计':(guideOnly?scope:'指南')+' '+fmt(guides)+' 次');
-   put('sample','所选时段通过浏览器筛选、返回 200 的 GET 请求合计为'+samples.join('、')+'，含测试与重复请求。');
+  function fmtBJTime(ms) {
+    if (!ms) return { main: '—', sub: '' };
+    const d = new Date(ms + 8 * 3600e3);
+    const iso = d.toISOString();
+    const diff = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+    const rel = diff < 60 ? '刚刚'
+      : diff < 3600 ? Math.floor(diff / 60) + ' 分钟前'
+      : diff < 86400 ? Math.floor(diff / 3600) + ' 小时前'
+      : Math.floor(diff / 86400) + ' 天前';
+    return { main: iso.slice(5, 10) + ' ' + iso.slice(11, 19), sub: rel };
   }
-  let visits=0,confirmed=0;
-  for(const [d,range,n] of data.visits)if(daily.has(d)&&range===scope){visits+=n;daily.set(d,daily.get(d)+n);}
-  const zero=()=>cats.map(()=>0),total=zero(),groups=new Map(),bots=new Map();
-  if(mode===0)days.forEach(d=>groups.set(d,zero()));
-  for(const row of data.rows){
-   const [d,page,source,cat,status,n]=row;
-   if(!daily.has(d)||!inScope(page))continue;
-   const i=cats.indexOf(cat),k=row[mode];
-   if(i<0||!n)continue;
-   if(!groups.has(k))groups.set(k,zero());
-   groups.get(k)[i]+=n;total[i]+=n;
-   if(i>=2){
-    if(status.startsWith('已核验'))confirmed+=n;
-    const key=JSON.stringify([source,cat,status,page]);bots.set(key,(bots.get(key)||0)+n);
-   }
+  function catTagClass(cat) {
+    if (cat === 'ai') return 'ai';
+    if (cat === 'search') return 'search';
+    if (cat === 'guide') return 'guide';
+    if (cat === 'social' || cat === 'campaign') return 'social';
+    return 'direct';
   }
-  const sum=nums=>nums.reduce((a,b)=>a+b,0);
-  const machines=sum(total.slice(2));
-  put('ref',fmt(total[0]));put('vis',fmt(visits));put('param',fmt(total[1]));put('bot',fmt(machines));
-  put('confirmed','已核验 '+fmt(confirmed)+' · 未核验 '+fmt(machines-confirmed));
-  const verifiedSuccess = [...bots].filter(([k])=>JSON.parse(k)[2]==='已核验 · 2xx');
-  const successes = verifiedSuccess.reduce((s,[k,n])=>s+n,0);
-  const searchSuccess = verifiedSuccess.filter(([k])=>JSON.parse(k)[1]==='搜索抓取').reduce((s,[k,n])=>s+n,0);
-  const robotsSuccess = verifiedSuccess.filter(([k])=>JSON.parse(k)[1]==='搜索抓取' && JSON.parse(k)[3]==='/robots.txt').reduce((s,[k,n])=>s+n,0);
-  put('search','已核验且返回 2xx 的机器请求 '+fmt(successes)+' 次，其中搜索抓取 '+fmt(searchSuccess)+' 次（含 robots.txt '+fmt(robotsSuccess)+' 次）。');
-  const unique = cat=>(data.unique.find(([r,c])=>r===scope&&c===cat)||[0,0,0])[2];
-  put('uniques',a.value===a.min&&b.value===b.max?'整个日志窗口按 IP 与浏览器标识去重，AI 引荐 '+fmt(unique('AI 引荐'))+' 组，参数线索 '+fmt(unique('参数线索'))+' 组。两组可能重叠。':'恢复全部日期，可查看跨日去重的引荐与参数线索。');
-  put('period',scope+' · 覆盖 '+days.length+' 个日志日期 · '+days[0]+' 至 '+days[days.length-1]+'，首尾可能不足整日');
-  put('description',(mode===0?'按日期倒序，仅列出有日志覆盖的日期。':'按请求总量降序，仅列出有请求的分组。无法按此维度拆分访客人次。')+'条长按列比较，窄屏可横向滑动。');
-  const entries=[...groups];
-  if(mode===0)entries.reverse();else entries.sort((a,b)=>sum(b[1])-sum(a[1]));
-  table('grouped',[modes[mode],cats[0],...(mode===0?['访客人次估计']:[]),...cats.slice(1)],
-   entries.map(([k,ns])=>[k,ns[0],...(mode===0?[daily.get(k)]:[]),...ns.slice(1)]),1);
-  const until=[b.value+' 23:59:59',data.end].sort()[0];
-  visitDetails(data,daily,catalog.filter(p=>inScope(p.page)&&p.since<=until),sources.value);
-  table('breakdown',['爬虫名称','类别','核验与响应','页面','请求数'],
-   [...bots].sort((a,b)=>b[1]-a[1]).map(([key,n])=>[...JSON.parse(key),n]),4);
-  tabs.forEach(tab=>tab.setAttribute('aria-pressed',Number(tab.dataset.mode)===mode));
-  $('result').hidden=false;
- }
- tabs.forEach(tab=>tab.onclick=()=>{mode=Number(tab.dataset.mode);render();});
- a.onchange=b.onchange=s.onchange=sources.onchange=$('landing').onchange=$('evidence').onchange=render;
- function selectDay(daysAgo){
-  const date = new Date(Date.now() + (8 - 24 * daysAgo) * 3600000).toISOString().slice(0, 10);
-  a.value=b.value=date;
-  render();
- }
- $('today').onclick=()=>selectDay(0);
- $('yesterday').onclick=()=>selectDay(1);
- function reset(){a.value=a.min;b.value=b.max;s.selectedIndex=sources.selectedIndex=0;$('landing').value=$('evidence').value='';mode=0;render();}
- $('reset').onclick=reset;
- if(filters){
-  mode=filters.mode;
-  s.value=[...s.options].some(o=>o.value===filters.scope)?filters.scope:'指南';
-  if([...sources.options].some(o=>o.value===filters.source))sources.value=filters.source;
-  $('evidence').value=filters.evidence||'';
-  a.value=filters.all ? a.min : filters.from;
-  b.value=filters.all ? b.max : filters.to;
-  render();
-  if(filters.landing && [...$('landing').options].some(o=>o.value===filters.landing)){
-   $('landing').value=filters.landing;render();
+  function kwTypeBadge(kt) {
+    if (kt === 'query') return ['真实搜索词', 'ai'];
+    if (kt === 'ai_guide') return ['AI 识别主题', 'guide'];
+    if (kt === 'campaign') return ['推广归因', 'social'];
+    return ['落地页意图', 'direct'];
   }
- }else reset();
-}
+  function bjDayOffset(daysAgo) {
+    return new Date(Date.now() + (8 - 24 * daysAgo) * 3600e3).toISOString().slice(0, 10);
+  }
 
-const allowed = location.origin === 'https://ailgns.dev' && window.self === window.top;
-if (!allowed) {
-  put('message', '请在 https://ailgns.dev/admin/ai-report/ 单独打开此页。当前环境禁止登录。');
-  return;
-}
+  const SNAP_TOPICS = {
+    'bridge': 'Polygon / BSC USDT 跨链到 Anubis 教程',
+    'anubis-network': 'Anubis 网络 RPC / Chain ID 6714 配置',
+    'post-airdrop': 'DeBox 发帖免费领 LGNS 空投教程',
+    'how-to-buy-sell-ailgns': '怎么买卖 AiLGNS / LGNS（OTC 教程）',
+    'anubis-wallet-balance': 'Anubis 链钱包余额查不到怎么解决',
+    'lgns-ailgns-contracts': 'LGNS 与 AiLGNS 合约地址核对',
+    'is-ailgns-otc-safe': 'AiLGNS OTC 安不安全 / 托管合约核验',
+    'ailgns-names': '.ailgns 域名注册与绑定主名字',
+    'official-links': 'AiLGNS 官方网址与防骗核对',
+    'faq': 'AiLGNS / LGNS 常见问题解答',
+    '': '站内 AEO 资料总览',
+  };
+  function snapPageTopic(path) {
+    if (!path || path === '/') return '首页 · AiLGNS OTC 平台';
+    const m = String(path).match(/^\/reference\/[^/]+\/([^/]*)\/?$/);
+    if (m) return SNAP_TOPICS[m[1]] || m[1];
+    return path;
+  }
 
-let clearQueryFile;
-let activeKey = '', pending = null, ageTimer = 0;
-function savedKey() {
-  try { return (localStorage.getItem('fbKey') || '').trim(); }
-  catch (_) { return ''; }
-}
-
-function clearReport() {
-  if(clearQueryFile) clearQueryFile();
-  clearQueryFile=undefined;
-  clearTimeout(ageTimer);
-  put('coverage', '');
-  $('report').hidden = true;
-  $('report').replaceChildren();
-}
-
-function lock(message = '', problem = false) {
-  if (pending) pending.abort();
-  pending = null;
-  activeKey = '';
-  $('key').value = '';
-  clearReport();
-  $('actions').hidden = true;
-  $('login').hidden = false;
-  $('saved').hidden = !savedKey();
-  $('saved').disabled = $('key').disabled = $('open').disabled = false;
-  $('message').classList.toggle('problem', problem);
-  put('message', message);
-}
-
-function updatedAt(data) {
-  const stamp = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/;
-  if (!data || !stamp.test(data.updated)) return NaN;
-  if (!['notes', 'verified', 'days', 'visits', 'unique', 'rows'].every(k => Array.isArray(data[k]))) return NaN;
-  if (typeof data.start !== 'string' || typeof data.end !== 'string' || !data.days.length) return NaN;
-  return Date.parse(data.updated.replace(' ', 'T') + '+08:00');
-}
-
-function checkAge(updated) {
-  const remaining = updated + 36 * 60 * 60 * 1000 - Date.now();
-  $('stale').hidden = remaining >= 0;
-  if (remaining >= 0) ageTimer = setTimeout(() => checkAge(updated), Math.min(remaining + 1, 60 * 60 * 1000));
-}
-
-function responseError(status) {
-  if (status === 401 || status === 403) return '口令无效或无权查看这份报表，请核对工单后台口令。';
-  if (status === 429) return '请求过于频繁，请稍后再试。';
-  if (status === 503) return '报表服务暂不可用，可能尚未生成快照。请稍后重试或检查定时更新任务。';
-  return '无法读取报表（HTTP ' + status + '）。请稍后重试。';
-}
-
-async function load(key, filters) {
-  if (!key || pending) return;
-  const request = new AbortController();
-  pending = request;
-  activeKey = '';
-  $('key').value = '';
-  clearReport();
-  $('saved').disabled = $('key').disabled = $('open').disabled = $('refresh').disabled = true;
-  $('message').classList.remove('problem');
-  put(filters ? 'progress' : 'message', '正在验证口令并读取快照…');
-  const timeout = setTimeout(() => request.abort(), 30000);
-  let failure = '报表请求失败，请检查网络后重试。';
-  try {
-    const response = await fetch('/api/ai-report', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ key }),
-      cache: 'no-store', credentials: 'omit', redirect: 'error', mode: 'same-origin',
-      referrerPolicy: 'strict-origin', signal: request.signal
+  // 安全表格构造器（纯 DOM API，杜绝 XSS）
+  function buildTable(host, cols, rows, emptyMsg) {
+    host.replaceChildren();
+    if (!rows.length) {
+      host.append(el('div', 'empty', emptyMsg || '当前筛选条件下暂无记录。'));
+      return;
+    }
+    const tbl = document.createElement('table');
+    const trH = tbl.createTHead().insertRow();
+    cols.forEach((c) => {
+      const th = el('th', c.num ? 'num' : '', c.lb);
+      trH.append(th);
     });
-    if (pending !== request) return;
-    if (!response.ok) {
-      lock(responseError(response.status), true);
-      return;
-    }
-    failure = '报表数据缺失或格式不正确，请检查服务与快照。';
-    const {data} = await response.json();
-    if (pending !== request) return;
-    const updated = updatedAt(data);
-    if (!Number.isFinite(updated)) {
-      lock(failure, true);
-      return;
-    }
-    $('report').append($('layout').content.cloneNode(true));
-    start(data, filters);
-    if(typeof window.setupSearchQueries==='function'){
-      clearQueryFile=window.setupSearchQueries($('queryImport'));
-    }else put('queryImport','搜索词查看器未能加载，请刷新页面重试。');
-    checkAge(updated);
-    activeKey = key;
-    $('login').hidden = true;
-    $('report').hidden = $('actions').hidden = false;
-    $('refresh').disabled = false;
-    put('progress', '已读取最新可用快照。');
-  } catch (_) {
-    if (pending === request) lock(request.signal.aborted ? '读取报表超时，请稍后重试。' : failure, true);
-  } finally {
-    clearTimeout(timeout);
-    if (pending === request) pending = null;
+    const tb = tbl.createTBody();
+    rows.forEach((r) => {
+      const tr = tb.insertRow();
+      r.forEach((cell, i) => {
+        const td = tr.insertCell();
+        if (cols[i] && cols[i].num) td.className = 'num';
+        if (cell instanceof Node) td.append(cell);
+        else td.textContent = cell == null ? '—' : String(cell);
+      });
+    });
+    host.append(tbl);
   }
-}
 
-$('auth').onsubmit = event => {
-  event.preventDefault();
-  const key = $('key').value.trim();
-  if (key) load(key);
-  else { put('message', '请输入工单后台口令。'); $('key').focus(); }
-};
-$('saved').onclick = () => {
-  const key = savedKey();
-  if (key) load(key);
-  else lock('未找到已保存的口令，请手动输入。');
-};
-$('refresh').onclick = () => {
-  if (!activeKey) return;
-  const from = $('from'), to = $('to');
-  load(activeKey, {
-    from: from.value, to: to.value, scope: $('scope').value, source: $('intentSource').value, evidence:$('evidence').value, landing:$('landing').value, mode,
-    all: from.value === from.min && to.value === to.max
+  // 全局状态
+  let activeKey = '', pending = null, payload = null, clearGsc = null;
+  let fltSrc = '', fltCc = '', fltCat = '', fltQ = '', fltMask = false;
+
+  // 允许在正式站或本机预览（正式接口后端仍严格校验 origin === https://ailgns.dev）
+  const isLocalPreview = (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
+  const allowedOrigin = (location.origin === 'https://ailgns.dev' || isLocalPreview) && window.self === window.top;
+  if (!allowedOrigin) {
+    $('message').className = 'msg bad';
+    $('message').textContent = '请在 https://ailgns.dev/admin/ai-report/ 单独打开本报表。';
+    return;
+  }
+
+  function savedKey() {
+    try { return (localStorage.getItem('fbKey') || '').trim(); } catch (_) { return ''; }
+  }
+
+  function lock(msg = '', bad = false) {
+    if (pending) pending.abort();
+    pending = null;
+    activeKey = '';
+    payload = null;
+    if (clearGsc) { clearGsc(); clearGsc = null; }
+    $('key').value = '';
+    $('dash').hidden = true;
+    $('live-pill').hidden = true;
+    $('login').hidden = false;
+    $('saved').hidden = !savedKey();
+    $('saved').disabled = $('key').disabled = $('open').disabled = false;
+    $('message').className = 'msg' + (bad ? ' bad' : '');
+    $('message').textContent = msg;
+  }
+
+  function snapRowsInRange(res) {
+    const snap = res.snapshot;
+    if (!snap || !Array.isArray(snap.rows)) return { rows: [], days: [], filtered: false };
+    const from = res.range && res.range.from;
+    const to = res.range && res.range.to;
+    if (!from || !to) return { rows: snap.rows, days: snap.days || [], filtered: false };
+    const days = (snap.days || []).filter((d) => d >= from && d <= to);
+    const rows = snap.rows.filter((r) => r[0] >= from && r[0] <= to);
+    if (days.length || rows.length) return { rows, days, filtered: true };
+    return { rows: [], days: [], filtered: true, outOfWindow: true };
+  }
+
+  // ---------- 渲染 5 核心 KPI ----------
+  function renderKpis(res) {
+    const L = res.live.summary;
+    const sn = snapRowsInRange(res);
+    let botHits = 0, botOk = 0, snapAiRef = 0;
+    for (const [, , , cat, st, n] of sn.rows) {
+      if (cat === 'AI 引荐' || cat === '参数线索') snapAiRef += n;
+      else {
+        botHits += n;
+        if (String(st).includes('2xx')) botOk += n;
+      }
+    }
+    const aiSearchTotal = L.aiCnt + L.searchCnt + L.guideCnt;
+    const aiPct = L.total ? Math.round((aiSearchTotal / L.total) * 100) : 0;
+    const deepPct = L.total ? Math.round((L.deepCnt / L.total) * 100) : 0;
+    const okPct = botHits ? Math.round((botOk / botHits) * 100) : 0;
+    const p0Cnt = (res.advice || []).filter((a) => a.level === 'P0').length;
+    const p1Cnt = (res.advice || []).filter((a) => a.level === 'P1').length;
+
+    const cards = [
+      {
+        pri: true,
+        lb: '真实访客（独立 IP）',
+        val: fmt(L.uniqueIps),
+        sub: `总访问 ${fmt(L.total)} 次 · 覆盖 ${L.countriesCnt} 个国家/地区`,
+      },
+      {
+        lb: 'AI 与搜索识别来访',
+        val: fmt(aiSearchTotal + (L.total === 0 ? snapAiRef : 0)),
+        sub: L.total
+          ? `AI ${fmt(L.aiCnt)} · 搜索 ${fmt(L.searchCnt)} · 指南 ${fmt(L.guideCnt)}（占 ${aiPct}%）`
+          : `香港快照历史 AI 引荐 ${fmt(snapAiRef)} 次`,
+      },
+      {
+        lb: '平均有效停留时长',
+        val: L.total ? fmtDwell(L.avgDwell) : '—',
+        sub: L.total
+          ? `深度阅读(≥30s) ${deepPct}% · 人均 ${L.avgPv} 页 · 连钱包 ${fmt(L.walletCnt)}`
+          : '等待新版探针实时回传前台停留',
+      },
+      {
+        lb: 'AI 引擎爬虫收录',
+        val: fmt(botHits),
+        sub: botHits ? `2xx 成功率 ${okPct}% · 含 OpenAI / Claude / Perplexity` : '等待香港快照同步',
+      },
+      {
+        act: '#sec-advice',
+        lb: '待优化诊断建议',
+        val: (res.advice || []).length + ' 项',
+        sub: p0Cnt ? `🔴 紧急 P0：${p0Cnt} 项 · 🟡 高收益 P1：${p1Cnt} 项` : `🟡 高收益 P1：${p1Cnt} 项 · 点击直达查看`,
+      },
+    ];
+
+    const host = $('kpis');
+    host.replaceChildren();
+    cards.forEach((c) => {
+      const box = el('div', 'kpi' + (c.pri ? ' pri' : '') + (c.act ? ' kpi-act' : ''));
+      box.append(el('div', 'kpi-lb', c.lb), el('div', 'kpi-val', c.val), el('div', 'kpi-sub', c.sub));
+      if (c.act) box.onclick = () => { const t = document.querySelector(c.act); if (t) t.scrollIntoView({ behavior: 'smooth' }); };
+      host.append(box);
+    });
+  }
+
+  // ---------- 模块 1：国家分布 + 来源分布 + 访客明细表 ----------
+  function renderVisits(res) {
+    const live = res.live;
+    const sessions = live.sessions || [];
+
+    // 国家分布条形榜
+    const geoHost = $('geo-bars');
+    geoHost.replaceChildren();
+    const ccList = live.countries || [];
+    if (fltCc && !ccList.some((c) => c.cc === fltCc)) fltCc = '';
+    const maxCc = ccList.length ? ccList[0].n : 1;
+    if (!ccList.length) {
+      geoHost.append(el('div', 'empty', '实时访客探针刚启动，等待首批访客进站后自动展示全球国家分布。'));
+    } else {
+      ccList.slice(0, 8).forEach((c) => {
+        const row = el('div', 'bar-row' + (fltCc === c.cc ? ' on' : ''));
+        const pct = live.summary.total ? Math.round((c.n / live.summary.total) * 100) : 0;
+        row.append(el('span', 'bar-name', ccLabel(c.cc)));
+        const trk = el('div', 'bar-track');
+        const fl = el('div', 'bar-fill');
+        fl.style.width = Math.max(4, Math.round((c.n / maxCc) * 100)) + '%';
+        trk.append(fl);
+        row.append(trk, el('span', 'bar-num', `${fmt(c.n)} (${pct}%)`));
+        row.onclick = () => { fltCc = (fltCc === c.cc ? '' : c.cc); $('flt-cc').value = fltCc; renderVisits(res); };
+        geoHost.append(row);
+      });
+    }
+
+    // 国家下拉同步
+    const ccSel = $('flt-cc');
+    const prevCc = fltCc;
+    ccSel.replaceChildren(new Option('全部国家/地区', ''));
+    ccList.forEach((c) => ccSel.append(new Option(`${ccLabel(c.cc)} (${c.n})`, c.cc)));
+    ccSel.value = prevCc;
+
+    // 来源平台胶囊
+    const srcHost = $('src-chips');
+    srcHost.replaceChildren();
+    const srcList = live.sources || [];
+    if (fltSrc && !srcList.some((s) => s.src === fltSrc)) fltSrc = '';
+    if (!srcList.length) {
+      srcHost.append(el('div', 'empty', '暂无来源分布记录。'));
+    } else {
+      srcList.forEach((s) => {
+        const bt = el('button', 'src-chip' + (fltSrc === s.src ? ' on' : ''));
+        bt.type = 'button';
+        bt.append(el('b', '', s.src), el('small', '', `${fmt(s.n)} · 均${fmtDwell(s.avgDwell)}`));
+        bt.onclick = () => { fltSrc = (fltSrc === s.src ? '' : s.src); renderVisits(res); };
+        srcHost.append(bt);
+      });
+    }
+
+    // 筛选明细行
+    const kw = fltQ.trim().toLowerCase();
+    const filtered = sessions.filter((r) => {
+      if (fltSrc && r.src !== fltSrc) return false;
+      if (fltCc && (r.cc || '未知') !== fltCc) return false;
+      if (fltCat === 'aisearch' && !['ai', 'search', 'guide'].includes(r.cat)) return false;
+      if (fltCat === 'ai' && r.cat !== 'ai') return false;
+      if (fltCat === 'search' && r.cat !== 'search') return false;
+      if (fltCat === 'guide' && r.cat !== 'guide') return false;
+      if (fltCat === 'wallet' && !r.w) return false;
+      if (kw) {
+        const hay = `${r.ip} ${ccLabel(r.cc)} ${r.rg} ${r.ct} ${r.isp} ${r.src} ${r.kw} ${r.entry} ${r.last} ${r.dev}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+    $('visits-cnt').textContent = `显示 ${fmt(filtered.length)} / ${fmt(sessions.length)} 条实时会话`;
+
+    const rows = filtered.map((r) => {
+      // 时间
+      const tm = fmtBJTime(r.t);
+      const tdTime = el('div');
+      tdTime.append(el('span', 'cell-main mono', tm.main), el('span', 'cell-sub', tm.sub));
+
+      // IP & 运营商 + 真人/VPN
+      const tdIp = el('div');
+      const ipLine = el('div');
+      ipLine.style.display = 'flex'; ipLine.style.alignItems = 'center'; ipLine.style.gap = '5px'; ipLine.style.flexWrap = 'wrap';
+      ipLine.append(el('span', 'cell-main mono', maskIp(r.ip, fltMask)));
+      if (r.isp) ipLine.append(el('span', 'tag ' + (r.dc ? 'dc' : 'real'), r.dc ? 'VPN/机房' : '真人网'));
+      tdIp.append(ipLine, el('span', 'cell-sub', [r.isp || '未知网络', r.dev || ''].filter(Boolean).join(' · ')));
+
+      // 国家 / 省市
+      const tdGeo = el('div');
+      const place = [r.rg, r.ct].filter(Boolean).join(' ');
+      tdGeo.append(el('span', 'cell-main', ccLabel(r.cc)), el('span', 'cell-sub', place || (r.lang ? '语言 ' + r.lang : '—')));
+
+      // 来源平台
+      const tdSrc = el('div');
+      tdSrc.append(el('span', 'tag ' + catTagClass(r.cat), r.src || '直接访问'));
+      if (r.ref && r.cat !== 'direct') {
+        try { tdSrc.append(el('span', 'cell-sub', new URL(r.ref).hostname)); } catch (_) {}
+      }
+
+      // 识别关键词
+      const tdKw = el('div');
+      const [ktLb, ktCls] = kwTypeBadge(r.kt);
+      tdKw.append(el('span', 'cell-main', r.kw || '—'), el('span', 'tag ' + ktCls, ktLb));
+
+      // 落地页 → 轨迹
+      const tdPg = el('div');
+      const trail = r.last && r.last !== r.entry ? `${r.entry} → ${r.last}` : (r.entry || '/');
+      const pgMeta = el('div');
+      pgMeta.style.display = 'flex'; pgMeta.style.alignItems = 'center'; pgMeta.style.gap = '5px'; pgMeta.style.marginTop = '2px';
+      pgMeta.append(el('span', 'cell-sub', `${r.pv || 1} 页` + (r.sc ? ` · 滚屏 ${r.sc}%` : '')));
+      if (r.w) pgMeta.append(el('span', 'tag wal', '🔗 已连钱包'));
+      tdPg.append(el('span', 'cell-main mono', trail), pgMeta);
+
+      // 停留时长
+      const tdDw = el('span', 'dw ' + dwellClass(r.dwell), fmtDwell(r.dwell));
+
+      return [tdTime, tdIp, tdGeo, tdSrc, tdKw, tdPg, tdDw];
+    });
+
+    buildTable(
+      $('visit-tbl'),
+      [
+        { lb: '访问时间（北京）' },
+        { lb: '访客 IP · 运营商 · 设备' },
+        { lb: '国家 / 省市' },
+        { lb: '来源平台' },
+        { lb: '识别关键词 / 意图' },
+        { lb: '落地页 → 浏览轨迹' },
+        { lb: '停留时长', num: true },
+      ],
+      rows,
+      sessions.length
+        ? '没有符合当前筛选条件的访问记录，可点「重置」查看全部。'
+        : '实时访客探针刚随本次升级上线，访问任意主站页面 15 秒后点右上角「刷新」，即可立刻看到真实 IP、国家/城市、识别词和精确停留秒数！'
+    );
+  }
+
+  // ---------- 模块 2：AI 识别关键词 + 站内 400 条真实客户高频问询 ----------
+  function renderKeywords(res) {
+    const merged = new Map();
+    (res.live.keywords || []).forEach((k) => {
+      merged.set(k.kw, { kw: k.kw, kt: k.kt, n: k.n, ai: k.ai, avgDwell: k.avgDwell, w: k.w });
+    });
+    // 同时融合香港中转机所选日期窗口内的 AI 引荐落地页对应的搜索主题
+    const snKw = snapRowsInRange(res);
+    for (const [, page, , cat, , n] of snKw.rows) {
+      if (!n || (cat !== 'AI 引荐' && cat !== '参数线索')) continue;
+      const topic = snapPageTopic(page);
+      const cur = merged.get(topic) || { kw: topic, kt: 'ai_guide', n: 0, ai: 0, avgDwell: 0, w: 0 };
+      cur.n += n;
+      cur.ai += n;
+      merged.set(topic, cur);
+    }
+    const kwList = [...merged.values()].sort((a, b) => b.ai - a.ai || b.n - a.n).slice(0, 35);
+    $('kw-cnt').textContent = `${fmt(kwList.length)} 个识别词`;
+
+    buildTable(
+      $('kw-tbl'),
+      [
+        { lb: '识别关键词 / AI 落地主题' },
+        { lb: '识别来源' },
+        { lb: 'AI/搜索', num: true },
+        { lb: '总次', num: true },
+        { lb: '均停', num: true },
+      ],
+      kwList.map((k) => {
+        const [lb, cls] = kwTypeBadge(k.kt);
+        return [
+          el('span', 'cell-main', k.kw),
+          el('span', 'tag ' + cls, lb),
+          fmt(k.ai),
+          fmt(k.n),
+          k.avgDwell ? fmtDwell(k.avgDwell) : '—',
+        ];
+      }),
+      '暂无关键词识别记录。'
+    );
+
+    // 右表：站内 AI 客服 400 条真实提问自动聚类（上线第 1 秒即有全量真实数据！）
+    const chat = res.chatInsights || { total: 0, humanCnt: 0, topics: [] };
+    $('chat-cnt').textContent = `${fmt(chat.total)} 条真实提问 · 转人工 ${fmt(chat.humanCnt)}`;
+    buildTable(
+      $('chat-tbl'),
+      [
+        { lb: '客户高频搜索 / 咨询意图（含原话示例）' },
+        { lb: '提问数', num: true },
+        { lb: '转人工', num: true },
+      ],
+      (chat.topics || []).map((t) => {
+        const box = el('div');
+        box.append(el('span', 'cell-main', t.label));
+        if (t.samples && t.samples.length) {
+          const sl = el('div', 'sample-list');
+          t.samples.forEach((q) => sl.append(el('span', 'sample-q', '“' + q + '”')));
+          box.append(sl);
+        }
+        const hCell = t.human > 0 ? el('span', 'tag ' + (t.human >= 3 ? 'dc' : 'direct'), fmt(t.human) + ' 次') : el('span', 'cell-sub', '0');
+        return [box, fmt(t.n), hCell];
+      }),
+      '暂无站内客户提问记录。'
+    );
+  }
+
+  // ---------- 模块 3：停留时长分布 + 页面留存质量 ----------
+  function renderDwell(res) {
+    const L = res.live.summary;
+    const bins = res.live.dwellBins || [];
+    $('dwell-badge').textContent = L.total ? `平均 ${fmtDwell(L.avgDwell)} · 中位 ${fmtDwell(L.medDwell)}` : '等待采集';
+
+    const host = $('dwell-bins');
+    host.replaceChildren();
+    const maxB = Math.max(1, ...bins.map((b) => b.n));
+    bins.forEach((b) => {
+      const pct = L.total ? Math.round((b.n / L.total) * 100) : 0;
+      const row = el('div', 'bin-row');
+      row.append(el('b', '', b.label));
+      const bar = el('div', 'bin-bar');
+      const fill = el('i', b.key);
+      fill.style.width = (b.n ? Math.max(4, Math.round((b.n / maxB) * 100)) : 0) + '%';
+      bar.append(fill);
+      row.append(bar, el('span', 'bin-val', `${fmt(b.n)} (${pct}%)`));
+      host.append(row);
+    });
+
+    // 补充香港快照中的翻页间隔对照（按所选日期窗口过滤）
+    const eng = res.snapshot && res.snapshot.engagement;
+    const fromD = res.range && res.range.from, toD = res.range && res.range.to;
+    if (eng && Array.isArray(eng.rows) && eng.rows.length) {
+      const sums = [0, 0, 0, 0];
+      eng.rows.forEach((r) => {
+        if (fromD && toD && (r[0] < fromD || r[0] > toD)) return;
+        for (let i = 0; i < 4; i++) sums[i] += Number(r[4 + i]) || 0;
+      });
+      const tot = sums.reduce((a, b) => a + b, 0);
+      $('hk-timing-note').textContent = tot
+        ? `📎 香港快照补充参考（跨页翻页间隔）：所选时段共观测到 ${fmt(tot)} 次跨页跳转（1–10秒 ${sums[0]} 次 · 11–60秒 ${sums[1]} 次 · 1–5分钟 ${sums[2]} 次 · 5–30分钟 ${sums[3]} 次）。`
+        : '';
+    } else {
+      $('hk-timing-note').textContent = '';
+    }
+
+    // 右表：页面留存质量榜
+    buildTable(
+      $('page-tbl'),
+      [
+        { lb: '落地页面' },
+        { lb: '访问', num: true },
+        { lb: '均停', num: true },
+        { lb: '秒退率', num: true },
+        { lb: '留存评级' },
+      ],
+      (res.live.pages || []).map((p) => {
+        const grade = p.avgDwell >= 60 && p.bounceRate < 35
+          ? el('span', 'tag ai', '🌟 高留存')
+          : p.bounceRate >= 50 || p.avgDwell < 12
+          ? el('span', 'tag dc', '⚠️ 需优化')
+          : el('span', 'tag search', '✅ 良好');
+        const pgBox = el('div');
+        pgBox.append(el('span', 'cell-main mono', p.page));
+        if (p.w) pgBox.append(el('span', 'cell-sub', `连钱包 ${p.w} 次 · 深度阅读 ${p.deepRate}%`));
+        return [pgBox, fmt(p.n), el('span', 'dw ' + dwellClass(p.avgDwell), fmtDwell(p.avgDwell)), p.bounceRate + '%', grade];
+      }),
+      '实时页面留存数据采集中，产生访问后自动评级。'
+    );
+  }
+
+  // ---------- 模块 4：智能待优化建议 ----------
+  function renderAdvice(res) {
+    const list = res.advice || [];
+    $('adv-cnt').textContent = `${list.length} 条可落地建议`;
+    const host = $('adv-grid');
+    host.replaceChildren();
+    if (!list.length) {
+      host.append(el('div', 'empty', '当前所有核心指标表现健康，暂无紧急待优化项！'));
+      return;
+    }
+    const lvText = { P0: 'P0 紧急优化', P1: 'P1 高收益', P2: 'P2 增长建议' };
+    list.forEach((a) => {
+      const card = el('article', 'adv-card ' + a.level);
+      const top = el('div', 'adv-top');
+      top.append(el('span', 'adv-lv ' + a.level, lvText[a.level] || a.level), el('span', 'adv-tag', a.tag || ''));
+      const act = el('p', 'adv-act');
+      act.append(el('b', '', '👉 落地改法：'), document.createTextNode(a.action || ''));
+      card.append(
+        top,
+        el('h3', 'adv-title', a.title),
+        el('div', 'adv-metric', a.metric),
+        el('p', 'adv-body', a.problem),
+        act,
+        el('div', 'adv-imp', '✨ 预期收益：' + (a.impact || ''))
+      );
+      host.append(card);
+    });
+  }
+
+  // ---------- 模块 5：AI 平台爬虫收录（融合香港中转机全量日志）----------
+  function renderBots(res) {
+    const snap = res.snapshot;
+    const trendHost = $('bot-trend');
+    trendHost.replaceChildren();
+    if (!snap || !Array.isArray(snap.rows)) {
+      $('bot-badge').textContent = '暂无快照';
+      buildTable($('bot-tbl'), [{ lb: '状态' }], [], '香港中转机爬虫快照尚未同步。');
+      return;
+    }
+    const sn = snapRowsInRange(res);
+    $('bot-sub').textContent = `快照总覆盖 ${snap.start} 至 ${snap.end}（更新时间 ${snap.updated} · 北京时间）`;
+
+    const dayAgg = new Map(sn.days.map((d) => [d, { d, bot: 0, ref: 0 }]));
+    const botAgg = new Map();
+    let totalBot = 0, totalOk = 0;
+
+    for (const [day, , name, cat, st, n] of sn.rows) {
+      if (!n) continue;
+      const dm = dayAgg.get(day);
+      if (cat === 'AI 引荐' || cat === '参数线索') {
+        if (dm) dm.ref += n;
+      } else {
+        totalBot += n;
+        if (dm) dm.bot += n;
+        const ok2xx = String(st).includes('2xx');
+        const verified = String(st).startsWith('已核验');
+        const blocked = /403|429|5xx/.test(String(st));
+        if (ok2xx) totalOk += n;
+        const bo = botAgg.get(name) || { name, cat, total: 0, ok: 0, ver: 0, blk: 0 };
+        bo.total += n;
+        if (ok2xx) bo.ok += n;
+        if (verified) bo.ver += n;
+        if (blocked) bo.blk += n;
+        botAgg.set(name, bo);
+      }
+    }
+    $('bot-badge').textContent = `总抓取 ${fmt(totalBot)} · 2xx ${totalBot ? Math.round((totalOk / totalBot) * 100) : 0}%`;
+
+    // 近 14 天趋势柱图
+    const daysArr = [...dayAgg.values()].sort((a, b) => a.d.localeCompare(b.d)).slice(-14);
+    const maxV = Math.max(1, ...daysArr.map((x) => Math.max(x.bot, x.ref)));
+    daysArr.forEach((x) => {
+      const col = el('div', 'tr-col');
+      col.title = `${x.d}：AI 爬虫抓取 ${fmt(x.bot)} 次 · AI 引荐 ${fmt(x.ref)} 次`;
+      const bars = el('div', 'tr-bars');
+      const b1 = el('div', 'tr-b bot');
+      b1.style.height = (x.bot ? Math.max(4, Math.round((x.bot / maxV) * 84)) : 2) + 'px';
+      const b2 = el('div', 'tr-b ref');
+      b2.style.height = (x.ref ? Math.max(4, Math.round((x.ref / maxV) * 84)) : 0) + 'px';
+      bars.append(b1);
+      if (x.ref) bars.append(b2);
+      col.append(el('span', 'tr-n', x.bot ? fmt(x.bot) : '0'), bars, el('span', 'tr-d', x.d.slice(5)));
+      trendHost.append(col);
+    });
+
+    const botRows = [...botAgg.values()].sort((a, b) => b.total - a.total).map((b) => {
+      const rate = b.total ? Math.round((b.ok / b.total) * 100) : 0;
+      const health = b.blk > 0
+        ? el('span', 'tag dc', `⚠️ 拦截 ${fmt(b.blk)}`)
+        : el('span', 'tag ai', `✅ 正常 ${rate}%`);
+      const verTag = b.ver > 0
+        ? el('span', 'tag guide', `已核验 ${fmt(b.ver)}`)
+        : el('span', 'tag direct', '未核验');
+      return [el('span', 'cell-main', b.name), el('span', 'tag search', b.cat), verTag, health, fmt(b.total)];
+    });
+    buildTable(
+      $('bot-tbl'),
+      [
+        { lb: 'AI 爬虫名称' },
+        { lb: '用途分类' },
+        { lb: '官方 IP 核验' },
+        { lb: '抓取健康度' },
+        { lb: '抓取次数', num: true },
+      ],
+      botRows,
+      '所选窗口暂无 AI 爬虫抓取记录。'
+    );
+  }
+
+  function renderNotes(res) {
+    const host = $('notes');
+    host.replaceChildren();
+    const list = (res.snapshot && res.snapshot.notes) || [
+      '实时访客明细（IP、国家/省市、搜索词、真实前台停留秒数）自本次升级起实时采集并保留 35 天。',
+      '站内 AI 客服高频提问词实时读取全站最近 400 条真实客户问询。',
+    ];
+    list.forEach((t) => {
+      const p = el('p', '', '• ' + t);
+      p.style.margin = '6px 0';
+      host.append(p);
+    });
+  }
+
+  function renderAll(res) {
+    payload = res;
+    $('live-pill').hidden = false;
+    $('live-at').textContent = '更新于 ' + (res.now || '').slice(11, 16) + ' 北京时间';
+    $('hd-sub').textContent = `统计区间 ${res.range.from} 至 ${res.range.to}（共 ${res.range.days} 天 · 北京时间）`;
+    $('from').value = res.range.from;
+    $('to').value = res.range.to;
+    renderKpis(res);
+    renderVisits(res);
+    renderKeywords(res);
+    renderDwell(res);
+    renderAdvice(res);
+    renderBots(res);
+    renderNotes(res);
+    if (!clearGsc && typeof window.setupSearchQueries === 'function') {
+      clearGsc = window.setupSearchQueries($('queryImport'));
+    }
+  }
+
+  // ---------- 拉取数据 ----------
+  async function load(key, fromStr, toStr) {
+    if (!key || pending) return;
+    const req = new AbortController();
+    pending = req;
+    $('saved').disabled = $('key').disabled = $('open').disabled = $('refresh').disabled = true;
+    $('message').className = 'msg';
+    const isDash = !$('dash').hidden;
+    if (isDash) $('progress').textContent = '正在刷新实时数据…';
+    else $('message').textContent = '正在验证口令并加载全站数据…';
+
+    const timer = setTimeout(() => req.abort(), 30000);
+    try {
+      const resp = await fetch('/api/ai-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, from: fromStr || '', to: toStr || '' }),
+        cache: 'no-store', credentials: 'omit', mode: 'same-origin',
+        referrerPolicy: 'strict-origin', signal: req.signal,
+      });
+      if (pending !== req) return;
+      if (!resp.ok) {
+        const msg = (resp.status === 401 || resp.status === 403)
+          ? '口令无效，请核对工单后台口令。'
+          : `报表加载失败（HTTP ${resp.status}），请稍后重试。`;
+        lock(msg, true);
+        return;
+      }
+      const res = await resp.json();
+      if (pending !== req) return;
+      if (!res || !res.live) { lock('返回数据格式异常，请稍后重试。', true); return; }
+      activeKey = key;
+      $('login').hidden = true;
+      $('dash').hidden = false;
+      $('refresh').disabled = false;
+      $('progress').textContent = '已同步最新数据';
+      renderAll(res);
+    } catch (_) {
+      if (pending === req) lock(req.signal.aborted ? '请求超时，请检查网络后重试。' : '网络请求失败，请重试。', true);
+    } finally {
+      clearTimeout(timer);
+      if (pending === req) pending = null;
+    }
+  }
+
+  // 事件绑定
+  $('auth').onsubmit = (e) => {
+    e.preventDefault();
+    const k = $('key').value.trim();
+    if (k) load(k, bjDayOffset(6), bjDayOffset(0));
+    else { $('message').className = 'msg bad'; $('message').textContent = '请输入工单后台口令。'; $('key').focus(); }
+  };
+  $('saved').onclick = () => {
+    const k = savedKey();
+    if (k) load(k, bjDayOffset(6), bjDayOffset(0));
+    else lock('未找到本机保存的口令，请手动输入。', true);
+  };
+  $('refresh').onclick = () => {
+    if (activeKey) load(activeKey, $('from').value, $('to').value);
+  };
+  $('logout').onclick = () => lock('已退出站长报表。');
+
+  document.querySelectorAll('#quick-ranges .qbtn').forEach((bt) => {
+    bt.onclick = () => {
+      if (!activeKey) return;
+      document.querySelectorAll('#quick-ranges .qbtn').forEach((x) => x.classList.toggle('on', x === bt));
+      const d = bt.dataset.days;
+      let f, t = bjDayOffset(0);
+      if (d === '1') f = t;
+      else if (d === 'yest') { f = bjDayOffset(1); t = f; }
+      else f = bjDayOffset(Number(d) - 1);
+      load(activeKey, f, t);
+    };
   });
-};
-$('logout').onclick = () => lock('已退出报表。');
-// Remove the rendered snapshot and cancel in-flight requests before history caching.
-window.addEventListener('pagehide', () => lock());
-window.addEventListener('pageshow', event => { if (event.persisted) lock(); });
-window.addEventListener('storage', event => {
-  if (event.key === null || event.key === 'fbKey') lock('工单后台登录信息已更改，请重新验证。');
-});
-lock();
-$('auth').hidden = false;
+  const onDateChange = () => {
+    if (!activeKey) return;
+    document.querySelectorAll('#quick-ranges .qbtn').forEach((x) => x.classList.remove('on'));
+    if ($('from').value && $('to').value && $('from').value <= $('to').value) {
+      load(activeKey, $('from').value, $('to').value);
+    }
+  };
+  $('from').onchange = $('to').onchange = onDateChange;
+
+  $('flt-q').oninput = () => { fltQ = $('flt-q').value; if (payload) renderVisits(payload); };
+  $('flt-cat').onchange = () => { fltCat = $('flt-cat').value; if (payload) renderVisits(payload); };
+  $('flt-cc').onchange = () => { fltCc = $('flt-cc').value; if (payload) renderVisits(payload); };
+  $('flt-mask').onchange = () => { fltMask = $('flt-mask').checked; if (payload) renderVisits(payload); };
+  $('flt-clear').onclick = () => {
+    fltSrc = fltCc = fltCat = fltQ = '';
+    $('flt-q').value = ''; $('flt-cat').value = ''; $('flt-cc').value = '';
+    if (payload) renderVisits(payload);
+  };
+
+  window.addEventListener('pagehide', () => lock());
+  window.addEventListener('storage', (e) => {
+    if (e.key === null || e.key === 'fbKey') lock('工单后台登录状态已变更，请重新验证。');
+  });
+
+  lock();
+  $('auth').hidden = false;
 })();

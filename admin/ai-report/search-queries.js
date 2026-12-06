@@ -94,13 +94,24 @@
     details.append(' ', consoleLink);
     const controls = element('div');
     controls.className = 'filters';
-    const label = element('label', '本机查询 CSV');
+    const label = element('label', '选择 Queries.csv 文件');
+    label.className = 'btn-soft';
+    label.style.position = 'relative';
+    label.style.overflow = 'hidden';
+    label.style.display = 'inline-flex';
+    label.style.alignItems = 'center';
     const input = element('input');
     input.type = 'file';
-    input.accept = '.csv,text/csv';
+    input.style.position = 'absolute';
+    input.style.inset = '0';
+    input.style.width = '100%';
+    input.style.height = '100%';
+    input.style.opacity = '0';
+    input.style.cursor = 'pointer';
     label.append(input);
     const clear = element('button', '清除文件和结果');
     clear.type = 'button';
+    clear.className = 'btn-ghost';
     clear.hidden = true;
     controls.append(label, clear);
     const privacy = element('p', '文件仅在当前页面内读取，关闭或刷新报表后清除。Google 可能省略低频搜索词，表中未出现的词仍可能带来展示或点击。');
@@ -136,10 +147,19 @@
       instances.delete(root);
     }
     function choose() {
-      const file = input.files[0];
-      reset();
-      if (!active || !root.isConnected || root.closest('[hidden]') || !file) return;
+      const file = input.files && input.files[0];
+      if (reading) {
+        reading.onload = reading.onerror = null;
+        if (reading.readyState === FileReader.LOADING) reading.abort();
+        reading = null;
+      }
+      output.replaceChildren();
+      if (!active || !root.isConnected || root.closest('[hidden]') || !file) {
+        reset();
+        return;
+      }
       if (!/\.csv$/i.test(file.name) || file.size > MAX_BYTES) {
+        reset();
         status.textContent = '请选择不超过 2 MiB 的已解压 CSV 文件。';
         return;
       }
@@ -155,6 +175,7 @@
       reader.onload = () => {
         if (reading !== reader) return;
         reading = null;
+        input.value = '';
         if (!active || !root.isConnected || root.closest('[hidden]')) return;
         try {
           const records = queries(reader.result);

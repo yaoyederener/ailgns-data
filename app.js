@@ -1290,9 +1290,13 @@
         } catch (x) { /* 无痕模式 */ }
       }
       // 📣 推广渠道引流打点：支持 ?from=yt_zh / ?utm_source=x_zh（也兼容 #/airdrop?from=debox）；记完立刻抹掉地址栏参数，用户复制出去仍是干净短网址
+      var vSrc = "", vKw = "";
       try {
         var sp0 = new URLSearchParams(location.search), hq = location.hash.indexOf("?") >= 0 ? new URLSearchParams(location.hash.slice(location.hash.indexOf("?") + 1)) : null;
         var srcRaw = sp0.get("from") || sp0.get("utm_source") || (hq && (hq.get("from") || hq.get("utm_source"))) || "";
+        var kwRaw = sp0.get("utm_term") || sp0.get("kw") || sp0.get("q") || (hq && (hq.get("utm_term") || hq.get("kw") || hq.get("q"))) || "";
+        vSrc = String(srcRaw).toLowerCase().replace(/[^a-z0-9._-]/g, "").slice(0, 32);
+        vKw = String(kwRaw).trim().slice(0, 100);
         var srcKey = String(srcRaw).toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 16);
         if (srcKey) {
           var seenS = false;
@@ -1300,6 +1304,107 @@
           if (!seenS) track("s_" + srcKey);
         }
       } catch (x) {}
+      // 📡 实时访客、归属地、搜索来源关键词与真实停留时长追踪（异步零阻塞，仅供站长 /admin/ai-report/ 私有报表）
+      (function () {
+        try {
+          var host = location.hostname;
+          if (!/^(ailgns\.dev|ailgnsotc\.(com|cc|net|org|xyz))$/.test(host)) return;
+          var curPath = function () { return (location.pathname || "/") + (location.hash ? location.hash.split("?")[0] : ""); };
+          var isAdm = function (p) { return /^\/#\/(feedback\/admin|partner|ops|todo|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
+          var entry0 = curPath();
+          if (isAdm(entry0)) return;
+          var sid = "";
+          try { sid = sessionStorage.getItem("ail:vsid") || ""; } catch (e) {}
+          var isNew = !sid;
+          if (!sid) {
+            sid = Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 8);
+            try { sessionStorage.setItem("ail:vsid", sid); } catch (e) {}
+          }
+          var ua = navigator.userAgent || "";
+          var dev = /TokenPocket/i.test(ua) ? "TP钱包"
+            : /OKApp|OKEx/i.test(ua) ? "OKX钱包"
+            : /BitKeep|Bitget/i.test(ua) ? "Bitget钱包"
+            : /DeBox/i.test(ua) ? "DeBox"
+            : /MicroMessenger/i.test(ua) ? "微信"
+            : /MetaMask/i.test(ua) ? "MetaMask"
+            : /iPad/i.test(ua) ? "iPad"
+            : /iPhone/i.test(ua) ? "iPhone"
+            : /Android/i.test(ua) ? "Android"
+            : /Macintosh|Mac OS/i.test(ua) ? "Mac"
+            : /Windows/i.test(ua) ? "Windows" : "Other";
+          var pv = 1, maxSc = 0, accMs = 0, visAt = document.hidden ? 0 : Date.now(), lastSent = 0;
+          var directEp = host === "ailgnsotc.com" ? "/api/visit" : "https://ailgnsotc.com/api/visit";
+          var activeEp = directEp;
+          var hasWal = function () {
+            try {
+              if (window.AIL_WALLET) return 1;
+              if (window.AIL && window.AIL.otcKit && window.AIL.otcKit.account && window.AIL.otcKit.account()) return 1;
+              return 0;
+            } catch (e) { return 0; }
+          };
+          var getDwell = function () {
+            var ms = accMs + (visAt ? Math.max(0, Date.now() - visAt) : 0);
+            return Math.min(7200, Math.round(ms / 1000));
+          };
+          var mkBody = function (t) {
+            return JSON.stringify({
+              sid: sid, t: t, entry: entry0, page: curPath(),
+              ref: t === "open" ? (document.referrer || "").slice(0, 300) : "",
+              src: t === "open" ? vSrc : "", kw: t === "open" ? vKw : "",
+              dwell: getDwell(), pv: pv, sc: maxSc, w: hasWal(),
+              dev: dev, lang: (navigator.language || "").slice(0, 16)
+            });
+          };
+          var sendPing = function (force) {
+            var dw = getDwell();
+            if (!force && dw <= lastSent) return;
+            lastSent = dw;
+            var body = mkBody("ping");
+            if (activeEp === "/api/visit") {
+              try { navigator.sendBeacon("/api/visit", body); } catch (e) {}
+            } else {
+              fetch(activeEp, { method: "POST", body: body, keepalive: true, mode: "cors", credentials: "omit" })
+                .catch(function () { activeEp = "/api/visit"; try { navigator.sendBeacon("/api/visit", body); } catch (x) {} });
+            }
+          };
+          setTimeout(function () {
+            if (!isNew) return;
+            var body = mkBody("open");
+            if (directEp === "/api/visit") {
+              try { navigator.sendBeacon("/api/visit", body); } catch (e) {}
+            } else {
+              fetch(directEp, { method: "POST", body: body, keepalive: true, mode: "cors", credentials: "omit" })
+                .then(function (r) { if (!r || !r.ok) throw new Error("fail"); })
+                .catch(function () { activeEp = "/api/visit"; try { navigator.sendBeacon("/api/visit", body); } catch (e) {} });
+            }
+          }, 600);
+          window.addEventListener("hashchange", function () {
+            var p = curPath();
+            if (!isAdm(p)) pv = Math.min(99, pv + 1);
+          });
+          window.addEventListener("scroll", function () {
+            try {
+              var sh = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+              var pct = Math.min(100, Math.round((window.scrollY / sh) * 100));
+              if (pct > maxSc) maxSc = pct;
+            } catch (e) {}
+          }, { passive: true });
+          document.addEventListener("visibilitychange", function () {
+            if (document.hidden) {
+              if (visAt) { accMs += Math.max(0, Date.now() - visAt); visAt = 0; }
+              sendPing(true);
+            } else {
+              visAt = Date.now();
+            }
+          });
+          window.addEventListener("pagehide", function () {
+            if (visAt) { accMs += Math.max(0, Date.now() - visAt); visAt = 0; }
+            sendPing(true);
+          });
+          setTimeout(function () { if (!document.hidden) sendPing(false); }, 20000);
+          setTimeout(function () { if (!document.hidden) sendPing(false); }, 75000);
+        } catch (e) {}
+      })();
       // 自动刷新带的 ?v=…（和修复记号 fx=1）、渠道参数 ?from= / ?utm_source= 加载完就从地址栏抹掉，复制出去只剩 https://ailgns.dev/#/页面
       if (/[?&](v|from|utm_source|fx)=/.test(location.search)) { try { var sp = new URLSearchParams(location.search); sp.delete("v"); sp.delete("from"); sp.delete("utm_source"); sp.delete("fx"); var rest = sp.toString(); history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash); } catch (x) { /* 忽略 */ } } // 只抹掉 v/from/utm_source，别把 chat= / full= 一起抹了
       window.addEventListener("hashchange", route); route();
