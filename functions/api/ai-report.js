@@ -8,7 +8,9 @@
 import { mapPathToTopic, LANG_LABELS } from "../../lib/ai-topics.js";
 
 const PUBLIC = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAoKXjz91ItV+B9g2sIZF0N4Ae7aBBSj5DcqnzS0NjhVep6MX4sCIN5fTT5BuSZ2YGaqrN/JgzBWsPFhsDeE/mXqKrnfa7Zz9bFYadNx118N/j98+rcFnh2yBnX0pY/Jv9NMU1YDkHU2a/24MW95ztChXOrDuiFXnbCSpe40FotJX8lxjkSR/Gtt8NfJVbyhXQC5UV9HIo9r32QBjM8V1XlxigoN3g7fyMWBs4PyNcJgqmdugd7eH9V76kpgiHXXu2s0uQxbpFfYiH1Oz72+jnX+7bemV9z6/UmbZRKe7nkq/kxs7NxFHAeiZURMhFaDdWUznQ12KvQMKmAyHs38bktpdmj+SsF2pEsJ/S5ktjAsSL7EMrpr0uUVYn+V7BnqLrSfxa1zv9GO8IzNhEQUycearPqxpG1fGXSK0Ubhw4EVsOrA7Qhk3Uukcf49HpOZZZoOghZVC+XViKgUK9ejTVneU+DYt1htmVFwjDs97p/1XPwSHsnP+UufS0Y7sye9C5AgMBAAE=";
+const EXT_PUBLIC = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAz6W4bCsiS4ktwbCZrYTgulnIko+sGXaXSPtxQXBxCJrvg8PVVkCWdlDms76gzqAQJDcf861wRbgDcu8/LuEimpcCPzixlTm9O6vXCU4c68v6wfT3VF7UZ/CtnCG9vlSfKm0BeKQOUNOueM98lxUFNuX7D9xTqqEX1Z94soHPonJU/Cy82K1XIcLy1xvgbMMAH0A97kVJqvkGyUZYNDBIdz/Mt0gWbrSXSSFtjcSJJqIEqj4xm/vJZVk8tPh7Rq6ykxGuMjufMyYFP5pb63oczTefNv3QCbFlIU2pQG1Y+GNxFryPGsLEwdPSRZ4kxygES7F+8lYWFb01P2BvNULHFwIDAQAB";
 const SLOT = "private:ai-report:v1";
+const EXT_SLOT = "private:ai-ext-stories:v1";
 const enc = new TextEncoder();
 const b64 = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
 const reply = (status, data) => Response.json(data || { error: status }, {
@@ -165,6 +167,64 @@ async function upload(env, bytes, sig, data) {
   }
   await kv.put(SLOT, JSON.stringify(data), { expirationTtl: 30 * 86400 });
   return reply(200, { stored: true, updated: data.updated });
+}
+
+// 接收香港新大机（191.222.216.149）RSA 签名的「外部访客逐人时间线 + AI 实时取页」滚动合并存档
+async function uploadExtStories(env, bytes, sig, data) {
+  const alg = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+  let ok = false;
+  try {
+    const key = await crypto.subtle.importKey("spki", b64(EXT_PUBLIC), alg, false, ["verify"]);
+    ok = await crypto.subtle.verify(alg, key, b64(sig), bytes);
+  } catch (_) { ok = false; }
+  if (!ok) return reply(403);
+  if (!data || data.version !== 1 || !stampRe(data.updated) || !Array.isArray(data.stories)) return reply(422);
+  const time = Date.parse(data.updated.replace(" ", "T") + "+08:00");
+  if (!Number.isFinite(time) || Math.abs(Date.now() - time) > 1800000) return reply(422);
+  const kv = env.TEAM_KV;
+  if (!kv) return reply(503);
+
+  const prev = (await kv.get(EXT_SLOT, "json").catch(() => null)) || { stories: [], liveAiFetches: [], botRows: [] };
+  const cutoffMs = Date.now() - 32 * 86400e3;
+  const cutoffDay = bjDay(cutoffMs);
+
+  // 按 sid 合并近 30 天外部访客逐人档案（同 sid 用更新后的完整时间线覆盖）
+  const sMap = new Map();
+  for (const s of (prev.stories || [])) {
+    if (s && s.sid && (s.t || 0) >= cutoffMs) sMap.set(s.sid, s);
+  }
+  for (const s of data.stories) {
+    if (s && s.sid && (s.t || 0) >= cutoffMs) sMap.set(s.sid, s);
+  }
+  const mergedStories = [...sMap.values()].sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 360);
+
+  // 合并近 30 天 AI 实时取页事件（ChatGPT-User / Perplexity-User / Claude-User）
+  const fMap = new Map();
+  for (const f of [...(prev.liveAiFetches || []), ...(data.liveAiFetches || [])]) {
+    if (f && (f.t || 0) >= cutoffMs) fMap.set(`${f.t}|${f.ip}|${f.path}`, f);
+  }
+  const mergedFetches = [...fMap.values()].sort((a, b) => (b.t || 0) - (a.t || 0)).slice(0, 120);
+
+  // 合并近 30 天香港新大机 AI 爬虫汇总行（同 day+path+bot+cat+st 取最大值）
+  const bMap = new Map();
+  for (const r of [...(prev.botRows || []), ...(data.botRows || [])]) {
+    if (!Array.isArray(r) || r.length !== 6 || r[0] < cutoffDay) continue;
+    const k = r.slice(0, 5).join("|");
+    const cur = bMap.get(k);
+    if (!cur || r[5] > cur[5]) bMap.set(k, r);
+  }
+  const mergedBots = [...bMap.values()].sort((a, b) => b[0].localeCompare(a[0]) || b[5] - a[5]).slice(0, 1200);
+
+  const out = {
+    version: 1,
+    updated: data.updated,
+    host: String(data.host || "191.222.216.149").slice(0, 40),
+    stories: mergedStories,
+    liveAiFetches: mergedFetches,
+    botRows: mergedBots,
+  };
+  await kv.put(EXT_SLOT, JSON.stringify(out), { expirationTtl: 35 * 86400 });
+  return reply(200, { stored: true, updated: out.updated, stories: mergedStories.length, fetches: mergedFetches.length });
 }
 
 // ---------- 实时访客明细（IP / 国家 / 关键词 / 真实停留）聚合 ----------
@@ -679,37 +739,94 @@ export async function onRequest({ request, env }) {
   const u = new URL(request.url);
   if (!["ailgns.dev", "ailgnsotc.com"].includes(u.hostname) || u.search) return reply(403);
   const sig = request.headers.get("x-ai-signature");
+  const extSig = request.headers.get("x-ext-signature");
   const origin = request.headers.get("origin");
-  if (sig ? !/^[A-Za-z0-9+/]{512}$/.test(sig) : origin !== "https://ailgns.dev") return reply(403);
+  if (sig) {
+    if (!/^[A-Za-z0-9+/]{512}$/.test(sig)) return reply(403);
+  } else if (extSig) {
+    if (!/^[A-Za-z0-9+/=]{300,600}$/.test(extSig)) return reply(403);
+  } else if (origin !== "https://ailgns.dev") {
+    return reply(403);
+  }
   if ((request.headers.get("content-type") || "").split(";")[0] !== "application/json") return reply(415);
 
   let bytes, body;
   try {
-    bytes = await payload(request, sig ? 512 * 1024 : 4096);
+    bytes = await payload(request, (sig || extSig) ? 1024 * 1024 : 4096);
     body = JSON.parse(new TextDecoder().decode(bytes));
   } catch (_) { return reply(400); }
 
   try {
     if (sig) return await upload(env, bytes, sig, body);
+    if (extSig) return await uploadExtStories(env, bytes, extSig, body);
     if (!(await allowed(body && body.key, env))) return reply(403);
     const kv = env.TEAM_KV;
     if (!kv) return reply(503);
 
     const days = listDays(body && body.from, body && body.to);
-    const [snapshot, live, chatRaw, admRes] = await Promise.all([
+    const [snapshot, extRaw, live, chatRaw, admRes] = await Promise.all([
       kv.get(SLOT, "json").catch(() => null),
+      kv.get(EXT_SLOT, "json").catch(() => null),
       loadLiveVisits(kv, days),
       kv.get("cl:log", "json").catch(() => []),
       kv.get("adm:res", "json").catch(() => null),
     ]);
 
-    if (snapshot) {
-      snapshot.notes = note.slice();
-      if (snapshot.invalid) snapshot.notes.push("香港快照中有 " + snapshot.invalid + " 条日志未能解析，已排除。");
+    // 将香港新大机 191.222.216.149 实时采集的 AI 爬虫行合并进 snapshot（无缝衔接 12-05 迁机后数据）
+    const mergedSnap = snapshot ? { ...snapshot, rows: Array.isArray(snapshot.rows) ? snapshot.rows.slice() : [], days: Array.isArray(snapshot.days) ? snapshot.days.slice() : [] } : null;
+    if (extRaw && Array.isArray(extRaw.botRows) && extRaw.botRows.length) {
+      const target = mergedSnap || {
+        start: days[0] + " 00:00:00",
+        end: extRaw.updated,
+        updated: extRaw.updated,
+        days: [],
+        rows: [],
+      };
+      const existingDays = new Set(target.days);
+      const oldMaxDay = target.days.length ? target.days[target.days.length - 1] : "";
+      for (const r of extRaw.botRows) {
+        if (!Array.isArray(r) || r.length !== 6) continue;
+        // 迁机后（>= 2026-12-05）或旧快照没覆盖的日期自动补入实时爬虫日志
+        if (!oldMaxDay || r[0] > oldMaxDay || r[0] >= "2026-12-05") {
+          target.rows.push(r);
+          if (!existingDays.has(r[0])) { existingDays.add(r[0]); target.days.push(r[0]); }
+        }
+      }
+      target.days.sort();
+      if (extRaw.updated > (target.updated || "")) { target.updated = extRaw.updated; target.end = extRaw.updated; }
+      if (!mergedSnap) {
+        target.notes = note.slice();
+      }
+      var finalSnap = target;
+    } else {
+      var finalSnap = mergedSnap;
     }
+
+    if (finalSnap) {
+      finalSnap.notes = note.slice();
+      if (finalSnap.invalid) finalSnap.notes.push("香港快照中有 " + finalSnap.invalid + " 条日志未能解析，已排除。");
+    }
+
+    // 按所选日期区间过滤外部逐人故事卡（同时统计全量条数，供站长切换）
+    const d0 = days[0], d1 = days[days.length - 1];
+    const allStories = (extRaw && Array.isArray(extRaw.stories)) ? extRaw.stories : [];
+    const storiesInRange = allStories.filter((s) => s.day >= d0 && s.day <= d1);
+    const liveFetchesInRange = ((extRaw && extRaw.liveAiFetches) || []).filter((f) => {
+      const fd = bjDay(f.t);
+      return fd >= d0 && fd <= d1;
+    });
+    const extStories = {
+      updated: (extRaw && extRaw.updated) || "",
+      host: (extRaw && extRaw.host) || "191.222.216.149",
+      totalStored: allStories.length,
+      stories: storiesInRange.length ? storiesInRange : allStories.slice(0, 60),
+      showingFallback: !storiesInRange.length && allStories.length > 0,
+      liveAiFetches: liveFetchesInRange.length ? liveFetchesInRange : ((extRaw && extRaw.liveAiFetches) || []).slice(0, 20),
+    };
+
     const chatInsights = analyzeChatLog(chatRaw);
-    const aiSearch = buildAiSearchTopics(live.ext, snapshot, days);
-    const advice = buildAdvice(live, snapshot, chatInsights, aiSearch, days);
+    const aiSearch = buildAiSearchTopics(live.ext, finalSnap, days);
+    const advice = buildAdvice(live, finalSnap, chatInsights, aiSearch, days);
 
     const siteTotals = admRes && Array.isArray(admRes.days)
       ? admRes.days.slice(0, 14).map((d) => ({ day: d.day, uv: d.uv || 0, pv: d.pv || 0, srcs: d.srcs || {} }))
@@ -718,8 +835,9 @@ export async function onRequest({ request, env }) {
     return reply(200, {
       now: new Date(Date.now() + 8 * 3600e3).toISOString().replace("T", " ").slice(0, 19),
       range: { from: days[0], to: days[days.length - 1], days: days.length },
-      data: snapshot, // 保留旧字段名向下兼容
-      snapshot,
+      data: finalSnap, // 保留旧字段名向下兼容
+      snapshot: finalSnap,
+      extStories,
       live,
       aiSearch,
       chatInsights,

@@ -100,6 +100,7 @@
   let activeKey = '', pending = null, payload = null, clearGsc = null;
   let viewMode = 'ext';
   let aiFilter = '';
+  let storyFilter = 'quality', storyQ = '';
   let fltSrc = '', fltCc = '', fltCat = '', fltQ = '', fltMask = false;
 
   const isLocalPreview = (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
@@ -164,18 +165,18 @@
         el('b', '', `${fmt(dirCnt)} 条老客户直访`),
         document.createTextNode(allTot ? `（占全站 ${dirPct}%），专注分析 ${fmt(extTot)} 次外部获客` : '，专注分析 AI / 搜索 / AEO 指南 / 社媒新客')
       );
-      $('visits-title').textContent = '📍 2. 外部导入访客明细（已屏蔽老客直访 · 真实 IP · 国家 · 搜索词 · 停留）';
+      $('visits-title').textContent = '📍 3. 外部导入实时访客明细表（已屏蔽老客直访 · 真实 IP · 国家 · 搜索词）';
       $('visits-sub').textContent = '仅展示 AI 平台、搜索引擎、AEO 指南、社媒与 ?from= 外链导入的新客及 14 天内外部回访，杜绝老客户直访干扰';
-      $('dwell-title').textContent = '⏱ 3. 外部新客停留时长 & 落地页留存质量';
+      $('dwell-title').textContent = '⏱ 4. 外部新客停留时长 & 落地页留存质量';
     } else {
       note.append(
         document.createTextNode('当前为全站总览：外部导入 '),
         el('b', '', `${fmt(extTot)} 次`),
         document.createTextNode(` + 老客/直接访问 ${fmt(dirCnt)} 次（共 ${fmt(allTot)} 次）`)
       );
-      $('visits-title').textContent = '📍 2. 全站实时访客明细（含老客户直访对比）';
+      $('visits-title').textContent = '📍 3. 全站实时访客明细表（含老客户直访对比）';
       $('visits-sub').textContent = '包含全部外部拉新访客与直接打开网址的老客户，老客已标注灰色「老客直访」徽章便于区分';
-      $('dwell-title').textContent = '⏱ 3. 全站停留时长 & 落地页留存质量（含老客）';
+      $('dwell-title').textContent = '⏱ 4. 全站停留时长 & 落地页留存质量（含老客）';
     }
   }
 
@@ -332,7 +333,102 @@
     );
   }
 
-  // ---------- 模块 2：外部渠道对比 + 国家分布 + 访客明细表 ----------
+  // ---------- 模块 2：🧬 外部与海外真机逐人还原档案（同款 12-03 印度/台湾明细卡片）----------
+  function renderStories(res) {
+    const es = res.extStories || { stories: [], liveAiFetches: [], updated: '' };
+    const strip = $('live-ai-strip');
+    strip.replaceChildren();
+    const fetches = es.liveAiFetches || [];
+    if (fetches.length) {
+      strip.hidden = false;
+      strip.append(el('b', '', `⚡ 最近 AI 实时替人查页（${fetches.length} 次）：`));
+      fetches.slice(0, 6).forEach((f) => {
+        strip.append(el('span', 'la-chip', `${(f.bj || '').slice(5)} · ${f.bot} → ${f.path || '/'}`));
+      });
+    } else {
+      strip.hidden = true;
+    }
+
+    if (es.updated) {
+      $('stories-sub').textContent = `香港主机 ${es.host || '191.222.216.149'} 自动直采（最近同步 ${es.updated} 北京时间 · 共存档 ${fmt(es.totalStored || es.stories.length)} 位外部访客）`
+        + (es.showingFallback ? ' · 所选区间暂无新访客，已展示最近档案' : '');
+    }
+
+    const all = es.stories || [];
+    const q = storyQ.trim().toLowerCase();
+    const filtered = all.filter((s) => {
+      if (storyFilter === 'quality') {
+        if (s.dc || s.src === 'DeBox社区') return false;
+      } else if (storyFilter === 'aisearch') {
+        if (!['ai', 'search', 'guide'].includes(s.cat)) return false;
+      } else if (storyFilter === 'overseas') {
+        if (s.dc || !s.cc || s.cc === 'CN') return false;
+      } else if (storyFilter === 'star') {
+        if (s.grade !== 'star' && !s.pwa && !s.chat) return false;
+      }
+      if (q) {
+        const tlText = (s.timeline || []).map((x) => x.txt).join(' ');
+        const hay = `${s.ip} ${s.cn} ${s.cc} ${s.rg} ${s.ct} ${s.isp} ${s.as} ${s.src} ${s.kw} ${s.dev} ${s.entry} ${tlText}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    $('stories-cnt').textContent = `显示 ${fmt(filtered.length)} / ${fmt(all.length)} 位访客档案`;
+    const grid = $('story-grid');
+    grid.replaceChildren();
+    if (!filtered.length) {
+      grid.append(el('div', 'empty', all.length
+        ? '当前筛选条件下暂无匹配访客档案，可切换「全部（含 DeBox 社区与机房）」或清空搜索词。'
+        : '香港主机外部访客采集器已就绪，首次同步后这里会自动呈现印度、台湾、韩国及全球 AI/搜索真机访客的逐人完整行为时间线。'));
+      return;
+    }
+
+    const gradeMap = {
+      star: ['🌟 超高质量转化', 'ai'],
+      deep: ['🔥 深度浏览', 'guide'],
+      dc: ['🖥️ 机房/代理 IP', 'dc'],
+      quick: ['👀 浅看离开', 'direct'],
+    };
+
+    filtered.slice(0, 30).forEach((s) => {
+      const card = el('article', 'story-card ' + (s.grade || 'quick'));
+      const flag = (CC_INFO[String(s.cc || '').toUpperCase()] || ['🌍'])[0];
+      const locParts = [s.cn || (CC_INFO[s.cc] && CC_INFO[s.cc][1]) || s.cc || '未知国家', s.rg, s.ct]
+        .filter((v, i, arr) => v && (i === 0 || v !== arr[i - 1]));
+
+      const hd = el('div', 'st-hd');
+      hd.append(el('div', 'st-loc', `${flag} ${locParts.join(' · ')}`));
+      const bd = el('div', 'st-badges');
+      bd.append(el('span', 'tag ' + catTagClass(s.cat === 'overseas' ? 'guide' : s.cat), s.src || '外部访问'));
+      const [gLb, gCls] = gradeMap[s.grade] || gradeMap.quick;
+      bd.append(el('span', 'tag ' + gCls, gLb));
+      if (s.pwa) bd.append(el('span', 'tag wal', '📲 装了桌面App'));
+      if (s.chat) bd.append(el('span', 'tag ai', '💬 问了AI客服'));
+      hd.append(bd);
+
+      const meta = el('div', 'st-meta');
+      meta.append(
+        el('span', 'mono', 'IP ' + maskIp(s.ip, fltMask)),
+        el('span', '', (s.dc ? '⚠️ ' : '📶 ') + (s.isp || '未知运营商') + (s.dc ? '（机房/代理）' : '（真人网）')),
+        el('span', '', '📱 ' + (s.dev || '未知设备')),
+        el('span', 'mono', '🕒 ' + (s.bj || '—')),
+        el('span', 'dw ' + dwellClass(s.dwell), '停留 ' + fmtDwell(s.dwell))
+      );
+
+      const tl = el('div', 'st-tl');
+      (s.timeline || []).forEach((st) => {
+        const row = el('div', 'st-step' + (st.ic === '🤖' ? ' ai-pre' : ''));
+        row.append(el('span', 'st-t', st.t || ''), el('span', 'st-ic', st.ic || '•'), el('span', '', st.txt || ''));
+        tl.append(row);
+      });
+
+      card.append(hd, meta, tl);
+      grid.append(card);
+    });
+  }
+
+  // ---------- 模块 3：外部渠道对比 + 国家分布 + 访客明细表 ----------
   function renderVisits(res) {
     const view = curLive(res);
     const sessions = view.sessions || [];
@@ -723,6 +819,7 @@
     renderModeBar(res);
     renderKpis(res);
     renderAiSearch(res);
+    renderStories(res);
     renderVisits(res);
     renderDwellAndChat(res);
     renderAdvice(res);
@@ -807,6 +904,16 @@
     };
   });
 
+  // 逐人档案筛选胶囊 & 搜索
+  document.querySelectorAll('#story-tabs .ptab').forEach((bt) => {
+    bt.onclick = () => {
+      storyFilter = bt.dataset.sf || 'quality';
+      document.querySelectorAll('#story-tabs .ptab').forEach((x) => x.classList.toggle('on', x === bt));
+      if (payload) renderStories(payload);
+    };
+  });
+  $('st-q').oninput = () => { storyQ = $('st-q').value; if (payload) renderStories(payload); };
+
   // AI 搜索漏斗筛选胶囊
   document.querySelectorAll('#ai-tabs .ptab').forEach((bt) => {
     bt.onclick = () => {
@@ -840,7 +947,7 @@
   $('flt-q').oninput = () => { fltQ = $('flt-q').value; if (payload) renderVisits(payload); };
   $('flt-cat').onchange = () => { fltCat = $('flt-cat').value; if (payload) renderVisits(payload); };
   $('flt-cc').onchange = () => { fltCc = $('flt-cc').value; if (payload) renderVisits(payload); };
-  $('flt-mask').onchange = () => { fltMask = $('flt-mask').checked; if (payload) renderVisits(payload); };
+  $('flt-mask').onchange = () => { fltMask = $('flt-mask').checked; if (payload) { renderStories(payload); renderVisits(payload); } };
   $('flt-clear').onclick = () => {
     fltSrc = fltCc = fltCat = fltQ = '';
     $('flt-q').value = ''; $('flt-cat').value = ''; $('flt-cc').value = '';

@@ -317,6 +317,43 @@ td .mono{white-space:nowrap}
 .bin-bar i.b4{background:linear-gradient(90deg,#8b5cf6,#6d28d9)}
 .bin-val{text-align:right;font-weight:800;color:var(--ink)}
 
+/* 🧬 外部真实访客逐人档案故事卡（同款印度金奈/台湾台北完整时间线）*/
+.live-ai-strip{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:9px 12px;margin-bottom:12px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(109,40,217,.07),rgba(37,99,235,.06));
+  border:1px solid rgba(109,40,217,.16);font-size:12px;
+}
+.live-ai-strip b{color:var(--pri);white-space:nowrap}
+.la-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;
+  background:#fff;border:1px solid var(--line);font-size:11.5px;font-weight:700;color:var(--ink2);
+}
+.story-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.story-card{
+  padding:15px 16px;border-radius:18px;background:#fff;border:1px solid var(--line);
+  box-shadow:0 8px 22px -14px rgba(72,46,158,.18);display:flex;flex-direction:column;gap:10px;min-width:0;
+}
+.story-card.star{border-top:3px solid #10b981;background:linear-gradient(180deg,#f5fffb 0%,#fff 32%)}
+.story-card.deep{border-top:3px solid #6d28d9}
+.story-card.dc{border-top:3px solid #f59e0b;opacity:.92}
+.st-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.st-loc{font-size:15px;font-weight:900;color:var(--ink);line-height:1.25}
+.st-badges{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.st-meta{
+  display:flex;flex-wrap:wrap;gap:6px 12px;padding:8px 10px;border-radius:11px;
+  background:var(--slot);font-size:11.5px;color:var(--ink2);
+}
+.st-meta span{display:inline-flex;align-items:center;gap:4px}
+.st-tl{
+  display:grid;gap:6px;padding-left:12px;border-left:2px solid rgba(109,40,217,.22);
+  margin:2px 0 0 4px;
+}
+.st-step{display:flex;align-items:baseline;gap:7px;font-size:12.5px;color:var(--ink);line-height:1.45}
+.st-step .st-t{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:800;color:var(--pri);white-space:nowrap}
+.st-step .st-ic{flex-shrink:0}
+.st-step.ai-pre{background:rgba(109,40,217,.06);padding:4px 8px;border-radius:8px;margin-left:-6px;font-weight:700;color:#4c1d95}
+
 /* 🎯 智能待优化建议卡 */
 .adv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .adv-card{
@@ -375,7 +412,7 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
 @media(max-width:1040px){
   .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
   .ch-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .grid-2,.geo-grid,.adv-grid{grid-template-columns:minmax(0,1fr)}
+  .grid-2,.geo-grid,.adv-grid,.story-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:640px){
   .hd-in{padding:10px 12px}
@@ -393,8 +430,8 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
   th,td{padding:8px 9px;font-size:12px}
 }
 </style>
-<script defer src="/admin/ai-report/search-queries.js?v=20261206c"></script>
-<script defer src="/admin/ai-report/report.js?v=20261206c"></script>
+<script defer src="/admin/ai-report/search-queries.js?v=20261206d"></script>
+<script defer src="/admin/ai-report/report.js?v=20261206d"></script>
 </head>
 <body>
 <header class="hd">
@@ -458,10 +495,11 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
 
     <div class="jump-bar">
       <a href="#sec-aisearch">🧠 1. AI 到底搜了什么</a>
-      <a href="#sec-visits">📍 2. 外部新客明细（IP/国家）</a>
-      <a href="#sec-dwell">⏱ 3. 外部客停留 & 蓝海词</a>
-      <a href="#sec-advice">🎯 4. AI 获客优化建议</a>
-      <a href="#sec-bots">🤖 5. AI 爬虫趋势</a>
+      <a href="#sec-stories">🧬 2. 印度/台湾/海外逐人档案</a>
+      <a href="#sec-visits">📍 3. 实时访客明细表</a>
+      <a href="#sec-dwell">⏱ 4. 外部客停留 & 蓝海词</a>
+      <a href="#sec-advice">🎯 5. AI 获客优化建议</a>
+      <a href="#sec-bots">🤖 6. AI 爬虫趋势</a>
     </div>
 
     <!-- 5 核心 KPI -->
@@ -486,11 +524,34 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
       <div class="tbl-wrap" id="ai-search-tbl"></div>
     </section>
 
-    <!-- 模块 2：外部导入访客明细（默认已剔除老客户直访）-->
+    <!-- 模块 2（同款 12-03 印度金奈 / 台湾台北级深度还原）：外部与海外真机逐人完整时间线 -->
+    <section class="panel hi" id="sec-stories">
+      <div class="panel-hd">
+        <div>
+          <h2>🧬 2. 外部与海外真机逐人还原档案（IP · 省市 · 运营商 · 完整站内时间线）</h2>
+          <small id="stories-sub">每 15 分钟从香港主机（191.222.216.149）底层日志自动直采，精确还原 AI / 搜索 / 印度·台湾·韩·马·欧美真机访客的完整行动链（含提前 5 分钟 ChatGPT-User 抓页关联、装桌面 App、逛空投/盘口）</small>
+        </div>
+        <span class="tag ai" id="stories-cnt">0 位访客档案</span>
+      </div>
+      <div class="live-ai-strip" id="live-ai-strip" hidden></div>
+      <div class="pill-tabs" id="story-tabs">
+        <button type="button" class="ptab on" data-sf="quality">🌟 AI + 搜索 + 海外真机（默认·隐藏机房/DeBox）</button>
+        <button type="button" class="ptab" data-sf="aisearch">🤖 仅 AI 与搜索引擎</button>
+        <button type="button" class="ptab" data-sf="overseas">🌏 仅印度/台湾/韩/海外真机</button>
+        <button type="button" class="ptab" data-sf="star">📲 超高质量转化（装App/深逛）</button>
+        <button type="button" class="ptab" data-sf="all">📡 全部（含 DeBox 社区与机房）</button>
+      </div>
+      <div class="flt-bar">
+        <input type="search" class="flt-in" id="st-q" placeholder="按国家/城市/运营商/来源搜档案（如：印度、台湾、韩国、DeepSeek、Google、Reliance…）">
+      </div>
+      <div class="story-grid" id="story-grid"></div>
+    </section>
+
+    <!-- 模块 3：外部导入访客明细（默认已剔除老客户直访）-->
     <section class="panel" id="sec-visits">
       <div class="panel-hd">
         <div>
-          <h2 id="visits-title">📍 2. 外部导入访客明细（已屏蔽老客直访 · 真实 IP · 国家 · 搜索词 · 停留）</h2>
+          <h2 id="visits-title">📍 3. 外部导入实时访客明细表（已屏蔽老客直访 · 真实 IP · 国家 · 搜索词）</h2>
           <small id="visits-sub">仅展示从 AI 平台、搜索引擎、AEO 指南、社媒与 ?from= 外链导入的新客及 14 天内外部回访，杜绝老客户直访干扰</small>
         </div>
         <span class="tag guide" id="visits-cnt">0 条会话</span>
@@ -533,7 +594,7 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
       <section class="panel">
         <div class="panel-hd">
           <div>
-            <h2 id="dwell-title">⏱ 3. 外部新客停留时长 & 落地页留存质量</h2>
+            <h2 id="dwell-title">⏱ 4. 外部新客停留时长 & 落地页留存质量</h2>
             <small>不含老客户直访噪音，真实衡量从 AI 与搜索引擎进来的新客看不看得下去、连不连钱包</small>
           </div>
           <span class="tag search" id="dwell-badge">平均 —</span>
@@ -559,7 +620,7 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
     <section class="panel" id="sec-advice">
       <div class="panel-hd">
         <div>
-          <h2>🎯 4. 优化 AI 来的客户 & 扩大外部导入行动建议（P0 / P1 / P2）</h2>
+          <h2>🎯 5. 优化 AI 来的客户 & 扩大外部导入行动建议（P0 / P1 / P2）</h2>
           <small>自动诊断高搜低点词、外部新客秒退落地页、手机浏览器连钱包断点、爬虫 403/429 拦截与 AI 蓝海词</small>
         </div>
         <span class="tag ai" id="adv-cnt">0 条建议</span>
@@ -571,7 +632,7 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
     <section class="panel" id="sec-bots">
       <div class="panel-hd">
         <div>
-          <h2>🤖 5. AI 引擎爬虫收录健康度与 14 天趋势</h2>
+          <h2>🤖 6. AI 引擎爬虫收录健康度与 14 天趋势</h2>
           <small id="bot-sub">监控 OpenAI / Claude / Perplexity / 豆包 每日抓取量、官方 IP 核验与 AI 引荐点击趋势</small>
         </div>
         <span class="tag guide" id="bot-badge">—</span>

@@ -92,11 +92,27 @@ function mapRouteIntent(entry) {
   return mapPathToTopic(entry).topic;
 }
 
-function parseReferrerAndKw(refRaw, srcRaw, kwRaw, entry) {
+const WALLET_UTMS = new Set([
+  "tokenpocket", "tp", "okx", "okex", "bitget", "bitkeep",
+  "metamask", "imtoken", "trustwallet", "safepal", "coinbase",
+]);
+const UA_AI_APPS = [
+  [/@deepseek-ai|deepseek/i, "DeepSeek 桌面端", "ai"],
+  [/ChatGPT\//i, "ChatGPT App", "ai"],
+  [/Doubao/i, "豆包 App", "ai"],
+  [/Perplexity\//i, "Perplexity App", "ai"],
+  [/Kimi\//i, "Kimi App", "ai"],
+];
+
+function parseReferrerAndKw(refRaw, srcRaw, kwRaw, entry, uaRaw = "") {
   let source = "直接访问", cat = "direct", kw = "", kwType = "landing";
   const srcKey = String(srcRaw || "").toLowerCase().trim();
   const explicitKw = String(kwRaw || "").trim().slice(0, 100);
   if (explicitKw) { kw = explicitKw; kwType = "query"; }
+
+  for (const [re, name, c] of UA_AI_APPS) {
+    if (re.test(uaRaw)) { source = name; cat = c; break; }
+  }
 
   if (refRaw) {
     try {
@@ -136,7 +152,10 @@ function parseReferrerAndKw(refRaw, srcRaw, kwRaw, entry) {
   if (srcKey) {
     const cleanSrc = srcKey.replace(/^www\./, "");
     const prefix = cleanSrc.split(/[._-]/)[0];
-    if (source === "直接访问" || cat === "referral") {
+    if (WALLET_UTMS.has(cleanSrc) || WALLET_UTMS.has(prefix)) {
+      // 钱包内置浏览器自带 utm_source=tokenpocket 等，属于老客钱包直开，不归为外部拉新
+      if (source === "直接访问") { source = "直接访问"; cat = "direct"; }
+    } else if (source === "直接访问" || cat === "referral") {
       let hitHost = false;
       for (const [re, name, c] of AI_HOSTS) {
         if (re.test(cleanSrc)) { source = name; cat = c; hitHost = true; break; }
@@ -291,7 +310,7 @@ export async function onRequestPost(ctx) {
       } else {
         if (kind === "ping" && dwell === 0 && !ref) return; // 孤立空 ping 忽略
         const geo = await resolveGeo(kv, req, ip);
-        const parsed = parseReferrerAndKw(ref, srcParam, kwParam, entry);
+        const parsed = parseReferrerAndKw(ref, srcParam, kwParam, entry, req.headers.get("user-agent") || "");
         const rec = {
           sid,
           t: now,
