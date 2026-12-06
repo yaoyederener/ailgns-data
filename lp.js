@@ -180,7 +180,7 @@
     var low = ladder(p).filter(function (r) { return r.side === "buy" && r.px <= fl; });
     if (!low.length) return "";
     var lo = Math.min.apply(null, low.map(function (r) { return r.px; })), ok = (Math.floor(fl * Math.pow(10, PD)) + 1) / Math.pow(10, PD);
-    return "买单价格太低：最低一张 " + f(lo, PD) + "，本站买单最低出价是 " + f(ok, PD) + "（低于它，卖家卖给你还不如去官方 DEX 卖，本站不让挂）。请把中间价调高、把价差调小，或者只铺卖单。";
+    return "买单价格太低：最低一张 " + f(lo, PD) + "，本站买单最低出价是 " + f(ok, PD) + "（卖家去官方 DEX 卖的到手价再低 5%，-5%～+5% 区间内才能挂单）。请把中间价调高、把价差调小，或者只铺卖单。";
   }
   function preview() {
     var p = params(), el = document.getElementById("lp-prev"), sum = document.getElementById("lp-sum"); if (!p || !el) return;

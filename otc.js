@@ -75,9 +75,10 @@
      这样买来去砸 DEX 不赚不亏（不鼓励砸底池），转手挂卖单有约 1% 差价；代价是卖家卖给买单（付 1% 手续费后）比去 DEX 少约 1%，下单窗口有提示。 */
   /* 站长 2026-11-22「还是把买单价格限制在 3% 左右，挂单的太少了」（做市商 11-21 提过 4%，我劝过先观察，这次是他定的）：
      LGNS 的线再放宽。我建议 2%（3% 离被投诉的老线太近，先紧后松容易），站长同意：线 = DEX 到手价 × 0.98。卖家卖给贴线的买单，到手比去 DEX 少约 3%（2% + 本站 1% 手续费）；下单窗口不加「少拿」提示（站长定的）。AiLGNS 的线没变。 */
-  var LGNS_BID_SLACK = 0.98;
+  /* 站长 2026-12-06 定：「-5%～+5% 才能挂单」——买单最低出价统一放宽到 DEX 到手价的 -5%（0.95），与盘口低价买单隐藏线 LOW_BID=0.95 和挂穿保护 CROSS_SLACK=0.05 完全一致，彻底消除 AiLGNS 0% / LGNS -2% 与倒挂断层打架的问题。 */
+  var BID_SLACK = 0.95;
   function dexNet(mkt) { return !mkt ? 0 : MK === "lgns" ? mkt * lgnsNet() : MK === "ailgns" ? mkt * dexSellCmp() : 0; } // 卖家把币拿去 DEX 卖的到手价（只算 Anubis 的 AiLGNS / LGNS 两个市场）
-  function bidFloor(mkt) { var n = dexNet(mkt); return MK === "lgns" ? n * LGNS_BID_SLACK : n; }
+  function bidFloor(mkt) { var n = dexNet(mkt); return n ? n * BID_SLACK : 0; }
   /* 🚧 站长 2026-11-22 晚：「前端拦截一下低价买单，低于市场价 5% 以上的买单拦截掉」。
      买单最低出价只管得住从本站页面新挂的单；绕过页面直接调合约挂的、以前挂的低价买单还会出现在盘口里等人点错。
      所以再加一道：盘口里出价比「DEX 到手价」低 5% 以上的买单，和离谱价的单一样处理（标 _far + _low）——不显示、不让成交，一键扫单 / 限价撮合 / 交易所盘口页都跳过；
@@ -108,6 +109,8 @@
   // 站长 2026-11-27「现在盘口倒挂的时候，允许挂相同价格」：最低卖单已经跌到买单最低出价以下时（倒挂），以前买单一个价位都挂不了；
   // 现在允许挂一张和最低卖单同价的买单——这个价有人肯卖，不算压价。纯计算：出价是不是和盘口上显示的最低卖价同价
   function atAsk(px, ask, pd) { px = Number(px) || 0; ask = Number(ask) || 0; if (!(px > 0) || !(ask > 0)) return false; return Math.abs(px - Number(ask.toFixed(pd))) <= Math.pow(10, -pd) * 1e-6; }
+  // 2026-12-06 修倒挂断层：最低卖单低于买单底线时，只要买单出价 ≥ 最低卖单价（且不超过其 +5%，由 crossText 把关）一律放行，不再只放行同价这一个点
+  function atOrAboveAsk(px, ask, pd) { px = Number(px) || 0; ask = Number(ask) || 0; if (!(px > 0) || !(ask > 0)) return false; return px >= Number(ask.toFixed(pd)) - Math.pow(10, -pd) * 1e-6; }
   var LOW_BID = 0.95;
   function lowBidCut(mkt) { return dexNet(mkt) * LOW_BID; }
   // 指导价跟真实成交走（站长要求）：/api/guide 给出最近 30 笔成交价 ÷ 当时 DEX 市价的中位数，页面乘上现在的市价
@@ -1701,7 +1704,7 @@
     /* lgnsNet / bidFloor 2026-11-21 挪到文件前面（loadTax 后面），一键做市 lp.js 也要用同一条线 */
     function bidFloorMsg(fl) {
       var ok = (Math.floor(fl * Math.pow(10, PD)) + 1) / Math.pow(10, PD);
-      return "买单出价不能低于 " + A.fmt(fl, PD) + (M.liveTax ? " DAI。本站买单最低出价是「卖家去 DEX 卖的到手价」再低 2%，比这还低不让挂。请把单价填到 " : " DAI。这是卖家把币拿去官方 DEX 卖、实际到手的价；出价比这低，卖家卖给你就吃亏，本站不让挂。请把单价填到 ") + ok.toFixed(PD) + " 或更高" + (otcAsk && otcAsk < ok ? "；想便宜买，可以直接买盘口里现成的卖单（最低 " + A.fmt(otcAsk, PD) + "）" : "") + "。";
+      return "买单出价不能低于 " + A.fmt(fl, PD) + " DAI。本站挂单需在 -5%～+5% 范围内（买单最低为卖家去官方 DEX 卖的到手价再低 5%），低于此价不让挂。请把单价填到 " + ok.toFixed(PD) + " 或更高" + (otcAsk && otcAsk < ok ? "；想便宜买，可以直接买盘口里现成的卖单（最低 " + A.fmt(otcAsk, PD) + "）" : "") + "。";
     }
     function otcRef(mkt) { return otcAsk ? { p: otcAsk, n: "最低卖价" } : otcBid ? { p: otcBid, n: "最高买价" } : mkt ? { p: mkt, n: M.lp ? "参考价" : "DEX 市价" } : null; }
     function draw(id, orders, mkt, qinfo) {
@@ -2003,12 +2006,14 @@
             if (g1 && xBid && g1 <= xBid + tick * 1e-6) { g1 = (Math.round(xBid / tick) + 1) * tick; why = "比现在最高的买单（" + A.fmt(xBid, PD) + "）高一档。挂这个价排在卖单最前面；也可以和买单同价或稍低（5% 以内），不过那样不如直接卖给那张买单，马上到账"; } // 不许挂穿盘口
           } else {
             var gfl = bidFloor(mkt), gmin = gfl ? (Math.floor(gfl / tick) + 1) * tick : 0;
-            if (gmin && gmin > (otcBid || 0)) { g1 = gmin; why = MK === "lgns" ? "比本站买单最低出价（约 " + A.fmt(gfl, PD) + "）高一点；这条线是「卖家去 DEX 卖的到手价」再低 2%，比它低不让挂" : "比卖家去官方 DEX 卖的到手价（约 " + A.fmt(gfl, PD) + "）高一点，卖家才愿意卖给你；本站规定买单不能低于这个价"; }
-            else if (otcBid) { g1 = otcBid; why = "和其他客户最高的买单同价，排在最前面一档；同价的先挂先成交"; }
+            var dnet = dexNet(mkt), dmin = dnet ? (Math.floor(dnet / tick) + 1) * tick : 0;
+            if (otcBid && (!gmin || otcBid >= gmin - tick * 1e-6)) { g1 = otcBid; why = "和其他客户最高的买单同价，排在最前面一档；同价的先挂先成交（挂单范围：-5%～+5%）"; }
+            else if (gmin && otcBid && otcBid < gmin - tick * 1e-6) { g1 = gmin; why = "比本站买单最低出价（约 " + A.fmt(gfl, PD) + "，DEX 到手价 -5%）高一点；低于 -5% 不让挂"; }
+            else if (dmin) { g1 = dmin; why = "比卖家去官方 DEX 卖的到手价（约 " + A.fmt(dnet, PD) + "）高一点，容易成交；也可最低挂到 " + A.fmt(gmin, PD) + "（-5% 以内）"; }
             else if (mkt || otcAsk) { g1 = Math.min(mkt || Infinity, otcAsk ? otcAsk : Infinity); why = "现在没有别的买单，按行情价挂，你就排第一"; }
-            // 2026-11-27：买单可以和最低卖单同价（鼓励挂买单）。指导价碰到或超过最低卖价时，就给「和最低卖单同价」——包括倒挂（卖单已经比买单最低出价还低）的时候
+            // 2026-11-27 / 2026-12-06：买单可以和最低卖单同价，也可以在 -5%～+5% 内微调，倒挂时不再出现价格断层
             var askD = xAsk ? Number(Number(xAsk).toFixed(PD)) : 0;
-            if (g1 && g1 !== Infinity && askD && g1 >= askD - tick * 1e-6) { g1 = askD; why = "和现在最低的卖单（" + A.fmt(xAsk, PD) + "）同价，排在买单最前面。也可以比它稍高（5% 以内），不过那样不如直接买那张卖单，马上成交还更便宜"; }
+            if (g1 && g1 !== Infinity && askD && g1 >= askD - tick * 1e-6) { g1 = askD; why = "和现在最低的卖单（" + A.fmt(xAsk, PD) + "）同价，排在买单最前面。挂单允许在 -5%～+5% 内微调，不过高于卖价不如直接买那张卖单，马上成交更便宜"; }
           }
           if (!(g1 > 0) || g1 === Infinity) { el.hidden = true; return; }
           var gs = g1.toFixed(PD);
@@ -2090,7 +2095,7 @@
              有没有剩余都拦：单价就是「最贵 / 最便宜吃到哪」的线，线划得离谱，数量一大就会一路吃到很亏的单；剩下的还会按这个价挂出去 */
           var pv = num(toWei(price.value)), r2 = oref && pv ? pv / oref.p : null, far = r2 ? (m.sell ? r2 <= (M.lp ? 0.15 : 0.5) : r2 >= 2) : false;
           var bfl2 = !m.sell ? bidFloor(mkt) : 0;
-          if (bfl2 && pv <= bfl2 && m.restGive > 0n) { msay(bidFloorMsg(bfl2), true); return; } // 吃完剩下的要按这个价挂买单：同样不能低于 DEX 到手价
+          if (bfl2 && pv <= bfl2 && !atOrAboveAsk(pv, xAsk, PD) && m.restGive > 0n) { msay(bidFloorMsg(bfl2), true); return; } // 吃完剩下的要按这个价挂买单：同样守 -5% 底线（倒挂时 ≥ 最低卖单放行）
           if (far && (m.sell ? (otcBid ? pv <= otcBid * 0.5 : true) : true)) {
             msay("你填的单价 " + A.fmt(pv, PD) + " 和现在的" + oref.n + "（约 " + A.fmt(oref.p, PD) + "）差了一倍以上。按这个价会一路" + (m.sell ? "卖给出价很低的买单" : "吃到要价很高的卖单") + "，剩下的还会按这个价挂出去、被别人马上" + (m.sell ? "低价买走" : "高价卖给你") + "，链上成交撤不回来。【这个价不能用】请把单价改到市价附近再点。", true);
             return;
@@ -2149,11 +2154,10 @@
         var block = far && (side === "buy" ? true : (otcBid ? num(p) <= otcBid * 0.5 : true));
         var farMsg = far ? "⛔ 你填的单价 " + A.fmt(num(p), PD) + " 比现在的" + oref.n + "（约 " + A.fmt(oref.p, PD) + "）" + (side === "sell" ? "低 " : "高 ") + Math.abs(diff).toFixed(0) + "%，差了一倍以上。是不是" + (side === "sell" ? "少写" : "多写") + "了一个零？挂出去会被别人马上" + (side === "sell" ? "低价买走" : "高价卖给你") + "。" + (block ? "【这个价不能挂】链上成交撤不回来，请把单价改到市价附近再发布。" : "") : "";
         var bfl = side === "buy" ? bidFloor(mkt) : 0;
-        if (bfl && num(p) <= bfl && !atAsk(num(p), xAsk, PD)) { far = true; block = true; farMsg = "⛔ " + bidFloorMsg(bfl); } // 买单出价不高于 DEX 到手价：不让挂（和最低卖单同价的除外，2026-11-27）
-        { // 不许挂穿盘口的单（见 crossText）。买单还有一种情况：最低的卖单已经不高于买单底线，这时没有能挂买单的价位了，直接告诉他去买那张卖单
+        if (bfl && num(p) <= bfl && !atOrAboveAsk(num(p), xAsk, PD)) { far = true; block = true; farMsg = "⛔ " + bidFloorMsg(bfl); } // 买单最低为 DEX 到手价 -5%（倒挂时 ≥ 最低卖单价一律放行，消除价格断层）
+        { // 不许挂穿盘口的单（见 crossText，-5%～+5%）。极端倒挂时（最低卖价 +5% 仍够不到 -5% 底线），允许买单挂 ≥ 最低卖价且 ≤ 最低卖价 +5%
           var tk = Math.pow(10, -PD), cx = crossText(side, num(p), xBid, xAsk, PD);
-          // 放宽 5% 以后：只有「最低卖价再加 5% 也够不到买单底线」才真没价位可挂，这时买单只能和最低卖单同价
-          if (side === "buy" && bfl && xAsk && xAsk * (1 + CROSS_SLACK) <= (Math.floor(bfl / tk) + 1) * tk + tk * 1e-6 && !atAsk(num(p), xAsk, PD)) cx = "现在最低的卖单要价 " + A.fmt(xAsk, PD) + " DAI，已经不比买单最低出价高了。这时买单只能挂和它同价：请把单价填成 " + Number(xAsk).toFixed(PD) + "；或者直接点盘口里那张卖单的「买入」，马上成交。";
+          if (side === "buy" && bfl && xAsk && xAsk * (1 + CROSS_SLACK) <= (Math.floor(bfl / tk) + 1) * tk + tk * 1e-6 && !atOrAboveAsk(num(p), xAsk, PD)) cx = "现在最低的卖单要价 " + A.fmt(xAsk, PD) + " DAI，已经低于买单 -5% 底线。这时买单出价请不低于 " + Number(xAsk).toFixed(PD) + "（且不超过其 +5%）；或者直接点盘口里那张卖单的「买入」，马上成交。";
           if (cx) { far = true; block = true; farMsg = "⛔ " + cx; }
         }
         { var lbd = lpBand(mkt); if (lbd && outBand(num(p), lbd)) { far = true; block = true; farMsg = "⛔ LP 的单价要在参考价（约 " + A.fmt(mkt, PD) + " DAI）的 ±10% 以内，也就是 " + A.fmt(lbd.lo, PD) + "～" + A.fmt(lbd.hi, PD) + " DAI。偏离太远的单不显示、也不能成交。"; } } // 见 LP_BAND
@@ -3151,7 +3155,7 @@
     useMarket: useMarket, // lend.js 用：切到对应市场，让链、钱包切链都对
     cancelMany: cancelMany, // 账本「一键批量撤单」用
     isTrap: isTrap, bidMid: bidMid, sameOrder: sameOrder, // 工单 #661 的三道保险，交易所盘口页也用
-    bidFloor: bidFloor, lowBidCut: lowBidCut, loadTax: loadTax, atAsk: atAsk, // 一键做市铺买单也守「买单最低出价」（站长 2026-11-21）
+    bidFloor: bidFloor, lowBidCut: lowBidCut, loadTax: loadTax, atAsk: atAsk, atOrAboveAsk: atOrAboveAsk, // 一键做市铺买单也守「买单最低出价」（-5%～+5% 统一）
     deboxCard: deboxCard, // 借贷 / 卡牌页复用 DeBox 通知绑定卡片
     lpQuote: lpQuote, // 看盘页（chart.js）显示 LP 参考价
     marketPrice: marketPrice, // 一键做市发单前现读一次链上市价（2026-11-26 串价事故后加）
