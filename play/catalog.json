@@ -3,6 +3,122 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "potion-sort-alchemy",
+      "category": "puzzle",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "almost-won",
+      "wide": false,
+      "sourceTrend": "Water Sort Puzzle games dominate mobile charts with 100M+ downloads; proven 'almost-won' mechanic where players are one move away from solving, driving high retention and IAP conversion.",
+      "title": {
+        "zh": "炼金魔药分类大师",
+        "en": "Potion Sort Alchemy",
+        "ko": "포션 소트 알케미",
+        "hi": "पोशन सॉर्ट अल्केमी"
+      },
+      "tagline": {
+        "zh": "倾倒魔药，合成奇迹！",
+        "en": "Pour, Sort, and Brew Miracles!",
+        "ko": "붓고, 분류하고, 기적을 빚어라!",
+        "hi": "डालें, छाँटें, और चमत्कार बनाएं!"
+      },
+      "desc": {
+        "zh": "欢迎来到炼金魔药分类大师！在这款令人上瘾的益智游戏中，你将扮演一位炼金术士，通过倾倒和分类发光魔药来完成挑战。第1关轻松上手，后续关卡步步紧逼，让你欲罢不能！永久保存你的进度，解锁强大道具，成为真正的魔药大师！",
+        "en": "Welcome to Potion Sort Alchemy! In this addictive puzzle game, you play as an alchemist, pouring and sorting glowing potions to complete challenges. Level 1 is a breeze, but later levels will keep you on the edge of your seat! Save your progress permanently, unlock powerful power-ups, and become a true potion master!",
+        "ko": "포션 소트 알케미에 오신 것을 환영합니다! 이 중독성 있는 퍼즐 게임에서 당신은 연금술사가 되어 빛나는 포션을 붓고 분류하며 도전을 완료합니다. 레벨 1은 쉽게 클리어할 수 있지만, 이후 레벨은 당신을 긴장하게 만들 것입니다! 진행 상황을 영구적으로 저장하고 강력한 파워업을 잠금 해제하여 진정한 포션 마스터가 되세요!",
+        "hi": "पोशन सॉर्ट अल्केमी में आपका स्वागत है! इस लत लगाने वाले पहेली खेल में, आप एक कीमियागर की भूमिका निभाते हैं, चमकते औषधि को डालकर और छाँटकर चुनौतियों को पूरा करते हैं। स्तर 1 आसान है, लेकिन बाद के स्तर आपको सतर्क रखेंगे! अपनी प्रगति को स्थायी रूप से सहेजें, शक्तिशाली पावर-अप अनलॉक करें, और एक सच्चे औषधि मास्टर बनें!"
+      },
+      "howTo": {
+        "zh": [
+          "点击一个试管选择它，然后点击另一个试管将顶层魔药倒入（如果颜色匹配或目标为空）。",
+          "将所有同色魔药归入同一试管即可通关。",
+          "使用道具：撤回3步、增加空试管、一键破局来克服难关。"
+        ],
+        "en": [
+          "Tap a vial to select it, then tap another vial to pour the top potion layer (if color matches or destination is empty).",
+          "Sort all potions of the same color into the same vial to clear the level.",
+          "Use power-ups: Undo 3 moves, Add Extra Vial, or Magic Solve to overcome challenges."
+        ],
+        "ko": [
+          "바이알을 탭하여 선택한 다음, 다른 바이알을 탭하여 상단 포션 층을 붓습니다 (색상이 일치하거나 대상이 비어 있는 경우).",
+          "같은 색상의 포션을 같은 바이알에 모두 분류하면 레벨이 클리어됩니다.",
+          "파워업 사용: 3회 실행 취소, 추가 빈 바이알, 매직 솔브로 어려움을 극복하세요."
+        ],
+        "hi": [
+          "एक शीशी को चुनने के लिए टैप करें, फिर शीर्ष औषधि परत डालने के लिए दूसरी शीशी पर टैप करें (यदि रंग मेल खाता है या गंतव्य खाली है)।",
+          "एक ही रंग की सभी औषधियों को एक ही शीशी में छाँटें और स्तर पूरा करें।",
+          "पावर-अप का उपयोग करें: 3 चालें पूर्ववत करें, अतिरिक्त खाली शीशी जोड़ें, या मैजिक सॉल्व से चुनौतियों को पार करें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "撤回3步",
+            "en": "Undo 3 Moves",
+            "ko": "3회 실행 취소",
+            "hi": "3 चालें पूर्ववत करें"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "增加空试管",
+            "en": "Extra Empty Vial",
+            "ko": "추가 빈 바이알",
+            "hi": "अतिरिक्त खाली शीशी"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "魔力一键破局",
+            "en": "Magic Solve",
+            "ko": "매직 솔브",
+            "hi": "मैजिक सॉल्व"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何获得更多金币？",
+            "a": "通过通关关卡、观看广告或每日奖励获得金币。"
+          },
+          {
+            "q": "游戏进度会保存吗？",
+            "a": "是的，游戏进度会自动保存在云端，随时继续。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I earn more coins?",
+            "a": "Earn coins by clearing levels, watching ads, or daily rewards."
+          },
+          {
+            "q": "Is my progress saved?",
+            "a": "Yes, your progress is automatically saved in the cloud, so you can continue anytime."
+          }
+        ],
+        "ko": [
+          {
+            "q": "코인을 더 얻으려면 어떻게 해야 하나요?",
+            "a": "레벨을 클리어하거나 광고를 시청하거나 일일 보상을 통해 코인을 얻을 수 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "मैं अधिक सिक्के कैसे कमा सकता हूँ?",
+            "a": "स्तर पूरा करके, विज्ञापन देखकर, या दैनिक पुरस्कार से सिक्के कमाएँ।"
+          }
+        ]
+      },
+      "date": "2026-12-06",
+      "status": "active"
+    },
+    {
       "slug": "rocket-crash-100x",
       "category": "strategy",
       "sourceEngine": "s-tier",
