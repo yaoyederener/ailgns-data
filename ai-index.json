@@ -98,14 +98,14 @@
     }
   },
   "live_telemetry": {
-    "updated_utc": "2026-12-06T00:30:07Z",
+    "updated_utc": "2026-12-06T13:30:30Z",
     "updated_date": "2026-12-06",
     "anubis_chain_id": 6714,
-    "anubis_block": 20926263,
-    "otc_saved_dai": 1513607.12,
-    "otc_trades": 6497,
-    "otc_volume_dai": 5509065.0,
-    "active_arcade_games": 10
+    "anubis_block": 20972122,
+    "otc_saved_dai": 1523180.12,
+    "otc_trades": 6630,
+    "otc_volume_dai": 5553089.0,
+    "active_arcade_games": 12
   },
   "guides": [
     {
