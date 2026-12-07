@@ -259,3 +259,4 @@ Disallow: /admin/
 
 Sitemap: https://ailgns.dev/sitemap.xml
 Sitemap: https://ailgns.dev/play/sitemap.xml
+Sitemap: https://ailgns.dev/otc-guide/sitemap.xml
