@@ -87,6 +87,7 @@ python3 tools/geo_push.py --from-git
 | Secret | 作用 | 不配会怎样 |
 | --- | --- | --- |
 | `BAIDU_PUSH_TOKEN` | 百度搜索资源平台「普通收录」主动推送 | 跳过百度，其余照常 |
+| `GEO_PUSH_TOKEN` | 有 `contents: write` 的 GitHub PAT；main 有分支保护时用它推送 | 用默认 `GITHUB_TOKEN`；被保护规则拒绝则 Actions 标红 |
 | `GEO_PUSH_WEBHOOK` | 把同一批 URL POST 到 n8n / 自建分发器 | 跳过 webhook |
 
 IndexNow 不需要 secret：仓库根的 `ailgns-indexnow-8f3c9b2e1a4d7065.txt` 就是 key 文件，工作流自动读取。

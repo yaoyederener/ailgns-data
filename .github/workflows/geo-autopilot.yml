@@ -48,6 +48,15 @@ jobs:
           fetch-depth: 0
           persist-credentials: true
 
+      - name: 可选：用 PAT 推送（main 开了分支保护时）
+        env:
+          TOKEN: ${{ secrets.GEO_PUSH_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then
+            git remote set-url origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            echo "using GEO_PUSH_TOKEN for git push"
+          fi
+
       - name: Python 3.12
         uses: actions/setup-python@v5
         with:
