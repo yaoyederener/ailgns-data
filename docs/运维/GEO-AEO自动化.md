@@ -9,7 +9,7 @@
 每天 02:23（北京时间）
   → 刷新 Anubis 区块 / OTC 省费 / 小游戏数量
   → tools/build.py 重建全部静态页 + 6 个 AI 知识库 + sitemap + feed + ai.txt + JSON-LD
-  → tools/geo_audit.py --local 硬审计（32 项）
+  → tools/geo_audit.py --local 硬审计（33 项）
   → tools/check_guides.py 逐页精确比对
   → 只提交生成物到 main（不碰手写业务代码）
   → Cloudflare Pages 自动上线
@@ -29,9 +29,9 @@
 | `/llms-zh.txt` | 豆包 / DeepSeek / Kimi / 元宝 / 通义 | 中文权威语料 |
 | `/llms-full.txt` | 所有长上下文 AI | 单文件完整知识库 |
 | `/ai-index.json` | AI Agent / 搜索索引器 | 结构化实体、合约、语言、指南、引用说明、发现入口 |
-| `/aeo-answers.json` | 答案引擎 | 531 条四语「问题 → 直接答案 → 来源 URL」 |
+| `/aeo-answers.json` | 答案引擎 | 547 条四语「问题 → 直接答案 → 来源 URL」 |
 | `/schema-graph.jsonld` | Schema.org / Google / Bing | Organization / WebSite / SoftwareApplication / Dataset / HowTo / FAQPage / DefinedTermSet |
-| `/sitemap.xml` | Google / Bing / 百度 / Yandex | 177 个页面，含 zh/en/ko/hi 互指 hreflang、x-default、按内容哈希维护的 lastmod |
+| `/sitemap.xml` | Google / Bing / 百度 / Yandex | 181 个页面，含 zh/en/ko/hi 互指 hreflang、x-default、按内容哈希维护的 lastmod |
 | `/feed.xml` | AI 爬虫 / 聚合器 | Atom「最近更新」50 条，稳定发现新页面 |
 | `/ai.txt` | AI 索引器 | 抓取/引用政策、首选引用名、知识库入口 |
 | `/robots.txt` | 全部爬虫 | 40+ 全球/中国 AI 与搜索爬虫显式放行；`Content-Signal` 允许搜索、AI 输入与训练 |
