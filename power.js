@@ -1,6 +1,6 @@
 // ⚡ 抢算力加速专页（#/power）：每天北京时间 00:00 / 12:00 官方 PowerLedger 各释放 100 万 DAI 算力额度
 // 四重实测提速：① 抢前提前授权 DAI（把 2 次钱包确认压成开抢瞬间 1 次）② 高 Gas 插队档位（实测 Anubis 链区块严格按 gasPrice 降序打包，仅多花 ~0.02–0.06 DAI）
-// ③ 服务器 + 链上精准校时倒计时与归零秒弹 ④ 跳过开抢前慢速 estimateGas（实测 71 笔成功交易峰值 229,704 gas，预填 350,000 安全裕量）+ 实时剩余额度尾盘自动贴额
+// ③ 服务器 + 链上精准校时倒计时与归零秒弹（主按钮同步倒计时，明确告诉客户几点几分点哪里）④ 跳过慢速 estimateGas（预填 350,000 安全气量）+ 实时剩余额度尾盘一键贴额
 (function () {
   "use strict";
 
@@ -30,10 +30,10 @@
   var GAS_KEEP_WEI  = 10n ** 17n; // 0.10 DAI，保证 250 gwei 极速插队也绝不因 Gas 不足报错
   var REUSE_APP_WEI = 100000n * (10n ** 18n); // 10 万 DAI 充裕授权（老玩家可选免下次再授）
   var TIERS = [
-    { id: "std",   gwei: 15,  name: "普通",    tag: "",     cost: "≈0.003 DAI", desc: "默认排队" },
-    { id: "fast",  gwei: 80,  name: "🚀 加速", tag: "推荐", cost: "≈0.018 DAI", desc: "压过 50-60 gwei" },
-    { id: "turbo", gwei: 150, name: "⚡ 极速", tag: "",     cost: "≈0.035 DAI", desc: "压过百 Gwei 抢跑" },
-    { id: "max",   gwei: 250, name: "🔥 顶格", tag: "",     cost: "≈0.058 DAI", desc: "区块头排冲锋" }
+    { id: "std",   gwei: 15,  name: "普通",    tag: "",     cost: "≈0.003 DAI" },
+    { id: "fast",  gwei: 80,  name: "🚀 加速", tag: "推荐", cost: "≈0.018 DAI" },
+    { id: "turbo", gwei: 150, name: "⚡ 极速", tag: "",     cost: "≈0.035 DAI" },
+    { id: "max",   gwei: 250, name: "🔥 顶格", tag: "",     cost: "≈0.058 DAI" }
   ];
 
   var pageId = 0, account = null, busy = false, hooked = false;
@@ -41,7 +41,7 @@
   var clockOff = 0; // serverNowMs - Date.now()
   var amtStr = "", tierId = "fast", appMode = "exact", autoFire = false, firedSlot = 0;
   var sayMsg = "", sayKind = "", sayTx = "";
-  var tickT = 0, pollT = 0, polling = false;
+  var tickT = 0, pollT = 0, polling = false, lastSec = -1;
 
   function K() { return A.otcKit; }
   function T(s) { try { return window.AIL_LANG_T ? window.AIL_LANG_T(s) : s; } catch (e) { return s; } }
@@ -60,8 +60,11 @@
     var slot = Math.floor((ms + BJ_OFF) / SLOT_MS);
     var startMs = slot * SLOT_MS - BJ_OFF;
     var nextMs  = (slot + 1) * SLOT_MS - BJ_OFF;
+    var curDay  = Math.floor((ms + BJ_OFF) / 86400000);
+    var nxtDay  = Math.floor((nextMs + BJ_OFF) / 86400000);
     var nextH   = new Date(nextMs + BJ_OFF).getUTCHours();
-    return { slot: slot, startMs: startMs, nextMs: nextMs, nextH: nextH };
+    var targetTxt = (nxtDay > curDay ? T("明天") : T("今天")) + " " + (nextH === 0 ? "00:00:00" : "12:00:00");
+    return { slot: slot, startMs: startMs, nextMs: nextMs, nextH: nextH, targetTxt: targetTxt, hhmm: nextH === 0 ? "00:00" : "12:00" };
   }
   function curTier() {
     for (var i = 0; i < TIERS.length; i++) if (TIERS[i].id === tierId) return TIERS[i];
@@ -72,16 +75,18 @@
     try { return BigInt(K().toWei(amtStr.replace(/,/g, "").trim(), 18)); } catch (e) { return 0n; }
   }
   function pad2(n) { return n < 10 ? "0" + n : String(n); }
-  function fmtCd(ms) {
-    if (ms <= 0) return "00:00:00";
+  function cdParts(ms) {
+    if (ms <= 0) return { h: "00", m: "00", s: "00", d: "0", sec: 0, text: "00:00:00" };
     var sec = Math.floor(ms / 1000);
-    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
-    if (ms < 60000) return pad2(h) + ":" + pad2(m) + ":" + pad2(s) + "." + Math.floor((ms % 1000) / 100);
-    return pad2(h) + ":" + pad2(m) + ":" + pad2(s);
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60, d = Math.floor((ms % 1000) / 100);
+    var hh = pad2(h), mm = pad2(m), ss = pad2(s);
+    return {
+      h: hh, m: mm, s: ss, d: String(d), sec: sec,
+      text: ms < 60000 ? (ss + "." + d + "s") : (hh + ":" + mm + ":" + ss)
+    };
   }
   function isWindowOpen() {
-    if (!cap) return false;
-    if (!cap.depositsOpen) return false;
+    if (!cap || !cap.depositsOpen) return false;
     if (cap.remaining >= 10n ** 16n) return true; // 链上剩余 >= 0.01 DAI
     // 刚过 00:00:00 / 12:00:00 的前 6 秒内，避免 1 秒轮询延迟拦住第一区块抢跑
     var ms = nowSync(), w = winOf(ms);
@@ -184,7 +189,6 @@
         pendingPow: bi(rs[4]),
         nativeGas: bi(rs[5])
       };
-      // 如果输入框是空的，自动预填可用 DAI（预留 0.10 DAI 作极速 Gas）
       if (!amtStr && user.dai > GAS_KEEP_WEI) {
         amtStr = fPlain(user.dai - GAS_KEEP_WEI);
       }
@@ -236,12 +240,104 @@
     return { rem: rem, roundCap: rc, used: used, pct: pct };
   }
 
+  function paintClockDom(ms, w, open) {
+    var leftMs = Math.max(0, w.nextMs - ms);
+    var p = cdParts(leftMs);
+    var hEl = document.getElementById("pw-dh");
+    var mEl = document.getElementById("pw-dm");
+    var sEl = document.getElementById("pw-ds");
+    var dEl = document.getElementById("pw-dd");
+    var sBox = document.getElementById("pw-ds-box");
+    var cdTiles = document.getElementById("pw-cd-tiles");
+    var liveVal = document.getElementById("pw-live-val");
+
+    if (cdTiles && liveVal) {
+      cdTiles.hidden = open;
+      liveVal.hidden = !open;
+    }
+    if (!open) {
+      if (hEl && hEl.textContent !== p.h) hEl.textContent = p.h;
+      if (mEl && mEl.textContent !== p.m) mEl.textContent = p.m;
+      if (sEl && sEl.textContent !== p.s) {
+        sEl.textContent = p.s;
+        if (sBox && lastSec !== p.sec) {
+          lastSec = p.sec;
+          sBox.classList.remove("tick");
+          void sBox.offsetWidth;
+          sBox.classList.add("tick");
+        }
+      }
+      if (dEl) {
+        if (leftMs < 60000) { dEl.hidden = false; dEl.textContent = "." + p.d; }
+        else dEl.hidden = true;
+      }
+    } else if (liveVal) {
+      liveVal.textContent = (cap && cap.remaining >= 10n ** 16n) ? (f(cap.remaining, 2) + " DAI") : T("已开闸！立即抢");
+    }
+
+    // 同步更新主按钮上的实时倒计时 + 明确提示几点几分点击！
+    var goBtn = document.getElementById("pw-go-btn");
+    var goTop = document.getElementById("pw-go-top");
+    var goSub = document.getElementById("pw-go-sub");
+    var goProg = document.getElementById("pw-go-prog");
+    if (!goBtn || !goTop || !goSub) return;
+
+    var amt = parseAmt();
+    var hasAllow = !!(user && amt > 0n && user.allow >= amt);
+    var t = curTier();
+
+    if (busy) {
+      goBtn.className = "pw-go busy";
+      goTop.textContent = "⏳ " + T("交易进行中，请看钱包…");
+      goSub.textContent = T("确认后自动上链记账，请勿重复点击");
+      if (goProg) goProg.style.transform = "scaleX(1)";
+      return;
+    }
+    if (cap && !cap.depositsOpen) {
+      goBtn.className = "pw-go wait";
+      goTop.textContent = T("官方暂停入金中");
+      goSub.textContent = T("开放后将自动解锁抢算力按钮");
+      if (goProg) goProg.style.transform = "scaleX(0)";
+      return;
+    }
+    if (open) {
+      goBtn.className = "pw-go ready";
+      goTop.textContent = "⚡ " + T("正在放额度！立刻点我抢算力") + "（" + t.gwei + " gwei）";
+      goSub.textContent = (cap && cap.remaining >= 10n ** 16n)
+        ? (T("当前剩余") + " " + f(cap.remaining, 2) + " DAI · " + (hasAllow ? T("已提前授权，1 次确认秒进") : T("点击立即抢入")))
+        : T("刚开闸！立即点击抢占头排区块");
+      if (goProg) goProg.style.transform = "scaleX(1)";
+      return;
+    }
+
+    // 按钮倒计时三段式节奏：>60s 沉稳明确 / 60s~10s 橙金预备 / <=10s 高燃冲刺读秒
+    var ratio = Math.max(0.03, Math.min(1, 1 - (leftMs / SLOT_MS)));
+    if (goProg) goProg.style.transform = "scaleX(" + ratio.toFixed(4) + ")";
+
+    if (leftMs <= 10000) {
+      goBtn.className = "pw-go sprint";
+      goTop.textContent = "🚨 " + T("倒数") + " " + p.s + "." + p.d + " " + T("秒！马上点这里抢算力");
+      goSub.textContent = T("北京时间") + " " + w.targetTxt + " " + T("归零即刻解锁 · 别刷新");
+    } else if (leftMs <= 60000) {
+      goBtn.className = "pw-go soon";
+      goTop.textContent = "🔥 " + T("手指就位！") + " " + p.s + "." + p.d + " " + T("秒后点这里开抢");
+      goSub.textContent = hasAllow
+        ? (T("已提前授权 ·") + " " + w.targetTxt + " " + T("一到立刻点我（") + t.gwei + " gwei）")
+        : (T("请于") + " " + w.targetTxt + " " + T("准点点击 · 建议先完成上方②授权"));
+    } else {
+      goBtn.className = "pw-go wait" + (hasAllow ? " armed" : "");
+      goTop.textContent = "⏰ " + T("还有") + " " + p.h + ":" + p.m + ":" + p.s + " " + T("开抢");
+      goSub.textContent = hasAllow
+        ? ("✅ " + T("已提前授权！请于") + " " + w.targetTxt + " " + T("（北京时间）准点点这里"))
+        : (T("请先点上面「提前授权」，再到") + " " + w.targetTxt + " " + T("点这里抢"));
+    }
+  }
+
   function paintLive() {
-    var ms = nowSync(), w = winOf(ms), leftMs = w.nextMs - ms;
+    var ms = nowSync(), w = winOf(ms), leftMs = Math.max(0, w.nextMs - ms);
     var open = isWindowOpen(), rc = roundCapInfo();
     var badge = document.getElementById("pw-badge");
     var cdLab = document.getElementById("pw-cd-lab");
-    var cdVal = document.getElementById("pw-cd-val");
     var cdSub = document.getElementById("pw-cd-sub");
     var hero  = document.getElementById("pw-hero");
     var barF  = document.getElementById("pw-bar-f");
@@ -250,28 +346,27 @@
     var gasEl = document.getElementById("pw-netgas");
     var rateEl = document.getElementById("pw-rate");
 
-    if (hero) hero.className = "pw-hero" + (open ? " live" : leftMs <= 10000 ? " soon" : "");
+    if (hero) hero.className = "pw-hero" + (open ? " live" : leftMs <= 60000 ? " soon" : "");
     if (badge) {
       if (!cap) badge.innerHTML = '<i></i><em>' + T("读取链上额度…") + '</em>';
       else if (!cap.depositsOpen) badge.innerHTML = '<i></i><em>' + T("官方暂停入金") + '</em>';
       else if (open) badge.innerHTML = '<i></i><em>' + T("正在放额度 · 快抢") + '</em>';
+      else if (leftMs <= 60000) badge.innerHTML = '<i></i><em>' + T("即将开闸 · 准备点") + '</em>';
       else badge.innerHTML = '<i></i><em>' + T("本场已满 · 等下场") + '</em>';
-      badge.className = "pw-live" + (open ? " on" : "");
+      badge.className = "pw-live" + (open ? " on" : leftMs <= 60000 ? " hot" : "");
     }
     if (cdLab) {
-      if (open) cdLab.textContent = T("🔥 当前可投剩余额度（实时链上）");
-      else cdLab.textContent = T("距离下一场") + " " + (w.nextH === 0 ? "00:00" : "12:00") + " " + T("北京时间开抢");
-    }
-    if (cdVal) {
-      cdVal.textContent = open ? (cap && cap.remaining >= 10n ** 16n ? f(cap.remaining, 2) + " DAI" : T("已开闸！立即抢")) : fmtCd(leftMs);
+      cdLab.textContent = open
+        ? T("🔥 当前可投剩余额度（实时链上）")
+        : (T("距离下一场开抢") + " · " + w.targetTxt + " " + T("（北京时间）"));
     }
     if (cdSub) {
       var perRound = cap ? f(rc.roundCap, 0) : "1,000,000";
       cdSub.textContent = open
-        ? T("链上实时同步 · 额满即止 · 建议开启 80/150 gwei 插队")
+        ? T("链上实时同步 · 额满即止 · 选 80/150 gwei 插队抢头排")
         : T("链上精准校时 · 每天 00:00 与 12:00 各放") + " " + perRound + " DAI";
     }
-    if (barF) barF.style.width = (open ? Math.max(2, 100 - rc.pct) : 0) + "%";
+    if (barF) barF.style.transform = "scaleX(" + (open ? Math.max(0.02, (100 - rc.pct) / 100) : 0).toFixed(4) + ")";
     if (remEl) remEl.textContent = cap ? f(cap.remaining, 2) + " DAI" : "—";
     if (capEl) capEl.textContent = cap ? f(rc.roundCap, 0) + " DAI" : "1,000,000 DAI";
     if (gasEl) {
@@ -280,15 +375,16 @@
     }
     if (rateEl) rateEl.textContent = cap ? ((cap.rateBps || 25000) / 10000).toFixed(2).replace(/\.?0+$/, "") + "×" : "2.5×";
 
-    paintButtons();
+    paintClockDom(ms, w, open);
+    paintStepsAndForm();
   }
 
   function paintUserAndForm() {
     var box = document.getElementById("pw-uwrap");
     if (!box) return;
     if (!account) {
-      box.innerHTML = '<div class="pw-conn"><div class="pw-conn-t"><b>' + T("先连接钱包，提前做好授权") + '</b><p class="muted">' +
-        T("连上钱包就能查看 DAI 余额、提前授权给官方合约，开抢瞬间少点 1 次确认快 5~10 秒。") +
+      box.innerHTML = '<div class="pw-conn"><div class="pw-conn-t"><b>' + T("第 1 步：连接钱包，准备提前授权") + '</b><p class="muted">' +
+        T("提前授权不会扣走你的币，只为让开抢瞬间少点 1 次确认，直接快人 5~10 秒。") +
         '</p></div><button type="button" class="pw-btn-sm" id="pw-conn-btn">' + T("连接钱包") + '</button></div>';
       var cb = document.getElementById("pw-conn-btn");
       if (cb) cb.onclick = function () {
@@ -313,17 +409,39 @@
     }
     var inp = document.getElementById("pw-amt");
     if (inp && document.activeElement !== inp && inp.value !== amtStr) inp.value = amtStr;
-    paintButtons();
+    paintStepsAndForm();
   }
 
-  function paintButtons() {
+  function paintStepsAndForm() {
     var amt = parseAmt();
     var open = isWindowOpen();
+    var hasAmt = !!(account && amt > 0n);
+    var hasAllow = !!(user && amt > 0n && user.allow >= amt);
+
+    // 顶部极简 3 步导轨：① 填金额 → ② 提前授权 → ③ 到点秒抢
+    var r1 = document.getElementById("pw-r1");
+    var r2 = document.getElementById("pw-r2");
+    var r3 = document.getElementById("pw-r3");
+    if (r1 && r2 && r3) {
+      r1.className = "pw-rs " + (hasAmt ? "done" : "now");
+      r2.className = "pw-rs " + (hasAllow ? "done" : hasAmt ? "now" : "");
+      r3.className = "pw-rs " + (open && hasAllow ? "now live" : hasAllow ? "now" : "");
+      r1.querySelector("i").textContent = hasAmt ? "✓" : "1";
+      r2.querySelector("i").textContent = hasAllow ? "✓" : "2";
+      r3.querySelector("i").textContent = "3";
+    }
+
+    // 步数提示卡高亮（引导客户先把「提前授权」做完）
+    var stepBox = document.getElementById("pw-step-auth");
+    if (stepBox) {
+      stepBox.className = "pw-step-auth" + (hasAllow ? " done" : hasAmt ? " focus" : "");
+    }
+
     var rate = cap ? (cap.rateBps || 25000) : 25000;
     var estPow = amt > 0n ? (amt * BigInt(rate) / 10000n) : 0n;
     var estEl = document.getElementById("pw-est");
     if (estEl) {
-      estEl.textContent = amt > 0n ? (T("预计新增算力：") + "+" + f(estPow, 2) + " " + T("算力")) : T("填好 DAI 数量后可提前授权，开抢秒进");
+      estEl.textContent = amt > 0n ? (T("预计新增算力：") + "+" + f(estPow, 2) + " " + T("算力")) : T("填好 DAI 数量后立刻点下方「提前授权」");
     }
 
     // 尾盘贴额提示
@@ -340,60 +458,48 @@
       }
     }
 
-    // 步骤 ①：提前授权状态
+    // 步骤 ②：提前授权按钮 & 状态
     var appBtn = document.getElementById("pw-app-btn");
     var appOk  = document.getElementById("pw-app-ok");
     var appRow = document.getElementById("pw-app-row");
-    var hasAllow = !!(user && amt > 0n && user.allow >= amt);
+    var appTip = document.getElementById("pw-app-tip");
     if (appBtn && appOk && appRow) {
       if (hasAllow) {
         appBtn.hidden = true;
         appRow.hidden = true;
+        if (appTip) appTip.hidden = true;
         appOk.hidden = false;
-        appOk.textContent = "✅ " + T("已完成提前授权（已授") + " " + (user.allow >= REUSE_APP_WEI / 2n ? T("充裕额度") : f(user.allow, 2) + " DAI") + T("），开抢只需点 1 次确认！");
+        appOk.innerHTML = '<b>✅ ' + T("提前授权已完成！") + '</b><span>' + T("已授") + " " + (user.allow >= REUSE_APP_WEI / 2n ? T("充裕额度") : f(user.allow, 2) + " DAI") + T(" · 现在只需盯紧下方按钮倒计时，归零立刻点！") + '</span>';
       } else {
         appOk.hidden = true;
         appRow.hidden = false;
+        if (appTip) appTip.hidden = false;
         appBtn.hidden = false;
         appBtn.disabled = busy;
+        appBtn.className = "pw-app-btn" + (hasAmt ? " hot" : "");
         var appTarget = appMode === "reuse" ? T("充裕额度（10万 DAI）") : (amt > 0n ? f(amt, 2) + " DAI" : "DAI");
-        appBtn.textContent = busy ? T("正在处理…") : ("① " + T("提前授权") + " " + appTarget + " " + T("（抢前只需 1 次）"));
+        appBtn.textContent = busy ? T("正在处理…") : ("🔓 " + T("现在就提前授权") + " " + appTarget);
       }
     }
 
-    // 步骤 ②：抢算力主按钮
-    var goBtn = document.getElementById("pw-go-btn");
     var autoW = document.getElementById("pw-auto-w");
-    var t = curTier();
-    if (goBtn) {
-      var ms = nowSync(), w = winOf(ms), leftMs = w.nextMs - ms;
-      if (busy) {
-        goBtn.disabled = true;
-        goBtn.className = "pw-go";
-        goBtn.textContent = T("交易进行中，请看钱包…");
-      } else if (open) {
-        goBtn.disabled = false;
-        goBtn.className = "pw-go ready";
-        goBtn.textContent = "⚡ " + T("立即极速抢算力") + "（" + t.gwei + " gwei）";
-      } else if (cap && !cap.depositsOpen) {
-        goBtn.disabled = true;
-        goBtn.className = "pw-go";
-        goBtn.textContent = T("官方暂停入金中");
-      } else {
-        goBtn.disabled = true;
-        goBtn.className = "pw-go wait";
-        goBtn.textContent = "⏳ " + T("等待开抢") + "（" + fmtCd(leftMs) + "）";
-      }
-    }
     if (autoW) autoW.hidden = open;
+
+    // 同步按钮倒计时文字
+    var ms = nowSync(), w = winOf(ms);
+    paintClockDom(ms, w, open);
   }
 
   function doApprove() {
     if (busy) return;
     var amt = parseAmt();
-    if (amt <= 0n && appMode !== "reuse") { say(T("请先填写要投入的 DAI 数量"), "bad"); return; }
+    if (amt <= 0n && appMode !== "reuse") {
+      say(T("请先填写要投入的 DAI 数量"), "bad");
+      var inp = document.getElementById("pw-amt"); if (inp) { try { inp.focus(); } catch (e) {} }
+      return;
+    }
     var target = appMode === "reuse" ? (amt > REUSE_APP_WEI ? amt : REUSE_APP_WEI) : amt;
-    busy = true; say(T("正在准备提前授权 DAI…"), ""); paintButtons();
+    busy = true; say(T("正在准备提前授权 DAI…"), ""); paintStepsAndForm();
     try { K().useMarket("ailgns"); } catch (e) {}
     K().ready().then(function () {
       var curA = String(K().account() || "").toLowerCase();
@@ -402,18 +508,37 @@
         T("提前授权 DAI 给官方算力合约（") + (appMode === "reuse" ? T("充裕额度") : f(target, 2) + " DAI") + "）");
     }).then(function () {
       busy = false;
-      say("✅ " + T("提前授权成功！开抢时不用再点授权，直接 1 次确认极速上链。"), "ok");
+      var w = winOf(nowSync());
+      say("✅ " + T("提前授权成功！不会扣币。请盯住下方大按钮倒计时，") + w.targetTxt + T(" 归零那一刻立刻点它！"), "ok");
       return fetchUser();
     }).catch(function (e) {
       busy = false;
       say(K().niceError(e), "bad");
-      paintButtons();
+      paintStepsAndForm();
     });
   }
 
   function doParticipate(fromAuto) {
     if (busy) return;
+    var ms0 = nowSync(), w0 = winOf(ms0), open = isWindowOpen();
     var amt = parseAmt();
+    var hasAllow = !!(user && amt > 0n && user.allow >= amt);
+
+    // 还没到点时客户提前点了主按钮：不死板卡住，温柔告诉他「还要等多久、先去点提前授权」
+    if (!open && !fromAuto) {
+      var p = cdParts(Math.max(0, w0.nextMs - ms0));
+      if (!account) {
+        say("💡 " + T("距离") + " " + w0.targetTxt + " " + T("开抢还有") + " " + p.text + "。" + T("现在先点上面「连接钱包」并完成提前授权，到点再点这里！"), "");
+      } else if (!hasAllow) {
+        say("💡 " + T("还没到开抢时间（还有") + " " + p.text + T("）。强烈建议先点上面的「现在就提前授权」，到") + " " + w0.targetTxt + " " + T("直接 1 下抢进！"), "");
+        var ab = document.getElementById("pw-step-auth");
+        if (ab && ab.scrollIntoView) { try { ab.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
+      } else {
+        say("✅ " + T("你已完成提前授权！距离") + " " + w0.targetTxt + " " + T("开抢还有") + " " + p.text + T("，保持页面打开，按钮变绿那一秒立刻点它！"), "ok");
+      }
+      return;
+    }
+
     if (amt <= 0n) { say(T("请先填写要投入的 DAI 数量"), "bad"); return; }
     if (cap && cap.minDai > 0n && amt < cap.minDai) { say(T("官方要求单笔最少") + " " + f(cap.minDai, 2) + " DAI", "bad"); return; }
     if (user && amt > user.dai) { say(T("钱包里的 DAI 余额不足"), "bad"); return; }
@@ -423,8 +548,7 @@
       say(T("请至少留出 0.10 DAI 作为极速插队 Gas 费（可点「留 Gas 全投」）"), "bad");
       return;
     }
-    // 尾盘超额拦截（非刚开闸前 6 秒时生效，防白烧 Gas）
-    var ms0 = nowSync(), w0 = winOf(ms0), justOpened = (ms0 - w0.startMs >= 0 && ms0 - w0.startMs <= 6000);
+    var justOpened = (ms0 - w0.startMs >= 0 && ms0 - w0.startMs <= 6000);
     if (!justOpened && cap && cap.remaining >= 10n ** 16n && amt > cap.remaining) {
       say(T("当前仅剩") + " " + f(cap.remaining, 2) + " DAI " + T("额度，请点上方「一键改为」贴额抢入"), "bad");
       return;
@@ -432,17 +556,16 @@
 
     busy = true;
     say((fromAuto ? "🎯 " + T("已到点！正在自动弹出极速确认") : "⚡ " + T("正在发起极速抢算力")) + "（" + t.gwei + " gwei）…", "");
-    paintButtons();
+    paintStepsAndForm();
     try { K().useMarket("ailgns"); } catch (e) {}
 
     K().ready().then(function () {
       var curA = String(K().account() || "").toLowerCase();
       if (curA && curA !== account) account = curA;
-      // 如果还没提前授权，自动顺手补授权（不白白卡死，但会多 1 次弹窗）
       var alP = (user && user.allow >= amt) ? Promise.resolve(user.allow) : K().allowance(DAI, account, LEDGER);
       return alP.then(function (al) {
         if (al >= amt) return;
-        say(T("检测到尚未提前授权 DAI，正在补做授权（下次建议开抢前先点①）…"), "");
+        say(T("检测到尚未提前授权 DAI，正在补做授权（下次建议开抢前先点②）…"), "");
         return K().send(DAI, SEL.approve + u(LEDGER) + u(amt), function (m) { say(m, ""); }, T("授权这一次要投的 DAI（") + f(amt, 2) + " DAI）");
       });
     }).then(function () {
@@ -477,20 +600,14 @@
       }
       fetchCap(true);
       fetchUser();
-      paintButtons();
+      paintStepsAndForm();
     });
   }
 
   function onTick() {
     if (!A.isCurrent(pageId)) { clearInterval(tickT); clearTimeout(pollT); return; }
-    var ms = nowSync(), w = winOf(ms), leftMs = w.nextMs - ms;
-    var open = isWindowOpen();
-    var cdVal = document.getElementById("pw-cd-val");
-    if (cdVal && !open) cdVal.textContent = fmtCd(leftMs);
-    var goBtn = document.getElementById("pw-go-btn");
-    if (goBtn && !busy && !open && (!cap || cap.depositsOpen)) {
-      goBtn.textContent = "⏳ " + T("等待开抢") + "（" + fmtCd(leftMs) + "）";
-    }
+    var ms = nowSync(), w = winOf(ms), open = isWindowOpen();
+    paintClockDom(ms, w, open);
     // 刚跨过 00:00:00 / 12:00:00（+500ms 确保最新区块时间戳已过整点，不会提前 1 块回滚）
     if (ms - w.startMs >= 500 && ms - w.startMs <= 3500 && firedSlot !== w.slot) {
       firedSlot = w.slot;
@@ -501,7 +618,7 @@
         if (amt > 0n && amt <= user.dai && user.allow >= amt) {
           doParticipate(true);
         } else if (amt > 0n && user.allow < amt) {
-          say("⚠️ " + T("已到开抢时间！你还没提前授权 DAI，请立刻手动点击下方「立即极速抢算力」。"), "bad");
+          say("⚠️ " + T("已到开抢时间！你还没提前授权 DAI，请立刻手动点击下方抢算力按钮。"), "bad");
         }
       }
     }
@@ -513,14 +630,14 @@
     root.addEventListener("input", function (e) {
       if (e.target && e.target.id === "pw-amt") {
         amtStr = e.target.value;
-        paintButtons();
+        paintStepsAndForm();
       }
     });
     root.addEventListener("change", function (e) {
       if (e.target && e.target.id === "pw-auto") {
         autoFire = !!e.target.checked;
         if (autoFire && (!user || user.allow <= 0n)) {
-          say("💡 " + T("提醒：开启自动弹确认前，请先点上面「① 提前授权 DAI」，否则归零时无法一步直发。"), "");
+          say("💡 " + T("提醒：开启自动弹确认前，请先点上面「现在就提前授权」，否则归零时无法一步直发。"), "");
         }
       }
     });
@@ -535,7 +652,7 @@
         var v = p >= 100 ? maxSpend : (maxSpend * BigInt(p) / 100n);
         amtStr = fPlain(v);
         var inp = document.getElementById("pw-amt"); if (inp) inp.value = amtStr;
-        paintButtons();
+        paintStepsAndForm();
         return;
       }
       var fit = e.target.closest("[data-fit]");
@@ -543,7 +660,7 @@
         amtStr = fit.getAttribute("data-fit") || "";
         var inp2 = document.getElementById("pw-amt"); if (inp2) inp2.value = amtStr;
         say("");
-        paintButtons();
+        paintStepsAndForm();
         return;
       }
       var tr = e.target.closest("[data-tier]");
@@ -553,7 +670,7 @@
         Array.prototype.forEach.call(root.querySelectorAll("[data-tier]"), function (b) {
           b.classList.toggle("on", b.getAttribute("data-tier") === tierId);
         });
-        paintButtons();
+        paintStepsAndForm();
         return;
       }
       var am = e.target.closest("[data-amode]");
@@ -562,7 +679,7 @@
         Array.prototype.forEach.call(root.querySelectorAll("[data-amode]"), function (b) {
           b.classList.toggle("on", b.getAttribute("data-amode") === appMode);
         });
-        paintButtons();
+        paintStepsAndForm();
         return;
       }
       if (e.target.closest("#pw-app-btn")) { doApprove(); return; }
@@ -573,7 +690,7 @@
   A.pages.power = function (id) {
     pageId = id;
     clearInterval(tickT); clearTimeout(pollT);
-    busy = false; sayMsg = ""; sayKind = ""; sayTx = ""; autoFire = false;
+    busy = false; sayMsg = ""; sayKind = ""; sayTx = ""; autoFire = false; lastSec = -1;
     try { K().useMarket("ailgns"); } catch (e) {}
     try {
       var st = localStorage.getItem("pw:tier");
@@ -610,21 +727,33 @@
 
     A.app.innerHTML = '<div class="u2d pw" id="pw-root">' +
       '<header class="pw-hero" id="pw-hero">' +
+        '<div class="pw-orb pw-orb1" aria-hidden="true"></div>' +
+        '<div class="pw-orb pw-orb2" aria-hidden="true"></div>' +
         '<div class="pw-htop">' +
           '<div class="pw-hleft">' +
-            '<span class="pw-hico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5.5 13.5H11L10 21l8.5-11H13z"/></svg></span>' +
+            '<span class="pw-hico"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3L5.5 13.5H11L10 21l8.5-11H13z"/></svg></span>' +
             '<div><h2>' + T("抢算力加速") + '</h2><p class="pw-hsub">' + T("每天 00:00 · 12:00 放额度 · 提前授权 + 高 Gas 插队") + '</p></div>' +
           '</div>' +
           '<span class="pw-live" id="pw-badge"><i></i><em>' + T("读取链上额度…") + '</em></span>' +
         '</div>' +
+
         '<div class="pw-cdbox">' +
           '<button type="button" class="pw-ref" id="pw-ref" aria-label="' + T("刷新额度") + '" title="' + T("刷新额度") + '">↻</button>' +
           '<div class="pw-cd-lab" id="pw-cd-lab">' + T("正在同步链上开抢倒计时…") + '</div>' +
-          '<div class="pw-cd-val" id="pw-cd-val">--:--:--</div>' +
+          '<div class="pw-cd-tiles" id="pw-cd-tiles" aria-live="off">' +
+            '<div class="pw-tile"><div class="pw-digit"><b id="pw-dh">00</b><i aria-hidden="true"></i></div><span>' + T("小时") + '</span></div>' +
+            '<em class="pw-colon" aria-hidden="true">:</em>' +
+            '<div class="pw-tile"><div class="pw-digit"><b id="pw-dm">00</b><i aria-hidden="true"></i></div><span>' + T("分钟") + '</span></div>' +
+            '<em class="pw-colon" aria-hidden="true">:</em>' +
+            '<div class="pw-tile"><div class="pw-digit sec" id="pw-ds-box"><b id="pw-ds">00</b><i aria-hidden="true"></i></div><span>' + T("秒钟") + '</span></div>' +
+            '<span class="pw-dec" id="pw-dd" hidden>.0</span>' +
+          '</div>' +
+          '<div class="pw-live-val" id="pw-live-val" hidden>—</div>' +
           '<div class="pw-cd-sub" id="pw-cd-sub">' + T("每天北京时间 00:00 与 12:00 各放 1,000,000 DAI 额度") + '</div>' +
         '</div>' +
+
         '<div class="pw-bar-wrap">' +
-          '<div class="pw-bar"><i id="pw-bar-f" style="width:0%"></i></div>' +
+          '<div class="pw-bar"><i id="pw-bar-f" style="transform:scaleX(0)"></i></div>' +
           '<div class="pw-kpis">' +
             '<div><span>' + T("当前剩余额度") + '</span><b id="pw-rem">—</b></div>' +
             '<div><span>' + T("单场总额度") + '</span><b id="pw-cap">1,000,000 DAI</b></div>' +
@@ -634,10 +763,18 @@
         '</div>' +
       '</header>' +
 
+      '<div class="pw-rail" role="list" aria-label="' + T("3 步极速抢算力") + '">' +
+        '<div class="pw-rs now" id="pw-r1" role="listitem"><i>1</i><div><b>' + T("填金额") + '</b><small>' + T("连钱包备 DAI") + '</small></div></div>' +
+        '<span class="pw-rline" aria-hidden="true"></span>' +
+        '<div class="pw-rs" id="pw-r2" role="listitem"><i>2</i><div><b>' + T("提前授权") + '</b><small>' + T("不扣币 · 省 8 秒") + '</small></div></div>' +
+        '<span class="pw-rline" aria-hidden="true"></span>' +
+        '<div class="pw-rs" id="pw-r3" role="listitem"><i>3</i><div><b>' + T("到点秒抢") + '</b><small>' + T("归零点 1 下") + '</small></div></div>' +
+      '</div>' +
+
       '<section class="u2d-card pw-card" id="pw-uwrap"></section>' +
 
       '<section class="u2d-card pw-card">' +
-        '<div class="pw-sec-h"><b>' + T("投入 DAI 数量") + '</b><span class="pw-sec-tip">' + T("自动预留 0.10 DAI 当极速 Gas") + '</span></div>' +
+        '<div class="pw-sec-h"><b>' + T("① 投入 DAI 数量") + '</b><span class="pw-sec-tip">' + T("自动预留 0.10 DAI 当极速 Gas") + '</span></div>' +
         '<div class="u2d-box pw-inp-box">' +
           '<input id="pw-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="' + T("输入要投入的 DAI 数量") + '" value="' + A.esc(amtStr) + '">' +
           '<span class="pw-unit">DAI</span>' +
@@ -648,25 +785,33 @@
           '<button type="button" data-pct="75">75%</button>' +
           '<button type="button" data-pct="100">' + T("留 Gas 全投") + '</button>' +
         '</div>' +
-        '<div class="pw-est" id="pw-est">' + T("填好 DAI 数量后可提前授权，开抢秒进") + '</div>' +
+        '<div class="pw-est" id="pw-est">' + T("填好 DAI 数量后立刻点下方「提前授权」") + '</div>' +
         '<div class="pw-fit" id="pw-fit" hidden></div>' +
 
-        '<div class="pw-sec-h pw-mt"><b>' + T("⚡ 插队加速档位") + '</b><span class="pw-sec-tip">' + T("链上按 Gas 从高到低打包") + '</span></div>' +
-        '<div class="pw-tiers">' + tierHtml + '</div>' +
-        '<p class="pw-gdesc">' + T("实测 0 点/12 点抢跑大军普遍出 50–60 gwei；选 80 或 150 gwei 仅多花约 0.02–0.04 DAI（不到 4 分钱），直接排在同区块前面成交。") + '</p>' +
-
-        '<div class="pw-step1">' +
+        '<div class="pw-step-auth" id="pw-step-auth">' +
+          '<div class="pw-sec-h"><b>' + T("② 抢前提前授权 DAI") + '</b><span class="pw-sec-pill">' + T("关键提速步") + '</span></div>' +
+          '<p class="pw-auth-note" id="pw-app-tip">' + T("现在就能先点授权，不会扣走你的币！做好这一步，开抢时只需点 1 次确认直接进场。") + '</p>' +
           '<div class="pw-app-row" id="pw-app-row">' +
-            '<span class="pw-app-lb">' + T("授权方式：") + '</span>' +
+            '<span class="pw-app-lb">' + T("授权额度：") + '</span>' +
             '<button type="button" class="pw-chip on" data-amode="exact">' + T("本次金额") + '</button>' +
             '<button type="button" class="pw-chip" data-amode="reuse">' + T("充裕额度（免下次重授）") + '</button>' +
           '</div>' +
-          '<button type="button" class="pw-app-btn" id="pw-app-btn">① ' + T("提前授权 DAI（抢前只需 1 次）") + '</button>' +
+          '<button type="button" class="pw-app-btn" id="pw-app-btn">🔓 ' + T("现在就提前授权 DAI") + '</button>' +
           '<div class="pw-app-ok" id="pw-app-ok" hidden></div>' +
         '</div>' +
 
-        '<label class="pw-auto" id="pw-auto-w"><input type="checkbox" id="pw-auto"><span>' + T("🎯 倒计时归零自动弹出钱包确认（请保持页面亮屏并先完成上方①授权）") + '</span></label>' +
-        '<button type="button" class="pw-go wait" id="pw-go-btn" disabled>⏳ ' + T("等待开抢") + '</button>' +
+        '<div class="pw-sec-h pw-mt"><b>' + T("③ 选加速档位 · 到点点这里开抢") + '</b><span class="pw-sec-tip">' + T("链上按 Gas 从高到低打包") + '</span></div>' +
+        '<div class="pw-tiers">' + tierHtml + '</div>' +
+
+        '<label class="pw-auto" id="pw-auto-w"><input type="checkbox" id="pw-auto"><span>' + T("🎯 倒计时归零自动弹出钱包确认（需保持亮屏并先完成②授权）") + '</span></label>' +
+
+        '<button type="button" class="pw-go wait" id="pw-go-btn">' +
+          '<span class="pw-go-prog" id="pw-go-prog" aria-hidden="true"></span>' +
+          '<span class="pw-go-in">' +
+            '<strong id="pw-go-top">⏰ ' + T("正在同步开抢倒计时…") + '</strong>' +
+            '<small id="pw-go-sub">' + T("请先完成上方②提前授权，归零一秒立刻点这里") + '</small>' +
+          '</span>' +
+        '</button>' +
         '<div class="pw-say" id="pw-say" hidden></div>' +
       '</section>' +
 
@@ -674,7 +819,7 @@
         '<details>' +
           '<summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>' + T("抢算力秘籍 & 为什么不用代付 Gas") + '</span></summary>' +
           '<p class="note">' + T("① 为什么在这里抢快这么多？普通入口到点才授权+投入（弹 2 次钱包确认，还要等慢速 Gas 估算），白白慢 5–10 秒。本页支持提前授权、跳过估算、直传 80–250 gwei 插队，开抢瞬间 1 次确认直接进头排。") + '</p>' +
-          '<p class="note">' + T("② 官方什么时候放额度？每天北京时间 00:00 和 12:00 整点自动各释放 100 万 DAI 额度（全天 200 万 DAI），通常 1 分钟左右抢空，建议提前 3 分钟打开本页完成①授权。") + '</p>' +
+          '<p class="note">' + T("② 官方什么时候放额度？每天北京时间 00:00 和 12:00 整点自动各释放 100 万 DAI 额度（全天 200 万 DAI），通常 1 分钟左右抢空，建议提前 3 分钟打开本页完成②授权。") + '</p>' +
           '<p class="note">' + T("③ 能不能代付 Gas 或帮我代抢？官方 PowerLedger 合约只有本人调用入口，谁签发交易算力就永久记在谁的地址上，第三方合约无法代抢。而且 Anubis 链原生 Gas 就是 DAI，就算开 150 gwei 极速插队一笔也只需约 0.035 DAI（不到 4 分钱），你钱包里本身就有 DAI，完全不需要托管私钥或代付。") + '</p>' +
           '<p class="note">' + T("④ 全程直连官方 PowerLedger 合约，本站 0 手续费、不经手任何资金；若极少数钱包自动覆盖 Gas 价，可在钱包确认页手动调高 Gas Price。") + '</p>' +
         '</details>' +
