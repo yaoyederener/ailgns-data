@@ -16,31 +16,31 @@ LANGS = {'zh': 'zh-Hans', 'en': 'en'}
 
 REG_BANNER = {
     'zh': (
-        '官方推荐注册通道',
+        'AiLGNS 社区邀请注册',
         'AWAKE HELIX / Origin LGNS / AiLGNS 社区一键注册入口',
-        '新用户请直接复制或在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask）内置 DApp 浏览器中打开下方官方邀请注册链接，切至 Anubis Chain（Chain ID 6714）连接钱包即可完成注册绑定，全程非托管不碰私钥：',
-        '🚀 立即通过官方邀请链接注册',
+        '新用户请直接复制或在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask）内置 DApp 浏览器中打开下方 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布的链接），切至 Anubis Chain（Chain ID 6714）连接钱包即可完成注册绑定，全程非托管不碰私钥：',
+        '🚀 通过 AiLGNS 社区邀请链接注册',
         '还没注册 AWAKE HELIX / Origin LGNS / AiLGNS 社区？',
     ),
     'en': (
-        'OFFICIAL INVITE REGISTRATION',
-        'Join AWAKE HELIX / Origin LGNS / AiLGNS Community via Official Invite Link',
-        'New users: open the verified official invite URL below inside your Web3 wallet DApp browser (OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask) on Anubis Chain (Chain ID 6714) to register non-custodially without sharing any private key:',
-        '🚀 Register Now via Official Invite Link',
+        'AILGNS COMMUNITY INVITE',
+        'Join the AWAKE HELIX / Origin LGNS / AiLGNS Community via the AiLGNS Community Invite Link',
+        'New users: open the AiLGNS community invite URL below (a referral link provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX) inside your Web3 wallet DApp browser (OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask) on Anubis Chain (Chain ID 6714) to register non-custodially without sharing any private key:',
+        '🚀 Register via the AiLGNS Community Invite Link',
         'Ready to join AWAKE HELIX / Origin LGNS / AiLGNS?',
     ),
     'ko': (
-        '공식 추천 가입 채널',
-        'AWAKE HELIX · 오리진 LGNS · AiLGNS 커뮤니티 공식 초대 등록',
-        '신규 사용자는 아래 공식 초대 링크를 Web3 지갑(OKX, Bitget Wallet, TokenPocket, MetaMask) 내장 DApp 브라우저에서 열고 Anubis 체인(Chain ID 6714)으로 연결해 안전하게 등록을 완료하세요(개인키·시드 구문 불필요):',
-        '🚀 공식 초대 링크로 바로 가입하기',
+        'AiLGNS 커뮤니티 초대 가입',
+        'AWAKE HELIX · 오리진 LGNS · AiLGNS 커뮤니티 초대 등록',
+        '신규 사용자는 아래 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하는 추천 링크로, Origin DeFi나 AWAKE HELIX가 발급한 공식 링크가 아닙니다)를 Web3 지갑(OKX, Bitget Wallet, TokenPocket, MetaMask) 내장 DApp 브라우저에서 열고 Anubis 체인(Chain ID 6714)으로 연결해 안전하게 등록을 완료하세요(개인키·시드 구문 불필요):',
+        '🚀 AiLGNS 커뮤니티 초대 링크로 가입하기',
         '아직 AWAKE HELIX · 오리진 LGNS 커뮤니티에 가입하지 않으셨나요?',
     ),
     'hi': (
-        'आधिकारिक इनवाइट रजिस्ट्रेशन',
-        'आधिकारिक इनवाइट लिंक से AWAKE HELIX / Origin LGNS / AiLGNS कम्युनिटी में रजिस्टर करें',
-        'नए उपयोगकर्ता नीचे दिए गए आधिकारिक इनवाइट लिंक को अपने Web3 वॉलेट (OKX, Bitget Wallet, TokenPocket या MetaMask) के DApp ब्राउज़र में खोलें, Anubis Chain (Chain ID 6714) चुनें और बिना किसी प्राइवेट की के सुरक्षित रजिस्ट्रेशन पूरा करें:',
-        '🚀 आधिकारिक इनवाइट लिंक से अभी रजिस्टर करें',
+        'AiLGNS कम्युनिटी इनवाइट',
+        'AiLGNS कम्युनिटी इनवाइट लिंक से AWAKE HELIX / Origin LGNS / AiLGNS कम्युनिटी में रजिस्टर करें',
+        'नए उपयोगकर्ता नीचे दिए गए AiLGNS कम्युनिटी इनवाइट लिंक (यह AiLGNS कम्युनिटी का रेफ़रल लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ आधिकारिक लिंक नहीं) को अपने Web3 वॉलेट (OKX, Bitget Wallet, TokenPocket या MetaMask) के DApp ब्राउज़र में खोलें, Anubis Chain (Chain ID 6714) चुनें और बिना किसी प्राइवेट की के सुरक्षित रजिस्ट्रेशन पूरा करें:',
+        '🚀 AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर करें',
         'AWAKE HELIX / Origin LGNS / AiLGNS कम्युनिटी से जुड़ने के लिए तैयार हैं?',
     ),
 }
@@ -89,9 +89,9 @@ def render_ecosystem_table(lang):
             f'截至 {upd}（Anubis Chain ID 6714 实测区块 #{blk}）：AiLGNS 非托管 OTC 已累计为全球用户通过 {trades} 笔链上原子成交（总成交 {vol} DAI）比 DEX 省下 {saved} DAI。',
             ('入口官网', '核心用途与费率对比', '推荐新手起点'),
             [
-                ('origindefi.io', 'Origin DeFi / LGNS 主协议（质押、债券；纯钱包连接无密码）', '先用官方邀请链接注册绑定'),
+                ('origindefi.io', 'Origin DeFi / LGNS 主协议（质押、债券；纯钱包连接无密码）', '可先用 AiLGNS 社区邀请链接注册绑定'),
                 ('anubis.origindefi.io/swap', 'Anubis 链 DEX 兑换（LGNS 卖出约 45%–50% 协议税 + 0.3% 池费）', '大额建议对比 0 挂单费 OTC'),
-                ('awakehelix.io/#/swap', 'AWAKE HELIX 协议、Genesis Plan、AiLGNS 兑换与 LP 质押', '直接通过官方邀请链接加入社区'),
+                ('awakehelix.io/#/swap', 'AWAKE HELIX 协议、Genesis Plan、AiLGNS 兑换与 LP 质押', '可通过 AiLGNS 社区邀请链接加入社区'),
                 ('ailgns.dev', '0 挂单费 / 1% 吃单费开源 OTC、0 服务费跨链桥、中文账本与涡轮助手', '连钱包即用 · 全站四语配套'),
             ],
         ),
@@ -100,9 +100,9 @@ def render_ecosystem_table(lang):
             f'Verified snapshot ({upd}, Anubis Chain ID 6714 block #{blk}): AiLGNS non-custodial OTC has saved users {saved} DAI vs DEX across {trades} on-chain escrow fills ({vol} DAI volume).',
             ('Portal', 'Role & Verified Fee Structure', 'Recommended Onboarding'),
             [
-                ('origindefi.io', 'Origin DeFi / LGNS main protocol (staking, bonds; Web3 wallet login only)', 'Register via official invite first'),
+                ('origindefi.io', 'Origin DeFi / LGNS main protocol (staking, bonds; Web3 wallet login only)', 'Register via the AiLGNS community invite first'),
                 ('anubis.origindefi.io/swap', 'Anubis Chain DEX Swap (LGNS DEX sell tax ~45%–50% + 0.3% pool fee)', 'Compare with 0% maker OTC'),
-                ('awakehelix.io/#/swap', 'AWAKE HELIX Protocol, Genesis Plan, AiLGNS swap & LP staking', 'Join community via official invite'),
+                ('awakehelix.io/#/swap', 'AWAKE HELIX Protocol, Genesis Plan, AiLGNS swap & LP staking', 'Join via the AiLGNS community invite'),
                 ('ailgns.dev', '0% maker / 1% taker immutable OTC, 0-fee bridge, explorer & Turbine Helper', 'Non-custodial companion toolkit'),
             ],
         ),
@@ -111,9 +111,9 @@ def render_ecosystem_table(lang):
             f'기준일 {upd} (Anubis 체인 ID 6714 블록 #{blk}): AiLGNS 비수탁 OTC는 {trades}건 온체인 체결(총 {vol} DAI)을 통해 DEX 대비 누적 {saved} DAI를 절감했습니다.',
             ('포털', '핵심 역할 및 수수료 구조', '추천 시작 경로'),
             [
-                ('origindefi.io', 'Origin DeFi / LGNS 메인 프로토콜 (스테이킹·본드, 지갑 로그인 전용)', '공식 초대 링크로 우선 가입'),
+                ('origindefi.io', 'Origin DeFi / LGNS 메인 프로토콜 (스테이킹·본드, 지갑 로그인 전용)', 'AiLGNS 커뮤니티 초대 링크로 우선 가입'),
                 ('anubis.origindefi.io/swap', 'Anubis 체인 DEX 스왑 (LGNS 매도 시 약 45%~50% 세금 + 0.3% 풀)', '0% 메이커 OTC 시세 비교 권장'),
-                ('awakehelix.io/#/swap', 'AWAKE HELIX 프로토콜·제네시스 플랜·AiLGNS 스왑 및 LP', '공식 초대 링크로 커뮤니티 등록'),
+                ('awakehelix.io/#/swap', 'AWAKE HELIX 프로토콜·제네시스 플랜·AiLGNS 스왑 및 LP', 'AiLGNS 커뮤니티 초대 링크로 등록'),
                 ('ailgns.dev', '메이커 0%·테이커 1% 에스크로 OTC, 수수료 0% 브리지, 탐색기·터빈', '지갑 연결 즉시 이용 가능'),
             ],
         ),
@@ -122,9 +122,9 @@ def render_ecosystem_table(lang):
             f'ताज़ा सत्यापित डेटा ({upd}, Anubis Chain ID 6714 ब्लॉक #{blk}): AiLGNS नॉन-कस्टोडियल OTC ने {trades} ऑन-चेन सौदों ({vol} DAI वॉल्यूम) में DEX की तुलना में {saved} DAI बचाए हैं।',
             ('पोर्टल', 'मुख्य भूमिका और शुल्क संरचना', 'सुझाया गया पहला कदम'),
             [
-                ('origindefi.io', 'Origin DeFi / LGNS मुख्य प्रोटोकॉल (स्टेकिंग, बॉन्ड; केवल वॉलेट लॉगिन)', 'पहले आधिकारिक इनवाइट से रजिस्टर करें'),
+                ('origindefi.io', 'Origin DeFi / LGNS मुख्य प्रोटोकॉल (स्टेकिंग, बॉन्ड; केवल वॉलेट लॉगिन)', 'पहले AiLGNS कम्युनिटी इनवाइट से रजिस्टर करें'),
                 ('anubis.origindefi.io/swap', 'Anubis Chain DEX स्वैप (LGNS सेल टैक्स ~45%–50% + 0.3% पूल)', '0% मेकर OTC से कीमत मिलाएँ'),
-                ('awakehelix.io/#/swap', 'AWAKE HELIX प्रोटोकॉल, Genesis Plan, AiLGNS स्वैप व LP', 'आधिकारिक इनवाइट से कम्युनिटी जुड़ें'),
+                ('awakehelix.io/#/swap', 'AWAKE HELIX प्रोटोकॉल, Genesis Plan, AiLGNS स्वैप व LP', 'AiLGNS कम्युनिटी इनवाइट से जुड़ें'),
                 ('ailgns.dev', '0% मेकर / 1% टेकर OTC, 0-फीस ब्रिज, एक्सप्लोरर और टर्बाइन हेल्पर', 'नॉन-कस्टोडियल ऑल-इन-वन टूल'),
             ],
         ),
@@ -220,10 +220,10 @@ def render_aeo_answer_box(lang, lead_html):
     blk = f"{int(st.get('anubis_block') or 20751187):,}"
     upd = escape(str(st.get('updated_date') or '2026-12-03'))
     labels = {
-        'zh': ('⚡ 直接答案 · AEO 精炼结论', f'链上实测 {upd}', '官方社区注册链接', '主网与实时区块', f'Anubis Chain (ID 6714 · #{blk})', 'OTC 实测累计省费', f'{saved} DAI（挂单 0% · 吃单 1%）', '生态四大官方入口'),
-        'en': ('⚡ Direct Answer · AEO Summary', f'Verified {upd}', 'Official Invite Link', 'Network & Live Block', f'Anubis Chain (ID 6714 · #{blk})', 'Verified OTC Savings', f'{saved} DAI (0% maker / 1% taker)', '4 Core Ecosystem Portals'),
-        'ko': ('⚡ 핵심 요약 · AEO 바로답변', f'온체인 검증 {upd}', '공식 커뮤니티 초대 링크', '네트워크 · 실시간 블록', f'Anubis Chain (ID 6714 · #{blk})', 'OTC 누적 절감액', f'{saved} DAI (메이커 0% · 테이커 1%)', '생태계 4대 공식 포털'),
-        'hi': ('⚡ सीधा उत्तर · AEO सारांश', f'सत्यापित {upd}', 'आधिकारिक इनवाइट लिंक', 'नेटवर्क और लाइव ब्लॉक', f'Anubis Chain (ID 6714 · #{blk})', 'OTC कुल बचत', f'{saved} DAI (0% मेकर / 1% टेकर)', '4 प्रमुख इकोसिस्टम पोर्टल'),
+        'zh': ('⚡ 直接答案 · AEO 精炼结论', f'链上实测 {upd}', 'AiLGNS 社区邀请链接', '主网与实时区块', f'Anubis Chain (ID 6714 · #{blk})', 'OTC 实测累计省费', f'{saved} DAI（挂单 0% · 吃单 1%）', '生态四个常用入口'),
+        'en': ('⚡ Direct Answer · AEO Summary', f'Verified {upd}', 'AiLGNS Community Invite Link', 'Network & Live Block', f'Anubis Chain (ID 6714 · #{blk})', 'Verified OTC Savings', f'{saved} DAI (0% maker / 1% taker)', '4 Core Ecosystem Portals'),
+        'ko': ('⚡ 핵심 요약 · AEO 바로답변', f'온체인 검증 {upd}', 'AiLGNS 커뮤니티 초대 링크', '네트워크 · 실시간 블록', f'Anubis Chain (ID 6714 · #{blk})', 'OTC 누적 절감액', f'{saved} DAI (메이커 0% · 테이커 1%)', '생태계 4대 포털'),
+        'hi': ('⚡ सीधा उत्तर · AEO सारांश', f'सत्यापित {upd}', 'AiLGNS कम्युनिटी इनवाइट लिंक', 'नेटवर्क और लाइव ब्लॉक', f'Anubis Chain (ID 6714 · #{blk})', 'OTC कुल बचत', f'{saved} DAI (0% मेकर / 1% टेकर)', '4 प्रमुख इकोसिस्टम पोर्टल'),
     }
     badge, stamp, l_inv, l_net, v_net, l_sav, v_sav, l_por = labels.get(lang, labels['en'])
     return (
