@@ -10150,9 +10150,21 @@ html.night body .swp-pro .stk-pk-head input:focus {
 .pp-htop p { margin: 4px 0 0; font-size: 13px; }
 .pp-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; background: #ede9fe; color: #5b21b6; font-size: 11.5px; font-weight: 800; }
 .pp-qcoins { display: flex; flex-wrap: wrap; gap: 6px; }
-.pp-qcoins button { margin: 0; padding: 6px 11px; min-height: 34px; border-radius: 999px; border: 1px solid #dfd6f8; background: #fff; color: #4c3b73; font-size: 12.5px; font-weight: 700; cursor: pointer; box-shadow: none; transition: transform .12s ease, background .15s ease; }
+.pp-qcoins button { margin: 0; padding: 5px 11px 5px 8px; min-height: 34px; border-radius: 999px; border: 1px solid #dfd6f8; background: #fff; color: #4c3b73; font-size: 12.5px; font-weight: 700; cursor: pointer; box-shadow: none; display: inline-flex; align-items: center; gap: 5px; transition: transform .12s ease, background .15s ease; }
 .pp-qcoins button.on { background: linear-gradient(135deg, #7c3aed, #5b21b6); border-color: transparent; color: #fff; }
 .pp-qcoins button:active { transform: scale(.96); }
+.pp-ico { position: relative; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; flex: none; display: inline-block; background: #fff; box-shadow: 0 1px 4px rgba(36, 22, 79, .14); }
+.pp-ico.sm { width: 30px; height: 30px; }
+.pp-ico.md { width: 22px; height: 22px; }
+.pp-ico.xs { width: 18px; height: 18px; box-shadow: none; }
+.pp-ico-fb { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 900; color: #fff; letter-spacing: -.02em; }
+.pp-ico.sm .pp-ico-fb { font-size: 9.5px; }
+.pp-ico.md .pp-ico-fb { font-size: 8px; }
+.pp-ico.xs .pp-ico-fb { font-size: 7px; }
+.pp-ico-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; background: #fff; }
+.pp-dico-w { position: relative; width: 20px; height: 20px; flex: none; display: inline-block; }
+.pp-dico { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; display: block; flex: none; box-shadow: 0 1px 3px rgba(36, 22, 79, .14); }
+.pp-dch { position: absolute; right: -2px; bottom: -2px; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid #fff; background: #fff; object-fit: cover; display: block; }
 
 .pp-acctbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 15px; background: #fff; border: 1px solid #ece5fc; }
 .pp-ab-l b { display: block; font-size: 14.5px; color: #24164f; }
@@ -10277,6 +10289,7 @@ html.night body .swp-pro .stk-pk-head input:focus {
 .pp-btn-close { margin: 0; padding: 8px 14px; min-height: 38px; border: 0; border-radius: 10px; background: #dc2626; color: #fff; font-size: 13px; font-weight: 800; cursor: pointer; }
 .pp-olist { display: grid; gap: 8px; }
 .pp-orow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #faf8ff; border: 1px solid #ece6fc; font-size: 13px; }
+.pp-orow-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .pp-orow small { display: block; margin-top: 2px; font-size: 11.5px; }
 
 .pp-how { padding: 14px 16px; }
@@ -10289,7 +10302,8 @@ html.night body .swp-pro .stk-pk-head input:focus {
 .pp-pk-tabs button { margin: 0; padding: 6px 11px; border-radius: 9px; border: 1px solid #e5dcfa; background: #faf8ff; color: #5b4a86; font-size: 12.5px; font-weight: 700; cursor: pointer; box-shadow: none; }
 .pp-pk-tabs button.on { background: #5b21b6; border-color: #5b21b6; color: #fff; }
 .pp-pk-list { max-height: 340px; overflow-y: auto; display: grid; gap: 5px; }
-.pp-pk-row { margin: 0; padding: 9px 11px; border-radius: 11px; border: 1px solid #ece6fc; background: #fff; display: flex; justify-content: space-between; align-items: center; text-align: left; cursor: pointer; box-shadow: none; }
+.pp-pk-row { margin: 0; padding: 9px 11px; border-radius: 11px; border: 1px solid #ece6fc; background: #fff; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: left; cursor: pointer; box-shadow: none; }
+.pp-pk-l { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .pp-pk-row.on { border-color: #7c3aed; background: #f5f0ff; }
 .pp-pk-row b { display: block; font-size: 14px; color: #24164f; }
 .pp-pk-row small { font-size: 11.5px; color: #7b6ea8; }

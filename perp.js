@@ -52,6 +52,40 @@
   };
   var QUICK_COINS = ["BTC", "ETH", "SOL", "HYPE", "BNB", "XRP", "DOGE", "PAXG"];
   var IVS = [["1m", "1分"], ["5m", "5分"], ["15m", "15分"], ["1h", "1时"], ["4h", "4时"], ["1d", "1日"]];
+  var LOCAL_ICONS = {};
+  "btc,eth,sol,hype,bnb,xrp,doge,sui,paxg,avax,link,aave,ada,arb,op,uni,ltc,trx,pepe,shib,bonk,floki,wif,trump,ena,near,apt,ton,ondo,zec,strk,xmr,bch,hbar,tao,crv,jup,inj,fet,wld,xlm,dot,atom,fil,ldo,pendle,tia,sei,kas,algo,zro,zk,ape,fartcoin,pump,wlfi,pengu,etc,morpho,mkr,stx,render,pyth,ens,dydx,meme,jto,lit,xpl,mon,vvv,met,pol,gmx,aero,virtual,brett,degen,toshi,cake,dai,ailgns,lgns,usdt,usdc,wbtc,weth".split(",").forEach(function (k) { LOCAL_ICONS[k] = 1; });
+  var ICO_BG = ["#7c3aed", "#2563eb", "#059669", "#d97706", "#db2777", "#0891b2", "#4f46e5", "#ea580c"];
+  function coinBase(sym) {
+    var s = String(sym || "").trim();
+    if (/^k[A-Z0-9]{2,}$/.test(s)) s = s.slice(1);
+    if (s.toUpperCase() === "MATIC") return "POL";
+    return s;
+  }
+  function coinColor(sym) {
+    var s = coinBase(sym), h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return ICO_BG[h % ICO_BG.length];
+  }
+  function coinIconUrl(sym) {
+    var b = coinBase(sym), lo = b.toLowerCase();
+    if (LOCAL_ICONS[lo]) return "/icons/tokens/" + lo + ".png?v=3";
+    return "https://app.hyperliquid.xyz/coins/" + encodeURIComponent(b) + ".svg";
+  }
+  function coinIconHtml(sym, sz) {
+    var b = coinBase(sym);
+    return '<span class="pp-ico' + (sz ? " " + sz : "") + '" aria-hidden="true">' +
+      '<i class="pp-ico-fb" style="background:' + coinColor(sym) + '">' + A.esc(b.slice(0, 3)) + '</i>' +
+      '<img class="pp-ico-img" src="' + A.esc(coinIconUrl(sym)) + '" alt="" loading="lazy">' +
+    '</span>';
+  }
+  function bindCoinImgs(root) {
+    if (!root) return;
+    root.querySelectorAll("img.pp-ico-img").forEach(function (img) {
+      if (img._b) return;
+      img._b = 1;
+      img.addEventListener("error", function () { img.style.display = "none"; });
+    });
+  }
 
   // ---------- 全局页面状态 ----------
   var S = {
@@ -548,7 +582,7 @@
     el.innerHTML =
       '<div class="pp-mh-l">' +
         '<button type="button" class="pp-coin-btn" id="pp-open-pick">' +
-          '<span class="pp-cbadge">' + A.esc(m.n.slice(0, 4)) + '</span>' +
+          coinIconHtml(m.n, "") +
           '<div><b>' + A.esc(m.n) + '-USD</b><small>' + A.esc(COIN_CN[m.n] || "永续合约") + ' · 最高 ' + m.lev + 'x ▾</small></div>' +
         '</button>' +
         '<div class="pp-pxbox"><strong class="' + (up ? "up" : "down") + '">$' + fPx(m.px) + '</strong>' +
@@ -559,6 +593,7 @@
         '<div><span>未平仓量</span><b>' + fVol(m.oi) + '</b></div>' +
         '<div><span>1h 资金费率</span><b class="' + (m.fund >= 0 ? "up" : "down") + '">' + (m.fund >= 0 ? "+" : "") + fundPct + '%</b></div>' +
       '</div>';
+    bindCoinImgs(el);
     var pb = document.getElementById("pp-open-pick");
     if (pb) pb.onclick = openCoinPicker;
 
@@ -794,7 +829,7 @@
       else body = '<div class="pp-plist">' + list.map(function (p, idx) {
         var isLong = p.szi > 0, up = p.upnl >= 0, mk = S.byName[p.coin];
         return '<div class="pp-pitem">' +
-          '<div class="pp-pi-top"><div class="pp-pi-t"><b class="pp-pcoin" data-jump="' + A.esc(p.coin) + '">' + A.esc(p.coin) + '-USD</b>' +
+          '<div class="pp-pi-top"><div class="pp-pi-t">' + coinIconHtml(p.coin, "md") + '<b class="pp-pcoin" data-jump="' + A.esc(p.coin) + '">' + A.esc(p.coin) + '-USD</b>' +
             '<span class="pp-tag ' + (isLong ? "long" : "short") + '">' + (isLong ? "做多" : "做空") + ' ' + p.lev + 'x</span>' +
             '<span class="pp-tag mut">' + (p.levType === "isolated" ? "逐仓" : "全仓") + '</span></div>' +
             '<div class="pp-pi-pnl ' + (up ? "up" : "down") + '"><b>' + (up ? "+" : "−") + '$' + fUsd(Math.abs(p.upnl), 2) + '</b><small>' + (up ? "+" : "") + p.roe.toFixed(1) + '%</small></div></div>' +
@@ -817,10 +852,10 @@
       else body = '<div class="pp-olist">' + olist.map(function (o, idx) {
         var isB = o.side === "B";
         return '<div class="pp-orow">' +
-          '<div><b>' + A.esc(o.coin) + '</b> <span class="pp-tag ' + (isB ? "long" : "short") + '">' + (isB ? "买" : "卖") + '</span>' +
+          '<div class="pp-orow-l">' + coinIconHtml(o.coin, "md") + '<div><b>' + A.esc(o.coin) + '</b> <span class="pp-tag ' + (isB ? "long" : "short") + '">' + (isB ? "买" : "卖") + '</span>' +
           (o.isTrigger ? ' <span class="pp-tag mut">触发价 $' + fPx(o.triggerPx) + '</span>' : ' <span class="pp-tag mut">限价 $' + fPx(o.px) + '</span>') +
           (o.reduceOnly ? ' <span class="pp-tag mut">只减仓</span>' : '') +
-          '<small class="muted">数量 ' + fNum(o.sz, 5) + ' · ' + fTime(o.ts) + '</small></div>' +
+          '<small class="muted">数量 ' + fNum(o.sz, 5) + ' · ' + fTime(o.ts) + '</small></div></div>' +
           '<button type="button" class="ghost pp-btn-sm" data-cancel-ord="' + idx + '">撤单</button></div>';
       }).join("") + '</div>';
     } else {
@@ -829,15 +864,16 @@
       else body = '<div class="pp-olist">' + flist.map(function (f) {
         var isB = f.side === "B", hasPnl = Math.abs(f.pnl) > 0.0001;
         return '<div class="pp-orow">' +
-          '<div><b>' + A.esc(f.coin) + '</b> <span class="pp-tag ' + (isB ? "long" : "short") + '">' + (isB ? "买入" : "卖出") + '</span> ' +
+          '<div class="pp-orow-l">' + coinIconHtml(f.coin, "md") + '<div><b>' + A.esc(f.coin) + '</b> <span class="pp-tag ' + (isB ? "long" : "short") + '">' + (isB ? "买入" : "卖出") + '</span> ' +
           '<span>$' + fPx(f.px) + ' × ' + fNum(f.sz, 5) + '</span>' +
-          '<small class="muted">' + fTime(f.ts) + ' · 手续费 $' + fUsd(f.fee, 3) + '</small></div>' +
+          '<small class="muted">' + fTime(f.ts) + ' · 手续费 $' + fUsd(f.fee, 3) + '</small></div></div>' +
           (hasPnl ? '<b class="' + (f.pnl >= 0 ? "up" : "down") + '">' + (f.pnl >= 0 ? "+" : "−") + '$' + fUsd(Math.abs(f.pnl), 2) + '</b>' : '<span class="muted">开仓</span>') +
           '</div>';
       }).join("") + '</div>';
     }
 
     box.innerHTML = head + body;
+    bindCoinImgs(box);
     box.querySelectorAll("[data-pt]").forEach(function (b) {
       b.onclick = function () { S.tab = b.getAttribute("data-pt"); paintBottomTabs(); };
     });
@@ -910,9 +946,10 @@
       el.innerHTML = list.map(function (x) {
         var up = x.chg >= 0;
         return '<button type="button" class="pp-pk-row' + (x.n === S.coin ? " on" : "") + '" data-pick="' + A.esc(x.n) + '">' +
-          '<div><b>' + A.esc(x.n) + '-USD</b><small>' + A.esc(COIN_CN[x.n] || "") + ' · ' + x.lev + 'x · 量 ' + fVol(x.vol) + '</small></div>' +
+          '<div class="pp-pk-l">' + coinIconHtml(x.n, "sm") + '<div><b>' + A.esc(x.n) + '-USD</b><small>' + A.esc(COIN_CN[x.n] || "") + ' · ' + x.lev + 'x · 量 ' + fVol(x.vol) + '</small></div></div>' +
           '<div class="pp-pk-r"><b>$' + fPx(x.px) + '</b><span class="' + (up ? "up" : "down") + '">' + (up ? "+" : "") + x.chg.toFixed(2) + '%</span></div></button>';
       }).join("") || '<p class="muted" style="text-align:center;padding:18px 0">没有找到匹配的币种</p>';
+      bindCoinImgs(el);
       el.querySelectorAll("[data-pick]").forEach(function (b) {
         b.onclick = function () { m.hidden = true; switchCoin(b.getAttribute("data-pick")); };
       });
@@ -1142,7 +1179,7 @@
         var pend = S.acct ? loadLsJson(anubisPendKey(S.acct), 6 * 3600e3) : null;
         body.innerHTML =
           '<div class="pp-dchains pp-dchains-3">' + ANUBIS_OPTS.map(function (o) {
-            return '<button type="button" data-ak="' + o.k + '" class="' + (o.k === anKey ? "on" : "") + '">' + A.esc(o.sym) + (o.badge ? '<em>' + o.badge + '</em>' : '') + '</button>';
+            return '<button type="button" data-ak="' + o.k + '" class="' + (o.k === anKey ? "on" : "") + '"><img class="pp-dico" src="/icons/tokens/' + o.k + '.png?v=3" alt="" width="20" height="20"><span>' + A.esc(o.sym) + '</span>' + (o.badge ? '<em>' + o.badge + '</em>' : '') + '</button>';
           }).join("") + '</div>' +
           '<div id="pp-an-resume"></div>' +
           '<div class="pp-fld"><div class="pp-fl-top"><label>充值数量（Anubis 链 ' + ao.sym + '）</label><span class="muted" id="pp-an-bal">余额读取中…</span></div>' +
@@ -1510,7 +1547,8 @@
         var minA = opt.min || 5;
         body.innerHTML =
           '<div class="pp-dchains">' + DEP_OPTS.map(function (o) {
-            return '<button type="button" data-dk="' + o.k + '" class="' + (o.k === pickKey ? "on" : "") + '">' + A.esc(o.label) + (o.badge ? '<em>' + o.badge + '</em>' : '') + '</button>';
+            var ico = '<span class="pp-dico-w"><img class="pp-dico" src="/icons/tokens/' + o.token.toLowerCase() + '.png?v=3" alt="" width="20" height="20"><img class="pp-dch" src="/icons/tokens/chain-' + o.chain + '.png?v=3" alt="" width="11" height="11"></span>';
+            return '<button type="button" data-dk="' + o.k + '" class="' + (o.k === pickKey ? "on" : "") + '">' + ico + '<span>' + A.esc(o.label) + '</span>' + (o.badge ? '<em>' + o.badge + '</em>' : '') + '</button>';
           }).join("") + '</div>' +
           '<div class="pp-fld"><div class="pp-fl-top"><label>充值数量（' + opt.token + '）</label><span class="muted" id="pp-dbal">余额读取中…</span></div>' +
             '<div class="pp-inp-w"><input id="pp-damt" inputmode="decimal" placeholder="最低 ' + minA + ' ' + opt.token + '"><span class="pp-unit">' + opt.token + '</span></div>' +
@@ -1779,7 +1817,7 @@
         '<div class="pp-htop"><div><h1>⚡ 永续合约 <span class="pp-badge">非托管 · 0 KYC</span></h1>' +
         '<p class="muted">直连 Hyperliquid 全网第一链上深度 · 支持 Anubis (DAI / AiLGNS / LGNS) 及多链一键直充 · 0 Gas 毫秒开平仓</p></div>' +
         '<div class="pp-qcoins" id="pp-qcoins">' +
-          QUICK_COINS.map(function (c) { return '<button type="button" data-c="' + c + '"' + (c === S.coin ? ' class="on"' : '') + '>' + c + '</button>'; }).join("") +
+          QUICK_COINS.map(function (c) { return '<button type="button" data-c="' + c + '"' + (c === S.coin ? ' class="on"' : '') + '>' + coinIconHtml(c, "xs") + '<span>' + c + '</span></button>'; }).join("") +
           '<button type="button" id="pp-more-c">更多 ▾</button>' +
         '</div></div>' +
         '<div class="pp-acctbar" id="pp-acctbar"></div>' +
@@ -1814,6 +1852,7 @@
       '</section>';
 
     // 绑定顶栏币种切换、周期切换、盘口折叠、K线十字交互
+    bindCoinImgs(document.getElementById("pp-qcoins"));
     document.querySelectorAll("#pp-qcoins button[data-c]").forEach(function (b) {
       b.onclick = function () { switchCoin(b.getAttribute("data-c")); };
     });
