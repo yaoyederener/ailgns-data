@@ -37,6 +37,7 @@ GROUPS = {
     "lp":       ["lp.js"],
     "aiswap":   ["aiswap.js"],
     "stocks":   ["stocks.js"],
+    "perp":     ["perp-sign.js", "perp.js"],
     "feedback": ["feedback.js"],
     "games":    ["farm.js", "br.js"],  # pixel.js / games.js（销毁乐园大厅 + 9 个小游戏）2026-11-23 下架，文件留着没删
     "mj":       ["mj.js"],

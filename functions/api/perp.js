@@ -1,0 +1,434 @@
+// ⚡ 非托管永续合约数据与直充路由接口（/api/perp）
+// 1. 只读行情与账户状态代理自 Hyperliquid 官方公开 /info 接口（边缘缓存加速，减轻客户端请求）
+// 2. 自动检测平台 Builder 收款钱包（0xedb9...b1e6）在 Hyperliquid 的净值：≥ 100 USDC 自动启用 0.05% Builder 分润
+// 3. 一键直充（BSC / Polygon USDT、Arbitrum / Base USDC → Hyperliquid 保证金）经 Relay 官方接口报价并做严格交易安全校验
+// 4. 绝不触碰用户私钥；所有下单/撤单/杠杆/提现签名均在客户浏览器本地完成并直连 Hyperliquid
+
+const HL_INFO = "https://api.hyperliquid.xyz/info";
+const RELAY_QUOTE = "https://api.relay.link/quote";
+const RELAY_STATUS = "https://api.relay.link/intents/status/v3";
+
+const BUILDER_ADDR = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
+const BUILDER_FEE_TENTHS_BPS = 50; // 50 = 5 bps = 0.05%（协议上限 100 = 0.1%）
+const BUILDER_FEE_RATE = "0.05%";
+const BUILDER_MIN_EQUITY = 100; // Hyperliquid 协议要求 Builder 合约账户 ≥ 100 USDC
+
+const HOT_ORDER = [
+  "BTC", "ETH", "SOL", "HYPE", "BNB", "XRP", "DOGE", "SUI", "PAXG",
+  "AVAX", "LINK", "AAVE", "ADA", "ARB", "OP", "UNI", "LTC", "TRX",
+  "kPEPE", "WIF", "TRUMP", "ENA", "NEAR", "APT", "TON", "ONDO"
+];
+const HOT_RANK = {};
+for (let i = 0; i < HOT_ORDER.length; i++) HOT_RANK[HOT_ORDER[i]] = i;
+
+const DEPOSIT_TOKENS = {
+  bsc: {
+    chainId: 56,
+    tokens: {
+      USDT: { addr: "0x55d398326f99059ff775485246999027b3197955", dec: 18 },
+      USDC: { addr: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", dec: 18 },
+    },
+  },
+  polygon: {
+    chainId: 137,
+    tokens: {
+      USDT: { addr: "0xc2132d05d31c914a87c6611c10748aeb04b58e8f", dec: 6 },
+      USDC: { addr: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", dec: 6 },
+    },
+  },
+  arbitrum: {
+    chainId: 42161,
+    tokens: {
+      USDC: { addr: "0xaf88d065e77c8cc2239327c5edb3a432268e5831", dec: 6 },
+      USDT: { addr: "0xfd086bc7cd5c481dcc9c85ebe478a1c0b69fcbb9", dec: 6 },
+    },
+  },
+  base: {
+    chainId: 8453,
+    tokens: {
+      USDC: { addr: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", dec: 6 },
+    },
+  },
+};
+
+const RELAY_ROUTERS = new Set([
+  "0x4cd00e387622c35bddb9b4c962c136462338bc31",
+  "0xf5042e6ffac5a625d4e7848e0b01373d8eb9e222",
+  "0xa5f565650890fba1824ee0f21ebbbf660a179934",
+]);
+
+const IV_MS = {
+  "1m": 60e3,
+  "5m": 300e3,
+  "15m": 900e3,
+  "1h": 3600e3,
+  "4h": 14400e3,
+  "1d": 86400e3,
+};
+
+let mktCache = null;
+let mktCacheAt = 0;
+let builderEq = 0;
+let builderEqAt = 0;
+
+function jsonResp(data, status, cache) {
+  return new Response(JSON.stringify(data), {
+    status: status || 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": cache || "no-store",
+    },
+  });
+}
+
+async function fetchJSON(url, opts, timeoutMs) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs || 10000);
+  try {
+    const reqOpts = Object.assign({}, opts || {}, { signal: ctl.signal });
+    const r = await fetch(url, reqOpts);
+    const txt = await r.text();
+    let data = null;
+    try { data = JSON.parse(txt); } catch (e) { data = { raw: txt.slice(0, 300) }; }
+    return { ok: r.ok, status: r.status, data };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function hlInfo(body) {
+  const r = await fetchJSON(HL_INFO, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "User-Agent": "ailgns-perp/1.0" },
+    body: JSON.stringify(body),
+  }, 9000);
+  if (!r.ok) throw new Error("HL HTTP " + r.status);
+  return r.data;
+}
+
+async function getBuilderEquity() {
+  const now = Date.now();
+  if (now - builderEqAt < 60000) return builderEq;
+  try {
+    const st = await hlInfo({ type: "clearinghouseState", user: BUILDER_ADDR });
+    const ms = (st && (st.marginSummary || st.crossMarginSummary)) || {};
+    const v = parseFloat(ms.accountValue || "0");
+    if (Number.isFinite(v)) {
+      builderEq = v;
+      builderEqAt = now;
+    }
+  } catch (e) { /* 读不到先沿用上次缓存 */ }
+  return builderEq;
+}
+
+async function getMarkets() {
+  const now = Date.now();
+  if (mktCache && now - mktCacheAt < 4000) return mktCache;
+  const pair = await Promise.all([
+    hlInfo({ type: "metaAndAssetCtxs" }),
+    getBuilderEquity(),
+  ]);
+  const raw = pair[0], eq = pair[1];
+  const uni = (Array.isArray(raw) && raw[0] && raw[0].universe) || [];
+  const ctxs = (Array.isArray(raw) && raw[1]) || [];
+  const markets = [];
+  for (let i = 0; i < uni.length; i++) {
+    const u = uni[i], c = ctxs[i] || {};
+    if (!u || !u.name || u.isDelisted) continue;
+    const mark = parseFloat(c.markPx || c.midPx || "0");
+    const mid = parseFloat(c.midPx || c.markPx || "0");
+    const prev = parseFloat(c.prevDayPx || "0");
+    const vol = parseFloat(c.dayNtlVlm || "0");
+    const oi = parseFloat(c.openInterest || "0") * (mark || 0);
+    const fund = parseFloat(c.funding || "0");
+    const chg = prev > 0 && mark > 0 ? ((mark - prev) / prev) * 100 : 0;
+    if (!(mark > 0)) continue;
+    markets.push({
+      i,
+      n: u.name,
+      sz: Number(u.szDecimals) || 0,
+      lev: Number(u.maxLeverage) || 20,
+      px: mark,
+      mid: mid || mark,
+      prev,
+      chg: Math.round(chg * 100) / 100,
+      vol: Math.round(vol),
+      oi: Math.round(oi),
+      fund,
+    });
+  }
+  markets.sort((a, b) => {
+    const ha = a.n in HOT_RANK ? HOT_RANK[a.n] : 9999;
+    const hb = b.n in HOT_RANK ? HOT_RANK[b.n] : 9999;
+    if (ha !== hb) return ha - hb;
+    return b.vol - a.vol;
+  });
+  mktCache = {
+    ok: true,
+    ts: now,
+    builder: {
+      addr: BUILDER_ADDR,
+      feeTenthsBps: BUILDER_FEE_TENTHS_BPS,
+      feeRate: BUILDER_FEE_RATE,
+      equity: Math.round(eq * 100) / 100,
+      active: eq >= BUILDER_MIN_EQUITY,
+    },
+    markets,
+  };
+  mktCacheAt = now;
+  return mktCache;
+}
+
+function isAddr(a) {
+  return /^0x[0-9a-f]{40}$/i.test(String(a || ""));
+}
+
+function decimalToUnits(str, dec) {
+  const s = String(str || "").trim();
+  if (!/^\d+(\.\d+)?$/.test(s)) return null;
+  const parts = s.split(".");
+  const frac = (parts[1] || "").slice(0, dec).padEnd(dec, "0");
+  const v = BigInt(parts[0]) * 10n ** BigInt(dec) + BigInt(frac);
+  return v > 0n ? v : null;
+}
+
+export async function onRequest(context) {
+  const request = context.request;
+  const url = new URL(request.url);
+  const act = (url.searchParams.get("a") || "markets").toLowerCase();
+
+  try {
+    if (request.method === "GET") {
+      if (act === "markets" || act === "meta") {
+        const d = await getMarkets();
+        return jsonResp(d, 200, "public, max-age=3");
+      }
+
+      if (act === "candles") {
+        const coin = String(url.searchParams.get("coin") || "BTC").trim();
+        const iv = String(url.searchParams.get("iv") || "15m").trim();
+        const count = Math.min(250, Math.max(30, parseInt(url.searchParams.get("n") || "150", 10) || 150));
+        if (!/^[A-Za-z0-9_-]{1,20}$/.test(coin) || !IV_MS[iv]) {
+          return jsonResp({ ok: false, error: "参数不合法" }, 400);
+        }
+        const end = Date.now();
+        const start = end - IV_MS[iv] * (count + 5);
+        const list = await hlInfo({
+          type: "candleSnapshot",
+          req: { coin, interval: iv, startTime: start, endTime: end },
+        });
+        const c = (Array.isArray(list) ? list : []).slice(-count).map((x) => [
+          Math.floor(Number(x.t) / 1000),
+          parseFloat(x.o),
+          parseFloat(x.h),
+          parseFloat(x.l),
+          parseFloat(x.c),
+          parseFloat(x.v) * parseFloat(x.c),
+        ]);
+        return jsonResp({ ok: true, coin, iv, c }, 200, "public, max-age=5");
+      }
+
+      if (act === "book") {
+        const coin = String(url.searchParams.get("coin") || "BTC").trim();
+        if (!/^[A-Za-z0-9_-]{1,20}$/.test(coin)) {
+          return jsonResp({ ok: false, error: "币种不合法" }, 400);
+        }
+        const b = await hlInfo({ type: "l2Book", coin });
+        const lv = (b && b.levels) || [[], []];
+        const bids = (lv[0] || []).slice(0, 8).map((x) => [parseFloat(x.px), parseFloat(x.sz)]);
+        const asks = (lv[1] || []).slice(0, 8).map((x) => [parseFloat(x.px), parseFloat(x.sz)]);
+        return jsonResp({ ok: true, coin, bids, asks, ts: (b && b.time) || Date.now() }, 200, "public, max-age=2");
+      }
+
+      if (act === "user") {
+        const u = String(url.searchParams.get("u") || "").trim().toLowerCase();
+        if (!isAddr(u)) return jsonResp({ ok: false, error: "地址无效" }, 400);
+        const all = await Promise.all([
+          hlInfo({ type: "clearinghouseState", user: u }).catch(() => null),
+          hlInfo({ type: "frontendOpenOrders", user: u }).catch(() => []),
+          hlInfo({ type: "userFills", user: u }).catch(() => []),
+          hlInfo({ type: "maxBuilderFee", user: u, builder: BUILDER_ADDR }).catch(() => 0),
+          hlInfo({ type: "extraAgents", user: u }).catch(() => []),
+          getBuilderEquity(),
+        ]);
+        const state = all[0], orders = all[1], fills = all[2], maxBf = all[3], agents = all[4], eq = all[5];
+        const ms = (state && (state.marginSummary || state.crossMarginSummary)) || {};
+        const equity = parseFloat(ms.accountValue || "0") || 0;
+        const marginUsed = parseFloat(ms.totalMarginUsed || "0") || 0;
+        const withdrawable = parseFloat((state && state.withdrawable) || "0") || 0;
+        const positions = ((state && state.assetPositions) || [])
+          .map((ap) => ap && ap.position)
+          .filter((p) => p && Math.abs(parseFloat(p.szi || "0")) > 0)
+          .map((p) => ({
+            coin: p.coin,
+            szi: parseFloat(p.szi || "0"),
+            entryPx: parseFloat(p.entryPx || "0"),
+            posVal: parseFloat(p.positionValue || "0"),
+            upnl: parseFloat(p.unrealizedPnl || "0"),
+            roe: parseFloat(p.returnOnEquity || "0") * 100,
+            liqPx: p.liquidationPx ? parseFloat(p.liquidationPx) : 0,
+            margin: parseFloat(p.marginUsed || "0"),
+            lev: Number((p.leverage && p.leverage.value) || 0),
+            levType: (p.leverage && p.leverage.type) || "cross",
+          }));
+        const openOrders = (Array.isArray(orders) ? orders : []).slice(0, 40).map((o) => ({
+          oid: o.oid,
+          coin: o.coin,
+          side: o.side,
+          px: parseFloat(o.limitPx || "0"),
+          sz: parseFloat(o.sz || o.origSz || "0"),
+          reduceOnly: !!o.reduceOnly,
+          isTrigger: !!o.isTrigger,
+          triggerPx: o.triggerPx ? parseFloat(o.triggerPx) : 0,
+          orderType: o.orderType || "",
+          ts: o.timestamp || 0,
+        }));
+        const recentFills = (Array.isArray(fills) ? fills : []).slice(0, 25).map((f) => ({
+          coin: f.coin,
+          side: f.side,
+          dir: f.dir || "",
+          px: parseFloat(f.px || "0"),
+          sz: parseFloat(f.sz || "0"),
+          pnl: parseFloat(f.closedPnl || "0"),
+          fee: parseFloat(f.fee || "0"),
+          ts: f.time || 0,
+        }));
+        return jsonResp({
+          ok: true,
+          user: u,
+          equity,
+          withdrawable,
+          marginUsed,
+          positions,
+          openOrders,
+          fills: recentFills,
+          maxBuilderFee: Number(maxBf) || 0,
+          agents: Array.isArray(agents) ? agents : [],
+          builderActive: eq >= BUILDER_MIN_EQUITY,
+        });
+      }
+
+      if (act === "relay-status") {
+        const id = String(url.searchParams.get("id") || "").trim();
+        if (!/^0x[0-9a-fA-F]{16,128}$/.test(id)) {
+          return jsonResp({ ok: false, error: "请求编号无效" }, 400);
+        }
+        const r = await fetchJSON(RELAY_STATUS + "?requestId=" + encodeURIComponent(id), {
+          headers: { "User-Agent": "ailgns-perp/1.0" },
+        }, 9000);
+        if (!r.ok) return jsonResp({ ok: false, error: "暂无法读取到账状态" }, 502);
+        const rd = r.data || {};
+        return jsonResp({
+          ok: true,
+          status: rd.status || "waiting",
+          inTxHashes: rd.inTxHashes || [],
+          txHashes: rd.txHashes || [],
+        });
+      }
+
+      return jsonResp({ ok: false, error: "未知动作" }, 400);
+    }
+
+    if (request.method === "POST" && act === "relay-quote") {
+      let body = null;
+      try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, error: "请求格式错误" }, 400); }
+      const user = String((body && body.user) || "").trim().toLowerCase();
+      const chainKey = String((body && body.chain) || "bsc").trim().toLowerCase();
+      const tokenSym = String((body && body.token) || "USDT").trim().toUpperCase();
+      const cfg = DEPOSIT_TOKENS[chainKey];
+      const tok = cfg && cfg.tokens[tokenSym];
+      if (!isAddr(user) || !cfg || !tok) {
+        return jsonResp({ ok: false, error: "充值网络、币种或钱包地址不支持" }, 400);
+      }
+      const amtNum = parseFloat((body && body.amount) || "0");
+      if (!(amtNum >= 5 && amtNum <= 200000)) {
+        return jsonResp({ ok: false, error: "单笔直充金额需在 5 ～ 200,000 之间" }, 400);
+      }
+      const units = decimalToUnits(String(body.amount), tok.dec);
+      if (!units) return jsonResp({ ok: false, error: "请输入有效数字" }, 400);
+
+      const rq = await fetchJSON(RELAY_QUOTE, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "User-Agent": "ailgns-perp/1.0" },
+        body: JSON.stringify({
+          user,
+          originChainId: cfg.chainId,
+          destinationChainId: 1337,
+          originCurrency: tok.addr,
+          destinationCurrency: "0x00000000000000000000000000000000",
+          amount: units.toString(),
+          tradeType: "EXACT_INPUT",
+        }),
+      }, 12000);
+      const rqd = rq.data || {};
+      if (!rq.ok || !Array.isArray(rqd.steps) || !rqd.steps.length) {
+        const msg = rqd.message || rqd.error || "当前路线暂不可用，请换个金额或链再试";
+        return jsonResp({ ok: false, error: msg }, 502);
+      }
+
+      // 严格交易安全校验：核对每一步链 ID、发起人、授权合约、路由合约，防钓鱼替换
+      const steps = [];
+      let depositTo = "";
+      for (let i = 0; i < rqd.steps.length; i++) {
+        const s = rqd.steps[i];
+        if (!s || s.kind !== "transaction" || !Array.isArray(s.items) || !s.items.length) {
+          return jsonResp({ ok: false, error: "直充路线含不支持的交互步骤，已自动拦截" }, 502);
+        }
+        for (let j = 0; j < s.items.length; j++) {
+          const d = (s.items[j] && s.items[j].data) || {};
+          const to = String(d.to || "").toLowerCase();
+          const from = String(d.from || "").toLowerCase();
+          const dataHex = String(d.data || "0x");
+          if (!isAddr(to) || from !== user || Number(d.chainId) !== cfg.chainId) {
+            return jsonResp({ ok: false, error: "安全校验未通过（链或接收方不匹配），已拦截" }, 502);
+          }
+          if (s.id === "approve") {
+            if (to !== tok.addr.toLowerCase() || !/^0x095ea7b3[0-9a-f]{128}$/i.test(dataHex)) {
+              return jsonResp({ ok: false, error: "授权合约校验未通过，已拦截" }, 502);
+            }
+          } else {
+            if (!RELAY_ROUTERS.has(to)) {
+              return jsonResp({ ok: false, error: "直充路由不在白名单内，已拦截" }, 502);
+            }
+            depositTo = to;
+          }
+          steps.push({
+            id: s.id,
+            to,
+            data: dataHex,
+            value: String(d.value || "0"),
+            chainId: cfg.chainId,
+          });
+        }
+      }
+      // 若包含 approve 步骤，额外确认 approve 的 spender 就是后续 deposit 的路由地址
+      for (let i = 0; i < steps.length; i++) {
+        if (steps[i].id === "approve" && depositTo) {
+          const spender = "0x" + steps[i].data.slice(34, 74).toLowerCase();
+          if (spender !== depositTo) {
+            return jsonResp({ ok: false, error: "授权对象与直充路由不一致，已拦截" }, 502);
+          }
+        }
+      }
+
+      const det = rqd.details || {};
+      const fees = rqd.fees || {};
+      const outFmt = (det.currencyOut && det.currencyOut.amountFormatted) || "0";
+      const outUsd = parseFloat((det.currencyOut && det.currencyOut.amountUsd) || outFmt) || 0;
+      const feeUsd = (parseFloat((fees.relayer && fees.relayer.amountUsd) || "0") || 0) + (parseFloat((fees.gas && fees.gas.amountUsd) || "0") || 0);
+      return jsonResp({
+        ok: true,
+        requestId: rqd.requestId || "",
+        outFormatted: outFmt,
+        outUsd,
+        feeUsd: Math.round(feeUsd * 100) / 100,
+        timeSec: Number(det.timeEstimate || 15),
+        steps,
+      });
+    }
+
+    return jsonResp({ ok: false, error: "请求方法不支持" }, 405);
+  } catch (e) {
+    return jsonResp({ ok: false, error: (e && e.message) || "服务繁忙，请稍后再试" }, 502);
+  }
+}
