@@ -84,10 +84,12 @@ jobs:
           git config user.name "AiLGNS GEO Autopilot"
           git config user.email "geo-autopilot@ailgns.dev"
           git switch -C geo-autopilot-auto
-          git add llms.txt llms-zh.txt llms-full.txt ai-index.json aeo-answers.json \
-                  schema-graph.jsonld sitemap.xml feed.xml ai.txt \
-                  tools/geo_lastmod.json tools/geo_live_stats.json \
-                  reference play/sitemap.xml play/catalog.json 2>/dev/null || true
+          for p in llms.txt llms-zh.txt llms-full.txt ai-index.json aeo-answers.json \
+                   schema-graph.jsonld sitemap.xml feed.xml ai.txt \
+                   tools/geo_lastmod.json tools/geo_live_stats.json \
+                   reference play/sitemap.xml play/catalog.json; do
+            if [ -e "$p" ]; then git add -- "$p"; fi
+          done
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "没有需要提交的 GEO 变更。"
@@ -153,7 +155,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 恢复后自动关闭告警
-        if: success()
+        # push 触发时不会跑线上审计（见上面的 if），不能因为「本地构建通过」就关掉线上告警
+        if: success() && github.event_name != 'push'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}

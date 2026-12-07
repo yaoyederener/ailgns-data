@@ -19,6 +19,8 @@
 
 对应工作流：`.github/workflows/geo-autopilot.yml`。
 
+> **两条链路，别搞混**：仓库里还有一条更早的**内容生成**链路——服务器上的 `ailgns-geo-factory` 容器，每天 08:30（北京时间）用 DeepSeek 生成 1 个新的四语专题，21:30 刷新链上遥测；两次都会 push `main`。上面的 GitHub 工作流负责**重建、审计、兜底**，不生成新专题。两条链路都只改生成物、不改业务代码，靠 `git pull --rebase` 处理并发。
+
 ## 2. 机器可读产物（全部无前台入口）
 
 | 文件 | 给谁看 | 说明 |
@@ -72,7 +74,7 @@ python3 tools/geo_push.py --from-git
 
 ## 5. GitHub Actions 配置
 
-工作流已随仓库提供，不需要服务器、不需要 Docker、不需要开机。
+工作流已随仓库提供。GitHub Actions 本身不需要本机开机；但**新专题生成**仍由服务器容器完成（见上）。服务器停掉时，工作流仍会每天重建已有内容并审计，只是不会新增专题。
 
 - 自动：每天 `18:23 UTC`（北京时间次日 `02:23`）跑一次；
 - 手动：Actions → **GEO/AEO 自动优化** → Run workflow；
@@ -95,7 +97,15 @@ IndexNow 不需要 secret：仓库根的 `ailgns-indexnow-8f3c9b2e1a4d7065.txt` 
 1. 允许 GitHub Actions 直接推 main；或
 2. 给工作流配置一个有 `contents: write` 的 PAT（改成用 `secrets.GEO_PUSH_TOKEN`  checkout/push），并把 `main` 的保护规则放行该机器人。
 
-失败时 Actions 会标红，并保留 `geo-audit-report` artifact；不会悄悄改坏线上（构建/审计不过就不会提交）。
+失败时 Actions 会标红，并保留 `geo-audit-report` artifact；不会悄悄改坏线上（构建/审计不过就不会提交）。失败会自动创建/更新 Issue（label=`geo-alert`），恢复后自动关闭。
+
+### 6 小时可用性监控
+
+`.github/workflows/geo-monitor.yml`：每 6 小时从真实网络用 AI 爬虫 UA 检查 robots / llms / ai-index / sitemap / feed / ai.txt / JSON-LD 是否可达，并校验链上遥测是否在 36 小时内刷新。失败自动开 Issue（label=`geo-monitor`），恢复后自动关闭。它只读，不重建、不提交、不碰页面。
+
+### 搜索收录（GSC / Bing / 百度）
+
+技术层之外，还需要三家站长平台验证才能看到收录与查询数据。步骤见 [`搜索收录接入.md`](搜索收录接入.md)。
 
 ## 6. 怎么确认线上真的生效
 
