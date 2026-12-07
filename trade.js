@@ -380,6 +380,7 @@
           if (b < need) throw new Error((side === "buy" ? "DAI" : SYM) + " 余额不够：需要 " + (side === "buy" ? f(num(need), 2) + " DAI" : fq(num(need, TD)) + " " + SYM));
           return ensureAllowance(token, need, say, side === "buy" ? "DAI" : SYM);
         }).then(function () {
+          return (K().marketPrice ? K().marketPrice().catch(function () { return book.mkt || 0; }) : Promise.resolve(book.mkt || 0)).then(function (liveMp) {
           var i = 0, done = 0;
           function next() {
             if (i >= pl.steps.length) return done;
@@ -387,12 +388,13 @@
             return K().read(OTC, "0x8f72fc77" + u256(s.o.id) + u256(1)).then(function (h) {
               var o = parseOrders(h, s.o.id)[0];
               if (!o || !o.open || o.giveLeft === 0n) return next();
-              if (K().isTrap && (K().isTrap(o, MK) || !K().sameOrder(o, s.o))) return next(); // 工单 #661：坑单 / 和链上对不上的单不吃
+              if (K().isTrap && (K().isTrap(o, MK) || !K().sameOrder(o, s.o) || (K().fillPriceBad && K().fillPriceBad(o, liveMp, MK)))) return next(); // 工单 #661：坑单 / 离谱价 / 和链上对不上的单不吃
               var amount = s.amount > o.giveLeft ? o.giveLeft : s.amount, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
               return K().send(OTC, SEL.fill + u256(o.id) + u256(amount) + u256(pay), function (t) { say(tag + "：" + t); }, "成交").then(function () { done++; return next(); });
             });
           }
           return next();
+          });
         }).then(function (n) { say(n ? "✅ 成交 " + n + " 张，币已到账（手续费 1% 已从收到的币里扣）" : "没成交：挂单刚被别人吃掉了，刷新盘口再试"); });
       });
     }).then(function () { go.disabled = false; document.getElementById("tr-a").value = ""; document.getElementById("tr-t").value = ""; return refresh(false); })

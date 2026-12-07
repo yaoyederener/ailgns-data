@@ -6,8 +6,8 @@ import { RPCS } from "../../lib/teamlib.js";
 
 const POLYGON_RPCS = ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"];
 const MARKETS = {
-  ailgns: { otc: "0x4e730be6d46be71223ded5a32dc45799f6d4bc15", pair: "0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", queue: "0xf0bbdc646977dbfef6d693227b7893283eba820d", rpcs: RPCS },
-  lgns: { otc: "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818", pair: "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0", rpcs: RPCS },
+  ailgns: { otc: "0x4e730be6d46be71223ded5a32dc45799f6d4bc15", pair: "0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", queue: "0xf0bbdc646977dbfef6d693227b7893283eba820d", dec: 18, pairDai: 1, buyMinRatio: 0.5, rpcs: RPCS },
+  lgns: { otc: "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818", pair: "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0", dec: 9, pairDai: 1, buyMinRatio: 0.25, rpcs: RPCS },
   plgns: { otc: "0x4060f38d3e837843b69014d9f85ecfb3e29fa2db", pair: "0x882df4b0fb50a229c3b4124eb18c759911485bfb", rpcs: POLYGON_RPCS },
   glgns: { otc: "0x2b0ab121d60f823fffc4cef75af26055df388e2b", pair: "0x8c4ea5dac01e2e8fb67f50201aa2e10a6949c58d", rpcs: RPCS },
   nft: { otc: "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed", pair: null, rpcs: RPCS },
@@ -77,6 +77,32 @@ async function oldOpen(m, k, from, maxAge) {
   } catch (e) { return prev ? prev.old.filter((x) => x.id < from) : []; } /* 这一轮没读成：先用上一轮的，绝不让盘口出错 */
 }
 
+// 工单 #661 根治：从公共盘口 j.old 中直接滤除明显离谱的历史老单（如 #4609 出价 0.0749 DAI），
+// 防止老缓存客户端或单条老单孤立时再次误触；挂单人自己通过 ?mine= 仍可照常查看和撤单。
+function reservesPrice(rsv, m) {
+  if (!rsv || !m || !m.dec || m.pairDai === undefined) return 0;
+  const w = rsv.slice(2).match(/.{64}/g);
+  if (!w || w.length < 2) return 0;
+  const dai = Number(BigInt("0x" + w[m.pairDai])) / 1e18;
+  const tok = Number(BigInt("0x" + w[1 - m.pairDai])) / Math.pow(10, m.dec);
+  return tok > 0 && dai > 0 ? dai / tok : 0;
+}
+function filterToxicOld(old, m, k, rsv) {
+  if (!old || !old.length || k === "nft") return old;
+  const mkt = reservesPrice(rsv, m);
+  if (!(mkt > 0)) return old;
+  const minBuy = mkt * (m.buyMinRatio || 0.5), maxSell = mkt * 2, scale = Math.pow(10, m.dec);
+  return old.filter((x) => {
+    const o = x && x.o;
+    if (!o || o.length !== 7) return false;
+    const sell = BigInt("0x" + o[1]) === 1n;
+    const gT = Number(BigInt("0x" + o[4])), wT = Number(BigInt("0x" + o[5]));
+    if (!(gT > 0 && wT > 0)) return false;
+    const px = sell ? (wT / 1e18) / (gT / scale) : (gT / 1e18) / (wT / scale);
+    return sell ? px < maxSell : px > minBuy;
+  });
+}
+
 function fnv(s) { let x = 0x811c9dc5; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193); } return (x >>> 0).toString(16).padStart(8, "0") + s.length.toString(36); }
 async function refresh(m, key, k, fresh) {
   const [count, reserves, qinfo] = await Promise.all([
@@ -85,7 +111,8 @@ async function refresh(m, key, k, fresh) {
     m.queue ? call(m, m.queue, QUEUE_INFO).catch(() => null) : null
   ]);
   const n = Number(BigInt(count)), from = Math.max(0, n - MAX);
-  const [orders, old] = await Promise.all([n ? call(m, m.otc, (m.get || GET_ORDERS) + u256(from) + u256(n - from)) : "0x", OLD_MK[k] && !m.get ? oldOpen(m, k, from, fresh ? OLD_FRESH : OLD_STALE).catch(() => []) : null]);
+  const [orders, rawOld] = await Promise.all([n ? call(m, m.otc, (m.get || GET_ORDERS) + u256(from) + u256(n - from)) : "0x", OLD_MK[k] && !m.get ? oldOpen(m, k, from, fresh ? OLD_FRESH : OLD_STALE).catch(() => []) : null]);
+  const old = rawOld ? filterToxicOld(rawOld, m, k, reserves) : null;
   /* h = 这份盘口里「挂单 + 老单」的指纹。页面下次带着 ?h= 来问，挂单没变就只回 {same:1, reserves, qinfo}（几百个字节），不用再发 46 万字。
      池子余额（reserves）与做市队列状态（qinfo）不进指纹，单独放在回应里，页面照样拿到最新市价和 100 额度变化 */
   const h = fnv(from + "|" + orders + "|" + (old ? old.map((x) => x.id + ":" + x.o[x.o.length - 1]).join(",") : ""));

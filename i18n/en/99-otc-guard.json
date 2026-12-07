@@ -1,0 +1,5 @@
+{
+  "正在核对这张单和实时行情…": "Verifying this order and live on-chain price…",
+  "的链上市价，没法核对成交价，已暂缓成交（没有扣任何币），请稍后再试": " on-chain market price is temporarily unavailable, so this trade was paused to protect your funds (nothing deducted). Please try again shortly",
+  "🛡️ OTC 吃单价格保护全面加固：后端盘口接口直接过滤明显离谱的历史老单，同时前端在发起任何 OTC / 盘口成交前强制并行核对链上实时市价与订单一致性，彻底杜绝旧缓存或异常低价单误成交（挂单人自己仍可在「我的挂单」正常撤单）。": "🛡️ OTC Fill Price Protection Hardened: The orderbook API now filters out obviously off-market legacy trap orders at the server level, and every OTC/Orderbook fill enforces a live on-chain market-price and order-integrity check right before signing—eliminating stale-cache or abnormal-price fills (makers can still cancel their own orders in My Orders)."
+}

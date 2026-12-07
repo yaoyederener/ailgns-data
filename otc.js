@@ -932,12 +932,7 @@
       if (!j || j.error || !j.orders) throw new Error("book");
       var mktPx = null;
       if (j.reserves) {
-        try {
-          var prevMk = MK;
-          useMarket(k);
-          mktPx = priceFromReserves(j.reserves);
-          useMarket(prevMk || "ailgns");
-        } catch (e) {}
+        try { mktPx = priceFromReserves(j.reserves, k); } catch (e) {}
       }
       return { orders: withOld(parseOrders(j.orders, j.from), j), mkt: mktPx };
     }).catch(function () {
@@ -990,10 +985,37 @@
     return 0;
   }
   function sameOrder(a, b) { return !!a && !!b && String(a.maker).toLowerCase() === String(b.maker).toLowerCase() && a.sellAilgns === b.sellAilgns && a.giveTotal === b.giveTotal && a.wantTotal === b.wantTotal; }
+  // 工单 #661 终极成交前价格铁闸：发任何 SEL.fill 交易前，强制按指定市场的小数位与实时链上市价 mp 复核单价，
+  // 杜绝旧缓存、单条老坑单孤立或未来任何新坑单绕过列表拦截；返回空串表示安全，返回文案表示必须拦死。
+  function fillPriceBad(o, mp, k) {
+    var mk = k || MK, m = MARKETS[mk] || M;
+    if (!o || isTrap(o, mk)) return "这张单价格离谱，已拦住，不能成交";
+    if (!m || (!m.pair && !m.lp)) return "";
+    if (!(mp > 0)) return "现在读不到 " + m.sym + " 的链上市价，没法核对成交价，已暂缓成交（没有扣任何币），请稍后再试";
+    var sc = Math.pow(10, m.dec || 18);
+    var p = o.sellAilgns ? (Number(o.wantTotal) / 1e18) / (Number(o.giveTotal) / sc) : (Number(o.giveTotal) / 1e18) / (Number(o.wantTotal) / sc);
+    if (!(p > 0)) return "这张单价格离谱，已拦住，不能成交";
+    if (m.lp) {
+      var tk = Math.pow(10, -(m.pd || 0));
+      var loLp = Math.ceil(mp * (1 - LP_BAND) / tk - 1e-9) * tk, hiLp = Math.floor(mp * (1 + LP_BAND) / tk + 1e-9) * tk;
+      if (p < loLp - 1e-9 || p > hiLp + 1e-9) return "这张单价格离谱，已拦住，不能成交";
+      return "";
+    }
+    if (!o.sellAilgns) {
+      var ds = Number(m.dexSell), lowRef = mp * (ds > 0 && ds < 1 ? ds : 1);
+      var cut = (mk === "lgns" ? mp * lgnsNet() : mk === "ailgns" ? mp * (m.liveTax ? m.dexSell : ds) : 0) * LOW_BID;
+      if (p <= lowRef * 0.5 || (cut > 0 && p < cut)) return "这张单价格离谱，已拦住，不能成交";
+    } else if (p >= mp * 2) {
+      return "这张单价格离谱，已拦住，不能成交";
+    }
+    return "";
+  }
   function markFar(sells, buys, mkt) {
     var ask = sells.length ? priceOf(sells[0]) : 0, bid = buys.length ? priceOf(buys[0]) : 0;
     /* LP 拆不开，买家出价比参考价低三四成都算正常，不能按「一半」拦：买单按参考价的 3 成当基准（出价不到参考价 15% 才算离谱，多半是少写了一位）；卖单照旧（要价 ≥ 参考价两倍算离谱） */
-    var lo = Math.min((M.lp ? mkt * 0.3 : mkt) || Infinity, ask || Infinity), hi = Math.max(mkt || 0, bid || 0);
+    var floorRef = mkt ? mkt * (M.lp ? 0.3 : (M.dexSell > 0 && M.dexSell < 1 ? M.dexSell : 1)) : 0;
+    var safeAsk = ask && (!floorRef || ask >= floorRef * 0.5) ? ask : 0;
+    var lo = Math.min(floorRef || Infinity, safeAsk || Infinity), hi = Math.max(mkt || 0, bid || 0);
     if (lo === Infinity) lo = bid;
     if (!hi) hi = ask;
     var net = dexNet(mkt), cut = net * LOW_BID;
@@ -1016,7 +1038,7 @@
     var now = Date.now() / 1000, live = ((b && b.orders) || []).filter(function (o) { return o.open && o.expiry > now && o.giveLeft > 0n && !isDust(o) && o.maker !== account; });
     var sells = live.filter(function (o) { return o.sellAilgns; }).sort(function (x, y) { return priceOf(x) - priceOf(y); });
     var buys = live.filter(function (o) { return !o.sellAilgns; }).sort(function (x, y) { return priceOf(y) - priceOf(x); });
-    markFar(sells, buys, 0); // 闪兑也不吃离谱价的单
+    markFar(sells, buys, (b && b.mkt) || 0); // 闪兑也不吃离谱价的单（带上刚读到的实时参考价）
     return { sells: sells.filter(notFar).slice(0, 40), buys: buys.filter(notFar).slice(0, 40) };
   }
   function swapNet(steps) { return steps.reduce(function (t, s) { return t + s.amount - s.amount / 100n; }, 0n); }
@@ -1929,10 +1951,10 @@
       var mine = account ? orders.filter(function (o) { return o.maker === account; }).reverse().slice(0, 30) : [];
       /* 站长 2026-11-17：官方做市机器人的买单现在贴着 DEX 到手价挂，会比本站的卖单还高。「最高买价」这个参考（买单指导价、挂错价判断）不算它，
          不然客户照着指导价挂买单，会挂得比现成的卖单还贵 */
+      markFar(sells, buys, mkt || 0);
       var buysC = A.BOT ? buys.filter(function (o) { return o.maker !== A.BOT; }) : buys;
       otcAsk = sells.length ? priceOf(sells[0]) : 0; otcBid = buysC.length ? priceOf(buysC[0]) : 0;
       { var xb0 = buys.filter(function (o) { return !o._far && o.maker !== account; })[0], xs0 = sells.filter(function (o) { return !o._far && o.maker !== account; })[0]; xBid = xb0 ? priceOf(xb0) : 0; xAsk = xs0 ? priceOf(xs0) : 0; }
-      markFar(sells, buys, mkt || 0);
       var lowN = buys.filter(function (o) { return o._low; }).length; // 出价比 DEX 到手价低 5% 以上、被拦掉的买单有几张
       sells = sells.filter(notFar); buys = buys.filter(notFar); // 站长 2026-11-16：离谱价的单干脆不在盘口显示（挂单人自己在「我的挂单」里照样能看到、能撤）
       var oref = otcRef(mkt), orefN = oref ? oref.n : "市价";
@@ -2322,6 +2344,8 @@
           if (b < need) throw new Error("余额不足：需要 " + (m.sell ? tShow(need) : show(need, 2)) + " " + name + "，钱包里有 " + (m.sell ? tShow(b) : show(b, 2)));
           return M.gas === "POL" ? checkPol() : null;
         }).then(function () { return ensureAllowance(token, need, msay, name); }).then(function () {
+          var mk0 = MK;
+          return ((M.pair || M.lp) ? marketPrice().catch(function () { return mkt || 0; }) : Promise.resolve(0)).then(function (liveMp) {
           var i = 0;
           function next() {
             if (i >= m.p.steps.length) return;
@@ -2329,12 +2353,13 @@
             return read(OTC, SEL.getOrders + u256(s.o.id) + u256(1)).then(function (h) {
               var o = parseOrders(h, s.o.id)[0];
               if (!o || !o.open || o.giveLeft === 0n) return next(); // 被别人抢先吃了，跳过（这部分会留在钱包里）
-              if (isTrap(o) || !sameOrder(o, s.o)) return next(); // 工单 #661：坑单 / 和链上对不上的单不吃
+              if (isTrap(o, mk0) || !sameOrder(o, s.o) || fillPriceBad(o, liveMp, mk0)) return next(); // 工单 #661：坑单 / 离谱价 / 和链上对不上的单不吃
               var amount = s.amount > o.giveLeft ? o.giveLeft : s.amount, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
               return send(OTC, SEL.fill + u256(o.id) + u256(amount) + u256(pay), function (t) { msay(tag + "：" + t); }, "成交").then(function () { done++; return next(); });
             });
           }
           return next();
+          });
         }).then(function () {
           if (!m.restGive) return;
           return send(OTC, SEL.create + u256(m.sell ? 1 : 0) + u256(m.restGive) + u256(m.restWant) + u256(dur), function (t) { msay("剩余挂单：" + t); }, "发布挂单");
@@ -2880,7 +2905,7 @@
           var now = Date.now() / 1000, live = b.orders.filter(function (o) { return o.open && o.expiry > now && o.giveLeft > 0n && !isDust(o); });
           sells = live.filter(function (o) { return o.sellAilgns; }).sort(function (x, y) { return priceOf(x) - priceOf(y); });
           buys = live.filter(function (o) { return !o.sellAilgns; }).sort(function (x, y) { return priceOf(y) - priceOf(x); });
-          markFar(sells, buys, mkt || 0);
+          markFar(sells, buys, b.mkt || mkt || 0);
         }
         function refreshPlan(msg, bk) {
           return (bk || loadBook(true, true)).then(setBook, function () { /* 读不到就用页面上的 */ }).then(function () {
@@ -2961,6 +2986,8 @@
             }).then(seq);
           });
           function seq() {
+          var mk0 = MK;
+          return ((M.pair || M.lp) ? marketPrice().catch(function () { return mkt || 0; }) : Promise.resolve(0)).then(function (liveMp) {
           var i = 0;
           function next() {
             if (i >= p.steps.length) return;
@@ -2969,7 +2996,7 @@
             return read(OTC, SEL.getOrders + u256(s.o.id) + u256(1)).then(function (h) {
               var o = parseOrders(h, s.o.id)[0];
               if (!o || !o.open || o.giveLeft === 0n) { skipped++; return next(); }
-              if (isTrap(o) || !sameOrder(o, s.o)) { skipped++; return next(); } // 工单 #661：坑单 / 和链上对不上的单不吃
+              if (isTrap(o, mk0) || !sameOrder(o, s.o) || fillPriceBad(o, liveMp, mk0)) { skipped++; return next(); } // 工单 #661：坑单 / 离谱价 / 和链上对不上的单不吃
               var amount = s.amount > o.giveLeft ? o.giveLeft : s.amount, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
               return send(OTC, SEL.fill + u256(o.id) + u256(amount) + u256(pay), function (t) { say(tag + "：" + t); }, "成交").then(function (rc) {
                 done++; paid += pay; got += amount - amount / 100n; // 到手 = 吃下的数量扣 1% 手续费
@@ -2979,6 +3006,7 @@
             });
           }
           return next();
+          });
           }
         }).then(function () {
           if (!done) { end("⚠️ 挂单换得太快，连着几次都没赶上，没有扣你的币。正在刷新最新挂单，请再点一次", true); setTimeout(reload, 800); return; } // 以前这里也说「扫单完成」，客户以为点了没反应
@@ -3100,7 +3128,7 @@
           // 顺延到下一张：先在「差 0.5% 以内、又接得下」的单里挑价格最好的（排在前面但太小的单跳过，不然客户填 20 它只有 4 就卡住了）；
           // 没有这样的单，才拿价格最好的那张停下来给客户看
           var n = cand.filter(function (x) { return worseOf(x) <= SW_AUTO && takes(x); })[0] || cand[0];
-          openFill(n, reload, mkt, { from: o0, hop: hop, typed: typed, dead: dead, auto: worseOf(n) <= SW_AUTO });
+          openFill(n, reload, b.mkt || mkt, { from: o0, hop: hop, typed: typed, dead: dead, auto: worseOf(n) <= SW_AUTO });
         }).catch(goneTip);
       }
       if (sw && sw.from) {
@@ -3139,14 +3167,27 @@
           if (g !== null && g < GAS_RESERVE / 10n) throw new Error("钱包里要有一点 DAI 付 Gas（0.01 DAI 就够），现在只有 " + show(g, 4) + " DAI");
           return ensureAllowance(token, v.pay, say, name, res[2]);
         }).then(function () {
-          // 发交易前重读这张单（列表可能滞后几秒）：没了 → 自动刷新列表换一张；只剩一部分 → 按剩余成交，不让合约拒绝
-          say("正在核对这张单还在不在…");
-          return read(OTC, SEL.getOrders + u256(o.id) + u256(1)).then(function (h) {
-            var cur = parseOrders(h, o.id)[0];
-            if (!cur || !cur.open || cur.giveLeft === 0n) throw new Error("ORDER_GONE");
-            if (!sameOrder(cur, o)) throw new Error("这张单和链上的记录对不上，已拦住，没有成交。请刷新页面后再试"); // 工单 #661：页面上的单和链上同一个单号的单不是同一张（串了市场 / 旧数据）
-            if (cur.giveLeft < v.amount) { v.amount = cur.giveLeft; v.pay = ceilDiv(v.amount * o.wantTotal, o.giveTotal); say("这张单剩得不多了，按剩下的 " + tShow(v.amount) + " " + SYM + " 成交"); }
-          }, function (e) { if (String(e && e.message) === "ORDER_GONE") throw e; /* 读不到就按原计划发，合约会兜底 */ });
+          // 发交易前同时重读这张单和实时链上市价（并行零额外耗时）：
+          // 没了 → 自动顺延换一张；和链上对不上 / 相对实时市价离谱 → 直接硬拦，绝不发钱包签名
+          say("正在核对这张单和实时行情…");
+          var mk0 = MK;
+          return Promise.all([
+            read(OTC, SEL.getOrders + u256(o.id) + u256(1)).catch(function () { return null; }),
+            (M.pair || M.lp) ? marketPrice().catch(function () { return mkt || 0; }) : Promise.resolve(0)
+          ]).then(function (arr) {
+            var h = arr[0], liveMp = arr[1];
+            if (h) {
+              var cur = parseOrders(h, o.id)[0];
+              if (!cur || !cur.open || cur.giveLeft === 0n) throw new Error("ORDER_GONE");
+              if (!sameOrder(cur, o)) throw new Error("这张单和链上的记录对不上，已拦住，没有成交。请刷新页面后再试"); // 工单 #661：页面上的单和链上同一个单号的单不是同一张（串了市场 / 旧数据）
+              var bad = fillPriceBad(cur, liveMp, mk0);
+              if (bad) throw new Error(bad);
+              if (cur.giveLeft < v.amount) { v.amount = cur.giveLeft; v.pay = ceilDiv(v.amount * o.wantTotal, o.giveTotal); say("这张单剩得不多了，按剩下的 " + tShow(v.amount) + " " + SYM + " 成交"); }
+            } else {
+              var bad0 = fillPriceBad(o, liveMp, mk0);
+              if (bad0) throw new Error(bad0);
+            }
+          });
         }).then(function () {
           return send(OTC, SEL.fill + u256(o.id) + u256(v.amount) + u256(v.pay), say, "成交");
         }).then(function (tx) {
@@ -3375,7 +3416,7 @@
     M: function () { return M; }, OTC: function () { return OTC; }, DAI: function () { return DAI; }, EXPLORER: function () { return EXPLORER; },
     useMarket: useMarket, // lend.js 用：切到对应市场，让链、钱包切链都对
     cancelMany: cancelMany, // 账本「一键批量撤单」用
-    isTrap: isTrap, bidMid: bidMid, sameOrder: sameOrder, // 工单 #661 的三道保险，交易所盘口页也用
+    isTrap: isTrap, bidMid: bidMid, sameOrder: sameOrder, fillPriceBad: fillPriceBad, // 工单 #661 的四道保险，交易所盘口页也用
     bidFloor: bidFloor, lowBidCut: lowBidCut, loadTax: loadTax, atAsk: atAsk, atOrAboveAsk: atOrAboveAsk, // 一键做市铺买单也守「买单最低出价」（-5%～+5% 统一）
     deboxCard: deboxCard, // 借贷 / 卡牌页复用 DeBox 通知绑定卡片
     lpQuote: lpQuote, // 看盘页（chart.js）显示 LP 参考价
