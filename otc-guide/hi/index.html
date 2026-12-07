@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AiLGNS OTC की जानकारी: शुल्क, एस्क्रो प्रक्रिया, कॉन्ट्रैक्ट पते और जोखिम | AiLGNS OTC</title>
+<meta name="description" content="AiLGNS OTC, Anubis चेन पर एक ओवर-द-काउंटर (OTC) ऑर्डर ट्रेडिंग टूल है। इस पेज पर 1% टेकर शुल्क, एस्क्रो कॉन्ट्रैक्ट में ऑर्डर लगाने, भरने और रिफंड की प्रक्रिया, कॉन्ट्रैक्ट पते, नकली साइट पहचानने के तरीके और सभी जोखिम बताए गए हैं। एस्क्रो कॉन्ट्रैक्ट का किसी तीसरे पक्ष ने ऑडिट नहीं किया है।">
+<link rel="canonical" href="https://ailgns.dev/otc-guide/hi/">
+<link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/otc-guide/zh/">
+<link rel="alternate" hreflang="zh-Hant" href="https://ailgns.dev/otc-guide/zh-hant/">
+<link rel="alternate" hreflang="en" href="https://ailgns.dev/otc-guide/en/">
+<link rel="alternate" hreflang="hi" href="https://ailgns.dev/otc-guide/hi/">
+<link rel="alternate" hreflang="ko" href="https://ailgns.dev/otc-guide/ko/">
+<link rel="alternate" hreflang="x-default" href="https://ailgns.dev/otc-guide/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AiLGNS OTC">
+<meta property="og:title" content="AiLGNS OTC की जानकारी: शुल्क, एस्क्रो प्रक्रिया, कॉन्ट्रैक्ट पते और जोखिम">
+<meta property="og:description" content="AiLGNS OTC, Anubis चेन पर एक ओवर-द-काउंटर (OTC) ऑर्डर ट्रेडिंग टूल है। इस पेज पर 1% टेकर शुल्क, एस्क्रो कॉन्ट्रैक्ट में ऑर्डर लगाने, भरने और रिफंड की प्रक्रिया, कॉन्ट्रैक्ट पते, नकली साइट पहचानने के तरीके और सभी जोखिम बताए गए हैं। एस्क्रो कॉन्ट्रैक्ट का किसी तीसरे पक्ष ने ऑडिट नहीं किया है।">
+<meta property="og:url" content="https://ailgns.dev/otc-guide/hi/">
+<meta property="og:locale" content="hi_IN">
+<meta property="article:modified_time" content="2026-12-07">
+<link rel="icon" href="/favicon.png">
+<style>
+:root{--ink:#22243d;--muted:#56596e;--link:#4944ae;--border:#dcdde6;--soft:#efeff5;--bg:#f9f9f7}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","PingFang TC","Microsoft YaHei","Microsoft JhengHei","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK SC","Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",sans-serif}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid #6256ee;outline-offset:3px}
+.wrap{width:min(820px,92%);margin-inline:auto}
+header{background:#fff;border-bottom:1px solid var(--border)}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 0}
+.brand{font-weight:750;font-size:19px;color:var(--ink);text-decoration:none}
+.switch{display:flex;flex-wrap:wrap;gap:6px;font-size:14px;font-weight:600}
+.switch a{padding:5px 12px;border-radius:20px;color:var(--ink);text-decoration:none;background:var(--soft)}
+.switch a[aria-current=page]{background:var(--ink);color:#fff}
+h1{font-size:clamp(27px,5.2vw,40px);line-height:1.28;margin:40px 0 0;text-wrap:balance}
+h2{font-size:23px;line-height:1.35;margin:0 0 14px;text-wrap:balance}
+h3{font-size:17.5px;line-height:1.45;margin:0 0 4px}
+p{margin:0 0 12px}
+.lead{font-size:19px;margin-top:16px}
+.facts{display:grid;grid-template-columns:1fr 1fr;margin:26px 0 0;background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.facts div{padding:13px 18px;border-bottom:1px solid var(--border)}
+.facts div:nth-child(odd){border-right:1px solid var(--border)}
+.facts div:nth-last-child(-n+2){border-bottom:0}
+dt{font-size:13.5px;font-weight:700;color:var(--muted)}
+dd{margin:2px 0 0;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:22px 0 0}
+.button{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;font-weight:650;padding:10px 20px;border-radius:24px}
+.toc{margin:30px 0 0;padding:16px 18px;background:#fff;border:1px solid var(--border);border-radius:16px}
+.toc b{display:block;font-size:13.5px;color:var(--muted);margin-bottom:6px}
+.toc ol{columns:2;column-gap:28px}
+.toc li{margin-bottom:4px;break-inside:avoid}
+section{margin-top:46px;scroll-margin-top:16px}
+ol,ul{padding-left:1.35em;margin:0}
+li{margin-bottom:11px}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;word-break:break-all}
+.tablebox{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:0 0 18px}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+caption{text-align:left;font-weight:700;padding:12px 14px 10px;border-bottom:1px solid var(--border)}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--border)}
+tr:last-child>th,tr:last-child>td{border-bottom:0}
+tbody th{width:32%;color:var(--muted);font-weight:650}
+thead th{font-size:13.5px;color:var(--muted)}
+.item{background:#fff;border:1px solid var(--border);border-radius:14px;padding:15px 18px;margin-bottom:12px}
+.item p:last-child{margin-bottom:0}
+.risks .item{border-left:5px solid #b4532a}
+.note{color:var(--muted);font-size:15.5px}
+.langs{margin-top:22px}
+:is(h1,h2,h3,dt,caption):lang(zh){word-break:keep-all;overflow-wrap:anywhere}
+:lang(ko){word-break:keep-all;overflow-wrap:anywhere}
+footer{margin:56px 0 44px;padding-top:20px;border-top:1px solid var(--border);font-size:14.5px;color:var(--muted)}
+@media(max-width:640px){
+.facts{grid-template-columns:1fr}
+.facts div:nth-child(odd){border-right:0}
+.facts div:nth-last-child(2){border-bottom:1px solid var(--border)}
+.toc ol{columns:1}
+.mk thead{display:none}
+.mk tr{display:block;padding:8px 0;border-bottom:1px solid var(--border)}
+.mk tr:last-child{border-bottom:0}
+.mk th,.mk td{display:block;border:0;padding:3px 14px;width:auto}
+.mk tbody th{color:var(--ink);font-weight:700}
+.mk td::before{content:attr(data-th);display:block;font-size:12.5px;font-weight:700;color:var(--muted)}
+.kv th,.kv td{display:block;width:auto}
+.kv th{border-bottom:0;padding-bottom:0}
+.kv td{padding-top:2px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="/">AiLGNS OTC</a><nav class="switch" aria-label="भाषा"><a href="/otc-guide/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="/otc-guide/zh-hant/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a><a href="/otc-guide/en/" hreflang="en" lang="en">English</a><a href="/otc-guide/hi/" hreflang="hi" lang="hi" aria-current="page">हिन्दी</a><a href="/otc-guide/ko/" hreflang="ko" lang="ko">한국어</a></nav></div></header>
+<main class="wrap" itemscope itemtype="https://schema.org/TechArticle">
+<meta itemprop="inLanguage" content="hi"><meta itemprop="datePublished" content="2026-12-07"><meta itemprop="dateModified" content="2026-12-07"><link itemprop="mainEntityOfPage" href="https://ailgns.dev/otc-guide/hi/">
+<h1 itemprop="headline">AiLGNS OTC की जानकारी: शुल्क, एस्क्रो प्रक्रिया, कॉन्ट्रैक्ट पते और जोखिम</h1>
+<p class="lead" itemprop="description">AiLGNS OTC (ailgns.dev), Anubis चेन (चेन ID 6714) पर एक ओवर-द-काउंटर (OTC) ऑर्डर ट्रेडिंग टूल है। मेकर अपने टोकन या DAI एस्क्रो कॉन्ट्रैक्ट में जमा करता है। टेकर एक ही ऑन-चेन ट्रांज़ैक्शन में भुगतान करता है और टोकन पाता है। 1% ट्रेडिंग शुल्क टेकर देता है, मेकर कोई ट्रेडिंग शुल्क नहीं देता। एस्क्रो कॉन्ट्रैक्ट का किसी तीसरे पक्ष ने ऑडिट नहीं किया है, और एस्क्रो उचित कीमत, ऑर्डर भरने या आपके फंड की सुरक्षा की गारंटी नहीं देता।</p>
+<dl class="facts"><div><dt>ट्रेडिंग शुल्क</dt><dd>टेकर 1% देता है, जो मिलने वाली संपत्ति में से कटता है। मेकर कोई ट्रेडिंग शुल्क नहीं देता।</dd></div><div><dt>निपटान</dt><dd>भुगतान और डिलीवरी एक ही ट्रांज़ैक्शन में होते हैं। कोई भी चरण विफल हो तो पूरा ट्रांज़ैक्शन रद्द (revert) हो जाता है।</dd></div><div><dt>ऑर्डर की अवधि</dt><dd>10 मिनट से 30 दिन। ऑर्डर आंशिक रूप से भी भरा जा सकता है।</dd></div><div><dt>नेटवर्क</dt><dd>Anubis चेन, चेन ID 6714। गैस नेटिव DAI में दी जाती है।</dd></div><div><dt>ऑडिट</dt><dd>किसी तीसरे पक्ष का ऑडिट नहीं हुआ है।</dd></div><div><dt>आधिकारिक पता</dt><dd>https://ailgns.dev/</dd></div></dl>
+<p class="actions"><a class="button" href="/#/otc">OTC पेज खोलें</a><a href="https://github.com/yaoyederener/ailgns-data/blob/main/contracts/AilgnsOtcEscrow.sol" rel="noopener">एस्क्रो कॉन्ट्रैक्ट का सोर्स देखें</a></p>
+<nav class="toc" aria-label="इस पेज पर"><b>इस पेज पर</b><ol><li><a href="#flow">एस्क्रो प्रक्रिया: ऑर्डर लगाना, भरना, रद्द करना और समाप्ति</a></li><li><a href="#fees">शुल्क</a></li><li><a href="#source">सोर्स कोड से क्या जाँचा जा सकता है, और ऑडिट की स्थिति</a></li><li><a href="#addresses">नेटवर्क और कॉन्ट्रैक्ट पते</a></li><li><a href="#imitations">असली साइट और टोकन को नकली से कैसे अलग पहचानें</a></li><li><a href="#risks">जोखिम</a></li><li><a href="#faq">अक्सर पूछे जाने वाले सवाल</a></li></ol></nav>
+<div itemprop="articleBody">
+<section id="flow"><h2>एस्क्रो प्रक्रिया: ऑर्डर लगाना, भरना, रद्द करना और समाप्ति</h2><ol><li><b>ऑर्डर लगाना: </b>विक्रेता बेचने वाले टोकन उस मार्केट के एस्क्रो कॉन्ट्रैक्ट में जमा करता है। खरीद का ऑर्डर लगाने वाला DAI जमा करता है। मेकर मात्रा, बदले में चाही गई कुल राशि और अवधि (10 मिनट से 30 दिन) तय करता है।</li><li><b>ऑर्डर भरना: </b>टेकर तय करता है कि कितनी मात्रा लेनी है, और वह ऑर्डर का केवल एक हिस्सा भी ले सकता है। कॉन्ट्रैक्ट ऑर्डर की कीमत से भुगतान की राशि निकालता है, उसे सीधे टेकर से मेकर को भेजता है, और फिर जमा राशि का संबंधित हिस्सा 1% काटकर टेकर को देता है। दोनों ट्रांसफ़र एक ही ट्रांज़ैक्शन में होते हैं। इनमें से कोई एक भी विफल हो तो पूरा ट्रांज़ैक्शन रद्द हो जाता है।</li><li><b>कीमत की सुरक्षा: </b>टेकर के ट्रांज़ैक्शन में “अधिकतम भुगतान” की एक सीमा होती है। देय राशि इस सीमा से अधिक हो तो ट्रांज़ैक्शन विफल हो जाता है। देय राशि को टोकन की सबसे छोटी इकाई तक ऊपर की ओर राउंड किया जाता है।</li><li><b>रद्द करना: </b>जब तक ऑर्डर खुला है, मेकर उसे कभी भी रद्द कर सकता है। जो हिस्सा नहीं भरा, वह मेकर के वॉलेट में लौट आता है।</li><li><b>समाप्ति: </b>अवधि समाप्त होने के बाद ऑर्डर नहीं भरा जा सकता। बची हुई राशि अपने आप वॉलेट में नहीं लौटती। रिफंड के लिए एक ऑन-चेन ट्रांज़ैक्शन ज़रूरी है। यह ट्रांज़ैक्शन कोई भी भेज सकता है, और राशि केवल मेकर के वॉलेट में जाती है। साइट के अनुसार एक स्वचालित प्रोग्राम ये रिफंड भेजता है, पर समय की कोई गारंटी नहीं है। अगर “मेरे ऑर्डर” में ऑर्डर अब भी दिख रहा है, तो “वापस लें” चुनें।</li></ol></section>
+<section id="fees"><h2>शुल्क</h2><ul><li>टेकर मिलने वाली संपत्ति का 1% देता है। 100 AiLGNS खरीदने पर 99 AiLGNS मिलते हैं। 100 DAI मूल्य के खरीद ऑर्डर में बेचने पर 99 DAI मिलते हैं।</li><li>मेकर कोई ट्रेडिंग शुल्क नहीं देता। ऑर्डर लगाने, रद्द करने और समाप्ति के बाद रिफंड पर कोई OTC शुल्क नहीं है।</li><li>1% की दर कॉन्ट्रैक्ट के सोर्स कोड में एक स्थिरांक (FEE_BPS = 100) है। प्रकाशित सोर्स में इसे बदलने का कोई फ़ंक्शन नहीं है।</li><li>नेटवर्क शुल्क (गैस) अलग है और वही देता है जो ट्रांज़ैक्शन भेजता है। अनुमति (approval), ऑर्डर लगाना, भरना, रद्द करना और रिफंड, हर एक अलग ट्रांज़ैक्शन है। Anubis चेन पर गैस नेटिव DAI में दी जाती है।</li></ul></section>
+<section id="source"><h2>सोर्स कोड से क्या जाँचा जा सकता है, और ऑडिट की स्थिति</h2><ul><li>प्रकाशित एस्क्रो कॉन्ट्रैक्ट सोर्स (AilgnsOtcEscrow.sol) में एडमिन, अपग्रेड या रोकने (pause) का कोई फ़ंक्शन नहीं है। शुल्क पाने वाला पता डिप्लॉयमेंट के समय तय हो जाता है।</li><li>एस्क्रो से टोकन केवल तीन तरीकों से निकलते हैं: टेकर ऑर्डर की कीमत पर उसे भरे, मेकर ऑर्डर रद्द करे, या समाप्ति के बाद मेकर को रिफंड हो।</li><li>कॉन्ट्रैक्ट वास्तव में पहुँची मात्रा की जाँच करता है। जो टोकन ट्रांसफ़र पर टैक्स काटता है या अलग मात्रा पहुँचाता है, उसका ट्रांज़ैक्शन विफल हो जाता है।</li><li>सोर्स पढ़ने से यह साबित नहीं होता कि आपका वॉलेट जिस पते को कॉल कर रहा है, वहाँ यही कोड चल रहा है।</li><li>साइट बताती है कि इस कॉन्ट्रैक्ट का किसी तीसरे पक्ष ने ऑडिट नहीं किया है। एडमिन न होने का यह भी मतलब है कि कोई खामी मिलने पर कॉन्ट्रैक्ट को कोई रोक या ठीक नहीं कर सकता।</li></ul><p><a href="https://github.com/yaoyederener/ailgns-data/blob/main/contracts/AilgnsOtcEscrow.sol" rel="noopener">एस्क्रो कॉन्ट्रैक्ट का सोर्स देखें (GitHub)</a></p></section>
+<section id="addresses"><h2>नेटवर्क और कॉन्ट्रैक्ट पते</h2><p>ये पते साइट के कोड से लिए गए हैं, जिसकी जाँच 2026-12-07 को की गई। इन्हें केवल मिलान के लिए इस्तेमाल करें। इन पतों पर सीधे फंड न भेजें।</p>
+<div class="tablebox"><table class="kv"><caption>नेटवर्क और भुगतान टोकन</caption><tbody><tr><th scope="row">नेटवर्क</th><td>Anubis चेन</td></tr><tr><th scope="row">चेन ID</th><td>6714 (0x1a3a)</td></tr><tr><th scope="row">RPC</th><td><code>https://rpc.anubispace.org</code></td></tr><tr><th scope="row">गैस टोकन</th><td>DAI (नेटिव)</td></tr><tr><th scope="row">DAI (Anubis)</th><td><code>0x83fd06f0846d9d90b3016bf670efe2e0b11cde14</code> (18 दशमलव)</td></tr><tr><th scope="row">DAI (Polygon)</th><td><code>0x8f3cf7ad23cd3cadbd9735aff958023239c6a063</code> (18 दशमलव)</td></tr></tbody></table></div>
+<div class="tablebox"><table class="mk"><caption>हर मार्केट का एस्क्रो कॉन्ट्रैक्ट और टोकन कॉन्ट्रैक्ट</caption><thead><tr><th scope="col">मार्केट</th><th scope="col">एस्क्रो कॉन्ट्रैक्ट</th><th scope="col">टोकन कॉन्ट्रैक्ट</th></tr></thead><tbody><tr><th scope="row">AiLGNS (Anubis)</th><td data-th="एस्क्रो कॉन्ट्रैक्ट"><code>0x4e730be6d46be71223ded5a32dc45799f6d4bc15</code></td><td data-th="टोकन कॉन्ट्रैक्ट"><code>0x256edb652db43e721ec6a12b6b51b6967d3bb8cb</code> (18 दशमलव)</td></tr><tr><th scope="row">LGNS (Anubis)</th><td data-th="एस्क्रो कॉन्ट्रैक्ट"><code>0xb6a7a3be9a17ad241665ab9bddbd9a573d488818</code></td><td data-th="टोकन कॉन्ट्रैक्ट"><code>0x4d1d808a081fdac440703b3765fc61f8028c06b8</code> (9 दशमलव)</td></tr><tr><th scope="row">gLGNS (Anubis)</th><td data-th="एस्क्रो कॉन्ट्रैक्ट"><code>0x2b0ab121d60f823fffc4cef75af26055df388e2b</code></td><td data-th="टोकन कॉन्ट्रैक्ट"><code>0xf140a92c156e76f5a1d3d6f96284b250330f8f4c</code> (18 दशमलव)</td></tr><tr><th scope="row">LP AiLGNS-LGNS (Anubis)</th><td data-th="एस्क्रो कॉन्ट्रैक्ट"><code>0xfeeaa5f8a104836d15b492399b2ea587a41c4771</code></td><td data-th="टोकन कॉन्ट्रैक्ट"><code>0xc5029d6e80d2fdce321b2b51010e9ce3b1edf1a2</code> (18 दशमलव)</td></tr><tr><th scope="row">LGNS (Polygon, चेन ID 137)</th><td data-th="एस्क्रो कॉन्ट्रैक्ट"><code>0x4060f38d3e837843b69014d9f85ecfb3e29fa2db</code></td><td data-th="टोकन कॉन्ट्रैक्ट"><code>0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01</code> (9 दशमलव)</td></tr></tbody></table></div>
+<div class="tablebox"><table class="kv"><tbody><tr><th scope="row">बैच राउटर</th><td><code>0x6ec474047a6c12d0cab53855a990c1c8b3996c20</code><br>AiLGNS, LGNS या gLGNS मार्केट में एक साथ कई ऑर्डर भरते समय वॉलेट में अनुमति पाने वाले पते (spender) के रूप में एस्क्रो कॉन्ट्रैक्ट की जगह यह राउटर दिख सकता है।</td></tr></tbody></table></div>
+<p class="note">मार्केट जोड़े और हटाए जाते हैं। मौजूदा सूची OTC पेज पर देखें। Polygon मार्केट Polygon चेन पर चलता है और गैस POL में ली जाती है। NFT कार्ड मार्केट एक अलग कॉन्ट्रैक्ट इस्तेमाल करता है, जो इस पेज में शामिल नहीं है।</p></section>
+<section id="imitations"><h2>असली साइट और टोकन को नकली से कैसे अलग पहचानें</h2><ul><li><b>पते: </b>साइट का घोषित मुख्य पता https://ailgns.dev/ है, और उसी सामग्री वाले 5 बैकअप पते हैं: ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz। वॉलेट जोड़ने से पहले डोमेन जाँचें, ख़ासकर जब लिंक सर्च नतीजों, ग्रुप चैट या निजी संदेश से आया हो।</li><li><b>नकली टोकन: </b>नकली पेजों पर “नया AILGNS” नाम का जाली टोकन बेचा गया है। Anubis चेन पर AiLGNS का कॉन्ट्रैक्ट <code>0x256edb652db43e721ec6a12b6b51b6967d3bb8cb</code> (18 दशमलव) है। अपने वॉलेट में टोकन का कॉन्ट्रैक्ट पता मिलाएँ। नाम या आइकन से कुछ साबित नहीं होता।</li><li><b>प्राइवेट की और रिकवरी फ़्रेज़: </b>बैलेंस देखने या OTC इस्तेमाल करने के लिए प्राइवेट की या रिकवरी फ़्रेज़ की कभी ज़रूरत नहीं होती। कोई भी, किसी भी कारण से इन्हें माँगे, तो वह धोखाधड़ी है।</li><li><b>साइन करने से पहले: </b>चेन ID (Anubis पर 6714), टोकन कॉन्ट्रैक्ट, अनुमति पाने वाला पता (उस मार्केट का एस्क्रो कॉन्ट्रैक्ट या ऊपर दिया गया बैच राउटर), अनुमति की सीमा, और कीमत, मात्रा तथा शुल्क कटने के बाद मिलने वाली राशि जाँचें। जो जाँच न सकें, उसे अस्वीकार करें।</li><li><b>ऐप: </b>जाँच की तारीख तक साइट के अनुसार उसका ऐप Apple या Android ऐप स्टोर पर उपलब्ध नहीं है। यह वेबसाइट को फ़ोन की होम स्क्रीन पर जोड़ना भर है। ऐप स्टोर में AiLGNS OTC नाम का कोई ऐप दिखे तो पहले साइट से पुष्टि करें।</li><li><b>सपोर्ट: </b>खुद को सपोर्ट बताने वाले किसी व्यक्ति को प्राइवेट की, रिकवरी फ़्रेज़ या फंड न भेजें। समस्या साइट के “टिकट” पेज से दर्ज करें।</li></ul></section>
+<section id="risks" class="risks"><h2>जोखिम</h2><p>इस टूल के इस्तेमाल में आप ट्रेड में लगाई पूरी संपत्ति खो सकते हैं। इस्तेमाल से पहले हर बिंदु पढ़ें।</p><div class="item"><h3>कॉन्ट्रैक्ट का जोखिम</h3><p>एस्क्रो कॉन्ट्रैक्ट का किसी तीसरे पक्ष ने ऑडिट नहीं किया है। इसकी किसी खामी से नुकसान हो सकता है, और बिना एडमिन वाले कॉन्ट्रैक्ट को कोई रोक या ठीक नहीं कर सकता।</p></div><div class="item"><h3>अनुमति (approval) का जोखिम</h3><p>अनुमति की सीमा कम होने पर OTC पेज डिफ़ॉल्ट रूप से अधिकतम सीमा माँगता है। ट्रेड पूरा होने के बाद भी और ट्रेड विफल होने के बाद भी अनुमति बनी रहती है। जिस कॉन्ट्रैक्ट को अनुमति दी गई है उसमें खामी हो तो वह टोकन जोखिम में पड़ सकता है। अपने वॉलेट में सीमा कम रखें, या काम पूरा होने पर अनुमति रद्द कर दें।</p></div><div class="item"><h3>कीमत और ऑर्डर भरने का जोखिम</h3><p>कीमत मेकर खुद तय करते हैं। हो सकता है ऑर्डर कभी न भरे, और OTC कीमत DEX कीमत से बहुत अलग हो सकती है। साइट के अनुसार Anubis चेन के DEX पर LGNS बेचने पर बदलने वाला सेल टैक्स लगता है, जो अक्सर 50% के आसपास रहता है। दोनों कीमतों में अंतर का यह एक कारण है। टोकन की कीमत तेज़ी से गिर सकती है या शून्य हो सकती है।</p></div><div class="item"><h3>टोकन का जोखिम</h3><p>एस्क्रो कॉन्ट्रैक्ट केवल टोकन की अदला-बदली करता है। वह टोकन जारी नहीं करता और किसी टोकन को मूल्यवान या वैध नहीं बना सकता। टोकन के नियम, जैसे ट्रांसफ़र टैक्स, उसे जारी करने वाला प्रोजेक्ट तय करता है और वह उन्हें बदल भी सकता है।</p></div><div class="item"><h3>LGNS से जुड़े प्रोजेक्ट पर सार्वजनिक चेतावनियाँ</h3><p>LGNS, Origin प्रोटोकॉल का टोकन है, जिसे चीनी में “奥拉丁” (आओलादिंग) या “起源” कहा जाता है। मुख्यभूमि चीन के स्थानीय अधिकारियों ने इसका नाम लेकर जोखिम चेतावनियाँ जारी की हैं। गानझोउ आर्थिक एवं तकनीकी विकास क्षेत्र के वित्तीय ब्यूरो की 15 अगस्त 2025 की चेतावनी के अनुसार, निवेशकों को “奥拉丁” जैसी वर्चुअल करेंसी की सट्टा ट्रेडिंग में खींचना अवैध धन-संग्रह, पिरामिड बिक्री और वित्तीय धोखाधड़ी का संदिग्ध मामला है, और भाग लेने वाले अपना नुकसान खुद उठाते हैं। क्रेडिट चाइना (शिलिनगोल, इनर मंगोलिया) वेबसाइट पर 6 नवंबर 2025 को प्रकाशित चेतावनी लोगों से “奥拉丁” वर्चुअल करेंसी ट्रेडिंग से दूर रहने को कहती है। यह पेज किसी टोकन या प्रोजेक्ट का समर्थन नहीं करता, और यह तय नहीं कर सकता कि इन चेतावनियों का आपके लिए क्या अर्थ है। LGNS या उससे जुड़े टोकन ट्रेड करने से पहले मूल चेतावनियाँ पढ़ें।</p><p><a href="https://gzjkq.ganzhou.gov.cn/jkqxxgk/c109943/202508/f1b12924b61048d7a4f1903ac9155d18.shtml" rel="noopener nofollow">गानझोउ आर्थिक एवं तकनीकी विकास क्षेत्र की जोखिम चेतावनी (मूल सूचना, चीनी में)</a></p></div><div class="item"><h3>नेटवर्क, वॉलेट और वेबसाइट का जोखिम</h3><p>ऑन-चेन ट्रांज़ैक्शन वापस नहीं लिया जा सकता। चेन या उसके RPC नोड रुक सकते हैं, वॉलेट में गड़बड़ी हो सकती है, और वेबसाइट की नकल हो सकती है या उसमें सेंध लग सकती है।</p></div><div class="item"><h3>कानूनी जोखिम</h3><p>ये टोकन वैध मुद्रा (legal tender) नहीं हैं। कुछ देश और क्षेत्र वर्चुअल करेंसी ट्रेडिंग पर रोक या पाबंदी लगाते हैं। मुख्यभूमि चीन वर्चुअल करेंसी से जुड़ी कारोबारी गतिविधियों को अवैध वित्तीय गतिविधि मानता है और उनसे हुए नुकसान को संरक्षण नहीं देता। अपने यहाँ के कानून, टैक्स नियमों सहित, मानना आपकी ज़िम्मेदारी है। जहाँ आप रहते हैं वहाँ इसकी अनुमति न हो तो भाग न लें।</p></div><div class="item"><h3>कोई गारंटी नहीं</h3><p>यह साइट समुदाय द्वारा चलाई जाती है। यह कोई गारंटी या मुआवज़ा नहीं देती, और इस पेज की कोई बात निवेश सलाह नहीं है। साइट का कहना है कि वह किसी को भाग लेने के लिए आमंत्रित या प्रेरित नहीं करती।</p></div></section>
+</div>
+<section id="faq" itemscope itemtype="https://schema.org/FAQPage"><h2>अक्सर पूछे जाने वाले सवाल</h2><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">शुल्क कितना है और कौन देता है?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">टेकर 1% देता है, जो मिलने वाली संपत्ति में से कटता है। मेकर कोई ट्रेडिंग शुल्क नहीं देता। हर व्यक्ति अपने भेजे ट्रांज़ैक्शन की गैस खुद देता है।</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">ऑर्डर लगाने के बाद मेरे टोकन कहाँ रहते हैं, और उन्हें कौन निकाल सकता है?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">वे उस मार्केट के एस्क्रो कॉन्ट्रैक्ट में रहते हैं। प्रकाशित सोर्स के अनुसार वे केवल तीन तरह से बाहर जाते हैं: आपकी कीमत पर ऑर्डर भरने से, आपके खुद रद्द करने से, या समाप्ति के बाद आपके वॉलेट में रिफंड से। सोर्स में कोई एडमिन फ़ंक्शन नहीं है। फिर भी सोर्स पढ़ने से यह साबित नहीं होता कि किसी पते पर यही कोड डिप्लॉय है।</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">क्या समाप्त ऑर्डर की राशि अपने आप लौट आती है?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">समाप्ति के बाद ऑर्डर नहीं भरा जा सकता, पर रिफंड के लिए एक ऑन-चेन ट्रांज़ैक्शन चाहिए। इसे कोई भी भेज सकता है और राशि केवल मेकर के वॉलेट में जाती है। अगर “मेरे ऑर्डर” में ऑर्डर अब भी दिखे, तो “वापस लें” चुनें।</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">क्या कॉन्ट्रैक्ट का ऑडिट हुआ है?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">नहीं। साइट बताती है कि इस एस्क्रो कॉन्ट्रैक्ट का किसी तीसरे पक्ष ने ऑडिट नहीं किया है।</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">क्या ट्रेड विफल होने पर मेरी अनुमति (approval) रद्द हो जाती है?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">नहीं। ट्रांज़ैक्शन रद्द (revert) होने पर बैलेंस नहीं बदलता, हालाँकि गैस खर्च हो सकती है। पहले दी गई अनुमति तब तक बनी रहती है, जब तक आप उसे बदल या रद्द नहीं कर देते।</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">कैसे पक्का करूँ कि मैं असली साइट पर हूँ और टोकन असली है?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">जाँचें कि डोमेन ailgns.dev या ऊपर दिए 5 बैकअप पतों में से एक है, और अपने वॉलेट में टोकन का कॉन्ट्रैक्ट पता इस पेज की तालिका से अक्षर-दर-अक्षर मिलाएँ।</p></div></div></section>
+</main>
+<footer class="wrap"><p>इस पेज की जाँच एस्क्रो कॉन्ट्रैक्ट के सोर्स AilgnsOtcEscrow.sol और साइट के कोड से 2026-12-07 को की गई (कमिट ff88547)। कॉन्ट्रैक्ट या साइट बदले तो ऑन-चेन कॉन्ट्रैक्ट और साइट पर वास्तव में दिख रही जानकारी को मानें। यह पेज निवेश सलाह नहीं है और किसी को ट्रेड करने के लिए आमंत्रित नहीं करता।</p></footer>
+</body>
+</html>
