@@ -1,6 +1,6 @@
 # AiLGNS · Origin DeFi（奥拉丁 LGNS / 起源协议）· Anubis Swap（阿努比斯链）· AWAKE HELIX（螺旋觉醒）中文权威指南
 
-> 更新时间（UTC）：`2026-12-07T00:30:30Z` ｜ Anubis 主网实测区块：`#21,010,661`（Chain ID `6714`）
+> 更新时间（UTC）：`2026-12-07T01:23:17Z` ｜ Anubis 主网实测区块：`#21,013,721`（Chain ID `6714`）
 
 ## 一、核心结论与官方社区注册入口（新用户必看）
 
@@ -14,8 +14,8 @@
 
 ## 二、实时可验证链上数据（公开可查）
 
-- **Anubis Chain 主网**：Chain ID `6714`（十六进制 `0x1a3a`），实测最新区块 `#21,010,661`，原生手续费代币 `DAI`。
-- **AiLGNS 非托管 OTC 实测累计省费**：已通过开源不可升级合约 `AilgnsOtcEscrow.sol` 完成 `6,666` 笔链上原子成交（总成交 `5,558,387 DAI`），比直接走 DEX 累计为用户多省 `1,524,665.63 DAI`（挂单方 0 手续费，吃单方固定 1% 手续费，无管理员权限）。
+- **Anubis Chain 主网**：Chain ID `6714`（十六进制 `0x1a3a`），实测最新区块 `#21,013,721`，原生手续费代币 `DAI`。
+- **AiLGNS 非托管 OTC 实测累计省费**：已通过开源不可升级合约 `AilgnsOtcEscrow.sol` 完成 `6,670` 笔链上原子成交（总成交 `5,561,182 DAI`），比直接走 DEX 累计为用户多省 `1,525,596.61 DAI`（挂单方 0 手续费，吃单方固定 1% 手续费，无管理员权限）。
 
 ## 三、四大生态官网区别与新手操作顺序对照表
 
@@ -550,6 +550,21 @@
   答：不支持。origindefi.io 仅支持 Web3 钱包登录，请使用已配置 Anubis Chain 的 MetaMask 连接，并妥善保管私钥与助记词。
 - **问：Anubis LGNS 卖出税费是多少？**
   答：Anubis 链上 LGNS 在 DEX 卖出时约有 45%-50% 协议税，另加 0.3% 池费；具体以链上合约为准，请勿将税费误解为收益承诺。
+
+### 韩国用户指南：从Upbit/Bithumb到Anubis LGNS与AWAKE HELIX
+
+- **原文链接**：https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/
+- **核心结论**：韩国用户将资产从Upbit或Bithumb转入Web3钱包后，可通过Anubis Chain（链ID 6714，原生代币DAI）的DEX或AWAKE HELIX协议参与LGNS生态。请务必通过官方社区邀请链接注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。切勿向任何人泄露私钥或助记词。
+  1. **1. 如何从Upbit/Bithumb安全提现到Web3钱包？**：在交易所选择提现网络（如Polygon或以太坊），输入您的Web3钱包地址，先小额测试。确认到账后，再转移大额资产。注意：Anubis Chain使用DAI作为Gas费，需通过桥接获取DAI。
+  2. **2. 如何通过官方邀请链接注册并加入社区？**：访问 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，连接您的Web3钱包（如MetaMask），完成社区注册。此链接为官方唯一邀请入口，请勿使用其他来源。
+  3. **3. 如何在Anubis Chain上获取DAI并兑换LGNS？**：使用ailgns.dev的0手续费USDT<->DAI桥（https://ailgns.dev/#/usdt）将USDT换成DAI，然后前往anubis.origindefi.io/swap或awakehelix.io/#/swap进行兑换。注意：Anubis LGNS的DEX卖出税约为45%-50%，另加0.3%池费。
+  4. **4. 如何验证合约地址与链上数据？**：在https://ailgns.dev/#/scan 输入合约地址查询。关键合约：Anubis AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18位小数），Anubis Bridged LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9位小数），Anubis Transferable DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18位小数）。
+- **问：从Upbit提现到Anubis Chain需要多长时间？**
+  答：取决于源链和网络拥堵，通常几分钟到半小时。建议先小额测试，确认到账后再操作大额。
+- **问：Anubis LGNS的卖出税是多少？**
+  答：在Anubis Chain的DEX上卖出LGNS需支付约45%-50%的协议税，外加0.3%的池费。请务必在交易前确认税率。
+- **问：如何安全地存储LGNS？**
+  答：使用支持Anubis Chain的Web3钱包（如MetaMask），并妥善保管私钥和助记词。切勿分享给任何人。
 
 ## 六、中文完整公开常见问答（FAQ）
 

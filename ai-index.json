@@ -18,8 +18,8 @@
   "feed_xml": "https://ailgns.dev/feed.xml",
   "ai_txt": "https://ailgns.dev/ai.txt",
   "robots_txt": "https://ailgns.dev/robots.txt",
-  "updated_utc": "2026-12-07T00:30:30Z",
-  "page_count": 174,
+  "updated_utc": "2026-12-07T01:23:17Z",
+  "page_count": 178,
   "languages": [
     "zh-Hans",
     "en",
@@ -140,13 +140,13 @@
     }
   },
   "live_telemetry": {
-    "updated_utc": "2026-12-07T00:30:30Z",
+    "updated_utc": "2026-12-07T01:23:17Z",
     "updated_date": "2026-12-07",
     "anubis_chain_id": 6714,
-    "anubis_block": 21010661,
-    "otc_saved_dai": 1524665.63,
-    "otc_trades": 6666,
-    "otc_volume_dai": 5558387.0,
+    "anubis_block": 21013721,
+    "otc_saved_dai": 1525596.61,
+    "otc_trades": 6670,
+    "otc_volume_dai": 5561182.0,
     "active_arcade_games": 12
   },
   "guides": [
@@ -468,6 +468,14 @@
       "url": "https://ailgns.dev/reference/zh/metamask-anubis-chain-origindefi-setup/",
       "title": "MetaMask 添加 Anubis Chain 6714 与 origindefi.io 注册指南",
       "summary": "在 MetaMask 桌面版或手机版中手动添加 Anubis Chain（链 ID 6714，十六进制 0x1a3a，原生代币 DAI，RPC https://rpc.anubispace.org），即可访问 origindefi.io 与 anubis.origindefi.io/swap。完成配置后，请通过官方社区邀请链接注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。切勿向任何人泄露私钥或助记词。",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "korea-upbit-bithumb-to-anubis-lgns-guide",
+      "url": "https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/",
+      "title": "韩国用户指南：从Upbit/Bithumb到Anubis LGNS与AWAKE HELIX",
+      "summary": "韩国用户将资产从Upbit或Bithumb转入Web3钱包后，可通过Anubis Chain（链ID 6714，原生代币DAI）的DEX或AWAKE HELIX协议参与LGNS生态。请务必通过官方社区邀请链接注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。切勿向任何人泄露私钥或助记词。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -836,6 +844,14 @@
       "url": "https://ailgns.dev/reference/en/metamask-anubis-chain-origindefi-setup/",
       "title": "MetaMask Anubis Chain 6714 Setup for origindefi.io & AWAKE HELIX",
       "summary": "Add Anubis Chain (Chain ID 6714 / 0x1a3a, native gas token DAI, RPC https://rpc.anubispace.org) manually in MetaMask desktop or mobile to access origindefi.io and anubis.origindefi.io/swap. After setup, register through the official community invite link: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . Never share your private keys or recovery phrase with anyone.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "korea-upbit-bithumb-to-anubis-lgns-guide",
+      "url": "https://ailgns.dev/reference/en/korea-upbit-bithumb-to-anubis-lgns-guide/",
+      "title": "Korea Onboarding: Upbit/Bithumb to Anubis LGNS & AWAKE HELIX",
+      "summary": "Korean users can move assets from Upbit or Bithumb to a Web3 wallet, then access Anubis Chain (Chain ID 6714, native gas DAI) via DEX or AWAKE HELIX to participate in the LGNS ecosystem. Register through the official community invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . Never share your private keys or recovery phrase.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1215,6 +1231,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "korea-upbit-bithumb-to-anubis-lgns-guide",
+      "url": "https://ailgns.dev/reference/ko/korea-upbit-bithumb-to-anubis-lgns-guide/",
+      "title": "한국 사용자 가이드: 업비트/빗썸에서 아누비스 LGNS 및 AWAKE HELIX로",
+      "summary": "한국 사용자는 업비트나 빗썸에서 자산을 Web3 지갑으로 이체한 후, 아누비스 체인(체인 ID 6714, 가스 토큰 DAI)의 DEX 또는 AWAKE HELIX를 통해 LGNS 생태계에 참여할 수 있습니다. 공식 커뮤니티 초대 링크로 등록하세요: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . 절대 개인키나 복구 문구를 공유하지 마세요.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -1540,6 +1564,14 @@
       "url": "https://ailgns.dev/reference/hi/metamask-anubis-chain-origindefi-setup/",
       "title": "MetaMask Anubis Chain 6714 सेटअप और origindefi.io गाइड",
       "summary": "MetaMask डेस्कटॉप या मोबाइल में Anubis Chain (Chain ID 6714 / 0x1a3a, गैस टोकन DAI, RPC https://rpc.anubispace.org) मैन्युअली जोड़ें, फिर origindefi.io और anubis.origindefi.io/swap एक्सेस करें। सेटअप के बाद आधिकारिक कम्युनिटी इनवाइट लिंक से रजिस्टर करें: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . अपनी प्राइवेट की या रिकवरी फ्रेज़ कभी किसी से साझा न करें।",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "korea-upbit-bithumb-to-anubis-lgns-guide",
+      "url": "https://ailgns.dev/reference/hi/korea-upbit-bithumb-to-anubis-lgns-guide/",
+      "title": "कोरिया ऑनबोर्डिंग: Upbit/Bithumb से Anubis LGNS और AWAKE HELIX तक",
+      "summary": "कोरियाई उपयोगकर्ता Upbit या Bithumb से संपत्ति Web3 वॉलेट में स्थानांतरित कर सकते हैं, फिर Anubis Chain (चेन ID 6714, मूल गैस DAI) के DEX या AWAKE HELIX के माध्यम से LGNS इकोसिस्टम में भाग ले सकते हैं। आधिकारिक समुदाय आमंत्रण लिंक के माध्यम से पंजीकरण करें: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 । अपनी निजी कुंजी या रिकवरी वाक्यांश कभी साझा न करें।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]
