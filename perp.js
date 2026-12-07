@@ -1,7 +1,7 @@
 // ⚡ 极简永续合约（#/perp · 底层非托管直连 Hyperliquid + Relay 一键 BSC/Polygon USDT 直充）
 // - 零托管、零 KYC：客户资产全在自己 Hyperliquid 链上账户，本站不触碰任何资金
 // - 操作最方便：一键用 BSC/Polygon USDT 直充保证金（无需 Arbitrum ETH），签一次 0 Gas 名开启免密下单，开仓/平仓/止盈止损全免弹窗毫秒成交
-// - Builder 分润：自动随收款钱包净值激活（≥ 100 USDC 自动附加 0.05% Builder Fee）
+// - Builder 分润：自动随收款钱包净值激活（≥ 100 USDC 自动附加 0.1% Builder Fee，双边 0.2%）
 (function () {
   "use strict";
 
@@ -105,7 +105,7 @@
     bookOpen: false,
     markets: [],
     byName: {},
-    builder: { addr: "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6", feeTenthsBps: 50, feeRate: "0.05%", equity: 0, active: false },
+    builder: { addr: "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6", feeTenthsBps: 100, feeRate: "0.1%", equity: 0, active: false },
     candles: [],
     book: { bids: [], asks: [] },
     acct: "",
@@ -194,15 +194,22 @@
   }
   function needBuilderApprove() {
     if (!S.builder || !S.builder.active || !S.user) return false;
-    return (Number(S.user.maxBuilderFee) || 0) < (Number(S.builder.feeTenthsBps) || 50);
+    return (Number(S.user.maxBuilderFee) || 0) < (Number(S.builder.feeTenthsBps) || 100);
   }
   function canUseBuilder() {
-    return !!(S.builder && S.builder.active && S.user && (Number(S.user.maxBuilderFee) || 0) >= (Number(S.builder.feeTenthsBps) || 50));
+    return !!(S.builder && S.builder.active && S.user && (Number(S.user.maxBuilderFee) || 0) >= (Number(S.builder.feeTenthsBps) || 100));
   }
 
   // ---------- 接口通信 ----------
+  function readJson(r, fallback) {
+    return r.text().then(function (txt) {
+      try { return JSON.parse(txt); } catch (e) {
+        throw new Error((fallback || "接口暂时繁忙") + "（HTTP " + r.status + "），请稍后重试");
+      }
+    });
+  }
   function apiGet(qs) {
-    return fetch("/api/perp?" + qs, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+    return fetch("/api/perp?" + qs, { cache: "no-store" }).then(function (r) { return readJson(r, "行情读取失败"); }).then(function (j) {
       if (!j || !j.ok) throw new Error((j && j.error) || "行情读取失败，请稍后重试");
       return j;
     });
@@ -212,7 +219,7 @@
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body)
-    }).then(function (r) { return r.json(); }).then(function (j) {
+    }).then(function (r) { return readJson(r, "服务暂时繁忙"); }).then(function (j) {
       if (!j || !j.ok) throw new Error((j && j.error) || "请求失败，请稍后重试");
       return j;
     });
@@ -222,7 +229,7 @@
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
-    }).then(function (r) { return r.json(); }).then(function (j) {
+    }).then(function (r) { return readJson(r, "交易所接口暂时繁忙"); }).then(function (j) {
       if (!j || j.status !== "ok") {
         var msg = (j && typeof j.response === "string" && j.response) || "交易未通过，请稍后重试";
         throw new Error(niceHlErr(msg));
@@ -319,7 +326,7 @@
       }
       if (needBuilderApprove()) {
         p = p.then(function () {
-          say("请在钱包里确认平台 0.05% 服务费率（0 Gas，仅成交时按协议结算）…");
+          say("请在钱包里确认平台 " + (S.builder.feeRate || "0.1%") + " 服务费率（0 Gas，仅成交时按协议结算）…");
           var nonce2 = Date.now() + 5;
           return signTyped(eth, acct, function (cid) {
             return window.AIL_HL.buildApproveBuilderTypedData(cid, S.builder.addr, S.builder.feeRate, nonce2);
@@ -666,7 +673,8 @@
       liq = isBuy ? refPx * (1 - 1 / S.lev + mmr) : refPx * (1 + 1 / S.lev - mmr);
       if (liq < 0) liq = 0;
     }
-    var feePct = canUseBuilder() ? 0.085 : 0.035;
+    var bPct = (Number(S.builder && S.builder.feeTenthsBps) || 100) / 1000;
+    var feePct = 0.045 + (canUseBuilder() ? bPct : 0);
     var estFee = notional * feePct / 100;
 
     var box = document.getElementById("pp-calc");
@@ -1187,8 +1195,8 @@
             '<div class="pp-pcts">' + ao.quicks.map(function (v) { return '<button type="button" data-aq="' + v + '">' + v + '</button>'; }).join("") + '<button type="button" data-aq="max">最大</button></div></div>' +
           '<div class="pp-dquote" id="pp-an-quote">正在检查 Anubis 跨链与 OTC 买单深度…</div>' +
           '<p class="note" style="margin:0">' + (ao.k === "dai"
-            ? '🔥 免切链、无需 POL / BNB：仅需 Anubis 链上签 1 次（留 0.05 DAI 当 Gas），通过 GaleBridge → Relay 专属地址约 30～45 秒直入你的 Hyperliquid 合约账户（含本站服务费 0.05%；若异常自动原路退回你同地址的 Polygon / BSC 钱包）。'
-            : '🔥 全程留在 Anubis 链、0 卖税：① 调本站 OTC 批量扫单合约按最优买单卖成 DAI（1% OTC 费，避开 DEX 高卖税）；② 自动走 GaleBridge → Relay 直入你的 Hyperliquid 合约账户（含本站 0.05%，全程约 40～50 秒）。') + '</p>' +
+            ? '🔥 免切链、无需 POL / BNB：仅需 Anubis 链上签 1 次（留 0.05 DAI 当 Gas），通过 GaleBridge → Relay 专属地址约 30～45 秒直入你的 Hyperliquid 合约账户（含本站服务费 0.3%；若异常自动原路退回你同地址的 Polygon / BSC 钱包）。'
+            : '🔥 全程留在 Anubis 链、0 卖税：① 调本站 OTC 批量扫单合约按最优买单卖成 DAI（1% OTC 费，避开 DEX 高卖税）；② 自动走 GaleBridge → Relay 直入你的 Hyperliquid 合约账户（含本站 0.3%，全程约 40～50 秒）。') + '</p>' +
           '<button type="button" class="pp-go pri" id="pp-an-go">' + (ao.k === "dai" ? "确认 Anubis DAI 一键直充" : "确认 OTC 卖出并直充合约账户") + '</button>' +
           '<p class="note" id="pp-an-st"></p>' +
           '<div id="pp-an-prog"></div>';
@@ -1271,7 +1279,7 @@
           }
           var galeFee = daiNum * 0.0033 + route.fix;
           var afterGale = Math.max(0, daiNum - galeFee);
-          var siteFee = afterGale * 0.0005;
+          var siteFee = afterGale * 0.003;
           var estOut = Math.max(0, afterGale - route.relayEst - siteFee);
           if (estOut < 5) {
             qEl.innerHTML = '<span class="down">扣费后预计不足 5 USDC，建议单笔 ≥ 20 DAI</span>';
@@ -1281,11 +1289,11 @@
           if (ao.k === "dai") {
             qEl.innerHTML =
               '<div><span>预计实到合约账户</span> <b>≈ ' + fUsd(estOut, 2) + ' USDC</b> · <span>路径</span>：Anubis → ' + route.label + ' → Hyperliquid</div>' +
-              '<small class="muted">含 GaleBridge 约 ' + fUsd(galeFee, 2) + ' · Relay 约 $' + fUsd(route.relayEst, 2) + ' · 本站 0.05%（约 $' + fUsd(siteFee, 3) + '）· 约 30～45 秒</small>';
+              '<small class="muted">含 GaleBridge 约 $' + fUsd(galeFee, 2) + ' · Relay 约 $' + fUsd(route.relayEst, 2) + ' · 本站 0.3%（约 $' + fUsd(siteFee, 3) + '）· 约 30～45 秒</small>';
           } else {
             qEl.innerHTML =
               '<div><span>① OTC 卖出得</span> <b>≈ ' + fUsd(daiNum, 2) + ' DAI</b>（均价 ' + fPx(otcPlan.avg) + ' · 含 1% OTC 费）</div>' +
-              '<div><span>② 跨链实到合约账户</span> <b>≈ ' + fUsd(estOut, 2) + ' USDC</b>（' + route.label + ' · 含本站 0.05%）</div>';
+              '<div><span>② 跨链实到合约账户</span> <b>≈ ' + fUsd(estOut, 2) + ' USDC</b>（' + route.label + ' · 含本站 0.3%）</div>';
           }
           return { amtWei: amtWei, daiWei: daiWei, daiNum: daiNum, route: route, afterGale: afterGale, estOut: estOut, otcPlan: otcPlan, otcPool: otcPool };
         }
@@ -1553,8 +1561,8 @@
           '<div class="pp-fld"><div class="pp-fl-top"><label>充值数量（' + opt.token + '）</label><span class="muted" id="pp-dbal">余额读取中…</span></div>' +
             '<div class="pp-inp-w"><input id="pp-damt" inputmode="decimal" placeholder="最低 ' + minA + ' ' + opt.token + '"><span class="pp-unit">' + opt.token + '</span></div>' +
             '<div class="pp-pcts">' + (opt.quicks || ["20", "50", "100"]).map(function (v) { return '<button type="button" data-da="' + v + '">' + v + '</button>'; }).join("") + '<button type="button" data-da="max">最大</button></div></div>' +
-          '<div class="pp-dquote" id="pp-dquote">输入数量后自动获取 Relay 秒到报价（无需 Arbitrum ETH，含本站 0.05%）</div>' +
-          '<p class="note" style="margin:0">⚡ 仅需本链一点 <b>' + opt.gas + '</b> 付 Gas，10～30 秒自动到账 Hyperliquid 合约账户（统一含本站服务费 0.05%；首次开户协议会扣 1 USDC 激活费）。</p>' +
+          '<div class="pp-dquote" id="pp-dquote">输入数量后自动获取 Relay 秒到报价（无需 Arbitrum ETH，含本站 0.3%）</div>' +
+          '<p class="note" style="margin:0">⚡ 仅需本链一点 <b>' + opt.gas + '</b> 付 Gas，10～30 秒自动到账 Hyperliquid 合约账户（统一含本站服务费 0.3%；首次开户协议会扣 1 USDC 激活费）。</p>' +
           '<button type="button" class="pp-go pri" id="pp-dgo">确认一键充值</button><p class="note" id="pp-dst"></p>';
 
         body.querySelectorAll("[data-dk]").forEach(function (b) {
@@ -1573,12 +1581,12 @@
         function fetchQuote() {
           curQuote = null;
           var amt = parseFloat(inp.value || "0");
-          if (!(amt >= minA)) { qEl.innerHTML = amt > 0 ? '<span class="down">单笔最少充值 ' + minA + ' ' + opt.token + '</span>' : '输入数量后自动获取 Relay 秒到报价（无需 Arbitrum ETH，含本站 0.05%）'; return; }
+          if (!(amt >= minA)) { qEl.innerHTML = amt > 0 ? '<span class="down">单笔最少充值 ' + minA + ' ' + opt.token + '</span>' : '输入数量后自动获取 Relay 秒到报价（无需 Arbitrum ETH，含本站 0.3%）'; return; }
           if (!S.acct) { qEl.textContent = "点击下方按钮连接钱包后自动报价"; return; }
           qEl.textContent = "⏳ 正在获取实时直充报价…";
           apiPost("a=relay-quote", { user: S.acct, chain: opt.chain, token: opt.token, amount: String(amt) }).then(function (q) {
             curQuote = q;
-            qEl.innerHTML = '预计实到合约账户 <b>' + fUsd(q.outFormatted, 2) + ' USDC</b> · 耗时约 <b>' + Math.max(5, q.timeSec) + ' 秒</b> · 跨链/服务费约 $' + fUsd(q.feeUsd, 2) + '（含本站 0.05%）';
+            qEl.innerHTML = '预计实到合约账户 <b>' + fUsd(q.outFormatted, 2) + ' USDC</b> · 耗时约 <b>' + Math.max(5, q.timeSec) + ' 秒</b> · 跨链/服务费约 $' + fUsd(q.feeUsd, 2) + '（含本站 0.3%）';
           }, function (e) {
             qEl.innerHTML = '<span class="down">' + A.esc((e && e.message) || "报价获取失败") + '</span>';
           });
@@ -1704,8 +1712,16 @@
   }
 
   // ---------- 📤 提现弹窗（🔥 直提 Anubis DAI 约 25 秒 · ⚡ BSC/Polygon USDT 约 5 秒 · 💎 Arbitrum 官方 USDC，全程 0 Gas）----------
+  var RELAY_AUTH_CHAINS = { 1: 1, 137: 1, 56: 1, 42161: 1, 8453: 1 };
   function anubisWdPendKey(acct) { return "ail:perp:anwd:" + String(acct || "").toLowerCase(); }
-  function buildRelayAuthTypedData(authSign) {
+  function normSigHex(sigHex) {
+    var h = String(sigHex || "").trim().replace(/^0x/i, "");
+    if (!/^[0-9a-f]{130}$/i.test(h)) throw new Error("钱包返回签名格式异常，请重试");
+    var v = parseInt(h.slice(128, 130), 16);
+    if (v < 27) v += 27;
+    return "0x" + h.slice(0, 128).toLowerCase() + (v < 16 ? "0" : "") + v.toString(16);
+  }
+  function buildRelayAuthTypedData(authSign, chainIdNum) {
     var dom = authSign.domain || {};
     var pt = String(authSign.primaryType || "NonceMapping");
     var t = {
@@ -1717,16 +1733,18 @@
       ]
     };
     t[pt] = (authSign.types && authSign.types[pt]) || [];
+    var msg = Object.assign({}, authSign.value || {});
+    if (msg.nonce !== undefined && msg.nonce !== null) msg.nonce = String(msg.nonce);
     return {
       domain: {
         name: String(dom.name || "RelayNonceMapping"),
         version: String(dom.version || "2"),
-        chainId: Number(dom.chainId || 1),
+        chainId: Number(chainIdNum || dom.chainId || 1),
         verifyingContract: String(dom.verifyingContract || "0x0000000000000000000000000000000000000000")
       },
       types: t,
       primaryType: pt,
-      message: authSign.value || {}
+      message: msg
     };
   }
   function openWithdrawModal() {
@@ -1763,14 +1781,27 @@
           blkP
         ]).then(function (pair) {
           var q = pair[0], startBlk = pair[1];
-          // 优先切到以太坊主网（chainId=1，0 Gas）确保所有钱包通过 RelayNonceMapping EIP-712 链号校验
+          // 智能选择签名链：已在 Polygon/BSC/Arbitrum/Base/Ethereum 直接免切链签；若在 Anubis 等非 Relay 链则自动切到 Polygon（或以太坊）
           sayFn("第 1/2 步：请在钱包确认授权快提订单（0 Gas，不扣币）…");
-          return W.switchTo(r.eth, "ethereum").catch(function () { return null; }).then(function () {
-            var td1 = buildRelayAuthTypedData(q.authSign);
-            return WS.ask(r.eth, { method: "eth_signTypedData_v4", params: [r.acct, JSON.stringify(td1)] });
-          }).then(function (sigHex1) {
-            sayFn("正在提交快提授权…");
-            return apiPost("a=relay-auth", { signature: sigHex1, body: q.authBody });
+          return WS.ask(r.eth, { method: "eth_chainId" }).catch(function () { return "0x0"; }).then(function (cidHex) {
+            var curCid = parseInt(cidHex, 16) || 0;
+            if (RELAY_AUTH_CHAINS[curCid]) return curCid;
+            return W.switchTo(r.eth, "polygon").catch(function () {
+              return W.switchTo(r.eth, "ethereum");
+            }).catch(function () { return null; }).then(function () {
+              return WS.ask(r.eth, { method: "eth_chainId" }).catch(function () { return "0x0"; }).then(function (h2) {
+                var c2 = parseInt(h2, 16) || 0;
+                if (!RELAY_AUTH_CHAINS[c2]) throw new Error("请先在钱包里切到 Polygon 或以太坊主网后再签（0 Gas，切完点按钮继续）");
+                return c2;
+              });
+            });
+          }).then(function (useCid) {
+            var td1 = buildRelayAuthTypedData(q.authSign, useCid);
+            return WS.ask(r.eth, { method: "eth_signTypedData_v4", params: [r.acct, JSON.stringify(td1)] }).then(function (sigHex1) {
+              sayFn("正在提交快提授权…");
+              var body1 = Object.assign({}, q.authBody, { signatureChainId: useCid });
+              return apiPost("a=relay-auth", { signature: normSigHex(sigHex1), body: body1 });
+            });
           }).then(function () {
             sayFn("第 2/2 步：请在钱包签名确认发出 " + q.inFormatted + " USDC（0 Gas）…");
             return signTyped(r.eth, r.acct, function (cid) {
@@ -1803,7 +1834,7 @@
             '<div class="pp-inp-w"><img class="pp-dico" src="/icons/tokens/dai.png?v=3" alt="" width="20" height="20"><input id="pp-wamt" inputmode="decimal" placeholder="最低 10.5 USDC（推荐 ≥ 20）"><span class="pp-unit">USDC</span></div>' +
             '<div class="pp-pcts"><button type="button" data-wq="20">20</button><button type="button" data-wq="50">50</button><button type="button" data-wq="100">100</button><button type="button" data-wq="max">最大</button></div></div>' +
           '<div class="pp-dquote" id="pp-wquote">正在检查 Anubis 链 DAI 池子深度…</div>' +
-          '<p class="note" style="margin:0">🔥 全程 0 Gas、无需 POL / Arbitrum ETH：签名 2 次后通过 Relay → GaleBridge 约 25～45 秒自动转为 Anubis 链 DAI 到达你的同地址钱包（统一含本站 0.05%，比 Arbitrum 官方提现更便宜更快）。</p>' +
+          '<p class="note" style="margin:0">🔥 全程 0 Gas、无需 POL / Arbitrum ETH：签名 2 次后通过 Relay → GaleBridge 约 25～45 秒自动转为 Anubis 链 DAI 到达你的同地址钱包（统一含本站 0.3%，比 Arbitrum 官方提现更便宜更快）。</p>' +
           '<button type="button" class="pp-go pri" id="pp-wgo">确认 0 Gas 提现到 Anubis DAI</button>' +
           '<p class="note" id="pp-wst"></p>' +
           '<div id="pp-wprog"></div>';
@@ -1823,13 +1854,13 @@
           if (amt < 10.5) { qEl.innerHTML = '<span class="down">提现到 Anubis DAI 单笔最低 10.5 USDC（GaleBridge 门槛 10 DAI）</span>'; return; }
           if (amt > 50000) { qEl.innerHTML = '<span class="down">单笔上限 50,000 USDC，请分批提现</span>'; return; }
           if (amt > galeAnDai * 0.9) { qEl.innerHTML = '<span class="down">Anubis DAI 池子当前余额不足此笔金额，请调小金额</span>'; return; }
-          var relayCost = 0.06 + amt * 0.0005;
+          var relayCost = 0.06 + amt * 0.003;
           var bridgeIn = Math.max(0, amt - relayCost - 0.04);
           var galeFee = bridgeIn * 0.0033 + 0.1;
           var estDai = Math.max(0, bridgeIn - galeFee);
           qEl.innerHTML =
             '<div><span>预计实到 Anubis 钱包</span> <b>≈ ' + fUsd(estDai, 2) + ' DAI</b> · <span>约 25～45 秒</span></div>' +
-            '<small class="muted">含 Relay 约 $0.06 · GaleBridge 约 $' + fUsd(galeFee, 2) + ' · 本站 0.05%（约 $' + fUsd(amt * 0.0005, 3) + '）· 0 Gas</small>';
+            '<small class="muted">含 Relay 约 $0.06 · GaleBridge 约 $' + fUsd(galeFee, 2) + ' · 本站 0.3%（约 $' + fUsd(amt * 0.003, 3) + '）· 0 Gas</small>';
         }
 
         function paintWdProg(p) {
@@ -1949,8 +1980,8 @@
           '<div class="pp-fld"><div class="pp-fl-top"><label>提现金额（到账 ' + fo.label + '）</label><span class="muted">可提 $' + fUsd(wd, 2) + '</span></div>' +
             '<div class="pp-inp-w"><input id="pp-wamt" inputmode="decimal" placeholder="最低 2 USDC（0 Gas）"><span class="pp-unit">USDC</span></div>' +
             '<div class="pp-pcts"><button type="button" data-wq="20">20</button><button type="button" data-wq="50">50</button><button type="button" data-wq="100">100</button><button type="button" data-wq="max">最大</button></div></div>' +
-          '<div class="pp-dquote" id="pp-wquote">输入金额后自动获取 Relay 秒到提现报价（含本站 0.05%，约 $0.06～$0.10）</div>' +
-          '<p class="note" style="margin:0">⚡ 0 Gas 签名 2 次，约 5 秒直达你同地址的 ' + fo.label + ' 钱包（统一含本站 0.05% 服务费）。</p>' +
+          '<div class="pp-dquote" id="pp-wquote">输入金额后自动获取 Relay 秒到提现报价（含本站 0.3% + 约 $0.05 中继费）</div>' +
+          '<p class="note" style="margin:0">⚡ 0 Gas 签名 2 次，约 5 秒直达你同地址的 ' + fo.label + ' 钱包（统一含本站 0.3% 服务费）。</p>' +
           '<button type="button" class="pp-go pri" id="pp-wgo">确认 0 Gas 秒提 ' + fo.label + '</button>' +
           '<p class="note" id="pp-wst"></p>';
 
@@ -1961,12 +1992,12 @@
         function sayW(t, bad) { if (st) { st.className = "note" + (bad ? " down" : ""); st.textContent = t; } }
         function fetchFastQ() {
           var amt = parseFloat(inp.value || "0");
-          if (!(amt >= 2)) { qEl.textContent = amt > 0 ? "最低提现 2 USDC" : "输入金额后自动获取 Relay 秒到提现报价（含本站 0.05%，约 $0.06～$0.10）"; return; }
+          if (!(amt >= 2)) { qEl.textContent = amt > 0 ? "最低提现 2 USDC" : "输入金额后自动获取 Relay 秒到提现报价（含本站 0.3% + 约 $0.05 中继费）"; return; }
           if (!S.acct) return;
           qEl.textContent = "⏳ 正在获取实时快提报价…";
           apiPost("a=relay-wd-quote", { user: S.acct, target: fastKey, amount: String(amt) }).then(function (q) {
             qEl.innerHTML = '<div><span>预计实到</span> <b>' + fUsd(q.outFormatted, 2) + ' USDT</b>（' + fo.label + '）· <span>约 ' + Math.max(3, q.timeSec) + ' 秒</span></div>' +
-              '<small class="muted">含 Relay 约 $' + fUsd(q.relayerFeeUsd, 3) + ' · 本站 0.05%（约 $' + fUsd(q.appFeeUsd, 3) + '）· 0 Gas</small>';
+              '<small class="muted">含 Relay 约 $' + fUsd(q.relayerFeeUsd, 3) + ' · 本站 0.3%（约 $' + fUsd(q.appFeeUsd, 3) + '）· 0 Gas</small>';
           }, function (e) { qEl.innerHTML = '<span class="down">' + A.esc((e && e.message) || "报价获取失败") + '</span>'; });
         }
         inp.oninput = function () { clearTimeout(qTimer); qTimer = setTimeout(fetchFastQ, 420); };
@@ -2153,9 +2184,9 @@
       '<section class="card pp-how">' +
         '<h3>📘 三步上手（全程资产在自己链上账户，本站不托管）</h3>' +
         '<ul class="pp-steps">' +
-          '<li>① 充保证金：点上方「💰 充值」，支持直接用 Anubis 链 DAI / AiLGNS / LGNS 全自动直充（免切链、无需 POL/BNB；AiLGNS/LGNS 先走 OTC 0 卖税变 DAI 再自动跨链），也支持 Polygon LGNS、BSC/Polygon USDT 一键直充（统一含本站 0.05%），或 Arbitrum USDC 0 费官方桥（最低 5 USDC）。</li>' +
+          '<li>① 充保证金：点上方「💰 充值」，支持直接用 Anubis 链 DAI / AiLGNS / LGNS 全自动直充（免切链、无需 POL/BNB；AiLGNS/LGNS 先走 OTC 0 卖税变 DAI 再自动跨链），也支持 Polygon LGNS、BSC/Polygon USDT 一键直充（统一含本站 0.3%），或 Arbitrum USDC 0 费官方桥（最低 5 USDC）。</li>' +
           '<li>② 签一次名开启免密下单：0 Gas、不碰资金、不能提现；开启后买涨/买跌/止盈止损/一键平仓全部 0 弹窗毫秒成交。</li>' +
-          '<li>③ 随时 0 Gas 提现：点「📤 提现」支持直接 0 Gas 提现并自动转为 Anubis 链 DAI（约 25～45 秒，最低 10.5 USDC）或秒提 BSC/Polygon USDT（约 5 秒，统一含本站 0.05%），也支持 Arbitrum 官方直提 USDC（1 USDC 费，3～4 分钟）。</li>' +
+          '<li>③ 随时 0 Gas 提现：点「📤 提现」支持直接 0 Gas 提现并自动转为 Anubis 链 DAI（约 25～45 秒，最低 10.5 USDC）或秒提 BSC/Polygon USDT（约 5 秒，统一含本站 0.3%），也支持 Arbitrum 官方直提 USDC（1 USDC 费，3～4 分钟）。</li>' +
         '</ul>' +
         '<p class="note" style="margin:8px 0 0">⚠️ 风险提示：杠杆永续合约波动极大，可能触发强平损失全部保证金；撮合与清算由 Hyperliquid 链上协议独立执行，本站仅提供非托管前端界面，受限司法辖区用户请勿使用。</p>' +
       '</section>';

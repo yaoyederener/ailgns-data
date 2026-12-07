@@ -1,6 +1,6 @@
 // ⚡ 非托管永续合约数据与直充路由接口（/api/perp）
 // 1. 只读行情与账户状态代理自 Hyperliquid 官方公开 /info 接口（边缘缓存加速，减轻客户端请求）
-// 2. 自动检测平台 Builder 收款钱包（0xedb9...b1e6）在 Hyperliquid 的净值：≥ 100 USDC 自动启用 0.05% Builder 分润
+// 2. 自动检测平台 Builder 收款钱包（0xedb9...b1e6）在 Hyperliquid 的净值：≥ 100 USDC 自动启用 0.1% Builder 分润（协议上限，双边 0.2%）
 // 3. 一键直充（BSC / Polygon USDT、Arbitrum / Base USDC → Hyperliquid 保证金）经 Relay 官方接口报价并做严格交易安全校验
 // 4. 绝不触碰用户私钥；所有下单/撤单/杠杆/提现签名均在客户浏览器本地完成并直连 Hyperliquid
 
@@ -14,9 +14,10 @@ const BUILDER_ADDR = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
 const GALE_DEST_CONTRACT = "0xc615f91a31791f1bf4ac7f7fdc60525bf1804186";
 const ANUBIS_DAI_ADDR = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
 const HL_USDC_TOKEN = "USDC:0x6d1e7cde53ba9467b783cb7c530ce054";
-const RELAY_APP_FEE_BPS = "5"; // 5 bps = 0.05%（全站永续充提统一服务费，由 Relay 原生结算至收款钱包，客户免多签）
-const BUILDER_FEE_TENTHS_BPS = 50; // 50 = 5 bps = 0.05%（协议上限 100 = 0.1%）
-const BUILDER_FEE_RATE = "0.05%";
+const RELAY_APP_FEE_BPS = "30"; // 30 bps = 0.3%（全站永续充提统一服务费，与全网聚合闪兑 0.3% 一致，由 Relay 原生结算至收款钱包，客户免多签）
+const BUILDER_FEE_TENTHS_BPS = 100; // 100 = 10 bps = 0.1%（Hyperliquid 协议最高上限，开平仓双边 0.2%）
+const BUILDER_FEE_RATE = "0.1%";
+const RELAY_AUTH_CHAINS = new Set([1, 137, 56, 42161, 8453]); // Relay /authorize 实测支持的签名链 ID
 const BUILDER_MIN_EQUITY = 100; // Hyperliquid 协议要求 Builder 合约账户 ≥ 100 USDC
 
 const HOT_ORDER = [
@@ -324,7 +325,7 @@ export async function onRequest(context) {
         const r = await fetchJSON(RELAY_STATUS + "?requestId=" + encodeURIComponent(id), {
           headers: { "User-Agent": "ailgns-perp/1.0" },
         }, 9000);
-        if (!r.ok) return jsonResp({ ok: false, error: "暂无法读取到账状态" }, 502);
+        if (!r.ok) return jsonResp({ ok: false, error: "暂无法读取到账状态" }, 400);
         const rd = r.data || {};
         return jsonResp({
           ok: true,
@@ -375,7 +376,7 @@ export async function onRequest(context) {
       const rqd = rq.data || {};
       if (!rq.ok || !Array.isArray(rqd.steps) || !rqd.steps.length) {
         const msg = rqd.message || rqd.error || "当前路线暂不可用，请换个金额或链再试";
-        return jsonResp({ ok: false, error: msg }, 502);
+        return jsonResp({ ok: false, error: msg }, 400);
       }
 
       // 严格交易安全校验：核对每一步链 ID、发起人、授权合约、路由合约，防钓鱼替换
@@ -384,7 +385,7 @@ export async function onRequest(context) {
       for (let i = 0; i < rqd.steps.length; i++) {
         const s = rqd.steps[i];
         if (!s || s.kind !== "transaction" || !Array.isArray(s.items) || !s.items.length) {
-          return jsonResp({ ok: false, error: "直充路线含不支持的交互步骤，已自动拦截" }, 502);
+          return jsonResp({ ok: false, error: "直充路线含不支持的交互步骤，已自动拦截" }, 400);
         }
         for (let j = 0; j < s.items.length; j++) {
           const d = (s.items[j] && s.items[j].data) || {};
@@ -392,15 +393,15 @@ export async function onRequest(context) {
           const from = String(d.from || "").toLowerCase();
           const dataHex = String(d.data || "0x");
           if (!isAddr(to) || from !== user || Number(d.chainId) !== cfg.chainId) {
-            return jsonResp({ ok: false, error: "安全校验未通过（链或接收方不匹配），已拦截" }, 502);
+            return jsonResp({ ok: false, error: "安全校验未通过（链或接收方不匹配），已拦截" }, 400);
           }
           if (s.id === "approve") {
             if (to !== tok.addr.toLowerCase() || !/^0x095ea7b3[0-9a-f]{128}$/i.test(dataHex)) {
-              return jsonResp({ ok: false, error: "授权合约校验未通过，已拦截" }, 502);
+              return jsonResp({ ok: false, error: "授权合约校验未通过，已拦截" }, 400);
             }
           } else {
             if (!RELAY_ROUTERS.has(to)) {
-              return jsonResp({ ok: false, error: "直充路由不在白名单内，已拦截" }, 502);
+              return jsonResp({ ok: false, error: "直充路由不在白名单内，已拦截" }, 400);
             }
             depositTo = to;
           }
@@ -418,7 +419,7 @@ export async function onRequest(context) {
         if (steps[i].id === "approve" && depositTo) {
           const spender = "0x" + steps[i].data.slice(34, 74).toLowerCase();
           if (spender !== depositTo) {
-            return jsonResp({ ok: false, error: "授权对象与直充路由不一致，已拦截" }, 502);
+            return jsonResp({ ok: false, error: "授权对象与直充路由不一致，已拦截" }, 400);
           }
         }
       }
@@ -450,7 +451,7 @@ export async function onRequest(context) {
 
     // Anubis 链直充（DAI / AiLGNS / LGNS → GaleBridge → Relay 专属中转地址 → Hyperliquid 永续账户）
     // 由 Relay 生成绑定客户地址的专属 Polygon/BSC 中转收款地址，客户全程留在 Anubis 链、无需 POL/BNB Gas
-    // 异常自动按 refundTo 原路退回客户同地址 Polygon/BSC 钱包；统一收 0.05% 本站服务费（appFees=5）
+    // 异常自动按 refundTo 原路退回客户同地址 Polygon/BSC 钱包；统一收 0.3% 本站服务费（appFees=30）
     if (request.method === "POST" && act === "relay-dep-addr") {
       let body = null;
       try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, error: "请求格式错误" }, 400); }
@@ -490,7 +491,7 @@ export async function onRequest(context) {
       const rqd = rq.data || {};
       if (!rq.ok || !Array.isArray(rqd.steps) || !rqd.steps.length) {
         const msg = rqd.message || rqd.error || "中转通道暂不可用，请稍后再试";
-        return jsonResp({ ok: false, error: msg }, 502);
+        return jsonResp({ ok: false, error: msg }, 400);
       }
 
       // 6 重防钓鱼严格校验：确保中转地址是 Relay 为当前客户生成的原生 ERC-20 收款地址且目标链=Hyperliquid
@@ -514,7 +515,7 @@ export async function onRequest(context) {
         Number(itemData.chainId) !== cfg.chainId ||
         String(itemData.data || "").toLowerCase().indexOf(expectedPrefix) !== 0
       ) {
-        return jsonResp({ ok: false, error: "中转地址安全校验未通过，已自动拦截" }, 502);
+        return jsonResp({ ok: false, error: "中转地址安全校验未通过，已自动拦截" }, 400);
       }
 
       const outFmt = (det.currencyOut && det.currencyOut.amountFormatted) || "0";
@@ -610,15 +611,22 @@ export async function onRequest(context) {
             appFees: [{ recipient: BUILDER_ADDR, fee: RELAY_APP_FEE_BPS }],
           };
         }
-        const rq = await fetchJSON(RELAY_QUOTE, {
+        let rq = await fetchJSON(RELAY_QUOTE, {
           method: "POST",
           headers: { "Content-Type": "application/json", "User-Agent": "ailgns-perp/1.0" },
           body: JSON.stringify(reqBody),
         }, 12000);
+        if (!rq.ok && rq.status >= 500) {
+          rq = await fetchJSON(RELAY_QUOTE, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "User-Agent": "ailgns-perp/1.0" },
+            body: JSON.stringify(reqBody),
+          }, 12000);
+        }
         return { rq, bridgeUsdcNum };
       }
 
-      let bridgeUsdc = isAnubis ? Math.floor((amtNum * 0.9985 - 0.12) * 1e6) / 1e6 : 0;
+      let bridgeUsdc = isAnubis ? Math.floor((amtNum * 0.9955 - 0.12) * 1e6) / 1e6 : 0;
       if (isAnubis && bridgeUsdc < 10) bridgeUsdc = 10;
       let res = await askRelayWd(bridgeUsdc);
       let rqd = (res.rq && res.rq.data) || {};
@@ -636,7 +644,7 @@ export async function onRequest(context) {
       }
       if (!res.rq.ok || !Array.isArray(rqd.steps) || rqd.steps.length < 2) {
         const msg = rqd.message || rqd.error || "快提通道暂不可用，请稍后再试或选 Arbitrum 官方提现";
-        return jsonResp({ ok: false, error: msg }, 502);
+        return jsonResp({ ok: false, error: msg }, 400);
       }
 
       // 严格校验两步签名数据（防篡改、防超扣、防钓鱼接收方）
@@ -659,7 +667,7 @@ export async function onRequest(context) {
         !isAddr(sendP.destination) ||
         !depData.eip712Types || !depData.eip712PrimaryType
       ) {
-        return jsonResp({ ok: false, error: "快提安全校验未通过，已自动拦截" }, 502);
+        return jsonResp({ ok: false, error: "快提安全校验未通过，已自动拦截" }, 400);
       }
 
       const debitAmt = parseFloat(sendP.amount || "0") || 0;
@@ -692,34 +700,45 @@ export async function onRequest(context) {
       });
     }
 
-    // 📤 提交 Relay NonceMapping 授权签名（服务端转发避免跨域/墙内直连抖动）
+    // 📤 提交 Relay NonceMapping 授权签名（服务端转发避免跨域/墙内直连抖动；绝不返回 502 避免 Cloudflare/nginx 替换成 HTML）
     if (request.method === "POST" && act === "relay-auth") {
       let body = null;
       try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, error: "请求格式错误" }, 400); }
-      const sig = String((body && body.signature) || "").trim();
+      const rawSig = String((body && body.signature) || "").trim().replace(/^0x/i, "");
       const payload = body && body.body;
       if (
-        !/^0x[0-9a-f]{130}$/i.test(sig) || !payload ||
+        !/^[0-9a-f]{130}$/i.test(rawSig) || !payload ||
         payload.type !== "nonce-mapping" || Number(payload.walletChainId) !== 1337 ||
         !isAddr(payload.wallet) || !isAddr(payload.depositor) ||
         String(payload.wallet).toLowerCase() !== String(payload.depositor).toLowerCase()
       ) {
         return jsonResp({ ok: false, error: "授权签名参数不合法" }, 400);
       }
+      const sigCid = Number(payload.signatureChainId || 1);
+      if (!RELAY_AUTH_CHAINS.has(sigCid)) {
+        return jsonResp({ ok: false, error: "请先将钱包切换到 Polygon / 以太坊 / BSC / Arbitrum 主网后再签名（0 Gas）" }, 400);
+      }
+      // 兼容部分硬件/手机钱包返回 v=00/01，统一归一化为 1b/1c
+      let vNum = parseInt(rawSig.slice(128, 130), 16);
+      if (vNum < 27) vNum += 27;
+      const sig = "0x" + rawSig.slice(0, 128).toLowerCase() + vNum.toString(16).padStart(2, "0");
       const ra = await fetchJSON(RELAY_AUTH + "?signature=" + encodeURIComponent(sig), {
         method: "POST",
         headers: { "Content-Type": "application/json", "User-Agent": "ailgns-perp/1.0" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify(Object.assign({}, payload, { signatureChainId: sigCid })),
       }, 10000);
       if (!ra.ok) {
-        const msg = (ra.data && (ra.data.message || ra.data.error)) || "Relay 授权未通过，请重试";
-        return jsonResp({ ok: false, error: msg }, 502);
+        const rawMsg = String((ra.data && (ra.data.message || ra.data.error)) || "");
+        const msg = /invalid signature/i.test(rawMsg)
+          ? "钱包授权签名校验未通过，请确认钱包当前在 Polygon / 以太坊 / BSC / Arbitrum 主网后重试"
+          : (rawMsg || "Relay 授权未通过，请重试");
+        return jsonResp({ ok: false, error: msg }, 400);
       }
       return jsonResp({ ok: true });
     }
 
     return jsonResp({ ok: false, error: "请求方法不支持" }, 405);
   } catch (e) {
-    return jsonResp({ ok: false, error: (e && e.message) || "服务繁忙，请稍后再试" }, 502);
+    return jsonResp({ ok: false, error: (e && e.message) || "服务繁忙，请稍后再试" }, 400);
   }
 }
