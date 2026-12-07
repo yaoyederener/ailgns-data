@@ -9,14 +9,40 @@
   var HL_EX = "https://api.hyperliquid.xyz/exchange";
   var ARB_USDC = "0xaf88d065e77c8cc2239327c5edb3a432268e5831";
   var HL_BRIDGE2 = "0x2df1c51e09aecf9cacb7bc98cb1742757f163df7";
+  var ANUBIS_DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
+  var ANUBIS_AILGNS = "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb";
+  var ANUBIS_LGNS = "0x4d1d808a081fdac440703b3765fc61f8028c06b8";
+  var OTC_AILGNS = "0x4e730be6d46be71223ded5a32dc45799f6d4bc15";
+  var OTC_LGNS = "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818";
+  var OTC_ROUTER = "0x6ec474047a6c12d0cab53855a990c1c8b3996c20";
+  var SWEPT_TOPIC = "0x2dd220c0a634108812dcd2bfb91b386e16d5da52969e771d2a9bb90eb2995257";
+  var GALE_ANUBIS = "0xd1a5c8492ed1773ca0f1a97abad71afb122a750a";
+  var GALE_DEST = "0xc615f91a31791f1bf4ac7f7fdc60525bf1804186";
+  var GALE_PAY_TOPIC = "0xae33cb06d7303f889d953bb09540983050163c1c4c98b330db432a911cfb63fd";
+  var POLY_USDC = "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359";
+  var BSC_USDT = "0x55d398326f99059ff775485246999027b3197955";
   var SEL_BAL = "0x70a08231";
   var SEL_XFER = "0xa9059cbb";
+  var SEL_ALLOW = "0xdd62ed3e";
+  var SEL_APPROVE = "0x095ea7b3";
+  var SEL_GALE_DEP = "0x5f377433";
+  var SEL_SWEEP = "0x934a9456";
+  var ANUBIS_GAS_KEEP = 50000000000000000n; // Anubis 链留 0.05 DAI 当 Gas
+  var OTC_MIN_DAI = 1000000000000000000n;
+  var ANUBIS_MIN_DAI = 15; // 扣 GaleBridge + Relay 中继与开户费后确保顺利入账
+  var OTC_TRAPS = { ailgns: { 4609: 1 }, lgns: {} };
+  var ANUBIS_OPTS = [
+    { k: "dai",    sym: "DAI",    label: "Anubis · DAI",    badge: "1步",    addr: ANUBIS_DAI,    dec: 18, native: true,  quicks: ["20", "50", "100"] },
+    { k: "ailgns", sym: "AiLGNS", label: "Anubis · AiLGNS", badge: "OTC直充", addr: ANUBIS_AILGNS, dec: 18, otc: OTC_AILGNS, quicks: ["0.05", "0.1", "0.5"] },
+    { k: "lgns",   sym: "LGNS",   label: "Anubis · LGNS",   badge: "0卖税",   addr: ANUBIS_LGNS,   dec: 9,  otc: OTC_LGNS,   quicks: ["300", "500", "1000"] }
+  ];
 
   var DEP_OPTS = [
-    { k: "bsc_usdt",   chain: "bsc",      chainId: 56,    token: "USDT", label: "BSC · USDT",      badge: "推荐", addr: "0x55d398326f99059ff775485246999027b3197955", dec: 18, gas: "BNB" },
-    { k: "poly_usdt",  chain: "polygon",  chainId: 137,   token: "USDT", label: "Polygon · USDT",  badge: "",     addr: "0xc2132d05d31c914a87c6611c10748aeb04b58e8f", dec: 6,  gas: "POL" },
-    { k: "arb_usdc",   chain: "arbitrum", chainId: 42161, token: "USDC", label: "Arbitrum · USDC", badge: "",     addr: "0xaf88d065e77c8cc2239327c5edb3a432268e5831", dec: 6,  gas: "ETH" },
-    { k: "base_usdc",  chain: "base",     chainId: 8453,  token: "USDC", label: "Base · USDC",     badge: "",     addr: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", dec: 6,  gas: "ETH" }
+    { k: "bsc_usdt",   chain: "bsc",      chainId: 56,    token: "USDT", label: "BSC · USDT",      badge: "推荐", addr: "0x55d398326f99059ff775485246999027b3197955", dec: 18, gas: "BNB", min: 5,  quicks: ["20", "50", "100"] },
+    { k: "poly_usdt",  chain: "polygon",  chainId: 137,   token: "USDT", label: "Polygon · USDT",  badge: "",     addr: "0xc2132d05d31c914a87c6611c10748aeb04b58e8f", dec: 6,  gas: "POL", min: 5,  quicks: ["20", "50", "100"] },
+    { k: "poly_lgns",  chain: "polygon",  chainId: 137,   token: "LGNS", label: "Polygon · LGNS",  badge: "直充", addr: "0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01", dec: 9,  gas: "POL", min: 25, quicks: ["50", "100", "300"] },
+    { k: "arb_usdc",   chain: "arbitrum", chainId: 42161, token: "USDC", label: "Arbitrum · USDC", badge: "",     addr: "0xaf88d065e77c8cc2239327c5edb3a432268e5831", dec: 6,  gas: "ETH", min: 5,  quicks: ["20", "50", "100"] },
+    { k: "base_usdc",  chain: "base",     chainId: 8453,  token: "USDC", label: "Base · USDC",     badge: "",     addr: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", dec: 6,  gas: "ETH", min: 5,  quicks: ["20", "50", "100"] }
   ];
   var COIN_CN = {
     BTC: "比特币", ETH: "以太坊", SOL: "索拉纳", HYPE: "Hyperliquid", BNB: "币安币",
@@ -555,8 +581,9 @@
     var el = document.getElementById("pp-acctbar");
     if (!el) return;
     if (!S.acct) {
-      el.innerHTML = '<div class="pp-ab-l"><b>连接钱包即可开单</b><small>0 托管 · 0 KYC · 支持 BSC / Polygon USDT 一键直充</small></div>' +
-        '<button type="button" class="pp-btn-pri" id="pp-conn-top">连接钱包</button>';
+      el.innerHTML = '<div class="pp-ab-l"><b>连接钱包即可开单</b><small>0 托管 · 0 KYC · 支持 Anubis (DAI / AiLGNS / LGNS) 及多链一键直充</small></div>' +
+        '<div class="pp-ab-acts"><button type="button" class="ghost pp-btn-sm" id="pp-dep-pre">💰 充值</button><button type="button" class="pp-btn-pri" id="pp-conn-top">连接钱包</button></div>';
+      document.getElementById("pp-dep-pre").onclick = openDepositModal;
       document.getElementById("pp-conn-top").onclick = function () {
         connectWallet().then(function () { refreshUser(true); }, function (e) { setStatus(niceHlErr(e && e.message), true); });
       };
@@ -612,7 +639,7 @@
       go.textContent = "连接钱包开始交易";
     } else if (!S.user || S.user.equity < 1) {
       go.className = "pp-go pri";
-      go.textContent = "💰 先充值保证金（BSC / Polygon USDT 秒到）";
+      go.textContent = "💰 先充值保证金（Anubis / 多链秒到）";
     } else if (!isAgentLive() || needBuilderApprove()) {
       go.className = "pp-go pri";
       go.textContent = "🔑 签名开启免密交易（0 Gas，不动资金）";
@@ -932,31 +959,553 @@
     };
   }
 
-  // ---------- 💰 一键充值弹窗（BSC / Polygon USDT 一键直充 + Arbitrum 0 费官方桥）----------
+  // ---------- Anubis 链 OTC 卖单 + GaleBridge 跨链直充辅助工具 ----------
+  function ceilDiv(a, b) { return (a + b - 1n) / b; }
+  function weiToStr(v, dec, dg) {
+    var s = BigInt(v || 0n).toString().padStart(dec + 1, "0");
+    var i = s.slice(0, s.length - dec), f = s.slice(s.length - dec).slice(0, dg == null ? 4 : dg).replace(/0+$/, "");
+    return i + (f ? "." + f : "");
+  }
+  function otcParseOrders(j) {
+    var out = [], seen = {};
+    var raw = (j && j.orders) || "0x", from = Number((j && j.from) || 0);
+    if (raw && raw !== "0x" && raw.length > 130) {
+      var w = [];
+      for (var p = 2; p < raw.length; p += 64) w.push(raw.slice(p, p + 64));
+      var n = w.length > 1 ? Number(BigInt("0x" + w[1])) : 0;
+      for (var i = 0; i < n; i++) {
+        var o = w.slice(2 + i * 7, 9 + i * 7);
+        if (o.length < 7) continue;
+        var id = from + i;
+        seen[id] = 1;
+        out.push({
+          id: id, maker: ("0x" + o[0].slice(24)).toLowerCase(),
+          sellAilgns: BigInt("0x" + o[1]) === 1n, open: BigInt("0x" + o[2]) === 1n,
+          expiry: Number(BigInt("0x" + o[3])), giveTotal: BigInt("0x" + o[4]),
+          wantTotal: BigInt("0x" + o[5]), giveLeft: BigInt("0x" + o[6])
+        });
+      }
+    }
+    var old = (j && Array.isArray(j.old)) ? j.old : [];
+    for (var k = 0; k < old.length; k++) {
+      var x = old[k], oo = x && x.o;
+      if (!oo || oo.length < 7 || seen[x.id]) continue;
+      out.push({
+        id: Number(x.id), maker: ("0x" + oo[0].slice(24)).toLowerCase(),
+        sellAilgns: BigInt("0x" + oo[1]) === 1n, open: BigInt("0x" + oo[2]) === 1n,
+        expiry: Number(BigInt("0x" + oo[3])), giveTotal: BigInt("0x" + oo[4]),
+        wantTotal: BigInt("0x" + oo[5]), giveLeft: BigInt("0x" + oo[6])
+      });
+    }
+    return out;
+  }
+  function otcBuyPrice(o, dec) {
+    if (!o || o.wantTotal <= 0n) return 0;
+    return (Number(o.giveTotal) / 1e18) / (Number(o.wantTotal) / Math.pow(10, dec));
+  }
+  function otcBuyPool(bookJson, dec, acct, mkKey) {
+    var now = Date.now() / 1000, me = String(acct || "").toLowerCase(), traps = OTC_TRAPS[mkKey] || {};
+    var list = otcParseOrders(bookJson).filter(function (o) {
+      return o.open && !o.sellAilgns && o.expiry > now && o.giveLeft >= OTC_MIN_DAI && o.wantTotal > 0n && o.maker !== me && !traps[o.id];
+    });
+    list.sort(function (a, b) { return otcBuyPrice(b, dec) - otcBuyPrice(a, dec); });
+    // 工单 #661 防坑单保护：排除出价 ≤ 买单资金中位价一半的异常低价单
+    var mid = 0;
+    if (list.length >= 2) {
+      var tot = 0n, acc = 0n, i;
+      for (i = 0; i < list.length; i++) tot += list[i].giveLeft;
+      for (i = 0; i < list.length; i++) { acc += list[i].giveLeft; if (acc * 2n >= tot) { mid = otcBuyPrice(list[i], dec); break; } }
+    } else if (list.length === 1) {
+      mid = otcBuyPrice(list[0], dec);
+    }
+    return list.filter(function (o) { return !(mid > 0) || otcBuyPrice(o, dec) > mid * 0.5; }).slice(0, 40);
+  }
+  function otcPlanSell(pool, budgetTok, dec) {
+    var steps = [], dai = 0n, tok = 0n;
+    for (var i = 0; i < pool.length && tok < budgetTok; i++) {
+      var o = pool[i], amount = o.giveLeft, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
+      if (tok + pay > budgetTok) {
+        amount = (budgetTok - tok) * o.giveTotal / o.wantTotal;
+        if (amount <= 0n || amount < OTC_MIN_DAI) break;
+        pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
+        if (tok + pay > budgetTok) { amount -= 1n; if (amount <= 0n) break; pay = ceilDiv(amount * o.wantTotal, o.giveTotal); }
+      }
+      steps.push({ o: o, amount: amount, pay: pay });
+      dai += amount; tok += pay;
+    }
+    var netDai = steps.reduce(function (t, s) { return t + s.amount - s.amount / 100n; }, 0n);
+    var avg = tok > 0n ? (Number(dai) / 1e18) / (Number(tok) / Math.pow(10, dec)) : 0;
+    return { steps: steps, grossDai: dai, netDai: netDai, tok: tok, avg: avg };
+  }
+  function buildSweepSellData(otcAddr, plan, pool, dec) {
+    var ids = plan.steps.map(function (x) { return x.o.id; });
+    var amts = plan.steps.map(function (x) { return x.amount; });
+    var n0 = ids.length, maxPay = plan.steps.reduce(function (t, x) { return t + x.pay; }, 0n);
+    if (pool && pool.length && n0 < 40) {
+      try {
+        var used = {}, last = plan.steps[n0 - 1], worst = null;
+        plan.steps.forEach(function (x) { used[x.o.id] = 1; var qx = otcBuyPrice(x.o, dec); worst = worst === null ? qx : Math.min(worst, qx); });
+        if (last && last.amount < last.o.giveLeft) { ids.push(last.o.id); amts.push(last.o.giveLeft - last.amount); }
+        pool.forEach(function (o) {
+          if (used[o.id] || ids.length >= 40 || !(worst > 0)) return;
+          if (1 - otcBuyPrice(o, dec) / worst <= 0.005) { ids.push(o.id); amts.push(o.giveLeft); }
+        });
+      } catch (e) { ids.length = amts.length = n0; }
+    }
+    var arr = function (a) { return pad64(a.length) + a.map(pad64).join(""); };
+    var data = SEL_SWEEP + padAddr(otcAddr) + pad64(0) + pad64(6 * 32) + pad64((7 + ids.length) * 32) + pad64(maxPay) + pad64(0) + arr(ids) + arr(amts);
+    return { data: data, maxPay: maxPay };
+  }
+  function buildGaleDepositData(daiWei, destChainId, depositAddr, destTokenAddr) {
+    var memo = String(destChainId) + "," + String(depositAddr).toLowerCase() + "," + String(destTokenAddr).toLowerCase();
+    var hex = "";
+    for (var i = 0; i < memo.length; i++) hex += ("0" + memo.charCodeAt(i).toString(16)).slice(-2);
+    return SEL_GALE_DEP + padAddr(ANUBIS_DAI) + pad64(daiWei) + pad64(96) + pad64(memo.length) + hex + "0".repeat((64 - hex.length % 64) % 64);
+  }
+  function ensureErc20Approve(eth, acct, chainKey, tokenAddr, spender, needWei, sym, sayFn) {
+    return W.rpcOn(chainKey, "eth_call", [{ to: tokenAddr, data: SEL_ALLOW + padAddr(acct) + padAddr(spender) }, "latest"]).then(function (h) {
+      var cur = BigInt(h && h !== "0x" ? h : "0x0");
+      if (cur >= needWei) return;
+      sayFn("请在钱包确认授权 " + sym + "（仅授权本次数量）…");
+      var data = SEL_APPROVE + padAddr(spender) + pad64(needWei);
+      return WS.ask(eth, { method: "eth_sendTransaction", params: [{ from: acct, to: tokenAddr, data: data, value: "0x0" }] }).then(function (txh) {
+        sayFn("授权已提交，等待链上确认…");
+        return W.waitOn(chainKey, txh);
+      });
+    });
+  }
+  function anubisStep1Key(acct) { return "ail:perp:an1:" + String(acct || "").toLowerCase(); }
+  function anubisPendKey(acct) { return "ail:perp:anp:" + String(acct || "").toLowerCase(); }
+  function loadLsJson(k, maxAgeMs) {
+    try {
+      var j = JSON.parse(localStorage.getItem(k) || "null");
+      if (j && j.t && Date.now() - j.t < maxAgeMs) return j;
+    } catch (e) {}
+    return null;
+  }
+  function saveLsJson(k, v) {
+    try { if (v) localStorage.setItem(k, JSON.stringify(v)); else localStorage.removeItem(k); } catch (e) {}
+  }
+
+  // ---------- 💰 一键充值弹窗（Anubis DAI / AiLGNS / LGNS 全自动直充 + 多链一键充 + Arbitrum 0 费官方桥）----------
   function openDepositModal() {
-    var mode = "relay", pickKey = "bsc_usdt", balNum = null, curQuote = null, quoteTimer = 0;
+    var mode = "anubis", anKey = "dai", pickKey = "bsc_usdt", balNum = null, curQuote = null, quoteTimer = 0;
+    var anBal = {}, anBooks = {}, galeInfo = null, galeLiq = { polyUsdc: 0, bscUsdt: 0, ok: false }, anPollTimer = 0;
     function getOpt() { return DEP_OPTS.filter(function (x) { return x.k === pickKey; })[0] || DEP_OPTS[0]; }
+    function getAnOpt() { return ANUBIS_OPTS.filter(function (x) { return x.k === anKey; })[0] || ANUBIS_OPTS[0]; }
 
     var m = showModal(
       '<div class="card-head"><h2>💰 充值保证金（秒进合约账户）</h2><button type="button" class="ghost" data-close style="padding:4px 12px">关闭</button></div>' +
-      '<div class="pp-dtabs"><button type="button" data-dm="relay" class="on">⚡ 一键直充（BSC / Polygon USDT）</button><button type="button" data-dm="arb">💎 Arbitrum 官方桥（0 费）</button></div>' +
+      '<div class="pp-dtabs pp-dtabs-3">' +
+        '<button type="button" data-dm="anubis" class="on">🔥 Anubis 链直充</button>' +
+        '<button type="button" data-dm="relay">⚡ 多链一键充</button>' +
+        '<button type="button" data-dm="arb">💎 Arb 0 费桥</button>' +
+      '</div>' +
       '<div id="pp-dbody"></div>'
     );
+    var origClose = m.onclick;
+    m.onclick = function (e) {
+      if (e.target === m || e.target.closest("[data-close]")) { clearTimeout(anPollTimer); }
+      if (origClose) origClose(e);
+    };
+
+    function pickBridgeRoute(daiNum) {
+      var fix = (galeInfo && galeInfo.fix) || {};
+      if (galeLiq.polyUsdc * 0.9 >= daiNum) {
+        return { chain: "polygon", chainId: 137, token: "USDC", addr: POLY_USDC, dec: 6, fix: Number(fix.PC || 0.1), label: "Polygon USDC", relayEst: 1.23 };
+      }
+      if (galeLiq.bscUsdt * 0.9 >= daiNum) {
+        return { chain: "bsc", chainId: 56, token: "USDT", addr: BSC_USDT, dec: 18, fix: Number(fix.BU || 0.1), label: "BSC USDT", relayEst: 1.28 };
+      }
+      return null;
+    }
 
     function drawBody() {
+      clearTimeout(anPollTimer);
       var body = document.getElementById("pp-dbody");
       if (!body) return;
-      if (mode === "relay") {
+
+      if (mode === "anubis") {
+        var ao = getAnOpt();
+        var step1 = S.acct ? loadLsJson(anubisStep1Key(S.acct), 2 * 3600e3) : null;
+        var pend = S.acct ? loadLsJson(anubisPendKey(S.acct), 6 * 3600e3) : null;
+        body.innerHTML =
+          '<div class="pp-dchains pp-dchains-3">' + ANUBIS_OPTS.map(function (o) {
+            return '<button type="button" data-ak="' + o.k + '" class="' + (o.k === anKey ? "on" : "") + '">' + A.esc(o.sym) + (o.badge ? '<em>' + o.badge + '</em>' : '') + '</button>';
+          }).join("") + '</div>' +
+          '<div id="pp-an-resume"></div>' +
+          '<div class="pp-fld"><div class="pp-fl-top"><label>充值数量（Anubis 链 ' + ao.sym + '）</label><span class="muted" id="pp-an-bal">余额读取中…</span></div>' +
+            '<div class="pp-inp-w"><input id="pp-an-amt" inputmode="decimal" placeholder="' + (ao.k === "dai" ? "最低 15 DAI（建议 ≥ 20）" : "输入要卖出的 " + ao.sym + " 数量") + '"><span class="pp-unit">' + ao.sym + '</span></div>' +
+            '<div class="pp-pcts">' + ao.quicks.map(function (v) { return '<button type="button" data-aq="' + v + '">' + v + '</button>'; }).join("") + '<button type="button" data-aq="max">最大</button></div></div>' +
+          '<div class="pp-dquote" id="pp-an-quote">正在检查 Anubis 跨链与 OTC 买单深度…</div>' +
+          '<p class="note" style="margin:0">' + (ao.k === "dai"
+            ? '🔥 免切链、无需 POL / BNB：仅需 Anubis 链上签 1 次（留 0.05 DAI 当 Gas），通过 GaleBridge → Relay 专属地址约 30～45 秒直入你的 Hyperliquid 合约账户（含本站服务费 0.05%；若异常自动原路退回你同地址的 Polygon / BSC 钱包）。'
+            : '🔥 全程留在 Anubis 链、0 卖税：① 调本站 OTC 批量扫单合约按最优买单卖成 DAI（1% OTC 费，避开 DEX 高卖税）；② 自动走 GaleBridge → Relay 直入你的 Hyperliquid 合约账户（含本站 0.05%，全程约 40～50 秒）。') + '</p>' +
+          '<button type="button" class="pp-go pri" id="pp-an-go">' + (ao.k === "dai" ? "确认 Anubis DAI 一键直充" : "确认 OTC 卖出并直充合约账户") + '</button>' +
+          '<p class="note" id="pp-an-st"></p>' +
+          '<div id="pp-an-prog"></div>';
+
+        body.querySelectorAll("[data-ak]").forEach(function (b) {
+          b.onclick = function () { anKey = b.getAttribute("data-ak"); drawBody(); };
+        });
+
+        var inp = document.getElementById("pp-an-amt");
+        var balEl = document.getElementById("pp-an-bal");
+        var qEl = document.getElementById("pp-an-quote");
+        var stEl = document.getElementById("pp-an-st");
+        var goBtn = document.getElementById("pp-an-go");
+        var progEl = document.getElementById("pp-an-prog");
+        var resEl = document.getElementById("pp-an-resume");
+
+        function sayAn(t, bad) { if (stEl) { stEl.className = "note" + (bad ? " down" : ""); stEl.textContent = t; } }
+
+        function paintAnBal() {
+          if (!balEl) return;
+          if (!S.acct) { balEl.textContent = "连接钱包后显示余额"; return; }
+          var v = anBal[ao.k];
+          if (v === undefined) { balEl.textContent = "余额读取中…"; return; }
+          balEl.textContent = "余额：" + weiToStr(v, ao.dec, ao.k === "ailgns" ? 4 : 2) + " " + ao.sym;
+        }
+
+        function calcAnQuote() {
+          if (!qEl) return null;
+          if (!galeInfo) { qEl.textContent = "⏳ 正在检查 GaleBridge 通道与池子深度…"; return null; }
+          if (!galeInfo.ok) { qEl.innerHTML = '<span class="down">秒到跨链通道暂时不可用，请稍后再试或切换「多链一键充」</span>'; return null; }
+          if (!galeLiq.ok) { qEl.innerHTML = '<span class="down">暂未读到目标链流动池余额，请稍后再试</span>'; return null; }
+
+          var rawStr = String((inp && inp.value) || "").trim();
+          var amtWei = toUnits(rawStr, ao.dec);
+          if (!amtWei || amtWei <= 0n) {
+            if (ao.k !== "dai" && anBooks[ao.k]) {
+              var p0 = otcBuyPool(anBooks[ao.k], ao.dec, S.acct, ao.k);
+              var depthDai = p0.reduce(function (t, x) { return t + Number(x.giveLeft) / 1e18; }, 0);
+              var bestPx = p0[0] ? otcBuyPrice(p0[0], ao.dec) : 0;
+              qEl.innerHTML = '当前 OTC 实时买单深度约 <b>' + fUsd(depthDai, 0) + ' DAI</b>' + (bestPx > 0 ? '（最优买价 <b>' + fPx(bestPx) + ' DAI</b>）' : '') + ' · 输入数量查看实到估算';
+            } else {
+              qEl.innerHTML = '通道正常（Polygon USDC 池 <b>' + fUsd(galeLiq.polyUsdc, 0) + '</b> · BSC USDT 池 <b>' + fUsd(galeLiq.bscUsdt, 0) + '</b>）· 输入数量查看实到估算';
+            }
+            return null;
+          }
+
+          var daiWei = amtWei, daiNum = Number(amtWei) / 1e18, otcPlan = null, otcPool = null;
+          if (ao.k !== "dai") {
+            if (!anBooks[ao.k]) { qEl.textContent = "⏳ 正在读取 OTC 实时买单盘口…"; return null; }
+            otcPool = otcBuyPool(anBooks[ao.k], ao.dec, S.acct, ao.k);
+            if (!otcPool.length) { qEl.innerHTML = '<span class="down">当前 OTC 暂无可吃买单，请稍后再试</span>'; return null; }
+            otcPlan = otcPlanSell(otcPool, amtWei, ao.dec);
+            if (!otcPlan.steps.length || otcPlan.netDai <= 0n) {
+              qEl.innerHTML = '<span class="down">数量过小，不足 OTC 最小成交额（1 DAI）</span>';
+              return null;
+            }
+            if (otcPlan.tok < amtWei * 99n / 100n) {
+              qEl.innerHTML = '<span class="down">超出当前 OTC 买单深度，最多可立即卖出约 ' + weiToStr(otcPlan.tok, ao.dec, ao.k === "ailgns" ? 4 : 2) + ' ' + ao.sym + '（约 ' + weiToStr(otcPlan.netDai, 18, 2) + ' DAI）</span>';
+              return null;
+            }
+            daiWei = otcPlan.netDai;
+            daiNum = Number(daiWei) / 1e18;
+          }
+
+          var gLim = (galeInfo.lim && galeInfo.lim.DAI) || [10, 50000];
+          var minD = Math.max(ANUBIS_MIN_DAI, Number(gLim[0]) || 10);
+          var maxD = Number(gLim[1]) || 50000;
+          if (daiNum < minD) {
+            qEl.innerHTML = '<span class="down">折合需至少 <b>' + minD + ' DAI</b>（当前约 ' + fUsd(daiNum, 2) + ' DAI），扣除跨链费后才够合约开仓</span>';
+            return null;
+          }
+          if (daiNum > maxD) {
+            qEl.innerHTML = '<span class="down">单笔跨链上限 ' + fUsd(maxD, 0) + ' DAI，请分批充值</span>';
+            return null;
+          }
+          var route = pickBridgeRoute(daiNum);
+          if (!route) {
+            qEl.innerHTML = '<span class="down">GaleBridge 目标池当前余额不足此笔金额，请调小数量</span>';
+            return null;
+          }
+          var galeFee = daiNum * 0.0033 + route.fix;
+          var afterGale = Math.max(0, daiNum - galeFee);
+          var siteFee = afterGale * 0.0005;
+          var estOut = Math.max(0, afterGale - route.relayEst - siteFee);
+          if (estOut < 5) {
+            qEl.innerHTML = '<span class="down">扣费后预计不足 5 USDC，建议单笔 ≥ 20 DAI</span>';
+            return null;
+          }
+
+          if (ao.k === "dai") {
+            qEl.innerHTML =
+              '<div><span>预计实到合约账户</span> <b>≈ ' + fUsd(estOut, 2) + ' USDC</b> · <span>路径</span>：Anubis → ' + route.label + ' → Hyperliquid</div>' +
+              '<small class="muted">含 GaleBridge 约 ' + fUsd(galeFee, 2) + ' · Relay 约 $' + fUsd(route.relayEst, 2) + ' · 本站 0.05%（约 $' + fUsd(siteFee, 3) + '）· 约 30～45 秒</small>';
+          } else {
+            qEl.innerHTML =
+              '<div><span>① OTC 卖出得</span> <b>≈ ' + fUsd(daiNum, 2) + ' DAI</b>（均价 ' + fPx(otcPlan.avg) + ' · 含 1% OTC 费）</div>' +
+              '<div><span>② 跨链实到合约账户</span> <b>≈ ' + fUsd(estOut, 2) + ' USDC</b>（' + route.label + ' · 含本站 0.05%）</div>';
+          }
+          return { amtWei: amtWei, daiWei: daiWei, daiNum: daiNum, route: route, afterGale: afterGale, estOut: estOut, otcPlan: otcPlan, otcPool: otcPool };
+        }
+
+        function paintAnProg(p) {
+          if (!progEl) return;
+          if (!p) { progEl.innerHTML = ""; return; }
+          var sec = Math.floor((Date.now() - p.t) / 1000);
+          if (p.relayDone === "success") {
+            progEl.innerHTML =
+              '<div class="pp-an-card ok"><b>🎉 充值已到账 Hyperliquid 合约账户！</b>' +
+              '<span>预计到账 ≈ ' + fUsd(p.outEst, 2) + ' USDC，可直接开始做多 / 做空。</span>' +
+              '<button type="button" class="ghost pp-btn-sm" id="pp-an-pclr">知道了</button></div>';
+            var clr = document.getElementById("pp-an-pclr");
+            if (clr) clr.onclick = function () { saveLsJson(anubisPendKey(S.acct), null); paintAnProg(null); };
+            return;
+          }
+          if (p.relayDone === "refund" || p.relayDone === "failure") {
+            progEl.innerHTML =
+              '<div class="pp-an-card bad"><b>⚠️ 跨链入账未完成，资金已自动退回</b>' +
+              '<span>Relay 已将中转资金原路退回至你同地址的 <b>' + A.esc(p.bridgeChain === "bsc" ? "BSC" : "Polygon") + '</b> 钱包（' + A.esc(p.bridgeToken) + '），请切换查看钱包余额。</span>' +
+              '<button type="button" class="ghost pp-btn-sm" id="pp-an-pclr">清除记录</button></div>';
+            var clr2 = document.getElementById("pp-an-pclr");
+            if (clr2) clr2.onclick = function () { saveLsJson(anubisPendKey(S.acct), null); paintAnProg(null); };
+            return;
+          }
+          var s1 = p.galeTx ? "✅ 第 1/2 步：GaleBridge 已到账 " + A.esc(p.bridgeToken) + "（" + A.esc(p.galeGot || "") + "）" : "⏳ 第 1/2 步：等待 GaleBridge 跨链至 " + A.esc(p.bridgeChain === "bsc" ? "BSC" : "Polygon") + "（约 20 秒）…";
+          var s2 = p.galeTx ? "⏳ 第 2/2 步：Relay 正在自动入账 Hyperliquid 合约账户（约 10 秒）…" : "⏸ 第 2/2 步：到账后自动触发 Relay 入账 Hyperliquid";
+          progEl.innerHTML =
+            '<div class="pp-an-card"><b>⏳ 正在自动充值至 Hyperliquid（已等 ' + sec + ' 秒）</b>' +
+            '<span>' + s1 + '</span><span>' + s2 + '</span>' +
+            '<small class="muted">可安心关闭弹窗，稍后回来自动续查进度</small></div>';
+        }
+
+        function trackAnPend(p) {
+          clearTimeout(anPollTimer);
+          if (!p || !S.acct || p.relayDone) return;
+          paintAnProg(p);
+          function tick() {
+            if (m.hidden || !S.acct) return;
+            var cur = loadLsJson(anubisPendKey(S.acct), 6 * 3600e3);
+            if (!cur || cur.h !== p.h || cur.relayDone) return;
+            var p1 = cur.galeTx ? Promise.resolve(null) : W.rpcOn(cur.bridgeChain, "eth_getLogs", [{
+              address: GALE_DEST,
+              topics: [GALE_PAY_TOPIC, null, "0x" + padAddr(cur.bridgeTokenAddr), "0x" + padAddr(cur.depositAddress)],
+              fromBlock: cur.startBlock ? "0x" + Number(cur.startBlock).toString(16) : "latest",
+              toBlock: "latest"
+            }]).then(function (logs) {
+              if (logs && logs.length) {
+                var lg = logs[logs.length - 1];
+                cur.galeTx = lg.transactionHash;
+                cur.galeGot = weiToStr(BigInt(lg.data || "0x0"), cur.bridgeDec || 6, 2);
+                saveLsJson(anubisPendKey(S.acct), cur);
+              }
+            }, function () {});
+            var p2 = cur.requestId ? apiGet("a=relay-status&id=" + encodeURIComponent(cur.requestId)).then(function (st) {
+              if (st && (st.status === "success" || st.status === "refund" || st.status === "failure")) {
+                cur.relayDone = st.status;
+                saveLsJson(anubisPendKey(S.acct), cur);
+                if (st.status === "success") refreshUser(true);
+              }
+            }, function () {}) : Promise.resolve();
+            Promise.all([p1, p2]).then(function () {
+              paintAnProg(cur);
+              if (!cur.relayDone) anPollTimer = setTimeout(tick, Date.now() - cur.t < 180000 ? 3500 : 12000);
+            });
+          }
+          anPollTimer = setTimeout(tick, 2500);
+        }
+
+        // 执行 Anubis DAI → GaleBridge → Relay 专属地址 → Hyperliquid（供 DAI 1步直充 & AiLGNS/LGNS 第2步共用）
+        function execAnubisDaiBridge(eth, acct, daiWei) {
+          var daiNum = Number(daiWei) / 1e18;
+          sayAn("正在复核跨链深度与专属收款通道…");
+          return Promise.all([
+            fetch("/api/gale").then(function (r) { return r.json(); }),
+            W.rpcOn("anubis", "eth_getBalance", [acct, "latest"]).then(function (h) { return BigInt(h || "0x0"); }),
+            W.rpcOn("polygon", "eth_call", [{ to: POLY_USDC, data: SEL_BAL + padAddr(GALE_DEST) }, "latest"]).then(function (h) { return Number(BigInt(h || "0x0")) / 1e6; }),
+            W.rpcOn("bsc", "eth_call", [{ to: BSC_USDT, data: SEL_BAL + padAddr(GALE_DEST) }, "latest"]).then(function (h) { return Number(BigInt(h || "0x0")) / 1e18; })
+          ]).then(function (arr) {
+            galeInfo = arr[0];
+            var curDaiBal = arr[1];
+            galeLiq = { polyUsdc: arr[2], bscUsdt: arr[3], ok: true };
+            if (!galeInfo || !galeInfo.ok) throw new Error("GaleBridge 秒到通道暂时不可用，请稍后再试");
+            if (curDaiBal < daiWei + ANUBIS_GAS_KEEP) throw new Error("Anubis 链 DAI 余额不足（需额外留 0.05 DAI 付 Gas）");
+            var route = pickBridgeRoute(daiNum);
+            if (!route) throw new Error("目标链流动池深度不足，请调小数量");
+            var estBridgeOut = Math.max(10, daiNum * (1 - 0.0033) - route.fix);
+            sayAn("正在向 Relay 申请绑定你账户的专属中转地址…");
+            return apiPost("a=relay-dep-addr", {
+              recipient: acct,
+              bridgeChain: route.chain,
+              bridgeToken: route.token,
+              amount: estBridgeOut.toFixed(2)
+            }).then(function (rq) {
+              var depData = buildGaleDepositData(daiWei, route.chainId, rq.depositAddress, route.addr);
+              return ensureErc20Approve(eth, acct, "anubis", ANUBIS_DAI, GALE_ANUBIS, daiWei, "DAI", sayAn).then(function () {
+                sayAn("正在链上模拟校验跨链交易…");
+                return W.rpcOn("anubis", "eth_call", [{ from: acct, to: GALE_ANUBIS, data: depData }, "latest"]).catch(function () {
+                  throw new Error("跨链预模拟未通过，为了安全未发出交易，请稍后再试");
+                });
+              }).then(function () {
+                return W.rpcOn(route.chain, "eth_blockNumber", []).then(function (h) { return parseInt(h, 16); }, function () { return 0; });
+              }).then(function (startBlk) {
+                sayAn("请在钱包确认发起跨链（预计实到 ≈ " + fUsd(rq.outFormatted, 2) + " USDC）…");
+                return WS.ask(eth, { method: "eth_sendTransaction", params: [{ from: acct, to: GALE_ANUBIS, data: depData }] }).then(function (txh) {
+                  sayAn("跨链交易已广播，等待 Anubis 链确认…");
+                  return W.waitOn("anubis", txh).then(function () {
+                    saveLsJson(anubisStep1Key(acct), null);
+                    var pRec = {
+                      h: txh,
+                      requestId: rq.requestId,
+                      depositAddress: rq.depositAddress,
+                      bridgeChain: route.chain,
+                      bridgeToken: route.token,
+                      bridgeTokenAddr: route.addr,
+                      bridgeDec: route.dec,
+                      startBlock: startBlk,
+                      outEst: Number(rq.outFormatted || 0),
+                      t: Date.now()
+                    };
+                    saveLsJson(anubisPendKey(acct), pRec);
+                    sayAn("✅ Anubis 链已确认！正在全自动跨链入账 Hyperliquid（约 30～45 秒）…");
+                    if (resEl) resEl.innerHTML = "";
+                    trackAnPend(pRec);
+                  });
+                });
+              });
+            });
+          });
+        }
+
+        // 若有未完成的 Step 1（已卖成 DAI 尚未跨链），展示一键续充条
+        if (step1 && resEl) {
+          var step1DaiNum = Number(BigInt(step1.daiWei || "0")) / 1e18;
+          resEl.innerHTML =
+            '<div class="pp-an-card ok"><b>✅ 上一步已卖出 ' + A.esc(step1.sym || "") + '，到账 ' + fUsd(step1DaiNum, 2) + ' DAI</b>' +
+            '<div class="pp-an-racts"><button type="button" class="pri pp-btn-sm" id="pp-an-cont">继续第 2 步直充合约</button>' +
+            '<button type="button" class="ghost pp-btn-sm" id="pp-an-drop">留着 DAI 不充</button></div></div>';
+          document.getElementById("pp-an-drop").onclick = function () { saveLsJson(anubisStep1Key(S.acct), null); resEl.innerHTML = ""; };
+          document.getElementById("pp-an-cont").onclick = function () {
+            var cb = this; cb.disabled = true; goBtn.disabled = true;
+            (S.acct ? W.get().then(function (eth) { return { eth: eth, acct: S.acct }; }) : connectWallet()).then(function (r) {
+              return W.switchTo(r.eth, "anubis").then(function () {
+                return execAnubisDaiBridge(r.eth, r.acct, BigInt(step1.daiWei));
+              });
+            }).catch(function (e) { sayAn(niceHlErr(e && e.message), true); cb.disabled = false; goBtn.disabled = false; });
+          };
+        }
+        if (pend) trackAnPend(pend);
+
+        // 并行加载：余额 + /api/gale + Polygon USDC & BSC USDT 流动池 + OTC 盘口
+        function initAnubisData() {
+          var tasks = [];
+          if (!galeInfo) {
+            tasks.push(fetch("/api/gale").then(function (r) { return r.json(); }).then(function (j) { galeInfo = j; }, function () { galeInfo = { ok: false }; }));
+          }
+          if (!galeLiq.ok) {
+            tasks.push(Promise.all([
+              W.rpcOn("polygon", "eth_call", [{ to: POLY_USDC, data: SEL_BAL + padAddr(GALE_DEST) }, "latest"]).then(function (h) { return Number(BigInt(h || "0x0")) / 1e6; }),
+              W.rpcOn("bsc", "eth_call", [{ to: BSC_USDT, data: SEL_BAL + padAddr(GALE_DEST) }, "latest"]).then(function (h) { return Number(BigInt(h || "0x0")) / 1e18; })
+            ]).then(function (r) { galeLiq = { polyUsdc: r[0], bscUsdt: r[1], ok: true }; }, function () { galeLiq.ok = false; }));
+          }
+          if (ao.k !== "dai" && !anBooks[ao.k]) {
+            tasks.push(fetch("/api/book?m=" + ao.k).then(function (r) { return r.json(); }).then(function (j) { anBooks[ao.k] = j; }, function () {}));
+          }
+          if (S.acct) {
+            tasks.push(Promise.all([
+              W.rpcOn("anubis", "eth_getBalance", [S.acct, "latest"]).then(function (h) { anBal.dai = BigInt(h || "0x0"); }),
+              W.rpcOn("anubis", "eth_call", [{ to: ANUBIS_AILGNS, data: SEL_BAL + padAddr(S.acct) }, "latest"]).then(function (h) { anBal.ailgns = BigInt(h || "0x0"); }),
+              W.rpcOn("anubis", "eth_call", [{ to: ANUBIS_LGNS, data: SEL_BAL + padAddr(S.acct) }, "latest"]).then(function (h) { anBal.lgns = BigInt(h || "0x0"); })
+            ]).catch(function () {}));
+          }
+          Promise.all(tasks).then(function () { paintAnBal(); calcAnQuote(); });
+        }
+        paintAnBal();
+        initAnubisData();
+
+        inp.oninput = function () {
+          var v = inp.value.replace(/[^\d.]/g, "");
+          if (inp.value !== v) inp.value = v;
+          calcAnQuote();
+        };
+        body.querySelectorAll("[data-aq]").forEach(function (b) {
+          b.onclick = function () {
+            var v = b.getAttribute("data-aq");
+            if (v === "max") {
+              if (!S.acct || anBal[ao.k] === undefined) { sayAn("请先连接钱包读取余额", true); return; }
+              var bv = anBal[ao.k];
+              if (ao.native) bv = bv > ANUBIS_GAS_KEEP ? bv - ANUBIS_GAS_KEEP : 0n;
+              if (bv <= 0n) { sayAn("Anubis 链 " + ao.sym + " 可用余额不足", true); return; }
+              inp.value = weiToStr(bv, ao.dec, ao.k === "ailgns" ? 4 : 2);
+            } else {
+              inp.value = v;
+            }
+            calcAnQuote();
+          };
+        });
+
+        goBtn.onclick = function () {
+          var q = calcAnQuote();
+          if (!q) { sayAn("请先输入满足最低限额的充值数量", true); return; }
+          goBtn.disabled = true;
+          (S.acct ? W.get().then(function (eth) { return { eth: eth, acct: S.acct }; }) : connectWallet()).then(function (r) {
+            sayAn("正在切换钱包到 Anubis 网络…");
+            return W.switchTo(r.eth, "anubis").then(function () {
+              if (ao.k === "dai") {
+                return execAnubisDaiBridge(r.eth, r.acct, q.daiWei);
+              }
+              // AiLGNS / LGNS 第 1 步：实时拉最新 OTC 买单 → 批量扫单卖出换 DAI
+              sayAn("第 1/2 步：正在拉取最新 OTC 买单盘口…");
+              return Promise.all([
+                fetch("/api/book?m=" + ao.k + "&fresh=1").then(function (x) { return x.json(); }),
+                W.rpcOn("anubis", "eth_getBalance", [r.acct, "latest"]).then(function (h) { return BigInt(h || "0x0"); }),
+                W.rpcOn("anubis", "eth_call", [{ to: ao.addr, data: SEL_BAL + padAddr(r.acct) }, "latest"]).then(function (h) { return BigInt(h || "0x0"); })
+              ]).then(function (res) {
+                var bk = res[0], daiGasBal = res[1], tokBal = res[2];
+                anBooks[ao.k] = bk;
+                if (daiGasBal < ANUBIS_GAS_KEEP) throw new Error("Anubis 链需要至少 0.05 DAI 付 Gas，请先留一点 DAI");
+                if (tokBal < q.amtWei) throw new Error("钱包内 " + ao.sym + " 余额不足");
+                var pool = otcBuyPool(bk, ao.dec, r.acct, ao.k);
+                var plan = otcPlanSell(pool, q.amtWei, ao.dec);
+                if (!plan.steps.length || Number(plan.netDai) / 1e18 < ANUBIS_MIN_DAI) {
+                  throw new Error("当前 OTC 买单可卖出金额不足 " + ANUBIS_MIN_DAI + " DAI，请稍后再试");
+                }
+                var sw = buildSweepSellData(ao.otc, plan, pool, ao.dec);
+                return ensureErc20Approve(r.eth, r.acct, "anubis", ao.addr, OTC_ROUTER, sw.maxPay, ao.sym, sayAn).then(function () {
+                  sayAn("第 1/2 步：正在校验 OTC 扫单交易…");
+                  return W.rpcOn("anubis", "eth_call", [{ from: r.acct, to: OTC_ROUTER, data: sw.data }, "latest"]).catch(function () {
+                    throw new Error("OTC 盘口刚有变动，请重新点击确认获取最新买单");
+                  });
+                }).then(function () {
+                  sayAn("第 1/2 步：请在钱包确认 OTC 卖出 " + weiToStr(sw.maxPay, ao.dec, ao.k === "ailgns" ? 4 : 2) + " " + ao.sym + "（约得 " + weiToStr(plan.netDai, 18, 2) + " DAI）…");
+                  return WS.ask(r.eth, { method: "eth_sendTransaction", params: [{ from: r.acct, to: OTC_ROUTER, data: sw.data }] });
+                }).then(function (txh) {
+                  sayAn("第 1/2 步已广播，等待 Anubis 链确认…");
+                  return W.waitOn("anubis", txh);
+                }).then(function (rc) {
+                  var lg = (rc && rc.logs || []).filter(function (l) {
+                    return String(l.address || "").toLowerCase() === OTC_ROUTER && l.topics && l.topics[0] === SWEPT_TOPIC;
+                  })[0];
+                  var gotDaiWei = lg ? BigInt("0x" + lg.data.slice(2 + 3 * 64, 2 + 4 * 64)) : plan.netDai;
+                  if (gotDaiWei <= 0n) throw new Error("未读到 OTC 卖出到账金额，请先查看钱包 DAI 余额");
+                  saveLsJson(anubisStep1Key(r.acct), { daiWei: gotDaiWei.toString(), sym: ao.sym, tx: rc.transactionHash, t: Date.now() });
+                  sayAn("✅ 第 1/2 步成功！已得 " + weiToStr(gotDaiWei, 18, 2) + " DAI，正在衔接第 2/2 步跨链直充…");
+                  return execAnubisDaiBridge(r.eth, r.acct, gotDaiWei);
+                });
+              });
+            });
+          }).then(function () {
+            goBtn.disabled = false;
+          }, function (e) {
+            sayAn(niceHlErr(e && e.message), true);
+            goBtn.disabled = false;
+          });
+        };
+      } else if (mode === "relay") {
         var opt = getOpt();
+        var minA = opt.min || 5;
         body.innerHTML =
           '<div class="pp-dchains">' + DEP_OPTS.map(function (o) {
             return '<button type="button" data-dk="' + o.k + '" class="' + (o.k === pickKey ? "on" : "") + '">' + A.esc(o.label) + (o.badge ? '<em>' + o.badge + '</em>' : '') + '</button>';
           }).join("") + '</div>' +
-          '<div class="pp-fld"><div class="pp-fl-top"><label>充值金额（' + opt.token + '）</label><span class="muted" id="pp-dbal">余额读取中…</span></div>' +
-            '<div class="pp-inp-w"><input id="pp-damt" inputmode="decimal" placeholder="建议 ≥ 20（最低 5）"><span class="pp-unit">' + opt.token + '</span></div>' +
-            '<div class="pp-pcts"><button type="button" data-da="20">20</button><button type="button" data-da="50">50</button><button type="button" data-da="100">100</button><button type="button" data-da="max">最大</button></div></div>' +
-          '<div class="pp-dquote" id="pp-dquote">输入金额后自动获取 Relay 秒到报价（无需 Arbitrum ETH）</div>' +
-          '<p class="note" style="margin:0">⚡ 仅需本链一点 <b>' + opt.gas + '</b> 付 Gas，10～30 秒自动到账 Hyperliquid 合约账户（首次开户协议会扣 1 USDC 激活费）。</p>' +
+          '<div class="pp-fld"><div class="pp-fl-top"><label>充值数量（' + opt.token + '）</label><span class="muted" id="pp-dbal">余额读取中…</span></div>' +
+            '<div class="pp-inp-w"><input id="pp-damt" inputmode="decimal" placeholder="最低 ' + minA + ' ' + opt.token + '"><span class="pp-unit">' + opt.token + '</span></div>' +
+            '<div class="pp-pcts">' + (opt.quicks || ["20", "50", "100"]).map(function (v) { return '<button type="button" data-da="' + v + '">' + v + '</button>'; }).join("") + '<button type="button" data-da="max">最大</button></div></div>' +
+          '<div class="pp-dquote" id="pp-dquote">输入数量后自动获取 Relay 秒到报价（无需 Arbitrum ETH，含本站 0.05%）</div>' +
+          '<p class="note" style="margin:0">⚡ 仅需本链一点 <b>' + opt.gas + '</b> 付 Gas，10～30 秒自动到账 Hyperliquid 合约账户（统一含本站服务费 0.05%；首次开户协议会扣 1 USDC 激活费）。</p>' +
           '<button type="button" class="pp-go pri" id="pp-dgo">确认一键充值</button><p class="note" id="pp-dst"></p>';
 
         body.querySelectorAll("[data-dk]").forEach(function (b) {
@@ -975,12 +1524,12 @@
         function fetchQuote() {
           curQuote = null;
           var amt = parseFloat(inp.value || "0");
-          if (!(amt >= 5)) { qEl.innerHTML = amt > 0 ? '<span class="down">单笔最少充值 5 ' + opt.token + '（建议 ≥ 20）</span>' : '输入金额后自动获取 Relay 秒到报价（无需 Arbitrum ETH）'; return; }
+          if (!(amt >= minA)) { qEl.innerHTML = amt > 0 ? '<span class="down">单笔最少充值 ' + minA + ' ' + opt.token + '</span>' : '输入数量后自动获取 Relay 秒到报价（无需 Arbitrum ETH，含本站 0.05%）'; return; }
           if (!S.acct) { qEl.textContent = "点击下方按钮连接钱包后自动报价"; return; }
           qEl.textContent = "⏳ 正在获取实时直充报价…";
           apiPost("a=relay-quote", { user: S.acct, chain: opt.chain, token: opt.token, amount: String(amt) }).then(function (q) {
             curQuote = q;
-            qEl.innerHTML = '预计实到合约账户 <b>' + fUsd(q.outFormatted, 2) + ' USDC</b> · 耗时约 <b>' + Math.max(5, q.timeSec) + ' 秒</b> · 跨链/激活费约 $' + fUsd(q.feeUsd, 2);
+            qEl.innerHTML = '预计实到合约账户 <b>' + fUsd(q.outFormatted, 2) + ' USDC</b> · 耗时约 <b>' + Math.max(5, q.timeSec) + ' 秒</b> · 跨链/服务费约 $' + fUsd(q.feeUsd, 2) + '（含本站 0.05%）';
           }, function (e) {
             qEl.innerHTML = '<span class="down">' + A.esc((e && e.message) || "报价获取失败") + '</span>';
           });
@@ -989,7 +1538,7 @@
         body.querySelectorAll("[data-da]").forEach(function (b) {
           b.onclick = function () {
             var v = b.getAttribute("data-da");
-            if (v === "max") { if (balNum && balNum >= 5) inp.value = String(balNum); else { sayD("当前链 " + opt.token + " 余额不足 5", true); return; } }
+            if (v === "max") { if (balNum && balNum >= minA) inp.value = String(balNum); else { sayD("当前链 " + opt.token + " 余额不足 " + minA, true); return; } }
             else inp.value = v;
             fetchQuote();
           };
@@ -999,7 +1548,7 @@
           btn.disabled = true;
           (S.acct ? W.get().then(function (eth) { return { eth: eth, acct: S.acct }; }) : connectWallet()).then(function (r) {
             var amt = parseFloat(inp.value || "0");
-            if (!(amt >= 5)) throw new Error("请输入至少 5 " + opt.token);
+            if (!(amt >= minA)) throw new Error("请输入至少 " + minA + " " + opt.token);
             sayD("正在获取最新直充交易数据…");
             return apiPost("a=relay-quote", { user: r.acct, chain: opt.chain, token: opt.token, amount: String(amt) }).then(function (q) {
               curQuote = q;
@@ -1217,7 +1766,7 @@
     A.app.innerHTML =
       '<section class="pp-hero">' +
         '<div class="pp-htop"><div><h1>⚡ 永续合约 <span class="pp-badge">非托管 · 0 KYC</span></h1>' +
-        '<p class="muted">直连 Hyperliquid 全网第一链上深度 · 支持 BSC / Polygon USDT 一键直充 · 0 Gas 毫秒开平仓</p></div>' +
+        '<p class="muted">直连 Hyperliquid 全网第一链上深度 · 支持 Anubis (DAI / AiLGNS / LGNS) 及多链一键直充 · 0 Gas 毫秒开平仓</p></div>' +
         '<div class="pp-qcoins" id="pp-qcoins">' +
           QUICK_COINS.map(function (c) { return '<button type="button" data-c="' + c + '"' + (c === S.coin ? ' class="on"' : '') + '>' + c + '</button>'; }).join("") +
           '<button type="button" id="pp-more-c">更多 ▾</button>' +
@@ -1246,7 +1795,7 @@
       '<section class="card pp-how">' +
         '<h3>📘 三步上手（全程资产在自己链上账户，本站不托管）</h3>' +
         '<ul class="pp-steps">' +
-          '<li>① 充保证金：点上方「💰 充值」，直接用钱包里现成的 BSC USDT / Polygon USDT 一键直充（约 10～30 秒到账，无需 Arbitrum ETH）；手里已有 Arbitrum USDC 也可选 0 费官方桥（最低 5 USDC）。</li>' +
+          '<li>① 充保证金：点上方「💰 充值」，支持直接用 Anubis 链 DAI / AiLGNS / LGNS 全自动直充（免切链、无需 POL/BNB；AiLGNS/LGNS 先走 OTC 0 卖税变 DAI 再自动跨链），也支持 Polygon LGNS、BSC/Polygon USDT 一键直充（统一含本站 0.05%），或 Arbitrum USDC 0 费官方桥（最低 5 USDC）。</li>' +
           '<li>② 签一次名开启免密下单：0 Gas、不碰资金、不能提现；开启后买涨/买跌/止盈止损/一键平仓全部 0 弹窗毫秒成交。</li>' +
           '<li>③ 随时提现：点「📤 提现」免 Gas 签名，USDC 约 3～4 分钟直达你的 Arbitrum 钱包。</li>' +
         '</ul>' +

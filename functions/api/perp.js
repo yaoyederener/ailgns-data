@@ -6,9 +6,12 @@
 
 const HL_INFO = "https://api.hyperliquid.xyz/info";
 const RELAY_QUOTE = "https://api.relay.link/quote";
+const RELAY_QUOTE_V2 = "https://api.relay.link/quote/v2";
 const RELAY_STATUS = "https://api.relay.link/intents/status/v3";
 
 const BUILDER_ADDR = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
+const GALE_DEST_CONTRACT = "0xc615f91a31791f1bf4ac7f7fdc60525bf1804186";
+const RELAY_APP_FEE_BPS = "5"; // 5 bps = 0.05%（全站永续直充统一服务费，由 Relay 原生结算至收款钱包，客户免多签）
 const BUILDER_FEE_TENTHS_BPS = 50; // 50 = 5 bps = 0.05%（协议上限 100 = 0.1%）
 const BUILDER_FEE_RATE = "0.05%";
 const BUILDER_MIN_EQUITY = 100; // Hyperliquid 协议要求 Builder 合约账户 ≥ 100 USDC
@@ -34,6 +37,7 @@ const DEPOSIT_TOKENS = {
     tokens: {
       USDT: { addr: "0xc2132d05d31c914a87c6611c10748aeb04b58e8f", dec: 6 },
       USDC: { addr: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", dec: 6 },
+      LGNS: { addr: "0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01", dec: 9, minAmt: 25, maxAmt: 5000000 },
     },
   },
   arbitrum: {
@@ -55,6 +59,7 @@ const RELAY_ROUTERS = new Set([
   "0x4cd00e387622c35bddb9b4c962c136462338bc31",
   "0xf5042e6ffac5a625d4e7848e0b01373d8eb9e222",
   "0xa5f565650890fba1824ee0f21ebbbf660a179934",
+  "0x5567954cd026cebfe486062cb75848e0f1c12e58",
 ]);
 
 const IV_MS = {
@@ -341,8 +346,10 @@ export async function onRequest(context) {
         return jsonResp({ ok: false, error: "充值网络、币种或钱包地址不支持" }, 400);
       }
       const amtNum = parseFloat((body && body.amount) || "0");
-      if (!(amtNum >= 5 && amtNum <= 200000)) {
-        return jsonResp({ ok: false, error: "单笔直充金额需在 5 ～ 200,000 之间" }, 400);
+      const minA = tok.minAmt || 5;
+      const maxA = tok.maxAmt || 200000;
+      if (!(amtNum >= minA && amtNum <= maxA)) {
+        return jsonResp({ ok: false, error: "单笔直充数量需在 " + minA + " ～ " + maxA.toLocaleString("en-US") + " " + tokenSym + " 之间" }, 400);
       }
       const units = decimalToUnits(String(body.amount), tok.dec);
       if (!units) return jsonResp({ ok: false, error: "请输入有效数字" }, 400);
@@ -352,12 +359,14 @@ export async function onRequest(context) {
         headers: { "Content-Type": "application/json", "User-Agent": "ailgns-perp/1.0" },
         body: JSON.stringify({
           user,
+          recipient: user,
           originChainId: cfg.chainId,
           destinationChainId: 1337,
           originCurrency: tok.addr,
           destinationCurrency: "0x00000000000000000000000000000000",
           amount: units.toString(),
           tradeType: "EXACT_INPUT",
+          appFees: [{ recipient: BUILDER_ADDR, fee: RELAY_APP_FEE_BPS }],
         }),
       }, 12000);
       const rqd = rq.data || {};
@@ -413,17 +422,119 @@ export async function onRequest(context) {
 
       const det = rqd.details || {};
       const fees = rqd.fees || {};
+      const inUsd = parseFloat((det.currencyIn && det.currencyIn.amountUsd) || "0") || 0;
       const outFmt = (det.currencyOut && det.currencyOut.amountFormatted) || "0";
       const outUsd = parseFloat((det.currencyOut && det.currencyOut.amountUsd) || outFmt) || 0;
-      const feeUsd = (parseFloat((fees.relayer && fees.relayer.amountUsd) || "0") || 0) + (parseFloat((fees.gas && fees.gas.amountUsd) || "0") || 0);
+      const relayerUsd = parseFloat((fees.relayer && fees.relayer.amountUsd) || "0") || 0;
+      const gasUsd = parseFloat((fees.gas && fees.gas.amountUsd) || "0") || 0;
+      const appUsd = parseFloat((fees.app && fees.app.amountUsd) || "0") || 0;
+      const feeUsd = relayerUsd + gasUsd + appUsd;
+      if (outUsd < 3) {
+        return jsonResp({ ok: false, error: "折合金额过小（扣除跨链费后不足 3 USDC），请调高数量" }, 400);
+      }
       return jsonResp({
         ok: true,
         requestId: rqd.requestId || "",
+        inUsd: Math.round(inUsd * 100) / 100,
         outFormatted: outFmt,
         outUsd,
         feeUsd: Math.round(feeUsd * 100) / 100,
+        appFeeUsd: Math.round(appUsd * 1000) / 1000,
         timeSec: Number(det.timeEstimate || 15),
         steps,
+      });
+    }
+
+    // Anubis 链直充（DAI / AiLGNS / LGNS → GaleBridge → Relay 专属中转地址 → Hyperliquid 永续账户）
+    // 由 Relay 生成绑定客户地址的专属 Polygon/BSC 中转收款地址，客户全程留在 Anubis 链、无需 POL/BNB Gas
+    // 异常自动按 refundTo 原路退回客户同地址 Polygon/BSC 钱包；统一收 0.05% 本站服务费（appFees=5）
+    if (request.method === "POST" && act === "relay-dep-addr") {
+      let body = null;
+      try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, error: "请求格式错误" }, 400); }
+      const recipient = String((body && body.recipient) || "").trim().toLowerCase();
+      const chainKey = String((body && body.bridgeChain) || "polygon").trim().toLowerCase();
+      const tokenSym = String((body && body.bridgeToken) || (chainKey === "bsc" ? "USDT" : "USDC")).trim().toUpperCase();
+      if (!isAddr(recipient) || (chainKey !== "polygon" && chainKey !== "bsc") || (tokenSym !== "USDC" && tokenSym !== "USDT")) {
+        return jsonResp({ ok: false, error: "中转网络、币种或收款地址不合法" }, 400);
+      }
+      const cfg = DEPOSIT_TOKENS[chainKey];
+      const tok = cfg && cfg.tokens[tokenSym];
+      if (!cfg || !tok) return jsonResp({ ok: false, error: "中转币种暂不支持" }, 400);
+      const amtNum = parseFloat((body && body.amount) || "0");
+      if (!(amtNum >= 10 && amtNum <= 50000)) {
+        return jsonResp({ ok: false, error: "Anubis 链直充折合需在 10 ～ 50,000 DAI 之间" }, 400);
+      }
+      const units = decimalToUnits(amtNum.toFixed(Math.min(6, tok.dec)), tok.dec);
+      if (!units) return jsonResp({ ok: false, error: "请输入有效数量" }, 400);
+
+      const rq = await fetchJSON(RELAY_QUOTE_V2, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "User-Agent": "ailgns-perp/1.0" },
+        body: JSON.stringify({
+          user: GALE_DEST_CONTRACT,
+          recipient,
+          refundTo: recipient,
+          originChainId: cfg.chainId,
+          destinationChainId: 1337,
+          originCurrency: tok.addr,
+          destinationCurrency: "0x00000000000000000000000000000000",
+          amount: units.toString(),
+          tradeType: "EXACT_INPUT",
+          useDepositAddress: true,
+          appFees: [{ recipient: BUILDER_ADDR, fee: RELAY_APP_FEE_BPS }],
+        }),
+      }, 12000);
+      const rqd = rq.data || {};
+      if (!rq.ok || !Array.isArray(rqd.steps) || !rqd.steps.length) {
+        const msg = rqd.message || rqd.error || "中转通道暂不可用，请稍后再试";
+        return jsonResp({ ok: false, error: msg }, 502);
+      }
+
+      // 6 重防钓鱼严格校验：确保中转地址是 Relay 为当前客户生成的原生 ERC-20 收款地址且目标链=Hyperliquid
+      const step0 = rqd.steps[0] || {};
+      const depAddr = String(step0.depositAddress || "").trim().toLowerCase();
+      const item0 = (Array.isArray(step0.items) && step0.items[0]) || {};
+      const itemData = item0.data || {};
+      const det = rqd.details || {};
+      const fees = rqd.fees || {};
+      const outChain = Number(det.currencyOut && det.currencyOut.currency && det.currencyOut.currency.chainId);
+      const detRecv = String(det.recipient || "").toLowerCase();
+      const expectedPrefix = "0xa9059cbb" + depAddr.slice(2).padStart(64, "0");
+      if (
+        !isAddr(depAddr) ||
+        depAddr === "0x0000000000000000000000000000000000000000" ||
+        depAddr === "0x000000000000000000000000000000000000dead" ||
+        depAddr === tok.addr.toLowerCase() ||
+        detRecv !== recipient ||
+        outChain !== 1337 ||
+        String(itemData.to || "").toLowerCase() !== tok.addr.toLowerCase() ||
+        Number(itemData.chainId) !== cfg.chainId ||
+        String(itemData.data || "").toLowerCase().indexOf(expectedPrefix) !== 0
+      ) {
+        return jsonResp({ ok: false, error: "中转地址安全校验未通过，已自动拦截" }, 502);
+      }
+
+      const outFmt = (det.currencyOut && det.currencyOut.amountFormatted) || "0";
+      const outUsd = parseFloat((det.currencyOut && det.currencyOut.amountUsd) || outFmt) || 0;
+      const relayerUsd = parseFloat((fees.relayer && fees.relayer.amountUsd) || "0") || 0;
+      const appUsd = parseFloat((fees.app && fees.app.amountUsd) || "0") || 0;
+      if (outUsd < 5) {
+        return jsonResp({ ok: false, error: "扣除跨链与激活费后不足 5 USDC，建议单笔至少充 15～20 DAI" }, 400);
+      }
+      return jsonResp({
+        ok: true,
+        requestId: rqd.requestId || step0.requestId || "",
+        depositAddress: depAddr,
+        bridgeChain: chainKey,
+        bridgeChainId: cfg.chainId,
+        bridgeToken: tokenSym,
+        bridgeTokenAddr: tok.addr,
+        outFormatted: outFmt,
+        outUsd,
+        relayerFeeUsd: Math.round(relayerUsd * 100) / 100,
+        appFeeUsd: Math.round(appUsd * 1000) / 1000,
+        feeUsd: Math.round((relayerUsd + appUsd) * 100) / 100,
+        timeSec: Number(det.timeEstimate || 15),
       });
     }
 

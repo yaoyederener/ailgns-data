@@ -6,9 +6,11 @@
 // 只读公开数据，不带任何客户信息；结果在边缘缓存 5 分钟。
 const GALE = { "6714": "0xd1a5c8492ed1773ca0f1a97abad71afb122a750a", "137": "0xc615f91a31791f1bf4ac7f7fdc60525bf1804186", "56": "0xc615f91a31791f1bf4ac7f7fdc60525bf1804186" };
 const SRC = { DAI: "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14", USDT: "0xdfb6a28bc6dc51fed17c27c880f2c66cdd040a3e" }; // Anubis 上能付出的币
-const DST = { // 能到账的币：链、地址
+const DST = { // 能到账的币：链、地址（PC / BC 供 #/perp 永续合约 Anubis 直充通道核对固定费）
   PD: ["137", "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063"], PU: ["137", "0xc2132d05d31c914a87c6611c10748aeb04b58e8f"],
-  BU: ["56", "0x55d398326f99059ff775485246999027b3197955"], BD: ["56", "0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3"]
+  PC: ["137", "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359"],
+  BU: ["56", "0x55d398326f99059ff775485246999027b3197955"], BD: ["56", "0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3"],
+  BC: ["56", "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d"]
 };
 // 纯计算（方便单独测）：拿它的清单核对，返回 { ok, why, lim, fix }
 export function verify(nets) {
@@ -22,7 +24,7 @@ export function verify(nets) {
   return out;
 }
 export async function onRequestGet(ctx) {
-  const cache = caches.default, ck = new Request("https://ailgns.dev/api/gale?v=2");
+  const cache = caches.default, ck = new Request("https://ailgns.dev/api/gale?v=3");
   try { const hit = await cache.match(ck); if (hit) return hit; } catch (e) { /* 没缓存就现查 */ }
   let body;
   try {
