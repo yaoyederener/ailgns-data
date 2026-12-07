@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AiLGNS OTC explained: fees, escrow flow, contract addresses and risks | AiLGNS OTC</title>
+<meta name="description" content="AiLGNS OTC is an over-the-counter order tool on Anubis Chain. This page covers the 1% taker fee, how escrow posts, fills and refunds work, contract addresses, how to spot imitations, and the full list of risks. The escrow contract has had no third-party audit.">
+<link rel="canonical" href="https://ailgns.dev/otc-guide/en/">
+<link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/otc-guide/zh/">
+<link rel="alternate" hreflang="zh-Hant" href="https://ailgns.dev/otc-guide/zh-hant/">
+<link rel="alternate" hreflang="en" href="https://ailgns.dev/otc-guide/en/">
+<link rel="alternate" hreflang="hi" href="https://ailgns.dev/otc-guide/hi/">
+<link rel="alternate" hreflang="ko" href="https://ailgns.dev/otc-guide/ko/">
+<link rel="alternate" hreflang="x-default" href="https://ailgns.dev/otc-guide/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AiLGNS OTC">
+<meta property="og:title" content="AiLGNS OTC explained: fees, escrow flow, contract addresses and risks">
+<meta property="og:description" content="AiLGNS OTC is an over-the-counter order tool on Anubis Chain. This page covers the 1% taker fee, how escrow posts, fills and refunds work, contract addresses, how to spot imitations, and the full list of risks. The escrow contract has had no third-party audit.">
+<meta property="og:url" content="https://ailgns.dev/otc-guide/en/">
+<meta property="og:locale" content="en_US">
+<meta property="article:modified_time" content="2026-12-07">
+<link rel="icon" href="/favicon.png">
+<style>
+:root{--ink:#22243d;--muted:#56596e;--link:#4944ae;--border:#dcdde6;--soft:#efeff5;--bg:#f9f9f7}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","PingFang TC","Microsoft YaHei","Microsoft JhengHei","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK SC","Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",sans-serif}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid #6256ee;outline-offset:3px}
+.wrap{width:min(820px,92%);margin-inline:auto}
+header{background:#fff;border-bottom:1px solid var(--border)}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 0}
+.brand{font-weight:750;font-size:19px;color:var(--ink);text-decoration:none}
+.switch{display:flex;flex-wrap:wrap;gap:6px;font-size:14px;font-weight:600}
+.switch a{padding:5px 12px;border-radius:20px;color:var(--ink);text-decoration:none;background:var(--soft)}
+.switch a[aria-current=page]{background:var(--ink);color:#fff}
+h1{font-size:clamp(27px,5.2vw,40px);line-height:1.28;margin:40px 0 0;text-wrap:balance}
+h2{font-size:23px;line-height:1.35;margin:0 0 14px;text-wrap:balance}
+h3{font-size:17.5px;line-height:1.45;margin:0 0 4px}
+p{margin:0 0 12px}
+.lead{font-size:19px;margin-top:16px}
+.facts{display:grid;grid-template-columns:1fr 1fr;margin:26px 0 0;background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.facts div{padding:13px 18px;border-bottom:1px solid var(--border)}
+.facts div:nth-child(odd){border-right:1px solid var(--border)}
+.facts div:nth-last-child(-n+2){border-bottom:0}
+dt{font-size:13.5px;font-weight:700;color:var(--muted)}
+dd{margin:2px 0 0;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:22px 0 0}
+.button{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;font-weight:650;padding:10px 20px;border-radius:24px}
+.toc{margin:30px 0 0;padding:16px 18px;background:#fff;border:1px solid var(--border);border-radius:16px}
+.toc b{display:block;font-size:13.5px;color:var(--muted);margin-bottom:6px}
+.toc ol{columns:2;column-gap:28px}
+.toc li{margin-bottom:4px;break-inside:avoid}
+section{margin-top:46px;scroll-margin-top:16px}
+ol,ul{padding-left:1.35em;margin:0}
+li{margin-bottom:11px}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;word-break:break-all}
+.tablebox{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:0 0 18px}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+caption{text-align:left;font-weight:700;padding:12px 14px 10px;border-bottom:1px solid var(--border)}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--border)}
+tr:last-child>th,tr:last-child>td{border-bottom:0}
+tbody th{width:32%;color:var(--muted);font-weight:650}
+thead th{font-size:13.5px;color:var(--muted)}
+.item{background:#fff;border:1px solid var(--border);border-radius:14px;padding:15px 18px;margin-bottom:12px}
+.item p:last-child{margin-bottom:0}
+.risks .item{border-left:5px solid #b4532a}
+.note{color:var(--muted);font-size:15.5px}
+.langs{margin-top:22px}
+:is(h1,h2,h3,dt,caption):lang(zh){word-break:keep-all;overflow-wrap:anywhere}
+:lang(ko){word-break:keep-all;overflow-wrap:anywhere}
+footer{margin:56px 0 44px;padding-top:20px;border-top:1px solid var(--border);font-size:14.5px;color:var(--muted)}
+@media(max-width:640px){
+.facts{grid-template-columns:1fr}
+.facts div:nth-child(odd){border-right:0}
+.facts div:nth-last-child(2){border-bottom:1px solid var(--border)}
+.toc ol{columns:1}
+.mk thead{display:none}
+.mk tr{display:block;padding:8px 0;border-bottom:1px solid var(--border)}
+.mk tr:last-child{border-bottom:0}
+.mk th,.mk td{display:block;border:0;padding:3px 14px;width:auto}
+.mk tbody th{color:var(--ink);font-weight:700}
+.mk td::before{content:attr(data-th);display:block;font-size:12.5px;font-weight:700;color:var(--muted)}
+.kv th,.kv td{display:block;width:auto}
+.kv th{border-bottom:0;padding-bottom:0}
+.kv td{padding-top:2px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="/">AiLGNS OTC</a><nav class="switch" aria-label="Language"><a href="/otc-guide/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="/otc-guide/zh-hant/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a><a href="/otc-guide/en/" hreflang="en" lang="en" aria-current="page">English</a><a href="/otc-guide/hi/" hreflang="hi" lang="hi">हिन्दी</a><a href="/otc-guide/ko/" hreflang="ko" lang="ko">한국어</a></nav></div></header>
+<main class="wrap" itemscope itemtype="https://schema.org/TechArticle">
+<meta itemprop="inLanguage" content="en"><meta itemprop="datePublished" content="2026-12-07"><meta itemprop="dateModified" content="2026-12-07"><link itemprop="mainEntityOfPage" href="https://ailgns.dev/otc-guide/en/">
+<h1 itemprop="headline">AiLGNS OTC explained: fees, escrow flow, contract addresses and risks</h1>
+<p class="lead" itemprop="description">AiLGNS OTC (ailgns.dev) is an over-the-counter order tool on Anubis Chain (chain ID 6714). A maker deposits tokens or DAI in an escrow contract. A taker pays and receives the tokens in the same on-chain transaction. The taker pays a 1% trading fee and the maker pays none. The escrow contract has had no third-party audit, and escrow cannot guarantee a fair price, a fill or the safety of your funds.</p>
+<dl class="facts"><div><dt>Trading fee</dt><dd>1%, paid by the taker and deducted from the asset received. Makers pay no trading fee.</dd></div><div><dt>Settlement</dt><dd>Payment and delivery happen in one transaction. If any step fails, the whole transaction reverts.</dd></div><div><dt>Order lifetime</dt><dd>10 minutes to 30 days. Partial fills are allowed.</dd></div><div><dt>Network</dt><dd>Anubis Chain, chain ID 6714. Gas is paid in native DAI.</dd></div><div><dt>Audit</dt><dd>No third-party audit.</dd></div><div><dt>Official address</dt><dd>https://ailgns.dev/</dd></div></dl>
+<p class="actions"><a class="button" href="/#/otc">Open the OTC page</a><a href="https://github.com/yaoyederener/ailgns-data/blob/main/contracts/AilgnsOtcEscrow.sol" rel="noopener">Read the escrow contract source</a></p>
+<nav class="toc" aria-label="On this page"><b>On this page</b><ol><li><a href="#flow">How escrow works: posting, filling, cancelling and expiry</a></li><li><a href="#fees">Fees</a></li><li><a href="#source">What the source shows, and the audit status</a></li><li><a href="#addresses">Network and contract addresses</a></li><li><a href="#imitations">How to tell the real site and token from imitations</a></li><li><a href="#risks">Risks</a></li><li><a href="#faq">Common questions</a></li></ol></nav>
+<div itemprop="articleBody">
+<section id="flow"><h2>How escrow works: posting, filling, cancelling and expiry</h2><ol><li><b>Post an order. </b>A seller deposits the tokens for sale in that market’s escrow contract. A buyer who posts a bid deposits DAI instead. The maker sets the amount, the total wanted in return and a lifetime of 10 minutes to 30 days.</li><li><b>Fill. </b>A taker chooses how much to take and can take only part of an order. The contract works out the payment from the order’s price, moves it straight from the taker to the maker, then releases the matching share of the deposit to the taker after deducting 1%. Both transfers run in the same transaction. If either fails, the whole transaction reverts.</li><li><b>Price guard. </b>The taker’s transaction carries a maximum payment. If the amount due is higher, the transaction fails. The amount due is rounded up to the token’s smallest unit.</li><li><b>Cancel. </b>While an order is open, the maker can cancel it at any time. The unfilled balance returns to the maker’s wallet.</li><li><b>Expiry. </b>After expiry, an order can no longer be filled. The unfilled balance does not return by itself. An on-chain transaction has to trigger the refund. Anyone can send it, and the funds go only to the maker’s wallet. The site says an automated program sends these refunds, but the timing is not guaranteed. If My orders still shows the order, select Take back.</li></ol></section>
+<section id="fees"><h2>Fees</h2><ul><li>The taker pays 1% of the asset received. Buying 100 AiLGNS delivers 99 AiLGNS. Selling into a bid worth 100 DAI delivers 99 DAI.</li><li>The maker pays no trading fee. Posting, cancelling and expiry refunds carry no OTC fee.</li><li>The 1% rate is a constant in the contract source (FEE_BPS = 100). The published source has no function to change it.</li><li>Network fees (gas) are separate and are paid by whoever sends the transaction. Approving, posting, filling, cancelling and refunding are each a transaction. On Anubis, gas is paid in native DAI.</li></ul></section>
+<section id="source"><h2>What the source shows, and the audit status</h2><ul><li>The published escrow source (AilgnsOtcEscrow.sol) has no administrator, upgrade or pause function. The fee recipient address is fixed at deployment.</li><li>Only three actions move tokens out of escrow: a taker’s fill at the order’s price, the maker’s cancellation, and a refund to the maker after expiry.</li><li>The contract checks the amount that actually arrives. A token that takes a transfer tax or delivers a different amount makes the transaction fail.</li><li>Reading the source does not prove which code runs at the address your wallet calls.</li><li>The site states that the contract has had no third-party audit. Having no administrator also means nobody can pause or repair the contract if a flaw is found.</li></ul><p><a href="https://github.com/yaoyederener/ailgns-data/blob/main/contracts/AilgnsOtcEscrow.sol" rel="noopener">Read the escrow contract source (GitHub)</a></p></section>
+<section id="addresses"><h2>Network and contract addresses</h2><p>These addresses come from the site’s code as reviewed on 2026-12-07. Use them for comparison only. Do not send funds directly to them.</p>
+<div class="tablebox"><table class="kv"><caption>Network and payment token</caption><tbody><tr><th scope="row">Network</th><td>Anubis Chain</td></tr><tr><th scope="row">Chain ID</th><td>6714 (0x1a3a)</td></tr><tr><th scope="row">RPC</th><td><code>https://rpc.anubispace.org</code></td></tr><tr><th scope="row">Gas token</th><td>DAI (native)</td></tr><tr><th scope="row">DAI (Anubis)</th><td><code>0x83fd06f0846d9d90b3016bf670efe2e0b11cde14</code> (18 decimals)</td></tr><tr><th scope="row">DAI (Polygon)</th><td><code>0x8f3cf7ad23cd3cadbd9735aff958023239c6a063</code> (18 decimals)</td></tr></tbody></table></div>
+<div class="tablebox"><table class="mk"><caption>Escrow and token contracts by market</caption><thead><tr><th scope="col">Market</th><th scope="col">Escrow contract</th><th scope="col">Token contract</th></tr></thead><tbody><tr><th scope="row">AiLGNS (Anubis)</th><td data-th="Escrow contract"><code>0x4e730be6d46be71223ded5a32dc45799f6d4bc15</code></td><td data-th="Token contract"><code>0x256edb652db43e721ec6a12b6b51b6967d3bb8cb</code> (18 decimals)</td></tr><tr><th scope="row">LGNS (Anubis)</th><td data-th="Escrow contract"><code>0xb6a7a3be9a17ad241665ab9bddbd9a573d488818</code></td><td data-th="Token contract"><code>0x4d1d808a081fdac440703b3765fc61f8028c06b8</code> (9 decimals)</td></tr><tr><th scope="row">gLGNS (Anubis)</th><td data-th="Escrow contract"><code>0x2b0ab121d60f823fffc4cef75af26055df388e2b</code></td><td data-th="Token contract"><code>0xf140a92c156e76f5a1d3d6f96284b250330f8f4c</code> (18 decimals)</td></tr><tr><th scope="row">LP AiLGNS-LGNS (Anubis)</th><td data-th="Escrow contract"><code>0xfeeaa5f8a104836d15b492399b2ea587a41c4771</code></td><td data-th="Token contract"><code>0xc5029d6e80d2fdce321b2b51010e9ce3b1edf1a2</code> (18 decimals)</td></tr><tr><th scope="row">LGNS (Polygon, chain ID 137)</th><td data-th="Escrow contract"><code>0x4060f38d3e837843b69014d9f85ecfb3e29fa2db</code></td><td data-th="Token contract"><code>0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01</code> (9 decimals)</td></tr></tbody></table></div>
+<div class="tablebox"><table class="kv"><tbody><tr><th scope="row">Batch router</th><td><code>0x6ec474047a6c12d0cab53855a990c1c8b3996c20</code><br>When you fill several orders at once in the AiLGNS, LGNS or gLGNS market, the approval prompt may name this router instead of the escrow contract.</td></tr></tbody></table></div>
+<p class="note">Markets are added and retired. The OTC page shows the current list. The Polygon market runs on Polygon and uses POL for gas. The NFT card market uses a different contract that this page does not cover.</p></section>
+<section id="imitations"><h2>How to tell the real site and token from imitations</h2><ul><li><b>Addresses. </b>The site publishes one main address (https://ailgns.dev/) and five backup addresses with the same content: ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz. Check the domain before you connect a wallet, especially when a link arrives through search results, a group chat or a private message.</li><li><b>Counterfeit tokens. </b>Imitation pages have sold a fake token called “new AILGNS”. The AiLGNS contract on Anubis is <code>0x256edb652db43e721ec6a12b6b51b6967d3bb8cb</code> (18 decimals). Compare the token contract address in your wallet. A name or an icon proves nothing.</li><li><b>Keys and recovery phrases. </b>Checking a balance or using OTC never requires your private key or recovery phrase. Anyone who asks for them, for any reason, is attempting fraud.</li><li><b>Before you sign. </b>Check the chain ID (6714 on Anubis), the token contract, the spender (the market’s escrow contract or the batch router listed above), the allowance, and the price, quantity and amount received after the fee. Reject anything you cannot verify.</li><li><b>Apps. </b>As of the review date, the site says its app is not listed in the Apple or Android app stores. It is the website added to a phone’s home screen. If a store app uses the AiLGNS OTC name, check with the site first.</li><li><b>Support. </b>Do not send keys, recovery phrases or funds to anyone who claims to be support. Report problems through the Tickets page on the site.</li></ul></section>
+<section id="risks" class="risks"><h2>Risks</h2><p>You can lose everything you put into a trade. Read each point before you use the tool.</p><div class="item"><h3>Contract risk</h3><p>The escrow contract has had no third-party audit. A flaw in it could cause a loss, and nobody can pause or repair a contract that has no administrator.</p></div><div class="item"><h3>Approval risk</h3><p>When your allowance is too low, the OTC page requests the maximum allowance by default. An approval stays in force after a trade and after a failed trade. A flaw in an approved contract could put the approved token at risk. Set a lower allowance in your wallet, or revoke the approval when you finish.</p></div><div class="item"><h3>Price and fill risk</h3><p>Makers set their own prices. An order may never fill, and an OTC price can differ widely from a DEX price. The site notes that selling LGNS on the Anubis DEX carries a variable sell tax, commonly around 50%, which is one reason the two prices differ. Token prices can fall sharply or go to zero.</p></div><div class="item"><h3>Token risk</h3><p>The escrow contract only exchanges tokens. It does not issue them, and it cannot make any token valuable or legitimate. Token rules such as transfer taxes are set by the project that issues the token, and that project may be able to change them.</p></div><div class="item"><h3>Public warnings about the project behind LGNS</h3><p>LGNS is the token of the Origin protocol, known in Chinese as 奥拉丁 (Aolading) or 起源. Local authorities in mainland China have published risk warnings that name it. A notice from the financial bureau of the Ganzhou Economic and Technological Development Zone, dated 15 August 2025, says that drawing investors into speculative trading of “Aolading” and similar virtual currencies is suspected of illegal fundraising, pyramid selling and financial fraud, and that participants bear their own losses. A notice carried on the Credit China (Xilingol, Inner Mongolia) website on 6 November 2025 asks the public to stay away from “Aolading” virtual currency trading. This page does not endorse any token or project and cannot judge what these warnings mean for you. Read them before you trade LGNS or related tokens.</p><p><a href="https://gzjkq.ganzhou.gov.cn/jkqxxgk/c109943/202508/f1b12924b61048d7a4f1903ac9155d18.shtml" rel="noopener nofollow">Risk warning from the Ganzhou Economic and Technological Development Zone (original notice, in Chinese)</a></p></div><div class="item"><h3>Network, wallet and website risk</h3><p>On-chain transactions cannot be undone. The chain or its RPC nodes can stall, a wallet can misbehave, and a website can be imitated or compromised.</p></div><div class="item"><h3>Legal risk</h3><p>These tokens are not legal tender. Some countries and regions restrict or prohibit virtual currency trading. Mainland China treats virtual currency business activity as illegal financial activity and does not protect losses from it. You are responsible for following the law where you live, including tax rules. If the law there does not allow it, do not take part.</p></div><div class="item"><h3>No guarantee</h3><p>The site is community-run. It offers no guarantee and no compensation, and nothing on this page is investment advice. The site states that it does not invite or solicit anyone to take part.</p></div></section>
+</div>
+<section id="faq" itemscope itemtype="https://schema.org/FAQPage"><h2>Common questions</h2><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">How much is the fee, and who pays it?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">The taker pays 1%, deducted from the asset received. The maker pays no trading fee. Everyone pays gas for the transactions they send.</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">Where are my tokens after I post an order, and who can move them?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">They sit in that market’s escrow contract. Under the published source they leave only through a fill at your price, your own cancellation, or a refund to your wallet after expiry. The source has no administrator function. Reading the source still does not prove what code is deployed at an address.</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">Does an expired order return my funds automatically?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">Expiry stops new fills, but the refund needs an on-chain transaction. Anyone can send it, and the funds go only to the maker’s wallet. If My orders still shows the order, select Take back.</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">Has the contract been audited?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">No. The site states that the escrow contract has had no third-party audit.</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">Does a failed trade cancel my approval?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">No. A reverted fill changes no balances, though gas may be spent. An approval you confirmed earlier stays active until you change or revoke it.</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">How do I confirm that I am on the real site and holding the real token?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">Check that the domain is ailgns.dev or one of the five backup addresses listed above, and compare the token contract address in your wallet with the table on this page, character by character.</p></div></div></section>
+</main>
+<footer class="wrap"><p>This page was checked against the escrow contract source AilgnsOtcEscrow.sol and the site’s code on 2026-12-07 (commit ff88547). If the contract or the site changes, rely on the on-chain contract and on what the site shows. This page is not investment advice and does not invite anyone to trade.</p></footer>
+</body>
+</html>

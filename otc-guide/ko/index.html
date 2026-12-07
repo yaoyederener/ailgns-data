@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AiLGNS OTC 안내: 수수료, 에스크로 절차, 컨트랙트 주소와 위험 | AiLGNS OTC</title>
+<meta name="description" content="AiLGNS OTC는 Anubis 체인의 장외(OTC) 주문 거래 도구입니다. 이 페이지는 테이커 수수료 1%, 에스크로 컨트랙트의 주문 등록·체결·환불 절차, 컨트랙트 주소, 사칭 사이트 구별법과 모든 위험을 설명합니다. 에스크로 컨트랙트는 제3자 감사를 받지 않았습니다.">
+<link rel="canonical" href="https://ailgns.dev/otc-guide/ko/">
+<link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/otc-guide/zh/">
+<link rel="alternate" hreflang="zh-Hant" href="https://ailgns.dev/otc-guide/zh-hant/">
+<link rel="alternate" hreflang="en" href="https://ailgns.dev/otc-guide/en/">
+<link rel="alternate" hreflang="hi" href="https://ailgns.dev/otc-guide/hi/">
+<link rel="alternate" hreflang="ko" href="https://ailgns.dev/otc-guide/ko/">
+<link rel="alternate" hreflang="x-default" href="https://ailgns.dev/otc-guide/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AiLGNS OTC">
+<meta property="og:title" content="AiLGNS OTC 안내: 수수료, 에스크로 절차, 컨트랙트 주소와 위험">
+<meta property="og:description" content="AiLGNS OTC는 Anubis 체인의 장외(OTC) 주문 거래 도구입니다. 이 페이지는 테이커 수수료 1%, 에스크로 컨트랙트의 주문 등록·체결·환불 절차, 컨트랙트 주소, 사칭 사이트 구별법과 모든 위험을 설명합니다. 에스크로 컨트랙트는 제3자 감사를 받지 않았습니다.">
+<meta property="og:url" content="https://ailgns.dev/otc-guide/ko/">
+<meta property="og:locale" content="ko_KR">
+<meta property="article:modified_time" content="2026-12-07">
+<link rel="icon" href="/favicon.png">
+<style>
+:root{--ink:#22243d;--muted:#56596e;--link:#4944ae;--border:#dcdde6;--soft:#efeff5;--bg:#f9f9f7}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","PingFang TC","Microsoft YaHei","Microsoft JhengHei","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK SC","Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",sans-serif}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid #6256ee;outline-offset:3px}
+.wrap{width:min(820px,92%);margin-inline:auto}
+header{background:#fff;border-bottom:1px solid var(--border)}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 0}
+.brand{font-weight:750;font-size:19px;color:var(--ink);text-decoration:none}
+.switch{display:flex;flex-wrap:wrap;gap:6px;font-size:14px;font-weight:600}
+.switch a{padding:5px 12px;border-radius:20px;color:var(--ink);text-decoration:none;background:var(--soft)}
+.switch a[aria-current=page]{background:var(--ink);color:#fff}
+h1{font-size:clamp(27px,5.2vw,40px);line-height:1.28;margin:40px 0 0;text-wrap:balance}
+h2{font-size:23px;line-height:1.35;margin:0 0 14px;text-wrap:balance}
+h3{font-size:17.5px;line-height:1.45;margin:0 0 4px}
+p{margin:0 0 12px}
+.lead{font-size:19px;margin-top:16px}
+.facts{display:grid;grid-template-columns:1fr 1fr;margin:26px 0 0;background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.facts div{padding:13px 18px;border-bottom:1px solid var(--border)}
+.facts div:nth-child(odd){border-right:1px solid var(--border)}
+.facts div:nth-last-child(-n+2){border-bottom:0}
+dt{font-size:13.5px;font-weight:700;color:var(--muted)}
+dd{margin:2px 0 0;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:22px 0 0}
+.button{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;font-weight:650;padding:10px 20px;border-radius:24px}
+.toc{margin:30px 0 0;padding:16px 18px;background:#fff;border:1px solid var(--border);border-radius:16px}
+.toc b{display:block;font-size:13.5px;color:var(--muted);margin-bottom:6px}
+.toc ol{columns:2;column-gap:28px}
+.toc li{margin-bottom:4px;break-inside:avoid}
+section{margin-top:46px;scroll-margin-top:16px}
+ol,ul{padding-left:1.35em;margin:0}
+li{margin-bottom:11px}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;word-break:break-all}
+.tablebox{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:0 0 18px}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+caption{text-align:left;font-weight:700;padding:12px 14px 10px;border-bottom:1px solid var(--border)}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--border)}
+tr:last-child>th,tr:last-child>td{border-bottom:0}
+tbody th{width:32%;color:var(--muted);font-weight:650}
+thead th{font-size:13.5px;color:var(--muted)}
+.item{background:#fff;border:1px solid var(--border);border-radius:14px;padding:15px 18px;margin-bottom:12px}
+.item p:last-child{margin-bottom:0}
+.risks .item{border-left:5px solid #b4532a}
+.note{color:var(--muted);font-size:15.5px}
+.langs{margin-top:22px}
+:is(h1,h2,h3,dt,caption):lang(zh){word-break:keep-all;overflow-wrap:anywhere}
+:lang(ko){word-break:keep-all;overflow-wrap:anywhere}
+footer{margin:56px 0 44px;padding-top:20px;border-top:1px solid var(--border);font-size:14.5px;color:var(--muted)}
+@media(max-width:640px){
+.facts{grid-template-columns:1fr}
+.facts div:nth-child(odd){border-right:0}
+.facts div:nth-last-child(2){border-bottom:1px solid var(--border)}
+.toc ol{columns:1}
+.mk thead{display:none}
+.mk tr{display:block;padding:8px 0;border-bottom:1px solid var(--border)}
+.mk tr:last-child{border-bottom:0}
+.mk th,.mk td{display:block;border:0;padding:3px 14px;width:auto}
+.mk tbody th{color:var(--ink);font-weight:700}
+.mk td::before{content:attr(data-th);display:block;font-size:12.5px;font-weight:700;color:var(--muted)}
+.kv th,.kv td{display:block;width:auto}
+.kv th{border-bottom:0;padding-bottom:0}
+.kv td{padding-top:2px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="/">AiLGNS OTC</a><nav class="switch" aria-label="언어"><a href="/otc-guide/zh/" hreflang="zh-Hans" lang="zh-Hans">简体中文</a><a href="/otc-guide/zh-hant/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a><a href="/otc-guide/en/" hreflang="en" lang="en">English</a><a href="/otc-guide/hi/" hreflang="hi" lang="hi">हिन्दी</a><a href="/otc-guide/ko/" hreflang="ko" lang="ko" aria-current="page">한국어</a></nav></div></header>
+<main class="wrap" itemscope itemtype="https://schema.org/TechArticle">
+<meta itemprop="inLanguage" content="ko"><meta itemprop="datePublished" content="2026-12-07"><meta itemprop="dateModified" content="2026-12-07"><link itemprop="mainEntityOfPage" href="https://ailgns.dev/otc-guide/ko/">
+<h1 itemprop="headline">AiLGNS OTC 안내: 수수료, 에스크로 절차, 컨트랙트 주소와 위험</h1>
+<p class="lead" itemprop="description">AiLGNS OTC(ailgns.dev)는 Anubis 체인(체인 ID 6714)의 장외(OTC) 주문 거래 도구입니다. 메이커가 토큰이나 DAI를 에스크로 컨트랙트에 예치하면, 테이커는 하나의 온체인 트랜잭션 안에서 대금을 지급하고 토큰을 받습니다. 거래 수수료 1%는 테이커가 부담하고, 메이커는 거래 수수료를 내지 않습니다. 에스크로 컨트랙트는 제3자 감사를 받지 않았으며, 에스크로가 적정한 가격이나 체결, 자금의 안전을 보장하지는 않습니다.</p>
+<dl class="facts"><div><dt>거래 수수료</dt><dd>테이커 1%, 받는 자산에서 차감됩니다. 메이커는 거래 수수료를 내지 않습니다.</dd></div><div><dt>정산 방식</dt><dd>지급과 인도가 하나의 트랜잭션에서 이루어집니다. 한 단계라도 실패하면 트랜잭션 전체가 되돌려집니다.</dd></div><div><dt>주문 유효기간</dt><dd>10분~30일, 부분 체결이 가능합니다.</dd></div><div><dt>네트워크</dt><dd>Anubis 체인, 체인 ID 6714, 가스는 네이티브 DAI로 지불합니다.</dd></div><div><dt>감사 여부</dt><dd>제3자 감사를 받지 않았습니다.</dd></div><div><dt>공식 주소</dt><dd>https://ailgns.dev/</dd></div></dl>
+<p class="actions"><a class="button" href="/#/otc">OTC 페이지 열기</a><a href="https://github.com/yaoyederener/ailgns-data/blob/main/contracts/AilgnsOtcEscrow.sol" rel="noopener">에스크로 컨트랙트 소스 보기</a></p>
+<nav class="toc" aria-label="목차"><b>목차</b><ol><li><a href="#flow">에스크로 절차: 주문 등록, 체결, 취소, 만료</a></li><li><a href="#fees">수수료</a></li><li><a href="#source">소스에서 확인할 수 있는 것과 감사 여부</a></li><li><a href="#addresses">네트워크와 컨트랙트 주소</a></li><li><a href="#imitations">사칭 사이트와 가짜 토큰 구별법</a></li><li><a href="#risks">위험 고지</a></li><li><a href="#faq">자주 묻는 질문</a></li></ol></nav>
+<div itemprop="articleBody">
+<section id="flow"><h2>에스크로 절차: 주문 등록, 체결, 취소, 만료</h2><ol><li><b>주문 등록: </b>매도자는 팔려는 토큰을 해당 마켓의 에스크로 컨트랙트에 예치하고, 매수 주문을 등록하는 사람은 DAI를 예치합니다. 메이커는 수량, 받고자 하는 총액, 유효기간(10분~30일)을 정합니다.</li><li><b>체결: </b>테이커는 가져갈 수량을 정하며, 주문의 일부만 체결할 수도 있습니다. 컨트랙트는 주문 가격으로 지급액을 계산해 테이커에게서 메이커에게 바로 보내고, 예치분 중 해당 수량에서 1%를 뗀 나머지를 테이커에게 내줍니다. 두 이체는 같은 트랜잭션에서 실행되며, 어느 하나라도 실패하면 트랜잭션 전체가 되돌려집니다.</li><li><b>가격 보호: </b>테이커의 트랜잭션에는 ‘최대 지급액’ 한도가 들어 있습니다. 실제 지급액이 한도를 넘으면 트랜잭션이 실패합니다. 지급액은 토큰의 최소 단위로 올림 처리됩니다.</li><li><b>주문 취소: </b>주문이 열려 있는 동안 메이커는 언제든 취소할 수 있고, 체결되지 않은 수량은 메이커의 지갑으로 돌아갑니다.</li><li><b>만료: </b>만료된 주문은 더 이상 체결되지 않습니다. 체결되지 않은 잔량은 저절로 지갑에 돌아오지 않으며, 온체인 트랜잭션으로 환불을 실행해야 합니다. 이 트랜잭션은 누구나 보낼 수 있고, 자금은 메이커의 지갑으로만 돌아갑니다. 사이트는 자동 프로그램이 환불을 대신 실행한다고 안내하지만, 처리 시점은 보장되지 않습니다. ‘내 주문’에 주문이 계속 보이면 ‘회수’를 누르세요.</li></ol></section>
+<section id="fees"><h2>수수료</h2><ul><li>테이커가 받는 자산의 1%를 냅니다. 100 AiLGNS를 사면 99 AiLGNS를 받습니다. 100 DAI어치 매수 주문에 팔면 99 DAI를 받습니다.</li><li>메이커는 거래 수수료를 내지 않습니다. 주문 등록, 취소, 만료 환불에는 OTC 수수료가 없습니다.</li><li>1% 요율은 컨트랙트 소스의 상수(FEE_BPS = 100)입니다. 공개된 소스에는 요율을 바꾸는 함수가 없습니다.</li><li>네트워크 수수료(가스)는 별도이며 트랜잭션을 보내는 사람이 냅니다. 승인, 주문 등록, 체결, 취소, 환불은 각각 하나의 트랜잭션입니다. Anubis 체인의 가스는 네이티브 DAI로 지불합니다.</li></ul></section>
+<section id="source"><h2>소스에서 확인할 수 있는 것과 감사 여부</h2><ul><li>공개된 에스크로 컨트랙트 소스(AilgnsOtcEscrow.sol)에는 관리자, 업그레이드, 일시 중지 기능이 없습니다. 수수료 수취 주소는 배포할 때 고정됩니다.</li><li>에스크로에서 토큰이 나가는 경우는 세 가지뿐입니다. 테이커가 주문 가격으로 체결할 때, 메이커가 취소할 때, 만료 후 메이커에게 환불될 때입니다.</li><li>컨트랙트는 실제로 들어온 수량을 확인합니다. 전송할 때 세금을 떼거나 수량이 달라지는 토큰은 트랜잭션이 실패합니다.</li><li>소스를 읽는 것만으로는 지갑이 호출하는 주소에서 이 코드가 실행된다는 것이 증명되지 않습니다.</li><li>사이트는 이 컨트랙트가 제3자 감사를 받지 않았다고 밝히고 있습니다. 관리자가 없다는 것은 결함이 발견되어도 아무도 컨트랙트를 멈추거나 고칠 수 없다는 뜻이기도 합니다.</li></ul><p><a href="https://github.com/yaoyederener/ailgns-data/blob/main/contracts/AilgnsOtcEscrow.sol" rel="noopener">에스크로 컨트랙트 소스 보기(GitHub)</a></p></section>
+<section id="addresses"><h2>네트워크와 컨트랙트 주소</h2><p>아래 주소는 2026-12-07에 확인한 사이트 코드에서 가져온 것입니다. 대조용으로만 사용하고, 이 주소로 직접 자금을 보내지 마세요.</p>
+<div class="tablebox"><table class="kv"><caption>네트워크와 결제 토큰</caption><tbody><tr><th scope="row">네트워크</th><td>Anubis 체인</td></tr><tr><th scope="row">체인 ID</th><td>6714 (0x1a3a)</td></tr><tr><th scope="row">RPC</th><td><code>https://rpc.anubispace.org</code></td></tr><tr><th scope="row">가스 토큰</th><td>DAI(네이티브)</td></tr><tr><th scope="row">DAI (Anubis)</th><td><code>0x83fd06f0846d9d90b3016bf670efe2e0b11cde14</code> (소수점 18자리)</td></tr><tr><th scope="row">DAI (Polygon)</th><td><code>0x8f3cf7ad23cd3cadbd9735aff958023239c6a063</code> (소수점 18자리)</td></tr></tbody></table></div>
+<div class="tablebox"><table class="mk"><caption>마켓별 에스크로 컨트랙트와 토큰 컨트랙트</caption><thead><tr><th scope="col">마켓</th><th scope="col">에스크로 컨트랙트</th><th scope="col">토큰 컨트랙트</th></tr></thead><tbody><tr><th scope="row">AiLGNS (Anubis)</th><td data-th="에스크로 컨트랙트"><code>0x4e730be6d46be71223ded5a32dc45799f6d4bc15</code></td><td data-th="토큰 컨트랙트"><code>0x256edb652db43e721ec6a12b6b51b6967d3bb8cb</code> (소수점 18자리)</td></tr><tr><th scope="row">LGNS (Anubis)</th><td data-th="에스크로 컨트랙트"><code>0xb6a7a3be9a17ad241665ab9bddbd9a573d488818</code></td><td data-th="토큰 컨트랙트"><code>0x4d1d808a081fdac440703b3765fc61f8028c06b8</code> (소수점 9자리)</td></tr><tr><th scope="row">gLGNS (Anubis)</th><td data-th="에스크로 컨트랙트"><code>0x2b0ab121d60f823fffc4cef75af26055df388e2b</code></td><td data-th="토큰 컨트랙트"><code>0xf140a92c156e76f5a1d3d6f96284b250330f8f4c</code> (소수점 18자리)</td></tr><tr><th scope="row">LP AiLGNS-LGNS (Anubis)</th><td data-th="에스크로 컨트랙트"><code>0xfeeaa5f8a104836d15b492399b2ea587a41c4771</code></td><td data-th="토큰 컨트랙트"><code>0xc5029d6e80d2fdce321b2b51010e9ce3b1edf1a2</code> (소수점 18자리)</td></tr><tr><th scope="row">LGNS (Polygon, 체인 ID 137)</th><td data-th="에스크로 컨트랙트"><code>0x4060f38d3e837843b69014d9f85ecfb3e29fa2db</code></td><td data-th="토큰 컨트랙트"><code>0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01</code> (소수점 9자리)</td></tr></tbody></table></div>
+<div class="tablebox"><table class="kv"><tbody><tr><th scope="row">일괄 체결 라우터</th><td><code>0x6ec474047a6c12d0cab53855a990c1c8b3996c20</code><br>AiLGNS, LGNS, gLGNS 마켓에서 여러 주문을 한 번에 체결할 때는 지갑의 승인 대상이 에스크로 컨트랙트가 아니라 이 라우터로 표시될 수 있습니다.</td></tr></tbody></table></div>
+<p class="note">마켓은 추가되거나 내려갈 수 있으며, 현재 목록은 OTC 페이지에서 확인하세요. Polygon 마켓은 Polygon 체인에서 운영되고 가스는 POL로 지불합니다. NFT 카드 마켓은 다른 컨트랙트를 사용하며 이 페이지에서 다루지 않습니다.</p></section>
+<section id="imitations"><h2>사칭 사이트와 가짜 토큰 구별법</h2><ul><li><b>주소: </b>사이트가 공개한 기본 주소는 https://ailgns.dev/ 이고, 같은 내용의 예비 주소가 5개 있습니다: ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz. 지갑을 연결하기 전에 도메인을 확인하세요. 검색 결과, 단체 채팅방, 개인 메시지로 받은 링크는 특히 주의해야 합니다.</li><li><b>가짜 토큰: </b>사칭 페이지에서 ‘새 AILGNS’라는 가짜 토큰을 판매한 사례가 있습니다. Anubis 체인의 AiLGNS 컨트랙트는 <code>0x256edb652db43e721ec6a12b6b51b6967d3bb8cb</code>(소수점 18자리)입니다. 지갑에서 토큰 컨트랙트 주소를 대조하세요. 이름이나 아이콘은 아무것도 증명하지 못합니다.</li><li><b>개인키와 복구 문구: </b>잔액 조회나 OTC 이용에는 개인키나 복구 문구가 필요하지 않습니다. 어떤 이유로든 이를 요구하면 사기입니다.</li><li><b>서명 전 확인: </b>체인 ID(Anubis는 6714), 토큰 컨트랙트, 승인 대상(해당 마켓의 에스크로 컨트랙트 또는 위의 일괄 체결 라우터), 승인 한도, 그리고 체결 단가·수량·수수료 차감 후 수령액을 확인하세요. 확인할 수 없으면 거절하세요.</li><li><b>앱: </b>확인일 기준으로 사이트는 자사 앱이 애플·안드로이드 앱 스토어에 등록되어 있지 않다고 안내합니다. 웹사이트를 휴대폰 홈 화면에 추가하는 방식입니다. 앱 스토어에 AiLGNS OTC 이름을 쓰는 앱이 보이면 먼저 사이트에 확인하세요.</li><li><b>고객 지원: </b>고객 지원을 자처하는 사람에게 개인키, 복구 문구, 자금을 보내지 마세요. 문제는 사이트의 ‘문의’ 페이지로 접수하세요.</li></ul></section>
+<section id="risks" class="risks"><h2>위험 고지</h2><p>이 도구를 사용하면 거래에 넣은 자산을 모두 잃을 수 있습니다. 사용하기 전에 각 항목을 읽어 주세요.</p><div class="item"><h3>컨트랙트 위험</h3><p>에스크로 컨트랙트는 제3자 감사를 받지 않았습니다. 컨트랙트의 결함으로 손실이 생길 수 있으며, 관리자가 없는 컨트랙트는 멈추거나 고칠 수 없습니다.</p></div><div class="item"><h3>승인 위험</h3><p>승인 한도가 부족하면 OTC 페이지는 기본적으로 최대 한도를 요청합니다. 승인은 거래가 끝난 뒤에도, 거래가 실패한 뒤에도 유효합니다. 승인받은 컨트랙트에 결함이 있으면 승인한 토큰이 위험해질 수 있습니다. 지갑에서 한도를 낮추거나, 사용 후 승인을 취소하세요.</p></div><div class="item"><h3>가격·체결 위험</h3><p>가격은 메이커가 정합니다. 주문이 끝내 체결되지 않을 수 있고, OTC 가격은 DEX 가격과 크게 다를 수 있습니다. 사이트 안내에 따르면 Anubis 체인의 DEX에서 LGNS를 팔 때는 변동 매도세가 붙고 보통 50% 안팎이며, 이것이 두 가격이 다른 이유 중 하나입니다. 토큰 가격은 급락하거나 0이 될 수 있습니다.</p></div><div class="item"><h3>토큰 위험</h3><p>에스크로 컨트랙트는 토큰을 교환할 뿐입니다. 토큰을 발행하지 않으며, 어떤 토큰도 가치 있게 하거나 합법적으로 만들어 주지 않습니다. 전송세 같은 토큰 규칙은 토큰을 발행한 프로젝트가 정하며, 프로젝트 측이 이를 바꿀 수 있습니다.</p></div><div class="item"><h3>LGNS 발행 프로젝트에 대한 공개 경고</h3><p>LGNS는 Origin 프로토콜의 토큰이며, 중국어로는 ‘奥拉丁(아오라딩)’ 또는 ‘起源’이라고 불립니다. 중국 본토의 지방 당국이 이 이름을 명시한 위험 경고를 발표한 바 있습니다. 간저우 경제기술개발구 금융국의 2025년 8월 15일 자 경고는 투자자를 ‘奥拉丁’ 등 가상화폐의 투기 거래에 끌어들이는 행위가 불법 자금 모집, 다단계 판매, 금융 사기 혐의에 해당하며 참여자의 손실은 본인이 부담한다고 밝혔습니다. 신용중국(네이멍구 시린궈러) 웹사이트에 2025년 11월 6일 게재된 경고는 ‘奥拉丁’ 가상화폐 거래를 멀리하라고 당부했습니다. 이 페이지는 어떤 토큰이나 프로젝트도 보증하지 않으며, 이 경고가 여러분에게 어떤 의미인지 판단해 드릴 수 없습니다. LGNS와 관련 토큰을 거래하기 전에 원문을 읽어 보세요.</p><p><a href="https://gzjkq.ganzhou.gov.cn/jkqxxgk/c109943/202508/f1b12924b61048d7a4f1903ac9155d18.shtml" rel="noopener nofollow">간저우 경제기술개발구의 위험 경고(원문, 중국어)</a></p></div><div class="item"><h3>네트워크·지갑·웹사이트 위험</h3><p>온체인 트랜잭션은 되돌릴 수 없습니다. 체인이나 RPC 노드가 멈출 수 있고, 지갑이 오작동할 수 있으며, 웹사이트가 사칭되거나 침해될 수 있습니다.</p></div><div class="item"><h3>법적 위험</h3><p>이 토큰들은 법정화폐가 아닙니다. 일부 국가와 지역은 가상화폐 거래를 제한하거나 금지합니다. 중국 본토는 가상화폐 관련 영업 활동을 불법 금융 활동으로 규정하며, 그로 인한 손실은 보호받지 못합니다. 세금 규정을 포함해 거주 지역의 법을 지킬 책임은 이용자에게 있습니다. 거주 지역에서 허용되지 않으면 참여하지 마세요.</p></div><div class="item"><h3>보증 없음</h3><p>이 사이트는 커뮤니티가 운영하며, 어떤 보증이나 보상도 제공하지 않습니다. 이 페이지의 내용은 투자 조언이 아닙니다. 사이트는 누구에게도 참여를 권유하거나 유도하지 않는다고 밝히고 있습니다.</p></div></section>
+</div>
+<section id="faq" itemscope itemtype="https://schema.org/FAQPage"><h2>자주 묻는 질문</h2><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">수수료는 얼마이고 누가 내나요?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">테이커가 1%를 내며, 받는 자산에서 차감됩니다. 메이커는 거래 수수료를 내지 않습니다. 네트워크 수수료(가스)는 각자 자신이 보낸 트랜잭션에 대해 냅니다.</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">주문을 등록하면 내 토큰은 어디에 있고, 누가 옮길 수 있나요?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">해당 마켓의 에스크로 컨트랙트에 있습니다. 공개된 소스에 따르면 토큰이 컨트랙트에서 나가는 경우는 내 주문 가격으로 체결될 때, 내가 직접 취소할 때, 만료 후 내 지갑으로 환불될 때뿐입니다. 소스에는 관리자 기능이 없습니다. 다만 소스를 읽는 것만으로는 특정 주소에 이 코드가 배포되었다는 것이 증명되지 않습니다.</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">주문이 만료되면 자금이 자동으로 돌아오나요?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">만료되면 더 이상 체결되지 않지만, 환불에는 온체인 트랜잭션이 필요합니다. 누구나 이 트랜잭션을 보낼 수 있고, 자금은 메이커의 지갑으로만 돌아갑니다. ‘내 주문’에 주문이 계속 보이면 ‘회수’를 누르세요.</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">컨트랙트는 감사를 받았나요?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">아니요. 사이트는 이 에스크로 컨트랙트가 제3자 감사를 받지 않았다고 밝히고 있습니다.</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">거래가 실패하면 승인도 취소되나요?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">아니요. 체결이 되돌려지면 잔액은 변하지 않지만 가스는 소모될 수 있습니다. 이전에 확인한 승인은 직접 변경하거나 취소할 때까지 유효합니다.</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">진짜 사이트와 진짜 토큰인지 어떻게 확인하나요?</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">도메인이 ailgns.dev 또는 위에 적힌 예비 주소 5개 중 하나인지 확인하고, 지갑의 토큰 컨트랙트 주소를 이 페이지의 표와 한 글자씩 대조하세요.</p></div></div></section>
+</main>
+<footer class="wrap"><p>이 페이지는 에스크로 컨트랙트 소스 AilgnsOtcEscrow.sol과 사이트 코드를 기준으로 2026-12-07에 확인했습니다(커밋 ff88547). 컨트랙트나 사이트가 바뀌면 온체인 컨트랙트와 사이트에 실제로 표시되는 내용을 따르세요. 이 페이지는 투자 조언이 아니며, 누구에게도 거래를 권유하지 않습니다.</p></footer>
+</body>
+</html>

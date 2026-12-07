@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AiLGNS OTC 说明：手续费、托管流程、合约地址与风险 | AiLGNS OTC</title>
+<meta name="description" content="AiLGNS OTC 是 Anubis 链上的场外挂单交易工具。本页说明 1% 吃单手续费、托管合约的挂单、成交和退回流程、合约地址、防仿冒方法和全部风险。托管合约未经第三方审计。">
+<link rel="canonical" href="https://ailgns.dev/otc-guide/zh/">
+<link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/otc-guide/zh/">
+<link rel="alternate" hreflang="zh-Hant" href="https://ailgns.dev/otc-guide/zh-hant/">
+<link rel="alternate" hreflang="en" href="https://ailgns.dev/otc-guide/en/">
+<link rel="alternate" hreflang="hi" href="https://ailgns.dev/otc-guide/hi/">
+<link rel="alternate" hreflang="ko" href="https://ailgns.dev/otc-guide/ko/">
+<link rel="alternate" hreflang="x-default" href="https://ailgns.dev/otc-guide/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="AiLGNS OTC">
+<meta property="og:title" content="AiLGNS OTC 说明：手续费、托管流程、合约地址与风险">
+<meta property="og:description" content="AiLGNS OTC 是 Anubis 链上的场外挂单交易工具。本页说明 1% 吃单手续费、托管合约的挂单、成交和退回流程、合约地址、防仿冒方法和全部风险。托管合约未经第三方审计。">
+<meta property="og:url" content="https://ailgns.dev/otc-guide/zh/">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:modified_time" content="2026-12-07">
+<link rel="icon" href="/favicon.png">
+<style>
+:root{--ink:#22243d;--muted:#56596e;--link:#4944ae;--border:#dcdde6;--soft:#efeff5;--bg:#f9f9f7}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","PingFang TC","Microsoft YaHei","Microsoft JhengHei","Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK SC","Noto Sans Devanagari","Kohinoor Devanagari","Nirmala UI",sans-serif}
+a{color:var(--link);text-underline-offset:3px}
+a:focus-visible{outline:3px solid #6256ee;outline-offset:3px}
+.wrap{width:min(820px,92%);margin-inline:auto}
+header{background:#fff;border-bottom:1px solid var(--border)}
+.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 0}
+.brand{font-weight:750;font-size:19px;color:var(--ink);text-decoration:none}
+.switch{display:flex;flex-wrap:wrap;gap:6px;font-size:14px;font-weight:600}
+.switch a{padding:5px 12px;border-radius:20px;color:var(--ink);text-decoration:none;background:var(--soft)}
+.switch a[aria-current=page]{background:var(--ink);color:#fff}
+h1{font-size:clamp(27px,5.2vw,40px);line-height:1.28;margin:40px 0 0;text-wrap:balance}
+h2{font-size:23px;line-height:1.35;margin:0 0 14px;text-wrap:balance}
+h3{font-size:17.5px;line-height:1.45;margin:0 0 4px}
+p{margin:0 0 12px}
+.lead{font-size:19px;margin-top:16px}
+.facts{display:grid;grid-template-columns:1fr 1fr;margin:26px 0 0;background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden}
+.facts div{padding:13px 18px;border-bottom:1px solid var(--border)}
+.facts div:nth-child(odd){border-right:1px solid var(--border)}
+.facts div:nth-last-child(-n+2){border-bottom:0}
+dt{font-size:13.5px;font-weight:700;color:var(--muted)}
+dd{margin:2px 0 0;overflow-wrap:anywhere}
+.actions{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:22px 0 0}
+.button{display:inline-block;background:var(--ink);color:#fff;text-decoration:none;font-weight:650;padding:10px 20px;border-radius:24px}
+.toc{margin:30px 0 0;padding:16px 18px;background:#fff;border:1px solid var(--border);border-radius:16px}
+.toc b{display:block;font-size:13.5px;color:var(--muted);margin-bottom:6px}
+.toc ol{columns:2;column-gap:28px}
+.toc li{margin-bottom:4px;break-inside:avoid}
+section{margin-top:46px;scroll-margin-top:16px}
+ol,ul{padding-left:1.35em;margin:0}
+li{margin-bottom:11px}
+code{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--soft);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere;word-break:break-all}
+.tablebox{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:0 0 18px}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+caption{text-align:left;font-weight:700;padding:12px 14px 10px;border-bottom:1px solid var(--border)}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--border)}
+tr:last-child>th,tr:last-child>td{border-bottom:0}
+tbody th{width:32%;color:var(--muted);font-weight:650}
+thead th{font-size:13.5px;color:var(--muted)}
+.item{background:#fff;border:1px solid var(--border);border-radius:14px;padding:15px 18px;margin-bottom:12px}
+.item p:last-child{margin-bottom:0}
+.risks .item{border-left:5px solid #b4532a}
+.note{color:var(--muted);font-size:15.5px}
+.langs{margin-top:22px}
+:is(h1,h2,h3,dt,caption):lang(zh){word-break:keep-all;overflow-wrap:anywhere}
+:lang(ko){word-break:keep-all;overflow-wrap:anywhere}
+footer{margin:56px 0 44px;padding-top:20px;border-top:1px solid var(--border);font-size:14.5px;color:var(--muted)}
+@media(max-width:640px){
+.facts{grid-template-columns:1fr}
+.facts div:nth-child(odd){border-right:0}
+.facts div:nth-last-child(2){border-bottom:1px solid var(--border)}
+.toc ol{columns:1}
+.mk thead{display:none}
+.mk tr{display:block;padding:8px 0;border-bottom:1px solid var(--border)}
+.mk tr:last-child{border-bottom:0}
+.mk th,.mk td{display:block;border:0;padding:3px 14px;width:auto}
+.mk tbody th{color:var(--ink);font-weight:700}
+.mk td::before{content:attr(data-th);display:block;font-size:12.5px;font-weight:700;color:var(--muted)}
+.kv th,.kv td{display:block;width:auto}
+.kv th{border-bottom:0;padding-bottom:0}
+.kv td{padding-top:2px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap bar"><a class="brand" href="/">AiLGNS OTC</a><nav class="switch" aria-label="语言"><a href="/otc-guide/zh/" hreflang="zh-Hans" lang="zh-Hans" aria-current="page">简体中文</a><a href="/otc-guide/zh-hant/" hreflang="zh-Hant" lang="zh-Hant">繁體中文</a><a href="/otc-guide/en/" hreflang="en" lang="en">English</a><a href="/otc-guide/hi/" hreflang="hi" lang="hi">हिन्दी</a><a href="/otc-guide/ko/" hreflang="ko" lang="ko">한국어</a></nav></div></header>
+<main class="wrap" itemscope itemtype="https://schema.org/TechArticle">
+<meta itemprop="inLanguage" content="zh-Hans"><meta itemprop="datePublished" content="2026-12-07"><meta itemprop="dateModified" content="2026-12-07"><link itemprop="mainEntityOfPage" href="https://ailgns.dev/otc-guide/zh/">
+<h1 itemprop="headline">AiLGNS OTC 说明：手续费、托管流程、合约地址与风险</h1>
+<p class="lead" itemprop="description">AiLGNS OTC（ailgns.dev）是 Anubis 链（Chain ID 6714）上的场外挂单交易工具。挂单方把代币或 DAI 存进托管合约，吃单方在同一笔链上交易里付款并收到代币。吃单方承担 1% 成交手续费，挂单方不付成交手续费。托管合约未经第三方审计，托管也不能保证价格合理、一定成交或资金安全。</p>
+<dl class="facts"><div><dt>成交手续费</dt><dd>吃单方 1%，从收到的资产里扣。挂单方不付成交手续费。</dd></div><div><dt>结算方式</dt><dd>付款和交付在同一笔交易里完成。任何一步失败，整笔交易回滚。</dd></div><div><dt>订单有效期</dt><dd>10 分钟到 30 天，可以部分成交。</dd></div><div><dt>网络</dt><dd>Anubis 链，Chain ID 6714，Gas 用原生 DAI 支付。</dd></div><div><dt>审计情况</dt><dd>未经第三方审计。</dd></div><div><dt>官方网址</dt><dd>https://ailgns.dev/</dd></div></dl>
+<p class="actions"><a class="button" href="/#/otc">打开 OTC 页面</a><a href="https://github.com/yaoyederener/ailgns-data/blob/main/contracts/AilgnsOtcEscrow.sol" rel="noopener">查看托管合约源码</a></p>
+<nav class="toc" aria-label="本页内容"><b>本页内容</b><ol><li><a href="#flow">托管流程：挂单、成交、撤单和到期</a></li><li><a href="#fees">手续费</a></li><li><a href="#source">源码里能核对什么，审计了吗</a></li><li><a href="#addresses">网络与合约地址</a></li><li><a href="#imitations">怎么分辨仿冒网站和假币</a></li><li><a href="#risks">风险提示</a></li><li><a href="#faq">常见问题</a></li></ol></nav>
+<div itemprop="articleBody">
+<section id="flow"><h2>托管流程：挂单、成交、撤单和到期</h2><ol><li><b>挂单：</b>卖方把要卖的代币存进该市场的托管合约，买方挂单则存入 DAI。挂单时设定数量、想换回的总额和有效期（10 分钟到 30 天）。</li><li><b>成交：</b>吃单方选择要拿走的数量，可以只吃一部分。合约按挂单价算出应付金额，把这笔钱直接从吃单方转给挂单方，再把对应的存款扣掉 1% 后交给吃单方。两笔转账在同一笔交易里执行，任何一笔失败，整笔交易回滚。</li><li><b>价格保护：</b>吃单方的交易里带有「最多愿意付多少」的上限。实际应付金额超过上限时，交易失败。应付金额向上取整到代币的最小单位。</li><li><b>撤单：</b>订单还开放时，挂单方可以随时撤单，未成交的部分退回挂单钱包。</li><li><b>到期：</b>到期后不能再成交。未成交的余额不会自己回到钱包，需要一笔链上交易触发退回。任何人都可以发这笔交易，钱只会退给原挂单钱包。本站说明有自动程序代为触发，但到账时间没有保证。「我的挂单」里仍显示这张订单时，点「取回」。</li></ol></section>
+<section id="fees"><h2>手续费</h2><ul><li>吃单方付 1%，从收到的资产里扣。买入 100 AiLGNS，到手 99 AiLGNS。吃掉一张价值 100 DAI 的买单，卖方到手 99 DAI。</li><li>挂单方不付成交手续费。挂单、撤单和到期退回都不收 OTC 手续费。</li><li>1% 的费率是合约源码里的常量（FEE_BPS = 100）。公开的源码里没有修改费率的入口。</li><li>网络费（Gas）另算，由发起交易的人支付。授权、挂单、成交、撤单和退回各是一笔交易。Anubis 链的 Gas 用原生 DAI 支付。</li></ul></section>
+<section id="source"><h2>源码里能核对什么，审计了吗</h2><ul><li>公开的托管合约源码（AilgnsOtcEscrow.sol）里没有管理员、升级或暂停的入口。手续费收款地址在部署时写死。</li><li>只有三种操作能把代币移出托管：吃单方按挂单价付款成交、挂单方撤单、到期后退回给挂单方。</li><li>合约会核对实际到账的数量。转账时扣税或到账数量不符的代币会让交易失败。</li><li>读源码不能证明你的钱包正在调用的地址上运行的就是这份代码。</li><li>本站说明该合约未经第三方审计。没有管理员也意味着，合约一旦发现缺陷，没有人能暂停或修复它。</li></ul><p><a href="https://github.com/yaoyederener/ailgns-data/blob/main/contracts/AilgnsOtcEscrow.sol" rel="noopener">查看托管合约源码（GitHub）</a></p></section>
+<section id="addresses"><h2>网络与合约地址</h2><p>以下地址取自本站代码，核对日期 2026-12-07。只用来比对，不要直接向这些地址转账。</p>
+<div class="tablebox"><table class="kv"><caption>网络与付款代币</caption><tbody><tr><th scope="row">网络</th><td>Anubis 链</td></tr><tr><th scope="row">Chain ID</th><td>6714 (0x1a3a)</td></tr><tr><th scope="row">RPC</th><td><code>https://rpc.anubispace.org</code></td></tr><tr><th scope="row">Gas 币</th><td>DAI（原生）</td></tr><tr><th scope="row">DAI（Anubis）</th><td><code>0x83fd06f0846d9d90b3016bf670efe2e0b11cde14</code> （18 位小数）</td></tr><tr><th scope="row">DAI（Polygon）</th><td><code>0x8f3cf7ad23cd3cadbd9735aff958023239c6a063</code> （18 位小数）</td></tr></tbody></table></div>
+<div class="tablebox"><table class="mk"><caption>各市场的托管合约和代币合约</caption><thead><tr><th scope="col">市场</th><th scope="col">托管合约</th><th scope="col">代币合约</th></tr></thead><tbody><tr><th scope="row">AiLGNS（Anubis）</th><td data-th="托管合约"><code>0x4e730be6d46be71223ded5a32dc45799f6d4bc15</code></td><td data-th="代币合约"><code>0x256edb652db43e721ec6a12b6b51b6967d3bb8cb</code> （18 位小数）</td></tr><tr><th scope="row">LGNS（Anubis）</th><td data-th="托管合约"><code>0xb6a7a3be9a17ad241665ab9bddbd9a573d488818</code></td><td data-th="代币合约"><code>0x4d1d808a081fdac440703b3765fc61f8028c06b8</code> （9 位小数）</td></tr><tr><th scope="row">gLGNS（Anubis）</th><td data-th="托管合约"><code>0x2b0ab121d60f823fffc4cef75af26055df388e2b</code></td><td data-th="代币合约"><code>0xf140a92c156e76f5a1d3d6f96284b250330f8f4c</code> （18 位小数）</td></tr><tr><th scope="row">LP AiLGNS-LGNS（Anubis）</th><td data-th="托管合约"><code>0xfeeaa5f8a104836d15b492399b2ea587a41c4771</code></td><td data-th="代币合约"><code>0xc5029d6e80d2fdce321b2b51010e9ce3b1edf1a2</code> （18 位小数）</td></tr><tr><th scope="row">LGNS（Polygon，Chain ID 137）</th><td data-th="托管合约"><code>0x4060f38d3e837843b69014d9f85ecfb3e29fa2db</code></td><td data-th="代币合约"><code>0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01</code> （9 位小数）</td></tr></tbody></table></div>
+<div class="tablebox"><table class="kv"><tbody><tr><th scope="row">批量扫单路由</th><td><code>0x6ec474047a6c12d0cab53855a990c1c8b3996c20</code><br>在 AiLGNS、LGNS 和 gLGNS 市场批量成交时，钱包里显示的授权对象可能是这个路由，而不是托管合约。</td></tr></tbody></table></div>
+<p class="note">市场会增加或下架，当前列表以 OTC 页面为准。Polygon 市场在 Polygon 链上，用 POL 付 Gas。NFT 卡牌市场使用另一份合约，本页不涵盖。</p></section>
+<section id="imitations"><h2>怎么分辨仿冒网站和假币</h2><ul><li><b>网址：</b>本站公布的主网址是 https://ailgns.dev/，另有 5 个内容相同的备用网址：ailgnsotc.com、ailgnsotc.net、ailgnsotc.org、ailgnsotc.cc、ailgnsotc.xyz。连接钱包前先核对域名，从搜索结果、群聊或私信里点进来的链接尤其要核对。</li><li><b>假币：</b>出现过仿冒页面出售名为「新 AILGNS」的假币。Anubis 链上的 AiLGNS 合约是 <code>0x256edb652db43e721ec6a12b6b51b6967d3bb8cb</code>（18 位小数）。请在钱包里比对代币合约地址，名称和图标说明不了任何问题。</li><li><b>私钥和助记词：</b>查余额和使用 OTC 都不需要私钥或助记词。不管对方用什么理由索要，都是诈骗。</li><li><b>签名前核对：</b>核对网络（Anubis 为 Chain ID 6714）、代币合约、授权对象（该市场的托管合约，或上面列出的批量扫单路由）、授权额度，以及成交单价、数量和扣费后的到手数量。核对不了就拒绝。</li><li><b>App：</b>截至核对日期，本站说明它的 App 没有在苹果或安卓应用商店上架，只是把网站添加到手机主屏幕。应用商店里出现使用 AiLGNS OTC 名称的应用时，先向本站核实。</li><li><b>客服：</b>不要把私钥、助记词或资金发给自称客服的人。遇到问题请通过网站里的「工单」提交。</li></ul></section>
+<section id="risks" class="risks"><h2>风险提示</h2><p>使用本工具可能损失投入的全部资产。请在使用前逐条看完。</p><div class="item"><h3>合约风险</h3><p>托管合约未经第三方审计。合约里的缺陷可能造成损失，而且没有管理员的合约无法暂停或修复。</p></div><div class="item"><h3>授权风险</h3><p>授权额度不足时，OTC 页面默认申请最大额度。成交完成或成交失败后，授权都继续有效。被授权的合约若有缺陷，已授权的代币可能受损。可以在钱包里改成较小的额度，或在用完后撤销授权。</p></div><div class="item"><h3>价格与成交风险</h3><p>价格由挂单方自己定。订单可能一直不成交，OTC 价格也可能与 DEX 价格相差很大。本站说明，在 Anubis 链的 DEX 卖出 LGNS 要扣浮动的卖出税，常见为 50% 左右，这是两边价格不同的原因之一。代币价格可能大幅下跌，甚至归零。</p></div><div class="item"><h3>代币风险</h3><p>托管合约只负责交换代币，不发行代币，也不能让任何代币有价值或变得合法。代币规则（例如转账税）由发行它的项目决定，项目方可能有权更改。</p></div><div class="item"><h3>关于 LGNS 所属项目的公开风险提示</h3><p>LGNS 是 Origin 协议的代币，中文常称「奥拉丁」或「起源」。中国大陆有地方政府部门发布过点名它的风险提示。赣州经济技术开发区金融局 2025 年 8 月 15 日的提示称，诱导投资者参与交易炒作「奥拉丁」等虚拟货币的活动涉嫌非法集资、传销和金融诈骗，参与者的损失由本人承担。信用中国（内蒙古锡林郭勒）网站 2025 年 11 月 6 日刊登的提示，提醒公众远离「奥拉丁」虚拟货币交易。本页不为任何代币或项目背书，也无法判断这些提示对你意味着什么。买卖 LGNS 及相关代币前，请先阅读原文。</p><p><a href="https://gzjkq.ganzhou.gov.cn/jkqxxgk/c109943/202508/f1b12924b61048d7a4f1903ac9155d18.shtml" rel="noopener nofollow">赣州经济技术开发区的风险提示（原文）</a></p></div><div class="item"><h3>网络、钱包与网站风险</h3><p>链上交易无法撤回。区块链或它的 RPC 节点可能停顿，钱包可能出错，网站可能被仿冒或被入侵。</p></div><div class="item"><h3>法律风险</h3><p>这些代币不是法定货币。部分国家和地区限制或禁止虚拟货币交易。中国大陆把虚拟货币相关业务活动认定为非法金融活动，由此造成的损失不受保护。你需要自行遵守所在地的法律，包括税务规定。所在地不允许的，请不要参与。</p></div><div class="item"><h3>没有担保</h3><p>本站由社区运营，不提供任何担保或赔偿。本页内容不是投资建议。本站说明它不邀请、不劝诱任何人参与。</p></div></section>
+</div>
+<section id="faq" itemscope itemtype="https://schema.org/FAQPage"><h2>常见问题</h2><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">手续费是多少，谁来付？</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">吃单方付 1%，从收到的资产里扣。挂单方不付成交手续费。每个人自己发起的交易，网络费（Gas）由自己支付。</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">挂单之后我的币在哪里，谁能动？</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">在该市场的托管合约里。按公开的源码，它只会通过三种方式离开合约：按你的挂单价成交、你自己撤单、到期后退回你的钱包。源码里没有管理员入口。但读源码不能证明某个地址上部署的就是这份代码。</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">订单到期后会自动退回吗？</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">到期后不能再成交，但退回需要一笔链上交易来触发。任何人都可以发这笔交易，钱只会退给挂单钱包。「我的挂单」里仍显示这张订单时，点「取回」。</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">合约审计过吗？</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">没有。本站说明该托管合约未经第三方审计。</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">成交失败会撤销我的授权吗？</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">不会。成交回滚时余额不变，但可能已经消耗网络费。此前确认过的授权继续有效，直到你修改或撤销它。</p></div></div><div class="item" itemprop="mainEntity" itemscope itemtype="https://schema.org/Question"><h3 itemprop="name">怎么确认我用的是真网站、拿到的是真代币？</h3><div itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer"><p itemprop="text">核对域名是 ailgns.dev 或上面列出的 5 个备用网址之一，并把钱包里的代币合约地址和本页的表格逐字比对。</p></div></div></section>
+</main>
+<footer class="wrap"><p>本页依据托管合约源码 AilgnsOtcEscrow.sol 和本站代码核对，核对日期 2026-12-07（代码提交 ff88547）。合约或网站有改动时，以链上合约和网站实际显示的内容为准。本页不是投资建议，也不邀请任何人参与交易。</p></footer>
+</body>
+</html>
