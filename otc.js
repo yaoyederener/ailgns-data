@@ -255,11 +255,25 @@
     } catch (e) { return list; }
   }
   function oldSig(j) { try { return (j.old || []).map(function (x) { return x.id + ":" + x.o[6].replace(/^0+/, ""); }).join(","); } catch (e) { return ""; } } /* 老单有变化也要重画 */
+  function parseReserves(h, mk) {
+    if (!h || h === "0x" || h.length < 130) return null;
+    try {
+      var m = MARKETS[mk || MK] || M, w = words(h);
+      var r0 = BigInt("0x" + w[0]), r1 = BigInt("0x" + w[1]);
+      if (r0 <= 0n || r1 <= 0n) return null;
+      return m.pairDai === 0 ? { dai: r0, tok: r1 } : { dai: r1, tok: r0 };
+    } catch (e) { return null; }
+  }
+  function v2Out(amtIn, rIn, rOut) {
+    if (amtIn <= 0n || rIn <= 0n || rOut <= 0n) return 0n;
+    var a997 = amtIn * 997n;
+    return (a997 * rOut) / (rIn * 1000n + a997);
+  }
   /* mk = 这份盘口是哪个市场的（工单 #661：参考价按它算，不按屏幕上当前的市场）；got = 这份盘口最后一次和后台核对过的时间（本机时间，0 = 本地存的、还没核对过） */
   function bookOf(j, mk) {
     var qi = j && j.qinfo ? parseQueueInfo(j.qinfo) : null;
     var qsig = qi ? "|q:" + (qi.avail / 10n ** 15n) + ":" + (qi.paused ? 1 : 0) : "";
-    return { orders: withOld(parseOrders(j.orders, j.from), j), mkt: j.reserves ? priceFromReserves(j.reserves, mk) : null, qinfo: qi, raw: j.orders + oldSig(j) + qsig, mk: mk || MK, got: 0 };
+    return { orders: withOld(parseOrders(j.orders, j.from), j), mkt: j.reserves ? priceFromReserves(j.reserves, mk) : null, reserves: j.reserves ? parseReserves(j.reserves, mk) : null, qinfo: qi, raw: j.orders + oldSig(j) + qsig, mk: mk || MK, got: 0 };
   }
   /* 站长 2026-11-18：盘口 5 秒一刷，但一份有 46 万字。手里这份的指纹（j.h）带给后台，没变化后台只回 {same:1}，页面接着用手里这份——刷得勤也不费流量 */
   var lastBook = {};
@@ -304,7 +318,7 @@
     var book = fetch("/api/book?m=" + mk + (fresh ? "&fresh=1" : have ? "&h=" + have.h : "")).then(function (r) { try { age = Number(r.headers.get("x-age")) || 0; } catch (e) { age = 0; } return r.json(); }).then(function (j) {
       if (j && j.same && have) {
         have.b.age = age; have.b.got = Date.now();
-        if (j.reserves) { try { have.b.mkt = priceFromReserves(j.reserves, mk); } catch (e) { /* 市价算不出就用上一份的 */ } }
+        if (j.reserves) { try { have.b.mkt = priceFromReserves(j.reserves, mk); have.b.reserves = parseReserves(j.reserves, mk); } catch (e) { /* 市价算不出就用上一份的 */ } }
         if (j.qinfo) {
           var qi2 = parseQueueInfo(j.qinfo);
           if (qi2) {
@@ -363,6 +377,15 @@
     { id: "Q1", cap: 100n * 10n ** 18n, name: "🤖 官方做市机器人", cls: "bot-tag", rowCls: "bk-bot bk-sq", tip: "官方做市机器人 1 号通道（100 AiLGNS 额度）：自动分批成交秒到账" },
     { id: "Q2", cap: 200n * 10n ** 18n, name: "🤖 量化做市机器人", cls: "bot-tag bot-tag-2", rowCls: "bk-bot bk-bot-2 bk-sq", tip: "官方做市机器人 2 号通道（200 AiLGNS 额度）：自动分批成交秒到账" },
     { id: "Q3", cap: 300n * 10n ** 18n, name: "🤖 大额做市机器人", cls: "bot-tag bot-tag-3", rowCls: "bk-bot bk-bot-3 bk-sq", tip: "官方做市机器人 3 号通道（300 AiLGNS 大额额度）：自动分批成交秒到账" }
+  ];
+  // 🤖 gLGNS 即时双向做市合约（2026-12-07 部署，无管理员，买/卖均固定 1% DAI 秒到收款钱包，单笔原子秒成交）
+  var GLGNS_MM = "0x7f2bcee23a684600da73b668cfaa7c0efe01a25b";
+  var GLGNS_MM_SEL = { sell: "0xb265d0a3", buy: "0xfe7767ee" };
+  var GLGNS_MM_MIN_DAI = 10n ** 18n;
+  var GLGNS_DESKS = [
+    { id: "G1", cap: 1n * 10n ** 18n, name: "🤖 官方做市机器人", cls: "bot-tag", rowCls: "bk-bot bk-sq", tip: "gLGNS 官方做市机器人 1 号通道（1 gLGNS 深度）：单笔原子秒成交，固定 1% 手续费" },
+    { id: "G2", cap: 2n * 10n ** 18n, name: "🤖 量化做市机器人", cls: "bot-tag bot-tag-2", rowCls: "bk-bot bk-bot-2 bk-sq", tip: "gLGNS 官方做市机器人 2 号通道（2 gLGNS 深度）：单笔原子秒成交，固定 1% 手续费" },
+    { id: "G3", cap: 3n * 10n ** 18n, name: "🤖 大额做市机器人", cls: "bot-tag bot-tag-3", rowCls: "bk-bot bk-bot-3 bk-sq", tip: "gLGNS 官方做市机器人 3 号通道（3 gLGNS 大额深度）：单笔原子秒成交，固定 1% 手续费" }
   ];
   var SPLIT_SEL = { info: "0x95b6fe64", user: "0x020fdae2", create: "0x79109baa", cancel: "0x514fcac7", minPrice: "0xe626fb0b" };
   function parseQueueInfo(h) {
@@ -1846,7 +1869,7 @@
        drawnGot = 屏幕上这份盘口最后一次和后台核对过的时间；超过 BOOK_STALE 没核对，点买入 / 卖出就先拿最新的重画，再开弹窗（见 freshFill）。
        drawnMkt = 画的时候用的参考价：挂单没变但参考价动了 1% 以上，也要重画（离谱价是按参考价标的） */
     var BOOK_STALE = 20000, drawnGot = 0, drawnMkt = null, freshBusy = false;
-    function drawB(x) { drawnGot = x.got || 0; drawnMkt = x.mkt || null; draw(id, x.orders, x.mkt, x.qinfo); }
+    function drawB(x) { drawnGot = x.got || 0; drawnMkt = x.mkt || null; draw(id, x.orders, x.mkt, x.qinfo, x.reserves); }
     function mktMoved(v) { v = v || null; return (!v) !== (!drawnMkt) || (!!v && !!drawnMkt && Math.abs(v / drawnMkt - 1) > 0.01); }
     function freshFill(fid, btn) {
       if (freshBusy) return;
@@ -1947,8 +1970,9 @@
       return "买单出价不能低于 " + A.fmt(fl, PD) + " DAI。本站挂单需在 -5%～+5% 范围内（买单最低为卖家去官方 DEX 卖的到手价再低 5%），低于此价不让挂。请把单价填到 " + ok.toFixed(PD) + " 或更高" + (otcAsk && otcAsk < ok ? "；想便宜买，可以直接买盘口里现成的卖单（最低 " + A.fmt(otcAsk, PD) + "）" : "") + "。";
     }
     function otcRef(mkt) { return otcAsk ? { p: otcAsk, n: "最低卖价" } : otcBid ? { p: otcBid, n: "最高买价" } : mkt ? { p: mkt, n: M.lp ? "参考价" : "DEX 市价" } : null; }
-    function draw(id, orders, mkt, qinfo) {
+    function draw(id, orders, mkt, qinfo, reserves) {
       if (qinfo === undefined && lastBook[MK] && lastBook[MK].b) qinfo = lastBook[MK].b.qinfo || null;
+      if (reserves === undefined && lastBook[MK] && lastBook[MK].b) reserves = lastBook[MK].b.reserves || null;
       var now = Date.now() / 1000;
       var live = orders.filter(function (o) { return o.open && o.expiry > now && o.giveLeft > 0n && !isDust(o); });
       var sells = live.filter(function (o) { return o.sellAilgns; }).sort(function (a, b) { return priceOf(a) - priceOf(b); });
@@ -1994,42 +2018,82 @@
           }
         }
       }
+
+      // 🤖 2026-12-07：gLGNS 双向即时做市机器人（直连 GlgnsInstantMM 0x7f2b...，单笔原子秒结、买卖均固定 1% DAI 手续费；按实时池子储备展示 1 + 2 + 3 = 6 gLGNS 双向深度）
+      var gRowsBuy = [], gRowsSell = [], gBidPx = 0, gAskPx = 0, gTotSide = 0n;
+      if (MK === "glgns" && mkt > 0) {
+        gBidPx = Math.floor(mkt * 0.997 * 100) / 100;
+        gAskPx = Math.ceil((mkt / 0.997) * 100) / 100;
+        var gPoolCap = reserves && reserves.tok > 0n ? reserves.tok / 10n : 6n * 10n ** 18n;
+        var gRem = gPoolCap > 6n * 10n ** 18n ? 6n * 10n ** 18n : gPoolCap;
+        for (var gi = 0; gi < GLGNS_DESKS.length && gRem > 0n; gi++) {
+          var gd = GLGNS_DESKS[gi];
+          var gCap = gRem > gd.cap ? gd.cap : gRem;
+          gRem -= gCap;
+          gTotSide += gCap;
+          gRowsBuy.push({
+            _glgnsMM: true, side: "sell", id: gd.id, maker: GLGNS_MM, sellAilgns: false, open: true,
+            qPrice: gBidPx, qAvail: gCap, qName: gd.name, qCls: gd.cls, qRowCls: gd.rowCls, qTip: gd.tip
+          });
+          gRowsSell.push({
+            _glgnsMM: true, side: "buy", id: gd.id, maker: GLGNS_MM, sellAilgns: true, open: true,
+            qPrice: gAskPx, qAvail: gCap, qName: gd.name, qCls: gd.cls, qRowCls: gd.rowCls, qTip: gd.tip
+          });
+        }
+      }
+
       var buysShow = buys.slice();
       if (qRows.length) {
         var ins = 0;
         while (ins < buysShow.length && priceOf(buysShow[ins]) > qRows[0].qPrice + 0.0001) ins++;
         Array.prototype.splice.apply(buysShow, [ins, 0].concat(qRows));
       }
+      if (gRowsBuy.length) {
+        var insGb = 0;
+        while (insGb < buysShow.length && priceOf(buysShow[insGb]) > gBidPx + 0.01) insGb++;
+        Array.prototype.splice.apply(buysShow, [insGb, 0].concat(gRowsBuy));
+      }
+      var sellsShow = sells.slice();
+      if (gRowsSell.length) {
+        var insGs = 0;
+        while (insGs < sellsShow.length && priceOf(sellsShow[insGs]) < gAskPx - 0.01) insGs++;
+        Array.prototype.splice.apply(sellsShow, [insGs, 0].concat(gRowsSell));
+      }
 
       function row(o, i) {
-        var p = o._splitQ ? o.qPrice : priceOf(o), ail = o._splitQ ? o.qAvail : (o.sellAilgns ? o.giveLeft : (o.giveLeft * o.wantTotal) / o.giveTotal); // 剩余的挂单币数量
+        var isMM = !!(o._splitQ || o._glgnsMM);
+        var p = isMM ? o.qPrice : priceOf(o), ail = isMM ? o.qAvail : (o.sellAilgns ? o.giveLeft : (o.giveLeft * o.wantTotal) / o.giveTotal); // 剩余的挂单币数量
         var diff = oref ? (p / oref.p - 1) * 100 : null;
         // 操作按钮放在最前面：买入绿色、卖出红色，自己的单显示撤单
         var act = o._splitQ
           ? '<button class="act-btn btn-sell" data-split-sell="' + o.id + '">卖出</button>'
+          : o._glgnsMM
+          ? '<button class="act-btn ' + (o.side === "buy" ? "btn-buy" : "btn-sell") + '" data-gmm-side="' + o.side + '" data-gmm-id="' + o.id + '">' + (o.side === "buy" ? "买入" : "卖出") + "</button>"
           : o.maker === account
           ? '<button class="ghost act-btn" data-cancel="' + o.id + '">撤单</button>'
           : o._far ? '<button class="ghost act-btn" data-fill="' + o.id + '">⚠️ 离谱价</button>'
           : '<button class="act-btn ' + (o.sellAilgns ? "btn-buy" : "btn-sell") + '" data-fill="' + o.id + '">' + (o.sellAilgns ? "买入" : "卖出") + "</button>";
         /* 工单 #294（2026-11-19，站长点头后做）：挂单簿默认只露最便宜的 5 张，客户自己的单排在后面就被折起来，以为单子丢了。
            连着钱包时，自己的单不折叠（bk-mine），并写明排第几；位置不变，别的单照旧折叠 */
-        var own = !o._splitQ && !!account && o.maker === account;
-        var isBot = o._splitQ || (A.BOT && o.maker === A.BOT);
-        var botCls = o._splitQ ? (o.qRowCls || "bk-bot bk-sq") : (isBot ? "bk-bot" : "");
-        var makerCell = o._splitQ
+        var own = !isMM && !!account && o.maker === account;
+        var isBot = isMM || (A.BOT && o.maker === A.BOT);
+        var botCls = isMM ? (o.qRowCls || "bk-bot bk-sq") : (isBot ? "bk-bot" : "");
+        var makerCell = isMM
           ? '<span class="' + (o.qCls || "bot-tag") + '" data-cred="1" title="' + (o.qTip || "") + '">' + (o.qName || "🤖 官方做市机器人") + '</span>'
           : (own ? '<b style="color:var(--gold)">我的</b><small class="muted bk-rank"> · 排第 ' + (i + 1) + " 位</small>" : A.nameTag(o.maker));
-        return '<tr class="' + (i >= bookShow && !own && !o._splitQ ? "bk-x " : "") + (own ? "bk-mine " : "") + botCls + '" style="--w:' + (o._w || 0) + '%"><td class="act">' + act + '</td><td data-l="单价 DAI" class="price"><b>' + A.fmt(p, PD) + '</b></td><td data-l="剩余 ' + SYM + '">' + tShow(ail, TD === 18 ? 4 : 2) + '</td><td data-l="总额 DAI">' + A.fmt(tNum(ail) * p, 2) + "</td>" +
+        var timeCell = o._glgnsMM ? '<span class="mm-fast-tag">⚡ 秒成交</span>' : o._splitQ ? "自动续期" : left(o.expiry - now);
+        return '<tr class="' + (i >= bookShow && !own && !isMM ? "bk-x " : "") + (own ? "bk-mine " : "") + botCls + '" style="--w:' + (o._w || 0) + '%"><td class="act">' + act + '</td><td data-l="单价 DAI" class="price"><b>' + A.fmt(p, PD) + '</b></td><td data-l="剩余 ' + SYM + '">' + tShow(ail, TD === 18 ? 4 : 2) + '</td><td data-l="总额 DAI">' + A.fmt(tNum(ail) * p, 2) + "</td>" +
           '<td data-l="对比' + orefN + '" class="' + (diff === null ? "" : diff >= 0 ? "up" : "down") + '">' + (diff === null ? "—" : (diff >= 0 ? "+" : "") + diff.toFixed(2) + "%") + "</td>" +
-          '<td data-l="剩余时间">' + (o._splitQ ? "自动续期" : left(o.expiry - now)) + '</td><td data-l="挂单人" class="l mono">' + makerCell + "</td></tr>";
+          '<td data-l="剩余时间">' + timeCell + '</td><td data-l="挂单人" class="l mono">' + makerCell + "</td></tr>";
       }
       function book(key, title, list, hint) {
-        var baseShow = BOOK_SHOW + (key === "buys" && qRows.length > 1 ? qRows.length - 1 : 0);
+        var extraMM = key === "buys" ? Math.max(qRows.length, gRowsBuy.length) : gRowsSell.length;
+        var baseShow = BOOK_SHOW + (extraMM > 1 ? extraMM - 1 : 0);
         var bk = MK + key, ext = Math.max(0, Math.min(+openBook[bk] || 0, Math.max(0, list.length - baseShow))), more = Math.max(0, list.length - baseShow - ext);
         bookShow = baseShow + ext;
-        if (account) more = list.filter(function (o, i) { return i >= bookShow && o.maker !== account && !o._splitQ; }).length; /* 自己的单本来就露着，不算在「还剩 N 张」里 */
+        if (account) more = list.filter(function (o, i) { return i >= bookShow && o.maker !== account && !o._splitQ && !o._glgnsMM; }).length; /* 自己的单本来就露着，不算在「还剩 N 张」里 */
         // 深度条：每一行背景按「到这一档为止累计多少 DAI」铺色，一眼看出哪边厚；配合扫光动画有「扫单」的感觉
-        var daiOf = function (o) { return o._splitQ ? tNum(o.qAvail) * o.qPrice : o.sellAilgns ? tNum(o.giveLeft) * priceOf(o) : num(o.giveLeft); }; // 这一档还剩多少 DAI 的量
+        var daiOf = function (o) { return (o._splitQ || o._glgnsMM) ? tNum(o.qAvail) * o.qPrice : o.sellAilgns ? tNum(o.giveLeft) * priceOf(o) : num(o.giveLeft); }; // 这一档还剩多少 DAI 的量
         var cum = 0, tot = list.reduce(function (sum, o) { return sum + daiOf(o); }, 0) || 1;
         list.forEach(function (o) { cum += daiOf(o); o._w = Math.min(100, cum / tot * 100).toFixed(1); });
         return '<section class="card" id="book-' + key + '"><div class="card-head"><h2>' + title + ' <small class="muted book-n">' + list.length + ' 张</small></h2><span class="muted">' + hint + "</span></div>" +
@@ -2048,18 +2112,40 @@
         (account ? "" : '<button class="ot-c" id="otc-top-c">' + (A.wallets && !window.ethereum && /Android|iPhone|iPad/i.test(navigator.userAgent) ? "在钱包 App 里打开" : "连接钱包") + "</button>") + "</div>";
       html += '<div class="saved-bar" id="saved-bar" hidden></div>';
       if (RETIRED[MK]) html += '<section class="card otc-retired"><h2>⚠️ <span data-nolang>' + RETIRED[MK] + '</span> <span>OTC 市场已下架</span></h2><p><span>该币种已迁移至</span><a href="#/stocks/' + MK + '">🚀 聚合闪兑</a><span>，本 OTC 市场不再接受新挂单和扫单。</span><b>还有老挂单的客户请连接钱包，在下面「我的挂单」点「撤单」</b><span>，币马上退回钱包；到期的单也会自动退回。</span><a href="#/stocks/' + MK + '">去聚合闪兑买卖 ›</a></p></section>';
-      { /* 站长 2026-11-17 / 2026-12-06 / 2026-12-07：盘口上方挂一条醒目的提示，让所有客户知道本站有官方做市机器人在收 */
+      { /* 站长 2026-11-17 / 2026-12-06 / 2026-12-07：盘口上方挂一条醒目的官方做市深度舱，让客户一眼看到深度与一键成交入口 */
         var botBuy = A.BOT ? buys.filter(function (o) { return o.maker === A.BOT; })[0] : null;
-        if (qRows.length > 1) {
+        if (MK === "glgns" && gRowsBuy.length) {
+          var gSideNum = tNum(gTotSide), gBuyDai = gSideNum * gBidPx, gSellDai = gSideNum * gAskPx;
+          var tvlWan = reserves && reserves.dai > 0n ? Math.round(num(reserves.dai) * 2 / 10000).toLocaleString("en-US") : "3,360";
+          html += '<section class="mm-hero" id="glgns-mm-hero">' +
+            '<div class="mm-h-top">' +
+              '<div class="mm-h-id">' +
+                '<img class="mm-h-ic" src="' + MK_ICON.glgns + '" alt="gLGNS">' +
+                '<div><b>gLGNS 官方做市深度舱</b><small>双向 3 台做市机器人实时报价 · 单笔链上原子秒成交</small></div>' +
+              '</div>' +
+              '<span class="mm-live-pill"><i></i>3 台双向在线 · 秒成交</span>' +
+            '</div>' +
+            '<div class="mm-h-kpis">' +
+              '<div class="mm-kpi"><span>实时参考价</span><b>' + A.fmt(mkt, PD) + ' DAI</b><small>0% 税 · 固定 1% 手续费</small></div>' +
+              '<div class="mm-kpi buy"><span>买盘承接深度（卖出）</span><b>' + tShow(gTotSide, 2) + ' gLGNS</b><small>≈ ' + (gBuyDai / 10000).toFixed(1) + ' 万 DAI · 1+2+3 通道</small></div>' +
+              '<div class="mm-kpi sell"><span>卖盘供给深度（买入）</span><b>' + tShow(gTotSide, 2) + ' gLGNS</b><small>≈ ' + (gSellDai / 10000).toFixed(1) + ' 万 DAI · 1+2+3 通道</small></div>' +
+            '</div>' +
+            '<div class="mm-h-acts">' +
+              '<button type="button" class="mm-cta sell" data-gmm-side="sell" data-gmm-id="G3">⚡ 一键秒卖 gLGNS（变现 DAI）</button>' +
+              '<button type="button" class="mm-cta buy" data-gmm-side="buy" data-gmm-id="G3">⚡ 一键秒买 gLGNS（DAI 买入）</button>' +
+            '</div>' +
+            '<div class="mm-h-foot">🛡️ 直连约 ' + tvlWan + ' 万 DAI 深池 · 单笔秒结免排队 · 无管理员 0 托管 · 买卖固定 1% 手续费</div>' +
+          '</section>';
+        } else if (qRows.length > 1) {
           var qTotAvail = qRows.reduce(function (s, r) { return s + r.qAvail; }, 0n);
-          html += '<div class="bot-bar"><span class="bot-bar-i">🤖</span><div><b>' + qRows.length + ' 台官方做市机器人正在收 ' + SYM + '</b><small>参考出价 <b>' + A.fmt(qRows[0].qPrice, PD) + ' DAI</b> · 总可卖额度 <b>' + tShow(qTotAvail, 2) + ' ' + SYM + '</b>（100 + 200 + 300 通道）· 自动分批成交秒到账 · 点下面带 🤖 的任意一行「卖出」</small></div></div>';
+          html += '<div class="bot-bar bot-bar-pro"><span class="bot-bar-i">🤖</span><div class="bot-bar-m"><div class="bot-bar-h"><b>' + qRows.length + ' 台官方做市机器人正在收 ' + SYM + '</b><span class="mm-live-pill sm"><i></i>在线</span></div><small>参考出价 <b>' + A.fmt(qRows[0].qPrice, PD) + ' DAI</b> · 总可卖额度 <b>' + tShow(qTotAvail, 2) + ' ' + SYM + '</b>（100 + 200 + 300 通道）· 自动分批成交秒到账 · 点下面带 🤖 的任意一行「卖出」</small></div></div>';
         }
         else if (qRows.length === 1) html += '<div class="bot-bar"><span class="bot-bar-i">🤖</span><div><b>官方做市机器人正在收 ' + SYM + '</b><small>参考出价 <b>' + A.fmt(qRows[0].qPrice, PD) + ' DAI</b> · 可卖额度 <b>' + tShow(qRows[0].qAvail, 2) + ' ' + SYM + '</b> · 自动分批成交秒到账 · 点下面带 🤖 的那一行「卖出」</small></div></div>';
         else if (botBuy) html += '<div class="bot-bar"><span class="bot-bar-i">🤖</span><div><b>官方做市机器人正在收 ' + SYM + '</b><small>现在出价 <b>' + A.fmt(priceOf(botBuy), PD) + ' DAI</b> · 价格随行情实时调整 · 想卖的直接点下面带 🤖 的那一行「卖出」</small></div></div>';
       }
       html += book("buys", "卖出 " + SYM, buysShow, "卖成 DAI · 价格从高到低" + (lowN ? " · 另有 " + lowN + " 张出价太低已隐藏" : ""));
       if (MK === "ailgns") html += '<div id="otc-q-mine" hidden></div>';
-      html += book("sells", "买入 " + SYM, sells, "用 DAI 买 · 价格从低到高"); // 卖出放上面：鼓励大家卖
+      html += book("sells", "买入 " + SYM, sellsShow, "用 DAI 买 · 价格从低到高"); // 卖出放上面：鼓励大家卖
       fetch("/api/saved" + (account ? "?a=" + account : "")).then(function (r) { return r.json(); }).then(function (j) {
         var el = document.getElementById("saved-bar"); if (!el || !j.all || !(j.all.dai > 0)) return;
         el.hidden = false; el.innerHTML = '<span>💚 本站客户累计比 DEX <b>多赚 ' + A.fmt(j.all.dai, 0) + ' DAI</b>（' + j.all.n + ' 笔）</span>' + (j.me && j.me.dai > 0 ? '<span class="saved-me">你多赚 <b>' + A.fmt(j.me.dai, 2) + ' DAI</b></span>' : '<span class="muted">卖币先来这里，每一单都比 DEX 划算</span>');
@@ -2081,7 +2167,7 @@
       html += '<div class="modal" id="otc-modal" hidden></div>';
       A.app.innerHTML = html;
       A.fillNames(A.app); // 挂单人有 .ailgns / .lgns 主名字的，显示名字
-      bind(id, orders, mkt, qRows);
+      bind(id, orders, mkt, qRows, { buys: gRowsBuy, sells: gRowsSell, reserves: reserves });
       if (MK === "ailgns" && account) loadUserQueue(id, mkt, qinfo);
       if (document.getElementById("otc-sweep")) bindSweep(sells, buys, mkt, function () { if (A.isCurrent(id)) { freshNext = true; renderOtc(id); } });
       walletCard();
@@ -2210,7 +2296,7 @@
         '<p class="note">价格变了想改价：点「撤单」（钱包确认一次，币马上退回钱包）→ 回到上面「发布挂单」按新价再挂一张。到期的单显示「取回」，点一下币就退回。没看到你的单？可能挂在别的币种市场：<a href="#/scan/' + account + '">在账本里看我所有市场的挂单 →</a></p></section>';
     }
 
-    function bind(id, orders, mkt, qRows) {
+    function bind(id, orders, mkt, qRows, gMeta) {
       var st = document.getElementById("otc-st");
       function say(t, bad) {
         if (!st) { if (bad) errTip(t, document.querySelector(".otc-retired") || A.app); return; } // 已下架市场没有表单
@@ -2583,6 +2669,16 @@
           if (target) openSplitSell(target, mkt, reload);
         };
       });
+      // 🤖 gLGNS 即时双向做市机器人（1 / 2 / 3 gLGNS 通道，单笔原子秒成交，1% 固定手续费）
+      A.app.querySelectorAll("[data-gmm-side]").forEach(function (gb) {
+        gb.onclick = function () {
+          var side = gb.getAttribute("data-gmm-side") === "buy" ? "buy" : "sell";
+          var gid = gb.getAttribute("data-gmm-id");
+          var list = (gMeta && (side === "buy" ? gMeta.sells : gMeta.buys)) || [];
+          var desk = list.filter(function (x) { return x.id === gid; })[0] || list[list.length - 1] || list[0];
+          if (desk) openGlgnsMM(side, desk, mkt, gMeta && gMeta.reserves, reload);
+        };
+      });
     }
 
     function fmtEta(chunks) {
@@ -2677,6 +2773,144 @@
           m.hidden = true;
           var txh = tx && (tx.transactionHash || tx);
           doneModal("✅ 已提交自动卖出！", '<p style="font-size:15px;line-height:1.6">已存入 <b>' + tShow(v.q, 4) + ' ' + SYM + '</b>，机器人正在自动分批成交（' + fmtEta(v.chunks) + '全部完成），每笔成交的 DAI 会<b>立刻秒到你的钱包</b>。</p><p class="note">页面上可实时查看成交进度，未成交部分随时一键撤回。' + (typeof txh === "string" ? ' <a href="' + EXPLORER + '/tx/' + txh + '" target="_blank" rel="noopener">查看链上交易</a>' : '') + '</p>');
+          setTimeout(reload, 1200);
+        }, function (e) {
+          say(niceError(e), true);
+          btn.disabled = false;
+        });
+      };
+    }
+
+    // 🤖 gLGNS 即时双向做市弹窗（直连 GlgnsInstantMM 0x7f2b...：单笔链上原子秒成交，买卖均固定 1% DAI 手续费直达收款钱包）
+    function openGlgnsMM(side, desk, mkt0, res0, reload) {
+      var m = document.getElementById("otc-modal"), isBuy = side === "buy";
+      var curRes = res0 || null, curMkt = mkt0 || 0, slipBps = 100;
+      var maxG = desk.qAvail || (3n * 10n ** 18n);
+      var presets = isBuy ? ["100", "500", "2000", "10000"] : ["0.001", "0.01", "0.1", "0.5"];
+      var unitIn = isBuy ? "DAI" : "gLGNS";
+      var pTitle = (isBuy ? "买入 gLGNS" : "卖出 gLGNS") + " · " + (desk.qName || "🤖 官方做市机器人");
+      m.hidden = false;
+      m.innerHTML = '<div class="modal-box gmm-box"><div class="card-head"><h2>' + pTitle + '</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' +
+        '<dl class="dl"><dt>当前参考价</dt><dd id="gmm-px">' + A.fmt(desk.qPrice, PD) + ' DAI</dd><dt>本通道深度</dt><dd>' + tShow(maxG, 4) + ' gLGNS</dd><dt>手续费</dt><dd>1%（单笔秒到）</dd></dl>' +
+        '<label class="full">' + (isBuy ? "支付金额（DAI）" : "卖出数量（gLGNS）") + '<div class="row"><input id="gmm-in" inputmode="decimal" placeholder="' + (isBuy ? "最少 1 DAI" : "最少约 0.00002 gLGNS") + '"><button class="ghost" id="gmm-max" style="padding:0 14px">最大</button></div></label>' +
+        '<div class="gmm-pre" id="gmm-pre">' + presets.map(function (v) { return '<button type="button" data-pv="' + v + '">' + v + " " + unitIn + "</button>"; }).join("") + '</div>' +
+        '<div class="sq-slip-w"><span class="sq-slip-l">最大滑点保护（超出自动取消、不扣币）</span><div class="sq-slip" id="gmm-slip">' +
+        '<button type="button" data-sb="50">0.5%</button><button type="button" data-sb="100" class="on">1%（推荐）</button><button type="button" data-sb="200">2%</button><button type="button" data-sb="300">3%</button></div></div>' +
+        '<div class="quote" id="gmm-quote">输入' + (isBuy ? "金额" : "数量") + '后实时计算精确到手与 1% 手续费</div><div class="note" id="gmm-bal" style="margin:0"></div>' +
+        '<p class="sq-tip">⚡ 无管理员非托管合约单笔链上原子成交，无需排队，确认后约 2 秒 ' + (isBuy ? "gLGNS" : "DAI") + ' <b>直接秒到你的钱包</b>。</p>' +
+        '<button id="gmm-go" class="' + (isBuy ? "btn-buy" : "btn-sell") + '" style="padding:12px 22px;width:100%;font-size:15px;font-weight:800">' + (isBuy ? "⚡ 确认秒买 gLGNS" : "⚡ 确认秒卖 gLGNS") + '</button><p class="note" id="gmm-st"></p></div>';
+
+      var inp = document.getElementById("gmm-in"), quote = document.getElementById("gmm-quote"), st = document.getElementById("gmm-st"), bal = null;
+      function say(t, bad) { st.className = "note" + (bad ? " down" : ""); st.textContent = t; if (bad) errTip(t, st); }
+      function showBal(b) {
+        var el = document.getElementById("gmm-bal");
+        if (!el || !b) return;
+        el.textContent = isBuy ? ("你的 DAI 余额：" + show(b.dai, 4) + " DAI（自动留 0.1 DAI 付 Gas）") : ("你的 gLGNS 余额：" + floorStr(b.ail, 6, 18) + " gLGNS");
+      }
+      function loadBal() { return Promise.all([balance(AILGNS, account), balance(DAI, account)]).then(function (r) { bal = { ail: r[0], dai: r[1] }; showBal(bal); return bal; }); }
+      function refreshRes() {
+        return read(M.pair, "0x0902f1ac").then(function (h) {
+          var r = parseReserves(h, "glgns");
+          if (r && r.tok > 0n && r.dai > 0n) {
+            curRes = r;
+            curMkt = num(r.dai) / tNum(r.tok);
+            var pxEl = document.getElementById("gmm-px");
+            if (pxEl) pxEl.textContent = A.fmt(isBuy ? curMkt / 0.997 : curMkt * 0.997, PD) + " DAI";
+            plan();
+          }
+          return curRes;
+        }).catch(function () { return curRes; });
+      }
+      refreshRes();
+      if (account) { var bc0 = balCached(account); if (bc0) { bal = bc0; showBal(bal); } loadBal(); }
+
+      function plan() {
+        var amt = toWei(inp.value, 18);
+        if (!amt) { quote.textContent = "输入" + (isBuy ? "金额" : "数量") + "后实时计算精确到手与 1% 手续费"; return null; }
+        if (!curRes || curRes.tok <= 0n || curRes.dai <= 0n) { quote.textContent = "正在读取池子实时深度…"; return null; }
+        if (isBuy) {
+          if (amt < GLGNS_MM_MIN_DAI) { quote.innerHTML = '<span class="down">单笔最少 1 DAI 起买</span>'; return null; }
+          var feeDai = (amt * 100n) / 10000n, swapDai = amt - feeDai;
+          var gOut = v2Out(swapDai, curRes.dai, curRes.tok);
+          if (gOut <= 0n) { quote.innerHTML = '<span class="down">买入金额过小，请调高金额</span>'; return null; }
+          var minG = (gOut * BigInt(10000 - slipBps)) / 10000n;
+          var effPx = num(amt) / tNum(gOut), baseAsk = curMkt / 0.997;
+          var imp = baseAsk > 0 ? Math.max(0, ((num(swapDai) / tNum(gOut)) / baseAsk - 1) * 100) : 0;
+          quote.innerHTML = '预计实到手 <b>约 ' + floorStr(gOut, 6, 18) + ' gLGNS</b>（已扣 1% 手续费 ' + A.fmt(num(feeDai), 2) + ' DAI）<br>' +
+            '<span class="muted">综合成本约 <b>' + A.fmt(effPx, PD) + ' DAI/枚</b> · 价格影响 ' + imp.toFixed(2) + '% · 最低保底 ≥ ' + floorStr(minG, 6, 18) + ' gLGNS</span>';
+          return { amt: amt, minOut: minG, out: gOut, feeDai: feeDai };
+        } else {
+          var daiOut = v2Out(amt, curRes.tok, curRes.dai);
+          if (daiOut < GLGNS_MM_MIN_DAI) { quote.innerHTML = '<span class="down">单笔最少卖出约 1 DAI 等值 gLGNS（约 0.00002 gLGNS）</span>'; return null; }
+          var feeS = (daiOut * 100n) / 10000n, netDai = daiOut - feeS;
+          var minD = (netDai * BigInt(10000 - slipBps)) / 10000n;
+          var effS = num(netDai) / tNum(amt), baseBid = curMkt * 0.997;
+          var impS = baseBid > 0 ? Math.max(0, (1 - (num(daiOut) / tNum(amt)) / baseBid) * 100) : 0;
+          quote.innerHTML = '预计实到手 <b>约 ' + A.fmt(num(netDai), 2) + ' DAI</b>（已扣 1% 手续费 ' + A.fmt(num(feeS), 2) + ' DAI）<br>' +
+            '<span class="muted">实到手单价约 <b>' + A.fmt(effS, PD) + ' DAI/枚</b> · 价格影响 ' + impS.toFixed(2) + '% · 最低保底 ≥ ' + A.fmt(num(minD), 2) + ' DAI</span>';
+          return { amt: amt, minOut: minD, out: netDai, feeDai: feeS };
+        }
+      }
+
+      inp.oninput = plan;
+      document.getElementById("gmm-pre").onclick = function (e) {
+        var b = e.target.closest("button[data-pv]"); if (!b) return;
+        inp.value = b.getAttribute("data-pv"); plan();
+      };
+      document.getElementById("gmm-slip").onclick = function (e) {
+        var b = e.target.closest("button[data-sb]"); if (!b) return;
+        slipBps = Number(b.getAttribute("data-sb")) || 100;
+        this.querySelectorAll("button").forEach(function (x) { x.className = x === b ? "on" : ""; });
+        plan();
+      };
+      document.getElementById("gmm-max").onclick = function () {
+        (account ? (bal ? Promise.resolve(bal) : loadBal()) : ready().then(function () { walletCard(); return loadBal(); })).then(function (b) {
+          if (isBuy) {
+            var usable = b.dai > GAS_RESERVE ? b.dai - GAS_RESERVE : 0n;
+            if (usable < GLGNS_MM_MIN_DAI) { inp.value = ""; plan(); say("DAI 余额不足（需留 0.1 DAI 付 Gas，最少 1 DAI 起买）", true); return; }
+            inp.value = floorStr(usable, 2, 18);
+          } else {
+            if (b.ail <= 0n) { inp.value = ""; plan(); say("钱包里没有可卖的 gLGNS", true); return; }
+            inp.value = floorStr(b.ail, 6, 18);
+          }
+          plan();
+          say("已按你的钱包最大可用余额填入");
+        }, function (e) { say(niceError(e), true); });
+      };
+      m.querySelector("[data-close]").onclick = function () { m.hidden = true; };
+      m.onclick = function (e) { if (e.target === m) m.hidden = true; };
+
+      document.getElementById("gmm-go").onclick = function () {
+        var btn = this, v0 = plan();
+        if (!v0) { say("请输入有效的" + (isBuy ? "支付金额" : "卖出数量"), true); return; }
+        btn.disabled = true;
+        ready().then(function () {
+          walletCard();
+          var tokIn = isBuy ? DAI : AILGNS;
+          return Promise.all([balance(tokIn, account), gasBalance(account), allowance(tokIn, account, GLGNS_MM), refreshRes()]);
+        }).then(function (res) {
+          var v = plan();
+          if (!v) throw new Error("池子行情刚更新，请核对最新报价后重试");
+          if (isBuy) {
+            if (res[0] < v.amt + GAS_RESERVE / 5n) throw new Error("DAI 余额不足（含至少 0.02 DAI 留作 Gas）：需要 " + A.fmt(num(v.amt), 2) + "，钱包里有 " + show(res[0], 4));
+          } else {
+            if (res[0] < v.amt) throw new Error("gLGNS 余额不足：需要 " + floorStr(v.amt, 6, 18) + "，钱包里有 " + floorStr(res[0], 6, 18));
+            if (res[1] < GAS_RESERVE / 10n) throw new Error("钱包里需要少量 DAI 付 Gas（0.01 DAI 就够），现在只有 " + show(res[1], 4) + " DAI");
+          }
+          var tokIn = isBuy ? DAI : AILGNS;
+          var apprP = res[2] >= v.amt ? Promise.resolve() : send(tokIn, SEL.approve + u256(GLGNS_MM) + u256(v.amt), say, "授权本次 " + unitIn + " 成交额度");
+          return apprP.then(function () {
+            var dl = BigInt(Math.floor(Date.now() / 1000) + 600);
+            var callData = (isBuy ? GLGNS_MM_SEL.buy : GLGNS_MM_SEL.sell) + u256(v.amt) + u256(v.minOut) + u256(dl);
+            return send(GLGNS_MM, callData, say, isBuy ? "确认秒买 gLGNS" : "确认秒卖 gLGNS").then(function (tx) { return { tx: tx, v: v }; });
+          });
+        }).then(function (out) {
+          m.hidden = true;
+          var txh = out.tx && (out.tx.transactionHash || out.tx);
+          var msg = isBuy
+            ? '<p style="font-size:15px;line-height:1.6">已支付 <b>' + A.fmt(num(out.v.amt), 2) + ' DAI</b>（含 1% 手续费），约 <b>' + floorStr(out.v.out, 6, 18) + ' gLGNS</b> 已秒到你的钱包！</p>'
+            : '<p style="font-size:15px;line-height:1.6">已卖出 <b>' + floorStr(out.v.amt, 6, 18) + ' gLGNS</b>，约 <b>' + A.fmt(num(out.v.out), 2) + ' DAI</b>（已扣 1% 手续费）已秒到你的钱包！</p>';
+          doneModal("✅ 秒成交成功！", msg + '<p class="note">资产已原子结算至本人钱包。' + (typeof txh === "string" ? ' <a href="' + EXPLORER + '/tx/' + txh + '" target="_blank" rel="noopener">查看链上交易</a>' : '') + '</p>');
           setTimeout(reload, 1200);
         }, function (e) {
           say(niceError(e), true);

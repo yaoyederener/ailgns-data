@@ -35,7 +35,9 @@ const PAY_TOKENS = { // 会员费能用的币
 // 合约转进原收款钱包的是 OTC 手续费、像素墙收入、做市队列手续费，不是会员费
 const SPLIT_Q = "0xf0bbdc646977dbfef6d693227b7893283eba820d", SPLIT_Q_DEPLOY = 20950446;
 const SPLIT_CHUNK_FILLED = "0xc1ae5d3b93b68d724336547dd119d2190f23b28f41a429335dc5fc3edbb5c774";
-const NOT_MEMBER = new Set([...MARKETS.map((m) => m.otc), SPLIT_Q, "0xdee883146124ab29cd36939c6daf46576e6f681b", "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c", "0x2b0ab121d60f823fffc4cef75af26055df388e2b"]);
+const GLGNS_MM = "0x7f2bcee23a684600da73b668cfaa7c0efe01a25b", GLGNS_MM_DEPLOY = 21086915;
+const GLGNS_MM_TRADE = "0x4e8d2aa8b8af68eeba4424d2fd548da4c532fc401041dcf176921313ebf54db6";
+const NOT_MEMBER = new Set([...MARKETS.map((m) => m.otc), SPLIT_Q, GLGNS_MM, "0xdee883146124ab29cd36939c6daf46576e6f681b", "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c", "0x2b0ab121d60f823fffc4cef75af26055df388e2b"]);
 const CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff"; // Created(id, maker, sellAilgns, give, want, expiry)
 // 卡牌托管合约：Created(id, maker, sell, tokenId, price, expiry)、Filled(id, taker, tokenId, price, fee)
 const NFT_CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff", NFT_FILLED = "0xdef4cdb91e8c5e2777b0bf9645ce2c7e0b64a3b3fb94e37c6d78cde1043f80cb";
@@ -205,6 +207,15 @@ async function catchUp(kv) {
     if (!d.takers.includes(seller)) d.takers.push(seller);
     if (!mm.takers) mm.takers = [];
     if (!mm.takers.includes(seller) && mm.takers.length < 2000) mm.takers.push(seller);
+  });
+  // gLGNS 即时双向做市合约（GlgnsInstantMM）：InstantTrade(trader, isBuy, glgnsAmt, daiGross, feeDai) 并入 glgns 市场成交统计
+  await walk("glgns_mm", "anubis", GLGNS_MM_DEPLOY, { address: GLGNS_MM, topics: [GLGNS_MM_TRADE] }, async (l, d) => {
+    const w = words(l.data), v = dai(w[1]), trader = "0x" + l.topics[1].slice(26);
+    const mm = d.m.glgns || (d.m.glgns = { orders: 0, orderDai: 0, fills: 0, fillDai: 0 });
+    d.fills++; d.fillDai += v; mm.fills++; mm.fillDai += v; tot.fills++; tot.fillDai += v;
+    if (!d.takers.includes(trader)) d.takers.push(trader);
+    if (!mm.takers) mm.takers = [];
+    if (!mm.takers.includes(trader) && mm.takers.length < 2000) mm.takers.push(trader);
   });
   // 会员付款：转进原收款钱包的会员费币（第一次从大约一天前开始读）
   for (const [chain, toks] of Object.entries(PAY_TOKENS)) {
