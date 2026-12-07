@@ -8,11 +8,7 @@
       "url": "https://ailgns.dev/",
       "logo": "https://ailgns.dev/favicon.png",
       "sameAs": [
-        "https://github.com/yaoyederener/ailgns-data",
-        "https://origindefi.io/",
-        "https://anubis.origindefi.io/swap",
-        "https://awakehelix.io/#/swap",
-        "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+        "https://github.com/yaoyederener/ailgns-data"
       ],
       "description": "Open-source non-custodial AiLGNS / LGNS OTC escrow and Anubis Chain (Chain ID 6714) reference toolkit. 0% maker fee, 1% taker fee, immutable escrow contracts.",
       "knowsLanguage": [

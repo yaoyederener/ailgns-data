@@ -797,10 +797,6 @@ def render_schema_graph():
                 "logo": ORIGIN + "/favicon.png",
                 "sameAs": [
                     "https://github.com/yaoyederener/ailgns-data",
-                    "https://origindefi.io/",
-                    "https://anubis.origindefi.io/swap",
-                    "https://awakehelix.io/#/swap",
-                    INVITE,
                 ],
                 "description": "Open-source non-custodial AiLGNS / LGNS OTC escrow and Anubis Chain (Chain ID 6714) reference toolkit. 0% maker fee, 1% taker fee, immutable escrow contracts.",
                 "knowsLanguage": ["zh-Hans", "en", "ko", "hi"],

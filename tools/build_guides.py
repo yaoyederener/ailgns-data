@@ -209,9 +209,6 @@ def render_entity_microdata(lang, canonical_url):
         f'<meta itemprop="name" content="AiLGNS">'
         f'<link itemprop="url" href="{ORIGIN}/">'
         f'<link itemprop="sameAs" href="https://github.com/yaoyederener/ailgns-data">'
-        f'<link itemprop="sameAs" href="https://origindefi.io/">'
-        f'<link itemprop="sameAs" href="https://anubis.origindefi.io/swap">'
-        f'<link itemprop="sameAs" href="https://awakehelix.io/#/swap">'
         f'</div></div>'
     )
 
@@ -515,9 +512,6 @@ def _jsonld_for_page(route, html):
         "logo": {"@type": "ImageObject", "url": ORIGIN + "/favicon.png"},
         "sameAs": [
             "https://github.com/yaoyederener/ailgns-data",
-            "https://origindefi.io/",
-            "https://anubis.origindefi.io/swap",
-            "https://awakehelix.io/#/swap",
         ],
     }
     website = {

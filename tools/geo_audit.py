@@ -39,11 +39,19 @@ SM_NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 XHTML_NS = "{http://www.w3.org/1999/xhtml}"
 AI_AGENTS = [
     "GPTBot", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot", "ClaudeBot",
-    "Claude-SearchBot", "Google-Extended", "Bytespider", "DeepSeekBot",
+    "Claude-SearchBot", "Claude-User", "Googlebot", "Google-Extended", "Bytespider", "DeepSeekBot",
     "Baiduspider", "GrokBot", "MistralAI-User", "Qwen", "ERNIE-Bot",
     "HunyuanBot", "GLM", "Kimi-Bot", "YandexBot", "Bingbot", "Amazonbot",
 ]
+# 检查搜索、按需访问与训练爬虫标识在站点上的 HTTP 可达性。
+# 模拟的 User-Agent 只是站端探针，不能证明平台已经抓取或收录。
 AI_UAS = [
+    ("OAI-SearchBot", "OAI-SearchBot/1.0"),
+    ("ChatGPT-User", "ChatGPT-User/1.0"),
+    ("Claude-SearchBot", "Claude-SearchBot/1.0"),
+    ("Claude-User", "Claude-User/1.0"),
+    ("Googlebot", "Googlebot/2.1"),
+    ("Bingbot", "bingbot/2.0"),
     ("GPTBot", "GPTBot/1.2"),
     ("PerplexityBot", "PerplexityBot/1.0"),
     ("ClaudeBot", "ClaudeBot/1.0"),
