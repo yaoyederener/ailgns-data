@@ -291,4 +291,146 @@ SHORTS = [
             },
         ],
     },
+    {
+        "slug": "short_04_perp_anubis_dai",
+        "lang": "zh",
+        "pillar": "永续创收流",
+        "cover_bg": "light_bg_1_flagship_1796165733657.jpg",
+        "hook_tag": "0 Gas 充提 · 25 秒直达 40x 永续",
+        "hook_h1": "Anubis 链也能玩 40x 永续！",
+        "hook_h2": "DAI / AiLGNS 全自动 0 Gas 充提",
+        "outro_sub": "25 秒直达开仓 · 盈利秒提 Anubis / BSC / Pol",
+        "yt_title": "Anubis 链直接玩 40 倍永续合约！DAI/AiLGNS 0 Gas 25秒全自动充提实测！ #Shorts",
+        "yt_desc": (
+            "手里拿着 Anubis 链上的 DAI、AiLGNS 或 LGNS，想开 BTC/ETH/SOL 永续合约还要到处找桥换 Gas？\n"
+            "AiLGNS 永续合约专区全自动打通链上闭环：\n"
+            "⚡ 0 Gas 全自动充值：Anubis DAI / AiLGNS / LGNS 一键直充，约 25 秒到账开仓\n"
+            "🔥 顶级流动性：直连 Hyperliquid 深度，支持 BTC / ETH / SOL / HYPE 等百余热门币最高 40x 双向做多做空\n"
+            "💎 三通道极速出金：盈利随时 0 Gas 提回 Anubis DAI，或一键秒提 BSC / Polygon USDT！\n\n"
+            "👉 永续合约直达：https://ailgns.dev/?from=yt_zh_perp#/perp\n"
+            "🚀 社区官方邀请注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n"
+            "#永续合约 #BTC #ETH #SOL #Hyperliquid #AiLGNS #Web3 #Shorts"
+        ),
+        "yt_tags": ["永续合约", "BTC", "ETH", "SOL", "Hyperliquid", "AiLGNS", "Anubis", "去中心化合约", "Shorts"],
+        "yt_comment": "⚡ Anubis DAI / AiLGNS 全自动 0 Gas 充提永续合约入口：\nhttps://ailgns.dev/?from=yt_zh_perp#/perp\n\n不碰私钥、直连钱包签名，止盈随时一键提回 Anubis DAI 或 BSC/Polygon USDT！",
+        "x_text": (
+            "Anubis 链资产终于能 0 Gas 直玩 40x 永续合约了⚡\n"
+            "✅ DAI / AiLGNS / LGNS 全自动 25 秒充提\n"
+            "✅ BTC/ETH/SOL 顶级深度双向做多做空\n"
+            "✅ 盈亏一键提回 Anubis DAI 或 BSC/Polygon USDT\n"
+            "体验👉 https://ailgns.dev/?from=x_zh_perp#/perp\n#AiLGNS #永续合约 #Web3"
+        ),
+        "scenes": [
+            {
+                "key": "hook",
+                "kind": "intro",
+                "badge": "01 / 0 Gas 链上闭环",
+                "headline": "Anubis 链直接开 40x 永续合约！",
+                "caption": "手里拿着 Anubis DAI 或 AiLGNS，现在 0 Gas 25 秒就能直接开永续合约！",
+                "speech": "手里拿着 Anubis 链上的 DAI 或者 AiLGNS，现在零 Gas 二十五秒就能直接开四十倍永续合约！",
+            },
+            {
+                "key": "perp_trade",
+                "kind": "screen",
+                "url": f"{BASE_URL}/#/perp",
+                "wait_ms": 4200,
+                "badge": "02 / 顶级深度开仓",
+                "headline": "BTC / ETH / SOL 最高 40x 双向交易",
+                "caption": "直连顶级链上永续深度，不用翻墙注册中心化交易所，钱包直连就能做多做空。",
+                "speech": "打开官网永续合约，直连顶级链上深度，大饼以太索拉纳百来个热门币，最高四十倍多空随便开！",
+                "focus": (0.50, 0.36),
+            },
+            {
+                "key": "perp_deposit",
+                "kind": "screen",
+                "url": f"{BASE_URL}/#/perp",
+                "wait_ms": 3800,
+                "actions": [
+                    {"type": "scroll", "y": 520, "wait_ms": 900},
+                ],
+                "badge": "03 / 0 Gas 极速充提",
+                "headline": "3 通道出金 · 提回 Anubis / BSC / Pol",
+                "caption": "充币支持 Anubis DAI/AiLGNS/LGNS，盈利随时 0 Gas 提回 Anubis DAI 或 BSC/Polygon USDT。",
+                "speech": "最巴适的是出入金全自动，盈利随时一键零 Gas 提回 Anubis DAI，或者直接秒提 BSC 和马蹄链 USDT！",
+                "focus": (0.50, 0.48),
+            },
+            {
+                "key": "outro",
+                "kind": "outro",
+                "badge": "0 Gas 链上永续直达",
+                "headline": "https://ailgns.dev/",
+                "caption": "点评论区置顶链接直接进永续专区，钱包签名不碰私钥！",
+                "speech": "链接放评论区置顶咯，点开 ailgns 点 dev 马上体验零 Gas 链上永续，记得收藏点赞！",
+            },
+        ],
+    },
+    {
+        "slug": "short_05_stocks_agg",
+        "lang": "zh",
+        "pillar": "闪兑美股流",
+        "cover_bg": "light_bg_2_defi_1796165751626.jpg",
+        "hook_tag": "六链 5 路比价 · 24×7 链上美股",
+        "hook_h1": "一个钱包买全网币 + 美股！",
+        "hook_h2": "六链 5 路比价闪兑 + 英伟达/特斯拉",
+        "outro_sub": "自动挑最优汇率省滑点 · 24 小时链上买美股",
+        "yt_title": "一个 Web3 钱包搞定六链 5 路比价闪兑 + 24小时链上买英伟达特斯拉美股！ #Shorts",
+        "yt_desc": (
+            "换币还在挨个 DEX 比价被滑点吃利润？想买英伟达、特斯拉又没有美股券商账户？\n"
+            "AiLGNS 聚合闪兑 + 链上美股一站式搞定：\n"
+            "🔀 六链 5 路聚合闪兑：支持 Polygon / BSC / Arbitrum / Base / Solana / Anubis 实时比价，自动走最优路由省滑点\n"
+            "📈 24×7 链上美股：USDT/USDC 随时直买英伟达 NVDA、特斯拉 TSLA、苹果 AAPL、标普 SPY\n"
+            "🔐 全程去中心化：直连 OKX/TP/小狐狸钱包，绝不托管私钥！\n\n"
+            "👉 六链聚合闪兑直达：https://ailgns.dev/?from=yt_zh_swap#/swap\n"
+            "📈 链上美股直达：https://ailgns.dev/?from=yt_zh_stk#/stocks\n"
+            "#聚合闪兑 #链上美股 #英伟达 #特斯拉 #Web3 #DeFi #AiLGNS #Shorts"
+        ),
+        "yt_tags": ["聚合闪兑", "链上美股", "英伟达", "特斯拉", "Solana", "Polygon", "DeFi", "AiLGNS", "Shorts"],
+        "yt_comment": "🔀 六链 5 路聚合闪兑直达：\nhttps://ailgns.dev/?from=yt_zh_swap#/swap\n📈 24×7 链上美股入口：\nhttps://ailgns.dev/?from=yt_zh_stk#/stocks\n\n全网实时比价挑最优汇率，钱包直连不碰私钥！",
+        "x_text": (
+            "一个 Web3 钱包直接买全网热门币 + 24×7 美股🚀\n"
+            "🔀 六链 5 路聚合闪兑：Pol/BSC/Arb/Base/Sol/Anubis 实时比价省滑点\n"
+            "📈 链上美股：随时交易 NVDA / TSLA / AAPL / SPY，不碰私钥\n"
+            "直达👉 https://ailgns.dev/?from=x_zh_swap#/swap\n#AiLGNS #DeFi #链上美股"
+        ),
+        "scenes": [
+            {
+                "key": "hook",
+                "kind": "intro",
+                "badge": "01 / 一站式省滑点",
+                "headline": "六链 5 路比价 + 24×7 链上美股！",
+                "caption": "一个钱包就能六链比价闪兑，还能 24 小时买英伟达和特斯拉美股！",
+                "speech": "换币还在到处切网交冤枉滑点？现在一个 Web3 钱包，六条公链自动比价还能二十四小时买美股！",
+            },
+            {
+                "key": "swap_screen",
+                "kind": "screen",
+                "url": f"{BASE_URL}/#/swap",
+                "wait_ms": 4000,
+                "badge": "02 / 六链 5 路聚合",
+                "headline": "Pol / BSC / Arb / Base / Sol / Anubis",
+                "caption": "5 路聚合器同屏实时比价，谁给的币多自动走谁，绝不花冤枉滑点。",
+                "speech": "点开官网聚合闪兑，马蹄、币安链、Arb、Base、Solana 和 Anubis 六条链五路实时比价，哪家划算走哪家！",
+                "focus": (0.50, 0.42),
+            },
+            {
+                "key": "stocks_screen",
+                "kind": "screen",
+                "url": f"{BASE_URL}/#/stocks",
+                "wait_ms": 4000,
+                "badge": "03 / 24×7 链上美股",
+                "headline": "英伟达 · 特斯拉 · 苹果 · 标普 SPY",
+                "caption": "不用开境外美股券商，周末半夜也能用稳定币链上直买热门美股代币。",
+                "speech": "切到链上美股专区，英伟达、特斯拉、苹果、标普全都有，不用开境外券商，二十四小时随时交易！",
+                "focus": (0.50, 0.44),
+            },
+            {
+                "key": "outro",
+                "kind": "outro",
+                "badge": "认准浅紫白官网短网址",
+                "headline": "https://ailgns.dev/",
+                "caption": "点评论区置顶进官网，六链比价闪兑 + 美股一站搞定！",
+                "speech": "官网短网址 ailgns 点 dev 放评论区置顶了，转发给经常换币买美股的兄弟伙！",
+            },
+        ],
+    },
 ]

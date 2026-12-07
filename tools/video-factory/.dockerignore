@@ -1,6 +1,8 @@
 .env
 .env.*
 accounts.json
+credentials/
+growth_studio/
 data/
 __pycache__/
 *.pyc

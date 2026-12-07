@@ -322,6 +322,18 @@ def verify_account():
     return data
 
 
+def post_text_tweet(text):
+    creds, mode = _load_creds()
+    if mode == "oauth2":
+        _, res = _req_oauth2("POST", TWEET_URL, creds, json_body={"text": text})
+    else:
+        _, res = _req_oauth1("POST", TWEET_URL, creds, json_body={"text": text})
+    tid = (res.get("data") or {}).get("id")
+    if not tid:
+        raise RuntimeError(f"X 发推响应异常: {res}")
+    return {"tweet_id": tid, "url": f"https://x.com/i/web/status/{tid}"}
+
+
 def post_video_tweet(video_path, text):
     creds, mode = _load_creds()
     if mode == "oauth2":
@@ -359,10 +371,19 @@ def authorize_oauth2_interactive():
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            parsed = urllib.parse.urlparse(self.path)
+            if parsed.path != "/callback":
+                self.send_response(204)
+                self.end_headers()
+                return
+            q = urllib.parse.parse_qs(parsed.query)
             if q.get("state", [""])[0] != state:
-                result["error"] = "OAuth state mismatch"
-            elif "error" in q:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write("<html><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>⚠️ 这是旧标签页，请切到刚弹出的 X 授权页完成授权。</h2></body></html>".encode("utf-8"))
+                return
+            if "error" in q:
                 result["error"] = q["error"][0]
             else:
                 result["code"] = q.get("code", [None])[0]
@@ -378,7 +399,8 @@ def authorize_oauth2_interactive():
     srv = http.server.HTTPServer(("127.0.0.1", REDIRECT_PORT), Handler)
     print(f"🔗 正在打开浏览器进行 X (Twitter) OAuth 2.0（含视频上传 media.write）一次性授权...\n如果浏览器没自动打开，请手动访问：\n{url}\n", flush=True)
     webbrowser.open(url)
-    srv.handle_request()
+    while result["code"] is None and result["error"] is None:
+        srv.handle_request()
     srv.server_close()
 
     if not result["code"]:

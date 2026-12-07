@@ -78,14 +78,16 @@ def _http_json(url, data=None, headers=None, method=None, timeout=60):
         raise RuntimeError(f"YouTube API HTTP {e.code}: {err_body[:600]}") from e
 
 
-def _save_token(tok):
-    os.makedirs(CRED_DIR, exist_ok=True)
-    with open(TOKEN_PATH, "w", encoding="utf-8") as f:
+def _save_token(tok, token_path=None):
+    tp = token_path or TOKEN_PATH
+    os.makedirs(os.path.dirname(os.path.abspath(tp)), exist_ok=True)
+    with open(tp, "w", encoding="utf-8") as f:
         json.dump(tok, f, indent=2, ensure_ascii=False)
-    os.chmod(TOKEN_PATH, 0o600)
+    os.chmod(tp, 0o600)
 
 
-def authorize_interactive():
+def authorize_interactive(token_path=None):
+    tp = token_path or TOKEN_PATH
     cfg = _load_client_cfg()
     state = secrets.token_urlsafe(16)
     auth_uri = cfg.get("auth_uri", "https://accounts.google.com/o/oauth2/auth")
@@ -97,7 +99,7 @@ def authorize_interactive():
         "response_type": "code",
         "scope": " ".join(SCOPES),
         "access_type": "offline",
-        "prompt": "consent",
+        "prompt": "consent select_account",
         "state": state,
     }
     url = f"{auth_uri}?{urllib.parse.urlencode(params)}"
@@ -105,26 +107,36 @@ def authorize_interactive():
 
     class Handler(http.server.BaseHTTPRequestHandler):
         def do_GET(self):
-            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            parsed = urllib.parse.urlparse(self.path)
+            if parsed.path != "/callback":
+                self.send_response(204)
+                self.end_headers()
+                return
+            q = urllib.parse.parse_qs(parsed.query)
             if q.get("state", [""])[0] != state:
-                result["error"] = "OAuth state mismatch"
-            elif "error" in q:
+                self.send_response(400)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write("<html><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>⚠️ 这是旧标签页，请切到刚刚新弹出的 Google 授权标签页完成授权。</h2></body></html>".encode("utf-8"))
+                return
+            if "error" in q:
                 result["error"] = q["error"][0]
             else:
                 result["code"] = q.get("code", [None])[0]
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
-            msg = "✅ YouTube 授权成功！可以关闭此页面回到终端。" if result["code"] else f"❌ 授权失败：{result['error']}"
+            msg = "✅ YouTube 授权成功！可以关闭此页面回到对话。" if result["code"] else f"❌ 授权失败：{result['error']}"
             self.wfile.write(f"<html><body style='font-family:sans-serif;padding:40px;text-align:center'><h2>{msg}</h2></body></html>".encode("utf-8"))
 
         def log_message(self, fmt, *args):
             pass
 
     srv = http.server.HTTPServer(("127.0.0.1", REDIRECT_PORT), Handler)
-    print(f"🔗 正在打开浏览器进行 YouTube 一次性授权...\n如果浏览器没自动打开，请手动复制访问：\n{url}\n")
+    print(f"🔗 正在打开浏览器进行 YouTube 一次性授权...\n如果浏览器没自动打开，请手动复制访问：\n{url}\n", flush=True)
     webbrowser.open(url)
-    srv.handle_request()
+    while result["code"] is None and result["error"] is None:
+        srv.handle_request()
     srv.server_close()
 
     if not result["code"]:
@@ -139,22 +151,23 @@ def authorize_interactive():
     }).encode("utf-8")
     _, _, tok = _http_json(token_uri, data=form, headers={"Content-Type": "application/x-www-form-urlencoded"})
     tok["expires_at"] = int(time.time()) + int(tok.get("expires_in", 3600)) - 60
-    _save_token(tok)
-    print(f"✅ 授权完成！永久 Refresh Token 已加密权限保存至 {TOKEN_PATH}")
+    _save_token(tok, tp)
+    print(f"✅ 授权完成！永久 Refresh Token 已加密权限保存至 {tp}", flush=True)
     return tok
 
 
-def get_access_token():
+def get_access_token(token_path=None):
+    tp = token_path or TOKEN_PATH
     cfg = _load_client_cfg()
-    if not os.path.exists(TOKEN_PATH):
-        raise FileNotFoundError(f"尚未完成首次授权，请先运行: python3 publishers/youtube_pub.py --auth")
-    with open(TOKEN_PATH, "r", encoding="utf-8") as f:
+    if not os.path.exists(tp):
+        raise FileNotFoundError(f"尚未完成首次授权，请先运行: python3 publishers/youtube_pub.py --auth --token-file {tp}")
+    with open(tp, "r", encoding="utf-8") as f:
         tok = json.load(f)
     if tok.get("access_token") and time.time() < tok.get("expires_at", 0):
         return tok["access_token"]
     refresh = tok.get("refresh_token")
     if not refresh:
-        raise RuntimeError("youtube_token.json 缺少 refresh_token，请重新运行 --auth")
+        raise RuntimeError(f"{tp} 缺少 refresh_token，请重新运行 --auth")
     token_uri = cfg.get("token_uri", "https://oauth2.googleapis.com/token")
     form = urllib.parse.urlencode({
         "client_id": cfg["client_id"],
@@ -165,12 +178,12 @@ def get_access_token():
     _, _, refreshed = _http_json(token_uri, data=form, headers={"Content-Type": "application/x-www-form-urlencoded"})
     tok["access_token"] = refreshed["access_token"]
     tok["expires_at"] = int(time.time()) + int(refreshed.get("expires_in", 3600)) - 60
-    _save_token(tok)
+    _save_token(tok, tp)
     return tok["access_token"]
 
 
-def verify_channel():
-    access = get_access_token()
+def verify_channel(token_path=None):
+    access = get_access_token(token_path)
     _, _, data = _http_json(
         "https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true",
         headers={"Authorization": f"Bearer {access}"},
@@ -187,8 +200,8 @@ def verify_channel():
     }
 
 
-def upload_video(video_path, title, description, tags=None, thumb_path=None, comment_text=None, privacy="public", category_id="28"):
-    access = get_access_token()
+def upload_video(video_path, title, description, tags=None, thumb_path=None, comment_text=None, privacy="public", category_id="28", token_path=None, is_short=True):
+    access = get_access_token(token_path)
     fsize = os.path.getsize(video_path)
     meta = {
         "snippet": {
@@ -236,7 +249,7 @@ def upload_video(video_path, title, description, tags=None, thumb_path=None, com
     if not vid:
         raise RuntimeError(f"YouTube 视频上传响应异常: {res}")
 
-    out = {"video_id": vid, "url": f"https://www.youtube.com/shorts/{vid}"}
+    out = {"video_id": vid, "url": (f"https://www.youtube.com/shorts/{vid}" if is_short else f"https://www.youtube.com/watch?v={vid}")}
 
     # Optional custom thumbnail (note: requires verified YouTube channel; gracefully skipped if unverified)
     if thumb_path and os.path.exists(thumb_path):
@@ -280,13 +293,15 @@ def main():
     ap = argparse.ArgumentParser(description="YouTube Data API v3 官方发布工具")
     ap.add_argument("--auth", action="store_true", help="打开浏览器完成一次性 OAuth2 授权")
     ap.add_argument("--verify", action="store_true", help="验证当前 YouTube 授权和频道信息")
+    ap.add_argument("--token-file", default="", help="指定独立频道 token 文件路径（默认 youtube_token.json）")
     args = ap.parse_args()
+    tp = os.path.expanduser(args.token_file) if args.token_file else TOKEN_PATH
     if args.auth:
-        authorize_interactive()
-        ch = verify_channel()
+        authorize_interactive(tp)
+        ch = verify_channel(tp)
         print(f"📺 已绑定频道：{ch['title']} (ID: {ch['id']}, 订阅: {ch['subs']}, 视频数: {ch['videos']})")
     elif args.verify:
-        ch = verify_channel()
+        ch = verify_channel(tp)
         print(json.dumps(ch, ensure_ascii=False, indent=2))
     else:
         st, msg = status_summary()

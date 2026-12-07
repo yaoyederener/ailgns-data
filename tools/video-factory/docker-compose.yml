@@ -19,8 +19,27 @@ services:
     command: ["python3", "dispatcher.py", "--daemon"]
     env_file:
       - .env
+    environment:
+      - VF_CRED_DIR=/credentials
     volumes:
       - ./data:/data
+      - ./credentials:/credentials
       - ./accounts.json:/app/accounts.json:ro
     mem_limit: 1g
     cpus: "0.5"
+
+  cn-growth:
+    build: .
+    container_name: ailgns-cn-growth
+    restart: unless-stopped
+    command: ["python3", "/app/growth_studio/cloud_daily.py", "--daemon"]
+    env_file:
+      - .env
+    environment:
+      - AILGNS_GROWTH_HOME=/data/cn_growth
+    volumes:
+      - ./data/cn_growth:/data/cn_growth
+      - ./credentials:/data/cn_growth/credentials
+      - ./growth_studio:/app/growth_studio:ro
+    mem_limit: 512m
+    cpus: "0.3"

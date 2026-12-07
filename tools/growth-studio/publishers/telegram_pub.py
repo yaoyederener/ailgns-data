@@ -130,16 +130,33 @@ def verify_channel():
     }
 
 
-def post_video(video_path, caption, thumb_path=None):
+def post_text(text, buttons=None, chat_id=None):
+    c = _load_creds()
+    target_chat = str(chat_id or c.get("channel_numeric_id") or c["channel_id"])
+    payload = {
+        "chat_id": target_chat,
+        "text": text[:4000],
+        "disable_web_page_preview": False,
+    }
+    if buttons:
+        payload["reply_markup"] = {"inline_keyboard": buttons}
+    msg = _tg_json(c["bot_token"], "sendMessage", payload, timeout=30)
+    mid = msg.get("message_id")
+    uname = c.get("channel_username") or (str(c["channel_id"]).lstrip("@") if str(c["channel_id"]).startswith("@") else "")
+    url = f"https://t.me/{uname}/{mid}" if uname and mid and str(target_chat) in (str(c.get("channel_numeric_id")), str(c["channel_id"])) else f"telegram:msg:{mid}"
+    return {"message_id": mid, "url": url}
+
+
+def post_video(video_path, caption, thumb_path=None, buttons=None):
     c = _load_creds()
     with open(video_path, "rb") as vf:
         vbytes = vf.read()
 
     reply_markup = {
-        "inline_keyboard": [
+        "inline_keyboard": buttons or [
             [
-                {"text": "🚀 打开官网 ailgns.dev", "url": "https://ailgns.dev/?from=tg"},
-                {"text": "🎁 免费领 15 LGNS", "url": "https://ailgns.dev/?from=tg#/airdrop"},
+                {"text": "🚀 打开官网 ailgns.dev", "url": "https://ailgns.dev/?from=tg_zh"},
+                {"text": "⚡ 0 Gas 永续合约", "url": "https://ailgns.dev/?from=tg_zh#/perp"},
             ]
         ]
     }
