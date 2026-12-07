@@ -1,0 +1,72 @@
+name: GEO/AEO 可用性监控
+# 每 6 小时从真实网络检查一次（不重建、不提交、不碰页面）：
+#   robots / llms / ai-index / sitemap / feed / ai.txt / JSON-LD / 主流 AI 爬虫 UA 是否可达，
+#   以及链上遥测快照是否在 36 小时内刷新。
+# 失败自动开/更新 Issue（label=geo-monitor），恢复后自动关闭；不依赖任何付费服务。
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: geo-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: 取代码（只读）
+        uses: actions/checkout@v5
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 线上 GEO/AEO 体检
+        id: audit
+        continue-on-error: true
+        run: python3 tools/geo_audit.py --live --timeout 12 --report "$RUNNER_TEMP/geo-monitor.json"
+
+      - name: 上传体检报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-monitor-report
+          path: ${{ runner.temp }}/geo-monitor.json
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: 失败时创建/更新告警
+        if: steps.audit.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh label create geo-monitor --color D93F0B --description "GEO/AEO 线上可用性告警" 2>/dev/null || true
+          BODY="GEO/AEO 线上可用性检查失败。运行记录：$RUN_URL"
+          NUM=$(gh issue list --label geo-monitor --state open --json number --jq '.[0].number')
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body "$BODY"
+          else
+            gh issue create --title "GEO/AEO 线上可用性告警" --label geo-monitor --body "$BODY"
+          fi
+
+      - name: 恢复后自动关闭告警
+        if: steps.audit.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NUM=$(gh issue list --label geo-monitor --state open --json number --jq '.[0].number')
+          if [ -n "$NUM" ]; then
+            gh issue close "$NUM" --comment "线上检查已恢复，自动关闭。"
+          fi
