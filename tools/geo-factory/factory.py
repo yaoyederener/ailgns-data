@@ -336,7 +336,7 @@ def run_refresh_stats(state_dir: Path, dry_run: bool = False, skip_git: bool = F
     run_cmd(["git", "config", "user.email", "geo-factory@ailgns.dev"])
     run_cmd(["git", "add"] + GEO_TRACKED_PATHS)
     run_cmd(["git", "commit", "-m", f"chore(geo-auto): 刷新实时链上遥测与 AI 知识库（Anubis #{snap.get('anubis_block')}）"])
-    run_cmd(["git", "pull", "--rebase", "origin", "main"])
+    run_cmd(["git", "pull", "--rebase", "--autostash", "origin", "main"])
     run_cmd(["git", "push", "origin", "main"])
     live_ok, idx_status = wait_live_stats_and_ping_indexnow(snap["updated_utc"])
 
@@ -408,7 +408,7 @@ def run_once(state_dir: Path, dry_run: bool = False, skip_git: bool = False) -> 
     run_cmd(["git", "config", "user.email", "geo-factory@ailgns.dev"])
     run_cmd(["git", "add"] + GEO_TRACKED_PATHS)
     run_cmd(["git", "commit", "-m", f"feat(geo-auto): 每日全自动新增四语 GEO 专题 {new_topic['slug']}（覆盖三大生态官网引导注册）"])
-    run_cmd(["git", "pull", "--rebase", "origin", "main"])
+    run_cmd(["git", "pull", "--rebase", "--autostash", "origin", "main"])
     run_cmd(["git", "push", "origin", "main"])
     live_ok, idx_status = wait_live_and_ping_indexnow(new_topic["slug"])
 
