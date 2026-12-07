@@ -6,7 +6,7 @@
 ## 1. 一句话架构
 
 ```
-每天 02:23（北京时间）
+每小时第 23 分钟
   → 刷新 Anubis 区块 / OTC 省费 / 小游戏数量
   → tools/build.py 重建全部静态页 + 6 个 AI 知识库 + sitemap + feed + ai.txt + JSON-LD
   → tools/geo_audit.py --local 硬审计（34 项）
@@ -48,7 +48,7 @@ AI 搜索/答案引擎通常做三件事：**发现页面 → 抽取事实 → �
 - 抽取：纯静态 HTML（不依赖 JS）+ 直接答案块 + 表格 + 合约地址 + JSON-LD；
 - 引用：稳定的品牌实体、官方 URL、可验证链上数据、四语一致事实、明确的引用政策。
 
-这套系统把「发现」和「抽取」做到可持续自动；「引用/推荐」还取决于模型策略、内容质量、第三方提及和用户意图，**没有任何技术能保证每一个 AI 都推荐**。我们不承诺排名，只保证机器可读层每天是新鲜、完整、可抓取的。
+这套系统把「发现」和「抽取」做到可持续自动；「引用/推荐」还取决于模型策略、内容质量、第三方提及和用户意图，**没有任何技术能保证每一个 AI 都推荐**。我们不承诺排名，只保证每小时刷新和审计机器可读层。
 
 ## 4. 本地怎么跑
 
@@ -74,9 +74,9 @@ python3 tools/geo_push.py --from-git
 
 ## 5. GitHub Actions 配置
 
-工作流已随仓库提供。GitHub Actions 本身不需要本机开机；但**新专题生成**仍由服务器容器完成（见上）。服务器停掉时，工作流仍会每天重建已有内容并审计，只是不会新增专题。
+工作流已随仓库提供。GitHub Actions 本身不需要本机开机；但**新专题生成**仍由服务器容器完成（见上）。服务器停掉时，工作流仍会每小时重建已有内容并审计，只是不会新增专题。
 
-- 自动：每天 `18:23 UTC`（北京时间次日 `02:23`）跑一次；
+- 自动：每小时第 23 分钟触发一次（实际开始时间取决于 GitHub Actions 排队）；
 - 手动：Actions → **GEO/AEO 自动优化** → Run workflow；
   - `refresh`：完整刷新、提交、上线、推送；
   - `audit`：只体检当前线上，不改任何文件；
@@ -144,7 +144,7 @@ curl -sI https://ailgns.dev/robots.txt | grep -iE 'cache-control|x-hk-cache'
 
 新增/修改：
 
-- `.github/workflows/geo-autopilot.yml`：每日自动流水线
+- `.github/workflows/geo-autopilot.yml`：每小时自动流水线
 - `tools/geo_audit.py`：本地 + 线上审计
 - `tools/geo_push.py`：IndexNow / 百度 / webhook
 - `tools/geo_report.py`：把审计 JSON 写成 Actions 摘要
@@ -158,7 +158,7 @@ curl -sI https://ailgns.dev/robots.txt | grep -iE 'cache-control|x-hk-cache'
 
 ## 8. 暂停 / 回滚
 
-- 暂停每日提交：注释 `.github/workflows/geo-autopilot.yml` 的 `schedule`，或 Actions 页面 Disable workflow；
+- 暂停定时提交：注释 `.github/workflows/geo-autopilot.yml` 的 `schedule`，或 Actions 页面 Disable workflow；
 - 暂停后仍保留已有静态页和知识库，不影响线上；
 - 回滚某次自动提交：`git revert <commit>` 后 push，Cloudflare Pages 会重新上线；
 - 如果只想停推送、保留刷新：删掉工作流里的「推送 IndexNow / 百度 / Webhook」步骤即可。

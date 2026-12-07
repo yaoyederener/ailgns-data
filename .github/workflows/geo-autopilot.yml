@@ -1,14 +1,14 @@
 name: GEO/AEO 自动优化
 # 站长 2026-12-07：全自动、后端运行、前台不显示。
-#   每天 02:23 北京时间（18:23 UTC）自动刷新链上遥测 → 重建四语静态页与 AI 知识库 →
+#   每小时第 23 分钟自动刷新链上遥测 → 重建四语静态页与 AI 知识库 →
 #   本地审计 → 提交 main → 等 Cloudflare Pages 上线 → 线上审计 → IndexNow/百度推送。
 #   手动运行：Actions → GEO/AEO 自动优化 → Run workflow（mode=refresh 或 audit）。
 #   需要更细的收录：在仓库 Secrets 里加 BAIDU_PUSH_TOKEN（百度搜索资源平台主动推送 token）。
-#   不想每天提交：把 workflow 里的 schedule 注释掉即可；push 触发仍会做线上体检。
+#   不想定时提交：把 workflow 里的 schedule 注释掉即可；push 触发仍会做线上体检。
 on:
   schedule:
-    # GitHub 的 cron 只认 UTC。18:23 UTC = 北京时间次日 02:23，低峰期。
-    - cron: "23 18 * * *"
+    # 每小时第 23 分钟触发，错开整点。
+    - cron: "23 * * * *"
   workflow_dispatch:
     inputs:
       mode:
