@@ -216,13 +216,24 @@
   }
 
   // ---------- 钱包连接与 EIP-712 签名 ----------
+  function getProvider() {
+    var p = WS.current && WS.current();
+    return p ? Promise.resolve(p) : WS.choose();
+  }
   function connectWallet() {
-    return W.get().then(function (eth) {
+    return getProvider().then(function (eth) {
       return WS.ask(eth, { method: "eth_requestAccounts" }).then(function (accs) {
+        if (!accs || !accs[0]) throw new Error("未获取到钱包地址，请在钱包内授权连接");
         S.acct = String(accs[0]).toLowerCase();
         return { eth: eth, acct: S.acct };
       });
     });
+  }
+  function readyWallet() {
+    if (S.acct) {
+      return getProvider().then(function (eth) { return { eth: eth, acct: S.acct }; });
+    }
+    return connectWallet();
   }
   function signTyped(eth, acct, buildFn) {
     return WS.ask(eth, { method: "eth_chainId" }).catch(function () { return "0xa4b1"; }).then(function (cidHex) {
@@ -1068,7 +1079,7 @@
       if (cur >= needWei) return;
       sayFn("请在钱包确认授权 " + sym + "（仅授权本次数量）…");
       var data = SEL_APPROVE + padAddr(spender) + pad64(needWei);
-      return WS.ask(eth, { method: "eth_sendTransaction", params: [{ from: acct, to: tokenAddr, data: data, value: "0x0" }] }).then(function (txh) {
+      return WS.ask(eth, { method: "eth_sendTransaction", params: [{ from: acct, to: tokenAddr, data: data }] }).then(function (txh) {
         sayFn("授权已提交，等待链上确认…");
         return W.waitOn(chainKey, txh);
       });
@@ -1380,7 +1391,7 @@
           document.getElementById("pp-an-drop").onclick = function () { saveLsJson(anubisStep1Key(S.acct), null); resEl.innerHTML = ""; };
           document.getElementById("pp-an-cont").onclick = function () {
             var cb = this; cb.disabled = true; goBtn.disabled = true;
-            (S.acct ? W.get().then(function (eth) { return { eth: eth, acct: S.acct }; }) : connectWallet()).then(function (r) {
+            readyWallet().then(function (r) {
               return W.switchTo(r.eth, "anubis").then(function () {
                 return execAnubisDaiBridge(r.eth, r.acct, BigInt(step1.daiWei));
               });
@@ -1441,7 +1452,7 @@
           var q = calcAnQuote();
           if (!q) { sayAn("请先输入满足最低限额的充值数量", true); return; }
           goBtn.disabled = true;
-          (S.acct ? W.get().then(function (eth) { return { eth: eth, acct: S.acct }; }) : connectWallet()).then(function (r) {
+          readyWallet().then(function (r) {
             sayAn("正在切换钱包到 Anubis 网络…");
             return W.switchTo(r.eth, "anubis").then(function () {
               if (ao.k === "dai") {
@@ -1546,7 +1557,7 @@
         document.getElementById("pp-dgo").onclick = function () {
           var btn = this;
           btn.disabled = true;
-          (S.acct ? W.get().then(function (eth) { return { eth: eth, acct: S.acct }; }) : connectWallet()).then(function (r) {
+          readyWallet().then(function (r) {
             var amt = parseFloat(inp.value || "0");
             if (!(amt >= minA)) throw new Error("请输入至少 " + minA + " " + opt.token);
             sayD("正在获取最新直充交易数据…");
@@ -1618,7 +1629,7 @@
         document.getElementById("pp-ago").onclick = function () {
           var btn = this;
           btn.disabled = true;
-          (S.acct ? W.get().then(function (eth) { return { eth: eth, acct: S.acct }; }) : connectWallet()).then(function (r) {
+          readyWallet().then(function (r) {
             var amt = parseFloat(aInp.value || "0");
             if (!(amt >= 5)) throw new Error("官方桥最低充值 5 USDC（低于 5 USDC 不会入账）");
             var u = toUnits(String(amt), 6);
@@ -1627,7 +1638,7 @@
             return W.switchTo(r.eth, "arbitrum").then(function () {
               sayA("请在钱包确认转入 Hyperliquid 官方桥（0 手续费）…");
               var data = SEL_XFER + padAddr(HL_BRIDGE2) + pad64(u);
-              return WS.ask(r.eth, { method: "eth_sendTransaction", params: [{ from: r.acct, to: ARB_USDC, data: data, value: "0x0" }] });
+              return WS.ask(r.eth, { method: "eth_sendTransaction", params: [{ from: r.acct, to: ARB_USDC, data: data }] });
             }).then(function (txh) {
               sayA("交易已广播，等待 Arbitrum 确认…");
               return W.waitOn("arbitrum", txh);
