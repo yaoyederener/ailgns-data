@@ -52,6 +52,13 @@ TG_CTA_LABELS = {
     "zh": ("🚀 打开官网 ailgns.dev", "⚡ 0 Gas 永续 & OTC"),
 }
 
+TG_CHANNEL_PROMO = {
+    "en": "✈️ Free Daily Crypto & Perps Alpha (Telegram): https://t.me/AiLGNSGlobal",
+    "ko": "✈️ 매일 코인 시황·선물 텔레그램 채널: https://t.me/AiLGNSKorea",
+    "hi": "✈️ डेली क्रिप्टो और Web3 हिन्दी टेलीग्राम: https://t.me/AiLGNS_India",
+    "zh": "✈️ 实时行情与空投播报电报频道：https://t.me/AiLGNS_CN",
+}
+
 YT_COMMENT_TEMPLATES = {
     "en": (
         "🚀 Official AiLGNS Hub (0-Gas Perps · 6-Chain Aggregator · 0-Fee OTC):\n"
@@ -133,11 +140,16 @@ def build_caption(item: dict, acct: dict) -> str:
     link = attr_link(acct)
     desc = item.get("description") or item.get("title") or ""
     if SITE_SHORT_URL in desc:
-        return desc.replace(SITE_SHORT_URL, link)
-    bare = SITE_SHORT_URL.rstrip("/")
-    if bare in desc:
-        return desc.replace(bare, link)
-    return f"{desc}\n\n👉 {link}".strip()
+        out = desc.replace(SITE_SHORT_URL, link)
+    else:
+        bare = SITE_SHORT_URL.rstrip("/")
+        out = desc.replace(bare, link) if bare in desc else f"{desc}\n\n👉 {link}".strip()
+    # 站外公域平台（IG / TikTok / YouTube）自动附带对应语种电报入口，沉淀私域铁粉
+    if acct.get("platform") != "telegram":
+        tg_line = TG_CHANNEL_PROMO.get(acct.get("lang", "en"), "")
+        if tg_line and "t.me/" not in out:
+            out = f"{out}\n{tg_line}"
+    return out
 
 
 def _get_report_config() -> tuple[str, str]:

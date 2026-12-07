@@ -215,10 +215,10 @@ def build_daily_post(pillar: str, snap: dict, channel: str) -> tuple[str, list]:
         link_stk = f"https://ailgns.dev/?from={from_prefix}_stk#/stocks"
         if channel == "x_zh":
             text = (
-                f"🚀 买币换链别再被高滑点扒皮！[{slot_tag}]\n"
-                f"AiLGNS 六链 5 路聚合闪兑已支持 Polygon / BSC / Arb / Base / Solana / Anubis 实时比价\n"
-                f"📈 同站还能 24×7 链上交易英伟达/特斯拉/苹果美股，直连钱包不碰私钥\n"
-                f"体验👉 {link_swap}\n#AiLGNS #DeFi #链上美股"
+                f"🚀 六链 5 路聚合闪兑 & 24×7 链上美股 [{slot_tag}]\n"
+                f"Pol/BSC/Arb/Base/Sol/Anubis 实时比价省滑点，直买英伟达/特斯拉/苹果不碰私钥\n"
+                f"体验👉 {link_swap}\n"
+                f"✈️ 电报实时行情: https://t.me/AiLGNS_CN #AiLGNS"
             )
         else:
             text = (
@@ -252,9 +252,9 @@ def build_daily_post(pillar: str, snap: dict, channel: str) -> tuple[str, list]:
             text = (
                 f"🛡️ 省下每一分卖税和跨链费！[{slot_tag}]\n"
                 f"{otc_line}"
-                f"✅ OTC 挂单 0 卖税、0 平台费，合约自动托管不碰私钥\n"
-                f"✅ 双向跨链桥 0 费 + 一键涡轮 30 秒搞定\n"
-                f"官网👉 {link}\n#AiLGNS #LGNS #OTC"
+                f"✅ 0 卖税 OTC 合约托管 + 0 费跨链桥 + 一键涡轮\n"
+                f"官网👉 {link}\n"
+                f"✈️ 电报行情播报: https://t.me/AiLGNS_CN #AiLGNS"
             )
         else:
             text = (
@@ -279,9 +279,9 @@ def build_daily_post(pillar: str, snap: dict, channel: str) -> tuple[str, list]:
     if channel == "x_zh":
         text = (
             f"🃏 看盘累了来两把！[{slot_tag}]\n"
-            f"每桌 9~11 个炸弹的川普语音「不洗牌斗地主」已上线免钱包模拟体验桌，点开直接发 1000 模拟豆免费炸！\n"
-            f"🎁 官网「更多 → 交易 → 免费空投」热钱包透明可查，达标 3 秒直发 15 LGNS\n"
-            f"来玩👉 {link_ddz}\n#AiLGNS #Web3Gaming"
+            f"每桌 9~11 炸的川普斗地主免钱包模拟桌免费炸；热钱包公开 15 LGNS 空投 3 秒直发\n"
+            f"来玩👉 {link_ddz}\n"
+            f"✈️ 电报领快讯: https://t.me/AiLGNS_CN #AiLGNS"
         )
     else:
         text = (

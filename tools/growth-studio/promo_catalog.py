@@ -54,12 +54,13 @@ SHORTS = [
             "✅ Polygon / BSC ↔ Anubis 双向跨链桥 0 平台手续费，发多少到多少\n"
             "✅ 一键涡轮助手：把官方 3 个页面合成 1 页，小白 30 秒直接搞定\n\n"
             "👉 官网直达（认准浅紫白官网短网址）：https://ailgns.dev/?from=yt_zh\n"
+            "✈️ 实时行情与空投电报频道：https://t.me/AiLGNS_CN\n"
             "🚀 新人社区官方注册邀请链接：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n"
             "🎁 官网左上角「更多 → 交易 → 免费空投」还能领 LGNS！\n\n"
             "#AiLGNS #LGNS #Web3 #DeFi #OTC #跨链桥 #区块链教程 #Shorts"
         ),
         "yt_tags": ["AiLGNS", "LGNS", "OTC", "跨链桥", "一键涡轮", "Web3工具", "DeFi", "Anubis", "Shorts"],
-        "yt_comment": "👇 官网直达入口（零手续费 OTC / 零费跨链桥 / 一键涡轮）：\nhttps://ailgns.dev/?from=yt_zh\n🚀 AWAKE HELIX / Origin LGNS 社区官方邀请注册：\nhttps://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n\n不碰私钥、直调官方合约，手机钱包浏览器直接打开就能用！",
+        "yt_comment": "👇 官网直达入口（零手续费 OTC / 零费跨链桥 / 一键涡轮）：\nhttps://ailgns.dev/?from=yt_zh\n✈️ 实时行情与空投播报电报频道：https://t.me/AiLGNS_CN\n🚀 AWAKE HELIX / Origin LGNS 社区官方邀请注册：\nhttps://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n\n不碰私钥、直调官方合约，手机钱包浏览器直接打开就能用！",
         "x_text": (
             "还在交冤枉跨链费和高滑点？试试加拿大局长团队实名打造的 AiLGNS OTC 服务站👇\n\n"
             "✅ OTC 挂单 0 手续费、0 滑点合约托管\n"
@@ -136,11 +137,12 @@ SHORTS = [
             "🎮 全新「免费模拟体验桌」：不用连钱包、0 Gas，点开立刻发模拟豆免费畅玩！\n"
             "🌱 还有 0 Gas 免费开心农场（送 200 金币 + 6 块地种菜偷菜）与每晚域名免费猜价赢大奖池！\n\n"
             "👉 官网直达：https://ailgns.dev/?from=yt_zh\n"
+            "✈️ 实时行情与空投电报频道：https://t.me/AiLGNS_CN\n"
             "🚀 社区官方邀请注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n"
             "#斗地主 #不洗牌斗地主 #川普语音 #开心农场 #Web3游戏 #AiLGNS #Shorts"
         ),
         "yt_tags": ["不洗牌斗地主", "斗地主", "四川话", "开心农场", "Web3小游戏", "AiLGNS", "免费体验", "Shorts"],
-        "yt_comment": "🃏 免钱包免费体验川普不洗牌斗地主 & 开心农场：\nhttps://ailgns.dev/?from=yt_zh\n🚀 新人社区官方邀请注册：\nhttps://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n\n点左上角「更多 → 娱乐」直接开打，完全免费先爽一把！",
+        "yt_comment": "🃏 免钱包免费体验川普不洗牌斗地主 & 开心农场：\nhttps://ailgns.dev/?from=yt_zh\n✈️ 实时行情与福利电报频道：https://t.me/AiLGNS_CN\n🚀 新人社区官方邀请注册：\nhttps://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n\n点左上角「更多 → 娱乐」直接开打，完全免费先爽一把！",
         "x_text": (
             "每桌 9~11 个炸弹的川普语音「不洗牌斗地主」太上头了🔥\n\n"
             "🎮 新增免费模拟体验桌：不连钱包、不花一分 Gas，点开直接领豆开炸！\n"
@@ -220,11 +222,12 @@ SHORTS = [
             "✅ 玩法简单：官网一键选高清海报 + 一键复制文案发 DeBox，满 30 观看 & 3 点赞截图提交\n"
             "✅ 绝对安全：仅 0 Gas 免费签名确认收币钱包归属，绝不转账、绝不授权、绝不碰私钥！\n\n"
             "👉 直达领取（左上角「更多 → 交易 → 免费空投」）：https://ailgns.dev/?from=yt_zh\n"
+            "✈️ 实时空投名额与行情电报频道：https://t.me/AiLGNS_CN\n"
             "🚀 社区官方邀请注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n"
             "#空投 #Airdrop #LGNS #AiLGNS #DeBox #Web3福利 #Shorts"
         ),
         "yt_tags": ["免费空投", "Airdrop", "LGNS", "AiLGNS", "DeBox", "Web3福利", "0撸", "Shorts"],
-        "yt_comment": "🎁 免费领 LGNS 活动直达入口：\nhttps://ailgns.dev/?from=yt_zh\n🚀 社区官方邀请注册：\nhttps://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n\n打开官网点左上角「更多 → 交易 → 免费空投」，热钱包余额全网透明链上可查！",
+        "yt_comment": "🎁 免费领 LGNS 活动直达入口：\nhttps://ailgns.dev/?from=yt_zh\n✈️ 实时空投名额与行情电报频道：https://t.me/AiLGNS_CN\n🚀 社区官方邀请注册：\nhttps://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n\n打开官网点左上角「更多 → 交易 → 免费空投」，热钱包余额全网透明链上可查！",
         "x_text": (
             "🎁 局长 OTC 免费空投开启！热钱包余额全网透明可查，审核通过 3 秒链上直发 15 LGNS！\n\n"
             "✅ DeBox 满 10 天即可参与，零持仓要求\n"
@@ -308,11 +311,12 @@ SHORTS = [
             "🔥 顶级流动性：直连 Hyperliquid 深度，支持 BTC / ETH / SOL / HYPE 等百余热门币最高 40x 双向做多做空\n"
             "💎 三通道极速出金：盈利随时 0 Gas 提回 Anubis DAI，或一键秒提 BSC / Polygon USDT！\n\n"
             "👉 永续合约直达：https://ailgns.dev/?from=yt_zh_perp#/perp\n"
+            "✈️ 实时 BTC/ETH 行情与空投电报频道：https://t.me/AiLGNS_CN\n"
             "🚀 社区官方邀请注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322\n"
             "#永续合约 #BTC #ETH #SOL #Hyperliquid #AiLGNS #Web3 #Shorts"
         ),
         "yt_tags": ["永续合约", "BTC", "ETH", "SOL", "Hyperliquid", "AiLGNS", "Anubis", "去中心化合约", "Shorts"],
-        "yt_comment": "⚡ Anubis DAI / AiLGNS 全自动 0 Gas 充提永续合约入口：\nhttps://ailgns.dev/?from=yt_zh_perp#/perp\n\n不碰私钥、直连钱包签名，止盈随时一键提回 Anubis DAI 或 BSC/Polygon USDT！",
+        "yt_comment": "⚡ Anubis DAI / AiLGNS 全自动 0 Gas 充提永续合约入口：\nhttps://ailgns.dev/?from=yt_zh_perp#/perp\n✈️ 实时行情与空投播报电报频道：https://t.me/AiLGNS_CN\n\n不碰私钥、直连钱包签名，止盈随时一键提回 Anubis DAI 或 BSC/Polygon USDT！",
         "x_text": (
             "Anubis 链资产终于能 0 Gas 直玩 40x 永续合约了⚡\n"
             "✅ DAI / AiLGNS / LGNS 全自动 25 秒充提\n"
@@ -382,10 +386,11 @@ SHORTS = [
             "🔐 全程去中心化：直连 OKX/TP/小狐狸钱包，绝不托管私钥！\n\n"
             "👉 六链聚合闪兑直达：https://ailgns.dev/?from=yt_zh_swap#/swap\n"
             "📈 链上美股直达：https://ailgns.dev/?from=yt_zh_stk#/stocks\n"
+            "✈️ 实时行情与空投电报频道：https://t.me/AiLGNS_CN\n"
             "#聚合闪兑 #链上美股 #英伟达 #特斯拉 #Web3 #DeFi #AiLGNS #Shorts"
         ),
         "yt_tags": ["聚合闪兑", "链上美股", "英伟达", "特斯拉", "Solana", "Polygon", "DeFi", "AiLGNS", "Shorts"],
-        "yt_comment": "🔀 六链 5 路聚合闪兑直达：\nhttps://ailgns.dev/?from=yt_zh_swap#/swap\n📈 24×7 链上美股入口：\nhttps://ailgns.dev/?from=yt_zh_stk#/stocks\n\n全网实时比价挑最优汇率，钱包直连不碰私钥！",
+        "yt_comment": "🔀 六链 5 路聚合闪兑直达：\nhttps://ailgns.dev/?from=yt_zh_swap#/swap\n📈 24×7 链上美股入口：\nhttps://ailgns.dev/?from=yt_zh_stk#/stocks\n✈️ 实时行情与空投电报频道：https://t.me/AiLGNS_CN\n\n全网实时比价挑最优汇率，钱包直连不碰私钥！",
         "x_text": (
             "一个 Web3 钱包直接买全网热门币 + 24×7 美股🚀\n"
             "🔀 六链 5 路聚合闪兑：Pol/BSC/Arb/Base/Sol/Anubis 实时比价省滑点\n"
