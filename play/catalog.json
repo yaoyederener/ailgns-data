@@ -3,6 +3,122 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "parking-escape-3d",
+      "category": "puzzle",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "almost-won",
+      "wide": false,
+      "sourceTrend": "Parking Jam 3D viral puzzle: effortless first level, then 90% fail cliffhanger with rescue power-ups",
+      "title": {
+        "zh": "霓虹停车大逃亡",
+        "en": "Neon Parking Escape 3D",
+        "ko": "네온 파킹 이스케이프 3D",
+        "hi": "नियॉन पार्किंग एस्केप 3D"
+      },
+      "tagline": {
+        "zh": "滑动豪车，冲出霓虹车库！",
+        "en": "Slide luxury cars out of the neon garage!",
+        "ko": "럭셔리 카를 밀어 네온 차고를 탈출하세요!",
+        "hi": "लक्ज़री कारों को स्लाइड करके नियॉन गैराज से बाहर निकलें!"
+      },
+      "desc": {
+        "zh": "体验终极停车解谜！点击滑动炫酷豪车，避开障碍驶向出口。第1关轻松上手，第2关挑战极限！使用直升机吊走挡路车、重新洗牌或无限步数复活，成为停车大师！",
+        "en": "Experience the ultimate parking puzzle! Tap to slide sleek sports cars and navigate them to the exit. Level 1 is a breeze, Level 2 is a thrilling challenge! Use helicopter lifts, reshuffles, or infinite steps to become a parking master!",
+        "ko": "궁극의 주차 퍼즐을 경험하세요! 스포츠카를 탭하여 출구로 이동시키세요. 레벨 1은 쉽고, 레벨 2는 스릴 넘치는 도전! 헬리콥터, 리셔플, 무한 스텝으로 주차 마스터가 되세요!",
+        "hi": "अल्टीमेट पार्किंग पहेली का अनुभव करें! स्पोर्ट्स कारों को टैप करके निकास तक पहुँचाएं। स्तर 1 आसान है, स्तर 2 रोमांचक चुनौती! हेलीकॉप्टर, रीशफल या अनंत कदमों से पार्किंग मास्टर बनें!"
+      },
+      "howTo": {
+        "zh": [
+          "点击有箭头的豪车，它会向箭头方向滑动。",
+          "确保路径畅通，让豪车驶出出口。",
+          "使用道具解决卡关，通关赢取金币！"
+        ],
+        "en": [
+          "Tap a car with an arrow to slide it in that direction.",
+          "Clear the path and guide cars to the exit.",
+          "Use power-ups to overcome tough levels and earn coins!"
+        ],
+        "ko": [
+          "화살표가 있는 차를 탭하면 해당 방향으로 미끄러집니다.",
+          "경로를 확보하고 차를 출구로 안내하세요.",
+          "파워업으로 어려운 레벨을 통과하고 코인을 획득하세요!"
+        ],
+        "hi": [
+          "तीर वाली कार पर टैप करें, वह उस दिशा में सरकेगी।",
+          "रास्ता साफ करें और कारों को निकास तक पहुँचाएं।",
+          "कठिन स्तरों को पार करने के लिए पावर-अप्स का उपयोग करें और सिक्के कमाएं!"
+        ]
+      },
+      "items": [
+        {
+          "id": "helicopter",
+          "cost": 15,
+          "name": {
+            "zh": "直升机吊车",
+            "en": "Helicopter Lift",
+            "ko": "헬리콥터 리프트",
+            "hi": "हेलीकॉप्टर लिफ्ट"
+          }
+        },
+        {
+          "id": "reshuffle",
+          "cost": 25,
+          "name": {
+            "zh": "重新洗牌",
+            "en": "Reshuffle",
+            "ko": "리셔플",
+            "hi": "रीशफल"
+          }
+        },
+        {
+          "id": "infinite_steps",
+          "cost": 40,
+          "name": {
+            "zh": "无限步数",
+            "en": "Infinite Steps",
+            "ko": "무한 스텝",
+            "hi": "अनंत कदम"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何获得金币？",
+            "a": "通关关卡或观看广告即可获得金币。"
+          },
+          {
+            "q": "卡关了怎么办？",
+            "a": "使用道具如直升机或重新洗牌来突破难关。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I earn coins?",
+            "a": "Complete levels or watch ads to earn coins."
+          },
+          {
+            "q": "What if I get stuck?",
+            "a": "Use power-ups like Helicopter or Reshuffle to overcome tough levels."
+          }
+        ],
+        "ko": [
+          {
+            "q": "코인은 어떻게 얻나요?",
+            "a": "레벨을 클리어하거나 광고를 시청하여 코인을 획득하세요."
+          }
+        ],
+        "hi": [
+          {
+            "q": "मैं सिक्के कैसे कमाऊं?",
+            "a": "स्तर पूरे करें या विज्ञापन देखकर सिक्के कमाएं।"
+          }
+        ]
+      },
+      "date": "2026-12-07",
+      "status": "active"
+    },
+    {
       "slug": "dragon-merge-idle",
       "category": "arcade",
       "sourceEngine": "s-tier",
