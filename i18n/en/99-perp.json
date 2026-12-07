@@ -172,5 +172,6 @@
   "② 跨链实到合约账户": "2. Perps Credit",
   "（均价 {0} · 含 1% OTC 费）": " (Avg {0} · incl. 1% OTC fee)",
   "（Polygon USDC · 含本站 0.05%）": " (via Polygon USDC · incl. 0.05% site fee)",
-  "（BSC USDT · 含本站 0.05%）": " (via BSC USDT · incl. 0.05% site fee)"
+  "（BSC USDT · 含本站 0.05%）": " (via BSC USDT · incl. 0.05% site fee)",
+  "（均价 {0} · 含 {1}% OTC 费）": " (Avg {0} · incl. {1}% OTC fee)"
 }
