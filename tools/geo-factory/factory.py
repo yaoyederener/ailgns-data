@@ -3,7 +3,7 @@
 """
 🤖 AiLGNS 24×7 云端全自动双频自进化 GEO 引流工厂（factory.py）
 核心使命：
-  1. 每日早间（GEO_SCHEDULE_BJ，默认 08:30 北京时间）：
+  1. 每日早间/午后（GEO_SCHEDULE_BJ，默认 08:30,14:30 北京时间；每天 2 篇）：
      实时抓取最新链上可验证数据（Anubis 区块高度 / OTC 累计省费 / 成交笔数）
      → 探测全球中/英/韩/印关于 origindefi.io、anubis.origindefi.io/swap、awakehelix.io/#/swap、ailgns.dev 的长尾搜索词
      → 自动生成 4 语纯静态高权重 GEO 页面（Microdata + 四站对比表 + 顶部紫色注册卡 + 底部横幅 + 专题内链网 + llms.txt / llms-full.txt / ai-index.json）

@@ -8,9 +8,9 @@ services:
     env_file:
       - .env
     environment:
-      GEO_MAX_TOPICS_PER_DAY: "1"
-      GEO_MAX_TOTAL_AUTO: "120"
-      GEO_SCHEDULE_BJ: "08:30"
+      GEO_MAX_TOPICS_PER_DAY: "2"
+      GEO_MAX_TOTAL_AUTO: "240"
+      GEO_SCHEDULE_BJ: "08:30,14:30"
       GEO_STATS_SCHEDULE_BJ: "21:30"
       GEO_MODEL: "deepseek-chat"
       GEO_API_BASE: "https://api.deepseek.com"
