@@ -355,10 +355,9 @@ def live_audit(audit, base, timeout=15):
     # 真实 AI 爬虫 UA 探针：每个 UA 抓首页、llms.txt、中文参考页。
     for label, agent_ua in AI_UAS:
         failures = []
-        for path in ("/", "/llms.txt"):
+        for path in ("/", "/llms.txt", "/reference/zh/"):
             try:
-                status, headers, body = _fetch_retry(base + path, agent_ua, timeout=timeout, attempts=1)
-                ctype = (headers.get("content-type") or "").split(";")[0]
+                status, _, body = _fetch_retry(base + path, agent_ua, timeout=timeout, attempts=1)
                 if status != 200:
                     failures.append("%s HTTP %s" % (path, status))
                 elif path == "/reference/zh/" and b"application/ld+json" not in body:

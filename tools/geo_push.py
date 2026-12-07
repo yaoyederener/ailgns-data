@@ -104,15 +104,15 @@ def normalise(urls):
     return out
 
 
-def indexnow_key():
-    env = os.environ.get("INDEXNOW_KEY", "").strip()
-    if env:
-        return env
-    for path in ROOT.glob("ailgns-indexnow-*.txt"):
-        value = path.read_text(encoding="utf-8", errors="replace").strip()
-        if value:
-            return value
-    return ""
+def indexnow_credentials():
+    key = os.environ.get("INDEXNOW_KEY", "").strip()
+    for path in sorted(ROOT.glob("ailgns-indexnow-*.txt")):
+        value = path.read_text(encoding="utf-8").strip()
+        if value and (not key or key == value):
+            return value, BASE + "/" + path.name
+    if key:
+        return key, BASE + "/" + key + ".txt"
+    return "", ""
 
 
 def post_json(url, payload, timeout=20):
@@ -126,12 +126,12 @@ def post_json(url, payload, timeout=20):
 
 
 def push_indexnow(urls, dry_run=False):
-    key = indexnow_key()
+    key, key_location = indexnow_credentials()
     if not key:
         print("[geo-push] IndexNow skipped: key file not found", file=sys.stderr)
         return False
     if dry_run:
-        print("[geo-push] IndexNow dry-run: %d URLs, key=%s" % (len(urls), key[:6] + "..."))
+        print("[geo-push] IndexNow dry-run: %d URLs, keyLocation=%s" % (len(urls), key_location))
         return True
     ok = True
     for start in range(0, len(urls), 10000):
@@ -139,7 +139,7 @@ def push_indexnow(urls, dry_run=False):
         payload = {
             "host": urllib.parse.urlsplit(BASE).hostname,
             "key": key,
-            "keyLocation": BASE + "/" + key + ".txt",
+            "keyLocation": key_location,
             "urlList": chunk,
         }
         try:
