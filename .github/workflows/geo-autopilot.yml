@@ -35,6 +35,7 @@ concurrency:
 
 permissions:
   contents: write
+  issues: write
 
 jobs:
   geo:
@@ -118,7 +119,9 @@ jobs:
         run: python3 tools/geo_push.py --from-git
 
       - name: 无变更或手动体检模式：直接审计线上
-        if: steps.commit.outputs.changed != 'true'
+        # push 触发时 Cloudflare Pages 可能还没部署完，线上检查交给 after-deploy；
+        # 定时/手动 refresh 若没有变更，才直接体检当前线上。
+        if: github.event_name != 'push' && steps.commit.outputs.changed != 'true'
         run: python3 tools/geo_audit.py --live --timeout 10 --report "$RUNNER_TEMP/geo-live.json"
 
       - name: 上传审计报告
@@ -148,3 +151,31 @@ jobs:
               echo "线上审计未运行。"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 恢复后自动关闭告警
+        if: success()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          NUM=$(gh issue list --label geo-alert --state open --json number --jq '.[0].number')
+          if [ -n "$NUM" ]; then
+            gh issue close "$NUM" --comment "本次 GEO/AEO 自动检查已通过，自动关闭。"
+          fi
+
+      - name: 失败时创建/更新告警
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          gh label create geo-alert --color FBCA04 --description "GEO/AEO 自动检查失败" 2>/dev/null || true
+          BODY="自动 GEO/AEO 检查失败。运行记录：$RUN_URL"
+          NUM=$(gh issue list --label geo-alert --state open --json number --jq '.[0].number')
+          if [ -n "$NUM" ]; then
+            gh issue comment "$NUM" --body "$BODY"
+          else
+            gh issue create --title "GEO/AEO 自动检查失败" --label geo-alert --body "$BODY"
+          fi

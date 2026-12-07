@@ -226,6 +226,19 @@ location / {
     proxy_cache_lock on;
     add_header X-HK-Cache \$upstream_cache_status always;
 }
+
+# AI 发现文件（2026-12-07）：不缓存。香港中转机如果存旧版，AI 爬虫会读到旧 robots / 旧知识库。
+# 这些文件都是 build.py 或 geo-factory 自动生成的，发版后必须立刻生效。
+location ~ ^/(robots\.txt|llms\.txt|llms-zh\.txt|llms-full\.txt|ai-index\.json|aeo-answers\.json|schema-graph\.jsonld|ai\.txt|feed\.xml|sitemap\.xml)$ {
+    proxy_pass https://ailgns_origin;
+    include $SN/ailgns-upstream.conf;
+    proxy_read_timeout 30s;
+    proxy_cache_bypass 1;
+    proxy_no_cache 1;
+    proxy_hide_header Cache-Control;
+    add_header Cache-Control "no-cache, no-store, must-revalidate" always;
+    add_header X-HK-Cache "BYPASS" always;
+}
 EOF
 }
 

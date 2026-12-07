@@ -88,6 +88,20 @@ def _read(path):
         return ""
 
 
+def _age_hours(value):
+    """Return age in hours for an ISO-8601 UTC timestamp, or None if invalid."""
+    try:
+        text = str(value or "").strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        stamp = datetime.datetime.fromisoformat(text)
+        if stamp.tzinfo is None:
+            stamp = stamp.replace(tzinfo=datetime.timezone.utc)
+        return (datetime.datetime.now(datetime.timezone.utc) - stamp).total_seconds() / 3600.0
+    except Exception:
+        return None
+
+
 def _has_allow_all(robots, agent):
     pattern = re.compile(r"(?ims)^User-agent:\s*" + re.escape(agent) + r"\s*$(.*?)(?=^User-agent:|\Z)")
     match = pattern.search(robots)
@@ -140,6 +154,12 @@ def local_audit(audit):
     schema = _load_json(ROOT / "schema-graph.jsonld")
     graph = schema.get("@graph") if isinstance(schema, dict) else None
     audit.add("schema:graph", isinstance(graph, list) and len(graph) >= 5, "%d nodes" % (len(graph) if isinstance(graph, list) else 0))
+
+    stats = _load_json(ROOT / "tools" / "geo_live_stats.json")
+    stamp = stats.get("updated_utc") if isinstance(stats, dict) else None
+    age = _age_hours(stamp)
+    audit.add("local:telemetry-fresh", age is not None and age <= 36,
+              "updated_utc=%s (%.1fh old)" % (stamp, age) if age is not None else "missing/invalid updated_utc")
 
     try:
         root = ET.parse(str(ROOT / "sitemap.xml")).getroot()
@@ -222,7 +242,8 @@ def _expect(audit, name, base, path, ua, ctype_prefix, min_bytes=1):
     try:
         status, headers, body = _fetch_retry(url, ua)
     except Exception as exc:
-        audit.add(name, False, "%s -> %s" % (path, exc))
+        # 网络抖动（尤其香港中转 + 本地宽带）只记 warning；真正的 404 / 错误 MIME 仍会在下面判失败。
+        audit.warn(name, "%s -> %s (network, not a hard failure)" % (path, exc))
         return None
     ctype = (headers.get("content-type") or "").split(";")[0].strip().lower()
     prefixes = ctype_prefix if isinstance(ctype_prefix, tuple) else (ctype_prefix,)
@@ -280,12 +301,18 @@ def live_audit(audit, base, timeout=15):
         body = _expect(audit, "live:" + path, base, path, ua, ctype, min_bytes)
         if body is not None:
             bodies[path] = body
+    audit.add("live:endpoint-coverage", len(bodies) >= len(endpoints) - 2,
+              "%d/%d endpoints reachable" % (len(bodies), len(endpoints)))
 
     if "/ai-index.json" in bodies:
         try:
             doc = json.loads(bodies["/ai-index.json"])
             audit.add("live:ai-index", int(doc.get("page_count") or 0) >= 150 and bool(doc.get("ai_discovery")),
                       "pages=%s" % doc.get("page_count"))
+            stamp = (doc.get("live_telemetry") or {}).get("updated_utc")
+            age = _age_hours(stamp)
+            audit.add("live:freshness", age is not None and age <= 36,
+                      "telemetry updated_utc=%s (%.1fh old)" % (stamp, age) if age is not None else "missing/invalid live_telemetry.updated_utc")
         except Exception as exc:
             audit.add("live:ai-index", False, "invalid JSON: %s" % exc)
     if "/sitemap.xml" in bodies:

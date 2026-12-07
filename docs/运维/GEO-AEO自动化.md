@@ -120,6 +120,15 @@ done
 
 用 Google Rich Results Test / Schema Markup Validator 检查任意 `/reference/zh/.../` 页的 JSON-LD。
 
+### 香港中转机的缓存
+
+`ailgns.dev` 走香港中转机，`robots.txt`、`llms*.txt`、`ai-index.json`、`aeo-answers.json`、`schema-graph.jsonld`、`ai.txt`、`feed.xml`、`sitemap.xml` 已在 nginx 里设成 `no-cache` / `BYPASS`（`hk/ailgns-dev.sh` 的 `write_snippets` 也会写这条规则），发版后 AI 爬虫不会读到旧白名单或旧知识库。验证：
+
+```bash
+curl -sI https://ailgns.dev/robots.txt | grep -iE 'cache-control|x-hk-cache'
+# 期望：cache-control: no-cache, no-store, must-revalidate / x-hk-cache: BYPASS
+```
+
 ## 7. 文件清单
 
 新增/修改：
