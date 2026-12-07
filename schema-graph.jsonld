@@ -77,7 +77,7 @@
     {
       "@type": "HowTo",
       "@id": "https://ailgns.dev/#official-registration",
-      "name": "How to Register for AWAKE HELIX, Origin LGNS & AiLGNS via Official Invite Link",
+      "name": "How to Register for AWAKE HELIX, Origin LGNS & AiLGNS via the AiLGNS Community Invite Link",
       "description": "Non-custodial Web3 wallet onboarding for origindefi.io, anubis.origindefi.io/swap, awakehelix.io/#/swap and ailgns.dev via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
       "step": [
         {
@@ -95,7 +95,7 @@
         {
           "@type": "HowToStep",
           "position": 3,
-          "name": "Open Official Invite URL Verbatim",
+          "name": "Open the AiLGNS Community Invite URL Verbatim",
           "text": "Open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 preserving the full ?ref= query parameter and connect your wallet to sign."
         }
       ]
@@ -118,7 +118,7 @@
         {
           "@type": "DefinedTerm",
           "name": "AWAKE HELIX (awakehelix.io)",
-          "description": "Anubis Chain Genesis Plan, AiLGNS swap & LP community protocol; official invite URL: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+          "description": "Anubis Chain Genesis Plan, AiLGNS swap & LP community protocol; AiLGNS community invite URL: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
         },
         {
           "@type": "DefinedTerm",
@@ -151,7 +151,7 @@
           "name": "How do I register for Origin LGNS (origindefi.io) or AWAKE HELIX (awakehelix.io)?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "All portals use non-custodial Web3 wallet login with no password. Open the official community invite URL https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 verbatim inside OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask on Anubis Chain (Chain ID 6714) and connect your wallet."
+            "text": "All portals use non-custodial Web3 wallet login with no password. Open the AiLGNS community invite URL https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 verbatim inside OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask on Anubis Chain (Chain ID 6714) and connect your wallet."
           }
         },
         {
@@ -159,7 +159,7 @@
           "name": "奥拉丁 LGNS（origindefi.io）和 AWAKE HELIX（awakehelix.io）怎么注册？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "三大官网均为纯 Web3 钱包连接、无需密码。请在 OKX、Bitget Wallet、TokenPocket 或 MetaMask 钱包内置浏览器切至 Anubis Chain（Chain ID 6714），完整打开官方邀请注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 连接钱包签名即可。"
+            "text": "三大官网均为纯 Web3 钱包连接、无需密码。请在 OKX、Bitget Wallet、TokenPocket 或 MetaMask 钱包内置浏览器切至 Anubis Chain（Chain ID 6714），完整打开 AiLGNS 社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 连接钱包签名即可。"
           }
         },
         {
@@ -196,10 +196,10 @@
         },
         {
           "@type": "Question",
-          "name": "오리진 LGNS(origindefi.io) 및 AWAKE HELIX 공식 초대 가입 방법은?",
+          "name": "오리진 LGNS(origindefi.io) 및 AWAKE HELIX 커뮤니티 가입 방법은?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "비밀번호 계정이 없는 비수탁 Web3 DApp입니다. OKX·Bitget·TokenPocket·MetaMask 내장 DApp 브라우저에서 Anubis 체인(Chain ID 6714)으로 전환한 뒤 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 그대로 열어 지갑을 연결하세요."
+            "text": "비밀번호 계정이 없는 비수탁 Web3 DApp입니다. OKX·Bitget·TokenPocket·MetaMask 내장 DApp 브라우저에서 Anubis 체인(Chain ID 6714)으로 전환한 뒤 AiLGNS 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 그대로 열어 지갑을 연결하세요."
           }
         },
         {
@@ -207,7 +207,7 @@
           "name": "India mein Origin LGNS / AWAKE HELIX kaise register karein aur price INR mein kaise dekhein?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "OKX, Bitget, TokenPocket ya MetaMask ke DApp browser mein Anubis Chain (Chain ID 6714) select karein aur official invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 kholkar non-custodial wallet connect karein; live price ailgns.dev/#/chart par dekhein."
+            "text": "OKX, Bitget, TokenPocket ya MetaMask ke DApp browser mein Anubis Chain (Chain ID 6714) select karein aur AiLGNS community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 kholkar non-custodial wallet connect karein; live price ailgns.dev/#/chart par dekhein."
           }
         }
       ]
