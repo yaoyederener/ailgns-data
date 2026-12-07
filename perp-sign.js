@@ -388,6 +388,37 @@
     };
   }
 
+  function buildSendAssetTypedData(chainIdNum, params, typesObj, primaryType) {
+    var pt = String(primaryType || "HyperliquidTransaction:SendAsset");
+    var fields = (typesObj && typesObj[pt]) || [
+      { name: "hyperliquidChain", type: "string" },
+      { name: "destination", type: "string" },
+      { name: "sourceDex", type: "string" },
+      { name: "destinationDex", type: "string" },
+      { name: "token", type: "string" },
+      { name: "amount", type: "string" },
+      { name: "fromSubAccount", type: "string" },
+      { name: "nonce", type: "uint64" }
+    ];
+    var t = { EIP712Domain: EIP712_DOMAIN_TYPES };
+    t[pt] = fields;
+    return {
+      domain: userDomain(chainIdNum),
+      types: t,
+      primaryType: pt,
+      message: {
+        hyperliquidChain: String(params.hyperliquidChain || "Mainnet"),
+        destination: String(params.destination || ""),
+        sourceDex: String(params.sourceDex || ""),
+        destinationDex: String(params.destinationDex || ""),
+        token: String(params.token || ""),
+        amount: String(params.amount || ""),
+        fromSubAccount: String(params.fromSubAccount || ""),
+        nonce: Number(params.nonce)
+      }
+    };
+  }
+
   function splitSig(sigHex) {
     var h = String(sigHex || "").replace(/^0x/i, "");
     if (h.length !== 130) throw new Error("钱包签名格式异常");
@@ -426,6 +457,7 @@
     buildApproveAgentTypedData: buildApproveAgentTypedData,
     buildApproveBuilderTypedData: buildApproveBuilderTypedData,
     buildWithdrawTypedData: buildWithdrawTypedData,
+    buildSendAssetTypedData: buildSendAssetTypedData,
     splitSig: splitSig,
     fmtPx: fmtPx,
     fmtSz: fmtSz

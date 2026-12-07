@@ -7,11 +7,14 @@
 const HL_INFO = "https://api.hyperliquid.xyz/info";
 const RELAY_QUOTE = "https://api.relay.link/quote";
 const RELAY_QUOTE_V2 = "https://api.relay.link/quote/v2";
+const RELAY_AUTH = "https://api.relay.link/authorize";
 const RELAY_STATUS = "https://api.relay.link/intents/status/v3";
 
 const BUILDER_ADDR = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
 const GALE_DEST_CONTRACT = "0xc615f91a31791f1bf4ac7f7fdc60525bf1804186";
-const RELAY_APP_FEE_BPS = "5"; // 5 bps = 0.05%（全站永续直充统一服务费，由 Relay 原生结算至收款钱包，客户免多签）
+const ANUBIS_DAI_ADDR = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
+const HL_USDC_TOKEN = "USDC:0x6d1e7cde53ba9467b783cb7c530ce054";
+const RELAY_APP_FEE_BPS = "5"; // 5 bps = 0.05%（全站永续充提统一服务费，由 Relay 原生结算至收款钱包，客户免多签）
 const BUILDER_FEE_TENTHS_BPS = 50; // 50 = 5 bps = 0.05%（协议上限 100 = 0.1%）
 const BUILDER_FEE_RATE = "0.05%";
 const BUILDER_MIN_EQUITY = 100; // Hyperliquid 协议要求 Builder 合约账户 ≥ 100 USDC
@@ -536,6 +539,183 @@ export async function onRequest(context) {
         feeUsd: Math.round((relayerUsd + appUsd) * 100) / 100,
         timeSec: Number(det.timeEstimate || 15),
       });
+    }
+
+    // 📤 提现快通道报价（Hyperliquid 永续 USDC → Anubis DAI 约 25 秒 / Polygon·BSC USDT 约 5 秒，全程 0 Gas）
+    // Anubis DAI 路线在服务端写死构造 Polygon txs（USDC.approve + GaleBridge.deposit("6714,<user>,<Anubis DAI>")），绝不信任客户端传参
+    if (request.method === "POST" && act === "relay-wd-quote") {
+      let body = null;
+      try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, error: "请求格式错误" }, 400); }
+      const user = String((body && body.user) || "").trim().toLowerCase();
+      const target = String((body && body.target) || "anubis_dai").trim().toLowerCase();
+      const amtNum = parseFloat((body && body.amount) || "0");
+      if (!isAddr(user)) return jsonResp({ ok: false, error: "钱包地址无效" }, 400);
+      if (target !== "anubis_dai" && target !== "poly_usdt" && target !== "bsc_usdt") {
+        return jsonResp({ ok: false, error: "暂不支持该提现目标" }, 400);
+      }
+
+      const isAnubis = target === "anubis_dai";
+      const minA = isAnubis ? 10.5 : 2;
+      const maxA = isAnubis ? 50000 : 200000;
+      if (!(amtNum >= minA && amtNum <= maxA)) {
+        return jsonResp({ ok: false, error: "单笔提现需在 " + minA + " ～ " + maxA.toLocaleString("en-US") + " USDC 之间" }, 400);
+      }
+
+      function buildGaleTxs(usdcUnits) {
+        const pusdc = DEPOSIT_TOKENS.polygon.tokens.USDC.addr;
+        const padAddr64 = (a) => a.toLowerCase().replace(/^0x/, "").padStart(64, "0");
+        const padU64 = (v) => BigInt(v).toString(16).padStart(64, "0");
+        const appData = "0x095ea7b3" + padAddr64(GALE_DEST_CONTRACT) + padU64(usdcUnits);
+        const memo = "6714," + user + "," + ANUBIS_DAI_ADDR;
+        let mhex = "";
+        for (let i = 0; i < memo.length; i++) mhex += ("0" + memo.charCodeAt(i).toString(16)).slice(-2);
+        const padZero = "0".repeat((64 - (mhex.length % 64)) % 64);
+        const depData = "0x5f377433" + padAddr64(pusdc) + padU64(usdcUnits) + padU64(96) + padU64(memo.length) + mhex + padZero;
+        return [
+          { to: pusdc, value: "0", data: appData },
+          { to: GALE_DEST_CONTRACT, value: "0", data: depData },
+        ];
+      }
+
+      async function askRelayWd(bridgeUsdcNum) {
+        let reqBody;
+        if (isAnubis) {
+          const usdcUnits = BigInt(Math.floor(bridgeUsdcNum * 1e6));
+          if (usdcUnits < 10000000n) throw new Error("扣除通道费后不足 GaleBridge 最低限额 10 DAI，请至少提 10.5 USDC");
+          reqBody = {
+            user,
+            recipient: user,
+            originChainId: 1337,
+            destinationChainId: 137,
+            originCurrency: "0x00000000000000000000000000000000",
+            destinationCurrency: DEPOSIT_TOKENS.polygon.tokens.USDC.addr,
+            amount: usdcUnits.toString(),
+            tradeType: "EXACT_OUTPUT",
+            appFees: [{ recipient: BUILDER_ADDR, fee: RELAY_APP_FEE_BPS }],
+            txs: buildGaleTxs(usdcUnits),
+          };
+        } else {
+          const isBsc = target === "bsc_usdt";
+          const hlUnits = decimalToUnits(amtNum.toFixed(6), 8);
+          if (!hlUnits) throw new Error("请输入有效金额");
+          reqBody = {
+            user,
+            recipient: user,
+            originChainId: 1337,
+            destinationChainId: isBsc ? 56 : 137,
+            originCurrency: "0x00000000000000000000000000000000",
+            destinationCurrency: isBsc ? DEPOSIT_TOKENS.bsc.tokens.USDT.addr : DEPOSIT_TOKENS.polygon.tokens.USDT.addr,
+            amount: hlUnits.toString(),
+            tradeType: "EXACT_INPUT",
+            appFees: [{ recipient: BUILDER_ADDR, fee: RELAY_APP_FEE_BPS }],
+          };
+        }
+        const rq = await fetchJSON(RELAY_QUOTE, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "User-Agent": "ailgns-perp/1.0" },
+          body: JSON.stringify(reqBody),
+        }, 12000);
+        return { rq, bridgeUsdcNum };
+      }
+
+      let bridgeUsdc = isAnubis ? Math.floor((amtNum * 0.9985 - 0.12) * 1e6) / 1e6 : 0;
+      if (isAnubis && bridgeUsdc < 10) bridgeUsdc = 10;
+      let res = await askRelayWd(bridgeUsdc);
+      let rqd = (res.rq && res.rq.data) || {};
+      // 若 EXACT_OUTPUT 实扣略超出用户输入上限（例如点「最大」），自动下调一次保证不超余额
+      if (isAnubis && res.rq.ok && rqd.details && rqd.details.currencyIn) {
+        const inTry = parseFloat(rqd.details.currencyIn.amountFormatted || "0") || 0;
+        if (inTry > amtNum && inTry - amtNum < 5) {
+          const adj = Math.floor((bridgeUsdc - (inTry - amtNum) - 0.03) * 1e6) / 1e6;
+          if (adj >= 10) {
+            bridgeUsdc = adj;
+            res = await askRelayWd(bridgeUsdc);
+            rqd = (res.rq && res.rq.data) || {};
+          }
+        }
+      }
+      if (!res.rq.ok || !Array.isArray(rqd.steps) || rqd.steps.length < 2) {
+        const msg = rqd.message || rqd.error || "快提通道暂不可用，请稍后再试或选 Arbitrum 官方提现";
+        return jsonResp({ ok: false, error: msg }, 502);
+      }
+
+      // 严格校验两步签名数据（防篡改、防超扣、防钓鱼接收方）
+      const authStep = rqd.steps.find((s) => s && s.id === "authorize");
+      const depStep = rqd.steps.find((s) => s && s.id === "deposit");
+      const authData = authStep && authStep.items && authStep.items[0] && authStep.items[0].data;
+      const depData = depStep && depStep.items && depStep.items[0] && depStep.items[0].data;
+      const authSign = authData && authData.sign;
+      const authPost = authData && authData.post;
+      const sendAct = depData && depData.action;
+      const sendP = sendAct && sendAct.parameters;
+      if (
+        !authSign || !authPost || authPost.endpoint !== "/authorize" ||
+        !authSign.domain || authSign.domain.name !== "RelayNonceMapping" ||
+        !authSign.value || String(authSign.value.wallet || "").toLowerCase() !== user ||
+        String(authSign.value.depositor || "").toLowerCase() !== user ||
+        !sendAct || sendAct.type !== "sendAsset" || !sendP ||
+        sendP.hyperliquidChain !== "Mainnet" ||
+        sendP.token !== HL_USDC_TOKEN ||
+        !isAddr(sendP.destination) ||
+        !depData.eip712Types || !depData.eip712PrimaryType
+      ) {
+        return jsonResp({ ok: false, error: "快提安全校验未通过，已自动拦截" }, 502);
+      }
+
+      const debitAmt = parseFloat(sendP.amount || "0") || 0;
+      if (!(debitAmt > 0 && debitAmt <= amtNum + 0.05)) {
+        return jsonResp({ ok: false, error: "快提扣款金额超出用户输入（" + debitAmt.toFixed(2) + " USDC），已拦截" }, 400);
+      }
+
+      const det = rqd.details || {};
+      const fees = rqd.fees || {};
+      const outFmt = (det.currencyOut && det.currencyOut.amountFormatted) || "0";
+      const relayerUsd = parseFloat((fees.relayer && fees.relayer.amountUsd) || "0") || 0;
+      const appUsd = parseFloat((fees.app && fees.app.amountUsd) || "0") || 0;
+      return jsonResp({
+        ok: true,
+        target,
+        requestId: rqd.requestId || depStep.requestId || "",
+        inFormatted: sendP.amount,
+        outFormatted: outFmt,
+        bridgeUsdc: isAnubis ? bridgeUsdc : 0,
+        relayerFeeUsd: Math.round(relayerUsd * 1000) / 1000,
+        appFeeUsd: Math.round(appUsd * 1000) / 1000,
+        feeUsd: Math.round((relayerUsd + appUsd) * 100) / 100,
+        timeSec: Number(det.timeEstimate || 3),
+        authSign,
+        authBody: authPost.body,
+        sendParams: sendP,
+        sendNonce: Number(depData.nonce || sendP.nonce),
+        sendTypes: depData.eip712Types,
+        sendPrimary: depData.eip712PrimaryType,
+      });
+    }
+
+    // 📤 提交 Relay NonceMapping 授权签名（服务端转发避免跨域/墙内直连抖动）
+    if (request.method === "POST" && act === "relay-auth") {
+      let body = null;
+      try { body = await request.json(); } catch (e) { return jsonResp({ ok: false, error: "请求格式错误" }, 400); }
+      const sig = String((body && body.signature) || "").trim();
+      const payload = body && body.body;
+      if (
+        !/^0x[0-9a-f]{130}$/i.test(sig) || !payload ||
+        payload.type !== "nonce-mapping" || Number(payload.walletChainId) !== 1337 ||
+        !isAddr(payload.wallet) || !isAddr(payload.depositor) ||
+        String(payload.wallet).toLowerCase() !== String(payload.depositor).toLowerCase()
+      ) {
+        return jsonResp({ ok: false, error: "授权签名参数不合法" }, 400);
+      }
+      const ra = await fetchJSON(RELAY_AUTH + "?signature=" + encodeURIComponent(sig), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "User-Agent": "ailgns-perp/1.0" },
+        body: JSON.stringify(payload),
+      }, 10000);
+      if (!ra.ok) {
+        const msg = (ra.data && (ra.data.message || ra.data.error)) || "Relay 授权未通过，请重试";
+        return jsonResp({ ok: false, error: msg }, 502);
+      }
+      return jsonResp({ ok: true });
     }
 
     return jsonResp({ ok: false, error: "请求方法不支持" }, 405);
