@@ -69,5 +69,22 @@
   "AiLGNS（约 {0} 小时）": "AiLGNS (~{0} hr)",
   "全部完成，每笔秒打到你钱包）": "total, instant DAI per fill)",
   "· 保护价 ≥ {0} DAI/枚": "· Floor ≥ {0} DAI",
-  "· 不设保护价": "· No price floor"
+  "· 不设保护价": "· No price floor",
+  "🤖 量化做市机器人": "🤖 Quant Market Maker",
+  "🤖 大额做市机器人": "🤖 Whale Market Maker",
+  "量化做市机器人": "Quant Market Maker",
+  "大额做市机器人": "Whale Market Maker",
+  "卖出 AiLGNS · 🤖 量化做市机器人": "Sell AiLGNS · 🤖 Quant Market Maker",
+  "卖出 AiLGNS · 🤖 大额做市机器人": "Sell AiLGNS · 🤖 Whale Market Maker",
+  "官方做市机器人 1 号通道（100 AiLGNS 额度）：自动分批成交秒到账": "Official Market Maker Desk #1 (100 AiLGNS quota): Auto batch fills, instant DAI",
+  "官方做市机器人 2 号通道（200 AiLGNS 额度）：自动分批成交秒到账": "Official Market Maker Desk #2 (200 AiLGNS quota): Auto batch fills, instant DAI",
+  "官方做市机器人 3 号通道（300 AiLGNS 大额额度）：自动分批成交秒到账": "Official Market Maker Desk #3 (300 AiLGNS whale quota): Auto batch fills, instant DAI",
+  "{0} 台官方做市机器人正在收 AiLGNS": "{0} Official Market Maker Bots Buying AiLGNS",
+  "3 台官方做市机器人正在收 AiLGNS": "3 Official Market Maker Bots Buying AiLGNS",
+  "· 总可卖额度": "· Total Quota",
+  "（100 + 200 + 300 通道）· 自动分批成交秒到账 · 点下面带 🤖 的任意一行「卖出」": "(100 + 200 + 300 desks) · Auto batch fills, instant DAI · Tap \"Sell\" on any 🤖 row below",
+  "参考出价 {0} DAI · 总可卖额度 {1} AiLGNS（100 + 200 + 300 通道）· 自动分批成交秒到账 · 点下面带 🤖 的任意一行「卖出」": "Ref. bid {0} DAI · Total Quota {1} AiLGNS (100 + 200 + 300 desks) · Auto batch fills, instant DAI · Tap \"Sell\" on any 🤖 row below",
+  "OTC 盘口里的「官方做市机器人 / 量化 / 大额做市机器人」怎么卖？": "How do the Official / Quant / Whale Market Maker bots on OTC work?",
+  "AiLGNS 市场买盘现共有 3 台官方做市机器人并排承接，链上非托管总额度 600 AiLGNS（100 + 200 + 300 通道，每笔成交完自动续期回补）：点任意带 🤖 那一行的「卖出」，填数量（最少 0.02062 AiLGNS）并可选跌价保护（默认 −3%），钱包确认后合约自动按实时市价分批成交，每笔成交的 DAI 立刻秒到钱包（手续费 1%），未成交的 AiLGNS 随时可一键撤回。价格随行情变动，不承诺保价。": "3 Official Market Maker bots buy AiLGNS side-by-side with 600 AiLGNS total non-custodial on-chain quota (100 + 200 + 300 desks, auto-refilling after fills). Tap \"Sell\" on any 🤖 row, enter amount (min 0.02062 AiLGNS) and optional price floor (default −3%). After confirmation, the contract auto-fills in batches at live market price and sends DAI instantly per fill (1% fee). Unfilled AiLGNS can be withdrawn anytime. Prices float with the market.",
+  "🤖 OTC 官方做市机器人重磅扩容至 3 台（合计 600 AiLGNS 买盘额度，ailgns.dev/#/otc）：在原「🤖 官方做市机器人」（100 额度）基础上，新增「🤖 量化做市机器人」（200 额度）与「🤖 大额做市机器人」（300 额度），三通道真实链上总承接额度提升至 600 AiLGNS 并自动续期！点任意带 🤖 行的「卖出」提交后，合约非托管自动按实时市价分批成交、每笔 DAI 秒到钱包（手续费 1% 不变），未成交部分随时一键撤回。": "🤖 OTC Official Market Maker Expanded to 3 Bots (600 AiLGNS Total Quota, ailgns.dev/#/otc): Alongside the 100 AiLGNS Official Market Maker, we added Quant Market Maker (200 AiLGNS) and Whale Market Maker (300 AiLGNS) — raising total on-chain auto-refilling buy capacity to 600 AiLGNS! Tap Sell on any 🤖 row for non-custodial batch fills with instant DAI per fill (1% fee) and 1-click withdrawal anytime."
 }
