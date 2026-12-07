@@ -3,6 +3,126 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "dragon-merge-idle",
+      "category": "arcade",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "permanent-rpg",
+      "wide": false,
+      "sourceTrend": "Merge + idle RPG progression with permanent cloud saves and escalating power fantasy, proven by top-grossing mobile games like Merge Dragons and Idle Heroes, driving long-term retention and monetization through permanent upgrades and collection mechanics.",
+      "title": {
+        "zh": "神龙合成进化史",
+        "en": "Dragon Merge Idle",
+        "ko": "드래곤 머지 아이들",
+        "hi": "ड्रैगन मर्ज आइडल"
+      },
+      "tagline": {
+        "zh": "合成神龙，自动轰炸世界Boss！",
+        "en": "Merge dragons, auto-bomb world bosses!",
+        "ko": "드래곤을 합성하고 월드 보스를 자동 공격하세요!",
+        "hi": "ड्रैगन मर्ज करें, विश्व बॉस पर ऑटो-बमबारी करें!"
+      },
+      "desc": {
+        "zh": "在浮空神殿中召唤并合并小火龙，进化成创世金龙！永久云存档保存你的神龙图鉴与总战力。使用道具加速成长，挑战无限Boss！",
+        "en": "Summon and merge baby dragons in a floating sky temple, evolve them into Genesis Gold Dragons! Permanent cloud save keeps your dragon collection and total power. Use power-ups to accelerate growth and challenge endless bosses!",
+        "ko": "떠 있는 하늘 사원에서 아기 드래곤을 소환하고 합성하여 창세기 황금 드래곤으로 진화시키세요! 영구 클라우드 저장으로 드래곤 도감과 총 전투력을 보존합니다. 파워업을 사용하여 성장을 가속화하고 무한 보스에 도전하세요!",
+        "hi": "फ्लोटिंग स्काई टेंपल में बेबी ड्रैगन्स को बुलाएं और मर्ज करें, उन्हें जेनेसिस गोल्ड ड्रैगन में विकसित करें! स्थायी क्लाउड सेव आपके ड्रैगन संग्रह और कुल शक्ति को सुरक्षित रखता है। पावर-अप्स का उपयोग करके विकास को तेज करें और अंतहीन बॉस को चुनौती दें!"
+      },
+      "howTo": {
+        "zh": [
+          "点击召唤按钮或等待免费蛋出现",
+          "将两个同等级的神龙拖到一起合并，提升等级和攻击力",
+          "神龙会自动攻击世界Boss，击败Boss获得金币和新蛋",
+          "使用金币购买强力道具，加速你的神龙军团成长"
+        ],
+        "en": [
+          "Tap the summon button or wait for free eggs to appear",
+          "Drag two same-level dragons together to merge, increasing level and attack",
+          "Dragons automatically attack the world boss; defeat bosses to earn coins and new eggs",
+          "Use coins to buy powerful items and accelerate your dragon army's growth"
+        ],
+        "ko": [
+          "소환 버튼을 누르거나 무료 알이 나타날 때까지 기다리세요",
+          "같은 레벨의 드래곤 두 마리를 드래그하여 합성하면 레벨과 공격력이 상승합니다",
+          "드래곤이 자동으로 월드 보스를 공격합니다. 보스를 물리치면 코인과 새로운 알을 얻습니다",
+          "코인을 사용하여 강력한 아이템을 구매하고 드래곤 군단의 성장을 가속화하세요"
+        ],
+        "hi": [
+          "समन बटन पर टैप करें या मुफ्त अंडे दिखने की प्रतीक्षा करें",
+          "दो समान स्तर के ड्रैगन्स को एक साथ खींचकर मर्ज करें, जिससे स्तर और हमला बढ़ता है",
+          "ड्रैगन्स स्वचालित रूप से विश्व बॉस पर हमला करते हैं; बॉस को हराकर सिक्के और नए अंडे प्राप्त करें",
+          "सिक्कों का उपयोग करके शक्तिशाली आइटम खरीदें और अपनी ड्रैगन सेना के विकास को तेज करें"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "瞬间孵化8枚高阶龙蛋",
+            "en": "Instant Hatch 8 High Eggs",
+            "ko": "8개의 고급 알 즉시 부화",
+            "hi": "तुरंत 8 उच्च अंडे सेते हैं"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "召唤传说黄金龙王",
+            "en": "Summon Legendary Golden Dragon King",
+            "ko": "전설의 황금 드래곤 킹 소환",
+            "hi": "पौराणिक गोल्डन ड्रैगन किंग को बुलाएं"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "永久龙焰战力+50%",
+            "en": "Permanent Dragon Flame Power +50%",
+            "ko": "영구 드래곤 플레임 파워 +50%",
+            "hi": "स्थायी ड्रैगन फ्लेम पावर +50%"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "游戏进度会保存吗？",
+            "a": "是的，所有神龙、金币和永久升级都会通过云存档自动保存，随时可以继续游戏。"
+          },
+          {
+            "q": "如何获得更多金币？",
+            "a": "击败世界Boss、完成成就或使用道具都可以获得金币。"
+          }
+        ],
+        "en": [
+          {
+            "q": "Is my progress saved?",
+            "a": "Yes, all dragons, coins, and permanent upgrades are automatically saved via cloud save, so you can continue anytime."
+          },
+          {
+            "q": "How do I earn more coins?",
+            "a": "Defeat world bosses, complete achievements, or use power-ups to earn coins."
+          }
+        ],
+        "ko": [
+          {
+            "q": "게임 진행 상황이 저장되나요?",
+            "a": "네, 모든 드래곤, 코인 및 영구 업그레이드는 클라우드 저장을 통해 자동으로 저장되므로 언제든지 계속할 수 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "क्या मेरी प्रगति सहेजी जाती है?",
+            "a": "हां, सभी ड्रैगन्स, सिक्के और स्थायी अपग्रेड क्लाउड सेव के माध्यम से स्वचालित रूप से सहेजे जाते हैं, इसलिए आप कभी भी जारी रख सकते हैं।"
+          }
+        ]
+      },
+      "date": "2026-12-07",
+      "status": "active"
+    },
+    {
       "slug": "potion-sort-alchemy",
       "category": "puzzle",
       "sourceEngine": "s-tier",

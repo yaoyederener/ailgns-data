@@ -307,6 +307,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
 - Zero downloads, zero ads, instant mobile & desktop play; optional DAI / AiLGNS / LGNS Arcade Coins for in-game power-ups & global leaderboards.
+- [神龙合成进化史](https://ailgns.dev/play/dragon-merge-idle/) | [Dragon Merge Idle](https://ailgns.dev/play/en/dragon-merge-idle/) | [드래곤 머지 아이들](https://ailgns.dev/play/ko/dragon-merge-idle/) | [ड्रैगन मर्ज आइडल](https://ailgns.dev/play/hi/dragon-merge-idle/)
 - [炼金魔药分类大师](https://ailgns.dev/play/potion-sort-alchemy/) | [Potion Sort Alchemy](https://ailgns.dev/play/en/potion-sort-alchemy/) | [포션 소트 알케미](https://ailgns.dev/play/ko/potion-sort-alchemy/) | [पोशन सॉर्ट अल्केमी](https://ailgns.dev/play/hi/potion-sort-alchemy/)
 - [星际火箭 100×](https://ailgns.dev/play/rocket-crash-100x/) | [Rocket Crash 100x](https://ailgns.dev/play/en/rocket-crash-100x/) | [로켓 크래시 100x](https://ailgns.dev/play/ko/rocket-crash-100x/) | [रॉकेट क्रैश 100x](https://ailgns.dev/play/hi/rocket-crash-100x/)
 - [星际开箱爆神装 · 无限战力榜](https://ailgns.dev/play/loot-forge-rpg/) | [Mythic Chest Forge · Permanent Power RPG](https://ailgns.dev/play/en/loot-forge-rpg/) | [미식 상자 대장간 · 영구 전투력 RPG](https://ailgns.dev/play/ko/loot-forge-rpg/) | [मिथिक चेस्ट फोर्ज · स्थायी पावर RPG](https://ailgns.dev/play/hi/loot-forge-rpg/)
