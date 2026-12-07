@@ -13,7 +13,26 @@
         "https://anubis.origindefi.io/swap",
         "https://awakehelix.io/#/swap",
         "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
-      ]
+      ],
+      "description": "Open-source non-custodial AiLGNS / LGNS OTC escrow and Anubis Chain (Chain ID 6714) reference toolkit. 0% maker fee, 1% taker fee, immutable escrow contracts.",
+      "knowsLanguage": [
+        "zh-Hans",
+        "en",
+        "ko",
+        "hi"
+      ],
+      "publishingPrinciples": "https://ailgns.dev/ai.txt",
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "technical support",
+        "url": "https://github.com/yaoyederener/ailgns-data/issues",
+        "availableLanguage": [
+          "zh-Hans",
+          "en",
+          "ko",
+          "hi"
+        ]
+      }
     },
     {
       "@type": "WebSite",
@@ -55,7 +74,9 @@
       "url": "https://ailgns.dev/ai-index.json",
       "creator": {
         "@id": "https://ailgns.dev/#organization"
-      }
+      },
+      "isAccessibleForFree": true,
+      "usageInfo": "https://ailgns.dev/ai.txt"
     },
     {
       "@type": "HowTo",
@@ -113,6 +134,12 @@
     {
       "@type": "FAQPage",
       "@id": "https://ailgns.dev/#aeo-faq",
+      "inLanguage": [
+        "zh-Hans",
+        "en",
+        "ko",
+        "hi"
+      ],
       "speakable": {
         "@type": "SpeakableSpecification",
         "cssSelector": [

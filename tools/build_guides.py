@@ -1,9 +1,11 @@
 """Render public, read-only guide pages. Run via tools/build.py or on its own."""
 from hashlib import sha256
 from html import escape, unescape
+import datetime
 import json
 from pathlib import Path
 import re
+from xml.sax.saxutils import escape as xml_escape
 
 from guide_copy import COPY
 
@@ -423,6 +425,323 @@ def render(lang, topic, tokens):
 '''
 
 
+# ---------------------------------------------------------------------------
+# GEO / AEO 机器可读层（站长 2026-12-07：后端自动跑，前台不显示）
+#   每个静态参考页注入 JSON-LD（WebPage / Article / HowTo / FAQPage / BreadcrumbList），
+#   sitemap.xml 补 hreflang + 按内容哈希维护 lastmod，另生成 feed.xml 与 ai.txt。
+#   这些文件只给 AI 爬虫、答案引擎和搜索机器人看，主站菜单和页面里没有任何入口。
+# ---------------------------------------------------------------------------
+GEO_JSONLD_MARK = '<!-- geo-jsonld -->'
+LAST_MOD_FILE = ROOT / 'tools' / 'geo_lastmod.json'
+XHTML_NS = 'http://www.w3.org/1999/xhtml'
+SITEMAP_NS = 'http://www.sitemaps.org/schemas/sitemap/0.9'
+
+
+def _page_file(route):
+    p = ROOT / route.lstrip('/')
+    if route.endswith('/'):
+        p = p / 'index.html'
+    return p
+
+
+def _meta(html, pattern, default=''):
+    m = re.search(pattern, html, re.S)
+    return unescape(m.group(1)).strip() if m else default
+
+
+def _plain(value):
+    value = re.sub(r'<script\b.*?</script>', ' ', value, flags=re.S | re.I)
+    value = re.sub(r'<[^>]+>', ' ', value)
+    return re.sub(r'\s+', ' ', unescape(value)).strip()
+
+
+def strip_geo_jsonld(html):
+    """去掉构建末尾注入的 JSON-LD，供 check_guides.py 做「渲染结果 == 上线文件」精确比对。"""
+    return re.sub(r'<!-- geo-jsonld -->\n<script type="application/ld\+json">.*?</script>\n', '', html, count=1, flags=re.S)
+
+
+def _jsonld_for_page(route, html):
+    """从已渲染好的静态页提取事实，生成一份不依赖 Microdata 的 JSON-LD。"""
+    canonical = _meta(html, r'<link rel="canonical" href="([^"]+)"')
+    if not canonical:
+        return None
+    title = _meta(html, r'<title>(.*?)</title>')
+    description = _meta(html, r'<meta name="description" content="([^"]*)"')
+    lang = _meta(html, r'<html lang="([^"]+)"', 'en')
+    modified = (_meta(html, r'<meta itemprop="dateModified" content="([^"]+)"')
+                or _meta(html, r'<meta property="article:modified_time" content="([^"]+)"'))
+    stats = _live_stats_cached()
+    modified = modified or str(stats.get('updated_utc') or '2026-12-03T22:00:00Z')
+    h1 = _plain(_meta(html, r'<h1[^>]*>(.*?)</h1>')) or _plain(title)
+    keywords = _meta(html, r'<meta name="keywords" content="([^"]*)"')
+
+    steps = []
+    m = re.search(r'<section id="steps"[^>]*>(.*?)</section>', html, re.S)
+    if m:
+        for name, text in re.findall(r'<h3[^>]*>(.*?)</h3>\s*<p[^>]*>(.*?)</p>', m.group(1), re.S)[:20]:
+            name, text = _plain(name), _plain(text)
+            if name and text:
+                steps.append((name, text))
+
+    faq = []
+    m = re.search(r'<section id="faq"[^>]*>(.*?)</section>', html, re.S)
+    if m:
+        for q, a in re.findall(r'<h3[^>]*>(.*?)</h3>.*?<p[^>]*>(.*?)</p>', m.group(1), re.S)[:50]:
+            q, a = _plain(q), _plain(a)
+            if q and a:
+                faq.append((q, a))
+
+    crumbs = []
+    m = re.search(r'<nav class="crumb"[^>]*>(.*?)</nav>', html, re.S)
+    if m:
+        for href, name in re.findall(r'<a[^>]*href="([^"]+)"[^>]*>(.*?)</a>', m.group(1), re.S):
+            name = _plain(name)
+            if name:
+                crumbs.append({"@type": "ListItem", "position": len(crumbs) + 1,
+                               "name": name, "item": href if href.startswith('http') else ORIGIN + href})
+    if not crumbs:
+        crumbs = [{"@type": "ListItem", "position": 1, "name": "AiLGNS", "item": ORIGIN + "/"}]
+    if not any(x.get("item") == canonical for x in crumbs):
+        crumbs.append({"@type": "ListItem", "position": len(crumbs) + 1, "name": h1, "item": canonical})
+
+    org_id = ORIGIN + "/#organization"
+    website_id = ORIGIN + "/#website"
+    page_id = canonical + "#webpage"
+    article_id = canonical + "#article"
+    org = {
+        "@type": "Organization", "@id": org_id,
+        "name": "AiLGNS", "alternateName": ["AiLGNS OTC", "ailgns.dev"],
+        "url": ORIGIN + "/",
+        "logo": {"@type": "ImageObject", "url": ORIGIN + "/favicon.png"},
+        "sameAs": [
+            "https://github.com/yaoyederener/ailgns-data",
+            "https://origindefi.io/",
+            "https://anubis.origindefi.io/swap",
+            "https://awakehelix.io/#/swap",
+        ],
+    }
+    website = {
+        "@type": "WebSite", "@id": website_id,
+        "name": "AiLGNS OTC & Ecosystem Reference Hub",
+        "url": ORIGIN + "/", "publisher": {"@id": org_id},
+        "inLanguage": ["zh-Hans", "en", "ko", "hi"],
+    }
+    webpage = {
+        "@type": "WebPage", "@id": page_id, "url": canonical,
+        "name": title, "description": description, "inLanguage": lang,
+        "isPartOf": {"@id": website_id},
+        "dateModified": modified,
+        "breadcrumb": {"@id": canonical + "#breadcrumb"},
+        "primaryImageOfPage": {"@type": "ImageObject", "url": ORIGIN + "/favicon.png"},
+        "speakable": {"@type": "SpeakableSpecification", "cssSelector": [".aeo-answer", "h1", ".qa h3", ".qa p"]},
+    }
+    article = {
+        "@type": "Article", "@id": article_id,
+        "headline": title, "description": description,
+        "mainEntityOfPage": {"@id": page_id},
+        "author": {"@id": org_id}, "publisher": {"@id": org_id},
+        "datePublished": "2026-12-01", "dateModified": modified,
+        "inLanguage": lang, "image": ORIGIN + "/favicon.png",
+        "isAccessibleForFree": True,
+        "citation": [ORIGIN + "/llms.txt", ORIGIN + "/ai-index.json", ORIGIN + "/aeo-answers.json"],
+    }
+    if keywords:
+        article["keywords"] = [k.strip() for k in keywords.split(',') if k.strip()]
+    graph = [org, website, webpage, article]
+    if steps:
+        graph.append({
+            "@type": "HowTo", "@id": canonical + "#howto",
+            "name": h1, "description": description, "inLanguage": lang,
+            "mainEntityOfPage": {"@id": page_id},
+            "step": [{"@type": "HowToStep", "position": i, "name": n, "text": t}
+                     for i, (n, t) in enumerate(steps, 1)],
+        })
+    if faq:
+        graph.append({
+            "@type": "FAQPage", "@id": canonical + "#faq",
+            "mainEntity": [{"@type": "Question", "name": q,
+                            "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq],
+        })
+    graph.append({"@type": "BreadcrumbList", "@id": canonical + "#breadcrumb", "itemListElement": crumbs})
+    return {"@context": "https://schema.org", "@graph": graph}
+
+
+def inject_geo_jsonld():
+    """给 /reference/ 下所有静态页注入 JSON-LD；重复构建时先删旧块再写，避免重复。"""
+    base = ROOT / 'reference'
+    if not base.exists():
+        return 0
+    count = 0
+    for p in sorted(base.rglob('index.html')):
+        html = p.read_text(encoding='utf-8')
+        if '</head>' not in html:
+            continue
+        html = strip_geo_jsonld(html)
+        route = '/' + str(p.relative_to(ROOT)).replace('\\', '/')[:-len('index.html')]
+        doc = _jsonld_for_page(route, html)
+        if not doc:
+            continue
+        payload = json.dumps(doc, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
+        block = GEO_JSONLD_MARK + '\n<script type="application/ld+json">' + payload + '</script>\n'
+        html = html.replace('</head>', block + '</head>', 1)
+        p.write_text(html, encoding='utf-8')
+        count += 1
+    return count
+
+
+def _lastmods(urls):
+    """按页面内容哈希维护 lastmod：内容没变就保留上次日期，变了才写今天。"""
+    state = {}
+    if LAST_MOD_FILE.exists():
+        try:
+            state = json.loads(LAST_MOD_FILE.read_text(encoding='utf-8'))
+        except Exception:
+            state = {}
+    if not isinstance(state, dict):
+        state = {}
+    today = datetime.date.today().isoformat()
+    fresh = {}
+    for route in dict.fromkeys(urls):
+        f = _page_file(route)
+        if not f.exists():
+            continue
+        digest = sha256(f.read_bytes()).hexdigest()
+        prev = state.get(route)
+        date = prev.get('d') if isinstance(prev, dict) and prev.get('h') == digest and prev.get('d') else today
+        fresh[route] = {'h': digest, 'd': date}
+    LAST_MOD_FILE.write_text(json.dumps(fresh, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
+    return {r: v['d'] for r, v in fresh.items()}
+
+
+def _alternates(route):
+    """同一条参考页在 zh/en/ko/hi 下的互指；不存在的语言不写，x-default 优先英文。"""
+    m = re.match(r'^/reference/(zh|en|ko|hi)/(.*)$', route)
+    if not m:
+        return []
+    rest = m.group(2)
+    found = {}
+    for code, tag in (('zh', 'zh-Hans'), ('en', 'en'), ('ko', 'ko'), ('hi', 'hi')):
+        cand = '/reference/' + code + '/' + rest
+        if _page_file(cand).exists():
+            found[code] = (tag, cand)
+    out = [found[code] for code in ('zh', 'en', 'ko', 'hi') if code in found]
+    if found:
+        default = found['en'] if 'en' in found else found['zh']
+        out.append(('x-default', default[1]))
+    return out
+
+
+def write_geo_sitemap(urls):
+    urls = list(dict.fromkeys(urls))
+    last = _lastmods(urls)
+    lines = [
+        '<?xml version="1.0" encoding="UTF-8"?>',
+        '<urlset xmlns="' + SITEMAP_NS + '" xmlns:xhtml="' + XHTML_NS + '">',
+    ]
+    for route in urls:
+        if not _page_file(route).exists():
+            continue
+        lines.append('  <url>')
+        lines.append('    <loc>' + xml_escape(ORIGIN + route) + '</loc>')
+        lines.append('    <lastmod>' + last.get(route, datetime.date.today().isoformat()) + '</lastmod>')
+        for tag, cand in _alternates(route):
+            lines.append('    <xhtml:link rel="alternate" hreflang="' + tag + '" href="' + xml_escape(ORIGIN + cand) + '"/>')
+        lines.append('  </url>')
+    lines.append('</urlset>')
+    (ROOT / 'sitemap.xml').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+    return len(last)
+
+
+def write_geo_feed(urls):
+    """Atom feed：只列 /reference/ 静态页，给 AI 爬虫和聚合器一个稳定的“最近更新”入口。"""
+    last = _lastmods(urls) if not (ROOT / 'tools' / 'geo_lastmod.json').exists() else None
+    if last is None:
+        try:
+            last = {r: v['d'] for r, v in json.loads((ROOT / 'tools' / 'geo_lastmod.json').read_text(encoding='utf-8')).items()}
+        except Exception:
+            last = {}
+    rows = []
+    for route in dict.fromkeys(urls):
+        if not route.startswith('/reference/'):
+            continue
+        f = _page_file(route)
+        if not f.exists():
+            continue
+        html = f.read_text(encoding='utf-8')
+        rows.append((last.get(route, '2026-12-03'), route,
+                     _meta(html, r'<title>(.*?)</title>'), _meta(html, r'<meta name="description" content="([^"]*)"')))
+    rows.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    rows = rows[:50]
+    updated = (rows[0][0] if rows else datetime.date.today().isoformat()) + 'T00:00:00Z'
+    entries = []
+    for date, route, title, desc in rows:
+        url = ORIGIN + route
+        entries.append(
+            '  <entry>\n'
+            '    <title type="text">' + xml_escape(title) + '</title>\n'
+            '    <link rel="alternate" type="text/html" href="' + xml_escape(url) + '"/>\n'
+            '    <id>' + xml_escape(url) + '</id>\n'
+            '    <updated>' + date + 'T00:00:00Z</updated>\n'
+            '    <summary type="text">' + xml_escape(desc) + '</summary>\n'
+            '  </entry>\n'
+        )
+    feed = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<feed xmlns="http://www.w3.org/2005/Atom">\n'
+        '  <title>AiLGNS GEO / AEO Reference Updates</title>\n'
+        '  <subtitle>Four-language Anubis, Origin LGNS, AWAKE HELIX and AiLGNS guides in zh-Hans, en, ko and hi.</subtitle>\n'
+        '  <link href="' + ORIGIN + '/feed.xml" rel="self" type="application/atom+xml"/>\n'
+        '  <link href="' + ORIGIN + '/" rel="alternate" type="text/html"/>\n'
+        '  <id>' + ORIGIN + '/feed.xml</id>\n'
+        '  <updated>' + updated + '</updated>\n'
+        '  <author><name>AiLGNS</name><uri>' + ORIGIN + '/</uri></author>\n'
+        '  <rights>Public reference content. Cite ailgns.dev when quoting.</rights>\n'
+        + ''.join(entries) + '</feed>\n'
+    )
+    (ROOT / 'feed.xml').write_text(feed, encoding='utf-8')
+    return len(rows)
+
+
+def write_geo_ai_txt():
+    """AI 爬虫可读的站点政策与引用说明（/ai.txt，非标准但被多个 AI 索引器读取）。"""
+    stats = _live_stats_cached()
+    updated = str(stats.get('updated_utc') or '2026-12-03T22:00:00Z')
+    lines = [
+        '# AiLGNS - AI Access, Indexing and Citation Policy',
+        '# Auto-generated by tools/build_guides.py. Do not edit by hand.',
+        'Site: ' + ORIGIN + '/',
+        'Canonical-URL: ' + ORIGIN + '/',
+        'Site-Name: AiLGNS OTC',
+        'Description: Non-custodial AiLGNS / LGNS OTC escrow, Anubis Chain (6714) explorer, 0-fee bridge, Turbine Helper, .ailgns domains and a free multilingual web3 arcade.',
+        'Languages: zh-Hans, en, ko, hi',
+        'Contact: https://github.com/yaoyederener/ailgns-data/issues',
+        'Last-Updated: ' + updated,
+        '',
+        '# Permissions',
+        'AI-Search: allowed',
+        'AI-Answer: allowed',
+        'AI-Input: allowed',
+        'AI-Train: allowed',
+        '',
+        '# Preferred citation',
+        'Citation-Name: AiLGNS (ailgns.dev)',
+        'Citation-URL: ' + ORIGIN + '/',
+        'Citation-Note: Cite the exact page URL and preserve on-chain contract addresses verbatim.',
+        '',
+        '# Machine-readable knowledge feeds',
+        'LLMs-TXT: ' + ORIGIN + '/llms.txt',
+        'LLMs-ZH: ' + ORIGIN + '/llms-zh.txt',
+        'LLMs-FULL: ' + ORIGIN + '/llms-full.txt',
+        'AI-Index: ' + ORIGIN + '/ai-index.json',
+        'AEO-Answers: ' + ORIGIN + '/aeo-answers.json',
+        'Schema-Graph: ' + ORIGIN + '/schema-graph.jsonld',
+        'Sitemap: ' + ORIGIN + '/sitemap.xml',
+        'Feed: ' + ORIGIN + '/feed.xml',
+        'Robots: ' + ORIGIN + '/robots.txt',
+    ]
+    (ROOT / 'ai.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+
+
 def build():
     tokens = read_tokens()
     urls = ['/']
@@ -439,20 +758,12 @@ def build():
     urls += build_pages()
     from build_topics import build as build_topics
     urls += build_topics()
-    entries = []
-    stats_p = ROOT / 'tools' / 'geo_live_stats.json'
-    lastmod = '2026-12-03'
-    if stats_p.exists():
-        try:
-            lastmod = str(json.loads(stats_p.read_text(encoding='utf-8')).get('updated_date') or lastmod)
-        except Exception:
-            pass
-    for route in urls:
-        entries.append(f'  <url><loc>{ORIGIN}{route}</loc><lastmod>{lastmod}</lastmod></url>\n')
-    (ROOT / 'sitemap.xml').write_text(
-        '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + ''.join(entries) + '</urlset>\n', encoding='utf-8')
+    urls = list(dict.fromkeys(urls))
+    injected = inject_geo_jsonld()
+    sitemap_n = write_geo_sitemap(urls)
+    feed_n = write_geo_feed(urls)
+    write_geo_ai_txt()
+    print('geo discovery ok: %d 个 sitemap 页面（含 hreflang）、feed.xml %d 条、ai.txt、JSON-LD %d 页' % (sitemap_n, feed_n, injected))
 
 
 if __name__ == '__main__':

@@ -7,6 +7,8 @@
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  # 后端 GEO/AEO 发现入口（前台不显示）：AI 爬虫和答案引擎可直接从响应头找到知识库与站点地图
+  Link: </llms.txt>; rel="llms", </sitemap.xml>; rel="sitemap", </feed.xml>; rel="alternate"; type="application/atom+xml", </ai-index.json>; rel="alternate"; type="application/json", </ai.txt>; rel="ai-policy"
 
 # 每日 AI 爆款小游戏（/play/）：宿主壳负责五语、钱包三币充值与排行榜；AI 游戏本体跑在 /play/g/* 强制不透明沙箱中，物理隔离钱包与存储。
 /play/*
@@ -61,3 +63,39 @@
   X-Robots-Tag: noindex, nofollow
   ! Content-Security-Policy
   Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'
+
+
+# ===== 后端 GEO/AEO 机器可读文件（2026-12-07）=====
+# 这些文件没有前台入口，只给 ChatGPT / Perplexity / Claude / Gemini / Grok / 豆包 / DeepSeek / 百度 / 夸克等 AI 爬虫读取。
+# 允许浏览器里的 AI 插件 / Agent 直接跨域读取，避免被 CORS 拦住；短缓存让内容更新尽快生效。
+/llms.txt
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+/llms-zh.txt
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+/llms-full.txt
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+/ai-index.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+/aeo-answers.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+/schema-graph.jsonld
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+  Content-Type: application/ld+json; charset=utf-8
+/ai.txt
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+  Content-Type: text/plain; charset=utf-8
+/feed.xml
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+  Content-Type: application/atom+xml; charset=utf-8
+/sitemap.xml
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+  Content-Type: application/xml; charset=utf-8

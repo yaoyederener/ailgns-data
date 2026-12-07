@@ -8,7 +8,7 @@ from urllib.parse import urljoin, urlsplit
 from urllib.request import urlopen
 import xml.etree.ElementTree as ET
 
-from build_guides import LANGS, ORIGIN, ROOT, SLUGS, path, read_tokens, render
+from build_guides import LANGS, ORIGIN, ROOT, SLUGS, path, read_tokens, render, strip_geo_jsonld
 from build_faq import faq_path, render_faq, render_llms
 from build_pages import SLUGS as PAGE_SLUGS, context as page_context, page_path, render_page
 from build_topics import LANGUAGES, TOPICS, new_routes, render_topic, topic_path
@@ -44,7 +44,7 @@ class Page(HTMLParser):
         if tag == 'link':
             if attrs.get('rel') == 'canonical':
                 self.canonical.append(href)
-            if attrs.get('rel') == 'alternate':
+            if attrs.get('rel') == 'alternate' and attrs.get('hreflang'):
                 self.alternates.append((attrs.get('hreflang'), href))
             if attrs.get('rel') in ('stylesheet', 'icon'):
                 self.assets.add(href)
@@ -112,7 +112,7 @@ def check(origin):
 
     pages, assets = {}, set()
     for route, expected_html in expected.items():
-        html = get(route, ['text/html']).decode()
+        html = strip_geo_jsonld(get(route, ['text/html']).decode())
         assert html == expected_html, route + ' differs from build'
         assert html.count('<h1>') == 1 and '<script' not in html, route
         page = pages[route] = Page(html)

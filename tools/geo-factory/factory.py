@@ -61,6 +61,9 @@ GEO_TRACKED_PATHS = [
     "aeo-answers.json",
     "schema-graph.jsonld",
     "sitemap.xml",
+    "feed.xml",
+    "ai.txt",
+    "tools/geo_lastmod.json",
 ]
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36"
 
@@ -466,18 +469,19 @@ def main():
     ap.add_argument("--refresh-stats", action="store_true", help="Refresh live on-chain telemetry, rebuild AI corpus, push, and ping IndexNow")
     ap.add_argument("--dry-run", action="store_true", help="Harvest + generate (or refresh stats) without modifying files or pushing")
     ap.add_argument("--daemon", action="store_true", help="Run 24/7 on daily Beijing dual schedule")
+    ap.add_argument("--no-push", action="store_true", help="Build locally but let the caller commit/push (used by GitHub Actions)")
     args = ap.parse_args()
     state_dir = Path(os.environ.get("GEO_STATE_DIR", "/data/geo-factory"))
     if args.daemon:
         run_daemon(state_dir)
     elif args.refresh_stats:
-        res = run_refresh_stats(state_dir, dry_run=args.dry_run, skip_git=args.dry_run)
+        res = run_refresh_stats(state_dir, dry_run=args.dry_run, skip_git=args.dry_run or args.no_push)
         print(json.dumps(res, ensure_ascii=False, indent=2))
     elif args.dry_run:
         res = run_once(state_dir, dry_run=True, skip_git=True)
         print(json.dumps(res, ensure_ascii=False, indent=2))
     else:
-        res = run_once(state_dir, dry_run=False, skip_git=False)
+        res = run_once(state_dir, dry_run=False, skip_git=args.no_push)
         print(json.dumps(res, ensure_ascii=False, indent=2))
 
 

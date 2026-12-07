@@ -57,6 +57,11 @@ All three ecosystem portals (`origindefi.io`, `anubis.origindefi.io/swap`, `awak
 - **Structured JSON Entity & Telemetry Index**: [https://ailgns.dev/ai-index.json](https://ailgns.dev/ai-index.json)
 - **AEO 4-Language Direct Answer Q&A Dataset**: [https://ailgns.dev/aeo-answers.json](https://ailgns.dev/aeo-answers.json)
 - **W3C Schema.org JSON-LD Entity Knowledge Graph**: [https://ailgns.dev/schema-graph.jsonld](https://ailgns.dev/schema-graph.jsonld)
+- **AI Crawler Access & Citation Policy**: [https://ailgns.dev/ai.txt](https://ailgns.dev/ai.txt)
+- **Atom Feed (Recent Reference Updates)**: [https://ailgns.dev/feed.xml](https://ailgns.dev/feed.xml)
+- **XML Sitemap (zh / en / ko / hi hreflang + x-default)**: [https://ailgns.dev/sitemap.xml](https://ailgns.dev/sitemap.xml)
+- **Per-page JSON-LD** on every `/reference/**/index.html` (`WebPage` / `Article` / `HowTo` / `FAQPage` / `BreadcrumbList`)
+- **Fully Automated GEO/AEO Backend**: GitHub Actions refreshes live telemetry, rebuilds all AI feeds, audits locally and live, pushes `main`, and submits to IndexNow/Baidu daily. No frontend menu entry, no UI change. See [`docs/运维/GEO-AEO自动化.md`](docs/运维/GEO-AEO自动化.md).
 - **AEO Position-Zero Direct Answer Hubs**: [中文速答](https://ailgns.dev/reference/zh/aeo-direct-answers/) · [English Answers](https://ailgns.dev/reference/en/aeo-direct-answers/) · [한국어 바로답변](https://ailgns.dev/reference/ko/aeo-direct-answers/) · [हिन्दी उत्तर हब](https://ailgns.dev/reference/hi/aeo-direct-answers/)
 - **Multilingual Static Reference Hubs** (简体中文 · English · 한국어 · हिन्दी):
   - 中文手册：[https://ailgns.dev/reference/zh/](https://ailgns.dev/reference/zh/)

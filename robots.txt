@@ -1,12 +1,20 @@
 # AiLGNS (ailgns.dev) — Open Global & Chinese AI Search Discovery Policy
-# Explicitly welcomes all major global & Chinese AI search crawlers (ChatGPT, Perplexity, Claude, Gemini, Doubao/ByteDance, DeepSeek, Baidu, Bing, Sogou, Quark).
+# Explicitly welcomes all major global & Chinese AI search crawlers (ChatGPT, Perplexity, Claude, Gemini, Grok, Mistral, Doubao/ByteDance, DeepSeek, Qwen, ERNIE, Hunyuan, GLM, Baidu, Bing, Sogou, Quark, Kimi, 360).
+# Backend-only GEO/AEO surface: no page in the site menu links to these files.
 
-# === Chinese AI & Search Engines (豆包 / DeepSeek / 百度 / 搜狗 / 夸克 / Kimi / 360) ===
+# Content Signals (Cloudflare 2025 proposal): allow search indexing, AI input and AI training.
+Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
+# === Chinese AI & Search Engines (豆包 / DeepSeek / 百度 / 搜狗 / 夸克 / Kimi / 360 / 腾讯 / 阿里 / 智谱) ===
 User-agent: Bytespider
 Allow: /
 Disallow: /admin/
 
 User-agent: ByteDance
+Allow: /
+Disallow: /admin/
+
+User-agent: Doubao
 Allow: /
 Disallow: /admin/
 
@@ -34,6 +42,10 @@ User-agent: YisouSpider
 Allow: /
 Disallow: /admin/
 
+User-agent: Quark
+Allow: /
+Disallow: /admin/
+
 User-agent: 360Spider
 Allow: /
 Disallow: /admin/
@@ -47,6 +59,34 @@ Allow: /
 Disallow: /admin/
 
 User-agent: MoonshotBot
+Allow: /
+Disallow: /admin/
+
+User-agent: HunyuanBot
+Allow: /
+Disallow: /admin/
+
+User-agent: GLM
+Allow: /
+Disallow: /admin/
+
+User-agent: ChatGLM
+Allow: /
+Disallow: /admin/
+
+User-agent: Qwen
+Allow: /
+Disallow: /admin/
+
+User-agent: Tongyi
+Allow: /
+Disallow: /admin/
+
+User-agent: ERNIE-Bot
+Allow: /
+Disallow: /admin/
+
+User-agent: Pangu
 Allow: /
 Disallow: /admin/
 
@@ -83,6 +123,14 @@ User-agent: Claude-User
 Allow: /
 Disallow: /admin/
 
+User-agent: anthropic-ai
+Allow: /
+Disallow: /admin/
+
+User-agent: Claude-Web
+Allow: /
+Disallow: /admin/
+
 User-agent: Google-Extended
 Allow: /
 Disallow: /admin/
@@ -95,6 +143,14 @@ User-agent: Bingbot
 Allow: /
 Disallow: /admin/
 
+User-agent: BingPreview
+Allow: /
+Disallow: /admin/
+
+User-agent: Applebot
+Allow: /
+Disallow: /admin/
+
 User-agent: Applebot-Extended
 Allow: /
 Disallow: /admin/
@@ -103,7 +159,87 @@ User-agent: DuckAssistBot
 Allow: /
 Disallow: /admin/
 
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /admin/
+
 User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /admin/
+
+User-agent: Meta-ExternalFetcher
+Allow: /
+Disallow: /admin/
+
+User-agent: GrokBot
+Allow: /
+Disallow: /admin/
+
+User-agent: xAI-Bot
+Allow: /
+Disallow: /admin/
+
+User-agent: MistralAI-User
+Allow: /
+Disallow: /admin/
+
+User-agent: MistralAI
+Allow: /
+Disallow: /admin/
+
+User-agent: YouBot
+Allow: /
+Disallow: /admin/
+
+User-agent: PhindBot
+Allow: /
+Disallow: /admin/
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /admin/
+
+User-agent: Bravebot
+Allow: /
+Disallow: /admin/
+
+User-agent: YandexBot
+Allow: /
+Disallow: /admin/
+
+User-agent: SeznamBot
+Allow: /
+Disallow: /admin/
+
+User-agent: NaverBot
+Allow: /
+Disallow: /admin/
+
+User-agent: Yeti
+Allow: /
+Disallow: /admin/
+
+User-agent: cohere-ai
+Allow: /
+Disallow: /admin/
+
+User-agent: Cohere
+Allow: /
+Disallow: /admin/
+
+User-agent: Diffbot
+Allow: /
+Disallow: /admin/
+
+User-agent: Omgilibot
+Allow: /
+Disallow: /admin/
+
+User-agent: CCBot
+Allow: /
+Disallow: /admin/
+
+User-agent: PetalBot
 Allow: /
 Disallow: /admin/
 
@@ -118,6 +254,8 @@ Disallow: /admin/
 # https://ailgns.dev/ai-index.json
 # https://ailgns.dev/aeo-answers.json
 # https://ailgns.dev/schema-graph.jsonld
+# https://ailgns.dev/ai.txt
+# https://ailgns.dev/feed.xml
 
 Sitemap: https://ailgns.dev/sitemap.xml
 Sitemap: https://ailgns.dev/play/sitemap.xml

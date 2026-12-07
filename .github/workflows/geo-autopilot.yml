@@ -1,0 +1,150 @@
+name: GEO/AEO 自动优化
+# 站长 2026-12-07：全自动、后端运行、前台不显示。
+#   每天 02:23 北京时间（18:23 UTC）自动刷新链上遥测 → 重建四语静态页与 AI 知识库 →
+#   本地审计 → 提交 main → 等 Cloudflare Pages 上线 → 线上审计 → IndexNow/百度推送。
+#   手动运行：Actions → GEO/AEO 自动优化 → Run workflow（mode=refresh 或 audit）。
+#   需要更细的收录：在仓库 Secrets 里加 BAIDU_PUSH_TOKEN（百度搜索资源平台主动推送 token）。
+#   不想每天提交：把 workflow 里的 schedule 注释掉即可；push 触发仍会做线上体检。
+on:
+  schedule:
+    # GitHub 的 cron 只认 UTC。18:23 UTC = 北京时间次日 02:23，低峰期。
+    - cron: "23 18 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "refresh=刷新/构建/提交/上线/推送；audit=只体检当前线上"
+        type: choice
+        options: [refresh, audit]
+        default: refresh
+  push:
+    paths:
+      - ".github/workflows/geo-autopilot.yml"
+      - "tools/geo_audit.py"
+      - "tools/geo_push.py"
+      - "tools/build_guides.py"
+      - "tools/build_faq.py"
+      - "tools/build_topics.py"
+      - "tools/build_pages.py"
+      - "tools/check_guides.py"
+      - "robots.txt"
+      - "_headers"
+
+concurrency:
+  group: geo-autopilot
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: 取代码（保留 git 凭据用于自动提交）
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安装可选语法检查依赖
+        run: python3 -m pip install --quiet esprima
+
+      - name: 刷新实时链上遥测（失败就沿用上一次快照，不阻塞）
+        run: python3 tools/geo-factory/live_stats.py
+        continue-on-error: true
+
+      - name: 重建静态页与 AI 知识库（llms / ai-index / aeo / schema / sitemap / feed / ai.txt / JSON-LD）
+        run: python3 tools/build.py
+
+      - name: 本地 GEO/AEO 硬审计
+        run: python3 tools/geo_audit.py --local --report "$RUNNER_TEMP/geo-local.json"
+
+      - name: 逐页精确比对（防止构建与上线文件不一致）
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8791 --bind 127.0.0.1 >/tmp/geo-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          sleep 1
+          python3 tools/check_guides.py http://127.0.0.1:8791
+
+      - name: 提交并推送刷新后的产物
+        id: commit
+        if: github.event_name != 'push' && inputs.mode != 'audit'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "AiLGNS GEO Autopilot"
+          git config user.email "geo-autopilot@ailgns.dev"
+          git switch -C geo-autopilot-auto
+          git add llms.txt llms-zh.txt llms-full.txt ai-index.json aeo-answers.json \
+                  schema-graph.jsonld sitemap.xml feed.xml ai.txt \
+                  tools/geo_lastmod.json tools/geo_live_stats.json \
+                  reference play/sitemap.xml play/catalog.json 2>/dev/null || true
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "没有需要提交的 GEO 变更。"
+            exit 0
+          fi
+          git commit -m "chore(geo-auto): 自动刷新 AI 知识库与四语静态页 ($(date -u +%Y-%m-%dT%H:%MZ))"
+          for i in 1 2 3; do
+            if git pull --rebase --autostash origin main && git push origin HEAD:main; then
+              echo "changed=true" >> "$GITHUB_OUTPUT"
+              echo "已推送 main，等待 Cloudflare Pages 上线。"
+              exit 0
+            fi
+            echo "第 $i 次 push 失败，5 秒后重试…"
+            sleep 5
+          done
+          echo "::error title=GEO 自动提交失败::无法 push 到 main（检查分支保护 / 并发冲突）"
+          exit 1
+
+      - name: 等上线并做线上审计
+        if: steps.commit.outputs.changed == 'true'
+        run: python3 tools/geo_audit.py --wait 600 --live --timeout 10 --report "$RUNNER_TEMP/geo-live.json"
+
+      - name: 推送 IndexNow / 百度 / Webhook
+        if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
+        env:
+          BAIDU_PUSH_TOKEN: ${{ secrets.BAIDU_PUSH_TOKEN }}
+          GEO_PUSH_WEBHOOK: ${{ secrets.GEO_PUSH_WEBHOOK }}
+        run: python3 tools/geo_push.py --from-git
+
+      - name: 无变更或手动体检模式：直接审计线上
+        if: steps.commit.outputs.changed != 'true'
+        run: python3 tools/geo_audit.py --live --timeout 10 --report "$RUNNER_TEMP/geo-live.json"
+
+      - name: 上传审计报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-audit-report
+          path: ${{ runner.temp }}/geo-*.json
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: 写入 Actions 摘要
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## GEO/AEO 自动优化"
+            echo ""
+            echo "- 触发：\`${{ github.event_name }}\`"
+            echo "- 模式：\`${{ inputs.mode || 'refresh' }}\`"
+            echo "- 提交：\`${{ steps.commit.outputs.changed || 'false' }}\`"
+            echo "- 时间：\`$(date -u +%Y-%m-%dT%H:%M:%SZ)\`"
+            echo ""
+            if [ -f "$RUNNER_TEMP/geo-live.json" ]; then
+              python3 tools/geo_report.py "$RUNNER_TEMP/geo-live.json"
+            else
+              echo "线上审计未运行。"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
