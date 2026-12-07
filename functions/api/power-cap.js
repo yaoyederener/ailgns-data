@@ -2,7 +2,10 @@
 // 每天北京时间 00:00 / 12:00 官方 PowerLedger 自动各放 100 万 DAI 额度（通常 ~1 分钟抢完）。
 // 由 Cloudflare 边缘 1 秒缓存扛并发，单次 JSON-RPC 批读 PowerLedgerLens + PowerLedger + 最新块时间 + 实时 Gas。
 // GET /api/power-cap[?fresh=1]
-import { RPCS } from "../../lib/teamlib.js";
+import { NODE_RPC, RPCS } from "../../lib/teamlib.js";
+
+// 抢算力优先走本站私人节点 rpc.ailgns.dev（0 点 / 12 点官方节点拥堵时直连不排队；节点若维护返回 503 自动兜底切回官方节点）
+const POWER_RPCS = [NODE_RPC].concat(RPCS.filter((u) => u !== NODE_RPC));
 
 const LEDGER = "0x9e68f61e2615cc1d2c4a2d0026bfc1ebfdf68c1b";
 const LENS   = "0xa69a60b8d97d43031c00f16742eb6989553796fc";
@@ -43,9 +46,9 @@ export async function onRequestGet({ request }) {
     "cache-control": fresh ? "no-store" : "public, max-age=1, s-maxage=1",
   };
   let err = "rpc";
-  for (let k = 0; k < RPCS.length; k++) {
+  for (let k = 0; k < POWER_RPCS.length; k++) {
     try {
-      const r = await fetch(RPCS[k], {
+      const r = await fetch(POWER_RPCS[k], {
         method: "POST",
         headers: { "content-type": "application/json", "user-agent": "ailgns-power/1" },
         body: BODY,

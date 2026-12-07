@@ -10493,6 +10493,20 @@ html.night body .modal-box .pp-inp-w input:focus { background: transparent; bord
 .pw-tier b { font-size: 13.5px; color: #24164f; font-variant-numeric: tabular-nums; }
 .pw-tier small { font-size: 10.5px; color: #7a6fa8; font-variant-numeric: tabular-nums; }
 
+.pw-node { margin-top: 12px; padding: 11px 12px; border-radius: 15px; background: linear-gradient(135deg, #f3f7ff 0%, #f7f2ff 100%); border: 1px solid #d7dfff; display: grid; gap: 7px; }
+.pw-node-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.pw-node-top b { font-size: 13px; color: #24164f; }
+.pw-rpc-ms { font-size: 11.5px; font-weight: 800; color: #6b5f94; padding: 2px 8px; border-radius: 999px; background: #fff; border: 1px solid #e2d8fa; font-variant-numeric: tabular-nums; }
+.pw-rpc-ms.ok { color: #047857; background: #ecfdf5; border-color: #86efac; }
+.pw-node-p { margin: 0; font-size: 12px; line-height: 1.55; color: #5b4a86; overflow-wrap: break-word; }
+.pw-node-p code { display: inline-block; padding: 1px 6px; border-radius: 6px; background: #fff; border: 1px solid #e3dafc; color: #5b21b6; font-weight: 700; font-size: 11.5px; white-space: nowrap; }
+.pw-node-acts { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.pw-node-btn { margin: 0; min-height: 44px; padding: 8px 13px; border: 0; border-radius: 11px; background: linear-gradient(135deg, #4f46e5, #7c3aed); color: #fff; font-size: 12.5px; font-weight: 800; cursor: pointer; transition: transform .13s cubic-bezier(.23, 1, .32, 1); }
+.pw-node-btn:active { transform: scale(.96); }
+.pw-node-btn:disabled { opacity: .6; cursor: not-allowed; }
+.pw-node-btn.ghost { background: #fff; color: #4c1d95; border: 1px solid #c4b5fd; }
+.pw-node-lk { margin-left: auto; font-size: 12px; font-weight: 700; color: #5b21b6; text-decoration: none; white-space: nowrap; }
+
 .pw-auto { display: flex; align-items: flex-start; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 13px; background: #faf8ff; border: 1px solid #ebe4fb; font-size: 12.5px; line-height: 1.5; color: #4b3d75; cursor: pointer; }
 .pw-auto input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: #7c3aed; flex: 0 0 18px; }
 

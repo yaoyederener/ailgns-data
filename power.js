@@ -9,6 +9,8 @@
   var AILGNS = "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb";
   var LEDGER = "0x9e68f61e2615cc1d2c4a2d0026bfc1ebfdf68c1b";
   var LENS   = "0xa69a60b8d97d43031c00f16742eb6989553796fc";
+  var PRIV_RPC = "https://rpc.ailgns.dev";
+  var CHAIN_HEX = "0x1a3a", EXPLORER = "https://ailgns.dev/#/scan", EXPLORER_ORIGIN = "https://ailgns.dev";
   var SEL = {
     bal: "0x70a08231",
     allow: "0xdd62ed3e",
@@ -664,6 +666,73 @@
     }
   }
 
+  function pingPrivateRpc() {
+    var el = document.getElementById("pw-rpc-ms");
+    if (!el) return;
+    var t0 = Date.now(), ac = window.AbortController ? new AbortController() : null, tm = ac && setTimeout(function () { ac.abort(); }, 5000);
+    fetch(PRIV_RPC, { method: "POST", headers: { "content-type": "application/json" }, body: '{"jsonrpc":"2.0","id":1,"method":"eth_blockNumber","params":[]}', signal: ac ? ac.signal : undefined })
+      .then(function (r) { clearTimeout(tm); if (!r.ok) throw new Error("http"); return r.json(); })
+      .then(function (j) {
+        if (!A.isCurrent(pageId)) return;
+        var el2 = document.getElementById("pw-rpc-ms");
+        if (!el2) return;
+        var ms = Date.now() - t0;
+        if (j && j.result) { el2.className = "pw-rpc-ms ok"; el2.textContent = "● " + T("专线通畅") + " · " + ms + "ms"; }
+        else { el2.className = "pw-rpc-ms"; el2.textContent = T("备用待命"); }
+      }).catch(function () {
+        clearTimeout(tm);
+        var el2 = document.getElementById("pw-rpc-ms");
+        if (el2 && A.isCurrent(pageId)) { el2.className = "pw-rpc-ms"; el2.textContent = T("请点右侧看教程"); }
+      });
+  }
+
+  function copyRpc(btn) {
+    var done = function () {
+      if (!btn) return;
+      var o = btn.textContent; btn.textContent = "✅ " + T("已复制节点地址");
+      setTimeout(function () { if (btn) btn.textContent = o; }, 2200);
+    };
+    var fb = function () {
+      try {
+        var x = document.createElement("textarea"); x.value = PRIV_RPC; x.setAttribute("readonly", "");
+        x.style.cssText = "position:fixed;left:-999px;top:0"; document.body.appendChild(x);
+        x.select(); x.setSelectionRange(0, 999); var ok = document.execCommand("copy"); document.body.removeChild(x);
+        if (ok) done(); else say(T("请复制本站私人节点地址：") + " " + PRIV_RPC, "");
+      } catch (e) { say(T("请复制本站私人节点地址：") + " " + PRIV_RPC, ""); }
+    };
+    try { navigator.clipboard.writeText(PRIV_RPC).then(done, fb); } catch (e) { fb(); }
+  }
+
+  function switchPrivateRpc(btn) {
+    var eth = (A.wallet && A.wallet.get && A.wallet.get()) || window.ethereum;
+    if (!eth || !eth.request) {
+      copyRpc(btn);
+      say("🛰 " + T("当前浏览器未检测到钱包插件，已为你复制私人节点地址") + " " + PRIV_RPC + T("，请在钱包「网络设置 → Anubis → RPC」里粘贴切换！"), "");
+      return;
+    }
+    var orig = btn ? btn.textContent : "";
+    if (btn) { btn.disabled = true; btn.textContent = T("请在钱包确认…"); }
+    var addParams = function (exp) {
+      return [{ chainId: CHAIN_HEX, chainName: "Anubis", nativeCurrency: { name: "DAI", symbol: "DAI", decimals: 18 }, rpcUrls: [PRIV_RPC], blockExplorerUrls: [exp] }];
+    };
+    eth.request({ method: "wallet_addEthereumChain", params: addParams(EXPLORER) })
+      .catch(function (e2) {
+        if (!/invalid|custom network/i.test((e2 && e2.message) || "")) throw e2;
+        return eth.request({ method: "wallet_addEthereumChain", params: addParams(EXPLORER_ORIGIN) });
+      })
+      .then(function () {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+        say("✅ " + T("已向钱包提交切换本站私人节点（rpc.ailgns.dev）！若钱包已有 Anubis 网络未自动覆盖，点「复制地址」去钱包网络设置里手动粘贴即可。"), "ok");
+      }, function (e) {
+        if (btn) { btn.disabled = false; btn.textContent = orig; }
+        if (e && e.code === 4001) say(T("你在钱包里取消了切换节点。"), "");
+        else {
+          copyRpc(null);
+          say("💡 " + T("该钱包不支持自动覆盖已有节点，已为你复制私人节点地址") + " " + PRIV_RPC + T("，去钱包「网络设置 → Anubis → 添加/切换节点」粘贴即可，详细步骤点「手动教程」。"), "");
+        }
+      });
+  }
+
   function bindEvents() {
     var root = document.getElementById("pw-root");
     if (!root) return;
@@ -719,6 +788,10 @@
       }
       if (e.target.closest("#pw-app-btn")) { doApprove(); return; }
       if (e.target.closest("#pw-go-btn"))  { doParticipate(false); return; }
+      var rb = e.target.closest("#pw-rpc-add");
+      if (rb) { switchPrivateRpc(rb); return; }
+      var cb = e.target.closest("#pw-rpc-cp");
+      if (cb) { copyRpc(cb); return; }
     });
   }
 
@@ -833,6 +906,19 @@
         '<div class="pw-sec-h pw-mt"><b>' + T("③ 选加速档位 · 到点点这里开抢") + '</b><span class="pw-sec-tip">' + T("链上按 Gas 从高到低打包") + '</span></div>' +
         '<div class="pw-tiers">' + tierHtml + '</div>' +
 
+        '<div class="pw-node">' +
+          '<div class="pw-node-top">' +
+            '<b>🛰 ' + T("本站私人高速节点（抢算力专线）") + '</b>' +
+            '<span class="pw-rpc-ms" id="pw-rpc-ms">' + T("测速中…") + '</span>' +
+          '</div>' +
+          '<p class="pw-node-p">' + T("0 点 / 12 点官方公共节点人多易卡顿。切换本站私人全节点直连广播（已放开 6,000+ gwei 最高规格，仅转发签名交易、不碰私钥）：") + ' <code>https://rpc.ailgns.dev</code></p>' +
+          '<div class="pw-node-acts">' +
+            '<button type="button" class="pw-node-btn" id="pw-rpc-add">🛰 ' + T("一键切换私人节点") + '</button>' +
+            '<button type="button" class="pw-node-btn ghost" id="pw-rpc-cp">📋 ' + T("复制节点地址") + '</button>' +
+            '<a class="pw-node-lk" href="#/rpc">' + T("手动教程") + ' →</a>' +
+          '</div>' +
+        '</div>' +
+
         '<label class="pw-auto" id="pw-auto-w"><input type="checkbox" id="pw-auto"><span>' + T("🎯 倒计时归零自动弹出钱包确认（需保持亮屏并先完成②授权）") + '</span></label>' +
 
         '<button type="button" class="pw-go wait" id="pw-go-btn">' +
@@ -860,6 +946,7 @@
     paintLive();
     paintUserAndForm();
     fetchCap(true);
+    pingPrivateRpc();
     if (account) fetchUser();
 
     if (!known) {
