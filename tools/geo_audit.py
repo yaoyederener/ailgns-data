@@ -278,29 +278,34 @@ def _expect(audit, name, base, path, ua, ctype_prefix, min_bytes=1):
     return body if ok else None
 
 
-def wait_for_deploy(base, seconds):
-    stats_path = ROOT / "tools" / "geo_live_stats.json"
-    want = ""
+def wait_for_deploy(base, seconds, timeout):
+    paths = ("/ai-index.json", "/sitemap.xml")
+    expected = {}
     try:
-        want = str(json.loads(stats_path.read_text(encoding="utf-8")).get("updated_utc") or "")
-    except Exception:
-        pass
-    if not want:
-        print("[geo-audit] no local telemetry timestamp; skip deployment wait", flush=True)
-        return
-    deadline = time.time() + max(0, seconds)
-    print("[geo-audit] waiting for live ai-index.json updated_utc=%s (max %ss)" % (want, seconds), flush=True)
-    while time.time() < deadline:
-        try:
-            status, _, body = _fetch_retry(base + "/ai-index.json", "geo-audit/1.0", timeout=15, attempts=1)
-            doc = json.loads(body)
-            if status == 200 and str(doc.get("updated_utc") or "") == want:
-                print("[geo-audit] deployment is fresh", flush=True)
-                return
-        except Exception:
-            pass
-        time.sleep(10)
-    print("[geo-audit] WARNING: deployment did not confirm freshness in %ss; auditing current live version" % seconds, flush=True)
+        expected = {path: (ROOT / path.lstrip("/")).read_bytes() for path in paths}
+    except OSError as exc:
+        return False, str(exc)
+
+    deadline = time.monotonic() + seconds
+    remaining = set(paths)
+    print("[geo-audit] waiting for the published AI index and sitemap (max %ss)" % seconds, flush=True)
+    while time.monotonic() < deadline:
+        remaining = set(paths)
+        for path in paths:
+            budget = deadline - time.monotonic()
+            if budget <= 0:
+                break
+            try:
+                url = base + path + "?geo-audit=" + str(time.time_ns())
+                status, _, body = _fetch(url, "AiLGNS-GEO-Audit/1.0", min(timeout, budget))
+                if status == 200 and body == expected[path]:
+                    remaining.remove(path)
+            except (OSError, ValueError):
+                continue
+        if not remaining:
+            return True, "published AI index and sitemap match the local build"
+        time.sleep(min(10, max(0, deadline - time.monotonic())))
+    return False, "deployment could not be confirmed for " + ", ".join(sorted(remaining))
 
 
 def live_audit(audit, base, timeout=15):
@@ -363,12 +368,12 @@ def live_audit(audit, base, timeout=15):
     # 真实 AI 爬虫 UA 探针：每个 UA 抓首页、llms.txt、中文参考页。
     for label, agent_ua in AI_UAS:
         failures = []
-        for path in ("/", "/llms.txt", "/reference/zh/"):
+        for path in ("/", "/llms.txt", "/reference/zh/aeo-direct-answers/"):
             try:
                 status, _, body = _fetch_retry(base + path, agent_ua, timeout=timeout, attempts=1)
                 if status != 200:
                     failures.append("%s HTTP %s" % (path, status))
-                elif path == "/reference/zh/" and b"application/ld+json" not in body:
+                elif path.startswith("/reference/") and b"application/ld+json" not in body:
                     failures.append("%s missing JSON-LD" % path)
                 elif len(body) < 200:
                     failures.append("%s too small" % path)
@@ -377,7 +382,7 @@ def live_audit(audit, base, timeout=15):
         if failures:
             audit.warn("ai-ua:" + label, "; ".join(failures))
         else:
-            audit.add("ai-ua:" + label, True, "homepage + llms.txt + zh guide accessible")
+            audit.add("ai-ua:" + label, True, "homepage + llms.txt + zh direct answers accessible")
 
 
 def main():
@@ -394,7 +399,8 @@ def main():
     audit = Audit()
     local_audit(audit)
     if args.wait:
-        wait_for_deploy(base, args.wait)
+        ok, detail = wait_for_deploy(base, args.wait, args.timeout)
+        audit.add("live:deployment", ok, detail)
     if args.live or args.wait:
         live_audit(audit, base, args.timeout)
 

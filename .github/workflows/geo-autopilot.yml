@@ -117,13 +117,12 @@ jobs:
           echo "::error title=GEO 自动提交失败::无法 push 到 main（检查分支保护 / 并发冲突）"
           exit 1
 
-      - name: 等上线并做线上审计
+      - name: 核对线上 AI 索引和站点地图与本次构建一致并审计
         if: steps.commit.outputs.changed == 'true'
         run: python3 tools/geo_audit.py --wait 600 --live --timeout 10 --report "$RUNNER_TEMP/geo-live.json"
 
       - name: 推送 IndexNow / 百度 / Webhook
         if: steps.commit.outputs.changed == 'true'
-        continue-on-error: true
         env:
           BAIDU_PUSH_TOKEN: ${{ secrets.BAIDU_PUSH_TOKEN }}
           GEO_PUSH_WEBHOOK: ${{ secrets.GEO_PUSH_WEBHOOK }}
