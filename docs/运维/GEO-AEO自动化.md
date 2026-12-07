@@ -9,7 +9,7 @@
 每天 02:23（北京时间）
   → 刷新 Anubis 区块 / OTC 省费 / 小游戏数量
   → tools/build.py 重建全部静态页 + 6 个 AI 知识库 + sitemap + feed + ai.txt + JSON-LD
-  → tools/geo_audit.py --local 硬审计（33 项）
+  → tools/geo_audit.py --local 硬审计（34 项）
   → tools/check_guides.py 逐页精确比对
   → 只提交生成物到 main（不碰手写业务代码）
   → Cloudflare Pages 自动上线

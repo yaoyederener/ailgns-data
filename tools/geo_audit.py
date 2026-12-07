@@ -161,6 +161,24 @@ def local_audit(audit):
     audit.add("local:telemetry-fresh", age is not None and age <= 36,
               "updated_utc=%s (%.1fh old)" % (stamp, age) if age is not None else "missing/invalid updated_utc")
 
+    # 内容生成链路（服务器上的 geo-factory）是否还在每天新增专题。GitHub Actions 只重建、
+    # 不生成新专题，所以必须单独看这张表；超过 10 天没有新专题就说明生成端可能停了。
+    auto = _load_json(ROOT / "tools" / "geo_auto_topics.json")
+    topics = auto.get("topics") if isinstance(auto, dict) else []
+    dates = []
+    for topic in topics if isinstance(topics, list) else []:
+        if isinstance(topic, dict):
+            value = str(topic.get("date") or "").split("T")[0]
+            if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+                dates.append(value)
+    latest_topic = max(dates) if dates else ""
+    try:
+        topic_age = (datetime.date.today() - datetime.date.fromisoformat(latest_topic)).days
+    except Exception:
+        topic_age = None
+    audit.add("local:topic-fresh", topic_age is not None and topic_age <= 10,
+              "latest auto topic %s (%s days ago)" % (latest_topic, topic_age) if topic_age is not None else "no dated auto topics")
+
     try:
         root = ET.parse(str(ROOT / "sitemap.xml")).getroot()
         urls = root.findall(SM_NS + "url")
