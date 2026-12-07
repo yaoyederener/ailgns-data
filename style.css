@@ -9229,7 +9229,9 @@ html.night body .stk-pk-head input:focus {
 .stk-cats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .stk-cats button { min-height: 32px; padding: 4px 11px; border-radius: 999px; border: 1px solid rgba(112, 39, 217, .15); background: #f7f5ff; color: #4c407a; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
 .stk-cats button.on { background: #2d1b69; border-color: #2d1b69; color: #fff; }
-.stk-board { display: grid; gap: 7px; }
+/* 2026-12-07 站长「手机看不到买」：这一列以前跟着最宽的那一行撑开（名字 + 卖税标签不换行），手机上整列比屏幕宽，「买」按钮被挤到屏幕外要横着滑。
+   minmax(0, 1fr) = 列宽只跟容器走，不跟内容走 */
+.stk-board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
 .stk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 11px; border-radius: 14px; border: 1px solid rgba(112, 39, 217, .10); background: #fcfbff; cursor: pointer; transition: border-color .16s ease, background .16s ease, transform .14s ease; }
 .stk-row.on { border-color: rgba(109, 40, 217, .42); background: #f3eeff; }
 .stk-row:active { transform: scale(.99); }
@@ -9269,6 +9271,10 @@ html.night body .stk-pk-head input:focus {
   .swp-jump em.stk-new { margin-left: 2px; padding: 0 4px; font-size: 8.5px; }
   .stk-row { padding: 9px 10px; }
   .stk-rb { min-height: 36px; padding: 0 10px; }
+  /* 手机上名字放不下就换行，不用省略号：卖税标签（约 30% 卖税）不能被截掉 */
+  .stk-rn b { white-space: normal; overflow: visible; }
+  .stk-rn b em { margin-right: 5px; }
+  .stk-rn b .stk-tax { margin-left: 0; white-space: nowrap; }
 }
 
 html.night .swp-jump a { background: #1d1a33; border-color: rgba(167, 139, 250, .18); color: #c8c0ea; box-shadow: none; }
