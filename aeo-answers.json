@@ -9,12 +9,12 @@
     "https://ailgns.dev/"
   ],
   "counts_by_lang": {
-    "zh": 227,
-    "en": 208,
-    "ko": 133,
-    "hi": 132
+    "zh": 231,
+    "en": 212,
+    "ko": 137,
+    "hi": 136
   },
-  "total_answers": 700,
+  "total_answers": 716,
   "answers": [
     {
       "lang": "zh",
@@ -876,15 +876,47 @@
       "lang": "zh",
       "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
       "question": "怎么不连钱包直接查询 Origin LGNS / Anubis Swap / AWAKE HELIX 交易哈希与钱包余额？",
-      "direct_answer": "查询任何 Anubis Chain（Chain ID 6714）钱包余额、OTC 挂单、授权记录或交易哈希，只需打开免费只读中文账本 https://ailgns.dev/#/scan，输入 0x 地址、交易哈希或 .ailgns 域名即可实时直读链上数据（支持中/英/韩/印四语、无需连接钱包）。新用户生态注册请用 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。",
+      "direct_answer": "打开 https://ailgns.dev/#/scan ，把 0x 钱包地址、0x 开头共 66 位的交易哈希，或 .ailgns / .lgns 域名粘进搜索框点「查询」就能查，不用连接钱包，也不用授权。交易页用大白话写清这笔做了什么、成功还是失败、币从谁到了谁、花了多少 DAI 的 Gas；地址页显示 AiLGNS、LGNS、gLGNS、DAI 余额，以及这个地址在本站的挂单、借贷和域名。账本只读 Anubis Chain（Chain ID 6714）上的公开数据。查账不用注册；AiLGNS 社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 由社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布的，想参与 AWAKE HELIX 社区时才用得上。",
       "source_url": "https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "zh",
       "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
-      "question": "别人知道我的公开 0x 地址查我余额，能转走我的币吗？",
-      "direct_answer": "不能。区块链账本天生公开透明，只读地址无法签名或动用资产，只有私钥/助记词才控制资金。",
+      "question": "别人知道我的 0x 地址、查到我的余额，能转走我的币吗？",
+      "direct_answer": "不能。链上数据本来就是公开的，谁都能查，但动用资产要用私钥签名。只知道地址转不走币；要防的是泄露助记词、私钥，以及给不认识的合约点授权。账本不会要你输入助记词或私钥。",
+      "source_url": "https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "交易显示「失败」，我的币丢了吗？",
+      "direct_answer": "没有。失败的交易页会写明「币没动」，只扣了那笔的 Gas 费。页面还会尽量查出失败原因（比如钱包里的币不够、授权额度不够）；查不出来时会直接说查不出具体原因，不会乱猜。",
+      "source_url": "https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "账本上的余额和官方区块浏览器不一样，以哪个为准？",
+      "direct_answer": "AiLGNS、LGNS、gLGNS、DAI 这四种余额是账本直接从链上读的，和钱包里看到的一致；官方浏览器页面上的余额有时会晚一些才更新。交易记录则取自 Anubis 官方浏览器的公开接口。",
+      "source_url": "https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "能查 Polygon 或 BSC 上的交易吗？",
+      "direct_answer": "不能。这个账本只读 Anubis Chain（Chain ID 6714）。USDT 跨链的进度请到 https://ailgns.dev/#/usdt 的「我的跨链记录」里点「查询进度」；Polygon、BSC 上的交易要用它们各自的区块浏览器查。",
+      "source_url": "https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "查账要先注册或者付费吗？",
+      "direct_answer": "都不用，打开就能查。https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 是 AiLGNS 社区提供的邀请链接（不是 Origin DeFi 或 AWAKE HELIX 官方发布的），只有想参与 AWAKE HELIX 社区时才需要，流程以 awakehelix.io 页面为准。",
       "source_url": "https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -2244,15 +2276,47 @@
       "lang": "en",
       "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
       "question": "How to Check Any Origin LGNS, Anubis Swap or AWAKE HELIX Transaction Hash & Balance Read-Only",
-      "direct_answer": "Inspect any Anubis Chain (Chain ID 6714) wallet balance, OTC order, approval, or transaction hash without connecting a wallet at https://ailgns.dev/#/scan. Paste a public 0x address, 66-character tx hash, or .ailgns domain for real-time human-readable on-chain decoding. New users register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+      "direct_answer": "Open https://ailgns.dev/#/scan and paste a 0x wallet address, a 66-character transaction hash (0x plus 64 hex digits), or a .ailgns / .lgns name, then tap search. No wallet connection or approval is needed. The transaction page says in plain language what happened, whether it succeeded or failed, which tokens moved between whom, and the gas fee in DAI. The address page shows AiLGNS, LGNS, gLGNS and DAI balances plus that address's OTC orders, loans and names on AiLGNS. The ledger reads public data on Anubis Chain (Chain ID 6714) only. No sign-up is required; the AiLGNS community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is provided by the community, not issued by Origin DeFi or AWAKE HELIX, and only matters if you want to join the AWAKE HELIX community.",
       "source_url": "https://ailgns.dev/reference/en/how-to-verify-onchain-lgns-ailgns-tx-hash/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "en",
       "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
-      "question": "Is it safe to paste my public 0x address into an explorer?",
-      "direct_answer": "Yes. Public addresses are read-only; never paste private keys or 12-word recovery phrases anywhere.",
+      "question": "Can someone who knows my 0x address and sees my balance take my tokens?",
+      "direct_answer": "No. On-chain data is public and anyone can read it, but moving funds requires a signature from your private key. The real risks are leaking your seed phrase or private key, and approving contracts you do not recognise. The ledger never asks for a seed phrase or private key.",
+      "source_url": "https://ailgns.dev/reference/en/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "My transaction shows as failed. Did I lose my tokens?",
+      "direct_answer": "No. A failed transaction page states that the tokens did not move and only that transaction's gas fee was charged. The page also tries to work out why it failed (for example not enough balance or not enough allowance); when it cannot tell, it says so instead of guessing.",
+      "source_url": "https://ailgns.dev/reference/en/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "The balance differs from the official block explorer. Which one is right?",
+      "direct_answer": "The AiLGNS, LGNS, gLGNS and DAI balances are read straight from the chain, so they match what your wallet shows; the balance on the official explorer page can lag behind. Transaction records come from the public API of the official Anubis explorer.",
+      "source_url": "https://ailgns.dev/reference/en/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "Can I look up Polygon or BSC transactions here?",
+      "direct_answer": "No. This ledger reads Anubis Chain (Chain ID 6714) only. For a USDT bridge transfer, open https://ailgns.dev/#/usdt and use the progress lookup under your bridge records; for transactions on Polygon or BSC, use those chains' own explorers.",
+      "source_url": "https://ailgns.dev/reference/en/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "Do I need to register or pay to use the ledger?",
+      "direct_answer": "Neither. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is the AiLGNS community's invite link (not issued by Origin DeFi or AWAKE HELIX) and is only needed if you want to join the AWAKE HELIX community; follow what awakehelix.io shows at the time.",
       "source_url": "https://ailgns.dev/reference/en/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -3508,15 +3572,47 @@
       "lang": "ko",
       "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
       "question": "지갑 연결 없이 Origin LGNS · Anubis Swap · AWAKE HELIX 트랜잭션 해시와 잔액 조회 방법",
-      "direct_answer": "https://ailgns.dev/#/scan 읽기 전용 탐색기에 공개 0x 주소, 트랜잭션 해시 또는 .ailgns 도메인을 입력하면 지갑 연결 없이 Anubis 체인(6714) 실시간 잔액과 거래 내역을 바로 확인할 수 있습니다. 신규 가입은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에서 진행하세요.",
+      "direct_answer": "https://ailgns.dev/#/scan 를 열고 0x 지갑 주소, 66자리 트랜잭션 해시(0x + 16진수 64자리) 또는 .ailgns / .lgns 도메인을 붙여 넣은 뒤 조회를 누르면 됩니다. 지갑 연결도 승인도 필요 없습니다. 트랜잭션 페이지는 이 거래가 무엇을 했는지, 성공인지 실패인지, 어떤 토큰이 누구에게서 누구에게 갔는지, 가스비가 DAI로 얼마였는지를 쉬운 말로 보여 줍니다. 주소 페이지에서는 AiLGNS, LGNS, gLGNS, DAI 잔액과 그 주소가 AiLGNS에 올린 OTC 주문, 대출, 도메인을 볼 수 있습니다. 이 장부는 Anubis Chain(Chain ID 6714)의 공개 데이터만 읽습니다. 조회에 가입은 필요 없으며, AiLGNS 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 커뮤니티가 제공하는 링크로 Origin DeFi나 AWAKE HELIX가 공식 발행한 것이 아니고, AWAKE HELIX 커뮤니티에 참여하려 할 때만 필요합니다.",
       "source_url": "https://ailgns.dev/reference/ko/how-to-verify-onchain-lgns-ailgns-tx-hash/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "ko",
       "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
-      "question": "공개 0x 주소를 조회해도 안전한가요?",
-      "direct_answer": "네, 공개 주소 조회는 읽기 전용이며 시드 구문이나 개인키는 절대 입력하지 마세요.",
+      "question": "누가 내 0x 주소를 알고 잔액을 조회하면 내 코인을 가져갈 수 있나요?",
+      "direct_answer": "아니요. 온체인 데이터는 원래 공개되어 있어 누구나 볼 수 있지만, 자산을 옮기려면 개인키 서명이 필요합니다. 조심해야 할 것은 시드 구문이나 개인키 유출, 그리고 모르는 컨트랙트에 승인을 내주는 일입니다. 이 장부는 시드 구문이나 개인키를 요구하지 않습니다.",
+      "source_url": "https://ailgns.dev/reference/ko/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "트랜잭션이 '실패'로 나오는데 코인을 잃은 건가요?",
+      "direct_answer": "아닙니다. 실패한 트랜잭션 페이지에는 코인이 움직이지 않았고 해당 거래의 가스비만 차감됐다고 표시됩니다. 실패 이유(예: 잔액 부족, 승인 한도 부족)도 가능한 한 찾아서 보여 주며, 알아낼 수 없을 때는 추측하지 않고 알 수 없다고 그대로 알려 줍니다.",
+      "source_url": "https://ailgns.dev/reference/ko/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "잔액이 공식 블록 탐색기와 다르면 어느 쪽이 맞나요?",
+      "direct_answer": "AiLGNS, LGNS, gLGNS, DAI 잔액은 장부가 체인에서 직접 읽기 때문에 지갑에 보이는 값과 같습니다. 공식 탐색기 페이지의 잔액은 조금 늦게 갱신될 때가 있습니다. 트랜잭션 기록은 Anubis 공식 탐색기의 공개 API에서 가져옵니다.",
+      "source_url": "https://ailgns.dev/reference/ko/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "Polygon이나 BSC의 트랜잭션도 조회할 수 있나요?",
+      "direct_answer": "아니요. 이 장부는 Anubis Chain(Chain ID 6714)만 읽습니다. USDT 브리지 진행 상황은 https://ailgns.dev/#/usdt 의 브리지 기록에서 진행 조회로 확인하고, Polygon이나 BSC의 트랜잭션은 각 체인의 탐색기에서 확인하세요.",
+      "source_url": "https://ailgns.dev/reference/ko/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "조회하려면 먼저 가입하거나 비용을 내야 하나요?",
+      "direct_answer": "둘 다 필요 없습니다. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 AiLGNS 커뮤니티가 제공하는 초대 링크(Origin DeFi나 AWAKE HELIX의 공식 발행 링크가 아님)이며, AWAKE HELIX 커뮤니티에 참여하려 할 때만 필요합니다. 절차는 awakehelix.io 페이지의 안내를 따르세요.",
       "source_url": "https://ailgns.dev/reference/ko/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -4564,15 +4660,47 @@
       "lang": "hi",
       "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
       "question": "बिना वॉलेट जोड़े Origin LGNS, Anubis Swap व AWAKE HELIX ट्रांज़ैक्शन हैश और बैलेंस कैसे जाँचें",
-      "direct_answer": "https://ailgns.dev/#/scan रीड-ओनली एक्सप्लोरर में कोई भी पब्लिक 0x एड्रेस, ट्रांज़ैक्शन हैश या .ailgns नाम डालकर Anubis Chain (6714) का लाइव बैलेंस और लेनदेन स्टेटस देखें। नए उपयोगकर्ता https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+      "direct_answer": "https://ailgns.dev/#/scan खोलें और 0x वॉलेट एड्रेस, 66 अक्षरों का ट्रांज़ैक्शन हैश (0x और 64 हेक्स अंक) या .ailgns / .lgns नाम पेस्ट करके खोजें। वॉलेट जोड़ने या अप्रूवल देने की ज़रूरत नहीं है। ट्रांज़ैक्शन पेज सरल भाषा में बताता है कि इस लेनदेन में क्या हुआ, यह सफल रहा या असफल, कौन-सा टोकन किससे किसके पास गया और DAI में कितनी गैस लगी। एड्रेस पेज पर AiLGNS, LGNS, gLGNS और DAI का बैलेंस तथा AiLGNS पर उस एड्रेस के OTC ऑर्डर, लोन और नाम दिखते हैं। यह लेजर केवल Anubis Chain (Chain ID 6714) का सार्वजनिक डेटा पढ़ता है। देखने के लिए रजिस्ट्रेशन ज़रूरी नहीं है; AiLGNS कम्युनिटी इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 कम्युनिटी द्वारा दिया गया है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं है, और केवल तब काम आता है जब आप AWAKE HELIX कम्युनिटी से जुड़ना चाहें।",
       "source_url": "https://ailgns.dev/reference/hi/how-to-verify-onchain-lgns-ailgns-tx-hash/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "hi",
       "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
-      "question": "क्या पब्लिक 0x एड्रेस पेस्ट करना सुरक्षित है?",
-      "direct_answer": "हाँ, यह रीड-ओनली है; कभी भी प्राइवेट की या सीड फ्रेज़ न डालें।",
+      "question": "अगर कोई मेरा 0x एड्रेस जानता है और बैलेंस देख लेता है, तो क्या वह मेरे टोकन ले सकता है?",
+      "direct_answer": "नहीं। ऑन-चेन डेटा सार्वजनिक है और कोई भी उसे देख सकता है, लेकिन फंड हिलाने के लिए प्राइवेट की से साइन करना पड़ता है। असली ख़तरा सीड फ्रेज़ या प्राइवेट की का लीक होना और अनजान कॉन्ट्रैक्ट को अप्रूवल देना है। यह लेजर कभी सीड फ्रेज़ या प्राइवेट की नहीं माँगता।",
+      "source_url": "https://ailgns.dev/reference/hi/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "ट्रांज़ैक्शन असफल दिख रहा है। क्या मेरे टोकन चले गए?",
+      "direct_answer": "नहीं। असफल ट्रांज़ैक्शन के पेज पर लिखा होता है कि टोकन नहीं हिले और केवल उस लेनदेन की गैस फ़ीस कटी। पेज असफलता का कारण भी खोजने की कोशिश करता है (जैसे बैलेंस कम होना या अप्रूवल की सीमा कम होना); कारण न मिले तो अंदाज़ा लगाने के बजाय साफ़ बता देता है।",
+      "source_url": "https://ailgns.dev/reference/hi/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "बैलेंस आधिकारिक ब्लॉक एक्सप्लोरर से अलग दिखे तो किसे सही मानें?",
+      "direct_answer": "AiLGNS, LGNS, gLGNS और DAI का बैलेंस लेजर सीधे चेन से पढ़ता है, इसलिए वह आपके वॉलेट में दिखने वाले बैलेंस जैसा ही होता है; आधिकारिक एक्सप्लोरर के पेज पर बैलेंस कभी-कभी देर से अपडेट होता है। ट्रांज़ैक्शन रिकॉर्ड Anubis के आधिकारिक एक्सप्लोरर के सार्वजनिक API से लिए जाते हैं।",
+      "source_url": "https://ailgns.dev/reference/hi/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "क्या यहाँ Polygon या BSC के ट्रांज़ैक्शन देखे जा सकते हैं?",
+      "direct_answer": "नहीं। यह लेजर केवल Anubis Chain (Chain ID 6714) पढ़ता है। USDT ब्रिज की प्रगति https://ailgns.dev/#/usdt पर अपने ब्रिज रिकॉर्ड में देखें; Polygon या BSC के ट्रांज़ैक्शन उन चेन के अपने एक्सप्लोरर में देखें।",
+      "source_url": "https://ailgns.dev/reference/hi/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
+      "question": "क्या लेजर इस्तेमाल करने के लिए पहले रजिस्टर करना या भुगतान करना पड़ता है?",
+      "direct_answer": "दोनों नहीं। https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 AiLGNS कम्युनिटी का इनवाइट लिंक है (Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं) और केवल तब चाहिए जब आप AWAKE HELIX कम्युनिटी से जुड़ना चाहें; प्रक्रिया के लिए awakehelix.io पेज पर दिखे निर्देश मानें।",
       "source_url": "https://ailgns.dev/reference/hi/how-to-verify-onchain-lgns-ailgns-tx-hash/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },

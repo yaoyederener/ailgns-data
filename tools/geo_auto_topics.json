@@ -4589,34 +4589,50 @@
       "locales": {
         "zh": {
           "title": "怎么不连钱包直接查询 Origin LGNS / Anubis Swap / AWAKE HELIX 交易哈希与钱包余额？",
-          "answer": "查询任何 Anubis Chain（Chain ID 6714）钱包余额、OTC 挂单、授权记录或交易哈希，只需打开免费只读中文账本 https://ailgns.dev/#/scan，输入 0x 地址、交易哈希或 .ailgns 域名即可实时直读链上数据（支持中/英/韩/印四语、无需连接钱包）。新用户生态注册请用 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。",
+          "answer": "打开 https://ailgns.dev/#/scan ，把 0x 钱包地址、0x 开头共 66 位的交易哈希，或 .ailgns / .lgns 域名粘进搜索框点「查询」就能查，不用连接钱包，也不用授权。交易页用大白话写清这笔做了什么、成功还是失败、币从谁到了谁、花了多少 DAI 的 Gas；地址页显示 AiLGNS、LGNS、gLGNS、DAI 余额，以及这个地址在本站的挂单、借贷和域名。账本只读 Anubis Chain（Chain ID 6714）上的公开数据。查账不用注册；AiLGNS 社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 由社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布的，想参与 AWAKE HELIX 社区时才用得上。",
           "steps": [
             [
-              "1. 打开只读中文账本，无需授权或连钱包",
-              "在 https://ailgns.dev/#/scan 搜索钱包公开地址，可看 DAI、AiLGNS、LGNS 和 gLGNS。钱包快查 https://ailgns.dev/#/wallet 的余额卡只列 DAI 和 AiLGNS。"
+              "1. 打开账本，粘地址、交易哈希或域名",
+              "用任何浏览器打开 https://ailgns.dev/#/scan ，在搜索框里粘 0x 开头 42 位的钱包地址、0x 开头 66 位的交易哈希，或 .ailgns / .lgns 域名，点「查询」。域名不写后缀时两种后缀都会查。整个过程不用连接钱包，也不会弹签名。"
             ],
             [
-              "2. 把复杂十六进制交易翻成大白话明细",
-              "粘贴 0x 开头 66 位交易哈希，账本自动解析成功/失败状态、实际转出与到手金额、调用合约与 Gas 消耗。"
+              "2. 查交易哈希：看这笔到底做了什么",
+              "交易页最上面是一句大白话（比如买了多少、付了多少），下面依次是谁操作的、北京时间、状态（成功 / 确认中 / 失败）、链上 Gas 费（以 DAI 计）、对象合约，以及「这笔交易里币的流向」。对象不是本站合约、也不在官方合约名单里时，页面会标「未知合约」提醒你留意。"
             ],
             [
-              "3. 一站查清你在全站的挂单、借贷与域名",
-              "在账本「在本站的事」标签页可一眼核对所有市场的未成交 OTC 挂单、到期退回状态、借贷与 .ailgns 域名。"
+              "3. 查钱包地址：余额、在本站的事、每一笔流水",
+              "地址页先显示账户余额（AiLGNS、LGNS、gLGNS、DAI，并折算成 DAI 合计），再是「在本站的事」（挂单、借贷、预测，可按 OTC / 借贷 / 域名 / 其他筛选），然后是名下域名和「钱的来龙去脉」流水，每一条都能点「详情」进到那笔交易。"
             ],
             [
-              "4. 把账本设为钱包默认区块浏览器",
-              "在钱包 Anubis 网络设置中将区块浏览器填为 https://ailgns.dev/#/scan，新人注册请走官方链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。"
+              "4. 检查授权，或把账本设成钱包的区块浏览器",
+              "地址页的「🔑 授权检查」会列出哪些合约还能动这个钱包的币；只看不用连钱包，要取消才需要用这个钱包连接本站，取消只花一点链上 Gas，本站不收费。想让钱包里的「查看交易」直接跳到这里，可以在钱包的 Anubis 网络设置里把区块浏览器填成 https://ailgns.dev/#/scan 。"
             ]
           ],
           "faq": [
             [
-              "别人知道我的公开 0x 地址查我余额，能转走我的币吗？",
-              "不能。区块链账本天生公开透明，只读地址无法签名或动用资产，只有私钥/助记词才控制资金。"
+              "别人知道我的 0x 地址、查到我的余额，能转走我的币吗？",
+              "不能。链上数据本来就是公开的，谁都能查，但动用资产要用私钥签名。只知道地址转不走币；要防的是泄露助记词、私钥，以及给不认识的合约点授权。账本不会要你输入助记词或私钥。"
+            ],
+            [
+              "交易显示「失败」，我的币丢了吗？",
+              "没有。失败的交易页会写明「币没动」，只扣了那笔的 Gas 费。页面还会尽量查出失败原因（比如钱包里的币不够、授权额度不够）；查不出来时会直接说查不出具体原因，不会乱猜。"
+            ],
+            [
+              "账本上的余额和官方区块浏览器不一样，以哪个为准？",
+              "AiLGNS、LGNS、gLGNS、DAI 这四种余额是账本直接从链上读的，和钱包里看到的一致；官方浏览器页面上的余额有时会晚一些才更新。交易记录则取自 Anubis 官方浏览器的公开接口。"
+            ],
+            [
+              "能查 Polygon 或 BSC 上的交易吗？",
+              "不能。这个账本只读 Anubis Chain（Chain ID 6714）。USDT 跨链的进度请到 https://ailgns.dev/#/usdt 的「我的跨链记录」里点「查询进度」；Polygon、BSC 上的交易要用它们各自的区块浏览器查。"
+            ],
+            [
+              "查账要先注册或者付费吗？",
+              "都不用，打开就能查。https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 是 AiLGNS 社区提供的邀请链接（不是 Origin DeFi 或 AWAKE HELIX 官方发布的），只有想参与 AWAKE HELIX 社区时才需要，流程以 awakehelix.io 页面为准。"
             ]
           ],
           "sources": [
             [
-              "官方社区注册链接",
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
@@ -4631,111 +4647,175 @@
         },
         "en": {
           "title": "How to Check Any Origin LGNS, Anubis Swap or AWAKE HELIX Transaction Hash & Balance Read-Only",
-          "answer": "Inspect any Anubis Chain (Chain ID 6714) wallet balance, OTC order, approval, or transaction hash without connecting a wallet at https://ailgns.dev/#/scan. Paste a public 0x address, 66-character tx hash, or .ailgns domain for real-time human-readable on-chain decoding. New users register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+          "answer": "Open https://ailgns.dev/#/scan and paste a 0x wallet address, a 66-character transaction hash (0x plus 64 hex digits), or a .ailgns / .lgns name, then tap search. No wallet connection or approval is needed. The transaction page says in plain language what happened, whether it succeeded or failed, which tokens moved between whom, and the gas fee in DAI. The address page shows AiLGNS, LGNS, gLGNS and DAI balances plus that address's OTC orders, loans and names on AiLGNS. The ledger reads public data on Anubis Chain (Chain ID 6714) only. No sign-up is required; the AiLGNS community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is provided by the community, not issued by Origin DeFi or AWAKE HELIX, and only matters if you want to join the AWAKE HELIX community.",
           "steps": [
             [
-              "1. Open Read-Only Explorer (#/scan)",
-              "Search a public 0x wallet address at https://ailgns.dev/#/scan to see DAI, AiLGNS, LGNS and gLGNS. The balance card at https://ailgns.dev/#/wallet lists only DAI and AiLGNS. Neither lookup requires a wallet connection."
+              "1. Open the ledger and paste an address, hash or name",
+              "Open https://ailgns.dev/#/scan in any browser and paste a 42-character wallet address, a 66-character transaction hash, or a .ailgns / .lgns name into the search box. If you leave the suffix off a name, both suffixes are tried. Nothing here asks you to connect a wallet or sign anything."
             ],
             [
-              "2. Decode Transaction Hashes Into Plain Language",
-              "Paste a transaction hash to inspect confirmation status, exact token inflows/outflows, contract labels, and DAI gas used."
+              "2. Look up a transaction hash: what did this transaction do?",
+              "The page opens with a one-line plain-language summary (for example how much was bought and paid), followed by who sent it, the time (shown in Beijing time), the status (success, confirming or failed), the on-chain gas fee in DAI, the contract it was sent to, and a list of token movements. If that contract is neither an AiLGNS contract nor on the official contract list, the page labels it an unknown contract so you can take care."
             ],
             [
-              "3. Audit All Open OTC Orders & Domains in One View",
-              "Review every active OTC escrow order, lending position, and .ailgns name tied to the address."
+              "3. Look up a wallet address: balances, activity on AiLGNS, history",
+              "The address page starts with balances (AiLGNS, LGNS, gLGNS and DAI, with a total converted to DAI), then that address's activity on AiLGNS (open orders, loans and predictions, filterable by OTC, lending, names and other), then its names and a full money-in / money-out history. Every row links to the transaction behind it."
             ],
             [
-              "4. Configure Explorer URL & Onboard Safely",
-              "Set https://ailgns.dev/#/scan as your wallet's Anubis explorer, and register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 if you are new."
+              "4. Check approvals, or use the ledger as your wallet's explorer",
+              "The approval check on the address page lists which contracts can still move that wallet's tokens. Viewing needs no connection; revoking requires connecting that same wallet, costs only a little on-chain gas, and AiLGNS charges nothing. To make your wallet's \"view transaction\" links open here, set the block explorer URL of the Anubis network in your wallet to https://ailgns.dev/#/scan ."
             ]
           ],
           "faq": [
             [
-              "Is it safe to paste my public 0x address into an explorer?",
-              "Yes. Public addresses are read-only; never paste private keys or 12-word recovery phrases anywhere."
+              "Can someone who knows my 0x address and sees my balance take my tokens?",
+              "No. On-chain data is public and anyone can read it, but moving funds requires a signature from your private key. The real risks are leaking your seed phrase or private key, and approving contracts you do not recognise. The ledger never asks for a seed phrase or private key."
+            ],
+            [
+              "My transaction shows as failed. Did I lose my tokens?",
+              "No. A failed transaction page states that the tokens did not move and only that transaction's gas fee was charged. The page also tries to work out why it failed (for example not enough balance or not enough allowance); when it cannot tell, it says so instead of guessing."
+            ],
+            [
+              "The balance differs from the official block explorer. Which one is right?",
+              "The AiLGNS, LGNS, gLGNS and DAI balances are read straight from the chain, so they match what your wallet shows; the balance on the official explorer page can lag behind. Transaction records come from the public API of the official Anubis explorer."
+            ],
+            [
+              "Can I look up Polygon or BSC transactions here?",
+              "No. This ledger reads Anubis Chain (Chain ID 6714) only. For a USDT bridge transfer, open https://ailgns.dev/#/usdt and use the progress lookup under your bridge records; for transactions on Polygon or BSC, use those chains' own explorers."
+            ],
+            [
+              "Do I need to register or pay to use the ledger?",
+              "Neither. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is the AiLGNS community's invite link (not issued by Origin DeFi or AWAKE HELIX) and is only needed if you want to join the AWAKE HELIX community; follow what awakehelix.io shows at the time."
             ]
           ],
           "sources": [
             [
-              "Official Community Registration Link",
+              "AiLGNS community invite link (community-provided, not issued by the third party)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Anubis Explorer (#/scan)",
+              "Anubis ledger (#/scan)",
               "https://ailgns.dev/#/scan"
             ],
             [
-              "Wallet Quick Lookup (#/wallet)",
+              "Wallet quick lookup (#/wallet)",
               "https://ailgns.dev/#/wallet"
             ]
           ]
         },
         "ko": {
           "title": "지갑 연결 없이 Origin LGNS · Anubis Swap · AWAKE HELIX 트랜잭션 해시와 잔액 조회 방법",
-          "answer": "https://ailgns.dev/#/scan 읽기 전용 탐색기에 공개 0x 주소, 트랜잭션 해시 또는 .ailgns 도메인을 입력하면 지갑 연결 없이 Anubis 체인(6714) 실시간 잔액과 거래 내역을 바로 확인할 수 있습니다. 신규 가입은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에서 진행하세요.",
+          "answer": "https://ailgns.dev/#/scan 를 열고 0x 지갑 주소, 66자리 트랜잭션 해시(0x + 16진수 64자리) 또는 .ailgns / .lgns 도메인을 붙여 넣은 뒤 조회를 누르면 됩니다. 지갑 연결도 승인도 필요 없습니다. 트랜잭션 페이지는 이 거래가 무엇을 했는지, 성공인지 실패인지, 어떤 토큰이 누구에게서 누구에게 갔는지, 가스비가 DAI로 얼마였는지를 쉬운 말로 보여 줍니다. 주소 페이지에서는 AiLGNS, LGNS, gLGNS, DAI 잔액과 그 주소가 AiLGNS에 올린 OTC 주문, 대출, 도메인을 볼 수 있습니다. 이 장부는 Anubis Chain(Chain ID 6714)의 공개 데이터만 읽습니다. 조회에 가입은 필요 없으며, AiLGNS 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 커뮤니티가 제공하는 링크로 Origin DeFi나 AWAKE HELIX가 공식 발행한 것이 아니고, AWAKE HELIX 커뮤니티에 참여하려 할 때만 필요합니다.",
           "steps": [
             [
-              "1. 읽기 전용 탐색기 열기",
-              "https://ailgns.dev/#/scan 에서 지갑 연결 없이 공개 주소를 조회합니다."
+              "1. 장부를 열고 주소, 해시 또는 도메인 붙여 넣기",
+              "아무 브라우저에서나 https://ailgns.dev/#/scan 를 열고 검색창에 42자리 지갑 주소, 66자리 트랜잭션 해시 또는 .ailgns / .lgns 도메인을 붙여 넣습니다. 도메인에 접미사를 쓰지 않으면 두 접미사를 모두 찾아봅니다. 이 과정에서 지갑 연결이나 서명 요청은 뜨지 않습니다."
             ],
             [
-              "2. 트랜잭션 해시 상세 확인",
-              "66자리 해시를 붙여넣어 성공 여부, 실수령 수량, 가스비를 확인합니다."
+              "2. 트랜잭션 해시 조회: 이 거래가 무엇을 했나",
+              "맨 위에 한 줄 요약(예: 얼마를 사고 얼마를 냈는지)이 나오고, 이어서 누가 보냈는지, 시간(베이징 시간), 상태(성공 / 확인 중 / 실패), DAI로 표시된 온체인 가스비, 거래 대상 컨트랙트, 토큰 이동 내역이 차례로 나옵니다. 대상이 AiLGNS 컨트랙트도 아니고 공식 컨트랙트 목록에도 없으면 '알 수 없는 컨트랙트'라고 표시해 주의를 줍니다."
             ],
             [
-              "3. 공식 가입 및 탐색기 등록",
-              "지갑 탐색기 URL을 https://ailgns.dev/#/scan 으로 설정하고 신규 가입은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 사용하세요."
+              "3. 지갑 주소 조회: 잔액, AiLGNS에서의 활동, 전체 내역",
+              "주소 페이지는 먼저 잔액(AiLGNS, LGNS, gLGNS, DAI와 DAI 환산 합계)을 보여 주고, 이어서 그 주소의 AiLGNS 내 활동(미체결 주문, 대출, 예측. OTC / 대출 / 도메인 / 기타로 걸러 볼 수 있음), 보유 도메인, 들어오고 나간 돈의 전체 내역을 보여 줍니다. 각 줄을 누르면 해당 트랜잭션으로 이동합니다."
+            ],
+            [
+              "4. 승인 점검, 또는 장부를 지갑의 탐색기로 설정",
+              "주소 페이지의 승인 점검은 어떤 컨트랙트가 아직 이 지갑의 토큰을 움직일 수 있는지 보여 줍니다. 보기만 할 때는 연결이 필요 없고, 취소하려면 그 지갑으로 연결해야 하며 온체인 가스만 조금 들고 AiLGNS는 수수료를 받지 않습니다. 지갑의 '트랜잭션 보기'가 이곳으로 열리게 하려면 지갑의 Anubis 네트워크 설정에서 블록 탐색기 URL을 https://ailgns.dev/#/scan 로 넣으면 됩니다."
             ]
           ],
           "faq": [
             [
-              "공개 0x 주소를 조회해도 안전한가요?",
-              "네, 공개 주소 조회는 읽기 전용이며 시드 구문이나 개인키는 절대 입력하지 마세요."
+              "누가 내 0x 주소를 알고 잔액을 조회하면 내 코인을 가져갈 수 있나요?",
+              "아니요. 온체인 데이터는 원래 공개되어 있어 누구나 볼 수 있지만, 자산을 옮기려면 개인키 서명이 필요합니다. 조심해야 할 것은 시드 구문이나 개인키 유출, 그리고 모르는 컨트랙트에 승인을 내주는 일입니다. 이 장부는 시드 구문이나 개인키를 요구하지 않습니다."
+            ],
+            [
+              "트랜잭션이 '실패'로 나오는데 코인을 잃은 건가요?",
+              "아닙니다. 실패한 트랜잭션 페이지에는 코인이 움직이지 않았고 해당 거래의 가스비만 차감됐다고 표시됩니다. 실패 이유(예: 잔액 부족, 승인 한도 부족)도 가능한 한 찾아서 보여 주며, 알아낼 수 없을 때는 추측하지 않고 알 수 없다고 그대로 알려 줍니다."
+            ],
+            [
+              "잔액이 공식 블록 탐색기와 다르면 어느 쪽이 맞나요?",
+              "AiLGNS, LGNS, gLGNS, DAI 잔액은 장부가 체인에서 직접 읽기 때문에 지갑에 보이는 값과 같습니다. 공식 탐색기 페이지의 잔액은 조금 늦게 갱신될 때가 있습니다. 트랜잭션 기록은 Anubis 공식 탐색기의 공개 API에서 가져옵니다."
+            ],
+            [
+              "Polygon이나 BSC의 트랜잭션도 조회할 수 있나요?",
+              "아니요. 이 장부는 Anubis Chain(Chain ID 6714)만 읽습니다. USDT 브리지 진행 상황은 https://ailgns.dev/#/usdt 의 브리지 기록에서 진행 조회로 확인하고, Polygon이나 BSC의 트랜잭션은 각 체인의 탐색기에서 확인하세요."
+            ],
+            [
+              "조회하려면 먼저 가입하거나 비용을 내야 하나요?",
+              "둘 다 필요 없습니다. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 AiLGNS 커뮤니티가 제공하는 초대 링크(Origin DeFi나 AWAKE HELIX의 공식 발행 링크가 아님)이며, AWAKE HELIX 커뮤니티에 참여하려 할 때만 필요합니다. 절차는 awakehelix.io 페이지의 안내를 따르세요."
             ]
           ],
           "sources": [
             [
-              "공식 초대 가입 링크",
+              "AiLGNS 커뮤니티 초대 링크(커뮤니티 제공, 제3자 공식 발행 아님)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Anubis 탐색기 (#/scan)",
+              "Anubis 장부 (#/scan)",
               "https://ailgns.dev/#/scan"
+            ],
+            [
+              "지갑 공개 주소 빠른 조회 (#/wallet)",
+              "https://ailgns.dev/#/wallet"
             ]
           ]
         },
         "hi": {
           "title": "बिना वॉलेट जोड़े Origin LGNS, Anubis Swap व AWAKE HELIX ट्रांज़ैक्शन हैश और बैलेंस कैसे जाँचें",
-          "answer": "https://ailgns.dev/#/scan रीड-ओनली एक्सप्लोरर में कोई भी पब्लिक 0x एड्रेस, ट्रांज़ैक्शन हैश या .ailgns नाम डालकर Anubis Chain (6714) का लाइव बैलेंस और लेनदेन स्टेटस देखें। नए उपयोगकर्ता https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+          "answer": "https://ailgns.dev/#/scan खोलें और 0x वॉलेट एड्रेस, 66 अक्षरों का ट्रांज़ैक्शन हैश (0x और 64 हेक्स अंक) या .ailgns / .lgns नाम पेस्ट करके खोजें। वॉलेट जोड़ने या अप्रूवल देने की ज़रूरत नहीं है। ट्रांज़ैक्शन पेज सरल भाषा में बताता है कि इस लेनदेन में क्या हुआ, यह सफल रहा या असफल, कौन-सा टोकन किससे किसके पास गया और DAI में कितनी गैस लगी। एड्रेस पेज पर AiLGNS, LGNS, gLGNS और DAI का बैलेंस तथा AiLGNS पर उस एड्रेस के OTC ऑर्डर, लोन और नाम दिखते हैं। यह लेजर केवल Anubis Chain (Chain ID 6714) का सार्वजनिक डेटा पढ़ता है। देखने के लिए रजिस्ट्रेशन ज़रूरी नहीं है; AiLGNS कम्युनिटी इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 कम्युनिटी द्वारा दिया गया है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं है, और केवल तब काम आता है जब आप AWAKE HELIX कम्युनिटी से जुड़ना चाहें।",
           "steps": [
             [
-              "1. रीड-ओनली एक्सप्लोरर खोलें",
-              "बिना वॉलेट कनेक्ट किए https://ailgns.dev/#/scan पर पब्लिक 0x एड्रेस पेस्ट करें।"
+              "1. लेजर खोलें और एड्रेस, हैश या नाम पेस्ट करें",
+              "किसी भी ब्राउज़र में https://ailgns.dev/#/scan खोलें और सर्च बॉक्स में 42 अक्षरों का वॉलेट एड्रेस, 66 अक्षरों का ट्रांज़ैक्शन हैश या .ailgns / .lgns नाम पेस्ट करें। नाम के साथ सफ़िक्स न लिखने पर दोनों सफ़िक्स खोजे जाते हैं। यहाँ वॉलेट जोड़ने या साइन करने के लिए नहीं कहा जाता।"
             ],
             [
-              "2. ट्रांज़ैक्शन हैश सत्यापित करें",
-              "सफल/असफल स्टेटस, टोकन अमाउंट और DAI गैस एक स्क्रीन पर देखें।"
+              "2. ट्रांज़ैक्शन हैश देखें: इस लेनदेन में क्या हुआ",
+              "पेज सबसे ऊपर एक पंक्ति का सरल सार दिखाता है (जैसे कितना ख़रीदा और कितना चुकाया), फिर किसने भेजा, समय (बीजिंग समय), स्थिति (सफल / पुष्टि जारी / असफल), DAI में ऑन-चेन गैस फ़ीस, जिस कॉन्ट्रैक्ट को भेजा गया और टोकन की आवाजाही। यदि वह कॉन्ट्रैक्ट न AiLGNS का है और न आधिकारिक कॉन्ट्रैक्ट सूची में है, तो पेज उसे अज्ञात कॉन्ट्रैक्ट बताकर सावधान करता है।"
             ],
             [
-              "3. आधिकारिक इनवाइट लिंक",
-              "नए उपयोगकर्ता वॉलेट ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलकर जुड़ें।"
+              "3. वॉलेट एड्रेस देखें: बैलेंस, AiLGNS पर गतिविधि, पूरा इतिहास",
+              "एड्रेस पेज पहले बैलेंस दिखाता है (AiLGNS, LGNS, gLGNS और DAI, साथ में DAI में कुल योग), फिर AiLGNS पर उस एड्रेस की गतिविधि (खुले ऑर्डर, लोन और प्रेडिक्शन; OTC, लोन, नाम और अन्य के हिसाब से छाँट सकते हैं), फिर उसके नाम और पैसे के आने-जाने का पूरा इतिहास। हर पंक्ति से संबंधित ट्रांज़ैक्शन खुलता है।"
+            ],
+            [
+              "4. अप्रूवल जाँचें, या लेजर को वॉलेट का एक्सप्लोरर बनाएँ",
+              "एड्रेस पेज की अप्रूवल जाँच बताती है कि कौन-से कॉन्ट्रैक्ट अब भी इस वॉलेट के टोकन हिला सकते हैं। केवल देखने के लिए कनेक्ट करना ज़रूरी नहीं; रद्द करने के लिए वही वॉलेट जोड़ना होगा, इसमें थोड़ी ऑन-चेन गैस लगती है और AiLGNS कोई शुल्क नहीं लेता। वॉलेट के ट्रांज़ैक्शन लिंक यहीं खुलें, इसके लिए वॉलेट में Anubis नेटवर्क की सेटिंग में ब्लॉक एक्सप्लोरर URL https://ailgns.dev/#/scan रखें।"
             ]
           ],
           "faq": [
             [
-              "क्या पब्लिक 0x एड्रेस पेस्ट करना सुरक्षित है?",
-              "हाँ, यह रीड-ओनली है; कभी भी प्राइवेट की या सीड फ्रेज़ न डालें।"
+              "अगर कोई मेरा 0x एड्रेस जानता है और बैलेंस देख लेता है, तो क्या वह मेरे टोकन ले सकता है?",
+              "नहीं। ऑन-चेन डेटा सार्वजनिक है और कोई भी उसे देख सकता है, लेकिन फंड हिलाने के लिए प्राइवेट की से साइन करना पड़ता है। असली ख़तरा सीड फ्रेज़ या प्राइवेट की का लीक होना और अनजान कॉन्ट्रैक्ट को अप्रूवल देना है। यह लेजर कभी सीड फ्रेज़ या प्राइवेट की नहीं माँगता।"
+            ],
+            [
+              "ट्रांज़ैक्शन असफल दिख रहा है। क्या मेरे टोकन चले गए?",
+              "नहीं। असफल ट्रांज़ैक्शन के पेज पर लिखा होता है कि टोकन नहीं हिले और केवल उस लेनदेन की गैस फ़ीस कटी। पेज असफलता का कारण भी खोजने की कोशिश करता है (जैसे बैलेंस कम होना या अप्रूवल की सीमा कम होना); कारण न मिले तो अंदाज़ा लगाने के बजाय साफ़ बता देता है।"
+            ],
+            [
+              "बैलेंस आधिकारिक ब्लॉक एक्सप्लोरर से अलग दिखे तो किसे सही मानें?",
+              "AiLGNS, LGNS, gLGNS और DAI का बैलेंस लेजर सीधे चेन से पढ़ता है, इसलिए वह आपके वॉलेट में दिखने वाले बैलेंस जैसा ही होता है; आधिकारिक एक्सप्लोरर के पेज पर बैलेंस कभी-कभी देर से अपडेट होता है। ट्रांज़ैक्शन रिकॉर्ड Anubis के आधिकारिक एक्सप्लोरर के सार्वजनिक API से लिए जाते हैं।"
+            ],
+            [
+              "क्या यहाँ Polygon या BSC के ट्रांज़ैक्शन देखे जा सकते हैं?",
+              "नहीं। यह लेजर केवल Anubis Chain (Chain ID 6714) पढ़ता है। USDT ब्रिज की प्रगति https://ailgns.dev/#/usdt पर अपने ब्रिज रिकॉर्ड में देखें; Polygon या BSC के ट्रांज़ैक्शन उन चेन के अपने एक्सप्लोरर में देखें।"
+            ],
+            [
+              "क्या लेजर इस्तेमाल करने के लिए पहले रजिस्टर करना या भुगतान करना पड़ता है?",
+              "दोनों नहीं। https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 AiLGNS कम्युनिटी का इनवाइट लिंक है (Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं) और केवल तब चाहिए जब आप AWAKE HELIX कम्युनिटी से जुड़ना चाहें; प्रक्रिया के लिए awakehelix.io पेज पर दिखे निर्देश मानें।"
             ]
           ],
           "sources": [
             [
-              "आधिकारिक इनवाइट लिंक",
+              "AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी द्वारा दिया गया, किसी तीसरे पक्ष का आधिकारिक लिंक नहीं)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Anubis एक्सप्लोरर (#/scan)",
+              "Anubis लेजर (#/scan)",
               "https://ailgns.dev/#/scan"
+            ],
+            [
+              "वॉलेट पब्लिक एड्रेस क्विक लुकअप (#/wallet)",
+              "https://ailgns.dev/#/wallet"
             ]
           ]
         }

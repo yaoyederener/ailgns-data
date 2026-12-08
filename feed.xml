@@ -209,7 +209,7 @@
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/"/>
     <id>https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/</id>
     <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">查询任何 Anubis Chain（Chain ID 6714）钱包余额、OTC 挂单、授权记录或交易哈希，只需打开免费只读中文账本 https://ailgns.dev/#/scan，输入 0x 地址、交易哈希或…</summary>
+    <summary type="text">打开 https://ailgns.dev/#/scan ，把 0x 钱包地址、0x 开头共 66 位的交易哈希，或 .ailgns / .lgns 域名粘进搜索框点「查询」就能查，不用连接钱包，也不用授权。</summary>
   </entry>
   <entry>
     <title type="text">在 Anubis 链上哪里可以用 DAI 买卖 LGNS？ | AiLGNS OTC</title>
