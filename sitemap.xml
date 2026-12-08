@@ -530,6 +530,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/en/bridge/</loc>
     <lastmod>2026-12-08</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bridge/"/>
@@ -933,6 +942,15 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/</loc>
@@ -1358,6 +1376,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/hi/</loc>
     <lastmod>2026-12-08</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
@@ -1779,5 +1806,14 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/</loc>
+    <lastmod>2026-12-08</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
   </url>
 </urlset>

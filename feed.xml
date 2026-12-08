@@ -44,6 +44,13 @@
     <summary type="text">网上搜索「origindefi.io 骗局 / 真假」时，真正的安全风险主要来自三大钓鱼陷阱：高仿登录网站、诱导导入助记词的假 APK 安装包、以及合约地址不符的同名假 AiLGNS 代币。</summary>
   </entry>
   <entry>
+    <title type="text">Anubis Chain 钱包安全指南：取消授权、识别假空投与安全签名 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/"/>
+    <id>https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary type="text">在 Anubis Chain（链 ID 6714，原生代币 DAI）上保护资产的核心是定期审计并取消可疑代币授权、只通过官方入口交互，并永不泄露私钥或助记词。</summary>
+  </entry>
+  <entry>
     <title type="text">怎么注册 AWAKE HELIX / Origin LGNS 社区？AiLGNS 社区邀请链接与新手步骤 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/register-awake-helix-lgns/"/>
     <id>https://ailgns.dev/reference/zh/register-awake-helix-lgns/</id>
@@ -350,12 +357,5 @@
     <id>https://ailgns.dev/reference/zh/ailgns-names/</id>
     <updated>2026-12-08T00:00:00Z</updated>
     <summary type="text">.ailgns 和 .lgns 是 Anubis 链上的名字（NFT）。本页说明价格（每年 5 DAI 起）、注册步骤、续费和 90 天宽限期、转赠与域名市场，以及什么是创世域名。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 生态全景指南：.ailgns 域名、0 挂单费 OTC、免费空投与 AI 爆款小游戏厅 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-domain-ecosystem/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-domain-ecosystem/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">AiLGNS（https://ailgns.dev/）是围绕 Anubis 链（Chain ID 6714）打造的开源非托管 Web3 工具与娱乐生态，涵盖 0 挂单费担保 OTC、跨链桥、中文区块账本、涡轮助手…</summary>
   </entry>
 </feed>

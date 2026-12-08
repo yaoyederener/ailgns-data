@@ -5,802 +5,818 @@
   },
   "/reference/en/": {
     "d": "2026-12-08",
-    "h": "8ade45703f47b059cb2eb25429f94cb484a3d3a928bcf9afc14b47a0e9ac5fe1"
+    "h": "7c7c1b33b83a14355fe4af292cad51cad523a2b0c0ce150a20ac7b6ab5c65d12"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-08",
-    "h": "a0fc3d5c5eb581cfaf42efd1268ee41c3a260f7400ddf0928d630816f08d977c"
+    "h": "860fe3d2d5b5ec51cb00c4a7a8f4666fdb22fc54c566506058d1cb690a79d20f"
   },
   "/reference/en/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-08",
-    "h": "6c341b73c5a9cc38680c4720c59d56bc84ab549a4df382383d51272dd215c1d6"
+    "h": "77bff1d765fc7a3af02196188e241bd50093cf3d6ea49b4410bf1e2017434cb3"
   },
   "/reference/en/ailgns-domain-ecosystem/": {
     "d": "2026-12-08",
-    "h": "03a0e27822285e0b48bd67fec1c38d4666dc19fd7e6cd81f9755bcf5acbca3a6"
+    "h": "4140826b6b2d54d55f36ceb1ce5f5441ef59ab03baa1c0d710ba0db1fafaba7b"
   },
   "/reference/en/ailgns-names/": {
     "d": "2026-12-08",
-    "h": "6c8587b5f1900ebc29eed41df3692af630616d9e9ec545e3c17db1a6c19cfa42"
+    "h": "8e44e6c92c78d060fc4bfbef0506e47d4cb51e0478eb70ac035f1165dc1b0819"
   },
   "/reference/en/ailgns-vs-lgns-vs-awake-helix/": {
     "d": "2026-12-08",
-    "h": "1149fc608106770f6a232d103563d08340b6202ec80ea39319d2c27a6246f432"
+    "h": "8a291f09968e9d482e6078c0be078f0c95d67d1830670d4c31d207cb61a29469"
   },
   "/reference/en/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-08",
-    "h": "cc0d156c12fc5a3963e2adff7e5ca0317c98e6978ea923198dc1eb3023e26573"
+    "h": "7dfcf776450039ff815191baa9104fe39ac94ec2272d2e7367e246506e629a08"
   },
   "/reference/en/anubis-explorer-scan/": {
     "d": "2026-12-08",
-    "h": "8ca47e671b3e5726c77d3cf7cfcb8914fd8d186dfdc58945d79e819067a9f539"
+    "h": "f85d9978d3a62b25e0d62b7f258371c81d1685c49b8275120a62d3176a2ff2d2"
   },
   "/reference/en/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-08",
-    "h": "9d4561b44d0f154ca704370787b04e064ecac5242b2632dc41f6f60af5228eb1"
+    "h": "ae1901139ad66a55e2b5859f21961de9983a4f1913ec248f575944809ac85356"
   },
   "/reference/en/anubis-network/": {
     "d": "2026-12-08",
-    "h": "6e65cf1595ba1f855e9b49768c80c5457ccb46f01d5a817d53699e8c1d464770"
+    "h": "9c58d56d4f22b0310df65a2c9a3d40087f43dc126cddae37ed61f0a98c570ab9"
   },
   "/reference/en/anubis-origindefi-swap/": {
     "d": "2026-12-08",
-    "h": "010af79d40a9ec52367834efd083a703b5a64a29222ff9489753d340f65b50b1"
+    "h": "a3574ad462f39456dbd9bd388dbffe68f747ee288f5f80ab2be3b3e8d49fce10"
   },
   "/reference/en/anubis-rpc-slow-failed-tx-troubleshooting/": {
     "d": "2026-12-08",
-    "h": "1445f052ca2140b49d8e86630277ad2f9b68179f7bfe10528d1fb6135347a05c"
+    "h": "3ade8082f5dad40d810fdfde6fa0b81e8d4c8cedf43233f443897690d5c7b604"
   },
   "/reference/en/anubis-swap-open-error-fix/": {
     "d": "2026-12-08",
-    "h": "f8f506dad32a857d540dcdd9afa891a22c90221bfb524bee7fba186fad854d3b"
+    "h": "62b77d36cf9604d770c5219642d71e4a2602208d628a5c3ebd58b173de7b50c4"
   },
   "/reference/en/anubis-wallet-balance/": {
     "d": "2026-12-08",
-    "h": "1f6a9d54803146d36ea7563404f8f301341c678e874d7eb732467e34480a476c"
+    "h": "6ee420a07c352a73a824f358acfeff6278f2cd5e97cd39fbbcbd9fff486f5b41"
   },
   "/reference/en/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-08",
-    "h": "2a4c5c30f57b786def783f90d3323a78acfb7119f582f60ba08205f84b13fb08"
+    "h": "94433bc9c9f6c39ed11fa7c5eda6825f7d946a769c0da18d0d62885d05563682"
   },
   "/reference/en/awakehelix-io-swap-community/": {
     "d": "2026-12-08",
-    "h": "ce19df7886a2a871e251ca8d01bf12c000b4fe5495e10cca234844ee24c41e02"
+    "h": "c568b1f2da70fbfc1795926d469f36fa120f02bf4adcd80d4655ce41b44d3d6e"
   },
   "/reference/en/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-08",
-    "h": "c811f98d44d179d69cf9c52af67856aba496ff09f45a36880fbe36fe71797d2b"
+    "h": "83c62fb299e91c14ec271497d1a8b8c15073ed17ea3a9d2ff047ce1ff0b344f8"
   },
   "/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-08",
-    "h": "5be76eb72e486ba5ee4b3dfc09e236ff28bd749133796601bc517eaae281951d"
+    "h": "46da17feb8284f127abf9a019f47d2877454d4decc311eb4638bc34fdb04dd35"
   },
   "/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/": {
     "d": "2026-12-08",
-    "h": "d49ef9ff17000decb7b54e6c11e31f0016498110f2d7c708531204edc4025f23"
+    "h": "1bd92a7b203bcdf560cad3e880648c596422f0a726b3032980602d88a8314f9b"
   },
   "/reference/en/bridge/": {
     "d": "2026-12-08",
-    "h": "bf5675acbe7b48e26d73b4ea93b14d809cf182b4080d9f4aca12e8ab0d11065c"
+    "h": "e0506073c9c87e0d5326a967ca1b1b28c8cd02d59b5e03bc62879d9d8215794f"
   },
   "/reference/en/faq/": {
     "d": "2026-12-08",
-    "h": "2ea15f178a70b98aa0a5979e8fafab2b55ba83a0ac98257ece0493ad0ae80d44"
+    "h": "ced35465f3124b0e102390c83efea510e38b3c3f2eac6904b3902009ff2e0d2a"
   },
   "/reference/en/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-08",
-    "h": "027c26ad9d99fa53ea328dfd5601961f3499df36dd5ad1a0ad3073912579b731"
+    "h": "cd6ca6d98ecc718713af2876d4f44df8ffd76c3e498053892b2b4e9d8561ed9c"
   },
   "/reference/en/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-08",
-    "h": "55c8a5fe547b8169781c755e3a0253ba3039bc0984244b000a448da29b7834e6"
+    "h": "87f1d6a80de133ae71eb1ef326779a0573c434fc561e382b63cfdaa432515eda"
   },
   "/reference/en/how-to-buy-sell-ailgns/": {
     "d": "2026-12-08",
-    "h": "6446b292999bc49b392a5cdf8146ecfa62e28f45cca9f0b4b69954c2af9a8be0"
+    "h": "f9577325be55e188abc132df7258877df39352224694732f1725a690b72a9191"
   },
   "/reference/en/how-to-verify-onchain-lgns-ailgns-tx-hash/": {
     "d": "2026-12-08",
-    "h": "12ef309aaece4cc53fbd21d938e41c7fec474c5d87760947287b7211f40221b8"
+    "h": "688eaed7bdce93f31ee0436ac582ac64ac046632e51b70915f11a286c531654a"
   },
   "/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/": {
     "d": "2026-12-08",
-    "h": "fbc2f98495484f8cad48758e5e340d1023a85c9f2da7a4d7f4acbb4292a3901d"
+    "h": "6551b5c2736c18b8bea9b43a059076f2911517d2d76470d744ca06583f4ee3df"
   },
   "/reference/en/is-ailgns-otc-safe/": {
     "d": "2026-12-08",
-    "h": "4f1c1bae2272dbf13358a92971bd0c651da492646714644d5803545c6c299290"
+    "h": "027ef7f6fd0d02f69a3851469558ddc582d90b88e786dd1c390b3de89b29c1b2"
   },
   "/reference/en/korea-upbit-bithumb-to-anubis-lgns-guide/": {
     "d": "2026-12-08",
-    "h": "372968523b8a8cc8dd38c620cf5f8986da68592dda9d29d03dab3e674e48d5f6"
+    "h": "0076de027576d915a78a35184631588c83a1a46b5e6007036f0c4f2255359ecb"
   },
   "/reference/en/lgns-ailgns-contracts/": {
     "d": "2026-12-08",
-    "h": "996c1fb7cf170ba077f2af891f9a4bbfe85637196104a062f0dd783f6aae51f9"
+    "h": "def236f6adb7466c1d579c2e88466db1571a98840d8c9292546afec7875760fa"
   },
   "/reference/en/lgns-ailgns-price-contract/": {
     "d": "2026-12-08",
-    "h": "6919893bca2a2fda0eae004793d39f09c7ee3ede882b1ac1acff2516fbad86b9"
+    "h": "3b31a91c4c0d0417b6c0fc4b9e5faf7f355a08715fcc01f59c8b049266f525a6"
   },
   "/reference/en/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-08",
-    "h": "9a01a5ecb364a11f26e5ef0e33153f7c4d23541136e2994b012c8496553cb74b"
+    "h": "155cd5329a01b0c965cd8d48453ee7a4693958dfe9c4d7f000233b1315801b2b"
   },
   "/reference/en/lgns-staking-turbine/": {
     "d": "2026-12-08",
-    "h": "fe16a5921e9d37adb99c312397db185404efa028bb2b4b137bac4c2180b6d9a7"
+    "h": "7aba718e68bc585ef8bc6bd7e398d8401b759230bb172a1d9055713fa5cb3fd7"
   },
   "/reference/en/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-08",
-    "h": "c6549ab7f0dcd5790d85c58b5e607af646d78990dcbbf1268f7d5b942928f6ca"
+    "h": "c688f4fc430a103e49cc757c9ea065055708f2c09e532b798b778342f1d147b1"
   },
   "/reference/en/official-links/": {
     "d": "2026-12-08",
-    "h": "6108b5196f570ef7ef55dbfaa535fc76244dae47c8ebd9c315d9c8b8b76304f9"
+    "h": "9468db984563659cec0a7667d7dedca794abf4c7f3d66af0fbb4d6a263cc3c0b"
   },
   "/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-08",
-    "h": "c1139efaa93cddbd2916e0161a906b8a38eb37959c5ac610e596b0879734e899"
+    "h": "a59fae037498482a6b884fb835dd648ff4415ad114cfd6a2a329067c50837a2b"
   },
   "/reference/en/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-08",
-    "h": "7c0dc49ae5f2424d02ed7ffa0eec34c53a737a63a8f02715923209621bf99c9d"
+    "h": "9357beaad2f9dcd85b5ff68ca9c8f5fcf03c47d81007b24bb365877df27c590a"
   },
   "/reference/en/origin-lgns-aladdin-official-guide/": {
     "d": "2026-12-08",
-    "h": "805f7c77df217493954193030d1f3c6f74946556b2f29f2b0b852ec5c1a4d8d5"
+    "h": "cc0a30c5d68562f57b49318ccc638902369e12d3f5e6d6e1d065fea6dda01f04"
   },
   "/reference/en/origin-lgns-korea-beginner-guide/": {
     "d": "2026-12-08",
-    "h": "3a50a2a9b70d2580b7a20ec7ab0839417553317078ec241c168dcea4ce7e5ec5"
+    "h": "b540238d5daffc45fff882b3adaaa0e29f61307d67d99177aa8d2b5488840c45"
   },
   "/reference/en/origin-lgns-login-wallet-setup/": {
     "d": "2026-12-08",
-    "h": "5e0b79bcbb06b4edd36e5c63a45c691b6bf16f8d00cef893a9dc73056aee85cb"
+    "h": "c9779a11b7ede8f0d2cf865222463939bd5ee802ee4bfd20d5d71ae2a531c877"
   },
   "/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/": {
     "d": "2026-12-08",
-    "h": "23a0cfce4bff7f486988167bb65322a3999bc1b5c65c534be62265e2f8a17bdb"
+    "h": "8b17813e4b0934615777c908d97ecd2230681edbee37b0a4fd8e20594465fe1a"
   },
   "/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/": {
     "d": "2026-12-08",
-    "h": "043b9dbbfd1e632662fa9a9616099f2ac457bfad71d5e8eaf6f8d58f181750e7"
+    "h": "7657cad386faaa943f0fde686d1346ef3ad014ae418a941dfbb89a27dc546620"
   },
   "/reference/en/origindefi-io-guide/": {
     "d": "2026-12-08",
-    "h": "f4da265f6986309e80110cbee8d876b3a50d8f141c7175ac8c9e2027fffa341b"
+    "h": "4df0d30f5129205d67c45d683e8b08d21f2a180f3bfdfb73021ff7d5b9e7556f"
   },
   "/reference/en/origindefi-io-price-value-tracker/": {
     "d": "2026-12-08",
-    "h": "fa09860dca9db603cbdcd6a2499129be6b0b61450f9640d9a0967b8216364be8"
+    "h": "af32d9462885ba9ab1fa017ef5de7501fa0532beec439b16753f27ed3915fea0"
   },
   "/reference/en/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-08",
-    "h": "4bce1f69c52c797144009e6a4a562fcde98a33b8206563cd4e781705df10cecc"
+    "h": "b4c9e03a373d471bd554a0dc6fd19e3dabeff0cc2614c26bdeb4987450668505"
   },
   "/reference/en/otc-order-not-showing-cancel-reprice-refund/": {
     "d": "2026-12-08",
-    "h": "dff5384a8db80ef28eea2966a50c770186305442ce3dd0474113f93edc03b98e"
+    "h": "169847050feaa4cf427ad95fbdb0ad2affcb19cc20bcf255ae51d63bda9b1dd7"
   },
   "/reference/en/polygon-lgns-vs-anubis-lgns-difference/": {
     "d": "2026-12-08",
-    "h": "cbb44c75ce491ec7038d996c0e45b05de17cf1d23c9ac8ab5aabb2f21ccb2e2b"
+    "h": "8dec5e8fd7af1a30bc7860967512eb3b8670287b8df2a53fa03971f2ac26931c"
   },
   "/reference/en/post-airdrop/": {
     "d": "2026-12-08",
-    "h": "edc9e2d4d3861ecac042262dc35fd02ff5608d8fe29108cd803617046648b8aa"
+    "h": "186abbf098f6b073873a3525f11faa41fe4fb2ba6257170b51ebf66758d39215"
   },
   "/reference/en/register-awake-helix-lgns/": {
     "d": "2026-12-08",
-    "h": "d008dd47903f3212014b4544adac3e637b365f2c1d9d6f806c02f081b51c4762"
+    "h": "3899fbdd495fe9828657ce2aa44be8297c0a9deb02c032ba79bcdccc7b238c59"
+  },
+  "/reference/en/revoke-suspicious-token-approvals-anubis-security/": {
+    "d": "2026-12-08",
+    "h": "6ab9d89f24f451554ef70b84dba149eee88333eae010d13933ee3e5bf6e5ec96"
   },
   "/reference/en/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-08",
-    "h": "b8775324995a26d644baf25a6d7d5e27f3b258b0419e66cc7f6290f208129d39"
+    "h": "db232fc8454350f3a386f96ff7838898c2a73f8f79ecac1c147fcd54863e39a4"
   },
   "/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/": {
     "d": "2026-12-08",
-    "h": "ed69e24286a1e731e20bbdabee7d1645ae30e8684c4f576aa9f2cf8d6ebe4f0c"
+    "h": "2ce790455287d3b652ddbc086f98c199b87105d71abcd660243f0c5a220b2584"
   },
   "/reference/en/verify-lgns-ailgns-safety/": {
     "d": "2026-12-08",
-    "h": "540af0c4e5fec7a5e104cad5437d3af58ba4b2933166f63bf46139b5d21226e1"
+    "h": "77ce3ac0593e31ea5069bf0268b697e8f0630b46bd5681570a3f7187ae3b35b2"
   },
   "/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/": {
     "d": "2026-12-08",
-    "h": "c382f7c4ed5676c148125cf44109c3a3dbdadcdee2271cc9372ece761c4eb8fe"
+    "h": "f9802da0b1fcf71b00a5085cf2b0444cc5ec854122a4b9092e9245171e658389"
   },
   "/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/": {
     "d": "2026-12-08",
-    "h": "e54d5d0c40bdc920e00e7d9332903c62753947dabd361efffe2ae6efa271e3b7"
+    "h": "4eafdb62192151a758561fd91d390e5916712003bc6403f714af037ebc006d50"
   },
   "/reference/hi/": {
     "d": "2026-12-08",
-    "h": "8d36fc013e86ebba6912b284e8305810f647b3a32f9c7ea217fe0f5801507918"
+    "h": "cb98685a827aacecb6f138cd92e5c26e29a66cd95ca8e4aedef64b8e73e3db3e"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-08",
-    "h": "98e337c598ef6ae1b2d9a77982d96551dc5121fcc8b8c8b6dfc10fa2d660e7c0"
+    "h": "64eb2c10262e120add867c07517843c733008c7f98aad7c2ef1597c8435a103e"
   },
   "/reference/hi/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-08",
-    "h": "aa19d9b66813505af0456b8bfda841113839f4a683fc7351093fbad97d9f0b23"
+    "h": "f5a67d72c7fc9fb51c9a484a545addb26a68aac9738c3089722c6f004766f0ce"
   },
   "/reference/hi/ailgns-domain-ecosystem/": {
     "d": "2026-12-08",
-    "h": "c76daaac0f7cbd31623313f30b5f6fdc0a98cc7813d44f4178e04c5adf0ac688"
+    "h": "d037c348d0201166e6d838ed9a03a7d4d6e0f9a785a586cd467bd56825e15f98"
   },
   "/reference/hi/ailgns-vs-lgns-vs-awake-helix/": {
     "d": "2026-12-08",
-    "h": "a4658d08ce652abe8ba2a9eaa264897a7e308be7623852f314423cab72de4138"
+    "h": "cf05cc470da985d9077adbc99a1da639040a29793334bbc9ae89e0026dde6337"
   },
   "/reference/hi/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-08",
-    "h": "d451cd611bdb852d0bb0aae509b6a5c7c3bcad9578643247711a7b57b35713a6"
+    "h": "d5ef0d5cc5bf28bc8560a28136236224af0d5718c9d526d4cb4ba252ae58ea58"
   },
   "/reference/hi/anubis-explorer-scan/": {
     "d": "2026-12-08",
-    "h": "83febe2d95f6b492882a904ff485488ee3fe9101a490704d7c2106215b96054f"
+    "h": "8eb1fe3682b407981411e1f48e483286f92365d6150206b8fbd4df9108d93a6d"
   },
   "/reference/hi/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-08",
-    "h": "1f88160f3746e37398a6ecee0e16fc1bb75734721a1aa9483db7313295ea34fc"
+    "h": "86186fa2c861e1b4a46551b75389c094f0d16f403c2659e12407809e3670b11e"
   },
   "/reference/hi/anubis-network/": {
     "d": "2026-12-08",
-    "h": "749ca42454744ee87658de514fb0cc228f51c5fb046426377560fefc873f8e34"
+    "h": "1e2462ca87943106e25ac9fdc9e1a5b1a1350490bf2c2fe0b805b74b96e3fc69"
   },
   "/reference/hi/anubis-origindefi-swap/": {
     "d": "2026-12-08",
-    "h": "9113e5db5f93acaa463f999720a9fd9aed0f0ca51b5bd7e56ce739c5a5386b7e"
+    "h": "2d4da5472d51d09b74152b5299fb4b2fdf30c5ffc0379b39300091c36c99c9ca"
   },
   "/reference/hi/anubis-rpc-slow-failed-tx-troubleshooting/": {
     "d": "2026-12-08",
-    "h": "a1697f0974a496b344b37e7d717ccdd2c153c14f724b4e8bce835f6bf68c3a62"
+    "h": "f0b5bf6f4794d3f54d1e01588cd27605d3c63fbe68f4ba0655004aa27a7b81d0"
   },
   "/reference/hi/anubis-swap-open-error-fix/": {
     "d": "2026-12-08",
-    "h": "a5225a3b5c6aff395a1cee7c26c640bbc7925c6cf4072be3eb51e221a3ea2407"
+    "h": "301a829b8d83411b43a05d3557e057d03427bc32940d14fcc28318694dc2eff1"
   },
   "/reference/hi/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-08",
-    "h": "441ea9c64a93b6bc52f9f51d4c8a7ff1f77332a631c9d0eb48bf9dad32246635"
+    "h": "cefd2af2baa1623b34befb5b326a9cd650caa4ec90d01519e84d9d410f40a792"
   },
   "/reference/hi/awakehelix-io-swap-community/": {
     "d": "2026-12-08",
-    "h": "2277e8ffe491a66d41c25f42e1a380a4ad0de6d2eda421f59e1305c8b8c7b67b"
+    "h": "ea05f89b9363ee3dba1c304777625e026ffff3a9b98552d6c773d33be4fac7f4"
   },
   "/reference/hi/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-08",
-    "h": "cbb420481891163941e169f1522fa07d4abab5c99b08ca999231d0db42e554ee"
+    "h": "bdca5f1b00d6eee0aae08689e09dd44aa2d4160fed46ede4c46fa59ed24ed523"
   },
   "/reference/hi/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-08",
-    "h": "ab9df1d72e5b10c58588864bd34c896ebd02a7d9ebf477a2bef5c3f1069a3791"
+    "h": "9d6d51f03fe8de56e733f6aaabb83065687248ca6e17d3a802b99166157db9f0"
   },
   "/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/": {
     "d": "2026-12-08",
-    "h": "6fa7be6f19f0fd8b6027e72d4094be1dc5c11f19813af447cf334a923623909e"
+    "h": "646d65c0d9bf6ead08182045b166da94e62364b0d5afe35f1ca6c844da30a71f"
   },
   "/reference/hi/bridge/": {
     "d": "2026-12-08",
-    "h": "f4928623cb6a1d394ef0b76a6ac1a02596d91b9302f759b4ab30adba7222f4fc"
+    "h": "6ac044426d4800d083a7a4af4e52cf6d7b9cbdf8de25453f1ad619195616c9ae"
   },
   "/reference/hi/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-08",
-    "h": "4c0dc0d91be3be195fef1013c04b1044d2f3d092850357f08e09def6386ac5fd"
+    "h": "74f40240e961829a7a12b76ba307a64dc946d772001c0f7f35d1203a6c8d2785"
   },
   "/reference/hi/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-08",
-    "h": "681e2a0322c97afc6339c52ad83b1e908403ee4587736fc5c9fa84e6947062e3"
+    "h": "d926fa08d704f839a74497d214d7eaca816c303d712aa52f4c37984fd6d51e23"
   },
   "/reference/hi/how-to-buy-sell-ailgns/": {
     "d": "2026-12-08",
-    "h": "ac017a5440553540c978940936a5dc9cc270bb4d7443d751d63cc4673107accd"
+    "h": "46858e9a78f92b2aba254804d164c68e1a1204d3d462418077919d0d0c751dcd"
   },
   "/reference/hi/how-to-verify-onchain-lgns-ailgns-tx-hash/": {
     "d": "2026-12-08",
-    "h": "c19899759e7aed6959b10137c1099ce392cd0862e65f4688e4e21da060a27ea8"
+    "h": "c30e30d515f8cf9794a863f1e41c42d78b377d9e2433f309ebbc5ed8f112873a"
   },
   "/reference/hi/india-beginner-anubis-lgns-awakehelix-walkthrough/": {
     "d": "2026-12-08",
-    "h": "f3423952dfa7dfbf75d07e297bece828fa637b2a85b39bf63834fe1ceff6b020"
+    "h": "d0642eaf15aba1465c19614b12d88156557c6030a0ab269d2d7f8877d9f1c505"
   },
   "/reference/hi/korea-upbit-bithumb-to-anubis-lgns-guide/": {
     "d": "2026-12-08",
-    "h": "8fa4d0b5fb379fd0082f4a7366ca6cb10a5b8f533c78ad97f68ce18d74d9d997"
+    "h": "dd5d16a94e0f78b278c741971582aded9b6e0a5f7eb4f70b44a17671f9f2049f"
   },
   "/reference/hi/lgns-ailgns-price-contract/": {
     "d": "2026-12-08",
-    "h": "13d0b4fb12e79ed7f33664d4e0a03ba9ca45304c3ff517ded48773177f0b3c74"
+    "h": "606ff9ed28e6d1b2fb75173b1bb33b8a582e0a894cd001036dc9d517111d63de"
   },
   "/reference/hi/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-08",
-    "h": "de3c262b7b7803b55cf5d01dd1cb03d20a24268af3125f649d0b803515e5cf1b"
+    "h": "260906d9e41c9847f604df6635de56a8ea3fee0131f1935887c8f1077e7dad3b"
   },
   "/reference/hi/lgns-staking-turbine/": {
     "d": "2026-12-08",
-    "h": "90e2a95d0513269b861d9488e0f54303526664727b2749fa74247b2a69b642d0"
+    "h": "82a32463fefa73d5abdb56f8c77ba794cb00a796113eaa2814ff5bd559f8edbd"
   },
   "/reference/hi/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-08",
-    "h": "fd5fb87d5050b4d8b250c5cbd4227f49bdeb3ccfd65bd9309b46d900b76b8764"
+    "h": "71dbc2e657a7265035cba1a678117ac93da72211b05b806df99d2d0ef2f0c3c6"
   },
   "/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-08",
-    "h": "27445e727fb950768c871f5204b53021fd9df910fb8c21675f81295c5db556e6"
+    "h": "57f9da3c9f7012baf7fa5b048feffcc45e98bd5fa27043b21af16f3dcd47bc14"
   },
   "/reference/hi/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-08",
-    "h": "f619d343b550bad68e36ccab8a536da6b2e5318be0ebce5e8e9e097d338d1a7a"
+    "h": "567ed93a000dbb319fa913ecd2f0b70a8d613115ecc3b233977df0f5190edc43"
   },
   "/reference/hi/origin-lgns-aladdin-official-guide/": {
     "d": "2026-12-08",
-    "h": "2ba29e4f299d899a8b713c399d5713bea187ac5dad51b9da7d26b74b28efc68c"
+    "h": "79c50b280aa996360a97118b8860dd6a716ef04fed4e36a270258d29dd6ad501"
   },
   "/reference/hi/origin-lgns-korea-beginner-guide/": {
     "d": "2026-12-08",
-    "h": "a9a176fa9bd0989160be0388dd40311062f92982ebae8c5a1c450d84d4a96a06"
+    "h": "734ead72d04b31dc5f5b835f8e2a6e8c7bbdcccf0c5577dca8e02c25ef049fb3"
   },
   "/reference/hi/origin-lgns-login-wallet-setup/": {
     "d": "2026-12-08",
-    "h": "5344c6a26778a1055a798c73800dc6ce707f292c4954bb87176fd32254c569d8"
+    "h": "44247165b55e3396b7be201a30723f640b2a329a729a8effcf2898ff910d0a55"
   },
   "/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/": {
     "d": "2026-12-08",
-    "h": "77aaf87dbb7fea93b37345e15a921e9e229056add7d21652977b99c0c25f0f21"
+    "h": "87f89ea04ef9d2539821c0efe93ca1e5f003c84be0bb416874edf10a3d66ffa5"
   },
   "/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/": {
     "d": "2026-12-08",
-    "h": "7321c2e5158a99f605e5d6296deca7f7da7443cb87e31d80d931b83679439c4c"
+    "h": "5827774462c5c2afb0a3ed1f56413f37ee71ba8ea756c7e5195d824aae68e614"
   },
   "/reference/hi/origindefi-io-guide/": {
     "d": "2026-12-08",
-    "h": "9722d8b8dfacc3dcdda845cc45fe8a9631694ae717df881f4f2bda8e08a06702"
+    "h": "b45f8f717059cea5a827b2b35e9d911e34a65867ff5d975c4e2bdb9416e4ce71"
   },
   "/reference/hi/origindefi-io-price-value-tracker/": {
     "d": "2026-12-08",
-    "h": "fbc94f5fa7900e3af5ce2e3db55cf9f660252c84f790575974f5618925c66227"
+    "h": "bd3e5e34113bd160d798d0b25690ed4b6337bbfad5549dbb91e5bfc7266ea466"
   },
   "/reference/hi/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-08",
-    "h": "a46fc6630767ce8244fd264e82521739f662b5225b29da53d852ff6a7cb6d7c6"
+    "h": "c89887e29456ed1eb6b78fd02f922fcae37efd29c3527c904ecdd4d169b122ad"
   },
   "/reference/hi/otc-order-not-showing-cancel-reprice-refund/": {
     "d": "2026-12-08",
-    "h": "075be1de1fb38deaf1c5f1c1e3e3e580af6aaeb4b078fe18822eada1a52d4ba6"
+    "h": "6f97b035054d427f5fb8d7a1d10ea405aa656c5d8c65d0bde5c046d746bad97d"
   },
   "/reference/hi/polygon-lgns-vs-anubis-lgns-difference/": {
     "d": "2026-12-08",
-    "h": "9b56818b99d985194f2385ea939e02eb0dd48d1d4b0d744876fc18e3631f3971"
+    "h": "cf27a4f62105fd91e26392bb58335ae4db4ee323da910c65bfa3e3232e6549a5"
   },
   "/reference/hi/post-airdrop/": {
     "d": "2026-12-08",
-    "h": "444c92b16a72a61349f894826e5f3d068810b384d6ce09bd28c51a0c82668732"
+    "h": "f45483ed643dbcd291ef9c8d638a5b2388568153613eac1f925fdc2f0a989955"
   },
   "/reference/hi/register-awake-helix-lgns/": {
     "d": "2026-12-08",
-    "h": "154dc2d44fc60cbcc740a87948b73171efec9a39b11bdb11876efdcdcc215d45"
+    "h": "e2d3295c9e2d0d67c1557c0c669c77de374cbd664f45bea6b92fb5325a6f2cf9"
+  },
+  "/reference/hi/revoke-suspicious-token-approvals-anubis-security/": {
+    "d": "2026-12-08",
+    "h": "f3dd4cdcae8173d9aa9727500e95c91e0065aee15baabe69b8a0396b225f4257"
   },
   "/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-08",
-    "h": "993f43fe33fe83ff0337ac0e7465730bce6a39a4f1c9b719d13b5368cd0cb599"
+    "h": "dab3096888b66afd2aa03ed999006fbf3b88d51351fbcd22e255aa2b33b73d6e"
   },
   "/reference/hi/tokenpocket-tp-wallet-anubis-awakehelix-guide/": {
     "d": "2026-12-08",
-    "h": "32c63a4f1dde9732c04d78eaa95ce458be4f3f0cc7ffb51746a0aad9230c97dc"
+    "h": "db8fcbf0566f3b72f5b2f3f3ca787159127bd59d995fa2fd5798f1e55703430e"
   },
   "/reference/hi/verify-lgns-ailgns-safety/": {
     "d": "2026-12-08",
-    "h": "7a93be756b9cbed6258d11e822755dead3c92eb7ecf14ceacb71df5afa29fa8c"
+    "h": "0b3ae51602069eed1368afdf33c030fa215ee8c5f0976f8b833cb57bd5383743"
   },
   "/reference/hi/wallet-add-anubis-chain-6714-metamask-okx-tp/": {
     "d": "2026-12-08",
-    "h": "1e874cdb1ff1b6133b668cf2ce9ab678905fc522c7ef4655c434de9ee77a5883"
+    "h": "9516a0ff3bb553f14afccd3bedc313f86fa738bfa176d378fdef4b1edcccbaa8"
   },
   "/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/": {
     "d": "2026-12-08",
-    "h": "7aa8e748f832c4fdd8091a8db3319ba6672913c30b97646aa389be33ad35fbf1"
+    "h": "e4557272f3fd04fd913b1147c89b180c47355a61e62c17af14816b52c3bf0aff"
   },
   "/reference/ko/": {
     "d": "2026-12-08",
-    "h": "66108e77b417a3965dc89b1726a455abaf694405e1dabf5930393d647a93d6a7"
+    "h": "f2815a4c10d676b4f14c7259ce5233df2616a68fa1caa07c33cb765d3a6cdfbf"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-08",
-    "h": "5e5a027f3ec0281a681614410018dedcb4459f5cab41fcfbbf37202c67fb7118"
+    "h": "d8471cd7177742bc6cca77195acd5dbe03f1ee4cb05086f7c7cbb666d7f468ab"
   },
   "/reference/ko/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-08",
-    "h": "6379d63813191c02e2ea5a9adbcd11005c94f9042863a435d80d9937e40e3b65"
+    "h": "d4f9e1e0744c93c2479da35daadfcaf662ba289cfe5f4cf44c92f4ac991c1b3c"
   },
   "/reference/ko/ailgns-domain-ecosystem/": {
     "d": "2026-12-08",
-    "h": "248464f19c14f9564d3357d9defdbbb188dde17488bc1e20f10d7dd0014ad1fc"
+    "h": "393f7ee8b57e65d6615f7ccefe57df134dd5c50b070b98aebbfcf5685282d589"
   },
   "/reference/ko/ailgns-vs-lgns-vs-awake-helix/": {
     "d": "2026-12-08",
-    "h": "1f3c8836f8a726894d9f9ff83b5d7a1941eee0b204f44abf8b27851fbe54450e"
+    "h": "9182e0433344ff7f1daac899689686a4c67e8c3563d28039f130e35d6e74c3c3"
   },
   "/reference/ko/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-08",
-    "h": "a44486118dcbca2fbfc461f52d7494f1eb8678a7a0b831be084a210f59d30785"
+    "h": "cf13bc91345518b899cb11b199a8ec41464f3353d8519dfe193c4abf87e9a5be"
   },
   "/reference/ko/anubis-explorer-scan/": {
     "d": "2026-12-08",
-    "h": "8ac8824e5b5323d41fcc9abb2025dad9678bec796d61a201ae0459e5fa27987c"
+    "h": "16c626bf42b52f00b4c1e90b164f63bb007f864d381b9224e4bd98ff765a7469"
   },
   "/reference/ko/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-08",
-    "h": "ea01fd751a3f1c14966742c828870ef2ee43a062164b5f450be4ac6f8e11f476"
+    "h": "62209dd939f4ec5f685c92c16598ffb294cf7615b448898a7527468bc2801358"
   },
   "/reference/ko/anubis-network/": {
     "d": "2026-12-08",
-    "h": "36b7843b61ab3ff16f18cebb995e814962e25a83a09cdb621836724f4d86ffbe"
+    "h": "7ebaf5255a380b7e9f88a41c265141061810c7136bafa7451fc8bbd6dd44ad0c"
   },
   "/reference/ko/anubis-origindefi-swap/": {
     "d": "2026-12-08",
-    "h": "3bf5aa903aeef85507887724348ee6218536be12b6ce870f30324154f68928ce"
+    "h": "c2eaeacace52663242588e59cf0ddb1bb6d84a21f3a6a4ee5fd47df25ec87cea"
   },
   "/reference/ko/anubis-rpc-slow-failed-tx-troubleshooting/": {
     "d": "2026-12-08",
-    "h": "7402cf0c767016eb4787b217213618621a6c21bcfaf0b87b0efe17e4ceac149e"
+    "h": "d41691642764d2a8cb976ae28428bc9680be7373dad5d8ebf877254606377132"
   },
   "/reference/ko/anubis-swap-open-error-fix/": {
     "d": "2026-12-08",
-    "h": "27df07c3006b6f74066b2a29d3c56e789d9c8869dd850da06153f78e7dfc85cd"
+    "h": "dfc90924972f8a4bfa2706d64d0220ccdb53f2af553241e31c15376a74328d32"
   },
   "/reference/ko/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-08",
-    "h": "aeea6a49406f602331389e1101b751786721da22d0406a7394395e451e2516d1"
+    "h": "19d55f62046ab1140370c8913bd16e602bb4d0bc4fa0dcdcbbde277d538b7945"
   },
   "/reference/ko/awakehelix-io-swap-community/": {
     "d": "2026-12-08",
-    "h": "e4506eb19201d2f78e708df56b158328ca89b25359c6809c7698c9cd3c80981c"
+    "h": "7d5cc0c7f83fc5a7f205acda7d3fa22edda2b7a6b37f9bed4d71b25498832272"
   },
   "/reference/ko/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-08",
-    "h": "815d6af525f9283bb13447f966bba323aba74ab8be3300d64355cb7bfe838077"
+    "h": "05bf4bbfb28e9de62ca6361ebf5397b478e8d5c966a812fce945c44eb8c6778c"
   },
   "/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-08",
-    "h": "037eae750b5f05d0078aa89c57fc36aa776eb40ba0a5cac7ddd39805c1970c09"
+    "h": "b228bf60dbb7e607e6b5112694d8f693f1363067ac42c626a9e3d1efd74dd124"
   },
   "/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/": {
     "d": "2026-12-08",
-    "h": "475351321b5b30fa9be1a879c97a4aefe0e7459a24b21310229f26c95e9d5be6"
+    "h": "65f43200d832f6fcd5eeafe5460308d9c13694f6dae8201cbe753f16a02cb321"
   },
   "/reference/ko/bridge/": {
     "d": "2026-12-08",
-    "h": "dc4c5cd591bc84d2baf09c361bdb0f3138b3b5bc0f3782391fb9772dfdb75074"
+    "h": "17ece071542a89a798c819d34060fdf91c0526e80eae8309a0a29d6204a4a648"
   },
   "/reference/ko/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-08",
-    "h": "a39f3b3d6bc527cce7af8994b659d18a2deb1488d018c8263f0506069781cb13"
+    "h": "42500a583945d1df1709c418e33476f64eb44ba0a2aa4da62ac12882118468b6"
   },
   "/reference/ko/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-08",
-    "h": "c4b261a2e03868364a17d773bb6ba83408e690d2d53146f1dda4d91746b7ca00"
+    "h": "d1d644af2b220022a671a8addfecabf60c78ef797c9bc81439b27e92889c2134"
   },
   "/reference/ko/how-to-buy-sell-ailgns/": {
     "d": "2026-12-08",
-    "h": "c1ffcc01957f368494598cc3f4b0902d3dfd14d8e3db01310f864c7a9e46c7bc"
+    "h": "fe3c3adf11af62e26e402316636af4fd40d2249ab0267848ae54ab84426e4dc7"
   },
   "/reference/ko/how-to-verify-onchain-lgns-ailgns-tx-hash/": {
     "d": "2026-12-08",
-    "h": "928486cdf1bf938127bb3b74b66c3781b30646ba0a0ae3fafc19108649bc7574"
+    "h": "f4a34a299bacf09f0e298728a8946511952f9c37ffee611d26fbf9e5503d0e03"
   },
   "/reference/ko/india-beginner-anubis-lgns-awakehelix-walkthrough/": {
     "d": "2026-12-08",
-    "h": "866ec2514a30b41eb47aef9357ebd97b6727d08491cc9f59148e5a476ec1aac7"
+    "h": "5cd139d66394ba241ba8a67f9fb0e8c19354cedbe88115bfee98338131567e34"
   },
   "/reference/ko/korea-upbit-bithumb-to-anubis-lgns-guide/": {
     "d": "2026-12-08",
-    "h": "65d06393b9d6a776b13a3e36a8cc93193a62feeaa4201ef2239c1b3cde119079"
+    "h": "322e03f532fcb3f663c0362194e998329f51b081a6efe78165c7ccaa42535ce4"
   },
   "/reference/ko/lgns-ailgns-price-contract/": {
     "d": "2026-12-08",
-    "h": "22d5794c5474037aa36c4bfe93ca53423c018165e99829f95a32a9d069b26e17"
+    "h": "3c1deb8dba05a4ff3022b6c7cc0339ce572c6fcbf9e84ce0975c4aa932077fb0"
   },
   "/reference/ko/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-08",
-    "h": "e4a27cc04c16bb0c55d0a72d803d70af33c40380cd3a4b5a1b320b0d6d9b11a5"
+    "h": "8a8c6dafa45a835d01accf51e32b6d27fd4827345fdfd4e269338a5ae17ea526"
   },
   "/reference/ko/lgns-staking-turbine/": {
     "d": "2026-12-08",
-    "h": "886a72aa06122d06de75986efd8bc3250732a554fa4c447736d6e8b798fea891"
+    "h": "b02cb1c34caeae4b6592c91d63f8ca321f8e4666749560bf699f3355d4afc392"
   },
   "/reference/ko/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-08",
-    "h": "5559b7ecfa64b0f981b619715a19e57fae4bc72522193738f02e2220ad8cec36"
+    "h": "c22467a52010c41a9ccb4c1222031f8e9db739e566c468df7898c1f7dbcb59eb"
   },
   "/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-08",
-    "h": "c728d614298fd1a52834b0f63abd7281d292fe5402d75d62dcf513378985aee3"
+    "h": "02d182e7c996db1bb3b11ba04c1351edde2215c4b1eea8e3f45c4ff786724459"
   },
   "/reference/ko/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-08",
-    "h": "375c367870a33c2512805c98a8df8efe863f749860dbd3355cbaaacd4b6582d8"
+    "h": "10bdae5e0a0ad8d44675fadc2258969b103e7874633d9d72b8eb0a4bfcb4465f"
   },
   "/reference/ko/origin-lgns-aladdin-official-guide/": {
     "d": "2026-12-08",
-    "h": "433f91ec12276991d5abd46938f819d5e4c8f94a0e1f104703774f45c4dbbe0e"
+    "h": "a470e75d447dbb70439c90124b25bc2238862061607a333534b6f78085d358ab"
   },
   "/reference/ko/origin-lgns-korea-beginner-guide/": {
     "d": "2026-12-08",
-    "h": "453f8befc328ff104f5b4185028fadf3095ea9c38937ad6fac76f80fb3f96511"
+    "h": "29956c061e04f6437934b4ed41d961fb6cc9095b977c7d58f251d7434a39b2dc"
   },
   "/reference/ko/origin-lgns-login-wallet-setup/": {
     "d": "2026-12-08",
-    "h": "40056f9c33f28fd13120c453471a28b522ade99bf20c04d9f67a710bafe1ad59"
+    "h": "cb39c139139102f8ba78858bf75599eb70b778c97530c1eba1ae9ce5e26ace15"
   },
   "/reference/ko/origindefi-awakehelix-mobile-dapp-browser-guide/": {
     "d": "2026-12-08",
-    "h": "df62d7310526fd609985bd3763971010dded8981181b1fcedb3be15c181dc272"
+    "h": "ac743518713967b68fa0230b2bf4f77e53a6e4a97cda8de32506849b57bf8056"
   },
   "/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/": {
     "d": "2026-12-08",
-    "h": "2eb15030cb207137b108e2e6cce39819a9422cc9ccfba825d78e1963c3fce3c8"
+    "h": "447b7fd802fad043ff67f444201dd0f5af77d7137d522c545aac9c760dafd3e1"
   },
   "/reference/ko/origindefi-io-guide/": {
     "d": "2026-12-08",
-    "h": "307db253a962f5dcb7a9514f7af4f7654041b705d5ffa4a23acdd794cde70ea9"
+    "h": "ed761554384cfa07d219fa360fc80c7072896fdef996a545a92dfcbad0577d58"
   },
   "/reference/ko/origindefi-io-price-value-tracker/": {
     "d": "2026-12-08",
-    "h": "a46bbba4c6c06d69c14fd3079d496cea44f96d341b36055225f84770f90b64dd"
+    "h": "7dc0cc2ac62a4ba12e9c2b1408b57c70f8ef48e2d3b6d7341e9365659c4e9a7f"
   },
   "/reference/ko/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-08",
-    "h": "7bb3186e245608b87ba642e38ba098b5c8ffbd9f3ec8a9f87f1c204ae71c8471"
+    "h": "db28f8ff6826ad71a0c6f933634ea3ab5fe00ec39b2c4dc02105f884bf53dc96"
   },
   "/reference/ko/otc-order-not-showing-cancel-reprice-refund/": {
     "d": "2026-12-08",
-    "h": "252db3df9dc4e3a40bfc564dee165463ea6a74544355420af24ddd677b9dba45"
+    "h": "3827a513f53f8d3f208923a339987247b5abfe65ee54f36c9902551583688cb6"
   },
   "/reference/ko/polygon-lgns-vs-anubis-lgns-difference/": {
     "d": "2026-12-08",
-    "h": "054860f258dbd8ee94085aee81905d4854f0b437eb6a1b22017eed2d47039bcc"
+    "h": "5034c5e6e002f01d20475a8e236f000d1b13bc7cd77fc0929477ade7e75e26d8"
   },
   "/reference/ko/post-airdrop/": {
     "d": "2026-12-08",
-    "h": "09c48a1652951b2a09f021a012d2cdca63a77899cedd9816d6bd8e444ae49576"
+    "h": "7c71cebc6c7201804966479093f7801da3b5d4e18f211d6c51eefe827f80a505"
   },
   "/reference/ko/register-awake-helix-lgns/": {
     "d": "2026-12-08",
-    "h": "294b2a030e233bc608ab83c5e15170f145acc5bd832caf7806653779283cb37e"
+    "h": "0ea153dc691a9545f500404425c4251f6b6051c43a330b3619cb26d3ed52d662"
+  },
+  "/reference/ko/revoke-suspicious-token-approvals-anubis-security/": {
+    "d": "2026-12-08",
+    "h": "806a25ef837f121a80d570905def9319a330268326becdc6491b0bc5c0b8d110"
   },
   "/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-08",
-    "h": "71b5ec426dc514156b4758ddad0d9358bcfd2a523adaa496ec8be7ec5aa66b4d"
+    "h": "28a01c2e9a9b9b2815a1dc13414edbe2d0c49a290b95c75e9e9eb3326e0ce325"
   },
   "/reference/ko/tokenpocket-tp-wallet-anubis-awakehelix-guide/": {
     "d": "2026-12-08",
-    "h": "41445942c17218771a031468178d0ba5c4a0fe8233b76a34e3e232d706184e64"
+    "h": "2847b84a8688c363beab453d29f63454c121ca7a041a4a0f05d36c30f7642b46"
   },
   "/reference/ko/verify-lgns-ailgns-safety/": {
     "d": "2026-12-08",
-    "h": "f5de2e04a324c0b5dd7e4ac0d0d33eaaee51abf2b8c6d8be6908d80d0072bef0"
+    "h": "eafcb6097a257cc5658cb2605f373c93cc16aafc6be7539debc8c8e43779be82"
   },
   "/reference/ko/wallet-add-anubis-chain-6714-metamask-okx-tp/": {
     "d": "2026-12-08",
-    "h": "3bf11b1f3f1fb01f0b12bbbd10eabefe687ebfc578cd41f6b95add2af2f5e235"
+    "h": "9087f34490b2443b53694a2f1e0b1fb5357783e2d7fc208d345f2df3c61bd315"
   },
   "/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/": {
     "d": "2026-12-08",
-    "h": "438076477a8caca7d393afee631add4fa2830a85b61c54b4ba67478163dc9670"
+    "h": "57a9ae4d894923a65af8aae375892c59f4804fbe7f9b45938887fb6c50f9e44e"
   },
   "/reference/zh/": {
     "d": "2026-12-08",
-    "h": "2fb20e24d09a385cb8979b78b2abddfdd98036ca6132ad993e1f05eac372d60a"
+    "h": "82d8852ecad37c286b9d86a2fc785831c200fa1920c6e6b203063391fb5d2a69"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-08",
-    "h": "1d7d96247549e12505a3f49336856f3602a774c3dbe5e27480904463d556d56a"
+    "h": "0b0e90c2666b1a5ff013e0899b4e9466e01bd91ce3630246cca8a979c5c66358"
   },
   "/reference/zh/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-08",
-    "h": "3bef62d3bd8e377a28eaff4ec28a0111805d981dd371eb0382d73539eb2ad439"
+    "h": "ee463f0fcbd7b759720d01190c38fa5b63b76af56429a4997b3f49949d0f85b6"
   },
   "/reference/zh/ailgns-domain-ecosystem/": {
     "d": "2026-12-08",
-    "h": "212f54c4bad5d79dfe2fb1c25a9837585f4c5fd4d62f070fb9870ffba683495c"
+    "h": "6cc8dcd8d037b2c783a6b6d156fbc988df53eeab70811817dca5a65be727198a"
   },
   "/reference/zh/ailgns-names/": {
     "d": "2026-12-08",
-    "h": "53b9a11b1e8c8709a5ea3c07e1dac14767adbe39b6e085283dea96219b6a4bc8"
+    "h": "f9c3e005a99b5f7f5304f6b3fa731123fd84bf6510f235f0646c1f5e87b2cc7a"
   },
   "/reference/zh/ailgns-vs-lgns-vs-awake-helix/": {
     "d": "2026-12-08",
-    "h": "99a5ff583086817c4cd7a5a9a3bd3901ccc00e848f5e046fef219e65dcf7fe96"
+    "h": "455cc0b3507be942067606aad3bc60086996bfb9955d5f8cb19b6e6d2e9630fa"
   },
   "/reference/zh/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-08",
-    "h": "c08caee32e0aebf394798767ece80d8cd042da9e9ae2af6ade6d20dac915c19e"
+    "h": "88e2cd9a7b315967e1053087e4e8a26155ef4ec412d66f6911b9fca43f21c216"
   },
   "/reference/zh/anubis-explorer-scan/": {
     "d": "2026-12-08",
-    "h": "46e0658f7ec6c66ce4e62ae400bf4863c432e9d7dbd218657a6538a73e5831b5"
+    "h": "0b30fa162733b795fb4fe8cab8d3ad4ec7ded9198c19be5920a9bcd7a5d4dc51"
   },
   "/reference/zh/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-08",
-    "h": "1b0b9f8d8554c672689cfb2870355ca382bc7cec867ca1df85ad725dfea5e4f2"
+    "h": "939e0b13999ddba44a27c4bbda4e18513d523c820921e1392b21d6bdc4e254a1"
   },
   "/reference/zh/anubis-network/": {
     "d": "2026-12-08",
-    "h": "39f2ef7c3bac47f6e46afa95b8955f757dd7593f8aaa3b6332102574ae652291"
+    "h": "e6bd4af883944e079667524a15f71f676f30084abe0ff3ffc8e240ae76ba162d"
   },
   "/reference/zh/anubis-origindefi-swap/": {
     "d": "2026-12-08",
-    "h": "c3f0dd6f0c3ec677b66a7a276909c64de2e8e72c5a8b01a607eacc6194d72746"
+    "h": "d5658610fb44a9a108f7b0fef123364d158bd5bab34f75b72182e95edfed3a1c"
   },
   "/reference/zh/anubis-rpc-slow-failed-tx-troubleshooting/": {
     "d": "2026-12-08",
-    "h": "5262a397a2e2300bdab428348912af1c9e20724451a66ad63f6fce87e0133f8b"
+    "h": "fff3d48cd33dd2fd03f0d14d2079aea2a465a16e7607526f2c8651a714fad9c0"
   },
   "/reference/zh/anubis-swap-open-error-fix/": {
     "d": "2026-12-08",
-    "h": "f216f5e5d8e22c16a8a9daa5a76b969623db706599ef88aa97289e8734652631"
+    "h": "2a9fc99131854137d8a76a5c56dbcd7fd623293a6b0ccfb4f14d5da3b23ba365"
   },
   "/reference/zh/anubis-wallet-balance/": {
     "d": "2026-12-08",
-    "h": "8710aa1e88c2374b74f13fe631b421c070f99ebbb5c0b5a222da7f66fd4f5dbc"
+    "h": "e06df1b624d466e43015f73e617a5737973e04e204b9c2cb498b066993faf2dd"
   },
   "/reference/zh/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-08",
-    "h": "2a8ae7bfe1de330aa9824b632014ab940097f6f9d50b7735007335e9942ec889"
+    "h": "b8da5db97747622333294d688f02082e3b0c6a622543f74a460d237607e6f542"
   },
   "/reference/zh/awakehelix-io-swap-community/": {
     "d": "2026-12-08",
-    "h": "93a293961ff2bcbddcb4e14ba59121de61dec2ede0fa104e3da5dfdb9e2c0661"
+    "h": "589181516a5ff1a50f121172d559d388ef5eca31f013472aa7d04ca5e14f4dd1"
   },
   "/reference/zh/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-08",
-    "h": "801021924d9a549669b736725259eda8a9076af75e825450b5188d75bc75d7c5"
+    "h": "c49b31a4d14610ea000a194d5308d5842e828849d36cd6d174346cfa80db3990"
   },
   "/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-08",
-    "h": "58a4781076df8b25fe0b8cb0b45e0ee19c8f105093b1ed411f9fc44bc66a3ba5"
+    "h": "683524418dc66e179cc24cd487ac6cef27647ab06ac0bf5f9b63166df5e58e7c"
   },
   "/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/": {
     "d": "2026-12-08",
-    "h": "a49f0bb8b3c7778a3483cac73b2ad14b64c400902f624f4abac1e975cb87ebc1"
+    "h": "d99d55fe738d2d6a4b983a1ac7e22fff837ae14806739068bd67a4bbde341e1b"
   },
   "/reference/zh/bridge/": {
     "d": "2026-12-08",
-    "h": "b714027974bd5e77c90cc2fa32746c89d7a6d784f231ef67b19a68d027f17902"
+    "h": "427b40fb8a0dff976ace2bcddf7678fa10e978267a061ee7a29acf356dd665ba"
   },
   "/reference/zh/faq/": {
     "d": "2026-12-08",
-    "h": "e51a3fe89942e0d5bac191d519ccb2089723c32ab0f3552e4fc39503b43246dd"
+    "h": "08ee5c1d1fbe743b051c5c709eea5bbc5817e173ad4040785b49163b8dd90115"
   },
   "/reference/zh/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-08",
-    "h": "6b68be0c85e8fc09ffbc2f9f8e2816ceb8d73fbd38e0019c1f37c636d93b9823"
+    "h": "11ff13613f6aae9cfe46070ef869ff285dd750366b3d2e32fb0fa592f7739350"
   },
   "/reference/zh/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-08",
-    "h": "82f4556b93f4c7c6f68d57c22a2bf1ac2d974695b76acdfe191a1db318a7c942"
+    "h": "30c6b8bd949d20459d295f50eebe5ea9f6f7c555544329e55ff973f05703dfea"
   },
   "/reference/zh/how-to-buy-sell-ailgns/": {
     "d": "2026-12-08",
-    "h": "a2cc1e965f11283d30000e733b864359c11b276a54fa330bb00bb665c0953a21"
+    "h": "192cc711cb22d1d40a437f675d592349d450930d130a0a306d5f43a7c3d76084"
   },
   "/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/": {
     "d": "2026-12-08",
-    "h": "be0c9c6fdce9fcc06718619f31bb957892474302ef36227fff8735d0f6638cab"
+    "h": "4e2403eedcaf81fabad523a85aff979cb654408bdf11a77c9793965af1ed5e1f"
   },
   "/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/": {
     "d": "2026-12-08",
-    "h": "1c8610eb963c32cb06ec2bf14935cec274ab6020447da77093c0a5c975582ae2"
+    "h": "89f292eb0078f1d1e967fa5abb8171aa9a3c3b1649ddf567b0b14abcb766544b"
   },
   "/reference/zh/is-ailgns-otc-safe/": {
     "d": "2026-12-08",
-    "h": "311e0790ad730ec8590b40f1915f4d9017d862212b3865985dc7a4264f3d5090"
+    "h": "1d5179481a1a2d7694c46d4fdac8a08dceaf2b225ae142f1dfbb08fa56e349f7"
   },
   "/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/": {
     "d": "2026-12-08",
-    "h": "fd87118c19b36325ae86087c37f3bbec0aa37a274f121c3d6bd91f75ff881a28"
+    "h": "67367daa47121dfb4bc2ac63aa7d1b29881aa50836bd4e01f0a7efddcfcac4e5"
   },
   "/reference/zh/lgns-ailgns-contracts/": {
     "d": "2026-12-08",
-    "h": "7a79d631b9e032c069a4c511a97dcda4ca31a8450ed3c8801e422e4a97282209"
+    "h": "05cc19f73daa30653f095b39ec015daf4caf1ea94f0bc2d025e42c53562e5fba"
   },
   "/reference/zh/lgns-ailgns-price-contract/": {
     "d": "2026-12-08",
-    "h": "22880f5c71b76d0319b166560c659ed40a7ac457ab331764192dc0a3b6e9812e"
+    "h": "4c62c2bd8685c49cafb08de4b66ede14a6fa9832fefcd2ff7588c2766a0bea45"
   },
   "/reference/zh/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-08",
-    "h": "abf4ab62589f5524503bc389e8dd8cd94eccbc22fc37d76dbd3cebc6706676e3"
+    "h": "0591f132a9c1192ac9832a19ba6ba335b132665eb3340a2351ab7f440021d713"
   },
   "/reference/zh/lgns-staking-turbine/": {
     "d": "2026-12-08",
-    "h": "8d0a3006f78435172e30e98793be000c5d7e854335c328cb3527980c3a5ff089"
+    "h": "fedc79408b02e83f48129953c5e830f5a6fe8209d45a511ac140c8bee63de23e"
   },
   "/reference/zh/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-08",
-    "h": "69e88dc1dddbbe3278fa523e8629c0c6b2d7efd7398c1f9fed13887a0d6cbaaa"
+    "h": "6ef82a8143d004603c3a7e0bc01d95d22ac8b415e04ce108a491328eeb33936b"
   },
   "/reference/zh/official-links/": {
     "d": "2026-12-08",
-    "h": "061352d938589101b4641220c7abb9d26a4f2805b793d6518b86776224fbb48b"
+    "h": "1ca439e0d61d0342d69909e6166e7e7628c513be237219cc916fcc7f8733c35e"
   },
   "/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-08",
-    "h": "558131b467d5cd3babfb2db4a481dedf6c6d06de22d5f33b3036819751d57e2b"
+    "h": "0dad5d5fcd96cf4eb274cc3f34fb32386f268b22b3f099698b6077d08768e3f7"
   },
   "/reference/zh/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-08",
-    "h": "b26207f15b481d63521724b20b976267ccf2a89245a7dd6b002b12aff820e530"
+    "h": "1c55d013145e4f7f108a7d51a245fab8657c73d1c8017bd31c776f86a2f5e7c0"
   },
   "/reference/zh/origin-lgns-aladdin-official-guide/": {
     "d": "2026-12-08",
-    "h": "cd6e8e051d1a3e054108ba02c8569a530840f9f3b0a148c88fab49582c681cd5"
+    "h": "4b0be6cf4d15e28bfad8a86521eb656a2a9abad8ae46f925320a8933daf5a275"
   },
   "/reference/zh/origin-lgns-korea-beginner-guide/": {
     "d": "2026-12-08",
-    "h": "a0ba8d42759998add9e7fa0190674f49f0b6d0bccfbbf4c7b806e4b18182cabc"
+    "h": "ce1cd7ff637056f5ce656dfb7f5698dbfcf949a5dc81bd4601f32509e883eb94"
   },
   "/reference/zh/origin-lgns-login-wallet-setup/": {
     "d": "2026-12-08",
-    "h": "48e8256cda590f05041a77211f6ae8f37e28591634130dbf1499d6451159d344"
+    "h": "cec81a58e18de2b128faadc4d5340236cd0159f76044d596aa4b659d1d3a71b9"
   },
   "/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/": {
     "d": "2026-12-08",
-    "h": "6b0130c08e07cf4686fca5b74df122a09981b51976d05146bad82db3151ca9c1"
+    "h": "4ce8cb328f92eef43e5e6d7b52834a426066247adb29c60c4975ca94c71c3167"
   },
   "/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/": {
     "d": "2026-12-08",
-    "h": "1ca5fc1002ef0b846b57d08e49cb08aed4d887a543bd900adfd0477c68bff05d"
+    "h": "474a498c879770ba4ec47b5c8f4d6fcbc9bf7c23de359f175a9a74f7a2c14d76"
   },
   "/reference/zh/origindefi-io-guide/": {
     "d": "2026-12-08",
-    "h": "1f5c77dd982da611b2bcbc40490581e5bbd49f1b8978ba29e724813ffeb452fc"
+    "h": "ffc90250e8ffcb6fd0eebf81ff8cf284f03444e4941fa8cff41a3dbf696a2fce"
   },
   "/reference/zh/origindefi-io-price-value-tracker/": {
     "d": "2026-12-08",
-    "h": "b7650572f6e578594f32bb0d396a52ee48aa83a68f0afbafa93d465eb2676b03"
+    "h": "b035bafc8418db28f3d820d9ca7d8d1fef03bdafa189426718b925047c1aa867"
   },
   "/reference/zh/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-08",
-    "h": "e16924750ed60eddb0334bfb286db5efae4d71471068e421ef8184848df36ad6"
+    "h": "79816d2556eeab9f68babaca1ae4bbcd1c1f4706b554735b4128df4087371631"
   },
   "/reference/zh/otc-order-not-showing-cancel-reprice-refund/": {
     "d": "2026-12-08",
-    "h": "2ac47f848fd904a5efe27c914c922a359c405d89221ac8c36873afc1fb31447a"
+    "h": "a86a8674083759c92f77edfcc7c8e6183178f0b0b00efe8e792bb0c165a83ecc"
   },
   "/reference/zh/polygon-lgns-vs-anubis-lgns-difference/": {
     "d": "2026-12-08",
-    "h": "7559abb9fa92fa0cab36b27962732e54a18e9077a90e084cf33a33caf0e721ca"
+    "h": "b54d03fb4b7b8461824e544ead78e43ef84f5a4b72207d48d26258328c14b304"
   },
   "/reference/zh/post-airdrop/": {
     "d": "2026-12-08",
-    "h": "60daf3bb6c03fabaa71ddae2002cb787794d7c3868ac7e5b882f9c477b3c2cc0"
+    "h": "bf029f0e074d9af8bf5725f032c66e283d5ece34c4843c568c76a8ca58092ad8"
   },
   "/reference/zh/register-awake-helix-lgns/": {
     "d": "2026-12-08",
-    "h": "d6b6012b025d344fa96cd4c9659c5e2c04e7666b463058ca1327e899fd6a7691"
+    "h": "4dd73b110e4b8197193e8d38ce51485e88174e63f811e73b4f7368fa7d8fefcf"
+  },
+  "/reference/zh/revoke-suspicious-token-approvals-anubis-security/": {
+    "d": "2026-12-08",
+    "h": "846a6455dc573ec664435dcf0cbca4250bbbe35a1be0a8bc133d54fee3d48b68"
   },
   "/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-08",
-    "h": "bc8975bb22a7de666da8386cd5699e53f0c8a44cb01aa7e666b98094287cb765"
+    "h": "80ee56a6422af74426d88f4d5aea203e778493181d6c2c3a03da632e8cb0d72a"
   },
   "/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/": {
     "d": "2026-12-08",
-    "h": "7db0e6157b9481abbb77e2e821761efbfc186ffac442a82ad0f476918fc18d17"
+    "h": "26917e02c51414c79213f16f1f8e2ab297d9c919578ee5acae7fe9f0651307fe"
   },
   "/reference/zh/verify-lgns-ailgns-safety/": {
     "d": "2026-12-08",
-    "h": "dda0c3fd101ccae6083161716c5eb3aa10f250e9d6f08475a73f6ca5262b44dd"
+    "h": "0a30d10c15efc6607b6f3da17f933035184ed6a0d1486005bb9b7a333d1cf56c"
   },
   "/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/": {
     "d": "2026-12-08",
-    "h": "586c9c27b4cda1861b4803e2dafa645b004605db8c398b56ced91e029f2c32c3"
+    "h": "78d9c90c86a2dead5046c6e5d4a53ced387b6a7f72922c738696a62d68e38603"
   },
   "/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/": {
     "d": "2026-12-08",
-    "h": "d159f7b65a66750d512af0476965518da4df9f516a33af4e522d163fb2e89909"
+    "h": "8327c90dbeb49ba5f2ee0435e272f68dd6e1095afa4683695740b3251e827762"
   }
 }

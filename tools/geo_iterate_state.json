@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-08T18:41:29Z",
+  "updated_utc": "2026-12-08T18:49:43Z",
   "runs": [
     {
       "at": "2026-12-08T17:30:21Z",
@@ -58,6 +58,53 @@
         "ok": true,
         "warnings": 0,
         "checked_at": "2026-12-08T17:30:21Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-08T18:49:29Z",
+      "score": null,
+      "previous_score": {
+        "passed": 42,
+        "total": 42,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-08T18:41:29Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "ok",
+        "detail": "spicious-token-approvals-anubis-security`: zh=Anubis Chain 钱包安全指南：取消授权、识别假空投与安全签名\n[geo-factory 2026-12-09 02:49:15 BJ] Running python3 tools/build.py ...\n[geo-factory 2026-12-09 02:49:28 BJ] Running tools/check_guides.py against 127.0.0.1:39199 ...\n[geo-factory 2026-12-09 02:49:29 BJ] Local build + check_guides + stealth + AI corpus gate 100% PASS (slug=revoke-suspicious-token-approvals-anubis-security)!\n{\n  \"status\": \"local_built\",\n  \"slug\": \"revoke-suspicious-token-approvals-anubis-security\"\n}"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-08T18:49:43Z",
+      "score": {
+        "passed": 42,
+        "total": 42,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-08T18:49:43Z"
+      },
+      "previous_score": {
+        "passed": 42,
+        "total": 42,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-08T18:41:29Z"
       },
       "regression": false,
       "topic": {
