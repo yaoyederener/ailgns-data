@@ -144,13 +144,7 @@ def render_ecosystem_table(lang):
 
 def render_geo_meta(lang, title, description, canonical_url):
     """Emit ByteDance (Doubao/Toutiao), Baidu, DeepSeek, and OpenGraph meta tags (zero scripts, zero alternate links)."""
-    stats_p = ROOT / 'tools' / 'geo_live_stats.json'
-    upd_utc = '2026-12-03T22:00:00Z'
-    if stats_p.exists():
-        try:
-            upd_utc = str(json.loads(stats_p.read_text(encoding='utf-8')).get('updated_utc') or upd_utc)
-        except Exception:
-            pass
+    published, upd_utc = _page_times(canonical_url)
     # Convert UTC ISO string to +08:00 for bytedance:updated_time
     upd_bj = upd_utc.replace('Z', '+00:00')
     try:
@@ -181,7 +175,7 @@ def render_geo_meta(lang, title, description, canonical_url):
         '<meta property="og:image:width" content="512">',
         '<meta property="og:image:height" content="512">',
         '<meta name="twitter:card" content="summary">',
-        '<meta property="bytedance:published_time" content="2026-12-01T08:00:00+08:00">',
+        f'<meta property="bytedance:published_time" content="{escape(published)}">',
         f'<meta property="bytedance:updated_time" content="{escape(upd_bj)}">',
         f'<meta property="article:modified_time" content="{escape(upd_utc)}">',
     ])
@@ -197,10 +191,53 @@ def _live_stats_cached():
     return {}
 
 
+# 页面首次发布日期（北京日期），给 bytedance:published_time 和 JSON-LD 的 Article.datePublished 用。
+# 自动专题：取 tools/geo_auto_topics.json 里记录的 date / created。
+# 手写页面：按 git 首次提交核对过（2026-12-09）——中 / 英文最早这 8 个是 12-02，其余（含韩 / 印地语版）是 12-04。
+# 以后新增手写页面请在这里登记日期，否则按 12-04 输出。
+_EARLY_PAGES = ('', 'anubis-wallet-balance', 'lgns-ailgns-contracts', 'faq', 'ailgns-names',
+                'how-to-buy-sell-ailgns', 'is-ailgns-otc-safe', 'official-links')
+_AUTO_DATES = None
+
+
+def published_date(canonical_url):
+    global _AUTO_DATES
+    if _AUTO_DATES is None:
+        _AUTO_DATES = {}
+        try:
+            data = json.loads((ROOT / 'tools' / 'geo_auto_topics.json').read_text(encoding='utf-8'))
+            for t in data.get('topics') or []:
+                day = str(t.get('date') or t.get('created') or '')[:10]
+                if t.get('slug') and re.fullmatch(r'\d{4}-\d\d-\d\d', day):
+                    _AUTO_DATES[t['slug']] = day
+        except Exception:
+            pass
+    m = re.match(re.escape(ORIGIN) + r'/reference/(zh|en|ko|hi)/(?:([^/]+)/)?$', canonical_url)
+    if not m:
+        return '2026-12-01'
+    lang, slug = m.group(1), m.group(2) or ''
+    if slug in _AUTO_DATES:
+        return _AUTO_DATES[slug]
+    return '2026-12-02' if lang in ('zh', 'en') and slug in _EARLY_PAGES else '2026-12-04'
+
+
+def _page_times(canonical_url):
+    """返回（首次发布时间，最近修改时间）。发布时间记为北京时间当天 0 点；
+    修改时间取遥测刷新时间，但不会早于发布时间（新专题当天遥测还没刷新时）。"""
+    published = published_date(canonical_url) + 'T00:00:00+08:00'
+    upd_utc = str(_live_stats_cached().get('updated_utc') or '2026-12-03T22:00:00Z')
+    try:
+        pub_dt = datetime.datetime.fromisoformat(published)
+        if datetime.datetime.fromisoformat(upd_utc.replace('Z', '+00:00')) < pub_dt:
+            upd_utc = pub_dt.astimezone(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    except Exception:
+        pass
+    return published, upd_utc
+
+
 def render_entity_microdata(lang, canonical_url):
     """Zero-script Schema.org SpeakableSpecification + Organization Entity Graph (sameAs)."""
-    st = _live_stats_cached()
-    upd_utc = str(st.get('updated_utc') or '2026-12-03T22:00:00Z')
+    upd_utc = _page_times(canonical_url)[1]
     lang_tag = {'zh': 'zh-Hans', 'en': 'en', 'ko': 'ko', 'hi': 'hi'}.get(lang, 'en')
     return (
         f'<div hidden aria-hidden="true">'
@@ -539,7 +576,9 @@ def _jsonld_for_page(route, html):
         "headline": h1, "description": description,
         "mainEntityOfPage": {"@id": page_id},
         "author": {"@id": org_id}, "publisher": {"@id": org_id},
-        "datePublished": "2026-12-01", "dateModified": modified,
+        "datePublished": (_meta(html, r'<meta property="bytedance:published_time" content="([^"]+)"')
+                          or published_date(canonical) + 'T00:00:00+08:00'),
+        "dateModified": modified,
         "inLanguage": lang, "image": ORIGIN + "/favicon.png",
         "isAccessibleForFree": True,
         "citation": [ORIGIN + "/llms.txt", ORIGIN + "/ai-index.json", ORIGIN + "/aeo-answers.json"],
