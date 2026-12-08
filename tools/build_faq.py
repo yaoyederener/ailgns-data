@@ -199,9 +199,15 @@ def lead(lang):
 
 
 def rich(text):
-    """纯文字答案 → HTML：转义，网址变链接，换行保留。"""
+    """纯文字答案 → HTML：转义，网址变链接（句尾的标点不算进网址），换行保留。"""
+    def link(m):
+        url, tail = m[0], ''
+        while url[-1] in '.,;:':
+            url, tail = url[:-1], url[-1] + tail
+        return f'<a href="{url}" rel="noreferrer">{url}</a>{tail}'
+
     s = escape(text, quote=False)
-    s = re.sub(r'https?://[^\s<>"\'，。；）)]+', lambda m: f'<a href="{m[0]}" rel="noreferrer">{m[0]}</a>', s)
+    s = re.sub(r'https?://[^\s<>"\'，。；）)]+', link, s)
     s = re.sub(r'(?<![/\w.])ailgns\.dev(/#/[A-Za-z0-9/_-]*)', lambda m: f'<a href="{m[1]}">{m[0]}</a>', s)
     return s.replace('\n', '<br>')
 
