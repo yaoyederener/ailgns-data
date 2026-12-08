@@ -178,8 +178,8 @@
       "lang": "zh",
       "slug": "register-awake-helix-lgns",
       "url": "https://ailgns.dev/reference/zh/register-awake-helix-lgns/",
-      "title": "怎么注册 AWAKE HELIX / Origin LGNS / AiLGNS 社区？官方邀请链接与新手教程",
-      "summary": "加入 AWAKE HELIX / Origin LGNS / AiLGNS 生态社区，请直接通过官方指定邀请注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask 等）的内置 DApp 浏览器中打开，切换到 Anubis 链（Chain ID 6714）并连接钱包即可完成社区注册绑定。全程非托管，绝不索要私钥或助记词。",
+      "title": "怎么注册 AWAKE HELIX / Origin LGNS 社区？AiLGNS 社区邀请链接与新手步骤",
+      "summary": "注册不用填账号密码：在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask 等）的内置 DApp 浏览器里打开 AiLGNS 社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，切换到 Anubis 链（Chain ID 6714），连接钱包并按页面提示确认即可。这条链接由 AiLGNS 社区提供，带的是社区的推荐地址（尾号 B322），不是 Origin DeFi 或 AWAKE HELIX 官方发布的链接；注册页面在 awakehelix.io 上，具体流程以该页面当时显示为准。全程不需要、也不要输入私钥或助记词。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -578,8 +578,8 @@
       "lang": "en",
       "slug": "register-awake-helix-lgns",
       "url": "https://ailgns.dev/reference/en/register-awake-helix-lgns/",
-      "title": "How to Register for AWAKE HELIX / Origin LGNS / AiLGNS Community (Official Invite Link & Setup Guide)",
-      "summary": "To register and join the AWAKE HELIX / Origin LGNS / AiLGNS ecosystem community, open the verified official invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside your Web3 wallet DApp browser (OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask), switch to Anubis Chain (Chain ID 6714), and connect your wallet to complete registration non-custodially without ever sharing a seed phrase.",
+      "title": "How to Register for the AWAKE HELIX / Origin LGNS Community (AiLGNS Community Invite Link & Steps)",
+      "summary": "There is no username or password: open the AiLGNS community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside a Web3 wallet's DApp browser (OKX Wallet, Bitget Wallet, TokenPocket or MetaMask), switch to Anubis Chain (Chain ID 6714), connect your wallet and confirm as the page prompts. The link is provided by the AiLGNS community and carries the community's referral address (ending in B322); it is not issued by Origin DeFi or AWAKE HELIX. Registration itself happens on awakehelix.io, so follow what that page shows at the time. You never need to enter a private key or seed phrase.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -986,8 +986,8 @@
       "lang": "ko",
       "slug": "register-awake-helix-lgns",
       "url": "https://ailgns.dev/reference/ko/register-awake-helix-lgns/",
-      "title": "오리진 LGNS · AiLGNS · AWAKE HELIX 커뮤니티 가입 방법 및 공식 초대 링크 안내",
-      "summary": "AWAKE HELIX · 오리진 LGNS · AiLGNS 생태계 커뮤니티에 가입하려면 Web3 지갑(OKX, Bitget Wallet, TokenPocket, MetaMask 등) 내장 DApp 브라우저에서 공식 초대 등록 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열고 Anubis 체인(Chain ID 6714)으로 전환한 뒤 지갑을 연결해 안전하게 등록을 완료하세요. 개인키나 시드 구문은 절대 요구하지 않습니다.",
+      "title": "AWAKE HELIX · 오리진 LGNS 커뮤니티 가입 방법: AiLGNS 커뮤니티 초대 링크와 단계별 안내",
+      "summary": "아이디나 비밀번호는 필요 없습니다. Web3 지갑(OKX, Bitget Wallet, TokenPocket, MetaMask 등)의 내장 DApp 브라우저에서 AiLGNS 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열고, Anubis 체인(Chain ID 6714)으로 전환한 뒤 지갑을 연결해 화면 안내대로 확인하면 됩니다. 이 링크는 AiLGNS 커뮤니티가 제공하는 것으로 커뮤니티 추천 주소(끝자리 B322)가 들어 있으며, Origin DeFi나 AWAKE HELIX가 공식 발행한 링크가 아닙니다. 가입 화면은 awakehelix.io에 있으므로 실제 절차는 그 페이지에 표시되는 내용을 따르세요. 개인키나 시드 구문은 입력할 일이 없고, 입력해서도 안 됩니다.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1346,8 +1346,8 @@
       "lang": "hi",
       "slug": "register-awake-helix-lgns",
       "url": "https://ailgns.dev/reference/hi/register-awake-helix-lgns/",
-      "title": "AWAKE HELIX / Origin LGNS / AiLGNS कम्युनिटी रजिस्ट्रेशन कैसे करें? (आधिकारिक इनवाइट लिंक और गाइड)",
-      "summary": "AWAKE HELIX / Origin LGNS / AiLGNS कम्युनिटी से जुड़ने और रजिस्टर करने के लिए अपने Web3 वॉलेट (OKX, Bitget Wallet, TokenPocket या MetaMask) के इन-बिल्ट DApp ब्राउज़र में आधिकारिक इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें, Anubis Chain (Chain ID 6714) चुनें और वॉलेट कनेक्ट करके रजिस्ट्रेशन पूरा करें। कभी भी सीड फ़्रेज़ या निजी कुंजी साझा न करें।",
+      "title": "AWAKE HELIX / Origin LGNS कम्युनिटी में रजिस्ट्रेशन कैसे करें? AiLGNS कम्युनिटी इनवाइट लिंक और स्टेप-बाय-स्टेप गाइड",
+      "summary": "रजिस्ट्रेशन में कोई यूज़रनेम या पासवर्ड नहीं लगता: अपने Web3 वॉलेट (OKX, Bitget Wallet, TokenPocket या MetaMask) के इन-बिल्ट DApp ब्राउज़र में AiLGNS कम्युनिटी इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें, Anubis Chain (Chain ID 6714) पर स्विच करें, वॉलेट कनेक्ट करें और पेज पर दिखे निर्देशों के अनुसार पुष्टि करें। यह लिंक AiLGNS कम्युनिटी देती है और इसमें कम्युनिटी का रेफ़रल एड्रेस (अंत में B322) लगा है; इसे Origin DeFi या AWAKE HELIX ने आधिकारिक रूप से जारी नहीं किया है। रजिस्ट्रेशन का पेज awakehelix.io पर है, इसलिए असली प्रक्रिया वही मानें जो उस समय उस पेज पर दिखे। प्राइवेट की या सीड फ़्रेज़ कहीं भी डालने की ज़रूरत नहीं है, और डालनी भी नहीं चाहिए।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

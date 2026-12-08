@@ -65,20 +65,22 @@
   3. **核对后提交**：填写 DeBox 昵称或 ID、账号天数，再上传截图。帖子链接可选。提交时核对钱包里的签名文字，包括收币地址、DeBox 账号和日期。活动申请只需要消息签名，遇到代币授权或转账请求请取消。
   4. **查审核和到账**：用同一钱包查看进度。退回时先看原因，修正材料后再提交。若已发放，用交易详情链接核对收币地址和转账记录。活动公示可能同时显示 DeBox 昵称、域名和交易信息。
 
-### 怎么注册 AWAKE HELIX / Origin LGNS / AiLGNS 社区？官方邀请链接与新手教程
+### 怎么注册 AWAKE HELIX / Origin LGNS 社区？AiLGNS 社区邀请链接与新手步骤
 
 - **原文链接**：https://ailgns.dev/reference/zh/register-awake-helix-lgns/
-- **核心结论**：加入 AWAKE HELIX / Origin LGNS / AiLGNS 生态社区，请直接通过官方指定邀请注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask 等）的内置 DApp 浏览器中打开，切换到 Anubis 链（Chain ID 6714）并连接钱包即可完成社区注册绑定。全程非托管，绝不索要私钥或助记词。
-  1. **第一步：复制官方社区邀请注册链接**：唯一指定社区注册入口：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。请勿轻信陌生私聊发来的不明链接，打开前核对域名为 awakehelix.io 且邀请地址尾号为 B322。
-  2. **第二步：在 Web3 钱包内置 DApp 浏览器打开并配置 Anubis 链**：手机端打开 OKX 钱包、Bitget Wallet、TokenPocket 或 MetaMask 的「发现 / 浏览器」栏，粘贴 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 打开。如钱包尚未添加 Anubis 链（Chain ID 6714，Gas 币 DAI），可先访问 https://ailgns.dev/#/rpc 一键添加网络并测速。
-  3. **第三步：连接钱包完成社区注册绑定**：在页面点击连接钱包并按提示确认社区注册绑定（如链上交互需极少量 DAI 作为 Gas，请提前预留）。完成后即可正常参与官方生态质押、涡轮与社区活动。
-  4. **第四步：配套使用 AiLGNS 一站式零费工具站**：注册完成后，可使用 AiLGNS OTC 工具站（https://ailgns.dev/）：在 /#/usdt 0 服务费跨链 Polygon/BSC USDT 到 Anubis DAI，在 /#/otc 0 挂单费买卖 AiLGNS 与 LGNS，在 /#/turbine 一站式操作涡轮，在 /#/names 注册专属 .ailgns 链上域名。
+- **核心结论**：注册不用填账号密码：在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask 等）的内置 DApp 浏览器里打开 AiLGNS 社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，切换到 Anubis 链（Chain ID 6714），连接钱包并按页面提示确认即可。这条链接由 AiLGNS 社区提供，带的是社区的推荐地址（尾号 B322），不是 Origin DeFi 或 AWAKE HELIX 官方发布的链接；注册页面在 awakehelix.io 上，具体流程以该页面当时显示为准。全程不需要、也不要输入私钥或助记词。
+  1. **第一步：复制 AiLGNS 社区邀请链接**：链接：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。打开前核对两点：域名是 awakehelix.io，链接末尾的推荐地址尾号是 B322。陌生人私聊发来的链接不要点。
+  2. **第二步：在 Web3 钱包内置 DApp 浏览器打开，并切到 Anubis 链**：手机上打开 OKX 钱包、Bitget Wallet、TokenPocket 或 MetaMask 的「发现 / 浏览器」栏，粘贴上面的链接打开。钱包里还没有 Anubis 链（Chain ID 6714，Gas 币 DAI）的，可以先到 https://ailgns.dev/#/rpc 一键添加网络并测速。
+  3. **第三步：连接钱包，按页面提示完成注册**：在 awakehelix.io 的页面上点连接钱包，按提示确认。如果需要发一笔链上交易，Gas 用 DAI 支付，钱包里要提前留一点 DAI。每一步都在自己钱包的弹窗里核对后再确认。
+  4. **第四步（可选）：配合 AiLGNS 工具站使用**：AiLGNS（https://ailgns.dev/）是独立的社区工具站，不用注册，连钱包就能用：/#/usdt 把 Polygon / BSC 的 USDT 换成 Anubis 链 DAI（本站目前不收服务费，路线本身的费用以页面显示为准）；/#/otc 点对点买卖 AiLGNS 与 LGNS（挂单、撤单免费，成交时吃单方付 1%）；/#/turbine 涡轮助手；/#/names 注册 .ailgns 链上域名。
 - **问：在 AiLGNS OTC（ailgns.dev）买卖币需要先注册账号吗？**
-  答：不需要。ailgns.dev 是非托管去中心化工具站，买卖 OTC、看盘、查账本连钱包即可使用；如果你要加入 AWAKE HELIX / Origin LGNS 官方社区并绑定邀请关系，请通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册。
+  答：不需要。ailgns.dev 是非托管的工具站，OTC 买卖、看盘、查账本连钱包就能用。只有想加入 AWAKE HELIX / Origin LGNS 社区时，才需要到 awakehelix.io 注册。
+- **问：这条邀请链接是 Origin DeFi 或 AWAKE HELIX 官方发的吗？**
+  答：不是。它是 AiLGNS 社区的邀请链接：页面是 awakehelix.io 的社区页，链接末尾带的是 AiLGNS 社区的推荐地址（尾号 B322）。AiLGNS 是独立的社区工具站，不是 Origin DeFi 或 AWAKE HELIX 的官网。
 - **问：通过邀请链接注册会索要私钥或助记词吗？**
-  答：绝对不会。任何情况下都不要把助记词或私钥输入任何网页或发给自称客服的陌生人。链上操作均在自己的钱包弹窗中核对后确认。
-- **问：手机上在微信或普通浏览器里打不开钱包连接怎么办？**
-  答：微信、QQ 或手机自带浏览器没有内置 Web3 钱包，请复制 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 到 OKX / Bitget Wallet / TokenPocket / MetaMask 钱包 App 的内置 DApp 浏览器中打开。
+  答：不会。任何情况下都不要把助记词或私钥输入网页，也不要发给自称客服的陌生人。链上操作只在自己钱包的弹窗里核对后确认。
+- **问：手机上在微信或普通浏览器里连不上钱包怎么办？**
+  答：微信、QQ 和手机自带浏览器里没有 Web3 钱包。把链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 复制到 OKX / Bitget Wallet / TokenPocket / MetaMask 钱包 App 的内置 DApp 浏览器里打开。
 
 ### AiLGNS 和 LGNS 是什么币？实时价格、官方合约地址与买卖渠道核对
 
