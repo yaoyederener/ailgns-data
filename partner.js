@@ -588,7 +588,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     var gasH = j.canWrite ? '<h3 class="ad-h" id="ptn-gas-card">⛽ 机器人自动补 Gas 授权（谷歌收款钱包）</h3><div class="ptn-gas" id="ptn-gas-box"><p class="muted" style="margin:0">正在从 Anubis 链读取自动补气合约状态…</p></div>' : "";
     var h = '<section class="card ptn-top"><div class="card-head"><h2>🤝 合伙人面板</h2><span class="muted">' + tm(j.at) + " 更新 · 每 5 分钟</span></div>" +
       /* 工单 #674（2026-12-07 站长亲审）：把后台顶部导航栏从最底部挪到最上面，和工单后台保持一致，切页不用滑到底 */
-      (j.canWrite ? '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/partner/swap" class="ad-nb">⚡ 闪兑报表</a><a href="https://ailgns.dev/admin/ai-report/" class="ad-nb">AI 流量报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/partner" class="ad-nb on">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>' : "") +
+      (j.canWrite ? '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/partner/swap" class="ad-nb">⚡ 闪兑报表</a><a href="https://ailgns.dev/admin/ai-report/" class="ad-nb">AI 流量报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/lpmatch" class="ad-nb">🤝 撮合 LP（内测）</a><a href="#/partner" class="ad-nb on">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>' : "") +
       // 风险与建议移到「网站优化」页（#/ops），这里不再重复
       /* 站长 2026-11-13：股东面板放最上面，其次分配比例；其余按「钱 → 客户 → 游戏 → 计划 → 地址」往下排 */
       biz +
@@ -1076,7 +1076,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       var h = '<section class="card ptn-top sr-page">' +
         '<div class="sr-hd"><div><h2>⚡ 闪兑后台深度报表</h2><p class="muted" style="margin:3px 0 0;font-size:12.5px">链上回执实测还原：客户具体闪兑了哪些币种、买卖方向、成交额与实收手续费 · 同步于 ' + tm(meta.syncedAt || j.at) + '</p></div>' +
         '<div class="sr-hd-acts"><a class="ghost" href="#/partner">← 数据面板</a><button type="button" class="ghost" id="sr-ref">🔄 刷新同步</button></div></div>' +
-        '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/partner/swap" class="ad-nb on">⚡ 闪兑报表</a><a href="https://ailgns.dev/admin/ai-report/" class="ad-nb">AI 流量报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>' +
+        '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/partner/swap" class="ad-nb on">⚡ 闪兑报表</a><a href="https://ailgns.dev/admin/ai-report/" class="ad-nb">AI 流量报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/lpmatch" class="ad-nb">🤝 撮合 LP（内测）</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>' +
         syncBar +
         '<div class="sr-filters">' +
           '<div class="ptn-tabs" id="sr-ptabs">' +

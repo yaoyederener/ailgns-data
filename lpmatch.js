@@ -55,7 +55,8 @@
   var vaultLocks = null; // { readyIds:[], readyAmt:0n, lockedAmt:0n, lockedCount:0, quote:null }
   var showAdminTab = false;
   var adminKeyInput = "";
-  try { adminKeyInput = sessionStorage.getItem(KEY_CACHE) || ""; } catch (e) {}
+  try { adminKeyInput = sessionStorage.getItem(KEY_CACHE) || localStorage.getItem("fbKey") || localStorage.getItem("ptnKey") || ""; } catch (e) {}
+  if (adminKeyInput) showAdminTab = true;
   var draft = {};
   try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {}; } catch (e) { draft = {}; }
   var sayMsg = "", sayKind = "", sayTx = "";
@@ -132,7 +133,9 @@
 
   // ---------- 1. 数据读取：后端接口 + 实时链上双池 APR + 钱包余额 ----------
   function loadApi() {
-    return fetch("/api/lpmatch" + (account ? "?a=" + account : ""))
+    var hdrs = {};
+    if (adminKeyInput) hdrs["x-key"] = adminKeyInput;
+    return fetch("/api/lpmatch" + (account ? "?a=" + account : ""), { headers: hdrs })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j && j.ok) {
@@ -740,6 +743,9 @@
 
   // ---------- 6. 页面渲染 ----------
   function paintHero() {
+    var admNav = document.getElementById("lm-adnav");
+    if (admNav) admNav.hidden = !showAdminTab;
+
     var walBox = document.getElementById("lm-wal");
     if (walBox) {
       walBox.innerHTML = account
@@ -1175,6 +1181,7 @@
 
     A.app.innerHTML =
       '<div class="u2d en lm" id="lm-root">' +
+        '<div class="ad-nav" id="lm-adnav"' + (showAdminTab ? "" : " hidden") + '><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/partner/swap" class="ad-nb">⚡ 闪兑报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/lpmatch" class="ad-nb on">🤝 撮合 LP（内测）</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>' +
         '<section class="en-hero">' +
           '<div class="en-htop">' +
             '<div class="en-hl">' +

@@ -231,8 +231,10 @@ export async function onRequestGet({ request, env }) {
     totalDistributedNetAil = r6(totalDistributedNetAil + (Number(st.netAil) || 0));
   }
 
-  const isAdmin = isAddr(a) && (a === low(LPMATCH.owner) || (isAddr(cfg.vault) && a === cfg.vault) || (isAddr(cfg.operator) && a === cfg.operator));
-  const isLeader = isAddr(a) && (a === cfg.leader || isAdmin);
+  const hdrKey = request.headers.get("x-key") || "";
+  const keyOk = !!(hdrKey && env.FEEDBACK_KEY && hdrKey === env.FEEDBACK_KEY);
+  const isAdmin = keyOk || (isAddr(a) && (a === low(LPMATCH.owner) || (isAddr(cfg.vault) && a === cfg.vault) || (isAddr(cfg.operator) && a === cfg.operator)));
+  const isLeader = isAdmin || (isAddr(a) && a === cfg.leader);
 
   const resp = {
     ok: true,
