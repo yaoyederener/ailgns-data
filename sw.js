@@ -20,7 +20,7 @@ function pageSave(p) {
     }).catch(function () { return r; });
   });
 }
-var SHELL = ["/app", "/app-shell.js?v=12", "/icons/wallets/okx.png?v=1", "/icons/wallets/bitget.png?v=1", "/icons/wallets/tokenpocket.png?v=1", "/icons/wallets/imtoken.png?v=1", "/icons/wallets/metamask.png?v=1", "/icons/wallets/astracore.png?v=1", "/icons/otc-group2-qr.png?v=1", "/favicon.png?v=hx2"]; // App 壳页：缓存起来，网站全被封也能打开（联系方式、备用网址、链上公告牌兜底）
+var SHELL = ["/app", "/app-shell.js?v=12", "/icons/wallets/okx.png?v=1", "/icons/wallets/bitget.png?v=1", "/icons/wallets/tokenpocket.png?v=1", "/icons/wallets/imtoken.png?v=1", "/icons/wallets/metamask.png?v=1", "/icons/wallets/astracore.png?v=1", "/icons/otc-group2-qr.png?v=2", "/favicon.png?v=hx3"]; // App 壳页：缓存起来，网站全被封也能打开（联系方式、备用网址、链上公告牌兜底）
 var SHELL_C = "shell-v17"; // v17（2026-12-07）：同步 app-shell.js?v=12（新增链上公告牌 + GitHub 多源防失联兜底 + 补齐 AC 钱包离线图标缓存）。// v16（2026-12-02）：交流群换成「Ailgns OTC2群」
 self.addEventListener("install", function (e) { self.skipWaiting(); e.waitUntil(Promise.all([caches.open(SHELL_C).then(function (c) { return c.addAll(SHELL).catch(function () {}); }), pageSave(fetch("/", { cache: "no-store" })).catch(function () {})])); });
 // 新壳页没存成（装的时候网络断了）：旧的壳页缓存先留着，没网时还能打开备用网址和群二维码；下次换新版时再清（独立审查 2026-11-29）
@@ -96,7 +96,7 @@ self.addEventListener("fetch", function (e) {
 // 🔔 推送：收到就弹系统通知；点了打开对应页面
 self.addEventListener("push", function (e) {
   var d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) { d = { t: "AiLGNS 新消息", b: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.t || "AiLGNS 新消息", { body: d.b || "", icon: "/favicon.png?v=hx2", badge: "/favicon.png?v=hx2", data: { u: d.u || "/#/inbox" }, tag: d.tag || ("ib-" + Date.now()) }));
+  e.waitUntil(self.registration.showNotification(d.t || "AiLGNS 新消息", { body: d.b || "", icon: "/favicon.png?v=hx3", badge: "/favicon.png?v=hx3", data: { u: d.u || "/#/inbox" }, tag: d.tag || ("ib-" + Date.now()) }));
 });
 self.addEventListener("notificationclick", function (e) {
   e.notification.close();

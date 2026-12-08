@@ -1855,7 +1855,12 @@
     if (sub === "markets") return renderMarkets(id);
     if (sub === "split") return renderSplit(id);
     if (sub === "swap") return renderSwap();
-    if (M.nft) return A.nft.render(id, sub); // 卡牌市场：nft.js 负责
+    if (M.nft) {
+      if (A.nft) return A.nft.render(id, sub);
+      app.innerHTML = placeTabs() + '<section class="card"><p class="muted">⏳ 加载中…</p></section>';
+      if (A.useBundle) A.useBundle("nft").then(function () { if (A.isCurrent(id) && A.nft) A.nft.render(id, sub); }, function () { if (A.isCurrent(id)) app.innerHTML = placeTabs() + '<section class="card"><p class="muted">页面没加载出来，请<a href="/" data-reload>点这里刷新</a>再试。</p></section>'; });
+      return;
+    } // 卡牌市场：nft.js 按需懒加载
     if (!OTC) {
       app.innerHTML = placeTabs() + '<section class="card" style="text-align:center;padding:36px 18px"><h2>' + SYM + "（" + M.chainName + " 链）OTC 即将上线</h2>" +
         '<p class="muted" style="margin:8px 0 0">托管合约部署完成后开放挂单和交易。</p></section>' + (M.lp ? lpCard() + lpSteps() : M.third ? thirdCard() : "");
@@ -1935,7 +1940,7 @@
       if (document.hidden || !quiet()) return;
       loadBook(false).then(function (b) {
         if (!A.isCurrent(id) || !b) return;
-        if (again !== true && b.age > 2500) setTimeout(function () { pull(true); }, 1200);
+        if (again !== true && b.age > 5500) setTimeout(function () { pull(true); }, 1200);
         if (MK === "ailgns" && account && document.getElementById("otc-q-mine")) loadUserQueue(id, b.mkt, b.qinfo);
         if (b.raw && b.raw === bookRaw && !mktMoved(b.mkt)) { drawnGot = b.got || drawnGot; return; } // 和屏幕上的一样：记一下「刚核对过」
         if (!quiet() || !b.raw) return;

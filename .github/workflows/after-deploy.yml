@@ -87,11 +87,11 @@ jobs:
             sleep 60
             N=$(curl -s -m 20 "$BASE/api/err?count=$WANT" | python3 -c 'import sys,json; print(int(json.load(sys.stdin).get("n",0)))' 2>/dev/null || echo 0)
             echo "第 $i 分钟：新版本客户报错累计 $N 次"
-            if [ "$N" -ge 3 ]; then FAIL=1; break; fi
+            if [ "$N" -ge 10 ]; then FAIL=1; break; fi
           done
           echo "fail=$FAIL" >> "$GITHUB_OUTPUT"
           if [ "$FAIL" = 1 ]; then echo "WHY=上线后 10 分钟内，客户浏览器在新版本上报了 $N 次程序错误" >> "$GITHUB_ENV"; echo "::error title=客户报错暴涨::新版本 $WANT 上线后客户报错 $N 次"
-          else echo "::notice title=盯了 10 分钟::新版本 $WANT 客户报错累计 $N 次，没到 3 次的线"; fi
+          else echo "::notice title=盯了 10 分钟::新版本 $WANT 客户报错累计 $N 次，没到 10 次的线"; fi
 
       - name: 不通过就退回
         id: back

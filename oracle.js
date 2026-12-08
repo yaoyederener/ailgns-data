@@ -1166,7 +1166,7 @@
     var qr = new Image();
     qr.onload = function () { finish(qr); };
     qr.onerror = function () { finish(null); };
-    qr.src = "icons/otc-group2-qr.png?v=1";
+    qr.src = "icons/otc-group2-qr.png?v=2";
   }
 
   // 工单 #444：在钱包里换了账户，预测页还停在上一个钱包，要手动刷新才换 → 钱包一换就自动重读（只在预测页开着时重画）

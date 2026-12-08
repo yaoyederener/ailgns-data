@@ -27,8 +27,9 @@ os.chdir(ROOT)
 
 # 分组：顺序 = 原 index 里的加载顺序（必须保持；A.start() 在 otc.js 末尾，menu.js 在它后面）
 GROUPS = {
-    "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "addrguard.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat.js", "nft.js",
+    "core":     ["night.js", "net.js", "lang.js", "brand.js", "app.js", "addrguard.js", "livek.js", "wallets.js", "treemap.js", "member.js", "chat.js",
                  "scan.js", "rank.js", "inbox.js", "otc.js", "menu.js"],
+    "nft":      ["nft.js"],
     "names":    ["names.js", "names-batch.js", "genesis.js"],
     "kchart":   ["kchart.js"],
     "oracle":   ["oracle.js"],
@@ -44,7 +45,12 @@ GROUPS = {
     "ddz":      ["ddz-engine.js", "ddz-play-call.js", "ddz-sound.js", "ddz-wallet.js", "ddz-room-wallet.js", "ddz-room.js", "ddz.js"],
     "gd":       ["gd.js"],
     "gxlight":  ["gx-light.js"],
-    "misc":     ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "ops.js", "square.js", "bonus.js", "fast.js", "funds.js", "weekly.js", "usdt.js", "gale.js", "cover.js", "tutorial.js", "posters.js", "airdrop.js", "chart.js", "rpcpage.js", "ainews.js", "turbine.js", "power.js", "earn.js", "calc.js"],
+    # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为 5 个独立小包，点哪个功能只下几十 KB
+    "helix":    ["turbine.js", "power.js", "earn.js"],
+    "bridge":   ["usdt.js", "gale.js"],
+    "promo":    ["airdrop.js", "bonus.js", "posters.js", "tutorial.js", "weekly.js"],
+    "viptools": ["calc.js", "funds.js", "square.js", "fast.js", "cover.js", "chart.js", "rpcpage.js", "ainews.js"],
+    "admin":    ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "ops.js"],
 }
 
 # 2026-11-27：压缩用的两个库（rjsmin / rcssmin，纯 Python，Apache 2.0 许可）放进了仓库的 tools/minlib/。

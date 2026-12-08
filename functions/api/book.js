@@ -127,6 +127,14 @@ async function refresh(m, key, k, fresh) {
   return { body, h, reserves, qinfo };
 }
 
+const inflight = Object.create(null);
+function refreshDedup(m, key, k, fresh) {
+  if (!fresh && inflight[k]) return inflight[k];
+  const p = refresh(m, key, k, fresh).finally(() => { if (inflight[k] === p) delete inflight[k]; });
+  if (!fresh) inflight[k] = p;
+  return p;
+}
+
 // 老单补读：市场超过 1000 张单后，更早的单页面看不到（客户的单被挡在窗口外、撤不了）。?mine=0x… 把窗口之前属于这个地址、还开着的单找出来
 async function olderMine(m, k, a, fresh) {
   const key = new Request("https://ailgns.dev/__mine/" + k + "/" + a);
@@ -165,7 +173,7 @@ export async function onRequestGet(ctx) {
     if (hit) {
       const age = Date.now() - Number(hit.headers.get("x-at") || 0);
       if (age <= MAX_STALE) {
-        if (age > STALE) ctx.waitUntil(refresh(m, key, k, false).catch(() => {}));
+        if (age > STALE) ctx.waitUntil(refreshDedup(m, key, k, false).catch(() => {}));
         if (want && want === hit.headers.get("x-h")) return same(age, hit.headers.get("x-rsv") || "", hit.headers.get("x-qi") || "");
         return out(await hit.text(), "hit", age);
       }
@@ -173,7 +181,7 @@ export async function onRequestGet(ctx) {
     }
   }
   try {
-    const r = await refresh(m, key, k, u.searchParams.get("fresh") === "1");
+    const r = await refreshDedup(m, key, k, u.searchParams.get("fresh") === "1");
     if (want && want === r.h && u.searchParams.get("fresh") !== "1") return same(0, r.reserves || "", r.qinfo || "");
     return out(r.body, "miss", 0);
   } catch (e) {

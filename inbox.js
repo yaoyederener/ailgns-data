@@ -136,6 +136,7 @@
 
   function pull(render) {
     if (!auth) return count();
+    if (document.hidden && !render && !("Notification" in window && Notification.permission === "granted")) return Promise.resolve(null);
     prizePill();
     if (!document.hidden) geoPing(String(auth.a).toLowerCase());
     return fetch("/api/inbox?" + q()).then(function (r) { return r.json(); }).then(function (j) {

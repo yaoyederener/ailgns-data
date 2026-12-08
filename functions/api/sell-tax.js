@@ -33,18 +33,24 @@ async function measure() {
   const logs = await rpc("eth_getLogs", [{ address: TOKEN, fromBlock: "0x" + (latest - SPAN).toString(16), toBlock: "0x" + latest.toString(16), topics: [TRANSFER, null, pad(PAIR)] }]);
   const txs = [...new Set(logs.map((l) => l.transactionHash).reverse())].slice(0, RECEIPTS); // 最新的几笔
   const samples = [];
-  for (const tx of txs) {
-    const rc = await rpc("eth_getTransactionReceipt", [tx]).catch(() => null);
-    if (!rc) continue;
-    const tr = rc.logs.filter((l) => l.address.toLowerCase() === TOKEN && l.topics[0] === TRANSFER)
-      .map((l) => ({ from: addr(l.topics[1]), to: addr(l.topics[2]), v: BigInt(l.data) }));
-    if (tr.some((t) => t.from === PAIR)) continue; // 有从池子转出的：是买入或者套利，不算
-    // 卖家：直接往池子里转了币的地址里，转出最多的那个
-    const outs = {};
-    for (const t of tr) (outs[t.from] = outs[t.from] || { all: 0n, pair: 0n }), (outs[t.from].all += t.v), t.to === PAIR && (outs[t.from].pair += t.v);
-    const s = Object.values(outs).filter((o) => o.pair > 0n).sort((a, b) => (b.all > a.all ? 1 : -1))[0];
-    if (s && s.all > 0n) samples.push(Number((s.all - s.pair) * 10000n / s.all) / 10000);
-    if (samples[samples.length - 1] > 0.06) break; // 看到一笔普通卖单就够了
+  // 2026-12-08（10x 扩容）：按 5 笔并发批量拉回执，将最坏 30 次串行 RPC 压缩到最多 6 批，杜绝 504 超时
+  const BATCH = 5;
+  for (let i = 0; i < txs.length; i += BATCH) {
+    const rcs = await Promise.all(txs.slice(i, i + BATCH).map((tx) => rpc("eth_getTransactionReceipt", [tx]).catch(() => null)));
+    let found = false;
+    for (const rc of rcs) {
+      if (!rc) continue;
+      const tr = rc.logs.filter((l) => l.address.toLowerCase() === TOKEN && l.topics[0] === TRANSFER)
+        .map((l) => ({ from: addr(l.topics[1]), to: addr(l.topics[2]), v: BigInt(l.data) }));
+      if (tr.some((t) => t.from === PAIR)) continue; // 有从池子转出的：是买入或者套利，不算
+      // 卖家：直接往池子里转了币的地址里，转出最多的那个
+      const outs = {};
+      for (const t of tr) (outs[t.from] = outs[t.from] || { all: 0n, pair: 0n }), (outs[t.from].all += t.v), t.to === PAIR && (outs[t.from].pair += t.v);
+      const s = Object.values(outs).filter((o) => o.pair > 0n).sort((a, b) => (b.all > a.all ? 1 : -1))[0];
+      if (s && s.all > 0n) samples.push(Number((s.all - s.pair) * 10000n / s.all) / 10000);
+      if (samples[samples.length - 1] > 0.06) { found = true; break; } // 看到一笔普通卖单就够了
+    }
+    if (found) break;
   }
   // 少数地址只扣 5%（白名单 / 特殊路径），普通卖家扣的是动态费：取最近一笔超过 6% 的，没有就取最大的
   const dyn = samples.find((x) => x > 0.06);
@@ -54,18 +60,26 @@ async function measure() {
 
 const good = (x) => !!x && x.lgns > 0.06 && x.lgns < 0.95;
 async function lastGood(kv) { try { const x = kv && (await kv.get(LAST, "json")); return good(x) ? x : null; } catch (e) { return null; } }
+let inflight = null;
+function measureDedup() {
+  if (inflight) return inflight;
+  const p = measure().finally(() => { if (inflight === p) inflight = null; });
+  inflight = p;
+  return p;
+}
+const PUB_CC = "public, max-age=60, s-maxage=120";
 
 export async function onRequestGet(ctx) {
   const key = new Request("https://ailgns.dev/__sell-tax"), kv = ctx.env && ctx.env.TEAM_KV;
   const hit = await caches.default.match(key);
-  if (hit) return new Response(hit.body, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  if (hit) return new Response(hit.body, { headers: { "content-type": "application/json", "cache-control": PUB_CC } });
   const send = (o) => {
     const body = JSON.stringify(o);
     ctx.waitUntil(caches.default.put(key, new Response(body, { headers: { "content-type": "application/json", "cache-control": "public, max-age=" + TTL } })));
-    return new Response(body, { headers: { "content-type": "application/json", "cache-control": "no-store" } });
+    return new Response(body, { headers: { "content-type": "application/json", "cache-control": PUB_CC } });
   };
   try {
-    const m = await measure();
+    const m = await measureDedup();
     const old = await lastGood(kv);
     if (good(m)) { // 测到了：数变了或者存的超过 6 小时才写 KV（省写入次数）
       if (kv && (!old || Math.abs(old.lgns - m.lgns) > 0.0005 || m.at - old.at > 6 * 3600e3)) ctx.waitUntil(kv.put(LAST, JSON.stringify({ lgns: m.lgns, at: m.at })).catch(() => {}));
@@ -74,7 +88,7 @@ export async function onRequestGet(ctx) {
     return send(old ? { lgns: old.lgns, at: old.at, samples: m.samples, kept: 1 } : m); // 这一轮没看到普通卖单：沿用上一次测到的
   } catch (e) {
     const old = await lastGood(kv);
-    if (old) return Response.json({ lgns: old.lgns, at: old.at, samples: [], kept: 1 }, { headers: { "cache-control": "no-store" } });
+    if (old) return Response.json({ lgns: old.lgns, at: old.at, samples: [], kept: 1 }, { headers: { "cache-control": PUB_CC } });
     return Response.json({ lgns: null, error: String((e && e.message) || e) }, { status: 502 });
   }
 }

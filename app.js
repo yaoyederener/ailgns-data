@@ -610,9 +610,13 @@
   var LAZY = (function () {
     var m = {}, G = { names: ["names", "genesis"], oracle: ["oracle"], trade: ["trade"], lend: ["lend"], lp: ["lp"], aiswap: ["aiswap"], stocks: ["stocks"], perp: ["perp"], feedback: ["feedback"], mj: ["mj"], gd: ["gd"], ddz: ["ddz"], gxlight: ["gxlight"],
       games: ["farm", "br"],
-      misc: ["trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo", "square", "bonus", "fast", "funds", "weekly", "usdt", "gale", "cover", "videos", "posters", "airdrop", "chart", "rpc", "ainews", "turbine", "power", "earn", "calc"] };
+      helix: ["turbine", "power", "earn"],
+      bridge: ["usdt", "gale"],
+      promo: ["airdrop", "bonus", "posters", "videos", "weekly"],
+      viptools: ["calc", "funds", "square", "fast", "cover", "chart", "rpc", "ainews"],
+      admin: ["trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo"] };
     Object.keys(G).forEach(function (b) { G[b].forEach(function (r) { m[r] = [b]; }); });
-    m.oracle = ["kchart", "oracle"]; m.trade = ["kchart", "trade"]; m.chart = ["kchart", "misc"]; // K 线组件两页共用，单独一个小包
+    m.oracle = ["kchart", "oracle"]; m.trade = ["kchart", "trade"]; m.chart = ["kchart", "viptools"]; // K 线组件多页共用，单独一个小包
     return m;
   })();
   var bundles = {}, lazyFails = 0, lazyTimer = 0;
@@ -667,13 +671,39 @@
     } catch (e) { /* 盖不上也照样换 */ }
   }
   window.addEventListener("online", function () { if (lazyFails) { clearTimeout(lazyTimer); route(); } }); // 网络一恢复马上重试
-  // 🚀 预取（站长 2026-11-09「极致丝滑」）：首页画完空闲 5 秒后，把其它页面的包按顺序悄悄下载好（一年缓存），之后切页不再等网络、弱网也不会「没加载出来」
-  function prefetchAll() {
-    if (bootSkew()) return; /* 清单和主体不是同一版：先别预取，等客户点页面时整页换新（见 bootSkew） */
-    try { if (navigator.connection && navigator.connection.saveData) return; } catch (e) {}
-    var order = ["kchart", "names", "oracle", "trade", "lend", "lp", "aiswap", "perp", "misc", "feedback", "games"], i = 0;
-    (function next() { if (i >= order.length) return; var k = order[i++]; loadBundle(k).catch(function () {}).then(function () { setTimeout(next, 400); }); })();
+  // 🚀 智能按需预取（2026-12-08 10x 扩容秒开优化）：
+  //   不再空闲 5 秒后无差别预下 11 个包（1.3 MB 挤占香港 CN2 带宽）；改为只静默预取顶部高频的 2 个轻包（helix / bridge），
+  //   其余所有路由在鼠标悬停或手机手指刚按下链接时提前 100–250ms 触发预取，做到点哪个秒开哪个且大幅节省带宽。
+  function prefetchTab(tab) {
+    if (!tab || bootSkew() || !window.AIL_BUNDLES) return;
+    if (tab === "otc/nft") { if (!bundles.nft) loadBundle("nft").catch(function () {}); return; }
+    var ks = LAZY[tab];
+    if (!ks) return;
+    ks.forEach(function (k) { if (!bundles[k]) loadBundle(k).catch(function () {}); });
   }
+  function prefetchAll() {
+    if (bootSkew() || document.hidden) return; /* 清单和主体不是同一版或页面在后台：不预取 */
+    try {
+      var nc = navigator.connection;
+      if (nc && (nc.saveData || /^(slow-2g|2g)$/.test(nc.effectiveType || ""))) return;
+    } catch (e) {}
+    var order = ["helix", "bridge"], i = 0;
+    (function next() { if (i >= order.length || document.hidden) return; var k = order[i++]; loadBundle(k).catch(function () {}).then(function () { setTimeout(next, 600); }); })();
+  }
+  (function () {
+    var lastEl = null;
+    function hint(ev) {
+      var t = ev && ev.target;
+      var a = t && t.closest ? t.closest('a[href^="#/"]') : null;
+      if (!a || a === lastEl) return;
+      lastEl = a;
+      var parts = (a.getAttribute("href") || "").replace(/^#\/?/, "").split("/");
+      if (parts[0] === "otc" && parts[1] === "nft") prefetchTab("otc/nft");
+      else if (parts[0]) prefetchTab(parts[0]);
+    }
+    document.addEventListener("pointerover", hint, { passive: true, capture: true });
+    document.addEventListener("touchstart", hint, { passive: true, capture: true });
+  })();
   function loadBundle(k) {
     if (bundles[k]) return bundles[k];
     var url = window.AIL_BUNDLES && window.AIL_BUNDLES[k];
@@ -876,7 +906,7 @@
       '<p class="grp-new">📢 <b>新群已开：Ailgns OTC2群</b>，老群的朋友也请扫码加入。</p>' +
       /* 站长 2026-11-26：「进群的时候要修改个人资料，把名字改成『志愿者+名字』再申请，否则申请不会被通过。所有进群提示都加一下」 */
       '<p class="grp-need">⚠️ <b>进群前先改资料</b>：在 DeBox 把自己的名字改成「<b>志愿者+名字</b>」（例如：志愿者+小张）再申请，否则申请不会通过。</p>' +
-      '<img src="icons/otc-group2-qr.png?v=1" alt="Ailgns OTC2群二维码" width="240" height="240">' +
+      '<img src="icons/otc-group2-qr.png?v=2" alt="Ailgns OTC2群二维码" width="240" height="240">' +
       (GROUP_LINK ? '<a class="nm-go" href="' + GROUP_LINK + '" target="_blank" rel="noopener">手机上点这里直接加群 →</a>' : "") +
       '<p class="muted grp-tip">手机：长按二维码保存 → 打开 DeBox → 扫一扫 → 相册选图。没有 DeBox？<a href="#/app">先看这里 →</a></p></div>';
     document.body.appendChild(d);
@@ -1225,7 +1255,7 @@
   }
   function inviteGroupHtml(compact) {
     return '<div class="inv3-grp">' +
-      '<button type="button" class="inv3-qr" data-inv-qr aria-label="点击放大 DeBox 二群二维码"><img src="icons/otc-group2-qr.png?v=1" alt="Ailgns OTC2群二维码"></button>' +
+      '<button type="button" class="inv3-qr" data-inv-qr aria-label="点击放大 DeBox 二群二维码"><img src="icons/otc-group2-qr.png?v=2" alt="Ailgns OTC2群二维码"></button>' +
       '<div class="inv3-ginfo"><b>DeBox 官方二群 · Ailgns OTC2群</b>' +
       '<div class="inv3-gnote">⚠️ 进群前提醒好友把 DeBox 名字改成「志愿者+名字」再申请，否则不会通过</div>' +
       '<div class="inv3-gacts">' +
@@ -1239,7 +1269,7 @@
       if (b._invB) return; b._invB = 1;
       b.onclick = function () {
         // 站长 2026-12-04：手机端钱包/DeBox 内置浏览器无法直接下载，二维码弹窗直接以「📸 全屏截屏保存」为主按钮，不再引导点下载；电脑端照常保留「⬇ 保存二维码」
-        var src = "icons/otc-group2-qr.png?v=1", alt = "Ailgns OTC2群二维码", phone = isPhone();
+        var src = "icons/otc-group2-qr.png?v=2", alt = "Ailgns OTC2群二维码", phone = isPhone();
         var m = document.createElement("div"); m.className = "pst-ov";
         m.innerHTML = '<div class="pst-ovb"><img src="' + src + '" alt="' + alt + '" style="background:#fff;padding:12px;border-radius:16px">' +
           (phone

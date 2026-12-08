@@ -377,7 +377,7 @@
       return '<div class="mk-item' + (x[2] ? " hl" : "") + '"><i>' + x[0] + "</i><span>" + x[1] + "</span></div>";
     }).join("") + "</div>";
   }
-  var ICON = '<img src="/favicon.png?v=hx2" alt="">';
+  var ICON = '<img src="/favicon.png?v=hx3" alt="">';
   var DIALOG = '<div class="mk-dlg"><div class="mk-dlg-h"><span>取消</span><b>添加到主屏幕</b><span class="hl">添加</span></div><div class="mk-dlg-b">' + ICON + "<div><b>AiLGNS</b><small>https://ailgns.dev</small></div></div>" +
     '<div class="mk-dlg-t"><span>作为网页 App 打开</span><i class="mk-switch"></i></div></div>';
   var ADROID_DLG = '<div class="mk-dlg"><div class="mk-dlg-b">' + ICON + "<div><b>AiLGNS</b><small>ailgns.dev</small></div></div>" + '<div class="mk-dlg-h"><span>取消</span><span class="hl">安装 / 添加</span></div></div>';
@@ -887,7 +887,7 @@
     // 电脑：引导装成桌面 App（Chrome / Edge 一键安装；Safari 文件 → 添加到程序坞）
     if (!ENV.mobile) {
       function drawPc() {
-        el.innerHTML = '<div class="a2hs"><div class="a2hs-head"><img src="/favicon.png?v=hx2" alt="" width="44" height="44"><div class="a2hs-t"><b>把 AiLGNS 装到电脑桌面</b><span>🛡 失联保险：网站被封时，只有 App 和交流群能找到我们' + (installPrompt ? " · 可以一键安装" : "") + "</span></div>" +
+        el.innerHTML = '<div class="a2hs"><div class="a2hs-head"><img src="/favicon.png?v=hx3" alt="" width="44" height="44"><div class="a2hs-t"><b>把 AiLGNS 装到电脑桌面</b><span>🛡 失联保险：网站被封时，只有 App 和交流群能找到我们' + (installPrompt ? " · 可以一键安装" : "") + "</span></div>" +
           '<button id="a2hs-go">' + (installPrompt ? "一键安装" : "怎么装") + '</button><button class="a2hs-x" id="a2hs-x" aria-label="关闭">×</button></div></div>';
         document.getElementById("a2hs-x").onclick = function () { el.innerHTML = ""; try { localStorage.setItem("ailgns-a2hs-off", String(Date.now())); } catch (e) { /* 忽略 */ } };
         document.getElementById("a2hs-go").onclick = function () {
@@ -901,7 +901,7 @@
     }
     function draw() {
       var k = detect(), g = GUIDES[k];
-      el.innerHTML = '<div class="a2hs"><div class="a2hs-head"><img src="/favicon.png?v=hx2" alt="" width="44" height="44"><div class="a2hs-t"><b>把 AiLGNS 放到手机桌面</b><span>' +
+      el.innerHTML = '<div class="a2hs"><div class="a2hs-head"><img src="/favicon.png?v=hx3" alt="" width="44" height="44"><div class="a2hs-t"><b>把 AiLGNS 放到手机桌面</b><span>' +
         (installPrompt ? "已识别：" + deviceLine() + "，可以一键安装" : "已识别：" + deviceLine() + "，" + g.steps.length + " 步搞定") + "</span></div>" +
         '<button id="a2hs-go">' + (installPrompt ? "一键安装" : "开始") + '</button><button class="a2hs-x" id="a2hs-x" aria-label="关闭">×</button></div></div>';
       document.getElementById("a2hs-x").onclick = function () { el.innerHTML = ""; try { localStorage.setItem("ailgns-a2hs-off", String(Date.now())); } catch (e) { /* 忽略 */ } };
@@ -935,7 +935,7 @@
   A.pages.app = function () {
     var want = resolveGuideKey((location.hash.split("/")[2] || "").split("?")[0]), isManual = !!want, k = isManual ? want : detect();
     var shareKeys = ["safari", "safari26", "ipad", "harmony", "huawei", "honor", "xiaomi", "vivo", "oppo", "samsung", "chrome", "quark", "debox", "wechat", "wechatAndroid", "wallet"];
-    var html = '<section class="app-hero"><img src="/favicon.png?v=hx2" alt="" width="88" height="88">' +
+    var html = '<section class="app-hero"><img src="/favicon.png?v=hx3" alt="" width="88" height="88">' +
       '<div><h1>AiLGNS App · 永久入口</h1><p>🛡 失联保险：网站被封、被墙时，只有这个桌面 App 和交流群能找到我们。全机型适配，装一次图标永远在</p>' +
       '<div class="app-feats"><span>📲 桌面一点就开</span><span>🔎 自动换可用网址</span><span>🖥️ 全屏像原生 App</span><span>⚡ 免下载自动更新</span></div></div></section>';
     html += '<section class="card"><div class="card-head"><h2>' + (ENV.mobile ? "安装到手机桌面" : "安装到桌面 / 手机扫码") + '</h2><span class="muted">不下载安装包 · 不要敏感权限</span></div>' +

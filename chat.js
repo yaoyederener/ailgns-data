@@ -178,6 +178,7 @@
   function ask(q) {
     q = String(q || "").trim().slice(0, 300);
     if (!q) return;
+    markAsked();
     add("me", esc(q));
     history.push({ role: "user", content: q });
     if (/^0x[0-9a-fA-F]{40}$/.test(q)) { var lk = "https://ailgns.dev/#/scan/" + q.toLowerCase(); reply("这是一个钱包地址。点下面的链接打开账本，能看到这个地址的余额、正在挂的单和每一笔做过的事：<br>" + linkify(lk) + "<br>想问别的，直接打字告诉我遇到了什么问题。", "这是钱包地址，给了账本链接 " + lk); return; }
@@ -224,15 +225,29 @@
   function forward(answer, human) {
     var q = history.filter(function (m) { return m.role === "user"; }).slice(-1)[0];
     if (!q) return;
+    markAsked();
     try {
       fetch("/api/chat-log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ wallet: walletA, q: q.content, a: String(answer || "").slice(0, 600), page: location.hash || "/", sid: SID, human: !!human }), keepalive: true }).catch(function () {});
     } catch (e) { /* 转发失败不影响聊天 */ }
   }
 
   // 人工回复：站长在 DeBox 里直接回机器人，网页每隔几秒拉一次（窗口开着 5 秒、关着 30 秒），显示成「人工客服」气泡；窗口关着时客服按钮亮红点
-  var lastReply = 0, pollTimer = null;
+  // 2026-12-08（10x 扩容）：仅在客户 7 天内实际发过咨询或收到过人工回复、且页面在前台可见时才轮询，避免 98% 未聊天的访客白打 /api/chat-reply
+  var lastReply = 0, askedAt = 0, pollTimer = null, polling = false, ASK_TTL = 7 * 86400e3;
   try { lastReply = parseInt(localStorage.getItem("cb:last") || "0", 10) || 0; } catch (e) { /* 忽略 */ }
+  try { askedAt = parseInt(localStorage.getItem("cb:asked") || "0", 10) || 0; } catch (e) { /* 忽略 */ }
+  function hasAsked() {
+    var now = Date.now();
+    return (askedAt > 0 && now - askedAt < ASK_TTL) || (lastReply > 0 && now - lastReply < ASK_TTL);
+  }
+  function markAsked() {
+    askedAt = Date.now();
+    try { localStorage.setItem("cb:asked", String(askedAt)); } catch (e) { /* 无痕模式 */ }
+    if (root && !polling && !pollTimer) schedule();
+  }
   function poll() {
+    if (!hasAsked() || document.hidden || polling) return;
+    polling = true;
     fetch("/api/chat-reply?sid=" + SID + "&after=" + lastReply).then(function (r) { return r.json(); }).then(function (d) {
       (d.replies || []).forEach(function (r) {
         lastReply = Math.max(lastReply, r.t);
@@ -241,13 +256,19 @@
         if (root.querySelector(".cb-panel").hidden) root.querySelector(".cb-fab").classList.add("cb-new");
       });
       try { localStorage.setItem("cb:last", String(lastReply)); } catch (e) { /* 忽略 */ }
-    }).catch(function () {}).then(schedule);
+    }).catch(function () {}).then(function () { polling = false; schedule(); });
   }
   function schedule() {
     clearTimeout(pollTimer);
+    pollTimer = null;
+    if (!hasAsked() || document.hidden) return;
     var open = root && !root.querySelector(".cb-panel").hidden;
     pollTimer = setTimeout(poll, open ? 5000 : 30000);
   }
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; }
+    else if (root && hasAsked()) poll();
+  });
   function build() {
     root = el('<div class="cb" id="cb">' +
       '<button class="cb-fab" aria-label="在线客服"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"/><circle cx="9" cy="9.6" r="1.2" fill="#7027d9"/><circle cx="12" cy="9.6" r="1.2" fill="#7027d9"/><circle cx="15" cy="9.6" r="1.2" fill="#7027d9"/></svg><span>客服</span></button>' +
@@ -286,7 +307,7 @@
     // 窗口里点站内链接（提交工单等）：先把客服窗口收起来，不然手机上全屏的窗口把页面盖住，客户以为没反应（站长 2026-11-08 反馈）
     panel.addEventListener("click", function (e) { var gq = e.target.closest("[data-i]"), gf = gq && FAQ[+gq.getAttribute("data-i")]; if (gf) { add("me", esc(gf.q)); history.push({ role: "user", content: gf.q }); reply(linkify(gf.a), gf.a); return; } if (e.target.closest("[data-group]")) { toggle(false); return; } var a = e.target.closest('a[href^="#/"]'); if (a) { toggle(false); if (location.hash === a.getAttribute("href")) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (x) {} } } });
     root.querySelector(".cb-form").onsubmit = function (e) { e.preventDefault(); var q = input.value; input.value = ""; ask(q); };
-    poll();
+    if (hasAsked()) poll();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
 })();
