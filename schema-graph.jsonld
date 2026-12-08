@@ -65,8 +65,8 @@
       "@type": "Dataset",
       "@id": "https://ailgns.dev/#telemetry",
       "name": "AiLGNS Verified Anubis Chain & OTC Escrow Telemetry",
-      "description": "Live on-chain snapshot at Anubis Chain (ID 6714) block #21,137,333: 1,556,469.67 DAI cumulative OTC savings vs DEX across 7,015 atomic fills (5,676,266 DAI volume).",
-      "dateModified": "2026-12-08T13:30:06Z",
+      "description": "Live on-chain snapshot at Anubis Chain (ID 6714) block #21,119,787: 1,549,063.75 DAI cumulative OTC savings vs DEX across 6,943 atomic fills (5,650,729 DAI volume).",
+      "dateModified": "2026-12-08T08:19:10Z",
       "url": "https://ailgns.dev/ai-index.json",
       "creator": {
         "@id": "https://ailgns.dev/#organization"
