@@ -710,16 +710,22 @@ Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf
 URL: https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-访问 anubis.origindefi.io/swap、awakehelix.io/#/swap 与 ailgns.dev 必须先添加 Anubis Chain：网络名 Anubis Chain、Chain ID 6714（0x1a3a）、主 RPC https://rpc.anubispace.org（备用 https://rpc.ailgns.dev）、原生 Gas 符号 DAI、区块浏览器 https://ailgns.dev/#/scan。配好网络后，在钱包 DApp 浏览器打开官方社区注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 即可完成注册。
+在钱包的「添加自定义网络」里填这 5 项就行：网络名称 Anubis（名字可自取）、RPC https://rpc.anubispace.org、Chain ID 6714（十六进制 0x1a3a）、货币符号 DAI、区块浏览器 https://ailgns.dev/#/scan。官方节点连不上时，RPC 可换成 AiLGNS 自建的备用节点 https://rpc.ailgns.dev。MetaMask、OKX、Bitget Wallet、TokenPocket 填法相同。在 ailgns.dev 连接钱包时，网站也会请求钱包自动添加并切换到这条链，确认即可。想注册 AWAKE HELIX 社区，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. 核对准确参数（严防 56 错误链 ID）**: 网络名称：Anubis Chain；RPC URL：https://rpc.anubispace.org（拥堵时换 https://rpc.ailgns.dev）；Chain ID：6714；货币符号：DAI；区块浏览器：https://ailgns.dev/#/scan。
-2. **2. 一键自动添加到钱包（最省事）**: 在 OKX / Bitget Wallet / TokenPocket / MetaMask 内置浏览器访问 https://ailgns.dev/#/rpc，点一键添加按钮即可自动配置网络与备用节点。
-3. **3. 顺手添加三大核心代币合约**: LGNS：0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位）；AiLGNS：0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位）；可转账 DAI：0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位）。
-4. **4. 打开官方邀请链接完成生态注册**: 切到刚建好的 Anubis Chain，在钱包浏览器完整粘贴打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 连接钱包签名即可完成社区绑定。
-- **Q: 为什么旧文档写的是 Chain ID 56？**
-  A: 56 是 BSC 币安智能链的 ID，属于旧模板误写；Anubis 主网实际链上 ID 为 6714（十六进制 0x1a3a）。
-- **Q: 添加网络时提示 RPC 连接失败怎么办？**
-  A: 直接把 RPC 替换为公开只读备用节点 https://rpc.ailgns.dev 即可稳定连通。
+1. **1. 手动填写网络参数**: 网络名称：Anubis；RPC 地址：https://rpc.anubispace.org；链 ID：6714；货币符号：DAI；区块浏览器：https://ailgns.dev/#/scan。最容易填错的是链 ID：56 是 BSC（币安智能链），137 是 Polygon，Anubis 是 6714。
+2. **2. 或者用「一键添加到钱包」**: 在钱包内置的 DApp 浏览器里打开 https://ailgns.dev/#/rpc，页面会先从你这边检测 3 个官方节点和本站备用节点通不通、多快，再点「一键添加到钱包」。如果钱包里已经有 Anubis 网络，钱包出于安全限制会跳过网页的修改，这时页面会自动复制备用节点地址，并展开对应钱包的 3 步手动修改教程。
+3. **3. 把代币加进钱包**: 在 Anubis 链上按合约地址添加：LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数）；AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数）；DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位小数）。地址只认页面上显示的，别用私聊发来的。
+4. **4. 确认已经连上**: 钱包切到 Anubis 链后，打开 https://ailgns.dev/#/scan 输入自己的钱包地址，能看到余额就说明网络加对了。之后在 ailgns.dev 买卖 OTC 不用注册，连钱包就能用。
+- **Q: 链 ID 填 56 为什么不对？**
+  A: 56 是 BSC（币安智能链）的链 ID，不是 Anubis。Anubis 的链 ID 是 6714，十六进制写法是 0x1a3a。填错链 ID，钱包要么添加失败，要么连到别的链上，看不到 Anubis 上的币。
+- **Q: 添加网络时提示 RPC 连不上怎么办？**
+  A: 先打开 https://ailgns.dev/#/rpc 看官方节点现在通不通。官方节点连不上，可以把 RPC 换成备用节点 https://rpc.ailgns.dev；两边都连不上，多半是你自己的网络问题，Wi-Fi 和流量互换一下再试。备用节点不承诺永远可用，连不上就换回官方节点。
+- **Q: 点了「一键添加到钱包」，为什么节点没变？**
+  A: 钱包里已经有 Anubis（6714）网络时，MetaMask、OKX、TokenPocket、Bitget 等钱包不允许网页直接改已有网络的节点地址，会静默跳过。这时要按页面展开的 3 步，在钱包的网络设置里手动改一次 RPC 地址。
+- **Q: 换节点安全吗？会不会影响资产？**
+  A: 节点只负责转发你已经签好名的交易，接触不到私钥和助记词，换节点不影响资产。要当心的是骗子：备用节点只认 ailgns.dev/#/rpc 页面上显示的地址，有人私聊让你改成别的节点地址、「同步」或「升级」钱包、或者要助记词，都是诈骗。
+- **Q: Anubis 链的 Gas 用什么付？**
+  A: 用这条链的原生币 DAI（钱包里货币符号填 DAI）。钱包里没有 DAI 就发不出交易。
 
 ### Polygon 链 Origin LGNS、Anubis 链 LGNS 与 AiLGNS 有什么区别？合约地址与小数位全对照
 URL: https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/
@@ -1374,14 +1380,22 @@ AiLGNS/LGNS LP tokens created on AWAKE HELIX (awakehelix.io/#/swap) cannot be di
 URL: https://ailgns.dev/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-To use anubis.origindefi.io/swap, awakehelix.io/#/swap, or ailgns.dev, add Anubis Chain with Network Name Anubis Chain, Chain ID 6714 (0x1a3a), RPC https://rpc.anubispace.org (backup https://rpc.ailgns.dev), Currency Symbol DAI, and Explorer https://ailgns.dev/#/scan. Then open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside your wallet DApp browser to complete registration.
+In your wallet's "Add custom network" screen, enter five fields: Network name Anubis (any name works), RPC https://rpc.anubispace.org, Chain ID 6714 (hex 0x1a3a), Currency symbol DAI, Block explorer https://ailgns.dev/#/scan. If the official node is unreachable, switch the RPC to the backup node run by AiLGNS, https://rpc.ailgns.dev. The fields are the same in MetaMask, OKX Wallet, Bitget Wallet and TokenPocket. When you connect a wallet on ailgns.dev, the site also asks the wallet to add and switch to this chain, so you only need to approve. To register with the AWAKE HELIX community you can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. Exact Verified Anubis Chain Parameters**: Chain ID: 6714 (never 56); Primary RPC: https://rpc.anubispace.org; Backup RPC: https://rpc.ailgns.dev; Native Gas Symbol: DAI; Explorer: https://ailgns.dev/#/scan.
-2. **2. One-Click Wallet Network Setup**: Open https://ailgns.dev/#/rpc inside MetaMask, OKX Wallet, Bitget Wallet, or TokenPocket to test live RPC speed and add the network with one tap.
-3. **3. Import Verified Anubis Token Contracts**: LGNS: 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 dec); AiLGNS: 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 dec); Transferable DAI: 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 dec).
-4. **4. Register Non-Custodially via Official Invite**: Switch to Anubis Chain and open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside your wallet browser to connect and register.
-- **Q: Why do some old tutorials list Chain ID 56?**
-  A: Chain ID 56 belongs to BNB Smart Chain and is a copy-paste error; the live Anubis mainnet Chain ID verified via eth_chainId is 6714.
+1. **1. Enter the network parameters by hand**: Network name: Anubis; RPC URL: https://rpc.anubispace.org; Chain ID: 6714; Currency symbol: DAI; Block explorer: https://ailgns.dev/#/scan. The field people most often get wrong is the Chain ID: 56 is BNB Smart Chain, 137 is Polygon, Anubis is 6714.
+2. **2. Or use "Add to wallet in one tap"**: Open https://ailgns.dev/#/rpc in your wallet's built-in DApp browser. The page tests the three official nodes and the AiLGNS backup node from your own device, then you tap "Add to wallet in one tap". If the wallet already has an Anubis network, it skips the change for security reasons; the page then copies the backup node address and opens a 3-step manual guide for your wallet.
+3. **3. Add the tokens to your wallet**: On Anubis Chain, import by contract address: LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 decimals); AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 decimals); DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 decimals). Only trust addresses shown on the page, never ones sent in a private chat.
+4. **4. Check that it works**: Switch the wallet to Anubis Chain, open https://ailgns.dev/#/scan and enter your wallet address. If your balance shows, the network is set up correctly. OTC trading on ailgns.dev needs no sign-up, just a connected wallet.
+- **Q: Why is Chain ID 56 wrong?**
+  A: 56 is the Chain ID of BNB Smart Chain, not Anubis. Anubis uses Chain ID 6714, written 0x1a3a in hex. With the wrong Chain ID the wallet either refuses to add the network or connects to a different chain, and your Anubis tokens will not show.
+- **Q: What if the wallet says the RPC cannot be reached?**
+  A: Open https://ailgns.dev/#/rpc first to see whether the official nodes are up. If they are not, change the RPC to the backup node https://rpc.ailgns.dev. If neither side responds, the problem is most likely your own connection, so switch between Wi-Fi and mobile data and try again. The backup node is not guaranteed to be always available; if it fails, switch back to the official node.
+- **Q: I tapped "Add to wallet in one tap" but the node did not change. Why?**
+  A: When the wallet already has an Anubis (6714) network, MetaMask, OKX Wallet, TokenPocket and Bitget Wallet do not let a web page change the RPC of an existing network and silently skip the request. Follow the 3 steps the page opens and change the RPC URL once in the wallet's network settings.
+- **Q: Is changing the node safe for my funds?**
+  A: A node only relays transactions you have already signed. It never sees your private key or seed phrase, so changing it does not affect your assets. The real risk is scammers: only use the backup address shown on ailgns.dev/#/rpc. Anyone who messages you privately asking you to add another node address, "sync" or "upgrade" your wallet, or share a seed phrase is running a scam.
+- **Q: What pays for gas on Anubis Chain?**
+  A: The chain's native coin, DAI (enter DAI as the currency symbol). Without some DAI in the wallet, transactions cannot be sent.
 
 ### Polygon Origin LGNS vs Anubis Bridged LGNS vs AiLGNS: Verified Contracts, Decimals & Markets
 URL: https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/
@@ -2001,13 +2015,22 @@ AWAKE HELIX의 AiLGNS/LGNS LP 토큰은 프로토콜 규칙상 직접 분할 출
 URL: https://ailgns.dev/reference/ko/wallet-add-anubis-chain-6714-metamask-okx-tp/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-anubis.origindefi.io/swap 과 awakehelix.io 를 이용하려면 Chain ID 6714(0x1a3a), RPC https://rpc.anubispace.org (백업 https://rpc.ailgns.dev), 기호 DAI, 탐색기 https://ailgns.dev/#/scan 으로 Anubis 체인을 추가하세요. 설정 후 지갑 DApp 브라우저에서 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 가입을 완료합니다.
+지갑의 '사용자 지정 네트워크 추가' 화면에 다섯 가지만 입력하면 됩니다. 네트워크 이름 Anubis(이름은 자유), RPC https://rpc.anubispace.org, Chain ID 6714(16진수 0x1a3a), 통화 기호 DAI, 블록 탐색기 https://ailgns.dev/#/scan. 공식 노드가 연결되지 않으면 RPC를 AiLGNS가 직접 운영하는 백업 노드 https://rpc.ailgns.dev 로 바꾸면 됩니다. MetaMask, OKX 지갑, Bitget Wallet, TokenPocket 모두 입력 항목은 같습니다. ailgns.dev 에서 지갑을 연결하면 사이트가 이 체인의 추가와 전환을 지갑에 요청하므로 승인만 하면 됩니다. AWAKE HELIX 커뮤니티에 가입하려면 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. 정확한 네트워크 파라미터 입력**: Chain ID 6714, 가스 토큰 DAI, RPC https://rpc.anubispace.org (혼잡 시 https://rpc.ailgns.dev)를 입력합니다.
-2. **2. 원클릭 자동 추가**: 지갑 브라우저에서 https://ailgns.dev/#/rpc 를 열면 원클릭으로 네트워크를 추가할 수 있습니다.
-3. **3. 공식 초대 링크로 등록**: Anubis 체인으로 전환 후 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 커뮤니티 등록을 완료하세요.
-- **Q: 체인 ID 56으로 입력하면 왜 안 되나요?**
-  A: 56은 BSC 체인 ID입니다. Anubis 실제 메인넷 체인 ID는 6714입니다.
+1. **1. 네트워크 정보를 직접 입력**: 네트워크 이름: Anubis, RPC URL: https://rpc.anubispace.org, 체인 ID: 6714, 통화 기호: DAI, 블록 탐색기: https://ailgns.dev/#/scan. 가장 자주 틀리는 항목은 체인 ID입니다. 56은 BNB 스마트 체인, 137은 Polygon이고 Anubis는 6714입니다.
+2. **2. 또는 '지갑에 한 번에 추가' 사용**: 지갑 내장 DApp 브라우저에서 https://ailgns.dev/#/rpc 를 엽니다. 페이지가 사용자 기기에서 공식 노드 3개와 AiLGNS 백업 노드의 연결 상태와 속도를 확인해 주고, 그다음 '지갑에 한 번에 추가'를 누르면 됩니다. 지갑에 이미 Anubis 네트워크가 있으면 지갑이 보안상 변경을 건너뜁니다. 이때 페이지가 백업 노드 주소를 자동으로 복사하고 해당 지갑용 3단계 수동 변경 안내를 펼쳐 줍니다.
+3. **3. 토큰을 지갑에 추가**: Anubis 체인에서 컨트랙트 주소로 추가합니다. LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (소수 9자리), AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (소수 18자리), DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (소수 18자리). 주소는 페이지에 표시된 것만 믿고, 개인 메시지로 받은 주소는 쓰지 마세요.
+4. **4. 연결 확인**: 지갑을 Anubis 체인으로 전환한 뒤 https://ailgns.dev/#/scan 에서 내 지갑 주소를 입력합니다. 잔액이 보이면 네트워크가 제대로 추가된 것입니다. ailgns.dev 의 OTC 거래는 가입 없이 지갑만 연결하면 됩니다.
+- **Q: 체인 ID를 56으로 입력하면 왜 안 되나요?**
+  A: 56은 BNB 스마트 체인의 체인 ID이고 Anubis가 아닙니다. Anubis의 체인 ID는 6714, 16진수로는 0x1a3a입니다. 체인 ID가 틀리면 네트워크 추가가 실패하거나 다른 체인에 연결되어 Anubis의 토큰이 보이지 않습니다.
+- **Q: RPC에 연결할 수 없다고 나오면 어떻게 하나요?**
+  A: 먼저 https://ailgns.dev/#/rpc 에서 공식 노드가 지금 연결되는지 확인하세요. 공식 노드가 안 되면 RPC를 백업 노드 https://rpc.ailgns.dev 로 바꾸면 됩니다. 양쪽 모두 안 되면 대개 본인 네트워크 문제이니 Wi-Fi와 모바일 데이터를 바꿔서 다시 시도하세요. 백업 노드가 항상 열려 있다고 보장하지는 않으며, 안 되면 공식 노드로 되돌리면 됩니다.
+- **Q: '지갑에 한 번에 추가'를 눌렀는데 노드가 그대로입니다. 왜 그런가요?**
+  A: 지갑에 이미 Anubis(6714) 네트워크가 있으면 MetaMask, OKX 지갑, TokenPocket, Bitget Wallet은 웹페이지가 기존 네트워크의 RPC를 바꾸지 못하게 막고 요청을 조용히 건너뜁니다. 페이지에 펼쳐지는 3단계를 따라 지갑의 네트워크 설정에서 RPC 주소를 한 번 직접 바꿔 주세요.
+- **Q: 노드를 바꿔도 자산은 안전한가요?**
+  A: 노드는 이미 서명한 거래를 전달만 할 뿐 개인 키나 시드 문구에는 접근하지 못하므로, 노드를 바꿔도 자산에는 영향이 없습니다. 조심할 것은 사기입니다. 백업 노드 주소는 ailgns.dev/#/rpc 페이지에 표시된 것만 쓰세요. 개인 메시지로 다른 노드 주소를 추가하라거나 지갑을 '동기화', '업그레이드'하라거나 시드 문구를 달라는 사람은 사기꾼입니다.
+- **Q: Anubis 체인의 가스비는 무엇으로 내나요?**
+  A: 이 체인의 기본 코인인 DAI로 냅니다(통화 기호에 DAI 입력). 지갑에 DAI가 없으면 거래를 보낼 수 없습니다.
 
 ### Polygon 오리진 LGNS · Anubis LGNS · AiLGNS 컨트랙트 주소와 소수점 완벽 비교
 URL: https://ailgns.dev/reference/ko/polygon-lgns-vs-anubis-lgns-difference/
@@ -2617,13 +2640,22 @@ AWAKE HELIX के AiLGNS/LGNS LP टोकन सीधे अलग नही�
 URL: https://ailgns.dev/reference/hi/wallet-add-anubis-chain-6714-metamask-okx-tp/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-anubis.origindefi.io/swap और awakehelix.io चलाने के लिए Anubis Chain जोड़ें: Chain ID 6714 (0x1a3a), RPC https://rpc.anubispace.org (बैकअप https://rpc.ailgns.dev), सिंबल DAI और एक्सप्लोरर https://ailgns.dev/#/scan। इसके बाद वॉलेट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलकर रजिस्टर करें।
+वॉलेट की "कस्टम नेटवर्क जोड़ें" स्क्रीन में बस पाँच चीज़ें भरनी हैं: नेटवर्क नाम Anubis (नाम कुछ भी रख सकते हैं), RPC https://rpc.anubispace.org, Chain ID 6714 (हेक्स में 0x1a3a), करेंसी सिंबल DAI, ब्लॉक एक्सप्लोरर https://ailgns.dev/#/scan। आधिकारिक नोड न जुड़े तो RPC की जगह AiLGNS का अपना बैकअप नोड https://rpc.ailgns.dev डाल दें। MetaMask, OKX Wallet, Bitget Wallet और TokenPocket में ये फ़ील्ड एक जैसे हैं। ailgns.dev पर वॉलेट कनेक्ट करते समय साइट खुद वॉलेट से यह चेन जोड़ने और उस पर स्विच करने को कहती है, आपको सिर्फ़ मंज़ूरी देनी होती है। AWAKE HELIX कम्युनिटी में रजिस्टर करना हो तो AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. सही नेटवर्क विवरण भरें**: Chain ID: 6714, RPC: https://rpc.anubispace.org (बैकअप https://rpc.ailgns.dev), गैस टोकन: DAI।
-2. **2. वन-क्लिक नेटवर्क सेटअप**: वॉलेट ब्राउज़र में https://ailgns.dev/#/rpc खोलकर एक टैप में नेटवर्क जोड़ें।
-3. **3. आधिकारिक इनवाइट से रजिस्ट्रेशन**: Anubis Chain चुनकर https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें और वॉलेट कनेक्ट करें।
-- **Q: पुरानी गाइड में Chain ID 56 क्यों लिखा है?**
-  A: 56 BSC का ID है; Anubis मेननेट का असली Chain ID 6714 है।
+1. **1. नेटवर्क की जानकारी हाथ से भरें**: नेटवर्क नाम: Anubis; RPC URL: https://rpc.anubispace.org; Chain ID: 6714; करेंसी सिंबल: DAI; ब्लॉक एक्सप्लोरर: https://ailgns.dev/#/scan। सबसे ज़्यादा ग़लती Chain ID में होती है: 56 BNB Smart Chain का है, 137 Polygon का, और Anubis का 6714 है।
+2. **2. या "एक टैप में वॉलेट में जोड़ें" इस्तेमाल करें**: वॉलेट के अंदर वाले DApp ब्राउज़र में https://ailgns.dev/#/rpc खोलें। पेज आपके अपने फ़ोन से तीन आधिकारिक नोड और AiLGNS के बैकअप नोड की जाँच करता है कि वे चल रहे हैं या नहीं और कितने तेज़ हैं; फिर "एक टैप में वॉलेट में जोड़ें" दबाएँ। अगर वॉलेट में Anubis नेटवर्क पहले से है तो वॉलेट सुरक्षा कारणों से यह बदलाव छोड़ देता है। तब पेज बैकअप नोड का पता अपने आप कॉपी कर देता है और आपके वॉलेट के लिए 3 स्टेप की मैनुअल गाइड खोल देता है।
+3. **3. टोकन वॉलेट में जोड़ें**: Anubis Chain पर कॉन्ट्रैक्ट एड्रेस से जोड़ें: LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 दशमलव); AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 दशमलव); DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 दशमलव)। सिर्फ़ पेज पर दिखे एड्रेस पर भरोसा करें, प्राइवेट चैट में भेजे गए एड्रेस पर नहीं।
+4. **4. जाँच लें कि सब ठीक जुड़ा है**: वॉलेट को Anubis Chain पर स्विच करें, https://ailgns.dev/#/scan खोलें और अपना वॉलेट एड्रेस डालें। बैलेंस दिख जाए तो नेटवर्क सही जुड़ा है। ailgns.dev पर OTC ट्रेड के लिए रजिस्ट्रेशन नहीं चाहिए, वॉलेट कनेक्ट करना काफ़ी है।
+- **Q: Chain ID 56 डालना ग़लत क्यों है?**
+  A: 56 BNB Smart Chain का Chain ID है, Anubis का नहीं। Anubis का Chain ID 6714 है, जिसे हेक्स में 0x1a3a लिखते हैं। ग़लत Chain ID डालने पर वॉलेट या तो नेटवर्क जोड़ने से मना कर देता है या किसी और चेन से जुड़ जाता है, और Anubis वाले टोकन नहीं दिखते।
+- **Q: नेटवर्क जोड़ते समय RPC न जुड़े तो क्या करें?**
+  A: पहले https://ailgns.dev/#/rpc खोलकर देखें कि आधिकारिक नोड अभी चल रहे हैं या नहीं। न चल रहे हों तो RPC बदलकर बैकअप नोड https://rpc.ailgns.dev डाल दें। दोनों न जुड़ें तो दिक़्क़त ज़्यादातर आपके अपने इंटरनेट में होती है; Wi-Fi और मोबाइल डेटा बदलकर दोबारा कोशिश करें। बैकअप नोड हमेशा चालू रहेगा, इसकी गारंटी नहीं है; न चले तो वापस आधिकारिक नोड लगा लें।
+- **Q: "एक टैप में वॉलेट में जोड़ें" दबाया, फिर भी नोड क्यों नहीं बदला?**
+  A: वॉलेट में Anubis (6714) नेटवर्क पहले से हो तो MetaMask, OKX Wallet, TokenPocket और Bitget Wallet किसी वेबपेज को मौजूदा नेटवर्क का RPC बदलने नहीं देते और रिक्वेस्ट चुपचाप छोड़ देते हैं। ऐसे में पेज पर खुले 3 स्टेप के हिसाब से वॉलेट की नेटवर्क सेटिंग में RPC URL एक बार खुद बदलना होता है।
+- **Q: नोड बदलना सुरक्षित है? मेरे एसेट पर असर पड़ेगा?**
+  A: नोड सिर्फ़ वे ट्रांज़ैक्शन आगे भेजता है जिन पर आप पहले ही साइन कर चुके हैं। उसे आपकी प्राइवेट की या सीड फ़्रेज़ कभी नहीं दिखती, इसलिए नोड बदलने से एसेट पर कोई असर नहीं पड़ता। असली ख़तरा ठगों से है: बैकअप नोड का वही पता इस्तेमाल करें जो ailgns.dev/#/rpc पेज पर दिखता है। जो कोई प्राइवेट मैसेज में दूसरा नोड जोड़ने, वॉलेट "सिंक" या "अपग्रेड" करने या सीड फ़्रेज़ देने को कहे, वह ठग है।
+- **Q: Anubis Chain पर गैस किससे चुकाई जाती है?**
+  A: इस चेन के नेटिव कॉइन DAI से (करेंसी सिंबल में DAI भरें)। वॉलेट में DAI न हो तो ट्रांज़ैक्शन भेजा नहीं जा सकता।
 
 ### Polygon Origin LGNS, Anubis LGNS और AiLGNS में अंतर: कॉन्ट्रैक्ट एड्रेस और दशमलव तुलना
 URL: https://ailgns.dev/reference/hi/polygon-lgns-vs-anubis-lgns-difference/

@@ -13,7 +13,7 @@
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
     <id>https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/</id>
     <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">访问 anubis.origindefi.io/swap、awakehelix.io/#/swap 与 ailgns.dev 必须先添加 Anubis Chain：网络名 Anubis Chain、Chain ID 6714（0x1a3a）、主 RPC https://rpc.anubispace.org（备用 https://rpc.ailgns.dev）、原生 Gas 符号 DAI、区块浏览器 https://ailgns.dev/#/scan。配好网络后，在钱包 DApp 浏览器打开官方社区注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 即可完成注册。</summary>
+    <summary type="text">在钱包的「添加自定义网络」里填这 5 项就行：网络名称 Anubis（名字可自取）、RPC https://rpc.anubispace.org、Chain ID 6714（十六进制 0x1a3a）、货币符号 DAI、区块浏览器 https://ailgns.dev/#/scan。官方节点连不上时，RPC 可换成 AiLGNS 自建的备用节点 https://rpc.ailgns.dev。MetaMask、OKX、Bitget Wallet、TokenPocket 填法相同。在 ailgns.dev 连接钱包时，网站也会请求钱包自动添加并切换到这条链，确认即可。想注册 AWAKE HELIX 社区，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322</summary>
   </entry>
   <entry>
     <title type="text">LGNS 和 AiLGNS 安全吗？真假官网、仿冒骗局与智能合约核验清单 | AiLGNS OTC</title>

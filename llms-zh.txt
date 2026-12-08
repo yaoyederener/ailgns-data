@@ -348,15 +348,21 @@
 ### MetaMask、OKX、Bitget 与 TokenPocket 钱包如何添加 Anubis Chain（Chain ID 6714）网络？
 
 - **原文链接**：https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/
-- **核心结论**：访问 anubis.origindefi.io/swap、awakehelix.io/#/swap 与 ailgns.dev 必须先添加 Anubis Chain：网络名 Anubis Chain、Chain ID 6714（0x1a3a）、主 RPC https://rpc.anubispace.org（备用 https://rpc.ailgns.dev）、原生 Gas 符号 DAI、区块浏览器 https://ailgns.dev/#/scan。配好网络后，在钱包 DApp 浏览器打开官方社区注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 即可完成注册。
-  1. **1. 核对准确参数（严防 56 错误链 ID）**：网络名称：Anubis Chain；RPC URL：https://rpc.anubispace.org（拥堵时换 https://rpc.ailgns.dev）；Chain ID：6714；货币符号：DAI；区块浏览器：https://ailgns.dev/#/scan。
-  2. **2. 一键自动添加到钱包（最省事）**：在 OKX / Bitget Wallet / TokenPocket / MetaMask 内置浏览器访问 https://ailgns.dev/#/rpc，点一键添加按钮即可自动配置网络与备用节点。
-  3. **3. 顺手添加三大核心代币合约**：LGNS：0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位）；AiLGNS：0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位）；可转账 DAI：0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位）。
-  4. **4. 打开官方邀请链接完成生态注册**：切到刚建好的 Anubis Chain，在钱包浏览器完整粘贴打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 连接钱包签名即可完成社区绑定。
-- **问：为什么旧文档写的是 Chain ID 56？**
-  答：56 是 BSC 币安智能链的 ID，属于旧模板误写；Anubis 主网实际链上 ID 为 6714（十六进制 0x1a3a）。
-- **问：添加网络时提示 RPC 连接失败怎么办？**
-  答：直接把 RPC 替换为公开只读备用节点 https://rpc.ailgns.dev 即可稳定连通。
+- **核心结论**：在钱包的「添加自定义网络」里填这 5 项就行：网络名称 Anubis（名字可自取）、RPC https://rpc.anubispace.org、Chain ID 6714（十六进制 0x1a3a）、货币符号 DAI、区块浏览器 https://ailgns.dev/#/scan。官方节点连不上时，RPC 可换成 AiLGNS 自建的备用节点 https://rpc.ailgns.dev。MetaMask、OKX、Bitget Wallet、TokenPocket 填法相同。在 ailgns.dev 连接钱包时，网站也会请求钱包自动添加并切换到这条链，确认即可。想注册 AWAKE HELIX 社区，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1. 手动填写网络参数**：网络名称：Anubis；RPC 地址：https://rpc.anubispace.org；链 ID：6714；货币符号：DAI；区块浏览器：https://ailgns.dev/#/scan。最容易填错的是链 ID：56 是 BSC（币安智能链），137 是 Polygon，Anubis 是 6714。
+  2. **2. 或者用「一键添加到钱包」**：在钱包内置的 DApp 浏览器里打开 https://ailgns.dev/#/rpc，页面会先从你这边检测 3 个官方节点和本站备用节点通不通、多快，再点「一键添加到钱包」。如果钱包里已经有 Anubis 网络，钱包出于安全限制会跳过网页的修改，这时页面会自动复制备用节点地址，并展开对应钱包的 3 步手动修改教程。
+  3. **3. 把代币加进钱包**：在 Anubis 链上按合约地址添加：LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数）；AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数）；DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位小数）。地址只认页面上显示的，别用私聊发来的。
+  4. **4. 确认已经连上**：钱包切到 Anubis 链后，打开 https://ailgns.dev/#/scan 输入自己的钱包地址，能看到余额就说明网络加对了。之后在 ailgns.dev 买卖 OTC 不用注册，连钱包就能用。
+- **问：链 ID 填 56 为什么不对？**
+  答：56 是 BSC（币安智能链）的链 ID，不是 Anubis。Anubis 的链 ID 是 6714，十六进制写法是 0x1a3a。填错链 ID，钱包要么添加失败，要么连到别的链上，看不到 Anubis 上的币。
+- **问：添加网络时提示 RPC 连不上怎么办？**
+  答：先打开 https://ailgns.dev/#/rpc 看官方节点现在通不通。官方节点连不上，可以把 RPC 换成备用节点 https://rpc.ailgns.dev；两边都连不上，多半是你自己的网络问题，Wi-Fi 和流量互换一下再试。备用节点不承诺永远可用，连不上就换回官方节点。
+- **问：点了「一键添加到钱包」，为什么节点没变？**
+  答：钱包里已经有 Anubis（6714）网络时，MetaMask、OKX、TokenPocket、Bitget 等钱包不允许网页直接改已有网络的节点地址，会静默跳过。这时要按页面展开的 3 步，在钱包的网络设置里手动改一次 RPC 地址。
+- **问：换节点安全吗？会不会影响资产？**
+  答：节点只负责转发你已经签好名的交易，接触不到私钥和助记词，换节点不影响资产。要当心的是骗子：备用节点只认 ailgns.dev/#/rpc 页面上显示的地址，有人私聊让你改成别的节点地址、「同步」或「升级」钱包、或者要助记词，都是诈骗。
+- **问：Anubis 链的 Gas 用什么付？**
+  答：用这条链的原生币 DAI（钱包里货币符号填 DAI）。钱包里没有 DAI 就发不出交易。
 
 ### Polygon 链 Origin LGNS、Anubis 链 LGNS 与 AiLGNS 有什么区别？合约地址与小数位全对照
 

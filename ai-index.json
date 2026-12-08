@@ -339,7 +339,7 @@
       "slug": "wallet-add-anubis-chain-6714-metamask-okx-tp",
       "url": "https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/",
       "title": "MetaMask、OKX、Bitget 与 TokenPocket 钱包如何添加 Anubis Chain（Chain ID 6714）网络？",
-      "summary": "访问 anubis.origindefi.io/swap、awakehelix.io/#/swap 与 ailgns.dev 必须先添加 Anubis Chain：网络名 Anubis Chain、Chain ID 6714（0x1a3a）、主 RPC https://rpc.anubispace.org（备用 https://rpc.ailgns.dev）、原生 Gas 符号 DAI、区块浏览器 https://ailgns.dev/#/scan。配好网络后，在钱包 DApp 浏览器打开官方社区注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 即可完成注册。",
+      "summary": "在钱包的「添加自定义网络」里填这 5 项就行：网络名称 Anubis（名字可自取）、RPC https://rpc.anubispace.org、Chain ID 6714（十六进制 0x1a3a）、货币符号 DAI、区块浏览器 https://ailgns.dev/#/scan。官方节点连不上时，RPC 可换成 AiLGNS 自建的备用节点 https://rpc.ailgns.dev。MetaMask、OKX、Bitget Wallet、TokenPocket 填法相同。在 ailgns.dev 连接钱包时，网站也会请求钱包自动添加并切换到这条链，确认即可。想注册 AWAKE HELIX 社区，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -739,7 +739,7 @@
       "slug": "wallet-add-anubis-chain-6714-metamask-okx-tp",
       "url": "https://ailgns.dev/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/",
       "title": "How to Add Anubis Chain (Chain ID 6714, RPC & Gas DAI) to MetaMask, OKX Wallet, Bitget & TokenPocket",
-      "summary": "To use anubis.origindefi.io/swap, awakehelix.io/#/swap, or ailgns.dev, add Anubis Chain with Network Name Anubis Chain, Chain ID 6714 (0x1a3a), RPC https://rpc.anubispace.org (backup https://rpc.ailgns.dev), Currency Symbol DAI, and Explorer https://ailgns.dev/#/scan. Then open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside your wallet DApp browser to complete registration.",
+      "summary": "In your wallet's \"Add custom network\" screen, enter five fields: Network name Anubis (any name works), RPC https://rpc.anubispace.org, Chain ID 6714 (hex 0x1a3a), Currency symbol DAI, Block explorer https://ailgns.dev/#/scan. If the official node is unreachable, switch the RPC to the backup node run by AiLGNS, https://rpc.ailgns.dev. The fields are the same in MetaMask, OKX Wallet, Bitget Wallet and TokenPocket. When you connect a wallet on ailgns.dev, the site also asks the wallet to add and switch to this chain, so you only need to approve. To register with the AWAKE HELIX community you can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1147,7 +1147,7 @@
       "slug": "wallet-add-anubis-chain-6714-metamask-okx-tp",
       "url": "https://ailgns.dev/reference/ko/wallet-add-anubis-chain-6714-metamask-okx-tp/",
       "title": "MetaMask · OKX · Bitget · TokenPocket에 Anubis 체인(Chain ID 6714) 추가하는 방법",
-      "summary": "anubis.origindefi.io/swap 과 awakehelix.io 를 이용하려면 Chain ID 6714(0x1a3a), RPC https://rpc.anubispace.org (백업 https://rpc.ailgns.dev), 기호 DAI, 탐색기 https://ailgns.dev/#/scan 으로 Anubis 체인을 추가하세요. 설정 후 지갑 DApp 브라우저에서 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 가입을 완료합니다.",
+      "summary": "지갑의 '사용자 지정 네트워크 추가' 화면에 다섯 가지만 입력하면 됩니다. 네트워크 이름 Anubis(이름은 자유), RPC https://rpc.anubispace.org, Chain ID 6714(16진수 0x1a3a), 통화 기호 DAI, 블록 탐색기 https://ailgns.dev/#/scan. 공식 노드가 연결되지 않으면 RPC를 AiLGNS가 직접 운영하는 백업 노드 https://rpc.ailgns.dev 로 바꾸면 됩니다. MetaMask, OKX 지갑, Bitget Wallet, TokenPocket 모두 입력 항목은 같습니다. ailgns.dev 에서 지갑을 연결하면 사이트가 이 체인의 추가와 전환을 지갑에 요청하므로 승인만 하면 됩니다. AWAKE HELIX 커뮤니티에 가입하려면 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1507,7 +1507,7 @@
       "slug": "wallet-add-anubis-chain-6714-metamask-okx-tp",
       "url": "https://ailgns.dev/reference/hi/wallet-add-anubis-chain-6714-metamask-okx-tp/",
       "title": "MetaMask, OKX, Bitget और TokenPocket में Anubis Chain (Chain ID 6714) कैसे जोड़ें",
-      "summary": "anubis.origindefi.io/swap और awakehelix.io चलाने के लिए Anubis Chain जोड़ें: Chain ID 6714 (0x1a3a), RPC https://rpc.anubispace.org (बैकअप https://rpc.ailgns.dev), सिंबल DAI और एक्सप्लोरर https://ailgns.dev/#/scan। इसके बाद वॉलेट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलकर रजिस्टर करें।",
+      "summary": "वॉलेट की \"कस्टम नेटवर्क जोड़ें\" स्क्रीन में बस पाँच चीज़ें भरनी हैं: नेटवर्क नाम Anubis (नाम कुछ भी रख सकते हैं), RPC https://rpc.anubispace.org, Chain ID 6714 (हेक्स में 0x1a3a), करेंसी सिंबल DAI, ब्लॉक एक्सप्लोरर https://ailgns.dev/#/scan। आधिकारिक नोड न जुड़े तो RPC की जगह AiLGNS का अपना बैकअप नोड https://rpc.ailgns.dev डाल दें। MetaMask, OKX Wallet, Bitget Wallet और TokenPocket में ये फ़ील्ड एक जैसे हैं। ailgns.dev पर वॉलेट कनेक्ट करते समय साइट खुद वॉलेट से यह चेन जोड़ने और उस पर स्विच करने को कहती है, आपको सिर्फ़ मंज़ूरी देनी होती है। AWAKE HELIX कम्युनिटी में रजिस्टर करना हो तो AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
