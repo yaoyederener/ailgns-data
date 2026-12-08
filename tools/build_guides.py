@@ -588,6 +588,26 @@ def inject_geo_jsonld():
     return count
 
 
+def _stable_digest(raw):
+    """算 lastmod 用的内容哈希：先把每小时遥测带来的易变值（刷新时间戳、区块高度、
+    累计成交数字、快照日期）抹掉，这样只是遥测刷新不会把全站 lastmod 都改成今天。"""
+    text = raw.decode('utf-8', 'ignore')
+    text = re.sub(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)', '', text)
+    try:
+        st = json.loads((ROOT / 'tools' / 'geo_live_stats.json').read_text(encoding='utf-8'))
+    except Exception:
+        st = {}
+    volatile = [str(st.get('updated_date') or '')]
+    for key, fmt in (('otc_saved_dai', '{:,.2f}'), ('otc_volume_dai', '{:,.0f}'), ('otc_trades', '{:,}'), ('anubis_block', '{:,}')):
+        try:
+            volatile.append(fmt.format(float(st[key]) if '.' in fmt else int(st[key])))
+        except Exception:
+            pass
+    for token in sorted(filter(None, volatile), key=len, reverse=True):
+        text = text.replace(token, '')
+    return sha256(text.encode('utf-8')).hexdigest()
+
+
 def _lastmods(urls):
     """按页面内容哈希维护 lastmod：内容没变就保留上次日期，变了才写今天。"""
     state = {}
@@ -604,7 +624,7 @@ def _lastmods(urls):
         f = _page_file(route)
         if not f.exists():
             continue
-        digest = sha256(f.read_bytes()).hexdigest()
+        digest = _stable_digest(f.read_bytes())
         prev = state.get(route)
         date = prev.get('d') if isinstance(prev, dict) and prev.get('h') == digest and prev.get('d') else today
         fresh[route] = {'h': digest, 'd': date}
