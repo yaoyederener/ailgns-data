@@ -3,6 +3,130 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "snake-royale-king",
+      "category": "arcade",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "arena",
+      "wide": false,
+      "sourceTrend": "Battle royale snake arena with permanent rank progression and real-time leaderboard pressure, proven high retention and conversion via competitive loss aversion and power-up rescues.",
+      "title": {
+        "zh": "霓虹蛇王：大乱斗",
+        "en": "Snake Royale King",
+        "ko": "스네이크 로얄 킹",
+        "hi": "स्नेक रोयाल किंग"
+      },
+      "tagline": {
+        "zh": "单指漂移，吞噬全场！",
+        "en": "One Finger Drift, Devour the Arena!",
+        "ko": "한 손가락 드리프트, 아레나를 삼켜라!",
+        "hi": "एक उंगली ड्रिफ्ट, अखाड़ा निगल लो!"
+      },
+      "desc": {
+        "zh": "霓虹蛇王吃鸡大乱斗！单指丝滑转向加速漂移，与14条带昵称的AI蛇王实时拼杀抢食发光能量尸体，右侧实时排名压迫感拉满！永久段位云存档，从青铜到钻石，成为最强蛇王！",
+        "en": "Neon Snake Royale! One-finger smooth steering and boost drift against 14 AI snake kings with nicknames. Devour glowing energy orbs and climb the live leaderboard. Permanent rank progression from Bronze to Diamond—become the ultimate Snake King!",
+        "ko": "네온 스네이크 로얄! 한 손가락으로 부드럽게 조종하고 부스트 드리프트로 14명의 AI 스네이크 킹과 실시간 대결! 빛나는 에너지 오브를 먹고 실시간 리더보드에서 순위를 올려라. 브론즈부터 다이아몬드까지 영구 랭크 진행!",
+        "hi": "नियॉन स्नेक रोयाल! एक उंगली से स्मूद स्टीयरिंग और बूस्ट ड्रिफ्ट के साथ 14 AI स्नेक किंग्स से भिड़ें। चमकते एनर्जी ऑर्ब्स खाएं और लाइव लीडरबोर्ड पर चढ़ें। ब्रॉन्ज़ से डायमंड तक स्थायी रैंक प्रगति—अल्टीमेट स्नेक किंग बनें!"
+      },
+      "howTo": {
+        "zh": [
+          "拖动屏幕控制蛇的转向，双击加速冲刺",
+          "吃掉发光能量球和对手的尸体来增长长度",
+          "避免撞到其他蛇的身体，否则会被淘汰",
+          "利用道具：磁力狂吸、开局巨蟒、死亡复活",
+          "存活到最后或长度最高即可获胜，提升段位"
+        ],
+        "en": [
+          "Drag to steer your snake, double-tap to boost",
+          "Eat glowing orbs and rival corpses to grow longer",
+          "Avoid colliding with other snakes' bodies or you'll be eliminated",
+          "Use power-ups: Magnet, Giant Start, Revive",
+          "Survive to the end or have the highest length to win and climb ranks"
+        ],
+        "ko": [
+          "드래그로 뱀을 조종하고 더블 탭으로 부스트",
+          "빛나는 오브와 상대의 시체를 먹어 길이를 늘리세요",
+          "다른 뱀의 몸에 부딪히면 탈락합니다",
+          "파워업 사용: 자석, 자이언트 스타트, 부활",
+          "끝까지 살아남거나 가장 긴 길이로 승리하여 랭크 상승"
+        ],
+        "hi": [
+          "स्नेक को स्टीयर करने के लिए ड्रैग करें, बूस्ट के लिए डबल-टैप करें",
+          "चमकते ऑर्ब्स और प्रतिद्वंद्वी के शव खाएं और लंबा होते जाएं",
+          "दूसरे सांपों के शरीर से टकराने से बचें वरना बाहर हो जाएंगे",
+          "पावर-अप्स का उपयोग करें: मैग्नेट, जायंट स्टार्ट, रिवाइव",
+          "अंत तक जीवित रहें या सबसे लंबी लंबाई के साथ जीतें और रैंक बढ़ाएं"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "磁力狂吸",
+            "en": "Magnet Madness",
+            "ko": "자석 매드니스",
+            "hi": "मैग्नेट मैडनेस"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "开局巨蟒",
+            "en": "Giant Start",
+            "ko": "자이언트 스타트",
+            "hi": "जायंट स्टार्ट"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "复仇复活",
+            "en": "Revive Revenge",
+            "ko": "리바이브 리벤지",
+            "hi": "रिवाइव रिवेंज"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何获得金币？",
+            "a": "通过赢得比赛、提升段位、每日任务和观看广告获得金币。"
+          },
+          {
+            "q": "段位会重置吗？",
+            "a": "每个赛季结束时，段位会根据表现部分重置，并发放赛季奖励。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I earn coins?",
+            "a": "Earn coins by winning matches, climbing ranks, completing daily quests, and watching ads."
+          },
+          {
+            "q": "Do ranks reset?",
+            "a": "At the end of each season, ranks partially reset based on performance, and season rewards are given."
+          }
+        ],
+        "ko": [
+          {
+            "q": "코인은 어떻게 얻나요?",
+            "a": "경기 승리, 랭크 상승, 일일 퀘스트 완료, 광고 시청으로 코인을 얻을 수 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "मैं सिक्के कैसे कमाऊं?",
+            "a": "मैच जीतकर, रैंक बढ़ाकर, दैनिक क्वेस्ट पूरे करके और विज्ञापन देखकर सिक्के कमाएं।"
+          }
+        ]
+      },
+      "date": "2026-12-08",
+      "status": "active"
+    },
+    {
       "slug": "parking-escape-3d",
       "category": "puzzle",
       "sourceEngine": "s-tier",
