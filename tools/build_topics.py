@@ -135,7 +135,11 @@ def render_topic(lang, slug):
 </div><aside><nav><b>{labels['contents']}</b><a href="#steps">{labels['steps']}</a>{faq_toc}<a href="#sources">{labels['sources']}</a><a href="#related">{labels['related']}</a></nav></aside></article>'''
     else:
         title = labels['home']
-        description = ' · '.join(name for _, name in topic_links(lang))
+        # 索引页的 description 用一句话概括；专题清单已由下方 topic_list 完整列出，不再把所有标题串进 meta。
+        description = {
+            'ko': 'LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.',
+            'hi': 'LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।',
+        }.get(lang) or ' · '.join(name for _, name in topic_links(lang))
         content = f'<div class="intro"><h1>{title}</h1></div>{render_aeo_answer_box(lang, escape(description))}{render_reg_box(lang)}{topic_list(lang)}{render_ecosystem_table(lang)}{render_entity_glossary(lang)}{render_reg_footer(lang)}'
     return f'''<!doctype html>
 <html lang="{LANGUAGES[lang]}">
