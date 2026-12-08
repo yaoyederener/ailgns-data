@@ -241,7 +241,7 @@ def run_browser_check(base_url):
         # 合并顶部导航核心主路由 + 所有抽屉菜单项（含折叠项）
         seen = set()
         routes = []
-        core_nav = [("#/otc", "OTC"), ("#/earn", "流动性"), ("#/turbine", "涡轮助手"), ("#/usdt", "跨链桥"), ("#/names", "域名"), ("#/oracle", "预测")]
+        core_nav = [("#/otc", "OTC"), ("#/earn", "流动性"), ("#/turbine", "涡轮助手"), ("#/usdt", "跨链桥"), ("#/names", "域名"), ("#/oracle", "预测"), ("#/calc", "收益计算器")]
         for href, label in core_nav + all_links:
             if href not in seen:
                 seen.add(href)

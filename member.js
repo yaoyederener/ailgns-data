@@ -378,7 +378,7 @@
 
   // 两个等级各自有什么
   var PERKS = {
-    basic: ["团队与等级（会员地址）", "团队新增业绩：今天、昨天、近 7 天", "新生态涡轮业绩：今天、昨天、近 7 天，具体到地址明细", "团队结构图：定位、筛选、逐层展开", "结构图每 30 分钟更新"],
+    basic: ["团队与等级（会员地址）", "团队新增业绩：今天、昨天、近 7 天", "新生态涡轮业绩：今天、昨天、近 7 天，具体到地址明细", "团队结构图：定位、筛选、逐层展开", "算力收益计算器：左/右螺旋 6 方案实时推演与 CSV 导出", "结构图每 30 分钟更新"],
     pro: ["包含初级 VIP 全部功能", "上级查询：查自己团队里任意地址（比如卖币地址）的整条上级线", "导出全部数据：结构图长图、完整名单 CSV、新增业绩与涡轮业绩表格", "结构图优先刷新：每 5 分钟更新", "尊享级标识，一次付款终生有效"]
   };
   function perkList(t) { return '<ul class="perks">' + PERKS[t].map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>"; }
@@ -654,7 +654,7 @@
       '<div class="mcard-foot"><span class="mono">' + A.short(m.addr) + "</span><span>" + (t === "pro" ? "终生有效" : "永久有效") + "</span></div></div>";
     return '<section class="card">' + mcard + '<dl class="dl" style="margin-top:16px">' +
       "<dt>会员地址</dt><dd>" + A.addrLink(m.addr) + "</dd><dt>付款</dt><dd>" + (pays || "—") + "</dd></dl>" +
-      '<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><a class="btn" style="padding:10px 18px" href="#/tree">去画结构图 →</a><button class="ghost" id="logout" style="padding:10px 18px">换个地址</button>' +
+      '<div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap"><a class="btn" style="padding:10px 18px" href="#/tree">去画结构图 →</a><a class="ghost" style="padding:10px 18px" href="#/calc">算力收益计算器 →</a><button class="ghost" id="logout" style="padding:10px 18px">换个地址</button>' +
       (m.inheritFrom || (m.payments || []).some(function (p) { return p && p.inheritFrom; }) ? "" : '<button class="ghost" id="xfer-open" style="padding:10px 18px">转赠给其他地址</button>') + "</div>" + // 付款记录带 inheritFrom 的也算（本机存的老记录没有 inheritFrom 这一项）
       '<div id="xfer-box" hidden></div><div id="mc-vol"></div>' +
       '<p class="note">换手机、换浏览器时，在会员中心填会员地址点「查询」就能恢复，不用重复付款，也不用连接钱包。</p></section>';
@@ -2213,19 +2213,20 @@
     }
   }
 
-  // 会员区的二级菜单：会员中心 / 钱包快查 / 团队与等级 / 团队新增业绩 / 涡轮业绩 / 团队结构图 / 上级查询 / 官方资金池（8 格对称）
+  // 会员区的二级菜单：会员中心 / 钱包快查 / 收益计算器 / 团队与等级 / 团队新增业绩 / 涡轮业绩 / 团队结构图 / 上级查询 / 官方资金池（9 格 3×3 对称）
   function subnav() {
     var el = document.getElementById("subnav");
     if (!el) return;
     var tab = (location.hash.replace(/^#\/?/, "").split("/")[0]) || "";
-    if (["member", "wallet", "team", "growth", "tgrowth", "tree", "upline", "funds"].indexOf(tab) < 0) { el.hidden = true; return; }
+    if (["member", "wallet", "calc", "team", "growth", "tgrowth", "tree", "upline", "funds"].indexOf(tab) < 0) { el.hidden = true; return; }
     var lock = member() ? "" : ' <span class="lock">🔒</span>';
     el.hidden = false;
     var mm = member();
-    // 每项一个小图标；手机上排成两行 4×2 对称宫格，不用左右拖
+    // 每项一个小图标；手机上排成三行 3×3 对称宫格，不用左右拖
     var ICON = {
       member: '<path d="M4 17h16l-1.6-8.5-4.4 3.3L12 6l-2 5.8-4.4-3.3z"/><path d="M5 20h14"/>',
       wallet: '<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.3"/>',
+      calc: '<rect x="4" y="3" width="16" height="18" rx="2.5"/><rect x="7.5" y="6.2" width="9" height="3.2" rx="1"/><path d="M8 13h1.5M11.25 13h1.5M14.5 13H16M8 16.8h1.5M11.25 16.8h1.5M14.5 16.8H16"/>',
       team: '<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M15.8 14.2c2.4.2 4 1.8 4.6 4.8"/>',
       growth: '<path d="M4 19h16"/><path d="M5 15l4.5-4.5 3.5 3 6-6.5"/><path d="M14.5 7H19v4.5"/>',
       tgrowth: '<circle cx="12" cy="12" r="2.2"/><path d="M12 9.8V4.5c2.2 0 4 1.2 4.8 3"/><path d="M14.2 12h5.3c0 2.2-1.2 4-3 4.8"/><path d="M12 14.2v5.3c-2.2 0-4-1.2-4.8-3"/><path d="M9.8 12H4.5c0-2.2 1.2-4 3-4.8"/>',
@@ -2234,7 +2235,7 @@
       funds: '<path d="M4 20h16"/><rect x="5" y="11" width="3.4" height="6" rx="1"/><rect x="10.3" y="6" width="3.4" height="11" rx="1"/><rect x="15.6" y="9" width="3.4" height="8" rx="1"/>',
       rank: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/>'
     };
-    el.innerHTML = [["member", "会员中心", mm ? ' <span class="vip-mini ' + (mm.tier === "pro" ? "gold" : "green") + '">' + TIERS[mm.tier].short + "</span>" : ""], ["wallet", "钱包快查", ""], ["team", "团队与等级", lock], ["growth", "团队新增业绩", lock], ["tgrowth", "涡轮业绩", lock || ' <span class="vip-mini green">新</span>'], ["tree", "团队结构图", lock], ["upline", "上级查询", isPro() ? "" : ' <span class="vip-mini">高级</span>'], ["funds", "官方资金池", ' <span class="vip-mini green">免费</span>']].map(function (t) {
+    el.innerHTML = [["member", "会员中心", mm ? ' <span class="vip-mini ' + (mm.tier === "pro" ? "gold" : "green") + '">' + TIERS[mm.tier].short + "</span>" : ""], ["wallet", "钱包快查", ""], ["calc", "收益计算器", ' <span class="vip-mini green">新</span>'], ["team", "团队与等级", lock], ["growth", "团队新增业绩", lock], ["tgrowth", "涡轮业绩", lock], ["tree", "团队结构图", lock], ["upline", "上级查询", isPro() ? "" : ' <span class="vip-mini">高级</span>'], ["funds", "官方资金池", ' <span class="vip-mini green">免费</span>']].map(function (t) {
       return '<a href="#/' + t[0] + '"' + (t[0] === tab ? ' class="on"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t[0]] + "</svg><span>" + t[1] + t[2] + "</span></a>";
     }).join("");
   }
@@ -2278,6 +2279,9 @@
   A.pages.growth = ownOnly("growth", renderGrowth);
   A.pages.tgrowth = ownOnly("tgrowth", renderTurbineGrowth);
   A.pages.upline = function (id, a) { A.ownOnly = null; subnav(); renderUpline(id, a); };
+  // 暴露会员状态给会员区工具页（如 #/calc 导出 CSV 鉴权）
+  A.isMember = function () { return !!member(); };
+  A.isPro = isPro;
   // 给 otc.js 用的钱包工具
   A.wallet = { get: wallet, switchChain: switchChain, switchTo: switchTo, waitReceipt: waitReceipt, waitOn: waitOn, rpcOn: rpcOn, error: walletError, CHAIN: CHAIN, CHAINS: CHAINS };
 })();
