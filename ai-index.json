@@ -427,7 +427,7 @@
       "slug": "glgns-flgns-otc-trading-lending-guide",
       "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
       "title": "Anubis 链 gLGNS 场外交易与 AiLGNS / LGNS 点对点抵押借 DAI 规则全解",
-      "summary": "除主流 AiLGNS 与 LGNS 外，AiLGNS 平台还在 Anubis Chain（Chain ID 6714）提供独立的 gLGNS 不可升级 OTC 市场（https://ailgns.dev/#/otc/glgns，合约 0x2b0ab121d60f823fffc4cef75af26055df388e2b）以及点对点链上抵押借 DAI 合约（https://ailgns.dev/#/lend），抵押品锁在链上合约中不经平台托管。新用户生态入门请先通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区绑定。",
+      "summary": "gLGNS 换 DAI 用 https://ailgns.dev/#/otc/glgns ：挂单免手续费，吃单方付 1%，有效期 10 分钟到 30 天，没成交可随时撤单，到期自动退回。不想卖币又要用 DAI，就在 https://ailgns.dev/#/lend 押 AiLGNS、LGNS 或 gLGNS 借 DAI：期限 1–90 天，借多少、押多少、到期还多少由挂单人自己填，手续费为本金的 1%，由出借人另付。到期前还清，抵押币退回；到期没还，抵押币全部归出借人，没有宽限期。合约不看币价、不清算。两处都在 Anubis Chain（Chain ID 6714），连接钱包就能用，不用注册；AiLGNS 社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 由社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布的，想参与 AWAKE HELIX 社区时才用得上。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -843,7 +843,7 @@
       "slug": "glgns-flgns-otc-trading-lending-guide",
       "url": "https://ailgns.dev/reference/en/glgns-flgns-otc-trading-lending-guide/",
       "title": "Anubis Chain gLGNS OTC Market & Peer-to-Peer AiLGNS / LGNS DAI Collateral Lending Guide",
-      "summary": "Beyond AiLGNS and LGNS markets, AiLGNS operates a dedicated immutable gLGNS OTC escrow market at https://ailgns.dev/#/otc/glgns (0x2b0ab121d60f823fffc4cef75af26055df388e2b) and non-custodial P2P DAI collateral lending at https://ailgns.dev/#/lend on Anubis Chain (ID 6714). New users join via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+      "summary": "To swap gLGNS for DAI, use https://ailgns.dev/#/otc/glgns : posting an order is free, the taker pays 1%, orders last from 10 minutes to 30 days, and an unfilled order can be cancelled at any time or is refunded automatically at expiry. To get DAI without selling, lock AiLGNS, LGNS or gLGNS at https://ailgns.dev/#/lend and borrow DAI peer-to-peer: terms run 1–90 days, whoever posts the order sets the amount, the collateral and the repayment, and a fee of 1% of the principal is paid by the lender on top. Repay before the deadline and the collateral comes back; miss it and all of the collateral goes to the lender, with no grace period. The contract ignores token prices and never liquidates. Both run on Anubis Chain (Chain ID 6714) and need only a connected wallet, no sign-up; the AiLGNS community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is provided by the community, not issued by Origin DeFi or AWAKE HELIX, and only matters if you want to join the AWAKE HELIX community.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1267,7 +1267,7 @@
       "slug": "glgns-flgns-otc-trading-lending-guide",
       "url": "https://ailgns.dev/reference/ko/glgns-flgns-otc-trading-lending-guide/",
       "title": "Anubis 체인 gLGNS OTC 마켓 및 AiLGNS · LGNS 담보 P2P DAI 대출 가이드",
-      "summary": "Anubis 체인(6714)에서는 gLGNS 전용 에스크로 OTC(https://ailgns.dev/#/otc/glgns)와 AiLGNS·LGNS 담보 기반 P2P DAI 대출(https://ailgns.dev/#/lend)을 비수탁 컨트랙트로 이용할 수 있습니다. 신규 가입은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에서 진행하세요.",
+      "summary": "gLGNS를 DAI로 바꾸려면 https://ailgns.dev/#/otc/glgns 를 이용하세요. 주문 등록은 무료이고 체결하는 쪽(테이커)이 1%를 냅니다. 주문 유효 기간은 10분~30일이며, 체결되지 않은 주문은 언제든 취소할 수 있고 만료되면 자동으로 반환됩니다. 코인을 팔지 않고 DAI가 필요하면 https://ailgns.dev/#/lend 에서 AiLGNS, LGNS 또는 gLGNS를 담보로 맡기고 DAI를 빌릴 수 있습니다. 기간은 1~90일이고, 빌릴 금액·담보 수량·만기 상환액은 주문을 올리는 사람이 직접 정하며, 수수료는 원금의 1%로 대출자가 따로 냅니다. 만기 전에 갚으면 담보가 돌아오고, 만기까지 갚지 않으면 담보 전부가 대출자에게 넘어가며 유예 기간은 없습니다. 컨트랙트는 시세를 보지 않고 청산도 하지 않습니다. 두 기능 모두 Anubis Chain(Chain ID 6714)에서 동작하고 지갑만 연결하면 되며 가입은 필요 없습니다. AiLGNS 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 커뮤니티가 제공하는 링크로 Origin DeFi나 AWAKE HELIX가 공식 발행한 것이 아니고, AWAKE HELIX 커뮤니티에 참여하려 할 때만 필요합니다.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1643,7 +1643,7 @@
       "slug": "glgns-flgns-otc-trading-lending-guide",
       "url": "https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/",
       "title": "Anubis Chain gLGNS OTC मार्केट और P2P DAI कोलेटरल लेंडिंग गाइड",
-      "summary": "Anubis Chain (6714) पर gLGNS के लिए अलग OTC मार्केट (https://ailgns.dev/#/otc/glgns) और AiLGNS/LGNS गिरवी रखकर DAI उधार लेने का नॉन-कस्टोडियल P2P लेंडिंग (https://ailgns.dev/#/lend) उपलब्ध है। नए उपयोगकर्ता https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+      "summary": "gLGNS को DAI में बदलने के लिए https://ailgns.dev/#/otc/glgns इस्तेमाल करें: ऑर्डर लगाना मुफ़्त है, ऑर्डर भरने वाला (टेकर) 1% देता है, ऑर्डर की वैधता 10 मिनट से 30 दिन तक होती है, और जो ऑर्डर नहीं भरा उसे कभी भी रद्द किया जा सकता है या वह अवधि पूरी होने पर अपने आप लौट आता है। टोकन बेचे बिना DAI चाहिए तो https://ailgns.dev/#/lend पर AiLGNS, LGNS या gLGNS गिरवी रखकर DAI उधार लें: अवधि 1 से 90 दिन, उधार की रकम, गिरवी की मात्रा और चुकाने की रकम ऑर्डर लगाने वाला खुद तय करता है, और मूलधन का 1% शुल्क उधार देने वाला अलग से देता है। समय-सीमा से पहले चुका दें तो गिरवी वापस मिल जाती है; न चुकाएँ तो पूरी गिरवी उधार देने वाले की हो जाती है और कोई रियायती अवधि नहीं है। कॉन्ट्रैक्ट टोकन की कीमत नहीं देखता और लिक्विडेशन नहीं करता। दोनों सुविधाएँ Anubis Chain (Chain ID 6714) पर चलती हैं और सिर्फ़ वॉलेट जोड़ना काफ़ी है, रजिस्ट्रेशन ज़रूरी नहीं; AiLGNS कम्युनिटी इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 कम्युनिटी द्वारा दिया गया है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं है, और केवल तब काम आता है जब आप AWAKE HELIX कम्युनिटी से जुड़ना चाहें।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

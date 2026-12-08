@@ -230,7 +230,7 @@
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/"/>
     <id>https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/</id>
     <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">除主流 AiLGNS 与 LGNS 外，AiLGNS 平台还在 Anubis Chain（Chain ID 6714）提供独立的 gLGNS 不可升级 OTC…</summary>
+    <summary type="text">gLGNS 换 DAI 用 https://ailgns.dev/#/otc/glgns ：挂单免手续费，吃单方付 1%，有效期 10 分钟到 30 天，没成交可随时撤单，到期自动退回。</summary>
   </entry>
   <entry>
     <title type="text">为什么 Anubis 链钱包里的 DAI 转不出去？导入可转账 DAI 合约（0x83fd...de14）一分钟解决 | AiLGNS OTC</title>
