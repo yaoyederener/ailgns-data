@@ -10,7 +10,12 @@
   var LEDGER = "0x9e68f61e2615cc1d2c4a2d0026bfc1ebfdf68c1b";
   var LENS   = "0xa69a60b8d97d43031c00f16742eb6989553796fc";
   var PRIV_RPC = "https://rpc.ailgns.dev";
-  var CHAIN_HEX = "0x1a3a", EXPLORER = "https://ailgns.dev/#/scan", EXPLORER_ORIGIN = "https://ailgns.dev";
+  var CHAIN_HEX = "0x1a3a", CHAIN_ID = 6714, EXPLORER = "https://ailgns.dev/#/scan", EXPLORER_ORIGIN = "https://ailgns.dev";
+  // 只读私人节点指纹探针（见 rpc.ailgns.dev nginx njs）：钱包真连本站节点回 0x61696c676e732d70726976，走官方公共节点回 0x
+  var PROBE_TO = "0x000000000000000000000000000000000000a119";
+  var PROBE_DATA = "0x61696c67";
+  var PROBE_RES = "0x61696c676e732d70726976";
+  var walRpcState = "init", walGuideOpen = false, walGuideTab = "", walHookedEth = null;
   var SEL = {
     bal: "0x70a08231",
     allow: "0xdd62ed3e",
@@ -686,7 +691,168 @@
       });
   }
 
-  function copyRpc(btn) {
+  function getEth() {
+    try {
+      var c = A.wallets && A.wallets.current && A.wallets.current();
+      if (c && c.request) return c;
+      var ls = A.wallets && A.wallets.list && A.wallets.list();
+      if (ls && ls[0] && ls[0].provider && ls[0].provider.request) return ls[0].provider;
+    } catch (e) {}
+    return window.ethereum || null;
+  }
+
+  function detectWalletKind(eth) {
+    var p = eth || window.ethereum || {};
+    if (p.isAstraCore) return { id: "other", name: "AC 钱包" };
+    if (p.isOkxWallet || p.isOKExWallet || window.okxwallet) return { id: "okx", name: "OKX 钱包" };
+    if (p.isTokenPocket) return { id: "tp", name: "TokenPocket" };
+    if (p.isBitKeep || p.isBitgetWallet || window.bitkeep) return { id: "bitget", name: "Bitget 钱包" };
+    if (p.isImToken) return { id: "imtoken", name: "imToken" };
+    if (p.isMetaMask) return { id: "mm", name: "MetaMask" };
+    return { id: "other", name: T("当前钱包") };
+  }
+
+  function withTimeout(p, ms) {
+    return new Promise(function (resolve, reject) {
+      var done = false, tm = setTimeout(function () { if (!done) { done = true; reject(new Error("timeout")); } }, ms);
+      Promise.resolve(p).then(function (v) { if (!done) { done = true; clearTimeout(tm); resolve(v); } },
+        function (e) { if (!done) { done = true; clearTimeout(tm); reject(e); } });
+    });
+  }
+
+  // 100% 实测钱包后台当前究竟连着本站私人节点还是官方公共节点（零弹窗、只读 eth_call）
+  function detectWalletRpc(eth) {
+    eth = eth || getEth();
+    if (!eth || !eth.request) return Promise.resolve({ state: "none" });
+    return withTimeout(eth.request({ method: "eth_chainId" }), 4000).then(function (cid) {
+      var num = typeof cid === "string" ? parseInt(cid, 16) : Number(cid);
+      if (num !== CHAIN_ID) return { state: "wrong_chain", chainId: cid };
+      return withTimeout(eth.request({ method: "eth_call", params: [{ to: PROBE_TO, data: PROBE_DATA }, "latest"] }), 5000).then(function (res) {
+        return { state: String(res || "").toLowerCase() === PROBE_RES ? "priv" : "other" };
+      });
+    }).catch(function () { return { state: "unknown" }; });
+  }
+
+  function nodeSay(msg, kind) {
+    var el = document.getElementById("pw-nsay");
+    if (!el) return;
+    if (!msg) { el.hidden = true; el.textContent = ""; return; }
+    el.hidden = false;
+    el.className = "pw-nsay" + (kind ? " " + kind : "");
+    el.textContent = msg;
+  }
+
+  var GUIDE_TABS = [
+    { id: "mm", label: "MetaMask" },
+    { id: "okx", label: "OKX" },
+    { id: "tp", label: "TP" },
+    { id: "bitget", label: "Bitget" },
+    { id: "other", label: "其他钱包" }
+  ];
+
+  function guideStepsFor(tabId) {
+    if (tabId === "mm") return [
+      T("退回钱包首页 → 点右下角「⚙ 设置」→「网络」→ 点「Anubis」"),
+      T("点「默认 RPC URL」→「添加 RPC URL」，粘贴 https://rpc.ailgns.dev 并保存"),
+      T("选中刚添加的 rpc.ailgns.dev 后切回本页，本页会自动检测并变绿确认！")
+    ];
+    if (tabId === "okx") return [
+      T("退回钱包首页 → 点顶部当前网络 → 找到「Anubis」点右侧「编辑 / 节点设置」"),
+      T("点「添加自定义节点」，粘贴 https://rpc.ailgns.dev 保存并选中"),
+      T("切回本页，本页会自动检测并变绿确认！")
+    ];
+    if (tabId === "tp") return [
+      T("点底部「我的」→「节点设置」→ 选「Anubis」"),
+      T("点「添加自定义节点」，粘贴 https://rpc.ailgns.dev 保存并勾选"),
+      T("切回本页，本页会自动检测并变绿确认！")
+    ];
+    if (tabId === "bitget") return [
+      T("点「我的」→「网络设置」→ 找到「Anubis」→「RPC 节点」"),
+      T("点「添加节点」，粘贴 https://rpc.ailgns.dev 保存并切换"),
+      T("切回本页，本页会自动检测并变绿确认！")
+    ];
+    return [
+      T("打开钱包「设置 → 网络 / 节点管理 → Anubis」"),
+      T("找到 RPC 地址或「添加自定义节点」，粘贴 https://rpc.ailgns.dev 保存并选中"),
+      T("切回本页点下方「我改好了，立即检测」，确认变绿即生效！")
+    ];
+  }
+
+  function paintWalletNodeUi() {
+    var box = document.getElementById("pw-node");
+    var ws = document.getElementById("pw-wstat");
+    var btn = document.getElementById("pw-rpc-add");
+    var gEl = document.getElementById("pw-guide");
+    if (!box) return;
+    var isPriv = walRpcState === "priv";
+    box.className = "pw-node" + (isPriv ? " on" : "");
+    if (ws) {
+      if (walRpcState === "priv") {
+        ws.hidden = false;
+        ws.className = "pw-wstat on";
+        ws.innerHTML = '<span>✅ ' + T("实测：钱包当前已连本站私人专线（rpc.ailgns.dev）") + '</span><button type="button" class="pw-wchk" id="pw-rpc-chk">' + T("重测") + '</button>';
+      } else if (walRpcState === "other") {
+        ws.hidden = false;
+        ws.className = "pw-wstat warn";
+        ws.innerHTML = '<span>🟡 ' + T("实测：钱包当前仍在用官方公共节点（未切到私人专线）") + '</span><button type="button" class="pw-wchk" id="pw-rpc-chk">' + T("重测") + '</button>';
+      } else if (walRpcState === "wrong_chain") {
+        ws.hidden = false;
+        ws.className = "pw-wstat";
+        ws.innerHTML = '<span>⚪ ' + T("钱包当前不在 Anubis 链") + '</span><button type="button" class="pw-wchk" id="pw-rpc-chk">' + T("重测") + '</button>';
+      } else {
+        ws.hidden = true;
+      }
+    }
+    if (btn && !btn.disabled) {
+      btn.className = "pw-node-btn" + (isPriv ? " ok" : "");
+      btn.textContent = isPriv ? ("✅ " + T("已连本站私人节点")) : (walRpcState === "wrong_chain" ? ("🛰 " + T("切到 Anubis 私人节点")) : ("🛰 " + T("一键切换私人节点")));
+    }
+    if (gEl) {
+      if (!walGuideOpen || isPriv) {
+        gEl.hidden = true;
+      } else {
+        var wk = detectWalletKind(getEth());
+        var curTab = walGuideTab || wk.id;
+        var steps = guideStepsFor(curTab);
+        gEl.hidden = false;
+        gEl.innerHTML =
+          '<b class="g-hd">⚠️ ' + T("实测钱包后台仍在用官方节点（未自动切换）") + '</b>' +
+          '<p>' + A.esc(wk.name) + T(" 出于安全限制，不允许网页直接修改已有 Anubis 网络的节点地址（点击一键会被钱包静默跳过）。按下面 3 步手动改一次，10 秒永久生效：") + '</p>' +
+          '<div class="rpcp-gtabs">' + GUIDE_TABS.map(function (tb) {
+            return '<button type="button" data-gtab="' + tb.id + '" class="' + (tb.id === curTab ? "on" : "") + '">' + A.esc(T(tb.label)) + '</button>';
+          }).join("") + '</div>' +
+          '<ol class="rpcp-gol">' + steps.map(function (s) { return '<li>' + A.esc(s) + '</li>'; }).join("") + '</ol>' +
+          '<div class="rpcp-gacts">' +
+            '<button type="button" class="g-cp" id="pw-g-cp">📋 ' + T("复制节点地址") + '</button>' +
+            '<button type="button" class="g-re" id="pw-g-re">🔍 ' + T("我改好了，立即检测") + '</button>' +
+          '</div>';
+      }
+    }
+  }
+
+  function refreshWalletRpc(showFeedback) {
+    var eth = getEth();
+    if (eth && eth.on && walHookedEth !== eth) {
+      walHookedEth = eth;
+      try { eth.on("chainChanged", function () { if (A.isCurrent(pageId)) refreshWalletRpc(false); }); } catch (e) {}
+    }
+    return detectWalletRpc(eth).then(function (r) {
+      if (!A.isCurrent(pageId)) return r;
+      walRpcState = r.state;
+      if (r.state === "priv") {
+        walGuideOpen = false;
+        if (showFeedback) nodeSay("✅ " + T("实测已连上本站私人专线（rpc.ailgns.dev）！开抢交易将直连高速节点。"), "ok");
+      } else if (showFeedback) {
+        if (r.state === "other") nodeSay("🟡 " + T("实测钱包后台目前仍在用官方节点，请确认在钱包网络设置里已保存并选中 https://rpc.ailgns.dev 后再点检测。"), "warn");
+        else if (r.state === "wrong_chain") nodeSay("⚪ " + T("钱包当前不在 Anubis（6714）网络，请先切到 Anubis 链。"), "warn");
+        else nodeSay(T("当前浏览器未检测到已连接的钱包。"), "");
+      }
+      paintWalletNodeUi();
+      return r;
+    });
+  }
+
+  function copyRpc(btn, silent) {
     var done = function () {
       if (!btn) return;
       var o = btn.textContent; btn.textContent = "✅ " + T("已复制节点地址");
@@ -697,39 +863,67 @@
         var x = document.createElement("textarea"); x.value = PRIV_RPC; x.setAttribute("readonly", "");
         x.style.cssText = "position:fixed;left:-999px;top:0"; document.body.appendChild(x);
         x.select(); x.setSelectionRange(0, 999); var ok = document.execCommand("copy"); document.body.removeChild(x);
-        if (ok) done(); else say(T("请复制本站私人节点地址：") + " " + PRIV_RPC, "");
-      } catch (e) { say(T("请复制本站私人节点地址：") + " " + PRIV_RPC, ""); }
+        if (ok) done(); else if (!silent) nodeSay(T("请长按复制本站私人节点地址：") + " " + PRIV_RPC, "warn");
+      } catch (e) { if (!silent) nodeSay(T("请长按复制本站私人节点地址：") + " " + PRIV_RPC, "warn"); }
     };
     try { navigator.clipboard.writeText(PRIV_RPC).then(done, fb); } catch (e) { fb(); }
   }
 
   function switchPrivateRpc(btn) {
-    var eth = (A.wallet && A.wallet.get && A.wallet.get()) || window.ethereum;
+    var eth = getEth();
     if (!eth || !eth.request) {
       copyRpc(btn);
-      say("🛰 " + T("当前浏览器未检测到钱包插件，已为你复制私人节点地址") + " " + PRIV_RPC + T("，请在钱包「网络设置 → Anubis → RPC」里粘贴切换！"), "");
+      walGuideOpen = true;
+      nodeSay("🛰 " + T("当前浏览器未检测到钱包插件，已为你复制私人节点地址") + " " + PRIV_RPC + T("，请打开钱包按下方步骤粘贴切换。"), "warn");
+      paintWalletNodeUi();
       return;
     }
-    var orig = btn ? btn.textContent : "";
-    if (btn) { btn.disabled = true; btn.textContent = T("请在钱包确认…"); }
-    var addParams = function (exp) {
-      return [{ chainId: CHAIN_HEX, chainName: "Anubis", nativeCurrency: { name: "DAI", symbol: "DAI", decimals: 18 }, rpcUrls: [PRIV_RPC], blockExplorerUrls: [exp] }];
+    if (walRpcState === "priv") {
+      refreshWalletRpc(true);
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.textContent = T("正在尝试切换并实测…"); }
+    nodeSay(T("正在请求钱包添加/切换私人节点，并在完成后自动实测验证…"), "");
+    var req = function (payload) {
+      var p = (A.wallets && A.wallets.ask) ? A.wallets.ask(eth, payload) : eth.request(payload);
+      return withTimeout(p, 15000);
     };
-    eth.request({ method: "wallet_addEthereumChain", params: addParams(EXPLORER) })
-      .catch(function (e2) {
-        if (!/invalid|custom network/i.test((e2 && e2.message) || "")) throw e2;
-        return eth.request({ method: "wallet_addEthereumChain", params: addParams(EXPLORER_ORIGIN) });
+    var pFull = [{ chainId: CHAIN_HEX, chainName: "Anubis", nativeCurrency: { name: "DAI", symbol: "DAI", decimals: 18 }, rpcUrls: [PRIV_RPC], blockExplorerUrls: [EXPLORER_ORIGIN] }];
+    var pMin  = [{ chainId: CHAIN_HEX, chainName: "Anubis", nativeCurrency: { name: "DAI", symbol: "DAI", decimals: 18 }, rpcUrls: [PRIV_RPC] }];
+    var userCanceled = false;
+    req({ method: "wallet_addEthereumChain", params: pFull })
+      .catch(function (e1) {
+        if (e1 && e1.code === 4001) { userCanceled = true; throw e1; }
+        return req({ method: "wallet_addEthereumChain", params: pMin }).catch(function (e2) {
+          if (e2 && e2.code === 4001) { userCanceled = true; throw e2; }
+          return null; // 钱包拒绝覆盖已有链：继续走下面真实探针核实并展示手动引导
+        });
       })
       .then(function () {
-        if (btn) { btn.disabled = false; btn.textContent = orig; }
-        say("✅ " + T("已向钱包提交切换本站私人节点（rpc.ailgns.dev）！若钱包已有 Anubis 网络未自动覆盖，点「复制地址」去钱包网络设置里手动粘贴即可。"), "ok");
-      }, function (e) {
-        if (btn) { btn.disabled = false; btn.textContent = orig; }
-        if (e && e.code === 4001) say(T("你在钱包里取消了切换节点。"), "");
-        else {
-          copyRpc(null);
-          say("💡 " + T("该钱包不支持自动覆盖已有节点，已为你复制私人节点地址") + " " + PRIV_RPC + T("，去钱包「网络设置 → Anubis → 添加/切换节点」粘贴即可，详细步骤点「手动教程」。"), "");
+        // 若钱包原本不在 Anubis 链且上面只是忽略了添加，顺手切回 Anubis 再探针核实
+        var sw = walRpcState === "wrong_chain" ? req({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_HEX }] }).catch(function () { return null; }) : Promise.resolve();
+        // 等 400ms 让钱包完成底层 RPC 切换，再用真实 eth_call 探针核实，绝不虚报成功！
+        return sw.then(function () { return new Promise(function (r) { setTimeout(r, 400); }); }).then(function () { return detectWalletRpc(eth); });
+      })
+      .then(function (probe) {
+        if (!A.isCurrent(pageId)) return;
+        if (btn) btn.disabled = false;
+        walRpcState = probe.state;
+        if (probe.state === "priv") {
+          walGuideOpen = false;
+          nodeSay("✅ " + T("实测切换成功！你的钱包后台现在已直连本站私人专线（rpc.ailgns.dev）。"), "ok");
+        } else {
+          copyRpc(null, true);
+          walGuideOpen = true;
+          walGuideTab = detectWalletKind(eth).id;
+          nodeSay("📋 " + T("已自动复制节点地址 https://rpc.ailgns.dev，请按下方 3 步手动切换（10 秒搞定）。"), "warn");
         }
+        paintWalletNodeUi();
+      }, function () {
+        if (!A.isCurrent(pageId)) return;
+        if (btn) btn.disabled = false;
+        if (userCanceled) nodeSay(T("你在钱包里取消了切换节点。"), "");
+        paintWalletNodeUi();
       });
   }
 
@@ -792,6 +986,12 @@
       if (rb) { switchPrivateRpc(rb); return; }
       var cb = e.target.closest("#pw-rpc-cp");
       if (cb) { copyRpc(cb); return; }
+      var gcp = e.target.closest("#pw-g-cp");
+      if (gcp) { copyRpc(gcp); return; }
+      var gre = e.target.closest("#pw-g-re") || e.target.closest("#pw-rpc-chk");
+      if (gre) { refreshWalletRpc(true); return; }
+      var gtab = e.target.closest("[data-gtab]");
+      if (gtab) { walGuideTab = gtab.getAttribute("data-gtab") || "mm"; paintWalletNodeUi(); return; }
     });
   }
 
@@ -821,7 +1021,10 @@
         });
       } catch (e) {}
       document.addEventListener("visibilitychange", function () {
-        if (!document.hidden && A.isCurrent(pageId)) { fetchCap(true); if (account) fetchUser(); }
+        if (!document.hidden && A.isCurrent(pageId)) { fetchCap(true); if (account) fetchUser(); refreshWalletRpc(false); }
+      });
+      window.addEventListener("focus", function () {
+        if (A.isCurrent(pageId)) refreshWalletRpc(false);
       });
     }
 
@@ -906,17 +1109,20 @@
         '<div class="pw-sec-h pw-mt"><b>' + T("③ 选加速档位 · 到点点这里开抢") + '</b><span class="pw-sec-tip">' + T("链上按 Gas 从高到低打包") + '</span></div>' +
         '<div class="pw-tiers">' + tierHtml + '</div>' +
 
-        '<div class="pw-node">' +
+        '<div class="pw-node" id="pw-node">' +
           '<div class="pw-node-top">' +
             '<b>🛰 ' + T("本站私人高速节点（抢算力专线）") + '</b>' +
             '<span class="pw-rpc-ms" id="pw-rpc-ms">' + T("测速中…") + '</span>' +
           '</div>' +
+          '<div class="pw-wstat" id="pw-wstat" hidden></div>' +
           '<p class="pw-node-p">' + T("0 点 / 12 点官方公共节点人多易卡顿。切换本站私人全节点直连广播（已放开 6,000+ gwei 最高规格，仅转发签名交易、不碰私钥）：") + ' <code>https://rpc.ailgns.dev</code></p>' +
           '<div class="pw-node-acts">' +
             '<button type="button" class="pw-node-btn" id="pw-rpc-add">🛰 ' + T("一键切换私人节点") + '</button>' +
             '<button type="button" class="pw-node-btn ghost" id="pw-rpc-cp">📋 ' + T("复制节点地址") + '</button>' +
             '<a class="pw-node-lk" href="#/rpc">' + T("手动教程") + ' →</a>' +
           '</div>' +
+          '<div class="pw-nsay" id="pw-nsay" hidden></div>' +
+          '<div class="rpcp-guide" id="pw-guide" hidden></div>' +
         '</div>' +
 
         '<label class="pw-auto" id="pw-auto-w"><input type="checkbox" id="pw-auto"><span>' + T("🎯 倒计时归零自动弹出钱包确认（需保持亮屏并先完成②授权）") + '</span></label>' +
@@ -943,10 +1149,12 @@
     '</div>';
 
     bindEvents();
+    walRpcState = "init"; walGuideOpen = false;
     paintLive();
     paintUserAndForm();
     fetchCap(true);
     pingPrivateRpc();
+    refreshWalletRpc(false);
     if (account) fetchUser();
 
     if (!known) {
