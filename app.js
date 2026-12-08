@@ -556,7 +556,7 @@
 
   // ---------- 路由 ----------
   // 每个页面在浏览器标签和分享时显示的标题
-  var PAGE_TITLES = { calc: "🧮 算力挖矿收益计算器 · 左螺旋 / 右螺旋 LP 六方案实时对比", earn: "💧 流动性助手 · 单币一键合成 LP 与质押生息", lpmatch: "🤝 撮合 LP · 442 高息分账（出 gLGNS/LGNS 免费配对 AiLGNS · 普通专户 0 合约风险）", power: "⚡ 抢算力加速（0点 · 12点倒计时 · 提前授权 + 高 Gas 插队）", perp: "⚡ 永续合约（Hyperliquid 非托管 · 0 KYC · BSC/Polygon USDT 一键直充）", stocks: "🚀 全网六链聚合闪兑 & 美股（Anubis · Base · BSC · ETH · Arb · Polygon · 0.3%）", ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
+  var PAGE_TITLES = { calc: "🧮 算力挖矿收益计算器 · 左螺旋 / 右螺旋 LP 六方案实时对比", earn: "💧 流动性助手 · 单币一键合成 LP 与质押生息", lpmatch: "🤝 撮合 LP · 442 高息分账（出 gLGNS/LGNS 免费配对 AiLGNS · 普通专户 0 合约风险）", labs: "🧪 开发中…（内部内测与上线审核台）", power: "⚡ 抢算力加速（0点 · 12点倒计时 · 提前授权 + 高 Gas 插队）", perp: "⚡ 永续合约（Hyperliquid 非托管 · 0 KYC · BSC/Polygon USDT 一键直充）", stocks: "🚀 全网六链聚合闪兑 & 美股（Anubis · Base · BSC · ETH · Arb · Polygon · 0.3%）", ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
     otc: "AiLGNS OTC 担保交易 · 0 滑点 手续费 1%", flows: "AiLGNS 资金流向 · 净流入监测", wallet: "钱包快查 · 等级算力团队", member: "会员中心",
     team: "团队与等级查询", growth: "团队新增业绩", tgrowth: "新生态涡轮业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", airdrop: "🎁 局长 OTC 免费空投 · 邀 3 人进群免费领 LGNS", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
   };
@@ -585,7 +585,7 @@
   var tracked = {};
   // 📈 每天哪个产品用的人最多（站长 2026-11-19：后台要看，好决定先优化哪个）：一台设备一天打开某个产品只记 1 次（u_<产品>）。
   // 只记次数，不记地址、不记是谁。OTC 按币种分开记（otc / otclgns / otcglgns / otcplgns / otcnft / otcswap）；只有站长自己看的内部页面不记
-  var PROD_SKIP = { ops: 1, partner: 1, orders: 1, todo: 1, funds: 1, arb: 1, notify: 1, med: 1, lpmatch: 1 };
+  var PROD_SKIP = { ops: 1, partner: 1, orders: 1, todo: 1, labs: 1, funds: 1, arb: 1, notify: 1, med: 1, lpmatch: 1 };
   function prodHit(tab) {
     if (PROD_SKIP[tab] || (tab === "feedback" && /admin/.test(location.hash))) return;
     var sub = tab === "otc" ? (location.hash.replace(/^#\/?/, "").split("/")[1] || "") : "";
@@ -614,7 +614,7 @@
       bridge: ["usdt", "gale"],
       promo: ["airdrop", "bonus", "posters", "videos", "weekly"],
       viptools: ["calc", "funds", "square", "fast", "cover", "chart", "rpc", "ainews"],
-      admin: ["trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo"] };
+      admin: ["trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo", "labs"] };
     Object.keys(G).forEach(function (b) { G[b].forEach(function (r) { m[r] = [b]; }); });
     m.oracle = ["kchart", "oracle"]; m.trade = ["kchart", "trade"]; m.chart = ["kchart", "viptools"]; // K 线组件多页共用，单独一个小包
     return m;
@@ -1299,7 +1299,45 @@
       };
     });
   }
-  window.AIL = { useBundle: function (k) { return loadBundle(k); }, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, posterFull: posterFull, isPhone: isPhone, claimPriHtml: claimPriHtml, inviteGroupHtml: inviteGroupHtml, inviteGroupBind: inviteGroupBind, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
+  // 🗂 后台统一导航栏（2026-12-08 站长定：整理栏目并新增「开发中…」集中放内测与待上线产品；4 组 × 3 项对称网格）
+  var AD_GROUPS = [
+    ["数据报表", [
+      ["partner", "#/partner", "📊 数据面板"],
+      ["swap", "#/partner/swap", "⚡ 闪兑报表"],
+      ["aireport", "https://ailgns.dev/admin/ai-report/", "📈 AI 流量"]
+    ]],
+    ["运营审核", [
+      ["feedback", "#/feedback/admin", "📮 工单"],
+      ["airdrop", "#/airdrop/admin", "🎁 空投审核"],
+      ["notify", "#/notify", "📣 发站内信"]
+    ]],
+    ["内容维护", [
+      ["videos", "#/videos/admin", "🎬 上传视频"],
+      ["posters", "#/posters/admin", "🖼 宣传海报"],
+      ["updates", "#/updates", "🆕 更新日志"]
+    ]],
+    ["研发站务", [
+      ["labs", "#/labs", "🧪 开发中…"],
+      ["todo", "#/todo", "📝 待办"],
+      ["med", "#/med", "💊 吃药"]
+    ]]
+  ];
+  function adNav(cur, opts) {
+    opts = opts || {};
+    var labN = 1; // 当前内测待审核数量（有新产品进内测可同步改这里）
+    var inner = AD_GROUPS.map(function (g) {
+      return '<div class="ad-ng"><span class="ad-ng-t">' + g[0] + '</span><div class="ad-ng-b">' + g[1].map(function (it) {
+        var k = it[0], on = cur === k;
+        var extra = (k === "airdrop" ? ' id="ad-nb-airdrop"' : "") + (k === "feedback" && opts.fbDataS ? ' data-s="new"' : "");
+        var cls = "ad-nb" + (on ? " on" : "") + (k === "labs" ? " ad-nb-lab" : "");
+        var badge = k === "labs" && labN > 0 ? ' <em class="ad-dot">' + labN + "</em>" : "";
+        return '<a href="' + it[1] + '" class="' + cls + '"' + extra + ">" + it[2] + badge + "</a>";
+      }).join("") + "</div></div>";
+    }).join("");
+    if (opts.innerOnly) return inner;
+    return '<nav class="ad-nav" aria-label="后台导航"' + (opts.id ? ' id="' + esc(opts.id) + '"' : "") + (opts.hidden ? " hidden" : "") + ">" + (opts.hidden ? "" : inner) + "</nav>";
+  }
+  window.AIL = { useBundle: function (k) { return loadBundle(k); }, adNav: adNav, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, posterFull: posterFull, isPhone: isPhone, claimPriHtml: claimPriHtml, inviteGroupHtml: inviteGroupHtml, inviteGroupBind: inviteGroupBind, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
     // 站长自己的钱包：本站不显示它们的域名、创世编号，域名搜到也不显示指向哪个地址（链上匿名）
     hidden: { "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6": 1, "0x89dd06754bb239b6c4c92bc47c8fa72889084e27": 1 },
     // 站长和四哥注册的前 4 个创世域名：不进「最近被抢注」、不显示编号和持有人（站长要求）
@@ -1341,7 +1379,7 @@
           var host = location.hostname;
           if (!/^(ailgns\.dev|ailgnsotc\.(com|cc|net|org|xyz))$/.test(host)) return;
           var curPath = function () { return (location.pathname || "/") + (location.hash ? location.hash.split("?")[0] : ""); };
-          var isAdm = function (p) { return /^\/#\/(feedback\/admin|partner|ops|todo|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
+          var isAdm = function (p) { return /^\/#\/(feedback\/admin|partner|ops|todo|labs|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
           var entry0 = curPath();
           if (isAdm(entry0)) return;
           var sid = "";

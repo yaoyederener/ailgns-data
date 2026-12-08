@@ -8,7 +8,7 @@
   function key() { try { return localStorage.getItem("fbKey") || ""; } catch (e) { return ""; } }
   function kb(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB"; }
   function api(body) { return fetch("/api/posters", { method: "POST", headers: { "content-type": "application/json", "x-key": key() }, body: JSON.stringify(body) }).then(function (r) { return r.json().catch(function () { return { error: "服务器没回正常的数据，请再试一次" }; }); }); }
-  var NAV = '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb on">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/lpmatch" class="ad-nb">🤝 撮合 LP（内测）</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>';
+  var NAV = A.adNav ? A.adNav("posters") : "";
 
   function page(id) {
     if (/^#\/posters\/admin/.test(location.hash)) return admin(id);

@@ -24,7 +24,8 @@
     }).catch(function () { return []; });
   }
   A.pages.orders = function (id) {
-    A.app.innerHTML = '<section class="card"><div class="card-head"><h2>📋 全站订单 <small class="muted">内部</small></h2><span class="muted" id="od-sum">读取中…</span></div>' +
+    var hasK = false; try { hasK = !!(localStorage.getItem("fbKey") || localStorage.getItem("ptnKey")); } catch (e) {}
+    A.app.innerHTML = '<section class="card"><div class="card-head"><h2>📋 全站订单 <small class="muted">内部</small></h2><span class="muted" id="od-sum">读取中…</span></div>' + (hasK && A.adNav ? A.adNav("labs") : "") +
       '<div class="od-tabs" id="od-tabs">' + Object.keys(MK).map(function (k, i) { return '<button type="button" data-k="' + k + '"' + (i ? "" : ' class="on"') + ">" + MK[k].sym + (MK[k].chain === "Polygon" ? " · Polygon" : "") + "</button>"; }).join("") + '<button type="button" data-k="names">域名挂单</button><button type="button" data-k="fills">最近成交</button></div>' +
       '<div id="od-body">读取中…</div></section>';
     var cache = {}, cur = "ailgns";

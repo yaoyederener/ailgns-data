@@ -1,19 +1,28 @@
-// 📝 待办页 #/todo（内部，和工单后台同一个口令；2026-11-26 起「网站优化」#/ops 合并进来）+ 📣 发站内信 #/notify
+// 📝 待办页 #/todo + 🧪 开发中… #/labs + 📣 发站内信 #/notify（内部，和工单后台同一个口令）
 (function () {
   var A = window.AIL;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function key() { try { return localStorage.getItem("fbKey") || ""; } catch (e) { return ""; } }
+  function key() { try { return localStorage.getItem("fbKey") || localStorage.getItem("ptnKey") || ""; } catch (e) { return ""; } }
+  function clearBadKey() { try { localStorage.removeItem("fbKey"); } catch (e) {} }
   function tm(t) { var x = new Date(t + 8 * 3600e3); return (x.getUTCMonth() + 1) + "/" + x.getUTCDate() + " " + String(x.getUTCHours()).padStart(2, "0") + ":" + String(x.getUTCMinutes()).padStart(2, "0"); }
   var LV = { red: "🔴", yellow: "🟡", green: "🟢" };
   function login(rid, msg) {
-    A.app.innerHTML = '<section class="card ptn-login"><h2>' + (location.hash.indexOf("#/notify") === 0 ? "📣 发站内信" : "📝 待办") + '</h2><p class="muted">和工单后台同一个口令。</p>' + (msg ? '<p class="nm-bad">' + esc(msg) + "</p>" : "") +
+    var h = location.hash || "";
+    var title = h.indexOf("#/notify") === 0 ? "📣 发站内信" : h.indexOf("#/labs") === 0 ? "🧪 开发中…" : "📝 待办";
+    A.app.innerHTML = '<section class="card ptn-login"><h2>' + title + '</h2><p class="muted">和工单后台同一个口令。</p>' + (msg ? '<p class="nm-bad">' + esc(msg) + "</p>" : "") +
       '<input id="ops-k" type="password" placeholder="口令" autocomplete="current-password"><button type="button" class="nm-go" id="ops-go">进入</button></section>';
     var go = document.getElementById("ops-go"), inp = document.getElementById("ops-k");
-    go.onclick = function () { var v = inp.value.trim(); if (!v) return; try { localStorage.setItem("fbKey", v); } catch (e) {} if (location.hash.indexOf("#/notify") === 0) A.pages.notify(rid); else A.pages.todo(rid); };
+    go.onclick = function () {
+      var v = inp.value.trim(); if (!v) return;
+      try { localStorage.setItem("fbKey", v); } catch (e) {}
+      if (location.hash.indexOf("#/notify") === 0) A.pages.notify(rid);
+      else if (location.hash.indexOf("#/labs") === 0) A.pages.labs(rid);
+      else A.pages.todo(rid);
+    };
     inp.onkeydown = function (e) { if (e.key === "Enter") go.click(); };
   }
   function nav(cur) {
-    return '<div class="ad-nav"><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/lpmatch" class="ad-nb">🤝 撮合 LP（内测）</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/notify" class="ad-nb' + (cur === "notify" ? " on" : "") + '">📣 发站内信</a><a href="#/todo" class="ad-nb' + (cur === "todo" ? " on" : "") + '">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>';
+    return A.adNav ? A.adNav(cur) : "";
   }
   // 站长 2026-11-12：「弄个动态的滚动页，把紧急、重要的推送放前面滚动」→ 导航下面一条滚动条：红的在前、黄的在后，4 秒换一条，点一下跳到下面的详情
   function hot(j) { var rs = j.risks || []; return rs.filter(function (r) { return r.level === "red"; }).concat(rs.filter(function (r) { return r.level === "yellow"; })); }
@@ -105,6 +114,109 @@
     if (!log || !log.length) return '<p class="muted">还没发过</p>';
     return log.map(function (x) { return '<div class="ntf-log"><small class="muted">' + tm2(x.t) + " · 发给 " + x.to.length + " 个地址</small><p>" + esc(x.msg) + '</p><small class="mono muted">' + x.to.map(function (a) { return a.slice(0, 6) + "…" + a.slice(-4); }).join("、") + "</small></div>"; }).join("");
   }
+  // 🧪 后台「开发中…」审核台（2026-12-08 站长定：正在开发或内测的新产品先放这里，实测确认后再放前台展示）
+  A.pages.labs = function (rid) {
+    var k = key(); if (!k) return login(rid);
+    A.app.innerHTML = '<section class="card ops"><div class="card-head"><h2>🧪 开发中…</h2><span class="muted">读取中…</span></div>' + nav("labs") + '<p class="muted">正在读取内测与开发中产品…</p></section>';
+    fetch("/api/labs", { headers: { "x-key": k } }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!A.isCurrent(rid)) return;
+      if (j.error) {
+        if (/口令/.test(j.error)) { clearBadKey(); return login(rid, j.error); }
+        A.app.innerHTML = '<section class="card">' + nav("labs") + '<p class="nm-bad">' + esc(j.error) + "</p></section>";
+        return;
+      }
+      var items = j.items || [], marks = j.marks || {};
+      var ready = items.filter(function (x) { return x.stage === "ready"; });
+      var building = items.filter(function (x) { return x.stage === "building"; });
+      var internal = items.filter(function (x) { return x.stage === "internal"; });
+
+      function linkHtml(ls) {
+        if (!ls || !ls.length) return "";
+        return '<div class="lab-acts">' + ls.map(function (l) {
+          var ext = /^https?:/.test(l.href) ? ' target="_blank" rel="noopener"' : "";
+          return '<a href="' + esc(l.href) + '" class="lab-btn' + (l.primary ? " pri" : "") + '"' + ext + ">" + esc(l.label) + "</a>";
+        }).join("") + "</div>";
+      }
+
+      function readyCard(x) {
+        var mk = marks[x.id] || {}, ok = !!mk.approved;
+        var doneList = (x.done && x.done.length) ? '<ul class="lab-ul">' + x.done.map(function (d) { return "<li>✅ " + esc(d) + "</li>"; }).join("") + "</ul>" : "";
+        return '<article class="lab-card ready' + (ok ? " approved" : "") + '">' +
+          '<div class="lab-hd"><div class="lab-ti"><span class="lab-ic">' + esc(x.icon || "🧪") + "</span><div><b>" + esc(x.name) + '</b><small class="muted">更新于 ' + esc(x.date || "") + "</small></div></div>" +
+          '<span class="lab-pill ' + (ok ? "ok" : "wait") + '">' + (ok ? "✅ 已验可放前台" : esc(x.tag || "内测待审核")) + "</span></div>" +
+          '<p class="lab-sum">' + esc(x.summary) + "</p>" +
+          doneList +
+          (x.check ? '<div class="lab-chk"><b>📋 验收步骤：</b>' + esc(x.check) + "</div>" : "") +
+          (x.releasePlan ? '<p class="lab-rel">🚀 ' + esc(x.releasePlan) + "</p>" : "") +
+          linkHtml(x.links) +
+          '<div class="lab-rev">' +
+            '<div class="lab-rev-r">' +
+              '<button type="button" class="lab-ok' + (ok ? " on" : "") + '" data-lab-id="' + esc(x.id) + '" data-lab-ok="' + (ok ? "0" : "1") + '">' + (ok ? "↩ 改回「待审核」" : "✅ 确认审核通过（可上线前台）") + "</button>" +
+              (ok && mk.at ? '<small class="muted">已确认于 ' + tm(mk.at) + "</small>" : '<small class="muted">未确认前不会放到前台菜单</small>') +
+            "</div>" +
+            '<div class="lab-note-r">' +
+              '<input type="text" class="lab-note-in" data-lab-note="' + esc(x.id) + '" maxlength="300" placeholder="写一句审核意见或修改要求（点保存留档）" value="' + esc(mk.note || "") + '">' +
+              '<button type="button" class="lab-save" data-lab-save="' + esc(x.id) + '">保存备注</button>' +
+            "</div>" +
+          "</div>" +
+        "</article>";
+      }
+
+      function miniCard(x) {
+        return '<article class="lab-card ' + esc(x.stage) + '">' +
+          '<div class="lab-hd"><div class="lab-ti"><span class="lab-ic">' + esc(x.icon || "🛠") + "</span><div><b>" + esc(x.name) + '</b><small class="muted">' + esc(x.date || "") + "</small></div></div>" +
+          '<span class="lab-pill ' + (x.stage === "internal" ? "dim" : "dev") + '">' + esc(x.tag || "开发中") + "</span></div>" +
+          '<p class="lab-sum">' + esc(x.summary) + "</p>" +
+          (x.check ? '<p class="lab-next">👉 ' + esc(x.check) + "</p>" : "") +
+          linkHtml(x.links) +
+        "</article>";
+      }
+
+      A.app.innerHTML =
+        '<section class="card ops lab-page">' +
+          '<div class="card-head"><h2>🧪 开发中… <small class="muted">内测与上线审核台</small></h2><span class="muted">更新于 ' + esc(j.updated || "") + "</span></div>" +
+          nav("labs") +
+          '<p class="muted lab-intro">所有正在开发或刚做完的新功能，都先挂在这里隐藏内测（前台菜单、客服、更新日志均不露出）；你实测点头后，再一键放开上线前台。</p>' +
+          '<div class="lab-kpis">' +
+            '<div class="lab-kpi ok"><span>🟢 内测待审</span><b>' + ready.length + " 项</b></div>" +
+            '<div class="lab-kpi dev"><span>🚧 开发筹备</span><b>' + building.length + " 项</b></div>" +
+            '<div class="lab-kpi dim"><span>🧰 内部工具</span><b>' + internal.length + " 项</b></div>" +
+          "</div>" +
+          '<h3 class="ad-h">🟢 内测就绪 · 待你验收放前台（' + ready.length + "）</h3>" +
+          (ready.length ? '<div class="lab-list">' + ready.map(readyCard).join("") + "</div>" : '<p class="muted">目前没有待验收的新产品。</p>') +
+          '<h3 class="ad-h">🚧 开发中 / 筹备排期（' + building.length + "）</h3>" +
+          '<div class="lab-grid">' + building.map(miniCard).join("") + "</div>" +
+          '<h3 class="ad-h">🧰 站长内部工具（仅自用 · 不放前台）</h3>' +
+          '<div class="lab-grid">' + internal.map(miniCard).join("") + "</div>" +
+        "</section>";
+
+      function postMark(payload, btn) {
+        if (btn) btn.disabled = true;
+        payload.key = k;
+        fetch("/api/labs", { method: "POST", headers: { "Content-Type": "application/json", "x-key": k }, body: JSON.stringify(payload) })
+          .then(function (r) { return r.json(); })
+          .then(function (r2) {
+            if (r2.error) { A.errTip(r2.error, btn); if (btn) btn.disabled = false; return; }
+            A.pages.labs(rid);
+          }, function () { if (btn) btn.disabled = false; });
+      }
+
+      A.app.querySelectorAll("[data-lab-ok]").forEach(function (b) {
+        b.onclick = function () {
+          postMark({ id: b.getAttribute("data-lab-id"), approved: b.getAttribute("data-lab-ok") === "1" }, b);
+        };
+      });
+      A.app.querySelectorAll("[data-lab-save]").forEach(function (b) {
+        b.onclick = function () {
+          var id = b.getAttribute("data-lab-save");
+          var inp = A.app.querySelector('[data-lab-note="' + id + '"]');
+          postMark({ id: id, note: inp ? inp.value : "" }, b);
+        };
+      });
+    }, function (e) {
+      if (A.isCurrent(rid)) A.app.innerHTML = '<section class="card">' + nav("labs") + '<p class="nm-bad">读取失败：' + esc(e.message || e) + "</p></section>";
+    });
+  };
   A.pages.notify = function (rid) {
     var k = key(); if (!k) return login(rid);
     A.app.innerHTML = '<section class="card ops"><div class="card-head"><h2>📣 发站内信</h2><span class="muted">只有站长能用</span></div>' + nav("notify") +

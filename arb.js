@@ -8,7 +8,8 @@
   function bal(t) { return W.rpcOn("anubis", "eth_call", [{ to: t, data: "0x70a08231" + ARB.slice(2).padStart(64, "0") }, "latest"]).then(function (r) { return Number(BigInt(r) / 10n ** 12n) / 1e6; }); }
   function bj(ts) { var d = new Date(ts * 1000 + 8 * 3600e3); return (d.getUTCMonth() + 1) + "/" + String(d.getUTCDate()).padStart(2, "0") + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0"); }
   function page(id) {
-    A.app.innerHTML = '<section class="card"><h2>⚡ EVM 套利做市商 <small class="muted">内部测试 · 未开放</small></h2>' +
+    var hasK = false; try { hasK = !!(localStorage.getItem("fbKey") || localStorage.getItem("ptnKey")); } catch (e) {}
+    A.app.innerHTML = '<section class="card"><h2>⚡ EVM 套利做市商 <small class="muted">内部测试 · 未开放</small></h2>' + (hasK && A.adNav ? A.adNav("labs") : "") +
       '<p class="muted">AiLGNS 在本站 OTC 和官方 DEX 之间的差价套利：OTC 有人贱卖 → 吃掉再去 DEX 卖；OTC 有人高价求购 → DEX 买来卖给他。两条腿几秒内完成，不持仓，只赚差价。keeper 每 5 分钟检查一次，单笔 ≤ 300 DAI，净利 ≥ 0.05 DAI 且 ≥ 0.3% 才出手。</p>' +
       '<p>套利钱包 <a href="#/scan/' + ARB + '" class="mono">' + ARB + '</a></p><div class="sc-bal" id="arb-bal"><p class="muted">读取中…</p></div></section>' +
       '<section class="card"><div class="card-head"><h2>📈 战绩</h2><span class="muted" id="arb-eff"></span></div><div id="arb-sum">读取中…</div></section>' +

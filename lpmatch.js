@@ -146,7 +146,10 @@
       .then(function (j) {
         if (j && j.ok) {
           apiData = j;
-          if (j.isAdmin) showAdminTab = true;
+          if (j.isAdmin) {
+            showAdminTab = true;
+            if (/^#\/lpmatch\/admin\b/.test(location.hash)) tab = "admin";
+          }
         }
         return apiData;
       }, function () { return apiData; });
@@ -748,14 +751,11 @@
   }
 
   // ---------- 6. 页面渲染 ----------
-  var AD_NAV_HTML =
-    '<a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/partner/swap" class="ad-nb">⚡ 闪兑报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/lpmatch" class="ad-nb on">🤝 撮合 LP（内测）</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a>';
-
   function paintHero() {
     var admNav = document.getElementById("lm-adnav");
     if (admNav) {
       if (showAdminTab) {
-        if (!admNav.innerHTML) admNav.innerHTML = AD_NAV_HTML;
+        if (!admNav.innerHTML && A.adNav) admNav.innerHTML = A.adNav("labs", { innerOnly: true });
         admNav.hidden = false;
       } else {
         admNav.hidden = true;
@@ -1184,6 +1184,7 @@
   function renderPage(id) {
     pageId = id;
     syncAdminKey();
+    if (/^#\/lpmatch\/admin\b/.test(location.hash) && showAdminTab) tab = "admin";
     try { if (K() && K().M && K().M().chain !== "anubis") K().useMarket("ailgns"); } catch (e) {}
     if (!hooked && A.wallets && A.wallets.onAccounts) {
       hooked = true;
@@ -1199,7 +1200,7 @@
 
     A.app.innerHTML =
       '<div class="u2d en lm" id="lm-root">' +
-        '<div class="ad-nav" id="lm-adnav"' + (showAdminTab ? ">" + AD_NAV_HTML : " hidden>") + "</div>" +
+        (A.adNav ? A.adNav("labs", { id: "lm-adnav", hidden: !showAdminTab }) : "") +
         '<section class="en-hero">' +
           '<div class="en-htop">' +
             '<div class="en-hl">' +
