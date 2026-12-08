@@ -34,13 +34,13 @@
   // 站长 2026-11-25「按照使用人数多少来排序，把最常用的放前面」：分组和组里的顺序都按最近 7 天「产品使用排行」的人次排（链上身份 5,310 › 交易 2,861 › 游戏 2,261 › 服务 1,277）。
   //   是排好写死的，不会每天自己变（位置天天变客户反而找不到）；过一阵数据变了再照着重排。今天才上线的看盘、备用节点还没有数据，先按估计放
   // 站长 2026-11-25「把重复的去掉，合并」：「链上留言」和「账本」是同一个页面，格子去掉（留言还在账本里）；「营销广告」并进「商户合作」（两个加起来 7 天才 35 人次），介绍页 #/promo 还在，从商户合作页底下进
-  // 站长 2026-12-07 拍板：「按照使用人数最多、未来最火的顺序优化调整结构，解决排版拥挤与角标打架」：
-  //   4 组全部满排 5 列对齐（交易 2 满排 + 链上身份 1 满排 + 销毁乐园 1 满排 + 服务 2 满排），一屏完整展示、每行 5 色错落不撞色、全抽屉只留 6 个精选短角标且第 2 排绝不挂顶标
+  // 站长 2026-12-07 拍板：「紧跟官方步骤，一切以服务官方为主」：
+  //   4 组全部 5 列满排对齐（官方助手 1 满排 + 交易 2 满排 + 销毁乐园 1 满排 + 会员与服务 2 满排），手机电脑均刚好一屏展示
   var GROUPS = [
-    ["交易", "TRADE", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/stocks", "📈 美股闪兑（试运行）", "candle"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/chart", "看盘", "candle"], ["#/aiswap/launch", "一键发币（试运行）", "bolt"], ["#/aiswap", "aiswap 兑换池（试运行）", "swap"], ["#/cover", "互助保障（试运行）", "bolt"]]],
-    ["链上身份", "ON-CHAIN", [["#/scan", "📒 AiLGNS 账本", "wallet"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/inbox", "🔔 收件箱", "bell"], ["#/square", "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）", "chat"]]],
+    ["官方助手", "OFFICIAL", [["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/turbine", "🌀 涡轮助手", "swap"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/scan", "📒 AiLGNS 账本", "wallet"], ["#/rpc", "🛰 备用节点", "promo"]]],
+    ["交易", "TRADE", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/stocks", "📈 美股闪兑（试运行）", "candle"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/chart", "看盘", "candle"], ["#/aiswap/launch", "一键发币（试运行）", "bolt"], ["#/aiswap", "aiswap 兑换池（试运行）", "swap"], ["#/cover", "互助保障（试运行）", "bolt"]]],
     ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["/play/", "🎮 爆款游戏（小游戏厅）", "grid"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"]]],
-    ["服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["#/app", "📲 下载 App", "app"], ["#group", "💬 加 OTC 交流群（二维码）", "chat"], ["#/rank", "🏆 荣耀榜", "promo"], ["#/feedback", "📮 问题反馈", "chat"], ["#/videos", "🎬 视频教程", "promo"], ["#/rpc", "🛰 备用节点", "promo"], ["#/posters", "🖼 宣传海报", "promo"], ["#/ainews", "🤖 AI 资讯", "promo"], ["#/weekly", "🏆 周榜奖金", "promo"]]],
+    ["会员与服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/rank", "🏆 荣耀榜", "promo"], ["#/app", "📲 下载 App", "app"], ["#group", "💬 加 OTC 交流群（二维码）", "chat"], ["#/inbox", "🔔 收件箱", "bell"], ["#/feedback", "📮 问题反馈", "chat"], ["#/videos", "🎬 视频教程", "promo"], ["#/posters", "🖼 宣传海报", "promo"], ["#/weekly", "🏆 周榜奖金", "promo"], ["#/square", "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）", "chat"], ["#/ainews", "🤖 AI 资讯", "promo"]]],
   ];
   // 🎮 游戏按真实周活 + 未来最火固定 5 项整排展示（不折行不折叠）
   var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "#/farm": 5, "/play/": 4, "https://ddz.ailgnsotc.cc/": 3, "#/gd": 2, "#/mj": 1 }, moreOpen = false;
@@ -157,9 +157,11 @@
     "一键发币（试运行）": ["一键发币", "rocket", "p"],
     "互助保障（试运行）": ["互助保障", "shield", "g"],
     "做市商（✅ 认证称号）": ["做市商", "droplet", "g"],
-    "交易所盘口（专业版）": ["盘口", "chart-area-line", "r"],
+    "交易所盘口（专业版）": ["盘口", "chart-area-line", "o"],
+    "🏦 抵押借贷": ["借贷", "arrows-exchange", "b"],
     "🎁 局长 OTC 免费空投": ["免费空投", "gift", "r", "领币"],
     "💧 流动性助手（单币合成LP · 高年化）": ["流动性助手", "droplet", "c", "高息", "g"],
+    "🌀 涡轮助手": ["涡轮助手", "refresh", "p", "一键", "p"],
     "⚡ 永续合约（试运行）": ["永续合约", "bolt", "p", "新", "p"],
     "🚀 全网聚合闪兑（试运行）": ["聚合闪兑", "rocket", "b"],
     "📈 美股闪兑（试运行）": ["美股闪兑", "chart-area-line", "g"],
@@ -191,10 +193,10 @@
     "🖼 宣传海报": ["宣传海报", "photo", "k"],
     "🏆 周榜奖金": ["周榜奖金", "gift", "g"],
     "🆕 更新日志": ["更新日志", "news", "g"],
-    "看盘": ["看盘", "chart-candle", "b"],
+    "看盘": ["看盘", "chart-candle", "c"],
     "🌀 涡轮助手（试运行）": ["涡轮助手", "refresh", "p", "小白也会"],
-    "🤖 AI 资讯": ["AI 资讯", "news", "p"],
-    "🛰 备用节点": ["备用节点", "route", "c"],
+    "🤖 AI 资讯": ["AI 资讯", "news", "c"],
+    "🛰 备用节点": ["备用节点", "route", "g"],
     "📲 下载 App": ["下载 App", "device-mobile", "b"],
     "💬 加 OTC 交流群（二维码）": ["交流群", "users", "c"],
     "私人定制 · 商户合作": ["商户合作", "briefcase", "y"],
@@ -206,16 +208,20 @@
     var tag = m[3] ? '<em class="hot' + (m[4] ? " " + m[4] : "") + '">' + m[3] + "</em>" : "";
     return '<a class="dg-i' + (it[0] === cur ? " on" : "") + '" href="' + (it[0] === "#group" ? "#" : it[0]) + '"' + (it[0] === "#group" ? " data-group" : "") + (it[3] ? ' target="_blank" rel="noopener"' : "") + ' title="' + String(it[1]).replace(/"/g, "&quot;") + '"><span class="dg-t dgc-' + m[2] + '">' + gsvg(m[1]) + tag + "</span><b>" + m[0] + "</b></a>";
   }
-  // 交易组默认展示最热门 9 项 +「更多 2」= 恰好 2 满排 × 5 列（零缺口、零锯齿）
-  var TRADE_PIN = { "#/airdrop": 1, "#/earn": 1, "#/perp": 1, "#/stocks/coins": 1, "#/stocks": 1, "#/trade": 1, "#/fast": 1, "#/chart": 1, "#/aiswap/launch": 1 }, tradeOpen = false;
+  // 交易 / 会员与服务均默认展示 9 项 +「更多 N」= 恰好 2 满排 × 5 列（零缺口、零锯齿）
+  var TRADE_PIN = { "#/airdrop": 1, "#/perp": 1, "#/stocks/coins": 1, "#/stocks": 1, "#/trade": 1, "#/lend": 1, "#/fast": 1, "#/chart": 1, "#/aiswap/launch": 1 }, tradeOpen = false;
+  var SUPPORT_PIN = { "#/member": 1, "#/bonus": 1, "#/rank": 1, "#/app": 1, "#group": 1, "#/inbox": 1, "#/feedback": 1, "#/videos": 1, "#/posters": 1 }, supportOpen = false;
   function drawGrid(cur) {
     return GROUPS.map(function (g) {
       var items = g[2], cells;
-      if (g[1] === "TRADE") {
-        var tTop = items.filter(function (it) { return TRADE_PIN[it[0]]; }), tRest = items.filter(function (it) { return !TRADE_PIN[it[0]]; });
-        var tShow = tradeOpen || tRest.some(function (it) { return it[0] === cur; }); // 正在看的页面就在「更多」里：直接展开，别让人找不到自己在哪
+      if (g[1] === "TRADE" || g[1] === "SUPPORT") {
+        var pinMap = g[1] === "TRADE" ? TRADE_PIN : SUPPORT_PIN;
+        var isOpen = g[1] === "TRADE" ? tradeOpen : supportOpen;
+        var key = g[1] === "TRADE" ? "trade" : "support";
+        var tTop = items.filter(function (it) { return pinMap[it[0]]; }), tRest = items.filter(function (it) { return !pinMap[it[0]]; });
+        var tShow = isOpen || tRest.some(function (it) { return it[0] === cur; }); // 正在看的页面就在「更多」里：直接展开，别让人找不到自己在哪
         cells = tTop.map(function (it) { return tile(it, cur); }).join("") + (tShow ? tRest.map(function (it) { return tile(it, cur); }).join("") : "") +
-          (tRest.length ? '<button type="button" class="dg-i dg-more" data-more="trade"><span class="dg-t dgc-n">' + gsvg("dots") + "</span><b>" + (tShow ? "收起" : "更多 " + tRest.length) + "</b></button>" : "");
+          (tRest.length ? '<button type="button" class="dg-i dg-more" data-more="' + key + '"><span class="dg-t dgc-n">' + gsvg("dots") + "</span><b>" + (tShow ? "收起" : "更多 " + tRest.length) + "</b></button>" : "");
       } else if (g !== GAME_GROUP) cells = items.map(function (it) { return tile(it, cur); }).join("");
       else {
         var top = items.filter(function (it) { return PIN[it[0]]; }), rest = items.filter(function (it) { return !PIN[it[0]]; });
@@ -243,7 +249,7 @@
   }
   body.onclick = function (e) {
     var mb = e.target.closest("[data-more]");
-    if (mb) { if (mb.getAttribute("data-more") === "trade") tradeOpen = !tradeOpen; else moreOpen = !moreOpen; draw(); return; }
+    if (mb) { var mk = mb.getAttribute("data-more"); if (mk === "trade") tradeOpen = !tradeOpen; else if (mk === "support") supportOpen = !supportOpen; else moreOpen = !moreOpen; draw(); return; }
     var h = e.target.closest(".dw-gh");
     if (h) { var gi = h.getAttribute("data-g"); open[gi] = !open[gi]; draw(); return; }
     var a = e.target.closest("a"); if (!a) return;
@@ -255,7 +261,7 @@
 
   function show() {
     // 打开时分组全部收起（站长要求）：每个分组标题下面用小字列出里面有什么，一屏看到全部功能，点标题再展开
-    moreOpen = false; tradeOpen = false; open = {}; // 分组默认收起（站长 2026-11-05 定），标题下有小字列出里面有什么，点标题展开
+    moreOpen = false; tradeOpen = false; supportOpen = false; open = {}; // 分组默认收起（站长 2026-11-05 定），标题下有小字列出里面有什么，点标题展开
     if (A.freshCheck) A.freshCheck(); // 点开菜单顺便查新版本，有就自动换成新版
     draw();
     wallet();
