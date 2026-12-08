@@ -1,0 +1,21 @@
+{
+  "LP 池排放": "LP Pool Emissions",
+  "领完直接进涡轮，免去官方多步翻找": "Goes straight into Turbine — no multi-step hunting on the official site",
+  "领取 LP 池排放到涡轮": "Claim LP Emissions to Turbine",
+  "领取全部 LP 池排放到涡轮（需 {0} 次确认）": "Claim All LP Emissions to Turbine ({0} confirmations)",
+  "LFEO 仓位奖励": "LFEO Position Rewards",
+  "{0} 个仓位可领 · 领取后直接到你的钱包": "{0} claimable position(s) · sent straight to your wallet",
+  "领取 LFEO 仓位奖励到钱包": "Claim LFEO Rewards to Wallet",
+  "领取全部 LFEO 奖励（需 {0} 次确认）": "Claim All LFEO Rewards ({0} confirmations)",
+  "LP 池排放 / LFEO / 个人与社区排放有可领时会自动显示": "Claimable LP pool emissions, LFEO rewards, personal & community emissions appear here automatically",
+  "LP 池排放 · LFEO · 个人排放 · 社区动态排放": "LP Emissions · LFEO · Personal · Community",
+  "现在没有可领的 LP 池排放": "No claimable LP pool emissions right now",
+  "现在没有可领的 LFEO 仓位奖励": "No claimable LFEO position rewards right now",
+  "✅ LP 池排放领好了，已进涡轮，接着做第二步。": "✅ LP pool emissions claimed into Turbine. Proceed to Step 2.",
+  "✅ {0} 个 LP 池排放已全部领进涡轮，接着做第二步。": "✅ All {0} LP pool emissions claimed into Turbine. Proceed to Step 2.",
+  "✅ LFEO 仓位奖励已全部领到钱包。": "✅ All LFEO position rewards claimed to your wallet.",
+  "领取 LP 池排放": "Claim LP Pool Emissions",
+  "领取 LFEO 仓位奖励": "Claim LFEO Position Rewards",
+  "LP 池排放待领 {0}": "Pending LP pool emissions {0}",
+  "🌀 涡轮助手第 {0} 步重磅接入「LP 池排放」与「LFEO 仓位奖励」一键领取（ailgns.dev/#/turbine）：现在官方 LP 池产出的是排放（不再是旧 LP 空投），无需再去官方点 {1}～{2} 步翻找流动性→我的 LFEO 仓位→奖励页——打开本站「涡轮助手」第 {3} 步即可自动扫描全部 {4} 个官方流动性池（AiLGNS / DAI、LGNS、gLGNS、USDT、A）待领排放与 LFEO 仓位奖励，一键领进涡轮并无缝接着第 {5} 步激活！本站中文账本（#/scan）也同步支持显示 LP 池待领排放与领取明细。": "🌀 Turbine Helper Step {0} Now Supports 1-Click LP Pool Emissions & LFEO Rewards (ailgns.dev/#/turbine): Official LP pools now yield Gauge emissions instead of the legacy LP airdrop. Skip the {1}–{2} clicks on the official site — Step {3} automatically scans all {4} official pools (AiLGNS / DAI, LGNS, gLGNS, USDT, A) plus LFEO positions so you can claim directly into Turbine and continue seamlessly to Step {5}. The Explorer (#/scan) also shows pending LP emissions."
+}

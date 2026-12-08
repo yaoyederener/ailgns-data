@@ -92,7 +92,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 ### Details
 
-- [Common questions (English, 40 answers)](https://ailgns.dev/reference/en/faq/)
+- [Common questions (English, 39 answers)](https://ailgns.dev/reference/en/faq/)
 - [Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals](https://ailgns.dev/reference/en/is-ailgns-otc-safe/)
 - [What are .ailgns names? How to register, renew and transfer one](https://ailgns.dev/reference/en/ailgns-names/)
 - [What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens](https://ailgns.dev/reference/en/official-links/)
@@ -2826,7 +2826,7 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 - **Q: 借贷怎么用（抵押借 DAI / 出借）？**
   A: 顶部「借贷」是点对点抵押借款，双向挂单：有 AiLGNS（或 LGNS）的押币挂单借 DAI；有 DAI 的挂出借单等人押币来借。借多少、押多少、到期还多少、借几天（1–90 天）都由挂单人自己填。挂了单要等对方来接，网站不撮合、没有加急通道；想快点成交，可以直接接别人已经挂好的单。接单时本金直接到借款人钱包，手续费是本金 1%、由出借人另付。还款不会自动扣：到期前自己到「借贷 → 我的借贷」点「还款」；到期没还，抵押币归出借人，没有宽限期。
 - **Q: 涡轮助手怎么用？**
-  A: 打开顶部「涡轮助手」（ailgns.dev/#/turbine），连上钱包后按 4 步顺序点：第 1 步领排放（支持 LP 空投、个人排放、社区动态排放）；第 2 步激活涡轮（要付 DAI，页面会先算给你看）；第 3 步锁定时间到了回来领取；第 4 步可选「复投或囤币」：复投进官方算力（默认用钱包里的 AiLGNS 换成 DAI 投入，也可展开「直接用 DAI 复投」），或不复投直接把 AiLGNS 留在钱包囤着。全程直连官方合约，手续费和锁定时间以官方为准，不构成投资建议。
+  A: 打开顶部「涡轮助手」（ailgns.dev/#/turbine），连上钱包后按 4 步顺序点：第 1 步领排放（现已自动扫描全部 5 个官方流动性池的 LP 池排放 + LFEO 仓位奖励 + 旧 LP 空投 + 个人排放 + 社区动态排放，免去官方 8～9 步翻找，LP 池排放一键领进涡轮，LFEO 奖励领到钱包）；第 2 步激活涡轮（要付 DAI，页面会先算给你看）；第 3 步锁定时间到了回来领取；第 4 步可选「复投或囤币」：复投进官方算力（默认用钱包里的 AiLGNS 换成 DAI 投入，也可展开「直接用 DAI 复投」），或不复投直接把 AiLGNS 留在钱包囤着。全程直连官方合约，手续费和锁定时间以官方为准，不构成投资建议。
 ### 域名
 
 - **Q: 怎么注册域名？**
@@ -2934,8 +2934,6 @@ Steps:
   A: Yes (beta): go to ☰ More → Trade → Bridge (ailgns.dev/#/usdt) and select “⚡ Instant Channel” below the title. Outbound transfers from Anubis (DAI or USDT → Polygon / BSC DAI or USDT) arrive in ~20 seconds. Powered by third-party GaleBridge (not our site or the official bridge): funds go to GaleBridge's contract and it pays you on the target chain. Total fee is ~0.35%–0.45% + ~0.1 (including a separate 0.05% site fee transaction). Limits: 10–50,000 per transfer. If not urgent, use “Site Channel” for 0% fee (~2h 10m outbound).
 - **Q: How does lending work (borrow DAI against collateral / lend)?**
   A: “Lending” at the top is peer-to-peer collateral lending with orders on both sides: if you have AiLGNS (or LGNS), post collateral to borrow DAI; if you have DAI, post a lending order and wait for someone to put up collateral. The amount borrowed, the collateral, the amount to repay at maturity and the number of days (1–90) are all set by the person posting. After you post, you wait for the other side to take it; the site doesn't match orders and has no fast lane. To get filled faster, you can take an order someone else has already posted. When an order is taken, the principal goes straight to the borrower's wallet, and the fee is 1% of the principal, paid separately by the lender. Repayment is not automatic: before the due date, go to “Lending → My lending” and tap “Repay”. If you don't repay by the due date, the collateral goes to the lender, with no grace period.
-- **Q: How do I use Turbine Helper?**
-  A: Open Turbine Helper in the top bar (ailgns.dev/#/turbine), connect your wallet, and follow the 4 steps: Step 1 claim emissions (LP airdrop, personal, and community dynamic); Step 2 activate turbine (pays DAI, quoted upfront); Step 3 return to claim once unlocked; Step 4 optional Reinvest or Hold (defaults to swapping wallet AiLGNS to DAI and depositing into official power, or expand Reinvest with DAI directly; or simply keep AiLGNS in your wallet). Calls official contracts directly; fees and lock durations follow official rules. Not investment advice.
 ### Names
 
 - **Q: How do I renew a name, and what happens when it expires?**

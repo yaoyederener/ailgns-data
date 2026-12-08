@@ -21,6 +21,17 @@
   // 原来第一步只认个人排放，有 LP 空投的人在这一页没东西可点。官方 LP 空投金库：pendingOf(钱包) = 已经记到账、现在能领的；claim() = 全部领进涡轮（之后做第二步激活）。
   // 链上核过（2026-11-26）：官方每天给金库记一次账（最近三天是北京时间凌晨 1～4 点），claim() 把币转进涡轮并记到钱包名下。
   var AIRDROP = "0xf0e9ec153f68bfa2fc8c76165db2b80579dcb217", CLAIM_LP = "0x4e71d92d";
+  // 站长 2026-12-07 反馈：现在 LP 池出来的是排放（Gauge LP Manager），不再是旧的 LP 空投；官方要从流动性→我的LFEO仓位→奖励页点 8、9 步才能领进涡轮。
+  // 直接从官方前端与链上真实交易核对：GAUGE_LP_MANAGER.pendingRewardOf(pair, user) / claim(pair) 领完直接进涡轮；LFEO.lfeosOf(user) / claimableOf(id) / claim(id) 领完直达钱包。
+  var GAUGE = "0x5ddc8a13eabda89593beb885ab8b2afda26a3587", GAUGE_SEL = { pending: "0xb3204c26", claim: "0x1e83409a" };
+  var GAUGE_PAIRS = [
+    ["AiLGNS / DAI", "0x0a1cce65d995c6c5100e6f5ba3c388ef34cecaf0"],
+    ["AiLGNS / LGNS", "0xc5029d6e80d2fdce321b2b51010e9ce3b1edf1a2"],
+    ["AiLGNS / gLGNS", "0xbfaae809c1803ec4ae73a506309b3036c48d65a8"],
+    ["AiLGNS / USDT", "0x8a36a456e95cd55ea8cbd79ccc798fd1f716db68"],
+    ["AiLGNS / A", "0x39ba6313f3c59cac5611b8cf308d084551e9d60f"]
+  ];
+  var LFEO = "0xa4e362201f74a9ea4f227b941026ce6c9397c196", LFEO_SEL = { list: "0x50ddc4c8", claimable: "0x513bed12", claim: "0x379607f5" }, LFEO_MAX = 20;
   // 站长 2026-11-26「社区动态排放也加上，很多团队长也需要这个功能」。官方的做法（从官方页面脚本核对，2026-11-26 用 5 个真实钱包试算过）：
   //   动态排放每天由官方算一棵树、树根记在排放金库里；领的时候带上「累计数 + 证明」调 claimDynamicWithRoot(累计, 证明, 数量)，合约自己验证。
   //   已经记到账、不用证明的那部分（usableCreditsOf）用 claimDynamic(数量)。能领多少以「用这个钱包试算一遍」的结果为准（官方还按 NFT 额度封顶）。
@@ -98,19 +109,30 @@
 
   function load() {
     var a = account;
-    return Promise.all([read(VAULT, SEL.pendingOf + u(a)), read(VAULT, SEL.usable + u(a)), read(TURBINE, SEL.claimed + u(a)), read(TURBINE, SEL.locksOf + u(a)),
+    var baseCalls = [read(VAULT, SEL.pendingOf + u(a)), read(VAULT, SEL.usable + u(a)), read(TURBINE, SEL.claimed + u(a)), read(TURBINE, SEL.locksOf + u(a)),
       bal(DAI, a), bal(AIL, a), read(TURBINE, SEL.feeBps), read(TURBINE, SEL.lockSeconds),
       read(LEDGER, SEL.rateBps).catch(function () { return ""; }), read(LEDGER, SEL.open).catch(function () { return ""; }), read(LEDGER, SEL.minDai).catch(function () { return ""; }),
       read(LEDGER, SEL.active + u(a)).catch(function () { return ""; }), read(LEDGER, SEL.pendingPow + u(a)).catch(function () { return ""; }), read(TURBINE, SEL.quote + u(10n ** 18n)).catch(function () { return ""; }),
       read(AIRDROP, SEL.pendingOf + u(a)).catch(function () { return ""; }),
-      read(VAULT, DYN.root).catch(function () { return ""; }), read(VAULT, DYN.credited + u(a)).catch(function () { return ""; }), proofOf(a)]).then(function (r) {
+      read(VAULT, DYN.root).catch(function () { return ""; }), read(VAULT, DYN.credited + u(a)).catch(function () { return ""; }), proofOf(a),
+      read(LFEO, LFEO_SEL.list + u(a)).catch(function () { return ""; })];
+    var gaugeCalls = GAUGE_PAIRS.map(function (gp) { return read(GAUGE, GAUGE_SEL.pending + u(gp[1]) + u(a)).catch(function () { return ""; }); });
+    return Promise.all(baseCalls.concat(gaugeCalls)).then(function (r) {
       var pending = big(r[0]), usable = big(r[1]), n = Number(big(word(r[3], 1))), ids = [];
       for (var i = Math.max(0, n - LOCKS_MAX); i < n; i++) ids.push(big(word(r[3], 2 + i)));
+      var gRew = [];
+      for (var gi = 0; gi < GAUGE_PAIRS.length; gi++) {
+        var ga = big(r[19 + gi]);
+        if (ga > 0n) gRew.push({ label: GAUGE_PAIRS[gi][0], pair: GAUGE_PAIRS[gi][1], amt: ga });
+      }
+      var lfeoIds = [], ln = Number(big(word(r[18], 1)));
+      for (var li = 0; li < Math.min(ln, LFEO_MAX); li++) lfeoIds.push(Number(big(word(r[18], 2 + li))));
       var st = { stat: pending > usable ? pending - usable : 0n, dyn: usable, wait: big(r[2]), dai: r[4], ail: r[5], feeBps: Number(big(r[6])), lockSec: Number(big(r[7])), locks: [], quote: null,
-        rate: Number(big(r[8])), open: r[9] ? big(r[9]) > 0n : null, minDai: big(r[10]), pow: big(r[11]), powWait: big(r[12]), mkt: r[13] ? big(word(r[13], 0)) : 0n, lp: r[14] ? big(r[14]) : 0n }; // mkt = 涡轮按市价买 1 枚要多少 DAI
+        rate: Number(big(r[8])), open: r[9] ? big(r[9]) > 0n : null, minDai: big(r[10]), pow: big(r[11]), powWait: big(r[12]), mkt: r[13] ? big(word(r[13], 0)) : 0n, lp: r[14] ? big(r[14]) : 0n, gRew: gRew, lfeoRew: [] }; // mkt = 涡轮按市价买 1 枚要多少 DAI
       var jobs = ids.map(function (id) { return read(TURBINE, SEL.lockOf + u(id)).then(function (h) { return { id: id, amt: big(word(h, 1)), at: Number(big(word(h, 2))), done: big(word(h, 3)) > 0n }; }, function () { return null; }); });
+      var lfeoJobs = lfeoIds.map(function (lid) { return read(LFEO, LFEO_SEL.claimable + u(lid)).then(function (h) { var amt = big(h); return amt > 0n ? { id: lid, amt: amt } : null; }, function () { return null; }); });
       var q = st.wait > 0n ? read(TURBINE, SEL.quote + u(st.wait)).then(function (h) { return { buy: big(word(h, 0)), fee: big(word(h, 1)), total: big(word(h, 2)) }; }, function () { return null; }) : Promise.resolve(null);
-      return Promise.all([Promise.all(jobs), q, dynOf(a, usable, r[15], r[16], r[17])]).then(function (x) { st.locks = x[0].filter(function (l) { return l && !l.done; }).reverse(); st.quote = x[1]; st.dynC = x[2]; return st; });
+      return Promise.all([Promise.all(jobs), q, dynOf(a, usable, r[15], r[16], r[17]), Promise.all(lfeoJobs)]).then(function (x) { st.locks = x[0].filter(function (l) { return l && !l.done; }).reverse(); st.quote = x[1]; st.dynC = x[2]; st.lfeoRew = x[3].filter(Boolean); return st; });
     });
   }
   // DAI 不够付全部时：按比例算出够付的那一部分（再问一次报价确认）
@@ -162,8 +184,12 @@
     var now = Math.floor(Date.now() / 1000), open = S.locks.filter(function (l) { return l.at <= now; }), shut = S.locks.filter(function (l) { return l.at > now; });
     var openAmt = open.reduce(function (x, l) { return x + l.amt; }, 0n), F = S.fit, fee = (S.feeBps / 100) + "%", hrs = Math.round(S.lockSec / 3600);
     var lp = typeof S.lp === "bigint" ? S.lp : 0n;
+    var gRew = Array.isArray(S.gRew) ? S.gRew : [];
+    var gTot = gRew.reduce(function (x, g) { return x + (typeof g.amt === "bigint" ? g.amt : 0n); }, 0n);
+    var lfeoRew = Array.isArray(S.lfeoRew) ? S.lfeoRew : [];
+    var lfeoTot = lfeoRew.reduce(function (x, g) { return x + (typeof g.amt === "bigint" ? g.amt : 0n); }, 0n);
     var dc = S.dynC && typeof S.dynC.amt === "bigint" ? S.dynC : { amt: typeof S.dyn === "bigint" ? S.dyn : 0n, cum: "", proof: null };
-    var s1On = lp > 0n || S.stat > 0n || dc.amt > 0n;
+    var s1On = gTot > 0n || lfeoTot > 0n || lp > 0n || S.stat > 0n || dc.amt > 0n;
     var s2On = S.wait > 0n;
     var s3State = open.length ? "on" : shut.length ? "wait" : "off";
     var s4On = (S.dai > 0n || S.ail >= AIL_DUST) && S.open !== false;
@@ -177,13 +203,22 @@
         (fresh ? "" : '<p class="tbn-upd">' + T("先显示上次的数据，正在读最新的…") + "</p>");
     }
 
-    // 第 1 步：领排放
+    // 第 1 步：领排放（LP 池排放 / LFEO 仓位奖励 / 旧 LP 空投 / 个人排放 / 社区动态排放）
     var s1 = "";
+    if (gTot > 0n) {
+      var gSub = gRew.map(function (g) { return esc(g.label) + " " + f(g.amt, 6); }).join(" · ");
+      var gBtn = gRew.length > 1 ? "领取全部 LP 池排放到涡轮（需 " + gRew.length + " 次确认）" : "领取 LP 池排放到涡轮";
+      s1 += '<div class="tbn-item"><div class="tbn-ir"><span>LP 池排放</span><b class="tbn-n">' + f(gTot, 6) + ' <small>AiLGNS</small></b></div><p class="muted tbn-sm"><span>' + gSub + '</span> · <span>领完直接进涡轮，免去官方多步翻找</span></p><button type="button" class="u2d-go tbn-go" data-act="claimgauge">' + gBtn + '</button></div>';
+    }
+    if (lfeoTot > 0n) {
+      var lfBtn = lfeoRew.length > 1 ? "领取全部 LFEO 奖励（需 " + lfeoRew.length + " 次确认）" : "领取 LFEO 仓位奖励到钱包";
+      s1 += '<div class="tbn-item"><div class="tbn-ir"><span>LFEO 仓位奖励</span><b class="tbn-n">' + f(lfeoTot, 6) + ' <small>AiLGNS</small></b></div><p class="muted tbn-sm">' + lfeoRew.length + ' 个仓位可领 · 领取后直接到你的钱包</p><button type="button" class="u2d-go tbn-go" data-act="claimlfeo">' + lfBtn + '</button></div>';
+    }
     if (lp > 0n) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>LP 空投</span><b class="tbn-n">' + f(lp, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claimlp">领取 LP 空投到涡轮</button></div>';
     if (S.stat > 0n) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>个人排放</span><b class="tbn-n">' + f(S.stat, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claim">领取个人排放</button></div>';
     if (dc.amt > 0n) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>社区动态排放</span><b class="tbn-n">' + f(dc.amt, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claimdyn">领取社区动态排放</button>' +
       (typeof dc.full === "bigint" && dc.full > dc.amt ? '<p class="muted tbn-sm">超出官方 NFT 额度部分暂不可领，以官方页为准。</p>' : "") + '</div>';
-    if (!s1On) s1 = '<p class="tbn-idle">' + (S.wait > 0n ? "已领入涡轮，请直接做第 2 步激活" : "LP 空投每日凌晨记账，记账后即可领取") + "</p>";
+    if (!s1On) s1 = '<p class="tbn-idle">' + (S.wait > 0n ? "已领入涡轮，请直接做第 2 步激活" : "LP 池排放 / LFEO / 个人与社区排放有可领时会自动显示") + "</p>";
 
     // 第 2 步：激活涡轮
     var s2 = "";
@@ -241,7 +276,7 @@
       railIt(4, "复投", s4On ? "on" : "off") + '</div></div>';
 
     box.innerHTML = rail + '<div class="tbn-steps">' +
-      step(1, "领排放", s1On ? "LP 空投 · 个人排放 · 社区动态排放" : "", s1, s1On ? "on" : "off", s1On ? "可领取" : "暂无可领") +
+      step(1, "领排放", s1On ? "LP 池排放 · LFEO · 个人排放 · 社区动态排放" : "", s1, s1On ? "on" : "off", s1On ? "可领取" : "暂无可领") +
       step(2, "激活涡轮", s2On ? "付 DAI 激活 · 立即到手 + 锁 " + hrs + "h" : "", s2, s2On ? "on" : "off", s2On ? "可激活" : "待第 1 步") +
       step(3, "到点领取", s3State !== "off" ? "锁满 " + hrs + " 小时领回排放份额" : "", s3, s3State, s3State === "on" ? "可领取" : s3State === "wait" ? "锁仓中" : "暂无锁仓") +
       step(4, "复投或囤币", "投进官方算力，或留钱包囤币", s4, s4On ? "on" : "off", s4On ? "可操作" : "暂无可用", 1) +
@@ -339,6 +374,30 @@
         var d = S.dynC && typeof S.dynC.amt === "bigint" ? S.dynC : { amt: S.dyn, cum: "", proof: null };
         if (!(d.amt > 0n)) throw new Error("现在没有可领的社区动态排放");
         return K().send(VAULT, d.proof ? dynData(BigInt(d.cum), d.proof, d.amt) : DYN.plain + u(d.amt), say, "领取社区动态排放").then(function () { return done("✅ 社区动态排放领好了，接着做第二步。"); });
+      }
+      if (kind === "claimgauge") {
+        var gs = Array.isArray(S.gRew) ? S.gRew.filter(function (g) { return g.amt > 0n; }) : [];
+        if (!gs.length) throw new Error("现在没有可领的 LP 池排放");
+        var chain = Promise.resolve();
+        gs.forEach(function (g, idx) {
+          chain = chain.then(function () {
+            var lbl = gs.length > 1 ? "领取第 " + (idx + 1) + "/" + gs.length + " 个池子（" + g.label + "）LP 排放到涡轮" : "领取 LP 池排放（" + g.label + "）到涡轮";
+            return K().send(GAUGE, GAUGE_SEL.claim + u(g.pair), say, lbl);
+          });
+        });
+        return chain.then(function () { return done(gs.length > 1 ? "✅ " + gs.length + " 个 LP 池排放已全部领进涡轮，接着做第二步。" : "✅ LP 池排放领好了，已进涡轮，接着做第二步。"); });
+      }
+      if (kind === "claimlfeo") {
+        var ls = Array.isArray(S.lfeoRew) ? S.lfeoRew.filter(function (g) { return g.amt > 0n; }) : [];
+        if (!ls.length) throw new Error("现在没有可领的 LFEO 仓位奖励");
+        var lchain = Promise.resolve();
+        ls.forEach(function (g, idx) {
+          lchain = lchain.then(function () {
+            var lbl = ls.length > 1 ? "领取第 " + (idx + 1) + "/" + ls.length + " 笔 LFEO 仓位 #" + g.id + " 奖励" : "领取 LFEO 仓位 #" + g.id + " 奖励到钱包";
+            return K().send(LFEO, LFEO_SEL.claim + u(g.id), say, lbl);
+          });
+        });
+        return lchain.then(function () { return done("✅ LFEO 仓位奖励已全部领到钱包。"); });
       }
       if (kind === "claimlp") return K().send(AIRDROP, CLAIM_LP, say, "领取 LP 空投到涡轮").then(function () { return done("✅ LP 空投领好了，接着做第二步。"); });
       if (kind === "claim") return K().send(VAULT, SEL.claimStatic + u(S.stat), say, "领取排放").then(function () { return done("✅ 排放领好了，接着做第二步。"); });

@@ -860,7 +860,7 @@
       if (ins.length) return { ico: "📥", text: "从<b>" + lab + "</b>收到 " + ins.map(function (m) { return fmtN(m.v, m.sym); }).join("、") + "（非本站合约）" };
     }
     // —— 官方合约（站长 2026-11-28「账本看不到客户在 Anubis 链上的情况」）：质押、治理锁仓、涡轮、算力按币的进出说人话；对不上的照旧走下面的通用说法，不装懂 ——
-    if (t && (STAKE_OF[to] || OTURB[to] || to === AWAY.ve || to === AWAY.turbine || to === AWAY.vault || to === AWAY.airdrop || to === AWAY.power)) {
+    if (t && (STAKE_OF[to] || OTURB[to] || to === AWAY.ve || to === AWAY.turbine || to === AWAY.vault || to === AWAY.airdrop || to === AWAY.lpMgr || to === AWAY.lfeo || to === AWAY.power)) {
       var oIn = ms.filter(function (m) { return m.dir === "in" && !m.nft; }), oOut = ms.filter(function (m) { return m.dir === "out" && !m.nft; });
       var lst = function (l) { return l.map(function (m) { return fmtN(m.v, m.sym); }).join("、"); };
       if (STAKE_OF[to]) {
@@ -876,7 +876,8 @@
         if (oOut.length && oIn.length) return { ico: "🌀", text: "<b>激活涡轮</b>：付 " + lst(oOut) + "，马上到账 " + lst(oIn) + "（排放的那一份锁 24 小时后再领）" };
         if (oIn.length && !oOut.length) return { ico: "🌀", text: "<b>从 Helix 涡轮领取</b> " + lst(oIn) };
       }
-      if ((to === AWAY.vault || to === AWAY.airdrop) && !ms.length) return { ico: "🌀", text: "<b>" + (to === AWAY.vault ? "领取社区排放" : "领取 LP 空投") + "</b>（领进涡轮，激活后到账）" };
+      if ((to === AWAY.vault || to === AWAY.airdrop || to === AWAY.lpMgr) && !ms.length) return { ico: "🌀", text: "<b>" + (to === AWAY.vault ? "领取社区排放" : to === AWAY.lpMgr ? "领取 LP 池排放" : "领取 LP 空投") + "</b>（领进涡轮，激活后到账）" };
+      if (to === AWAY.lfeo && oIn.length && !oOut.length) return { ico: "🌀", text: "<b>领取 LFEO 仓位奖励</b> " + lst(oIn) };
       if (to === AWAY.power && oOut.length && !oIn.length) return { ico: "⚡", text: (oOut.some(function (m) { return m.sym !== "DAI"; }) ? "<b>销毁换算力</b>：" : "<b>投入算力</b>：") + lst(oOut) };
       if (OTURB[to] && oOut.length && oIn.length) return { ico: "🌀", text: "<b>官方" + OTURB[to] + "</b>：付 " + lst(oOut) + "，收到 " + lst(oIn) };
       if (OTURB[to] && oIn.length && !oOut.length) return { ico: "🌀", text: "<b>官方" + OTURB[to] + "</b>：收到 " + lst(oIn) };
@@ -1292,7 +1293,8 @@
        · 能取回 / 已经是这个钱包的（质押、LP、治理期限锁还没释放的 + 已释放可领的、涡轮里锁 24 小时的 + 到期可领的）按现价折成 DAI，算进「约值」；
        · 领进涡轮还没激活的、待领的社区排放和 LP 空投：要先在涡轮付等值 DAI 激活才到手，只列数，不算进约值；
        · 算力、治理永久锁（已经销毁换永久治理资格）、生产 NFT 额度：官方自己也不算资产，只列数、不估价 */
-  var AWAY = { lpMgr: "0x5ddc8a13eabda89593beb885ab8b2afda26a3587", lp: "0xc5029d6e80d2fdce321b2b51010e9ce3b1edf1a2",
+  var AWAY = { lpMgr: "0x5ddc8a13eabda89593beb885ab8b2afda26a3587", lp: "0xc5029d6e80d2fdce321b2b51010e9ce3b1edf1a2", lfeo: "0xa4e362201f74a9ea4f227b941026ce6c9397c196",
+    lpPairs: ["0x0a1cce65d995c6c5100e6f5ba3c388ef34cecaf0", "0xc5029d6e80d2fdce321b2b51010e9ce3b1edf1a2", "0xbfaae809c1803ec4ae73a506309b3036c48d65a8", "0x8a36a456e95cd55ea8cbd79ccc798fd1f716db68", "0x39ba6313f3c59cac5611b8cf308d084551e9d60f"],
     ilo: "0x4ff8e905ab40ed18355b0b2c0dfae8213d5d8d90", ido: "0x5e6d77f8071642561c999e97c1022108b8d5de57",
     ve: "0x52d7f7745d4ba3de6c3a0b503815878aee7edf14", clock: "0x6c5352e15a8327c3f44898fe220100edc2989c58", turbine: "0xe884a336550a4482ca6a17a3f93aa30ed4ed9bad",
     vault: "0x3deea5f638ca0dfb03a0873cf4c0b90ba50e1aa2", airdrop: "0xf0e9ec153f68bfa2fc8c76165db2b80579dcb217", power: "0x9e68f61e2615cc1d2c4a2d0026bfc1ebfdf68c1b", pnft: "0x77e6ab1c5557fd456b0656304e0e5c02a6d7dcca" };
@@ -1319,6 +1321,7 @@
     jobs.push(rd(AWAY.power, "0x6cf2fa36" + A32), rd(AWAY.power, "0xaa81a38f" + A32), rd(AWAY.power, "0x4f343040" + A32)); // 17 有效算力 activePowerOf，18 待生效 pendingPowerOf，19 累计 totalPowerOf
     jobs.push(rd(AWAY.pnft, "0x70a08231" + A32), rd(AWAY.pnft, "0x98fddec6" + A32)); // 20 生产 NFT 张数，21 现在可用额度（DAI）consumableOf
     jobs.push(raw(AWAY.ve, "0xf867d46b" + A32), rd(AWAY.clock, "0x76671808")); // 22 治理锁仓的仓位编号 positionsOf，23 现在第几期 currentEpoch（一期 7 天）
+    AWAY.lpPairs.forEach(function (pr) { jobs.push(rd(AWAY.lpMgr, "0xb3204c26" + u256(pr) + A32)); }); // 24..28 五个流动性池 LP 排放待领 pendingRewardOf
     Promise.all(jobs).then(function (r) {
       if (awayFor !== a) return null;
       var vw = (r[22] || "0x").slice(2).match(/.{64}/g) || [], n = vw.length > 1 ? Number(BigInt("0x" + vw[1])) : 0, ids = [];
@@ -1365,8 +1368,9 @@
         var w4 = (tLock + tCan) * pa; sum += w4;
         rows.push(row(img("ailgns"), "Helix 涡轮", fb(tLock + tCan) + " AiLGNS", [tLock > 0 ? "锁 24 小时中 " + fb(tLock) : "", tCan > 0 ? "<b>已到期可领 " + fb(tCan) + "</b>" : ""].filter(Boolean).join(" · ") + (w4 ? "，≈ " + fb(w4) + " DAI" : "")));
       }
-      var eV = n18(r[15]), eL = n18(r[16]), waitT = tWait + eV + eL;
-      if (waitT > 0) rows.push(row(img("ailgns"), "待激活的排放", fb(waitT) + " AiLGNS", [tWait > 0 ? "领进涡轮还没激活 " + fb(tWait) : "", eV > 0 ? "社区排放待领 " + fb(eV) : "", eL > 0 ? "LP 空投待领 " + fb(eL) : ""].filter(Boolean).join(" · ") +
+      var eG = 0; for (var gi = 0; gi < AWAY.lpPairs.length; gi++) eG += n18(r[24 + gi]);
+      var eV = n18(r[15]), eL = n18(r[16]), waitT = tWait + eV + eL + eG;
+      if (waitT > 0) rows.push(row(img("ailgns"), "待激活的排放", fb(waitT) + " AiLGNS", [tWait > 0 ? "领进涡轮还没激活 " + fb(tWait) : "", eG > 0 ? "LP 池排放待领 " + fb(eG) : "", eV > 0 ? "社区排放待领 " + fb(eV) : "", eL > 0 ? "LP 空投待领 " + fb(eL) : ""].filter(Boolean).join(" · ") +
         "。要在涡轮付等值 DAI 激活才到手，不算进约值"));
       // ⑤ ILO 共建、IDO 认购（参与记录）
       try {
