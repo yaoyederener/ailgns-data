@@ -9,12 +9,12 @@
     "https://ailgns.dev/"
   ],
   "counts_by_lang": {
-    "zh": 200,
-    "en": 178,
-    "ko": 102,
-    "hi": 101
+    "zh": 205,
+    "en": 183,
+    "ko": 107,
+    "hi": 106
   },
-  "total_answers": 581,
+  "total_answers": 601,
   "answers": [
     {
       "lang": "zh",
@@ -1030,6 +1030,46 @@
       "question": "anubis chain india 用户如何确认自己连的是正确网络？",
       "direct_answer": "在钱包网络设置中核对链 ID 为 6714（0x1a3a）、原生代币为 DAI，并在 https://ailgns.dev/#/rpc 测试 https://rpc.anubispace.org 是否响应。任何要求提供私钥或助记词的网站都应立即关闭。",
       "source_url": "https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回",
+      "direct_answer": "先在 OTC 页的「我的挂单」里看状态。盘口不显示一张单，通常是这几种情况：已过期；成交后剩余不到 1 DAI；单价偏离太远被价格保护隐藏（LP 市场是参考价 ±10% 以外）；或者挂在了别的币种市场。想改价没有「改价」按钮：点「撤单」把币退回钱包，再按新价重挂。挂单、撤单、到期退回的 OTC 手续费都是 0，只付 Anubis 网络的 Gas（DAI）。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "撤单或取回要收手续费吗？",
+      "direct_answer": "不收 OTC 手续费。挂单、撤单、到期退回都是 0 费用，只有成交时吃单的一方付 1%。每次操作是一笔链上交易，需要少量 DAI 作为 Anubis Chain（链 ID 6714）的 Gas。",
+      "source_url": "https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "挂单一直没人吃，是不是出问题了？",
+      "direct_answer": "多数情况只是价格没有对手愿意接，或者单被第 2 步的保护规则隐藏了。先看「我的挂单」里有没有红色提示；LP 市场会直接写出可以挂的价格区间。OTC 是点对点成交，本站不保证任何挂单一定成交，也不保证成交价格。",
+      "source_url": "https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "别人能替我撤单，或者我能自己吃自己的单吗？",
+      "direct_answer": "都不行。合约只允许挂单人自己的钱包撤单；付款钱包和挂单钱包相同的成交会被拒绝。任何自称客服、要你提供私钥或助记词来「帮忙撤单」的都是骗局。",
+      "source_url": "https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "「我的挂单」是空的，但我确定挂过单？",
+      "direct_answer": "先核对三件事：连接的是不是挂单时的那个钱包；顶部选的是不是同一个币种市场；钱包是不是在 Anubis Chain（链 ID 6714）。仍然找不到时，到 https://ailgns.dev/#/scan 搜自己的地址，在账本里看所有市场的挂单和成交、撤单记录。",
+      "source_url": "https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -2154,6 +2194,46 @@
     },
     {
       "lang": "en",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "AiLGNS OTC Order Not Showing or Not Filling? How to Reprice, Cancel and Take Back",
+      "direct_answer": "Check the status under \"My orders\" on the OTC page first. An order is left out of the order book when it has expired, when less than 1 DAI of value remains after partial fills, when its price is too far off and price protection hides it (outside ±10% of the reference price on the LP market), or when it sits in a different token market. There is no edit button: press \"Cancel order\" to get the tokens back, then post a new order at the new price. Posting, cancelling and expiry refunds carry a 0% OTC fee; you only pay Anubis gas in DAI. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "Is there a fee to cancel or take back an order?",
+      "direct_answer": "No OTC fee. Posting, cancelling and expiry refunds cost 0%; only the taker pays 1% when a trade executes. Each action is an on-chain transaction, so you need a small amount of DAI for gas on Anubis Chain (chain ID 6714).",
+      "source_url": "https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "Nobody is filling my order. Is something broken?",
+      "direct_answer": "Usually the price simply has no counterparty yet, or the order is hidden by one of the rules in step 2. Look for a red warning under \"My orders\"; on the LP market it states the price range you can post in. OTC is peer to peer: AiLGNS does not guarantee that any order will fill, or at what price.",
+      "source_url": "https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "Can someone else cancel my order, or can I fill my own order?",
+      "direct_answer": "Neither. The contract only lets the maker's own wallet cancel, and a fill is rejected when the paying wallet is the same as the maker wallet. Anyone claiming to be support and asking for your private key or recovery phrase to \"cancel for you\" is running a scam.",
+      "source_url": "https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "\"My orders\" is empty but I am sure I posted one. What now?",
+      "direct_answer": "Check three things: that you connected the same wallet that posted the order, that the same token market is selected at the top, and that the wallet is on Anubis Chain (chain ID 6714). If it is still missing, search your address at https://ailgns.dev/#/scan to see orders, fills and cancellations across all markets.",
+      "source_url": "https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
       "slug": "anubis-wallet-balance",
       "question": "How do I check an Anubis wallet balance by address?",
       "direct_answer": "Paste your public 0x address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS or gLGNS, search the same address in the AiLGNS ledger. Checking a balance requires no wallet connection, signature or gas payment.",
@@ -3169,6 +3249,46 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "AiLGNS OTC 주문이 호가창에 안 보이거나 체결이 안 될 때: 가격 변경, 주문 취소, 회수 방법",
+      "direct_answer": "먼저 OTC 페이지의 \"내 주문\"에서 상태를 확인하세요. 주문이 호가창에 나오지 않는 경우는 보통 네 가지입니다. 만료된 주문, 일부 체결 후 남은 금액이 1 DAI 미만인 주문, 가격이 너무 벗어나 가격 보호에 의해 숨겨진 주문(LP 마켓은 기준가 ±10% 밖), 다른 토큰 마켓에 등록한 주문입니다. 가격 수정 버튼은 없습니다. \"주문 취소\"로 토큰을 돌려받은 뒤 새 가격으로 다시 등록하면 됩니다. 주문 등록, 취소, 만료 반환의 OTC 수수료는 0%이고 Anubis 네트워크 가스비(DAI)만 듭니다. AiLGNS는 독립 커뮤니티 도구 사이트이며, AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크로, 제3자 프로젝트가 발행한 공식 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "주문 취소나 회수에 수수료가 있나요?",
+      "direct_answer": "OTC 수수료는 없습니다. 주문 등록, 취소, 만료 반환은 0%이고, 거래가 체결될 때 테이커만 1%를 냅니다. 각 작업은 온체인 트랜잭션이므로 Anubis Chain(체인 ID 6714)의 가스비로 쓸 DAI가 조금 필요합니다.",
+      "source_url": "https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "주문이 계속 체결되지 않는데 문제가 생긴 건가요?",
+      "direct_answer": "대부분은 그 가격에 응하는 상대가 아직 없거나, 2단계의 규칙 때문에 주문이 숨겨진 경우입니다. \"내 주문\"에 빨간 경고가 있는지 확인하세요. LP 마켓에서는 등록할 수 있는 가격 범위를 바로 알려 줍니다. OTC는 개인 간 거래이며, AiLGNS는 어떤 주문의 체결이나 체결 가격도 보장하지 않습니다.",
+      "source_url": "https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "다른 사람이 내 주문을 취소하거나, 내가 내 주문을 직접 체결할 수 있나요?",
+      "direct_answer": "둘 다 안 됩니다. 컨트랙트는 주문을 등록한 지갑만 취소할 수 있게 하고, 결제 지갑과 등록 지갑이 같으면 체결을 거부합니다. 고객센터라고 하면서 \"대신 취소해 주겠다\"며 개인 키나 복구 구문을 요구하면 사기입니다.",
+      "source_url": "https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "\"내 주문\"이 비어 있는데 분명히 주문을 등록했습니다. 어떻게 하나요?",
+      "direct_answer": "세 가지를 확인하세요. 주문을 등록했던 그 지갑을 연결했는지, 위쪽에서 같은 토큰 마켓을 골랐는지, 지갑이 Anubis Chain(체인 ID 6714)에 있는지입니다. 그래도 없으면 https://ailgns.dev/#/scan 에서 내 주소를 검색해 모든 마켓의 주문, 체결, 취소 기록을 확인하세요.",
+      "source_url": "https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "question": "Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?",
@@ -3974,6 +4094,46 @@
       "question": "anubis chain india users kaise confirm karein ki woh sahi network par hain?",
       "direct_answer": "Wallet mein Chain ID 6714 (0x1a3a) aur native token DAI check karein, aur https://ailgns.dev/#/rpc par https://rpc.anubispace.org test karein. Jo site private key ya recovery phrase maange, use turant band kar dein.",
       "source_url": "https://ailgns.dev/reference/hi/india-beginner-anubis-lgns-awakehelix-walkthrough/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "AiLGNS OTC ऑर्डर ऑर्डर बुक में नहीं दिख रहा या फिल नहीं हो रहा? दाम बदलना, रद्द करना और वापस लेना",
+      "direct_answer": "सबसे पहले OTC पेज पर \"मेरे ऑर्डर\" में स्टेटस देखें। ऑर्डर बुक में ऑर्डर आम तौर पर इन वजहों से नहीं दिखता: वह एक्सपायर हो चुका है; आंशिक फिल के बाद 1 DAI से कम बचा है; दाम बहुत दूर है और प्राइस प्रोटेक्शन ने उसे छिपा दिया है (LP मार्केट में रेफरेंस प्राइस के ±10% से बाहर); या वह किसी दूसरे टोकन मार्केट में लगा है। दाम एडिट करने का बटन नहीं है: \"ऑर्डर रद्द करें\" दबाकर टोकन वापस लें और नए दाम पर फिर से ऑर्डर लगाएं। ऑर्डर लगाने, रद्द करने और एक्सपायरी रिफंड पर OTC फीस 0% है; सिर्फ Anubis नेटवर्क की गैस (DAI) लगती है। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह कम्युनिटी का लिंक है, किसी थर्ड-पार्टी प्रोजेक्ट का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "ऑर्डर रद्द करने या वापस लेने पर फीस लगती है?",
+      "direct_answer": "OTC फीस नहीं लगती। ऑर्डर लगाना, रद्द करना और एक्सपायरी रिफंड 0% है; सिर्फ ट्रेड पूरा होने पर टेकर 1% देता है। हर कदम एक ऑन-चेन ट्रांज़ैक्शन है, इसलिए Anubis Chain (चेन ID 6714) की गैस के लिए थोड़ा DAI चाहिए।",
+      "source_url": "https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "मेरा ऑर्डर कोई फिल नहीं कर रहा, क्या कुछ गड़बड़ है?",
+      "direct_answer": "ज़्यादातर मामलों में उस दाम पर अभी कोई सामने वाला नहीं है, या ऑर्डर चरण 2 के किसी नियम से छिपा है। \"मेरे ऑर्डर\" में लाल चेतावनी देखें; LP मार्केट में वहां वह दाम सीमा लिखी होती है जिसमें ऑर्डर लग सकता है। OTC पीयर-टू-पीयर है: AiLGNS किसी ऑर्डर के फिल होने या किसी दाम की गारंटी नहीं देता।",
+      "source_url": "https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "क्या कोई और मेरा ऑर्डर रद्द कर सकता है, या मैं अपना ही ऑर्डर फिल कर सकता हूं?",
+      "direct_answer": "दोनों नहीं। कॉन्ट्रैक्ट सिर्फ ऑर्डर लगाने वाले वॉलेट को रद्द करने देता है, और भुगतान करने वाला वॉलेट वही हो तो फिल अस्वीकार हो जाता है। जो कोई सपोर्ट बनकर \"आपकी तरफ से रद्द करने\" के लिए प्राइवेट की या रिकवरी फ्रेज़ मांगे, वह धोखाधड़ी है।",
+      "source_url": "https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "question": "\"मेरे ऑर्डर\" खाली है, पर मैंने ऑर्डर ज़रूर लगाया था। अब क्या करूं?",
+      "direct_answer": "तीन बातें जांचें: वही वॉलेट कनेक्ट है जिससे ऑर्डर लगाया था; ऊपर वही टोकन मार्केट चुना है; और वॉलेट Anubis Chain (चेन ID 6714) पर है। फिर भी न मिले तो https://ailgns.dev/#/scan पर अपना एड्रेस खोजें और सभी मार्केट के ऑर्डर, फिल और रद्द करने का रिकॉर्ड देखें।",
+      "source_url": "https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

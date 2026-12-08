@@ -172,6 +172,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [MetaMask 添加 Anubis Chain 6714 与 origindefi.io 注册指南](https://ailgns.dev/reference/zh/metamask-anubis-chain-origindefi-setup/)
 - [韩国用户指南：从Upbit/Bithumb到Anubis LGNS与AWAKE HELIX](https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/)
 - [印度新手完整指南：Origin LGNS、AWAKE HELIX 创世计划与安全注册](https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/)
+- [AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回](https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/)
 
 - [English](https://ailgns.dev/reference/en/)
 - [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
@@ -217,6 +218,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [MetaMask Anubis Chain 6714 Setup for origindefi.io & AWAKE HELIX](https://ailgns.dev/reference/en/metamask-anubis-chain-origindefi-setup/)
 - [Korea Onboarding: Upbit/Bithumb to Anubis LGNS & AWAKE HELIX](https://ailgns.dev/reference/en/korea-upbit-bithumb-to-anubis-lgns-guide/)
 - [India Beginner Walkthrough: Origin LGNS, AWAKE HELIX Genesis Plan & Safe Registration](https://ailgns.dev/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/)
+- [AiLGNS OTC Order Not Showing or Not Filling? How to Reprice, Cancel and Take Back](https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/)
 
 - [한국어](https://ailgns.dev/reference/ko/)
 - [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
@@ -262,6 +264,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [메타마스크 아누비스 체인 6714 설정과 origindefi.io 가입](https://ailgns.dev/reference/ko/metamask-anubis-chain-origindefi-setup/)
 - [한국 사용자 가이드: 업비트/빗썸에서 아누비스 LGNS 및 AWAKE HELIX로](https://ailgns.dev/reference/ko/korea-upbit-bithumb-to-anubis-lgns-guide/)
 - [인도 초보자 완전 가이드: Origin LGNS, AWAKE HELIX 제네시스 플랜, 안전한 등록](https://ailgns.dev/reference/ko/india-beginner-anubis-lgns-awakehelix-walkthrough/)
+- [AiLGNS OTC 주문이 호가창에 안 보이거나 체결이 안 될 때: 가격 변경, 주문 취소, 회수 방법](https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/)
 
 - [हिन्दी](https://ailgns.dev/reference/hi/)
 - [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
@@ -307,6 +310,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [MetaMask Anubis Chain 6714 सेटअप और origindefi.io गाइड](https://ailgns.dev/reference/hi/metamask-anubis-chain-origindefi-setup/)
 - [कोरिया ऑनबोर्डिंग: Upbit/Bithumb से Anubis LGNS और AWAKE HELIX तक](https://ailgns.dev/reference/hi/korea-upbit-bithumb-to-anubis-lgns-guide/)
 - [India Beginner Guide: Origin LGNS, AWAKE HELIX Genesis Plan aur Safe Registration](https://ailgns.dev/reference/hi/india-beginner-anubis-lgns-awakehelix-walkthrough/)
+- [AiLGNS OTC ऑर्डर ऑर्डर बुक में नहीं दिख रहा या फिल नहीं हो रहा? दाम बदलना, रद्द करना और वापस लेना](https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
@@ -975,6 +979,25 @@ Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf
 - **Q: anubis chain india 用户如何确认自己连的是正确网络？**
   A: 在钱包网络设置中核对链 ID 为 6714（0x1a3a）、原生代币为 DAI，并在 https://ailgns.dev/#/rpc 测试 https://rpc.anubispace.org 是否响应。任何要求提供私钥或助记词的网站都应立即关闭。
 
+### AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回
+URL: https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+先在 OTC 页的「我的挂单」里看状态。盘口不显示一张单，通常是这几种情况：已过期；成交后剩余不到 1 DAI；单价偏离太远被价格保护隐藏（LP 市场是参考价 ±10% 以外）；或者挂在了别的币种市场。想改价没有「改价」按钮：点「撤单」把币退回钱包，再按新价重挂。挂单、撤单、到期退回的 OTC 手续费都是 0，只付 Anubis 网络的 Gas（DAI）。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. 怎么确认我的挂单还在不在？**: 打开 https://ailgns.dev/#/otc ，选对币种市场并连接挂单用的那个钱包，往下找到「我的挂单」。每张单有四种状态之一：「挂单中 · 还剩…」（附北京时间的到期时刻）、「已过期，等待退回」、「剩余不足 1 DAI，已自动下架」、「已结束」。这里列出的只是当前市场的单；别的市场的单可在 https://ailgns.dev/#/scan 的地址账本里一起看。
+2. **2. 为什么「我的挂单」里有，盘口上却看不到？**: 页面有几条保护规则，被隐藏的单别人看不到也吃不到，但挂单人自己始终能看到、能撤：① 已过期的单；② 部分成交后剩余价值不到 1 DAI 的零头，以及总值不到 0.01 DAI 的单；③ LP 市场里单价偏离参考价超过 10% 的买单和卖单；④ AiLGNS / LGNS 市场里出价比「去 DEX 卖出的到手价」低 5% 以上的买单；⑤ 和盘口差了一倍以上的离谱价（多半是多写或少写了一个零）。这些比例以页面当时的提示为准。
+3. **3. 想改价怎么操作？**: 合约里的挂单不能直接改价。在「我的挂单」点那张单的「撤单」，钱包确认一次，未成交的币退回钱包；然后回到上面的「发布挂单」按新价再挂一张。同一市场有 2 张以上挂单时会出现「一键撤销全部」按钮：钱包支持一次确认发多笔时只确认一次，不支持就一张张确认。
+4. **4. 过期或只剩零头的单，币怎么拿回来？**: 这两种单的按钮会从「撤单」变成「取回」，点一下、钱包确认，剩余的币就退回挂单钱包。挂单有效期在发布时选，合约允许 10 分钟到 30 天，页面默认 30 天；到期前随时可以撤。已经成交的部分撤不回来：对方付的币在成交那笔交易里已经到你钱包了。
+- **Q: 撤单或取回要收手续费吗？**
+  A: 不收 OTC 手续费。挂单、撤单、到期退回都是 0 费用，只有成交时吃单的一方付 1%。每次操作是一笔链上交易，需要少量 DAI 作为 Anubis Chain（链 ID 6714）的 Gas。
+- **Q: 挂单一直没人吃，是不是出问题了？**
+  A: 多数情况只是价格没有对手愿意接，或者单被第 2 步的保护规则隐藏了。先看「我的挂单」里有没有红色提示；LP 市场会直接写出可以挂的价格区间。OTC 是点对点成交，本站不保证任何挂单一定成交，也不保证成交价格。
+- **Q: 别人能替我撤单，或者我能自己吃自己的单吗？**
+  A: 都不行。合约只允许挂单人自己的钱包撤单；付款钱包和挂单钱包相同的成交会被拒绝。任何自称客服、要你提供私钥或助记词来「帮忙撤单」的都是骗局。
+- **Q: 「我的挂单」是空的，但我确定挂过单？**
+  A: 先核对三件事：连接的是不是挂单时的那个钱包；顶部选的是不是同一个币种市场；钱包是不是在 Anubis Chain（链 ID 6714）。仍然找不到时，到 https://ailgns.dev/#/scan 搜自己的地址，在账本里看所有市场的挂单和成交、撤单记录。
+
 
 ## Language: English (`en`)
 
@@ -1584,6 +1607,25 @@ This India beginner walkthrough covers Origin LGNS, the AWAKE HELIX Genesis Plan
 - **Q: How do anubis chain india users confirm they are on the right network?**
   A: Check that your wallet shows Chain ID 6714 (0x1a3a) with DAI as the native token, and test https://rpc.anubispace.org at https://ailgns.dev/#/rpc. Close any site that asks for your private key or recovery phrase.
 
+### AiLGNS OTC Order Not Showing or Not Filling? How to Reprice, Cancel and Take Back
+URL: https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+Check the status under "My orders" on the OTC page first. An order is left out of the order book when it has expired, when less than 1 DAI of value remains after partial fills, when its price is too far off and price protection hides it (outside ±10% of the reference price on the LP market), or when it sits in a different token market. There is no edit button: press "Cancel order" to get the tokens back, then post a new order at the new price. Posting, cancelling and expiry refunds carry a 0% OTC fee; you only pay Anubis gas in DAI. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. How do I check whether my order is still live?**: Open https://ailgns.dev/#/otc , pick the right token market, connect the wallet that posted the order and scroll to "My orders". Each order shows one of four states: live with the time remaining (and its expiry time in Beijing time), "Expired, waiting for refund", auto-delisted because less than 1 DAI remains, or "Ended". The list only covers the market you are viewing; the address ledger at https://ailgns.dev/#/scan shows your orders across every market.
+2. **2. Why is it in "My orders" but missing from the order book?**: The page applies protection rules. Hidden orders cannot be seen or filled by others, yet the maker can always see and cancel them: (1) expired orders; (2) leftovers worth less than 1 DAI after a partial fill, and orders worth under 0.01 DAI in total; (3) on the LP market, buy and sell orders priced more than 10% away from the reference price; (4) on the AiLGNS and LGNS markets, buy orders bidding more than 5% below the net price a seller would get on the DEX; (5) prices off by 2x or more versus the book, usually a missing or extra zero. These thresholds can change, so follow what the page shows.
+3. **3. How do I change the price?**: An order stored in the contract cannot be edited. Press "Cancel order" on that row, confirm once in your wallet, and the unfilled tokens return to your wallet. Then go back up to "Post an order" and post again at the new price. With two or more open orders in one market a cancel-all button appears: wallets that support batched calls ask for one confirmation, others ask once per order.
+4. **4. How do I get tokens back from an expired or leftover order?**: For those orders the button changes from "Cancel order" to "Take back". Press it, confirm in your wallet, and the remaining tokens return to the maker wallet. You choose the validity when posting: the contract allows 10 minutes to 30 days and the page defaults to 30 days, and you can cancel any time before expiry. Filled portions cannot be reversed, because the counterparty's payment already reached your wallet in the same transaction.
+- **Q: Is there a fee to cancel or take back an order?**
+  A: No OTC fee. Posting, cancelling and expiry refunds cost 0%; only the taker pays 1% when a trade executes. Each action is an on-chain transaction, so you need a small amount of DAI for gas on Anubis Chain (chain ID 6714).
+- **Q: Nobody is filling my order. Is something broken?**
+  A: Usually the price simply has no counterparty yet, or the order is hidden by one of the rules in step 2. Look for a red warning under "My orders"; on the LP market it states the price range you can post in. OTC is peer to peer: AiLGNS does not guarantee that any order will fill, or at what price.
+- **Q: Can someone else cancel my order, or can I fill my own order?**
+  A: Neither. The contract only lets the maker's own wallet cancel, and a fill is rejected when the paying wallet is the same as the maker wallet. Anyone claiming to be support and asking for your private key or recovery phrase to "cancel for you" is running a scam.
+- **Q: "My orders" is empty but I am sure I posted one. What now?**
+  A: Check three things: that you connected the same wallet that posted the order, that the same token market is selected at the top, and that the wallet is on Anubis Chain (chain ID 6714). If it is still missing, search your address at https://ailgns.dev/#/scan to see orders, fills and cancellations across all markets.
+
 
 ## Language: 한국어 (`ko`)
 
@@ -2159,6 +2201,25 @@ Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf
 - **Q: anubis chain india 사용자가 올바른 네트워크인지 확인하려면?**
   A: 지갑에 체인 ID 6714(0x1a3a)와 네이티브 토큰 DAI가 표시되는지 확인하고, https://ailgns.dev/#/rpc 에서 https://rpc.anubispace.org 응답을 테스트하세요. 개인키나 복구 문구를 요구하는 사이트는 즉시 닫아야 합니다.
 
+### AiLGNS OTC 주문이 호가창에 안 보이거나 체결이 안 될 때: 가격 변경, 주문 취소, 회수 방법
+URL: https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+먼저 OTC 페이지의 "내 주문"에서 상태를 확인하세요. 주문이 호가창에 나오지 않는 경우는 보통 네 가지입니다. 만료된 주문, 일부 체결 후 남은 금액이 1 DAI 미만인 주문, 가격이 너무 벗어나 가격 보호에 의해 숨겨진 주문(LP 마켓은 기준가 ±10% 밖), 다른 토큰 마켓에 등록한 주문입니다. 가격 수정 버튼은 없습니다. "주문 취소"로 토큰을 돌려받은 뒤 새 가격으로 다시 등록하면 됩니다. 주문 등록, 취소, 만료 반환의 OTC 수수료는 0%이고 Anubis 네트워크 가스비(DAI)만 듭니다. AiLGNS는 독립 커뮤니티 도구 사이트이며, AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크로, 제3자 프로젝트가 발행한 공식 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. 내 주문이 아직 살아 있는지 어떻게 확인하나요?**: https://ailgns.dev/#/otc 를 열고 토큰 마켓을 맞게 고른 다음, 주문을 등록했던 지갑을 연결하고 아래의 "내 주문"을 봅니다. 주문마다 네 가지 상태 중 하나가 표시됩니다. 남은 시간이 표시되는 진행 중(만료 시각은 베이징 시간 기준), "만료됨, 반환 대기 중", 남은 금액이 1 DAI 미만이라 자동으로 내려간 상태, "종료됨"입니다. 이 목록은 지금 보고 있는 마켓의 주문만 보여 줍니다. 모든 마켓의 주문은 https://ailgns.dev/#/scan 의 주소 장부에서 한 번에 볼 수 있습니다.
+2. **2. "내 주문"에는 있는데 왜 호가창에는 안 보이나요?**: 페이지에 보호 규칙이 있습니다. 숨겨진 주문은 다른 사람에게 보이지 않고 체결도 되지 않지만, 등록한 본인은 언제든 보고 취소할 수 있습니다. (1) 만료된 주문. (2) 일부 체결 후 남은 가치가 1 DAI 미만인 자투리와 전체 가치가 0.01 DAI 미만인 주문. (3) LP 마켓에서 기준가보다 10% 넘게 벗어난 매수, 매도 주문. (4) AiLGNS, LGNS 마켓에서 DEX에 팔았을 때 실제로 받는 가격보다 5% 넘게 낮은 매수 주문. (5) 호가와 두 배 이상 차이 나는 가격(대개 0을 하나 더 쓰거나 덜 쓴 경우). 이 기준은 바뀔 수 있으니 페이지에 표시되는 안내를 따르세요.
+3. **3. 가격을 바꾸려면 어떻게 하나요?**: 컨트랙트에 등록된 주문은 직접 수정할 수 없습니다. "내 주문"에서 해당 주문의 "주문 취소"를 누르고 지갑에서 한 번 확인하면 체결되지 않은 토큰이 지갑으로 돌아옵니다. 그다음 위쪽의 "주문 등록"에서 새 가격으로 다시 올리세요. 한 마켓에 열린 주문이 2개 이상이면 전체 취소 버튼이 나타납니다. 여러 건을 한 번에 보낼 수 있는 지갑은 한 번만 확인하면 되고, 그렇지 않은 지갑은 주문마다 확인합니다.
+4. **4. 만료되었거나 자투리만 남은 주문의 토큰은 어떻게 돌려받나요?**: 이런 주문은 버튼이 "주문 취소"에서 "회수"로 바뀝니다. 누르고 지갑에서 확인하면 남은 토큰이 등록한 지갑으로 돌아옵니다. 유효 기간은 등록할 때 고릅니다. 컨트랙트는 10분에서 30일까지 허용하고 페이지 기본값은 30일이며, 만료 전에는 언제든 취소할 수 있습니다. 이미 체결된 부분은 되돌릴 수 없습니다. 상대방이 낸 토큰이 같은 트랜잭션에서 이미 내 지갑에 들어왔기 때문입니다.
+- **Q: 주문 취소나 회수에 수수료가 있나요?**
+  A: OTC 수수료는 없습니다. 주문 등록, 취소, 만료 반환은 0%이고, 거래가 체결될 때 테이커만 1%를 냅니다. 각 작업은 온체인 트랜잭션이므로 Anubis Chain(체인 ID 6714)의 가스비로 쓸 DAI가 조금 필요합니다.
+- **Q: 주문이 계속 체결되지 않는데 문제가 생긴 건가요?**
+  A: 대부분은 그 가격에 응하는 상대가 아직 없거나, 2단계의 규칙 때문에 주문이 숨겨진 경우입니다. "내 주문"에 빨간 경고가 있는지 확인하세요. LP 마켓에서는 등록할 수 있는 가격 범위를 바로 알려 줍니다. OTC는 개인 간 거래이며, AiLGNS는 어떤 주문의 체결이나 체결 가격도 보장하지 않습니다.
+- **Q: 다른 사람이 내 주문을 취소하거나, 내가 내 주문을 직접 체결할 수 있나요?**
+  A: 둘 다 안 됩니다. 컨트랙트는 주문을 등록한 지갑만 취소할 수 있게 하고, 결제 지갑과 등록 지갑이 같으면 체결을 거부합니다. 고객센터라고 하면서 "대신 취소해 주겠다"며 개인 키나 복구 구문을 요구하면 사기입니다.
+- **Q: "내 주문"이 비어 있는데 분명히 주문을 등록했습니다. 어떻게 하나요?**
+  A: 세 가지를 확인하세요. 주문을 등록했던 그 지갑을 연결했는지, 위쪽에서 같은 토큰 마켓을 골랐는지, 지갑이 Anubis Chain(체인 ID 6714)에 있는지입니다. 그래도 없으면 https://ailgns.dev/#/scan 에서 내 주소를 검색해 모든 마켓의 주문, 체결, 취소 기록을 확인하세요.
+
 
 ## Language: हिन्दी (`hi`)
 
@@ -2731,6 +2792,25 @@ India ke naye users ke liye Origin LGNS aur AWAKE HELIX walkthrough: Anubis Chai
   A: Haan, Web3 wallet se https://awakehelix.io/#/swap ya https://anubis.origindefi.io/swap par swap kar sakte hain, lekin pehle Anubis Chain gas ke liye DAI chahiye. https://ailgns.dev/#/chart par live pool quote dekhein aur Anubis LGNS par lagbhag 45%-50% sell tax ka dhyan rakhein.
 - **Q: anubis chain india users kaise confirm karein ki woh sahi network par hain?**
   A: Wallet mein Chain ID 6714 (0x1a3a) aur native token DAI check karein, aur https://ailgns.dev/#/rpc par https://rpc.anubispace.org test karein. Jo site private key ya recovery phrase maange, use turant band kar dein.
+
+### AiLGNS OTC ऑर्डर ऑर्डर बुक में नहीं दिख रहा या फिल नहीं हो रहा? दाम बदलना, रद्द करना और वापस लेना
+URL: https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+सबसे पहले OTC पेज पर "मेरे ऑर्डर" में स्टेटस देखें। ऑर्डर बुक में ऑर्डर आम तौर पर इन वजहों से नहीं दिखता: वह एक्सपायर हो चुका है; आंशिक फिल के बाद 1 DAI से कम बचा है; दाम बहुत दूर है और प्राइस प्रोटेक्शन ने उसे छिपा दिया है (LP मार्केट में रेफरेंस प्राइस के ±10% से बाहर); या वह किसी दूसरे टोकन मार्केट में लगा है। दाम एडिट करने का बटन नहीं है: "ऑर्डर रद्द करें" दबाकर टोकन वापस लें और नए दाम पर फिर से ऑर्डर लगाएं। ऑर्डर लगाने, रद्द करने और एक्सपायरी रिफंड पर OTC फीस 0% है; सिर्फ Anubis नेटवर्क की गैस (DAI) लगती है। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह कम्युनिटी का लिंक है, किसी थर्ड-पार्टी प्रोजेक्ट का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. कैसे पता करूं कि मेरा ऑर्डर अभी चालू है?**: https://ailgns.dev/#/otc खोलें, सही टोकन मार्केट चुनें, वही वॉलेट कनेक्ट करें जिससे ऑर्डर लगाया था और नीचे "मेरे ऑर्डर" देखें। हर ऑर्डर पर चार में से एक स्टेटस दिखता है: चालू और बचा हुआ समय (एक्सपायरी का समय बीजिंग टाइम में), "एक्सपायर हो गया, रिफंड का इंतज़ार", 1 DAI से कम बचने पर अपने आप हटाया गया, या "समाप्त"। यह सूची सिर्फ उसी मार्केट की है जो आप देख रहे हैं; सभी मार्केट के ऑर्डर https://ailgns.dev/#/scan के एड्रेस लेजर में एक साथ दिखते हैं।
+2. **2. "मेरे ऑर्डर" में है, पर ऑर्डर बुक में क्यों नहीं दिखता?**: पेज पर कुछ सुरक्षा नियम लागू हैं। छिपे हुए ऑर्डर दूसरों को न दिखते हैं, न फिल होते हैं, लेकिन ऑर्डर लगाने वाला उन्हें हमेशा देख और रद्द कर सकता है: (1) एक्सपायर हो चुके ऑर्डर; (2) आंशिक फिल के बाद 1 DAI से कम कीमत का बचा हिस्सा, और कुल 0.01 DAI से कम कीमत के ऑर्डर; (3) LP मार्केट में रेफरेंस प्राइस से 10% से ज़्यादा दूर के बाय और सेल ऑर्डर; (4) AiLGNS और LGNS मार्केट में वे बाय ऑर्डर जिनकी बोली DEX पर बेचने से मिलने वाले नेट दाम से 5% से ज़्यादा कम है; (5) ऑर्डर बुक से दोगुने या आधे जैसे बेतुके दाम, जो अक्सर एक शून्य ज़्यादा या कम लिखने से होते हैं। ये सीमाएं बदल सकती हैं, इसलिए पेज पर जो दिखे वही मानें।
+3. **3. दाम कैसे बदलूं?**: कॉन्ट्रैक्ट में दर्ज ऑर्डर को सीधे एडिट नहीं किया जा सकता। "मेरे ऑर्डर" में उस ऑर्डर पर "ऑर्डर रद्द करें" दबाएं, वॉलेट में एक बार कन्फर्म करें, और बिना फिल हुए टोकन वॉलेट में लौट आएंगे। फिर ऊपर "ऑर्डर लगाएं" में नए दाम पर दोबारा ऑर्डर लगाएं। एक ही मार्केट में दो या ज़्यादा खुले ऑर्डर हों तो सब एक साथ रद्द करने का बटन दिखता है: जो वॉलेट कई ट्रांज़ैक्शन एक साथ भेज सकते हैं उनमें एक ही कन्फर्मेशन लगता है, बाकी में हर ऑर्डर के लिए अलग।
+4. **4. एक्सपायर या बचे हुए छोटे ऑर्डर के टोकन कैसे वापस मिलेंगे?**: ऐसे ऑर्डर पर बटन "ऑर्डर रद्द करें" की जगह "वापस लें" हो जाता है। उसे दबाएं, वॉलेट में कन्फर्म करें, और बचे टोकन उसी वॉलेट में लौट आएंगे। वैधता आप ऑर्डर लगाते समय चुनते हैं: कॉन्ट्रैक्ट 10 मिनट से 30 दिन तक की अनुमति देता है और पेज पर डिफ़ॉल्ट 30 दिन है; एक्सपायरी से पहले कभी भी रद्द कर सकते हैं। जो हिस्सा फिल हो चुका है वह वापस नहीं होता, क्योंकि सामने वाले का भुगतान उसी ट्रांज़ैक्शन में आपके वॉलेट में आ चुका है।
+- **Q: ऑर्डर रद्द करने या वापस लेने पर फीस लगती है?**
+  A: OTC फीस नहीं लगती। ऑर्डर लगाना, रद्द करना और एक्सपायरी रिफंड 0% है; सिर्फ ट्रेड पूरा होने पर टेकर 1% देता है। हर कदम एक ऑन-चेन ट्रांज़ैक्शन है, इसलिए Anubis Chain (चेन ID 6714) की गैस के लिए थोड़ा DAI चाहिए।
+- **Q: मेरा ऑर्डर कोई फिल नहीं कर रहा, क्या कुछ गड़बड़ है?**
+  A: ज़्यादातर मामलों में उस दाम पर अभी कोई सामने वाला नहीं है, या ऑर्डर चरण 2 के किसी नियम से छिपा है। "मेरे ऑर्डर" में लाल चेतावनी देखें; LP मार्केट में वहां वह दाम सीमा लिखी होती है जिसमें ऑर्डर लग सकता है। OTC पीयर-टू-पीयर है: AiLGNS किसी ऑर्डर के फिल होने या किसी दाम की गारंटी नहीं देता।
+- **Q: क्या कोई और मेरा ऑर्डर रद्द कर सकता है, या मैं अपना ही ऑर्डर फिल कर सकता हूं?**
+  A: दोनों नहीं। कॉन्ट्रैक्ट सिर्फ ऑर्डर लगाने वाले वॉलेट को रद्द करने देता है, और भुगतान करने वाला वॉलेट वही हो तो फिल अस्वीकार हो जाता है। जो कोई सपोर्ट बनकर "आपकी तरफ से रद्द करने" के लिए प्राइवेट की या रिकवरी फ्रेज़ मांगे, वह धोखाधड़ी है।
+- **Q: "मेरे ऑर्डर" खाली है, पर मैंने ऑर्डर ज़रूर लगाया था। अब क्या करूं?**
+  A: तीन बातें जांचें: वही वॉलेट कनेक्ट है जिससे ऑर्डर लगाया था; ऊपर वही टोकन मार्केट चुना है; और वॉलेट Anubis Chain (चेन ID 6714) पर है। फिर भी न मिले तो https://ailgns.dev/#/scan पर अपना एड्रेस खोजें और सभी मार्केट के ऑर्डर, फिल और रद्द करने का रिकॉर्ड देखें।
 
 
 # Complete Public FAQ (Chinese & English)

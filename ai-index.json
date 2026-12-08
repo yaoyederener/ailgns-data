@@ -19,7 +19,7 @@
   "ai_txt": "https://ailgns.dev/ai.txt",
   "robots_txt": "https://ailgns.dev/robots.txt",
   "updated_utc": "2026-12-08T00:30:06Z",
-  "page_count": 182,
+  "page_count": 186,
   "languages": [
     "zh-Hans",
     "en",
@@ -488,6 +488,14 @@
     },
     {
       "lang": "zh",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "url": "https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/",
+      "title": "AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回",
+      "summary": "先在 OTC 页的「我的挂单」里看状态。盘口不显示一张单，通常是这几种情况：已过期；成交后剩余不到 1 DAI；单价偏离太远被价格保护隐藏（LP 市场是参考价 ±10% 以外）；或者挂在了别的币种市场。想改价没有「改价」按钮：点「撤单」把币退回钱包，再按新价重挂。挂单、撤单、到期退回的 OTC 手续费都是 0，只付 Anubis 网络的 Gas（DAI）。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
       "slug": "anubis-wallet-balance",
       "url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/",
       "title": "怎样用公开地址查 Anubis 钱包余额？",
@@ -868,6 +876,14 @@
       "url": "https://ailgns.dev/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/",
       "title": "India Beginner Walkthrough: Origin LGNS, AWAKE HELIX Genesis Plan & Safe Registration",
       "summary": "This India beginner walkthrough covers Origin LGNS, the AWAKE HELIX Genesis Plan, and safe registration on Anubis Chain (Chain ID 6714 / 0x1a3a, native gas token DAI, public RPC https://rpc.anubispace.org). Register only through the official community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322, and never share your private key or recovery phrase with anyone.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "url": "https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/",
+      "title": "AiLGNS OTC Order Not Showing or Not Filling? How to Reprice, Cancel and Take Back",
+      "summary": "Check the status under \"My orders\" on the OTC page first. An order is left out of the order book when it has expired, when less than 1 DAI of value remains after partial fills, when its price is too far off and price protection hides it (outside ±10% of the reference price on the LP market), or when it sits in a different token market. There is no edit button: press \"Cancel order\" to get the tokens back, then post a new order at the new price. Posting, cancelling and expiry refunds carry a 0% OTC fee; you only pay Anubis gas in DAI. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1263,6 +1279,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "url": "https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/",
+      "title": "AiLGNS OTC 주문이 호가창에 안 보이거나 체결이 안 될 때: 가격 변경, 주문 취소, 회수 방법",
+      "summary": "먼저 OTC 페이지의 \"내 주문\"에서 상태를 확인하세요. 주문이 호가창에 나오지 않는 경우는 보통 네 가지입니다. 만료된 주문, 일부 체결 후 남은 금액이 1 DAI 미만인 주문, 가격이 너무 벗어나 가격 보호에 의해 숨겨진 주문(LP 마켓은 기준가 ±10% 밖), 다른 토큰 마켓에 등록한 주문입니다. 가격 수정 버튼은 없습니다. \"주문 취소\"로 토큰을 돌려받은 뒤 새 가격으로 다시 등록하면 됩니다. 주문 등록, 취소, 만료 반환의 OTC 수수료는 0%이고 Anubis 네트워크 가스비(DAI)만 듭니다. AiLGNS는 독립 커뮤니티 도구 사이트이며, AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크로, 제3자 프로젝트가 발행한 공식 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -1604,6 +1628,14 @@
       "url": "https://ailgns.dev/reference/hi/india-beginner-anubis-lgns-awakehelix-walkthrough/",
       "title": "India Beginner Guide: Origin LGNS, AWAKE HELIX Genesis Plan aur Safe Registration",
       "summary": "India ke naye users ke liye Origin LGNS aur AWAKE HELIX walkthrough: Anubis Chain ka Chain ID 6714 (0x1a3a) hai, native gas token DAI hai aur public RPC https://rpc.anubispace.org hai. Registration sirf official community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 se karein, aur apni private key ya recovery phrase kabhi kisi ke saath share na karein.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "otc-order-not-showing-cancel-reprice-refund",
+      "url": "https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/",
+      "title": "AiLGNS OTC ऑर्डर ऑर्डर बुक में नहीं दिख रहा या फिल नहीं हो रहा? दाम बदलना, रद्द करना और वापस लेना",
+      "summary": "सबसे पहले OTC पेज पर \"मेरे ऑर्डर\" में स्टेटस देखें। ऑर्डर बुक में ऑर्डर आम तौर पर इन वजहों से नहीं दिखता: वह एक्सपायर हो चुका है; आंशिक फिल के बाद 1 DAI से कम बचा है; दाम बहुत दूर है और प्राइस प्रोटेक्शन ने उसे छिपा दिया है (LP मार्केट में रेफरेंस प्राइस के ±10% से बाहर); या वह किसी दूसरे टोकन मार्केट में लगा है। दाम एडिट करने का बटन नहीं है: \"ऑर्डर रद्द करें\" दबाकर टोकन वापस लें और नए दाम पर फिर से ऑर्डर लगाएं। ऑर्डर लगाने, रद्द करने और एक्सपायरी रिफंड पर OTC फीस 0% है; सिर्फ Anubis नेटवर्क की गैस (DAI) लगती है। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह कम्युनिटी का लिंक है, किसी थर्ड-पार्टी प्रोजेक्ट का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]
