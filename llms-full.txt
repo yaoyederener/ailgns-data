@@ -92,7 +92,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 ### Details
 
-- [Common questions (English, 39 answers)](https://ailgns.dev/reference/en/faq/)
+- [Common questions (English, 38 answers)](https://ailgns.dev/reference/en/faq/)
 - [Is AiLGNS OTC safe? Check Anubis escrow contracts and approvals](https://ailgns.dev/reference/en/is-ailgns-otc-safe/)
 - [What are .ailgns names? How to register, renew and transfer one](https://ailgns.dev/reference/en/ailgns-names/)
 - [What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens](https://ailgns.dev/reference/en/official-links/)
@@ -2761,7 +2761,7 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 - **Q: 买了 AiLGNS 没到账 / 有个「新 AILGNS」是真的吗？**
   A: 先确认是不是在本站买的：本站只有 ailgns.dev 一个正式网址，页面是浅紫色。有人仿冒本站做了深色的「AiLGNS OTC 担保交易」页面，卖的「新 AILGNS」是假币，不是真的 AiLGNS（真合约 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb）。打开 ☰ 更多 → AiLGNS 账本，输入你的钱包地址，带「🚫假AILGNS」字样的就是假币。在那个页面付的钱没有经过本站，本站追不回。请提工单把那个页面的网址告诉我们。
 - **Q: 网站打不开 / 备用网址？**
-  A: 主站 ailgns.dev；备用网址 ailgnsotc.com / ailgnsotc.net / ailgnsotc.org / ailgnsotc.cc / ailgnsotc.xyz，内容和数据完全一样，主站打不开换任意一个即可。
+  A: 主站 ailgns.dev；备用网址 ailgnsotc.com / ailgnsotc.net / ailgnsotc.org / ailgnsotc.cc（大陆加速） / ailgnsotc.xyz，内容和数据完全一样，主站打不开换任意一个即可。建议趁现在打得开，到 ailgns.dev/#/app 把 AiLGNS 加到手机桌面——离线 App 已接入链上防失联公告牌与多源自动测速，即使以后全域名被封也能自动找回最新网址。
 ### 买卖
 
 - **Q: 怎么买 AiLGNS？**
@@ -2881,8 +2881,6 @@ Steps:
   A: Balance checks and OTC trades require no disclosure of private keys or recovery phrases. Approvals, orders, fills and cancellations may require wallet confirmation. Decline if the spender, allowance or transaction is unclear. Never send private keys, recovery phrases or funds to someone claiming to be support.
 - **Q: Bought AiLGNS and didn't receive it — is “New AILGNS” real?**
   A: Check whether you used our real site: our official domain is ailgns.dev with a light lavender theme. Scammers built a dark-themed fake “AiLGNS OTC” page selling a counterfeit token called “新 AILGNS”. The real AiLGNS contract is 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb. Check your address on ☰ More → AiLGNS Ledger—fake tokens are marked “🚫 Fake AILGNS”. Funds sent to fake pages cannot be recovered by us; please submit a ticket with the scam URL.
-- **Q: The site won't open / backup addresses?**
-  A: The main site is ailgns.dev; backup addresses are ailgnsotc.com / ailgnsotc.net / ailgnsotc.org / ailgnsotc.cc / ailgnsotc.xyz, with identical content and data. If the main site won't open, use any of them.
 ### Buying and selling
 
 - **Q: How do I buy AiLGNS?**

@@ -10,11 +10,11 @@
   ],
   "counts_by_lang": {
     "zh": 200,
-    "en": 179,
+    "en": 178,
     "ko": 102,
     "hi": 101
   },
-  "total_answers": 582,
+  "total_answers": 581,
   "answers": [
     {
       "lang": "zh",
@@ -4028,7 +4028,7 @@
       "lang": "zh",
       "slug": "faq",
       "question": "网站打不开 / 备用网址？",
-      "direct_answer": "主站 ailgns.dev；备用网址 ailgnsotc.com / ailgnsotc.net / ailgnsotc.org / ailgnsotc.cc / ailgnsotc.xyz，内容和数据完全一样，主站打不开换任意一个即可。",
+      "direct_answer": "主站 ailgns.dev；备用网址 ailgnsotc.com / ailgnsotc.net / ailgnsotc.org / ailgnsotc.cc（大陆加速） / ailgnsotc.xyz，内容和数据完全一样，主站打不开换任意一个即可。建议趁现在打得开，到 ailgns.dev/#/app 把 AiLGNS 加到手机桌面——离线 App 已接入链上防失联公告牌与多源自动测速，即使以后全域名被封也能自动找回最新网址。",
       "source_url": "https://ailgns.dev/reference/zh/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -4405,14 +4405,6 @@
       "slug": "faq",
       "question": "Bought AiLGNS and didn't receive it — is “New AILGNS” real?",
       "direct_answer": "Check whether you used our real site: our official domain is ailgns.dev with a light lavender theme. Scammers built a dark-themed fake “AiLGNS OTC” page selling a counterfeit token called “新 AILGNS”. The real AiLGNS contract is 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb. Check your address on ☰ More → AiLGNS Ledger—fake tokens are marked “🚫 Fake AILGNS”. Funds sent to fake pages cannot be recovered by us; please submit a ticket with the scam URL.",
-      "source_url": "https://ailgns.dev/reference/en/faq/",
-      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
-    },
-    {
-      "lang": "en",
-      "slug": "faq",
-      "question": "The site won't open / backup addresses?",
-      "direct_answer": "The main site is ailgns.dev; backup addresses are ailgnsotc.com / ailgnsotc.net / ailgnsotc.org / ailgnsotc.cc / ailgnsotc.xyz, with identical content and data. If the main site won't open, use any of them.",
       "source_url": "https://ailgns.dev/reference/en/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },

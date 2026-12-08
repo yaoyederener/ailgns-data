@@ -1,0 +1,26 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "AilgnsDomainBeacon.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.26;\n\n/// @title AilgnsDomainBeacon \u2014 \u94fe\u4e0a\u9632\u5931\u8054\u5b98\u65b9\u5165\u53e3\u516c\u544a\u724c\uff08\u4ec5\u7ad9\u957f\u94b1\u5305\u53ef\u6539\uff0c\u96f6\u8d44\u91d1\u3001\u96f6\u6258\u7ba1\u3001\u516c\u5f00\u53ea\u8bfb\uff09\n/// @notice \u4f9b AiLGNS \u79bb\u7ebf App \u58f3\u9875\uff08/app\uff09\u5728\u6240\u6709\u81ea\u6709\u57df\u540d\u5747\u88ab\u5899\u6216\u4e0d\u53ef\u8fbe\u65f6\uff0c\u901a\u8fc7\u516c\u94fe\u53ea\u8bfb RPC \u62c9\u53d6\u6700\u65b0\u5b98\u65b9\u53ef\u7528\u57df\u540d\u5217\u8868\u3002\ncontract AilgnsDomainBeacon {\n    address public owner;\n    string public domains; // \u9017\u53f7\u5206\u9694\u7684\u7eaf\u57df\u540d\u5217\u8868\uff0c\u7b2c 1 \u4e2a\u4e3a\u4e3b\u57df\u540d\uff0c\u4f8b\uff1a\"ailgns.dev,ailgnsotc.cc,...\"\n    string public notice;  // \u53ef\u9009\u7d27\u6025\u901a\u77e5\uff08\u5e73\u65f6\u53ef\u4e3a\u7a7a\uff09\n    uint256 public updatedAt;\n\n    event DomainsUpdated(string domains, string notice, uint256 updatedAt);\n    event OwnershipTransferred(address indexed prevOwner, address indexed newOwner);\n\n    modifier onlyOwner() {\n        require(msg.sender == owner, \"NOT_OWNER\");\n        _;\n    }\n\n    constructor(address initialOwner, string memory initialDomains, string memory initialNotice) {\n        require(initialOwner != address(0), \"ZERO_OWNER\");\n        require(bytes(initialDomains).length > 0 && bytes(initialDomains).length <= 1024, \"BAD_DOMAINS\");\n        require(bytes(initialNotice).length <= 512, \"BAD_NOTICE\");\n        owner = initialOwner;\n        domains = initialDomains;\n        notice = initialNotice;\n        updatedAt = block.timestamp;\n        emit DomainsUpdated(initialDomains, initialNotice, block.timestamp);\n    }\n\n    function setDomains(string calldata newDomains, string calldata newNotice) external onlyOwner {\n        require(bytes(newDomains).length > 0 && bytes(newDomains).length <= 1024, \"BAD_DOMAINS\");\n        require(bytes(newNotice).length <= 512, \"BAD_NOTICE\");\n        domains = newDomains;\n        notice = newNotice;\n        updatedAt = block.timestamp;\n        emit DomainsUpdated(newDomains, newNotice, block.timestamp);\n    }\n\n    function transferOwnership(address newOwner) external onlyOwner {\n        require(newOwner != address(0), \"ZERO_OWNER\");\n        emit OwnershipTransferred(owner, newOwner);\n        owner = newOwner;\n    }\n}\n"
+    }
+  },
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.deployedBytecode.object",
+          "evm.methodIdentifiers",
+          "metadata"
+        ]
+      }
+    }
+  }
+}

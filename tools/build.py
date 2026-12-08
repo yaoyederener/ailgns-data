@@ -335,6 +335,30 @@ def gen_routes():
     write("_routes.json", json.dumps({"version": 1, "include": include, "exclude": exclude}, ensure_ascii=False, indent=2) + "\n")
     print("routes: 默认走函数（%d 个函数文件），排除 %d 个静态目录（_routes.json）" % (len(files), len(exclude)))
 
+def gen_domains():
+    """把 lib/domains.js 里的 DOMAINS 同步输出为仓库根目录 domains.json，供 App 离线壳页作为 GitHub Raw 兜底源读取。"""
+    src = read("lib/domains.js")
+    m = re.search(r"export const DOMAINS = (\[[\s\S]*?\]);", src)
+    if not m:
+        return
+    items = []
+    for obj in re.finditer(r"\{([^}]+)\}", m.group(1)):
+        body = obj.group(1)
+        hm = re.search(r'h:\s*"([^"]+)"', body)
+        if not hm:
+            continue
+        it = {"h": hm.group(1)}
+        if re.search(r"main:\s*true", body):
+            it["main"] = True
+        tm = re.search(r'tag:\s*"([^"]+)"', body)
+        if tm:
+            it["tag"] = tm.group(1)
+        items.append(it)
+    if items:
+        write("domains.json", json.dumps({"list": items}, ensure_ascii=False, indent=2) + "\n")
+        print("domains.json ok: %d 个域名" % len(items))
+
+
 def main():
     need_static()
     csp_check()
@@ -342,6 +366,7 @@ def main():
     upload_check()
     syntax_check()
     gen_routes()
+    gen_domains()
     registry_check()
     gen_rules()
     gen_faq()

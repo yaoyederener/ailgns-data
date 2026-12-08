@@ -172,3 +172,12 @@ DAI 和手续费收款地址同上表。2026-11-02 核对：两份合约的链�
 - 安全约束与测试：
   - `FEE_BPS = 100`（1.00% 写死不可改）；`sellGlgns`（卖 gLGNS 得 DAI）与 `buyGlgns`（DAI 买 gLGNS）均单笔原子成交，1% DAI 秒到 `FEE_TO`、99% 资产秒到交易者钱包，带 `minOut` 滑点保护与 `deadline` 过期保护；
   - 本地单元测试：[`test/test_glgns_instant_mm.py`](test/test_glgns_instant_mm.py)（7 组全通过）；部署后已在 Anubis 主网完成实盘 1 DAI 买入（`0x0f8e2fd5...`）+ 卖出（`0xf40e5865...`）往返验收，双向精准收取 1% 手续费且合约余额归零。
+
+## 链上防失联官方入口公告牌 AilgnsDomainBeacon（Anubis，2026-12-07）
+- 合约地址（Anubis 链，链 ID 6714）：`0x88258ef74f372a65b64b0552046d2331623b105c`，部署区块 `21100078`，部署交易 `0xdd5fbec6e33cad8f638ab8ba9ed866940a8039426f348262c4bb75297af49e66`
+- 编译：solc `0.8.26+commit.8a97fa7a`，优化开启 200 runs，EVM 版本 `paris`；源码 [`AilgnsDomainBeacon.sol`](AilgnsDomainBeacon.sol)，标准输入 [`AilgnsDomainBeacon.standard-input.json`](AilgnsDomainBeacon.standard-input.json)，编译产物 [`AilgnsDomainBeacon.json`](AilgnsDomainBeacon.json)
+- 构造参数：
+  - `initialOwner`（仅站长谷歌收款钱包可调用 `setDomains` / `transferOwnership`）：`0xEdb9C6900A11d2dd37Da6B59f3604C35A39DB1e6`
+  - `initialDomains`：`"ailgns.dev,ailgnsotc.com,ailgnsotc.net,ailgnsotc.org,ailgnsotc.cc,ailgnsotc.xyz,ailgns-data.pages.dev"`
+  - `initialNotice`：`""`
+- 安全约束：零资金、零托管、无 `payable` 接口，仅用于公开只读发布最新可用官网域名，供 App 离线壳页在全域名被墙时自动恢复。

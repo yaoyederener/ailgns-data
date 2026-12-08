@@ -1,0 +1,3 @@
+{
+  "🛡️ AiLGNS 桌面 App 防失联四层兜底升级（ailgns.dev/#/app）：① 链上部署公开只读防失联公告牌合约 AilgnsDomainBeacon（仅站长钱包可改、零资金），即使全部自有域名被封，已装 App 也能自动通过公链节点找回最新可用网址与紧急公告；② 同步新增 GitHub 备用源、未来任意新域名图片探活与离线缓存全量同步（补齐 AC 钱包图标），真正做到装一次永不失联。": "🛡️ AiLGNS Home-Screen App 4-Layer Anti-Block Upgrade (ailgns.dev/#/app): 1) Deployed public read-only on-chain beacon AilgnsDomainBeacon (owner-only updates, zero funds) so installed Apps recover the latest official domains via public RPC even if all domains are blocked; 2) Added GitHub raw fallback, universal image-ping probing for any future domain, and synced offline cache including AstraCore icon."
+}

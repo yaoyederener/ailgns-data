@@ -612,6 +612,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       '<h3 class="ad-h">🗺️ 开发计划</h3><div class="ptn-plan" id="ptn-plan">' + (j.plan.length ? j.plan.map(function (p, i) { return "<label" + (p.done ? ' class="done"' : "") + '><input type="checkbox" data-i="' + i + '"' + (p.done ? " checked" : "") + (j.canWrite ? "" : " disabled") + "> " + esc(p.t) + "</label>"; }).join("") : '<p class="muted">还没写计划' + (j.canWrite ? "，站长在下面加" : "") + "</p>") + "</div>" +
       (j.canWrite ? '<p class="ptn-cfg"><input id="ptn-plan-new" placeholder="加一条计划，回车保存" style="width:100%"></p>' : "") +
       '<div id="ptn-upd" class="ptn-upd"></div>' +
+      (j.canWrite ? '<details class="ptn-addr-d" id="ptn-bcn-box" style="margin-top:12px"><summary>🛡️ 链上防失联公告牌（App 全域被封兜底 · 仅站长钱包可改）</summary><div style="padding:10px 4px 4px"><p class="muted" style="margin:0 0 8px;font-size:12.5px">合约 <a href="#/scan/0x88258ef74f372a65b64b0552046d2331623b105c" class="mono">0x8825…105c</a>（Anubis 链，零资金只读公告牌）。一旦所有自有域名被封，已装 App 的客户会自动从公链读这里的新域名。</p><p class="muted" id="ptn-bcn-cur" style="margin:0 0 8px;font-size:12.5px">⏳ 正在读取链上当前域名…</p><label style="display:block;font-size:12.5px;margin-bottom:6px">最新域名列表（英文逗号分隔，第 1 个为主站）：<input id="ptn-bcn-dom" style="width:100%;margin-top:4px" placeholder="ailgns.dev,ailgnsotc.cc,newdomain.com"></label><label style="display:block;font-size:12.5px;margin-bottom:8px">可选紧急公告（留空不显示）：<input id="ptn-bcn-ntc" style="width:100%;margin-top:4px" placeholder="例如：主域维护中，请点下方新网址"></label><button type="button" id="ptn-bcn-go">🛡️ 用站长钱包更新链上公告牌</button><p class="muted" id="ptn-bcn-st" style="margin:6px 0 0;font-size:12.5px"></p></div></details>' : "") +
       addrTable(j) +
       '<p class="muted ptn-note">' + esc(j.note) + "</p></section>";
     A.app.innerHTML = h;
@@ -622,6 +623,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     }).catch(function () {});
     if (!j.canWrite) return;
     initGasRefill(rid);
+    initBeacon(rid);
     if (String(location.hash || "").indexOf("/gas") >= 0) {
       var gc = document.getElementById("ptn-gas-card");
       if (gc && gc.scrollIntoView) setTimeout(function () { gc.scrollIntoView({ behavior: "smooth", block: "start" }); }, 120);
@@ -663,6 +665,66 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
   }
 
   // ⛽ 机器人自动补 Gas 授权面板（2026-12-06：无管理员合约 AilgnsGasRefill，只允许给写死的 3 个官方 Gas 钱包补气）
+  var BEACON_ADDR = "0x88258ef74f372a65b64b0552046d2331623b105c";
+  function decAbiStr(hex) {
+    if (!hex || typeof hex !== "string" || hex.indexOf("0x") !== 0 || hex.length < 130) return "";
+    try {
+      var off = parseInt(hex.slice(2, 66), 16) * 2, len = parseInt(hex.slice(2 + off, 2 + off + 64), 16);
+      if (!len || len > 2048 || 2 + off + 64 + len * 2 > hex.length) return "";
+      var body = hex.slice(2 + off + 64, 2 + off + 64 + len * 2), b = new Uint8Array(len);
+      for (var i = 0; i < len; i++) b[i] = parseInt(body.slice(i * 2, i * 2 + 2), 16);
+      return new TextDecoder("utf-8").decode(b);
+    } catch (e) { return ""; }
+  }
+  function encAbiTwoStr(sel, s1, s2) {
+    var te = new TextEncoder(), b1 = te.encode(s1), b2 = te.encode(s2);
+    var padB = function (u8) {
+      var n = Math.ceil(u8.length / 32) * 32, h = "";
+      for (var i = 0; i < n; i++) h += (i < u8.length ? u8[i] : 0).toString(16).padStart(2, "0");
+      return h;
+    };
+    var p1 = padB(b1), p2 = padB(b2), off1 = 64, off2 = 64 + 32 + p1.length / 2;
+    return sel + pad64(off1.toString(16)) + pad64(off2.toString(16)) + pad64(b1.length.toString(16)) + p1 + pad64(b2.length.toString(16)) + p2;
+  }
+  function initBeacon(rid) {
+    var box = document.getElementById("ptn-bcn-box"), cur = document.getElementById("ptn-bcn-cur"), dIn = document.getElementById("ptn-bcn-dom"), nIn = document.getElementById("ptn-bcn-ntc"), go = document.getElementById("ptn-bcn-go"), st = document.getElementById("ptn-bcn-st");
+    if (!box || !go) return;
+    function loadBcn() {
+      Promise.all([
+        A.rpc("eth_call", [{ to: BEACON_ADDR, data: "0x440df4f4" }, "latest"]),
+        A.rpc("eth_call", [{ to: BEACON_ADDR, data: "0x9c94e6c6" }, "latest"]).catch(function () { return ""; })
+      ]).then(function (r) {
+        if (!A.isCurrent(rid)) return;
+        var ds = decAbiStr(r[0]), ns = decAbiStr(r[1]);
+        cur.textContent = "✅ 链上当前域名：" + (ds || "（空）") + (ns ? " · 公告：" + ns : "");
+        if (!dIn.value) dIn.value = ds;
+        if (!nIn.value) nIn.value = ns;
+      }, function () { if (cur) cur.textContent = "读取链上公告牌失败，稍后重试"; });
+    }
+    loadBcn();
+    go.onclick = function () {
+      var ds = String(dIn.value || "").trim().replace(/\s+/g, ""), ns = String(nIn.value || "").trim();
+      if (!ds) { st.textContent = "❌ 域名列表不能为空"; return; }
+      go.disabled = true; st.textContent = "正在连接谷歌收款钱包并切到 Anubis 链…";
+      var eth;
+      A.wallets.choose().then(function (p) { eth = p; return A.wallets.ask(eth, { method: "eth_requestAccounts" }); })
+        .then(function (accts) {
+          var acct = String((accts && accts[0]) || "").toLowerCase();
+          if (acct !== GAS_SRC) throw new Error("请切到站长钱包 " + GAS_SRC.slice(0, 6) + "…" + GAS_SRC.slice(-4));
+          return A.wallet.switchTo(eth, "anubis").then(function () { return acct; });
+        }).then(function (acct) {
+          st.textContent = "请在钱包里确认更新链上公告牌…";
+          var data = encAbiTwoStr("0xe33ec8b3", ds, ns);
+          return A.wallets.ask(eth, { method: "eth_sendTransaction", params: [{ from: acct, to: BEACON_ADDR, data: data }] });
+        }).then(function (tx) {
+          st.textContent = "✅ 已广播更新交易：" + String(tx).slice(0, 14) + "… 约 2 秒后生效";
+          setTimeout(loadBcn, 3500);
+        }, function (e) {
+          st.textContent = "❌ " + ((e && e.message) || e);
+        }).then(function () { go.disabled = false; });
+    };
+  }
+
   var GAS_REFILL = "0xdee883146124ab29cd36939c6daf46576e6f681b";
   var GAS_DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
   var GAS_SRC = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";

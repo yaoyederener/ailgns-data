@@ -609,7 +609,7 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 - **问：买了 AiLGNS 没到账 / 有个「新 AILGNS」是真的吗？**
   答：先确认是不是在本站买的：本站只有 ailgns.dev 一个正式网址，页面是浅紫色。有人仿冒本站做了深色的「AiLGNS OTC 担保交易」页面，卖的「新 AILGNS」是假币，不是真的 AiLGNS（真合约 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb）。打开 ☰ 更多 → AiLGNS 账本，输入你的钱包地址，带「🚫假AILGNS」字样的就是假币。在那个页面付的钱没有经过本站，本站追不回。请提工单把那个页面的网址告诉我们。
 - **问：网站打不开 / 备用网址？**
-  答：主站 ailgns.dev；备用网址 ailgnsotc.com / ailgnsotc.net / ailgnsotc.org / ailgnsotc.cc / ailgnsotc.xyz，内容和数据完全一样，主站打不开换任意一个即可。
+  答：主站 ailgns.dev；备用网址 ailgnsotc.com / ailgnsotc.net / ailgnsotc.org / ailgnsotc.cc（大陆加速） / ailgnsotc.xyz，内容和数据完全一样，主站打不开换任意一个即可。建议趁现在打得开，到 ailgns.dev/#/app 把 AiLGNS 加到手机桌面——离线 App 已接入链上防失联公告牌与多源自动测速，即使以后全域名被封也能自动找回最新网址。
 ### 买卖
 
 - **问：怎么买 AiLGNS？**
