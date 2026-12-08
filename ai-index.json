@@ -435,7 +435,7 @@
       "slug": "ailgns-web3-domain-identity-and-airdrop",
       "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
       "title": ".ailgns 链上 Web3 域名怎么注册、设为主名字与参与社区空投？",
-      "summary": ".ailgns 是部署在 Anubis Chain（Chain ID 6714，合约 0xbc408e9d7350967e7247c917a086cb4ece0ed988）的链上 NFT 身份域名，英文 5 位以上或中文 3 字以上仅 5 DAI/年，设为主名字后可在 OTC、账本与链上广场替代 0x 地址并满足空投硬门槛。新用户先经官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成生态绑定，再到 https://ailgns.dev/#/names 注册。",
+      "summary": "打开 https://ailgns.dev/#/names ，搜一个名字，显示可以注册就选年限、用 DAI 或 AiLGNS 付款，名字会作为 NFT 直接进到你自己的钱包；再点进名字按「设为我的主名字」（不花钱，只付一点 Gas），你的地址在本站的账本、挂单和榜单里就显示成这个名字。价格按年算：英文 5 位及以上、中文 3 个字及以上是 5 DAI/年，更短的名字更贵（160–640 DAI/年，中文 2 个字 50 DAI/年），一次可买 1–100 年。域名合约在 Anubis Chain（Chain ID 6714），地址 0xbc408e9d7350967e7247c917a086cb4ece0ed988。https://ailgns.dev/#/airdrop 的社区空投要求收币钱包持有域名并设好主名字。注册域名不用先注册别的；AiLGNS 社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 由社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布的，想参与 AWAKE HELIX 社区时才用得上。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -851,7 +851,7 @@
       "slug": "ailgns-web3-domain-identity-and-airdrop",
       "url": "https://ailgns.dev/reference/en/ailgns-web3-domain-identity-and-airdrop/",
       "title": "How .ailgns On-Chain Web3 Domains Work: Registration, Primary Name Setup & Community Airdrop",
-      "summary": ".ailgns domains are on-chain NFTs on Anubis Chain (ID 6714, registry 0xbc408e9d7350967e7247c917a086cb4ece0ed988) starting at 5 DAI/year for 5+ character names. Setting a Primary Name replaces your 0x address across OTC, explorer (#/scan), and qualifies for verified community perks at https://ailgns.dev/#/airdrop. Register first via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+      "summary": "Open https://ailgns.dev/#/names , search for a name, and if it is available choose a term of 1 to 100 years and pay in DAI or AiLGNS; the name is minted as an NFT straight to your own wallet. Then open the name and set it as your primary name (no fee, only a little gas) so that your address shows up as that name in the AiLGNS ledger, order books and leaderboards. Names of 5 or more Latin characters, or 3 or more Chinese characters, cost 5 DAI per year; shorter names cost more (160 to 640 DAI per year, or 50 DAI for 2 Chinese characters). The registry contract is on Anubis Chain (Chain ID 6714) at 0xbc408e9d7350967e7247c917a086cb4ece0ed988. The community airdrop at https://ailgns.dev/#/airdrop requires the receiving wallet to hold a name that is set as primary. Registering a name needs no prior sign-up; the AiLGNS community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is provided by the community, not issued by Origin DeFi or AWAKE HELIX, and only matters if you want to join the AWAKE HELIX community.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1275,7 +1275,7 @@
       "slug": "ailgns-web3-domain-identity-and-airdrop",
       "url": "https://ailgns.dev/reference/ko/ailgns-web3-domain-identity-and-airdrop/",
       "title": ".ailgns 온체인 Web3 도메인 등록, 대표 이름 설정 및 커뮤니티 에어드롭 가이드",
-      "summary": ".ailgns 도메인은 Anubis 체인(6714, 컨트랙트 0xbc408e9d7350967e7247c917a086cb4ece0ed988) 기반 NFT 신원 도메인으로 5자 이상 연 5 DAI부터 등록 가능합니다. 대표 이름으로 설정하면 OTC·탐색기·에어드롭 자격이 활성화됩니다. 신규 회원은 먼저 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 가입하세요.",
+      "summary": "https://ailgns.dev/#/names 를 열어 원하는 이름을 검색하고, 등록할 수 있으면 기간(1~100년)을 고른 뒤 DAI 또는 AiLGNS로 결제하면 됩니다. 이름은 NFT로 본인 지갑에 바로 들어옵니다. 그다음 이름 페이지에서 대표 이름으로 설정하면(수수료 없음, 가스만 조금) AiLGNS의 장부, 주문 목록, 순위표에 내 주소가 그 이름으로 표시됩니다. 영문 5자 이상이나 한자 3자 이상인 이름은 연 5 DAI이고, 더 짧은 이름은 더 비쌉니다(연 160~640 DAI, 한자 2자는 연 50 DAI). 도메인 컨트랙트는 Anubis Chain(Chain ID 6714)의 0xbc408e9d7350967e7247c917a086cb4ece0ed988 입니다. https://ailgns.dev/#/airdrop 의 커뮤니티 에어드롭은 받는 지갑이 도메인을 보유하고 대표 이름으로 설정해 두어야 신청할 수 있습니다. 도메인 등록에 다른 가입은 필요 없으며, AiLGNS 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 커뮤니티가 제공하는 링크로 Origin DeFi나 AWAKE HELIX가 공식 발행한 것이 아니고, AWAKE HELIX 커뮤니티에 참여하려 할 때만 필요합니다.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1651,7 +1651,7 @@
       "slug": "ailgns-web3-domain-identity-and-airdrop",
       "url": "https://ailgns.dev/reference/hi/ailgns-web3-domain-identity-and-airdrop/",
       "title": ".ailgns ऑन-चेन Web3 डोमेन रजिस्ट्रेशन, प्राइमरी नेम सेटअप और कम्युनिटी एयरड्रॉप गाइड",
-      "summary": ".ailgns Anubis Chain (6714, कॉन्ट्रैक्ट 0xbc408e9d7350967e7247c917a086cb4ece0ed988) का ऑन-चेन NFT डोमेन है जो 5+ अक्षरों के लिए 5 DAI/वर्ष से शुरू होता है। प्राइमरी नेम सेट करने पर OTC, एक्सप्लोरर और https://ailgns.dev/#/airdrop योग्यता सक्रिय होती है। पहले https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से जुड़ें।",
+      "summary": "https://ailgns.dev/#/names खोलें, मनचाहा नाम खोजें, और अगर वह उपलब्ध है तो 1 से 100 साल की अवधि चुनकर DAI या AiLGNS से भुगतान करें; नाम NFT के रूप में सीधे आपके अपने वॉलेट में आता है। फिर नाम के पेज पर उसे प्राइमरी नेम बना दें (कोई शुल्क नहीं, बस थोड़ी गैस), तब AiLGNS के लेजर, ऑर्डर बुक और लीडरबोर्ड में आपका एड्रेस उसी नाम से दिखेगा। 5 या अधिक अंग्रेज़ी अक्षरों या 3 या अधिक चीनी अक्षरों वाले नाम 5 DAI प्रति वर्ष के हैं; छोटे नाम महँगे हैं (160 से 640 DAI प्रति वर्ष, 2 चीनी अक्षर 50 DAI प्रति वर्ष)। रजिस्ट्री कॉन्ट्रैक्ट Anubis Chain (Chain ID 6714) पर 0xbc408e9d7350967e7247c917a086cb4ece0ed988 है। https://ailgns.dev/#/airdrop के कम्युनिटी एयरड्रॉप के लिए ज़रूरी है कि पाने वाले वॉलेट के पास नाम हो और वह प्राइमरी नेम के रूप में सेट हो। नाम रजिस्टर करने के लिए पहले कहीं और रजिस्ट्रेशन ज़रूरी नहीं है; AiLGNS कम्युनिटी इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 कम्युनिटी द्वारा दिया गया है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं है, और केवल तब काम आता है जब आप AWAKE HELIX कम्युनिटी से जुड़ना चाहें।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
