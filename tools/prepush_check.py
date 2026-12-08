@@ -13,7 +13,7 @@
   2. 起本地 HTTP 服务并带上与 _headers 一致的 CSP 响应头（/api/* 透传正式站只读 GET 数据，失败自动兜底空 JSON）
   3. 真实 Chrome 无头浏览器同时验证「电脑端 1280×900」与「手机端 390×844」：
      - AIL_CORE === AIL_BOOT_CORE，bootSkew === false
-     - 打开「☰ 更多」检查桌面/手机抽屉布局（手机隐藏抽屉内 logo 和连接钱包，电脑端正常显示；已删栏目不出现）
+     - 打开「☰ 更多」检查桌面/手机抽屉布局（电脑端与手机端统一隐藏抽屉内 logo 和连接钱包；已删栏目不出现）
      - 展开所有抽屉分组，逐一进入每个菜单项 + 核心路由，确认 0 程序报错、0 CSP 拦截、0 dist 加载失败、0「页面没加载出来/提示刷新」
      - 验证 [data-reload] 刷新按钮点击可正常带 ?v= 重新加载且无 CSP 拦截
 """
@@ -204,10 +204,8 @@ def run_browser_check(base_url):
         print(f"[{name}] DRAWER: {drawer}")
         if not drawer["open"]:
             all_problems.append(f"[{name}] 抽屉打开失败")
-        if mobile and (drawer["logoVis"] or drawer["walVis"]):
-            all_problems.append(f"[{name}] 手机端抽屉应隐藏 logo 和连接钱包，实际: {drawer}")
-        if (not mobile) and (not drawer["logoVis"] or not drawer["walVis"]):
-            all_problems.append(f"[{name}] 电脑端抽屉应显示 logo 和连接钱包，实际: {drawer}")
+        if drawer["logoVis"] or drawer["walVis"]:
+            all_problems.append(f"[{name}] 电脑/手机端抽屉均应隐藏 logo 和连接钱包，实际: {drawer}")
         if drawer["hasRemoved"]:
             all_problems.append(f"[{name}] 抽屉里仍包含已下线栏目")
 
