@@ -9733,5 +9733,17 @@
   "全网聚合": "Multi-DEX Agg",
   "正在核对这张单和实时行情…": "Verifying this order and live on-chain price…",
   "的链上市价，没法核对成交价，已暂缓成交（没有扣任何币），请稍后再试": " on-chain market price is temporarily unavailable, so this trade was paused to protect your funds (nothing deducted). Please try again shortly",
-  "聚合 AI": "AI Hub"
+  "聚合 AI": "AI Hub",
+  "撮合 LP": "LP Match",
+  "442 分账": "442 Split",
+  "0 合约风险": "Zero Contract Risk",
+  "专户工作台": "Operator Console",
+  "客户本金净年化": "Your Net APR",
+  "可撮合 AiLGNS": "Available AiLGNS",
+  "在押撮合仓位": "Active Positions",
+  "累计 442 分红": "Total 442 Payouts",
+  "我要撮合": "Match LP",
+  "我的仓位 & 收益": "My Positions & Yield",
+  "历期 442 分账公示": "Public 442 Settlement Ledger",
+  "去撮合": "Match"
 }

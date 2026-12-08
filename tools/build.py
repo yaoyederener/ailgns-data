@@ -46,7 +46,7 @@ GROUPS = {
     "gd":       ["gd.js"],
     "gxlight":  ["gx-light.js"],
     # 2026-12-08（10x 扩容秒开优化）：原 misc.js 632 KB 巨包按业务域拆分为 5 个独立小包，点哪个功能只下几十 KB
-    "helix":    ["turbine.js", "power.js", "earn.js"],
+    "helix":    ["turbine.js", "power.js", "earn.js", "lpmatch.js"],
     "bridge":   ["usdt.js", "gale.js"],
     "promo":    ["airdrop.js", "bonus.js", "posters.js", "tutorial.js", "weekly.js"],
     "viptools": ["calc.js", "funds.js", "square.js", "fast.js", "cover.js", "chart.js", "rpcpage.js", "ainews.js"],
