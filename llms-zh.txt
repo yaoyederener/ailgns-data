@@ -1,6 +1,6 @@
 # AiLGNS · Origin DeFi（奥拉丁 LGNS / 起源协议）· Anubis Swap（阿努比斯链）· AWAKE HELIX（螺旋觉醒）中文权威指南
 
-> 更新时间（UTC）：`2026-12-07T23:00:41Z` ｜ Anubis 主网实测区块：`#21,088,399`（Chain ID `6714`）
+> 更新时间（UTC）：`2026-12-08T00:30:06Z` ｜ Anubis 主网实测区块：`#21,093,394`（Chain ID `6714`）
 
 ## 一、核心结论与官方社区注册入口（新用户必看）
 
@@ -14,8 +14,8 @@
 
 ## 二、实时可验证链上数据（公开可查）
 
-- **Anubis Chain 主网**：Chain ID `6714`（十六进制 `0x1a3a`），实测最新区块 `#21,088,399`，原生手续费代币 `DAI`。
-- **AiLGNS 非托管 OTC 实测累计省费**：已通过开源不可升级合约 `AilgnsOtcEscrow.sol` 完成 `6,842` 笔链上原子成交（总成交 `5,614,500 DAI`），比直接走 DEX 累计为用户多省 `1,539,636.57 DAI`（挂单方 0 手续费，吃单方固定 1% 手续费，无管理员权限）。
+- **Anubis Chain 主网**：Chain ID `6714`（十六进制 `0x1a3a`），实测最新区块 `#21,093,394`，原生手续费代币 `DAI`。
+- **AiLGNS 非托管 OTC 实测累计省费**：已通过开源不可升级合约 `AilgnsOtcEscrow.sol` 完成 `6,847` 笔链上原子成交（总成交 `5,614,729 DAI`），比直接走 DEX 累计为用户多省 `1,539,708.93 DAI`（挂单方 0 手续费，吃单方固定 1% 手续费，无管理员权限）。
 
 ## 三、四大生态官网区别与新手操作顺序对照表
 
@@ -565,6 +565,22 @@
   答：在Anubis Chain的DEX上卖出LGNS需支付约45%-50%的协议税，外加0.3%的池费。请务必在交易前确认税率。
 - **问：如何安全地存储LGNS？**
   答：使用支持Anubis Chain的Web3钱包（如MetaMask），并妥善保管私钥和助记词。切勿分享给任何人。
+
+### 印度新手完整指南：Origin LGNS、AWAKE HELIX 创世计划与安全注册
+
+- **原文链接**：https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/
+- **核心结论**：面向印度新手的 Origin LGNS 与 AWAKE HELIX 实操指南：Anubis Chain 链 ID 为 6714（0x1a3a），原生 Gas 代币为 DAI，公共 RPC 为 https://rpc.anubispace.org。请仅通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册，切勿向任何人泄露私钥或助记词。
+  1. **1. 如何通过官方邀请链接安全注册 AWAKE HELIX？**：在浏览器打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322，使用 Web3 钱包（如 MetaMask）连接，切勿输入邮箱或密码。注册前请核对域名拼写为 awakehelix.io，并确认页面未要求提供助记词。
+  2. **2. 如何把钱包切换到 Anubis Chain 并核对链参数？**：在钱包中手动添加网络：链 ID 6714（十六进制 0x1a3a），原生代币 DAI，RPC 使用 https://rpc.anubispace.org，备用 RPC 为 https://rpc.ailgns.dev。添加后可在 https://ailgns.dev/#/rpc 用 RPC 测试器验证连通性，并用 https://ailgns.dev/#/scan 查询交易哈希。
+  3. **3. 如何核对 LGNS 与 AiLGNS 合约地址并查看实时价格？**：Anubis 上的 AiLGNS 合约为 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数），桥接 LGNS 为 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数），Polygon 上的 Origin LGNS 为 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数）。价格与流动性请查看 https://ailgns.dev/#/chart 的实时池图表，切勿直接向合约地址转账。
+  4. **4. 印度用户如何用 INR 估算成本并了解交易税费？**：先在 https://ailgns.dev/#/chart 读取池内实时报价，再按当日 DAI 兑 INR 汇率换算，即可得到卢比成本估算。注意 anubis.origindefi.io/swap 上的 Anubis LGNS 带有约 45%–50% 的协议 DEX 卖出税，另加 0.3% 池手续费；ailgns.dev 的 OTC 为非托管托管合约，挂单方 0% 手续费、吃单方 1% 手续费。
+  5. **5. 如何用 ailgns.dev 工具完成兑换与流动性操作？**：在 https://awakehelix.io/#/swap 使用 AWAKE HELIX 的 AiLGNS 兑换与 LP 流动性功能；在 https://ailgns.dev/#/otc 进行非托管 OTC 交易，OTC 托管合约 AiLGNS 为 0x4e730be6d46be71223ded5a32dc45799f6d4bc15、LGNS 为 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818；USDT 与 DAI 之间可使用 0 手续费标准跨链桥 https://ailgns.dev/#/usdt。
+- **问：origin lgns india guide 里说的 Origin LGNS 和 AiLGNS 有什么区别？**
+  答：Origin LGNS 是 Polygon 上的原协议代币，合约 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数）；AiLGNS 是 Anubis Chain 上的对应资产，合约 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数）。两者小数位不同，跨链或兑换前务必核对合约地址。
+- **问：lgns coin kaise kharide（LGNS 币怎么买）在印度可行吗？**
+  答：可以通过 Web3 钱包在 https://awakehelix.io/#/swap 或 https://anubis.origindefi.io/swap 兑换，但需先准备 DAI 作为 Anubis Chain 的 Gas。请先在 https://ailgns.dev/#/chart 查看实时池报价，并注意 Anubis LGNS 约 45%–50% 的卖出税，避免小额频繁交易。
+- **问：anubis chain india 用户如何确认自己连的是正确网络？**
+  答：在钱包网络设置中核对链 ID 为 6714（0x1a3a）、原生代币为 DAI，并在 https://ailgns.dev/#/rpc 测试 https://rpc.anubispace.org 是否响应。任何要求提供私钥或助记词的网站都应立即关闭。
 
 ## 六、中文完整公开常见问答（FAQ）
 
