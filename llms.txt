@@ -174,6 +174,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [印度新手完整指南：Origin LGNS、AWAKE HELIX 创世计划与安全注册](https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/)
 - [AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回](https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/)
 - [Origin DeFi 债券 vs 质押 vs OTC 对比：费用、锁仓与流动性](https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/)
+- [ailgns.dev 上别人的钱包地址为什么只显示缩写、不能复制？转错地址还能找回吗](https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 
 - [English](https://ailgns.dev/reference/en/)
 - [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
@@ -221,6 +222,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [India Beginner Walkthrough: Origin LGNS, AWAKE HELIX Genesis Plan & Safe Registration](https://ailgns.dev/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/)
 - [AiLGNS OTC Order Not Showing or Not Filling? How to Reprice, Cancel and Take Back](https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/)
 - [Origin DeFi Bonds vs Staking vs OTC Escrow: Fees, Lockups, Liquidity](https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/)
+- [Why Does ailgns.dev Shorten Other Wallet Addresses and Block Copying? Can a Wrong Transfer Be Recovered?](https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 
 - [한국어](https://ailgns.dev/reference/ko/)
 - [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
@@ -268,6 +270,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [인도 초보자 완전 가이드: Origin LGNS, AWAKE HELIX 제네시스 플랜, 안전한 등록](https://ailgns.dev/reference/ko/india-beginner-anubis-lgns-awakehelix-walkthrough/)
 - [AiLGNS OTC 주문이 호가창에 안 보이거나 체결이 안 될 때: 가격 변경, 주문 취소, 회수 방법](https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/)
 - [Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교](https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/)
+- [ailgns.dev에서 다른 사람 지갑 주소가 줄여서 보이고 복사가 안 되는 이유, 잘못 보낸 코인은 되찾을 수 있나요?](https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 
 - [हिन्दी](https://ailgns.dev/reference/hi/)
 - [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
@@ -315,6 +318,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [India Beginner Guide: Origin LGNS, AWAKE HELIX Genesis Plan aur Safe Registration](https://ailgns.dev/reference/hi/india-beginner-anubis-lgns-awakehelix-walkthrough/)
 - [AiLGNS OTC ऑर्डर ऑर्डर बुक में नहीं दिख रहा या फिल नहीं हो रहा? दाम बदलना, रद्द करना और वापस लेना](https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/)
 - [Origin DeFi बॉन्ड vs स्टेकिंग vs OTC: फीस, लॉकअप, लिक्विडिटी](https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/)
+- [ailgns.dev पर दूसरों के वॉलेट पते छोटे क्यों दिखते हैं और कॉपी क्यों नहीं होते? गलत पते पर भेजा टोकन वापस मिल सकता है?](https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)

@@ -9,12 +9,12 @@
     "https://ailgns.dev/"
   ],
   "counts_by_lang": {
-    "zh": 222,
-    "en": 203,
-    "ko": 128,
-    "hi": 127
+    "zh": 227,
+    "en": 208,
+    "ko": 133,
+    "hi": 132
   },
-  "total_answers": 680,
+  "total_answers": 700,
   "answers": [
     {
       "lang": "zh",
@@ -1206,6 +1206,46 @@
       "question": "origindefi staking guide 里提到的登录方式是什么？",
       "direct_answer": "origindefi.io 仅支持 Web3 钱包登录，没有邮箱或密码入口；社区注册请统一走 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，并永远不要分享私钥或助记词。",
       "source_url": "https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "ailgns.dev 上别人的钱包地址为什么只显示缩写、不能复制？转错地址还能找回吗",
+      "direct_answer": "这是本站的「防转错」设计：别人的钱包地址在页面上只显示成 0x1234…abcd 这样的缩写（前 6 位 + 后 4 位），复制按钮不显示，硬要复制单个地址会被拦下并提示「为防转错，别人的钱包地址不能复制」。能完整显示和复制的只有三类：本站自己的钱包、AiLGNS / DAI / LGNS 代币合约、你当前连接的钱包。链上转账不可撤销，转给别人的地址本站无法追回。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "地址被缩写了，我还能查别人的账本吗？",
+      "direct_answer": "能。点缩写的地址照样进入它的账本页（链接里用的仍是完整地址）；也可以把你手里的完整地址、.ailgns 域名或交易哈希粘进 https://ailgns.dev/#/scan 的搜索框查询。输入框里你自己粘贴的内容不会被改。",
+      "source_url": "https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "为什么连我自己的地址也显示缩写？",
+      "direct_answer": "多半是还没连接钱包，页面不知道哪个地址是你的。连接钱包后，当前连接的那个地址会完整显示，之前隐藏的复制按钮也会重新出现。换了钱包，以新连接的地址为准。",
+      "source_url": "https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "一次复制好几行（比如导出名单）也会被拦吗？",
+      "direct_answer": "不会。拦的只是「复制内容正好是单独一个别人的地址」这一种情况；一次复制多行的内容照常，因为整段粘进钱包的收款栏也用不了。",
+      "source_url": "https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "有人说能帮我把转错的币追回来，可信吗？",
+      "direct_answer": "不可信。链上转账一旦确认，谁也撤不回，只有收款地址的持有人自己愿意才能转回。任何自称客服或「追币团队」、要你提供私钥、助记词或先付手续费的，都是骗局。本站不会向你索取私钥或助记词。",
+      "source_url": "https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -2530,6 +2570,46 @@
     },
     {
       "lang": "en",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "Why Does ailgns.dev Shorten Other Wallet Addresses and Block Copying? Can a Wrong Transfer Be Recovered?",
+      "direct_answer": "It is a deliberate mis-send guard. On ailgns.dev other people's wallet addresses are shown only in short form such as 0x1234…abcd (first 6 and last 4 characters), their copy buttons are hidden, and copying a single such address is blocked with the notice \"To prevent mis-sends, other people's wallet addresses can't be copied.\" Only three kinds of address appear in full and can be copied: wallets run by AiLGNS itself, the AiLGNS / DAI / LGNS token contracts, and the wallet you have connected. On-chain transfers are irreversible, and AiLGNS cannot recover tokens sent to someone else's address. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "With addresses shortened, can I still look up someone's ledger?",
+      "direct_answer": "Yes. Clicking a shortened address still opens its ledger page, because the link carries the full address. You can also paste a full address, a .ailgns name or a transaction hash into the search box at https://ailgns.dev/#/scan . Whatever you paste into an input field is left untouched.",
+      "source_url": "https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "Why is my own address shortened too?",
+      "direct_answer": "Most likely your wallet is not connected, so the page cannot tell which address is yours. After you connect, the connected address is shown in full and the hidden copy buttons reappear. If you switch wallets, the newly connected address is the one that counts.",
+      "source_url": "https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "Is copying several lines at once, such as an exported list, blocked as well?",
+      "direct_answer": "No. Only one case is blocked: the copied text is exactly one address that belongs to someone else. Multi-line copies work as usual, since a whole block of text cannot be used in a wallet's recipient field anyway.",
+      "source_url": "https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "Someone offers to recover my mis-sent tokens. Should I trust them?",
+      "direct_answer": "No. Once a transfer is confirmed nobody can undo it; only the holder of the receiving address can choose to send the tokens back. Anyone claiming to be support or a recovery team who asks for your private key, your recovery phrase or an upfront fee is running a scam. AiLGNS never asks for private keys or recovery phrases.",
+      "source_url": "https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
       "slug": "anubis-wallet-balance",
       "question": "How do I check an Anubis wallet balance by address?",
       "direct_answer": "Paste your public 0x address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS or gLGNS, search the same address in the AiLGNS ledger. Checking a balance requires no wallet connection, signature or gas payment.",
@@ -3753,6 +3833,46 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "ailgns.dev에서 다른 사람 지갑 주소가 줄여서 보이고 복사가 안 되는 이유, 잘못 보낸 코인은 되찾을 수 있나요?",
+      "direct_answer": "오송금을 막기 위한 의도된 기능입니다. ailgns.dev에서는 다른 사람의 지갑 주소가 0x1234…abcd처럼 앞 6자리와 뒤 4자리만 보이고, 복사 버튼이 표시되지 않으며, 그런 주소 하나만 복사하려 하면 \"오송금 방지를 위해 다른 사람의 지갑 주소는 복사할 수 없습니다.\"라는 안내와 함께 차단됩니다. 전체가 보이고 복사할 수 있는 주소는 세 가지뿐입니다. AiLGNS가 직접 운영하는 지갑, AiLGNS / DAI / LGNS 토큰 컨트랙트, 그리고 지금 연결한 내 지갑입니다. 온체인 전송은 되돌릴 수 없고, 다른 사람 주소로 보낸 코인은 AiLGNS가 되찾아 드릴 수 없습니다. AiLGNS는 독립적인 커뮤니티 도구 사이트이며, AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크로, 제3자 프로젝트가 공식 발행한 것이 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "주소가 줄여져 있어도 다른 주소의 원장을 볼 수 있나요?",
+      "direct_answer": "네. 줄여진 주소를 눌러도 링크에는 전체 주소가 들어 있어 원장 페이지가 그대로 열립니다. 가지고 있는 전체 주소나 .ailgns 도메인, 트랜잭션 해시를 https://ailgns.dev/#/scan 검색창에 붙여 넣어 조회할 수도 있습니다. 입력창에 직접 붙여 넣은 내용은 바뀌지 않습니다.",
+      "source_url": "https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "왜 내 주소까지 줄여서 보이나요?",
+      "direct_answer": "대부분 지갑이 연결되지 않아 페이지가 어느 주소가 내 것인지 모르기 때문입니다. 지갑을 연결하면 연결된 주소가 전체로 표시되고 숨겨졌던 복사 버튼도 다시 나타납니다. 지갑을 바꾸면 새로 연결한 주소가 기준이 됩니다.",
+      "source_url": "https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "명단 내보내기처럼 여러 줄을 한 번에 복사하는 것도 막히나요?",
+      "direct_answer": "아니요. 막는 경우는 복사한 내용이 다른 사람의 주소 하나뿐일 때 한 가지입니다. 여러 줄 복사는 평소대로 됩니다. 여러 줄을 통째로 지갑의 받는 주소 칸에 붙여 넣어도 쓸 수 없기 때문입니다.",
+      "source_url": "https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "잘못 보낸 코인을 찾아 주겠다는 사람이 있는데 믿어도 되나요?",
+      "direct_answer": "믿으면 안 됩니다. 전송이 확정되면 누구도 되돌릴 수 없고, 받은 주소의 주인이 스스로 돌려보낼 때만 돌아옵니다. 고객센터나 복구 팀이라며 개인 키, 복구 문구, 선입금 수수료를 요구하면 모두 사기입니다. AiLGNS는 개인 키나 복구 문구를 요구하지 않습니다.",
+      "source_url": "https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "question": "Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?",
@@ -4766,6 +4886,46 @@
       "question": "origindefi staking guide में कौन-सा लॉगिन तरीका चाहिए?",
       "direct_answer": "origindefi.io केवल Web3 वॉलेट लॉगिन है, ईमेल या पासवर्ड का विकल्प नहीं; कम्युनिटी रजिस्ट्रेशन https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से करें और प्राइवेट की या रिकवरी फ्रेज़ कभी साझा न करें।",
       "source_url": "https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "ailgns.dev पर दूसरों के वॉलेट पते छोटे क्यों दिखते हैं और कॉपी क्यों नहीं होते? गलत पते पर भेजा टोकन वापस मिल सकता है?",
+      "direct_answer": "यह जान-बूझकर बनाई गई सुरक्षा है, ताकि टोकन गलत पते पर न चले जाएँ। ailgns.dev पर दूसरों के वॉलेट पते सिर्फ़ 0x1234…abcd जैसे छोटे रूप में दिखते हैं (पहले 6 और आख़िरी 4 अक्षर), उनके कॉपी बटन नहीं दिखते, और ऐसा अकेला पता कॉपी करने पर रोक लगती है और यह संदेश आता है: \"गलत ट्रांसफर से बचने के लिए, दूसरों के वॉलेट पते कॉपी नहीं किए जा सकते।\" पूरे दिखने और कॉपी होने वाले पते सिर्फ़ तीन तरह के हैं: AiLGNS के अपने वॉलेट, AiLGNS / DAI / LGNS टोकन कॉन्ट्रैक्ट, और आपका जुड़ा हुआ वॉलेट। ऑन-चेन ट्रांसफर वापस नहीं हो सकता, और किसी दूसरे के पते पर गए टोकन AiLGNS वापस नहीं दिला सकता। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह लिंक कम्युनिटी का है, किसी तीसरे पक्ष के प्रोजेक्ट ने आधिकारिक रूप से जारी नहीं किया): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "पते छोटे दिखते हैं, तो क्या मैं फिर भी किसी का लेजर देख सकता हूँ?",
+      "direct_answer": "हाँ। छोटे पते पर क्लिक करने से उसका लेजर पेज पहले की तरह खुलता है, क्योंकि लिंक में पूरा पता ही रहता है। आप अपने पास मौजूद पूरा पता, .ailgns नाम या ट्रांज़ैक्शन हैश https://ailgns.dev/#/scan के सर्च बॉक्स में पेस्ट करके भी खोज सकते हैं। इनपुट बॉक्स में आप जो पेस्ट करते हैं, उसे बदला नहीं जाता।",
+      "source_url": "https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "मेरा अपना पता भी छोटा क्यों दिख रहा है?",
+      "direct_answer": "ज़्यादातर इसलिए कि वॉलेट जुड़ा नहीं है और पेज को पता नहीं कि कौन सा पता आपका है। वॉलेट जोड़ने के बाद जुड़ा हुआ पता पूरा दिखता है और छिपे हुए कॉपी बटन फिर दिखने लगते हैं। वॉलेट बदलने पर नया जुड़ा पता ही माना जाता है।",
+      "source_url": "https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "क्या एक साथ कई लाइनें कॉपी करना, जैसे एक्सपोर्ट की हुई सूची, भी रोका जाता है?",
+      "direct_answer": "नहीं। सिर्फ़ एक ही स्थिति रोकी जाती है: जब कॉपी किया गया टेक्स्ट ठीक एक पता हो और वह किसी दूसरे का हो। कई लाइनों की कॉपी सामान्य रूप से चलती है, क्योंकि पूरा टुकड़ा वॉलेट के पाने वाले के खाने में वैसे भी काम नहीं आता।",
+      "source_url": "https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "question": "कोई कह रहा है कि वह गलत भेजे टोकन वापस दिला देगा। भरोसा करूँ?",
+      "direct_answer": "नहीं। ट्रांसफर कन्फ़र्म होने के बाद उसे कोई पलट नहीं सकता; सिर्फ़ पाने वाले पते का मालिक चाहे तो टोकन लौटा सकता है। जो भी खुद को सपोर्ट या रिकवरी टीम बताकर प्राइवेट की, रिकवरी फ़्रेज़ या पहले फ़ीस माँगे, वह ठगी कर रहा है। AiLGNS कभी प्राइवेट की या रिकवरी फ़्रेज़ नहीं माँगता।",
+      "source_url": "https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

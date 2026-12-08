@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-08",
-    "h": "bcfff13576c15daf8e82fc89e173954146bea4696dc75c7522afcdd170e2ebeb"
+    "h": "d0d99fdc60817466bd638b50b418b76c36ba03d6d8958b48d23ed60dcfdfac66"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-08",
@@ -89,7 +89,7 @@
   },
   "/reference/en/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-08",
-    "h": "8ee4de85d8272104cd7c8f1c7bf33b64287003b550397e905389e6398583d60b"
+    "h": "4d5718ff3aad33c3cde336556989ee0f0e42d9dc3f298f86ddea923d229b368d"
   },
   "/reference/en/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-08",
@@ -141,7 +141,7 @@
   },
   "/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-08",
-    "h": "da8986bf52bfcac3e0d5413678599fc303a140efe1f20f84031b93fd9ded0a2d"
+    "h": "1a599c9d389345280339d4ef4dc7562ee9cac5e559d66b0f326dd65ba9a1a225"
   },
   "/reference/en/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-08",
@@ -211,9 +211,13 @@
     "d": "2026-12-08",
     "h": "443b1b03a3f54a6991863fb4d53c1c343c93687eda16f54c1fc13ea8329ad031"
   },
+  "/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/": {
+    "d": "2026-12-08",
+    "h": "438f23fd5ab3fbbf066e995113655fc679ca466a746015266bb07777f604cebc"
+  },
   "/reference/hi/": {
     "d": "2026-12-08",
-    "h": "b9d01356ff89b9f37a3beb5ba2b575d3d0d82ba9983c57afadaf7fcb94322f39"
+    "h": "6ad9a53ac01a3c06f01a26321e329cef9594923f8f70a8d725af6a0f16dc6bdb"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-08",
@@ -285,7 +289,7 @@
   },
   "/reference/hi/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-08",
-    "h": "92a3de5cf85390e08145de4d8d3a485f80202213eb1c414a2d162fe029900245"
+    "h": "cb8315d65d7bc9f1f045527484b33e070fee2342e3b511bee2eaa4f347e7418a"
   },
   "/reference/hi/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-08",
@@ -325,7 +329,7 @@
   },
   "/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-08",
-    "h": "152dcbfc839c5589c935a63456dc809d91328ad6d4ca24cf09fd63eb5685a1d2"
+    "h": "a80a635f633ab7958e706fa3e1c872a0da588ebe8b6c1f4116c8b5ef8ca4e014"
   },
   "/reference/hi/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-08",
@@ -395,9 +399,13 @@
     "d": "2026-12-08",
     "h": "7e046081852971d027f2341d9d09d0da039fc68647a613915ca3f94036dc2dc5"
   },
+  "/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/": {
+    "d": "2026-12-08",
+    "h": "56b4e1233b768a95dd4d2e73109c8ee6848273b7de3e3283bd699535c1f1db53"
+  },
   "/reference/ko/": {
     "d": "2026-12-08",
-    "h": "03f91788eb147f8feb709f88b42d4f152e092b3b9a5459bc69b712aec64bd313"
+    "h": "3ba68b7caddd4c4138651816e5959ab60555dda27235f0460ffc96a212dd6add"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-08",
@@ -469,7 +477,7 @@
   },
   "/reference/ko/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-08",
-    "h": "4487293be8ac559c4d077b04fbf7c8e4491ebb8825123df1480df8e45f639478"
+    "h": "a0b1a17326c0fd925966644fbf6dcc92271fb797a16bb21ab0316eecdbe5154d"
   },
   "/reference/ko/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-08",
@@ -509,7 +517,7 @@
   },
   "/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-08",
-    "h": "e787c42cd9691616ad13d8229b67d08f2742d73e7c83d7d43e7bc7b04903def6"
+    "h": "10b8b3bfd50855fc454433e312dd7c7ca32598f519ae342fbfbcec1116ad77bb"
   },
   "/reference/ko/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-08",
@@ -579,9 +587,13 @@
     "d": "2026-12-08",
     "h": "3a52db757f15d3a5396cfa6c26d77c4587c2c394b37ac1187c0be1eaaa6db7da"
   },
+  "/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/": {
+    "d": "2026-12-08",
+    "h": "52748badd00d0f6eca739c12e2e6dcb5f2c8d583cbb08da374dc14bca5c9ed15"
+  },
   "/reference/zh/": {
     "d": "2026-12-08",
-    "h": "ed4549b9a4df82d6cc7897c2f865c501c684cbac7fc609454cb3444b76d94ef5"
+    "h": "ede1e2e2725f90efbc94c2b15706452bcd6211efd10fec2c5dfb0d42e7b71586"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-08",
@@ -665,7 +677,7 @@
   },
   "/reference/zh/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-08",
-    "h": "84cdd57ae9ed934eb366c6409b578a639fa1644564afcff8bba22bd82f85c410"
+    "h": "d012a4e693e825a407f16aaf7d4c6b4f1066180200b7c9296088656e4ff8c732"
   },
   "/reference/zh/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-08",
@@ -717,7 +729,7 @@
   },
   "/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-08",
-    "h": "430d834ea098d79bfeeb7cb39226cc2a5fedeb205bcf124edfc80e179a8e1346"
+    "h": "bba7f9143fbb26b552b0ce1e78b2ded59bb7b69653ab3e384edfe0b77163c3c3"
   },
   "/reference/zh/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-08",
@@ -786,5 +798,9 @@
   "/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/": {
     "d": "2026-12-08",
     "h": "49a6d92f1766bf6365ed2cb6fce435b9092739b858d89ea2184e9956c9435f2a"
+  },
+  "/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/": {
+    "d": "2026-12-08",
+    "h": "90f730349857c59f98bf5a17f5d44f5e0f8ce35c8db6a47aa24d0b1cc30b54b8"
   }
 }

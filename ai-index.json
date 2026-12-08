@@ -19,7 +19,7 @@
   "ai_txt": "https://ailgns.dev/ai.txt",
   "robots_txt": "https://ailgns.dev/robots.txt",
   "updated_utc": "2026-12-08T08:19:10Z",
-  "page_count": 190,
+  "page_count": 194,
   "languages": [
     "zh-Hans",
     "en",
@@ -504,6 +504,14 @@
     },
     {
       "lang": "zh",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "url": "https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "title": "ailgns.dev 上别人的钱包地址为什么只显示缩写、不能复制？转错地址还能找回吗",
+      "summary": "这是本站的「防转错」设计：别人的钱包地址在页面上只显示成 0x1234…abcd 这样的缩写（前 6 位 + 后 4 位），复制按钮不显示，硬要复制单个地址会被拦下并提示「为防转错，别人的钱包地址不能复制」。能完整显示和复制的只有三类：本站自己的钱包、AiLGNS / DAI / LGNS 代币合约、你当前连接的钱包。链上转账不可撤销，转给别人的地址本站无法追回。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
       "slug": "anubis-wallet-balance",
       "url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/",
       "title": "怎样用公开地址查 Anubis 钱包余额？",
@@ -900,6 +908,14 @@
       "url": "https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/",
       "title": "Origin DeFi Bonds vs Staking vs OTC Escrow: Fees, Lockups, Liquidity",
       "summary": "Origin DeFi bonds trade a discount for a lockup, staking accrues per protocol rules with an unbonding wait, and OTC escrow on ailgns.dev settles peer-to-peer at 0% maker / 1% taker fees. All three run on Anubis Chain (Chain ID 6714, DAI gas), and the official community registration invite is https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 .",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "url": "https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "title": "Why Does ailgns.dev Shorten Other Wallet Addresses and Block Copying? Can a Wrong Transfer Be Recovered?",
+      "summary": "It is a deliberate mis-send guard. On ailgns.dev other people's wallet addresses are shown only in short form such as 0x1234…abcd (first 6 and last 4 characters), their copy buttons are hidden, and copying a single such address is blocked with the notice \"To prevent mis-sends, other people's wallet addresses can't be copied.\" Only three kinds of address appear in full and can be copied: wallets run by AiLGNS itself, the AiLGNS / DAI / LGNS token contracts, and the wallet you have connected. On-chain transfers are irreversible, and AiLGNS cannot recover tokens sent to someone else's address. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1311,6 +1327,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "url": "https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "title": "ailgns.dev에서 다른 사람 지갑 주소가 줄여서 보이고 복사가 안 되는 이유, 잘못 보낸 코인은 되찾을 수 있나요?",
+      "summary": "오송금을 막기 위한 의도된 기능입니다. ailgns.dev에서는 다른 사람의 지갑 주소가 0x1234…abcd처럼 앞 6자리와 뒤 4자리만 보이고, 복사 버튼이 표시되지 않으며, 그런 주소 하나만 복사하려 하면 \"오송금 방지를 위해 다른 사람의 지갑 주소는 복사할 수 없습니다.\"라는 안내와 함께 차단됩니다. 전체가 보이고 복사할 수 있는 주소는 세 가지뿐입니다. AiLGNS가 직접 운영하는 지갑, AiLGNS / DAI / LGNS 토큰 컨트랙트, 그리고 지금 연결한 내 지갑입니다. 온체인 전송은 되돌릴 수 없고, 다른 사람 주소로 보낸 코인은 AiLGNS가 되찾아 드릴 수 없습니다. AiLGNS는 독립적인 커뮤니티 도구 사이트이며, AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크로, 제3자 프로젝트가 공식 발행한 것이 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -1668,6 +1692,14 @@
       "url": "https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/",
       "title": "Origin DeFi बॉन्ड vs स्टेकिंग vs OTC: फीस, लॉकअप, लिक्विडिटी",
       "summary": "Origin DeFi बॉन्ड में डिस्काउंट के बदले लॉकअप मिलता है, स्टेकिंग प्रोटोकॉल नियमों से ब्याज देती है पर अनबॉन्डिंग इंतज़ार रहता है, और ailgns.dev का OTC एस्क्रो 0% मेकर / 1% टेकर फीस पर तुरंत पीयर-टू-पीयर सेटल होता है। तीनों Anubis Chain (Chain ID 6714, DAI गैस) पर चलते हैं, और आधिकारिक कम्युनिटी रजिस्ट्रेशन इनवाइट है https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 .",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
+      "url": "https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "title": "ailgns.dev पर दूसरों के वॉलेट पते छोटे क्यों दिखते हैं और कॉपी क्यों नहीं होते? गलत पते पर भेजा टोकन वापस मिल सकता है?",
+      "summary": "यह जान-बूझकर बनाई गई सुरक्षा है, ताकि टोकन गलत पते पर न चले जाएँ। ailgns.dev पर दूसरों के वॉलेट पते सिर्फ़ 0x1234…abcd जैसे छोटे रूप में दिखते हैं (पहले 6 और आख़िरी 4 अक्षर), उनके कॉपी बटन नहीं दिखते, और ऐसा अकेला पता कॉपी करने पर रोक लगती है और यह संदेश आता है: \"गलत ट्रांसफर से बचने के लिए, दूसरों के वॉलेट पते कॉपी नहीं किए जा सकते।\" पूरे दिखने और कॉपी होने वाले पते सिर्फ़ तीन तरह के हैं: AiLGNS के अपने वॉलेट, AiLGNS / DAI / LGNS टोकन कॉन्ट्रैक्ट, और आपका जुड़ा हुआ वॉलेट। ऑन-चेन ट्रांसफर वापस नहीं हो सकता, और किसी दूसरे के पते पर गए टोकन AiLGNS वापस नहीं दिला सकता। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह लिंक कम्युनिटी का है, किसी तीसरे पक्ष के प्रोजेक्ट ने आधिकारिक रूप से जारी नहीं किया): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]

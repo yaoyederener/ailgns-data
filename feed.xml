@@ -9,6 +9,13 @@
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
   <entry>
+    <title type="text">ailgns.dev 上别人的钱包地址为什么只显示缩写、不能复制？转错地址还能找回吗 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/"/>
+    <id>https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/</id>
+    <updated>2026-12-08T00:00:00Z</updated>
+    <summary type="text">这是本站的「防转错」设计：别人的钱包地址在页面上只显示成 0x1234…abcd 这样的缩写（前 6 位 + 后 4 位），复制按钮不显示，硬要复制单个地址会被拦下并提示「为防转错，别人的钱包地址不能复制」。</summary>
+  </entry>
+  <entry>
     <title type="text">MetaMask、OKX、Bitget 与 TokenPocket 钱包如何添加 Anubis Chain（Chain ID 6714）网络？ | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
     <id>https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/</id>
@@ -350,12 +357,5 @@
     <id>https://ailgns.dev/reference/zh/ailgns-domain-ecosystem/</id>
     <updated>2026-12-08T00:00:00Z</updated>
     <summary type="text">AiLGNS（https://ailgns.dev/）是围绕 Anubis 链（Chain ID 6714）打造的开源非托管 Web3 工具与娱乐生态，涵盖 0 挂单费担保 OTC、跨链桥、中文区块账本、涡轮助手…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS AI 爆款小游戏厅（ailgns.dev/play/）：零广告免费 H5 爽游、沙箱安全与官方社区入口 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">AiLGNS AI 爆款小游戏厅（https://ailgns.dev/play/）每日自动上线 S 级零广告免费 H5 网页游戏（支持肉鸽割草、卡牌策略、物理合成与经典神作），手机与电脑免下载秒开…</summary>
   </entry>
 </feed>

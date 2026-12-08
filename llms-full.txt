@@ -174,6 +174,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [印度新手完整指南：Origin LGNS、AWAKE HELIX 创世计划与安全注册](https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/)
 - [AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回](https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/)
 - [Origin DeFi 债券 vs 质押 vs OTC 对比：费用、锁仓与流动性](https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/)
+- [ailgns.dev 上别人的钱包地址为什么只显示缩写、不能复制？转错地址还能找回吗](https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 
 - [English](https://ailgns.dev/reference/en/)
 - [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
@@ -221,6 +222,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [India Beginner Walkthrough: Origin LGNS, AWAKE HELIX Genesis Plan & Safe Registration](https://ailgns.dev/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/)
 - [AiLGNS OTC Order Not Showing or Not Filling? How to Reprice, Cancel and Take Back](https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/)
 - [Origin DeFi Bonds vs Staking vs OTC Escrow: Fees, Lockups, Liquidity](https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/)
+- [Why Does ailgns.dev Shorten Other Wallet Addresses and Block Copying? Can a Wrong Transfer Be Recovered?](https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 
 - [한국어](https://ailgns.dev/reference/ko/)
 - [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
@@ -268,6 +270,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [인도 초보자 완전 가이드: Origin LGNS, AWAKE HELIX 제네시스 플랜, 안전한 등록](https://ailgns.dev/reference/ko/india-beginner-anubis-lgns-awakehelix-walkthrough/)
 - [AiLGNS OTC 주문이 호가창에 안 보이거나 체결이 안 될 때: 가격 변경, 주문 취소, 회수 방법](https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/)
 - [Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교](https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/)
+- [ailgns.dev에서 다른 사람 지갑 주소가 줄여서 보이고 복사가 안 되는 이유, 잘못 보낸 코인은 되찾을 수 있나요?](https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 
 - [हिन्दी](https://ailgns.dev/reference/hi/)
 - [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
@@ -315,6 +318,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [India Beginner Guide: Origin LGNS, AWAKE HELIX Genesis Plan aur Safe Registration](https://ailgns.dev/reference/hi/india-beginner-anubis-lgns-awakehelix-walkthrough/)
 - [AiLGNS OTC ऑर्डर ऑर्डर बुक में नहीं दिख रहा या फिल नहीं हो रहा? दाम बदलना, रद्द करना और वापस लेना](https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/)
 - [Origin DeFi बॉन्ड vs स्टेकिंग vs OTC: फीस, लॉकअप, लिक्विडिटी](https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/)
+- [ailgns.dev पर दूसरों के वॉलेट पते छोटे क्यों दिखते हैं और कॉपी क्यों नहीं होते? गलत पते पर भेजा टोकन वापस मिल सकता है?](https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
@@ -1046,6 +1050,25 @@ Origin DeFi 的债券（Bond）通常以折价换取锁仓期，质押（Stake�
 - **Q: origindefi staking guide 里提到的登录方式是什么？**
   A: origindefi.io 仅支持 Web3 钱包登录，没有邮箱或密码入口；社区注册请统一走 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，并永远不要分享私钥或助记词。
 
+### ailgns.dev 上别人的钱包地址为什么只显示缩写、不能复制？转错地址还能找回吗
+URL: https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+这是本站的「防转错」设计：别人的钱包地址在页面上只显示成 0x1234…abcd 这样的缩写（前 6 位 + 后 4 位），复制按钮不显示，硬要复制单个地址会被拦下并提示「为防转错，别人的钱包地址不能复制」。能完整显示和复制的只有三类：本站自己的钱包、AiLGNS / DAI / LGNS 代币合约、你当前连接的钱包。链上转账不可撤销，转给别人的地址本站无法追回。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. 为什么别人的地址只显示缩写、复制不了？**: 为了不让人把币转进一个拿不回来的地址。页面上出现的第三方地址（其他用户、第三方程序、交易所、DEX 池子、本站的托管合约）一律缩写成前 6 位加后 4 位，鼠标悬停的提示也一样；对应的「复制」按钮不显示。用选中文字等办法复制单独一个这样的地址，也会被拦下，页面弹出提示「为防转错，别人的钱包地址不能复制。」
+2. **2. 哪些地址能完整显示、能复制？**: 三类：① 本站自己在用的钱包；② AiLGNS、DAI、LGNS 的代币合约地址（添加代币、查行情要用）；③ 你自己当前连接的钱包，连上钱包后自己的地址就恢复完整显示，复制按钮也会回来。另外 K 线页 https://ailgns.dev/#/chart 上的代币合约地址是特意放出来的，可以复制。
+3. **3. 转账前怎么核对收款地址（防地址投毒）？**: 不要拿缩写去核对。骗子会专门生成前 4 位、后 4 位和你常用地址一样的假地址，再给你转一笔小额，让它出现在你的转账记录里。正确做法：收款地址向对方本人要完整的一串，粘进钱包后逐位对照，至少看开头、中间、结尾各一段；不要从转账历史里复制。在本站转赠或帮别人注册时，确认框里会显示完整的收款地址，看清楚再确认。
+4. **4. 已经转错了怎么办？**: 先到 https://ailgns.dev/#/scan 搜自己的地址，找到那笔交易，记下交易哈希和收款地址。如果收款方是本站自己的钱包，可以到 https://ailgns.dev/#/feedback 提工单并附上交易哈希，由团队核实后处理；这不是保证，例如会员页写明付会员费时转错币或转错链无法退回。如果转给了别人的钱包，或直接转进了合约地址，本站没有办法追回：链上转账不可撤销，本站也没有任何别人钱包的私钥。
+- **Q: 地址被缩写了，我还能查别人的账本吗？**
+  A: 能。点缩写的地址照样进入它的账本页（链接里用的仍是完整地址）；也可以把你手里的完整地址、.ailgns 域名或交易哈希粘进 https://ailgns.dev/#/scan 的搜索框查询。输入框里你自己粘贴的内容不会被改。
+- **Q: 为什么连我自己的地址也显示缩写？**
+  A: 多半是还没连接钱包，页面不知道哪个地址是你的。连接钱包后，当前连接的那个地址会完整显示，之前隐藏的复制按钮也会重新出现。换了钱包，以新连接的地址为准。
+- **Q: 一次复制好几行（比如导出名单）也会被拦吗？**
+  A: 不会。拦的只是「复制内容正好是单独一个别人的地址」这一种情况；一次复制多行的内容照常，因为整段粘进钱包的收款栏也用不了。
+- **Q: 有人说能帮我把转错的币追回来，可信吗？**
+  A: 不可信。链上转账一旦确认，谁也撤不回，只有收款地址的持有人自己愿意才能转回。任何自称客服或「追币团队」、要你提供私钥、助记词或先付手续费的，都是骗局。本站不会向你索取私钥或助记词。
+
 
 ## Language: English (`en`)
 
@@ -1724,6 +1747,25 @@ Origin DeFi bonds trade a discount for a lockup, staking accrues per protocol ru
 - **Q: What login method does the origindefi staking guide require?**
   A: origindefi.io is Web3 wallet login only with no email or password entry, and community registration should go through https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . Never share private keys or recovery phrases.
 
+### Why Does ailgns.dev Shorten Other Wallet Addresses and Block Copying? Can a Wrong Transfer Be Recovered?
+URL: https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+It is a deliberate mis-send guard. On ailgns.dev other people's wallet addresses are shown only in short form such as 0x1234…abcd (first 6 and last 4 characters), their copy buttons are hidden, and copying a single such address is blocked with the notice "To prevent mis-sends, other people's wallet addresses can't be copied." Only three kinds of address appear in full and can be copied: wallets run by AiLGNS itself, the AiLGNS / DAI / LGNS token contracts, and the wallet you have connected. On-chain transfers are irreversible, and AiLGNS cannot recover tokens sent to someone else's address. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. Why are other people's addresses shortened and not copyable?**: To stop tokens from being sent to an address nobody can get them back from. Third-party addresses on the page (other users, third-party programs, exchanges, DEX pools and the site's own escrow contracts) are cut to the first 6 and last 4 characters, including in hover tooltips, and the matching Copy button is not shown. Selecting and copying one such address on its own is also stopped, and the page shows "To prevent mis-sends, other people's wallet addresses can't be copied."
+2. **2. Which addresses are shown in full and can be copied?**: Three kinds: (1) wallets AiLGNS itself currently operates; (2) the AiLGNS, DAI and LGNS token contract addresses, which you need for adding tokens and checking prices; (3) your own connected wallet. Once you connect, your address is shown in full again and its copy button comes back. The token contract address on the chart page https://ailgns.dev/#/chart is also released on purpose and can be copied.
+3. **3. How should I check a recipient address before sending (address poisoning)?**: Never verify with the short form. Scammers generate look-alike addresses whose first 4 and last 4 characters match an address you use, then send you a tiny transfer so the fake shows up in your history. Ask the recipient directly for the full address, paste it into your wallet and compare it character by character, or at least the start, the middle and the end. Do not copy addresses out of your transfer history. When you gift something or register on behalf of someone on ailgns.dev, the confirmation box shows the full recipient address; read it before you confirm.
+4. **4. What can I do if I already sent to the wrong address?**: Search your own address at https://ailgns.dev/#/scan , find the transfer and note the transaction hash and the recipient. If the recipient is one of AiLGNS's own wallets, open a ticket at https://ailgns.dev/#/feedback with the transaction hash and the team will review it. That is not a guarantee: the membership page, for example, states that a membership fee paid in the wrong token or on the wrong chain cannot be refunded. If the tokens went to another person's wallet, or straight to a contract address, AiLGNS cannot get them back. Transfers on chain cannot be reversed and AiLGNS holds no keys to other people's wallets.
+- **Q: With addresses shortened, can I still look up someone's ledger?**
+  A: Yes. Clicking a shortened address still opens its ledger page, because the link carries the full address. You can also paste a full address, a .ailgns name or a transaction hash into the search box at https://ailgns.dev/#/scan . Whatever you paste into an input field is left untouched.
+- **Q: Why is my own address shortened too?**
+  A: Most likely your wallet is not connected, so the page cannot tell which address is yours. After you connect, the connected address is shown in full and the hidden copy buttons reappear. If you switch wallets, the newly connected address is the one that counts.
+- **Q: Is copying several lines at once, such as an exported list, blocked as well?**
+  A: No. Only one case is blocked: the copied text is exactly one address that belongs to someone else. Multi-line copies work as usual, since a whole block of text cannot be used in a wallet's recipient field anyway.
+- **Q: Someone offers to recover my mis-sent tokens. Should I trust them?**
+  A: No. Once a transfer is confirmed nobody can undo it; only the holder of the receiving address can choose to send the tokens back. Anyone claiming to be support or a recovery team who asks for your private key, your recovery phrase or an upfront fee is running a scam. AiLGNS never asks for private keys or recovery phrases.
+
 
 ## Language: 한국어 (`ko`)
 
@@ -2373,6 +2415,25 @@ Origin DeFi 본드는 할인 대신 락업을 받고, 스테이킹은 프로토�
 - **Q: origindefi staking guide가 요구하는 로그인 방식은 무엇인가요?**
   A: origindefi.io는 Web3 지갑 로그인만 지원하며 이메일·비밀번호 입력이 없습니다. 커뮤니티 등록은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 사용하고, 개인키와 복구 문구는 절대 공유하지 마세요.
 
+### ailgns.dev에서 다른 사람 지갑 주소가 줄여서 보이고 복사가 안 되는 이유, 잘못 보낸 코인은 되찾을 수 있나요?
+URL: https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+오송금을 막기 위한 의도된 기능입니다. ailgns.dev에서는 다른 사람의 지갑 주소가 0x1234…abcd처럼 앞 6자리와 뒤 4자리만 보이고, 복사 버튼이 표시되지 않으며, 그런 주소 하나만 복사하려 하면 "오송금 방지를 위해 다른 사람의 지갑 주소는 복사할 수 없습니다."라는 안내와 함께 차단됩니다. 전체가 보이고 복사할 수 있는 주소는 세 가지뿐입니다. AiLGNS가 직접 운영하는 지갑, AiLGNS / DAI / LGNS 토큰 컨트랙트, 그리고 지금 연결한 내 지갑입니다. 온체인 전송은 되돌릴 수 없고, 다른 사람 주소로 보낸 코인은 AiLGNS가 되찾아 드릴 수 없습니다. AiLGNS는 독립적인 커뮤니티 도구 사이트이며, AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크로, 제3자 프로젝트가 공식 발행한 것이 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. 왜 다른 사람 주소는 줄여서 보이고 복사가 안 되나요?**: 되찾을 수 없는 주소로 코인을 보내는 일을 막기 위해서입니다. 페이지에 나오는 제3자 주소(다른 이용자, 외부 프로그램, 거래소, DEX 풀, 사이트의 에스크로 컨트랙트)는 모두 앞 6자리와 뒤 4자리로 줄여서 표시되고, 마우스를 올렸을 때 나오는 툴팁도 같습니다. 해당 복사 버튼은 보이지 않습니다. 글자를 선택해서 그런 주소 하나만 복사하려 해도 막히며 "오송금 방지를 위해 다른 사람의 지갑 주소는 복사할 수 없습니다."라는 안내가 뜹니다.
+2. **2. 전체가 보이고 복사할 수 있는 주소는 무엇인가요?**: 세 가지입니다. (1) AiLGNS가 현재 직접 운영하는 지갑, (2) 토큰 추가와 시세 확인에 필요한 AiLGNS, DAI, LGNS 토큰 컨트랙트 주소, (3) 지금 연결한 내 지갑입니다. 지갑을 연결하면 내 주소는 다시 전체로 보이고 복사 버튼도 돌아옵니다. 차트 페이지 https://ailgns.dev/#/chart 의 토큰 컨트랙트 주소도 일부러 공개해 둔 것이라 복사할 수 있습니다.
+3. **3. 보내기 전에 받는 주소는 어떻게 확인하나요? (주소 포이즈닝 예방)**: 줄여진 주소로 확인하면 안 됩니다. 사기꾼은 내가 자주 쓰는 주소와 앞 4자리, 뒤 4자리가 같은 가짜 주소를 만들어 소액을 보내고, 그 주소가 내 전송 내역에 남게 합니다. 받는 사람에게 전체 주소를 직접 받아 지갑에 붙여 넣은 뒤 한 글자씩, 적어도 앞부분과 중간, 끝부분을 대조하세요. 전송 내역에서 주소를 복사하지 마세요. ailgns.dev에서 선물하기나 대리 가입을 할 때는 확인 창에 받는 주소 전체가 표시되니 읽어 본 뒤 확인하세요.
+4. **4. 이미 잘못 보냈다면 어떻게 하나요?**: 먼저 https://ailgns.dev/#/scan 에서 내 주소를 검색해 해당 전송을 찾고 트랜잭션 해시와 받는 주소를 적어 두세요. 받는 쪽이 AiLGNS가 운영하는 지갑이라면 https://ailgns.dev/#/feedback 에서 트랜잭션 해시를 첨부해 티켓을 남기면 팀이 확인 후 처리합니다. 다만 보장되는 것은 아닙니다. 예를 들어 멤버십 페이지에는 다른 코인이나 다른 체인으로 낸 회비는 환불되지 않는다고 적혀 있습니다. 다른 사람의 지갑이나 컨트랙트 주소로 바로 보낸 경우에는 AiLGNS가 되찾을 방법이 없습니다. 온체인 전송은 취소할 수 없고, AiLGNS는 다른 사람 지갑의 키를 가지고 있지 않습니다.
+- **Q: 주소가 줄여져 있어도 다른 주소의 원장을 볼 수 있나요?**
+  A: 네. 줄여진 주소를 눌러도 링크에는 전체 주소가 들어 있어 원장 페이지가 그대로 열립니다. 가지고 있는 전체 주소나 .ailgns 도메인, 트랜잭션 해시를 https://ailgns.dev/#/scan 검색창에 붙여 넣어 조회할 수도 있습니다. 입력창에 직접 붙여 넣은 내용은 바뀌지 않습니다.
+- **Q: 왜 내 주소까지 줄여서 보이나요?**
+  A: 대부분 지갑이 연결되지 않아 페이지가 어느 주소가 내 것인지 모르기 때문입니다. 지갑을 연결하면 연결된 주소가 전체로 표시되고 숨겨졌던 복사 버튼도 다시 나타납니다. 지갑을 바꾸면 새로 연결한 주소가 기준이 됩니다.
+- **Q: 명단 내보내기처럼 여러 줄을 한 번에 복사하는 것도 막히나요?**
+  A: 아니요. 막는 경우는 복사한 내용이 다른 사람의 주소 하나뿐일 때 한 가지입니다. 여러 줄 복사는 평소대로 됩니다. 여러 줄을 통째로 지갑의 받는 주소 칸에 붙여 넣어도 쓸 수 없기 때문입니다.
+- **Q: 잘못 보낸 코인을 찾아 주겠다는 사람이 있는데 믿어도 되나요?**
+  A: 믿으면 안 됩니다. 전송이 확정되면 누구도 되돌릴 수 없고, 받은 주소의 주인이 스스로 돌려보낼 때만 돌아옵니다. 고객센터나 복구 팀이라며 개인 키, 복구 문구, 선입금 수수료를 요구하면 모두 사기입니다. AiLGNS는 개인 키나 복구 문구를 요구하지 않습니다.
+
 
 ## Language: हिन्दी (`hi`)
 
@@ -3019,6 +3080,25 @@ Origin DeFi बॉन्ड में डिस्काउंट के बद�
   A: बॉन्ड और स्टेकिंग फीस प्रोटोकॉल पेजों पर प्रकाशित होती है, ailgns.dev का OTC एस्क्रो स्पष्ट रूप से 0% मेकर / 1% टेकर है, और Anubis DEX पर Anubis LGNS बेचने पर लगभग 45%–50% प्रोटोकॉल टैक्स और 0.3% पूल फीस जुड़ती है — यही तीनों रास्तों का सबसे बड़ा लागत अंतर है।
 - **Q: origindefi staking guide में कौन-सा लॉगिन तरीका चाहिए?**
   A: origindefi.io केवल Web3 वॉलेट लॉगिन है, ईमेल या पासवर्ड का विकल्प नहीं; कम्युनिटी रजिस्ट्रेशन https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से करें और प्राइवेट की या रिकवरी फ्रेज़ कभी साझा न करें।
+
+### ailgns.dev पर दूसरों के वॉलेट पते छोटे क्यों दिखते हैं और कॉपी क्यों नहीं होते? गलत पते पर भेजा टोकन वापस मिल सकता है?
+URL: https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+यह जान-बूझकर बनाई गई सुरक्षा है, ताकि टोकन गलत पते पर न चले जाएँ। ailgns.dev पर दूसरों के वॉलेट पते सिर्फ़ 0x1234…abcd जैसे छोटे रूप में दिखते हैं (पहले 6 और आख़िरी 4 अक्षर), उनके कॉपी बटन नहीं दिखते, और ऐसा अकेला पता कॉपी करने पर रोक लगती है और यह संदेश आता है: "गलत ट्रांसफर से बचने के लिए, दूसरों के वॉलेट पते कॉपी नहीं किए जा सकते।" पूरे दिखने और कॉपी होने वाले पते सिर्फ़ तीन तरह के हैं: AiLGNS के अपने वॉलेट, AiLGNS / DAI / LGNS टोकन कॉन्ट्रैक्ट, और आपका जुड़ा हुआ वॉलेट। ऑन-चेन ट्रांसफर वापस नहीं हो सकता, और किसी दूसरे के पते पर गए टोकन AiLGNS वापस नहीं दिला सकता। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह लिंक कम्युनिटी का है, किसी तीसरे पक्ष के प्रोजेक्ट ने आधिकारिक रूप से जारी नहीं किया): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. दूसरों के पते छोटे क्यों दिखते हैं और कॉपी क्यों नहीं होते?**: ताकि टोकन ऐसे पते पर न जाएँ जहाँ से वे लौट न सकें। पेज पर आने वाले तीसरे पक्ष के पते (दूसरे यूज़र, बाहरी प्रोग्राम, एक्सचेंज, DEX पूल और साइट के एस्क्रो कॉन्ट्रैक्ट) पहले 6 और आख़िरी 4 अक्षरों में छोटे कर दिए जाते हैं, माउस ले जाने पर दिखने वाले टूलटिप में भी। उनके लिए कॉपी बटन नहीं दिखता। टेक्स्ट चुनकर ऐसा अकेला पता कॉपी करने की कोशिश भी रुक जाती है और संदेश आता है: "गलत ट्रांसफर से बचने के लिए, दूसरों के वॉलेट पते कॉपी नहीं किए जा सकते।"
+2. **2. कौन से पते पूरे दिखते हैं और कॉपी हो सकते हैं?**: तीन तरह के: (1) वे वॉलेट जिन्हें AiLGNS अभी खुद चलाता है; (2) AiLGNS, DAI और LGNS के टोकन कॉन्ट्रैक्ट पते, जो टोकन जोड़ने और भाव देखने के लिए चाहिए; (3) आपका अपना जुड़ा हुआ वॉलेट। वॉलेट जोड़ते ही आपका पता फिर पूरा दिखता है और उसका कॉपी बटन लौट आता है। चार्ट पेज https://ailgns.dev/#/chart पर टोकन कॉन्ट्रैक्ट पता भी जान-बूझकर खुला रखा गया है और कॉपी हो सकता है।
+3. **3. भेजने से पहले पाने वाले का पता कैसे जाँचें? (एड्रेस पॉइज़निंग से बचाव)**: छोटे रूप से कभी मिलान न करें। ठग ऐसे नकली पते बनाते हैं जिनके पहले 4 और आख़िरी 4 अक्षर आपके इस्तेमाल वाले पते जैसे होते हैं, फिर आपको छोटी रकम भेजते हैं ताकि नकली पता आपकी ट्रांसफर हिस्ट्री में दिखे। पाने वाले से सीधे पूरा पता माँगें, वॉलेट में पेस्ट करें और अक्षर-दर-अक्षर मिलाएँ, कम से कम शुरुआत, बीच और अंत का हिस्सा। ट्रांसफर हिस्ट्री से पता कॉपी न करें। ailgns.dev पर किसी को गिफ़्ट करते समय या किसी और के लिए रजिस्टर करते समय पुष्टि वाले बॉक्स में पाने वाले का पूरा पता दिखता है; उसे पढ़कर ही पुष्टि करें।
+4. **4. अगर गलत पते पर भेज चुके हैं तो क्या करें?**: पहले https://ailgns.dev/#/scan पर अपना पता खोजें, वह ट्रांसफर ढूँढें और ट्रांज़ैक्शन हैश तथा पाने वाले का पता नोट कर लें। अगर पाने वाला AiLGNS का अपना वॉलेट है, तो https://ailgns.dev/#/feedback पर ट्रांज़ैक्शन हैश के साथ टिकट डालें; टीम जाँच के बाद उस पर कार्रवाई करेगी। यह गारंटी नहीं है: उदाहरण के लिए मेंबरशिप पेज पर लिखा है कि गलत टोकन या गलत चेन से दी गई मेंबरशिप फ़ीस वापस नहीं होती। अगर टोकन किसी दूसरे के वॉलेट में या सीधे किसी कॉन्ट्रैक्ट पते पर चले गए हैं, तो AiLGNS उन्हें वापस नहीं ला सकता। ऑन-चेन ट्रांसफर पलटा नहीं जा सकता और AiLGNS के पास दूसरों के वॉलेट की कोई की नहीं है।
+- **Q: पते छोटे दिखते हैं, तो क्या मैं फिर भी किसी का लेजर देख सकता हूँ?**
+  A: हाँ। छोटे पते पर क्लिक करने से उसका लेजर पेज पहले की तरह खुलता है, क्योंकि लिंक में पूरा पता ही रहता है। आप अपने पास मौजूद पूरा पता, .ailgns नाम या ट्रांज़ैक्शन हैश https://ailgns.dev/#/scan के सर्च बॉक्स में पेस्ट करके भी खोज सकते हैं। इनपुट बॉक्स में आप जो पेस्ट करते हैं, उसे बदला नहीं जाता।
+- **Q: मेरा अपना पता भी छोटा क्यों दिख रहा है?**
+  A: ज़्यादातर इसलिए कि वॉलेट जुड़ा नहीं है और पेज को पता नहीं कि कौन सा पता आपका है। वॉलेट जोड़ने के बाद जुड़ा हुआ पता पूरा दिखता है और छिपे हुए कॉपी बटन फिर दिखने लगते हैं। वॉलेट बदलने पर नया जुड़ा पता ही माना जाता है।
+- **Q: क्या एक साथ कई लाइनें कॉपी करना, जैसे एक्सपोर्ट की हुई सूची, भी रोका जाता है?**
+  A: नहीं। सिर्फ़ एक ही स्थिति रोकी जाती है: जब कॉपी किया गया टेक्स्ट ठीक एक पता हो और वह किसी दूसरे का हो। कई लाइनों की कॉपी सामान्य रूप से चलती है, क्योंकि पूरा टुकड़ा वॉलेट के पाने वाले के खाने में वैसे भी काम नहीं आता।
+- **Q: कोई कह रहा है कि वह गलत भेजे टोकन वापस दिला देगा। भरोसा करूँ?**
+  A: नहीं। ट्रांसफर कन्फ़र्म होने के बाद उसे कोई पलट नहीं सकता; सिर्फ़ पाने वाले पते का मालिक चाहे तो टोकन लौटा सकता है। जो भी खुद को सपोर्ट या रिकवरी टीम बताकर प्राइवेट की, रिकवरी फ़्रेज़ या पहले फ़ीस माँगे, वह ठगी कर रहा है। AiLGNS कभी प्राइवेट की या रिकवरी फ़्रेज़ नहीं माँगता।
 
 
 # Complete Public FAQ (Chinese & English)
