@@ -3,6 +3,122 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "brick-boss-breaker",
+      "category": "arcade",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "arena",
+      "wide": false,
+      "sourceTrend": "Proven high-converting viral model: Ballz-style physics brick breaker with permanent ball count upgrades and boss battles, combining satisfying ricochet gameplay with deep progression and power-up monetization.",
+      "title": {
+        "zh": "砖块Boss破坏者",
+        "en": "Brick Boss Breaker",
+        "ko": "브릭 보스 브레이커",
+        "hi": "ब्रिक बॉस ब्रेकर"
+      },
+      "tagline": {
+        "zh": "弹球风暴，粉碎机甲Boss！",
+        "en": "Ball Storm, Smash the Mecha Boss!",
+        "ko": "볼 스톰, 메카 보스를 부숴라!",
+        "hi": "बॉल स्टॉर्म, मेका बॉस को तोड़ो!"
+      },
+      "desc": {
+        "zh": "瞄准发射20到150颗能量球，疯狂反弹粉碎数字装甲和巨型机甲Boss！永久升级球数，挑战更高关卡。使用激光清屏、双倍弹球和无敌复活道具，成为终极破坏者！",
+        "en": "Aim and launch 20 to 150 energy balls that ricochet wildly to shatter numbered armor and giant mecha bosses! Permanently upgrade your ball count and conquer higher levels. Use laser clear, double ball frenzy, and invincible revive power-ups to become the ultimate breaker!",
+        "ko": "20에서 150개의 에너지 볼을 조준 발사하여 숫자 갑옷과 거대 메카 보스를 박살내세요! 영구적으로 볼 수를 업그레이드하고 더 높은 레벨에 도전하세요. 레이저 클리어, 더블 볼 프렌지, 무적 부활 파워업으로 궁극의 브레이커가 되세요!",
+        "hi": "20 से 150 तक ऊर्जा गेंदों को निशाना लगाकर छोड़ें और संख्या वाले कवच और विशाल मेका बॉस को तोड़ें! स्थायी रूप से अपनी गेंद संख्या को अपग्रेड करें और उच्च स्तरों को जीतें। लेजर क्लियर, डबल बॉल फ्रेंजी और अजेय पुनर्जीवन पावर-अप का उपयोग करके अंतिम ब्रेकर बनें!"
+      },
+      "howTo": {
+        "zh": [
+          "拖动瞄准线，松手发射能量球",
+          "球体反弹粉碎数字砖块，对Boss造成伤害",
+          "击败Boss获得金币，永久升级球数"
+        ],
+        "en": [
+          "Drag to aim, release to launch energy balls",
+          "Balls ricochet and shatter numbered bricks, damaging the boss",
+          "Defeat bosses to earn coins and permanently upgrade ball count"
+        ],
+        "ko": [
+          "드래그하여 조준하고 놓아 에너지 볼 발사",
+          "볼이 튕겨 숫자 벽돌을 부수고 보스에게 피해를 줍니다",
+          "보스를 물리쳐 코인을 획득하고 영구적으로 볼 수 업그레이드"
+        ],
+        "hi": [
+          "खींचकर निशाना लगाएं, छोड़ें से ऊर्जा गेंदें लॉन्च करें",
+          "गेंदें उछलकर संख्या वाली ईंटों को तोड़ती हैं, बॉस को नुकसान पहुंचाती हैं",
+          "बॉस को हराकर सिक्के कमाएं और स्थायी रूप से गेंद संख्या अपग्रेड करें"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "激光清底行",
+            "en": "Laser Clear Bottom Row",
+            "ko": "레이저 클리어 하단 행",
+            "hi": "लेजर क्लियर बॉटम रो"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "双倍弹球狂潮",
+            "en": "Double Ball Frenzy",
+            "ko": "더블 볼 프렌지",
+            "hi": "डबल बॉल फ्रेंजी"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "清半屏+无敌复活",
+            "en": "Clear Half + Invincible Revive",
+            "ko": "절반 클리어 + 무적 부활",
+            "hi": "आधा क्लियर + अजेय पुनर्जीवन"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何永久升级球数？",
+            "a": "每次击败Boss都会永久增加1颗球，最多150颗。进度自动保存。"
+          },
+          {
+            "q": "道具如何使用？",
+            "a": "在游戏中点击道具按钮即可使用，消耗相应金币。金币可通过破坏砖块和击败Boss获得。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I permanently upgrade ball count?",
+            "a": "Each boss defeat permanently increases your ball count by 1, up to 150. Progress is saved automatically."
+          },
+          {
+            "q": "How do I use power-ups?",
+            "a": "Tap the power-up button during gameplay to use it, consuming the required coins. Coins are earned by destroying bricks and defeating bosses."
+          }
+        ],
+        "ko": [
+          {
+            "q": "볼 수를 영구적으로 업그레이드하려면 어떻게 하나요?",
+            "a": "보스를 물리칠 때마다 볼 수가 영구적으로 1개 증가하며 최대 150개까지 늘어납니다. 진행 상황은 자동으로 저장됩니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "मैं स्थायी रूप से गेंद संख्या कैसे अपग्रेड करूं?",
+            "a": "प्रत्येक बॉस को हराने पर आपकी गेंद संख्या स्थायी रूप से 1 बढ़ जाती है, अधिकतम 150 तक। प्रगति स्वचालित रूप से सहेजी जाती है।"
+          }
+        ]
+      },
+      "date": "2026-12-08",
+      "status": "active"
+    },
+    {
       "slug": "snake-royale-king",
       "category": "arcade",
       "sourceEngine": "s-tier",
