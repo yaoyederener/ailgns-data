@@ -176,6 +176,11 @@ def render_geo_meta(lang, title, description, canonical_url):
         f'<meta property="og:description" content="{escape(unescape(description))}">',
         f'<meta property="og:url" content="{escape(canonical_url)}">',
         f'<meta property="og:locale" content="{og_loc}">',
+        # 分享卡片用图：与首页 og:image、本页 JSON-LD Article.image 同一张站点图标（512x512）
+        '<meta property="og:image" content="https://ailgns.dev/favicon.png">',
+        '<meta property="og:image:width" content="512">',
+        '<meta property="og:image:height" content="512">',
+        '<meta name="twitter:card" content="summary">',
         '<meta property="bytedance:published_time" content="2026-12-01T08:00:00+08:00">',
         f'<meta property="bytedance:updated_time" content="{escape(upd_bj)}">',
         f'<meta property="article:modified_time" content="{escape(upd_utc)}">',
