@@ -14,6 +14,7 @@ import { alertOwner } from "../../lib/alert.js";
 import { claimPrimaryBatch, claimPrimaryOf } from "../../lib/invitereview.js";
 
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
+let wkRefAt = 0;
 // 📣 站长 2026-11-23：「让中奖的人记得发截图或视频，上级领导要求我们加强宣传」→ 结算通知、到账通知里都带这一句。是提醒、自愿的（领奖前上传宣传凭证是另一条硬规定）
 const WK_SHARE = "📣 奖金到账后，记得把到账截图或视频发到 DeBox 的 AiLGNS 群里晒一晒，让更多人看到周榜是真发奖。";
 const rules = () => ({ top: WK_TOP, burnDays: WK_BURN_DAYS, gas: WK_GAS, from: WK_FROM, sayMin: WK_SAY_MIN, sayAll: WK_SAY_ALL, burnMin: WK_BURN_MIN });
@@ -81,8 +82,11 @@ export async function onRequestGet(ctx) {
     return json({ pool: WK_POOL, settled: done ? done.cyc : null, pay: ready.filter((x) => !!pm[x.a]).map((x) => ({ id: x.id, a: x.a, amt: x.amt })), stuck: stuck.map((x) => ({ id: x.id, a: x.a, amt: x.amt })) });
   }
   let c = await kv.get("wk:cache", "json");
-  if (!c || now - c.at > 60e3) {
-    try { c = await view(ctx, kv, now); ctx.waitUntil(kv.put("wk:cache", JSON.stringify(c), { expirationTtl: 600 })); } catch (e) { if (!c) return json({ error: "读取失败，请稍后再试" }, 500); }
+  if (!c) {
+    try { c = await view(ctx, kv, now); ctx.waitUntil(kv.put("wk:cache", JSON.stringify(c), { expirationTtl: 600 })); } catch (e) { return json({ error: "读取失败，请稍后再试" }, 500); }
+  } else if (now - c.at > 60e3 && now - wkRefAt > 15e3) {
+    wkRefAt = now;
+    ctx.waitUntil(view(ctx, kv, now).then((nc) => kv.put("wk:cache", JSON.stringify(nc), { expirationTtl: 600 })).catch(() => {}));
   }
   return json(c);
 }

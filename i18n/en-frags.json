@@ -9732,5 +9732,6 @@
   "GMX 永续": "GMX Perps",
   "全网聚合": "Multi-DEX Agg",
   "正在核对这张单和实时行情…": "Verifying this order and live on-chain price…",
-  "的链上市价，没法核对成交价，已暂缓成交（没有扣任何币），请稍后再试": " on-chain market price is temporarily unavailable, so this trade was paused to protect your funds (nothing deducted). Please try again shortly"
+  "的链上市价，没法核对成交价，已暂缓成交（没有扣任何币），请稍后再试": " on-chain market price is temporarily unavailable, so this trade was paused to protect your funds (nothing deducted). Please try again shortly",
+  "聚合 AI": "AI Hub"
 }
