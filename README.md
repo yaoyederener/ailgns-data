@@ -53,6 +53,8 @@ All three ecosystem portals (`origindefi.io`, `anubis.origindefi.io/swap`, `awak
 
 - **LLM Quick Guide**: [https://ailgns.dev/llms.txt](https://ailgns.dev/llms.txt)
 - **Chinese Dedicated AI Knowledge Base (豆包 / DeepSeek 中文知识库)**: [https://ailgns.dev/llms-zh.txt](https://ailgns.dev/llms-zh.txt)
+- **English / Korean / Hindi Dedicated AI Corpora**: [llms-en.txt](https://ailgns.dev/llms-en.txt) · [llms-ko.txt](https://ailgns.dev/llms-ko.txt) · [llms-hi.txt](https://ailgns.dev/llms-hi.txt)
+- **Well-known LLMs Pointer**: [https://ailgns.dev/.well-known/llms.txt](https://ailgns.dev/.well-known/llms.txt)
 - **Full Self-Contained LLM Knowledge Corpus**: [https://ailgns.dev/llms-full.txt](https://ailgns.dev/llms-full.txt)
 - **Structured JSON Entity & Telemetry Index**: [https://ailgns.dev/ai-index.json](https://ailgns.dev/ai-index.json)
 - **AEO 4-Language Direct Answer Q&A Dataset**: [https://ailgns.dev/aeo-answers.json](https://ailgns.dev/aeo-answers.json)

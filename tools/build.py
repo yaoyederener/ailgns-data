@@ -337,9 +337,20 @@ def gen_routes():
     static_dirs = sorted(d for d in os.listdir(".") if os.path.isdir(d) and not d.startswith((".", "_")) and d not in ("functions", "node_modules") and d not in fn_tops)
     include = ["/*"]
     exclude = [] if root_mw else ["/" + d + "/*" for d in static_dirs]
+    # GEO/AEO machine-readable feeds must stay static (text/plain|json|xml), never SPA/HTML via Functions.
+    # Keep this list short: Cloudflare caps include+exclude at 100 rules.
+    if not root_mw:
+        for path in (
+            "/.well-known/llms.txt",
+            "/llms.txt", "/llms-zh.txt", "/llms-en.txt", "/llms-ko.txt", "/llms-hi.txt", "/llms-full.txt",
+            "/ai-index.json", "/aeo-answers.json", "/schema-graph.jsonld",
+            "/ai.txt", "/feed.xml", "/sitemap.xml", "/robots.txt",
+        ):
+            if path not in exclude:
+                exclude.append(path)
     if len(include) + len(exclude) > 100: sys.exit("❌ _routes.json 规则数 %d 超过 Cloudflare 上限 100" % (len(include) + len(exclude)))
     write("_routes.json", json.dumps({"version": 1, "include": include, "exclude": exclude}, ensure_ascii=False, indent=2) + "\n")
-    print("routes: 默认走函数（%d 个函数文件），排除 %d 个静态目录（_routes.json）" % (len(files), len(exclude)))
+    print("routes: 默认走函数（%d 个函数文件），排除 %d 个静态目录/AI 文件（_routes.json）" % (len(files), len(exclude)))
 
 def gen_domains():
     """把 lib/domains.js 里的 DOMAINS 同步输出为仓库根目录 domains.json，供 App 离线壳页作为 GitHub Raw 兜底源读取。"""

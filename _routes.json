@@ -19,6 +19,20 @@
     "/reference/*",
     "/snd/*",
     "/tools/*",
-    "/vendor/*"
+    "/vendor/*",
+    "/.well-known/llms.txt",
+    "/llms.txt",
+    "/llms-zh.txt",
+    "/llms-en.txt",
+    "/llms-ko.txt",
+    "/llms-hi.txt",
+    "/llms-full.txt",
+    "/ai-index.json",
+    "/aeo-answers.json",
+    "/schema-graph.jsonld",
+    "/ai.txt",
+    "/feed.xml",
+    "/sitemap.xml",
+    "/robots.txt"
   ]
 }

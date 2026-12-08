@@ -250,7 +250,11 @@ Disallow: /admin/
 # Machine-readable AEO & GEO Knowledge Feeds:
 # https://ailgns.dev/llms.txt
 # https://ailgns.dev/llms-zh.txt
+# https://ailgns.dev/llms-en.txt
+# https://ailgns.dev/llms-ko.txt
+# https://ailgns.dev/llms-hi.txt
 # https://ailgns.dev/llms-full.txt
+# https://ailgns.dev/.well-known/llms.txt
 # https://ailgns.dev/ai-index.json
 # https://ailgns.dev/aeo-answers.json
 # https://ailgns.dev/schema-graph.jsonld

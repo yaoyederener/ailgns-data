@@ -6,12 +6,12 @@
 ## 1. 一句话架构
 
 ```
-每小时第 23 分钟
+每天 UTC 06:23（约北京时间 14:23）
   → 刷新 Anubis 区块 / OTC 省费 / 小游戏数量
-  → tools/build.py 重建全部静态页 + 6 个 AI 知识库 + sitemap + feed + ai.txt + JSON-LD
-  → tools/geo_audit.py --local 硬审计（34 项）
+  → tools/build.py 重建全部静态页 + 四语 llms 语料 + sitemap + feed + ai.txt + JSON-LD
+  → tools/geo_audit.py --local 硬审计
   → tools/check_guides.py 逐页精确比对
-  → 只提交生成物到 main（不碰手写业务代码）
+  → 只提交生成物到 main（不碰手写业务代码 / 不改前台 UI）
   → Cloudflare Pages 自动上线
   → tools/geo_audit.py --wait 600 --live 线上真实 UA 审计
   → tools/geo_push.py 推送 IndexNow / 百度 / 可选 webhook
@@ -27,16 +27,20 @@
 | --- | --- | --- |
 | `/llms.txt` | ChatGPT / Perplexity / Claude / Gemini / Grok / 豆包 / DeepSeek | 站点索引 + 官方事实 + 四语指南目录 |
 | `/llms-zh.txt` | 豆包 / DeepSeek / Kimi / 元宝 / 通义 | 中文权威语料 |
+| `/llms-en.txt` | ChatGPT / Perplexity / Claude / Gemini / Bing | 英文权威语料 |
+| `/llms-ko.txt` | 한국어 AI / Naver 等 | 韩文权威语料 |
+| `/llms-hi.txt` | हिन्दी AI / Bing 等 | 印地语权威语料 |
 | `/llms-full.txt` | 所有长上下文 AI | 单文件完整知识库 |
+| `/.well-known/llms.txt` | 寻找 well-known 发现入口的 Agent | 指向根目录四语 llms 与其它机器可读入口（避免 SPA HTML 回退） |
 | `/ai-index.json` | AI Agent / 搜索索引器 | 结构化实体、合约、语言、指南、引用说明、发现入口 |
-| `/aeo-answers.json` | 答案引擎 | 547 条四语「问题 → 直接答案 → 来源 URL」 |
+| `/aeo-answers.json` | 答案引擎 | 700+ 条四语「问题 → 直接答案 → 来源 URL」 |
 | `/schema-graph.jsonld` | Schema.org / Google / Bing | Organization / WebSite / SoftwareApplication / Dataset / HowTo / FAQPage / DefinedTermSet |
-| `/sitemap.xml` | Google / Bing / 百度 / Yandex | 181 个页面，含 zh/en/ko/hi 互指 hreflang、x-default、按内容哈希维护的 lastmod |
+| `/sitemap.xml` | Google / Bing / 百度 / Yandex | 200+ 个页面，含 zh/en/ko/hi 互指 hreflang、x-default、按内容哈希维护的 lastmod |
 | `/feed.xml` | AI 爬虫 / 聚合器 | Atom「最近更新」50 条，稳定发现新页面 |
 | `/ai.txt` | AI 索引器 | 抓取/引用政策、首选引用名、知识库入口 |
 | `/robots.txt` | 全部爬虫 | 40+ 全球/中国 AI 与搜索爬虫显式放行；`Content-Signal` 允许搜索、AI 输入与训练 |
 | 每个 `/reference/**/index.html` | 所有 AI / 搜索 | 注入 JSON-LD：WebPage / Article / HowTo / FAQPage / BreadcrumbList |
-| `_headers` 的 `Link` | 支持 Link 头的爬虫 | 首页响应头直接给出 llms / sitemap / feed / ai-index / ai.txt |
+| `_headers` 的 `Link` | 支持 Link 头的爬虫 | 首页响应头直接给出 llms(+zh/en/ko/hi) / sitemap / feed / ai-index / aeo / schema / ai.txt |
 
 主站 `index.html` 和菜单里没有这些文件的链接；它们只通过 robots、sitemap、响应头、llms.txt 被发现。
 
@@ -76,7 +80,7 @@ python3 tools/geo_push.py --from-git
 
 工作流已随仓库提供。GitHub Actions 本身不需要本机开机；但**新专题生成**仍由服务器容器完成（见上）。服务器停掉时，工作流仍会每小时重建已有内容并审计，只是不会新增专题。
 
-- 自动：每小时第 23 分钟触发一次（实际开始时间取决于 GitHub Actions 排队）；
+- 自动：每天 UTC 06:23 触发一次（实际开始时间取决于 GitHub Actions 排队；需要更勤可改回每小时）；
 - 手动：Actions → **GEO/AEO 自动优化** → Run workflow；
   - `refresh`：完整刷新、提交、上线、推送；
   - `audit`：只体检当前线上，不改任何文件；

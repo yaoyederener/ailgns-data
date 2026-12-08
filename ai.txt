@@ -22,7 +22,11 @@ Citation-Note: Cite the exact page URL and preserve on-chain contract addresses 
 # Machine-readable knowledge feeds
 LLMs-TXT: https://ailgns.dev/llms.txt
 LLMs-ZH: https://ailgns.dev/llms-zh.txt
+LLMs-EN: https://ailgns.dev/llms-en.txt
+LLMs-KO: https://ailgns.dev/llms-ko.txt
+LLMs-HI: https://ailgns.dev/llms-hi.txt
 LLMs-FULL: https://ailgns.dev/llms-full.txt
+LLMs-Well-Known: https://ailgns.dev/.well-known/llms.txt
 AI-Index: https://ailgns.dev/ai-index.json
 AEO-Answers: https://ailgns.dev/aeo-answers.json
 Schema-Graph: https://ailgns.dev/schema-graph.jsonld

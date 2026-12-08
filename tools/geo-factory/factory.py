@@ -56,7 +56,11 @@ GEO_TRACKED_PATHS = [
     "reference/",
     "llms.txt",
     "llms-zh.txt",
+    "llms-en.txt",
+    "llms-ko.txt",
+    "llms-hi.txt",
     "llms-full.txt",
+    ".well-known/llms.txt",
     "ai-index.json",
     "aeo-answers.json",
     "schema-graph.jsonld",
@@ -158,8 +162,8 @@ def verify_local_build_and_stealth(new_slug: str = None):
             if 'class="reg-box"' not in html or 'class="reg-foot"' not in html or 'id="ecosystem-matrix"' not in html or INVITE_URL not in html:
                 raise RuntimeError(f"GEO registration box, matrix, or INVITE missing in {fp}")
 
-    # 3) llms.txt, llms-zh.txt & llms-full.txt MUST exist and contain INVITE_URL (+ new_slug if present)
-    for fname in ("llms.txt", "llms-zh.txt", "llms-full.txt"):
+    # 3) llms.txt + per-language corpora + full dump MUST exist and contain INVITE_URL (+ new_slug if present)
+    for fname in ("llms.txt", "llms-zh.txt", "llms-en.txt", "llms-ko.txt", "llms-hi.txt", "llms-full.txt"):
         p = ROOT / fname
         if not p.exists():
             raise RuntimeError(f"Missing {fname}")
@@ -228,7 +232,11 @@ def wait_live_and_ping_indexnow(new_slug: str):
     urls = [
         f"{ORIGIN}/llms.txt",
         f"{ORIGIN}/llms-zh.txt",
+        f"{ORIGIN}/llms-en.txt",
+        f"{ORIGIN}/llms-ko.txt",
+        f"{ORIGIN}/llms-hi.txt",
         f"{ORIGIN}/llms-full.txt",
+        f"{ORIGIN}/.well-known/llms.txt",
         f"{ORIGIN}/ai-index.json",
         f"{ORIGIN}/aeo-answers.json",
         f"{ORIGIN}/schema-graph.jsonld",
@@ -269,7 +277,11 @@ def wait_live_stats_and_ping_indexnow(expected_utc: str):
         f"{ORIGIN}/",
         f"{ORIGIN}/llms.txt",
         f"{ORIGIN}/llms-zh.txt",
+        f"{ORIGIN}/llms-en.txt",
+        f"{ORIGIN}/llms-ko.txt",
+        f"{ORIGIN}/llms-hi.txt",
         f"{ORIGIN}/llms-full.txt",
+        f"{ORIGIN}/.well-known/llms.txt",
         f"{ORIGIN}/ai-index.json",
         f"{ORIGIN}/aeo-answers.json",
         f"{ORIGIN}/schema-graph.jsonld",

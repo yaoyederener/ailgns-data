@@ -121,7 +121,8 @@ def _has_allow_all(robots, agent):
 
 def local_audit(audit):
     required = [
-        "robots.txt", "llms.txt", "llms-zh.txt", "llms-full.txt",
+        "robots.txt", "llms.txt", "llms-zh.txt", "llms-en.txt", "llms-ko.txt",
+        "llms-hi.txt", "llms-full.txt", ".well-known/llms.txt",
         "ai-index.json", "aeo-answers.json", "schema-graph.jsonld",
         "sitemap.xml", "feed.xml", "ai.txt", "_headers",
     ]
@@ -142,6 +143,11 @@ def local_audit(audit):
     audit.add("llms:index", llms.startswith("# ") and "llms-full.txt" in llms and "ai.txt" in llms,
               "%d bytes" % len(llms.encode("utf-8")))
     audit.add("llms:zh", len(_read(ROOT / "llms-zh.txt").encode("utf-8")) > 1000, "Chinese corpus present")
+    audit.add("llms:en", len(_read(ROOT / "llms-en.txt").encode("utf-8")) > 1000, "English corpus present")
+    audit.add("llms:ko", len(_read(ROOT / "llms-ko.txt").encode("utf-8")) > 1000, "Korean corpus present")
+    audit.add("llms:hi", len(_read(ROOT / "llms-hi.txt").encode("utf-8")) > 1000, "Hindi corpus present")
+    audit.add("llms:well-known", "Canonical: https://ailgns.dev/llms.txt" in _read(ROOT / ".well-known" / "llms.txt"),
+              "well-known pointer present")
     audit.add("llms:full", len(_read(ROOT / "llms-full.txt").encode("utf-8")) > 100000, "full corpus present")
 
     ai = _load_json(ROOT / "ai-index.json")
@@ -214,9 +220,13 @@ def local_audit(audit):
               "%d bytes" % len(ai_txt.encode("utf-8")))
 
     headers = _read(ROOT / "_headers")
-    audit.add("headers:link", "Link:" in headers and "llms.txt" in headers and "/ai.txt" in headers,
-              "Link header advertises llms/sitemap/feed/ai-index/ai.txt")
-    audit.add("headers:cors", "/llms.txt" in headers and "Access-Control-Allow-Origin: *" in headers,
+    audit.add("headers:link",
+              "Link:" in headers and "llms.txt" in headers and "/ai.txt" in headers
+              and "llms-en.txt" in headers and "aeo-answers.json" in headers and "schema-graph.jsonld" in headers,
+              "Link header advertises llms(+zh/en/ko/hi)/sitemap/feed/ai-index/aeo/schema/ai.txt")
+    audit.add("headers:cors",
+              "/llms.txt" in headers and "/llms-en.txt" in headers and "/.well-known/llms.txt" in headers
+              and "Access-Control-Allow-Origin: *" in headers,
               "AI files readable by browser agents")
 
     pages = sorted((ROOT / "reference").rglob("index.html"))
@@ -315,7 +325,11 @@ def live_audit(audit, base, timeout=15):
         ("/robots.txt", "text/plain", 500),
         ("/llms.txt", "text/plain", 1000),
         ("/llms-zh.txt", "text/plain", 1000),
+        ("/llms-en.txt", "text/plain", 1000),
+        ("/llms-ko.txt", "text/plain", 1000),
+        ("/llms-hi.txt", "text/plain", 1000),
         ("/llms-full.txt", "text/plain", 100000),
+        ("/.well-known/llms.txt", "text/plain", 100),
         ("/ai-index.json", "application/json", 10000),
         ("/aeo-answers.json", "application/json", 10000),
         ("/schema-graph.jsonld", ("application/ld+json", "application/json"), 1000),

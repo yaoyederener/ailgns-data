@@ -35,7 +35,8 @@ SM_NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow"
 BAIDU_ENDPOINT = "https://data.zz.baidu.com/urls"
 CORE = [
-    "/", "/llms.txt", "/llms-zh.txt", "/llms-full.txt", "/ai-index.json",
+    "/", "/llms.txt", "/llms-zh.txt", "/llms-en.txt", "/llms-ko.txt", "/llms-hi.txt",
+    "/llms-full.txt", "/.well-known/llms.txt", "/ai-index.json",
     "/aeo-answers.json", "/schema-graph.jsonld", "/sitemap.xml", "/feed.xml",
     "/ai.txt", "/robots.txt",
 ]
@@ -43,7 +44,11 @@ FILE_TO_URL = {
     "index.html": "/",
     "llms.txt": "/llms.txt",
     "llms-zh.txt": "/llms-zh.txt",
+    "llms-en.txt": "/llms-en.txt",
+    "llms-ko.txt": "/llms-ko.txt",
+    "llms-hi.txt": "/llms-hi.txt",
     "llms-full.txt": "/llms-full.txt",
+    ".well-known/llms.txt": "/.well-known/llms.txt",
     "ai-index.json": "/ai-index.json",
     "aeo-answers.json": "/aeo-answers.json",
     "schema-graph.jsonld": "/schema-graph.jsonld",
