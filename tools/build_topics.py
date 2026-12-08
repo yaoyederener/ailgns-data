@@ -41,7 +41,8 @@ def rich(text):
         return f'<a href="{url}" rel="noreferrer">{url}</a>{tail}'
 
     s = escape(text, quote=False)
-    return re.sub(r'https?://[^\s<>"\'，。；、）)]+', link, s)
+    # 网址只认 ASCII：遇到中文括号、韩语助词、印地语句号「।」等就结束，避免把后面的文字并进链接
+    return re.sub(r'https?://[^\s<>"\'()\u0080-\uffff]+', link, s)
 
 
 _META_LIMIT = {'zh': 110, 'ko': 120, 'en': 170, 'hi': 170}
