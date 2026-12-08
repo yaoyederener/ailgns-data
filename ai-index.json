@@ -403,7 +403,7 @@
       "slug": "anubis-rpc-slow-failed-tx-troubleshooting",
       "url": "https://ailgns.dev/reference/zh/anubis-rpc-slow-failed-tx-troubleshooting/",
       "title": "Anubis 链官方 RPC 卡顿、余额刷不出来或交易发不出去？公开备用节点（rpc.ailgns.dev）实测切换教程",
-      "summary": "当 anubis.origindefi.io/swap、awakehelix.io 或钱包出现余额加载转圈、点确认没反应、交易长时间 Pending 时，通常是官方 RPC 节点拥堵。打开 https://ailgns.dev/#/rpc 在本机实测官方 3 个节点与本站公开备用节点 https://rpc.ailgns.dev 的实时延迟与区块高度，一键切换即可恢复流畅（节点只读转发、绝不碰私钥）。新用户请先通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册。",
+      "summary": "余额一直转圈、点确认没反应、交易发不出去，有时是钱包连的官方 RPC 节点卡了，也可能是你自己的网络问题，所以先测再换。在钱包内置浏览器打开 https://ailgns.dev/#/rpc，页面会从你这台设备检测 3 个官方节点（rpc、rpc2、rpc3.anubispace.org）和 AiLGNS 自建的备用节点 https://rpc.ailgns.dev 。8 秒没回应算连不上，比最新区块落后超过 30 块会单独标出。官方节点是通的就不用换；官方连不上而备用节点通，再把钱包里 Anubis（Chain ID 6714）的 RPC 地址改成 https://rpc.ailgns.dev。节点只转发你已经签好名的交易，接触不到私钥；备用节点不承诺永远可用。想注册 AWAKE HELIX 社区，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -803,7 +803,7 @@
       "slug": "anubis-rpc-slow-failed-tx-troubleshooting",
       "url": "https://ailgns.dev/reference/en/anubis-rpc-slow-failed-tx-troubleshooting/",
       "title": "Fix Anubis Chain Slow RPC, Missing Balances & Stuck Transactions With Backup Node (rpc.ailgns.dev)",
-      "summary": "If anubis.origindefi.io/swap or awakehelix.io stalls on loading balances or fails to broadcast transactions, official RPC nodes are likely congested. Run live local latency tests at https://ailgns.dev/#/rpc and switch your wallet RPC to the public read/broadcast backup node https://rpc.ailgns.dev (Chain ID 6714, never touches private keys). New users register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+      "summary": "When balances keep spinning, Confirm does nothing or a transaction will not send, the official RPC node your wallet uses may be stalled, or the problem may be your own connection, so test before you switch. Open https://ailgns.dev/#/rpc in your wallet's built-in browser. The page tests the three official nodes (rpc, rpc2 and rpc3.anubispace.org) and the backup node run by AiLGNS, https://rpc.ailgns.dev, from your own device: no reply within 8 seconds counts as unreachable, and a node more than 30 blocks behind the newest block is flagged. If an official node is up, you do not need to switch. If the official nodes are unreachable and the backup is up, change the Anubis (Chain ID 6714) RPC URL in your wallet to https://rpc.ailgns.dev. A node only relays transactions you have already signed and never sees your private key; the backup node is not guaranteed to be always available. To register with the AWAKE HELIX community you can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1211,7 +1211,7 @@
       "slug": "anubis-rpc-slow-failed-tx-troubleshooting",
       "url": "https://ailgns.dev/reference/ko/anubis-rpc-slow-failed-tx-troubleshooting/",
       "title": "Anubis 체인 RPC 지연·잔액 미표시·트랜잭션 멈춤 해결: 백업 노드(rpc.ailgns.dev) 전환 방법",
-      "summary": "anubis.origindefi.io/swap 이나 awakehelix.io 접속이 느리거나 서명 후 전송이 멈추면 https://ailgns.dev/#/rpc 에서 4개 노드 속도를 측정한 뒤 백업 RPC(https://rpc.ailgns.dev, Chain ID 6714)로 전환하세요. RPC는 개인키에 접근하지 못합니다. 신규 가입은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 이용하세요.",
+      "summary": "잔액이 계속 로딩 중이거나, 확인을 눌러도 반응이 없거나, 거래가 전송되지 않는다면 지갑이 연결된 공식 RPC 노드가 막힌 것일 수도 있고 본인 네트워크 문제일 수도 있습니다. 그래서 먼저 확인하고 나서 바꾸는 것이 좋습니다. 지갑 내장 브라우저에서 https://ailgns.dev/#/rpc 를 열면 페이지가 사용자 기기에서 공식 노드 3개(rpc, rpc2, rpc3.anubispace.org)와 AiLGNS가 직접 운영하는 백업 노드 https://rpc.ailgns.dev 를 확인합니다. 8초 안에 응답이 없으면 연결 안 됨으로 표시하고, 최신 블록보다 30블록 넘게 뒤처진 노드는 따로 표시합니다. 공식 노드가 연결되면 바꿀 필요가 없습니다. 공식 노드는 안 되고 백업 노드만 연결될 때 지갑의 Anubis(Chain ID 6714) RPC 주소를 https://rpc.ailgns.dev 로 바꾸세요. 노드는 이미 서명한 거래를 전달만 하며 개인 키에는 접근하지 못합니다. 백업 노드가 항상 열려 있다고 보장하지는 않습니다. AWAKE HELIX 커뮤니티에 가입하려면 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1571,7 +1571,7 @@
       "slug": "anubis-rpc-slow-failed-tx-troubleshooting",
       "url": "https://ailgns.dev/reference/hi/anubis-rpc-slow-failed-tx-troubleshooting/",
       "title": "Anubis Chain स्लो RPC और अटके ट्रांज़ैक्शन ठीक करें: बैकअप नोड (rpc.ailgns.dev) सेटअप गाइड",
-      "summary": "यदि anubis.origindefi.io/swap या awakehelix.io पर बैलेंस लोड न हो या ट्रांज़ैक्शन अटक जाए, तो https://ailgns.dev/#/rpc पर लाइव स्पीड टेस्ट करें और बैकअप RPC https://rpc.ailgns.dev (Chain ID 6714) जोड़ें। नए उपयोगकर्ता https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+      "summary": "बैलेंस घूमता ही रहे, कन्फ़र्म दबाने पर कुछ न हो या ट्रांज़ैक्शन भेजा ही न जाए, तो हो सकता है वॉलेट जिस आधिकारिक RPC नोड से जुड़ा है वह अटका हो, या दिक़्क़त आपके अपने इंटरनेट में हो। इसलिए पहले जाँचें, फिर बदलें। वॉलेट के अंदर वाले ब्राउज़र में https://ailgns.dev/#/rpc खोलें। पेज आपके अपने फ़ोन से तीन आधिकारिक नोड (rpc, rpc2, rpc3.anubispace.org) और AiLGNS के अपने बैकअप नोड https://rpc.ailgns.dev की जाँच करता है: 8 सेकंड में जवाब न आए तो नोड \"कनेक्ट नहीं हो रहा\" माना जाता है, और जो नोड सबसे नए ब्लॉक से 30 से ज़्यादा ब्लॉक पीछे हो उसे अलग से दिखाया जाता है। आधिकारिक नोड चल रहा हो तो बदलने की ज़रूरत नहीं। आधिकारिक नोड न जुड़ें और बैकअप चल रहा हो, तभी वॉलेट में Anubis (Chain ID 6714) का RPC बदलकर https://rpc.ailgns.dev कर दें। नोड सिर्फ़ वे ट्रांज़ैक्शन आगे भेजता है जिन पर आप साइन कर चुके हैं, उसे प्राइवेट की नहीं दिखती; बैकअप नोड हमेशा चालू रहेगा, इसकी गारंटी नहीं है। AWAKE HELIX कम्युनिटी में रजिस्टर करना हो तो AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

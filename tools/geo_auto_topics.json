@@ -4277,38 +4277,54 @@
       "locales": {
         "zh": {
           "title": "Anubis 链官方 RPC 卡顿、余额刷不出来或交易发不出去？公开备用节点（rpc.ailgns.dev）实测切换教程",
-          "answer": "当 anubis.origindefi.io/swap、awakehelix.io 或钱包出现余额加载转圈、点确认没反应、交易长时间 Pending 时，通常是官方 RPC 节点拥堵。打开 https://ailgns.dev/#/rpc 在本机实测官方 3 个节点与本站公开备用节点 https://rpc.ailgns.dev 的实时延迟与区块高度，一键切换即可恢复流畅（节点只读转发、绝不碰私钥）。新用户请先通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册。",
+          "answer": "余额一直转圈、点确认没反应、交易发不出去，有时是钱包连的官方 RPC 节点卡了，也可能是你自己的网络问题，所以先测再换。在钱包内置浏览器打开 https://ailgns.dev/#/rpc，页面会从你这台设备检测 3 个官方节点（rpc、rpc2、rpc3.anubispace.org）和 AiLGNS 自建的备用节点 https://rpc.ailgns.dev 。8 秒没回应算连不上，比最新区块落后超过 30 块会单独标出。官方节点是通的就不用换；官方连不上而备用节点通，再把钱包里 Anubis（Chain ID 6714）的 RPC 地址改成 https://rpc.ailgns.dev。节点只转发你已经签好名的交易，接触不到私钥；备用节点不承诺永远可用。想注册 AWAKE HELIX 社区，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. 实时诊断从你当前网络连 4 个节点的速度",
-              "打开 https://ailgns.dev/#/rpc，页面直接在你手机本地测速 rpc.anubispace.org、rpc2、rpc3 与备用节点 https://rpc.ailgns.dev，自动显示延迟与是否落后区块。"
+              "1. 先测：四个节点从你这边连过去通不通",
+              "在钱包内置的 DApp 浏览器里打开 https://ailgns.dev/#/rpc。页面直接从你的设备去问 rpc.anubispace.org、rpc2.anubispace.org、rpc3.anubispace.org 和备用节点 https://rpc.ailgns.dev 的最新区块，每一行显示「正常」「落后多少块」或「连不上」，后面带响应秒数。页面开着时每 30 秒自动重测一次，也可以点「重新检测」。"
             ],
             [
-              "2. 一键添加或手动替换钱包里的 RPC URL",
-              "在钱包 Anubis Chain（Chain ID 6714）设置中将 RPC URL 改为 https://rpc.ailgns.dev，保存后刷新 DApp 页面即可秒出余额。"
+              "2. 看结果决定换不换",
+              "官方节点有一个是通的：不用换，问题多半不在节点。官方三个都连不上、备用节点通：可以先换成备用节点。四个都连不上：多半是你自己的网络问题，Wi-Fi 和手机流量互换一下再测。"
             ],
             [
-              "3. 若四个节点全红怎么办？",
-              "说明当前本地网络受限，切换 Wi-Fi 与手机 4G/5G 流量后再打开 https://ailgns.dev/#/rpc 重测即可。"
+              "3. 把钱包的 RPC 换成备用节点",
+              "点页面上的「一键添加到钱包」。钱包里已经有 Anubis 网络时，钱包出于安全限制会跳过网页的修改，这时页面会自动复制备用节点地址，并展开对应钱包的 3 步手动教程。手动改法：进钱包的网络设置，找到 Anubis，选「添加节点」或「修改 RPC 地址」，粘贴 https://rpc.ailgns.dev，保存并选中。其它几项不变：链 ID 6714、货币符号 DAI、区块浏览器 https://ailgns.dev/#/scan。"
             ],
             [
-              "4. 流畅上链后再进行注册与交易",
-              "网络恢复后，打开官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成绑定，或前往 https://ailgns.dev/#/otc 交易。"
+              "4. 确认换好了，再查交易",
+              "切回 https://ailgns.dev/#/rpc，页面会检测钱包现在实际连的是哪个节点，连上备用节点会显示绿色确认。之后回到原来的 DApp 刷新页面再操作。发出去的交易可以拿交易哈希到 https://ailgns.dev/#/scan 查有没有上链。官方节点恢复后可以换回去。"
             ]
           ],
           "faq": [
             [
-              "换成本站备用 RPC 节点会泄露私钥或改我转账地址吗？",
-              "绝对不会。交易完全在你钱包本地用私钥签好名后才发给节点，RPC 节点既看不到私钥也无法篡改任何已签名参数。"
+              "换成备用 RPC 节点会泄露私钥或改我的转账地址吗？",
+              "不会。交易是在你钱包里用私钥签好名之后才发给节点的，节点只负责把签好名的交易送上链，接触不到私钥和助记词；币在链上，不在节点里。要当心的是骗子：备用节点只认 ailgns.dev/#/rpc 页面上显示的 https://rpc.ailgns.dev 这一个地址，有人私聊让你改成别的节点地址、「同步」或「升级」钱包、或者要助记词，都是诈骗。"
+            ],
+            [
+              "页面显示官方节点是通的，为什么余额还是刷不出来？",
+              "这种情况不用换节点，问题多半不在节点上。先确认钱包当前选的是 Anubis 链（Chain ID 6714）而不是 BSC（56）或 Polygon（137），再刷新 DApp 页面，或者 Wi-Fi 和流量互换后重试。"
+            ],
+            [
+              "四个节点全都连不上怎么办？",
+              "官方节点和备用节点同时连不上，多半是你自己的网络问题。Wi-Fi 和手机流量互换一下，再打开 https://ailgns.dev/#/rpc 点「重新检测」。"
+            ],
+            [
+              "点了「一键添加到钱包」，为什么钱包还在用官方节点？",
+              "钱包里已经有 Anubis（6714）网络时，MetaMask、OKX、TokenPocket、Bitget 等钱包不允许网页直接改已有网络的节点地址，会静默跳过。页面不会假报成功，而是自动复制备用节点地址并展开 3 步教程，照着在钱包的网络设置里手动改一次就行。"
+            ],
+            [
+              "备用节点要一直用下去吗？",
+              "不用。它只是备用：官方节点卡的时候顶一下，官方恢复后可以换回去。备用节点偶尔也会维护，不承诺永远可用，连不上时换回官方节点 https://rpc.anubispace.org 就行。"
             ]
           ],
           "sources": [
             [
-              "官方社区注册链接",
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "备用 RPC 实时测速与一键添加（#/rpc）",
+              "备用节点：检测与一键添加（#/rpc）",
               "https://ailgns.dev/#/rpc"
             ],
             [
@@ -4319,34 +4335,54 @@
         },
         "en": {
           "title": "Fix Anubis Chain Slow RPC, Missing Balances & Stuck Transactions With Backup Node (rpc.ailgns.dev)",
-          "answer": "If anubis.origindefi.io/swap or awakehelix.io stalls on loading balances or fails to broadcast transactions, official RPC nodes are likely congested. Run live local latency tests at https://ailgns.dev/#/rpc and switch your wallet RPC to the public read/broadcast backup node https://rpc.ailgns.dev (Chain ID 6714, never touches private keys). New users register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+          "answer": "When balances keep spinning, Confirm does nothing or a transaction will not send, the official RPC node your wallet uses may be stalled, or the problem may be your own connection, so test before you switch. Open https://ailgns.dev/#/rpc in your wallet's built-in browser. The page tests the three official nodes (rpc, rpc2 and rpc3.anubispace.org) and the backup node run by AiLGNS, https://rpc.ailgns.dev, from your own device: no reply within 8 seconds counts as unreachable, and a node more than 30 blocks behind the newest block is flagged. If an official node is up, you do not need to switch. If the official nodes are unreachable and the backup is up, change the Anubis (Chain ID 6714) RPC URL in your wallet to https://rpc.ailgns.dev. A node only relays transactions you have already signed and never sees your private key; the backup node is not guaranteed to be always available. To register with the AWAKE HELIX community you can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. Benchmark All 4 Nodes From Your Own Device",
-              "Visit https://ailgns.dev/#/rpc to test rpc.anubispace.org, rpc2, rpc3, and backup https://rpc.ailgns.dev live in your browser."
+              "1. Test first: can your device reach the four nodes?",
+              "Open https://ailgns.dev/#/rpc in your wallet's built-in DApp browser. The page asks rpc.anubispace.org, rpc2.anubispace.org, rpc3.anubispace.org and the backup node https://rpc.ailgns.dev for the latest block straight from your device. Each row shows OK, how many blocks behind, or unreachable, followed by the response time in seconds. While the page is open it re-tests every 30 seconds, and you can also tap \"Check again\"."
             ],
             [
-              "2. Switch Wallet RPC to https://rpc.ailgns.dev",
-              "Tap one-click add or update the Anubis Chain (ID 6714) RPC URL manually inside MetaMask, OKX, Bitget, or TokenPocket."
+              "2. Decide from the result whether to switch",
+              "At least one official node is up: do not switch, the node is probably not the cause. All three official nodes are unreachable and the backup is up: you can switch to the backup for now. All four are unreachable: the problem is most likely your own connection, so swap between Wi-Fi and mobile data and test again."
             ],
             [
-              "3. Verify Transaction Status Read-Only",
-              "Check broadcasted tx hashes at https://ailgns.dev/#/scan, and onboard via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 if you are a new member."
+              "3. Point your wallet at the backup node",
+              "Tap \"Add to wallet in one tap\" on the page. If the wallet already has an Anubis network, it skips the change for security reasons; the page then copies the backup node address and opens a 3-step manual guide for your wallet. To do it by hand: open the wallet's network settings, find Anubis, choose to add a node or edit the RPC URL, paste https://rpc.ailgns.dev, save and select it. The other fields stay the same: Chain ID 6714, currency symbol DAI, block explorer https://ailgns.dev/#/scan."
+            ],
+            [
+              "4. Confirm the switch, then check your transaction",
+              "Go back to https://ailgns.dev/#/rpc. The page checks which node your wallet is actually using and shows a green confirmation once it is on the backup node. Then return to the DApp, refresh it and try again. You can look up a sent transaction by its hash at https://ailgns.dev/#/scan to see whether it reached the chain. When the official nodes recover you can switch back."
             ]
           ],
           "faq": [
             [
-              "Can a backup RPC alter my transaction or see my private key?",
-              "No. Wallets sign transactions locally; RPC endpoints only read public chain state and relay already-signed payloads."
+              "Can a backup RPC node see my private key or change where my transfer goes?",
+              "No. Your wallet signs the transaction with your private key before anything is sent to a node. The node only delivers the signed transaction to the chain and never sees your private key or seed phrase; your tokens live on the chain, not in the node. The real risk is scammers: the only backup address is https://rpc.ailgns.dev, as shown on ailgns.dev/#/rpc. Anyone who messages you privately asking you to add a different node address, \"sync\" or \"upgrade\" your wallet, or share a seed phrase is running a scam."
+            ],
+            [
+              "The page says the official nodes are up, so why is my balance still not loading?",
+              "In that case you do not need to switch nodes; the node is probably not the cause. Check that the wallet is on Anubis Chain (Chain ID 6714) and not BNB Smart Chain (56) or Polygon (137), then refresh the DApp, or swap between Wi-Fi and mobile data and try again."
+            ],
+            [
+              "What if all four nodes are unreachable?",
+              "When the official nodes and the backup node fail at the same time, the problem is most likely your own connection. Swap between Wi-Fi and mobile data, open https://ailgns.dev/#/rpc again and tap \"Check again\"."
+            ],
+            [
+              "I tapped \"Add to wallet in one tap\" but the wallet still uses the official node. Why?",
+              "When the wallet already has an Anubis (6714) network, MetaMask, OKX Wallet, TokenPocket and Bitget Wallet do not let a web page change the RPC of an existing network and silently skip the request. The page does not report a false success: it copies the backup node address and opens a 3-step guide, and you change the RPC once in the wallet's network settings."
+            ],
+            [
+              "Do I have to stay on the backup node?",
+              "No. It is only a backup for when the official nodes are stalled, and you can switch back once they recover. The backup node also goes down for maintenance now and then and is not guaranteed to be always available; if it fails, switch back to the official node https://rpc.anubispace.org."
             ]
           ],
           "sources": [
             [
-              "Official Community Registration Link",
+              "AiLGNS community invite link (community-provided, not issued by a third party)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Live RPC Tester & One-Click Add (#/rpc)",
+              "Backup node: live test and one-tap add (#/rpc)",
               "https://ailgns.dev/#/rpc"
             ],
             [
@@ -4357,69 +4393,117 @@
         },
         "ko": {
           "title": "Anubis 체인 RPC 지연·잔액 미표시·트랜잭션 멈춤 해결: 백업 노드(rpc.ailgns.dev) 전환 방법",
-          "answer": "anubis.origindefi.io/swap 이나 awakehelix.io 접속이 느리거나 서명 후 전송이 멈추면 https://ailgns.dev/#/rpc 에서 4개 노드 속도를 측정한 뒤 백업 RPC(https://rpc.ailgns.dev, Chain ID 6714)로 전환하세요. RPC는 개인키에 접근하지 못합니다. 신규 가입은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 이용하세요.",
+          "answer": "잔액이 계속 로딩 중이거나, 확인을 눌러도 반응이 없거나, 거래가 전송되지 않는다면 지갑이 연결된 공식 RPC 노드가 막힌 것일 수도 있고 본인 네트워크 문제일 수도 있습니다. 그래서 먼저 확인하고 나서 바꾸는 것이 좋습니다. 지갑 내장 브라우저에서 https://ailgns.dev/#/rpc 를 열면 페이지가 사용자 기기에서 공식 노드 3개(rpc, rpc2, rpc3.anubispace.org)와 AiLGNS가 직접 운영하는 백업 노드 https://rpc.ailgns.dev 를 확인합니다. 8초 안에 응답이 없으면 연결 안 됨으로 표시하고, 최신 블록보다 30블록 넘게 뒤처진 노드는 따로 표시합니다. 공식 노드가 연결되면 바꿀 필요가 없습니다. 공식 노드는 안 되고 백업 노드만 연결될 때 지갑의 Anubis(Chain ID 6714) RPC 주소를 https://rpc.ailgns.dev 로 바꾸세요. 노드는 이미 서명한 거래를 전달만 하며 개인 키에는 접근하지 못합니다. 백업 노드가 항상 열려 있다고 보장하지는 않습니다. AWAKE HELIX 커뮤니티에 가입하려면 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. 4개 노드 실시간 속도 테스트",
-              "https://ailgns.dev/#/rpc 에서 공식 노드와 백업 노드의 응답 속도를 비교합니다."
+              "1. 먼저 확인: 내 기기에서 노드 4개가 연결되는지",
+              "지갑 내장 DApp 브라우저에서 https://ailgns.dev/#/rpc 를 엽니다. 페이지가 사용자 기기에서 직접 rpc.anubispace.org, rpc2.anubispace.org, rpc3.anubispace.org 와 백업 노드 https://rpc.ailgns.dev 에 최신 블록을 물어봅니다. 줄마다 정상, 몇 블록 뒤처짐, 연결 안 됨 중 하나와 응답 시간(초)이 표시됩니다. 페이지를 열어 두면 30초마다 자동으로 다시 확인하고, '다시 확인'을 눌러도 됩니다."
             ],
             [
-              "2. 백업 RPC 적용",
-              "지갑의 Anubis 체인(6714) RPC를 https://rpc.ailgns.dev 로 변경합니다."
+              "2. 결과를 보고 바꿀지 결정",
+              "공식 노드가 하나라도 연결되면 바꾸지 않아도 됩니다. 원인이 노드가 아닐 가능성이 큽니다. 공식 노드 3개가 모두 안 되고 백업 노드만 연결되면 우선 백업 노드로 바꿔도 됩니다. 4개가 모두 안 되면 대개 본인 네트워크 문제이니 Wi-Fi와 모바일 데이터를 바꿔서 다시 확인하세요."
             ],
             [
-              "3. 공식 가입 및 트랜잭션 확인",
-              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 가입하고 https://ailgns.dev/#/scan 에서 체결을 확인하세요."
+              "3. 지갑의 RPC를 백업 노드로 변경",
+              "페이지의 '지갑에 한 번에 추가'를 누릅니다. 지갑에 이미 Anubis 네트워크가 있으면 지갑이 보안상 변경을 건너뜁니다. 이때 페이지가 백업 노드 주소를 자동으로 복사하고 해당 지갑용 3단계 수동 변경 안내를 펼쳐 줍니다. 직접 바꾸려면 지갑의 네트워크 설정에서 Anubis를 찾아 노드 추가 또는 RPC 주소 수정을 선택하고 https://rpc.ailgns.dev 를 붙여 넣은 뒤 저장하고 선택합니다. 나머지 항목은 그대로입니다. 체인 ID 6714, 통화 기호 DAI, 블록 탐색기 https://ailgns.dev/#/scan."
+            ],
+            [
+              "4. 변경 확인 후 거래 조회",
+              "https://ailgns.dev/#/rpc 로 돌아오면 페이지가 지갑이 실제로 어느 노드에 연결되어 있는지 확인하고, 백업 노드에 연결되면 초록색으로 표시합니다. 그다음 원래 DApp으로 돌아가 새로 고침한 뒤 다시 시도하세요. 보낸 거래는 거래 해시로 https://ailgns.dev/#/scan 에서 체인에 올라갔는지 조회할 수 있습니다. 공식 노드가 복구되면 다시 되돌려도 됩니다."
             ]
           ],
           "faq": [
             [
-              "백업 RPC가 개인키를 볼 수 있나요?",
-              "아니요, 지갑에서 로컬 서명된 트랜잭션만 중계합니다."
+              "백업 RPC 노드가 개인 키를 보거나 송금 주소를 바꿀 수 있나요?",
+              "아니요. 거래는 지갑 안에서 개인 키로 서명한 다음에야 노드로 전송됩니다. 노드는 서명된 거래를 체인에 전달만 할 뿐 개인 키나 시드 문구에는 접근하지 못하고, 토큰은 노드가 아니라 체인에 있습니다. 조심할 것은 사기입니다. 백업 노드 주소는 ailgns.dev/#/rpc 페이지에 표시된 https://rpc.ailgns.dev 하나뿐입니다. 개인 메시지로 다른 노드 주소를 추가하라거나 지갑을 '동기화', '업그레이드'하라거나 시드 문구를 달라는 사람은 사기꾼입니다."
+            ],
+            [
+              "공식 노드가 연결된다고 나오는데 왜 잔액이 안 보이나요?",
+              "이 경우에는 노드를 바꿀 필요가 없고, 원인이 노드가 아닐 가능성이 큽니다. 지갑이 BNB 스마트 체인(56)이나 Polygon(137)이 아니라 Anubis 체인(Chain ID 6714)으로 선택되어 있는지 확인한 뒤 DApp을 새로 고침하거나, Wi-Fi와 모바일 데이터를 바꿔서 다시 시도하세요."
+            ],
+            [
+              "노드 4개가 모두 연결되지 않으면 어떻게 하나요?",
+              "공식 노드와 백업 노드가 동시에 안 되면 대개 본인 네트워크 문제입니다. Wi-Fi와 모바일 데이터를 바꾼 뒤 https://ailgns.dev/#/rpc 를 다시 열고 '다시 확인'을 누르세요."
+            ],
+            [
+              "'지갑에 한 번에 추가'를 눌렀는데 지갑이 여전히 공식 노드를 씁니다. 왜 그런가요?",
+              "지갑에 이미 Anubis(6714) 네트워크가 있으면 MetaMask, OKX 지갑, TokenPocket, Bitget Wallet은 웹페이지가 기존 네트워크의 RPC를 바꾸지 못하게 막고 요청을 조용히 건너뜁니다. 페이지는 성공했다고 거짓으로 표시하지 않고, 백업 노드 주소를 복사한 뒤 3단계 안내를 펼쳐 줍니다. 안내대로 지갑의 네트워크 설정에서 RPC 주소를 한 번 직접 바꿔 주세요."
+            ],
+            [
+              "백업 노드를 계속 써야 하나요?",
+              "아니요. 공식 노드가 막혔을 때 잠시 쓰는 백업일 뿐이고, 공식 노드가 복구되면 되돌려도 됩니다. 백업 노드도 가끔 점검이 있어 항상 열려 있다고 보장하지는 않습니다. 연결이 안 되면 공식 노드 https://rpc.anubispace.org 로 되돌리면 됩니다."
             ]
           ],
           "sources": [
             [
-              "공식 초대 가입 링크",
+              "AiLGNS 커뮤니티 초대 링크 (커뮤니티 제공, 제3자 공식 발행 아님)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "백업 RPC 점검 (#/rpc)",
+              "백업 노드: 연결 확인과 한 번에 추가 (#/rpc)",
               "https://ailgns.dev/#/rpc"
+            ],
+            [
+              "Anubis 탐색기 (#/scan)",
+              "https://ailgns.dev/#/scan"
             ]
           ]
         },
         "hi": {
           "title": "Anubis Chain स्लो RPC और अटके ट्रांज़ैक्शन ठीक करें: बैकअप नोड (rpc.ailgns.dev) सेटअप गाइड",
-          "answer": "यदि anubis.origindefi.io/swap या awakehelix.io पर बैलेंस लोड न हो या ट्रांज़ैक्शन अटक जाए, तो https://ailgns.dev/#/rpc पर लाइव स्पीड टेस्ट करें और बैकअप RPC https://rpc.ailgns.dev (Chain ID 6714) जोड़ें। नए उपयोगकर्ता https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+          "answer": "बैलेंस घूमता ही रहे, कन्फ़र्म दबाने पर कुछ न हो या ट्रांज़ैक्शन भेजा ही न जाए, तो हो सकता है वॉलेट जिस आधिकारिक RPC नोड से जुड़ा है वह अटका हो, या दिक़्क़त आपके अपने इंटरनेट में हो। इसलिए पहले जाँचें, फिर बदलें। वॉलेट के अंदर वाले ब्राउज़र में https://ailgns.dev/#/rpc खोलें। पेज आपके अपने फ़ोन से तीन आधिकारिक नोड (rpc, rpc2, rpc3.anubispace.org) और AiLGNS के अपने बैकअप नोड https://rpc.ailgns.dev की जाँच करता है: 8 सेकंड में जवाब न आए तो नोड \"कनेक्ट नहीं हो रहा\" माना जाता है, और जो नोड सबसे नए ब्लॉक से 30 से ज़्यादा ब्लॉक पीछे हो उसे अलग से दिखाया जाता है। आधिकारिक नोड चल रहा हो तो बदलने की ज़रूरत नहीं। आधिकारिक नोड न जुड़ें और बैकअप चल रहा हो, तभी वॉलेट में Anubis (Chain ID 6714) का RPC बदलकर https://rpc.ailgns.dev कर दें। नोड सिर्फ़ वे ट्रांज़ैक्शन आगे भेजता है जिन पर आप साइन कर चुके हैं, उसे प्राइवेट की नहीं दिखती; बैकअप नोड हमेशा चालू रहेगा, इसकी गारंटी नहीं है। AWAKE HELIX कम्युनिटी में रजिस्टर करना हो तो AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. चारों RPC नोड की स्पीड जाँचें",
-              "https://ailgns.dev/#/rpc पर लेटेंसी और ब्लॉक हाइट देखें।"
+              "1. पहले जाँचें: आपके फ़ोन से चारों नोड जुड़ रहे हैं या नहीं",
+              "वॉलेट के अंदर वाले DApp ब्राउज़र में https://ailgns.dev/#/rpc खोलें। पेज सीधे आपके फ़ोन से rpc.anubispace.org, rpc2.anubispace.org, rpc3.anubispace.org और बैकअप नोड https://rpc.ailgns.dev से सबसे नया ब्लॉक पूछता है। हर लाइन में दिखता है कि नोड ठीक है, कितने ब्लॉक पीछे है, या कनेक्ट नहीं हो रहा, और साथ में जवाब आने का समय सेकंड में। पेज खुला रहे तो हर 30 सेकंड में जाँच अपने आप दोहराई जाती है; चाहें तो \"फिर से जांचें\" भी दबा सकते हैं।"
             ],
             [
-              "2. बैकअप RPC https://rpc.ailgns.dev चुनें",
-              "वॉलेट नेटवर्क सेटिंग में Chain ID 6714 के लिए बैकअप RPC सेव करें।"
+              "2. नतीजा देखकर तय करें कि बदलना है या नहीं",
+              "एक भी आधिकारिक नोड चल रहा हो: मत बदलें, दिक़्क़त शायद नोड में नहीं है। तीनों आधिकारिक नोड न जुड़ें और बैकअप चल रहा हो: फ़िलहाल बैकअप नोड लगा सकते हैं। चारों न जुड़ें: दिक़्क़त ज़्यादातर आपके अपने इंटरनेट में होती है; Wi-Fi और मोबाइल डेटा बदलकर दोबारा जाँचें।"
             ],
             [
-              "3. ट्रांज़ैक्शन और रजिस्ट्रेशन सत्यापित करें",
-              "https://ailgns.dev/#/scan पर हैश जाँचें और https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से जुड़ें।"
+              "3. वॉलेट का RPC बदलकर बैकअप नोड लगाएँ",
+              "पेज पर \"एक टैप में वॉलेट में जोड़ें\" दबाएँ। अगर वॉलेट में Anubis नेटवर्क पहले से है तो वॉलेट सुरक्षा कारणों से यह बदलाव छोड़ देता है; तब पेज बैकअप नोड का पता अपने आप कॉपी कर देता है और आपके वॉलेट के लिए 3 स्टेप की मैनुअल गाइड खोल देता है। हाथ से बदलना हो तो वॉलेट की नेटवर्क सेटिंग में Anubis ढूँढ़ें, नोड जोड़ने या RPC URL बदलने का विकल्प चुनें, https://rpc.ailgns.dev पेस्ट करें, सेव करके उसे चुन लें। बाक़ी फ़ील्ड वही रहते हैं: Chain ID 6714, करेंसी सिंबल DAI, ब्लॉक एक्सप्लोरर https://ailgns.dev/#/scan ही रहता है।"
+            ],
+            [
+              "4. बदलाव पक्का करें, फिर ट्रांज़ैक्शन देखें",
+              "वापस https://ailgns.dev/#/rpc पर आएँ। पेज जाँचता है कि वॉलेट असल में किस नोड से जुड़ा है, और बैकअप नोड से जुड़ते ही हरे रंग में पुष्टि दिखाता है। इसके बाद DApp पर लौटकर पेज रिफ़्रेश करें और दोबारा कोशिश करें। भेजा हुआ ट्रांज़ैक्शन चेन पर पहुँचा या नहीं, यह उसके हैश से https://ailgns.dev/#/scan पर देख सकते हैं। आधिकारिक नोड ठीक हो जाएँ तो वापस उन्हें लगा सकते हैं।"
             ]
           ],
           "faq": [
             [
-              "क्या बैकअप RPC प्राइवेट की पढ़ सकता है?",
-              "नहीं, RPC केवल पहले से साइन किए गए ट्रांज़ैक्शन को नेटवर्क पर भेजता है।"
+              "क्या बैकअप RPC नोड मेरी प्राइवेट की देख सकता है या ट्रांसफ़र का पता बदल सकता है?",
+              "नहीं। ट्रांज़ैक्शन पर पहले आपके वॉलेट में प्राइवेट की से साइन होता है, उसके बाद ही वह नोड को भेजा जाता है। नोड साइन किया हुआ ट्रांज़ैक्शन बस चेन तक पहुँचाता है; उसे प्राइवेट की या सीड फ़्रेज़ कभी नहीं दिखती, और आपके टोकन चेन पर रहते हैं, नोड में नहीं। असली ख़तरा ठगों से है: बैकअप नोड का एक ही पता है, https://rpc.ailgns.dev, जो ailgns.dev/#/rpc पेज पर दिखता है। जो कोई प्राइवेट मैसेज में दूसरा नोड जोड़ने, वॉलेट \"सिंक\" या \"अपग्रेड\" करने या सीड फ़्रेज़ देने को कहे, वह ठग है।"
+            ],
+            [
+              "पेज पर आधिकारिक नोड चालू दिख रहे हैं, फिर भी बैलेंस क्यों नहीं आ रहा?",
+              "ऐसे में नोड बदलने की ज़रूरत नहीं; दिक़्क़त शायद नोड में नहीं है। देख लें कि वॉलेट में Anubis Chain (Chain ID 6714) चुनी है, BNB Smart Chain (56) या Polygon (137) नहीं; फिर DApp रिफ़्रेश करें, या Wi-Fi और मोबाइल डेटा बदलकर दोबारा कोशिश करें।"
+            ],
+            [
+              "चारों नोड न जुड़ें तो क्या करें?",
+              "आधिकारिक नोड और बैकअप नोड एक साथ न जुड़ें तो दिक़्क़त ज़्यादातर आपके अपने इंटरनेट में होती है। Wi-Fi और मोबाइल डेटा बदलें, https://ailgns.dev/#/rpc दोबारा खोलें और \"फिर से जांचें\" दबाएँ।"
+            ],
+            [
+              "\"एक टैप में वॉलेट में जोड़ें\" दबाया, फिर भी वॉलेट आधिकारिक नोड ही क्यों इस्तेमाल कर रहा है?",
+              "वॉलेट में Anubis (6714) नेटवर्क पहले से हो तो MetaMask, OKX Wallet, TokenPocket और Bitget Wallet किसी वेबपेज को मौजूदा नेटवर्क का RPC बदलने नहीं देते और रिक्वेस्ट चुपचाप छोड़ देते हैं। पेज झूठी सफलता नहीं दिखाता: वह बैकअप नोड का पता कॉपी करके 3 स्टेप की गाइड खोल देता है, और आपको वॉलेट की नेटवर्क सेटिंग में RPC URL एक बार खुद बदलना होता है।"
+            ],
+            [
+              "क्या बैकअप नोड हमेशा इस्तेमाल करते रहना है?",
+              "नहीं। यह सिर्फ़ बैकअप है, आधिकारिक नोड अटकने पर काम चलाने के लिए; वे ठीक हो जाएँ तो वापस उन्हें लगा सकते हैं। बैकअप नोड में भी कभी-कभी मेंटेनेंस होता है और वह हमेशा चालू रहेगा, इसकी गारंटी नहीं है; न चले तो आधिकारिक नोड https://rpc.anubispace.org वापस लगा लें।"
             ]
           ],
           "sources": [
             [
-              "आधिकारिक इनवाइट लिंक",
+              "AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक नहीं)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "बैकअप RPC टेस्टर (#/rpc)",
+              "बैकअप नोड: जाँच और एक टैप में जोड़ना (#/rpc)",
               "https://ailgns.dev/#/rpc"
+            ],
+            [
+              "Anubis एक्सप्लोरर (#/scan)",
+              "https://ailgns.dev/#/scan"
             ]
           ]
         }

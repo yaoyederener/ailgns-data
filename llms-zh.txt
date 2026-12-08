@@ -451,13 +451,21 @@
 ### Anubis 链官方 RPC 卡顿、余额刷不出来或交易发不出去？公开备用节点（rpc.ailgns.dev）实测切换教程
 
 - **原文链接**：https://ailgns.dev/reference/zh/anubis-rpc-slow-failed-tx-troubleshooting/
-- **核心结论**：当 anubis.origindefi.io/swap、awakehelix.io 或钱包出现余额加载转圈、点确认没反应、交易长时间 Pending 时，通常是官方 RPC 节点拥堵。打开 https://ailgns.dev/#/rpc 在本机实测官方 3 个节点与本站公开备用节点 https://rpc.ailgns.dev 的实时延迟与区块高度，一键切换即可恢复流畅（节点只读转发、绝不碰私钥）。新用户请先通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册。
-  1. **1. 实时诊断从你当前网络连 4 个节点的速度**：打开 https://ailgns.dev/#/rpc，页面直接在你手机本地测速 rpc.anubispace.org、rpc2、rpc3 与备用节点 https://rpc.ailgns.dev，自动显示延迟与是否落后区块。
-  2. **2. 一键添加或手动替换钱包里的 RPC URL**：在钱包 Anubis Chain（Chain ID 6714）设置中将 RPC URL 改为 https://rpc.ailgns.dev，保存后刷新 DApp 页面即可秒出余额。
-  3. **3. 若四个节点全红怎么办？**：说明当前本地网络受限，切换 Wi-Fi 与手机 4G/5G 流量后再打开 https://ailgns.dev/#/rpc 重测即可。
-  4. **4. 流畅上链后再进行注册与交易**：网络恢复后，打开官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成绑定，或前往 https://ailgns.dev/#/otc 交易。
-- **问：换成本站备用 RPC 节点会泄露私钥或改我转账地址吗？**
-  答：绝对不会。交易完全在你钱包本地用私钥签好名后才发给节点，RPC 节点既看不到私钥也无法篡改任何已签名参数。
+- **核心结论**：余额一直转圈、点确认没反应、交易发不出去，有时是钱包连的官方 RPC 节点卡了，也可能是你自己的网络问题，所以先测再换。在钱包内置浏览器打开 https://ailgns.dev/#/rpc，页面会从你这台设备检测 3 个官方节点（rpc、rpc2、rpc3.anubispace.org）和 AiLGNS 自建的备用节点 https://rpc.ailgns.dev 。8 秒没回应算连不上，比最新区块落后超过 30 块会单独标出。官方节点是通的就不用换；官方连不上而备用节点通，再把钱包里 Anubis（Chain ID 6714）的 RPC 地址改成 https://rpc.ailgns.dev。节点只转发你已经签好名的交易，接触不到私钥；备用节点不承诺永远可用。想注册 AWAKE HELIX 社区，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1. 先测：四个节点从你这边连过去通不通**：在钱包内置的 DApp 浏览器里打开 https://ailgns.dev/#/rpc。页面直接从你的设备去问 rpc.anubispace.org、rpc2.anubispace.org、rpc3.anubispace.org 和备用节点 https://rpc.ailgns.dev 的最新区块，每一行显示「正常」「落后多少块」或「连不上」，后面带响应秒数。页面开着时每 30 秒自动重测一次，也可以点「重新检测」。
+  2. **2. 看结果决定换不换**：官方节点有一个是通的：不用换，问题多半不在节点。官方三个都连不上、备用节点通：可以先换成备用节点。四个都连不上：多半是你自己的网络问题，Wi-Fi 和手机流量互换一下再测。
+  3. **3. 把钱包的 RPC 换成备用节点**：点页面上的「一键添加到钱包」。钱包里已经有 Anubis 网络时，钱包出于安全限制会跳过网页的修改，这时页面会自动复制备用节点地址，并展开对应钱包的 3 步手动教程。手动改法：进钱包的网络设置，找到 Anubis，选「添加节点」或「修改 RPC 地址」，粘贴 https://rpc.ailgns.dev，保存并选中。其它几项不变：链 ID 6714、货币符号 DAI、区块浏览器 https://ailgns.dev/#/scan。
+  4. **4. 确认换好了，再查交易**：切回 https://ailgns.dev/#/rpc，页面会检测钱包现在实际连的是哪个节点，连上备用节点会显示绿色确认。之后回到原来的 DApp 刷新页面再操作。发出去的交易可以拿交易哈希到 https://ailgns.dev/#/scan 查有没有上链。官方节点恢复后可以换回去。
+- **问：换成备用 RPC 节点会泄露私钥或改我的转账地址吗？**
+  答：不会。交易是在你钱包里用私钥签好名之后才发给节点的，节点只负责把签好名的交易送上链，接触不到私钥和助记词；币在链上，不在节点里。要当心的是骗子：备用节点只认 ailgns.dev/#/rpc 页面上显示的 https://rpc.ailgns.dev 这一个地址，有人私聊让你改成别的节点地址、「同步」或「升级」钱包、或者要助记词，都是诈骗。
+- **问：页面显示官方节点是通的，为什么余额还是刷不出来？**
+  答：这种情况不用换节点，问题多半不在节点上。先确认钱包当前选的是 Anubis 链（Chain ID 6714）而不是 BSC（56）或 Polygon（137），再刷新 DApp 页面，或者 Wi-Fi 和流量互换后重试。
+- **问：四个节点全都连不上怎么办？**
+  答：官方节点和备用节点同时连不上，多半是你自己的网络问题。Wi-Fi 和手机流量互换一下，再打开 https://ailgns.dev/#/rpc 点「重新检测」。
+- **问：点了「一键添加到钱包」，为什么钱包还在用官方节点？**
+  答：钱包里已经有 Anubis（6714）网络时，MetaMask、OKX、TokenPocket、Bitget 等钱包不允许网页直接改已有网络的节点地址，会静默跳过。页面不会假报成功，而是自动复制备用节点地址并展开 3 步教程，照着在钱包的网络设置里手动改一次就行。
+- **问：备用节点要一直用下去吗？**
+  答：不用。它只是备用：官方节点卡的时候顶一下，官方恢复后可以换回去。备用节点偶尔也会维护，不承诺永远可用，连不上时换回官方节点 https://rpc.anubispace.org 就行。
 
 ### 怎么不连钱包直接查询 Origin LGNS / Anubis Swap / AWAKE HELIX 交易哈希与钱包余额？
 

@@ -293,7 +293,7 @@
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-rpc-slow-failed-tx-troubleshooting/"/>
     <id>https://ailgns.dev/reference/zh/anubis-rpc-slow-failed-tx-troubleshooting/</id>
     <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">当 anubis.origindefi.io/swap、awakehelix.io 或钱包出现余额加载转圈、点确认没反应、交易长时间 Pending 时，通常是官方 RPC 节点拥堵。</summary>
+    <summary type="text">余额一直转圈、点确认没反应、交易发不出去，有时是钱包连的官方 RPC 节点卡了，也可能是你自己的网络问题，所以先测再换。</summary>
   </entry>
   <entry>
     <title type="text">anubis.origindefi.io/swap（Anubis Swap）使用教程、50% 卖税说明、OTC 省钱对比与官方注册入口 | AiLGNS OTC</title>
