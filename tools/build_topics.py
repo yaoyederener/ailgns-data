@@ -69,6 +69,30 @@ def topic_links(lang):
     return rows
 
 
+_SLUG_STOP = {'how', 'to', 'vs', 'and', 'the', 'a', 'an', 'guide', 'for', 'in', 'on', 'of', 'by', 'with', 'step', 'is', 'what', 'io', 'or', 'from', 'not'}
+
+
+def _slug_words(slug):
+    return {w for w in slug.strip('/').split('/')[-1].split('-') if w and w not in _SLUG_STOP}
+
+
+def _nearest_topics(slug, candidates):
+    """从 candidates [(路由, 标题)] 里挑出网址用词和 slug 重合最多的专题；越少见的词权重越高，没有重合的不选。"""
+    import math
+    words = [_slug_words(href) for href, _ in candidates]
+    df = {}
+    for ws in words:
+        for w in ws:
+            df[w] = df.get(w, 0) + 1
+    mine = _slug_words(slug)
+    scored = []
+    for i, (pair, ws) in enumerate(zip(candidates, words)):
+        score = sum(math.log(1 + len(candidates) / df[w]) for w in ws & mine)
+        if score > 0:
+            scored.append((-score, i, pair))
+    return [pair for _, _, pair in sorted(scored)]
+
+
 def topic_list(lang):
     items = ''.join(f'<li><a href="{href}">{escape(title)}</a></li>' for href, title in topic_links(lang))
     return f'<section><h2>{UI[lang]["topics"]}</h2><ul class="morelist">{items}</ul></section>'
@@ -114,7 +138,12 @@ def render_topic(lang, slug):
         # Prioritize core 3-site + registration pages first in related mesh
         priority = ('aeo-direct-answers', 'register-awake-helix-lgns', 'origindefi-io-guide', 'anubis-origindefi-swap', 'awakehelix-io-swap-community', 'origin-anubis-awakehelix-ecosystem-map', 'origin-lgns-aladdin-official-guide')
         siblings.sort(key=lambda pair: (0 if any(p in pair[0] for p in priority) else 1))
-        rel_items = ''.join(f'<li><a href="{href}">{escape(lbl)}</a></li>' for href, lbl in siblings[:6])
+        # 前 3 条保留核心入口页，后 3 条换成和本页话题最接近的专题（按网址用词的重合度），
+        # 让专题之间真正互相链接，而不是每页都只链到同样的 6 个入口页。
+        picked = siblings[:3]
+        picked += [pair for pair in _nearest_topics(slug, [s for s in siblings if s not in picked])][:3]
+        picked += [pair for pair in siblings if pair not in picked][:6 - len(picked)]
+        rel_items = ''.join(f'<li><a href="{href}">{escape(lbl)}</a></li>' for href, lbl in picked)
         rel_html = f'<section id="related"><h2>{labels["related"]}</h2><ul class="morelist">{rel_items}</ul></section>' if rel_items else ''
         eco_html = render_ecosystem_table(lang)
         actions_html = f'<div class="actions"><a class="button" href="/#/otc">{escape(labels["otc_cta"])} ↗</a></div>'
