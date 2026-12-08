@@ -157,7 +157,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Polygon 链 Origin LGNS、Anubis 链 LGNS 与 AiLGNS 有什么区别？合约地址与小数位全对照](https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/)
 - [Origin DeFi（origindefi.io）质押、领动态排放与 AWAKE HELIX 24 小时涡轮全流程（含一键涡轮助手）](https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/)
 - [为什么 Anubis 链钱包里的 DAI 转不出去？导入可转账 DAI 合约（0x83fd...de14）一分钟解决](https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/)
-- [Polygon / BSC 的 USDT 怎么 0 手续费跨链换成 Anubis 链 DAI？（进链 2 分钟教程）](https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/)
+- [Polygon / BSC 的 USDT 怎么换成 Anubis 链的 DAI？（两步、本站不收服务费，约 2～4 分钟到）](https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/)
 - [origindefi.io 与 awakehelix.io 真假辨别与防骗核验清单（识别假官网、假 App 与同名假 AILGNS）](https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/)
 - [origindefi.io（Origin DeFi LGNS）与 AiLGNS 实时价格怎么查？DEX 池子 K 线与 OTC 实收对比](https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/)
 - [苹果 iPhone、安卓与华为鸿蒙手机如何用 DApp 浏览器打开 origindefi.io / awakehelix.io 与安装永久桌面入口？](https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/)
@@ -204,7 +204,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Polygon Origin LGNS vs Anubis Bridged LGNS vs AiLGNS: Verified Contracts, Decimals & Markets](https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/)
 - [Origin DeFi Staking, Dynamic Emissions & AWAKE HELIX 24h Turbine Workflow (One-Page Turbine Helper)](https://ailgns.dev/reference/en/origindefi-stake-bond-turbine-workflow/)
 - [Fix Anubis Chain DAI Cannot Transfer: Add Transferable DAI Token Contract (0x83fd...de14)](https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/)
-- [How to Bridge Polygon or BSC USDT to Anubis Chain DAI With 0% Platform Fee](https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/)
+- [How to Turn Polygon or BSC USDT Into Anubis Chain DAI (Two Steps, No AiLGNS Service Fee)](https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/)
 - [Anti-Phishing Audit for origindefi.io, awakehelix.io & AiLGNS: Spot Fake Login Sites, Fake APKs & Fake Tokens](https://ailgns.dev/reference/en/spot-fake-origindefi-awakehelix-scam-sites/)
 - [Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value](https://ailgns.dev/reference/en/origindefi-io-price-value-tracker/)
 - [Mobile DApp Browser & Safe PWA Setup for origindefi.io, awakehelix.io & ailgns.dev (iOS, Android & HarmonyOS)](https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/)
@@ -251,7 +251,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Polygon 오리진 LGNS · Anubis LGNS · AiLGNS 컨트랙트 주소와 소수점 완벽 비교](https://ailgns.dev/reference/ko/polygon-lgns-vs-anubis-lgns-difference/)
 - [Origin DeFi 스테이킹·동적 보상 수령 및 AWAKE HELIX 24시간 터빈 원페이지 가이드](https://ailgns.dev/reference/ko/origindefi-stake-bond-turbine-workflow/)
 - [Anubis 체인 지갑 DAI 전송 불가 해결법: 전송용 DAI 컨트랙트(0x83fd...de14) 추가](https://ailgns.dev/reference/ko/fix-anubis-dai-cannot-transfer-wallet/)
-- [Polygon · BSC USDT를 수수료 0%로 Anubis 체인 DAI로 브리지하는 방법](https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/)
+- [Polygon · BSC의 USDT를 Anubis 체인 DAI로 바꾸는 방법 (2단계, AiLGNS 서비스 수수료 없음)](https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/)
 - [origindefi.io · awakehelix.io 피싱 구별 및 가짜 앱·가짜 AiLGNS 사기 예방 체크리스트](https://ailgns.dev/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/)
 - [origindefi.io 오리진 LGNS · AiLGNS 실시간 시세 조회 및 DEX vs OTC 실수령 비교](https://ailgns.dev/reference/ko/origindefi-io-price-value-tracker/)
 - [아이폰·안드로이드에서 origindefi.io · awakehelix.io 지갑 DApp 브라우저 및 안전한 PWA 홈 화면 추가 방법](https://ailgns.dev/reference/ko/origindefi-awakehelix-mobile-dapp-browser-guide/)
@@ -298,7 +298,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Polygon Origin LGNS, Anubis LGNS और AiLGNS में अंतर: कॉन्ट्रैक्ट एड्रेस और दशमलव तुलना](https://ailgns.dev/reference/hi/polygon-lgns-vs-anubis-lgns-difference/)
 - [Origin DeFi स्टेकिंग, डायनामिक रिवार्ड और AWAKE HELIX 24 घंटे टर्बाइन गाइड](https://ailgns.dev/reference/hi/origindefi-stake-bond-turbine-workflow/)
 - [Anubis Chain पर DAI ट्रांसफर न होने का समाधान: कॉन्ट्रैक्ट 0x83fd...de14 जोड़ें](https://ailgns.dev/reference/hi/fix-anubis-dai-cannot-transfer-wallet/)
-- [Polygon या BSC USDT को 0% फीस पर Anubis Chain DAI में ब्रिज कैसे करें](https://ailgns.dev/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/)
+- [Polygon या BSC के USDT को Anubis Chain के DAI में कैसे बदलें (दो चरण, AiLGNS की कोई सर्विस फीस नहीं)](https://ailgns.dev/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/)
 - [origindefi.io और awakehelix.io असली या नकली? फेक वेबसाइट, फेक APK और स्कैम से बचाव चेकलिस्ट](https://ailgns.dev/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/)
 - [origindefi.io Origin LGNS और AiLGNS लाइव प्राइस ट्रैकर: DEX चार्ट बनाम OTC नेट वैल्यू](https://ailgns.dev/reference/hi/origindefi-io-price-value-tracker/)
 - [iPhone और Android पर origindefi.io / awakehelix.io DApp ब्राउज़र और सुरक्षित PWA सेटअप गाइड](https://ailgns.dev/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/)
@@ -772,20 +772,26 @@ Anubis Chain（Chain ID 6714）底层规则将网络自带的原生 DAI 仅用�
 - **Q: 添加了 0x83fd...de14 后钱包总资产看起来翻倍了正常吗？**
   A: 正常现象，因为部分钱包把原生余额和 ERC-20 映射余额同时统计了一遍，实际链上余额只有一份，可在 https://ailgns.dev/#/scan 核对准确总额。
 
-### Polygon / BSC 的 USDT 怎么 0 手续费跨链换成 Anubis 链 DAI？（进链 2 分钟教程）
+### Polygon / BSC 的 USDT 怎么换成 Anubis 链的 DAI？（两步、本站不收服务费，约 2～4 分钟到）
 URL: https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-想把 Polygon 或 BSC 链上的 USDT 转入 Anubis Chain（Chain ID 6714）作为 DAI 买币或付 Gas，直接访问 https://ailgns.dev/#/usdt 走本站 0 服务费官方跨链桥通道：进链约 2 分钟到账，出链约 2 小时，零平台加价。资金入链前，新用户请先在钱包浏览器打开官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区绑定。
+在钱包里打开 https://ailgns.dev/#/usdt ，选「本站通道」，分两步：先在 Polygon 或 BSC 上把 USDT 换成 DAI（KyberSwap / ParaSwap 聚合器自动比价），再用 Anubis 官方跨链桥把 DAI 跨到 Anubis Chain（Chain ID 6714）。AiLGNS 不收服务费，官方桥也不收费，只付源链 Gas（POL 或 BNB），换币价差由池子决定。Polygon 进链约 2 分钟，BSC 按约 4 分钟估；过桥一笔最少 10 DAI，BSC 一次最多换 2 万 USDT。每一步都由你自己的钱包签名，本站不经手你的币。
 
-1. **1. 新人先完成社区注册绑定**: 打开 Web3 钱包（OKX / Bitget / TokenPocket / MetaMask）DApp 浏览器，切至 Anubis Chain（6714）并打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成绑定。
-2. **2. 在 Polygon 或 BSC 准备 USDT 与少量 Gas**: 确保源链有少量 POL（Polygon）或 BNB（BSC）作为源链矿工费，然后打开 https://ailgns.dev/#/usdt 连接钱包。
-3. **3. 发起 0 服务费跨链至 Anubis DAI**: 输入跨链金额，确认方向为「Polygon / BSC USDT → Anubis DAI」，在钱包签名授权并确认跨链；标准进链通道通常约 2 分钟到账。
-4. **4. 到账后即可在四大生态无缝使用**: 到账的 DAI 既可当 Anubis 链 Gas，也可直接去 https://ailgns.dev/#/otc 0 挂单费买 AiLGNS / LGNS，或在 awakehelix.io/#/swap 参与生态。
-- **Q: 跨链桥进链和出链分别要多久？收平台费吗？**
-  A: 标准官方桥通道进 Anubis 链约 2 分钟、出链约 2 小时，本站通道 0 额外平台服务费（仅需底层链自身矿工费）。
-- **Q: 跨链后怎么查是否到账？**
-  A: 粘贴你的 0x 地址到 https://ailgns.dev/#/scan，即可实时看到 Anubis 链 DAI 余额变化与跨链到账记录。
+1. **1. 准备 USDT 和一点源链 Gas**: USDT 要在 Polygon 或 BSC 上、在你自己的钱包里（OKX / Bitget / TokenPocket / MetaMask 等）。Polygon 上至少留 0.02 POL，BSC 上留一点 BNB 付 Gas。用钱包的 DApp 浏览器打开 https://ailgns.dev/#/usdt 并连接钱包。
+2. **2. 选「本站通道」，填数量看报价**: 标题下有两个通道：「本站通道」走官方桥、0 手续费；「秒到通道」是第三方 GaleBridge，要收费，而且只做从 Anubis 往外提，充进 Anubis 用不上。选本站通道，付出选 Polygon 或 BSC 的 USDT，到账选 Anubis 的 DAI，填数量后页面会显示预计到手。过桥一笔最少 10 DAI；BSC 上 DAI 的池子浅，一次最多换 2 万 USDT，大额走 Polygon。
+3. **3. 按钱包提示依次确认**: 先换币（USDT → DAI，成交滑点超过 0.5% 会自动取消，币不动），再授权并过桥。授权只授权这一笔的数量，钱包弹出时直接确认、不要把数量改小，否则下一步会因为授权不够而做不了。第一次用建议先拿 20 USDT 左右小额试一笔。
+4. **4. 等到账，查进度**: Polygon 进 Anubis 约 2 分钟，BSC 按约 4 分钟估。页面上的「我的跨链记录」直接读官方桥的订单，点「查询进度」能看到这一笔到没到；也可以把地址粘到 https://ailgns.dev/#/scan 看 DAI 余额。DAI 是 Anubis 链的 Gas 币，到账后就能付 Gas，也可以去 https://ailgns.dev/#/otc 买 AiLGNS / LGNS（挂单、撤单免费，成交时吃单方付 1%）。
+- **Q: 进链和出链分别要多久？收多少费？**
+  A: 本站通道（官方桥）：Polygon 进 Anubis 约 2 分钟，BSC 进 Anubis 按约 4 分钟估；从 Anubis 回 Polygon 约 2 小时 10 分钟，这是官方桥的安全规则，不是卡住了。AiLGNS 不收服务费，官方桥也不收费，只付链上 Gas；换币那一步的价差由聚合器找到的池子决定，页面显示的预计到手就是扣完之后的数。
+- **Q: 能从 Anubis 把 DAI 提回 BSC 吗？**
+  A: 本站通道不能。官方桥没有 DAI 从 Anubis 回 BSC 这条路，只能回 Polygon，到 Polygon 后页面可以接着把 DAI 换回 USDT。想直接回 BSC，只能用同一页的「秒到通道」（第三方 GaleBridge，要收费）。
+- **Q: 「秒到通道」能用来充进 Anubis 吗？**
+  A: 不能，也用不着：本站通道进链本来就只要约 2 分钟。「秒到通道」走第三方 GaleBridge，约 20 秒，只做从 Anubis 往外提到 Polygon 或 BSC；它要收费，另外加本站 0.05% 服务费，具体数字以页面当时显示的合计为准。
+- **Q: 跨链前一定要先注册吗？**
+  A: 不用。换币和过桥只需要钱包和源链 Gas，和注册没有关系。https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 是 AiLGNS 社区提供的邀请链接（不是 Origin DeFi 或 AWAKE HELIX 官方发布的），想参与 AWAKE HELIX 社区时才需要，流程以 awakehelix.io 页面为准。
+- **Q: 跨过去后怎么确认到账？**
+  A: 在 https://ailgns.dev/#/usdt 的「我的跨链记录」点「查询进度」，它直接读官方桥上你这个钱包的订单，换手机、换浏览器也查得到。也可以把 0x 地址粘到 https://ailgns.dev/#/scan 看 Anubis 链上的 DAI 余额。
 
 ### origindefi.io 与 awakehelix.io 真假辨别与防骗核验清单（识别假官网、假 App 与同名假 AILGNS）
 URL: https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/
@@ -1448,18 +1454,26 @@ On Anubis Chain (Chain ID 6714), native DAI pays transaction gas only and cannot
 - **Q: Why does my wallet total look doubled after adding 0x83fd...de14?**
   A: Some wallets sum both native and mapped ERC-20 views; your true on-chain balance is one single pool verifiable at https://ailgns.dev/#/scan.
 
-### How to Bridge Polygon or BSC USDT to Anubis Chain DAI With 0% Platform Fee
+### How to Turn Polygon or BSC USDT Into Anubis Chain DAI (Two Steps, No AiLGNS Service Fee)
 URL: https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-Move USDT from Polygon or BNB Smart Chain (BSC) to Anubis Chain (Chain ID 6714) DAI via https://ailgns.dev/#/usdt with 0% platform fee: inbound deposits settle in roughly 2 minutes and outbound withdrawals in roughly 2 hours. New users should first register their wallet via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside a Web3 wallet DApp browser.
+Open https://ailgns.dev/#/usdt in your wallet and use the standard channel. It takes two steps: swap USDT to DAI on Polygon or BSC through the KyberSwap / ParaSwap aggregators, then send the DAI to Anubis Chain (Chain ID 6714) over the official Anubis bridge. AiLGNS charges no service fee and the official bridge charges none either; you pay source-chain gas (POL or BNB) plus whatever the swap pool costs. Polygon deposits take about 2 minutes and BSC is estimated at about 4. The bridge minimum is 10 DAI, and BSC swaps are capped at 20,000 USDT each. You sign every step in your own wallet; the site never holds your funds.
 
-1. **1. Complete Official Community Registration First**: Open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask on Anubis Chain (ID 6714).
-2. **2. Prepare Source USDT + Native Gas**: Keep a tiny amount of POL (Polygon) or BNB (BSC) for source-chain gas, then open https://ailgns.dev/#/usdt.
-3. **3. Confirm 0%-Fee Bridge Transfer**: Select direction Polygon/BSC USDT → Anubis DAI, approve and confirm in your wallet; inbound fills arrive in ~2 minutes.
-4. **4. Verify Arrival & Trade With 0% Maker Fee**: Verify your Anubis DAI balance at https://ailgns.dev/#/scan and trade on https://ailgns.dev/#/otc or awakehelix.io/#/swap.
-- **Q: Does the standard bridge route charge an extra platform markup?**
-  A: No. The standard bridge route at https://ailgns.dev/#/usdt charges 0% platform fee—you pay only standard network gas.
+1. **1. Get USDT and a little source-chain gas ready**: Your USDT must be on Polygon or BSC, in your own wallet (OKX, Bitget, TokenPocket, MetaMask and similar). Keep at least 0.02 POL on Polygon, or a little BNB on BSC, for gas. Open https://ailgns.dev/#/usdt in the wallet's DApp browser and connect.
+2. **2. Pick the standard channel and check the quote**: There are two channels under the page title: the standard channel uses the official bridge with no fee, and the fast channel uses the third-party GaleBridge, which charges a fee and only handles withdrawals out of Anubis, so it does not apply to deposits. Choose the standard channel, pay with Polygon or BSC USDT, receive Anubis DAI, and enter an amount to see the estimated amount you will receive. The bridge minimum is 10 DAI. DAI liquidity on BSC is thin, so one swap there is capped at 20,000 USDT; use Polygon for larger amounts.
+3. **3. Confirm each prompt in your wallet**: First the swap (USDT to DAI; it cancels itself if slippage goes beyond 0.5%, and your tokens stay put), then the approval and the bridge transfer. The approval covers only this one amount. Confirm it as shown and do not lower the number in your wallet, or the next step will fail for lack of allowance. For a first run, try a small amount such as 20 USDT.
+4. **4. Wait for arrival and check progress**: Polygon to Anubis takes about 2 minutes; BSC is estimated at about 4. The bridge record list on the page reads your orders straight from the official bridge, so you can see whether this transfer has arrived. You can also paste your address into https://ailgns.dev/#/scan to check your DAI balance. DAI is the gas coin on Anubis, so once it lands you can pay gas or buy AiLGNS / LGNS on https://ailgns.dev/#/otc (listing and cancelling are free; the taker pays 1% when a trade fills).
+- **Q: How long does each direction take, and what does it cost?**
+  A: On the standard channel (official bridge), Polygon to Anubis takes about 2 minutes and BSC to Anubis is estimated at about 4. Anubis back to Polygon takes about 2 hours 10 minutes; that is the official bridge's safety rule, not a stuck transfer. AiLGNS charges no service fee and the official bridge charges none, so you pay only network gas. The swap step carries whatever price difference the aggregator's pool gives, and the estimate on the page already reflects it.
+- **Q: Can I withdraw DAI from Anubis back to BSC?**
+  A: Not on the standard channel. The official bridge has no route for DAI from Anubis to BSC, only back to Polygon. Once the DAI is on Polygon, the page can swap it back to USDT. To go straight back to BSC, the only option is the fast channel on the same page (third-party GaleBridge, which charges a fee).
+- **Q: Can I use the fast channel to deposit into Anubis?**
+  A: No, and there is no need: the standard channel already takes only about 2 minutes inbound. The fast channel uses the third-party GaleBridge, takes about 20 seconds, and only handles withdrawals from Anubis to Polygon or BSC. GaleBridge charges a fee and AiLGNS adds a 0.05% service fee on that channel; go by the total shown on the page at the time.
+- **Q: Do I have to register before bridging?**
+  A: No. Swapping and bridging need only a wallet and source-chain gas. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is an invite link provided by the AiLGNS community, not one issued by Origin DeFi or AWAKE HELIX. You need it only if you want to join the AWAKE HELIX community, and the flow there follows the awakehelix.io page.
+- **Q: How do I confirm the DAI arrived?**
+  A: Use the bridge record list on https://ailgns.dev/#/usdt and tap the progress check. It reads your wallet's orders directly from the official bridge, so it works even after switching phone or browser. You can also paste your 0x address into https://ailgns.dev/#/scan to see your DAI balance on Anubis.
 
 ### Anti-Phishing Audit for origindefi.io, awakehelix.io & AiLGNS: Spot Fake Login Sites, Fake APKs & Fake Tokens
 URL: https://ailgns.dev/reference/en/spot-fake-origindefi-awakehelix-scam-sites/
@@ -2093,17 +2107,26 @@ Anubis 체인(6714)의 기본 네이티브 DAI는 가스비 전용이라 지갑�
 - **Q: 토큰 추가 후 잔액이 2배로 보입니다.**
   A: 네이티브와 ERC-20이 동일 잔액을 공유하기 때문에 일부 지갑에서 중복 합산되는 정상 현상입니다.
 
-### Polygon · BSC USDT를 수수료 0%로 Anubis 체인 DAI로 브리지하는 방법
+### Polygon · BSC의 USDT를 Anubis 체인 DAI로 바꾸는 방법 (2단계, AiLGNS 서비스 수수료 없음)
 URL: https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-https://ailgns.dev/#/usdt 브리지를 통해 Polygon 또는 BSC의 USDT를 플랫폼 수수료 0%로 Anubis 체인(6714) DAI로 전환할 수 있습니다(입금 약 2분, 출금 약 2시간). 신규 사용자는 먼저 지갑 브라우저에서 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 가입하세요.
+지갑에서 https://ailgns.dev/#/usdt 를 열고 기본 채널을 선택하면 두 단계로 끝납니다. 먼저 Polygon 또는 BSC에서 USDT를 DAI로 바꾸고(KyberSwap / ParaSwap 애그리게이터가 가격을 비교), 이어서 Anubis 공식 브리지로 DAI를 Anubis 체인(Chain ID 6714)으로 보냅니다. AiLGNS는 서비스 수수료를 받지 않고 공식 브리지도 수수료가 없어, 출발 체인의 가스비(POL 또는 BNB)와 스왑 풀의 가격 차이만 부담합니다. Polygon에서는 약 2분, BSC에서는 약 4분으로 예상됩니다. 브리지는 한 번에 최소 10 DAI이고, BSC는 한 번에 최대 2만 USDT까지 바꿀 수 있습니다. 모든 단계는 본인 지갑으로 서명하며, 사이트가 자금을 맡지 않습니다.
 
-1. **1. 공식 초대 링크로 먼저 등록**: Anubis 체인(6714) 지갑 DApp 브라우저에서 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 등록합니다.
-2. **2. 브리지 실행**: https://ailgns.dev/#/usdt 에서 Polygon/BSC USDT → Anubis DAI 방향을 선택하고 지갑 서명합니다(약 2분 소요).
-3. **3. 입금 확인 및 OTC 거래**: https://ailgns.dev/#/scan 에서 도착을 확인하고 https://ailgns.dev/#/otc 에서 거래하세요.
-- **Q: 브리지 플랫폼 수수료가 있나요?**
-  A: 표준 채널 플랫폼 수수료는 0%이며 네트워크 가스비만 발생합니다.
+1. **1. USDT와 출발 체인 가스비 준비**: USDT는 Polygon 또는 BSC에, 본인 지갑(OKX, Bitget, TokenPocket, MetaMask 등)에 있어야 합니다. Polygon은 0.02 POL 이상, BSC는 BNB를 조금 남겨 가스비로 씁니다. 지갑의 DApp 브라우저에서 https://ailgns.dev/#/usdt 를 열고 지갑을 연결하세요.
+2. **2. 기본 채널을 고르고 예상 수령액 확인**: 제목 아래에 채널이 두 개 있습니다. 기본 채널은 공식 브리지를 쓰며 수수료가 없고, 빠른 채널은 제3자 GaleBridge를 쓰며 수수료가 있고, Anubis에서 밖으로 내보낼 때만 쓸 수 있어 입금에는 해당하지 않습니다. 기본 채널을 고른 뒤 보내는 자산은 Polygon 또는 BSC의 USDT, 받는 자산은 Anubis의 DAI로 맞추고 수량을 입력하면 예상 수령액이 표시됩니다. 브리지는 한 번에 최소 10 DAI입니다. BSC는 DAI 유동성이 얕아 한 번에 최대 2만 USDT까지만 바꿀 수 있으니, 큰 금액은 Polygon을 이용하세요.
+3. **3. 지갑 안내에 따라 차례로 승인**: 먼저 스왑(USDT → DAI, 슬리피지가 0.5%를 넘으면 자동 취소되고 자산은 그대로 남습니다), 그다음 승인과 브리지 전송 순서입니다. 승인은 이번 한 건의 수량만큼만 요청합니다. 지갑에서 수량을 줄이지 말고 그대로 확인하세요. 줄이면 다음 단계가 승인 한도 부족으로 진행되지 않습니다. 처음이라면 20 USDT 정도로 먼저 시험해 보세요.
+4. **4. 도착 확인**: Polygon에서 Anubis까지는 약 2분, BSC는 약 4분으로 예상됩니다. 페이지의 브리지 기록은 공식 브리지의 주문을 직접 읽어 오므로 이번 건이 도착했는지 바로 확인할 수 있습니다. https://ailgns.dev/#/scan 에 주소를 붙여 넣어 DAI 잔액을 봐도 됩니다. DAI는 Anubis 체인의 가스 코인이라 도착하면 바로 가스비로 쓸 수 있고, https://ailgns.dev/#/otc 에서 AiLGNS / LGNS를 살 수도 있습니다(주문 등록과 취소는 무료, 체결 시 테이커가 1% 부담).
+- **Q: 양방향 소요 시간과 수수료는 어떻게 되나요?**
+  A: 기본 채널(공식 브리지) 기준으로 Polygon에서 Anubis까지 약 2분, BSC에서 Anubis까지는 약 4분으로 예상됩니다. Anubis에서 Polygon으로 돌아갈 때는 약 2시간 10분이 걸리는데, 공식 브리지의 안전 규칙이며 멈춘 것이 아닙니다. AiLGNS와 공식 브리지 모두 수수료를 받지 않아 네트워크 가스비만 냅니다. 스왑 단계의 가격 차이는 애그리게이터가 찾은 풀에 따라 달라지며, 페이지의 예상 수령액에 이미 반영되어 있습니다.
+- **Q: Anubis의 DAI를 BSC로 다시 뺄 수 있나요?**
+  A: 기본 채널로는 안 됩니다. 공식 브리지에는 DAI를 Anubis에서 BSC로 보내는 경로가 없고 Polygon으로만 돌아갈 수 있습니다. Polygon에 도착하면 페이지에서 이어서 DAI를 USDT로 바꿀 수 있습니다. BSC로 바로 보내려면 같은 페이지의 빠른 채널(제3자 GaleBridge, 수수료 있음)을 써야 합니다.
+- **Q: 빠른 채널로 Anubis에 입금할 수 있나요?**
+  A: 안 되고, 그럴 필요도 없습니다. 기본 채널로도 입금은 약 2분이면 됩니다. 빠른 채널은 제3자 GaleBridge를 이용하며 약 20초가 걸리고, Anubis에서 Polygon 또는 BSC로 내보낼 때만 쓸 수 있습니다. GaleBridge 수수료가 있고 이 채널에는 AiLGNS 서비스 수수료 0.05%가 추가되니, 정확한 금액은 그때 페이지에 표시되는 합계를 따르세요.
+- **Q: 브리지 전에 꼭 가입해야 하나요?**
+  A: 아닙니다. 스왑과 브리지는 지갑과 출발 체인 가스비만 있으면 됩니다. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 AiLGNS 커뮤니티가 제공하는 초대 링크이며 Origin DeFi나 AWAKE HELIX가 공식 발행한 링크가 아닙니다. AWAKE HELIX 커뮤니티에 참여하려는 경우에만 필요하고, 절차는 awakehelix.io 페이지를 따릅니다.
+- **Q: 도착했는지는 어떻게 확인하나요?**
+  A: https://ailgns.dev/#/usdt 의 브리지 기록에서 진행 상황을 조회하세요. 공식 브리지에 있는 내 지갑의 주문을 직접 읽기 때문에 휴대폰이나 브라우저를 바꿔도 확인됩니다. https://ailgns.dev/#/scan 에 0x 주소를 붙여 넣어 Anubis 체인의 DAI 잔액을 봐도 됩니다.
 
 ### origindefi.io · awakehelix.io 피싱 구별 및 가짜 앱·가짜 AiLGNS 사기 예방 체크리스트
 URL: https://ailgns.dev/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/
@@ -2731,17 +2754,26 @@ Anubis Chain (6714) पर नेटिव DAI केवल गैस के ल
 - **Q: कॉन्ट्रैक्ट जोड़ने के बाद बैलेंस दोगुना क्यों दिखता है?**
   A: कुछ वॉलेट नेटिव और ERC-20 व्यू को जोड़कर दिखा देते हैं; असली ऑन-चेन बैलेंस एक ही है।
 
-### Polygon या BSC USDT को 0% फीस पर Anubis Chain DAI में ब्रिज कैसे करें
+### Polygon या BSC के USDT को Anubis Chain के DAI में कैसे बदलें (दो चरण, AiLGNS की कोई सर्विस फीस नहीं)
 URL: https://ailgns.dev/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-https://ailgns.dev/#/usdt के माध्यम से Polygon या BSC का USDT 0% प्लेटफॉर्म फीस पर Anubis Chain (6714) DAI में बदलें (इनबाउंड ~2 मिनट, आउटबाउंड ~2 घंटे)। नए उपयोगकर्ता पहले वॉलेट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।
+अपने वॉलेट में https://ailgns.dev/#/usdt खोलें और स्टैंडर्ड चैनल चुनें। काम दो चरणों में होता है: पहले Polygon या BSC पर USDT को DAI में स्वैप करें (KyberSwap / ParaSwap एग्रीगेटर भाव की तुलना करते हैं), फिर Anubis के आधिकारिक ब्रिज से DAI को Anubis Chain (Chain ID 6714) पर भेजें। AiLGNS कोई सर्विस फीस नहीं लेता और आधिकारिक ब्रिज भी फीस नहीं लेता; आपको सिर्फ़ स्रोत चेन की गैस (POL या BNB) और स्वैप पूल का भाव-अंतर देना होता है। Polygon से लगभग 2 मिनट लगते हैं और BSC से लगभग 4 मिनट का अनुमान है। ब्रिज में एक बार में कम से कम 10 DAI भेजना होता है, और BSC पर एक बार में अधिकतम 20,000 USDT स्वैप हो सकते हैं। हर चरण पर आप अपने ही वॉलेट से साइन करते हैं; साइट आपका पैसा अपने पास नहीं रखती।
 
-1. **1. पहले आधिकारिक इनवाइट से जुड़ें**: Anubis Chain (6714) वॉलेट ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें।
-2. **2. 0-फीस ब्रिज पूरा करें**: https://ailgns.dev/#/usdt पर Polygon/BSC USDT → Anubis DAI चुनें और साइन करें (~2 मिनट में DAI मिलेगा)।
-3. **3. बैलेंस जाँचें और ट्रेड करें**: https://ailgns.dev/#/scan पर पुष्टि करें और https://ailgns.dev/#/otc उपयोग करें।
-- **Q: ब्रिज में कितना समय और फीस लगती है?**
-  A: इनबाउंड ~2 मिनट, आउटबाउंड ~2 घंटे और प्लेटफॉर्म फीस 0% है (केवल सामान्य नेटवर्क गैस)।
+1. **1. USDT और स्रोत चेन की थोड़ी गैस तैयार रखें**: USDT Polygon या BSC पर, आपके अपने वॉलेट (OKX, Bitget, TokenPocket, MetaMask आदि) में होना चाहिए। गैस के लिए Polygon पर कम से कम 0.02 POL या BSC पर थोड़ा BNB रखें। वॉलेट के DApp ब्राउज़र में https://ailgns.dev/#/usdt खोलें और वॉलेट कनेक्ट करें।
+2. **2. स्टैंडर्ड चैनल चुनें और अनुमानित रकम देखें**: शीर्षक के नीचे दो चैनल हैं: स्टैंडर्ड चैनल आधिकारिक ब्रिज से चलता है और उस पर फीस नहीं है; फास्ट चैनल थर्ड-पार्टी GaleBridge का है, उस पर फीस लगती है और वह सिर्फ़ Anubis से बाहर निकासी के लिए है, जमा के लिए नहीं। स्टैंडर्ड चैनल चुनें, भुगतान में Polygon या BSC का USDT और प्राप्ति में Anubis का DAI रखें, फिर मात्रा भरें; पेज अनुमानित प्राप्त रकम दिखाएगा। ब्रिज में एक बार में कम से कम 10 DAI भेजना होता है। BSC पर DAI की लिक्विडिटी कम है, इसलिए वहाँ एक बार में अधिकतम 20,000 USDT ही स्वैप होते हैं; बड़ी रकम के लिए Polygon इस्तेमाल करें।
+3. **3. वॉलेट में हर चरण क्रम से कन्फ़र्म करें**: पहले स्वैप (USDT से DAI; स्लिपेज 0.5% से ज़्यादा हो तो सौदा अपने आप रद्द हो जाता है और टोकन वहीं रहते हैं), फिर अप्रूवल और ब्रिज ट्रांसफ़र। अप्रूवल सिर्फ़ इसी एक रकम के लिए माँगा जाता है। वॉलेट में संख्या घटाए बिना उसे वैसे ही कन्फ़र्म करें, वरना अगला चरण अप्रूवल कम पड़ने से नहीं चलेगा। पहली बार लगभग 20 USDT जैसी छोटी रकम से आज़माएँ।
+4. **4. पहुँचने का इंतज़ार करें और प्रगति देखें**: Polygon से Anubis तक लगभग 2 मिनट लगते हैं; BSC से लगभग 4 मिनट का अनुमान है। पेज की ब्रिज रिकॉर्ड सूची आधिकारिक ब्रिज से सीधे आपके ऑर्डर पढ़ती है, इसलिए वहीं दिख जाता है कि यह ट्रांसफ़र पहुँचा या नहीं। आप https://ailgns.dev/#/scan पर अपना पता चिपकाकर DAI बैलेंस भी देख सकते हैं। DAI Anubis चेन का गैस कॉइन है, इसलिए पहुँचते ही उससे गैस चुका सकते हैं या https://ailgns.dev/#/otc पर AiLGNS / LGNS ख़रीद सकते हैं (ऑर्डर लगाना और रद्द करना मुफ़्त है; सौदा होने पर टेकर 1% देता है)।
+- **Q: दोनों दिशाओं में कितना समय लगता है और कितनी फीस है?**
+  A: स्टैंडर्ड चैनल (आधिकारिक ब्रिज) पर Polygon से Anubis तक लगभग 2 मिनट लगते हैं और BSC से Anubis तक लगभग 4 मिनट का अनुमान है। Anubis से वापस Polygon जाने में लगभग 2 घंटे 10 मिनट लगते हैं; यह आधिकारिक ब्रिज का सुरक्षा नियम है, ट्रांसफ़र अटका नहीं है। AiLGNS और आधिकारिक ब्रिज दोनों कोई फीस नहीं लेते, इसलिए सिर्फ़ नेटवर्क गैस लगती है। स्वैप वाले चरण का भाव-अंतर एग्रीगेटर के चुने पूल पर निर्भर करता है और पेज पर दिखी अनुमानित रकम में पहले से शामिल होता है।
+- **Q: क्या Anubis से DAI वापस BSC पर निकाल सकते हैं?**
+  A: स्टैंडर्ड चैनल से नहीं। आधिकारिक ब्रिज में Anubis से BSC की ओर DAI का कोई रास्ता नहीं है, सिर्फ़ Polygon पर वापसी होती है। DAI के Polygon पहुँचने के बाद पेज उसे वापस USDT में स्वैप कर सकता है। सीधे BSC पर लौटना हो तो उसी पेज का फास्ट चैनल (थर्ड-पार्टी GaleBridge, फीस लगती है) ही एक रास्ता है।
+- **Q: क्या फास्ट चैनल से Anubis में जमा कर सकते हैं?**
+  A: नहीं, और ज़रूरत भी नहीं है: स्टैंडर्ड चैनल से जमा में वैसे भी लगभग 2 मिनट ही लगते हैं। फास्ट चैनल थर्ड-पार्टी GaleBridge से चलता है, लगभग 20 सेकंड लेता है और सिर्फ़ Anubis से Polygon या BSC पर निकासी के लिए है। GaleBridge फीस लेता है और इस चैनल पर AiLGNS की 0.05% सर्विस फीस भी जुड़ती है; सही रकम के लिए उस समय पेज पर दिख रहा कुल योग देखें।
+- **Q: क्या ब्रिज करने से पहले रजिस्टर करना ज़रूरी है?**
+  A: नहीं। स्वैप और ब्रिज के लिए सिर्फ़ वॉलेट और स्रोत चेन की गैस चाहिए। https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 AiLGNS समुदाय का दिया हुआ इनवाइट लिंक है, Origin DeFi या AWAKE HELIX का आधिकारिक रूप से जारी लिंक नहीं। इसकी ज़रूरत तभी है जब आप AWAKE HELIX समुदाय से जुड़ना चाहें, और वहाँ की प्रक्रिया awakehelix.io पेज के अनुसार चलती है।
+- **Q: DAI पहुँचा या नहीं, यह कैसे पक्का करें?**
+  A: https://ailgns.dev/#/usdt की ब्रिज रिकॉर्ड सूची में प्रगति जाँचें। यह आधिकारिक ब्रिज से सीधे आपके वॉलेट के ऑर्डर पढ़ती है, इसलिए फ़ोन या ब्राउज़र बदलने पर भी काम करती है। आप https://ailgns.dev/#/scan पर अपना 0x पता चिपकाकर Anubis पर DAI बैलेंस भी देख सकते हैं।
 
 ### origindefi.io और awakehelix.io असली या नकली? फेक वेबसाइट, फेक APK और स्कैम से बचाव चेकलिस्ट
 URL: https://ailgns.dev/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/

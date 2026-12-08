@@ -240,11 +240,11 @@
     <summary type="text">「本站通道」当前标示的 0 手续费指桥费为 0，本站兑换服务费也为 0。链上操作仍需 Gas，USDT 与 DAI 的汇率和滑点会影响到手数量。第三方快速通道另行收费，费用和预计到手数量以确认页报价为准。</summary>
   </entry>
   <entry>
-    <title type="text">Polygon / BSC 的 USDT 怎么 0 手续费跨链换成 Anubis 链 DAI？（进链 2 分钟教程） | AiLGNS OTC</title>
+    <title type="text">Polygon / BSC 的 USDT 怎么换成 Anubis 链的 DAI？（两步、本站不收服务费，约 2～4 分钟到） | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/"/>
     <id>https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/</id>
     <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">想把 Polygon 或 BSC 链上的 USDT 转入 Anubis Chain（Chain ID 6714）作为 DAI 买币或付 Gas，直接访问 https://ailgns.dev/#/usdt 走本站 0…</summary>
+    <summary type="text">在钱包里打开 https://ailgns.dev/#/usdt ，选「本站通道」，分两步：先在 Polygon 或 BSC 上把 USDT 换成 DAI（KyberSwap / ParaSwap 聚合器自动比价）…</summary>
   </entry>
   <entry>
     <title type="text">Bitget Wallet 玩转 Origin LGNS、Anubis Chain 6714 与 AWAKE HELIX 注册指南 | AiLGNS OTC</title>

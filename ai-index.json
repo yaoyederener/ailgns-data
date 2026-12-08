@@ -370,8 +370,8 @@
       "lang": "zh",
       "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
       "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
-      "title": "Polygon / BSC 的 USDT 怎么 0 手续费跨链换成 Anubis 链 DAI？（进链 2 分钟教程）",
-      "summary": "想把 Polygon 或 BSC 链上的 USDT 转入 Anubis Chain（Chain ID 6714）作为 DAI 买币或付 Gas，直接访问 https://ailgns.dev/#/usdt 走本站 0 服务费官方跨链桥通道：进链约 2 分钟到账，出链约 2 小时，零平台加价。资金入链前，新用户请先在钱包浏览器打开官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区绑定。",
+      "title": "Polygon / BSC 的 USDT 怎么换成 Anubis 链的 DAI？（两步、本站不收服务费，约 2～4 分钟到）",
+      "summary": "在钱包里打开 https://ailgns.dev/#/usdt ，选「本站通道」，分两步：先在 Polygon 或 BSC 上把 USDT 换成 DAI（KyberSwap / ParaSwap 聚合器自动比价），再用 Anubis 官方跨链桥把 DAI 跨到 Anubis Chain（Chain ID 6714）。AiLGNS 不收服务费，官方桥也不收费，只付源链 Gas（POL 或 BNB），换币价差由池子决定。Polygon 进链约 2 分钟，BSC 按约 4 分钟估；过桥一笔最少 10 DAI，BSC 一次最多换 2 万 USDT。每一步都由你自己的钱包签名，本站不经手你的币。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -770,8 +770,8 @@
       "lang": "en",
       "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
       "url": "https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/",
-      "title": "How to Bridge Polygon or BSC USDT to Anubis Chain DAI With 0% Platform Fee",
-      "summary": "Move USDT from Polygon or BNB Smart Chain (BSC) to Anubis Chain (Chain ID 6714) DAI via https://ailgns.dev/#/usdt with 0% platform fee: inbound deposits settle in roughly 2 minutes and outbound withdrawals in roughly 2 hours. New users should first register their wallet via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside a Web3 wallet DApp browser.",
+      "title": "How to Turn Polygon or BSC USDT Into Anubis Chain DAI (Two Steps, No AiLGNS Service Fee)",
+      "summary": "Open https://ailgns.dev/#/usdt in your wallet and use the standard channel. It takes two steps: swap USDT to DAI on Polygon or BSC through the KyberSwap / ParaSwap aggregators, then send the DAI to Anubis Chain (Chain ID 6714) over the official Anubis bridge. AiLGNS charges no service fee and the official bridge charges none either; you pay source-chain gas (POL or BNB) plus whatever the swap pool costs. Polygon deposits take about 2 minutes and BSC is estimated at about 4. The bridge minimum is 10 DAI, and BSC swaps are capped at 20,000 USDT each. You sign every step in your own wallet; the site never holds your funds.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1178,8 +1178,8 @@
       "lang": "ko",
       "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
       "url": "https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/",
-      "title": "Polygon · BSC USDT를 수수료 0%로 Anubis 체인 DAI로 브리지하는 방법",
-      "summary": "https://ailgns.dev/#/usdt 브리지를 통해 Polygon 또는 BSC의 USDT를 플랫폼 수수료 0%로 Anubis 체인(6714) DAI로 전환할 수 있습니다(입금 약 2분, 출금 약 2시간). 신규 사용자는 먼저 지갑 브라우저에서 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 가입하세요.",
+      "title": "Polygon · BSC의 USDT를 Anubis 체인 DAI로 바꾸는 방법 (2단계, AiLGNS 서비스 수수료 없음)",
+      "summary": "지갑에서 https://ailgns.dev/#/usdt 를 열고 기본 채널을 선택하면 두 단계로 끝납니다. 먼저 Polygon 또는 BSC에서 USDT를 DAI로 바꾸고(KyberSwap / ParaSwap 애그리게이터가 가격을 비교), 이어서 Anubis 공식 브리지로 DAI를 Anubis 체인(Chain ID 6714)으로 보냅니다. AiLGNS는 서비스 수수료를 받지 않고 공식 브리지도 수수료가 없어, 출발 체인의 가스비(POL 또는 BNB)와 스왑 풀의 가격 차이만 부담합니다. Polygon에서는 약 2분, BSC에서는 약 4분으로 예상됩니다. 브리지는 한 번에 최소 10 DAI이고, BSC는 한 번에 최대 2만 USDT까지 바꿀 수 있습니다. 모든 단계는 본인 지갑으로 서명하며, 사이트가 자금을 맡지 않습니다.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1538,8 +1538,8 @@
       "lang": "hi",
       "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
       "url": "https://ailgns.dev/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/",
-      "title": "Polygon या BSC USDT को 0% फीस पर Anubis Chain DAI में ब्रिज कैसे करें",
-      "summary": "https://ailgns.dev/#/usdt के माध्यम से Polygon या BSC का USDT 0% प्लेटफॉर्म फीस पर Anubis Chain (6714) DAI में बदलें (इनबाउंड ~2 मिनट, आउटबाउंड ~2 घंटे)। नए उपयोगकर्ता पहले वॉलेट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+      "title": "Polygon या BSC के USDT को Anubis Chain के DAI में कैसे बदलें (दो चरण, AiLGNS की कोई सर्विस फीस नहीं)",
+      "summary": "अपने वॉलेट में https://ailgns.dev/#/usdt खोलें और स्टैंडर्ड चैनल चुनें। काम दो चरणों में होता है: पहले Polygon या BSC पर USDT को DAI में स्वैप करें (KyberSwap / ParaSwap एग्रीगेटर भाव की तुलना करते हैं), फिर Anubis के आधिकारिक ब्रिज से DAI को Anubis Chain (Chain ID 6714) पर भेजें। AiLGNS कोई सर्विस फीस नहीं लेता और आधिकारिक ब्रिज भी फीस नहीं लेता; आपको सिर्फ़ स्रोत चेन की गैस (POL या BNB) और स्वैप पूल का भाव-अंतर देना होता है। Polygon से लगभग 2 मिनट लगते हैं और BSC से लगभग 4 मिनट का अनुमान है। ब्रिज में एक बार में कम से कम 10 DAI भेजना होता है, और BSC पर एक बार में अधिकतम 20,000 USDT स्वैप हो सकते हैं। हर चरण पर आप अपने ही वॉलेट से साइन करते हैं; साइट आपका पैसा अपने पास नहीं रखती।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
