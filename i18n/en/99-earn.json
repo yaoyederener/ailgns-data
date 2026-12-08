@@ -43,6 +43,7 @@
   "合成 AiLGNS / DAI LP（0 税）": "Add AiLGNS / DAI LP (0% tax)",
   "合成 LP 时检测到其中一种币余额为 0，已自动停止，请刷新查看钱包余额。": "One pair token balance is 0—stopped safely before adding LP. Please refresh balances.",
   "含原币约：": "Underlying ~",
+  "周榜奖金": "Weekly",
   "在官方处于「待处理」状态，暂不产出 DAO 排放；想赚高年化建议选上方标着 🔥 生效中的 AiLGNS/gLGNS 或 AiLGNS/LGNS。": "is currently Pending on Helix and does not emit DAO yield yet. For high APR, select an Active 🔥 pool (AiLGNS/gLGNS or AiLGNS/LGNS).",
   "填好投入数量后，自动为你算好最优省税路线与预计年化收益": "Enter an amount to preview the lowest-tax route and estimated daily yield",
   "官方 Gauge 质押最低门槛为 100 DAI 等值 LP（当前约": "Official Gauge requires ≥100 DAI worth of LP (currently ~",
@@ -52,6 +53,7 @@
   "官方池直兑 DAI（0.3% 池费）": "Official Pool to DAI (0.3% fee)",
   "官方留存 POL（5%）": "Retained in POLVault (5%)",
   "官方规则：撤出时 5% LP 永久留存进 POL 金库（满足右螺旋推广者 ≥500 DAI 且留存 ≥25 DAI 自动得 LFEO 返还仓位），同时自动结清该池未领排放。": "Official rule: 5% of exited LP goes permanently to POLVault (qualifying right-helix accounts ≥500 DAI with ≥25 DAI retained automatically receive an LFEO rebate position), and pending emissions are settled.",
+  "宣传海报": "Posters",
   "将": "Swap",
   "将约": "Swap ~",
   "已合成并质押进官方 Gauge 池，次日起开始每日产出 AiLGNS 排放！": "LP minted & staked in official Gauge—daily AiLGNS emissions start tomorrow!",
@@ -172,11 +174,15 @@
   "领取 LFEO 仓位 #": "Claim LFEO position #",
   "领取第": "Claim #",
   "领完排放？去涡轮助手一键激活 →": "Claimed emissions? Activate in Turbine Helper →",
+  "领币": "Free",
   "领收益": "Claim Yield",
+  "高息": "APR",
   "（0 税）": "(0% tax)",
   "（官方 0 税）": " (Official 0% tax)",
   "（已完成步骤的币已在你钱包里，随时可从断点接着继续，不会重复扣币）": "(Tokens from completed steps are safely in your wallet—you can resume anytime without double spend)",
   "），建议投入 ≥105 DAI 避免质押被拒。": "). Recommend ≥105 DAI to avoid revert.",
+  "🏆 周榜奖金": "🏆 Weekly Bonus",
   "💧 流动性助手 · 单币一键合成 LP 与质押生息": "💧 Liquidity Helper · 1-Click Single-Token LP & Staking",
-  "💧 流动性助手（单币合成LP · 高年化）": "💧 Liquidity Helper (Single-Token LP · High APR)"
+  "💧 流动性助手（单币合成LP · 高年化）": "💧 Liquidity Helper (Single-Token LP · High APR)",
+  "🖼 宣传海报": "🖼 Posters"
 }

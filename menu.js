@@ -34,16 +34,16 @@
   // 站长 2026-11-25「按照使用人数多少来排序，把最常用的放前面」：分组和组里的顺序都按最近 7 天「产品使用排行」的人次排（链上身份 5,310 › 交易 2,861 › 游戏 2,261 › 服务 1,277）。
   //   是排好写死的，不会每天自己变（位置天天变客户反而找不到）；过一阵数据变了再照着重排。今天才上线的看盘、备用节点还没有数据，先按估计放
   // 站长 2026-11-25「把重复的去掉，合并」：「链上留言」和「账本」是同一个页面，格子去掉（留言还在账本里）；「营销广告」并进「商户合作」（两个加起来 7 天才 35 人次），介绍页 #/promo 还在，从商户合作页底下进
+  // 站长 2026-12-07 拍板：「按照使用人数最多、未来最火的顺序优化调整结构，解决排版拥挤与角标打架」：
+  //   4 组全部满排 5 列对齐（交易 2 满排 + 链上身份 1 满排 + 销毁乐园 1 满排 + 服务 2 满排），一屏完整展示、每行 5 色错落不撞色、全抽屉只留 6 个精选短角标且第 2 排绝不挂顶标
   var GROUPS = [
-    ["链上身份", "ON-CHAIN", [["#/scan", "📒 AiLGNS 账本", "wallet"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/inbox", "🔔 收件箱", "bell"], ["#/square", "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）", "chat"]]],
-    // 站长 2026-11-26「先把做市商通道下架」（当天一键做市串价事故，见 lp.js）：菜单入口撤掉，页面本身也停用（lp.js LP_OFF）
-    ["交易", "TRADE", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/stocks", "📈 美股闪兑（试运行）", "candle"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/aiswap", "aiswap 兑换池（试运行）", "swap"], ["#/aiswap/launch", "一键发币（试运行）", "bolt"], ["#/chart", "看盘", "candle"], ["#/cover", "互助保障（试运行）", "bolt"]]], // 站长 2026-11-11：订单查询从这组撤下（页面顶部「查我的订单」和「链上身份 → 账本」都能查）；金融类新功能都先放这组试运行，冷启动、不宣传。资金流向 2026-11-09 从菜单撤下（页面 #/flows 还在，站长：交易组留给区块链底层玩法冷启动）
-    ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["/play/", "🎮 爆款游戏（小游戏厅）", "grid"]]], // 2026-12-05 站长下架每日熄灯、将开源小游戏更名「爆款游戏」（加「热」角标），5 项整排展示不再折叠；/play/ 为 S 级爆款小游戏厅
-    ["服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["#/rank", "🏆 荣耀榜", "promo"], ["#/app", "📲 下载 App", "app"], ["#/feedback", "📮 问题反馈", "chat"], ["#/rpc", "🛰 备用节点", "promo"], ["#/ainews", "🤖 AI 资讯", "promo"], ["#group", "💬 加 OTC 交流群（二维码）", "chat"], ["#/videos", "🎬 视频教程", "promo"]]],
+    ["交易", "TRADE", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/stocks", "📈 美股闪兑（试运行）", "candle"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/chart", "看盘", "candle"], ["#/aiswap/launch", "一键发币（试运行）", "bolt"], ["#/aiswap", "aiswap 兑换池（试运行）", "swap"], ["#/cover", "互助保障（试运行）", "bolt"]]],
+    ["链上身份", "ON-CHAIN", [["#/scan", "📒 AiLGNS 账本", "wallet"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/inbox", "🔔 收件箱", "bell"], ["#/square", "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）", "chat"]]],
+    ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["/play/", "🎮 爆款游戏（小游戏厅）", "grid"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"]]],
+    ["服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["#/app", "📲 下载 App", "app"], ["#group", "💬 加 OTC 交流群（二维码）", "chat"], ["#/rank", "🏆 荣耀榜", "promo"], ["#/feedback", "📮 问题反馈", "chat"], ["#/videos", "🎬 视频教程", "promo"], ["#/rpc", "🛰 备用节点", "promo"], ["#/posters", "🖼 宣传海报", "promo"], ["#/ainews", "🤖 AI 资讯", "promo"], ["#/weekly", "🏆 周榜奖金", "promo"]]],
   ];
-  // 🎮 游戏按最近 7 天打开次数排序（站长 2026-11-08：玩得最多的放上面，顺便知道哪个最火）；接口读不到就保持默认顺序
-  // 站长 2026-12-05：下架每日熄灯后正好 5 个游戏，全部固定排成一排，不出现第二行和「更多/收起」
-  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "#/farm": 5, "https://ddz.ailgnsotc.cc/": 4, "#/mj": 3, "#/gd": 2, "/play/": 1 }, moreOpen = false;
+  // 🎮 游戏按真实周活 + 未来最火固定 5 项整排展示（不折行不折叠）
+  var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "#/farm": 5, "/play/": 4, "https://ddz.ailgnsotc.cc/": 3, "#/gd": 2, "#/mj": 1 }, moreOpen = false;
   function sortGames(counts) {
     if (!GAME_GROUP || !counts) return;
     gameHot = counts;
@@ -145,36 +145,37 @@
     "chart-area-line": '<path d="M4 19l4 -6l4 2l4 -5l4 4l0 5l-16 0"/><path d="M4 12l3 -4l4 2l5 -6l4 4"/>',
     "users": '<path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/>',
     "refresh": '<path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>',
-    "wall": '<path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M4 8h16"/><path d="M20 12h-16"/><path d="M4 16h16"/><path d="M9 4v4"/><path d="M14 8v4"/><path d="M8 12v4"/><path d="M16 12v4"/><path d="M11 16v4"/>'
+    "wall": '<path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M4 8h16"/><path d="M20 12h-16"/><path d="M4 16h16"/><path d="M9 4v4"/><path d="M14 8v4"/><path d="M8 12v4"/><path d="M16 12v4"/><path d="M11 16v4"/>',
+    "photo": '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 16l5-4.5 3.5 3 3-2.5 4.5 4"/>'
   };
-  // 菜单里的完整名字 → [格子里的短名, 图标, 颜色, 高亮角标（可不填）]。新加菜单项时在这里补一行；没补的会用名字前几个字 + 通用图标，不会报错
-  // 高亮角标：填了就在图标上方显示一条红色小标签，代替「试」。跨链桥的「0手续费」是站长 2026-11-19 要的：让客户一眼知道我们不收费
+  // 菜单里的完整名字 → [格子里的短名, 图标, 图标色, 精选短角标（可选，2~3 字）, 角标色（可选：g 翠绿 / p 紫 / o 金橙，默认红）]
   var GMETA = {
     "USDT 跨链桥（试运行）": ["跨链桥", "building-bridge", "b", "0手续费"],
-    "👑 会员中心": ["会员", "crown", "p", "VIP"], "🏆 荣耀榜": ["荣耀榜", "trophy", "y", "榜"], /* 站长 2026-11-26：从顶部导航挪进来（顶部改放跨链桥、涡轮助手） */
-    "极速预言家（试运行）": ["极速预言", "bolt", "o", "10分钟一期"], /* 站长 2026-11-20：角标「试」改成「10分钟一期」 */
+    "👑 会员中心": ["会员", "crown", "p", "VIP", "o"], "🏆 荣耀榜": ["荣耀榜", "trophy", "y"],
+    "极速预言家（试运行）": ["极速预言", "bolt", "o"],
     "aiswap 兑换池（试运行）": ["aiswap", "arrows-exchange", "c"],
-    "一键发币（试运行）": ["一键发币", "rocket", "o"], /* 站长 2026-11-23：团队长一键发币 */
-    "互助保障（试运行）": ["互助保障", "shield", "g"], /* 站长 2026-11-23：互助保障池 */
+    "一键发币（试运行）": ["一键发币", "rocket", "p"],
+    "互助保障（试运行）": ["互助保障", "shield", "g"],
     "做市商（✅ 认证称号）": ["做市商", "droplet", "g"],
-    "交易所盘口（专业版）": ["盘口", "chart-area-line", "r", "订单簿"], /* 站长 2026-11-26：盘口上面加「订单簿」小字 */
-    "🎁 局长 OTC 免费空投": ["免费空投", "gift", "r", "疯抢"],
-    "💧 流动性助手（单币合成LP · 高年化）": ["流动性助手", "droplet", "c", "单币挖矿"],
-    "⚡ 永续合约（试运行）": ["永续合约", "bolt", "p", "新"],
-    "🚀 全网聚合闪兑（试运行）": ["聚合闪兑", "rocket", "p", "新"],
-    "📈 美股闪兑（试运行）": ["美股闪兑", "chart-area-line", "g", "新"],
+    "交易所盘口（专业版）": ["盘口", "chart-area-line", "r"],
+    "🎁 局长 OTC 免费空投": ["免费空投", "gift", "r", "领币"],
+    "💧 流动性助手（单币合成LP · 高年化）": ["流动性助手", "droplet", "c", "高息", "g"],
+    "⚡ 永续合约（试运行）": ["永续合约", "bolt", "p", "新", "p"],
+    "🚀 全网聚合闪兑（试运行）": ["聚合闪兑", "rocket", "b"],
+    "📈 美股闪兑（试运行）": ["美股闪兑", "chart-area-line", "g"],
     "🎁 创世域名分红 · 每日签到": ["签到分红", "gift", "r"],
     "🔥 创世域名销毁进行中": ["创世销毁", "flame", "o"],
     "🔔 收件箱": ["收件箱", "bell", "y"],
     "📒 AiLGNS 账本": ["账本", "book-2", "b"],
     "💬 链上留言（在账本里）": ["链上留言", "message-2", "g"],
     "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）": ["链上广场", "building-community", "p"],
-    "⚡ 抢算力（0点 · 12点加速）": ["抢算力", "bolt", "o", "加速"],
+    "⚡ 抢算力（0点 · 12点加速）": ["抢算力", "bolt", "o", "加速", "o"],
     "🏡 开心农场": ["开心农场", "plant-2", "g"],
     "🎮 爆款游戏（小游戏厅）": ["爆款游戏", "device-gamepad-2", "p", "热"],
+    "🃏 斗地主（联机）": ["斗地主", "play-card", "b"],
     "🀄 血流成河麻将（试玩）": ["麻将", "layout-grid", "r"],
     "🐺 大逃杀（试运行）": ["大逃杀", "paw", "p"],
-    "🃏 掼蛋（单机 · 联机）": ["掼蛋", "play-card", "b"],
+    "🃏 掼蛋（单机 · 联机）": ["掼蛋", "play-card", "o"],
     "销毁乐园": ["销毁乐园", "device-gamepad-2", "o"],
     "LGNS 像素墙": ["像素墙", "grid-dots", "c"],
     "2048": ["2048", "numbers", "y"],
@@ -185,14 +186,16 @@
     "打砖块": ["打砖块", "wall", "o"],
     "DNA 合成": ["DNA 合成", "dna-2", "p"],
     "HELIX 宠物": ["宠物", "cat", "k"],
-    "📮 问题反馈": ["问题反馈", "message-report", "b"],
+    "📮 问题反馈": ["问题反馈", "message-report", "o"],
     "🎬 视频教程": ["视频教程", "video", "r"],
+    "🖼 宣传海报": ["宣传海报", "photo", "k"],
+    "🏆 周榜奖金": ["周榜奖金", "gift", "g"],
     "🆕 更新日志": ["更新日志", "news", "g"],
     "看盘": ["看盘", "chart-candle", "b"],
-    "🌀 涡轮助手（试运行）": ["涡轮助手", "refresh", "p", "小白也会"], /* 站长 2026-11-25：放在跨链桥后面，图标上加简单小字 */
-    "🤖 AI 资讯": ["AI 资讯", "news", "c"],
+    "🌀 涡轮助手（试运行）": ["涡轮助手", "refresh", "p", "小白也会"],
+    "🤖 AI 资讯": ["AI 资讯", "news", "p"],
     "🛰 备用节点": ["备用节点", "route", "c"],
-    "📲 下载 App": ["下载 App", "device-mobile", "p"],
+    "📲 下载 App": ["下载 App", "device-mobile", "b"],
     "💬 加 OTC 交流群（二维码）": ["交流群", "users", "c"],
     "私人定制 · 商户合作": ["商户合作", "briefcase", "y"],
     "营销广告": ["营销广告", "speakerphone", "r"]
@@ -200,11 +203,11 @@
   function gsvg(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (GICON[k] || GICON.apps) + "</svg>"; }
   function tile(it, cur) {
     var m = GMETA[it[1]] || [String(it[1]).replace(/^[^0-9A-Za-z\u4e00-\u9fff（(]+\s*/, "").replace(/（.*?）/g, "").slice(0, 6), "apps", "b"];
-    var trial = /试运行|试玩/.test(it[1]);
-    return '<a class="dg-i' + (it[0] === cur ? " on" : "") + '" href="' + (it[0] === "#group" ? "#" : it[0]) + '"' + (it[0] === "#group" ? " data-group" : "") + (it[3] ? ' target="_blank" rel="noopener"' : "") + ' title="' + String(it[1]).replace(/"/g, "&quot;") + '"><span class="dg-t dgc-' + m[2] + '">' + gsvg(m[1]) + (m[3] ? '<em class="hot">' + m[3] + "</em>" : trial ? "<em>试</em>" : "") + "</span><b>" + m[0] + "</b></a>";
+    var tag = m[3] ? '<em class="hot' + (m[4] ? " " + m[4] : "") + '">' + m[3] + "</em>" : "";
+    return '<a class="dg-i' + (it[0] === cur ? " on" : "") + '" href="' + (it[0] === "#group" ? "#" : it[0]) + '"' + (it[0] === "#group" ? " data-group" : "") + (it[3] ? ' target="_blank" rel="noopener"' : "") + ' title="' + String(it[1]).replace(/"/g, "&quot;") + '"><span class="dg-t dgc-' + m[2] + '">' + gsvg(m[1]) + tag + "</span><b>" + m[0] + "</b></a>";
   }
-  // 站长 2026-11-26：「交易这一栏，保留盘口、极速、跨链、涡轮，其它弄成销毁乐园更多模式——客户常用的留下，没人感兴趣的放后面」
-  var TRADE_PIN = { "#/airdrop": 1, "#/earn": 1, "#/perp": 1, "#/stocks/coins": 1, "#/stocks": 1, "#/trade": 1, "#/fast": 1, "#/usdt": 1, "#/turbine": 1 }, tradeOpen = false;
+  // 交易组默认展示最热门 9 项 +「更多 2」= 恰好 2 满排 × 5 列（零缺口、零锯齿）
+  var TRADE_PIN = { "#/airdrop": 1, "#/earn": 1, "#/perp": 1, "#/stocks/coins": 1, "#/stocks": 1, "#/trade": 1, "#/fast": 1, "#/chart": 1, "#/aiswap/launch": 1 }, tradeOpen = false;
   function drawGrid(cur) {
     return GROUPS.map(function (g) {
       var items = g[2], cells;

@@ -1102,7 +1102,7 @@ a.play-game:hover { text-decoration: none; border-color: var(--soft-line); backg
 .dw { position: fixed; inset: 0; z-index: 60; }
 .dw[hidden] { display: none; }
 .dw-mask { position: absolute; inset: 0; background: rgba(24, 17, 44, .43); opacity: 0; transition: opacity .2s; }
-.dw-panel { position: absolute; top: 0; bottom: 0; left: 0; width: min(353px, 88vw); background: #fff; border-radius: 0 22px 22px 0; box-shadow: 18px 0 70px rgba(25, 24, 57, .14);
+.dw-panel { position: absolute; top: 0; bottom: 0; left: 0; width: min(372px, 88vw); background: #fff; border-radius: 0 22px 22px 0; box-shadow: 18px 0 70px rgba(25, 24, 57, .14);
   display: flex; flex-direction: column; transform: translateX(-104%); transition: transform .22s ease; padding-top: env(safe-area-inset-top); }
 .dw.in .dw-mask { opacity: 1; }
 .dw.in .dw-panel { transform: none; }
@@ -5087,15 +5087,15 @@ input.u2d-num::placeholder { color: #c3badf; }
 .u2d-faq summary { cursor: pointer; font-weight: 700; color: #4c1d95; }
 
 /* ☰ 更多 宫格菜单（站长 2026-11-19：照支付宝的功能宫格做）：灰底白块、四列、彩色圆角图标 + 短名字，全部摊开不折叠。前缀 dg- */
-.dw-body { padding: 12px; gap: 10px; background: #f4f3f8; grid-auto-rows: max-content; }
-.dg { background: #fff; border-radius: 16px; padding: 14px 4px 10px; }
-.dg h3 { margin: 0 10px 14px; font-size: 16px; font-weight: 700; letter-spacing: .3px; color: #1f1a3d; }
-.dg-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 14px; } /* 五列：交易、游戏正好一排，不会孤零零剩一个 */
-.dg-i { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; margin: 0; padding: 2px 2px 4px; background: none; border: 0; border-radius: 12px; box-shadow: none; color: #38325a; font: inherit; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.dw-body { padding: 10px 11px; gap: 8px; background: #f4f3f8; grid-auto-rows: max-content; }
+.dg { background: #fff; border-radius: 16px; padding: 11px 6px 9px; box-shadow: 0 2px 10px -6px rgba(46, 38, 84, .07); }
+.dg h3 { margin: 0 10px 11px; font-size: 15px; font-weight: 800; letter-spacing: .2px; color: #1f1a3d; }
+.dg-g { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); row-gap: 12px; } /* 五列满排对齐 */
+.dg-i { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 2px 2px 3px; background: none; border: 0; border-radius: 12px; box-shadow: none; color: #38325a; font: inherit; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .dg-i:hover { text-decoration: none; }
-.dg-i b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 500; line-height: 1.3; text-align: center; }
-.dg-t { position: relative; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: #fff; transition: transform .12s; }
-.dg-t svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.dg-i b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 500; line-height: 1.3; text-align: center; }
+.dg-t { position: relative; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff; transition: transform .12s; }
+.dg-t svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .dg-i:active .dg-t { transform: scale(.93); }
 .dg-t em { position: absolute; top: -5px; right: -10px; min-width: 18px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px 8px 8px 2px; background: #ff7a45; color: #fff; font-style: normal; font-size: 10.5px; font-weight: 700; line-height: 16px; text-align: center; box-shadow: 0 0 0 1.5px #fff; }
 .dgc-b { background: linear-gradient(145deg, #4f9dff, #1677ff); }
@@ -5115,15 +5115,15 @@ input.u2d-num::placeholder { color: #c3badf; }
   .dw-top .hx-logo, .dw-wallet { display: none; }
   .dw-x { position: absolute; top: calc(11px + env(safe-area-inset-top)); right: 16px; z-index: 5; width: 28px; height: 28px; background: #f4f0ff; border-color: #e2d8ff; }
   .dw-x svg { width: 15px; height: 15px; }
-  .dw-body { padding: 8px 10px 6px; gap: 7px; }
-  .dg { border-radius: 14px; padding: 9px 4px 7px; }
-  .dg h3 { margin: 0 10px 9px; font-size: 14.5px; line-height: 1.25; }
-  .dg:first-child h3 { padding-right: 36px; margin-bottom: 14px; }
-  .dg-g { row-gap: 9px; }
+  .dw-body { padding: 9px 10px 8px; gap: 8px; }
+  .dg { border-radius: 15px; padding: 10px 5px 9px; box-shadow: 0 2px 10px -6px rgba(46, 38, 84, .08); }
+  .dg h3 { margin: 0 9px 12px; font-size: 14px; font-weight: 800; line-height: 1.25; color: #24194a; }
+  .dg:first-child h3 { padding-right: 36px; margin-bottom: 13px; }
+  .dg-g { row-gap: 13px; }
   .dg-t { width: 38px; height: 38px; border-radius: 11px; }
   .dg-t svg { width: 20px; height: 20px; }
   .dg-t em.hot { top: -8px; height: 15px; line-height: 15px; font-size: 9.5px; padding: 0 5px; }
-  .dg-i { gap: 4px; padding: 1px 1px 2px; }
+  .dg-i { gap: 5px; padding: 1px 1px 2px; }
   .dg-i b { font-size: 11px; line-height: 1.25; }
   .dw-foot { padding: 6px 12px calc(7px + env(safe-area-inset-bottom)); font-size: 11px; }
 }
@@ -5150,8 +5150,11 @@ input.u2d-num::placeholder { color: #c3badf; }
 .u2d-eta.slow summary { margin-top: 8px; cursor: pointer; font-size: 13px; font-weight: 700; color: #9a3412; }
 .u2d-eta.slow details p { margin: 8px 0 0; font-size: 13px; line-height: 1.7; color: #7c2d12; }
 
-/* 宫格菜单的高亮角标（比如跨链桥的「0手续费」）：横在图标上沿正中的一条红色小标签，比「试」醒目 */
-.dg-t em.hot { top: -9px; right: auto; left: 50%; transform: translateX(-50%); min-width: 0; height: 17px; padding: 0 6px; border-radius: 9px; background: linear-gradient(90deg, #ff4d4f, #ff7a45); font-size: 10.5px; line-height: 17px; letter-spacing: .2px; white-space: nowrap; box-shadow: 0 0 0 1.5px #fff, 0 2px 6px rgba(255, 77, 79, .45); animation: dg-hot 2.4s ease-in-out infinite; }
+/* 宫格菜单的高亮角标（分级配色，克制不花哨：默认红热标，.g 翠绿生息，.p 紫蓝新品，.o 琥珀金 VIP/加速） */
+.dg-t em.hot { top: -9px; right: auto; left: 50%; transform: translateX(-50%); min-width: 0; height: 17px; padding: 0 6px; border-radius: 9px; background: linear-gradient(90deg, #ff4d4f, #ff7a45); font-size: 10.5px; line-height: 17px; letter-spacing: .2px; white-space: nowrap; box-shadow: 0 0 0 1.5px #fff, 0 2px 6px rgba(255, 77, 79, .38); animation: dg-hot 2.8s ease-in-out infinite; }
+.dg-t em.hot.g { background: linear-gradient(90deg, #059669, #10b981); box-shadow: 0 0 0 1.5px #fff, 0 2px 6px rgba(5, 150, 105, .36); animation: none; }
+.dg-t em.hot.p { background: linear-gradient(90deg, #6d28d9, #4f46e5); box-shadow: 0 0 0 1.5px #fff, 0 2px 6px rgba(109, 40, 217, .36); animation: none; }
+.dg-t em.hot.o { background: linear-gradient(90deg, #f59e0b, #ea580c); box-shadow: 0 0 0 1.5px #fff, 0 2px 6px rgba(234, 88, 12, .36); animation: none; }
 @keyframes dg-hot { 0%, 100% { box-shadow: 0 0 0 1.5px #fff, 0 2px 6px rgba(255, 77, 79, .45); } 50% { box-shadow: 0 0 0 1.5px #fff, 0 2px 12px rgba(255, 77, 79, .85); } }
 @media (prefers-reduced-motion: reduce) { .dg-t em.hot { animation: none; } }
 
