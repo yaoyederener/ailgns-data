@@ -300,7 +300,7 @@
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/"/>
     <id>https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/</id>
     <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">在 anubis.origindefi.io/swap 直接把 Anubis 链 LGNS（0x4d1d808a081fdac440703b3765fc61f8028c06b8）卖成 DAI，会触发协议层约 45%–50% 卖出税外加 0.3% 池子费。通过 https://ailgns.dev/#/otc/lgns 不可升级开源 OTC 合约（0xb6a7a3be9a17ad241665ab9bddbd9a573d488818）挂单交易，挂单方 0 手续费、吃单方仅扣 1%，已累计链上省费超 57 万 DAI；新用户请先经官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区绑定。</summary>
+    <summary type="text">因为 Anubis 链上的 LGNS 卖进 DEX 池子时，代币合约会扣一笔动态卖出税：普通卖家链上实测常在 45%–50%，再加 0.3% 池子手续费，所以在 anubis.origindefi.io/swap 卖出，到手的 DAI 大约只有标价的一半。想少扣，可以在 https://ailgns.dev/#/otc/lgns 挂单点对点成交：挂单、撤单 0 手续费，成交时只由吃单方付 1%；但要等有人接单，不保证成交。税率会变，以页面当时显示为准。还没注册的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322</summary>
   </entry>
   <entry>
     <title type="text">Anubis 区块浏览器与账本查询：查钱包余额、交易哈希与 .ailgns 域名（Chain ID 6714） | AiLGNS OTC</title>
