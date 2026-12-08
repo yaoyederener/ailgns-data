@@ -207,7 +207,8 @@
     // 第 4 步：复投或囤币（复投置顶标「推荐」，囤币紧随其下；页面绝不出现「卖出」）
     if (!daiStr) { var ld = mem("dai"); try { if (ld && BigInt(ld) > 0n && BigInt(ld) <= S.dai) daiStr = plain(BigInt(ld), 2); } catch (e) {} }
     var rateX = S.rate ? (S.rate / 10000) : 0;
-    var rule = rateX ? '<p class="tbn-hint">1 DAI = ' + rateX + ' 算力 · 每天 00:00 / 12:00 放额度 · <a href="#/power" style="color:#6d28d9;font-weight:700">⚡ 去「抢算力」倒计时加速 →</a></p>' : "";
+    var pwrCta = '<a class="tbn-pwr-cta" href="#/power"><span class="tbn-pwr-ci">⚡</span><span class="tbn-pwr-cm"><b>去「抢算力」倒计时加速</b><small>每天 00:00 / 12:00 放额度 · 提前授权 + 高 Gas 极速抢入</small></span><span class="tbn-pwr-ca">进入 →</span></a>';
+    var rule = (rateX ? '<p class="tbn-hint">1 DAI = ' + rateX + ' 算力 · 每天 00:00 / 12:00 放额度</p>' : "") + pwrCta;
     var daiSlot = '<div class="u2d-box tbn-slot"><div class="u2d-bh"><span class="u2d-tag from"><i></i>投入 DAI</span><span class="u2d-balr">余额 <b>' + f(S.dai, 2) + '</b><button type="button" class="u2d-max" data-act="daiall">全部</button></span></div>' +
       '<div class="u2d-bm"><input id="tbn-dai" class="u2d-num" inputmode="decimal" autocomplete="off" placeholder="0" value="' + esc(daiStr) + '">' + tokBadge("dai", "DAI") + '</div></div>' +
       '<button type="button" class="u2d-go tbn-go" data-act="invest">授权并投入算力</button><p class="tbn-hint">钱包确认 2 次（授权 DAI + 投入算力）</p>';
@@ -435,7 +436,9 @@
       '<div><h2>涡轮助手</h2><p class="u2d-hsub">领排放 → 激活 → 领取 → 复投</p></div></div>' +
       '<span class="u2d-live"><i></i><em>官方合约直连</em></span></div>' +
       '<div id="tbn-deck"></div></header>' +
-      '<div class="tbn-body"><div id="tbn-box"></div>' +
+      '<div class="tbn-body">' +
+      '<a class="tbn-pwr-banner" href="#/power"><span class="tbn-pwr-ico">⚡</span><span class="tbn-pwr-txt"><b>抢算力 · 倒计时加速<em>热门</em></b><small>每天 00:00 / 12:00 放额度 · 提前授权 + 高 Gas 极速抢入</small></span><span class="tbn-pwr-go">去抢 →</span></a>' +
+      '<div id="tbn-box"></div>' +
       '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>合约与规则说明</span></summary>' +
       '<p class="note">① 全程直连官方合约，本站 0 手续费、不经手资金；DAI 授权仅按当次数量批准。</p>' +
       '<p class="note">② 手续费、锁仓时长、LP 每日凌晨记账及每日复投总额度均以官方规则为准。</p>' +

@@ -2694,7 +2694,7 @@
       var maxAil = qRow.qAvail, slipPct = 3;
       m.hidden = false;
       m.innerHTML = '<div class="modal-box"><div class="card-head"><h2>卖出 ' + SYM + ' · ' + (qRow.qName || "🤖 官方做市机器人") + '</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' +
-        '<dl class="dl"><dt>当前参考价</dt><dd>' + A.fmt(p, PD) + ' DAI</dd><dt>当前可卖额度</dt><dd>' + tShow(maxAil, 4) + ' ' + SYM + '</dd><dt>手续费</dt><dd>1%</dd></dl>' +
+        '<dl class="dl">' + (mkt > 0 ? '<dt>DEX 实时市价</dt><dd>' + A.fmt(mkt, PD) + ' DAI</dd>' : '') + '<dt>机器人参考价</dt><dd>' + A.fmt(p, PD) + ' DAI</dd><dt>当前可卖额度</dt><dd>' + tShow(maxAil, 4) + ' ' + SYM + '</dd><dt>手续费</dt><dd>1%</dd></dl>' +
         '<label class="full">卖出数量（' + SYM + '）<div class="row"><input id="sq-qty" inputmode="decimal" placeholder="最少 ' + SPLIT_MIN_TXT + '"><button class="ghost" id="sq-max" style="padding:0 14px">最大</button></div></label>' +
         '<div class="sq-slip-w"><span class="sq-slip-l">跌价保护（低于此价自动暂停）</span><div class="sq-slip" id="sq-slip">' +
         '<button type="button" data-sl="3" class="on">−3%（推荐）</button><button type="button" data-sl="5">−5%</button><button type="button" data-sl="1">−1%</button><button type="button" data-sl="0">不限</button></div></div>' +
@@ -2718,10 +2718,11 @@
         var netUnit = p * 0.99, minPriceNum = slipPct > 0 ? netUnit * (1 - slipPct / 100) : 0;
         var minPriceWei = minPriceNum > 0 ? BigInt(Math.floor(minPriceNum * 1e6)) * 10n ** 12n : 0n;
         var chunks = Math.max(1, Math.ceil(tNum(q) / tNum(chunk)));
+        var cmpLine = mkt > 0 ? '<div class="sq-cmp">📊 价格对比：DEX 实时市价 ' + A.fmt(mkt, PD) + ' DAI/枚（卖进池子扣约 3.3% 税费且单笔限 0.01 枚）；本通道自动分批代卖另收 1% 手续费。想免 DEX 卖出税、比 DEX 多拿钱：可选盘口普通买家单或自行挂卖单。</div>' : '';
         quote.innerHTML = '预计实到手 <b>约 ' + A.fmt(netDai, 2) + ' DAI</b>（已扣 1% 手续费约 ' + A.fmt(feeDai, 2) + ' DAI）<br>' +
           '<span class="muted">自动拆成约 <b>' + chunks + '</b> 笔成交（' + fmtEta(chunks) + '全部完成，每笔秒打到你钱包）' +
           (minPriceNum > 0 ? ' · 保护价 ≥ ' + A.fmt(minPriceNum, PD) + ' DAI/枚' : ' · 不设保护价') + '</span>' +
-          (capped ? '<br><span class="muted">当前队列剩余额度 ' + tShow(maxAil, 4) + ' ' + SYM + '，已按最大可卖额度计算</span>' : '');
+          (capped ? '<br><span class="muted">当前队列剩余额度 ' + tShow(maxAil, 4) + ' ' + SYM + '，已按最大可卖额度计算</span>' : '') + cmpLine;
         return { q: q, minPriceWei: minPriceWei, netDai: netDai, chunks: chunks };
       }
 
