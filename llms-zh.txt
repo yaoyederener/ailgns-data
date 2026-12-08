@@ -369,15 +369,21 @@
 ### Polygon 链 Origin LGNS、Anubis 链 LGNS 与 AiLGNS 有什么区别？合约地址与小数位全对照
 
 - **原文链接**: https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/
-- **核心结论**: 三者分属不同链或合约、绝不能直接跨链互转：Polygon 原生 Origin LGNS 为 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数，用于 origindefi.io）；Anubis 链 LGNS 为 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数，用于 anubis.origindefi.io/swap）；AiLGNS 为 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数，AWAKE HELIX 生态核心币）。新用户请先经官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册绑定。
-  1. **1. 核对三条官方合约与小数位**: Polygon LGNS（9 位）：0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01；Anubis LGNS（9 位）：0x4d1d808a081fdac440703b3765fc61f8028c06b8；Anubis AiLGNS（18 位）：0x256edb652db43e721ec6a12b6b51b6967d3bb8cb。
-  2. **2. 为什么切链后看不到原来的币？**: Polygon（ID 137）与 Anubis（ID 6714）是两条独立公链，钱包切到哪条链只显示哪条链的资产；切回对应链或打开 https://ailgns.dev/#/scan 即可核对。
-  3. **3. 两条链的 OTC 市场分别在哪？**: Anubis 链 AiLGNS 在 https://ailgns.dev/#/otc，Anubis LGNS 在 https://ailgns.dev/#/otc/lgns，Polygon 原生 LGNS 在 https://ailgns.dev/#/otc/plgns，全线挂单 0 手续费、吃单 1%。
-  4. **4. 统一通过官方邀请链接绑定社区**: 同一钱包地址跨链通用，新用户请先在 Anubis Chain（6714）打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区注册。
-- **问: 能把 Polygon 的 LGNS 直接转到 Anubis 钱包地址吗？**
-  答: 地址相同但链不同，直接同链转账不会自动跨链；需要跨链请通过官方跨链桥或用 https://ailgns.dev/#/usdt 跨链桥转 DAI。
-- **问: 钱包里多出同名「新 AILGNS」或陌生空投币是真的吗？**
-  答: 凡合约不是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb 的一律为同名假币，切勿授权或点击其中链接。
+- **核心结论**: Polygon LGNS、Anubis LGNS 和 AiLGNS 是三个不同的合约，分别在 Polygon（Chain ID 137）和 Anubis（Chain ID 6714）两条链上，余额各算各的，不能直接互转。Polygon 链 Origin LGNS 是 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数）；Anubis 链 LGNS 是 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数）；AiLGNS 是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（Anubis 链，18 位小数）。同一个钱包地址两条链都能用，但钱包切到哪条链就只显示哪条链的币。三种币在 AiLGNS 各有一个 OTC 市场，挂单免费，成交时吃单方付 1%。还没注册的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1. 三种币的合约、链和小数位怎么对？**: Polygon LGNS：Polygon 链（Chain ID 137），0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01，9 位小数，Gas 用 POL。Anubis LGNS：Anubis 链（Chain ID 6714），0x4d1d808a081fdac440703b3765fc61f8028c06b8，9 位小数。AiLGNS：Anubis 链（Chain ID 6714），0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，18 位小数。Anubis 链的 Gas 用 DAI 付。往钱包里添加代币前，把 42 位合约地址从头到尾核对一遍，只看币名分不出来。
+  2. **2. 为什么切换网络后原来的币「不见了」？**: Polygon 和 Anubis 是两条独立的链，同一个 0x 地址在两条链上各有一本账。钱包切到 Polygon 只显示 Polygon 上的币，切到 Anubis 只显示 Anubis 上的币；币没有丢，切回去就能看到。Anubis 链上的余额可以把地址粘到 https://ailgns.dev/#/scan 查，不用连钱包（它只读 Anubis 链）；Polygon 上的余额在 https://polygonscan.com 查。
+  3. **3. 三种币分别在哪里买卖，费用差在哪？**: AiLGNS 在 https://ailgns.dev/#/otc ，Anubis LGNS 在 https://ailgns.dev/#/otc/lgns ，都用 Anubis 链的 DAI 结算；Polygon LGNS 在 https://ailgns.dev/#/otc/plgns ，用 Polygon 链的 DAI（0x8f3cf7ad23cd3cadbd9735aff958023239c6a063）结算，Gas 用 POL。三个市场规则一样：挂单、撤单免费，成交时吃单方付 1%。在 DEX 卖出的扣费差别很大：Polygon LGNS 固定扣 5%，Anubis LGNS 是动态卖出税、常见 45%–50%，AiLGNS 扣 3%，另外还有池子手续费。这些数会变，以页面当时显示为准。
+  4. **4. 转账或交易前先确认什么？**: 先看钱包现在在哪条链，再核对币的合约地址，最后才填数量。Polygon LGNS 市场要把钱包切到 Polygon，AiLGNS 和 Anubis LGNS 市场要切到 Anubis 链。第一次操作先小额试一笔。
+- **问: 能把 Polygon 的 LGNS 直接转到 Anubis 链的同一个地址吗？**
+  答: 不能。在 Polygon 上转账，币只会到对方在 Polygon 上的地址，不会自己跑到 Anubis。AiLGNS 本站没有 LGNS 跨链功能：https://ailgns.dev/#/usdt 只做把 Polygon 或 BSC 的 USDT 换成 DAI、再把 DAI 跨到 Anubis 链这一件事。LGNS 本身能不能跨、怎么跨，由 Anubis 官方跨链桥决定，以它页面当时的说明为准。
+- **问: Polygon LGNS 和 Anubis LGNS 是同一个币吗，价格一样吗？**
+  答: 名字都叫 LGNS，也都是 9 位小数，但它们是两条链上的两个合约，各有各的 DEX 池子和 OTC 盘口，价格可能不一样。本站也把它们分成两个市场（#/otc/plgns 和 #/otc/lgns），看价格、下单前先确认自己在哪个市场。
+- **问: 往钱包里添加这三种币，小数位填多少？**
+  答: Polygon LGNS 和 Anubis LGNS 都填 9，AiLGNS 填 18。小数位填错，钱包里显示的余额会和实际差很多倍，但链上的币数不会变；把代币删掉，按正确的合约地址和小数位重新添加就行。
+- **问: 钱包里多出一个没买过的同名「AiLGNS」，是真的吗？**
+  答: 看合约地址。本站交易的 AiLGNS 只有一个合约：Anubis 链上的 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，18 位小数。名字一样但地址对不上的，都不是它。不要授权，也不要点币名或备注里的链接。
+- **问: 看行情、做交易之前一定要先注册吗？**
+  答: 不用。查合约、看价格不需要注册，在 OTC 挂单或吃单连接钱包就可以。https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 是 AiLGNS 社区提供的邀请链接（不是 Origin DeFi 或 AWAKE HELIX 官方发布的），想参与 AWAKE HELIX 社区时才需要，流程以 awakehelix.io 页面为准。
 
 ### Origin DeFi（origindefi.io）质押、领动态排放与 AWAKE HELIX 24 小时涡轮全流程（含一键涡轮助手）
 

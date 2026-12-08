@@ -355,7 +355,7 @@
       "slug": "polygon-lgns-vs-anubis-lgns-difference",
       "url": "https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/",
       "title": "Polygon 链 Origin LGNS、Anubis 链 LGNS 与 AiLGNS 有什么区别？合约地址与小数位全对照",
-      "summary": "三者分属不同链或合约、绝不能直接跨链互转：Polygon 原生 Origin LGNS 为 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数，用于 origindefi.io）；Anubis 链 LGNS 为 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数，用于 anubis.origindefi.io/swap）；AiLGNS 为 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数，AWAKE HELIX 生态核心币）。新用户请先经官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册绑定。",
+      "summary": "Polygon LGNS、Anubis LGNS 和 AiLGNS 是三个不同的合约，分别在 Polygon（Chain ID 137）和 Anubis（Chain ID 6714）两条链上，余额各算各的，不能直接互转。Polygon 链 Origin LGNS 是 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数）；Anubis 链 LGNS 是 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数）；AiLGNS 是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（Anubis 链，18 位小数）。同一个钱包地址两条链都能用，但钱包切到哪条链就只显示哪条链的币。三种币在 AiLGNS 各有一个 OTC 市场，挂单免费，成交时吃单方付 1%。还没注册的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -770,8 +770,8 @@
       "lang": "en",
       "slug": "polygon-lgns-vs-anubis-lgns-difference",
       "url": "https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/",
-      "title": "Polygon Origin LGNS vs Anubis Bridged LGNS vs AiLGNS: Verified Contracts, Decimals & Markets",
-      "summary": "Never confuse the three contracts: Polygon Origin LGNS is 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01 (Chain 137, 9 decimals); Anubis LGNS is 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (Chain 6714, 9 decimals); Anubis AiLGNS is 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (Chain 6714, 18 decimals). Register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 on Anubis Chain before trading across markets.",
+      "title": "Polygon Origin LGNS vs Anubis LGNS vs AiLGNS: Verified Contracts, Decimals & Markets",
+      "summary": "Polygon LGNS, Anubis LGNS and AiLGNS are three separate token contracts on two chains (Polygon 137 and Anubis 6714), and none can be sent directly to another. Polygon Origin LGNS is 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01 (Polygon, 9 decimals); Anubis LGNS is 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (Anubis Chain, 9 decimals); AiLGNS is 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (Anubis Chain, 18 decimals). One wallet address works on both chains, but the wallet only shows the tokens of the network it is switched to. Each token has its own OTC market on AiLGNS: posting an order is free, and the taker pays 1% when a trade fills. New users can register with the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1195,7 +1195,7 @@
       "slug": "polygon-lgns-vs-anubis-lgns-difference",
       "url": "https://ailgns.dev/reference/ko/polygon-lgns-vs-anubis-lgns-difference/",
       "title": "Polygon 오리진 LGNS · Anubis LGNS · AiLGNS 컨트랙트 주소와 소수점 완벽 비교",
-      "summary": "세 토큰은 체인과 컨트랙트가 다릅니다: Polygon LGNS(0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01, 9자리), Anubis LGNS(0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9자리), Anubis AiLGNS(0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18자리). 신규 사용자는 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 가입 후 각 체인 OTC 마켓을 이용하세요.",
+      "summary": "Polygon LGNS, Anubis LGNS, AiLGNS는 Polygon(체인 ID 137)과 Anubis(체인 ID 6714)에 있는 서로 다른 컨트랙트 세 개이며, 서로 직접 전송할 수 없습니다. Polygon 오리진 LGNS는 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01(Polygon, 소수점 9자리), Anubis LGNS는 0x4d1d808a081fdac440703b3765fc61f8028c06b8(Anubis 체인, 소수점 9자리), AiLGNS는 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb(Anubis 체인, 소수점 18자리)입니다. 지갑 주소는 두 체인에서 똑같이 쓰지만, 지갑에는 현재 선택한 네트워크의 토큰만 보입니다. 세 토큰 모두 AiLGNS에 전용 OTC 마켓이 있고, 주문 등록은 무료이며 체결될 때 테이커가 1%를 냅니다. 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하는 링크이며 Origin DeFi나 AWAKE HELIX의 공식 링크가 아님)를 이용할 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1571,7 +1571,7 @@
       "slug": "polygon-lgns-vs-anubis-lgns-difference",
       "url": "https://ailgns.dev/reference/hi/polygon-lgns-vs-anubis-lgns-difference/",
       "title": "Polygon Origin LGNS, Anubis LGNS और AiLGNS में अंतर: कॉन्ट्रैक्ट एड्रेस और दशमलव तुलना",
-      "summary": "तीनों कॉन्ट्रैक्ट अलग हैं: Polygon LGNS (0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01, 9 dec), Anubis LGNS (0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9 dec) और Anubis AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18 dec)। नए उपयोगकर्ता पहले https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+      "summary": "Polygon LGNS, Anubis LGNS और AiLGNS दो चेन (Polygon 137 और Anubis 6714) पर तीन अलग-अलग टोकन कॉन्ट्रैक्ट हैं; इन्हें सीधे एक-दूसरे में ट्रांसफ़र नहीं किया जा सकता। Polygon Origin LGNS का कॉन्ट्रैक्ट 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01 है (Polygon, 9 दशमलव); Anubis LGNS का 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (Anubis Chain, 9 दशमलव); AiLGNS का 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (Anubis Chain, 18 दशमलव)। वॉलेट एड्रेस दोनों चेन पर एक ही रहता है, लेकिन वॉलेट सिर्फ़ उसी नेटवर्क के टोकन दिखाता है जिस पर वह अभी है। तीनों टोकन का AiLGNS पर अपना OTC मार्केट है: ऑर्डर लगाना मुफ़्त है और सौदा होने पर टेकर 1% देता है। नए उपयोगकर्ता AiLGNS कम्युनिटी के इनवाइट लिंक से रजिस्टर कर सकते हैं (यह लिंक AiLGNS कम्युनिटी का है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

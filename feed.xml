@@ -69,7 +69,7 @@
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/"/>
     <id>https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/</id>
     <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">三者分属不同链或合约、绝不能直接跨链互转：Polygon 原生 Origin LGNS 为 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数，用于…</summary>
+    <summary type="text">Polygon LGNS、Anubis LGNS 和 AiLGNS 是三个不同的合约，分别在 Polygon（Chain ID 137）和 Anubis（Chain ID 6714）两条链上，余额各算各的，不能直接互转。</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回 | AiLGNS OTC</title>

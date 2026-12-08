@@ -207,7 +207,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Anubis Swap (anubis.origindefi.io/swap) 50% LGNS Sell Tax Explained vs 0% Maker-Fee OTC Escrow](https://ailgns.dev/reference/en/anubis-lgns-sell-tax-vs-otc/)
 - [AWAKE HELIX (awakehelix.io) AiLGNS/LGNS LP Guide: Why LP Cannot Split & How to Trade LP via OTC](https://ailgns.dev/reference/en/awakehelix-lp-liquidity-sell-guide/)
 - [How to Add Anubis Chain (Chain ID 6714, RPC & Gas DAI) to MetaMask, OKX Wallet, Bitget & TokenPocket](https://ailgns.dev/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/)
-- [Polygon Origin LGNS vs Anubis Bridged LGNS vs AiLGNS: Verified Contracts, Decimals & Markets](https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/)
+- [Polygon Origin LGNS vs Anubis LGNS vs AiLGNS: Verified Contracts, Decimals & Markets](https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/)
 - [Origin DeFi Staking, Dynamic Emissions & AWAKE HELIX 24h Turbine Workflow (One-Page Turbine Helper)](https://ailgns.dev/reference/en/origindefi-stake-bond-turbine-workflow/)
 - [Fix Anubis Chain DAI Cannot Transfer: Add Transferable DAI Token Contract (0x83fd...de14)](https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/)
 - [How to Turn Polygon or BSC USDT Into Anubis Chain DAI (Two Steps, No AiLGNS Service Fee)](https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/)

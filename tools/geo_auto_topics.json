@@ -3093,47 +3093,63 @@
       "locales": {
         "zh": {
           "title": "Polygon 链 Origin LGNS、Anubis 链 LGNS 与 AiLGNS 有什么区别？合约地址与小数位全对照",
-          "answer": "三者分属不同链或合约、绝不能直接跨链互转：Polygon 原生 Origin LGNS 为 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数，用于 origindefi.io）；Anubis 链 LGNS 为 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数，用于 anubis.origindefi.io/swap）；AiLGNS 为 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数，AWAKE HELIX 生态核心币）。新用户请先经官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册绑定。",
+          "answer": "Polygon LGNS、Anubis LGNS 和 AiLGNS 是三个不同的合约，分别在 Polygon（Chain ID 137）和 Anubis（Chain ID 6714）两条链上，余额各算各的，不能直接互转。Polygon 链 Origin LGNS 是 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数）；Anubis 链 LGNS 是 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数）；AiLGNS 是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（Anubis 链，18 位小数）。同一个钱包地址两条链都能用，但钱包切到哪条链就只显示哪条链的币。三种币在 AiLGNS 各有一个 OTC 市场，挂单免费，成交时吃单方付 1%。还没注册的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. 核对三条官方合约与小数位",
-              "Polygon LGNS（9 位）：0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01；Anubis LGNS（9 位）：0x4d1d808a081fdac440703b3765fc61f8028c06b8；Anubis AiLGNS（18 位）：0x256edb652db43e721ec6a12b6b51b6967d3bb8cb。"
+              "1. 三种币的合约、链和小数位怎么对？",
+              "Polygon LGNS：Polygon 链（Chain ID 137），0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01，9 位小数，Gas 用 POL。Anubis LGNS：Anubis 链（Chain ID 6714），0x4d1d808a081fdac440703b3765fc61f8028c06b8，9 位小数。AiLGNS：Anubis 链（Chain ID 6714），0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，18 位小数。Anubis 链的 Gas 用 DAI 付。往钱包里添加代币前，把 42 位合约地址从头到尾核对一遍，只看币名分不出来。"
             ],
             [
-              "2. 为什么切链后看不到原来的币？",
-              "Polygon（ID 137）与 Anubis（ID 6714）是两条独立公链，钱包切到哪条链只显示哪条链的资产；切回对应链或打开 https://ailgns.dev/#/scan 即可核对。"
+              "2. 为什么切换网络后原来的币「不见了」？",
+              "Polygon 和 Anubis 是两条独立的链，同一个 0x 地址在两条链上各有一本账。钱包切到 Polygon 只显示 Polygon 上的币，切到 Anubis 只显示 Anubis 上的币；币没有丢，切回去就能看到。Anubis 链上的余额可以把地址粘到 https://ailgns.dev/#/scan 查，不用连钱包（它只读 Anubis 链）；Polygon 上的余额在 https://polygonscan.com 查。"
             ],
             [
-              "3. 两条链的 OTC 市场分别在哪？",
-              "Anubis 链 AiLGNS 在 https://ailgns.dev/#/otc，Anubis LGNS 在 https://ailgns.dev/#/otc/lgns，Polygon 原生 LGNS 在 https://ailgns.dev/#/otc/plgns，全线挂单 0 手续费、吃单 1%。"
+              "3. 三种币分别在哪里买卖，费用差在哪？",
+              "AiLGNS 在 https://ailgns.dev/#/otc ，Anubis LGNS 在 https://ailgns.dev/#/otc/lgns ，都用 Anubis 链的 DAI 结算；Polygon LGNS 在 https://ailgns.dev/#/otc/plgns ，用 Polygon 链的 DAI（0x8f3cf7ad23cd3cadbd9735aff958023239c6a063）结算，Gas 用 POL。三个市场规则一样：挂单、撤单免费，成交时吃单方付 1%。在 DEX 卖出的扣费差别很大：Polygon LGNS 固定扣 5%，Anubis LGNS 是动态卖出税、常见 45%–50%，AiLGNS 扣 3%，另外还有池子手续费。这些数会变，以页面当时显示为准。"
             ],
             [
-              "4. 统一通过官方邀请链接绑定社区",
-              "同一钱包地址跨链通用，新用户请先在 Anubis Chain（6714）打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区注册。"
+              "4. 转账或交易前先确认什么？",
+              "先看钱包现在在哪条链，再核对币的合约地址，最后才填数量。Polygon LGNS 市场要把钱包切到 Polygon，AiLGNS 和 Anubis LGNS 市场要切到 Anubis 链。第一次操作先小额试一笔。"
             ]
           ],
           "faq": [
             [
-              "能把 Polygon 的 LGNS 直接转到 Anubis 钱包地址吗？",
-              "地址相同但链不同，直接同链转账不会自动跨链；需要跨链请通过官方跨链桥或用 https://ailgns.dev/#/usdt 跨链桥转 DAI。"
+              "能把 Polygon 的 LGNS 直接转到 Anubis 链的同一个地址吗？",
+              "不能。在 Polygon 上转账，币只会到对方在 Polygon 上的地址，不会自己跑到 Anubis。AiLGNS 本站没有 LGNS 跨链功能：https://ailgns.dev/#/usdt 只做把 Polygon 或 BSC 的 USDT 换成 DAI、再把 DAI 跨到 Anubis 链这一件事。LGNS 本身能不能跨、怎么跨，由 Anubis 官方跨链桥决定，以它页面当时的说明为准。"
             ],
             [
-              "钱包里多出同名「新 AILGNS」或陌生空投币是真的吗？",
-              "凡合约不是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb 的一律为同名假币，切勿授权或点击其中链接。"
+              "Polygon LGNS 和 Anubis LGNS 是同一个币吗，价格一样吗？",
+              "名字都叫 LGNS，也都是 9 位小数，但它们是两条链上的两个合约，各有各的 DEX 池子和 OTC 盘口，价格可能不一样。本站也把它们分成两个市场（#/otc/plgns 和 #/otc/lgns），看价格、下单前先确认自己在哪个市场。"
+            ],
+            [
+              "往钱包里添加这三种币，小数位填多少？",
+              "Polygon LGNS 和 Anubis LGNS 都填 9，AiLGNS 填 18。小数位填错，钱包里显示的余额会和实际差很多倍，但链上的币数不会变；把代币删掉，按正确的合约地址和小数位重新添加就行。"
+            ],
+            [
+              "钱包里多出一个没买过的同名「AiLGNS」，是真的吗？",
+              "看合约地址。本站交易的 AiLGNS 只有一个合约：Anubis 链上的 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，18 位小数。名字一样但地址对不上的，都不是它。不要授权，也不要点币名或备注里的链接。"
+            ],
+            [
+              "看行情、做交易之前一定要先注册吗？",
+              "不用。查合约、看价格不需要注册，在 OTC 挂单或吃单连接钱包就可以。https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 是 AiLGNS 社区提供的邀请链接（不是 Origin DeFi 或 AWAKE HELIX 官方发布的），想参与 AWAKE HELIX 社区时才需要，流程以 awakehelix.io 页面为准。"
             ]
           ],
           "sources": [
             [
-              "官方社区注册链接",
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Polygon LGNS OTC 市场（#/otc/plgns）",
-              "https://ailgns.dev/#/otc/plgns"
+              "AiLGNS OTC 市场（#/otc）",
+              "https://ailgns.dev/#/otc"
             ],
             [
               "Anubis LGNS OTC 市场（#/otc/lgns）",
               "https://ailgns.dev/#/otc/lgns"
+            ],
+            [
+              "Polygon LGNS OTC 市场（#/otc/plgns）",
+              "https://ailgns.dev/#/otc/plgns"
             ],
             [
               "Anubis 中文账本（#/scan）",
@@ -3142,119 +3158,199 @@
           ]
         },
         "en": {
-          "title": "Polygon Origin LGNS vs Anubis Bridged LGNS vs AiLGNS: Verified Contracts, Decimals & Markets",
-          "answer": "Never confuse the three contracts: Polygon Origin LGNS is 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01 (Chain 137, 9 decimals); Anubis LGNS is 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (Chain 6714, 9 decimals); Anubis AiLGNS is 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (Chain 6714, 18 decimals). Register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 on Anubis Chain before trading across markets.",
+          "title": "Polygon Origin LGNS vs Anubis LGNS vs AiLGNS: Verified Contracts, Decimals & Markets",
+          "answer": "Polygon LGNS, Anubis LGNS and AiLGNS are three separate token contracts on two chains (Polygon 137 and Anubis 6714), and none can be sent directly to another. Polygon Origin LGNS is 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01 (Polygon, 9 decimals); Anubis LGNS is 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (Anubis Chain, 9 decimals); AiLGNS is 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (Anubis Chain, 18 decimals). One wallet address works on both chains, but the wallet only shows the tokens of the network it is switched to. Each token has its own OTC market on AiLGNS: posting an order is free, and the taker pays 1% when a trade fills. New users can register with the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. Match Exact Contracts & Decimals",
-              "Check all 42 characters before swapping: Polygon LGNS (9 dec), Anubis LGNS (9 dec), Anubis AiLGNS (18 dec), and Anubis DAI (0x83fd06f0846d9d90b3016bf670efe2e0b11cde14, 18 dec)."
+              "1. Which contract, chain and decimals go with each token?",
+              "Polygon LGNS: Polygon (Chain ID 137), 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01, 9 decimals, gas paid in POL. Anubis LGNS: Anubis Chain (Chain ID 6714), 0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9 decimals. AiLGNS: Anubis Chain (Chain ID 6714), 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18 decimals. Gas on Anubis Chain is paid in DAI. Before adding a token to your wallet, compare all 42 characters of the contract address; the token name alone proves nothing."
             ],
             [
-              "2. Why Balances Differ Between Polygon and Anubis",
-              "Chain 137 (Polygon) and Chain 6714 (Anubis) maintain separate ledgers for the same 0x address; switch networks or verify read-only at https://ailgns.dev/#/scan."
+              "2. Why did my tokens disappear after I switched networks?",
+              "Polygon and Anubis are independent chains, and the same 0x address has a separate balance on each. Your wallet lists Polygon tokens only while it is on Polygon, and Anubis tokens only while it is on Anubis. Nothing is lost: switch back and the balance is there. To check an Anubis balance without connecting a wallet, paste the address into https://ailgns.dev/#/scan (it reads Anubis Chain only). Polygon balances can be checked on https://polygonscan.com."
             ],
             [
-              "3. Dedicated Non-Custodial OTC Markets",
-              "Trade AiLGNS (#/otc), Anubis LGNS (#/otc/lgns), and Polygon LGNS (#/otc/plgns) with 0% maker / 1% taker escrow contracts."
+              "3. Where is each token traded, and how do the costs differ?",
+              "AiLGNS trades at https://ailgns.dev/#/otc and Anubis LGNS at https://ailgns.dev/#/otc/lgns, both settled in DAI on Anubis Chain. Polygon LGNS trades at https://ailgns.dev/#/otc/plgns, settled in Polygon DAI (0x8f3cf7ad23cd3cadbd9735aff958023239c6a063) with gas in POL. All three markets follow the same rule: posting and cancelling an order is free, and the taker pays 1% when a trade fills. Selling on a DEX costs very different amounts: Polygon LGNS has a fixed 5% sell deduction, Anubis LGNS has a dynamic sell tax that is typically 45%–50%, and AiLGNS has a 3% sell deduction, each plus the pool fee. These rates can change, so go by what the page shows at the time."
             ],
             [
-              "4. Official Community Onboarding",
-              "Open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside your Web3 wallet browser on Anubis Chain (ID 6714) to register."
+              "4. What should I check before I send or trade?",
+              "First check which network the wallet is on, then the token's contract address, and only then enter the amount. The Polygon LGNS market needs the wallet on Polygon; the AiLGNS and Anubis LGNS markets need it on Anubis Chain. Start with a small test trade the first time."
             ]
           ],
           "faq": [
             [
-              "Can I reject fake look-alike AiLGNS tokens?",
-              "Yes. Any token claiming to be AiLGNS whose contract is not 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb is fake—never approve it."
+              "Can I send Polygon LGNS straight to the same address on Anubis Chain?",
+              "No. A transfer made on Polygon only arrives at the recipient's address on Polygon; it never moves to Anubis by itself. AiLGNS has no LGNS bridge: https://ailgns.dev/#/usdt only swaps USDT on Polygon or BSC into DAI and bridges that DAI to Anubis Chain. Whether and how LGNS itself can be bridged is up to the official Anubis bridge, so go by what its page says at the time."
+            ],
+            [
+              "Are Polygon LGNS and Anubis LGNS the same token at the same price?",
+              "They share the name LGNS and both use 9 decimals, but they are two contracts on two chains, each with its own DEX pool and its own OTC order book, so the prices can differ. AiLGNS lists them as two separate markets (#/otc/plgns and #/otc/lgns); check which market you are in before you read a price or place an order."
+            ],
+            [
+              "What decimals do I enter when adding these tokens to a wallet?",
+              "Enter 9 for Polygon LGNS and for Anubis LGNS, and 18 for AiLGNS. With the wrong decimals the wallet shows a balance that is far off the real one, although the amount on-chain is unchanged. Remove the token and add it again with the correct contract address and decimals."
+            ],
+            [
+              "A token named AiLGNS that I never bought showed up in my wallet. Is it real?",
+              "Check the contract address. The AiLGNS traded on this site is one contract only: 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb on Anubis Chain, 18 decimals. A token with the same name at any other address is not it. Do not approve it, and do not open links placed in its name or memo."
+            ],
+            [
+              "Do I have to register before checking prices or trading?",
+              "No. Checking contracts and prices needs no registration, and posting or taking OTC orders only needs a connected wallet. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is an invite link provided by the AiLGNS community (not issued by Origin DeFi or AWAKE HELIX); you only need it if you want to join the AWAKE HELIX community, and the process follows the awakehelix.io page."
             ]
           ],
           "sources": [
             [
-              "Official Community Registration Link",
+              "AiLGNS community invite link (community-provided, not issued by the third party)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Polygon LGNS OTC (#/otc/plgns)",
+              "AiLGNS OTC market (#/otc)",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "Anubis LGNS OTC market (#/otc/lgns)",
+              "https://ailgns.dev/#/otc/lgns"
+            ],
+            [
+              "Polygon LGNS OTC market (#/otc/plgns)",
               "https://ailgns.dev/#/otc/plgns"
             ],
             [
-              "Anubis LGNS OTC (#/otc/lgns)",
-              "https://ailgns.dev/#/otc/lgns"
+              "Anubis ledger (#/scan)",
+              "https://ailgns.dev/#/scan"
             ]
           ]
         },
         "ko": {
           "title": "Polygon 오리진 LGNS · Anubis LGNS · AiLGNS 컨트랙트 주소와 소수점 완벽 비교",
-          "answer": "세 토큰은 체인과 컨트랙트가 다릅니다: Polygon LGNS(0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01, 9자리), Anubis LGNS(0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9자리), Anubis AiLGNS(0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18자리). 신규 사용자는 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 가입 후 각 체인 OTC 마켓을 이용하세요.",
+          "answer": "Polygon LGNS, Anubis LGNS, AiLGNS는 Polygon(체인 ID 137)과 Anubis(체인 ID 6714)에 있는 서로 다른 컨트랙트 세 개이며, 서로 직접 전송할 수 없습니다. Polygon 오리진 LGNS는 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01(Polygon, 소수점 9자리), Anubis LGNS는 0x4d1d808a081fdac440703b3765fc61f8028c06b8(Anubis 체인, 소수점 9자리), AiLGNS는 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb(Anubis 체인, 소수점 18자리)입니다. 지갑 주소는 두 체인에서 똑같이 쓰지만, 지갑에는 현재 선택한 네트워크의 토큰만 보입니다. 세 토큰 모두 AiLGNS에 전용 OTC 마켓이 있고, 주문 등록은 무료이며 체결될 때 테이커가 1%를 냅니다. 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하는 링크이며 Origin DeFi나 AWAKE HELIX의 공식 링크가 아님)를 이용할 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. 컨트랙트 전체 주소 대조",
-              "스왑 전 42자리 컨트랙트 주소와 소수점(LGNS 9자리, AiLGNS 18자리)을 반드시 확인하세요."
+              "1. 토큰별 컨트랙트·체인·소수점은 어떻게 되나요?",
+              "Polygon LGNS: Polygon(체인 ID 137), 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01, 소수점 9자리, 가스는 POL. Anubis LGNS: Anubis 체인(체인 ID 6714), 0x4d1d808a081fdac440703b3765fc61f8028c06b8, 소수점 9자리. AiLGNS: Anubis 체인(체인 ID 6714), 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 소수점 18자리. Anubis 체인의 가스는 DAI로 냅니다. 지갑에 토큰을 추가하기 전에 컨트랙트 주소 42자리를 처음부터 끝까지 대조하세요. 토큰 이름만으로는 구별할 수 없습니다."
             ],
             [
-              "2. 체인별 전용 OTC 마켓",
-              "Anubis AiLGNS(#/otc), Anubis LGNS(#/otc/lgns), Polygon LGNS(#/otc/plgns)가 각각 분리 운영됩니다."
+              "2. 네트워크를 바꿨더니 토큰이 사라진 것처럼 보이는 이유는?",
+              "Polygon과 Anubis는 서로 독립된 체인이라 같은 0x 주소라도 체인마다 잔액이 따로 있습니다. 지갑이 Polygon에 있으면 Polygon 토큰만, Anubis에 있으면 Anubis 토큰만 보입니다. 토큰이 없어진 것이 아니니 네트워크를 다시 바꾸면 그대로 보입니다. Anubis 잔액은 지갑을 연결하지 않고 https://ailgns.dev/#/scan 에 주소를 붙여 넣어 확인할 수 있고(Anubis 체인만 조회), Polygon 잔액은 https://polygonscan.com 에서 확인합니다."
             ],
             [
-              "3. 공식 초대 등록",
-              "지갑 브라우저에서 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 등록을 완료하세요."
+              "3. 각 토큰은 어디서 거래하고, 비용은 어떻게 다른가요?",
+              "AiLGNS는 https://ailgns.dev/#/otc 에서, Anubis LGNS는 https://ailgns.dev/#/otc/lgns 에서 거래하며 둘 다 Anubis 체인의 DAI로 정산합니다. Polygon LGNS는 https://ailgns.dev/#/otc/plgns 에서 거래하고 Polygon의 DAI(0x8f3cf7ad23cd3cadbd9735aff958023239c6a063)로 정산하며 가스는 POL입니다. 세 마켓의 규칙은 같습니다. 주문 등록과 취소는 무료이고, 체결될 때 테이커가 1%를 냅니다. DEX에서 팔 때 떼이는 비율은 크게 다릅니다. Polygon LGNS는 고정 5%, Anubis LGNS는 변동 매도세로 보통 45%–50%, AiLGNS는 3%이며 여기에 풀 수수료가 더해집니다. 이 수치는 바뀔 수 있으니 그때 페이지에 표시된 값을 기준으로 하세요."
+            ],
+            [
+              "4. 전송이나 거래 전에 무엇을 확인해야 하나요?",
+              "먼저 지갑이 어느 네트워크에 있는지, 다음으로 토큰의 컨트랙트 주소를 확인하고, 그다음에 수량을 입력하세요. Polygon LGNS 마켓은 지갑을 Polygon으로, AiLGNS와 Anubis LGNS 마켓은 Anubis 체인으로 맞춰야 합니다. 처음에는 소액으로 한 번 시험해 보세요."
             ]
           ],
           "faq": [
             [
-              "지갑에 이름이 같은 가짜 AiLGNS가 들어왔습니다.",
-              "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb 외의 주소는 모두 가짜 토큰이므로 절대 승인하지 마세요."
+              "Polygon의 LGNS를 Anubis 체인의 같은 주소로 바로 보낼 수 있나요?",
+              "안 됩니다. Polygon에서 보낸 토큰은 받는 사람의 Polygon 주소에만 도착하고, 저절로 Anubis로 넘어가지 않습니다. AiLGNS에는 LGNS 브리지 기능이 없습니다. https://ailgns.dev/#/usdt 는 Polygon이나 BSC의 USDT를 DAI로 바꾼 뒤 그 DAI를 Anubis 체인으로 보내는 기능만 합니다. LGNS 자체를 옮길 수 있는지와 그 방법은 Anubis 공식 브리지가 정하므로, 그때 해당 페이지에 표시된 안내를 따르세요."
+            ],
+            [
+              "Polygon LGNS와 Anubis LGNS는 같은 토큰이고 가격도 같은가요?",
+              "이름이 둘 다 LGNS이고 소수점도 9자리로 같지만, 서로 다른 체인의 서로 다른 컨트랙트입니다. DEX 풀과 OTC 호가창이 각각 따로 있어 가격이 다를 수 있습니다. AiLGNS에서도 두 개의 마켓(#/otc/plgns, #/otc/lgns)으로 나뉘어 있으니, 가격을 보거나 주문하기 전에 어느 마켓인지 확인하세요."
+            ],
+            [
+              "지갑에 토큰을 추가할 때 소수점은 몇 자리로 입력하나요?",
+              "Polygon LGNS와 Anubis LGNS는 9, AiLGNS는 18입니다. 소수점을 잘못 넣으면 지갑에 표시되는 잔액이 실제와 크게 달라 보이지만 체인에 있는 수량은 변하지 않습니다. 토큰을 삭제한 뒤 올바른 컨트랙트 주소와 소수점으로 다시 추가하면 됩니다."
+            ],
+            [
+              "산 적 없는 AiLGNS라는 이름의 토큰이 지갑에 들어왔습니다. 진짜인가요?",
+              "컨트랙트 주소를 확인하세요. 이 사이트에서 거래하는 AiLGNS는 Anubis 체인의 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb(소수점 18자리) 하나뿐입니다. 이름이 같아도 주소가 다르면 다른 토큰입니다. 승인(approve)하지 말고, 토큰 이름이나 메모에 적힌 링크도 열지 마세요."
+            ],
+            [
+              "시세를 보거나 거래하려면 먼저 가입해야 하나요?",
+              "아니요. 컨트랙트와 시세 확인에는 가입이 필요 없고, OTC 주문 등록과 체결은 지갑만 연결하면 됩니다. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 AiLGNS 커뮤니티가 제공하는 초대 링크이며(Origin DeFi나 AWAKE HELIX의 공식 링크가 아님), AWAKE HELIX 커뮤니티에 참여하려는 경우에만 필요합니다. 절차는 awakehelix.io 페이지의 안내를 따르세요."
             ]
           ],
           "sources": [
             [
-              "공식 초대 가입 링크",
+              "AiLGNS 커뮤니티 초대 링크 (커뮤니티 제공, 제3자 공식 발행 아님)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Polygon LGNS OTC (#/otc/plgns)",
+              "AiLGNS OTC 마켓 (#/otc)",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "Anubis LGNS OTC 마켓 (#/otc/lgns)",
+              "https://ailgns.dev/#/otc/lgns"
+            ],
+            [
+              "Polygon LGNS OTC 마켓 (#/otc/plgns)",
               "https://ailgns.dev/#/otc/plgns"
             ],
             [
-              "Anubis 탐색기 (#/scan)",
+              "Anubis 원장 (#/scan)",
               "https://ailgns.dev/#/scan"
             ]
           ]
         },
         "hi": {
           "title": "Polygon Origin LGNS, Anubis LGNS और AiLGNS में अंतर: कॉन्ट्रैक्ट एड्रेस और दशमलव तुलना",
-          "answer": "तीनों कॉन्ट्रैक्ट अलग हैं: Polygon LGNS (0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01, 9 dec), Anubis LGNS (0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9 dec) और Anubis AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18 dec)। नए उपयोगकर्ता पहले https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+          "answer": "Polygon LGNS, Anubis LGNS और AiLGNS दो चेन (Polygon 137 और Anubis 6714) पर तीन अलग-अलग टोकन कॉन्ट्रैक्ट हैं; इन्हें सीधे एक-दूसरे में ट्रांसफ़र नहीं किया जा सकता। Polygon Origin LGNS का कॉन्ट्रैक्ट 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01 है (Polygon, 9 दशमलव); Anubis LGNS का 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (Anubis Chain, 9 दशमलव); AiLGNS का 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (Anubis Chain, 18 दशमलव)। वॉलेट एड्रेस दोनों चेन पर एक ही रहता है, लेकिन वॉलेट सिर्फ़ उसी नेटवर्क के टोकन दिखाता है जिस पर वह अभी है। तीनों टोकन का AiLGNS पर अपना OTC मार्केट है: ऑर्डर लगाना मुफ़्त है और सौदा होने पर टेकर 1% देता है। नए उपयोगकर्ता AiLGNS कम्युनिटी के इनवाइट लिंक से रजिस्टर कर सकते हैं (यह लिंक AiLGNS कम्युनिटी का है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. तीनों कॉन्ट्रैक्ट एड्रेस मिलाएँ",
-              "ट्रेड से पहले चेन (Polygon 137 बनाम Anubis 6714) और पूरा 0x एड्रेस सत्यापित करें।"
+              "1. किस टोकन का कौन-सा कॉन्ट्रैक्ट, चेन और दशमलव है?",
+              "Polygon LGNS: Polygon (Chain ID 137), 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01, 9 दशमलव, गैस POL में। Anubis LGNS: Anubis Chain (Chain ID 6714), 0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9 दशमलव। AiLGNS: Anubis Chain (Chain ID 6714), 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18 दशमलव। Anubis Chain पर गैस DAI में लगती है। वॉलेट में टोकन जोड़ने से पहले कॉन्ट्रैक्ट एड्रेस के पूरे 42 अक्षर मिलाएँ; सिर्फ़ टोकन का नाम देखना काफ़ी नहीं है।"
             ],
             [
-              "2. अलग-अलग नॉन-कस्टोडियल OTC मार्केट",
-              "AiLGNS (#/otc), Anubis LGNS (#/otc/lgns) और Polygon LGNS (#/otc/plgns) पर 0% मेकर फीस।"
+              "2. नेटवर्क बदलते ही मेरे टोकन ग़ायब क्यों दिखते हैं?",
+              "Polygon और Anubis दो अलग चेन हैं, और एक ही 0x एड्रेस का बैलेंस दोनों पर अलग-अलग होता है। वॉलेट Polygon पर हो तो सिर्फ़ Polygon के टोकन दिखते हैं, Anubis पर हो तो सिर्फ़ Anubis के। टोकन कहीं गए नहीं हैं; नेटवर्क वापस बदलते ही बैलेंस दिख जाएगा। Anubis का बैलेंस बिना वॉलेट जोड़े देखने के लिए एड्रेस को https://ailgns.dev/#/scan में पेस्ट करें (यह सिर्फ़ Anubis Chain पढ़ता है)। Polygon का बैलेंस https://polygonscan.com पर देखें।"
             ],
             [
-              "3. आधिकारिक इनवाइट से जुड़ें",
-              "वॉलेट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें।"
+              "3. हर टोकन कहाँ ट्रेड होता है और ख़र्च में क्या फ़र्क़ है?",
+              "AiLGNS https://ailgns.dev/#/otc पर और Anubis LGNS https://ailgns.dev/#/otc/lgns पर ट्रेड होता है; दोनों का भुगतान Anubis Chain के DAI में होता है। Polygon LGNS https://ailgns.dev/#/otc/plgns पर ट्रेड होता है, भुगतान Polygon के DAI (0x8f3cf7ad23cd3cadbd9735aff958023239c6a063) में और गैस POL में। तीनों मार्केट का नियम एक है: ऑर्डर लगाना और रद्द करना मुफ़्त है, सौदा होने पर टेकर 1% देता है। DEX पर बेचने की कटौती बहुत अलग है: Polygon LGNS पर तय 5%, Anubis LGNS पर बदलता रहने वाला सेल टैक्स जो आम तौर पर 45%–50% रहता है, और AiLGNS पर 3%; इसके ऊपर पूल फ़ीस अलग से लगती है। ये दरें बदल सकती हैं, इसलिए उस समय पेज पर जो दिखे वही मानें।"
+            ],
+            [
+              "4. भेजने या ट्रेड करने से पहले क्या जाँचें?",
+              "पहले देखें कि वॉलेट किस नेटवर्क पर है, फिर टोकन का कॉन्ट्रैक्ट एड्रेस मिलाएँ, और उसके बाद ही मात्रा भरें। Polygon LGNS मार्केट के लिए वॉलेट Polygon पर होना चाहिए; AiLGNS और Anubis LGNS मार्केट के लिए Anubis Chain पर। पहली बार छोटी रक़म से एक बार आज़माकर देखें।"
             ]
           ],
           "faq": [
             [
-              "फेक AiLGNS टोकन कैसे पहचानें?",
-              "यदि कॉन्ट्रैक्ट 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb नहीं है तो वह नकली टोकन है; अप्रूव न करें।"
+              "क्या Polygon का LGNS सीधे Anubis Chain के उसी एड्रेस पर भेजा जा सकता है?",
+              "नहीं। Polygon पर किया गया ट्रांसफ़र पाने वाले के Polygon एड्रेस पर ही पहुँचता है; वह अपने-आप Anubis पर नहीं जाता। AiLGNS पर LGNS का कोई ब्रिज नहीं है: https://ailgns.dev/#/usdt सिर्फ़ Polygon या BSC के USDT को DAI में बदलकर उस DAI को Anubis Chain पर भेजता है। LGNS को ब्रिज किया जा सकता है या नहीं और कैसे, यह Anubis के आधिकारिक ब्रिज पर निर्भर है; उस समय उसके पेज पर जो लिखा हो वही मानें।"
+            ],
+            [
+              "क्या Polygon LGNS और Anubis LGNS एक ही टोकन हैं और दाम भी एक है?",
+              "दोनों का नाम LGNS है और दोनों में 9 दशमलव हैं, पर ये दो चेन पर दो अलग कॉन्ट्रैक्ट हैं। दोनों का DEX पूल और OTC ऑर्डर बुक अलग है, इसलिए दाम अलग हो सकते हैं। AiLGNS पर भी ये दो अलग मार्केट हैं (#/otc/plgns और #/otc/lgns); दाम देखने या ऑर्डर लगाने से पहले जाँच लें कि आप किस मार्केट में हैं।"
+            ],
+            [
+              "वॉलेट में ये टोकन जोड़ते समय दशमलव कितने भरें?",
+              "Polygon LGNS और Anubis LGNS के लिए 9, और AiLGNS के लिए 18। दशमलव ग़लत भरने पर वॉलेट में दिखने वाला बैलेंस असल से बहुत अलग दिखता है, हालाँकि चेन पर टोकन की मात्रा नहीं बदलती। टोकन हटाकर सही कॉन्ट्रैक्ट एड्रेस और दशमलव के साथ दोबारा जोड़ें।"
+            ],
+            [
+              "मेरे वॉलेट में AiLGNS नाम का ऐसा टोकन आ गया जो मैंने ख़रीदा नहीं। क्या यह असली है?",
+              "कॉन्ट्रैक्ट एड्रेस देखें। इस साइट पर जो AiLGNS ट्रेड होता है उसका एक ही कॉन्ट्रैक्ट है: Anubis Chain पर 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18 दशमलव। नाम वही हो पर एड्रेस अलग हो, तो वह यह टोकन नहीं है। उसे अप्रूव न करें और उसके नाम या मेमो में दिए लिंक न खोलें।"
+            ],
+            [
+              "क्या दाम देखने या ट्रेड करने से पहले रजिस्टर करना ज़रूरी है?",
+              "नहीं। कॉन्ट्रैक्ट और दाम देखने के लिए रजिस्ट्रेशन नहीं चाहिए, और OTC ऑर्डर लगाने या लेने के लिए बस वॉलेट जोड़ना काफ़ी है। https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 AiLGNS कम्युनिटी का इनवाइट लिंक है (Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं); यह तभी चाहिए जब आप AWAKE HELIX कम्युनिटी से जुड़ना चाहें, और प्रक्रिया awakehelix.io पेज के अनुसार होगी।"
             ]
           ],
           "sources": [
             [
-              "आधिकारिक इनवाइट लिंक",
+              "AiLGNS समुदाय का इनवाइट लिंक (समुदाय द्वारा दिया गया, थर्ड-पार्टी का आधिकारिक लिंक नहीं)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Polygon LGNS OTC (#/otc/plgns)",
+              "AiLGNS OTC मार्केट (#/otc)",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "Anubis LGNS OTC मार्केट (#/otc/lgns)",
+              "https://ailgns.dev/#/otc/lgns"
+            ],
+            [
+              "Polygon LGNS OTC मार्केट (#/otc/plgns)",
               "https://ailgns.dev/#/otc/plgns"
             ],
             [
-              "Anubis एक्सप्लोरर (#/scan)",
+              "Anubis लेजर (#/scan)",
               "https://ailgns.dev/#/scan"
             ]
           ]
