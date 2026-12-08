@@ -97,7 +97,7 @@
   // 失败那一行要说清楚「想做什么」：METHODS 之外再补几个本站页面常用的操作（只在失败那一行用）
   var TRIED = { "0x9128a740": "OTC 挂单", "0x6fe4a448": "OTC 买 / 卖（吃单）", "0x992001bd": "发放贷单", "0x2fedd319": "发借款单", "0x4fd9efc4": "接借贷单", "0x371fd8e6": "还款",
     "0x25e2ba9e": "NFT 挂买单", "0xf4b7d249": "NFT 卖给买单", "0x022c0d9f": "在池子里换币", "0x38ed1739": "在 DEX 换币", "0x5c11d795": "在 DEX 换币", "0x8803dbee": "在 DEX 换币",
-    "0xe8e33700": "加流动性", "0xbaa2abde": "撤流动性", "0xbc25cf77": "从池子取多余的币" };
+    "0xe8e33700": "加流动性", "0xbaa2abde": "撤流动性", "0x44483d53": "撤流动性", "0x47e7ef24": "质押 LP", "0xef693bed": "撤出 LP 质押", "0xbc25cf77": "从池子取多余的币" };
   function failed(t) { // 官方浏览器：status = ok / error；result 在内部交易还没索引完时是 awaiting_internal_transactions（不代表失败）
     if (!t) return false;
     if (t.status) return t.status === "error";
@@ -850,7 +850,7 @@
       return { ico: dOut.length ? "📤" : "📥", text: "<b>代操作</b>：" + parts.join("；") + note };
     }
     // 不是本站的合约（DEX、质押、跨链桥等）：按币的进出说人话，不装懂
-    var EXT = { "0xa694fc3a": "质押", "0x2e1a7d4d": "赎回", "0x3d18b912": "领取收益", "0x38ed1739": "DEX 兑换", "0x7ff36ab5": "DEX 兑换", "0x18cbafe5": "DEX 兑换", "0x8803dbee": "DEX 兑换", "0xe8e33700": "添加流动性", "0xbaa2abde": "移除流动性",
+    var EXT = { "0xa694fc3a": "质押", "0x2e1a7d4d": "赎回", "0x3d18b912": "领取收益", "0x38ed1739": "DEX 兑换", "0x7ff36ab5": "DEX 兑换", "0x18cbafe5": "DEX 兑换", "0x8803dbee": "DEX 兑换", "0xe8e33700": "添加流动性", "0xbaa2abde": "移除流动性", "0x44483d53": "移除流动性", "0x47e7ef24": "质押 LP", "0xef693bed": "撤出 LP 质押",
       "0x5c11d795": "DEX 兑换", "0x791ac947": "DEX 兑换", "0xb6f9de95": "DEX 兑换", "0x4a25d94a": "DEX 兑换", "0xfb3bdb41": "DEX 兑换", "0x022c0d9f": "DEX 兑换" }; // 后 6 个：带手续费币的兑换、直接调池子（审查 2026-11-30 补）
     if (t && !KNOWN[to] && ms.length) {
       var ins = ms.filter(function (m) { return m.dir === "in" && !m.nft; }), outs = ms.filter(function (m) { return m.dir === "out" && !m.nft; }), lab = EXT[sel] || "其他平台";

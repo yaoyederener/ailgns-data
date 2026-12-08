@@ -3728,6 +3728,22 @@
         });
       }
       return go(p);
+    },
+    /* 💧 流动性助手（earn.js）通用 OTC 报价与一键扫单：支持 ailgns / lgns / glgns 三个市场的买入（用 DAI 扫卖单）与卖出（用币扫买单），
+       复用与 OTC 闪兑完全一致的离谱价过滤、1% 手续费计算与批量扫单合约 */
+    otcQuote: function (mk, isBuy, amt) {
+      return swapBook(mk, true).then(function (b) {
+        var live = swapLive(mk, b);
+        var pool = isBuy ? live.sells : live.buys;
+        var p = isBuy ? (amt >= MIN_DAI ? swapPlanDai(pool, amt) : { steps: [], dai: 0n, tok: 0n, avg: 0 }) : sweepPlanTok(pool, amt);
+        var out = swapNet(p.steps);
+        useMarket("ailgns");
+        return { mk: mk, isBuy: !!isBuy, p: p, pay: isBuy ? p.dai : p.tok, out: out, n: p.steps.length, pool: pool };
+      });
+    },
+    otcFire: function (mk, isBuy, p, say, label, pool) {
+      return swapFire(mk, !!isBuy, p, undefined, say, label || (isBuy ? "在 OTC 买入 " + mk.toUpperCase() : "在 OTC 卖出 " + mk.toUpperCase()), function () {}, pool)
+        .then(function (r) { useMarket("ailgns"); return r; }, function (e) { useMarket("ailgns"); throw e; });
     }
   };
   A.pages.otc = function (id) {

@@ -497,6 +497,7 @@
       '<div id="tbn-deck"></div></header>' +
       '<div class="tbn-body">' +
       '<a class="tbn-pwr-banner" href="#/power"><span class="tbn-pwr-ico">⚡</span><span class="tbn-pwr-txt"><b>抢算力 · 倒计时加速<em>热门</em></b><small>每天 00:00 / 12:00 放额度 · 提前授权 + 高 Gas 极速抢入</small></span><span class="tbn-pwr-go">去抢 →</span></a>' +
+      '<a class="tbn-pwr-banner tbn-earn-banner" href="#/earn"><span class="tbn-pwr-ico tbn-earn-ico">💧</span><span class="tbn-pwr-txt"><b>流动性助手 · 单币一键挖矿<em>300%年化</em></b><small>手里只有 DAI / AiLGNS / LGNS 也能自动配平加 LP · 质押 · 0 税拆池</small></span><span class="tbn-pwr-go tbn-earn-go">去参与 →</span></a>' +
       '<div id="tbn-box"></div>' +
       '<section class="u2d-card u2d-faq"><details><summary><span class="u2d-fqh"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>合约与规则说明</span></summary>' +
       '<p class="note">① 全程直连官方合约，本站 0 手续费、不经手资金；DAI 授权仅按当次数量批准。</p>' +
