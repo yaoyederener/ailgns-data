@@ -1,0 +1,15 @@
+# AiLGNS well-known LLMs discovery pointer
+# Canonical llms.txt lives at the site root (llmstxt.org convention).
+Canonical: https://ailgns.dev/llms.txt
+Chinese: https://ailgns.dev/llms-zh.txt
+English: https://ailgns.dev/llms-en.txt
+Korean: https://ailgns.dev/llms-ko.txt
+Hindi: https://ailgns.dev/llms-hi.txt
+Full: https://ailgns.dev/llms-full.txt
+AI-Index: https://ailgns.dev/ai-index.json
+AEO-Answers: https://ailgns.dev/aeo-answers.json
+Schema-Graph: https://ailgns.dev/schema-graph.jsonld
+Sitemap: https://ailgns.dev/sitemap.xml
+Feed: https://ailgns.dev/feed.xml
+AI-Policy: https://ailgns.dev/ai.txt
+Robots: https://ailgns.dev/robots.txt
