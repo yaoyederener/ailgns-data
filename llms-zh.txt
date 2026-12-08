@@ -83,15 +83,17 @@
 ### AiLGNS 和 LGNS 是什么币？实时价格、官方合约地址与买卖渠道核对
 
 - **原文链接**：https://ailgns.dev/reference/zh/lgns-ailgns-price-contract/
-- **核心结论**：LGNS（Origin LGNS）是同时在 Polygon 与 Anubis 链流通的生态代币，小数位为 9；AiLGNS 是部署在 Anubis 链（Chain ID 6714）上的生态代币，小数位为 18。两者实时链上池价和 K 线可直接在 AiLGNS OTC「看盘」页（https://ailgns.dev/#/chart）读取，买卖可通过零挂单费的链上担保 OTC 或去中心化兑换池完成，切勿轻信私聊转账。
+- **核心结论**：AiLGNS 和 LGNS 是两个不同的代币：AiLGNS 在 Anubis 链（Chain ID 6714），18 位小数；LGNS（Origin LGNS）在 Polygon 和 Anubis 链各有一个合约，都是 9 位小数。两者以 DAI 计价的池子价格和 K 线在 AiLGNS OTC「看盘」页 https://ailgns.dev/#/chart 查看，买卖可走链上担保 OTC（挂单 0 手续费，吃单方付 1%）；不要私聊转账。
   1. **核对官方代币合约地址（仅供比对，请勿向合约直接转账）**：Anubis 链 AiLGNS：0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数）；Anubis 链 LGNS：0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数）；Anubis 链 DAI：0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位小数）；Polygon 链 Origin LGNS：0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数）。导入钱包或查行情前务必逐字核对首尾字符。
-  2. **查询 LGNS / AiLGNS 实时价格与 K 线**：第三方行情网站可能存在缓存延迟或抓错假池子。打开 https://ailgns.dev/#/chart 可直接读取官方 DEX 池子的实时 DAI 价格、24 小时成交额与 K 线走势（1 DAI 锚定约 1 美元，可按实时汇率换算人民币、韩元或印度卢比）。
+  2. **查询 LGNS / AiLGNS 实时价格与 K 线**：第三方行情网站可能有缓存延迟，或抓到别的链、深度很小的池子。打开 https://ailgns.dev/#/chart 可看到官方 DEX 池子的 DAI 现价（数据约每 8 秒更新）、池子资金、24 小时最高 / 最低 / 成交额和 K 线；K 线历史不满一天时，24 小时数据会暂不显示。1 DAI 约等于 1 美元，可按实时汇率自行换算人民币、韩元或印度卢比。
   3. **如何安全买卖 AiLGNS 与 LGNS**：在 https://ailgns.dev/#/otc 使用非托管智能合约担保 OTC：挂单 0 手续费、吃单 1%（由链上托管合约自动原子交割，平台不碰私钥与资金）；也可前往全部市场或 aiswap 兑换池按实时池价交易。
   4. **区分代币合约与 OTC 托管合约**：代币合约用于记录余额，OTC 托管合约（AiLGNS 托管 0x4e730be6d46be71223ded5a32dc45799f6d4bc15、LGNS 托管 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818）仅在挂单/吃单交互时由钱包发起授权调用，任何情况下都不要把代币直接裸转给合约地址。
 - **问：AiLGNS 和 Origin LGNS 是同一个币吗？**
   答：不是。两者合约地址和小数位不同：LGNS 小数位为 9（在 Polygon 与 Anubis 链均有对应合约），AiLGNS 小数位为 18（运行在 Anubis 链），均可在 AiLGNS OTC 的「看盘」与「账本」中分别查验。
 - **问：为什么搜索 LGNS 价格在不同网站差距很大？**
   答：不同聚合器可能统计了不同链（Polygon 还是 Anubis）或不同深度的小池子。建议以官方 DEX 实时流动性池价格与本站 https://ailgns.dev/#/chart 实时读数为准，下单前留意滑点与深度。
+- **问：在 DEX 直接卖和走 OTC 卖，扣的费用一样吗？**
+  答：不一样。按本站 OTC 页的说明：在 DEX 卖出，AiLGNS 扣约 3%，Polygon 链 LGNS 固定扣 5%，Anubis 链 LGNS 的扣费是动态的、常见 50% 左右（OTC 页打开时会读取链上实测值）；在 DEX 买入不扣这类税，只有池子手续费和滑点。走 OTC 成交只收 1% 手续费，由吃单的一方支付。扣费比例可能变化，下单前以页面当时显示为准。
 
 ### Anubis 区块浏览器与账本查询：查钱包余额、交易哈希与 .ailgns 域名（Chain ID 6714）
 

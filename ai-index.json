@@ -187,7 +187,7 @@
       "slug": "lgns-ailgns-price-contract",
       "url": "https://ailgns.dev/reference/zh/lgns-ailgns-price-contract/",
       "title": "AiLGNS 和 LGNS 是什么币？实时价格、官方合约地址与买卖渠道核对",
-      "summary": "LGNS（Origin LGNS）是同时在 Polygon 与 Anubis 链流通的生态代币，小数位为 9；AiLGNS 是部署在 Anubis 链（Chain ID 6714）上的生态代币，小数位为 18。两者实时链上池价和 K 线可直接在 AiLGNS OTC「看盘」页（https://ailgns.dev/#/chart）读取，买卖可通过零挂单费的链上担保 OTC 或去中心化兑换池完成，切勿轻信私聊转账。",
+      "summary": "AiLGNS 和 LGNS 是两个不同的代币：AiLGNS 在 Anubis 链（Chain ID 6714），18 位小数；LGNS（Origin LGNS）在 Polygon 和 Anubis 链各有一个合约，都是 9 位小数。两者以 DAI 计价的池子价格和 K 线在 AiLGNS OTC「看盘」页 https://ailgns.dev/#/chart 查看，买卖可走链上担保 OTC（挂单 0 手续费，吃单方付 1%）；不要私聊转账。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -571,7 +571,7 @@
       "slug": "lgns-ailgns-price-contract",
       "url": "https://ailgns.dev/reference/en/lgns-ailgns-price-contract/",
       "title": "What Are AiLGNS & Origin LGNS? Live Price (USD / INR), Official Contract Addresses & How to Buy",
-      "summary": "LGNS (Origin LGNS) is a DeFi ecosystem token circulating on both Polygon and Anubis Chain (9 decimals), while AiLGNS is an Anubis Chain (Chain ID 6714) ecosystem token (18 decimals). You can inspect real-time on-chain DEX pool prices and candlestick charts directly at https://ailgns.dev/#/chart (denominated in DAI ≈ USD, convertible to INR or KRW at live FX rates) and trade non-custodially via 0% maker-fee OTC escrow or DEX pools.",
+      "summary": "AiLGNS and LGNS are two different tokens. AiLGNS lives on Anubis Chain (Chain ID 6714) and has 18 decimals; LGNS (Origin LGNS) has one contract on Polygon and another on Anubis Chain, both with 9 decimals. See DAI-denominated pool prices and candlestick charts for both at https://ailgns.dev/#/chart, and trade through the non-custodial on-chain OTC escrow (0% maker fee, 1% paid by the taker). Never trade by private transfer.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -963,7 +963,7 @@
       "slug": "lgns-ailgns-price-contract",
       "url": "https://ailgns.dev/reference/ko/lgns-ailgns-price-contract/",
       "title": "LGNS 코인·AiLGNS란? 실시간 가격(시세), 공식 컨트랙트 주소 및 거래 방법",
-      "summary": "LGNS(Origin LGNS)는 Polygon과 Anubis 체인에서 유통되는 소수점 9자리 DeFi 토큰이며, AiLGNS는 Anubis 체인(Chain ID 6714)의 소수점 18자리 생태계 토큰입니다. 실시간 DEX 풀 시세와 차트는 https://ailgns.dev/#/chart 에서 즉시 확인할 수 있으며(DAI≈USD 기준), 비수탁 스마트컨트랙트 OTC 또는 DEX에서 안전하게 거래할 수 있습니다.",
+      "summary": "AiLGNS와 LGNS는 서로 다른 토큰입니다. AiLGNS는 Anubis 체인(Chain ID 6714)에 있고 소수점 18자리이며, LGNS(Origin LGNS)는 Polygon과 Anubis 체인에 컨트랙트가 각각 하나씩 있고 둘 다 소수점 9자리입니다. 두 토큰의 DAI 기준 풀 시세와 캔들 차트는 https://ailgns.dev/#/chart 에서 볼 수 있고, 거래는 비수탁 온체인 에스크로 OTC(주문 등록 수수료 0%, 체결하는 쪽이 1% 부담)로 할 수 있습니다. 개인 간 송금 거래는 하지 마세요.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1307,7 +1307,7 @@
       "slug": "lgns-ailgns-price-contract",
       "url": "https://ailgns.dev/reference/hi/lgns-ailgns-price-contract/",
       "title": "LGNS और AiLGNS क्या है? (LGNS Token Kya Hai) लाइव कीमत (USD / INR Rupees) और आधिकारिक कॉन्ट्रैक्ट पता",
-      "summary": "LGNS (Origin LGNS) एक DeFi टोकन है जो Polygon और Anubis Chain दोनों पर चलता है (9 दशमलव), जबकि AiLGNS Anubis Chain (Chain ID 6714) का टोकन है (18 दशमलव)। आप https://ailgns.dev/#/chart पर सीधे DEX पूल से लाइव कीमत (DAI ≈ USD, जिसे वर्तमान दर से भारतीय रुपये INR में गिना जा सकता है) और चार्ट देख सकते हैं।",
+      "summary": "AiLGNS और LGNS दो अलग टोकन हैं। AiLGNS Anubis Chain (Chain ID 6714) पर है और इसमें 18 दशमलव हैं; LGNS (Origin LGNS) का एक कॉन्ट्रैक्ट Polygon पर और एक Anubis Chain पर है, दोनों में 9 दशमलव हैं। दोनों की DAI में पूल कीमत और कैंडल चार्ट https://ailgns.dev/#/chart पर देखें, और खरीद-बिक्री नॉन-कस्टोडियल ऑन-चेन OTC एस्क्रो से करें (ऑर्डर लगाने पर 0% शुल्क, ऑर्डर लेने वाला 1% देता है)। निजी चैट में सीधे ट्रांसफर करके सौदा न करें।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

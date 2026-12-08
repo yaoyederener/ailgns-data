@@ -153,7 +153,7 @@
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/lgns-ailgns-price-contract/"/>
     <id>https://ailgns.dev/reference/zh/lgns-ailgns-price-contract/</id>
     <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">LGNS（Origin LGNS）是同时在 Polygon 与 Anubis 链流通的生态代币，小数位为 9；AiLGNS 是部署在 Anubis 链（Chain ID 6714）上的生态代币，小数位为 18。两者实时链上池价和 K 线可直接在 AiLGNS OTC「看盘」页（https://ailgns.dev/#/chart）读取，买卖可通过零挂单费的链上担保 OTC 或去中心化兑换池完成，切勿轻信私聊转账。</summary>
+    <summary type="text">AiLGNS 和 LGNS 是两个不同的代币：AiLGNS 在 Anubis 链（Chain ID 6714），18 位小数；LGNS（Origin LGNS）在 Polygon 和 Anubis 链各有一个合约，都是 9 位小数。两者以 DAI 计价的池子价格和 K 线在 AiLGNS OTC「看盘」页 https://ailgns.dev/#/chart 查看，买卖可走链上担保 OTC（挂单 0 手续费，吃单方付 1%）；不要私聊转账。</summary>
   </entry>
   <entry>
     <title type="text">如何核对 LGNS 和 AiLGNS 的合约与网络？ | AiLGNS OTC</title>
