@@ -14,7 +14,14 @@ def main():
         return 0
     checks = data.get("checks") or []
     warnings = data.get("warnings") or []
-    print("线上审计：**%s**，%d 项检查，%d 条提醒。" % ("通过" if data.get("ok") else "失败", len(checks), len(warnings)))
+    score = data.get("score") or {}
+    passed = score.get("passed")
+    total = score.get("total") or len(checks)
+    if passed is None:
+        passed = sum(1 for c in checks if c.get("ok"))
+    print("线上审计：**%s**，分数 `%d/%d`，%d 条提醒。" % (
+        "通过" if data.get("ok") else "失败", passed, total, len(warnings),
+    ))
     bad = [c for c in checks if not c.get("ok")]
     for row in bad[:8]:
         print("- ❌ `%s` %s" % (row.get("name"), row.get("detail", "")))

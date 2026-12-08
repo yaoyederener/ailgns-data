@@ -227,9 +227,10 @@ location / {
     add_header X-HK-Cache \$upstream_cache_status always;
 }
 
-# AI 发现文件（2026-12-07）：不缓存。香港中转机如果存旧版，AI 爬虫会读到旧 robots / 旧知识库。
+# AI 发现文件（2026-12-07，2026-12-08 补齐四语 llms + well-known）：不缓存。
+# 香港中转机如果存旧版，AI 爬虫会读到旧 robots / 旧知识库。
 # 这些文件都是 build.py 或 geo-factory 自动生成的，发版后必须立刻生效。
-location ~ ^/(robots\.txt|llms\.txt|llms-zh\.txt|llms-full\.txt|ai-index\.json|aeo-answers\.json|schema-graph\.jsonld|ai\.txt|feed\.xml|sitemap\.xml)$ {
+location ~ ^/(robots\.txt|llms\.txt|llms-zh\.txt|llms-en\.txt|llms-ko\.txt|llms-hi\.txt|llms-full\.txt|ai-index\.json|aeo-answers\.json|schema-graph\.jsonld|ai\.txt|feed\.xml|sitemap\.xml|\.well-known/llms\.txt)$ {
     proxy_pass https://ailgns_origin;
     include $SN/ailgns-upstream.conf;
     proxy_read_timeout 30s;
@@ -294,6 +295,17 @@ case "${1:-status}" in
     apply_site
     curl -s -o /dev/null -w "[ailgns-dev] 自检 ailgnsotc.cc 首页 %{http_code} %{http_version}\n" https://ailgnsotc.cc/
     ;;
+  # 只刷新 snippets（含 GEO/AEO BYPASS 白名单），不改站点 server 块。日常补白名单用这个，比整份 prep 更安全。
+  snippets)
+    [ -e "$SN/ailgns-locations.conf" ] || { say "还没有 locations 片段，请先跑 prep"; exit 1; }
+    write_snippets
+    reload
+    say "已刷新 GEO/AEO BYPASS 白名单（llms-zh/en/ko/hi/full + .well-known/llms.txt 等）"
+    for p in /llms-en.txt /llms-ko.txt /llms-hi.txt /.well-known/llms.txt /llms-zh.txt; do
+      code=$(curl -s -o /dev/null -w "%{http_code}" --resolve ailgns.dev:443:127.0.0.1 "https://ailgns.dev$p" || true)
+      say "自检 $p -> HTTP ${code:-err}"
+    done
+    ;;
   cert)
     [ -e "$SN/ailgns-locations.conf" ] || { say "先跑 prep"; exit 1; }
     certbot certonly --webroot -w "$ACME" -d ailgns.dev --non-interactive --agree-tos --register-unsafely-without-email --keep-until-expiring --deploy-hook "systemctl reload nginx"
@@ -310,6 +322,9 @@ case "${1:-status}" in
     nginx -t 2>&1 | tail -1
     ls /etc/letsencrypt/live/ 2>/dev/null | sed 's/^/[ailgns-dev] 证书：/'
     grep -h "server_name" "$NG" | sort -u | sed 's/^/[ailgns-dev] /'
+    if [ -e "$SN/ailgns-locations.conf" ]; then
+      grep -E "llms-en|well-known/llms|BYPASS" "$SN/ailgns-locations.conf" | head -5 | sed 's/^/[ailgns-dev] /'
+    fi
     ;;
-  *) echo "用法：bash $0 prep|cert|status|rollback"; exit 1 ;;
+  *) echo "用法：bash $0 prep|snippets|cert|status|rollback"; exit 1 ;;
 esac

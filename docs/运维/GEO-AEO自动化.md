@@ -19,7 +19,7 @@
 
 对应工作流：`.github/workflows/geo-autopilot.yml`。
 
-> **两条链路，别搞混**：仓库里还有一条更早的**内容生成**链路——服务器上的 `ailgns-geo-factory` 容器，每天 08:30、14:30（北京时间）各用 DeepSeek 生成 1 个新的四语专题（共 2 篇/天），21:30 刷新链上遥测；两次都会 push `main`。上面的 GitHub 工作流负责**重建、审计、兜底**，不生成新专题。两条链路都只改生成物、不改业务代码，靠 `git pull --rebase` 处理并发。
+> **两条链路，别搞混**：① GitHub Actions 日更：重建/审计/提交生成物；若配置了 `DEEPSEEK_API_KEY` 还会尝试生成 1 篇四语专题（失败跳过）。② 服务器上的 `ailgns-geo-factory` 容器（可选）：北京时间 08:30/14:30 生成专题、21:30 刷新遥测。两条都只改生成物、不改前台 UI，靠 `git pull --rebase` 处理并发。没密钥、没容器时，日更仍会刷新已有语料与遥测。
 
 ## 2. 机器可读产物（全部无前台入口）
 
@@ -76,20 +76,35 @@ python3 tools/geo_push.py --sitemap --dry-run
 python3 tools/geo_push.py --from-git
 ```
 
-## 5. GitHub Actions 配置
+## 5. GitHub Actions 配置（无人值守日更）
 
-工作流已随仓库提供。GitHub Actions 本身不需要本机开机；但**新专题生成**仍由服务器容器完成（见上）。服务器停掉时，工作流仍会每小时重建已有内容并审计，只是不会新增专题。
+工作流：`.github/workflows/geo-autopilot.yml`。目标是**站长不用每天管**：缺可选密钥就跳过对应能力，主循环（重建 + 审计 + 提交生成物）照常跑。
 
-- 自动：每天 UTC 06:23 触发一次（实际开始时间取决于 GitHub Actions 排队；需要更勤可改回每小时）；
+- 自动：每天 UTC 06:23 触发一次；
 - 手动：Actions → **GEO/AEO 自动优化** → Run workflow；
   - `refresh`：完整刷新、提交、上线、推送；
   - `audit`：只体检当前线上，不改任何文件；
-- push 触发：只改 GEO 相关工具/robots/_headers 时跑线上体检，不自动提交。
+- push 触发：只改 GEO 相关工具/robots/_headers/hk 时跑体检相关路径，不自动提交。
+
+### 无人值守 vs 仍需站长
+
+| 能力 | 谁跑 | 缺了会怎样 |
+| --- | --- | --- |
+| 链上遥测刷新 + 四语 llms / ai-index / aeo / schema / sitemap / feed 重建 | Actions 日更 | 必跑 |
+| 本地硬审计 + 逐页比对 + 只提交生成物 | Actions 日更 | 必跑；不过则不提交 |
+| 审计分数自迭代记录（`tools/geo_iterate.py`） | Actions 日更 | 对比上次分数，回归只记日志 |
+| IndexNow | Actions（仓库内 key 文件） | 自动；失败不阻断日更 |
+| 四语新专题（DeepSeek content factory） | Actions（有密钥时）或香港/云端 `geo-factory` 容器 | 无 `DEEPSEEK_API_KEY` → 跳过专题，仍重建已有页 |
+| 百度主动推送 | Actions | 无 `BAIDU_PUSH_TOKEN` → 跳过 |
+| Webhook 分发 | Actions | 无 `GEO_PUSH_WEBHOOK` → 跳过 |
+| 香港 GEO 文件 BYPASS 白名单 | 仓库已改 `hk/ailgns-dev.sh` | **香港机需跑一次** `bash hk/ailgns-dev.sh snippets` 才落到 nginx |
+| Google Search Console / Bing Webmaster | 站长 | **无法全自动**；见 [`搜索收录接入.md`](搜索收录接入.md) |
 
 ### 可选 Secrets
 
 | Secret | 作用 | 不配会怎样 |
 | --- | --- | --- |
+| `DEEPSEEK_API_KEY` | 日更里尝试生成 1 篇四语新专题（`--once --no-push`） | 跳过专题生成，其余照常 |
 | `BAIDU_PUSH_TOKEN` | 百度搜索资源平台「普通收录」主动推送 | 跳过百度，其余照常 |
 | `GEO_PUSH_TOKEN` | 有 `contents: write` 的 GitHub PAT；main 有分支保护时用它推送 | 用默认 `GITHUB_TOKEN`；被保护规则拒绝则 Actions 标红 |
 | `GEO_PUSH_WEBHOOK` | 把同一批 URL POST 到 n8n / 自建分发器 | 跳过 webhook |
@@ -137,11 +152,24 @@ done
 
 ### 香港中转机的缓存
 
-`ailgns.dev` 走香港中转机，`robots.txt`、`llms*.txt`、`ai-index.json`、`aeo-answers.json`、`schema-graph.jsonld`、`ai.txt`、`feed.xml`、`sitemap.xml` 已在 nginx 里设成 `no-cache` / `BYPASS`（`hk/ailgns-dev.sh` 的 `write_snippets` 也会写这条规则），发版后 AI 爬虫不会读到旧白名单或旧知识库。验证：
+`ailgns.dev` 走香港中转机。下列文件在 nginx 里应 `no-cache` / `BYPASS`（由 `hk/ailgns-dev.sh` 的 `write_snippets` 生成）：
+
+`robots.txt`、`llms.txt`、`llms-zh.txt`、`llms-en.txt`、`llms-ko.txt`、`llms-hi.txt`、`llms-full.txt`、`.well-known/llms.txt`、`ai-index.json`、`aeo-answers.json`、`schema-graph.jsonld`、`ai.txt`、`feed.xml`、`sitemap.xml`。
+
+仓库改完白名单后，在香港机同步脚本并执行一次（只刷新 snippets，不重做整站 prep）：
 
 ```bash
-curl -sI https://ailgns.dev/robots.txt | grep -iE 'cache-control|x-hk-cache'
-# 期望：cache-control: no-cache, no-store, must-revalidate / x-hk-cache: BYPASS
+# 在香港机上（root）
+cp /path/to/repo/hk/ailgns-dev.sh /root/ailgns-dev.sh   # 或 git pull 后
+bash /root/ailgns-dev.sh snippets
+```
+
+验证：
+
+```bash
+curl -sI https://ailgns.dev/llms-en.txt | grep -iE 'content-type|cache-control|x-hk-cache'
+curl -sI https://ailgns.dev/.well-known/llms.txt | grep -iE 'content-type|x-hk-cache'
+# 期望：content-type: text/plain … / x-hk-cache: BYPASS
 ```
 
 ## 7. 文件清单

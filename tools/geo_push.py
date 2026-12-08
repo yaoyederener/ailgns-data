@@ -234,8 +234,13 @@ def main():
     indexnow_ok = push_indexnow(urls, args.dry_run)
     baidu_ok = push_baidu([u for u in urls if not u.rstrip("/").endswith((".txt", ".json", ".jsonld", ".xml"))] or urls[:10], args.dry_run)
     webhook_ok = push_webhook(urls, args.dry_run)
-    if indexnow_ok is False and baidu_ok in (False, None) and webhook_ok in (False, None):
+    # Soft outcome: missing optional channels (Baidu/webhook) never fail the daily loop.
+    # Only hard-fail when IndexNow itself is configured but every channel failed.
+    if indexnow_ok is False and baidu_ok is False and webhook_ok is False:
+        print("[geo-push] all configured push channels failed", file=sys.stderr)
         return 1
+    if indexnow_ok is False:
+        print("[geo-push] IndexNow failed; continuing (daily loop soft-fail)", file=sys.stderr)
     return 0
 
 

@@ -1,16 +1,16 @@
 name: GEO/AEO 自动优化
 # 站长 2026-12-07：全自动、后端运行、前台不显示。
-# 2026-12-08：按「每日一次、低风险」改成每天 UTC 06:23 跑一轮（约北京时间 14:23 /
-#   温哥华冬季 22:23 前一日）。只刷新机器可读产物与静态参考页，不改前台菜单/UI。
-#   如需恢复每小时刷新，把 cron 改回 "23 * * * *" 即可。
-#   流程：刷新链上遥测 → 重建四语静态页与 AI 知识库 → 本地审计 → 提交 main →
-#   等 Cloudflare Pages 上线 → 线上审计 → IndexNow/百度推送。
-#   手动运行：Actions → GEO/AEO 自动优化 → Run workflow（mode=refresh 或 audit）。
-#   需要更细的收录：在仓库 Secrets 里加 BAIDU_PUSH_TOKEN（百度搜索资源平台主动推送 token）。
-#   不想定时提交：把 workflow 里的 schedule 注释掉即可；push 触发仍会做线上体检。
+# 2026-12-08：每日一次无人值守自迭代（UTC 06:23 ≈ 北京 14:23）。
+#   流程：
+#     可选专题生成（有 DEEPSEEK_API_KEY 才跑，失败跳过）
+#     → 刷新链上遥测 → 重建四语静态页与 AI 知识库
+#     → 本地审计 + 迭代打分 → 逐页比对
+#     → 只提交生成物到 main → Cloudflare Pages
+#     → 线上审计 → IndexNow（百度/webhook 有密钥才推，失败不阻断）
+#   缺密钥 / 外部推送失败：记录并继续，绝不拖垮日更主循环。
+#   不改前台菜单 / UI / 钱包逻辑。
 on:
   schedule:
-    # 每日一次（UTC 06:23）。错开整点，降低与其它定时任务撞车概率。
     - cron: "23 6 * * *"
   workflow_dispatch:
     inputs:
@@ -24,11 +24,14 @@ on:
       - ".github/workflows/geo-autopilot.yml"
       - "tools/geo_audit.py"
       - "tools/geo_push.py"
+      - "tools/geo_iterate.py"
       - "tools/build_guides.py"
       - "tools/build_faq.py"
       - "tools/build_topics.py"
       - "tools/build_pages.py"
       - "tools/check_guides.py"
+      - "tools/geo-factory/**"
+      - "hk/ailgns-dev.sh"
       - "robots.txt"
       - "_headers"
 
@@ -43,7 +46,7 @@ permissions:
 jobs:
   geo:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - name: 取代码（保留 git 凭据用于自动提交）
         uses: actions/checkout@v5
@@ -58,6 +61,8 @@ jobs:
           if [ -n "$TOKEN" ]; then
             git remote set-url origin "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
             echo "using GEO_PUSH_TOKEN for git push"
+          else
+            echo "GEO_PUSH_TOKEN unset; using default GITHUB_TOKEN"
           fi
 
       - name: Python 3.12
@@ -68,17 +73,43 @@ jobs:
       - name: 安装可选语法检查依赖
         run: python3 -m pip install --quiet esprima
 
+      - name: 可选自迭代：有 DeepSeek 密钥才生成 1 篇四语专题（失败跳过）
+        id: iterate_topic
+        if: github.event_name != 'push' && inputs.mode != 'audit'
+        continue-on-error: true
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          GEO_STATE_DIR: ${{ runner.temp }}/geo-factory-state
+        run: |
+          set -euo pipefail
+          python3 tools/geo_iterate.py --try-topic --report "$RUNNER_TEMP/geo-iterate-pre.json"
+          if [ -z "${DEEPSEEK_API_KEY:-}" ]; then
+            echo "topic=skipped" >> "$GITHUB_OUTPUT"
+          else
+            echo "topic=attempted" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: 刷新实时链上遥测（失败就沿用上一次快照，不阻塞）
+        if: github.event_name != 'push' && inputs.mode != 'audit'
         run: python3 tools/geo-factory/live_stats.py
         continue-on-error: true
 
       - name: 重建静态页与 AI 知识库（llms / ai-index / aeo / schema / sitemap / feed / ai.txt / JSON-LD）
+        if: github.event_name != 'push' && inputs.mode != 'audit'
         run: python3 tools/build.py
 
       - name: 本地 GEO/AEO 硬审计
+        if: github.event_name != 'push' && inputs.mode != 'audit'
         run: python3 tools/geo_audit.py --local --report "$RUNNER_TEMP/geo-local.json"
 
+      - name: 记录迭代分数（对比上次，不阻断）
+        if: github.event_name != 'push' && inputs.mode != 'audit'
+        continue-on-error: true
+        run: |
+          python3 tools/geo_iterate.py --audit-report "$RUNNER_TEMP/geo-local.json" --report "$RUNNER_TEMP/geo-iterate.json"
+
       - name: 逐页精确比对（防止构建与上线文件不一致）
+        if: github.event_name != 'push' && inputs.mode != 'audit'
         run: |
           set -euo pipefail
           python3 -m http.server 8791 --bind 127.0.0.1 >/tmp/geo-http.log 2>&1 &
@@ -100,6 +131,7 @@ jobs:
                    .well-known/llms.txt ai-index.json aeo-answers.json \
                    schema-graph.jsonld sitemap.xml feed.xml ai.txt \
                    tools/geo_lastmod.json tools/geo_live_stats.json \
+                   tools/geo_iterate_state.json tools/geo_auto_topics.json \
                    reference play/sitemap.xml play/catalog.json; do
             if [ -e "$p" ]; then git add -- "$p"; fi
           done
@@ -118,32 +150,32 @@ jobs:
             echo "第 $i 次 push 失败，5 秒后重试…"
             sleep 5
           done
-          echo "::error title=GEO 自动提交失败::无法 push 到 main（检查分支保护 / 并发冲突）"
+          echo "::error title=GEO 自动提交失败::无法 push 到 main（检查分支保护 / 配置 GEO_PUSH_TOKEN）"
           exit 1
 
       - name: 核对线上 AI 索引和站点地图与本次构建一致并审计
         if: steps.commit.outputs.changed == 'true'
         run: python3 tools/geo_audit.py --wait 600 --live --timeout 10 --report "$RUNNER_TEMP/geo-live.json"
 
-      - name: 推送 IndexNow / 百度 / Webhook
+      - name: 推送 IndexNow / 百度 / Webhook（缺密钥或失败不阻断日更）
         if: steps.commit.outputs.changed == 'true'
+        continue-on-error: true
         env:
           BAIDU_PUSH_TOKEN: ${{ secrets.BAIDU_PUSH_TOKEN }}
           GEO_PUSH_WEBHOOK: ${{ secrets.GEO_PUSH_WEBHOOK }}
         run: python3 tools/geo_push.py --from-git
 
       - name: 无变更或手动体检模式：直接审计线上
-        # push 触发时 Cloudflare Pages 可能还没部署完，线上检查交给 after-deploy；
-        # 定时/手动 refresh 若没有变更，才直接体检当前线上。
         if: github.event_name != 'push' && steps.commit.outputs.changed != 'true'
         run: python3 tools/geo_audit.py --live --timeout 10 --report "$RUNNER_TEMP/geo-live.json"
 
-      - name: 上传审计报告
+      - name: 上传审计与迭代报告
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: geo-audit-report
-          path: ${{ runner.temp }}/geo-*.json
+          path: |
+            ${{ runner.temp }}/geo-*.json
           retention-days: 30
           if-no-files-found: ignore
 
@@ -152,22 +184,41 @@ jobs:
         shell: bash
         run: |
           {
-            echo "## GEO/AEO 自动优化"
+            echo "## GEO/AEO 自动优化（无人值守日更）"
             echo ""
             echo "- 触发：\`${{ github.event_name }}\`"
             echo "- 模式：\`${{ inputs.mode || 'refresh' }}\`"
             echo "- 提交：\`${{ steps.commit.outputs.changed || 'false' }}\`"
+            echo "- 专题自迭代：\`${{ steps.iterate_topic.outputs.topic || 'n/a' }}\`"
             echo "- 时间：\`$(date -u +%Y-%m-%dT%H:%M:%SZ)\`"
             echo ""
+            echo "### 无人值守 vs 需密钥"
+            echo "| 能力 | 状态 |"
+            echo "| --- | --- |"
+            echo "| 遥测刷新 + llms/aeo/schema/sitemap 重建 + 审计 + 提交 | 自动 |"
+            echo "| IndexNow | 自动（仓库内 key 文件） |"
+            echo "| 四语新专题（DeepSeek） | 有 \`DEEPSEEK_API_KEY\` 才自动，否则跳过 |"
+            echo "| 百度主动推送 | 有 \`BAIDU_PUSH_TOKEN\` 才推 |"
+            echo "| Webhook | 有 \`GEO_PUSH_WEBHOOK\` 才推 |"
+            echo "| GSC / Bing 站长验证 | **不能自动**，需站长 token |"
+            echo "| 香港 BYPASS 白名单落地 | 仓库已改；香港机需跑一次 \`bash hk/ailgns-dev.sh snippets\` |"
+            echo ""
+            if [ -f "$RUNNER_TEMP/geo-iterate.json" ]; then
+              echo "### 迭代分数"
+              python3 -c "import json;d=json.load(open('$RUNNER_TEMP/geo-iterate.json'));print('- score',d.get('score'));print('- prev',d.get('previous_score'));print('- regression',d.get('regression'));print('- topic', (d.get('topic') or {}).get('status'), (d.get('topic') or {}).get('reason',''))"
+              echo ""
+            fi
             if [ -f "$RUNNER_TEMP/geo-live.json" ]; then
               python3 tools/geo_report.py "$RUNNER_TEMP/geo-live.json"
+            elif [ -f "$RUNNER_TEMP/geo-local.json" ]; then
+              echo "（仅本地审计）"
+              python3 tools/geo_report.py "$RUNNER_TEMP/geo-local.json"
             else
-              echo "线上审计未运行。"
+              echo "审计未运行。"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 恢复后自动关闭告警
-        # push 触发时不会跑线上审计（见上面的 if），不能因为「本地构建通过」就关掉线上告警
         if: success() && github.event_name != 'push'
         continue-on-error: true
         env:
