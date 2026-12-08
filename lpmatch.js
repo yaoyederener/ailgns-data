@@ -55,8 +55,13 @@
   var vaultLocks = null; // { readyIds:[], readyAmt:0n, lockedAmt:0n, lockedCount:0, quote:null }
   var showAdminTab = false;
   var adminKeyInput = "";
-  try { adminKeyInput = sessionStorage.getItem(KEY_CACHE) || localStorage.getItem("fbKey") || localStorage.getItem("ptnKey") || ""; } catch (e) {}
-  if (adminKeyInput) showAdminTab = true;
+  function syncAdminKey() {
+    try {
+      var k = sessionStorage.getItem(KEY_CACHE) || localStorage.getItem("fbKey") || localStorage.getItem("ptnKey") || "";
+      if (k) { adminKeyInput = k; showAdminTab = true; }
+    } catch (e) {}
+  }
+  syncAdminKey();
   var draft = {};
   try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {}; } catch (e) { draft = {}; }
   var sayMsg = "", sayKind = "", sayTx = "";
@@ -133,6 +138,7 @@
 
   // ---------- 1. 数据读取：后端接口 + 实时链上双池 APR + 钱包余额 ----------
   function loadApi() {
+    syncAdminKey();
     var hdrs = {};
     if (adminKeyInput) hdrs["x-key"] = adminKeyInput;
     return fetch("/api/lpmatch" + (account ? "?a=" + account : ""), { headers: hdrs })
@@ -742,9 +748,20 @@
   }
 
   // ---------- 6. 页面渲染 ----------
+  var AD_NAV_HTML =
+    '<a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/partner/swap" class="ad-nb">⚡ 闪兑报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/lpmatch" class="ad-nb on">🤝 撮合 LP（内测）</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a>';
+
   function paintHero() {
     var admNav = document.getElementById("lm-adnav");
-    if (admNav) admNav.hidden = !showAdminTab;
+    if (admNav) {
+      if (showAdminTab) {
+        if (!admNav.innerHTML) admNav.innerHTML = AD_NAV_HTML;
+        admNav.hidden = false;
+      } else {
+        admNav.hidden = true;
+        if (admNav.innerHTML) admNav.innerHTML = "";
+      }
+    }
 
     var walBox = document.getElementById("lm-wal");
     if (walBox) {
@@ -1166,6 +1183,7 @@
 
   function renderPage(id) {
     pageId = id;
+    syncAdminKey();
     try { if (K() && K().M && K().M().chain !== "anubis") K().useMarket("ailgns"); } catch (e) {}
     if (!hooked && A.wallets && A.wallets.onAccounts) {
       hooked = true;
@@ -1181,7 +1199,7 @@
 
     A.app.innerHTML =
       '<div class="u2d en lm" id="lm-root">' +
-        '<div class="ad-nav" id="lm-adnav"' + (showAdminTab ? "" : " hidden") + '><a href="#/feedback/admin" class="ad-nb">📮 工单</a><a href="#/partner/swap" class="ad-nb">⚡ 闪兑报表</a><a href="#/videos/admin" class="ad-nb">🎬 上传视频</a><a href="#/posters/admin" class="ad-nb">🖼 宣传海报</a><a href="#/airdrop/admin" class="ad-nb">🎁 空投审核</a><a href="#/lpmatch" class="ad-nb on">🤝 撮合 LP（内测）</a><a href="#/partner" class="ad-nb">📊 数据面板</a><a href="#/todo" class="ad-nb">📝 待办</a><a href="#/updates" class="ad-nb">🆕 更新日志</a><a href="#/med" class="ad-nb">💊 吃药</a></div>' +
+        '<div class="ad-nav" id="lm-adnav"' + (showAdminTab ? ">" + AD_NAV_HTML : " hidden>") + "</div>" +
         '<section class="en-hero">' +
           '<div class="en-htop">' +
             '<div class="en-hl">' +
