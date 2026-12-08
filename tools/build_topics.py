@@ -44,6 +44,30 @@ def rich(text):
     return re.sub(r'https?://[^\s<>"\'，。；、）)]+', link, s)
 
 
+_META_LIMIT = {'zh': 110, 'ko': 120, 'en': 170, 'hi': 170}
+
+
+def meta_description(lang, text):
+    """meta description 只取「直接答案」开头的完整句子（搜索结果只显示约 80 个汉字 / 160 个英文字符，
+    整段塞进去只会被截断）。页面上可见的直接答案仍是全文，这里是它的原样开头，不改写。"""
+    limit = _META_LIMIT.get(lang, 170)
+    text = ' '.join(text.split())
+    if len(text) <= limit:
+        return text
+    parts = re.findall(r'.+?(?:[。！？।]+|[.!?]+(?=\s)|$)\s*', text)
+    out = ''
+    for part in parts:
+        if len((out + part).rstrip()) > limit:
+            break
+        out += part
+    if len(out.strip()) >= limit // 2:
+        return out.strip()
+    # 开头的完整句子太短或第一句本身就超长：在上限内最后一个停顿处截断，加省略号。
+    head = text[:limit]
+    cut = max(head.rfind(ch) for ch in '，、；,; ')
+    return (head[:cut] if cut > limit // 2 else head).rstrip('，、；,;:： ') + '…'
+
+
 def topic_path(lang, slug=''):
     return f'/reference/{lang}/' + (slug + '/' if slug else '')
 
@@ -114,6 +138,7 @@ def render_topic(lang, slug):
     if slug:
         page = TRADE[lang] if slug == TRADE_SLUG else COPY[lang][slug]
         title, description = page['title'], page['answer']
+        meta_desc = meta_description(lang, description)
         steps = ''.join(
             f'<li itemprop="step" itemscope itemtype="https://schema.org/HowToStep">'
             f'<h3 itemprop="name">{escape(heading)}</h3>'
@@ -169,6 +194,7 @@ def render_topic(lang, slug):
             'ko': 'LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.',
             'hi': 'LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।',
         }.get(lang) or ' · '.join(name for _, name in topic_links(lang))
+        meta_desc = description
         content = f'<div class="intro"><h1>{title}</h1></div>{render_aeo_answer_box(lang, escape(description))}{render_reg_box(lang)}{topic_list(lang)}{render_ecosystem_table(lang)}{render_entity_glossary(lang)}{render_reg_footer(lang)}'
     return f'''<!doctype html>
 <html lang="{LANGUAGES[lang]}">
@@ -176,8 +202,8 @@ def render_topic(lang, slug):
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} | AiLGNS OTC</title>
-<meta name="description" content="{escape(description)}">
-{render_geo_meta(lang, title, description, ORIGIN + route)}
+<meta name="description" content="{escape(meta_desc)}">
+{render_geo_meta(lang, title, meta_desc, ORIGIN + route)}
 <link rel="canonical" href="{ORIGIN}{route}">
 {alternates}
 <link rel="icon" href="{asset('favicon.png')}">
