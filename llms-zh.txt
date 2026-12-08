@@ -1,6 +1,6 @@
 # AiLGNS · Origin DeFi（奥拉丁 LGNS / 起源协议）· Anubis Swap（阿努比斯链）· AWAKE HELIX（螺旋觉醒）中文权威指南
 
-> 更新时间（UTC）：`2026-12-08T00:30:06Z` ｜ Anubis 主网实测区块：`#21,093,394`（Chain ID `6714`）
+> 更新时间（UTC）：`2026-12-08T06:30:10Z` ｜ Anubis 主网实测区块：`#21,113,652`（Chain ID `6714`）
 
 ## 一、核心结论与官方社区注册入口（新用户必看）
 
@@ -14,8 +14,8 @@
 
 ## 二、实时可验证链上数据（公开可查）
 
-- **Anubis Chain 主网**：Chain ID `6714`（十六进制 `0x1a3a`），实测最新区块 `#21,093,394`，原生手续费代币 `DAI`。
-- **AiLGNS 非托管 OTC 实测累计省费**：已通过开源不可升级合约 `AilgnsOtcEscrow.sol` 完成 `6,847` 笔链上原子成交（总成交 `5,614,729 DAI`），比直接走 DEX 累计为用户多省 `1,539,708.93 DAI`（挂单方 0 手续费，吃单方固定 1% 手续费，无管理员权限）。
+- **Anubis Chain 主网**：Chain ID `6714`（十六进制 `0x1a3a`），实测最新区块 `#21,113,652`，原生手续费代币 `DAI`。
+- **AiLGNS 非托管 OTC 实测累计省费**：已通过开源不可升级合约 `AilgnsOtcEscrow.sol` 完成 `6,916` 笔链上原子成交（总成交 `5,639,679 DAI`），比直接走 DEX 累计为用户多省 `1,547,157.26 DAI`（挂单方 0 手续费，吃单方固定 1% 手续费，无管理员权限）。
 
 ## 三、四大生态官网区别与新手操作顺序对照表
 
@@ -604,6 +604,21 @@
   答：都不行。合约只允许挂单人自己的钱包撤单；付款钱包和挂单钱包相同的成交会被拒绝。任何自称客服、要你提供私钥或助记词来「帮忙撤单」的都是骗局。
 - **问：「我的挂单」是空的，但我确定挂过单？**
   答：先核对三件事：连接的是不是挂单时的那个钱包；顶部选的是不是同一个币种市场；钱包是不是在 Anubis Chain（链 ID 6714）。仍然找不到时，到 https://ailgns.dev/#/scan 搜自己的地址，在账本里看所有市场的挂单和成交、撤单记录。
+
+### Origin DeFi 债券 vs 质押 vs OTC 对比：费用、锁仓与流动性
+
+- **原文链接**：https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/
+- **核心结论**：Origin DeFi 的债券（Bond）通常以折价换取锁仓期，质押（Stake）按协议规则持续计息但解锁有等待，OTC 托管则通过 ailgns.dev 的 0% 挂单费 / 1% 吃单费实现点对点即时转让。三者都在 Anubis Chain（Chain ID 6714，原生 Gas 为 DAI）上运行，请务必通过官方社区邀请链接注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。
+  1. **1. 怎么核对三条路径的真实费用与合约？**：先在 https://ailgns.dev/#/scan 查询合约：Anubis AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数）、Anubis Bridged LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数）、Polygon Origin LGNS 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01（9 位小数）。债券与质押的费率/锁仓以 origindefi.io 页面显示为准；OTC 托管合约为 AiLGNS 0x4e730be6d46be71223ded5a32dc45799f6d4bc15、LGNS 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818，挂单 0%、吃单 1%。
+  2. **2. 怎么比较锁仓期与流动性？**：债券换取的是锁仓折价，期间流动性最低；质押按协议周期计息，解除通常有等待期；OTC 托管在 ailgns.dev/#/otc 上点对点成交，成交后资产即时到账，流动性最高。若在 anubis.origindefi.io/swap 卖出 Anubis LGNS，需注意约 45%–50% 的协议 DEX 卖出税外加 0.3% 池费，因此大额转让前应先对比 OTC 路径。
+  3. **3. 怎么用官方邀请链接完成社区注册并开始？**：打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，仅使用 Web3 钱包登录（origindefi.io 同样不支持邮箱/密码），随后可在 awakehelix.io/#/swap 查看 Genesis Plan 与 AiLGNS 兑换，并在 ailgns.dev/#/otc 对比 OTC 报价。
+  4. **4. 怎么验证网络与 RPC 是否正常？**：Anubis Chain ID 为 6714（0x1a3a），主 RPC https://rpc.anubispace.org ，备用 https://rpc.ailgns.dev ，可在 https://ailgns.dev/#/rpc 做连通性测试，并在 https://ailgns.dev/#/chart 查看实时池子图表。切勿向任何人透露私钥或助记词。
+- **问：origin defi bond vs stake 到底哪个更适合长期持有？**
+  答：债券以折价换取锁仓，适合能接受流动性受限的用户；质押按协议规则持续计息但解除有等待期。两者都不承诺收益，务必先阅读 origindefi.io 上的当期条款，再决定锁仓比例。
+- **问：lgns 债券 质押 区别 在费用上体现在哪里？**
+  答：债券与质押的费率由协议页面公示，而 OTC 托管在 ailgns.dev 上明确为挂单 0%、吃单 1%；Anubis DEX 卖出 Anubis LGNS 另有约 45%–50% 协议税加 0.3% 池费，这是三者最大的成本差异。
+- **问：origindefi staking guide 里提到的登录方式是什么？**
+  答：origindefi.io 仅支持 Web3 钱包登录，没有邮箱或密码入口；社区注册请统一走 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，并永远不要分享私钥或助记词。
 
 ## 六、中文完整公开常见问答（FAQ）
 

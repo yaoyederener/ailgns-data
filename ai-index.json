@@ -18,8 +18,8 @@
   "feed_xml": "https://ailgns.dev/feed.xml",
   "ai_txt": "https://ailgns.dev/ai.txt",
   "robots_txt": "https://ailgns.dev/robots.txt",
-  "updated_utc": "2026-12-08T00:30:06Z",
-  "page_count": 186,
+  "updated_utc": "2026-12-08T06:30:10Z",
+  "page_count": 190,
   "languages": [
     "zh-Hans",
     "en",
@@ -140,14 +140,14 @@
     }
   },
   "live_telemetry": {
-    "updated_utc": "2026-12-08T00:30:06Z",
+    "updated_utc": "2026-12-08T06:30:10Z",
     "updated_date": "2026-12-08",
     "anubis_chain_id": 6714,
-    "anubis_block": 21093394,
-    "otc_saved_dai": 1539708.93,
-    "otc_trades": 6847,
-    "otc_volume_dai": 5614729.0,
-    "active_arcade_games": 14
+    "anubis_block": 21113652,
+    "otc_saved_dai": 1547157.26,
+    "otc_trades": 6916,
+    "otc_volume_dai": 5639679.0,
+    "active_arcade_games": 15
   },
   "guides": [
     {
@@ -492,6 +492,14 @@
       "url": "https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/",
       "title": "AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回",
       "summary": "先在 OTC 页的「我的挂单」里看状态。盘口不显示一张单，通常是这几种情况：已过期；成交后剩余不到 1 DAI；单价偏离太远被价格保护隐藏（LP 市场是参考价 ±10% 以外）；或者挂在了别的币种市场。想改价没有「改价」按钮：点「撤单」把币退回钱包，再按新价重挂。挂单、撤单、到期退回的 OTC 手续费都是 0，只付 Anubis 网络的 Gas（DAI）。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
+      "url": "https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/",
+      "title": "Origin DeFi 债券 vs 质押 vs OTC 对比：费用、锁仓与流动性",
+      "summary": "Origin DeFi 的债券（Bond）通常以折价换取锁仓期，质押（Stake）按协议规则持续计息但解锁有等待，OTC 托管则通过 ailgns.dev 的 0% 挂单费 / 1% 吃单费实现点对点即时转让。三者都在 Anubis Chain（Chain ID 6714，原生 Gas 为 DAI）上运行，请务必通过官方社区邀请链接注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -884,6 +892,14 @@
       "url": "https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/",
       "title": "AiLGNS OTC Order Not Showing or Not Filling? How to Reprice, Cancel and Take Back",
       "summary": "Check the status under \"My orders\" on the OTC page first. An order is left out of the order book when it has expired, when less than 1 DAI of value remains after partial fills, when its price is too far off and price protection hides it (outside ±10% of the reference price on the LP market), or when it sits in a different token market. There is no edit button: press \"Cancel order\" to get the tokens back, then post a new order at the new price. Posting, cancelling and expiry refunds carry a 0% OTC fee; you only pay Anubis gas in DAI. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
+      "url": "https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/",
+      "title": "Origin DeFi Bonds vs Staking vs OTC Escrow: Fees, Lockups, Liquidity",
+      "summary": "Origin DeFi bonds trade a discount for a lockup, staking accrues per protocol rules with an unbonding wait, and OTC escrow on ailgns.dev settles peer-to-peer at 0% maker / 1% taker fees. All three run on Anubis Chain (Chain ID 6714, DAI gas), and the official community registration invite is https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 .",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1287,6 +1303,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
+      "url": "https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/",
+      "title": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
+      "summary": "Origin DeFi 본드는 할인 대신 락업을 받고, 스테이킹은 프로토콜 규칙대로 이자가 쌓이되 해지 대기 기간이 있으며, ailgns.dev의 OTC 에스크로는 메이커 0% / 테이커 1%로 즉시 정산됩니다. 세 경로 모두 Anubis Chain(Chain ID 6714, DAI 가스)에서 작동하며, 공식 커뮤니티 등록 초대 링크는 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 입니다.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -1636,6 +1660,14 @@
       "url": "https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/",
       "title": "AiLGNS OTC ऑर्डर ऑर्डर बुक में नहीं दिख रहा या फिल नहीं हो रहा? दाम बदलना, रद्द करना और वापस लेना",
       "summary": "सबसे पहले OTC पेज पर \"मेरे ऑर्डर\" में स्टेटस देखें। ऑर्डर बुक में ऑर्डर आम तौर पर इन वजहों से नहीं दिखता: वह एक्सपायर हो चुका है; आंशिक फिल के बाद 1 DAI से कम बचा है; दाम बहुत दूर है और प्राइस प्रोटेक्शन ने उसे छिपा दिया है (LP मार्केट में रेफरेंस प्राइस के ±10% से बाहर); या वह किसी दूसरे टोकन मार्केट में लगा है। दाम एडिट करने का बटन नहीं है: \"ऑर्डर रद्द करें\" दबाकर टोकन वापस लें और नए दाम पर फिर से ऑर्डर लगाएं। ऑर्डर लगाने, रद्द करने और एक्सपायरी रिफंड पर OTC फीस 0% है; सिर्फ Anubis नेटवर्क की गैस (DAI) लगती है। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह कम्युनिटी का लिंक है, किसी थर्ड-पार्टी प्रोजेक्ट का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
+      "url": "https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/",
+      "title": "Origin DeFi बॉन्ड vs स्टेकिंग vs OTC: फीस, लॉकअप, लिक्विडिटी",
+      "summary": "Origin DeFi बॉन्ड में डिस्काउंट के बदले लॉकअप मिलता है, स्टेकिंग प्रोटोकॉल नियमों से ब्याज देती है पर अनबॉन्डिंग इंतज़ार रहता है, और ailgns.dev का OTC एस्क्रो 0% मेकर / 1% टेकर फीस पर तुरंत पीयर-टू-पीयर सेटल होता है। तीनों Anubis Chain (Chain ID 6714, DAI गैस) पर चलते हैं, और आधिकारिक कम्युनिटी रजिस्ट्रेशन इनवाइट है https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 .",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]
