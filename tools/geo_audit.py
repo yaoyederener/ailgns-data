@@ -375,9 +375,30 @@ def live_audit(audit, base, timeout=15):
         try:
             status, headers, _ = _fetch_retry(base + "/", ua, timeout=timeout)
             link = headers.get("Link") or ""
-            audit.add("live:link-header", "llms.txt" in link and "ai.txt" in link, link[:180])
+            audit.add(
+                "live:link-header",
+                "llms.txt" in link and "ai.txt" in link and "llms-en.txt" in link,
+                link[:220],
+            )
         except Exception as exc:
             audit.add("live:link-header", False, str(exc))
+
+    # 香港中转机 GEO 文件应 BYPASS；未刷新白名单时只记 warning，不拖垮日更主循环。
+    for path in ("/llms-en.txt", "/llms-ko.txt", "/llms-hi.txt", "/.well-known/llms.txt", "/llms-zh.txt"):
+        try:
+            status, headers, body = _fetch_retry(base + path, ua, timeout=timeout, attempts=1)
+            ctype = (headers.get("content-type") or "").split(";")[0].strip().lower()
+            xhk = (headers.get("x-hk-cache") or "").strip().upper()
+            if status != 200 or not ctype.startswith("text/plain") or body.lstrip().startswith(b"<!doctype"):
+                audit.warn("live:hk-geo:" + path, "not plain text (status=%s ctype=%s)" % (status, ctype or "?"))
+            elif xhk and xhk != "BYPASS":
+                audit.warn("live:hk-geo:" + path, "x-hk-cache=%s (expected BYPASS; run `bash hk/ailgns-dev.sh snippets` on HK)" % xhk)
+            elif xhk == "BYPASS":
+                audit.add("live:hk-geo:" + path, True, "BYPASS")
+            else:
+                audit.add("live:hk-geo:" + path, True, "plain text (no x-hk-cache header)")
+        except Exception as exc:
+            audit.warn("live:hk-geo:" + path, str(exc))
 
     # 真实 AI 爬虫 UA 探针：每个 UA 抓首页、llms.txt、中文参考页。
     for label, agent_ua in AI_UAS:
@@ -424,10 +445,12 @@ def main():
         print("WARN " + warning["name"] + ": " + warning["detail"])
     print("RESULT: %s (%d checks, %d warnings)" % ("PASS" if audit.ok else "FAIL", len(audit.rows), len(audit.warnings)))
 
+    passed = sum(1 for row in audit.rows if row["ok"])
     report = {
         "ok": audit.ok,
         "base": base,
         "checked_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "score": {"passed": passed, "total": len(audit.rows), "warnings": len(audit.warnings)},
         "checks": audit.rows,
         "warnings": audit.warnings,
     }

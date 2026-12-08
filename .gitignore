@@ -6,3 +6,5 @@ i18n/_ko_in/
 i18n/_ko_out/
 
 /tools/__pycache__/
+/tools/.geo-iterate-state/
+/tools/geo-factory/__pycache__/
