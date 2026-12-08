@@ -536,7 +536,7 @@ def _jsonld_for_page(route, html):
     }
     article = {
         "@type": "Article", "@id": article_id,
-        "headline": title, "description": description,
+        "headline": h1, "description": description,
         "mainEntityOfPage": {"@id": page_id},
         "author": {"@id": org_id}, "publisher": {"@id": org_id},
         "datePublished": "2026-12-01", "dateModified": modified,
