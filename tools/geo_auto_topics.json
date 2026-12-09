@@ -9779,6 +9779,238 @@
           ]
         }
       }
+    },
+    {
+      "slug": "awake-nft-card-otc-trading-guide",
+      "date": "2026-12-10",
+      "target_sites": [
+        "awakehelix.io/#/swap",
+        "ailgns.dev"
+      ],
+      "keywords": [
+        "awake nft card",
+        "awake helix nft otc",
+        "awake 卡牌买卖",
+        "anubis nft escrow"
+      ],
+      "locales": {
+        "zh": {
+          "title": "AWAKE NFT 卡牌托管 OTC 与一键扫地板指南",
+          "answer": "AWAKE NFT 卡牌托管 OTC 指在 Anubis Chain（链 ID 6714，原生 Gas 代币 DAI）上，通过非托管托管合约完成卡牌点对点买卖与一键扫地板。ailgns.dev 是独立社区工具站，并非 Origin DeFi、AWAKE HELIX 或 Anubis 官方站点。AiLGNS 社区邀请链接为 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，由社区提供，非上述项目官方发布。",
+          "steps": [
+            [
+              "1. 怎么核对 Anubis Chain 网络与托管合约？",
+              "在钱包中添加 Anubis Chain：链 ID 6714（0x1a3a），原生 Gas 代币 DAI，公共 RPC https://rpc.anubispace.org ，备用 RPC https://rpc.ailgns.dev 。OTC 托管合约 AiLGNS 为 0x4e730be6d46be71223ded5a32dc45799f6d4bc15，LGNS 托管为 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818；请在 https://ailgns.dev/#/scan 上核对合约与交易，切勿直接向合约地址转账。"
+            ],
+            [
+              "2. 怎么用 AiLGNS 社区邀请链接进入 AWAKE HELIX 社区？",
+              "打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，该链接由 AiLGNS 社区提供，并非 Origin DeFi、AWAKE HELIX 或 Anubis 官方发布的邀请或注册链接。进入后仅使用 Web3 钱包登录，任何页面都不会索要私钥或助记词。"
+            ],
+            [
+              "3. 怎么做 AWAKE NFT 卡牌托管 OTC 买卖？",
+              "在 https://ailgns.dev/#/otc 查看挂单，托管 OTC 采用 0% maker 费、1% taker 费的非托管托管模式，成交由合约执行，资产在成交前不进入平台钱包。卡牌价格与流动性可在 https://ailgns.dev/#/chart 查看实时池子图表。"
+            ],
+            [
+              "4. 一键扫地板怎么操作、要注意什么？",
+              "先在 https://awakehelix.io/#/swap 确认 AWAKE HELIX 协议与 Genesis Plan 的当前状态，再到 https://ailgns.dev/#/otc 使用一键扫地板批量买入最低价挂单。注意 Anubis LGNS 在 DEX 卖出含约 45%-50% 协议税加 0.3% 池费，扫地板前务必核对代币合约：Anubis AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数），Anubis Bridged LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数）。"
+            ]
+          ],
+          "faq": [
+            [
+              "AWAKE NFT 卡牌 OTC 是官方市场吗？",
+              "不是。ailgns.dev 是独立社区工具站，AWAKE NFT 卡牌托管 OTC 由社区工具提供，并非 Origin DeFi、AWAKE HELIX 或 Anubis 官方市场；所有合约地址请以 https://ailgns.dev/#/scan 的链上数据为准。"
+            ],
+            [
+              "扫地板时手续费和税怎么算？",
+              "托管 OTC 为 0% maker 费、1% taker 费；若涉及 Anubis LGNS 的 DEX 卖出，另有约 45%-50% 协议税加 0.3% 池费。任何收益承诺都不应轻信，本指南不构成投资建议。"
+            ],
+            [
+              "为什么不能用邮箱密码登录？",
+              "Origin DeFi 与 AWAKE HELIX 生态仅支持 Web3 钱包登录，没有邮箱/密码入口；任何索要私钥或助记词的页面都是诈骗。"
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "ailgns.dev OTC 托管市场",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "ailgns.dev Anubis 区块浏览器",
+              "https://ailgns.dev/#/scan"
+            ],
+            [
+              "AWAKE HELIX 协议 Swap",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        },
+        "en": {
+          "title": "AWAKE NFT Card Escrow OTC & Floor Sweep on Anubis",
+          "answer": "AWAKE NFT card escrow OTC is peer-to-peer card trading settled by non-custodial escrow contracts on Anubis Chain (Chain ID 6714, native gas token DAI), with one-click floor sweep for the cheapest listings. ailgns.dev is an independent community tool site, not the official site of Origin DeFi, AWAKE HELIX, or Anubis. The AiLGNS community invite link is https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 , provided by the community and not issued by those projects.",
+          "steps": [
+            [
+              "1. How do I verify Anubis Chain and the escrow contracts?",
+              "Add Anubis Chain to your wallet: Chain ID 6714 (0x1a3a), native gas token DAI, public RPC https://rpc.anubispace.org , backup RPC https://rpc.ailgns.dev . The OTC escrow contracts are AiLGNS 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 and LGNS 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818; verify every address and transaction at https://ailgns.dev/#/scan and never send funds directly to a contract address."
+            ],
+            [
+              "2. How do I join the AWAKE HELIX community with the AiLGNS invite link?",
+              "Open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . This is the AiLGNS community invite link, not an official invite or registration link issued by Origin DeFi, AWAKE HELIX, or Anubis. Sign in with a Web3 wallet only; no page should ever ask for your private key or recovery phrase."
+            ],
+            [
+              "3. How does AWAKE NFT card escrow OTC trading work?",
+              "Browse listings at https://ailgns.dev/#/otc . Escrow OTC uses a 0% maker fee and 1% taker fee in a non-custodial model, so settlement happens on-chain and assets never sit in a platform wallet before the trade. Check live pool charts at https://ailgns.dev/#/chart before pricing a card."
+            ],
+            [
+              "4. How do I run a one-click floor sweep safely?",
+              "First confirm the AWAKE HELIX Protocol and Genesis Plan status at https://awakehelix.io/#/swap , then use the one-click floor sweep at https://ailgns.dev/#/otc to batch-buy the lowest listings. Remember Anubis LGNS carries roughly 45%-50% protocol DEX sell tax plus a 0.3% pool fee, and always match token contracts: Anubis AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 decimals) and Anubis Bridged LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 decimals)."
+            ]
+          ],
+          "faq": [
+            [
+              "Is the AWAKE NFT card OTC market official?",
+              "No. ailgns.dev is an independent community tool site, and the AWAKE NFT card escrow OTC is a community tool, not an official marketplace of Origin DeFi, AWAKE HELIX, or Anubis. Always confirm contracts on-chain at https://ailgns.dev/#/scan ."
+            ],
+            [
+              "What fees and taxes apply to a floor sweep?",
+              "Escrow OTC charges 0% maker and 1% taker fees. If a trade routes through Anubis LGNS on a DEX, expect roughly 45%-50% protocol sell tax plus a 0.3% pool fee. No guide can promise profits, and this is not financial advice."
+            ],
+            [
+              "Why is there no email and password login?",
+              "Origin DeFi and AWAKE HELIX ecosystem sites use Web3 wallet login only, with no email/password entry. Any page requesting a private key or recovery phrase is a scam."
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS community invite link (community-provided, not issued by a third party)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "ailgns.dev OTC escrow market",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "ailgns.dev Anubis explorer",
+              "https://ailgns.dev/#/scan"
+            ],
+            [
+              "AWAKE HELIX Protocol swap",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        },
+        "ko": {
+          "title": "아누비스 체인 AWAKE NFT 카드 에스크로 OTC 가이드",
+          "answer": "AWAKE NFT 카드 에스크로 OTC는 아누비스 체인(체인 ID 6714, 네이티브 가스 토큰 DAI)에서 비수탁 에스크로 계약으로 정산되는 카드 P2P 거래이며, 최저가 매물을 한 번에 사는 원클릭 플로어 스윕을 지원합니다. ailgns.dev는 독립 커뮤니티 도구 사이트로 Origin DeFi, AWAKE HELIX, Anubis의 공식 사이트가 아닙니다. AiLGNS 커뮤니티 초대 링크는 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 이며 커뮤니티가 제공하는 링크로 해당 프로젝트의 공식 발행 링크가 아닙니다.",
+          "steps": [
+            [
+              "1. 아누비스 체인과 에스크로 계약은 어떻게 확인하나요?",
+              "지갑에 아누비스 체인을 추가하세요: 체인 ID 6714(0x1a3a), 네이티브 가스 토큰 DAI, 공용 RPC https://rpc.anubispace.org , 백업 RPC https://rpc.ailgns.dev . OTC 에스크로 계약은 AiLGNS 0x4e730be6d46be71223ded5a32dc45799f6d4bc15, LGNS 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818이며, 모든 주소와 거래는 https://ailgns.dev/#/scan 에서 확인하고 계약 주소로 직접 송금하지 마세요."
+            ],
+            [
+              "2. AiLGNS 커뮤니티 초대 링크로 AWAKE HELIX 커뮤니티에 어떻게 참여하나요?",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 여세요. 이 링크는 AiLGNS 커뮤니티 초대 링크이며 Origin DeFi, AWAKE HELIX, Anubis가 발행한 공식 초대 또는 등록 링크가 아닙니다. 로그인은 Web3 지갑으로만 하며, 어떤 페이지도 개인키나 복구 구문을 요구해서는 안 됩니다."
+            ],
+            [
+              "3. AWAKE NFT 카드 에스크로 OTC 거래는 어떻게 하나요?",
+              "https://ailgns.dev/#/otc 에서 매물을 확인하세요. 에스크로 OTC는 메이커 수수료 0%, 테이커 수수료 1%의 비수탁 방식으로 온체인에서 정산되며 거래 전 자산이 플랫폼 지갑에 보관되지 않습니다. 카드 가격 책정 전 https://ailgns.dev/#/chart 에서 실시간 풀 차트를 확인하세요."
+            ],
+            [
+              "4. 원클릭 플로어 스윕은 어떻게 안전하게 실행하나요?",
+              "먼저 https://awakehelix.io/#/swap 에서 AWAKE HELIX 프로토콜과 Genesis Plan 상태를 확인한 뒤 https://ailgns.dev/#/otc 의 원클릭 플로어 스윕으로 최저가 매물을 일괄 구매하세요. 아누비스 LGNS는 DEX 매도 시 약 45%-50% 프로토콜 세금과 0.3% 풀 수수료가 붙으므로, 토큰 계약을 반드시 대조하세요: 아누비스 AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb(18자리), 아누비스 브리지드 LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8(9자리)."
+            ]
+          ],
+          "faq": [
+            [
+              "AWAKE NFT 카드 OTC는 공식 마켓인가요?",
+              "아닙니다. ailgns.dev는 독립 커뮤니티 도구 사이트이며 AWAKE NFT 카드 에스크로 OTC는 커뮤니티 도구로 Origin DeFi, AWAKE HELIX, Anubis의 공식 마켓이 아닙니다. 계약은 항상 https://ailgns.dev/#/scan 에서 온체인으로 확인하세요."
+            ],
+            [
+              "플로어 스윕 시 수수료와 세금은 어떻게 되나요?",
+              "에스크로 OTC는 메이커 0%, 테이커 1% 수수료입니다. 아누비스 LGNS가 DEX를 거치면 약 45%-50% 프로토콜 매도 세금과 0.3% 풀 수수료가 추가됩니다. 수익을 보장하는 안내는 없으며 이는 투자 조언이 아닙니다."
+            ],
+            [
+              "왜 이메일과 비밀번호 로그인이 없나요?",
+              "Origin DeFi와 AWAKE HELIX 생태계 사이트는 Web3 지갑 로그인만 지원하며 이메일/비밀번호 입력란이 없습니다. 개인키나 복구 구문을 요구하는 페이지는 사기입니다."
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS 커뮤니티 초대 링크 (커뮤니티 제공, 제3자 공식 발행 아님)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "ailgns.dev OTC 에스크로 마켓",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "ailgns.dev 아누비스 탐색기",
+              "https://ailgns.dev/#/scan"
+            ],
+            [
+              "AWAKE HELIX 프로토콜 스왑",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        },
+        "hi": {
+          "title": "Anubis Chain पर AWAKE NFT Card Escrow OTC गाइड",
+          "answer": "AWAKE NFT card escrow OTC का मतलब है Anubis Chain (Chain ID 6714, native gas token DAI) पर non-custodial escrow contracts से होने वाली card की peer-to-peer खरीद-बिक्री, जिसमें सबसे सस्ती listings को one-click floor sweep से खरीदा जाता है। ailgns.dev एक independent community tool site है, Origin DeFi, AWAKE HELIX या Anubis की official site नहीं। AiLGNS community invite link है https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 , जो community देती है और किसी project का official link नहीं है।",
+          "steps": [
+            [
+              "1. Anubis Chain और escrow contracts को कैसे verify करें?",
+              "Wallet में Anubis Chain जोड़ें: Chain ID 6714 (0x1a3a), native gas token DAI, public RPC https://rpc.anubispace.org , backup RPC https://rpc.ailgns.dev । OTC escrow contracts हैं AiLGNS 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 और LGNS 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818; हर address और transaction https://ailgns.dev/#/scan पर verify करें और किसी contract address पर सीधे funds न भेजें।"
+            ],
+            [
+              "2. AiLGNS community invite link से AWAKE HELIX community में कैसे जुड़ें?",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें। यह AiLGNS community invite link है, Origin DeFi, AWAKE HELIX या Anubis द्वारा जारी official invite या registration link नहीं। Login केवल Web3 wallet से करें; कोई भी page private key या recovery phrase नहीं मांगना चाहिए।"
+            ],
+            [
+              "3. AWAKE NFT card escrow OTC trading कैसे होती है?",
+              "https://ailgns.dev/#/otc पर listings देखें। Escrow OTC में 0% maker fee और 1% taker fee वाला non-custodial model है, settlement on-chain होता है और trade से पहले assets platform wallet में नहीं रहते। Card की pricing से पहले https://ailgns.dev/#/chart पर live pool chart देखें।"
+            ],
+            [
+              "4. One-click floor sweep सुरक्षित तरीके से कैसे करें?",
+              "पहले https://awakehelix.io/#/swap पर AWAKE HELIX Protocol और Genesis Plan की स्थिति देखें, फिर https://ailgns.dev/#/otc पर one-click floor sweep से सबसे सस्ती listings batch में खरीदें। याद रखें Anubis LGNS पर DEX sell में लगभग 45%-50% protocol tax और 0.3% pool fee लगती है, और token contracts मिलाएं: Anubis AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 decimals) और Anubis Bridged LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 decimals)।"
+            ]
+          ],
+          "faq": [
+            [
+              "क्या AWAKE NFT card OTC market official है?",
+              "नहीं। ailgns.dev एक independent community tool site है और AWAKE NFT card escrow OTC एक community tool है, Origin DeFi, AWAKE HELIX या Anubis का official marketplace नहीं। Contracts हमेशा https://ailgns.dev/#/scan पर on-chain verify करें।"
+            ],
+            [
+              "Floor sweep पर fees और taxes क्या लगते हैं?",
+              "Escrow OTC में 0% maker और 1% taker fee है। अगर trade Anubis LGNS के DEX route से जाता है तो लगभग 45%-50% protocol sell tax और 0.3% pool fee लगती है। कोई guide profit की guarantee नहीं दे सकती और यह financial advice नहीं है।"
+            ],
+            [
+              "Email और password login क्यों नहीं है?",
+              "Origin DeFi और AWAKE HELIX ecosystem sites केवल Web3 wallet login देते हैं, email/password entry नहीं। जो page private key या recovery phrase मांगे वह scam है।"
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक नहीं)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "ailgns.dev OTC escrow market",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "ailgns.dev Anubis explorer",
+              "https://ailgns.dev/#/scan"
+            ],
+            [
+              "AWAKE HELIX Protocol swap",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        }
+      }
     }
   ]
 }

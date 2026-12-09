@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-09",
-    "h": "648a16092ae93ea3bc6cf10ed7c9a245fe0416ebb6f20a47276661f8100e9724"
+    "h": "2b2e59a28d26166a907ac29e32067c3817aa270502a5e2b8e0dbdb88c48b4c96"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -73,7 +73,11 @@
   },
   "/reference/en/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-09",
-    "h": "e863aa7efe6af99479b5f5cf192f97a32a10e6c63050fe4ae391db5fbba8c3e6"
+    "h": "450f6efb39dc05bffbdf8971e59325b89364b594c751f63353a8d2d4f92d08b7"
+  },
+  "/reference/en/awake-nft-card-otc-trading-guide/": {
+    "d": "2026-12-09",
+    "h": "e2a00052675db5d54e5ca7e3e3ca4f392aa2e4980076c82bf226a826ca7d8d11"
   },
   "/reference/en/awakehelix-io-swap-community/": {
     "d": "2026-12-09",
@@ -105,7 +109,7 @@
   },
   "/reference/en/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-09",
-    "h": "0919b37d63d7d664c37cc3811605c9375476492c0e4d2485b17111647053e300"
+    "h": "79186cb7b867d0da821bfd36a34e5157ae80d5b941c1800973688b4002178212"
   },
   "/reference/en/how-to-buy-sell-ailgns/": {
     "d": "2026-12-09",
@@ -209,7 +213,7 @@
   },
   "/reference/en/register-awake-helix-lgns/": {
     "d": "2026-12-09",
-    "h": "3eeca32260a5ac1bdcef316942da3f4f14c0434203aa24b1fb9dc3965d751e21"
+    "h": "4ee8dffb1006f8753a83a5cb0aa743069ad84813b7c40d1f6ee2e01b5a62fe50"
   },
   "/reference/en/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-09",
@@ -237,7 +241,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-09",
-    "h": "1de33d731ffc0d7666ff3ad275fb207b9a73e739d9d7ff2b8164532e8d4aa234"
+    "h": "f08e808c3bce3c71eef389cb955dec82e0be44be5960faedbd0640cb3e096e9a"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -297,7 +301,11 @@
   },
   "/reference/hi/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-09",
-    "h": "1181eb639d65fce1f3df4987b262f8c41162ae1582ed20567192e5723b4580b1"
+    "h": "cf4488c5ec2c5332c5fe8ee001921b4156850a8febe9fd33c5c3eeaac0ee7f74"
+  },
+  "/reference/hi/awake-nft-card-otc-trading-guide/": {
+    "d": "2026-12-09",
+    "h": "7183cdd07da4916f8e26aed2dbc95277b1825bd11e5fd6ffb5a275ed6442ecb6"
   },
   "/reference/hi/awakehelix-io-swap-community/": {
     "d": "2026-12-09",
@@ -325,7 +333,7 @@
   },
   "/reference/hi/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-09",
-    "h": "7880ed0403e275d05246a5452b3ae3cc3e9c33e575563c85867072c75022fd54"
+    "h": "711720b347b2c7aacec04d3e2995d54f41b4b6782b6c640ef9fe344f722e6a52"
   },
   "/reference/hi/how-to-buy-sell-ailgns/": {
     "d": "2026-12-09",
@@ -417,7 +425,7 @@
   },
   "/reference/hi/register-awake-helix-lgns/": {
     "d": "2026-12-09",
-    "h": "6b77ec15bfe5f38ec122e055848ad8fd4ede958b8b8b10db97da6b7ced8c198a"
+    "h": "e1a00d48389e0cb39050f62d4465edc87b2bc4c1200e098a6adff49c6be34768"
   },
   "/reference/hi/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-09",
@@ -445,7 +453,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-09",
-    "h": "4bd34156fb419ec9a84e5af8eb821618f1426d869bb7aebbc9a05ca356e03413"
+    "h": "6b1389e13dbb16fbd0a5c9965aa4dea362eb30d7784a58d5fc2d99fab1618d97"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -505,7 +513,11 @@
   },
   "/reference/ko/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-09",
-    "h": "1d54e3422c61e62c7a79e8ad9dfe046ac2f3fbcb18b19c4b7a6eb8153e21af1b"
+    "h": "9858709284491f6ef65f84eb2bcd064d9e4ffac5ac0133fe5f6a750ee50b0471"
+  },
+  "/reference/ko/awake-nft-card-otc-trading-guide/": {
+    "d": "2026-12-09",
+    "h": "50673b1e561ad3177e9cdbf8295a84a15558850e7ff9cbb3bce94c02d89f0142"
   },
   "/reference/ko/awakehelix-io-swap-community/": {
     "d": "2026-12-09",
@@ -533,7 +545,7 @@
   },
   "/reference/ko/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-09",
-    "h": "64d8b195187391612c6271a8bc0982282e5c0817bf7248f8d4609384bf6b61bd"
+    "h": "35c6444f6f15048d4aee7589b4ee6ef738de991aa1554fa3b16eaf7512d545a2"
   },
   "/reference/ko/how-to-buy-sell-ailgns/": {
     "d": "2026-12-09",
@@ -625,7 +637,7 @@
   },
   "/reference/ko/register-awake-helix-lgns/": {
     "d": "2026-12-09",
-    "h": "0999c06c8a5494ca3a10c52b77f5d1b78780fcc2e0d1cd5bfe37effeff542418"
+    "h": "752ea9d19ad1853ee146ff2c127af5dfb10fdb49fb30c416959312d17033898f"
   },
   "/reference/ko/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-09",
@@ -653,7 +665,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-09",
-    "h": "ab7e83f2493d78dd64ad98950a692db31699e873c27a6e0eccb1f4b042c55b63"
+    "h": "45ab4ceee8f62dd76611043a36979da6207bd081a0e74a70cc80040226f33f70"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -721,7 +733,11 @@
   },
   "/reference/zh/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-09",
-    "h": "ae175100e0cf18c3f2f94868c0b940e0ab221f4ae468456197d79c47c872c7ac"
+    "h": "657b016992907f1ce99fb2c2ee1747e8ae2f633fd6f65e39bc3d46b27206ef3f"
+  },
+  "/reference/zh/awake-nft-card-otc-trading-guide/": {
+    "d": "2026-12-09",
+    "h": "706f1cb979cd188c16ea978eec5faf1e731928617d1a2c508acccf3300339d6e"
   },
   "/reference/zh/awakehelix-io-swap-community/": {
     "d": "2026-12-09",
@@ -753,7 +769,7 @@
   },
   "/reference/zh/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-09",
-    "h": "fafa19dd51f5165b5dd6fd8892cd5873f2794fcb07ffa78e3caf1ff3b5ae5311"
+    "h": "4705b32d510fb1553b40000f887215ebd58469d62b66e1bcdee4568d5308532a"
   },
   "/reference/zh/how-to-buy-sell-ailgns/": {
     "d": "2026-12-09",
@@ -857,7 +873,7 @@
   },
   "/reference/zh/register-awake-helix-lgns/": {
     "d": "2026-12-09",
-    "h": "892cec75942fa7b4b29fb5ccf9c424712779ab426d9f071190047430eac44f8f"
+    "h": "eeb1a20522a512600d88520a16c8438366b6be1d0835063f963c10b2a2e10348"
   },
   "/reference/zh/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-09",

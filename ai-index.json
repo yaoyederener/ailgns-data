@@ -22,8 +22,8 @@
   "feed_xml": "https://ailgns.dev/feed.xml",
   "ai_txt": "https://ailgns.dev/ai.txt",
   "robots_txt": "https://ailgns.dev/robots.txt",
-  "updated_utc": "2026-12-09T13:30:27Z",
-  "page_count": 214,
+  "updated_utc": "2026-12-09T21:20:31Z",
+  "page_count": 218,
   "languages": [
     "zh-Hans",
     "en",
@@ -173,13 +173,13 @@
     }
   },
   "live_telemetry": {
-    "updated_utc": "2026-12-09T13:30:27Z",
+    "updated_utc": "2026-12-09T21:20:31Z",
     "updated_date": "2026-12-09",
     "anubis_chain_id": 6714,
-    "anubis_block": 21216650,
-    "otc_saved_dai": 1576882.01,
-    "otc_trades": 7220,
-    "otc_volume_dai": 5750588.0,
+    "anubis_block": 21242991,
+    "otc_saved_dai": 1584638.76,
+    "otc_trades": 7267,
+    "otc_volume_dai": 5776676.0,
     "active_arcade_games": 17
   },
   "guides": [
@@ -581,6 +581,14 @@
       "url": "https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/",
       "title": "怎么联系 AiLGNS 客服？在线客服、提交工单与查看处理进度",
       "summary": "联系 AiLGNS（ailgns.dev）客服的入口都在本站页面上：左下角的「在线客服」窗口可以直接提问；需要人工处理，就到 https://ailgns.dev/#/feedback 提交工单，填钱包地址、最多 4 张截图（可再加 1 段 100MB 以内的录屏）和问题描述，免费、不是链上交易。处理进度在同一页的「我的反馈进度」里按钱包地址查。客服不会主动私聊你，也绝不会索要私钥、助记词或密码。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "awake-nft-card-otc-trading-guide",
+      "url": "https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/",
+      "title": "AWAKE NFT 卡牌托管 OTC 与一键扫地板指南",
+      "summary": "AWAKE NFT 卡牌托管 OTC 指在 Anubis Chain（链 ID 6714，原生 Gas 代币 DAI）上，通过非托管托管合约完成卡牌点对点买卖与一键扫地板。ailgns.dev 是独立社区工具站，并非 Origin DeFi、AWAKE HELIX 或 Anubis 官方站点。AiLGNS 社区邀请链接为 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，由社区提供，非上述项目官方发布。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1029,6 +1037,14 @@
       "url": "https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/",
       "title": "How to Contact AiLGNS Support: Live Chat, Submitting a Ticket and Tracking Progress",
       "summary": "Every way to reach AiLGNS (ailgns.dev) support starts on the site itself. The live support window at the bottom left takes questions directly. For anything that needs a person, submit a ticket at https://ailgns.dev/#/feedback with your wallet address, up to 4 screenshots (plus one screen recording of up to 100 MB) and a description; it is free and is not an on-chain transaction. Track it under \"My feedback progress\" on the same page, looked up by wallet address. Support never messages you first and never asks for a private key, recovery phrase or password. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "awake-nft-card-otc-trading-guide",
+      "url": "https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/",
+      "title": "AWAKE NFT Card Escrow OTC & Floor Sweep on Anubis",
+      "summary": "AWAKE NFT card escrow OTC is peer-to-peer card trading settled by non-custodial escrow contracts on Anubis Chain (Chain ID 6714, native gas token DAI), with one-click floor sweep for the cheapest listings. ailgns.dev is an independent community tool site, not the official site of Origin DeFi, AWAKE HELIX, or Anubis. The AiLGNS community invite link is https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 , provided by the community and not issued by those projects.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1488,6 +1504,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "awake-nft-card-otc-trading-guide",
+      "url": "https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/",
+      "title": "아누비스 체인 AWAKE NFT 카드 에스크로 OTC 가이드",
+      "summary": "AWAKE NFT 카드 에스크로 OTC는 아누비스 체인(체인 ID 6714, 네이티브 가스 토큰 DAI)에서 비수탁 에스크로 계약으로 정산되는 카드 P2P 거래이며, 최저가 매물을 한 번에 사는 원클릭 플로어 스윕을 지원합니다. ailgns.dev는 독립 커뮤니티 도구 사이트로 Origin DeFi, AWAKE HELIX, Anubis의 공식 사이트가 아닙니다. AiLGNS 커뮤니티 초대 링크는 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 이며 커뮤니티가 제공하는 링크로 해당 프로젝트의 공식 발행 링크가 아닙니다.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -1893,6 +1917,14 @@
       "url": "https://ailgns.dev/reference/hi/ailgns-support-contact-ticket-feedback-progress/",
       "title": "AiLGNS सपोर्ट से संपर्क कैसे करें? लाइव सपोर्ट, टिकट सबमिट करना और प्रगति देखना",
       "summary": "AiLGNS (ailgns.dev) सपोर्ट तक पहुँचने के सभी रास्ते साइट के अंदर ही हैं। पेज के नीचे बाईं ओर लाइव सपोर्ट विंडो में सीधे सवाल पूछें। जहाँ किसी व्यक्ति की ज़रूरत हो, वहाँ https://ailgns.dev/#/feedback पर टिकट सबमिट करें: वॉलेट पता, अधिकतम 4 स्क्रीनशॉट (साथ में 100MB तक की 1 स्क्रीन रिकॉर्डिंग) और समस्या का विवरण। यह मुफ़्त है और ऑन-चेन ट्रांज़ैक्शन नहीं है। प्रगति उसी पेज पर \"मेरी फीडबैक प्रगति\" में वॉलेट पते से देखें। सपोर्ट कभी पहले निजी संदेश नहीं भेजता और प्राइवेट की, सीड फ़्रेज़ या पासवर्ड कभी नहीं माँगता। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; जो लोग अभी AWAKE HELIX पर रजिस्टर नहीं हुए हैं, वे AiLGNS कम्युनिटी का इनवाइट लिंक इस्तेमाल कर सकते हैं (यह कम्युनिटी का लिंक है, किसी तीसरे पक्ष का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "awake-nft-card-otc-trading-guide",
+      "url": "https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/",
+      "title": "Anubis Chain पर AWAKE NFT Card Escrow OTC गाइड",
+      "summary": "AWAKE NFT card escrow OTC का मतलब है Anubis Chain (Chain ID 6714, native gas token DAI) पर non-custodial escrow contracts से होने वाली card की peer-to-peer खरीद-बिक्री, जिसमें सबसे सस्ती listings को one-click floor sweep से खरीदा जाता है। ailgns.dev एक independent community tool site है, Origin DeFi, AWAKE HELIX या Anubis की official site नहीं। AiLGNS community invite link है https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 , जो community देती है और किसी project का official link नहीं है।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]
