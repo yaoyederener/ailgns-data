@@ -678,6 +678,17 @@ def render_llms_lang(lang):
         "- **LGNS OTC escrow**: `0xb6a7a3be9a17ad241665ab9bddbd9a573d488818` (no admin, non-upgradeable, 1% taker)\n",
         f"## {s5}\n",
     ])
+    # 专题之外的核心页面（买卖教程；中英文还有安全、官方网址、域名、余额、合约）也列进本语料，
+    # 否则只读这一份语料的 AI 拿不到这些页面的网址，没法引用。内容与 ai-index.json 同源。
+    for g_lang, slug, route, title, answer, faqs in indexed_guides():
+        if g_lang != lang or (slug in TOPICS and slug != 'how-to-buy-sell-ailgns'):
+            continue
+        parts.append(f"### {title}\n")
+        parts.append(f"- **{meta['link_label']}**: {ORIGIN}{route}")
+        parts.append(f"- **{meta['answer_label']}**: {answer}")
+        for _, q, a in faqs:
+            parts.append(f"- **{meta['q_prefix']}: {q}**\n  {meta['a_prefix']}: {a}")
+        parts.append("")
     for slug in TOPICS:
         if slug == 'how-to-buy-sell-ailgns':
             continue
@@ -693,6 +704,7 @@ def render_llms_lang(lang):
 
     parts.append(f"## {s6}\n")
     if lang in LANGS:
+        parts.append(f"- **{meta['link_label']}**: {ORIGIN}{faq_path(lang)}\n")
         for heading, rows in selected(lang):
             parts.append(f"### {heading}\n")
             for q, a in rows:

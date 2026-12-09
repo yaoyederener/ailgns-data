@@ -37,6 +37,13 @@
 
 ## 5. 전체 주제 가이드
 
+### Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?
+
+- **원문 URL**: https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/
+- **핵심 답변**: AiLGNS OTC에서 Anubis LGNS 주문장을 여세요. LGNS를 사려면 매도 주문을, 팔려면 매수 주문을 선택합니다. 가격과 결제 금액은 DAI로 표시됩니다. AiLGNS와 Polygon의 LGNS에는 각각 별도의 주문장이 있습니다.
+- **Q: LGNS 매수 주문이 최저 매도가보다 낮은데도 왜 거절되나요?**
+  A: Anubis의 LGNS 주문 화면은 DEX에서 1 LGNS를 팔 때 수수료 등을 뺀 뒤 받을 DAI도 확인합니다. 이 추정값이 있을 때 다른 사람의 최저 매도가보다 낮은 매수가는 1 LGNS당 예상 실수령액의 95%를 넘어야 합니다. 예를 들어 예상 실수령액이 1 DAI/LGNS이고 최저 매도가가 1.10 DAI/LGNS라면, 정확히 0.95 DAI/LGNS를 제시해도 거절됩니다. 매수가가 주문 화면이 현재 기준으로 삼는 상대방의 최저 매도가 이상이면 실수령액 기준은 적용하지 않지만, 그 매도가의 105%를 넘을 수는 없습니다. 화면은 이 상한을 호가 단위에 맞춰 내림합니다. 가격 검사를 통과해도 체결이 보장되지는 않습니다.
+
 ### Polygon의 USDT를 Anubis에서 DAI로 받으려면 어떻게 하나요?
 
 - **원문 URL**: https://ailgns.dev/reference/ko/bridge/
