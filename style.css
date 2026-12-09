@@ -11009,7 +11009,7 @@ html.night .lm-ver-hd a { color: #c4b5fd; }
 .lm-settles { margin-top: 8px; padding-top: 10px; border-top: 1px dashed #e2d8fa; display: grid; gap: 8px; }
 .lm-lead-box, .lm-adm-sec { margin-top: 10px; padding: 12px; border-radius: 16px; background: #f8f5ff; border: 1px solid #dfd3fb; display: grid; gap: 9px; }
 .lm-topup, .lm-manual-st { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
-.lm-topup input, .lm-manual-st input, .lm-fgrid input[type="text"], .lm-fgrid input[type="password"], .lm-manual-st select { flex: 1 1 160px; min-width: 0; min-height: 42px; padding: 8px 11px; border-radius: 11px; border: 1.5px solid #d8cbf8; background: #fff; color: #24164f; font-size: 14px; outline: none; }
+.lm-topup input, .lm-manual-st input, .lm-fgrid input[type="text"], .lm-fgrid input[type="password"], .lm-fgrid select, .lm-manual-st select { flex: 1 1 160px; min-width: 0; min-height: 42px; padding: 8px 11px; border-radius: 11px; border: 1.5px solid #d8cbf8; background: #fff; color: #24164f; font-size: 14px; outline: none; }
 .lm-fgrid { display: grid; gap: 8px; }
 .lm-fgrid label { display: grid; gap: 4px; font-size: 12px; font-weight: 700; color: #4c3b7a; }
 .lm-frow2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -11304,7 +11304,7 @@ html.night .lm-roll-tag { background: rgba(91, 33, 182, .42); color: #ddd6fe; }
 html.night .lm-split, html.night .lm-sum-grid > div, html.night .lm-pay-row, html.night .lm-st-row, html.night .lm-lead-box, html.night .lm-adm-sec, html.night .lm-vgrid > div, html.night .lm-adv, html.night .lm-bcard, html.night .lm-side, html.night .lm-empty-open { background: rgba(24, 19, 48, .72); border-color: rgba(167, 139, 250, .24); }
 html.night .lm-sum-grid b, html.night .lm-st-row b, html.night .lm-vgrid b, html.night .lm-vh-l, html.night .lm-side b, html.night .lm-pb-hd { color: #f5f3ff; }
 html.night .lm-mini-btn { background: rgba(32, 24, 64, .85); border-color: rgba(167, 139, 250, .3); color: #e9d5ff; }
-html.night .lm-fgrid input, html.night .lm-topup input, html.night .lm-manual-st input, html.night .lm-manual-st select { background: rgba(15, 12, 34, .82); border-color: rgba(167, 139, 250, .3); color: #f5f3ff; }
+html.night .lm-fgrid input, html.night .lm-fgrid select, html.night .lm-topup input, html.night .lm-manual-st input, html.night .lm-manual-st select { background: rgba(15, 12, 34, .82); border-color: rgba(167, 139, 250, .3); color: #f5f3ff; }
 @media (max-width: 560px) {
   .lm-kpis3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
 .lm .en-pill { white-space: nowrap; }
