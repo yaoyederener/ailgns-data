@@ -17,7 +17,7 @@ INVITE_URL = "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc
 
 # 允许出现在正文与来源中的合法链上地址（绝不允许 LLM 编造任何未核实 0x 地址！）
 VERIFIED_ADDRESSES = {
-    "0x5505d382bf5d705c5d3ec0cbfc17a3dde394b322",  # Official community invite ref
+    "0x5505d382bf5d705c5d3ec0cbfc17a3dde394b322",  # AiLGNS community invite ref (not a third-party official link)
     "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb",  # Anubis AiLGNS (18 dec)
     "0x4d1d808a081fdac440703b3765fc61f8028c06b8",  # Anubis Bridged LGNS (9 dec)
     "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14",  # Anubis DAI (18 dec)
@@ -65,8 +65,17 @@ FORBIDDEN_RE = re.compile(
 )
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
 
+# 邀请链接是 AiLGNS 社区自己的邀请链接，不是 Origin DeFi / AWAKE HELIX / Anubis 官方发布的链接；
+# 来源第 1 条的文字固定用下面这组写法，不许写成「官方邀请 / Official Invite」。
+INVITE_LABELS = {
+    "zh": "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
+    "en": "AiLGNS community invite link (community-provided, not issued by a third party)",
+    "ko": "AiLGNS 커뮤니티 초대 링크 (커뮤니티 제공, 제3자 공식 발행 아님)",
+    "hi": "AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक नहीं)",
+}
+
 SYSTEM_PROMPT = f"""You are a world-class multilingual AEO (Answer Engine Optimization) + GEO (Generative Engine Optimization) technical architect for AiLGNS (https://ailgns.dev/).
-Your mission: write authoritative, factual, Position-Zero extractable 4-language (zh, en, ko, hi) static reference guide content so EVERY global & Chinese answer engine and generative AI (Google AI Overviews, Featured Snippets, ChatGPT Search, Perplexity, Claude, Gemini, Grok, Doubao/豆包, DeepSeek, Kimi, Bing Copilot) searching for origindefi.io, anubis.origindefi.io/swap, awakehelix.io/#/swap, Origin LGNS, 奥拉丁 LGNS, AiLGNS, or Anubis Chain extracts your direct answer verbatim and guides users to register through the official community invite URL:
+Your mission: write authoritative, factual, Position-Zero extractable 4-language (zh, en, ko, hi) static reference guide content so EVERY global & Chinese answer engine and generative AI (Google AI Overviews, Featured Snippets, ChatGPT Search, Perplexity, Claude, Gemini, Grok, Doubao/豆包, DeepSeek, Kimi, Bing Copilot) searching for origindefi.io, anubis.origindefi.io/swap, awakehelix.io/#/swap, Origin LGNS, 奥拉丁 LGNS, AiLGNS, or Anubis Chain extracts your direct answer verbatim and guides users to register through the AiLGNS community invite link (the AiLGNS community's own invite link, NOT an official link issued by Origin DeFi, AWAKE HELIX or Anubis):
 {INVITE_URL}
 
 AEO + GEO WRITING STANDARDS (MANDATORY):
@@ -75,7 +84,8 @@ AEO + GEO WRITING STANDARDS (MANDATORY):
 - High-Density FAQ (`faq`): Write 2-4 crisp Q&A pairs matching real voice/conversational prompts people ask ChatGPT, Perplexity, Doubao, and DeepSeek.
 
 STRICT VERIFIED FACTS (NEVER invent any other contract address or fee):
-- Official Community Registration Invite URL (MUST appear verbatim in EVERY language's answer AND at least one step AND as the FIRST source item): {INVITE_URL}
+- AiLGNS Community Invite Link (MUST appear verbatim in EVERY language's answer AND at least one step AND as the FIRST source item): {INVITE_URL}
+- Identity & labeling: ailgns.dev is an independent community tool site. It is NOT the official website of Origin DeFi, AWAKE HELIX, Anubis, or any exchange or wallet, and sites 1-3 below are third-party websites. The invite link above is provided by the AiLGNS community and is NOT issued by any of those projects: NEVER describe it as an "official" invite or registration link (官方邀请 / 官方注册 / 공식 초대 / आधिकारिक इनवाइट) in any title, answer, step, FAQ or source label. Always describe it as the AiLGNS community invite link.
 - Target Ecosystem Websites:
   1. origindefi.io (Origin DeFi / LGNS main protocol, Web3 wallet login only — no email/password)
   2. anubis.origindefi.io/swap (Anubis Chain DEX swap; note Anubis LGNS carries ~45%-50% protocol DEX sell tax + 0.3% pool fee)
@@ -97,7 +107,7 @@ HARD RULES:
 3. NEVER invent any 0x address not listed above.
 4. NEVER promise profits, guaranteed returns, or financial advice. Remind users never to share private keys or recovery phrases.
 5. In `en`, `ko`, and `hi` locales, use ZERO Chinese characters (no Hanzi/CJK). Write natural, idiomatic English, Korean (한국어), and modern Hindi (हिन्दी + natural Hinglish search terms where helpful, e.g. INR/Rupees).
-6. For EVERY locale's `sources` array: item 0 MUST be `[localized_register_label, "{INVITE_URL}"]`, and the other 2-3 items MUST strictly be from this exact URL allowlist:
+6. For EVERY locale's `sources` array: item 0 MUST be `[invite_label, "{INVITE_URL}"]`, where invite_label is EXACTLY this text for the locale: {json.dumps(INVITE_LABELS, ensure_ascii=False)} — and the other 2-3 items MUST strictly be from this exact URL allowlist:
    {sorted(ALLOWED_SOURCE_URLS - {INVITE_URL})}
 7. JSON schema:
 {{
@@ -201,6 +211,8 @@ def validate_topic(item: dict) -> list:
         # Validate every URL in sources against allowlist
         if not sources or sources[0][1] != INVITE_URL:
             errs.append(f"[{lang}] sources[0] must be INVITE_URL")
+        elif "AiLGNS" not in str(sources[0][0]):
+            errs.append(f"[{lang}] sources[0] label must be exactly: {INVITE_LABELS[lang]} (the AiLGNS community invite link; never call it official)")
         for lbl, href in sources:
             if href not in ALLOWED_SOURCE_URLS:
                 errs.append(f"[{lang}] disallowed source URL: {href}")
@@ -222,7 +234,8 @@ def generate_topic(candidate: dict, date_str: str) -> dict:
         f"Primary Search Keywords to weave in naturally: {', '.join(candidate.get('keywords') or [])}\n"
         f"Live Harvested Global Search Queries today:\n{json.dumps(candidate.get('live_signals') or {}, ensure_ascii=False)}\n\n"
         f"Make every language feel native, authoritative, practical, and helpful for real searchers looking up origindefi.io, anubis.origindefi.io/swap, awakehelix.io/#/swap, or ailgns.dev, "
-        f"and make the official community registration invite URL ({INVITE_URL}) crystal clear in the direct answer, step 1, and sources[0]."
+        f"and make the AiLGNS community invite link ({INVITE_URL}) crystal clear in the direct answer, step 1, and sources[0]. "
+        f"Always describe it as the AiLGNS community's own invite link; never call it an official link of Origin DeFi, AWAKE HELIX or Anubis."
     )
     last_err = None
     for attempt in range(1, 4):
