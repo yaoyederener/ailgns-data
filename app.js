@@ -587,7 +587,7 @@
   // 只记次数，不记地址、不记是谁。OTC 按币种分开记（otc / otclgns / otcglgns / otcplgns / otcnft / otcswap）；只有站长自己看的内部页面不记
   var PROD_SKIP = { ops: 1, partner: 1, orders: 1, todo: 1, labs: 1, funds: 1, arb: 1, notify: 1, med: 1 };
   function prodHit(tab) {
-    if (PROD_SKIP[tab] || (tab === "feedback" && /admin/.test(location.hash))) return;
+    if (PROD_SKIP[tab] || ((tab === "feedback" || tab === "lpmatch" || tab === "airdrop" || tab === "videos" || tab === "posters") && /\/admin\b/.test(location.hash))) return;
     var sub = tab === "otc" ? (location.hash.replace(/^#\/?/, "").split("/")[1] || "") : "";
     var k = (tab + (/^(lgns|glgns|plgns|nft|swap|lp|rm|flgns)$/.test(sub) ? sub : "")).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 12);
     if (!k || tracked["u" + k]) return;
@@ -1309,6 +1309,7 @@
     ["运营审核", [
       ["feedback", "#/feedback/admin", "📮 工单"],
       ["airdrop", "#/airdrop/admin", "🎁 空投审核"],
+      ["lpmatch", "#/lpmatch/admin", "🤝 LP拼车"],
       ["notify", "#/notify", "📣 发站内信"]
     ]],
     ["内容维护", [
@@ -1326,7 +1327,7 @@
     opts = opts || {};
     var labN = 0; // 当前内测待审核数量（有新产品进内测可同步改这里）
     var inner = AD_GROUPS.map(function (g) {
-      return '<div class="ad-ng"><span class="ad-ng-t">' + g[0] + '</span><div class="ad-ng-b">' + g[1].map(function (it) {
+      return '<div class="ad-ng"><span class="ad-ng-t">' + g[0] + '</span><div class="ad-ng-b' + (g[1].length >= 4 ? " n4" : "") + '">' + g[1].map(function (it) {
         var k = it[0], on = cur === k;
         var extra = (k === "airdrop" ? ' id="ad-nb-airdrop"' : "") + (k === "feedback" && opts.fbDataS ? ' data-s="new"' : "");
         var cls = "ad-nb" + (on ? " on" : "") + (k === "labs" ? " ad-nb-lab" : "");
@@ -1479,7 +1480,7 @@
           var host = location.hostname;
           if (!/^(ailgns\.dev|ailgnsotc\.(com|cc|net|org|xyz))$/.test(host)) return;
           var curPath = function () { return (location.pathname || "/") + (location.hash ? location.hash.split("?")[0] : ""); };
-          var isAdm = function (p) { return /^\/#\/(feedback\/admin|partner|ops|todo|labs|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
+          var isAdm = function (p) { return /^\/#\/(feedback\/admin|lpmatch\/admin|partner|ops|todo|labs|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
           var entry0 = curPath();
           if (isAdm(entry0)) return;
           var sid = "";

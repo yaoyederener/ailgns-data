@@ -293,7 +293,8 @@
       cdTimer = setInterval(tickCountdowns, 1000);
     }
   }
-  function effectiveAdmin() { return showAdminTab && !previewCustomer; }
+  function isAdminRoute() { return /^#\/lpmatch\/admin\b/.test(location.hash); }
+  function effectiveAdmin() { return isAdminRoute() && showAdminTab; }
   function batchLabel(bt) {
     if (!bt) return "";
     var p = POOL_MAP[bt.poolId];
@@ -457,25 +458,36 @@
   }
 
   function loadApi() {
-    syncAdminKey();
+    var admRoute = isAdminRoute();
     var hdrs = {};
-    if (adminKeyInput) hdrs["x-key"] = adminKeyInput;
+    if (admRoute) {
+      syncAdminKey();
+      if (adminKeyInput) hdrs["x-key"] = adminKeyInput;
+    } else {
+      adminKeyInput = "";
+    }
     var qs = "?_t=" + Date.now() + (account ? "&a=" + account : "");
     return fetch("/api/lpmatch" + qs, { cache: "no-store", headers: hdrs })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j && j.ok) {
           apiData = applyGuardToApi(j);
-          if (apiData.isAdmin) {
-            showAdminTab = true;
-            if (/^#\/lpmatch\/admin\b/.test(location.hash)) tab = "admin";
+          if (admRoute) {
+            if (apiData.isAdmin) {
+              showAdminTab = true;
+              tab = "admin";
+            } else {
+              showAdminTab = false;
+              previewCustomer = false;
+              adminKeyInput = "";
+              try { sessionStorage.removeItem(KEY_CACHE); localStorage.removeItem("fbKey"); } catch (e) {}
+              if (A.isCurrent(pageId)) renderAdminLogin(pageId, "口令不对或已失效，请重新输入");
+              return apiData;
+            }
           } else {
             showAdminTab = false;
             previewCustomer = false;
             if (tab === "admin") tab = "match";
-            if (/^#\/lpmatch\/admin\b/.test(location.hash)) {
-              try { history.replaceState(null, "", "#/lpmatch"); } catch (e) {}
-            }
           }
         }
         return apiData;
@@ -1428,28 +1440,6 @@
 
   // ---------- 6. 页面渲染 ----------
   function paintHero() {
-    var isEffAdm = effectiveAdmin();
-    var admNav = document.getElementById("lm-adnav");
-    if (admNav) {
-      if (isEffAdm) {
-        if (!admNav.innerHTML && A.adNav) admNav.innerHTML = A.adNav("labs", { innerOnly: true });
-        admNav.hidden = false;
-      } else {
-        admNav.hidden = true;
-        if (admNav.innerHTML) admNav.innerHTML = "";
-      }
-    }
-    var prevBar = document.getElementById("lm-prev-wrap");
-    if (prevBar) {
-      if (showAdminTab && previewCustomer) {
-        prevBar.innerHTML = '<div class="lm-prev-bar"><span>👁️ ' + T("当前为纯客户视角（真实客户看不到工作台和后台栏）") + '</span><button type="button" class="lm-mini-btn" id="lm-exit-prev">↩️ ' + T("返回工作台") + "</button></div>";
-        prevBar.hidden = false;
-      } else {
-        prevBar.innerHTML = "";
-        prevBar.hidden = true;
-      }
-    }
-
     var walBox = document.getElementById("lm-wal");
     if (walBox) {
       walBox.innerHTML = account
@@ -1466,7 +1456,7 @@
     var unifiedView = (selCoin === "ailgns" && opensAll.length > 1);
     var stageWrap = document.getElementById("lm-hero-stage");
     if (stageWrap) {
-      if (btNow) {
+      if (!isAdminRoute() && btNow) {
         var cAt = batchCloseAt(btNow);
         var totalMs = Math.max(3600e3, (Number(btNow.countdownDays) || 3) * 86400e3);
         var leftMs = cAt - Date.now();
@@ -1538,12 +1528,17 @@
 
   function paintTabs() {
     var bar = document.getElementById("lm-tabs"); if (!bar) return;
+    if (isAdminRoute()) {
+      bar.hidden = true;
+      bar.innerHTML = "";
+      return;
+    }
+    bar.hidden = false;
     var tabs = [
       ["match", "🤝 " + T("我要拼车")],
       ["mine",  "📋 " + T("我的份额")]
     ];
-    if (effectiveAdmin()) tabs.push(["admin", "🛠 " + T("专户工作台")]);
-    bar.className = "en-tabs lm-tabs" + (tabs.length === 2 ? " two" : "");
+    bar.className = "en-tabs lm-tabs two";
     bar.innerHTML = tabs.map(function (it) {
       return '<button type="button" class="' + (tab === it[0] ? "on" : "") + '" data-lmtab="' + it[0] + '">' + it[1] + "</button>";
     }).join("");
@@ -1609,7 +1604,15 @@
 
   function paintBody() {
     var body = document.getElementById("lm-body"); if (!body) return;
-    if (tab === "admin" && !effectiveAdmin()) tab = "match";
+    if (isAdminRoute()) {
+      tab = "admin";
+      if (!showAdminTab) {
+        body.innerHTML = '<div class="en-loading">' + T("正在验证后台权限并读取专户数据…") + "</div>";
+        return;
+      }
+    } else if (tab === "admin") {
+      tab = "match";
+    }
     var cfg = (apiData && apiData.cfg) || { recoupBps: 350, lockDays: 30, settleEveryDays: 3, minEntryDai: 10, vault: "", paused: false };
     var recoupPct = (cfg.recoupBps / 100).toFixed(1).replace(/\.0$/, "") + "%";
 
@@ -2135,7 +2138,7 @@
       : '<div class="lm-adm-sec">' +
           '<div class="lm-vhead">' +
             '<div class="lm-vh-l"><b>✅ ' + T("专户已绑定") + '</b>' + (detectedDom ? '<em class="lm-dom-tag" data-nolang>🌐 ' + esc(detectedDom) + "</em>" : "") + (cfg.paused ? '<em class="lm-st warn">' + T("已暂停") + "</em>" : "") + "</div>" +
-            '<div class="lm-vh-r"><button type="button" class="lm-mini-btn" id="lm-op-syncv"' + (busy ? " disabled" : "") + '>🔄 ' + T("链上对账补录") + '</button><button type="button" class="lm-mini-btn" id="lm-prev-cust">👁️ ' + T("看客户界面") + '</button><button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + '</span></button><button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button></div>" +
+            '<div class="lm-vh-r"><button type="button" class="lm-mini-btn" id="lm-op-syncv"' + (busy ? " disabled" : "") + '>🔄 ' + T("链上对账补录") + '</button><a class="lm-mini-btn" href="#/lpmatch">👁️ ' + T("前台客户页") + ' ↗</a><button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + '</span></button><button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button></div>" +
           "</div>" +
           '<div class="lm-vb-addr"><a class="mono" href="#/scan/' + esc(cfg.vault) + '">' + esc(cfg.vault) + "</a></div>" +
           (vc ? '<div class="lm-vgrid">' +
@@ -2431,10 +2434,6 @@
         }
       });
     };
-    var pc = document.getElementById("lm-prev-cust");
-    if (pc) pc.onclick = function () { previewCustomer = true; tab = "match"; paintAll(); };
-    var ep = document.getElementById("lm-exit-prev");
-    if (ep) ep.onclick = function () { previewCustomer = false; tab = "admin"; paintAll(); };
     var tc = document.getElementById("lm-tog-create"); if (tc) tc.onclick = function () { createOpen = !createOpen; paintBody(); wire(); };
     Array.prototype.forEach.call(root.querySelectorAll("[data-newpool]"), function (b) {
       b.onclick = function () { newPoolId = b.getAttribute("data-newpool"); paintBody(); wire(); };
@@ -2494,12 +2493,46 @@
     });
   }
 
+  function renderAdminLogin(id, msg) {
+    A.app.innerHTML =
+      '<section class="card ptn-login">' +
+        '<h2>🛠 ' + T("LP 拼车 · 专户工作台") + "</h2>" +
+        '<p class="muted">' + T("和工单后台同一个口令。") + "</p>" +
+        (msg ? '<p class="nm-bad">' + esc(msg) + "</p>" : "") +
+        '<input id="lm-adm-k" type="password" placeholder="' + T("口令") + '" autocomplete="current-password">' +
+        '<button type="button" class="nm-go" id="lm-adm-go">' + T("进入") + "</button>" +
+      "</section>";
+    var go = document.getElementById("lm-adm-go"), inp = document.getElementById("lm-adm-k");
+    if (go && inp) {
+      go.onclick = function () {
+        var v = inp.value.trim(); if (!v) return;
+        try { localStorage.setItem("fbKey", v); sessionStorage.setItem(KEY_CACHE, v); } catch (e) {}
+        adminKeyInput = v;
+        renderPage(id);
+      };
+      inp.onkeydown = function (e) { if (e.key === "Enter") go.click(); };
+    }
+  }
+
   function renderPage(id) {
     pageId = id;
-    syncAdminKey();
-    showAdminTab = Boolean(apiData && apiData.isAdmin);
-    if (!showAdminTab && tab === "admin") tab = "match";
-    if (/^#\/lpmatch\/admin\b/.test(location.hash) && showAdminTab) tab = "admin";
+    var admRoute = isAdminRoute();
+    if (admRoute) {
+      syncAdminKey();
+      if (!adminKeyInput) {
+        showAdminTab = false;
+        previewCustomer = false;
+        renderAdminLogin(id);
+        return;
+      }
+      tab = "admin";
+      showAdminTab = Boolean(apiData && apiData.isAdmin);
+    } else {
+      adminKeyInput = "";
+      showAdminTab = false;
+      previewCustomer = false;
+      if (tab === "admin") tab = "match";
+    }
     try { if (K() && K().M && K().M().chain !== "anubis") K().useMarket("ailgns"); } catch (e) {}
     if (!hooked && A.wallets && A.wallets.onAccounts) {
       hooked = true;
@@ -2513,15 +2546,32 @@
       } catch (e) {}
     }
 
+    var navHtml = admRoute && A.adNav ? A.adNav("lpmatch") : "";
+    var heroHead = admRoute
+      ? '<div><h2>' + T("LP 拼车 · 专户工作台") + ' <em class="en-pill">' + T("后台管理") + '</em></h2><p class="en-hsub">' + T("专户配置 · 期次发车 · 结息发奖") + "</p></div>"
+      : '<div><h2>' + T("LP 拼车") + ' <em class="en-pill">' + T("442 分账") + '</em></h2><p class="en-hsub">' + T("单币拼车 · 3 天结息 · 锁 30 天") + "</p></div>";
+    var faqHtml = admRoute ? "" : (
+        '<section class="card en-faq">' +
+          '<details class="lm-fold"><summary class="lm-faq-sum"><b>❓ ' + T("规则与常见问题（4 条）") + '</b><span class="muted">›</span></summary>' +
+            '<ol class="en-pl-ol lm-mt8">' +
+              '<li><b>' + T("三币都能单边参加吗？") + '</b><small>' + T("可以！手里有 AiLGNS、gLGNS 或 LGNS 任意一种单币都能直接按倒计时参与拼车（不限制额度）。存入 AiLGNS 无需手选池子，系统自动跨池智能撮合（优先配对热门 LGNS 池，余量自动补齐高息 gLGNS 池）。每 3 天倒计时截止后统一 0 税加池发车；未配满余量按先到先得自动顺延下期队首（0 损耗、无需重转）。") + "</small></li>" +
+              '<li><b>' + T("收益怎么算？多久结一次？") + '</b><small>' + T("平台自有 DAI 垫付官方涡轮，每 3 天统一收割解锁一次；先扣实际涡轮与周转成本（默认 3.5%），余下净收益 40% 给 AiLGNS 端、40% 给 gLGNS/LGNS 端、20% 给平台。") + "</small></li>" +
+              '<li><b>' + T("满 30 天不想撤怎么办？") + '</b><small>' + T("满 30 天后默认自动续期继续吃息，完全不用操作、也不用被扣官方 5% POL；想撤出时点一下「我要撤出」，排入下一次 3 天结算日只撤申请撤出的那部分。") + "</small></li>" +
+              '<li><b>' + T("撤回是单币吗？数量会变吗？") + '</b><small>' + T("撤回仍退回你当初投入的同一种单币（0 卖税）。因官方撤押扣 5% POL 及期间币价波动，退回的单币数量可能略多或略少于投入时，按实际拆池所得占比分配。") + "</small></li>" +
+            "</ol>" +
+          "</details>" +
+          '<div class="lm-foot-adm"><a class="en-next-lk" href="#/earn">💧 ' + T("自建双币 LP → 流动性助手") + "</a></div>" +
+        "</section>"
+    );
+
     A.app.innerHTML =
       '<div class="u2d en lm" id="lm-root">' +
-        (A.adNav ? A.adNav("labs", { id: "lm-adnav", hidden: true }) : "") +
-        '<div id="lm-prev-wrap" hidden></div>' +
+        navHtml +
         '<section class="en-hero">' +
           '<div class="en-htop">' +
             '<div class="en-hl">' +
               '<span class="en-hico lm-hico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg></span>' +
-              '<div><h2>' + T("LP 拼车") + ' <em class="en-pill">' + T("442 分账") + '</em></h2><p class="en-hsub">' + T("单币拼车 · 3 天结息 · 锁 30 天") + "</p></div>" +
+              heroHead +
             "</div>" +
             '<div class="en-wal" id="lm-wal"></div>' +
           "</div>" +
@@ -2533,21 +2583,11 @@
           "</div>" +
         "</section>" +
         '<section class="card en-card">' +
-          '<div class="en-tabs lm-tabs two" id="lm-tabs"></div>' +
+          '<div class="en-tabs lm-tabs two" id="lm-tabs"' + (admRoute ? " hidden" : "") + "></div>" +
           '<div class="en-say" id="lm-say" hidden></div>' +
-          '<div id="lm-body"><div class="en-loading">' + T("正在读取拼车期次与实时年化…") + "</div></div>" +
+          '<div id="lm-body"><div class="en-loading">' + T(admRoute ? "正在读取专户工作台数据…" : "正在读取拼车期次与实时年化…") + "</div></div>" +
         "</section>" +
-        '<section class="card en-faq">' +
-          '<details class="lm-fold"><summary class="lm-faq-sum"><b>❓ ' + T("规则与常见问题（4 条）") + '</b><span class="muted">›</span></summary>' +
-            '<ol class="en-pl-ol lm-mt8">' +
-              '<li><b>' + T("三币都能单边参加吗？") + '</b><small>' + T("可以！手里有 AiLGNS、gLGNS 或 LGNS 任意一种单币都能直接按倒计时参与拼车（不限制额度）。存入 AiLGNS 无需手选池子，系统自动跨池智能撮合（优先配对热门 LGNS 池，余量自动补齐高息 gLGNS 池）。每 3 天倒计时截止后统一 0 税加池发车；未配满余量按先到先得自动顺延下期队首（0 损耗、无需重转）。") + "</small></li>" +
-              '<li><b>' + T("收益怎么算？多久结一次？") + '</b><small>' + T("平台自有 DAI 垫付官方涡轮，每 3 天统一收割解锁一次；先扣实际涡轮与周转成本（默认 3.5%），余下净收益 40% 给 AiLGNS 端、40% 给 gLGNS/LGNS 端、20% 给平台。") + "</small></li>" +
-              '<li><b>' + T("满 30 天不想撤怎么办？") + '</b><small>' + T("满 30 天后默认自动续期继续吃息，完全不用操作、也不用被扣官方 5% POL；想撤出时点一下「我要撤出」，排入下一次 3 天结算日只撤申请撤出的那部分。") + "</small></li>" +
-              '<li><b>' + T("撤回是单币吗？数量会变吗？") + '</b><small>' + T("撤回仍退回你当初投入的同一种单币（0 卖税）。因官方撤押扣 5% POL 及期间币价波动，退回的单币数量可能略多或略少于投入时，按实际拆池所得占比分配。") + "</small></li>" +
-            "</ol>" +
-          "</details>" +
-          '<div class="lm-foot-adm"><a class="en-next-lk" href="#/earn">💧 ' + T("自建双币 LP → 流动性助手") + "</a></div>" +
-        "</section>" +
+        faqHtml +
       "</div>";
 
     var sa = K() && K().silentAccount ? K().silentAccount() : Promise.resolve();
