@@ -728,7 +728,16 @@ def write_geo_feed(urls):
         html = f.read_text(encoding='utf-8')
         rows.append((last.get(route, '2026-12-03'), route,
                      _meta(html, r'<title>(.*?)</title>'), _meta(html, r'<meta name="description" content="([^"]*)"')))
-    rows.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    # 同一天更新的页面超过 50 个时，原来按网址倒序截断，结果全是 zh / ko，英文页和当天新专题进不了 feed。
+    # 现在：先按更新日期，同一天的再按首次发布日期（新专题在前），同一专题的四种语言挨在一起。
+    lang_order = {'zh': 0, 'en': 1, 'ko': 2, 'hi': 3}
+
+    def _slug_lang(row):
+        parts = row[1].strip('/').split('/')
+        return '/'.join(parts[2:]), lang_order.get(parts[1] if len(parts) > 1 else '', 9)
+
+    rows.sort(key=_slug_lang)
+    rows.sort(key=lambda x: (x[0], published_date(ORIGIN + x[1])), reverse=True)
     rows = rows[:50]
     updated = (rows[0][0] if rows else datetime.date.today().isoformat()) + 'T00:00:00Z'
     entries = []
