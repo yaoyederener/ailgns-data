@@ -185,7 +185,11 @@
   function openBatchesForCoin(coin) {
     var opens = openBatches();
     var list = coin === "ailgns" ? opens.slice() : opens.filter(function (b) { return b.poolId === coin; });
-    list.sort(function (a, b) { return batchAprOf(b) - batchAprOf(a); });
+    list.sort(function (a, b) {
+      var d = batchAprOf(b) - batchAprOf(a);
+      if (d !== 0) return d;
+      return a.poolId === "glgns" ? -1 : (b.poolId === "glgns" ? 1 : 0);
+    });
     return list;
   }
   function pickCoin(coin) {
@@ -193,7 +197,7 @@
     if (!list.length) return;
     selCoin = coin;
     selSide = coin === "ailgns" ? "ail" : "tokB";
-    if (!list.some(function (b) { return b.id === selBatchId; })) selBatchId = list[0].id;
+    selBatchId = list[0].id;
   }
   function autoPickDefaultCoin() {
     var opens = openBatches();
@@ -225,7 +229,6 @@
             showAdminTab = false;
             if (tab === "admin") tab = "match";
           }
-          autoPickDefaultCoin();
         }
         return apiData;
       }, function () { return apiData; });
@@ -914,35 +917,13 @@
       }
     }
     if (k3) k3.textContent = st ? (fmtNum(st.totalDistributedNetAil, 4) + " AiLGNS") : "—";
-
-    var vbar = document.getElementById("lm-vbar");
-    if (vbar) {
-      if (cfg && cfg.vault) {
-        var vDom = (domainCheck && domainCheck.ok && domainCheck.domain) || (apiData && apiData.chain && apiData.chain.vault && apiData.chain.vault.primaryDomain) || cfg.vaultDomain || "";
-        var badDom = domainCheck && !domainCheck.ok;
-        vbar.className = "lm-vbar" + (badDom ? " bad" : "");
-        vbar.innerHTML =
-          '<div class="lm-vb-top">' +
-            '<span>🛡️ ' + T("官方撮合 LP 唯一专户") + '</span>' +
-            (vDom && !badDom ? '<em class="lm-dom-tag" data-nolang>🌐 ' + esc(vDom) + "</em>" : "") +
-            '<em class="lm-vusd">' + T("锁") + " " + (cfg.lockDays || 30) + " " + T("天 · 每") + " " + (cfg.settleEveryDays || 3) + " " + T("天结一次") + "</em>" +
-          "</div>" +
-          '<div class="lm-vb-addr">' +
-            '<a class="mono" href="#/scan/' + esc(cfg.vault) + '" title="' + esc(cfg.vault) + '">' + esc(cfg.vault) + "</a>" +
-            '<button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + "</span></button>" +
-          "</div>";
-      } else {
-        vbar.className = "lm-vbar warn";
-        vbar.innerHTML = '<span>⏳ ' + T("专户地址待绑定，请在「专户工作台」一键填入。") + "</span>";
-      }
-    }
   }
 
   function paintTabs() {
     var bar = document.getElementById("lm-tabs"); if (!bar) return;
     var tabs = [
       ["match", "🤝 " + T("我要拼车")],
-      ["mine",  "📋 " + T("我的份额 & 收益")]
+      ["mine",  "📋 " + T("我的份额")]
     ];
     if (effectiveAdmin()) tabs.push(["admin", "🛠 " + T("专户工作台")]);
     bar.className = "en-tabs lm-tabs" + (tabs.length === 2 ? " two" : "");
@@ -975,6 +956,17 @@
         '<div class="lm-pb"><i class="c" style="width:' + bt.ailFillPct + '%"></i></div></div>' +
       '<div class="lm-pb-row"><div class="lm-pb-hd"><span><b>' + esc(bt.tokBSym) + "</b> " + T("拼车进度") + '</span><span>' + bTxt + " (" + bt.tokBFillPct + "%)</span></div>" +
         '<div class="lm-pb"><i class="l" style="width:' + bt.tokBFillPct + '%"></i></div></div>' +
+    "</div>";
+  }
+
+  function compactProgressHtml(bt) {
+    var tgtAil = bt.targetAil > 0 ? bt.targetAil : (bt.ailTargetNum || 0);
+    var ailRem = bt.ailRemainNum != null ? bt.ailRemainNum : Math.max(0, tgtAil - (bt.ailQueuedNum || 0));
+    var bRemAil = bt.tokBRemainAilEq != null ? bt.tokBRemainAilEq : Math.max(0, tgtAil - (bt.tokBQueuedAilEq || 0));
+    var p = POOL_MAP[bt.poolId];
+    return '<div class="lm-pb2">' +
+      '<div class="lm-pb2-col"><div class="lm-pb2-hd"><span><img src="icons/tokens/ailgns.png?v=1" alt=""><b>AiLGNS</b></span><em>' + T("还剩") + " " + fmtNum(ailRem, 2) + '</em></div><div class="lm-pb sm"><i class="c" style="width:' + bt.ailFillPct + '%"></i></div></div>' +
+      '<div class="lm-pb2-col"><div class="lm-pb2-hd"><span><img src="' + (p ? p.ico : "") + '" alt=""><b>' + esc(bt.tokBSym) + '</b></span><em>' + T("还剩") + " " + fmtNum(bRemAil, 2) + '</em></div><div class="lm-pb sm"><i class="l" style="width:' + bt.tokBFillPct + '%"></i></div></div>' +
     "</div>";
   }
 
@@ -1024,16 +1016,7 @@
       var every3Ail = ailPx > 0 ? every3Dai / ailPx : 0;
       var hasDraft = !!(draft && draft.tx && draft.batchId === bt.id && draft.side === selSide && (!account || low(draft.by) === low(account)));
 
-      // 小白三步进度条：一眼看懂当下在哪一步
-      var step2Done = amtW > 0n && sideDai >= (cfg.minEntryDai || 10) * 0.9;
-      var stepBarHtml =
-        '<div class="lm-steps">' +
-          '<div class="lm-stp done"><i>✓</i><span>' + T("1. 选你手里的币") + "</span></div>" +
-          '<div class="lm-stp ' + (step2Done ? "done" : "now") + '"><i>' + (step2Done ? "✓" : "2") + '</i><span>' + T("2. 填投入数量") + "</span></div>" +
-          '<div class="lm-stp ' + (step2Done ? "now" : "") + '"><i>3</i><span>' + T("3. 钱包点确定") + "</span></div>" +
-        "</div>";
-
-      // ① 直接按「你手里有什么币」三选一（不用小白自己懂左端/右端/第几期）
+      // ① 直接按「你手里有什么币」三选一
       var COINS = [
         { key: "ailgns", sym: "AiLGNS", ico: "icons/tokens/ailgns.png?v=1", dec: 18, dp: 3 },
         { key: "glgns",  sym: "gLGNS",  ico: "icons/tokens/glgns.png?v=1",  dec: 18, dp: 4 },
@@ -1047,28 +1030,26 @@
         var remAil = !bestB ? 0 : (c.key === "ailgns"
           ? list.reduce(function (s, b) { return s + (b.ailRemainNum != null ? b.ailRemainNum : Math.max(0, (b.ailTargetNum || 0) - (b.ailQueuedNum || 0))); }, 0)
           : (bestB.tokBRemainAilEq != null ? bestB.tokBRemainAilEq : Math.max(0, (bestB.ailTargetNum || 0) - (bestB.tokBQueuedAilEq || 0))));
-        var bal = userBals[c.key] || 0n;
         var active = selCoin === c.key;
         return '<button type="button" class="lm-coin' + (active ? " on" : "") + (!avail ? " off" : "") + '" data-lmcoin="' + c.key + '"' + (!avail ? " disabled" : "") + ">" +
           '<div class="lm-c-top"><img src="' + c.ico + '" alt=""><b>' + c.sym + "</b></div>" +
           '<em class="lm-c-apr">' + (avail ? (apr > 0 ? (T("年化") + " " + apr.toFixed(0) + "%") : T("开放拼车")) : T("暂未开期")) + "</em>" +
           '<small class="lm-c-rem">' + (avail ? (T("剩余") + " " + fmtNum(remAil, 1) + " AiLGNS") : "—") + "</small>" +
-          (account ? '<small class="lm-c-bal' + (bal > 0n ? " has" : "") + '">' + T("余额") + " " + fmtBig(bal, c.dec, c.dp) + "</small>" : "") +
         "</button>";
       }).join("") + "</div>";
 
-      // 当选了 AiLGNS 且有 2 个以上开放期次时，给一行超清爽的「选搭档池」胶囊
+      // 选 AiLGNS 时给出紧凑「配对池」切换胶囊
       var sameCoinBatches = openBatchesForCoin(selCoin);
       var partnerPickHtml = sameCoinBatches.length > 1
-        ? '<div class="lm-ppick"><span class="muted">' + T("选高息搭档池：") + '</span><div class="lm-pp-btns">' + sameCoinBatches.map(function (b) {
+        ? '<div class="lm-ppick"><div class="lm-pp-btns">' + sameCoinBatches.map(function (b) {
             var d = poolInfo && poolInfo.pools[b.poolId], myApr = d ? sideNetApr(d.apr) : 0;
             return '<button type="button" class="lm-pp' + (b.id === bt.id ? " on" : "") + '" data-lmbt="' + esc(b.id) + '">' +
-              (b.poolId === "glgns" ? "🔥 " : "") + T("配对") + " " + esc(b.tokBSym) + (myApr > 0 ? "（" + myApr.toFixed(0) + "%）" : "") +
+              (b.poolId === "glgns" ? "🔥 " : "") + T("配对") + " " + esc(b.tokBSym) + (myApr > 0 ? " · " + myApr.toFixed(0) + "%" : "") +
             "</button>";
           }).join("") + "</div></div>"
         : "";
 
-      // 当前已自动匹配好的期次摘要卡（只展示这 1 张，不堆满屏幕）
+      // 当前期精简卡片：额度倒数 + 双边并排进度 + 1 行核心规则
       var tgtAil = bt.targetAil > 0 ? bt.targetAil : (bt.ailTargetNum || 0);
       var remAilSide = bt.ailRemainNum != null ? bt.ailRemainNum : Math.max(0, tgtAil - (bt.ailQueuedNum || 0));
       var remBSide = bt.tokBRemainAilEq != null ? bt.tokBRemainAilEq : Math.max(0, tgtAil - (bt.tokBQueuedAilEq || 0));
@@ -1086,16 +1067,12 @@
         : ((isHotSide ? "⚡ " + T("仅剩") : "⏳ " + T("还剩")) + " " + fmtNum(curRemAil, 2) + " / " + fmtNum(tgtAil, 2) + " AiLGNS");
       var matchCardHtml =
         '<div class="lm-mcard">' +
-          '<div class="lm-mc-hd">' +
-            '<span class="lm-mc-l"><img src="icons/tokens/ailgns.png?v=1" alt=""><img src="' + p.ico + '" alt=""><b>' + esc(batchLabel(bt)) + "</b></span>" +
-            '<em class="lm-mc-apr">' + (netApr > 0 ? T("年化") + " " + netApr.toFixed(1) + "%" : T("实时产息")) + " · " + T("锁") + " " + bt.lockDays + " " + T("天") + "</em>" +
-          "</div>" +
           '<div class="lm-cd-bar' + (isHotSide ? " urgent" : "") + '" id="lm-cd-bar"><span class="lm-cd-l">' + cdLeft + '</span><b class="lm-cd-r" id="lm-cd-val">' + cdRight + "</b></div>" +
-          progressBarHtml(bt) +
-          '<div class="lm-mc-rule">💡 ' + T("净收益 442 分账：你占") + " <b>40%</b> · " + T("对手币") + " <b>40%</b> · " + T("平台") + " <b>20%</b>（" + T("先扣") + " " + recoupPct + " " + T("涡轮费，每") + " " + (bt.settleEveryDays || 3) + " " + T("天发 AiLGNS") + "）</div>" +
+          compactProgressHtml(bt) +
+          '<div class="lm-mc-rule">' + T("442 分账（各 40% · 平台 20%）") + " · " + T("涡轮扣") + " " + recoupPct + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + "</div>" +
         "</div>";
 
-      // 最低起投换算成客户手里这种币的数量，小白不用自己算 10 DAI 是多少个币！
+      // 最低起投换算成客户手里这种币的数量
       var minDai = cfg.minEntryDai || 10;
       var minCoinNum = sm.px > 0 ? (minDai / sm.px) * 1.02 : 0;
       var minCoinTxt = minCoinNum > 0 ? fmtNum(minCoinNum, sm.dec === 9 ? 2 : 4) : "";
@@ -1124,17 +1101,15 @@
                 '<b>🚫 ' + T("链上域名与专户地址核验不一致，已自动拦截转账") + "</b>" +
                 '<small>' + esc(domainCheck.reason || T("请联系站长核实后再操作")) + "</small>" +
               "</div>"
-            : '<div class="lm-verify ' + (domName ? "ok" : "addr") + '">' +
-                '<div class="lm-ver-hd">' +
-                  '<b>' + (domName ? ("✅ " + T("官方域名 + 地址链上双向核验通过")) : ("🛡️ " + T("官方唯一收款专户已核验"))) + "</b>" +
-                  '<a href="#/scan/' + esc(cfg.vault) + '">' + T("账本核验") + " ›</a>" +
+            : '<div class="lm-vstrip ' + (domName ? "ok" : "addr") + '">' +
+                '<div class="lm-vs-top">' +
+                  '<span>' + (domName ? ('✅ <b data-nolang>' + esc(domName) + "</b>") : ('🛡️ <b>' + T("官方唯一收款专户") + "</b>")) + '</span>' +
+                  '<a href="#/scan/' + esc(cfg.vault) + '">' + T("账本") + " ›</a>" +
                 "</div>" +
-                (domName ? '<div class="lm-ver-dom"><span>' + T("官方主域名") + '</span><b data-nolang>🌐 ' + esc(domName) + "</b></div>" : "") +
-                '<div class="lm-ver-addr">' +
+                '<div class="lm-vs-bot">' +
                   '<code class="mono">' + esc(cfg.vault) + "</code>" +
-                  '<button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制") + "</span></button>" +
+                  '<button type="button" class="lm-cp-sm" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制") + "</span></button>" +
                 "</div>" +
-                '<small class="muted">' + T("不用手动复制转账！直接点下面大按钮，钱包弹窗核对尾号") + " <b>" + esc(cfg.vault.slice(-4)) + "</b> " + T("点「确定」即完成。") + "</small>" +
               "</div>")
         : "";
 
@@ -1144,20 +1119,19 @@
         : !open
         ? "⏸ " + T("当前暂停新单接入")
         : hasDraft
-          ? "👉 " + T("币已转入，点这里完成拼车登记")
+          ? "👉 " + T("完成拼车登记")
           : !account
-            ? "🔗 " + T("第 1 步：点这里连接钱包")
+            ? "🔗 " + T("连接钱包参与拼车")
             : amtW > 0n
-              ? "✅ " + T("确认转入") + " " + esc(amtStr) + " " + sm.sym + "（" + T("钱包点确定") + "）"
-              : "👆 " + T("请先在上面填") + " " + sm.sym + " " + T("数量");
+              ? "✅ " + T("确认转入") + " " + esc(amtStr) + " " + sm.sym
+              : T("请输入投入数量");
 
       body.innerHTML =
-        stepBarHtml +
-        '<div class="en-sec-h"><b>' + T("① 点一下你手里想出的币") + '</b><span class="en-pill">' + T("单币参与 · 不用配双币") + "</span></div>" +
+        '<div class="lm-sec"><b>' + T("选币种") + '</b><span class="muted">' + T("单币参与") + "</span></div>" +
         coinCardsHtml +
         partnerPickHtml +
         matchCardHtml +
-        '<div class="en-sec-h lm-mt8"><b>' + T("② 填你要投多少") + " " + sm.sym + '</b><span class="muted">' + T("我的余额：") + (account ? fmtBig(curBal, sm.dec, sm.dp) + " " + sm.sym : T("连钱包可见")) + "</span></div>" +
+        '<div class="lm-sec lm-mt14"><b>' + T("投入数量") + '</b><span class="muted">' + (account ? (T("余额") + " " + fmtBig(curBal, sm.dec, sm.dp) + " " + sm.sym) : T("连钱包看余额")) + "</span></div>" +
         '<div class="u2d-box en-inp">' +
           '<input id="lm-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="' + esc(phTxt) + '" value="' + esc(amtStr) + '">' +
           '<span class="en-unit">' + sm.sym + "</span>" +
@@ -1166,14 +1140,12 @@
           '<button type="button" data-lmpct="25">25%</button>' +
           '<button type="button" data-lmpct="50">50%</button>' +
           '<button type="button" data-lmpct="75">75%</button>' +
-          '<button type="button" data-lmpct="fill">' + T("最大可拼") + "</button>" +
+          '<button type="button" data-lmpct="fill">' + T("最大") + "</button>" +
         "</div>" +
         lowBalTip +
         calcHtml +
-        '<div class="en-sec-h lm-mt8"><b>' + T("③ 核对收款信息，点按钮转入") + '</b><span class="muted">' + T("安全防转错") + "</span></div>" +
         verifyHtml +
         '<button type="button" class="en-go" id="lm-join"' + (busy || !open ? " disabled" : "") + ">" + btnTxt + "</button>" +
-        '<p class="lm-after-tip">⏳ ' + T("满额统一上池") + " · 💰 " + T("每 3 天在「我的份额」领 AiLGNS") + " · 🔓 " + T("满 30 天随时可撤原币（不撤自动续期）") + "</p>" +
         renderSettleList();
       return;
     }
@@ -1449,9 +1421,7 @@
 
   function renderSettleList() {
     var list = (apiData && apiData.settles) || [];
-    if (!list.length) {
-      return '<details class="lm-fold lm-mt8"><summary>📢 ' + T("历期 442 分账公示（每 3 天结算后自动公示链上明细）") + '</summary><p class="muted en-sm">' + T("每期涡轮解锁分账后，毛收益、扣涡轮比例、442 净分配与链上交易号均自动公示在此。") + "</p></details>";
-    }
+    if (!list.length) return "";
     var rows = list.slice(0, 12).map(function (st) {
       return '<div class="lm-st-row">' +
         '<div><b>' + fmtDateTime(st.at) + '</b><small>' + (st.poolId === "glgns" ? "AiLGNS/gLGNS" : st.poolId === "lgns" ? "AiLGNS/LGNS" : T("全部活跃池")) + " · " + (st.entryCount || st.posCount || 0) + " " + T("份") + "</small></div>" +
@@ -1620,16 +1590,15 @@
           '<div class="en-htop">' +
             '<div class="en-hl">' +
               '<span class="en-hico lm-hico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg></span>' +
-              '<div><h2>' + T("撮合 LP · 442 分账") + ' <em class="en-pill">' + T("隐藏内测") + '</em></h2><p class="en-hsub">' + T("AiLGNS / gLGNS / LGNS 三币任选拼车 · 满额统一发车 · 3 天结息 · 锁 30 天自动续期") + "</p></div>" +
+              '<div><h2>' + T("撮合 LP") + ' <em class="en-pill">' + T("442 分账") + '</em></h2><p class="en-hsub">' + T("单币拼车 · 3 天结息 · 锁 30 天") + "</p></div>" +
             "</div>" +
             '<div class="en-wal" id="lm-wal"></div>' +
           "</div>" +
-          '<div class="en-kpis lm-kpis3">' +
-            '<div><span>' + T("最高单边净年化") + '</span><b class="hi" id="lm-k-apr">…</b></div>' +
-            '<div><span>' + T("本期剩余额度") + '</span><b id="lm-k-bt">—</b></div>' +
-            '<div><span>' + T("累计 442 分红") + '</span><b class="ok" id="lm-k-dist">—</b></div>' +
+          '<div class="lm-stats">' +
+            '<div><span>' + T("最高年化") + '</span><b class="hi" id="lm-k-apr">…</b></div>' +
+            '<div><span>' + T("本期剩余") + '</span><b id="lm-k-bt">—</b></div>' +
+            '<div><span>' + T("累计分红") + '</span><b class="ok" id="lm-k-dist">—</b></div>' +
           "</div>" +
-          '<div class="lm-vbar" id="lm-vbar"></div>' +
         "</section>" +
         '<section class="card en-card">' +
           '<div class="en-tabs lm-tabs two" id="lm-tabs"></div>' +
@@ -1637,7 +1606,7 @@
           '<div id="lm-body"><div class="en-loading">' + T("正在读取拼车期次与实时年化…") + "</div></div>" +
         "</section>" +
         '<section class="card en-faq">' +
-          '<details class="lm-fold"><summary><b>❓ ' + T("三币拼车怎么玩？到期不想撤怎么办？（点开看 4 条大白话）") + '</b></summary>' +
+          '<details class="lm-fold"><summary class="lm-faq-sum"><b>❓ ' + T("规则与常见问题（4 条）") + '</b><span class="muted">›</span></summary>' +
             '<ol class="en-pl-ol lm-mt8">' +
               '<li><b>' + T("三币都能单边参加吗？") + '</b><small>' + T("可以！官方高息池是 AiLGNS/gLGNS 和 AiLGNS/LGNS，手里有 AiLGNS、gLGNS 或 LGNS 任意一种单币都可以选对应期次拼车，满额后统一 0 税加池上链。") + "</small></li>" +
               '<li><b>' + T("收益怎么算？多久结一次？") + '</b><small>' + T("平台自有 DAI 垫付官方涡轮，每 3 天统一收割解锁一次；先扣实际涡轮与周转成本（默认 3.5%），余下净收益 40% 给 AiLGNS 端、40% 给 gLGNS/LGNS 端、20% 给平台。") + "</small></li>" +
@@ -1645,7 +1614,7 @@
               '<li><b>' + T("撤回是单币吗？数量会变吗？") + '</b><small>' + T("撤回仍退回你当初投入的同一种单币（0 卖税）。因官方撤押扣 5% POL 及期间币价波动，退回的单币数量可能略多或略少于投入时，按实际拆池所得占比分配。") + "</small></li>" +
             "</ol>" +
           "</details>" +
-          '<div class="lm-foot-adm"><a class="en-next-lk" href="#/earn">💧 ' + T("想自己配双币自建 LP？去流动性助手 →") + "</a></div>" +
+          '<div class="lm-foot-adm"><a class="en-next-lk" href="#/earn">💧 ' + T("自建双币 LP → 流动性助手") + "</a></div>" +
         "</section>" +
       "</div>";
 
