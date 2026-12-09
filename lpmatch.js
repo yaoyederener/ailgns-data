@@ -52,8 +52,11 @@
   var amtStr = "";
   var newPoolId = "glgns";
   var newTargetAil = "100";
+  var newDeadlineHours = "48";
+  var cdTimer = 0;
   var createOpen = false;
   var cfgEditOpen = false;
+  var previewCustomer = false;
   var apiData = null;
   var poolInfo = null;
   var domainCheck = null;
@@ -120,6 +123,44 @@
     if (!ms) return "—";
     var d = new Date(Number(ms) + 8 * 3600e3);
     return fmtDay(ms) + " " + String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0");
+  }
+  function effectiveAdmin() { return showAdminTab && !previewCustomer; }
+  function batchLabel(bt) {
+    if (!bt) return "";
+    var p = POOL_MAP[bt.poolId];
+    var pn = (p && p.name) || bt.poolName || "";
+    if (bt.status === "open") return T("当前期") + (pn ? " · " + pn : "");
+    var t = String(bt.title || "");
+    if (/^第\s*\d+\s*期\s*·\s*/.test(t) && pn) return pn + (bt.launchedAt ? "（" + fmtDay(bt.launchedAt) + "）" : "");
+    return t || pn || bt.id;
+  }
+  function fmtCountdown(ms) {
+    if (!(ms > 0)) return T("随时满额发车");
+    var sec = Math.floor(ms / 1000);
+    var d = Math.floor(sec / 86400);
+    var h = Math.floor((sec % 86400) / 3600);
+    var m = Math.floor((sec % 3600) / 60);
+    var s = sec % 60;
+    var hms = String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    return d > 0 ? (d + T("天") + " " + hms) : hms;
+  }
+  function stopCountdown() {
+    if (cdTimer) { clearInterval(cdTimer); cdTimer = 0; }
+  }
+  function startCountdown(deadlineAt) {
+    stopCountdown();
+    var dl = Number(deadlineAt) || 0;
+    function tick() {
+      if (!A.isCurrent(pageId)) { stopCountdown(); return; }
+      var valEl = document.getElementById("lm-cd-val");
+      var barEl = document.getElementById("lm-cd-bar");
+      if (!valEl) { stopCountdown(); return; }
+      var left = dl - Date.now();
+      valEl.textContent = left > 0 ? ("⏰ " + T("距封车") + " " + fmtCountdown(left)) : ("⚡ " + T("随时满额发车"));
+      if (barEl) barEl.classList.toggle("urgent", left > 0 && left < 6 * 3600e3);
+    }
+    tick();
+    cdTimer = setInterval(tick, 1000);
   }
   function utf8hex(t) {
     var b = new TextEncoder().encode(t), h = "0x";
@@ -436,7 +477,7 @@
       say(T("转账已上链，正在核验回执并记入本期拼车…"), "");
       return postApi({ action: "join", a: account, batchId: bt.id, side: selSide, tx: txh }).then(function (res) {
         draft = {}; saveDraft(); amtStr = ""; busy = false;
-        say("🎉 " + T("已成功加入") + " " + bt.title + "！满额统一发车后会发站内信通知你。", "ok", txh);
+        say("🎉 " + T("已成功加入") + " " + batchLabel(bt) + "！满额统一发车后会发站内信通知你。", "ok", txh);
         return refreshAll();
       });
     }).catch(function (e) {
@@ -529,14 +570,29 @@
     var ailVal = Number((document.getElementById("lm-nb-ail") || {}).value || newTargetAil || "100");
     var lockD = Number((document.getElementById("lm-nb-lock") || {}).value || (apiData && apiData.cfg && apiData.cfg.lockDays) || "30");
     var setD = Number((document.getElementById("lm-nb-settle") || {}).value || (apiData && apiData.cfg && apiData.cfg.settleEveryDays) || "3");
+    var dlHrs = Number((document.getElementById("lm-nb-dl") || {}).value || newDeadlineHours || "48");
     if (!(ailVal >= 0.1)) { say(T("左端 AiLGNS 目标最低 0.1 个（双边合体需 ≥ 110 DAI 过官方质押门槛）"), "bad"); return; }
     busy = true; paintBody();
-    signAdminPayload("create_batch", newPoolId, { poolId: newPoolId, targetAil: ailVal, lockDays: lockD, settleEveryDays: setD })
+    signAdminPayload("create_batch", newPoolId, { poolId: newPoolId, targetAil: ailVal, lockDays: lockD, settleEveryDays: setD, deadlineHours: dlHrs })
       .then(postApi)
       .then(function (res) {
         busy = false; createOpen = false;
         if (res && res.batch) selBatchId = res.batch.id;
-        say("🎉 " + ((res && res.batch && res.batch.title) || T("新一期")) + "（" + ailVal + " AiLGNS）" + T("已开放拼车！三币均可参与。"), "ok");
+        say("🎉 " + batchLabel(res && res.batch) + "（" + ailVal + " AiLGNS）" + T("已开放拼车！三币均可参与。"), "ok");
+        return refreshAll();
+      }).catch(function (e) {
+        busy = false; say(K().niceError(e), "bad"); paintBody();
+      });
+  }
+
+  function opExtendDeadline(batchId, addHours) {
+    if (busy) return;
+    busy = true; paintBody();
+    signAdminPayload("extend_deadline", batchId, { batchId: batchId, addHours: addHours || 24 })
+      .then(postApi)
+      .then(function () {
+        busy = false;
+        say("⏰ " + T("已顺延本期倒计时 +24 小时！"), "ok");
         return refreshAll();
       }).catch(function (e) {
         busy = false; say(K().niceError(e), "bad"); paintBody();
@@ -856,14 +912,25 @@
 
   // ---------- 6. 页面渲染 ----------
   function paintHero() {
+    var isEffAdm = effectiveAdmin();
     var admNav = document.getElementById("lm-adnav");
     if (admNav) {
-      if (showAdminTab) {
+      if (isEffAdm) {
         if (!admNav.innerHTML && A.adNav) admNav.innerHTML = A.adNav("labs", { innerOnly: true });
         admNav.hidden = false;
       } else {
         admNav.hidden = true;
         if (admNav.innerHTML) admNav.innerHTML = "";
+      }
+    }
+    var prevBar = document.getElementById("lm-prev-wrap");
+    if (prevBar) {
+      if (showAdminTab && previewCustomer) {
+        prevBar.innerHTML = '<div class="lm-prev-bar"><span>👁️ ' + T("当前为纯客户视角（真实客户看不到工作台和后台栏）") + '</span><button type="button" class="lm-mini-btn" id="lm-exit-prev">↩️ ' + T("返回工作台") + "</button></div>";
+        prevBar.hidden = false;
+      } else {
+        prevBar.innerHTML = "";
+        prevBar.hidden = true;
       }
     }
 
@@ -922,7 +989,7 @@
       ["match", "🤝 " + T("我要拼车")],
       ["mine",  "📋 " + T("我的份额 & 收益")]
     ];
-    if (showAdminTab) tabs.push(["admin", "🛠 " + T("专户工作台")]);
+    if (effectiveAdmin()) tabs.push(["admin", "🛠 " + T("专户工作台")]);
     bar.className = "en-tabs lm-tabs" + (tabs.length === 2 ? " two" : "");
     bar.innerHTML = tabs.map(function (it) {
       return '<button type="button" class="' + (tab === it[0] ? "on" : "") + '" data-lmtab="' + it[0] + '">' + it[1] + "</button>";
@@ -967,6 +1034,7 @@
       var bt = curBatch();
 
       if (!opens.length || !bt) {
+        stopCountdown();
         var previewCards = POOLS.map(function (pl) {
           var d = poolInfo && poolInfo.pools[pl.id];
           var myApr = d ? sideNetApr(d.apr) : 0;
@@ -1050,9 +1118,10 @@
       var matchCardHtml =
         '<div class="lm-mcard">' +
           '<div class="lm-mc-hd">' +
-            '<span class="lm-mc-l"><img src="icons/tokens/ailgns.png?v=1" alt=""><img src="' + p.ico + '" alt=""><b>' + esc(bt.title) + "</b></span>" +
+            '<span class="lm-mc-l"><img src="icons/tokens/ailgns.png?v=1" alt=""><img src="' + p.ico + '" alt=""><b>' + esc(batchLabel(bt)) + "</b></span>" +
             '<em class="lm-mc-apr">' + (netApr > 0 ? T("年化") + " " + netApr.toFixed(1) + "%" : T("实时产息")) + " · " + T("锁") + " " + bt.lockDays + " " + T("天") + "</em>" +
           "</div>" +
+          '<div class="lm-cd-bar" id="lm-cd-bar"><span class="lm-cd-l">🔥 ' + T("本期限时拼车 · 满额即止") + '</span><b class="lm-cd-r" id="lm-cd-val">⏰ ' + T("距封车") + " " + fmtCountdown((Number(bt.deadlineAt) || 0) - Date.now()) + "</b></div>" +
           progressBarHtml(bt) +
           '<div class="lm-mc-rule">💡 ' + T("净收益 442 分账：你占") + " <b>40%</b> · " + T("对手币") + " <b>40%</b> · " + T("平台") + " <b>20%</b>（" + T("先扣") + " " + recoupPct + " " + T("涡轮费，每") + " " + (bt.settleEveryDays || 3) + " " + T("天发 AiLGNS") + "）</div>" +
         "</div>";
@@ -1137,9 +1206,11 @@
         '<button type="button" class="en-go" id="lm-join"' + (busy || !open ? " disabled" : "") + ">" + btnTxt + "</button>" +
         '<p class="lm-after-tip">⏳ ' + T("满额统一上池") + " · 💰 " + T("每 3 天在「我的份额」领 AiLGNS") + " · 🔓 " + T("满 30 天随时可撤原币（不撤自动续期）") + "</p>" +
         renderSettleList();
+      startCountdown(bt.deadlineAt);
       return;
     }
 
+    stopCountdown();
     // ===== TAB 2: 我的份额 & 收益 =====
     if (tab === "mine") {
       if (!account) {
@@ -1166,7 +1237,7 @@
         var bt = bMap[en.batchId] || {};
         var unlocked = bt.unlockAt > 0 && now >= bt.unlockAt;
         return '<div class="en-pos">' +
-          '<div class="en-pos-h"><b>' + esc(bt.title || en.batchId) + ' · ' + T("出") + " " + esc(en.tokenSym) + '</b>' + statusTag(en.status) + "</div>" +
+          '<div class="en-pos-h"><b>' + esc(batchLabel(bt) || en.batchId) + ' · ' + T("出") + " " + esc(en.tokenSym) + '</b>' + statusTag(en.status) + "</div>" +
           '<div class="en-pos-g">' +
             '<div><span>' + T("投入单币") + '</span><b>' + esc(en.amtNum) + " " + esc(en.tokenSym) + "</b></div>" +
             '<div><span>' + T("已累计分红") + '</span><b class="hi">' + fmtNum(en.earnedAil, 6) + " AiLGNS</b></div>" +
@@ -1246,7 +1317,7 @@
       : '<div class="lm-adm-sec">' +
           '<div class="lm-vhead">' +
             '<div class="lm-vh-l"><b>✅ ' + T("专户已绑定") + '</b>' + (detectedDom ? '<em class="lm-dom-tag" data-nolang>🌐 ' + esc(detectedDom) + "</em>" : "") + (cfg.paused ? '<em class="lm-st warn">' + T("已暂停") + "</em>" : "") + "</div>" +
-            '<div class="lm-vh-r"><button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + '</span></button><button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button></div>" +
+            '<div class="lm-vh-r"><button type="button" class="lm-mini-btn" id="lm-prev-cust">👁️ ' + T("看客户界面") + '</button><button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + '</span></button><button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button></div>" +
           "</div>" +
           '<div class="lm-vb-addr"><a class="mono" href="#/scan/' + esc(cfg.vault) + '">' + esc(cfg.vault) + "</a></div>" +
           (vc ? '<div class="lm-vgrid">' +
@@ -1284,7 +1355,12 @@
               '<label><span>' + T("最少锁定期（天）") + '</span><input id="lm-nb-lock" type="text" inputmode="numeric" value="' + esc(cfg.lockDays || 30) + '"></label>' +
               '<label><span>' + T("每几天结息（天）") + '</span><input id="lm-nb-settle" type="text" inputmode="numeric" value="' + esc(cfg.settleEveryDays || 3) + '"></label>' +
             "</div>" +
-            '<button type="button" class="en-go" id="lm-nb-go"' + (busy || needBind ? " disabled" : "") + '>🚀 ' + T("创建新一期并开放三币拼车") + "</button>" +
+            '<label><span>' + T("募资倒计时（小时）") + '</span>' +
+              '<div class="lm-presets">' +
+                ["24", "48", "72", "168"].map(function (v) { return '<button type="button" class="lm-mini-btn' + (String(newDeadlineHours) === v ? " on" : "") + '" data-newdl="' + v + '">' + v + "h</button>"; }).join("") +
+              '</div><input id="lm-nb-dl" type="text" inputmode="numeric" value="' + esc(newDeadlineHours) + '">' +
+            "</label>" +
+            '<button type="button" class="en-go" id="lm-nb-go"' + (busy || needBind ? " disabled" : "") + '>🚀 ' + T("创建当前期并开放三币拼车") + "</button>" +
           "</div>" +
         "</div>"
       : "";
@@ -1310,12 +1386,13 @@
         : "";
 
       return '<div class="en-pos">' +
-        '<div class="en-pos-h"><b>🚗 ' + esc(bt.title) + '</b><span class="lm-st ' + (bt.readyToLaunch ? "ok" : "wait") + '">' + (bt.readyToLaunch ? "🟢 可立即发车" : "⏳ 拼车中") + "</span></div>" +
+        '<div class="en-pos-h"><b>🚗 ' + esc(batchLabel(bt)) + '</b><span class="lm-st ' + (bt.readyToLaunch ? "ok" : "wait") + '">' + (bt.readyToLaunch ? "🟢 可立即发车" : ("⏰ 剩 " + fmtCountdown((Number(bt.deadlineAt) || 0) - Date.now()))) + "</span></div>" +
         progressBarHtml(bt) +
         fillBar +
         qListHtml +
         '<div class="lm-act-row lm-mt8">' +
           '<button type="button" class="en-go" data-oplaunch="' + esc(bt.id) + '"' + (busy || !bt.readyToLaunch ? " disabled" : "") + '>🚀 ' + (bt.readyToLaunch ? T("满额统一发车（一键加池 + 质押）") : T("双边各满 $55 后即可一键发车")) + "</button>" +
+          '<button type="button" class="lm-mini-btn" data-opext="' + esc(bt.id) + '"' + (busy ? " disabled" : "") + '>⏰ +24h</button>' +
           (!qEntries.length ? '<button type="button" class="lm-mini-btn" data-opclose="' + esc(bt.id) + '">关闭空期</button>' : "") +
         "</div>" +
         (bt.readyToLaunch
@@ -1356,7 +1433,7 @@
     var exitSection = exitBatches.length
       ? '<div class="lm-mt8">' + exitBatches.map(function (bt) {
           return '<div class="en-pos">' +
-            '<div class="en-pos-h"><b>🔓 ' + esc(bt.title) + " · " + T("本轮到期撤出") + '</b><span class="lm-st warn">' + bt.exitReqCount + " " + T("人申请") + "</span></div>" +
+            '<div class="en-pos-h"><b>🔓 ' + esc(batchLabel(bt)) + " · " + T("本轮到期撤出") + '</b><span class="lm-st warn">' + bt.exitReqCount + " " + T("人申请") + "</span></div>" +
             '<div class="en-pos-sub">' + T("本次仅撤出池子的") + " <b>" + bt.exitPlan.exitPct + "% LP</b>，" + (bt.exitPlan.fullExit ? T("本期全员撤清") : T("其余份额继续留池生息（0 POL 损耗）")) + "</div>" +
             '<button type="button" class="en-un-btn" data-opbexit="' + esc(bt.id) + '"' + (busy ? " disabled" : "") + '>🔓 ' + T("一键只撤这") + " " + bt.exitPlan.exitPct + "% LP " + T("并 0 税拆回双币") + "</button>" +
           "</div>";
@@ -1366,7 +1443,7 @@
     var actSummary = activeBatches().length
       ? '<div class="lm-mt8">' + activeBatches().map(function (b) {
           var due = b.nextSettleAt && Date.now() >= b.nextSettleAt;
-          return '<div class="lm-pay-row"><span>🟢 <b>' + esc(b.title) + '</b> · ' + b.activeCount + " 份生息中</span><span class=\"" + (due ? "warn" : "muted") + '">' + (due ? "⏰ 已到 3 天结算日" : "下次结算 " + fmtDay(b.nextSettleAt)) + "</span></div>";
+          return '<div class="lm-pay-row"><span>🟢 <b>' + esc(batchLabel(b)) + '</b> · ' + b.activeCount + " 份生息中</span><span class=\"" + (due ? "warn" : "muted") + '">' + (due ? "⏰ 已到 3 天结算日" : "下次结算 " + fmtDay(b.nextSettleAt)) + "</span></div>";
         }).join("") + "</div>"
       : "";
 
@@ -1508,6 +1585,10 @@
         }
       });
     };
+    var pc = document.getElementById("lm-prev-cust");
+    if (pc) pc.onclick = function () { previewCustomer = true; tab = "match"; paintAll(); };
+    var ep = document.getElementById("lm-exit-prev");
+    if (ep) ep.onclick = function () { previewCustomer = false; tab = "admin"; paintAll(); };
     var tc = document.getElementById("lm-tog-create"); if (tc) tc.onclick = function () { createOpen = !createOpen; paintBody(); wire(); };
     Array.prototype.forEach.call(root.querySelectorAll("[data-newpool]"), function (b) {
       b.onclick = function () { newPoolId = b.getAttribute("data-newpool"); paintBody(); wire(); };
@@ -1515,6 +1596,11 @@
     Array.prototype.forEach.call(root.querySelectorAll("[data-newail]"), function (b) {
       b.onclick = function () { newTargetAil = b.getAttribute("data-newail"); var el = document.getElementById("lm-nb-ail"); if (el) el.value = newTargetAil; paintBody(); wire(); };
     });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-newdl]"), function (b) {
+      b.onclick = function () { newDeadlineHours = b.getAttribute("data-newdl"); var el = document.getElementById("lm-nb-dl"); if (el) el.value = newDeadlineHours; paintBody(); wire(); };
+    });
+    var nbDl = document.getElementById("lm-nb-dl");
+    if (nbDl) nbDl.oninput = function () { newDeadlineHours = nbDl.value; };
     var nbInp = document.getElementById("lm-nb-ail");
     if (nbInp) nbInp.oninput = function () { newTargetAil = nbInp.value; paintBody(); wire(); var n = document.getElementById("lm-nb-ail"); if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {} } };
     var nb = document.getElementById("lm-nb-go"); if (nb) nb.onclick = opCreateBatch;
@@ -1525,6 +1611,9 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-oplaunch]"), function (b) {
       b.onclick = function () { var bt = allB.find(function (x) { return x.id === b.getAttribute("data-oplaunch"); }); if (bt) opLaunchBatch(bt); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-opext]"), function (b) {
+      b.onclick = function () { opExtendDeadline(b.getAttribute("data-opext"), 24); };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-opml]"), function (b) {
       b.onclick = function () { var id = b.getAttribute("data-opml"); opManualLaunchTx(id, "lm-ml-" + id); };
@@ -1572,7 +1661,8 @@
 
     A.app.innerHTML =
       '<div class="u2d en lm" id="lm-root">' +
-        (A.adNav ? A.adNav("labs", { id: "lm-adnav", hidden: !showAdminTab }) : "") +
+        (A.adNav ? A.adNav("labs", { id: "lm-adnav", hidden: !effectiveAdmin() }) : "") +
+        '<div id="lm-prev-wrap" hidden></div>' +
         '<section class="en-hero">' +
           '<div class="en-htop">' +
             '<div class="en-hl">' +

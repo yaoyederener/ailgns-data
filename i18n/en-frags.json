@@ -9816,5 +9816,15 @@
   "输入要投入的": "Enter amount of",
   "历期 442 分账公示（每 3 天结算后自动公示链上明细）": "442 Settlement History (auto-published every 3d)",
   "三币拼车怎么玩？到期不想撤怎么办？（点开看 4 条大白话）": "How does 3-coin pooling work? (4 plain FAQs)",
-  "AiLGNS / gLGNS / LGNS 三币任选拼车 · 满额统一发车 · 3 天结息 · 锁 30 天自动续期": "Deposit AiLGNS / gLGNS / LGNS · Pooled launch · 3d yield · 30d auto-renew"
+  "AiLGNS / gLGNS / LGNS 三币任选拼车 · 满额统一发车 · 3 天结息 · 锁 30 天自动续期": "Deposit AiLGNS / gLGNS / LGNS · Pooled launch · 3d yield · 30d auto-renew",
+  "当前期": "Current Round",
+  "本期限时拼车 · 满额即止": "Limited-time pool · Closes when full",
+  "距封车": "Ends in",
+  "随时满额发车": "Launching soon",
+  "看客户界面": "Customer View",
+  "返回工作台": "Back to Admin",
+  "募资倒计时（小时）": "Countdown (hours)",
+  "创建当前期并开放三币拼车": "Open Current Round for 3-Coin Pooling",
+  "已顺延本期倒计时 +24 小时！": "Deadline extended by +24h!",
+  "当前为纯客户视角（真实客户看不到工作台和后台栏）": "Customer Preview Mode (real users never see Admin tab/nav)"
 }

@@ -278,6 +278,7 @@ function enrichBatch(bt, entries, chain) {
   const tokBRemainNum = tokB.dec === 9 ? Math.max(0, Math.round((bTargetNum - bQNum) * 100) / 100) : r6(Math.max(0, bTargetNum - bQNum));
   const ailFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((ailQNum / ailTargetNum) * 1000) / 10) : 0;
   const tokBFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((tokBQueuedAilEq / ailTargetNum) * 1000) / 10) : 0;
+  const deadlineAt = Number(bt.deadlineAt) > 0 ? Number(bt.deadlineAt) : ((Number(bt.createdAt) || Date.now()) + 48 * 3600e3);
 
   let exitPlan = null;
   if (bt.status === "active" && exitReqCount > 0) {
@@ -301,6 +302,7 @@ function enrichBatch(bt, entries, chain) {
     tokBDec: tokB.dec,
     targetSideDai: target,
     targetAil,
+    deadlineAt,
     ailQueuedWei: ailQWei.toString(),
     ailQueuedNum: r6(ailQNum),
     ailQueuedDai: Math.round(ailQDai * 100) / 100,
@@ -706,13 +708,14 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     }
     const lockDays = Math.max(LPMATCH.minLockDays, Math.min(LPMATCH.maxLockDays, Math.round(Number(b.lockDays) || cfg.lockDays)));
     const settleEveryDays = Math.max(LPMATCH.minSettleDays, Math.min(LPMATCH.maxSettleDays, Math.round(Number(b.settleEveryDays) || cfg.settleEveryDays)));
+    const deadlineHours = Math.max(1, Math.min(720, Math.round(Number(b.deadlineHours) || 48)));
 
     const batches = (await kv.get(K_BATCHES, "json")) || [];
     const nextNum = batches.reduce((m, x) => Math.max(m, Number(x.num) || 0), 0) + 1;
     const bt = {
       id: "BT-" + nextNum,
       num: nextNum,
-      title: String(b.title || ("第 " + nextNum + " 期 · " + pool.name)).trim().slice(0, 40),
+      title: String(b.title || ("当前期 · " + pool.name)).trim().slice(0, 40),
       poolId,
       targetSideDai,
       targetAil,
@@ -720,6 +723,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       settleEveryDays,
       status: "open",
       createdAt: Date.now(),
+      deadlineAt: Date.now() + deadlineHours * 3600e3,
       launchedAt: 0,
       unlockAt: 0,
       nextSettleAt: 0,
@@ -748,6 +752,18 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       return J({ ok: false, error: "本期还有未退回的拼车资金，请先退回后再关闭" }, 400);
     }
     bt.status = "closed";
+    await kv.put(K_BATCHES, JSON.stringify(batches));
+    return J({ ok: true, batch: bt });
+  }
+
+  // 4.3a 延长募资倒计时（默认 +24 小时）
+  if (act === "extend_deadline") {
+    const batchId = String(b.batchId || "").trim();
+    const addHours = Math.max(1, Math.min(720, Math.round(Number(b.addHours) || 24)));
+    const batches = (await kv.get(K_BATCHES, "json")) || [];
+    const bt = batches.find((x) => x.id === batchId);
+    if (!bt || bt.status !== "open") return J({ ok: false, error: "仅可调整当前开放中期次的倒计时" }, 400);
+    bt.deadlineAt = Math.max(Date.now(), Number(bt.deadlineAt) || Date.now()) + addHours * 3600e3;
     await kv.put(K_BATCHES, JSON.stringify(batches));
     return J({ ok: true, batch: bt });
   }
