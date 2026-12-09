@@ -225,14 +225,14 @@
             var c = d && d.cfg, v = d && d.chain && d.chain.vault, st = d && d.stats;
             var av = (d && d.quota && d.quota.availableMatchAil) || 0;
             if (c && c.vault) {
-              lv.className = "lab-live " + (av > 0 ? "ok" : "warn");
+              var ob = (st && st.openBatches) || 0, ab = (st && st.activeBatches) || 0;
+              lv.className = "lab-live " + (ob > 0 || ab > 0 ? "ok" : "warn");
               var sh = c.vault.slice(0, 6) + "…" + c.vault.slice(-4);
-              lv.innerHTML = (av > 0 ? "🟢 " : "🟡 ") +
+              lv.innerHTML = (ob > 0 || ab > 0 ? "🟢 " : "🟡 ") +
                 "<b>专户已绑定</b> <a class=\"mono\" href=\"#/scan/" + esc(c.vault) + "\">" + esc(sh) + "</a> · " +
-                "可撮合 <b>" + Number(av).toFixed(4).replace(/\.?0+$/, "") + " AiLGNS</b> · " +
-                "DAI <b>" + Number((v && v.daiBal) || 0).toFixed(2) + "</b> · " +
-                "在押 <b>" + ((st && st.activePositions) || 0) + "</b> 笔" +
-                (av <= 0 ? " — <span>往专户转入 AiLGNS 后立即开放接单</span>" : " — <span>已可接单</span>");
+                "专户 <b>" + Number((v && v.ailBal) || 0).toFixed(4).replace(/\.?0+$/, "") + " AiLGNS</b> / <b>" + Number((v && v.daiBal) || 0).toFixed(2) + " DAI</b> · " +
+                "拼车 <b>" + ob + "</b> 期 / 生息 <b>" + ab + "</b> 期" +
+                (ob === 0 && ab === 0 ? " — <span>点下方「🛠 直达专户工作台」开第 1 期拼车即可开测</span>" : "");
             } else {
               lv.className = "lab-live warn";
               lv.textContent = "⏳ 专户尚未绑定：点下方「🛠 直达专户工作台」10 秒填入即可。";

@@ -1,24 +1,29 @@
-// 🤝 撮合 LP · 442 分账接口（普通 EOA 专户模式，零自定义合约，全链路链上回执核验）
-//   GET  /api/lpmatch[?a=钱包]           → 公开专户余额/Gauge质押/可撮合额度/分账公示 + 当前钱包仓位与待领收益
-//   POST { action: "join", ... }         → 链上核验客户转入 gLGNS/LGNS 到专户的 Transfer 回执 → 登记待组池仓位
-//   POST { action: "request_claim", ...} → 客户/提供方免 Gas 签名申请领取已结清收益
-//   POST { action: "request_exit", ... } → 客户到期免 Gas 签名申请撤出本金
-//   POST { action: "set_config" | "mark_staked" | "mark_refunded" | "settle_unlock" | "mark_paid" | "mark_exited", ... }
-//        → 仅允许站长口令（FEEDBACK_KEY）或站长/专户钱包 EIP-191 签名操作；所有资金动作均链上查回执防误录防重放
+// 🤝 撮合 LP v2 接口（三币分期拼车 · 满额统一发车 · 满 30 天默认自动续期 · 每 3 天统一结算与部分撤出）
+// 纯普通 EOA 专户模式（零自定义托管合约），全链路链上 Transfer 回执核验 + 防重放。
 
 import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { recoverAddress } from "../../lib/evmsig.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { alertOwner } from "../../lib/alert.js";
-import { LPMATCH, splitSettlement, claimText, exitText, adminText } from "../../lib/lpmatch.js";
+import {
+  LPMATCH,
+  splitBatchSettlement,
+  planBatchExit,
+  distributeBatchExit,
+  claimText,
+  exitText,
+  cancelExitText,
+  adminText
+} from "../../lib/lpmatch.js";
 
-const T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+const T_XFER    = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const K_CFG     = "lpmatch:cfg";
-const K_POS     = "lpmatch:pos";
+const K_BATCHES = "lpmatch:batches";
+const K_ENTRIES = "lpmatch:entries";
 const K_SETTLES = "lpmatch:settles";
 const K_PAYOUTS = "lpmatch:payouts";
-const K_ACCTS   = "lpmatch:accts"; // { leader: { earned, paid }, platform: { earned, paid, recouped } }
+const K_ACCTS   = "lpmatch:accts"; // { platform: { earned, paid, recouped } }
 
 const SEL = {
   bal: "0x70a08231",
@@ -37,13 +42,13 @@ const r6 = (v) => Math.floor((Number(v) || 0) * 1e6 + 1e-9) / 1e6;
 const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 
 function bi(h) { try { return h && h.length >= 3 ? BigInt(h) : 0n; } catch (e) { return 0n; } }
+function toBi(v) { try { const b = BigInt(v || "0"); return b > 0n ? b : 0n; } catch (e) { return 0n; } }
 function word(h, i) { return "0x" + String(h || "").slice(2 + i * 64, 66 + i * 64); }
 function toDec(wei, dec) {
   const b = BigInt(wei || 0n);
   if (b <= 0n) return 0;
   const d = BigInt(dec);
-  const scale = dec >= 6 ? 10n ** (d - 6n) : 1n;
-  if (dec >= 6) return Number(b / scale) / 1e6;
+  if (dec >= 6) return Number(b / (10n ** (d - 6n))) / 1e6;
   return Number(b) / Math.pow(10, dec);
 }
 
@@ -64,6 +69,23 @@ async function rpc(method, params) {
   throw err || new Error("RPC_FAIL");
 }
 
+function adminKeyMatch(env, k) {
+  return !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
+}
+
+function verifyAdmin(env, cfg, b, hdrKey) {
+  if (adminKeyMatch(env, b.key || hdrKey)) return { ok: true, by: "key" };
+  const a = low(b.adminAddr || b.a), ts = Number(b.ts) || 0, sig = String(b.sig || "");
+  if (!isAddr(a) || !sig) return { ok: false, error: "需要站长/专户钱包签名或管理口令" };
+  const allowed = [low(LPMATCH.owner), low(cfg.vault), low(cfg.operator)].filter(isAddr);
+  if (allowed.indexOf(a) < 0) return { ok: false, error: "当前钱包不是撮合专户或管理员钱包" };
+  if (!(Math.abs(Date.now() - ts) < 900e3)) return { ok: false, error: "管理签名已过期，请重新点击确认" };
+  let who = "";
+  try { who = low(recoverAddress(adminText(a, b.action, b.ref || b.batchId || b.entryId || b.tx || b.payoutId || "-", ts), sig)); } catch (e) { who = ""; }
+  if (who !== a) return { ok: false, error: "钱包签名校验未通过" };
+  return { ok: true, by: a };
+}
+
 async function loadCfg(kv) {
   const saved = kv ? await kv.get(K_CFG, "json") : null;
   const vault = low((saved && saved.vault) || LPMATCH.defaultVault || "");
@@ -71,20 +93,32 @@ async function loadCfg(kv) {
   const operator = low((saved && saved.operator) || vault || LPMATCH.owner);
   const recoupBps = Math.max(LPMATCH.minRecoupBps, Math.min(LPMATCH.maxRecoupBps, Number(saved && saved.recoupBps) || LPMATCH.defaultRecoupBps));
   const lockDays = Math.max(LPMATCH.minLockDays, Math.min(LPMATCH.maxLockDays, Number(saved && saved.lockDays) || LPMATCH.defaultLockDays));
+  const settleEveryDays = Math.max(LPMATCH.minSettleDays, Math.min(LPMATCH.maxSettleDays, Number(saved && saved.settleEveryDays) || LPMATCH.defaultSettleDays));
   const paused = !!(saved && saved.paused);
   const note = String((saved && saved.note) || "");
-  return { vault, leader, operator, recoupBps, lockDays, paused, note, updatedAt: (saved && saved.updatedAt) || 0 };
+  return {
+    vault, leader, operator, owner: LPMATCH.owner,
+    recoupBps, lockDays, settleEveryDays, paused, note,
+    updatedAt: (saved && saved.updatedAt) || 0,
+    ailSideBps: LPMATCH.ailSideBps,
+    tokBSideBps: LPMATCH.tokBSideBps,
+    platBps: LPMATCH.platBps,
+    minEntryDai: LPMATCH.minEntryDai,
+    minLaunchSideDai: LPMATCH.minLaunchSideDai
+  };
 }
 
 async function loadAccts(kv) {
   const a = (kv ? await kv.get(K_ACCTS, "json") : null) || {};
   return {
-    leader: { earned: r6(a.leader && a.leader.earned), paid: r6(a.leader && a.leader.paid) },
-    platform: { earned: r6(a.platform && a.platform.earned), paid: r6(a.platform && a.platform.paid), recouped: r6(a.platform && a.platform.recouped) }
+    platform: {
+      earned: r6(a.platform && a.platform.earned),
+      paid: r6(a.platform && a.platform.paid),
+      recouped: r6(a.platform && a.platform.recouped)
+    }
   };
 }
 
-// 批量读取专户钱包实时链上状态（余额、Gauge 质押、待领排放、涡轮待激活、实时币价）
 async function readVaultChain(vault) {
   const baseCalls = [
     [LPMATCH.contracts.pairDai, SEL.reserves],
@@ -127,38 +161,20 @@ async function readVaultChain(vault) {
   if (isAddr(vault)) {
     const o = 3;
     out.vault = {
-      ailBal:       toDec(bi(res[o]), 18),
-      daiBal:       toDec(bi(res[o + 1]), 18),
-      glgnsBal:     toDec(bi(res[o + 2]), 18),
-      lgnsBal:      toDec(bi(res[o + 3]), 9),
-      lpGlgns:      bi(res[o + 4]).toString(),
-      lpLgns:       bi(res[o + 5]).toString(),
-      pendGlgns:    toDec(bi(res[o + 6]), 18),
-      pendLgns:     toDec(bi(res[o + 7]), 18),
-      turbClaimed:  toDec(bi(res[o + 8]), 18)
+      ailBal:      toDec(bi(res[o]), 18),
+      daiBal:      toDec(bi(res[o + 1]), 18),
+      glgnsBal:    toDec(bi(res[o + 2]), 18),
+      lgnsBal:     toDec(bi(res[o + 3]), 9),
+      lpGlgns:     bi(res[o + 4]).toString(),
+      lpLgns:      bi(res[o + 5]).toString(),
+      pendGlgns:   toDec(bi(res[o + 6]), 18),
+      pendLgns:    toDec(bi(res[o + 7]), 18),
+      turbClaimed: toDec(bi(res[o + 8]), 18)
     };
   }
   return out;
 }
 
-// 管理员鉴权：支持 FEEDBACK_KEY/BACKUP_KEY 口令 或 站长/专户/运营钱包 EIP-191 签名（15 分钟有效）
-function adminKeyMatch(env, k) {
-  return !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
-}
-function verifyAdmin(env, cfg, b, hdrKey) {
-  if (adminKeyMatch(env, b.key || hdrKey)) return { ok: true, by: "key" };
-  const a = low(b.adminAddr || b.a), ts = Number(b.ts) || 0, sig = String(b.sig || "");
-  if (!isAddr(a) || !sig) return { ok: false, error: "需要站长/专户钱包签名或管理口令" };
-  const allowed = [low(LPMATCH.owner), low(cfg.vault), low(cfg.operator)].filter(isAddr);
-  if (allowed.indexOf(a) < 0) return { ok: false, error: "当前钱包不是撮合专户或管理员钱包" };
-  if (!(Math.abs(Date.now() - ts) < 900e3)) return { ok: false, error: "管理签名已过期，请重新点击确认" };
-  let who = "";
-  try { who = low(recoverAddress(adminText(a, b.action, b.ref || b.posId || b.tx || b.payoutId || "-", ts), sig)); } catch (e) { who = ""; }
-  if (who !== a) return { ok: false, error: "钱包签名校验未通过" };
-  return { ok: true, by: a };
-}
-
-// 校验链上 ERC-20 Transfer 总额
 function sumTransfer(rc, tokenAddr, fromAddr, toAddr) {
   let sum = 0n;
   const tk = low(tokenAddr), fp = fromAddr ? pad(fromAddr) : null, tp = toAddr ? pad(toAddr) : null;
@@ -172,25 +188,103 @@ function sumTransfer(rc, tokenAddr, fromAddr, toAddr) {
   return sum;
 }
 
-function userSummaryOf(positions, payouts, addr) {
+function tokenMetaFor(poolId, side) {
+  if (side === "ail") return LPMATCH.tokens.ailgns;
+  const p = LPMATCH.pools[poolId];
+  return p ? LPMATCH.tokens[p.tokB] : null;
+}
+
+function enrichBatch(bt, entries, chain) {
+  const pool = LPMATCH.pools[bt.poolId] || LPMATCH.pools.glgns;
+  const tokB = LPMATCH.tokens[pool.tokB];
+  const ailPx = (chain && chain.ailPx) || 900;
+  const bPx = (chain && (bt.poolId === "lgns" ? chain.lgnsPx : chain.glgnsPx)) || 0;
+  const bEntries = entries.filter((e) => e.batchId === bt.id);
+
+  let ailQWei = 0n, bQWei = 0n, queuedCount = 0, activeCount = 0, exitReqCount = 0;
+  let ailActiveCount = 0, bActiveCount = 0;
+  for (const e of bEntries) {
+    if (e.status === "queued") {
+      queuedCount++;
+      if (e.side === "ail") ailQWei += toBi(e.amtWei);
+      else bQWei += toBi(e.amtWei);
+    } else if (e.status === "active" || e.status === "exit_requested") {
+      activeCount++;
+      if (e.side === "ail") ailActiveCount++;
+      else bActiveCount++;
+      if (e.status === "exit_requested") exitReqCount++;
+    }
+  }
+
+  const ailQNum = toDec(ailQWei, 18);
+  const bQNum = toDec(bQWei, tokB.dec);
+  const ailQDai = ailQNum * ailPx;
+  const bQDai = bQNum * bPx;
+  const target = Math.max(LPMATCH.minLaunchSideDai, Number(bt.targetSideDai) || 1000);
+  const ailTargetNum = ailPx > 0 ? target / ailPx : 0;
+  const bTargetNum = bPx > 0 ? target / bPx : 0;
+
+  let exitPlan = null;
+  if (bt.status === "active" && exitReqCount > 0) {
+    const actList = bEntries.filter((e) => e.status === "active" || e.status === "exit_requested");
+    const reqList = actList.filter((e) => e.status === "exit_requested");
+    const pl = planBatchExit(bt, actList, reqList);
+    const activeLp = toBi(bt.activeLp);
+    exitPlan = {
+      exitLp: pl.exitLp.toString(),
+      remainingLp: pl.remainingLp.toString(),
+      exitPct: activeLp > 0n ? Math.round(Number(pl.exitLp * 1000n / activeLp)) / 10 : 0,
+      fullExit: pl.fullExit,
+      reqCount: reqList.length
+    };
+  }
+
+  return {
+    ...bt,
+    poolName: pool.name,
+    tokBSym: tokB.sym,
+    tokBDec: tokB.dec,
+    ailQueuedWei: ailQWei.toString(),
+    ailQueuedNum: r6(ailQNum),
+    ailQueuedDai: Math.round(ailQDai * 100) / 100,
+    ailTargetNum: r6(ailTargetNum),
+    ailRemainDai: Math.max(0, Math.round((target - ailQDai) * 100) / 100),
+    ailFillPct: Math.min(100, Math.round((ailQDai / target) * 1000) / 10),
+    tokBQueuedWei: bQWei.toString(),
+    tokBQueuedNum: tokB.dec === 9 ? Math.floor(bQNum * 100) / 100 : r6(bQNum),
+    tokBQueuedDai: Math.round(bQDai * 100) / 100,
+    tokBTargetNum: tokB.dec === 9 ? Math.round(bTargetNum * 100) / 100 : r6(bTargetNum),
+    tokBRemainDai: Math.max(0, Math.round((target - bQDai) * 100) / 100),
+    tokBFillPct: Math.min(100, Math.round((bQDai / target) * 1000) / 10),
+    readyToLaunch: bt.status === "open" && ailQDai >= LPMATCH.minLaunchSideDai * 0.95 && bQDai >= LPMATCH.minLaunchSideDai * 0.95,
+    queuedCount,
+    activeCount,
+    ailActiveCount,
+    bActiveCount,
+    exitReqCount,
+    exitPlan
+  };
+}
+
+function userSummaryOf(entries, payouts, addr) {
   const a = low(addr);
-  let earned = 0, paid = 0, activeCount = 0, pendingCount = 0;
-  for (const p of positions) {
-    if (low(p.customer) !== a) continue;
-    earned = r6(earned + (Number(p.earnedAil) || 0));
-    paid = r6(paid + (Number(p.paidAil) || 0));
-    if (p.status === "active" || p.status === "exit_requested") activeCount++;
-    if (p.status === "pending_stake") pendingCount++;
+  let earned = 0, paid = 0, activeCount = 0, queuedCount = 0;
+  for (const e of entries) {
+    if (low(e.user) !== a) continue;
+    earned = r6(earned + (Number(e.earnedAil) || 0));
+    paid = r6(paid + (Number(e.paidAil) || 0));
+    if (e.status === "active" || e.status === "exit_requested") activeCount++;
+    if (e.status === "queued") queuedCount++;
   }
   let reqLocked = 0;
   for (const py of payouts) {
-    if (py.role === "customer" && low(py.to) === a && py.status === "requested") {
-      reqLocked = r6(reqLocked + (Number(py.amtAil) || 0));
+    if (py.kind === "reward" && low(py.to) === a && py.status === "requested") {
+      reqLocked = r6(reqLocked + (Number(py.amt) || 0));
     }
   }
   const unpaid = r6(Math.max(0, earned - paid));
   const claimable = r6(Math.max(0, unpaid - reqLocked));
-  return { earnedAil: earned, paidAil: paid, reqLockedAil: reqLocked, claimableAil: claimable, activeCount, pendingCount };
+  return { earnedAil: earned, paidAil: paid, reqLockedAil: reqLocked, claimableAil: claimable, activeCount, queuedCount };
 }
 
 export async function onRequestGet({ request, env }) {
@@ -202,31 +296,33 @@ export async function onRequestGet({ request, env }) {
   let chain = null;
   try { chain = await readVaultChain(cfg.vault); } catch (e) { chain = null; }
 
-  const [positions0, settles0, payouts0, accts] = kv
-    ? await Promise.all([kv.get(K_POS, "json"), kv.get(K_SETTLES, "json"), kv.get(K_PAYOUTS, "json"), loadAccts(kv)])
-    : [[], [], [], { leader: { earned: 0, paid: 0 }, platform: { earned: 0, paid: 0, recouped: 0 } }];
+  const [batches0, entries0, settles0, payouts0, accts] = kv
+    ? await Promise.all([
+        kv.get(K_BATCHES, "json"),
+        kv.get(K_ENTRIES, "json"),
+        kv.get(K_SETTLES, "json"),
+        kv.get(K_PAYOUTS, "json"),
+        loadAccts(kv)
+      ])
+    : [[], [], [], [], { platform: { earned: 0, paid: 0, recouped: 0 } }];
 
-  const positions = Array.isArray(positions0) ? positions0 : [];
+  const rawBatches = Array.isArray(batches0) ? batches0 : [];
+  const entries = Array.isArray(entries0) ? entries0 : [];
   const settles = Array.isArray(settles0) ? settles0 : [];
   const payouts = Array.isArray(payouts0) ? payouts0 : [];
 
-  let activePositions = 0, pendingStakeCount = 0, exitReqCount = 0;
-  let pendingAilReserve = 0, unpaidCustAil = 0;
-  for (const p of positions) {
-    if (p.status === "active" || p.status === "exit_requested") activePositions++;
-    if (p.status === "pending_stake") {
-      pendingStakeCount++;
-      pendingAilReserve = r6(pendingAilReserve + (Number(p.ailEst) || 0));
-    }
-    if (p.status === "exit_requested") exitReqCount++;
-    unpaidCustAil = r6(unpaidCustAil + Math.max(0, (Number(p.earnedAil) || 0) - (Number(p.paidAil) || 0)));
-  }
+  const batches = rawBatches.map((bt) => enrichBatch(bt, entries, chain));
+  const openBatches = batches.filter((b) => b.status === "open").length;
+  const activeBatches = batches.filter((b) => b.status === "active").length;
 
-  const unpaidLeadAil = r6(Math.max(0, accts.leader.earned - accts.leader.paid));
-  const unpaidPlatAil = r6(Math.max(0, accts.platform.earned - accts.platform.paid));
-  const reservedRewardAil = r6(unpaidCustAil + unpaidLeadAil + unpaidPlatAil);
-  const vaultAil = (chain && chain.vault) ? chain.vault.ailBal : 0;
-  const availableMatchAil = r6(Math.max(0, vaultAil - reservedRewardAil - pendingAilReserve));
+  let activeEntries = 0, queuedEntries = 0, exitReqCount = 0, unpaidRewardAil = 0;
+  for (const e of entries) {
+    if (e.status === "queued") queuedEntries++;
+    if (e.status === "active" || e.status === "exit_requested") activeEntries++;
+    if (e.status === "exit_requested") exitReqCount++;
+    unpaidRewardAil = r6(unpaidRewardAil + Math.max(0, (Number(e.earnedAil) || 0) - (Number(e.paidAil) || 0)));
+  }
+  const pendingPayoutCount = payouts.filter((p) => p.status === "requested").length;
 
   let totalSettledGrossAil = 0, totalDistributedNetAil = 0;
   for (const st of settles) {
@@ -237,84 +333,69 @@ export async function onRequestGet({ request, env }) {
   const hdrKey = request.headers.get("x-key") || "";
   const keyOk = adminKeyMatch(env, hdrKey);
   const isAdmin = keyOk || (isAddr(a) && (a === low(LPMATCH.owner) || (isAddr(cfg.vault) && a === cfg.vault) || (isAddr(cfg.operator) && a === cfg.operator)));
-  const isLeader = isAdmin || (isAddr(a) && a === cfg.leader);
+
+  const vaultAil = (chain && chain.vault) ? chain.vault.ailBal : 0;
+  const availableMatchAil = r6(Math.max(0, vaultAil - unpaidRewardAil));
 
   const resp = {
     ok: true,
+    v: 2,
     open: Boolean(isAddr(cfg.vault) && !cfg.paused),
     noKv: !kv,
-    cfg: {
-      vault: cfg.vault,
-      leader: cfg.leader,
-      operator: cfg.operator,
-      owner: LPMATCH.owner,
-      recoupBps: cfg.recoupBps,
-      lockDays: cfg.lockDays,
-      paused: cfg.paused,
-      note: cfg.note,
-      updatedAt: cfg.updatedAt || 0,
-      custBps: LPMATCH.custBps,
-      leadBps: LPMATCH.leadBps,
-      platBps: LPMATCH.platBps,
-      minSideDai: LPMATCH.minSideDai
-    },
+    cfg,
     chain,
-    quota: {
-      vaultAilBal: vaultAil,
-      reservedRewardAil,
-      pendingAilReserve,
-      availableMatchAil
-    },
+    // 兼容 #/labs 实时状态读取
+    quota: { vaultAilBal: vaultAil, unpaidRewardAil, availableMatchAil },
+    batches: batches.slice(0, 40),
     stats: {
-      totalPositions: positions.length,
-      activePositions,
-      pendingStakeCount,
+      openBatches,
+      activeBatches,
+      totalEntries: entries.length,
+      activeEntries,
+      activePositions: activeEntries, // 兼容旧字段
+      queuedEntries,
       exitReqCount,
+      pendingPayoutCount,
       totalSettledGrossAil,
       totalDistributedNetAil,
-      custUnpaidAil: unpaidCustAil,
-      leaderAcct: accts.leader,
+      unpaidRewardAil,
       platformAcct: accts.platform
     },
     settles: settles.slice(0, 30),
     isAdmin,
-    isLeader,
-    myPositions: isAddr(a) ? positions.filter((p) => low(p.customer) === a) : [],
-    mySummary: isAddr(a) ? userSummaryOf(positions, payouts, a) : null,
+    myEntries: isAddr(a) ? entries.filter((e) => low(e.user) === a) : [],
+    mySummary: isAddr(a) ? userSummaryOf(entries, payouts, a) : null,
     myPayouts: isAddr(a) ? payouts.filter((py) => low(py.to) === a).slice(0, 40) : []
   };
 
   if (isAdmin) {
-    resp.allPositions = positions.slice(0, 300);
-    resp.allPayouts = payouts.slice(0, 150);
-  } else if (isLeader) {
-    // 提供方也可查看所有在押撮合总览（脱敏显示客户短地址）与自己的收益
-    resp.leaderPositions = positions.slice(0, 200).map((p) => ({
-      id: p.id, poolId: p.poolId, customer: p.customer.slice(0, 6) + "…" + p.customer.slice(-4),
-      tokBAmt: p.tokBAmt, ailEst: p.ailEst, ailUsed: p.ailUsed, lpShares: p.lpShares,
-      status: p.status, depositAt: p.depositAt, stakedAt: p.stakedAt, unlockAt: p.unlockAt, stakeTx: p.stakeTx
-    }));
+    resp.allEntries = entries.slice(0, 400);
+    resp.allPayouts = payouts.slice(0, 200);
   }
-
   return J(resp);
 }
 
-// 1. 客户转入 gLGNS / LGNS 登记撮合（100% 链上回执校验 + 防重放）
-async function handleJoin(kv, cfg, b) {
+// 1. 客户三币任选参与某期拼车（链上 Transfer 回执严格核验 + 防重放）
+async function handleJoin(env, kv, cfg, b) {
   if (!isAddr(cfg.vault)) return J({ ok: false, error: "撮合专户钱包尚未绑定，请等待站长启用" }, 503);
-  if (cfg.paused) return J({ ok: false, error: "撮合 LP 当前暂停新单接入，已有仓位收益与撤出不受影响" }, 400);
+  if (cfg.paused) return J({ ok: false, error: "当前暂停新单接入，已有期次收益与撤出不受影响" }, 400);
 
-  const a = low(b.a), poolId = b.poolId === "lgns" ? "lgns" : b.poolId === "glgns" ? "glgns" : "", tx = low(b.tx);
-  if (!isAddr(a) || !poolId || !isTx(tx)) return J({ ok: false, error: "缺少钱包地址、池子或交易哈希" }, 400);
-
-  const pool = LPMATCH.pools[poolId];
-  const tok = LPMATCH.tokens[pool.tokB];
+  const a = low(b.a), batchId = String(b.batchId || "").trim(), side = b.side === "ail" ? "ail" : b.side === "tokB" ? "tokB" : "", tx = low(b.tx);
+  if (!isAddr(a) || !batchId || !side || !isTx(tx)) return J({ ok: false, error: "缺少期次、币种方向或交易哈希" }, 400);
 
   const dup = await kv.get("lpmatch:tx:" + tx);
   if (dup) {
-    const pos = ((await kv.get(K_POS, "json")) || []).find((x) => x.depositTx === tx);
-    return J({ ok: true, again: true, position: pos || null });
+    const en = ((await kv.get(K_ENTRIES, "json")) || []).find((x) => x.depositTx === tx);
+    return J({ ok: true, again: true, entry: en || null });
   }
+
+  const batches = (await kv.get(K_BATCHES, "json")) || [];
+  const bt = batches.find((x) => x.id === batchId);
+  if (!bt) return J({ ok: false, error: "找不到这个拼车期次" }, 404);
+  if (bt.status !== "open") return J({ ok: false, error: "本期已发车或已关闭，请选择正在拼车中的期次" }, 400);
+
+  const tok = tokenMetaFor(bt.poolId, side);
+  if (!tok) return J({ ok: false, error: "池子配置异常" }, 400);
 
   let rc, blk;
   try {
@@ -323,178 +404,167 @@ async function handleJoin(kv, cfg, b) {
   } catch (e) {
     return J({ ok: false, error: "读链超时，请 3 秒后重试（不会重复扣币）" }, 502);
   }
-  if (!rc || rc.status !== "0x1" || !blk) {
-    return J({ ok: false, error: "这笔转账尚未在链上确认成功，请稍候几秒再试" }, 400);
+  if (!rc) return J({ ok: false, error: "链上尚未出块确认，请 3 秒后点击重试" }, 202);
+  if (rc.status !== "0x1") return J({ ok: false, error: "该笔链上转账未成功，请检查钱包记录" }, 400);
+
+  const amtWei = sumTransfer(rc, tok.addr, a, cfg.vault);
+  if (amtWei <= 0n) {
+    return J({ ok: false, error: "未查到你的钱包向专户转入 " + tok.sym + " 的链上记录" }, 400);
   }
 
-  const paidWei = sumTransfer(rc, tok.addr, a, cfg.vault);
-  if (paidWei <= 0n) {
-    return J({ ok: false, error: "链上回执未查到从你钱包转给撮合专户的 " + tok.sym + " 记录" }, 400);
-  }
-  const tokBAmtNum = toDec(paidWei, tok.dec);
-
-  // 读当前实时储备估算配对 AiLGNS 与 DAI 价值
-  let ailEst = 0, sideDai = 0;
-  try {
-    const ch = await readVaultChain(cfg.vault);
-    const rv = ch.reserves[poolId];
-    const r0 = bi(rv.r0), r1 = bi(rv.r1);
-    if (r0 > 0n && r1 > 0n) {
-      const ailWei = (paidWei * r0) / r1;
-      ailEst = r6(toDec(ailWei, 18));
-      sideDai = ailEst * ch.ailPx;
-    }
-  } catch (e) { /* 价格读不到则放行后续人工核验 */ }
-
-  if (sideDai > 0 && sideDai < LPMATCH.minSideDaiGrace) {
-    return J({ ok: false, error: "单边投入约 " + sideDai.toFixed(1) + " DAI，低于最低门槛（需 ≥" + LPMATCH.minSideDai + " DAI，确保双边 LP ≥100 DAI 过官方质押门槛）；请联系统筹退回或补足" }, 400);
+  const chain = await readVaultChain(cfg.vault);
+  const amtNum = toDec(amtWei, tok.dec);
+  const px = side === "ail" ? chain.ailPx : (bt.poolId === "lgns" ? chain.lgnsPx : chain.glgnsPx);
+  const sideDai = px > 0 ? amtNum * px : 0;
+  if (sideDai > 0 && sideDai < LPMATCH.minEntryDai * 0.85) {
+    return J({ ok: false, error: "单笔拼车金额太小（最低约 " + LPMATCH.minEntryDai + " DAI 等值），请联系站长原路退回" }, 400);
   }
 
-  const now = parseInt(blk.timestamp, 16) * 1000 || Date.now();
-  const id = "LP-" + Date.now().toString(36).toUpperCase() + "-" + tx.slice(2, 6).toUpperCase();
-  const pos = {
-    id,
-    poolId,
-    customer: a,
-    leader: cfg.leader || cfg.vault,
-    tokBSym: tok.sym,
-    tokBDec: tok.dec,
-    tokBWei: paidWei.toString(),
-    tokBAmt: tokBAmtNum.toFixed(tok.dec === 9 ? 2 : 6).replace(/\.?0+$/, ""),
-    ailEst,
-    ailUsed: 0,
-    sideDaiEst: Math.round(sideDai * 100) / 100,
+  const entries = (await kv.get(K_ENTRIES, "json")) || [];
+  const depositAt = (blk && blk.timestamp) ? parseInt(blk.timestamp, 16) * 1000 : Date.now();
+  const entry = {
+    id: "EN-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase(),
+    batchId: bt.id,
+    poolId: bt.poolId,
+    side,
+    tokenSym: tok.sym,
+    tokenAddr: tok.addr,
+    tokenDec: tok.dec,
+    user: a,
+    amtWei: amtWei.toString(),
+    amtNum: tok.dec === 9 ? Math.floor(amtNum * 100) / 100 : r6(amtNum),
+    sideDaiAtJoin: Math.round(sideDai * 100) / 100,
     lpShares: "0",
     depositTx: tx,
-    depositAt: now,
-    stakeTx: "",
-    stakedAt: 0,
-    lockDays: cfg.lockDays,
-    unlockAt: 0,
-    status: "pending_stake",
+    depositAt,
+    status: "queued",
     earnedAil: 0,
     paidAil: 0,
     exitReqAt: 0,
     exitTx: "",
-    returnTokBTx: "",
-    returnTokBAmt: "",
-    returnAilAmt: "",
-    refundTx: "",
-    note: ""
+    returnTx: "",
+    returnAmt: "",
+    exitedAt: 0
   };
+  entries.unshift(entry);
 
-  const list = (await kv.get(K_POS, "json")) || [];
-  list.unshift(pos);
-  await kv.put(K_POS, JSON.stringify(list.slice(0, 1000)));
-  await kv.put("lpmatch:tx:" + tx, id);
-
-  try {
-    await pushInbox(kv, a, "sys", "🤝 你的撮合 LP 订单 " + id + "（" + pos.tokBAmt + " " + tok.sym + " · " + pool.name + "）已核验到账，运营配对 AiLGNS 质押进官方池后会第一时间通知你。", "#/lpmatch");
-  } catch (e) {}
-  try {
-    await alertOwner(env, "🤝 新撮合 LP 订单 " + id + "：客户 " + a.slice(0, 8) + "… 转入 " + pos.tokBAmt + " " + tok.sym + "（约 " + Math.round(sideDai) + " DAI，需配约 " + ailEst + " AiLGNS），请打开 #/lpmatch 工作台一键加池质押。");
-  } catch (e) {}
-
-  return J({ ok: true, position: pos });
-}
-
-// 2. 客户或提供方免 Gas 签名申请领取已结清收益
-async function handleRequestClaim(env, kv, cfg, b) {
-  const a = low(b.a), ts = Number(b.ts) || 0, sig = String(b.sig || "");
-  const role = b.role === "leader" ? "leader" : "customer";
-  const amtStr = String(b.amt || "").trim(), amt = r6(Number(amtStr));
-  if (!isAddr(a) || !(amt > 0) || !sig) return J({ ok: false, error: "请填正确的领取数量并完成钱包签名" }, 400);
-  if (!(Math.abs(Date.now() - ts) < 900e3)) return J({ ok: false, error: "签名已过期，请重新点击申请" }, 400);
-
-  let who = "";
-  try { who = low(recoverAddress(claimText(a, amtStr, ts), sig)); } catch (e) { who = ""; }
-  if (who !== a) return J({ ok: false, error: "签名与当前钱包不匹配" }, 400);
-
-  const [positions, payouts, accts] = await Promise.all([
-    kv.get(K_POS, "json").then((x) => x || []),
-    kv.get(K_PAYOUTS, "json").then((x) => x || []),
-    loadAccts(kv)
+  await Promise.all([
+    kv.put(K_ENTRIES, JSON.stringify(entries.slice(0, 1000))),
+    kv.put("lpmatch:tx:" + tx, entry.id)
   ]);
 
-  let avail = 0;
-  if (role === "leader") {
-    if (a !== cfg.leader && a !== low(LPMATCH.owner) && a !== cfg.vault) {
-      return J({ ok: false, error: "当前钱包不是提供方（Leader）收款地址" }, 403);
-    }
-    const locked = payouts.filter((x) => x.role === "leader" && x.status === "requested").reduce((s, x) => r6(s + x.amtAil), 0);
-    avail = r6(Math.max(0, accts.leader.earned - accts.leader.paid - locked));
-  } else {
-    avail = userSummaryOf(positions, payouts, a).claimableAil;
-  }
+  const enriched = enrichBatch(bt, entries, chain);
+  try {
+    await alertOwner(
+      env,
+      "🤝 撮合 LP 拼车入单（" + bt.title + "）：客户 " + a.slice(0, 8) + "… 转入 " + entry.amtNum + " " + tok.sym + "（≈$" + Math.round(sideDai) + "）" +
+      (enriched.readyToLaunch ? " · 🚀 本期双边已达标，可一键统一发车！" : " · 左端 " + enriched.ailFillPct + "% / 右端 " + enriched.tokBFillPct + "%")
+    );
+  } catch (e) {}
 
-  if (amt > avail + 1e-6) {
-    return J({ ok: false, error: "超出当前可申请领取余额（最多可领 " + avail.toFixed(6) + " AiLGNS）" }, 400);
+  return J({ ok: true, entry, batch: enriched });
+}
+
+// 2. 零 Gas 签名申请领取已结清 AiLGNS 收益
+async function handleRequestClaim(env, kv, b) {
+  const a = low(b.a), amt = r6(Number(b.amt)), ts = Number(b.ts) || 0, sig = String(b.sig || "");
+  if (!isAddr(a) || !(amt > 0) || !sig) return J({ ok: false, error: "缺少钱包地址、数量或签名" }, 400);
+  if (!(Math.abs(Date.now() - ts) < 900e3)) return J({ ok: false, error: "签名已过期，请重新点击" }, 400);
+
+  let who = "";
+  try { who = low(recoverAddress(claimText(a, String(b.amt || ""), ts), sig)); } catch (e) { who = ""; }
+  if (who !== a) return J({ ok: false, error: "钱包签名校验失败" }, 400);
+
+  const [entries, payouts] = await Promise.all([
+    kv.get(K_ENTRIES, "json").then((x) => x || []),
+    kv.get(K_PAYOUTS, "json").then((x) => x || [])
+  ]);
+
+  const sm = userSummaryOf(entries, payouts, a);
+  if (amt > sm.claimableAil + 1e-6) {
+    return J({ ok: false, error: "可领收益不足（当前最多可领 " + sm.claimableAil.toFixed(6) + " AiLGNS）" }, 400);
   }
 
   const py = {
-    id: "PY-" + Date.now().toString(36).toUpperCase(),
-    role,
+    id: "PY-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 4).toUpperCase(),
+    kind: "reward",
     to: a,
-    amtAil: amt,
+    tokenSym: "AiLGNS",
+    tokenAddr: LPMATCH.tokens.ailgns.addr,
+    tokenDec: 18,
+    amt,
     status: "requested",
     reqAt: Date.now(),
     paidAt: 0,
-    payTx: ""
+    payTx: "",
+    note: "442 分红领取"
   };
   payouts.unshift(py);
-  await kv.put(K_PAYOUTS, JSON.stringify(payouts.slice(0, 500)));
+  await kv.put(K_PAYOUTS, JSON.stringify(payouts.slice(0, 600)));
 
   try {
-    await alertOwner(env, "💸 撮合 LP 提现申请 " + py.id + "（" + (role === "leader" ? "提供方" : "客户") + " " + a.slice(0, 8) + "…）：申请领取 " + amt + " AiLGNS，请打开 #/lpmatch 工作台一键打款。");
+    await alertOwner(env, "💸 撮合 LP 收益领取：" + a.slice(0, 8) + "… 申请 " + amt + " AiLGNS，请到 #/lpmatch/admin 统一打款。");
   } catch (e) {}
 
   return J({ ok: true, payout: py });
 }
 
-// 3. 客户到期免 Gas 签名申请撤出本金
-async function handleRequestExit(env, kv, b) {
-  const a = low(b.a), posId = String(b.posId || "").trim(), ts = Number(b.ts) || 0, sig = String(b.sig || "");
-  if (!isAddr(a) || !posId || !sig) return J({ ok: false, error: "缺少仓位编号或签名" }, 400);
+// 3. 满 30 天后零 Gas 签名申请/取消到期撤出（排入下次 3 天结算日统一撤池）
+async function handleExitToggle(env, kv, b, cancel) {
+  const a = low(b.a), entryId = String(b.entryId || "").trim(), ts = Number(b.ts) || 0, sig = String(b.sig || "");
+  if (!isAddr(a) || !entryId || !sig) return J({ ok: false, error: "缺少份额编号或签名" }, 400);
   if (!(Math.abs(Date.now() - ts) < 900e3)) return J({ ok: false, error: "签名已过期，请重新点击" }, 400);
 
   let who = "";
-  try { who = low(recoverAddress(exitText(a, posId, ts), sig)); } catch (e) { who = ""; }
-  if (who !== a) return J({ ok: false, error: "签名与仓位钱包不匹配" }, 400);
+  try { who = low(recoverAddress((cancel ? cancelExitText : exitText)(a, entryId, ts), sig)); } catch (e) { who = ""; }
+  if (who !== a) return J({ ok: false, error: "钱包签名不匹配" }, 400);
 
-  const positions = (await kv.get(K_POS, "json")) || [];
-  const pos = positions.find((x) => x.id === posId);
-  if (!pos) return J({ ok: false, error: "找不到这个仓位" }, 404);
-  if (low(pos.customer) !== a) return J({ ok: false, error: "只能操作自己的仓位" }, 403);
-  if (pos.status !== "active") return J({ ok: false, error: "当前仓位状态不可申请撤出" }, 400);
-  if (pos.unlockAt && Date.now() < pos.unlockAt) {
-    return J({ ok: false, error: "尚未到达锁仓解锁时间，解锁日后即可一键申请撤出" }, 400);
+  const [batches, entries] = await Promise.all([
+    kv.get(K_BATCHES, "json").then((x) => x || []),
+    kv.get(K_ENTRIES, "json").then((x) => x || [])
+  ]);
+  const en = entries.find((x) => x.id === entryId);
+  if (!en) return J({ ok: false, error: "找不到这笔份额" }, 404);
+  if (low(en.user) !== a) return J({ ok: false, error: "只能操作自己的份额" }, 403);
+  const bt = batches.find((x) => x.id === en.batchId);
+
+  if (cancel) {
+    if (en.status !== "exit_requested") return J({ ok: false, error: "当前份额不在撤出队列中" }, 400);
+    en.status = "active";
+    en.exitReqAt = 0;
+  } else {
+    if (en.status !== "active") return J({ ok: false, error: "当前份额状态不可申请撤出" }, 400);
+    if (bt && bt.unlockAt && Date.now() < bt.unlockAt) {
+      return J({ ok: false, error: "尚未满最少锁定期（" + (bt.lockDays || 30) + " 天），到期后可随时申请撤出" }, 400);
+    }
+    en.status = "exit_requested";
+    en.exitReqAt = Date.now();
   }
 
-  pos.status = "exit_requested";
-  pos.exitReqAt = Date.now();
-  await kv.put(K_POS, JSON.stringify(positions));
-
-  try {
-    await alertOwner(env, "📤 撮合 LP 到期撤出申请：" + pos.id + "（客户 " + a.slice(0, 8) + "…，" + pos.tokBAmt + " " + pos.tokBSym + "），请到 #/lpmatch 工作台执行撤池返还。");
-  } catch (e) {}
-
-  return J({ ok: true, position: pos });
+  await kv.put(K_ENTRIES, JSON.stringify(entries));
+  if (!cancel) {
+    try {
+      await alertOwner(env, "📤 撮合 LP 撤出排期：" + (bt ? bt.title : en.batchId) + " 客户 " + a.slice(0, 8) + "…（" + en.amtNum + " " + en.tokenSym + "），将在下一次 3 天结算日统一撤池退单币。");
+    } catch (e) {}
+  }
+  return J({ ok: true, entry: en });
 }
 
-// 4. 管理员 / 专户工作台动作（全部链上回执核验）
+// 4. 管理员 / 专户工作台动作
 async function handleAdmin(env, kv, cfg, b, hdrKey) {
   const auth = verifyAdmin(env, cfg, b, hdrKey);
   if (!auth.ok) return J({ ok: false, error: auth.error }, 403);
 
   const act = b.action;
 
+  // 4.1 绑定/修改专户与默认参数
   if (act === "set_config") {
     const vault = b.vault !== undefined ? low(String(b.vault).trim()) : cfg.vault;
     const leader = b.leader !== undefined ? low(String(b.leader).trim()) : cfg.leader;
     const operator = b.operator !== undefined ? low(String(b.operator).trim()) : cfg.operator;
     if (vault && !isAddr(vault)) return J({ ok: false, error: "专户普通地址格式不对（需 0x 开头 42 位）" }, 400);
-    if (leader && !isAddr(leader)) return J({ ok: false, error: "提供方（领导）收款地址格式不对" }, 400);
-    if (operator && !isAddr(operator)) return J({ ok: false, error: "运营垫资钱包地址格式不对" }, 400);
+    if (leader && !isAddr(leader)) return J({ ok: false, error: "提供方地址格式不对" }, 400);
+    if (operator && !isAddr(operator)) return J({ ok: false, error: "运营地址格式不对" }, 400);
 
     const recoupBps = b.recoupBps !== undefined
       ? Math.max(LPMATCH.minRecoupBps, Math.min(LPMATCH.maxRecoupBps, Math.round(Number(b.recoupBps))))
@@ -502,8 +572,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     const lockDays = b.lockDays !== undefined
       ? Math.max(LPMATCH.minLockDays, Math.min(LPMATCH.maxLockDays, Math.round(Number(b.lockDays))))
       : cfg.lockDays;
+    const settleEveryDays = b.settleEveryDays !== undefined
+      ? Math.max(LPMATCH.minSettleDays, Math.min(LPMATCH.maxSettleDays, Math.round(Number(b.settleEveryDays))))
+      : cfg.settleEveryDays;
     const paused = b.paused !== undefined ? !!b.paused : cfg.paused;
-    const note = b.note !== undefined ? String(b.note).slice(0, 200) : cfg.note;
 
     const nextCfg = {
       vault,
@@ -512,33 +584,189 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       owner: LPMATCH.owner,
       recoupBps,
       lockDays,
+      settleEveryDays,
       paused,
-      note,
+      note: b.note !== undefined ? String(b.note).slice(0, 200) : cfg.note,
       updatedAt: Date.now(),
-      custBps: LPMATCH.custBps,
-      leadBps: LPMATCH.leadBps,
+      ailSideBps: LPMATCH.ailSideBps,
+      tokBSideBps: LPMATCH.tokBSideBps,
       platBps: LPMATCH.platBps,
-      minSideDai: LPMATCH.minSideDai
+      minEntryDai: LPMATCH.minEntryDai,
+      minLaunchSideDai: LPMATCH.minLaunchSideDai
     };
     await kv.put(K_CFG, JSON.stringify(nextCfg));
-    // 立即同步读一次新专户链上余额并返回，彻底绕开 Cloudflare KV 边缘节点几十秒同步延迟
     let chain = null;
     try { chain = await readVaultChain(vault); } catch (e) { chain = null; }
     return J({ ok: true, cfg: nextCfg, chain });
   }
 
-  if (act === "mark_staked") {
-    const posId = String(b.posId || "").trim(), stakeTx = low(b.stakeTx || b.tx || "");
-    if (!posId || !isTx(stakeTx)) return J({ ok: false, error: "缺少仓位编号或质押交易号" }, 400);
+  // 4.2 开新一期拼车批次
+  if (act === "create_batch") {
+    if (!isAddr(cfg.vault)) return J({ ok: false, error: "请先绑定普通专户地址" }, 400);
+    const poolId = b.poolId === "lgns" ? "lgns" : "glgns";
+    const pool = LPMATCH.pools[poolId];
+    const targetSideDai = Math.max(LPMATCH.minLaunchSideDai, Math.min(1000000, Math.round(Number(b.targetSideDai) || 2000)));
+    const lockDays = Math.max(LPMATCH.minLockDays, Math.min(LPMATCH.maxLockDays, Math.round(Number(b.lockDays) || cfg.lockDays)));
+    const settleEveryDays = Math.max(LPMATCH.minSettleDays, Math.min(LPMATCH.maxSettleDays, Math.round(Number(b.settleEveryDays) || cfg.settleEveryDays)));
+
+    const batches = (await kv.get(K_BATCHES, "json")) || [];
+    const nextNum = batches.reduce((m, x) => Math.max(m, Number(x.num) || 0), 0) + 1;
+    const bt = {
+      id: "BT-" + nextNum,
+      num: nextNum,
+      title: String(b.title || ("第 " + nextNum + " 期 · " + pool.name)).trim().slice(0, 40),
+      poolId,
+      targetSideDai,
+      lockDays,
+      settleEveryDays,
+      status: "open",
+      createdAt: Date.now(),
+      launchedAt: 0,
+      unlockAt: 0,
+      nextSettleAt: 0,
+      stakeTx: "",
+      initialLp: "0",
+      activeLp: "0",
+      launchedAil: 0,
+      launchedTokB: 0,
+      note: String(b.note || "").slice(0, 120)
+    };
+    batches.unshift(bt);
+    await kv.put(K_BATCHES, JSON.stringify(batches.slice(0, 200)));
+    return J({ ok: true, batch: bt });
+  }
+
+  // 4.3 关闭空期次（零资金才允许关闭）
+  if (act === "close_empty_batch") {
+    const batchId = String(b.batchId || "").trim();
+    const [batches, entries] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || [])
+    ]);
+    const bt = batches.find((x) => x.id === batchId);
+    if (!bt || bt.status !== "open") return J({ ok: false, error: "仅可关闭拼车中的空期次" }, 400);
+    if (entries.some((e) => e.batchId === batchId && e.status === "queued")) {
+      return J({ ok: false, error: "本期还有未退回的拼车资金，请先退回后再关闭" }, 400);
+    }
+    bt.status = "closed";
+    await kv.put(K_BATCHES, JSON.stringify(batches));
+    return J({ ok: true, batch: bt });
+  }
+
+  // 4.3b 用专户钱包里已有的余额一键计入某期拼车（例如领导已直接转 AiLGNS 到专户地址，无需再自转一笔）
+  if (act === "vault_fill_side") {
+    const batchId = String(b.batchId || "").trim();
+    const side = b.side === "tokB" ? "tokB" : "ail";
+    const amtNum = Number(b.amt) || 0;
+    if (!batchId || !(amtNum > 0)) return J({ ok: false, error: "请输入有效的投入数量" }, 400);
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
-    if (await kv.get("lpmatch:stx:" + stakeTx)) return J({ ok: false, error: "这笔质押交易号已经登记过，不能重复绑定" }, 400);
 
-    const positions = (await kv.get(K_POS, "json")) || [];
-    const pos = positions.find((x) => x.id === posId);
-    if (!pos) return J({ ok: false, error: "找不到这个仓位" }, 404);
-    if (pos.status !== "pending_stake") return J({ ok: false, error: "该仓位已处理过" }, 400);
+    const [batches, entries] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || [])
+    ]);
+    const bt = batches.find((x) => x.id === batchId);
+    if (!bt || bt.status !== "open") return J({ ok: false, error: "该期次不在拼车中" }, 400);
 
-    const pool = LPMATCH.pools[pos.poolId];
+    const tok = tokenMetaFor(bt.poolId, side);
+    const chain = await readVaultChain(cfg.vault);
+    const v = chain && chain.vault;
+    const onChainBal = !v ? 0 : side === "ail" ? v.ailBal : (bt.poolId === "lgns" ? v.lgnsBal : v.glgnsBal);
+    // 扣除其它拼车中同币种已占用的额度
+    let alreadyQueued = 0;
+    for (const e of entries) {
+      if (e.status === "queued" && low(e.tokenAddr) === low(tok.addr)) alreadyQueued += Number(e.amtNum) || 0;
+    }
+    const freeBal = Math.max(0, onChainBal - alreadyQueued);
+    if (amtNum > freeBal + 1e-6) {
+      return J({ ok: false, error: "专户可用 " + tok.sym + " 不足（链上余 " + onChainBal.toFixed(4) + "，扣除已排队后可用 " + freeBal.toFixed(4) + "）" }, 400);
+    }
+
+    const scale = Math.pow(10, tok.dec === 9 ? 2 : 6);
+    const cleanAmt = Math.floor(amtNum * scale + 1e-9) / scale;
+    const amtWei = BigInt(Math.round(cleanAmt * scale)) * (10n ** BigInt(tok.dec - (tok.dec === 9 ? 2 : 6)));
+    const px = side === "ail" ? chain.ailPx : (bt.poolId === "lgns" ? chain.lgnsPx : chain.glgnsPx);
+    const ownerAddr = low(b.user && isAddr(b.user) ? b.user : (cfg.leader || cfg.vault));
+
+    const entry = {
+      id: "EN-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase(),
+      batchId: bt.id,
+      poolId: bt.poolId,
+      side,
+      tokenSym: tok.sym,
+      tokenAddr: tok.addr,
+      tokenDec: tok.dec,
+      user: ownerAddr,
+      amtWei: amtWei.toString(),
+      amtNum: cleanAmt,
+      sideDaiAtJoin: Math.round(cleanAmt * px * 100) / 100,
+      lpShares: "0",
+      depositTx: "vault-balance",
+      depositAt: Date.now(),
+      status: "queued",
+      earnedAil: 0,
+      paidAil: 0,
+      exitReqAt: 0,
+      exitTx: "",
+      returnTx: "",
+      returnAmt: "",
+      exitedAt: 0
+    };
+    entries.unshift(entry);
+    await kv.put(K_ENTRIES, JSON.stringify(entries.slice(0, 1000)));
+    return J({ ok: true, entry, batch: enrichBatch(bt, entries, chain) });
+  }
+
+  // 4.4 发车前原路退回单笔拼车
+  if (act === "refund_entry") {
+    const entryId = String(b.entryId || "").trim(), refundTx = low(b.refundTx || b.tx || "");
+    if (!entryId || !isTx(refundTx)) return J({ ok: false, error: "缺少份额编号或退币交易号" }, 400);
+    if (await kv.get("lpmatch:rftx:" + refundTx)) return J({ ok: false, error: "该笔退币交易已登记过" }, 400);
+
+    const entries = (await kv.get(K_ENTRIES, "json")) || [];
+    const en = entries.find((x) => x.id === entryId);
+    if (!en || en.status !== "queued") return J({ ok: false, error: "仅发车前的拼车份额可原路退回" }, 400);
+
+    const rc = await rpc("eth_getTransactionReceipt", [refundTx]).catch(() => null);
+    if (!rc || rc.status !== "0x1") return J({ ok: false, error: "链上未确认该笔退币交易" }, 400);
+    const backWei = sumTransfer(rc, en.tokenAddr, cfg.vault, en.user);
+    if (backWei <= 0n) return J({ ok: false, error: "回执未查到专户退回 " + en.tokenSym + " 给用户的记录" }, 400);
+
+    en.status = "refunded";
+    en.returnTx = refundTx;
+    en.returnAmt = toDec(backWei, en.tokenDec).toFixed(en.tokenDec === 9 ? 2 : 6).replace(/\.?0+$/, "");
+    await Promise.all([
+      kv.put(K_ENTRIES, JSON.stringify(entries)),
+      kv.put("lpmatch:rftx:" + refundTx, en.id)
+    ]);
+    try {
+      await pushInbox(kv, en.user, "sys", "↩️ 你的撮合 LP 拼车份额 " + en.id + " 已原路退回 " + en.returnAmt + " " + en.tokenSym + " 至钱包。", "#/lpmatch");
+    } catch (e) {}
+    return J({ ok: true, entry: en });
+  }
+
+  // 4.5 满额一键统一发车（链上验证 LP 存入官方 Gauge → 全期同日锁 30 天 + 3 天结算钟启动）
+  if (act === "launch_batch") {
+    const batchId = String(b.batchId || "").trim(), stakeTx = low(b.stakeTx || b.tx || "");
+    if (!batchId || !isTx(stakeTx)) return J({ ok: false, error: "缺少期次编号或质押交易号" }, 400);
+    if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
+    if (await kv.get("lpmatch:stx:" + stakeTx)) return J({ ok: false, error: "这笔质押交易号已登记过，不能重复绑定" }, 400);
+
+    const [batches, entries] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || [])
+    ]);
+    const bt = batches.find((x) => x.id === batchId);
+    if (!bt || bt.status !== "open") return J({ ok: false, error: "该期次不是待发车状态" }, 400);
+
+    const qList = entries.filter((e) => e.batchId === batchId && e.status === "queued");
+    const ailList = qList.filter((e) => e.side === "ail");
+    const bList = qList.filter((e) => e.side === "tokB");
+    if (!ailList.length || !bList.length) {
+      return J({ ok: false, error: "左右两端均须有拼车资金后才能统一发车" }, 400);
+    }
+
+    const pool = LPMATCH.pools[bt.poolId];
     let rc, blk;
     try {
       rc = await rpc("eth_getTransactionReceipt", [stakeTx]);
@@ -548,62 +776,57 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const lpWei = sumTransfer(rc, pool.pair, cfg.vault, LPMATCH.contracts.gaugeMgr);
     if (lpWei <= 0n) {
-      return J({ ok: false, error: "该笔交易回执中未查到专户向官方 Gauge 质押 " + pool.name + " LP 的记录" }, 400);
+      return J({ ok: false, error: "回执未查到专户向官方 Gauge 质押 " + pool.name + " LP 的记录" }, 400);
     }
 
-    const stakedAt = parseInt(blk.timestamp, 16) * 1000 || Date.now();
-    pos.status = "active";
-    pos.lpShares = lpWei.toString();
-    pos.stakeTx = stakeTx;
-    pos.stakedAt = stakedAt;
-    pos.unlockAt = stakedAt + (pos.lockDays || cfg.lockDays) * 86400e3;
-    if (Number(b.ailUsed) > 0) pos.ailUsed = r6(Number(b.ailUsed));
-    else if (!pos.ailUsed) pos.ailUsed = pos.ailEst;
+    let sumAilW = 0n, sumBW = 0n;
+    for (const e of ailList) sumAilW += toBi(e.amtWei);
+    for (const e of bList) sumBW += toBi(e.amtWei);
 
-    await kv.put(K_POS, JSON.stringify(positions));
-    await kv.put("lpmatch:stx:" + stakeTx, posId);
+    const launchedAt = parseInt(blk.timestamp, 16) * 1000 || Date.now();
+    bt.status = "active";
+    bt.stakeTx = stakeTx;
+    bt.launchedAt = launchedAt;
+    bt.unlockAt = launchedAt + (bt.lockDays || 30) * 86400e3;
+    bt.nextSettleAt = launchedAt + (bt.settleEveryDays || 3) * 86400e3;
+    bt.initialLp = lpWei.toString();
+    bt.activeLp = lpWei.toString();
+    bt.launchedAil = Number(b.ailUsed) > 0 ? r6(Number(b.ailUsed)) : r6(toDec(sumAilW, 18));
+    bt.launchedTokB = Number(b.tokBUsed) > 0 ? r6(Number(b.tokBUsed)) : r6(toDec(sumBW, pool.tokBDec));
 
-    try {
-      await pushInbox(kv, pos.customer, "sys", "✅ 你的撮合 LP 仓位 " + pos.id + " 已完成官方质押（配对约 " + pos.ailUsed + " AiLGNS），即日起参与每日 442 分红！", "#/lpmatch");
-    } catch (e) {}
+    const notified = new Set();
+    for (const e of ailList) {
+      e.status = "active";
+      e.lpShares = ((toBi(e.amtWei) * lpWei) / sumAilW).toString();
+      notified.add(low(e.user));
+    }
+    for (const e of bList) {
+      e.status = "active";
+      e.lpShares = ((toBi(e.amtWei) * lpWei) / sumBW).toString();
+      notified.add(low(e.user));
+    }
 
-    return J({ ok: true, position: pos });
+    await Promise.all([
+      kv.put(K_BATCHES, JSON.stringify(batches)),
+      kv.put(K_ENTRIES, JSON.stringify(entries)),
+      kv.put("lpmatch:stx:" + stakeTx, bt.id)
+    ]);
+
+    for (const addr of Array.from(notified).slice(0, 60)) {
+      try {
+        await pushInbox(kv, addr, "sys", "🚀 " + bt.title + " 已统一发车上池！即日起锁 " + bt.lockDays + " 天（到期默认自动续期），每 " + bt.settleEveryDays + " 天统一结算 442 分红。", "#/lpmatch");
+      } catch (e) {}
+    }
+    return J({ ok: true, batch: bt });
   }
 
-  if (act === "mark_refunded") {
-    const posId = String(b.posId || "").trim(), refundTx = low(b.refundTx || b.tx || "");
-    if (!posId || !isTx(refundTx)) return J({ ok: false, error: "缺少仓位编号或退币交易号" }, 400);
-    if (await kv.get("lpmatch:etx:" + refundTx)) return J({ ok: false, error: "这笔退币交易号已使用过" }, 400);
-
-    const positions = (await kv.get(K_POS, "json")) || [];
-    const pos = positions.find((x) => x.id === posId);
-    if (!pos || pos.status !== "pending_stake") return J({ ok: false, error: "仅待组池仓位可执行原路退回" }, 400);
-
-    const tok = LPMATCH.tokens[LPMATCH.pools[pos.poolId].tokB];
-    const rc = await rpc("eth_getTransactionReceipt", [refundTx]).catch(() => null);
-    if (!rc || rc.status !== "0x1") return J({ ok: false, error: "链上未确认退币交易" }, 400);
-    const backWei = sumTransfer(rc, tok.addr, cfg.vault, pos.customer);
-    if (backWei <= 0n) return J({ ok: false, error: "回执未查到专户退回 " + tok.sym + " 给客户的记录" }, 400);
-
-    pos.status = "refunded";
-    pos.refundTx = refundTx;
-    pos.note = String(b.note || "未组池，已原路退回").slice(0, 120);
-    await kv.put(K_POS, JSON.stringify(positions));
-    await kv.put("lpmatch:etx:" + refundTx, posId);
-
-    try {
-      await pushInbox(kv, pos.customer, "sys", "↩️ 你的撮合 LP 订单 " + pos.id + " 已原路退回 " + toDec(backWei, tok.dec).toFixed(tok.dec === 9 ? 2 : 6) + " " + tok.sym + " 至你的钱包。", "#/lpmatch");
-    } catch (e) {}
-
-    return J({ ok: true, position: pos });
-  }
-
+  // 4.6 每 3 天统一结算 442 分红（链上核验涡轮解锁 AiLGNS 真实到账）
   if (act === "settle_unlock") {
     const unlockTx = low(b.unlockTx || b.tx || "");
     const poolId = b.poolId === "glgns" || b.poolId === "lgns" ? b.poolId : "all";
     if (!isTx(unlockTx)) return J({ ok: false, error: "缺少涡轮解锁交易号" }, 400);
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
-    if (await kv.get("lpmatch:utx:" + unlockTx)) return J({ ok: false, error: "这笔解锁交易已经完成过 442 分账，不能重复结算" }, 400);
+    if (await kv.get("lpmatch:utx:" + unlockTx)) return J({ ok: false, error: "这笔解锁交易已完成过 442 分账，不能重复结算" }, 400);
 
     let rc, blk;
     try {
@@ -612,7 +835,6 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     } catch (e) { return J({ ok: false, error: "读链失败，请重试" }, 502); }
     if (!rc || rc.status !== "0x1" || !blk) return J({ ok: false, error: "链上未确认该笔解锁交易" }, 400);
 
-    // 核验该笔交易中从官方 Turbine 或 LFEO 转进专户的 AiLGNS 真实总额
     const fromTurb = sumTransfer(rc, LPMATCH.tokens.ailgns.addr, LPMATCH.contracts.turbine, cfg.vault);
     const fromLfeo = sumTransfer(rc, LPMATCH.tokens.ailgns.addr, LPMATCH.contracts.lfeo, cfg.vault);
     const grossWei = fromTurb + fromLfeo;
@@ -623,31 +845,36 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     const grossAil = toDec(grossWei, 18);
     const bps = b.recoupBps !== undefined ? Number(b.recoupBps) : cfg.recoupBps;
 
-    const [positions, settles, accts] = await Promise.all([
-      kv.get(K_POS, "json").then((x) => x || []),
+    const [batches, entries, settles, accts] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || []),
       kv.get(K_SETTLES, "json").then((x) => x || []),
       loadAccts(kv)
     ]);
 
-    const active = positions.filter((p) => (p.status === "active" || p.status === "exit_requested") && (poolId === "all" || p.poolId === poolId));
-    if (!active.length) {
-      return J({ ok: false, error: "当前所选池子没有在押活跃仓位，无法按仓位切分" }, 400);
-    }
+    const active = entries.filter((e) => (e.status === "active" || e.status === "exit_requested") && (poolId === "all" || e.poolId === poolId));
+    if (!active.length) return J({ ok: false, error: "当前所选池子没有在押活跃份额，无法分账" }, 400);
 
-    const res = splitSettlement(grossAil, bps, active);
+    const res = splitBatchSettlement(grossAil, bps, active);
     const allocMap = {};
-    for (const al of res.allocs) allocMap[al.posId] = al.amt;
+    for (const al of res.allocs) allocMap[al.entryId] = al.amt;
 
     const notified = {};
-    for (const p of positions) {
-      const add = allocMap[p.id];
+    for (const e of entries) {
+      const add = allocMap[e.id];
       if (add > 0) {
-        p.earnedAil = r6((Number(p.earnedAil) || 0) + add);
-        notified[low(p.customer)] = r6((notified[low(p.customer)] || 0) + add);
+        e.earnedAil = r6((Number(e.earnedAil) || 0) + add);
+        notified[low(e.user)] = r6((notified[low(e.user)] || 0) + add);
       }
     }
 
-    accts.leader.earned = r6(accts.leader.earned + res.leadTotal);
+    const nowMs = parseInt(blk.timestamp, 16) * 1000 || Date.now();
+    for (const bt of batches) {
+      if (bt.status === "active" && (poolId === "all" || bt.poolId === poolId)) {
+        bt.nextSettleAt = nowMs + (bt.settleEveryDays || cfg.settleEveryDays || 3) * 86400e3;
+      }
+    }
+
     accts.platform.earned = r6(accts.platform.earned + res.platTotal);
     accts.platform.recouped = r6(accts.platform.recouped + res.recoupAil);
 
@@ -655,131 +882,191 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       id: "ST-" + Date.now().toString(36).toUpperCase(),
       poolId,
       unlockTx,
-      at: parseInt(blk.timestamp, 16) * 1000 || Date.now(),
+      at: nowMs,
       grossAil: res.grossAil,
       recoupBps: res.recoupBps,
       recoupAil: res.recoupAil,
       netAil: res.netAil,
-      custTotal: res.custTotal,
-      leadTotal: res.leadTotal,
+      ailSideTotal: res.ailSideTotal,
+      tokBSideTotal: res.tokBSideTotal,
       platTotal: res.platTotal,
-      posCount: res.posCount,
-      note: String(b.note || "").slice(0, 120)
+      entryCount: res.entryCount
     };
     settles.unshift(round);
 
     await Promise.all([
-      kv.put(K_POS, JSON.stringify(positions)),
+      kv.put(K_BATCHES, JSON.stringify(batches)),
+      kv.put(K_ENTRIES, JSON.stringify(entries)),
       kv.put(K_SETTLES, JSON.stringify(settles.slice(0, 300))),
       kv.put(K_ACCTS, JSON.stringify(accts)),
       kv.put("lpmatch:utx:" + unlockTx, round.id)
     ]);
 
-    for (const addr of Object.keys(notified).slice(0, 50)) {
+    for (const addr of Object.keys(notified).slice(0, 60)) {
       try {
-        await pushInbox(kv, addr, "sys", "🎉 撮合 LP 本期 442 分红已到账：+" + notified[addr].toFixed(6) + " AiLGNS，随时可在「撮合 LP」页申请领取。", "#/lpmatch");
+        await pushInbox(kv, addr, "sys", "🎉 撮合 LP 本期 3 天 442 分红已到账：+" + notified[addr].toFixed(6) + " AiLGNS，随时可在「撮合 LP」页申请领取。", "#/lpmatch");
       } catch (e) {}
     }
 
     return J({ ok: true, round });
   }
 
-  if (act === "mark_paid") {
-    const payoutId = String(b.payoutId || "").trim(), payTx = low(b.payTx || b.tx || "");
-    if (!isTx(payTx)) return J({ ok: false, error: "缺少打款交易号" }, 400);
-    if (await kv.get("lpmatch:ptx:" + payTx)) return J({ ok: false, error: "这笔打款交易号已经登记过" }, 400);
+  // 4.7 满 30 天统一日部分/全部撤出（只拆申请撤出的 LP 占比，不撤的人原地 0 损耗续期）
+  if (act === "process_batch_exit") {
+    const batchId = String(b.batchId || "").trim();
+    const removeTx = low(b.removeTx || b.tx || "");
+    const exitTx = low(b.exitTx || "");
+    if (!batchId || !isTx(removeTx)) return J({ ok: false, error: "缺少期次编号或拆池交易号" }, 400);
+    if (await kv.get("lpmatch:rtx:" + removeTx)) return J({ ok: false, error: "这笔拆池交易已核销过，不能重复生成退币单" }, 400);
 
-    const [positions, payouts, accts] = await Promise.all([
-      kv.get(K_POS, "json").then((x) => x || []),
-      kv.get(K_PAYOUTS, "json").then((x) => x || []),
-      loadAccts(kv)
+    const [batches, entries, payouts] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || []),
+      kv.get(K_PAYOUTS, "json").then((x) => x || [])
     ]);
+    const bt = batches.find((x) => x.id === batchId);
+    if (!bt || bt.status !== "active") return J({ ok: false, error: "该期次不在活跃状态" }, 400);
 
-    const py = payoutId ? payouts.find((x) => x.id === payoutId) : null;
-    const role = py ? py.role : (b.role === "leader" ? "leader" : b.role === "platform" ? "platform" : "customer");
-    const to = py ? low(py.to) : low(b.to);
-    if (!isAddr(to)) return J({ ok: false, error: "缺少收款钱包地址" }, 400);
+    const actList = entries.filter((e) => e.batchId === batchId && (e.status === "active" || e.status === "exit_requested"));
+    const reqList = actList.filter((e) => e.status === "exit_requested");
+    if (!reqList.length) return J({ ok: false, error: "本期暂无申请撤出的份额" }, 400);
 
-    const rc = await rpc("eth_getTransactionReceipt", [payTx]).catch(() => null);
-    if (!rc || rc.status !== "0x1") return J({ ok: false, error: "链上未确认这笔打款交易" }, 400);
+    const pool = LPMATCH.pools[bt.poolId];
+    const tokB = LPMATCH.tokens[pool.tokB];
+    const rc = await rpc("eth_getTransactionReceipt", [removeTx]).catch(() => null);
+    if (!rc || rc.status !== "0x1") return J({ ok: false, error: "链上未确认该笔拆池交易" }, 400);
 
-    const sentWei = sumTransfer(rc, LPMATCH.tokens.ailgns.addr, cfg.vault, to);
-    if (sentWei <= 0n) return J({ ok: false, error: "回执未查到专户向 " + to.slice(0, 8) + "… 发送 AiLGNS 的记录" }, 400);
-    const paidAmt = r6(toDec(sentWei, 18));
+    const ailOutWei = sumTransfer(rc, LPMATCH.tokens.ailgns.addr, pool.pair, cfg.vault);
+    const bOutWei = sumTransfer(rc, tokB.addr, pool.pair, cfg.vault);
+    if (ailOutWei <= 0n || bOutWei <= 0n) {
+      return J({ ok: false, error: "回执未查到官方拆池返回专户的 AiLGNS 和 " + tokB.sym + " 记录" }, 400);
+    }
 
-    if (role === "leader") {
-      accts.leader.paid = r6(accts.leader.paid + paidAmt);
-    } else if (role === "platform") {
-      accts.platform.paid = r6(accts.platform.paid + paidAmt);
-    } else {
-      let rem = paidAmt;
-      for (const p of positions) {
-        if (low(p.customer) !== to || rem <= 0) continue;
-        const due = r6(Math.max(0, (Number(p.earnedAil) || 0) - (Number(p.paidAil) || 0)));
-        if (due <= 0) continue;
-        const take = rem < due ? rem : due;
-        p.paidAil = r6((Number(p.paidAil) || 0) + take);
-        rem = r6(rem - take);
+    const ailOutNum = toDec(ailOutWei, 18);
+    const bOutNum = toDec(bOutWei, tokB.dec);
+    const exitSet = new Set(reqList.map((x) => x.id));
+    const plan = planBatchExit(bt, actList, reqList);
+    const dist = distributeBatchExit(plan, actList, exitSet, ailOutNum, bOutNum, tokB.dec);
+
+    const updMap = {};
+    for (const u of dist.updates) updMap[u.entryId] = u;
+    const nowMs = Date.now();
+    for (const e of entries) {
+      const u = updMap[e.id];
+      if (!u) continue;
+      e.lpShares = u.newLpShares;
+      e.status = u.status;
+      if (u.status === "exited") {
+        e.exitTx = isTx(exitTx) ? exitTx : removeTx;
+        e.exitedAt = nowMs;
+        e.returnAmt = String(u.returnedAmt);
       }
     }
 
-    if (py) {
-      py.status = "paid";
-      py.paidAt = Date.now();
-      py.payTx = payTx;
-      py.amtAil = paidAmt;
-    } else {
-      payouts.unshift({ id: "PY-" + Date.now().toString(36).toUpperCase(), role, to, amtAil: paidAmt, status: "paid", reqAt: Date.now(), paidAt: Date.now(), payTx });
+    bt.activeLp = plan.remainingLp.toString();
+    if (plan.fullExit || plan.remainingLp <= 0n) bt.status = "closed";
+
+    const createdPayouts = [];
+    for (const p of dist.payouts) {
+      if (!(p.amt > 0)) continue;
+      const isAil = p.side === "ail";
+      const py = {
+        id: "PY-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase(),
+        kind: "principal",
+        subKind: p.kind, // exit_principal | partial_release
+        batchId: bt.id,
+        entryId: p.entryId,
+        to: p.user,
+        tokenSym: isAil ? "AiLGNS" : tokB.sym,
+        tokenAddr: isAil ? LPMATCH.tokens.ailgns.addr : tokB.addr,
+        tokenDec: isAil ? 18 : tokB.dec,
+        amt: p.amt,
+        status: "requested",
+        reqAt: nowMs,
+        paidAt: 0,
+        payTx: "",
+        removeTx,
+        note: bt.title + (p.kind === "partial_release" ? "（对方撤出顺带释放本金）" : "（到期撤回原单币）")
+      };
+      payouts.unshift(py);
+      createdPayouts.push(py);
     }
 
     await Promise.all([
-      kv.put(K_POS, JSON.stringify(positions)),
-      kv.put(K_PAYOUTS, JSON.stringify(payouts.slice(0, 500))),
-      kv.put(K_ACCTS, JSON.stringify(accts)),
-      kv.put("lpmatch:ptx:" + payTx, payTx)
+      kv.put(K_BATCHES, JSON.stringify(batches)),
+      kv.put(K_ENTRIES, JSON.stringify(entries)),
+      kv.put(K_PAYOUTS, JSON.stringify(payouts.slice(0, 600))),
+      kv.put("lpmatch:rtx:" + removeTx, bt.id)
     ]);
 
-    try {
-      await pushInbox(kv, to, "sys", "💰 你的撮合 LP 收益 " + paidAmt.toFixed(6) + " AiLGNS 已链上打款至钱包，可在账本查看记录。", "#/lpmatch");
-    } catch (e) {}
-
-    return J({ ok: true, paidAmt });
+    return J({ ok: true, batch: bt, ailOut: ailOutNum, tokBOut: bOutNum, payoutsCreated: createdPayouts.length });
   }
 
-  if (act === "mark_exited") {
-    const posId = String(b.posId || "").trim();
-    const returnTokBTx = low(b.returnTokBTx || b.tx || "");
-    const exitTx = low(b.exitTx || "");
-    if (!posId || !isTx(returnTokBTx)) return J({ ok: false, error: "缺少仓位编号或本金返还交易号" }, 400);
-    if (await kv.get("lpmatch:etx:" + returnTokBTx)) return J({ ok: false, error: "这笔本金返还交易号已登记过" }, 400);
+  // 4.8 统一打款核销（分红 AiLGNS / 到期退回原单币；若收款地址就是专户本人支持直接留专户核销）
+  if (act === "mark_paid") {
+    const payoutId = String(b.payoutId || "").trim();
+    const payTx = low(b.payTx || b.tx || "");
+    const keepInVault = !!b.keepInVault;
 
-    const positions = (await kv.get(K_POS, "json")) || [];
-    const pos = positions.find((x) => x.id === posId);
-    if (!pos) return J({ ok: false, error: "找不到这个仓位" }, 404);
-    if (pos.status === "exited" || pos.status === "refunded") return J({ ok: false, error: "该仓位已经结清" }, 400);
+    const [entries, payouts] = await Promise.all([
+      kv.get(K_ENTRIES, "json").then((x) => x || []),
+      kv.get(K_PAYOUTS, "json").then((x) => x || [])
+    ]);
+    const py = payouts.find((x) => x.id === payoutId);
+    if (!py) return J({ ok: false, error: "找不到这笔待打款单" }, 404);
+    if (py.status === "paid") return J({ ok: false, error: "该笔已打款核销过" }, 400);
 
-    const tok = LPMATCH.tokens[LPMATCH.pools[pos.poolId].tokB];
-    const rc = await rpc("eth_getTransactionReceipt", [returnTokBTx]).catch(() => null);
-    if (!rc || rc.status !== "0x1") return J({ ok: false, error: "链上未确认本金返还交易" }, 400);
-    const backWei = sumTransfer(rc, tok.addr, cfg.vault, pos.customer);
-    if (backWei <= 0n) return J({ ok: false, error: "回执未查到专户退还 " + tok.sym + " 给客户的记录" }, 400);
+    let paidAmt = Number(py.amt) || 0;
+    if (keepInVault) {
+      if (low(py.to) !== low(cfg.vault)) return J({ ok: false, error: "仅收款地址为专户本身时可直接留专户核销" }, 400);
+      py.payTx = "vault-retained";
+    } else {
+      if (!isTx(payTx)) return J({ ok: false, error: "缺少链上打款交易号" }, 400);
+      if (await kv.get("lpmatch:ptx:" + payTx)) return J({ ok: false, error: "这笔打款交易号已核销过" }, 400);
+      const rc = await rpc("eth_getTransactionReceipt", [payTx]).catch(() => null);
+      if (!rc || rc.status !== "0x1") return J({ ok: false, error: "链上未确认这笔打款交易" }, 400);
+      const sentWei = sumTransfer(rc, py.tokenAddr, cfg.vault, py.to);
+      if (sentWei <= 0n) return J({ ok: false, error: "回执未查到专户向 " + py.to.slice(0, 8) + "… 发送 " + py.tokenSym + " 的记录" }, 400);
+      paidAmt = py.tokenDec === 9 ? Math.floor(toDec(sentWei, 9) * 100) / 100 : r6(toDec(sentWei, py.tokenDec));
+      py.payTx = payTx;
+      await kv.put("lpmatch:ptx:" + payTx, py.id);
+    }
 
-    const backNum = toDec(backWei, tok.dec);
-    pos.status = "exited";
-    pos.exitTx = isTx(exitTx) ? exitTx : "";
-    pos.returnTokBTx = returnTokBTx;
-    pos.returnTokBAmt = backNum.toFixed(tok.dec === 9 ? 2 : 6).replace(/\.?0+$/, "");
-    pos.returnAilAmt = b.returnAilAmt ? String(b.returnAilAmt).slice(0, 24) : "";
-    pos.exitedAt = Date.now();
+    if (py.kind === "reward") {
+      let rem = paidAmt;
+      for (const e of entries) {
+        if (low(e.user) !== low(py.to) || rem <= 0) continue;
+        const due = r6(Math.max(0, (Number(e.earnedAil) || 0) - (Number(e.paidAil) || 0)));
+        if (due <= 0) continue;
+        const take = rem < due ? rem : due;
+        e.paidAil = r6((Number(e.paidAil) || 0) + take);
+        rem = r6(rem - take);
+      }
+    } else if (py.entryId && py.payTx !== "vault-retained") {
+      const en = entries.find((x) => x.id === py.entryId);
+      if (en && !en.returnTx) en.returnTx = py.payTx;
+    }
 
-    await kv.put(K_POS, JSON.stringify(positions));
-    await kv.put("lpmatch:etx:" + returnTokBTx, posId);
+    py.status = "paid";
+    py.paidAt = Date.now();
+    py.amt = paidAmt;
 
-    try {
-      await pushInbox(kv, pos.customer, "sys", "🔓 你的撮合 LP 仓位 " + pos.id + " 已完成撤池结清，" + pos.returnTokBAmt + " " + tok.sym + " 原币已返还至你的钱包。", "#/lpmatch");
-    } catch (e) {}
+    await Promise.all([
+      kv.put(K_ENTRIES, JSON.stringify(entries)),
+      kv.put(K_PAYOUTS, JSON.stringify(payouts))
+    ]);
 
-    return J({ ok: true, position: pos });
+    if (!keepInVault) {
+      try {
+        await pushInbox(
+          kv, py.to, "sys",
+          (py.kind === "reward" ? "💰 撮合 LP 分红 " : "🔓 撮合 LP 原单币本金 ") + paidAmt + " " + py.tokenSym + " 已链上打款至你的钱包。",
+          "#/lpmatch"
+        );
+      } catch (e) {}
+    }
+
+    return J({ ok: true, payout: py });
   }
 
   return J({ ok: false, error: "未知操作" }, 400);
@@ -793,8 +1080,9 @@ export async function onRequestPost({ request, env }) {
   if (!b || !b.action) return J({ ok: false, error: "缺少 action" }, 400);
 
   const cfg = await loadCfg(kv);
-  if (b.action === "join") return handleJoin(kv, cfg, b);
-  if (b.action === "request_claim") return handleRequestClaim(env, kv, cfg, b);
-  if (b.action === "request_exit") return handleRequestExit(env, kv, b);
+  if (b.action === "join") return handleJoin(env, kv, cfg, b);
+  if (b.action === "request_claim") return handleRequestClaim(env, kv, b);
+  if (b.action === "request_exit") return handleExitToggle(env, kv, b, false);
+  if (b.action === "cancel_exit") return handleExitToggle(env, kv, b, true);
   return handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "");
 }
