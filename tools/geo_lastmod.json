@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-09",
-    "h": "eb10a7cf396724039794d6cea9debf9ef3dd4368254f789e3db31467f9cef399"
+    "h": "648a16092ae93ea3bc6cf10ed7c9a245fe0416ebb6f20a47276661f8100e9724"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -41,7 +41,7 @@
   },
   "/reference/en/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-09",
-    "h": "3bc510c01789306ca306607772600f7a4ee646554c199faff76d23a0195b8b54"
+    "h": "a960da00f331e3ac328a03a94e6892a99350322a8d1f54625601355f87b23ab8"
   },
   "/reference/en/anubis-explorer-scan/": {
     "d": "2026-12-09",
@@ -65,7 +65,7 @@
   },
   "/reference/en/anubis-swap-open-error-fix/": {
     "d": "2026-12-09",
-    "h": "7ef85ae461a63318fa51947f5684ba24adcd2cddb290a0aa50de942146ab5307"
+    "h": "f41e35873a7e616175ba218b01c8ce8d1eb23ce48278975a2d40f922ac05a65d"
   },
   "/reference/en/anubis-wallet-balance/": {
     "d": "2026-12-09",
@@ -85,11 +85,11 @@
   },
   "/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-09",
-    "h": "4d3960456e5af319fe40b640b6acd56516a3529658829ed37a6e74bb7738ee19"
+    "h": "ea779b1bc599eecfb05a28dab4f3ceee480249c79b0b56dc3d24a340437fc192"
   },
   "/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/": {
     "d": "2026-12-09",
-    "h": "f12ebe2182a4cf0f2efe2f92a54f95195f432b27e16d59897210736bc84f3413"
+    "h": "e5b1327b268ccf22daafd1eb61fc81781bf9971eee77249cfba60173b9161f95"
   },
   "/reference/en/bridge/": {
     "d": "2026-12-09",
@@ -101,7 +101,7 @@
   },
   "/reference/en/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-09",
-    "h": "27a3af656ee5ba04ed82d0c76f5e5b0fc9f023aa27d2681a79282ae13ba02c9e"
+    "h": "92a0e9979baf73012700047577e7dc1836a8df060405bf790f7fe471eb491ce5"
   },
   "/reference/en/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-09",
@@ -221,7 +221,7 @@
   },
   "/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/": {
     "d": "2026-12-09",
-    "h": "91e1cb87d4e8280ab9dd131c3834e616fc335116c5c07e0cc3c54a25d7810c65"
+    "h": "93a4e1ef340263513a27e264a816c2a2fa4dc0855f652e8ff654ceaf4eab1acb"
   },
   "/reference/en/verify-lgns-ailgns-safety/": {
     "d": "2026-12-09",
@@ -233,7 +233,7 @@
   },
   "/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/": {
     "d": "2026-12-09",
-    "h": "73272c0b3c570a4ca4af7dfefcae1edd7269810f6bdb5fcfd9c27a2639053660"
+    "h": "5e160fa46814f83c9ce905a38f76b816bf604dbc1f69d0ce01f50b028db07277"
   },
   "/reference/hi/": {
     "d": "2026-12-09",
@@ -321,7 +321,7 @@
   },
   "/reference/hi/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-09",
-    "h": "440bcc84f1784021d9d328626fdc28dadb9a3152c203a6498a93ca9beef059a4"
+    "h": "924633cc6eff5151747fd5fa17cbb86d1cb425604294c8606658f8a5e94700a6"
   },
   "/reference/hi/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-09",
@@ -529,7 +529,7 @@
   },
   "/reference/ko/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-09",
-    "h": "75bcfd06eee8c0478ca92b176ed56f87ef42e8eb3cc14f8b59f107a80924d322"
+    "h": "44c49b5ed6799ff896325ebaa6ff4ed5462eeff8bf6d3fa6d248626b0a6a47c4"
   },
   "/reference/ko/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-09",
@@ -653,7 +653,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-09",
-    "h": "ffcb78d0aaba471715488c5f191eed8aa74f61e48d3202b288fb8ef69c24e561"
+    "h": "ab7e83f2493d78dd64ad98950a692db31699e873c27a6e0eccb1f4b042c55b63"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -689,7 +689,7 @@
   },
   "/reference/zh/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-09",
-    "h": "d8ef93300b8da1a79f4762b8fe8589e96a66a8b0e97896a7e4a7d951ad352be6"
+    "h": "092daa7908538f0cc9567bfd6c5bada2bbe94353da3aed9a7e24c8d8b3be085a"
   },
   "/reference/zh/anubis-explorer-scan/": {
     "d": "2026-12-09",
@@ -713,7 +713,7 @@
   },
   "/reference/zh/anubis-swap-open-error-fix/": {
     "d": "2026-12-09",
-    "h": "5ca2c32b97f2acb2105a6f7399cddfeac3ec2259924ea774c7b049c047f2db37"
+    "h": "86fd3bd18716181294f0fa46d63124ab61e1d83dc15cf94aba04f3b02a1bd65c"
   },
   "/reference/zh/anubis-wallet-balance/": {
     "d": "2026-12-09",
@@ -733,11 +733,11 @@
   },
   "/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-09",
-    "h": "26e08bf2c1a7f03b9dd370cc468463c5c4f1353c025c14fa364e1352ef5598fc"
+    "h": "9562321636d995b39d90b2fded0ed08a0badb338bb58b08a38f3987aaaf6fbbb"
   },
   "/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/": {
     "d": "2026-12-09",
-    "h": "a35cdbcde2e1f10e0cc6dd037e45778afedb644fed9c0fe8493f212aa3cfb55c"
+    "h": "1856fe8c3e1f5dc9a1310eccff6c4e626a7f28296eb3f9f5e33f707c9a423d98"
   },
   "/reference/zh/bridge/": {
     "d": "2026-12-09",
@@ -749,7 +749,7 @@
   },
   "/reference/zh/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-09",
-    "h": "a5c37b4d41f743ac6ee751950b159a44b020d60ecf6b96886b9ab960328fcd4d"
+    "h": "c674460c52eaaad72cb00a7d69b704ab1bf848ea7b1bd49cdd94aec387dbb512"
   },
   "/reference/zh/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-09",
@@ -869,7 +869,7 @@
   },
   "/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/": {
     "d": "2026-12-09",
-    "h": "90107e802c200156f6782ac332e138b8cec4ef2f07ec3b3f5462d3b7b606e61a"
+    "h": "62acce7e53a5014a92bbcc877656d5f696d8dc559867fd64184069beae5ddf6c"
   },
   "/reference/zh/verify-lgns-ailgns-safety/": {
     "d": "2026-12-09",
@@ -881,6 +881,6 @@
   },
   "/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/": {
     "d": "2026-12-09",
-    "h": "5243db4ab6aebaf8ef219f0df4e1f323700c962044eb8cb338ade296e6a612bd"
+    "h": "b47686c40a8a78518f65b48449e9556f34fe28bc851595deaf9c6001e27ec82d"
   }
 }

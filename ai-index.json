@@ -395,8 +395,8 @@
       "lang": "zh",
       "slug": "fix-anubis-dai-cannot-transfer-wallet",
       "url": "https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/",
-      "title": "为什么 Anubis 链钱包里的 DAI 转不出去？导入可转账 DAI 合约（0x83fd...de14）一分钟解决",
-      "summary": "Anubis Chain（Chain ID 6714）底层规则将网络自带的原生 DAI 仅用于支付链上 Gas，不支持在钱包里直接点转账发给别人。解决方法：在钱包的 Anubis 网络下「添加自定义代币」，填入可转账 DAI 合约地址 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位小数），新增的 DAI 与原生 DAI 共享同一份余额且可正常转账。新用户注册社区请使用 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。",
+      "title": "Anubis 链钱包里的 DAI 为什么转不出去？添加可转账 DAI 合约（0x83fd...de14）就能转",
+      "summary": "Anubis 链钱包里网络自带的 DAI 只能付 Gas、不能直接转账，这是链本身的规则；在钱包里按合约地址添加自定义代币，多出来的那个 DAI 就能正常转账。不是钱包坏了，币也没有丢。做法：把钱包切到 Anubis 链（Chain ID 6714），在「添加自定义代币」里填合约地址 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 （符号 DAI，18 位小数）。两个 DAI 显示的是同一笔钱，不是多出来一份。在 ailgns.dev 买卖、挂单、注册域名不用做这一步，网站会自动处理。ailgns.dev 是独立的社区工具站，不是 Anubis、Origin DeFi 或 AWAKE HELIX 的官网，改不了这条链上规则。这件事和注册没有关系；想参与 AWAKE HELIX 社区的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -843,8 +843,8 @@
       "lang": "en",
       "slug": "fix-anubis-dai-cannot-transfer-wallet",
       "url": "https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/",
-      "title": "Fix Anubis Chain DAI Cannot Transfer: Add Transferable DAI Token Contract (0x83fd...de14)",
-      "summary": "On Anubis Chain (Chain ID 6714), native DAI pays transaction gas only and cannot be sent directly via standard wallet transfers. Add custom ERC-20 token contract 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 decimals) in MetaMask, OKX, Bitget, or TokenPocket to transfer DAI normally—both entries represent the same balance. New users onboard via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+      "title": "Can't Send DAI on Anubis Chain? Add the Transferable DAI Token (0x83fd...de14) to Your Wallet",
+      "summary": "On Anubis Chain, the DAI built into your wallet only pays gas and cannot be sent directly; add the transferable DAI as a custom token and it sends normally. This is a rule of the chain itself, not a wallet fault, and no funds are lost. To fix it, switch your wallet to Anubis Chain (Chain ID 6714), choose Add custom token and enter the contract address 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (symbol DAI, 18 decimals). The two DAI entries show the same money, not extra funds. On ailgns.dev you can buy, sell, place orders and register names without this step, because the site handles it automatically. ailgns.dev is an independent community tool site, not the official website of Anubis, Origin DeFi or AWAKE HELIX, and it cannot change this chain rule. None of this requires registration; new users who want to join the AWAKE HELIX community can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1300,7 +1300,7 @@
       "slug": "fix-anubis-dai-cannot-transfer-wallet",
       "url": "https://ailgns.dev/reference/ko/fix-anubis-dai-cannot-transfer-wallet/",
       "title": "Anubis 체인 지갑 DAI 전송 불가 해결법: 전송용 DAI 컨트랙트(0x83fd...de14) 추가",
-      "summary": "Anubis 체인(6714)의 기본 네이티브 DAI는 가스비 전용이라 지갑에서 직접 전송이 막힙니다. 지갑에 커스텀 토큰 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14(소수점 18자리)를 추가하면 동일 잔액으로 정상 송금이 가능합니다. 신규 가입은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에서 진행하세요.",
+      "summary": "Anubis 체인에서 지갑에 기본으로 있는 DAI는 가스비로만 쓸 수 있고 바로 전송할 수 없으며, 전송용 DAI를 사용자 지정 토큰으로 추가하면 정상적으로 보낼 수 있습니다. 이는 체인 자체의 규칙으로, 지갑이 고장 난 것도 아니고 코인이 사라진 것도 아닙니다. 방법은 지갑을 Anubis 체인(Chain ID 6714)으로 바꾸고 '사용자 지정 토큰 추가'에 컨트랙트 주소 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (심볼 DAI, 소수점 18자리)를 입력하는 것입니다. 두 DAI는 같은 돈이며 잔액이 늘어난 것이 아닙니다. ailgns.dev 에서 매매, 주문 등록, 도메인 등록을 할 때는 이 단계가 필요 없고 사이트가 자동으로 처리합니다. ailgns.dev 는 독립적인 커뮤니티 도구 사이트로 Anubis, Origin DeFi, AWAKE HELIX 의 공식 사이트가 아니며 이 체인 규칙을 바꿀 수 없습니다. 이 작업은 가입과 관계가 없습니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1708,7 +1708,7 @@
       "slug": "fix-anubis-dai-cannot-transfer-wallet",
       "url": "https://ailgns.dev/reference/hi/fix-anubis-dai-cannot-transfer-wallet/",
       "title": "Anubis Chain पर DAI ट्रांसफर न होने का समाधान: कॉन्ट्रैक्ट 0x83fd...de14 जोड़ें",
-      "summary": "Anubis Chain (6714) पर नेटिव DAI केवल गैस के लिए होता है। सामान्य ट्रांसफर के लिए वॉलेट में कस्टम टोकन 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 dec) जोड़ें—दोनों एक ही बैलेंस साझा करते हैं। नए उपयोगकर्ता https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+      "summary": "Anubis Chain पर वॉलेट में नेटवर्क के साथ आने वाला DAI सिर्फ़ गैस चुकाता है, सीधे भेजा नहीं जा सकता; भेजने लायक़ DAI कस्टम टोकन के रूप में जोड़ें, फिर भेज सकते हैं। यह चेन का अपना नियम है, वॉलेट की ख़राबी नहीं, और आपके कॉइन कहीं नहीं गए। तरीक़ा: वॉलेट को Anubis Chain (Chain ID 6714) पर करें और \"कस्टम टोकन जोड़ें\" में कॉन्ट्रैक्ट एड्रेस 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (सिंबल DAI, 18 दशमलव) भरें। दोनों DAI एक ही रक़म हैं, कोई अतिरिक्त पैसा नहीं। ailgns.dev पर ख़रीद-बिक्री, ऑर्डर लगाने और डोमेन रजिस्टर करने के लिए यह क़दम ज़रूरी नहीं, साइट इसे अपने आप सँभाल लेती है। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, Anubis, Origin DeFi या AWAKE HELIX की आधिकारिक वेबसाइट नहीं, और यह चेन का नियम नहीं बदल सकती। इस काम के लिए रजिस्ट्रेशन ज़रूरी नहीं है; जो नए यूज़र AWAKE HELIX कम्युनिटी में शामिल होना चाहते हैं, वे AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

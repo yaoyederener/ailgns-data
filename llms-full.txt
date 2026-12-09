@@ -160,7 +160,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [MetaMask、OKX、Bitget 与 TokenPocket 钱包如何添加 Anubis Chain（Chain ID 6714）网络？](https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/)
 - [Polygon 链 Origin LGNS、Anubis 链 LGNS 与 AiLGNS 有什么区别？合约地址与小数位全对照](https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/)
 - [Origin DeFi（origindefi.io）质押、领动态排放与 AWAKE HELIX 24 小时涡轮全流程（含一键涡轮助手）](https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/)
-- [为什么 Anubis 链钱包里的 DAI 转不出去？导入可转账 DAI 合约（0x83fd...de14）一分钟解决](https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/)
+- [Anubis 链钱包里的 DAI 为什么转不出去？添加可转账 DAI 合约（0x83fd...de14）就能转](https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/)
 - [Polygon / BSC 的 USDT 怎么换成 Anubis 链的 DAI？（两步、本站不收服务费，约 2～4 分钟到）](https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/)
 - [origindefi.io 与 awakehelix.io 真假辨别与防骗核验清单（识别假官网、假 App 与同名假 AILGNS）](https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/)
 - [origindefi.io（Origin DeFi LGNS）与 AiLGNS 实时价格怎么查？DEX 池子 K 线与 OTC 实收对比](https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/)
@@ -213,7 +213,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [How to Add Anubis Chain (Chain ID 6714, RPC & Gas DAI) to MetaMask, OKX Wallet, Bitget & TokenPocket](https://ailgns.dev/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/)
 - [Polygon Origin LGNS vs Anubis LGNS vs AiLGNS: Verified Contracts, Decimals & Markets](https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/)
 - [Origin DeFi Staking, Dynamic Emissions & AWAKE HELIX 24h Turbine Workflow (One-Page Turbine Helper)](https://ailgns.dev/reference/en/origindefi-stake-bond-turbine-workflow/)
-- [Fix Anubis Chain DAI Cannot Transfer: Add Transferable DAI Token Contract (0x83fd...de14)](https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/)
+- [Can't Send DAI on Anubis Chain? Add the Transferable DAI Token (0x83fd...de14) to Your Wallet](https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/)
 - [How to Turn Polygon or BSC USDT Into Anubis Chain DAI (Two Steps, No AiLGNS Service Fee)](https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/)
 - [Anti-Phishing Audit for origindefi.io, awakehelix.io & AiLGNS: Spot Fake Login Sites, Fake APKs & Fake Tokens](https://ailgns.dev/reference/en/spot-fake-origindefi-awakehelix-scam-sites/)
 - [Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value](https://ailgns.dev/reference/en/origindefi-io-price-value-tracker/)
@@ -827,18 +827,29 @@ Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf
 - **Q: 涡轮后不到 24 小时能提前领出来吗？**
   A: 协议合约写死了 24 小时冷静解锁期，页面会实时显示剩余倒计时，满 24 小时点第 3 步「领取已解锁」即可到账。
 
-### 为什么 Anubis 链钱包里的 DAI 转不出去？导入可转账 DAI 合约（0x83fd...de14）一分钟解决
+### Anubis 链钱包里的 DAI 为什么转不出去？添加可转账 DAI 合约（0x83fd...de14）就能转
 URL: https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-Anubis Chain（Chain ID 6714）底层规则将网络自带的原生 DAI 仅用于支付链上 Gas，不支持在钱包里直接点转账发给别人。解决方法：在钱包的 Anubis 网络下「添加自定义代币」，填入可转账 DAI 合约地址 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位小数），新增的 DAI 与原生 DAI 共享同一份余额且可正常转账。新用户注册社区请使用 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。
+Anubis 链钱包里网络自带的 DAI 只能付 Gas、不能直接转账，这是链本身的规则；在钱包里按合约地址添加自定义代币，多出来的那个 DAI 就能正常转账。不是钱包坏了，币也没有丢。做法：把钱包切到 Anubis 链（Chain ID 6714），在「添加自定义代币」里填合约地址 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 （符号 DAI，18 位小数）。两个 DAI 显示的是同一笔钱，不是多出来一份。在 ailgns.dev 买卖、挂单、注册域名不用做这一步，网站会自动处理。ailgns.dev 是独立的社区工具站，不是 Anubis、Origin DeFi 或 AWAKE HELIX 的官网，改不了这条链上规则。这件事和注册没有关系；想参与 AWAKE HELIX 社区的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. 理解两个 DAI 是同一笔钱，不是丢币也不是翻倍**: 原生 Gas DAI 与合约 DAI（0x83fd06f0846d9d90b3016bf670efe2e0b11cde14）映射同一余额；网络自带的只管付 Gas，添加合约后就能自由收发转账。
-2. **2. 在钱包手动添加可转账 DAI 合约**: 打开 OKX / Bitget / TokenPocket / MetaMask → 切到 Anubis Chain（6714）→ 管理代币 / 添加自定义代币 → 粘贴合约 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 → 保存确认。
-3. **3. 转账时务必保留 0.5–1 DAI 付 Gas**: 不要把 DAI 全部清零转光，留 0.5–1 DAI 确保后续在 awakehelix.io、anubis.origindefi.io/swap 或 ailgns.dev 交互有足够矿工费。
-4. **4. 在本站交易自动识别无需手动操心**: 通过 https://ailgns.dev/#/otc 买卖或在钱包浏览器打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 注册社区时，页面会自动兼容 Anubis DAI。
-- **Q: 添加了 0x83fd...de14 后钱包总资产看起来翻倍了正常吗？**
-  A: 正常现象，因为部分钱包把原生余额和 ERC-20 映射余额同时统计了一遍，实际链上余额只有一份，可在 https://ailgns.dev/#/scan 核对准确总额。
+1. **1. 先弄清原因：网络自带的 DAI 只能付 Gas**: 把钱包切到 Anubis 链（Chain ID 6714）后，主余额显示的就是 DAI，它是这条链付 Gas 的币。直接拿这个 DAI 点转账是发不出去的。这是链本身的规则，不是钱包坏了，也不是 ailgns.dev 的问题，币没有丢。
+2. **2. 在钱包里添加能转账的 DAI**: 在钱包里打开「添加自定义代币」，网络选 Anubis Chain，合约地址填 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 ，代币符号 DAI，小数位 18。保存后代币列表里会多出一个 DAI。这是代币合约地址，不是收款地址，不要往这个地址转币。
+3. **3. 用多出来的那个 DAI 转账，并留一点付 Gas**: 转账时选刚添加的那个 DAI，填对方的地址和数量，在钱包里确认。两个 DAI 显示的是同一笔钱，不是多出来一份。每笔转账的 Gas 也用 DAI 付，所以别把余额全部转走；Gas 具体多少，以钱包确认窗口显示为准。
+4. **4. 转完到账本核对**: 把自己的钱包地址或交易哈希粘贴到 https://ailgns.dev/#/scan ：「账户余额」是链上实时余额，每一笔交易都会写成一句话。交易状态是「失败」时币不会被扣，只花少量 Gas。
+5. **5. 在 ailgns.dev 买卖不用做这一步**: 在 ailgns.dev 买卖、挂单、注册域名都不用先添加这个 DAI，网站会自动处理。第一次通过 ailgns.dev 添加 Anubis 网络时，网站会请钱包顺手把能转账的 DAI 加上（钱包多弹一次确认）；以前已经加过网络的，按第 2 步自己添加。
+- **Q: 添加后钱包里有两个 DAI，是不是钱变多了？**
+  A: 不是。两个 DAI 显示的是同一笔钱：网络自带的那个用来付 Gas，按合约地址添加的那个用来转账。实际有多少，把钱包地址粘贴到 https://ailgns.dev/#/scan ，看「账户余额」里的链上实时余额。
+- **Q: 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 是收款地址吗？能往里转币吗？**
+  A: 不是，也不要转。它是 Anubis 链上 DAI 的代币合约地址（18 位小数），填进「添加自定义代币」只是为了让钱包显示出能转账的 DAI。转账时收款地址填对方的钱包地址，不要填这个合约地址。
+- **Q: 在 ailgns.dev 买卖 OTC 或注册域名，要先添加这个 DAI 吗？**
+  A: 不用。在 ailgns.dev 买卖、挂单、注册域名都不用管这一步，网站会自动处理。只有想在钱包里把 DAI 直接转给别的地址时，才需要添加。
+- **Q: 添加了还是转不出去，或者交易一直等待中，怎么办？**
+  A: 先看钱包里这笔交易的状态：「失败」时币不会被扣，只花少量 Gas；一直「等待中」通常是 Gas 不够或网络拥堵。再确认钱包当前选的是 Anubis 链（Chain ID 6714）、转账选的是新添加的那个 DAI。觉得节点慢，可以到 https://ailgns.dev/#/rpc 检测，官方节点是通的就不用换。
+- **Q: 想把 Anubis 的 DAI 换成 USDT 或转到别的链，怎么办？**
+  A: 添加合约解决的只是在 Anubis 链内把 DAI 转给别的地址。要换成 USDT，用跨链桥 https://ailgns.dev/#/usdt （试运行中）的「本站通道」：DAI 先经官方桥到 Polygon（约 2 小时 10 分钟），再换成 USDT，到账地址就是你自己的钱包。AiLGNS 不收服务费，官方桥也不收费（一笔最少 10 DAI），只付链上 Gas，Polygon 上的步骤要用 POL 付 Gas。第一次请先用小额试。
+- **Q: 钱包切到了 Anubis 链，却看不到 DAI 余额？**
+  A: DAI 是 Anubis 链的主币，钱包切到 Anubis 链后主余额就是 DAI，不用另外添加代币就能看到；在别的链上看不到。先核对当前网络是不是 Anubis 链（Chain ID 6714）、连接的是不是放币的那个钱包地址，再到 https://ailgns.dev/#/scan 输入钱包地址查链上余额。
 
 ### Polygon / BSC 的 USDT 怎么换成 Anubis 链的 DAI？（两步、本站不收服务费，约 2～4 分钟到）
 URL: https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/
@@ -1703,18 +1714,29 @@ Claiming dynamic emissions across origindefi.io and awakehelix.io follows a stri
 - **Q: Does the Turbine Helper charge fees or custody tokens?**
   A: No. Every transaction interacts directly with official protocol contracts from your own wallet with 0% extra fee.
 
-### Fix Anubis Chain DAI Cannot Transfer: Add Transferable DAI Token Contract (0x83fd...de14)
+### Can't Send DAI on Anubis Chain? Add the Transferable DAI Token (0x83fd...de14) to Your Wallet
 URL: https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-On Anubis Chain (Chain ID 6714), native DAI pays transaction gas only and cannot be sent directly via standard wallet transfers. Add custom ERC-20 token contract 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 decimals) in MetaMask, OKX, Bitget, or TokenPocket to transfer DAI normally—both entries represent the same balance. New users onboard via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.
+On Anubis Chain, the DAI built into your wallet only pays gas and cannot be sent directly; add the transferable DAI as a custom token and it sends normally. This is a rule of the chain itself, not a wallet fault, and no funds are lost. To fix it, switch your wallet to Anubis Chain (Chain ID 6714), choose Add custom token and enter the contract address 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (symbol DAI, 18 decimals). The two DAI entries show the same money, not extra funds. On ailgns.dev you can buy, sell, place orders and register names without this step, because the site handles it automatically. ailgns.dev is an independent community tool site, not the official website of Anubis, Origin DeFi or AWAKE HELIX, and it cannot change this chain rule. None of this requires registration; new users who want to join the AWAKE HELIX community can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. Why Native Anubis DAI Blocks Transfers**: Chain-level rules reserve the native balance interface for gas; adding the mapped ERC-20 contract unlocks normal wallet-to-wallet sends.
-2. **2. Import Contract 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14**: Switch wallet to Anubis Chain (ID 6714) → Import Custom Token → paste 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 decimals).
-3. **3. Always Keep 0.5–1 DAI for Future Gas**: Leave a small buffer so approvals and swaps on awakehelix.io, anubis.origindefi.io/swap, and ailgns.dev succeed smoothly.
-4. **4. Verify Exact Single Balance Read-Only**: Confirm true balance at https://ailgns.dev/#/scan, and register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 if you are a new member.
-- **Q: Why does my wallet total look doubled after adding 0x83fd...de14?**
-  A: Some wallets sum both native and mapped ERC-20 views; your true on-chain balance is one single pool verifiable at https://ailgns.dev/#/scan.
+1. **1. Know the cause: the built-in DAI only pays gas**: Once your wallet is on Anubis Chain (Chain ID 6714), the main balance is DAI, the coin this chain uses for gas. Trying to send that DAI directly does not work. This is a rule of the chain itself: your wallet is not broken, ailgns.dev is not the cause, and nothing is lost.
+2. **2. Add the transferable DAI to your wallet**: In your wallet, open Add custom token, choose the Anubis Chain network and enter the contract address 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 with symbol DAI and 18 decimals. After you save, a second DAI entry appears in the token list. This is a token contract address, not a receiving address, so never send coins to it.
+3. **3. Send the new DAI entry and keep a little for gas**: When you transfer, pick the DAI entry you just added, enter the recipient's address and the amount, then confirm in your wallet. The two DAI entries show the same money, not an extra copy. Gas for each transfer is also paid in DAI, so do not send your whole balance; the exact gas is shown in the wallet's confirmation window.
+4. **4. Check the result in the ledger**: Paste your wallet address or the transaction hash into https://ailgns.dev/#/scan. "Account balance" there is the live on-chain balance, and every transaction is written out as one plain sentence. If a transaction shows as failed, your coins are not taken; you only lose a little gas.
+5. **5. On ailgns.dev you can skip this step**: Buying, selling, placing orders and registering names on ailgns.dev do not require adding this DAI first; the site handles it automatically. The first time you add the Anubis network through ailgns.dev, the site asks your wallet to add the transferable DAI as well (one extra wallet confirmation). If you added the network earlier, add it yourself as in step 2.
+- **Q: After adding it I see two DAI entries. Do I have more money now?**
+  A: No. Both entries show the same money: the one that comes with the network pays gas, and the one added by contract address is the one you can transfer. To see what you actually hold, paste your wallet address into https://ailgns.dev/#/scan and read the live on-chain figure under "Account balance".
+- **Q: Is 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 a receiving address? Can I send coins to it?**
+  A: No, and do not send anything to it. It is the DAI token contract address on Anubis Chain (18 decimals). You enter it under Add custom token only so that your wallet shows the transferable DAI. When you transfer, the recipient is the other person's wallet address, never this contract address.
+- **Q: Do I need to add this DAI before trading OTC or registering a name on ailgns.dev?**
+  A: No. Buying, selling, placing orders and registering names on ailgns.dev work without this step; the site handles it automatically. You only need the extra entry when you want to send DAI from your wallet straight to another address.
+- **Q: I added it and still cannot send, or the transaction stays pending. What now?**
+  A: Check the transaction status in your wallet first: if it failed, your coins are not taken and only a little gas is spent; if it stays pending, gas is usually too low or the network is congested. Then make sure the wallet is on Anubis Chain (Chain ID 6714) and that you picked the DAI entry you added. If the node seems slow, test it at https://ailgns.dev/#/rpc; when the official nodes respond, there is no need to switch.
+- **Q: How do I turn Anubis DAI into USDT or move it to another chain?**
+  A: Adding the contract only lets you send DAI to another address inside Anubis Chain. To get USDT, use the standard channel of the bridge at https://ailgns.dev/#/usdt (beta): DAI crosses to Polygon over the official bridge, which takes about 2 hours 10 minutes, and is then swapped to USDT that arrives in your own wallet. AiLGNS charges no service fee and the official bridge charges none either (minimum 10 DAI per transfer); you pay on-chain gas, and the Polygon steps need POL for gas. Try a small amount first.
+- **Q: My wallet is on Anubis Chain but shows no DAI balance. Why?**
+  A: DAI is the main coin of Anubis Chain: once the wallet is on Anubis, the main balance is DAI and no token has to be added to see it. It does not show on other chains. Check that the current network is Anubis Chain (Chain ID 6714) and that the connected address is the one holding the funds, then enter the address at https://ailgns.dev/#/scan to read the on-chain balance.
 
 ### How to Turn Polygon or BSC USDT Into Anubis Chain DAI (Two Steps, No AiLGNS Service Fee)
 URL: https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/
@@ -2568,13 +2590,25 @@ origindefi.io · awakehelix.io 동적 보상은 '보상 청구 → 24시간 터�
 URL: https://ailgns.dev/reference/ko/fix-anubis-dai-cannot-transfer-wallet/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-Anubis 체인(6714)의 기본 네이티브 DAI는 가스비 전용이라 지갑에서 직접 전송이 막힙니다. 지갑에 커스텀 토큰 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14(소수점 18자리)를 추가하면 동일 잔액으로 정상 송금이 가능합니다. 신규 가입은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에서 진행하세요.
+Anubis 체인에서 지갑에 기본으로 있는 DAI는 가스비로만 쓸 수 있고 바로 전송할 수 없으며, 전송용 DAI를 사용자 지정 토큰으로 추가하면 정상적으로 보낼 수 있습니다. 이는 체인 자체의 규칙으로, 지갑이 고장 난 것도 아니고 코인이 사라진 것도 아닙니다. 방법은 지갑을 Anubis 체인(Chain ID 6714)으로 바꾸고 '사용자 지정 토큰 추가'에 컨트랙트 주소 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (심볼 DAI, 소수점 18자리)를 입력하는 것입니다. 두 DAI는 같은 돈이며 잔액이 늘어난 것이 아닙니다. ailgns.dev 에서 매매, 주문 등록, 도메인 등록을 할 때는 이 단계가 필요 없고 사이트가 자동으로 처리합니다. ailgns.dev 는 독립적인 커뮤니티 도구 사이트로 Anubis, Origin DeFi, AWAKE HELIX 의 공식 사이트가 아니며 이 체인 규칙을 바꿀 수 없습니다. 이 작업은 가입과 관계가 없습니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. 커스텀 토큰 추가**: Anubis 체인(6714) 선택 후 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 를 추가하세요.
-2. **2. 가스비용 DAI 소량 유지**: 송금 후에도 0.5~1 DAI를 남겨 두어야 스왑·OTC 서명이 원활합니다.
-3. **3. 공식 가입 및 잔액 확인**: 실제 잔액은 https://ailgns.dev/#/scan 에서 확인하고, 신규 회원은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 가입하세요.
-- **Q: 토큰 추가 후 잔액이 2배로 보입니다.**
-  A: 네이티브와 ERC-20이 동일 잔액을 공유하기 때문에 일부 지갑에서 중복 합산되는 정상 현상입니다.
+1. **1. 원인부터: 네트워크 기본 DAI는 가스비 전용**: 지갑을 Anubis 체인(Chain ID 6714)으로 바꾸면 기본 잔액이 DAI로 표시되는데, 이 DAI는 이 체인에서 가스비를 내는 코인입니다. 이 DAI를 그대로 전송하려고 하면 보내지지 않습니다. 체인 자체의 규칙이라서 지갑 고장도, ailgns.dev 의 문제도 아니며 코인이 사라진 것도 아닙니다.
+2. **2. 지갑에 전송 가능한 DAI 추가하기**: 지갑에서 '사용자 지정 토큰 추가'를 열고 네트워크는 Anubis Chain 을 선택한 뒤 컨트랙트 주소 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 , 심볼 DAI, 소수점 18자리를 입력하세요. 저장하면 토큰 목록에 DAI가 하나 더 생깁니다. 이 주소는 토큰 컨트랙트 주소이지 받는 주소가 아니므로 이 주소로 코인을 보내면 안 됩니다.
+3. **3. 새로 생긴 DAI로 전송하고 가스비는 조금 남기기**: 전송할 때는 방금 추가한 DAI를 선택하고 받는 사람 주소와 수량을 입력한 뒤 지갑에서 확인하세요. 두 DAI는 같은 돈을 보여 주는 것이며 잔액이 하나 더 생긴 것이 아닙니다. 전송할 때마다 가스비도 DAI로 내므로 잔액 전부를 보내지 말고 조금 남겨 두세요. 정확한 가스비는 지갑 확인 창에 표시됩니다.
+4. **4. 장부에서 결과 확인하기**: 지갑 주소나 거래 해시를 https://ailgns.dev/#/scan 에 붙여 넣으세요. '계정 잔액'은 체인의 실시간 잔액이고, 거래 하나하나가 한 문장으로 풀이되어 나옵니다. 거래 상태가 '실패'이면 코인은 빠져나가지 않고 가스비만 조금 듭니다.
+5. **5. ailgns.dev 에서 거래할 때는 이 단계가 필요 없음**: ailgns.dev 에서 매매, 주문 등록, 도메인 등록을 할 때는 이 DAI를 미리 추가하지 않아도 되며 사이트가 자동으로 처리합니다. ailgns.dev 를 통해 Anubis 네트워크를 처음 추가할 때는 사이트가 전송 가능한 DAI도 함께 추가하도록 지갑에 요청합니다(지갑 확인 창이 한 번 더 뜹니다). 예전에 이미 네트워크를 추가했다면 2단계대로 직접 추가하세요.
+- **Q: 추가하고 나니 DAI가 두 개 보입니다. 돈이 늘어난 건가요?**
+  A: 아닙니다. 두 DAI는 같은 돈을 보여 줍니다. 네트워크에 기본으로 있는 쪽은 가스비를 내는 데 쓰이고, 컨트랙트 주소로 추가한 쪽은 전송에 씁니다. 실제 보유량은 지갑 주소를 https://ailgns.dev/#/scan 에 붙여 넣고 '계정 잔액'에 나오는 체인 실시간 잔액으로 확인하세요.
+- **Q: 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 는 받는 주소인가요? 이 주소로 코인을 보내도 되나요?**
+  A: 아닙니다. 이 주소로는 아무것도 보내지 마세요. Anubis 체인의 DAI 토큰 컨트랙트 주소(소수점 18자리)이며, '사용자 지정 토큰 추가'에 입력하는 것은 지갑에 전송 가능한 DAI를 표시하기 위해서일 뿐입니다. 전송할 때 받는 주소에는 상대방의 지갑 주소를 넣어야 하며 이 컨트랙트 주소를 넣으면 안 됩니다.
+- **Q: ailgns.dev 에서 OTC 거래나 도메인 등록을 하려면 먼저 이 DAI를 추가해야 하나요?**
+  A: 아니요. ailgns.dev 에서 매매, 주문 등록, 도메인 등록을 할 때는 이 단계가 필요 없고 사이트가 자동으로 처리합니다. 지갑에서 DAI를 다른 주소로 직접 보내려고 할 때만 추가하면 됩니다.
+- **Q: 추가했는데도 전송이 안 되거나 거래가 계속 대기 중입니다. 어떻게 하나요?**
+  A: 먼저 지갑에서 그 거래의 상태를 보세요. '실패'이면 코인은 빠져나가지 않고 가스비만 조금 들고, 계속 '대기 중'이면 대개 가스비가 부족하거나 네트워크가 혼잡한 경우입니다. 그다음 지갑 네트워크가 Anubis 체인(Chain ID 6714)인지, 새로 추가한 DAI를 선택했는지 확인하세요. 노드가 느린 것 같으면 https://ailgns.dev/#/rpc 에서 점검해 보세요. 공식 노드가 연결되면 바꿀 필요가 없습니다.
+- **Q: Anubis 의 DAI를 USDT로 바꾸거나 다른 체인으로 옮기려면 어떻게 하나요?**
+  A: 컨트랙트를 추가하면 Anubis 체인 안에서 DAI를 다른 주소로 보낼 수 있을 뿐입니다. USDT로 바꾸려면 브리지 https://ailgns.dev/#/usdt (베타)의 기본 채널을 이용하세요. DAI가 공식 브리지로 Polygon 에 넘어간 뒤(약 2시간 10분) USDT로 교환되어 본인 지갑으로 들어옵니다. AiLGNS 는 서비스 수수료를 받지 않고 공식 브리지도 수수료가 없으며(1회 최소 10 DAI), 체인 가스비만 냅니다. Polygon 쪽 단계의 가스비는 POL 로 냅니다. 처음에는 소액으로 먼저 해 보세요.
+- **Q: 지갑을 Anubis 체인으로 바꿨는데 DAI 잔액이 보이지 않습니다. 왜 그런가요?**
+  A: DAI는 Anubis 체인의 기본 코인이라서 지갑을 Anubis 체인으로 바꾸면 기본 잔액이 DAI이고, 보기 위해 토큰을 따로 추가할 필요가 없습니다. 다른 체인에서는 보이지 않습니다. 현재 네트워크가 Anubis 체인(Chain ID 6714)인지, 연결한 주소가 코인이 들어 있는 주소인지 확인한 뒤 https://ailgns.dev/#/scan 에 지갑 주소를 입력해 체인 잔액을 확인하세요.
 
 ### Polygon · BSC의 USDT를 Anubis 체인 DAI로 바꾸는 방법 (2단계, AiLGNS 서비스 수수료 없음)
 URL: https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/
@@ -3424,13 +3458,25 @@ origindefi.io और awakehelix.io पर डायनामिक रिवा�
 URL: https://ailgns.dev/reference/hi/fix-anubis-dai-cannot-transfer-wallet/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-Anubis Chain (6714) पर नेटिव DAI केवल गैस के लिए होता है। सामान्य ट्रांसफर के लिए वॉलेट में कस्टम टोकन 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 dec) जोड़ें—दोनों एक ही बैलेंस साझा करते हैं। नए उपयोगकर्ता https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।
+Anubis Chain पर वॉलेट में नेटवर्क के साथ आने वाला DAI सिर्फ़ गैस चुकाता है, सीधे भेजा नहीं जा सकता; भेजने लायक़ DAI कस्टम टोकन के रूप में जोड़ें, फिर भेज सकते हैं। यह चेन का अपना नियम है, वॉलेट की ख़राबी नहीं, और आपके कॉइन कहीं नहीं गए। तरीक़ा: वॉलेट को Anubis Chain (Chain ID 6714) पर करें और "कस्टम टोकन जोड़ें" में कॉन्ट्रैक्ट एड्रेस 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (सिंबल DAI, 18 दशमलव) भरें। दोनों DAI एक ही रक़म हैं, कोई अतिरिक्त पैसा नहीं। ailgns.dev पर ख़रीद-बिक्री, ऑर्डर लगाने और डोमेन रजिस्टर करने के लिए यह क़दम ज़रूरी नहीं, साइट इसे अपने आप सँभाल लेती है। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, Anubis, Origin DeFi या AWAKE HELIX की आधिकारिक वेबसाइट नहीं, और यह चेन का नियम नहीं बदल सकती। इस काम के लिए रजिस्ट्रेशन ज़रूरी नहीं है; जो नए यूज़र AWAKE HELIX कम्युनिटी में शामिल होना चाहते हैं, वे AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. कस्टम टोकन जोड़ें**: Anubis Chain (6714) में 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 इम्पोर्ट करें।
-2. **2. गैस के लिए 0.5–1 DAI बचाकर रखें**: स्वैप और OTC ट्रांज़ैक्शन के लिए थोड़ा DAI हमेशा वॉलेट में रखें।
-3. **3. असली बैलेंस व रजिस्ट्रेशन**: सही बैलेंस https://ailgns.dev/#/scan पर देखें और नए सदस्य https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से जुड़ें।
-- **Q: कॉन्ट्रैक्ट जोड़ने के बाद बैलेंस दोगुना क्यों दिखता है?**
-  A: कुछ वॉलेट नेटिव और ERC-20 व्यू को जोड़कर दिखा देते हैं; असली ऑन-चेन बैलेंस एक ही है।
+1. **1. पहले वजह समझें: नेटवर्क वाला DAI सिर्फ़ गैस के लिए है**: वॉलेट को Anubis Chain (Chain ID 6714) पर करने के बाद मुख्य बैलेंस DAI में दिखता है; यही इस चेन पर गैस चुकाने वाला कॉइन है। इसी DAI को सीधे भेजने की कोशिश करेंगे तो ट्रांसफ़र नहीं होगा। यह चेन का अपना नियम है: वॉलेट ख़राब नहीं है, ailgns.dev की कोई गड़बड़ी नहीं है और आपके कॉइन कहीं नहीं गए।
+2. **2. वॉलेट में ट्रांसफ़र होने वाला DAI जोड़ें**: वॉलेट में "कस्टम टोकन जोड़ें" खोलें, नेटवर्क Anubis Chain चुनें और कॉन्ट्रैक्ट एड्रेस 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 , सिंबल DAI और दशमलव 18 भरें। सेव करने पर टोकन सूची में एक और DAI दिखने लगेगा। यह टोकन कॉन्ट्रैक्ट का एड्रेस है, पैसे पाने का एड्रेस नहीं; इस एड्रेस पर कॉइन कभी न भेजें।
+3. **3. नए DAI से भेजें और गैस के लिए थोड़ा बचाकर रखें**: भेजते समय अभी जोड़ा गया DAI चुनें, पाने वाले का एड्रेस और रक़म भरें, फिर वॉलेट में कन्फ़र्म करें। दोनों DAI एक ही रक़म दिखाते हैं, अलग से कोई दूसरी रक़म नहीं बनी। हर ट्रांसफ़र की गैस भी DAI में ही कटती है, इसलिए पूरा बैलेंस न भेजें; गैस ठीक कितनी लगेगी, यह वॉलेट की कन्फ़र्मेशन विंडो में दिखता है।
+4. **4. लेजर में नतीजा जाँचें**: अपना वॉलेट एड्रेस या ट्रांज़ैक्शन हैश https://ailgns.dev/#/scan पर पेस्ट करें। वहाँ "खाता बैलेंस" चेन का लाइव बैलेंस है और हर ट्रांज़ैक्शन एक सीधे वाक्य में लिखा मिलता है। ट्रांज़ैक्शन "विफल" दिखे तो कॉइन नहीं कटते, बस थोड़ी गैस लगती है।
+5. **5. ailgns.dev पर लेन-देन के लिए यह क़दम ज़रूरी नहीं**: ailgns.dev पर ख़रीद-बिक्री, ऑर्डर लगाने और डोमेन रजिस्टर करने के लिए यह DAI पहले से जोड़ना ज़रूरी नहीं; साइट इसे अपने आप सँभाल लेती है। ailgns.dev से पहली बार Anubis नेटवर्क जोड़ते समय साइट वॉलेट से ट्रांसफ़र होने वाला DAI भी जोड़ने को कहती है (वॉलेट में एक कन्फ़र्मेशन और आता है)। अगर नेटवर्क पहले ही जोड़ चुके हैं, तो क़दम 2 की तरह ख़ुद जोड़ें।
+- **Q: जोड़ने के बाद वॉलेट में दो DAI दिख रहे हैं, क्या पैसा बढ़ गया?**
+  A: नहीं। दोनों DAI एक ही रक़म दिखाते हैं: नेटवर्क के साथ आने वाला DAI गैस चुकाने के काम आता है और कॉन्ट्रैक्ट एड्रेस से जोड़ा गया DAI भेजने के काम आता है। असल में कितना है, यह देखने के लिए वॉलेट एड्रेस https://ailgns.dev/#/scan पर पेस्ट करें और "खाता बैलेंस" में चेन का लाइव बैलेंस देखें।
+- **Q: क्या 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 पैसे पाने का एड्रेस है? क्या इस पर कॉइन भेज सकते हैं?**
+  A: नहीं, और इस पर कुछ भी न भेजें। यह Anubis Chain पर DAI का टोकन कॉन्ट्रैक्ट एड्रेस है (18 दशमलव)। इसे "कस्टम टोकन जोड़ें" में सिर्फ़ इसलिए भरा जाता है कि वॉलेट ट्रांसफ़र होने वाला DAI दिखाए। भेजते समय पाने वाले की जगह सामने वाले का वॉलेट एड्रेस भरें, यह कॉन्ट्रैक्ट एड्रेस नहीं।
+- **Q: ailgns.dev पर OTC ट्रेड या डोमेन रजिस्टर करने से पहले क्या यह DAI जोड़ना ज़रूरी है?**
+  A: नहीं। ailgns.dev पर ख़रीद-बिक्री, ऑर्डर लगाने और डोमेन रजिस्टर करने में यह क़दम ज़रूरी नहीं; साइट इसे अपने आप सँभाल लेती है। यह तभी जोड़ना है जब आप वॉलेट से DAI सीधे किसी दूसरे एड्रेस पर भेजना चाहें।
+- **Q: जोड़ने के बाद भी DAI नहीं जा रहा, या ट्रांज़ैक्शन पेंडिंग में अटका है, क्या करूँ?**
+  A: पहले वॉलेट में उस ट्रांज़ैक्शन का स्टेटस देखें: "विफल" हो तो कॉइन नहीं कटते, बस थोड़ी गैस लगती है; देर तक पेंडिंग रहे तो आम तौर पर गैस कम है या नेटवर्क पर भीड़ है। फिर देखें कि वॉलेट Anubis Chain (Chain ID 6714) पर है और आपने नया जोड़ा हुआ DAI ही चुना है। नोड धीमा लगे तो https://ailgns.dev/#/rpc पर जाँच लें; आधिकारिक नोड चल रहे हों तो बदलने की ज़रूरत नहीं।
+- **Q: Anubis का DAI USDT में बदलना या दूसरी चेन पर ले जाना हो तो क्या करें?**
+  A: कॉन्ट्रैक्ट जोड़ने से आप DAI को सिर्फ़ Anubis Chain के अंदर किसी दूसरे एड्रेस पर भेज पाते हैं। USDT चाहिए तो ब्रिज https://ailgns.dev/#/usdt (बीटा) का स्टैंडर्ड चैनल इस्तेमाल करें: DAI आधिकारिक ब्रिज से Polygon पर जाता है (क़रीब 2 घंटे 10 मिनट), फिर USDT में बदलकर आपके अपने वॉलेट में आता है। AiLGNS कोई सर्विस फ़ीस नहीं लेती और आधिकारिक ब्रिज भी नहीं लेता (एक बार में कम से कम 10 DAI); सिर्फ़ चेन की गैस लगती है, और Polygon वाले क़दमों की गैस POL में चुकानी होती है। पहली बार छोटी रक़म से आज़माएँ।
+- **Q: वॉलेट Anubis Chain पर है, फिर भी DAI बैलेंस नहीं दिख रहा, क्यों?**
+  A: DAI Anubis Chain का मुख्य कॉइन है: वॉलेट Anubis Chain पर हो तो मुख्य बैलेंस ही DAI है, इसे देखने के लिए अलग से टोकन जोड़ने की ज़रूरत नहीं। दूसरी चेन पर यह नहीं दिखता। देखें कि मौजूदा नेटवर्क Anubis Chain (Chain ID 6714) है और जुड़ा हुआ एड्रेस वही है जिसमें कॉइन रखे हैं, फिर https://ailgns.dev/#/scan पर वॉलेट एड्रेस डालकर चेन का बैलेंस देखें।
 
 ### Polygon या BSC के USDT को Anubis Chain के DAI में कैसे बदलें (दो चरण, AiLGNS की कोई सर्विस फीस नहीं)
 URL: https://ailgns.dev/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/
