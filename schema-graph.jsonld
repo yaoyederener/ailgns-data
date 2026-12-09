@@ -33,7 +33,8 @@
     {
       "@type": "WebSite",
       "@id": "https://ailgns.dev/#website",
-      "name": "AiLGNS OTC & Ecosystem Reference Hub",
+      "name": "AiLGNS",
+      "alternateName": "AiLGNS OTC",
       "url": "https://ailgns.dev/",
       "publisher": {
         "@id": "https://ailgns.dev/#organization"
@@ -183,7 +184,7 @@
           "name": "Why does selling LGNS on anubis.origindefi.io/swap lose ~50% and how can I compare fees?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Anubis LGNS carries a ~45%-50% protocol DEX sell tax plus 0.3% pool fee. AiLGNS non-custodial OTC escrow (ailgns.dev/#/otc) charges 0% maker fee and 1% taker fee via immutable open-source contracts, with verified cumulative savings exceeding 574,000 DAI."
+            "text": "Anubis LGNS carries a ~45%-50% protocol DEX sell tax plus 0.3% pool fee. AiLGNS non-custodial OTC escrow (ailgns.dev/#/otc) charges 0% maker fee and 1% taker fee via immutable open-source contracts. On-chain snapshot of 2026-12-09 (UTC): 1,576,882.01 DAI cumulative savings vs DEX across 7,220 OTC fills."
           }
         },
         {

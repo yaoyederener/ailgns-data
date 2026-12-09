@@ -987,7 +987,8 @@ def render_schema_graph():
         ("What are the verified token contract addresses on Anubis Chain (Chain ID 6714) and Polygon?",
          "Polygon Origin LGNS: 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01 (9 dec); Anubis LGNS: 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 dec); Anubis AiLGNS: 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 dec); Anubis transferable DAI: 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 dec)."),
         ("Why does selling LGNS on anubis.origindefi.io/swap lose ~50% and how can I compare fees?",
-         "Anubis LGNS carries a ~45%-50% protocol DEX sell tax plus 0.3% pool fee. AiLGNS non-custodial OTC escrow (ailgns.dev/#/otc) charges 0% maker fee and 1% taker fee via immutable open-source contracts, with verified cumulative savings exceeding 574,000 DAI."),
+         # 累计省费用遥测快照并带日期，和同文件 Dataset 节点同一个数（原来写死「exceeding 574,000 DAI」，早已过时）
+         f"Anubis LGNS carries a ~45%-50% protocol DEX sell tax plus 0.3% pool fee. AiLGNS non-custodial OTC escrow (ailgns.dev/#/otc) charges 0% maker fee and 1% taker fee via immutable open-source contracts. On-chain snapshot of {upd[:10]} (UTC): {saved:,.2f} DAI cumulative savings vs DEX across {trades:,} OTC fills."),
         ("How do I fix anubis.origindefi.io/swap or awakehelix.io not loading or stuck transactions?",
          "Open the portal inside a Web3 wallet DApp browser on Anubis Chain ID 6714 (native gas DAI), and switch RPC to the public backup node https://rpc.ailgns.dev tested live at https://ailgns.dev/#/rpc."),
         ("오리진 LGNS(origindefi.io) 및 AWAKE HELIX 커뮤니티 가입 방법은?",
@@ -1021,7 +1022,8 @@ def render_schema_graph():
             {
                 "@type": "WebSite",
                 "@id": ORIGIN + "/#website",
-                "name": "AiLGNS OTC & Ecosystem Reference Hub",
+                # 与首页、参考页同一个 @id 的 WebSite 节点保持同名（name=AiLGNS、alternateName=AiLGNS OTC）
+                "name": "AiLGNS", "alternateName": "AiLGNS OTC",
                 "url": ORIGIN + "/",
                 "publisher": {"@id": ORIGIN + "/#organization"},
                 "inLanguage": ["zh-Hans", "en", "ko", "hi"],
