@@ -5101,7 +5101,7 @@ tr.bk-mine td { background-color: rgba(245, 185, 66, .10); }
 .fm-dc { font-style: normal; font-size: 13px; letter-spacing: -1px; }
 
 /* 💵 #/usdt USDT 跨链桥（一键通道，试运行）。版式参照 Uniswap 的兑换卡：窄卡居中、付出/到手两个大框、中间箭头、右边标明哪条链的哪个币；配色用本站浅紫 */
-.u2d { max-width: 480px; margin: 0 auto; display: grid; gap: 12px; }
+.u2d { max-width: 100%; width: 100%; margin: 0 auto; display: grid; gap: 12px; }
 .u2d-hd { padding: 6px 4px 0; }
 .u2d-hd h2 { margin: 0 0 10px; font-size: 22px; font-weight: 800; color: #1f1a3d; }
 /* 方向切换：充进来 / 提出去（站长 2026-11-19：这条路是双向的） */
@@ -6433,10 +6433,10 @@ html.night .gxl-c.hint { outline-color: #ffc83d; box-shadow: 0 0 12px rgba(255, 
 /* 📐 平板 / 小笔记本（宽 601–1519）顶部排两行（2026-11-27 客户反馈：「iPad 上 OTC 首页不显示涡轮了」）。
    11-26 顶部换成 6 个功能键后，一行要约 1320 像素，版心只有 1120：iPad 竖屏「涡轮助手」被挤到屏幕外，横屏和小笔记本右上角的铃铛 / App / 工单 / 加群被切掉。
    现在：第一行放菜单、Logo、右上角按钮；6 个功能键单独排第二行，一样宽、字大一号（客户说常用 iPad 看、眼花）。手机（≤600）和大屏（≥1520）不变。 */
-@media (min-width: 601px) and (max-width: 1519px) {
+@media (min-width: 601px) {
   header.top .top-in { flex-wrap: wrap; height: auto; padding-top: 8px; padding-bottom: 0; row-gap: 2px; }
   header.top .top-r { margin-left: auto; }
-  header.top .tabs { order: 3; flex: 1 1 100%; width: 100%; max-width: 980px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 10px 0 12px; overflow: visible; }
+  header.top .tabs { order: 3; flex: 1 1 100%; width: 100%; max-width: none; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding: 10px 0 12px; overflow: visible; }
   header.top .tabs a { display: inline-flex; align-items: center; justify-content: center; text-align: center; min-width: 0; padding: 10px 6px; font-size: 15px; }
 }
 @media (min-width: 601px) and (max-width: 760px) {
@@ -7371,6 +7371,42 @@ html.lang-hi .debox-group .tb-l::before { content: "ग्रुप"; }
   header.top .top-in .top-r { gap: 1px; }
   header.top .top-in .top-r > .ib-bell, header.top .top-in .top-r > .tset-btn, header.top .top-in .top-r > .app-btn, header.top .top-in .top-r > .hd-tk, header.top .top-in .top-r > .debox-group { min-width: 33px; height: 38px; font-size: 10px; }
   header.top .top-in .top-r .tb-ic, header.top .top-in .top-r > .ib-bell > svg { width: 19px; height: 19px; }
+}
+@media (min-width: 761px) {
+  header.top .top-in .top-r { align-items: center; }
+  header.top .top-in .top-r > .ib-bell,
+  header.top .top-in .top-r > .tset-btn,
+  header.top .top-in .top-r > .app-btn,
+  header.top .top-in .top-r > .hd-tk,
+  header.top .top-in .top-r > .debox-group {
+    box-sizing: border-box;
+    height: 38px;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  header.top .top-in .top-r > .tset-btn,
+  header.top .top-in .top-r > .app-btn,
+  header.top .top-in .top-r > .hd-tk,
+  header.top .top-in .top-r > .debox-group > .debox {
+    box-sizing: border-box;
+    height: 38px;
+    min-height: 38px;
+    padding-top: 0;
+    padding-bottom: 0;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  header.top .top-in .top-r > .ib-bell {
+    min-width: 38px;
+    padding: 0 9px;
+  }
+  header.top .top-in .top-r > .app-btn { gap: 5px; }
+  header.top .top-in .top-r > .app-btn .app-ic { display: none; }
+  header.top .top-in .top-r > .app-btn .tb-ic { display: block; width: 16px; height: 16px; flex-shrink: 0; }
 }
 
 /* 🥬 偷菜 / 金币榜的每一格（工单 #586，2026-11-30）：小屏上右边的「⭐等级 · 💰金币」和「偷」按钮把名字挤成一个字宽、竖着一个字一行；
@@ -8805,11 +8841,11 @@ label.ghost.up-lb {
 @media (prefers-reduced-motion: reduce) { .rp-bar.rp-hot { animation: none; } }
 
 /* ✨ #/usdt 跨链桥 + 秒到通道 + 闪兑兑换卡 旗舰大改版（2026-12-03） */
-.u2d { max-width: 492px; margin: 0 auto; padding: 6px 0 32px; display: grid; gap: 0; }
+.u2d { max-width: 100%; width: 100%; margin: 0 auto; padding: 6px 0 32px; display: grid; gap: 0; }
 #u2d-std, #u2d-fast { position: relative; z-index: 3; margin-top: -20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 #u2d-std[hidden], #u2d-fast[hidden] { display: none; }
 #u2d-bal:empty, #u2d-prog:empty, #gbx-prog:empty { display: none; }
-.gbx { max-width: 492px; width: 100%; margin: 0 auto; display: grid; gap: 12px; }
+.gbx { max-width: 100%; width: 100%; margin: 0 auto; display: grid; gap: 12px; }
 
 /* 旗舰浅紫白通透玻璃 Hero 顶部舱 + 柔和浮白通道坞（日间通透浅色，与夜间深邃星空彻底区分） */
 .u2d-hd.u2d-hero { position: relative; z-index: 1; overflow: hidden; padding: 15px 15px 30px; border-radius: 24px; background: radial-gradient(circle at 92% 8%, rgba(56, 189, 248, .22), transparent 48%), radial-gradient(circle at 8% 94%, rgba(168, 85, 247, .20), transparent 54%), linear-gradient(135deg, #f8f5ff 0%, #ede7ff 52%, #e6f0ff 100%); border: 1px solid rgba(112, 39, 217, .16); box-shadow: 0 14px 34px -14px rgba(105, 65, 214, .22), inset 0 1px 0 rgba(255, 255, 255, .95); display: grid; gap: 12px; }
@@ -8972,7 +9008,7 @@ button.u2d-tok[aria-expanded="true"] .u2d-car { transform: rotate(-135deg); marg
 .swp .u2d-rows dd { max-width: 68%; text-align: right; word-break: break-word; }
 
 /* 🌀 涡轮助手 #/turbine 旗舰改版（2026-12-04：去试运行、紫蓝 Hero + 4 步清晰导轨 + 精简文案） */
-.u2d.tbn { max-width: 560px; grid-template-columns: minmax(0, 1fr); overflow-x: clip; }
+.u2d.tbn { max-width: 100%; width: 100%; grid-template-columns: minmax(0, 1fr); overflow-x: clip; }
 .u2d.tbn .tbn-top { padding-bottom: 30px; }
 #tbn-deck:empty { display: none; }
 #tbn-deck { display: grid; gap: 9px; min-width: 0; }
@@ -9571,7 +9607,7 @@ html.night .ptn-gas-cust input { background: #18142b; border-color: rgba(167, 13
    仅作用于带 .swp-pro 的聚合闪兑 / 美股闪兑 / OTC 闪兑，完全不影响 #/usdt 跨链桥
    ============================================================================ */
 .u2d.swp.swp-pro {
-  max-width: 1048px;
+  max-width: 100%;
   width: 100%;
   margin: 0 auto;
   display: grid;
@@ -10149,7 +10185,7 @@ body .swp-pro .stk-pk-head input:focus {
 
 /* 响应式：窄屏 (< 960px) 切换为居中单屏流 */
 @media (max-width: 959px) {
-  .u2d.swp.swp-pro { max-width: 520px; }
+  .u2d.swp.swp-pro { max-width: 100%; }
   .swp-pro .swp-stage { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .swp-pro .swp-mob-peek {
     display: block;
@@ -10535,7 +10571,7 @@ html.night body .modal-box .pp-inp-w input:focus { background: transparent; bord
 @keyframes pwPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.018); } }
 @keyframes pwSheen { 0% { transform: translateX(-110%) skewX(-18deg); } 100% { transform: translateX(220%) skewX(-18deg); } }
 
-.pw { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
+.pw { max-width: 100%; width: 100%; margin: 0 auto; display: grid; gap: 12px; }
 .pw-hero { position: relative; padding: 17px 16px 16px; border-radius: 24px; background: linear-gradient(145deg, #f1e8ff 0%, #eaf2ff 50%, #fff3e8 100%); border: 1.5px solid #d9cbfc; box-shadow: 0 12px 32px rgba(109, 40, 217, .12); overflow: hidden; }
 .pw-hero.live { background: linear-gradient(145deg, #e7fdf2 0%, #eaf8ff 52%, #f4edff 100%); border-color: #6ee7b7; box-shadow: 0 12px 32px rgba(16, 185, 129, .16); }
 .pw-hero.soon { background: linear-gradient(145deg, #fff3e4 0%, #fef0c7 52%, #f3eaff 100%); border-color: #fb923c; }
@@ -10741,7 +10777,7 @@ html.night body .modal-box .pp-inp-w input:focus { background: transparent; bord
 }
 
 /* 💧 流动性助手（#/earn，earn.js）：单币一键合成 LP · 自动质押生息 · 领排放 · 0 税拆双币 */
-.u2d.en { max-width: 720px; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.u2d.en { max-width: 100%; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .en-hero { min-width: 0; max-width: 100%; padding: 16px 16px 14px; border-radius: 22px; background: linear-gradient(135deg, #f3edff 0%, #eaf3ff 54%, #f8f4ff 100%); border: 1.5px solid rgba(109, 40, 217, .16); color: #1d1545; box-shadow: 0 10px 26px -10px rgba(76, 29, 149, .14), inset 0 1px 0 rgba(255, 255, 255, .94); display: grid; grid-template-columns: minmax(0, 1fr); gap: 13px; }
 .en-htop { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; min-width: 0; }
 .en-hl { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 200px; }
@@ -10816,6 +10852,7 @@ html.night .en-kpis b.hi { color: #fde68a; }
 .en-tabs button.on { background: #fff; color: #4c1d95; box-shadow: 0 3px 10px rgba(76, 29, 149, .12); }
 
 .en-pays { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; min-width: 0; }
+@media (min-width: 820px) { .en-pays { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 .en-pay { margin: 0; min-width: 0; min-height: 48px; padding: 7px 9px; border-radius: 13px; border: 1.5px solid #e6def9; background: #faf8ff; color: #362861; cursor: pointer; box-shadow: none; display: flex; align-items: center; gap: 7px; text-align: left; white-space: normal; transition: transform .12s ease, border-color .15s ease; }
 .en-pay:active { transform: scale(.96); }
 .en-pay.on { border-color: #6d28d9; background: linear-gradient(135deg, #f5f0ff, #ede4ff); box-shadow: 0 4px 12px rgba(109, 40, 217, .12); }
