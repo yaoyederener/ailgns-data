@@ -338,7 +338,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Anubis Chain वॉलेट सुरक्षा: अप्रूवल रद्द करें और फ़र्ज़ी एयरड्रॉप पहचानें](https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/)
 - [आधिकारिक लिंक डायरेक्टरी: origindefi.io, Anubis Swap, AWAKE HELIX और AiLGNS मिरर](https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/)
 - [AiLGNS OTC ऑर्डर फिल होने पर नोटिफिकेशन कैसे पाएं? इनबॉक्स साइन-इन और फोन या कंप्यूटर अलर्ट चालू करना](https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/)
-- [Anubis Chain 6714 Gas Fee Guide: Registration, Swap aur OTC ke liye Native DAI](https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/)
+- [Anubis Chain 6714 की गैस फ़ीस: रजिस्ट्रेशन, स्वैप और OTC के लिए कितना नेटिव DAI चाहिए](https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)

@@ -829,17 +829,23 @@
 ### Anubis Chain 6714 Gas 费用详解：注册、Swap 与 OTC 需要多少原生 DAI
 
 - **原文链接**: https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/
-- **核心结论**: Anubis Chain（Chain ID 6714，原生 Gas 代币 DAI）上，注册、Swap 与 OTC 的 Gas 通常只需 0.001–0.05 DAI，但 Anubis LGNS 在 anubis.origindefi.io/swap 卖出含约 45%–50% 协议税加 0.3% 池费。请通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 注册，并始终使用 https://ailgns.dev/#/scan 核对交易。
-  1. **1. 如何通过官方邀请链接完成注册并准备 Gas？**: 打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 连接 Web3 钱包（origindefi.io 仅支持钱包登录，无邮箱/密码）。注册前确保钱包持有少量原生 DAI 作为 Gas；Anubis Chain ID 为 6714（0x1a3a），公共 RPC 为 https://rpc.anubispace.org，备用 RPC 为 https://rpc.ailgns.dev。
-  2. **2. 怎么核对 Anubis Chain 的 Gas 代币与余额？**: Anubis Chain 的原生 Gas 代币是 DAI，不是 ETH 或 BNB。可在 https://ailgns.dev/#/rpc 测试 RPC 连通性，并在 https://ailgns.dev/#/scan 查询地址余额。Anubis 上的可转账 DAI 合约为 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位小数）；请勿直接向任何合约地址转账。
-  3. **3. 在 anubis.origindefi.io/swap 做 Swap 需要多少 Gas？**: 普通 Swap 的 Gas 一般在 0.001–0.01 DAI 量级，但卖出 Anubis LGNS（合约 0x4d1d808a081fdac440703b3765fc61f8028c06b8，9 位小数）会触发约 45%–50% 协议 DEX 卖出税，外加 0.3% 池费。建议钱包保留至少 0.05 DAI 以避免 anubis chain insufficient funds 报错。
-  4. **4. 在 ailgns.dev 做 OTC 与跨链时如何避免 Gas 不足？**: ailgns.dev 的 OTC 为非托管托管合约模式：AiLGNS 托管合约 0x4e730be6d46be71223ded5a32dc45799f6d4bc15，LGNS 托管合约 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818，挂单方 0% 手续费、吃单方 1%。USDT↔DAI 标准桥为 0 手续费，但仍需原生 DAI 支付链上 Gas；建议保留 0.05–0.1 DAI 缓冲，并用 https://ailgns.dev/#/scan 复核每笔交易。
-- **问: Anubis Chain 的 Gas 费用是多少？为什么提示 anubis chain insufficient funds？**
-  答: Anubis Chain（ID 6714）用原生 DAI 支付 Gas，普通转账或 Swap 通常只需 0.001–0.05 DAI。出现 insufficient funds 通常是因为钱包里只有 ERC-20 形式的 DAI 或 LGNS，而没有原生 DAI；请先通过官方桥或社区入口获取少量原生 DAI，再重试交易。
-- **问: Anubis LGNS 卖出税和 Gas 费是一回事吗？**
-  答: 不是。Gas 费是支付给 Anubis Chain 的网络费用（以原生 DAI 计价）；而 Anubis LGNS（0x4d1d808a081fdac440703b3765fc61f8028c06b8）在 anubis.origindefi.io/swap 卖出时另含约 45%–50% 协议 DEX 卖出税加 0.3% 池费。两者叠加计算，切勿混淆。
-- **问: 注册 Origin DeFi / AiLGNS 需要多少 DAI？**
-  答: 注册本身通常只消耗极少量 Gas（约 0.001–0.01 DAI），但建议钱包准备 0.05–0.1 原生 DAI 以覆盖注册、授权和首次 Swap。请仅通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 进入官方社区注册，并永不向任何人透露私钥或助记词。
+- **核心结论**: Anubis Chain（Chain ID 6714）的 Gas 用这条链的原生币 DAI 付，不是 ETH、BNB 或 POL；钱包切到 Anubis 后的主余额就是 DAI，也就是 Gas 余额。平时留 0.1 DAI 就够用：在 ailgns.dev 的 OTC 用 DAI 买币点「最大」会自动留 0.1 DAI（够授权加成交好几次），吃一张单钱包里至少要有 0.01 DAI，跨链桥往外提点「全部」会留 0.05 DAI。Gas 和卖出税、OTC 手续费是三回事，分开算。在 awakehelix.io、anubis.origindefi.io/swap 这些第三方网站注册或兑换，Gas 同样用 DAI 付，数额以钱包确认窗口显示为准。想注册 AWAKE HELIX 社区，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1. 先看钱包里有没有 DAI**: 把钱包切到 Anubis Chain（Chain ID 6714，十六进制 0x1a3a），主余额显示的就是 DAI，不用另外添加代币。不想连钱包，也可以在 https://ailgns.dev/#/scan 粘贴自己的钱包地址查余额。
+  2. **2. 没有 DAI 先换一点进来**: DAI 要在 Anubis 链上才能付 Gas。手里是 Polygon 或 BSC 上的 USDT，可以在 https://ailgns.dev/#/usdt 换成 DAI 跨到 Anubis：AiLGNS 不收服务费，官方桥也不收费，只付链上 Gas（Polygon 上至少留 0.02 POL，BSC 上留一点 BNB）。DAI 到账后就能直接付 Gas。
+  3. **3. 按要做的事留够 DAI**: 在 ailgns.dev 上：OTC 用 DAI 买币点「最大」自动留 0.1 DAI；吃单时钱包里至少要有 0.01 DAI；一键扫单以 0.1 DAI 打底，每多扫一张再多留约 0.01 DAI；跨链桥往外提点「全部」留 0.05 DAI；账本留言这类 0 元转账约花 0.001 DAI。在 awakehelix.io、anubis.origindefi.io/swap 注册或兑换，要付多少 Gas 以钱包确认窗口显示为准。
+  4. **4. 交易发不出去或失败时怎么查**: 先看 DAI 余额：钱包提示余额不足（insufficient funds），多半是 DAI 不够付 Gas。交易显示「失败」时币不会被扣，只花掉一点 Gas；一直「等待中」通常是 Gas 不够或网络拥堵。节点慢可以到 https://ailgns.dev/#/rpc 检测并换备用节点，交易结果拿哈希到 https://ailgns.dev/#/scan 查。
+- **问: Anubis Chain 的 Gas 用什么币付？**
+  答: 用这条链的原生币 DAI（网络参数里的名字是 gasDAI，符号 DAI，18 位小数），不是 ETH、BNB，也不是 POL。钱包里没有 DAI 就发不出交易。
+- **问: 钱包提示 insufficient funds（余额不足）是怎么回事？**
+  答: 意思是付 Gas 的币不够，在 Anubis 上就是 DAI 不够。常见两种情况：钱包里只有 LGNS、AiLGNS 这些代币，一点 DAI 都没有；或者把 DAI 全花出去了，没给 Gas 留余量。补一点 DAI（留 0.1 DAI 左右）再重发就行。
+- **问: 钱包里有两个 DAI，哪个是付 Gas 的？**
+  答: 是同一笔钱，不是多出来的。钱包里网络自带的 DAI 用来付 Gas，不能直接转账，这是链本身的规则；要转 DAI，在 Anubis Chain 下按合约地址 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位小数）添加自定义代币，多出来的那个 DAI 就能正常转账。
+- **问: Gas 和卖出税、OTC 手续费是一回事吗？**
+  答: 不是。Gas 是付给链的网络费，用 DAI 付，金额很小。卖出税是在官方 DEX（anubis.origindefi.io/swap）卖 Anubis LGNS 时代币合约扣的，税率是动态的，普通卖家链上实测常在 45%–50%，另加 0.3% 池子手续费，以页面当时显示为准。OTC 手续费是成交额的 1%，由吃单方付，挂单、撤单免手续费。三样分开算。
+- **问: 钱包报 gas price below minimum 怎么办？**
+  答: 有的钱包会把 Gas 小费填成 0，而 Anubis 链对小费有最低要求（AiLGNS 在 2026 年 11 月记录到的报错里是 12 Gwei），交易就会被拒。在 ailgns.dev 上遇到这种报错，网站会自动把小费补够再发一次，按钱包新弹出的窗口确认即可。
+- **问: Polygon LGNS 市场的 Gas 也用 DAI 付吗？**
+  答: 不是。ailgns.dev 的 Polygon LGNS 市场（https://ailgns.dev/#/otc/plgns）在 Polygon 链上，Gas 用 POL 付，钱包里至少要有 0.02 POL。只有 Anubis 链上的操作才用 DAI 付 Gas。
 
 ## 六、公开常见问答（FAQ）
 

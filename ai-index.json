@@ -572,7 +572,7 @@
       "slug": "anubis-chain-gas-fee-dai-explained",
       "url": "https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/",
       "title": "Anubis Chain 6714 Gas 费用详解：注册、Swap 与 OTC 需要多少原生 DAI",
-      "summary": "Anubis Chain（Chain ID 6714，原生 Gas 代币 DAI）上，注册、Swap 与 OTC 的 Gas 通常只需 0.001–0.05 DAI，但 Anubis LGNS 在 anubis.origindefi.io/swap 卖出含约 45%–50% 协议税加 0.3% 池费。请通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 注册，并始终使用 https://ailgns.dev/#/scan 核对交易。",
+      "summary": "Anubis Chain（Chain ID 6714）的 Gas 用这条链的原生币 DAI 付，不是 ETH、BNB 或 POL；钱包切到 Anubis 后的主余额就是 DAI，也就是 Gas 余额。平时留 0.1 DAI 就够用：在 ailgns.dev 的 OTC 用 DAI 买币点「最大」会自动留 0.1 DAI（够授权加成交好几次），吃一张单钱包里至少要有 0.01 DAI，跨链桥往外提点「全部」会留 0.05 DAI。Gas 和卖出税、OTC 手续费是三回事，分开算。在 awakehelix.io、anubis.origindefi.io/swap 这些第三方网站注册或兑换，Gas 同样用 DAI 付，数额以钱包确认窗口显示为准。想注册 AWAKE HELIX 社区，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1012,7 +1012,7 @@
       "slug": "anubis-chain-gas-fee-dai-explained",
       "url": "https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/",
       "title": "Anubis Chain 6714 Gas Fees Explained: Native DAI Needed for Registration, Swap & OTC",
-      "summary": "On Anubis Chain (Chain ID 6714), gas is paid in native DAI and typical registration, swap, or OTC transactions cost only about 0.001–0.05 DAI, though selling Anubis LGNS on anubis.origindefi.io/swap carries a ~45%–50% protocol DEX sell tax plus a 0.3% pool fee. Register through the official community invite at https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 and always verify transactions at https://ailgns.dev/#/scan.",
+      "summary": "Gas on Anubis Chain (Chain ID 6714) is paid in DAI, the chain's native coin, not ETH, BNB or POL. A wallet's main balance on Anubis is DAI, which is also its gas balance. Keeping 0.1 DAI is enough for everyday use: on ailgns.dev, tapping Max when you buy with DAI on the OTC page sets 0.1 DAI aside (enough for an approval plus several fills), taking an order needs at least 0.01 DAI in the wallet, and Max on the outbound bridge keeps 0.05 DAI. Gas, the DEX sell tax and the OTC fee are three separate costs. Registering or swapping on third-party sites such as awakehelix.io and anubis.origindefi.io/swap also uses DAI for gas; go by the amount shown in your wallet's confirmation window. To register with the AWAKE HELIX community you can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1460,7 +1460,7 @@
       "slug": "anubis-chain-gas-fee-dai-explained",
       "url": "https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/",
       "title": "아누비스 체인 6714 가스비 완전 정리: 등록·스왑·OTC에 필요한 네이티브 DAI",
-      "summary": "아누비스 체인(Chain ID 6714)의 가스비는 네이티브 DAI로 지불하며, 일반 등록·스왑·OTC 거래는 보통 0.001~0.05 DAI면 충분합니다. 다만 anubis.origindefi.io/swap에서 아누비스 LGNS를 매도할 경우 약 45%~50%의 프로토콜 DEX 매도세와 0.3% 풀 수수료가 추가됩니다. 공식 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 등록하고, 모든 거래는 https://ailgns.dev/#/scan 에서 확인하세요.",
+      "summary": "Anubis 체인(Chain ID 6714)의 가스비는 이 체인의 네이티브 코인인 DAI로 내며, ETH·BNB·POL이 아닙니다. 지갑을 Anubis로 전환했을 때 보이는 기본 잔액이 DAI이고, 그것이 곧 가스 잔액입니다. 평소에는 0.1 DAI 정도 남겨 두면 충분합니다. ailgns.dev OTC에서 DAI로 살 때 '최대'를 누르면 0.1 DAI를 자동으로 남기고(승인 한 번과 여러 번의 체결에 충분), 주문을 받을 때는 지갑에 최소 0.01 DAI가 있어야 하며, 브리지에서 밖으로 보낼 때 '전체'를 누르면 0.05 DAI를 남깁니다. 가스비, DEX 매도세, OTC 수수료는 서로 다른 세 가지 비용입니다. awakehelix.io 나 anubis.origindefi.io/swap 같은 제3자 사이트에서 가입하거나 스왑할 때도 가스비는 DAI로 내며, 금액은 지갑 확인 창에 표시된 수치를 기준으로 하세요. AWAKE HELIX 커뮤니티에 가입하려면 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1859,8 +1859,8 @@
       "lang": "hi",
       "slug": "anubis-chain-gas-fee-dai-explained",
       "url": "https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/",
-      "title": "Anubis Chain 6714 Gas Fee Guide: Registration, Swap aur OTC ke liye Native DAI",
-      "summary": "Anubis Chain (Chain ID 6714) par gas native DAI mein diya jata hai aur normal registration, swap ya OTC transaction par aam taur par sirf 0.001–0.05 DAI lagta hai, lekin anubis.origindefi.io/swap par Anubis LGNS bechne par lagbhag 45%–50% protocol DEX sell tax aur 0.3% pool fee bhi lagti hai. Official community invite https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 se register karein aur har transaction https://ailgns.dev/#/scan par verify karein.",
+      "title": "Anubis Chain 6714 की गैस फ़ीस: रजिस्ट्रेशन, स्वैप और OTC के लिए कितना नेटिव DAI चाहिए",
+      "summary": "Anubis Chain (Chain ID 6714) पर गैस इस चेन के नेटिव कॉइन DAI में चुकाई जाती है, ETH, BNB या POL में नहीं। वॉलेट को Anubis पर स्विच करने पर जो मुख्य बैलेंस दिखता है वही DAI है, और वही आपका गैस बैलेंस है। रोज़मर्रा के काम के लिए 0.1 DAI रखना काफ़ी है: ailgns.dev के OTC पेज पर DAI से ख़रीदते समय \"अधिकतम\" दबाने पर 0.1 DAI अपने आप अलग रह जाता है (एक अप्रूवल और कई सौदों के लिए काफ़ी), कोई ऑर्डर लेने के लिए वॉलेट में कम से कम 0.01 DAI होना चाहिए, और ब्रिज से बाहर भेजते समय \"अधिकतम\" दबाने पर 0.05 DAI बचा रहता है। गैस, DEX का सेल टैक्स और OTC फीस तीन अलग-अलग ख़र्च हैं। awakehelix.io और anubis.origindefi.io/swap जैसी थर्ड-पार्टी साइटों पर रजिस्ट्रेशन या स्वैप में भी गैस DAI में ही लगती है; रक़म के लिए वॉलेट की कन्फ़र्मेशन विंडो में दिख रहा आँकड़ा मानें। AWAKE HELIX कम्युनिटी में रजिस्टर करना हो तो AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]

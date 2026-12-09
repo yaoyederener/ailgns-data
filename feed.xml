@@ -41,28 +41,28 @@
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/"/>
     <id>https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/</id>
     <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">Anubis Chain（Chain ID 6714，原生 Gas 代币 DAI）上，注册、Swap 与 OTC 的 Gas 通常只需 0.001–0.05 DAI，但 Anubis LGNS 在…</summary>
+    <summary type="text">Anubis Chain（Chain ID 6714）的 Gas 用这条链的原生币 DAI 付，不是 ETH、BNB 或 POL；钱包切到 Anubis 后的主余额就是 DAI，也就是 Gas 余额。</summary>
   </entry>
   <entry>
     <title type="text">Anubis Chain 6714 Gas Fees Explained: Native DAI Needed for Registration, Swap &amp; OTC | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/"/>
     <id>https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/</id>
     <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">On Anubis Chain (Chain ID 6714), gas is paid in native DAI and typical registration, swap, or OTC transactions cost only about 0.001–0.05 DAI, though selling Anubis LGNS…</summary>
+    <summary type="text">Gas on Anubis Chain (Chain ID 6714) is paid in DAI, the chain's native coin, not ETH, BNB or POL. A wallet's main balance on Anubis is DAI, which is also its gas balance.</summary>
   </entry>
   <entry>
     <title type="text">아누비스 체인 6714 가스비 완전 정리: 등록·스왑·OTC에 필요한 네이티브 DAI | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/"/>
     <id>https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/</id>
     <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">아누비스 체인(Chain ID 6714)의 가스비는 네이티브 DAI로 지불하며, 일반 등록·스왑·OTC 거래는 보통 0.001~0.05 DAI면 충분합니다.</summary>
+    <summary type="text">Anubis 체인(Chain ID 6714)의 가스비는 이 체인의 네이티브 코인인 DAI로 내며, ETH·BNB·POL이 아닙니다.</summary>
   </entry>
   <entry>
-    <title type="text">Anubis Chain 6714 Gas Fee Guide: Registration, Swap aur OTC ke liye Native DAI | AiLGNS OTC</title>
+    <title type="text">Anubis Chain 6714 की गैस फ़ीस: रजिस्ट्रेशन, स्वैप और OTC के लिए कितना नेटिव DAI चाहिए | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/"/>
     <id>https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/</id>
     <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">Anubis Chain (Chain ID 6714) par gas native DAI mein diya jata hai aur normal registration, swap ya OTC transaction par aam taur par sirf 0.001–0.05 DAI lagta hai, lekin…</summary>
+    <summary type="text">Anubis Chain (Chain ID 6714) पर गैस इस चेन के नेटिव कॉइन DAI में चुकाई जाती है, ETH, BNB या POL में नहीं।</summary>
   </entry>
   <entry>
     <title type="text">origindefi.io官方链接大全：Anubis Swap、AWAKE HELIX与AiLGNS镜像导航 | AiLGNS OTC</title>
