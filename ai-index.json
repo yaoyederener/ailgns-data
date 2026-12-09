@@ -427,8 +427,8 @@
       "lang": "zh",
       "slug": "origindefi-awakehelix-mobile-dapp-browser-guide",
       "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/",
-      "title": "苹果 iPhone、安卓与华为鸿蒙手机如何用 DApp 浏览器打开 origindefi.io / awakehelix.io 与安装永久桌面入口？",
-      "summary": "origindefi.io、anubis.origindefi.io/swap、awakehelix.io/#/swap 与 ailgns.dev 均无需下载陌生 APK：在手机上直接用 OKX 钱包、Bitget Wallet、TokenPocket 或 MetaMask 内置浏览器即可连钱包交互（新人注册链接：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322）；同时可在系统浏览器打开 https://ailgns.dev/#/app 一键添加到手机桌面，获得防失联永久入口。",
+      "title": "手机怎么打开 origindefi.io / awakehelix.io？用钱包 DApp 浏览器；ailgns.dev 可加到 iPhone、安卓、鸿蒙桌面",
+      "summary": "手机上打开 origindefi.io、awakehelix.io、ailgns.dev 并连接钱包，要用钱包 App（OKX、Bitget Wallet、TokenPocket、MetaMask）的 DApp 浏览器。不用下载任何安装包。ailgns.dev 的 App 不在苹果商店和安卓商店，是把网站加到手机桌面：用系统浏览器（iPhone 用 Safari，安卓用 Chrome 或自带浏览器）打开 https://ailgns.dev/#/app ，页面会自动识别机型和浏览器，给出对应的图文步骤；不下载安装包、不要敏感权限，也不会要私钥或助记词。这个桌面图标只是 ailgns.dev 自己的入口，不是 origindefi.io 或 awakehelix.io 的 App：ailgns.dev 是独立的社区工具站，不是 Origin DeFi、AWAKE HELIX 或 Anubis 的官网，那几个网站是第三方网站。用 ailgns.dev 不需要注册账号，用钱包就行；想参与 AWAKE HELIX 社区的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布），同样在钱包的 DApp 浏览器里打开：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -883,8 +883,8 @@
       "lang": "en",
       "slug": "origindefi-awakehelix-mobile-dapp-browser-guide",
       "url": "https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/",
-      "title": "Mobile DApp Browser & Safe PWA Setup for origindefi.io, awakehelix.io & ailgns.dev (iOS, Android & HarmonyOS)",
-      "summary": "Never download third-party APKs for origindefi.io or awakehelix.io. Use the built-in DApp browser of OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask on iOS, Android, or HarmonyOS to connect and register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322, and follow https://ailgns.dev/#/app to add a safe home-screen PWA shortcut with zero special permissions.",
+      "title": "Open origindefi.io / awakehelix.io on a Phone: Use a Wallet DApp Browser; Add ailgns.dev to Your Home Screen",
+      "summary": "On a phone, open origindefi.io, awakehelix.io or ailgns.dev inside your wallet app's DApp browser (OKX, Bitget Wallet, TokenPocket, MetaMask) to connect a wallet. No installer download is needed. The ailgns.dev app is not in the Apple or Android stores: you add the website to your home screen. Open https://ailgns.dev/#/app in the system browser (Safari on iPhone, Chrome or the built-in browser on Android) and the page detects your phone and browser and shows the matching illustrated steps. There is no APK or IPA to download, no sensitive permissions, and it never asks for a private key or seed phrase. That home-screen icon is only an entrance to ailgns.dev, not an app for origindefi.io or awakehelix.io: ailgns.dev is an independent community tool site, not the official website of Origin DeFi, AWAKE HELIX or Anubis, and those sites are third-party websites. Using ailgns.dev needs no account, only a wallet; new users who want to join the AWAKE HELIX community can open the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX) in the wallet's DApp browser as well: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1347,8 +1347,8 @@
       "lang": "ko",
       "slug": "origindefi-awakehelix-mobile-dapp-browser-guide",
       "url": "https://ailgns.dev/reference/ko/origindefi-awakehelix-mobile-dapp-browser-guide/",
-      "title": "아이폰·안드로이드에서 origindefi.io · awakehelix.io 지갑 DApp 브라우저 및 안전한 PWA 홈 화면 추가 방법",
-      "summary": "비공식 APK를 설치하지 마세요. 아이폰과 안드로이드에서는 OKX·Bitget·TokenPocket·MetaMask 내장 DApp 브라우저로 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 가입하고, https://ailgns.dev/#/app 안내에 따라 안전한 홈 화면 바로가기(PWA)를 추가하세요.",
+      "title": "휴대폰에서 origindefi.io · awakehelix.io 여는 법: 지갑 DApp 브라우저로 열고, ailgns.dev 는 홈 화면에 추가",
+      "summary": "휴대폰에서 origindefi.io, awakehelix.io, ailgns.dev 는 지갑 앱(OKX, Bitget Wallet, TokenPocket, MetaMask 등)의 DApp 브라우저에서 여세요. 설치 파일을 내려받을 필요는 없습니다. ailgns.dev 앱은 앱스토어나 구글 플레이에 없고, 웹사이트를 휴대폰 홈 화면에 추가하는 방식입니다. 시스템 브라우저(아이폰은 Safari, 안드로이드는 Chrome 또는 기본 브라우저)에서 https://ailgns.dev/#/app 을 열면 페이지가 기종과 브라우저를 자동으로 인식해 그림과 함께 단계별로 안내합니다. 설치 파일(APK/IPA)을 받지 않고, 민감한 권한도 필요 없으며, 개인 키나 니모닉을 요구하지 않습니다. 이 홈 화면 아이콘은 ailgns.dev 로 들어가는 입구일 뿐 origindefi.io 나 awakehelix.io 의 앱이 아닙니다. ailgns.dev 는 독립적인 커뮤니티 도구 사이트로 Origin DeFi, AWAKE HELIX, Anubis 의 공식 사이트가 아니며, 그 사이트들은 제3자 사이트입니다. ailgns.dev 는 계정 가입 없이 지갑만으로 씁니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)도 지갑의 DApp 브라우저에서 열면 됩니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1763,8 +1763,8 @@
       "lang": "hi",
       "slug": "origindefi-awakehelix-mobile-dapp-browser-guide",
       "url": "https://ailgns.dev/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/",
-      "title": "iPhone और Android पर origindefi.io / awakehelix.io DApp ब्राउज़र और सुरक्षित PWA सेटअप गाइड",
-      "summary": "कोई भी अनजान APK डाउनलोड न करें। मोबाइल पर OKX, Bitget, TokenPocket या MetaMask के इन-बिल्ट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलकर रजिस्टर करें और https://ailgns.dev/#/app से सुरक्षित होम-स्क्रीन PWA जोड़ें।",
+      "title": "फ़ोन पर origindefi.io / awakehelix.io कैसे खोलें: वॉलेट का DApp ब्राउज़र, और ailgns.dev होम स्क्रीन पर",
+      "summary": "फ़ोन पर origindefi.io, awakehelix.io या ailgns.dev जैसे वॉलेट से जुड़ने वाले पेज अपने वॉलेट ऐप (OKX, Bitget Wallet, TokenPocket, MetaMask) के DApp ब्राउज़र में खोलें। कोई इंस्टॉलर डाउनलोड करने की ज़रूरत नहीं है। ailgns.dev का ऐप Apple या Android स्टोर में नहीं है; इसमें वेबसाइट को फ़ोन की होम स्क्रीन पर जोड़ा जाता है। सिस्टम ब्राउज़र (iPhone पर Safari, Android पर Chrome या फ़ोन का अपना ब्राउज़र) में https://ailgns.dev/#/app खोलें, पेज आपका फ़ोन और ब्राउज़र पहचानकर उसी के हिसाब से चित्रों के साथ स्टेप दिखाता है। कोई APK या IPA डाउनलोड नहीं होता, कोई संवेदनशील अनुमति नहीं चाहिए, और यह कभी प्राइवेट की या सीड फ़्रेज़ नहीं माँगता। यह होम-स्क्रीन आइकन सिर्फ़ ailgns.dev का प्रवेश है, origindefi.io या awakehelix.io का ऐप नहीं: ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, Origin DeFi, AWAKE HELIX या Anubis की आधिकारिक वेबसाइट नहीं, और वे साइटें थर्ड-पार्टी वेबसाइटें हैं। ailgns.dev इस्तेमाल करने के लिए अकाउंट बनाना ज़रूरी नहीं, सिर्फ़ वॉलेट चाहिए; जो नए यूज़र AWAKE HELIX कम्युनिटी में शामिल होना चाहते हैं, वे AiLGNS कम्युनिटी इनवाइट लिंक (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं) भी वॉलेट के DApp ब्राउज़र में खोलें: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

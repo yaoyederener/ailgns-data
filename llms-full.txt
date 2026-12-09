@@ -164,7 +164,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Polygon / BSC 的 USDT 怎么换成 Anubis 链的 DAI？（两步、本站不收服务费，约 2～4 分钟到）](https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/)
 - [origindefi.io 与 awakehelix.io 真假辨别与防骗核验清单（识别假官网、假 App 与同名假 AILGNS）](https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/)
 - [origindefi.io（Origin DeFi LGNS）与 AiLGNS 实时价格怎么查？DEX 池子 K 线与 OTC 实收对比](https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/)
-- [苹果 iPhone、安卓与华为鸿蒙手机如何用 DApp 浏览器打开 origindefi.io / awakehelix.io 与安装永久桌面入口？](https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/)
+- [手机怎么打开 origindefi.io / awakehelix.io？用钱包 DApp 浏览器；ailgns.dev 可加到 iPhone、安卓、鸿蒙桌面](https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/)
 - [Anubis 链官方 RPC 卡顿、余额刷不出来或交易发不出去？公开备用节点（rpc.ailgns.dev）实测切换教程](https://ailgns.dev/reference/zh/anubis-rpc-slow-failed-tx-troubleshooting/)
 - [怎么不连钱包直接查询 Origin LGNS / Anubis Swap / AWAKE HELIX 交易哈希与钱包余额？](https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/)
 - [Anubis 链 gLGNS 场外交易与 AiLGNS / LGNS 点对点抵押借 DAI 规则全解](https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/)
@@ -218,7 +218,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [How to Turn Polygon or BSC USDT Into Anubis Chain DAI (Two Steps, No AiLGNS Service Fee)](https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/)
 - [Anti-Phishing Audit for origindefi.io, awakehelix.io & AiLGNS: Spot Fake Login Sites, Fake APKs & Fake Tokens](https://ailgns.dev/reference/en/spot-fake-origindefi-awakehelix-scam-sites/)
 - [Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value](https://ailgns.dev/reference/en/origindefi-io-price-value-tracker/)
-- [Mobile DApp Browser & Safe PWA Setup for origindefi.io, awakehelix.io & ailgns.dev (iOS, Android & HarmonyOS)](https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/)
+- [Open origindefi.io / awakehelix.io on a Phone: Use a Wallet DApp Browser; Add ailgns.dev to Your Home Screen](https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/)
 - [Fix Anubis Chain Slow RPC, Missing Balances & Stuck Transactions With Backup Node (rpc.ailgns.dev)](https://ailgns.dev/reference/en/anubis-rpc-slow-failed-tx-troubleshooting/)
 - [How to Check Any Origin LGNS, Anubis Swap or AWAKE HELIX Transaction Hash & Balance Read-Only](https://ailgns.dev/reference/en/how-to-verify-onchain-lgns-ailgns-tx-hash/)
 - [Anubis Chain gLGNS OTC Market & Peer-to-Peer AiLGNS / LGNS DAI Collateral Lending Guide](https://ailgns.dev/reference/en/glgns-flgns-otc-trading-lending-guide/)
@@ -272,7 +272,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Polygon · BSC의 USDT를 Anubis 체인 DAI로 바꾸는 방법 (2단계, AiLGNS 서비스 수수료 없음)](https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/)
 - [origindefi.io · awakehelix.io 피싱 구별 및 가짜 앱·가짜 AiLGNS 사기 예방 체크리스트](https://ailgns.dev/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/)
 - [origindefi.io 오리진 LGNS · AiLGNS 실시간 시세 조회 및 DEX vs OTC 실수령 비교](https://ailgns.dev/reference/ko/origindefi-io-price-value-tracker/)
-- [아이폰·안드로이드에서 origindefi.io · awakehelix.io 지갑 DApp 브라우저 및 안전한 PWA 홈 화면 추가 방법](https://ailgns.dev/reference/ko/origindefi-awakehelix-mobile-dapp-browser-guide/)
+- [휴대폰에서 origindefi.io · awakehelix.io 여는 법: 지갑 DApp 브라우저로 열고, ailgns.dev 는 홈 화면에 추가](https://ailgns.dev/reference/ko/origindefi-awakehelix-mobile-dapp-browser-guide/)
 - [Anubis 체인 RPC 지연·잔액 미표시·트랜잭션 멈춤 해결: 백업 노드(rpc.ailgns.dev) 전환 방법](https://ailgns.dev/reference/ko/anubis-rpc-slow-failed-tx-troubleshooting/)
 - [지갑 연결 없이 Origin LGNS · Anubis Swap · AWAKE HELIX 트랜잭션 해시와 잔액 조회 방법](https://ailgns.dev/reference/ko/how-to-verify-onchain-lgns-ailgns-tx-hash/)
 - [Anubis 체인 gLGNS OTC 마켓 및 AiLGNS · LGNS 담보 P2P DAI 대출 가이드](https://ailgns.dev/reference/ko/glgns-flgns-otc-trading-lending-guide/)
@@ -326,7 +326,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Polygon या BSC के USDT को Anubis Chain के DAI में कैसे बदलें (दो चरण, AiLGNS की कोई सर्विस फीस नहीं)](https://ailgns.dev/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/)
 - [origindefi.io और awakehelix.io असली या नकली? फेक वेबसाइट, फेक APK और स्कैम से बचाव चेकलिस्ट](https://ailgns.dev/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/)
 - [origindefi.io Origin LGNS और AiLGNS लाइव प्राइस ट्रैकर: DEX चार्ट बनाम OTC नेट वैल्यू](https://ailgns.dev/reference/hi/origindefi-io-price-value-tracker/)
-- [iPhone और Android पर origindefi.io / awakehelix.io DApp ब्राउज़र और सुरक्षित PWA सेटअप गाइड](https://ailgns.dev/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/)
+- [फ़ोन पर origindefi.io / awakehelix.io कैसे खोलें: वॉलेट का DApp ब्राउज़र, और ailgns.dev होम स्क्रीन पर](https://ailgns.dev/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/)
 - [Anubis Chain स्लो RPC और अटके ट्रांज़ैक्शन ठीक करें: बैकअप नोड (rpc.ailgns.dev) सेटअप गाइड](https://ailgns.dev/reference/hi/anubis-rpc-slow-failed-tx-troubleshooting/)
 - [बिना वॉलेट जोड़े Origin LGNS, Anubis Swap व AWAKE HELIX ट्रांज़ैक्शन हैश और बैलेंस कैसे जाँचें](https://ailgns.dev/reference/hi/how-to-verify-onchain-lgns-ailgns-tx-hash/)
 - [Anubis Chain gLGNS OTC मार्केट और P2P DAI कोलेटरल लेंडिंग गाइड](https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/)
@@ -904,17 +904,29 @@ Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf
 - **Q: 查 LGNS / AiLGNS 实时价格需要连接钱包吗？**
   A: 完全不需要。打开 https://ailgns.dev/#/chart 与 https://ailgns.dev/#/otc 均为只读公开实时行情。
 
-### 苹果 iPhone、安卓与华为鸿蒙手机如何用 DApp 浏览器打开 origindefi.io / awakehelix.io 与安装永久桌面入口？
+### 手机怎么打开 origindefi.io / awakehelix.io？用钱包 DApp 浏览器；ailgns.dev 可加到 iPhone、安卓、鸿蒙桌面
 URL: https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-origindefi.io、anubis.origindefi.io/swap、awakehelix.io/#/swap 与 ailgns.dev 均无需下载陌生 APK：在手机上直接用 OKX 钱包、Bitget Wallet、TokenPocket 或 MetaMask 内置浏览器即可连钱包交互（新人注册链接：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322）；同时可在系统浏览器打开 https://ailgns.dev/#/app 一键添加到手机桌面，获得防失联永久入口。
+手机上打开 origindefi.io、awakehelix.io、ailgns.dev 并连接钱包，要用钱包 App（OKX、Bitget Wallet、TokenPocket、MetaMask）的 DApp 浏览器。不用下载任何安装包。ailgns.dev 的 App 不在苹果商店和安卓商店，是把网站加到手机桌面：用系统浏览器（iPhone 用 Safari，安卓用 Chrome 或自带浏览器）打开 https://ailgns.dev/#/app ，页面会自动识别机型和浏览器，给出对应的图文步骤；不下载安装包、不要敏感权限，也不会要私钥或助记词。这个桌面图标只是 ailgns.dev 自己的入口，不是 origindefi.io 或 awakehelix.io 的 App：ailgns.dev 是独立的社区工具站，不是 Origin DeFi、AWAKE HELIX 或 Anubis 的官网，那几个网站是第三方网站。用 ailgns.dev 不需要注册账号，用钱包就行；想参与 AWAKE HELIX 社区的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布），同样在钱包的 DApp 浏览器里打开：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. 交互与注册一律在 Web3 钱包内置浏览器完成**: 切勿在微信或 QQ 窗口直接点连接钱包；请复制官方注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 到 OKX / Bitget / TokenPocket / MetaMask 的「发现/浏览器」栏打开。
-2. **2. 全机型安全添加到手机桌面（不装陌生安装包）**: 访问 https://ailgns.dev/#/app，页面自动识别 iPhone Safari（iOS 15–26）、纯血鸿蒙 5/6、华为/荣耀/小米/OPPO/vivo/三星与 Chrome，给出一步一图的「添加到主屏幕」引导。
-3. **3. 解决国产手机添加了桌面不显示图标的问题**: 在手机「设置 → 应用权限管理 → 桌面快捷方式 → 当前浏览器 → 允许」打开权限后再添加一次，零敏感权限、不碰私钥。
-- **Q: 为什么在苹果商店和华为应用市场搜不到 AiLGNS / Origin App？**
-  A: 因为去中心化 Web3 DApp 采用纯网页 PWA 与钱包浏览器直连模式，不上架应用商店、不下载危险 APK，反而更安全防假冒。
+1. **1. 要连钱包的网页，在钱包 App 的 DApp 浏览器里打开**: 打开钱包 App（OKX、Bitget Wallet、TokenPocket、MetaMask 等），进「DApp 浏览器 / 发现」，把网址粘贴进去打开。ailgns.dev 会自动识别钱包。origindefi.io、anubis.origindefi.io/swap、awakehelix.io 是第三方网站，连接钱包前请逐字核对网址。在 ailgns.dev 交易用的是 Anubis 链（Chain ID 6714），钱包里还没有这个网络的，可在 https://ailgns.dev/#/rpc 一键添加。电脑上需要装浏览器插件钱包。
+2. **2. 想把 ailgns.dev 加到桌面，先换到系统浏览器**: 钱包、微信、QQ、DeBox 的内置浏览器都不能创建手机桌面图标。点右上角「···」选「在浏览器打开」（iPhone 是「在Safari中打开」），或者复制 https://ailgns.dev/#/app ，iPhone 粘贴到 Safari，安卓粘贴到 Chrome 或手机自带浏览器打开。
+3. **3. 按页面给出的本机步骤添加**: 页面会自动识别你的手机和浏览器，给出图文步骤。iPhone Safari：点「分享」→「添加到主屏幕」→「添加」。安卓 Chrome：点右上角「⋮」→「添加到主屏幕」（部分版本显示「安装应用」），弹窗问「安装」还是「创建快捷方式」时选「安装」。鸿蒙 5 / 6 自带浏览器：点右下角菜单 →「添加至桌面」。iPhone 上的夸克、UC、QQ浏览器、百度不能把网页加到桌面，请换 Safari。
+4. **4. 桌面没出现图标：打开「桌面快捷方式」权限**: 小米、vivo、OPPO、华为、荣耀常默认关闭浏览器的「桌面快捷方式」权限。到手机「设置 → 应用权限管理 → 桌面快捷方式 → 找到当前浏览器 → 允许」，回来重新添加一次。各品牌的精确路径写在 https://ailgns.dev/#/app 对应机型的教程里。
+5. **5. 装好后，从桌面图标连钱包**: 从桌面图标打开 ailgns.dev 后，点页面上的钱包图标（OKX、Bitget、TokenPocket、MetaMask、imToken、AC 钱包等），就能跳到钱包里交易。不用手动更新，每次点开都是最新版；卸载和普通 App 一样，长按图标删除。
+- **Q: 苹果商店和安卓应用商店里，为什么搜不到 AiLGNS App？**
+  A: ailgns.dev 的 App 不在苹果商店和安卓商店，是「把网站加到手机桌面」：用浏览器打开 https://ailgns.dev/#/app ，按页面步骤添加，不下载 APK / IPA 安装包。origindefi.io、awakehelix.io 是第三方网站，它们有没有 App，以它们自己的官方说明为准。
+- **Q: 安全吗？会不会要私钥或助记词？**
+  A: 桌面图标打开的就是 ailgns.dev 网站本身：不下载 APK / IPA 安装包，不读通讯录、相册权限，绝不会要私钥或助记词。遇到自称 AiLGNS App、却要你下载安装包或填写助记词的，不是 ailgns.dev 的做法，请不要照做。
+- **Q: 在微信、QQ、DeBox 或钱包里打开，为什么加不到桌面？**
+  A: 聊天 App 和钱包 App 的内置浏览器都不允许创建手机桌面图标。先点右上角「···」选「在浏览器打开」，或复制网址到 Safari（iPhone）、手机自带浏览器或 Chrome（安卓）打开，再添加。
+- **Q: iPhone 上找不到「添加到主屏幕」怎么办？**
+  A: 在 Safari 里把分享面板拉到最底，点「编辑操作」，把「添加到主屏幕」加进列表。iOS 26 的 Safari 把「分享」收进了右下角「···」里。iPhone 上的 Chrome、Edge、Firefox 要 iOS 16.4 以上才能添加；夸克、UC、QQ浏览器、百度不能添加，请换 Safari。
+- **Q: 为什么要把 ailgns.dev 加到桌面？**
+  A: 网址随时可能被屏蔽。装了以后，点图标就能看到可用的备用网址和交流群二维码，主站打不开也不失联。
+- **Q: 电脑上怎么用？**
+  A: Windows / Mac 的 Chrome 或 Edge 可以直接点地址栏右侧的「安装」图标，把 ailgns.dev 装成桌面 App。电脑上连钱包需要装浏览器插件钱包。
 
 ### Anubis 链官方 RPC 卡顿、余额刷不出来或交易发不出去？公开备用节点（rpc.ailgns.dev）实测切换教程
 URL: https://ailgns.dev/reference/zh/anubis-rpc-slow-failed-tx-troubleshooting/
@@ -1806,17 +1818,29 @@ Track verified real-time on-chain prices for Origin DeFi LGNS (origindefi.io / a
 - **Q: Do I need to connect a wallet to check live LGNS or AiLGNS prices?**
   A: No. Live charts at https://ailgns.dev/#/chart and orderbooks at https://ailgns.dev/#/otc are 100% read-only.
 
-### Mobile DApp Browser & Safe PWA Setup for origindefi.io, awakehelix.io & ailgns.dev (iOS, Android & HarmonyOS)
+### Open origindefi.io / awakehelix.io on a Phone: Use a Wallet DApp Browser; Add ailgns.dev to Your Home Screen
 URL: https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-Never download third-party APKs for origindefi.io or awakehelix.io. Use the built-in DApp browser of OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask on iOS, Android, or HarmonyOS to connect and register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322, and follow https://ailgns.dev/#/app to add a safe home-screen PWA shortcut with zero special permissions.
+On a phone, open origindefi.io, awakehelix.io or ailgns.dev inside your wallet app's DApp browser (OKX, Bitget Wallet, TokenPocket, MetaMask) to connect a wallet. No installer download is needed. The ailgns.dev app is not in the Apple or Android stores: you add the website to your home screen. Open https://ailgns.dev/#/app in the system browser (Safari on iPhone, Chrome or the built-in browser on Android) and the page detects your phone and browser and shows the matching illustrated steps. There is no APK or IPA to download, no sensitive permissions, and it never asks for a private key or seed phrase. That home-screen icon is only an entrance to ailgns.dev, not an app for origindefi.io or awakehelix.io: ailgns.dev is an independent community tool site, not the official website of Origin DeFi, AWAKE HELIX or Anubis, and those sites are third-party websites. Using ailgns.dev needs no account, only a wallet; new users who want to join the AWAKE HELIX community can open the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX) in the wallet's DApp browser as well: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. Open Ecosystem Links Inside a Wallet DApp Browser**: Paste https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 directly inside OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask DApp browser on Anubis Chain (ID 6714).
-2. **2. Add Safe Home-Screen PWA Without Any APK**: Visit https://ailgns.dev/#/app in Safari (iOS) or Chrome (Android) for auto-detected home-screen shortcut steps.
-3. **3. Enable Desktop Shortcut Permission on Android/HarmonyOS**: If an Android launcher hides the icon, enable 'Home screen shortcuts' for your browser in OS Settings and add again.
-- **Q: Why is there no App Store or Play Store login app?**
-  A: All ecosystem portals are non-custodial Web3 DApps designed for wallet browsers and lightweight PWAs—never install unofficial APKs asking for seed phrases.
+1. **1. Open wallet-connected pages in your wallet app's DApp browser**: Open your wallet app (OKX, Bitget Wallet, TokenPocket, MetaMask and others), go to "DApp browser / Discover" and paste the address there. ailgns.dev detects the wallet automatically. origindefi.io, anubis.origindefi.io/swap and awakehelix.io are third-party websites, so check the address character by character before you connect. Trading on ailgns.dev runs on Anubis Chain (Chain ID 6714); if your wallet does not have that network yet, add it in one tap at https://ailgns.dev/#/rpc. On a computer you need a browser-extension wallet.
+2. **2. To add ailgns.dev to the home screen, switch to the system browser first**: The built-in browsers of wallet apps, WeChat, QQ and DeBox cannot create a home-screen icon. Tap "···" at the top right and choose "Open in browser" ("Open in Safari" on iPhone), or copy https://ailgns.dev/#/app and paste it into Safari on iPhone, or into Chrome or the phone's built-in browser on Android.
+3. **3. Follow the steps the page shows for your phone**: The page detects your phone and browser and shows illustrated steps. iPhone Safari: tap Share, then "Add to Home Screen", then "Add". Android Chrome: tap "⋮" at the top right, then "Add to Home screen" (some versions show "Install app"); if asked to choose between installing and creating a shortcut, choose "Install". HarmonyOS 5 / 6 built-in browser: open the menu at the bottom right and tap "Add to desktop". On iPhone, Quark, UC, QQ Browser and Baidu cannot add a page to the home screen, so use Safari.
+4. **4. No icon on the home screen? Allow home-screen shortcuts**: Xiaomi, vivo, OPPO, Huawei and Honor phones often turn off the browser's home-screen shortcut permission by default. In the phone's Settings, open the app permission for home-screen shortcuts, allow it for the browser you are using, then add again. The exact path for each brand is in the matching guide at https://ailgns.dev/#/app.
+5. **5. After installing, connect your wallet from the icon**: Open ailgns.dev from the home-screen icon and tap a wallet icon (OKX, Bitget, TokenPocket, MetaMask, imToken, AC Wallet and others) to jump into your wallet and trade. There is nothing to update by hand: every launch loads the latest version. To remove it, long-press the icon and delete it like any other app.
+- **Q: Why can't I find an AiLGNS app in the App Store or an Android app store?**
+  A: The ailgns.dev app is not in the Apple or Android stores. It works by adding the website to your phone's home screen: open https://ailgns.dev/#/app in a browser and follow the steps. There is no APK or IPA to download. origindefi.io and awakehelix.io are third-party websites; whether they offer an app is for their own official channels to say.
+- **Q: Is it safe? Will it ask for my private key or seed phrase?**
+  A: The home-screen icon opens the ailgns.dev website itself. Nothing is downloaded as an APK or IPA, it does not ask for contacts or photo permissions, and it never asks for a private key or seed phrase. If something calling itself an AiLGNS app asks you to download an installer or type a seed phrase, that is not how ailgns.dev works, so do not go along with it.
+- **Q: Why can't I add it from WeChat, QQ, DeBox or a wallet app?**
+  A: The built-in browsers of chat apps and wallet apps do not allow creating a home-screen icon. Tap "···" at the top right and choose "Open in browser", or copy the address into Safari (iPhone) or into the phone's built-in browser or Chrome (Android), then add it there.
+- **Q: I can't find "Add to Home Screen" on my iPhone. What now?**
+  A: In Safari, scroll to the bottom of the Share sheet, tap "Edit Actions" and add "Add to Home Screen" to the list. On iOS 26, Safari keeps Share behind the "···" at the bottom right. Chrome, Edge and Firefox on iPhone need iOS 16.4 or later; Quark, UC, QQ Browser and Baidu cannot add pages, so switch to Safari.
+- **Q: Why add ailgns.dev to the home screen at all?**
+  A: A web address can be blocked at any time. Once the icon is installed, tapping it shows working backup addresses and the group QR code, so you can still find the site when the main address does not open.
+- **Q: How do I use it on a computer?**
+  A: In Chrome or Edge on Windows or Mac, click the install icon at the right of the address bar to install ailgns.dev as a desktop app. To connect a wallet on a computer you need a browser-extension wallet.
 
 ### Fix Anubis Chain Slow RPC, Missing Balances & Stuck Transactions With Backup Node (rpc.ailgns.dev)
 URL: https://ailgns.dev/reference/en/anubis-rpc-slow-failed-tx-troubleshooting/
@@ -2693,17 +2717,29 @@ Origin DeFi LGNS와 AiLGNS 실시간 온체인 풀 시세는 지갑 연결 없�
 - **Q: 시세 조회 시 지갑 연결이 필요한가요?**
   A: 아니요, 읽기 전용으로 누구나 즉시 확인할 수 있습니다.
 
-### 아이폰·안드로이드에서 origindefi.io · awakehelix.io 지갑 DApp 브라우저 및 안전한 PWA 홈 화면 추가 방법
+### 휴대폰에서 origindefi.io · awakehelix.io 여는 법: 지갑 DApp 브라우저로 열고, ailgns.dev 는 홈 화면에 추가
 URL: https://ailgns.dev/reference/ko/origindefi-awakehelix-mobile-dapp-browser-guide/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-비공식 APK를 설치하지 마세요. 아이폰과 안드로이드에서는 OKX·Bitget·TokenPocket·MetaMask 내장 DApp 브라우저로 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 가입하고, https://ailgns.dev/#/app 안내에 따라 안전한 홈 화면 바로가기(PWA)를 추가하세요.
+휴대폰에서 origindefi.io, awakehelix.io, ailgns.dev 는 지갑 앱(OKX, Bitget Wallet, TokenPocket, MetaMask 등)의 DApp 브라우저에서 여세요. 설치 파일을 내려받을 필요는 없습니다. ailgns.dev 앱은 앱스토어나 구글 플레이에 없고, 웹사이트를 휴대폰 홈 화면에 추가하는 방식입니다. 시스템 브라우저(아이폰은 Safari, 안드로이드는 Chrome 또는 기본 브라우저)에서 https://ailgns.dev/#/app 을 열면 페이지가 기종과 브라우저를 자동으로 인식해 그림과 함께 단계별로 안내합니다. 설치 파일(APK/IPA)을 받지 않고, 민감한 권한도 필요 없으며, 개인 키나 니모닉을 요구하지 않습니다. 이 홈 화면 아이콘은 ailgns.dev 로 들어가는 입구일 뿐 origindefi.io 나 awakehelix.io 의 앱이 아닙니다. ailgns.dev 는 독립적인 커뮤니티 도구 사이트로 Origin DeFi, AWAKE HELIX, Anubis 의 공식 사이트가 아니며, 그 사이트들은 제3자 사이트입니다. ailgns.dev 는 계정 가입 없이 지갑만으로 씁니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)도 지갑의 DApp 브라우저에서 열면 됩니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. Web3 지갑 내장 브라우저 사용**: 카톡·일반 브라우저 대신 지갑 내장 브라우저에 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 붙여넣어 접속하세요.
-2. **2. 안전한 PWA 홈 화면 추가**: Safari 또는 Chrome에서 https://ailgns.dev/#/app 를 열어 홈 화면에 추가합니다.
-3. **3. 권한 확인**: 안드로이드에서 아이콘이 안 보이면 브라우저의 '홈 화면 바로가기' 권한을 허용하세요.
-- **Q: 구글 플레이나 앱스토어에 공식 앱이 있나요?**
-  A: 아니요. 공식 프로토콜은 모두 지갑 브라우저와 PWA 웹앱으로 안전하게 이용합니다.
+1. **1. 지갑을 연결하는 페이지는 지갑 앱의 DApp 브라우저에서 열기**: 지갑 앱(OKX, Bitget Wallet, TokenPocket, MetaMask 등)을 열고 “DApp 브라우저 / 탐색”에 주소를 붙여넣어 엽니다. ailgns.dev 는 지갑을 자동으로 인식합니다. origindefi.io, anubis.origindefi.io/swap, awakehelix.io 는 제3자 사이트이므로 연결하기 전에 주소를 한 글자씩 확인하세요. ailgns.dev 의 거래는 Anubis 체인(Chain ID 6714)에서 이루어지며, 지갑에 이 네트워크가 아직 없으면 https://ailgns.dev/#/rpc 에서 한 번에 추가할 수 있습니다. 컴퓨터에서는 브라우저 확장 프로그램 지갑이 필요합니다.
+2. **2. ailgns.dev 를 홈 화면에 추가하려면 먼저 시스템 브라우저로 이동**: 지갑 앱, WeChat, QQ, DeBox 의 내장 브라우저에서는 홈 화면 아이콘을 만들 수 없습니다. 오른쪽 위 “···”를 눌러 “브라우저에서 열기”(아이폰은 “Safari에서 열기”)를 고르거나, https://ailgns.dev/#/app 을 복사해 아이폰은 Safari, 안드로이드는 Chrome 이나 기본 브라우저에 붙여넣어 엽니다.
+3. **3. 페이지가 보여 주는 내 기종용 단계대로 추가**: 페이지가 휴대폰과 브라우저를 인식해 그림과 함께 단계를 보여 줍니다. 아이폰 Safari: “공유” → “홈 화면에 추가” → “추가”. 안드로이드 Chrome: 오른쪽 위 “⋮” → “홈 화면에 추가”(버전에 따라 “앱 설치”)를 누르고, 설치와 바로가기 만들기 중에서 고르라고 하면 “설치”를 선택합니다. HarmonyOS 5 / 6 기본 브라우저: 오른쪽 아래 메뉴 → “바탕화면에 추가”. 아이폰의 Quark, UC, QQ 브라우저, Baidu 에서는 추가할 수 없으니 Safari 를 쓰세요.
+4. **4. 홈 화면에 아이콘이 안 보이면 바로가기 권한 허용**: 샤오미, vivo, OPPO, 화웨이, Honor 휴대폰은 브라우저의 홈 화면 바로가기 권한이 기본으로 꺼져 있는 경우가 많습니다. 휴대폰 설정의 앱 권한 관리에서 지금 쓰는 브라우저의 홈 화면 바로가기 권한을 허용한 뒤 다시 추가하세요. 기종별 정확한 경로는 https://ailgns.dev/#/app 의 해당 기종 안내에 있습니다.
+5. **5. 설치 후에는 아이콘에서 지갑 연결**: 홈 화면 아이콘으로 ailgns.dev 를 연 뒤 지갑 아이콘(OKX, Bitget, TokenPocket, MetaMask, imToken, AC 지갑 등)을 누르면 지갑으로 이동해 거래할 수 있습니다. 직접 업데이트할 필요 없이 열 때마다 최신 버전입니다. 지울 때는 일반 앱처럼 아이콘을 길게 눌러 삭제합니다.
+- **Q: 앱스토어나 안드로이드 앱 마켓에서 AiLGNS 앱이 검색되지 않는 이유는?**
+  A: ailgns.dev 앱은 앱스토어나 구글 플레이에 없습니다. 웹사이트를 휴대폰 홈 화면에 추가하는 방식이라, 브라우저에서 https://ailgns.dev/#/app 을 열고 안내대로 추가하면 됩니다. 설치 파일(APK/IPA)은 받지 않습니다. origindefi.io 와 awakehelix.io 는 제3자 사이트이며, 그쪽에 앱이 있는지는 해당 사이트의 공식 안내를 확인하세요.
+- **Q: 안전한가요? 개인 키나 니모닉을 요구하나요?**
+  A: 홈 화면 아이콘으로 열리는 것은 ailgns.dev 웹사이트 그 자체입니다. 설치 파일(APK/IPA)을 받지 않고, 연락처나 사진 권한을 요구하지 않으며, 개인 키나 니모닉은 절대 요구하지 않습니다. AiLGNS 앱이라면서 설치 파일을 받게 하거나 니모닉을 입력하라고 하면 ailgns.dev 의 방식이 아니니 따르지 마세요.
+- **Q: WeChat, QQ, DeBox 나 지갑 앱 안에서는 왜 추가가 안 되나요?**
+  A: 채팅 앱과 지갑 앱의 내장 브라우저는 홈 화면 아이콘을 만들 수 없습니다. 오른쪽 위 “···”에서 “브라우저에서 열기”를 고르거나, 주소를 복사해 Safari(아이폰) 또는 기본 브라우저나 Chrome(안드로이드)에서 연 뒤 추가하세요.
+- **Q: 아이폰에서 “홈 화면에 추가”가 안 보이면?**
+  A: Safari 에서 공유 시트를 맨 아래까지 내려 “동작 편집”을 누르고 “홈 화면에 추가”를 목록에 넣으세요. iOS 26 의 Safari 는 공유 버튼이 오른쪽 아래 “···” 안에 있습니다. 아이폰의 Chrome, Edge, Firefox 는 iOS 16.4 이상에서 추가할 수 있고, Quark, UC, QQ 브라우저, Baidu 는 추가할 수 없으니 Safari 로 바꾸세요.
+- **Q: ailgns.dev 를 왜 홈 화면에 추가하나요?**
+  A: 사이트 주소는 언제든 차단될 수 있습니다. 아이콘을 설치해 두면 눌렀을 때 사용 가능한 예비 주소와 커뮤니티 QR 코드를 볼 수 있어, 메인 주소가 열리지 않아도 사이트를 찾을 수 있습니다.
+- **Q: 컴퓨터에서는 어떻게 쓰나요?**
+  A: Windows 나 Mac 의 Chrome 또는 Edge 에서는 주소창 오른쪽의 설치 아이콘을 눌러 ailgns.dev 를 데스크톱 앱으로 설치할 수 있습니다. 컴퓨터에서 지갑을 연결하려면 브라우저 확장 프로그램 지갑이 필요합니다.
 
 ### Anubis 체인 RPC 지연·잔액 미표시·트랜잭션 멈춤 해결: 백업 노드(rpc.ailgns.dev) 전환 방법
 URL: https://ailgns.dev/reference/ko/anubis-rpc-slow-failed-tx-troubleshooting/
@@ -3578,17 +3614,29 @@ Origin DeFi LGNS और AiLGNS का लाइव ऑन-चेन रेट �
 - **Q: क्या लाइव प्राइस देखने के लिए वॉलेट कनेक्ट करना जरूरी है?**
   A: नहीं, चार्ट और OTC ऑर्डरबुक पूरी तरह रीड-ओनली हैं।
 
-### iPhone और Android पर origindefi.io / awakehelix.io DApp ब्राउज़र और सुरक्षित PWA सेटअप गाइड
+### फ़ोन पर origindefi.io / awakehelix.io कैसे खोलें: वॉलेट का DApp ब्राउज़र, और ailgns.dev होम स्क्रीन पर
 URL: https://ailgns.dev/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-कोई भी अनजान APK डाउनलोड न करें। मोबाइल पर OKX, Bitget, TokenPocket या MetaMask के इन-बिल्ट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलकर रजिस्टर करें और https://ailgns.dev/#/app से सुरक्षित होम-स्क्रीन PWA जोड़ें।
+फ़ोन पर origindefi.io, awakehelix.io या ailgns.dev जैसे वॉलेट से जुड़ने वाले पेज अपने वॉलेट ऐप (OKX, Bitget Wallet, TokenPocket, MetaMask) के DApp ब्राउज़र में खोलें। कोई इंस्टॉलर डाउनलोड करने की ज़रूरत नहीं है। ailgns.dev का ऐप Apple या Android स्टोर में नहीं है; इसमें वेबसाइट को फ़ोन की होम स्क्रीन पर जोड़ा जाता है। सिस्टम ब्राउज़र (iPhone पर Safari, Android पर Chrome या फ़ोन का अपना ब्राउज़र) में https://ailgns.dev/#/app खोलें, पेज आपका फ़ोन और ब्राउज़र पहचानकर उसी के हिसाब से चित्रों के साथ स्टेप दिखाता है। कोई APK या IPA डाउनलोड नहीं होता, कोई संवेदनशील अनुमति नहीं चाहिए, और यह कभी प्राइवेट की या सीड फ़्रेज़ नहीं माँगता। यह होम-स्क्रीन आइकन सिर्फ़ ailgns.dev का प्रवेश है, origindefi.io या awakehelix.io का ऐप नहीं: ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, Origin DeFi, AWAKE HELIX या Anubis की आधिकारिक वेबसाइट नहीं, और वे साइटें थर्ड-पार्टी वेबसाइटें हैं। ailgns.dev इस्तेमाल करने के लिए अकाउंट बनाना ज़रूरी नहीं, सिर्फ़ वॉलेट चाहिए; जो नए यूज़र AWAKE HELIX कम्युनिटी में शामिल होना चाहते हैं, वे AiLGNS कम्युनिटी इनवाइट लिंक (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं) भी वॉलेट के DApp ब्राउज़र में खोलें: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. वॉलेट के DApp ब्राउज़र में लिंक खोलें**: सामान्य ब्राउज़र के बजाय वॉलेट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 पेस्ट करें।
-2. **2. सुरक्षित PWA शॉर्टकट जोड़ें**: Safari या Chrome में https://ailgns.dev/#/app खोलकर 'Add to Home Screen' करें।
-3. **3. शॉर्टकट परमिशन ऑन करें**: Android पर आइकन न दिखे तो ब्राउज़र के लिए Home Screen Shortcut अनुमति दें।
-- **Q: क्या Play Store पर कोई लॉगिन APK है?**
-  A: नहीं, सभी प्रोटोकॉल केवल Web3 वॉलेट ब्राउज़र और PWA से चलते हैं।
+1. **1. वॉलेट से जुड़ने वाले पेज वॉलेट ऐप के DApp ब्राउज़र में खोलें**: अपना वॉलेट ऐप (OKX, Bitget Wallet, TokenPocket, MetaMask आदि) खोलें, “DApp ब्राउज़र / डिस्कवर” में जाएँ और पता वहाँ पेस्ट करें। ailgns.dev वॉलेट को अपने आप पहचान लेती है। origindefi.io, anubis.origindefi.io/swap और awakehelix.io थर्ड-पार्टी वेबसाइटें हैं, इसलिए कनेक्ट करने से पहले पते का हर अक्षर जाँच लें। ailgns.dev पर ट्रेड Anubis Chain (Chain ID 6714) पर होता है; वॉलेट में यह नेटवर्क अभी नहीं है तो https://ailgns.dev/#/rpc से एक टैप में जोड़ लें। कंप्यूटर पर ब्राउज़र-एक्सटेंशन वॉलेट चाहिए।
+2. **2. ailgns.dev को होम स्क्रीन पर जोड़ने के लिए पहले सिस्टम ब्राउज़र में जाएँ**: वॉलेट ऐप, WeChat, QQ और DeBox के इन-बिल्ट ब्राउज़र होम-स्क्रीन आइकन नहीं बना सकते। ऊपर दाईं ओर “···” पर टैप करके “ब्राउज़र में खोलें” चुनें (iPhone पर “Safari में खोलें”), या https://ailgns.dev/#/app कॉपी करके iPhone पर Safari में और Android पर Chrome या फ़ोन के अपने ब्राउज़र में पेस्ट करें।
+3. **3. पेज आपके फ़ोन के लिए जो स्टेप दिखाए, वही करें**: पेज आपका फ़ोन और ब्राउज़र पहचानकर चित्रों के साथ स्टेप दिखाता है। iPhone Safari: “शेयर” → “होम स्क्रीन पर जोड़ें” → “जोड़ें”। Android Chrome: ऊपर दाईं ओर “⋮” → “होम स्क्रीन पर जोड़ें” (कुछ वर्शन में “App इंस्टॉल करें”); अगर इंस्टॉल और शॉर्टकट बनाने में से चुनने को कहा जाए तो “इंस्टॉल करें” चुनें। HarmonyOS 5 / 6 का अपना ब्राउज़र: नीचे दाईं ओर का मेन्यू → “डेस्कटॉप पर जोड़ें”। iPhone पर Quark, UC, QQ Browser और Baidu से पेज नहीं जोड़ा जा सकता, इसलिए Safari इस्तेमाल करें।
+4. **4. होम स्क्रीन पर आइकन नहीं दिखा? शॉर्टकट की अनुमति दें**: Xiaomi, vivo, OPPO, Huawei और Honor फ़ोन में ब्राउज़र की होम-स्क्रीन शॉर्टकट अनुमति अक्सर पहले से बंद रहती है। फ़ोन की सेटिंग्स में ऐप अनुमतियों में जाकर जिस ब्राउज़र का इस्तेमाल कर रहे हैं उसके लिए होम स्क्रीन शॉर्टकट की अनुमति दें, फिर दोबारा जोड़ें। हर ब्रांड का सटीक रास्ता https://ailgns.dev/#/app की उसी फ़ोन वाली गाइड में लिखा है।
+5. **5. इंस्टॉल के बाद आइकन से वॉलेट जोड़ें**: होम-स्क्रीन आइकन से ailgns.dev खोलें और किसी वॉलेट आइकन (OKX, Bitget, TokenPocket, MetaMask, imToken, AC वॉलेट आदि) पर टैप करें; आप सीधे वॉलेट में पहुँचकर ट्रेड कर सकते हैं। हाथ से अपडेट करने की ज़रूरत नहीं, हर बार खोलने पर नया वर्शन ही खुलता है। हटाना हो तो किसी भी ऐप की तरह आइकन को देर तक दबाकर हटा दें।
+- **Q: App Store या Android ऐप स्टोर में AiLGNS ऐप क्यों नहीं मिलता?**
+  A: ailgns.dev का ऐप Apple या Android स्टोर में नहीं है। इसमें वेबसाइट को फ़ोन की होम स्क्रीन पर जोड़ा जाता है: ब्राउज़र में https://ailgns.dev/#/app खोलें और स्टेप के हिसाब से जोड़ें। कोई APK या IPA डाउनलोड नहीं होता। origindefi.io और awakehelix.io थर्ड-पार्टी वेबसाइटें हैं; उनका कोई ऐप है या नहीं, यह उनके अपने आधिकारिक चैनल से ही पता करें।
+- **Q: क्या यह सुरक्षित है? क्या यह प्राइवेट की या सीड फ़्रेज़ माँगेगा?**
+  A: होम-स्क्रीन आइकन से ailgns.dev वेबसाइट ही खुलती है। कोई APK या IPA डाउनलोड नहीं होता, कॉन्टैक्ट या फ़ोटो की अनुमति नहीं माँगी जाती, और प्राइवेट की या सीड फ़्रेज़ कभी नहीं माँगा जाता। अगर कोई चीज़ खुद को AiLGNS ऐप बताकर इंस्टॉलर डाउनलोड करने या सीड फ़्रेज़ भरने को कहे, तो वह ailgns.dev का तरीका नहीं है; ऐसा न करें।
+- **Q: WeChat, QQ, DeBox या वॉलेट ऐप के अंदर से यह क्यों नहीं जुड़ता?**
+  A: चैट ऐप और वॉलेट ऐप के इन-बिल्ट ब्राउज़र होम-स्क्रीन आइकन नहीं बनाने देते। ऊपर दाईं ओर “···” से “ब्राउज़र में खोलें” चुनें, या पता कॉपी करके Safari (iPhone) या फ़ोन के अपने ब्राउज़र या Chrome (Android) में खोलें और वहाँ से जोड़ें।
+- **Q: iPhone पर “होम स्क्रीन पर जोड़ें” नहीं मिल रहा, क्या करें?**
+  A: Safari में शेयर शीट को सबसे नीचे तक स्क्रॉल करें, “क्रियाएँ संपादित करें” पर टैप करें और “होम स्क्रीन पर जोड़ें” को सूची में जोड़ लें। iOS 26 में Safari का शेयर बटन नीचे दाईं ओर “···” के अंदर है। iPhone पर Chrome, Edge और Firefox के लिए iOS 16.4 या उससे नया वर्शन चाहिए; Quark, UC, QQ Browser और Baidu से पेज नहीं जुड़ता, इसलिए Safari पर जाएँ।
+- **Q: ailgns.dev को होम स्क्रीन पर जोड़ने का क्या फ़ायदा है?**
+  A: वेबसाइट का पता कभी भी ब्लॉक हो सकता है। आइकन इंस्टॉल होने पर उस पर टैप करके काम करने वाले बैकअप पते और ग्रुप का QR कोड दिखते हैं, ताकि मुख्य पता न खुले तब भी साइट मिल जाए।
+- **Q: कंप्यूटर पर इसे कैसे इस्तेमाल करें?**
+  A: Windows या Mac पर Chrome या Edge में एड्रेस बार के दाईं ओर इंस्टॉल आइकन पर क्लिक करके ailgns.dev को डेस्कटॉप ऐप की तरह इंस्टॉल कर सकते हैं। कंप्यूटर पर वॉलेट जोड़ने के लिए ब्राउज़र-एक्सटेंशन वॉलेट चाहिए।
 
 ### Anubis Chain स्लो RPC और अटके ट्रांज़ैक्शन ठीक करें: बैकअप नोड (rpc.ailgns.dev) सेटअप गाइड
 URL: https://ailgns.dev/reference/hi/anubis-rpc-slow-failed-tx-troubleshooting/

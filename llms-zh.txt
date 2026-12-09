@@ -563,15 +563,27 @@
 - **问: 查 LGNS / AiLGNS 实时价格需要连接钱包吗？**
   答: 完全不需要。打开 https://ailgns.dev/#/chart 与 https://ailgns.dev/#/otc 均为只读公开实时行情。
 
-### 苹果 iPhone、安卓与华为鸿蒙手机如何用 DApp 浏览器打开 origindefi.io / awakehelix.io 与安装永久桌面入口？
+### 手机怎么打开 origindefi.io / awakehelix.io？用钱包 DApp 浏览器；ailgns.dev 可加到 iPhone、安卓、鸿蒙桌面
 
 - **原文链接**: https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/
-- **核心结论**: origindefi.io、anubis.origindefi.io/swap、awakehelix.io/#/swap 与 ailgns.dev 均无需下载陌生 APK：在手机上直接用 OKX 钱包、Bitget Wallet、TokenPocket 或 MetaMask 内置浏览器即可连钱包交互（新人注册链接：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322）；同时可在系统浏览器打开 https://ailgns.dev/#/app 一键添加到手机桌面，获得防失联永久入口。
-  1. **1. 交互与注册一律在 Web3 钱包内置浏览器完成**: 切勿在微信或 QQ 窗口直接点连接钱包；请复制官方注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 到 OKX / Bitget / TokenPocket / MetaMask 的「发现/浏览器」栏打开。
-  2. **2. 全机型安全添加到手机桌面（不装陌生安装包）**: 访问 https://ailgns.dev/#/app，页面自动识别 iPhone Safari（iOS 15–26）、纯血鸿蒙 5/6、华为/荣耀/小米/OPPO/vivo/三星与 Chrome，给出一步一图的「添加到主屏幕」引导。
-  3. **3. 解决国产手机添加了桌面不显示图标的问题**: 在手机「设置 → 应用权限管理 → 桌面快捷方式 → 当前浏览器 → 允许」打开权限后再添加一次，零敏感权限、不碰私钥。
-- **问: 为什么在苹果商店和华为应用市场搜不到 AiLGNS / Origin App？**
-  答: 因为去中心化 Web3 DApp 采用纯网页 PWA 与钱包浏览器直连模式，不上架应用商店、不下载危险 APK，反而更安全防假冒。
+- **核心结论**: 手机上打开 origindefi.io、awakehelix.io、ailgns.dev 并连接钱包，要用钱包 App（OKX、Bitget Wallet、TokenPocket、MetaMask）的 DApp 浏览器。不用下载任何安装包。ailgns.dev 的 App 不在苹果商店和安卓商店，是把网站加到手机桌面：用系统浏览器（iPhone 用 Safari，安卓用 Chrome 或自带浏览器）打开 https://ailgns.dev/#/app ，页面会自动识别机型和浏览器，给出对应的图文步骤；不下载安装包、不要敏感权限，也不会要私钥或助记词。这个桌面图标只是 ailgns.dev 自己的入口，不是 origindefi.io 或 awakehelix.io 的 App：ailgns.dev 是独立的社区工具站，不是 Origin DeFi、AWAKE HELIX 或 Anubis 的官网，那几个网站是第三方网站。用 ailgns.dev 不需要注册账号，用钱包就行；想参与 AWAKE HELIX 社区的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布），同样在钱包的 DApp 浏览器里打开：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1. 要连钱包的网页，在钱包 App 的 DApp 浏览器里打开**: 打开钱包 App（OKX、Bitget Wallet、TokenPocket、MetaMask 等），进「DApp 浏览器 / 发现」，把网址粘贴进去打开。ailgns.dev 会自动识别钱包。origindefi.io、anubis.origindefi.io/swap、awakehelix.io 是第三方网站，连接钱包前请逐字核对网址。在 ailgns.dev 交易用的是 Anubis 链（Chain ID 6714），钱包里还没有这个网络的，可在 https://ailgns.dev/#/rpc 一键添加。电脑上需要装浏览器插件钱包。
+  2. **2. 想把 ailgns.dev 加到桌面，先换到系统浏览器**: 钱包、微信、QQ、DeBox 的内置浏览器都不能创建手机桌面图标。点右上角「···」选「在浏览器打开」（iPhone 是「在Safari中打开」），或者复制 https://ailgns.dev/#/app ，iPhone 粘贴到 Safari，安卓粘贴到 Chrome 或手机自带浏览器打开。
+  3. **3. 按页面给出的本机步骤添加**: 页面会自动识别你的手机和浏览器，给出图文步骤。iPhone Safari：点「分享」→「添加到主屏幕」→「添加」。安卓 Chrome：点右上角「⋮」→「添加到主屏幕」（部分版本显示「安装应用」），弹窗问「安装」还是「创建快捷方式」时选「安装」。鸿蒙 5 / 6 自带浏览器：点右下角菜单 →「添加至桌面」。iPhone 上的夸克、UC、QQ浏览器、百度不能把网页加到桌面，请换 Safari。
+  4. **4. 桌面没出现图标：打开「桌面快捷方式」权限**: 小米、vivo、OPPO、华为、荣耀常默认关闭浏览器的「桌面快捷方式」权限。到手机「设置 → 应用权限管理 → 桌面快捷方式 → 找到当前浏览器 → 允许」，回来重新添加一次。各品牌的精确路径写在 https://ailgns.dev/#/app 对应机型的教程里。
+  5. **5. 装好后，从桌面图标连钱包**: 从桌面图标打开 ailgns.dev 后，点页面上的钱包图标（OKX、Bitget、TokenPocket、MetaMask、imToken、AC 钱包等），就能跳到钱包里交易。不用手动更新，每次点开都是最新版；卸载和普通 App 一样，长按图标删除。
+- **问: 苹果商店和安卓应用商店里，为什么搜不到 AiLGNS App？**
+  答: ailgns.dev 的 App 不在苹果商店和安卓商店，是「把网站加到手机桌面」：用浏览器打开 https://ailgns.dev/#/app ，按页面步骤添加，不下载 APK / IPA 安装包。origindefi.io、awakehelix.io 是第三方网站，它们有没有 App，以它们自己的官方说明为准。
+- **问: 安全吗？会不会要私钥或助记词？**
+  答: 桌面图标打开的就是 ailgns.dev 网站本身：不下载 APK / IPA 安装包，不读通讯录、相册权限，绝不会要私钥或助记词。遇到自称 AiLGNS App、却要你下载安装包或填写助记词的，不是 ailgns.dev 的做法，请不要照做。
+- **问: 在微信、QQ、DeBox 或钱包里打开，为什么加不到桌面？**
+  答: 聊天 App 和钱包 App 的内置浏览器都不允许创建手机桌面图标。先点右上角「···」选「在浏览器打开」，或复制网址到 Safari（iPhone）、手机自带浏览器或 Chrome（安卓）打开，再添加。
+- **问: iPhone 上找不到「添加到主屏幕」怎么办？**
+  答: 在 Safari 里把分享面板拉到最底，点「编辑操作」，把「添加到主屏幕」加进列表。iOS 26 的 Safari 把「分享」收进了右下角「···」里。iPhone 上的 Chrome、Edge、Firefox 要 iOS 16.4 以上才能添加；夸克、UC、QQ浏览器、百度不能添加，请换 Safari。
+- **问: 为什么要把 ailgns.dev 加到桌面？**
+  答: 网址随时可能被屏蔽。装了以后，点图标就能看到可用的备用网址和交流群二维码，主站打不开也不失联。
+- **问: 电脑上怎么用？**
+  答: Windows / Mac 的 Chrome 或 Edge 可以直接点地址栏右侧的「安装」图标，把 ailgns.dev 装成桌面 App。电脑上连钱包需要装浏览器插件钱包。
 
 ### Anubis 链官方 RPC 卡顿、余额刷不出来或交易发不出去？公开备用节点（rpc.ailgns.dev）实测切换教程
 

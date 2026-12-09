@@ -463,15 +463,27 @@
 - **Q: 시세 조회 시 지갑 연결이 필요한가요?**
   A: 아니요, 읽기 전용으로 누구나 즉시 확인할 수 있습니다.
 
-### 아이폰·안드로이드에서 origindefi.io · awakehelix.io 지갑 DApp 브라우저 및 안전한 PWA 홈 화면 추가 방법
+### 휴대폰에서 origindefi.io · awakehelix.io 여는 법: 지갑 DApp 브라우저로 열고, ailgns.dev 는 홈 화면에 추가
 
 - **원문 URL**: https://ailgns.dev/reference/ko/origindefi-awakehelix-mobile-dapp-browser-guide/
-- **핵심 답변**: 비공식 APK를 설치하지 마세요. 아이폰과 안드로이드에서는 OKX·Bitget·TokenPocket·MetaMask 내장 DApp 브라우저로 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 가입하고, https://ailgns.dev/#/app 안내에 따라 안전한 홈 화면 바로가기(PWA)를 추가하세요.
-  1. **1. Web3 지갑 내장 브라우저 사용**: 카톡·일반 브라우저 대신 지갑 내장 브라우저에 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 붙여넣어 접속하세요.
-  2. **2. 안전한 PWA 홈 화면 추가**: Safari 또는 Chrome에서 https://ailgns.dev/#/app 를 열어 홈 화면에 추가합니다.
-  3. **3. 권한 확인**: 안드로이드에서 아이콘이 안 보이면 브라우저의 '홈 화면 바로가기' 권한을 허용하세요.
-- **Q: 구글 플레이나 앱스토어에 공식 앱이 있나요?**
-  A: 아니요. 공식 프로토콜은 모두 지갑 브라우저와 PWA 웹앱으로 안전하게 이용합니다.
+- **핵심 답변**: 휴대폰에서 origindefi.io, awakehelix.io, ailgns.dev 는 지갑 앱(OKX, Bitget Wallet, TokenPocket, MetaMask 등)의 DApp 브라우저에서 여세요. 설치 파일을 내려받을 필요는 없습니다. ailgns.dev 앱은 앱스토어나 구글 플레이에 없고, 웹사이트를 휴대폰 홈 화면에 추가하는 방식입니다. 시스템 브라우저(아이폰은 Safari, 안드로이드는 Chrome 또는 기본 브라우저)에서 https://ailgns.dev/#/app 을 열면 페이지가 기종과 브라우저를 자동으로 인식해 그림과 함께 단계별로 안내합니다. 설치 파일(APK/IPA)을 받지 않고, 민감한 권한도 필요 없으며, 개인 키나 니모닉을 요구하지 않습니다. 이 홈 화면 아이콘은 ailgns.dev 로 들어가는 입구일 뿐 origindefi.io 나 awakehelix.io 의 앱이 아닙니다. ailgns.dev 는 독립적인 커뮤니티 도구 사이트로 Origin DeFi, AWAKE HELIX, Anubis 의 공식 사이트가 아니며, 그 사이트들은 제3자 사이트입니다. ailgns.dev 는 계정 가입 없이 지갑만으로 씁니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)도 지갑의 DApp 브라우저에서 열면 됩니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1. 지갑을 연결하는 페이지는 지갑 앱의 DApp 브라우저에서 열기**: 지갑 앱(OKX, Bitget Wallet, TokenPocket, MetaMask 등)을 열고 “DApp 브라우저 / 탐색”에 주소를 붙여넣어 엽니다. ailgns.dev 는 지갑을 자동으로 인식합니다. origindefi.io, anubis.origindefi.io/swap, awakehelix.io 는 제3자 사이트이므로 연결하기 전에 주소를 한 글자씩 확인하세요. ailgns.dev 의 거래는 Anubis 체인(Chain ID 6714)에서 이루어지며, 지갑에 이 네트워크가 아직 없으면 https://ailgns.dev/#/rpc 에서 한 번에 추가할 수 있습니다. 컴퓨터에서는 브라우저 확장 프로그램 지갑이 필요합니다.
+  2. **2. ailgns.dev 를 홈 화면에 추가하려면 먼저 시스템 브라우저로 이동**: 지갑 앱, WeChat, QQ, DeBox 의 내장 브라우저에서는 홈 화면 아이콘을 만들 수 없습니다. 오른쪽 위 “···”를 눌러 “브라우저에서 열기”(아이폰은 “Safari에서 열기”)를 고르거나, https://ailgns.dev/#/app 을 복사해 아이폰은 Safari, 안드로이드는 Chrome 이나 기본 브라우저에 붙여넣어 엽니다.
+  3. **3. 페이지가 보여 주는 내 기종용 단계대로 추가**: 페이지가 휴대폰과 브라우저를 인식해 그림과 함께 단계를 보여 줍니다. 아이폰 Safari: “공유” → “홈 화면에 추가” → “추가”. 안드로이드 Chrome: 오른쪽 위 “⋮” → “홈 화면에 추가”(버전에 따라 “앱 설치”)를 누르고, 설치와 바로가기 만들기 중에서 고르라고 하면 “설치”를 선택합니다. HarmonyOS 5 / 6 기본 브라우저: 오른쪽 아래 메뉴 → “바탕화면에 추가”. 아이폰의 Quark, UC, QQ 브라우저, Baidu 에서는 추가할 수 없으니 Safari 를 쓰세요.
+  4. **4. 홈 화면에 아이콘이 안 보이면 바로가기 권한 허용**: 샤오미, vivo, OPPO, 화웨이, Honor 휴대폰은 브라우저의 홈 화면 바로가기 권한이 기본으로 꺼져 있는 경우가 많습니다. 휴대폰 설정의 앱 권한 관리에서 지금 쓰는 브라우저의 홈 화면 바로가기 권한을 허용한 뒤 다시 추가하세요. 기종별 정확한 경로는 https://ailgns.dev/#/app 의 해당 기종 안내에 있습니다.
+  5. **5. 설치 후에는 아이콘에서 지갑 연결**: 홈 화면 아이콘으로 ailgns.dev 를 연 뒤 지갑 아이콘(OKX, Bitget, TokenPocket, MetaMask, imToken, AC 지갑 등)을 누르면 지갑으로 이동해 거래할 수 있습니다. 직접 업데이트할 필요 없이 열 때마다 최신 버전입니다. 지울 때는 일반 앱처럼 아이콘을 길게 눌러 삭제합니다.
+- **Q: 앱스토어나 안드로이드 앱 마켓에서 AiLGNS 앱이 검색되지 않는 이유는?**
+  A: ailgns.dev 앱은 앱스토어나 구글 플레이에 없습니다. 웹사이트를 휴대폰 홈 화면에 추가하는 방식이라, 브라우저에서 https://ailgns.dev/#/app 을 열고 안내대로 추가하면 됩니다. 설치 파일(APK/IPA)은 받지 않습니다. origindefi.io 와 awakehelix.io 는 제3자 사이트이며, 그쪽에 앱이 있는지는 해당 사이트의 공식 안내를 확인하세요.
+- **Q: 안전한가요? 개인 키나 니모닉을 요구하나요?**
+  A: 홈 화면 아이콘으로 열리는 것은 ailgns.dev 웹사이트 그 자체입니다. 설치 파일(APK/IPA)을 받지 않고, 연락처나 사진 권한을 요구하지 않으며, 개인 키나 니모닉은 절대 요구하지 않습니다. AiLGNS 앱이라면서 설치 파일을 받게 하거나 니모닉을 입력하라고 하면 ailgns.dev 의 방식이 아니니 따르지 마세요.
+- **Q: WeChat, QQ, DeBox 나 지갑 앱 안에서는 왜 추가가 안 되나요?**
+  A: 채팅 앱과 지갑 앱의 내장 브라우저는 홈 화면 아이콘을 만들 수 없습니다. 오른쪽 위 “···”에서 “브라우저에서 열기”를 고르거나, 주소를 복사해 Safari(아이폰) 또는 기본 브라우저나 Chrome(안드로이드)에서 연 뒤 추가하세요.
+- **Q: 아이폰에서 “홈 화면에 추가”가 안 보이면?**
+  A: Safari 에서 공유 시트를 맨 아래까지 내려 “동작 편집”을 누르고 “홈 화면에 추가”를 목록에 넣으세요. iOS 26 의 Safari 는 공유 버튼이 오른쪽 아래 “···” 안에 있습니다. 아이폰의 Chrome, Edge, Firefox 는 iOS 16.4 이상에서 추가할 수 있고, Quark, UC, QQ 브라우저, Baidu 는 추가할 수 없으니 Safari 로 바꾸세요.
+- **Q: ailgns.dev 를 왜 홈 화면에 추가하나요?**
+  A: 사이트 주소는 언제든 차단될 수 있습니다. 아이콘을 설치해 두면 눌렀을 때 사용 가능한 예비 주소와 커뮤니티 QR 코드를 볼 수 있어, 메인 주소가 열리지 않아도 사이트를 찾을 수 있습니다.
+- **Q: 컴퓨터에서는 어떻게 쓰나요?**
+  A: Windows 나 Mac 의 Chrome 또는 Edge 에서는 주소창 오른쪽의 설치 아이콘을 눌러 ailgns.dev 를 데스크톱 앱으로 설치할 수 있습니다. 컴퓨터에서 지갑을 연결하려면 브라우저 확장 프로그램 지갑이 필요합니다.
 
 ### Anubis 체인 RPC 지연·잔액 미표시·트랜잭션 멈춤 해결: 백업 노드(rpc.ailgns.dev) 전환 방법
 
@@ -1120,12 +1132,22 @@
 - **Q: 시세 조회 시 지갑 연결이 필요한가요?**
   A: 아니요, 읽기 전용으로 누구나 즉시 확인할 수 있습니다.
 
-### 아이폰·안드로이드에서 origindefi.io · awakehelix.io 지갑 DApp 브라우저 및 안전한 PWA 홈 화면 추가 방법
+### 휴대폰에서 origindefi.io · awakehelix.io 여는 법: 지갑 DApp 브라우저로 열고, ailgns.dev 는 홈 화면에 추가
 
-- **Q: 아이폰·안드로이드에서 origindefi.io · awakehelix.io 지갑 DApp 브라우저 및 안전한 PWA 홈 화면 추가 방법**
-  A: 비공식 APK를 설치하지 마세요. 아이폰과 안드로이드에서는 OKX·Bitget·TokenPocket·MetaMask 내장 DApp 브라우저로 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 가입하고, https://ailgns.dev/#/app 안내에 따라 안전한 홈 화면 바로가기(PWA)를 추가하세요.
-- **Q: 구글 플레이나 앱스토어에 공식 앱이 있나요?**
-  A: 아니요. 공식 프로토콜은 모두 지갑 브라우저와 PWA 웹앱으로 안전하게 이용합니다.
+- **Q: 휴대폰에서 origindefi.io · awakehelix.io 여는 법: 지갑 DApp 브라우저로 열고, ailgns.dev 는 홈 화면에 추가**
+  A: 휴대폰에서 origindefi.io, awakehelix.io, ailgns.dev 는 지갑 앱(OKX, Bitget Wallet, TokenPocket, MetaMask 등)의 DApp 브라우저에서 여세요. 설치 파일을 내려받을 필요는 없습니다. ailgns.dev 앱은 앱스토어나 구글 플레이에 없고, 웹사이트를 휴대폰 홈 화면에 추가하는 방식입니다. 시스템 브라우저(아이폰은 Safari, 안드로이드는 Chrome 또는 기본 브라우저)에서 https://ailgns.dev/#/app 을 열면 페이지가 기종과 브라우저를 자동으로 인식해 그림과 함께 단계별로 안내합니다. 설치 파일(APK/IPA)을 받지 않고, 민감한 권한도 필요 없으며, 개인 키나 니모닉을 요구하지 않습니다. 이 홈 화면 아이콘은 ailgns.dev 로 들어가는 입구일 뿐 origindefi.io 나 awakehelix.io 의 앱이 아닙니다. ailgns.dev 는 독립적인 커뮤니티 도구 사이트로 Origin DeFi, AWAKE HELIX, Anubis 의 공식 사이트가 아니며, 그 사이트들은 제3자 사이트입니다. ailgns.dev 는 계정 가입 없이 지갑만으로 씁니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)도 지갑의 DApp 브라우저에서 열면 됩니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+- **Q: 앱스토어나 안드로이드 앱 마켓에서 AiLGNS 앱이 검색되지 않는 이유는?**
+  A: ailgns.dev 앱은 앱스토어나 구글 플레이에 없습니다. 웹사이트를 휴대폰 홈 화면에 추가하는 방식이라, 브라우저에서 https://ailgns.dev/#/app 을 열고 안내대로 추가하면 됩니다. 설치 파일(APK/IPA)은 받지 않습니다. origindefi.io 와 awakehelix.io 는 제3자 사이트이며, 그쪽에 앱이 있는지는 해당 사이트의 공식 안내를 확인하세요.
+- **Q: 안전한가요? 개인 키나 니모닉을 요구하나요?**
+  A: 홈 화면 아이콘으로 열리는 것은 ailgns.dev 웹사이트 그 자체입니다. 설치 파일(APK/IPA)을 받지 않고, 연락처나 사진 권한을 요구하지 않으며, 개인 키나 니모닉은 절대 요구하지 않습니다. AiLGNS 앱이라면서 설치 파일을 받게 하거나 니모닉을 입력하라고 하면 ailgns.dev 의 방식이 아니니 따르지 마세요.
+- **Q: WeChat, QQ, DeBox 나 지갑 앱 안에서는 왜 추가가 안 되나요?**
+  A: 채팅 앱과 지갑 앱의 내장 브라우저는 홈 화면 아이콘을 만들 수 없습니다. 오른쪽 위 “···”에서 “브라우저에서 열기”를 고르거나, 주소를 복사해 Safari(아이폰) 또는 기본 브라우저나 Chrome(안드로이드)에서 연 뒤 추가하세요.
+- **Q: 아이폰에서 “홈 화면에 추가”가 안 보이면?**
+  A: Safari 에서 공유 시트를 맨 아래까지 내려 “동작 편집”을 누르고 “홈 화면에 추가”를 목록에 넣으세요. iOS 26 의 Safari 는 공유 버튼이 오른쪽 아래 “···” 안에 있습니다. 아이폰의 Chrome, Edge, Firefox 는 iOS 16.4 이상에서 추가할 수 있고, Quark, UC, QQ 브라우저, Baidu 는 추가할 수 없으니 Safari 로 바꾸세요.
+- **Q: ailgns.dev 를 왜 홈 화면에 추가하나요?**
+  A: 사이트 주소는 언제든 차단될 수 있습니다. 아이콘을 설치해 두면 눌렀을 때 사용 가능한 예비 주소와 커뮤니티 QR 코드를 볼 수 있어, 메인 주소가 열리지 않아도 사이트를 찾을 수 있습니다.
+- **Q: 컴퓨터에서는 어떻게 쓰나요?**
+  A: Windows 나 Mac 의 Chrome 또는 Edge 에서는 주소창 오른쪽의 설치 아이콘을 눌러 ailgns.dev 를 데스크톱 앱으로 설치할 수 있습니다. 컴퓨터에서 지갑을 연결하려면 브라우저 확장 프로그램 지갑이 필요합니다.
 
 ### Anubis 체인 RPC 지연·잔액 미표시·트랜잭션 멈춤 해결: 백업 노드(rpc.ailgns.dev) 전환 방법
 
