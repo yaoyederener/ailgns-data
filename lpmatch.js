@@ -68,10 +68,8 @@
 
   function syncAdminKey() {
     try {
-      var k = sessionStorage.getItem(KEY_CACHE) || localStorage.getItem("fbKey") || localStorage.getItem("ptnKey") || "";
-      if (k) { adminKeyInput = k; showAdminTab = true; }
-      else { adminKeyInput = ""; if (!(apiData && apiData.isAdmin)) showAdminTab = false; }
-    } catch (e) {}
+      adminKeyInput = sessionStorage.getItem(KEY_CACHE) || localStorage.getItem("fbKey") || "";
+    } catch (e) { adminKeyInput = ""; }
   }
   syncAdminKey();
 
@@ -290,9 +288,13 @@
           if (apiData.isAdmin) {
             showAdminTab = true;
             if (/^#\/lpmatch\/admin\b/.test(location.hash)) tab = "admin";
-          } else if (!adminKeyInput) {
+          } else {
             showAdminTab = false;
+            previewCustomer = false;
             if (tab === "admin") tab = "match";
+            if (/^#\/lpmatch\/admin\b/.test(location.hash)) {
+              try { history.replaceState(null, "", "#/lpmatch"); } catch (e) {}
+            }
           }
         }
         return apiData;
@@ -1067,6 +1069,7 @@
 
   function paintBody() {
     var body = document.getElementById("lm-body"); if (!body) return;
+    if (tab === "admin" && !effectiveAdmin()) tab = "match";
     var cfg = (apiData && apiData.cfg) || { recoupBps: 350, lockDays: 30, settleEveryDays: 3, minEntryDai: 10, vault: "", paused: false };
     var recoupPct = (cfg.recoupBps / 100).toFixed(1).replace(/\.0$/, "") + "%";
 
@@ -1092,7 +1095,7 @@
           '<div class="lm-empty-open">' +
             '<b>⏳ ' + T("当前暂无募集中的期次") + "</b>" +
             '<p class="muted">' + T("每期满额后统一发车上池，最少锁 30 天（到期不撤自动续期不扣 5% POL），每 3 天结算一次分红。") + "</p>" +
-            (showAdminTab ? '<button type="button" class="en-go" id="lm-go-create">➕ ' + T("去工作台开第 1 期拼车 →") + "</button>" : "") +
+            (effectiveAdmin() ? '<button type="button" class="en-go" id="lm-go-create">➕ ' + T("去工作台开第 1 期拼车 →") + "</button>" : "") +
           "</div>" +
           renderSettleList();
         return;
@@ -1629,7 +1632,7 @@
     var jb = document.getElementById("lm-join");
     if (jb) jb.onclick = function () { if (!account) doConn(); else doJoin(); };
     var gc = document.getElementById("lm-go-create");
-    if (gc) gc.onclick = function () { showAdminTab = true; tab = "admin"; createOpen = true; paintAll(); };
+    if (gc) gc.onclick = function () { if (!effectiveAdmin()) return; tab = "admin"; createOpen = true; paintAll(); };
     var cm = document.getElementById("lm-claim-me");
     if (cm) cm.onclick = function () { doRequestClaim((apiData && apiData.mySummary && apiData.mySummary.claimableAil) || 0); };
 
@@ -1717,6 +1720,8 @@
   function renderPage(id) {
     pageId = id;
     syncAdminKey();
+    showAdminTab = Boolean(apiData && apiData.isAdmin);
+    if (!showAdminTab && tab === "admin") tab = "match";
     if (/^#\/lpmatch\/admin\b/.test(location.hash) && showAdminTab) tab = "admin";
     try { if (K() && K().M && K().M().chain !== "anubis") K().useMarket("ailgns"); } catch (e) {}
     if (!hooked && A.wallets && A.wallets.onAccounts) {
@@ -1733,7 +1738,7 @@
 
     A.app.innerHTML =
       '<div class="u2d en lm" id="lm-root">' +
-        (A.adNav ? A.adNav("labs", { id: "lm-adnav", hidden: !effectiveAdmin() }) : "") +
+        (A.adNav ? A.adNav("labs", { id: "lm-adnav", hidden: true }) : "") +
         '<div id="lm-prev-wrap" hidden></div>' +
         '<section class="en-hero">' +
           '<div class="en-htop">' +

@@ -3,7 +3,7 @@
 //   第二次打开直接用存好的，不用等网络；同时在后台悄悄拿最新首页存起来。
 //   有新版本时，页面自己的 freshCheck（app.js）会带 ?v=时间戳 重新打开，这里看到就改走网络拿最新版，所以不会卡在旧版。
 //   接口（/api/*）和链上数据一律不存，照常走网络。
-var PAGE = "page-v1";
+var PAGE = "page-v2";
 function offline() {
   return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AiLGNS</title>' +
     '<body style="font-family:system-ui;text-align:center;padding:60px 20px;color:#191839"><h2>网络断开了</h2><p>请检查网络后重新打开 AiLGNS</p><button onclick="location.reload()" style="padding:10px 24px;border-radius:12px;border:0;background:#7027d9;color:#fff;font-size:16px">重试</button></body>',

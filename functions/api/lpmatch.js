@@ -73,7 +73,15 @@ const isTx = (s) => /^0x[0-9a-f]{64}$/.test(low(s));
 const pad = (a) => "0x" + low(a).replace(/^0x/, "").padStart(64, "0");
 const padRaw = (a) => low(a).replace(/^0x/, "").padStart(64, "0");
 const r6 = (v) => Math.floor((Number(v) || 0) * 1e6 + 1e-9) / 1e6;
-const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+const J = (o, s) => new Response(JSON.stringify(o), {
+  status: s || 200,
+  headers: {
+    "content-type": "application/json",
+    "cache-control": "no-store, no-cache, must-revalidate, private",
+    "pragma": "no-cache",
+    "vary": "x-key"
+  }
+});
 
 function bi(h) { try { return h && h.length >= 3 ? BigInt(h) : 0n; } catch (e) { return 0n; } }
 function toBi(v) { try { const b = BigInt(v || "0"); return b > 0n ? b : 0n; } catch (e) { return 0n; } }
