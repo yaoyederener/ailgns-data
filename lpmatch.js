@@ -1054,17 +1054,42 @@
     "</div>";
   }
 
-  function compactProgressHtml(bt) {
+  function compactProgressHtml(bt, activeSide) {
     var qa = batchSideQuota(bt, "ail"), qb = batchSideQuota(bt, "tokB");
     var p = POOL_MAP[bt.poolId];
-    var aTxt = qa.isFull ? ('<em class="full">' + T("已满额") + "</em>") : ("<em>" + T("剩余") + " " + fmtFloor(qa.remTok, dispDp("AiLGNS", qa.remTok)) + " AiLGNS</em>");
-    var bTxt = qb.isFull
-      ? ('<em class="full">' + T("已满额") + "</em>")
-      : ("<em>" + T("剩余") + " " + fmtFloor(qb.remTok, dispDp(bt.tokBSym, qb.remTok)) + " " + esc(bt.tokBSym) + " <small>(≈" + fmtFloor(qb.remAil, 1) + " AiLGNS)</small></em>");
-    return '<div class="lm-pb2">' +
-      '<div class="lm-pb2-col"><div class="lm-pb2-hd"><span><img src="icons/tokens/ailgns.png?v=1" alt=""><b>AiLGNS</b></span>' + aTxt + '</div><div class="lm-pb sm"><i class="c" style="width:' + bt.ailFillPct + '%"></i></div></div>' +
-      '<div class="lm-pb2-col"><div class="lm-pb2-hd"><span><img src="' + (p ? p.ico : "") + '" alt=""><b>' + esc(bt.tokBSym) + '</b></span>' + bTxt + '</div><div class="lm-pb sm"><i class="l" style="width:' + bt.tokBFillPct + '%"></i></div></div>' +
-    "</div>";
+    var aMe = activeSide === "ail" && !qa.isFull;
+    var bMe = activeSide === "tokB" && !qb.isFull;
+    var aHtml =
+      '<div class="lm-side-box' + (qa.isFull ? " full" : aMe ? " me" : "") + '">' +
+        '<div class="lm-sb-top">' +
+          '<span><img src="icons/tokens/ailgns.png?v=1" alt=""><b>AiLGNS</b>' + (aMe ? ('<i class="lm-sb-me">' + T("当前") + "</i>") : "") + "</span>" +
+          (qa.isFull ? ('<em class="lm-sb-pct full">' + T("已满额") + "</em>") : ('<em class="lm-sb-pct">' + T("已拼") + " " + (bt.ailFillPct || 0) + "%</em>")) +
+        "</div>" +
+        '<div class="lm-pb sm"><i class="c" style="width:' + (bt.ailFillPct || 0) + '%"></i></div>' +
+        '<div class="lm-sb-bot">' +
+          (qa.isFull
+            ? ('<span>' + T("已满") + " <b>" + fmtNum(qa.tgtAil, 2) + " AiLGNS</b></span>")
+            : ('<span>' + T("剩余") + " <b>" + fmtFloor(qa.remTok, dispDp("AiLGNS", qa.remTok)) + " AiLGNS</b></span>")) +
+          "<small>" + T("目标") + " " + fmtNum(qa.tgtAil, 2) + " AiLGNS</small>" +
+        "</div>" +
+      "</div>";
+    var bHtml =
+      '<div class="lm-side-box' + (qb.isFull ? " full" : bMe ? " me" : "") + '">' +
+        '<div class="lm-sb-top">' +
+          '<span><img src="' + (p ? p.ico : "") + '" alt=""><b>' + esc(bt.tokBSym) + "</b>" + (bMe ? ('<i class="lm-sb-me">' + T("当前") + "</i>") : "") + "</span>" +
+          (qb.isFull ? ('<em class="lm-sb-pct full">' + T("已满额") + "</em>") : ('<em class="lm-sb-pct">' + T("已拼") + " " + (bt.tokBFillPct || 0) + "%</em>")) +
+        "</div>" +
+        '<div class="lm-pb sm"><i class="l" style="width:' + (bt.tokBFillPct || 0) + '%"></i></div>' +
+        '<div class="lm-sb-bot">' +
+          (qb.isFull
+            ? ("<span><b>" + T("已满额") + "</b></span>")
+            : ("<span>" + T("剩余") + " <b>" + fmtFloor(qb.remTok, dispDp(bt.tokBSym, qb.remTok)) + " " + esc(bt.tokBSym) + "</b></span>")) +
+          (qb.isFull
+            ? ("<small>0 " + esc(bt.tokBSym) + "</small>")
+            : ("<small>≈ " + fmtFloor(qb.remAil, 2) + " / " + fmtNum(qb.tgtAil, 2) + " AiLGNS</small>")) +
+        "</div>" +
+      "</div>";
+    return '<div class="lm-pb2">' + aHtml + bHtml + "</div>";
   }
 
   function paintBody() {
@@ -1167,31 +1192,27 @@
               "</button>";
             }
             return '<button type="button" class="lm-pp' + (b.id === bt.id ? " on" : "") + '" data-lmbt="' + esc(b.id) + '">' +
-              (b.poolId === "glgns" ? "🔥 " : "") + T("配对") + " " + esc(b.tokBSym) + (myApr > 0 ? " · " + myApr.toFixed(0) + "%" : "") + " · " + T("剩余") + " " + fmtFloor(qa.remTok, dispDp("AiLGNS", qa.remTok)) + " AiLGNS" +
+              (b.poolId === "glgns" ? "🔥 " : "") + T("配对") + " " + esc(b.tokBSym) + (myApr > 0 ? " · " + myApr.toFixed(0) + "%" : "") +
             "</button>";
           }).join("") + "</div></div>"
         : "";
 
-      // 当前期精简卡片：额度倒数 + 双边并排进度 + 1 行核心规则
+      // 当前期精简卡片：池子抬头 + 双边独立进度卡 + 1 行核心规则
       var q = batchSideQuota(bt, selSide);
       var isFullSide = q.isFull;
       var isHotSide = isFullSide || q.fillPct >= 70 || (q.tgtAil > 0 && q.remAil <= q.tgtAil * 0.3);
       var maxCoinTxt = fmtFloor(q.remTok, dispDp(sm.sym, q.remTok));
       var maxCapStr = floorNum(q.remTok, capDpOf(sm)).toFixed(capDpOf(sm)).replace(/\.?0+$/, "");
-      var cdLeft = isFullSide
-        ? ("🔒 " + sm.sym + " " + T("已满额 · 禁止转入"))
-        : isHotSide
-          ? ("🔥 " + T("额度告急 · 即将封车"))
-          : ("🔥 " + T("满额封车 · 额度倒数"));
-      var cdRight = isFullSide
-        ? (T("已满额") + " 100%（0 " + sm.sym + "）")
-        : selSide === "ail"
-          ? ((isHotSide ? "⚡ " : "⏳ ") + T("还可转") + " " + maxCoinTxt + " / " + fmtNum(q.tgtAil, 2) + " AiLGNS")
-          : ((isHotSide ? "⚡ " : "⏳ ") + T("还可转") + " " + maxCoinTxt + " " + sm.sym + '<small class="lm-cd-eq">（≈ ' + fmtFloor(q.remAil, 2) + " / " + fmtNum(q.tgtAil, 2) + " AiLGNS）</small>");
+      var mcTagCls = "lm-mc-tag" + (isFullSide ? " full" : isHotSide ? " urgent" : "");
+      var mcTagTxt = isFullSide ? ("🔒 " + T("本端已满额")) : isHotSide ? ("🔥 " + T("额度告急")) : ("🔥 " + T("满额发车"));
+      var mcRight = isFullSide ? (T("已满额") + " 100%") : (T("双边各") + " " + fmtNum(q.tgtAil, 2) + " AiLGNS");
       var matchCardHtml =
         '<div class="lm-mcard">' +
-          '<div class="lm-cd-bar' + (isFullSide ? " full" : isHotSide ? " urgent" : "") + '" id="lm-cd-bar"><span class="lm-cd-l">' + cdLeft + '</span><b class="lm-cd-r" id="lm-cd-val">' + cdRight + "</b></div>" +
-          compactProgressHtml(bt) +
+          '<div class="lm-mc-hd">' +
+            '<div class="lm-mc-hl"><b>' + esc(p ? p.name : bt.poolName) + '</b><span class="' + mcTagCls + '">' + mcTagTxt + "</span></div>" +
+            '<b class="lm-mc-tgt' + (isFullSide ? " full" : "") + '">' + mcRight + "</b>" +
+          "</div>" +
+          compactProgressHtml(bt, selSide) +
           '<div class="lm-mc-rule">' + T("442 分账（各 40% · 平台 20%）") + " · " + T("涡轮扣") + " " + recoupPct + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + "</div>" +
         "</div>";
 
@@ -1203,8 +1224,8 @@
       var phTxt = isFullSide
         ? (sm.sym + " " + T("已满额，暂不可转入"))
         : minCoinTxt
-          ? (T("范围") + " " + minCoinTxt + " ~ " + maxCoinTxt + " " + sm.sym)
-          : (T("最多可投") + " " + maxCoinTxt + " " + sm.sym);
+          ? (T("最低") + " " + minCoinTxt + " " + sm.sym)
+          : T("请输入投入数量");
 
       var balNum = toNum(curBal, sm.dec);
       var lowBalTip = !isFullSide && account && minCoinNum > 0 && balNum < minCoinNum

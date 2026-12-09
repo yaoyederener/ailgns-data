@@ -9874,5 +9874,14 @@
   "超出本期最新剩余额度！当前最多还可转入": "Exceeds live remaining quota! Max allowed right now:",
   "已自动拦截防止多付款": "blocked automatically to prevent overpayment.",
   "本期已封车或已发车，已停止转账，请刷新选择新期次": "This round is closed or launched; transfer blocked. Refresh for a new round.",
-  "正在核验本期最新剩余额度与官方专户…": "Verifying live remaining quota & official vault…"
+  "正在核验本期最新剩余额度与官方专户…": "Verifying live remaining quota & official vault…",
+  "满额发车": "Launches When Full",
+  "额度告急": "Filling Fast",
+  "本端已满额": "Side Full",
+  "双边各": "Cap / Side",
+  "当前": "Active",
+  "已拼": "Filled",
+  "目标": "Cap",
+  "最低": "Min",
+  "已满": "Filled"
 }
