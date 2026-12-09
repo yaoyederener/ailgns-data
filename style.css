@@ -11713,3 +11713,469 @@ html.night .lm-fgrid input, html.night .lm-fgrid select, html.night .lm-topup in
   .of-ent-cta .btn { width: 100%; }
 }
 
+/* ============================================================================
+   🍎 Apple HIG / Liquid Glass & Spring Motion Layer（html.ap-ui）
+   坚守 AiLGNS 浅紫白玻璃品牌色系；仅动画 GPU 合成层 transform / opacity；
+   绝不使用 transition: all、绝不从 scale(0) 放大、hover 严格门控、含减少动态适配。
+   ============================================================================ */
+:root {
+  --ease-apple: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-ios-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-morph: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+/* 1. 移动端原生底座（防灰度闪烁、手势响应、输入框 16px 防缩放、控件防长按误选） */
+html.ap-ui {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+}
+html.ap-ui button,
+html.ap-ui .btn,
+html.ap-ui .tabs a,
+html.ap-ui .dg-i,
+html.ap-ui .chip,
+html.ap-ui .of-tab,
+html.ap-ui .of-chip,
+html.ap-ui .of-prep-btn,
+html.ap-ui .menu-btn,
+html.ap-ui .tset-btn,
+html.ap-ui .hd-tk,
+html.ap-ui .app-btn,
+html.ap-ui .debox {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (pointer: coarse) {
+  html.ap-ui input,
+  html.ap-ui select,
+  html.ap-ui textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* 2. 苹果级排版光学微调（数字等宽对齐、标题紧致字距） */
+html.ap-ui h1,
+html.ap-ui h2,
+html.ap-ui h3 {
+  letter-spacing: -0.016em;
+}
+html.ap-ui .kpi .v,
+html.ap-ui .num,
+html.ap-ui td,
+html.ap-ui th {
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Liquid Glass 顶栏（磨砂通透 + 滚动景深 + 丝滑隐藏） */
+html.ap-ui header.top {
+  background: rgba(255, 255, 255, .74);
+  backdrop-filter: saturate(190%) blur(20px);
+  -webkit-backdrop-filter: saturate(190%) blur(20px);
+  border-bottom: 1px solid rgba(112, 39, 217, .09);
+  box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, .85), 0 4px 20px -10px rgba(48, 32, 80, .06);
+  transition: transform 280ms var(--ease-ios-sheet), background-color 220ms var(--ease-apple), box-shadow 220ms var(--ease-apple);
+}
+html.ap-ui body.ap-scrolled header.top {
+  background: rgba(255, 255, 255, .84);
+  box-shadow: inset 0 -0.5px 0 rgba(112, 39, 217, .12), 0 12px 32px -12px rgba(48, 32, 80, .14);
+}
+html.ap-ui.night header.top {
+  background: rgba(22, 20, 38, .74);
+  border-bottom-color: rgba(167, 139, 250, .14);
+  box-shadow: inset 0 -0.5px 0 rgba(255, 255, 255, .06), 0 8px 28px -10px rgba(0, 0, 0, .42);
+}
+html.ap-ui.night body.ap-scrolled header.top {
+  background: rgba(22, 20, 38, .86);
+}
+
+/* 顶栏彩色药丸导航：高光边缘 + 苹果按压缩放 + 仅桌面端微浮 */
+html.ap-ui .tabs a {
+  transition: transform 140ms var(--ease-apple), filter 160ms ease, box-shadow 180ms var(--ease-apple);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .34), 0 4px 12px -4px rgba(76, 52, 160, .2);
+}
+html.ap-ui .tabs a.on {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .44), 0 0 0 2px #ffffff, 0 0 0 4px rgba(139, 92, 246, .58), 0 8px 20px -4px rgba(112, 39, 217, .36);
+}
+html.ap-ui.night .tabs a.on {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 0 0 2px #18162a, 0 0 0 4px rgba(167, 139, 250, .65), 0 8px 20px -4px rgba(0, 0, 0, .55);
+}
+html.ap-ui .tabs a:active {
+  transform: scale(0.955);
+}
+@media (hover: hover) and (pointer: fine) {
+  html.ap-ui .tabs a:hover {
+    transform: translateY(-1.5px);
+  }
+  html.ap-ui .tabs a:active {
+    transform: scale(0.955);
+  }
+}
+
+/* 4. 苹果光学卡片质感（连续圆角 + 顶部微高光边 + 细腻多层影） */
+html.ap-ui .card {
+  border-radius: 24px;
+  border-color: rgba(112, 39, 217, .1);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .92),
+    0 1px 2px rgba(25, 24, 57, .035),
+    0 12px 32px -14px rgba(76, 52, 160, .11);
+  transition: transform 200ms var(--ease-apple), border-color 180ms ease;
+}
+html.ap-ui.night .card {
+  border-color: rgba(167, 139, 250, .15);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .06),
+    0 14px 34px -14px rgba(0, 0, 0, .5);
+}
+html.ap-ui .kpi {
+  border-radius: 18px;
+  border-color: rgba(112, 39, 217, .09);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 6px 18px -10px rgba(48, 32, 80, .09);
+  transition: transform 180ms var(--ease-apple);
+}
+@media (hover: hover) and (pointer: fine) {
+  html.ap-ui .kpi:hover {
+    transform: translateY(-1.5px);
+  }
+}
+
+/* 5. 全局按钮物理按压回弹（130ms ease-out，不碰 layout） */
+html.ap-ui button,
+html.ap-ui .btn,
+html.ap-ui .menu-btn,
+html.ap-ui .tset-btn,
+html.ap-ui .hd-tk,
+html.ap-ui .app-btn,
+html.ap-ui .debox,
+html.ap-ui .chip,
+html.ap-ui .of-tab,
+html.ap-ui .of-chip,
+html.ap-ui .of-prep-btn,
+html.ap-ui .sw-quick button,
+html.ap-ui .gd-s button,
+html.ap-ui .mkt-tabs a,
+html.ap-ui .mkt-tabs button {
+  transition: transform 130ms var(--ease-apple), background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 160ms ease;
+}
+html.ap-ui button:active:not(:disabled),
+html.ap-ui .btn:active,
+html.ap-ui .menu-btn:active,
+html.ap-ui .tset-btn:active,
+html.ap-ui .hd-tk:active,
+html.ap-ui .app-btn:active,
+html.ap-ui .debox:active,
+html.ap-ui .chip:active,
+html.ap-ui .of-tab:active,
+html.ap-ui .of-chip:active,
+html.ap-ui .of-prep-btn:active,
+html.ap-ui .gd-s button:active,
+html.ap-ui .mkt-tabs a:active {
+  transform: scale(0.965);
+}
+html.ap-ui .sweep .sw-go:active,
+html.ap-ui #otc-form #otc-create:active {
+  transform: scale(0.975);
+}
+
+/* 6. 路由切页 Apple Push-Fade 动效（主容器 + 首屏卡片错峰出现，不阻挡点击） */
+@keyframes apRouteEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+@keyframes apCardUp {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+html.ap-ui #app.ap-route-in {
+  animation: apRouteEnter 220ms var(--ease-apple) both;
+}
+html.ap-ui #app.ap-route-in > .card:nth-child(1) { animation: apCardUp 240ms var(--ease-apple) 0ms both; }
+html.ap-ui #app.ap-route-in > .card:nth-child(2) { animation: apCardUp 250ms var(--ease-apple) 35ms both; }
+html.ap-ui #app.ap-route-in > .card:nth-child(3) { animation: apCardUp 260ms var(--ease-apple) 65ms both; }
+html.ap-ui #app.ap-route-in > .card:nth-child(4) { animation: apCardUp 270ms var(--ease-apple) 90ms both; }
+
+/* 7. 苹果原生分段控制条（Segmented Control）GPU 滑动玻璃滑块 */
+html.ap-ui .ap-seg-host {
+  position: relative;
+  isolation: isolate;
+}
+html.ap-ui .ap-seg-host > button,
+html.ap-ui .ap-seg-host > a {
+  position: relative;
+  z-index: 2;
+}
+html.ap-ui .ap-seg-thumb {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0;
+  background: #ffffff;
+  border: 1px solid rgba(112, 39, 217, .14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 4px 12px -3px rgba(76, 52, 160, .18);
+  transition: transform 240ms var(--ease-morph), opacity 160ms ease, background-color 180ms ease, border-color 180ms ease;
+}
+html.ap-ui .ap-seg-thumb[data-tone="buy"] {
+  background: #ffffff;
+  border-color: rgba(16, 185, 129, .34);
+  box-shadow: inset 0 1px 0 #ffffff, 0 5px 14px -4px rgba(16, 185, 129, .24);
+}
+html.ap-ui .ap-seg-thumb[data-tone="sell"] {
+  background: #ffffff;
+  border-color: rgba(239, 68, 68, .32);
+  box-shadow: inset 0 1px 0 #ffffff, 0 5px 14px -4px rgba(239, 68, 68, .24);
+}
+html.ap-ui .of-tabs .ap-seg-thumb {
+  border-radius: 14px;
+  background: var(--grad-dot);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 6px 16px -4px rgba(112, 39, 217, .32);
+}
+html.ap-ui .of-tabs.ap-seg-host .of-tab.on,
+html.ap-ui .sweep .sw-side.ap-seg-host button.on,
+html.ap-ui #otc-side.ap-seg-host button.on,
+html.ap-ui .tset-lang.ap-seg-host button.on,
+html.ap-ui .lm-tabs.ap-seg-host button.on,
+html.ap-ui .en-tabs.ap-seg-host button.on {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html.ap-ui .tset-lang .ap-seg-thumb {
+  border-radius: 9px;
+}
+html.ap-ui.night .ap-seg-thumb {
+  background: #2b2548;
+  border-color: rgba(167, 139, 250, .28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 6px 16px -4px rgba(0, 0, 0, .5);
+}
+html.ap-ui.night .of-tabs .ap-seg-thumb {
+  background: var(--grad-dot);
+}
+
+/* 8. iOS 风格「☰ 更多」抽屉菜单 + App Library 圆角图标错峰入场 + 去除逐帧重绘阴影脉冲 */
+html.ap-ui .dw {
+  height: 100dvh;
+}
+html.ap-ui .dw-mask {
+  background: rgba(20, 14, 42, .36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 260ms var(--ease-ios-sheet);
+}
+html.ap-ui .dw-panel {
+  height: 100dvh;
+  background: rgba(246, 245, 252, .9);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-right: 1px solid rgba(255, 255, 255, .65);
+  border-radius: 0 26px 26px 0;
+  box-shadow: 24px 0 64px -16px rgba(25, 24, 57, .24);
+  transform: translate3d(-104%, 0, 0);
+  transition: transform 210ms var(--ease-apple);
+  will-change: transform;
+}
+html.ap-ui .dw.in .dw-panel {
+  transform: translate3d(0, 0, 0);
+  transition: transform 380ms var(--ease-ios-sheet);
+}
+html.ap-ui.night .dw-panel {
+  background: rgba(24, 21, 42, .92);
+  border-right-color: rgba(167, 139, 250, .14);
+}
+html.ap-ui .dw-body {
+  background: transparent;
+  overscroll-behavior: contain;
+}
+html.ap-ui .dg {
+  background: rgba(255, 255, 255, .92);
+  border: 1px solid rgba(112, 39, 217, .07);
+  border-radius: 20px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 4px 16px -8px rgba(46, 38, 84, .09);
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.985);
+  transition: transform 260ms var(--ease-apple), opacity 200ms var(--ease-apple);
+}
+html.ap-ui.night .dg {
+  background: rgba(34, 30, 56, .88);
+  border-color: rgba(167, 139, 250, .12);
+}
+html.ap-ui .dw.in .dg { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+html.ap-ui .dw.in .dg:nth-child(1) { transition-delay: 25ms; }
+html.ap-ui .dw.in .dg:nth-child(2) { transition-delay: 60ms; }
+html.ap-ui .dw.in .dg:nth-child(3) { transition-delay: 95ms; }
+html.ap-ui .dw.in .dg:nth-child(4) { transition-delay: 125ms; }
+
+/* Apple App Icon Squircle 质感 + 触控缩放 */
+html.ap-ui .dg-t {
+  border-radius: 13px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .42), 0 5px 12px -4px rgba(25, 24, 57, .22);
+  transition: transform 140ms var(--ease-apple);
+}
+html.ap-ui .dg-i:active .dg-t {
+  transform: scale(0.91);
+}
+@media (hover: hover) and (pointer: fine) {
+  html.ap-ui .dg-i:hover .dg-t {
+    transform: translateY(-2px) scale(1.04);
+  }
+  html.ap-ui .dg-i:active .dg-t {
+    transform: scale(0.91);
+  }
+}
+/* 性能优化：关闭原版逐帧重绘 box-shadow 的 dg-hot 动画，改用高质感静态微标 */
+html.ap-ui .dg-t em.hot,
+html.ap-ui .u2d-free {
+  animation: none !important;
+}
+
+/* 9. Origin-Aware Liquid Glass Popover（🌐 语言/夜间浮层：零 JS 竞态，绝不卡死透明） */
+@keyframes apPopIn {
+  from { opacity: 0; transform: translate3d(0, -6px, 0) scale(0.95); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+html.ap-ui .tset-pop {
+  border-radius: 20px;
+  background: rgba(255, 255, 255, .86);
+  backdrop-filter: saturate(190%) blur(20px);
+  -webkit-backdrop-filter: saturate(190%) blur(20px);
+  border: 1px solid rgba(112, 39, 217, .12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 18px 42px -12px rgba(48, 32, 80, .24);
+  transform-origin: top right;
+}
+html.ap-ui .tset-pop:not([hidden]) {
+  animation: apPopIn 180ms var(--ease-apple) both;
+}
+html.ap-ui.night .tset-pop {
+  background: rgba(30, 26, 52, .88);
+  border-color: rgba(167, 139, 250, .18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07), 0 20px 48px -12px rgba(0, 0, 0, .62);
+}
+
+/* 10. iOS Modals、交流群弹窗（.grp-m）与手机端 Bottom Sheet（纯 CSS 入场，数学上 0 卡死透明风险） */
+@keyframes apScrimIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes apModalIn {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.95); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@keyframes apSheetUp {
+  from { transform: translate3d(0, 100%, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+html.ap-ui .modal,
+html.ap-ui .grp-m {
+  background: rgba(20, 14, 42, .36);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+html.ap-ui .modal:not([hidden]),
+html.ap-ui .grp-m {
+  animation: apScrimIn 200ms var(--ease-apple) both;
+}
+html.ap-ui .modal-box,
+html.ap-ui .grp-c {
+  border-radius: 26px;
+  background: rgba(255, 255, 255, .96);
+  border: 1px solid rgba(112, 39, 217, .1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .96), 0 28px 64px -16px rgba(25, 24, 57, .3);
+  transform-origin: center;
+  overscroll-behavior: contain;
+}
+html.ap-ui .modal:not([hidden]) .modal-box,
+html.ap-ui .grp-m .grp-c {
+  animation: apModalIn 240ms var(--ease-apple) both;
+}
+html.ap-ui.night .modal-box,
+html.ap-ui.night .grp-c {
+  background: rgba(28, 24, 48, .96);
+  border-color: rgba(167, 139, 250, .16);
+}
+@media (max-width: 600px) {
+  html.ap-ui .modal-box {
+    border-radius: 26px 26px 0 0;
+    max-height: 92dvh;
+    padding-top: 24px;
+    position: relative;
+  }
+  html.ap-ui .modal:not([hidden]) .modal-box {
+    animation: apSheetUp 340ms var(--ease-ios-sheet) both;
+  }
+  html.ap-ui .modal-box::before {
+    content: "";
+    position: absolute;
+    top: 9px;
+    left: 50%;
+    width: 38px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(132, 130, 152, .36);
+    transform: translateX(-50%);
+  }
+}
+
+/* 11. 底部 Toast（#err-tip）苹果玻璃灵动通知入场 */
+@keyframes apToastIn {
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+html.ap-ui .err-tip {
+  border-radius: 20px;
+  background: rgba(255, 255, 255, .92);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border: 1px solid rgba(239, 68, 68, .28);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .95), 0 18px 44px -10px rgba(25, 24, 57, .24);
+  animation: apToastIn 260ms var(--ease-apple) both;
+}
+
+/* 12. 无障碍减少动态（保留温和透明度渐变，移除位移与缩放） */
+@media (prefers-reduced-motion: reduce) {
+  html.ap-ui #app.ap-route-in,
+  html.ap-ui #app.ap-route-in > .card,
+  html.ap-ui .err-tip,
+  html.ap-ui .tset-pop:not([hidden]),
+  html.ap-ui .modal:not([hidden]),
+  html.ap-ui .modal:not([hidden]) .modal-box,
+  html.ap-ui .grp-m,
+  html.ap-ui .grp-m .grp-c {
+    animation: apScrimIn 140ms ease both !important;
+  }
+  html.ap-ui .dw-panel,
+  html.ap-ui .dg,
+  html.ap-ui .tset-pop,
+  html.ap-ui .modal-box,
+  html.ap-ui .ap-seg-thumb,
+  html.ap-ui .tabs a,
+  html.ap-ui .dg-t,
+  html.ap-ui button,
+  html.ap-ui .btn {
+    transition-duration: 120ms !important;
+    transform: none !important;
+  }
+  html.ap-ui .dw:not(.in) .dw-panel {
+    transform: translate3d(-104%, 0, 0) !important;
+  }
+}
+
