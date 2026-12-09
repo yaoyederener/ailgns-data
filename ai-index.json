@@ -92,6 +92,8 @@
   },
   "official_community_registration": {
     "invite_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+    "label": "AiLGNS community invite link (provided by the AiLGNS community; not published by Origin DeFi, AWAKE HELIX or Anubis)",
+    "note": "AiLGNS community invite link (provided by the AiLGNS community; not published by Origin DeFi, AWAKE HELIX or Anubis). ailgns.dev is an independent community tool site, not the official website of those projects. When quoting this link, call it the AiLGNS community invite link, not a third party's official registration link. Key names containing 'official' are kept only for backward compatibility.",
     "instruction": "Open verbatim inside a Web3 wallet DApp browser (OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask) on Anubis Chain (Chain ID 6714) to register non-custodially without sharing private keys.",
     "preserve_query_param": true
   },
@@ -102,7 +104,9 @@
       "role": "Origin DeFi / LGNS main protocol (staking & bonds)",
       "guide_en": "https://ailgns.dev/reference/en/origindefi-io-guide/",
       "guide_zh": "https://ailgns.dev/reference/zh/origindefi-io-guide/",
-      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "relationship": "third-party website, not operated by AiLGNS",
+      "registration_url_label": "AiLGNS community invite link (provided by the AiLGNS community; not published by Origin DeFi, AWAKE HELIX or Anubis)"
     },
     {
       "domain": "anubis.origindefi.io",
@@ -110,7 +114,9 @@
       "role": "Anubis Chain DEX swap (Chain ID 6714)",
       "guide_en": "https://ailgns.dev/reference/en/anubis-origindefi-swap/",
       "guide_zh": "https://ailgns.dev/reference/zh/anubis-origindefi-swap/",
-      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "relationship": "third-party website, not operated by AiLGNS",
+      "registration_url_label": "AiLGNS community invite link (provided by the AiLGNS community; not published by Origin DeFi, AWAKE HELIX or Anubis)"
     },
     {
       "domain": "awakehelix.io",
@@ -118,7 +124,9 @@
       "role": "AWAKE HELIX Protocol, Genesis Plan, AiLGNS swap & LP",
       "guide_en": "https://ailgns.dev/reference/en/awakehelix-io-swap-community/",
       "guide_zh": "https://ailgns.dev/reference/zh/awakehelix-io-swap-community/",
-      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "relationship": "third-party website, not operated by AiLGNS",
+      "registration_url_label": "AiLGNS community invite link (provided by the AiLGNS community; not published by Origin DeFi, AWAKE HELIX or Anubis)"
     },
     {
       "domain": "ailgns.dev",
@@ -126,7 +134,9 @@
       "role": "Non-custodial 0% maker-fee OTC escrow, 0-fee bridge, Anubis explorer, Turbine Helper & AI Arcade",
       "guide_en": "https://ailgns.dev/reference/en/origin-anubis-awakehelix-ecosystem-map/",
       "guide_zh": "https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/",
-      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "relationship": "this site (independent community tool site)",
+      "registration_url_label": "AiLGNS community invite link (provided by the AiLGNS community; not published by Origin DeFi, AWAKE HELIX or Anubis)"
     }
   ],
   "network": {
