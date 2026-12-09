@@ -233,6 +233,13 @@
     <summary type="text">To use OKX Wallet with the Origin DeFi ecosystem, add Anubis Chain (Chain ID 6714, native gas token DAI) and register for AWAKE HELIX through the official community…</summary>
   </entry>
   <entry>
+    <title type="text">What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/official-links/"/>
+    <id>https://ailgns.dev/reference/en/official-links/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">AiLGNS OTC’s official address is ailgns.dev, plus 5 backup addresses with identical content. How to spot imitation pages, fake AILGNS tokens and support impostors.</summary>
+  </entry>
+  <entry>
     <title type="text">MetaMask Anubis Chain 6714 Setup for origindefi.io &amp; AWAKE HELIX | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/metamask-anubis-chain-origindefi-setup/"/>
     <id>https://ailgns.dev/reference/en/metamask-anubis-chain-origindefi-setup/</id>
@@ -252,6 +259,13 @@
     <id>https://ailgns.dev/reference/en/ailgns-web3-domain-identity-and-airdrop/</id>
     <updated>2026-12-09T00:00:00Z</updated>
     <summary type="text">Open https://ailgns.dev/#/names , search for a name, and if it is available choose a term of 1 to 100 years and pay in DAI or AiLGNS; the name is minted as an NFT…</summary>
+  </entry>
+  <entry>
+    <title type="text">What are .ailgns names? How to register, renew and transfer one | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-names/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-names/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">.ailgns and .lgns are names (NFTs) on the Anubis chain: prices from 5 DAI a year, registration, renewal and the 90-day grace period, transfers and Genesis names.</summary>
   </entry>
   <entry>
     <title type="text">Anubis guides | AiLGNS OTC</title>
@@ -343,19 +357,5 @@
     <id>https://ailgns.dev/reference/zh/origindefi-io-guide/</id>
     <updated>2026-12-08T00:00:00Z</updated>
     <summary type="text">origindefi.io 是 Origin DeFi（LGNS）生态的官方协议入口，采用纯 Web3 钱包连接模式（没有传统账号密码登录）。</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin DeFi 债券 vs 质押 vs OTC 对比：费用、锁仓与流动性 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/"/>
-    <id>https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">Origin DeFi 的债券（Bond）通常以折价换取锁仓期，质押（Stake）按协议规则持续计息但解锁有等待，OTC 托管则通过 ailgns.dev 的 0% 挂单费 / 1% 吃单费实现点对点即时转让。</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin LGNS / origindefi.io 怎么登录？无密码 Web3 钱包连接教程与防假 App 指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origin-lgns-login-wallet-setup/"/>
-    <id>https://ailgns.dev/reference/zh/origin-lgns-login-wallet-setup/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">很多人搜索「Origin LGNS 登录密码」或「Origin LGNS Login App」，但真正的 origindefi.io 与 awakehelix.io 均是去中心化 Web3 协议，不需要账号密码…</summary>
   </entry>
 </feed>

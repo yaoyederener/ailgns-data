@@ -274,7 +274,7 @@ def copy(lang, topic, c):
         return {
             'label': 'Names',
             'title': 'What are .ailgns names? How to register, renew and transfer one',
-            'description': '.ailgns and .lgns are names (NFTs) on the Anubis chain. This page covers prices (from 5 DAI a year), how to register, renewal and the 90-day grace period, transfers and the name market, and what a Genesis name is.',
+            'description': '.ailgns and .lgns are names (NFTs) on the Anubis chain: prices from 5 DAI a year, registration, renewal and the 90-day grace period, transfers and Genesis names.',
             'lead': '.ailgns and .lgns are names on the Anubis chain. Each name is an NFT that belongs to your own wallet. Once you set one as your primary name, your address is shown as that name across ailgns.dev. Register under “Names” at the top of the site: an English name of 5 or more characters, or a Chinese name of 3 or more characters, costs 5 DAI a year; you can buy 1 to 100 years and pay in DAI or AiLGNS. You do not need a name to trade coins.',
             'buttons': [('Open the Names page', '/#/names'), ('Open AiLGNS ledger', '/#/scan')],
             'sections': [
@@ -362,7 +362,7 @@ def copy(lang, topic, c):
         return {
             'label': 'Official links',
             'title': 'What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens',
-            'description': 'The official address of AiLGNS OTC is ailgns.dev, with %d backup addresses that carry identical content. This page lists every official address and channel and explains how to spot imitation pages, fake AILGNS tokens and private messages posing as support.' % len(c['backups']),
+            'description': 'AiLGNS OTC’s official address is ailgns.dev, plus %d backup addresses with identical content. How to spot imitation pages, fake AILGNS tokens and support impostors.' % len(c['backups']),
             'lead': 'The official address is https://%s/ . There are %d backup addresses (%s) with identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer.' % (c['main'], len(c['backups']), backups),
             'buttons': [('Open AiLGNS OTC', '/#/otc'), ('Feedback', '/#/feedback')],
             'sections': [
