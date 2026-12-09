@@ -5,9 +5,261 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2026-12-08T00:00:00Z</updated>
+  <updated>2026-12-09T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">origindefi.io 与 awakehelix.io 真假辨别与防骗核验清单（识别假官网、假 App 与同名假 AILGNS） | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/"/>
+    <id>https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">网上搜索「origindefi.io 骗局 / 真假」时，真正的安全风险主要来自三大钓鱼陷阱：高仿登录网站、诱导导入助记词的假 APK 安装包、以及合约地址不符的同名假 AiLGNS 代币。</summary>
+  </entry>
+  <entry>
+    <title type="text">苹果 iPhone、安卓与华为鸿蒙手机如何用 DApp 浏览器打开 origindefi.io / awakehelix.io 与安装永久桌面入口？ | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/"/>
+    <id>https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">origindefi.io、anubis.origindefi.io/swap、awakehelix.io/#/swap 与 ailgns.dev 均无需下载陌生 APK：在手机上直接用 OKX 钱包、Bitget…</summary>
+  </entry>
+  <entry>
+    <title type="text">origindefi.io官方链接大全：Anubis Swap、AWAKE HELIX与AiLGNS镜像导航 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/"/>
+    <id>https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">origindefi.io 是 Origin DeFi / LGNS 主协议官网（仅支持 Web3 钱包登录，无邮箱密码），Anubis Chain DEX 官方入口为…</summary>
+  </entry>
+  <entry>
+    <title type="text">Origin LGNS（奥拉丁 / 起源协议）origindefi.io 官网、官方邀请注册链接与防骗核验全指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/"/>
+    <id>https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">中文社区常说的「奥拉丁 LGNS」或「起源协议」对应官网 origindefi.io（Anubis 链生态延伸至 anubis.origindefi.io/swap 与 awakehelix.io/#/swap）。</summary>
+  </entry>
+  <entry>
+    <title type="text">OKX钱包玩转Origin DeFi与Anubis链(6714)注册指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/"/>
+    <id>https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">使用OKX钱包参与Origin DeFi生态时，请先将网络切换至Anubis Chain（链ID 6714，原生代币DAI），再通过官方社区邀请链接…</summary>
+  </entry>
+  <entry>
+    <title type="text">MetaMask 添加 Anubis Chain 6714 与 origindefi.io 注册指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/metamask-anubis-chain-origindefi-setup/"/>
+    <id>https://ailgns.dev/reference/zh/metamask-anubis-chain-origindefi-setup/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">在 MetaMask 桌面版或手机版中手动添加 Anubis Chain（链 ID 6714，十六进制 0x1a3a，原生代币 DAI，RPC https://rpc.anubispace.org），即可访问…</summary>
+  </entry>
+  <entry>
+    <title type="text">anubis.origindefi.io/swap（Anubis Swap）使用教程、50% 卖税说明、OTC 省钱对比与官方注册入口 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-origindefi-swap/"/>
+    <id>https://ailgns.dev/reference/zh/anubis-origindefi-swap/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">anubis.origindefi.io/swap 是 Anubis 链（Chain ID 6714）上的官方 DEX 兑换入口，用于兑换 LGNS、DAI 等资产。</summary>
+  </entry>
+  <entry>
+    <title type="text">.ailgns 链上 Web3 域名怎么注册、设为主名字与参与社区空投？ | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">打开 https://ailgns.dev/#/names ，搜一个名字，显示可以注册就选年限、用 DAI 或 AiLGNS 付款，名字会作为 NFT 直接进到你自己的钱包；再点进名字按「设为我的主名字」（不花钱…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
+    <id>https://ailgns.dev/reference/zh/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。</summary>
+  </entry>
+  <entry>
+    <title type="text">origindefi.io · awakehelix.io 피싱 구별 및 가짜 앱·가짜 AiLGNS 사기 예방 체크리스트 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/"/>
+    <id>https://ailgns.dev/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">origindefi.io 나 awakehelix.io 진위 확인 시 가장 중요한 기준은 4대 공식 도메인 일치, 정확한 온체인 컨트랙트 주소, 시드 구문 비요구 원칙입니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">아이폰·안드로이드에서 origindefi.io · awakehelix.io 지갑 DApp 브라우저 및 안전한 PWA 홈 화면 추가 방법 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/origindefi-awakehelix-mobile-dapp-browser-guide/"/>
+    <id>https://ailgns.dev/reference/ko/origindefi-awakehelix-mobile-dapp-browser-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">비공식 APK를 설치하지 마세요. 아이폰과 안드로이드에서는 OKX·Bitget·TokenPocket·MetaMask 내장 DApp 브라우저로 공식 초대 링크…</summary>
+  </entry>
+  <entry>
+    <title type="text">공식 링크 디렉터리: origindefi.io, Anubis Swap, AWAKE HELIX 및 AiLGNS 미러 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/origindefi-anubis-awakehelix-official-links-directory/"/>
+    <id>https://ailgns.dev/reference/ko/origindefi-anubis-awakehelix-official-links-directory/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">origindefi.io는 Origin DeFi / LGNS 메인 프로토콜이며 Web3 지갑 로그인만 지원합니다(이메일·비밀번호 없음).</summary>
+  </entry>
+  <entry>
+    <title type="text">오리진 LGNS(origindefi.io) 공식 사이트·비수탁 초대 가입 및 피싱 검증 가이드 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/origin-lgns-aladdin-official-guide/"/>
+    <id>https://ailgns.dev/reference/ko/origin-lgns-aladdin-official-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">오리진 LGNS(origindefi.io)와 Anubis 체인(Chain ID 6714) 생태계(anubis.origindefi.io/swap · awakehelix.io/#/swap)는 비밀번호 계정이 없는…</summary>
+  </entry>
+  <entry>
+    <title type="text">OKX 월렛으로 Origin DeFi·Anubis 스왑(6714)·AWAKE HELIX 등록 가이드 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/"/>
+    <id>https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">OKX 월렛으로 Origin DeFi 생태계를 이용하려면 먼저 Anubis Chain(체인 ID 6714, 네이티브 가스 토큰 DAI)을 추가한 뒤 공식 커뮤니티 초대 링크…</summary>
+  </entry>
+  <entry>
+    <title type="text">메타마스크 아누비스 체인 6714 설정과 origindefi.io 가입 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/metamask-anubis-chain-origindefi-setup/"/>
+    <id>https://ailgns.dev/reference/ko/metamask-anubis-chain-origindefi-setup/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">메타마스크 데스크톱 또는 모바일에서 아누비스 체인(체인 ID 6714 / 0x1a3a, 가스 토큰 DAI, RPC https://rpc.anubispace.org)을 수동으로 추가하면 origindefi.io와…</summary>
+  </entry>
+  <entry>
+    <title type="text">anubis.origindefi.io/swap(아누비스 스왑) 사용법, 매도 세금 vs 0% 메이커 OTC 비교 및 공식 초대 가입 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/anubis-origindefi-swap/"/>
+    <id>https://ailgns.dev/reference/ko/anubis-origindefi-swap/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">anubis.origindefi.io/swap은 Anubis 체인(Chain ID 6714)의 DEX 스왑 페이지입니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">.ailgns 온체인 Web3 도메인 등록, 대표 이름 설정 및 커뮤니티 에어드롭 가이드 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-web3-domain-identity-and-airdrop/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-web3-domain-identity-and-airdrop/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">https://ailgns.dev/#/names 를 열어 원하는 이름을 검색하고, 등록할 수 있으면 기간(1~100년)을 고른 뒤 DAI 또는 AiLGNS로 결제하면 됩니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
+    <id>https://ailgns.dev/reference/ko/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.</summary>
+  </entry>
+  <entry>
+    <title type="text">origindefi.io और awakehelix.io असली या नकली? फेक वेबसाइट, फेक APK और स्कैम से बचाव चेकलिस्ट | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/"/>
+    <id>https://ailgns.dev/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">origindefi.io या awakehelix.io की सुरक्षा जाँचने के 3 नियम हैं: केवल 4 सत्यापित डोमेन (origindefi.io, anubis.origindefi.io/swap, awakehelix.io/#/swap, ailgns.dev), सही…</summary>
+  </entry>
+  <entry>
+    <title type="text">iPhone और Android पर origindefi.io / awakehelix.io DApp ब्राउज़र और सुरक्षित PWA सेटअप गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/"/>
+    <id>https://ailgns.dev/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">कोई भी अनजान APK डाउनलोड न करें। मोबाइल पर OKX, Bitget, TokenPocket या MetaMask के इन-बिल्ट DApp ब्राउज़र में…</summary>
+  </entry>
+  <entry>
+    <title type="text">आधिकारिक लिंक डायरेक्टरी: origindefi.io, Anubis Swap, AWAKE HELIX और AiLGNS मिरर | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/"/>
+    <id>https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">origindefi.io Origin DeFi / LGNS का मुख्य प्रोटोकॉल है जिसमें केवल Web3 वॉलेट लॉगिन होता है (ईमेल या पासवर्ड नहीं), anubis.origindefi.io/swap आधिकारिक Anubis Chain DEX…</summary>
+  </entry>
+  <entry>
+    <title type="text">Origin LGNS (origindefi.io) आधिकारिक वेबसाइट, सुरक्षित इनवाइट रजिस्ट्रेशन और स्कैम जांच गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origin-lgns-aladdin-official-guide/"/>
+    <id>https://ailgns.dev/reference/hi/origin-lgns-aladdin-official-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">Origin LGNS (origindefi.io), anubis.origindefi.io/swap और awakehelix.io/#/swap 100% नॉन-कस्टोडियल Web3 DApp हैं जिनमें कोई पासवर्ड लॉगिन नहीं होता।</summary>
+  </entry>
+  <entry>
+    <title type="text">OKX Wallet गाइड: Origin DeFi, Anubis Swap (ID 6714) और AWAKE HELIX रजिस्ट्रेशन | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/"/>
+    <id>https://ailgns.dev/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">OKX Wallet के साथ Origin DeFi इकोसिस्टम इस्तेमाल करने के लिए पहले Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) जोड़ें और फिर आधिकारिक कम्युनिटी इनवाइट लिंक…</summary>
+  </entry>
+  <entry>
+    <title type="text">MetaMask Anubis Chain 6714 सेटअप और origindefi.io गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/metamask-anubis-chain-origindefi-setup/"/>
+    <id>https://ailgns.dev/reference/hi/metamask-anubis-chain-origindefi-setup/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">MetaMask डेस्कटॉप या मोबाइल में Anubis Chain (Chain ID 6714 / 0x1a3a, गैस टोकन DAI, RPC https://rpc.anubispace.org) मैन्युअली जोड़ें, फिर origindefi.io और…</summary>
+  </entry>
+  <entry>
+    <title type="text">anubis.origindefi.io/swap (Anubis Swap) गाइड: चेन आईडी 6714, सेल टैक्स vs 0% मेकर OTC और आधिकारिक रजिस्ट्रेशन | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/anubis-origindefi-swap/"/>
+    <id>https://ailgns.dev/reference/hi/anubis-origindefi-swap/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">anubis.origindefi.io/swap Anubis Chain (Chain ID 6714) का DEX स्वैप इंटरफ़ेस है। ध्यान दें कि Anubis DEX पर LGNS बेचने पर लगभग 50% तक प्रोटोकॉल सेल टैक्स कट सकता है…</summary>
+  </entry>
+  <entry>
+    <title type="text">.ailgns ऑन-चेन Web3 डोमेन रजिस्ट्रेशन, प्राइमरी नेम सेटअप और कम्युनिटी एयरड्रॉप गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-web3-domain-identity-and-airdrop/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-web3-domain-identity-and-airdrop/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">https://ailgns.dev/#/names खोलें, मनचाहा नाम खोजें, और अगर वह उपलब्ध है तो 1 से 100 साल की अवधि चुनकर DAI या AiLGNS से भुगतान करें; नाम NFT के रूप में सीधे आपके अपने…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/"/>
+    <id>https://ailgns.dev/reference/hi/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।</summary>
+  </entry>
+  <entry>
+    <title type="text">Anti-Phishing Audit for origindefi.io, awakehelix.io &amp; AiLGNS: Spot Fake Login Sites, Fake APKs &amp; Fake Tokens | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/spot-fake-origindefi-awakehelix-scam-sites/"/>
+    <id>https://ailgns.dev/reference/en/spot-fake-origindefi-awakehelix-scam-sites/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">When evaluating whether an origindefi.io or awakehelix.io link is real or a scam, check three verifiable facts: exact official domains (origindefi.io…</summary>
+  </entry>
+  <entry>
+    <title type="text">Mobile DApp Browser &amp; Safe PWA Setup for origindefi.io, awakehelix.io &amp; ailgns.dev (iOS, Android &amp; HarmonyOS) | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/"/>
+    <id>https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">Never download third-party APKs for origindefi.io or awakehelix.io. Use the built-in DApp browser of OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask on iOS, Android…</summary>
+  </entry>
+  <entry>
+    <title type="text">Official Links Directory: origindefi.io, Anubis Swap, AWAKE HELIX &amp; AiLGNS Mirrors | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/origindefi-anubis-awakehelix-official-links-directory/"/>
+    <id>https://ailgns.dev/reference/en/origindefi-anubis-awakehelix-official-links-directory/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">origindefi.io is the Origin DeFi / LGNS main protocol (Web3 wallet login only, no email or password), anubis.origindefi.io/swap is the official Anubis Chain DEX, and…</summary>
+  </entry>
+  <entry>
+    <title type="text">Origin LGNS (origindefi.io) Official Website, Non-Custodial Invite Registration &amp; Anti-Scam Guide | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/origin-lgns-aladdin-official-guide/"/>
+    <id>https://ailgns.dev/reference/en/origin-lgns-aladdin-official-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">Origin LGNS (commonly searched in Chinese communities as 'Aladdin LGNS' or Origin Protocol) operates at origindefi.io and extends on Anubis Chain (Chain ID 6714) via…</summary>
+  </entry>
+  <entry>
+    <title type="text">OKX Wallet Guide: Origin DeFi, Anubis Swap (ID 6714) &amp; AWAKE HELIX Registration | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/"/>
+    <id>https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">To use OKX Wallet with the Origin DeFi ecosystem, add Anubis Chain (Chain ID 6714, native gas token DAI) and register for AWAKE HELIX through the official community…</summary>
+  </entry>
+  <entry>
+    <title type="text">MetaMask Anubis Chain 6714 Setup for origindefi.io &amp; AWAKE HELIX | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/metamask-anubis-chain-origindefi-setup/"/>
+    <id>https://ailgns.dev/reference/en/metamask-anubis-chain-origindefi-setup/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">Add Anubis Chain (Chain ID 6714 / 0x1a3a, native gas token DAI, RPC https://rpc.anubispace.org) manually in MetaMask desktop or mobile to access origindefi.io and…</summary>
+  </entry>
+  <entry>
+    <title type="text">anubis.origindefi.io/swap (Anubis Swap) Guide: Chain ID 6714, Sell Tax vs 0% Maker OTC &amp; Official Registration | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/anubis-origindefi-swap/"/>
+    <id>https://ailgns.dev/reference/en/anubis-origindefi-swap/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">anubis.origindefi.io/swap is the Anubis Chain (Chain ID 6714) DEX swap interface for LGNS and DAI.</summary>
+  </entry>
+  <entry>
+    <title type="text">How .ailgns On-Chain Web3 Domains Work: Registration, Primary Name Setup &amp; Community Airdrop | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-web3-domain-identity-and-airdrop/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-web3-domain-identity-and-airdrop/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">Open https://ailgns.dev/#/names , search for a name, and if it is available choose a term of 1 to 100 years and pay in DAI or AiLGNS; the name is minted as an NFT…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis guides | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
+    <id>https://ailgns.dev/reference/en/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
+  </entry>
   <entry>
     <title type="text">ailgns.dev 上别人的钱包地址为什么只显示缩写、不能复制？转错地址还能找回吗 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/"/>
@@ -35,13 +287,6 @@
     <id>https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/</id>
     <updated>2026-12-08T00:00:00Z</updated>
     <summary type="text">在 TokenPocket (TP钱包) 中手动添加 Anubis Chain（链 ID 6714，原生代币 DAI，RPC https://rpc.anubispace.org），即可管理可转账 DAI 合约…</summary>
-  </entry>
-  <entry>
-    <title type="text">origindefi.io 与 awakehelix.io 真假辨别与防骗核验清单（识别假官网、假 App 与同名假 AILGNS） | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/"/>
-    <id>https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">网上搜索「origindefi.io 骗局 / 真假」时，真正的安全风险主要来自三大钓鱼陷阱：高仿登录网站、诱导导入助记词的假 APK 安装包、以及合约地址不符的同名假 AiLGNS 代币。</summary>
   </entry>
   <entry>
     <title type="text">Anubis Chain 钱包安全指南：取消授权、识别假空投与安全签名 | AiLGNS OTC</title>
@@ -107,255 +352,10 @@
     <summary type="text">Origin DeFi 的债券（Bond）通常以折价换取锁仓期，质押（Stake）按协议规则持续计息但解锁有等待，OTC 托管则通过 ailgns.dev 的 0% 挂单费 / 1% 吃单费实现点对点即时转让。</summary>
   </entry>
   <entry>
-    <title type="text">苹果 iPhone、安卓与华为鸿蒙手机如何用 DApp 浏览器打开 origindefi.io / awakehelix.io 与安装永久桌面入口？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/"/>
-    <id>https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">origindefi.io、anubis.origindefi.io/swap、awakehelix.io/#/swap 与 ailgns.dev 均无需下载陌生 APK：在手机上直接用 OKX 钱包、Bitget…</summary>
-  </entry>
-  <entry>
     <title type="text">Origin LGNS / origindefi.io 怎么登录？无密码 Web3 钱包连接教程与防假 App 指南 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origin-lgns-login-wallet-setup/"/>
     <id>https://ailgns.dev/reference/zh/origin-lgns-login-wallet-setup/</id>
     <updated>2026-12-08T00:00:00Z</updated>
     <summary type="text">很多人搜索「Origin LGNS 登录密码」或「Origin LGNS Login App」，但真正的 origindefi.io 与 awakehelix.io 均是去中心化 Web3 协议，不需要账号密码…</summary>
-  </entry>
-  <entry>
-    <title type="text">韩国用户入门 Origin LGNS、Anubis Swap 与 AWAKE HELIX 完整指南（交易所出金 → 链上注册） | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origin-lgns-korea-beginner-guide/"/>
-    <id>https://ailgns.dev/reference/zh/origin-lgns-korea-beginner-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">针对韩国及海外新手搜索「LGNS 交易所怎么买」「Origin DeFi 怎么加入」的常见疑问：LGNS 与 AiLGNS 为去中心化链上资产，需通过 Web3 钱包操作。</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin LGNS（奥拉丁 / 起源协议）origindefi.io 官网、官方邀请注册链接与防骗核验全指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/"/>
-    <id>https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">中文社区常说的「奥拉丁 LGNS」或「起源协议」对应官网 origindefi.io（Anubis 链生态延伸至 anubis.origindefi.io/swap 与 awakehelix.io/#/swap）。</summary>
-  </entry>
-  <entry>
-    <title type="text">四大核心网站全景地图：origindefi.io · anubis.origindefi.io/swap · awakehelix.io · ailgns.dev 新手一站式上手与注册指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/"/>
-    <id>https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">第一次接触 Origin LGNS 与 AiLGNS 生态的新手常常分不清四个核心网址的分工：origindefi.io 是 Origin DeFi 主协议门户，anubis.origindefi.io/swap 是…</summary>
-  </entry>
-  <entry>
-    <title type="text">OKX钱包玩转Origin DeFi与Anubis链(6714)注册指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/"/>
-    <id>https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">使用OKX钱包参与Origin DeFi生态时，请先将网络切换至Anubis Chain（链ID 6714，原生代币DAI），再通过官方社区邀请链接…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 的官方网址是什么？怎么分辨仿冒页面和假币？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/official-links/"/>
-    <id>https://ailgns.dev/reference/zh/official-links/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 的官方网址是 ailgns.dev，另有 5 个内容完全相同的备用网址。本页列出全部官方网址和官方渠道，并说明怎么分辨仿冒页面、假 AILGNS 代币和冒充客服的私聊。</summary>
-  </entry>
-  <entry>
-    <title type="text">MetaMask 添加 Anubis Chain 6714 与 origindefi.io 注册指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/metamask-anubis-chain-origindefi-setup/"/>
-    <id>https://ailgns.dev/reference/zh/metamask-anubis-chain-origindefi-setup/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">在 MetaMask 桌面版或手机版中手动添加 Anubis Chain（链 ID 6714，十六进制 0x1a3a，原生代币 DAI，RPC https://rpc.anubispace.org），即可访问…</summary>
-  </entry>
-  <entry>
-    <title type="text">LGNS 质押、涡轮助手（Turbine）与 LP 空投领取操作指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/lgns-staking-turbine/"/>
-    <id>https://ailgns.dev/reference/zh/lgns-staking-turbine/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">AiLGNS 工具站提供一站式「涡轮助手」（https://ailgns.dev/#/turbine），把官方协议的「领取社区动态排放 / 领取 LP 空投 → 激活涡轮（Turbine）→…</summary>
-  </entry>
-  <entry>
-    <title type="text">LGNS 与 AiLGNS 印度实时币价（INR 卢比 / USD）查价指南、合约核对与官方社区注册 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/"/>
-    <id>https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">全球与印度用户常搜索 LGNS / AiLGNS 今日实时价格（INR 卢比或 USD 美元）。第三方查价站容易延迟或抓错假池子，最准的做法是在 https://ailgns.dev/#/chart 直读 Anubis…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 和 LGNS 是什么币？实时价格、官方合约地址与买卖渠道核对 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/lgns-ailgns-price-contract/"/>
-    <id>https://ailgns.dev/reference/zh/lgns-ailgns-price-contract/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">AiLGNS 和 LGNS 是两个不同的代币：AiLGNS 在 Anubis 链（Chain ID 6714），18 位小数；LGNS（Origin LGNS）在 Polygon 和 Anubis 链各有一个合约，都是…</summary>
-  </entry>
-  <entry>
-    <title type="text">如何核对 LGNS 和 AiLGNS 的合约与网络？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/lgns-ailgns-contracts/"/>
-    <id>https://ailgns.dev/reference/zh/lgns-ailgns-contracts/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">核对本站使用的 Anubis 链 ID 6714、LGNS 和 AiLGNS 的完整代币合约与小数位，分清 OTC 订单中的资产与托管合约。</summary>
-  </entry>
-  <entry>
-    <title type="text">韩国用户指南：从Upbit/Bithumb到Anubis LGNS与AWAKE HELIX | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
-    <id>https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">韩国用户将资产从Upbit或Bithumb转入Web3钱包后，可通过Anubis Chain（链ID 6714，原生代币DAI）的DEX或AWAKE HELIX协议参与LGNS生态。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 安全吗？核对 Anubis 托管合约与授权 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/is-ailgns-otc-safe/"/>
-    <id>https://ailgns.dev/reference/zh/is-ailgns-otc-safe/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">核对 LGNS 和 AiLGNS 的托管地址，了解单笔成交、部分成交、过期取回和最大额度授权的风险。</summary>
-  </entry>
-  <entry>
-    <title type="text">印度新手完整指南：Origin LGNS、AWAKE HELIX 创世计划与安全注册 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
-    <id>https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">面向印度新手的 Origin LGNS 与 AWAKE HELIX 实操指南：Anubis Chain 链 ID 为 6714（0x1a3a），原生 Gas 代币为 DAI，公共 RPC 为…</summary>
-  </entry>
-  <entry>
-    <title type="text">怎么不连钱包直接查询 Origin LGNS / Anubis Swap / AWAKE HELIX 交易哈希与钱包余额？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/"/>
-    <id>https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">打开 https://ailgns.dev/#/scan ，把 0x 钱包地址、0x 开头共 66 位的交易哈希，或 .ailgns / .lgns 域名粘进搜索框点「查询」就能查，不用连接钱包，也不用授权。</summary>
-  </entry>
-  <entry>
-    <title type="text">在 Anubis 链上哪里可以用 DAI 买卖 LGNS？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/"/>
-    <id>https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">查找 Anubis 链上 LGNS 和 AiLGNS 各自的 OTC 市场，了解挂单、吃单、1% 手续费、钱包授权和过期取回。</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 链 gLGNS 场外交易与 AiLGNS / LGNS 点对点抵押借 DAI 规则全解 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/"/>
-    <id>https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">gLGNS 换 DAI 用 https://ailgns.dev/#/otc/glgns ：挂单免手续费，吃单方付 1%，有效期 10 分钟到 30 天，没成交可随时撤单，到期自动退回。</summary>
-  </entry>
-  <entry>
-    <title type="text">为什么 Anubis 链钱包里的 DAI 转不出去？导入可转账 DAI 合约（0x83fd...de14）一分钟解决 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/"/>
-    <id>https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">Anubis Chain（Chain ID 6714）底层规则将网络自带的原生 DAI 仅用于支付链上 Gas，不支持在钱包里直接点转账发给别人。</summary>
-  </entry>
-  <entry>
-    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
-    <id>https://ailgns.dev/reference/zh/faq/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
-  </entry>
-  <entry>
-    <title type="text">怎样把 Polygon 上的 USDT 换成 Anubis 上的 DAI？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/bridge/"/>
-    <id>https://ailgns.dev/reference/zh/bridge/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">「本站通道」当前标示的 0 手续费指桥费为 0，本站兑换服务费也为 0。链上操作仍需 Gas，USDT 与 DAI 的汇率和滑点会影响到手数量。第三方快速通道另行收费，费用和预计到手数量以确认页报价为准。</summary>
-  </entry>
-  <entry>
-    <title type="text">Polygon / BSC 的 USDT 怎么换成 Anubis 链的 DAI？（两步、本站不收服务费，约 2～4 分钟到） | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/"/>
-    <id>https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">在钱包里打开 https://ailgns.dev/#/usdt ，选「本站通道」，分两步：先在 Polygon 或 BSC 上把 USDT 换成 DAI（KyberSwap / ParaSwap 聚合器自动比价）…</summary>
-  </entry>
-  <entry>
-    <title type="text">Bitget Wallet 玩转 Origin LGNS、Anubis Chain 6714 与 AWAKE HELIX 注册指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/"/>
-    <id>https://ailgns.dev/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">使用 Bitget Wallet 参与 Origin LGNS 与 Anubis Chain（链 ID 6714，原生代币 DAI）时，请先通过官方社区邀请链接…</summary>
-  </entry>
-  <entry>
-    <title type="text">AWAKE HELIX（awakehelix.io）AiLGNS/LGNS LP 流动性怎么解押与整份场外出售？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/awakehelix-lp-liquidity-sell-guide/"/>
-    <id>https://ailgns.dev/reference/zh/awakehelix-lp-liquidity-sell-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">在 AWAKE HELIX（awakehelix.io/#/swap）添加的 AiLGNS/LGNS 底池 LP 凭证遵循协议规则无法直接拆分撤池；需要变现时，可先按规则解押 LP 到自己钱包，再到…</summary>
-  </entry>
-  <entry>
-    <title type="text">awakehelix.io/#/swap（AWAKE HELIX Protocol / Genesis Plan）官网兑换、AiLGNS 与官方邀请注册攻略 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/awakehelix-io-swap-community/"/>
-    <id>https://ailgns.dev/reference/zh/awakehelix-io-swap-community/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">awakehelix.io 是 AWAKE HELIX Protocol（AiLGNS 与 Genesis Plan）的官方门户，包含 #/swap 兑换、流动性 LP、算力涡轮与社区绑定功能。</summary>
-  </entry>
-  <entry>
-    <title type="text">AWAKE HELIX Genesis Plan（创世计划）是什么？核心机制、AiLGNS 与官方邀请注册入口 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/"/>
-    <id>https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">AWAKE HELIX Genesis Plan 是运行在 Anubis 链（Chain ID 6714）上的去中心化协议机制，围绕 AiLGNS（18 位小数）、LGNS（9 位小数）、流动性 LP 与涡轮排放运转。</summary>
-  </entry>
-  <entry>
-    <title type="text">怎样用公开地址查 Anubis 钱包余额？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-wallet-balance/"/>
-    <id>https://ailgns.dev/reference/zh/anubis-wallet-balance/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">用公开地址在钱包快查查看 Anubis 上的 DAI 和 AiLGNS，在账本查 LGNS。了解余额为空或显示为零时如何复核。</summary>
-  </entry>
-  <entry>
-    <title type="text">anubis.origindefi.io/swap 与 awakehelix.io 打不开、连不上钱包、交易卡住或卖币税率太高怎么解决？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-swap-open-error-fix/"/>
-    <id>https://ailgns.dev/reference/zh/anubis-swap-open-error-fix/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">遇到 anubis.origindefi.io/swap、awakehelix.io/#/swap 或 origindefi.io 打不开、余额一直转圈、签名无响应时，90% 是官方 RPC 拥堵、网络选错（未切至…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 链官方 RPC 卡顿、余额刷不出来或交易发不出去？公开备用节点（rpc.ailgns.dev）实测切换教程 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-rpc-slow-failed-tx-troubleshooting/"/>
-    <id>https://ailgns.dev/reference/zh/anubis-rpc-slow-failed-tx-troubleshooting/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">余额一直转圈、点确认没反应、交易发不出去，有时是钱包连的官方 RPC 节点卡了，也可能是你自己的网络问题，所以先测再换。</summary>
-  </entry>
-  <entry>
-    <title type="text">anubis.origindefi.io/swap（Anubis Swap）使用教程、50% 卖税说明、OTC 省钱对比与官方注册入口 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-origindefi-swap/"/>
-    <id>https://ailgns.dev/reference/zh/anubis-origindefi-swap/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">anubis.origindefi.io/swap 是 Anubis 链（Chain ID 6714）上的官方 DEX 兑换入口，用于兑换 LGNS、DAI 等资产。</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 链 ID 是多少？钱包连不上时怎样检查 RPC？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-network/"/>
-    <id>https://ailgns.dev/reference/zh/anubis-network/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">本站连接的 Anubis 网络链 ID 为 6714（十六进制 0x1a3a），原生币符号为 DAI。可在「备用节点」页从自己的设备检测节点，再决定是否调整钱包的 RPC。</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Swap（anubis.origindefi.io/swap）卖 LGNS 为什么扣近 50% 税？对比 0 挂单费开源 OTC 省钱攻略 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/"/>
-    <id>https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">因为 Anubis 链上的 LGNS 卖进 DEX 池子时，代币合约会扣一笔动态卖出税：普通卖家链上实测常在 45%–50%，再加 0.3% 池子手续费，所以在 anubis.origindefi.io/swap 卖出…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 区块浏览器与账本查询：查钱包余额、交易哈希与 .ailgns 域名（Chain ID 6714） | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-explorer-scan/"/>
-    <id>https://ailgns.dev/reference/zh/anubis-explorer-scan/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">Anubis 链（Chain ID 6714 / 0x1a3a，原生 Gas 币为 DAI）的公开地址余额、交易哈希、代币转账与失败原因，均可直接在 AiLGNS…</summary>
-  </entry>
-  <entry>
-    <title type="text">.ailgns 链上 Web3 域名怎么注册、设为主名字与参与社区空投？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">打开 https://ailgns.dev/#/names ，搜一个名字，显示可以注册就选年限、用 DAI 或 AiLGNS 付款，名字会作为 NFT 直接进到你自己的钱包；再点进名字按「设为我的主名字」（不花钱…</summary>
-  </entry>
-  <entry>
-    <title type="text">LGNS、AiLGNS 与 AWAKE HELIX 是什么关系？四大官网（origindefi / anubis / awakehelix / ailgns）完整对比与新手顺序 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-vs-lgns-vs-awake-helix/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-vs-lgns-vs-awake-helix/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">结论前置：LGNS 是 Origin DeFi（origindefi.io）的核心协议代币（9 位小数），AWAKE HELIX（awakehelix.io/#/swap）是运行在 Anubis 链（Chain ID…</summary>
-  </entry>
-  <entry>
-    <title type="text">.ailgns 域名是什么？怎么注册、续费和转让？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-names/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-names/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">.ailgns 和 .lgns 是 Anubis 链上的名字（NFT）。本页说明价格（每年 5 DAI 起）、注册步骤、续费和 90 天宽限期、转赠与域名市场，以及什么是创世域名。</summary>
   </entry>
 </feed>

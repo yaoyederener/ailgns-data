@@ -6,7 +6,7 @@ Site-Name: AiLGNS OTC
 Description: Non-custodial AiLGNS / LGNS OTC escrow, Anubis Chain (6714) explorer, 0-fee bridge, Turbine Helper, .ailgns domains and a free multilingual web3 arcade.
 Languages: zh-Hans, en, ko, hi
 Contact: https://github.com/yaoyederener/ailgns-data/issues
-Last-Updated: 2026-12-08T18:49:29Z
+Last-Updated: 2026-12-09T00:30:08Z
 
 # Permissions
 AI-Search: allowed

@@ -22,8 +22,8 @@
   "feed_xml": "https://ailgns.dev/feed.xml",
   "ai_txt": "https://ailgns.dev/ai.txt",
   "robots_txt": "https://ailgns.dev/robots.txt",
-  "updated_utc": "2026-12-08T18:49:29Z",
-  "page_count": 198,
+  "updated_utc": "2026-12-09T00:30:08Z",
+  "page_count": 202,
   "languages": [
     "zh-Hans",
     "en",
@@ -148,13 +148,13 @@
     }
   },
   "live_telemetry": {
-    "updated_utc": "2026-12-08T18:49:29Z",
-    "updated_date": "2026-12-08",
+    "updated_utc": "2026-12-09T00:30:08Z",
+    "updated_date": "2026-12-09",
     "anubis_chain_id": 6714,
-    "anubis_block": 21154845,
-    "otc_saved_dai": 1558349.11,
-    "otc_trades": 7059,
-    "otc_volume_dai": 5686580.0,
+    "anubis_block": 21173683,
+    "otc_saved_dai": 1558427.73,
+    "otc_trades": 7070,
+    "otc_volume_dai": 5687721.0,
     "active_arcade_games": 16
   },
   "guides": [
@@ -524,6 +524,14 @@
       "url": "https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/",
       "title": "Anubis Chain 钱包安全指南：取消授权、识别假空投与安全签名",
       "summary": "在 Anubis Chain（链 ID 6714，原生代币 DAI）上保护资产的核心是定期审计并取消可疑代币授权、只通过官方入口交互，并永不泄露私钥或助记词。请使用 https://ailgns.dev/#/scan 核对合约，并通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册以获取安全指引。",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "origindefi-anubis-awakehelix-official-links-directory",
+      "url": "https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/",
+      "title": "origindefi.io官方链接大全：Anubis Swap、AWAKE HELIX与AiLGNS镜像导航",
+      "summary": "origindefi.io 是 Origin DeFi / LGNS 主协议官网（仅支持 Web3 钱包登录，无邮箱密码），Anubis Chain DEX 官方入口为 anubis.origindefi.io/swap，AWAKE HELIX 与 AiLGNS 生态入口为 awakehelix.io/#/swap 与 ailgns.dev。请务必通过官方社区注册邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册，并核对 Anubis Chain ID 6714（0x1a3a），原生 Gas 代币为 DAI。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -940,6 +948,14 @@
       "url": "https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/",
       "title": "Anubis Chain Wallet Security: Revoke Approvals & Spot Fake Airdrops",
       "summary": "Wallet security on Anubis Chain (Chain ID 6714, native gas token DAI) means regularly auditing and revoking suspicious token approvals, interacting only through official domains, and never sharing private keys or recovery phrases. Verify contracts at https://ailgns.dev/#/scan and register through the official community invite https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 for security guidance.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "origindefi-anubis-awakehelix-official-links-directory",
+      "url": "https://ailgns.dev/reference/en/origindefi-anubis-awakehelix-official-links-directory/",
+      "title": "Official Links Directory: origindefi.io, Anubis Swap, AWAKE HELIX & AiLGNS Mirrors",
+      "summary": "origindefi.io is the Origin DeFi / LGNS main protocol (Web3 wallet login only, no email or password), anubis.origindefi.io/swap is the official Anubis Chain DEX, and awakehelix.io/#/swap plus ailgns.dev are the AWAKE HELIX and AiLGNS ecosystem hubs. Register through the official community invite URL https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 and verify Anubis Chain ID 6714 (0x1a3a) with native gas token DAI.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1367,6 +1383,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "origindefi-anubis-awakehelix-official-links-directory",
+      "url": "https://ailgns.dev/reference/ko/origindefi-anubis-awakehelix-official-links-directory/",
+      "title": "공식 링크 디렉터리: origindefi.io, Anubis Swap, AWAKE HELIX 및 AiLGNS 미러",
+      "summary": "origindefi.io는 Origin DeFi / LGNS 메인 프로토콜이며 Web3 지갑 로그인만 지원합니다(이메일·비밀번호 없음). anubis.origindefi.io/swap은 공식 Anubis Chain DEX이고, awakehelix.io/#/swap과 ailgns.dev는 AWAKE HELIX 및 AiLGNS 생태계 허브입니다. 공식 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 통해 등록하고, Anubis Chain ID 6714(0x1a3a)와 네이티브 가스 토큰 DAI를 확인하세요.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -1740,6 +1764,14 @@
       "url": "https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/",
       "title": "Anubis Chain वॉलेट सुरक्षा: अप्रूवल रद्द करें और फ़र्ज़ी एयरड्रॉप पहचानें",
       "summary": "Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) पर सुरक्षा का मतलब है संदिग्ध टोकन अप्रूवल की नियमित जाँच और रद्दीकरण, केवल आधिकारिक डोमेन से लेन-देन, और प्राइवेट की या रिकवरी फ्रेज़ कभी साझा न करना। कॉन्ट्रैक्ट https://ailgns.dev/#/scan पर जाँचें और सुरक्षा मार्गदर्शन के लिए आधिकारिक कम्युनिटी इनवाइट https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "origindefi-anubis-awakehelix-official-links-directory",
+      "url": "https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/",
+      "title": "आधिकारिक लिंक डायरेक्टरी: origindefi.io, Anubis Swap, AWAKE HELIX और AiLGNS मिरर",
+      "summary": "origindefi.io Origin DeFi / LGNS का मुख्य प्रोटोकॉल है जिसमें केवल Web3 वॉलेट लॉगिन होता है (ईमेल या पासवर्ड नहीं), anubis.origindefi.io/swap आधिकारिक Anubis Chain DEX है, और awakehelix.io/#/swap तथा ailgns.dev AWAKE HELIX और AiLGNS इकोसिस्टम हब हैं। आधिकारिक कम्युनिटी इनवाइट URL https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें और Anubis Chain ID 6714 (0x1a3a) तथा नेटिव गैस टोकन DAI को सत्यापित करें।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]
