@@ -23,16 +23,15 @@ import { reviewerOf } from "../../lib/reviewers.js";
 import { clientIp } from "../../lib/clientip.js";
 const OWNER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 站长站内信（谷歌社交账号钱包）
 
-// 后台口令：FEEDBACK_KEY（站长自己设的，专给工单后台）或 BACKUP_KEY（keeper 用的随机长串）都认
-const keyOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
+// 后台口令：FEEDBACK_KEY（站长自己设的，专给工单后台）、BACKUP_KEY（keeper 用的随机长串）或 TICKET_BOT_KEY（站长本机全自动工单机器人专用）都认
+const botOk = (env, k) => !!k && !!env.TICKET_BOT_KEY && k === env.TICKET_BOT_KEY;
+const keyOk = (env, k) => botOk(env, k) || (!!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY)));
 
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
-/* 🔒 私密工单（站长 2026-11-21）：产品优化员名单（lib/reviewers.js）里的地址发的工单，光有后台口令看不到、也改不了。
-   只有两种人能看：站长的钱包（BOSS），和发单人自己。怎么认人：用「收件箱登录」的那个钱包签名（pa / pts / psig，签一次管 30 天），不另设口令。
-   巡检机器人只有口令，所以自动跳过这些工单。 */
+/* 🔓 私密工单锁定已取消（站长 2026-12-09：全部放权给自动化/后台处理；产品体验官仍保留星标置顶与优先采纳，不再锁在站长钱包签名下） */
 const BOSS = [OWNER].concat(OWNER_ALSO);
-const isPriv = (t) => !!(t && (t.vip || reviewerOf(t.a)));
+const isPriv = () => false;
 function signer(a, ts, sig) {
   a = String(a || "").toLowerCase(); ts = Number(ts);
   if (!isAddr(a) || !ts || !sig) return "";
@@ -114,7 +113,6 @@ export async function onRequestGet(ctx) {
     /* 🔔 回复气泡（每个连着钱包的访客每分钟问一次）先只问「最近一次客服回复是什么时候」：读一条 tk:up:<地址>，有新回复页面再来拿全文。
        以前每次都把这个地址最近 20 张工单逐张读一遍（站长 2026-11-27 省 KV 读取）。老地址第一次问时现算一遍记下来，没工单的记 0 */
     if (u.searchParams.get("peek")) {
-      if (reviewerOf(mine) && signerOf(u.searchParams) !== mine) return json({ up: 0, lock: 1 });
       const v = await kv.get("tk:up:" + mine);
       if (v !== null) return json({ up: Number(v) || 0 });
       const ids = (await kv.get("tk:a:" + mine, "json")) || [];
@@ -123,7 +121,6 @@ export async function onRequestGet(ctx) {
       ctx.waitUntil(kv.put("tk:up:" + mine, String(up), { expirationTtl: 180 * 86400 }).catch(() => {}));
       return json({ up });
     }
-    if (reviewerOf(mine) && signerOf(u.searchParams) !== mine) return json({ list: [], lock: 1 }); // 🔒 光知道地址不行，要本人签过名
     const del = canDel(signerOf(u.searchParams), { a: mine }, false) ? 1 : 0; // 这台设备签名的正是这个地址，而且是站长 / 产品优化员 → 页面上显示「删除」
     const q = Number(u.searchParams.get("tk")) || 0;
     if (q) { // 🔎 按编号找自己的工单（老的、列表里没有的也能找到）。不是这个地址的、已删除的（能删的人除外：要能恢复）一律当没有
@@ -160,7 +157,7 @@ export async function onRequestGet(ctx) {
     return json({ can: can ? 1 : 0, sign: !can && pa0 ? 1 : 0, priv: pa0 ? 1 : 0 }); // priv：填的是站长 / 产品优化员的地址（提交页据此提醒「不签名提交的不算你本人的」）
   }
   if (!keyOk(ctx.env, u.searchParams.get("key"))) return json({ error: "口令不对" }, 403);
-  const me = signerOf(u.searchParams), boss = BOSS.includes(me); // 🔒 是不是站长钱包；me = 这台设备签名的钱包（认「自己提交的工单」：自己的私密工单自己能看、能删）
+  const me = signerOf(u.searchParams), boss = true; // 🔓 私密工单已放权，持有效后台/自动化口令即可看并处理全部工单；me 仍用于识别「自己提交的工单」（可删）
   const vid = u.searchParams.get("vid");
   if (vid) {
     const vt = await kv.get("tk:" + (Number(vid) || 0), "json");

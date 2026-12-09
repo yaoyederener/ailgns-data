@@ -788,7 +788,7 @@
   function refBox(t, r) { // 一条引用：没展开是个按钮；展开了是原工单（客户当时写的 + 我们 / 机器人怎么回的）
     var x = refOpen[t.id + ":" + r] && refCache[r];
     if (!x) return '<button type="button" class="ghost fb-refgo" data-ref="1">📎 看引用的工单 #' + r + "</button>";
-    if (x.none) return '<div class="fb-ref"><div class="fb-refh"><b>📎 工单 #' + r + '</b><span class="muted">没找到：可能是私密工单（要站长的钱包签名才能看），或者超过 180 天已经清掉了</span><button type="button" class="fb-lk" data-refx="1">收起</button></div></div>';
+    if (x.none) return '<div class="fb-ref"><div class="fb-refh"><b>📎 工单 #' + r + '</b><span class="muted">没找到：可能超过 180 天已经清掉了</span><button type="button" class="fb-lk" data-refx="1">收起</button></div></div>';
     var s = ST[x.st] || ST["new"];
     return '<div class="fb-ref"><div class="fb-refh"><b>📎 引用的工单 #' + r + '</b><small class="muted">' + tm(x.t) + '</small><span class="fb-tag" style="background:' + s[1] + '">' + s[0] + '</span><a href="#/feedback/admin/' + r + '">打开 →</a><button type="button" class="fb-lk" data-refx="1">收起</button></div>' +
       (x.a && x.a !== t.a ? '<p class="fb-refw">⚠️ 不是同一个钱包提交的（那张是 ' + esc(x.a.slice(0, 6) + "…" + x.a.slice(-4)) + "）</p>" : "") +
@@ -1015,7 +1015,7 @@
             bindQ(box); bindCards(box, function (cd, s, back) { if (back) adFocus = Number(n); again(back ? "已恢复" : s === "done" ? "已处理" : "已改好"); }); // 处理、恢复以后重新读这一张：状态、按钮跟着变（以前这张直接不见了）
             var c0 = box.querySelector(".fb-tk"); if (done) adActAt[Number(n)] = Date.now(); else flashTk(c0); return; // 刚处理完重读的：不再居中（按钮会挪到手指下面），0.8 秒内不收点击
           }
-          box.innerHTML = qHead("没有找到工单 #" + n + (j && j.seq ? "（现在最新的是 #" + j.seq + "）" : "") + "。私密工单要站长的钱包签过名才看得到；超过 180 天的已经清掉了");
+          box.innerHTML = qHead("没有找到工单 #" + n + (j && j.seq ? "（现在最新的是 #" + j.seq + "）" : "") + "。可能超过 180 天的已经清掉了");
           bindQ(box);
         }, function () { if (my !== adLoadSeq) return; box.innerHTML = qHead("读取失败，网络不好，再搜一次"); bindQ(box); });
       }
@@ -1220,8 +1220,7 @@
           '<p class="fb-note300">列表只装最近 300 张工单，更早的用上面的框按编号搜</p>';
         bindCards(box, settle);
         paintGone();
-        if (!j.me) box.insertAdjacentHTML("beforeend", '<p class="muted fb-privtip">🔒 先在 <a href="#/inbox">📬 收件箱</a> 用自己的钱包登录一次再回来：站长能看到全部私密工单；你自己提交的工单编号前会有个小圆点，只有这些能删（别人的工单可以标「无效」）。</p>');
-        else if (j.boss === false) box.insertAdjacentHTML("beforeend", '<p class="muted fb-privtip">🔒 有一类工单只有站长的钱包能看：站长先在 <a href="#/inbox">📬 收件箱</a> 用自己的钱包登录一次，再回到这里。</p>');
+        if (!j.me) box.insertAdjacentHTML("beforeend", '<p class="muted fb-privtip">💡 如需删除自己提交的工单，先在 <a href="#/inbox">📬 收件箱</a> 用自己的钱包登录一次再回来（别人的工单可标「无效」）。</p>');
       }, function () { if (my === adLoadSeq) box.innerHTML = '<p class="muted">读取失败</p>'; });
     }
     load(true);
