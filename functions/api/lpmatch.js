@@ -14,6 +14,7 @@ import {
   allocateLaunchFifo,
   rebalanceQueuedAil,
   claimText,
+  reinvestText,
   exitText,
   cancelExitText,
   adminText
@@ -746,6 +747,118 @@ async function handleRequestClaim(env, kv, b) {
   } catch (e) {}
 
   return J({ ok: true, payout: py });
+}
+
+// 2.5 零 Gas 一键将可领 AiLGNS 分红直接复投进下一期拼车（自动滚雪球复利）
+async function handleReinvestClaim(env, kv, cfg, b) {
+  if (!isAddr(cfg.vault)) return J({ ok: false, error: "撮合专户钱包尚未绑定，请等待站长启用" }, 503);
+  if (cfg.paused) return J({ ok: false, error: "当前暂停新单接入，暂不可复投，请直接申请领取到钱包" }, 400);
+
+  const a = low(b.a), amt = r6(Number(b.amt)), ts = Number(b.ts) || 0, sig = String(b.sig || "");
+  if (!isAddr(a) || !(amt >= 0.001) || !sig) return J({ ok: false, error: "单次复投最低 0.001 AiLGNS" }, 400);
+  if (!(Math.abs(Date.now() - ts) < 900e3)) return J({ ok: false, error: "签名已过期，请重新点击" }, 400);
+
+  let who = "";
+  try { who = low(recoverAddress(reinvestText(a, String(b.amt || ""), ts), sig)); } catch (e) { who = ""; }
+  if (who !== a) return J({ ok: false, error: "钱包签名校验失败" }, 400);
+
+  const [batches, entries, payouts, chain] = await Promise.all([
+    kv.get(K_BATCHES, "json").then((x) => x || []),
+    kv.get(K_ENTRIES, "json").then((x) => x || []),
+    kv.get(K_PAYOUTS, "json").then((x) => x || []),
+    readVaultChain(cfg.vault)
+  ]);
+
+  const sm = userSummaryOf(entries, payouts, a);
+  if (amt > sm.claimableAil + 1e-6) {
+    return J({ ok: false, error: "可复投分红不足（当前最多可用 " + sm.claimableAil.toFixed(6) + " AiLGNS）" }, 400);
+  }
+
+  const nowMs = Date.now();
+  const prioRank = (bt) => (cfg.matchPriority === "apr_first"
+    ? (bt.poolId === "glgns" ? 0 : 1)
+    : (bt.poolId === "lgns" ? 0 : 1));
+  const openList = batches
+    .filter((bt) => {
+      if (!bt || bt.status !== "open") return false;
+      const cAt = Number(bt.closeAt) || ((Number(bt.createdAt) || nowMs) + (Number(bt.countdownDays) || LPMATCH.defaultCountdownDays) * 86400e3);
+      return !(cAt > 0 && nowMs >= cAt);
+    })
+    .sort((x, y) => (prioRank(x) - prioRank(y)) || ((Number(x.createdAt) || 0) - (Number(y.createdAt) || 0)));
+  const targetBt = openList[0];
+  if (!targetBt) {
+    return J({ ok: false, error: "当前暂无募集中的期次，请稍后再复投或直接申请领取" }, 400);
+  }
+
+  let rem = amt;
+  for (const e of entries) {
+    if (low(e.user) !== a || rem <= 0) continue;
+    const due = r6(Math.max(0, (Number(e.earnedAil) || 0) - (Number(e.paidAil) || 0)));
+    if (due <= 0) continue;
+    const take = rem < due ? rem : due;
+    e.paidAil = r6((Number(e.paidAil) || 0) + take);
+    rem = r6(rem - take);
+  }
+
+  const amtWei = (BigInt(Math.round(amt * 1e6)) * 1000000000000n).toString();
+  const ailPx = (chain && chain.ailPx) || 900;
+  const entry = {
+    id: "EN-" + nowMs.toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase(),
+    batchId: targetBt.id,
+    poolId: targetBt.poolId,
+    side: "ail",
+    tokenSym: "AiLGNS",
+    tokenAddr: LPMATCH.tokens.ailgns.addr,
+    tokenDec: 18,
+    user: a,
+    amtWei,
+    amtNum: amt,
+    sideDaiAtJoin: Math.round(amt * ailPx * 100) / 100,
+    lpShares: "0",
+    depositTx: "reinvest-compound",
+    reinvested: true,
+    depositAt: nowMs,
+    status: "queued",
+    earnedAil: 0,
+    paidAil: 0,
+    exitReqAt: 0,
+    exitTx: "",
+    returnTx: "",
+    returnAmt: "",
+    exitedAt: 0
+  };
+  entries.unshift(entry);
+
+  const py = {
+    id: "PY-" + nowMs.toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 4).toUpperCase(),
+    kind: "reinvest",
+    to: a,
+    tokenSym: "AiLGNS",
+    tokenAddr: LPMATCH.tokens.ailgns.addr,
+    tokenDec: 18,
+    amt,
+    status: "paid",
+    reqAt: nowMs,
+    paidAt: nowMs,
+    payTx: "reinvest-compound",
+    note: "0 Gas 分红复投拼车"
+  };
+  payouts.unshift(py);
+
+  const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
+  await Promise.all([
+    kv.put(K_ENTRIES, JSON.stringify(reb.entries.slice(0, 1200))),
+    kv.put(K_PAYOUTS, JSON.stringify(payouts.slice(0, 600)))
+  ]);
+
+  try {
+    await alertOwner(env, "🔁 撮合 LP 分红复投：" + a.slice(0, 8) + "… 0 Gas 复投 " + amt + " AiLGNS 进 " + targetBt.title);
+  } catch (e) {}
+  try {
+    await pushInbox(kv, a, "sys", "🔁 已 0 Gas 将 " + amt + " AiLGNS 分红自动复投进当前拼车期次，复利滚雪球已启动！", "#/lpmatch");
+  } catch (e) {}
+
+  return J({ ok: true, entry, payout: py, matchSummary: reb.summary });
 }
 
 // 3. 满 30 天后零 Gas 签名申请/取消到期撤出（排入下次 3 天结算日统一撤池）
@@ -1597,6 +1710,7 @@ export async function onRequestPost({ request, env }) {
   const cfg = await loadCfg(kv);
   if (b.action === "join") return handleJoin(env, kv, cfg, b);
   if (b.action === "request_claim") return handleRequestClaim(env, kv, b);
+  if (b.action === "reinvest_claim") return handleReinvestClaim(env, kv, cfg, b);
   if (b.action === "request_exit") return handleExitToggle(env, kv, b, false);
   if (b.action === "cancel_exit") return handleExitToggle(env, kv, b, true);
   return handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "");
