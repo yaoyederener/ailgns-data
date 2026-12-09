@@ -10942,14 +10942,45 @@ html.night .lm-vbar.warn { background: rgba(146, 64, 14, .28); border-color: rgb
 .lm-frow2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .lm-chk { display: flex !important; align-items: center; gap: 8px; font-size: 13px !important; cursor: pointer; }
 .lm-chk input { width: 18px; height: 18px; flex: none; }
-.lm-act-row { display: flex; gap: 7px; flex-wrap: wrap; }
-.lm-foot-adm { display: flex; justify-content: flex-end; margin-top: 8px; }
+.lm-act-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+.lm-act-row .en-go { flex: 1 1 200px; margin: 0; }
+.lm-foot-adm { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e6def9; }
 .lm-adm-lk { margin: 0; padding: 6px 12px; border-radius: 10px; border: 1px solid #dfd3fb; background: #faf8ff; color: #6b5f94; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: none; }
-html.night .lm-split, html.night .lm-sum-grid > div, html.night .lm-pay-row, html.night .lm-st-row, html.night .lm-lead-box, html.night .lm-adm-sec { background: rgba(24, 19, 48, .72); border-color: rgba(167, 139, 250, .24); }
-html.night .lm-sum-grid b, html.night .lm-st-row b { color: #f5f3ff; }
+.lm-vhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lm-vh-l { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: #1f1a3d; }
+.lm-vh-l a { font-size: 13px; color: #5b21b6; font-weight: 700; padding: 2px 8px; border-radius: 8px; background: #ede9fe; text-decoration: none; }
+.lm-vh-r { display: flex; gap: 6px; }
+.lm-mini-btn { flex: none; min-height: 32px; padding: 5px 10px; border-radius: 9px; border: 1px solid #d8cbf8; background: #fff; color: #4c1d95; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.lm-mini-btn:active { transform: scale(.97); }
+.lm-inrow { display: flex; gap: 6px; align-items: stretch; }
+.lm-inrow input { flex: 1 1 0; min-width: 0; }
+.lm-vgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.lm-vgrid > div { padding: 8px 10px; border-radius: 12px; background: #fff; border: 1px solid #e6def9; }
+.lm-vgrid span { display: block; font-size: 11px; color: #6b5f94; }
+.lm-vgrid b { display: block; margin-top: 2px; font-size: 15px; color: #1f1a3d; font-variant-numeric: tabular-nums; }
+.lm-vgrid b.ok { color: #059669; } .lm-vgrid b.warn { color: #d97706; }
+.lm-next-box { padding: 11px 12px; border-radius: 13px; display: grid; gap: 7px; font-size: 13px; }
+.lm-next-box.warn { background: #fffbeb; border: 1.5px solid #fcd34d; color: #78350f; }
+.lm-next-box.warn p { margin: 0; font-size: 12.5px; line-height: 1.55; color: #92400e; }
+.lm-next-box.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lm-step-hi { border: 1.5px solid #c4b5fd; background: linear-gradient(180deg, #faf7ff 0%, #fff 100%); }
+.lm-fold { font-size: 12.5px; color: #5b4b8a; }
+.lm-fold > summary { cursor: pointer; font-weight: 700; list-style: none; padding: 4px 0; user-select: none; }
+.lm-fold > summary::-webkit-details-marker { display: none; }
+.lm-adv { margin-top: 8px; padding: 10px; border-radius: 12px; background: #fff; border: 1px solid #e6def9; }
+.lm-mt8 { margin-top: 8px; }
+.lm-vusd.warn { background: #fef3c7; color: #b45309; }
+.lab-live { padding: 9px 12px; border-radius: 11px; font-size: 13px; line-height: 1.55; background: #f8f5ff; border: 1px solid #e2d8fa; color: #3b2a7d; }
+.lab-live.ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.lab-live.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.lab-live a { font-weight: 700; text-decoration: underline; color: inherit; }
+html.night .lm-split, html.night .lm-sum-grid > div, html.night .lm-pay-row, html.night .lm-st-row, html.night .lm-lead-box, html.night .lm-adm-sec, html.night .lm-vgrid > div, html.night .lm-adv { background: rgba(24, 19, 48, .72); border-color: rgba(167, 139, 250, .24); }
+html.night .lm-sum-grid b, html.night .lm-st-row b, html.night .lm-vgrid b, html.night .lm-vh-l { color: #f5f3ff; }
+html.night .lm-mini-btn { background: rgba(32, 24, 64, .85); border-color: rgba(167, 139, 250, .3); color: #e9d5ff; }
 html.night .lm-fgrid input, html.night .lm-topup input, html.night .lm-manual-st input, html.night .lm-manual-st select { background: rgba(15, 12, 34, .82); border-color: rgba(167, 139, 250, .3); color: #f5f3ff; }
 @media (max-width: 560px) {
   .lm-sum-grid { grid-template-columns: 1fr; }
+  .lm-vgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lm-frow2 { grid-template-columns: 1fr; }
   .lm-st-r { text-align: left; }
 }

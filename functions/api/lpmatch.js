@@ -141,9 +141,12 @@ async function readVaultChain(vault) {
   return out;
 }
 
-// 管理员鉴权：支持 FEEDBACK_KEY 口令 或 站长/专户/运营钱包 EIP-191 签名（15 分钟有效）
-function verifyAdmin(env, cfg, b) {
-  if (b.key && env.FEEDBACK_KEY && b.key === env.FEEDBACK_KEY) return { ok: true, by: "key" };
+// 管理员鉴权：支持 FEEDBACK_KEY/BACKUP_KEY 口令 或 站长/专户/运营钱包 EIP-191 签名（15 分钟有效）
+function adminKeyMatch(env, k) {
+  return !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
+}
+function verifyAdmin(env, cfg, b, hdrKey) {
+  if (adminKeyMatch(env, b.key || hdrKey)) return { ok: true, by: "key" };
   const a = low(b.adminAddr || b.a), ts = Number(b.ts) || 0, sig = String(b.sig || "");
   if (!isAddr(a) || !sig) return { ok: false, error: "需要站长/专户钱包签名或管理口令" };
   const allowed = [low(LPMATCH.owner), low(cfg.vault), low(cfg.operator)].filter(isAddr);
@@ -232,7 +235,7 @@ export async function onRequestGet({ request, env }) {
   }
 
   const hdrKey = request.headers.get("x-key") || "";
-  const keyOk = !!(hdrKey && env.FEEDBACK_KEY && hdrKey === env.FEEDBACK_KEY);
+  const keyOk = adminKeyMatch(env, hdrKey);
   const isAdmin = keyOk || (isAddr(a) && (a === low(LPMATCH.owner) || (isAddr(cfg.vault) && a === cfg.vault) || (isAddr(cfg.operator) && a === cfg.operator)));
   const isLeader = isAdmin || (isAddr(a) && a === cfg.leader);
 
@@ -249,6 +252,7 @@ export async function onRequestGet({ request, env }) {
       lockDays: cfg.lockDays,
       paused: cfg.paused,
       note: cfg.note,
+      updatedAt: cfg.updatedAt || 0,
       custBps: LPMATCH.custBps,
       leadBps: LPMATCH.leadBps,
       platBps: LPMATCH.platBps,
@@ -478,8 +482,8 @@ async function handleRequestExit(env, kv, b) {
 }
 
 // 4. 管理员 / 专户工作台动作（全部链上回执核验）
-async function handleAdmin(env, kv, cfg, b) {
-  const auth = verifyAdmin(env, cfg, b);
+async function handleAdmin(env, kv, cfg, b, hdrKey) {
+  const auth = verifyAdmin(env, cfg, b, hdrKey);
   if (!auth.ok) return J({ ok: false, error: auth.error }, 403);
 
   const act = b.action;
@@ -505,14 +509,22 @@ async function handleAdmin(env, kv, cfg, b) {
       vault,
       leader: leader || vault,
       operator: operator || vault || LPMATCH.owner,
+      owner: LPMATCH.owner,
       recoupBps,
       lockDays,
       paused,
       note,
-      updatedAt: Date.now()
+      updatedAt: Date.now(),
+      custBps: LPMATCH.custBps,
+      leadBps: LPMATCH.leadBps,
+      platBps: LPMATCH.platBps,
+      minSideDai: LPMATCH.minSideDai
     };
     await kv.put(K_CFG, JSON.stringify(nextCfg));
-    return J({ ok: true, cfg: nextCfg });
+    // 立即同步读一次新专户链上余额并返回，彻底绕开 Cloudflare KV 边缘节点几十秒同步延迟
+    let chain = null;
+    try { chain = await readVaultChain(vault); } catch (e) { chain = null; }
+    return J({ ok: true, cfg: nextCfg, chain });
   }
 
   if (act === "mark_staked") {
@@ -784,5 +796,5 @@ export async function onRequestPost({ request, env }) {
   if (b.action === "join") return handleJoin(kv, cfg, b);
   if (b.action === "request_claim") return handleRequestClaim(env, kv, cfg, b);
   if (b.action === "request_exit") return handleRequestExit(env, kv, b);
-  return handleAdmin(env, kv, cfg, b);
+  return handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "");
 }

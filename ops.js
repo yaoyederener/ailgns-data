@@ -144,6 +144,7 @@
         return '<article class="lab-card ready' + (ok ? " approved" : "") + '">' +
           '<div class="lab-hd"><div class="lab-ti"><span class="lab-ic">' + esc(x.icon || "🧪") + "</span><div><b>" + esc(x.name) + '</b><small class="muted">更新于 ' + esc(x.date || "") + "</small></div></div>" +
           '<span class="lab-pill ' + (ok ? "ok" : "wait") + '">' + (ok ? "✅ 已验可放前台" : esc(x.tag || "内测待审核")) + "</span></div>" +
+          (x.id === "lpmatch" ? '<div class="lab-live" id="lab-live-lpmatch">⏳ 正在读取专户绑定与实时链上余额…</div>' : "") +
           '<p class="lab-sum">' + esc(x.summary) + "</p>" +
           doneList +
           (x.check ? '<div class="lab-chk"><b>📋 验收步骤：</b>' + esc(x.check) + "</div>" : "") +
@@ -213,6 +214,31 @@
           postMark({ id: id, note: inp ? inp.value : "" }, b);
         };
       });
+
+      // 实时同步撮合 LP 专户绑定与余额（绑定完回到「开发中…」一眼可见最新状态）
+      var lv = document.getElementById("lab-live-lpmatch");
+      if (lv) {
+        fetch("/api/lpmatch?_t=" + Date.now(), { cache: "no-store", headers: { "x-key": k } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!A.isCurrent(rid) || !document.body.contains(lv)) return;
+            var c = d && d.cfg, v = d && d.chain && d.chain.vault, st = d && d.stats;
+            var av = (d && d.quota && d.quota.availableMatchAil) || 0;
+            if (c && c.vault) {
+              lv.className = "lab-live " + (av > 0 ? "ok" : "warn");
+              var sh = c.vault.slice(0, 6) + "…" + c.vault.slice(-4);
+              lv.innerHTML = (av > 0 ? "🟢 " : "🟡 ") +
+                "<b>专户已绑定</b> <a class=\"mono\" href=\"#/scan/" + esc(c.vault) + "\">" + esc(sh) + "</a> · " +
+                "可撮合 <b>" + Number(av).toFixed(4).replace(/\.?0+$/, "") + " AiLGNS</b> · " +
+                "DAI <b>" + Number((v && v.daiBal) || 0).toFixed(2) + "</b> · " +
+                "在押 <b>" + ((st && st.activePositions) || 0) + "</b> 笔" +
+                (av <= 0 ? " — <span>往专户转入 AiLGNS 后立即开放接单</span>" : " — <span>已可接单</span>");
+            } else {
+              lv.className = "lab-live warn";
+              lv.textContent = "⏳ 专户尚未绑定：点下方「🛠 直达专户工作台」10 秒填入即可。";
+            }
+          }, function () { if (document.body.contains(lv)) lv.hidden = true; });
+      }
     }, function (e) {
       if (A.isCurrent(rid)) A.app.innerHTML = '<section class="card">' + nav("labs") + '<p class="nm-bad">读取失败：' + esc(e.message || e) + "</p></section>";
     });

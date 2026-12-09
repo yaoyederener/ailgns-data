@@ -44,6 +44,7 @@
   var EPOCH_BUDGET_AIL = 2019.230769;
   var DRAFT_KEY = "lpmatch-draft-v1";
   var KEY_CACHE = "lpmatch-akey";
+  var CFG_GUARD_KEY = "lpmatch-cfg-guard-v1";
 
   var pageId = 0, account = null, hooked = false, busy = false;
   var tab = "match"; // match | mine | admin
@@ -54,6 +55,8 @@
   var userBals = { ailgns: 0n, glgns: 0n, lgns: 0n, dai: 0n };
   var vaultLocks = null; // { readyIds:[], readyAmt:0n, lockedAmt:0n, lockedCount:0, quote:null }
   var showAdminTab = false;
+  var cfgEditOpen = false;
+  var topupOpen = false;
   var adminKeyInput = "";
   function syncAdminKey() {
     try {
@@ -136,17 +139,45 @@
     }
   }
 
-  // ---------- 1. 数据读取：后端接口 + 实时链上双池 APR + 钱包余额 ----------
+  // ---------- 1. 数据读取：后端接口 + 防 KV 边缘延迟 + 实时链上双池 APR + 钱包余额 ----------
+  function readCfgGuard() {
+    try {
+      var g = JSON.parse(localStorage.getItem(CFG_GUARD_KEY) || "null");
+      if (g && g.cfg && g.savedAt && Date.now() - g.savedAt < 120000) return g;
+    } catch (e) {}
+    return null;
+  }
+  function saveCfgGuard(cfg, chain) {
+    try { localStorage.setItem(CFG_GUARD_KEY, JSON.stringify({ cfg: cfg, chain: chain || null, savedAt: Date.now() })); } catch (e) {}
+  }
+  function applyGuardToApi(j) {
+    var g = readCfgGuard();
+    if (!g || !j || !j.cfg) return j;
+    if ((Number(g.cfg.updatedAt) || 0) > (Number(j.cfg.updatedAt) || 0)) {
+      j.cfg = Object.assign({}, j.cfg, g.cfg);
+      j.open = Boolean(j.cfg.vault && !j.cfg.paused);
+      if (g.chain) {
+        j.chain = g.chain;
+        var vb = (g.chain.vault && g.chain.vault.ailBal) || 0;
+        if (j.quota) {
+          j.quota.vaultAilBal = vb;
+          j.quota.availableMatchAil = Math.max(0, Math.floor((vb - (j.quota.reservedRewardAil || 0) - (j.quota.pendingAilReserve || 0)) * 1e6) / 1e6);
+        }
+      }
+    }
+    return j;
+  }
   function loadApi() {
     syncAdminKey();
     var hdrs = {};
     if (adminKeyInput) hdrs["x-key"] = adminKeyInput;
-    return fetch("/api/lpmatch" + (account ? "?a=" + account : ""), { headers: hdrs })
+    var qs = "?_t=" + Date.now() + (account ? "&a=" + account : "");
+    return fetch("/api/lpmatch" + qs, { cache: "no-store", headers: hdrs })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         if (j && j.ok) {
-          apiData = j;
-          if (j.isAdmin) {
+          apiData = applyGuardToApi(j);
+          if (apiData.isAdmin) {
             showAdminTab = true;
             if (/^#\/lpmatch\/admin\b/.test(location.hash)) tab = "admin";
           }
@@ -417,11 +448,11 @@
   }
 
   // 提供方补充 AiLGNS 额度（标准 0 税 ERC-20 transfer 到专户地址）
-  function doLeaderTopUp() {
+  function doLeaderTopUp(inputId) {
     if (busy) return;
     var cfg = apiData && apiData.cfg;
     if (!cfg || !cfg.vault) { say(T("请先绑定撮合专户普通地址"), "bad"); return; }
-    var inp = document.getElementById("lm-lead-in"), val = inp ? inp.value.trim() : "";
+    var inp = document.getElementById(inputId || "lm-lead-in"), val = inp ? inp.value.trim() : "";
     var amtW = parseDec(val, 18);
     if (amtW <= 0n) { say(T("请输入要转入专户的 AiLGNS 数量"), "bad"); return; }
     busy = true; paintBody();
@@ -433,6 +464,7 @@
     }).then(function (tx) {
       var txh = (tx && (tx.transactionHash || (typeof tx === "string" ? tx : ""))) || "";
       busy = false;
+      topupOpen = false;
       say("✅ " + T("已转入") + " " + val + " AiLGNS " + T("到撮合专户，可撮合额度已实时更新！"), "ok", txh);
       return refreshAll();
     }).catch(function (e) {
@@ -443,27 +475,56 @@
   // ---------- 5. 专户工作台（站长/操作员直连官方合约，零服务器私钥） ----------
   function doSaveConfig() {
     if (busy) return;
-    var vault = (document.getElementById("lm-cfg-vault") || {}).value || "";
-    var leader = (document.getElementById("lm-cfg-leader") || {}).value || "";
-    var recoupPct = Number((document.getElementById("lm-cfg-recoup") || {}).value || "3.5");
-    var lockDays = Number((document.getElementById("lm-cfg-lock") || {}).value || "30");
-    var paused = !!((document.getElementById("lm-cfg-paused") || {}).checked);
+    var cur = (apiData && apiData.cfg) || {};
+    var vEl = document.getElementById("lm-cfg-vault");
+    var lEl = document.getElementById("lm-cfg-leader");
+    var rEl = document.getElementById("lm-cfg-recoup");
+    var dEl = document.getElementById("lm-cfg-lock");
+    var pEl = document.getElementById("lm-cfg-paused");
+    var vault = vEl ? vEl.value.trim() : (cur.vault || "");
+    var leader = lEl ? lEl.value.trim() : (cur.leader || "");
+    var recoupPct = rEl ? Number(rEl.value || "3.5") : ((cur.recoupBps || 350) / 100);
+    var lockDays = dEl ? Number(dEl.value || "30") : (cur.lockDays || 30);
+    var paused = pEl ? !!pEl.checked : !!cur.paused;
     var kEl = document.getElementById("lm-cfg-key");
     if (kEl && kEl.value.trim()) {
       adminKeyInput = kEl.value.trim();
       try { sessionStorage.setItem(KEY_CACHE, adminKeyInput); } catch (e) {}
     }
+    if (!/^0x[0-9a-fA-F]{40}$/.test(vault)) {
+      say(T("请填入正确的 0x 开头 42 位普通钱包地址"), "bad");
+      return;
+    }
     busy = true; paintBody();
-    signAdminPayload("set_config", vault.trim().slice(0, 12) || "cfg", {
-      vault: vault.trim(),
-      leader: leader.trim(),
+    signAdminPayload("set_config", vault.slice(0, 12) || "cfg", {
+      vault: vault,
+      leader: leader,
       recoupBps: Math.round(recoupPct * 100),
       lockDays: Math.round(lockDays),
       paused: paused
-    }).then(postApi).then(function () {
+    }).then(postApi).then(function (res) {
       busy = false;
-      say("✅ " + T("专户配置已保存并立即生效！"), "ok");
-      return refreshAll();
+      cfgEditOpen = false;
+      if (res && res.cfg) {
+        saveCfgGuard(res.cfg, res.chain);
+        if (!apiData) apiData = { ok: true, cfg: res.cfg, chain: res.chain || null, quota: { vaultAilBal: 0, reservedRewardAil: 0, pendingAilReserve: 0, availableMatchAil: 0 }, stats: {} };
+        else {
+          apiData.cfg = Object.assign({}, apiData.cfg, res.cfg);
+          apiData.open = Boolean(apiData.cfg.vault && !apiData.cfg.paused);
+          if (res.chain) {
+            apiData.chain = res.chain;
+            var vb = (res.chain.vault && res.chain.vault.ailBal) || 0;
+            if (apiData.quota) {
+              apiData.quota.vaultAilBal = vb;
+              apiData.quota.availableMatchAil = Math.max(0, Math.floor((vb - (apiData.quota.reservedRewardAil || 0) - (apiData.quota.pendingAilReserve || 0)) * 1e6) / 1e6);
+            }
+          }
+        }
+      }
+      var hasAil = apiData && apiData.chain && apiData.chain.vault && apiData.chain.vault.ailBal > 0;
+      say("✅ " + T("专户地址已绑定生效！") + (hasAil ? "" : " " + T("往专户转入 AiLGNS 后即可开始接单。")), "ok");
+      paintAll();
+      return loadVaultTurbine().then(function () { if (A.isCurrent(pageId)) paintAll(); });
     }).catch(function (e) {
       busy = false; say(K().niceError(e), "bad"); paintBody();
     });
@@ -784,14 +845,16 @@
     var vbar = document.getElementById("lm-vbar");
     if (vbar) {
       if (cfg && cfg.vault) {
-        vbar.className = "lm-vbar";
+        vbar.className = "lm-vbar" + (avAil > 0 ? "" : " warn");
         vbar.innerHTML =
-          '<span>🔐 ' + T("独立普通专户（零合约漏洞 · 全链公开）") + '</span>' +
-          '<a class="mono" href="#/scan/' + esc(cfg.vault) + '">' + esc(cfg.vault) + "</a>" +
-          (avAil > 0 ? '<em class="lm-vusd">≈$' + fmtNum(avAil * ailPx, 0) + " " + T("可配对") + "</em>" : "");
+          '<span>🔐 ' + T("公开专户") + '</span>' +
+          '<a class="mono" href="#/scan/' + esc(cfg.vault) + '">' + esc(A.short(cfg.vault)) + "</a>" +
+          (avAil > 0
+            ? '<em class="lm-vusd">≈$' + fmtNum(avAil * ailPx, 0) + " " + T("可配对") + "</em>"
+            : '<em class="lm-vusd warn">' + T("待转入 AiLGNS 额度") + "</em>");
       } else {
         vbar.className = "lm-vbar warn";
-        vbar.innerHTML = '<span>⏳ ' + T("撮合专户普通地址待绑定：请站长连接钱包，在下方「专户工作台」填入全新普通地址即可立即开放撮合。") + "</span>";
+        vbar.innerHTML = '<span>⏳ ' + T("专户地址待绑定，请在「专户工作台」一键填入。") + "</span>";
       }
     }
   }
@@ -860,7 +923,7 @@
       var splitBar =
         '<div class="lm-split">' +
           '<div class="lm-sp-bar"><i style="width:40%" class="c">40% ' + T("归你") + '</i><i style="width:40%" class="l">40% ' + T("提供方") + '</i><i style="width:20%" class="p">20% ' + T("平台") + "</i></div>" +
-          '<p class="muted en-sm">' + T("涡轮垫资：平台自有 DAI 垫付激活，从总产出先扣实际成本（当前") + " <b>" + recoupPct + "</b>，" + T("含官方 2.5% 涡轮费 + 周转费），剩余净收益严格按 442 分配。") + "</p>" +
+          '<p class="muted en-sm">' + T("锁") + " " + cfg.lockDays + " " + T("天 · 平台垫付涡轮，先扣") + " <b>" + recoupPct + "</b> " + T("实际成本，余下按 442 分。") + "</p>" +
         "</div>";
 
       var calcHtml = "";
@@ -868,31 +931,31 @@
         calcHtml =
           '<div class="en-plan">' +
             '<div class="en-pl-sum">' +
-              '<div><span>' + T("你投入（单边）") + '</span><b>' + esc(amtStr) + " " + p.tokSym + " <small>(≈$" + fmtNum(sideDai, 2) + ")</small></b></div>" +
-              '<div><span>' + T("提供方免费配对") + '</span><b class="ok">' + fmtBig(ailPairW, 18, 4) + " AiLGNS <small>(≈$" + fmtNum(sideDai, 2) + ")</small></b></div>" +
-              '<div><span>' + T("合体官方 LP 总值") + '</span><b>≈$' + fmtNum(lpDai, 2) + " <small>(" + T("0% 加池税") + ")</small></b></div>" +
-              '<div><span>' + T("预计你每日净到手") + '</span><b class="ok">+' + fmtNum(dailyCustAil, 5) + " AiLGNS <small>(≈$" + fmtNum(dailyCustDai, 2) + ")</small></b></div>" +
+              '<div><span>' + T("免费帮你配对") + '</span><b class="ok">' + fmtBig(ailPairW, 18, 4) + " AiLGNS <small>(≈$" + fmtNum(sideDai, 0) + ")</small></b></div>" +
+              '<div><span>' + T("预计你每天净赚") + '</span><b class="ok">+' + fmtNum(dailyCustAil, 5) + " AiLGNS <small>(≈$" + fmtNum(dailyCustDai, 2) + ")</small></b></div>" +
             "</div>" +
-            '<p class="muted en-sm">🔒 ' + T("锁定期") + " <b>" + cfg.lockDays + " " + T("天") + "</b> · " + T("到期 0 换币税拆回原币（官方 Gauge 撤押留存 5% POL，95% LP 拆出的") + " " + p.tokSym + " " + T("直回你钱包）。") + "</p>" +
           "</div>";
       }
 
+      var avNow = availMatchAil();
       var open = Boolean(cfg.vault && !cfg.paused);
       var btnTxt = !open
-        ? (cfg.paused ? "⏸ " + T("当前暂停新单接入") : "⏳ " + T("撮合专户钱包准备中"))
+        ? (cfg.paused ? "⏸ " + T("当前暂停新单接入") : "⏳ " + T("专户准备中"))
         : hasDraft
-          ? "👉 " + T("币已转入，点这里完成链上核验登记")
-          : !account
-            ? "🔗 " + T("连接钱包开始撮合")
-            : amtW > 0n
-              ? "🤝 " + T("确认转入") + " " + esc(amtStr) + " " + p.tokSym + " " + T("并登记撮合")
-              : "🤝 " + T("输入") + " " + p.tokSym + " " + T("数量立即撮合");
+          ? "👉 " + T("币已转入，点这里完成核验登记")
+          : avNow <= 0
+            ? "⏳ " + T("专户暂无可配对 AiLGNS，待补充额度")
+            : !account
+              ? "🔗 " + T("连接钱包开始撮合")
+              : amtW > 0n
+                ? "🤝 " + T("确认投入") + " " + esc(amtStr) + " " + p.tokSym
+                : "🤝 " + T("输入") + " " + p.tokSym + " " + T("数量即可参与");
 
       body.innerHTML =
-        '<div class="en-sec-h"><b>' + T("① 选择撮合池子（只需提供单边 gLGNS 或 LGNS）") + '</b><span class="en-pill">' + T("锁") + " " + cfg.lockDays + " " + T("天 · 442 分账") + "</span></div>" +
+        '<div class="en-sec-h"><b>' + T("① 选币种") + '</b><span class="en-pill">' + T("只需单边 · 442 分账") + "</span></div>" +
         '<div class="en-pools">' + poolCards + "</div>" +
         splitBar +
-        '<div class="en-sec-h"><b>' + T("② 输入投入数量") + '</b><span class="muted">' + T("钱包余额：") + (account ? fmtBig(curBal, p.tokDec, p.tokDp) + " " + p.tokSym : T("连钱包可见")) + "</span></div>" +
+        '<div class="en-sec-h"><b>' + T("② 填数量") + '</b><span class="muted">' + T("余额：") + (account ? fmtBig(curBal, p.tokDec, p.tokDp) + " " + p.tokSym : T("连钱包可见")) + "</span></div>" +
         '<div class="u2d-box en-inp">' +
           '<input id="lm-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="' + T("最低约") + " " + cfg.minSideDai + " DAI " + T("等值") + " " + p.tokSym + '" value="' + esc(amtStr) + '">' +
           '<span class="en-unit">' + p.tokSym + "</span>" +
@@ -904,8 +967,8 @@
           '<button type="button" data-lmpct="max">' + T("最大可撮合") + "</button>" +
         "</div>" +
         calcHtml +
-        '<button type="button" class="en-go" id="lm-join"' + (busy || !open ? " disabled" : "") + ">" + btnTxt + "</button>" +
-        '<p class="muted en-sm lm-tip">🛡️ ' + T("安全说明：转入为标准 0 税 ERC-20 转账至公开普通专户，无需授权任何自定义合约，无智能合约漏洞风险；但加密资产存在币价波动与无常损失，官方撤押固定留存 5% POL，不承诺保本保收益。") + "</p>" +
+        '<button type="button" class="en-go" id="lm-join"' + (busy || !open || (!hasDraft && avNow <= 0) ? " disabled" : "") + ">" + btnTxt + "</button>" +
+        '<p class="muted en-sm lm-tip">🛡️ ' + T("标准 0 税转入公开普通专户（无合约漏洞），到期官方撤押留 5% POL，其余原币退回；不保本保收益。") + "</p>" +
         renderSettleList();
       return;
     }
@@ -992,7 +1055,7 @@
       return;
     }
 
-    // ===== TAB 3: 专户工作台（仅站长/专户地址/口令可见）=====
+    // ===== TAB 3: 极简专户工作台（已绑定后配置自动收起，只突出下一步操作）=====
     var allPos = (apiData && apiData.allPositions) || [];
     var allPay = (apiData && apiData.allPayouts) || [];
     var pendStake = allPos.filter(function (x) { return x.status === "pending_stake"; });
@@ -1000,97 +1063,170 @@
     var pendPay = allPay.filter(function (x) { return x.status === "requested"; });
     var vc = apiData && apiData.chain && apiData.chain.vault;
     var pa = (apiData && apiData.stats && apiData.stats.platformAcct) || { earned: 0, paid: 0, recouped: 0 };
+    var avAilNow = availMatchAil();
+    var needBind = !cfg.vault;
+    var showForm = needBind || cfgEditOpen;
 
-    var cfgForm =
-      '<div class="lm-adm-sec">' +
-        '<div class="en-sec-h"><b>⚙️ ' + T("① 专户普通地址与规则绑定") + '</b><span class="muted">' + T("连站长/专户钱包免密签名") + "</span></div>" +
-        '<div class="lm-fgrid">' +
-          '<label><span>' + T("撮合专户普通地址（EOA 0x...）") + '</span><input id="lm-cfg-vault" type="text" placeholder="0x..." value="' + esc(cfg.vault || "") + '"></label>' +
-          '<label><span>' + T("提供方（领导）收币地址（留空默认同专户）") + '</span><input id="lm-cfg-leader" type="text" placeholder="0x..." value="' + esc(cfg.leader || "") + '"></label>' +
-          '<div class="lm-frow2">' +
-            '<label><span>' + T("涡轮+周转成本 %（2.5~5.0）") + '</span><input id="lm-cfg-recoup" type="text" inputmode="decimal" value="' + esc((cfg.recoupBps / 100).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")) + '"></label>' +
-            '<label><span>' + T("默认锁定期（天）") + '</span><input id="lm-cfg-lock" type="text" inputmode="numeric" value="' + esc(cfg.lockDays) + '"></label>' +
+    // 1) 专户状态卡片（已绑定一目了然，未绑定/点修改才展开表单）
+    var bindFormHtml =
+      '<div class="lm-fgrid">' +
+        '<label><span>' + T("撮合专户普通地址（0x...）") + '</span>' +
+          '<div class="lm-inrow"><input id="lm-cfg-vault" type="text" placeholder="0x..." value="' + esc(cfg.vault || "") + '">' +
+          '<button type="button" class="lm-mini-btn" id="lm-fill-wal">📌 ' + T("填当前钱包") + "</button></div>" +
+        "</label>" +
+        '<details class="lm-fold"><summary>⚙️ ' + T("高级规则（默认 3.5% 涡轮成本 · 锁 30 天 · 提供方同专户）") + "</summary>" +
+          '<div class="lm-fgrid lm-adv">' +
+            '<label><span>' + T("提供方（领导）收币地址（留空默认同专户）") + '</span><input id="lm-cfg-leader" type="text" placeholder="0x..." value="' + esc(cfg.leader || "") + '"></label>' +
+            '<div class="lm-frow2">' +
+              '<label><span>' + T("涡轮+周转成本 %（2.5~5.0）") + '</span><input id="lm-cfg-recoup" type="text" inputmode="decimal" value="' + esc((cfg.recoupBps / 100).toFixed(2).replace(/0+$/, "").replace(/\.$/, "")) + '"></label>' +
+              '<label><span>' + T("默认锁定期（天）") + '</span><input id="lm-cfg-lock" type="text" inputmode="numeric" value="' + esc(cfg.lockDays) + '"></label>' +
+            "</div>" +
+            '<label class="lm-chk"><input id="lm-cfg-paused" type="checkbox"' + (cfg.paused ? " checked" : "") + '><span>' + T("暂停新单接入（不影响已有仓位分账与撤出）") + "</span></label>" +
+            (!adminKeyInput ? '<label><span>' + T("管理口令（选填，已连站长钱包可留空）") + '</span><input id="lm-cfg-key" type="password" placeholder="' + T("选填") + '" value=""></label>' : "") +
           "</div>" +
-          '<label class="lm-chk"><input id="lm-cfg-paused" type="checkbox"' + (cfg.paused ? " checked" : "") + '><span>' + T("暂停新单接入（不影响已有仓位分账与撤出）") + "</span></label>" +
-          '<label><span>' + T("管理口令（若当前钱包非站长/专户可填口令）") + '</span><input id="lm-cfg-key" type="password" placeholder="' + T("选填") + '" value="' + esc(adminKeyInput) + '"></label>' +
+        "</details>" +
+        '<div class="lm-act-row">' +
+          '<button type="button" class="en-go" id="lm-cfg-save"' + (busy ? " disabled" : "") + '>✅ ' + (needBind ? T("一键绑定专户地址") : T("保存修改")) + "</button>" +
+          (!needBind ? '<button type="button" class="en-un-btn ghost" id="lm-cfg-cancel">' + T("取消") + "</button>" : "") +
         "</div>" +
-        '<button type="button" class="en-go" id="lm-cfg-save"' + (busy ? " disabled" : "") + '>💾 ' + T("保存专户配置") + "</button>" +
       "</div>";
 
-    var stakeHtml =
-      '<div class="lm-adm-sec">' +
-        '<div class="en-sec-h"><b>⚡ ' + T("② 待组池质押订单（") + pendStake.length + "）</b></div>" +
-        (pendStake.length ? pendStake.map(function (pos) {
-          return '<div class="en-pos">' +
-            '<div class="en-pos-h"><b>' + esc(pos.id) + " · " + esc(POOL_MAP[pos.poolId].name) + '</b><span class="mono">' + esc(A.short(pos.customer)) + "</span></div>" +
-            '<div class="en-pos-sub">' + T("已到账") + " <b>" + esc(pos.tokBAmt) + " " + esc(pos.tokBSym) + "</b>（≈$" + fmtNum(pos.sideDaiEst, 0) + "），" + T("需配对约") + " <b>" + fmtNum(pos.ailEst, 4) + " AiLGNS</b> · <a href=\"#/scan/" + esc(pos.depositTx) + "\">" + T("核对入账") + "</a></div>" +
+    var vaultCardHtml = "";
+    if (needBind) {
+      vaultCardHtml =
+        '<div class="lm-adm-sec lm-step-hi">' +
+          '<div class="en-sec-h"><b>① ' + T("先绑定一个普通专户地址") + '</b><span class="en-pill">' + T("只需 10 秒") + "</span></div>" +
+          bindFormHtml +
+        "</div>";
+    } else {
+      var topupInline = topupOpen
+        ? '<div class="lm-topup lm-mt8">' +
+            '<input id="lm-adm-topin" type="text" inputmode="decimal" placeholder="' + T("输入转入 AiLGNS 数量（当前钱包余") + " " + fmtBig(userBals.ailgns, 18, 4) + ')">' +
+            '<button type="button" class="en-un-btn" id="lm-adm-topgo"' + (busy ? " disabled" : "") + '>🚀 ' + T("确认转入") + "</button>" +
+          "</div>"
+        : "";
+      var nextBanner = avAilNow <= 0
+        ? '<div class="lm-next-box warn">' +
+            '<b>👉 ' + T("下一步：往专户转入 AiLGNS 即可接单") + "</b>" +
+            '<p>' + T("专户地址已绑定生效，目前 AiLGNS 余额为 0。往下面地址转入 AiLGNS（0 税普通转账）后，可撮合额度会自动显示，客户就能下单。") + "</p>" +
             '<div class="lm-act-row">' +
-              '<button type="button" class="en-un-btn" data-opstake="' + esc(pos.id) + '"' + (busy ? " disabled" : "") + '>⚡ ' + T("一键官方加池 + 质押") + "</button>" +
-              '<button type="button" class="en-un-btn ghost" data-oprefund="' + esc(pos.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("原路退回") + "</button>" +
-            "</div></div>";
-        }).join("") : '<p class="muted en-sm">' + T("暂无待组池订单。") + "</p>") +
+              '<button type="button" class="en-un-btn" id="lm-cp-vault">📋 ' + T("复制专户地址") + "</button>" +
+              '<button type="button" class="en-un-btn ghost" id="lm-tog-topup">➕ ' + (topupOpen ? T("收起转账框") : T("用当前钱包直接转入 AiLGNS")) + "</button>" +
+            "</div>" +
+            topupInline +
+          "</div>"
+        : '<div class="lm-next-box ok">' +
+            '<span>🟢 <b>' + T("已开放接单") + "</b> · " + T("可配对") + " <b>" + fmtNum(avAilNow, 4) + " AiLGNS</b>（" + T("约接") + " $" + fmtNum(avAilNow * ((poolInfo && poolInfo.ailPx) || 900), 0) + " " + T("客户单边") + "）</span>" +
+            '<button type="button" class="lm-mini-btn" id="lm-tog-topup">➕ ' + T("补充 AiLGNS") + "</button>" +
+          "</div>" + topupInline;
+
+      vaultCardHtml =
+        '<div class="lm-adm-sec">' +
+          '<div class="lm-vhead">' +
+            '<div class="lm-vh-l"><b>✅ ' + T("专户已绑定") + '</b><a class="mono" href="#/scan/' + esc(cfg.vault) + '">' + esc(A.short(cfg.vault)) + '</a>' + (cfg.paused ? '<em class="lm-st warn">' + T("已暂停") + "</em>" : "") + "</div>" +
+            '<div class="lm-vh-r">' +
+              '<button type="button" class="lm-mini-btn" id="lm-cp-v2">📋 ' + T("复制") + "</button>" +
+              '<button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button>" +
+            "</div>" +
+          "</div>" +
+          (vc
+            ? '<div class="lm-vgrid">' +
+                '<div><span>' + T("可配对 AiLGNS") + '</span><b class="' + (avAilNow > 0 ? "ok" : "warn") + '">' + fmtNum(avAilNow, 4) + "</b></div>" +
+                '<div><span>' + T("专户 DAI (Gas)") + '</span><b>' + fmtNum(vc.daiBal, 2) + "</b></div>" +
+                '<div><span>' + T("专户 gLGNS") + '</span><b>' + fmtNum(vc.glgnsBal, 4) + "</b></div>" +
+                '<div><span>' + T("专户 LGNS") + '</span><b>' + fmtNum(vc.lgnsBal, 2) + "</b></div>" +
+              "</div>"
+            : "") +
+          nextBanner +
+          (showForm ? '<div class="lm-mt8">' + bindFormHtml + "</div>" : "") +
+        "</div>";
+    }
+
+    // 2) 待处理订单 + 放款 + 撤出（合并成一块，有事展开，没事一行）
+    var todoCount = pendStake.length + pendPay.length + exitList.length;
+    var todoCards = "";
+    pendStake.forEach(function (pos) {
+      todoCards += '<div class="en-pos">' +
+        '<div class="en-pos-h"><b>📥 ' + T("新单待上池") + " · " + esc(POOL_MAP[pos.poolId].name) + '</b><span class="mono">' + esc(A.short(pos.customer)) + "</span></div>" +
+        '<div class="en-pos-sub">' + T("已到账") + " <b>" + esc(pos.tokBAmt) + " " + esc(pos.tokBSym) + "</b>（≈$" + fmtNum(pos.sideDaiEst, 0) + "），" + T("配对约") + " <b>" + fmtNum(pos.ailEst, 4) + ' AiLGNS</b> · <a href="#/scan/' + esc(pos.depositTx) + '">' + T("查入账") + "</a></div>" +
+        '<div class="lm-act-row">' +
+          '<button type="button" class="en-un-btn" data-opstake="' + esc(pos.id) + '"' + (busy ? " disabled" : "") + '>⚡ ' + T("一键加池质押") + "</button>" +
+          '<button type="button" class="en-un-btn ghost" data-oprefund="' + esc(pos.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("原路退回") + "</button>" +
+        "</div></div>";
+    });
+    pendPay.forEach(function (py) {
+      todoCards += '<div class="en-pos">' +
+        '<div class="en-pos-h"><b>💸 ' + (py.role === "leader" ? T("提供方提现") : T("客户提现")) + " · " + fmtNum(py.amtAil, 6) + ' AiLGNS</b><span class="mono">' + esc(A.short(py.to)) + "</span></div>" +
+        '<button type="button" class="en-un-btn" data-oppay="' + esc(py.id) + '"' + (busy ? " disabled" : "") + '>💸 ' + T("一键打款并核销") + "</button>" +
       "</div>";
+    });
+    exitList.forEach(function (pos) {
+      todoCards += '<div class="en-pos">' +
+        '<div class="en-pos-h"><b>🔓 ' + T("到期撤池退本") + " · " + esc(POOL_MAP[pos.poolId].name) + "</b>" + statusTag(pos.status) + "</div>" +
+        '<div class="en-pos-sub">' + T("客户") + " " + esc(A.short(pos.customer)) + " · " + esc(pos.tokBAmt) + " " + esc(pos.tokBSym) + " · " + T("到期") + " " + fmtDay(pos.unlockAt) + "</div>" +
+        '<button type="button" class="en-un-btn" data-opexit="' + esc(pos.id) + '"' + (busy ? " disabled" : "") + '>🔓 ' + T("一键撤池退回本金") + "</button>" +
+      "</div>";
+    });
+    var todoHtml =
+      '<div class="lm-adm-sec">' +
+        '<div class="en-sec-h"><b>📥 ' + T("待办队列") + (todoCount > 0 ? "（" + todoCount + "）" : "") + '</b><span class="muted">' + T("新单") + " " + pendStake.length + " · " + T("打款") + " " + pendPay.length + " · " + T("撤出") + " " + exitList.length + "</span></div>" +
+        (todoCount > 0 ? todoCards : '<p class="muted en-sm">✅ ' + T("暂无待处理的新单、提现或到期撤出。") + "</p>") +
+      "</div>";
+
+    // 3) 每日收息 & 442 自动分账（只突出当前该点的 1 个主动作）
+    var pendTotal = vc ? ((vc.pendGlgns || 0) + (vc.pendLgns || 0)) : 0;
+    var smartBtn = "";
+    if (!vc) {
+      smartBtn = '<p class="muted en-sm">' + T("绑定专户后自动检测待领收益与涡轮状态。") + "</p>";
+    } else if (vaultLocks && vaultLocks.readyIds.length) {
+      smartBtn = '<button type="button" class="en-go sub" id="lm-op-unlock"' + (busy ? " disabled" : "") + '>🎉 ' + T("一键解锁") + " " + fmtBig(vaultLocks.readyAmt, 18, 5) + " AiLGNS " + T("并自动 442 分账") + "</button>";
+    } else if (vaultLocks && vaultLocks.waitAmt > 0n && vaultLocks.quote) {
+      smartBtn = '<button type="button" class="en-go" id="lm-op-act"' + (busy ? " disabled" : "") + '>🌀 ' + T("一键垫付") + " " + fmtBig(vaultLocks.quote.total, 18, 2) + " DAI " + T("激活涡轮") + "</button>";
+    } else if (vc.pendGlgns > 0 || vc.pendLgns > 0) {
+      smartBtn = '<div class="lm-act-row">' +
+        (vc.pendGlgns > 0 ? '<button type="button" class="en-un-btn" data-opclaim="glgns"' + (busy ? " disabled" : "") + '>🌾 ' + T("领取 gLGNS 池收益") + " (" + fmtNum(vc.pendGlgns, 4) + ")</button>" : "") +
+        (vc.pendLgns > 0 ? '<button type="button" class="en-un-btn" data-opclaim="lgns"' + (busy ? " disabled" : "") + '>🌾 ' + T("领取 LGNS 池收益") + " (" + fmtNum(vc.pendLgns, 4) + ")</button>" : "") +
+      "</div>";
+    } else if (vaultLocks && vaultLocks.lockedCount > 0) {
+      smartBtn = '<p class="muted en-sm">⏳ ' + T("涡轮锁仓中") + "（" + fmtBig(vaultLocks.lockedAmt, 18, 5) + " AiLGNS），" + T("满 24h 后这里自动出现「一键分账」按钮。") + "</p>";
+    } else {
+      smartBtn = '<p class="muted en-sm">' + T("暂无待收收益，有在押仓位后每天点这里 1 次即可完成收割、涡轮与 442 分账。") + "</p>";
+    }
 
     var harvHtml =
       '<div class="lm-adm-sec">' +
-        '<div class="en-sec-h"><b>🌀 ' + T("③ 官方每日收割 → 垫资涡轮 → 442 自动分账") + "</b></div>" +
-        (vc ? (
-          '<div class="lm-sum-grid">' +
-            '<div><span>AiLGNS/gLGNS ' + T("待领") + '</span><b>' + fmtNum(vc.pendGlgns, 5) + " AiLGNS</b></div>" +
-            '<div><span>AiLGNS/LGNS ' + T("待领") + '</span><b>' + fmtNum(vc.pendLgns, 5) + " AiLGNS</b></div>" +
-            '<div><span>' + T("专户 DAI / 涡轮待激活") + '</span><b>' + fmtNum(vc.daiBal, 2) + " DAI / " + fmtNum(vc.turbClaimed, 4) + "</b></div>" +
+        '<div class="en-sec-h"><b>🌾 ' + T("每日收息 & 442 分账") + '</b><span class="muted">' + T("平台已分") + " " + fmtNum(pa.earned, 4) + " AiLGNS</span></div>" +
+        (vc
+          ? '<div class="lm-sum-grid">' +
+              '<div><span>' + T("池子待领") + '</span><b>' + fmtNum(pendTotal, 5) + " AiLGNS</b></div>" +
+              '<div><span>' + T("涡轮待激活") + '</span><b>' + fmtNum(vc.turbClaimed, 4) + " AiLGNS</b></div>" +
+              '<div><span>' + T("到期可分账") + '</span><b class="ok">' + (vaultLocks ? fmtBig(vaultLocks.readyAmt, 18, 5) : "0") + " AiLGNS</b></div>" +
+            "</div>"
+          : "") +
+        smartBtn +
+        '<details class="lm-fold lm-mt8"><summary>🔧 ' + T("高级：手动粘贴解锁交易号补录分账") + "</summary>" +
+          '<div class="lm-manual-st">' +
+            '<input id="lm-settle-tx" type="text" placeholder="' + T("粘贴解锁交易号 0x...") + '">' +
+            '<select id="lm-settle-pool"><option value="all">' + T("全池按LP占比") + '</option><option value="glgns">AiLGNS/gLGNS</option><option value="lgns">AiLGNS/LGNS</option></select>' +
+            '<button type="button" class="en-un-btn ghost" id="lm-settle-go"' + (busy ? " disabled" : "") + ">" + T("核验分账") + "</button>" +
           "</div>" +
-          '<div class="lm-act-row">' +
-            '<button type="button" class="en-un-btn" data-opclaim="glgns"' + (busy || !(vc.pendGlgns > 0) ? " disabled" : "") + '>① ' + T("领 gLGNS 池排放") + "</button>" +
-            '<button type="button" class="en-un-btn" data-opclaim="lgns"' + (busy || !(vc.pendLgns > 0) ? " disabled" : "") + '>① ' + T("领 LGNS 池排放") + "</button>" +
-            '<button type="button" class="en-un-btn" id="lm-op-act"' + (busy || !(vaultLocks && vaultLocks.waitAmt > 0n && vaultLocks.quote) ? " disabled" : "") + '>② ' + T("垫 DAI 激活涡轮") + (vaultLocks && vaultLocks.quote ? " (" + fmtBig(vaultLocks.quote.total, 18, 2) + " DAI)" : "") + "</button>" +
-          "</div>" +
-          (vaultLocks && vaultLocks.readyIds.length
-            ? '<button type="button" class="en-go sub" id="lm-op-unlock"' + (busy ? " disabled" : "") + '>🎉 ③ ' + T("一键解锁") + " " + fmtBig(vaultLocks.readyAmt, 18, 5) + " AiLGNS（" + vaultLocks.readyIds.length + " " + T("笔）并自动 442 分账") + "</button>"
-            : '<p class="muted en-sm">' + (vaultLocks && vaultLocks.lockedCount > 0 ? ("⏳ " + T("当前有") + " " + vaultLocks.lockedCount + " " + T("笔涡轮锁仓中（共") + " " + fmtBig(vaultLocks.lockedAmt, 18, 5) + " AiLGNS），" + T("满 24h 后自动出现一键解锁分账按钮。")) : T("暂无已到期的涡轮锁仓。")) + "</p>")
-        ) : '<p class="muted en-sm">' + T("绑定专户普通地址后将实时显示链上排放与涡轮状态。") + "</p>") +
-        '<div class="lm-manual-st">' +
-          '<input id="lm-settle-tx" type="text" placeholder="' + T("或粘贴已解锁涡轮的交易号 0x... 核验分账") + '">' +
-          '<select id="lm-settle-pool"><option value="all">' + T("全池按LP占比") + '</option><option value="glgns">AiLGNS/gLGNS</option><option value="lgns">AiLGNS/LGNS</option></select>' +
-          '<button type="button" class="en-un-btn ghost" id="lm-settle-go"' + (busy ? " disabled" : "") + ">" + T("核验分账") + "</button>" +
-        "</div>" +
-        '<p class="muted en-sm">📊 ' + T("平台累计：20% 净收益") + " <b>" + fmtNum(pa.earned, 5) + " AiLGNS</b> · " + T("涡轮成本回补") + " <b>" + fmtNum(pa.recouped, 5) + " AiLGNS</b></p>" +
+        "</details>" +
       "</div>";
 
-    var payQHtml =
-      '<div class="lm-adm-sec">' +
-        '<div class="en-sec-h"><b>💸 ' + T("④ 待发放收益打款队列（") + pendPay.length + "）</b></div>" +
-        (pendPay.length ? pendPay.map(function (py) {
-          return '<div class="en-pos">' +
-            '<div class="en-pos-h"><b>' + (py.role === "leader" ? "🏦 " + T("提供方") : "👤 " + T("客户")) + " · " + fmtNum(py.amtAil, 6) + ' AiLGNS</b><span class="mono">' + esc(A.short(py.to)) + "</span></div>" +
-            '<button type="button" class="en-un-btn" data-oppay="' + esc(py.id) + '"' + (busy ? " disabled" : "") + '>💸 ' + T("一键链上打款并核销") + "</button>" +
-          "</div>";
-        }).join("") : '<p class="muted en-sm">' + T("暂无待打款提现申请。") + "</p>") +
-      "</div>";
-
-    var exitQHtml =
-      '<div class="lm-adm-sec">' +
-        '<div class="en-sec-h"><b>🔓 ' + T("⑤ 到期撤出处理队列（") + exitList.length + "）</b></div>" +
-        (exitList.length ? exitList.map(function (pos) {
-          return '<div class="en-pos">' +
-            '<div class="en-pos-h"><b>' + esc(pos.id) + " · " + esc(POOL_MAP[pos.poolId].name) + "</b>" + statusTag(pos.status) + "</div>" +
-            '<div class="en-pos-sub">' + T("客户") + " " + esc(A.short(pos.customer)) + " · " + T("原始投入") + " " + esc(pos.tokBAmt) + " " + esc(pos.tokBSym) + " · " + T("到期日") + " " + fmtDay(pos.unlockAt) + "</div>" +
-            '<button type="button" class="en-un-btn" data-opexit="' + esc(pos.id) + '"' + (busy ? " disabled" : "") + '>🔓 ' + T("一键官方撤押 + 0 税拆池 + 退回客户原币") + "</button>" +
-          "</div>";
-        }).join("") : '<p class="muted en-sm">' + T("暂无到期撤出申请。") + "</p>") +
-      "</div>";
-
-    body.innerHTML = cfgForm + stakeHtml + harvHtml + payQHtml + exitQHtml;
+    body.innerHTML = vaultCardHtml + todoHtml + harvHtml;
   }
 
   function renderSettleList() {
     var list = (apiData && apiData.settles) || [];
-    var rows = list.length ? list.slice(0, 12).map(function (st) {
+    if (!list.length) {
+      return '<details class="lm-fold lm-mt8"><summary>📢 ' + T("历期 442 分账公示（暂无记录，每期自动上链公示）") + '</summary><p class="muted en-sm">' + T("每次从官方涡轮解锁后，442 分账明细与链上交易号都会自动公示在这里，公开透明可查。") + "</p></details>";
+    }
+    var rows = list.slice(0, 12).map(function (st) {
       return '<div class="lm-st-row">' +
         '<div><b>' + fmtDateTime(st.at) + '</b><small>' + (st.poolId === "glgns" ? "AiLGNS/gLGNS" : st.poolId === "lgns" ? "AiLGNS/LGNS" : T("全部撮合池")) + " · " + st.posCount + " " + T("仓位") + "</small></div>" +
         '<div class="lm-st-r"><b>' + T("净分") + " " + fmtNum(st.netAil, 4) + ' AiLGNS</b><small>' + T("毛") + " " + fmtNum(st.grossAil, 4) + " · " + T("扣涡轮") + " " + (st.recoupBps / 100).toFixed(1) + '% · <a href="#/scan/' + esc(st.unlockTx) + '">' + T("查链上") + "</a></small></div>" +
       "</div>";
-    }).join("") : '<p class="muted en-sm">' + T("每次从官方涡轮解锁后，442 分账明细与链上交易号都会自动公示在这里，公开透明可查。") + "</p>";
+    }).join("");
     return '<div class="lm-settles"><div class="en-sec-h"><b>📢 ' + T("历期 442 分账公示") + "</b></div>" + rows + "</div>";
   }
 
@@ -1147,7 +1283,7 @@
     };
 
     var lg = document.getElementById("lm-lead-go");
-    if (lg) lg.onclick = doLeaderTopUp;
+    if (lg) lg.onclick = function () { doLeaderTopUp("lm-lead-in"); };
 
     Array.prototype.forEach.call(root.querySelectorAll("[data-reqexit]"), function (b) {
       b.onclick = function () { doRequestExit(b.getAttribute("data-reqexit")); };
@@ -1155,6 +1291,28 @@
 
     // 管理员工作台按钮
     var cs = document.getElementById("lm-cfg-save"); if (cs) cs.onclick = doSaveConfig;
+    var ct = document.getElementById("lm-cfg-tog"); if (ct) ct.onclick = function () { cfgEditOpen = !cfgEditOpen; paintBody(); wire(); };
+    var cc = document.getElementById("lm-cfg-cancel"); if (cc) cc.onclick = function () { cfgEditOpen = false; paintBody(); wire(); };
+    var fw = document.getElementById("lm-fill-wal");
+    if (fw) fw.onclick = function () {
+      var fill = function (a) { var el = document.getElementById("lm-cfg-vault"); if (el && a) el.value = a; };
+      if (account) fill(account);
+      else {
+        try { K().useMarket("ailgns"); } catch (e) {}
+        K().connect().then(function (a) { account = low(a); fill(account); paintHero(); wire(); }, function (e) { say(K().niceError(e), "bad"); });
+      }
+    };
+    var copyVault = function (btn) {
+      var v = apiData && apiData.cfg && apiData.cfg.vault; if (!v) return;
+      var ok = function () { var old = btn.textContent; btn.textContent = "✅ " + T("已复制"); setTimeout(function () { if (document.body.contains(btn)) btn.textContent = old; }, 1800); };
+      try { navigator.clipboard.writeText(v).then(ok, function () { throw 0; }); } catch (e) {
+        try { var ta = document.createElement("textarea"); ta.value = v; ta.style.cssText = "position:fixed;left:-999px"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); ok(); } catch (e2) {}
+      }
+    };
+    var cp1 = document.getElementById("lm-cp-vault"); if (cp1) cp1.onclick = function () { copyVault(cp1); };
+    var cp2 = document.getElementById("lm-cp-v2"); if (cp2) cp2.onclick = function () { copyVault(cp2); };
+    var tt = document.getElementById("lm-tog-topup"); if (tt) tt.onclick = function () { topupOpen = !topupOpen; paintBody(); wire(); };
+    var tg = document.getElementById("lm-adm-topgo"); if (tg) tg.onclick = function () { doLeaderTopUp("lm-adm-topin"); };
     var oa = document.getElementById("lm-op-act"); if (oa) oa.onclick = opActivateTurbine;
     var ou = document.getElementById("lm-op-unlock"); if (ou) ou.onclick = function () { opUnlockAndSettle("all"); };
     var sg = document.getElementById("lm-settle-go"); if (sg) sg.onclick = opManualSettleTx;
@@ -1223,13 +1381,14 @@
           '<div id="lm-body"><div class="en-loading">' + T("正在读取实时撮合额度与官方池年化…") + "</div></div>" +
         "</section>" +
         '<section class="card en-faq">' +
-          '<div class="en-sec-h"><b>❓ ' + T("442 撮合 LP 怎么运作？（大白话）") + '</b><a class="en-next-lk" href="#/earn">💧 ' + T("单币自建 LP →") + "</a></div>" +
-          '<ol class="en-pl-ol">' +
-            '<li><b>' + T("为什么用普通专户地址，不用自定义托管合约？") + '</b><small>' + T("采用独立普通 EOA 地址直接交互官方 HelixRouter / GaugeLPManager / Turbine，零自定义合约代码漏洞风险，且不受官方合约升级影响，每笔资金进出均可在账本公开核查。") + "</small></li>" +
-            '<li><b>' + T("442 收益怎么算？平台垫付涡轮费怎么扣？") + '</b><small>' + T("官方池每日产出 AiLGNS 需经涡轮激活（官方收 2.5% DAI 手续费并锁 24h）。由平台自有资金垫付 DAI 激活，解锁后先从总产出扣除实际涡轮及周转成本（默认 3.5%，透明公示），剩余净收益 40% 归客户、40% 归 AiLGNS 提供方、20% 归平台。") + "</small></li>" +
-            '<li><b>' + T("到期怎么退出？本金怎么退回？") + '</b><small>' + T("满锁定期（默认 30 天）后，免 Gas 签名申请撤出。官方 Gauge 撤押固定留存 5% POL，剩余 95% LP 经官方路由 0% 税拆回两种原币：gLGNS / LGNS 原路退回客户，AiLGNS 归还提供方，全程 0 卖税。") + "</small></li>" +
-          "</ol>" +
-          '<div class="lm-foot-adm"><button type="button" class="lm-adm-lk" id="lm-open-adm">🛠 ' + T("站长 / 专户工作台入口") + "</button></div>" +
+          '<details class="lm-fold"><summary><b>❓ ' + T("442 撮合怎么算？资金安全吗？（点开看 3 条大白话）") + '</b></summary>' +
+            '<ol class="en-pl-ol lm-mt8">' +
+              '<li><b>' + T("为什么用普通专户，不用自定义合约？") + '</b><small>' + T("普通地址直连官方 Helix / Gauge / 涡轮，零自定义合约漏洞，所有账目在账本公开可查。") + "</small></li>" +
+              '<li><b>' + T("442 怎么分？涡轮谁出？") + '</b><small>' + T("平台自有 DAI 垫付涡轮，解锁后先扣实际涡轮与周转成本（默认 3.5%），剩余净收益 40% 客户 / 40% 提供方 / 20% 平台。") + "</small></li>" +
+              '<li><b>' + T("到期怎么退本？") + '</b><small>' + T("满锁定期免 Gas 申请撤出：官方 Gauge 固定留 5% POL，95% LP 0 税拆回原币退回各自钱包。") + "</small></li>" +
+            "</ol>" +
+          "</details>" +
+          '<div class="lm-foot-adm"><a class="en-next-lk" href="#/earn">💧 ' + T("单币自建 LP →") + '</a><button type="button" class="lm-adm-lk" id="lm-open-adm">🛠 ' + T("专户工作台") + "</button></div>" +
         "</section>" +
       "</div>";
 
