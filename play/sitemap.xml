@@ -29,6 +29,38 @@
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/play/neon-vault-heist/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/neon-vault-heist/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/neon-vault-heist/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/neon-vault-heist/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/neon-vault-heist/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/neon-vault-heist/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/neon-vault-heist/</loc>
+    <lastmod>2026-12-09</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/neon-vault-heist/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/neon-vault-heist/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/play/snake-royale-king/</loc>
     <lastmod>2026-12-08</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/snake-royale-king/"/>

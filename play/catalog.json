@@ -3,6 +3,122 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "neon-vault-heist",
+      "category": "arcade",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "multiplier",
+      "wide": false,
+      "sourceTrend": "Multiplier risk-reward games like 'Crash' and 'Plinko' have proven high conversion with escalating multipliers and cash-out mechanics, especially when combined with a 'shield' rescue mechanic that triggers near-miss losses.",
+      "title": {
+        "zh": "霓虹金库大劫案",
+        "en": "Neon Vault Heist",
+        "ko": "네온 금고 강탈",
+        "hi": "नियॉन वॉल्ट हीस्ट"
+      },
+      "tagline": {
+        "zh": "旋转表盘，赢取50倍金币！",
+        "en": "Spin the dial, win up to 50x coins!",
+        "ko": "다이얼을 돌려 50배 코인을 획득하세요!",
+        "hi": "डायल घुमाएं, 50x सिक्के जीतें!"
+      },
+      "desc": {
+        "zh": "在这款刺激的霓虹金库大劫案中，旋转表盘，挑战你的运气！每次旋转都可能让你的金币翻倍，但也要小心爆仓。使用幸运旋转、倍数提升和护盾来保护你的战利品。永久保存你的银行余额，成为终极金库大盗！",
+        "en": "Spin the dial and test your luck in this thrilling Neon Vault Heist! Each spin can multiply your coins, but watch out for busts. Use Lucky Spin, Multiplier Boost, and Shields to protect your loot. Save your bankroll permanently and become the ultimate vault heister!",
+        "ko": "스릴 넘치는 네온 금고 강탈에서 다이얼을 돌려 행운을 시험하세요! 매 스핀마다 코인이 배로 늘어날 수 있지만, 파산도 조심해야 합니다. 행운의 스핀, 배수 부스트, 보호막을 사용해 전리품을 지키세요. 은행 잔고를 영구 저장하고 최고의 금고 강도가 되세요!",
+        "hi": "इस रोमांचक नियॉन वॉल्ट हीस्ट में डायल घुमाएं और अपनी किस्मत आजमाएं! हर स्पिन आपके सिक्कों को कई गुना बढ़ा सकता है, लेकिन दिवालिया होने से बचें। लकी स्पिन, मल्टीप्लायर बूस्ट और शील्ड का उपयोग करके अपनी लूट की रक्षा करें। अपना बैंकरोल स्थायी रूप से सहेजें और अंतिम वॉल्ट हीस्टर बनें!"
+      },
+      "howTo": {
+        "zh": [
+          "点击旋转表盘，指针会停在倍数或爆仓上。",
+          "如果停在倍数上，你可以选择兑现或继续旋转来叠加倍数。",
+          "使用道具来避免爆仓或提升倍数，保护你的金币。"
+        ],
+        "en": [
+          "Tap to spin the dial; the pointer lands on a multiplier or bust.",
+          "If you land on a multiplier, you can cash out or spin again to multiply your winnings.",
+          "Use power-ups to avoid busts or boost multipliers and protect your coins."
+        ],
+        "ko": [
+          "다이얼을 탭하여 스핀하면 포인터가 배수 또는 파산에 멈춥니다.",
+          "배수에 멈추면 현금화하거나 다시 스핀하여 상금을 배로 늘릴 수 있습니다.",
+          "파워업을 사용하여 파산을 피하거나 배수를 높이고 코인을 보호하세요."
+        ],
+        "hi": [
+          "डायल घुमाने के लिए टैप करें; पॉइंटर मल्टीप्लायर या बस्ट पर रुकेगा।",
+          "यदि आप मल्टीप्लायर पर रुकते हैं, तो आप कैश आउट कर सकते हैं या अपनी जीत को कई गुना बढ़ाने के लिए फिर से स्पिन कर सकते हैं।",
+          "बस्ट से बचने या मल्टीप्लायर बढ़ाने और अपने सिक्कों की सुरक्षा के लिए पावर-अप का उपयोग करें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "幸运旋转",
+            "en": "Lucky Spin",
+            "ko": "행운의 스핀",
+            "hi": "लकी स्पिन"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "倍数提升",
+            "en": "Multiplier Boost",
+            "ko": "배수 부스트",
+            "hi": "मल्टीप्लायर बूस्ट"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "护盾",
+            "en": "Shield",
+            "ko": "보호막",
+            "hi": "शील्ड"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何获得更多金币？",
+            "a": "通过旋转表盘赢取倍数，或使用道具提升倍数。你也可以购买金币包。"
+          },
+          {
+            "q": "护盾有什么用？",
+            "a": "护盾可以保护你免受一次爆仓，并保留当前赢得的金币。你最多可以储存3个护盾。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I get more coins?",
+            "a": "Win multipliers by spinning the dial, or use power-ups to boost multipliers. You can also purchase coin packs."
+          },
+          {
+            "q": "What does a Shield do?",
+            "a": "A Shield protects you from one bust and saves your current winnings. You can stock up to 3 Shields."
+          }
+        ],
+        "ko": [
+          {
+            "q": "코인을 더 얻으려면 어떻게 해야 하나요?",
+            "a": "다이얼을 돌려 배수를 획득하거나 파워업을 사용하여 배수를 높이세요. 코인 팩을 구매할 수도 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "मैं और सिक्के कैसे प्राप्त करूं?",
+            "a": "डायल घुमाकर मल्टीप्लायर जीतें, या मल्टीप्लायर बढ़ाने के लिए पावर-अप का उपयोग करें। आप सिक्का पैक भी खरीद सकते हैं।"
+          }
+        ]
+      },
+      "date": "2026-12-09",
+      "status": "active"
+    },
+    {
       "slug": "brick-boss-breaker",
       "category": "arcade",
       "sourceEngine": "s-tier",
