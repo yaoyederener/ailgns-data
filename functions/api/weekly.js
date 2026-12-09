@@ -100,7 +100,7 @@ export async function onRequestPost(ctx) {
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
     let pays = (await loadPays(kv)).pays;
     try { pays = (await wkBurnCheck(kv, new URL(ctx.request.url).origin, pays, Date.now())).pays; } catch (e) { /* 核对不了就按已记的显示 */ }
-    return json({ list: pays.filter((x) => !x.tx && !x.forfeit && wkNeedSay(x)).map((x) => ({ id: x.id, src: "week", day: x.cyc + " 那一周", kind: "week", name: x.name, a: x.a, amt: x.amt, st: wkState(x), need: needBurn(x) ? 1 : 0, bn: burnedCount(x), due: payDue(x), say: "", dbx: (x.say && x.say.dbx) || "", inv: (x.say && x.say.inv) || "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), has: wkSayHas(x), ok: !!x.ok, rej: (x.rej && x.rej.why) || "", why: (x.rej && x.rej.why) || (x.ai && x.ai.why) || "", aiN: (x.ai && x.ai.n) || 0, tries: x.tries || 0, rv: !!x.aiRv })) });
+    return json({ list: pays.filter((x) => !x.tx && !x.forfeit && wkNeedSay(x)).map((x) => ({ id: x.id, src: "week", day: x.cyc + " 那一周", kind: "week", name: x.name, a: x.a, amt: x.amt, st: wkState(x), need: needBurn(x) ? 1 : 0, bn: burnedCount(x), due: payDue(x), say: "", dbx: (x.say && x.say.dbx) || "", inv: (x.say && x.say.inv) || "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), has: wkSayHas(x), ok: !!x.ok, auto: !!(x.ok && x.ok.auto), anom: Array.isArray(x.anom) ? x.anom.join("；") : "", rej: (x.rej && x.rej.why) || "", why: (x.rej && x.rej.why) || (x.ai && x.ai.why) || "", aiN: (x.ai && x.ai.n) || 0, tries: x.tries || 0, rv: !!x.aiRv })) });
   }
   if (b.action === "approve") {
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
@@ -108,7 +108,7 @@ export async function onRequestPost(ctx) {
     if (!x) return json({ error: "没有这一笔" }, 404);
     if (x.tx || x.lock) { if (ld.changed) await savePays(kv, ps); return json({ error: "这笔已经发出去了（或者机器人正在发）" }, 400); }
     const now = Date.now();
-    if (b.ok === false) delete x.ok; else { x.ok = { at: now }; delete x.rej; }
+    if (b.ok === false) delete x.ok; else { x.ok = { at: now }; delete x.rej; delete x.anom; }
     await savePays(kv, ps);
     try { await pinSet(kv, x.id, x.ok ? { ok: x.ok, rejOff: now } : { okOff: now }); } catch (e) { /* 钉不上：名单里已经记了 */ }
     await kv.delete("wk:cache");

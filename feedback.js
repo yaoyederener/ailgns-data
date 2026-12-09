@@ -1050,18 +1050,22 @@
           var gb = tp.querySelector(".fb-says-go"); if (gb) gb.onclick = function () { try { window.scrollTo(0, Math.max(0, sb.getBoundingClientRect().top + window.pageYOffset - 70)); } catch (e) { sb.scrollIntoView(); } }; // 直接跳过去：平滑滚动在有的环境里不动
         }
         if (!L.length) { sb.innerHTML = ""; return; }
-        sb.innerHTML = '<div class="fb-say"><b>🏆 中奖待审核 · 预言家 / 周榜 / 创世分红（' + L.length + ' 笔）</b><small>全部改为人工审核：复制客户提交的 3 位好友群昵称去 DeBox「Ailgns OTC2群」核对，确认确有 3 人入群点「✅ 通过，发奖」（机器人自动买 AiLGNS 发奖）；核对不到点「❌ 退回重填」通知客户修改（未设主域名的钱包系统会自动暂停发奖）。</small>' + L.map(function (x, i) {
+        sb.innerHTML = '<div class="fb-say"><b>🏆 中奖待审核 · 预言家 / 周榜 / 创世分红（' + L.length + ' 笔）</b><small>20 DAI 及以下提交资料自动秒通过；大额填好有效邀请昵称无异常自动放行，检测到异常或 ≥100 DAI 自动拦截转站长人工复核（未设主域名的钱包系统会自动暂停发奖）。</small>' + L.map(function (x, i) {
           var burnOk = x.bn >= x.need, rejTail = (x.rej || x.why) ? "（原因：" + esc(x.rej || x.why) + "）" : "";
-          var stT = x.src === "bonus" ? (x.ok ? "✅ 已通过，机器人马上发" : x.st === "bad" ? "❌ 已退回待客户修改" + rejTail : "🔎 已提交，等你人工审核")
-            : x.ok ? (burnOk ? "✅ 已通过，机器人马上发" : "✅ 已通过，等他烧够名字（" + x.bn + "/" + x.need + "）")
+          var autoTag = x.auto ? " ⚡ 自动秒通过" : "";
+          var stT = x.src === "bonus" ? (x.ok ? "✅ 已通过" + autoTag + "，机器人马上发" : x.st === "bad" ? "❌ 已退回待客户修改" + rejTail : "🔎 拦截待人工复核")
+            : x.ok ? (burnOk ? "✅ 已通过" + autoTag + "，机器人马上发" : "✅ 已通过" + autoTag + "，等他烧够名字（" + x.bn + "/" + x.need + "）")
             : x.st === "bad" ? "❌ 已退回待客户修改" + rejTail
-            : x.has ? (burnOk ? "🔎 已提交，等你人工审核" : "🔎 已提交待审核，名字还没烧够（" + x.bn + "/" + x.need + "）")
-            : burnOk ? "👥 名字烧够了，等他填 3 位好友昵称提交" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和邀请 3 人进二群";
+            : x.has ? (burnOk ? "🔎 拦截待人工复核" : "🔎 已提交待复核，名字还没烧够（" + x.bn + "/" + x.need + "）")
+            : burnOk ? "👥 名字烧够了，等他填资料提交" : "⏳ 等他烧名字（" + x.bn + "/" + x.need + "）和提交领奖资料";
+          var anomCard = x.anom
+            ? '<div class="fb-say-inv" style="border-color:#fca5a5;background:#fef2f2;color:#b91c1c"><b>⚠️ 异常拦截：</b><span>' + esc(x.anom) + "</span></div>"
+            : "";
           var invCard = (x.dbx || x.inv)
-            ? '<div class="fb-say-inv"><div><b>👤 本人 DeBox：</b><span>' + esc(x.dbx || "未填") + '</span></div><div><b>👥 邀请 3 位好友：</b><span>' + esc(x.inv || "未填") + '</span></div><div><button type="button" class="ghost fb-say-cp" data-cp="' + i + '">📋 复制好友名单去群里搜</button></div></div>'
+            ? '<div class="fb-say-inv"><div><b>👤 本人 DeBox：</b><span>' + esc(x.dbx || "未填") + '</span></div><div><b>👥 邀请昵称：</b><span>' + esc(x.inv || "未填") + '</span></div><div><button type="button" class="ghost fb-say-cp" data-cp="' + i + '">📋 复制好友名单去群里搜</button></div></div>'
             : "";
           return '<div class="fb-say-r"><span><b>' + esc(x.name) + "</b> · " + esc(x.day) + " · " + (KN[x.kind] || esc(x.kind)) + " · <b>" + Number(x.amt).toLocaleString("en-US") + " DAI</b></span><span>" + stT + "</span>" +
-            invCard +
+            anomCard + invCard +
             (x.shots || x.video ? '<span class="fb-say-pv">' + (x.shots ? Array.apply(null, Array(x.shots)).map(function (_, n) { return '<button type="button" class="ghost" data-pv="' + i + '" data-n="' + n + '">🖼 看截图 ' + (n + 1) + "</button>"; }).join("") : "") + (x.video ? '<button type="button" class="ghost" data-pv="' + i + '" data-v="1">▶ 看视频</button>' : "") + "</span>" : "") +
             (x.say ? '<a href="' + esc(x.say) + '" target="_blank" rel="noopener">👉 打开他的 DeBox 宣告帖 ↗</a>' : "") +
             (!burnOk && x.src !== "week" ? '<button type="button" class="ghost" data-fix="' + i + '">🩹 他用别的钱包烧的？补认销毁</button>' : "") +

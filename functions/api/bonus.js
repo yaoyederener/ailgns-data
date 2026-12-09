@@ -30,7 +30,7 @@ import { RPCS } from "../../lib/teamlib.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { clientIp, fromHK } from "../../lib/clientip.js";
 import { sqM, qOfRec, qOfMeta, tk, drawTick, drawView, snapView, wKey, wPut, pid, pidOf, pubW, toOwner, tellOk, aiReview, hex256, wRows, MAX_IMG, IMG_MAX, GRACE } from "../../lib/bonusdraw.js";
-import { claimPrimaryOf, NEED_PRIMARY_ERR } from "../../lib/invitereview.js";
+import { claimPrimaryOf, NEED_PRIMARY_ERR, evaluateRewardAutoPass } from "../../lib/invitereview.js";
 
 export const GOAL = 500;
 // 站长 2026-11-21：「上级要求，域名分红，需要持有一枚 ailgns」→ 签到那一刻要有至少 1 枚 AiLGNS。
@@ -310,7 +310,7 @@ async function act(ctx, kv, b) {
     const dbx = String(b.dbx || "").trim().slice(0, 64);
     const inv = String(b.inv || "").trim().slice(0, 200);
     if (dbx.length < 2) return json({ error: "请填写你本人的 DeBox 昵称（至少 2 个字）" }, 400);
-    if (inv.length < 4) return json({ error: "请填写你邀请进群的 3 位好友 DeBox 群昵称（用逗号或顿号隔开）" }, 400);
+    if (inv.length < 2) return json({ error: "请填写邀请好友或邀请人的 DeBox 群昵称（至少 2 个字）" }, 400);
     const imgs = Array.isArray(b.imgs) ? b.imgs.filter((x) => typeof x === "string") : [];
     if (imgs.length > MAX_IMG) return json({ error: "最多选 " + MAX_IMG + " 张截图" }, 400);
     if (imgs.some((x) => x.length > IMG_MAX || !IMG_RE.test(x))) return json({ error: "截图格式不对或太大，请换一张手机截图再试" }, 400);
@@ -332,18 +332,27 @@ async function act(ctx, kv, b) {
       for (let k = 0; k < imgs.length; k++) await kv.put("bn:wi:" + r + ":" + a + ":" + k, imgs[k], { expirationTtl: 60 * 86400 });
       for (const h of hs) await kv.put("bn:ih:" + h, pid(w), { expirationTtl: 60 * 86400 });
     }
+    const hadRej = !!(w.rej || w.st === "bad");
     w.dbx = dbx; w.inv = inv;
     if (imgs.length) { w.shots = imgs.length; w.h = hs; }
-    w.rej = ""; delete w.ai; w.upAt = now; w.st = "rv";
+    w.rej = ""; delete w.ai; w.upAt = now;
+    const verdict = await evaluateRewardAutoPass(kv, { id: pid(w), a, amt: w.dai, dbx, inv, ip, hadRej });
+    if (verdict.pass) {
+      w.st = "ok"; w.ok = { at: now, by: "auto", tier: verdict.tier, why: verdict.reason }; delete w.anom;
+      await wPut(kv, w);
+      try { await pushInbox(kv, w.a, "sys", "✅ 你的创世分红领奖申请已自动秒通过（第 " + w.r + " 轮，" + w.dai + " DAI）。机器人几分钟内买成 AiLGNS 自动转到这个钱包，不用人工等待。", "#/bonus"); } catch (e) {}
+      return json({ ok: true, st: "ok", auto: true, why: verdict.reason, me: pubW(w) });
+    }
+    w.st = "rv"; w.anom = verdict.anomalies; delete w.ok;
     await wPut(kv, w);
-    await toOwner(kv, w, "本人 DeBox：" + dbx + "\n邀请好友：" + inv + (imgs.length ? "\n附带截图：" + imgs.length + " 张" : "\n（未附截图，直接在 DeBox 二群按昵称核对即可）"));
-    return json({ ok: true, st: "rv", me: pubW(w) });
+    await toOwner(kv, w, "⚠️ 大额异常拦截：" + verdict.reason + "\n本人 DeBox：" + dbx + "\n邀请昵称：" + inv + (imgs.length ? "\n附带截图：" + imgs.length + " 张" : "\n（未附截图，直接在 DeBox 二群按昵称核对即可）"));
+    return json({ ok: true, st: "rv", auto: false, why: verdict.reason, me: pubW(w) });
   }
   if (A === "says" || A === "view" || A === "approve" || A === "reject") {
     if (!admOk(env, b.key)) return json({ error: "口令不对" }, 403);
     if (A === "says") { // 后台「中奖待认证」：待人工审核的、退回重填的、已通过没发的（可以撤回）。只列目录不逐条读
       const rows = (await wRows(kv)).filter((x) => x.m.st === "rv" || x.m.st === "ai" || x.m.st === "ok" || x.m.st === "bad");
-      return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", dbx: x.m.dbx || "", inv: x.m.inv || "", shots: Number(x.m.s) || 0, video: false, has: !!(x.m.dbx || x.m.inv || Number(x.m.s) > 0), ok: x.m.st === "ok", rej: x.m.st === "bad" ? (x.m.y || "") : "", why: x.m.y || "" })) });
+      return json({ list: rows.map((x) => ({ id: "bn:" + x.r + ":" + x.a, src: "bonus", kind: "bonus", day: "第 " + x.r + " 轮", name: x.a.slice(0, 6) + "…" + x.a.slice(-4), a: x.a, amt: Number(x.m.d) || 0, st: x.m.st, need: 0, bn: 0, due: Number(x.m.t) || 0, say: "", dbx: x.m.dbx || "", inv: x.m.inv || "", shots: Number(x.m.s) || 0, video: false, has: !!(x.m.dbx || x.m.inv || Number(x.m.s) > 0), ok: x.m.st === "ok", auto: !!x.m.au, anom: x.m.an || "", rej: x.m.st === "bad" ? (x.m.y || "") : "", why: x.m.y || "" })) });
     }
     const p = pidOf(b.id); if (!p) return json({ error: "没有这一笔" }, 404);
     if (A === "view") { const img = await kv.get("bn:wi:" + p.r + ":" + p.a + ":" + (Number(b.n) || 0)); return img ? json({ img }) : json({ error: "截图已经过期或没交" }, 404); }
@@ -357,7 +366,7 @@ async function act(ctx, kv, b) {
       try { await pushInbox(kv, w.a, "sys", "❌ 你的创世分红领奖申请暂未通过审核（第 " + w.r + " 轮，" + w.dai + " DAI）\n原因：" + why + "\n请到创世分红页核对或补充 3 位好友群昵称后重新提交。", "#/bonus"); } catch (e) { /* 通知失败不影响退回 */ }
       return json({ ok: true, st: w.st });
     }
-    if (b.ok === false) { w.st = "rv"; w.okOff = now; } else { w.st = "ok"; w.rej = ""; w.ok = { at: now, by: "admin" }; }
+    if (b.ok === false) { w.st = "rv"; w.okOff = now; delete w.ok; } else { w.st = "ok"; w.rej = ""; delete w.anom; w.ok = { at: now, by: "admin" }; }
     await wPut(kv, w);
     if (w.st === "ok") await tellOk(kv, w);
     return json({ ok: true, st: w.st });

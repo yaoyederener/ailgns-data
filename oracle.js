@@ -442,7 +442,7 @@
         : "<p>" + (big ? "要销毁 " + x.need + " 个 .ailgns 名字，已烧 " + (x.bn || 0) + " 个。" : "销毁 1 枚创世 .ailgns 名字。") + "</p>" + (lk ? '<p class="or-stp-tip">要用中奖的那个钱包在钱包 App 里烧，别的钱包烧了不算。</p>' : '<a class="nm-go or-stp-go" href="#/genesis">🔥 去销毁名字</a><p class="or-stp-tip">烧完一定要回到这一页，接着完成第二步「邀请 3 人进二群」。</p>');
       var aiBox = "";
       if (x.ok) {
-        aiBox = '<div class="inv3-ai ok"><b>✅ 人工审核已通过（已邀请满 3 人进 DeBox 二群）</b>审核已通过，无需重复提交。</div>';
+        aiBox = '<div class="inv3-ai ok"><b>✅ 审核已通过（已符合领奖条件）</b>审核已通过，无需重复提交。</div>';
       } else if (rejBad) {
         aiBox = '<div class="inv3-ai bad"><b>❌ 上次提交暂未通过审核，请核对修改后重新提交</b>' + esc(x.rej || (x.ai && x.ai.why) || "群里暂未核对满 3 位受邀好友，请核对好友群昵称后重新提交") + "</div>";
       } else if (inRev) {
@@ -450,28 +450,28 @@
         aiBox = '<div class="inv3-ai rv"><b>🔎 已提交，等待站长人工审核（' + (what || "已收到申请") + '）</b>' + (when ? when + "。" : "") + "一般当天核对完成，通过后机器人自动发奖。如需修改好友名单或补充截图，可在下方重新提交。" + subd + "</div>";
       }
       var up = x.ok ? "" :
-        '<div class="inv3-guide"><b>📋 怎么快速通过人工审核？（全程 10 秒）</b><ul>' +
-        '<li>✅ 邀请 3 位好友加入 <b>DeBox「Ailgns OTC2群」</b>（提醒好友进群前改名「志愿者+名字」），<b>不用找群内入群截图</b>。</li>' +
-        '<li>✅ 填好下方你的 DeBox 昵称和 3 位好友的群昵称直接提交，站长在群里核对通过后机器人自动发奖。</li>' +
+        '<div class="inv3-guide"><b>⚡ 20 DAI 及以下提交即秒通过！（大额无异常同样自动放行）</b><ul>' +
+        '<li>✅ 邀请好友加入 <b>DeBox「Ailgns OTC2群」</b>（提醒好友进群前改名「志愿者+名字」），<b>不用找群内入群截图</b>。</li>' +
+        '<li>✅ 填好下方你的 DeBox 昵称和邀请人/好友群昵称提交：<b>20 DAI 及以下小额秒通过</b>自动发奖；大额无异常自动放行，有异常自动转人工复核。</li>' +
         '<li>📎 聊天/邀请截图为<b>选传（0～5 张）</b>，不传图也可以直接提交。</li></ul></div>' +
         '<div class="inv3-form">' +
           '<label class="inv3-f"><span>我的 DeBox 昵称 <em>*</em></span><input type="text" class="or-dbx" data-i="' + i + '" maxlength="64" autocomplete="off" placeholder="例：志愿者+小张" value="' + esc(x.dbx || "") + '"></label>' +
-          '<label class="inv3-f"><span>邀请的 3 位好友群昵称 <em>*</em></span><textarea class="or-inv" data-i="' + i + '" rows="2" maxlength="200" placeholder="用逗号或顿号隔开，例：志愿者+张三、志愿者+李四、志愿者+王五">' + esc(x.inv || "") + '</textarea></label>' +
+          '<label class="inv3-f"><span>邀请好友 / 邀请人 DeBox 昵称 <em>*</em></span><textarea class="or-inv" data-i="' + i + '" rows="2" maxlength="200" placeholder="小额填邀请人昵称或好友昵称；大额填3位好友（逗号隔开，例：志愿者+张三、志愿者+李四、志愿者+王五）">' + esc(x.inv || "") + '</textarea></label>' +
         '</div>' +
         '<label class="nm-go or-say-up inv3-up-add up-lb"><input type="file" class="or-say-f up-ov" data-i="' + i + '" accept="image/*"><span class="or-add-txt" data-i="' + i + '">📎 选传：添加邀请/聊天截图（可不传 · 0 / 5）</span></label>' +
         '<div class="up-alt"><label class="up-alt-btn"><input type="file" class="or-say-f up-ov" data-i="' + i + '"><span>🎬 选传视频 / 点不动用备用相册通道</span></label></div>' +
         '<div class="inv3-ths" data-i="' + i + '"></div>' +
-        '<button type="button" class="inv3-go or-say-go" data-i="' + i + '">📨 提交人工审核</button>' +
+        '<button type="button" class="inv3-go or-say-go" data-i="' + i + '">📨 提交资料（20 DAI 及以下秒通过）</button>' +
         '<p class="or-say-st" data-i="' + i + '"></p><div class="or-say-nf" data-i="' + i + '" hidden></div>' +
-        '<p class="or-stp-tip">填好昵称点紫色按钮直接提交（不用签名、不花钱、可不传截图）；如需补传视频请控制在 20 秒 / 20MB 以内。</p>';
+        '<p class="or-stp-tip">填好昵称点紫色按钮直接提交（不用签名、不花钱、可不传截图）；20 DAI 及以下提交即秒通过，如需补传视频请控制在 20 秒 / 20MB 以内。</p>';
       var pri = me && ("pri" in me) ? me.pri : (me && me.name ? me.name : null);
       var b2 = x.ok ? aiBox
         : aiBox +
-          '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖硬条件 · 必做</span><b>必须设置主域名 + 成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b><p>中奖钱包须保持已设置 .ailgns 主名字；保存下方带 DeBox 二群二维码的海报发给好友引流，满 3 人入群后填写你和 3 位好友的群昵称提交人工审核即可发奖。</p></div>' +
+          '<div class="inv3-ban"><span class="inv3-tag">🎯 领奖条件 · 必做</span><b>必须设置主域名 + 加入 DeBox「Ailgns OTC2群」并填好邀请昵称</b><p>中奖钱包须保持已设置 .ailgns 主名字；保存下方带 DeBox 二群二维码的海报推广引流，填好你和邀请人/好友群昵称提交后，20 DAI 及以下秒通过、大额无异常自动放行！</p></div>' +
           (A.inviteGroupHtml ? A.inviteGroupHtml() : '<a class="or-say-g" href="' + DEBOX_GROUP + '" target="_blank" rel="noopener">👉 打开 DeBox 的 Ailgns OTC2群 ↗</a>') +
           '<div class="pst-box" data-pst hidden></div>' +
           '<a class="or-say-g" href="#/posters">🖼 查看全部带 DeBox 二群二维码的宣传海报 ›</a>' + up;
-      var b3 = "<p>" + (x.ok ? "人工审核已通过" + (burnOk ? "，机器人几分钟内把 AiLGNS 发到这个钱包。" : "，名字烧够后机器人自动发奖。") : inRev ? "申请已进入人工审核队列（一般当天处理），核对通过后机器人自动发奖。" : "保持已设主域名 + 邀请满 3 人进二群并填写好友群昵称提交 → 站长核对通过后，机器人立刻把 AiLGNS 发到这个钱包。") + "</p>";
+      var b3 = "<p>" + (x.ok ? "审核已通过" + (burnOk ? "，机器人几分钟内把 AiLGNS 发到这个钱包。" : "，名字烧够后机器人自动发奖。") : inRev ? "申请已进入人工审核队列（一般当天处理），核对通过后机器人自动发奖。" : "保持已设主域名并填好 DeBox 与邀请昵称提交 → 20 DAI 及以下秒通过（大额无异常自动放行），机器人自动把 AiLGNS 发到这个钱包。") + "</p>";
       return '<div class="or-say">' + (lk ? '<p class="or-say-link">🔗 这是 ' + A.short(upA) + " 的领奖卡（用上传链接打开的，不用连钱包）。是你自己的奖才在这里提交；不是你的，请别在这里提交，用自己的钱包打开预言家页。</p>" : "") + "<b>🏆 " + (lk ? "这个钱包中了 " : "你中了 ") + dayCn(x.day) + " 的" + (KN[x.kind] || "奖") + "：" + (x.ail ? Number(x.ail).toFixed(4) + " AiLGNS（≈ " + dai(x.amt) + "）" : dai(x.amt)) + "</b>" +
         "<small>领奖必须保持中奖钱包已设主域名并邀请满 3 人进 DeBox 二群。只烧名字、未设主域名或未邀请满 3 人进二群并提交审核，领不到奖。</small>" +
         (A.claimPriHtml ? A.claimPriHtml(pri) : "") + bar +
@@ -889,7 +889,7 @@
       var addTxt = document.querySelector('.or-add-txt[data-i="' + idx + '"]');
       var goBtn = document.querySelector('.or-say-go[data-i="' + idx + '"]');
       if (addTxt) addTxt.textContent = q.length >= 5 ? "📎 已满 5 张选传截图（可点下方缩略图 × 移除）" : "📎 选传：添加邀请/聊天截图（可不传 · " + q.length + " / 5）";
-      if (goBtn) { goBtn.disabled = !!busyMap[idx]; goBtn.textContent = q.length ? "📨 提交人工审核（附 " + q.length + " 张截图）" : "📨 提交人工审核"; }
+      if (goBtn) { goBtn.disabled = !!busyMap[idx]; goBtn.textContent = q.length ? "📨 提交资料（附 " + q.length + " 张截图）" : "📨 提交资料（20 DAI 及以下秒通过）"; }
       if (!box) return;
       box.innerHTML = q.map(function (src, k) {
         return '<div class="inv3-th"><img src="' + src + '" alt="补充截图 ' + (k + 1) + '"><button type="button" data-qrm="' + k + '" aria-label="移除截图">✕</button></div>';
@@ -952,7 +952,7 @@
               busyMap[idx] = false; clearInp(); paintQueue(idx);
               if (j.error) throw new Error(j.error);
               sayLog(x, "ok", j.st);
-              say("✅ 视频已上传，等待站长人工审核（一般当天处理）");
+              say(j.auto ? "⚡ 视频已上传并秒通过！机器人将自动把 AiLGNS 发到你的钱包！" : "✅ 视频已上传，已转站长人工审核（一般当天处理）");
               setTimeout(function () { load(rid); }, 1200);
             }).catch(function (e) {
               busyMap[idx] = false; clearInp(); paintQueue(idx);
@@ -994,16 +994,18 @@
         if (busyMap[idx]) return;
         if (!x || !who) return say("请先连接中奖的那个钱包再提交", true);
         if (dbx.length < 2) { if (dbxIn) dbxIn.focus(); return say("请填写你本人的 DeBox 昵称（至少 2 个字）", true); }
-        if (inv.length < 4) { if (invIn) invIn.focus(); return say("请填写邀请进群的 3 位好友 DeBox 群昵称（用逗号或顿号隔开）", true); }
+        if (inv.length < 2) { if (invIn) invIn.focus(); return say("请填写邀请好友或邀请人的 DeBox 群昵称（至少 2 个字）", true); }
         busyMap[idx] = true; paintQueue(idx);
-        say("📨 正在提交领奖申请（人工审核），请稍候…", 0);
+        say("📨 正在提交并核验领奖资料，请稍候…", 0);
         within(fetch("/api/oracle-proof", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "shots", a: who, id: x.id, dbx: dbx, inv: inv, imgs: q }) }).then(jsonOf), 60000, "提交超时（网络较慢），请稍后刷新页面查看结果")
           .then(function (j) {
             busyMap[idx] = false;
             if (j.error) throw new Error(j.error);
             queues[idx] = []; paintQueue(idx);
             sayLog(x, "ok", j.st);
-            say("✅ 提交成功！等待站长人工核对（一般当天处理），审核通过后机器人自动发奖！");
+            say(j.auto
+              ? (j.st === "ready" ? "⚡ 资料已秒通过！机器人几分钟内自动把 AiLGNS 发到你的钱包！" : "⚡ 资料已秒通过！完成销毁名字后机器人立即自动发奖！")
+              : "🔎 已提交，大额复核已进入站长人工审核（一般当天处理），通过后自动发奖！");
             setTimeout(function () { load(rid); }, 1200);
           }).catch(function (e) {
             busyMap[idx] = false; paintQueue(idx);

@@ -244,14 +244,14 @@ export async function onRequestPost(ctx) {
   if (b.action === "says") { // 📣 工单后台：还没发的奖（等烧名字 / 等提交 / 等人工审核 / 已通过等机器人发）。口令走请求正文，不进网址
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
     const { pays } = await burnCheck(kv, new URL(ctx.request.url).origin, (await kv.get("or:pay", "json")) || [], Date.now());
-    return json({ list: pays.filter((x) => !x.tx && !x.forfeit && needSay(x)).map((x) => ({ id: x.id, day: x.day, kind: x.kind, name: x.name, a: x.a, amt: x.amt, ail: x.ail || 0, st: payState(x), need: needCount(x), bn: burnedCount(x), due: needBurn(x) ? payDue(x) : 0, say: x.say && sayUrlOk(x.say.url) ? x.say.url : "", dbx: (x.say && x.say.dbx) || "", inv: (x.say && x.say.inv) || "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), has: sayHas(x), sayAt: (x.say && x.say.at) || 0, ok: x.ok ? x.ok.at : 0, rej: (x.rej && x.rej.why) || "", why: (x.rej && x.rej.why) || (x.ai && x.ai.why) || "", aiN: (x.ai && x.ai.n) || 0, tries: x.tries || 0, rv: !!x.aiRv })) });
+    return json({ list: pays.filter((x) => !x.tx && !x.forfeit && needSay(x)).map((x) => ({ id: x.id, day: x.day, kind: x.kind, name: x.name, a: x.a, amt: x.amt, ail: x.ail || 0, st: payState(x), need: needCount(x), bn: burnedCount(x), due: needBurn(x) ? payDue(x) : 0, say: x.say && sayUrlOk(x.say.url) ? x.say.url : "", dbx: (x.say && x.say.dbx) || "", inv: (x.say && x.say.inv) || "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), has: sayHas(x), sayAt: (x.say && x.say.at) || 0, ok: x.ok ? x.ok.at : 0, auto: !!(x.ok && x.ok.auto), anom: Array.isArray(x.anom) ? x.anom.join("；") : "", rej: (x.rej && x.rej.why) || "", why: (x.rej && x.rej.why) || (x.ai && x.ai.why) || "", aiN: (x.ai && x.ai.n) || 0, tries: x.tries || 0, rv: !!x.aiRv })) });
   }
   if (b.action === "approve") { // 📣 团队认证：通过 / 撤回（工单口令）
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
     const pay = (await kv.get("or:pay", "json")) || [], x = pay.find((p) => String(p.id) === String(b.id || ""));
     if (!x) return json({ error: "没有这一笔" }, 404);
     if (x.tx) return json({ error: "这笔已经发出去了" }, 400);
-    if (b.ok === false) delete x.ok; else { x.ok = { at: Date.now() }; delete x.rej; }
+    if (b.ok === false) delete x.ok; else { x.ok = { at: Date.now() }; delete x.rej; delete x.anom; }
     await kv.put("or:pay", JSON.stringify(pay));
     if (x.ok) ctx.waitUntil(pushInbox(kv, x.a, "oracle", "✅ 你的中奖领奖申请已通过人工审核（" + x.day + " · " + (KIND_CN[x.kind] || x.kind) + "）。" + (payState(x) === "ready" ? "机器人几分钟内把 AiLGNS 发到这个钱包。" : "名字烧够以后，机器人自动把 AiLGNS 发到这个钱包。"), "#/oracle").catch(() => {}));
     return json({ ok: true, st: payState(x) });

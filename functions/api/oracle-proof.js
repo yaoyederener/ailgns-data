@@ -8,7 +8,7 @@ import { needSay, payState, needBurn, payDue } from "../../lib/oracle.js";
 import { pushInbox, OWNER } from "../../lib/inbox.js";
 import { wkNeedSay, wkSayHas, wkState, loadPays, pinSet } from "../../lib/weekly.js";
 import { clientIp } from "../../lib/clientip.js";
-import { PROOF_MAX_IMG, sha256Hex, claimPrimaryOf, NEED_PRIMARY_ERR } from "../../lib/invitereview.js";
+import { PROOF_MAX_IMG, sha256Hex, claimPrimaryOf, NEED_PRIMARY_ERR, evaluateRewardAutoPass } from "../../lib/invitereview.js";
 
 const KIND_CN = { king: "贡献王", closest: "天眼通", second: "地灵通", jackpot: "神算子大奖", daily: "每日前三" };
 const TTL = 60 * 86400, MAX_IMG = PROOF_MAX_IMG, IMG_MAX = 1200000, IMG_MIN = 4000, VID_MAX = 20 * 1024 * 1024;
@@ -80,15 +80,38 @@ export async function onRequestPost(ctx) {
     await kv.put("or:proof:" + id + ":v", buf, { expirationTtl: TTL, metadata: { type, size: buf.byteLength } });
     const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err;
     const now = Date.now();
+    const hadRej = !!m2.x.rej;
     m2.x.say = Object.assign({}, m2.x.say || {}, { v: 1, vt: type, at: now }, dbx ? { dbx } : {}, inv ? { inv } : {});
-    m2.x.aiRv = 1;
     delete m2.x.rej;
     delete m2.x.ai;
-    const whoLine = (m2.x.say.dbx ? "本人 DeBox：" + m2.x.say.dbx + "\n" : "") + (m2.x.say.inv ? "邀请好友：" + m2.x.say.inv + "\n" : "");
+    let verdict = null;
+    if (m2.x.say.dbx && m2.x.say.inv) {
+      verdict = await evaluateRewardAutoPass(kv, { id, a, amt: m2.x.amt, dbx: m2.x.say.dbx, inv: m2.x.say.inv, ip: clientIp(ctx.request) || "", hadRej });
+    }
+    if (verdict && verdict.pass) {
+      m2.x.ok = { at: now, auto: 1, tier: verdict.tier, why: verdict.reason };
+      delete m2.x.aiRv;
+      delete m2.x.anom;
+      if (m2.wk) ctx.waitUntil(kv.delete("wk:cache").catch(() => {}));
+      await kv.put(m2.key, JSON.stringify(m2.pay));
+      if (m2.wk) { try { await pinSet(kv, m2.x.id, { say: m2.x.say, ok: m2.x.ok, rejOff: now }); } catch (e) {} }
+      const stNow = m2.st();
+      const boxPg = m2.wk ? "#/weekly" : "#/oracle";
+      const okTxt = stNow === "ready"
+        ? "✅ 你的领奖资料已自动秒通过（" + labelOf(m2.x) + "）。机器人几分钟内把 AiLGNS 发到这个钱包。"
+        : "✅ 你的领奖资料已自动秒通过（" + labelOf(m2.x) + "）。完成销毁名字后机器人立即自动把 AiLGNS 发到这个钱包。";
+      ctx.waitUntil(pushInbox(kv, a, m2.wk ? "sys" : "oracle", okTxt, boxPg).catch(() => {}));
+      return json({ ok: true, st: stNow, auto: true, rv: false, why: verdict.reason });
+    }
+    m2.x.aiRv = 1;
+    if (verdict && verdict.anomalies && verdict.anomalies.length) m2.x.anom = verdict.anomalies;
+    else delete m2.x.anom;
+    delete m2.x.ok;
+    const whoLine = (verdict && verdict.reason ? "⚠️ 大额异常拦截：" + verdict.reason + "\n" : "") + (m2.x.say.dbx ? "本人 DeBox：" + m2.x.say.dbx + "\n" : "") + (m2.x.say.inv ? "邀请昵称：" + m2.x.say.inv + "\n" : "");
     notifyManual(ctx, kv, m2.x, whoLine + "客户上传了补充录屏视频，请人工审核。");
     await kv.put(m2.key, JSON.stringify(m2.pay));
-    if (m2.wk) { try { await pinSet(kv, m2.x.id, { say: m2.x.say, aiRv: 1, rejOff: now }); } catch (e) {} }
-    return json({ ok: true, st: m2.st(), rv: true });
+    if (m2.wk) { try { await pinSet(kv, m2.x.id, { say: m2.x.say, aiRv: 1, ...(m2.x.anom ? { anom: m2.x.anom } : {}), rejOff: now }); } catch (e) {} }
+    return json({ ok: true, st: m2.st(), auto: false, rv: true, why: verdict ? verdict.reason : "" });
   }
 
   let b = {};
@@ -102,7 +125,7 @@ export async function onRequestPost(ctx) {
     const imgs = (Array.isArray(b.imgs) ? b.imgs : []).filter((s) => typeof s === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s)).slice(0, MAX_IMG);
     if (!isAddr(a)) return json({ error: "请先连接钱包" }, 400);
     if (dbx.length < 2) return json({ error: "请填写你本人的 DeBox 昵称（至少 2 个字）" }, 400);
-    if (inv.length < 4) return json({ error: "请填写你邀请进群的 3 位好友 DeBox 群昵称（用逗号或顿号隔开）" }, 400);
+    if (inv.length < 2) return json({ error: "请填写邀请好友或邀请人的 DeBox 群昵称（至少 2 个字）" }, 400);
     if (imgs.some((s) => s.length > IMG_MAX)) return json({ error: "有一张截图太大了，请换一张手机截图再试" }, 400);
     if (imgs.some((s) => s.length < IMG_MIN)) return json({ error: "有截图太小（可能是白图），请重新截一张再试" }, 400);
     const m = await mine(kv, id, a); if (m.err) return m.err;
@@ -127,23 +150,50 @@ export async function onRequestPost(ctx) {
 
     const m2 = await mine(kv, id, a, true); if (m2.err) return m2.err;
     const now = Date.now();
+    const hadRej = !!m2.x.rej;
     const prevShots = (m2.x.say && m2.x.say.n) || 0;
     m2.x.say = Object.assign({}, m2.x.say || {}, { dbx, inv, n: imgs.length ? imgs.length : prevShots, at: now });
     if (imgs.length) m2.x.lastH = hs;
-    m2.x.aiRv = 1;
     delete m2.x.rej;
     delete m2.x.ai;
 
-    notifyManual(ctx, kv, m2.x, "本人 DeBox：" + dbx + "\n邀请好友：" + inv + (imgs.length ? "\n附带截图：" + imgs.length + " 张" : "\n（未附截图，直接在 DeBox 二群按昵称核对即可）"));
+    const verdict = await evaluateRewardAutoPass(kv, { id, a, amt: m2.x.amt, dbx, inv, ip: clientIp(ctx.request) || "", hadRej });
+    if (verdict.pass) {
+      m2.x.ok = { at: now, auto: 1, tier: verdict.tier, why: verdict.reason };
+      delete m2.x.aiRv;
+      delete m2.x.anom;
+      if (m2.wk) ctx.waitUntil(kv.delete("wk:cache").catch(() => {}));
+      await kv.put(m2.key, JSON.stringify(m2.pay));
+      if (m2.wk) {
+        try {
+          const patch = { say: m2.x.say, ok: m2.x.ok, rejOff: now };
+          if (imgs.length) patch.lastH = hs;
+          await pinSet(kv, m2.x.id, patch);
+        } catch (e) {}
+      }
+      const stNow = m2.st();
+      const boxPg = m2.wk ? "#/weekly" : "#/oracle";
+      const okTxt = stNow === "ready"
+        ? "✅ 你的领奖资料已自动秒通过（" + labelOf(m2.x) + "）。机器人几分钟内把 AiLGNS 发到这个钱包。"
+        : "✅ 你的领奖资料已自动秒通过（" + labelOf(m2.x) + "）。完成销毁名字后机器人立即自动把 AiLGNS 发到这个钱包。";
+      ctx.waitUntil(pushInbox(kv, a, m2.wk ? "sys" : "oracle", okTxt, boxPg).catch(() => {}));
+      return json({ ok: true, st: stNow, auto: true, rv: false, why: verdict.reason });
+    }
+
+    m2.x.aiRv = 1;
+    m2.x.anom = verdict.anomalies;
+    delete m2.x.ok;
+
+    notifyManual(ctx, kv, m2.x, "⚠️ 大额异常拦截：" + verdict.reason + "\n本人 DeBox：" + dbx + "\n邀请昵称：" + inv + (imgs.length ? "\n附带截图：" + imgs.length + " 张" : "\n（未附截图，直接在 DeBox 二群按昵称核对即可）"));
     await kv.put(m2.key, JSON.stringify(m2.pay));
     if (m2.wk) {
       try {
-        const patch = { say: m2.x.say, aiRv: 1, rejOff: now };
+        const patch = { say: m2.x.say, aiRv: 1, anom: verdict.anomalies, rejOff: now };
         if (imgs.length) patch.lastH = hs;
         await pinSet(kv, m2.x.id, patch);
       } catch (e) {}
     }
-    return json({ ok: true, st: m2.st(), rv: true });
+    return json({ ok: true, st: m2.st(), auto: false, rv: true, why: verdict.reason });
   }
 
   // —— 上传过程留痕 ——
