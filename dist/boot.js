@@ -1,6 +1,6 @@
 window.AIL_NIGHT="dist/night.css?v=h61e9cb0ff6";
-window.AIL_LANGS={"hant":"dist/lang-hant.js?v=hc836e8655f","en":"dist/lang-en.js?v=hddcb591cd6","ko":"dist/lang-ko.js?v=h01ebfcb61a","hi":"dist/lang-hi.js?v=hb988279e57"};
-window.AIL_BUNDLES={"nft":"dist/nft.js?v=hb616a69fd2","names":"dist/names.js?v=h8cdb5060e5","kchart":"dist/kchart.js?v=hc5a4b8b313","oracle":"dist/oracle.js?v=h71868cc55e","trade":"dist/trade.js?v=h670db95c4c","lend":"dist/lend.js?v=h9e338184d6","lp":"dist/lp.js?v=h02138d7bd8","aiswap":"dist/aiswap.js?v=h31c298a7ff","stocks":"dist/stocks.js?v=ha0166b609d","perp":"dist/perp.js?v=h0cd2fc6878","feedback":"dist/feedback.js?v=h899ac0e6da","games":"dist/games.js?v=haaafb9225e","mj":"dist/mj.js?v=hfd48c31bac","ddz":"dist/ddz.js?v=hc843bf8c32","gd":"dist/gd.js?v=hea8a845ab9","gxlight":"dist/gxlight.js?v=h0142955b0a","helix":"dist/helix.js?v=h1a6cea4f6d","bridge":"dist/bridge.js?v=h54d4d67120","promo":"dist/promo.js?v=h4fea807f24","viptools":"dist/viptools.js?v=h48c01f243e","admin":"dist/admin.js?v=h870fb55d53"};
+window.AIL_LANGS={"hant":"dist/lang-hant.js?v=hc836e8655f","en":"dist/lang-en.js?v=hef6f264c84","ko":"dist/lang-ko.js?v=h01c17d49fa","hi":"dist/lang-hi.js?v=h0e84a3e3d6"};
+window.AIL_BUNDLES={"nft":"dist/nft.js?v=hb616a69fd2","names":"dist/names.js?v=h8cdb5060e5","kchart":"dist/kchart.js?v=hc5a4b8b313","oracle":"dist/oracle.js?v=h71868cc55e","trade":"dist/trade.js?v=h670db95c4c","lend":"dist/lend.js?v=h9e338184d6","lp":"dist/lp.js?v=h02138d7bd8","aiswap":"dist/aiswap.js?v=h31c298a7ff","stocks":"dist/stocks.js?v=ha0166b609d","perp":"dist/perp.js?v=h0cd2fc6878","feedback":"dist/feedback.js?v=h899ac0e6da","games":"dist/games.js?v=haaafb9225e","mj":"dist/mj.js?v=hfd48c31bac","ddz":"dist/ddz.js?v=hc843bf8c32","gd":"dist/gd.js?v=hea8a845ab9","gxlight":"dist/gxlight.js?v=h0142955b0a","helix":"dist/helix.js?v=hdfdd3b5958","bridge":"dist/bridge.js?v=h54d4d67120","promo":"dist/promo.js?v=h4fea807f24","viptools":"dist/viptools.js?v=h48c01f243e","admin":"dist/admin.js?v=h870fb55d53"};
 window.AIL_BOOT_CORE="h5fea1bcc62";
-window.AIL_BUILD="hf2c54e34dd";
-/*v:hf2c54e34dd*/
+window.AIL_BUILD="he9d12c99b7";
+/*v:he9d12c99b7*/

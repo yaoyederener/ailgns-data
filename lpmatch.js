@@ -52,8 +52,6 @@
   var amtStr = "";
   var newPoolId = "glgns";
   var newTargetAil = "100";
-  var newDeadlineHours = "48";
-  var cdTimer = 0;
   var createOpen = false;
   var cfgEditOpen = false;
   var previewCustomer = false;
@@ -133,34 +131,6 @@
     var t = String(bt.title || "");
     if (/^第\s*\d+\s*期\s*·\s*/.test(t) && pn) return pn + (bt.launchedAt ? "（" + fmtDay(bt.launchedAt) + "）" : "");
     return t || pn || bt.id;
-  }
-  function fmtCountdown(ms) {
-    if (!(ms > 0)) return T("随时满额发车");
-    var sec = Math.floor(ms / 1000);
-    var d = Math.floor(sec / 86400);
-    var h = Math.floor((sec % 86400) / 3600);
-    var m = Math.floor((sec % 3600) / 60);
-    var s = sec % 60;
-    var hms = String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
-    return d > 0 ? (d + T("天") + " " + hms) : hms;
-  }
-  function stopCountdown() {
-    if (cdTimer) { clearInterval(cdTimer); cdTimer = 0; }
-  }
-  function startCountdown(deadlineAt) {
-    stopCountdown();
-    var dl = Number(deadlineAt) || 0;
-    function tick() {
-      if (!A.isCurrent(pageId)) { stopCountdown(); return; }
-      var valEl = document.getElementById("lm-cd-val");
-      var barEl = document.getElementById("lm-cd-bar");
-      if (!valEl) { stopCountdown(); return; }
-      var left = dl - Date.now();
-      valEl.textContent = left > 0 ? ("⏰ " + T("距封车") + " " + fmtCountdown(left)) : ("⚡ " + T("随时满额发车"));
-      if (barEl) barEl.classList.toggle("urgent", left > 0 && left < 6 * 3600e3);
-    }
-    tick();
-    cdTimer = setInterval(tick, 1000);
   }
   function utf8hex(t) {
     var b = new TextEncoder().encode(t), h = "0x";
@@ -570,29 +540,14 @@
     var ailVal = Number((document.getElementById("lm-nb-ail") || {}).value || newTargetAil || "100");
     var lockD = Number((document.getElementById("lm-nb-lock") || {}).value || (apiData && apiData.cfg && apiData.cfg.lockDays) || "30");
     var setD = Number((document.getElementById("lm-nb-settle") || {}).value || (apiData && apiData.cfg && apiData.cfg.settleEveryDays) || "3");
-    var dlHrs = Number((document.getElementById("lm-nb-dl") || {}).value || newDeadlineHours || "48");
     if (!(ailVal >= 0.1)) { say(T("左端 AiLGNS 目标最低 0.1 个（双边合体需 ≥ 110 DAI 过官方质押门槛）"), "bad"); return; }
     busy = true; paintBody();
-    signAdminPayload("create_batch", newPoolId, { poolId: newPoolId, targetAil: ailVal, lockDays: lockD, settleEveryDays: setD, deadlineHours: dlHrs })
+    signAdminPayload("create_batch", newPoolId, { poolId: newPoolId, targetAil: ailVal, lockDays: lockD, settleEveryDays: setD })
       .then(postApi)
       .then(function (res) {
         busy = false; createOpen = false;
         if (res && res.batch) selBatchId = res.batch.id;
         say("🎉 " + batchLabel(res && res.batch) + "（" + ailVal + " AiLGNS）" + T("已开放拼车！三币均可参与。"), "ok");
-        return refreshAll();
-      }).catch(function (e) {
-        busy = false; say(K().niceError(e), "bad"); paintBody();
-      });
-  }
-
-  function opExtendDeadline(batchId, addHours) {
-    if (busy) return;
-    busy = true; paintBody();
-    signAdminPayload("extend_deadline", batchId, { batchId: batchId, addHours: addHours || 24 })
-      .then(postApi)
-      .then(function () {
-        busy = false;
-        say("⏰ " + T("已顺延本期倒计时 +24 小时！"), "ok");
         return refreshAll();
       }).catch(function (e) {
         busy = false; say(K().niceError(e), "bad"); paintBody();
@@ -1034,7 +989,6 @@
       var bt = curBatch();
 
       if (!opens.length || !bt) {
-        stopCountdown();
         var previewCards = POOLS.map(function (pl) {
           var d = poolInfo && poolInfo.pools[pl.id];
           var myApr = d ? sideNetApr(d.apr) : 0;
@@ -1115,13 +1069,28 @@
         : "";
 
       // 当前已自动匹配好的期次摘要卡（只展示这 1 张，不堆满屏幕）
+      var tgtAil = bt.targetAil > 0 ? bt.targetAil : (bt.ailTargetNum || 0);
+      var remAilSide = bt.ailRemainNum != null ? bt.ailRemainNum : Math.max(0, tgtAil - (bt.ailQueuedNum || 0));
+      var remBSide = bt.tokBRemainAilEq != null ? bt.tokBRemainAilEq : Math.max(0, tgtAil - (bt.tokBQueuedAilEq || 0));
+      var curRemAil = selSide === "ail" ? remAilSide : remBSide;
+      var curFillPct = selSide === "ail" ? (bt.ailFillPct || 0) : (bt.tokBFillPct || 0);
+      var isFullSide = tgtAil > 0 && curRemAil <= 0.0001;
+      var isHotSide = isFullSide || curFillPct >= 70 || (tgtAil > 0 && curRemAil <= tgtAil * 0.3);
+      var cdLeft = isFullSide
+        ? ("🔥 " + T("本端已满额 · 随时发车"))
+        : isHotSide
+          ? ("🔥 " + T("额度告急 · 即将封车"))
+          : ("🔥 " + T("满额封车 · 额度倒数"));
+      var cdRight = isFullSide
+        ? ("⚡ " + T("已满额 100%"))
+        : ((isHotSide ? "⚡ " + T("仅剩") : "⏳ " + T("还剩")) + " " + fmtNum(curRemAil, 2) + " / " + fmtNum(tgtAil, 2) + " AiLGNS");
       var matchCardHtml =
         '<div class="lm-mcard">' +
           '<div class="lm-mc-hd">' +
             '<span class="lm-mc-l"><img src="icons/tokens/ailgns.png?v=1" alt=""><img src="' + p.ico + '" alt=""><b>' + esc(batchLabel(bt)) + "</b></span>" +
             '<em class="lm-mc-apr">' + (netApr > 0 ? T("年化") + " " + netApr.toFixed(1) + "%" : T("实时产息")) + " · " + T("锁") + " " + bt.lockDays + " " + T("天") + "</em>" +
           "</div>" +
-          '<div class="lm-cd-bar" id="lm-cd-bar"><span class="lm-cd-l">🔥 ' + T("本期限时拼车 · 满额即止") + '</span><b class="lm-cd-r" id="lm-cd-val">⏰ ' + T("距封车") + " " + fmtCountdown((Number(bt.deadlineAt) || 0) - Date.now()) + "</b></div>" +
+          '<div class="lm-cd-bar' + (isHotSide ? " urgent" : "") + '" id="lm-cd-bar"><span class="lm-cd-l">' + cdLeft + '</span><b class="lm-cd-r" id="lm-cd-val">' + cdRight + "</b></div>" +
           progressBarHtml(bt) +
           '<div class="lm-mc-rule">💡 ' + T("净收益 442 分账：你占") + " <b>40%</b> · " + T("对手币") + " <b>40%</b> · " + T("平台") + " <b>20%</b>（" + T("先扣") + " " + recoupPct + " " + T("涡轮费，每") + " " + (bt.settleEveryDays || 3) + " " + T("天发 AiLGNS") + "）</div>" +
         "</div>";
@@ -1206,11 +1175,9 @@
         '<button type="button" class="en-go" id="lm-join"' + (busy || !open ? " disabled" : "") + ">" + btnTxt + "</button>" +
         '<p class="lm-after-tip">⏳ ' + T("满额统一上池") + " · 💰 " + T("每 3 天在「我的份额」领 AiLGNS") + " · 🔓 " + T("满 30 天随时可撤原币（不撤自动续期）") + "</p>" +
         renderSettleList();
-      startCountdown(bt.deadlineAt);
       return;
     }
 
-    stopCountdown();
     // ===== TAB 2: 我的份额 & 收益 =====
     if (tab === "mine") {
       if (!account) {
@@ -1355,11 +1322,6 @@
               '<label><span>' + T("最少锁定期（天）") + '</span><input id="lm-nb-lock" type="text" inputmode="numeric" value="' + esc(cfg.lockDays || 30) + '"></label>' +
               '<label><span>' + T("每几天结息（天）") + '</span><input id="lm-nb-settle" type="text" inputmode="numeric" value="' + esc(cfg.settleEveryDays || 3) + '"></label>' +
             "</div>" +
-            '<label><span>' + T("募资倒计时（小时）") + '</span>' +
-              '<div class="lm-presets">' +
-                ["24", "48", "72", "168"].map(function (v) { return '<button type="button" class="lm-mini-btn' + (String(newDeadlineHours) === v ? " on" : "") + '" data-newdl="' + v + '">' + v + "h</button>"; }).join("") +
-              '</div><input id="lm-nb-dl" type="text" inputmode="numeric" value="' + esc(newDeadlineHours) + '">' +
-            "</label>" +
             '<button type="button" class="en-go" id="lm-nb-go"' + (busy || needBind ? " disabled" : "") + '>🚀 ' + T("创建当前期并开放三币拼车") + "</button>" +
           "</div>" +
         "</div>"
@@ -1386,13 +1348,12 @@
         : "";
 
       return '<div class="en-pos">' +
-        '<div class="en-pos-h"><b>🚗 ' + esc(batchLabel(bt)) + '</b><span class="lm-st ' + (bt.readyToLaunch ? "ok" : "wait") + '">' + (bt.readyToLaunch ? "🟢 可立即发车" : ("⏰ 剩 " + fmtCountdown((Number(bt.deadlineAt) || 0) - Date.now()))) + "</span></div>" +
+        '<div class="en-pos-h"><b>🚗 ' + esc(batchLabel(bt)) + '</b><span class="lm-st ' + (bt.readyToLaunch ? "ok" : "wait") + '">' + (bt.readyToLaunch ? ("🟢 " + T("可立即发车")) : ("⏳ " + T("拼车中 · 待发车"))) + "</span></div>" +
         progressBarHtml(bt) +
         fillBar +
         qListHtml +
         '<div class="lm-act-row lm-mt8">' +
           '<button type="button" class="en-go" data-oplaunch="' + esc(bt.id) + '"' + (busy || !bt.readyToLaunch ? " disabled" : "") + '>🚀 ' + (bt.readyToLaunch ? T("满额统一发车（一键加池 + 质押）") : T("双边各满 $55 后即可一键发车")) + "</button>" +
-          '<button type="button" class="lm-mini-btn" data-opext="' + esc(bt.id) + '"' + (busy ? " disabled" : "") + '>⏰ +24h</button>' +
           (!qEntries.length ? '<button type="button" class="lm-mini-btn" data-opclose="' + esc(bt.id) + '">关闭空期</button>' : "") +
         "</div>" +
         (bt.readyToLaunch
@@ -1596,11 +1557,6 @@
     Array.prototype.forEach.call(root.querySelectorAll("[data-newail]"), function (b) {
       b.onclick = function () { newTargetAil = b.getAttribute("data-newail"); var el = document.getElementById("lm-nb-ail"); if (el) el.value = newTargetAil; paintBody(); wire(); };
     });
-    Array.prototype.forEach.call(root.querySelectorAll("[data-newdl]"), function (b) {
-      b.onclick = function () { newDeadlineHours = b.getAttribute("data-newdl"); var el = document.getElementById("lm-nb-dl"); if (el) el.value = newDeadlineHours; paintBody(); wire(); };
-    });
-    var nbDl = document.getElementById("lm-nb-dl");
-    if (nbDl) nbDl.oninput = function () { newDeadlineHours = nbDl.value; };
     var nbInp = document.getElementById("lm-nb-ail");
     if (nbInp) nbInp.oninput = function () { newTargetAil = nbInp.value; paintBody(); wire(); var n = document.getElementById("lm-nb-ail"); if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {} } };
     var nb = document.getElementById("lm-nb-go"); if (nb) nb.onclick = opCreateBatch;
@@ -1611,9 +1567,6 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-oplaunch]"), function (b) {
       b.onclick = function () { var bt = allB.find(function (x) { return x.id === b.getAttribute("data-oplaunch"); }); if (bt) opLaunchBatch(bt); };
-    });
-    Array.prototype.forEach.call(root.querySelectorAll("[data-opext]"), function (b) {
-      b.onclick = function () { opExtendDeadline(b.getAttribute("data-opext"), 24); };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-opml]"), function (b) {
       b.onclick = function () { var id = b.getAttribute("data-opml"); opManualLaunchTx(id, "lm-ml-" + id); };
