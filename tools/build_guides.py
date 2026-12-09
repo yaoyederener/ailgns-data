@@ -601,7 +601,34 @@ def _jsonld_for_page(route, html):
                             "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq],
         })
     graph.append({"@type": "BreadcrumbList", "@id": canonical + "#breadcrumb", "itemListElement": crumbs})
+    guides = _hub_guides(route, html)
+    if guides:
+        graph.append({
+            "@type": "ItemList", "@id": canonical + "#guides",
+            "name": h1, "mainEntityOfPage": {"@id": page_id},
+            "numberOfItems": len(guides),
+            "itemListElement": [{"@type": "ListItem", "position": i, "name": n, "url": ORIGIN + href}
+                                for i, (href, n) in enumerate(guides, 1)],
+        })
     return {"@context": "https://schema.org", "@graph": graph}
+
+
+_HUB_LINK = re.compile(r'<li><a href="(/reference/[^"#?]+/)"[^>]*>(.*?)</a></li>'
+                       r'|<a class="card[^"]*" href="(/reference/[^"#?]+/)">.*?<h2>(.*?)</h2>', re.S)
+
+
+def _hub_guides(route, html):
+    """语言目录页（/reference/<语言>/）上看得见的指南清单：[(站内路径, 链接文字)]，按页面顺序、去重。
+    只取页面里真实存在的链接和文字，供 JSON-LD 的 ItemList 用；其它页面返回空。"""
+    if not re.fullmatch(r'/reference/[a-z-]+/', route):
+        return []
+    seen, out = set(), []
+    for a, an, b, bn in _HUB_LINK.findall(html[html.find('<main'):]):
+        href, name = a or b, _plain(an or bn)
+        if name and href != route and href.startswith(route) and href not in seen and _page_file(href).exists():
+            seen.add(href)
+            out.append((href, name))
+    return out
 
 
 def inject_geo_jsonld():
