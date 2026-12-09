@@ -208,7 +208,15 @@ def rich(text):
 
     s = escape(text, quote=False)
     s = re.sub(r'https?://[^\s<>"\'，。；）)]+', link, s)
-    s = re.sub(r'(?<![/\w.])ailgns\.dev(/#/[A-Za-z0-9/_-]*)', lambda m: f'<a href="{m[1]}">{m[0]}</a>', s)
+    def site(m):
+        # 英文译文的占位写法「ailgns.dev/#/scan/your wallet address」：链接只到 /#/scan/，
+        # 占位词 your 留在链接外（和中文版「ailgns.dev/#/scan/你的钱包地址」一致），不然会链到 /#/scan/your
+        path, tail = m[1], ''
+        if path.endswith('/your'):
+            path, tail = path[:-4], 'your'
+        return f'<a href="{path}">ailgns.dev{path}</a>{tail}'
+
+    s = re.sub(r'(?<![/\w.])ailgns\.dev(/#/[A-Za-z0-9/_-]*)', site, s)
     return s.replace('\n', '<br>')
 
 
