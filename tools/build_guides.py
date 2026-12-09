@@ -177,6 +177,8 @@ def render_geo_meta(lang, title, description, canonical_url):
         '<meta name="twitter:card" content="summary">',
         f'<meta property="bytedance:published_time" content="{escape(published)}">',
         f'<meta property="bytedance:updated_time" content="{escape(upd_bj)}">',
+        # og:type 是 article：发布时间和修改时间成对给出（与 JSON-LD 的 datePublished 同一个值）
+        f'<meta property="article:published_time" content="{escape(published)}">',
         f'<meta property="article:modified_time" content="{escape(upd_utc)}">',
     ])
 
@@ -558,7 +560,8 @@ def _jsonld_for_page(route, html):
     }
     website = {
         "@type": "WebSite", "@id": website_id,
-        "name": "AiLGNS OTC & Ecosystem Reference Hub",
+        # 与首页同一个 @id 的 WebSite 节点保持同名（首页写的是 name=AiLGNS、alternateName=AiLGNS OTC）
+        "name": "AiLGNS", "alternateName": "AiLGNS OTC",
         "url": ORIGIN + "/", "publisher": {"@id": org_id},
         "inLanguage": ["zh-Hans", "en", "ko", "hi"],
     }
