@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-09",
-    "h": "d52da44732bc5a0b2c299a843d0aff28cacb29691236a9ac5c556ad6b4809f74"
+    "h": "63e9a33c0b225da7e6a1af8478aa3aa2b042de6b8a3186d6e9aba156ee5a9b05"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -34,6 +34,10 @@
   "/reference/en/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-09",
     "h": "dcdfac27ae1a5e3e779aaab2953b8aff071d938bc266d0b0c1b1a88e1b683c47"
+  },
+  "/reference/en/anubis-chain-gas-fee-dai-explained/": {
+    "d": "2026-12-09",
+    "h": "f686838ab5014c7e587e395ba93d66b89dd2d267719c5b10349d2101ec4ec8fb"
   },
   "/reference/en/anubis-explorer-scan/": {
     "d": "2026-12-08",
@@ -80,8 +84,8 @@
     "h": "1466387271ac4bbe5260f4b4527b8449fc32ef8df2ddce0e31abd0feef0162c4"
   },
   "/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-08",
-    "h": "9e6a9972b6fd1803232aaf4a48f9cd94e730f3f4ac97538b623fd748aaeeb730"
+    "d": "2026-12-09",
+    "h": "3ab6e5e72c59ff9f6120b84ff0f9d775071ac6705ea8e0e00ffe28a25497d665"
   },
   "/reference/en/bridge/": {
     "d": "2026-12-09",
@@ -137,7 +141,7 @@
   },
   "/reference/en/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-09",
-    "h": "e60eed76d4fab8795cacecbd81ebf43697241d0b3fca9dd6853e0bb8c5d7292d"
+    "h": "3744ba7b489c3b939a41a3ebd072101c4c593806e80d352268400a513d4714fc"
   },
   "/reference/en/official-links/": {
     "d": "2026-12-09",
@@ -229,7 +233,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-09",
-    "h": "651a33464090b2d3328bab7f7c821d56576d82d0450604bb66a74d3cdfde7405"
+    "h": "16582305997d34ca07446f64b54421e4bc6cefac7be619c727d79bea6de2502e"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -254,6 +258,10 @@
   "/reference/hi/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-09",
     "h": "a94fe07fae907955d7b585563528ab9b0fc43a60c971a2055650816b435163d3"
+  },
+  "/reference/hi/anubis-chain-gas-fee-dai-explained/": {
+    "d": "2026-12-09",
+    "h": "85c928e047be5493ae77a67139dffbba85c144363743c883a6213b1da25f1cd1"
   },
   "/reference/hi/anubis-explorer-scan/": {
     "d": "2026-12-08",
@@ -296,8 +304,8 @@
     "h": "f611ba47b28d310c3c222064d443a3ae8566e0378a718c466a1584f7a3ed3431"
   },
   "/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-08",
-    "h": "667eef695bd8f6f93abe4c94f9cdf826da082fc28ee9c036cb6f93e4299fec85"
+    "d": "2026-12-09",
+    "h": "054ca7cb5351c40e64612bdb05208994cd7b4b0ba2b34e5a0f4cd84e10c8d260"
   },
   "/reference/hi/bridge/": {
     "d": "2026-12-09",
@@ -341,7 +349,7 @@
   },
   "/reference/hi/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-09",
-    "h": "13125c73d9b1594544950a6de3a37e5e04949f66a3daf8b94a41c2a0774557b1"
+    "h": "3f3af13c8aabe70e035f42ea565d5658bc620ff9243f0935095fdf24bec01f08"
   },
   "/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-09",
@@ -429,7 +437,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-09",
-    "h": "eedec019052e48c94be350fa729454c6218f3e6c7a5c6c9115458479dc6416d2"
+    "h": "a60e88c74d7a894ee11424ebb30d7ab79b2801952aa711959629817a18074351"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -454,6 +462,10 @@
   "/reference/ko/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-09",
     "h": "1a5bfc04a07ddc67cb2dde481778efd94db77eb25b87d95a811421997ebb8a1b"
+  },
+  "/reference/ko/anubis-chain-gas-fee-dai-explained/": {
+    "d": "2026-12-09",
+    "h": "693be6771107d334a8ea3830fd01f552e46aaa5e0938850fdbccaf36e0081662"
   },
   "/reference/ko/anubis-explorer-scan/": {
     "d": "2026-12-08",
@@ -496,8 +508,8 @@
     "h": "4a865cdfca8ff4e548f2c31b0a8ba193c09d52c9ac57fe88454afd47ed1c97a0"
   },
   "/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-08",
-    "h": "9b6975dda7362d9d7e193d63168eba752268fcf6ad956b8086d2a1dcffe5c475"
+    "d": "2026-12-09",
+    "h": "4c65d4e2fdf464d0a450e63e81f8ec0603f0768c1e7fc7e2fbd2f17df999e98b"
   },
   "/reference/ko/bridge/": {
     "d": "2026-12-09",
@@ -541,7 +553,7 @@
   },
   "/reference/ko/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-09",
-    "h": "bcd294d6fd1a45d59c418ab1fa4c2e0d6a671904885eefdaffc91b9341708e4f"
+    "h": "caa3d8a69574fb5d8ec13f9463a1f3ba37be88ce3ba6a6de8b4e747f93140818"
   },
   "/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-09",
@@ -629,7 +641,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-09",
-    "h": "5e3b37cfc85db4e37e04eeacbf12b9a6fffca6865a0336b173035897a5145c55"
+    "h": "1727c015d0bb2e0e0fbc174bc515e2bf54f520cf24c72e896175de7e95798088"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -658,6 +670,10 @@
   "/reference/zh/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-09",
     "h": "103431da6eac87928d419ff091986427bd7316337a53a587f5e06fc8b2edba50"
+  },
+  "/reference/zh/anubis-chain-gas-fee-dai-explained/": {
+    "d": "2026-12-09",
+    "h": "501cafb5d93e29031c1721e1d9049d817a486747228f8a6e8e0d9aafd36b11d9"
   },
   "/reference/zh/anubis-explorer-scan/": {
     "d": "2026-12-08",
@@ -704,8 +720,8 @@
     "h": "44282840f2c20bc3ef9fcaeb34986f119bbc03dfb8a7ff546a56c7fd4998cb3d"
   },
   "/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-08",
-    "h": "6cdbe9801e5a2baf842214ad1c1fbc1564813fe16662de3f160dd79511b004cc"
+    "d": "2026-12-09",
+    "h": "3650df1a482ea5eae364886748e178fd6daa517d0acee4e5f781e86ed665e52a"
   },
   "/reference/zh/bridge/": {
     "d": "2026-12-09",
@@ -761,7 +777,7 @@
   },
   "/reference/zh/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-09",
-    "h": "2b9db6c620ac0c6c958e80c6b9f94a2bfc0ac4195d7f6bae5b9b20d494592ec5"
+    "h": "7e843dfd46845c25a2ae3af0e0d5e652fc4651fb9a291c73142290d0542f2ef3"
   },
   "/reference/zh/official-links/": {
     "d": "2026-12-08",

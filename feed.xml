@@ -86,6 +86,13 @@
     <summary type="text">「本站通道」当前标示的 0 手续费指桥费为 0，本站兑换服务费也为 0。链上操作仍需 Gas，USDT 与 DAI 的汇率和滑点会影响到手数量。第三方快速通道另行收费，费用和预计到手数量以确认页报价为准。</summary>
   </entry>
   <entry>
+    <title type="text">Polygon / BSC 的 USDT 怎么换成 Anubis 链的 DAI？（两步、本站不收服务费，约 2～4 分钟到） | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/"/>
+    <id>https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">在钱包里打开 https://ailgns.dev/#/usdt ，选「本站通道」，分两步：先在 Polygon 或 BSC 上把 USDT 换成 DAI（KyberSwap / ParaSwap 聚合器自动比价）…</summary>
+  </entry>
+  <entry>
     <title type="text">AWAKE HELIX（awakehelix.io）AiLGNS/LGNS LP 流动性怎么解押与整份场外出售？ | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/awakehelix-lp-liquidity-sell-guide/"/>
     <id>https://ailgns.dev/reference/zh/awakehelix-lp-liquidity-sell-guide/</id>
@@ -119,6 +126,13 @@
     <id>https://ailgns.dev/reference/zh/anubis-origindefi-swap/</id>
     <updated>2026-12-09T00:00:00Z</updated>
     <summary type="text">anubis.origindefi.io/swap 是 Anubis 链（Chain ID 6714）上的官方 DEX 兑换入口，用于兑换 LGNS、DAI 等资产。</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis Chain 6714 Gas 费用详解：注册、Swap 与 OTC 需要多少原生 DAI | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/"/>
+    <id>https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">Anubis Chain（Chain ID 6714，原生 Gas 代币 DAI）上，注册、Swap 与 OTC 的 Gas 通常只需 0.001–0.05 DAI，但 Anubis LGNS 在…</summary>
   </entry>
   <entry>
     <title type="text">.ailgns 链上 Web3 域名怎么注册、设为主名字与参与社区空投？ | AiLGNS OTC</title>
@@ -233,6 +247,13 @@
     <summary type="text">기본 경로에서 현재 표시하는 수수료 0은 브리지 수수료와 사이트의 교환 서비스 수수료에 적용됩니다. 네트워크 가스비는 별도이며 USDT와 DAI의 환율 및 슬리피지에 따라 수령량이 달라집니다.</summary>
   </entry>
   <entry>
+    <title type="text">Polygon · BSC의 USDT를 Anubis 체인 DAI로 바꾸는 방법 (2단계, AiLGNS 서비스 수수료 없음) | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/"/>
+    <id>https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">지갑에서 https://ailgns.dev/#/usdt 를 열고 기본 채널을 선택하면 두 단계로 끝납니다. 먼저 Polygon 또는 BSC에서 USDT를 DAI로 바꾸고(KyberSwap / ParaSwap…</summary>
+  </entry>
+  <entry>
     <title type="text">AWAKE HELIX(awakehelix.io) AiLGNS/LGNS LP 유동성 언스테이킹 및 OTC 매도 가이드 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/awakehelix-lp-liquidity-sell-guide/"/>
     <id>https://ailgns.dev/reference/ko/awakehelix-lp-liquidity-sell-guide/</id>
@@ -266,6 +287,13 @@
     <id>https://ailgns.dev/reference/ko/anubis-origindefi-swap/</id>
     <updated>2026-12-09T00:00:00Z</updated>
     <summary type="text">anubis.origindefi.io/swap은 Anubis 체인(Chain ID 6714)의 DEX 스왑 페이지입니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">아누비스 체인 6714 가스비 완전 정리: 등록·스왑·OTC에 필요한 네이티브 DAI | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/"/>
+    <id>https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">아누비스 체인(Chain ID 6714)의 가스비는 네이티브 DAI로 지불하며, 일반 등록·스왑·OTC 거래는 보통 0.001~0.05 DAI면 충분합니다.</summary>
   </entry>
   <entry>
     <title type="text">.ailgns 온체인 Web3 도메인 등록, 대표 이름 설정 및 커뮤니티 에어드롭 가이드 | AiLGNS OTC</title>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/hi/origindefi-io-guide/</id>
     <updated>2026-12-09T00:00:00Z</updated>
     <summary type="text">origindefi.io Origin DeFi (LGNS) का विकेंद्रीकृत Web3 पोर्टल है जहाँ कोई पासवर्ड या ईमेल लॉगिन नहीं होता, बल्कि सीधा Web3 वॉलेट जुड़ता है।</summary>
-  </entry>
-  <entry>
-    <title type="text">iPhone और Android पर origindefi.io / awakehelix.io DApp ब्राउज़र और सुरक्षित PWA सेटअप गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/"/>
-    <id>https://ailgns.dev/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">कोई भी अनजान APK डाउनलोड न करें। मोबाइल पर OKX, Bitget, TokenPocket या MetaMask के इन-बिल्ट DApp ब्राउज़र में…</summary>
-  </entry>
-  <entry>
-    <title type="text">आधिकारिक लिंक डायरेक्टरी: origindefi.io, Anubis Swap, AWAKE HELIX और AiLGNS मिरर | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/"/>
-    <id>https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">origindefi.io Origin DeFi / LGNS का मुख्य प्रोटोकॉल है जिसमें केवल Web3 वॉलेट लॉगिन होता है (ईमेल या पासवर्ड नहीं), anubis.origindefi.io/swap आधिकारिक Anubis Chain DEX…</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin LGNS Website Wallet Login गाइड (No Password / No APK): MetaMask, OKX, Bitget और TokenPocket से सुरक्षित जुड़ें | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origin-lgns-login-wallet-setup/"/>
-    <id>https://ailgns.dev/reference/hi/origin-lgns-login-wallet-setup/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">जो लोग 'origin lgns login app' या 'origin lgns website login password' खोज रहे हैं, उनके लिए ज़रूरी जानकारी: असली origindefi.io और awakehelix.io में कोई पासवर्ड या APK…</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin LGNS (origindefi.io) आधिकारिक वेबसाइट, सुरक्षित इनवाइट रजिस्ट्रेशन और स्कैम जांच गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origin-lgns-aladdin-official-guide/"/>
-    <id>https://ailgns.dev/reference/hi/origin-lgns-aladdin-official-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">Origin LGNS (origindefi.io), anubis.origindefi.io/swap और awakehelix.io/#/swap 100% नॉन-कस्टोडियल Web3 DApp हैं जिनमें कोई पासवर्ड लॉगिन नहीं होता।</summary>
   </entry>
 </feed>
