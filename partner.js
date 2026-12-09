@@ -503,15 +503,24 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         '<details class="ptn-day sum"><summary class="ptn-lh5"><span>' + sumLabel + (sumP.k && sumP.k < daysArr.length ? " <small>有数 " + sumP.k + " 天</small>" : "") + '</span><span class="m">' + (sumV.k ? fm(sumV.all, 0) + (sumV.est ? estTag : "") : "—") + "</span><span>" + (sumP.payersN ? fm(sumP.payersN, 0) + " 人次" : "—") + "</span><span>" + fm(sumOf(daysArr, "fillDai"), 0) + "</span><span>" + fm(sumOf(daysArr, "v1"), 0) + "</span></summary>" +
         detail(sumP.k ? sumP : null, null, sumOf(daysArr, "fills"), sumOf(daysArr, "nmN"), row("来访", fm(sumOf(daysArr, "v"), 0) + " 次打开 · App 装机 " + sumOf(daysArr, "an") + " 台 · 在线最高 " + daysArr.reduce(function (m, r, i) { return Math.max(m, pkOf(r, i)); }, 0) + " 人"), sumLabel + "净营收合计", sumV, true) + "</details></div>";
     };
-    var revTabs = '<div class="ptn-fbox">' +
-      '<div class="ptn-fhd"><h3 class="ad-h" style="margin:0">🧾 哪些功能有人付费 · 付了多少</h3>' +
-      '<div class="ptn-tabs" id="ptn-rtabs">' +
-      '<button type="button" data-p="d0" class="on">今天</button>' +
-      '<button type="button" data-p="d1">昨天</button>' +
-      '<button type="button" data-p="w7">近 7 天</button>' +
-      (w30.length > 7 ? '<button type="button" data-p="w30">近 ' + w30.length + " 天</button>" : "") +
-      "</div></div>" +
-      '<div id="ptn-fbody">' + featureBoard(PS7[0], DV[0], false) + "</div></div>";
+    var revSumHtml = function (P, v, isMulti, lbl) {
+      return esc(lbl) + " <b>" + (v ? ap(v.all) : "—") + "</b>" + (P ? " · " + payCntTxt(P, isMulti) : "");
+    };
+    var revTabs = '<details class="ptn-fbox ptn-fdet" id="ptn-fdet">' +
+      '<summary class="ptn-fdet-sum">' +
+        '<span class="ptn-fdet-l"><b class="ptn-fdet-t">🧾 哪些功能有人付费 · 付了多少</b><span class="ptn-fdet-meta" id="ptn-fdet-meta">' + revSumHtml(PS7[0], DV[0], false, "今天") + "</span></span>" +
+        '<span class="ptn-fdet-btn"><span class="ptn-fdet-o">展开明细</span><span class="ptn-fdet-c">收起明细</span><i class="ptn-fdet-chv" aria-hidden="true">▾</i></span>' +
+      "</summary>" +
+      '<div class="ptn-fdet-bd">' +
+        '<div class="ptn-fhd" style="margin:6px 0 8px"><span class="muted" style="font-size:12px">切换周期查看各功能付费明细</span>' +
+        '<div class="ptn-tabs" id="ptn-rtabs">' +
+        '<button type="button" data-p="d0" class="on">今天</button>' +
+        '<button type="button" data-p="d1">昨天</button>' +
+        '<button type="button" data-p="w7">近 7 天</button>' +
+        (w30.length > 7 ? '<button type="button" data-p="w30">近 ' + w30.length + " 天</button>" : "") +
+        "</div></div>" +
+        '<div id="ptn-fbody">' + featureBoard(PS7[0], DV[0], false) + "</div>" +
+      "</div></details>";
     var daySwitch = '<div class="ptn-fhd" style="margin:14px 0 6px"><h3 class="ad-h" style="margin:0">📅 每日营收明细（点任意一天看全功能付费详情）</h3>' +
       (w30.length > 7 ? '<div class="ptn-tabs" id="ptn-dtabs"><button type="button" data-d="7" class="on">近 7 天</button><button type="button" data-d="30">近 ' + w30.length + " 天</button></div>" : "") +
       '</div><div id="ptn-dlist">' + renderDayList(w7, PS7, DV, SUM, W, "近 7 天") + "</div>";
@@ -530,17 +539,17 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       fourChainsHtml(j);
     // 绑定周期切换回调（渲染完 DOM 后执行）
     var bindRevTabs = function () {
-      var rt = document.getElementById("ptn-rtabs"), fb = document.getElementById("ptn-fbody");
+      var rt = document.getElementById("ptn-rtabs"), fb = document.getElementById("ptn-fbody"), fmEl = document.getElementById("ptn-fdet-meta");
       if (rt && fb) {
         rt.onclick = function (e) {
           var bt = e.target && e.target.closest ? e.target.closest("button[data-p]") : null;
           if (!bt) return;
           var p = bt.getAttribute("data-p");
           [].forEach.call(rt.querySelectorAll("button"), function (x) { x.className = x === bt ? "on" : ""; });
-          if (p === "d0") fb.innerHTML = featureBoard(PS7[0], DV[0], false);
-          else if (p === "d1") fb.innerHTML = featureBoard(PS7[1], DV[1], false);
-          else if (p === "w7") fb.innerHTML = featureBoard(SUM, W, true);
-          else fb.innerHTML = featureBoard(SUM30, W30, true);
+          if (p === "d0") { fb.innerHTML = featureBoard(PS7[0], DV[0], false); if (fmEl) fmEl.innerHTML = revSumHtml(PS7[0], DV[0], false, "今天"); }
+          else if (p === "d1") { fb.innerHTML = featureBoard(PS7[1], DV[1], false); if (fmEl) fmEl.innerHTML = revSumHtml(PS7[1], DV[1], false, "昨天"); }
+          else if (p === "w7") { fb.innerHTML = featureBoard(SUM, W, true); if (fmEl) fmEl.innerHTML = revSumHtml(SUM, W, true, "近 7 天"); }
+          else { fb.innerHTML = featureBoard(SUM30, W30, true); if (fmEl) fmEl.innerHTML = revSumHtml(SUM30, W30, true, "近 " + w30.length + " 天"); }
         };
       }
       var dt = document.getElementById("ptn-dtabs"), dl = document.getElementById("ptn-dlist");
