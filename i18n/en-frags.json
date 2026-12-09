@@ -9883,5 +9883,8 @@
   "已拼": "Filled",
   "目标": "Cap",
   "最低": "Min",
-  "已满": "Filled"
+  "已满": "Filled",
+  "上期顺延队首": "Rolled to Front",
+  "顺延": "Rolled",
+  "可以！官方高息池是 AiLGNS/gLGNS 和 AiLGNS/LGNS，手里有 AiLGNS、gLGNS 或 LGNS 任意一种单币都可以选对应期次拼车，满额后统一 0 税加池上链；若当期暂未 100% 配满，专户可按已配平额度「有多少配多少」提前发车，多余资金按先到先得自动顺延至下期队首（0 损耗、无需重转）。": "Yes! Official high-APR pools are AiLGNS/gLGNS and AiLGNS/LGNS. Supply any single coin (AiLGNS, gLGNS, or LGNS) to join; full rounds add LP tax-free together. If a round isn't 100% matched yet, the vault can launch the balanced portion early, and any excess automatically rolls to the front of the next round FIFO (zero loss, no re-transfer needed)."
 }

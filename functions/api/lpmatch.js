@@ -11,6 +11,7 @@ import {
   splitBatchSettlement,
   planBatchExit,
   distributeBatchExit,
+  allocateLaunchFifo,
   claimText,
   exitText,
   cancelExitText,
@@ -138,10 +139,11 @@ async function loadCfg(kv) {
   const lockDays = Math.max(LPMATCH.minLockDays, Math.min(LPMATCH.maxLockDays, Number(saved && saved.lockDays) || LPMATCH.defaultLockDays));
   const settleEveryDays = Math.max(LPMATCH.minSettleDays, Math.min(LPMATCH.maxSettleDays, Number(saved && saved.settleEveryDays) || LPMATCH.defaultSettleDays));
   const paused = !!(saved && saved.paused);
+  const autoMatchVault = saved ? saved.autoMatchVault !== false : true;
   const note = String((saved && saved.note) || "");
   return {
     vault, vaultDomain, leader, operator, owner: LPMATCH.owner,
-    recoupBps, lockDays, settleEveryDays, paused, note,
+    recoupBps, lockDays, settleEveryDays, paused, autoMatchVault, note,
     updatedAt: (saved && saved.updatedAt) || 0,
     ailSideBps: LPMATCH.ailSideBps,
     tokBSideBps: LPMATCH.tokBSideBps,
@@ -288,6 +290,23 @@ function enrichBatch(bt, entries, chain) {
   const tokBFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((tokBQueuedAilEq / ailTargetNum) * 1000) / 10) : 0;
   const ailFull = ailTargetNum > 0 && (ailRemainNum <= 0.0001 || ailFillPct >= 100);
   const tokBFull = ailTargetNum > 0 && (tokBRemainAilEq <= 0.0001 || tokBRemainNum <= 0 || tokBFillPct >= 100);
+  const matchableAilEq = r6(Math.min(ailQNum, tokBQueuedAilEq));
+  const matchableTokBNum = bToAil > 0
+    ? (tokB.dec === 9 ? Math.floor((matchableAilEq / bToAil) * 100) / 100 : r6(matchableAilEq / bToAil))
+    : 0;
+  const matchableTotalDai = Math.round(matchableAilEq * ailPx * 2 * 100) / 100;
+  const balTol = Math.max(0.01, Math.max(ailQNum, tokBQueuedAilEq) * 0.02);
+  const isBalanced = matchableAilEq > 0 && Math.abs(ailQNum - tokBQueuedAilEq) <= balTol;
+  const excessSide = (ailQNum > tokBQueuedAilEq + Math.max(0.01, ailQNum * 0.02))
+    ? "ail"
+    : (tokBQueuedAilEq > ailQNum + Math.max(0.01, tokBQueuedAilEq * 0.02))
+      ? "tokB"
+      : "";
+  const excessAmt = excessSide === "ail"
+    ? r6(ailQNum - matchableAilEq)
+    : excessSide === "tokB"
+      ? (tokB.dec === 9 ? Math.floor(Math.max(0, bQNum - matchableTokBNum) * 100) / 100 : r6(Math.max(0, bQNum - matchableTokBNum)))
+      : 0;
 
   let exitPlan = null;
   if (bt.status === "active" && exitReqCount > 0) {
@@ -329,6 +348,12 @@ function enrichBatch(bt, entries, chain) {
     tokBRemainDai: Math.max(0, Math.round((target - bQDai) * 100) / 100),
     tokBFillPct,
     tokBFull,
+    matchableAilEq,
+    matchableTokBNum,
+    matchableTotalDai,
+    isBalanced,
+    excessSide,
+    excessAmt,
     readyToLaunch: bt.status === "open" && ailQDai >= LPMATCH.minLaunchSideDai * 0.95 && bQDai >= LPMATCH.minLaunchSideDai * 0.95,
     queuedCount,
     activeCount,
@@ -448,6 +473,62 @@ export async function onRequestGet({ request, env }) {
   return J(resp);
 }
 
+function applyAutoVaultMatchToBatch(bt, batches, entries, cfg, chain) {
+  const vaultAil = (chain && chain.vault) ? chain.vault.ailBal : 0;
+  if (!(vaultAil > 0.0001) || !bt || bt.status !== "open") return 0;
+  const openIds = new Set(batches.filter((x) => x.status === "open").map((x) => x.id));
+  let alreadyQueued = 0;
+  for (const e of entries) {
+    if (e.status === "queued" && e.side === "ail" && openIds.has(e.batchId)) {
+      alreadyQueued += Number(e.amtNum) || 0;
+    }
+  }
+  const freeAil = Math.max(0, vaultAil - alreadyQueued);
+  if (!(freeAil >= 0.0001)) return 0;
+
+  const cur = enrichBatch(bt, entries, chain);
+  const deficit = r6(Math.max(0, cur.tokBQueuedAilEq - cur.ailQueuedNum));
+  const addAil = r6(Math.min(freeAil, deficit, cur.ailRemainNum));
+  if (!(addAil >= 0.0001)) return 0;
+
+  const addWei = BigInt(Math.round(addAil * 1e6)) * (10n ** 12n);
+  const ailPx = (chain && chain.ailPx) || 900;
+  const existing = entries.find((e) => e.batchId === bt.id && e.status === "queued" && e.side === "ail" && e.depositTx === "vault-balance");
+  if (existing) {
+    const nextW = toBi(existing.amtWei) + addWei;
+    const nextNum = r6(toDec(nextW, 18));
+    existing.amtWei = nextW.toString();
+    existing.amtNum = nextNum;
+    existing.sideDaiAtJoin = Math.round(nextNum * ailPx * 100) / 100;
+  } else {
+    entries.unshift({
+      id: "EN-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase(),
+      batchId: bt.id,
+      poolId: bt.poolId,
+      side: "ail",
+      tokenSym: "AiLGNS",
+      tokenAddr: LPMATCH.tokens.ailgns.addr,
+      tokenDec: 18,
+      user: low(cfg.leader || cfg.vault),
+      amtWei: addWei.toString(),
+      amtNum: addAil,
+      sideDaiAtJoin: Math.round(addAil * ailPx * 100) / 100,
+      lpShares: "0",
+      depositTx: "vault-balance",
+      depositAt: Date.now(),
+      status: "queued",
+      earnedAil: 0,
+      paidAil: 0,
+      exitReqAt: 0,
+      exitTx: "",
+      returnTx: "",
+      returnAmt: "",
+      exitedAt: 0
+    });
+  }
+  return addAil;
+}
+
 // 1. 客户三币任选参与某期拼车（链上 Transfer 回执严格核验 + 防重放）
 async function handleJoin(env, kv, cfg, b) {
   if (!isAddr(cfg.vault)) return J({ ok: false, error: "撮合专户钱包尚未绑定，请等待站长启用" }, 503);
@@ -549,9 +630,13 @@ async function handleJoin(env, kv, cfg, b) {
     exitedAt: 0
   };
   entries.unshift(entry);
+  let autoMatchedAil = 0;
+  if (side === "tokB" && cfg.autoMatchVault && isAddr(cfg.vault)) {
+    autoMatchedAil = applyAutoVaultMatchToBatch(bt, batches, entries, cfg, chain);
+  }
 
   await Promise.all([
-    kv.put(K_ENTRIES, JSON.stringify(entries.slice(0, 1000))),
+    kv.put(K_ENTRIES, JSON.stringify(entries.slice(0, 1200))),
     kv.put("lpmatch:tx:" + tx, entry.id)
   ]);
 
@@ -560,11 +645,12 @@ async function handleJoin(env, kv, cfg, b) {
     await alertOwner(
       env,
       "🤝 撮合 LP 拼车入单（" + bt.title + "）：客户 " + a.slice(0, 8) + "… 转入 " + entry.amtNum + " " + tok.sym + "（≈$" + Math.round(sideDai) + "）" +
+      (autoMatchedAil > 0 ? (" · ⚡ 已自动配入专户 " + autoMatchedAil + " AiLGNS") : "") +
       (enriched.readyToLaunch ? " · 🚀 本期双边已达标，可一键统一发车！" : " · 左端 " + enriched.ailFillPct + "% / 右端 " + enriched.tokBFillPct + "%")
     );
   } catch (e) {}
 
-  return J({ ok: true, entry, batch: enriched });
+  return J({ ok: true, entry, batch: enriched, autoMatchedAil });
 }
 
 // 2. 零 Gas 签名申请领取已结清 AiLGNS 收益
@@ -704,6 +790,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       ? Math.max(LPMATCH.minSettleDays, Math.min(LPMATCH.maxSettleDays, Math.round(Number(b.settleEveryDays))))
       : cfg.settleEveryDays;
     const paused = b.paused !== undefined ? !!b.paused : cfg.paused;
+    const autoMatchVault = b.autoMatchVault !== undefined ? !!b.autoMatchVault : cfg.autoMatchVault;
 
     const nextCfg = {
       vault,
@@ -715,6 +802,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       lockDays,
       settleEveryDays,
       paused,
+      autoMatchVault,
       note: b.note !== undefined ? String(b.note).slice(0, 200) : cfg.note,
       updatedAt: Date.now(),
       ailSideBps: LPMATCH.ailSideBps,
@@ -858,8 +946,88 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       exitedAt: 0
     };
     entries.unshift(entry);
-    await kv.put(K_ENTRIES, JSON.stringify(entries.slice(0, 1000)));
+    await kv.put(K_ENTRIES, JSON.stringify(entries.slice(0, 1200)));
     return J({ ok: true, entry, batch: enrichBatch(bt, entries, chain) });
+  }
+
+  // 4.3c 撤回专户余额的虚拟计入单（不涉及链上转账，只释放占用额度）
+  if (act === "vault_unfill") {
+    const entryId = String(b.entryId || "").trim();
+    if (!entryId) return J({ ok: false, error: "缺少记录编号" }, 400);
+    const entries = (await kv.get(K_ENTRIES, "json")) || [];
+    const idx = entries.findIndex((x) => x.id === entryId);
+    if (idx < 0) return J({ ok: false, error: "找不到这笔记录" }, 404);
+    const en = entries[idx];
+    if (en.status !== "queued" || en.depositTx !== "vault-balance") {
+      return J({ ok: false, error: "仅排队中的专户余额计入单可直接撤回" }, 400);
+    }
+    entries.splice(idx, 1);
+    await kv.put(K_ENTRIES, JSON.stringify(entries));
+    return J({ ok: true, removedId: en.id });
+  }
+
+  // 4.3d 一键自动匹配专户空闲 AiLGNS：回收全部排队中的专户余额配额，优先高年化池按各池客户单缺口重配
+  if (act === "auto_match_vault") {
+    if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
+    const [batches, rawEntries] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || [])
+    ]);
+    const chain = await readVaultChain(cfg.vault);
+    const openBatches = batches.filter((x) => x.status === "open");
+    if (!openBatches.length) return J({ ok: false, error: "当前没有拼车中的期次" }, 400);
+
+    const openIds = new Set(openBatches.map((x) => x.id));
+    const entries = rawEntries.filter((e) => !(e.status === "queued" && e.side === "ail" && e.depositTx === "vault-balance" && openIds.has(e.batchId)));
+    const vaultAil = (chain && chain.vault) ? chain.vault.ailBal : 0;
+    let custAilQueued = 0;
+    for (const e of entries) {
+      if (e.status === "queued" && e.side === "ail" && openIds.has(e.batchId)) custAilQueued += Number(e.amtNum) || 0;
+    }
+    let freeAil = Math.max(0, vaultAil - custAilQueued);
+    const sortedOpen = openBatches.slice().sort((a, b) => (a.poolId === "glgns" ? -1 : 1) - (b.poolId === "glgns" ? -1 : 1));
+    const ailPx = (chain && chain.ailPx) || 900;
+    const matchedBatches = [];
+    let totalAllocatedAil = 0;
+
+    for (const bt of sortedOpen) {
+      if (!(freeAil >= 0.0001)) break;
+      const cur = enrichBatch(bt, entries, chain);
+      const deficit = r6(Math.max(0, cur.tokBQueuedAilEq - cur.ailQueuedNum));
+      const addAil = r6(Math.min(freeAil, deficit, cur.ailRemainNum));
+      if (!(addAil >= 0.0001)) continue;
+      const addWei = BigInt(Math.round(addAil * 1e6)) * (10n ** 12n);
+      entries.unshift({
+        id: "EN-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase(),
+        batchId: bt.id,
+        poolId: bt.poolId,
+        side: "ail",
+        tokenSym: "AiLGNS",
+        tokenAddr: LPMATCH.tokens.ailgns.addr,
+        tokenDec: 18,
+        user: low(cfg.leader || cfg.vault),
+        amtWei: addWei.toString(),
+        amtNum: addAil,
+        sideDaiAtJoin: Math.round(addAil * ailPx * 100) / 100,
+        lpShares: "0",
+        depositTx: "vault-balance",
+        depositAt: Date.now(),
+        status: "queued",
+        earnedAil: 0,
+        paidAil: 0,
+        exitReqAt: 0,
+        exitTx: "",
+        returnTx: "",
+        returnAmt: "",
+        exitedAt: 0
+      });
+      freeAil = r6(Math.max(0, freeAil - addAil));
+      totalAllocatedAil = r6(totalAllocatedAil + addAil);
+      matchedBatches.push({ batchId: bt.id, poolId: bt.poolId, allocatedAil: addAil });
+    }
+
+    await kv.put(K_ENTRIES, JSON.stringify(entries.slice(0, 1200)));
+    return J({ ok: true, totalAllocatedAil: r6(totalAllocatedAil), remainingFreeAil: r6(freeAil), matchedBatches });
   }
 
   // 4.4 发车前原路退回单笔拼车
@@ -890,9 +1058,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     return J({ ok: true, entry: en });
   }
 
-  // 4.5 满额一键统一发车（链上验证 LP 存入官方 Gauge → 全期同日锁 30 天 + 3 天结算钟启动）
+  // 4.5 满额 / 有多少配多少 一键统一发车（支持按 FIFO 自动上池配平部分、多余资金自动滚入下期队首）
   if (act === "launch_batch") {
     const batchId = String(b.batchId || "").trim(), stakeTx = low(b.stakeTx || b.tx || "");
+    const addLpTx = low(b.addLpTx || "");
     if (!batchId || !isTx(stakeTx)) return J({ ok: false, error: "缺少期次编号或质押交易号" }, 400);
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
     if (await kv.get("lpmatch:stx:" + stakeTx)) return J({ ok: false, error: "这笔质押交易号已登记过，不能重复绑定" }, 400);
@@ -912,9 +1081,13 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     }
 
     const pool = LPMATCH.pools[bt.poolId];
-    let rc, blk;
+    let rc, blk, addRc = null, chain = null;
     try {
-      rc = await rpc("eth_getTransactionReceipt", [stakeTx]);
+      [rc, addRc, chain] = await Promise.all([
+        rpc("eth_getTransactionReceipt", [stakeTx]),
+        isTx(addLpTx) ? rpc("eth_getTransactionReceipt", [addLpTx]).catch(() => null) : Promise.resolve(null),
+        readVaultChain(cfg.vault).catch(() => null)
+      ]);
       if (rc) blk = await rpc("eth_getBlockByNumber", [rc.blockNumber, false]);
     } catch (e) { return J({ ok: false, error: "读链失败，请重试" }, 502); }
     if (!rc || rc.status !== "0x1" || !blk) return J({ ok: false, error: "链上未确认该笔质押交易" }, 400);
@@ -928,41 +1101,154 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     for (const e of ailList) sumAilW += toBi(e.amtWei);
     for (const e of bList) sumBW += toBi(e.amtWei);
 
+    let usedAilWei = 0n, usedBWei = 0n;
+    if (addRc && addRc.status === "0x1") {
+      const outA = sumTransfer(addRc, LPMATCH.tokens.ailgns.addr, cfg.vault, null);
+      const inA  = sumTransfer(addRc, LPMATCH.tokens.ailgns.addr, null, cfg.vault);
+      const outB = sumTransfer(addRc, LPMATCH.tokens[pool.tokB].addr, cfg.vault, null);
+      const inB  = sumTransfer(addRc, LPMATCH.tokens[pool.tokB].addr, null, cfg.vault);
+      const netA = outA > inA ? outA - inA : 0n;
+      const netB = outB > inB ? outB - inB : 0n;
+      if (netA > 0n && netB > 0n) {
+        usedAilWei = netA > sumAilW ? sumAilW : netA;
+        usedBWei = netB > sumBW ? sumBW : netB;
+      }
+    }
+    if ((usedAilWei <= 0n || usedBWei <= 0n) && toBi(b.ailUsedWei) > 0n && toBi(b.tokBUsedWei) > 0n) {
+      const ca = toBi(b.ailUsedWei), cb = toBi(b.tokBUsedWei);
+      usedAilWei = ca > sumAilW ? sumAilW : ca;
+      usedBWei = cb > sumBW ? sumBW : cb;
+    }
+    if (usedAilWei <= 0n || usedBWei <= 0n) {
+      const resPair = chain && chain.reserves && chain.reserves[bt.poolId];
+      const r0 = resPair ? toBi(resPair.r0) : 0n;
+      const r1 = resPair ? toBi(resPair.r1) : 0n;
+      if (r0 > 0n && r1 > 0n) {
+        const bNeed = (sumAilW * r1) / r0;
+        if (bNeed <= sumBW) {
+          usedAilWei = sumAilW;
+          usedBWei = bNeed;
+        } else {
+          usedBWei = sumBW;
+          const aNeed = (sumBW * r0) / r1;
+          usedAilWei = aNeed > sumAilW ? sumAilW : aNeed;
+        }
+      } else {
+        usedAilWei = sumAilW;
+        usedBWei = sumBW;
+      }
+    }
+
+    const otherOpen = batches.find((x) => x.id !== bt.id && x.status === "open" && x.poolId === bt.poolId);
+    const nextBatchNum = batches.reduce((m, x) => Math.max(m, Number(x.num) || 0), 0) + 1;
+    const nextBatchId = otherOpen ? otherOpen.id : ("BT-" + nextBatchNum);
+
+    const resA = allocateLaunchFifo(ailList, usedAilWei, lpWei, nextBatchId, 18);
+    const resB = allocateLaunchFifo(bList, usedBWei, lpWei, nextBatchId, pool.tokBDec);
+    const hasRoll = (resA.rolloverNewEntries.length + resA.rolloverMoves.length + resB.rolloverNewEntries.length + resB.rolloverMoves.length) > 0;
+
+    let createdNextBt = null;
+    if (hasRoll && !otherOpen) {
+      createdNextBt = {
+        id: nextBatchId,
+        num: nextBatchNum,
+        title: "当前期 · " + pool.name,
+        poolId: bt.poolId,
+        targetSideDai: bt.targetSideDai,
+        targetAil: bt.targetAil,
+        lockDays: bt.lockDays,
+        settleEveryDays: bt.settleEveryDays,
+        status: "open",
+        createdAt: Date.now(),
+        launchedAt: 0,
+        unlockAt: 0,
+        nextSettleAt: 0,
+        stakeTx: "",
+        initialLp: "0",
+        activeLp: "0",
+        launchedAil: 0,
+        launchedTokB: 0,
+        note: ""
+      };
+      batches.unshift(createdNextBt);
+    }
+
     const launchedAt = parseInt(blk.timestamp, 16) * 1000 || Date.now();
     bt.status = "active";
     bt.stakeTx = stakeTx;
+    if (isTx(addLpTx)) bt.addLpTx = addLpTx;
     bt.launchedAt = launchedAt;
     bt.unlockAt = launchedAt + (bt.lockDays || 30) * 86400e3;
     bt.nextSettleAt = launchedAt + (bt.settleEveryDays || 3) * 86400e3;
     bt.initialLp = lpWei.toString();
     bt.activeLp = lpWei.toString();
-    bt.launchedAil = Number(b.ailUsed) > 0 ? r6(Number(b.ailUsed)) : r6(toDec(sumAilW, 18));
-    bt.launchedTokB = Number(b.tokBUsed) > 0 ? r6(Number(b.tokBUsed)) : r6(toDec(sumBW, pool.tokBDec));
+    bt.launchedAil = resA.matchedWei > 0n ? r6(toDec(resA.matchedWei, 18)) : (Number(b.ailUsed) > 0 ? r6(Number(b.ailUsed)) : r6(toDec(sumAilW, 18)));
+    const bDec = pool.tokBDec;
+    bt.launchedTokB = resB.matchedWei > 0n
+      ? (bDec === 9 ? Math.floor(toDec(resB.matchedWei, 9) * 100) / 100 : r6(toDec(resB.matchedWei, bDec)))
+      : (Number(b.tokBUsed) > 0 ? r6(Number(b.tokBUsed)) : r6(toDec(sumBW, bDec)));
 
-    const notified = new Set();
-    for (const e of ailList) {
-      e.status = "active";
-      e.lpShares = ((toBi(e.amtWei) * lpWei) / sumAilW).toString();
-      notified.add(low(e.user));
-    }
-    for (const e of bList) {
-      e.status = "active";
-      e.lpShares = ((toBi(e.amtWei) * lpWei) / sumBW).toString();
-      notified.add(low(e.user));
-    }
+    const entryMap = new Map(entries.map((x) => [x.id, x]));
+    const activeUsers = new Set();
+    const rolledUsers = new Set();
+    const applyRes = (res) => {
+      for (const u of res.activeUpdates) {
+        const en = entryMap.get(u.entryId);
+        if (!en) continue;
+        en.status = "active";
+        en.lpShares = u.lpShares;
+        if (u.split) {
+          en.amtWei = u.newAmtWei;
+          en.amtNum = u.newAmtNum;
+          en.sideDaiAtJoin = u.newSideDai;
+        }
+        activeUsers.add(low(en.user));
+      }
+      for (const mv of res.rolloverMoves) {
+        const en = entryMap.get(mv.entryId);
+        if (!en) continue;
+        en.batchId = mv.nextBatchId;
+        en.rolledFrom = mv.rolledFrom;
+        rolledUsers.add(low(en.user));
+      }
+      for (const ne of res.rolloverNewEntries) {
+        rolledUsers.add(low(ne.user));
+      }
+    };
+    applyRes(resA);
+    applyRes(resB);
+    const rolloverNewAll = resA.rolloverNewEntries.concat(resB.rolloverNewEntries);
+    if (rolloverNewAll.length) entries.unshift(...rolloverNewAll);
+    const rolloverCount = rolloverNewAll.length + resA.rolloverMoves.length + resB.rolloverMoves.length;
 
     await Promise.all([
       kv.put(K_BATCHES, JSON.stringify(batches)),
-      kv.put(K_ENTRIES, JSON.stringify(entries)),
+      kv.put(K_ENTRIES, JSON.stringify(entries.slice(0, 1200))),
       kv.put("lpmatch:stx:" + stakeTx, bt.id)
     ]);
 
-    for (const addr of Array.from(notified).slice(0, 60)) {
-      try {
-        await pushInbox(kv, addr, "sys", "🚀 " + bt.title + " 已统一发车上池！即日起锁 " + bt.lockDays + " 天（到期默认自动续期），每 " + bt.settleEveryDays + " 天统一结算 442 分红。", "#/lpmatch");
-      } catch (e) {}
+    const allNotified = new Set([...activeUsers, ...rolledUsers]);
+    for (const addr of Array.from(allNotified).slice(0, 60)) {
+      const hasAct = activeUsers.has(addr);
+      const hasRollU = rolledUsers.has(addr);
+      let msg;
+      if (hasAct && hasRollU) {
+        msg = "🚀 " + bt.title + " 已先配平 " + bt.launchedAil + " AiLGNS 发车起息！你的份额已部分上池，未配满余量已自动顺延至 " + nextBatchId + " 队首继续排队。";
+      } else if (hasRollU && !hasAct) {
+        msg = "⏭️ " + bt.title + " 已按当前可配平额度（" + bt.launchedAil + " AiLGNS）先行发车；你的排队单已自动顺延至 " + nextBatchId + " 队首继续等待配对（0 损耗、无需重转）。";
+      } else {
+        msg = "🚀 " + bt.title + " 已发车上池！即日起锁 " + bt.lockDays + " 天（到期默认自动续期），每 " + bt.settleEveryDays + " 天统一结算 442 分红。";
+      }
+      try { await pushInbox(kv, addr, "sys", msg, "#/lpmatch"); } catch (e) {}
     }
-    return J({ ok: true, batch: bt });
+    return J({
+      ok: true,
+      batch: bt,
+      nextBatch: createdNextBt || (hasRoll ? otherOpen : null),
+      rolloverCount,
+      launchedAil: bt.launchedAil,
+      launchedTokB: bt.launchedTokB
+    });
   }
 
   // 4.6 每 3 天统一结算 442 分红（链上核验涡轮解锁 AiLGNS 真实到账）
