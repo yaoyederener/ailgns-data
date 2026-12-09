@@ -1784,16 +1784,19 @@
                 '<b>🚫 ' + T("链上域名与专户地址核验不一致，已自动拦截转账") + "</b>" +
                 '<small>' + esc(domainCheck.reason || T("请联系站长核实后再操作")) + "</small>" +
               "</div>"
-            : '<div class="lm-vstrip ' + (domName ? "ok" : "addr") + '">' +
-                '<div class="lm-vs-top">' +
-                  '<span>' + (domName ? ('✅ <b data-nolang>' + esc(domName) + "</b>") : ('🛡️ <b>' + T("官方唯一收款专户") + "</b>")) + '</span>' +
-                  '<a href="#/scan/' + esc(cfg.vault) + '">' + T("账本") + " ›</a>" +
-                "</div>" +
-                '<div class="lm-vs-bot">' +
-                  '<code class="mono">' + esc(cfg.vault) + "</code>" +
-                  '<button type="button" class="lm-cp-sm" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制") + "</span></button>" +
-                "</div>" +
-              "</div>")
+            : '<details class="lm-vfold ' + (domName ? "ok" : "addr") + '">' +
+                '<summary class="lm-vf-sum">' +
+                  '<span>' + (domName ? ('✅ <b data-nolang>' + esc(domName) + "</b> · " + T("链上核验通过")) : ('🛡️ <b>' + T("官方唯一收款专户") + "</b>")) + '</span>' +
+                  '<em>' + T("核验") + ' ▾</em>' +
+                '</summary>' +
+                '<div class="lm-vf-body">' +
+                  '<p class="lm-vf-warn">⚠️ ' + T("请直接点下方蓝色按钮发起拼车，切勿手动复制地址转账，否则系统可能无法自动记录份额。") + '</p>' +
+                  '<div class="lm-vf-row">' +
+                    '<code class="mono">' + esc(cfg.vault) + '</code>' +
+                    '<a href="#/scan/' + esc(cfg.vault) + '">' + T("账本核验") + ' ›</a>' +
+                  '</div>' +
+                '</div>' +
+              '</details>')
         : "";
 
       var open = Boolean(cfg.vault && !cfg.paused && !domBad);

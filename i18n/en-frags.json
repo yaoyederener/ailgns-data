@@ -9979,5 +9979,18 @@
   "已复投进拼车": "Compounded",
   "已 0 Gas 复投": "0-Gas compounded",
   "进当前拼车期次，复利滚雪球已启动！": "into current pooling round — compounding active!",
-  "我的到账记录": "My Payout & Compound History"
+  "我的到账记录": "My Payout & Compound History",
+  "链上核验通过": "On-chain Verified",
+  "核验": "Verify",
+  "请直接点下方蓝色按钮发起拼车，切勿手动复制地址转账，否则系统可能无法自动记录份额。": "Please click the blue button below to join. Do NOT manually copy the address to transfer, or your share may not be auto-recorded.",
+  "本站操作": "Site Guides",
+  "官网操作": "Official Guides",
+  "会议视频": "Meetings",
+  "▶ 播放": "▶ Play",
+  "播放": "Play",
+  "收起 ▴": "Collapse ▴",
+  "新手": "Starter",
+  "跨链桥": "Bridge",
+  "域名": "Domains",
+  "OTC": "OTC"
 }

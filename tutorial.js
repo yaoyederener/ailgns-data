@@ -78,18 +78,18 @@
     try { var ta = document.createElement("textarea"); ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); document.body.removeChild(ta); } catch (e) {}
     return Promise.resolve();
   }
-  /* 关键词（站长 2026-11-26 + 2026-11-30 扩充新手必看/跨链桥/一键涡轮/斗地主/农场） */
+  /* 关键词（站长 2026-11-26 + 2026-11-30；2026-12-09 体验官 #686 精简为无符号短标签单行筛选条） */
   var KEYS = [
-    ["🌟 新手必看", /总览|导览|新手/],
-    ["📲 手机 App", /app|桌面|链接钱包|连钱包/i],
-    ["📮 工单", /工单|客服|反馈/],
-    ["🌉 跨链桥", /跨链/],
-    ["🌀 一键涡轮", /一键涡轮|涡轮助手/],
-    ["🃏 斗地主", /斗地主/],
-    ["🌱 开心农场", /农场/],
-    ["🌐 域名", /域名/],
-    ["🔮 预言家", /预言|预测|抽奖/],
-    ["🏪 OTC 交易", /otc|场外|盘口|买卖|交易/i]
+    ["新手", /总览|导览|新手/],
+    ["App", /app|桌面|链接钱包|连钱包/i],
+    ["工单", /工单|客服|反馈/],
+    ["跨链桥", /跨链/],
+    ["涡轮", /一键涡轮|涡轮助手/],
+    ["斗地主", /斗地主/],
+    ["农场", /农场/],
+    ["域名", /域名/],
+    ["预言家", /预言|预测|抽奖/],
+    ["OTC", /otc|场外|盘口|买卖|交易/i]
   ];
   function keyOf(x) { if (catOf(x) !== "otc") return -1; for (var i = 0; i < KEYS.length; i++) if (KEYS[i][1].test((x.title || "") + " " + (x.topic || ""))) return i; return -1; }
   function keyMatch(x, idx) { return catOf(x) === "otc" && KEYS[idx] && KEYS[idx][1].test((x.title || "") + " " + (x.topic || "") + " " + (x.summary || "")); }
@@ -242,7 +242,8 @@
       if (!el) return;
       if (!meetList.length && !list.length) { el.innerHTML = '<p class="muted">教程视频正在录制，过几天再来看。着急的话点「📮 问题反馈」，客服教你。</p>'; return; }
 
-      var cur = "", activeMeetId = "", activePlay = null, playLoading = false, playErr = "", meetQuery = "", meetLimit = 24, refreshing = false;
+      var cur = "", activeKey = -1, openVidId = "", activePlayId = "", activeMeetId = "", activePlay = null, playLoading = false, playErr = "", meetQuery = "", meetLimit = 24, refreshing = false;
+      void activePlayId;
       if (initSeg === "meetings" || initSeg === "meet") cur = "meet";
       else if (/^m-\d+$/.test(initSeg)) { cur = "meet"; activeMeetId = initSeg.slice(2); }
 
@@ -338,12 +339,13 @@
       }
 
       function draw() {
-        var show = cur === "meet" ? [] : list.filter(function (x) { return !cur || catOf(x) === cur; });
+        var baseShow = cur === "meet" ? [] : list.filter(function (x) { return !cur || catOf(x) === cur; });
+        var show = activeKey >= 0 ? baseShow.filter(function (x) { return keyMatch(x, activeKey); }) : baseShow;
         var tabDefs = [
           ["", "全部", list.length + meetList.length],
-          ["meet", "🎙️ 会议视频", meetList.length],
-          ["otc", "🏪 本站操作", list.filter(function (x) { return catOf(x) === "otc"; }).length],
-          ["off", "🌀 官网操作", list.filter(function (x) { return catOf(x) === "off"; }).length]
+          ["otc", "本站操作", list.filter(function (x) { return catOf(x) === "otc"; }).length],
+          ["off", "官网操作", list.filter(function (x) { return catOf(x) === "off"; }).length],
+          ["meet", "会议视频", meetList.length]
         ];
         var tabs = '<div class="vdc-tabs">' + tabDefs.map(function (c) {
           return '<button type="button" data-c="' + c[0] + '"' + (cur === c[0] ? ' class="on"' : "") + ">" + c[1] + "<small>" + c[2] + "</small></button>";
@@ -368,7 +370,7 @@
             '</div>';
         } else if (cur === "" && meetList.length) {
           var preview = meetList.slice(0, 6);
-          meetHtml = '<div class="vdm-sec">' +
+          meetHtml = '<div class="vdm-sec vdm-below">' +
             '<div class="vdm-hd"><h3>🎙️ 最新会议视频<small>' + meetList.length + ' 集</small></h3>' +
             '<button type="button" class="nm-go vdm-all" id="vdm-all">查看全部 ' + meetList.length + ' 集 →</button></div>' +
             renderMeetStage(meetList) +
@@ -377,31 +379,51 @@
         }
 
         var keyOrder = [0, 9, 3, 4, 5, 7, 8, 6, 1, 2];
-        var keyIdx = cur === "meet" ? [] : keyOrder.filter(function (i) { return show.some(function (x) { return keyMatch(x, i); }); });
-        var idx = keyIdx.length ? '<p class="muted vdc-tip">👇 点关键词，直接跳到那类操作视频</p><div class="vdc-idx">' + keyIdx.map(function (i) {
-          var cnt = show.filter(function (x) { return keyMatch(x, i); }).length;
-          return '<button type="button" class="vdc-k vdc-otc" data-key="' + i + '">' + KEYS[i][0] + (cnt > 1 ? "<small>" + cnt + "</small>" : "") + "</button>";
-        }).join("") + "</div>" : "";
+        var keyIdx = cur === "meet" ? [] : keyOrder.filter(function (i) { return baseShow.some(function (x) { return keyMatch(x, i); }); });
+        var idx = keyIdx.length ? '<div class="vdc-idx">' +
+          '<button type="button" class="vdc-k' + (activeKey < 0 ? ' on' : '') + '" data-key="-1">全部</button>' +
+          keyIdx.map(function (i) {
+            return '<button type="button" class="vdc-k vdc-otc' + (activeKey === i ? ' on' : '') + '" data-key="' + i + '">' + KEYS[i][0] + "</button>";
+          }).join("") + "</div>" : "";
 
-        // 原有客服录屏教程列表（完全保留）
+        // 紧凑可展开教程目录：打开一屏一目了然，点击标题展开播放（体验官 #686）
         var n = 0, body = "";
         if (cur !== "meet") {
           CATS.forEach(function (c) {
             var g = show.filter(function (x) { return catOf(x) === c[0]; }); if (!g.length) return;
-            body += '<h3 class="vdc-g">' + c[1] + "<small>" + g.length + "</small></h3>" + g.map(function (x) {
+            body += '<h3 class="vdc-g">' + c[1] + "<small>" + g.length + "</small></h3><div class=\"vdg-catbox\">" + g.map(function (x) {
               n++;
-              var bid = "vdg-box-" + esc(x.id);
-              return '<div class="vdg-it" id="vd-' + esc(x.id) + '"><h3 data-nobrand="1">' + n + ". " + esc(x.title) + '</h3><div class="vdg-vbox" id="' + bid + '"><video controls playsinline preload="none" ' + vidAttrs(x.id) + '></video>' + FULL_X + '</div><div class="vdg-fsrow">' + fullBtn(bid) + '</div></div>';
-            }).join("");
+              var vid = String(x.id), isOpen = openVidId === vid, bid = "vdg-box-" + esc(x.id);
+              return '<div class="vdg-it compact' + (isOpen ? ' open' : '') + '" id="vd-' + esc(x.id) + '">' +
+                '<button type="button" class="vdg-rbtn" data-vidopen="' + esc(vid) + '">' +
+                  '<span class="vdg-num">' + n + '</span>' +
+                  '<span class="vdg-ttl" data-nobrand="1">' + esc(x.title) + '</span>' +
+                  '<span class="vdg-act">' + (isOpen ? '收起 ▴' : '▶ 播放') + '</span>' +
+                '</button>' +
+                (isOpen ? '<div class="vdg-playbox"><div class="vdg-vbox" id="' + bid + '"><video controls autoplay playsinline preload="metadata" ' + vidAttrs(x.id) + '></video>' + FULL_X + '</div><div class="vdg-fsrow">' + fullBtn(bid) + '</div></div>' : '') +
+              '</div>';
+            }).join("") + "</div>";
           });
         }
 
         if (fullBox) fullExit(); // 重画会换掉播放框：先收起全屏，免得页面一直锁着不能滑
-        el.innerHTML = tabs + meetHtml + idx + body;
+        el.innerHTML = tabs + idx + body + meetHtml;
         bindFull(el);
 
         Array.prototype.forEach.call(el.querySelectorAll(".vdc-tabs button"), function (b) {
-          b.onclick = function () { cur = b.getAttribute("data-c"); draw(); };
+          b.onclick = function () { cur = b.getAttribute("data-c"); activeKey = -1; draw(); };
+        });
+        Array.prototype.forEach.call(el.querySelectorAll("[data-vidopen]"), function (b) {
+          b.onclick = function () {
+            var vid = b.getAttribute("data-vidopen");
+            pauseOthers(null);
+            openVidId = openVidId === vid ? "" : vid;
+            draw();
+            if (openVidId) {
+              var it = document.getElementById("vd-" + openVidId);
+              if (it) { it.classList.add("vdc-hit"); setTimeout(function () { it.classList.remove("vdc-hit"); }, 1200); }
+            }
+          };
         });
         var allBtn = document.getElementById("vdm-all");
         if (allBtn) allBtn.onclick = function () { cur = "meet"; draw(); };
@@ -450,10 +472,9 @@
         Array.prototype.forEach.call(el.querySelectorAll("[data-key]"), function (b) {
           b.onclick = function () {
             var k = Number(b.getAttribute("data-key"));
-            var its = show.filter(function (x) { return keyMatch(x, k); }).map(function (x) { return document.getElementById("vd-" + x.id); }).filter(Boolean);
-            var it = its[0]; if (!it) return;
-            scrollToNode(it);
-            its.forEach(function (v) { v.classList.add("vdc-hit"); setTimeout(function () { v.classList.remove("vdc-hit"); }, 2200); });
+            activeKey = k < 0 || activeKey === k ? -1 : k;
+            openVidId = "";
+            draw();
           };
         });
 
