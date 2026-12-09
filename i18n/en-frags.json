@@ -9769,5 +9769,7 @@
   "这是 AiLGNS 官方": "This is the official AiLGNS ",
   "撮合 LP 唯一公开专户": "only public Matching LP Vault",
   "（普通 EOA 钱包，零自定义托管合约），所有进出均在 Anubis 链上实时公开可查。": " (ordinary EOA wallet, zero custom custody contract). Every inflow and outflow is publicly verifiable on Anubis Chain.",
-  "防骗提醒：凡是私聊发来其它地址要求转币的都是骗子；建议始终通过官方页面核验地址与官方主域名后再发起转账。": "Anti-scam warning: anyone DMing another address is a scammer. Always verify the address and official primary domain on ailgns.dev before transferring."
+  "防骗提醒：凡是私聊发来其它地址要求转币的都是骗子；建议始终通过官方页面核验地址与官方主域名后再发起转账。": "Anti-scam warning: anyone DMing another address is a scammer. Always verify the address and official primary domain on ailgns.dev before transferring.",
+  "本期剩余额度": "Batch Remaining",
+  "本次占用额度": "Quota Used (AiLGNS)"
 }

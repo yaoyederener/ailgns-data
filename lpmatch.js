@@ -849,7 +849,17 @@
 
     var k1 = document.getElementById("lm-k-apr"), k2 = document.getElementById("lm-k-bt"), k3 = document.getElementById("lm-k-dist");
     if (k1) k1.textContent = bestApr > 0 ? (bestApr.toFixed(1) + "%") : "…";
-    if (k2) k2.textContent = st ? (T("拼") + " " + st.openBatches + " · " + T("息") + " " + st.activeBatches) : "—";
+    if (k2) {
+      var btNow = curBatch();
+      if (btNow) {
+        var remA = selSide === "ail"
+          ? (btNow.ailRemainNum != null ? btNow.ailRemainNum : Math.max(0, (btNow.ailTargetNum || 0) - (btNow.ailQueuedNum || 0)))
+          : (btNow.tokBRemainAilEq != null ? btNow.tokBRemainAilEq : Math.max(0, (btNow.ailTargetNum || 0) - (btNow.tokBQueuedAilEq || 0)));
+        k2.textContent = fmtNum(remA, 2) + " AiLGNS";
+      } else {
+        k2.textContent = st ? (T("拼") + " " + st.openBatches + " · " + T("息") + " " + st.activeBatches) : "—";
+      }
+    }
     if (k3) k3.textContent = st ? (fmtNum(st.totalDistributedNetAil, 4) + " AiLGNS") : "—";
 
     var vbar = document.getElementById("lm-vbar");
@@ -901,16 +911,16 @@
   }
 
   function progressBarHtml(bt) {
-    var ailTxt = bt.targetAil > 0
-      ? (fmtNum(bt.ailQueuedNum, 4) + " / " + fmtNum(bt.targetAil, 2) + " AiLGNS")
-      : ("$" + fmtNum(bt.ailQueuedDai, 0) + " / $" + fmtNum(bt.targetSideDai, 0));
-    var bTxt = bt.tokBTargetNum > 0
-      ? (fmtNum(bt.tokBQueuedNum, bt.tokBDec === 9 ? 0 : 4) + " / " + fmtNum(bt.tokBTargetNum, bt.tokBDec === 9 ? 0 : 4) + " " + esc(bt.tokBSym))
-      : ("$" + fmtNum(bt.tokBQueuedDai, 0) + " / $" + fmtNum(bt.targetSideDai, 0));
+    var tgtAil = bt.targetAil > 0 ? bt.targetAil : (bt.ailTargetNum || 0);
+    var ailRem = bt.ailRemainNum != null ? bt.ailRemainNum : Math.max(0, tgtAil - (bt.ailQueuedNum || 0));
+    var bRemAil = bt.tokBRemainAilEq != null ? bt.tokBRemainAilEq : Math.max(0, tgtAil - (bt.tokBQueuedAilEq || 0));
+    var bRemTok = bt.tokBRemainNum != null ? bt.tokBRemainNum : Math.max(0, (bt.tokBTargetNum || 0) - (bt.tokBQueuedNum || 0));
+    var ailTxt = T("剩余") + " <b>" + fmtNum(ailRem, 2) + "</b> / " + fmtNum(tgtAil, 2) + " AiLGNS";
+    var bTxt = T("剩余") + " <b>" + fmtNum(bRemAil, 2) + " AiLGNS</b>" + (bRemTok > 0 ? (" <small>(≈" + fmtNum(bRemTok, bt.tokBDec === 9 ? 0 : 4) + " " + esc(bt.tokBSym) + ")</small>") : "");
     return '<div class="lm-pb-wrap">' +
-      '<div class="lm-pb-row"><div class="lm-pb-hd"><span>左端 <b>AiLGNS</b>（40%）</span><span>' + ailTxt + " <b>(" + bt.ailFillPct + "%)</b></span></div>" +
+      '<div class="lm-pb-row"><div class="lm-pb-hd"><span>左端 <b>AiLGNS</b>（40%）</span><span>' + ailTxt + " (" + bt.ailFillPct + "%)</span></div>" +
         '<div class="lm-pb"><i class="c" style="width:' + bt.ailFillPct + '%"></i></div></div>' +
-      '<div class="lm-pb-row"><div class="lm-pb-hd"><span>右端 <b>' + esc(bt.tokBSym) + '</b>（40%）</span><span>' + bTxt + " <b>(" + bt.tokBFillPct + "%)</b></span></div>" +
+      '<div class="lm-pb-row"><div class="lm-pb-hd"><span>右端 <b>' + esc(bt.tokBSym) + '</b>（40%）</span><span>' + bTxt + " (" + bt.tokBFillPct + "%)</span></div>" +
         '<div class="lm-pb"><i class="l" style="width:' + bt.tokBFillPct + '%"></i></div></div>' +
     "</div>";
   }
@@ -972,17 +982,19 @@
         "</button>";
       }).join("");
 
-      var ailRemNum = sm.px > 0 && bt.ailRemainDai > 0 ? bt.ailRemainDai / ailPx : 0;
+      var tgtAilNow = bt.targetAil > 0 ? bt.targetAil : (bt.ailTargetNum || (ailPx > 0 ? bt.targetSideDai / ailPx : 0));
+      var ailRemNum = bt.ailRemainNum != null ? bt.ailRemainNum : Math.max(0, tgtAilNow - (bt.ailQueuedNum || 0));
+      var bRemAilEq = bt.tokBRemainAilEq != null ? bt.tokBRemainAilEq : (ailPx > 0 && bt.tokBRemainDai > 0 ? bt.tokBRemainDai / ailPx : Math.max(0, tgtAilNow - (bt.tokBQueuedAilEq || 0)));
       var bPxNow = (pd && pd.bPx) || (apiData && apiData.chain && (bt.poolId === "lgns" ? apiData.chain.lgnsPx : apiData.chain.glgnsPx)) || 0;
-      var bRemNum = bPxNow > 0 && bt.tokBRemainDai > 0 ? bt.tokBRemainDai / bPxNow : 0;
+      var bRemNum = bt.tokBRemainNum != null ? bt.tokBRemainNum : (bPxNow > 0 && bt.tokBRemainDai > 0 ? bt.tokBRemainDai / bPxNow : 0);
 
       var sidePickHtml =
         '<div class="lm-sides">' +
           '<button type="button" class="lm-side' + (selSide === "ail" ? " on" : "") + '" data-lmside="ail">' +
-            '<b>' + T("出 AiLGNS") + '</b><small>' + (bt.ailRemainDai > 0 ? T("余约") + " " + fmtNum(ailRemNum, 3) + " AiLGNS" : T("本端已满，仍可加拼")) + "</small>" +
+            '<b>' + T("出 AiLGNS") + '</b><small>' + (ailRemNum > 0.0001 ? T("剩余") + " " + fmtNum(ailRemNum, 2) + " AiLGNS" : T("本端已满，仍可加拼")) + "</small>" +
           "</button>" +
           '<button type="button" class="lm-side' + (selSide === "tokB" ? " on" : "") + '" data-lmside="tokB">' +
-            '<b>' + T("出") + " " + esc(p.tokSym) + '</b><small>' + (bt.tokBRemainDai > 0 ? T("余约") + " " + fmtNum(bRemNum, p.tokDec === 9 ? 0 : 4) + " " + p.tokSym : T("本端已满，仍可加拼")) + "</small>" +
+            '<b>' + T("出") + " " + esc(p.tokSym) + '</b><small>' + (bRemAilEq > 0.0001 ? T("剩余") + " " + fmtNum(bRemAilEq, 2) + " AiLGNS" + (bRemNum > 0 ? "（≈" + fmtNum(bRemNum, p.tokDec === 9 ? 0 : 4) + " " + p.tokSym + "）" : "") : T("本端已满，仍可加拼")) + "</small>" +
           "</button>" +
         "</div>";
 
@@ -992,9 +1004,10 @@
           '<p class="muted en-sm">' + T("平台垫付涡轮先扣") + " <b>" + recoupPct + "</b>，" + T("满") + " " + bt.lockDays + " " + T("天不撤默认续期；撤回按实拆单币退回（扣官方 5% POL 且受币价波动影响数量会有增减）。") + "</p>" +
         "</div>";
 
+      var amtAilEq = amtW > 0n ? (selSide === "ail" ? toNum(amtW, 18) : (ailPx > 0 && sideDai > 0 ? sideDai / ailPx : 0)) : 0;
       var calcHtml = amtW > 0n && sideDai > 0
         ? '<div class="en-plan"><div class="en-pl-sum">' +
-            '<div><span>' + T("本次投入估值") + '</span><b>≈$' + fmtNum(sideDai, 2) + "</b></div>" +
+            '<div><span>' + T("本次占用额度") + '</span><b>' + fmtNum(amtAilEq, 4) + " AiLGNS <small>(≈$" + fmtNum(sideDai, 2) + ")</small></b></div>" +
             '<div><span>' + T("预计每") + " " + (bt.settleEveryDays || 3) + " " + T("天净赚") + '</span><b class="ok">+' + fmtNum(every3Ail, 5) + " AiLGNS <small>(≈$" + fmtNum(every3Dai, 2) + ")</small></b></div>" +
           "</div></div>"
         : "";
@@ -1196,7 +1209,7 @@
               '<div class="lm-presets">' +
                 ["1", "10", "50", "100"].map(function (v) { return '<button type="button" class="lm-mini-btn' + (String(newTargetAil) === v ? " on" : "") + '" data-newail="' + v + '">' + v + " AiLGNS</button>"; }).join("") +
               '</div><input id="lm-nb-ail" type="text" inputmode="decimal" value="' + esc(newTargetAil) + '">' +
-              '<small class="muted">单边约 <b>$' + fmtNum(nbSideDai, 0) + "</b>" + (nbBNeed > 0 ? (" · 右端需配约 <b>" + fmtNum(nbBNeed, newPoolId === "lgns" ? 0 : 4) + " " + nbBSym + "</b>") : "") + " · 双边合计 ≈$" + fmtNum(nbSideDai * 2, 0) + "</small>" +
+              '<small class="muted">左端 <b>' + fmtNum(nbAilNum, 2) + " AiLGNS</b> · 右端等值 <b>" + fmtNum(nbAilNum, 2) + " AiLGNS</b>" + (nbBNeed > 0 ? ("（约 " + fmtNum(nbBNeed, newPoolId === "lgns" ? 0 : 4) + " " + nbBSym + "）") : "") + " · 双边合 ≈ " + fmtNum(nbAilNum * 2, 2) + " AiLGNS（≈$" + fmtNum(nbSideDai * 2, 0) + "）</small>" +
             "</label>" +
             '<div class="lm-frow2">' +
               '<label><span>' + T("最少锁定期（天）") + '</span><input id="lm-nb-lock" type="text" inputmode="numeric" value="' + esc(cfg.lockDays || 30) + '"></label>' +
@@ -1358,10 +1371,10 @@
       b.onclick = function () { tab = b.getAttribute("data-lmtab"); say("", ""); paintAll(); };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-lmbt]"), function (b) {
-      b.onclick = function () { selBatchId = b.getAttribute("data-lmbt"); amtStr = ""; say("", ""); paintBody(); wire(); };
+      b.onclick = function () { selBatchId = b.getAttribute("data-lmbt"); amtStr = ""; say("", ""); paintHero(); paintBody(); wire(); };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-lmside]"), function (b) {
-      b.onclick = function () { selSide = b.getAttribute("data-lmside"); amtStr = ""; say("", ""); paintBody(); wire(); };
+      b.onclick = function () { selSide = b.getAttribute("data-lmside"); amtStr = ""; say("", ""); paintHero(); paintBody(); wire(); };
     });
 
     var inp = document.getElementById("lm-amt");
@@ -1373,8 +1386,10 @@
         var sm = sideMeta(bt, selSide), bal = userBals[sm.balKey] || 0n;
         var k = b.getAttribute("data-lmpct");
         if (k === "fill") {
-          var remDai = selSide === "ail" ? bt.ailRemainDai : bt.tokBRemainDai;
-          var want = sm.px > 0 && remDai > 0 ? parseDec((remDai / sm.px).toFixed(sm.dp), sm.dec) : bal;
+          var wantNum = selSide === "ail"
+            ? (bt.ailRemainNum != null ? bt.ailRemainNum : (sm.px > 0 && bt.ailRemainDai > 0 ? bt.ailRemainDai / sm.px : 0))
+            : (bt.tokBRemainNum != null ? bt.tokBRemainNum : (sm.px > 0 && bt.tokBRemainDai > 0 ? bt.tokBRemainDai / sm.px : 0));
+          var want = wantNum > 0 ? parseDec(wantNum.toFixed(sm.dp), sm.dec) : bal;
           var w = (bal > 0n && want > 0n) ? (bal < want ? bal : want) : (want > 0n ? want : bal);
           if (w > 0n) { amtStr = floorStr(w, sm.dec, sm.dp); paintBody(); wire(); }
           return;
@@ -1502,7 +1517,7 @@
           "</div>" +
           '<div class="en-kpis lm-kpis3">' +
             '<div><span>' + T("最高单边净年化") + '</span><b class="hi" id="lm-k-apr">…</b></div>' +
-            '<div><span>' + T("当前期次") + '</span><b id="lm-k-bt">—</b></div>' +
+            '<div><span>' + T("本期剩余额度") + '</span><b id="lm-k-bt">—</b></div>' +
             '<div><span>' + T("累计 442 分红") + '</span><b class="ok" id="lm-k-dist">—</b></div>' +
           "</div>" +
           '<div class="lm-vbar" id="lm-vbar"></div>' +

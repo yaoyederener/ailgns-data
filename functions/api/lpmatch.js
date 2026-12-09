@@ -265,8 +265,19 @@ function enrichBatch(bt, entries, chain) {
   const target = targetAil > 0 && ailPx > 0
     ? Math.max(LPMATCH.minLaunchSideDai, Math.round(targetAil * ailPx))
     : Math.max(LPMATCH.minLaunchSideDai, Number(bt.targetSideDai) || 1000);
-  const ailTargetNum = targetAil > 0 ? targetAil : (ailPx > 0 ? target / ailPx : 0);
-  const bTargetNum = bPx > 0 ? target / bPx : 0;
+  const ailTargetNum = targetAil > 0 ? targetAil : (ailPx > 0 ? r6(target / ailPx) : 0);
+  // 直接按池子实时储备比把右端单币（gLGNS / LGNS）折算为 AiLGNS 等值额度，剩余额度统一按 AiLGNS 计算
+  const resPair = chain && chain.reserves && chain.reserves[bt.poolId];
+  const r0Num = resPair ? toDec(toBi(resPair.r0), 18) : 0;
+  const r1Num = resPair ? toDec(toBi(resPair.r1), tokB.dec) : 0;
+  const bToAil = (r0Num > 0 && r1Num > 0) ? (r0Num / r1Num) : (ailPx > 0 && bPx > 0 ? (bPx / ailPx) : 0);
+  const bTargetNum = bToAil > 0 ? (ailTargetNum / bToAil) : (bPx > 0 ? target / bPx : 0);
+  const ailRemainNum = r6(Math.max(0, ailTargetNum - ailQNum));
+  const tokBQueuedAilEq = r6(bQNum * bToAil);
+  const tokBRemainAilEq = r6(Math.max(0, ailTargetNum - tokBQueuedAilEq));
+  const tokBRemainNum = tokB.dec === 9 ? Math.max(0, Math.round((bTargetNum - bQNum) * 100) / 100) : r6(Math.max(0, bTargetNum - bQNum));
+  const ailFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((ailQNum / ailTargetNum) * 1000) / 10) : 0;
+  const tokBFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((tokBQueuedAilEq / ailTargetNum) * 1000) / 10) : 0;
 
   let exitPlan = null;
   if (bt.status === "active" && exitReqCount > 0) {
@@ -294,14 +305,18 @@ function enrichBatch(bt, entries, chain) {
     ailQueuedNum: r6(ailQNum),
     ailQueuedDai: Math.round(ailQDai * 100) / 100,
     ailTargetNum: r6(ailTargetNum),
+    ailRemainNum,
     ailRemainDai: Math.max(0, Math.round((target - ailQDai) * 100) / 100),
-    ailFillPct: Math.min(100, Math.round((ailQDai / target) * 1000) / 10),
+    ailFillPct,
     tokBQueuedWei: bQWei.toString(),
     tokBQueuedNum: tokB.dec === 9 ? Math.floor(bQNum * 100) / 100 : r6(bQNum),
+    tokBQueuedAilEq,
     tokBQueuedDai: Math.round(bQDai * 100) / 100,
     tokBTargetNum: tokB.dec === 9 ? Math.round(bTargetNum * 100) / 100 : r6(bTargetNum),
+    tokBRemainNum,
+    tokBRemainAilEq,
     tokBRemainDai: Math.max(0, Math.round((target - bQDai) * 100) / 100),
-    tokBFillPct: Math.min(100, Math.round((bQDai / target) * 1000) / 10),
+    tokBFillPct,
     readyToLaunch: bt.status === "open" && ailQDai >= LPMATCH.minLaunchSideDai * 0.95 && bQDai >= LPMATCH.minLaunchSideDai * 0.95,
     queuedCount,
     activeCount,
