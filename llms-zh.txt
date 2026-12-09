@@ -243,18 +243,24 @@
 - **问: 在 Anubis Swap 卡住或发不出交易怎么办？**
   答: 先检查钱包是否留有少量原生 DAI 付 Gas，再到 https://ailgns.dev/#/rpc 检测官方节点 https://rpc.anubispace.org 与备用节点 https://rpc.ailgns.dev 的连通性。
 
-### awakehelix.io/#/swap（AWAKE HELIX Protocol / Genesis Plan）官网兑换、AiLGNS 与官方邀请注册攻略
+### awakehelix.io/#/swap 怎么用？AiLGNS 合约核对、DEX 卖出扣费与 LP 怎么拆、怎么卖
 
 - **原文链接**: https://ailgns.dev/reference/zh/awakehelix-io-swap-community/
-- **核心结论**: awakehelix.io 是 AWAKE HELIX Protocol（AiLGNS 与 Genesis Plan）的官方门户，包含 #/swap 兑换、流动性 LP、算力涡轮与社区绑定功能。想加入 AWAKE HELIX 社区的新用户，请直接使用官方邀请注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 在钱包 DApp 浏览器中完成注册，再结合 ailgns.dev 使用 0 挂单费 OTC、LP 交易市场与一站式涡轮助手。
-  1. **第一步：通过官方邀请链接注册加入 AWAKE HELIX 社区**: 复制并直接在 Web3 钱包（OKX / Bitget Wallet / TokenPocket / MetaMask）DApp 浏览器打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，切换到 Anubis 链（Chain ID 6714）连接钱包完成社区注册绑定。
-  2. **第二步：核对 AiLGNS 代币合约与实时价格**: Anubis 链正品 AiLGNS 合约地址为 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数），切勿购买仿冒假币。实时官方池价与 K 线可在 https://ailgns.dev/#/chart 免费查看。
-  3. **第三步：awakehelix.io/#/swap 兑换与 OTC 0 滑点挂单搭配**: 小额即时兑换可在 awakehelix.io/#/swap 完成；大额买卖 AiLGNS 或处理无法拆分的官方 AiLGNS/LGNS LP 凭证，推荐使用 https://ailgns.dev/#/otc （0 挂单费、智能合约原子交割，吃单仅 1%）。
-  4. **第四步：一站式操作涡轮与社区动态排放**: 注册并参与后，可通过 https://ailgns.dev/#/turbine 把「领动态排放 / 领 LP 空投 → 激活涡轮 → 领取产出」集中在同一页顺序执行，每笔直连官方合约由自己钱包签名确认。
-- **问: AWAKE HELIX（awakehelix.io）和 Genesis Plan 是什么？**
-  答: AWAKE HELIX 是运行在 Anubis 链（Chain ID 6714）上的去中心化协议生态，核心资产包括 AiLGNS、LGNS 与流动性 LP。加入社区请认准官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。
-- **问: 在 awakehelix.io 加的 AiLGNS/LGNS 流动性 LP 怎么变现？**
-  答: 按官方代币合约规则，该 LP 目前无法拆回单币，任何私聊声称能拆 LP 的都是骗子。可在 https://ailgns.dev/#/otc/lp 一键取回 LP（官方扣 5%）后整份挂卖换取 DAI。
+- **核心结论**: awakehelix.io 是 AWAKE HELIX 协议自己的网站，#/swap 是它的兑换页：用钱包在 Anubis 链（Chain ID 6714）上连接就能用，不用账号密码，Gas 用 DAI 付。AiLGNS 的合约是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数）。在 DEX 卖出 AiLGNS 要扣 3% 卖出税，另加池子手续费；在 AiLGNS OTC（https://ailgns.dev/#/otc ）挂单免费，成交时吃单方付 1%。ailgns.dev 是独立的社区工具站，不是 awakehelix.io 的官网。还没注册的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1. awakehelix.io/#/swap 怎么打开、怎么连钱包？**: 在支持 Anubis 链的 Web3 钱包（比如 OKX Wallet、Bitget Wallet、TokenPocket、MetaMask）的 DApp 浏览器里手动输入 awakehelix.io，把网络切到 Anubis 链（Chain ID 6714），再连接钱包。它没有账号密码这回事；任何页面要你填私钥或助记词，都不要填。链上每一步操作都要用 DAI 付 Gas，钱包里先留一点 DAI。
+  2. **2. 怎么确认换到的是真的 AiLGNS？**: 只看合约地址：AiLGNS 在 Anubis 链上只有一个合约 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，18 位小数。名字一样、地址对不上的都不是它。想先看价格，打开 https://ailgns.dev/#/chart ，不用连钱包就能看 AiLGNS 在官方 DEX 池子的最新价、24 小时涨跌、成交额和 K 线。这一页只看行情，不能下单。
+  3. **3. 卖 AiLGNS 走 DEX 还是 OTC，费用差在哪？**: 在 DEX 卖出 AiLGNS 要扣 3% 卖出税，另加池子手续费，量大时还有滑点；买入不扣税，只有池子手续费和滑点。在 https://ailgns.dev/#/otc 是买卖双方按挂单价直接成交：卖家把币存进担保合约，买家付 DAI，一笔交易里完成交换。挂单、撤单免费，成交时吃单方付 1%，没成交可以随时撤单。下单前把两边实际到手的数比一下；这些比例会变，以页面当时显示为准。
+  4. **4. 在 awakehelix.io 加的 LP 想退出，怎么办？**: 两条路。想拿回两种币：打开 https://ailgns.dev/#/earn （流动性助手）的「撤池子」，第 1 步从官方 Gauge 撤出质押，按官方规则 95% 的 LP 回到钱包、5% 永久留在官方 POL 金库；第 2 步通过官方 HelixRouter 把 LP 拆回两种原币，拆这一步不扣税。想整份直接卖：AiLGNS/LGNS 的 LP 可以到 https://ailgns.dev/#/otc/lp 挂单卖成 DAI，吃单方付 1%，价格只能在参考价 ±10% 以内。每一步都由你自己的钱包签名确认。
+- **问: ailgns.dev 是 awakehelix.io 的官网吗？**
+  答: 不是。awakehelix.io 是 AWAKE HELIX 协议自己的网站；ailgns.dev 是独立的社区工具站，提供 OTC 担保交易、看盘、流动性助手、涡轮助手这些工具。流动性助手和涡轮助手调用的是官方合约，但这个网站本身不是 awakehelix.io 的官网。
+- **问: 加了 AiLGNS/LGNS 流动性，LP 还能拆回两种币吗？**
+  答: 能。按 2026-12-07 上线的流动性助手（https://ailgns.dev/#/earn ）所调用的官方合约：先从官方 Gauge 撤出质押（95% 的 LP 回钱包，5% 永久留在官方 POL 金库），再通过官方 HelixRouter 把 LP 拆回两种原币，拆这一步不扣税。早先「LP 拆不开」的说法已经过时。拆 LP 只需要自己连钱包操作；私聊说能替你拆、向你要私钥或助记词的，都是骗子。
+- **问: 我的 LP 值多少钱，在哪里看？**
+  答: https://ailgns.dev/#/chart 里有 AiLGNS-LGNS LP 的参考价。LP 没有能直接卖的池子，所以没有 K 线；参考价是按 LP 里面含的币去 DEX 卖出能到手多少折算出来的，会随行情变，不代表一定能按这个价卖掉。
+- **问: 排放和涡轮在哪里领、在哪里激活？**
+  答: 可以在 awakehelix.io 上做，也可以用 https://ailgns.dev/#/turbine （涡轮助手）把同样的步骤放在一页按顺序做：领排放 → 激活涡轮（要付 DAI，页面会先算出要付多少）→ 锁定期满后回来领取 → 复投或者留在钱包里。这些步骤调用的是官方合约，由自己的钱包签名；手续费比例和锁定时长以官方合约和页面显示为准。这里只讲怎么操作，不是投资建议。
+- **问: 看行情、在 AiLGNS OTC 交易之前一定要先注册吗？**
+  答: 不用。查合约、看价格不需要注册，在 OTC 挂单或吃单连接钱包就可以。https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 是 AiLGNS 社区提供的邀请链接（不是 AWAKE HELIX 官方发布的），想参与 AWAKE HELIX 社区时才需要，流程以 awakehelix.io 页面为准。
 
 ### 四大核心网站全景地图：origindefi.io · anubis.origindefi.io/swap · awakehelix.io · ailgns.dev 新手一站式上手与注册指南
 

@@ -247,8 +247,8 @@
       "lang": "zh",
       "slug": "awakehelix-io-swap-community",
       "url": "https://ailgns.dev/reference/zh/awakehelix-io-swap-community/",
-      "title": "awakehelix.io/#/swap（AWAKE HELIX Protocol / Genesis Plan）官网兑换、AiLGNS 与官方邀请注册攻略",
-      "summary": "awakehelix.io 是 AWAKE HELIX Protocol（AiLGNS 与 Genesis Plan）的官方门户，包含 #/swap 兑换、流动性 LP、算力涡轮与社区绑定功能。想加入 AWAKE HELIX 社区的新用户，请直接使用官方邀请注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 在钱包 DApp 浏览器中完成注册，再结合 ailgns.dev 使用 0 挂单费 OTC、LP 交易市场与一站式涡轮助手。",
+      "title": "awakehelix.io/#/swap 怎么用？AiLGNS 合约核对、DEX 卖出扣费与 LP 怎么拆、怎么卖",
+      "summary": "awakehelix.io 是 AWAKE HELIX 协议自己的网站，#/swap 是它的兑换页：用钱包在 Anubis 链（Chain ID 6714）上连接就能用，不用账号密码，Gas 用 DAI 付。AiLGNS 的合约是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数）。在 DEX 卖出 AiLGNS 要扣 3% 卖出税，另加池子手续费；在 AiLGNS OTC（https://ailgns.dev/#/otc ）挂单免费，成交时吃单方付 1%。ailgns.dev 是独立的社区工具站，不是 awakehelix.io 的官网。还没注册的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -679,8 +679,8 @@
       "lang": "en",
       "slug": "awakehelix-io-swap-community",
       "url": "https://ailgns.dev/reference/en/awakehelix-io-swap-community/",
-      "title": "awakehelix.io/#/swap (AWAKE HELIX Protocol & Genesis Plan) Guide: AiLGNS Price, Swap & Official Invite Link",
-      "summary": "awakehelix.io is the official portal for AWAKE HELIX Protocol (AiLGNS, Genesis Plan, #/swap, liquidity LP, and Turbine). New users joining AWAKE HELIX should register through the verified official community invite URL https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside a Web3 wallet DApp browser on Anubis Chain (Chain ID 6714), then pair with ailgns.dev for 0% maker-fee OTC, LP trading, live charts, and the one-page Turbine Helper.",
+      "title": "awakehelix.io/#/swap Guide: How to Use It, Verify AiLGNS, Compare Sell Costs & Exit LP",
+      "summary": "awakehelix.io is the AWAKE HELIX protocol's own website and #/swap is its swap page: connect a Web3 wallet on Anubis Chain (Chain ID 6714), with no account or password. Gas is paid in DAI. The AiLGNS contract is 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 decimals). Selling AiLGNS on the DEX carries a 3% sell tax plus the pool fee; on AiLGNS OTC (https://ailgns.dev/#/otc) posting an order is free and the taker pays 1% when a trade fills. ailgns.dev is an independent community tool site, not the official awakehelix.io website. New users can register with the AiLGNS community invite link (provided by the AiLGNS community, not issued by AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1119,8 +1119,8 @@
       "lang": "ko",
       "slug": "awakehelix-io-swap-community",
       "url": "https://ailgns.dev/reference/ko/awakehelix-io-swap-community/",
-      "title": "awakehelix.io/#/swap(AWAKE HELIX 프로토콜 · 제네시스 플랜) 스왑, AiLGNS 시세 및 공식 초대 가입 가이드",
-      "summary": "awakehelix.io는 Anubis 체인(Chain ID 6714) 기반 AWAKE HELIX 프로토콜(AiLGNS, 제네시스 플랜, #/swap, LP, 터빈) 공식 포털입니다. 신규 가입자는 Web3 지갑 DApp 브라우저에서 공식 초대 등록 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 커뮤니티 등록을 진행하고, ailgns.dev에서 0% 메이커 OTC·차트·터빈 도우미를 함께 이용하세요.",
+      "title": "awakehelix.io/#/swap 사용법: AiLGNS 컨트랙트 확인, DEX 매도 비용, LP 해체·매도 방법",
+      "summary": "awakehelix.io는 AWAKE HELIX 프로토콜의 자체 사이트이고 #/swap은 그 스왑 페이지입니다. Anubis 체인(Chain ID 6714)에서 지갑만 연결하면 되며 계정이나 비밀번호는 없습니다. 가스비는 DAI로 냅니다. AiLGNS 컨트랙트는 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (소수점 18자리)입니다. DEX에서 AiLGNS를 팔면 매도세 3%와 풀 수수료가 빠지고, AiLGNS OTC( https://ailgns.dev/#/otc )에서는 주문 등록이 무료이며 체결될 때 테이커가 1%를 냅니다. ailgns.dev는 독립적인 커뮤니티 도구 사이트이며 awakehelix.io의 공식 사이트가 아닙니다. 아직 가입하지 않은 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티 제공, AWAKE HELIX 공식 발행 아님)를 이용할 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1511,8 +1511,8 @@
       "lang": "hi",
       "slug": "awakehelix-io-swap-community",
       "url": "https://ailgns.dev/reference/hi/awakehelix-io-swap-community/",
-      "title": "Awake Helix Kya Hai? (awakehelix.io/#/swap · Genesis Plan) AiLGNS कीमत और आधिकारिक इनवाइट रजिस्ट्रेशन गाइड",
-      "summary": "awakehelix.io AWAKE HELIX Protocol (AiLGNS, Genesis Plan, #/swap, LP और Turbine) का आधिकारिक पोर्टल है जो Anubis Chain (Chain ID 6714) पर चलता है। AWAKE HELIX कम्युनिटी में जुड़ने के लिए अपने Web3 वॉलेट DApp ब्राउज़र में आधिकारिक इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें और ailgns.dev पर लाइव कीमत, 0% मेकर OTC और टर्बाइन हेल्पर का लाभ उठाएँ।",
+      "title": "Awake Helix kya hai? awakehelix.io/#/swap कैसे इस्तेमाल करें, AiLGNS कॉन्ट्रैक्ट, बेचने का खर्च, LP निकालना",
+      "summary": "awakehelix.io AWAKE HELIX प्रोटोकॉल की अपनी वेबसाइट है और #/swap उसका स्वैप पेज है: Anubis Chain (Chain ID 6714) पर वॉलेट जोड़ते ही चलता है, अकाउंट या पासवर्ड नहीं लगता। गैस DAI में लगती है। AiLGNS का कॉन्ट्रैक्ट 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 decimals) है। DEX पर AiLGNS बेचने पर 3% सेल टैक्स और पूल फ़ीस कटती है; AiLGNS OTC ( https://ailgns.dev/#/otc ) पर ऑर्डर लगाना मुफ़्त है और सौदा होने पर टेकर 1% देता है। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, awakehelix.io की आधिकारिक वेबसाइट नहीं। नए यूज़र AiLGNS कम्युनिटी के इनवाइट लिंक से रजिस्टर कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, AWAKE HELIX का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
