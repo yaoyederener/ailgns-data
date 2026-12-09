@@ -497,7 +497,7 @@ export async function onRequestGet({ request, env }) {
     },
     settles: settles.slice(0, 30),
     isAdmin,
-    myEntries: isAddr(a) ? entries.filter((e) => low(e.user) === a).map((e) => (e.status === "queued" && e.side === "ail" ? { ...e, autoPool: true } : e)) : [],
+    myEntries: isAddr(a) ? viewEntries.filter((e) => low(e.user) === a).map((e) => (e.status === "queued" && e.side === "ail" ? { ...e, autoPool: true } : e)) : [],
     mySummary: isAddr(a) ? userSummaryOf(entries, payouts, a) : null,
     myPayouts: isAddr(a) ? payouts.filter((py) => low(py.to) === a).slice(0, 40) : []
   };

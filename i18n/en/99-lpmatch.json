@@ -236,5 +236,21 @@
   "已全部撤出结清！": "exited & settled!",
   "已返还客户，": "returned to customer, ",
   "已回到专户额度。": "returned to vault quota.",
-  "隐藏内测": "Hidden Beta"
+  "隐藏内测": "Hidden Beta",
+  "按实时净年化 {0}%": "at live net APR {0}%",
+  "满 {0} 天预计可分约": "est. {0}-day maturity payout ~",
+  "每 {0} 天预计分红": "Est. {0}-Day Payout",
+  "满 {0} 天预计到期分红": "Est. {0}-Day Maturity Yield",
+  "按当前实时净年化 {0}% 测算": "Estimated at live net APR {0}%",
+  "满 {0} 天预计到期总分红": "Est. {0}-Day Total Maturity Yield",
+  "实时净年化 {0}%": "Live Net APR {0}%",
+  "每 {0} 天预计领分红": "Est. {0}-Day Claimable Yield",
+  "实际以每 {0} 天链上结算为准。": "settled on-chain every {0} days.",
+  "满 {0} 天预计总分红": "Est. {0}-Day Total Yield",
+  "续期每 {0} 天预计分红": "Est. {0}-Day Renewal Yield",
+  "剩余 {0} 天预计": "est. +{0}d remaining",
+  "还剩 {0} 天": "{0}d left",
+  "发车后每 {0} 天": "Every {0}d after launch",
+  "满 {0} 天解锁日": "{0}-Day Unlock Date",
+  "实时测算中…": "Calculating live yield…"
 }

@@ -105,6 +105,21 @@
     if (v > 0 && v < Math.pow(10, -dp)) return "<" + Math.pow(10, -dp).toFixed(dp);
     return v.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: dp });
   }
+  function fmtAilEst(v) {
+    v = Number(v) || 0;
+    if (!isFinite(v) || v <= 0) return "0";
+    if (v >= 10) return fmtNum(v, 2);
+    if (v >= 1) return fmtNum(v, 3);
+    if (v >= 0.01) return fmtNum(v, 4);
+    if (v >= 0.0001) return fmtNum(v, 5);
+    return fmtNum(v, 6);
+  }
+  function fmtUsdEst(v) {
+    v = Number(v) || 0;
+    if (!isFinite(v) || v <= 0) return "$0";
+    if (v < 0.01) return "<$0.01";
+    return "$" + fmtNum(v, v >= 1000 ? 0 : 2);
+  }
   function floorNum(v, dp) {
     v = Number(v) || 0;
     if (!isFinite(v) || v <= 0) return 0;
@@ -591,6 +606,93 @@
     if (side === "ail") return { addr: AILGNS, sym: "AiLGNS", dec: 18, dp: 4, balKey: "ailgns", px: (poolInfo && poolInfo.ailPx) || (apiData && apiData.chain && apiData.chain.ailPx) || 900 };
     return { addr: p.tokAddr, sym: p.tokSym, dec: p.tokDec, dp: p.tokDp, balKey: p.id, px: (poolInfo && poolInfo.pools[p.id] && poolInfo.pools[p.id].bPx) || (apiData && apiData.chain && (p.id === "lgns" ? apiData.chain.lgnsPx : apiData.chain.glgnsPx)) || 0 };
   }
+  function estimateEntryYield(en, bt, now) {
+    bt = bt || {};
+    now = now || Date.now();
+    var cfg = (apiData && apiData.cfg) || {};
+    var pid = (bt && bt.poolId) || en.poolId || "lgns";
+    var pd = poolInfo && poolInfo.pools && poolInfo.pools[pid];
+    var ailPx = (poolInfo && poolInfo.ailPx) || (apiData && apiData.chain && apiData.chain.ailPx) || 0;
+    var officialApr = pd ? pd.apr : 0;
+    var netApr = sideNetApr(officialApr);
+    var lockDays = Number(bt.lockDays) || Number(cfg.lockDays) || 30;
+    var settleDays = Number(bt.settleEveryDays) || Number(cfg.settleEveryDays) || 3;
+    var isLive = (en.status === "queued" || en.status === "active" || en.status === "exit_requested");
+
+    var principalDai = 0, principalAilEq = 0;
+    if ((en.status === "active" || en.status === "exit_requested") && pd && pd.sup > 0n && pd.r0 > 0n && bi(en.lpShares) > 0n && ailPx > 0) {
+      principalAilEq = (toNum(bi(en.lpShares), 18) / toNum(pd.sup, 18)) * toNum(pd.r0, 18);
+      principalDai = principalAilEq * ailPx;
+    } else {
+      var tokPx = en.side === "ail"
+        ? ailPx
+        : ((pd && pd.bPx) || (apiData && apiData.chain && (pid === "lgns" ? apiData.chain.lgnsPx : apiData.chain.glgnsPx)) || 0);
+      var amt = Number(en.amtNum) || 0;
+      principalDai = (tokPx > 0 && amt > 0) ? (amt * tokPx) : (Number(en.sideDaiAtJoin) || 0);
+      principalAilEq = en.side === "ail" ? amt : (ailPx > 0 ? principalDai / ailPx : 0);
+    }
+
+    var ready = Boolean(ailPx > 0 && netApr > 0 && principalDai > 0);
+    var dailyAil = ready ? (principalDai * (netApr / 100) / 365 / ailPx) : 0;
+    var dailyDai = dailyAil * ailPx;
+    var everySettleAil = dailyAil * settleDays;
+    var everySettleDai = dailyDai * settleDays;
+    var fullLockAil = dailyAil * lockDays;
+    var fullLockDai = dailyDai * lockDays;
+    var fullLockPct = netApr > 0 ? (netApr * lockDays) / 365 : 0;
+    var earnedAil = Number(en.earnedAil) || 0;
+    var earnedDai = earnedAil * ailPx;
+
+    var mode = "closed", remDays = 0, remainEstAil = 0, maturityAil = earnedAil, maturityDai = earnedDai;
+    if (en.status === "queued") {
+      mode = "queued";
+      remDays = lockDays;
+      remainEstAil = fullLockAil;
+      maturityAil = fullLockAil;
+      maturityDai = fullLockDai;
+    } else if (en.status === "active" || en.status === "exit_requested") {
+      if (bt.unlockAt > 0 && now < bt.unlockAt) {
+        mode = "locking";
+        remDays = Math.max(0, (bt.unlockAt - now) / 86400e3);
+        remainEstAil = dailyAil * remDays;
+        maturityAil = earnedAil + remainEstAil;
+        maturityDai = maturityAil * ailPx;
+      } else {
+        mode = "renewing";
+        remDays = 0;
+        remainEstAil = fullLockAil;
+        maturityAil = fullLockAil;
+        maturityDai = fullLockDai;
+      }
+    }
+
+    return {
+      isLive: isLive,
+      ready: ready,
+      mode: mode,
+      poolId: pid,
+      poolName: (POOL_MAP[pid] && POOL_MAP[pid].name) || bt.poolName || "",
+      ailPx: ailPx,
+      officialApr: officialApr,
+      netApr: netApr,
+      lockDays: lockDays,
+      settleDays: settleDays,
+      remDays: remDays,
+      principalDai: principalDai,
+      principalAilEq: principalAilEq,
+      dailyAil: dailyAil,
+      everySettleAil: everySettleAil,
+      everySettleDai: everySettleDai,
+      fullLockAil: fullLockAil,
+      fullLockDai: fullLockDai,
+      fullLockPct: fullLockPct,
+      earnedAil: earnedAil,
+      earnedDai: earnedDai,
+      remainEstAil: remainEstAil,
+      maturityAil: maturityAil,
+      maturityDai: maturityDai
+    };
+  }
 
   // ---------- 3. 通用链上与接口调用 ----------
   function ensureApprove(token, spender, need, label) {
@@ -714,7 +816,12 @@
       say(T("转账已上链，正在核验回执并记入本期拼车…"), "");
       return postApi({ action: "join", a: account, batchId: bt.id, side: selSide, tx: txh }).then(function (res) {
         draft = {}; saveDraft(); amtStr = ""; busy = false;
-        say("🎉 " + T("已成功加入") + " " + (selCoin === "ailgns" ? T("LP 智能拼车！系统已自动为你优先配池，倒计时结束后统一发车并站内信通知你。") : (batchLabel(bt) + "！" + T("倒计时结束后专户将统一发车并站内信通知你。"))), "ok", txh);
+        var estJoin = res && res.entry ? estimateEntryYield(res.entry, (res.batch || bt)) : null;
+        var estMsg = (estJoin && estJoin.ready)
+          ? (" · " + T("按实时净年化 " + estJoin.netApr.toFixed(1) + "%") + "，" + T("满 " + estJoin.lockDays + " 天预计可分约") + " +" + fmtAilEst(estJoin.maturityAil) + " AiLGNS（≈" + fmtUsdEst(estJoin.maturityDai) + "）")
+          : "";
+        tab = "mine";
+        say("🎉 " + T("已成功加入") + " " + (selCoin === "ailgns" ? T("LP 智能拼车！系统已自动为你优先配池，倒计时结束后统一发车并站内信通知你。") : (batchLabel(bt) + "！" + T("倒计时结束后专户将统一发车并站内信通知你。"))) + estMsg, "ok", txh);
         return refreshAll();
       });
     }).catch(function (e) {
@@ -1420,8 +1527,13 @@
       var sideDai = sm.px > 0 && amtW > 0n ? toNum(amtW, sm.dec) * sm.px : 0;
       var netApr = pd ? sideNetApr(pd.apr) : 0;
       var ailPx = (poolInfo && poolInfo.ailPx) || 900;
-      var every3Dai = sideDai > 0 && netApr > 0 ? (sideDai * (netApr / 100) * (bt.settleEveryDays || 3) / 365) : 0;
+      var lockDaysNow = bt.lockDays || cfg.lockDays || 30;
+      var settleDaysNow = bt.settleEveryDays || cfg.settleEveryDays || 3;
+      var every3Dai = sideDai > 0 && netApr > 0 ? (sideDai * (netApr / 100) * settleDaysNow / 365) : 0;
       var every3Ail = ailPx > 0 ? every3Dai / ailPx : 0;
+      var fullLockDai = sideDai > 0 && netApr > 0 ? (sideDai * (netApr / 100) * lockDaysNow / 365) : 0;
+      var fullLockAil = ailPx > 0 ? fullLockDai / ailPx : 0;
+      var fullLockPct = netApr > 0 ? (netApr * lockDaysNow) / 365 : 0;
       var hasDraft = !!(draft && draft.tx && draft.batchId === bt.id && draft.side === selSide && (!account || low(draft.by) === low(account)));
 
       // ① 直接按「你手里有什么币」三选一（AiLGNS · LGNS · gLGNS）
@@ -1564,10 +1676,12 @@
 
       var amtAilEq = amtW > 0n ? (selSide === "ail" ? toNum(amtW, 18) : (ailPx > 0 && sideDai > 0 ? sideDai / ailPx : 0)) : 0;
       var calcHtml = !isExp && !isOverQuota && amtW > 0n && sideDai > 0
-        ? '<div class="en-plan"><div class="en-pl-sum">' +
-            '<div><span>' + T("本次投入估值") + '</span><b>' + fmtNum(amtAilEq, 4) + " AiLGNS <small>(≈$" + fmtNum(sideDai, 2) + ")</small></b></div>" +
-            '<div><span>' + T("预计每") + " " + (bt.settleEveryDays || 3) + " " + T("天领分红") + '</span><b class="ok">+' + fmtNum(every3Ail, 5) + " AiLGNS <small>(≈$" + fmtNum(every3Dai, 2) + ")</small></b></div>" +
-          "</div></div>"
+        ? '<div class="en-plan"><div class="en-pl-sum lm-est3">' +
+            '<div><span>' + T("本次投入估值") + '</span><b>' + fmtNum(amtAilEq, 4) + " AiLGNS <small>(≈" + fmtUsdEst(sideDai) + ")</small></b></div>" +
+            '<div><span>' + T("每 " + settleDaysNow + " 天预计分红") + '</span><b class="ok">+' + fmtAilEst(every3Ail) + " AiLGNS <small>(≈" + fmtUsdEst(every3Dai) + ")</small></b></div>" +
+            '<div class="hi-box"><span>' + T("满 " + lockDaysNow + " 天预计到期分红") + '</span><b class="ok">+' + fmtAilEst(fullLockAil) + " AiLGNS <small>(≈" + fmtUsdEst(fullLockDai) + " · +" + fullLockPct.toFixed(1) + "%)</small></b></div>" +
+          '</div>' +
+          '<div class="lm-pl-note">📈 ' + T("按当前实时净年化 " + netApr.toFixed(1) + "% 测算") + "（" + T("已扣") + " " + recoupPct + " " + T("涡轮") + " · " + T("442 占 40%") + "），" + T("实际随官方池子实时收益浮动。") + "</div></div>"
         : "";
 
       var domBad = !!(domainCheck && !domainCheck.ok);
@@ -1655,6 +1769,54 @@
       var bMap = {}; batches().forEach(function (b) { bMap[b.id] = b; });
       var now = Date.now();
 
+      var estList = myE.map(function (en) {
+        return { en: en, bt: bMap[en.batchId] || {}, est: estimateEntryYield(en, bMap[en.batchId], now) };
+      });
+      var liveCount = 0, totPrincipalDai = 0, totPrincipalAil = 0, totMaturityAil = 0, totMaturityDai = 0;
+      var totSettleAil = 0, totSettleDai = 0, weightedAprSum = 0, anyReady = false;
+      var lockSet = [], settleSet = [];
+      estList.forEach(function (item) {
+        var es = item.est;
+        if (!es.isLive) return;
+        liveCount++;
+        totPrincipalDai += es.principalDai;
+        totPrincipalAil += es.principalAilEq;
+        if (es.ready) {
+          anyReady = true;
+          totMaturityAil += es.maturityAil;
+          totMaturityDai += es.maturityDai;
+          totSettleAil += es.everySettleAil;
+          totSettleDai += es.everySettleDai;
+          weightedAprSum += es.principalDai * es.netApr;
+        }
+        if (lockSet.indexOf(es.lockDays) < 0) lockSet.push(es.lockDays);
+        if (settleSet.indexOf(es.settleDays) < 0) settleSet.push(es.settleDays);
+      });
+      var weightedApr = totPrincipalDai > 0 ? (weightedAprSum / totPrincipalDai) : 0;
+      var totRoiPct = totPrincipalDai > 0 ? (totMaturityDai / totPrincipalDai * 100) : 0;
+
+      var estHeroHtml = liveCount > 0
+        ? '<div class="lm-est-hero">' +
+            '<div class="lm-est-top">' +
+              '<span class="lm-est-live"><i class="lm-est-dot"></i><b>📈 ' + (lockSet.length === 1 ? T("满 " + lockSet[0] + " 天预计到期总分红") : T("预计到期总分红")) + "</b></span>" +
+              '<span class="lm-est-apr">' + (anyReady ? T("实时净年化 " + weightedApr.toFixed(1) + "%") : T("实时测算中…")) + "</span>" +
+            "</div>" +
+            '<div class="lm-est-main">' +
+              (anyReady
+                ? ('<b class="lm-est-val">+' + fmtAilEst(totMaturityAil) + ' AiLGNS</b><span class="lm-est-usd">≈ ' + fmtUsdEst(totMaturityDai) + "</span>" +
+                   (totRoiPct > 0 ? ('<em class="lm-est-pct">+' + totRoiPct.toFixed(2) + "%</em>") : ""))
+                : ('<b class="lm-est-val">' + T("读取官方实时年化中…") + "</b>")) +
+            "</div>" +
+            '<div class="lm-est-sub">' +
+              '<div><span>' + T("在投本金估值") + "</span><b>" + fmtUsdEst(totPrincipalDai) + " <small>≈ " + fmtAilEst(totPrincipalAil) + " AiLGNS</small></b></div>" +
+              '<div><span>' + T("每 " + (settleSet.length === 1 ? settleSet[0] : (cfg.settleEveryDays || 3)) + " 天预计领分红") + '</span><b class="ok">' +
+                (anyReady ? ("+" + fmtAilEst(totSettleAil) + " AiLGNS <small>≈ " + fmtUsdEst(totSettleDai) + "</small>") : "…") +
+              "</b></div>" +
+            "</div>" +
+            '<div class="lm-est-note">⚡ ' + T("按官方实时排放与池子 TVL 自动重算") + "（" + T("已扣") + " " + recoupPct + " " + T("涡轮") + " · " + T("442 占 40%") + "），" + T("实际以每 " + (cfg.settleEveryDays || 3) + " 天链上结算为准。") + "</div>" +
+          "</div>"
+        : "";
+
       var sumHtml =
         '<div class="lm-sum-grid">' +
           '<div><span>' + T("累计 442 分红") + '</span><b>' + fmtNum(sm2.earnedAil, 6) + " AiLGNS</b></div>" +
@@ -1665,16 +1827,51 @@
           ? '<button type="button" class="en-go sub" id="lm-claim-me"' + (busy ? " disabled" : "") + '>💸 ' + T("申请领取") + " " + fmtNum(sm2.claimableAil, 6) + " AiLGNS（0 Gas 签名）</button>"
           : '<p class="muted en-sm">' + T("每 3 天统一结算后，你的 442 分红会自动累加到这里，随时可免 Gas 签名领取。") + "</p>");
 
-      var posHtml = myE.length ? myE.map(function (en) {
-        var bt = bMap[en.batchId] || {};
+      var posHtml = estList.length ? estList.map(function (item) {
+        var en = item.en, bt = item.bt, es = item.est;
         var unlocked = bt.unlockAt > 0 && now >= bt.unlockAt;
+        var posEstHtml = "";
+        if (es.isLive) {
+          var peTitle = es.mode === "queued"
+            ? ("📈 " + T("满 " + es.lockDays + " 天预计到期分红"))
+            : es.mode === "locking"
+              ? ("📈 " + T("满 " + es.lockDays + " 天预计总分红"))
+              : ("📈 " + T("续期每 " + es.lockDays + " 天预计分红"));
+          var peSub = "";
+          if (es.mode === "locking" && es.earnedAil > 0 && es.ready) {
+            peSub = '<small class="lm-pe-sub">' + T("已结") + " +" + fmtAilEst(es.earnedAil) + " + " + T("剩余 " + Math.ceil(es.remDays) + " 天预计") + " +" + fmtAilEst(es.remainEstAil) + " AiLGNS</small>";
+          } else if (es.mode === "queued") {
+            peSub = '<small class="lm-pe-sub">' + T("发车起息后按官方实时年化动态结算，随池子 TVL 浮动") + "</small>";
+          }
+          posEstHtml =
+            '<div class="lm-pos-est">' +
+              '<div class="lm-pe-main">' +
+                '<span>' + peTitle + "</span>" +
+                (es.ready
+                  ? '<div class="lm-pe-val"><b>+' + fmtAilEst(es.maturityAil) + ' AiLGNS</b><span class="lm-pe-usd">≈ ' + fmtUsdEst(es.maturityDai) + '</span><em class="lm-est-pct">+' + es.fullLockPct.toFixed(2) + "%</em></div>"
+                  : '<div class="lm-pe-val"><b class="muted">' + T("实时测算中…") + "</b></div>") +
+                peSub +
+              "</div>" +
+              '<div class="lm-pe-meta">' +
+                '<div><span>' + T("每 " + es.settleDays + " 天预计分红") + '</span><b class="ok">' + (es.ready ? ("+" + fmtAilEst(es.everySettleAil) + " AiLGNS <small>≈ " + fmtUsdEst(es.everySettleDai) + "</small>") : "…") + "</b></div>" +
+                '<div><span>' + T("官方实时净年化") + '</span><b class="hi">' + (es.ready ? (es.netApr.toFixed(1) + "%") : "…") + " <small>" + esc(es.poolName) + "</small></b></div>" +
+              "</div>" +
+            "</div>";
+        }
+        var unlockCell = bt.unlockAt
+          ? fmtDay(bt.unlockAt) + (unlocked ? (" (" + T("已到期") + ")") : (" (" + T("还剩 " + Math.ceil(es.remDays) + " 天") + ")"))
+          : T("待倒计时发车起算");
+        var nextSettleCell = (bt.nextSettleAt && bt.status === "active")
+          ? fmtDay(bt.nextSettleAt)
+          : (en.status === "queued" ? T("发车后每 " + es.settleDays + " 天") : "—");
         return '<div class="en-pos">' +
           '<div class="en-pos-h"><b>' + esc(batchLabel(bt)) + ' · ' + T("出") + " " + esc(en.tokenSym) + (en.status === "queued" && en.side === "ail" ? (' <span class="lm-roll-tag">⚡ ' + T("自动配池") + "</span>") : "") + (en.rolledFrom ? (' <span class="lm-roll-tag">⏭️ ' + T("上期顺延队首") + "</span>") : "") + '</b>' + statusTag(en.status) + "</div>" +
+          posEstHtml +
           '<div class="en-pos-g">' +
-            '<div><span>' + T("投入单币") + '</span><b>' + esc(en.amtNum) + " " + esc(en.tokenSym) + "</b></div>" +
-            '<div><span>' + T("已累计分红") + '</span><b class="hi">' + fmtNum(en.earnedAil, 6) + " AiLGNS</b></div>" +
-            '<div><span>' + T("满 30 天解锁日") + '</span><b>' + (bt.unlockAt ? fmtDay(bt.unlockAt) + (unlocked ? " (" + T("已到期") + ")" : "") : T("待倒计时发车起算")) + "</b></div>" +
-            '<div><span>' + T("下次结算日") + '</span><b>' + (bt.nextSettleAt && bt.status === "active" ? fmtDay(bt.nextSettleAt) : "—") + "</b></div>" +
+            '<div><span>' + T("投入单币") + '</span><b>' + esc(en.amtNum) + " " + esc(en.tokenSym) + "</b>" + (es.principalDai > 0 ? ('<small class="lm-pos-usd">≈ ' + fmtUsdEst(es.principalDai) + "</small>") : "") + "</div>" +
+            '<div><span>' + T("已累计分红") + '</span><b class="hi">' + fmtNum(en.earnedAil, 6) + " AiLGNS</b>" + (es.earnedDai > 0 ? ('<small class="lm-pos-usd">≈ ' + fmtUsdEst(es.earnedDai) + "</small>") : "") + "</div>" +
+            '<div><span>' + T("满 " + es.lockDays + " 天解锁日") + '</span><b>' + unlockCell + "</b></div>" +
+            '<div><span>' + T("下次结算日") + '</span><b>' + nextSettleCell + "</b></div>" +
           "</div>" +
           '<div class="lm-txs">' +
             (en.depositTx && en.depositTx !== "vault-balance" ? '<a href="#/scan/' + esc(en.depositTx) + '">' + T("入场转账") + "</a>" : '<span>' + T("专户直投") + "</span>") +
@@ -1701,6 +1898,7 @@
         : "";
 
       body.innerHTML =
+        estHeroHtml +
         '<div class="en-sec-h"><b>💰 ' + T("我的 442 分红收益") + "</b></div>" + sumHtml +
         '<div class="en-sec-h en-mt"><b>📋 ' + T("我的拼车份额（") + myE.length + "）</b></div>" + posHtml + payHtml;
       return;
