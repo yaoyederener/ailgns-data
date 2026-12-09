@@ -34,10 +34,7 @@
     "name": "AiLGNS",
     "url": "https://ailgns.dev/",
     "same_as": [
-      "https://github.com/yaoyederener/ailgns-data",
-      "https://origindefi.io/",
-      "https://anubis.origindefi.io/swap",
-      "https://awakehelix.io/#/swap"
+      "https://github.com/yaoyederener/ailgns-data"
     ],
     "contact": "https://github.com/yaoyederener/ailgns-data/issues"
   },

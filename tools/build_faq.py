@@ -841,9 +841,6 @@ def render_ai_index():
             "url": ORIGIN + "/",
             "same_as": [
                 "https://github.com/yaoyederener/ailgns-data",
-                "https://origindefi.io/",
-                "https://anubis.origindefi.io/swap",
-                "https://awakehelix.io/#/swap",
             ],
             "contact": "https://github.com/yaoyederener/ailgns-data/issues",
         },
