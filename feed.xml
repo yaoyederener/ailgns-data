@@ -65,6 +65,13 @@
     <summary type="text">打开 https://ailgns.dev/#/names ，搜一个名字，显示可以注册就选年限、用 DAI 或 AiLGNS 付款，名字会作为 NFT 直接进到你自己的钱包；再点进名字按「设为我的主名字」（不花钱…</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS 小游戏厅怎么玩：免费吗、要不要连钱包、乐园币怎么充？ | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">打开 https://ailgns.dev/play/ 就能直接玩：不用下载、不用注册、不用连钱包，页面没有第三方广告，所有游戏免费。</summary>
+  </entry>
+  <entry>
     <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
     <id>https://ailgns.dev/reference/zh/</id>
@@ -128,6 +135,13 @@
     <summary type="text">https://ailgns.dev/#/names 를 열어 원하는 이름을 검색하고, 등록할 수 있으면 기간(1~100년)을 고른 뒤 DAI 또는 AiLGNS로 결제하면 됩니다.</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS AI 아케이드 이용 가이드: 무료 웹게임, 코인 충전, 지갑 안전 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-ai-arcade-web3-games-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-ai-arcade-web3-games-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">https://ailgns.dev/play/ko/ 를 열면 바로 플레이할 수 있습니다. 설치, 가입, 지갑 연결이 필요 없고 제3자 광고도 없으며 모든 게임이 무료입니다.</summary>
+  </entry>
+  <entry>
     <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
     <id>https://ailgns.dev/reference/ko/</id>
@@ -189,6 +203,13 @@
     <id>https://ailgns.dev/reference/hi/ailgns-web3-domain-identity-and-airdrop/</id>
     <updated>2026-12-09T00:00:00Z</updated>
     <summary type="text">https://ailgns.dev/#/names खोलें, मनचाहा नाम खोजें, और अगर वह उपलब्ध है तो 1 से 100 साल की अवधि चुनकर DAI या AiLGNS से भुगतान करें; नाम NFT के रूप में सीधे आपके अपने…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS AI आर्केड गाइड: मुफ्त ब्राउज़र गेम, आर्केड कॉइन और वॉलेट सुरक्षा | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-ai-arcade-web3-games-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-ai-arcade-web3-games-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">https://ailgns.dev/play/hi/ खोलें और सीधे खेलना शुरू करें: न डाउनलोड, न साइन-अप, न वॉलेट, न कोई थर्ड-पार्टी विज्ञापन, और सभी गेम मुफ्त हैं।</summary>
   </entry>
   <entry>
     <title type="text">Anubis गाइड | AiLGNS OTC</title>
@@ -268,6 +289,13 @@
     <summary type="text">.ailgns and .lgns are names (NFTs) on the Anubis chain: prices from 5 DAI a year, registration, renewal and the 90-day grace period, transfers and Genesis names.</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS AI Arcade Guide: Free Browser Games, Arcade Coins and Wallet Safety | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-ai-arcade-web3-games-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-ai-arcade-web3-games-guide/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">Open https://ailgns.dev/play/en/ and start playing: no download, no sign-up, no wallet and no third-party ads, and every game is free.</summary>
+  </entry>
+  <entry>
     <title type="text">Anubis guides | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
     <id>https://ailgns.dev/reference/en/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/</id>
     <updated>2026-12-08T00:00:00Z</updated>
     <summary type="text">Polygon LGNS、Anubis LGNS 和 AiLGNS 是三个不同的合约，分别在 Polygon（Chain ID 137）和 Anubis（Chain ID 6714）两条链上，余额各算各的，不能直接互转。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/"/>
-    <id>https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">先在 OTC 页的「我的挂单」里看状态。盘口不显示一张单，通常是这几种情况：已过期；成交后剩余不到 1 DAI；单价偏离太远被价格保护隐藏（LP 市场是参考价 ±10% 以外）；或者挂在了别的币种市场。</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin DeFi（origindefi.io）质押、领动态排放与 AWAKE HELIX 24 小时涡轮全流程（含一键涡轮助手） | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/"/>
-    <id>https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">在 origindefi.io / awakehelix.io 参与质押后，领取动态收益需按顺序执行「领排放 → 启动涡轮（24 小时解锁）→ 到点领取 → 按需复投/交易」。</summary>
-  </entry>
-  <entry>
-    <title type="text">origindefi.io（Origin DeFi LGNS）与 AiLGNS 实时价格怎么查？DEX 池子 K 线与 OTC 实收对比 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/"/>
-    <id>https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">查询 Origin DeFi LGNS（origindefi.io / anubis.origindefi.io/swap）与 AiLGNS（awakehelix.io/#/swap）的实时链上价格，请直接打开…</summary>
-  </entry>
-  <entry>
-    <title type="text">origindefi.io（Origin DeFi / LGNS 官网）怎么登录、质押与新手官方注册指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-io-guide/"/>
-    <id>https://ailgns.dev/reference/zh/origindefi-io-guide/</id>
-    <updated>2026-12-08T00:00:00Z</updated>
-    <summary type="text">origindefi.io 是 Origin DeFi（LGNS）生态的官方协议入口，采用纯 Web3 钱包连接模式（没有传统账号密码登录）。</summary>
   </entry>
 </feed>

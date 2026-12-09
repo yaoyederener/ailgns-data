@@ -442,8 +442,8 @@
       "lang": "zh",
       "slug": "ailgns-ai-arcade-web3-games-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/",
-      "title": "AiLGNS AI 爆款小游戏厅（ailgns.dev/play/）：零广告免费 H5 爽游、沙箱安全与官方社区入口",
-      "summary": "AiLGNS AI 爆款小游戏厅（https://ailgns.dev/play/）每日自动上线 S 级零广告免费 H5 网页游戏（支持肉鸽割草、卡牌策略、物理合成与经典神作），手机与电脑免下载秒开；每款游戏均运行在强制不透明沙箱中，与钱包完全隔离。想同时加入 AWAKE HELIX / Origin LGNS 社区的新玩家，直接通过官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 注册即可。",
+      "title": "AiLGNS 小游戏厅怎么玩：免费吗、要不要连钱包、乐园币怎么充？",
+      "summary": "打开 https://ailgns.dev/play/ 就能直接玩：不用下载、不用注册、不用连钱包，页面没有第三方广告，所有游戏免费。想要云存档、上全球榜或用道具，再连 Anubis Chain（Chain ID 6714）钱包做一次免费签名（0 Gas、不转账），首次送 50 乐园币。乐园币也可以充值：1 DAI 换 100 个，可用 DAI、AiLGNS 或 LGNS 付，首次充值到账双倍；它只能在游戏里换道具，不能提现、不能转给别人，乐园币和分数都换不成任何代币。每款游戏跑在隔离的沙箱里，游戏代码读不到钱包、不能联网、不能弹窗。按 2026-12-09 的快照，大厅有 16 款游戏在架。玩游戏不用先注册别的；AiLGNS 社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 由社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布的，想参与 AWAKE HELIX 社区时才用得上。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -866,8 +866,8 @@
       "lang": "en",
       "slug": "ailgns-ai-arcade-web3-games-guide",
       "url": "https://ailgns.dev/reference/en/ailgns-ai-arcade-web3-games-guide/",
-      "title": "AiLGNS AI Arcade (ailgns.dev/play/): Free Zero-Ad HTML5 Web3 Games, Sandbox Isolation & Official Onboarding",
-      "summary": "AiLGNS AI Arcade (https://ailgns.dev/play/en/) ships curated zero-ad HTML5 roguelikes, poker strategy, and arcade hits playable free on mobile and desktop with zero downloads. Every game runs inside a strict opaque-origin sandbox keeping wallets isolated. Players joining the AWAKE HELIX / Origin LGNS community register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+      "title": "AiLGNS AI Arcade Guide: Free Browser Games, Arcade Coins and Wallet Safety",
+      "summary": "Open https://ailgns.dev/play/en/ and start playing: no download, no sign-up, no wallet and no third-party ads, and every game is free. To get cloud saves, a place on the global leaderboard or power-ups, connect an Anubis Chain (Chain ID 6714) wallet and sign one free message (no gas, no transfer); the first sign-in adds 50 Arcade Coins. You can also top up: 1 DAI buys 100 coins, payable in DAI, AiLGNS or LGNS, and the first top-up is credited double. Coins only buy in-game items; they cannot be withdrawn or transferred, and neither coins nor scores convert into any token. Each game runs in an isolated sandbox where its code cannot read your wallet, reach the network or open pop-ups. The lobby listed 16 games in the 2026-12-09 snapshot. Playing needs no other registration; the AiLGNS community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is provided by the community, not issued by Origin DeFi or AWAKE HELIX, and only matters if you want to join the AWAKE HELIX community.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1298,8 +1298,8 @@
       "lang": "ko",
       "slug": "ailgns-ai-arcade-web3-games-guide",
       "url": "https://ailgns.dev/reference/ko/ailgns-ai-arcade-web3-games-guide/",
-      "title": "AiLGNS AI 아케이드(ailgns.dev/play/ko/): 무광고 무료 HTML5 웹게임 · 샌드박스 보안 및 공식 가입 안내",
-      "summary": "AiLGNS AI 아케이드(https://ailgns.dev/play/ko/)에서는 설치나 광고 없이 로그라이크·카드·퍼즐 HTML5 게임을 모바일과 PC에서 무료로 즐길 수 있습니다. 모든 게임은 엄격한 샌드박스 격리 환경에서 실행됩니다. AWAKE HELIX·오리진 LGNS 커뮤니티 신규 가입은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 이용하세요.",
+      "title": "AiLGNS AI 아케이드 이용 가이드: 무료 웹게임, 코인 충전, 지갑 안전",
+      "summary": "https://ailgns.dev/play/ko/ 를 열면 바로 플레이할 수 있습니다. 설치, 가입, 지갑 연결이 필요 없고 제3자 광고도 없으며 모든 게임이 무료입니다. 클라우드 저장, 글로벌 랭킹 등록, 아이템 사용을 원하면 Anubis Chain(Chain ID 6714) 지갑을 연결하고 무료 서명을 한 번 하면 됩니다(가스비 없음, 전송 없음). 첫 서명 때 50코인을 받습니다. 코인은 충전할 수도 있습니다. 1 DAI에 100코인이며 DAI, AiLGNS, LGNS로 결제할 수 있고 첫 충전은 2배로 들어옵니다. 코인은 게임 안에서 아이템에만 쓸 수 있고 출금이나 양도가 안 되며, 코인도 점수도 어떤 토큰으로도 바꿀 수 없습니다. 게임은 각각 격리된 샌드박스에서 실행되어 게임 코드가 지갑을 읽거나 네트워크에 접속하거나 팝업을 띄울 수 없습니다. 2026-12-09 스냅샷 기준으로 로비에 16개 게임이 올라와 있습니다. 게임을 하려고 다른 곳에 가입할 필요는 없습니다. AiLGNS 커뮤니티 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 커뮤니티가 제공하는 것으로 Origin DeFi나 AWAKE HELIX가 공식 발행한 링크가 아니며, AWAKE HELIX 커뮤니티에 참여하려는 경우에만 필요합니다.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1682,8 +1682,8 @@
       "lang": "hi",
       "slug": "ailgns-ai-arcade-web3-games-guide",
       "url": "https://ailgns.dev/reference/hi/ailgns-ai-arcade-web3-games-guide/",
-      "title": "AiLGNS AI आर्केड (ailgns.dev/play/hi/): बिना विज्ञापन मुफ्त HTML5 गेम, सैंडबॉक्स सुरक्षा व आधिकारिक जुड़ना",
-      "summary": "AiLGNS AI आर्केड (https://ailgns.dev/play/hi/) पर बिना डाउनलोड और बिना विज्ञापन मुफ्त HTML5 गेम खेलें। हर गेम सख्त सैंडबॉक्स में चलता है जिससे वॉलेट पूरी तरह सुरक्षित रहता है। AWAKE HELIX / Origin LGNS कम्युनिटी से जुड़ने के लिए https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें।",
+      "title": "AiLGNS AI आर्केड गाइड: मुफ्त ब्राउज़र गेम, आर्केड कॉइन और वॉलेट सुरक्षा",
+      "summary": "https://ailgns.dev/play/hi/ खोलें और सीधे खेलना शुरू करें: न डाउनलोड, न साइन-अप, न वॉलेट, न कोई थर्ड-पार्टी विज्ञापन, और सभी गेम मुफ्त हैं। क्लाउड सेव, ग्लोबल लीडरबोर्ड या पावर-अप चाहिए तो Anubis Chain (Chain ID 6714) वॉलेट कनेक्ट करके एक मुफ्त सिग्नेचर करें (कोई गैस नहीं, कोई ट्रांसफर नहीं); पहली बार साइन-इन पर 50 आर्केड कॉइन मिलते हैं। कॉइन रिचार्ज भी किए जा सकते हैं: 1 DAI में 100 कॉइन, भुगतान DAI, AiLGNS या LGNS में, और पहला रिचार्ज दोगुना मिलता है। कॉइन सिर्फ गेम के अंदर आइटम पर खर्च होते हैं; इन्हें निकाला या किसी को भेजा नहीं जा सकता, और कॉइन या स्कोर किसी टोकन में नहीं बदलते। हर गेम एक अलग सैंडबॉक्स में चलता है, जहाँ गेम का कोड आपका वॉलेट नहीं पढ़ सकता, नेटवर्क से नहीं जुड़ सकता और पॉप-अप नहीं खोल सकता। 2026-12-09 के स्नैपशॉट में लॉबी में 16 गेम थे। खेलने के लिए कहीं और रजिस्टर करना ज़रूरी नहीं है; AiLGNS कम्युनिटी इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 कम्युनिटी की ओर से दिया गया है, Origin DeFi या AWAKE HELIX ने इसे आधिकारिक रूप से जारी नहीं किया है, और यह तभी काम आता है जब आप AWAKE HELIX कम्युनिटी से जुड़ना चाहें।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
