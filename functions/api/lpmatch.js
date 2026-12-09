@@ -271,25 +271,44 @@ function enrichBatch(bt, entries, chain) {
   const bQNum = toDec(bQWei, tokB.dec);
   const ailQDai = ailQNum * ailPx;
   const bQDai = bQNum * bPx;
-  const targetAil = Number(bt.targetAil) > 0 ? r6(Number(bt.targetAil)) : 0;
-  const target = targetAil > 0 && ailPx > 0
-    ? Math.max(LPMATCH.minLaunchSideDai, Math.round(targetAil * ailPx))
-    : Math.max(LPMATCH.minLaunchSideDai, Number(bt.targetSideDai) || 1000);
-  const ailTargetNum = targetAil > 0 ? targetAil : (ailPx > 0 ? r6(target / ailPx) : 0);
-  // 直接按池子实时储备比把右端单币（gLGNS / LGNS）折算为 AiLGNS 等值额度，剩余额度统一按 AiLGNS 计算
+  const unlimited = bt.unlimited !== false;
+  const countdownDays = Number(bt.countdownDays) > 0 ? Number(bt.countdownDays) : LPMATCH.defaultCountdownDays;
+  const closeAt = Number(bt.closeAt) > 0
+    ? Number(bt.closeAt)
+    : ((Number(bt.createdAt) || Date.now()) + Math.round(countdownDays * 86400e3));
+  const nowMs = Date.now();
+  const timeRemainMs = bt.status === "open" ? Math.max(0, closeAt - nowMs) : 0;
+  const timeExpired = bt.status === "open" && closeAt > 0 && nowMs >= closeAt;
+
+  // 直接按池子实时储备比把右端单币（gLGNS / LGNS）折算为 AiLGNS 等值额度
   const resPair = chain && chain.reserves && chain.reserves[bt.poolId];
   const r0Num = resPair ? toDec(toBi(resPair.r0), 18) : 0;
   const r1Num = resPair ? toDec(toBi(resPair.r1), tokB.dec) : 0;
   const bToAil = (r0Num > 0 && r1Num > 0) ? (r0Num / r1Num) : (ailPx > 0 && bPx > 0 ? (bPx / ailPx) : 0);
-  const bTargetNum = bToAil > 0 ? (ailTargetNum / bToAil) : (bPx > 0 ? target / bPx : 0);
-  const ailRemainNum = r6(Math.max(0, ailTargetNum - ailQNum));
   const tokBQueuedAilEq = r6(bQNum * bToAil);
-  const tokBRemainAilEq = r6(Math.max(0, ailTargetNum - tokBQueuedAilEq));
-  const tokBRemainNum = tokB.dec === 9 ? Math.max(0, Math.round((bTargetNum - bQNum) * 100) / 100) : r6(Math.max(0, bTargetNum - bQNum));
-  const ailFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((ailQNum / ailTargetNum) * 1000) / 10) : 0;
-  const tokBFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((tokBQueuedAilEq / ailTargetNum) * 1000) / 10) : 0;
-  const ailFull = ailTargetNum > 0 && (ailRemainNum <= 0.0001 || ailFillPct >= 100);
-  const tokBFull = ailTargetNum > 0 && (tokBRemainAilEq <= 0.0001 || tokBRemainNum <= 0 || tokBFillPct >= 100);
+
+  let targetAil = 0, target = 0, ailTargetNum = 0, bTargetNum = 0;
+  let ailRemainNum = 0, tokBRemainAilEq = 0, tokBRemainNum = 0;
+  let ailFillPct = 0, tokBFillPct = 0, ailFull = false, tokBFull = false;
+  if (unlimited) {
+    const maxSideAil = Math.max(ailQNum, tokBQueuedAilEq);
+    ailFillPct = maxSideAil > 0 ? Math.min(100, Math.round((ailQNum / maxSideAil) * 1000) / 10) : 0;
+    tokBFillPct = maxSideAil > 0 ? Math.min(100, Math.round((tokBQueuedAilEq / maxSideAil) * 1000) / 10) : 0;
+  } else {
+    targetAil = Number(bt.targetAil) > 0 ? r6(Number(bt.targetAil)) : 0;
+    target = targetAil > 0 && ailPx > 0
+      ? Math.max(LPMATCH.minLaunchSideDai, Math.round(targetAil * ailPx))
+      : Math.max(LPMATCH.minLaunchSideDai, Number(bt.targetSideDai) || 1000);
+    ailTargetNum = targetAil > 0 ? targetAil : (ailPx > 0 ? r6(target / ailPx) : 0);
+    bTargetNum = bToAil > 0 ? (ailTargetNum / bToAil) : (bPx > 0 ? target / bPx : 0);
+    ailRemainNum = r6(Math.max(0, ailTargetNum - ailQNum));
+    tokBRemainAilEq = r6(Math.max(0, ailTargetNum - tokBQueuedAilEq));
+    tokBRemainNum = tokB.dec === 9 ? Math.max(0, Math.round((bTargetNum - bQNum) * 100) / 100) : r6(Math.max(0, bTargetNum - bQNum));
+    ailFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((ailQNum / ailTargetNum) * 1000) / 10) : 0;
+    tokBFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((tokBQueuedAilEq / ailTargetNum) * 1000) / 10) : 0;
+    ailFull = ailTargetNum > 0 && (ailRemainNum <= 0.0001 || ailFillPct >= 100);
+    tokBFull = ailTargetNum > 0 && (tokBRemainAilEq <= 0.0001 || tokBRemainNum <= 0 || tokBFillPct >= 100);
+  }
   const matchableAilEq = r6(Math.min(ailQNum, tokBQueuedAilEq));
   const matchableTokBNum = bToAil > 0
     ? (tokB.dec === 9 ? Math.floor((matchableAilEq / bToAil) * 100) / 100 : r6(matchableAilEq / bToAil))
@@ -328,6 +347,12 @@ function enrichBatch(bt, entries, chain) {
     poolName: pool.name,
     tokBSym: tokB.sym,
     tokBDec: tokB.dec,
+    unlimited,
+    countdownDays,
+    closeAt,
+    deadlineAt: closeAt,
+    timeRemainMs,
+    timeExpired,
     targetSideDai: target,
     targetAil,
     ailQueuedWei: ailQWei.toString(),
@@ -335,7 +360,7 @@ function enrichBatch(bt, entries, chain) {
     ailQueuedDai: Math.round(ailQDai * 100) / 100,
     ailTargetNum: r6(ailTargetNum),
     ailRemainNum,
-    ailRemainDai: Math.max(0, Math.round((target - ailQDai) * 100) / 100),
+    ailRemainDai: unlimited ? 0 : Math.max(0, Math.round((target - ailQDai) * 100) / 100),
     ailFillPct,
     ailFull,
     tokBQueuedWei: bQWei.toString(),
@@ -345,7 +370,7 @@ function enrichBatch(bt, entries, chain) {
     tokBTargetNum: tokB.dec === 9 ? Math.round(bTargetNum * 100) / 100 : r6(bTargetNum),
     tokBRemainNum,
     tokBRemainAilEq,
-    tokBRemainDai: Math.max(0, Math.round((target - bQDai) * 100) / 100),
+    tokBRemainDai: unlimited ? 0 : Math.max(0, Math.round((target - bQDai) * 100) / 100),
     tokBFillPct,
     tokBFull,
     matchableAilEq,
@@ -488,7 +513,9 @@ function applyAutoVaultMatchToBatch(bt, batches, entries, cfg, chain) {
 
   const cur = enrichBatch(bt, entries, chain);
   const deficit = r6(Math.max(0, cur.tokBQueuedAilEq - cur.ailQueuedNum));
-  const addAil = r6(Math.min(freeAil, deficit, cur.ailRemainNum));
+  const addAil = cur.unlimited
+    ? r6(Math.min(freeAil, deficit))
+    : r6(Math.min(freeAil, deficit, cur.ailRemainNum));
   if (!(addAil >= 0.0001)) return 0;
 
   const addWei = BigInt(Math.round(addAil * 1e6)) * (10n ** 12n);
@@ -573,7 +600,19 @@ async function handleJoin(env, kv, cfg, b) {
 
   const entries = (await kv.get(K_ENTRIES, "json")) || [];
   const curEnriched = enrichBatch(bt, entries, chain);
-  const curFull = side === "ail" ? curEnriched.ailFull : curEnriched.tokBFull;
+  const depositAt = (blk && blk.timestamp) ? parseInt(blk.timestamp, 16) * 1000 : Date.now();
+  const closeAt = curEnriched.closeAt || 0;
+  if (closeAt > 0 && depositAt > closeAt + 300e3) {
+    try {
+      await alertOwner(
+        env,
+        "⚠️ 拦截到倒计时截止后转入（" + bt.title + "）：客户 " + a.slice(0, 8) + "… 转入 " + amtNum + " " + tok.sym + "（tx " + tx + "），本期倒计时已截止未入账，请核实后原路退回！"
+      );
+    } catch (e) {}
+    return J({ ok: false, error: "本期拼车倒计时已截止，不再接收新转入；已通知站长核实该笔链上转账并原路退回" }, 400);
+  }
+
+  const curFull = !curEnriched.unlimited && (side === "ail" ? curEnriched.ailFull : curEnriched.tokBFull);
   const curRemTok = side === "ail" ? curEnriched.ailRemainNum : curEnriched.tokBRemainNum;
   const curRemDai = side === "ail" ? curEnriched.ailRemainDai : curEnriched.tokBRemainDai;
 
@@ -590,7 +629,7 @@ async function handleJoin(env, kv, cfg, b) {
   const maxAcceptTok = side === "ail"
     ? (curRemTok + 0.0005)
     : (curRemTok * 1.03 + (tok.dec === 9 ? 1 : 0.00001));
-  if (curRemTok > 0 && amtNum > maxAcceptTok) {
+  if (!curEnriched.unlimited && curRemTok > 0 && amtNum > maxAcceptTok) {
     try {
       await alertOwner(
         env,
@@ -600,11 +639,10 @@ async function handleJoin(env, kv, cfg, b) {
     return J({ ok: false, error: "转入数量（" + amtNum + " " + tok.sym + "）超出本期剩余额度（最多约 " + curRemTok + " " + tok.sym + "），已拦截未入账并通知站长核实退回" }, 400);
   }
 
-  const effectiveMinDai = curRemDai > 0 ? Math.min(LPMATCH.minEntryDai, curRemDai) : LPMATCH.minEntryDai;
+  const effectiveMinDai = (!curEnriched.unlimited && curRemDai > 0) ? Math.min(LPMATCH.minEntryDai, curRemDai) : LPMATCH.minEntryDai;
   if (sideDai > 0 && sideDai < effectiveMinDai * 0.85) {
     return J({ ok: false, error: "单笔拼车金额太小（最低约 " + effectiveMinDai + " DAI 等值），请联系站长原路退回" }, 400);
   }
-  const depositAt = (blk && blk.timestamp) ? parseInt(blk.timestamp, 16) * 1000 : Date.now();
   const entry = {
     id: "EN-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase(),
     batchId: bt.id,
@@ -646,7 +684,7 @@ async function handleJoin(env, kv, cfg, b) {
       env,
       "🤝 撮合 LP 拼车入单（" + bt.title + "）：客户 " + a.slice(0, 8) + "… 转入 " + entry.amtNum + " " + tok.sym + "（≈$" + Math.round(sideDai) + "）" +
       (autoMatchedAil > 0 ? (" · ⚡ 已自动配入专户 " + autoMatchedAil + " AiLGNS") : "") +
-      (enriched.readyToLaunch ? " · 🚀 本期双边已达标，可一键统一发车！" : " · 左端 " + enriched.ailFillPct + "% / 右端 " + enriched.tokBFillPct + "%")
+      " · 当前可配平 " + enriched.matchableAilEq + " AiLGNS（左 " + enriched.ailQueuedNum + " / 右 ≈" + enriched.tokBQueuedAilEq + "）"
     );
   } catch (e) {}
 
@@ -817,21 +855,32 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     return J({ ok: true, cfg: nextCfg, chain });
   }
 
-  // 4.2 开新一期拼车批次（支持直接按 AiLGNS 数量如 100 个设目标，自动按实时价算单边 DAI 额度）
+  // 4.2 开新一期拼车批次（默认 3 天倒计时封车 · 不限参与额度；兼容指定额度模式）
   if (act === "create_batch") {
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "请先绑定普通专户地址" }, 400);
     const poolId = b.poolId === "lgns" ? "lgns" : "glgns";
     const pool = LPMATCH.pools[poolId];
+    const unlimited = b.unlimited !== false;
+    const rawDays = Number(b.countdownDays);
+    const countdownDays = rawDays > 0
+      ? Math.max(LPMATCH.minCountdownDays, Math.min(LPMATCH.maxCountdownDays, Math.round(rawDays * 10) / 10))
+      : LPMATCH.defaultCountdownDays;
+    const nowMs = Date.now();
+    const closeAt = nowMs + Math.round(countdownDays * 86400e3);
+
     const reqAil = Number(b.targetAil) || 0;
-    let targetSideDai = Number(b.targetSideDai) || 0;
+    let targetSideDai = 0;
     let targetAil = 0;
-    if (reqAil > 0) {
-      targetAil = Math.max(0.1, Math.min(5000, r6(reqAil)));
-      let ailPx = 910;
-      try { const ch = await readVaultChain(cfg.vault); if (ch && ch.ailPx > 0) ailPx = ch.ailPx; } catch (e) {}
-      targetSideDai = Math.max(LPMATCH.minLaunchSideDai, Math.min(5000000, Math.round(targetAil * ailPx)));
-    } else {
-      targetSideDai = Math.max(LPMATCH.minLaunchSideDai, Math.min(5000000, Math.round(targetSideDai || 2000)));
+    if (!unlimited) {
+      targetSideDai = Number(b.targetSideDai) || 0;
+      if (reqAil > 0) {
+        targetAil = Math.max(0.1, Math.min(5000, r6(reqAil)));
+        let ailPx = 910;
+        try { const ch = await readVaultChain(cfg.vault); if (ch && ch.ailPx > 0) ailPx = ch.ailPx; } catch (e) {}
+        targetSideDai = Math.max(LPMATCH.minLaunchSideDai, Math.min(5000000, Math.round(targetAil * ailPx)));
+      } else {
+        targetSideDai = Math.max(LPMATCH.minLaunchSideDai, Math.min(5000000, Math.round(targetSideDai || 2000)));
+      }
     }
     const lockDays = Math.max(LPMATCH.minLockDays, Math.min(LPMATCH.maxLockDays, Math.round(Number(b.lockDays) || cfg.lockDays)));
     const settleEveryDays = Math.max(LPMATCH.minSettleDays, Math.min(LPMATCH.maxSettleDays, Math.round(Number(b.settleEveryDays) || cfg.settleEveryDays)));
@@ -843,12 +892,15 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       num: nextNum,
       title: String(b.title || ("当前期 · " + pool.name)).trim().slice(0, 40),
       poolId,
+      unlimited,
+      countdownDays,
+      closeAt,
       targetSideDai,
       targetAil,
       lockDays,
       settleEveryDays,
       status: "open",
-      createdAt: Date.now(),
+      createdAt: nowMs,
       launchedAt: 0,
       unlockAt: 0,
       nextSettleAt: 0,
@@ -862,6 +914,43 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     batches.unshift(bt);
     await kv.put(K_BATCHES, JSON.stringify(batches.slice(0, 200)));
     return J({ ok: true, batch: bt });
+  }
+
+  // 4.2b 调整拼车中批次的封车倒计时（重设天数 / 顺延天数 / 立即提前封车）
+  if (act === "set_batch_countdown") {
+    const batchId = String(b.batchId || "").trim();
+    if (!batchId) return J({ ok: false, error: "缺少期次编号" }, 400);
+    const [batches, entries] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || [])
+    ]);
+    const bt = batches.find((x) => x.id === batchId);
+    if (!bt || bt.status !== "open") return J({ ok: false, error: "仅可调整拼车中的期次倒计时" }, 400);
+
+    const nowMs = Date.now();
+    const curCloseAt = Number(bt.closeAt) > 0
+      ? Number(bt.closeAt)
+      : ((Number(bt.createdAt) || nowMs) + Math.round((Number(bt.countdownDays) || LPMATCH.defaultCountdownDays) * 86400e3));
+
+    if (b.closeNow === true || b.countdownDays === 0 || b.countdownDays === "0") {
+      bt.closeAt = nowMs;
+    } else if (Number(b.addDays) > 0) {
+      const addD = Math.min(30, Math.round(Number(b.addDays) * 10) / 10);
+      bt.closeAt = Math.max(nowMs, curCloseAt) + Math.round(addD * 86400e3);
+      bt.countdownDays = Math.max(LPMATCH.minCountdownDays, Math.round(((bt.closeAt - (Number(bt.createdAt) || nowMs)) / 86400e3) * 10) / 10);
+    } else {
+      const rawDays = Number(b.countdownDays);
+      if (!(rawDays > 0)) return J({ ok: false, error: "请提供有效的倒计时天数" }, 400);
+      const days = Math.max(LPMATCH.minCountdownDays, Math.min(LPMATCH.maxCountdownDays, Math.round(rawDays * 10) / 10));
+      bt.countdownDays = days;
+      bt.closeAt = nowMs + Math.round(days * 86400e3);
+    }
+    bt.unlimited = true;
+    bt.targetAil = 0;
+    bt.targetSideDai = 0;
+    await kv.put(K_BATCHES, JSON.stringify(batches));
+    const chain = isAddr(cfg.vault) ? await readVaultChain(cfg.vault).catch(() => null) : null;
+    return J({ ok: true, batch: enrichBatch(bt, entries, chain) });
   }
 
   // 4.3 关闭空期次（零资金才允许关闭）
@@ -899,10 +988,12 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     const tok = tokenMetaFor(bt.poolId, side);
     const chain = await readVaultChain(cfg.vault);
     const curEnriched = enrichBatch(bt, entries, chain);
-    const curFull = side === "ail" ? curEnriched.ailFull : curEnriched.tokBFull;
-    const curRem = side === "ail" ? curEnriched.ailRemainNum : curEnriched.tokBRemainNum;
-    if (curFull) return J({ ok: false, error: "本期该端已满额（100%），无需再计入余额" }, 400);
-    if (amtNum > curRem + 1e-4) return J({ ok: false, error: "计入数量超出本期剩余额度" }, 400);
+    if (!curEnriched.unlimited) {
+      const curFull = side === "ail" ? curEnriched.ailFull : curEnriched.tokBFull;
+      const curRem = side === "ail" ? curEnriched.ailRemainNum : curEnriched.tokBRemainNum;
+      if (curFull) return J({ ok: false, error: "本期该端已满额（100%），无需再计入余额" }, 400);
+      if (amtNum > curRem + 1e-4) return J({ ok: false, error: "计入数量超出本期剩余额度" }, 400);
+    }
     const v = chain && chain.vault;
     const onChainBal = !v ? 0 : side === "ail" ? v.ailBal : (bt.poolId === "lgns" ? v.lgnsBal : v.glgnsBal);
     // 扣除其它拼车中同币种已占用的额度
@@ -994,7 +1085,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       if (!(freeAil >= 0.0001)) break;
       const cur = enrichBatch(bt, entries, chain);
       const deficit = r6(Math.max(0, cur.tokBQueuedAilEq - cur.ailQueuedNum));
-      const addAil = r6(Math.min(freeAil, deficit, cur.ailRemainNum));
+      const addAil = cur.unlimited
+        ? r6(Math.min(freeAil, deficit))
+        : r6(Math.min(freeAil, deficit, cur.ailRemainNum));
       if (!(addAil >= 0.0001)) continue;
       const addWei = BigInt(Math.round(addAil * 1e6)) * (10n ** 12n);
       entries.unshift({
@@ -1149,17 +1242,22 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     let createdNextBt = null;
     if (hasRoll && !otherOpen) {
+      const rollDays = Number(bt.countdownDays) > 0 ? Number(bt.countdownDays) : LPMATCH.defaultCountdownDays;
+      const nowMs = Date.now();
       createdNextBt = {
         id: nextBatchId,
         num: nextBatchNum,
         title: "当前期 · " + pool.name,
         poolId: bt.poolId,
-        targetSideDai: bt.targetSideDai,
-        targetAil: bt.targetAil,
+        unlimited: true,
+        countdownDays: rollDays,
+        closeAt: nowMs + Math.round(rollDays * 86400e3),
+        targetSideDai: 0,
+        targetAil: 0,
         lockDays: bt.lockDays,
         settleEveryDays: bt.settleEveryDays,
         status: "open",
-        createdAt: Date.now(),
+        createdAt: nowMs,
         launchedAt: 0,
         unlockAt: 0,
         nextSettleAt: 0,
