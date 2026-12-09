@@ -9992,5 +9992,14 @@
   "新手": "Starter",
   "跨链桥": "Bridge",
   "域名": "Domains",
-  "OTC": "OTC"
+  "OTC": "OTC",
+  "正在扫描链上向官方专户的转账记录…": "Scanning on-chain transfers to the official pooling vault...",
+  "已同步": "Synced",
+  "笔链上转账到你的份额": "on-chain transfer(s) to your shares",
+  "链上记录已全部同步，暂无漏单": "All on-chain transfers are synced, no missing entries",
+  "链上自动同步": "Auto-Synced On-Chain",
+  "如果你已直接转账到官方专户，点下方按钮立即自动入账显示：": "Already transferred directly to the official vault? Click below to credit & display immediately:",
+  "同步中…": "Syncing...",
+  "链上同步我的转账": "Sync My On-Chain Transfers",
+  "链上对账补录": "Reconcile Vault On-Chain"
 }

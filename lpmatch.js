@@ -878,6 +878,28 @@
     });
   }
 
+  function doSyncMyTransfers() {
+    if (busy) return;
+    if (!account) {
+      try { K().useMarket("ailgns"); } catch (e) {}
+      K().connect().then(function (a) { account = low(a); return doSyncMyTransfers(); }, function (e) { say(K().niceError(e), "bad"); });
+      return;
+    }
+    busy = true;
+    say("🔄 " + T("正在扫描链上向官方专户的转账记录…"), "");
+    paintBody();
+    postApi({ action: "sync_user", a: account }).then(function (res) {
+      busy = false;
+      var n = (res && Number(res.imported)) || 0;
+      say(n > 0
+        ? ("✅ " + T("已同步") + " " + n + " " + T("笔链上转账到你的份额"))
+        : ("✅ " + T("链上记录已全部同步，暂无漏单")), "ok");
+      return refreshAll();
+    }).catch(function (e) {
+      busy = false; say(K().niceError(e), "bad"); paintBody();
+    });
+  }
+
   function doRequestClaim(maxAmt) {
     if (busy || !(maxAmt > 0)) return;
     var amtS = maxAmt.toFixed(6).replace(/\.?0+$/, "");
@@ -1090,6 +1112,38 @@
       }).catch(function (e) {
         busy = false; say(K().niceError(e), "bad"); paintBody();
       });
+  }
+
+  function opSyncVaultTxs() {
+    if (busy) return;
+    busy = true;
+    say("🔄 " + T("正在从链上扫描官方专户转入记录并全量对账补录…"), "");
+    paintBody();
+    signAdminPayload("sync_vault_txs", "vault", { maxImport: 12, maxPages: 6 }).then(function (authBase) {
+      var tot = 0, step = 0;
+      function runStep(cursor) {
+        step++;
+        var payload = Object.assign({}, authBase, { maxImport: 12, maxPages: 6 });
+        if (cursor) payload.cursor = cursor;
+        return postApi(payload).then(function (res) {
+          tot += (res && Number(res.imported)) || 0;
+          if (res && !res.done && step < 15) {
+            say("🔄 " + T("正在分段扫描链上记录…（已补录") + " " + tot + " " + T("笔）"), "");
+            return runStep(res.nextCursor);
+          }
+          return res;
+        });
+      }
+      return runStep(null).then(function (lastRes) {
+        busy = false;
+        say(tot > 0
+          ? ("✅ " + T("全量链上对账完成！本次新补录") + " " + tot + " " + T("笔转账，总份额") + " " + ((lastRes && lastRes.totalEntries) || 0) + " " + T("笔"))
+          : ("✅ " + T("全量链上对账完成，暂未发现漏单")), "ok");
+        return refreshAll();
+      });
+    }).catch(function (e) {
+      busy = false; say(K().niceError(e), "bad"); paintBody();
+    });
   }
 
   function opRefundEntry(en) {
@@ -1994,7 +2048,7 @@
           ? ('<span>🔁 ' + T("分红复投") + "</span>")
           : (en.depositTx && en.depositTx !== "vault-balance" ? '<a href="#/scan/' + esc(en.depositTx) + '">' + T("入场转账") + "</a>" : '<span>' + T("专户直投") + "</span>");
         return '<div class="en-pos">' +
-          '<div class="en-pos-h"><b>' + esc(batchLabel(bt)) + ' · ' + T("出") + " " + esc(en.tokenSym) + (en.status === "queued" && en.side === "ail" ? (' <span class="lm-roll-tag">⚡ ' + T("自动配池") + "</span>") : "") + (en.rolledFrom ? (' <span class="lm-roll-tag">⏭️ ' + T("上期顺延队首") + "</span>") : "") + '</b>' + statusTag(en.status) + "</div>" +
+          '<div class="en-pos-h"><b>' + esc(batchLabel(bt)) + ' · ' + T("出") + " " + esc(en.tokenSym) + (en.status === "queued" && en.side === "ail" ? (' <span class="lm-roll-tag">⚡ ' + T("自动配池") + "</span>") : "") + (en.rolledFrom ? (' <span class="lm-roll-tag">⏭️ ' + T("上期顺延队首") + "</span>") : "") + (en.directTransfer ? (' <span class="lm-roll-tag">⚡ ' + T("链上自动同步") + "</span>") : "") + '</b>' + statusTag(en.status) + "</div>" +
           posEstHtml +
           '<div class="en-pos-g">' +
             '<div><span>' + T("投入单币") + '</span><b>' + esc(en.amtNum) + " " + esc(en.tokenSym) + "</b>" + (es.principalDai > 0 ? ('<small class="lm-pos-usd">≈ ' + fmtUsdEst(es.principalDai) + "</small>") : "") + "</div>" +
@@ -2014,7 +2068,7 @@
             ? '<div class="lm-renew-bar warn"><span>📤 ' + T("已排入下次 3 天统一日拆池退回原单币") + '</span><button type="button" class="lm-mini-btn" data-canexit="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("取消，继续续期") + "</button></div>"
             : "") +
         "</div>";
-      }).join("") : '<div class="en-empty"><p>' + T("你还没有拼车份额，切回「🤝 我要拼车」选 AiLGNS / gLGNS / LGNS 任一单币即可加入。") + "</p></div>";
+      }).join("") : '<div class="en-empty"><p>' + T("你还没有拼车份额，切回「🤝 我要拼车」选 AiLGNS / gLGNS / LGNS 任一单币即可加入。") + '</p><p class="muted lm-mt8">' + T("如果你已直接转账到官方专户，点下方按钮立即自动入账显示：") + '</p><button type="button" class="lm-mini-btn lm-mt8" id="lm-sync-me2"' + (busy ? " disabled" : "") + '>🔄 ' + (busy ? T("同步中…") : T("链上同步我的转账")) + "</button></div>";
 
       var payHtml = myPay.length
         ? '<div class="en-sec-h en-mt"><b>🧾 ' + T("我的到账记录") + "</b></div>" + myPay.map(function (py) {
@@ -2032,7 +2086,7 @@
       body.innerHTML =
         estHeroHtml +
         '<div class="en-sec-h"><b>💰 ' + T("我的 442 分红收益") + "</b></div>" + sumHtml +
-        '<div class="en-sec-h en-mt"><b>📋 ' + T("我的拼车份额（") + myE.length + "）</b></div>" + boostTip2 + posHtml + payHtml;
+        '<div class="en-sec-h en-mt"><b>📋 ' + T("我的拼车份额（") + myE.length + '）</b><button type="button" class="lm-mini-btn" id="lm-sync-me"' + (busy ? " disabled" : "") + '>🔄 ' + (busy ? T("同步中…") : T("链上同步我的转账")) + "</button></div>" + boostTip2 + posHtml + payHtml;
       return;
     }
 
@@ -2081,7 +2135,7 @@
       : '<div class="lm-adm-sec">' +
           '<div class="lm-vhead">' +
             '<div class="lm-vh-l"><b>✅ ' + T("专户已绑定") + '</b>' + (detectedDom ? '<em class="lm-dom-tag" data-nolang>🌐 ' + esc(detectedDom) + "</em>" : "") + (cfg.paused ? '<em class="lm-st warn">' + T("已暂停") + "</em>" : "") + "</div>" +
-            '<div class="lm-vh-r"><button type="button" class="lm-mini-btn" id="lm-prev-cust">👁️ ' + T("看客户界面") + '</button><button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + '</span></button><button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button></div>" +
+            '<div class="lm-vh-r"><button type="button" class="lm-mini-btn" id="lm-op-syncv"' + (busy ? " disabled" : "") + '>🔄 ' + T("链上对账补录") + '</button><button type="button" class="lm-mini-btn" id="lm-prev-cust">👁️ ' + T("看客户界面") + '</button><button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + '</span></button><button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button></div>" +
           "</div>" +
           '<div class="lm-vb-addr"><a class="mono" href="#/scan/' + esc(cfg.vault) + '">' + esc(cfg.vault) + "</a></div>" +
           (vc ? '<div class="lm-vgrid">' +
@@ -2336,6 +2390,8 @@
     if (cm) cm.onclick = function () { doRequestClaim((apiData && apiData.mySummary && apiData.mySummary.claimableAil) || 0); };
     var rm = document.getElementById("lm-reinvest-me");
     if (rm) rm.onclick = function () { doReinvestClaim((apiData && apiData.mySummary && apiData.mySummary.claimableAil) || 0); };
+    var smBtn1 = document.getElementById("lm-sync-me"); if (smBtn1) smBtn1.onclick = doSyncMyTransfers;
+    var smBtn2 = document.getElementById("lm-sync-me2"); if (smBtn2) smBtn2.onclick = doSyncMyTransfers;
     Array.prototype.forEach.call(root.querySelectorAll("[data-lmhd]"), function (b) {
       b.onclick = function () { estDays = Number(b.getAttribute("data-lmhd")) || 365; paintBody(); wire(); };
     });
@@ -2407,6 +2463,7 @@
       b.onclick = function () { opVaultUnfill(b.getAttribute("data-vunfill")); };
     });
     var amBtn = document.getElementById("lm-auto-match"); if (amBtn) amBtn.onclick = opAutoMatchVault;
+    var svBtn = document.getElementById("lm-op-syncv"); if (svBtn) svBtn.onclick = opSyncVaultTxs;
     Array.prototype.forEach.call(root.querySelectorAll("[data-oplaunch]"), function (b) {
       b.onclick = function () { var bt = allB.find(function (x) { return x.id === b.getAttribute("data-oplaunch"); }); if (bt) opLaunchBatch(bt); };
     });

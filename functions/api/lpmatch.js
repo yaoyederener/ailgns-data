@@ -25,8 +25,11 @@ const K_CFG     = "lpmatch:cfg";
 const K_BATCHES = "lpmatch:batches";
 const K_ENTRIES = "lpmatch:entries";
 const K_SETTLES = "lpmatch:settles";
+const K_PEND_PREFIX = "lpmatch:pend:";
 const K_PAYOUTS = "lpmatch:payouts";
 const K_ACCTS   = "lpmatch:accts"; // { platform: { earned, paid, recouped } }
+const BLOCKSCOUT_API = "https://browser.anubispace.org/api/v2";
+const PEND_CLEANUP_AGE_MS = 90000;
 
 const SEL = {
   bal: "0x70a08231",
@@ -112,6 +115,252 @@ async function rpc(method, params) {
     } catch (e) { err = e; }
   }
   throw err || new Error("RPC_FAIL");
+}
+
+function trimEntries(list) {
+  const arr = Array.isArray(list) ? list : [];
+  const live = [];
+  const done = [];
+  for (const e of arr) {
+    if (!e) continue;
+    if (e.status === "exited" || e.status === "refunded") done.push(e);
+    else live.push(e);
+  }
+  return live.concat(done.slice(0, 600));
+}
+
+function excludedSenders(cfg) {
+  const set = new Set([
+    "0x0000000000000000000000000000000000000000",
+    low(LPMATCH.contracts.router),
+    low(LPMATCH.contracts.gaugeMgr),
+    low(LPMATCH.contracts.turbine),
+    low(LPMATCH.contracts.lfeo),
+    low(LPMATCH.contracts.pairDai),
+    low(LPMATCH.pools.glgns.pair),
+    low(LPMATCH.pools.lgns.pair)
+  ]);
+  if (cfg && isAddr(cfg.vault)) set.add(low(cfg.vault));
+  return set;
+}
+
+async function mergePendingEntries(kv, batches, entries, chain, cfg) {
+  if (!kv) return { entries, mergedCount: 0 };
+  const listRes = await kv.list({ prefix: K_PEND_PREFIX, limit: 100 }).catch(() => null);
+  const keys = (listRes && listRes.keys) ? listRes.keys.slice(0, 25) : [];
+  if (!keys.length) return { entries, mergedCount: 0 };
+
+  const vals = await Promise.all(keys.map((k) => kv.get(k.name, "json").catch(() => null)));
+  const existingTx = new Set(entries.map((e) => low(e && e.depositTx)).filter(Boolean));
+  const existingId = new Set(entries.map((e) => e && e.id).filter(Boolean));
+  const now = Date.now();
+  let mergedCount = 0;
+  const toDelete = [];
+
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    const p = vals[i];
+    if (!p || !p.depositTx) {
+      toDelete.push(k.name);
+      continue;
+    }
+    const txL = low(p.depositTx);
+    if (!existingTx.has(txL) && !existingId.has(p.id)) {
+      const { stagedAt, ...clean } = p;
+      entries.unshift(clean);
+      existingTx.add(txL);
+      existingId.add(clean.id);
+      mergedCount++;
+    } else if (now - (Number(p.stagedAt) || 0) > PEND_CLEANUP_AGE_MS) {
+      toDelete.push(k.name);
+    }
+  }
+
+  if (mergedCount > 0) {
+    const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
+    entries = trimEntries(reb.entries);
+    await kv.put(K_ENTRIES, JSON.stringify(entries));
+  }
+  if (toDelete.length) {
+    await Promise.all(toDelete.slice(0, 15).map((name) => kv.delete(name).catch(() => {})));
+  }
+  return { entries, mergedCount };
+}
+
+async function discoverAndImportTransfers(env, kv, cfg, batches, entries, chain, opts) {
+  opts = opts || {};
+  const openBatches = (batches || []).filter((b) => b && b.status === "open");
+  if (!kv || !isAddr(cfg.vault) || !openBatches.length) {
+    return { entries, imported: 0, importedEntries: [], scannedPages: 0, nextCursor: null, done: true };
+  }
+
+  const minTs = Math.min(...openBatches.map((b) => Number(b.createdAt) || Date.now())) - 300000;
+  const btLgns = openBatches.find((b) => b.poolId === "lgns") || null;
+  const btGlgns = openBatches.find((b) => b.poolId === "glgns") || null;
+  const prioOrder = cfg.matchPriority === "apr_first" ? [btGlgns, btLgns] : [btLgns, btGlgns];
+  const btAil = prioOrder.find(Boolean) || openBatches[0];
+
+  const tokenMap = {
+    [low(LPMATCH.tokens.lgns.addr)]:   { key: "lgns",   sym: "LGNS",   dec: 9,  side: "tokB", bt: btLgns,  minAmt: 1 },
+    [low(LPMATCH.tokens.glgns.addr)]:  { key: "glgns",  sym: "gLGNS",  dec: 18, side: "tokB", bt: btGlgns, minAmt: 0.00001 },
+    [low(LPMATCH.tokens.ailgns.addr)]: { key: "ailgns", sym: "AiLGNS", dec: 18, side: "ail",  bt: btAil,   minAmt: 0.0001 }
+  };
+
+  const fullVault = !!opts.fullVault;
+  const userFilter = !fullVault ? low(opts.userAddr) : "";
+  if (!fullVault && !isAddr(userFilter)) {
+    return { entries, imported: 0, importedEntries: [], scannedPages: 0, nextCursor: null, done: true };
+  }
+
+  const maxImport = Math.max(1, Math.min(18, Number(opts.maxImport) || 10));
+  const maxPages = Math.max(1, Math.min(10, Number(opts.maxPages) || (fullVault ? 6 : 2)));
+  const baseUrl = fullVault
+    ? `${BLOCKSCOUT_API}/addresses/${cfg.vault}/token-transfers`
+    : `${BLOCKSCOUT_API}/addresses/${userFilter}/token-transfers`;
+
+  const existingTx = new Set(entries.map((e) => low(e && e.depositTx)).filter(Boolean));
+  const excl = excludedSenders(cfg);
+  const seenCand = new Set();
+  const candidates = [];
+
+  let curCursor = (opts.cursor && typeof opts.cursor === "object") ? opts.cursor : null;
+  let lastPageStartCursor = curCursor;
+  let hitCutoff = false;
+  let scannedPages = 0;
+
+  for (let p = 0; p < maxPages; p++) {
+    lastPageStartCursor = curCursor;
+    let url = baseUrl;
+    if (curCursor) {
+      const qs = new URLSearchParams();
+      for (const [k, v] of Object.entries(curCursor)) {
+        if (v !== undefined && v !== null) qs.set(k, String(v));
+      }
+      const qStr = qs.toString();
+      if (qStr) url += "?" + qStr;
+    }
+
+    const r = await fetch(url, { headers: { "user-agent": "AiLGNS-Sync/1.0", "accept": "application/json" } });
+    if (!r.ok) throw new Error("BLOCKSCOUT_HTTP_" + r.status);
+    const data = await r.json();
+    scannedPages++;
+
+    const items = Array.isArray(data && data.items) ? data.items : [];
+    for (const it of items) {
+      const tsMs = Date.parse((it && it.timestamp) || "") || 0;
+      if (tsMs > 0 && tsMs < minTs) {
+        hitCutoff = true;
+        break;
+      }
+      const tx = low((it && (it.transaction_hash || it.tx_hash)) || "");
+      const from = low((it && it.from && it.from.hash) || "");
+      const to = low((it && it.to && it.to.hash) || "");
+      const tokAddr = low((it && it.token && (it.token.address_hash || it.token.address)) || "");
+
+      if (to !== low(cfg.vault) || !isAddr(from) || excl.has(from)) continue;
+      if (!fullVault && from !== userFilter) continue;
+      if (!isTx(tx) || existingTx.has(tx) || seenCand.has(tx)) continue;
+
+      const tInfo = tokenMap[tokAddr];
+      if (!tInfo || !tInfo.bt) continue;
+
+      const closeAt = Number(tInfo.bt.closeAt) > 0
+        ? Number(tInfo.bt.closeAt)
+        : ((Number(tInfo.bt.createdAt) || 0) + Math.round((Number(tInfo.bt.countdownDays) || LPMATCH.defaultCountdownDays) * 86400e3));
+      if (closeAt > 0 && tsMs > closeAt + 300000) continue;
+
+      const rawVal = it && it.total && it.total.value ? String(it.total.value) : "0";
+      const approxAmt = toDec(toBi(rawVal), tInfo.dec);
+      if (approxAmt < tInfo.minAmt) continue;
+
+      seenCand.add(tx);
+      candidates.push({ tx, from, tokAddr, tInfo, tsMs });
+    }
+
+    curCursor = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
+    if (hitCutoff || !curCursor || candidates.length >= maxImport) break;
+  }
+
+  let toVerify = candidates;
+  let hasMore = false;
+  let outCursor = null;
+  if (candidates.length > maxImport) {
+    toVerify = candidates.slice(0, maxImport);
+    hasMore = true;
+    outCursor = lastPageStartCursor;
+  } else if (!hitCutoff && curCursor) {
+    hasMore = true;
+    outCursor = curCursor;
+  }
+
+  const importedEntries = [];
+  for (let i = 0; i < toVerify.length; i += 4) {
+    const chunk = toVerify.slice(i, i + 4);
+    const receipts = await Promise.all(chunk.map((c) => rpc("eth_getTransactionReceipt", [c.tx]).catch(() => null)));
+    for (let j = 0; j < chunk.length; j++) {
+      const c = chunk[j];
+      const rc = receipts[j];
+      if (!rc || rc.status !== "0x1") continue;
+      const amtWei = sumTransfer(rc, c.tokAddr, c.from, cfg.vault);
+      if (amtWei <= 0n) continue;
+      const amtNum = c.tInfo.dec === 9 ? Math.floor(toDec(amtWei, 9) * 100) / 100 : r6(toDec(amtWei, c.tInfo.dec));
+      if (amtNum < c.tInfo.minAmt) continue;
+
+      const px = c.tInfo.side === "ail"
+        ? ((chain && chain.ailPx) || 0)
+        : (c.tInfo.bt.poolId === "lgns" ? ((chain && chain.lgnsPx) || 0) : ((chain && chain.glgnsPx) || 0));
+      const sideDai = px > 0 ? amtNum * px : 0;
+      const nowMs = Date.now();
+      const id = "EN-" + nowMs.toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase();
+
+      importedEntries.push({
+        id,
+        batchId: c.tInfo.bt.id,
+        poolId: c.tInfo.bt.poolId,
+        side: c.tInfo.side,
+        tokenSym: c.tInfo.sym,
+        tokenAddr: c.tokAddr,
+        tokenDec: c.tInfo.dec,
+        user: c.from,
+        amtWei: amtWei.toString(),
+        amtNum,
+        sideDaiAtJoin: Math.round(sideDai * 100) / 100,
+        lpShares: "0",
+        depositTx: c.tx,
+        depositAt: c.tsMs || nowMs,
+        status: "queued",
+        earnedAil: 0,
+        paidAil: 0,
+        exitReqAt: 0,
+        exitTx: "",
+        returnTx: "",
+        returnAmt: "",
+        exitedAt: 0,
+        directTransfer: true
+      });
+    }
+  }
+
+  if (importedEntries.length) {
+    const nowSt = Date.now();
+    await Promise.all(importedEntries.map((en) => Promise.all([
+      kv.put(K_PEND_PREFIX + en.depositTx, JSON.stringify({ ...en, stagedAt: nowSt }), { expirationTtl: 600 }),
+      kv.put("lpmatch:tx:" + en.depositTx, en.id)
+    ])));
+    for (let i = importedEntries.length - 1; i >= 0; i--) entries.unshift(importedEntries[i]);
+    const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
+    entries = trimEntries(reb.entries);
+    await kv.put(K_ENTRIES, JSON.stringify(entries));
+  }
+
+  return {
+    entries,
+    imported: importedEntries.length,
+    importedEntries,
+    scannedPages,
+    nextCursor: outCursor,
+    done: !hasMore
+  };
 }
 
 function adminKeyMatch(env, k) {
@@ -433,9 +682,26 @@ export async function onRequestGet({ request, env }) {
     : [[], [], [], [], { platform: { earned: 0, paid: 0, recouped: 0 } }];
 
   const rawBatches = Array.isArray(batches0) ? batches0 : [];
-  const entries = Array.isArray(entries0) ? entries0 : [];
+  let entries = Array.isArray(entries0) ? entries0 : [];
   const settles = Array.isArray(settles0) ? settles0 : [];
   const payouts = Array.isArray(payouts0) ? payouts0 : [];
+
+  try {
+    const mg = await mergePendingEntries(kv, rawBatches, entries, chain, cfg);
+    entries = mg.entries;
+  } catch (e) {}
+
+  if (kv && isAddr(a) && chain && rawBatches.some((b) => b && b.status === "open")) {
+    try {
+      const forceSync = u.searchParams.get("sync") === "1";
+      const lastSync = forceSync ? 0 : (Number(await kv.get("lpmatch:usync:" + a)) || 0);
+      if (forceSync || Date.now() - lastSync > 45000) {
+        await kv.put("lpmatch:usync:" + a, String(Date.now()), { expirationTtl: 60 });
+        const sy = await discoverAndImportTransfers(env, kv, cfg, rawBatches, entries, chain, { userAddr: a, maxImport: 8, maxPages: 2 });
+        entries = sy.entries;
+      }
+    } catch (e) {}
+  }
 
   const reb = rebalanceQueuedAil(rawBatches, entries, chain, cfg);
   const viewEntries = reb.entries;
@@ -504,7 +770,9 @@ export async function onRequestGet({ request, env }) {
   };
 
   if (isAdmin) {
-    resp.allEntries = entries.slice(0, 400);
+    const liveAll = entries.filter((e) => e && e.status !== "exited" && e.status !== "refunded");
+    const doneAll = entries.filter((e) => e && (e.status === "exited" || e.status === "refunded"));
+    resp.allEntries = liveAll.concat(doneAll.slice(0, 300));
     resp.allPayouts = payouts.slice(0, 200);
   }
   return J(resp);
@@ -578,8 +846,12 @@ async function handleJoin(env, kv, cfg, b) {
 
   const dup = await kv.get("lpmatch:tx:" + tx);
   if (dup) {
-    const en = ((await kv.get(K_ENTRIES, "json")) || []).find((x) => x.depositTx === tx);
-    return J({ ok: true, again: true, entry: en || null });
+    const [eList, pendEn] = await Promise.all([
+      kv.get(K_ENTRIES, "json").then((x) => x || []),
+      kv.get(K_PEND_PREFIX + tx, "json").catch(() => null)
+    ]);
+    const en = eList.find((x) => low(x && x.depositTx) === tx) || (pendEn && pendEn.depositTx ? pendEn : null);
+    if (en) return J({ ok: true, again: true, entry: en });
   }
 
   const batches = (await kv.get(K_BATCHES, "json")) || [];
@@ -610,7 +882,11 @@ async function handleJoin(env, kv, cfg, b) {
   const px = side === "ail" ? chain.ailPx : (bt.poolId === "lgns" ? chain.lgnsPx : chain.glgnsPx);
   const sideDai = px > 0 ? amtNum * px : 0;
 
-  const entries = (await kv.get(K_ENTRIES, "json")) || [];
+  let entries = (await kv.get(K_ENTRIES, "json")) || [];
+  try {
+    const mg = await mergePendingEntries(kv, batches, entries, chain, cfg);
+    entries = mg.entries;
+  } catch (e) {}
   const curEnriched = enrichBatch(bt, entries, chain);
   const depositAt = (blk && blk.timestamp) ? parseInt(blk.timestamp, 16) * 1000 : Date.now();
   const closeAt = curEnriched.closeAt || 0;
@@ -679,15 +955,16 @@ async function handleJoin(env, kv, cfg, b) {
     returnAmt: "",
     exitedAt: 0
   };
-  entries.unshift(entry);
-  const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
-  const nextEntries = reb.entries;
-  const autoMatchedAil = reb.summary ? (reb.summary.autoAddedVaultAil || 0) : 0;
-
   await Promise.all([
-    kv.put(K_ENTRIES, JSON.stringify(nextEntries.slice(0, 1200))),
+    kv.put(K_PEND_PREFIX + tx, JSON.stringify({ ...entry, stagedAt: Date.now() }), { expirationTtl: 600 }),
     kv.put("lpmatch:tx:" + tx, entry.id)
   ]);
+  entries.unshift(entry);
+  const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
+  const nextEntries = trimEntries(reb.entries);
+  const autoMatchedAil = reb.summary ? (reb.summary.autoAddedVaultAil || 0) : 0;
+
+  await kv.put(K_ENTRIES, JSON.stringify(nextEntries));
 
   const enriched = enrichBatch(bt, nextEntries, chain);
   const allocTxt = (reb.summary && reb.summary.allocations && reb.summary.allocations.length)
@@ -847,7 +1124,7 @@ async function handleReinvestClaim(env, kv, cfg, b) {
 
   const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
   await Promise.all([
-    kv.put(K_ENTRIES, JSON.stringify(reb.entries.slice(0, 1200))),
+    kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries))),
     kv.put(K_PAYOUTS, JSON.stringify(payouts.slice(0, 600)))
   ]);
 
@@ -1168,7 +1445,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     };
     entries.unshift(entry);
     const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
-    await kv.put(K_ENTRIES, JSON.stringify(reb.entries.slice(0, 1200)));
+    await kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries)));
     return J({ ok: true, entry, batch: enrichBatch(bt, reb.entries, chain), matchSummary: reb.summary });
   }
 
@@ -1189,22 +1466,26 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     entries.splice(idx, 1);
     const chain = isAddr(cfg.vault) ? await readVaultChain(cfg.vault).catch(() => null) : null;
     const reb = rebalanceQueuedAil(batches, entries, chain, { ...cfg, autoMatchVault: false });
-    await kv.put(K_ENTRIES, JSON.stringify(reb.entries.slice(0, 1200)));
+    await kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries)));
     return J({ ok: true, removedId: en.id });
   }
 
   // 4.3d 一键跨池自动撮合：汇总全部排队中的 AiLGNS + 专户空闲余额，按优先顺序（默认 LGNS 优先，余量配 gLGNS）重配各池
   if (act === "auto_match_vault") {
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
-    const [batches, rawEntries] = await Promise.all([
+    let [batches, rawEntries] = await Promise.all([
       kv.get(K_BATCHES, "json").then((x) => x || []),
       kv.get(K_ENTRIES, "json").then((x) => x || [])
     ]);
     const openBatches = batches.filter((x) => x.status === "open");
     if (!openBatches.length) return J({ ok: false, error: "当前没有拼车中的期次" }, 400);
     const chain = await readVaultChain(cfg.vault);
+    try {
+      const mg = await mergePendingEntries(kv, batches, rawEntries, chain, cfg);
+      rawEntries = mg.entries;
+    } catch (e) {}
     const reb = rebalanceQueuedAil(batches, rawEntries, chain, { ...cfg, autoMatchVault: true });
-    await kv.put(K_ENTRIES, JSON.stringify(reb.entries.slice(0, 1200)));
+    await kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries)));
     const summary = reb.summary || { priority: cfg.matchPriority || "lgns_first", totalAilNum: 0, autoAddedVaultAil: 0, allocations: [] };
     return J({
       ok: true,
@@ -1221,10 +1502,14 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     if (!entryId || !isTx(refundTx)) return J({ ok: false, error: "缺少份额编号或退币交易号" }, 400);
     if (await kv.get("lpmatch:rftx:" + refundTx)) return J({ ok: false, error: "该笔退币交易已登记过" }, 400);
 
-    const [batches, entries] = await Promise.all([
+    let [batches, entries] = await Promise.all([
       kv.get(K_BATCHES, "json").then((x) => x || []),
       kv.get(K_ENTRIES, "json").then((x) => x || [])
     ]);
+    try {
+      const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
+      entries = mg.entries;
+    } catch (e) {}
     const en = entries.find((x) => x.id === entryId);
     if (!en || en.status !== "queued") return J({ ok: false, error: "仅发车前的拼车份额可原路退回" }, 400);
 
@@ -1239,7 +1524,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     const chain = isAddr(cfg.vault) ? await readVaultChain(cfg.vault).catch(() => null) : null;
     const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
     await Promise.all([
-      kv.put(K_ENTRIES, JSON.stringify(reb.entries.slice(0, 1200))),
+      kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries))),
       kv.put("lpmatch:rftx:" + refundTx, en.id)
     ]);
     try {
@@ -1256,10 +1541,14 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
     if (await kv.get("lpmatch:stx:" + stakeTx)) return J({ ok: false, error: "这笔质押交易号已登记过，不能重复绑定" }, 400);
 
-    const [batches, entries] = await Promise.all([
+    let [batches, entries] = await Promise.all([
       kv.get(K_BATCHES, "json").then((x) => x || []),
       kv.get(K_ENTRIES, "json").then((x) => x || [])
     ]);
+    try {
+      const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
+      entries = mg.entries;
+    } catch (e) {}
     const bt = batches.find((x) => x.id === batchId);
     if (!bt || bt.status !== "open") return J({ ok: false, error: "该期次不是待发车状态" }, 400);
 
@@ -1420,7 +1709,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     await Promise.all([
       kv.put(K_BATCHES, JSON.stringify(batches)),
-      kv.put(K_ENTRIES, JSON.stringify(workEntries.slice(0, 1200))),
+      kv.put(K_ENTRIES, JSON.stringify(trimEntries(workEntries))),
       kv.put("lpmatch:stx:" + stakeTx, bt.id)
     ]);
 
@@ -1697,7 +1986,85 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     return J({ ok: true, payout: py });
   }
 
+  // 4.9 管理员全库链上转账对账补录（分页安全，每次最多扫 6 页 / 导入 12 笔，防超出 Worker 子请求上限）
+  if (act === "sync_vault_txs") {
+    if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
+    const maxImport = Math.max(1, Math.min(18, Number(b.maxImport) || 12));
+    const maxPages = Math.max(1, Math.min(10, Number(b.maxPages) || 6));
+    const cursor = (b.cursor && typeof b.cursor === "object") ? b.cursor : null;
+    let [batches, entries] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || [])
+    ]);
+    const chain = await readVaultChain(cfg.vault);
+    try {
+      const mg = await mergePendingEntries(kv, batches, entries, chain, cfg);
+      entries = mg.entries;
+    } catch (e) {}
+    let sy;
+    try {
+      sy = await discoverAndImportTransfers(env, kv, cfg, batches, entries, chain, { fullVault: true, maxImport, maxPages, cursor });
+    } catch (e) {
+      return J({ ok: false, error: "链上扫描失败：" + (e && e.message ? e.message : "请求超时") }, 502);
+    }
+    return J({
+      ok: true,
+      imported: sy.imported,
+      importedEntries: sy.importedEntries.map((e) => ({ id: e.id, user: e.user, sym: e.tokenSym, amt: e.amtNum, tx: e.depositTx })),
+      scannedPages: sy.scannedPages,
+      nextCursor: sy.nextCursor,
+      done: sy.done,
+      totalEntries: sy.entries.length
+    });
+  }
+
   return J({ ok: false, error: "未知操作" }, 400);
+}
+
+async function handleSyncUser(env, kv, cfg, b) {
+  const a = low(b.a);
+  if (!isAddr(a)) return J({ ok: false, error: "请先连接你的钱包" }, 400);
+  if (!isAddr(cfg.vault)) return J({ ok: false, error: "专户地址尚未绑定" }, 503);
+
+  const btnKey = "lpmatch:usync_btn:" + a;
+  const prev = Number(await kv.get(btnKey)) || 0;
+  if (Date.now() - prev < 10000) {
+    const entriesNow = (await kv.get(K_ENTRIES, "json")) || [];
+    return J({
+      ok: true,
+      imported: 0,
+      throttled: true,
+      totalMyEntries: entriesNow.filter((e) => low(e && e.user) === a).length
+    });
+  }
+
+  let [batches, entries] = await Promise.all([
+    kv.get(K_BATCHES, "json").then((x) => x || []),
+    kv.get(K_ENTRIES, "json").then((x) => x || [])
+  ]);
+  const chain = await readVaultChain(cfg.vault).catch(() => null);
+  try {
+    const mg = await mergePendingEntries(kv, batches, entries, chain, cfg);
+    entries = mg.entries;
+  } catch (e) {}
+
+  let sy;
+  try {
+    sy = await discoverAndImportTransfers(env, kv, cfg, batches, entries, chain, { userAddr: a, maxImport: 10, maxPages: 3 });
+  } catch (e) {
+    return J({ ok: false, error: "链上扫描暂时繁忙，请 5 秒后再点一次重试" }, 502);
+  }
+  const nowStr = String(Date.now());
+  await Promise.all([
+    kv.put(btnKey, nowStr, { expirationTtl: 60 }),
+    kv.put("lpmatch:usync:" + a, nowStr, { expirationTtl: 60 })
+  ]);
+  return J({
+    ok: true,
+    imported: sy.imported,
+    entries: sy.importedEntries,
+    totalMyEntries: sy.entries.filter((e) => low(e && e.user) === a).length
+  });
 }
 
 export async function onRequestPost({ request, env }) {
@@ -1709,6 +2076,7 @@ export async function onRequestPost({ request, env }) {
 
   const cfg = await loadCfg(kv);
   if (b.action === "join") return handleJoin(env, kv, cfg, b);
+  if (b.action === "sync_user") return handleSyncUser(env, kv, cfg, b);
   if (b.action === "request_claim") return handleRequestClaim(env, kv, b);
   if (b.action === "reinvest_claim") return handleReinvestClaim(env, kv, cfg, b);
   if (b.action === "request_exit") return handleExitToggle(env, kv, b, false);
