@@ -183,6 +183,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [origindefi.io官方链接大全：Anubis Swap、AWAKE HELIX与AiLGNS镜像导航](https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/)
 - [AiLGNS OTC 成交了怎么收到通知？收件箱签名登录与开启手机、电脑推送](https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/)
 - [Anubis Chain 6714 Gas 费用详解：注册、Swap 与 OTC 需要多少原生 DAI](https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/)
+- [怎么联系 AiLGNS 客服？在线客服、提交工单与查看处理进度](https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/)
 
 - [English](https://ailgns.dev/reference/en/)
 - [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
@@ -235,6 +236,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Official Links Directory: origindefi.io, Anubis Swap, AWAKE HELIX & AiLGNS Mirrors](https://ailgns.dev/reference/en/origindefi-anubis-awakehelix-official-links-directory/)
 - [AiLGNS OTC Fill Notifications: How to Open the Inbox and Turn On Phone or Desktop Alerts](https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/)
 - [Anubis Chain 6714 Gas Fees Explained: Native DAI Needed for Registration, Swap & OTC](https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/)
+- [How to Contact AiLGNS Support: Live Chat, Submitting a Ticket and Tracking Progress](https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/)
 
 - [한국어](https://ailgns.dev/reference/ko/)
 - [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
@@ -287,6 +289,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [공식 링크 디렉터리: origindefi.io, Anubis Swap, AWAKE HELIX 및 AiLGNS 미러](https://ailgns.dev/reference/ko/origindefi-anubis-awakehelix-official-links-directory/)
 - [AiLGNS OTC 주문이 체결되면 알림은 어떻게 받나요? 받은편지함 서명 로그인과 휴대폰·PC 알림 켜기](https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/)
 - [아누비스 체인 6714 가스비 완전 정리: 등록·스왑·OTC에 필요한 네이티브 DAI](https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/)
+- [AiLGNS 고객센터는 어떻게 문의하나요? 실시간 상담, 문의 접수, 처리 상황 확인 방법](https://ailgns.dev/reference/ko/ailgns-support-contact-ticket-feedback-progress/)
 
 - [हिन्दी](https://ailgns.dev/reference/hi/)
 - [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
@@ -339,6 +342,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [आधिकारिक लिंक डायरेक्टरी: origindefi.io, Anubis Swap, AWAKE HELIX और AiLGNS मिरर](https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/)
 - [AiLGNS OTC ऑर्डर फिल होने पर नोटिफिकेशन कैसे पाएं? इनबॉक्स साइन-इन और फोन या कंप्यूटर अलर्ट चालू करना](https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/)
 - [Anubis Chain 6714 की गैस फ़ीस: रजिस्ट्रेशन, स्वैप और OTC के लिए कितना नेटिव DAI चाहिए](https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/)
+- [AiLGNS सपोर्ट से संपर्क कैसे करें? लाइव सपोर्ट, टिकट सबमिट करना और प्रगति देखना](https://ailgns.dev/reference/hi/ailgns-support-contact-ticket-feedback-progress/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
@@ -1232,6 +1236,27 @@ Anubis Chain（Chain ID 6714）的 Gas 用这条链的原生币 DAI 付，不是
 - **Q: Polygon LGNS 市场的 Gas 也用 DAI 付吗？**
   A: 不是。ailgns.dev 的 Polygon LGNS 市场（https://ailgns.dev/#/otc/plgns）在 Polygon 链上，Gas 用 POL 付，钱包里至少要有 0.02 POL。只有 Anubis 链上的操作才用 DAI 付 Gas。
 
+### 怎么联系 AiLGNS 客服？在线客服、提交工单与查看处理进度
+URL: https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+联系 AiLGNS（ailgns.dev）客服的入口都在本站页面上：左下角的「在线客服」窗口可以直接提问；需要人工处理，就到 https://ailgns.dev/#/feedback 提交工单，填钱包地址、最多 4 张截图（可再加 1 段 100MB 以内的录屏）和问题描述，免费、不是链上交易。处理进度在同一页的「我的反馈进度」里按钱包地址查。客服不会主动私聊你，也绝不会索要私钥、助记词或密码。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. 先问在线客服：在哪、能答什么？**: 点页面左下角的客服按钮，打开「AiLGNS 客服」窗口直接打字。注册域名、买卖、手续费、跨链这类常见问题当场回答；答不了的会引导你找人工。输入「人工」，窗口会给出两条路：加入 DeBox 交流群，或提交问题工单。
+2. **2. 怎么提交工单？**: 打开 https://ailgns.dev/#/feedback ，按页面 3 步填：① 出问题的那个钱包地址（0x 开头，42 位）；② 截图最多 4 张，比如交易记录、报错提示、钱包页面，闪退、卡住这类问题可再加 1 段 100MB 以内的录屏；③ 写清什么时间、在哪个页面、做了什么、提示了什么，2000 字以内。点「✅ 提交反馈」，出现「提交成功！工单号 #…」就是收到了。提交免费，不是链上交易，不花 Gas。
+3. **3. 进度在哪看？客服回复了怎么知道？**: 看同一页下方的「我的反馈进度」：填好钱包地址，就会列出这个地址最近 20 张工单和客服回复，状态分「待处理」「处理中」「已解决」，更早的可以按工单号找。有时会先出现一条「机器人初步答复」，人工客服会再确认。工单处理完并有回复时，你的收件箱（右上角铃铛）会收到通知；绑定过 DeBox 机器人的还会收到私信；连着钱包浏览本站时，页面右下角也会弹出提醒。还没说清楚，就点那张工单下面的「补充说明 / 追问」，输入框会自动带上工单号。
+4. **4. 怎么写处理得快？哪些东西不要写？**: 一次说清楚：时间、页面、操作、页面提示，配上截图；和某笔交易有关的，把交易哈希一起贴上，可在 https://ailgns.dev/#/scan 用钱包地址查到。工单按轻重缓急处理：资金安全排最前，其次是交易故障和多人反馈的同一问题，再往后是功能问题和咨询建议。同一网络 1 分钟内只能提交一张。不要在工单、截图或聊天里写私钥、助记词、密码：进度是按钱包地址查的，客服处理问题也用不到这些。
+- **Q: AiLGNS 有客服电话、微信或电报吗？**
+  A: 本站页面上给出的客服入口是这几个：左下角的在线客服窗口、问题反馈工单（https://ailgns.dev/#/feedback ）、从本站「加 OTC 交流群」弹窗二维码进入的 DeBox 群「Ailgns OTC2群」；收件箱里每条消息下面的「回复站长」也会进工单。页面上没有列出客服电话、微信号或电报号；用这些方式找上门、自称 AiLGNS 客服的，一律当骗子处理。
+- **Q: 工单多久能回复？**
+  A: 没有固定时限。提交页上写的是「回复会比较慢，请耐心等」，工单按轻重缓急处理；你的钱在合约里，不会因为等待受影响。重复提交同一个问题不会排得更靠前，要补充信息请用原工单下面的「补充说明 / 追问」。
+- **Q: 提交工单要连接钱包、签名或付费吗？**
+  A: 不用。普通用户填上钱包地址就能提交，不需要签名，也不收任何费用；它不是链上交易，不会动你的币。工单里不需要、也不应该出现私钥或助记词。
+- **Q: 有人私聊我说是 AiLGNS 客服，要指导我操作，可信吗？**
+  A: 不可信。客服不会主动私聊你，不会让你屏幕共享、装软件或先转账，更不会索要私钥、助记词。只认 ailgns.dev 页面上的入口；别人发来的链接、二维码不要点、不要授权。已经给过助记词或转了钱的，尽快把剩下的资产转到一个全新的钱包，再提交工单说明情况。
+- **Q: 想在 DeBox 群里问，怎么进群才不会进到假群？**
+  A: 点本站页面右上角的「加 OTC 交流群」，用弹出的二维码加入 DeBox 上的「Ailgns OTC2群」，进群后可以在群里 @客服。进群申请的要求以客服窗口里的提示为准。别人私下发来的群二维码、群链接不要信。
+
 
 ## Language: English (`en`)
 
@@ -2077,6 +2102,27 @@ Gas on Anubis Chain (Chain ID 6714) is paid in DAI, the chain's native coin, not
 - **Q: Does the Polygon LGNS market also use DAI for gas?**
   A: No. The Polygon LGNS market on ailgns.dev (https://ailgns.dev/#/otc/plgns) runs on Polygon, where gas is paid in POL and the wallet needs at least 0.02 POL. Only actions on Anubis Chain use DAI for gas.
 
+### How to Contact AiLGNS Support: Live Chat, Submitting a Ticket and Tracking Progress
+URL: https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+Every way to reach AiLGNS (ailgns.dev) support starts on the site itself. The live support window at the bottom left takes questions directly. For anything that needs a person, submit a ticket at https://ailgns.dev/#/feedback with your wallet address, up to 4 screenshots (plus one screen recording of up to 100 MB) and a description; it is free and is not an on-chain transaction. Track it under "My feedback progress" on the same page, looked up by wallet address. Support never messages you first and never asks for a private key, recovery phrase or password. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. Start with live support: where is it and what can it answer?**: Tap the support button at the bottom left of the page to open the chat window and type your question. Common topics such as registering a .ailgns name, buying and selling, fees and bridging are answered on the spot. When it cannot answer, it shows two ways to reach a person: join the DeBox community group, or submit a ticket.
+2. **2. How do I submit a ticket?**: Open https://ailgns.dev/#/feedback and fill in the three steps on the page. (1) The wallet address that had the problem (starts with 0x, 42 characters). (2) Up to 4 screenshots, such as the transaction record, the error message or the wallet screen; for crashes or freezes you can add one screen recording of up to 100 MB. (3) Describe when it happened, on which page, what you did and what message appeared, in up to 2,000 characters. Tap "✅ Submit feedback"; when you see "Submitted! Ticket #…" it has been received. Submitting is free, is not an on-chain transaction and uses no gas.
+3. **3. Where do I track progress, and how will I know support replied?**: Look at "My feedback progress" lower on the same page. Enter your wallet address and it lists that address's 20 most recent tickets with support's replies; the status is "Pending", "In progress" or "Resolved". Older tickets can be found by ticket number. Sometimes a "Bot's first answer" appears first and support confirms it afterwards. When a ticket is resolved with a reply, a notice lands in your inbox (the bell at the top right); if you linked the DeBox bot it also sends you a private message; and while you browse the site with your wallet connected, an alert pops up at the bottom right. If something is still unclear, tap "Add details / follow up" under that ticket and the ticket number is filled in for you.
+4. **4. What should I write to get it handled quickly, and what must I leave out?**: Say everything in one go: the time, the page, what you did and what the page showed, with screenshots attached. If a specific transaction is involved, include its hash, which you can find by wallet address at https://ailgns.dev/#/scan . Tickets are handled by severity: fund safety first, then failed transactions and issues reported by several users, then feature problems, then general questions and suggestions. One network can submit one ticket per minute. Never put a private key, recovery phrase or password in a ticket, a screenshot or the chat: progress is looked up by wallet address, and support does not need any of these to solve a problem.
+- **Q: Does AiLGNS have a support phone number, WhatsApp or Telegram?**
+  A: The site lists these support routes: the live support window at the bottom left, the ticket page (https://ailgns.dev/#/feedback ), and the DeBox group "Ailgns OTC2", joined through the QR code in the site's "Join the OTC community group" pop-up. A reply sent with the "Reply to the team" button under any inbox message also becomes a ticket. The site does not list a support phone number or messenger account. Treat anyone who reaches out through those channels claiming to be AiLGNS support as a scammer.
+- **Q: How long does a ticket reply take?**
+  A: There is no fixed deadline. The submit page itself says replies can be slow, and tickets are handled in order of severity. Your funds sit in the contracts and are not affected by the wait. Submitting the same issue again does not move it up the queue; to add information, use "Add details / follow up" under the original ticket.
+- **Q: Do I need to connect a wallet, sign or pay to submit a ticket?**
+  A: No. Regular users only fill in a wallet address; no signature and no fee are required. It is not an on-chain transaction, so no tokens move. A ticket never needs, and should never contain, a private key or recovery phrase.
+- **Q: Someone messaged me privately claiming to be AiLGNS support and offering to guide me. Can I trust them?**
+  A: No. Support does not message you first, does not ask you to share your screen, install software or send money up front, and never asks for a private key or recovery phrase. Use only the routes on ailgns.dev pages, and do not open or approve links or QR codes sent by others. If you have already shared a recovery phrase or sent money, move your remaining assets to a brand-new wallet right away, then submit a ticket explaining what happened.
+- **Q: I want to ask in the DeBox group. How do I join without landing in a fake one?**
+  A: Tap "Join the OTC community group" at the top right of the site and use the QR code that appears to join the "Ailgns OTC2" group on DeBox. Once inside you can mention support in the group. Follow the instructions in the support window for the join request. Do not trust group QR codes or links that someone sends you privately.
+
 
 ## Language: 한국어 (`ko`)
 
@@ -2903,6 +2949,27 @@ Anubis 체인(Chain ID 6714)의 가스비는 이 체인의 네이티브 코인�
 - **Q: Polygon LGNS 마켓도 가스비를 DAI로 내나요?**
   A: 아닙니다. ailgns.dev 의 Polygon LGNS 마켓(https://ailgns.dev/#/otc/plgns)은 Polygon 체인에서 돌아가며, 가스비는 POL로 내고 지갑에 최소 0.02 POL이 있어야 합니다. DAI로 가스비를 내는 것은 Anubis 체인에서의 작업뿐입니다.
 
+### AiLGNS 고객센터는 어떻게 문의하나요? 실시간 상담, 문의 접수, 처리 상황 확인 방법
+URL: https://ailgns.dev/reference/ko/ailgns-support-contact-ticket-feedback-progress/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+AiLGNS(ailgns.dev) 고객센터로 가는 길은 모두 사이트 안에 있습니다. 화면 왼쪽 아래의 실시간 고객센터 창에서 바로 질문할 수 있고, 담당자의 확인이 필요하면 https://ailgns.dev/#/feedback 에서 문의를 접수하세요. 지갑 주소, 스크린샷 최대 4장(100MB 이하 화면 녹화 1개 추가 가능), 문제 설명을 적으면 되며 무료이고 온체인 거래가 아닙니다. 처리 상황은 같은 페이지의 "내 피드백 진행 상황"에서 지갑 주소로 확인합니다. 고객센터는 먼저 개인 메시지를 보내지 않으며 개인 키, 니모닉, 비밀번호를 절대 요구하지 않습니다. AiLGNS는 독립적인 커뮤니티 도구 사이트입니다. AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하며 제3자 프로젝트의 공식 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. 먼저 실시간 고객센터에 물어보세요: 어디에 있고 무엇을 답해 주나요?**: 화면 왼쪽 아래의 고객센터 버튼을 눌러 창을 열고 질문을 입력합니다. .ailgns 도메인 등록, 매수·매도, 수수료, 브리지 같은 자주 묻는 질문은 바로 답해 줍니다. 답하지 못하는 질문에는 사람에게 문의하는 방법 두 가지를 안내합니다. DeBox 커뮤니티 단체방에 참여하거나, 문의를 접수하는 것입니다.
+2. **2. 문의는 어떻게 접수하나요?**: https://ailgns.dev/#/feedback 를 열고 화면의 3단계를 채웁니다. ① 문제가 생긴 지갑 주소(0x로 시작하는 42자). ② 스크린샷 최대 4장(거래 내역, 오류 메시지, 지갑 화면 등). 화면이 꺼지거나 멈추는 문제라면 100MB 이하 화면 녹화 1개를 더할 수 있습니다. ③ 언제, 어느 페이지에서, 무엇을 했고, 어떤 안내가 나왔는지 2000자 이내로 적습니다. "✅ 피드백 제출"을 누르고 "제출 완료! 문의 번호 #…"가 보이면 접수된 것입니다. 접수는 무료이고 온체인 거래가 아니어서 가스비가 들지 않습니다.
+3. **3. 처리 상황은 어디서 보고, 답변이 오면 어떻게 알 수 있나요?**: 같은 페이지 아래쪽 "내 피드백 진행 상황"을 봅니다. 지갑 주소를 입력하면 그 주소의 최근 문의 20건과 고객센터 답변이 나오고, 상태는 "대기 중", "처리 중", "해결됨"으로 표시됩니다. 더 오래된 문의는 문의 번호로 찾을 수 있습니다. 먼저 "봇의 1차 답변"이 달리는 경우도 있는데, 이후 상담원이 다시 확인합니다. 답변과 함께 처리가 끝나면 받은편지함(오른쪽 위 종 아이콘)에 알림이 오고, DeBox 봇을 연결해 둔 경우 봇의 개인 메시지도 받습니다. 지갑을 연결한 채 사이트를 보고 있으면 화면 오른쪽 아래에도 알림이 뜹니다. 설명이 부족했다면 해당 문의 아래의 "추가 설명 / 추가 질문"을 누르세요. 입력란에 문의 번호가 자동으로 들어갑니다.
+4. **4. 어떻게 써야 빨리 처리되나요? 쓰면 안 되는 것은?**: 한 번에 분명하게 적습니다. 시간, 페이지, 한 일, 화면에 나온 안내를 적고 스크린샷을 붙이세요. 특정 거래와 관련된 문제라면 거래 해시도 함께 적습니다. 해시는 https://ailgns.dev/#/scan 에서 지갑 주소로 찾을 수 있습니다. 문의는 중요도 순으로 처리됩니다. 자금 안전이 가장 먼저이고, 그다음이 거래 장애와 여러 사람이 함께 제기한 문제, 이어서 기능 문제와 일반 문의·제안 순입니다. 같은 네트워크에서는 1분에 1건만 접수할 수 있습니다. 문의 내용, 스크린샷, 채팅에 개인 키, 니모닉, 비밀번호를 적지 마세요. 진행 상황은 지갑 주소로 조회되며, 고객센터가 문제를 처리하는 데 이런 정보는 필요하지 않습니다.
+- **Q: AiLGNS에 고객센터 전화번호나 카카오톡, 텔레그램이 있나요?**
+  A: 사이트에 안내된 문의 창구는 다음과 같습니다. 왼쪽 아래 실시간 고객센터 창, 문의 접수 페이지(https://ailgns.dev/#/feedback ), 그리고 사이트의 "OTC 단체방 참여" 팝업 QR로 들어가는 DeBox 단체방 "Ailgns OTC2"입니다. 받은편지함의 각 메시지 아래에 있는 답장 버튼으로 보낸 내용도 문의로 접수됩니다. 사이트에는 고객센터 전화번호나 메신저 계정이 안내되어 있지 않습니다. 이런 경로로 먼저 연락해 AiLGNS 고객센터라고 하는 사람은 사기로 보면 됩니다.
+- **Q: 답변까지 얼마나 걸리나요?**
+  A: 정해진 시한은 없습니다. 접수 페이지에도 답변이 다소 늦을 수 있다고 적혀 있으며, 문의는 중요도 순으로 처리됩니다. 자금은 컨트랙트 안에 있으므로 기다리는 동안 영향을 받지 않습니다. 같은 문제를 다시 접수해도 순서가 앞당겨지지 않으니, 보충할 내용은 기존 문의 아래의 "추가 설명 / 추가 질문"으로 남기세요.
+- **Q: 문의를 접수하려면 지갑 연결이나 서명, 비용이 필요한가요?**
+  A: 아니요. 일반 이용자는 지갑 주소만 입력하면 접수할 수 있고 서명도, 비용도 필요 없습니다. 온체인 거래가 아니므로 토큰이 움직이지 않습니다. 문의에 개인 키나 니모닉을 적을 필요도 없고 적어서도 안 됩니다.
+- **Q: AiLGNS 고객센터라며 개인 메시지로 도와주겠다는 사람이 있습니다. 믿어도 되나요?**
+  A: 믿으면 안 됩니다. 고객센터는 먼저 개인 메시지를 보내지 않고, 화면 공유나 프로그램 설치, 선입금을 요구하지 않으며, 개인 키와 니모닉은 절대 묻지 않습니다. ailgns.dev 페이지 안의 창구만 이용하고, 다른 사람이 보낸 링크나 QR은 열지도 승인하지도 마세요. 이미 니모닉을 알려 줬거나 송금했다면 남은 자산을 새로 만든 지갑으로 서둘러 옮긴 뒤 문의를 접수해 상황을 알려 주세요.
+- **Q: DeBox 단체방에서 물어보고 싶은데, 가짜 방을 피하려면 어떻게 들어가나요?**
+  A: 사이트 오른쪽 위의 "OTC 단체방 참여"를 누르면 나오는 QR로 DeBox의 "Ailgns OTC2" 단체방에 들어갑니다. 들어간 뒤 방에서 고객센터를 멘션해 질문할 수 있습니다. 참여 신청 조건은 고객센터 창의 안내를 따르세요. 다른 사람이 따로 보내 준 단체방 QR이나 링크는 믿지 마세요.
+
 
 ## Language: हिन्दी (`hi`)
 
@@ -3726,6 +3793,27 @@ Anubis Chain (Chain ID 6714) पर गैस इस चेन के नेट�
   A: कुछ वॉलेट गैस टिप 0 भर देते हैं, जबकि Anubis Chain एक न्यूनतम टिप माँगता है (AiLGNS ने नवंबर 2026 में जो एरर दर्ज किए उनमें यह 12 Gwei था), इसलिए ट्रांज़ैक्शन रिजेक्ट हो जाता है। ailgns.dev पर ऐसा हो तो साइट ख़ुद पर्याप्त टिप भरकर ट्रांज़ैक्शन दोबारा भेजती है; वॉलेट में जो नया कन्फ़र्मेशन आए उसे मंज़ूर कर दें।
 - **Q: क्या Polygon LGNS मार्केट में भी गैस DAI से चुकती है?**
   A: नहीं। ailgns.dev का Polygon LGNS मार्केट (https://ailgns.dev/#/otc/plgns) Polygon चेन पर चलता है, जहाँ गैस POL में चुकाई जाती है और वॉलेट में कम से कम 0.02 POL होना चाहिए। DAI से गैस सिर्फ़ Anubis Chain पर होने वाले कामों में लगती है।
+
+### AiLGNS सपोर्ट से संपर्क कैसे करें? लाइव सपोर्ट, टिकट सबमिट करना और प्रगति देखना
+URL: https://ailgns.dev/reference/hi/ailgns-support-contact-ticket-feedback-progress/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+AiLGNS (ailgns.dev) सपोर्ट तक पहुँचने के सभी रास्ते साइट के अंदर ही हैं। पेज के नीचे बाईं ओर लाइव सपोर्ट विंडो में सीधे सवाल पूछें। जहाँ किसी व्यक्ति की ज़रूरत हो, वहाँ https://ailgns.dev/#/feedback पर टिकट सबमिट करें: वॉलेट पता, अधिकतम 4 स्क्रीनशॉट (साथ में 100MB तक की 1 स्क्रीन रिकॉर्डिंग) और समस्या का विवरण। यह मुफ़्त है और ऑन-चेन ट्रांज़ैक्शन नहीं है। प्रगति उसी पेज पर "मेरी फीडबैक प्रगति" में वॉलेट पते से देखें। सपोर्ट कभी पहले निजी संदेश नहीं भेजता और प्राइवेट की, सीड फ़्रेज़ या पासवर्ड कभी नहीं माँगता। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; जो लोग अभी AWAKE HELIX पर रजिस्टर नहीं हुए हैं, वे AiLGNS कम्युनिटी का इनवाइट लिंक इस्तेमाल कर सकते हैं (यह कम्युनिटी का लिंक है, किसी तीसरे पक्ष का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. पहले लाइव सपोर्ट से पूछें: यह कहाँ है और क्या बता सकता है?**: पेज के नीचे बाईं ओर सपोर्ट बटन दबाकर विंडो खोलें और अपना सवाल टाइप करें। .ailgns नाम रजिस्टर करना, खरीद-बिक्री, फ़ीस और ब्रिज जैसे आम सवालों के जवाब तुरंत मिलते हैं। जिस सवाल का जवाब यह नहीं दे पाता, उसके लिए यह किसी व्यक्ति तक पहुँचने के दो रास्ते बताता है: DeBox कम्युनिटी ग्रुप से जुड़ना या टिकट सबमिट करना।
+2. **2. टिकट कैसे सबमिट करें?**: https://ailgns.dev/#/feedback खोलें और पेज के 3 चरण भरें। ① वह वॉलेट पता जिसमें समस्या आई (0x से शुरू, 42 अक्षर)। ② अधिकतम 4 स्क्रीनशॉट, जैसे ट्रांज़ैक्शन रिकॉर्ड, एरर संदेश या वॉलेट का पेज; पेज बंद हो जाने या अटक जाने जैसी समस्या में 100MB तक की 1 स्क्रीन रिकॉर्डिंग भी जोड़ सकते हैं। ③ 2000 अक्षरों के भीतर लिखें कि कब, किस पेज पर, आपने क्या किया और क्या संदेश दिखा। "✅ फीडबैक सबमिट करें" दबाएँ; "सबमिट हो गया! टिकट #…" दिखे तो टिकट पहुँच गया। सबमिट करना मुफ़्त है, यह ऑन-चेन ट्रांज़ैक्शन नहीं है और इसमें गैस नहीं लगती।
+3. **3. प्रगति कहाँ देखें और जवाब आने का पता कैसे चलेगा?**: उसी पेज के निचले हिस्से में "मेरी फीडबैक प्रगति" देखें। वॉलेट पता भरते ही उस पते के हाल के 20 टिकट और सपोर्ट के जवाब दिखते हैं; स्थिति "लंबित", "प्रगति पर" या "समाधान हो गया" होती है। इससे पुराने टिकट नंबर डालकर खोजे जा सकते हैं। कभी-कभी पहले "बॉट का शुरुआती जवाब" आता है, जिसे बाद में सपोर्ट कन्फर्म करता है। जवाब के साथ टिकट का समाधान होने पर आपके इनबॉक्स (ऊपर दाईं ओर घंटी) में सूचना आती है; DeBox बॉट जोड़ा हो तो उसका निजी संदेश भी मिलता है; वॉलेट जुड़ा हो और साइट खुली हो तो पेज के नीचे दाईं ओर भी सूचना दिखती है। बात अधूरी रह गई हो तो उस टिकट के नीचे "विवरण जोड़ें / फॉलो अप" दबाएँ; टिकट नंबर अपने आप भर जाता है।
+4. **4. क्या लिखें कि काम जल्दी हो? क्या बिल्कुल न लिखें?**: एक ही बार में पूरी बात लिखें: समय, पेज, आपने क्या किया, क्या संदेश दिखा, और स्क्रीनशॉट लगाएँ। समस्या किसी ट्रांज़ैक्शन से जुड़ी हो तो उसका हैश भी लिखें; यह https://ailgns.dev/#/scan पर वॉलेट पते से मिल जाता है। टिकट गंभीरता के क्रम में निपटाए जाते हैं: सबसे पहले फंड की सुरक्षा, फिर ट्रांज़ैक्शन की गड़बड़ी और वे समस्याएँ जो कई लोगों ने बताई हों, उसके बाद फ़ीचर की समस्याएँ और सामान्य सवाल-सुझाव। एक ही नेटवर्क से 1 मिनट में एक ही टिकट सबमिट हो सकता है। टिकट, स्क्रीनशॉट या चैट में प्राइवेट की, सीड फ़्रेज़ या पासवर्ड कभी न लिखें: प्रगति वॉलेट पते से देखी जाती है, और समस्या सुलझाने के लिए सपोर्ट को इनकी ज़रूरत नहीं होती।
+- **Q: क्या AiLGNS का कोई कस्टमर केयर नंबर, WhatsApp या Telegram है?**
+  A: साइट पर सपोर्ट के ये रास्ते दिए गए हैं: नीचे बाईं ओर लाइव सपोर्ट विंडो, टिकट पेज (https://ailgns.dev/#/feedback ), और साइट के "OTC समुदाय ग्रुप से जुड़ें" पॉप-अप के QR से खुलने वाला DeBox ग्रुप "Ailgns OTC2"। इनबॉक्स में हर संदेश के नीचे दिए जवाब बटन से भेजी गई बात भी टिकट बन जाती है। साइट पर कोई कस्टमर केयर फ़ोन नंबर या मैसेंजर अकाउंट नहीं दिया गया है। जो कोई इन तरीकों से खुद संपर्क करके अपने को AiLGNS सपोर्ट बताए, उसे ठग समझें।
+- **Q: टिकट का जवाब कितने समय में मिलता है?**
+  A: कोई तय समय-सीमा नहीं है। सबमिट पेज पर भी लिखा है कि जवाब में थोड़ा समय लग सकता है, और टिकट गंभीरता के क्रम में निपटाए जाते हैं। आपका फंड कॉन्ट्रैक्ट में है, इंतज़ार से उस पर कोई असर नहीं पड़ता। एक ही समस्या दोबारा सबमिट करने से नंबर आगे नहीं आता; अतिरिक्त जानकारी के लिए पुराने टिकट के नीचे "विवरण जोड़ें / फॉलो अप" का इस्तेमाल करें।
+- **Q: क्या टिकट सबमिट करने के लिए वॉलेट जोड़ना, साइन करना या पैसे देना पड़ता है?**
+  A: नहीं। आम उपयोगकर्ता केवल वॉलेट पता भरकर टिकट सबमिट कर सकते हैं; न साइन चाहिए, न कोई शुल्क। यह ऑन-चेन ट्रांज़ैक्शन नहीं है, इसलिए आपके टोकन नहीं हिलते। टिकट में प्राइवेट की या सीड फ़्रेज़ लिखने की न ज़रूरत है, न लिखना चाहिए।
+- **Q: कोई निजी संदेश में खुद को AiLGNS सपोर्ट बताकर मदद की पेशकश करे, तो क्या भरोसा करें?**
+  A: नहीं। सपोर्ट कभी पहले निजी संदेश नहीं भेजता, स्क्रीन शेयर करने, कोई सॉफ़्टवेयर इंस्टॉल करने या पहले पैसे भेजने को नहीं कहता, और प्राइवेट की या सीड फ़्रेज़ कभी नहीं माँगता। केवल ailgns.dev के पेज पर दिए रास्ते इस्तेमाल करें; किसी और के भेजे लिंक या QR न खोलें, न अप्रूव करें। अगर सीड फ़्रेज़ बता चुके हैं या पैसे भेज चुके हैं, तो बची हुई संपत्ति तुरंत एक बिल्कुल नए वॉलेट में भेजें और फिर टिकट सबमिट करके पूरी बात बताएँ।
+- **Q: DeBox ग्रुप में पूछना हो तो नकली ग्रुप से बचते हुए कैसे जुड़ें?**
+  A: साइट के ऊपर दाईं ओर "OTC समुदाय ग्रुप से जुड़ें" दबाएँ और खुलने वाले QR से DeBox का "Ailgns OTC2" ग्रुप जॉइन करें। जुड़ने के बाद ग्रुप में सपोर्ट को मेंशन करके सवाल पूछ सकते हैं। जॉइन रिक्वेस्ट की शर्तें सपोर्ट विंडो में दिए निर्देशों के अनुसार पूरी करें। कोई अलग से ग्रुप का QR या लिंक भेजे तो उस पर भरोसा न करें।
 
 
 # Complete Public FAQ (Chinese & English)

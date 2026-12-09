@@ -183,6 +183,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [origindefi.io官方链接大全：Anubis Swap、AWAKE HELIX与AiLGNS镜像导航](https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/)
 - [AiLGNS OTC 成交了怎么收到通知？收件箱签名登录与开启手机、电脑推送](https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/)
 - [Anubis Chain 6714 Gas 费用详解：注册、Swap 与 OTC 需要多少原生 DAI](https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/)
+- [怎么联系 AiLGNS 客服？在线客服、提交工单与查看处理进度](https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/)
 
 - [English](https://ailgns.dev/reference/en/)
 - [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
@@ -235,6 +236,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Official Links Directory: origindefi.io, Anubis Swap, AWAKE HELIX & AiLGNS Mirrors](https://ailgns.dev/reference/en/origindefi-anubis-awakehelix-official-links-directory/)
 - [AiLGNS OTC Fill Notifications: How to Open the Inbox and Turn On Phone or Desktop Alerts](https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/)
 - [Anubis Chain 6714 Gas Fees Explained: Native DAI Needed for Registration, Swap & OTC](https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/)
+- [How to Contact AiLGNS Support: Live Chat, Submitting a Ticket and Tracking Progress](https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/)
 
 - [한국어](https://ailgns.dev/reference/ko/)
 - [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
@@ -287,6 +289,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [공식 링크 디렉터리: origindefi.io, Anubis Swap, AWAKE HELIX 및 AiLGNS 미러](https://ailgns.dev/reference/ko/origindefi-anubis-awakehelix-official-links-directory/)
 - [AiLGNS OTC 주문이 체결되면 알림은 어떻게 받나요? 받은편지함 서명 로그인과 휴대폰·PC 알림 켜기](https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/)
 - [아누비스 체인 6714 가스비 완전 정리: 등록·스왑·OTC에 필요한 네이티브 DAI](https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/)
+- [AiLGNS 고객센터는 어떻게 문의하나요? 실시간 상담, 문의 접수, 처리 상황 확인 방법](https://ailgns.dev/reference/ko/ailgns-support-contact-ticket-feedback-progress/)
 
 - [हिन्दी](https://ailgns.dev/reference/hi/)
 - [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
@@ -339,6 +342,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [आधिकारिक लिंक डायरेक्टरी: origindefi.io, Anubis Swap, AWAKE HELIX और AiLGNS मिरर](https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/)
 - [AiLGNS OTC ऑर्डर फिल होने पर नोटिफिकेशन कैसे पाएं? इनबॉक्स साइन-इन और फोन या कंप्यूटर अलर्ट चालू करना](https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/)
 - [Anubis Chain 6714 की गैस फ़ीस: रजिस्ट्रेशन, स्वैप और OTC के लिए कितना नेटिव DAI चाहिए](https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/)
+- [AiLGNS सपोर्ट से संपर्क कैसे करें? लाइव सपोर्ट, टिकट सबमिट करना और प्रगति देखना](https://ailgns.dev/reference/hi/ailgns-support-contact-ticket-feedback-progress/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)

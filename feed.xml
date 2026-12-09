@@ -37,6 +37,34 @@
     <summary type="text">ailgns.dev के ऊपर दाईं ओर घंटी पर टैप करें या https://ailgns.dev/#/inbox खोलें और वॉलेट से एक बार साइन करें, आपका इनबॉक्स खुल जाएगा।</summary>
   </entry>
   <entry>
+    <title type="text">怎么联系 AiLGNS 客服？在线客服、提交工单与查看处理进度 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">联系 AiLGNS（ailgns.dev）客服的入口都在本站页面上：左下角的「在线客服」窗口可以直接提问；需要人工处理，就到 https://ailgns.dev/#/feedback 提交工单，填钱包地址、最多 4…</summary>
+  </entry>
+  <entry>
+    <title type="text">How to Contact AiLGNS Support: Live Chat, Submitting a Ticket and Tracking Progress | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">Every way to reach AiLGNS (ailgns.dev) support starts on the site itself. The live support window at the bottom left takes questions directly.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 고객센터는 어떻게 문의하나요? 실시간 상담, 문의 접수, 처리 상황 확인 방법 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-support-contact-ticket-feedback-progress/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-support-contact-ticket-feedback-progress/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">AiLGNS(ailgns.dev) 고객센터로 가는 길은 모두 사이트 안에 있습니다. 화면 왼쪽 아래의 실시간 고객센터 창에서 바로 질문할 수 있고, 담당자의 확인이 필요하면…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS सपोर्ट से संपर्क कैसे करें? लाइव सपोर्ट, टिकट सबमिट करना और प्रगति देखना | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-support-contact-ticket-feedback-progress/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-support-contact-ticket-feedback-progress/</id>
+    <updated>2026-12-09T00:00:00Z</updated>
+    <summary type="text">AiLGNS (ailgns.dev) सपोर्ट तक पहुँचने के सभी रास्ते साइट के अंदर ही हैं। पेज के नीचे बाईं ओर लाइव सपोर्ट विंडो में सीधे सवाल पूछें।</summary>
+  </entry>
+  <entry>
     <title type="text">Anubis Chain 6714 Gas 费用详解：注册、Swap 与 OTC 需要多少原生 DAI | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/"/>
     <id>https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/</id>
     <updated>2026-12-09T00:00:00Z</updated>
     <summary type="text">Add Anubis Chain (Chain ID 6714, native gas DAI, RPC https://rpc.anubispace.org) manually in TokenPocket (TP Wallet) to manage Transferable DAI contract…</summary>
-  </entry>
-  <entry>
-    <title type="text">토큰포켓(TP 월렛)으로 Anubis Chain 6714 추가 및 AWAKE HELIX 등록 가이드 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
-    <id>https://ailgns.dev/reference/ko/tokenpocket-tp-wallet-anubis-awakehelix-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">토큰포켓(TP 월렛)에 Anubis Chain(체인 ID 6714, 네이티브 가스 DAI, RPC https://rpc.anubispace.org)을 수동으로 추가하면 전송 가능한 DAI 컨트랙트…</summary>
-  </entry>
-  <entry>
-    <title type="text">TokenPocket (TP Wallet) गाइड: Anubis Chain 6714 जोड़ें और AWAKE HELIX पर रजिस्टर करें | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
-    <id>https://ailgns.dev/reference/hi/tokenpocket-tp-wallet-anubis-awakehelix-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">TokenPocket (TP Wallet) में Anubis Chain (Chain ID 6714, native gas DAI, RPC https://rpc.anubispace.org) मैन्युअली जोड़कर आप Transferable DAI कॉन्ट्रैक्ट…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
-    <id>https://ailgns.dev/reference/ko/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/"/>
-    <id>https://ailgns.dev/reference/hi/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।</summary>
   </entry>
 </feed>
