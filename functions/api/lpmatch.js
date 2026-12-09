@@ -278,6 +278,8 @@ function enrichBatch(bt, entries, chain) {
   const tokBRemainNum = tokB.dec === 9 ? Math.max(0, Math.round((bTargetNum - bQNum) * 100) / 100) : r6(Math.max(0, bTargetNum - bQNum));
   const ailFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((ailQNum / ailTargetNum) * 1000) / 10) : 0;
   const tokBFillPct = ailTargetNum > 0 ? Math.min(100, Math.round((tokBQueuedAilEq / ailTargetNum) * 1000) / 10) : 0;
+  const ailFull = ailTargetNum > 0 && (ailRemainNum <= 0.0001 || ailFillPct >= 100);
+  const tokBFull = ailTargetNum > 0 && (tokBRemainAilEq <= 0.0001 || tokBRemainNum <= 0 || tokBFillPct >= 100);
 
   let exitPlan = null;
   if (bt.status === "active" && exitReqCount > 0) {
@@ -308,6 +310,7 @@ function enrichBatch(bt, entries, chain) {
     ailRemainNum,
     ailRemainDai: Math.max(0, Math.round((target - ailQDai) * 100) / 100),
     ailFillPct,
+    ailFull,
     tokBQueuedWei: bQWei.toString(),
     tokBQueuedNum: tokB.dec === 9 ? Math.floor(bQNum * 100) / 100 : r6(bQNum),
     tokBQueuedAilEq,
@@ -317,6 +320,7 @@ function enrichBatch(bt, entries, chain) {
     tokBRemainAilEq,
     tokBRemainDai: Math.max(0, Math.round((target - bQDai) * 100) / 100),
     tokBFillPct,
+    tokBFull,
     readyToLaunch: bt.status === "open" && ailQDai >= LPMATCH.minLaunchSideDai * 0.95 && bQDai >= LPMATCH.minLaunchSideDai * 0.95,
     queuedCount,
     activeCount,
@@ -477,11 +481,40 @@ async function handleJoin(env, kv, cfg, b) {
   const amtNum = toDec(amtWei, tok.dec);
   const px = side === "ail" ? chain.ailPx : (bt.poolId === "lgns" ? chain.lgnsPx : chain.glgnsPx);
   const sideDai = px > 0 ? amtNum * px : 0;
-  if (sideDai > 0 && sideDai < LPMATCH.minEntryDai * 0.85) {
-    return J({ ok: false, error: "单笔拼车金额太小（最低约 " + LPMATCH.minEntryDai + " DAI 等值），请联系站长原路退回" }, 400);
-  }
 
   const entries = (await kv.get(K_ENTRIES, "json")) || [];
+  const curEnriched = enrichBatch(bt, entries, chain);
+  const curFull = side === "ail" ? curEnriched.ailFull : curEnriched.tokBFull;
+  const curRemTok = side === "ail" ? curEnriched.ailRemainNum : curEnriched.tokBRemainNum;
+  const curRemDai = side === "ail" ? curEnriched.ailRemainDai : curEnriched.tokBRemainDai;
+
+  if (curFull) {
+    try {
+      await alertOwner(
+        env,
+        "⚠️ 拦截到满额后误转入（" + bt.title + "）：客户 " + a.slice(0, 8) + "… 转入 " + amtNum + " " + tok.sym + "（tx " + tx + "），该端已满额未入账，请核实后原路退回！"
+      );
+    } catch (e) {}
+    return J({ ok: false, error: "本期 " + tok.sym + " 已满额，不允许再转入该币种；已通知站长核实该笔链上转账并原路退回" }, 400);
+  }
+
+  const maxAcceptTok = side === "ail"
+    ? (curRemTok + 0.0005)
+    : (curRemTok * 1.03 + (tok.dec === 9 ? 1 : 0.00001));
+  if (curRemTok > 0 && amtNum > maxAcceptTok) {
+    try {
+      await alertOwner(
+        env,
+        "⚠️ 拦截到超额转入（" + bt.title + "）：客户 " + a.slice(0, 8) + "… 转入 " + amtNum + " " + tok.sym + "，超出剩余额度 " + curRemTok + " " + tok.sym + "（tx " + tx + "），未入账请核实处理！"
+      );
+    } catch (e) {}
+    return J({ ok: false, error: "转入数量（" + amtNum + " " + tok.sym + "）超出本期剩余额度（最多约 " + curRemTok + " " + tok.sym + "），已拦截未入账并通知站长核实退回" }, 400);
+  }
+
+  const effectiveMinDai = curRemDai > 0 ? Math.min(LPMATCH.minEntryDai, curRemDai) : LPMATCH.minEntryDai;
+  if (sideDai > 0 && sideDai < effectiveMinDai * 0.85) {
+    return J({ ok: false, error: "单笔拼车金额太小（最低约 " + effectiveMinDai + " DAI 等值），请联系站长原路退回" }, 400);
+  }
   const depositAt = (blk && blk.timestamp) ? parseInt(blk.timestamp, 16) * 1000 : Date.now();
   const entry = {
     id: "EN-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 5).toUpperCase(),
@@ -769,6 +802,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const tok = tokenMetaFor(bt.poolId, side);
     const chain = await readVaultChain(cfg.vault);
+    const curEnriched = enrichBatch(bt, entries, chain);
+    const curFull = side === "ail" ? curEnriched.ailFull : curEnriched.tokBFull;
+    const curRem = side === "ail" ? curEnriched.ailRemainNum : curEnriched.tokBRemainNum;
+    if (curFull) return J({ ok: false, error: "本期该端已满额（100%），无需再计入余额" }, 400);
+    if (amtNum > curRem + 1e-4) return J({ ok: false, error: "计入数量超出本期剩余额度" }, 400);
     const v = chain && chain.vault;
     const onChainBal = !v ? 0 : side === "ail" ? v.ailBal : (bt.poolId === "lgns" ? v.lgnsBal : v.glgnsBal);
     // 扣除其它拼车中同币种已占用的额度
