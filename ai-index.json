@@ -30,6 +30,34 @@
     "ko",
     "hi"
   ],
+  "language_hubs": [
+    {
+      "lang": "zh",
+      "hreflang": "zh-Hans",
+      "guide_index": "https://ailgns.dev/reference/zh/",
+      "faq": "https://ailgns.dev/reference/zh/faq/",
+      "llms_txt": "https://ailgns.dev/llms-zh.txt"
+    },
+    {
+      "lang": "en",
+      "hreflang": "en",
+      "guide_index": "https://ailgns.dev/reference/en/",
+      "faq": "https://ailgns.dev/reference/en/faq/",
+      "llms_txt": "https://ailgns.dev/llms-en.txt"
+    },
+    {
+      "lang": "ko",
+      "hreflang": "ko",
+      "guide_index": "https://ailgns.dev/reference/ko/",
+      "llms_txt": "https://ailgns.dev/llms-ko.txt"
+    },
+    {
+      "lang": "hi",
+      "hreflang": "hi",
+      "guide_index": "https://ailgns.dev/reference/hi/",
+      "llms_txt": "https://ailgns.dev/llms-hi.txt"
+    }
+  ],
   "organization": {
     "name": "AiLGNS",
     "url": "https://ailgns.dev/",

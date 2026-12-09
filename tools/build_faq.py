@@ -801,6 +801,8 @@ def indexed_guides():
 
 def render_ai_index():
     """Machine-readable structured JSON knowledge graph (/ai-index.json) for AI agents & search crawlers."""
+    from build_topics import LANGUAGES, topic_path
+
     stats = read_live_stats()
     main, backups = read_domains()
     guides = [
@@ -836,6 +838,16 @@ def render_ai_index():
         "updated_utc": stats.get("updated_utc") or "",
         "page_count": len(guides),
         "languages": ["zh-Hans", "en", "ko", "hi"],
+        # guides 只列文章页；每种语言的入口页（语言目录页、常见问题页）在这里给出。常见问题页只有中英文。
+        "language_hubs": [
+            {
+                "lang": lang, "hreflang": tag,
+                "guide_index": ORIGIN + topic_path(lang),
+                **({"faq": ORIGIN + faq_path(lang)} if lang in LANGS else {}),
+                "llms_txt": ORIGIN + "/llms-" + lang + ".txt",
+            }
+            for lang, tag in LANGUAGES.items()
+        ],
         "organization": {
             "name": "AiLGNS",
             "url": ORIGIN + "/",
