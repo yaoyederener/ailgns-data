@@ -339,8 +339,8 @@
       "lang": "zh",
       "slug": "anubis-swap-open-error-fix",
       "url": "https://ailgns.dev/reference/zh/anubis-swap-open-error-fix/",
-      "title": "anubis.origindefi.io/swap 与 awakehelix.io 打不开、连不上钱包、交易卡住或卖币税率太高怎么解决？",
-      "summary": "遇到 anubis.origindefi.io/swap、awakehelix.io/#/swap 或 origindefi.io 打不开、余额一直转圈、签名无响应时，90% 是官方 RPC 拥堵、网络选错（未切至 Anubis Chain ID 6714）或系统浏览器未切到钱包内置 DApp 浏览器所致。按下面 5 步即可快速排错：切换公开备用节点 https://rpc.ailgns.dev、确认 Gas DAI 充足、用钱包内置浏览器打开官方邀请注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322，若嫌 DEX 卖出 LGNS 税率高则直接切到 https://ailgns.dev/#/otc 对比 0 挂单费 OTC。",
+      "title": "anubis.origindefi.io/swap 或 awakehelix.io 打不开、连不上钱包、交易卡住怎么办？按症状排查 5 步",
+      "summary": "anubis.origindefi.io/swap 或 awakehelix.io 打不开、连不上钱包，先查四件事：钱包的 DApp 浏览器、Anubis 链（Chain ID 6714）、付 Gas 的 DAI、节点。节点可以在 https://ailgns.dev/#/rpc 检测：页面从你的设备测 3 个官方节点和备用节点 https://rpc.ailgns.dev ，官方节点是通的就不用换。交易状态是「失败」时币不会被扣，只花少量 Gas；成没成可以拿交易哈希到 https://ailgns.dev/#/scan 查。卖出 LGNS 到手只有一半左右不是出错，是代币合约的卖出税，常见 45%–50%，另加约 0.3% 的池子手续费。这两个网站都是第三方网站；ailgns.dev 是独立的社区工具站，不是它们的官网，也修不了它们的页面。想参与 AWAKE HELIX 社区的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -787,8 +787,8 @@
       "lang": "en",
       "slug": "anubis-swap-open-error-fix",
       "url": "https://ailgns.dev/reference/en/anubis-swap-open-error-fix/",
-      "title": "Fix anubis.origindefi.io/swap & awakehelix.io Not Loading, Wallet Connect Errors, Stuck Tx & High Sell Tax",
-      "summary": "When anubis.origindefi.io/swap, awakehelix.io/#/swap, or origindefi.io fails to load, shows zero balance, or stalls on pending transactions, the root cause is usually RPC congestion, wrong Chain ID (must be Anubis Chain 6714), or opening the link outside a Web3 wallet DApp browser. Switch to the public backup RPC https://rpc.ailgns.dev, open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside your wallet browser, and compare high DEX sell taxes against 0%-maker OTC on ailgns.dev.",
+      "title": "anubis.origindefi.io/swap or awakehelix.io Not Loading, Wallet Not Connecting, Tx Stuck? 5 Checks",
+      "summary": "If anubis.origindefi.io/swap or awakehelix.io won't load or connect, check four things: wallet DApp browser, Anubis Chain (Chain ID 6714), DAI for gas, and the RPC node. Open https://ailgns.dev/#/rpc to test the nodes: the page checks the three official nodes and the backup node https://rpc.ailgns.dev from your own device, and if an official node is up you do not need to switch. A transaction marked failed does not take your tokens, only a little gas; to see whether one went through, look up its hash at https://ailgns.dev/#/scan. Getting only about half when you sell LGNS is not an error: the token contract charges a sell tax, commonly 45%–50%, plus a pool fee of about 0.3%. Both sites are third-party websites; ailgns.dev is an independent community tool site, not their official website, and it cannot fix their pages. New users who want to join the AWAKE HELIX community can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1243,8 +1243,8 @@
       "lang": "ko",
       "slug": "anubis-swap-open-error-fix",
       "url": "https://ailgns.dev/reference/ko/anubis-swap-open-error-fix/",
-      "title": "anubis.origindefi.io/swap · awakehelix.io 접속 오류, 지갑 연결 실패 및 높은 매도 세금 해결 방법",
-      "summary": "anubis.origindefi.io/swap 또는 awakehelix.io가 열리지 않거나 트랜잭션이 지연될 때는 대부분 RPC 혼잡, 체인 ID 오입력(6714 필수), 일반 브라우저 접속이 원인입니다. 백업 RPC(https://rpc.ailgns.dev)로 전환하고 지갑 DApp 브라우저에서 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 해결하세요.",
+      "title": "anubis.origindefi.io/swap·awakehelix.io 접속 불가, 지갑 연결 안 됨, 거래 멈춤? 증상별 점검 5단계",
+      "summary": "anubis.origindefi.io/swap 이나 awakehelix.io 접속·지갑 연결이 안 되면 DApp 브라우저, Anubis 체인(Chain ID 6714), 가스용 DAI, RPC 노드부터 확인하세요. 노드는 https://ailgns.dev/#/rpc 에서 확인할 수 있습니다. 페이지가 사용자 기기에서 공식 노드 3개와 백업 노드 https://rpc.ailgns.dev 를 확인하며, 공식 노드가 연결되면 바꿀 필요가 없습니다. 거래 상태가 '실패'이면 토큰은 빠져나가지 않고 가스만 조금 듭니다. 거래가 됐는지는 거래 해시로 https://ailgns.dev/#/scan 에서 조회하세요. LGNS 를 팔았는데 절반 정도만 들어오는 것은 오류가 아니라 토큰 컨트랙트의 매도세 때문이며, 보통 45%–50%에 풀 수수료 약 0.3%가 더해집니다. 두 사이트 모두 제3자 사이트이고, ailgns.dev 는 독립적인 커뮤니티 도구 사이트로 두 사이트의 공식 사이트가 아니며 그 페이지를 고칠 수도 없습니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1651,8 +1651,8 @@
       "lang": "hi",
       "slug": "anubis-swap-open-error-fix",
       "url": "https://ailgns.dev/reference/hi/anubis-swap-open-error-fix/",
-      "title": "anubis.origindefi.io/swap और awakehelix.io न खुलने, वॉलेट कनेक्ट एरर और हाई सेल टैक्स का समाधान",
-      "summary": "यदि anubis.origindefi.io/swap या awakehelix.io लोड न हो, वॉलेट कनेक्ट न हो या ट्रांज़ैक्शन अटक जाए, तो मुख्य कारण RPC भीड़, गलत Chain ID (6714 होना चाहिए) या सामान्य ब्राउज़र का उपयोग होता है। बैकअप RPC https://rpc.ailgns.dev जोड़ें, वॉलेट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें और हाई DEX टैक्स से बचने के लिए https://ailgns.dev/#/otc देखें।",
+      "title": "anubis.origindefi.io/swap या awakehelix.io नहीं खुल रहा, वॉलेट कनेक्ट नहीं, ट्रांज़ैक्शन अटका? 5 जाँच",
+      "summary": "anubis.origindefi.io/swap या awakehelix.io न खुले या वॉलेट न जुड़े, तो चार चीज़ें जाँचें: DApp ब्राउज़र, Anubis Chain (Chain ID 6714), गैस के लिए DAI और RPC नोड। नोड की जाँच https://ailgns.dev/#/rpc पर होती है: पेज आपके अपने फ़ोन से तीन आधिकारिक नोड और बैकअप नोड https://rpc.ailgns.dev को जाँचता है, और आधिकारिक नोड चल रहा हो तो बदलने की ज़रूरत नहीं। ट्रांज़ैक्शन \"विफल\" दिखे तो टोकन नहीं कटते, बस थोड़ी गैस लगती है; ट्रांज़ैक्शन हुआ या नहीं, यह उसके हैश से https://ailgns.dev/#/scan पर देखें। LGNS बेचने पर लगभग आधा ही मिलना कोई गड़बड़ी नहीं है: टोकन कॉन्ट्रैक्ट सेल टैक्स काटता है, जो आम तौर पर 45%–50% होता है, और ऊपर से लगभग 0.3% पूल फ़ीस लगती है। ये दोनों थर्ड-पार्टी वेबसाइटें हैं; ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, इनकी आधिकारिक वेबसाइट नहीं, और इनके पेज ठीक नहीं कर सकती। जो नए यूज़र AWAKE HELIX कम्युनिटी में शामिल होना चाहते हैं, वे AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
