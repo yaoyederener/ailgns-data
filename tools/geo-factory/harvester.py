@@ -52,12 +52,19 @@ BRAND_RE = re.compile(
     re.I,
 )
 
+# 候选题目的搜索意图已被另一个 slug 的现有专题回答时，不再重复写，免得出现两篇近似页面。
+# 键：候选 slug；值：已经覆盖它的现有专题 slug。对应专题不在了，候选会自动恢复。
+COVERED_BY = {
+    # 「撤单 / 到期取回 / 撤单 0 手续费」已由 2026-12-08 的专题完整回答
+    "ailgns-otc-cancel-refund-expired-order-guide": "otc-order-not-showing-cancel-reprice-refund",
+}
+
 # 高转化长尾精选候选库（与实时下拉联想词融合排序，确保每天产出真实高意图专题而非重复水文）
 EVERGREEN_BACKLOG = [
     {
         "slug": "awake-helix-genesis-plan-guide",
         "target_sites": ["awakehelix.io/#/swap", "origindefi.io", "ailgns.dev"],
-        "angle": "AWAKE HELIX Genesis Plan Explained: How Genesis Plan Works, AiLGNS Token & Official Community Invite Link",
+        "angle": "AWAKE HELIX Genesis Plan Explained: How Genesis Plan Works, AiLGNS Token & AiLGNS Community Invite Link",
         "keywords": ["awake helix genesis plan", "awake helix protocol", "awake helix kya hai", "awakehelix.io"],
     },
     {
@@ -69,13 +76,13 @@ EVERGREEN_BACKLOG = [
     {
         "slug": "lgns-coin-price-india-inr-guide",
         "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
-        "angle": "LGNS & AiLGNS Coin Price Today in India (INR / Rupees): Live DEX Pool Check, Safe Buying & Official Invite Link",
+        "angle": "LGNS & AiLGNS Coin Price Today in India (INR / Rupees): Live DEX Pool Check, Safe Buying & AiLGNS Community Invite Link",
         "keywords": ["lgns coin price in india", "lgns price today in rupees", "lgns token price inr", "lgns token kya hai"],
     },
     {
         "slug": "origin-lgns-korea-beginner-guide",
         "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
-        "angle": "Korean Beginner Guide to Origin LGNS, Anubis Swap & AWAKE HELIX: Moving From Exchanges to Web3 Wallet & Official Registration",
+        "angle": "Korean Beginner Guide to Origin LGNS, Anubis Swap & AWAKE HELIX: Moving From Exchanges to Web3 Wallet & Community Registration",
         "keywords": ["오리진 lgns 가입", "lgns 코인 거래소", "오리진 디파이", "아누비스 스왑", "lgns 코인 사는법"],
     },
     {
@@ -159,14 +166,14 @@ EVERGREEN_BACKLOG = [
     {
         "slug": "ailgns-ai-arcade-web3-games-guide",
         "target_sites": ["awakehelix.io/#/swap", "ailgns.dev"],
-        "angle": "Play Free Zero-Ad Browser Games in the AiLGNS Ecosystem: Cloud Saves, Sandbox Safety & Official Community Onboarding",
+        "angle": "Play Free Zero-Ad Browser Games in the AiLGNS Ecosystem: Cloud Saves, Sandbox Safety & Community Onboarding",
         "keywords": ["ailgns games", "ailgns play arcade", "anubis web3 mini games", "free html5 crypto games"],
     },
     # === Wave-3 Future Autonomous Backlog (AEO × GEO 2.0 Continuous Expansion) ===
     {
         "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
         "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
-        "angle": "OKX Wallet Complete Guide for origindefi.io, Anubis Swap (ID 6714) & AWAKE HELIX Official Registration",
+        "angle": "OKX Wallet Complete Guide for origindefi.io, Anubis Swap (ID 6714) & AWAKE HELIX Community Registration",
         "keywords": ["okx wallet anubis chain", "okx wallet origindefi", "okx awakehelix register", "okx 钱包 anubis"],
     },
     {
@@ -316,7 +323,8 @@ def pick_next_candidate(existing_slugs: set, live_kw: dict) -> dict:
     live_lower = " ".join(all_live).lower()
 
     # 1) Score evergreen high-converting 3-site topics by live keyword overlap
-    available = [c for c in EVERGREEN_BACKLOG if c["slug"] not in existing_slugs]
+    available = [c for c in EVERGREEN_BACKLOG
+                 if c["slug"] not in existing_slugs and COVERED_BY.get(c["slug"]) not in existing_slugs]
     if available:
         def score(cand):
             hits = sum(2 for kw in cand["keywords"] if kw.lower() in live_lower)
@@ -334,7 +342,7 @@ def pick_next_candidate(existing_slugs: set, live_kw: dict) -> dict:
     return {
         "slug": f"origindefi-awakehelix-qa-{day_tag}",
         "target_sites": ["origindefi.io", "anubis.origindefi.io/swap", "awakehelix.io/#/swap", "ailgns.dev"],
-        "angle": "Latest Global Questions on origindefi.io, anubis.origindefi.io/swap, awakehelix.io & AiLGNS (Live Search Digest + Official Invite Registration)",
+        "angle": "Latest Global Questions on origindefi.io, anubis.origindefi.io/swap, awakehelix.io & AiLGNS (Live Search Digest + AiLGNS Community Invite Link)",
         "keywords": (live_kw.get("en") or [])[:6] + (live_kw.get("zh") or [])[:4] + (live_kw.get("ko") or [])[:3] + (live_kw.get("hi") or [])[:3],
         "live_signals": {l: (live_kw.get(l) or [])[:15] for l in ("zh", "en", "ko", "hi")},
     }
