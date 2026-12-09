@@ -319,186 +319,298 @@
       ],
       "locales": {
         "zh": {
-          "title": "anubis.origindefi.io/swap（Anubis Swap）使用教程、50% 卖税说明、OTC 省钱对比与官方注册入口",
-          "answer": "anubis.origindefi.io/swap 是 Anubis 链（Chain ID 6714）上的官方 DEX 兑换入口，用于兑换 LGNS、DAI 等资产。交易前务必注意 Anubis 链 LGNS 在 DEX 直接卖出存在最高约 50% 协议卖税；想更划算买卖可对比 ailgns.dev/#/otc/lgns 零挂单费非托管 OTC 盘口。新用户加入生态请先通过官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区注册。",
+          "title": "anubis.origindefi.io/swap 怎么用？Anubis Swap 兑换前的准备、LGNS 卖出扣费与 OTC 对比",
+          "answer": "anubis.origindefi.io/swap 是 Origin DeFi（LGNS）在 Anubis 链（Chain ID 6714）上的官方兑换页，没有账号密码，在钱包的 DApp 浏览器里连接钱包就能用。Gas 用原生币 DAI 付。在这里卖出 LGNS，代币合约会扣动态卖出税，常见 45%–50%，另加约 0.3% 的池子手续费，所以到手大约只有池子标价的一半；买入不扣这笔税。确认前先看页面给出的最少到手数量。想少扣，可以到 AiLGNS OTC（https://ailgns.dev/#/otc/lgns ）点对点成交：挂单、撤单免费，成交时吃单方付 1%，但要等对手方，不保证成交。这些比例会变，以页面当时显示为准。ailgns.dev 是独立的社区工具站，不是 anubis.origindefi.io 的官网。想参与 AWAKE HELIX 社区的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "第一步：新人先完成社区邀请注册并配好 Anubis 链",
-              "在 Web3 钱包 DApp 浏览器中打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区绑定；若钱包尚未配置 Anubis 网络（Chain ID 6714，Gas 币 DAI），先访问 https://ailgns.dev/#/rpc 一键添加并测速备用节点。"
+              "1. anubis.origindefi.io/swap 是什么，怎么打开？",
+              "它是 Origin DeFi（LGNS）在 Anubis 链（Chain ID 6714）上的兑换页，属于第三方网站，不是 ailgns.dev 的页面。它没有注册页，也没有账号密码：在 Web3 钱包（比如 OKX Wallet、Bitget Wallet、TokenPocket、MetaMask）的 DApp 浏览器里手动输入 anubis.origindefi.io/swap，连接钱包就能用。钱包里还没有 Anubis 链的，可以按 https://ailgns.dev/#/rpc 的说明添加（钱包支持的话可以一键添加）。任何要你填私钥或助记词的页面都不要填。"
             ],
             [
-              "第二步：看懂 anubis.origindefi.io/swap 兑换成本与滑点",
-              "在 Anubis DEX（anubis.origindefi.io/swap）卖出 LGNS 时，代币合约本身会按规则扣除较高卖出税（常在 45%–50% 区间）再加池子 0.3% 费用，因此务必先看清页面「预计到手」数量再确认交易。"
+              "2. 兑换前要准备什么？",
+              "三样。第一，钱包切到 Anubis 链（Chain ID 6714）。第二，留一点 DAI 付 Gas：Anubis 链的 Gas 用原生币 DAI 付，钱包里的 DAI 主余额就是 Gas 余额，每笔花多少以钱包确认窗口为准。手里只有 USDT 的，可以在 https://ailgns.dev/#/usdt 把 Polygon 或 BSC 上的 USDT 换成 DAI、再过到 Anubis 链，一次最少 10 DAI，本站不收服务费，官方跨链桥也不收手续费。第三，核对代币合约：Anubis 链上的 LGNS 是 0x4d1d808a081fdac440703b3765fc61f8028c06b8，9 位小数；名字一样、地址对不上的不是它。"
             ],
             [
-              "第三步：用 0 挂单费非托管 OTC 对比实际到手价",
-              "打开 https://ailgns.dev/#/otc/lgns 查看 Anubis LGNS 点对点智能合约担保盘口（挂单 0 手续费、吃单 1%，资产锁定开源托管合约、原子交割），与 DEX 实际到手价对比后再决定在哪里成交。"
+              "3. 卖出 LGNS 之前要看什么？",
+              "看「到手多少」，不要只看标价。LGNS 卖进 DEX 池子时，代币合约会扣动态卖出税，普通卖家常见 45%–50%，另加约 0.3% 的池子手续费和滑点，所以到手的 DAI 大约只有池子标价的一半。确认前先看兑换页给出的最少到手数量，再在钱包里签名。池子的标价可以在 https://ailgns.dev/#/chart 看，不用连钱包，大约每 8 秒更新一次。买入 LGNS 不扣这笔税，成本主要是池子手续费和滑点。"
             ],
             [
-              "第四步：交易后用中文账本核对每笔链上明细",
-              "兑换或成交后若余额未及时刷新，在 https://ailgns.dev/#/scan 粘贴钱包地址或交易哈希，即可实时查看 DAI、LGNS、AiLGNS 余额与每笔扣费明细。"
+              "4. 想少扣一点，怎么和 OTC 比？",
+              "打开 https://ailgns.dev/#/otc/lgns 。这里是买卖双方按挂单价直接成交：卖家把 LGNS 存进担保合约（0xb6a7a3be9a17ad241665ab9bddbd9a573d488818），买家付 DAI，一笔交易里完成交换，不经过池子；挂单、撤单免费，成交时吃单方付 1%。页面会把 DEX 一侧按最少到手价（卖出税 50% + 池子 0.3%）算出来和盘口对比，只有确实比 DEX 划算时才显示多拿多少。OTC 要等有人接单，不保证成交；哪边到手多，以两边页面当时显示的数为准。"
             ]
           ],
           "faq": [
             [
-              "为什么在 anubis.origindefi.io/swap 卖 LGNS 到手少了一半？",
-              "这是 Anubis 链 LGNS 代币合约自身的卖出税规则，不是钱包被盗。下单前可同时在 https://ailgns.dev/#/chart 与 https://ailgns.dev/#/otc/lgns 对比 DEX 实得价与 OTC 盘口价。"
+              "anubis.origindefi.io/swap 是官方网站吗？ailgns.dev 是它的官网吗？",
+              "anubis.origindefi.io/swap 是 Origin DeFi（LGNS）在 Anubis 链上的官方兑换页。ailgns.dev 不是它的官网，而是独立的社区工具站，提供 OTC 担保交易、看盘、跨链桥、账本这些工具，不代表 Origin DeFi。打开兑换页时请手动输入网址、核对域名，不要点陌生人发来的链接。"
             ],
             [
-              "在 Anubis Swap 卡住或发不出交易怎么办？",
-              "先检查钱包是否留有少量原生 DAI 付 Gas，再到 https://ailgns.dev/#/rpc 检测官方节点 https://rpc.anubispace.org 与备用节点 https://rpc.ailgns.dev 的连通性。"
+              "为什么在 anubis.origindefi.io/swap 卖 LGNS，到手只有一半左右？",
+              "不是钱包被盗，是 Anubis 链 LGNS 代币合约的卖出税：卖进池子时扣动态税，普通卖家常见 45%–50%，另加约 0.3% 的池子手续费。税率会变，合约没有公开的读取函数；AiLGNS 每 5 分钟按最近的链上卖单实测一次。下单前以兑换页和 OTC 页面当时显示的数为准。"
+            ],
+            [
+              "在 Anubis Swap 买入 LGNS 也要扣税吗？",
+              "买入不扣卖出税，成本主要是约 0.3% 的池子手续费和滑点。实际能拿到多少，以确认前页面显示的数量为准。"
+            ],
+            [
+              "交易一直转圈、发不出去或者失败了怎么办？",
+              "先看钱包里有没有 DAI 付 Gas。再打开 https://ailgns.dev/#/rpc ，它会从你的设备检测 3 个官方节点和备用节点 https://rpc.ailgns.dev ：8 秒没回应算连不上，比最新区块落后超过 30 块会标「落后」。官方节点是通的就不用换。交易状态是「失败」时币不会被扣，只花掉少量 Gas。"
+            ],
+            [
+              "兑换之后怎么确认币到没到账？",
+              "打开 AiLGNS 账本 https://ailgns.dev/#/scan ，粘贴钱包地址或交易哈希，每一笔都会写成一句话（买入、卖出、转账等）。钱包里余额没刷新时，以链上记录为准。"
+            ],
+            [
+              "用这个兑换页，或者在 AiLGNS OTC 买卖之前，一定要先注册吗？",
+              "不用。兑换页没有账号密码，连接钱包就能用；在 AiLGNS OTC 挂单或吃单也只要连接钱包。https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 是 AiLGNS 社区提供的邀请链接（不是 Origin DeFi 或 AWAKE HELIX 官方发布的），打开的是 awakehelix.io 的社区页；想参与 AWAKE HELIX 社区时才需要，流程以 awakehelix.io 页面为准。"
             ]
           ],
           "sources": [
             [
-              "官方社区邀请注册链接",
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Anubis LGNS 0 挂单费 OTC 市场",
+              "Anubis 链兑换页（anubis.origindefi.io，第三方）",
+              "https://anubis.origindefi.io/swap"
+            ],
+            [
+              "Anubis LGNS OTC 市场（#/otc/lgns）",
               "https://ailgns.dev/#/otc/lgns"
             ],
             [
-              "Anubis 备用 RPC 节点测速",
+              "AiLGNS 看盘（#/chart）",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "Anubis 节点检测（#/rpc）",
               "https://ailgns.dev/#/rpc"
             ],
             [
-              "Anubis 中文账本",
+              "AiLGNS 账本（#/scan）",
               "https://ailgns.dev/#/scan"
             ]
           ]
         },
         "en": {
-          "title": "anubis.origindefi.io/swap (Anubis Swap) Guide: Chain ID 6714, Sell Tax vs 0% Maker OTC & Official Registration",
-          "answer": "anubis.origindefi.io/swap is the Anubis Chain (Chain ID 6714) DEX swap interface for LGNS and DAI. Before swapping, note that selling LGNS directly on Anubis DEX incurs high protocol sell taxes (up to ~50%), so comparing net quotes against non-custodial 0% maker-fee OTC at ailgns.dev/#/otc/lgns can save significantly. New users joining the ecosystem should register via the official invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 first.",
+          "title": "anubis.origindefi.io/swap Guide: How to Use Anubis Swap, LGNS Sell Tax & OTC Comparison",
+          "answer": "anubis.origindefi.io/swap is the official Origin DeFi (LGNS) swap page on Anubis Chain (Chain ID 6714). It has no account or password: you just connect a Web3 wallet. Gas is paid in native DAI. Selling LGNS there triggers a dynamic sell tax charged by the token contract, commonly 45%–50%, plus a pool fee of about 0.3%, so you receive roughly half of the pool's quoted price; buying is not charged this tax. Check the minimum received shown on the page before you confirm. To lose less, you can trade peer-to-peer on AiLGNS OTC (https://ailgns.dev/#/otc/lgns): posting and cancelling an order is free and the taker pays 1% when a trade fills, but an order needs a counterparty and is not guaranteed to fill. These rates can change, so go by what the page shows at the time. ailgns.dev is an independent community tool site, not the official anubis.origindefi.io website. New users who want to join the AWAKE HELIX community can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "Step 1: Complete official community registration and add Anubis Chain 6714",
-              "Open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside your Web3 wallet DApp browser to register, and use https://ailgns.dev/#/rpc to add Anubis Chain (Chain ID 6714, native gas DAI) in one click."
+              "1. What is anubis.origindefi.io/swap and how do I open it?",
+              "It is the swap page of Origin DeFi (LGNS) on Anubis Chain (Chain ID 6714). It is a third-party website, not a page of ailgns.dev. There is no sign-up page and no account or password: type anubis.origindefi.io/swap into the DApp browser of a Web3 wallet (for example OKX Wallet, Bitget Wallet, TokenPocket or MetaMask) and connect the wallet. If your wallet does not have Anubis Chain yet, add it by following https://ailgns.dev/#/rpc (one tap if your wallet supports it). Never enter a private key or seed phrase on any page that asks for one."
             ],
             [
-              "Step 2: Check net output & sell tax on anubis.origindefi.io/swap",
-              "Anubis LGNS (0x4d1d808a081fdac440703b3765fc61f8028c06b8) carries a protocol sell tax on DEX pools (commonly 45%–50%) plus 0.3% pool fee. Always check the actual minimum received before confirming."
+              "2. What do I need before swapping?",
+              "Three things. First, switch the wallet to Anubis Chain (Chain ID 6714). Second, keep a little DAI for gas: gas on Anubis Chain is paid in native DAI, and the wallet's main DAI balance is the gas balance; what each transaction costs is shown in the wallet's confirmation window. If you only hold USDT, the USDT Bridge at https://ailgns.dev/#/usdt swaps USDT on Polygon or BSC into DAI and moves it to Anubis Chain; the minimum is 10 DAI per transfer, this site charges no service fee and the official bridge charges no fee either. Third, check the token contract: LGNS on Anubis Chain is 0x4d1d808a081fdac440703b3765fc61f8028c06b8 with 9 decimals; a token with the same name at any other address is not it."
             ],
             [
-              "Step 3: Compare against 0% maker-fee non-custodial OTC",
-              "Check https://ailgns.dev/#/otc/lgns for atomic on-chain escrow quotes (0% maker fee, 1% taker fee, open-source contract) and https://ailgns.dev/#/chart for live pool depth before deciding whether to swap or post/take an OTC offer."
+              "3. What should I check before selling LGNS?",
+              "Look at what you will receive, not only the quoted price. When LGNS is sold into the DEX pool, the token contract deducts a dynamic sell tax; ordinary sellers commonly see 45%–50%, and a pool fee of about 0.3% and slippage come on top, so the DAI you receive is roughly half of the pool's quoted price. Read the minimum received shown on the swap page before you sign in your wallet. The pool's quoted price is on the Charts page at https://ailgns.dev/#/chart, with no wallet needed, refreshed about every 8 seconds. Buying LGNS is not charged this tax; the cost is mainly the pool fee and slippage."
             ],
             [
-              "Step 4: Verify transaction hashes in the Anubis explorer",
-              "If balances lag inside your wallet after swapping, paste your 0x address or tx hash into https://ailgns.dev/#/scan for real-time on-chain balances and clear revert diagnostics."
+              "4. How do I compare it with OTC to lose less?",
+              "Open https://ailgns.dev/#/otc/lgns. Buyers and sellers trade directly at the posted price: the seller deposits LGNS into the escrow contract (0xb6a7a3be9a17ad241665ab9bddbd9a573d488818), the buyer pays DAI, and the swap completes in one transaction without touching the pool. Posting and cancelling an order is free, and the taker pays 1% when a trade fills. The page works out the DEX side at its minimum payout (50% sell tax + 0.3% pool fee) and compares it with the order book; it only shows a \"you get more\" figure when OTC really is better. An OTC order needs someone to accept it and is not guaranteed to fill; go by the figures both pages show at the time."
             ]
           ],
           "faq": [
             [
-              "Why did my LGNS swap on anubis.origindefi.io/swap return much less DAI than the spot chart?",
-              "Anubis LGNS enforces a contract-level DEX sell tax. Compare DEX net payout against peer-to-peer escrow offers at https://ailgns.dev/#/otc/lgns before selling."
+              "Is anubis.origindefi.io/swap an official site? Is ailgns.dev its official website?",
+              "anubis.origindefi.io/swap is the official Origin DeFi (LGNS) swap page on Anubis Chain. ailgns.dev is not its official website; it is an independent community tool site that offers OTC escrow trading, charts, a bridge and a ledger, and it does not represent Origin DeFi. Type the swap page's address yourself and check the domain; do not tap links sent by strangers."
             ],
             [
-              "How do I fix failed or pending transactions on Anubis Swap?",
-              "Ensure your wallet holds native DAI for gas and test live RPC endpoints (https://rpc.anubispace.org and backup https://rpc.ailgns.dev) at https://ailgns.dev/#/rpc ."
+              "Why did selling LGNS on anubis.origindefi.io/swap return only about half?",
+              "Your wallet was not hacked. It is the sell tax of the Anubis LGNS token contract: a dynamic tax is deducted when LGNS is sold into the pool, commonly 45%–50% for ordinary sellers, plus a pool fee of about 0.3%. The rate changes and the contract has no public function to read it; AiLGNS measures it from recent on-chain sells every 5 minutes. Before trading, go by the figures the swap page and the OTC page show at that moment."
+            ],
+            [
+              "Is buying LGNS on Anubis Swap taxed too?",
+              "Buying is not charged the sell tax; the cost is mainly the pool fee of about 0.3% and slippage. How much you actually get is the amount the page shows before you confirm."
+            ],
+            [
+              "What if a transaction keeps spinning, will not send, or fails?",
+              "First check that the wallet holds DAI for gas. Then open https://ailgns.dev/#/rpc: it tests the 3 official nodes and the backup node https://rpc.ailgns.dev from your own device. No reply within 8 seconds counts as unreachable, and a node more than 30 blocks behind the latest block is marked \"behind\". If the official nodes respond, there is no need to switch. When a transaction's status is \"failed\", your tokens are not deducted; only a small amount of gas is spent."
+            ],
+            [
+              "How do I confirm the swap arrived?",
+              "Open the AiLGNS Ledger at https://ailgns.dev/#/scan and paste your wallet address or the transaction hash; each transaction is described in one plain sentence (buy, sell, transfer and so on). If the wallet balance has not refreshed, go by the on-chain record."
+            ],
+            [
+              "Do I have to register before using the swap page or trading on AiLGNS OTC?",
+              "No. The swap page has no account or password and works once a wallet is connected; posting or taking orders on AiLGNS OTC also only needs a connected wallet. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is an invite link provided by the AiLGNS community (not issued by Origin DeFi or AWAKE HELIX) and opens the community page on awakehelix.io; you only need it if you want to join the AWAKE HELIX community, and the process follows the awakehelix.io page."
             ]
           ],
           "sources": [
             [
-              "Register via Official Community Invite",
+              "AiLGNS community invite link (community-provided, not issued by the third party)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Anubis LGNS OTC Order Book",
+              "Anubis Chain swap page (anubis.origindefi.io, third party)",
+              "https://anubis.origindefi.io/swap"
+            ],
+            [
+              "Anubis LGNS OTC market (#/otc/lgns)",
               "https://ailgns.dev/#/otc/lgns"
             ],
             [
-              "Anubis RPC Health Check",
+              "AiLGNS charts (#/chart)",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "Anubis node check (#/rpc)",
               "https://ailgns.dev/#/rpc"
             ],
             [
-              "Anubis Chain Explorer",
+              "AiLGNS Ledger (#/scan)",
               "https://ailgns.dev/#/scan"
             ]
           ]
         },
         "ko": {
-          "title": "anubis.origindefi.io/swap(아누비스 스왑) 사용법, 매도 세금 vs 0% 메이커 OTC 비교 및 공식 초대 가입",
-          "answer": "anubis.origindefi.io/swap은 Anubis 체인(Chain ID 6714)의 DEX 스왑 페이지입니다. Anubis DEX에서 LGNS를 바로 매도할 경우 최대 약 50%의 프로토콜 매도 세금이 적용될 수 있으므로 ailgns.dev/#/otc/lgns 비수탁 OTC 시세와 반드시 비교하세요. 신규 가입자는 먼저 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 커뮤니티 등록을 완료하세요.",
+          "title": "anubis.origindefi.io/swap 사용법: Anubis Swap 준비물, LGNS 매도 세금과 OTC 비교",
+          "answer": "anubis.origindefi.io/swap은 Origin DeFi(LGNS)의 Anubis 체인(Chain ID 6714) 공식 스왑 페이지입니다. 계정이나 비밀번호 없이 Web3 지갑만 연결하면 됩니다. 가스는 네이티브 코인 DAI로 냅니다. 여기서 LGNS를 팔면 토큰 컨트랙트가 변동 매도세(보통 45%–50%)를 떼고 풀 수수료 약 0.3%가 더 붙어, 실제로 받는 금액은 풀 표시 가격의 절반 정도입니다. 매수에는 이 세금이 붙지 않습니다. 확정하기 전에 페이지에 표시되는 최소 수령량을 꼭 확인하세요. 덜 떼이고 싶다면 AiLGNS OTC(https://ailgns.dev/#/otc/lgns )에서 개인 간 거래를 할 수 있습니다. 주문 등록과 취소는 무료이고 체결되면 테이커가 1%를 냅니다. 다만 상대방이 있어야 하므로 체결이 보장되지는 않습니다. 이 비율들은 바뀔 수 있으니 그때 페이지에 표시된 값을 기준으로 하세요. ailgns.dev는 독립적인 커뮤니티 도구 사이트이며 anubis.origindefi.io의 공식 사이트가 아닙니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi나 AWAKE HELIX가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1단계: 공식 초대 링크 가입 및 Anubis 네트워크(6714) 추가",
-              "Web3 지갑 DApp 브라우저에서 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 커뮤니티 가입을 마치고, https://ailgns.dev/#/rpc 에서 Anubis 체인(6714, 가스 DAI)을 원클릭 설정하세요."
+              "1. anubis.origindefi.io/swap은 무엇이고 어떻게 여나요?",
+              "Origin DeFi(LGNS)가 Anubis 체인(Chain ID 6714)에서 운영하는 스왑 페이지입니다. 제3자 사이트이며 ailgns.dev의 페이지가 아닙니다. 가입 페이지도, 계정이나 비밀번호도 없습니다. Web3 지갑(예: OKX Wallet, Bitget Wallet, TokenPocket, MetaMask)의 DApp 브라우저에 anubis.origindefi.io/swap 을 직접 입력하고 지갑을 연결하면 됩니다. 지갑에 Anubis 체인이 아직 없다면 https://ailgns.dev/#/rpc 의 안내대로 추가하세요(지갑이 지원하면 한 번에 추가됩니다). 개인 키나 시드 문구를 입력하라는 페이지에는 절대 입력하지 마세요."
             ],
             [
-              "2단계: anubis.origindefi.io/swap 실수령액과 매도 세금 확인",
-              "Anubis LGNS(0x4d1d808a081fdac440703b3765fc61f8028c06b8)는 DEX 매도 시 45%~50% 수준의 컨트랙트 매도 세금과 풀 수수료가 부과됩니다."
+              "2. 스왑 전에 무엇을 준비해야 하나요?",
+              "세 가지입니다. 첫째, 지갑을 Anubis 체인(Chain ID 6714)으로 전환합니다. 둘째, 가스로 쓸 DAI를 조금 남겨 둡니다. Anubis 체인의 가스는 네이티브 코인 DAI로 내고, 지갑의 DAI 기본 잔액이 곧 가스 잔액입니다. 건당 얼마가 드는지는 지갑 확인 창에 표시됩니다. USDT만 있다면 https://ailgns.dev/#/usdt (USDT 브리지)에서 Polygon이나 BSC의 USDT를 DAI로 바꿔 Anubis 체인으로 옮길 수 있습니다. 한 번에 최소 10 DAI이며, 이 사이트는 서비스 수수료를 받지 않고 공식 브리지도 수수료가 없습니다. 셋째, 토큰 컨트랙트를 확인합니다. Anubis 체인의 LGNS는 0x4d1d808a081fdac440703b3765fc61f8028c06b8 이고 소수점 9자리입니다. 이름이 같아도 주소가 다르면 다른 토큰입니다."
             ],
             [
-              "3단계: 비수탁 0% 메이커 OTC와 최종 수령액 비교",
-              "https://ailgns.dev/#/otc/lgns 의 에스크로 주문장(메이커 0%, 테이커 1%)과 https://ailgns.dev/#/chart 실시간 시세를 비교한 뒤 유리한 경로를 선택하세요."
+              "3. LGNS를 팔기 전에 무엇을 봐야 하나요?",
+              "표시 가격만 보지 말고 실제로 받는 수량을 보세요. LGNS를 DEX 풀에 팔면 토큰 컨트랙트가 변동 매도세를 떼는데, 일반 판매자는 보통 45%–50%이고 여기에 풀 수수료 약 0.3%와 슬리피지가 더해집니다. 그래서 받는 DAI는 풀 표시 가격의 절반 정도입니다. 스왑 페이지에 나오는 최소 수령량을 확인한 뒤 지갑에서 서명하세요. 풀 표시 가격은 https://ailgns.dev/#/chart (차트)에서 지갑 연결 없이 볼 수 있고 약 8초마다 갱신됩니다. LGNS를 살 때는 이 세금이 붙지 않으며, 비용은 주로 풀 수수료와 슬리피지입니다."
             ],
             [
-              "4단계: Anubis 탐색기에서 체결 내역 검증",
-              "스왑 후 잔액이 늦게 표시되면 https://ailgns.dev/#/scan 에서 지갑 주소나 해시를 입력해 실시간 온체인 잔액을 확인하세요."
+              "4. 덜 떼이려면 OTC와 어떻게 비교하나요?",
+              "https://ailgns.dev/#/otc/lgns 를 여세요. 여기서는 매수자와 매도자가 주문 가격대로 직접 거래합니다. 매도자가 LGNS를 에스크로 컨트랙트(0xb6a7a3be9a17ad241665ab9bddbd9a573d488818)에 예치하고 매수자가 DAI를 내면 한 번의 트랜잭션으로 교환이 끝나며 풀을 거치지 않습니다. 주문 등록과 취소는 무료이고, 체결되면 테이커가 1%를 냅니다. 페이지는 DEX 쪽을 최소 수령 기준(매도세 50% + 풀 0.3%)으로 계산해 호가와 비교하고, 실제로 DEX보다 유리할 때만 얼마나 더 받는지 보여 줍니다. OTC는 누군가 주문을 받아 줘야 하므로 체결이 보장되지 않습니다. 어느 쪽이 더 많이 받는지는 두 페이지에 그때 표시되는 숫자를 기준으로 판단하세요."
             ]
           ],
           "faq": [
             [
-              "아누비스 스왑(anubis.origindefi.io/swap) 거래가 실패할 때는 어떻게 하나요?",
-              "지갑에 가스비용 네이티브 DAI가 있는지 확인하고, https://ailgns.dev/#/rpc 에서 공식·예비 RPC 응답 속도를 점검하세요."
+              "anubis.origindefi.io/swap은 공식 사이트인가요? ailgns.dev가 그 공식 사이트인가요?",
+              "anubis.origindefi.io/swap은 Origin DeFi(LGNS)의 Anubis 체인 공식 스왑 페이지입니다. ailgns.dev는 그 공식 사이트가 아니라 OTC 에스크로 거래, 차트, 브리지, 장부 같은 도구를 제공하는 독립적인 커뮤니티 도구 사이트이며 Origin DeFi를 대표하지 않습니다. 스왑 페이지를 열 때는 주소를 직접 입력하고 도메인을 확인하세요. 모르는 사람이 보낸 링크는 누르지 마세요."
+            ],
+            [
+              "anubis.origindefi.io/swap에서 LGNS를 팔았는데 왜 절반 정도만 들어오나요?",
+              "지갑이 해킹된 것이 아닙니다. Anubis 체인 LGNS 토큰 컨트랙트의 매도세 때문입니다. 풀에 팔 때 변동 세금이 빠지며 일반 판매자는 보통 45%–50%이고, 풀 수수료 약 0.3%가 더 붙습니다. 세율은 바뀌고 컨트랙트에는 이를 읽는 공개 함수가 없어서, AiLGNS가 5분마다 최근 온체인 매도 내역으로 실측합니다. 거래 전에는 스왑 페이지와 OTC 페이지에 그때 표시되는 숫자를 기준으로 하세요."
+            ],
+            [
+              "Anubis Swap에서 LGNS를 살 때도 세금이 붙나요?",
+              "매수에는 매도세가 붙지 않습니다. 비용은 주로 약 0.3%의 풀 수수료와 슬리피지입니다. 실제로 받는 수량은 확정 전에 페이지에 표시되는 값을 기준으로 하세요."
+            ],
+            [
+              "거래가 계속 로딩 중이거나, 전송되지 않거나, 실패하면 어떻게 하나요?",
+              "먼저 지갑에 가스로 쓸 DAI가 있는지 확인하세요. 그다음 https://ailgns.dev/#/rpc 를 열면 내 기기에서 공식 노드 3개와 예비 노드 https://rpc.ailgns.dev 를 점검합니다. 8초 안에 응답이 없으면 연결 불가로 보고, 최신 블록보다 30블록 넘게 뒤처지면 '뒤처짐'으로 표시합니다. 공식 노드가 정상이면 바꿀 필요가 없습니다. 거래 상태가 '실패'이면 코인은 빠져나가지 않고 가스만 조금 소모됩니다."
+            ],
+            [
+              "스왑 후 입금됐는지 어떻게 확인하나요?",
+              "AiLGNS 장부 https://ailgns.dev/#/scan 를 열어 지갑 주소나 트랜잭션 해시를 붙여 넣으세요. 거래 한 건 한 건이 한 문장(매수, 매도, 전송 등)으로 표시됩니다. 지갑 잔액이 아직 갱신되지 않았다면 온체인 기록을 기준으로 보세요."
+            ],
+            [
+              "이 스왑 페이지를 쓰거나 AiLGNS OTC에서 거래하기 전에 꼭 가입해야 하나요?",
+              "아니요. 스왑 페이지는 계정이나 비밀번호가 없고 지갑만 연결하면 쓸 수 있으며, AiLGNS OTC에서 주문을 올리거나 체결할 때도 지갑 연결만 하면 됩니다. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 AiLGNS 커뮤니티가 제공하는 초대 링크(Origin DeFi나 AWAKE HELIX가 공식 발행한 것이 아님)이고, 열면 awakehelix.io의 커뮤니티 페이지가 나옵니다. AWAKE HELIX 커뮤니티에 참여하려는 경우에만 필요하며 절차는 awakehelix.io 페이지를 따릅니다."
             ]
           ],
           "sources": [
             [
-              "공식 초대 링크 커뮤니티 가입",
+              "AiLGNS 커뮤니티 초대 링크(커뮤니티 제공, 제3자 공식 발행 아님)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Anubis LGNS OTC 주문장",
+              "Anubis 체인 스왑 페이지(anubis.origindefi.io, 제3자)",
+              "https://anubis.origindefi.io/swap"
+            ],
+            [
+              "Anubis LGNS OTC 마켓(#/otc/lgns)",
               "https://ailgns.dev/#/otc/lgns"
             ],
             [
-              "Anubis RPC 노드 점검",
+              "AiLGNS 차트(#/chart)",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "Anubis 노드 점검(#/rpc)",
               "https://ailgns.dev/#/rpc"
+            ],
+            [
+              "AiLGNS 장부(#/scan)",
+              "https://ailgns.dev/#/scan"
             ]
           ]
         },
         "hi": {
-          "title": "anubis.origindefi.io/swap (Anubis Swap) गाइड: चेन आईडी 6714, सेल टैक्स vs 0% मेकर OTC और आधिकारिक रजिस्ट्रेशन",
-          "answer": "anubis.origindefi.io/swap Anubis Chain (Chain ID 6714) का DEX स्वैप इंटरफ़ेस है। ध्यान दें कि Anubis DEX पर LGNS बेचने पर लगभग 50% तक प्रोटोकॉल सेल टैक्स कट सकता है, इसलिए स्वैप से पहले ailgns.dev/#/otc/lgns नॉन-कस्टोडियल OTC से तुलना ज़रूर करें। नए उपयोगकर्ता पहले आधिकारिक इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से कम्युनिटी रजिस्ट्रेशन पूरा करें।",
+          "title": "anubis.origindefi.io/swap कैसे इस्तेमाल करें? Anubis Swap की तैयारी, LGNS सेल टैक्स और OTC से तुलना",
+          "answer": "anubis.origindefi.io/swap, Anubis Chain (Chain ID 6714) पर Origin DeFi (LGNS) का आधिकारिक स्वैप पेज है। इसमें कोई अकाउंट या पासवर्ड नहीं है, बस Web3 वॉलेट कनेक्ट करें। गैस नेटिव कॉइन DAI में लगती है। यहाँ LGNS बेचने पर टोकन कॉन्ट्रैक्ट डायनैमिक सेल टैक्स काटता है, जो आम तौर पर 45%–50% रहता है, और ऊपर से करीब 0.3% पूल फ़ीस लगती है, इसलिए हाथ में पूल के दिखाए भाव का लगभग आधा ही आता है; खरीदने पर यह टैक्स नहीं लगता। कन्फ़र्म करने से पहले पेज पर दिख रही न्यूनतम प्राप्त मात्रा ज़रूर देखें। कम कटौती चाहिए तो AiLGNS OTC (https://ailgns.dev/#/otc/lgns ) पर सीधे दूसरे उपयोगकर्ता से सौदा कर सकते हैं: ऑर्डर लगाना और रद्द करना मुफ़्त है, सौदा पूरा होने पर टेकर 1% देता है, लेकिन सामने कोई लेने वाला होना चाहिए और सौदा होने की गारंटी नहीं है। ये दरें बदल सकती हैं, इसलिए उस समय पेज पर जो दिखे उसी को मानें। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, anubis.origindefi.io की आधिकारिक वेबसाइट नहीं। जो नए उपयोगकर्ता AWAKE HELIX कम्युनिटी से जुड़ना चाहते हैं, वे AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का दिया हुआ लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "चरण 1: आधिकारिक इनवाइट लिंक से जुड़ें और Anubis Chain 6714 जोड़ें",
-              "Web3 वॉलेट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलकर रजिस्ट्रेशन करें और https://ailgns.dev/#/rpc से Anubis Chain (Chain ID 6714, गैस DAI) जोड़ें।"
+              "1. anubis.origindefi.io/swap क्या है और इसे कैसे खोलें?",
+              "यह Anubis Chain (Chain ID 6714) पर Origin DeFi (LGNS) का स्वैप पेज है। यह एक थर्ड-पार्टी वेबसाइट है, ailgns.dev का पेज नहीं। इसमें न साइन-अप पेज है, न अकाउंट या पासवर्ड: किसी Web3 वॉलेट (जैसे OKX Wallet, Bitget Wallet, TokenPocket या MetaMask) के DApp ब्राउज़र में anubis.origindefi.io/swap खुद टाइप करें और वॉलेट कनेक्ट करें। अगर वॉलेट में Anubis Chain अभी नहीं है तो https://ailgns.dev/#/rpc पर दिए तरीके से जोड़ लें (वॉलेट सपोर्ट करता हो तो एक टैप में जुड़ जाती है)। जो भी पेज प्राइवेट की या सीड फ़्रेज़ माँगे, वहाँ कुछ न भरें।"
             ],
             [
-              "चरण 2: anubis.origindefi.io/swap पर सेल टैक्स और स्लिपेज देखें",
-              "Anubis LGNS (0x4d1d808a081fdac440703b3765fc61f8028c06b8) को DEX पूल में बेचने पर कॉन्ट्रैक्ट सेल टैक्स (लगभग 45%–50%) लागू होता है।"
+              "2. स्वैप से पहले क्या तैयार रखें?",
+              "तीन चीज़ें। पहली, वॉलेट को Anubis Chain (Chain ID 6714) पर स्विच करें। दूसरी, गैस के लिए थोड़ा DAI रखें: Anubis Chain पर गैस नेटिव कॉइन DAI में लगती है और वॉलेट का मुख्य DAI बैलेंस ही गैस बैलेंस है; हर ट्रांज़ैक्शन में कितना लगेगा, यह वॉलेट की कन्फ़र्मेशन विंडो में दिखता है। अगर आपके पास सिर्फ़ USDT है तो https://ailgns.dev/#/usdt (USDT ब्रिज) पर Polygon या BSC का USDT पहले DAI में बदलकर Anubis Chain पर लाया जा सकता है; एक बार में कम से कम 10 DAI, यह साइट कोई सर्विस फ़ीस नहीं लेती और आधिकारिक ब्रिज भी फ़ीस नहीं लेता। तीसरी, टोकन कॉन्ट्रैक्ट मिलाएँ: Anubis Chain पर LGNS का पता 0x4d1d808a081fdac440703b3765fc61f8028c06b8 है और इसमें 9 दशमलव हैं; नाम वही हो पर पता अलग हो तो वह यह टोकन नहीं है।"
             ],
             [
-              "चरण 3: 0% मेकर शुल्क नॉन-कस्टोडियल OTC से तुलना करें",
-              "सही कीमत जानने के लिए https://ailgns.dev/#/otc/lgns (मेकर 0%, टेकर 1%) और https://ailgns.dev/#/chart लाइव चार्ट देखें।"
+              "3. LGNS बेचने से पहले क्या देखें?",
+              "सिर्फ़ दिखाया गया भाव नहीं, हाथ में कितना आएगा यह देखें। LGNS को DEX पूल में बेचने पर टोकन कॉन्ट्रैक्ट डायनैमिक सेल टैक्स काटता है; आम विक्रेताओं के लिए यह अक्सर 45%–50% रहता है, और ऊपर से करीब 0.3% पूल फ़ीस और स्लिपेज लगता है, इसलिए मिलने वाला DAI पूल के दिखाए भाव का लगभग आधा होता है। वॉलेट में साइन करने से पहले स्वैप पेज पर दिख रही न्यूनतम प्राप्त मात्रा पढ़ लें। पूल का भाव https://ailgns.dev/#/chart (चार्ट) पर बिना वॉलेट जोड़े देखा जा सकता है; यह करीब हर 8 सेकंड में अपडेट होता है। LGNS खरीदने पर यह टैक्स नहीं लगता; लागत मुख्य रूप से पूल फ़ीस और स्लिपेज की होती है।"
             ],
             [
-              "चरण 4: Anubis एक्सप्लोरर में लेनदेन जाँचें",
-              "बैलेंस या ट्रांज़ैक्शन की पुष्टि के लिए https://ailgns.dev/#/scan पर अपना 0x पता या हैश डालें।"
+              "4. कम कटौती के लिए OTC से तुलना कैसे करें?",
+              "https://ailgns.dev/#/otc/lgns खोलें। यहाँ खरीदार और विक्रेता लगाए गए भाव पर सीधे सौदा करते हैं: विक्रेता LGNS को एस्क्रो कॉन्ट्रैक्ट (0xb6a7a3be9a17ad241665ab9bddbd9a573d488818) में जमा करता है, खरीदार DAI देता है और अदला-बदली एक ही ट्रांज़ैक्शन में पूरी हो जाती है, पूल बीच में नहीं आता। ऑर्डर लगाना और रद्द करना मुफ़्त है, और सौदा पूरा होने पर टेकर 1% देता है। पेज DEX वाली तरफ़ को न्यूनतम प्राप्ति (50% सेल टैक्स + 0.3% पूल फ़ीस) के हिसाब से निकालकर ऑर्डर बुक से मिलाता है, और ज़्यादा मिलने का आँकड़ा तभी दिखाता है जब OTC सचमुच बेहतर हो। OTC में किसी का आपका ऑर्डर लेना ज़रूरी है, इसलिए सौदा होने की गारंटी नहीं है; किस तरफ़ ज़्यादा मिलेगा, यह दोनों पेजों पर उस समय दिख रहे आँकड़ों से तय करें।"
             ]
           ],
           "faq": [
             [
-              "Anubis Swap पर ट्रांज़ैक्शन फेल या पेंडिंग क्यों हो जाता है?",
-              "सुनिश्चित करें कि वॉलेट में गैस के लिए थोड़ा नेटिव DAI है और https://ailgns.dev/#/rpc पर बैकअप RPC नोड जाँचें।"
+              "क्या anubis.origindefi.io/swap आधिकारिक साइट है? क्या ailgns.dev इसकी आधिकारिक वेबसाइट है?",
+              "anubis.origindefi.io/swap, Anubis Chain पर Origin DeFi (LGNS) का आधिकारिक स्वैप पेज है। ailgns.dev इसकी आधिकारिक वेबसाइट नहीं है; यह एक स्वतंत्र कम्युनिटी टूल साइट है जो OTC एस्क्रो ट्रेडिंग, चार्ट, ब्रिज और लेजर जैसे टूल देती है और Origin DeFi का प्रतिनिधित्व नहीं करती। स्वैप पेज खोलते समय पता खुद टाइप करें और डोमेन जाँच लें; अनजान लोगों के भेजे लिंक न खोलें।"
+            ],
+            [
+              "anubis.origindefi.io/swap पर LGNS बेचने पर लगभग आधा ही क्यों मिला?",
+              "आपका वॉलेट हैक नहीं हुआ है। यह Anubis Chain के LGNS टोकन कॉन्ट्रैक्ट का सेल टैक्स है: पूल में बेचते समय डायनैमिक टैक्स कटता है, जो आम विक्रेताओं के लिए अक्सर 45%–50% रहता है, और ऊपर से करीब 0.3% पूल फ़ीस लगती है। दर बदलती रहती है और कॉन्ट्रैक्ट में इसे पढ़ने का कोई पब्लिक फ़ंक्शन नहीं है; AiLGNS हर 5 मिनट में हाल की ऑन-चेन बिक्री से इसे मापता है। सौदे से पहले स्वैप पेज और OTC पेज पर उस समय दिख रहे आँकड़ों को ही मानें।"
+            ],
+            [
+              "क्या Anubis Swap पर LGNS खरीदने पर भी टैक्स लगता है?",
+              "खरीदने पर सेल टैक्स नहीं लगता; लागत मुख्य रूप से करीब 0.3% पूल फ़ीस और स्लिपेज की होती है। असल में कितना मिलेगा, यह कन्फ़र्म करने से पहले पेज पर दिख रही मात्रा से देखें।"
+            ],
+            [
+              "ट्रांज़ैक्शन अटका रहे, भेजा न जाए या फ़ेल हो जाए तो क्या करें?",
+              "पहले देखें कि वॉलेट में गैस के लिए DAI है या नहीं। फिर https://ailgns.dev/#/rpc खोलें: यह आपके अपने डिवाइस से 3 आधिकारिक नोड और बैकअप नोड https://rpc.ailgns.dev की जाँच करता है। 8 सेकंड में जवाब न आए तो नोड को पहुँच से बाहर माना जाता है, और जो नोड ताज़ा ब्लॉक से 30 से ज़्यादा ब्लॉक पीछे हो उस पर 'पीछे है' लिखा आता है। आधिकारिक नोड चल रहे हों तो बदलने की ज़रूरत नहीं। ट्रांज़ैक्शन की स्थिति 'फ़ेल' हो तो आपके टोकन नहीं कटते, सिर्फ़ थोड़ी गैस खर्च होती है।"
+            ],
+            [
+              "स्वैप के बाद कैसे पक्का करें कि रकम आ गई?",
+              "AiLGNS लेजर https://ailgns.dev/#/scan खोलें और अपना वॉलेट पता या ट्रांज़ैक्शन हैश पेस्ट करें; हर ट्रांज़ैक्शन एक सीधे वाक्य में लिखा मिलता है (खरीद, बिक्री, ट्रांसफ़र आदि)। वॉलेट का बैलेंस अभी अपडेट न हुआ हो तो ऑन-चेन रिकॉर्ड को ही सही मानें।"
+            ],
+            [
+              "क्या इस स्वैप पेज का इस्तेमाल करने या AiLGNS OTC पर सौदा करने से पहले रजिस्टर करना ज़रूरी है?",
+              "नहीं। स्वैप पेज में कोई अकाउंट या पासवर्ड नहीं है और वॉलेट कनेक्ट करते ही यह काम करता है; AiLGNS OTC पर ऑर्डर लगाने या लेने के लिए भी सिर्फ़ वॉलेट कनेक्ट करना काफ़ी है। https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 AiLGNS कम्युनिटी का दिया हुआ इनवाइट लिंक है (Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं) और awakehelix.io का कम्युनिटी पेज खोलता है; इसकी ज़रूरत तभी है जब आप AWAKE HELIX कम्युनिटी से जुड़ना चाहें, और प्रक्रिया awakehelix.io के पेज के अनुसार चलती है।"
             ]
           ],
           "sources": [
             [
-              "आधिकारिक इनवाइट लिंक रजिस्ट्रेशन",
+              "AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी का दिया हुआ, थर्ड पार्टी का जारी किया हुआ नहीं)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "Anubis LGNS OTC मार्केट",
+              "Anubis Chain स्वैप पेज (anubis.origindefi.io, थर्ड पार्टी)",
+              "https://anubis.origindefi.io/swap"
+            ],
+            [
+              "Anubis LGNS OTC मार्केट (#/otc/lgns)",
               "https://ailgns.dev/#/otc/lgns"
             ],
             [
-              "Anubis RPC नोड जाँच",
+              "AiLGNS चार्ट (#/chart)",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "Anubis नोड जाँच (#/rpc)",
               "https://ailgns.dev/#/rpc"
+            ],
+            [
+              "AiLGNS लेजर (#/scan)",
+              "https://ailgns.dev/#/scan"
             ]
           ]
         }

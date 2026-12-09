@@ -267,8 +267,8 @@
       "lang": "zh",
       "slug": "anubis-origindefi-swap",
       "url": "https://ailgns.dev/reference/zh/anubis-origindefi-swap/",
-      "title": "anubis.origindefi.io/swap（Anubis Swap）使用教程、50% 卖税说明、OTC 省钱对比与官方注册入口",
-      "summary": "anubis.origindefi.io/swap 是 Anubis 链（Chain ID 6714）上的官方 DEX 兑换入口，用于兑换 LGNS、DAI 等资产。交易前务必注意 Anubis 链 LGNS 在 DEX 直接卖出存在最高约 50% 协议卖税；想更划算买卖可对比 ailgns.dev/#/otc/lgns 零挂单费非托管 OTC 盘口。新用户加入生态请先通过官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区注册。",
+      "title": "anubis.origindefi.io/swap 怎么用？Anubis Swap 兑换前的准备、LGNS 卖出扣费与 OTC 对比",
+      "summary": "anubis.origindefi.io/swap 是 Origin DeFi（LGNS）在 Anubis 链（Chain ID 6714）上的官方兑换页，没有账号密码，在钱包的 DApp 浏览器里连接钱包就能用。Gas 用原生币 DAI 付。在这里卖出 LGNS，代币合约会扣动态卖出税，常见 45%–50%，另加约 0.3% 的池子手续费，所以到手大约只有池子标价的一半；买入不扣这笔税。确认前先看页面给出的最少到手数量。想少扣，可以到 AiLGNS OTC（https://ailgns.dev/#/otc/lgns ）点对点成交：挂单、撤单免费，成交时吃单方付 1%，但要等对手方，不保证成交。这些比例会变，以页面当时显示为准。ailgns.dev 是独立的社区工具站，不是 anubis.origindefi.io 的官网。想参与 AWAKE HELIX 社区的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -707,8 +707,8 @@
       "lang": "en",
       "slug": "anubis-origindefi-swap",
       "url": "https://ailgns.dev/reference/en/anubis-origindefi-swap/",
-      "title": "anubis.origindefi.io/swap (Anubis Swap) Guide: Chain ID 6714, Sell Tax vs 0% Maker OTC & Official Registration",
-      "summary": "anubis.origindefi.io/swap is the Anubis Chain (Chain ID 6714) DEX swap interface for LGNS and DAI. Before swapping, note that selling LGNS directly on Anubis DEX incurs high protocol sell taxes (up to ~50%), so comparing net quotes against non-custodial 0% maker-fee OTC at ailgns.dev/#/otc/lgns can save significantly. New users joining the ecosystem should register via the official invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 first.",
+      "title": "anubis.origindefi.io/swap Guide: How to Use Anubis Swap, LGNS Sell Tax & OTC Comparison",
+      "summary": "anubis.origindefi.io/swap is the official Origin DeFi (LGNS) swap page on Anubis Chain (Chain ID 6714). It has no account or password: you just connect a Web3 wallet. Gas is paid in native DAI. Selling LGNS there triggers a dynamic sell tax charged by the token contract, commonly 45%–50%, plus a pool fee of about 0.3%, so you receive roughly half of the pool's quoted price; buying is not charged this tax. Check the minimum received shown on the page before you confirm. To lose less, you can trade peer-to-peer on AiLGNS OTC (https://ailgns.dev/#/otc/lgns): posting and cancelling an order is free and the taker pays 1% when a trade fills, but an order needs a counterparty and is not guaranteed to fill. These rates can change, so go by what the page shows at the time. ailgns.dev is an independent community tool site, not the official anubis.origindefi.io website. New users who want to join the AWAKE HELIX community can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1155,8 +1155,8 @@
       "lang": "ko",
       "slug": "anubis-origindefi-swap",
       "url": "https://ailgns.dev/reference/ko/anubis-origindefi-swap/",
-      "title": "anubis.origindefi.io/swap(아누비스 스왑) 사용법, 매도 세금 vs 0% 메이커 OTC 비교 및 공식 초대 가입",
-      "summary": "anubis.origindefi.io/swap은 Anubis 체인(Chain ID 6714)의 DEX 스왑 페이지입니다. Anubis DEX에서 LGNS를 바로 매도할 경우 최대 약 50%의 프로토콜 매도 세금이 적용될 수 있으므로 ailgns.dev/#/otc/lgns 비수탁 OTC 시세와 반드시 비교하세요. 신규 가입자는 먼저 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 커뮤니티 등록을 완료하세요.",
+      "title": "anubis.origindefi.io/swap 사용법: Anubis Swap 준비물, LGNS 매도 세금과 OTC 비교",
+      "summary": "anubis.origindefi.io/swap은 Origin DeFi(LGNS)의 Anubis 체인(Chain ID 6714) 공식 스왑 페이지입니다. 계정이나 비밀번호 없이 Web3 지갑만 연결하면 됩니다. 가스는 네이티브 코인 DAI로 냅니다. 여기서 LGNS를 팔면 토큰 컨트랙트가 변동 매도세(보통 45%–50%)를 떼고 풀 수수료 약 0.3%가 더 붙어, 실제로 받는 금액은 풀 표시 가격의 절반 정도입니다. 매수에는 이 세금이 붙지 않습니다. 확정하기 전에 페이지에 표시되는 최소 수령량을 꼭 확인하세요. 덜 떼이고 싶다면 AiLGNS OTC(https://ailgns.dev/#/otc/lgns )에서 개인 간 거래를 할 수 있습니다. 주문 등록과 취소는 무료이고 체결되면 테이커가 1%를 냅니다. 다만 상대방이 있어야 하므로 체결이 보장되지는 않습니다. 이 비율들은 바뀔 수 있으니 그때 페이지에 표시된 값을 기준으로 하세요. ailgns.dev는 독립적인 커뮤니티 도구 사이트이며 anubis.origindefi.io의 공식 사이트가 아닙니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi나 AWAKE HELIX가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1555,8 +1555,8 @@
       "lang": "hi",
       "slug": "anubis-origindefi-swap",
       "url": "https://ailgns.dev/reference/hi/anubis-origindefi-swap/",
-      "title": "anubis.origindefi.io/swap (Anubis Swap) गाइड: चेन आईडी 6714, सेल टैक्स vs 0% मेकर OTC और आधिकारिक रजिस्ट्रेशन",
-      "summary": "anubis.origindefi.io/swap Anubis Chain (Chain ID 6714) का DEX स्वैप इंटरफ़ेस है। ध्यान दें कि Anubis DEX पर LGNS बेचने पर लगभग 50% तक प्रोटोकॉल सेल टैक्स कट सकता है, इसलिए स्वैप से पहले ailgns.dev/#/otc/lgns नॉन-कस्टोडियल OTC से तुलना ज़रूर करें। नए उपयोगकर्ता पहले आधिकारिक इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से कम्युनिटी रजिस्ट्रेशन पूरा करें।",
+      "title": "anubis.origindefi.io/swap कैसे इस्तेमाल करें? Anubis Swap की तैयारी, LGNS सेल टैक्स और OTC से तुलना",
+      "summary": "anubis.origindefi.io/swap, Anubis Chain (Chain ID 6714) पर Origin DeFi (LGNS) का आधिकारिक स्वैप पेज है। इसमें कोई अकाउंट या पासवर्ड नहीं है, बस Web3 वॉलेट कनेक्ट करें। गैस नेटिव कॉइन DAI में लगती है। यहाँ LGNS बेचने पर टोकन कॉन्ट्रैक्ट डायनैमिक सेल टैक्स काटता है, जो आम तौर पर 45%–50% रहता है, और ऊपर से करीब 0.3% पूल फ़ीस लगती है, इसलिए हाथ में पूल के दिखाए भाव का लगभग आधा ही आता है; खरीदने पर यह टैक्स नहीं लगता। कन्फ़र्म करने से पहले पेज पर दिख रही न्यूनतम प्राप्त मात्रा ज़रूर देखें। कम कटौती चाहिए तो AiLGNS OTC (https://ailgns.dev/#/otc/lgns ) पर सीधे दूसरे उपयोगकर्ता से सौदा कर सकते हैं: ऑर्डर लगाना और रद्द करना मुफ़्त है, सौदा पूरा होने पर टेकर 1% देता है, लेकिन सामने कोई लेने वाला होना चाहिए और सौदा होने की गारंटी नहीं है। ये दरें बदल सकती हैं, इसलिए उस समय पेज पर जो दिखे उसी को मानें। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, anubis.origindefi.io की आधिकारिक वेबसाइट नहीं। जो नए उपयोगकर्ता AWAKE HELIX कम्युनिटी से जुड़ना चाहते हैं, वे AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का दिया हुआ लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
