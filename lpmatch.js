@@ -149,6 +149,26 @@
     return Boolean(bt.timeExpired || (c > 0 && Date.now() >= c));
   }
   function pad2(n) { return String(Math.max(0, Math.floor(Number(n) || 0))).padStart(2, "0"); }
+  function cdUnitLabels() {
+    var lang = "";
+    try { lang = String(window.AIL_LANG || document.documentElement.getAttribute("lang") || "zh").toLowerCase(); } catch (e) {}
+    if (lang === "en") return ["DAYS", "HRS", "MIN", "SEC"];
+    if (lang === "ko") return ["일", "시간", "분", "초"];
+    if (lang === "hi") return ["दिन", "घंटे", "मिनट", "सेकंड"];
+    if (lang === "hant") return ["天", "時", "分", "秒"];
+    return ["天", "时", "分", "秒"];
+  }
+  function splitCountdown(msLeft) {
+    if (!(msLeft > 0)) return { d: "00", h: "00", m: "00", s: "00", expired: true };
+    var secTotal = Math.floor(msLeft / 1000);
+    return {
+      d: pad2(Math.floor(secTotal / 86400)),
+      h: pad2(Math.floor((secTotal % 86400) / 3600)),
+      m: pad2(Math.floor((secTotal % 3600) / 60)),
+      s: pad2(secTotal % 60),
+      expired: false
+    };
+  }
   function fmtCountdown(msLeft) {
     if (!(msLeft > 0)) return T("已截止");
     var s = Math.floor(msLeft / 1000);
@@ -206,13 +226,54 @@
         else el.classList.remove("urgent");
       }
     });
+    var stages = root.querySelectorAll("[data-lm-stage]");
+    Array.prototype.forEach.call(stages, function (st) {
+      var target = Number(st.getAttribute("data-lm-stage")) || 0;
+      if (!target) return;
+      var totalMs = Math.max(3600e3, Number(st.getAttribute("data-lm-total")) || (3 * 86400e3));
+      var left = target - now;
+      var sp = splitCountdown(left);
+      var elD = st.querySelector("[data-lm-d]");
+      var elH = st.querySelector("[data-lm-h]");
+      var elM = st.querySelector("[data-lm-m]");
+      var elS = st.querySelector("[data-lm-s]");
+      var secBox = st.querySelector("[data-lm-secbox]");
+      var tbar = st.querySelector("[data-lm-tbar]");
+      if (elD && elD.textContent !== sp.d) elD.textContent = sp.d;
+      if (elH && elH.textContent !== sp.h) elH.textContent = sp.h;
+      if (elM && elM.textContent !== sp.m) elM.textContent = sp.m;
+      if (elS && elS.textContent !== sp.s) {
+        elS.textContent = sp.s;
+        if (secBox && left > 0) {
+          secBox.classList.remove("pop");
+          void secBox.offsetWidth;
+          secBox.classList.add("pop");
+        }
+      }
+      if (tbar) {
+        var sc = left <= 0 ? 0 : Math.max(0.02, Math.min(1, left / totalMs));
+        tbar.style.transform = "scaleX(" + sc.toFixed(4) + ")";
+      }
+      if (left <= 0) {
+        st.classList.remove("urgent");
+        st.classList.add("expired");
+        if (st.getAttribute("data-cd-hit") !== "1") {
+          st.setAttribute("data-cd-hit", "1");
+          crossed = true;
+        }
+      } else {
+        st.classList.remove("expired");
+        if (left < 6 * 3600e3) st.classList.add("urgent");
+        else st.classList.remove("urgent");
+      }
+    });
     if (crossed) paintAll();
   }
   function ensureCountdownTimer() {
     if (cdTimer) { clearInterval(cdTimer); cdTimer = null; }
     if (!A.isCurrent(pageId)) return;
     var root = document.getElementById("lm-root");
-    if (root && root.querySelector("[data-lm-cd]")) {
+    if (root && root.querySelector("[data-lm-cd], [data-lm-stage]")) {
       cdTimer = setInterval(tickCountdowns, 1000);
     }
   }
@@ -1156,26 +1217,65 @@
     var bestApr = 0;
     if (poolInfo) POOLS.forEach(function (p) { var a = sideNetApr(poolInfo.pools[p.id].apr); if (a > bestApr) bestApr = a; });
 
+    var btNow = curBatch();
+    var stageWrap = document.getElementById("lm-hero-stage");
+    if (stageWrap) {
+      if (btNow) {
+        var cAt = batchCloseAt(btNow);
+        var totalMs = Math.max(3600e3, (Number(btNow.countdownDays) || 3) * 86400e3);
+        var leftMs = cAt - Date.now();
+        var sp = splitCountdown(leftMs);
+        var exp = isBatchExpired(btNow), urg = !exp && leftMs > 0 && leftMs < 6 * 3600e3;
+        var pctScale = exp ? 0 : Math.max(0.03, Math.min(1, leftMs / totalMs));
+        var units = cdUnitLabels();
+        var pName = (POOL_MAP[btNow.poolId] && POOL_MAP[btNow.poolId].name) || btNow.poolName || "";
+        var qCnt = Number(btNow.queuedCount) || 0;
+        var mAil = Number(btNow.matchableAilEq) || 0;
+        var liveTxt = exp
+          ? ("🔒 " + T("本期已封车 · 正在统一上池"))
+          : urg
+            ? ("🚨 " + T("最后冲刺 · 错过再等下期"))
+            : ("🔥 " + T("限时窗口开放中 · 过期封车等下期"));
+        stageWrap.hidden = false;
+        stageWrap.innerHTML =
+          '<div class="lm-stage' + (exp ? " expired" : urg ? " urgent" : "") + '" data-lm-stage="' + cAt + '" data-lm-total="' + totalMs + '">' +
+            '<div class="lm-st-top">' +
+              '<span class="lm-st-live"><i class="lm-pulse"></i><b>' + liveTxt + "</b></span>" +
+              '<span class="lm-st-pill">' + esc(pName) + " · " + T("不限额度") + "</span>" +
+            "</div>" +
+            '<div class="lm-cd-tiles" aria-live="off">' +
+              '<div class="lm-tile"><div class="lm-digit"><b data-lm-d data-nolang>' + sp.d + '</b><i></i></div><span data-nolang>' + units[0] + "</span></div>" +
+              '<em class="lm-colon">:</em>' +
+              '<div class="lm-tile"><div class="lm-digit"><b data-lm-h data-nolang>' + sp.h + '</b><i></i></div><span data-nolang>' + units[1] + "</span></div>" +
+              '<em class="lm-colon">:</em>' +
+              '<div class="lm-tile"><div class="lm-digit"><b data-lm-m data-nolang>' + sp.m + '</b><i></i></div><span data-nolang>' + units[2] + "</span></div>" +
+              '<em class="lm-colon">:</em>' +
+              '<div class="lm-tile"><div class="lm-digit sec" data-lm-secbox><b data-lm-s data-nolang>' + sp.s + '</b><i></i></div><span data-nolang>' + units[3] + "</span></div>" +
+            "</div>" +
+            '<div class="lm-tbar"><i data-lm-tbar style="transform:scaleX(' + pctScale.toFixed(4) + ')"></i></div>' +
+            '<div class="lm-st-foot">' +
+              '<span>⏰ <b data-nolang>' + fmtDateTime(cAt) + "</b> " + T("准点封车 · 到点统一 0 税上池，错过再等下期") + "</span>" +
+              '<span class="lm-st-heat">🔥 ' + qCnt + " " + T("笔已上车") + (mAil > 0 ? (" · " + T("已配平") + " <b>" + fmtNum(mAil, 2) + " AiLGNS</b>") : "") + "</span>" +
+            "</div>" +
+          "</div>";
+      } else {
+        stageWrap.hidden = true;
+        stageWrap.innerHTML = "";
+      }
+    }
+
     var k1 = document.getElementById("lm-k-apr"), k2 = document.getElementById("lm-k-bt"), k3 = document.getElementById("lm-k-dist");
     if (k1) k1.textContent = bestApr > 0 ? (bestApr.toFixed(1) + "%") : "…";
     if (k2) {
-      var btNow = curBatch();
+      k2.removeAttribute("data-lm-cd");
+      k2.removeAttribute("data-nolang");
       if (btNow) {
-        var cAt = batchCloseAt(btNow), leftMs = cAt - Date.now();
-        var exp = isBatchExpired(btNow), urg = !exp && leftMs > 0 && leftMs < 6 * 3600e3;
-        k2.className = "lm-cd-val" + (exp ? " full" : urg ? " urgent" : "");
-        k2.setAttribute("data-lm-cd", String(cAt));
-        if (exp) {
-          k2.removeAttribute("data-nolang");
-          k2.textContent = T("已截止");
-        } else {
-          k2.setAttribute("data-nolang", "");
-          k2.textContent = fmtCountdown(leftMs);
-        }
+        var qCnt2 = Number(btNow.queuedCount) || 0;
+        var mAil2 = Number(btNow.matchableAilEq) || 0;
+        k2.className = "hi";
+        k2.textContent = qCnt2 + " " + T("笔") + (mAil2 > 0 ? (" · " + fmtNum(mAil2, 1) + " AiLGNS") : "");
       } else {
         k2.className = "";
-        k2.removeAttribute("data-lm-cd");
-        k2.removeAttribute("data-nolang");
         k2.textContent = st ? (T("拼") + " " + st.openBatches + " · " + T("息") + " " + st.activeBatches) : "—";
       }
     }
@@ -1373,7 +1473,7 @@
         '<div class="lm-mcard">' +
           '<div class="lm-mc-hd">' +
             '<div class="lm-mc-hl"><b>' + esc(p ? p.name : bt.poolName) + '</b><span class="' + mcTagCls + '">' + mcTagTxt + "</span></div>" +
-            '<b class="' + mcCdCls + '" data-lm-cd="' + closeAt + '"' + (isExp ? "" : " data-nolang") + ">" + fmtCountdown(leftMs) + "</b>" +
+            '<b class="' + mcCdCls + '">' + (isExp ? "⏰ " : "🔥 ") + '<span data-lm-cd="' + closeAt + '"' + (isExp ? "" : " data-nolang") + ">" + fmtCountdown(leftMs) + "</span></b>" +
           "</div>" +
           compactProgressHtml(bt, selSide) +
           '<div class="lm-mc-bal">' + balMsgHtml + "</div>" +
@@ -1967,9 +2067,10 @@
             "</div>" +
             '<div class="en-wal" id="lm-wal"></div>' +
           "</div>" +
+          '<div id="lm-hero-stage" hidden></div>' +
           '<div class="lm-stats">' +
             '<div><span>' + T("最高年化") + '</span><b class="hi" id="lm-k-apr">…</b></div>' +
-            '<div><span>' + T("封车倒计时") + '</span><b id="lm-k-bt">—</b></div>' +
+            '<div><span>' + T("本期已上车") + '</span><b id="lm-k-bt">—</b></div>' +
             '<div><span>' + T("累计分红") + '</span><b class="ok" id="lm-k-dist">—</b></div>' +
           "</div>" +
         "</section>" +

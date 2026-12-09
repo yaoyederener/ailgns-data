@@ -9911,5 +9911,12 @@
   "倒计时结束后按配平量统一发车，未配满余量按先到先得自动滚下期。": "Launches together for matched amounts after countdown ends; unmatched excess rolls over FIFO to next round.",
   "倒计时结束统一发车，三币不限额参与，未配满余量按先到先得自动顺延下期队首。": "Launches together after countdown ends. Join any of the 3 coins with no cap; unmatched excess rolls FIFO to next round.",
   "每期 3 天倒计时封车（不限制额度），截止后按已配平部分统一发车上池（未配满自动顺延下期），最少锁 30 天（到期不撤自动续期不扣 5% POL），每 3 天结算一次分红。": "Each round runs a 3-day countdown with no cap, launches matched pairs upon cutoff (excess rolls over automatically), locks at least 30 days (auto-renews without 5% POL fee), and settles rewards every 3 days.",
-  "可以！官方高息池是 AiLGNS/gLGNS 和 AiLGNS/LGNS，手里有 AiLGNS、gLGNS 或 LGNS 任意一种单币都能直接按倒计时参与拼车（不限制额度）。每 3 天倒计时截止后，专户自动按已配平额度 0 税加池发车；未配满的多余部分按先到先得自动顺延至下期队首（0 损耗、无需重转）。": "Yes! Official high-yield pools are AiLGNS/gLGNS and AiLGNS/LGNS. Hold AiLGNS, gLGNS, or LGNS and join any open countdown round with no cap. When the 3-day countdown ends, matched funds add LP tax-free together, and unmatched excess automatically rolls FIFO to the front of the next round (zero loss, no re-transfer)."
+  "可以！官方高息池是 AiLGNS/gLGNS 和 AiLGNS/LGNS，手里有 AiLGNS、gLGNS 或 LGNS 任意一种单币都能直接按倒计时参与拼车（不限制额度）。每 3 天倒计时截止后，专户自动按已配平额度 0 税加池发车；未配满的多余部分按先到先得自动顺延至下期队首（0 损耗、无需重转）。": "Yes! Official high-yield pools are AiLGNS/gLGNS and AiLGNS/LGNS. Hold AiLGNS, gLGNS, or LGNS and join any open countdown round with no cap. When the 3-day countdown ends, matched funds add LP tax-free together, and unmatched excess automatically rolls FIFO to the front of the next round (zero loss, no re-transfer).",
+  "本期已上车": "Joined This Round",
+  "限时窗口开放中 · 过期封车等下期": "Window Open · Closes on Countdown",
+  "最后冲刺 · 错过再等下期": "Final Sprint · Closing Soon",
+  "本期已封车 · 正在统一上池": "Round Closed · Launching LP",
+  "准点封车 · 到点统一 0 税上池，错过再等下期": "Sharp Cutoff · Tax-Free LP Launch at Zero",
+  "笔已上车": "entries joined",
+  "已配平": "Matched"
 }
