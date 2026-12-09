@@ -37,10 +37,10 @@
   // 站长 2026-12-07 拍板：「紧跟官方步骤，一切以服务官方为主」：
   //   4 组全部 5 列满排对齐（官方助手 1 满排 + 交易 2 满排 + 销毁乐园 1 满排 + 会员与服务 2 满排），手机电脑均刚好一屏展示
   var GROUPS = [
-    ["官方助手", "OFFICIAL", [["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/turbine", "🌀 涡轮助手", "swap"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/scan", "📒 AiLGNS 账本", "wallet"], ["#/rpc", "🛰 备用节点", "promo"]]],
+    ["官方助手", "OFFICIAL", [["#/lpmatch", "🤝 LP 拼车（单币拼车 · 442 分账）", "team"], ["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/turbine", "🌀 涡轮助手", "swap"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/scan", "📒 AiLGNS 账本", "wallet"]]],
     ["交易", "TRADE", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/stocks", "📈 美股闪兑（试运行）", "candle"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/chart", "看盘", "candle"], ["#/aiswap/launch", "一键发币（试运行）", "bolt"], ["#/aiswap", "aiswap 兑换池（试运行）", "swap"], ["#/cover", "互助保障（试运行）", "bolt"]]],
     ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["/play/", "🎮 爆款游戏（小游戏厅）", "grid"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"]]],
-    ["会员与服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["https://autoask.dev", "✦ 聚合 AI（Auto 自动选模）", "promo", 1], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/rank", "🏆 荣耀榜", "promo"], ["#/app", "📲 下载 App", "app"], ["#group", "💬 加 OTC 交流群（二维码）", "chat"], ["#/inbox", "🔔 收件箱", "bell"], ["#/feedback", "📮 问题反馈", "chat"], ["#/videos", "🎬 视频教程", "promo"], ["#/posters", "🖼 宣传海报", "promo"], ["#/weekly", "🏆 周榜奖金", "promo"], ["#/square", "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）", "chat"], ["#/ainews", "🤖 AI 资讯", "promo"]]],
+    ["会员与服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["https://autoask.dev", "✦ 聚合 AI（Auto 自动选模）", "promo", 1], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/rank", "🏆 荣耀榜", "promo"], ["#/app", "📲 下载 App", "app"], ["#group", "💬 加 OTC 交流群（二维码）", "chat"], ["#/inbox", "🔔 收件箱", "bell"], ["#/feedback", "📮 问题反馈", "chat"], ["#/videos", "🎬 视频教程", "promo"], ["#/posters", "🖼 宣传海报", "promo"], ["#/weekly", "🏆 周榜奖金", "promo"], ["#/square", "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）", "chat"], ["#/ainews", "🤖 AI 资讯", "promo"], ["#/rpc", "🛰 备用节点", "promo"]]],
   ];
   // 🎮 游戏按真实周活 + 未来最火固定 5 项整排展示（不折行不折叠）
   var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "#/farm": 5, "/play/": 4, "https://ddz.ailgnsotc.cc/": 3, "#/gd": 2, "#/mj": 1 }, moreOpen = false;
@@ -161,6 +161,7 @@
     "交易所盘口（专业版）": ["盘口", "chart-area-line", "o"],
     "🏦 抵押借贷": ["借贷", "arrows-exchange", "b"],
     "🎁 局长 OTC 免费空投": ["免费空投", "gift", "r", "领币"],
+    "🤝 LP 拼车（单币拼车 · 442 分账）": ["LP 拼车", "users", "p", "单币", "g"],
     "💧 流动性助手（单币合成LP · 高年化）": ["流动性助手", "droplet", "c", "高息", "g"],
     "🌀 涡轮助手": ["涡轮助手", "refresh", "p", "一键", "p"],
     "⚡ 永续合约（试运行）": ["永续合约", "bolt", "p", "新", "p"],

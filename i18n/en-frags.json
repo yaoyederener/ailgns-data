@@ -9846,5 +9846,12 @@
   "请输入投入数量": "Enter Amount",
   "完成拼车登记": "Complete Pool Registration",
   "规则与常见问题（4 条）": "Rules & FAQ (4)",
-  "自建双币 LP → 流动性助手": "Build dual-coin LP → Liquidity Assistant"
+  "自建双币 LP → 流动性助手": "Build dual-coin LP → Liquidity Assistant",
+  "LP 拼车": "LP Pool",
+  "LP拼车": "LP Pool",
+  "单币": "1-Coin",
+  "LP 拼车 · 442 分账": "LP Pool · 442 Split",
+  "手里只有单币？AiLGNS / gLGNS / LGNS 直接拼车上池，免换另一半": "Only hold one coin? Pool AiLGNS / gLGNS / LGNS directly without swapping half",
+  "去拼车": "Join",
+  "🤝 LP 拼车（单币拼车 · 442 分账）": "🤝 LP Pool (Single-coin · 442 Split)"
 }

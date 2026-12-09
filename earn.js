@@ -1362,6 +1362,11 @@
         '</div>' +
       '</header>' +
 
+      '<a class="en-lm-cta" href="#/lpmatch">' +
+        '<div><b>🤝 ' + T("LP 拼车 · 442 分账") + '</b><small>' + T("手里只有单币？AiLGNS / gLGNS / LGNS 直接拼车上池，免换另一半") + '</small></div>' +
+        '<em>' + T("去拼车") + ' →</em>' +
+      '</a>' +
+
       '<div class="en-unstaked" id="en-unstaked" hidden></div>' +
 
       '<section class="u2d-card en-card">' +

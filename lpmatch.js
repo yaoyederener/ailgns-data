@@ -1590,7 +1590,7 @@
           '<div class="en-htop">' +
             '<div class="en-hl">' +
               '<span class="en-hico lm-hico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg></span>' +
-              '<div><h2>' + T("撮合 LP") + ' <em class="en-pill">' + T("442 分账") + '</em></h2><p class="en-hsub">' + T("单币拼车 · 3 天结息 · 锁 30 天") + "</p></div>" +
+              '<div><h2>' + T("LP 拼车") + ' <em class="en-pill">' + T("442 分账") + '</em></h2><p class="en-hsub">' + T("单币拼车 · 3 天结息 · 锁 30 天") + "</p></div>" +
             "</div>" +
             '<div class="en-wal" id="lm-wal"></div>' +
           "</div>" +
