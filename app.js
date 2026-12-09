@@ -581,7 +581,10 @@
   }
 
   // 访问统计（内部群日报用）：打开网站记一次访问，今天第一次打开再记一位访客；查一个地址记一次查询。只记次数，不记地址
-  function track(e) { try { navigator.sendBeacon("/api/hit?e=" + e); } catch (x) { /* 统计失败不影响使用 */ } }
+  function track(e) {
+    try { if (navigator.sendBeacon && navigator.sendBeacon("/api/hit?e=" + e)) return; } catch (x) {}
+    try { fetch("/api/hit?e=" + e, { method: "POST", keepalive: true, credentials: "omit" }).catch(function () {}); } catch (x) {}
+  }
   var tracked = {};
   // 📈 每天哪个产品用的人最多（站长 2026-11-19：后台要看，好决定先优化哪个）：一台设备一天打开某个产品只记 1 次（u_<产品>）。
   // 只记次数，不记地址、不记是谁。OTC 按币种分开记（otc / otclgns / otcglgns / otcplgns / otcnft / otcswap）；只有站长自己看的内部页面不记
