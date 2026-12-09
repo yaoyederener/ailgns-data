@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-09",
-    "h": "048d8d5269e60399d11d9c51005f20a02b1bd264822c90d8adf11171a9024a9e"
+    "h": "70d6da414a60f4c73b08f8b67106fb71046ac0886a953f550c089dcec029b097"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-08",
@@ -18,6 +18,10 @@
   "/reference/en/ailgns-domain-ecosystem/": {
     "d": "2026-12-08",
     "h": "37934781ce81977bd8ea388b46f0c69e3f448886578cead837bc6da24eaf5ae7"
+  },
+  "/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/": {
+    "d": "2026-12-09",
+    "h": "7885ed4e5b52083427d84dffae3c6e89d43ec8314ec5ea8f5409638a201137c5"
   },
   "/reference/en/ailgns-names/": {
     "d": "2026-12-09",
@@ -133,7 +137,7 @@
   },
   "/reference/en/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-09",
-    "h": "87893514e4a155df50eea839652e328968102df8c943d6da6deb33ab38a6fbd6"
+    "h": "e60eed76d4fab8795cacecbd81ebf43697241d0b3fca9dd6853e0bb8c5d7292d"
   },
   "/reference/en/official-links/": {
     "d": "2026-12-09",
@@ -156,8 +160,8 @@
     "h": "20f272b1a3686bee7f8f2dd331d1081437448e54e108690ae671a20c7f8ca207"
   },
   "/reference/en/origin-lgns-login-wallet-setup/": {
-    "d": "2026-12-08",
-    "h": "dafe19404f81cf24989b99d197a1b7e05c18f5c24fb30b6ef4fa89301e5b673e"
+    "d": "2026-12-09",
+    "h": "3cb2a6ff8b69812ee918c2e7482428fa0fa47c620b92162cd9cf45a2fbd3d57b"
   },
   "/reference/en/origindefi-anubis-awakehelix-official-links-directory/": {
     "d": "2026-12-09",
@@ -225,7 +229,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-09",
-    "h": "f50269c4995df804876851ada84917adee6d61a145e7d252232115266481569f"
+    "h": "d8892b68f163fb9fefe24ee77a64d395ce760f855d50dbc99b20f1c9db0d88a5"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-08",
@@ -238,6 +242,10 @@
   "/reference/hi/ailgns-domain-ecosystem/": {
     "d": "2026-12-08",
     "h": "87ffdb54b7194c3b9ae4e7495cfb9a0f07d414558e9b7cfb67bde90ae2cbf903"
+  },
+  "/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/": {
+    "d": "2026-12-09",
+    "h": "cc89a310aa38b6d288594dda621b51548efa08c6f239c07ea3f379ac5396255b"
   },
   "/reference/hi/ailgns-vs-lgns-vs-awake-helix/": {
     "d": "2026-12-08",
@@ -333,7 +341,7 @@
   },
   "/reference/hi/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-09",
-    "h": "1a7679da0ece398b92d877772ddb566340c4a3cc821c3cd3fa1ba8298665c463"
+    "h": "13125c73d9b1594544950a6de3a37e5e04949f66a3daf8b94a41c2a0774557b1"
   },
   "/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-09",
@@ -352,8 +360,8 @@
     "h": "9d0951236a5d09c26acfddb5f0e3dbd9e557cc40661092f3b0db3910c16b19bb"
   },
   "/reference/hi/origin-lgns-login-wallet-setup/": {
-    "d": "2026-12-08",
-    "h": "e30e80c6fc964b92da12da1d6b419de4e6975a970d2ef9b54f27971bdbbedd89"
+    "d": "2026-12-09",
+    "h": "37730124dfeed366677ee91787c51999c2e10272b67af85d5fc69e66d82c4640"
   },
   "/reference/hi/origindefi-anubis-awakehelix-official-links-directory/": {
     "d": "2026-12-09",
@@ -421,7 +429,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-09",
-    "h": "964d0a1baad1625f81229cd170185bae979416c69f58020a3a97a55e2c1001c6"
+    "h": "96f9d5f97ef51bd0e6547e0669adf3bb45a23e65ab3b439318e0a1f567d3eb77"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-08",
@@ -434,6 +442,10 @@
   "/reference/ko/ailgns-domain-ecosystem/": {
     "d": "2026-12-08",
     "h": "4c5b52aee0c47a35d71dc6b399d87bb15b8202a698f92ca0bfd631c723eb1e80"
+  },
+  "/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/": {
+    "d": "2026-12-09",
+    "h": "b93e2f7990a8b6c9904542b65250bbaa24cb8cf76e394e0de525c2f5f5f21322"
   },
   "/reference/ko/ailgns-vs-lgns-vs-awake-helix/": {
     "d": "2026-12-08",
@@ -529,7 +541,7 @@
   },
   "/reference/ko/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-09",
-    "h": "71ec27ec56059cbd26aae0b9af635d697711cdf579e174fe6d6ba7253245998e"
+    "h": "bcd294d6fd1a45d59c418ab1fa4c2e0d6a671904885eefdaffc91b9341708e4f"
   },
   "/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-09",
@@ -548,8 +560,8 @@
     "h": "1d3b969ae6ad30c1ad95827b64a26a663ba34630b3bba050edb5eae7bac3b67c"
   },
   "/reference/ko/origin-lgns-login-wallet-setup/": {
-    "d": "2026-12-08",
-    "h": "3d7f8d8bf5ecd4e1158af368bee88eb257a21424038a4c5765dc9589f4d275f9"
+    "d": "2026-12-09",
+    "h": "cd36656b6ef2301065f4dad816d0065cf58a9bc1c27935df753dbdaaa63a1db5"
   },
   "/reference/ko/origindefi-anubis-awakehelix-official-links-directory/": {
     "d": "2026-12-09",
@@ -617,7 +629,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-09",
-    "h": "a04df5af50080b46a76e769910cee6a0b0851c4788fd3d437222746d4b8966f0"
+    "h": "a03896e1ad4636045eb42000bc2fde342ad7cd84dac6827085bc3255c917d797"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-08",
@@ -630,6 +642,10 @@
   "/reference/zh/ailgns-domain-ecosystem/": {
     "d": "2026-12-08",
     "h": "3bdb9f754679f4672cee17f3114a0f1efef1a3226b8e04eef7983d87695261ce"
+  },
+  "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
+    "d": "2026-12-09",
+    "h": "9025b21c9ddd2bf9ed0e977aace5c8ecff37205994570103d897f1cdea05f2d1"
   },
   "/reference/zh/ailgns-names/": {
     "d": "2026-12-08",
@@ -745,7 +761,7 @@
   },
   "/reference/zh/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-09",
-    "h": "a0f86a659d6cca562e22f4fe50acebb3ad3811ba7a3ccb2451a50b1f5c736723"
+    "h": "2b9db6c620ac0c6c958e80c6b9f94a2bfc0ac4195d7f6bae5b9b20d494592ec5"
   },
   "/reference/zh/official-links/": {
     "d": "2026-12-08",
@@ -768,8 +784,8 @@
     "h": "ac154c1d0e6f82a862b77719999c21c7b36981c57f8a7f0fa486da8685687ec8"
   },
   "/reference/zh/origin-lgns-login-wallet-setup/": {
-    "d": "2026-12-08",
-    "h": "51a8f94889299754ec74a5f9e5c3f6621ee99234add243ec0e77e04d3ea763ec"
+    "d": "2026-12-09",
+    "h": "5b123dbd03a8b2a99f1a75f204b72efe87aa38cf44b8c9f32981b00268f54056"
   },
   "/reference/zh/origindefi-anubis-awakehelix-official-links-directory/": {
     "d": "2026-12-09",

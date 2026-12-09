@@ -9,12 +9,12 @@
     "https://ailgns.dev/"
   ],
   "counts_by_lang": {
-    "zh": 253,
-    "en": 236,
-    "ko": 161,
-    "hi": 160
+    "zh": 259,
+    "en": 242,
+    "ko": 167,
+    "hi": 166
   },
-  "total_answers": 810,
+  "total_answers": 834,
   "answers": [
     {
       "lang": "zh",
@@ -1454,6 +1454,54 @@
       "question": "ailgns 备用网址和官方镜像有哪些？",
       "direct_answer": "ailgns.dev 为 AiLGNS OTC 配套枢纽，提供 https://ailgns.dev/#/otc 、https://ailgns.dev/#/scan 、https://ailgns.dev/#/chart 、https://ailgns.dev/#/rpc 等官方页面；AWAKE HELIX 官方入口为 https://awakehelix.io/#/swap 。",
       "source_url": "https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "AiLGNS OTC 成交了怎么收到通知？收件箱签名登录与开启手机、电脑推送",
+      "direct_answer": "点 ailgns.dev 右上角的铃铛，或打开 https://ailgns.dev/#/inbox ，用钱包签一次名就能打开收件箱。签名免费、不是交易、不花 Gas，管 30 天。之后你的挂单被成交、撤单、到期退回，以及借贷动态、工单回复都会进收件箱，不用加任何社交软件；再点「开启通知」，新消息还会弹到手机或电脑上。本站是独立社区工具站，不会索取私钥或助记词；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "签这个名会不会被盗币？要花钱吗？",
+      "direct_answer": "不会，也不花钱。这是对一段登录文字的签名（内容是「AiLGNS 收件箱登录」加你的地址和时间），不是链上交易，不转币、不花 Gas。本站不会向你索取私钥或助记词；任何自称客服、要你提供私钥或助记词的，都是骗局。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "不签名能看到通知吗？",
+      "direct_answer": "只能看到条数。没签名时铃铛会显示这个钱包有几条未读，但消息内容只有用钱包签名证明是本人之后才显示，别人只知道你的地址是看不到内容的。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "别人吃了我的挂单，多久能收到通知？",
+      "direct_answer": "一般几分钟内。后台定时读取 OTC 托管合约上的成交、撤单、到期退回事件，写进挂单人的收件箱，成交时吃单人也会收到。你自己发起的操作更快，交易上链后通常几秒内就有通知。开了推送的设备会同时弹出系统通知。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "需要加群或者装别的软件才能收通知吗？",
+      "direct_answer": "不需要。收件箱不依赖任何社交软件，签名后通知自动进来。DeBox 机器人私信只是可选的附加提醒，不绑定不影响使用。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "能在收件箱里直接联系团队吗？",
+      "direct_answer": "能。每条消息下面有「💬 回复站长」，写的内容会进入工单，团队的回复会回到你的收件箱和「我的反馈进度」。也可以直接到 https://ailgns.dev/#/feedback 提工单。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -3042,6 +3090,54 @@
     },
     {
       "lang": "en",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "AiLGNS OTC Fill Notifications: How to Open the Inbox and Turn On Phone or Desktop Alerts",
+      "direct_answer": "Tap the bell at the top right of ailgns.dev, or open https://ailgns.dev/#/inbox , and sign once with your wallet to open your inbox. The signature is free, is not a transaction, costs no gas and is good for 30 days. After that, notices about your orders being filled, cancelled or refunded at expiry, along with lending updates and ticket replies, land in the inbox with no social app required. Tap \"Turn on notifications\" and new messages also pop up on your phone or computer. AiLGNS is an independent community tool site and never asks for private keys or recovery phrases; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "Can signing in drain my wallet? Does it cost anything?",
+      "direct_answer": "No, and it costs nothing. You sign a plain login text with your address and a timestamp. It is not an on-chain transaction, it transfers no tokens and it uses no gas. AiLGNS never asks for your private key or recovery phrase; anyone claiming to be support who asks for them is running a scam.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "Can I read notifications without signing?",
+      "direct_answer": "You can only see how many there are. Without a signature the bell shows the unread count for that wallet, but the message content is shown only after a wallet signature proves you own the address. Someone who merely knows your address cannot read your messages.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "How soon am I told when someone fills my order?",
+      "direct_answer": "Usually within a few minutes. A scheduled backend job reads fill, cancel and expiry-refund events from the OTC escrow contracts and writes them to the maker's inbox; on a fill the taker is notified too. Actions you start yourself are faster: the notice normally appears seconds after the transaction is confirmed. Devices with alerts turned on get a system notification at the same time.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "Do I need to join a group or install another app to get notified?",
+      "direct_answer": "No. The inbox does not depend on any social app; once you sign, notices arrive on their own. Private messages from the DeBox bot are an optional extra reminder, and skipping them changes nothing.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "Can I contact the team from the inbox?",
+      "direct_answer": "Yes. Every message has a \"💬 Reply to the team\" button. What you write becomes a support ticket, and the reply comes back to your inbox and to \"My feedback progress\". You can also open a ticket directly at https://ailgns.dev/#/feedback .",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
       "slug": "anubis-wallet-balance",
       "question": "How do I check an Anubis wallet balance by address?",
       "direct_answer": "Paste your public 0x address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS or gLGNS, search the same address in the AiLGNS ledger. Checking a balance requires no wallet connection, signature or gas payment.",
@@ -4529,6 +4625,54 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "AiLGNS OTC 주문이 체결되면 알림은 어떻게 받나요? 받은편지함 서명 로그인과 휴대폰·PC 알림 켜기",
+      "direct_answer": "ailgns.dev 오른쪽 위의 종 아이콘을 누르거나 https://ailgns.dev/#/inbox 를 열고 지갑으로 한 번 서명하면 받은편지함이 열립니다. 서명은 무료이고 거래가 아니며 가스비가 들지 않고 30일 동안 유효합니다. 그 뒤로는 내 주문의 체결, 취소, 만료 환급과 대출 소식, 문의 답변이 모두 받은편지함으로 들어오며 별도의 소셜 앱이 필요 없습니다. \"알림 켜기\"를 누르면 새 메시지가 휴대폰이나 PC 화면에도 뜹니다. AiLGNS는 독립적인 커뮤니티 도구 사이트이며 개인 키나 복구 문구를 요구하지 않습니다. AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크로, 제3자 프로젝트가 공식 발행한 것이 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "서명하면 코인을 도난당할 수 있나요? 비용이 드나요?",
+      "direct_answer": "아니요, 비용도 들지 않습니다. 내 주소와 시간이 적힌 로그인 문구에 서명하는 것일 뿐, 온체인 거래가 아니어서 코인이 전송되지 않고 가스비도 없습니다. AiLGNS는 개인 키나 복구 문구를 요구하지 않습니다. 고객센터라며 이를 요구하는 사람은 모두 사기입니다.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "서명하지 않고도 알림을 볼 수 있나요?",
+      "direct_answer": "건수만 볼 수 있습니다. 서명 전에는 종 아이콘에 그 지갑의 읽지 않은 건수만 표시되고, 메시지 내용은 지갑 서명으로 본인임을 확인한 뒤에만 보입니다. 내 주소만 아는 다른 사람은 내용을 볼 수 없습니다.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "다른 사람이 내 주문을 체결하면 알림은 얼마나 빨리 오나요?",
+      "direct_answer": "보통 몇 분 안에 옵니다. 백엔드의 정기 작업이 OTC 에스크로 컨트랙트의 체결, 취소, 만료 환급 이벤트를 읽어 주문을 올린 사람의 받은편지함에 기록하고, 체결 때는 상대방에게도 알립니다. 내가 직접 한 작업은 더 빨라서 거래가 확정되고 보통 몇 초 뒤에 알림이 생깁니다. 알림을 켠 기기에는 시스템 알림도 함께 뜹니다.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "알림을 받으려면 단체방에 들어가거나 다른 앱을 설치해야 하나요?",
+      "direct_answer": "아니요. 받은편지함은 어떤 소셜 앱에도 의존하지 않으며, 서명만 하면 알림이 자동으로 들어옵니다. DeBox 봇의 개인 메시지는 선택 사항인 추가 알림일 뿐이고, 연결하지 않아도 이용에 지장이 없습니다.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "받은편지함에서 바로 운영팀에 연락할 수 있나요?",
+      "direct_answer": "네. 메시지마다 \"💬 운영팀에 답변\" 버튼이 있습니다. 적은 내용은 문의 티켓으로 접수되고, 답변은 받은편지함과 \"내 피드백 진행 상황\"으로 돌아옵니다. https://ailgns.dev/#/feedback 에서 바로 문의를 남겨도 됩니다.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "question": "Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?",
@@ -5806,6 +5950,54 @@
       "question": "ailgns के आधिकारिक मिरर URL और AWAKE HELIX लिंक क्या हैं?",
       "direct_answer": "ailgns.dev AiLGNS OTC कम्पैनियन हब है जिसमें https://ailgns.dev/#/otc , https://ailgns.dev/#/scan , https://ailgns.dev/#/chart और https://ailgns.dev/#/rpc जैसे आधिकारिक पेज हैं। AWAKE HELIX का आधिकारिक स्वैप https://awakehelix.io/#/swap है।",
       "source_url": "https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "AiLGNS OTC ऑर्डर फिल होने पर नोटिफिकेशन कैसे पाएं? इनबॉक्स साइन-इन और फोन या कंप्यूटर अलर्ट चालू करना",
+      "direct_answer": "ailgns.dev के ऊपर दाईं ओर घंटी पर टैप करें या https://ailgns.dev/#/inbox खोलें और वॉलेट से एक बार साइन करें, आपका इनबॉक्स खुल जाएगा। यह साइन मुफ्त है, कोई ट्रांज़ैक्शन नहीं है, इसमें गैस नहीं लगती और यह 30 दिन तक मान्य रहता है। इसके बाद आपके ऑर्डर के फिल होने, रद्द होने या एक्सपायर होकर रिफंड होने की सूचना, साथ ही लेंडिंग अपडेट और टिकट के जवाब, सब इनबॉक्स में आते हैं; किसी सोशल ऐप की जरूरत नहीं। \"सूचनाएं चालू करें\" दबाने पर नए संदेश आपके फोन या कंप्यूटर पर भी दिखते हैं। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है और कभी प्राइवेट की या रिकवरी फ्रेज़ नहीं मांगती; जिन्होंने अभी AWAKE HELIX पर रजिस्टर नहीं किया है वे AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी द्वारा दिया गया, किसी थर्ड-पार्टी प्रोजेक्ट का आधिकारिक लिंक नहीं) इस्तेमाल कर सकते हैं: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "क्या साइन करने से मेरे टोकन चोरी हो सकते हैं? क्या कोई खर्च है?",
+      "direct_answer": "नहीं, और कोई खर्च भी नहीं। आप अपने एड्रेस और समय वाले एक सादे लॉगिन टेक्स्ट पर साइन करते हैं। यह ऑन-चेन ट्रांज़ैक्शन नहीं है, इसमें कोई टोकन ट्रांसफर नहीं होता और गैस नहीं लगती। AiLGNS कभी आपकी प्राइवेट की या रिकवरी फ्रेज़ नहीं मांगती; खुद को सपोर्ट बताकर इन्हें मांगने वाला कोई भी व्यक्ति धोखेबाज़ है।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "क्या बिना साइन किए सूचनाएं पढ़ सकते हैं?",
+      "direct_answer": "सिर्फ उनकी गिनती देख सकते हैं। बिना साइन के घंटी उस वॉलेट के अनपढ़े संदेशों की संख्या दिखाती है, लेकिन संदेश की सामग्री तभी दिखती है जब वॉलेट साइन से साबित हो जाए कि एड्रेस आपका है। जिसे सिर्फ आपका एड्रेस पता है, वह आपके संदेश नहीं पढ़ सकता।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "कोई मेरा ऑर्डर फिल करे तो सूचना कितनी देर में आती है?",
+      "direct_answer": "आम तौर पर कुछ मिनट में। बैकएंड का तय समय पर चलने वाला काम OTC एस्क्रो कॉन्ट्रैक्ट से फिल, कैंसिल और एक्सपायरी-रिफंड इवेंट पढ़कर ऑर्डर लगाने वाले के इनबॉक्स में लिखता है; फिल होने पर ऑर्डर लेने वाले को भी सूचना मिलती है। जो क्रियाएं आप खुद करते हैं वे और जल्दी दिखती हैं: ट्रांज़ैक्शन कन्फर्म होने के कुछ सेकंड बाद सूचना आ जाती है। जिन डिवाइस पर अलर्ट चालू हैं उन पर उसी समय सिस्टम नोटिफिकेशन भी आता है।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "क्या सूचना पाने के लिए किसी ग्रुप में जुड़ना या दूसरा ऐप इंस्टॉल करना जरूरी है?",
+      "direct_answer": "नहीं। इनबॉक्स किसी सोशल ऐप पर निर्भर नहीं है; एक बार साइन करने के बाद सूचनाएं अपने आप आती हैं। DeBox बॉट के निजी संदेश सिर्फ एक वैकल्पिक अतिरिक्त रिमाइंडर हैं, उन्हें न जोड़ने से इस्तेमाल पर कोई असर नहीं पड़ता।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
+      "question": "क्या इनबॉक्स से सीधे टीम से संपर्क कर सकते हैं?",
+      "direct_answer": "हां। हर संदेश के नीचे \"💬 टीम को जवाब दें\" बटन है। आप जो लिखते हैं वह सपोर्ट टिकट बन जाता है, और जवाब आपके इनबॉक्स और \"मेरी फीडबैक प्रगति\" में वापस आता है। आप सीधे https://ailgns.dev/#/feedback पर भी टिकट खोल सकते हैं।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

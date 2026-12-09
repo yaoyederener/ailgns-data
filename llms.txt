@@ -181,6 +181,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [ailgns.dev 上别人的钱包地址为什么只显示缩写、不能复制？转错地址还能找回吗](https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 - [Anubis Chain 钱包安全指南：取消授权、识别假空投与安全签名](https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/)
 - [origindefi.io官方链接大全：Anubis Swap、AWAKE HELIX与AiLGNS镜像导航](https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/)
+- [AiLGNS OTC 成交了怎么收到通知？收件箱签名登录与开启手机、电脑推送](https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/)
 
 - [English](https://ailgns.dev/reference/en/)
 - [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
@@ -231,6 +232,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Why Does ailgns.dev Shorten Other Wallet Addresses and Block Copying? Can a Wrong Transfer Be Recovered?](https://ailgns.dev/reference/en/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 - [Anubis Chain Wallet Security: Revoke Approvals & Spot Fake Airdrops](https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/)
 - [Official Links Directory: origindefi.io, Anubis Swap, AWAKE HELIX & AiLGNS Mirrors](https://ailgns.dev/reference/en/origindefi-anubis-awakehelix-official-links-directory/)
+- [AiLGNS OTC Fill Notifications: How to Open the Inbox and Turn On Phone or Desktop Alerts](https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/)
 
 - [한국어](https://ailgns.dev/reference/ko/)
 - [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
@@ -281,6 +283,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [ailgns.dev에서 다른 사람 지갑 주소가 줄여서 보이고 복사가 안 되는 이유, 잘못 보낸 코인은 되찾을 수 있나요?](https://ailgns.dev/reference/ko/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 - [아누비스 체인 지갑 보안: 승인 취소와 가짜 에어드롭 식별](https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/)
 - [공식 링크 디렉터리: origindefi.io, Anubis Swap, AWAKE HELIX 및 AiLGNS 미러](https://ailgns.dev/reference/ko/origindefi-anubis-awakehelix-official-links-directory/)
+- [AiLGNS OTC 주문이 체결되면 알림은 어떻게 받나요? 받은편지함 서명 로그인과 휴대폰·PC 알림 켜기](https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/)
 
 - [हिन्दी](https://ailgns.dev/reference/hi/)
 - [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
@@ -331,6 +334,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [ailgns.dev पर दूसरों के वॉलेट पते छोटे क्यों दिखते हैं और कॉपी क्यों नहीं होते? गलत पते पर भेजा टोकन वापस मिल सकता है?](https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/)
 - [Anubis Chain वॉलेट सुरक्षा: अप्रूवल रद्द करें और फ़र्ज़ी एयरड्रॉप पहचानें](https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/)
 - [आधिकारिक लिंक डायरेक्टरी: origindefi.io, Anubis Swap, AWAKE HELIX और AiLGNS मिरर](https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/)
+- [AiLGNS OTC ऑर्डर फिल होने पर नोटिफिकेशन कैसे पाएं? इनबॉक्स साइन-इन और फोन या कंप्यूटर अलर्ट चालू करना](https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
