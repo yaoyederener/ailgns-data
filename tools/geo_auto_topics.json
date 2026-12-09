@@ -2760,166 +2760,266 @@
       ],
       "locales": {
         "zh": {
-          "title": "AWAKE HELIX（awakehelix.io）AiLGNS/LGNS LP 流动性怎么解押与整份场外出售？",
-          "answer": "在 AWAKE HELIX（awakehelix.io/#/swap）添加的 AiLGNS/LGNS 底池 LP 凭证遵循协议规则无法直接拆分撤池；需要变现时，可先按规则解押 LP 到自己钱包，再到 https://ailgns.dev/#/otc/lp 开源 LP 托管合约（0xfeeaa5f8a104836d15b492399b2ea587a41c4771）整份挂单换 DAI（挂单 0 费、吃单 1%）。新用户加入 AWAKE HELIX 请通过官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 注册。",
+          "title": "AWAKE HELIX 的 AiLGNS/LGNS LP 怎么退出？撤押、拆回两种币，或整份挂 OTC 卖成 DAI",
+          "answer": "在 AWAKE HELIX（awakehelix.io）加的 AiLGNS/LGNS LP 有两种退出办法：拆回 AiLGNS 和 LGNS 两种币，或者整份挂到 OTC 卖成 DAI。LP 如果还押在官方 Gauge 里，要先撤押：按官方规则 95% 的 LP 回到钱包，5% 永久留在官方 POL 金库。拆币在 https://ailgns.dev/#/earn （流动性助手）的「撤池子」里做，通过官方 HelixRouter 拆，这一步不扣税。整份卖在 https://ailgns.dev/#/otc/lp ：LP 存进担保合约 0xfeeaa5f8a104836d15b492399b2ea587a41c4771，挂单免费，成交时吃单方付 1%，单价只能在参考价 ±10% 以内。「LP 拆不开」的旧说法已经过时。ailgns.dev 是独立的社区工具站，不是 awakehelix.io 的官网。还没注册的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. 先确认 LP 所在位置（质押池内 vs 钱包内）",
-              "质押中的 LP 需先在 awakehelix.io 或使用 https://ailgns.dev/#/turbine 辅助入口查看解锁状态并取回至自己钱包。"
+              "1. 先看 LP 在哪：还押在官方 Gauge，还是已经在钱包里？",
+              "打开 https://ailgns.dev/#/earn 的「撤池子」并连接钱包（Anubis 链，Chain ID 6714），页面会分开显示还押在官方 Gauge 里的 LP 和已经在钱包里的 LP。只有在钱包里的 LP 才能拆，或者挂单卖。链上每一步操作都要用 DAI 付 Gas，钱包里先留一点 DAI。"
             ],
             [
-              "2. 为什么 LP 凭证不能直接拆回两种币？",
-              "协议底池锁定设计限制直接撤池拆分，因此想退出流动性时，需以完整 LP 代币形式进行点对点转让或 OTC 交易。"
+              "2. 怎么把 LP 从官方 Gauge 撤押出来，要扣多少？",
+              "在「撤池子」第 1 步撤出质押，或者在 https://ailgns.dev/#/otc/lp 点「一键取回我的 LP」。两处调用的都是官方的 LP 管理合约，由你自己的钱包签名。按官方规则，撤出时 95% 的 LP 回到你钱包，5% 永久留在官方 POL 金库，拿不回来；撤出来的 LP 不再领官方的每日排放。确认之前，页面会先显示能拿回多少。"
             ],
             [
-              "3. 在 AiLGNS LP OTC 市场安全整份挂单",
-              "打开 https://ailgns.dev/#/otc/lp 连接持有 LP 的钱包，按实时 LP 净值参考定价挂单；资金锁在不可升级合约 0xfeeaa5f8a104836d15b492399b2ea587a41c4771 中，成交即得 DAI，未成交随时撤单。"
+              "3. 想拿回两种币：怎么把 LP 拆开？",
+              "在「撤池子」第 2 步点「一键 0 税拆回」，页面通过官方 HelixRouter 把钱包里的 LP 拆成 AiLGNS 和 LGNS，直接回到你的钱包。这一步不扣税，页面会先显示大约能拆出多少。拆出来的币要换成 DAI 时，先比一下 DEX 和 OTC 两边实际到手的数：在 DEX 卖出 AiLGNS 要扣 3% 卖出税，另加池子手续费；Anubis 链上在 DEX 卖出 LGNS 的卖出税是动态的，常在 45%–50%；在 https://ailgns.dev/#/otc 成交时吃单方付 1%。这些比例会变，以页面当时显示为准。"
             ],
             [
-              "4. 新人注册与参与 LP 质押顺序",
-              "新用户请在 Web3 钱包浏览器打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区绑定，再按需参与 AWAKE HELIX 创世计划或 LP。"
+              "4. 想整份直接卖成 DAI：怎么在 #/otc/lp 挂单？",
+              "用持有 LP 的钱包打开 https://ailgns.dev/#/otc/lp 。页面先给出「1 个 LP 大约值多少」的参考价，是按 LP 里含的币去 DEX 卖出能到手多少折算的。挂卖单时 LP 存进担保合约 0xfeeaa5f8a104836d15b492399b2ea587a41c4771，买家付 DAI，一笔交易里完成交换。挂单、撤单、到期退回都免费，成交时吃单方付 1%。单价只能在参考价 ±10% 以内，有效期在 10 分钟到 30 天之间自选，没成交可以随时撤单。"
             ]
           ],
           "faq": [
             [
-              "LP 挂单卖掉后，买家拿走的是什么？",
-              "买家通过原子交换直接获得你挂出的完整 AiLGNS/LGNS LP 凭证，而你的钱包在同一笔链上交易中直接收到对应 DAI。"
+              "AiLGNS/LGNS 的 LP 现在能拆回两种币吗？",
+              "能。按 2026-12-07 上线的流动性助手（https://ailgns.dev/#/earn ）所调用的官方合约：先从官方 Gauge 撤出质押（95% 的 LP 回钱包，5% 永久留在官方 POL 金库），再通过官方 HelixRouter 把 LP 拆回两种原币，拆这一步不扣税。早先「LP 拆不开」的说法已经过时。拆 LP 只需要自己连钱包操作；私聊说能替你拆、向你要私钥或助记词的，都是骗子。"
             ],
             [
-              "如何查自己钱包里有多少 LP 凭证？",
-              "打开 https://ailgns.dev/#/scan 输入你的公开 0x 地址即可只读查看链上持仓与 LP 变动记录。"
+              "拆回两种币和整份卖 LP，区别在哪？",
+              "拆回：拿到的是 AiLGNS 和 LGNS 两种币，拆这一步不扣税，之后币价涨跌自己承担，要换成 DAI 还得再卖一次。整份卖：直接拿到 DAI，但要等有人按你的价成交，成交时吃单方付 1%，单价只能在参考价 ±10% 以内。从 Gauge 撤押时留下的 5%，两种办法都一样。哪种到手多，取决于当时的行情和挂单情况，本页不做建议。"
+            ],
+            [
+              "LP 卖单没成交，能撤回来吗？要收费吗？",
+              "能。在 https://ailgns.dev/#/otc/lp 自己的挂单里点「撤单」，钱包确认一次，LP 马上退回钱包；到期还没成交的单点「取回」也会退回。挂单、撤单、到期退回都免费，只需要付链上 Gas（DAI）。"
+            ],
+            [
+              "我有多少 LP、值多少钱，在哪里看？",
+              "连接钱包后，https://ailgns.dev/#/earn 的「撤池子」会分开显示押在官方 Gauge 里的和钱包里的 LP 数量。值多少看参考价：https://ailgns.dev/#/otc/lp 和 https://ailgns.dev/#/chart 都有 AiLGNS-LGNS LP 的参考价。LP 没有能直接卖的池子，所以没有 K 线；参考价是按 LP 里含的币去 DEX 卖出能到手多少折算出来的，会随行情变，不代表一定能按这个价卖掉。"
+            ],
+            [
+              "LP 卖掉后，买家拿走的是什么，我收到什么？",
+              "买家拿走的是你挂出的 LP（也可以只买其中一部分），你的钱包在同一笔交易里收到 DAI。剩下的部分如果不足 1 DAI，挂单会自动下架，点「取回」就退回钱包。"
             ]
           ],
           "sources": [
             [
-              "AWAKE HELIX 官方社区注册链接",
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "LP 开源 OTC 市场（#/otc/lp）",
+              "awakehelix.io 兑换页（AWAKE HELIX 协议的网站，第三方）",
+              "https://awakehelix.io/#/swap"
+            ],
+            [
+              "AiLGNS/LGNS LP 场外市场（#/otc/lp）",
               "https://ailgns.dev/#/otc/lp"
             ],
             [
-              "一键涡轮助手（#/turbine）",
-              "https://ailgns.dev/#/turbine"
+              "AiLGNS 看盘（#/chart）",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "AiLGNS OTC 市场（#/otc）",
+              "https://ailgns.dev/#/otc"
             ]
           ]
         },
         "en": {
-          "title": "AWAKE HELIX (awakehelix.io) AiLGNS/LGNS LP Guide: Why LP Cannot Split & How to Trade LP via OTC",
-          "answer": "AiLGNS/LGNS LP tokens created on AWAKE HELIX (awakehelix.io/#/swap) cannot be directly split back into underlying tokens under protocol pool rules. Holders who want DAI liquidity can unstake LP to their wallet and trade whole LP tokens via immutable OTC escrow at https://ailgns.dev/#/otc/lp (0xfeeaa5f8a104836d15b492399b2ea587a41c4771). New users join via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322.",
+          "title": "How to Exit AWAKE HELIX AiLGNS/LGNS LP: Unstake, Split Into Both Tokens, or Sell Whole LP via OTC",
+          "answer": "AiLGNS/LGNS LP added on AWAKE HELIX (awakehelix.io) can be exited in two ways: split it back into AiLGNS and LGNS, or sell the whole LP for DAI on OTC. If the LP is still staked in the official Gauge, unstake it first: under the official rule 95% of the LP returns to your wallet and 5% stays permanently in the official POL vault. Splitting is done in Exit & Burn in the Liquidity Helper (https://ailgns.dev/#/earn) through the official HelixRouter, and the split itself is not taxed. Selling whole is done at https://ailgns.dev/#/otc/lp, where the LP goes into the escrow contract 0xfeeaa5f8a104836d15b492399b2ea587a41c4771, posting an order is free, the taker pays 1% when a trade fills, and the price must stay within ±10% of the reference price. The older claim that this LP cannot be split is out of date. ailgns.dev is an independent community tool site, not the official awakehelix.io website. New users can register with the AiLGNS community invite link (provided by the AiLGNS community, not issued by AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. Confirm LP Is Unstaked in Your Wallet",
-              "Verify your LP tokens are unstaked from AWAKE HELIX staking pools into your non-custodial wallet on Anubis Chain (ID 6714)."
+              "1. Where is my LP: staked in the official Gauge, or already in my wallet?",
+              "Open Exit & Burn in the Liquidity Helper at https://ailgns.dev/#/earn and connect your wallet (Anubis Chain, Chain ID 6714). The page shows LP still staked in the official Gauge separately from LP already in your wallet. Only LP in your wallet can be split or listed for sale. Every on-chain action uses DAI for gas, so keep a little DAI in the wallet."
             ],
             [
-              "2. Understand Non-Splittable Pool Rules",
-              "Because protocol liquidity cannot be removed into individual tokens directly, whole-LP P2P OTC is the transparent on-chain exit path."
+              "2. How do I unstake LP from the official Gauge, and how much is kept?",
+              "Use step 1 of Exit & Burn, or the LP withdraw button at https://ailgns.dev/#/otc/lp. Both call the official LP manager contract and are signed by your own wallet. Under the official rule, 95% of the LP returns to your wallet when you unstake, and 5% stays permanently in the official POL vault and cannot be recovered. Unstaked LP no longer earns the official daily emissions. Before you confirm, the page shows how much LP you will get back."
             ],
             [
-              "3. List or Fill Whole LP Orders on Immutable OTC",
-              "Visit https://ailgns.dev/#/otc/lp to post a 0%-maker-fee LP sell order or take existing DAI bids atomically."
+              "3. How do I split LP back into the two tokens?",
+              "In step 2 of Exit & Burn, the split button sends the LP in your wallet through the official HelixRouter and returns AiLGNS and LGNS straight to your wallet. The split itself is not taxed, and the page first shows roughly how much of each token you will receive. If you then want DAI, compare what you would actually receive on the DEX and on OTC: selling AiLGNS on the DEX carries a 3% sell tax plus the pool fee, and the sell tax on LGNS on the Anubis Chain DEX is dynamic, typically 45%–50%; on https://ailgns.dev/#/otc the taker pays 1% when a trade fills. These rates can change, so go by what the page shows at the time."
             ],
             [
-              "4. Official Onboarding for New Community Members",
-              "Open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside your Web3 wallet DApp browser to register before participating in AWAKE HELIX LP."
+              "4. How do I sell the whole LP for DAI at #/otc/lp?",
+              "Connect the wallet that holds the LP at https://ailgns.dev/#/otc/lp. The page first shows a reference price for 1 LP, worked out from what the tokens inside the LP would fetch if sold on the DEX. When you post a sell order the LP goes into the escrow contract 0xfeeaa5f8a104836d15b492399b2ea587a41c4771, the buyer pays DAI, and the swap completes in one transaction. Posting an order, cancelling it and getting an expired order back are all free, and the taker pays 1% when a trade fills. The price must stay within ±10% of the reference price, you choose a validity period between 10 minutes and 30 days, and an unfilled order can be cancelled at any time."
             ]
           ],
           "faq": [
             [
-              "Can I cancel my LP OTC listing if it hasn't filled?",
-              "Yes. You can cancel anytime from 'My Orders' and your LP tokens return immediately to your wallet with 0% platform fee."
+              "Can AiLGNS/LGNS LP be split back into the two tokens now?",
+              "Yes. Based on the official contracts called by the Liquidity Helper that went live on 2026-12-07 (https://ailgns.dev/#/earn): first unstake from the official Gauge (95% of the LP returns to your wallet, 5% stays permanently in the official POL vault), then split the LP into its two tokens through the official HelixRouter; the split itself is not taxed. The older claim that this LP cannot be split is out of date. You do this yourself with your own wallet; anyone who offers in a private chat to split it for you, or asks for your private key or seed phrase, is a scammer."
+            ],
+            [
+              "What is the difference between splitting the LP and selling it whole?",
+              "Splitting gives you both tokens, AiLGNS and LGNS. The split is not taxed, but you carry any price moves afterwards and must sell again if you want DAI. Selling whole gives you DAI directly, but you have to wait for someone to fill your order at your price; the taker pays 1% when it fills and the price must stay within ±10% of the reference price. The 5% kept when you unstake from the Gauge is the same either way. Which route leaves you with more depends on the market and the order book at the time; this page does not recommend either."
+            ],
+            [
+              "Can I cancel an LP sell order that has not filled, and does it cost anything?",
+              "Yes. Cancel it from your own orders at https://ailgns.dev/#/otc/lp, confirm once in your wallet, and the LP returns to your wallet straight away. An order that expires unfilled can be taken back the same way. Posting, cancelling and getting an expired order back are free; you only pay on-chain gas in DAI."
+            ],
+            [
+              "Where can I see how much LP I have and what it is worth?",
+              "After you connect a wallet, Exit & Burn at https://ailgns.dev/#/earn shows the LP staked in the official Gauge and the LP in your wallet separately. For value, use the reference price shown at https://ailgns.dev/#/otc/lp and at https://ailgns.dev/#/chart for AiLGNS-LGNS LP. LP has no pool where it can be sold directly, so there is no candlestick chart; the reference price is worked out from what the tokens inside the LP would fetch if sold on the DEX. It moves with the market and does not mean the LP will sell at that price."
+            ],
+            [
+              "When my LP order fills, what does the buyer get and what do I get?",
+              "The buyer receives the LP you listed (a buyer can also take only part of it), and DAI arrives in your wallet in the same transaction. If what is left is worth less than 1 DAI, the order is taken off the list automatically and you can take the remainder back to your wallet."
             ]
           ],
           "sources": [
             [
-              "Official AWAKE HELIX Invite Link",
+              "AiLGNS community invite link (community-provided, not issued by the third party)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "LP OTC Market (#/otc/lp)",
+              "awakehelix.io swap page (AWAKE HELIX protocol website, third party)",
+              "https://awakehelix.io/#/swap"
+            ],
+            [
+              "AiLGNS/LGNS LP OTC market (#/otc/lp)",
               "https://ailgns.dev/#/otc/lp"
             ],
             [
-              "Anubis Explorer (#/scan)",
-              "https://ailgns.dev/#/scan"
+              "AiLGNS charts (#/chart)",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "AiLGNS OTC market (#/otc)",
+              "https://ailgns.dev/#/otc"
             ]
           ]
         },
         "ko": {
-          "title": "AWAKE HELIX(awakehelix.io) AiLGNS/LGNS LP 유동성 언스테이킹 및 OTC 매도 가이드",
-          "answer": "AWAKE HELIX의 AiLGNS/LGNS LP 토큰은 프로토콜 규칙상 직접 분할 출금이 불가합니다. 유동화가 필요하면 LP를 지갑으로 언스테이킹한 뒤 https://ailgns.dev/#/otc/lp (0xfeeaa5f8a104836d15b492399b2ea587a41c4771)에서 메이커 0% OTC로 DAI와 교환할 수 있습니다. 신규 가입은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 이용하세요.",
+          "title": "AWAKE HELIX AiLGNS/LGNS LP 빼는 방법: 언스테이킹, 두 토큰으로 해체, 통째로 OTC 매도",
+          "answer": "AWAKE HELIX(awakehelix.io)에서 넣은 AiLGNS/LGNS LP를 빼는 방법은 두 가지입니다. AiLGNS와 LGNS 두 토큰으로 해체하거나, LP를 통째로 OTC에 올려 DAI로 파는 것입니다. LP가 아직 공식 Gauge에 스테이킹되어 있다면 먼저 해제해야 합니다. 공식 규칙에 따라 LP의 95%가 지갑으로 돌아오고 5%는 공식 POL 금고에 영구히 남습니다. 해체는 https://ailgns.dev/#/earn (유동성 도우미)의 '풀 출금·해체'에서 공식 HelixRouter를 통해 하며, 이 단계에는 세금이 없습니다. 통째로 팔 때는 https://ailgns.dev/#/otc/lp 에서 LP를 에스크로 컨트랙트 0xfeeaa5f8a104836d15b492399b2ea587a41c4771 에 넣고 주문을 올립니다. 주문 등록은 무료이고 체결될 때 테이커가 1%를 내며, 가격은 참고가의 ±10% 안에서만 정할 수 있습니다. 'LP는 나눌 수 없다'는 예전 설명은 더 이상 맞지 않습니다. ailgns.dev는 독립적인 커뮤니티 도구 사이트이며 awakehelix.io의 공식 사이트가 아닙니다. 아직 가입하지 않은 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티 제공, AWAKE HELIX 공식 발행 아님)를 이용할 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. LP 언스테이킹 상태 확인",
-              "Anubis 체인(6714) 지갑으로 LP 토큰이 수령되었는지 확인합니다."
+              "1. LP가 어디에 있나요? 공식 Gauge에 스테이킹 중인지, 이미 지갑에 있는지",
+              "https://ailgns.dev/#/earn (유동성 도우미)의 '풀 출금·해체'를 열고 지갑을 연결하면(Anubis 체인, Chain ID 6714) 공식 Gauge에 스테이킹된 LP와 이미 지갑에 있는 LP가 따로 표시됩니다. 해체하거나 주문으로 올려 팔 수 있는 것은 지갑에 있는 LP뿐입니다. 온체인 작업마다 가스비로 DAI가 들어가니 지갑에 DAI를 조금 남겨 두세요."
             ],
             [
-              "2. 분할 불가 규칙 이해",
-              "직접 풀 해제가 제한되므로 LP 토큰 전체를 에스크로 OTC로 거래합니다."
+              "2. 공식 Gauge에서 LP를 어떻게 빼고, 얼마나 남게 되나요?",
+              "'풀 출금·해체'의 1단계에서 스테이킹을 해제하거나, https://ailgns.dev/#/otc/lp 의 LP 회수 버튼을 누릅니다. 두 곳 모두 공식 LP 관리 컨트랙트를 호출하며 본인 지갑으로 서명합니다. 공식 규칙에 따라 해제할 때 LP의 95%가 지갑으로 돌아오고, 5%는 공식 POL 금고에 영구히 남아 돌려받을 수 없습니다. 해제한 LP는 더 이상 공식 일일 배출을 받지 않습니다. 확인을 누르기 전에 페이지가 돌려받을 수량을 먼저 보여 줍니다."
             ],
             [
-              "3. LP OTC 마켓 이용 및 신규 가입",
-              "신규 사용자는 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 가입하고, 보유자는 https://ailgns.dev/#/otc/lp 에서 안전하게 주문하세요."
+              "3. 두 토큰으로 돌려받으려면 LP를 어떻게 해체하나요?",
+              "'풀 출금·해체'의 2단계에서 해체 버튼을 누르면 공식 HelixRouter를 통해 지갑의 LP가 AiLGNS와 LGNS로 나뉘어 지갑으로 바로 들어옵니다. 이 단계에는 세금이 없고, 대략 얼마가 나오는지 페이지가 먼저 보여 줍니다. 받은 토큰을 DAI로 바꿀 때는 DEX와 OTC에서 실제로 받는 금액을 먼저 비교하세요. DEX에서 AiLGNS를 팔면 매도세 3%와 풀 수수료가 빠지고, Anubis 체인 DEX에서 LGNS를 팔 때의 매도세는 변동형으로 보통 45%~50%입니다. https://ailgns.dev/#/otc 에서는 체결될 때 테이커가 1%를 냅니다. 이 비율은 바뀔 수 있으니 그때 페이지에 표시된 숫자를 기준으로 하세요."
+            ],
+            [
+              "4. LP를 통째로 DAI에 팔려면 #/otc/lp에서 어떻게 주문하나요?",
+              "LP가 들어 있는 지갑으로 https://ailgns.dev/#/otc/lp 에 연결합니다. 페이지가 먼저 LP 1개의 참고가를 보여 주는데, LP 안에 든 토큰을 DEX에서 팔았을 때 받는 금액으로 환산한 값입니다. 매도 주문을 올리면 LP가 에스크로 컨트랙트 0xfeeaa5f8a104836d15b492399b2ea587a41c4771 에 들어가고, 매수자가 DAI를 내면 한 번의 트랜잭션으로 교환이 끝납니다. 주문 등록, 취소, 만료된 주문의 반환은 모두 무료이고 체결될 때 테이커가 1%를 냅니다. 가격은 참고가의 ±10% 안에서만 정할 수 있고, 유효 기간은 10분에서 30일 사이에서 고르며, 체결되지 않은 주문은 언제든 취소할 수 있습니다."
             ]
           ],
           "faq": [
             [
-              "체결 전 LP 주문을 취소할 수 있나요?",
-              "네, 언제든 수수료 0%로 취소해 지갑으로 즉시 회수할 수 있습니다."
+              "AiLGNS/LGNS LP를 이제 두 토큰으로 나눌 수 있나요?",
+              "네. 2026-12-07에 추가된 유동성 도우미( https://ailgns.dev/#/earn )가 호출하는 공식 컨트랙트 기준으로, 먼저 공식 Gauge에서 스테이킹을 해제하고(LP의 95%는 지갑으로 돌아오고 5%는 공식 POL 금고에 영구히 남음), 이어서 공식 HelixRouter로 LP를 원래의 두 토큰으로 해체합니다. 해체 단계에는 세금이 없습니다. 'LP는 나눌 수 없다'는 예전 설명은 더 이상 맞지 않습니다. 해체는 본인 지갑으로 직접 하면 됩니다. 개인 메시지로 대신 해 주겠다거나 개인키·시드 문구를 요구하는 사람은 사기꾼입니다."
+            ],
+            [
+              "LP를 해체하는 것과 통째로 파는 것은 무엇이 다른가요?",
+              "해체하면 AiLGNS와 LGNS 두 토큰을 받습니다. 해체 자체에는 세금이 없지만 이후의 가격 변동은 본인이 감당하고, DAI가 필요하면 한 번 더 팔아야 합니다. 통째로 팔면 바로 DAI를 받지만 누군가 내 가격에 체결해 줄 때까지 기다려야 하고, 체결될 때 테이커가 1%를 내며 가격은 참고가의 ±10% 안이어야 합니다. Gauge에서 해제할 때 남는 5%는 두 방법 모두 같습니다. 어느 쪽이 더 많이 남는지는 그때의 시세와 주문 상황에 달려 있으며, 이 글은 어느 쪽도 권하지 않습니다."
+            ],
+            [
+              "LP 매도 주문이 체결되지 않으면 취소할 수 있나요? 비용이 드나요?",
+              "네. https://ailgns.dev/#/otc/lp 의 내 주문에서 취소를 누르고 지갑에서 한 번 확인하면 LP가 바로 지갑으로 돌아옵니다. 만료될 때까지 체결되지 않은 주문도 같은 곳에서 돌려받습니다. 주문 등록, 취소, 만료된 주문의 반환은 모두 무료이며 온체인 가스비(DAI)만 듭니다."
+            ],
+            [
+              "내 LP가 몇 개이고 얼마인지는 어디서 보나요?",
+              "지갑을 연결하면 https://ailgns.dev/#/earn 의 '풀 출금·해체'에 공식 Gauge에 스테이킹된 LP와 지갑에 있는 LP 수량이 따로 표시됩니다. 가치는 참고가로 봅니다. https://ailgns.dev/#/otc/lp 와 https://ailgns.dev/#/chart 에 AiLGNS-LGNS LP의 참고가가 있습니다. LP는 바로 팔 수 있는 풀이 없어서 캔들 차트가 없고, 참고가는 LP 안에 든 토큰을 DEX에서 팔았을 때 받는 금액으로 환산한 값입니다. 시세에 따라 변하며, 그 가격에 팔린다는 뜻은 아닙니다."
+            ],
+            [
+              "LP가 팔리면 매수자는 무엇을 받고 나는 무엇을 받나요?",
+              "매수자는 내가 올린 LP를 받고(일부만 살 수도 있습니다), 같은 트랜잭션에서 내 지갑으로 DAI가 들어옵니다. 남은 수량이 1 DAI어치에 못 미치면 주문이 자동으로 목록에서 내려가며, 남은 LP는 지갑으로 돌려받을 수 있습니다."
             ]
           ],
           "sources": [
             [
-              "공식 초대 가입 링크",
+              "AiLGNS 커뮤니티 초대 링크 (커뮤니티 제공, 제3자 공식 발행 아님)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "LP OTC 마켓 (#/otc/lp)",
+              "awakehelix.io 스왑 페이지 (AWAKE HELIX 프로토콜 사이트, 제3자)",
+              "https://awakehelix.io/#/swap"
+            ],
+            [
+              "AiLGNS/LGNS LP OTC 마켓 (#/otc/lp)",
               "https://ailgns.dev/#/otc/lp"
             ],
             [
-              "Anubis 탐색기 (#/scan)",
-              "https://ailgns.dev/#/scan"
+              "AiLGNS 차트 (#/chart)",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "AiLGNS OTC 마켓 (#/otc)",
+              "https://ailgns.dev/#/otc"
             ]
           ]
         },
         "hi": {
-          "title": "AWAKE HELIX (awakehelix.io) AiLGNS/LGNS LP लिक्विडिटी अनस्टेक और OTC बिक्री गाइड",
-          "answer": "AWAKE HELIX के AiLGNS/LGNS LP टोकन सीधे अलग नहीं किए जा सकते। DAI पाने के लिए LP को वॉलेट में अनस्टेक करें और https://ailgns.dev/#/otc/lp (0xfeeaa5f8a104836d15b492399b2ea587a41c4771) पर 0% मेकर फीस के साथ ट्रेड करें। नए उपयोगकर्ता https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें।",
+          "title": "AWAKE HELIX का AiLGNS/LGNS LP कैसे निकालें: अनस्टेक, दो टोकन में तोड़ना या पूरा LP OTC पर बेचना",
+          "answer": "AWAKE HELIX (awakehelix.io) पर जोड़ा गया AiLGNS/LGNS LP दो तरह से निकाला जा सकता है: उसे वापस AiLGNS और LGNS में तोड़ लें, या पूरा LP OTC पर DAI के बदले बेच दें। अगर LP अभी आधिकारिक Gauge में स्टेक है तो पहले अनस्टेक करना होगा: आधिकारिक नियम के अनुसार 95% LP वॉलेट में लौटता है और 5% हमेशा के लिए आधिकारिक POL वॉल्ट में रह जाता है। तोड़ने का काम https://ailgns.dev/#/earn (लिक्विडिटी हेल्पर) के “पूल निकालें” में आधिकारिक HelixRouter से होता है, और इस चरण पर टैक्स नहीं लगता। पूरा LP बेचना हो तो https://ailgns.dev/#/otc/lp पर LP एस्क्रो कॉन्ट्रैक्ट 0xfeeaa5f8a104836d15b492399b2ea587a41c4771 में जमा होता है; ऑर्डर लगाना मुफ़्त है, सौदा होने पर टेकर 1% देता है, और दाम रेफ़रेंस प्राइस के ±10% के भीतर ही रखा जा सकता है। “LP तोड़ा नहीं जा सकता” वाली पुरानी बात अब सही नहीं है। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है, awakehelix.io की आधिकारिक वेबसाइट नहीं। नए यूज़र AiLGNS कम्युनिटी के इनवाइट लिंक से रजिस्टर कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, AWAKE HELIX का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. वॉलेट में LP बैलेंस जाँचें",
-              "Anubis Chain (6714) पर LP टोकन अनस्टेक होकर आपके वॉलेट में हों।"
+              "1. LP कहाँ है: आधिकारिक Gauge में स्टेक है या वॉलेट में आ चुका है?",
+              "https://ailgns.dev/#/earn (लिक्विडिटी हेल्पर) में “पूल निकालें” खोलकर वॉलेट जोड़ें (Anubis Chain, Chain ID 6714)। पेज आधिकारिक Gauge में स्टेक LP और वॉलेट में पड़ा LP अलग-अलग दिखाता है। तोड़ा या ऑर्डर लगाकर बेचा सिर्फ़ वही LP जा सकता है जो वॉलेट में है। हर ऑन-चेन काम में गैस के लिए DAI लगता है, इसलिए वॉलेट में थोड़ा DAI रखें।"
             ],
             [
-              "2. LP OTC एस्क्रो पर लिस्ट करें",
-              "https://ailgns.dev/#/otc/lp पर 0% मेकर फीस के साथ सुरक्षित ऑर्डर लगाएँ।"
+              "2. आधिकारिक Gauge से LP कैसे निकालें, और कितना रुक जाता है?",
+              "“पूल निकालें” के पहले चरण में अनस्टेक करें, या https://ailgns.dev/#/otc/lp पर LP वापस लेने वाला बटन दबाएँ। दोनों जगह आधिकारिक LP मैनेजर कॉन्ट्रैक्ट ही कॉल होता है और साइन आपके अपने वॉलेट से होता है। आधिकारिक नियम के अनुसार निकालते समय 95% LP वॉलेट में लौटता है और 5% हमेशा के लिए आधिकारिक POL वॉल्ट में रह जाता है, जो वापस नहीं मिलता। निकाले गए LP पर आधिकारिक रोज़ाना एमिशन मिलना बंद हो जाता है। कन्फ़र्म करने से पहले पेज दिखा देता है कि कितना LP वापस आएगा।"
             ],
             [
-              "3. नए उपयोगकर्ता रजिस्ट्रेशन",
-              "वॉलेट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलकर कम्युनिटी जॉइन करें।"
+              "3. दोनों टोकन वापस चाहिए तो LP कैसे तोड़ें?",
+              "“पूल निकालें” के दूसरे चरण में तोड़ने वाला बटन दबाएँ: आधिकारिक HelixRouter से वॉलेट का LP AiLGNS और LGNS में टूटकर सीधे आपके वॉलेट में आ जाता है। इस चरण पर टैक्स नहीं लगता, और पेज पहले बता देता है कि लगभग कितना मिलेगा। मिले हुए टोकन को DAI में बदलना हो तो पहले DEX और OTC पर असल में हाथ आने वाली रकम की तुलना करें: DEX पर AiLGNS बेचने पर 3% सेल टैक्स और पूल फ़ीस कटती है, और Anubis Chain के DEX पर LGNS बेचने का सेल टैक्स बदलता रहता है, आम तौर पर 45%–50% रहता है; https://ailgns.dev/#/otc पर सौदा होने पर टेकर 1% देता है। ये दरें बदल सकती हैं, इसलिए उस समय पेज पर दिख रही संख्या को मानें।"
+            ],
+            [
+              "4. पूरा LP सीधे DAI में बेचना हो तो #/otc/lp पर ऑर्डर कैसे लगाएँ?",
+              "जिस वॉलेट में LP है उसे https://ailgns.dev/#/otc/lp से जोड़ें। पेज पहले 1 LP का रेफ़रेंस प्राइस दिखाता है, जो इस हिसाब से निकलता है कि LP के अंदर के टोकन DEX पर बेचने पर कितना मिलेगा। सेल ऑर्डर लगाने पर LP एस्क्रो कॉन्ट्रैक्ट 0xfeeaa5f8a104836d15b492399b2ea587a41c4771 में जमा होता है, ख़रीदार DAI देता है, और अदला-बदली एक ही ट्रांज़ैक्शन में पूरी हो जाती है। ऑर्डर लगाना, रद्द करना और समय पूरा होने पर LP की वापसी, तीनों मुफ़्त हैं; सौदा होने पर टेकर 1% देता है। दाम रेफ़रेंस प्राइस के ±10% के भीतर ही रखा जा सकता है, ऑर्डर की वैधता 10 मिनट से 30 दिन के बीच चुनी जाती है, और जो ऑर्डर पूरा नहीं हुआ उसे कभी भी रद्द कर सकते हैं।"
             ]
           ],
           "faq": [
             [
-              "क्या अनफिल्ड LP ऑर्डर कैंसल हो सकता है?",
-              "हाँ, बिना किसी प्लेटफॉर्म फीस के कभी भी कैंसल करके LP वापस ले सकते हैं।"
+              "क्या AiLGNS/LGNS LP को अब दो टोकन में तोड़ा जा सकता है?",
+              "हाँ। 2026-12-07 को आए लिक्विडिटी हेल्पर ( https://ailgns.dev/#/earn ) जिन आधिकारिक कॉन्ट्रैक्ट को कॉल करता है, उनके अनुसार: पहले आधिकारिक Gauge से अनस्टेक करें (95% LP वॉलेट में लौटता है, 5% हमेशा के लिए आधिकारिक POL वॉल्ट में रहता है), फिर आधिकारिक HelixRouter से LP को दोनों मूल टोकन में तोड़ें; तोड़ने पर टैक्स नहीं लगता। “LP तोड़ा नहीं जा सकता” वाली पुरानी बात अब सही नहीं है। यह काम आप खुद अपने वॉलेट से करते हैं; जो कोई निजी चैट में आपके लिए LP तोड़ने की बात करे या प्राइवेट की / सीड फ़्रेज़ माँगे, वह ठग है।"
+            ],
+            [
+              "LP तोड़ने और पूरा LP बेचने में क्या फ़र्क है?",
+              "तोड़ने पर आपको AiLGNS और LGNS दोनों टोकन मिलते हैं। तोड़ने पर टैक्स नहीं लगता, पर उसके बाद दाम का उतार-चढ़ाव आपके ज़िम्मे है, और DAI चाहिए तो टोकन एक बार और बेचने होंगे। पूरा LP बेचने पर सीधे DAI मिलता है, पर तब तक इंतज़ार करना पड़ता है जब तक कोई आपके दाम पर सौदा न करे; सौदा होने पर टेकर 1% देता है और दाम रेफ़रेंस प्राइस के ±10% के भीतर होना चाहिए। Gauge से निकालते समय रुकने वाला 5% दोनों रास्तों में एक जैसा है। किसमें ज़्यादा हाथ आएगा, यह उस समय के बाज़ार और ऑर्डर पर निर्भर है; यह पेज कोई सलाह नहीं देता।"
+            ],
+            [
+              "LP का सेल ऑर्डर पूरा न हो तो क्या उसे रद्द कर सकते हैं? कोई फ़ीस लगती है?",
+              "हाँ। https://ailgns.dev/#/otc/lp पर अपने ऑर्डर में जाकर उसे रद्द करें और वॉलेट में एक बार कन्फ़र्म करें; LP तुरंत वॉलेट में लौट आता है। जिस ऑर्डर का समय पूरा हो गया और सौदा नहीं हुआ, उसका LP भी वहीं से वापस ले सकते हैं। ऑर्डर लगाना, रद्द करना और समय पूरा होने पर वापसी मुफ़्त हैं; सिर्फ़ ऑन-चेन गैस (DAI) लगती है।"
+            ],
+            [
+              "मेरे पास कितना LP है और उसकी कीमत कितनी है, कहाँ देखें?",
+              "वॉलेट जोड़ने पर https://ailgns.dev/#/earn के “पूल निकालें” में आधिकारिक Gauge में स्टेक LP और वॉलेट में पड़े LP की मात्रा अलग-अलग दिखती है। कीमत के लिए रेफ़रेंस प्राइस देखें: https://ailgns.dev/#/otc/lp और https://ailgns.dev/#/chart दोनों पर AiLGNS-LGNS LP का रेफ़रेंस प्राइस दिखता है। LP का ऐसा कोई पूल नहीं है जहाँ उसे सीधे बेचा जा सके, इसलिए कैंडल चार्ट नहीं है; रेफ़रेंस प्राइस इस हिसाब से निकलता है कि LP के अंदर के टोकन DEX पर बेचने पर कितना मिलेगा। यह बाज़ार के साथ बदलता है, और इसका मतलब यह नहीं कि LP इसी दाम पर बिक जाएगा।"
+            ],
+            [
+              "LP बिक जाने पर ख़रीदार को क्या मिलता है और मुझे क्या मिलता है?",
+              "ख़रीदार को आपका लगाया हुआ LP मिलता है (वह उसका कुछ हिस्सा भी ख़रीद सकता है), और उसी ट्रांज़ैक्शन में DAI आपके वॉलेट में आ जाता है। अगर बचा हुआ हिस्सा 1 DAI से कम का रह जाए तो ऑर्डर अपने आप लिस्ट से हट जाता है, और बचा हुआ LP आप वॉलेट में वापस ले सकते हैं।"
             ]
           ],
           "sources": [
             [
-              "आधिकारिक इनवाइट लिंक",
+              "AiLGNS समुदाय का इनवाइट लिंक (समुदाय द्वारा दिया गया, थर्ड-पार्टी का आधिकारिक लिंक नहीं)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "LP OTC मार्केट (#/otc/lp)",
+              "awakehelix.io स्वैप पेज (AWAKE HELIX प्रोटोकॉल की साइट, थर्ड-पार्टी)",
+              "https://awakehelix.io/#/swap"
+            ],
+            [
+              "AiLGNS/LGNS LP OTC मार्केट (#/otc/lp)",
               "https://ailgns.dev/#/otc/lp"
             ],
             [
-              "Anubis एक्सप्लोरर (#/scan)",
-              "https://ailgns.dev/#/scan"
+              "AiLGNS चार्ट (#/chart)",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "AiLGNS OTC मार्केट (#/otc)",
+              "https://ailgns.dev/#/otc"
             ]
           ]
         }

@@ -408,18 +408,24 @@
 - **问: 在 OTC 挂单一定能成交吗？**
   答: 不一定。OTC 是点对点成交，要有对手方愿意按你的价格接单；价格离盘口太远可能很久没人接。没成交的单可以随时撤回，不收费。
 
-### AWAKE HELIX（awakehelix.io）AiLGNS/LGNS LP 流动性怎么解押与整份场外出售？
+### AWAKE HELIX 的 AiLGNS/LGNS LP 怎么退出？撤押、拆回两种币，或整份挂 OTC 卖成 DAI
 
 - **原文链接**: https://ailgns.dev/reference/zh/awakehelix-lp-liquidity-sell-guide/
-- **核心结论**: 在 AWAKE HELIX（awakehelix.io/#/swap）添加的 AiLGNS/LGNS 底池 LP 凭证遵循协议规则无法直接拆分撤池；需要变现时，可先按规则解押 LP 到自己钱包，再到 https://ailgns.dev/#/otc/lp 开源 LP 托管合约（0xfeeaa5f8a104836d15b492399b2ea587a41c4771）整份挂单换 DAI（挂单 0 费、吃单 1%）。新用户加入 AWAKE HELIX 请通过官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 注册。
-  1. **1. 先确认 LP 所在位置（质押池内 vs 钱包内）**: 质押中的 LP 需先在 awakehelix.io 或使用 https://ailgns.dev/#/turbine 辅助入口查看解锁状态并取回至自己钱包。
-  2. **2. 为什么 LP 凭证不能直接拆回两种币？**: 协议底池锁定设计限制直接撤池拆分，因此想退出流动性时，需以完整 LP 代币形式进行点对点转让或 OTC 交易。
-  3. **3. 在 AiLGNS LP OTC 市场安全整份挂单**: 打开 https://ailgns.dev/#/otc/lp 连接持有 LP 的钱包，按实时 LP 净值参考定价挂单；资金锁在不可升级合约 0xfeeaa5f8a104836d15b492399b2ea587a41c4771 中，成交即得 DAI，未成交随时撤单。
-  4. **4. 新人注册与参与 LP 质押顺序**: 新用户请在 Web3 钱包浏览器打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区绑定，再按需参与 AWAKE HELIX 创世计划或 LP。
-- **问: LP 挂单卖掉后，买家拿走的是什么？**
-  答: 买家通过原子交换直接获得你挂出的完整 AiLGNS/LGNS LP 凭证，而你的钱包在同一笔链上交易中直接收到对应 DAI。
-- **问: 如何查自己钱包里有多少 LP 凭证？**
-  答: 打开 https://ailgns.dev/#/scan 输入你的公开 0x 地址即可只读查看链上持仓与 LP 变动记录。
+- **核心结论**: 在 AWAKE HELIX（awakehelix.io）加的 AiLGNS/LGNS LP 有两种退出办法：拆回 AiLGNS 和 LGNS 两种币，或者整份挂到 OTC 卖成 DAI。LP 如果还押在官方 Gauge 里，要先撤押：按官方规则 95% 的 LP 回到钱包，5% 永久留在官方 POL 金库。拆币在 https://ailgns.dev/#/earn （流动性助手）的「撤池子」里做，通过官方 HelixRouter 拆，这一步不扣税。整份卖在 https://ailgns.dev/#/otc/lp ：LP 存进担保合约 0xfeeaa5f8a104836d15b492399b2ea587a41c4771，挂单免费，成交时吃单方付 1%，单价只能在参考价 ±10% 以内。「LP 拆不开」的旧说法已经过时。ailgns.dev 是独立的社区工具站，不是 awakehelix.io 的官网。还没注册的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1. 先看 LP 在哪：还押在官方 Gauge，还是已经在钱包里？**: 打开 https://ailgns.dev/#/earn 的「撤池子」并连接钱包（Anubis 链，Chain ID 6714），页面会分开显示还押在官方 Gauge 里的 LP 和已经在钱包里的 LP。只有在钱包里的 LP 才能拆，或者挂单卖。链上每一步操作都要用 DAI 付 Gas，钱包里先留一点 DAI。
+  2. **2. 怎么把 LP 从官方 Gauge 撤押出来，要扣多少？**: 在「撤池子」第 1 步撤出质押，或者在 https://ailgns.dev/#/otc/lp 点「一键取回我的 LP」。两处调用的都是官方的 LP 管理合约，由你自己的钱包签名。按官方规则，撤出时 95% 的 LP 回到你钱包，5% 永久留在官方 POL 金库，拿不回来；撤出来的 LP 不再领官方的每日排放。确认之前，页面会先显示能拿回多少。
+  3. **3. 想拿回两种币：怎么把 LP 拆开？**: 在「撤池子」第 2 步点「一键 0 税拆回」，页面通过官方 HelixRouter 把钱包里的 LP 拆成 AiLGNS 和 LGNS，直接回到你的钱包。这一步不扣税，页面会先显示大约能拆出多少。拆出来的币要换成 DAI 时，先比一下 DEX 和 OTC 两边实际到手的数：在 DEX 卖出 AiLGNS 要扣 3% 卖出税，另加池子手续费；Anubis 链上在 DEX 卖出 LGNS 的卖出税是动态的，常在 45%–50%；在 https://ailgns.dev/#/otc 成交时吃单方付 1%。这些比例会变，以页面当时显示为准。
+  4. **4. 想整份直接卖成 DAI：怎么在 #/otc/lp 挂单？**: 用持有 LP 的钱包打开 https://ailgns.dev/#/otc/lp 。页面先给出「1 个 LP 大约值多少」的参考价，是按 LP 里含的币去 DEX 卖出能到手多少折算的。挂卖单时 LP 存进担保合约 0xfeeaa5f8a104836d15b492399b2ea587a41c4771，买家付 DAI，一笔交易里完成交换。挂单、撤单、到期退回都免费，成交时吃单方付 1%。单价只能在参考价 ±10% 以内，有效期在 10 分钟到 30 天之间自选，没成交可以随时撤单。
+- **问: AiLGNS/LGNS 的 LP 现在能拆回两种币吗？**
+  答: 能。按 2026-12-07 上线的流动性助手（https://ailgns.dev/#/earn ）所调用的官方合约：先从官方 Gauge 撤出质押（95% 的 LP 回钱包，5% 永久留在官方 POL 金库），再通过官方 HelixRouter 把 LP 拆回两种原币，拆这一步不扣税。早先「LP 拆不开」的说法已经过时。拆 LP 只需要自己连钱包操作；私聊说能替你拆、向你要私钥或助记词的，都是骗子。
+- **问: 拆回两种币和整份卖 LP，区别在哪？**
+  答: 拆回：拿到的是 AiLGNS 和 LGNS 两种币，拆这一步不扣税，之后币价涨跌自己承担，要换成 DAI 还得再卖一次。整份卖：直接拿到 DAI，但要等有人按你的价成交，成交时吃单方付 1%，单价只能在参考价 ±10% 以内。从 Gauge 撤押时留下的 5%，两种办法都一样。哪种到手多，取决于当时的行情和挂单情况，本页不做建议。
+- **问: LP 卖单没成交，能撤回来吗？要收费吗？**
+  答: 能。在 https://ailgns.dev/#/otc/lp 自己的挂单里点「撤单」，钱包确认一次，LP 马上退回钱包；到期还没成交的单点「取回」也会退回。挂单、撤单、到期退回都免费，只需要付链上 Gas（DAI）。
+- **问: 我有多少 LP、值多少钱，在哪里看？**
+  答: 连接钱包后，https://ailgns.dev/#/earn 的「撤池子」会分开显示押在官方 Gauge 里的和钱包里的 LP 数量。值多少看参考价：https://ailgns.dev/#/otc/lp 和 https://ailgns.dev/#/chart 都有 AiLGNS-LGNS LP 的参考价。LP 没有能直接卖的池子，所以没有 K 线；参考价是按 LP 里含的币去 DEX 卖出能到手多少折算出来的，会随行情变，不代表一定能按这个价卖掉。
+- **问: LP 卖掉后，买家拿走的是什么，我收到什么？**
+  答: 买家拿走的是你挂出的 LP（也可以只买其中一部分），你的钱包在同一笔交易里收到 DAI。剩下的部分如果不足 1 DAI，挂单会自动下架，点「取回」就退回钱包。
 
 ### MetaMask、OKX、Bitget 与 TokenPocket 钱包如何添加 Anubis Chain（Chain ID 6714）网络？
 
