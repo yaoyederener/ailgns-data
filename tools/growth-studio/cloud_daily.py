@@ -494,7 +494,9 @@ def run_cycle(dry_run: bool = False, only_channel: str = "", force_window: bool 
         used = int(ledger["daily"].get(f"{day_str}:{aid}", 0))
         in_win = dry_run or force_window or (hour in (19, 20, 21, 22))
         next_short = pick_next_short(ledger, "youtube")
-        if used < 1 and in_win and next_short:
+        tok_mtime = int(os.path.getmtime(youtube_pub.TOKEN_PATH)) if os.path.exists(youtube_pub.TOKEN_PATH) else 0
+        auth_err = (ledger.get("auth_error") or {}).get(aid) or {}
+        if used < 1 and in_win and next_short and (dry_run or auth_err.get("mtime") != tok_mtime):
             try:
                 mp4, jpg = ensure_short_media(next_short["slug"])
                 if dry_run:
@@ -511,6 +513,7 @@ def run_cycle(dry_run: bool = False, only_channel: str = "", force_window: bool 
                         privacy="public",
                         is_short=True,
                     )
+                    ledger.setdefault("auth_error", {}).pop(aid, None)
                     ledger["shorts"].setdefault(next_short["slug"], {})["youtube"] = {"at": now_ts, **res}
                     ledger["daily"][f"{day_str}:{aid}"] = used + 1
                     ledger["last_post_at"][aid] = int(time.time())
@@ -519,9 +522,22 @@ def run_cycle(dry_run: bool = False, only_channel: str = "", force_window: bool 
                     log(f"✅ YouTube 中文短视频发布成功 -> {res.get('url')}")
                     notify_boss(f"📺 AiLGNS YouTube 中文主号发布成功\n素材：{next_short['slug']}\n链接：{res.get('url')}")
             except Exception as e:
-                log(f"❌ YouTube 中文发布异常: {e}")
+                err_s = str(e)
+                log(f"❌ YouTube 中文发布异常: {err_s}")
                 if not dry_run:
-                    notify_boss(f"⚠️ AiLGNS YouTube 中文发布失败\n原因：{str(e)[:280]}")
+                    if "invalid_grant" in err_s or "expired or revoked" in err_s:
+                        ledger.setdefault("auth_error", {})[aid] = {"mtime": tok_mtime, "day": day_str, "at": now_ts}
+                        save_json(LEDGER_PATH, ledger)
+                        notify_boss("⚠️ AiLGNS YouTube 中文发布授权已过期（invalid_grant），已自动暂停 YouTube 渠道发布与报警；同步新 token 后将自动恢复。")
+                    else:
+                        last_al = int((ledger.get("err_alert_at") or {}).get(aid, 0))
+                        now_ep = int(time.time())
+                        if now_ep - last_al >= 7200:
+                            ledger.setdefault("err_alert_at", {})[aid] = now_ep
+                            save_json(LEDGER_PATH, ledger)
+                            notify_boss(f"⚠️ AiLGNS YouTube 中文发布失败\n原因：{err_s[:280]}")
+        elif used < 1 and in_win and next_short and auth_err.get("mtime") == tok_mtime:
+            log("⏸️ YouTube 中文 token 仍处于 invalid_grant 熔断状态，等待同步新 token 后自动恢复。")
 
     return dispatched
 
