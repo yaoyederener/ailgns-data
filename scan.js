@@ -174,6 +174,7 @@
   KNOWN["0x7f2bcee23a684600da73b668cfaa7c0efe01a25b"] = "🤖 官方做市机器人（gLGNS）"; // 站长 2026-12-07 gLGNS 即时双向做市合约
   KNOWN["0x88258ef74f372a65b64b0552046d2331623b105c"] = "🛡️ 链上防失联公告牌"; // 站长 2026-12-07 App 离线壳页域名公告合约
   KNOWN["0xdee883146124ab29cd36939c6daf46576e6f681b"] = "⛽ 自动补 Gas 合约"; // 站长 2026-12-06 无管理员自动补气合约
+  KNOWN["0x5b4946b040d1cc4730a54949c51bbdb622258389"] = "🤝 官方撮合 LP 专户"; // 站长 2026-12-08 绑定：撮合 LP 唯一公开专户（普通 EOA）
   /* ⚠️ 涉嫌盗号的钱包（站长 2026-11-24，工单 #429）：全站显示成警告，域名市场不展示它们的挂单。名单要和 lib/flagged.js 一致 */
   var FLAG = {}, FLAG_NAME = "⚠️ 涉嫌盗号钱包";
   ["0x63bd82a6b92baaf35aa21ab9aebbc22d56656069", "0xc5e29a77f8c5d800f9ef43df137fcb54b1503b2e", "0x8da1aad78fdc8348b43d64dad1b612a1f957caff"].forEach(function (x) { FLAG[x] = 1; KNOWN[x] = FLAG_NAME; });
@@ -1853,6 +1854,7 @@
       '<p>有它在，盘口上的最高买价比以前高出一截，而且全天不断档。</p>' +
       '<p class="muted">它是这样循环的：挂买单 → 有客户卖给它 → 把收到的币换回 DAI → 接着挂下一张买单。它自己不囤币，买进多少、换出多少，下面每一笔都能对上。</p><p>团队会继续努力，把买单的价格挂得更高、更稳。</p></section>';
     if (a === C.gen) teamNote = '<section class="card"><h2>🎁 创世分红奖池</h2><p>这是<b>创世域名分红的奖池钱包</b>，地址公开，谁都能查：普通域名的销售收入由团队钱包转进来；奖池满 500 DAI 自动开奖，中奖的钱从这里出——在本站 OTC 买成 AiLGNS，直接转到中奖钱包。</p><p class="muted">下面的余额是直接读链的实时数字。官方区块浏览器页面上的「余额」有时要晚几个小时才更新，以这里为准。<a href="#/bonus">看分红规则和开奖结果 ›</a></p></section>';
+    if (a === "0x5b4946b040d1cc4730a54949c51bbdb622258389") teamNote = '<section class="card"><h2>🤝 官方撮合 LP 唯一专户</h2><p>这是 AiLGNS 官方<b>撮合 LP 唯一公开专户</b>（普通 EOA 钱包，零自定义托管合约），所有进出均在 Anubis 链上实时公开可查。</p><p class="mono" style="word-break:break-all;font-size:13px;font-weight:700;margin:6px 0">0x5b4946b040d1cc4730a54949c51bbdb622258389</p><p><button type="button" class="ghost sc-copy" data-cp="0x5b4946b040d1cc4730a54949c51bbdb622258389">📋 复制官方专户地址</button></p><p class="muted">防骗提醒：凡是私聊发来其它地址要求转币的都是骗子；建议始终通过官方页面核验地址与官方主域名后再发起转账。</p></section>';
     var fastNote = a === C.fast ? '<section class="card"><h2>⚡ 极速预言家奖池</h2><p>这是<b>极速预言家的奖池钱包</b>：客户批量注册域名换票的钱进到这里，猜中的奖金从这里发出（换成 AiLGNS 自动转到中奖的钱包）。</p><p class="muted">余额和每一笔进出都在链上，下面就能查。<a href="#/fast">去极速预言家 →</a></p></section>' : "";
     var S = { head: teamNote + fastNote + (C.market[a] ? '<section class="card"><p class="muted">🏷 这是<b>域名市场的托管合约</b>：所有正在出售的域名都暂时存在这里，不是某个人的钱包。下面列出的是全部在卖的域名。</p></section>' : "") +
       // 用地址查：上面搜索框里已经是地址了，不再重复显示（站长 2026-11-06）；用名字查才显示名字 + 地址

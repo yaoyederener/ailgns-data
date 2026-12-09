@@ -50,11 +50,12 @@
   var selSide = "tokB"; // "ail" | "tokB"
   var amtStr = "";
   var newPoolId = "glgns";
-  var newTargetDai = "1000";
+  var newTargetAil = "100";
   var createOpen = false;
   var cfgEditOpen = false;
   var apiData = null;
   var poolInfo = null;
+  var domainCheck = null;
   var userBals = { ailgns: 0n, glgns: 0n, lgns: 0n, dai: 0n };
   var vaultLocks = null;
   var showAdminTab = false;
@@ -282,9 +283,19 @@
     }, function () { vaultLocks = null; });
   }
 
+  function loadDomainVerify() {
+    var cfg = apiData && apiData.cfg;
+    if (!cfg || !cfg.vault || !A.verifyVaultDomain) { domainCheck = null; return Promise.resolve(); }
+    return A.verifyVaultDomain(cfg.vault, cfg.vaultDomain || "").then(function (r) {
+      domainCheck = r;
+    }, function () {
+      if (cfg.vaultDomain) domainCheck = { ok: false, mode: "rpc_err", vault: low(cfg.vault), domain: cfg.vaultDomain, reason: "链上域名核验节点超时，请稍后重试" };
+    });
+  }
+
   function refreshAll() {
     return Promise.all([loadApi(), loadPools(), loadUserBals()]).then(function () {
-      return loadVaultTurbine();
+      return Promise.all([loadVaultTurbine(), loadDomainVerify()]);
     }).then(function () {
       if (A.isCurrent(pageId)) paintAll();
     });
@@ -373,7 +384,15 @@
       var amtW2 = parseDec(amtStr, sm.dec);
       return K().balance(sm.addr, account).then(function (bal) {
         if (BigInt(bal) < amtW2) throw new Error(T("钱包里的") + " " + sm.sym + " " + T("余额不足"));
-        say(T("请在钱包确认转入") + " " + amtStr + " " + sm.sym + " " + T("到公开专户参与拼车（0 税转账）…"), "");
+        say(T("正在链上实时核验官方专户地址与主域名…"), "");
+        return A.verifyVaultDomain ? A.verifyVaultDomain(cfg.vault, cfg.vaultDomain || "") : Promise.resolve({ ok: true, mode: "addr_only", vault: low(cfg.vault), domain: "" });
+      }).then(function (chk) {
+        domainCheck = chk;
+        if (!chk || !chk.ok || low(chk.vault) !== low(cfg.vault)) {
+          throw new Error("🚫 " + T("安全拦截：") + ((chk && chk.reason) || T("官方域名与专户地址链上核验未通过，已停止转账")));
+        }
+        var dstLabel = chk.domain ? (chk.domain + " (" + cfg.vault + ")") : cfg.vault;
+        say("✅ " + T("链上核验通过！请在钱包确认转入") + " " + amtStr + " " + sm.sym + " → " + dstLabel + "（" + T("请核对尾号") + " " + cfg.vault.slice(-4) + "）…", "");
         return K().send(sm.addr, SEL.transfer + u(cfg.vault) + u(amtW2), function (m) { say(m, ""); }, T("拼车转入") + " " + sm.sym);
       }).then(function (tx) {
         var txh = (tx && (tx.transactionHash || (typeof tx === "string" ? tx : ""))) || "";
@@ -439,12 +458,14 @@
     if (busy) return;
     var cur = (apiData && apiData.cfg) || {};
     var vEl = document.getElementById("lm-cfg-vault");
+    var dmEl = document.getElementById("lm-cfg-domain");
     var rEl = document.getElementById("lm-cfg-recoup");
     var dEl = document.getElementById("lm-cfg-lock");
     var sEl = document.getElementById("lm-cfg-settle");
     var pEl = document.getElementById("lm-cfg-paused");
     var kEl = document.getElementById("lm-cfg-key");
     var vault = vEl ? vEl.value.trim() : (cur.vault || "");
+    var vDom = dmEl ? dmEl.value.trim() : (cur.vaultDomain || "");
     if (!/^0x[0-9a-fA-F]{40}$/.test(vault)) { say(T("请填入正确的 0x 开头 42 位普通钱包地址"), "bad"); return; }
     if (kEl && kEl.value.trim()) {
       adminKeyInput = kEl.value.trim();
@@ -453,6 +474,7 @@
     busy = true; paintBody();
     signAdminPayload("set_config", vault.slice(0, 12), {
       vault: vault,
+      vaultDomain: vDom,
       recoupBps: Math.round(Number(rEl ? rEl.value : ((cur.recoupBps || 350) / 100)) * 100),
       lockDays: Math.round(Number(dEl ? dEl.value : (cur.lockDays || 30))),
       settleEveryDays: Math.round(Number(sEl ? sEl.value : (cur.settleEveryDays || 3))),
@@ -463,9 +485,9 @@
         saveCfgGuard(res.cfg, res.chain);
         if (apiData) { apiData.cfg = Object.assign({}, apiData.cfg, res.cfg); if (res.chain) apiData.chain = res.chain; }
       }
-      say("✅ " + T("专户配置已保存并立即生效！"), "ok");
+      say("✅ " + (res && res.cfg && res.cfg.vaultDomain ? (T("专户与官方域名") + " " + res.cfg.vaultDomain + " " + T("已完成链上双核验并保存！")) : T("专户配置已保存并立即生效！")), "ok");
       paintAll();
-      return loadVaultTurbine().then(function () { if (A.isCurrent(pageId)) paintAll(); });
+      return Promise.all([loadVaultTurbine(), loadDomainVerify()]).then(function () { if (A.isCurrent(pageId)) paintAll(); });
     }).catch(function (e) {
       busy = false; say(K().niceError(e), "bad"); paintBody();
     });
@@ -473,17 +495,33 @@
 
   function opCreateBatch() {
     if (busy) return;
-    var target = Number((document.getElementById("lm-nb-target") || {}).value || newTargetDai || "1000");
+    var ailVal = Number((document.getElementById("lm-nb-ail") || {}).value || newTargetAil || "100");
     var lockD = Number((document.getElementById("lm-nb-lock") || {}).value || (apiData && apiData.cfg && apiData.cfg.lockDays) || "30");
     var setD = Number((document.getElementById("lm-nb-settle") || {}).value || (apiData && apiData.cfg && apiData.cfg.settleEveryDays) || "3");
-    if (!(target >= 55)) { say(T("单边目标最低 55 DAI（双边合体 ≥ 110 DAI 过官方质押门槛）"), "bad"); return; }
+    if (!(ailVal >= 0.1)) { say(T("左端 AiLGNS 目标最低 0.1 个（双边合体需 ≥ 110 DAI 过官方质押门槛）"), "bad"); return; }
     busy = true; paintBody();
-    signAdminPayload("create_batch", newPoolId, { poolId: newPoolId, targetSideDai: target, lockDays: lockD, settleEveryDays: setD })
+    signAdminPayload("create_batch", newPoolId, { poolId: newPoolId, targetAil: ailVal, lockDays: lockD, settleEveryDays: setD })
       .then(postApi)
       .then(function (res) {
         busy = false; createOpen = false;
         if (res && res.batch) selBatchId = res.batch.id;
-        say("🎉 " + ((res && res.batch && res.batch.title) || T("新一期")) + " " + T("已开放拼车！三币均可参与。"), "ok");
+        say("🎉 " + ((res && res.batch && res.batch.title) || T("新一期")) + "（" + ailVal + " AiLGNS）" + T("已开放拼车！三币均可参与。"), "ok");
+        return refreshAll();
+      }).catch(function (e) {
+        busy = false; say(K().niceError(e), "bad"); paintBody();
+      });
+  }
+
+  function opManualLaunchTx(batchId, inputId) {
+    if (busy) return;
+    var tx = ((document.getElementById(inputId) || {}).value || "").trim();
+    if (!/^0x[0-9a-fA-F]{64}$/.test(tx)) { say(T("请粘贴正确的 0x 开头 66 位官方质押交易号"), "bad"); return; }
+    busy = true; paintBody();
+    signAdminPayload("launch_batch", batchId, { batchId: batchId, stakeTx: tx })
+      .then(postApi)
+      .then(function (res) {
+        busy = false;
+        say("🚀 " + ((res && res.batch && res.batch.title) || batchId) + " " + T("手动质押交易已核验登记起息！"), "ok", tx);
         return refreshAll();
       }).catch(function (e) {
         busy = false; say(K().niceError(e), "bad"); paintBody();
@@ -817,11 +855,19 @@
     var vbar = document.getElementById("lm-vbar");
     if (vbar) {
       if (cfg && cfg.vault) {
-        vbar.className = "lm-vbar";
+        var vDom = (domainCheck && domainCheck.ok && domainCheck.domain) || (apiData && apiData.chain && apiData.chain.vault && apiData.chain.vault.primaryDomain) || cfg.vaultDomain || "";
+        var badDom = domainCheck && !domainCheck.ok;
+        vbar.className = "lm-vbar" + (badDom ? " bad" : "");
         vbar.innerHTML =
-          '<span>🔐 ' + T("公开普通专户（零合约漏洞）") + '</span>' +
-          '<a class="mono" href="#/scan/' + esc(cfg.vault) + '">' + esc(A.short(cfg.vault)) + "</a>" +
-          '<em class="lm-vusd">' + T("锁") + " " + (cfg.lockDays || 30) + " " + T("天 · 每") + " " + (cfg.settleEveryDays || 3) + " " + T("天结一次") + "</em>";
+          '<div class="lm-vb-top">' +
+            '<span>🛡️ ' + T("官方撮合 LP 唯一专户") + '</span>' +
+            (vDom && !badDom ? '<em class="lm-dom-tag" data-nolang>🌐 ' + esc(vDom) + "</em>" : "") +
+            '<em class="lm-vusd">' + T("锁") + " " + (cfg.lockDays || 30) + " " + T("天 · 每") + " " + (cfg.settleEveryDays || 3) + " " + T("天结一次") + "</em>" +
+          "</div>" +
+          '<div class="lm-vb-addr">' +
+            '<a class="mono" href="#/scan/' + esc(cfg.vault) + '" title="' + esc(cfg.vault) + '">' + esc(cfg.vault) + "</a>" +
+            '<button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + "</span></button>" +
+          "</div>";
       } else {
         vbar.className = "lm-vbar warn";
         vbar.innerHTML = '<span>⏳ ' + T("专户地址待绑定，请在「专户工作台」一键填入。") + "</span>";
@@ -855,10 +901,16 @@
   }
 
   function progressBarHtml(bt) {
+    var ailTxt = bt.targetAil > 0
+      ? (fmtNum(bt.ailQueuedNum, 4) + " / " + fmtNum(bt.targetAil, 2) + " AiLGNS")
+      : ("$" + fmtNum(bt.ailQueuedDai, 0) + " / $" + fmtNum(bt.targetSideDai, 0));
+    var bTxt = bt.tokBTargetNum > 0
+      ? (fmtNum(bt.tokBQueuedNum, bt.tokBDec === 9 ? 0 : 4) + " / " + fmtNum(bt.tokBTargetNum, bt.tokBDec === 9 ? 0 : 4) + " " + esc(bt.tokBSym))
+      : ("$" + fmtNum(bt.tokBQueuedDai, 0) + " / $" + fmtNum(bt.targetSideDai, 0));
     return '<div class="lm-pb-wrap">' +
-      '<div class="lm-pb-row"><div class="lm-pb-hd"><span>左端 <b>AiLGNS</b>（40%）</span><span>$' + fmtNum(bt.ailQueuedDai, 0) + " / $" + fmtNum(bt.targetSideDai, 0) + " <b>(" + bt.ailFillPct + "%)</b></span></div>" +
+      '<div class="lm-pb-row"><div class="lm-pb-hd"><span>左端 <b>AiLGNS</b>（40%）</span><span>' + ailTxt + " <b>(" + bt.ailFillPct + "%)</b></span></div>" +
         '<div class="lm-pb"><i class="c" style="width:' + bt.ailFillPct + '%"></i></div></div>' +
-      '<div class="lm-pb-row"><div class="lm-pb-hd"><span>右端 <b>' + esc(bt.tokBSym) + '</b>（40%）</span><span>$' + fmtNum(bt.tokBQueuedDai, 0) + " / $" + fmtNum(bt.targetSideDai, 0) + " <b>(" + bt.tokBFillPct + "%)</b></span></div>" +
+      '<div class="lm-pb-row"><div class="lm-pb-hd"><span>右端 <b>' + esc(bt.tokBSym) + '</b>（40%）</span><span>' + bTxt + " <b>(" + bt.tokBFillPct + "%)</b></span></div>" +
         '<div class="lm-pb"><i class="l" style="width:' + bt.tokBFillPct + '%"></i></div></div>' +
     "</div>";
   }
@@ -947,15 +999,39 @@
           "</div></div>"
         : "";
 
-      var open = Boolean(cfg.vault && !cfg.paused);
-      var btnTxt = !open
+      var domBad = !!(domainCheck && !domainCheck.ok);
+      var domName = (domainCheck && domainCheck.ok && domainCheck.domain) || "";
+      var verifyHtml = cfg.vault
+        ? (domBad
+            ? '<div class="lm-verify bad">' +
+                '<b>🚫 ' + T("链上域名与专户地址核验不一致，已自动拦截转账") + "</b>" +
+                '<small>' + esc(domainCheck.reason || T("请联系站长核实后再操作")) + "</small>" +
+              "</div>"
+            : '<div class="lm-verify ' + (domName ? "ok" : "addr") + '">' +
+                '<div class="lm-ver-hd">' +
+                  '<b>' + (domName ? ("✅ " + T("官方域名 + 地址链上双向核验通过")) : ("🛡️ " + T("页面直连官方唯一收款专户"))) + "</b>" +
+                  '<a href="#/scan/' + esc(cfg.vault) + '">' + T("账本核验") + " ›</a>" +
+                "</div>" +
+                (domName ? '<div class="lm-ver-dom"><span>' + T("官方主域名") + '</span><b data-nolang>🌐 ' + esc(domName) + "</b></div>" : "") +
+                '<div class="lm-ver-addr">' +
+                  '<code class="mono">' + esc(cfg.vault) + "</code>" +
+                  '<button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制") + "</span></button>" +
+                "</div>" +
+                '<small class="muted">' + T("直接点下方按钮由页面安全发起转账，无需手动输入地址；钱包弹窗请核对尾号") + " <b>" + esc(cfg.vault.slice(-4)) + "</b>" + T("，转币前系统会再次链上核验。") + "</small>" +
+              "</div>")
+        : "";
+
+      var open = Boolean(cfg.vault && !cfg.paused && !domBad);
+      var btnTxt = domBad
+        ? "🚫 " + T("域名与地址核验未通过，禁止转账")
+        : !open
         ? "⏸ " + T("当前暂停新单接入")
         : hasDraft
           ? "👉 " + T("币已转入，点这里完成拼车登记")
           : !account
             ? "🔗 " + T("连接钱包参与拼车")
             : amtW > 0n
-              ? "🤝 " + T("确认转入") + " " + esc(amtStr) + " " + sm.sym + " " + T("参与") + " " + esc(bt.id)
+              ? "🤝 " + T("核验通过 · 确认转入") + " " + esc(amtStr) + " " + sm.sym
               : "🤝 " + T("输入") + " " + sm.sym + " " + T("数量即可拼车");
 
       body.innerHTML =
@@ -976,6 +1052,7 @@
           '<button type="button" data-lmpct="fill">' + T("填满本期剩余") + "</button>" +
         "</div>" +
         calcHtml +
+        verifyHtml +
         '<button type="button" class="en-go" id="lm-join"' + (busy || !open ? " disabled" : "") + ">" + btnTxt + "</button>" +
         renderSettleList();
       return;
@@ -1054,11 +1131,16 @@
     var showForm = needBind || cfgEditOpen;
 
     // 1) 专户钱包卡片
+    var detectedDom = (domainCheck && domainCheck.domain) || (vc && vc.primaryDomain) || cfg.vaultDomain || "";
     var bindFormHtml =
       '<div class="lm-fgrid">' +
         '<label><span>' + T("撮合专户普通地址（0x...）") + '</span>' +
           '<div class="lm-inrow"><input id="lm-cfg-vault" type="text" placeholder="0x..." value="' + esc(cfg.vault || "") + '">' +
           '<button type="button" class="lm-mini-btn" id="lm-fill-wal">📌 ' + T("填当前钱包") + "</button></div>" +
+        "</label>" +
+        '<label><span>' + T("官方专属域名（.ailgns，选填 · 绑后客户转账前强制「域名+地址」链上双核验）") + ' <a href="#/names" style="color:#6d28d9;text-decoration:underline">' + T("去注册域名 →") + "</a></span>" +
+          '<div class="lm-inrow"><input id="lm-cfg-domain" type="text" placeholder="如 撮合池.ailgns 或 lpmatch.ailgns" value="' + esc(cfg.vaultDomain || "") + '">' +
+          '<button type="button" class="lm-mini-btn" id="lm-det-dom">🔍 ' + T("自动检测") + "</button></div>" +
         "</label>" +
         '<details class="lm-fold"><summary>⚙️ ' + T("高级规则（默认 3.5% 涡轮成本 · 锁 30 天 · 每 3 天结息）") + "</summary>" +
           '<div class="lm-fgrid lm-adv">' +
@@ -1081,9 +1163,10 @@
       ? '<div class="lm-adm-sec lm-step-hi"><div class="en-sec-h"><b>① ' + T("先绑定普通专户地址") + '</b><span class="en-pill">' + T("零合约风险") + "</span></div>" + bindFormHtml + "</div>"
       : '<div class="lm-adm-sec">' +
           '<div class="lm-vhead">' +
-            '<div class="lm-vh-l"><b>✅ ' + T("专户已绑定") + '</b><a class="mono" href="#/scan/' + esc(cfg.vault) + '">' + esc(A.short(cfg.vault)) + '</a>' + (cfg.paused ? '<em class="lm-st warn">' + T("已暂停") + "</em>" : "") + "</div>" +
-            '<div class="lm-vh-r"><button type="button" class="lm-mini-btn" id="lm-cp-v2">📋 ' + T("复制") + '</button><button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button></div>" +
+            '<div class="lm-vh-l"><b>✅ ' + T("专户已绑定") + '</b>' + (detectedDom ? '<em class="lm-dom-tag" data-nolang>🌐 ' + esc(detectedDom) + "</em>" : "") + (cfg.paused ? '<em class="lm-st warn">' + T("已暂停") + "</em>" : "") + "</div>" +
+            '<div class="lm-vh-r"><button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + '</span></button><button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button></div>" +
           "</div>" +
+          '<div class="lm-vb-addr"><a class="mono" href="#/scan/' + esc(cfg.vault) + '">' + esc(cfg.vault) + "</a></div>" +
           (vc ? '<div class="lm-vgrid">' +
             '<div><span>' + T("专户 AiLGNS") + '</span><b class="' + (vc.ailBal > 0 ? "ok" : "warn") + '">' + fmtNum(vc.ailBal, 4) + "</b></div>" +
             '<div><span>' + T("专户 DAI (Gas)") + '</span><b>' + fmtNum(vc.daiBal, 2) + "</b></div>" +
@@ -1093,9 +1176,15 @@
           (showForm ? '<div class="lm-mt8">' + bindFormHtml + "</div>" : "") +
         "</div>";
 
-    // 2) 期次管理（开一期 + 满额统一发车）
+    // 2) 期次管理（开一期 · 按 AiLGNS 数量设目标 · 满额统一发车）
     var opens2 = openBatches();
     var showCreate = createOpen || (!needBind && opens2.length === 0);
+    var curAilPx = (poolInfo && poolInfo.ailPx) || (apiData && apiData.chain && apiData.chain.ailPx) || 910;
+    var curBPx = (poolInfo && poolInfo.pools && poolInfo.pools[newPoolId] && poolInfo.pools[newPoolId].bPx) || (apiData && apiData.chain && (newPoolId === "lgns" ? apiData.chain.lgnsPx : apiData.chain.glgnsPx)) || 0;
+    var nbAilNum = Number(newTargetAil) || 100;
+    var nbSideDai = nbAilNum * curAilPx;
+    var nbBNeed = curBPx > 0 ? nbSideDai / curBPx : 0;
+    var nbBSym = newPoolId === "lgns" ? "LGNS" : "gLGNS";
     var createForm = showCreate
       ? '<div class="lm-adv">' +
           '<div class="lm-sides">' +
@@ -1103,10 +1192,11 @@
             '<button type="button" class="lm-side' + (newPoolId === "lgns" ? " on" : "") + '" data-newpool="lgns"><b>AiLGNS / LGNS</b><small>' + T("LGNS 持币人") + "</small></button>" +
           "</div>" +
           '<div class="lm-fgrid lm-mt8">' +
-            '<label><span>' + T("单边目标金额（DAI，双边合计×2）") + '</span>' +
+            '<label><span>' + T("左端目标（个 AiLGNS · 右端自动 1:1 估值配平）") + '</span>' +
               '<div class="lm-presets">' +
-                ["100", "500", "2000", "5000", "10000"].map(function (v) { return '<button type="button" class="lm-mini-btn' + (String(newTargetDai) === v ? " on" : "") + '" data-newtgt="' + v + '">$' + v + "</button>"; }).join("") +
-              '</div><input id="lm-nb-target" type="text" inputmode="numeric" value="' + esc(newTargetDai) + '">' +
+                ["1", "10", "50", "100"].map(function (v) { return '<button type="button" class="lm-mini-btn' + (String(newTargetAil) === v ? " on" : "") + '" data-newail="' + v + '">' + v + " AiLGNS</button>"; }).join("") +
+              '</div><input id="lm-nb-ail" type="text" inputmode="decimal" value="' + esc(newTargetAil) + '">' +
+              '<small class="muted">单边约 <b>$' + fmtNum(nbSideDai, 0) + "</b>" + (nbBNeed > 0 ? (" · 右端需配约 <b>" + fmtNum(nbBNeed, newPoolId === "lgns" ? 0 : 4) + " " + nbBSym + "</b>") : "") + " · 双边合计 ≈$" + fmtNum(nbSideDai * 2, 0) + "</small>" +
             "</label>" +
             '<div class="lm-frow2">' +
               '<label><span>' + T("最少锁定期（天）") + '</span><input id="lm-nb-lock" type="text" inputmode="numeric" value="' + esc(cfg.lockDays || 30) + '"></label>' +
@@ -1146,6 +1236,11 @@
           '<button type="button" class="en-go" data-oplaunch="' + esc(bt.id) + '"' + (busy || !bt.readyToLaunch ? " disabled" : "") + '>🚀 ' + (bt.readyToLaunch ? T("满额统一发车（一键加池 + 质押）") : T("双边各满 $55 后即可一键发车")) + "</button>" +
           (!qEntries.length ? '<button type="button" class="lm-mini-btn" data-opclose="' + esc(bt.id) + '">关闭空期</button>' : "") +
         "</div>" +
+        (bt.readyToLaunch
+          ? '<details class="lm-fold lm-mt8"><summary>🔧 ' + T("若已在官方页手动加池并质押：点此贴质押交易号登记起息") + "</summary>" +
+              '<div class="lm-manual-st lm-mt8"><input id="lm-ml-' + esc(bt.id) + '" type="text" placeholder="粘贴官方 Gauge 质押交易号 0x..."><button type="button" class="lm-mini-btn" data-opml="' + esc(bt.id) + '">' + T("核验起息") + "</button></div>" +
+            "</details>"
+          : "") +
       "</div>";
     }).join("");
 
@@ -1314,21 +1409,30 @@
       if (account) fill(account);
       else { try { K().useMarket("ailgns"); } catch (e) {} K().connect().then(function (a) { account = low(a); fill(account); paintHero(); wire(); }, function (e) { say(K().niceError(e), "bad"); }); }
     };
-    var cp2 = document.getElementById("lm-cp-v2");
-    if (cp2) cp2.onclick = function () {
-      var v = apiData && apiData.cfg && apiData.cfg.vault; if (!v) return;
-      var ok = function () { var old = cp2.textContent; cp2.textContent = "✅ " + T("已复制"); setTimeout(function () { if (document.body.contains(cp2)) cp2.textContent = old; }, 1800); };
-      try { navigator.clipboard.writeText(v).then(ok, function () { throw 0; }); } catch (e) {
-        try { var ta = document.createElement("textarea"); ta.value = v; ta.style.cssText = "position:fixed;left:-999px"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); ok(); } catch (e2) {}
-      }
+    var dd = document.getElementById("lm-det-dom");
+    if (dd) dd.onclick = function () {
+      var v = ((document.getElementById("lm-cfg-vault") || {}).value || (apiData && apiData.cfg && apiData.cfg.vault) || "").trim();
+      if (!/^0x[0-9a-fA-F]{40}$/.test(v)) { say(T("请先填入正确的 0x 专户地址"), "bad"); return; }
+      say(T("正在链上读取该专户的主域名…"), "");
+      (A.verifyVaultDomain ? A.verifyVaultDomain(v, "") : Promise.resolve(null)).then(function (r) {
+        if (r && r.domain) {
+          var el = document.getElementById("lm-cfg-domain");
+          if (el) el.value = r.domain;
+          say(r.ok ? ("✅ " + T("检测到专户链上主域名：") + r.domain + "（" + T("点击「保存修改」即可永久锁定双核验") + "）") : ("⚠️ " + (r.reason || "")), r.ok ? "ok" : "bad");
+        } else {
+          say(T("该专户暂未设置 .ailgns / .lgns 主域名；用专户钱包到「域名」页注册并设为「主名字」后再点此自动检测。"), "bad");
+        }
+      });
     };
     var tc = document.getElementById("lm-tog-create"); if (tc) tc.onclick = function () { createOpen = !createOpen; paintBody(); wire(); };
     Array.prototype.forEach.call(root.querySelectorAll("[data-newpool]"), function (b) {
       b.onclick = function () { newPoolId = b.getAttribute("data-newpool"); paintBody(); wire(); };
     });
-    Array.prototype.forEach.call(root.querySelectorAll("[data-newtgt]"), function (b) {
-      b.onclick = function () { newTargetDai = b.getAttribute("data-newtgt"); var el = document.getElementById("lm-nb-target"); if (el) el.value = newTargetDai; paintBody(); wire(); };
+    Array.prototype.forEach.call(root.querySelectorAll("[data-newail]"), function (b) {
+      b.onclick = function () { newTargetAil = b.getAttribute("data-newail"); var el = document.getElementById("lm-nb-ail"); if (el) el.value = newTargetAil; paintBody(); wire(); };
     });
+    var nbInp = document.getElementById("lm-nb-ail");
+    if (nbInp) nbInp.oninput = function () { newTargetAil = nbInp.value; paintBody(); wire(); var n = document.getElementById("lm-nb-ail"); if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {} } };
     var nb = document.getElementById("lm-nb-go"); if (nb) nb.onclick = opCreateBatch;
 
     var allB = batches(), allE = (apiData && apiData.allEntries) || [], allPay = (apiData && apiData.allPayouts) || [];
@@ -1337,6 +1441,9 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-oplaunch]"), function (b) {
       b.onclick = function () { var bt = allB.find(function (x) { return x.id === b.getAttribute("data-oplaunch"); }); if (bt) opLaunchBatch(bt); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-opml]"), function (b) {
+      b.onclick = function () { var id = b.getAttribute("data-opml"); opManualLaunchTx(id, "lm-ml-" + id); };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-opclose]"), function (b) {
       b.onclick = function () { opCloseEmptyBatch(b.getAttribute("data-opclose")); };

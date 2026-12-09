@@ -1337,7 +1337,107 @@
     if (opts.innerOnly) return inner;
     return '<nav class="ad-nav" aria-label="后台导航"' + (opts.id ? ' id="' + esc(opts.id) + '"' : "") + (opts.hidden ? " hidden" : "") + ">" + (opts.hidden ? "" : inner) + "</nav>";
   }
-  window.AIL = { useBundle: function (k) { return loadBundle(k); }, adNav: adNav, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, posterFull: posterFull, isPhone: isPhone, claimPriHtml: claimPriHtml, inviteGroupHtml: inviteGroupHtml, inviteGroupBind: inviteGroupBind, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
+  var LP_VAULT = "0x5b4946b040d1cc4730a54949c51bbdb622258389";
+  var NAME_REGS = { ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" };
+  function abiStr(s) {
+    var b = new TextEncoder().encode(s), h = "";
+    for (var i = 0; i < b.length; i++) h += b[i].toString(16).padStart(2, "0");
+    var lenHex = b.length.toString(16).padStart(64, "0");
+    var padLen = Math.ceil(h.length / 64) * 64 || 64;
+    return "0000000000000000000000000000000000000000000000000000000000000020" + lenHex + h.padEnd(padLen, "0");
+  }
+  function decAbiStr(hex) {
+    if (!hex || hex.length < 130) return "";
+    try {
+      var off = parseInt(hex.slice(2, 66), 16) * 2;
+      var len = parseInt(hex.slice(2 + off, 66 + off), 16);
+      if (!len || len > 256) return "";
+      var raw = hex.slice(66 + off, 66 + off + len * 2);
+      var arr = new Uint8Array(len);
+      for (var i = 0; i < len; i++) arr[i] = parseInt(raw.slice(i * 2, i * 2 + 2), 16);
+      return new TextDecoder().decode(arr);
+    } catch (e) { return ""; }
+  }
+  function normDomain(d) {
+    d = String(d || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
+    if (!d) return null;
+    if (d.indexOf(".") < 0) d = d + ".ailgns";
+    var m = d.match(/^([a-z0-9\u4e00-\u9fff-]{2,32})\.(ailgns|lgns)$/);
+    return m ? { label: m[1], tld: m[2], full: m[1] + "." + m[2], reg: NAME_REGS[m[2]] } : null;
+  }
+  // 🛡️ 链上双向核验：resolve(domain) === vault 且 nameOf(vault) === domain（防转错/防域名与地址不一致）
+  function verifyVaultDomain(vault, expectedDomain) {
+    var v = String(vault || "").trim().toLowerCase();
+    if (!isAddr(v)) return Promise.resolve({ ok: false, mode: "bad_addr", vault: v, domain: "", reason: "收款地址格式无效" });
+    var exp = normDomain(expectedDomain);
+    if (exp) {
+      return rpcMany([
+        ["eth_call", [{ to: exp.reg, data: "0x461a4478" + abiStr(exp.label) }, "latest"]],
+        ["eth_call", [{ to: exp.reg, data: "0xf5c57382" + pad(v) }, "latest"]]
+      ]).then(function (rs) {
+        var resolved = rs[0] && rs[0].length >= 66 ? ("0x" + rs[0].slice(-40)).toLowerCase() : "";
+        var priLabel = decAbiStr(rs[1]).trim().toLowerCase();
+        var priFull = priLabel ? (priLabel + "." + exp.tld) : "";
+        var fwdOk = resolved === v;
+        var revOk = priLabel === exp.label;
+        var ok = fwdOk && revOk;
+        var reason = ok ? "" : (!fwdOk ? ("域名 " + exp.full + " 链上解析地址与专户不一致") : ("专户地址当前未将 " + exp.full + " 设为主域名"));
+        return { ok: ok, mode: "locked", vault: v, domain: exp.full, resolved: resolved, primaryDomain: priFull, forwardOk: fwdOk, reverseOk: revOk, reason: reason };
+      }).catch(function () {
+        return { ok: false, mode: "rpc_err", vault: v, domain: exp.full, resolved: "", primaryDomain: "", forwardOk: false, reverseOk: false, reason: "链上域名核验节点超时，请稍后重试" };
+      });
+    }
+    return rpcMany([
+      ["eth_call", [{ to: NAME_REGS.ailgns, data: "0xf5c57382" + pad(v) }, "latest"]],
+      ["eth_call", [{ to: NAME_REGS.lgns,   data: "0xf5c57382" + pad(v) }, "latest"]]
+    ]).then(function (rs) {
+      var l1 = decAbiStr(rs[0]).trim().toLowerCase(), l2 = decAbiStr(rs[1]).trim().toLowerCase();
+      var pick = l1 ? { label: l1, tld: "ailgns", reg: NAME_REGS.ailgns } : (l2 ? { label: l2, tld: "lgns", reg: NAME_REGS.lgns } : null);
+      if (!pick) return { ok: true, mode: "addr_only", vault: v, domain: "", resolved: v, primaryDomain: "", forwardOk: true, reverseOk: false, reason: "" };
+      var full = pick.label + "." + pick.tld;
+      return call(pick.reg, "0x461a4478" + abiStr(pick.label)).then(function (rh) {
+        var resolved = rh && rh.length >= 66 ? ("0x" + rh.slice(-40)).toLowerCase() : "";
+        var fwdOk = resolved === v;
+        return { ok: fwdOk, mode: "auto", vault: v, domain: full, resolved: resolved, primaryDomain: full, forwardOk: fwdOk, reverseOk: true, reason: fwdOk ? "" : ("专户主域名 " + full + " 链上解析与地址不一致") };
+      });
+    }).catch(function () {
+      return { ok: true, mode: "addr_only", vault: v, domain: "", resolved: v, primaryDomain: "", forwardOk: true, reverseOk: false, reason: "" };
+    });
+  }
+  function copyText(val, btn) {
+    val = String(val || "");
+    if (!val) return;
+    if (window.AIL && window.AIL.addrCopyBlocked && window.AIL.addrCopyBlocked(val)) {
+      if (window.AIL.addrGuardWarn) window.AIL.addrGuardWarn();
+      return;
+    }
+    var flash = function () {
+      if (!btn) return;
+      var sp = btn.querySelector("span") || btn;
+      var old = btn.getAttribute("data-ail-old") || sp.textContent;
+      if (!btn.getAttribute("data-ail-old")) btn.setAttribute("data-ail-old", old);
+      var okTxt = "✅ " + (window.AIL_LANG_T ? window.AIL_LANG_T("已复制") : "已复制");
+      sp.textContent = okTxt;
+      clearTimeout(btn._cpT);
+      btn._cpT = setTimeout(function () { if (document.body.contains(sp)) sp.textContent = old; }, 1800);
+    };
+    var fallback = function () {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = val; ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;left:-999px;top:0";
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, 999);
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        if (ok) flash();
+      } catch (e2) {}
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(val).then(flash, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+  window.AIL = { useBundle: function (k) { return loadBundle(k); }, adNav: adNav, LP_VAULT: LP_VAULT, copyText: copyText, verifyVaultDomain: verifyVaultDomain, normDomain: normDomain, repayRefresh: repayRefresh, sure: sure, sure2: sure2, askText: askText, errTip: errTip, posterBox: posterBox, posterFull: posterFull, isPhone: isPhone, claimPriHtml: claimPriHtml, inviteGroupHtml: inviteGroupHtml, inviteGroupBind: inviteGroupBind, quiet: function (ms) { quietUntil = Date.now() + (ms || 10000); }, freshCheck: function () { freshCheck(); }, toDai: toDai, timeBJ: timeBJ,
     // 站长自己的钱包：本站不显示它们的域名、创世编号，域名搜到也不显示指向哪个地址（链上匿名）
     hidden: { "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6": 1, "0x89dd06754bb239b6c4c92bc47c8fa72889084e27": 1 },
     // 站长和四哥注册的前 4 个创世域名：不进「最近被抢注」、不显示编号和持有人（站长要求）
@@ -1680,9 +1780,24 @@
   }
   // 🎯 点击跨链桥 / 闪兑 / 涡轮输入槽空白区域也自动聚焦输入框并触发红框高亮（防手机点歪没反应）
   document.addEventListener("click", function (e) {
+    var cpBtn = e.target && e.target.closest ? e.target.closest("[data-ail-cp]") : null;
+    if (cpBtn) { e.preventDefault(); copyText(cpBtn.getAttribute("data-ail-cp"), cpBtn); return; }
     var b = e.target && e.target.closest ? e.target.closest(".u2d-box") : null;
     if (!b || (e.target.closest && e.target.closest("button,a,input,textarea,select,label"))) return;
     var inp = b.querySelector("input:not([disabled]):not([readonly])");
     if (inp) { try { inp.focus(); } catch (x) {} }
   });
+  // 🛡️ 页脚官方撮合 LP 专户自动检测链上主域名（一旦站长给专户注册并设好 .ailgns 主域名，全站页脚自动亮绿牌）
+  setTimeout(function () {
+    try {
+      var domEl = document.getElementById("foot-lp-dom");
+      if (!domEl) return;
+      verifyVaultDomain(LP_VAULT, "").then(function (r) {
+        if (r && r.ok && r.domain && document.body.contains(domEl)) {
+          domEl.textContent = "🌐 " + r.domain;
+          domEl.hidden = false;
+        }
+      }).catch(function () {});
+    } catch (e) {}
+  }, 1400);
 })();

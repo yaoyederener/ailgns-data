@@ -3912,7 +3912,22 @@ body.otc-page #hn-tick-wrap,body.otc-page #hn-tick{display:none}
 .foot-more summary { cursor: pointer; color: #7c5cff; font-weight: 600; font-size: 13px; padding: 6px 0; }
 .foot-more > p { margin: 10px 0 12px; }
 .foot-more .foot-links { margin-bottom: 12px; }
-@media (max-width: 600px) { .foot-brand { grid-template-columns: 1fr; justify-items: start; } }
+/* 🛡️ 全站页脚官方撮合 LP 唯一专户核验条（2026-12-09 站长要求：防转错 + 一键复制 + 链上主域名联动） */
+.foot-lp { grid-column: 1 / -1; padding: 10px 13px; border-radius: 14px; background: rgba(255, 255, 255, .86); border: 1px solid #dfd4fa; display: grid; gap: 6px; }
+.foot-lp-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
+.foot-lp-t { font-weight: 800; color: #3b227a; }
+.foot-lp-dom { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #065f46; font-weight: 800; font-size: 11.5px; }
+.foot-lp-chk { margin-left: auto; color: #6d28d9; font-weight: 700; font-size: 12px; text-decoration: none; white-space: nowrap; }
+.foot-lp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.foot-lp-addr { font-size: 12.5px; font-weight: 700; color: #24164f; word-break: break-all; line-height: 1.4; flex: 1 1 220px; min-width: 0; }
+.foot-lp-cp { flex: none; min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 1px solid #cbbaf8; background: #f5f0ff; color: #5b21b6; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; box-shadow: none; transition: transform .12s ease, background .15s ease; }
+.foot-lp-cp:active { transform: scale(.97); }
+html.night .foot-lp { background: rgba(24, 19, 48, .72); border-color: rgba(167, 139, 250, .28); }
+html.night .foot-lp-t, html.night .foot-lp-addr { color: #ede9fe; }
+html.night .foot-lp-dom { background: rgba(6, 95, 70, .38); color: #6ee7b7; }
+html.night .foot-lp-chk { color: #c4b5fd; }
+html.night .foot-lp-cp { background: rgba(91, 33, 182, .35); border-color: rgba(167, 139, 250, .4); color: #ede9fe; }
+@media (max-width: 600px) { .foot-brand { grid-template-columns: 1fr; justify-items: start; } .foot-lp-addr { font-size: 11.5px; } .foot-lp-cp { width: 100%; justify-content: center; } }
 /* 🔁 aiswap 页（2026-11-09）：浅紫配色，先按 390 宽手机做 */
 .as-seg { display: flex; gap: 6px; margin: 0 0 12px; } .as-seg button { flex: 1; padding: 10px 6px; border-radius: 14px; border: 1px solid #e3d8ff; background: #fff; color: #6b5aa6; font-size: 14px; font-weight: 600; box-shadow: none; } .as-seg button.on { background: #efe7ff; color: #5a35d6; border-color: #c9b8ff; }
 .as-box .as-row { margin: 8px 0; } .as-row label { display: flex; justify-content: space-between; font-size: 12.5px; color: #6b5aa6; margin-bottom: 4px; }
@@ -10898,13 +10913,34 @@ html.night .en-lm-cta b { color: #ede9fe; }
 html.night .en-lm-cta small { color: #c4b5fd; }
 
 .lm-hico { background: linear-gradient(135deg, #7c3aed 0%, #4f46e5 55%, #059669 100%); }
-.lm-vbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 9px 12px; border-radius: 13px; background: rgba(255, 255, 255, .84); border: 1px solid rgba(109, 40, 217, .14); font-size: 12px; color: #3b2a6d; line-height: 1.45; }
-.lm-vbar a { font-weight: 800; color: #5b21b6; word-break: break-all; text-decoration: underline; }
+.lm-vbar { display: grid; gap: 6px; padding: 10px 12px; border-radius: 13px; background: rgba(255, 255, 255, .88); border: 1px solid rgba(109, 40, 217, .16); font-size: 12px; color: #3b2a6d; line-height: 1.45; }
+.lm-vb-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; font-weight: 700; }
+.lm-vb-addr { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lm-vb-addr a { font-weight: 800; color: #5b21b6; word-break: break-all; text-decoration: underline; font-size: 12px; flex: 1 1 200px; min-width: 0; }
+.lm-dom-tag { font-style: normal; display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #065f46; font-weight: 800; font-size: 11.5px; }
 .lm-vbar.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; font-weight: 700; }
+.lm-vbar.bad { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
 .lm-vusd { font-style: normal; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #065f46; font-weight: 800; font-size: 11px; }
+.lm-verify { padding: 11px 12px; border-radius: 14px; display: grid; gap: 6px; font-size: 12.5px; }
+.lm-verify.ok { background: #ecfdf5; border: 1.5px solid #6ee7b7; color: #065f46; }
+.lm-verify.addr { background: #f8f5ff; border: 1.5px solid #d8cbf8; color: #3b227a; }
+.lm-verify.bad { background: #fef2f2; border: 1.5px solid #f87171; color: #991b1b; }
+.lm-ver-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lm-ver-hd a { color: #5b21b6; font-weight: 700; font-size: 12px; text-decoration: none; white-space: nowrap; }
+.lm-ver-dom { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 9px; border-radius: 9px; background: rgba(255, 255, 255, .75); }
+.lm-ver-dom b { color: #047857; font-size: 13.5px; }
+.lm-ver-addr { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 6px 9px; border-radius: 10px; background: rgba(255, 255, 255, .82); border: 1px solid rgba(109, 40, 217, .12); }
+.lm-ver-addr code { font-size: 12px; font-weight: 800; color: #24164f; word-break: break-all; flex: 1 1 180px; min-width: 0; }
 html.night .lm-vbar { background: rgba(18, 15, 40, .58); border-color: rgba(167, 139, 250, .24); color: #ddd6fe; }
-html.night .lm-vbar a { color: #c4b5fd; }
+html.night .lm-vb-addr a { color: #c4b5fd; }
+html.night .lm-dom-tag { background: rgba(6, 95, 70, .38); color: #6ee7b7; }
 html.night .lm-vbar.warn { background: rgba(146, 64, 14, .28); border-color: rgba(251, 191, 36, .4); color: #fde68a; }
+html.night .lm-verify.ok { background: rgba(6, 78, 59, .35); border-color: rgba(52, 211, 153, .45); color: #a7f3d0; }
+html.night .lm-verify.addr { background: rgba(32, 24, 64, .75); border-color: rgba(167, 139, 250, .35); color: #ede9fe; }
+html.night .lm-verify.bad { background: rgba(127, 29, 29, .4); border-color: rgba(248, 113, 113, .5); color: #fecaca; }
+html.night .lm-ver-dom, html.night .lm-ver-addr { background: rgba(15, 12, 34, .65); border-color: rgba(167, 139, 250, .2); }
+html.night .lm-ver-addr code { color: #f5f3ff; }
+html.night .lm-ver-hd a { color: #c4b5fd; }
 .lm-tabs.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lm-split { padding: 10px 12px; border-radius: 14px; background: #faf8ff; border: 1px solid #e6def9; display: grid; gap: 7px; }
 .lm-sp-bar { display: flex; height: 28px; border-radius: 9px; overflow: hidden; font-size: 11.5px; font-weight: 900; color: #fff; text-align: center; line-height: 28px; }

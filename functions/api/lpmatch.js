@@ -30,8 +30,42 @@ const SEL = {
   reserves: "0x0902f1ac",
   lpOf: "0x963fdeb3",
   pending: "0xb3204c26",
-  turbClaimed: "0x9886c2a5"
+  turbClaimed: "0x9886c2a5",
+  nameOf: "0xf5c57382",
+  resolve: "0x461a4478"
 };
+const NAME_REGS = {
+  ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988",
+  lgns:   "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3"
+};
+
+function encAbiStr(s) {
+  const bytes = new TextEncoder().encode(s);
+  let hex = "";
+  for (let i = 0; i < bytes.length; i++) hex += bytes[i].toString(16).padStart(2, "0");
+  const lenHex = bytes.length.toString(16).padStart(64, "0");
+  const padLen = Math.ceil(hex.length / 64) * 64 || 64;
+  return "0000000000000000000000000000000000000000000000000000000000000020" + lenHex + hex.padEnd(padLen, "0");
+}
+function decAbiStr(hex) {
+  if (!hex || hex.length < 130) return "";
+  try {
+    const off = parseInt(hex.slice(2, 66), 16) * 2;
+    const len = parseInt(hex.slice(2 + off, 66 + off), 16);
+    if (!len || len > 256) return "";
+    const raw = hex.slice(66 + off, 66 + off + len * 2);
+    const arr = new Uint8Array(len);
+    for (let i = 0; i < len; i++) arr[i] = parseInt(raw.slice(i * 2, i * 2 + 2), 16);
+    return new TextDecoder().decode(arr);
+  } catch (e) { return ""; }
+}
+function parseDomainInput(raw) {
+  let d = String(raw || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
+  if (!d) return null;
+  if (!d.includes(".")) d = d + ".ailgns";
+  const m = d.match(/^([a-z0-9\u4e00-\u9fff-]{2,32})\.(ailgns|lgns)$/);
+  return m ? { label: m[1], tld: m[2], full: m[1] + "." + m[2], reg: NAME_REGS[m[2]] } : { bad: true, raw: d };
+}
 
 const low = (s) => String(s || "").toLowerCase();
 const isAddr = (s) => /^0x[0-9a-f]{40}$/.test(low(s));
@@ -89,6 +123,7 @@ function verifyAdmin(env, cfg, b, hdrKey) {
 async function loadCfg(kv) {
   const saved = kv ? await kv.get(K_CFG, "json") : null;
   const vault = low((saved && saved.vault) || LPMATCH.defaultVault || "");
+  const vaultDomain = String((saved && saved.vaultDomain) || LPMATCH.defaultVaultDomain || "").trim().toLowerCase();
   const leader = low((saved && saved.leader) || vault || "");
   const operator = low((saved && saved.operator) || vault || LPMATCH.owner);
   const recoupBps = Math.max(LPMATCH.minRecoupBps, Math.min(LPMATCH.maxRecoupBps, Number(saved && saved.recoupBps) || LPMATCH.defaultRecoupBps));
@@ -97,7 +132,7 @@ async function loadCfg(kv) {
   const paused = !!(saved && saved.paused);
   const note = String((saved && saved.note) || "");
   return {
-    vault, leader, operator, owner: LPMATCH.owner,
+    vault, vaultDomain, leader, operator, owner: LPMATCH.owner,
     recoupBps, lockDays, settleEveryDays, paused, note,
     updatedAt: (saved && saved.updatedAt) || 0,
     ailSideBps: LPMATCH.ailSideBps,
@@ -134,7 +169,9 @@ async function readVaultChain(vault) {
     [LPMATCH.contracts.gaugeMgr, SEL.lpOf + padRaw(LPMATCH.pools.lgns.pair) + padRaw(vault)],
     [LPMATCH.contracts.gaugeMgr, SEL.pending + padRaw(LPMATCH.pools.glgns.pair) + padRaw(vault)],
     [LPMATCH.contracts.gaugeMgr, SEL.pending + padRaw(LPMATCH.pools.lgns.pair) + padRaw(vault)],
-    [LPMATCH.contracts.turbine,  SEL.turbClaimed + padRaw(vault)]
+    [LPMATCH.contracts.turbine,  SEL.turbClaimed + padRaw(vault)],
+    [NAME_REGS.ailgns,           SEL.nameOf + padRaw(vault)],
+    [NAME_REGS.lgns,             SEL.nameOf + padRaw(vault)]
   ] : [];
 
   const all = baseCalls.concat(vCalls);
@@ -160,16 +197,20 @@ async function readVaultChain(vault) {
 
   if (isAddr(vault)) {
     const o = 3;
+    const priAil = decAbiStr(res[o + 9]).trim().toLowerCase();
+    const priLg = decAbiStr(res[o + 10]).trim().toLowerCase();
+    const primaryDomain = priAil ? (priAil + ".ailgns") : (priLg ? (priLg + ".lgns") : "");
     out.vault = {
-      ailBal:      toDec(bi(res[o]), 18),
-      daiBal:      toDec(bi(res[o + 1]), 18),
-      glgnsBal:    toDec(bi(res[o + 2]), 18),
-      lgnsBal:     toDec(bi(res[o + 3]), 9),
-      lpGlgns:     bi(res[o + 4]).toString(),
-      lpLgns:      bi(res[o + 5]).toString(),
-      pendGlgns:   toDec(bi(res[o + 6]), 18),
-      pendLgns:    toDec(bi(res[o + 7]), 18),
-      turbClaimed: toDec(bi(res[o + 8]), 18)
+      ailBal:        toDec(bi(res[o]), 18),
+      daiBal:        toDec(bi(res[o + 1]), 18),
+      glgnsBal:      toDec(bi(res[o + 2]), 18),
+      lgnsBal:       toDec(bi(res[o + 3]), 9),
+      lpGlgns:       bi(res[o + 4]).toString(),
+      lpLgns:        bi(res[o + 5]).toString(),
+      pendGlgns:     toDec(bi(res[o + 6]), 18),
+      pendLgns:      toDec(bi(res[o + 7]), 18),
+      turbClaimed:   toDec(bi(res[o + 8]), 18),
+      primaryDomain
     };
   }
   return out;
@@ -220,8 +261,11 @@ function enrichBatch(bt, entries, chain) {
   const bQNum = toDec(bQWei, tokB.dec);
   const ailQDai = ailQNum * ailPx;
   const bQDai = bQNum * bPx;
-  const target = Math.max(LPMATCH.minLaunchSideDai, Number(bt.targetSideDai) || 1000);
-  const ailTargetNum = ailPx > 0 ? target / ailPx : 0;
+  const targetAil = Number(bt.targetAil) > 0 ? r6(Number(bt.targetAil)) : 0;
+  const target = targetAil > 0 && ailPx > 0
+    ? Math.max(LPMATCH.minLaunchSideDai, Math.round(targetAil * ailPx))
+    : Math.max(LPMATCH.minLaunchSideDai, Number(bt.targetSideDai) || 1000);
+  const ailTargetNum = targetAil > 0 ? targetAil : (ailPx > 0 ? target / ailPx : 0);
   const bTargetNum = bPx > 0 ? target / bPx : 0;
 
   let exitPlan = null;
@@ -244,6 +288,8 @@ function enrichBatch(bt, entries, chain) {
     poolName: pool.name,
     tokBSym: tokB.sym,
     tokBDec: tokB.dec,
+    targetSideDai: target,
+    targetAil,
     ailQueuedWei: ailQWei.toString(),
     ailQueuedNum: r6(ailQNum),
     ailQueuedDai: Math.round(ailQDai * 100) / 100,
@@ -557,7 +603,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
   const act = b.action;
 
-  // 4.1 绑定/修改专户与默认参数
+  // 4.1 绑定/修改专户与默认参数（支持绑定 .ailgns / .lgns 官方主域名并做链上双向核验）
   if (act === "set_config") {
     const vault = b.vault !== undefined ? low(String(b.vault).trim()) : cfg.vault;
     const leader = b.leader !== undefined ? low(String(b.leader).trim()) : cfg.leader;
@@ -565,6 +611,32 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     if (vault && !isAddr(vault)) return J({ ok: false, error: "专户普通地址格式不对（需 0x 开头 42 位）" }, 400);
     if (leader && !isAddr(leader)) return J({ ok: false, error: "提供方地址格式不对" }, 400);
     if (operator && !isAddr(operator)) return J({ ok: false, error: "运营地址格式不对" }, 400);
+
+    let vaultDomain = cfg.vaultDomain || "";
+    if (b.vaultDomain !== undefined) {
+      const rawDom = String(b.vaultDomain || "").trim();
+      if (!rawDom) {
+        vaultDomain = "";
+      } else {
+        const pd = parseDomainInput(rawDom);
+        if (!pd || pd.bad) return J({ ok: false, error: "官方域名格式不对，请填类似 撮合池.ailgns 或 lpmatch.ailgns" }, 400);
+        if (!vault) return J({ ok: false, error: "请先绑定专户地址再绑定域名" }, 400);
+        // 链上双向核验：resolve(label) === vault 且 nameOf(vault) === label
+        const [resHex, priHex] = await Promise.all([
+          rpc("eth_call", [{ to: pd.reg, data: SEL.resolve + encAbiStr(pd.label) }, "latest"]).catch(() => ""),
+          rpc("eth_call", [{ to: pd.reg, data: SEL.nameOf + padRaw(vault) }, "latest"]).catch(() => "")
+        ]);
+        const resolved = resHex && resHex.length >= 66 ? low("0x" + resHex.slice(-40)) : "";
+        const priLabel = decAbiStr(priHex).trim().toLowerCase();
+        if (resolved !== vault) {
+          return J({ ok: false, error: "链上核验未通过：" + pd.full + " 当前未指向专户地址 " + vault.slice(0, 8) + "…，请先用专户钱包在「域名」页注册并指向本地址" }, 400);
+        }
+        if (priLabel !== pd.label) {
+          return J({ ok: false, error: "链上核验未通过：专户地址尚未把 " + pd.full + " 设为「主名字」，请到「域名」页点设为我的主名字后再绑定" }, 400);
+        }
+        vaultDomain = pd.full;
+      }
+    }
 
     const recoupBps = b.recoupBps !== undefined
       ? Math.max(LPMATCH.minRecoupBps, Math.min(LPMATCH.maxRecoupBps, Math.round(Number(b.recoupBps))))
@@ -579,6 +651,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const nextCfg = {
       vault,
+      vaultDomain,
       leader: leader || vault,
       operator: operator || vault || LPMATCH.owner,
       owner: LPMATCH.owner,
@@ -600,12 +673,22 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     return J({ ok: true, cfg: nextCfg, chain });
   }
 
-  // 4.2 开新一期拼车批次
+  // 4.2 开新一期拼车批次（支持直接按 AiLGNS 数量如 100 个设目标，自动按实时价算单边 DAI 额度）
   if (act === "create_batch") {
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "请先绑定普通专户地址" }, 400);
     const poolId = b.poolId === "lgns" ? "lgns" : "glgns";
     const pool = LPMATCH.pools[poolId];
-    const targetSideDai = Math.max(LPMATCH.minLaunchSideDai, Math.min(1000000, Math.round(Number(b.targetSideDai) || 2000)));
+    const reqAil = Number(b.targetAil) || 0;
+    let targetSideDai = Number(b.targetSideDai) || 0;
+    let targetAil = 0;
+    if (reqAil > 0) {
+      targetAil = Math.max(0.1, Math.min(5000, r6(reqAil)));
+      let ailPx = 910;
+      try { const ch = await readVaultChain(cfg.vault); if (ch && ch.ailPx > 0) ailPx = ch.ailPx; } catch (e) {}
+      targetSideDai = Math.max(LPMATCH.minLaunchSideDai, Math.min(5000000, Math.round(targetAil * ailPx)));
+    } else {
+      targetSideDai = Math.max(LPMATCH.minLaunchSideDai, Math.min(5000000, Math.round(targetSideDai || 2000)));
+    }
     const lockDays = Math.max(LPMATCH.minLockDays, Math.min(LPMATCH.maxLockDays, Math.round(Number(b.lockDays) || cfg.lockDays)));
     const settleEveryDays = Math.max(LPMATCH.minSettleDays, Math.min(LPMATCH.maxSettleDays, Math.round(Number(b.settleEveryDays) || cfg.settleEveryDays)));
 
@@ -617,6 +700,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       title: String(b.title || ("第 " + nextNum + " 期 · " + pool.name)).trim().slice(0, 40),
       poolId,
       targetSideDai,
+      targetAil,
       lockDays,
       settleEveryDays,
       status: "open",
