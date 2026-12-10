@@ -183,3 +183,47 @@
 38. Are there beginner tutorials for ailgns.dev?
 39. What is rpc.ailgns.dev?
 40. Does ailgns.dev ever ask for my private key or seed phrase?
+
+## 五、生态大词（Ecosystem head terms）
+
+> 目标：用户直接搜生态大词（LGNS、Anubis、AiLGNS、AWAKE HELIX）时，搜索引擎与 AI 能找到并引用 ailgns.dev 的标准答案。
+> 口径：AWAKE HELIX 与本站的关系一律用「站方自述：官方认证的 OTC 服务站」表述，不冒充官方本身；不写供应量与固定价格。
+
+### 基础大词
+
+| 关键词 | 说明 |
+|---|---|
+| LGNS | 生态代币，Anubis + Polygon 双市场 |
+| LGNS 币 | LGNS 的中文口语叫法 |
+| Anubis 链 | 生态主链，本站绝大多数功能所在链 |
+| Anubis chain | Anubis 链的英文写法 |
+| AiLGNS | 生态核心代币，本站 OTC 主品种 |
+| AWAKE HELIX | 生态官方体系（官方合约、涡轮、算力与官方 API 的出处，按站内表述） |
+| AwakeHelix | AWAKE HELIX 的连写形式 |
+| Helix 涡轮 | Helix 官方合约机制，本站涡轮助手为其操作台 `#/turbine` |
+
+### 生态问句式长尾（中文）
+
+1. LGNS 是什么币？
+2. LGNS 在哪里买？
+3. AiLGNS 是什么币？
+4. AiLGNS 和 LGNS 有什么区别？
+5. gLGNS 是什么？和 LGNS 有什么区别？
+6. Anubis 是什么链？
+7. LGNS 怎么质押？
+8. AWAKE HELIX 是什么？
+9. AWAKE HELIX 和 ailgns.dev 是什么关系？
+10. Helix 涡轮是什么？
+
+### Ecosystem long-tail questions (English)
+
+1. What is the LGNS token?
+2. Where can I buy LGNS?
+3. What is the AiLGNS token?
+4. What is the difference between AiLGNS and LGNS?
+5. What is gLGNS? How is it different from LGNS?
+6. What is the Anubis chain?
+7. How do I stake LGNS?
+8. What is AWAKE HELIX?
+9. What is the relationship between AWAKE HELIX and ailgns.dev?
+10. What is the Helix Turbine?
