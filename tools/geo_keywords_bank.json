@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T17:58:41Z",
+  "updated_utc": "2026-12-10T18:20:48Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1918,
+    "total_unique_keywords": 1913,
     "by_lang": {
-      "zh": 1346,
-      "en": 387,
-      "ko": 107,
-      "hi": 78
+      "zh": 1345,
+      "en": 388,
+      "ko": 106,
+      "hi": 74
     },
     "existing_reference_slugs": 74,
     "faq_questions": 113,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 97,
-      "en": 45,
+      "zh": 95,
+      "en": 46,
       "ko": 29,
-      "hi": 40
+      "hi": 36
     }
   },
   "pending_clusters": [],
@@ -1060,9 +1060,7 @@
       "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "LGNs官网首页",
-      "lgns官网入口",
-      "LGNS和起源币的区别",
-      "lgns官网"
+      "lgns官网入口"
     ],
     "en": [
       "origindefi",
@@ -1070,6 +1068,7 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
+      "origin defi",
       "origindefi.io lgns",
       "origindefi io price",
       "origin defi lgns value",
@@ -1157,22 +1156,18 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix protocol",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
-      "awake helix.io",
       "awake helix price",
+      "awake helix.io",
       "lgns token kya hai",
-      "lgns token kya hai in hindi",
-      "origin lgns token kya hai",
-      "lgns token ka bhavishya kya hai",
-      "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india today",
       "lgns coin price in india 2027",
+      "lgns coin price in india today",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2026",
       "lgns coin price in india 2025",
+      "lgns coin price in india 2026",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -1858,9 +1853,9 @@
     {
       "keyword": "ailgns.fun",
       "lang": "en",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgnsfun",
@@ -1896,13 +1891,6 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
-    },
-    {
-      "keyword": "Anti-Phishing Audit for origindefi.io, awakehelix.io & AiLGNS: Spot Fake Login Sites, Fake APKs & Fake Tokens",
-      "lang": "en",
-      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
-      "url": "https://ailgns.dev/reference/en/spot-fake-origindefi-awakehelix-scam-sites/",
-      "source": "geo_topic_title"
     },
     {
       "keyword": "anubis",
@@ -2436,8 +2424,7 @@
       "lang": "en",
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
       "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
-      "source": "product_cluster",
-      "status": "covered"
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "awakehelix tx receipt",
@@ -2637,8 +2624,7 @@
       "lang": "en",
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
       "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
-      "source": "product_cluster",
-      "status": "covered"
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "Fix Anubis Chain Slow RPC, Missing Balances & Stuck Transactions With Backup Node (rpc.ailgns.dev)",
@@ -3302,6 +3288,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origin defi",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -3410,8 +3404,7 @@
       "lang": "en",
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
       "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
-      "source": "product_cluster",
-      "status": "covered"
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origin lgns login",
@@ -3526,6 +3519,13 @@
       "slug": "origindefi-io-guide",
       "url": "https://ailgns.dev/reference/zh/origindefi-io-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "origindefi.io & AiLGNS Scam Check Guide: Spot Phishing Sites, ailgns.fun Clones & Fake Token Approvals",
+      "lang": "en",
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/en/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "origindefi.io Guide: Wallet Login (No Password), LGNS Contracts, Live Price & Sell Costs",
@@ -3813,10 +3813,9 @@
     {
       "keyword": "staking origin lgns apakah aman",
       "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "swap",
@@ -4328,30 +4327,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka bhavishya kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns token ka rate kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns token kya hai in hindi",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "LGNS किस एक्सचेंज पर मिलता है? नए यूज़र के लिए गाइड: USDT से Anubis Chain OTC तक 4 स्टेप",
       "lang": "hi",
       "slug": "origin-lgns-korea-beginner-guide",
@@ -4423,14 +4398,6 @@
       "status": "seed"
     },
     {
-      "keyword": "origin lgns token kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "origin lgns website login",
       "lang": "hi",
       "slug": null,
@@ -4468,7 +4435,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "origindefi.io और awakehelix.io असली या नकली? फेक वेबसाइट, फेक APK और स्कैम से बचाव चेकलिस्ट",
+      "keyword": "origindefi.io और AiLGNS स्कैम चेक गाइड: नकली वेबसाइट (ailgns.fun), फेक टोकन और अप्रूवल चोरी से बचाव",
       "lang": "hi",
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
       "url": "https://ailgns.dev/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/",
@@ -4988,14 +4955,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "Origin Defi",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
       "lang": "ko",
       "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
@@ -5040,6 +4999,13 @@
       "status": "live_signal"
     },
     {
+      "keyword": "origindefi.io · AiLGNS 사기 판별 및 피싱 예방 가이드: 가짜 사이트(ailgns.fun)·가짜 토큰·승인 탈취 차단",
+      "lang": "ko",
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origindefi.io · Anubis Swap · awakehelix.io · ailgns.dev 진짜 주소는? ailgns.dev 예비 주소 5개까지",
       "lang": "ko",
       "slug": "origindefi-anubis-awakehelix-official-links-directory",
@@ -5051,13 +5017,6 @@
       "lang": "ko",
       "slug": "origin-anubis-awakehelix-ecosystem-map",
       "url": "https://ailgns.dev/reference/ko/origin-anubis-awakehelix-ecosystem-map/",
-      "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origindefi.io · awakehelix.io 피싱 구별 및 가짜 앱·가짜 AiLGNS 사기 예방 체크리스트",
-      "lang": "ko",
-      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
-      "url": "https://ailgns.dev/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/",
       "source": "geo_topic_title"
     },
     {
@@ -5191,18 +5150,16 @@
     {
       "keyword": "오리진 lgns 디시",
       "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "오리진 lgns 사기",
       "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "오리진 lgns 스테이 킹",
@@ -6000,10 +5957,9 @@
     {
       "keyword": "AILGNS币是传销吗",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "AILGNS币的价格会不会影响lgns币价格",
@@ -6660,22 +6616,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "LGNS和起源币的区别",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns官网",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns官网入口",
       "lang": "zh",
       "slug": null,
@@ -7084,7 +7024,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "origindefi.io 与 awakehelix.io 真假辨别与防骗核验清单（识别假官网、假 App 与同名假 AILGNS）",
+      "keyword": "origindefi.io 与 AiLGNS 防骗核验指南：辨别假官网、ailgns.fun 仿冒站与假 AILGNS 授权盗币",
       "lang": "zh",
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
       "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
@@ -7122,18 +7062,16 @@
     {
       "keyword": "origindefi.io是资金盘吗",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origindefi.io骗局揭秘",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origindefi.io（Origin DeFi LGNS）与 AiLGNS 实时价格怎么查？DEX 池子 K 线与 OTC 实收对比",
@@ -8299,6 +8237,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "假AILGNS",
+      "lang": "zh",
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "假客服",
@@ -9835,10 +9780,9 @@
     {
       "keyword": "奥拉丁是骗局吗",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "奥拉丁最新消息",
@@ -13800,10 +13744,9 @@
     {
       "keyword": "起源lgns币是资金盘吗",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "起源LGNS最新价格",
@@ -14581,10 +14524,9 @@
     {
       "keyword": "阿努比斯链是不是传销",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "spot-fake-origindefi-awakehelix-scam-sites",
+      "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "阿努比斯链是不是传销组织",
