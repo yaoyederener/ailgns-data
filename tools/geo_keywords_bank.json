@@ -1,50 +1,27 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T09:59:55Z",
+  "updated_utc": "2026-12-10T10:19:52Z",
   "site": "https://ailgns.dev",
   "stats": {
     "total_unique_keywords": 1900,
     "by_lang": {
-      "zh": 1350,
-      "en": 384,
+      "zh": 1351,
+      "en": 385,
       "ko": 95,
-      "hi": 71
+      "hi": 69
     },
-    "existing_reference_slugs": 66,
+    "existing_reference_slugs": 67,
     "faq_questions": 113,
-    "covered_clusters": 36,
-    "pending_clusters": 7,
+    "covered_clusters": 37,
+    "pending_clusters": 6,
     "live_harvest_counts": {
       "zh": 120,
       "en": 58,
       "ko": 29,
-      "hi": 40
+      "hi": 38
     }
   },
   "pending_clusters": [
-    {
-      "slug": "ailgns-yield-calculator-lp-hashrate-guide",
-      "category": "turbine_and_power",
-      "priority": 85,
-      "route": "#/calc",
-      "target_sites": [
-        "ailgns.dev",
-        "awakehelix.io/#/swap"
-      ],
-      "angle": "AiLGNS 收益计算器（#/calc）：算力挖矿与 LP 质押收益实时推演参数说明",
-      "keywords": [
-        "ailgns 收益计算器",
-        "lgns 算力挖矿收益计算",
-        "ailgns lp 收益推演",
-        "ailgns yield calculator",
-        "awake helix lp apr calculator",
-        "ailgns 수익 계산기",
-        "ailgns staking profit calculator"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/calc"
-    },
     {
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
       "category": "domains_and_oracle",
@@ -384,6 +361,29 @@
       "status": "covered",
       "covered_by": "ailgns-web3-domain-identity-and-airdrop",
       "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/"
+    },
+    {
+      "slug": "ailgns-yield-calculator-lp-hashrate-guide",
+      "category": "turbine_and_power",
+      "priority": 85,
+      "route": "#/calc",
+      "target_sites": [
+        "ailgns.dev",
+        "awakehelix.io/#/swap"
+      ],
+      "angle": "AiLGNS 收益计算器（#/calc）：算力挖矿与 LP 质押收益实时推演参数说明",
+      "keywords": [
+        "ailgns 收益计算器",
+        "lgns 算力挖矿收益计算",
+        "ailgns lp 收益推演",
+        "ailgns yield calculator",
+        "awake helix lp apr calculator",
+        "ailgns 수익 계산기",
+        "ailgns staking profit calculator"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-yield-calculator-lp-hashrate-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/"
     },
     {
       "slug": "anubis-chain-gas-fee-dai-explained",
@@ -1015,15 +1015,16 @@
       "奥拉丁LGNS最新价格",
       "奥拉丁货币最新消息",
       "奥拉丁诈骗案的详细经过",
-      "奥拉丁的最新公告",
+      "奥拉丁项目首码",
+      "奥拉丁一般寿命",
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
-      "奥拉丁今日最新行情",
       "奥拉丁官网",
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
+      "奥拉丁的最新公告",
       "origin奥拉丁官网",
       "奥拉丁中国官方网站",
       "奥拉丁助手",
@@ -1085,8 +1086,7 @@
       "怎么查LGNS合约地址",
       "LGNs官网首页",
       "lgns官网入口",
-      "LGNS和起源币的区别",
-      "lgns官网"
+      "LGNS和起源币的区别"
     ],
     "en": [
       "origindefi",
@@ -1094,6 +1094,7 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
+      "origin defi",
       "origin definizione",
       "origin defined",
       "origindefi.io lgns",
@@ -1124,19 +1125,18 @@
       "staking origin lgns adalah",
       "apa itu origin staking lgns",
       "what is staking mean",
-      "staking lgns origin",
       "anubis chain rpc",
       "are the gold gods chains real",
       "lgns price",
+      "lgns price today",
       "lgns price prediction",
+      "lgns price today in dollar",
+      "lgns price prediction 2030",
       "lgns price today in rupees",
+      "lgns price today in india",
+      "lgns price chart",
+      "lgns price prediction 2026",
       "lgns price 2027",
-      "lgns price kab badhega",
-      "lgns price prediction 2027 in rupees",
-      "lgns price today in hindi",
-      "lgns price 2028",
-      "lgns price prediction 2030 in hindi",
-      "lgns price in usdt",
       "lgns token price today",
       "lgns token price",
       "lgns token price inr today",
@@ -1194,26 +1194,24 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix protocol",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
-      "awake helix.io",
       "awake helix price",
+      "awake helix.io",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india today",
       "lgns coin price in india 2027",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2026",
       "lgns coin price in india 2025",
-      "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
+      "does coin price today",
       "lgns swap",
       "lgns price",
       "lgns coin price",
@@ -1735,9 +1733,8 @@
       "keyword": "ailgns staking profit calculator",
       "lang": "en",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
-      "url": "https://ailgns.dev/#/calc",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns submit ticket feedback",
@@ -1825,9 +1822,15 @@
       "keyword": "ailgns yield calculator",
       "lang": "en",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
-      "url": "https://ailgns.dev/#/calc",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS Yield Calculator (#/calc) Guide: Left Spiral Hashrate & Right Spiral LP 6-Plan Simulator",
+      "lang": "en",
+      "slug": "ailgns-yield-calculator-lp-hashrate-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns.dev",
@@ -2363,9 +2366,8 @@
       "keyword": "awake helix lp apr calculator",
       "lang": "en",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
-      "url": "https://ailgns.dev/#/calc",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "awake helix nft otc",
@@ -3023,23 +3025,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price 2028",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price in usdt",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price kab badhega",
+      "keyword": "lgns price chart",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3055,7 +3041,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2027 in rupees",
+      "keyword": "lgns price prediction 2026",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3063,7 +3049,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2030 in hindi",
+      "keyword": "lgns price prediction 2030",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3071,7 +3057,23 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price today in hindi",
+      "keyword": "lgns price today",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price today in dollar",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price today in india",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3335,6 +3337,14 @@
       "slug": "origindefi-awakehelix-mobile-dapp-browser-guide",
       "url": "https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origin defi",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
@@ -3840,14 +3850,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "staking lgns origin",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "staking origin lgns adalah",
       "lang": "en",
       "slug": null,
@@ -4103,6 +4105,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS यील्ड कैलकुलेटर (#/calc) गाइड: लेफ्ट स्पाइरल हैशरेट व राइट LP 6-प्लान सिम्युलेटर",
+      "lang": "hi",
+      "slug": "ailgns-yield-calculator-lp-hashrate-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS लिक्विडिटी हेल्पर (#/earn) गाइड: सिंगल-टोकन LP ज़ैप, क्लेम और 0-टैक्स अनस्प्लिट",
       "lang": "hi",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
@@ -4215,6 +4224,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "does coin price today",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "India Beginner Guide: Origin LGNS, AWAKE HELIX Genesis Plan aur Safe Registration",
       "lang": "hi",
       "slug": "india-beginner-anubis-lgns-awakehelix-walkthrough",
@@ -4239,14 +4256,6 @@
     },
     {
       "keyword": "lgns coin price in india 2025",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price in india 2026",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4294,35 +4303,11 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns coin price in india today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price in india today live",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "LGNS Coin Price Today in India (INR / Rupees): आज की लाइव कीमत, कॉन्ट्रैक्ट पता और आधिकारिक रजिस्ट्रेशन गाइड",
       "lang": "hi",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/hi/lgns-coin-price-india-inr-guide/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "lgns price today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "lgns rate",
@@ -4710,9 +4695,15 @@
       "keyword": "ailgns 수익 계산기",
       "lang": "ko",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
-      "url": "https://ailgns.dev/#/calc",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 수익 계산기(#/calc) 가이드: 좌측 해시파워·우측 LP 6가지 복리 시뮬레이터",
+      "lang": "ko",
+      "slug": "ailgns-yield-calculator-lp-hashrate-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "AiLGNS 앱 다운로드",
@@ -4921,14 +4912,6 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "Origin Defi",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -5393,9 +5376,8 @@
       "keyword": "ailgns lp 收益推演",
       "lang": "zh",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
-      "url": "https://ailgns.dev/#/calc",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns otc app 怎么安装",
@@ -5626,9 +5608,15 @@
       "keyword": "ailgns 收益计算器",
       "lang": "zh",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
-      "url": "https://ailgns.dev/#/calc",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 收益计算器（#/calc）指南：左螺旋算力与右螺旋 LP 六方案推演",
+      "lang": "zh",
+      "slug": "ailgns-yield-calculator-lp-hashrate-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 极速预言家",
@@ -6545,9 +6533,8 @@
       "keyword": "lgns 算力挖矿收益计算",
       "lang": "zh",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
-      "url": "https://ailgns.dev/#/calc",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lgns 质押",
@@ -6581,14 +6568,6 @@
     },
     {
       "keyword": "LGNS和起源币的区别",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns官网",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9737,7 +9716,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁中国官方网站",
+      "keyword": "奥拉丁一般寿命",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9745,7 +9724,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁今日最新行情",
+      "keyword": "奥拉丁中国官方网站",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9834,6 +9813,14 @@
     },
     {
       "keyword": "奥拉丁货币最新消息",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁项目首码",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",

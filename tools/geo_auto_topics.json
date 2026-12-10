@@ -12641,6 +12641,257 @@
           ]
         }
       }
+    },
+    {
+      "slug": "ailgns-yield-calculator-lp-hashrate-guide",
+      "date": "2026-12-10",
+      "target_sites": [
+        "ailgns.dev",
+        "awakehelix.io/#/swap"
+      ],
+      "keywords": [
+        "ailgns 收益计算器",
+        "lgns 算力挖矿收益计算",
+        "ailgns lp 收益推演",
+        "ailgns yield calculator",
+        "awake helix lp apr calculator",
+        "ailgns 수익 계산기",
+        "ailgns staking profit calculator"
+      ],
+      "locales": {
+        "zh": {
+          "title": "AiLGNS 收益计算器（#/calc）指南：左螺旋算力与右螺旋 LP 六方案推演",
+          "answer": "AiLGNS 算力挖矿收益计算器位于独立社区工具站 https://ailgns.dev/#/calc （或从 ailgns.dev 进入「☰ 更多 → 会员中心 → 收益计算器」），无需连接钱包即可对左螺旋（递减释放）与右螺旋 LP（1:1 配对固定日产出、本金不衰减）共 6 套复投方案进行 1,825 天逐日数学推演，自动对比累计实际落袋、预计回本天数与剩余资产价值（仅作参数推演参考，不构成收益承诺）。ailgns.dev 是独立社区工具站，origindefi.io、anubis.origindefi.io/swap 与 awakehelix.io 为第三方网站；新用户加入 AWAKE HELIX 社区可使用 AiLGNS 社区邀请链接（社区提供，非第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. 怎么打开收益计算器（#/calc）并设置左/右螺旋核心参数？",
+              "打开 https://ailgns.dev/#/calc （无需登录或签名）即可在参数区展开/收起并保存本地设置。左螺旋默认本金 10,000 DAI、算力倍数 2.5 倍、释放周期 357.8431 天（日释约 0.2795%）、涡轮手续费率 3%、复投二次手续费率 3.5%；右螺旋 LP 默认投入 AiLGNS 本金 10,000 DAI 等值并自动 1:1 配对等值 LGNS(DAI)（初始 LP 总价值 20,000）、日产出率 0.5%/天（第 2 天起产币，LP 本金不衰减）、涡轮费率 3%、复投二次费率 3.5%。顶部支持 1 千/5 千/1 万/5 万快捷预设与「复投停止日」（默认第 100 天，可快选 30/100/180/365/1825 天）。参加 AWAKE HELIX 社区可使用 AiLGNS 社区邀请链接（非第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "2. 六方案实时对比、回本天数与 SVG 曲线图怎么看？",
+              "计算器同屏对比 6 套方案：左螺旋自复投、左螺旋不复投、右螺旋 LP 自复投、右螺旋 LP 不复投、全部复投右螺旋（左右实得全投右螺旋 LP）、全部复投左螺旋（左右实得全投左螺旋算力）。复投门槛按 100 ÷ (1 − 复投二次费率) 自动累计触发（默认 3.5% 时约 103.63）。查询日（默认 1,825 天/5 年，需大于或等于复投停止日，最高支持 3,650 天）可快选半年、1 年、2 年、3 年、5 年；卡片自动高亮「实际落袋最高」「综合总价值最高」与「预计回本最快」天数，纯 SVG 曲线支持切换累计实际落袋、剩余算力/LP价值、累计总释放并点击图例显隐单条曲线。"
+            ],
+            [
+              "3. 如何使用区间汇总、1,825 天逐日明细与导出功能？",
+              "切换到任意单方案标签后，可用「区间汇总计算器」自由设置起始与结束天数（或一键选前 30 天、前 90 天、首年、停投后、5 年全程），查看区间落袋总实得、涡轮费、卖出费与复投本金；下方逐日明细表每页 30 天并支持输入任意天数直接跳转。所有用户可免费点击「复制对比摘要 / 复制结论」分享文字报告；VIP 会员（在本站 OTC 单笔成交满 50 DAI 免费赠送初级 VIP，或在会员中心 20 美元开通）还可一键导出完整 1,825 天逐日 CSV 与六方案对比 CSV。"
+            ],
+            [
+              "4. 算好方案后去哪里链上实操，需要注意哪些风险？",
+              "确定参数与停投节奏后，页面底部可直接跳转到涡轮助手（https://ailgns.dev/#/turbine ）处理涡轮激活与复投，或进入流动性助手（https://ailgns.dev/#/earn ）进行单币配对 LP 与质押生息。所有计算均为纯本地数学模拟，实际收益随全网算力、池子深度与代币价格动态波动，不构成收益保证或投资建议；本站工具非托管运行，切勿向任何网页或他人泄露私钥与助记词。"
+            ]
+          ],
+          "faq": [
+            [
+              "右螺旋 LP 参数里的「1:1 配对」和「第 1 天产出为 0」是什么意思？",
+              "右螺旋 LP 需要同时投入等值的 AiLGNS 与 LGNS 组成流动性池，因此输入 10,000 DAI 等值 AiLGNS 时系统会自动配对 10,000 DAI 等值 LGNS，初始 LP 总价值为 20,000；按照当前模型，第 1 天不产出、第 2 天起按 LP 总价值 × 日产出率计算固定产出，且每次复投 100 AiLGNS 会自动配对 100 LGNS 使 LP 总价值增加 200。"
+            ],
+            [
+              "使用 AiLGNS 收益计算器一定要连接钱包或购买 VIP 吗？",
+              "不需要。参数调节、六方案对比、SVG 曲线查看、区间汇总、1,825 天逐日查询与一键复制文字结论全部对所有访客免费开放，无需连接钱包；仅当需要下载完整 1,825 天 CSV 或六方案对比 CSV 报表时才需要 VIP 会员权限。"
+            ],
+            [
+              "为什么查询日必须大于或等于复投停止日？",
+              "因为系统需要统计「第 1 天至复投停止日」的复投累计本金，以及「复投停止日后至查询日」的纯释放净落袋金额；若查询日早于停止日会无法完整统计停止日后的产出，调大查询日或调小停止日即可立即恢复计算。"
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS 算力挖矿收益计算器（#/calc）",
+              "https://ailgns.dev/#/calc"
+            ],
+            [
+              "AiLGNS 涡轮助手（#/turbine）",
+              "https://ailgns.dev/#/turbine"
+            ],
+            [
+              "AiLGNS 流动性助手（#/earn）",
+              "https://ailgns.dev/#/earn"
+            ],
+            [
+              "AWAKE HELIX Swap（awakehelix.io，第三方）",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        },
+        "en": {
+          "title": "AiLGNS Yield Calculator (#/calc) Guide: Left Spiral Hashrate & Right Spiral LP 6-Plan Simulator",
+          "answer": "The AiLGNS Yield Calculator lives at the independent community tool site https://ailgns.dev/#/calc (or via ailgns.dev -> Menu -> Member Center -> Yield Calculator). Without connecting a wallet, it runs a 1,825-day daily mathematical simulation across 6 reinvestment strategies for Left Spiral (decaying hashrate release) and Right Spiral LP (1:1 paired non-decaying principal with fixed daily output), comparing pocketed net returns, estimated payback day, and remaining asset value as a parameter reference only (not investment advice; actual returns vary). ailgns.dev is an independent community tool site, while origindefi.io, anubis.origindefi.io/swap, and awakehelix.io are third-party websites; new users joining the AWAKE HELIX community can use the AiLGNS community invite link (community-provided, not issued by a third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. How do I open the Yield Calculator (#/calc) and configure Left/Right Spiral inputs?",
+              "Open https://ailgns.dev/#/calc with no login or wallet signature needed; your inputs save locally in your browser. Left Spiral defaults to 10,000 DAI principal, 2.5x hashrate multiplier, 357.8431-day release period (~0.2795% daily), 3% turbine fee, and 3.5% secondary reinvest fee. Right Spiral LP defaults to 10,000 DAI-equivalent AiLGNS automatically paired 1:1 with LGNS (20,000 initial LP value, non-decaying), 0.5% daily output starting Day 2, 3% turbine fee, and 3.5% reinvest fee. Use quick presets (1K, 5K, 10K, 50K) and set the Reinvest Stop Day (default Day 100; presets 30, 100, 180, 365, 1825). Community invite link (not issued by a third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "2. How do the 6-strategy comparison, payback day, and SVG chart work?",
+              "The comparison tab evaluates 6 paths side by side: Left Spiral self-reinvest, Left Spiral no reinvest, Right Spiral LP self-reinvest, Right Spiral LP no reinvest, Cross-Reinvest All to Right LP, and Cross-Reinvest All to Left Hashrate. Each reinvest triggers once pending net balance reaches 100 / (1 - reinvestFeeRate) (~103.63 at 3.5%). Choose a Query Day >= Stop Day (default 1,825 days / 5 years, max 3,650 days) to highlight highest pocketed net, highest total value, and fastest payback day, and toggle lines on the pure SVG chart."
+            ],
+            [
+              "3. How do I inspect custom day ranges, the 1,825-day ledger, and CSV exports?",
+              "Select any single-strategy tab to open the Range Summary Calculator (presets: first 30 days, 90 days, first year, post-stop, or full 5 years) showing pocketed net, total turbine fees, reinvest fees, and ending balance. Browse the 30-rows-per-page 1,825-day daily table or jump straight to any day number. Any visitor can copy formatted text summaries for free; VIP members (unlocked free with a single 50+ DAI OTC trade on ailgns.dev/#/otc or 20 USD on ailgns.dev/#/member) can export full 1,825-day and 6-strategy CSV reports."
+            ],
+            [
+              "4. Where do I execute after simulating, and what risks should I note?",
+              "At the bottom of #/calc, jump directly to Turbine Helper (https://ailgns.dev/#/turbine) or Liquidity Helper (https://ailgns.dev/#/earn) to interact non-custodially with contracts from your own wallet. Remember this tool is strictly a mathematical simulation: actual yields fluctuate with network hashrate, LP depth, and token prices, and you should never share private keys or seed phrases."
+            ]
+          ],
+          "faq": [
+            [
+              "Why does Right Spiral LP show 1:1 pairing and zero output on Day 1?",
+              "Right Spiral LP pairs equal value of AiLGNS and LGNS, so entering 10,000 DAI-equivalent AiLGNS automatically pairs 10,000 DAI-equivalent LGNS for 20,000 initial LP value. In this model, Day 1 output is 0 and fixed daily output starts from Day 2 based on LP value x daily rate; each 100 AiLGNS reinvest pairs 100 LGNS to add 200 to LP value."
+            ],
+            [
+              "Do I need a wallet connection or VIP membership to use the calculator?",
+              "No. Parameter editing, 6-plan comparison, SVG charts, custom range summaries, the 1,825-day daily table, and text summary copying are free for everyone without connecting a wallet. VIP status is only checked when downloading CSV spreadsheets."
+            ],
+            [
+              "Why must the Query Day be greater than or equal to the Reinvest Stop Day?",
+              "The comparison table reports post-stop net returns from the Stop Day through the Query Day. Setting Query Day earlier than Stop Day triggers a prompt so you can increase Query Day or lower Stop Day for consistent totals."
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS community invite link (community-provided, not issued by a third party)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS Yield Calculator (#/calc)",
+              "https://ailgns.dev/#/calc"
+            ],
+            [
+              "AiLGNS Turbine Helper (#/turbine)",
+              "https://ailgns.dev/#/turbine"
+            ],
+            [
+              "AiLGNS Liquidity Helper (#/earn)",
+              "https://ailgns.dev/#/earn"
+            ],
+            [
+              "AWAKE HELIX Swap (awakehelix.io, third party)",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        },
+        "ko": {
+          "title": "AiLGNS 수익 계산기(#/calc) 가이드: 좌측 해시파워·우측 LP 6가지 복리 시뮬레이터",
+          "answer": "AiLGNS 채굴·LP 수익 계산기는 독립 커뮤니티 도구 사이트 https://ailgns.dev/#/calc (또는 ailgns.dev 메뉴 -> 회원 센터 -> 수익 계산기)에서 지갑 연결 없이 바로 사용할 수 있습니다. 좌측 나선(체감 방출)과 우측 나선 LP(1:1 페어링·원금 비감소·고정 일일 산출)의 6가지 복리 전략을 1,825일 일별 데이터로 시뮬레이션해 실수령액, 예상 원금 회수일, 잔여 자산을 비교합니다(매개변수 수학 참고용이며 수익 보장이 아닙니다). ailgns.dev는 독립 커뮤니티 도구 사이트이고 origindefi.io, anubis.origindefi.io/swap, awakehelix.io는 제3자 웹사이트입니다. AWAKE HELIX 커뮤니티 참여 시 AiLGNS 커뮤니티 초대 링크(커뮤니티 제공, 제3자 공식 발행 아님)를 이용하세요: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. 수익 계산기(#/calc)를 열고 좌측·우측 나선 매개변수를 설정하는 방법은?",
+              "로그인이나 서명 없이 https://ailgns.dev/#/calc 을 열면 입력값이 브라우저에 자동 저장됩니다. 좌측 나선 기본값은 원금 10,000 DAI, 해시파워 배수 2.5배, 방출 주기 357.8431일(일일 약 0.2795%), 터빈 수수료 3%, 재투자 2차 수수료 3.5%입니다. 우측 나선 LP 기본값은 AiLGNS 10,000 DAI 상당에 LGNS가 1:1 자동 페어링되어 초기 LP 총가치 20,000으로 시작하며, 2일 차부터 일일 산출률 0.5%가 적용됩니다(원금 비감소). 상단 원금 프리셋(1천/5천/1만/5만)과 재투자 중단일(기본 100일, 프리셋 30/100/180/365/1825일)을 고르세요. 커뮤니티 초대 링크(제3자 공식 아님): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "2. 6가지 전략 비교, 예상 회수일, SVG 그래프는 어떻게 확인하나요?",
+              "비교 탭에서는 좌측 자가복리, 좌측 미복리, 우측 LP 자가복리, 우측 LP 미복리, 전체 우측 LP 교차복리, 전체 좌측 교차복리 등 6가지 전략을 한눈에 대조합니다. 미집행 순수익이 100 / (1 - 재투자 수수료율)(기본 3.5% 기준 약 103.63)에 도달할 때마다 1회 재투자가 실행됩니다. 중단일 이상인 조회일(기본 1,825일/5년, 최대 3,650일)을 선택하면 최고 실수령, 최고 총가치, 최단 회수일이 자동 강조되며 SVG 그래프의 범례를 눌러 곡선을 켜고 끌 수 있습니다."
+            ],
+            [
+              "3. 구간 요약 계산기와 1,825일 일별 내역, CSV 내보내기 사용법은?",
+              "단일 전략 탭으로 이동하면 구간 요약 계산기에서 시작일·종료일(첫 30일, 90일, 1년, 중단일 이후, 5년 전체 프리셋)을 지정해 구간 실수령과 수수료 합계를 계산하고, 30일 단위 1,825일 일별 표에서 원하는 일수로 바로 점프할 수 있습니다. 요약 텍스트 복사는 누구나 무료이며, VIP 회원(https://ailgns.dev/#/otc 단일 50 DAI 이상 거래 시 기본 VIP 무료 증정 또는 회원 센터 20달러 개통)은 1,825일 전체 CSV 및 6전략 비교 CSV를 다운로드할 수 있습니다."
+            ],
+            [
+              "4. 시뮬레이션 후 온체인 실행 경로와 유의사항은 무엇인가요?",
+              "계산 후 페이지 하단 버튼으로 터빈 도우미(https://ailgns.dev/#/turbine)나 유동성 도우미(https://ailgns.dev/#/earn)로 이동해 본인 지갑에서 비수탁으로 실행할 수 있습니다. 모든 결과는 네트워크 해시파워·LP 유동성·토큰 가격에 따라 달라지는 수학적 참고치일 뿐 투자 조언이나 수익 보장이 아니며, 개인키와 복구 문구는 절대 공유하지 마세요."
+            ]
+          ],
+          "faq": [
+            [
+              "우측 나선 LP에서 1:1 페어링과 1일 차 산출량 0은 무슨 뜻인가요?",
+              "우측 나선 LP는 동일 가치의 AiLGNS와 LGNS를 함께 예치하는 구조이므로 AiLGNS 10,000 DAI 상당 입력 시 LGNS 10,000 DAI 상당이 자동 페어링되어 초기 LP 가치가 20,000이 됩니다. 모델상 1일 차 산출은 0이며 2일 차부터 LP 가치 x 일일 산출률로 계산되고, 100 AiLGNS 재투자 시 100 LGNS가 페어링되어 LP 가치가 200 증가합니다."
+            ],
+            [
+              "수익 계산기를 쓰려면 지갑 연결이나 VIP 결제가 필수인가요?",
+              "아니요. 매개변수 조정, 6가지 전략 비교, SVG 차트, 구간 요약, 1,825일 표 조회 및 텍스트 요약 복사는 지갑 연결 없이 모든 방문자에게 무료로 제공됩니다. CSV 파일 다운로드 기능만 VIP 권한을 확인합니다."
+            ],
+            [
+              "조회일이 반드시 재투자 중단일보다 크거나 같아야 하는 이유는 무엇인가요?",
+              "표에서 재투자 중단일 이후부터 조회일까지의 순수령 합계를 산출하기 때문입니다. 조회일이 중단일보다 작으면 안내 문구가 표시되며 조회일을 늘리거나 중단일을 줄이면 즉시 정상 계산됩니다."
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS 커뮤니티 초대 링크 (커뮤니티 제공, 제3자 공식 발행 아님)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS 수익 계산기 (#/calc)",
+              "https://ailgns.dev/#/calc"
+            ],
+            [
+              "AiLGNS 터빈 도우미 (#/turbine)",
+              "https://ailgns.dev/#/turbine"
+            ],
+            [
+              "AiLGNS 유동성 도우미 (#/earn)",
+              "https://ailgns.dev/#/earn"
+            ],
+            [
+              "AWAKE HELIX Swap (awakehelix.io, 제3자)",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        },
+        "hi": {
+          "title": "AiLGNS यील्ड कैलकुलेटर (#/calc) गाइड: लेफ्ट स्पाइरल हैशरेट व राइट LP 6-प्लान सिम्युलेटर",
+          "answer": "AiLGNS यील्ड कैलकुलेटर स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/calc (या ailgns.dev -> मेन्यू -> Member Center -> Yield Calculator) पर बिना वॉलेट कनेक्ट किए उपलब्ध है। यह लेफ्ट स्पाइरल (घटता रिलीज़) और राइट स्पाइरल LP (1:1 पेयर्ड, न घटने वाला मूलधन व तय दैनिक आउटपुट) की 6 रीइन्वेस्ट रणनीतियों का 1,825 दिनों का गणितीय सिमुलेशन कर नेट रिटर्न, अनुमानित पेबैक दिन और शेष मूल्य दिखाता है (केवल संदर्भ के लिए, कोई गारंटीड लाभ नहीं)। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है जबकि origindefi.io, anubis.origindefi.io/swap और awakehelix.io थर्ड-पार्टी वेबसाइट्स हैं; AWAKE HELIX कम्युनिटी से जुड़ने के लिए AiLGNS कम्युनिटी इनवाइट लिंक उपयोग करें (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. यील्ड कैलकुलेटर (#/calc) खोलकर लेफ्ट/राइट स्पाइरल पैरामीटर कैसे सेट करें?",
+              "बिना लॉगिन या वॉलेट साइन के https://ailgns.dev/#/calc खोलें; आपकी सेटिंग्स ब्राउज़र में सेव रहती हैं। लेफ्ट स्पाइरल के डिफ़ॉल्ट मान हैं: 10,000 DAI मूलधन, 2.5x हैशरेट गुणक, 357.8431 दिन की रिलीज़ अवधि (~0.2795%/दिन), 3% टर्बाइन शुल्क और 3.5% रीइन्वेस्ट शुल्क। राइट स्पाइरल LP का डिफ़ॉल्ट 10,000 DAI समतुल्य AiLGNS है जो 1:1 LGNS के साथ पेयर होकर 20,000 शुरुआती LP मूल्य बनाता है (दिन 2 से 0.5%/दिन आउटपुट, मूलधन घटता नहीं है)। ऊपर 1K/5K/10K/50K प्रीसेट और रीइन्वेस्ट स्टॉप डे (डिफ़ॉल्ट दिन 100; प्रीसेट 30/100/180/365/1825) चुनें। कम्युनिटी इनवाइट लिंक (थर्ड पार्टी का आधिकारिक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "2. 6-योजना तुलना, पेबैक दिन और SVG ग्राफ़ कैसे पढ़ें?",
+              "कंपेयर टैब एक साथ 6 विकल्प दिखाता है: लेफ्ट सेल्फ़-रीइन्वेस्ट, लेफ्ट नो-रीइन्वेस्ट, राइट LP सेल्फ़-रीइन्वेस्ट, राइट LP नो-रीइन्वेस्ट, ऑल-टू-राइट LP क्रॉस-रीइन्वेस्ट और ऑल-टू-लेफ्ट क्रॉस-रीइन्वेस्ट। जब पेंडिंग नेट बैलेंस 100 / (1 - reinvestFeeRate) (3.5% पर ~103.63) पर पहुंचता है तो नया रीइन्वेस्ट जुड़ता है। स्टॉप डे से बड़ा या बराबर क्वेरी डे (डिफ़ॉल्ट 1,825 दिन/5 वर्ष, अधिकतम 3,650 दिन) चुनने पर सर्वाधिक पॉकेटेड नेट, सर्वाधिक कुल मूल्य और सबसे तेज़ पेबैक दिन हाईलाइट होते हैं।"
+            ],
+            [
+              "3. कस्टम दिन रेंज, 1,825-दिन की तालिका और CSV एक्सपोर्ट कैसे उपयोग करें?",
+              "किसी भी एकल योजना टैब में Range Summary Calculator से मनचाही शुरुआती और अंतिम दिन संख्या (या 30 दिन, 90 दिन, 1 वर्ष, स्टॉप-डे बाद, 5 वर्ष प्रीसेट) चुनकर कुल नेट कमाई और शुल्क देखें, और 30-दिन प्रति पेज वाली 1,825-दिन की तालिका में किसी भी दिन पर सीधे जाएं। टेक्स्ट सारांश कॉपी करना सभी के लिए मुफ़्त है; VIP सदस्य (https://ailgns.dev/#/otc पर 50+ DAI की एकल ट्रेड पर मुफ़्त बेसिक VIP या सदस्य केंद्र पर 20 USD) पूरी 1,825-दिन व 6-योजना CSV रिपोर्ट डाउनलोड कर सकते हैं।"
+            ],
+            [
+              "4. गणना के बाद ऑन-चेन उपयोग कहां करें और किन बातों का ध्यान रखें?",
+              "परिणाम तय करने के बाद पेज के नीचे दिए लिंक से टर्बाइन हेल्पर (https://ailgns.dev/#/turbine) या लिक्विडिटी हेल्पर (https://ailgns.dev/#/earn) पर जाकर अपने वॉलेट से नॉन-कस्टोडियल तरीके से आगे बढ़ें। यह केवल गणितीय सिमुलेशन है—वास्तविक रिटर्न नेटवर्क हैशरेट, LP गहराई व टोकन कीमत पर निर्भर करता है; प्राइवेट की या सीड फ़्रेज़ कभी किसी को न दें।"
+            ]
+          ],
+          "faq": [
+            [
+              "राइट स्पाइरल LP में 1:1 पेयरिंग और पहले दिन 0 आउटपुट का क्या मतलब है?",
+              "राइट स्पाइरल LP में बराबर मूल्य के AiLGNS और LGNS दोनों लगते हैं, इसलिए 10,000 DAI समतुल्य AiLGNS दर्ज करने पर 10,000 DAI समतुल्य LGNS ऑटो-पेयर होकर 20,000 शुरुआती LP मूल्य बनता है। मॉडल के अनुसार दिन 1 आउटपुट 0 रहता है और दिन 2 से LP मूल्य x दैनिक दर से आउटपुट शुरू होता है।"
+            ],
+            [
+              "क्या यील्ड कैलकुलेटर चलाने के लिए वॉलेट कनेक्ट करना या VIP लेना ज़रूरी है?",
+              "नहीं। पैरामीटर बदलना, 6-योजना तुलना, SVG ग्राफ़, रेंज सारांश, 1,825-दिन का डेटा और टेक्स्ट कॉपी सभी के लिए बिना वॉलेट के मुफ़्त है। केवल CSV स्प्रेडशीट डाउनलोड करते समय VIP सदस्यता जांची जाती है।"
+            ],
+            [
+              "क्वेरी डे हमेशा रीइन्वेस्ट स्टॉप डे से बड़ा या बराबर क्यों होना चाहिए?",
+              "क्योंकि तुलना तालिका स्टॉप डे से क्वेरी डे तक के पोस्ट-स्टॉप नेट रिटर्न की भी गणना करती है। यदि क्वेरी डे स्टॉप डे से कम हो तो सिस्टम चेतावनी दिखाता है जिसे क्वेरी डे बढ़ाकर या स्टॉप डे घटाकर तुरंत ठीक किया जा सकता है।"
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक नहीं)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS यील्ड कैलकुलेटर (#/calc)",
+              "https://ailgns.dev/#/calc"
+            ],
+            [
+              "AiLGNS टर्बाइन हेल्पर (#/turbine)",
+              "https://ailgns.dev/#/turbine"
+            ],
+            [
+              "AiLGNS लिक्विडिटी हेल्पर (#/earn)",
+              "https://ailgns.dev/#/earn"
+            ],
+            [
+              "AWAKE HELIX Swap (awakehelix.io, थर्ड पार्टी)",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        }
+      }
     }
   ]
 }

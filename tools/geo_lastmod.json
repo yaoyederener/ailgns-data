@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "683588f0abfe61d0bf038effbcc5b684bf454d246218c38d77c210b89b0e0f98"
+    "h": "17a5c00ef857b8f277b77b4a111be7eaf9f0f9283d472357655d0dde0af093a2"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -25,7 +25,7 @@
   },
   "/reference/en/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
-    "h": "8a5c167b0db356804c378f9f1e32d0fafaabacb1034a133de70047c1175ff6a0"
+    "h": "5dd888d795ee752021f3c4cde0f0c731cd4fe180b97fa0b26538da0e5b2b2061"
   },
   "/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -33,7 +33,7 @@
   },
   "/reference/en/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "5a99a99fd062db69cff1c71e19e26a86e71f6ec698721b51a2797ab557cda904"
+    "h": "4d746cdbc062d35ea35cfe74c1b0020d0e7e9bcef0a84041b16154bc61ebc2a1"
   },
   "/reference/en/ailgns-names/": {
     "d": "2026-12-10",
@@ -53,7 +53,7 @@
   },
   "/reference/en/ailgns-power-hashrate-accelerator-guide/": {
     "d": "2026-12-10",
-    "h": "0fce61d3879ca2e434f56463cb34d659210c09b4b9491b0c46e58a993fcbbef4"
+    "h": "2f19a38bfed95a5f26ef04e27221d297989aa49b2ba78526b59b965b1ba9faee"
   },
   "/reference/en/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
@@ -70,6 +70,10 @@
   "/reference/en/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
     "h": "98e21cd564050ba4918ade8b215a801c454e1b13458816991edfc57925b524b5"
+  },
+  "/reference/en/ailgns-yield-calculator-lp-hashrate-guide/": {
+    "d": "2026-12-10",
+    "h": "ec47037f9bd12fbef58108caeb4077da6615ca2d64d444ee785de91ad02ab636"
   },
   "/reference/en/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-10",
@@ -273,7 +277,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "bcc8256fc79ec5fd245538c3c07271acf42efa209c5ad80f5a75ad8cbced75fd"
+    "h": "5adedd7e03126f92827c9144bbe4a78844ddb9cc50444d51bb2b444b1b8742e8"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -293,7 +297,7 @@
   },
   "/reference/hi/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
-    "h": "869c29535214b60909fbe5146d46e8ddbfac73dd8a938c62ba9d97a94d441532"
+    "h": "7ecd4b6e0241101bd74062ccc55e43e1ccf4c6c3294371fcd14a6f5fcf2e6bc5"
   },
   "/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -301,7 +305,7 @@
   },
   "/reference/hi/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "b58516810abe1f3b7d479fc83672edc98c641b8391aea98291174815b77ee172"
+    "h": "55ee0e21bac6e4ed26912446d96c397d85bad7142ef95d642556559fd9ec256d"
   },
   "/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
@@ -317,7 +321,7 @@
   },
   "/reference/hi/ailgns-power-hashrate-accelerator-guide/": {
     "d": "2026-12-10",
-    "h": "eff5fe28533ddf5bdbad954652ab0e333ed331e211d564661e23b9bd846a8b92"
+    "h": "763f1060a0828d0714f8a7c840b21e880e00efda0e13de9943050687184657fb"
   },
   "/reference/hi/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
@@ -334,6 +338,10 @@
   "/reference/hi/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
     "h": "d09731b2abe2be5a317ddf1c1017d838a34c5fd34e7f4967010e9db9bdc92e44"
+  },
+  "/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/": {
+    "d": "2026-12-10",
+    "h": "53cc4a425994e444a081c95396aab9693769bb1298d750f99904fd1a82034b7f"
   },
   "/reference/hi/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-10",
@@ -517,7 +525,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "00ac483380295078933938f61b29303d7bc068801211bebc6265f1c572142748"
+    "h": "f69359f91fffc52ec03b5dff5ea01effc078bf60d1a7423ed9f8faaac690f59c"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -537,7 +545,7 @@
   },
   "/reference/ko/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
-    "h": "640ed5e4bce63e00945d9314f60f34b53ed1267528a968f3071f645aab913465"
+    "h": "8d60464b8c9d0be2c612deb9e1404f39c8901d1bc35a28766d14517c9dc5de25"
   },
   "/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -545,7 +553,7 @@
   },
   "/reference/ko/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "ad2389c5d64847deddacb8a30ddbd759afdb75622d1508e37c20f8714146a479"
+    "h": "6be8aa69e829ec5883ee67696b0973d0492ff98ffd7cb2c7ce6f36f31fc2bcf6"
   },
   "/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
@@ -561,7 +569,7 @@
   },
   "/reference/ko/ailgns-power-hashrate-accelerator-guide/": {
     "d": "2026-12-10",
-    "h": "b6dbcdb408bcbcf30d68f31f04bce85ba41db0561195041e940fc4a9850a5701"
+    "h": "1aeec11614c8511f76da759c6052a9b95007a7b4576630e493f8cf169fa6c4f6"
   },
   "/reference/ko/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
@@ -578,6 +586,10 @@
   "/reference/ko/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
     "h": "d8c82f1c81797ed31688906cf2648e61a8fa0140387681a3e7b4a525cf9b4407"
+  },
+  "/reference/ko/ailgns-yield-calculator-lp-hashrate-guide/": {
+    "d": "2026-12-10",
+    "h": "a7793a090ecfad129c44f00e0fb764a62589462f10aab1866acd7c330e60f766"
   },
   "/reference/ko/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-10",
@@ -761,7 +773,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "66f529e189eecaa562d503c485ed38bdefb00f7a593297c927812172bcf31529"
+    "h": "d0ae49a6abb09b59930930f9e62952146f235f9ab358cc49bdaaeb0bb7d3f67b"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -781,7 +793,7 @@
   },
   "/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
-    "h": "9533cb7c81d418bdc070af8c96fac18eef6be63fe7f189687d73896861160851"
+    "h": "c5e77cf39cb7d6832a5e5ddecc647728e5f9f1435151a5341d59675adbf8ba2f"
   },
   "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -789,7 +801,7 @@
   },
   "/reference/zh/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "fcc9d0ecb10dade1c31de9f90d05c5a6531424fa566ea08b18c69b9c8f1d72e8"
+    "h": "b67784808941fd69b24c9b38d98e575ddccfdf10b4260cc1559a105abacdc9c5"
   },
   "/reference/zh/ailgns-names/": {
     "d": "2026-12-10",
@@ -809,7 +821,7 @@
   },
   "/reference/zh/ailgns-power-hashrate-accelerator-guide/": {
     "d": "2026-12-10",
-    "h": "f8e05218b72317f14aa5407789495a368f34bc4978ca668e94f5cf07e5412c57"
+    "h": "a04cf6087420370bea4367e3e1eda585a41f93990662b4b42420f5da2ee339dc"
   },
   "/reference/zh/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
@@ -826,6 +838,10 @@
   "/reference/zh/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
     "h": "b8f47c992434eac9fd5077cafce4de1386f229c625942ec31b92734310f66597"
+  },
+  "/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/": {
+    "d": "2026-12-10",
+    "h": "df0f9182cad7cf2244dab196f82724d4e33e1ef424af57a18912a8eec34ad256"
   },
   "/reference/zh/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-10",
