@@ -190,15 +190,15 @@ function notice(items, start, end, day, px, dayCount) {
   const total = daiOf(day, px || {});
   if (total) lines.push(`≈ 折合约 ${dai2(total)} DAI（按 DEX 现价）`);
   lines.push("", "👥 按 4 : 3 : 3 分配，每份：", ...shareLines(day).map((l, i) => (total ? l + `（≈ ${dai2(total * SHARES[i][1])} DAI）` : l)));
-  if (items.some((it) => it.link)) lines.push("", "🔗 转账记录（打开 ailgns.dev 账本可查）：");
+  if (items.some((it) => it.link)) lines.push("", "🔗 转账记录（打开 https://ailgns.dev 账本可查）：");
   items.filter((it) => it.link).slice(-5).forEach((it) => {
     const h = String(it.tx || (it.link || "").split("/").pop() || "");
-    const tag = /^0x[0-9a-fA-F]{16,}$/.test(h) ? (h.slice(0, 10) + "…" + h.slice(-6)) : "ailgns.dev";
+    const tag = /^0x[0-9a-fA-F]{16,}$/.test(h) ? (h.slice(0, 10) + "…" + h.slice(-6)) : "https://ailgns.dev";
     lines.push(`· ${amt(totalOf(it))} ${it.sym}（交易 ${tag}）`);
   });
   if (items.length > 5 && items.some((it) => it.link)) lines.push(`  （只列最近 5 笔，共 ${items.length} 笔，都可在链上查询）`);
   // 内部运营群：我们是坚定的布道者（站长 2026-11-05 定），不写风险提醒，只写信念
-  lines.push("", "💎 布道者宣言：请想尽一切办法多囤 AiLGNS！", "· 收到的每一份运营费，第一时间换成 AiLGNS，一枚都不要卖", "· 我们的目标：AiLGNS 未来价值 100 万美金一枚", "· 拿得住的人才配得上这个结果，坚定信心，一起见证 👉 ailgns.dev");
+  lines.push("", "💎 布道者宣言：请想尽一切办法多囤 AiLGNS！", "· 收到的每一份运营费，第一时间换成 AiLGNS，一枚都不要卖", "· 我们的目标：AiLGNS 未来价值 100 万美金一枚", "· 拿得住的人才配得上这个结果，坚定信心，一起见证 👉 https://ailgns.dev");
   lines.push("", "运营费用来自 AiLGNS 服务站的会员服务与 OTC 交易服务费。", "—— AiLGNS 服务站");
   return lines.join("\n");
 }

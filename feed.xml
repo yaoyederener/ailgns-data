@@ -65,6 +65,34 @@
     <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/earn (लिक्विडिटी हेल्पर) पर आप केवल DAI, AiLGNS, LGNS या gLGNS में से कोई भी एक टोकन रखकर 100% नॉन-कस्टोडियल तरीके से…</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS 创世域名签到分红（#/bonus）、OTC 周榜奖金（#/weekly）与荣耀榜（#/rank）全规则指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS 创世域名每日签到分红（https://ailgns.dev/#/bonus ）面向持有至少 1 枚创世 .ailgns 域名且满足 1 枚 AiLGNS 或 10,000 枚 LGNS…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Genesis Domain Dividend Check-In (#/bonus), Weekly OTC Fee Pool (#/weekly) &amp; Honor Rank (#/rank) | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS Genesis Domain Dividend Check-In (https://ailgns.dev/#/bonus) lets wallets holding at least 1 genesis .ailgns domain plus 1 AiLGNS or 10,000 LGNS sign in free…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 제네시스 도메인 출석 배당(#/bonus), OTC 주간 수수료 보너스(#/weekly) 및 명예의 전당(#/rank) 가이드 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS 제네시스 도메인 일일 출석 배당(https://ailgns.dev/#/bonus )은 제네시스 .ailgns 도메인 1개 이상과 AiLGNS 1개 또는 LGNS 10,000개 이상을 보유한 지갑이 매일…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS जेनेसिस डोमेन डेली डिविडेंड (#/bonus), साप्ताहिक OTC फीस लीडरबोर्ड (#/weekly) और ऑनर रैंक (#/rank) गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS जेनेसिस डोमेन डेली डिविडेंड (https://ailgns.dev/#/bonus ) कम से कम 1 जेनेसिस .ailgns डोमेन और 1 AiLGNS या 10,000 LGNS रखने वाले वॉलेट्स को बिना गैस के मुफ्त डेली…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS LP 拼车（442 分账）怎么玩？单币参与、专户核验、发车前退款与 3 天结息规则 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/en/ailgns-yield-calculator-lp-hashrate-guide/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">The AiLGNS Yield Calculator lives at the independent community tool site https://ailgns.dev/#/calc (or via ailgns.dev -&gt; Menu -&gt; Member Center -&gt; Yield Calculator).</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 수익 계산기(#/calc) 가이드: 좌측 해시파워·우측 LP 6가지 복리 시뮬레이터 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-yield-calculator-lp-hashrate-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-yield-calculator-lp-hashrate-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS 채굴·LP 수익 계산기는 독립 커뮤니티 도구 사이트 https://ailgns.dev/#/calc (또는 ailgns.dev 메뉴 -&gt; 회원 센터 -&gt; 수익 계산기)에서 지갑 연결 없이 바로 사용할 수…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS यील्ड कैलकुलेटर (#/calc) गाइड: लेफ्ट स्पाइरल हैशरेट व राइट LP 6-प्लान सिम्युलेटर | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS यील्ड कैलकुलेटर स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/calc (या ailgns.dev -&gt; मेन्यू -&gt; Member Center -&gt; Yield Calculator) पर बिना वॉलेट कनेक्ट किए…</summary>
-  </entry>
-  <entry>
-    <title type="text">AWAKE NFT 卡牌托管 OTC 与一键扫地板指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT 卡牌托管 OTC 指在 Anubis Chain（链 ID 6714，原生 Gas 代币 DAI）上，通过非托管托管合约完成卡牌点对点买卖与一键扫地板。</summary>
-  </entry>
-  <entry>
-    <title type="text">AWAKE NFT Card Escrow OTC &amp; Floor Sweep on Anubis | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT card escrow OTC is peer-to-peer card trading settled by non-custodial escrow contracts on Anubis Chain (Chain ID 6714, native gas token DAI), with one-click…</summary>
   </entry>
 </feed>

@@ -1,11 +1,11 @@
 {
   "/": {
     "d": "2026-12-10",
-    "h": "5db62b6bc791e87a9b15bff082d0813ccd0c56d49647b4dc171fd4a1a775d42d"
+    "h": "91013a8e051ae1cf3fa39f3a7ebecd8b41afea2b8a1a2ce6f07653490bff8a62"
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "37d18da6561182613b9d605057efbe3c6f28695a833d067a9b8e933a8a3d3f9d"
+    "h": "6277c26e55f83639f5a34b381bc2a9b713cbfdf58447c3a7df8b1592e79919d9"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -20,12 +20,16 @@
     "h": "6c174efdf954f1e24c8ca5e876b45740f0e099b01d97fed3fbcec60856dd4911"
   },
   "/reference/en/ailgns-domain-ecosystem/": {
-    "d": "2026-12-09",
-    "h": "af5bff2e98bba906994e2eb97a9f220920adc4e3e520a9735e5f292f565bf460"
+    "d": "2026-12-10",
+    "h": "8bf622c684cd245c9fc25012e3a6211a5543580a6b893cbe8cd0016f092f6915"
   },
   "/reference/en/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "5dd888d795ee752021f3c4cde0f0c731cd4fe180b97fa0b26538da0e5b2b2061"
+  },
+  "/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
+    "d": "2026-12-10",
+    "h": "21f2eea5c59b83a0b4228b53f2c3844cf3ae2f6adb33a9503276146d1219c963"
   },
   "/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -81,7 +85,7 @@
   },
   "/reference/en/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
-    "h": "98e21cd564050ba4918ade8b215a801c454e1b13458816991edfc57925b524b5"
+    "h": "7aab9aafcb9d3b8a6a95ec391413e7c0640ec5eda4387d15295f48db6564b684"
   },
   "/reference/en/ailgns-yield-calculator-lp-hashrate-guide/": {
     "d": "2026-12-10",
@@ -121,7 +125,7 @@
   },
   "/reference/en/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-10",
-    "h": "73a5ed55133b6e7e44e8ca407c9f93272822215cf91f355a005cf62f0f64707f"
+    "h": "8560ae23e2312740781681cd7d38a95d94d51ce04c289244141bda4e48bed3e2"
   },
   "/reference/en/awake-nft-card-otc-trading-guide/": {
     "d": "2026-12-10",
@@ -149,7 +153,7 @@
   },
   "/reference/en/faq/": {
     "d": "2026-12-10",
-    "h": "53806387c973fac65b1c17861b1efc5268f9298744e0a3e7786ccf2b2619861a"
+    "h": "9639eafb5ef67af22211c8a3b786fe6d022ef7b827b4c5088cde6e233f99bf0c"
   },
   "/reference/en/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-10",
@@ -289,7 +293,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "10f2485722736fe6c3e0f6e4667b65630f5714c9e83b288457c9e52d5813bed5"
+    "h": "caac6819042fa36c5db75247a4f1c5135e8eeb5d4173dec240b2d1fca403e792"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -304,12 +308,16 @@
     "h": "e23dfbf41621a9e17b49f07fad07957e64bd79bb6cd4c0f0e3d0374bc6467fdd"
   },
   "/reference/hi/ailgns-domain-ecosystem/": {
-    "d": "2026-12-09",
-    "h": "e1c23357979f3c75f0b1bf88b21e27923625c7bc68955ed3af833adb677d0cfd"
+    "d": "2026-12-10",
+    "h": "1606e2b6bbf352046468fb8e3200844f1b1120fc346ebb4724bf84f90cf2c8a4"
   },
   "/reference/hi/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "7ecd4b6e0241101bd74062ccc55e43e1ccf4c6c3294371fcd14a6f5fcf2e6bc5"
+  },
+  "/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
+    "d": "2026-12-10",
+    "h": "dfe0bfa3804e6ede25fb1c44c021624076dd5133311c688a306b03436542e17d"
   },
   "/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -361,7 +369,7 @@
   },
   "/reference/hi/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
-    "h": "d09731b2abe2be5a317ddf1c1017d838a34c5fd34e7f4967010e9db9bdc92e44"
+    "h": "94f0a21b15270afa84283457aa03b0258118daea859a406f5ca55a22bc67dc46"
   },
   "/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/": {
     "d": "2026-12-10",
@@ -397,7 +405,7 @@
   },
   "/reference/hi/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-10",
-    "h": "5b1f2aee8779e693355cf132e1cab8ed92bf9aa7309fbb8945e94d0302799469"
+    "h": "5ce9961e49cce4768ca4cb6e5ca6b4cebd70686859b529293538bace7fdd9a94"
   },
   "/reference/hi/awake-nft-card-otc-trading-guide/": {
     "d": "2026-12-10",
@@ -549,7 +557,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "c0785efc6b1e0042ff838a8af5fa4e8b4a3f493677c441e4c2f9a479f8b4429f"
+    "h": "ccc7538d06b2ef22e87d5eff7e12101710206a331b1ee4276e90a1b62a6efad0"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -564,12 +572,16 @@
     "h": "e7e99168d6b474605f30e2f693e8f8b191556c3f06a40e19cfbc188b872f0094"
   },
   "/reference/ko/ailgns-domain-ecosystem/": {
-    "d": "2026-12-09",
-    "h": "fa98b3e577ae3e74157770e256a7a01ab98bf7e152666dddaa459cb7ed2358da"
+    "d": "2026-12-10",
+    "h": "9e3dc3c791c8b9c75133fbc9fdedc3c3d6fd5b396669fda16ea02729ed21f534"
   },
   "/reference/ko/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "8d60464b8c9d0be2c612deb9e1404f39c8901d1bc35a28766d14517c9dc5de25"
+  },
+  "/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
+    "d": "2026-12-10",
+    "h": "0a53c89bded196832af1d25639646e17ad660ff08016fe81ffde3c7364a13ae9"
   },
   "/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -621,7 +633,7 @@
   },
   "/reference/ko/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
-    "h": "d8c82f1c81797ed31688906cf2648e61a8fa0140387681a3e7b4a525cf9b4407"
+    "h": "0d44f8f1997df9428b8c27df84d75463278a967cfd5c22d24efc2f62173c9f0c"
   },
   "/reference/ko/ailgns-yield-calculator-lp-hashrate-guide/": {
     "d": "2026-12-10",
@@ -657,7 +669,7 @@
   },
   "/reference/ko/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-10",
-    "h": "60ed7027ad45c29e086ac6ee4ea640e1d317b01d20deb2c2d26b1d156d7a8805"
+    "h": "ca9bd66c051eda21cae4aafb64cfdc1347713527e312a55b9c237bc202e37c91"
   },
   "/reference/ko/awake-nft-card-otc-trading-guide/": {
     "d": "2026-12-10",
@@ -809,7 +821,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "b86cbd8e798caf8423832f9402135e80e9de70f194f985054c4885dd332f98c1"
+    "h": "3225388314b966be00d29d836353187c1f8481ecf4a759ab18ce38cde3578bd6"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -825,11 +837,15 @@
   },
   "/reference/zh/ailgns-domain-ecosystem/": {
     "d": "2026-12-10",
-    "h": "4127005f65e34333fcfcecf5a1ed6a1cab6ab165c2704191e7914f7887450155"
+    "h": "73d768947ac3200607635f590930977b4b1d5b3bfbaaace2cce17c8f85c05a85"
   },
   "/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "c5e77cf39cb7d6832a5e5ddecc647728e5f9f1435151a5341d59675adbf8ba2f"
+  },
+  "/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
+    "d": "2026-12-10",
+    "h": "41aa5c74922fa6c67107988ba5c5b6f71c8f7c9a3f02b38706ec85af5bf20c09"
   },
   "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -885,7 +901,7 @@
   },
   "/reference/zh/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
-    "h": "b8f47c992434eac9fd5077cafce4de1386f229c625942ec31b92734310f66597"
+    "h": "52735f0c29200f004aebe68082af2c8ae221d391ce5d44db499dfab2bd3d8904"
   },
   "/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/": {
     "d": "2026-12-10",
@@ -925,7 +941,7 @@
   },
   "/reference/zh/awake-helix-genesis-plan-guide/": {
     "d": "2026-12-10",
-    "h": "3fbb95fde7c1624a0d9df5589c2d2d60df9fd819a1ec9b00f111ba799c4b5153"
+    "h": "50cc4b149b12e1276f2ae2f410a456d47efd08051499fb9fc4e33d8bcd848d2c"
   },
   "/reference/zh/awake-nft-card-otc-trading-guide/": {
     "d": "2026-12-10",
@@ -953,7 +969,7 @@
   },
   "/reference/zh/faq/": {
     "d": "2026-12-10",
-    "h": "b439db7b09b59fa05b88dca2622037dd7cd26264ec81c74de5247f0c61d567ec"
+    "h": "6b7517cd435942598a391cb0a6a239ff92ad77d910b57de4dd2e11357220fc7f"
   },
   "/reference/zh/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-10",

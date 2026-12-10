@@ -1,50 +1,27 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T13:58:37Z",
+  "updated_utc": "2026-12-10T14:20:19Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1916,
+    "total_unique_keywords": 1918,
     "by_lang": {
-      "zh": 1355,
-      "en": 389,
-      "ko": 98,
-      "hi": 74
+      "zh": 1356,
+      "en": 385,
+      "ko": 102,
+      "hi": 75
     },
-    "existing_reference_slugs": 70,
+    "existing_reference_slugs": 71,
     "faq_questions": 113,
-    "covered_clusters": 40,
-    "pending_clusters": 3,
+    "covered_clusters": 41,
+    "pending_clusters": 2,
     "live_harvest_counts": {
       "zh": 121,
-      "en": 59,
+      "en": 54,
       "ko": 29,
       "hi": 40
     }
   },
   "pending_clusters": [
-    {
-      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "category": "domains_and_oracle",
-      "priority": 78,
-      "route": "#/bonus",
-      "target_sites": [
-        "ailgns.dev"
-      ],
-      "angle": "AiLGNS 创世域名每日签到分红（#/bonus）与 OTC 手续费周榜奖金（#/rank / #/weekly）领取规则",
-      "keywords": [
-        "ailgns 创世域名分红",
-        "ailgns 签到分红 500 dai",
-        "ailgns otc 周榜奖金",
-        "ailgns 荣耀榜",
-        "ailgns genesis domain dividend checkin",
-        "ailgns weekly otc fee leaderboard",
-        "ailgns 제네시스 도메인 배당",
-        "ailgns weekly reward rank"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/bonus"
-    },
     {
       "slug": "ailgns-aiswap-token-launch-pool-guide",
       "category": "swap_stocks_and_perp",
@@ -133,6 +110,29 @@
       "status": "covered",
       "covered_by": "ailgns-earn-one-click-lp-liquidity-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/"
+    },
+    {
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "category": "domains_and_oracle",
+      "priority": 78,
+      "route": "#/bonus",
+      "target_sites": [
+        "ailgns.dev"
+      ],
+      "angle": "AiLGNS 创世域名每日签到分红（#/bonus）与 OTC 手续费周榜奖金（#/rank / #/weekly）领取规则",
+      "keywords": [
+        "ailgns 创世域名分红",
+        "ailgns 签到分红 500 dai",
+        "ailgns otc 周榜奖金",
+        "ailgns 荣耀榜",
+        "ailgns genesis domain dividend checkin",
+        "ailgns weekly otc fee leaderboard",
+        "ailgns 제네시스 도메인 배당",
+        "ailgns weekly reward rank"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/"
     },
     {
       "slug": "ailgns-lp-match-single-token-carpool-guide",
@@ -1100,20 +1100,15 @@
       "origin defined",
       "origindefi.io lgns",
       "origindefi io price",
-      "origin defi lgns value",
-      "origin defi lgns price",
-      "origin lgns defi project",
       "anubis swap",
       "rocketswap anubis",
       "are anubis and set the same",
-      "anubis sword",
-      "anubis spawn palworld",
-      "anubis sword jjba",
-      "anubis sports",
-      "anubis sword jojo",
-      "anubis sword replica",
-      "anubis spot names",
-      "anubis sword verse piece",
+      "aut how to get anubis",
+      "what is an anubis",
+      "how to breed anubis in pal world",
+      "what species is anubis",
+      "how to get anubis by breeding",
+      "how to breed to anubis",
       "awake helix",
       "awake helix protocol",
       "awake helix genesis plan",
@@ -1477,12 +1472,18 @@
       "status": "covered"
     },
     {
+      "keyword": "AiLGNS Genesis Domain Dividend Check-In (#/bonus), Weekly OTC Fee Pool (#/weekly) & Honor Rank (#/rank)",
+      "lang": "en",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns genesis domain dividend checkin",
       "lang": "en",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/#/bonus",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns hashrate accelerator",
@@ -1824,17 +1825,15 @@
       "keyword": "ailgns weekly otc fee leaderboard",
       "lang": "en",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/#/bonus",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns weekly reward rank",
       "lang": "en",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/#/bonus",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns yield calculator",
@@ -2120,30 +2119,6 @@
       "status": "covered"
     },
     {
-      "keyword": "anubis spawn palworld",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "anubis sports",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "anubis spot names",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "anubis swap",
       "lang": "en",
       "slug": "anubis-origindefi-swap",
@@ -2179,46 +2154,6 @@
       "slug": "origindefi-anubis-awakehelix-official-links-directory",
       "url": "https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/",
       "source": "geo_auto_topics"
-    },
-    {
-      "keyword": "anubis sword",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "anubis sword jjba",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "anubis sword jojo",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "anubis sword replica",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "anubis sword verse piece",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "anubis tokenized stocks swap",
@@ -2317,6 +2252,14 @@
     },
     {
       "keyword": "are the gold gods chains real",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "aut how to get anubis",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -2855,6 +2798,22 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "how to breed anubis in pal world",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "how to breed to anubis",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "How to Check Any Origin LGNS, Anubis Swap or AWAKE HELIX Transaction Hash & Balance Read-Only",
       "lang": "en",
       "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
@@ -2874,6 +2833,14 @@
       "slug": "awakehelix-lp-liquidity-sell-guide",
       "url": "https://ailgns.dev/reference/en/awakehelix-lp-liquidity-sell-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "how to get anubis by breeding",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "how to start lgns ailgns",
@@ -3385,22 +3352,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "origin defi lgns price",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "origin defi lgns value",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "origin defi stake",
       "lang": "en",
       "slug": "origindefi-io-guide",
@@ -3444,14 +3395,6 @@
       "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/",
       "source": "product_cluster",
       "status": "covered"
-    },
-    {
-      "keyword": "origin lgns defi project",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origin lgns ecosystem",
@@ -4023,7 +3966,23 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "what is an anubis",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "what is staking mean",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "what species is anubis",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -4119,6 +4078,13 @@
       "lang": "hi",
       "slug": "ailgns-vip-member-team-tools-guide",
       "url": "https://ailgns.dev/reference/hi/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "AiLGNS जेनेसिस डोमेन डेली डिविडेंड (#/bonus), साप्ताहिक OTC फीस लीडरबोर्ड (#/weekly) और ऑनर रैंक (#/rank) गाइड",
+      "lang": "hi",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -4817,9 +4783,15 @@
       "keyword": "ailgns 제네시스 도메인 배당",
       "lang": "ko",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/#/bonus",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 제네시스 도메인 출석 배당(#/bonus), OTC 주간 수수료 보너스(#/weekly) 및 명예의 전당(#/rank) 가이드",
+      "lang": "ko",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 즉시 브릿지",
@@ -4993,6 +4965,22 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origin defi lgns price",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "origin defi lgns value",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
       "lang": "ko",
       "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
@@ -5005,6 +4993,14 @@
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/ko/origindefi-stake-bond-turbine-workflow/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origin lgns defi project",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin LGNS(origindefi.io) · Anubis Swap · AWAKE HELIX · AiLGNS 핵심 질의응답 센터 (AEO 바로답변)",
@@ -5467,9 +5463,8 @@
       "keyword": "ailgns otc 周榜奖金",
       "lang": "zh",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/#/bonus",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "AiLGNS OTC 成交了怎么收到通知？收件箱签名登录与开启手机、电脑推送",
@@ -5575,9 +5570,15 @@
       "keyword": "ailgns 创世域名分红",
       "lang": "zh",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/#/bonus",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 创世域名签到分红（#/bonus）、OTC 周榜奖金（#/weekly）与荣耀榜（#/rank）全规则指南",
+      "lang": "zh",
+      "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 合约地址",
@@ -5782,9 +5783,8 @@
       "keyword": "ailgns 签到分红 500 dai",
       "lang": "zh",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/#/bonus",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 美股闪兑",
@@ -5804,9 +5804,8 @@
       "keyword": "ailgns 荣耀榜",
       "lang": "zh",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
-      "url": "https://ailgns.dev/#/bonus",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 订单到期退回",

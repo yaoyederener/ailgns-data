@@ -10,8 +10,8 @@ import { faqPick } from "../../lib/faq.js";
 
 const MAX_ADDR = 10;
 const INVITE_URL = "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322";
-const INVITE_REPLY = "🚀 注册加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接通过官方邀请链接注册：\n" + INVITE_URL + "\n\n操作步骤：\n1. 复制链接到 Web3 钱包（OKX / Bitget / TP / MetaMask）内置浏览器打开\n2. 切换到 Anubis 链（Chain ID 6714，可先打开 ailgns.dev 在「☰ 更多 → 备用节点」一键添加）并连钱包\n3. 按页面指引完成社区注册绑定即可（全程不索要私钥或助记词）\n👉 0 挂单费 OTC 交易 / LP 拼车：ailgns.dev";
-const HELP = "👋 这里是 AiLGNS 服务站通知机器人。\n\n把你挂单用的钱包地址（0x 开头）直接发给我，就能绑定。之后这个钱包的 OTC 挂单：\n• 成交（包括部分成交）\n• 撤单退回\n• 到期自动退回\n都会第一时间私信通知你。\n\n其他指令：\n• 解绑 0x…  取消某个地址\n• 我的绑定  查看已绑定的地址\n\n👉 网址：ailgns.dev";
+const INVITE_REPLY = "🚀 注册加入 AWAKE HELIX / Origin LGNS / AiLGNS 社区，请直接通过官方邀请链接注册：\n" + INVITE_URL + "\n\n操作步骤：\n1. 复制链接到 Web3 钱包（OKX / Bitget / TP / MetaMask）内置浏览器打开\n2. 切换到 Anubis 链（Chain ID 6714，可先打开 https://ailgns.dev 在「☰ 更多 → 备用节点」一键添加）并连钱包\n3. 按页面指引完成社区注册绑定即可（全程不索要私钥或助记词）\n👉 0 挂单费 OTC 交易 / LP 拼车：https://ailgns.dev";
+const HELP = "👋 这里是 AiLGNS 服务站通知机器人。\n\n把你挂单用的钱包地址（0x 开头）直接发给我，就能绑定。之后这个钱包的 OTC 挂单：\n• 成交（包括部分成交）\n• 撤单退回\n• 到期自动退回\n都会第一时间私信通知你。\n\n其他指令：\n• 解绑 0x…  取消某个地址\n• 我的绑定  查看已绑定的地址\n\n👉 网址：https://ailgns.dev";
 
 async function getList(kv, key) { return (await kv.get(key, "json")) || []; }
 // Webhook 的 key：机器人后台既可以写在地址 ?key=… 里，也可以填在「Webhook Key」栏（DeBox 会放到请求头里）
@@ -80,8 +80,8 @@ export async function onRequestPost(ctx) {
       // 站长 2026-11-12：AI 大脑按提问方 IP 所在地拒绝（DeBox 的服务器在被拒地区，群里一次都没答成过），「过一分钟再问」是误导。
       // 改成：先用人写的标准答案（和网页客服同一份 FAQ），对不上的直接给工单入口
       const q0 = text.replace(/@\S+/g, "").trim(), fq = ok ? null : faqPick(q0), fa = fq && fq.a !== "HUMAN" ? fq.a : "";
-      const out = !ok ? (fa ? who + fa + "\n\n没答到点上的话，请打开 ailgns.dev 点顶部「工单」（填钱包地址 + 截图），技术人员会按轻重缓急处理。"
-        : who + "这个问题我这里没有现成的答案。请打开 ailgns.dev 在左下角客服窗口留言，或点顶部「工单」（填钱包地址 + 截图），技术人员会按轻重缓急处理。") : who + r.answer + (r.human ? "\n\n📮 这个问题需要人工核实，请打开 ailgns.dev 点顶部「工单」（填钱包地址 + 截图），会按轻重缓急处理。" : "\n\n有其他问题随时 @我，OTC / LP 拼车 / 域名 / 借贷 / 预言家都能答。");
+      const out = !ok ? (fa ? who + fa + "\n\n没答到点上的话，请打开 https://ailgns.dev 点顶部「工单」（填钱包地址 + 截图），技术人员会按轻重缓急处理。"
+        : who + "这个问题我这里没有现成的答案。请打开 https://ailgns.dev 在左下角客服窗口留言，或点顶部「工单」（填钱包地址 + 截图），技术人员会按轻重缓急处理。") : who + r.answer + (r.human ? "\n\n📮 这个问题需要人工核实，请打开 https://ailgns.dev 点顶部「工单」（填钱包地址 + 截图），会按轻重缓急处理。" : "\n\n有其他问题随时 @我，OTC / LP 拼车 / 域名 / 借贷 / 预言家都能答。");
       // DeBox 说「发太快」(429) 就等 2 秒、4 秒再发，最多 3 次
       let sendErr = "";
       for (let i = 0; i < 3; i++) {
@@ -158,7 +158,7 @@ export async function onRequestPost(ctx) {
     ctx.waitUntil((async () => {
       const hist = (await kv.get("dbx:h:" + user, "json")) || [], msgs = hist.concat([{ role: "user", content: text }]);
       const r = await answer(ctx.env, msgs, { style: "【现在的场合】你在 DeBox 私聊里回答一位客户。纯文本、不要 Markdown，3-5 句说完。" });
-      const t = r && r.answer ? r.answer + (r.human ? "\n\n📮 请提交工单（打开 ailgns.dev 点顶部「工单」，填钱包地址 + 截图）" : "\n\n（把钱包地址发给我，可以绑定成交/借贷通知）") : HELP;
+      const t = r && r.answer ? r.answer + (r.human ? "\n\n📮 请提交工单（打开 https://ailgns.dev 点顶部「工单」，填钱包地址 + 截图）" : "\n\n（把钱包地址发给我，可以绑定成交/借贷通知）") : HELP;
       await kv.put("dbx:h:" + user, JSON.stringify(msgs.concat([{ role: "assistant", content: r && r.answer || "" }]).slice(-6)), { expirationTtl: 3600 });
       const log = (await kv.get("dbx:qa", "json")) || []; log.unshift({ t: Date.now(), g: "", u: user, n: u.name || "", q: text.slice(0, 200), a: (r && r.answer || "").slice(0, 400), e: r && r.engine });
       await kv.put("dbx:qa", JSON.stringify(log.slice(0, 100)));

@@ -14,7 +14,7 @@ const LOANS = [ // 借款合约（每个抵押币一份）
   { key: "glgns", sym: "gLGNS", dec: 18, addr: "0x00e674bb1559557966a6c2244c36d12a63218a5f", deploy: 18110662 }
 ];
 const GROUPS = ["pnydd9dc", "oes8etcm", "fvg4wksw"]; /* pnydd9dc = 新群「Ailgns OTC2群」（站长 2026-12-02，见 lib/group.js） */ // 营销群（和 OTC 成交播报同一批群）
-const LINK = "ailgns.dev";
+const LINK = "https://ailgns.dev";
 const linkOf = () => LINK;
 const T = {
   Funded: "0x974968e4099686772f222ec802e4262eab7a00af4bc618c179650168f804d656", // (id, lender, principal, fee, due)
