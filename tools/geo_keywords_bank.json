@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T08:19:58Z",
+  "updated_utc": "2026-12-10T08:56:15Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1892,
+    "total_unique_keywords": 1890,
     "by_lang": {
-      "zh": 1349,
+      "zh": 1348,
       "en": 382,
       "ko": 93,
-      "hi": 68
+      "hi": 67
     },
     "existing_reference_slugs": 65,
     "faq_questions": 113,
     "covered_clusters": 35,
     "pending_clusters": 8,
     "live_harvest_counts": {
-      "zh": 120,
+      "zh": 119,
       "en": 59,
       "ko": 29,
-      "hi": 39
+      "hi": 38
     }
   },
   "pending_clusters": [
@@ -1003,28 +1003,27 @@
       "Origin LGNS最新价格",
       "anubis swap",
       "rocket swap anubis",
-      "anubis怪物女孩双渗透奶油蛋糕",
       "anubis怎么用",
       "anubis反爬虫",
       "Anubis翻译中文",
       "anubis防火墙",
       "anubis图标",
+      "anubis是什么意思",
       "奥拉丁lgns",
       "奥拉丁LGNS币今日价格",
       "奥拉丁LGNS官网下载",
       "奥拉丁LGNS最新价格",
+      "奥拉丁货币最新消息",
       "奥拉丁诈骗案的详细经过",
       "奥拉丁的最新公告",
-      "奥拉丁币今天大涨原因",
-      "奥拉丁怎么样",
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
+      "奥拉丁今日最新行情",
       "奥拉丁官网",
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
-      "奥拉丁货币最新消息",
       "origin奥拉丁官网",
       "奥拉丁中国官方网站",
       "奥拉丁助手",
@@ -1195,25 +1194,24 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix genesis plan",
       "awake helix protocol",
+      "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix price",
       "awake helix.io",
+      "awake helix price",
       "lgns token kya hai",
+      "lgns token kya hai in hindi",
+      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
-      "lgns token ka price kya hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
-      "lgns coin price in india today",
       "lgns coin price in india in hindi",
       "lgns coin price in india 2025",
-      "lgns coin price in india 2026",
-      "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
+      "does coin price today",
       "lgns swap",
       "lgns price",
       "lgns coin price",
@@ -4197,6 +4195,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "does coin price today",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "India Beginner Guide: Origin LGNS, AWAKE HELIX Genesis Plan aur Safe Registration",
       "lang": "hi",
       "slug": "india-beginner-anubis-lgns-awakehelix-walkthrough",
@@ -4221,14 +4227,6 @@
     },
     {
       "keyword": "lgns coin price in india 2025",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price in india 2026",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4276,22 +4274,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns coin price in india today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price in india today live",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "LGNS Coin Price Today in India (INR / Rupees): आज की लाइव कीमत, कॉन्ट्रैक्ट पता और आधिकारिक रजिस्ट्रेशन गाइड",
       "lang": "hi",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -4315,7 +4297,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka price kya hai",
+      "keyword": "lgns token ka rate kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4323,7 +4305,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka rate kya hai",
+      "keyword": "lgns token kya hai in hindi",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4393,6 +4375,14 @@
       "url": "https://ailgns.dev/reference/hi/",
       "source": "seed",
       "status": "seed"
+    },
+    {
+      "keyword": "origin lgns token kya hai",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "origin lgns website login",
@@ -6135,7 +6125,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "anubis怪物女孩双渗透奶油蛋糕",
+      "keyword": "anubis是什么意思",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9679,6 +9669,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "奥拉丁今日最新行情",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "奥拉丁助手",
       "lang": "zh",
       "slug": null,
@@ -9719,23 +9717,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁币今天大涨原因",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "奥拉丁币最新行情今天",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "奥拉丁怎么样",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -14410,7 +14392,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "销毁乐园「AI 爆款小游戏厅（/play/）」怎么玩、怎么用 LGNS / DAI / AiLGNS 充值？",
+      "keyword": "销毁乐园「AI 爆款小游戏厅」怎么玩、怎么用 LGNS / DAI / AiLGNS 充值？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",

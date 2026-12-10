@@ -404,6 +404,7 @@ DISCOVERY_QUERIES = (
     ('origindefi-io-guide', ('origindefi.io', 'Origin DeFi', 'Origin LGNS 官网', '奥拉丁 LGNS')),
     ('anubis-origindefi-swap', ('anubis.origindefi.io/swap', 'Anubis Swap', '阿努比斯 swap')),
     ('awakehelix-io-swap-community', ('awakehelix.io', 'AWAKE HELIX', '螺旋觉醒')),
+    ('awakehelix-lp-liquidity-sell-guide', ('AiLGNS LP 怎么卖', 'AiLGNS LP 怎么拆', 'AWAKE HELIX 移除流动性', 'AiLGNS LP 怎麼賣', 'AWAKE HELIX 유동성 제거', 'AiLGNS LP कैसे बेचें')),
 )
 
 
