@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T16:53:17Z",
+  "updated_utc": "2026-12-10T17:20:47Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1910,
+    "total_unique_keywords": 1916,
     "by_lang": {
-      "zh": 1343,
-      "en": 386,
-      "ko": 104,
-      "hi": 77
+      "zh": 1345,
+      "en": 388,
+      "ko": 107,
+      "hi": 76
     },
     "existing_reference_slugs": 74,
     "faq_questions": 113,
@@ -16,9 +16,9 @@
     "pending_clusters": 0,
     "live_harvest_counts": {
       "zh": 96,
-      "en": 45,
-      "ko": 28,
-      "hi": 39
+      "en": 46,
+      "ko": 29,
+      "hi": 37
     }
   },
   "pending_clusters": [],
@@ -750,7 +750,7 @@
     {
       "slug": "origin-lgns-login-wallet-setup",
       "category": "ecosystem_evergreen",
-      "priority": 69,
+      "priority": 66,
       "route": "#/otc",
       "target_sites": [
         "origindefi.io",
@@ -1064,16 +1064,17 @@
       "LGNS和起源币的区别"
     ],
     "en": [
-      "origin defi",
+      "origindefi",
       "origin defi lgns",
       "origindefi io lgns",
+      "origindefi io review",
       "origindefi.io",
       "origindefi.io lgns",
-      "origindefi io review",
       "origindefi io price",
       "origin defi lgns value",
       "origin defi lgns price",
       "origin lgns defi project",
+      "origin lgns price today",
       "anubis swap",
       "rocketswap anubis",
       "awake helix",
@@ -1127,6 +1128,7 @@
       "awake helix protocol",
       "awake helix genesis plan",
       "awake helix kya hai",
+      "awake helix io",
       "anubis swap",
       "rocket swap anubis",
       "오리진 디파이",
@@ -1141,35 +1143,33 @@
       "아누비스 체인"
     ],
     "hi": [
-      "origin defi",
+      "origindefi",
       "origin defi lgns",
       "origindefi io lgns",
+      "origindefi io review",
       "origindefi.io",
       "origindefi.io lgns",
-      "origindefi io review",
       "origindefi io price",
       "origin lgns login",
-      "origin lgns login app",
-      "origin lgns website login",
-      "origin lgns website login app",
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix protocol",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
-      "awake helix.io",
       "awake helix price",
+      "awake helix.io",
       "lgns token kya hai",
+      "lgns token kya hai in hindi",
+      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
-      "lgns token ka price kya hai",
       "lgns coin price in india",
-      "lgns coin price in india today",
       "lgns coin price in india 2027",
+      "lgns coin price in india today",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2026",
       "lgns coin price in india 2025",
+      "lgns coin price in india 2026",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -2360,8 +2360,14 @@
       "lang": "en",
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
-      "source": "product_cluster",
-      "status": "covered"
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "awake helix turbine kya hai",
+      "lang": "en",
+      "slug": "origindefi-stake-bond-turbine-workflow",
+      "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "awake helix.io",
@@ -2946,8 +2952,7 @@
       "lang": "en",
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
-      "source": "product_cluster",
-      "status": "covered"
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lgns otc comparison",
@@ -3056,8 +3061,7 @@
       "lang": "en",
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
-      "source": "product_cluster",
-      "status": "covered"
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lgns swap",
@@ -3295,14 +3299,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "origin defi",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -3347,7 +3343,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "Origin DeFi Staking, Dynamic Emissions & AWAKE HELIX 24h Turbine Workflow (One-Page Turbine Helper)",
+      "keyword": "Origin DeFi Staking, LP Emissions & AWAKE HELIX 24h Turbine Guide",
       "lang": "en",
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/en/origindefi-stake-bond-turbine-workflow/",
@@ -3429,6 +3425,14 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "origin lgns price today",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "origin lgns register",
       "lang": "en",
       "slug": null,
@@ -3443,6 +3447,13 @@
       "url": "https://ailgns.dev/reference/en/",
       "source": "live_suggest",
       "status": "live_signal"
+    },
+    {
+      "keyword": "origin lgns staking hindi",
+      "lang": "en",
+      "slug": "origindefi-stake-bond-turbine-workflow",
+      "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origin lgns team performance tracker",
@@ -4330,7 +4341,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka price kya hai",
+      "keyword": "lgns token ka rate kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4338,7 +4349,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka rate kya hai",
+      "keyword": "lgns token kya hai in hindi",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4388,7 +4399,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "Origin DeFi स्टेकिंग, डायनामिक रिवार्ड और AWAKE HELIX 24 घंटे टर्बाइन गाइड",
+      "keyword": "Origin DeFi स्टेकिंग, LP रिवार्ड और AWAKE HELIX 24h टर्बाइन गाइड",
       "lang": "hi",
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/hi/origindefi-stake-bond-turbine-workflow/",
@@ -4417,15 +4428,7 @@
       "status": "seed"
     },
     {
-      "keyword": "origin lgns website login",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "origin lgns website login app",
+      "keyword": "origin lgns token kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4946,6 +4949,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "lgns 터빈 24시간",
+      "lang": "ko",
+      "slug": "origindefi-stake-bond-turbine-workflow",
+      "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "LGNS·AiLGNS 글로벌 실시간 시세(USD·INR·KRW 환산) 조회, 컨트랙트 대조 및 공식 초대 가입",
       "lang": "ko",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -4967,6 +4977,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "Origin Defi",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
       "lang": "ko",
       "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
@@ -4974,11 +4992,18 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "Origin DeFi 스테이킹·동적 보상 수령 및 AWAKE HELIX 24시간 터빈 원페이지 가이드",
+      "keyword": "Origin DeFi 스테이킹·LP 보상 수령 및 AWAKE HELIX 24시간 터빈 가이드",
       "lang": "ko",
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/ko/origindefi-stake-bond-turbine-workflow/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origin lgns 스테이킹",
+      "lang": "ko",
+      "slug": "origindefi-stake-bond-turbine-workflow",
+      "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "Origin LGNS(origindefi.io) · Anubis Swap · AWAKE HELIX · AiLGNS 핵심 질의응답 센터 (AEO 바로답변)",
@@ -5770,6 +5795,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns 涡轮助手",
+      "lang": "zh",
+      "slug": "origindefi-stake-bond-turbine-workflow",
+      "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns 添加到主屏幕",
       "lang": "zh",
       "slug": "ailgns-app-download-install-add-to-home-screen",
@@ -6479,6 +6511,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "helix lp 池排放",
+      "lang": "zh",
+      "slug": "origindefi-stake-bond-turbine-workflow",
+      "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "helix业绩",
       "lang": "zh",
       "slug": "faq",
@@ -6569,10 +6608,9 @@
     {
       "keyword": "lgns 涡轮增压器 提不出来是为什么",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origindefi-stake-bond-turbine-workflow",
+      "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lgns 算力挖矿收益计算",
@@ -6584,10 +6622,9 @@
     {
       "keyword": "lgns 质押",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origindefi-stake-bond-turbine-workflow",
+      "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "LGNS、AiLGNS 和 AWAKE HELIX 是什么关系、有什么区别？两种代币、一个协议和 ailgns.dev 工具站对照",
@@ -6921,19 +6958,19 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "Origin DeFi 质押、LP 池排放与 AWAKE HELIX 24 小时涡轮指南（涡轮助手 4 步）",
+      "lang": "zh",
+      "slug": "origindefi-stake-bond-turbine-workflow",
+      "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origin defi.io",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
       "source": "live_suggest",
       "status": "live_signal"
-    },
-    {
-      "keyword": "Origin DeFi（origindefi.io）质押、领动态排放与 AWAKE HELIX 24 小时涡轮全流程（含一键涡轮助手）",
-      "lang": "zh",
-      "slug": "origindefi-stake-bond-turbine-workflow",
-      "url": "https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/",
-      "source": "geo_topic_title"
     },
     {
       "keyword": "Origin LGNS / origindefi.io 怎么登录？无密码 Web3 钱包连接教程与防假 App 指南",
