@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "684596144993000acf8efd8c2070e6008ffe381b48af0e5a210f43748a864bfd"
+    "h": "bddabbffbd36483fb9a9217abc912b0420c7c8fc95ac559b61372a0d9ba5aa62"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -30,6 +30,10 @@
   "/reference/en/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "5dd888d795ee752021f3c4cde0f0c731cd4fe180b97fa0b26538da0e5b2b2061"
+  },
+  "/reference/en/ailgns-free-lgns-airdrop-guide/": {
+    "d": "2026-12-10",
+    "h": "a05a3dcb83f62ccf61c1be2cb84174d1774802d77411f874d57875e2c4791237"
   },
   "/reference/en/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-10",
@@ -273,7 +277,7 @@
   },
   "/reference/en/post-airdrop/": {
     "d": "2026-12-10",
-    "h": "0af025a79340aaac4f85cd77806cd862e7068b11d35f0d3fb25c492174c622d4"
+    "h": "3b42c0be16ba153c7148176f78029204f60624729eaeb0ec147dd30454fcceb1"
   },
   "/reference/en/register-awake-helix-lgns/": {
     "d": "2026-12-10",
@@ -305,7 +309,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "f3fe7fcef7a2a0fc0cbf423ca204dc0e8cfc0a475a98d2e3db902bf39b4d8e0e"
+    "h": "a41e4ac66c419d8ef5c892f056e3f72af42ae3b15aeeb4d8c52f43e4f6b10509"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -330,6 +334,10 @@
   "/reference/hi/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "7ecd4b6e0241101bd74062ccc55e43e1ccf4c6c3294371fcd14a6f5fcf2e6bc5"
+  },
+  "/reference/hi/ailgns-free-lgns-airdrop-guide/": {
+    "d": "2026-12-10",
+    "h": "cbce1e0b9faea36c2c1e61379b12fbbfab5907f85600366ba1b88faf2c40ba55"
   },
   "/reference/hi/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-10",
@@ -549,7 +557,7 @@
   },
   "/reference/hi/post-airdrop/": {
     "d": "2026-12-10",
-    "h": "213e01828cc1c7907566a325ca2156ab081a92e0032625d65277ca299a51555d"
+    "h": "33efe849090af59f537ad1df4a306fb56e54c1f7c390362a57902036546ddeee"
   },
   "/reference/hi/register-awake-helix-lgns/": {
     "d": "2026-12-10",
@@ -581,7 +589,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "2805b19f872fb6b8b4042ef2c6ea2e9b9101812e8bea50bf8ba55bb5ab546850"
+    "h": "403633de6585bb309440d47fa29421a519a1fe211a5f702bc2b8f25a34494034"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -606,6 +614,10 @@
   "/reference/ko/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "8d60464b8c9d0be2c612deb9e1404f39c8901d1bc35a28766d14517c9dc5de25"
+  },
+  "/reference/ko/ailgns-free-lgns-airdrop-guide/": {
+    "d": "2026-12-10",
+    "h": "18ab1b068d9310d61007b2f79aebd63dab5c6fbd46da4f59d69a3c4a9d22dcb9"
   },
   "/reference/ko/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-10",
@@ -825,7 +837,7 @@
   },
   "/reference/ko/post-airdrop/": {
     "d": "2026-12-10",
-    "h": "406eeb555870875352c472eb018754efcc0ea5efabe0a20b9c213aef1f0a5b21"
+    "h": "c79f38be27dd23611b14abf2e86de9c7946767940703bcd799f4e464b432d50d"
   },
   "/reference/ko/register-awake-helix-lgns/": {
     "d": "2026-12-10",
@@ -857,7 +869,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "d3f18db4c31f3120926793ab1433ff388d52eacbfb3114053df9f69a3b66382d"
+    "h": "a8d74c5f7c772a939f9d8b8ec4d7e77e02e0582dead1e1a02f82f09099e6c5c6"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -882,6 +894,10 @@
   "/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "c5e77cf39cb7d6832a5e5ddecc647728e5f9f1435151a5341d59675adbf8ba2f"
+  },
+  "/reference/zh/ailgns-free-lgns-airdrop-guide/": {
+    "d": "2026-12-10",
+    "h": "abbcdedbca310f01353a3dd680203f8b9073f393bfae942b5ebe7f200ea1d7f0"
   },
   "/reference/zh/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-10",
@@ -1125,7 +1141,7 @@
   },
   "/reference/zh/post-airdrop/": {
     "d": "2026-12-10",
-    "h": "c9012b9ced5be157252635a91d6d3db6ecbb05359fe3cacb4ca92ff27e338bc5"
+    "h": "2255777d0bf5801dfabfc4090fb4558520e7c4489d594056de44db4ce2b27932"
   },
   "/reference/zh/register-awake-helix-lgns/": {
     "d": "2026-12-10",

@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T18:57:02Z",
+  "updated_utc": "2026-12-10T19:20:44Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1918,
+    "total_unique_keywords": 1930,
     "by_lang": {
-      "zh": 1346,
-      "en": 388,
-      "ko": 106,
-      "hi": 78
+      "zh": 1350,
+      "en": 392,
+      "ko": 108,
+      "hi": 80
     },
-    "existing_reference_slugs": 74,
+    "existing_reference_slugs": 75,
     "faq_questions": 113,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 96,
+      "zh": 95,
       "en": 46,
       "ko": 28,
-      "hi": 40
+      "hi": 39
     }
   },
   "pending_clusters": [],
@@ -1060,8 +1060,7 @@
       "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "LGNs官网首页",
-      "lgns官网入口",
-      "LGNS和起源币的区别"
+      "lgns官网入口"
     ],
     "en": [
       "origindefi",
@@ -1091,15 +1090,15 @@
       "staking lgns origin",
       "anubis chain rpc",
       "lgns price",
-      "lgns price today",
       "lgns price prediction",
-      "lgns price today in dollar",
-      "lgns price prediction 2030",
       "lgns price today in rupees",
-      "lgns price today in india",
-      "lgns price chart",
-      "lgns price prediction 2026",
       "lgns price 2027",
+      "lgns price kab badhega",
+      "lgns price prediction 2027 in rupees",
+      "lgns price today in hindi",
+      "lgns price 2028",
+      "lgns price prediction 2030 in hindi",
+      "lgns price in usdt",
       "lgns token price today",
       "lgns token price",
       "lgns token price inr today",
@@ -1132,11 +1131,11 @@
       "anubis swap",
       "rocket swap anubis",
       "오리진 디파이",
-      "오리진 lgns 코인",
       "오리진 lgns",
       "오리진 lgns 디시",
       "오리진 lgns 스테이 킹",
       "오리진 lgns 사기",
+      "오리진 lgns 스테이킹",
       "lgns 코인 가격",
       "lgns 코인 거래소",
       "아누비스 체인"
@@ -1156,22 +1155,21 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix protocol",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
-      "awake helix.io",
       "awake helix price",
+      "awake helix.io",
       "lgns token kya hai",
-      "lgns token kya hai in hindi",
-      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
+      "lgns token ka price kya hai",
       "lgns coin price in india",
-      "lgns coin price in india today",
       "lgns coin price in india 2027",
+      "lgns coin price in india today",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2026",
       "lgns coin price in india 2025",
+      "lgns coin price in india 2026",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -1358,10 +1356,16 @@
     {
       "keyword": "ailgns airdrop guide",
       "lang": "en",
-      "slug": "ailgns-web3-domain-identity-and-airdrop",
-      "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
-      "source": "product_cluster",
-      "status": "covered"
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns airdrop kaise claim kare",
+      "lang": "en",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns app download",
@@ -1419,6 +1423,20 @@
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns free lgns airdrop",
+      "lang": "en",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS Free LGNS Airdrop Guide (#/airdrop): Primary Domain, 3 DeBox Invites & 0-Gas Sign",
+      "lang": "en",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns gale bridge",
@@ -2589,6 +2607,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "debox evm screenshot airdrop",
+      "lang": "en",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "deepseek",
       "lang": "en",
       "slug": "faq",
@@ -2979,7 +3004,23 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price chart",
+      "keyword": "lgns price 2028",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price in usdt",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price kab badhega",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -2995,7 +3036,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2026",
+      "keyword": "lgns price prediction 2027 in rupees",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3003,7 +3044,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2030",
+      "keyword": "lgns price prediction 2030 in hindi",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3011,23 +3052,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price today",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price today in dollar",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price today in india",
+      "keyword": "lgns price today in hindi",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -4081,6 +4106,20 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS मुफ़्त LGNS एयरड्रॉप (#/airdrop) गाइड: प्राइमरी डोमेन, 3 DeBox इनवाइट और 0-गैस साइन",
+      "lang": "hi",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns मुफ़्त एयरड्रॉप",
+      "lang": "hi",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "AiLGNS म्यूचुअल कवर पूल (#/cover) गाइड: सालाना 50 DAI पूल नियम, क्लेम लिमिट और ऑन-चेन जांच",
       "lang": "hi",
       "slug": "ailgns-mutual-cover-protection-guide",
@@ -4323,6 +4362,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "lgns price today",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns rate",
       "lang": "hi",
       "slug": null,
@@ -4339,7 +4386,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka rate kya hai",
+      "keyword": "lgns token ka price kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4347,7 +4394,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token kya hai in hindi",
+      "keyword": "lgns token ka rate kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4424,14 +4471,6 @@
       "url": "https://ailgns.dev/reference/hi/",
       "source": "seed",
       "status": "seed"
-    },
-    {
-      "keyword": "origin lgns token kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origin lgns website login",
@@ -4710,6 +4749,20 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "AiLGNS 무료 LGNS 에어드랍(#/airdrop) 신청 가이드: 대표 도메인 설정, DeBox 3명 초대 및 0 Gas 서명",
+      "lang": "ko",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns 무료 에어드랍",
+      "lang": "ko",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns 문의 접수 진행 상황",
       "lang": "ko",
       "slug": "ailgns-support-contact-ticket-feedback-progress",
@@ -4763,6 +4816,13 @@
       "lang": "ko",
       "slug": "ailgns-app-download-install-add-to-home-screen",
       "url": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns 에어드랍 5 lgns",
+      "lang": "ko",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -5210,14 +5270,6 @@
       "lang": "ko",
       "slug": null,
       "url": "https://ailgns.dev/reference/ko/",
-      "source": "seed",
-      "status": "seed"
-    },
-    {
-      "keyword": "오리진 lgns 코인",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
       "source": "live_suggest",
       "status": "live_signal"
     },
@@ -5594,6 +5646,13 @@
       "status": "seed"
     },
     {
+      "keyword": "ailgns 免费空投",
+      "lang": "zh",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns 创世域名分红",
       "lang": "zh",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
@@ -5676,6 +5735,13 @@
       "lang": "zh",
       "slug": "ailgns-ai-arcade-web3-games-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "AiLGNS 局长 OTC 免费空投（#/airdrop）怎么领？绑定主域名、DeBox 邀 3 人与 0 Gas 签名全流程",
+      "lang": "zh",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -5903,6 +5969,13 @@
       "lang": "zh",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns 领 5 lgns",
+      "lang": "zh",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -6430,6 +6503,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "debox 邀请 3 人领空投",
+      "lang": "zh",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "debox机器人",
       "lang": "zh",
       "slug": "faq",
@@ -6645,14 +6725,6 @@
     },
     {
       "keyword": "lgns合约地址查询",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "LGNS和起源币的区别",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -10111,6 +10183,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "局长 otc 免费空投",
+      "lang": "zh",
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "局长 OTC 免费空投怎么领？",

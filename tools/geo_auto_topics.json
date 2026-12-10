@@ -14946,6 +14946,246 @@
           ]
         }
       }
+    },
+    {
+      "slug": "ailgns-free-lgns-airdrop-guide",
+      "date": "2026-12-10",
+      "target_sites": [
+        "ailgns.dev",
+        "awakehelix.io",
+        "origindefi.io"
+      ],
+      "keywords": [
+        "ailgns 免费空投",
+        "局长 otc 免费空投",
+        "ailgns 领 5 lgns",
+        "debox 邀请 3 人领空投",
+        "ailgns airdrop guide",
+        "ailgns free lgns airdrop",
+        "debox evm screenshot airdrop",
+        "ailgns 무료 에어드랍",
+        "ailgns 에어드랍 5 lgns",
+        "ailgns मुफ़्त एयरड्रॉप",
+        "ailgns airdrop kaise claim kare"
+      ],
+      "locales": {
+        "zh": {
+          "title": "AiLGNS 局长 OTC 免费空投（#/airdrop）怎么领？绑定主域名、DeBox 邀 3 人与 0 Gas 签名全流程",
+          "answer": "打开 https://ailgns.dev/#/airdrop （☰ 更多 → 交易 → 局长 OTC 免费空投）可免费申领 Anubis Chain（Chain ID 6714）上的 LGNS 空投（页面默认显示每份 5 LGNS，实际奖励、DeBox 老号天数与每日名额以页面实时显示为准）。资格须同时满足三重防刷：① 收币钱包持有并在 https://ailgns.dev/#/names 设好 .ailgns（或 .lgns）主域名（每个域名终身限领 1 次）；② 使用注册满页面规定天数（默认 ≥ 10 天）的 DeBox 老号并上传 1 张露出「EVM 0x...」与加入时间的个人主页截图；③ 成功邀请 3 位好友加入 DeBox 官方二群「Ailgns OTC2群」并填写 3 位好友群昵称，提交仅需 0 Gas 免费签名确认钱包归属。ailgns.dev 是独立社区工具站，origindefi.io、anubis.origindefi.io/swap 与 awakehelix.io 是第三方网站；参与 AWAKE HELIX 社区可使用 AiLGNS 社区邀请链接（社区提供，非第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. 先给收币钱包绑定 .ailgns 主域名",
+              "用 OKX Wallet、Bitget Wallet、TokenPocket 或 MetaMask（不要填 DeBox 内置钱包）切换到 Anubis Chain（Chain ID 6714，RPC 参考 https://ailgns.dev/#/rpc ），在 https://ailgns.dev/#/names 注册或持有未过期的 .ailgns（注册合约 0xbc408e9d7350967e7247c917a086cb4ece0ed988）或 .lgns（0x93af23fe74e5180f54f0996fa6bb6c157775f7f3）域名并点击「设为我的主名字」。新注册的普通域名设为主名字后立即可用，仅持有而不设主名字、或把域名转给其他钱包均无法重复领取。"
+            ],
+            [
+              "2. 在空投页第 1 步保存二群海报并邀请 3 位好友",
+              "进入 https://ailgns.dev/#/airdrop 的「STEP 01 · 邀 3 位好友进 DeBox 二群」，任选 1 张带 DeBox 二群二维码的海报或复制自带邀请话术：手机钱包浏览器若拦截下载，可点「📸 全屏截屏存海报」铺满屏幕后直接手机截屏发给好友；电脑端可直接点「保存二群海报」。提醒 3 位好友申请入群前把 DeBox 昵称改为「志愿者+名字」，并确认他们已进入「Ailgns OTC2群」。"
+            ],
+            [
+              "3. 在第 2 步填名单、传 1 张 DeBox 个人主页截图并 0 Gas 签名",
+              "在「STEP 02 · 人工审核领币台」连接已设好主域名的 Anubis 收币钱包，填写本人 DeBox 昵称 / UID、已注册天数（默认要求 ≥ 10 天）以及邀请的 3 位好友 DeBox 群昵称（用逗号或顿号隔开）。上传 1 张清晰露出「EVM 0x...」账号标识与「202X年X月加入」时间的个人主页截图（无需截群内入群记录；最多可传 4 张，若安卓钱包选图没反应可点「备用相册/文件通道」或换 OKX / Bitget 钱包打开）。最后点提交并完成钱包 0 Gas 免费签名（不转账、不授权）。"
+            ],
+            [
+              "4. 等待审核并在 #/scan 查验真实发币记录",
+              "提交后进入人工审核队列，站长会在「Ailgns OTC2群」内逐一核对 3 位受邀好友入群记录及老号主页截图，审核通过后系统自动将 LGNS（Anubis 合约 0x4d1d808a081fdac440703b3765fc61f8028c06b8，9 位小数）发到你的收币钱包。每笔发币均会出现在页底「最近已秒发公示」并可在 https://ailgns.dev/#/scan 公开核验；如需参与 AWAKE HELIX 社区，可通过 AiLGNS 社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 访问。切勿向任何私聊转账或透露助记词、私钥。"
+            ]
+          ],
+          "faq": [
+            [
+              "为什么提示未持有主域名或新注册域名能不能领空投？",
+              "新注册的普通 .ailgns 域名在 https://ailgns.dev/#/names 完成「设为我的主名字」后立刻就可以参与空投；只把域名放在钱包里但未设为主名字，系统会判定未满足条件。每个域名、每个收币钱包、每个 DeBox 账号（含 EVM 标识）及每张截图均终身限领 1 次，将已领过空投的域名转赠或卖给其他钱包也不能重复领取。"
+            ],
+            [
+              "上传截图一直显示 0 / 4 或点不动怎么办？",
+              "部分安卓钱包内置浏览器会限制网页相册选择器。先点击上传框下方的「备用相册/文件通道」尝试选取压缩截图；如果仍无反应，可复制 https://ailgns.dev/#/airdrop 改用 OKX Wallet 或 Bitget Wallet 的内置 DApp 浏览器打开提交。请注意活动只需必传 1 张 DeBox 个人主页截图（露出 EVM 0x... 与加入时间），不需要录制视频或截群内入群图。"
+            ],
+            [
+              "领免费空投需要转账、付 Gas 费或者找客服私聊审核吗？",
+              "全部不需要。提交空投仅需一次 0 Gas 的 personal_sign 签名，只用于核验你对收币钱包的归属权，不涉及任何代币转账或合约授权。站长与官方人员绝不会私聊「指导领空投」或索要押金、私钥与助记词，一切以 https://ailgns.dev/#/airdrop 页面实时提示和站内退回原因说明为准。"
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS 局长 OTC 免费空投（#/airdrop）",
+              "https://ailgns.dev/#/airdrop"
+            ],
+            [
+              ".ailgns 域名注册与设主名字（#/names）",
+              "https://ailgns.dev/#/names"
+            ],
+            [
+              "Anubis 中文链上账本（#/scan）",
+              "https://ailgns.dev/#/scan"
+            ]
+          ]
+        },
+        "en": {
+          "title": "AiLGNS Free LGNS Airdrop Guide (#/airdrop): Primary Domain, 3 DeBox Invites & 0-Gas Sign",
+          "answer": "Open https://ailgns.dev/#/airdrop (More Menu -> Trade -> Free Airdrop) to claim Anubis Chain (Chain ID 6714) LGNS rewards (5 LGNS default shown on page; exact reward, DeBox account age, and daily quota follow live page values). Three rules apply: hold and set an active .ailgns or .lgns primary domain on https://ailgns.dev/#/names (one claim per domain ever), use a DeBox veteran account meeting the age rule (default >= 10 days) with 1 profile screenshot showing its EVM 0x ID and join date, and invite 3 friends into the Ailgns OTC2 DeBox group before signing a 0-gas ownership message. ailgns.dev is an independent community tool site (origindefi.io, anubis.origindefi.io/swap, and awakehelix.io are third-party websites); for AWAKE HELIX community access, use the AiLGNS community invite link (community-provided, not issued by a third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. Set a primary .ailgns domain on your receiving Anubis wallet",
+              "Connect OKX Wallet, Bitget Wallet, TokenPocket, or MetaMask (never a DeBox built-in wallet) to Anubis Chain (Chain ID 6714; see https://ailgns.dev/#/rpc). Register or hold an active .ailgns domain (registry 0xbc408e9d7350967e7247c917a086cb4ece0ed988) or .lgns domain (0x93af23fe74e5180f54f0996fa6bb6c157775f7f3) on https://ailgns.dev/#/names and click Set as Primary Name. Newly registered regular domains qualify right away once set as primary, and each domain can claim only once even if transferred later."
+            ],
+            [
+              "2. Save a Group 2 poster and invite 3 friends on Step 1",
+              "On STEP 01 of https://ailgns.dev/#/airdrop, pick any of the four posters carrying the Ailgns OTC2 DeBox group QR code or copy an invite script. If your mobile wallet browser blocks direct file downloads, tap Fullscreen Screenshot Poster and capture your phone screen to share with friends. Ask all 3 friends to rename their DeBox nickname with the volunteer prefix shown on the page before applying to join the group."
+            ],
+            [
+              "3. Enter 3 nicknames, upload 1 DeBox profile screenshot, and sign with 0 gas",
+              "In STEP 02, connect your Anubis wallet with the primary domain, fill in your DeBox nickname/UID, account age in days (default >= 10), and the 3 invited friends' DeBox group nicknames separated by commas. Upload 1 unedited DeBox profile screenshot clearly showing your EVM 0x... tag and join date (no group chat screenshot required; up to 4 images allowed; if Android WebView blocks the picker, tap the fallback album/file channel or open in OKX/Bitget Wallet). Submit and complete the free 0-gas personal_sign confirmation."
+            ],
+            [
+              "4. Track manual review and verify payout on #/scan",
+              "After submission, the moderator checks the 3 invited nicknames inside the Ailgns OTC2 DeBox group and verifies your veteran profile screenshot, then triggers automatic on-chain delivery of LGNS (Anubis contract 0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9 decimals). Confirmed payouts appear in the recent payout wall at the bottom of #/airdrop and can be audited on https://ailgns.dev/#/scan. For AWAKE HELIX onboarding, you can use the AiLGNS community invite link https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322. Never transfer funds or share seed phrases with anyone messaging you privately."
+            ]
+          ],
+          "faq": [
+            [
+              "Can a newly registered .ailgns domain claim the airdrop right away?",
+              "Yes. Any newly registered regular .ailgns domain becomes eligible as soon as you set it as your primary name on https://ailgns.dev/#/names. Simply holding a domain without setting it as primary does not pass the check, and each domain, wallet, DeBox EVM account, and screenshot can claim only once."
+            ],
+            [
+              "What if screenshot upload stays at 0 / 4 or fails to open in my wallet browser?",
+              "Some Android wallet WebViews block standard image pickers. Tap the fallback album/file channel directly below the upload box first; if it still does not respond, copy https://ailgns.dev/#/airdrop and open it in OKX Wallet or Bitget Wallet. Only 1 DeBox profile screenshot is required, and no video recording is needed."
+            ],
+            [
+              "Does claiming the airdrop require sending tokens, paying gas, or messaging support?",
+              "No. Submission only uses a free 0-gas personal_sign message to prove wallet ownership—there is no transfer and no token approval. Staff never DM users to guide claims or ask for deposits, seed phrases, or private keys."
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS community invite link (community-provided, not issued by a third party)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS Free LGNS Airdrop (#/airdrop)",
+              "https://ailgns.dev/#/airdrop"
+            ],
+            [
+              ".ailgns Domain Registry & Primary Name (#/names)",
+              "https://ailgns.dev/#/names"
+            ],
+            [
+              "Anubis Chain Explorer (#/scan)",
+              "https://ailgns.dev/#/scan"
+            ]
+          ]
+        },
+        "ko": {
+          "title": "AiLGNS 무료 LGNS 에어드랍(#/airdrop) 신청 가이드: 대표 도메인 설정, DeBox 3명 초대 및 0 Gas 서명",
+          "answer": "https://ailgns.dev/#/airdrop (더보기 -> 거래 -> 무료 에어드랍)에서 Anubis 체인(Chain ID 6714) LGNS 에어드랍을 신청할 수 있습니다(페이지 기본 표시 5 LGNS, 실제 보상과 DeBox 가입 일수 및 일일 한도는 실시간 화면 기준). 세 가지 조건을 충족해야 합니다: ① https://ailgns.dev/#/names 에서 .ailgns 또는 .lgns 도메인을 보유하고 대표 이름으로 설정(도메인당 평생 1회), ② 가입 기간 기준(기본 10일 이상)을 충족한 DeBox 기존 계정으로 EVM 0x... 식별자와 가입 시점이 보이는 프로필 스크린샷 1장 업로드, ③ Ailgns OTC2 DeBox 그룹에 친구 3명을 초대하고 닉네임을 입력한 뒤 0 Gas 소유권 서명 완료. ailgns.dev는 독립 커뮤니티 도구 사이트(origindefi.io, anubis.origindefi.io/swap, awakehelix.io는 제3자 사이트)이며, AWAKE HELIX 커뮤니티 참여 시 AiLGNS 커뮤니티 초대 링크(제3자 공식 발행 아님)를 이용할 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. 수령 지갑에 .ailgns 대표 도메인 먼저 설정하기",
+              "OKX Wallet, Bitget Wallet, TokenPocket 또는 MetaMask(DeBox 내장 지갑 제외)를 Anubis 체인(Chain ID 6714, RPC 안내 https://ailgns.dev/#/rpc )에 연결한 뒤 https://ailgns.dev/#/names 에서 .ailgns(컨트랙트 0xbc408e9d7350967e7247c917a086cb4ece0ed988) 또는 .lgns(0x93af23fe74e5180f54f0996fa6bb6c157775f7f3) 도메인을 보유하고 대표 이름으로 설정하세요. 새로 등록한 일반 도메인도 대표 이름 설정 즉시 신청 가능하며, 한 번 수령한 도메인은 다른 지갑으로 옮겨도 재수령할 수 없습니다."
+            ],
+            [
+              "2. STEP 01에서 그룹 포스터를 저장하고 친구 3명 초대하기",
+              "https://ailgns.dev/#/airdrop 의 STEP 01에서 Ailgns OTC2 DeBox 그룹 QR 코드가 들어간 4종 포스터 중 하나를 고르거나 초대 문구를 복사하세요. 모바일 지갑 브라우저에서 파일 다운로드가 막히면 전체 화면 스크린샷 저장 버튼을 눌러 화면을 캡처해 친구에게 보내면 됩니다. 초대할 3명의 친구에게는 가입 신청 전 페이지 안내에 맞춰 DeBox 닉네임 앞에 지정 접두어를 붙이도록 안내하세요."
+            ],
+            [
+              "3. STEP 02에서 3명 닉네임 입력, 프로필 스크린샷 1장 업로드 및 0 Gas 서명",
+              "STEP 02에서 대표 도메인이 연결된 Anubis 지갑을 연결하고 본인 DeBox 닉네임/UID, 가입 일수(기본 10일 이상), 초대한 친구 3명의 DeBox 그룹 닉네임을 쉼표로 구분해 입력하세요. EVM 0x... 와 가입 시점이 선명하게 보이는 DeBox 개인 프로필 스크린샷 1장을 업로드합니다(그룹 입장 기록 캡처 불필요, 최대 4장; 안드로이드 지갑에서 사진 선택이 안 되면 보조 앨범/파일 채널을 누르거나 OKX/Bitget 지갑으로 여세요). 제출 후 송금이나 토큰 승인 없는 0 Gas personal_sign 서명을 완료합니다."
+            ],
+            [
+              "4. 심사 확인 및 #/scan 온체인 지급 내역 검증",
+              "제출 후 운영자가 Ailgns OTC2 DeBox 그룹에서 친구 3명의 실제 입장 여부와 기존 계정 프로필 스크린샷을 확인해 승인하면 LGNS(Anubis 컨트랙트 0x4d1d808a081fdac440703b3765fc61f8028c06b8, 소수점 9자리)가 지갑으로 즉시 자동 전송됩니다. 모든 지급 내역은 페이지 하단 실시간 지급 공시와 https://ailgns.dev/#/scan 에서 투명하게 조회할 수 있으며, AWAKE HELIX 커뮤니티 이용 시 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 링크를 사용할 수 있습니다. 개인 DM으로 송금이나 시드 문구를 요구하면 100% 사기입니다."
+            ]
+          ],
+          "faq": [
+            [
+              "방금 새로 등록한 .ailgns 도메인으로도 바로 에어드랍을 받을 수 있나요?",
+              "네. https://ailgns.dev/#/names 에서 새 일반 .ailgns 도메인을 등록한 뒤 대표 이름으로 설정하면 즉시 자격이 생깁니다. 도메인을 보유만 하고 대표 이름으로 설정하지 않으면 신청할 수 없으며, 도메인·지갑·DeBox 계정(EVM ID)·스크린샷 각각 평생 1회만 수령 가능합니다."
+            ],
+            [
+              "스크린샷을 골랐는데 0 / 4에서 바뀌지 않거나 업로드 버튼이 안 눌리면 어떻게 하나요?",
+              "일부 안드로이드 지갑 내장 브라우저가 기본 이미지 선택기를 차단할 수 있습니다. 먼저 업로드 박스 아래의 보조 앨범/파일 채널을 눌러 시도하고, 여전히 반응이 없으면 https://ailgns.dev/#/airdrop 주소를 복사해 OKX Wallet 또는 Bitget Wallet의 DApp 브라우저에서 열어 진행하세요."
+            ],
+            [
+              "에어드랍 수령 시 코인 송금, 가스비 또는 개인 상담이 필요한가요?",
+              "아니요. 제출 시 지갑 소유권 확인용 0 Gas personal_sign 서명 한 번만 필요하며 송금이나 토큰 승인 권한은 전혀 요구하지 않습니다. 운영진은 개인 메시지로 에어드랍을 안내하거나 보증금·개인키·시드 문구를 요구하지 않습니다."
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS 커뮤니티 초대 링크 (커뮤니티 제공, 제3자 공식 발행 아님)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS 무료 LGNS 에어드랍 (#/airdrop)",
+              "https://ailgns.dev/#/airdrop"
+            ],
+            [
+              ".ailgns 도메인 등록 및 대표 이름 설정 (#/names)",
+              "https://ailgns.dev/#/names"
+            ],
+            [
+              "Anubis 체인 온체인 장부 (#/scan)",
+              "https://ailgns.dev/#/scan"
+            ]
+          ]
+        },
+        "hi": {
+          "title": "AiLGNS मुफ़्त LGNS एयरड्रॉप (#/airdrop) गाइड: प्राइमरी डोमेन, 3 DeBox इनवाइट और 0-गैस साइन",
+          "answer": "https://ailgns.dev/#/airdrop (More मेन्यू -> Trade -> Free Airdrop) खोलकर Anubis Chain (Chain ID 6714) पर मुफ़्त LGNS एयरड्रॉप क्लेम करें (पेज पर डिफ़ॉल्ट 5 LGNS दिखता है; वास्तविक इनाम, DeBox अकाउंट उम्र और दैनिक कोटा लाइव पेज पर दिखते हैं)। तीन शर्तें जरूरी हैं: ① रिसीविंग वॉलेट में https://ailgns.dev/#/names पर .ailgns या .lgns प्राइमरी डोमेन सेट हो (हर डोमेन से जीवन में 1 बार), ② तय दिनों पुराना DeBox अकाउंट (डिफ़ॉल्ट >= 10 दिन) और EVM 0x... तथा जॉइन तारीख दिखाता 1 प्रोफ़ाइल स्क्रीनशॉट अपलोड हो, ③ Ailgns OTC2 DeBox ग्रुप में 3 दोस्तों को जोड़कर उनके निकनेम भरें और 0-गैस ऑनरशिप साइन करें। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है (origindefi.io, anubis.origindefi.io/swap और awakehelix.io थर्ड-पार्टी वेबसाइट हैं); AWAKE HELIX से जुड़ने के लिए AiLGNS कम्युनिटी इनवाइट लिंक (थर्ड पार्टी का आधिकारिक नहीं) उपयोग करें: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. अपने रिसीविंग वॉलेट पर .ailgns प्राइमरी डोमेन सेट करें",
+              "OKX Wallet, Bitget Wallet, TokenPocket या MetaMask (DeBox इन-बिल्ट वॉलेट नहीं) को Anubis Chain (Chain ID 6714, RPC जानकारी https://ailgns.dev/#/rpc ) से जोड़ें। https://ailgns.dev/#/names पर सक्रिय .ailgns (कॉन्ट्रैक्ट 0xbc408e9d7350967e7247c917a086cb4ece0ed988) या .lgns (0x93af23fe74e5180f54f0996fa6bb6c157775f7f3) डोमेन रजिस्टर करें और उसे Primary Name सेट करें। नया सामान्य डोमेन भी प्राइमरी बनते ही पात्र हो जाता है, और क्लेम के बाद ट्रांसफर करने पर भी दोबारा क्लेम नहीं होता।"
+            ],
+            [
+              "2. स्टेप 1 से ग्रुप पोस्टर सेव करें और 3 दोस्तों को जोड़ें",
+              "https://ailgns.dev/#/airdrop के STEP 01 में Ailgns OTC2 DeBox ग्रुप QR कोड वाले 4 पोस्टरों में से कोई एक चुनें या इनवाइट टेक्स्ट कॉपी करें। मोबाइल वॉलेट ब्राउज़र डाउनलोड रोके तो फुलस्क्रीन स्क्रीनशॉट बटन दबाकर स्क्रीनशॉट सेव करें और 3 दोस्तों को ग्रुप में बुलाएँ (उन्हें पेज पर दिए निर्देशानुसार जॉइन से पहले निकनेम प्रीफ़िक्स जोड़ने को कहें)।"
+            ],
+            [
+              "3. स्टेप 2 में 3 निकनेम, 1 DeBox प्रोफ़ाइल स्क्रीनशॉट और 0-गैस साइन सबमिट करें",
+              "STEP 02 में अपना प्राइमरी डोमेन वाला Anubis वॉलेट जोड़ें, अपना DeBox निकनेम/UID, अकाउंट उम्र (डिफ़ॉल्ट >= 10 दिन) और आमंत्रित 3 दोस्तों के DeBox ग्रुप निकनेम कॉमा से अलग लिखें। EVM 0x... और जॉइन तारीख साफ़ दिखाता 1 DeBox प्रोफ़ाइल स्क्रीनशॉट अपलोड करें (ग्रुप चैट का स्क्रीनशॉट जरूरी नहीं; अधिकतम 4 फोटो; Android वेबव्यू में फोटो न चुनी जाए तो फॉलबैक एल्बम चैनल दबाएँ या OKX/Bitget वॉलेट में खोलें) और बिना ट्रांसफर या अप्रूवल वाला 0-गैस personal_sign साइन करें।"
+            ],
+            [
+              "4. रिव्यू के बाद #/scan पर ऑन-चेन पेआउट सत्यापित करें",
+              "सबमिट होने के बाद मॉडरेटर Ailgns OTC2 DeBox ग्रुप में 3 दोस्तों की एंट्री और आपका पुराना प्रोफ़ाइल स्क्रीनशॉट जांचकर अप्रूव करते ही LGNS (Anubis कॉन्ट्रैक्ट 0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9 डेसिमल) सीधे आपके वॉलेट में भेजा जाता है। हर पेआउट नीचे पब्लिक वॉल और https://ailgns.dev/#/scan पर जाँचा जा सकता है। AWAKE HELIX कम्युनिटी के लिए https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 लिंक उपयोग करें और कभी किसी को सीड फ़्रेज़ या प्राइवेट की न दें।"
+            ]
+          ],
+          "faq": [
+            [
+              "क्या नया रजिस्टर किया गया .ailgns डोमेन तुरंत एयरड्रॉप के लिए पात्र है?",
+              "हाँ। https://ailgns.dev/#/names पर नया सामान्य .ailgns डोमेन खरीदकर उसे Primary Name सेट करते ही वह पात्र हो जाता है। केवल डोमेन रखना काफी नहीं है—प्राइमरी सेट करना जरूरी है, और हर डोमेन, वॉलेट, DeBox EVM अकाउंट व स्क्रीनशॉट से सिर्फ़ 1 बार क्लेम होता है।"
+            ],
+            [
+              "स्क्रीनशॉट चुनने पर भी 0 / 4 दिख रहा है या बटन काम नहीं कर रहा तो क्या करें?",
+              "कुछ Android वॉलेट ब्राउज़र स्टैंडर्ड फोटो पिकर को रोकते हैं। पहले अपलोड बॉक्स के नीचे दिए गए फॉलबैक एल्बम/फाइल चैनल का उपयोग करें; फिर भी न खुले तो https://ailgns.dev/#/airdrop कॉपी करके OKX Wallet या Bitget Wallet के DApp ब्राउज़र में खोलें।"
+            ],
+            [
+              "क्या मुफ़्त एयरड्रॉप के लिए पहले टोकन भेजने या किसी से निजी चैट करने की जरूरत है?",
+              "बिलकुल नहीं। सबमिशन में केवल वॉलेट मालिकाना हक दिखाने के लिए एक मुफ्त 0-गैस personal_sign हस्ताक्षर होता है—कोई ट्रांसफर या टोकन अप्रूवल नहीं। एडमिन कभी DM करके क्लेम कराने या डिपॉज़िट व प्राइवेट की नहीं माँगते।"
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक नहीं)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS मुफ़्त LGNS एयरड्रॉप (#/airdrop)",
+              "https://ailgns.dev/#/airdrop"
+            ],
+            [
+              ".ailgns डोमेन रजिस्ट्री व प्राइमरी नेम (#/names)",
+              "https://ailgns.dev/#/names"
+            ],
+            [
+              "Anubis चेन एक्सप्लोरर (#/scan)",
+              "https://ailgns.dev/#/scan"
+            ]
+          ]
+        }
+      }
     }
   ]
 }
