@@ -41,6 +41,7 @@
 
   var EPOCH_BUDGET_AIL = 2019.230769;
   var DRAFT_KEY = "lpmatch-draft-v2";
+  var REFUND_DRAFT_KEY = "lpmatch-rfdraft-v1";
   var KEY_CACHE = "lpmatch-akey";
   var CFG_GUARD_KEY = "lpmatch-cfg-guard-v1";
 
@@ -67,6 +68,9 @@
   var adminKeyInput = "";
   var draft = {};
   try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || "{}") || {}; } catch (e) { draft = {}; }
+  var refundDraft = {};
+  try { refundDraft = JSON.parse(localStorage.getItem(REFUND_DRAFT_KEY) || "{}") || {}; } catch (e) { refundDraft = {}; }
+  var modalState = null;
   var sayMsg = "", sayKind = "", sayTx = "";
 
   function syncAdminKey() {
@@ -77,6 +81,7 @@
   syncAdminKey();
 
   function saveDraft() { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch (e) {} }
+  function saveRefundDraft() { try { localStorage.setItem(REFUND_DRAFT_KEY, JSON.stringify(refundDraft)); } catch (e) {} }
   function low(s) { return String(s || "").toLowerCase(); }
   function u(v) {
     if (typeof v === "string" && /^0x[0-9a-fA-F]+$/.test(v)) return v.slice(2).toLowerCase().padStart(64, "0");
@@ -996,17 +1001,343 @@
     K().ready().then(function () {
       account = low(K().account());
       var ts = Date.now();
-      say(cancel ? T("请在钱包签名取消退款并恢复继续拼车（0 Gas）…") : T("请在钱包签名申请发车前原路退回（0 Gas，不花钱）…"), "");
+      say(cancel ? T("请在钱包签名撤销退款并恢复继续拼车（0 Gas，不花钱）…") : T("请在钱包签名申请发车前原路退回（0 Gas，不花钱）…"), "");
       var txt = (cancel ? cancelRefundText : refundReqText)(account, entryId, ts);
       return A.wallets.ask(A.wallet.get(), { method: "personal_sign", params: [utf8hex(txt), account] })
         .then(function (sig) { return postApi({ action: cancel ? "cancel_refund" : "request_refund", a: account, entryId: entryId, ts: ts, sig: sig }); });
     }).then(function () {
       busy = false;
-      say(cancel ? "✅ " + T("已取消退款，该笔份额已恢复正常排队拼车！") : "✅ " + T("已登记发车前退回！该笔资金已锁定不参与发车，将在本期 1 天处理期内原路退回钱包。"), "ok");
+      closeModal(false);
+      say(cancel ? "✅ " + T("已撤销退款，该笔份额已恢复正常排队拼车！") : "✅ " + T("已登记发车前退回！该笔资金已锁定不参与发车，专户打款前随时可点「撤销退款」恢复拼车。"), "ok");
       return refreshAll();
     }).catch(function (e) {
-      busy = false; say(K().niceError(e), "bad"); paintBody();
+      busy = false; closeModal(false); say(K().niceError(e), "bad"); paintBody();
     });
+  }
+
+  function closeModal(releaseLock) {
+    var st = modalState;
+    modalState = null;
+    var el = document.getElementById("lm-modal");
+    if (el) { el.hidden = true; el.innerHTML = ""; }
+    if (releaseLock && st && st.kind === "admin_audit" && st.lockToken && st.entry && st.entry.id) {
+      signAdminPayload("release_refund_lock", st.entry.id, { entryId: st.entry.id, lockToken: st.lockToken })
+        .then(postApi)
+        .catch(function () {});
+    }
+  }
+
+  function openCustRefundModal(entryId, cancel) {
+    if (busy || !entryId) return;
+    var myE = (apiData && apiData.myEntries) || [];
+    var en = myE.find(function (x) { return x.id === entryId; });
+    if (!en) return;
+    if (cancel && en.refundLocked) {
+      say("🔒 " + T("专户正在核验打款退币中，暂不可撤销退款，请稍候刷新查收。"), "bad");
+      return;
+    }
+    modalState = { kind: cancel ? "cust_cancel" : "cust_refund", entry: en, confirmed: false };
+    paintModal();
+  }
+
+  function openAdminCancelModal(en) {
+    if (busy || !en) return;
+    modalState = { kind: "admin_cancel", entry: en, confirmed: false };
+    paintModal();
+  }
+
+  function doAdminCancelRefund(en) {
+    if (busy || !en) return;
+    busy = true; paintModal();
+    signAdminPayload("admin_cancel_refund", en.id, { entryId: en.id })
+      .then(postApi)
+      .then(function () {
+        busy = false;
+        closeModal(false);
+        say("✅ " + T("已链上核验无退币并撤销退款，该份额已恢复排队拼车！"), "ok");
+        return refreshAll();
+      }).catch(function (e) {
+        busy = false;
+        closeModal(false);
+        say(K().niceError(e), "bad");
+        paintBody();
+      });
+  }
+
+  function openAdminRefundAudit(en) {
+    if (busy || !en) return;
+    var cfg = apiData && apiData.cfg;
+    if (!cfg || !cfg.vault) return;
+    modalState = { kind: "admin_audit", entry: en, loading: true, err: "", res: null, lockToken: "", c1: false, c2: false, c3: false, manualTx: "" };
+    paintModal();
+    signAdminPayload("precheck_refund", en.id, { entryId: en.id })
+      .then(postApi)
+      .then(function (res) {
+        if (!modalState || modalState.kind !== "admin_audit" || !modalState.entry || modalState.entry.id !== en.id) return;
+        modalState.loading = false;
+        modalState.res = res;
+        modalState.lockToken = (res && res.lockToken) || "";
+        paintModal();
+      }).catch(function (e) {
+        if (!modalState || modalState.kind !== "admin_audit") return;
+        modalState.loading = false;
+        modalState.err = K().niceError(e);
+        paintModal();
+      });
+  }
+
+  function doAdminBindRefundTx(en, txHash, lockToken) {
+    if (busy || !en) return;
+    var txh = String(txHash || "").trim();
+    if (!/^0x[0-9a-fA-F]{64}$/.test(txh)) {
+      say(T("请填入正确的 0x 开头 66 位退币交易哈希"), "bad");
+      return;
+    }
+    busy = true; paintModal();
+    signAdminPayload("refund_entry", en.id, { entryId: en.id, refundTx: txh, lockToken: lockToken || "" })
+      .then(postApi)
+      .then(function () {
+        delete refundDraft[en.id];
+        saveRefundDraft();
+        busy = false;
+        closeModal(false);
+        say("↩️ " + T("已严格核验链上退币回执并写入永久防重账本！"), "ok", txh);
+        return refreshAll();
+      }).catch(function (e) {
+        busy = false;
+        say(K().niceError(e), "bad");
+        paintModal();
+      });
+  }
+
+  function doAdminSendRefund(audit, lockToken) {
+    if (busy || !audit || !audit.entry || !audit.cap) return;
+    var cfg = apiData && apiData.cfg;
+    if (!cfg || !cfg.vault) return;
+    var en = audit.entry;
+    var existingDraft = refundDraft[en.id];
+    if (existingDraft && /^0x[0-9a-fA-F]{64}$/.test(existingDraft.tx || "")) {
+      doAdminBindRefundTx(en, existingDraft.tx, lockToken);
+      return;
+    }
+    var reqW = BigInt(en.amtWei || "0");
+    var maxW = BigInt(audit.cap.maxRefundableWei || "0");
+    if (reqW <= 0n || reqW > maxW) {
+      say("🚫 " + T("安全拦截：退币数量超过链上实收可退上限，已阻止发币！"), "bad");
+      return;
+    }
+    busy = true; paintModal();
+    try { K().useMarket("ailgns"); } catch (e) {}
+    K().ready().then(function () {
+      account = low(K().account());
+      if (account !== low(cfg.vault)) throw new Error(T("请先切换钱包为专户地址") + "（" + A.short(cfg.vault) + "）");
+      say(T("正在原路退回") + " " + en.amtNum + " " + en.tokenSym + " → " + A.short(en.user) + "（" + T("尾号") + " " + en.user.slice(-4) + "）…", "");
+      return K().send(en.tokenAddr, SEL.transfer + u(en.user) + u(reqW), function (m) { say(m, ""); }, T("原路退回拼车单币"));
+    }).then(function (tx) {
+      var txh = (tx && (tx.transactionHash || (typeof tx === "string" ? tx : ""))) || "";
+      if (!/^0x[0-9a-fA-F]{64}$/.test(txh)) throw new Error(T("未获取到链上交易哈希，请到账本确认后用手动核销绑定，切勿重复发币！"));
+      refundDraft[en.id] = { tx: txh, amt: en.amtNum, sym: en.tokenSym, user: en.user, at: Date.now() };
+      saveRefundDraft();
+      return signAdminPayload("refund_entry", en.id, { entryId: en.id, refundTx: txh, lockToken: lockToken || "" })
+        .then(postApi)
+        .then(function () { return txh; });
+    }).then(function (txh) {
+      delete refundDraft[en.id];
+      saveRefundDraft();
+      busy = false;
+      closeModal(false);
+      say("↩️ " + T("已原路退回并写入永久防重账本！"), "ok", txh);
+      return refreshAll();
+    }).catch(function (e) {
+      busy = false;
+      say(K().niceError(e), "bad");
+      paintModal();
+    });
+  }
+
+  function paintModal() {
+    var host = document.getElementById("lm-modal");
+    if (!host) return;
+    if (!modalState) { host.hidden = true; host.innerHTML = ""; return; }
+    var st = modalState;
+    var html = "";
+
+    if (st.kind === "cust_refund" || st.kind === "cust_cancel") {
+      var en = st.entry;
+      var isCan = st.kind === "cust_cancel";
+      var txLink = (en.depositTx && /^0x[0-9a-fA-F]{64}$/.test(en.depositTx))
+        ? '<a href="#/scan/' + esc(en.depositTx) + '" target="_blank" rel="noopener">' + esc(en.depositTx.slice(0, 12) + "…" + en.depositTx.slice(-6)) + " ↗</a>"
+        : '<span>' + (en.depositTx === "reinvest-compound" ? ("🔁 " + T("0 Gas 分红复投")) : "—") + "</span>";
+      html =
+        '<div class="modal-box lm-m-box">' +
+          '<div class="lm-m-hd"><b>' + (isCan ? ("✅ " + T("确认撤销退款，继续拼车")) : ("↩️ " + T("确认申请发车前原路退回"))) + '</b><button type="button" class="lm-m-x" id="lm-m-close" aria-label="' + T("关闭") + '">✕</button></div>' +
+          '<div class="lm-m-kv">' +
+            '<div><span>' + T("份额编号") + '</span><b class="mono">' + esc(en.id) + "</b></div>" +
+            '<div><span>' + T("币种与数量") + '</span><b class="hi">' + esc(en.amtNum) + " " + esc(en.tokenSym) + "</b></div>" +
+            '<div><span>' + T("入场链上记录") + "</span>" + txLink + "</div>" +
+            '<div><span>' + T("原路钱包地址") + '</span><code class="mono">' + esc(en.user) + ' <em class="lm-tail">' + T("尾号") + " " + esc(String(en.user || "").slice(-4)) + "</em></code></div>" +
+          "</div>" +
+          '<div class="lm-m-note ' + (isCan ? "ok" : "warn") + '">' +
+            (isCan
+              ? ("🛡️ " + T("撤销退款前系统将严格核对链上流水，确认专户尚未向您退币后立即恢复正常排队拼车，按本期规则统一 0 税上池（锁 30 天）。"))
+              : ("🛡️ " + T("提交前系统将严格核对您的原始链上转账记录；登记后该份额立即移出发车池，并在 1 天处理期内原路退回上方钱包。专户打款前您随时可点「撤销退款」恢复拼车。"))) +
+          "</div>" +
+          '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c1"' + (st.confirmed ? " checked" : "") + '><span>' +
+            (isCan ? T("我已核对份额信息，确认撤销退款并恢复参与本期拼车") : T("我已核对入场数量与原路收款钱包，确认申请发车前退回")) +
+          "</span></label>" +
+          '<div class="lm-m-acts">' +
+            '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("先再想想") + "</button>" +
+            '<button type="button" class="en-go' + (isCan ? " sub" : "") + '" id="lm-m-go"' + (busy || !st.confirmed ? " disabled" : "") + ">" +
+              (busy ? T("处理中…") : (isCan ? ("✅ " + T("0 Gas 签名撤销退款")) : ("↩️ " + T("0 Gas 签名申请退回")))) +
+            "</button>" +
+          "</div>" +
+        "</div>";
+    } else if (st.kind === "admin_cancel") {
+      var enC = st.entry;
+      html =
+        '<div class="modal-box lm-m-box">' +
+          '<div class="lm-m-hd"><b>✅ ' + T("后台协助撤销退款（恢复拼车）") + '</b><button type="button" class="lm-m-x" id="lm-m-close" aria-label="' + T("关闭") + '">✕</button></div>' +
+          '<div class="lm-m-kv">' +
+            '<div><span>' + T("份额编号") + '</span><b class="mono">' + esc(enC.id) + "</b></div>" +
+            '<div><span>' + T("币种与数量") + '</span><b class="hi">' + esc(enC.amtNum) + " " + esc(enC.tokenSym) + "</b></div>" +
+            '<div><span>' + T("客户钱包") + '</span><code class="mono">' + esc(enC.user) + "</code></div>" +
+          "</div>" +
+          '<div class="lm-m-note warn">🛡️ ' + T("执行前服务端将强制扫描链上转出流水与防重账本：若链上已退过该币种会自动拦截，绝不允许退完又恢复拼车！") + "</div>" +
+          '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c1"' + (st.confirmed ? " checked" : "") + '><span>' + T("我已确认客户要求撤销退款，且专户尚未向该钱包转出退币") + "</span></label>" +
+          '<div class="lm-m-acts">' +
+            '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("取消") + "</button>" +
+            '<button type="button" class="en-go sub" id="lm-m-go"' + (busy || !st.confirmed ? " disabled" : "") + ">" + (busy ? T("链上核验中…") : ("✅ " + T("核验并撤销退款"))) + "</button>" +
+          "</div>" +
+        "</div>";
+    } else if (st.kind === "admin_audit") {
+      var enA = st.entry;
+      var savedDraft = refundDraft[enA.id];
+      var res = st.res;
+      var aud = res && res.audit;
+      var bodyHtml = "";
+      if (st.loading) {
+        bodyHtml = '<div class="en-loading">🔍 ' + T("正在直连 RPC 核验原始入场回执、全量扫描用户↔专户链上流水并加并发互斥锁…") + "</div>";
+      } else if (st.err || !aud) {
+        bodyHtml =
+          '<div class="lm-m-note bad">🚫 ' + esc(st.err || T("链上核验未通过，已禁止打款！")) + "</div>" +
+          '<div class="lm-m-acts"><button type="button" class="en-un-btn ghost" id="lm-m-cancel">' + T("关闭") + "</button></div>";
+      } else {
+        var ae = aud.entry, cap = aud.cap, sc = aud.scan || {};
+        var tail4 = String(ae.user || "").slice(-4);
+        var chksHtml = '<div class="lm-aud-chks">' + (aud.checks || []).map(function (c) {
+          return '<div class="lm-aud-chk ' + (c.ok ? "ok" : "bad") + '"><span>' + (c.ok ? "✅" : "🚨") + " <b>" + esc(c.label) + "</b></span><small>" + esc(c.detail) + "</small></div>";
+        }).join("") + "</div>";
+
+        var draftHtml = (savedDraft && /^0x[0-9a-fA-F]{64}$/.test(savedDraft.tx || ""))
+          ? '<div class="lm-m-note bad">🚨 <b>' + T("检测到本机此前已广播过该笔退币交易（防断网重复发币保护）：") + '</b><br><a class="mono" href="#/scan/' + esc(savedDraft.tx) + '" target="_blank" rel="noopener">' + esc(savedDraft.tx) + ' ↗</a><div class="lm-mt8"><button type="button" class="en-go sub" id="lm-m-bind-draft"' + (busy ? " disabled" : "") + '>🔗 ' + T("直接核销该笔已广播交易（绝不重发）") + "</button></div></div>"
+          : "";
+
+        var unrecHtml = (sc.unrecordedOuts && sc.unrecordedOuts.length)
+          ? '<div class="lm-m-note bad">🚨 <b>' + esc(res.blockReason || T("链上检测到未登记的专户转出，已禁止再次发币！")) + "</b>" +
+              sc.unrecordedOuts.map(function (o) {
+                return '<div class="lm-aud-txrow warn"><span><b>' + esc(o.amtNum) + " " + esc(ae.tokenSym) + '</b> · ' + fmtDateTime(o.tsMs) + ' · <a class="mono" href="#/scan/' + esc(o.tx) + '" target="_blank" rel="noopener">' + esc(o.tx.slice(0, 12) + "…" + o.tx.slice(-6)) + ' ↗</a></span><button type="button" class="lm-mini-btn hi" data-bindtx="' + esc(o.tx) + '"' + (busy ? " disabled" : "") + '>🔗 ' + T("绑定核销（不发币）") + "</button></div>";
+              }).join("") +
+            "</div>"
+          : (res.blocked ? ('<div class="lm-m-note bad">🚫 ' + esc(res.blockReason || T("安全校验未通过，已拦截发币！")) + "</div>") : "");
+
+        var sibWarn = ae.siblingCount > 0
+          ? '<div class="lm-m-note warn">⚠️ ' + T("提示：该入场交易在其它拼车池还有") + " " + ae.siblingCount + " " + T("笔拆分排队片段，本次仅退本片段金额，其余片段可退上限将自动扣减。") + "</div>"
+          : "";
+
+        var flowRows = [];
+        (sc.inTxs || []).slice(0, 6).forEach(function (it) {
+          flowRows.push('<div class="lm-aud-txrow"><span>📥 ' + T("转入专户") + " <b>+" + esc(it.amtNum) + " " + esc(ae.tokenSym) + "</b>" + (low(it.tx) === low(ae.depositTx) ? ' <em class="lm-roll-tag">本笔入场</em>' : "") + '</span><span><small>' + fmtDateTime(it.tsMs) + '</small> <a class="mono" href="#/scan/' + esc(it.tx) + '" target="_blank" rel="noopener">' + esc(it.tx.slice(0, 10)) + "… ↗</a></span></div>");
+        });
+        (sc.outTxs || []).slice(0, 6).forEach(function (ot) {
+          var tag = ot.matchedKind === "refund_recorded" ? "已核销退款" : ot.matchedKind === "payout_recorded" ? "已核销打款" : ot.matchedKind === "unrecorded_recent" ? "🚨 未登记转出" : "历史转出";
+          flowRows.push('<div class="lm-aud-txrow ' + (ot.matchedKind === "unrecorded_recent" ? "warn" : "") + '"><span>📤 ' + T("专户转出") + " <b>-" + esc(ot.amtNum) + " " + esc(ae.tokenSym) + '</b> <em class="lm-roll-tag">' + tag + '</em></span><span><small>' + fmtDateTime(ot.tsMs) + '</small> <a class="mono" href="#/scan/' + esc(ot.tx) + '" target="_blank" rel="noopener">' + esc(ot.tx.slice(0, 10)) + "… ↗</a></span></div>");
+        });
+
+        var canSend = Boolean(!res.blocked && aud.canSendNewTx && !(savedDraft && /^0x[0-9a-fA-F]{64}$/.test(savedDraft.tx || "")));
+        var allChecked = Boolean(st.c1 && st.c2 && st.c3);
+        var confirmZone = canSend
+          ? '<div class="lm-aud-box">' +
+              '<div class="lm-m-note ok">🔒 ' + T("已锁定 3 分钟防并发/防客户中途撤销 · 请逐项勾选 3 重确认后解锁发币：") + "</div>" +
+              '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c1"' + (st.c1 ? " checked" : "") + '><span>① ' + T("已核对入场链上实收") + "（" + esc(cap.onChainDepositAmt) + " " + esc(ae.tokenSym) + "），" + T("本次应退") + " " + esc(ae.amtNum) + " ≤ " + T("可退上限") + " " + esc(cap.maxRefundableAmt) + "</span></label>" +
+              '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c2"' + (st.c2 ? " checked" : "") + '><span>② ' + T("已核对下方用户链上历史转出流水，确认无重复/离线已退记录") + "</span></label>" +
+              '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c3"' + (st.c3 ? " checked" : "") + '><span>③ ' + T("已核对收款钱包尾号") + ' <b class="lm-tail">' + esc(tail4) + "</b> " + T("与币种") + " <b>" + esc(ae.amtNum) + " " + esc(ae.tokenSym) + "</b> " + T("完全一致") + "</span></label>" +
+              '<div class="lm-m-acts">' +
+                '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("取消并解锁") + "</button>" +
+                '<button type="button" class="en-go" id="lm-m-send"' + (busy || !allChecked ? " disabled" : "") + ">" + (busy ? T("发币与核销中…") : ("💸 " + T("三重确认无误 · 原路转出") + " " + esc(ae.amtNum) + " " + esc(ae.tokenSym))) + "</button>" +
+              "</div>" +
+            "</div>"
+          : '<div class="lm-m-acts"><button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("关闭弹窗") + "</button></div>";
+
+        bodyHtml =
+          '<div class="lm-m-kv">' +
+            '<div><span>' + T("份额 / 状态") + '</span><b class="mono">' + esc(ae.id) + " · " + esc(ae.batchId) + "</b></div>" +
+            '<div><span>' + T("原路收款钱包") + '</span><code class="mono">' + esc(ae.user) + ' <em class="lm-tail">' + T("尾号") + " " + esc(tail4) + "</em></code></div>" +
+            '<div><span>' + T("入场链上记录") + "</span>" + (/^0x[0-9a-fA-F]{64}$/.test(ae.depositTx || "") ? ('<a class="mono" href="#/scan/' + esc(ae.depositTx) + '" target="_blank" rel="noopener">' + esc(ae.depositTx.slice(0, 14) + "…" + ae.depositTx.slice(-6)) + " ↗</a>") : ('<b>' + T("0 Gas 分红复投") + "</b>")) + "</div>" +
+            '<div><span>' + T("链上实收 / 已占 / 可退上限") + '</span><b>' + esc(cap.onChainDepositAmt) + " / " + esc(cap.activeOrExitedAmt) + "+" + esc(cap.kvRefundedAmt) + ' / <em class="ok">' + esc(cap.maxRefundableAmt) + " " + esc(ae.tokenSym) + "</em></b></div>" +
+            '<div><span>' + T("本次应退数量") + '</span><b class="hi">' + esc(ae.amtNum) + " " + esc(ae.tokenSym) + "</b></div>" +
+          "</div>" +
+          chksHtml +
+          draftHtml +
+          unrecHtml +
+          sibWarn +
+          '<details class="lm-fold lm-mt8" open><summary>🧾 ' + T("该用户 ↔ 专户链上流水（转入") + " " + (sc.inTxs || []).length + " / " + T("转出") + " " + (sc.outTxs || []).length + "）</summary>" +
+            (flowRows.length ? ('<div class="lm-aud-flows">' + flowRows.join("") + "</div>") : '<p class="muted en-sm">' + T("暂无该币种历史转出记录") + "</p>") +
+          "</details>" +
+          confirmZone +
+          '<details class="lm-fold lm-mt8"><summary>🔧 ' + T("若已在钱包手动转出退币：粘贴交易号直接核销（不重复发币）") + "</summary>" +
+            '<div class="lm-manual-st lm-mt8"><input id="lm-m-mtx" type="text" placeholder="粘贴退币交易号 0x..." value="' + esc(st.manualTx || "") + '"><button type="button" class="lm-mini-btn" id="lm-m-mgo"' + (busy ? " disabled" : "") + ">" + T("核验并核销") + "</button></div>" +
+          "</details>";
+      }
+
+      html =
+        '<div class="modal-box lm-m-box wide">' +
+          '<div class="lm-m-hd"><b>🛡️ ' + T("退款前链上多重核验（防多退 / 防重退）") + '</b><button type="button" class="lm-m-x" id="lm-m-close" aria-label="' + T("关闭") + '">✕</button></div>' +
+          bodyHtml +
+        "</div>";
+    }
+
+    host.hidden = false;
+    host.innerHTML = html;
+
+    // 绑定弹窗事件（严禁内联 onclick，严格符合 CSP）
+    var closeFn = function () { if (!busy) closeModal(true); };
+    var bx = document.getElementById("lm-m-close"); if (bx) bx.onclick = closeFn;
+    var bc = document.getElementById("lm-m-cancel"); if (bc) bc.onclick = closeFn;
+    host.onclick = function (ev) { if (ev.target === host) closeFn(); };
+
+    if (st.kind === "cust_refund" || st.kind === "cust_cancel") {
+      var c1 = document.getElementById("lm-m-c1");
+      if (c1) c1.onchange = function () { st.confirmed = !!c1.checked; var g = document.getElementById("lm-m-go"); if (g) g.disabled = busy || !st.confirmed; };
+      var go = document.getElementById("lm-m-go");
+      if (go) go.onclick = function () { if (st.confirmed) doRefundToggle(st.entry.id, st.kind === "cust_cancel"); };
+    } else if (st.kind === "admin_cancel") {
+      var ac1 = document.getElementById("lm-m-c1");
+      if (ac1) ac1.onchange = function () { st.confirmed = !!ac1.checked; var g = document.getElementById("lm-m-go"); if (g) g.disabled = busy || !st.confirmed; };
+      var ago = document.getElementById("lm-m-go");
+      if (ago) ago.onclick = function () { if (st.confirmed) doAdminCancelRefund(st.entry); };
+    } else if (st.kind === "admin_audit") {
+      var syncChecks = function () {
+        var bSend = document.getElementById("lm-m-send");
+        if (bSend) bSend.disabled = busy || !(st.c1 && st.c2 && st.c3);
+      };
+      var k1 = document.getElementById("lm-m-c1"); if (k1) k1.onchange = function () { st.c1 = !!k1.checked; syncChecks(); };
+      var k2 = document.getElementById("lm-m-c2"); if (k2) k2.onchange = function () { st.c2 = !!k2.checked; syncChecks(); };
+      var k3 = document.getElementById("lm-m-c3"); if (k3) k3.onchange = function () { st.c3 = !!k3.checked; syncChecks(); };
+      var bs = document.getElementById("lm-m-send");
+      if (bs && st.res && st.res.audit) bs.onclick = function () { if (st.c1 && st.c2 && st.c3) doAdminSendRefund(st.res.audit, st.lockToken); };
+      var bd = document.getElementById("lm-m-bind-draft");
+      if (bd) bd.onclick = function () {
+        var dr = refundDraft[st.entry.id];
+        if (dr && dr.tx) doAdminBindRefundTx(st.entry, dr.tx, st.lockToken);
+      };
+      Array.prototype.forEach.call(host.querySelectorAll("[data-bindtx]"), function (b) {
+        b.onclick = function () { doAdminBindRefundTx(st.entry, b.getAttribute("data-bindtx"), st.lockToken); };
+      });
+      var mtx = document.getElementById("lm-m-mtx");
+      if (mtx) mtx.oninput = function () { st.manualTx = mtx.value; };
+      var mgo = document.getElementById("lm-m-mgo");
+      if (mgo) mgo.onclick = function () { doAdminBindRefundTx(st.entry, (mtx ? mtx.value : st.manualTx), st.lockToken); };
+    }
   }
 
   // ---------- 5. 专户工作台动作 ----------
@@ -1198,25 +1529,7 @@
   }
 
   function opRefundEntry(en) {
-    if (busy) return;
-    var cfg = apiData && apiData.cfg;
-    if (!cfg || !cfg.vault) return;
-    busy = true; paintBody();
-    try { K().useMarket("ailgns"); } catch (e) {}
-    K().ready().then(function () {
-      account = low(K().account());
-      if (account !== low(cfg.vault)) throw new Error(T("请先切换钱包为专户地址") + "（" + A.short(cfg.vault) + "）");
-      var w = BigInt(en.amtWei || "0");
-      say(T("正在原路退回") + " " + en.amtNum + " " + en.tokenSym + "…", "");
-      return K().send(en.tokenAddr, SEL.transfer + u(en.user) + u(w), function (m) { say(m, ""); }, T("原路退回拼车单币"));
-    }).then(function (tx) {
-      var txh = (tx && (tx.transactionHash || (typeof tx === "string" ? tx : ""))) || "";
-      return signAdminPayload("refund_entry", en.id, { entryId: en.id, refundTx: txh }).then(postApi).then(function () { return txh; });
-    }).then(function (txh) {
-      busy = false; say("↩️ " + T("已原路退回并核销！"), "ok", txh); return refreshAll();
-    }).catch(function (e) {
-      busy = false; say(K().niceError(e), "bad"); paintBody();
-    });
+    openAdminRefundAudit(en);
   }
 
   // 一键整期统一发车：官方 HelixRouter.addLiquidity (0%税) → GaugeLPManager.deposit → 核验登记全期起息
@@ -1586,9 +1899,11 @@
       return;
     }
     bar.hidden = false;
+    var rfCnt = (apiData && apiData.mySummary && Number(apiData.mySummary.refundReqCount)) || 0;
+    var mineLbl = "📋 " + T("我的份额") + (rfCnt > 0 ? (' <em class="lm-tab-rf">' + rfCnt + " " + T("待退") + "</em>") : "");
     var tabs = [
       ["match", "🤝 " + T("我要拼车")],
-      ["mine",  "📋 " + T("我的份额")]
+      ["mine",  mineLbl]
     ];
     bar.className = "en-tabs lm-tabs two";
     bar.innerHTML = tabs.map(function (it) {
@@ -1934,7 +2249,13 @@
               ? "✅ " + T("确认转入") + " " + esc(amtStr) + " " + sm.sym
               : T("请输入投入数量");
 
+      var myRfCnt1 = (apiData && apiData.mySummary && Number(apiData.mySummary.refundReqCount)) || 0;
+      var myRfTip1 = myRfCnt1 > 0
+        ? '<div class="lm-rf-tip"><span>↩️ ' + T("你有") + " <b>" + myRfCnt1 + "</b> " + T("笔份额正在待退款队列中 · 改变主意想继续拼车？") + '</span><button type="button" class="lm-mini-btn hi" data-lmgomine="1">✅ ' + T("去撤销退款") + " →</button></div>"
+        : "";
+
       body.innerHTML =
+        myRfTip1 +
         '<div class="lm-sec"><b>' + T("选币种") + '</b><span class="muted">' + T("单币参与") + "</span></div>" +
         coinCardsHtml +
         matchCardHtml +
@@ -2128,7 +2449,7 @@
             ? '<div class="lm-renew-bar soft"><span>↩️ ' + T("误转或暂不参与？发车前可 0 Gas 申请退回（1 天处理期原路退回）") + '</span><button type="button" class="lm-mini-btn" data-reqrefund="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("申请退回") + "</button></div>"
             : "") +
           (en.status === "refund_requested"
-            ? '<div class="lm-renew-bar warn"><span>↩️ ' + T("已锁定不参与发车，将在 1 天处理期内原路退回钱包") + '</span>' + ((!bt.status || bt.status === "open") ? '<button type="button" class="lm-mini-btn" data-canrefund="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("取消退款，继续拼车") + "</button>" : "") + "</div>"
+            ? '<div class="lm-renew-bar warn"><span>↩️ ' + (en.refundLocked ? T("专户正在核验打款退币中，暂不可撤销") : T("已锁定不参与发车，专户打款前随时可点「撤销退款」恢复拼车")) + (en.refundToggleCount > 0 ? (' <small>(' + T("已切换") + " " + en.refundToggleCount + '/5)</small>') : "") + '</span>' + ((!bt.status || bt.status === "open") ? (en.refundLocked ? '<span class="lm-st warn">🔒 ' + T("核验打款中") + "</span>" : '<button type="button" class="lm-mini-btn hi" data-canrefund="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>✅ ' + T("撤销退款，恢复拼车") + "</button>") : "") + "</div>"
             : "") +
           (en.status === "active" && unlocked
             ? '<div class="lm-renew-bar"><span>🟢 ' + T("已满锁定期，默认自动续期继续吃息（0 POL 损耗）") + '</span><button type="button" class="lm-mini-btn" data-reqexit="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>📤 ' + T("我要撤出") + "</button></div>"
@@ -2152,8 +2473,26 @@
           }).join("")
         : "";
 
+      var myPendingRf = myE.filter(function (e) { return e && e.status === "refund_requested"; });
+      var myRfBanner = myPendingRf.length
+        ? '<div class="lm-rf-banner">' +
+            '<div class="lm-rfb-hd"><b>↩️ ' + T("你有") + " " + myPendingRf.length + " " + T("笔份额正在待退款中") + '</b><span>' + T("专户打款前随时可 0 Gas 一键撤销退款") + "</span></div>" +
+            myPendingRf.map(function (e) {
+              var bti = bMap[e.batchId] || {};
+              var canCan = (!bti.status || bti.status === "open") && !e.refundLocked;
+              return '<div class="lm-rfb-row">' +
+                '<span><b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> <small class="mono">(' + esc(e.id) + ")</small></span>" +
+                (canCan
+                  ? '<button type="button" class="lm-mini-btn hi" data-canrefund="' + esc(e.id) + '"' + (busy ? " disabled" : "") + '>✅ ' + T("撤销退款，恢复拼车") + "</button>"
+                  : '<span class="lm-st warn">' + (e.refundLocked ? ("🔒 " + T("专户打款核验中")) : T("已发车 · 待退回")) + "</span>") +
+              "</div>";
+            }).join("") +
+          "</div>"
+        : "";
+
       body.innerHTML =
         estHeroHtml +
+        myRfBanner +
         '<div class="en-sec-h"><b>💰 ' + T("我的 442 分红收益") + "</b></div>" + sumHtml +
         '<div class="en-sec-h en-mt"><b>📋 ' + T("我的拼车份额（") + myE.length + '）</b><button type="button" class="lm-mini-btn" id="lm-sync-me"' + (busy ? " disabled" : "") + '>🔄 ' + (busy ? T("同步中…") : T("链上同步我的转账")) + "</button></div>" + boostTip2 + posHtml + payHtml;
       return;
@@ -2223,11 +2562,20 @@
     var pendRefunds = allE.filter(function (e) { return e && e.status === "refund_requested"; });
     var pendRefundCard = pendRefunds.length
       ? '<div class="en-pos lm-mt8">' +
-          '<div class="en-pos-h"><b>↩️ ' + T("发车前待退回清单（1 天处理期集中退回）") + '</b><span class="lm-st warn">' + pendRefunds.length + " " + T("笔待退") + "</span></div>" +
-          '<div class="en-pos-sub">' + T("以下份额已由客户 0 Gas 签名申请退回并自动剔除发车池（发车会自动跳过它们），请在本期 1 天处理期内一键原路退回：") + "</div>" +
+          '<div class="en-pos-h"><b>↩️ ' + T("发车前待退回清单（链上多重核验防重退）") + '</b><span class="lm-st warn">' + pendRefunds.length + " " + T("笔待退") + "</span></div>" +
+          '<div class="en-pos-sub">' + T("点「链上核验并退回」将强制直连链上核验原入场实收与专户历史转出流水、加 3 分钟互斥锁并三重确认后才放行发币；若客户改主意，也可点「撤销退款」核验无退币后恢复排队。") + "</div>" +
           pendRefunds.map(function (e) {
-            return '<div class="lm-pay-row lm-mt8"><span><b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <span class="mono">' + esc(A.short(e.user)) + '</span> <small class="muted">(' + esc(e.batchId) + (e.refundReqAt ? " · " + fmtDateTime(e.refundReqAt) : "") + ')</small></span>' +
-              '<button type="button" class="lm-mini-btn" data-oprefund="' + esc(e.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("一键原路退回") + "</button>" +
+            var depLink = (e.depositTx && /^0x[0-9a-fA-F]{64}$/.test(e.depositTx))
+              ? (' · <a href="#/scan/' + esc(e.depositTx) + '" target="_blank" rel="noopener">' + T("查入场") + " ↗</a>")
+              : "";
+            var btOf = batches().find(function (x) { return x.id === e.batchId; });
+            var canAdmCan = !btOf || btOf.status === "open";
+            return '<div class="lm-pay-row lm-mt8">' +
+              '<span><b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <span class="mono">' + esc(A.short(e.user)) + '</span> <small class="muted">(' + esc(e.batchId) + (e.refundReqAt ? " · " + fmtDateTime(e.refundReqAt) : "") + ")" + depLink + "</small></span>" +
+              '<div class="lm-rf-btns">' +
+                (canAdmCan ? ('<button type="button" class="lm-mini-btn" data-opcanrefund="' + esc(e.id) + '"' + (busy ? " disabled" : "") + '>✅ ' + T("撤销退款") + "</button>") : "") +
+                '<button type="button" class="lm-mini-btn hi" data-oprefund="' + esc(e.id) + '"' + (busy ? " disabled" : "") + '>🛡️ ' + T("链上核验并退回") + "</button>" +
+              "</div>" +
             "</div>";
           }).join("") +
         "</div>"
@@ -2263,7 +2611,7 @@
 
     var openBatchCards = opens2.map(function (bt) {
       var qEntries = allE.filter(function (e) { return e.batchId === bt.id && e.status === "queued"; });
-      var freeAil = vc ? Math.max(0, vc.ailBal - allE.filter(function (e) { return e.status === "queued" && e.side === "ail"; }).reduce(function (s, e) { return s + (Number(e.amtNum) || 0); }, 0)) : 0;
+      var freeAil = vc ? Math.max(0, vc.ailBal - allE.filter(function (e) { return (e.status === "queued" || e.status === "refund_requested") && e.side === "ail"; }).reduce(function (s, e) { return s + (Number(e.amtNum) || 0); }, 0)) : 0;
       var deficitAil = Math.max(0, (bt.tokBQueuedAilEq || 0) - (bt.ailQueuedNum || 0));
       var suggestAil = deficitAil > 0.0001 ? Math.min(freeAil, deficitAil) : freeAil;
       var fillBar = (freeAil > 0.0001)
@@ -2277,7 +2625,7 @@
             qEntries.map(function (e) {
               return '<div class="lm-pay-row lm-mt8"><span><b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <span class="mono">' + esc(A.short(e.user)) + '</span>' + (e.rolledFrom ? (' <em class="lm-roll-tag">⏭️ ' + T("顺延") + "</em>") : "") + '</span>' +
                 (e.depositTx !== "vault-balance"
-                  ? '<button type="button" class="lm-mini-btn" data-oprefund="' + esc(e.id) + '">↩️ ' + T("退回") + "</button>"
+                  ? '<button type="button" class="lm-mini-btn" data-oprefund="' + esc(e.id) + '">🛡️ ' + T("核验退回") + "</button>"
                   : '<button type="button" class="lm-mini-btn" data-vunfill="' + esc(e.id) + '">↩️ ' + T("撤回余额") + "</button>") +
               "</div>";
             }).join("") +
@@ -2499,10 +2847,10 @@
       b.onclick = function () { doExitToggle(b.getAttribute("data-canexit"), true); };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-reqrefund]"), function (b) {
-      b.onclick = function () { doRefundToggle(b.getAttribute("data-reqrefund"), false); };
+      b.onclick = function () { openCustRefundModal(b.getAttribute("data-reqrefund"), false); };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-canrefund]"), function (b) {
-      b.onclick = function () { doRefundToggle(b.getAttribute("data-canrefund"), true); };
+      b.onclick = function () { openCustRefundModal(b.getAttribute("data-canrefund"), true); };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-lmgomine]"), function (b) {
       b.onclick = function () { tab = "mine"; say("", ""); paintAll(); };
@@ -2575,6 +2923,9 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-oprefund]"), function (b) {
       b.onclick = function () { var en = allE.find(function (x) { return x.id === b.getAttribute("data-oprefund"); }); if (en) opRefundEntry(en); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-opcanrefund]"), function (b) {
+      b.onclick = function () { var en = allE.find(function (x) { return x.id === b.getAttribute("data-opcanrefund"); }); if (en) openAdminCancelModal(en); };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-opclaim]"), function (b) {
       b.onclick = function () { opClaimGauge(b.getAttribute("data-opclaim")); };
@@ -2656,7 +3007,7 @@
           '<details class="lm-fold"><summary class="lm-faq-sum"><b>❓ ' + T("规则与常见问题（5 条）") + '</b><span class="muted">›</span></summary>' +
             '<ol class="en-pl-ol lm-mt8">' +
               '<li><b>' + T("每期拼车节奏是怎么安排的？") + '</b><small>' + T("每期固定 3 天周期 = 2 天拼车倒计时（AiLGNS / gLGNS / LGNS 三币不限额参与）+ 1 天统一处理期（截止收单，专户对账核验并集中办理发车前退款）。处理期结束后按已配平量统一 0 税加池发车；未配满余量按先到先得自动顺延下期队首（0 损耗、无需重转）。") + "</small></li>" +
-              '<li><b>' + T("误转或临时不想拼了，发车前可以退款吗？") + '</b><small>' + T("可以！无论是 2 天拼车期内还是截止后的 1 天处理期内，只要尚未发车上池，随时可在「我的份额」点「申请退回」（0 Gas 签名、不花钱），系统立即锁定不参与发车，并在本期 1 天处理期内由专户原路退回你钱包。发车上池后则进入 30 天锁定期。") + "</small></li>" +
+              '<li><b>' + T("误转或临时不想拼了，发车前可以退款或撤销退款吗？") + '</b><small>' + T("可以！无论是 2 天拼车期内还是截止后的 1 天处理期内，只要尚未发车上池，随时可在「我的份额」点「申请退回」（0 Gas 签名、不花钱），系统立即锁定不参与发车，经链上逐笔核验后原路退回钱包；若改变主意想继续拼车，在专户打款前随时可点「撤销退款，恢复拼车」一键重回队列。发车上池后则进入 30 天锁定期。") + "</small></li>" +
               '<li><b>' + T("收益怎么算？多久结一次？") + '</b><small>' + T("平台自有 DAI 垫付官方涡轮，每 3 天统一收割解锁一次；先扣实际涡轮与周转成本（默认 3.5%），余下净收益 40% 给 AiLGNS 端、40% 给 gLGNS/LGNS 端、20% 给平台。") + "</small></li>" +
               '<li><b>' + T("满 30 天不想撤怎么办？") + '</b><small>' + T("满 30 天后默认自动续期继续吃息，完全不用操作、也不用被扣官方 5% POL；想撤出时点一下「我要撤出」，排入下一次 3 天结算日只撤申请撤出的那部分。") + "</small></li>" +
               '<li><b>' + T("撤回是单币吗？数量会变吗？") + '</b><small>' + T("撤回仍退回你当初投入的同一种单币（0 卖税）。因官方撤押扣 5% POL 及期间币价波动，退回的单币数量可能略多或略少于投入时，按实际拆池所得占比分配。") + "</small></li>" +
@@ -2690,6 +3041,7 @@
           '<div id="lm-body"><div class="en-loading">' + T(admRoute ? "正在读取专户工作台数据…" : "正在读取拼车期次与实时年化…") + "</div></div>" +
         "</section>" +
         faqHtml +
+        '<div class="modal" id="lm-modal" hidden></div>' +
       "</div>";
 
     var sa = K() && K().silentAccount ? K().silentAccount() : Promise.resolve();
