@@ -1,52 +1,27 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T04:56:20Z",
+  "updated_utc": "2026-12-10T05:19:59Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1874,
+    "total_unique_keywords": 1879,
     "by_lang": {
-      "zh": 1340,
-      "en": 381,
-      "ko": 88,
-      "hi": 65
+      "zh": 1342,
+      "en": 382,
+      "ko": 89,
+      "hi": 66
     },
-    "existing_reference_slugs": 61,
+    "existing_reference_slugs": 62,
     "faq_questions": 113,
-    "covered_clusters": 31,
-    "pending_clusters": 11,
+    "covered_clusters": 32,
+    "pending_clusters": 10,
     "live_harvest_counts": {
-      "zh": 120,
+      "zh": 121,
       "en": 59,
       "ko": 29,
       "hi": 40
     }
   },
   "pending_clusters": [
-    {
-      "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "category": "swap_stocks_and_perp",
-      "priority": 95,
-      "route": "#/stocks/coins",
-      "target_sites": [
-        "ailgns.dev",
-        "anubis.origindefi.io/swap"
-      ],
-      "angle": "AiLGNS 多链聚合闪兑（6 链 5 路聚合）与 Anubis 链 15 只美股代币闪兑指南：0.3% 路由费与防滑点核对",
-      "keywords": [
-        "ailgns 聚合闪兑",
-        "ailgns 美股闪兑",
-        "anubis 链买美股",
-        "ailgns 多链闪兑 6链",
-        "ailgns otc 闪兑 一键扫单",
-        "ailgns multichain swap aggregator",
-        "anubis tokenized stocks swap",
-        "ailgns 멀티체인 스왑",
-        "ailgns stock swap anubis"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/stocks/coins"
-    },
     {
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
       "category": "lp_carpool_and_liquidity",
@@ -345,6 +320,31 @@
       "status": "covered",
       "covered_by": "otc-order-not-showing-cancel-reprice-refund",
       "url": "https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/"
+    },
+    {
+      "slug": "ailgns-stocks-and-multichain-swap-guide",
+      "category": "swap_stocks_and_perp",
+      "priority": 95,
+      "route": "#/stocks/coins",
+      "target_sites": [
+        "ailgns.dev",
+        "anubis.origindefi.io/swap"
+      ],
+      "angle": "AiLGNS 多链聚合闪兑（6 链 5 路聚合）与 Anubis 链 15 只美股代币闪兑指南：0.3% 路由费与防滑点核对",
+      "keywords": [
+        "ailgns 聚合闪兑",
+        "ailgns 美股闪兑",
+        "anubis 链买美股",
+        "ailgns 多链闪兑 6链",
+        "ailgns otc 闪兑 一键扫单",
+        "ailgns multichain swap aggregator",
+        "anubis tokenized stocks swap",
+        "ailgns 멀티체인 스왑",
+        "ailgns stock swap anubis"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-stocks-and-multichain-swap-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/"
     },
     {
       "slug": "ailgns-web3-domain-identity-and-airdrop",
@@ -996,8 +996,8 @@
       "奥拉丁LGNS官网下载",
       "奥拉丁LGNS最新价格",
       "奥拉丁货币最新消息",
-      "奥拉丁诈骗案的详细经过",
       "奥拉丁的最新公告",
+      "奥拉丁币今天大涨原因",
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
@@ -1006,6 +1006,7 @@
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
+      "奥拉丁诈骗案的详细经过",
       "origin奥拉丁官网",
       "奥拉丁中国官方网站",
       "奥拉丁助手",
@@ -1355,6 +1356,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "AiLGNS 6-Chain Swap Aggregator & Anubis Tokenized Stocks Guide: 0.3% Fee, 5-Route Quotes & Pre-Simulation",
+      "lang": "en",
+      "slug": "ailgns-stocks-and-multichain-swap-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns add to home screen",
       "lang": "en",
       "slug": "ailgns-app-download-install-add-to-home-screen",
@@ -1531,9 +1539,8 @@
       "keyword": "ailgns multichain swap aggregator",
       "lang": "en",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/#/stocks/coins",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns mutual cover kya hai",
@@ -1704,9 +1711,8 @@
       "keyword": "ailgns stock swap anubis",
       "lang": "en",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/#/stocks/coins",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns submit ticket feedback",
@@ -2165,9 +2171,8 @@
       "keyword": "anubis tokenized stocks swap",
       "lang": "en",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/#/stocks/coins",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "anubis transaction hash lookup",
@@ -4016,6 +4021,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS 6-चेन 5-रूट स्वैप एग्रीगेटर और Anubis टोकनाइज्ड US स्टॉक्स गाइड: 0.3% शुल्क और प्री-सिमुलेशन",
+      "lang": "hi",
+      "slug": "ailgns-stocks-and-multichain-swap-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS AI आर्केड गाइड: मुफ्त ब्राउज़र गेम, आर्केड कॉइन और वॉलेट सुरक्षा",
       "lang": "hi",
       "slug": "ailgns-ai-arcade-web3-games-guide",
@@ -4498,6 +4510,13 @@
       "status": "seed"
     },
     {
+      "keyword": "AiLGNS 6체인 5경로 멀티체인 스왑 & Anubis 미국 주식 토큰 스왑 가이드 (0.3% 수수료·온체인 사전 시뮬레이션)",
+      "lang": "ko",
+      "slug": "ailgns-stocks-and-multichain-swap-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS AI 아케이드 이용 가이드: 무료 웹게임, 코인 충전, 지갑 안전",
       "lang": "ko",
       "slug": "ailgns-ai-arcade-web3-games-guide",
@@ -4579,9 +4598,8 @@
       "keyword": "ailgns 멀티체인 스왑",
       "lang": "ko",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/#/stocks/coins",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 무기한 선물",
@@ -5236,6 +5254,13 @@
       "status": "pending"
     },
     {
+      "keyword": "AiLGNS 6 链 5 路聚合闪兑与 Anubis 美股代币闪兑指南（0.3% 路由费与防降级校验）",
+      "lang": "zh",
+      "slug": "ailgns-stocks-and-multichain-swap-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns apk 安装包 有没有",
       "lang": "zh",
       "slug": "ailgns-app-download-install-add-to-home-screen",
@@ -5340,9 +5365,8 @@
       "keyword": "ailgns otc 闪兑 一键扫单",
       "lang": "zh",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/#/stocks/coins",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns vip 会员",
@@ -5432,9 +5456,8 @@
       "keyword": "ailgns 多链闪兑 6链",
       "lang": "zh",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/#/stocks/coins",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 客服 怎么联系",
@@ -5569,17 +5592,15 @@
       "keyword": "ailgns 美股闪兑",
       "lang": "zh",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/#/stocks/coins",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 聚合闪兑",
       "lang": "zh",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/#/stocks/coins",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 荣耀榜",
@@ -5938,9 +5959,8 @@
       "keyword": "anubis 链买美股",
       "lang": "zh",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/#/stocks/coins",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "anubis 链发币",
@@ -9609,6 +9629,14 @@
     },
     {
       "keyword": "奥拉丁崩盘了吗",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁币今天大涨原因",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",

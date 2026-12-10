@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://ailgns.dev/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/</loc>
@@ -15,14 +15,14 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/anubis-wallet-balance/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-wallet-balance/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-wallet-balance/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/anubis-wallet-balance/"/>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/lgns-ailgns-contracts/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/lgns-ailgns-contracts/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/lgns-ailgns-contracts/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/lgns-ailgns-contracts/"/>
@@ -38,14 +38,14 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/anubis-wallet-balance/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-wallet-balance/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-wallet-balance/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/anubis-wallet-balance/"/>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/lgns-ailgns-contracts/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/lgns-ailgns-contracts/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/lgns-ailgns-contracts/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/lgns-ailgns-contracts/"/>
@@ -59,7 +59,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/faq/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/faq/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/faq/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/faq/"/>
@@ -96,7 +96,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/"/>
@@ -105,28 +105,28 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/is-ailgns-otc-safe/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/is-ailgns-otc-safe/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/is-ailgns-otc-safe/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/is-ailgns-otc-safe/"/>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/ailgns-names/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-names/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-names/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-names/"/>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/official-links/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/official-links/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/official-links/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/official-links/"/>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/bridge/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bridge/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/bridge/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/bridge/"/>
@@ -135,7 +135,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/anubis-network/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-network/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-network/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-network/"/>
@@ -144,7 +144,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/post-airdrop/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/post-airdrop/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/post-airdrop/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/post-airdrop/"/>
@@ -225,7 +225,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/awakehelix-io-swap-community/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awakehelix-io-swap-community/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awakehelix-io-swap-community/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awakehelix-io-swap-community/"/>
@@ -234,7 +234,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-anubis-awakehelix-ecosystem-map/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-anubis-awakehelix-ecosystem-map/"/>
@@ -243,7 +243,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awake-helix-genesis-plan-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awake-helix-genesis-plan-guide/"/>
@@ -261,7 +261,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/lgns-coin-price-india-inr-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/lgns-coin-price-india-inr-guide/"/>
@@ -297,7 +297,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/anubis-swap-open-error-fix/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-swap-open-error-fix/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-swap-open-error-fix/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-swap-open-error-fix/"/>
@@ -306,7 +306,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/aeo-direct-answers/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/aeo-direct-answers/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/aeo-direct-answers/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/aeo-direct-answers/"/>
@@ -333,7 +333,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
@@ -342,7 +342,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/polygon-lgns-vs-anubis-lgns-difference/"/>
@@ -360,7 +360,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/fix-anubis-dai-cannot-transfer-wallet/"/>
@@ -450,7 +450,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/"/>
@@ -459,7 +459,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
@@ -468,7 +468,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/"/>
@@ -486,7 +486,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
@@ -495,7 +495,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
@@ -513,7 +513,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/"/>
@@ -558,7 +558,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/"/>
@@ -576,7 +576,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/"/>
@@ -611,8 +611,17 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-lp-match-single-token-carpool-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-stocks-and-multichain-swap-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/en/bridge/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bridge/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/bridge/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/bridge/"/>
@@ -621,7 +630,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/anubis-network/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-network/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-network/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-network/"/>
@@ -630,7 +639,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/post-airdrop/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/post-airdrop/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/post-airdrop/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/post-airdrop/"/>
@@ -711,7 +720,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/awakehelix-io-swap-community/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awakehelix-io-swap-community/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awakehelix-io-swap-community/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awakehelix-io-swap-community/"/>
@@ -720,7 +729,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/origin-anubis-awakehelix-ecosystem-map/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-anubis-awakehelix-ecosystem-map/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-anubis-awakehelix-ecosystem-map/"/>
@@ -729,7 +738,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/awake-helix-genesis-plan-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awake-helix-genesis-plan-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awake-helix-genesis-plan-guide/"/>
@@ -747,7 +756,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/lgns-coin-price-india-inr-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/lgns-coin-price-india-inr-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/lgns-coin-price-india-inr-guide/"/>
@@ -783,7 +792,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/anubis-swap-open-error-fix/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-swap-open-error-fix/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-swap-open-error-fix/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-swap-open-error-fix/"/>
@@ -792,7 +801,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/aeo-direct-answers/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/aeo-direct-answers/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/aeo-direct-answers/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/aeo-direct-answers/"/>
@@ -801,7 +810,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/anubis-lgns-sell-tax-vs-otc/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-lgns-sell-tax-vs-otc/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-lgns-sell-tax-vs-otc/"/>
@@ -819,7 +828,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
@@ -828,7 +837,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/polygon-lgns-vs-anubis-lgns-difference/"/>
@@ -846,7 +855,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/fix-anubis-dai-cannot-transfer-wallet/"/>
@@ -936,7 +945,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/"/>
@@ -945,7 +954,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
@@ -954,7 +963,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/"/>
@@ -972,7 +981,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/korea-upbit-bithumb-to-anubis-lgns-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
@@ -981,7 +990,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
@@ -999,7 +1008,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/"/>
@@ -1044,7 +1053,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/"/>
@@ -1062,7 +1071,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/"/>
@@ -1097,6 +1106,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-lp-match-single-token-carpool-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/en/ailgns-stocks-and-multichain-swap-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-stocks-and-multichain-swap-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/ko/</loc>
     <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
@@ -1107,7 +1125,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/"/>
@@ -1116,7 +1134,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/bridge/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bridge/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/bridge/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/bridge/"/>
@@ -1125,7 +1143,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/anubis-network/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-network/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-network/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-network/"/>
@@ -1134,7 +1152,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/post-airdrop/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/post-airdrop/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/post-airdrop/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/post-airdrop/"/>
@@ -1215,7 +1233,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/awakehelix-io-swap-community/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awakehelix-io-swap-community/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awakehelix-io-swap-community/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awakehelix-io-swap-community/"/>
@@ -1224,7 +1242,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/origin-anubis-awakehelix-ecosystem-map/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-anubis-awakehelix-ecosystem-map/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-anubis-awakehelix-ecosystem-map/"/>
@@ -1233,7 +1251,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/awake-helix-genesis-plan-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awake-helix-genesis-plan-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awake-helix-genesis-plan-guide/"/>
@@ -1287,7 +1305,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/anubis-swap-open-error-fix/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-swap-open-error-fix/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-swap-open-error-fix/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-swap-open-error-fix/"/>
@@ -1305,7 +1323,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/anubis-lgns-sell-tax-vs-otc/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-lgns-sell-tax-vs-otc/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-lgns-sell-tax-vs-otc/"/>
@@ -1323,7 +1341,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/wallet-add-anubis-chain-6714-metamask-okx-tp/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
@@ -1332,7 +1350,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/polygon-lgns-vs-anubis-lgns-difference/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/polygon-lgns-vs-anubis-lgns-difference/"/>
@@ -1350,7 +1368,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/fix-anubis-dai-cannot-transfer-wallet/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/fix-anubis-dai-cannot-transfer-wallet/"/>
@@ -1440,7 +1458,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/"/>
@@ -1449,7 +1467,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/tokenpocket-tp-wallet-anubis-awakehelix-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
@@ -1458,7 +1476,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/"/>
@@ -1476,7 +1494,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/korea-upbit-bithumb-to-anubis-lgns-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
@@ -1485,7 +1503,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/india-beginner-anubis-lgns-awakehelix-walkthrough/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
@@ -1503,7 +1521,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/"/>
@@ -1548,7 +1566,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/"/>
@@ -1566,7 +1584,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/"/>
@@ -1601,6 +1619,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-lp-match-single-token-carpool-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/ko/ailgns-stocks-and-multichain-swap-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-stocks-and-multichain-swap-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/hi/</loc>
     <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
@@ -1611,7 +1638,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/"/>
@@ -1620,7 +1647,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/bridge/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bridge/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/bridge/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/bridge/"/>
@@ -1629,7 +1656,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/anubis-network/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-network/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-network/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-network/"/>
@@ -1638,7 +1665,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/post-airdrop/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/post-airdrop/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/post-airdrop/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/post-airdrop/"/>
@@ -1719,7 +1746,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/awakehelix-io-swap-community/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awakehelix-io-swap-community/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awakehelix-io-swap-community/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awakehelix-io-swap-community/"/>
@@ -1728,7 +1755,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/origin-anubis-awakehelix-ecosystem-map/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-anubis-awakehelix-ecosystem-map/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-anubis-awakehelix-ecosystem-map/"/>
@@ -1737,7 +1764,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/awake-helix-genesis-plan-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awake-helix-genesis-plan-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awake-helix-genesis-plan-guide/"/>
@@ -1755,7 +1782,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/lgns-coin-price-india-inr-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/lgns-coin-price-india-inr-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/lgns-coin-price-india-inr-guide/"/>
@@ -1791,7 +1818,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/anubis-swap-open-error-fix/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-swap-open-error-fix/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-swap-open-error-fix/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-swap-open-error-fix/"/>
@@ -1809,7 +1836,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/anubis-lgns-sell-tax-vs-otc/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-lgns-sell-tax-vs-otc/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-lgns-sell-tax-vs-otc/"/>
@@ -1827,7 +1854,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/wallet-add-anubis-chain-6714-metamask-okx-tp/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/wallet-add-anubis-chain-6714-metamask-okx-tp/"/>
@@ -1836,7 +1863,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/polygon-lgns-vs-anubis-lgns-difference/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/polygon-lgns-vs-anubis-lgns-difference/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/polygon-lgns-vs-anubis-lgns-difference/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/polygon-lgns-vs-anubis-lgns-difference/"/>
@@ -1854,7 +1881,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/fix-anubis-dai-cannot-transfer-wallet/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/fix-anubis-dai-cannot-transfer-wallet/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/fix-anubis-dai-cannot-transfer-wallet/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/fix-anubis-dai-cannot-transfer-wallet/"/>
@@ -1944,7 +1971,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/"/>
@@ -1953,7 +1980,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/tokenpocket-tp-wallet-anubis-awakehelix-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/tokenpocket-tp-wallet-anubis-awakehelix-guide/"/>
@@ -1962,7 +1989,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/bitget-wallet-anubis-lgns-ailgns-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/"/>
@@ -1980,7 +2007,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/korea-upbit-bithumb-to-anubis-lgns-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
@@ -1989,7 +2016,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/india-beginner-anubis-lgns-awakehelix-walkthrough/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
@@ -2007,7 +2034,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/"/>
@@ -2052,7 +2079,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/"/>
@@ -2070,7 +2097,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/</loc>
-    <lastmod>2026-12-09</lastmod>
+    <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/"/>
@@ -2103,5 +2130,14 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-lp-match-single-token-carpool-guide/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-lp-match-single-token-carpool-guide/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-lp-match-single-token-carpool-guide/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/hi/ailgns-stocks-and-multichain-swap-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-stocks-and-multichain-swap-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-stocks-and-multichain-swap-guide/"/>
   </url>
 </urlset>

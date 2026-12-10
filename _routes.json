@@ -8,6 +8,7 @@
     "/contracts/*",
     "/dist/*",
     "/docs/*",
+    "/geo/*",
     "/hk/*",
     "/i18n/*",
     "/icons/*",
