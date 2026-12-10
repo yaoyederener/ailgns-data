@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T20:20:11Z",
+  "updated_utc": "2026-12-10T21:20:29Z",
   "site": "https://ailgns.dev",
   "stats": {
     "total_unique_keywords": 1934,
     "by_lang": {
-      "zh": 1353,
-      "en": 393,
-      "ko": 110,
-      "hi": 78
+      "zh": 1352,
+      "en": 396,
+      "ko": 109,
+      "hi": 77
     },
     "existing_reference_slugs": 75,
     "faq_questions": 113,
@@ -16,7 +16,7 @@
     "pending_clusters": 0,
     "live_harvest_counts": {
       "zh": 96,
-      "en": 45,
+      "en": 46,
       "ko": 29,
       "hi": 40
     }
@@ -1074,6 +1074,7 @@
       "origindefi io price",
       "origin defi lgns value",
       "origin defi lgns price",
+      "origin lgns defi project",
       "anubis swap",
       "rocketswap anubis",
       "awake helix",
@@ -3360,6 +3361,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origin defi lgns",
+      "lang": "en",
+      "slug": "origin-lgns-aladdin-official-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "origin defi lgns price",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -3389,7 +3397,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "Origin LGNS (origindefi.io) Official Website, Non-Custodial Invite Registration & Anti-Scam Guide",
+      "keyword": "Origin LGNS (origindefi.io) Entry Domains, Contracts & Anti-Scam Check",
       "lang": "en",
       "slug": "origin-lgns-aladdin-official-guide",
       "url": "https://ailgns.dev/reference/en/origin-lgns-aladdin-official-guide/",
@@ -3402,6 +3410,13 @@
       "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/",
       "source": "product_cluster",
       "status": "covered"
+    },
+    {
+      "keyword": "origin lgns defi project",
+      "lang": "en",
+      "slug": "origin-lgns-aladdin-official-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origin lgns ecosystem",
@@ -3482,6 +3497,13 @@
       "lang": "en",
       "slug": "ailgns-vip-member-team-tools-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "origin lgns token kya hai",
+      "lang": "en",
+      "slug": "origin-lgns-aladdin-official-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -3571,10 +3593,9 @@
     {
       "keyword": "origindefi.io lgns",
       "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-aladdin-official-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origindefi.io, Anubis Swap, awakehelix.io, ailgns.dev: The Real Links and 5 ailgns.dev Backup Addresses",
@@ -4439,7 +4460,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "Origin LGNS (origindefi.io) आधिकारिक वेबसाइट, सुरक्षित इनवाइट रजिस्ट्रेशन और स्कैम जांच गाइड",
+      "keyword": "Origin LGNS (origindefi.io) सही डोमेन, कॉन्ट्रैक्ट और स्कैम जांच",
       "lang": "hi",
       "slug": "origin-lgns-aladdin-official-guide",
       "url": "https://ailgns.dev/reference/hi/origin-lgns-aladdin-official-guide/",
@@ -4459,14 +4480,6 @@
       "url": "https://ailgns.dev/reference/hi/",
       "source": "seed",
       "status": "seed"
-    },
-    {
-      "keyword": "origin lgns token kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origin lgns website login",
@@ -5060,14 +5073,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "origin lgns defi project",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "origin lgns 스테이킹",
       "lang": "ko",
       "slug": "origindefi-stake-bond-turbine-workflow",
@@ -5272,13 +5277,12 @@
     {
       "keyword": "오리진 lgns 코인",
       "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-aladdin-official-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
+      "source": "geo_auto_topics"
     },
     {
-      "keyword": "오리진 LGNS(origindefi.io) 공식 사이트·비수탁 초대 가입 및 피싱 검증 가이드",
+      "keyword": "오리진 LGNS(origindefi.io) 도메인·컨트랙트 및 사기 방지 확인",
       "lang": "ko",
       "slug": "origin-lgns-aladdin-official-guide",
       "url": "https://ailgns.dev/reference/ko/origin-lgns-aladdin-official-guide/",
@@ -6765,10 +6769,9 @@
     {
       "keyword": "lgns官网入口",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-aladdin-official-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "LGNs官网首页",
@@ -7049,14 +7052,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "origin defi lgns",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "Origin DeFi 债券 vs 质押 vs OTC 对比：费用、锁仓与流动性",
       "lang": "zh",
       "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
@@ -7131,7 +7126,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "Origin LGNS（奥拉丁 / 起源协议）origindefi.io 官网、官方邀请注册链接与防骗核验全指南",
+      "keyword": "Origin LGNS（奥拉丁 / 起源协议）入口域名、合约与防骗核验",
       "lang": "zh",
       "slug": "origin-lgns-aladdin-official-guide",
       "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
@@ -7200,10 +7195,9 @@
     {
       "keyword": "origindefi.io是什么意思",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-aladdin-official-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origindefi.io是资金盘吗",
@@ -9823,10 +9817,9 @@
     {
       "keyword": "奥拉丁lgns",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-aladdin-official-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "奥拉丁LGNS官网下载",
@@ -9871,10 +9864,9 @@
     {
       "keyword": "奥拉丁官网",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-aladdin-official-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "奥拉丁官网入口网站",
@@ -13882,10 +13874,9 @@
     {
       "keyword": "起源LGNS官网",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-aladdin-official-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "起源lgns币是资金盘吗",
