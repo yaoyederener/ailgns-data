@@ -407,10 +407,70 @@ def build_bank(live: bool = True) -> dict:
     return bank
 
 
+def verify_local(slug: str = "") -> int:
+    """Validate optional topic via writer.validate_topic, verify index.html stealth, and run check_guides.py locally."""
+    import functools
+    import http.server
+    import socketserver
+    import subprocess
+    import threading
+    import writer  # noqa: E402
+
+    if slug:
+        data = json.loads((ROOT / "tools" / "geo_auto_topics.json").read_text(encoding="utf-8"))
+        matches = [t for t in (data.get("topics") or []) if t.get("slug") == slug]
+        if not matches:
+            print(f"[verify-local] ERROR: slug `{slug}` not found in tools/geo_auto_topics.json", file=sys.stderr)
+            return 1
+        errs = writer.validate_topic(matches[0])
+        if errs:
+            print(f"[verify-local] ERROR: validate_topic failed for `{slug}`: {errs}", file=sys.stderr)
+            return 1
+        print(f"[verify-local] validate_topic PASS: {slug}")
+
+    idx = (ROOT / "index.html").read_text(encoding="utf-8")
+    if "awakehelix.io" in idx.split("<body>", 1)[1]:
+        print("[verify-local] ERROR: STEALTH VIOLATION (awakehelix.io in index.html <body>)", file=sys.stderr)
+        return 1
+
+    if slug:
+        for fn in ("llms.txt", "llms-zh.txt", "llms-en.txt", "llms-ko.txt", "llms-hi.txt", "llms-full.txt", "ai-index.json", "aeo-answers.json", "sitemap.xml"):
+            txt = (ROOT / fn).read_text(encoding="utf-8")
+            if slug not in txt:
+                print(f"[verify-local] ERROR: {fn} missing `{slug}`", file=sys.stderr)
+                return 1
+        print(f"[verify-local] all 9 AI/SEO corpora contain `{slug}`")
+
+    class Q(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+    class S(socketserver.ThreadingMixIn, http.server.HTTPServer):
+        allow_reuse_address = True
+        daemon_threads = True
+
+    srv = S(("127.0.0.1", 0), functools.partial(Q, directory=str(ROOT)))
+    port = srv.server_address[1]
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        r = subprocess.run([sys.executable, str(ROOT / "tools" / "check_guides.py"), f"http://127.0.0.1:{port}"], cwd=str(ROOT), capture_output=True, text=True)
+        print((r.stdout or "").strip()[-1200:])
+        if r.returncode != 0:
+            print((r.stderr or "").strip()[-1200:], file=sys.stderr)
+            return r.returncode
+    finally:
+        srv.shutdown()
+    print("[verify-local] PASS")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description="Build/refresh AiLGNS master GEO/AEO keyword bank")
     parser.add_argument("--no-live", action="store_true", help="skip live search engine autocomplete scraping")
+    parser.add_argument("--verify-local", nargs="?", const="", default=None, help="validate topic slug (optional), stealth, corpora, and check_guides locally")
     args = parser.parse_args()
+    if args.verify_local is not None:
+        return verify_local(args.verify_local)
     bank = build_bank(live=not args.no_live)
     st = bank["stats"]
     print(f"[geo-keyword-bank] updated={bank['updated_utc']} total_keywords={st['total_unique_keywords']} by_lang={st['by_lang']}")
