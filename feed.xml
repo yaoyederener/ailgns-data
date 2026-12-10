@@ -93,6 +93,34 @@
     <summary type="text">AiLGNS कम्युनिटी टूल साइट https://ailgns.dev/#/lpmatch (टॉप बार का दूसरा टैब) पर Anubis Chain (Chain ID 6714) के केवल एक टोकन—AiLGNS, LGNS या gLGNS—के साथ आप सिंगल-टोकन…</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）玩法及链上开奖核验指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS 预测功能包含每日一期的「每日预言家」（https://ailgns.dev/#/oracle ）与每 10 分钟一期的「极速预言家」（https://ailgns.dev/#/fast ），均运行在…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Daily Oracle (#/oracle) &amp; 10-Min Fast Oracle (#/fast) Rules &amp; On-Chain Verification | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-oracle-daily-fast-prediction-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-oracle-daily-fast-prediction-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS offers two non-custodial prediction modes on Anubis Chain (Chain ID 6714): the Daily Oracle (https://ailgns.dev/#/oracle ) settling once nightly in AiLGNS…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 데일리 오라클(#/oracle) 및 10분 패스트 오라클(#/fast) 규칙·온체인 검증 가이드 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-oracle-daily-fast-prediction-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-oracle-daily-fast-prediction-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS 예측 게임은 Anubis 체인(Chain ID 6714)에서 매일 밤 정산하는 데일리 오라클(https://ailgns.dev/#/oracle )과 10분마다 추첨해 적중 티켓당 9.5 DAI 상당…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS डेली ओरेकल (#/oracle) और 10-मिनट फास्ट ओरेकल (#/fast) नियम व ऑन-चेन जांच गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-oracle-daily-fast-prediction-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-oracle-daily-fast-prediction-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS में Anubis चेन (Chain ID 6714) पर दो ऑन-चेन प्रेडिक्शन मोड हैं: डेली ओरेकल (https://ailgns.dev/#/oracle ) जो हर रात AiLGNS…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS OTC 撤单要手续费吗？到期没成交的币怎么退回 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">Anubis Chain（Chain ID 6714）的 Gas 用这条链的原生币 DAI 付，不是 ETH、BNB 或 POL；钱包切到 Anubis 后的主余额就是 DAI，也就是 Gas 余额。</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain 6714 Gas Fees Explained: Native DAI Needed for Registration, Swap &amp; OTC | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/"/>
-    <id>https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Gas on Anubis Chain (Chain ID 6714) is paid in DAI, the chain's native coin, not ETH, BNB or POL. A wallet's main balance on Anubis is DAI, which is also its gas balance.</summary>
-  </entry>
-  <entry>
-    <title type="text">아누비스 체인 6714 가스비 완전 정리: 등록·스왑·OTC에 필요한 네이티브 DAI | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/"/>
-    <id>https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Anubis 체인(Chain ID 6714)의 가스비는 이 체인의 네이티브 코인인 DAI로 내며, ETH·BNB·POL이 아닙니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain 6714 की गैस फ़ीस: रजिस्ट्रेशन, स्वैप और OTC के लिए कितना नेटिव DAI चाहिए | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/"/>
-    <id>https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Anubis Chain (Chain ID 6714) पर गैस इस चेन के नेटिव कॉइन DAI में चुकाई जाती है, ETH, BNB या POL में नहीं।</summary>
-  </entry>
-  <entry>
-    <title type="text">origindefi.io、Anubis Swap、awakehelix.io、ailgns.dev 的真网址是哪几个？附 ailgns.dev 的 5 个备用网址 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/"/>
-    <id>https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">真网址是 origindefi.io、anubis.origindefi.io/swap、awakehelix.io 和 ailgns.dev；ailgns.dev 另有 5 个备用网址。</summary>
   </entry>
 </feed>

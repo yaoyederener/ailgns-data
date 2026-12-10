@@ -1,19 +1,19 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T12:56:32Z",
+  "updated_utc": "2026-12-10T13:51:40Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1899,
+    "total_unique_keywords": 1903,
     "by_lang": {
-      "zh": 1349,
-      "en": 385,
-      "ko": 96,
-      "hi": 69
+      "zh": 1350,
+      "en": 386,
+      "ko": 97,
+      "hi": 70
     },
-    "existing_reference_slugs": 67,
+    "existing_reference_slugs": 68,
     "faq_questions": 113,
-    "covered_clusters": 37,
-    "pending_clusters": 6,
+    "covered_clusters": 38,
+    "pending_clusters": 5,
     "live_harvest_counts": {
       "zh": 118,
       "en": 58,
@@ -22,29 +22,6 @@
     }
   },
   "pending_clusters": [
-    {
-      "slug": "ailgns-oracle-daily-fast-prediction-guide",
-      "category": "domains_and_oracle",
-      "priority": 84,
-      "route": "#/oracle",
-      "target_sites": [
-        "ailgns.dev"
-      ],
-      "angle": "AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）玩法、奖池来源与链上开奖核验",
-      "keywords": [
-        "ailgns 每日预言家",
-        "ailgns 极速预言家",
-        "ailgns 预测 怎么玩",
-        ".ailgns 域名 预言家奖池",
-        "ailgns daily oracle prediction",
-        "ailgns fast oracle 10 min",
-        "ailgns 오라클 예측",
-        "ailgns prediction game guide"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/oracle"
-    },
     {
       "slug": "ailgns-mutual-cover-protection-guide",
       "category": "lending_and_cover",
@@ -230,6 +207,29 @@
       "status": "covered",
       "covered_by": "ailgns-lp-match-single-token-carpool-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/"
+    },
+    {
+      "slug": "ailgns-oracle-daily-fast-prediction-guide",
+      "category": "domains_and_oracle",
+      "priority": 84,
+      "route": "#/oracle",
+      "target_sites": [
+        "ailgns.dev"
+      ],
+      "angle": "AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）玩法、奖池来源与链上开奖核验",
+      "keywords": [
+        "ailgns 每日预言家",
+        "ailgns 极速预言家",
+        "ailgns 预测 怎么玩",
+        ".ailgns 域名 预言家奖池",
+        "ailgns daily oracle prediction",
+        "ailgns fast oracle 10 min",
+        "ailgns 오라클 예측",
+        "ailgns prediction game guide"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-oracle-daily-fast-prediction-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/"
     },
     {
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
@@ -1419,12 +1419,18 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "AiLGNS Daily Oracle (#/oracle) & 10-Min Fast Oracle (#/fast) Rules & On-Chain Verification",
+      "lang": "en",
+      "slug": "ailgns-oracle-daily-fast-prediction-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns daily oracle prediction",
       "lang": "en",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
-      "url": "https://ailgns.dev/#/oracle",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns domain register",
@@ -1445,9 +1451,8 @@
       "keyword": "ailgns fast oracle 10 min",
       "lang": "en",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
-      "url": "https://ailgns.dev/#/oracle",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns gale bridge",
@@ -1694,9 +1699,8 @@
       "keyword": "ailgns prediction game guide",
       "lang": "en",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
-      "url": "https://ailgns.dev/#/oracle",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns price",
@@ -4089,6 +4093,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS डेली ओरेकल (#/oracle) और 10-मिनट फास्ट ओरेकल (#/fast) नियम व ऑन-चेन जांच गाइड",
+      "lang": "hi",
+      "slug": "ailgns-oracle-daily-fast-prediction-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS नॉन-कस्टोडियल परपेचुअल फ्यूचर्स (#/perp) गाइड: 0-KYC Hyperliquid ट्रेडिंग व Anubis डिपॉजिट",
       "lang": "hi",
       "slug": "ailgns-perpetual-hyperliquid-guide",
@@ -4647,6 +4658,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS 데일리 오라클(#/oracle) 및 10분 패스트 오라클(#/fast) 규칙·온체인 검증 가이드",
+      "lang": "ko",
+      "slug": "ailgns-oracle-daily-fast-prediction-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns 멀티체인 스왑",
       "lang": "ko",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
@@ -4714,9 +4732,8 @@
       "keyword": "ailgns 오라클 예측",
       "lang": "ko",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
-      "url": "https://ailgns.dev/#/oracle",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 유동성 도우미",
@@ -5226,9 +5243,8 @@
       "keyword": ".ailgns 域名 预言家奖池",
       "lang": "zh",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
-      "url": "https://ailgns.dev/#/oracle",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": ".ailgns 链上 Web3 域名怎么注册、设为主名字与参与社区空投？",
@@ -5628,17 +5644,22 @@
       "keyword": "ailgns 极速预言家",
       "lang": "zh",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
-      "url": "https://ailgns.dev/#/oracle",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 每日预言家",
       "lang": "zh",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
-      "url": "https://ailgns.dev/#/oracle",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）玩法及链上开奖核验指南",
+      "lang": "zh",
+      "slug": "ailgns-oracle-daily-fast-prediction-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 永续合约",
@@ -5763,9 +5784,8 @@
       "keyword": "ailgns 预测 怎么玩",
       "lang": "zh",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
-      "url": "https://ailgns.dev/#/oracle",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns.dev 上别人的钱包地址为什么只显示缩写、不能复制？转错地址还能找回吗",
