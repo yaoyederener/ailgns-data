@@ -3,8 +3,10 @@ from hashlib import sha256
 from html import escape, unescape
 import datetime
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 from xml.sax.saxutils import escape as xml_escape
 
 from guide_copy import COPY
@@ -683,6 +685,31 @@ def _utc_today():
     return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
 
 
+def _committed_lastmods(limit=12):
+    """git 里最近几版 tools/geo_lastmod.json 记过的日期：{(网址, 内容哈希): 最晚日期}。
+    2026-12-10：同一天两次有机器带着旧的状态文件提交，把内容没变的 40 多个网址从 12-10 写回 12-09。
+    状态文件被旧版本盖掉后，只有 git 历史里还留着正确日期，所以构建时查一下，把日期补回来。
+    没有 git、拿不到历史或读取失败时返回空，行为和以前一样；设 GEO_LASTMOD_NO_HISTORY=1 可关闭。"""
+    best = {}
+    if os.environ.get('GEO_LASTMOD_NO_HISTORY'):
+        return best
+    rel = LAST_MOD_FILE.relative_to(ROOT).as_posix()
+
+    def git(*args):
+        return subprocess.run(('git',) + args, cwd=str(ROOT), capture_output=True, encoding='utf-8',
+                              timeout=30, check=True).stdout
+
+    try:
+        for sha in git('log', '-n', str(limit), '--full-history', '--format=%H', '--', rel).split():
+            for route, v in json.loads(git('show', sha + ':' + rel)).items():
+                d = str(v.get('d') or '') if isinstance(v, dict) else ''
+                if re.fullmatch(r'\d{4}-\d\d-\d\d', d) and v.get('h'):
+                    best[(route, v['h'])] = max(best.get((route, v['h']), ''), d)
+    except Exception:
+        pass
+    return best
+
+
 def _lastmods(urls):
     """按页面内容哈希维护 lastmod：内容没变就保留上次日期，变了才写今天（UTC），而且日期只进不退。"""
     state = {}
@@ -694,6 +721,7 @@ def _lastmods(urls):
     if not isinstance(state, dict):
         state = {}
     today = _utc_today()
+    committed = _committed_lastmods()
     fresh = {}
     for route in dict.fromkeys(urls):
         f = _page_file(route)
@@ -708,6 +736,8 @@ def _lastmods(urls):
             date = prev_d
         else:
             date = max(today, prev_d)  # 内容变了写今天；机器时钟偏慢时也不把日期往回写
+        # 同一份内容在 git 历史里记过更晚的日期（状态文件被旧版本盖掉过）就补回来，但不超过今天
+        date = max(date, min(committed.get((route, digest), ''), today))
         fresh[route] = {'h': digest, 'd': date}
     LAST_MOD_FILE.write_text(json.dumps(fresh, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
     return {r: v['d'] for r, v in fresh.items()}

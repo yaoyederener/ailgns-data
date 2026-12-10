@@ -65,11 +65,95 @@
     <summary type="text">AiLGNS कम्युनिटी टूल साइट https://ailgns.dev/#/lpmatch (टॉप बार का दूसरा टैब) पर Anubis Chain (Chain ID 6714) के केवल एक टोकन—AiLGNS, LGNS या gLGNS—के साथ आप सिंगल-टोकन…</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS OTC 撤单要手续费吗？到期没成交的币怎么退回 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS OTC 撤单不收手续费：撤单和到期退回的 OTC 手续费都是 0，只付 Anubis Chain（链 ID 6714）的 Gas（DAI）。1% 手续费只在成交时由吃单方付。</summary>
+  </entry>
+  <entry>
+    <title type="text">Is There a Fee to Cancel an AiLGNS OTC Order? How Expired Orders Are Refunded | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">Cancelling an AiLGNS OTC order is free: the OTC fee is 0% for cancelling and for refunds of expired orders, and you pay only Anubis Chain (chain ID 6714) gas in DAI.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC 주문 취소에 수수료가 있나요? 만료된 주문의 토큰을 돌려받는 방법 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS OTC 주문 취소에는 수수료가 없습니다. 주문 취소와 만료 반환의 OTC 수수료는 0%이고 Anubis Chain(체인 ID 6714) 가스비(DAI)만 듭니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC ऑर्डर रद्द करने पर फीस लगती है? एक्सपायर ऑर्डर के टोकन कैसे वापस मिलते हैं | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS OTC ऑर्डर रद्द करने पर कोई OTC फीस नहीं लगती: रद्द करने और एक्सपायरी रिफंड दोनों पर फीस 0% है, सिर्फ Anubis Chain (चेन ID 6714) की गैस DAI में लगती है।</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC 成交了怎么收到通知？收件箱签名登录与开启手机、电脑推送 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">点 ailgns.dev 右上角的铃铛，或打开 https://ailgns.dev/#/inbox ，用钱包签一次名就能打开收件箱。签名免费、不是交易、不花 Gas，管 30 天。</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC Fill Notifications: How to Open the Inbox and Turn On Phone or Desktop Alerts | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">Tap the bell at the top right of ailgns.dev, or open https://ailgns.dev/#/inbox , and sign once with your wallet to open your inbox.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC 주문이 체결되면 알림은 어떻게 받나요? 받은편지함 서명 로그인과 휴대폰·PC 알림 켜기 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">ailgns.dev 오른쪽 위의 종 아이콘을 누르거나 https://ailgns.dev/#/inbox 를 열고 지갑으로 한 번 서명하면 받은편지함이 열립니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC ऑर्डर फिल होने पर नोटिफिकेशन कैसे पाएं? इनबॉक्स साइन-इन और फोन या कंप्यूटर अलर्ट चालू करना | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">ailgns.dev के ऊपर दाईं ओर घंटी पर टैप करें या https://ailgns.dev/#/inbox खोलें और वॉलेट से एक बार साइन करें, आपका इनबॉक्स खुल जाएगा।</summary>
+  </entry>
+  <entry>
     <title type="text">怎么联系 AiLGNS 客服？在线客服、提交工单与查看处理进度 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">联系 AiLGNS（ailgns.dev）客服的入口都在本站页面上：左下角的「在线客服」窗口可以直接提问；需要人工处理，就到 https://ailgns.dev/#/feedback 提交工单，填钱包地址、最多 4…</summary>
+  </entry>
+  <entry>
+    <title type="text">origindefi.io、Anubis Swap、awakehelix.io、ailgns.dev 的真网址是哪几个？附 ailgns.dev 的 5 个备用网址 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/"/>
+    <id>https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">真网址是 origindefi.io、anubis.origindefi.io/swap、awakehelix.io 和 ailgns.dev；ailgns.dev 另有 5 个备用网址。</summary>
+  </entry>
+  <entry>
+    <title type="text">origindefi.io, Anubis Swap, awakehelix.io, ailgns.dev: The Real Links and 5 ailgns.dev Backup Addresses | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/origindefi-anubis-awakehelix-official-links-directory/"/>
+    <id>https://ailgns.dev/reference/en/origindefi-anubis-awakehelix-official-links-directory/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">The real addresses are origindefi.io, anubis.origindefi.io/swap, awakehelix.io and ailgns.dev; ailgns.dev also has 5 backup addresses.</summary>
+  </entry>
+  <entry>
+    <title type="text">origindefi.io · Anubis Swap · awakehelix.io · ailgns.dev 진짜 주소는? ailgns.dev 예비 주소 5개까지 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/origindefi-anubis-awakehelix-official-links-directory/"/>
+    <id>https://ailgns.dev/reference/ko/origindefi-anubis-awakehelix-official-links-directory/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">진짜 주소는 origindefi.io, anubis.origindefi.io/swap, awakehelix.io, ailgns.dev이며, ailgns.dev에는 예비 주소 5개가 더 있습니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">origindefi.io, Anubis Swap, awakehelix.io और ailgns.dev के असली लिंक कौन-से हैं? ailgns.dev के 5 बैकअप पते भी | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/"/>
+    <id>https://ailgns.dev/reference/hi/origindefi-anubis-awakehelix-official-links-directory/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">असली पते ये हैं: origindefi.io, anubis.origindefi.io/swap, awakehelix.io और ailgns.dev; ailgns.dev के 5 बैकअप पते भी हैं।</summary>
   </entry>
   <entry>
     <title type="text">Anubis Chain 钱包安全指南：取消授权、识别假空投与安全签名 | AiLGNS OTC</title>
@@ -98,6 +182,62 @@
     <id>https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) पर सुरक्षा का मतलब है संदिग्ध टोकन अप्रूवल की नियमित जाँच और रद्दीकरण, केवल आधिकारिक डोमेन से लेन-देन, और प्राइवेट की या…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/"/>
+    <id>https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">先在 OTC 页的「我的挂单」里看状态。盘口不显示一张单，通常是这几种情况：已过期；成交后剩余不到 1 DAI；单价偏离太远被价格保护隐藏（LP 市场是参考价 ±10% 以外）；或者挂在了别的币种市场。</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC Order Not Showing or Not Filling? How to Reprice, Cancel and Take Back | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/"/>
+    <id>https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">Check the status under "My orders" on the OTC page first. An order is left out of the order book when it has expired, when less than 1 DAI of value remains after partial…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC 주문이 호가창에 안 보이거나 체결이 안 될 때: 가격 변경, 주문 취소, 회수 방법 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/"/>
+    <id>https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">먼저 OTC 페이지의 "내 주문"에서 상태를 확인하세요. 주문이 호가창에 나오지 않는 경우는 보통 네 가지입니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC ऑर्डर ऑर्डर बुक में नहीं दिख रहा या फिल नहीं हो रहा? दाम बदलना, रद्द करना और वापस लेना | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/"/>
+    <id>https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">सबसे पहले OTC पेज पर "मेरे ऑर्डर" में स्टेटस देखें। ऑर्डर बुक में ऑर्डर आम तौर पर इन वजहों से नहीं दिखता: वह एक्सपायर हो चुका है; आंशिक फिल के बाद 1 DAI से कम बचा है…</summary>
+  </entry>
+  <entry>
+    <title type="text">MetaMask 添加 Anubis Chain 6714 与 origindefi.io 注册指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/metamask-anubis-chain-origindefi-setup/"/>
+    <id>https://ailgns.dev/reference/zh/metamask-anubis-chain-origindefi-setup/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">在 MetaMask 桌面版或手机版中手动添加 Anubis Chain（链 ID 6714，十六进制 0x1a3a，原生代币 DAI，RPC https://rpc.anubispace.org），即可访问…</summary>
+  </entry>
+  <entry>
+    <title type="text">MetaMask Anubis Chain 6714 Setup for origindefi.io &amp; AWAKE HELIX | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/metamask-anubis-chain-origindefi-setup/"/>
+    <id>https://ailgns.dev/reference/en/metamask-anubis-chain-origindefi-setup/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">Add Anubis Chain (Chain ID 6714 / 0x1a3a, native gas token DAI, RPC https://rpc.anubispace.org) manually in MetaMask desktop or mobile to access origindefi.io and…</summary>
+  </entry>
+  <entry>
+    <title type="text">메타마스크 아누비스 체인 6714 설정과 origindefi.io 가입 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/metamask-anubis-chain-origindefi-setup/"/>
+    <id>https://ailgns.dev/reference/ko/metamask-anubis-chain-origindefi-setup/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">메타마스크 데스크톱 또는 모바일에서 아누비스 체인(체인 ID 6714 / 0x1a3a, 가스 토큰 DAI, RPC https://rpc.anubispace.org)을 수동으로 추가하면 origindefi.io와…</summary>
+  </entry>
+  <entry>
+    <title type="text">MetaMask Anubis Chain 6714 सेटअप और origindefi.io गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/metamask-anubis-chain-origindefi-setup/"/>
+    <id>https://ailgns.dev/reference/hi/metamask-anubis-chain-origindefi-setup/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">MetaMask डेस्कटॉप या मोबाइल में Anubis Chain (Chain ID 6714 / 0x1a3a, गैस टोकन DAI, RPC https://rpc.anubispace.org) मैन्युअली जोड़ें, फिर origindefi.io और…</summary>
   </entry>
   <entry>
     <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
@@ -156,6 +296,27 @@
     <summary type="text">打开 https://ailgns.dev/play/ 就能直接玩：不用下载、不用注册、不用连钱包，页面没有第三方广告，所有游戏免费。</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS AI Arcade Guide: Free Browser Games, Arcade Coins and Wallet Safety | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-ai-arcade-web3-games-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-ai-arcade-web3-games-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">Open https://ailgns.dev/play/en/ and start playing: no download, no sign-up, no wallet and no third-party ads, and every game is free.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS AI 아케이드 이용 가이드: 무료 웹게임, 코인 충전, 지갑 안전 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-ai-arcade-web3-games-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-ai-arcade-web3-games-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">https://ailgns.dev/play/ko/ 를 열면 바로 플레이할 수 있습니다. 설치, 가입, 지갑 연결이 필요 없고 제3자 광고도 없으며 모든 게임이 무료입니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS AI आर्केड गाइड: मुफ्त ब्राउज़र गेम, आर्केड कॉइन और वॉलेट सुरक्षा | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-ai-arcade-web3-games-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-ai-arcade-web3-games-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">https://ailgns.dev/play/hi/ खोलें और सीधे खेलना शुरू करें: न डाउनलोड, न साइन-अप, न वॉलेट, न कोई थर्ड-पार्टी विज्ञापन, और सभी गेम मुफ्त हैं।</summary>
+  </entry>
+  <entry>
     <title type="text">LGNS、AiLGNS 与 AWAKE HELIX 是什么关系？四大官网（origindefi / anubis / awakehelix / ailgns）完整对比与新手顺序 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-vs-lgns-vs-awake-helix/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-vs-lgns-vs-awake-helix/</id>
@@ -184,178 +345,17 @@
     <summary type="text">LGNS (9 दशमलव) Origin DeFi (origindefi.io) का मुख्य टोकन है, AWAKE HELIX (awakehelix.io/#/swap) Anubis Chain (6714) का कम्युनिटी व Genesis Plan प्रोटोकॉल है, AiLGNS (18…</summary>
   </entry>
   <entry>
-    <title type="text">Anubis Swap（anubis.origindefi.io/swap）卖 LGNS 为什么扣近 50% 税？对比 0 挂单费开源 OTC 省钱攻略 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/"/>
-    <id>https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/</id>
+    <title type="text">.ailgns 链上 Web3 域名怎么注册、设为主名字与参与社区空投？ | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/</id>
     <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">因为 Anubis 链上的 LGNS 卖进 DEX 池子时，代币合约会扣一笔动态卖出税：普通卖家链上实测常在 45%–50%，再加 0.3% 池子手续费，所以在 anubis.origindefi.io/swap 卖出…</summary>
+    <summary type="text">打开 https://ailgns.dev/#/names ，搜一个名字，显示可以注册就选年限、用 DAI 或 AiLGNS 付款，名字会作为 NFT 直接进到你自己的钱包；再点进名字按「设为我的主名字」（不花钱…</summary>
   </entry>
   <entry>
-    <title type="text">AWAKE HELIX 的 AiLGNS/LGNS LP 怎么退出？撤押、拆回两种币，或整份挂 OTC 卖成 DAI | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/awakehelix-lp-liquidity-sell-guide/"/>
-    <id>https://ailgns.dev/reference/zh/awakehelix-lp-liquidity-sell-guide/</id>
+    <title type="text">How .ailgns On-Chain Web3 Domains Work: Registration, Primary Name Setup &amp; Community Airdrop | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-web3-domain-identity-and-airdrop/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-web3-domain-identity-and-airdrop/</id>
     <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">在 AWAKE HELIX（awakehelix.io）加的 AiLGNS/LGNS LP 有两种退出办法：拆回 AiLGNS 和 LGNS 两种币，或者整份挂到 OTC 卖成 DAI。</summary>
-  </entry>
-  <entry>
-    <title type="text">How to Exit AWAKE HELIX AiLGNS/LGNS LP: Unstake, Split Into Both Tokens, or Sell Whole LP via OTC | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/awakehelix-lp-liquidity-sell-guide/"/>
-    <id>https://ailgns.dev/reference/en/awakehelix-lp-liquidity-sell-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS/LGNS LP added on AWAKE HELIX (awakehelix.io) can be exited in two ways: split it back into AiLGNS and LGNS, or sell the whole LP for DAI on OTC.</summary>
-  </entry>
-  <entry>
-    <title type="text">AWAKE HELIX AiLGNS/LGNS LP 빼는 방법: 언스테이킹, 두 토큰으로 해체, 통째로 OTC 매도 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/awakehelix-lp-liquidity-sell-guide/"/>
-    <id>https://ailgns.dev/reference/ko/awakehelix-lp-liquidity-sell-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AWAKE HELIX(awakehelix.io)에서 넣은 AiLGNS/LGNS LP를 빼는 방법은 두 가지입니다. AiLGNS와 LGNS 두 토큰으로 해체하거나, LP를 통째로 OTC에 올려 DAI로 파는 것입니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">AWAKE HELIX का AiLGNS/LGNS LP कैसे निकालें: अनस्टेक, दो टोकन में तोड़ना या पूरा LP OTC पर बेचना | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/awakehelix-lp-liquidity-sell-guide/"/>
-    <id>https://ailgns.dev/reference/hi/awakehelix-lp-liquidity-sell-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AWAKE HELIX (awakehelix.io) पर जोड़ा गया AiLGNS/LGNS LP दो तरह से निकाला जा सकता है: उसे वापस AiLGNS और LGNS में तोड़ लें, या पूरा LP OTC पर DAI के बदले बेच दें।</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
-    <id>https://ailgns.dev/reference/zh/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis guides | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
-    <id>https://ailgns.dev/reference/en/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
-  </entry>
-  <entry>
-    <title type="text">.ailgns 域名是什么？怎么注册、续费和转让？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-names/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-names/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">.ailgns 和 .lgns 是 Anubis 链上的名字（NFT）。本页说明价格（每年 5 DAI 起）、注册步骤、续费和 90 天宽限期、转赠与域名市场，以及什么是创世域名。</summary>
-  </entry>
-  <entry>
-    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
-    <id>https://ailgns.dev/reference/zh/faq/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 场外交易平台：AiLGNS OTC 入口与交易规则 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/"/>
-    <id>https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC（ailgns.dev）提供 Anubis 链上的 AiLGNS 和 LGNS 场外交易市场，以 DAI 结算。查看 AiLGNS 挂单入口、手续费和托管合约核验方法。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 安全吗？核对 Anubis 托管合约与授权 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/is-ailgns-otc-safe/"/>
-    <id>https://ailgns.dev/reference/zh/is-ailgns-otc-safe/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">核对 LGNS 和 AiLGNS 的托管地址，了解单笔成交、部分成交、过期取回和最大额度授权的风险。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 的官方网址是什么？怎么分辨仿冒页面和假币？ | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/official-links/"/>
-    <id>https://ailgns.dev/reference/zh/official-links/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 的官方网址是 ailgns.dev，另有 5 个内容完全相同的备用网址。本页列出全部官方网址和官方渠道，并说明怎么分辨仿冒页面、假 AILGNS 代币和冒充客服的私聊。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 撤单要手续费吗？到期没成交的币怎么退回 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 撤单不收手续费：撤单和到期退回的 OTC 手续费都是 0，只付 Anubis Chain（链 ID 6714）的 Gas（DAI）。1% 手续费只在成交时由吃单方付。</summary>
-  </entry>
-  <entry>
-    <title type="text">Is There a Fee to Cancel an AiLGNS OTC Order? How Expired Orders Are Refunded | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">Cancelling an AiLGNS OTC order is free: the OTC fee is 0% for cancelling and for refunds of expired orders, and you pay only Anubis Chain (chain ID 6714) gas in DAI.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 주문 취소에 수수료가 있나요? 만료된 주문의 토큰을 돌려받는 방법 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 주문 취소에는 수수료가 없습니다. 주문 취소와 만료 반환의 OTC 수수료는 0%이고 Anubis Chain(체인 ID 6714) 가스비(DAI)만 듭니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC ऑर्डर रद्द करने पर फीस लगती है? एक्सपायर ऑर्डर के टोकन कैसे वापस मिलते हैं | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC ऑर्डर रद्द करने पर कोई OTC फीस नहीं लगती: रद्द करने और एक्सपायरी रिफंड दोनों पर फीस 0% है, सिर्फ Anubis Chain (चेन ID 6714) की गैस DAI में लगती है।</summary>
-  </entry>
-  <entry>
-    <title type="text">AWAKE NFT 卡牌托管 OTC 与一键扫地板指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT 卡牌托管 OTC 指在 Anubis Chain（链 ID 6714，原生 Gas 代币 DAI）上，通过非托管托管合约完成卡牌点对点买卖与一键扫地板。</summary>
-  </entry>
-  <entry>
-    <title type="text">AWAKE NFT Card Escrow OTC &amp; Floor Sweep on Anubis | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT card escrow OTC is peer-to-peer card trading settled by non-custodial escrow contracts on Anubis Chain (Chain ID 6714, native gas token DAI), with one-click…</summary>
-  </entry>
-  <entry>
-    <title type="text">아누비스 체인 AWAKE NFT 카드 에스크로 OTC 가이드 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT 카드 에스크로 OTC는 아누비스 체인(체인 ID 6714, 네이티브 가스 토큰 DAI)에서 비수탁 에스크로 계약으로 정산되는 카드 P2P 거래이며, 최저가 매물을 한 번에 사는 원클릭 플로어…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain पर AWAKE NFT Card Escrow OTC गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT card escrow OTC का मतलब है Anubis Chain (Chain ID 6714, native gas token DAI) पर non-custodial escrow contracts से होने वाली card की peer-to-peer खरीद-बिक्री…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 成交了怎么收到通知？收件箱签名登录与开启手机、电脑推送 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">点 ailgns.dev 右上角的铃铛，或打开 https://ailgns.dev/#/inbox ，用钱包签一次名就能打开收件箱。签名免费、不是交易、不花 Gas，管 30 天。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC Fill Notifications: How to Open the Inbox and Turn On Phone or Desktop Alerts | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">Tap the bell at the top right of ailgns.dev, or open https://ailgns.dev/#/inbox , and sign once with your wallet to open your inbox.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 주문이 체결되면 알림은 어떻게 받나요? 받은편지함 서명 로그인과 휴대폰·PC 알림 켜기 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">ailgns.dev 오른쪽 위의 종 아이콘을 누르거나 https://ailgns.dev/#/inbox 를 열고 지갑으로 한 번 서명하면 받은편지함이 열립니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC ऑर्डर फिल होने पर नोटिफिकेशन कैसे पाएं? इनबॉक्स साइन-इन और फोन या कंप्यूटर अलर्ट चालू करना | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">ailgns.dev के ऊपर दाईं ओर घंटी पर टैप करें या https://ailgns.dev/#/inbox खोलें और वॉलेट से एक बार साइन करें, आपका इनबॉक्स खुल जाएगा।</summary>
-  </entry>
-  <entry>
-    <title type="text">How to Contact AiLGNS Support: Live Chat, Submitting a Ticket and Tracking Progress | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/</id>
-    <updated>2026-12-09T00:00:00Z</updated>
-    <summary type="text">Every way to reach AiLGNS (ailgns.dev) support starts on the site itself. The live support window at the bottom left takes questions directly.</summary>
+    <summary type="text">Open https://ailgns.dev/#/names , search for a name, and if it is available choose a term of 1 to 100 years and pay in DAI or AiLGNS; the name is minted as an NFT…</summary>
   </entry>
 </feed>
