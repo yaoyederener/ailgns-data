@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "678d5da99792a2d374a306d01d666ec434b928c95380d159f3d963124695e49d"
+    "h": "5837a69a7a78e93b8ab7ada56f3240ffd9f02b00d797e034326e3050ec3e95d4"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -26,6 +26,10 @@
   "/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-09",
     "h": "39ad4116dc47fee32ac23e3dd4683e3820fb79826e772081ccac579a56e243ca"
+  },
+  "/reference/en/ailgns-lp-match-single-token-carpool-guide/": {
+    "d": "2026-12-10",
+    "h": "27b4be46c762e2d28c250051135c14c2da2cfe84418b83a281758fb44e396a96"
   },
   "/reference/en/ailgns-names/": {
     "d": "2026-12-09",
@@ -92,8 +96,8 @@
     "h": "a9215c810c442b4d36c10b652ef19069276bfde4c800439dd7cef8cb0c297f57"
   },
   "/reference/en/awakehelix-lp-liquidity-sell-guide/": {
-    "d": "2026-12-09",
-    "h": "ec358a8efed1f086df613056b13b9cc8a1e2c7e719b7dd8f0c3661678ce34ca5"
+    "d": "2026-12-10",
+    "h": "8cf7643d2391b69bc1a5809528f424a471705967d226f75c29bce658dfc76a8f"
   },
   "/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-09",
@@ -224,8 +228,8 @@
     "h": "4ee8dffb1006f8753a83a5cb0aa743069ad84813b7c40d1f6ee2e01b5a62fe50"
   },
   "/reference/en/revoke-suspicious-token-approvals-anubis-security/": {
-    "d": "2026-12-09",
-    "h": "5fb9e37a1e2fc469e8826b8a0cc010a45ef2697f102a4e7a61bbf6f1f3dbd658"
+    "d": "2026-12-10",
+    "h": "4d2079e57ac30e605b2fb038f321c1c49f0b0c52e1d86bd039cece09eb1e0913"
   },
   "/reference/en/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-09",
@@ -249,7 +253,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "3e37d8c85a847a0469cac4fa5994a96bcdefa86c44c96faeef9fb687a1ab1b6c"
+    "h": "b7c82c72ea66677a8c8b06d155691870fb7bccd6f61de027b89515d02d66e222"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -270,6 +274,10 @@
   "/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-09",
     "h": "38ec6444263b4f4c281ed37bf2b253217b6ddb8064e18593d58b25b1a5280259"
+  },
+  "/reference/hi/ailgns-lp-match-single-token-carpool-guide/": {
+    "d": "2026-12-10",
+    "h": "fac425cbe8aa2eb09d586d3484bc744089b8683ff37cb1c2a7b05b83f7ee3618"
   },
   "/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-09",
@@ -328,8 +336,8 @@
     "h": "bb5a04a0ae22cc409cf28451ede586db213e8b423a50bc44b4e05145a4f1240a"
   },
   "/reference/hi/awakehelix-lp-liquidity-sell-guide/": {
-    "d": "2026-12-09",
-    "h": "c0c45912535d94b8de74e41fcce44e8482770d3257417c855eface4326466336"
+    "d": "2026-12-10",
+    "h": "d87f49fc44fe8d8017e345160f11aeb385179d2c57be0c4764c253afcb73cc3d"
   },
   "/reference/hi/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-09",
@@ -444,8 +452,8 @@
     "h": "e1a00d48389e0cb39050f62d4465edc87b2bc4c1200e098a6adff49c6be34768"
   },
   "/reference/hi/revoke-suspicious-token-approvals-anubis-security/": {
-    "d": "2026-12-09",
-    "h": "ca371228acf92a8db38d43c1019dd3c3f5e569464c8d382770e43a1fb0d768ee"
+    "d": "2026-12-10",
+    "h": "c6b00a79ca576285ae529c02eeb31be2880d646571d1456febf46c46346450e0"
   },
   "/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-09",
@@ -469,7 +477,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "7e96c655d4fff6701f7255f6e9ba546af4ffa5253ae928e62e9886b2967a34d0"
+    "h": "b7dffb49c812a94c07fac80655de73e5611c5f0b885fdfe460fecaadcb048216"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -490,6 +498,10 @@
   "/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-09",
     "h": "49d4a4ea03c99e5745869c1c90e6c31c9e40fd3a9932461452fa2dd8ab69953f"
+  },
+  "/reference/ko/ailgns-lp-match-single-token-carpool-guide/": {
+    "d": "2026-12-10",
+    "h": "8e4aa655678c3031763df8b00c15a64e7d0941e6acc40bb6f442cdf736709814"
   },
   "/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-09",
@@ -548,8 +560,8 @@
     "h": "b4af7e7fed1e56e8c49debc64b53704b513a4cc9609348bcdd5d7dd520396efa"
   },
   "/reference/ko/awakehelix-lp-liquidity-sell-guide/": {
-    "d": "2026-12-09",
-    "h": "6de11a0da7a24c0639e4493d848caf962c762456fc8579df162500b8d737ae2c"
+    "d": "2026-12-10",
+    "h": "5c634d5b76950d1df675ee3665d32bf3dee8e7f1e344d34eb11e7a25bbeb413b"
   },
   "/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-09",
@@ -664,8 +676,8 @@
     "h": "752ea9d19ad1853ee146ff2c127af5dfb10fdb49fb30c416959312d17033898f"
   },
   "/reference/ko/revoke-suspicious-token-approvals-anubis-security/": {
-    "d": "2026-12-09",
-    "h": "01852f9e90de77c0ab4327a638e51830c16d10e9f8af5e167e51a54b1a7d10a9"
+    "d": "2026-12-10",
+    "h": "6793fac6ad4d70d7476b053772082a09701b2f93d718480558619ff40cf09b7a"
   },
   "/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-09",
@@ -689,7 +701,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "b167db75fa0a273a6a3e92247d504ecf675fe74a9be1fad6e56e12676355eb4b"
+    "h": "138bdb895ae9f0a9ae84a9d12edeb05ef3e846bd391dbb041a998386aec20e94"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -710,6 +722,10 @@
   "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-09",
     "h": "6ae2f27e3519976b214a372fb44c36c7f00a06f49f5af629c9f87cf265ec9cf7"
+  },
+  "/reference/zh/ailgns-lp-match-single-token-carpool-guide/": {
+    "d": "2026-12-10",
+    "h": "48a5379601547f37938853a840903bb182d55e3fadab55381911be95c652a224"
   },
   "/reference/zh/ailgns-names/": {
     "d": "2026-12-10",
@@ -777,7 +793,7 @@
   },
   "/reference/zh/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-10",
-    "h": "3d83f9f7b0d5a036a7371c8ee20219372e461800a7ad7213d84c9eb9a71c4548"
+    "h": "3c7257bdd0ad959b7bb6bc5b6b24524382bd8773b308d4c672f4e186f921c8f1"
   },
   "/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-09",
@@ -908,8 +924,8 @@
     "h": "eeb1a20522a512600d88520a16c8438366b6be1d0835063f963c10b2a2e10348"
   },
   "/reference/zh/revoke-suspicious-token-approvals-anubis-security/": {
-    "d": "2026-12-09",
-    "h": "040d1d223f2a4358ce7c5b0c4c29573e611fe3113a088566ce61d09d094b66f9"
+    "d": "2026-12-10",
+    "h": "35df7d109502ef4fbd0f02116c69367fd53546a25978e8934c609c4ff4ac2dcb"
   },
   "/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-09",

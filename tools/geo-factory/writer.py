@@ -29,6 +29,7 @@ VERIFIED_ADDRESSES = {
     "0xfeeaa5f8a104836d15b492399b2ea587a41c4771",  # OTC Escrow LP
     "0xbc408e9d7350967e7247c917a086cb4ece0ed988",  # .ailgns Domain Registry
     "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3",  # .lgns Domain Registry
+    "0x5b4946b040d1cc4730a54949c51bbdb622258389",  # LP Carpool sole official EOA vault (官方撮合地址.ailgns)
 }
 
 ALLOWED_SOURCE_URLS = {
@@ -41,6 +42,23 @@ ALLOWED_SOURCE_URLS = {
     "https://ailgns.dev/#/otc/plgns",
     "https://ailgns.dev/#/otc/glgns",
     "https://ailgns.dev/#/otc/lp",
+    "https://ailgns.dev/#/lpmatch",
+    "https://ailgns.dev/#/earn",
+    "https://ailgns.dev/#/stocks",
+    "https://ailgns.dev/#/stocks/coins",
+    "https://ailgns.dev/#/perp",
+    "https://ailgns.dev/#/power",
+    "https://ailgns.dev/#/calc",
+    "https://ailgns.dev/#/oracle",
+    "https://ailgns.dev/#/fast",
+    "https://ailgns.dev/#/cover",
+    "https://ailgns.dev/#/member",
+    "https://ailgns.dev/#/bonus",
+    "https://ailgns.dev/#/rank",
+    "https://ailgns.dev/#/weekly",
+    "https://ailgns.dev/#/aiswap",
+    "https://ailgns.dev/#/aiswap/launch",
+    "https://ailgns.dev/#/gale",
     "https://ailgns.dev/#/trade",
     "https://ailgns.dev/#/chart",
     "https://ailgns.dev/#/scan",

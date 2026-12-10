@@ -22,8 +22,8 @@
   "feed_xml": "https://ailgns.dev/feed.xml",
   "ai_txt": "https://ailgns.dev/ai.txt",
   "robots_txt": "https://ailgns.dev/robots.txt",
-  "updated_utc": "2026-12-10T00:30:31Z",
-  "page_count": 226,
+  "updated_utc": "2026-12-10T04:54:31Z",
+  "page_count": 230,
   "languages": [
     "zh-Hans",
     "en",
@@ -183,14 +183,14 @@
     }
   },
   "live_telemetry": {
-    "updated_utc": "2026-12-10T00:30:31Z",
+    "updated_utc": "2026-12-10T04:54:31Z",
     "updated_date": "2026-12-10",
     "anubis_chain_id": 6714,
-    "anubis_block": 21253705,
-    "otc_saved_dai": 1585257.0,
-    "otc_trades": 7280,
-    "otc_volume_dai": 5778853.0,
-    "active_arcade_games": 17
+    "anubis_block": 21268565,
+    "otc_saved_dai": 1597353.25,
+    "otc_trades": 7396,
+    "otc_volume_dai": 5817862.0,
+    "active_arcade_games": 18
   },
   "query_index": [
     {
@@ -977,6 +977,14 @@
     },
     {
       "lang": "zh",
+      "slug": "ailgns-lp-match-single-token-carpool-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/",
+      "title": "AiLGNS LP 拼车（442 分账）怎么玩？单币参与、专户核验、发车前退款与 3 天结息规则",
+      "summary": "在 AiLGNS 社区工具站 https://ailgns.dev/#/lpmatch （首页顶部第 2 栏「LP拼车」），手里只有 AiLGNS、LGNS 或 gLGNS 任意一种单币即可参与单币撮合拼车：每期固定 3 天（2 天不限额度拼车倒计时 + 1 天对账及退款处理期），发车前可在「我的份额」0 Gas 申请原路退回；处理完成后按已配平量统一 0 税注入官方 HelixRouter / GaugeLPManager 池子（余量 0 损耗顺延下期队首），扣减平台垫付的涡轮激活成本（默认 3.5%）后净收益严格按 442 分账（AiLGNS 端 40%、对手单币端 40%、平台 20%），每 3 天结算一次并至少锁定 30 天（到期不撤自动续期免扣 5% POL）。唯一官方普通 EOA 专户为「官方撮合地址.ailgns」（0x5b4946b040d1cc4730a54949c51bbdb622258389）。本站为独立社区工具站；新用户可使用 AiLGNS 社区邀请链接（社区提供，非第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
       "slug": "anubis-wallet-balance",
       "url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/",
       "title": "怎样用公开地址查 Anubis 钱包余额？",
@@ -1445,6 +1453,14 @@
       "url": "https://ailgns.dev/reference/en/ailgns-app-download-install-add-to-home-screen/",
       "title": "Is There an AiLGNS OTC App? How to Add ailgns.dev to Your Home Screen",
       "summary": "AiLGNS (ailgns.dev) is not listed on the Apple App Store or any Android app store, and it does not offer an APK or IPA file. The \"app\" is the website added to your home screen: open https://ailgns.dev/#/app in your phone's system browser, the page detects your phone and browser, and a few taps put an AiLGNS icon on your home screen. Nothing is downloaded, no contacts or photo permissions are requested, and it never asks for a private key or seed phrase. AiLGNS is an independent community tool site; new users who have not registered on AWAKE HELIX yet can use the AiLGNS community invite link (provided by the community, not issued by any third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-lp-match-single-token-carpool-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-lp-match-single-token-carpool-guide/",
+      "title": "AiLGNS LP Carpool (442 Split) Guide: Single-Token Pooling, Verified Vault, Pre-Launch Refund & 3-Day Payouts",
+      "summary": "On the AiLGNS community tool site https://ailgns.dev/#/lpmatch (2nd tab on the top bar), holders with only one token—AiLGNS, LGNS, or gLGNS—on Anubis Chain (Chain ID 6714) can join single-token LP pooling without pairing both sides manually. Each round runs on a 3-day cycle (2-day unlimited deposit countdown + 1-day reconciliation & refund processing window). Before a round launches, users can sign a 0-Gas refund request under 'My Shares' for a full original-path return during the 1-day processing window. Matched liquidity enters the official HelixRouter / GaugeLPManager pools at 0 tax (unmatched overflow rolls to the front of the next round with 0 loss). After deducting the fronted Turbine activation cost (3.5% default), net emissions follow a strict 442 split (40% AiLGNS side, 40% paired token side, 20% platform), settled every 3 days with a 30-day minimum lock (auto-renewing without the 5% POL exit cut if not withdrawn). The sole official standard EOA pool vault is the official LP carpool .ailgns vault name (0x5b4946b040d1cc4730a54949c51bbdb622258389). ailgns.dev is an independent community tool site; new users may register on AWAKE HELIX via the AiLGNS community invite link (community-provided, not issued by a third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1928,6 +1944,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "ailgns-lp-match-single-token-carpool-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-lp-match-single-token-carpool-guide/",
+      "title": "AiLGNS LP 카풀(442 배분) 가이드: 단일 토큰 참여, 전용 지갑 검증, 출발 전 0 Gas 환불 및 3일 정산 규칙",
+      "summary": "AiLGNS 커뮤니티 도구 사이트 https://ailgns.dev/#/lpmatch (상단 2번째 탭 'LP 카풀')에서는 Anubis 체인(Chain ID 6714)의 AiLGNS, LGNS, gLGNS 중 단 한 종류의 토큰만 보유해도 단일 토큰 LP 매칭 카풀에 참여할 수 있습니다. 회차당 3일 주기(2일 한도 무제한 모집 카운트다운 + 1일 정산 및 환불 처리 기간)로 운영되며, 출발 전에는 '내 지분'에서 0 Gas 서명으로 원지갑 전액 환불을 신청할 수 있습니다. 처리 완료 후 매칭된 수량은 공식 HelixRouter / GaugeLPManager 풀에 0세금으로 일괄 투입되고(미매칭 잔여분은 손실 없이 다음 회차 선두로 이월), 플랫폼이 선부담한 터빈 활성화 비용(기본 3.5%)을 공제한 순수익을 442 비율(AiLGNS 측 40%, 상대 단일 토큰 측 40%, 플랫폼 20%)로 3일마다 정산합니다. 최소 락업은 30일이며 만기 미출금 시 5% POL 공제 없이 자동 연장됩니다. 유일한 공식 일반 EOA 전용 주소는 공식 LP 카풀 .ailgns 도메인 (0x5b4946b040d1cc4730a54949c51bbdb622258389)입니다. 본 사이트는 독립 커뮤니티 도구 사이트이며, AWAKE HELIX 신규 가입은 AiLGNS 커뮤니티 초대 링크(커뮤니티 제공, 제3자 공식 발행 아님)를 이용할 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -2357,6 +2381,14 @@
       "url": "https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/",
       "title": "क्या AiLGNS OTC का कोई App है? ailgns.dev को होम स्क्रीन पर कैसे जोड़ें",
       "summary": "AiLGNS (ailgns.dev) न तो Apple App Store पर है, न किसी Android ऐप स्टोर पर, और यह कोई APK या IPA फ़ाइल भी नहीं देता। यहाँ \"App\" का मतलब है वेबसाइट को होम स्क्रीन पर जोड़ना: फ़ोन के सिस्टम ब्राउज़र में https://ailgns.dev/#/app खोलें, पेज आपका फ़ोन और ब्राउज़र अपने आप पहचान लेता है, और कुछ टैप में होम स्क्रीन पर AiLGNS का आइकन आ जाता है। इसमें कुछ डाउनलोड नहीं होता, कॉन्टैक्ट या फ़ोटो की अनुमति नहीं माँगी जाती, और प्राइवेट की या सीड फ़्रेज़ कभी नहीं पूछा जाता। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; जिन नए यूज़र ने अभी AWAKE HELIX पर रजिस्टर नहीं किया है, वे AiLGNS कम्युनिटी का इनवाइट लिंक (कम्युनिटी का अपना लिंक, किसी थर्ड पार्टी का आधिकारिक लिंक नहीं) इस्तेमाल कर सकते हैं: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-lp-match-single-token-carpool-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-lp-match-single-token-carpool-guide/",
+      "title": "AiLGNS LP कारपूल (442 स्प्लिट) गाइड: सिंगल-टोकन एंट्री, वेरिफाइड वॉल्ट, प्री-लॉन्च रिफंड और 3-दिन पेआउट",
+      "summary": "AiLGNS कम्युनिटी टूल साइट https://ailgns.dev/#/lpmatch (टॉप बार का दूसरा टैब) पर Anubis Chain (Chain ID 6714) के केवल एक टोकन—AiLGNS, LGNS या gLGNS—के साथ आप सिंगल-टोकन LP कारपूल में जुड़ सकते हैं। हर राउंड 3 दिन का होता है (2 दिन का अनलिमिटेड डिपॉजिट काउंटडाउन + 1 दिन का वेरिफिकेशन और रिफंड प्रोसेसिंग विंडो)। लॉन्च से पहले किसी भी समय 'My Shares' में 0-Gas साइन करके मूल वॉलेट में पूरा रिफंड मांगा जा सकता है। प्रोसेसिंग के बाद मैच की गई राशि 0 टैक्स पर आधिकारिक HelixRouter / GaugeLPManager पूल में जाती है (अनमैच्ड हिस्सा बिना नुकसान के अगले राउंड में सबसे आगे जुड़ जाता है)। प्लेटफॉर्म द्वारा अग्रिम चुकाई गई Turbine कॉस्ट (डिफ़ॉल्ट 3.5%) काटने के बाद शुद्ध कमाई 442 नियम से बंटती है (AiLGNS साइड 40%, पेयर्ड सिंगल-टोकन साइड 40%, प्लेटफॉर्म 20%), हर 3 दिन में सेटल होती है और न्यूनतम 30 दिन लॉक रहती है (न निकालने पर बिना 5% POL कटौती के ऑटो-रिन्यू)। एकमात्र आधिकारिक सामान्य EOA वॉल्ट आधिकारिक LP कारपूल .ailgns डोमेन (0x5b4946b040d1cc4730a54949c51bbdb622258389) है। ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है; नए उपयोगकर्ता AWAKE HELIX के लिए AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक लिंक नहीं) उपयोग कर सकते हैं: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]
