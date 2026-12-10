@@ -3,6 +3,126 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "dragon-vault-50x",
+      "category": "arcade",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "multiplier",
+      "wide": false,
+      "sourceTrend": "Adrenaline multiplier risk-reward vault games like 'Vault Rush 50x' and 'Plinko Cosmos 50x' have proven high conversion with escalating multipliers and cash-out tension, combined with permanent dragon pet progression for retention.",
+      "title": {
+        "zh": "龙之金库50倍",
+        "en": "Dragon Vault 50x",
+        "ko": "드래곤 볼트 50x",
+        "hi": "ड्रैगन वॉल्ट 50x"
+      },
+      "tagline": {
+        "zh": "喷火翻倍，见好就收！",
+        "en": "Breathe fire, multiply, cash out!",
+        "ko": "불을 뿜어 배수를 높이고 현금화하세요!",
+        "hi": "आग उगलें, गुणा करें, कैश आउट करें!"
+      },
+      "desc": {
+        "zh": "在龙之金库中，你的龙伙伴将帮你点燃倍数宝珠！每次喷火都可能让倍数飙升，但也要小心爆仓。随时提现锁定奖励，或用护盾拯救你的连胜。永久升级你的龙，解锁更高倍数和更低风险！",
+        "en": "In Dragon Vault, your dragon companion ignites multiplier orbs! Each fire breath can boost your multiplier, but beware of busting. Cash out anytime to lock in rewards, or use shields to rescue your streak. Permanently upgrade your dragon for higher multipliers and lower risk!",
+        "ko": "드래곤 볼트에서 드래곤 친구가 배수 오브를 점화합니다! 불을 뿜을 때마다 배수가 치솟지만 폭발 위험도 있어요. 언제든 현금화하여 보상을 확정하거나 방패로 연승을 구하세요. 드래곤을 영구 업그레이드하여 더 높은 배수와 낮은 위험을 얻으세요!",
+        "hi": "ड्रैगन वॉल्ट में, आपका ड्रैगन साथी मल्टीप्लायर ऑर्ब्स को प्रज्वलित करता है! हर आग उगलने से मल्टीप्लायर बढ़ सकता है, लेकिन फटने का खतरा भी है। कभी भी कैश आउट करके इनाम पक्का करें, या ढाल से अपनी जीत बचाएं। उच्च मल्टीप्लायर और कम जोखिम के लिए अपने ड्रैगन को स्थायी रूप से अपग्रेड करें!"
+      },
+      "howTo": {
+        "zh": [
+          "点击“喷火”按钮点燃倍数宝珠，倍数随机增加0.2倍至1.5倍。",
+          "倍数越高，爆仓风险越大。随时点击“提现”锁定当前奖励。",
+          "爆仓时可使用护盾拯救，或购买道具继续游戏。",
+          "永久升级你的龙，降低爆仓概率并提高倍数收益。"
+        ],
+        "en": [
+          "Tap the 'Breathe Fire' button to ignite multiplier orbs, increasing your multiplier by 0.2x to 1.5x randomly.",
+          "Higher multipliers mean higher bust risk. Tap 'Cash Out' anytime to lock in your current reward.",
+          "On bust, use a shield to rescue your streak or buy power-ups to continue.",
+          "Permanently upgrade your dragon to reduce bust chance and boost multiplier gains."
+        ],
+        "ko": [
+          "‘불 뿜기’ 버튼을 눌러 배수 오브를 점화하세요. 배수가 무작위로 0.2배에서 1.5배 증가합니다.",
+          "배수가 높을수록 폭발 위험이 커집니다. 언제든 ‘현금화’를 눌러 현재 보상을 확정하세요.",
+          "폭발 시 방패로 구하거나 파워업을 구매하여 계속하세요.",
+          "드래곤을 영구 업그레이드하여 폭발 확률을 줄이고 배수 이득을 높이세요."
+        ],
+        "hi": [
+          "मल्टीप्लायर ऑर्ब्स को प्रज्वलित करने के लिए 'आग उगलें' बटन दबाएं, जिससे मल्टीप्लायर यादृच्छिक रूप से 0.2x से 1.5x तक बढ़ता है।",
+          "उच्च मल्टीप्लायर का मतलब अधिक फटने का जोखिम। अपना वर्तमान इनाम पक्का करने के लिए कभी भी 'कैश आउट' दबाएं।",
+          "फटने पर, अपनी जीत बचाने के लिए ढाल का उपयोग करें या जारी रखने के लिए पावर-अप खरीदें।",
+          "फटने की संभावना कम करने और मल्टीप्लायर लाभ बढ़ाने के लिए अपने ड्रैगन को स्थायी रूप से अपग्रेड करें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "龙鳞护盾",
+            "en": "Shield of Scales",
+            "ko": "비늘 방패",
+            "hi": "शल्कों की ढाल"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "龙之吐息",
+            "en": "Dragon's Breath",
+            "ko": "드래곤의 숨결",
+            "hi": "ड्रैगन की सांस"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "黄金宝藏",
+            "en": "Golden Hoard",
+            "ko": "황금 보물",
+            "hi": "स्वर्ण खजाना"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何获得护盾？",
+            "a": "护盾可以通过游戏内商店购买，或作为黄金宝藏道具的一部分获得。"
+          },
+          {
+            "q": "龙等级有什么作用？",
+            "a": "龙等级降低爆仓概率，每级减少0.5%的爆仓几率，最高可减少20%。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I get shields?",
+            "a": "Shields can be purchased in the in-game shop or obtained as part of the Golden Hoard power-up."
+          },
+          {
+            "q": "What does dragon level do?",
+            "a": "Dragon level reduces bust chance by 0.5% per level, up to a maximum of 20% reduction."
+          }
+        ],
+        "ko": [
+          {
+            "q": "방패는 어떻게 얻나요?",
+            "a": "방패는 게임 내 상점에서 구매하거나 황금 보물 파워업의 일부로 얻을 수 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "मैं ढाल कैसे प्राप्त करूं?",
+            "a": "ढाल इन-गेम शॉप में खरीदी जा सकती है या गोल्डन होर्ड पावर-अप के हिस्से के रूप में प्राप्त की जा सकती है।"
+          }
+        ]
+      },
+      "date": "2026-12-10",
+      "status": "active"
+    },
+    {
       "slug": "vault-siege-50x",
       "category": "arcade",
       "sourceEngine": "s-tier",
