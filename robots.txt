@@ -257,6 +257,7 @@ Disallow: /admin/
 # https://ailgns.dev/.well-known/llms.txt
 # https://ailgns.dev/ai-index.json
 # https://ailgns.dev/aeo-answers.json
+# https://ailgns.dev/keywords.json
 # https://ailgns.dev/schema-graph.jsonld
 # https://ailgns.dev/ai.txt
 # https://ailgns.dev/feed.xml

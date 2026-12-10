@@ -659,22 +659,46 @@ def inject_geo_jsonld():
     return count
 
 
-def _stable_digest(raw):
-    """算 lastmod 用的内容哈希：先把每小时遥测带来的易变值（刷新时间戳、区块高度、
-    累计成交数字、快照日期）抹掉，这样只是遥测刷新不会把全站 lastmod 都改成今天。"""
-    text = raw.decode('utf-8', 'ignore')
-    text = re.sub(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:\d\d)', '', text)
+def _telemetry_volatile_tokens(*stats_docs):
+    """Collect formatted telemetry tokens to strip from digests (timestamps + live counters)."""
+    volatile = []
+    for st in stats_docs:
+        if not isinstance(st, dict):
+            continue
+        volatile.append(str(st.get('updated_date') or ''))
+        volatile.append(str(st.get('updated_utc') or ''))
+        for key, fmt in (
+            ('otc_saved_dai', '{:,.2f}'),
+            ('otc_volume_dai', '{:,.0f}'),
+            ('otc_trades', '{:,}'),
+            ('anubis_block', '{:,}'),
+            ('active_arcade_games', '{:,}'),
+        ):
+            try:
+                value = st[key]
+                volatile.append(fmt.format(float(value) if '.' in fmt else int(value)))
+                # Also strip the unformatted JSON number forms embedded in ai-index / schema.
+                volatile.append(str(int(value)) if float(value) == int(float(value)) else str(value))
+            except Exception:
+                pass
+    return [token for token in volatile if token]
+
+
+def _stable_digest(raw, extra_stats=None):
+    """算 lastmod / churn 用的内容哈希：抹掉遥测时间戳与链上计数，避免小时刷新误改 lastmod。
+
+    extra_stats：额外快照（例如 HEAD 版 geo_live_stats）。对比新旧文件时要把两边的数字都抹掉，
+    否则只会抹当前工作区数字，HEAD 里的旧区块高度仍留着，稳定哈希永远对不上。"""
+    text = raw.decode('utf-8', 'ignore') if isinstance(raw, (bytes, bytearray)) else str(raw)
+    text = re.sub(r'\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)', '', text)
+    text = re.sub(r'\d{4}-\d\d-\d\d', '', text)
     try:
-        st = json.loads((ROOT / 'tools' / 'geo_live_stats.json').read_text(encoding='utf-8'))
+        current = json.loads((ROOT / 'tools' / 'geo_live_stats.json').read_text(encoding='utf-8'))
     except Exception:
-        st = {}
-    volatile = [str(st.get('updated_date') or '')]
-    for key, fmt in (('otc_saved_dai', '{:,.2f}'), ('otc_volume_dai', '{:,.0f}'), ('otc_trades', '{:,}'), ('anubis_block', '{:,}')):
-        try:
-            volatile.append(fmt.format(float(st[key]) if '.' in fmt else int(st[key])))
-        except Exception:
-            pass
-    for token in sorted(filter(None, volatile), key=len, reverse=True):
+        current = {}
+    extras = list(extra_stats or [])
+    volatile = _telemetry_volatile_tokens(current, *extras)
+    for token in sorted(set(volatile), key=len, reverse=True):
         text = text.replace(token, '')
     return sha256(text.encode('utf-8')).hexdigest()
 
@@ -877,6 +901,7 @@ def write_geo_ai_txt():
         'LLMs-Well-Known: ' + ORIGIN + '/.well-known/llms.txt',
         'AI-Index: ' + ORIGIN + '/ai-index.json',
         'AEO-Answers: ' + ORIGIN + '/aeo-answers.json',
+        'Keywords: ' + ORIGIN + '/keywords.json',
         'Schema-Graph: ' + ORIGIN + '/schema-graph.jsonld',
         'Sitemap: ' + ORIGIN + '/sitemap.xml',
         'Feed: ' + ORIGIN + '/feed.xml',

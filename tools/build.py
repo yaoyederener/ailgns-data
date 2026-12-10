@@ -343,7 +343,7 @@ def gen_routes():
         for path in (
             "/.well-known/llms.txt",
             "/llms.txt", "/llms-zh.txt", "/llms-en.txt", "/llms-ko.txt", "/llms-hi.txt", "/llms-full.txt",
-            "/ai-index.json", "/aeo-answers.json", "/schema-graph.jsonld",
+            "/ai-index.json", "/aeo-answers.json", "/keywords.json", "/schema-graph.jsonld",
             "/ai.txt", "/feed.xml", "/sitemap.xml", "/robots.txt",
         ):
             if path not in exclude:

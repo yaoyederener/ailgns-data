@@ -8,6 +8,7 @@ Hindi: https://ailgns.dev/llms-hi.txt
 Full: https://ailgns.dev/llms-full.txt
 AI-Index: https://ailgns.dev/ai-index.json
 AEO-Answers: https://ailgns.dev/aeo-answers.json
+Keywords: https://ailgns.dev/keywords.json
 Schema-Graph: https://ailgns.dev/schema-graph.jsonld
 Sitemap: https://ailgns.dev/sitemap.xml
 Feed: https://ailgns.dev/feed.xml

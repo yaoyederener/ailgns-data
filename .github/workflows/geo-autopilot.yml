@@ -26,6 +26,7 @@ on:
       - "tools/geo_audit.py"
       - "tools/geo_push.py"
       - "tools/geo_iterate.py"
+      - "tools/geo_churn.py"
       - "tools/build_guides.py"
       - "tools/build_faq.py"
       - "tools/build_topics.py"
@@ -119,6 +120,11 @@ jobs:
           sleep 1
           python3 tools/check_guides.py http://127.0.0.1:8791
 
+      - name: 过滤小时级遥测抖动（稳定内容未变则还原，避免无意义提交/IndexNow）
+        if: github.event_name != 'push' && inputs.mode != 'audit'
+        continue-on-error: true
+        run: python3 tools/geo_churn.py --restore-unchanged --include-reference
+
       - name: 提交并推送刷新后的产物
         id: commit
         if: github.event_name != 'push' && inputs.mode != 'audit'
@@ -129,7 +135,7 @@ jobs:
           git config user.email "geo-autopilot@ailgns.dev"
           git switch -C geo-autopilot-auto
           for p in llms.txt llms-zh.txt llms-en.txt llms-ko.txt llms-hi.txt llms-full.txt \
-                   .well-known/llms.txt ai-index.json aeo-answers.json \
+                   .well-known/llms.txt ai-index.json aeo-answers.json keywords.json \
                    schema-graph.jsonld sitemap.xml feed.xml ai.txt \
                    tools/geo_lastmod.json tools/geo_live_stats.json \
                    tools/geo_iterate_state.json tools/geo_auto_topics.json \
@@ -185,7 +191,7 @@ jobs:
         shell: bash
         run: |
           {
-            echo "## GEO/AEO 自动优化（无人值守日更）"
+            echo "## GEO/AEO 自动优化（无人值守小时刷新）"
             echo ""
             echo "- 触发：\`${{ github.event_name }}\`"
             echo "- 模式：\`${{ inputs.mode || 'refresh' }}\`"
@@ -196,9 +202,9 @@ jobs:
             echo "### 无人值守 vs 需密钥"
             echo "| 能力 | 状态 |"
             echo "| --- | --- |"
-            echo "| 遥测刷新 + llms/aeo/schema/sitemap 重建 + 审计 + 提交 | 自动 |"
-            echo "| IndexNow | 自动（仓库内 key 文件） |"
-            echo "| 四语新专题（DeepSeek） | 有 \`DEEPSEEK_API_KEY\` 才自动，否则跳过 |"
+            echo "| 遥测刷新 + llms/aeo/keywords/schema/sitemap 重建 + 审计 + 有变更才提交 | 自动（每小时 :23） |"
+            echo "| IndexNow | 自动（仅内容变更时；仓库内 key 文件） |"
+            echo "| 四语新专题（DeepSeek） | 每天 UTC 06:23 且有 \`DEEPSEEK_API_KEY\` 才自动，否则跳过 |"
             echo "| 百度主动推送 | 有 \`BAIDU_PUSH_TOKEN\` 才推 |"
             echo "| Webhook | 有 \`GEO_PUSH_WEBHOOK\` 才推 |"
             echo "| GSC / Bing 站长验证 | **不能自动**，需站长 token |"

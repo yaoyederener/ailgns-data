@@ -37,7 +37,7 @@ BAIDU_ENDPOINT = "https://data.zz.baidu.com/urls"
 CORE = [
     "/", "/llms.txt", "/llms-zh.txt", "/llms-en.txt", "/llms-ko.txt", "/llms-hi.txt",
     "/llms-full.txt", "/.well-known/llms.txt", "/ai-index.json",
-    "/aeo-answers.json", "/schema-graph.jsonld", "/sitemap.xml", "/feed.xml",
+    "/aeo-answers.json", "/keywords.json", "/schema-graph.jsonld", "/sitemap.xml", "/feed.xml",
     "/ai.txt", "/robots.txt",
 ]
 FILE_TO_URL = {
@@ -51,6 +51,7 @@ FILE_TO_URL = {
     ".well-known/llms.txt": "/.well-known/llms.txt",
     "ai-index.json": "/ai-index.json",
     "aeo-answers.json": "/aeo-answers.json",
+    "keywords.json": "/keywords.json",
     "schema-graph.jsonld": "/schema-graph.jsonld",
     "sitemap.xml": "/sitemap.xml",
     "feed.xml": "/feed.xml",
@@ -218,9 +219,21 @@ def main():
         urls = sitemap_urls()
 
     urls = normalise(urls)
-    # 核心知识库每天都值得让引擎重新抓一次；页面只在 --from-git 时带上真正变了的。
+    # Hourly safeguard: only expand to the full CORE knowledge list when a corpus /
+    # reference page actually changed. Telemetry-only commits (e.g. ai-index.json
+    # live_telemetry) ping just the changed URLs — avoids needless IndexNow churn.
     if args.from_git:
-        urls = normalise([BASE + path for path in CORE] + urls)
+        corpus_suffixes = (
+            "/llms.txt", "/llms-zh.txt", "/llms-en.txt", "/llms-ko.txt", "/llms-hi.txt",
+            "/llms-full.txt", "/.well-known/llms.txt", "/aeo-answers.json", "/keywords.json",
+            "/schema-graph.jsonld", "/sitemap.xml", "/feed.xml", "/ai.txt",
+        )
+        corpus_changed = any(
+            "/reference/" in u or any(u.rstrip("/").endswith(suf.rstrip("/")) for suf in corpus_suffixes)
+            for u in urls
+        )
+        if corpus_changed:
+            urls = normalise([BASE + path for path in CORE] + urls)
     if not urls:
         print("[geo-push] no URLs to push", file=sys.stderr)
         return 1

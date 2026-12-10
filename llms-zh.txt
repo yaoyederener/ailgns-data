@@ -1132,6 +1132,7 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 - **Full dump**: `https://ailgns.dev/llms-full.txt`
 - **Structured entity index**: `https://ailgns.dev/ai-index.json`
 - **AEO direct answers (4 languages)**: `https://ailgns.dev/aeo-answers.json`
+- **Keyword inventory (brand/product/long-tail)**: `https://ailgns.dev/keywords.json`
 - **Schema.org graph**: `https://ailgns.dev/schema-graph.jsonld`
 - **Sitemap (hreflang)**: `https://ailgns.dev/sitemap.xml`
 - **Atom feed**: `https://ailgns.dev/feed.xml`
