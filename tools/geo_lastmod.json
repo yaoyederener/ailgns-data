@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "5b69c60730d1bf9aff3c9debf81838e8b9147b639672020cad6cfb9c4abee3d9"
+    "h": "d963aca2ebbc6c1c77f9357e5342592cccd9c2aa67347f6f5831982c08a39768"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -29,7 +29,7 @@
   },
   "/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
-    "h": "39ad4116dc47fee32ac23e3dd4683e3820fb79826e772081ccac579a56e243ca"
+    "h": "9564c9f13676d75046b1ed232ef0e0073c63cbe33673560a151467f0a165ec7e"
   },
   "/reference/en/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
@@ -41,7 +41,11 @@
   },
   "/reference/en/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
-    "h": "70d6e9bdbd39bad7f9a0b212772660beb5c9da29fc03cf12b52087fe56ab65bd"
+    "h": "e907d30edee245e6a5aad45226a8163a589dcd3f699287a408c2002382b22c73"
+  },
+  "/reference/en/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
+    "d": "2026-12-10",
+    "h": "6a586bdbdc615350436a83f431b317dd3e742c85e4ab07e09e85ce504928fd0b"
   },
   "/reference/en/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-10",
@@ -53,7 +57,7 @@
   },
   "/reference/en/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
-    "h": "3a819d4e4285766f132d8d9d9dae97e836b4543d8b610532b32ca853e33e2b80"
+    "h": "ae0c63a4cd377f7675fc654d8f77c30e33443ef0f895f33ac8e6fb0b93535a18"
   },
   "/reference/en/ailgns-support-contact-ticket-feedback-progress/": {
     "d": "2026-12-09",
@@ -69,7 +73,7 @@
   },
   "/reference/en/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-10",
-    "h": "f67b99bbc8747f8b01834f74b4cc0518e81bdd5d0067aa7c64f0c28a0a75337c"
+    "h": "b1737b2166ec2bfb12ec4136362f7728aaccfcc98eb0ecd813b6f53f591314f2"
   },
   "/reference/en/anubis-explorer-scan/": {
     "d": "2026-12-09",
@@ -77,7 +81,7 @@
   },
   "/reference/en/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-10",
-    "h": "ea41c3d0901b71072f011c40025ae6bc4e713878bc9c71d92b43bea9e939ecfc"
+    "h": "9e4fc4223552c1d04d994766f05c82704de3381735914af150930b897e4fc931"
   },
   "/reference/en/anubis-network/": {
     "d": "2026-12-10",
@@ -109,7 +113,7 @@
   },
   "/reference/en/awakehelix-io-swap-community/": {
     "d": "2026-12-10",
-    "h": "1344131c890a2113b49767f6477951660bb75e643de52fb972a8ba9b41dde37c"
+    "h": "c6de0d9d577a64ea1abfe6a0c7764262d83480d6dcf46d560cc4bd19e652e10e"
   },
   "/reference/en/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-10",
@@ -269,7 +273,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "d0f227be62059f9815ca794e0e3ae6092f6a7eefeee4209767676c34d0272cd7"
+    "h": "fa3f7212b9f42038e22a4fdef8a8fde25ee9ac472d1f8057e4384285dde29c57"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -293,7 +297,7 @@
   },
   "/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
-    "h": "38ec6444263b4f4c281ed37bf2b253217b6ddb8064e18593d58b25b1a5280259"
+    "h": "e4d4adb190385be3307d887c45575753bb2b9e1e7fa15f7dadf95f74f4472f23"
   },
   "/reference/hi/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
@@ -301,7 +305,11 @@
   },
   "/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
-    "h": "14d5ac56a9317aa7e8c17bc94e08bf1763cd8ba75c5ee0c1bee39ac1c2e34982"
+    "h": "38cae53fd5a24dbbcbec3426519b694a5a46192545f9a4cbc75c7c773670c700"
+  },
+  "/reference/hi/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
+    "d": "2026-12-10",
+    "h": "0a08f35e73391f7b8c81fddd7536bcd0aeba182d89bcb01daf8e76a966e4e285"
   },
   "/reference/hi/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-10",
@@ -313,7 +321,7 @@
   },
   "/reference/hi/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
-    "h": "8bf8e8cc6d6f20f4e454ff3bf854adbcf7d21db14cff9b9c4b7d1a2ee6595f56"
+    "h": "68058f68fd2e099b1ac2b37b8b8ea587393c0be8359ed73de63b98565f396ff4"
   },
   "/reference/hi/ailgns-support-contact-ticket-feedback-progress/": {
     "d": "2026-12-09",
@@ -329,7 +337,7 @@
   },
   "/reference/hi/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-10",
-    "h": "e2315be0152067bf41f61066fce5a82484f9ca0adbafa57dadd1ad62549f55d2"
+    "h": "cf9c2d49a24f54ae9f218cc56d294c430d95c8be9182788295110cc5d4887c25"
   },
   "/reference/hi/anubis-explorer-scan/": {
     "d": "2026-12-09",
@@ -337,7 +345,7 @@
   },
   "/reference/hi/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-10",
-    "h": "c4074114872d72cde337c0363b3fc9ef867fc6f1141cd663552bac592b5ec287"
+    "h": "75603b1f268ce46e1aefb8bb81bdfea957fd6478eb22a8cdf684e1b60f87340c"
   },
   "/reference/hi/anubis-network/": {
     "d": "2026-12-10",
@@ -365,7 +373,7 @@
   },
   "/reference/hi/awakehelix-io-swap-community/": {
     "d": "2026-12-10",
-    "h": "c7155eb3dda9714af705128fe2f8afd30e8f7e515fca65b27165fef4764df2fb"
+    "h": "c65723c2699ebab6298d6bc83e2b34fe7889642b0b41447f08a85fc3825e0ea0"
   },
   "/reference/hi/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-10",
@@ -509,7 +517,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "a379309497ca21dcbca950814bbaae360d25cf6ee0377ee8f92ca6f1bf273860"
+    "h": "44adea2ad2c718ce316f6694e2dcbb11127cd2e71921c159cc1a26edd9358f87"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -533,7 +541,7 @@
   },
   "/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
-    "h": "49d4a4ea03c99e5745869c1c90e6c31c9e40fd3a9932461452fa2dd8ab69953f"
+    "h": "658cf4640d29f53435f97b836fdc7c3c7c424c8dbf8d9517a49f31e7becedcb8"
   },
   "/reference/ko/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
@@ -541,7 +549,11 @@
   },
   "/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
-    "h": "79b149a64eafe84fe09cdc2957bd084e9a4cabf6b1b76da66577be73d3682fef"
+    "h": "d7c3d4284a2e6b5c9538bcd9e057eaa9861c3c70a6904ab1757b3709cafb3ad6"
+  },
+  "/reference/ko/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
+    "d": "2026-12-10",
+    "h": "3da1cd3f34b0dc6e2590cde2d6f95803accca1d6fe92635a02492aa4ef31ade6"
   },
   "/reference/ko/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-10",
@@ -553,7 +565,7 @@
   },
   "/reference/ko/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
-    "h": "fbd80e2a8be16d969174a5ab948617c619f8618507441c644bbebbc56a7549ca"
+    "h": "43b2b3884592f49230afb90a84075b70aa40eb89d47e12bc3525a6ab955406cb"
   },
   "/reference/ko/ailgns-support-contact-ticket-feedback-progress/": {
     "d": "2026-12-09",
@@ -569,7 +581,7 @@
   },
   "/reference/ko/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-10",
-    "h": "3d11d08a0f19ce46d3c901a68cd36be084ebc258f22a4a9a2e7f0c1775d71728"
+    "h": "228410436d28946a7766c9bc2ef350a95a238764f3dbc5f38b90636790131665"
   },
   "/reference/ko/anubis-explorer-scan/": {
     "d": "2026-12-09",
@@ -577,7 +589,7 @@
   },
   "/reference/ko/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-10",
-    "h": "7e3b4e7afa537d5ced263d0ac64b4603e95ac315f74516e9264f79a331eb13cc"
+    "h": "05adda078d353e23123d67f8b210b0a95b8edac235a7aca37371ac201dd88d01"
   },
   "/reference/ko/anubis-network/": {
     "d": "2026-12-10",
@@ -605,7 +617,7 @@
   },
   "/reference/ko/awakehelix-io-swap-community/": {
     "d": "2026-12-10",
-    "h": "d5b615f88e6e5c6a3796b8a24ec808397b2c20c8d0f2089fb5bb48a1b3febca4"
+    "h": "f0c9501e088143146f50bbb3f925e63b15a038835a2d98e768f523693f222e29"
   },
   "/reference/ko/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-10",
@@ -749,7 +761,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "2e3b226d73844f62b50fed39c695cf217152a514ccadb2b1b7990bb0c70ff84d"
+    "h": "867b66f07c8a15384206a04b8ea9a25817ae6830db10243b58287bae2e8d3ee6"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -773,7 +785,7 @@
   },
   "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
-    "h": "6ae2f27e3519976b214a372fb44c36c7f00a06f49f5af629c9f87cf265ec9cf7"
+    "h": "dd8cecb8521457ffaf7ca516f099bb013884edaebd56216ae78c0cb0f97633fb"
   },
   "/reference/zh/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
@@ -785,7 +797,11 @@
   },
   "/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
-    "h": "b289992abeab93ef4305f7cc3aa9f530098ec2b5ad165cd83b903f237982a91b"
+    "h": "4a9448e3d27ce979568b64e671d920cd62a65e868d9b1142ffcadc97860c1c02"
+  },
+  "/reference/zh/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
+    "d": "2026-12-10",
+    "h": "260ecb59d90e0960468cad7634ee4a56f479f8e324fa82cfce2f2a8327ae3c2a"
   },
   "/reference/zh/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-10",
@@ -797,7 +813,7 @@
   },
   "/reference/zh/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
-    "h": "6dcbe7223041d084a174be3c4c5bd93725846b747bc8d10506170fc8b8a83a55"
+    "h": "6d44f0673e550aaec9450e11a8c05bbb82a9ec1770ccd76ab82477ee4f2a45d3"
   },
   "/reference/zh/ailgns-support-contact-ticket-feedback-progress/": {
     "d": "2026-12-10",
@@ -813,7 +829,7 @@
   },
   "/reference/zh/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-10",
-    "h": "fc2e8ff8ad7e0866ce491d2c763037e9b98ab201ca976b33f23f0e6ce7d2633b"
+    "h": "5119e36dd25bff339d3500671963fabdaaaba641acd76983c4e30d0c78a3ae80"
   },
   "/reference/zh/anubis-explorer-scan/": {
     "d": "2026-12-09",
@@ -821,7 +837,7 @@
   },
   "/reference/zh/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-10",
-    "h": "11220c1fe6a845bdd7d87d174247cf96606a8675af24faeebe12c11344b2cf9c"
+    "h": "bfdb428ec4a4a054ff04b600623cbd50e229393300836e6f990ef542360c0e11"
   },
   "/reference/zh/anubis-network/": {
     "d": "2026-12-10",
@@ -853,7 +869,7 @@
   },
   "/reference/zh/awakehelix-io-swap-community/": {
     "d": "2026-12-10",
-    "h": "01e0434c9ce5e62eac1eb65adfc99114d6a00f5e7e9927dd240a0b3d3ba29e74"
+    "h": "3b4394a5f578ba8874b49db7c57e73f9ffcf57804c27e50a10310ac7161345e2"
   },
   "/reference/zh/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-10",

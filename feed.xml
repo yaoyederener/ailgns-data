@@ -121,6 +121,34 @@
     <summary type="text">AiLGNS OTC ऑर्डर रद्द करने पर कोई OTC फीस नहीं लगती: रद्द करने और एक्सपायरी रिफंड दोनों पर फीस 0% है, सिर्फ Anubis Chain (चेन ID 6714) की गैस DAI में लगती है।</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS OTC 闪兑（#/otc/swap）教程：AiLGNS ⇄ DAI 1 步直兑与 AiLGNS ⇄ LGNS 两步互换 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">不用学挂单就能按最优 OTC 盘口 0 滑点成交：打开独立社区工具站 https://ailgns.dev/#/otc/swap （OTC 页顶部第 4 个按钮「⚡ 闪兑」），支持 Anubis 链（Chain ID…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC Flash Swap Guide (#/otc/swap): 1-Step AiLGNS-DAI &amp; 2-Step AiLGNS-LGNS Swaps | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">Swap directly against live OTC orders with zero slippage and no order-posting steps on the independent community tool site https://ailgns.dev/#/otc/swap (the 4th button…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC 즉시 스왑(#/otc/swap) 가이드: AiLGNS-DAI 1단계 직교환 및 AiLGNS-LGNS 2단계 스왑 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">별도 지정가 주문 등록 없이 최적의 OTC 호가로 슬리피지 0에 바로 체결하려면 독립 커뮤니티 도구 사이트 https://ailgns.dev/#/otc/swap (Anubis 체인 Chain ID 6714, OTC…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC फ़्लैश स्वैप (#/otc/swap) गाइड: AiLGNS-DAI 1-स्टेप और AiLGNS-LGNS 2-स्टेप स्वैप | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">बिना ऑर्डर बुक पर पोस्ट किए ज़ीरो स्लिपेज के साथ सीधे सर्वोत्तम OTC ऑर्डर से स्वैप करने के लिए स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/otc/swap (Anubis चेन…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS 非托管永续合约（#/perp）指南：0 KYC 直连 Hyperliquid、Anubis 链直充与免密下单 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">在 Anubis Chain（链 ID 6714，原生代币 DAI）上保护资产的核心是定期审计并取消可疑代币授权、只通过官方入口交互，并永不泄露私钥或助记词。</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain Wallet Security: Revoke Approvals &amp; Spot Fake Airdrops | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/"/>
-    <id>https://ailgns.dev/reference/en/revoke-suspicious-token-approvals-anubis-security/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Wallet security on Anubis Chain (Chain ID 6714, native gas token DAI) means regularly auditing and revoking suspicious token approvals, interacting only through official…</summary>
-  </entry>
-  <entry>
-    <title type="text">아누비스 체인 지갑 보안: 승인 취소와 가짜 에어드롭 식별 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/"/>
-    <id>https://ailgns.dev/reference/ko/revoke-suspicious-token-approvals-anubis-security/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">아누비스 체인(체인 ID 6714, 네이티브 가스 토큰 DAI)에서 자산을 지키려면 의심스러운 토큰 승인을 정기적으로 감사·취소하고, 공식 도메인으로만 상호작용하며, 프라이빗 키와 복구 문구를 절대 공유하지 않아야…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain वॉलेट सुरक्षा: अप्रूवल रद्द करें और फ़र्ज़ी एयरड्रॉप पहचानें | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/"/>
-    <id>https://ailgns.dev/reference/hi/revoke-suspicious-token-approvals-anubis-security/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) पर सुरक्षा का मतलब है संदिग्ध टोकन अप्रूवल की नियमित जाँच और रद्दीकरण, केवल आधिकारिक डोमेन से लेन-देन, और प्राइवेट की या…</summary>
-  </entry>
-  <entry>
-    <title type="text">印度新手完整指南：Origin LGNS、AWAKE HELIX 创世计划与安全注册 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/"/>
-    <id>https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">面向印度新手的 Origin LGNS 与 AWAKE HELIX 实操指南：Anubis Chain 链 ID 为 6714（0x1a3a），原生 Gas 代币为 DAI，公共 RPC 为…</summary>
   </entry>
 </feed>
