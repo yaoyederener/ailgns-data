@@ -17,6 +17,8 @@ import {
   reinvestText,
   exitText,
   cancelExitText,
+  refundReqText,
+  cancelRefundText,
   adminText
 } from "../../lib/lpmatch.js";
 
@@ -505,12 +507,17 @@ function enrichBatch(bt, entries, chain) {
   const bEntries = entries.filter((e) => e.batchId === bt.id);
 
   let ailQWei = 0n, bQWei = 0n, queuedCount = 0, activeCount = 0, exitReqCount = 0;
+  let refundReqCount = 0, refundReqAilWei = 0n, refundReqBWei = 0n;
   let ailActiveCount = 0, bActiveCount = 0;
   for (const e of bEntries) {
     if (e.status === "queued") {
       queuedCount++;
       if (e.side === "ail") ailQWei += toBi(e.amtWei);
       else bQWei += toBi(e.amtWei);
+    } else if (e.status === "refund_requested") {
+      refundReqCount++;
+      if (e.side === "ail") refundReqAilWei += toBi(e.amtWei);
+      else refundReqBWei += toBi(e.amtWei);
     } else if (e.status === "active" || e.status === "exit_requested") {
       activeCount++;
       if (e.side === "ail") ailActiveCount++;
@@ -525,12 +532,21 @@ function enrichBatch(bt, entries, chain) {
   const bQDai = bQNum * bPx;
   const unlimited = bt.unlimited !== false;
   const countdownDays = Number(bt.countdownDays) > 0 ? Number(bt.countdownDays) : LPMATCH.defaultCountdownDays;
+  const processDays = (bt.processDays !== undefined && bt.processDays !== null && Number(bt.processDays) >= 0)
+    ? Number(bt.processDays)
+    : LPMATCH.defaultProcessDays;
   const closeAt = Number(bt.closeAt) > 0
     ? Number(bt.closeAt)
     : ((Number(bt.createdAt) || Date.now()) + Math.round(countdownDays * 86400e3));
+  const launchAt = Number(bt.launchAt) > 0
+    ? Number(bt.launchAt)
+    : (closeAt + Math.round(processDays * 86400e3));
   const nowMs = Date.now();
   const timeRemainMs = bt.status === "open" ? Math.max(0, closeAt - nowMs) : 0;
   const timeExpired = bt.status === "open" && closeAt > 0 && nowMs >= closeAt;
+  const inProcessing = bt.status === "open" && timeExpired && launchAt > closeAt && nowMs < launchAt;
+  const processRemainMs = inProcessing ? Math.max(0, launchAt - nowMs) : 0;
+  const processExpired = bt.status === "open" && launchAt > 0 && nowMs >= launchAt;
 
   // 直接按池子实时储备比把右端单币（gLGNS / LGNS）折算为 AiLGNS 等值额度
   const resPair = chain && chain.reserves && chain.reserves[bt.poolId];
@@ -601,10 +617,18 @@ function enrichBatch(bt, entries, chain) {
     tokBDec: tokB.dec,
     unlimited,
     countdownDays,
+    processDays,
     closeAt,
+    launchAt,
     deadlineAt: closeAt,
     timeRemainMs,
     timeExpired,
+    inProcessing,
+    processRemainMs,
+    processExpired,
+    refundReqCount,
+    refundReqAilNum: r6(toDec(refundReqAilWei, 18)),
+    refundReqTokBNum: tokB.dec === 9 ? Math.floor(toDec(refundReqBWei, 9) * 100) / 100 : r6(toDec(refundReqBWei, tokB.dec)),
     targetSideDai: target,
     targetAil,
     ailQueuedWei: ailQWei.toString(),
@@ -715,9 +739,10 @@ export async function onRequestGet({ request, env }) {
   const openBatches = batches.filter((b) => b.status === "open").length;
   const activeBatches = batches.filter((b) => b.status === "active").length;
 
-  let activeEntries = 0, queuedEntries = 0, exitReqCount = 0, unpaidRewardAil = 0;
+  let activeEntries = 0, queuedEntries = 0, refundReqCount = 0, exitReqCount = 0, unpaidRewardAil = 0;
   for (const e of entries) {
     if (e.status === "queued") queuedEntries++;
+    if (e.status === "refund_requested") refundReqCount++;
     if (e.status === "active" || e.status === "exit_requested") activeEntries++;
     if (e.status === "exit_requested") exitReqCount++;
     unpaidRewardAil = r6(unpaidRewardAil + Math.max(0, (Number(e.earnedAil) || 0) - (Number(e.paidAil) || 0)));
@@ -755,6 +780,7 @@ export async function onRequestGet({ request, env }) {
       activeEntries,
       activePositions: activeEntries, // 兼容旧字段
       queuedEntries,
+      refundReqCount,
       exitReqCount,
       pendingPayoutCount,
       totalSettledGrossAil,
@@ -784,7 +810,7 @@ function applyAutoVaultMatchToBatch(bt, batches, entries, cfg, chain) {
   const openIds = new Set(batches.filter((x) => x.status === "open").map((x) => x.id));
   let alreadyQueued = 0;
   for (const e of entries) {
-    if (e.status === "queued" && e.side === "ail" && openIds.has(e.batchId)) {
+    if ((e.status === "queued" || e.status === "refund_requested") && e.side === "ail" && openIds.has(e.batchId)) {
       alreadyQueued += Number(e.amtNum) || 0;
     }
   }
@@ -1179,6 +1205,91 @@ async function handleExitToggle(env, kv, b, cancel) {
   return J({ ok: true, entry: en });
 }
 
+// 3b. 发车前零 Gas 签名申请/取消原路退回（2 天倒计时或 1 天处理期内均可登记，登记后立即锁定踢出发车池，统一在 1 天处理期内原路退回）
+async function handleRefundToggle(env, kv, cfg, b, cancel) {
+  const a = low(b.a), entryId = String(b.entryId || "").trim(), ts = Number(b.ts) || 0, sig = String(b.sig || "");
+  if (!isAddr(a) || !entryId || !sig) return J({ ok: false, error: "缺少份额编号或签名" }, 400);
+  if (!(Math.abs(Date.now() - ts) < 900e3)) return J({ ok: false, error: "签名已过期，请重新点击" }, 400);
+
+  let who = "";
+  try { who = low(recoverAddress((cancel ? cancelRefundText : refundReqText)(a, entryId, ts), sig)); } catch (e) { who = ""; }
+  if (who !== a) return J({ ok: false, error: "钱包签名不匹配" }, 400);
+
+  let [batches, entries] = await Promise.all([
+    kv.get(K_BATCHES, "json").then((x) => x || []),
+    kv.get(K_ENTRIES, "json").then((x) => x || [])
+  ]);
+  const chain = isAddr(cfg.vault) ? await readVaultChain(cfg.vault).catch(() => null) : null;
+  try {
+    const mg = await mergePendingEntries(kv, batches, entries, chain, cfg);
+    entries = mg.entries;
+  } catch (e) {}
+
+  const baseIdOf = (id) => String(id || "").replace(/-M\d+$/, "");
+  const wantBase = baseIdOf(entryId);
+  let target = entries.find((x) => x.id === entryId) || entries.find((x) => baseIdOf(x.id) === wantBase && low(x.user) === a);
+  if (!target) return J({ ok: false, error: "找不到这笔份额" }, 404);
+  if (low(target.user) !== a) return J({ ok: false, error: "只能操作自己的份额" }, 403);
+  if (low(target.depositTx) === "vault-balance") {
+    return J({ ok: false, error: "专户内部计入单请在工作台操作" }, 400);
+  }
+  const bt = batches.find((x) => x.id === target.batchId);
+  if (bt && bt.status !== "open") {
+    return J({ ok: false, error: "该期已发车上池，不能再申请发车前退回（满 30 天锁定期后可申请到期撤出）" }, 400);
+  }
+
+  if (cancel) {
+    if (target.status !== "refund_requested") return J({ ok: false, error: "当前份额不在退款队列中" }, 400);
+    target.status = "queued";
+    target.refundReqAt = 0;
+  } else {
+    if (target.status !== "queued") return J({ ok: false, error: "仅发车前的排队份额可申请退回" }, 400);
+    // 若该笔 AiLGNS 份额曾因跨池智能撮合被拆成多段（-M2 等），一并合并回原始整笔并锁定为 refund_requested
+    const txL = low(target.depositTx);
+    const siblings = entries.filter((x) => {
+      if (!x || x.status !== "queued" || low(x.user) !== a) return false;
+      if (txL && txL !== "reinvest-compound" && low(x.depositTx) === txL) return true;
+      return baseIdOf(x.id) === wantBase;
+    });
+    if (siblings.length > 1) {
+      let sumW = 0n, sumDai = 0, minAt = Number(target.depositAt) || 0;
+      for (const s of siblings) {
+        sumW += toBi(s.amtWei);
+        sumDai += Number(s.sideDaiAtJoin) || 0;
+        if (Number(s.depositAt) > 0 && (!minAt || Number(s.depositAt) < minAt)) minAt = Number(s.depositAt);
+      }
+      const primary = siblings.find((s) => s.id === wantBase) || siblings[0];
+      primary.id = wantBase;
+      primary.amtWei = sumW.toString();
+      const dec = Number(primary.tokenDec) || 18;
+      primary.amtNum = dec === 9 ? Math.floor(toDec(sumW, 9) * 100) / 100 : r6(toDec(sumW, dec));
+      primary.sideDaiAtJoin = Math.round(sumDai * 100) / 100;
+      primary.depositAt = minAt;
+      primary.status = "refund_requested";
+      primary.refundReqAt = Date.now();
+      const dropIds = new Set(siblings.filter((s) => s !== primary).map((s) => s.id));
+      entries = entries.filter((x) => !dropIds.has(x.id));
+      target = primary;
+    } else {
+      target.status = "refund_requested";
+      target.refundReqAt = Date.now();
+    }
+  }
+
+  const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
+  await kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries)));
+
+  if (!cancel) {
+    try {
+      await alertOwner(env, "↩️ LP 拼车发车前退款申请：" + (bt ? bt.title : target.batchId) + " 客户 " + a.slice(0, 8) + "… 申请退回 " + target.amtNum + " " + target.tokenSym + "（份额 " + target.id + "），已自动移出发车池，请在 1 天处理期内原路退回。");
+    } catch (e) {}
+    try {
+      await pushInbox(kv, a, "sys", "↩️ 已登记发车前退回申请（" + target.amtNum + " " + target.tokenSym + "，份额 " + target.id + "）：该笔资金已锁定不参与发车，将在本期 1 天处理期内原路退回至你的钱包。", "#/lpmatch");
+    } catch (e) {}
+  }
+  return J({ ok: true, entry: target, matchSummary: reb.summary });
+}
+
 // 4. 管理员 / 专户工作台动作
 async function handleAdmin(env, kv, cfg, b, hdrKey) {
   const auth = verifyAdmin(env, cfg, b, hdrKey);
@@ -1262,7 +1373,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     return J({ ok: true, cfg: nextCfg, chain });
   }
 
-  // 4.2 开新一期拼车批次（默认 3 天倒计时封车 · 不限参与额度；兼容指定额度模式）
+  // 4.2 开新一期拼车批次（默认 2 天拼车倒计时 + 1 天处理期 = 3 天一期 · 不限参与额度）
   if (act === "create_batch") {
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "请先绑定普通专户地址" }, 400);
     const poolId = b.poolId === "lgns" ? "lgns" : "glgns";
@@ -1272,8 +1383,13 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     const countdownDays = rawDays > 0
       ? Math.max(LPMATCH.minCountdownDays, Math.min(LPMATCH.maxCountdownDays, Math.round(rawDays * 10) / 10))
       : LPMATCH.defaultCountdownDays;
+    const rawProc = b.processDays !== undefined && b.processDays !== "" ? Number(b.processDays) : LPMATCH.defaultProcessDays;
+    const processDays = (isFinite(rawProc) && rawProc >= 0)
+      ? Math.max(LPMATCH.minProcessDays, Math.min(LPMATCH.maxProcessDays, Math.round(rawProc * 10) / 10))
+      : LPMATCH.defaultProcessDays;
     const nowMs = Date.now();
     const closeAt = nowMs + Math.round(countdownDays * 86400e3);
+    const launchAt = closeAt + Math.round(processDays * 86400e3);
 
     const reqAil = Number(b.targetAil) || 0;
     let targetSideDai = 0;
@@ -1301,7 +1417,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       poolId,
       unlimited,
       countdownDays,
+      processDays,
       closeAt,
+      launchAt,
       targetSideDai,
       targetAil,
       lockDays,
@@ -1352,6 +1470,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       bt.countdownDays = days;
       bt.closeAt = nowMs + Math.round(days * 86400e3);
     }
+    const pDays = (b.processDays !== undefined && b.processDays !== "" && Number(b.processDays) >= 0)
+      ? Math.max(LPMATCH.minProcessDays, Math.min(LPMATCH.maxProcessDays, Math.round(Number(b.processDays) * 10) / 10))
+      : ((bt.processDays !== undefined && bt.processDays !== null && Number(bt.processDays) >= 0) ? Number(bt.processDays) : LPMATCH.defaultProcessDays);
+    bt.processDays = pDays;
+    bt.launchAt = bt.closeAt + Math.round(pDays * 86400e3);
     bt.unlimited = true;
     bt.targetAil = 0;
     bt.targetSideDai = 0;
@@ -1369,7 +1492,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     ]);
     const bt = batches.find((x) => x.id === batchId);
     if (!bt || bt.status !== "open") return J({ ok: false, error: "仅可关闭拼车中的空期次" }, 400);
-    if (entries.some((e) => e.batchId === batchId && e.status === "queued")) {
+    if (entries.some((e) => e.batchId === batchId && (e.status === "queued" || e.status === "refund_requested"))) {
       return J({ ok: false, error: "本期还有未退回的拼车资金，请先退回后再关闭" }, 400);
     }
     bt.status = "closed";
@@ -1406,7 +1529,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     // 扣除其它拼车中同币种已占用的额度
     let alreadyQueued = 0;
     for (const e of entries) {
-      if (e.status === "queued" && low(e.tokenAddr) === low(tok.addr)) alreadyQueued += Number(e.amtNum) || 0;
+      if ((e.status === "queued" || e.status === "refund_requested") && low(e.tokenAddr) === low(tok.addr)) alreadyQueued += Number(e.amtNum) || 0;
     }
     const freeBal = Math.max(0, onChainBal - alreadyQueued);
     if (amtNum > freeBal + 1e-6) {
@@ -1511,7 +1634,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       entries = mg.entries;
     } catch (e) {}
     const en = entries.find((x) => x.id === entryId);
-    if (!en || en.status !== "queued") return J({ ok: false, error: "仅发车前的拼车份额可原路退回" }, 400);
+    if (!en || (en.status !== "queued" && en.status !== "refund_requested")) return J({ ok: false, error: "仅发车前的拼车份额可原路退回" }, 400);
 
     const rc = await rpc("eth_getTransactionReceipt", [refundTx]).catch(() => null);
     if (!rc || rc.status !== "0x1") return J({ ok: false, error: "链上未确认该笔退币交易" }, 400);
@@ -1630,8 +1753,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     let createdNextBt = null;
     if (hasRoll && !otherOpen) {
-      const rollDays = Number(bt.countdownDays) > 0 ? Number(bt.countdownDays) : LPMATCH.defaultCountdownDays;
+      const rollDays = LPMATCH.defaultCountdownDays;
+      const rollProcDays = (bt.processDays !== undefined && bt.processDays !== null && Number(bt.processDays) >= 0) ? Number(bt.processDays) : LPMATCH.defaultProcessDays;
       const nowMs = Date.now();
+      const rollCloseAt = nowMs + Math.round(rollDays * 86400e3);
       createdNextBt = {
         id: nextBatchId,
         num: nextBatchNum,
@@ -1639,7 +1764,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         poolId: bt.poolId,
         unlimited: true,
         countdownDays: rollDays,
-        closeAt: nowMs + Math.round(rollDays * 86400e3),
+        processDays: rollProcDays,
+        closeAt: rollCloseAt,
+        launchAt: rollCloseAt + Math.round(rollProcDays * 86400e3),
         targetSideDai: 0,
         targetAil: 0,
         lockDays: bt.lockDays,
@@ -2081,5 +2208,7 @@ export async function onRequestPost({ request, env }) {
   if (b.action === "reinvest_claim") return handleReinvestClaim(env, kv, cfg, b);
   if (b.action === "request_exit") return handleExitToggle(env, kv, b, false);
   if (b.action === "cancel_exit") return handleExitToggle(env, kv, b, true);
+  if (b.action === "request_refund") return handleRefundToggle(env, kv, cfg, b, false);
+  if (b.action === "cancel_refund") return handleRefundToggle(env, kv, cfg, b, true);
   return handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "");
 }

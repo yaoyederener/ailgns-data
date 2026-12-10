@@ -11114,6 +11114,7 @@ html.night .lm-ver-hd a { color: #c4b5fd; }
 .lm-empty-open p { margin: 0; font-size: 13px; line-height: 1.55; }
 .lm-renew-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 11px; background: #ecfdf5; border: 1px solid #a7f3d0; font-size: 12.5px; color: #065f46; }
 .lm-renew-bar.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.lm-renew-bar.soft { background: #f8f6ff; border-color: #e4dcfa; color: #4c3a7a; }
 /* 🧭 精简三币拼车主视口 + 紧凑英雄条 + 行内双栏进度（2026-12-09 UI 精简去噪） */
 .lm .en-hero { padding: 14px 16px; gap: 10px; }
 .lm-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 10px; border-top: 1px solid rgba(109, 40, 217, .1); }
@@ -11156,10 +11157,12 @@ html.night .lm-ver-hd a { color: #c4b5fd; }
 .lm-stage { position: relative; overflow: hidden; padding: 14px 14px 12px; border-radius: 18px; background: linear-gradient(135deg, rgba(250, 245, 255, .98) 0%, rgba(255, 251, 235, .94) 55%, rgba(243, 232, 255, .97) 100%); border: 1.5px solid rgba(124, 58, 237, .28); box-shadow: 0 12px 30px -14px rgba(109, 40, 217, .32), inset 0 1px 0 rgba(255, 255, 255, .95); text-align: center; display: grid; gap: 10px; }
 .lm-stage::before { content: ""; position: absolute; inset: 0 0 auto; height: 2px; background: linear-gradient(90deg, rgba(124, 58, 237, 0) 0%, rgba(245, 158, 11, .7) 50%, rgba(124, 58, 237, 0) 100%); pointer-events: none; }
 .lm-stage.urgent { border-color: rgba(234, 88, 12, .52); background: linear-gradient(135deg, #fff7ed 0%, #fef2f2 55%, #fffbeb 100%); box-shadow: 0 12px 30px -12px rgba(234, 88, 12, .35); }
+.lm-stage.proc { border-color: rgba(217, 119, 6, .45); background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 52%, #faf5ff 100%); box-shadow: 0 12px 28px -14px rgba(217, 119, 6, .32); }
 .lm-stage.expired { border-color: rgba(220, 38, 38, .35); background: linear-gradient(135deg, #fef2f2 0%, #faf8ff 100%); box-shadow: none; }
 .lm-st-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .lm-st-live { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; color: #5b21b6; }
 .lm-stage.urgent .lm-st-live { color: #c2410c; }
+.lm-stage.proc .lm-st-live { color: #92400e; }
 .lm-stage.expired .lm-st-live { color: #b91c1c; }
 .lm-pulse { position: relative; width: 9px; height: 9px; border-radius: 50%; background: #f97316; flex: none; }
 .lm-pulse::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: #f97316; animation: lmPulse 1.6s cubic-bezier(.16, 1, .3, 1) infinite; }
@@ -11299,10 +11302,13 @@ html.night .lm-mc-cd.urgent { background: linear-gradient(135deg, rgba(220, 38, 
 html.night .lm-mc-cd.full { background: rgba(127, 29, 29, .45); border: 1px solid rgba(248, 113, 113, .5); color: #fecaca; }
 html.night .lm-stage { background: linear-gradient(135deg, rgba(35, 22, 68, .92) 0%, rgba(45, 28, 30, .86) 55%, rgba(28, 19, 58, .94) 100%); border-color: rgba(167, 139, 250, .38); box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .08); }
 html.night .lm-stage.urgent { border-color: rgba(251, 146, 60, .55); background: linear-gradient(135deg, rgba(67, 20, 7, .85) 0%, rgba(69, 10, 10, .85) 100%); }
+html.night .lm-stage.proc { border-color: rgba(245, 158, 11, .48); background: linear-gradient(135deg, rgba(58, 36, 12, .88) 0%, rgba(36, 22, 62, .92) 100%); }
 html.night .lm-stage.expired { border-color: rgba(248, 113, 113, .38); background: rgba(32, 20, 38, .85); }
 html.night .lm-st-live { color: #ddd6fe; }
 html.night .lm-stage.urgent .lm-st-live { color: #fed7aa; }
+html.night .lm-stage.proc .lm-st-live { color: #fde68a; }
 html.night .lm-stage.expired .lm-st-live { color: #fca5a5; }
+html.night .lm-renew-bar.soft { background: rgba(35, 24, 66, .72); border-color: rgba(167, 139, 250, .26); color: #ddd6fe; }
 html.night .lm-st-pill { background: rgba(124, 58, 237, .28); border-color: rgba(167, 139, 250, .36); color: #e9d5ff; }
 html.night .lm-tile span { color: #c4b5fd; }
 html.night .lm-digit { background: linear-gradient(180deg, #3b1c8a 0%, #241157 49.5%, #1a0b42 50.5%, #2f1573 100%); border-color: rgba(196, 181, 253, .45); box-shadow: 0 10px 24px -6px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .18); }
