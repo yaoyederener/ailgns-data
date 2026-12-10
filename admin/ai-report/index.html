@@ -152,8 +152,8 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
 }
 .jump-bar a:hover{background:#fff;border-color:rgba(109,40,217,.34);color:var(--pri);text-decoration:none}
 
-/* 5 张 KPI 核心指标卡 */
-.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+/* 6 张 KPI 核心指标卡（桌面 3×2，手机 2 列自适应） */
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
 .kpi{
   padding:15px 16px;border-radius:20px;background:var(--card);
   border:1px solid rgba(255,255,255,.96);box-shadow:var(--shadow),0 0 0 1px var(--line);
@@ -220,6 +220,26 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
 .bar-track{height:8px;border-radius:999px;background:rgba(109,40,217,.10);overflow:hidden}
 .bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#7c3aed)}
 .bar-num{text-align:right;font-weight:800;color:var(--ink2);font-size:12px;white-space:nowrap}
+.ai-share-strip{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding:10px 13px;margin-bottom:12px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(16,185,129,.08),rgba(109,40,217,.08));
+  border:1px solid rgba(109,40,217,.16);font-size:12.5px;color:var(--ink);
+}
+.ai-share-strip b{color:var(--pri);font-weight:900}
+.act-bar-row{
+  display:grid;grid-template-columns:152px 1fr 112px;align-items:center;gap:9px;
+  padding:6px 9px;border-radius:11px;background:rgba(255,255,255,.88);border:1px solid rgba(109,40,217,.08);
+  font-size:12.5px;
+}
+.act-bar-row.action .bar-fill{background:linear-gradient(90deg,#10b981,#059669)}
+.act-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.act-chip{
+  display:inline-flex;align-items:center;padding:1px 6px;border-radius:7px;
+  background:#f5f0ff;border:1px solid rgba(109,40,217,.16);color:#5b21b6;
+  font-size:10.5px;font-weight:700;white-space:nowrap;
+}
+.act-chip.conv{background:#ecfdf5;border-color:rgba(16,185,129,.28);color:#047857}
 
 .chip-cloud{display:flex;flex-wrap:wrap;gap:6px}
 .src-chip{
@@ -259,7 +279,7 @@ button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight
 #visit-tbl table{min-width:880px}
 #page-tbl table{min-width:440px}
 #bot-tbl table{min-width:480px}
-#chat-tbl table{min-width:400px}
+#chat-tbl table{min-width:620px}
 table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid rgba(109,40,217,.08);vertical-align:middle}
 th{
@@ -426,12 +446,13 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
   .toolbar,.mode-bar{padding:10px 12px;border-radius:16px}
   .dt-in{max-width:136px}
   .bar-row{grid-template-columns:98px 1fr 64px;gap:6px;font-size:12px}
+  .act-bar-row{grid-template-columns:116px 1fr 84px;gap:6px;font-size:11.5px}
   .bin-row{grid-template-columns:108px 1fr 66px;gap:6px;font-size:12px}
   th,td{padding:8px 9px;font-size:12px}
 }
 </style>
-<script defer src="/admin/ai-report/search-queries.js?v=20261206d"></script>
-<script defer src="/admin/ai-report/report.js?v=20261206d"></script>
+<script defer src="/admin/ai-report/search-queries.js?v=20261210a"></script>
+<script defer src="/admin/ai-report/report.js?v=20261210a"></script>
 </head>
 <body>
 <header class="hd">
@@ -494,29 +515,55 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
     </div>
 
     <div class="jump-bar">
-      <a href="#sec-aisearch">🧠 1. AI 到底搜了什么</a>
-      <a href="#sec-stories">🧬 2. 印度/台湾/海外逐人档案</a>
-      <a href="#sec-visits">📍 3. 实时访客明细表</a>
-      <a href="#sec-dwell">⏱ 4. 外部客停留 & 蓝海词</a>
-      <a href="#sec-advice">🎯 5. AI 获客优化建议</a>
-      <a href="#sec-bots">🤖 6. AI 爬虫趋势</a>
+      <a href="#sec-ai-geo">🌍 1. AI流量占比与国家</a>
+      <a href="#sec-aisearch">🧠 2. AI收录词与引导查页</a>
+      <a href="#sec-clicks">👆 3. 访客感兴趣的点击</a>
+      <a href="#sec-demand">🔍 4. 客户高频搜索词</a>
+      <a href="#sec-stories">🧬 5. 真机逐人档案</a>
+      <a href="#sec-visits">📍 6. 访客IP明细表</a>
+      <a href="#sec-advice">🎯 7. 持续优化建议</a>
+      <a href="#sec-bots">🤖 8. 爬虫收录趋势</a>
     </div>
 
-    <!-- 5 核心 KPI -->
+    <!-- 6 核心 KPI（覆盖点击/IP/PV/AI占比/收录词/最热点击/优化建议） -->
     <div class="kpis" id="kpis"></div>
 
-    <!-- 模块 1（最高优先级）：AI 到底搜索了什么？全漏斗主题榜 -->
+    <!-- 模块 1（直答第 4、6 题）：AI 流量占比、AI 平台构成与纯 AI 访客国家分布 -->
+    <section class="panel hi" id="sec-ai-geo">
+      <div class="panel-hd">
+        <div>
+          <h2>🌍 1. 有多少流量是 AI 带来的？分布在哪些国家？（点击 · IP · PV · 全站占比）</h2>
+          <small>单独剥离「AI 平台直引（ChatGPT / DeepSeek / 豆包 / Perplexity / Claude 等）+ 站内 AEO 指南 + 外围双站矩阵（anubispulse.com / lgnswiki.org）」，直观看到 AI 占比与全球国家分布</small>
+        </div>
+        <span class="tag ai" id="ai-geo-badge">AI 占比 —</span>
+      </div>
+      <div class="ai-share-strip" id="ai-share-summary"></div>
+      <div class="geo-grid">
+        <div class="sub-box">
+          <h3>🤖 AI 平台与 AEO 矩阵构成 <span>点击 · 独立 IP · PV · 连钱包</span></h3>
+          <div class="bar-list" id="ai-engine-bars"></div>
+        </div>
+        <div class="sub-box">
+          <h3>🌍 纯 AI 带来访客的国家 / 地区分布 <span>不含老客与普通社媒</span></h3>
+          <div class="bar-list" id="ai-country-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 模块 2（直答第 2、3 题）：哪些词被 AI 收录了 & 客户问什么词 AI 明确引导了 ailgns.dev -->
     <section class="panel hi" id="sec-aisearch">
       <div class="panel-hd">
         <div>
-          <h2>🧠 1. AI 到底搜索了什么？（AI 实时查页 → 索引抓取 → 外部进站 → 转化诊断）</h2>
-          <small id="aisearch-sub">把 ChatGPT / Perplexity / Claude / 豆包 实时替用户查页、AI 索引收录与真实外部进站客户按搜索问题打通，一眼看出「什么词 AI 搜得多、什么词答完就走没点进来」</small>
+          <h2>🧠 2. 哪些关键词被 AI 收录？客户问什么词 AI 明确引导了 ailgns.dev？</h2>
+          <small id="aisearch-sub">打通「AI 爬虫 2xx 收录 → 真人提问触发 AI 实时查页 → 明确带人点进 ailgns.dev → 停留与连钱包转化」，并一眼标出尚未被 AI 收录的新业务指南缺口</small>
         </div>
         <span class="tag ai" id="aisearch-cnt">0 个搜索主题</span>
       </div>
       <div class="pill-tabs" id="ai-tabs">
         <button type="button" class="ptab on" data-af="">全部 AI/搜索主题</button>
-        <button type="button" class="ptab" data-af="live">⚡ AI 实时替人查过</button>
+        <button type="button" class="ptab" data-af="live">⚡ AI 实时替人查页（明确引荐）</button>
+        <button type="button" class="ptab" data-af="indexed">📚 已被 AI 收录的关键词清单</button>
+        <button type="button" class="ptab" data-af="unindexed">🧩 待 AI 收录的新业务缺口</button>
         <button type="button" class="ptab" data-af="ate">🚨 高搜低点（AI答完没点进来）</button>
         <button type="button" class="ptab" data-af="hot">🔥 爆款引流词</button>
         <button type="button" class="ptab" data-af="bounce">⚠️ 外部客秒退</button>
@@ -524,12 +571,56 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
       <div class="tbl-wrap" id="ai-search-tbl"></div>
     </section>
 
-    <!-- 模块 2（同款 12-03 印度金奈 / 台湾台北级深度还原）：外部与海外真机逐人完整时间线 -->
-    <section class="panel hi" id="sec-stories">
+    <!-- 模块 3（直答第 5 题）：进站访客最感兴趣的点击是什么 + 停留留存质量 -->
+    <div class="grid-2" id="sec-clicks">
+      <section class="panel hi">
+        <div class="panel-hd">
+          <div>
+            <h2>👆 3. 进站客户最感兴趣的点击是什么？</h2>
+            <small>实时统计访客进站后实际点击的业务栏目与转化动作（LP拼车 / OTC买卖 / 连接钱包 / 加交流群 / 在线客服 / 跨链桥 / 域名等）</small>
+          </div>
+          <span class="tag guide" id="click-badge">—</span>
+        </div>
+        <div class="pill-tabs" id="click-scope-tabs">
+          <button type="button" class="ptab on" data-cs="ai">🤖 仅 AI 带来的访客</button>
+          <button type="button" class="ptab" data-cs="ext">🚀 全部外部引流</button>
+          <button type="button" class="ptab" data-cs="all">🌐 全站（含老客）</button>
+        </div>
+        <div class="bar-list" id="click-bars"></div>
+      </section>
+
+      <section class="panel" id="sec-dwell">
+        <div class="panel-hd">
+          <div>
+            <h2 id="dwell-title">⏱ 外部新客停留时长 & 落地页留存质量</h2>
+            <small>不含老客户直访噪音，真实衡量从 AI 与搜索引擎进来的新客看不看得下去、连不连钱包</small>
+          </div>
+          <span class="tag search" id="dwell-badge">平均 —</span>
+        </div>
+        <div class="bins-grid" id="dwell-bins"></div>
+        <div id="hk-timing-note" style="margin-bottom:12px;font-size:12px;color:var(--muted)"></div>
+        <div class="tbl-wrap" id="page-tbl"></div>
+      </section>
+    </div>
+
+    <!-- 模块 4（直答第 1 题）：客户关于 AiLGNS 的搜索与高频需求词（持续优化方向） -->
+    <section class="panel hi" id="sec-demand">
       <div class="panel-hd">
         <div>
-          <h2>🧬 2. 外部与海外真机逐人还原档案（IP · 省市 · 运营商 · 完整站内时间线）</h2>
-          <small id="stories-sub">每 15 分钟从香港主机（191.222.216.149）底层日志自动直采，精确还原 AI / 搜索 / 印度·台湾·韩·马·欧美真机访客的完整行动链（含提前 5 分钟 ChatGPT-User 抓页关联、装桌面 App、逛空投/盘口）</small>
+          <h2>🔍 4. 客户关于 AiLGNS 的高频搜索 / 提问关键词（持续优化方向）</h2>
+          <small>融合网页 AI 客服最近 400 条 + DeBox 群/私聊机器人最近 100 条真实原话，自动交叉比对 AI 收录状态——标「🎯 蓝海必抢」的就是下一批最该补内容与外链的方向</small>
+        </div>
+        <span class="tag guide" id="chat-cnt">0 条真实提问</span>
+      </div>
+      <div class="tbl-wrap" id="chat-tbl"></div>
+    </section>
+
+    <!-- 模块 5：外部与海外真机逐人还原档案 -->
+    <section class="panel" id="sec-stories">
+      <div class="panel-hd">
+        <div>
+          <h2>🧬 5. 外部与海外真机逐人还原档案（IP · 省市 · 运营商 · 完整站内时间线）</h2>
+          <small id="stories-sub">每 15 分钟从香港主机（191.222.216.149）底层日志自动直采，精确还原 AI / 搜索 / 印度·台湾·韩·马·欧美真机访客的完整行动链</small>
         </div>
         <span class="tag ai" id="stories-cnt">0 位访客档案</span>
       </div>
@@ -547,12 +638,12 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
       <div class="story-grid" id="story-grid"></div>
     </section>
 
-    <!-- 模块 3：外部导入访客明细（默认已剔除老客户直访）-->
+    <!-- 模块 6：外部导入访客明细（含真实 IP · 国家 · 感兴趣点击）-->
     <section class="panel" id="sec-visits">
       <div class="panel-hd">
         <div>
-          <h2 id="visits-title">📍 3. 外部导入实时访客明细表（已屏蔽老客直访 · 真实 IP · 国家 · 搜索词）</h2>
-          <small id="visits-sub">仅展示从 AI 平台、搜索引擎、AEO 指南、社媒与 ?from= 外链导入的新客及 14 天内外部回访，杜绝老客户直访干扰</small>
+          <h2 id="visits-title">📍 6. 外部导入实时访客明细表（真实 IP · 国家 · 识别词 · 感兴趣点击）</h2>
+          <small id="visits-sub">仅展示从 AI 平台、搜索引擎、AEO 指南/外围双站、社媒与 ?from= 外链导入的新客及 14 天内外部回访，杜绝老客户直访干扰</small>
         </div>
         <span class="tag guide" id="visits-cnt">0 条会话</span>
       </div>
@@ -562,7 +653,7 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
 
       <div class="geo-grid">
         <div class="sub-box">
-          <h3>🌍 外部客国家 / 地区分布 <span id="geo-sub">点击按国家筛选</span></h3>
+          <h3>🌍 全部外部客国家 / 地区分布 <span id="geo-sub">点击按国家筛选</span></h3>
           <div class="bar-list" id="geo-bars"></div>
         </div>
         <div class="sub-box">
@@ -577,7 +668,7 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
           <option value="">全部当前视图来源</option>
           <option value="ai">仅 AI 平台（ChatGPT/豆包/DeepSeek等）</option>
           <option value="search">仅搜索引擎（Google/百度/Bing等）</option>
-          <option value="guide">仅 AEO 指南转化进站</option>
+          <option value="guide">仅 AEO 指南与外围矩阵站</option>
           <option value="social">仅社媒 / 推广外链 (?from=)</option>
           <option value="wallet">仅已连接钱包访客</option>
         </select>
@@ -589,50 +680,23 @@ details.fold .hint{font-size:12px;color:var(--muted);margin:6px 0}
       <div class="tbl-wrap" id="visit-tbl"></div>
     </section>
 
-    <!-- 模块 3：外部客停留质量 + 站内 400 条高频需求 vs AI 蓝海缺口 -->
-    <div class="grid-2" id="sec-dwell">
-      <section class="panel">
-        <div class="panel-hd">
-          <div>
-            <h2 id="dwell-title">⏱ 4. 外部新客停留时长 & 落地页留存质量</h2>
-            <small>不含老客户直访噪音，真实衡量从 AI 与搜索引擎进来的新客看不看得下去、连不连钱包</small>
-          </div>
-          <span class="tag search" id="dwell-badge">平均 —</span>
-        </div>
-        <div class="bins-grid" id="dwell-bins"></div>
-        <div id="hk-timing-note" style="margin-bottom:12px;font-size:12px;color:var(--muted)"></div>
-        <div class="tbl-wrap" id="page-tbl"></div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-hd">
-          <div>
-            <h2>💎 站内高频问题 vs AI 蓝海必抢词（400 条真实客户提问）</h2>
-            <small>交叉比对客户最常问的词与 AI 已抓词——标「🎯 蓝海必抢」的是外部需求极大、但 AI 还没大规模收录的词</small>
-          </div>
-          <span class="tag guide" id="chat-cnt">0 条真实提问</span>
-        </div>
-        <div class="tbl-wrap" id="chat-tbl"></div>
-      </section>
-    </div>
-
-    <!-- 模块 4：专攻 AI 获客与外部转化的待优化建议 -->
+    <!-- 模块 7（直答第 7 题）：专攻 AI 获客与外部转化的待优化建议 -->
     <section class="panel" id="sec-advice">
       <div class="panel-hd">
         <div>
-          <h2>🎯 5. 优化 AI 来的客户 & 扩大外部导入行动建议（P0 / P1 / P2）</h2>
-          <small>自动诊断高搜低点词、外部新客秒退落地页、手机浏览器连钱包断点、爬虫 403/429 拦截与 AI 蓝海词</small>
+          <h2>🎯 7. 持续优化 AI 流量 & 扩大外部导入行动建议（P0 / P1 / P2）</h2>
+          <small>自动诊断新业务未收录缺口、高搜低点词、兴趣点击未转连钱包、三站矩阵回流、外部新客秒退落地页与爬虫拦截</small>
         </div>
         <span class="tag ai" id="adv-cnt">0 条建议</span>
       </div>
       <div class="adv-grid" id="adv-grid"></div>
     </section>
 
-    <!-- 模块 5：AI 引擎爬虫健康度与 14 天趋势 -->
+    <!-- 模块 8：AI 引擎爬虫健康度与 14 天趋势 -->
     <section class="panel" id="sec-bots">
       <div class="panel-hd">
         <div>
-          <h2>🤖 6. AI 引擎爬虫收录健康度与 14 天趋势</h2>
+          <h2>🤖 8. AI 引擎爬虫收录健康度与 14 天趋势</h2>
           <small id="bot-sub">监控 OpenAI / Claude / Perplexity / 豆包 每日抓取量、官方 IP 核验与 AI 引荐点击趋势</small>
         </div>
         <span class="tag guide" id="bot-badge">—</span>

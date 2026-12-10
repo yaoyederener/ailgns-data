@@ -1509,7 +1509,35 @@
             : /Android/i.test(ua) ? "Android"
             : /Macintosh|Mac OS/i.test(ua) ? "Mac"
             : /Windows/i.test(ua) ? "Windows" : "Other";
-          var pv = 1, maxSc = 0, accMs = 0, visAt = document.hidden ? 0 : Date.now(), lastSent = 0;
+          var pv = 1, maxSc = 0, accMs = 0, visAt = document.hidden ? 0 : Date.now(), lastSent = 0, lastActPing = 0;
+          var trail = [entry0], acts = [];
+          var addAct = function (code) {
+            if (!code || acts.indexOf(code) >= 0 || acts.length >= 12) return;
+            acts.push(code);
+          };
+          var routeAct = function (p) {
+            if (!p) return "";
+            if (p.indexOf("/#/lpmatch") === 0) return "tab_lpmatch";
+            if (p.indexOf("/#/earn") === 0) return "tab_earn";
+            if (p.indexOf("/#/turbine") === 0) return "tab_turbine";
+            if (p.indexOf("/#/usdt") === 0) return "tab_usdt";
+            if (p.indexOf("/#/names") === 0) return "tab_names";
+            if (p.indexOf("/#/oracle") === 0 || p.indexOf("/#/fast") === 0) return "tab_oracle";
+            if (p.indexOf("/#/perp") === 0) return "tab_perp";
+            if (p.indexOf("/#/stocks") === 0 || p.indexOf("/#/otc/swap") === 0) return "tab_swap";
+            if (p.indexOf("/#/scan") === 0) return "tab_scan";
+            if (p.indexOf("/#/lend") === 0) return "tab_lend";
+            if (p.indexOf("/#/airdrop") === 0) return "tab_airdrop";
+            if (p.indexOf("/#/member") === 0) return "tab_member";
+            if (p.indexOf("/#/power") === 0 || p.indexOf("/#/calc") === 0) return "tab_power";
+            if (p.indexOf("/#/ddz") === 0 || p.indexOf("/#/farm") === 0 || p.indexOf("/#/gd") === 0 || p.indexOf("/#/mj") === 0 || p.indexOf("/play/") === 0) return "tab_games";
+            if (p.indexOf("/#/videos") === 0) return "tab_videos";
+            if (p.indexOf("/#/feedback") === 0) return "tab_feedback";
+            if (p.indexOf("/#/app") === 0) return "install_app";
+            if (p.indexOf("/#/otc") === 0 || p.indexOf("/#/trade") === 0) return "tab_otc";
+            return "";
+          };
+          addAct(routeAct(entry0));
           var directEp = host === "ailgnsotc.com" ? "/api/visit" : "https://ailgnsotc.com/api/visit";
           var activeEp = directEp;
           var hasWal = function () {
@@ -1559,6 +1587,7 @@
               old: (!isCurExt && !useFt && seenBefore) ? 1 : 0,
               isNew: (!seenBefore && isCurExt) ? 1 : 0,
               dwell: getDwell(), pv: pv, sc: maxSc, w: hasWal(),
+              acts: acts.slice(0, 12), trail: trail.slice(0, 8),
               dev: dev, lang: (navigator.language || "").slice(0, 16)
             });
           };
@@ -1574,6 +1603,12 @@
                 .catch(function () { activeEp = "/api/visit"; try { navigator.sendBeacon("/api/visit", body); } catch (x) {} });
             }
           };
+          var pingSoon = function () {
+            var nowMs = Date.now();
+            if (nowMs - lastActPing < 6000) return;
+            lastActPing = nowMs;
+            setTimeout(function () { sendPing(true); }, 1200);
+          };
           setTimeout(function () {
             if (!isNew) return;
             var body = mkBody("open");
@@ -1587,8 +1622,37 @@
           }, 600);
           window.addEventListener("hashchange", function () {
             var p = curPath();
-            if (!isAdm(p)) pv = Math.min(99, pv + 1);
+            if (!isAdm(p)) {
+              pv = Math.min(99, pv + 1);
+              if (trail[trail.length - 1] !== p && trail.length < 8) trail.push(p);
+              var ra = routeAct(p);
+              if (ra) { addAct(ra); pingSoon(); }
+            }
           });
+          document.addEventListener("click", function (e) {
+            try {
+              var el = e.target && e.target.closest ? e.target.closest("a,button,[data-group],[data-ail-cp],[data-cp],[data-lmcoin],[data-lmtab],[data-lang]") : null;
+              if (!el) return;
+              var prevLen = acts.length;
+              if (el.matches(".cb-fab, #cb-fab")) addAct("open_chat");
+              else if (el.hasAttribute("data-group") || el.classList.contains("debox-group")) addAct("join_group");
+              else if (el.matches("#btn-connect, .wal-btn, [data-connect], .otc-conn, #lm-conn, #en-conn")) addAct("connect_wallet");
+              else if (el.matches("[data-ail-cp], [data-cp], .sc-copy")) addAct("copy_addr");
+              else if (el.matches("#lang-btn, [data-lang]")) addAct("switch_lang");
+              else if (el.matches("#menu-btn, .menu-btn")) addAct("open_drawer");
+              else if (el.matches(".a2hs-go, #a2hs button, [data-install]")) addAct("install_app");
+              else if (el.matches("#lm-go, [data-lmcoin], [data-lmtab], [data-lmgomine]")) addAct("lp_action");
+              else if (el.matches("#otc-side button, .otc-buy, .otc-sell, .sw-go")) addAct("otc_trade");
+              else if (el.matches("#nm-go, .nm-go, #nm-search")) addAct("name_action");
+              else if (el.matches("#br-go, .u2d-go")) addAct("bridge_action");
+              else if (el.tagName === "A") {
+                var hf = el.getAttribute("href") || "";
+                if (hf.indexOf("#/") === 0) addAct(routeAct("/" + hf.split("?")[0]));
+                else if (hf.indexOf("/play/") === 0) addAct("tab_games");
+              }
+              if (acts.length > prevLen) pingSoon();
+            } catch (x) {}
+          }, { passive: true });
           window.addEventListener("scroll", function () {
             try {
               var sh = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);

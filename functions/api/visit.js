@@ -28,6 +28,14 @@ const AI_HOSTS = [
   [/yiyan\.baidu\.com/i, "文心一言", "ai"],
   [/copilot\.microsoft\.com/i, "Copilot", "ai"],
   [/grok\.com|x\.ai/i, "Grok", "ai"],
+  [/metaso\.cn/i, "秘塔 AI", "ai"],
+  [/tiangong\.cn/i, "天工 AI", "ai"],
+  [/^([^.]+\.)?n\.cn$/i, "纳米 AI", "ai"],
+  [/phind\.com/i, "Phind", "ai"],
+  [/you\.com/i, "You.com AI", "ai"],
+  [/poe\.com/i, "Poe AI", "ai"],
+  [/anubispulse\.com/i, "情报站 anubispulse.com", "guide"],
+  [/lgnswiki\.org/i, "百科站 lgnswiki.org", "guide"],
   [/google\./i, "Google", "search"],
   [/bing\.com/i, "Bing", "search"],
   [/baidu\.com/i, "百度", "search"],
@@ -68,6 +76,11 @@ const SRC_ALIAS = {
   zhihu: ["知乎", "social"],
   toutiao: ["头条", "search"],
   guide: ["站内 AEO 指南", "guide"],
+  anubispulse: ["情报站 anubispulse.com", "guide"],
+  lgnswiki: ["百科站 lgnswiki.org", "guide"],
+  metaso: ["秘塔 AI", "ai"],
+  grok: ["Grok", "ai"],
+  copilot: ["Copilot", "ai"],
 };
 
 const QUERY_KEYS = ["q", "wd", "word", "query", "text", "keyword", "p", "s", "search", "utm_term"];
@@ -251,7 +264,7 @@ export async function onRequestPost(ctx) {
   let raw = "";
   try {
     raw = await req.text();
-    if (!raw || raw.length > 2048) return new Response(null, { status: 204, headers });
+    if (!raw || raw.length > 3072) return new Response(null, { status: 204, headers });
   } catch (_) {
     return new Response(null, { status: 204, headers });
   }
@@ -279,6 +292,12 @@ export async function onRequestPost(ctx) {
   const ft = b.ft ? 1 : 0;
   const old = b.old ? 1 : 0;
   const isNew = b.isNew ? 1 : 0;
+  const acts = Array.isArray(b.acts)
+    ? [...new Set(b.acts.map((x) => String(x || "").trim()).filter((x) => /^[a-z0-9_]{2,24}$/.test(x)))].slice(0, 12)
+    : [];
+  const trail = Array.isArray(b.trail)
+    ? b.trail.map((x) => cleanEntry(x)).filter(Boolean).slice(0, 8)
+    : [];
 
   const work = (async () => {
     try {
@@ -286,18 +305,37 @@ export async function onRequestPost(ctx) {
       const shard = (await kv.get(shardKey, "json")) || {
         d: day,
         list: [],
-        sum: { n: 0, ai: 0, search: 0, guide: 0, w: 0, cc: {}, src: {}, kw: {}, pg: {} },
+        sum: { n: 0, pv: 0, ai: 0, search: 0, guide: 0, w: 0, cc: {}, src: {}, kw: {}, pg: {}, acts: {} },
       };
       if (!Array.isArray(shard.list)) shard.list = [];
-      if (!shard.sum) shard.sum = { n: 0, ai: 0, search: 0, guide: 0, w: 0, cc: {}, src: {}, kw: {}, pg: {} };
+      if (!shard.sum) shard.sum = { n: 0, pv: 0, ai: 0, search: 0, guide: 0, w: 0, cc: {}, src: {}, kw: {}, pg: {}, acts: {} };
+      if (!shard.sum.acts) shard.sum.acts = {};
 
       const existing = shard.list.find((x) => x && x.sid === sid);
       if (existing) {
+        const prevPv = existing.pv || 1;
         if (dwell > (existing.dwell || 0)) existing.dwell = dwell;
-        if (pv > (existing.pv || 1)) existing.pv = pv;
+        if (pv > prevPv) { existing.pv = pv; shard.sum.pv = (shard.sum.pv || 0) + (pv - prevPv); }
         if (sc > (existing.sc || 0)) existing.sc = sc;
         if (page) existing.last = page;
         if (wallet && !existing.w) { existing.w = 1; shard.sum.w = (shard.sum.w || 0) + 1; }
+        if (acts.length) {
+          const curA = Array.isArray(existing.acts) ? existing.acts : [];
+          for (const a of acts) {
+            if (!curA.includes(a) && curA.length < 12) {
+              curA.push(a);
+              shard.sum.acts[a] = (shard.sum.acts[a] || 0) + 1;
+            }
+          }
+          existing.acts = curA;
+        }
+        if (trail.length) {
+          const curT = Array.isArray(existing.trail) ? existing.trail : (existing.entry ? [existing.entry] : []);
+          for (const tp of trail) {
+            if (curT[curT.length - 1] !== tp && curT.length < 8) curT.push(tp);
+          }
+          existing.trail = curT;
+        }
         existing.u = now;
         // 如果首包经中转没拿全地区，ping 时若直连了可补齐
         if (!existing.cc && ip) {
@@ -308,7 +346,7 @@ export async function onRequestPost(ctx) {
           }
         }
       } else {
-        if (kind === "ping" && dwell === 0 && !ref) return; // 孤立空 ping 忽略
+        if (kind === "ping" && dwell === 0 && !ref && !acts.length) return; // 孤立空 ping 忽略
         const geo = await resolveGeo(kv, req, ip);
         const parsed = parseReferrerAndKw(ref, srcParam, kwParam, entry, req.headers.get("user-agent") || "");
         const rec = {
@@ -331,6 +369,8 @@ export async function onRequestPost(ctx) {
           pv,
           sc,
           w: wallet,
+          acts,
+          trail: trail.length ? trail : [entry],
           dev,
           lang,
           ft,
@@ -339,9 +379,20 @@ export async function onRequestPost(ctx) {
           ref: ref ? ref.slice(0, 180) : "",
         };
         shard.list.unshift(rec);
-        if (shard.list.length > 80) shard.list.length = 80;
+        // 高流量日优先保留所有外部/AI/搜索访客，优先淘汰最老的老客直访，防止 AI 访客被刷掉
+        if (shard.list.length > 100) {
+          const extKeep = [], dirKeep = [];
+          for (const it of shard.list) {
+            if (it && it.cat !== "direct") extKeep.push(it);
+            else if (it) dirKeep.push(it);
+          }
+          const maxExt = Math.min(extKeep.length, 85);
+          const maxDir = Math.max(15, 100 - maxExt);
+          shard.list = extKeep.slice(0, maxExt).concat(dirKeep.slice(0, maxDir)).sort((a, b) => (b.t || 0) - (a.t || 0));
+        }
         const s = shard.sum;
         s.n = (s.n || 0) + 1;
+        s.pv = (s.pv || 0) + pv;
         if (parsed.cat === "ai") s.ai = (s.ai || 0) + 1;
         if (parsed.cat === "search") s.search = (s.search || 0) + 1;
         if (parsed.cat === "guide") s.guide = (s.guide || 0) + 1;
@@ -350,6 +401,7 @@ export async function onRequestPost(ctx) {
         s.src[parsed.source] = (s.src[parsed.source] || 0) + 1;
         if (parsed.kw) s.kw[parsed.kw] = (s.kw[parsed.kw] || 0) + 1;
         s.pg[entry] = (s.pg[entry] || 0) + 1;
+        for (const a of acts) s.acts[a] = (s.acts[a] || 0) + 1;
       }
       await kv.put(shardKey, JSON.stringify(shard), { expirationTtl: 35 * 86400 });
     } catch (_) {}

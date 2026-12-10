@@ -5,7 +5,7 @@
 //    - snapshot：香港中转机全量 AI 爬虫（OAI-SearchBot / Claude / Perplexity / Bytespider 等）抓取核验与状态
 //    - chatInsights：现有 KV 400 条真实客户站内提问自动聚类高频需求词与人工转接痛点
 //    - advice：基于实时数据自动生成的 P0/P1/P2 可落地待优化建议
-import { mapPathToTopic, LANG_LABELS } from "../../lib/ai-topics.js";
+import { mapPathToTopic, LANG_LABELS, GUIDE_TOPICS, TOTAL_GUIDE_TOPICS, ACT_LABELS } from "../../lib/ai-topics.js";
 
 const PUBLIC = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAoKXjz91ItV+B9g2sIZF0N4Ae7aBBSj5DcqnzS0NjhVep6MX4sCIN5fTT5BuSZ2YGaqrN/JgzBWsPFhsDeE/mXqKrnfa7Zz9bFYadNx118N/j98+rcFnh2yBnX0pY/Jv9NMU1YDkHU2a/24MW95ztChXOrDuiFXnbCSpe40FotJX8lxjkSR/Gtt8NfJVbyhXQC5UV9HIo9r32QBjM8V1XlxigoN3g7fyMWBs4PyNcJgqmdugd7eH9V76kpgiHXXu2s0uQxbpFfYiH1Oz72+jnX+7bemV9z6/UmbZRKe7nkq/kxs7NxFHAeiZURMhFaDdWUznQ12KvQMKmAyHs38bktpdmj+SsF2pEsJ/S5ktjAsSL7EMrpr0uUVYn+V7BnqLrSfxa1zv9GO8IzNhEQUycearPqxpG1fGXSK0Ubhw4EVsOrA7Qhk3Uukcf49HpOZZZoOghZVC+XViKgUK9ejTVneU+DYt1htmVFwjDs97p/1XPwSHsnP+UufS0Y7sye9C5AgMBAAE=";
 const EXT_PUBLIC = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAz6W4bCsiS4ktwbCZrYTgulnIko+sGXaXSPtxQXBxCJrvg8PVVkCWdlDms76gzqAQJDcf861wRbgDcu8/LuEimpcCPzixlTm9O6vXCU4c68v6wfT3VF7UZ/CtnCG9vlSfKm0BeKQOUNOueM98lxUFNuX7D9xTqqEX1Z94soHPonJU/Cy82K1XIcLy1xvgbMMAH0A97kVJqvkGyUZYNDBIdz/Mt0gWbrSXSSFtjcSJJqIEqj4xm/vJZVk8tPh7Rq6ykxGuMjufMyYFP5pb63oczTefNv3QCbFlIU2pQG1Y+GNxFryPGsLEwdPSRZ4kxygES7F+8lYWFb01P2BvNULHFwIDAQAB";
@@ -246,6 +246,36 @@ function listDays(fromStr, toStr) {
   return out;
 }
 
+function inferActsFromSession(r) {
+  if (Array.isArray(r.acts) && r.acts.length) return r.acts;
+  const out = [];
+  const checkPath = (p) => {
+    if (!p) return;
+    if (p.startsWith("/#/lpmatch")) out.push("tab_lpmatch");
+    else if (p.startsWith("/#/earn")) out.push("tab_earn");
+    else if (p.startsWith("/#/turbine")) out.push("tab_turbine");
+    else if (p.startsWith("/#/usdt")) out.push("tab_usdt");
+    else if (p.startsWith("/#/names")) out.push("tab_names");
+    else if (p.startsWith("/#/oracle") || p.startsWith("/#/fast")) out.push("tab_oracle");
+    else if (p.startsWith("/#/perp")) out.push("tab_perp");
+    else if (p.startsWith("/#/stocks") || p.startsWith("/#/otc/swap")) out.push("tab_swap");
+    else if (p.startsWith("/#/scan")) out.push("tab_scan");
+    else if (p.startsWith("/#/lend")) out.push("tab_lend");
+    else if (p.startsWith("/#/airdrop")) out.push("tab_airdrop");
+    else if (p.startsWith("/#/member")) out.push("tab_member");
+    else if (p.startsWith("/#/power") || p.startsWith("/#/calc")) out.push("tab_power");
+    else if (p.startsWith("/#/ddz") || p.startsWith("/#/farm") || p.startsWith("/#/gd") || p.startsWith("/#/mj") || p.startsWith("/play/")) out.push("tab_games");
+    else if (p.startsWith("/#/videos")) out.push("tab_videos");
+    else if (p.startsWith("/#/feedback")) out.push("tab_feedback");
+    else if (p.startsWith("/#/app")) out.push("install_app");
+    else if (p.startsWith("/#/otc") || p.startsWith("/#/trade")) out.push("tab_otc");
+  };
+  checkPath(r.entry);
+  if (r.last && r.last !== r.entry) checkPath(r.last);
+  if (r.w) out.push("connect_wallet");
+  return [...new Set(out)];
+}
+
 function aggregateSessions(rawList, days) {
   const sessions = [];
   const ipSet = new Set();
@@ -253,14 +283,15 @@ function aggregateSessions(rawList, days) {
   const srcMap = new Map();
   const kwMap = new Map();
   const pgMap = new Map();
-  const dayMap = new Map(days.map((d) => [d, { day: d, total: 0, ai: 0, search: 0, guide: 0, ips: new Set(), dwellSum: 0, dwellN: 0 }]));
+  const actMap = new Map();
+  const dayMap = new Map(days.map((d) => [d, { day: d, total: 0, pv: 0, ai: 0, search: 0, guide: 0, ips: new Set(), dwellSum: 0, dwellN: 0 }]));
   const chOrder = [
     { key: "ai", label: "🤖 AI 平台引荐" },
     { key: "search", label: "🔍 搜索引擎" },
-    { key: "guide", label: "📖 AEO 指南转化" },
+    { key: "guide", label: "📖 AEO 指南与外围矩阵" },
     { key: "social", label: "📣 社媒 / 推广外链" },
   ];
-  const chMap = new Map(chOrder.map((c) => [c.key, { key: c.key, label: c.label, n: 0, ips: new Set(), dwellSum: 0, bounce: 0, deep: 0, w: 0 }]));
+  const chMap = new Map(chOrder.map((c) => [c.key, { key: c.key, label: c.label, n: 0, pv: 0, ips: new Set(), dwellSum: 0, bounce: 0, deep: 0, w: 0 }]));
 
   const bins = [
     { key: "b0", label: "< 10秒（秒退）", n: 0 },
@@ -277,7 +308,10 @@ function aggregateSessions(rawList, days) {
   for (const item of rawList) {
     const r = item.r;
     const dm = dayMap.get(item.d);
-    sessions.push(r);
+    const pvNum = Math.max(1, Number(r.pv) || 1);
+    const dw = Number(r.dwell) || 0;
+    const acts = inferActsFromSession(r);
+    sessions.push({ ...r, acts });
     total++;
     if (r.ip) { ipSet.add(r.ip); if (dm) dm.ips.add(r.ip); }
     if (r.cat === "ai") { aiCnt++; if (dm) dm.ai++; }
@@ -289,10 +323,9 @@ function aggregateSessions(rawList, days) {
     if (r.dc) dcCnt++;
     if (r.isNew) newExtCnt++;
     if (r.ft) ftRetCnt++;
-    pvSum += Number(r.pv) || 1;
-    if (dm) dm.total++;
+    pvSum += pvNum;
+    if (dm) { dm.total++; dm.pv += pvNum; }
 
-    const dw = Number(r.dwell) || 0;
     dwellSum += dw; dwellN++; dwells.push(dw);
     if (dm) { dm.dwellSum += dw; dm.dwellN++; }
     if (dw < 10) { bins[0].n++; bounceCnt++; }
@@ -304,20 +337,22 @@ function aggregateSessions(rawList, days) {
     const chKey = r.cat === "ai" ? "ai" : r.cat === "search" ? "search" : r.cat === "guide" ? "guide" : (r.cat !== "direct" ? "social" : "");
     if (chKey && chMap.has(chKey)) {
       const ch = chMap.get(chKey);
-      ch.n++; if (r.ip) ch.ips.add(r.ip); ch.dwellSum += dw;
+      ch.n++; ch.pv += pvNum; if (r.ip) ch.ips.add(r.ip); ch.dwellSum += dw;
       if (dw < 10) ch.bounce++;
       if (dw >= 30) ch.deep++;
       if (r.w) ch.w++;
     }
 
     const cc = r.cc || "未知";
-    const co = ccMap.get(cc) || { cc, n: 0, ai: 0, dwellSum: 0, w: 0 };
-    co.n++; if (r.cat === "ai" || r.cat === "search" || r.cat === "guide") co.ai++; co.dwellSum += dw; if (r.w) co.w++;
+    const co = ccMap.get(cc) || { cc, n: 0, ips: new Set(), pv: 0, ai: 0, dwellSum: 0, w: 0 };
+    co.n++; co.pv += pvNum; if (r.ip) co.ips.add(r.ip);
+    if (r.cat === "ai" || r.cat === "search" || r.cat === "guide") co.ai++;
+    co.dwellSum += dw; if (r.w) co.w++;
     ccMap.set(cc, co);
 
     const src = r.src || "直接访问";
-    const so = srcMap.get(src) || { src, cat: r.cat || "direct", n: 0, dwellSum: 0, w: 0 };
-    so.n++; so.dwellSum += dw; if (r.w) so.w++;
+    const so = srcMap.get(src) || { src, cat: r.cat || "direct", n: 0, ips: new Set(), pv: 0, dwellSum: 0, w: 0 };
+    so.n++; so.pv += pvNum; if (r.ip) so.ips.add(r.ip); so.dwellSum += dw; if (r.w) so.w++;
     srcMap.set(src, so);
 
     if (r.kw) {
@@ -330,9 +365,20 @@ function aggregateSessions(rawList, days) {
     }
 
     const pg = r.entry || "/";
-    const po = pgMap.get(pg) || { page: pg, n: 0, dwellSum: 0, bounce: 0, deep: 0, w: 0 };
-    po.n++; po.dwellSum += dw; if (dw < 10) po.bounce++; if (dw >= 30) po.deep++; if (r.w) po.w++;
+    const po = pgMap.get(pg) || { page: pg, n: 0, pv: 0, dwellSum: 0, bounce: 0, deep: 0, w: 0 };
+    po.n++; po.pv += pvNum; po.dwellSum += dw; if (dw < 10) po.bounce++; if (dw >= 30) po.deep++; if (r.w) po.w++;
     pgMap.set(pg, po);
+
+    for (const code of acts) {
+      const ao = actMap.get(code) || {
+        code,
+        label: ACT_LABELS[code] || code,
+        kind: code.startsWith("tab_") ? "route" : "action",
+        n: 0, w: 0, dwellSum: 0,
+      };
+      ao.n++; if (r.w) ao.w++; ao.dwellSum += dw;
+      actMap.set(code, ao);
+    }
   }
 
   sessions.sort((a, b) => (b.t || 0) - (a.t || 0));
@@ -342,6 +388,7 @@ function aggregateSessions(rawList, days) {
   return {
     summary: {
       total,
+      totalPv: pvSum,
       uniqueIps: ipSet.size,
       countriesCnt: [...ccMap.keys()].filter((c) => c !== "未知").length,
       aiCnt,
@@ -360,7 +407,7 @@ function aggregateSessions(rawList, days) {
       avgPv: total ? Math.round((pvSum / total) * 10) / 10 : 0,
     },
     channels: [...chMap.values()].map((c) => ({
-      key: c.key, label: c.label, n: c.n, ips: c.ips.size, w: c.w,
+      key: c.key, label: c.label, n: c.n, pv: c.pv, ips: c.ips.size, w: c.w,
       avgDwell: c.n ? Math.round(c.dwellSum / c.n) : 0,
       bounceRate: c.n ? Math.round((c.bounce / c.n) * 100) : 0,
       deepRate: c.n ? Math.round((c.deep / c.n) * 100) : 0,
@@ -368,11 +415,11 @@ function aggregateSessions(rawList, days) {
     })),
     sessions: sessions.slice(0, 350),
     countries: [...ccMap.values()]
-      .map((x) => ({ cc: x.cc, n: x.n, ai: x.ai, w: x.w, avgDwell: x.n ? Math.round(x.dwellSum / x.n) : 0 }))
+      .map((x) => ({ cc: x.cc, n: x.n, ips: x.ips.size, pv: x.pv, ai: x.ai, w: x.w, avgDwell: x.n ? Math.round(x.dwellSum / x.n) : 0 }))
       .sort((a, b) => b.n - a.n)
       .slice(0, 30),
     sources: [...srcMap.values()]
-      .map((x) => ({ src: x.src, cat: x.cat, n: x.n, w: x.w, avgDwell: x.n ? Math.round(x.dwellSum / x.n) : 0 }))
+      .map((x) => ({ src: x.src, cat: x.cat, n: x.n, ips: x.ips.size, pv: x.pv, w: x.w, avgDwell: x.n ? Math.round(x.dwellSum / x.n) : 0 }))
       .sort((a, b) => b.n - a.n)
       .slice(0, 24),
     keywords: [...kwMap.values()]
@@ -385,16 +432,24 @@ function aggregateSessions(rawList, days) {
       .slice(0, 40),
     pages: [...pgMap.values()]
       .map((x) => ({
-        page: x.page, n: x.n, w: x.w,
+        page: x.page, n: x.n, pv: x.pv, w: x.w,
         avgDwell: x.n ? Math.round(x.dwellSum / x.n) : 0,
         bounceRate: x.n ? Math.round((x.bounce / x.n) * 100) : 0,
         deepRate: x.n ? Math.round((x.deep / x.n) * 100) : 0,
       }))
       .sort((a, b) => b.n - a.n)
       .slice(0, 24),
+    interestClicks: [...actMap.values()]
+      .map((x) => ({
+        code: x.code, label: x.label, kind: x.kind, n: x.n, w: x.w,
+        pct: total ? Math.round((x.n / total) * 100) : 0,
+        avgDwell: x.n ? Math.round(x.dwellSum / x.n) : 0,
+      }))
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 24),
     dwellBins: bins,
     daily: [...dayMap.values()].map((d) => ({
-      day: d.day, total: d.total, ai: d.ai, search: d.search, guide: d.guide,
+      day: d.day, total: d.total, pv: d.pv, ai: d.ai, search: d.search, guide: d.guide,
       uniqueIps: d.ips.size, avgDwell: d.dwellN ? Math.round(d.dwellSum / d.dwellN) : 0,
     })),
   };
@@ -406,22 +461,35 @@ async function loadLiveVisits(kv, days) {
     for (let i = 0; i < 8; i++) keys.push({ d, k: "aiv:s:" + d + ":" + i });
   }
   const shards = await Promise.all(keys.map((x) => kv.get(x.k, "json").catch(() => null)));
-  const allRaw = [], extRaw = [];
+  const allRaw = [], extRaw = [], aiEcoRaw = [];
+  let uncappedN = 0, uncappedPv = 0, uncappedAi = 0, uncappedGuide = 0, uncappedSearch = 0;
   for (let idx = 0; idx < shards.length; idx++) {
     const sh = shards[idx];
-    if (!sh || !Array.isArray(sh.list)) continue;
+    if (!sh) continue;
+    if (sh.sum) {
+      uncappedN += Number(sh.sum.n) || 0;
+      uncappedPv += Number(sh.sum.pv) || Number(sh.sum.n) || 0;
+      uncappedAi += Number(sh.sum.ai) || 0;
+      uncappedGuide += Number(sh.sum.guide) || 0;
+      uncappedSearch += Number(sh.sum.search) || 0;
+    }
+    if (!Array.isArray(sh.list)) continue;
     const dStr = keys[idx].d;
     for (const r of sh.list) {
       if (!r || !r.sid) continue;
       allRaw.push({ d: dStr, r });
       if (r.cat !== "direct") extRaw.push({ d: dStr, r });
+      if (r.cat === "ai" || r.cat === "guide") aiEcoRaw.push({ d: dStr, r });
     }
   }
   const all = aggregateSessions(allRaw, days);
   const ext = aggregateSessions(extRaw, days);
+  const aiEco = aggregateSessions(aiEcoRaw, days);
   return {
     ...all,
     ext,
+    aiEco,
+    uncapped: { n: uncappedN, pv: uncappedPv, ai: uncappedAi, guide: uncappedGuide, search: uncappedSearch },
     directFilteredCnt: all.summary.directCnt,
   };
 }
@@ -542,39 +610,233 @@ function buildAiSearchTopics(extLive, snapshot, days) {
   };
 }
 
-// ---------- 站内真实客户提问词自动聚类（读取已有 cl:log 400 条真实记录）----------
+// ---------- 📚 问题 2：已被 AI 收录的关键词与指南覆盖率（vs 待收录缺口）----------
+const PRIORITY_UNINDEXED = [
+  "ailgns-lp-match-single-token-carpool-guide",
+  "ailgns-perpetual-hyperliquid-guide",
+  "ailgns-earn-one-click-lp-liquidity-guide",
+  "ailgns-stocks-and-multichain-swap-guide",
+  "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
+  "ailgns-power-hashrate-accelerator-guide",
+  "ailgns-oracle-daily-fast-prediction-guide",
+  "ailgns-genesis-domain-bonus-weekly-rank-guide",
+  "ailgns-mutual-cover-protection-guide",
+  "ailgns-yield-calculator-lp-hashrate-guide",
+  "awake-nft-card-otc-trading-guide",
+  "india-beginner-anubis-lgns-awakehelix-walkthrough",
+  "korea-upbit-bithumb-to-anubis-lgns-guide",
+  "anubis-lgns-sell-tax-vs-otc",
+  "how-to-buy-sell-ailgns",
+];
+
+function buildIndexedCoverage(snapshot, aiSearch) {
+  const bySlug = new Map();
+  if (snapshot && Array.isArray(snapshot.rows)) {
+    for (const [, page, name, cat, st, n] of snapshot.rows) {
+      if (!n || !String(st).includes("2xx")) continue;
+      if (cat === "AI 引荐" || cat === "参数线索") continue;
+      if (page === "/robots.txt" || page === "/sitemap.xml" || page === "其他路径") continue;
+      const info = mapPathToTopic(page);
+      const key = info.slug || page;
+      let row = bySlug.get(key);
+      if (!row) {
+        row = {
+          slug: info.slug || "",
+          isGuide: !!info.isGuide,
+          topic: info.topic,
+          samplePath: page,
+          engines: new Set(),
+          langs: new Set(),
+          userFetch: 0,
+          searchBot: 0,
+          totalCrawls: 0,
+          humanClicks: 0,
+        };
+        bySlug.set(key, row);
+      }
+      row.engines.add(botShortBrand(name));
+      if (info.lang && LANG_LABELS[info.lang]) row.langs.add(LANG_LABELS[info.lang]);
+      if (cat === "用户触发取页") row.userFetch += n;
+      else row.searchBot += n;
+      row.totalCrawls += n;
+    }
+  }
+  const clickByTopic = new Map((aiSearch.topics || []).map((t) => [t.topic, t.totalExt || 0]));
+  const indexedList = [...bySlug.values()]
+    .map((x) => ({
+      slug: x.slug,
+      isGuide: x.isGuide,
+      topic: x.topic,
+      samplePath: x.samplePath,
+      engines: [...x.engines].slice(0, 6),
+      langs: [...x.langs],
+      userFetch: x.userFetch,
+      searchBot: x.searchBot,
+      totalCrawls: x.totalCrawls,
+      humanClicks: clickByTopic.get(x.topic) || 0,
+    }))
+    .sort((a, b) => (b.userFetch * 5 + b.totalCrawls) - (a.userFetch * 5 + a.totalCrawls));
+
+  const indexedGuideSlugs = new Set(
+    indexedList.filter((x) => x.isGuide && x.slug && GUIDE_TOPICS[x.slug]).map((x) => x.slug)
+  );
+  const allUnindexed = Object.keys(GUIDE_TOPICS).filter((sl) => !indexedGuideSlugs.has(sl));
+  allUnindexed.sort((a, b) => {
+    const ia = PRIORITY_UNINDEXED.indexOf(a);
+    const ib = PRIORITY_UNINDEXED.indexOf(b);
+    return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+  });
+
+  return {
+    totalPublishedGuides: TOTAL_GUIDE_TOPICS,
+    indexedGuideCount: indexedGuideSlugs.size,
+    indexedPct: TOTAL_GUIDE_TOPICS ? Math.round((indexedGuideSlugs.size / TOTAL_GUIDE_TOPICS) * 100) : 0,
+    totalIndexedEntries: indexedList.length,
+    indexedList: indexedList.slice(0, 60),
+    unindexedCount: allUnindexed.length,
+    unindexedPriority: allUnindexed.slice(0, 16).map((slug) => ({
+      slug,
+      topic: GUIDE_TOPICS[slug],
+      path: "/reference/zh/" + slug + "/",
+    })),
+  };
+}
+
+// ---------- 🌍 问题 4 & 6：纯 AI 流量占比、AI 平台构成与 AI 访客国家分布 ----------
+function buildAiBreakdown(live, siteTotals, snapshot, days) {
+  const aiEco = live.aiEco || { summary: {}, sources: [], countries: [], interestClicks: [] };
+  const S = aiEco.summary || {};
+  const allS = live.summary || {};
+  const extS = (live.ext && live.ext.summary) || {};
+  const unc = live.uncapped || {};
+
+  // 统计区间内快照记录的 AI 引荐历史点击（做兜底补充参考）
+  let snapAiRef = 0;
+  if (snapshot && Array.isArray(snapshot.rows)) {
+    const d0 = days[0], d1 = days[days.length - 1];
+    for (const [day, , , cat, , n] of snapshot.rows) {
+      if (day >= d0 && day <= d1 && (cat === "AI 引荐" || cat === "参数线索")) snapAiRef += n;
+    }
+  }
+
+  // 全站精准 UV/PV 对照（来自 adm:res 修复后的 rows）
+  const siteUvTotal = siteTotals.reduce((a, d) => a + (Number(d.uv) || 0), 0);
+  const sitePvTotal = siteTotals.reduce((a, d) => a + (Number(d.pv) || 0), 0);
+
+  const aiSessions = Math.max(S.total || 0, (unc.ai || 0) + (unc.guide || 0));
+  const pureAiSessions = Math.max(S.aiCnt || 0, unc.ai || 0);
+  const guideMatrixSessions = Math.max(S.guideCnt || 0, unc.guide || 0);
+  const aiUniqueIps = S.uniqueIps || 0;
+  const aiPv = S.totalPv || aiSessions;
+
+  const denomAllSessions = Math.max(allS.total || 0, unc.n || 0);
+  const denomAllIps = allS.uniqueIps || 0;
+  const denomSiteUv = siteUvTotal || denomAllIps;
+
+  const byCountry = (aiEco.countries || []).map((c) => ({
+    cc: c.cc,
+    n: c.n,
+    ips: c.ips || 0,
+    pv: c.pv || c.n,
+    w: c.w || 0,
+    avgDwell: c.avgDwell || 0,
+    pct: S.total ? Math.round((c.n / S.total) * 100) : 0,
+  }));
+
+  const byEngine = (aiEco.sources || []).map((s) => ({
+    src: s.src,
+    cat: s.cat,
+    n: s.n,
+    ips: s.ips || 0,
+    pv: s.pv || s.n,
+    w: s.w || 0,
+    avgDwell: s.avgDwell || 0,
+    pct: S.total ? Math.round((s.n / S.total) * 100) : 0,
+  }));
+
+  const satelliteSessions = byEngine
+    .filter((e) => /anubispulse|lgnswiki/i.test(e.src))
+    .reduce((a, e) => a + e.n, 0);
+
+  return {
+    aiSessions,
+    pureAiSessions,
+    guideMatrixSessions,
+    satelliteSessions,
+    snapAiRef,
+    aiUniqueIps,
+    aiPv,
+    aiWalletCnt: S.walletCnt || 0,
+    aiAvgDwell: S.avgDwell || 0,
+    aiBounceCnt: S.bounceCnt || 0,
+    aiDeepCnt: S.deepCnt || 0,
+    aiCountriesCnt: S.countriesCnt || 0,
+    siteUvTotal,
+    sitePvTotal,
+    allRecordedSessions: denomAllSessions,
+    allRecordedPv: Math.max(allS.totalPv || 0, unc.pv || 0),
+    allRecordedIps: denomAllIps,
+    aiShareOfAllSessionsPct: denomAllSessions ? Math.round((aiSessions / denomAllSessions) * 1000) / 10 : 0,
+    aiShareOfAllIpsPct: denomAllIps ? Math.round((aiUniqueIps / denomAllIps) * 1000) / 10 : 0,
+    aiShareOfSiteUvPct: denomSiteUv ? Math.round((aiUniqueIps / denomSiteUv) * 1000) / 10 : 0,
+    aiShareOfExtPct: extS.total ? Math.round((aiSessions / extS.total) * 1000) / 10 : 0,
+    byEngine,
+    byCountry,
+    interestClicks: aiEco.interestClicks || [],
+  };
+}
+
+// ---------- 站内真实客户提问词自动聚类（融合网页客服 cl:log 400 条 + DeBox 机器人 dbx:qa 100 条）----------
 const CHAT_TOPICS = [
+  { id: "lpmatch", label: "LP 拼车 / 442 分账 / 退款与撤销退款", re: /拼车|撮合|442|专户|发车|退款|撤销退款|处理期|单币拼/i, page: "/reference/zh/ailgns-lp-match-single-token-carpool-guide/" },
   { id: "otc_trade", label: "买卖 AiLGNS / LGNS 与挂单吃单", re: /挂单|吃单|怎么买|怎么卖|买币|卖币|指导价|买不到|卖不出|扫单|盘口|otc/i, page: "/reference/zh/how-to-buy-sell-ailgns/" },
-  { id: "swap_agg", label: "闪兑 / 多链聚合 / 美股闪兑", re: /闪兑|美股|英伟达|特斯拉|聚合|base|bsc|sol|eth|nvda|tsla/i, page: "/#/stocks/coins" },
-  { id: "tax_fee", label: "卖出税 / 1% 手续费 / 滑点", re: /卖税|滑点|手续费|扣税|50%|3%|费用/i, page: "/reference/zh/how-to-buy-sell-ailgns/" },
+  { id: "earn_lp", label: "流动性助手 / 单币合成 LP / 质押拆池", re: /流动性|合lp|合成lp|拆池|lp质押|官方质押|凭证/i, page: "/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/" },
+  { id: "swap_agg", label: "闪兑 / 多链聚合 / 美股闪兑", re: /闪兑|美股|英伟达|特斯拉|聚合|base|bsc|sol|eth|nvda|tsla/i, page: "/reference/zh/ailgns-stocks-and-multichain-swap-guide/" },
+  { id: "perp", label: "永续合约 / Hyperliquid 做多做空", re: /永续|合约|做多|做空|杠杆|hyperliquid|perp|爆仓|止盈|止损/i, page: "/reference/zh/ailgns-perpetual-hyperliquid-guide/" },
+  { id: "tax_fee", label: "卖出税 / 1% 手续费 / 滑点", re: /卖税|滑点|手续费|扣税|50%|3%|费用/i, page: "/reference/zh/anubis-lgns-sell-tax-vs-otc/" },
   { id: "wallet_rpc", label: "Anubis 配网 / 钱包连接 / 余额不显示", re: /钱包|rpc|节点|配网|6714|tp|okx|bitget|余额|连不上|点不动|白屏/i, page: "/reference/zh/anubis-network/" },
   { id: "bridge", label: "USDT / DAI 跨链桥与到账", re: /跨链|桥|polygon|usdt|马蹄|没到账|转错/i, page: "/reference/zh/bridge/" },
   { id: "names", label: ".ailgns 域名注册 / 设主名字 / 创世分红", re: /域名|主名字|创世|续费|名字|签到/i, page: "/reference/zh/ailgns-names/" },
   { id: "airdrop", label: "免费空投 / 领奖审核 / DeBox 加群", re: /空投|领奖|debox|审核|二群|加群|邀请|海报|截屏/i, page: "/reference/zh/post-airdrop/" },
   { id: "safety", label: "资金安全 / 授权检查 / 防骗假币", re: /安全|盗|授权|假币|骗|合约|ailgns\.fun|仿冒/i, page: "/reference/zh/is-ailgns-otc-safe/" },
-  { id: "oracle", label: "每日预言家 / 极速预言家 / 神算子", re: /预言家|预测|神算子|中奖|奖池|开奖/i, page: "/#/oracle" },
-  { id: "turbine", label: "涡轮助手 / 复投 / 排放 / 算力", re: /涡轮|排放|复投|静默|算力|激活/i, page: "/#/turbine" },
-  { id: "lend", label: "抵押借贷 / 还款 / 清算", re: /借贷|抵押|借款|还款|利息|清算/i, page: "/#/lend" },
+  { id: "oracle", label: "每日预言家 / 极速预言家 / 神算子", re: /预言家|预测|神算子|中奖|奖池|开奖/i, page: "/reference/zh/ailgns-oracle-daily-fast-prediction-guide/" },
+  { id: "turbine", label: "涡轮助手 / 复投 / 排放 / 算力", re: /涡轮|排放|复投|静默|算力|激活/i, page: "/reference/zh/lgns-staking-turbine/" },
+  { id: "power_calc", label: "抢算力加速 / 收益计算器", re: /抢算力|计算器|推演|0点|12点|年化/i, page: "/reference/zh/ailgns-power-hashrate-accelerator-guide/" },
+  { id: "lend", label: "抵押借贷 / 还款 / 清算", re: /借贷|抵押|借款|还款|利息|清算/i, page: "/reference/zh/glgns-flgns-otc-trading-lending-guide/" },
+  { id: "nft_card", label: "AWAKE NFT 卡牌买卖与求购", re: /卡牌|求购|nft|卡片|查卡/i, page: "/reference/zh/awake-nft-card-otc-trading-guide/" },
+  { id: "cover", label: "互助保障池 / 防盗理赔", re: /互助|保障|理赔|被盗|保险/i, page: "/reference/zh/ailgns-mutual-cover-protection-guide/" },
+  { id: "autoask", label: "聚合 AI (AutoAsk) / 大模型对话", re: /autoask|聚合ai|chatgpt|claude|gemini|deepseek|大模型/i, page: "/reference/zh/faq/" },
   { id: "app_url", label: "下载 App / 备用网址 / 打不开", re: /app|下载|打不开|网址|官网|备用|进不去/i, page: "/reference/zh/official-links/" },
-  { id: "member", label: "VIP 会员 / 团队业绩 / 分红", re: /会员|vip|团队|业绩|推荐|等级/i, page: "/#/member" },
-  { id: "games", label: "斗地主 / 麻将 / 农场 / 爆款小游戏", re: /斗地主|麻将|掼蛋|农场|游戏|乐园/i, page: "/play/" },
+  { id: "member", label: "VIP 会员 / 团队业绩 / 分红", re: /会员|vip|团队|业绩|推荐|等级/i, page: "/reference/zh/ailgns-vip-member-team-tools-guide/" },
+  { id: "games", label: "斗地主 / 麻将 / 农场 / 爆款小游戏", re: /斗地主|麻将|掼蛋|农场|游戏|乐园/i, page: "/reference/zh/ailgns-ai-arcade-web3-games-guide/" },
 ];
 
-function analyzeChatLog(list) {
-  if (!Array.isArray(list) || !list.length) return { total: 0, humanCnt: 0, topics: [], recent: [], countries: [] };
-  const buckets = CHAT_TOPICS.map((t) => ({ id: t.id, label: t.label, page: t.page, n: 0, human: 0, samples: [] }));
-  let humanCnt = 0, otherN = 0;
+function analyzeChatLog(webList, dbxList) {
+  const combined = [];
+  if (Array.isArray(webList)) {
+    for (const x of webList) if (x && x.q) combined.push({ ...x, _ch: "web" });
+  }
+  if (Array.isArray(dbxList)) {
+    for (const x of dbxList) if (x && x.q) combined.push({ t: x.t, q: x.q, page: x.g ? "DeBox群" : "DeBox私聊", c: "", h: false, _ch: "debox" });
+  }
+  combined.sort((a, b) => (b.t || 0) - (a.t || 0));
+  if (!combined.length) return { total: 0, webTotal: 0, deboxTotal: 0, humanCnt: 0, topics: [], recent: [], countries: [] };
+  const buckets = CHAT_TOPICS.map((t) => ({ id: t.id, label: t.label, page: t.page, n: 0, webN: 0, deboxN: 0, human: 0, samples: [] }));
+  let humanCnt = 0, otherN = 0, webTotal = 0, deboxTotal = 0;
   const ccCnt = {};
-  for (const item of list) {
-    if (!item || !item.q) continue;
+  for (const item of combined) {
+    if (item._ch === "debox") deboxTotal++;
+    else webTotal++;
     if (item.h) humanCnt++;
     if (item.c && item.c !== "XX") ccCnt[item.c] = (ccCnt[item.c] || 0) + 1;
     let matched = false;
     for (let i = 0; i < CHAT_TOPICS.length; i++) {
       if (CHAT_TOPICS[i].re.test(item.q)) {
         buckets[i].n++;
+        if (item._ch === "debox") buckets[i].deboxN++;
+        else buckets[i].webN++;
         if (item.h) buckets[i].human++;
-        if (buckets[i].samples.length < 3 && item.q.length <= 60) buckets[i].samples.push(item.q);
+        if (buckets[i].samples.length < 3 && item.q.length <= 60 && !buckets[i].samples.includes(item.q)) buckets[i].samples.push(item.q);
         matched = true;
         break;
       }
@@ -582,21 +844,65 @@ function analyzeChatLog(list) {
     if (!matched) otherN++;
   }
   const topics = buckets.filter((b) => b.n > 0).sort((a, b) => b.n - a.n);
-  if (otherN > 0) topics.push({ id: "other", label: "其他长尾咨询（潜在新选题）", page: "/reference/zh/faq/", n: otherN, human: 0, samples: [] });
+  if (otherN > 0) topics.push({ id: "other", label: "其他长尾咨询（潜在新选题）", page: "/reference/zh/faq/", n: otherN, webN: otherN, deboxN: 0, human: 0, samples: [] });
   return {
-    total: list.length,
+    total: combined.length,
+    webTotal,
+    deboxTotal,
     humanCnt,
     topics,
     countries: Object.entries(ccCnt).map(([cc, n]) => ({ cc, n })).sort((a, b) => b.n - a.n).slice(0, 12),
-    recent: list.slice(0, 25).map((x) => ({ t: x.t, q: String(x.q || "").slice(0, 90), page: x.page || "/", c: x.c || "", h: !!x.h })),
+    recent: combined.slice(0, 30).map((x) => ({ t: x.t, q: String(x.q || "").slice(0, 90), page: x.page || "/", c: x.c || "", ch: x._ch, h: !!x.h })),
   };
 }
 
-// ---------- 智能待优化建议引擎（聚焦「AI 搜索获客 + 外部新客转化」，屏蔽老客直访噪音）----------
-function buildAdvice(live, snapshot, chat, aiSearch, days) {
+// ---------- 智能待优化建议引擎（聚焦「AI 搜索获客 + 外部新客转化 + 三站矩阵 + 点击转化」）----------
+function buildAdvice(live, snapshot, chat, aiSearch, indexedCoverage, aiBreakdown, days) {
   const out = [];
   const E = live.ext.summary;
   const A = live.summary;
+
+  // 0. 高价值新业务指南尚未被 AI 爬虫收录告警
+  if (indexedCoverage && indexedCoverage.unindexedPriority && indexedCoverage.unindexedPriority.length >= 3) {
+    const topMissing = indexedCoverage.unindexedPriority.slice(0, 3).map((x) => x.topic).join("、");
+    out.push({
+      level: "P1", tag: "核心新业务待 AI 收录",
+      title: `已发布 ${indexedCoverage.totalPublishedGuides} 篇专题指南，目前 AI 已抓 ${indexedCoverage.indexedGuideCount} 篇（${indexedCoverage.indexedPct}%），尚有 ${indexedCoverage.unindexedCount} 篇待收录`,
+      metric: `优先补录：${topMissing}`,
+      problem: "LP 拼车、永续合约、多链闪兑等高客单新业务指南已发布，但尚未形成足够外部入链，导致 ChatGPT / Perplexity / 豆包还未密集收录这些新词。",
+      action: "把这 3 个核心主题同步发布到外围双站（anubispulse.com 情报站 + lgnswiki.org 百科站）并互链回 https://ailgns.dev，同时在知乎/头条/X 各发 1 篇实操问答，推动 72 小时内快速收录。",
+      impact: "补齐高客单业务词收录后，可将 AI 精准引流覆盖面再扩大 1.5–2 倍。",
+    });
+  }
+
+  // 0b. 兴趣点击 vs 钱包连接转化断点分析
+  const topClicks = (live.ext && live.ext.interestClicks) || [];
+  if (E.total >= 5 && topClicks.length) {
+    const topAct = topClicks[0];
+    const walClick = topClicks.find((c) => c.code === "connect_wallet");
+    if (topAct && (!walClick || walClick.n < Math.max(1, Math.round(E.total * 0.15)))) {
+      out.push({
+        level: "P1", tag: "兴趣点击未转连钱包",
+        title: `外部访客最爱点「${topAct.label}」（${topAct.pct}%），但点击连接钱包占比偏低`,
+        metric: `外部会话 ${E.total} · 最热点击 ${topAct.label} (${topAct.n}次) · 已连钱包 ${E.walletCnt} 人`,
+        problem: "AI 导流来的访客明显对具体功能有兴趣，但多数用系统浏览器打开、没装钱包插件，看完价格或规则后不知道怎么切进钱包交易。",
+        action: `在「${topAct.label}」未连钱包状态顶部强化「一键复制 https://ailgns.dev 去 TP/OKX/Bitget 钱包打开」按钮，并配 10 秒动图引导。`,
+        impact: "把有明确兴趣点击的 AI 新客钱包转化率提升 30%–60%。",
+      });
+    }
+  }
+
+  // 0c. 三站矩阵协同健康监测（ailgns.dev + anubispulse.com + lgnswiki.org）
+  if (aiBreakdown && aiBreakdown.satelliteSessions === 0) {
+    out.push({
+      level: "P2", tag: "三站矩阵引流监测",
+      title: "外围情报站（anubispulse.com）与百科站（lgnswiki.org）已上线，持续追踪跨站回流",
+      metric: `当前窗口双站回流：${aiBreakdown.satelliteSessions} 次（已自动归入「AEO 指南与外围矩阵」）`,
+      problem: "两座独立四语外围站刚完成 Google / Bing 认证，搜索引擎与 AI 爬虫处于爬坡建库期，需确保每篇新文章都有清晰的执行入口回流主站。",
+      action: "检查 anubispulse.com 与 lgnswiki.org 文章首屏与结尾 CTA 统一携带 ?from=anubispulse / ?from=lgnswiki 指向 https://ailgns.dev，一周后在本报表直接对比双站 ROI。",
+      impact: "跑通「情报/百科吃 AI 长尾词 → 主站吃交易转化」三站闭环，彻底摆脱单站上限。",
+    });
+  }
 
   // 1. 高搜低点告警：AI 替用户查了很多次，但几乎没引来真实外部点击！
   const ateList = (aiSearch.topics || []).filter((t) => t.diag && t.diag.code === "ai_ate_click");
@@ -726,7 +1032,7 @@ function buildAdvice(live, snapshot, chat, aiSearch, days) {
       title: `全站 ${Math.round((A.directCnt / A.total) * 100)}% 流量归为「直接访问」（含部分没挂参数的外部推广）`,
       metric: `老客/直访 ${A.directCnt} · 已识别外部导入 ${E.total}`,
       problem: "在微信、DeBox、抖音/快手简介发裸链 ailgns.dev 会丢掉来源 Referer，导致本来是外部拉来的新客被错归进「老客直访」里！",
-      action: "所有外发链接统一加 ?from= 标记（例如 ailgns.dev/?from=douyin1、ailgns.dev/#/stocks/coins?from=x_zh、ailgns.dev/?from=debox_new），本系统就会自动归入「外部拉新」统计留存和连钱包率。",
+      action: "所有外发链接统一加 ?from= 标记（例如 https://ailgns.dev/?from=douyin1、https://ailgns.dev/?from=x_zh、https://ailgns.dev/?from=debox_new），本系统就会自动归入「外部拉新」统计留存和连钱包率。",
       impact: "100% 还原真实外部拉新量，精准知道哪条视频/帖子最赚钱。",
     });
   }
@@ -764,11 +1070,12 @@ export async function onRequest({ request, env }) {
     if (!kv) return reply(503);
 
     const days = listDays(body && body.from, body && body.to);
-    const [snapshot, extRaw, live, chatRaw, admRes] = await Promise.all([
+    const [snapshot, extRaw, live, chatRaw, dbxQaRaw, admRes] = await Promise.all([
       kv.get(SLOT, "json").catch(() => null),
       kv.get(EXT_SLOT, "json").catch(() => null),
       loadLiveVisits(kv, days),
       kv.get("cl:log", "json").catch(() => []),
+      kv.get("dbx:qa", "json").catch(() => []),
       kv.get("adm:res", "json").catch(() => null),
     ]);
 
@@ -824,13 +1131,17 @@ export async function onRequest({ request, env }) {
       liveAiFetches: liveFetchesInRange.length ? liveFetchesInRange : ((extRaw && extRaw.liveAiFetches) || []).slice(0, 20),
     };
 
-    const chatInsights = analyzeChatLog(chatRaw);
-    const aiSearch = buildAiSearchTopics(live.ext, finalSnap, days);
-    const advice = buildAdvice(live, finalSnap, chatInsights, aiSearch, days);
+    const daySet = new Set(days);
+    const admRows = admRes && Array.isArray(admRes.rows) ? admRes.rows : (admRes && Array.isArray(admRes.days) ? admRes.days : []);
+    const siteTotals = admRows
+      .filter((d) => d && d.day && daySet.has(d.day))
+      .map((d) => ({ day: d.day, uv: Number(d.v1 !== undefined ? d.v1 : d.uv) || 0, pv: Number(d.v !== undefined ? d.v : d.pv) || 0 }));
 
-    const siteTotals = admRes && Array.isArray(admRes.days)
-      ? admRes.days.slice(0, 14).map((d) => ({ day: d.day, uv: d.uv || 0, pv: d.pv || 0, srcs: d.srcs || {} }))
-      : [];
+    const chatInsights = analyzeChatLog(chatRaw, dbxQaRaw);
+    const aiSearch = buildAiSearchTopics(live.ext, finalSnap, days);
+    const indexedCoverage = buildIndexedCoverage(finalSnap, aiSearch);
+    const aiBreakdown = buildAiBreakdown(live, siteTotals, finalSnap, days);
+    const advice = buildAdvice(live, finalSnap, chatInsights, aiSearch, indexedCoverage, aiBreakdown, days);
 
     return reply(200, {
       now: new Date(Date.now() + 8 * 3600e3).toISOString().replace("T", " ").slice(0, 19),
@@ -839,9 +1150,12 @@ export async function onRequest({ request, env }) {
       snapshot: finalSnap,
       extStories,
       live,
+      aiBreakdown,
+      indexedCoverage,
       aiSearch,
       chatInsights,
       siteTotals,
+      actLabels: ACT_LABELS,
       advice,
     });
   } catch (e) {

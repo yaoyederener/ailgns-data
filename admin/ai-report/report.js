@@ -100,6 +100,7 @@
   let activeKey = '', pending = null, payload = null, clearGsc = null;
   let viewMode = 'ext';
   let aiFilter = '';
+  let clickScope = 'ai';
   let storyFilter = 'quality', storyQ = '';
   let fltSrc = '', fltCc = '', fltCat = '', fltQ = '', fltMask = false;
 
@@ -165,27 +166,29 @@
         el('b', '', `${fmt(dirCnt)} 条老客户直访`),
         document.createTextNode(allTot ? `（占全站 ${dirPct}%），专注分析 ${fmt(extTot)} 次外部获客` : '，专注分析 AI / 搜索 / AEO 指南 / 社媒新客')
       );
-      $('visits-title').textContent = '📍 3. 外部导入实时访客明细表（已屏蔽老客直访 · 真实 IP · 国家 · 搜索词）';
-      $('visits-sub').textContent = '仅展示 AI 平台、搜索引擎、AEO 指南、社媒与 ?from= 外链导入的新客及 14 天内外部回访，杜绝老客户直访干扰';
-      $('dwell-title').textContent = '⏱ 4. 外部新客停留时长 & 落地页留存质量';
+      $('visits-title').textContent = '📍 6. 外部导入实时访客明细表（已屏蔽老客直访 · 真实 IP · 国家 · 感兴趣点击）';
+      $('visits-sub').textContent = '仅展示 AI 平台、搜索引擎、AEO 指南/外围双站、社媒与 ?from= 外链导入的新客及 14 天内外部回访，杜绝老客户直访干扰';
+      $('dwell-title').textContent = '⏱ 外部新客停留时长 & 落地页留存质量';
     } else {
       note.append(
         document.createTextNode('当前为全站总览：外部导入 '),
         el('b', '', `${fmt(extTot)} 次`),
         document.createTextNode(` + 老客/直接访问 ${fmt(dirCnt)} 次（共 ${fmt(allTot)} 次）`)
       );
-      $('visits-title').textContent = '📍 3. 全站实时访客明细表（含老客户直访对比）';
+      $('visits-title').textContent = '📍 6. 全站实时访客明细表（含老客户直访对比）';
       $('visits-sub').textContent = '包含全部外部拉新访客与直接打开网址的老客户，老客已标注灰色「老客直访」徽章便于区分';
-      $('dwell-title').textContent = '⏱ 4. 全站停留时长 & 落地页留存质量（含老客）';
+      $('dwell-title').textContent = '⏱ 全站停留时长 & 落地页留存质量（含老客）';
     }
   }
 
-  // ---------- 渲染 5 核心 KPI（外部拉新优先）----------
+  // ---------- 渲染 6 核心 KPI（直接回答点击、IP、PV、AI占比、收录词、最热点击、建议）----------
   function renderKpis(res) {
     const view = curLive(res);
     const S = view.summary;
     const extOn = viewMode === 'ext';
     const aiS = res.aiSearch || { totalUserFetch: 0, totalSearchBot: 0, totalAiExt: 0, topics: [] };
+    const aiB = res.aiBreakdown || {};
+    const idxC = res.indexedCoverage || { indexedGuideCount: 0, totalPublishedGuides: 71, indexedPct: 0 };
     const dirCnt = res.live.directFilteredCnt || res.live.summary.directCnt || 0;
     const deepPct = S.total ? Math.round((S.deepCnt / S.total) * 100) : 0;
     const bouncePct = S.total ? Math.round((S.bounceCnt / S.total) * 100) : 0;
@@ -193,46 +196,55 @@
     const p0Cnt = (res.advice || []).filter((a) => a.level === 'P0').length;
     const p1Cnt = (res.advice || []).filter((a) => a.level === 'P1').length;
 
-    const sn = snapRowsInRange(res);
-    let snapAiRef = 0;
-    for (const [, , , cat, , n] of sn.rows) {
-      if (cat === 'AI 引荐' || cat === '参数线索') snapAiRef += n;
-    }
+    const topClickPool = (aiB.interestClicks && aiB.interestClicks.length) ? aiB.interestClicks : ((res.live.ext && res.live.ext.interestClicks) || res.live.interestClicks || []);
+    const topClick = topClickPool[0] || null;
+    const aiSessionsShow = (aiB.aiSessions || 0) || (aiB.snapAiRef || 0);
+    const aiShareLabel = aiB.aiShareOfAllSessionsPct
+      ? `占全站 ${aiB.aiShareOfAllSessionsPct}%`
+      : (aiB.aiShareOfSiteUvPct ? `占全站UV ${aiB.aiShareOfSiteUvPct}%` : '持续爬坡中');
 
     const cards = [
       {
         pri: true,
-        lb: extOn ? '外部导入新客（独立 IP）' : '全站独立访客（含老客）',
-        val: fmt(S.uniqueIps),
+        act: '#sec-ai-geo',
+        lb: '🤖 AI 带来流量 & 全站占比',
+        val: `${fmt(aiB.aiUniqueIps || 0)} IP · ${aiShareLabel}`,
+        sub: `AI 点击进站 ${fmt(aiSessionsShow)} 次 · 总访问量 PV ${fmt(aiB.aiPv || 0)} · 覆盖 ${aiB.aiCountriesCnt || 0} 国（纯AI ${fmt(aiB.pureAiSessions || 0)} · 指南/双站 ${fmt(aiB.guideMatrixSessions || 0)}）`,
+      },
+      {
+        act: '#sec-visits',
+        lb: extOn ? '🚀 外部引流（独立 IP / 访问量）' : '🌐 全站明细（独立 IP / 访问量）',
+        val: `${fmt(S.uniqueIps)} IP · ${fmt(S.totalPv || S.total)} PV`,
         sub: extOn
-          ? `外部来访 ${fmt(S.total)} 次 · 覆盖 ${S.countriesCnt} 国 · 已过滤 ${fmt(dirCnt)} 老客直访`
-          : `总计 ${fmt(S.total)} 次（外部 ${fmt(res.live.ext.summary.total)} · 老客直访 ${fmt(dirCnt)}）`,
+          ? `外部点击进站 ${fmt(S.total)} 次 · ${S.countriesCnt} 国（AI ${fmt(S.aiCnt)} · 搜索 ${fmt(S.searchCnt)} · 指南 ${fmt(S.guideCnt)} · 社媒 ${fmt(S.socialCnt)}）`
+          : `全站会话 ${fmt(S.total)} 次 · 已连钱包 ${fmt(S.walletCnt)} (${walPct}%) · 老客直访 ${fmt(dirCnt)}`,
       },
       {
         act: '#sec-aisearch',
-        lb: 'AI 实时替人查页（真人提问）',
-        val: fmt(aiS.totalUserFetch),
-        sub: `ChatGPT · Claude · Perplexity 实时搜 ${fmt(aiS.totalUserFetch)} · 索引 ${fmt(aiS.totalSearchBot)}`,
+        lb: '🧠 AI 实时引荐 & 已收录关键词',
+        val: `${fmt(aiS.totalUserFetch)} 查页 · ${idxC.indexedGuideCount}/${idxC.totalPublishedGuides} 篇`,
+        sub: `已收录专题 ${idxC.indexedPct}%（缺口 ${idxC.unindexedCount || 0} 篇）· AI 爬虫总抓 ${fmt(aiS.totalSearchBot + aiS.totalUserFetch)} 次`,
       },
       {
-        lb: 'AI 与外部搜索直接引流',
-        val: fmt(S.aiCnt + S.searchCnt + S.guideCnt + (S.total === 0 ? snapAiRef : 0)),
-        sub: S.total
-          ? `AI ${fmt(S.aiCnt)} · 搜索 ${fmt(S.searchCnt)} · 指南 ${fmt(S.guideCnt)} · 社媒 ${fmt(S.socialCnt)}`
-          : `香港快照历史 AI 引荐 ${fmt(snapAiRef)} 次`,
+        act: '#sec-clicks',
+        lb: '👆 进站访客最感兴趣的点击',
+        val: topClick ? topClick.label.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, '').slice(0, 12) : '等待采集',
+        sub: topClick
+          ? `占进站客 ${topClick.pct}%（${fmt(topClick.n)} 次）· 均停 ${fmtDwell(S.avgDwell)} · 深读 ${deepPct}% · 秒退 ${bouncePct}%`
+          : `外部均停 ${fmtDwell(S.avgDwell)} · 连钱包 ${fmt(S.walletCnt)} (${walPct}%)`,
       },
       {
-        lb: extOn ? '外部新客停留 & 连钱包' : '全站平均停留 & 连钱包',
-        val: S.total ? fmtDwell(S.avgDwell) : '—',
-        sub: S.total
-          ? `深读 ${deepPct}% · 秒退 ${bouncePct}% · 连钱包 ${fmt(S.walletCnt)} (${walPct}%)`
-          : '等待首批外部新客进入实时回传',
+        lb: '🌐 全站总流量对照（含老客）',
+        val: aiB.siteUvTotal ? `${fmt(aiB.siteUvTotal)} UV` : `${fmt(aiB.allRecordedIps || 0)} IP`,
+        sub: aiB.sitePvTotal
+          ? `区间全站总打开 ${fmt(aiB.sitePvTotal)} 次 · 探针明细 ${fmt(aiB.allRecordedSessions || 0)} 会话 / ${fmt(aiB.allRecordedPv || 0)} PV`
+          : `已记录全站会话 ${fmt(aiB.allRecordedSessions || 0)} · 总 PV ${fmt(aiB.allRecordedPv || 0)}`,
       },
       {
         act: '#sec-advice',
-        lb: 'AI 获客待优化建议',
+        lb: '🎯 持续优化行动建议',
         val: (res.advice || []).length + ' 项',
-        sub: p0Cnt ? `🔴 紧急 P0：${p0Cnt} 项 · 🟡 高收益 P1：${p1Cnt} 项` : `🟡 高收益 P1：${p1Cnt} 项 · 点击直达`,
+        sub: p0Cnt ? `🔴 紧急 P0：${p0Cnt} 项 · 🟡 高收益 P1：${p1Cnt} 项 · 点击直达` : `🟡 高收益 P1：${p1Cnt} 项 · 点击查看可执行方案`,
       },
     ];
 
@@ -246,9 +258,147 @@
     });
   }
 
-  // ---------- 模块 1：🧠 AI 到底搜索了什么？（全漏斗主题榜）----------
+  // ---------- 模块 1：🌍 AI 流量占比、AI 平台构成与纯 AI 访客国家分布 ----------
+  function renderAiBreakdown(res) {
+    const aiB = res.aiBreakdown || {};
+    $('ai-geo-badge').textContent = `AI 生态占全站 ${aiB.aiShareOfAllSessionsPct || 0}% · 占外部引流 ${aiB.aiShareOfExtPct || 0}%`;
+
+    const sumHost = $('ai-share-summary');
+    sumHost.replaceChildren();
+    const left = el('div');
+    left.append(
+      document.createTextNode('AI 生态总导入：'),
+      el('b', '', `${fmt(aiB.aiSessions || 0)} 次点击`),
+      document.createTextNode(` / `),
+      el('b', '', `${fmt(aiB.aiUniqueIps || 0)} 独立 IP`),
+      document.createTextNode(` / `),
+      el('b', '', `${fmt(aiB.aiPv || 0)} 访问量 PV`),
+      document.createTextNode(`（其中纯 AI 平台直引 ${fmt(aiB.pureAiSessions || 0)} · 站内 AEO 指南与外围双站 ${fmt(aiB.guideMatrixSessions || 0)} · 外围双站回流 ${fmt(aiB.satelliteSessions || 0)}）`)
+    );
+    const right = el('div');
+    right.append(
+      el('span', 'tag ai', `均停 ${fmtDwell(aiB.aiAvgDwell || 0)}`),
+      document.createTextNode(' '),
+      el('span', 'tag wal', `🔗 连钱包 ${fmt(aiB.aiWalletCnt || 0)}`)
+    );
+    sumHost.append(left, right);
+
+    // 左侧：AI 平台与矩阵来源条形图
+    const engHost = $('ai-engine-bars');
+    engHost.replaceChildren();
+    const engs = aiB.byEngine || [];
+    if (!engs.length) {
+      engHost.append(el('div', 'empty', aiB.snapAiRef
+        ? `当前区间香港爬虫快照记录 AI 引荐 ${fmt(aiB.snapAiRef)} 次，正在实时累积新一轮前端点击与 IP 画像。`
+        : '当前所选时段暂未捕获 AI 平台或 AEO 指南回流会话（可切换「近 30 天」或给外链加上 ?from=chatgpt / ?from=doubao 实测）。'));
+    } else {
+      const maxE = Math.max(1, engs[0].n);
+      engs.slice(0, 10).forEach((e) => {
+        const row = el('div', 'bar-row');
+        row.append(el('span', 'bar-name', e.src));
+        const trk = el('div', 'bar-track');
+        const fl = el('div', 'bar-fill');
+        fl.style.width = Math.max(5, Math.round((e.n / maxE) * 100)) + '%';
+        trk.append(fl);
+        row.append(trk, el('span', 'bar-num', `${fmt(e.n)}次 · ${fmt(e.ips)}IP`));
+        row.title = `${e.src}：${e.n} 次点击 · ${e.ips} 独立 IP · ${e.pv} PV · 均停 ${fmtDwell(e.avgDwell)} · 连钱包 ${e.w}`;
+        row.onclick = () => { fltSrc = e.src; renderVisits(res); $('sec-visits').scrollIntoView({ behavior: 'smooth' }); };
+        engHost.append(row);
+      });
+    }
+
+    // 右侧：纯 AI 带来访客的国家 / 地区分布
+    const ccHost = $('ai-country-bars');
+    ccHost.replaceChildren();
+    const ccs = aiB.byCountry || [];
+    if (!ccs.length) {
+      ccHost.append(el('div', 'empty', '暂无纯 AI 访客国家记录（切换近 30 天或在下方「全部外部客国家分布」查看搜索与海外访客）。'));
+    } else {
+      const maxC = Math.max(1, ccs[0].n);
+      ccs.slice(0, 10).forEach((c) => {
+        const row = el('div', 'bar-row');
+        row.append(el('span', 'bar-name', ccLabel(c.cc)));
+        const trk = el('div', 'bar-track');
+        const fl = el('div', 'bar-fill');
+        fl.style.width = Math.max(5, Math.round((c.n / maxC) * 100)) + '%';
+        trk.append(fl);
+        row.append(trk, el('span', 'bar-num', `${fmt(c.ips)}IP (${c.pct}%)`));
+        row.title = `${ccLabel(c.cc)}：AI 点击 ${c.n} 次 · ${c.ips} 独立 IP · ${c.pv} PV · 均停 ${fmtDwell(c.avgDwell)} · 连钱包 ${c.w}`;
+        row.onclick = () => { fltCc = c.cc; $('flt-cc').value = c.cc; renderVisits(res); $('sec-visits').scrollIntoView({ behavior: 'smooth' }); };
+        ccHost.append(row);
+      });
+    }
+  }
+
+  // ---------- 模块 2：🧠 已被 AI 收录的关键词 & AI 明确引荐查页主题榜 ----------
   function renderAiSearch(res) {
     const aiS = res.aiSearch || { topics: [], usedFullSnap: false };
+    const idxC = res.indexedCoverage || { indexedList: [], unindexedPriority: [], indexedGuideCount: 0, totalPublishedGuides: 71, indexedPct: 0 };
+
+    // 视图 A：已被 AI 收录的关键词清单（问题 2）
+    if (aiFilter === 'indexed') {
+      const list = idxC.indexedList || [];
+      $('aisearch-cnt').textContent = `已收录 ${idxC.indexedGuideCount} / ${idxC.totalPublishedGuides} 篇指南（${idxC.indexedPct}%）· 共 ${fmt(list.length)} 入口`;
+      $('aisearch-sub').textContent = '仅列出主流 AI 爬虫返回 HTTP 200 (2xx) 成功收录的专题关键词页与机器知识库，一眼确认哪些词已经被 AI 收入囊中。';
+      const rows = list.map((x) => {
+        const tdT = el('div');
+        const hd = el('div');
+        hd.style.display = 'flex'; hd.style.alignItems = 'center'; hd.style.gap = '5px'; hd.style.flexWrap = 'wrap';
+        hd.append(el('span', 'cell-main', x.topic));
+        (x.langs || []).forEach((lg) => hd.append(el('span', 'tag lang', lg)));
+        tdT.append(hd, el('span', 'cell-sub mono', x.samplePath));
+        const tdE = el('div', 'eng-row');
+        (x.engines || []).forEach((eg) => tdE.append(el('span', 'tag ai', eg)));
+        return [
+          tdT,
+          tdE,
+          el('span', 'tag ai', '✅ 2xx 已收录'),
+          x.userFetch > 0 ? el('span', 'tag guide', '⚡ ' + fmt(x.userFetch)) : el('span', 'cell-sub', '0'),
+          fmt(x.totalCrawls),
+          fmt(x.humanClicks) + ' 人',
+        ];
+      });
+      buildTable(
+        $('ai-search-tbl'),
+        [
+          { lb: '已被 AI 收录的关键词主题 & 语种' },
+          { lb: '已收录的 AI 引擎' },
+          { lb: '收录状态' },
+          { lb: '实时替人查页', num: true },
+          { lb: '累计抓取', num: true },
+          { lb: '带来进站', num: true },
+        ],
+        rows,
+        '尚无 2xx AI 爬虫收录快照，待香港主机同步后自动展示。'
+      );
+      return;
+    }
+
+    // 视图 B：尚未被 AI 收录的新业务指南缺口（问题 2 + 问题 7）
+    if (aiFilter === 'unindexed') {
+      const miss = idxC.unindexedPriority || [];
+      $('aisearch-cnt').textContent = `待 AI 收录指南 ${fmt(idxC.unindexedCount || miss.length)} 篇（已列前 ${miss.length} 高优先）`;
+      $('aisearch-sub').textContent = '以下指南页已经在站内发布，但 AI 爬虫尚未返回 2xx 收录——建议优先在外围双站（anubispulse.com / lgnswiki.org）与知乎/X 互链助推收录。';
+      const rows = miss.map((x, idx) => [
+        el('span', 'tag ' + (idx < 5 ? 'dc' : 'social'), idx < 5 ? 'P1 优先推录' : 'P2 持续铺量'),
+        el('span', 'cell-main', x.topic),
+        el('span', 'mono', x.path),
+        '同步外围双站内链 + Bing/Google/知乎发问答引蜘蛛',
+      ]);
+      buildTable(
+        $('ai-search-tbl'),
+        [
+          { lb: '优先级' },
+          { lb: '已发布但待 AI 收录的关键词主题' },
+          { lb: '站内静态页路径' },
+          { lb: '建议助推方式' },
+        ],
+        rows,
+        '🎉 全部 71 篇专题指南均已被 AI 引擎成功收录！'
+      );
+      return;
+    }
+
     const list = aiS.topics || [];
     const filtered = list.filter((x) => {
       if (aiFilter === 'live') return x.userFetch > 0;
@@ -257,11 +407,11 @@
       if (aiFilter === 'bounce') return x.diag && x.diag.code === 'high_bounce';
       return true;
     });
-    $('aisearch-cnt').textContent = `显示 ${fmt(filtered.length)} / ${fmt(list.length)} 个 AI 搜索主题`;
+    $('aisearch-cnt').textContent = `显示 ${fmt(filtered.length)} / ${fmt(list.length)} 个 AI 主题 · 已收录 ${idxC.indexedGuideCount}/${idxC.totalPublishedGuides} 指南`;
     if (aiS.usedFullSnap) {
       $('aisearch-sub').textContent = '所选窗口尚无新爬虫快照，已自动对齐最近完整快照中的 AI 实时查页与索引主题，并叠加所选区间实时外部新客。';
     } else {
-      $('aisearch-sub').textContent = '打通「ChatGPT/Claude/Perplexity 实时替人查页 → 索引收录 → 外部进站新客 → 停留/连钱包」，精准优化 AI 来的客户。';
+      $('aisearch-sub').textContent = '打通「ChatGPT/Claude/Perplexity 实时替人查页（说明真人正在问该词且 AI 选中了 ailgns.dev）→ 索引收录 → 外部进站新客 → 停留/连钱包」。';
     }
 
     const rows = filtered.map((x) => {
@@ -562,6 +712,15 @@
       pgMeta.append(el('span', 'cell-sub', `${r.pv || 1} 页` + (r.sc ? ` · 滚屏 ${r.sc}%` : '')));
       if (r.w) pgMeta.append(el('span', 'tag wal', '🔗 已连钱包'));
       tdPg.append(el('span', 'cell-main mono', trail), pgMeta);
+      const actLabels = res.actLabels || {};
+      if (Array.isArray(r.acts) && r.acts.length) {
+        const ac = el('div', 'act-chips');
+        r.acts.slice(0, 4).forEach((code) => {
+          const isConv = !code.startsWith('tab_');
+          ac.append(el('span', 'act-chip' + (isConv ? ' conv' : ''), actLabels[code] || code));
+        });
+        tdPg.append(ac);
+      }
 
       const tdDw = el('span', 'dw ' + dwellClass(r.dwell), fmtDwell(r.dwell));
       return [tdTime, tdIp, tdGeo, tdSrc, tdKw, tdPg, tdDw];
@@ -575,7 +734,7 @@
         { lb: '国家 / 省市' },
         { lb: '外部来源 · 新老客' },
         { lb: 'AI/搜索识别关键词' },
-        { lb: '落地页 → 浏览轨迹' },
+        { lb: '落地页 → 浏览轨迹 & 感兴趣点击' },
         { lb: '停留时长', num: true },
       ],
       rows,
@@ -587,7 +746,45 @@
     );
   }
 
-  // ---------- 模块 3：外部客停留质量 + 400 条客户高频提问 vs AI 蓝海缺口 ----------
+  // ---------- 模块 3：👆 进站客户最感兴趣的点击排行榜 ----------
+  function renderClicks(res) {
+    const pool = clickScope === 'ai'
+      ? ((res.aiBreakdown && res.aiBreakdown.interestClicks) || [])
+      : clickScope === 'ext'
+      ? ((res.live && res.live.ext && res.live.ext.interestClicks) || [])
+      : ((res.live && res.live.interestClicks) || []);
+    const baseSess = clickScope === 'ai'
+      ? ((res.aiBreakdown && res.aiBreakdown.aiSessions) || 0)
+      : clickScope === 'ext'
+      ? ((res.live && res.live.ext && res.live.ext.summary && res.live.ext.summary.total) || 0)
+      : ((res.live && res.live.summary && res.live.summary.total) || 0);
+    const scopeName = clickScope === 'ai' ? 'AI 访客' : clickScope === 'ext' ? '外部引流' : '全站';
+    $('click-badge').textContent = `${scopeName} ${fmt(baseSess)} 会话 · ${pool.length} 项点击`;
+
+    const host = $('click-bars');
+    host.replaceChildren();
+    if (!pool.length) {
+      host.append(el('div', 'empty', clickScope === 'ai'
+        ? '当前时段暂无纯 AI 访客点击记录，可点上方切「全部外部引流」或「全站（含老客）」查看最热点击分布。'
+        : '点击探针已开启，访客进入并点击栏目或按钮后这里会实时排名。'));
+      return;
+    }
+    const maxN = Math.max(1, pool[0].n);
+    pool.slice(0, 14).forEach((c) => {
+      const row = el('div', 'act-bar-row ' + (c.kind || 'route'));
+      row.append(el('span', 'bar-name', c.label));
+      const trk = el('div', 'bar-track');
+      const fl = el('div', 'bar-fill');
+      fl.style.width = Math.max(5, Math.round((c.n / maxN) * 100)) + '%';
+      trk.append(fl);
+      const val = el('span', 'bar-num', `${fmt(c.n)}次 (${c.pct}%)`);
+      row.append(trk, val);
+      row.title = `${c.label}：${c.n} 位访客点击（${c.pct}%）· 均停 ${fmtDwell(c.avgDwell)} · 其中连钱包 ${c.w} 人`;
+      host.append(row);
+    });
+  }
+
+  // ---------- 模块 3右 + 模块 4：外部客停留质量 + 500 条真实客户高频提问 vs AI 蓝海缺口 ----------
   function renderDwellAndChat(res) {
     const view = curLive(res);
     const S = view.summary;
@@ -650,19 +847,21 @@
         : '实时页面留存数据采集中。'
     );
 
-    // 右表：站内 400 条高频需求 vs AI 搜索覆盖（标出蓝海必抢词）
-    const chat = res.chatInsights || { total: 0, humanCnt: 0, topics: [] };
+    // 模块 4：网页客服 400 条 + DeBox 机器人 100 条高频需求 vs AI 收录状态
+    const chat = res.chatInsights || { total: 0, webTotal: 0, deboxTotal: 0, humanCnt: 0, topics: [] };
     const aiTopics = (res.aiSearch && res.aiSearch.topics) || [];
+    const idxSlugs = new Set(((res.indexedCoverage && res.indexedCoverage.indexedList) || []).map((x) => String(x.slug || '').toLowerCase()));
     const aiText = aiTopics.filter((x) => x.totalFetch > 0).map((x) => x.topic + ' ' + x.samplePath).join(' ').toLowerCase();
-    $('chat-cnt').textContent = `${fmt(chat.total)} 条真实提问 · 转人工 ${fmt(chat.humanCnt)}`;
+    $('chat-cnt').textContent = `共 ${fmt(chat.total)} 条提问（网页 ${fmt(chat.webTotal || 0)} · DeBox ${fmt(chat.deboxTotal || 0)} · 转人工 ${fmt(chat.humanCnt)}）`;
 
     buildTable(
       $('chat-tbl'),
       [
-        { lb: '客户高频搜索 / 咨询意图（含原话）' },
-        { lb: 'AI 覆盖状态' },
+        { lb: '客户高频搜索 / 咨询关键词（含真实原话）' },
+        { lb: '渠道分布' },
+        { lb: 'AI 收录状态' },
         { lb: '提问', num: true },
-        { lb: '人工', num: true },
+        { lb: '转人工', num: true },
       ],
       (chat.topics || []).map((t) => {
         const box = el('div');
@@ -672,17 +871,18 @@
           t.samples.forEach((q) => sl.append(el('span', 'sample-q', '“' + q + '”')));
           box.append(sl);
         }
+        const chCell = el('span', 'cell-sub', `网页 ${fmt(t.webN || 0)} · 群/私 ${fmt(t.deboxN || 0)}`);
         const slugHint = String(t.page || '').split('/').filter(Boolean).pop() || '';
-        const covered = slugHint && aiText.includes(slugHint.toLowerCase());
+        const covered = slugHint && (idxSlugs.has(slugHint.toLowerCase()) || aiText.includes(slugHint.toLowerCase()));
         const covTag = t.id === 'other'
           ? el('span', 'tag direct', '长尾词')
           : covered
           ? el('span', 'tag ai', '✅ AI 已收录')
           : el('span', 'tag social', '🎯 蓝海必抢');
         const hCell = t.human > 0 ? el('span', 'tag ' + (t.human >= 3 ? 'dc' : 'direct'), fmt(t.human)) : el('span', 'cell-sub', '0');
-        return [box, covTag, fmt(t.n), hCell];
+        return [box, chCell, covTag, fmt(t.n), hCell];
       }),
-      '暂无站内客户提问记录。'
+      '暂无站内与 DeBox 客户提问记录。'
     );
   }
 
@@ -798,8 +998,10 @@
     const host = $('notes');
     host.replaceChildren();
     const list = [
-      '「仅看外部导入流量（默认）」会自动过滤老客户直接打开网址/书签/钱包历史记录的 Direct 访问，只分析 AI 平台、搜索引擎、站内 AEO 指南进站、社媒外链 (?from=) 以及 14 天内由外部渠道拉来的回访新客。',
-      '「AI 实时查页」对应 ChatGPT-User / Claude-User / Perplexity-User 等由外部真人此刻提问触发的即时取页，最直接反映外部用户正在向 AI 问什么问题。',
+      '「AI 流量占比与国家分布」汇总纯 AI 平台直引（ChatGPT / DeepSeek / 豆包 / Perplexity / Claude / Gemini / Kimi / 秘塔等）+ 站内 AEO 指南进站 + 外围双站矩阵（anubispulse.com / lgnswiki.org）回流，并与全站精准 UV/PV（adm:res）对照计算真实占比。',
+      '「客户问什么词，AI 明确引导了 ailgns.dev」由四重实证共同验证：① ChatGPT-User / Claude-User / Perplexity-User 实时替真人查页（只有真人此刻提问且 AI 决定引用本站才触发）；② 带 AI Referer / utm_source / AI App UA 落地的真实进站；③ 静态 /reference/ 指南页转化进站；④ 外围双站引流。说明：AI 平台出于隐私不会把用户完整对话原话放进 HTTP 头，因此通过「实时查页主题 + 落地词 + 站内 500 条真实客服/DeBox 提问」交叉还原完整搜索词图谱。',
+      '「进站客户感兴趣的点击」实时采集访客进站后点击的业务栏目（LP拼车 / OTC / 跨链桥 / 域名 / 永续 / 闪兑等）与核心转化按钮（连接钱包 / 打开客服 / 加交流群 / 安装 App / 复制地址），历史老会话自动按浏览轨迹与连钱包状态回填。',
+      '「仅看外部导入流量（默认）」会自动过滤老客户直接打开网址/书签/钱包历史记录的 Direct 访问；高流量日优先保护外部/AI 访客记录不被老客刷掉。',
       ...((res.snapshot && res.snapshot.notes) || []),
     ];
     list.forEach((t) => {
@@ -818,7 +1020,9 @@
     $('to').value = res.range.to;
     renderModeBar(res);
     renderKpis(res);
+    renderAiBreakdown(res);
     renderAiSearch(res);
+    renderClicks(res);
     renderStories(res);
     renderVisits(res);
     renderDwellAndChat(res);
@@ -920,6 +1124,15 @@
       aiFilter = bt.dataset.af || '';
       document.querySelectorAll('#ai-tabs .ptab').forEach((x) => x.classList.toggle('on', x === bt));
       if (payload) renderAiSearch(payload);
+    };
+  });
+
+  // 感兴趣点击视角切换（纯 AI / 外部引流 / 全站）
+  document.querySelectorAll('#click-scope-tabs .ptab').forEach((bt) => {
+    bt.onclick = () => {
+      clickScope = bt.dataset.cs || 'ai';
+      document.querySelectorAll('#click-scope-tabs .ptab').forEach((x) => x.classList.toggle('on', x === bt));
+      if (payload) renderClicks(payload);
     };
   });
 
