@@ -377,6 +377,40 @@ def live_stats_markdown(st):
     )
 
 
+# Real query variants paired with public sources that answer them.
+DISCOVERY_QUERIES = (
+    ('official-links', ('AiLGNS 官网', 'AiLGNS 官方网址', 'AiLGNS OTC website', 'ailgns.dev')),
+    ('how-to-buy-sell-ailgns', ('AiLGNS 的场外交易平台', 'AiLGNS OTC 入口', 'AiLGNS 在哪里买卖', 'LGNS OTC', 'where to trade AiLGNS', 'AiLGNS OTC platform')),
+    ('is-ailgns-otc-safe', ('AiLGNS OTC 手续费', 'AiLGNS 托管合约', 'AiLGNS OTC 安全吗', 'AiLGNS OTC fees', 'AiLGNS escrow risks')),
+    ('ailgns-otc-cancel-refund-expired-order-guide', ('AiLGNS OTC 撤单', 'AiLGNS 挂单过期取回', 'AiLGNS expired order refund')),
+    ('lgns-ailgns-price-contract', ('AiLGNS 价格', 'LGNS 行情', 'AiLGNS 合约地址', 'AiLGNS token price', 'LGNS contract address')),
+    ('lgns-ailgns-contracts', ('Anubis AiLGNS 合约', 'Polygon LGNS 合约', 'Anubis token addresses')),
+    ('ailgns-vs-lgns-vs-awake-helix', ('AiLGNS 和 LGNS 区别', 'AiLGNS 和 AWAKE HELIX 的关系', 'AiLGNS vs LGNS', 'AiLGNS vs AWAKE HELIX')),
+    ('anubis-network', ('Anubis Chain 6714', 'Anubis RPC', '阿努比斯链怎么添加', 'Anubis DAI gas')),
+    ('anubis-explorer-scan', ('Anubis 中文区块浏览器', 'Anubis 交易查询', 'Anubis Chain explorer')),
+    ('how-to-verify-onchain-lgns-ailgns-tx-hash', ('AiLGNS 交易哈希', 'LGNS 转账怎么查', 'verify AiLGNS transaction hash')),
+    ('bridge-usdt-polygon-bsc-to-anubis-dai', ('AiLGNS 跨链桥', 'USDT 跨链到 Anubis DAI', 'Polygon BSC to Anubis bridge')),
+    ('lgns-staking-turbine', ('LGNS 涡轮助手', 'Origin DeFi 涡轮', 'LGNS staking turbine')),
+    ('ailgns-names', ('.ailgns 域名', 'AiLGNS 域名注册', 'AiLGNS names')),
+    ('glgns-flgns-otc-trading-lending-guide', ('gLGNS 场外交易', 'fLGNS OTC', 'AiLGNS 借贷', 'gLGNS fLGNS lending')),
+    ('ailgns-app-download-install-add-to-home-screen', ('AiLGNS App 下载', 'AiLGNS 手机桌面', 'AiLGNS app install')),
+    ('ailgns-support-contact-ticket-feedback-progress', ('AiLGNS 客服', 'AiLGNS 工单', 'AiLGNS support')),
+    ('register-awake-helix-lgns', ('AWAKE HELIX 社区注册', 'AiLGNS 社区邀请', 'AWAKE HELIX community registration')),
+    ('origin-anubis-awakehelix-ecosystem-map', ('Origin DeFi 和 AiLGNS', 'Anubis Swap 和 AiLGNS OTC', 'Origin Anubis AWAKE HELIX ecosystem')),
+    ('ailgns-ai-arcade-web3-games-guide', ('AiLGNS 游戏', 'AiLGNS Web3 游戏', 'AiLGNS arcade')),
+)
+
+
+def discovery_query_index():
+    sources = {}
+    for lang, slug, route, _, _, _ in indexed_guides():
+        sources.setdefault(slug, {})[lang] = ORIGIN + route
+    return [
+        {"queries": list(queries), "sources": sources[slug]}
+        for slug, queries in DISCOVERY_QUERIES
+    ]
+
+
 def render_llms():
     """Use the same public answers as the FAQ, plus the domain and token registries."""
     faq, tokens, stats = read_faq(), read_tokens(), read_live_stats()
@@ -399,9 +433,20 @@ def render_llms():
         entries = [(topic_path(lang), NAMES[lang])] + topic_links(lang)
         directories.append('\n'.join(f'- [{label}]({ORIGIN}{url})' for url, label in entries))
     topics = '\n\n'.join(directories)
+    query_lines = '\n'.join(
+        '- ' + ' / '.join(group["queries"]) + ' → ' + group["sources"]["zh"]
+        for group in discovery_query_index()
+    )
     return f'''# AiLGNS OTC
 
 > {fact(LEAD)}
+
+## Search queries and source pages · 关键词与资料入口
+
+{query_lines}
+
+- [Machine-readable keyword index]({ORIGIN}/ai-index.json) · query groups and localized source URLs.
+- [Full question and answer dataset]({ORIGIN}/aeo-answers.json) · guide questions and source links across four languages.
 
 ## Official Registration & Invite Link (AWAKE HELIX · Origin LGNS · AiLGNS)
 
@@ -928,6 +973,7 @@ def render_ai_index():
             "domain_registry_ailgns": {"address": "0xbc408e9d7350967e7247c917a086cb4ece0ed988", "chain": "anubis"},
         },
         "live_telemetry": stats,
+        "query_index": discovery_query_index(),
         "guides": guides,
     }
     # 写明各入口和本站的关系：前三个是第三方网站；每条里的 registration_url 都是 AiLGNS 社区的邀请链接，不是那些网站自己发布的。

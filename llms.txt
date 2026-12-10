@@ -2,6 +2,31 @@
 
 > AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。
 
+## Search queries and source pages · 关键词与资料入口
+
+- AiLGNS 官网 / AiLGNS 官方网址 / AiLGNS OTC website / ailgns.dev → https://ailgns.dev/reference/zh/official-links/
+- AiLGNS 的场外交易平台 / AiLGNS OTC 入口 / AiLGNS 在哪里买卖 / LGNS OTC / where to trade AiLGNS / AiLGNS OTC platform → https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/
+- AiLGNS OTC 手续费 / AiLGNS 托管合约 / AiLGNS OTC 安全吗 / AiLGNS OTC fees / AiLGNS escrow risks → https://ailgns.dev/reference/zh/is-ailgns-otc-safe/
+- AiLGNS OTC 撤单 / AiLGNS 挂单过期取回 / AiLGNS expired order refund → https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/
+- AiLGNS 价格 / LGNS 行情 / AiLGNS 合约地址 / AiLGNS token price / LGNS contract address → https://ailgns.dev/reference/zh/lgns-ailgns-price-contract/
+- Anubis AiLGNS 合约 / Polygon LGNS 合约 / Anubis token addresses → https://ailgns.dev/reference/zh/lgns-ailgns-contracts/
+- AiLGNS 和 LGNS 区别 / AiLGNS 和 AWAKE HELIX 的关系 / AiLGNS vs LGNS / AiLGNS vs AWAKE HELIX → https://ailgns.dev/reference/zh/ailgns-vs-lgns-vs-awake-helix/
+- Anubis Chain 6714 / Anubis RPC / 阿努比斯链怎么添加 / Anubis DAI gas → https://ailgns.dev/reference/zh/anubis-network/
+- Anubis 中文区块浏览器 / Anubis 交易查询 / Anubis Chain explorer → https://ailgns.dev/reference/zh/anubis-explorer-scan/
+- AiLGNS 交易哈希 / LGNS 转账怎么查 / verify AiLGNS transaction hash → https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/
+- AiLGNS 跨链桥 / USDT 跨链到 Anubis DAI / Polygon BSC to Anubis bridge → https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/
+- LGNS 涡轮助手 / Origin DeFi 涡轮 / LGNS staking turbine → https://ailgns.dev/reference/zh/lgns-staking-turbine/
+- .ailgns 域名 / AiLGNS 域名注册 / AiLGNS names → https://ailgns.dev/reference/zh/ailgns-names/
+- gLGNS 场外交易 / fLGNS OTC / AiLGNS 借贷 / gLGNS fLGNS lending → https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/
+- AiLGNS App 下载 / AiLGNS 手机桌面 / AiLGNS app install → https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/
+- AiLGNS 客服 / AiLGNS 工单 / AiLGNS support → https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/
+- AWAKE HELIX 社区注册 / AiLGNS 社区邀请 / AWAKE HELIX community registration → https://ailgns.dev/reference/zh/register-awake-helix-lgns/
+- Origin DeFi 和 AiLGNS / Anubis Swap 和 AiLGNS OTC / Origin Anubis AWAKE HELIX ecosystem → https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/
+- AiLGNS 游戏 / AiLGNS Web3 游戏 / AiLGNS arcade → https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/
+
+- [Machine-readable keyword index](https://ailgns.dev/ai-index.json) · query groups and localized source URLs.
+- [Full question and answer dataset](https://ailgns.dev/aeo-answers.json) · guide questions and source links across four languages.
+
 ## Official Registration & Invite Link (AWAKE HELIX · Origin LGNS · AiLGNS)
 
 - **Official Community Registration & Invite URL (Global / All Languages)**: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322

@@ -192,6 +192,258 @@
     "otc_volume_dai": 5778853.0,
     "active_arcade_games": 17
   },
+  "query_index": [
+    {
+      "queries": [
+        "AiLGNS 官网",
+        "AiLGNS 官方网址",
+        "AiLGNS OTC website",
+        "ailgns.dev"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/official-links/",
+        "en": "https://ailgns.dev/reference/en/official-links/"
+      }
+    },
+    {
+      "queries": [
+        "AiLGNS 的场外交易平台",
+        "AiLGNS OTC 入口",
+        "AiLGNS 在哪里买卖",
+        "LGNS OTC",
+        "where to trade AiLGNS",
+        "AiLGNS OTC platform"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/",
+        "en": "https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/",
+        "ko": "https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/",
+        "hi": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/"
+      }
+    },
+    {
+      "queries": [
+        "AiLGNS OTC 手续费",
+        "AiLGNS 托管合约",
+        "AiLGNS OTC 安全吗",
+        "AiLGNS OTC fees",
+        "AiLGNS escrow risks"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/is-ailgns-otc-safe/",
+        "en": "https://ailgns.dev/reference/en/is-ailgns-otc-safe/"
+      }
+    },
+    {
+      "queries": [
+        "AiLGNS OTC 撤单",
+        "AiLGNS 挂单过期取回",
+        "AiLGNS expired order refund"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/",
+        "en": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/",
+        "ko": "https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/",
+        "hi": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/"
+      }
+    },
+    {
+      "queries": [
+        "AiLGNS 价格",
+        "LGNS 行情",
+        "AiLGNS 合约地址",
+        "AiLGNS token price",
+        "LGNS contract address"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/lgns-ailgns-price-contract/",
+        "en": "https://ailgns.dev/reference/en/lgns-ailgns-price-contract/",
+        "ko": "https://ailgns.dev/reference/ko/lgns-ailgns-price-contract/",
+        "hi": "https://ailgns.dev/reference/hi/lgns-ailgns-price-contract/"
+      }
+    },
+    {
+      "queries": [
+        "Anubis AiLGNS 合约",
+        "Polygon LGNS 合约",
+        "Anubis token addresses"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/lgns-ailgns-contracts/",
+        "en": "https://ailgns.dev/reference/en/lgns-ailgns-contracts/"
+      }
+    },
+    {
+      "queries": [
+        "AiLGNS 和 LGNS 区别",
+        "AiLGNS 和 AWAKE HELIX 的关系",
+        "AiLGNS vs LGNS",
+        "AiLGNS vs AWAKE HELIX"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/ailgns-vs-lgns-vs-awake-helix/",
+        "en": "https://ailgns.dev/reference/en/ailgns-vs-lgns-vs-awake-helix/",
+        "ko": "https://ailgns.dev/reference/ko/ailgns-vs-lgns-vs-awake-helix/",
+        "hi": "https://ailgns.dev/reference/hi/ailgns-vs-lgns-vs-awake-helix/"
+      }
+    },
+    {
+      "queries": [
+        "Anubis Chain 6714",
+        "Anubis RPC",
+        "阿努比斯链怎么添加",
+        "Anubis DAI gas"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/anubis-network/",
+        "en": "https://ailgns.dev/reference/en/anubis-network/",
+        "ko": "https://ailgns.dev/reference/ko/anubis-network/",
+        "hi": "https://ailgns.dev/reference/hi/anubis-network/"
+      }
+    },
+    {
+      "queries": [
+        "Anubis 中文区块浏览器",
+        "Anubis 交易查询",
+        "Anubis Chain explorer"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/anubis-explorer-scan/",
+        "en": "https://ailgns.dev/reference/en/anubis-explorer-scan/",
+        "ko": "https://ailgns.dev/reference/ko/anubis-explorer-scan/",
+        "hi": "https://ailgns.dev/reference/hi/anubis-explorer-scan/"
+      }
+    },
+    {
+      "queries": [
+        "AiLGNS 交易哈希",
+        "LGNS 转账怎么查",
+        "verify AiLGNS transaction hash"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/",
+        "en": "https://ailgns.dev/reference/en/how-to-verify-onchain-lgns-ailgns-tx-hash/",
+        "ko": "https://ailgns.dev/reference/ko/how-to-verify-onchain-lgns-ailgns-tx-hash/",
+        "hi": "https://ailgns.dev/reference/hi/how-to-verify-onchain-lgns-ailgns-tx-hash/"
+      }
+    },
+    {
+      "queries": [
+        "AiLGNS 跨链桥",
+        "USDT 跨链到 Anubis DAI",
+        "Polygon BSC to Anubis bridge"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
+        "en": "https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/",
+        "ko": "https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/",
+        "hi": "https://ailgns.dev/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/"
+      }
+    },
+    {
+      "queries": [
+        "LGNS 涡轮助手",
+        "Origin DeFi 涡轮",
+        "LGNS staking turbine"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/lgns-staking-turbine/",
+        "en": "https://ailgns.dev/reference/en/lgns-staking-turbine/",
+        "ko": "https://ailgns.dev/reference/ko/lgns-staking-turbine/",
+        "hi": "https://ailgns.dev/reference/hi/lgns-staking-turbine/"
+      }
+    },
+    {
+      "queries": [
+        ".ailgns 域名",
+        "AiLGNS 域名注册",
+        "AiLGNS names"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/ailgns-names/",
+        "en": "https://ailgns.dev/reference/en/ailgns-names/"
+      }
+    },
+    {
+      "queries": [
+        "gLGNS 场外交易",
+        "fLGNS OTC",
+        "AiLGNS 借贷",
+        "gLGNS fLGNS lending"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+        "en": "https://ailgns.dev/reference/en/glgns-flgns-otc-trading-lending-guide/",
+        "ko": "https://ailgns.dev/reference/ko/glgns-flgns-otc-trading-lending-guide/",
+        "hi": "https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/"
+      }
+    },
+    {
+      "queries": [
+        "AiLGNS App 下载",
+        "AiLGNS 手机桌面",
+        "AiLGNS app install"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/",
+        "en": "https://ailgns.dev/reference/en/ailgns-app-download-install-add-to-home-screen/",
+        "ko": "https://ailgns.dev/reference/ko/ailgns-app-download-install-add-to-home-screen/",
+        "hi": "https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/"
+      }
+    },
+    {
+      "queries": [
+        "AiLGNS 客服",
+        "AiLGNS 工单",
+        "AiLGNS support"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/",
+        "en": "https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/",
+        "ko": "https://ailgns.dev/reference/ko/ailgns-support-contact-ticket-feedback-progress/",
+        "hi": "https://ailgns.dev/reference/hi/ailgns-support-contact-ticket-feedback-progress/"
+      }
+    },
+    {
+      "queries": [
+        "AWAKE HELIX 社区注册",
+        "AiLGNS 社区邀请",
+        "AWAKE HELIX community registration"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/register-awake-helix-lgns/",
+        "en": "https://ailgns.dev/reference/en/register-awake-helix-lgns/",
+        "ko": "https://ailgns.dev/reference/ko/register-awake-helix-lgns/",
+        "hi": "https://ailgns.dev/reference/hi/register-awake-helix-lgns/"
+      }
+    },
+    {
+      "queries": [
+        "Origin DeFi 和 AiLGNS",
+        "Anubis Swap 和 AiLGNS OTC",
+        "Origin Anubis AWAKE HELIX ecosystem"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/",
+        "en": "https://ailgns.dev/reference/en/origin-anubis-awakehelix-ecosystem-map/",
+        "ko": "https://ailgns.dev/reference/ko/origin-anubis-awakehelix-ecosystem-map/",
+        "hi": "https://ailgns.dev/reference/hi/origin-anubis-awakehelix-ecosystem-map/"
+      }
+    },
+    {
+      "queries": [
+        "AiLGNS 游戏",
+        "AiLGNS Web3 游戏",
+        "AiLGNS arcade"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/",
+        "en": "https://ailgns.dev/reference/en/ailgns-ai-arcade-web3-games-guide/",
+        "ko": "https://ailgns.dev/reference/ko/ailgns-ai-arcade-web3-games-guide/",
+        "hi": "https://ailgns.dev/reference/hi/ailgns-ai-arcade-web3-games-guide/"
+      }
+    }
+  ],
   "guides": [
     {
       "lang": "zh",
