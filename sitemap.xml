@@ -638,6 +638,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-perpetual-hyperliquid-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/en/bridge/</loc>
     <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bridge/"/>
@@ -1149,6 +1158,15 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-perpetual-hyperliquid-guide/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-perpetual-hyperliquid-guide/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-perpetual-hyperliquid-guide/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/"/>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/</loc>
@@ -1682,6 +1700,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-perpetual-hyperliquid-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/ko/ailgns-power-hashrate-accelerator-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/hi/</loc>
     <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
@@ -2211,5 +2238,14 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-perpetual-hyperliquid-guide/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-perpetual-hyperliquid-guide/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-perpetual-hyperliquid-guide/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/hi/ailgns-power-hashrate-accelerator-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-power-hashrate-accelerator-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/"/>
   </url>
 </urlset>

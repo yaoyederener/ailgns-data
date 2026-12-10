@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "5da7fe7f55487dca18eff3fdae7f465dd691d86fe0abe5836d29e0fd0f3f1b60"
+    "h": "5b69c60730d1bf9aff3c9debf81838e8b9147b639672020cad6cfb9c4abee3d9"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -46,6 +46,10 @@
   "/reference/en/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-10",
     "h": "e4ce6fa190de248c9a88dc902451466cd67b10be23c71bf6de80d5f3302acded"
+  },
+  "/reference/en/ailgns-power-hashrate-accelerator-guide/": {
+    "d": "2026-12-10",
+    "h": "0fce61d3879ca2e434f56463cb34d659210c09b4b9491b0c46e58a993fcbbef4"
   },
   "/reference/en/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
@@ -265,7 +269,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "230e18ca602fa623d12d4a614c2278450b1e3b913657fe452fa5074e7202a575"
+    "h": "d0f227be62059f9815ca794e0e3ae6092f6a7eefeee4209767676c34d0272cd7"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -302,6 +306,10 @@
   "/reference/hi/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-10",
     "h": "83cd3d03308ec8a2923bad483d8084800066a74c118587a0bb09f21f488fb0d9"
+  },
+  "/reference/hi/ailgns-power-hashrate-accelerator-guide/": {
+    "d": "2026-12-10",
+    "h": "eff5fe28533ddf5bdbad954652ab0e333ed331e211d564661e23b9bd846a8b92"
   },
   "/reference/hi/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
@@ -501,7 +509,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "eb1926287d06ea63e1d53d6db6a3d9eaf043e3a9e233f15b3cef1527fe7d503a"
+    "h": "a379309497ca21dcbca950814bbaae360d25cf6ee0377ee8f92ca6f1bf273860"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -538,6 +546,10 @@
   "/reference/ko/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-10",
     "h": "c1edd7af45db2faa2ff5e7ede29a7ef3586265f8fcbe6be6aac05bfa0ac5cf75"
+  },
+  "/reference/ko/ailgns-power-hashrate-accelerator-guide/": {
+    "d": "2026-12-10",
+    "h": "b6dbcdb408bcbcf30d68f31f04bce85ba41db0561195041e940fc4a9850a5701"
   },
   "/reference/ko/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
@@ -737,7 +749,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "26a5193f3711aea135b9982b00d7543bc7db17a90e4976051f8b89d1b12e463b"
+    "h": "2e3b226d73844f62b50fed39c695cf217152a514ccadb2b1b7990bb0c70ff84d"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -778,6 +790,10 @@
   "/reference/zh/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-10",
     "h": "ea68063b82b0de1e17596edb5c808cee3fe7460320a9584da118b33a075297ce"
+  },
+  "/reference/zh/ailgns-power-hashrate-accelerator-guide/": {
+    "d": "2026-12-10",
+    "h": "f8e05218b72317f14aa5407789495a368f34bc4978ca668e94f5cf07e5412c57"
   },
   "/reference/zh/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",

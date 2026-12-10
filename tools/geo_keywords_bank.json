@@ -1,50 +1,27 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T07:58:07Z",
+  "updated_utc": "2026-12-10T08:19:58Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1884,
+    "total_unique_keywords": 1892,
     "by_lang": {
-      "zh": 1344,
-      "en": 379,
+      "zh": 1349,
+      "en": 382,
       "ko": 93,
       "hi": 68
     },
-    "existing_reference_slugs": 64,
+    "existing_reference_slugs": 65,
     "faq_questions": 113,
-    "covered_clusters": 34,
-    "pending_clusters": 9,
+    "covered_clusters": 35,
+    "pending_clusters": 8,
     "live_harvest_counts": {
-      "zh": 118,
-      "en": 57,
+      "zh": 120,
+      "en": 59,
       "ko": 29,
-      "hi": 40
+      "hi": 39
     }
   },
   "pending_clusters": [
-    {
-      "slug": "ailgns-power-hashrate-accelerator-guide",
-      "category": "turbine_and_power",
-      "priority": 88,
-      "route": "#/power",
-      "target_sites": [
-        "ailgns.dev",
-        "awakehelix.io/#/swap"
-      ],
-      "angle": "AiLGNS 抢算力加速（#/power）与 00:00 / 12:00 额度抢购准备：提前授权与高 Gas 提速教程",
-      "keywords": [
-        "ailgns 抢算力",
-        "awake helix 抢算力 00:00 12:00",
-        "算力额度怎么抢",
-        "ailgns hashrate accelerator",
-        "awake helix power quota guide",
-        "ailgns 해시레이트 선점",
-        "ailgns power mining quota"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/power"
-    },
     {
       "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
       "category": "swap_stocks_and_perp",
@@ -341,6 +318,29 @@
       "status": "covered",
       "covered_by": "ailgns-perpetual-hyperliquid-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/"
+    },
+    {
+      "slug": "ailgns-power-hashrate-accelerator-guide",
+      "category": "turbine_and_power",
+      "priority": 88,
+      "route": "#/power",
+      "target_sites": [
+        "ailgns.dev",
+        "awakehelix.io/#/swap"
+      ],
+      "angle": "AiLGNS 抢算力加速（#/power）与 00:00 / 12:00 额度抢购准备：提前授权与高 Gas 提速教程",
+      "keywords": [
+        "ailgns 抢算力",
+        "awake helix 抢算力 00:00 12:00",
+        "算力额度怎么抢",
+        "ailgns hashrate accelerator",
+        "awake helix power quota guide",
+        "ailgns 해시레이트 선점",
+        "ailgns power mining quota"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-power-hashrate-accelerator-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"
     },
     {
       "slug": "ailgns-stocks-and-multichain-swap-guide",
@@ -1013,17 +1013,18 @@
       "奥拉丁LGNS币今日价格",
       "奥拉丁LGNS官网下载",
       "奥拉丁LGNS最新价格",
-      "奥拉丁货币最新消息",
       "奥拉丁诈骗案的详细经过",
       "奥拉丁的最新公告",
+      "奥拉丁币今天大涨原因",
+      "奥拉丁怎么样",
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
-      "奥拉丁今日最新行情",
       "奥拉丁官网",
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
+      "奥拉丁货币最新消息",
       "origin奥拉丁官网",
       "奥拉丁中国官方网站",
       "奥拉丁助手",
@@ -1084,7 +1085,8 @@
       "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "LGNs官网首页",
-      "lgns官网入口"
+      "lgns官网入口",
+      "LGNS和起源币的区别"
     ],
     "en": [
       "origindefi",
@@ -1092,6 +1094,7 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
+      "origin defi",
       "origin definizione",
       "origin defined",
       "origindefi.io lgns",
@@ -1122,6 +1125,7 @@
       "staking origin lgns adalah",
       "apa itu origin staking lgns",
       "what is staking mean",
+      "staking lgns origin",
       "anubis chain rpc",
       "are the gold gods chains real",
       "lgns price",
@@ -1191,22 +1195,21 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix protocol",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
-      "awake helix.io",
       "awake helix price",
+      "awake helix.io",
       "lgns token kya hai",
-      "lgns token kya hai in hindi",
-      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
+      "lgns token ka price kya hai",
       "lgns coin price in india",
-      "lgns coin price in india today",
       "lgns coin price in india 2027",
+      "lgns coin price in india today",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2026",
       "lgns coin price in india 2025",
+      "lgns coin price in india 2026",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -1478,9 +1481,8 @@
       "keyword": "ailgns hashrate accelerator",
       "lang": "en",
       "slug": "ailgns-power-hashrate-accelerator-guide",
-      "url": "https://ailgns.dev/#/power",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns inbox wallet sign",
@@ -1673,12 +1675,18 @@
       "status": "covered"
     },
     {
+      "keyword": "AiLGNS Power Hashrate Accelerator (#/power) Guide: 00:00 / 12:00 Quota Pre-Approval & Priority Gas",
+      "lang": "en",
+      "slug": "ailgns-power-hashrate-accelerator-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns power mining quota",
       "lang": "en",
       "slug": "ailgns-power-hashrate-accelerator-guide",
-      "url": "https://ailgns.dev/#/power",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns prediction game guide",
@@ -2357,9 +2365,8 @@
       "keyword": "awake helix power quota guide",
       "lang": "en",
       "slug": "ailgns-power-hashrate-accelerator-guide",
-      "url": "https://ailgns.dev/#/power",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "awake helix price",
@@ -3310,6 +3317,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origin defi",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -3813,6 +3828,14 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "staking lgns origin",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "staking origin lgns adalah",
       "lang": "en",
       "slug": null,
@@ -4055,6 +4078,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS पावर हैशरेट एक्सेलरेटर (#/power) गाइड: 00:00 / 12:00 कोटा प्री-अप्रूवल और हाई गैस सेटअप",
+      "lang": "hi",
+      "slug": "ailgns-power-hashrate-accelerator-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS लिक्विडिटी हेल्पर (#/earn) गाइड: सिंगल-टोकन LP ज़ैप, क्लेम और 0-टैक्स अनस्प्लिट",
       "lang": "hi",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
@@ -4285,7 +4315,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka rate kya hai",
+      "keyword": "lgns token ka price kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4293,7 +4323,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token kya hai in hindi",
+      "keyword": "lgns token ka rate kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4363,14 +4393,6 @@
       "url": "https://ailgns.dev/reference/hi/",
       "source": "seed",
       "status": "seed"
-    },
-    {
-      "keyword": "origin lgns token kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origin lgns website login",
@@ -4709,9 +4731,15 @@
       "keyword": "ailgns 해시레이트 선점",
       "lang": "ko",
       "slug": "ailgns-power-hashrate-accelerator-guide",
-      "url": "https://ailgns.dev/#/power",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 해시레이트 선점 가속(#/power) 가이드: 00:00 / 12:00 쿼터 사전 승인 및 고가스 설정",
+      "lang": "ko",
+      "slug": "ailgns-power-hashrate-accelerator-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 홈 화면에 추가",
@@ -4846,14 +4874,6 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "Origin Defi",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -5517,9 +5537,15 @@
       "keyword": "ailgns 抢算力",
       "lang": "zh",
       "slug": "ailgns-power-hashrate-accelerator-guide",
-      "url": "https://ailgns.dev/#/power",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 抢算力加速（#/power）教程：00:00 / 12:00 算力额度提前授权与高 Gas 抢购攻略",
+      "lang": "zh",
+      "slug": "ailgns-power-hashrate-accelerator-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 挂单 到期 退回",
@@ -6174,9 +6200,8 @@
       "keyword": "awake helix 抢算力 00:00 12:00",
       "lang": "zh",
       "slug": "ailgns-power-hashrate-accelerator-guide",
-      "url": "https://ailgns.dev/#/power",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "AWAKE HELIX 的 AiLGNS/LGNS LP 怎么退出？撤押、拆回两种币，或整份挂 OTC 卖成 DAI",
@@ -6490,6 +6515,14 @@
     },
     {
       "keyword": "lgns合约地址查询",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "LGNS和起源币的区别",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9115,6 +9148,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "取消退款",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "叠加",
       "lang": "zh",
       "slug": "faq",
@@ -9639,14 +9679,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁今日最新行情",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "奥拉丁助手",
       "lang": "zh",
       "slug": null,
@@ -9687,7 +9719,23 @@
       "status": "live_signal"
     },
     {
+      "keyword": "奥拉丁币今天大涨原因",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "奥拉丁币最新行情今天",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁怎么样",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -10485,7 +10533,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "怎么玩「LP 拼车（442 分账）」？发车前能退款吗？官方撮合专户地址是多少？",
+      "keyword": "怎么玩「LP 拼车（442 分账）」？发车前能退款或撤销退款吗？官方撮合专户地址是多少？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -11270,6 +11318,13 @@
     },
     {
       "keyword": "撤销授权",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "撤销退款",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12871,9 +12926,8 @@
       "keyword": "算力额度怎么抢",
       "lang": "zh",
       "slug": "ailgns-power-hashrate-accelerator-guide",
-      "url": "https://ailgns.dev/#/power",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "繁体",
