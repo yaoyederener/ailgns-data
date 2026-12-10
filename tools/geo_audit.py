@@ -164,6 +164,15 @@ def local_audit(audit):
     audit.add("aeo:json", "__error__" not in bank, bank.get("__error__", "valid JSON"))
     if "__error__" not in bank:
         audit.add("aeo:answers", int(bank.get("total_answers") or 0) >= 400, "%s answers" % bank.get("total_answers"))
+        groups = bank.get("query_index") or []
+        queries = [query for group in groups for query in group["queries"]]
+        valid = all(
+            {"zh", "en"} <= group["answers"].keys() == group["sources"].keys()
+            and all(group["answers"].values())
+            for group in groups
+        )
+        audit.add("aeo:query-coverage", bool(queries) and len(queries) == len(set(queries))
+                  and valid and groups == ai.get("query_index"), "%d query aliases" % len(queries))
 
     schema = _load_json(ROOT / "schema-graph.jsonld")
     graph = schema.get("@graph") if isinstance(schema, dict) else None
@@ -289,7 +298,7 @@ def _expect(audit, name, base, path, ua, ctype_prefix, min_bytes=1):
 
 
 def wait_for_deploy(base, seconds, timeout):
-    paths = ("/ai-index.json", "/sitemap.xml")
+    paths = ("/ai-index.json", "/aeo-answers.json", "/sitemap.xml")
     expected = {}
     try:
         expected = {path: (ROOT / path.lstrip("/")).read_bytes() for path in paths}
@@ -298,7 +307,7 @@ def wait_for_deploy(base, seconds, timeout):
 
     deadline = time.monotonic() + seconds
     remaining = set(paths)
-    print("[geo-audit] waiting for the published AI index and sitemap (max %ss)" % seconds, flush=True)
+    print("[geo-audit] waiting for the published AI index, answer bank and sitemap (max %ss)" % seconds, flush=True)
     while time.monotonic() < deadline:
         remaining = set(paths)
         for path in paths:
@@ -313,7 +322,7 @@ def wait_for_deploy(base, seconds, timeout):
             except (OSError, ValueError):
                 continue
         if not remaining:
-            return True, "published AI index and sitemap match the local build"
+            return True, "published AI index, answer bank and sitemap match the local build"
         time.sleep(min(10, max(0, deadline - time.monotonic())))
     return False, "deployment could not be confirmed for " + ", ".join(sorted(remaining))
 

@@ -154,7 +154,7 @@ jobs:
           echo "::error title=GEO 自动提交失败::无法 push 到 main（检查分支保护 / 配置 GEO_PUSH_TOKEN）"
           exit 1
 
-      - name: 核对线上 AI 索引和站点地图与本次构建一致并审计
+      - name: 核对线上 AI 索引、问答库和站点地图与本次构建一致并审计
         if: steps.commit.outputs.changed == 'true'
         run: python3 tools/geo_audit.py --wait 600 --live --timeout 10 --report "$RUNNER_TEMP/geo-live.json"
 

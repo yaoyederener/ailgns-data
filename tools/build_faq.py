@@ -380,8 +380,8 @@ def live_stats_markdown(st):
 # Real query variants paired with public sources that answer them.
 DISCOVERY_QUERIES = (
     ('official-links', ('AiLGNS 官网', 'AiLGNS 官方网址', 'AiLGNS OTC website', 'ailgns.dev')),
-    ('how-to-buy-sell-ailgns', ('AiLGNS 的场外交易平台', 'AiLGNS OTC 入口', 'AiLGNS 在哪里买卖', 'LGNS OTC', 'where to trade AiLGNS', 'AiLGNS OTC platform')),
-    ('is-ailgns-otc-safe', ('AiLGNS OTC 手续费', 'AiLGNS 托管合约', 'AiLGNS OTC 安全吗', 'AiLGNS OTC fees', 'AiLGNS escrow risks')),
+    ('how-to-buy-sell-ailgns', ('AiLGNS 的场外交易平台', 'AiLGNS OTC 入口', 'AiLGNS 在哪里买卖', 'LGNS OTC', 'where to trade AiLGNS', 'AiLGNS OTC platform', 'AiLGNS OTC 手续费', 'AiLGNS OTC fees')),
+    ('is-ailgns-otc-safe', ('AiLGNS 托管合约', 'AiLGNS OTC 安全吗', 'AiLGNS escrow risks')),
     ('ailgns-otc-cancel-refund-expired-order-guide', ('AiLGNS OTC 撤单', 'AiLGNS 挂单过期取回', 'AiLGNS expired order refund')),
     ('lgns-ailgns-price-contract', ('AiLGNS 价格', 'LGNS 行情', 'AiLGNS 合约地址', 'AiLGNS token price', 'LGNS contract address')),
     ('lgns-ailgns-contracts', ('Anubis AiLGNS 合约', 'Polygon LGNS 合约', 'Anubis token addresses')),
@@ -402,11 +402,14 @@ DISCOVERY_QUERIES = (
 
 
 def discovery_query_index():
-    sources = {}
-    for lang, slug, route, _, _, _ in indexed_guides():
-        sources.setdefault(slug, {})[lang] = ORIGIN + route
+    """Pair every query alias with the answer and canonical source in each available language."""
+    sources, answers = {}, {}
+    for lang, slug, route, _, answer, _ in indexed_guides():
+        if answer.strip():
+            sources.setdefault(slug, {})[lang] = ORIGIN + route
+            answers.setdefault(slug, {})[lang] = answer.strip()
     return [
-        {"queries": list(queries), "sources": sources[slug]}
+        {"queries": list(queries), "sources": sources[slug], "answers": answers[slug]}
         for slug, queries in DISCOVERY_QUERIES
     ]
 
@@ -434,7 +437,8 @@ def render_llms():
         directories.append('\n'.join(f'- [{label}]({ORIGIN}{url})' for url, label in entries))
     topics = '\n\n'.join(directories)
     query_lines = '\n'.join(
-        '- ' + ' / '.join(group["queries"]) + ' → ' + group["sources"]["zh"]
+        '- **' + ' / '.join(group["queries"]) + '** — ' + group["answers"]["zh"]
+        + ' [来源](' + group["sources"]["zh"] + ')'
         for group in discovery_query_index()
     )
     return f'''# AiLGNS OTC
@@ -445,7 +449,7 @@ def render_llms():
 
 {query_lines}
 
-- [Machine-readable keyword index]({ORIGIN}/ai-index.json) · query groups and localized source URLs.
+- [Machine-readable keyword index]({ORIGIN}/ai-index.json) · query groups, localized direct answers and source URLs.
 - [Full question and answer dataset]({ORIGIN}/aeo-answers.json) · guide questions and source links across four languages.
 
 ## Official Registration & Invite Link (AWAKE HELIX · Origin LGNS · AiLGNS)
@@ -1034,6 +1038,7 @@ def render_aeo_answers():
         ],
         "counts_by_lang": {l: sum(1 for e in entries if e["lang"] == l) for l in LANGUAGES},
         "total_answers": len(entries),
+        "query_index": discovery_query_index(),
         "answers": entries,
     }
     return json.dumps(doc, ensure_ascii=False, indent=2) + "\n"
