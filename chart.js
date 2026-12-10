@@ -6,10 +6,10 @@
   "use strict";
   var A = window.AIL;
   var FAV_KEY = "ave:anubis:favs";
-  var MKT_CACHE = "ave:anubis:mkt:v2";
+  var MKT_CACHE = "ave:anubis:mkt:v3";
   var timer = 0, kc = null;
   var mkt = null, lpQuoteMem = null;
-  var curTab = "hot", curSort = "hot", curDir = -1, curQuery = "", showLimit = 60;
+  var curTab = "hot", curSort = "vol24", curDir = -1, curQuery = "", showLimit = 60, showUnpooled = false;
   var detailTab = "trades", tradeFilter = "all", activePoolAddr = "";
 
   function isZh() { return !window.AIL_LANG || /^zh/i.test(window.AIL_LANG) || window.AIL_LANG === "hant"; }
@@ -94,7 +94,7 @@
     var hue = hashHue(tk && (tk.addr || tk.sym));
     var bg = "linear-gradient(135deg,hsl(" + hue + ",72%,56%),hsl(" + ((hue + 38) % 360) + ",74%,45%))";
     var img = tk && tk.ico ? '<img src="' + esc(tk.ico) + '" alt="" width="' + sz + '" height="' + sz + '" loading="lazy" data-ave-img>' : "";
-    return '<span class="ave-av" style="width:' + sz + "px;height:" + sz + "px;background:" + bg + '"><i>' + esc(sym) + "</i>" + img + '<em class="ave-ch" title="Anubis">A</em></span>';
+    return '<span class="ave-av" style="width:' + sz + "px;height:" + sz + "px;background:" + bg + '"><i>' + esc(sym) + "</i>" + img + '<em class="ave-ch" title="Anubis 链"><img src="icons/tokens/chain-anubis.png?v=4" alt="" width="15" height="15"></em></span>';
   }
   function bindImgFallback(root) {
     if (!root) return;
@@ -174,25 +174,46 @@
     } else if (curTab === "fav") {
       raw = raw.filter(function (t) { return favs.indexOf(low(t.addr)) >= 0; });
     } else if (curTab === "hot") {
-      raw = raw.filter(function (t) { return (t.liq >= 20 || t.vol24 > 0 || t.cat === "core") && t.verify !== "fake"; });
+      raw = raw.filter(function (t) { return t.px > 0 && (t.liq >= 20 || t.vol24 > 0 || t.cat === "core") && t.verify !== "fake"; });
+    } else if (curTab === "swing") {
+      raw = raw.filter(function (t) { return t.px > 0 && t.c24 !== null && isFinite(t.c24) && t.liq >= 200 && t.verify !== "fake"; });
+      raw.sort(function (a, b) {
+        var d = Math.abs(b.c24) - Math.abs(a.c24);
+        return d !== 0 ? d : ((b.vol24 || 0) - (a.vol24 || 0));
+      });
+      return raw;
     } else if (curTab === "gain") {
-      raw = raw.filter(function (t) { return t.c24 !== null && isFinite(t.c24) && t.liq >= 500 && t.verify !== "fake"; });
+      raw = raw.filter(function (t) { return t.px > 0 && t.c24 !== null && isFinite(t.c24) && t.liq >= 200 && t.verify !== "fake"; });
       raw.sort(function (a, b) { return (b.c24 || -9999) - (a.c24 || -9999); });
       return raw;
     } else if (curTab === "lose") {
-      raw = raw.filter(function (t) { return t.c24 !== null && isFinite(t.c24) && t.liq >= 500 && t.verify !== "fake"; });
+      raw = raw.filter(function (t) { return t.px > 0 && t.c24 !== null && isFinite(t.c24) && t.liq >= 200 && t.verify !== "fake"; });
       raw.sort(function (a, b) { return (a.c24 || 9999) - (b.c24 || 9999); });
       return raw;
     } else if (curTab === "core") {
-      raw = raw.filter(function (t) { return t.cat === "core" || t.cat === "eco" || t.cat === "major"; });
+      raw = raw.filter(function (t) { return t.px > 0 && (t.cat === "core" || t.cat === "eco" || t.cat === "major"); });
     } else if (curTab === "stock") {
-      raw = raw.filter(function (t) { return t.cat === "stock"; });
+      raw = raw.filter(function (t) { return t.px > 0 && t.cat === "stock"; });
     } else if (curTab === "new") {
-      raw = raw.filter(function (t) { return t.isNew || t.isAiSwap || t.cat === "aiswap" || t.cat === "meme"; });
+      raw = raw.filter(function (t) { return t.px > 0 && t.verify !== "fake" && (t.isNew || t.isAiSwap || t.cat === "aiswap" || (t.cat === "meme" && t.liq >= 10)); });
+    } else if (curTab === "all" && !showUnpooled) {
+      raw = raw.filter(function (t) { return t.px > 0; });
     }
 
-    if (curSort !== "hot") {
+    if (curSort === "vol24" && curDir < 0) {
       raw.sort(function (a, b) {
+        var pa = a.px > 0 ? 1 : 0, pb = b.px > 0 ? 1 : 0;
+        if (pa !== pb) return pb - pa;
+        if ((b.vol24 || 0) !== (a.vol24 || 0)) return (b.vol24 || 0) - (a.vol24 || 0);
+        var ma = a.c24 !== null && isFinite(a.c24) ? Math.abs(a.c24) : -1;
+        var mb = b.c24 !== null && isFinite(b.c24) ? Math.abs(b.c24) : -1;
+        if (mb !== ma && (b.liq >= 200 || a.liq >= 200)) return mb - ma;
+        return (b.liq || 0) - (a.liq || 0);
+      });
+    } else if (curSort !== "hot") {
+      raw.sort(function (a, b) {
+        var pa = a.px > 0 ? 1 : 0, pb = b.px > 0 ? 1 : 0;
+        if (pa !== pb) return pb - pa;
         var va = Number(a[curSort]), vb = Number(b[curSort]);
         if (!isFinite(va)) va = -1e18;
         if (!isFinite(vb)) vb = -1e18;
@@ -239,7 +260,7 @@
       '<span class="ave-star dim">💧</span>' +
       '<a class="ave-main" href="#/chart/lp">' +
         '<div class="ave-tok">' +
-          '<span class="ave-av" style="width:34px;height:34px;background:linear-gradient(135deg,#7c3aed,#2563eb)"><img src="icons/tokens/lp.png?v=2" alt="" width="34" height="34" data-ave-img><em class="ave-ch">A</em></span>' +
+          '<span class="ave-av" style="width:34px;height:34px;background:linear-gradient(135deg,#7c3aed,#2563eb)"><img src="icons/tokens/lp.png?v=2" alt="" width="34" height="34" data-ave-img><em class="ave-ch" title="Anubis 链"><img src="icons/tokens/chain-anubis.png?v=4" alt="" width="15" height="15"></em></span>' +
           '<div class="ave-nm"><div class="ave-nml"><b>AiLGNS-LGNS LP</b><em class="ave-bdg core">' + T("参考价") + '</em></div><small>' + T("按池内双币 DEX 卖出折算 · 去 OTC 买卖") + "</small></div>" +
         "</div>" +
         '<div class="ave-c-px"><b>' + px + '</b><small class="ave-m-vol">DAI / LP</small></div>' +
@@ -254,8 +275,9 @@
     var st = mkt && mkt.stats;
     var kEl = document.getElementById("ave-kpis");
     if (kEl) {
+      var pricedCnt = st ? (st.pricedTokens || st.liquidTokens || st.totalTokens) : null;
       kEl.innerHTML =
-        '<div><span>' + T("Anubis 收录代币") + '</span><b>' + (st ? st.totalTokens : "…") + "</b></div>" +
+        '<div><span>' + T("Anubis 有价币") + '</span><b>' + (st ? (pricedCnt + " / " + st.totalTokens) : "…") + "</b></div>" +
         '<div><span>' + T("活跃流动池") + '</span><b>' + (st ? st.activePools : "…") + "</b></div>" +
         '<div><span>' + T("24h 全链成交") + '</span><b class="hi">' + (st ? usd(st.totalVol24) : "…") + "</b></div>" +
         '<div><span>' + T("全链池子 TVL") + '</span><b class="ok">' + (st ? usd(st.totalLiq) : "…") + "</b></div>";
@@ -288,9 +310,14 @@
       return;
     }
 
+    var unpooledCnt = (!q && curTab === "all" && !showUnpooled && mkt && mkt.tokens)
+      ? mkt.tokens.filter(function (t) { return !(t.px > 0); }).length
+      : 0;
     var moreHtml = list.length > vis.length
       ? '<button type="button" class="ave-more-btn" id="ave-more">' + T("展开更多 Anubis 代币") + "（" + T("已显示") + " " + vis.length + " / " + list.length + "）</button>"
-      : "";
+      : (unpooledCnt > 0
+          ? '<button type="button" class="ave-more-btn" id="ave-unpooled">' + T("查看暂未建池链上合约") + "（" + unpooledCnt + "）</button>"
+          : "");
 
     rowsEl.innerHTML = directHtml + vis.map(rowHtml).join("") + lpExtra + moreHtml;
     bindImgFallback(rowsEl);
@@ -304,6 +331,8 @@
     });
     var mb = document.getElementById("ave-more");
     if (mb) mb.onclick = function () { showLimit += 60; paintListBody(); };
+    var ub = document.getElementById("ave-unpooled");
+    if (ub) ub.onclick = function () { showUnpooled = true; showLimit = 120; paintListBody(); };
   }
 
   function sortArrow(col) {
@@ -313,10 +342,11 @@
 
   function paintListShell(id) {
     var tabs = [
-      ["hot",   "🔥 " + T("热门")],
-      ["fav",   "⭐ " + T("自选") + '<i id="ave-fav-cnt"></i>'],
+      ["hot",   "🔥 " + T("成交榜")],
+      ["swing", "⚡ " + T("波动榜")],
       ["gain",  "📈 " + T("涨幅榜")],
       ["lose",  "📉 " + T("跌幅榜")],
+      ["fav",   "⭐ " + T("自选") + '<i id="ave-fav-cnt"></i>'],
       ["core",  "🏛️ " + T("生态核心")],
       ["stock", "🇺🇸 " + T("链上美股")],
       ["new",   "🆕 " + T("新币 / AiSwap")],
@@ -328,7 +358,7 @@
         '<section class="card ave-hero">' +
           '<div class="ave-htop">' +
             '<div class="ave-hl">' +
-              '<span class="ave-logo"><img src="icons/tokens/anubis.png?v=1" alt="Anubis" width="28" height="28"></span>' +
+              '<span class="ave-logo"><img src="icons/tokens/chain-anubis.png?v=4" alt="Anubis" width="32" height="32"></span>' +
               '<div><h2>' + T("Anubis 看盘") + ' <em class="ave-pill">' + T("Ave 行情") + '</em></h2><p class="muted">' + T("仅展示 Anubis 公链（Chain 6714）全部代币 · 链上实时 K 线与成交") + "</p></div>" +
             "</div>" +
             '<button type="button" class="ave-ref" id="ave-ref" aria-label="' + T("刷新") + '"><i class="ave-dot"></i> ' + T("实时") + " ↻</button>" +
@@ -382,10 +412,13 @@
     Array.prototype.forEach.call(document.querySelectorAll("#ave-tabs [data-tab]"), function (b) {
       b.onclick = function () {
         curTab = b.getAttribute("data-tab");
-        if (curTab === "gain" || curTab === "lose") curSort = "c24";
-        else curSort = "hot";
+        if (curTab === "gain") { curSort = "c24"; curDir = -1; }
+        else if (curTab === "lose") { curSort = "c24"; curDir = 1; }
+        else if (curTab === "swing") { curSort = "c24"; curDir = -1; }
+        else { curSort = "vol24"; curDir = -1; }
         showLimit = 60;
-        Array.prototype.forEach.call(document.querySelectorAll("#ave-tabs [data-tab]"), function (x) { x.classList.toggle("on", x === b); });
+        showUnpooled = false;
+        paintListShell(id);
         paintListBody();
       };
     });

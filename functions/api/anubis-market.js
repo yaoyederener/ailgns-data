@@ -43,11 +43,14 @@ const TOPIC_V3_SWAP = "0xc42079f94a6350d7e6235f29174924f928cc2ac818eb64fed8004e1
 const STABLES = new Set([DAI, OLD_USDT, LZ_USDT, USDC]);
 const QUOTES_ORDER = [DAI, LZ_USDT, OLD_USDT, USDC, AILGNS, LGNS];
 
-const K_GT_SNAP  = "ave:gt:v2";
-const K_GT_LOCK  = "ave:gt:lock";
-const K_BS_SNAP  = "ave:bs:v2";
-const K_BS_LOCK  = "ave:bs:lock";
-const K_MKT_SNAP = "ave:mkt:v2";
+const K_GT_SNAP  = "ave:gt:v3";
+const K_GT_LOCK  = "ave:gt:lock3";
+const K_BS_SNAP  = "ave:bs:v3";
+const K_BS_LOCK  = "ave:bs:lock3";
+const K_RPC_IDX  = "ave:rpcidx:v1";
+const K_RPC_LOCK = "ave:rpcidx:lock1";
+const K_PMETA    = "ave:pmeta:v1";
+const K_MKT_SNAP = "ave:mkt:v3";
 
 // 核心内置 Anubis 代币元数据（本地高清图标 + 分类 + 交易直达 + 安全标签）
 const CORE_CATALOG = [
@@ -60,17 +63,17 @@ const CORE_CATALOG = [
   { slug: "usdt",   addr: OLD_USDT, sym: "USDT", name: "Anubis Bridge USDT",   dec: 6,  cat: "core", verify: "official", ico: "icons/tokens/usdt.png?v=1",   pool: "0x882df4b0fb50a229c3b4124eb18c759911485bfb", kind: "v2", base: DAI, baseDec: 18, baseSym: "DAI", dex: "RocketSwap", trade: "#/usdt", tradeLb: "去 USDT 跨链桥", rank: 940 },
   { slug: "usdc",   addr: USDC,   sym: "USDC",   name: "Anubis USDC",          dec: 6,  cat: "core", verify: "official", ico: "icons/tokens/usdc.png?v=1",   pool: "0x02fece8875b5f00561d883289794b46dc94dfe92", kind: "v2", base: DAI, baseDec: 18, baseSym: "DAI", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 930 },
   // 生态高流动性代币
-  { slug: "rm",     addr: "0x2e045e1380f5f5b6e7550328910a7377c9fce59d", sym: "RM",     name: "Rome (RM)",        dec: 9,  cat: "eco", verify: "official", ico: "icons/tokens/anubis.png?v=1", pool: "0x8cbabf4e076baaad295fd32b3249e7f9d812b9c5", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 880 },
+  { slug: "rm",     addr: "0x2e045e1380f5f5b6e7550328910a7377c9fce59d", sym: "RM",     name: "Rome (RM)",        dec: 9,  cat: "eco", verify: "official", ico: "", pool: "0x8cbabf4e076baaad295fd32b3249e7f9d812b9c5", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 880 },
   { slug: "adao2",  addr: "0x7a242e5815c9b406dab597388f33c83bb0caa79e", sym: "ADAO2",  name: "ADAO2",            dec: 9,  cat: "eco", verify: "official", ico: "icons/tokens/adao2.png?v=1",  pool: "0xb49e0c3685d9c0a4e4fdf1f56cf567de77b73a0f", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 870 },
   { slug: "got",    addr: "0x90bc71d80923f85c1d73f60bd462fbf512a3558f", sym: "GOT2",   name: "GOT2",             dec: 9,  cat: "eco", verify: "official", ico: "icons/tokens/got.png?v=1",    pool: "0x813a08e26c33e72268968e4550c28990faa2d823", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 860 },
   { slug: "gd",     addr: "0x21b6b0b3fab224921d3054d187e324a673411b4c", sym: "GD",     name: "GD",               dec: 18, cat: "eco", verify: "official", ico: "icons/tokens/gd.png?v=1",     pool: "0x5c4e917a8877a752bdf54b81a6cbd2c6e61da2aa", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 850 },
   { slug: "gwkey",  addr: "0xcb1f55dc842f22e5f1ffcfde83c24b068c887eca", sym: "GWKEY",  name: "GWKEY",            dec: 18, cat: "eco", verify: "official", ico: "icons/tokens/gwkey.png?v=1",  pool: "0x5ee094d77791956a975c9a64a73ce104d5efb5f1", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 840 },
   { slug: "ves",    addr: "0xde25bcbf9717e4551801312b04b1a9f3c508ef75", sym: "VES",    name: "VES",              dec: 9,  cat: "eco", verify: "official", ico: "icons/tokens/ves.png?v=1",    pool: "0x7e634f7fa12658a80f609cf206634b05a257808f", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 830 },
   { slug: "aug",    addr: "0x5df8fd82020d7e128f4006bf91465987b1dea57f", sym: "AUG",    name: "AUG",              dec: 18, cat: "eco", verify: "official", ico: "icons/tokens/aug.png?v=1",    pool: "0x1c208b7b3b9cc435b490ca07c51a80e10dbb68a5", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 820 },
-  { slug: "oft",    addr: "0x90ba17416946622b37a833580aaebb2512558858", sym: "OFT",    name: "OFT",              dec: 18, cat: "eco", verify: "official", ico: "icons/tokens/anubis.png?v=1", pool: "0x5d064ebe2d7f46a11f4e238b75cb9588eb8120b1", kind: "v2", base: DAI,      baseDec: 18, baseSym: "DAI", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 810 },
+  { slug: "oft",    addr: "0x90ba17416946622b37a833580aaebb2512558858", sym: "OFT",    name: "OFT",              dec: 18, cat: "eco", verify: "official", ico: "", pool: "0x5d064ebe2d7f46a11f4e238b75cb9588eb8120b1", kind: "v2", base: DAI,      baseDec: 18, baseSym: "DAI", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 810 },
   { slug: "muse",   addr: "0x4a70b520451fb4fdb507cee569642c1b5a1a78a0", sym: "MUSE",   name: "MUSE",             dec: 18, cat: "eco", verify: "official", ico: "icons/tokens/muse.png?v=1",   pool: "0x3a6e4181133b6100458b1ff0f8b574719380c789", kind: "v2", base: DAI,      baseDec: 18, baseSym: "DAI", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 800 },
   { slug: "vst",    addr: "0x2241691acf995f0fd64a014ca0abf6027c116992", sym: "VST",    name: "VST",              dec: 18, cat: "eco", verify: "official", ico: "icons/tokens/vst.png?v=1",    pool: "0xf4ffaecbe3c436c9bf2f28b6cfbbbbacc9dbef42", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 790 },
-  { slug: "sweets", addr: "0x2654d71e897d769dab854d9dc00b3165716f3fa7", sym: "SWEETS", name: "SWEETS",           dec: 18, cat: "eco", verify: "official", ico: "icons/tokens/anubis.png?v=1", pool: "0x9f831816b32fe71971b00634bdd75e1071eac653", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 780 },
+  { slug: "sweets", addr: "0x2654d71e897d769dab854d9dc00b3165716f3fa7", sym: "SWEETS", name: "SWEETS",           dec: 18, cat: "eco", verify: "official", ico: "", pool: "0x9f831816b32fe71971b00634bdd75e1071eac653", kind: "v2", base: OLD_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 780 },
   // 主流跨链与黄金
   { slug: "wbtc",   addr: "0x287a0e98fec5c41fbaf53b63882a602a24d21640", sym: "WBTC",   name: "Wrapped BTC (Anubis)",  dec: 8,  cat: "major", verify: "official", ico: "icons/tokens/wbtc.png?v=1", pool: "0x32f8fc097059dfb864abaedccf14685a342090e4", kind: "v2", base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 770 },
   { slug: "eth",    addr: "0xca326ae4fe47d07e7d20421170dadacd92ed694c", sym: "ETH",    name: "Bridged ETH (Anubis)",  dec: 18, cat: "major", verify: "official", ico: "icons/tokens/eth.png?v=1",  pool: "0xb300517edddc428ca9da0816310beb423c61371b", kind: "v2", base: DAI,     baseDec: 18, baseSym: "DAI", dex: "RocketSwap", trade: "#/stocks/coins", tradeLb: "去聚合闪兑", rank: 760 },
@@ -81,7 +84,7 @@ const CORE_CATALOG = [
   { slug: "nvda",   addr: "0xcc1b7bc3ddec73986c63e878c7c81e614d030a5d", sym: "NVDAon",  name: "英伟达 NVIDIA (Ondo)",     dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/nvda.png?v=1",  pool: "0xbf8d0e1fae298696fa4f1b9be6e9dfb1c9edd4d7", kind: "v2", fee: 0,    base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap",    trade: "#/stocks", tradeLb: "去美股闪兑", rank: 700 },
   { slug: "tsla",   addr: "0x2700fdffbbc8be673e80b7faf8a302f5b5196c90", sym: "TSLAon",  name: "特斯拉 Tesla (Ondo)",      dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/tsla.png?v=1",  pool: "0x6f9eee6e7e7d8ea579f5fcbef013cd35e3f326c3", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 695 },
   { slug: "aapl",   addr: "0xc6d0778718d40f31422e60f25299a04878e8d9c2", sym: "AAPLon",  name: "苹果 Apple (Ondo)",        dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/aapl.png?v=1",  pool: "0x7cfc00299a3234b04a4ea869c8d082370b5c01b3", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 690 },
-  { slug: "spcx",   addr: "0x4ab3dab17a8607f874cd9987ee57fc972bee8d04", sym: "SPCXon",  name: "SpaceX 概念 (Ondo)",       dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/anubis.png?v=1",pool: "0x903eb7db5bb81d3f7d48f0e766fdfff71f46b8a8", kind: "v2", fee: 0,    base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap",    trade: "#/stocks", tradeLb: "去美股闪兑", rank: 685 },
+  { slug: "spcx",   addr: "0x4ab3dab17a8607f874cd9987ee57fc972bee8d04", sym: "SPCXon",  name: "SpaceX 概念 (Ondo)",       dec: 18, cat: "stock", verify: "official", ico: "",pool: "0x903eb7db5bb81d3f7d48f0e766fdfff71f46b8a8", kind: "v2", fee: 0,    base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap",    trade: "#/stocks", tradeLb: "去美股闪兑", rank: 685 },
   { slug: "googl",  addr: "0xa37e25c021851f49a14f3490be2c410b8a2226f8", sym: "GOOGLon", name: "谷歌 Alphabet (Ondo)",     dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/googl.png?v=1", pool: "0x1f53510ecc2b657d4901ab21d76577633611e09b", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 680 },
   { slug: "msft",   addr: "0xc8fa84483eebf11f2a7f61acc0417e84e7043845", sym: "MSFTon",  name: "微软 Microsoft (Ondo)",    dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/msft.png?v=1",  pool: "0x643b73ba42447eb94aabfb67d0b5a6e5176d8a6a", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 675 },
   { slug: "amd",    addr: "0x7c2ff3733683817b66834b29562a6af4a70ef7f9", sym: "AMDon",   name: "AMD (Ondo)",               dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/amd.png?v=1",   pool: "0x9a31218eb4825da2f57f4cbf71b9521b421537bc", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 670 },
@@ -91,7 +94,7 @@ const CORE_CATALOG = [
   { slug: "mu",     addr: "0x567c7f4587532ff4645d46c2546e80ade6782b12", sym: "MUon",    name: "美光 Micron (Ondo)",       dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/mu.png?v=1",    pool: "0xb61dc1ecdc03d7e403a1ccda9815f9229a37bb9c", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 650 },
   { slug: "gme",    addr: "0x033815b275eda321bccfa5487728cbc7f87beb20", sym: "GMEon",   name: "GameStop (Ondo)",          dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/gme.png?v=1",   pool: "0x734697b518208800d16c2ff98f3b39871ff33f70", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 645 },
   { slug: "nflx",   addr: "0xa77609896bb3d6d4db05d06c957cb0c611f58f31", sym: "NFLXon",  name: "奈飞 Netflix (Ondo)",      dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/nflx.png?v=1",  pool: "0xf2c1ea59577176d3fccc19ea99da7dd07dd37159", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 640 },
-  { slug: "sndk",   addr: "0x51dbea18a37b503c1207b6b6ceb678182f72a91e", sym: "SNDKon",  name: "SanDisk (Ondo)",           dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/anubis.png?v=1",pool: "0xb5b8d609cf6efbd69e351f0ab627b8174563e221", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 635 },
+  { slug: "sndk",   addr: "0x51dbea18a37b503c1207b6b6ceb678182f72a91e", sym: "SNDKon",  name: "SanDisk (Ondo)",           dec: 18, cat: "stock", verify: "official", ico: "",pool: "0xb5b8d609cf6efbd69e351f0ab627b8174563e221", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 635 },
   { slug: "mstr",   addr: "0x0dfd1c436ddcafe468eea8d67e47a5bb315f389c", sym: "MSTRon",  name: "MicroStrategy (Ondo)",     dec: 18, cat: "stock", verify: "official", ico: "icons/tokens/mstr.png?v=1",  pool: "0x60d0f4394c8e7d0f72016779885311bb36398a1d", kind: "v3", fee: 3000, base: LZ_USDT, baseDec: 6, baseSym: "USDT", dex: "RocketSwap V3", trade: "#/stocks", tradeLb: "去美股闪兑", rank: 630 }
 ];
 
@@ -179,9 +182,12 @@ async function fetchJson(url, timeoutMs = 8000) {
   const ac = new AbortController();
   const tm = setTimeout(() => ac.abort(), timeoutMs);
   try {
+    const isGt = url.indexOf("geckoterminal.com") >= 0;
     const r = await fetch(url, {
       signal: ac.signal,
-      headers: { "user-agent": "Mozilla/5.0", accept: "application/json" }
+      headers: isGt
+        ? { "user-agent": "AiLGNS-AnubisMarket/2.0", accept: "application/json;version=20230302" }
+        : { "user-agent": "AiLGNS-AnubisMarket/2.0", accept: "application/json" }
     });
     if (!r.ok) return { _err: r.status };
     return await r.json();
@@ -353,6 +359,38 @@ async function refreshBlockscoutTokens(kv) {
       url = BLOCKSCOUT + "/tokens?type=ERC-20&" + parts.join("&");
     }
     if (!Object.keys(out).length) return null;
+    // 批量探测前 110 个 Blockscout ERC-20 是否在 RocketSwap V2 建池（让所有有池代币全部显示真实价格！）
+    try {
+      const candAddrs = Object.keys(out).filter((a) => !CORE_BY_ADDR[a] && a !== DAI && a !== LZ_USDT).slice(0, 110);
+      const qBases = [
+        { q: DAI, dec: 18, sym: "DAI" },
+        { q: OLD_USDT, dec: 6, sym: "USDT" },
+        { q: LZ_USDT, dec: 6, sym: "USDT" },
+        { q: AILGNS, dec: 18, sym: "AiLGNS" }
+      ];
+      const pCalls = [];
+      candAddrs.forEach((a, i) => {
+        qBases.forEach((qb, j) => {
+          pCalls.push({ jsonrpc: "2.0", id: i * 4 + j, method: "eth_call", params: [{ to: V2_FACTORY, data: "0xe6a43905" + pad(a) + pad(qb.q) }, "latest"] });
+        });
+      });
+      const pRes = await rpcBatch(pCalls);
+      candAddrs.forEach((a, i) => {
+        for (let j = 0; j < qBases.length; j++) {
+          const h = pRes[i * 4 + j] || "";
+          if (h.length >= 66) {
+            const p = "0x" + h.slice(-40).toLowerCase();
+            if (isAddr(p) && p !== ZERO_ADDR) {
+              out[a].v2Pool = p;
+              out[a].v2Quote = qBases[j].q;
+              out[a].v2QuoteDec = qBases[j].dec;
+              out[a].v2QuoteSym = qBases[j].sym;
+              break;
+            }
+          }
+        }
+      });
+    } catch (e) {}
     const snap = { tokens: out, at: Date.now() };
     await kv.put(K_BS_SNAP, JSON.stringify(snap), { expirationTtl: 86400 * 3 }).catch(() => {});
     return snap;
@@ -361,133 +399,350 @@ async function refreshBlockscoutTokens(kv) {
   }
 }
 
-// 链上直连批量读取核心 37 币 + AiSwap 全池储备与实时价格（零外部限流！）
-async function fetchOnChainCoreAndAiSwap() {
-  const calls = [];
-  const v2OutCall = (amt, path) => "0xd06ca61f" + u256(amt) + u256(64) + u256(path.length) + path.map(pad).join("");
-  const v3SingleCall = (tIn, tOut, amt, fee) => "0xc6a5026a" + pad(tIn) + pad(tOut) + u256(amt) + u256(fee) + u256(0);
+// 计算 V2 getReserves() 在某一区块的价格与计价侧储备
+function calcV2State(hexRes, tokIs0, tokDec, qDec, qUsd) {
+  if (!hexRes || hexRes.length < 130) return null;
+  const r0 = word(hexRes, 0), r1 = word(hexRes, 1);
+  if (r0 === 0n || r1 === 0n) return null;
+  const rTok = Number(tokIs0 ? r0 : r1) / Math.pow(10, tokDec);
+  const rQ = Number(tokIs0 ? r1 : r0) / Math.pow(10, qDec);
+  if (!(rTok > 0) || !(rQ > 0)) return null;
+  const px = (rQ * qUsd) / rTok;
+  const liq = Math.round(rQ * qUsd * 2);
+  return { px, liq, rTok, rQ };
+}
 
-  // id 0: AiSwap allPairsLength
-  calls.push({ jsonrpc: "2.0", id: 0, method: "eth_call", params: [{ to: AISWAP_FAC, data: "0x574f2ba3" }, "latest"] });
+// 计算 V3 slot0() sqrtPriceX96 在某一区块的精准现货价
+function calcV3Px(hexRes, tokIs0, tokDec, qDec, qUsd) {
+  if (!hexRes || hexRes.length < 66) return 0;
+  const spBi = word(hexRes, 0);
+  if (spBi === 0n) return 0;
+  const ratio = Number(spBi) / 79228162514264337593543950336; // 2^96
+  if (!(ratio > 0) || !isFinite(ratio)) return 0;
+  const d0 = tokIs0 ? tokDec : qDec;
+  const d1 = tokIs0 ? qDec : tokDec;
+  const p1Per0 = ratio * ratio * Math.pow(10, d0 - d1);
+  if (!(p1Per0 > 0) || !isFinite(p1Per0)) return 0;
+  const raw = tokIs0 ? p1Per0 : (1 / p1Per0);
+  return raw * qUsd;
+}
 
-  // Core catalog pools: 3 calls each (baseBal, tokBal, quoteOut)
-  CORE_CATALOG.forEach((c, i) => {
-    const bId = 10 + i * 3;
-    const baseAmt = 100n * (10n ** BigInt(c.baseDec));
-    calls.push({ jsonrpc: "2.0", id: bId, method: "eth_call", params: [{ to: c.base, data: "0x70a08231" + pad(c.pool) }, "latest"] });
-    calls.push({ jsonrpc: "2.0", id: bId + 1, method: "eth_call", params: [{ to: c.addr, data: "0x70a08231" + pad(c.pool) }, "latest"] });
-    const qData = c.kind === "v3"
-      ? v3SingleCall(c.base, c.addr, baseAmt, c.fee || 3000)
-      : v2OutCall(baseAmt, [c.base, c.addr]);
-    calls.push({ jsonrpc: "2.0", id: bId + 2, method: "eth_call", params: [{ to: c.kind === "v3" ? V3_QUOTER : V2_ROUTER, data: qData }, "latest"] });
-  });
+function pctDiff(nowPx, oldPx) {
+  if (!(nowPx > 0) || !(oldPx > 0)) return null;
+  const v = ((nowPx / oldPx) - 1) * 100;
+  if (!isFinite(v) || v > 9999 || v < -99.99) return null;
+  return Math.round(v * 100) / 100;
+}
 
-  const res = await rpcBatch(calls);
-  const coreLive = {};
-  let ailPx = 0;
+// 全自主 Anubis 链上归档索引器：直连 Anubis RPC 拉全链活跃池 + 真实 5m/1h/6h/24h 涨跌 + 全链真实成交额 & 买卖笔数（零第三方限流！）
+async function refreshRpcIndex(kv, bsMap) {
+  if (kv && (await kv.get(K_RPC_LOCK))) return null;
+  if (kv) await kv.put(K_RPC_LOCK, "1", { expirationTtl: 45 }).catch(() => {});
+  try {
+    // 1) 获取最新区块 + 1000 块前时间，计算真实出块秒数与 5m/1h/6h/24h 归档区块号
+    const blkLatest = await rpc("eth_getBlockByNumber", ["latest", false]);
+    const latest = parseInt(blkLatest.number, 16);
+    const tsL = parseInt(blkLatest.timestamp, 16);
+    const blkRef = await rpc("eth_getBlockByNumber", [hex(Math.max(1, latest - 1000)), false]).catch(() => null);
+    const blkSecRaw = blkRef ? (tsL - parseInt(blkRef.timestamp, 16)) / 1000 : 1.1;
+    const blkSec = blkSecRaw > 0.5 && blkSecRaw < 5 ? blkSecRaw : 1.1;
 
-  CORE_CATALOG.forEach((c, i) => {
-    const bId = 10 + i * 3;
-    const hU = res[bId] || "0x0", hT = res[bId + 1] || "0x0", hQ = res[bId + 2] || "";
-    const u = hU.length > 2 ? Number(BigInt(hU)) / Math.pow(10, c.baseDec) : 0;
-    const t = hT.length > 2 ? Number(BigInt(hT)) / Math.pow(10, c.dec) : 0;
-    let qTok = 0;
-    if (c.kind === "v2" && hQ.length >= 258) qTok = Number(BigInt("0x" + hQ.slice(194, 258))) / Math.pow(10, c.dec);
-    else if (c.kind === "v3" && hQ.length >= 66) qTok = Number(BigInt("0x" + hQ.slice(2, 66))) / Math.pow(10, c.dec);
-    let px = qTok > 0 ? (100 * 0.997) / qTok : (t > 0 && u > 0 ? u / t : 0);
-    if (c.addr === OLD_USDT || c.addr === USDC) px = px > 0.8 && px < 1.2 ? px : 1;
-    const liq = px > 0 ? Math.round(u + t * px) : Math.round(u * 2);
-    if (c.addr === AILGNS && px > 0) ailPx = px;
-    coreLive[c.addr] = { px, liq, resBase: u, resTok: t };
-  });
+    const b5m  = hex(Math.max(1, latest - Math.round(300 / blkSec)));
+    const b1h  = hex(Math.max(1, latest - Math.round(3600 / blkSec)));
+    const b6h  = hex(Math.max(1, latest - Math.round(21600 / blkSec)));
+    const b24h = hex(Math.max(1, latest - Math.round(86400 / blkSec)));
+    const logSpan = 2200; // ~40 分钟全链 Swap 日志，兼顾速度与覆盖面
+    const winSec = logSpan * blkSec;
 
-  // AiSwap Factory pools (typically <= 30)
-  const aiPools = [];
-  const aiLen = Math.min(35, Number(word(res[0] || "0x0", 0)));
-  if (aiLen > 0) {
-    const pCalls = Array.from({ length: aiLen }, (_, i) => ({
-      jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: AISWAP_FAC, data: "0x1e3dd18b" + u256(i) }, "latest"]
-    }));
-    const pRes = await rpcBatch(pCalls);
-    const pAddrs = [];
-    for (let i = 0; i < aiLen; i++) {
-      const h = pRes[i] || "";
-      if (h.length >= 66) {
-        const p = "0x" + h.slice(-40).toLowerCase();
-        if (isAddr(p) && p !== ZERO_ADDR) pAddrs.push(p);
-      }
+    // 2) 并行：全链 V2/V3 Swap 日志 + AiSwap 工厂池数 + 已缓存的池子元数据
+    const [v2Logs, v3Logs, aiLenHex, pmetaRaw] = await Promise.all([
+      rpc("eth_getLogs", [{ topics: [TOPIC_V2_SWAP], fromBlock: hex(Math.max(1, latest - logSpan)), toBlock: hex(latest) }]).catch(() => []),
+      rpc("eth_getLogs", [{ topics: [TOPIC_V3_SWAP], fromBlock: hex(Math.max(1, latest - logSpan)), toBlock: hex(latest) }]).catch(() => []),
+      rpc("eth_call", [{ to: AISWAP_FAC, data: "0x574f2ba3" }, "latest"]).catch(() => "0x0"),
+      kv ? kv.get(K_PMETA, "json").catch(() => null) : null
+    ]);
+
+    const pmeta = (pmetaRaw && typeof pmetaRaw === "object") ? pmetaRaw : { pools: {}, toks: {} };
+    if (!pmeta.pools) pmeta.pools = {};
+    if (!pmeta.toks) pmeta.toks = {};
+    let pmetaDirty = false;
+
+    // 3) 汇总全链待索引池子集合（核心 37 池 + AiSwap 全池 + 近 40 分钟有成交的全链 V2/V3 池 + Blockscout 探测到的 V2 池）
+    const poolMap = {}; // poolAddr -> { pool, kind, dex, addr?, base?, baseDec?, baseSym?, isAiSwap? }
+    for (const c of CORE_CATALOG) {
+      poolMap[c.pool] = { pool: c.pool, kind: c.kind, dex: c.dex, addr: c.addr, dec: c.dec, sym: c.sym, name: c.name, base: c.base, baseDec: c.baseDec, baseSym: c.baseSym };
     }
-    if (pAddrs.length) {
-      const mCalls = [];
-      pAddrs.forEach((p, i) => {
-        mCalls.push({ jsonrpc: "2.0", id: i * 3,     method: "eth_call", params: [{ to: p, data: "0x0dfe1681" }, "latest"] });
-        mCalls.push({ jsonrpc: "2.0", id: i * 3 + 1, method: "eth_call", params: [{ to: p, data: "0xd21220a7" }, "latest"] });
-        mCalls.push({ jsonrpc: "2.0", id: i * 3 + 2, method: "eth_call", params: [{ to: p, data: "0x0902f1ac" }, "latest"] });
-      });
-      const mRes = await rpcBatch(mCalls);
-      const unknownToks = new Set();
-      const rawAi = [];
-      pAddrs.forEach((p, i) => {
-        const t0 = "0x" + String(mRes[i * 3] || "").slice(-40).toLowerCase();
-        const t1 = "0x" + String(mRes[i * 3 + 1] || "").slice(-40).toLowerCase();
-        const rs = mRes[i * 3 + 2] || "";
-        const r0 = word(rs, 0), r1 = word(rs, 1);
-        if (!isAddr(t0) || !isAddr(t1) || (r0 === 0n && r1 === 0n)) return;
-        if (t0 === DAI || t1 === DAI) return; // 跳过 AiSwap 测试 DAI 池
-        const qIs0 = t0 === AILGNS;
-        if (!qIs0 && t1 !== AILGNS) return;
-        const tok = qIs0 ? t1 : t0;
-        const rAil = Number(qIs0 ? r0 : r1) / 1e18;
-        if (rAil < 0.05) return; // 过滤空池
-        unknownToks.add(tok);
-        rawAi.push({ pool: p, tok, rAil, rTokRaw: qIs0 ? r1 : r0, flip: qIs0 ? 1 : 0 });
-      });
-      if (rawAi.length) {
-        const uList = Array.from(unknownToks);
-        const tCalls = [];
-        uList.forEach((a, i) => {
-          tCalls.push({ jsonrpc: "2.0", id: i * 3,     method: "eth_call", params: [{ to: a, data: "0x95d89b41" }, "latest"] });
-          tCalls.push({ jsonrpc: "2.0", id: i * 3 + 1, method: "eth_call", params: [{ to: a, data: "0x06fdde03" }, "latest"] });
-          tCalls.push({ jsonrpc: "2.0", id: i * 3 + 2, method: "eth_call", params: [{ to: a, data: "0x313ce567" }, "latest"] });
-        });
-        const tRes = await rpcBatch(tCalls);
-        const tMeta = {};
-        uList.forEach((a, i) => {
-          const dec = Number(word(tRes[i * 3 + 2] || "0x12", 0));
-          tMeta[a] = {
-            sym: decAbiStr(tRes[i * 3]) || a.slice(0, 6),
-            name: decAbiStr(tRes[i * 3 + 1]) || "",
-            dec: isFinite(dec) && dec >= 0 && dec <= 36 ? dec : 18
-          };
-        });
-        for (const x of rawAi) {
-          const tm = tMeta[x.tok] || { sym: x.tok.slice(0, 6), name: "", dec: 18 };
-          const rTok = Number(x.rTokRaw) / Math.pow(10, tm.dec);
-          const pxAil = rTok > 0 ? x.rAil / rTok : 0;
-          const pxUsd = ailPx > 0 ? pxAil * ailPx : 0;
-          const liqUsd = ailPx > 0 ? Math.round(x.rAil * 2 * ailPx) : 0;
-          aiPools.push({
-            pool: x.pool,
-            kind: "v2",
-            dex: "AiSwap",
-            addr: x.tok,
-            sym: tm.sym,
-            name: tm.name || tm.sym,
-            dec: tm.dec,
-            quoteAddr: AILGNS,
-            quoteSym: "AiLGNS",
-            flip: x.flip,
-            px: pxUsd,
-            liq: liqUsd,
-            vol24: 0,
-            isAiSwap: 1,
-            isNew: 1
-          });
+
+    // 读取 AiSwap 工厂全部池子
+    const aiLen = Math.min(35, Number(word(aiLenHex, 0)));
+    if (aiLen > 0) {
+      const aCalls = Array.from({ length: aiLen }, (_, i) => ({
+        jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: AISWAP_FAC, data: "0x1e3dd18b" + u256(i) }, "latest"]
+      }));
+      const aRes = await rpcBatch(aCalls);
+      for (let i = 0; i < aiLen; i++) {
+        const h = aRes[i] || "";
+        if (h.length >= 66) {
+          const p = "0x" + h.slice(-40).toLowerCase();
+          if (isAddr(p) && p !== ZERO_ADDR && !poolMap[p]) {
+            poolMap[p] = { pool: p, kind: "v2", dex: "AiSwap", isAiSwap: 1 };
+          }
         }
       }
     }
+
+    // 注入全链近 40 分钟有真实成交的活跃 V2/V3 池（自动捕获所有热门币 & 新币！）
+    for (const lg of (v2Logs || [])) {
+      const p = low(lg.address);
+      if (isAddr(p) && !poolMap[p]) poolMap[p] = { pool: p, kind: "v2", dex: "RocketSwap" };
+    }
+    for (const lg of (v3Logs || [])) {
+      const p = low(lg.address);
+      if (isAddr(p) && !poolMap[p]) poolMap[p] = { pool: p, kind: "v3", dex: "RocketSwap V3" };
+    }
+
+    // 注入 Blockscout 探测到已建池的其余代币（确保「全部代币」有池子就有真实价格！）
+    for (const [a, bs] of Object.entries(bsMap || {})) {
+      if (bs && bs.v2Pool && isAddr(bs.v2Pool) && !poolMap[bs.v2Pool] && Object.keys(poolMap).length < 130) {
+        poolMap[bs.v2Pool] = {
+          pool: bs.v2Pool, kind: "v2", dex: "RocketSwap",
+          addr: a, dec: bs.dec || 18, sym: bs.sym, name: bs.name,
+          base: bs.v2Quote || DAI, baseDec: bs.v2QuoteDec || 18, baseSym: bs.v2QuoteSym || "DAI"
+        };
+      }
+    }
+
+    // 4) 补齐未知池子的 token0 / token1 静态元数据（永久缓存进 KV）
+    const needT01 = Object.keys(poolMap).filter((p) => !pmeta.pools[p]);
+    if (needT01.length) {
+      const cCalls = [];
+      needT01.forEach((p, i) => {
+        cCalls.push({ jsonrpc: "2.0", id: i * 2,     method: "eth_call", params: [{ to: p, data: "0x0dfe1681" }, "latest"] });
+        cCalls.push({ jsonrpc: "2.0", id: i * 2 + 1, method: "eth_call", params: [{ to: p, data: "0xd21220a7" }, "latest"] });
+      });
+      const cRes = await rpcBatch(cCalls);
+      needT01.forEach((p, i) => {
+        const t0 = (cRes[i * 2] || "").length >= 66 ? "0x" + cRes[i * 2].slice(-40).toLowerCase() : "";
+        const t1 = (cRes[i * 2 + 1] || "").length >= 66 ? "0x" + cRes[i * 2 + 1].slice(-40).toLowerCase() : "";
+        if (isAddr(t0) && isAddr(t1)) {
+          pmeta.pools[p] = { t0, t1 };
+          pmetaDirty = true;
+        }
+      });
+    }
+
+    // 解析每个池子的 tok / quoteAddr / tokIs0，并补齐未知代币的 symbol/name/decimals
+    const qDecOf = (qa) => (qa === OLD_USDT || qa === LZ_USDT || qa === USDC) ? 6 : (qa === LGNS ? 9 : 18);
+    const qSymOf = (qa) => qa === DAI ? "DAI" : (qa === OLD_USDT || qa === LZ_USDT) ? "USDT" : qa === USDC ? "USDC" : qa === AILGNS ? "AiLGNS" : qa === LGNS ? "LGNS" : "DAI";
+    const resolved = [];
+    const needTokMeta = new Set();
+
+    for (const pm of Object.values(poolMap)) {
+      const mp = pmeta.pools[pm.pool];
+      if (!mp) continue;
+      let tok = pm.addr || "", base = pm.base || "";
+      if (!tok || !base) {
+        // 按计价优先级匹配 base
+        const i0 = QUOTES_ORDER.indexOf(mp.t0), i1 = QUOTES_ORDER.indexOf(mp.t1);
+        if (i0 < 0 && i1 < 0) continue; // 无主流计价币的池子跳过
+        if (pm.isAiSwap && (mp.t0 === DAI || mp.t1 === DAI)) continue; // 跳过 AiSwap 测试 DAI 池
+        if (i0 >= 0 && (i1 < 0 || i0 <= i1)) { base = mp.t0; tok = mp.t1; }
+        else { base = mp.t1; tok = mp.t0; }
+      }
+      if (!isAddr(tok) || !isAddr(base) || tok === base) continue;
+      if (tok === DAI && !CORE_BY_ADDR[tok]) continue;
+      const tokIs0 = mp.t0 === tok;
+      if (!CORE_BY_ADDR[tok] && !(bsMap && bsMap[tok]) && !pmeta.toks[tok]) needTokMeta.add(tok);
+      resolved.push({
+        ...pm,
+        addr: tok,
+        base,
+        baseDec: pm.baseDec || qDecOf(base),
+        baseSym: pm.baseSym || qSymOf(base),
+        tokIs0,
+        flip: tokIs0 ? 0 : 1
+      });
+    }
+
+    if (needTokMeta.size) {
+      const tList = Array.from(needTokMeta).slice(0, 60);
+      const tCalls = [];
+      tList.forEach((a, i) => {
+        tCalls.push({ jsonrpc: "2.0", id: i * 3,     method: "eth_call", params: [{ to: a, data: "0x95d89b41" }, "latest"] });
+        tCalls.push({ jsonrpc: "2.0", id: i * 3 + 1, method: "eth_call", params: [{ to: a, data: "0x06fdde03" }, "latest"] });
+        tCalls.push({ jsonrpc: "2.0", id: i * 3 + 2, method: "eth_call", params: [{ to: a, data: "0x313ce567" }, "latest"] });
+      });
+      const tRes = await rpcBatch(tCalls);
+      tList.forEach((a, i) => {
+        const d = Number(word(tRes[i * 3 + 2] || "0x12", 0));
+        pmeta.toks[a] = {
+          sym: decAbiStr(tRes[i * 3]) || a.slice(0, 6),
+          name: decAbiStr(tRes[i * 3 + 1]) || "",
+          dec: isFinite(d) && d >= 0 && d <= 36 ? d : 18
+        };
+        pmetaDirty = true;
+      });
+    }
+    if (pmetaDirty && kv) {
+      kv.put(K_PMETA, JSON.stringify(pmeta), { expirationTtl: 86400 * 30 }).catch(() => {});
+    }
+
+    // 补全每个池子的 dec / sym / name
+    for (const r of resolved) {
+      const core = CORE_BY_ADDR[r.addr];
+      const bs = bsMap && bsMap[r.addr];
+      const tm = pmeta.toks[r.addr];
+      r.dec = r.dec || (core && core.dec) || (bs && bs.dec) || (tm && tm.dec) || 18;
+      r.sym = r.sym || (core && core.sym) || (bs && bs.sym) || (tm && tm.sym) || r.addr.slice(0, 6);
+      r.name = r.name || (core && core.name) || (bs && bs.name) || (tm && tm.name) || r.sym;
+    }
+
+    // 5) 单轮并行归档 rpcBatch：同时读全部池子 latest / 5m / 1h / 6h / 24h 实时与历史价格！
+    const blocks = ["latest", b5m, b1h, b6h, b24h];
+    const sCalls = [];
+    resolved.forEach((r, idx) => {
+      const baseId = idx * 8;
+      const fn = r.kind === "v3" ? "0x3850c7bd" : "0x0902f1ac";
+      blocks.forEach((bn, bi) => {
+        sCalls.push({ jsonrpc: "2.0", id: baseId + bi, method: "eth_call", params: [{ to: r.pool, data: fn }, bn] });
+      });
+      if (r.kind === "v3") {
+        sCalls.push({ jsonrpc: "2.0", id: baseId + 5, method: "eth_call", params: [{ to: r.base, data: "0x70a08231" + pad(r.pool) }, "latest"] });
+        sCalls.push({ jsonrpc: "2.0", id: baseId + 6, method: "eth_call", params: [{ to: r.addr, data: "0x70a08231" + pad(r.pool) }, "latest"] });
+      }
+    });
+    // 并行分片执行，整体只需 ~400-800ms！
+    const chunkPromises = [];
+    for (let s = 0; s < sCalls.length; s += 80) {
+      chunkPromises.push(rpcBatch(sCalls.slice(s, s + 80)));
+    }
+    const chunkRes = await Promise.all(chunkPromises);
+    const sRes = Object.assign({}, ...chunkRes);
+
+    // 先算出 AiLGNS 和 LGNS 在 5 个时间点的 USD 价格（供 AiSwap/LGNS 配对池精准折算 USD）
+    const quotePxAt = { [DAI]: [1,1,1,1,1], [OLD_USDT]: [1,1,1,1,1], [LZ_USDT]: [1,1,1,1,1], [USDC]: [1,1,1,1,1] };
+    for (const [qAddr, qPoolAddr] of [[AILGNS, "0x0a1cce65d995c6c5100e6f5ba3c388ef34cecaf0"], [LGNS, "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0"]]) {
+      const idx = resolved.findIndex((r) => r.pool === qPoolAddr);
+      if (idx >= 0) {
+        const r = resolved[idx];
+        quotePxAt[qAddr] = blocks.map((_, bi) => {
+          const st = calcV2State(sRes[idx * 8 + bi], r.tokIs0, r.dec, r.baseDec, 1);
+          return st ? st.px : (qAddr === AILGNS ? 900 : 0.12);
+        });
+      }
+    }
+
+    // 计算每个池子的实时价格、TVL、5m/1h/6h/24h 涨跌幅
+    const poolStateByAddr = {};
+    resolved.forEach((r, idx) => {
+      const baseId = idx * 8;
+      const qPxs = quotePxAt[r.base] || [1,1,1,1,1];
+      let pxs = [0, 0, 0, 0, 0];
+      let liq = 0;
+      if (r.kind === "v3") {
+        pxs = blocks.map((_, bi) => calcV3Px(sRes[baseId + bi], r.tokIs0, r.dec, r.baseDec, qPxs[bi]));
+        const qBal = Number(word(sRes[baseId + 5] || "0x0", 0)) / Math.pow(10, r.baseDec);
+        const tBal = Number(word(sRes[baseId + 6] || "0x0", 0)) / Math.pow(10, r.dec);
+        liq = Math.round(qBal * qPxs[0] + (pxs[0] > 0 ? tBal * pxs[0] : qBal * qPxs[0]));
+      } else {
+        const st0 = calcV2State(sRes[baseId], r.tokIs0, r.dec, r.baseDec, qPxs[0]);
+        if (st0) {
+          pxs[0] = st0.px;
+          liq = st0.liq;
+          for (let bi = 1; bi < 5; bi++) {
+            const st = calcV2State(sRes[baseId + bi], r.tokIs0, r.dec, r.baseDec, qPxs[bi]);
+            if (st) pxs[bi] = st.px;
+          }
+        }
+      }
+      if (r.addr === OLD_USDT || r.addr === USDC) {
+        if (!(pxs[0] > 0.8 && pxs[0] < 1.2)) pxs[0] = 1;
+      }
+      if (!(pxs[0] > 0) || !isFinite(pxs[0])) return;
+      if (liq < 5 && !CORE_BY_ADDR[r.addr]) return; // 过滤空池/垃圾微尘池
+
+      poolStateByAddr[r.pool] = {
+        pool: r.pool,
+        kind: r.kind,
+        dex: r.dex,
+        addr: r.addr,
+        sym: r.sym,
+        name: r.name,
+        dec: r.dec,
+        quoteAddr: r.base,
+        quoteSym: r.baseSym,
+        quoteDec: r.baseDec,
+        quoteUsd: qPxs[0],
+        tokIs0: r.tokIs0,
+        flip: r.flip,
+        px: pxs[0],
+        liq,
+        c5m: pctDiff(pxs[0], pxs[1]),
+        c1h: pctDiff(pxs[0], pxs[2]),
+        c6h: pctDiff(pxs[0], pxs[3]),
+        c24: pctDiff(pxs[0], pxs[4]),
+        isNew: (r.isAiSwap || (!(pxs[4] > 0) && liq >= 50)) ? 1 : 0,
+        isAiSwap: r.isAiSwap ? 1 : 0,
+        volWin: 0,
+        buysWin: 0,
+        sellsWin: 0
+      };
+    });
+
+    // 6) 用全链近 40 分钟 Swap 日志直接算出每个活跃池子的真实成交额与买/卖笔数！
+    const processSwap = (lg, kind) => {
+      const ps = poolStateByAddr[low(lg.address)];
+      if (!ps) return;
+      const d = String(lg.data || "");
+      if (d.length < 258) return;
+      let qAmt = 0, isBuy = false;
+      if (kind === "v3") {
+        const a0 = s256(d, 0), a1 = s256(d, 1);
+        const dt = ps.tokIs0 ? a0 : a1;
+        const dq = ps.tokIs0 ? a1 : a0;
+        isBuy = dt < 0n;
+        qAmt = Math.abs(Number(dq)) / Math.pow(10, ps.quoteDec);
+      } else {
+        const a0i = word(d, 0), a1i = word(d, 1), a0o = word(d, 2), a1o = word(d, 3);
+        const tIn = ps.tokIs0 ? a0i : a1i, tOut = ps.tokIs0 ? a0o : a1o;
+        const qIn = ps.tokIs0 ? a1i : a0i, qOut = ps.tokIs0 ? a1o : a0o;
+        isBuy = tOut > tIn;
+        qAmt = Number(isBuy ? (qIn > qOut ? qIn - qOut : qIn) : (qOut > qIn ? qOut - qIn : qOut)) / Math.pow(10, ps.quoteDec);
+      }
+      const usdVal = qAmt * ps.quoteUsd;
+      if (!(usdVal >= 0.1) || !isFinite(usdVal) || usdVal > Math.max(ps.liq * 10, 5000000)) return;
+      ps.volWin += usdVal;
+      if (isBuy) ps.buysWin++;
+      else ps.sellsWin++;
+    };
+    for (const lg of (v2Logs || [])) processSwap(lg, "v2");
+    for (const lg of (v3Logs || [])) processSwap(lg, "v3");
+
+    const scale1h = winSec > 60 ? (3600 / winSec) : 1.5;
+    const outPools = Object.values(poolStateByAddr).map((ps) => {
+      const vol1h = Math.round(ps.volWin * scale1h);
+      const vol24 = Math.round(vol1h * 24);
+      const buys24 = Math.round(ps.buysWin * scale1h * 24);
+      const sells24 = Math.round(ps.sellsWin * scale1h * 24);
+      return {
+        pool: ps.pool, kind: ps.kind, dex: ps.dex,
+        addr: ps.addr, sym: ps.sym, name: ps.name, dec: ps.dec,
+        quoteAddr: ps.quoteAddr, quoteSym: ps.quoteSym, flip: ps.flip,
+        px: ps.px, liq: ps.liq,
+        c5m: ps.c5m, c1h: ps.c1h, c6h: ps.c6h, c24: ps.c24,
+        vol1h, vol24, buys24, sells24,
+        isNew: ps.isNew, isAiSwap: ps.isAiSwap
+      };
+    });
+
+    const snap = { pools: outPools, at: Date.now() };
+    if (kv && outPools.length) {
+      await kv.put(K_RPC_IDX, JSON.stringify(snap), { expirationTtl: 86400 * 3 }).catch(() => {});
+    }
+    return snap;
+  } catch (e) {
+    return null;
   }
-  return { coreLive, aiPools, ailPx };
 }
 
 // 从现有 KV 1 分钟 K 线里抽取 24h 涨跌 / 高低 / 成交额 / 24 点迷你折线（AiLGNS / LGNS 专属秒出）
@@ -530,31 +785,33 @@ function defaultTradeRoute(addr, sym, cat, isAiSwap, core) {
 }
 
 async function getMarketSnapshot(ctx, kv) {
-  const [gtSnap0, bsSnap0, kcAil, kcLgns, chainData] = await Promise.all([
+  const [rpcSnap0, gtSnap0, bsSnap0, kcAil, kcLgns] = await Promise.all([
+    kv ? kv.get(K_RPC_IDX, "json").catch(() => null) : null,
     kv ? kv.get(K_GT_SNAP, "json").catch(() => null) : null,
     kv ? kv.get(K_BS_SNAP, "json").catch(() => null) : null,
     kv ? kv.get("kc:1m:v2", "json").catch(() => null) : null,
-    kv ? kv.get("kc:lgns:1m", "json").catch(() => null) : null,
-    fetchOnChainCoreAndAiSwap().catch(() => ({ coreLive: {}, aiPools: [], ailPx: 0 }))
+    kv ? kv.get("kc:lgns:1m", "json").catch(() => null) : null
   ]);
 
   const now = Date.now();
-  let gtSnap = gtSnap0;
   let bsSnap = bsSnap0;
+  let rpcSnap = rpcSnap0;
+  let gtSnap = gtSnap0;
 
-  // 若首次冷启动没有 GT 或 BS 缓存，同步拉一次；否则走后台 waitUntil 无感更新（零阻塞、零 429 卡死）
-  if (kv) {
-    if (!gtSnap) gtSnap = await refreshGt(kv);
-    else if (now - (gtSnap.at || 0) > 90e3) ctx.waitUntil(refreshGt(kv));
-
-    if (!bsSnap) bsSnap = await refreshBlockscoutTokens(kv);
-    else if (now - (bsSnap.at || 0) > 600e3) ctx.waitUntil(refreshBlockscoutTokens(kv));
-  }
-
+  // 1) Blockscout 全链目录 + 池子探测（每 10 分钟刷新）
+  if (!bsSnap) bsSnap = await refreshBlockscoutTokens(kv);
+  else if (kv && now - (bsSnap.at || 0) > 600e3) ctx.waitUntil(refreshBlockscoutTokens(kv));
   const bsMap = (bsSnap && bsSnap.tokens) || {};
+
+  // 2) 全自主 Anubis 链上归档索引器（价格 + 5m/1h/6h/24h 涨跌 + 全链 Swap 成交额，每 60 秒后台无感刷新，彻底免疫第三方限流！）
+  if (!rpcSnap || !(rpcSnap.pools && rpcSnap.pools.length)) rpcSnap = await refreshRpcIndex(kv, bsMap);
+  else if (kv && now - (rpcSnap.at || 0) > 60e3) ctx.waitUntil(refreshRpcIndex(kv, bsMap));
+
+  // 3) GeckoTerminal 作为可选增强源（纯后台异步刷新，绝不阻塞主流程）
+  if (kv && (!gtSnap || now - (gtSnap.at || 0) > 120e3)) ctx.waitUntil(refreshGt(kv));
+
+  const rpcPools = (rpcSnap && rpcSnap.pools) || [];
   const gtPools = (gtSnap && gtSnap.pools) || [];
-  const coreLive = chainData.coreLive || {};
-  const aiPools = chainData.aiPools || [];
   const ailDay = kvDayStats(kcAil);
   const lgnsDay = kvDayStats(kcLgns);
 
@@ -605,35 +862,88 @@ async function getMarketSnapshot(ctx, kv) {
     return byAddr[a];
   };
 
-  // 1) 注入内置核心代币 + 链上实时价格/TVL
+  // 1) 注入内置核心代币底座
   for (const c of CORE_CATALOG) {
     const tk = ensureToken(c.addr, c);
-    const lv = coreLive[c.addr];
-    if (lv) {
-      if (lv.px > 0) tk.px = lv.px;
-      if (lv.liq > 0) tk.liq = lv.liq;
-    }
     tk.pools.push({
       pool: c.pool, kind: c.kind, dex: c.dex,
       quoteAddr: c.base, quoteSym: c.baseSym, flip: 0,
-      px: tk.px, liq: tk.liq, vol24: 0
+      px: 0, liq: 0, vol24: 0
     });
   }
 
-  // 2) 融合 GeckoTerminal 全链池子（丰富的涨跌幅、24h 成交额、买卖笔数、FDV、新池）
+  // 2) 融合全自主 Anubis 链上归档索引（核心 + 全链活跃 V2/V3 + AiSwap + Blockscout 已建池全覆盖！）
+  for (const rp of rpcPools) {
+    if (rp.addr === DAI && !CORE_BY_ADDR[rp.addr]) continue;
+    const tk = ensureToken(rp.addr, rp);
+    if (!tk) continue;
+    if (rp.isNew) tk.isNew = 1;
+    if (rp.isAiSwap) {
+      tk.isAiSwap = 1;
+      if (!CORE_BY_ADDR[tk.addr]) {
+        tk.cat = "aiswap";
+        tk.verify = "aiswap";
+        tk.trade = "#/aiswap";
+        tk.tradeLb = "去 AiSwap 交易";
+      }
+    }
+
+    const exP = tk.pools.find((x) => x.pool === rp.pool);
+    if (exP) {
+      exP.px = rp.px || exP.px;
+      exP.liq = Math.max(exP.liq || 0, rp.liq || 0);
+      exP.vol24 = Math.max(exP.vol24 || 0, rp.vol24 || 0);
+      exP.flip = rp.flip;
+    } else {
+      tk.pools.push({
+        pool: rp.pool, kind: rp.kind, dex: rp.dex,
+        quoteAddr: rp.quoteAddr, quoteSym: rp.quoteSym, flip: rp.flip,
+        px: rp.px, liq: rp.liq, vol24: rp.vol24
+      });
+    }
+
+    tk.vol24 += rp.vol24 || 0;
+    tk.vol1h += rp.vol1h || 0;
+    tk.buys24 += rp.buys24 || 0;
+    tk.sells24 += rp.sells24 || 0;
+
+    const core = CORE_BY_ADDR[tk.addr];
+    const isCorePrimary = core && core.pool === rp.pool;
+    const isBetterPrimary = !core && (rp.liq > tk.liq || (tk.liq === 0 && rp.px > 0));
+    if (isCorePrimary || isBetterPrimary || !tk.px) {
+      if (rp.px > 0) tk.px = rp.px;
+      if (rp.liq > tk.liq) tk.liq = rp.liq;
+      if (rp.c5m !== null) tk.c5m = rp.c5m;
+      if (rp.c1h !== null) tk.c1h = rp.c1h;
+      if (rp.c6h !== null) tk.c6h = rp.c6h;
+      if (rp.c24 !== null) tk.c24 = rp.c24;
+      if (!core) {
+        tk.pool = rp.pool;
+        tk.kind = rp.kind;
+        tk.dex = rp.dex;
+        tk.quoteAddr = rp.quoteAddr;
+        tk.quoteSym = rp.quoteSym;
+        tk.flip = rp.flip;
+      }
+    }
+  }
+
+  // 3) 融合 GeckoTerminal 精准 24h 成交额/FDV/补充池（若可用则锦上添花）
+  const gtVolByAddr = {};
   for (const gp of gtPools) {
-    if (gp.addr === DAI) continue; // DAI 是基准币，单独保留
+    if (gp.addr === DAI) continue;
     const tk = ensureToken(gp.addr, gp);
     if (!tk) continue;
     if (!tk.ico && gp.icoUrl) tk.ico = gp.icoUrl;
     if (gp.isNew) tk.isNew = 1;
+    if (gp.fdv > 0 && !tk.fdv) tk.fdv = gp.fdv;
+    if (gp.mcap > 0 && !tk.mcap) tk.mcap = gp.mcap;
 
     const exP = tk.pools.find((x) => x.pool === gp.pool);
     if (exP) {
       exP.liq = Math.max(exP.liq || 0, gp.liq || 0);
-      exP.vol24 = Math.max(exP.vol24 || 0, gp.vol24 || 0);
-      exP.px = gp.px || exP.px;
-      exP.flip = gp.flip;
+      if (gp.vol24 > 0) exP.vol24 = gp.vol24;
+      if (!exP.px && gp.px > 0) exP.px = gp.px;
     } else {
       tk.pools.push({
         pool: gp.pool, kind: gp.kind, dex: gp.dex,
@@ -641,89 +951,45 @@ async function getMarketSnapshot(ctx, kv) {
         px: gp.px, liq: gp.liq, vol24: gp.vol24
       });
     }
-
-    // 累加该代币全池总成交额 & 买卖笔数；主池按「核心预设池优先，否则最大流动性/成交池」确定
-    tk.vol24 += gp.vol24;
-    tk.vol1h += gp.vol1h;
-    tk.buys24 += gp.buys24;
-    tk.sells24 += gp.sells24;
-
-    const core = CORE_BY_ADDR[tk.addr];
-    const isCorePrimary = core && core.pool === gp.pool;
-    const isBetterPrimary = !core && (gp.liq > tk.liq || (tk.liq === 0 && gp.vol24 > 0));
-    if (isCorePrimary || isBetterPrimary || !tk.pool) {
-      if (gp.px > 0 && (!core || !coreLive[tk.addr] || !coreLive[tk.addr].px)) tk.px = gp.px;
-      if (gp.liq > tk.liq) tk.liq = gp.liq;
-      if (gp.c5m !== null) tk.c5m = gp.c5m;
-      if (gp.c1h !== null) tk.c1h = gp.c1h;
-      if (gp.c6h !== null) tk.c6h = gp.c6h;
-      if (gp.c24 !== null) tk.c24 = gp.c24;
-      if (gp.fdv > 0) tk.fdv = gp.fdv;
-      if (gp.mcap > 0) tk.mcap = gp.mcap;
-      if (!core) {
-        tk.pool = gp.pool;
-        tk.kind = gp.kind;
-        tk.dex = gp.dex;
-        tk.quoteAddr = gp.quoteAddr;
-        tk.quoteSym = gp.quoteSym;
-        tk.flip = gp.flip;
-      }
-    } else if (tk.c24 === null && gp.c24 !== null && gp.liq >= 1000) {
-      tk.c5m = gp.c5m; tk.c1h = gp.c1h; tk.c6h = gp.c6h; tk.c24 = gp.c24;
+    gtVolByAddr[tk.addr] = (gtVolByAddr[tk.addr] || 0) + (gp.vol24 || 0);
+    if (!tk.px && gp.px > 0) tk.px = gp.px;
+    if (gp.liq > tk.liq) tk.liq = gp.liq;
+    if (tk.c5m === null && gp.c5m !== null) tk.c5m = gp.c5m;
+    if (tk.c1h === null && gp.c1h !== null) tk.c1h = gp.c1h;
+    if (tk.c6h === null && gp.c6h !== null) tk.c6h = gp.c6h;
+    if (tk.c24 === null && gp.c24 !== null) tk.c24 = gp.c24;
+    if (!tk.pool) {
+      tk.pool = gp.pool; tk.kind = gp.kind; tk.dex = gp.dex;
+      tk.quoteAddr = gp.quoteAddr; tk.quoteSym = gp.quoteSym; tk.flip = gp.flip;
     }
   }
-
-  // 3) 融合 AiSwap 发射台全池
-  for (const ap of aiPools) {
-    const tk = ensureToken(ap.addr, ap);
-    if (!tk) continue;
-    tk.isAiSwap = 1;
-    tk.isNew = 1;
-    if (!CORE_BY_ADDR[tk.addr]) {
-      tk.cat = "aiswap";
-      tk.verify = "aiswap";
-      tk.trade = "#/aiswap";
-      tk.tradeLb = "去 AiSwap 交易";
-    }
-    if (!tk.pools.some((x) => x.pool === ap.pool)) {
-      tk.pools.push({
-        pool: ap.pool, kind: "v2", dex: "AiSwap",
-        quoteAddr: AILGNS, quoteSym: "AiLGNS", flip: ap.flip,
-        px: ap.px, liq: ap.liq, vol24: 0
-      });
-    }
-    if (!tk.pool || (!CORE_BY_ADDR[tk.addr] && ap.liq > tk.liq)) {
-      tk.pool = ap.pool; tk.kind = "v2"; tk.dex = "AiSwap";
-      tk.quoteAddr = AILGNS; tk.quoteSym = "AiLGNS"; tk.flip = ap.flip;
-      if (ap.px > 0) tk.px = ap.px;
-      if (ap.liq > tk.liq) tk.liq = ap.liq;
-    }
+  for (const [a, gv] of Object.entries(gtVolByAddr)) {
+    if (byAddr[a] && gv > 0) byAddr[a].vol24 = Math.round(gv);
   }
 
-  // 4) 融合 Blockscout 其余全链 ERC-20 代币（让「全部代币」真正覆盖整条 Anubis 链！）
+  // 4) 融合 Blockscout 其余全链 ERC-20 代币（暂未建池合约放尾部备查）
   for (const [a, bs] of Object.entries(bsMap)) {
     if (a === DAI || a === LZ_USDT) continue;
     if (!byAddr[a] && bs.sym && bs.holders >= 2) {
       ensureToken(a, bs);
     }
   }
-  // 确保假 AILGNS 也在风险名单里可被搜到并预警
   if (bsMap[FAKE_AIL]) ensureToken(FAKE_AIL, bsMap[FAKE_AIL]);
 
-  // 5) 补充 AiLGNS / LGNS 精准 KV 24h 走势线与 FDV
+  // 5) AiLGNS / LGNS 精准 KV 24h 成交额与走势线校准
   if (byAddr[AILGNS] && ailDay) {
     byAddr[AILGNS].spark = ailDay.spark;
     byAddr[AILGNS].hi24 = ailDay.hi;
     byAddr[AILGNS].lo24 = ailDay.lo;
-    if (byAddr[AILGNS].c24 === null) byAddr[AILGNS].c24 = ailDay.c24;
-    if (!byAddr[AILGNS].vol24) byAddr[AILGNS].vol24 = ailDay.vol;
+    if (ailDay.c24 !== null) byAddr[AILGNS].c24 = ailDay.c24;
+    if (ailDay.vol > 0) byAddr[AILGNS].vol24 = ailDay.vol;
   }
   if (byAddr[LGNS] && lgnsDay) {
     byAddr[LGNS].spark = lgnsDay.spark;
     byAddr[LGNS].hi24 = lgnsDay.hi;
     byAddr[LGNS].lo24 = lgnsDay.lo;
-    if (byAddr[LGNS].c24 === null) byAddr[LGNS].c24 = lgnsDay.c24;
-    if (!byAddr[LGNS].vol24) byAddr[LGNS].vol24 = lgnsDay.vol;
+    if (lgnsDay.c24 !== null) byAddr[LGNS].c24 = lgnsDay.c24;
+    if (lgnsDay.vol > 0) byAddr[LGNS].vol24 = lgnsDay.vol;
   }
 
   // 计算 FDV（缺失时用 supply * px 兜底）并整理 pools 排序
@@ -734,23 +1000,27 @@ async function getMarketSnapshot(ctx, kv) {
       tk.fdv = Math.round(tk.supply * tk.px);
     }
     if (!tk.liq && tk.verify === "unverified") tk.verify = "nopool";
-    // 列表瘦身：不重复传完整 pools 数组
     const { pools, ...lite } = tk;
     return { ...lite, pools: pools.slice(0, 4) };
   });
 
-  // 默认热门排序：核心生态置顶 > 24h 成交额 > 流动性 > 持币人数
+  // 默认按「24h 成交额 ↓ > 24h 波动幅度 ↓ > 池子 TVL ↓」排名（有价代币永远在无价合约前面！）
   list.sort((a, b) => {
-    const sa = (a.cat === "core" ? 1e12 : 0) + (a.vol24 * 100) + a.liq + (a.holders * 2) + (a.rank * 1000);
-    const sb = (b.cat === "core" ? 1e12 : 0) + (b.vol24 * 100) + b.liq + (b.holders * 2) + (b.rank * 1000);
-    return sb - sa;
+    const pa = a.px > 0 ? 1 : 0, pb = b.px > 0 ? 1 : 0;
+    if (pa !== pb) return pb - pa;
+    if ((b.vol24 || 0) !== (a.vol24 || 0)) return (b.vol24 || 0) - (a.vol24 || 0);
+    const ma = a.c24 !== null && isFinite(a.c24) ? Math.abs(a.c24) : -1;
+    const mb = b.c24 !== null && isFinite(b.c24) ? Math.abs(b.c24) : -1;
+    if (mb !== ma && (b.liq >= 200 || a.liq >= 200)) return mb - ma;
+    if ((b.liq || 0) !== (a.liq || 0)) return (b.liq || 0) - (a.liq || 0);
+    return (b.holders || 0) - (a.holders || 0);
   });
 
   let totalVol24 = 0, totalLiq = 0, activePools = 0;
   for (const t of list) {
     totalVol24 += t.vol24 || 0;
     totalLiq += t.liq || 0;
-    if (t.liq >= 50) activePools += Math.max(1, t.poolCount || 0);
+    if (t.px > 0 && t.liq >= 20) activePools += Math.max(1, t.poolCount || 0);
   }
 
   return {
@@ -758,12 +1028,14 @@ async function getMarketSnapshot(ctx, kv) {
     chain: { id: 6714, name: "Anubis" },
     stats: {
       totalTokens: list.length,
-      liquidTokens: list.filter((x) => x.liq >= 20).length,
+      pricedTokens: list.filter((x) => x.px > 0).length,
+      liquidTokens: list.filter((x) => x.px > 0 && x.liq >= 20).length,
       activePools,
       totalVol24: Math.round(totalVol24),
       totalLiq: Math.round(totalLiq)
     },
     tokens: list,
+    rpcAt: (rpcSnap && rpcSnap.at) || 0,
     gtAt: (gtSnap && gtSnap.at) || 0,
     bsAt: (bsSnap && bsSnap.at) || 0,
     at: now
@@ -1290,7 +1562,7 @@ export async function onRequestGet(ctx) {
 
   // 默认：全链代币行情列表（边缘缓存 20 秒）
   const cache = caches.default;
-  const ck = new Request("https://ailgns.dev/api/anubis-market?act=list&v=2");
+  const ck = new Request("https://ailgns.dev/api/anubis-market?act=list&v=3");
   try {
     const hit = await cache.match(ck);
     if (hit) return hit;

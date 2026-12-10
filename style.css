@@ -5334,8 +5334,8 @@ html.lang-en .sw-side button { white-space: normal; line-height: 1.25; }
 .u2d-step i.st { width: auto; padding: 0 9px; border-radius: 11px; font-size: 12px; white-space: nowrap; }
 .u2d-cw { position: relative; display: inline-flex; flex: none; }
 .u2d-coin.an { box-shadow: none; }
-.u2d-ch { position: absolute; right: -5px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: #2fbf4a; box-shadow: 0 0 0 1.5px #fff; }
-.u2d-ch::after { content: ""; position: absolute; inset: 2.5px; background: #fff; -webkit-mask: url("/icons/tokens/anubis.png?v=1") center / contain no-repeat; mask: url("/icons/tokens/anubis.png?v=1") center / contain no-repeat; }
+.u2d-ch { position: absolute; right: -5px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: #060805; box-shadow: 0 0 0 1.5px #fff; }
+.u2d-ch::after { content: ""; position: absolute; inset: 2.5px; background: #86db02; -webkit-mask: url("/icons/tokens/anubis.png?v=1") center / contain no-repeat; mask: url("/icons/tokens/anubis.png?v=1") center / contain no-repeat; }
 
 /* 跨链桥：选「你的币在哪条链」（Polygon / BSC）——标题下面一行小按钮 */
 .u2d-net { display: flex; align-items: center; gap: 6px; margin: 2px 0 10px; flex-wrap: wrap; }
@@ -6012,8 +6012,8 @@ html.night #sc-apc.sc-apc-hi { border-color: #fb7185; }
 .ave-hl > div { min-width: 0; }
 .ave-hl h2 { margin: 0; font-size: 19px; color: #2e1065; display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
 .ave-hl p { margin: 2px 0 0; font-size: 12px; line-height: 1.45; }
-.ave-logo { width: 40px; height: 40px; border-radius: 13px; background: linear-gradient(135deg, #f3ecff, #e6dcff); border: 1px solid #dfd3fb; display: inline-flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 3px 10px rgba(109, 40, 217, .1); }
-.ave-logo img { border-radius: 50%; display: block; }
+.ave-logo { width: 40px; height: 40px; border-radius: 13px; background: #060805; border: 1.5px solid rgba(134, 219, 2, .52); display: inline-flex; align-items: center; justify-content: center; flex: none; box-shadow: 0 3px 12px rgba(134, 219, 2, .18); }
+.ave-logo img { width: 32px; height: 32px; border-radius: 50%; display: block; }
 .ave-pill { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: linear-gradient(135deg, #7c3aed, #6d28d9); color: #fff; letter-spacing: .02em; }
 .ave-ref { margin: 0; height: auto; box-shadow: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; min-height: 36px; border-radius: 999px; border: 1px solid #e4dcfa; background: #faf8ff; color: #5b21b6; font-size: 12.5px; font-weight: 700; cursor: pointer; flex: none; transition: transform .12s ease, background .15s ease; }
 .ave-ref:active { transform: scale(.96); }
@@ -6052,8 +6052,9 @@ html.night #sc-apc.sc-apc-hi { border-color: #fb7185; }
 .ave-tok { display: flex; align-items: center; gap: 9px; min-width: 0; }
 .ave-av { position: relative; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex: none; color: #fff; font-weight: 800; font-size: 12px; overflow: visible; box-shadow: 0 2px 8px rgba(46, 16, 101, .12); }
 .ave-av i { font-style: normal; line-height: 1; }
-.ave-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: #fff; }
-.ave-ch { position: absolute; right: -2px; bottom: -2px; width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(135deg, #7c3aed, #4c1d95); color: #fff; font-style: normal; font-size: 8.5px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid #fff; z-index: 2; }
+.ave-av > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; background: #fff; }
+.ave-ch { position: absolute; right: -2px; bottom: -2px; width: 15px; height: 15px; border-radius: 50%; background: #060805; color: #86db02; font-style: normal; display: inline-flex; align-items: center; justify-content: center; border: 1.5px solid #fff; z-index: 2; overflow: hidden; box-sizing: border-box; }
+.ave-ch img { width: 100%; height: 100%; display: block; border-radius: 50%; object-fit: cover; background: #060805; }
 .ave-nm { min-width: 0; display: grid; gap: 2px; }
 .ave-nml { display: flex; align-items: center; gap: 5px; min-width: 0; flex-wrap: wrap; }
 .ave-nml b { font-size: 14.5px; font-weight: 800; color: #2e1065; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 145px; }
@@ -6144,7 +6145,7 @@ html.night #sc-apc.sc-apc-hi { border-color: #fb7185; }
 
 /* 夜间模式全适配 */
 html.night .ave-hl h2, html.night .ave-kpis b, html.night .ave-nml b, html.night .ave-c-px b, html.night .ave-main, html.night .ave-hrow, html.night .ave-prow { color: #f5f3ff; }
-html.night .ave-logo { background: rgba(124, 58, 237, .24); border-color: rgba(167, 139, 250, .35); }
+html.night .ave-logo { background: #060805; border-color: rgba(134, 219, 2, .65); }
 html.night .ave-ref, html.night .ave-mini, html.night .ave-more-btn, html.night .ave-btn.ghost { background: rgba(32, 24, 62, .85); border-color: rgba(167, 139, 250, .3); color: #ddd6fe; }
 html.night .ave-search input { background: rgba(24, 19, 48, .85); border-color: rgba(167, 139, 250, .3); color: #f5f3ff; }
 html.night .ave-kpis > div, html.night .ave-heat-i, html.night .ave-hsum, html.night .ave-hrow, html.night .ave-prow { background: rgba(24, 19, 48, .75); border-color: rgba(167, 139, 250, .22); }

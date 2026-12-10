@@ -1,6 +1,6 @@
-window.AIL_NIGHT="dist/night.css?v=h1c17510623";
-window.AIL_LANGS={"hant":"dist/lang-hant.js?v=h6d6175cb24","en":"dist/lang-en.js?v=h50740aed1b","ko":"dist/lang-ko.js?v=h6322983dfb","hi":"dist/lang-hi.js?v=hae7ec6613f"};
-window.AIL_BUNDLES={"nft":"dist/nft.js?v=hb616a69fd2","names":"dist/names.js?v=he38f3bcd67","kchart":"dist/kchart.js?v=hadb0c104e1","oracle":"dist/oracle.js?v=h356dbd8a05","trade":"dist/trade.js?v=h670db95c4c","lend":"dist/lend.js?v=h9e338184d6","lp":"dist/lp.js?v=h02138d7bd8","aiswap":"dist/aiswap.js?v=h31c298a7ff","stocks":"dist/stocks.js?v=ha0166b609d","perp":"dist/perp.js?v=h0cd2fc6878","feedback":"dist/feedback.js?v=he0be65a54b","games":"dist/games.js?v=haaafb9225e","mj":"dist/mj.js?v=hfd48c31bac","ddz":"dist/ddz.js?v=hc843bf8c32","gd":"dist/gd.js?v=hea8a845ab9","gxlight":"dist/gxlight.js?v=h0142955b0a","helix":"dist/helix.js?v=ha88fba878a","bridge":"dist/bridge.js?v=h54d4d67120","promo":"dist/promo.js?v=h99fdb3bb63","viptools":"dist/viptools.js?v=hbd66972522","admin":"dist/admin.js?v=h7f08ecb98d"};
-window.AIL_BOOT_CORE="h164cd4dac3";
-window.AIL_BUILD="h682b2579f4";
-/*v:h682b2579f4*/
+window.AIL_NIGHT="dist/night.css?v=hbb773cdfb0";
+window.AIL_LANGS={"hant":"dist/lang-hant.js?v=h1ce93c4b27","en":"dist/lang-en.js?v=h54d4b3d508","ko":"dist/lang-ko.js?v=hf852eb830f","hi":"dist/lang-hi.js?v=h3e390832fb"};
+window.AIL_BUNDLES={"nft":"dist/nft.js?v=hb616a69fd2","names":"dist/names.js?v=he38f3bcd67","kchart":"dist/kchart.js?v=hadb0c104e1","oracle":"dist/oracle.js?v=h356dbd8a05","trade":"dist/trade.js?v=h670db95c4c","lend":"dist/lend.js?v=h9e338184d6","lp":"dist/lp.js?v=h02138d7bd8","aiswap":"dist/aiswap.js?v=h31c298a7ff","stocks":"dist/stocks.js?v=h02a054db51","perp":"dist/perp.js?v=h0cd2fc6878","feedback":"dist/feedback.js?v=he0be65a54b","games":"dist/games.js?v=haaafb9225e","mj":"dist/mj.js?v=hfd48c31bac","ddz":"dist/ddz.js?v=hc843bf8c32","gd":"dist/gd.js?v=hea8a845ab9","gxlight":"dist/gxlight.js?v=h0142955b0a","helix":"dist/helix.js?v=ha88fba878a","bridge":"dist/bridge.js?v=h54d4d67120","promo":"dist/promo.js?v=h99fdb3bb63","viptools":"dist/viptools.js?v=hf2f34e5ca1","admin":"dist/admin.js?v=h7f08ecb98d"};
+window.AIL_BOOT_CORE="h0ddc6f8103";
+window.AIL_BUILD="h6c6a3795f1";
+/*v:h6c6a3795f1*/

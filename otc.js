@@ -1184,7 +1184,7 @@
       usd1El = document.getElementById("swp-usd1"), usd2El = document.getElementById("swp-usd2"),
       saveEl = document.getElementById("swp-save"), rateEl = document.getElementById("swp-rate-bar"),
       depthEl = document.getElementById("swp-depth"), feeEl = document.getElementById("swp-fee-pill");
-    function tokHtml(k) { return '<span class="u2d-cw"><i class="u2d-coin swp-c stk-pc-img"><img class="stk-ico-img" src="/icons/tokens/' + k + '.png?v=2" alt="" width="34" height="34"></i><em class="u2d-ch swp-chsub" title="Anubis 链"><img src="/icons/tokens/chain-anubis.png?v=3" alt="" width="14" height="14"></em></span><span><b>' + SWAP_NAME[k] + "</b><small>Anubis 链</small></span>"; }
+    function tokHtml(k) { return '<span class="u2d-cw"><i class="u2d-coin swp-c stk-pc-img"><img class="stk-ico-img" src="/icons/tokens/' + k + '.png?v=2" alt="" width="34" height="34"></i><em class="u2d-ch swp-chsub" title="Anubis 链"><img src="/icons/tokens/chain-anubis.png?v=4" alt="" width="14" height="14"></em></span><span><b>' + SWAP_NAME[k] + "</b><small>Anubis 链</small></span>"; }
     function rowsHtml(list) { return '<dl class="u2d-rows">' + list.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl>"; }
     function swapWayHtml(f, t, now) {
       var d = dirInfo();
