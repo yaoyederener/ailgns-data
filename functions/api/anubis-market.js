@@ -27,6 +27,12 @@ const GLGNS     = "0xf140a92c156e76f5a1d3d6f96284b250330f8f4c";
 const FLGNS     = "0xffffbe730e2cde54d8928d36f547e41deb66aaaa";
 const A_TOK     = "0xa921267c56b3a57696d6fd7949c9fad0a8e0c177";
 const FAKE_AIL  = "0xdf14564c8a4a6a55a1dc5ed0e966c414c1e22092";
+const OFFICIAL_CORE_SYMS = new Set(["ailgns", "lgns", "glgns", "flgns", "dai", "usdt", "usdc"]);
+const OFFICIAL_CORE_ADDRS = new Set([AILGNS, LGNS, GLGNS, FLGNS, DAI, OLD_USDT, LZ_USDT, USDC]);
+const isImpersonator = (addr, sym) => {
+  const a = low(addr), s = low(sym).trim();
+  return a === FAKE_AIL || (OFFICIAL_CORE_SYMS.has(s) && !OFFICIAL_CORE_ADDRS.has(a));
+};
 const ZERO_ADDR = "0x0000000000000000000000000000000000000000";
 const DEAD_ADDR = "0x000000000000000000000000000000000000dead";
 
@@ -825,7 +831,7 @@ async function getMarketSnapshot(ctx, kv) {
       const sym = (core && core.sym) || (seed && seed.sym) || (bs && bs.sym) || a.slice(0, 6);
       const name = (core && core.name) || (bs && bs.name) || (seed && seed.name) || sym;
       const dec = (core && core.dec) || (bs && bs.dec) || (seed && seed.dec) || 18;
-      const isFake = a === FAKE_AIL;
+      const isFake = isImpersonator(a, sym);
       const cat = classifyCat(a, sym, !!(seed && seed.isAiSwap), core);
       const tr = defaultTradeRoute(a, sym, cat, !!(seed && seed.isAiSwap), core);
       byAddr[a] = {
@@ -837,7 +843,7 @@ async function getMarketSnapshot(ctx, kv) {
         cat,
         ico: (core && core.ico) || (bs && bs.ico) || (seed && seed.icoUrl) || "",
         verify: isFake ? "fake" : (core ? core.verify : ((seed && seed.isAiSwap) ? "aiswap" : "unverified")),
-        tax: (core && core.tax) || (isFake ? "🚨 高危仿冒假币！不是官方 AiLGNS（0x256e…），切勿购买或授权！" : ""),
+        tax: (core && core.tax) || (isFake ? "🚨 高危仿冒假币！与官方核心代币同名但非官方合约，切勿购买或授权！" : ""),
         trade: isFake ? "" : tr.href,
         tradeLb: isFake ? "" : tr.lb,
         rank: (core && core.rank) || 0,
@@ -1120,7 +1126,7 @@ async function probeAnyTokenOnChain(addr, ailPx) {
   } catch (e) {}
 
   const p0 = pools[0] || null;
-  const isFake = a === FAKE_AIL;
+  const isFake = isImpersonator(a, sym);
   const isAiSwap = !!(p0 && p0.dex === "AiSwap");
   return {
     addr: a,
@@ -1131,7 +1137,7 @@ async function probeAnyTokenOnChain(addr, ailPx) {
     cat: isAiSwap ? "aiswap" : (/on$/i.test(sym) ? "stock" : "meme"),
     ico: (bsTok && !bsTok._err && bsTok.icon_url) || "",
     verify: isFake ? "fake" : (isAiSwap ? "aiswap" : (p0 ? "unverified" : "nopool")),
-    tax: isFake ? "🚨 高危仿冒假币！不是官方 AiLGNS（0x256e…），切勿购买或授权！" : "",
+    tax: isFake ? "🚨 高危仿冒假币！与官方核心代币同名但非官方合约，切勿购买或授权！" : "",
     trade: isFake ? "" : (isAiSwap ? "#/aiswap" : "#/stocks/coins"),
     tradeLb: isFake ? "" : (isAiSwap ? "去 AiSwap 交易" : "去聚合闪兑"),
     px: p0 ? p0.px : 0,
@@ -1488,7 +1494,7 @@ async function handleTokenDetail(ctx, kv, u) {
   const kD1 = kFlip ? dec : activeQuoteDec;
   const gtFlip = (activePoolObj && activePoolObj.flip) ? 1 : 0;
 
-  const isFake = tk.addr === FAKE_AIL;
+  const isFake = isImpersonator(tk.addr, tk.sym);
   const audit = {
     fake: isFake,
     official: tk.verify === "official",
@@ -1562,7 +1568,7 @@ export async function onRequestGet(ctx) {
 
   // 默认：全链代币行情列表（边缘缓存 20 秒）
   const cache = caches.default;
-  const ck = new Request("https://ailgns.dev/api/anubis-market?act=list&v=3");
+  const ck = new Request("https://ailgns.dev/api/anubis-market?act=list&v=4");
   try {
     const hit = await cache.match(ck);
     if (hit) return hit;

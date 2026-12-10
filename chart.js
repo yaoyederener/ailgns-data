@@ -6,10 +6,10 @@
   "use strict";
   var A = window.AIL;
   var FAV_KEY = "ave:anubis:favs";
-  var MKT_CACHE = "ave:anubis:mkt:v3";
+  var MKT_CACHE = "ave:anubis:mkt:v4";
   var timer = 0, kc = null;
   var mkt = null, lpQuoteMem = null;
-  var curTab = "hot", curSort = "vol24", curDir = -1, curQuery = "", showLimit = 60, showUnpooled = false;
+  var curCat = "all", curRank = "vol", curSort = "vol24", curDir = -1, curQuery = "", showLimit = 60, showUnpooled = false;
   var detailTab = "trades", tradeFilter = "all", activePoolAddr = "";
 
   function isZh() { return !window.AIL_LANG || /^zh/i.test(window.AIL_LANG) || window.AIL_LANG === "hant"; }
@@ -171,36 +171,42 @@
       raw = raw.filter(function (t) {
         return low(t.sym).indexOf(q) >= 0 || low(t.name).indexOf(q) >= 0 || low(t.addr).indexOf(q) >= 0 || low(t.slug).indexOf(q) >= 0;
       });
-    } else if (curTab === "fav") {
-      raw = raw.filter(function (t) { return favs.indexOf(low(t.addr)) >= 0; });
-    } else if (curTab === "hot") {
-      raw = raw.filter(function (t) { return t.px > 0 && (t.liq >= 20 || t.vol24 > 0 || t.cat === "core") && t.verify !== "fake"; });
-    } else if (curTab === "swing") {
-      raw = raw.filter(function (t) { return t.px > 0 && t.c24 !== null && isFinite(t.c24) && t.liq >= 200 && t.verify !== "fake"; });
-      raw.sort(function (a, b) {
-        var d = Math.abs(b.c24) - Math.abs(a.c24);
-        return d !== 0 ? d : ((b.vol24 || 0) - (a.vol24 || 0));
-      });
-      return raw;
-    } else if (curTab === "gain") {
-      raw = raw.filter(function (t) { return t.px > 0 && t.c24 !== null && isFinite(t.c24) && t.liq >= 200 && t.verify !== "fake"; });
-      raw.sort(function (a, b) { return (b.c24 || -9999) - (a.c24 || -9999); });
-      return raw;
-    } else if (curTab === "lose") {
-      raw = raw.filter(function (t) { return t.px > 0 && t.c24 !== null && isFinite(t.c24) && t.liq >= 200 && t.verify !== "fake"; });
-      raw.sort(function (a, b) { return (a.c24 || 9999) - (b.c24 || 9999); });
-      return raw;
-    } else if (curTab === "core") {
-      raw = raw.filter(function (t) { return t.px > 0 && (t.cat === "core" || t.cat === "eco" || t.cat === "major"); });
-    } else if (curTab === "stock") {
-      raw = raw.filter(function (t) { return t.px > 0 && t.cat === "stock"; });
-    } else if (curTab === "new") {
-      raw = raw.filter(function (t) { return t.px > 0 && t.verify !== "fake" && (t.isNew || t.isAiSwap || t.cat === "aiswap" || (t.cat === "meme" && t.liq >= 10)); });
-    } else if (curTab === "all" && !showUnpooled) {
-      raw = raw.filter(function (t) { return t.px > 0; });
+    } else {
+      // 第一层：按板块分类筛选（全部 / 生态 / 美股 / 新币 / 自选）
+      if (curCat === "fav") {
+        raw = raw.filter(function (t) { return favs.indexOf(low(t.addr)) >= 0; });
+      } else if (curCat === "eco") {
+        raw = raw.filter(function (t) { return t.px > 0 && t.verify !== "fake" && (t.cat === "core" || t.cat === "eco" || t.cat === "major"); });
+      } else if (curCat === "stock") {
+        raw = raw.filter(function (t) { return t.px > 0 && t.verify !== "fake" && t.cat === "stock"; });
+      } else if (curCat === "new") {
+        raw = raw.filter(function (t) { return t.px > 0 && t.verify !== "fake" && (t.isNew || t.isAiSwap || t.cat === "aiswap" || (t.cat === "meme" && t.liq >= 10)); });
+      } else {
+        raw = raw.filter(function (t) { return (showUnpooled ? true : (t.px > 0 && t.verify !== "fake")); });
+      }
+
+      // 第二层：榜单门槛防刷屏（波动/涨跌要求真实底池 >= $200，市值榜过滤底池 < $5,000 防仿盘假市值）
+      if (curCat !== "fav") {
+        if (curRank === "swing" || curRank === "gain" || curRank === "lose") {
+          raw = raw.filter(function (t) { return t.px > 0 && t.c24 !== null && isFinite(t.c24) && t.liq >= 200; });
+        } else if (curRank === "liq") {
+          raw = raw.filter(function (t) { return t.px > 0 && t.liq > 0; });
+        } else if (curRank === "fdv") {
+          raw = raw.filter(function (t) { return t.px > 0 && t.fdv > 0 && t.liq >= 5000; });
+        }
+      }
     }
 
-    if (curSort === "vol24" && curDir < 0) {
+    // 排序执行：优先响应表头自定义排序或当前激活榜单
+    if (curSort === "swing") {
+      raw.sort(function (a, b) {
+        var pa = a.px > 0 ? 1 : 0, pb = b.px > 0 ? 1 : 0;
+        if (pa !== pb) return pb - pa;
+        var ma = a.c24 !== null && isFinite(a.c24) ? Math.abs(a.c24) : -1;
+        var mb = b.c24 !== null && isFinite(b.c24) ? Math.abs(b.c24) : -1;
+        return mb !== ma ? (mb - ma) : ((b.vol24 || 0) - (a.vol24 || 0));
+      });
+    } else if (curSort === "vol24" && curDir < 0) {
       raw.sort(function (a, b) {
         var pa = a.px > 0 ? 1 : 0, pb = b.px > 0 ? 1 : 0;
         if (pa !== pb) return pb - pa;
@@ -210,7 +216,7 @@
         if (mb !== ma && (b.liq >= 200 || a.liq >= 200)) return mb - ma;
         return (b.liq || 0) - (a.liq || 0);
       });
-    } else if (curSort !== "hot") {
+    } else {
       raw.sort(function (a, b) {
         var pa = a.px > 0 ? 1 : 0, pb = b.px > 0 ? 1 : 0;
         if (pa !== pb) return pb - pa;
@@ -230,6 +236,13 @@
       (t.liq > 0 ? (" · " + T("池") + " " + usd(t.liq)) : (t.holders > 0 ? (" · " + big(t.holders) + " " + T("持币")) : ""));
     var sp = t.spark ? sparkSvg(t.spark, (t.c24 || 0) >= 0) : "";
     var bCnt = Number(t.buys24) || 0, sCnt = Number(t.sells24) || 0;
+    // 手机端价格下方小字随当前榜单智能联动（底池榜显池、市值榜显值、其它榜显成交额）
+    var mobSub = curRank === "liq"
+      ? (t.liq > 0 ? (T("池") + " " + usd(t.liq)) : "")
+      : (curRank === "fdv"
+          ? (t.fdv > 0 ? (T("值") + " " + usd(t.fdv)) : "")
+          : (t.vol24 > 0 ? (T("额") + " " + usd(t.vol24)) : (t.liq > 0 ? (T("池") + " " + usd(t.liq)) : (t.holders > 0 ? (big(t.holders) + " " + T("人")) : ""))));
+    var col6Val = curRank === "fdv" ? usd(t.fdv) : usd(t.liq);
     return '<div class="ave-row' + (t.verify === "fake" ? " fake" : "") + '">' +
       '<button type="button" class="ave-star' + (fav ? " on" : "") + '" data-fav="' + esc(t.addr) + '" aria-label="' + T("自选") + '">' + (fav ? "★" : "☆") + "</button>" +
       '<a class="ave-main" href="' + href + '">' +
@@ -242,13 +255,13 @@
         "</div>" +
         '<div class="ave-c-px">' +
           "<b>" + fmtPx(t.px) + "</b>" +
-          (t.vol24 > 0 ? ('<small class="ave-m-vol">' + T("额") + " " + usd(t.vol24) + "</small>") : (t.holders > 0 ? ('<small class="ave-m-vol">' + big(t.holders) + " " + T("人") + "</small>") : "")) +
+          (mobSub ? ('<small class="ave-m-vol">' + mobSub + "</small>") : "") +
           bsBarHtml(bCnt, sCnt) +
         "</div>" +
         '<div class="ave-c-1h">' + chgPill(t.c1h, true) + "</div>" +
         '<div class="ave-c-24">' + chgPill(t.c24, false) + "</div>" +
         '<div class="ave-c-vol">' + usd(t.vol24) + "</div>" +
-        '<div class="ave-c-liq">' + usd(t.liq) + "</div>" +
+        '<div class="ave-c-liq">' + col6Val + "</div>" +
         '<div class="ave-c-hol">' + (sp || (t.holders > 0 ? ('<span>' + big(t.holders) + "</span>") : "—")) + "</div>" +
       "</a>" +
     "</div>";
@@ -300,18 +313,18 @@
     }
 
     var vis = list.slice(0, showLimit);
-    var lpExtra = (!q && (curTab === "core" || curTab === "all")) ? lpRowHtml() : "";
+    var lpExtra = (!q && curRank === "vol" && (curCat === "eco" || curCat === "all")) ? lpRowHtml() : "";
     if (!vis.length && !directHtml && !lpExtra) {
       rowsEl.innerHTML = '<div class="ave-empty">' +
-        (curTab === "fav"
+        (curCat === "fav"
           ? T("暂无自选代币，点任意代币左侧 ☆ 即可加入自选列表。")
-          : (q ? (T("未找到匹配的 Anubis 代币；若为新发合约，请粘贴完整 0x 开头 42 位 Anubis 合约地址实时查链。")) : T("该分类下暂无代币。"))) +
+          : (q ? (T("未找到匹配的 Anubis 代币；若为新发合约，请粘贴完整 0x 开头 42 位 Anubis 合约地址实时查链。")) : T("该分类下暂无满足条件的代币，可切换榜单查看。"))) +
       "</div>";
       return;
     }
 
-    var unpooledCnt = (!q && curTab === "all" && !showUnpooled && mkt && mkt.tokens)
-      ? mkt.tokens.filter(function (t) { return !(t.px > 0); }).length
+    var unpooledCnt = (!q && curCat === "all" && curRank === "vol" && !showUnpooled && mkt && mkt.tokens)
+      ? mkt.tokens.filter(function (t) { return !(t.px > 0) || t.verify === "fake"; }).length
       : 0;
     var moreHtml = list.length > vis.length
       ? '<button type="button" class="ave-more-btn" id="ave-more">' + T("展开更多 Anubis 代币") + "（" + T("已显示") + " " + vis.length + " / " + list.length + "）</button>"
@@ -341,17 +354,24 @@
   }
 
   function paintListShell(id) {
-    var tabs = [
-      ["hot",   "🔥 " + T("成交榜")],
+    // 币安/OKX 标准两层全显：第 1 层 5 板块（手机一排满显），第 2 层 6 榜单（手机 3×2 全显）
+    var cats = [
+      ["all",   T("全链")],
+      ["eco",   T("生态")],
+      ["stock", T("美股")],
+      ["new",   T("新币")],
+      ["fav",   T("自选") + '<i id="ave-fav-cnt"></i>']
+    ];
+    var ranks = [
+      ["vol",   "🔥 " + T("成交榜")],
       ["swing", "⚡ " + T("波动榜")],
       ["gain",  "📈 " + T("涨幅榜")],
       ["lose",  "📉 " + T("跌幅榜")],
-      ["fav",   "⭐ " + T("自选") + '<i id="ave-fav-cnt"></i>'],
-      ["core",  "🏛️ " + T("生态核心")],
-      ["stock", "🇺🇸 " + T("链上美股")],
-      ["new",   "🆕 " + T("新币 / AiSwap")],
-      ["all",   "🌐 " + T("全部代币")]
+      ["liq",   "💧 " + T("底池榜")],
+      ["fdv",   "👑 " + T("市值榜")]
     ];
+    var col6Sort = curRank === "fdv" ? "fdv" : "liq";
+    var col6Label = curRank === "fdv" ? T("估值 (FDV)") : T("池子 TVL");
 
     A.app.innerHTML =
       '<div class="ave" id="ave-root">' +
@@ -370,18 +390,21 @@
           '<div class="ave-kpis" id="ave-kpis"></div>' +
         "</section>" +
         '<section class="card ave-board">' +
-          '<div class="ave-tabs" id="ave-tabs">' +
-            tabs.map(function (it) { return '<button type="button" class="' + (curTab === it[0] ? "on" : "") + '" data-tab="' + it[0] + '">' + it[1] + "</button>"; }).join("") +
+          '<div class="ave-cats" id="ave-cats">' +
+            cats.map(function (it) { return '<button type="button" class="' + (curCat === it[0] ? "on" : "") + '" data-cat="' + it[0] + '">' + it[1] + "</button>"; }).join("") +
+          "</div>" +
+          '<div class="ave-ranks" id="ave-ranks">' +
+            ranks.map(function (it) { return '<button type="button" class="' + (curRank === it[0] ? "on" : "") + '" data-rank="' + it[0] + '">' + it[1] + "</button>"; }).join("") +
           "</div>" +
           '<div class="ave-th" id="ave-th">' +
             '<span></span>' +
             '<div class="ave-th-in">' +
-              '<button type="button" data-sort="hot">' + T("代币 / 流动池") + sortArrow("hot") + "</button>" +
+              '<button type="button" data-sort="vol24">' + T("代币 / 流动池") + "</button>" +
               '<button type="button" class="r" data-sort="px">' + T("最新价") + sortArrow("px") + "</button>" +
               '<button type="button" class="r ave-c-1h" data-sort="c1h">1h' + sortArrow("c1h") + "</button>" +
-              '<button type="button" class="r" data-sort="c24">24h' + sortArrow("c24") + "</button>" +
+              '<button type="button" class="r" data-sort="c24">24h' + (curSort === "swing" ? " ↕" : sortArrow("c24")) + "</button>" +
               '<button type="button" class="r ave-c-vol" data-sort="vol24">' + T("24h 成交额") + sortArrow("vol24") + "</button>" +
-              '<button type="button" class="r ave-c-liq" data-sort="liq">' + T("池子 TVL") + sortArrow("liq") + "</button>" +
+              '<button type="button" class="r ave-c-liq" data-sort="' + col6Sort + '">' + col6Label + sortArrow(col6Sort) + "</button>" +
               '<button type="button" class="r ave-c-hol" data-sort="holders">' + T("持币 / 走势") + sortArrow("holders") + "</button>" +
             "</div>" +
           "</div>" +
@@ -409,17 +432,25 @@
       loadMarket().then(function () { refBtn.disabled = false; if (A.isCurrent(id)) paintListBody(); }, function () { refBtn.disabled = false; });
     };
 
-    Array.prototype.forEach.call(document.querySelectorAll("#ave-tabs [data-tab]"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll("#ave-cats [data-cat]"), function (b) {
       b.onclick = function () {
-        curTab = b.getAttribute("data-tab");
-        if (curTab === "gain") { curSort = "c24"; curDir = -1; }
-        else if (curTab === "lose") { curSort = "c24"; curDir = 1; }
-        else if (curTab === "swing") { curSort = "c24"; curDir = -1; }
-        else { curSort = "vol24"; curDir = -1; }
-        showLimit = 60;
-        showUnpooled = false;
-        paintListShell(id);
-        paintListBody();
+        curCat = b.getAttribute("data-cat");
+        showLimit = 60; showUnpooled = false;
+        paintListShell(id); paintListBody();
+      };
+    });
+
+    Array.prototype.forEach.call(document.querySelectorAll("#ave-ranks [data-rank]"), function (b) {
+      b.onclick = function () {
+        curRank = b.getAttribute("data-rank");
+        if (curRank === "vol") { curSort = "vol24"; curDir = -1; }
+        else if (curRank === "swing") { curSort = "swing"; curDir = -1; }
+        else if (curRank === "gain") { curSort = "c24"; curDir = -1; }
+        else if (curRank === "lose") { curSort = "c24"; curDir = 1; }
+        else if (curRank === "liq") { curSort = "liq"; curDir = -1; }
+        else if (curRank === "fdv") { curSort = "fdv"; curDir = -1; }
+        showLimit = 60; showUnpooled = false;
+        paintListShell(id); paintListBody();
       };
     });
 
@@ -428,6 +459,10 @@
         var col = b.getAttribute("data-sort");
         if (curSort === col) curDir = -curDir;
         else { curSort = col; curDir = -1; }
+        if (col === "vol24") curRank = "vol";
+        else if (col === "liq") curRank = "liq";
+        else if (col === "fdv") curRank = "fdv";
+        else if (col === "c24") curRank = curDir < 0 ? "gain" : "lose";
         paintListShell(id);
         paintListBody();
       };
@@ -442,7 +477,7 @@
       if (!A.isCurrent(id)) { clearInterval(timer); return; }
       if (document.hidden) return;
       loadMarket().then(function () { if (A.isCurrent(id)) paintListBody(); }, function () {});
-      loadLpQuote().then(function () { if (A.isCurrent(id) && (curTab === "core" || curTab === "all")) paintListBody(); });
+      loadLpQuote().then(function () { if (A.isCurrent(id) && curRank === "vol" && (curCat === "eco" || curCat === "all")) paintListBody(); });
     };
     tick();
     timer = setInterval(tick, 20000);
