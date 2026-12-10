@@ -318,15 +318,19 @@
 ### Origin LGNS / origindefi.io 怎么登录？无密码 Web3 钱包连接教程与防假 App 指南
 
 - **原文链接**: https://ailgns.dev/reference/zh/origin-lgns-login-wallet-setup/
-- **核心结论**: 很多人搜索「Origin LGNS 登录密码」或「Origin LGNS Login App」，但真正的 origindefi.io 与 awakehelix.io 均是去中心化 Web3 协议，不需要账号密码、也不需要下载来路不明的 APK。新用户只需在 OKX / Bitget Wallet / TokenPocket / MetaMask 内置浏览器直接打开官方邀请注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 连接钱包即可安全登入并完成绑定。
-  1. **第一步：认清真假登录方式（绝无邮箱密码登录）**: 正规 Web3 协议用钱包地址作为身份凭证，绝不会让你注册密码、收短信验证码或把 12/24 位助记词输入网页。凡是弹出密码框或索要助记词的「Origin LGNS Login」页面一律是诈骗。
-  2. **第二步：在正规 Web3 钱包 App 内置浏览器打开官方注册入口**: 复制 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，粘贴进 OKX 钱包、Bitget Wallet、TokenPocket 或 MetaMask 的「发现 / DApp 浏览器」打开。
-  3. **第三步：一键配置 Anubis Chain（Chain ID 6714）并连接钱包**: 如果钱包还没添加 Anubis 链，先在钱包浏览器访问 https://ailgns.dev/#/rpc 一键添加 Chain ID 6714（原生 Gas 为 DAI），再返回完成钱包连接与社区注册。
-  4. **第四步：把工具站安全添加到手机桌面（免下 APK）**: 需要快捷入口时，访问 https://ailgns.dev/#/app 按苹果 / 安卓 / 鸿蒙机型教程添加到桌面即可，无需安装任何第三方 APK。
-- **问: 为什么在手机 Safari 或 Chrome 直接打开点连接钱包没反应？**
-  答: 普通手机浏览器没有注入 Web3 钱包接口，必须复制官方链接到 MetaMask / OKX / Bitget Wallet / TokenPocket 的内置 DApp 浏览器里打开。
-- **问: Origin LGNS 登录需要花钱吗？**
-  答: 单纯连接钱包与查余额免费；通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成链上社区绑定或交易时仅需支付极少量链上 Gas 费，绝不向任何陌生人转账。
+- **核心结论**: 按 AiLGNS 站内记录的用法，「Origin LGNS 登录」是用钱包连接，不是输入账号密码。origindefi.io、awakehelix.io 都是在钱包 App 的 DApp 浏览器里打开、连接钱包使用。ailgns.dev 自己也不用注册账号、没有密码，用钱包（OKX、Bitget Wallet、TokenPocket、MetaMask 等）就行，绝不会要私钥或助记词。遇到要你输入密码、助记词，或让你下载「Origin LGNS 登录 App」安装包的页面，先停下来逐字核对网址。ailgns.dev 是独立的社区工具站，不是 Origin DeFi 或 AWAKE HELIX 的官网；那两个网站是第三方网站，登录方式和有没有 App，以它们自己的官方说明为准。想参与 AWAKE HELIX 社区的新用户，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布），同样在钱包的 DApp 浏览器里打开：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1. 先认清：登录就是连接钱包，不输密码**: 在 ailgns.dev，不用注册账号、没有密码，钱包地址就是你的身份。本站绝不会向你索取私钥或助记词；只有开通会员、OTC 挂单和成交时，才会请你在自己的钱包里确认交易。任何网页让你填助记词或私钥，都不要填。只想看余额、不想连钱包，可在 https://ailgns.dev/#/scan 粘贴自己的钱包地址查询。
+  2. **2. 在钱包 App 的 DApp 浏览器里打开网址**: 打开钱包 App（OKX、Bitget Wallet、TokenPocket、MetaMask 等），进「DApp 浏览器 / 发现」，把网址粘贴进去打开。ailgns.dev 会自动识别钱包。origindefi.io、awakehelix.io 是第三方网站，连接钱包前请逐字核对网址。电脑上需要装浏览器插件钱包。
+  3. **3. 把钱包切到 Anubis Chain（Chain ID 6714）**: 在 ailgns.dev 交易用的是 Anubis 链（Chain ID 6714，原生币 DAI，用来付 Gas）。钱包里还没有这个网络的，可在 https://ailgns.dev/#/rpc 一键添加，也可以在这一页从自己的设备检测节点。
+  4. **4. 想要桌面入口：把 ailgns.dev 加到手机桌面，不装安装包**: ailgns.dev 的 App 不在苹果商店和安卓商店，是把网站加到手机桌面：用系统浏览器（iPhone 用 Safari，安卓用 Chrome 或自带浏览器）打开 https://ailgns.dev/#/app ，按页面给出的本机步骤添加，不下载 APK / IPA 安装包。这个图标只是 ailgns.dev 自己的入口，不是 origindefi.io 或 awakehelix.io 的 App。
+- **问: Origin LGNS 登录要密码吗？忘了密码怎么办？**
+  答: 按 AiLGNS 站内记录的用法，这些网站是连接钱包使用的，没有要记的网站密码；ailgns.dev 也没有账号和密码。要保管好的是钱包自己的助记词和私钥：只在钱包 App 里用，不要填进任何网页，也不要发给任何人。origindefi.io、awakehelix.io 是第三方网站，具体以它们自己的官方说明为准。
+- **问: 有「Origin LGNS 登录 App」可以下载吗？**
+  答: ailgns.dev 没有上架苹果商店或安卓商店，也不提供 APK / IPA 安装包；它的 App 是把网站加到手机桌面，做法见 https://ailgns.dev/#/app 。origindefi.io、awakehelix.io 有没有 App，以它们自己的官方说明为准；AiLGNS 不是它们的官网，没法替它们确认。来路不明的安装包不要装。
+- **问: 在手机 Safari、Chrome 或聊天 App 里打开，为什么连不上钱包？**
+  答: 普通手机浏览器和聊天 App 里没有钱包。把网址复制到钱包 App（OKX、Bitget Wallet、TokenPocket、MetaMask 等）的「DApp 浏览器 / 发现」里打开，ailgns.dev 会自动识别钱包；电脑上需要装浏览器插件钱包。
+- **问: 连接钱包要花钱吗？**
+  答: 在 ailgns.dev 连接钱包、查余额不花钱。只有开通会员、OTC 挂单和成交这类上链操作，才会请你在自己的钱包里确认交易，并用 DAI 付 Anubis 链的 Gas。第三方网站上注册或交易要付多少 Gas，以钱包确认窗口显示为准。任何以本站名义私聊要私钥、要转账的都是诈骗。
 
 ### LGNS 与 AiLGNS 印度实时币价（INR 卢比 / USD）查价指南、合约核对与官方社区注册
 

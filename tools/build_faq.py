@@ -387,7 +387,7 @@ DISCOVERY_QUERIES = (
     ('lgns-ailgns-price-contract', ('AiLGNS 价格', 'LGNS 行情', 'AiLGNS 合约地址', 'AiLGNS token price', 'LGNS contract address')),
     ('lgns-ailgns-contracts', ('Anubis AiLGNS 合约', 'Polygon LGNS 合约', 'Anubis token addresses')),
     ('ailgns-vs-lgns-vs-awake-helix', ('AiLGNS 和 LGNS 区别', 'AiLGNS 和 AWAKE HELIX 的关系', 'AiLGNS vs LGNS', 'AiLGNS vs AWAKE HELIX', 'LGNS 和 AiLGNS 是同一个币吗', 'AiLGNS 和 LGNS 區別', 'difference between LGNS and AiLGNS', 'AiLGNS LGNS 차이', 'AiLGNS और LGNS में अंतर')),
-    ('anubis-network', ('Anubis Chain 6714', 'Anubis RPC', '阿努比斯链怎么添加', 'Anubis DAI gas')),
+    ('anubis-network', ('Anubis Chain 6714', 'Anubis RPC', '阿努比斯链怎么添加')),
     ('anubis-explorer-scan', ('Anubis 中文区块浏览器', 'Anubis 交易查询', 'Anubis Chain explorer')),
     ('how-to-verify-onchain-lgns-ailgns-tx-hash', ('AiLGNS 交易哈希', 'LGNS 转账怎么查', 'verify AiLGNS transaction hash')),
     ('bridge-usdt-polygon-bsc-to-anubis-dai', ('AiLGNS 跨链桥', 'USDT 跨链到 Anubis DAI', 'Polygon BSC to Anubis bridge', '跨链桥', 'Anubis bridge')),
@@ -409,6 +409,7 @@ DISCOVERY_QUERIES = (
     ('verify-lgns-ailgns-safety', ('오리진 lgns 사기',)),
     ('metamask-anubis-chain-origindefi-setup', ('MetaMask 添加 Anubis 链', '小狐狸钱包 添加 Anubis 链', 'MetaMask 新增 Anubis 鏈', '메타마스크 아누비스 체인 추가', 'MetaMask में Anubis Chain कैसे जोड़ें')),
     ('okx-wallet-origindefi-awakehelix-step-by-step', ('OKX 钱包 添加 Anubis 链', '欧易钱包 添加 Anubis 链', 'OKX 錢包 新增 Anubis 鏈', 'OKX 월렛 아누비스 체인 추가', 'OKX Wallet में Anubis Chain कैसे जोड़ें')),
+    ('anubis-chain-gas-fee-dai-explained', ('Anubis DAI gas', 'Anubis 链 Gas 费', 'Anubis 链 Gas 用什么币', 'Anubis 鏈 Gas 費', 'Anubis Chain gas token', '아누비스 체인 가스비', 'Anubis Chain गैस फीस')),
 )
 
 
