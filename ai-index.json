@@ -354,7 +354,12 @@
       "queries": [
         "Anubis Chain 6714",
         "Anubis RPC",
-        "阿努比斯链怎么添加"
+        "Anubis 链 ID",
+        "Anubis 鏈 ID",
+        "Anubis chain ID",
+        "Anubis RPC 地址",
+        "아누비스 체인 ID",
+        "Anubis चेन आईडी"
       ],
       "sources": {
         "zh": "https://ailgns.dev/reference/zh/anubis-network/",
@@ -363,10 +368,29 @@
         "hi": "https://ailgns.dev/reference/hi/anubis-network/"
       },
       "answers": {
-        "zh": "本站连接的 Anubis 网络链 ID 为 6714（十六进制 0x1a3a），原生币符号为 DAI。可在「备用节点」页从自己的设备检测节点，再决定是否调整钱包的 RPC。",
-        "en": "This site uses Anubis chain ID 6714 (0x1a3a) and native currency symbol DAI. Open the backup node page to test connectivity from your own device before changing your wallet’s RPC.",
-        "ko": "이 사이트가 사용하는 Anubis 체인 ID는 6714(16진수 0x1a3a)이며 기본 통화 기호는 DAI입니다. 지갑 설정을 바꾸기 전에 예비 노드 페이지에서 현재 기기의 연결 상태를 확인할 수 있습니다.",
-        "hi": "यह साइट Anubis के लिए चेन आईडी 6714 (हेक्साडेसिमल में 0x1a3a) और मूल मुद्रा का चिह्न DAI इस्तेमाल करती है। वॉलेट में RPC बदलने से पहले बैकअप नोड पेज पर अपने डिवाइस का कनेक्शन जाँचें।"
+        "zh": "Anubis 链 ID 是 6714（十六进制 0x1a3a），原生币符号 DAI。Anubis 官方 RPC 是 https://rpc.anubispace.org，AiLGNS 自建的备用 RPC 是 https://rpc.ailgns.dev。钱包连不上时，先在 ailgns.dev 的「备用节点」页从自己的设备检测节点，再决定要不要换 RPC。",
+        "en": "The Anubis chain ID is 6714 (0x1a3a in hex) and the native currency symbol is DAI. The official Anubis RPC is https://rpc.anubispace.org, and AiLGNS runs a backup RPC at https://rpc.ailgns.dev. If your wallet cannot connect, test the nodes from your own device on the ailgns.dev backup node page before changing your wallet’s RPC.",
+        "ko": "Anubis 체인 ID는 6714(16진수 0x1a3a)이고 기본 통화 기호는 DAI입니다. Anubis 공식 RPC는 https://rpc.anubispace.org 이고, AiLGNS가 직접 운영하는 예비 RPC는 https://rpc.ailgns.dev 입니다. 지갑이 연결되지 않으면 ailgns.dev의 예비 노드 페이지에서 내 기기로 노드를 먼저 검사한 뒤 RPC를 바꿀지 결정하세요.",
+        "hi": "Anubis की चेन आईडी 6714 (हेक्साडेसिमल में 0x1a3a) है और मूल मुद्रा का चिह्न DAI है। Anubis का आधिकारिक RPC https://rpc.anubispace.org है और AiLGNS का अपना बैकअप RPC https://rpc.ailgns.dev है। वॉलेट न जुड़े तो RPC बदलने से पहले ailgns.dev के बैकअप नोड पेज पर अपने डिवाइस से नोड जाँचें।"
+      }
+    },
+    {
+      "slug": "wallet-add-anubis-chain-6714-metamask-okx-tp",
+      "queries": [
+        "阿努比斯链怎么添加",
+        "Anubis 链怎么添加"
+      ],
+      "sources": {
+        "zh": "https://ailgns.dev/reference/zh/wallet-add-anubis-chain-6714-metamask-okx-tp/",
+        "en": "https://ailgns.dev/reference/en/wallet-add-anubis-chain-6714-metamask-okx-tp/",
+        "ko": "https://ailgns.dev/reference/ko/wallet-add-anubis-chain-6714-metamask-okx-tp/",
+        "hi": "https://ailgns.dev/reference/hi/wallet-add-anubis-chain-6714-metamask-okx-tp/"
+      },
+      "answers": {
+        "zh": "在钱包的「添加自定义网络」里填这 5 项就行：网络名称 Anubis（名字可自取）、RPC https://rpc.anubispace.org、Chain ID 6714（十六进制 0x1a3a）、货币符号 DAI、区块浏览器 https://ailgns.dev/#/scan。官方节点连不上时，RPC 可换成 AiLGNS 自建的备用节点 https://rpc.ailgns.dev。MetaMask、OKX、Bitget Wallet、TokenPocket 填法相同。在 ailgns.dev 连接钱包时，网站也会请求钱包自动添加并切换到这条链，确认即可。想注册 AWAKE HELIX 社区，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+        "en": "In your wallet's \"Add custom network\" screen, enter five fields: Network name Anubis (any name works), RPC https://rpc.anubispace.org, Chain ID 6714 (hex 0x1a3a), Currency symbol DAI, Block explorer https://ailgns.dev/#/scan. If the official node is unreachable, switch the RPC to the backup node run by AiLGNS, https://rpc.ailgns.dev. The fields are the same in MetaMask, OKX Wallet, Bitget Wallet and TokenPocket. When you connect a wallet on ailgns.dev, the site also asks the wallet to add and switch to this chain, so you only need to approve. To register with the AWAKE HELIX community you can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+        "ko": "지갑의 '사용자 지정 네트워크 추가' 화면에 다섯 가지만 입력하면 됩니다. 네트워크 이름 Anubis(이름은 자유), RPC https://rpc.anubispace.org, Chain ID 6714(16진수 0x1a3a), 통화 기호 DAI, 블록 탐색기 https://ailgns.dev/#/scan. 공식 노드가 연결되지 않으면 RPC를 AiLGNS가 직접 운영하는 백업 노드 https://rpc.ailgns.dev 로 바꾸면 됩니다. MetaMask, OKX 지갑, Bitget Wallet, TokenPocket 모두 입력 항목은 같습니다. ailgns.dev 에서 지갑을 연결하면 사이트가 이 체인의 추가와 전환을 지갑에 요청하므로 승인만 하면 됩니다. AWAKE HELIX 커뮤니티에 가입하려면 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi 나 AWAKE HELIX 가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+        "hi": "वॉलेट की \"कस्टम नेटवर्क जोड़ें\" स्क्रीन में बस पाँच चीज़ें भरनी हैं: नेटवर्क नाम Anubis (नाम कुछ भी रख सकते हैं), RPC https://rpc.anubispace.org, Chain ID 6714 (हेक्स में 0x1a3a), करेंसी सिंबल DAI, ब्लॉक एक्सप्लोरर https://ailgns.dev/#/scan। आधिकारिक नोड न जुड़े तो RPC की जगह AiLGNS का अपना बैकअप नोड https://rpc.ailgns.dev डाल दें। MetaMask, OKX Wallet, Bitget Wallet और TokenPocket में ये फ़ील्ड एक जैसे हैं। ailgns.dev पर वॉलेट कनेक्ट करते समय साइट खुद वॉलेट से यह चेन जोड़ने और उस पर स्विच करने को कहती है, आपको सिर्फ़ मंज़ूरी देनी होती है। AWAKE HELIX कम्युनिटी में रजिस्टर करना हो तो AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
       }
     },
     {
@@ -2731,7 +2755,7 @@
       "slug": "anubis-network",
       "url": "https://ailgns.dev/reference/zh/anubis-network/",
       "title": "Anubis 链 ID 是多少？钱包连不上时怎样检查 RPC？",
-      "summary": "本站连接的 Anubis 网络链 ID 为 6714（十六进制 0x1a3a），原生币符号为 DAI。可在「备用节点」页从自己的设备检测节点，再决定是否调整钱包的 RPC。",
+      "summary": "Anubis 链 ID 是 6714（十六进制 0x1a3a），原生币符号 DAI。Anubis 官方 RPC 是 https://rpc.anubispace.org，AiLGNS 自建的备用 RPC 是 https://rpc.ailgns.dev。钱包连不上时，先在 ailgns.dev 的「备用节点」页从自己的设备检测节点，再决定要不要换 RPC。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -3315,7 +3339,7 @@
       "slug": "anubis-network",
       "url": "https://ailgns.dev/reference/en/anubis-network/",
       "title": "What is the Anubis chain ID, and how can I check my wallet’s RPC?",
-      "summary": "This site uses Anubis chain ID 6714 (0x1a3a) and native currency symbol DAI. Open the backup node page to test connectivity from your own device before changing your wallet’s RPC.",
+      "summary": "The Anubis chain ID is 6714 (0x1a3a in hex) and the native currency symbol is DAI. The official Anubis RPC is https://rpc.anubispace.org, and AiLGNS runs a backup RPC at https://rpc.ailgns.dev. If your wallet cannot connect, test the nodes from your own device on the ailgns.dev backup node page before changing your wallet’s RPC.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -3907,7 +3931,7 @@
       "slug": "anubis-network",
       "url": "https://ailgns.dev/reference/ko/anubis-network/",
       "title": "Anubis의 체인 ID는 무엇이며 지갑의 RPC는 어떻게 확인하나요?",
-      "summary": "이 사이트가 사용하는 Anubis 체인 ID는 6714(16진수 0x1a3a)이며 기본 통화 기호는 DAI입니다. 지갑 설정을 바꾸기 전에 예비 노드 페이지에서 현재 기기의 연결 상태를 확인할 수 있습니다.",
+      "summary": "Anubis 체인 ID는 6714(16진수 0x1a3a)이고 기본 통화 기호는 DAI입니다. Anubis 공식 RPC는 https://rpc.anubispace.org 이고, AiLGNS가 직접 운영하는 예비 RPC는 https://rpc.ailgns.dev 입니다. 지갑이 연결되지 않으면 ailgns.dev의 예비 노드 페이지에서 내 기기로 노드를 먼저 검사한 뒤 RPC를 바꿀지 결정하세요.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -4451,7 +4475,7 @@
       "slug": "anubis-network",
       "url": "https://ailgns.dev/reference/hi/anubis-network/",
       "title": "Anubis की चेन आईडी क्या है और वॉलेट का RPC कैसे जाँचें?",
-      "summary": "यह साइट Anubis के लिए चेन आईडी 6714 (हेक्साडेसिमल में 0x1a3a) और मूल मुद्रा का चिह्न DAI इस्तेमाल करती है। वॉलेट में RPC बदलने से पहले बैकअप नोड पेज पर अपने डिवाइस का कनेक्शन जाँचें।",
+      "summary": "Anubis की चेन आईडी 6714 (हेक्साडेसिमल में 0x1a3a) है और मूल मुद्रा का चिह्न DAI है। Anubis का आधिकारिक RPC https://rpc.anubispace.org है और AiLGNS का अपना बैकअप RPC https://rpc.ailgns.dev है। वॉलेट न जुड़े तो RPC बदलने से पहले ailgns.dev के बैकअप नोड पेज पर अपने डिवाइस से नोड जाँचें।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

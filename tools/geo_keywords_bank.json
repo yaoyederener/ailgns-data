@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T17:20:47Z",
+  "updated_utc": "2026-12-10T17:58:41Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1916,
+    "total_unique_keywords": 1918,
     "by_lang": {
-      "zh": 1345,
-      "en": 388,
+      "zh": 1346,
+      "en": 387,
       "ko": 107,
-      "hi": 76
+      "hi": 78
     },
     "existing_reference_slugs": 74,
     "faq_questions": 113,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 96,
-      "en": 46,
+      "zh": 97,
+      "en": 45,
       "ko": 29,
-      "hi": 37
+      "hi": 40
     }
   },
   "pending_clusters": [],
@@ -750,7 +750,7 @@
     {
       "slug": "origin-lgns-login-wallet-setup",
       "category": "ecosystem_evergreen",
-      "priority": 66,
+      "priority": 69,
       "route": "#/otc",
       "target_sites": [
         "origindefi.io",
@@ -1006,7 +1006,7 @@
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
-      "奥拉丁今天消息最新",
+      "奥拉丁崩盘了吗",
       "奥拉丁官网",
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
@@ -1061,7 +1061,8 @@
       "怎么查LGNS合约地址",
       "LGNs官网首页",
       "lgns官网入口",
-      "LGNS和起源币的区别"
+      "LGNS和起源币的区别",
+      "lgns官网"
     ],
     "en": [
       "origindefi",
@@ -1074,7 +1075,6 @@
       "origin defi lgns value",
       "origin defi lgns price",
       "origin lgns defi project",
-      "origin lgns price today",
       "anubis swap",
       "rocketswap anubis",
       "awake helix",
@@ -1151,25 +1151,28 @@
       "origindefi.io lgns",
       "origindefi io price",
       "origin lgns login",
+      "origin lgns login app",
+      "origin lgns website login",
+      "origin lgns website login app",
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix genesis plan",
       "awake helix protocol",
+      "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix price",
       "awake helix.io",
+      "awake helix price",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india 2027",
       "lgns coin price in india today",
+      "lgns coin price in india 2027",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2025",
       "lgns coin price in india 2026",
+      "lgns coin price in india 2025",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -3425,14 +3428,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "origin lgns price today",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "origin lgns register",
       "lang": "en",
       "slug": null,
@@ -4429,6 +4424,22 @@
     },
     {
       "keyword": "origin lgns token kya hai",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "origin lgns website login",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "origin lgns website login app",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -6650,6 +6661,14 @@
     },
     {
       "keyword": "LGNS和起源币的区别",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns官网",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9758,14 +9777,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁今天消息最新",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "奥拉丁助手",
       "lang": "zh",
       "slug": null,
@@ -9799,6 +9810,14 @@
     },
     {
       "keyword": "奥拉丁官网链接网址",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁崩盘了吗",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
