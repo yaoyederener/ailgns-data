@@ -380,7 +380,7 @@ def live_stats_markdown(st):
 # Curated high-intent query aliases paired with public sources that already answer them.
 # Extra topic / brand / FAQ aliases are merged in discovery_query_index() from repo facts only.
 DISCOVERY_QUERIES = (
-    ('official-links', ('AiLGNS 官网', 'AiLGNS 官方网址', 'AiLGNS OTC website', 'ailgns.dev', 'AiLGNS', 'ailgns', 'AiLGNS OTC', 'ailgns.dev 官网')),
+    ('official-links', ('AiLGNS 官网', 'AiLGNS 官方网址', 'AiLGNS 官網', 'AiLGNS official website', 'AiLGNS OTC website', 'ailgns.dev', 'ailgnsotc.com', 'AiLGNS', 'AiLGNS OTC', 'ailgns.dev 官网')),
     ('how-to-buy-sell-ailgns', ('AiLGNS 的场外交易平台', 'AiLGNS OTC 入口', 'AiLGNS 在哪里买卖', 'LGNS OTC', 'where to trade AiLGNS', 'AiLGNS OTC platform', 'AiLGNS OTC 手续费', 'AiLGNS OTC fees', '买 AiLGNS', '卖 AiLGNS', 'buy AiLGNS', 'sell AiLGNS')),
     ('is-ailgns-otc-safe', ('AiLGNS 托管合约', 'AiLGNS OTC 安全吗', 'AiLGNS escrow risks', 'AiLGNS OTC escrow')),
     ('ailgns-otc-cancel-refund-expired-order-guide', ('AiLGNS OTC 撤单', 'AiLGNS 挂单过期取回', 'AiLGNS expired order refund')),

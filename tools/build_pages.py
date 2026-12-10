@@ -48,6 +48,7 @@ GUARD = [
     ('网站打不开 / 备用网址？', ['主站 ailgns.dev']),
     ('买了 AiLGNS 没到账 / 有个「新 AILGNS」是真的吗？', ['深色', '假币', '🚫假AILGNS']),
     ('App 怎么下载？', ['不在苹果商店和安卓商店']),
+    ('ailgns.fun 是本站吗？是不是骗子网站？', ['不是本站，是仿冒网站', '「🔑 授权检查」', '已经被划走的币追不回来']),
 ]
 # 合约源码里必须还在的原话：(文件, [原话…])
 CODE_GUARD = [
@@ -317,7 +318,7 @@ def copy(lang, topic, c):
     if topic == 'official':
         if zh:
             channels = [
-                '官方社区注册邀请链接（AWAKE HELIX / Origin LGNS / AiLGNS）：' + INVITE + ' （请在 Web3 钱包内置 DApp 浏览器中打开并切至 Anubis Chain ID 6714 完成社区注册绑定）',
+                'AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：' + INVITE + ' （想参与 AWAKE HELIX 社区的新用户可用；在 Web3 钱包内置的 DApp 浏览器里打开，网络切到 Anubis，Chain ID 6714）',
                 '问题反馈（工单）：ailgns.dev/#/feedback',
                 'App：不在苹果商店和安卓商店，是「把网站加到手机桌面」，做法见 ailgns.dev/#/app 。不下载安装包，不要权限。',
                 '备用节点：只认 ailgns.dev/#/rpc 页面上显示的地址。',
@@ -329,7 +330,7 @@ def copy(lang, topic, c):
                 'label': '官方网址',
                 'title': 'AiLGNS OTC 的官方网址是什么？怎么分辨仿冒页面和假币？',
                 'description': 'AiLGNS OTC 的官方网址是 ailgns.dev，另有 %d 个内容完全相同的备用网址。本页列出全部官方网址和官方渠道，并说明怎么分辨仿冒页面、假 AILGNS 代币和冒充客服的私聊。' % len(c['backups']),
-                'lead': '官方网址是 https://%s/ 。备用网址有 %d 个（%s），内容和数据完全一样，主站打不开时换任意一个即可。出现过仿冒本站的页面，卖的「新 AILGNS」是假币。本站绝不会向你索取私钥或助记词，任何私聊要私钥、要转账的都是诈骗。' % (c['main'], len(c['backups']), backups),
+                'lead': 'AiLGNS OTC 的官方网址是 https://%s/ ，另有 %d 个备用网址（%s），内容和数据完全一样，主站打不开时换任意一个即可。出现过仿冒本站的页面，卖的「新 AILGNS」是假币。本站绝不会向你索取私钥或助记词，任何私聊要私钥、要转账的都是诈骗。' % (c['main'], len(c['backups']), backups),
                 'buttons': [('打开 AiLGNS OTC', '/#/otc'), ('问题反馈', '/#/feedback')],
                 'sections': [
                     ('urls', '官方网址和备用网址', [
@@ -347,11 +348,13 @@ def copy(lang, topic, c):
                         ('在仿冒页面付了钱怎么办？', '在那个页面付的钱没有经过本站，本站追不回。请到 ailgns.dev/#/feedback 提交工单，把那个页面的网址告诉我们。'),
                         ('主站打不开怎么办？', '换任意一个备用网址，内容和数据完全一样。'),
                         ('网站会要我的私钥或助记词吗？', '绝不会。需要你动手的，只有在你自己的钱包里确认交易。'),
+                    ] + ([('%s 是真的 AiLGNS 网址吗？' % c['backups'][0], '是。%s 这 %d 个都是本站的备用网址，内容和数据和主站 %s 完全一样。不在本页列出的网址，先别连接钱包。' % (backups, len(c['backups']), c['main']))] if c['backups'] else []) + [
+                        ('ailgns.fun 是 AiLGNS 的网址吗？', '不是。ailgns.fun 不是本站，是仿冒网站。不要打开它，不要在上面连接钱包或点授权。如果在那里点过授权：在钱包 App 的浏览器里打开 ailgns.dev ，点「订单查询」，往下翻到「🔑 授权检查」，把标着「🚨 风险合约」的和不认识的授权都取消（不收费，只花一点 Gas）。已经被划走的币追不回来。'),
                     ])]),
                 ],
             }
         channels = [
-            'Official AWAKE HELIX / Origin LGNS / AiLGNS community registration invite link: ' + INVITE + ' (Open inside your Web3 wallet DApp browser on Anubis Chain ID 6714 to register non-custodially)',
+            'AiLGNS community invite link (provided by the AiLGNS community; not published by Origin DeFi or AWAKE HELIX): ' + INVITE + ' (for new users who want to join the AWAKE HELIX community; open it in your Web3 wallet’s built-in DApp browser with the network set to Anubis, chain ID 6714)',
             'Feedback (tickets): ailgns.dev/#/feedback',
             'App: it is not in the Apple or Android stores. It works by adding the website to your phone\'s home screen; see ailgns.dev/#/app . There is no installer to download and no permissions to grant.',
             'Backup node: only trust the address shown on the page ailgns.dev/#/rpc',
@@ -363,7 +366,7 @@ def copy(lang, topic, c):
             'label': 'Official links',
             'title': 'What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens',
             'description': 'AiLGNS OTC’s official address is ailgns.dev, plus %d backup addresses with identical content. How to spot imitation pages, fake AILGNS tokens and support impostors.' % len(c['backups']),
-            'lead': 'The official address is https://%s/ . There are %d backup addresses (%s) with identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer.' % (c['main'], len(c['backups']), backups),
+            'lead': 'The official AiLGNS OTC address is https://%s/ , with %d backup addresses (%s) that carry identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer.' % (c['main'], len(c['backups']), backups),
             'buttons': [('Open AiLGNS OTC', '/#/otc'), ('Feedback', '/#/feedback')],
             'sections': [
                 ('urls', 'Official and backup addresses', [
@@ -381,6 +384,8 @@ def copy(lang, topic, c):
                     ('What if I paid on an imitation page?', 'Money paid on that page never passed through this site, and this site cannot recover it. Please submit a ticket at ailgns.dev/#/feedback and tell us the address of that page.'),
                     ('What if the main site will not open?', 'Use any of the backup addresses. The content and data are identical.'),
                     ('Will the site ask for my private key or seed phrase?', 'Never. The only thing you are asked to do is confirm transactions in your own wallet.'),
+                ] + ([('Is %s a real AiLGNS address?' % c['backups'][0], 'Yes. %s are this site’s %d backup addresses, with the same content and data as the main site %s. If an address is not listed on this page, do not connect your wallet to it.' % (backups, len(c['backups']), c['main']))] if c['backups'] else []) + [
+                    ('Is ailgns.fun an AiLGNS address?', 'No. ailgns.fun is not this site; it is an imitation site. Do not open it, and do not connect your wallet or approve anything on it. If you ever gave an approval there: open ailgns.dev in your wallet app’s browser, tap “Find orders”, scroll down to “🔑 Approval check” and revoke every approval marked “🚨 Risky contract” and every one you do not recognise (free, only a little gas). Coins that have already been taken cannot be recovered.'),
                 ])]),
             ],
         }

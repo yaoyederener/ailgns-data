@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T10:51:57Z",
+  "updated_utc": "2026-12-10T11:57:47Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1903,
+    "total_unique_keywords": 1899,
     "by_lang": {
-      "zh": 1350,
-      "en": 385,
-      "ko": 96,
-      "hi": 72
+      "zh": 1349,
+      "en": 386,
+      "ko": 95,
+      "hi": 69
     },
     "existing_reference_slugs": 67,
     "faq_questions": 113,
     "covered_clusters": 37,
     "pending_clusters": 6,
     "live_harvest_counts": {
-      "zh": 119,
-      "en": 58,
+      "zh": 118,
+      "en": 59,
       "ko": 29,
-      "hi": 41
+      "hi": 37
     }
   },
   "pending_clusters": [
@@ -751,7 +751,7 @@
     {
       "slug": "origin-lgns-login-wallet-setup",
       "category": "ecosystem_evergreen",
-      "priority": 69,
+      "priority": 66,
       "route": "#/otc",
       "target_sites": [
         "origindefi.io",
@@ -1006,9 +1006,9 @@
       "anubis怎么用",
       "anubis反爬虫",
       "Anubis翻译中文",
+      "anubis保护本网站",
       "anubis防火墙",
       "anubis图标",
-      "anubis是什么意思",
       "奥拉丁lgns",
       "奥拉丁LGNS币今日价格",
       "奥拉丁LGNS官网下载",
@@ -1019,7 +1019,7 @@
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
-      "奥拉丁今日最新行情",
+      "奥拉丁崩盘了吗",
       "奥拉丁官网",
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
@@ -1038,8 +1038,8 @@
       "阿努比斯链是不是传销组织",
       "阿努比斯链浏览器",
       "阿努比斯链参展香港Web3嘉年华",
-      "阿努比斯链怎么注册",
       "阿努比斯链上ANB币价格",
+      "阿努比斯链怎么注册",
       "阿努比斯链爆火原因",
       "阿努比斯链怎么不让交易",
       "阿努比斯链2026香港web3节主赞助商",
@@ -1058,13 +1058,13 @@
       "lgns 涡轮增压器 提不出来是为什么",
       "立式涡轮泵和长轴深井泵",
       "立式涡轮泵厂家",
-      "立式涡轮泵结构图",
       "立式涡轮泵",
       "立式涡轮蜗杆减速机",
       "LG涡轮洗衣机过滤网怎么清洗",
       "gs4涡轮电磁阀",
       "hks涡轮",
       "涡轮GLD",
+      "涡轮连杆机构",
       "ailgns价格",
       "AILGNS币的价格会不会影响lgns币价格",
       "ailgns早上7点为所价格相对低",
@@ -1084,8 +1084,7 @@
       "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "LGNs官网首页",
-      "lgns官网入口",
-      "LGNS和起源币的区别"
+      "lgns官网入口"
     ],
     "en": [
       "origindefi",
@@ -1093,6 +1092,7 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
+      "origin defi",
       "origin definizione",
       "origin defined",
       "origindefi.io lgns",
@@ -1179,18 +1179,14 @@
       "아누비스 체인"
     ],
     "hi": [
-      "origin defi",
+      "origindefi",
       "origin defi lgns",
-      "origin define",
       "origindefi io lgns",
+      "origindefi io review",
       "origindefi.io",
       "origindefi.io lgns",
-      "origindefi io review",
       "origindefi io price",
       "origin lgns login",
-      "origin lgns login app",
-      "origin lgns website login",
-      "origin lgns website login app",
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
@@ -3341,6 +3337,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origin defi",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -4409,14 +4413,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "origin define",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "Origin LGNS (origindefi.io) आधिकारिक वेबसाइट, सुरक्षित इनवाइट रजिस्ट्रेशन और स्कैम जांच गाइड",
       "lang": "hi",
       "slug": "origin-lgns-aladdin-official-guide",
@@ -4440,22 +4436,6 @@
     },
     {
       "keyword": "origin lgns token kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "origin lgns website login",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "origin lgns website login app",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4938,14 +4918,6 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "Origin Defi",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -6153,6 +6125,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "anubis保护本网站",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "AnubiS公链在全球公链排名",
       "lang": "zh",
       "slug": null,
@@ -6202,14 +6182,6 @@
     },
     {
       "keyword": "anubis怎么用",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "anubis是什么意思",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -6610,14 +6582,6 @@
     },
     {
       "keyword": "lgns合约地址查询",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "LGNS和起源币的区别",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9734,14 +9698,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁今日最新行情",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "奥拉丁助手",
       "lang": "zh",
       "slug": null,
@@ -9775,6 +9731,14 @@
     },
     {
       "keyword": "奥拉丁官网链接网址",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁崩盘了吗",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -12317,6 +12281,14 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "涡轮连杆机构",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "涨跌",
       "lang": "zh",
       "slug": "faq",
@@ -12873,14 +12845,6 @@
     },
     {
       "keyword": "立式涡轮泵和长轴深井泵",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "立式涡轮泵结构图",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",

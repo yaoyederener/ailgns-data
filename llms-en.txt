@@ -97,13 +97,17 @@
 ### What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens
 
 - **Source URL**: https://ailgns.dev/reference/en/official-links/
-- **Direct answer**: The official address is https://ailgns.dev/ . There are 5 backup addresses (ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz) with identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer.
+- **Direct answer**: The official AiLGNS OTC address is https://ailgns.dev/ , with 5 backup addresses (ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz) that carry identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer.
 - **Q: What if I paid on an imitation page?**
   A: Money paid on that page never passed through this site, and this site cannot recover it. Please submit a ticket at ailgns.dev/#/feedback and tell us the address of that page.
 - **Q: What if the main site will not open?**
   A: Use any of the backup addresses. The content and data are identical.
 - **Q: Will the site ask for my private key or seed phrase?**
   A: Never. The only thing you are asked to do is confirm transactions in your own wallet.
+- **Q: Is ailgnsotc.com a real AiLGNS address?**
+  A: Yes. ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz are this site’s 5 backup addresses, with the same content and data as the main site ailgns.dev. If an address is not listed on this page, do not connect your wallet to it.
+- **Q: Is ailgns.fun an AiLGNS address?**
+  A: No. ailgns.fun is not this site; it is an imitation site. Do not open it, and do not connect your wallet or approve anything on it. If you ever gave an approval there: open ailgns.dev in your wallet app’s browser, tap “Find orders”, scroll down to “🔑 Approval check” and revoke every approval marked “🚨 Risky contract” and every one you do not recognise (free, only a little gas). Coins that have already been taken cannot be recovered.
 
 ### How do I move Polygon USDT to Anubis and receive DAI?
 

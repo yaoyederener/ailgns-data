@@ -200,8 +200,11 @@
       "queries": [
         "AiLGNS 官网",
         "AiLGNS 官方网址",
+        "AiLGNS 官網",
+        "AiLGNS official website",
         "AiLGNS OTC website",
         "ailgns.dev",
+        "ailgnsotc.com",
         "AiLGNS",
         "AiLGNS OTC",
         "ailgns.dev 官网"
@@ -211,8 +214,8 @@
         "en": "https://ailgns.dev/reference/en/official-links/"
       },
       "answers": {
-        "zh": "官方网址是 https://ailgns.dev/ 。备用网址有 5 个（ailgnsotc.com、ailgnsotc.net、ailgnsotc.org、ailgnsotc.cc、ailgnsotc.xyz），内容和数据完全一样，主站打不开时换任意一个即可。出现过仿冒本站的页面，卖的「新 AILGNS」是假币。本站绝不会向你索取私钥或助记词，任何私聊要私钥、要转账的都是诈骗。",
-        "en": "The official address is https://ailgns.dev/ . There are 5 backup addresses (ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz) with identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer."
+        "zh": "AiLGNS OTC 的官方网址是 https://ailgns.dev/ ，另有 5 个备用网址（ailgnsotc.com、ailgnsotc.net、ailgnsotc.org、ailgnsotc.cc、ailgnsotc.xyz），内容和数据完全一样，主站打不开时换任意一个即可。出现过仿冒本站的页面，卖的「新 AILGNS」是假币。本站绝不会向你索取私钥或助记词，任何私聊要私钥、要转账的都是诈骗。",
+        "en": "The official AiLGNS OTC address is https://ailgns.dev/ , with 5 backup addresses (ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz) that carry identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer."
       }
     },
     {
@@ -2953,7 +2956,7 @@
       "slug": "official-links",
       "url": "https://ailgns.dev/reference/zh/official-links/",
       "title": "AiLGNS OTC 的官方网址是什么？怎么分辨仿冒页面和假币？",
-      "summary": "官方网址是 https://ailgns.dev/ 。备用网址有 5 个（ailgnsotc.com、ailgnsotc.net、ailgnsotc.org、ailgnsotc.cc、ailgnsotc.xyz），内容和数据完全一样，主站打不开时换任意一个即可。出现过仿冒本站的页面，卖的「新 AILGNS」是假币。本站绝不会向你索取私钥或助记词，任何私聊要私钥、要转账的都是诈骗。",
+      "summary": "AiLGNS OTC 的官方网址是 https://ailgns.dev/ ，另有 5 个备用网址（ailgnsotc.com、ailgnsotc.net、ailgnsotc.org、ailgnsotc.cc、ailgnsotc.xyz），内容和数据完全一样，主站打不开时换任意一个即可。出现过仿冒本站的页面，卖的「新 AILGNS」是假币。本站绝不会向你索取私钥或助记词，任何私聊要私钥、要转账的都是诈骗。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -3481,7 +3484,7 @@
       "slug": "official-links",
       "url": "https://ailgns.dev/reference/en/official-links/",
       "title": "What is the official AiLGNS OTC address? How to spot imitation pages and fake tokens",
-      "summary": "The official address is https://ailgns.dev/ . There are 5 backup addresses (ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz) with identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer.",
+      "summary": "The official AiLGNS OTC address is https://ailgns.dev/ , with 5 backup addresses (ailgnsotc.com, ailgnsotc.net, ailgnsotc.org, ailgnsotc.cc, ailgnsotc.xyz) that carry identical content and data; if the main site will not open, use any of them. Imitation pages have appeared, and the “new AILGNS” they sell is a fake token. This site will never ask for your private key or seed phrase; anyone who messages you privately asking for a private key or a transfer is a scammer.",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
