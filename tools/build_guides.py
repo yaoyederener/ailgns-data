@@ -677,8 +677,14 @@ def _stable_digest(raw):
     return sha256(text.encode('utf-8')).hexdigest()
 
 
+def _utc_today():
+    """lastmod / feed 用的「今天」一律取 UTC 日期，不跟构建机器的本地时区走。
+    2026-12-10：一台 UTC-7 的机器在当地 12-09 晚上重建，把 49 个网址的 lastmod 从 12-10 写回了 12-09。"""
+    return datetime.datetime.now(datetime.timezone.utc).date().isoformat()
+
+
 def _lastmods(urls):
-    """按页面内容哈希维护 lastmod：内容没变就保留上次日期，变了才写今天。"""
+    """按页面内容哈希维护 lastmod：内容没变就保留上次日期，变了才写今天（UTC），而且日期只进不退。"""
     state = {}
     if LAST_MOD_FILE.exists():
         try:
@@ -687,7 +693,7 @@ def _lastmods(urls):
             state = {}
     if not isinstance(state, dict):
         state = {}
-    today = datetime.date.today().isoformat()
+    today = _utc_today()
     fresh = {}
     for route in dict.fromkeys(urls):
         f = _page_file(route)
@@ -695,7 +701,13 @@ def _lastmods(urls):
             continue
         digest = _stable_digest(f.read_bytes())
         prev = state.get(route)
-        date = prev.get('d') if isinstance(prev, dict) and prev.get('h') == digest and prev.get('d') else today
+        prev_d = str(prev.get('d') or '') if isinstance(prev, dict) else ''
+        if not re.fullmatch(r'\d{4}-\d\d-\d\d', prev_d):
+            prev_d = ''
+        if prev_d and prev.get('h') == digest:
+            date = prev_d
+        else:
+            date = max(today, prev_d)  # 内容变了写今天；机器时钟偏慢时也不把日期往回写
         fresh[route] = {'h': digest, 'd': date}
     LAST_MOD_FILE.write_text(json.dumps(fresh, ensure_ascii=False, indent=2, sort_keys=True) + '\n', encoding='utf-8')
     return {r: v['d'] for r, v in fresh.items()}
@@ -731,7 +743,7 @@ def write_geo_sitemap(urls):
             continue
         lines.append('  <url>')
         lines.append('    <loc>' + xml_escape(ORIGIN + route) + '</loc>')
-        lines.append('    <lastmod>' + last.get(route, datetime.date.today().isoformat()) + '</lastmod>')
+        lines.append('    <lastmod>' + last.get(route, _utc_today()) + '</lastmod>')
         for tag, cand in _alternates(route):
             lines.append('    <xhtml:link rel="alternate" hreflang="' + tag + '" href="' + xml_escape(ORIGIN + cand) + '"/>')
         lines.append('  </url>')
@@ -769,7 +781,7 @@ def write_geo_feed(urls):
     rows.sort(key=_slug_lang)
     rows.sort(key=lambda x: (x[0], published_date(ORIGIN + x[1])), reverse=True)
     rows = rows[:50]
-    updated = (rows[0][0] if rows else datetime.date.today().isoformat()) + 'T00:00:00Z'
+    updated = (rows[0][0] if rows else _utc_today()) + 'T00:00:00Z'
     entries = []
     for date, route, title, desc in rows:
         url = ORIGIN + route
