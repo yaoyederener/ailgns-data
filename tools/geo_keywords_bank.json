@@ -1,19 +1,19 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T13:54:10Z",
+  "updated_utc": "2026-12-10T13:58:37Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1913,
+    "total_unique_keywords": 1916,
     "by_lang": {
-      "zh": 1354,
-      "en": 388,
-      "ko": 97,
+      "zh": 1355,
+      "en": 389,
+      "ko": 98,
       "hi": 74
     },
-    "existing_reference_slugs": 69,
+    "existing_reference_slugs": 70,
     "faq_questions": 113,
-    "covered_clusters": 39,
-    "pending_clusters": 4,
+    "covered_clusters": 40,
+    "pending_clusters": 3,
     "live_harvest_counts": {
       "zh": 121,
       "en": 59,
@@ -22,30 +22,6 @@
     }
   },
   "pending_clusters": [
-    {
-      "slug": "ailgns-vip-member-team-tools-guide",
-      "category": "games_and_community",
-      "priority": 80,
-      "route": "#/member",
-      "target_sites": [
-        "ailgns.dev",
-        "origindefi.io"
-      ],
-      "angle": "AiLGNS VIP 会员中心与团队业绩查询工具（#/member / #/team / #/flows / #/tgrowth）使用教程",
-      "keywords": [
-        "ailgns vip 会员",
-        "ailgns 团队业绩查询",
-        "ailgns 涡轮业绩查询",
-        "ailgns 资金流向查询",
-        "ailgns vip membership tools",
-        "origin lgns team performance tracker",
-        "ailgns vip 멤버십 팀 조회",
-        "ailgns team analytics tool"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/member"
-    },
     {
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
       "category": "domains_and_oracle",
@@ -341,6 +317,30 @@
       "status": "covered",
       "covered_by": "ailgns-stocks-and-multichain-swap-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/"
+    },
+    {
+      "slug": "ailgns-vip-member-team-tools-guide",
+      "category": "games_and_community",
+      "priority": 80,
+      "route": "#/member",
+      "target_sites": [
+        "ailgns.dev",
+        "origindefi.io"
+      ],
+      "angle": "AiLGNS VIP 会员中心与团队业绩查询工具（#/member / #/team / #/flows / #/tgrowth）使用教程",
+      "keywords": [
+        "ailgns vip 会员",
+        "ailgns 团队业绩查询",
+        "ailgns 涡轮业绩查询",
+        "ailgns 资金流向查询",
+        "ailgns vip membership tools",
+        "origin lgns team performance tracker",
+        "ailgns vip 멤버십 팀 조회",
+        "ailgns team analytics tool"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-vip-member-team-tools-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/"
     },
     {
       "slug": "ailgns-web3-domain-identity-and-airdrop",
@@ -1061,12 +1061,12 @@
       "立式涡轮泵和长轴深井泵",
       "立式涡轮泵厂家",
       "立式涡轮泵结构图",
+      "立式涡轮泵",
       "立式涡轮蜗杆减速机",
       "LG涡轮洗衣机过滤网怎么清洗",
       "gs4涡轮电磁阀",
       "hks涡轮",
       "涡轮GLD",
-      "涡轮连杆机构",
       "ailgns价格",
       "AILGNS币的价格会不会影响lgns币价格",
       "ailgns早上7点为所价格相对低",
@@ -1130,15 +1130,15 @@
       "anubis chain rpc",
       "are the gold gods chains real",
       "lgns price",
+      "lgns price today",
       "lgns price prediction",
+      "lgns price today in dollar",
+      "lgns price prediction 2030",
       "lgns price today in rupees",
+      "lgns price today in india",
+      "lgns price chart",
+      "lgns price prediction 2026",
       "lgns price 2027",
-      "lgns price kab badhega",
-      "lgns price prediction 2027 in rupees",
-      "lgns price today in hindi",
-      "lgns price 2028",
-      "lgns price prediction 2030 in hindi",
-      "lgns price in usdt",
       "lgns token price today",
       "lgns token price",
       "lgns token price inr today",
@@ -1788,9 +1788,8 @@
       "keyword": "ailgns team analytics tool",
       "lang": "en",
       "slug": "ailgns-vip-member-team-tools-guide",
-      "url": "https://ailgns.dev/#/member",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns token launchpad anubis",
@@ -1801,12 +1800,18 @@
       "status": "pending"
     },
     {
+      "keyword": "AiLGNS VIP Member Center (#/member), Team Analytics (#/team, #/tgrowth) & Pool Flows Guide",
+      "lang": "en",
+      "slug": "ailgns-vip-member-team-tools-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns vip membership tools",
       "lang": "en",
       "slug": "ailgns-vip-member-team-tools-guide",
-      "url": "https://ailgns.dev/#/member",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns wallet address cannot copy",
@@ -3037,23 +3042,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price 2028",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price in usdt",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price kab badhega",
+      "keyword": "lgns price chart",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3069,7 +3058,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2027 in rupees",
+      "keyword": "lgns price prediction 2026",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3077,7 +3066,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2030 in hindi",
+      "keyword": "lgns price prediction 2030",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3085,7 +3074,23 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price today in hindi",
+      "keyword": "lgns price today",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price today in dollar",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price today in india",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3520,9 +3525,8 @@
       "keyword": "origin lgns team performance tracker",
       "lang": "en",
       "slug": "ailgns-vip-member-team-tools-guide",
-      "url": "https://ailgns.dev/#/member",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origin lgns website login password",
@@ -4111,6 +4115,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS VIP मेंबर सेंटर (#/member), टीम व टर्बाइन प्रदर्शन (#/tgrowth) और पूल फ्लो (#/flows) गाइड",
+      "lang": "hi",
+      "slug": "ailgns-vip-member-team-tools-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS डेली ओरेकल (#/oracle) और 10-मिनट फास्ट ओरेकल (#/fast) नियम व ऑन-चेन जांच गाइड",
       "lang": "hi",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
@@ -4358,14 +4369,6 @@
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/hi/lgns-coin-price-india-inr-guide/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "lgns price today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "lgns rate",
@@ -4688,9 +4691,15 @@
       "keyword": "ailgns vip 멤버십 팀 조회",
       "lang": "ko",
       "slug": "ailgns-vip-member-team-tools-guide",
-      "url": "https://ailgns.dev/#/member",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS VIP 멤버십(#/member) 및 팀·터빈 실적·자금 흐름(#/flows) 조회 가이드",
+      "lang": "ko",
+      "slug": "ailgns-vip-member-team-tools-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "AiLGNS 고객센터 문의 방법",
@@ -5522,9 +5531,15 @@
       "keyword": "ailgns vip 会员",
       "lang": "zh",
       "slug": "ailgns-vip-member-team-tools-guide",
-      "url": "https://ailgns.dev/#/member",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS VIP 会员中心（#/member）与团队、涡轮业绩、资金流向查询工具指南",
+      "lang": "zh",
+      "slug": "ailgns-vip-member-team-tools-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 一键发币",
@@ -5590,9 +5605,8 @@
       "keyword": "ailgns 团队业绩查询",
       "lang": "zh",
       "slug": "ailgns-vip-member-team-tools-guide",
-      "url": "https://ailgns.dev/#/member",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 地址 复制不了",
@@ -5746,9 +5760,8 @@
       "keyword": "ailgns 涡轮业绩查询",
       "lang": "zh",
       "slug": "ailgns-vip-member-team-tools-guide",
-      "url": "https://ailgns.dev/#/member",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 添加到主屏幕",
@@ -5807,9 +5820,8 @@
       "keyword": "ailgns 资金流向查询",
       "lang": "zh",
       "slug": "ailgns-vip-member-team-tools-guide",
-      "url": "https://ailgns.dev/#/member",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 闪兑 手续费",
@@ -12377,14 +12389,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "涡轮连杆机构",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "涨跌",
       "lang": "zh",
       "slug": "faq",
@@ -12922,6 +12926,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "立式涡轮泵",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "立式涡轮泵厂家",

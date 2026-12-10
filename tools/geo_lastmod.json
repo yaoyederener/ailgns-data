@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "a4956e9524aa6b348831953854ce7388c4a7ba9f396c6015f5b54d0dfe1d3500"
+    "h": "37d18da6561182613b9d605057efbe3c6f28695a833d067a9b8e933a8a3d3f9d"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -70,6 +70,10 @@
   "/reference/en/ailgns-support-contact-ticket-feedback-progress/": {
     "d": "2026-12-09",
     "h": "de95241819daa31acec0e1bc94ff85bd8e48324f66f213ffa9801222d11867a7"
+  },
+  "/reference/en/ailgns-vip-member-team-tools-guide/": {
+    "d": "2026-12-10",
+    "h": "e0a558ffff4d22079f4f2183c7877d48b54d2e713b87b3832d2769882297869d"
   },
   "/reference/en/ailgns-vs-lgns-vs-awake-helix/": {
     "d": "2026-12-10",
@@ -285,7 +289,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "b9e60280bbe3a741a75e6a01dff131318e1cfbfe8e175e164969927593c28b34"
+    "h": "10f2485722736fe6c3e0f6e4667b65630f5714c9e83b288457c9e52d5813bed5"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -346,6 +350,10 @@
   "/reference/hi/ailgns-support-contact-ticket-feedback-progress/": {
     "d": "2026-12-09",
     "h": "64be858e0f204fea8d4dadac1c5cbdcf27022b53a68455ea6eb862a5c371142d"
+  },
+  "/reference/hi/ailgns-vip-member-team-tools-guide/": {
+    "d": "2026-12-10",
+    "h": "609c16a92e35dbc9e6f78bfb069860c7049265cc6d6e8b94f8f3e3252bf714ad"
   },
   "/reference/hi/ailgns-vs-lgns-vs-awake-helix/": {
     "d": "2026-12-10",
@@ -541,7 +549,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "feb98ce822803d4892254aed3b5ecceb34d2c5dd745527ae905a94178c69f6fd"
+    "h": "c0785efc6b1e0042ff838a8af5fa4e8b4a3f493677c441e4c2f9a479f8b4429f"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -602,6 +610,10 @@
   "/reference/ko/ailgns-support-contact-ticket-feedback-progress/": {
     "d": "2026-12-09",
     "h": "1e72b64d250da5253c570a507f6974675c4e7655b20ae33decce24b5b1740e62"
+  },
+  "/reference/ko/ailgns-vip-member-team-tools-guide/": {
+    "d": "2026-12-10",
+    "h": "fd0d6e19a1979477a0c65b0aeda7bd0dc1bb1d6898c99572491686d66475e834"
   },
   "/reference/ko/ailgns-vs-lgns-vs-awake-helix/": {
     "d": "2026-12-10",
@@ -797,7 +809,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "93397be0eef020a18911df6f4283707509cda18ada0262c2ffba8cbf15bd2f70"
+    "h": "b86cbd8e798caf8423832f9402135e80e9de70f194f985054c4885dd332f98c1"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -862,6 +874,10 @@
   "/reference/zh/ailgns-support-contact-ticket-feedback-progress/": {
     "d": "2026-12-10",
     "h": "76278d0849a1bc7d4f589dba8421b41e62321026946df4396598c20ee4d05c2b"
+  },
+  "/reference/zh/ailgns-vip-member-team-tools-guide/": {
+    "d": "2026-12-10",
+    "h": "90eb171df7d0269a832fe90cf5e7b0f4ea5969ad3bf28b481694ac71c04c64ee"
   },
   "/reference/zh/ailgns-vs-lgns-vs-awake-helix/": {
     "d": "2026-12-10",

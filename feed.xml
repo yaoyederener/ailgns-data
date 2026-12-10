@@ -289,6 +289,34 @@
     <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/stocks/coins (मल्टीचेन स्वैप एग्रीगेटर) या https://ailgns.dev/#/stocks (टोकनाइज्ड US स्टॉक्स) पर आप Anubis Chain (Chain…</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS VIP 会员中心（#/member）与团队、涡轮业绩、资金流向查询工具指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS VIP 会员中心（https://ailgns.dev/#/member ）按钱包地址开通，填地址并转入带识别小数的等值款项即可自动激活（初级 VIP 20 美元永久、高级 VIP 1,000 美元终生…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS VIP Member Center (#/member), Team Analytics (#/team, #/tgrowth) &amp; Pool Flows Guide | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-vip-member-team-tools-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-vip-member-team-tools-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS VIP Membership (https://ailgns.dev/#/member ) activates per wallet address via a simple token transfer with no wallet signature or approval required ($20 USD eq.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS VIP 멤버십(#/member) 및 팀·터빈 실적·자금 흐름(#/flows) 조회 가이드 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-vip-member-team-tools-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-vip-member-team-tools-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS VIP 멤버십(https://ailgns.dev/#/member )은 지갑 주소 단위로 서명이나 승인 없이 전용 금액 전송만으로 자동 개통되며(베이직 VIP 20달러 영구, 프로 VIP 1,000달러…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS VIP मेंबर सेंटर (#/member), टीम व टर्बाइन प्रदर्शन (#/tgrowth) और पूल फ्लो (#/flows) गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-vip-member-team-tools-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-vip-member-team-tools-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS VIP मेंबरशिप (https://ailgns.dev/#/member ) बिना किसी सिग्नेचर या टोकन अप्रूवल के सीधे पते पर एक्टिवेट होती है ($20 समतुल्य स्थायी बेसिक VIP, $1,000 समतुल्य…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS 收益计算器（#/calc）指南：左螺旋算力与右螺旋 LP 六方案推演 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">AWAKE NFT card escrow OTC is peer-to-peer card trading settled by non-custodial escrow contracts on Anubis Chain (Chain ID 6714, native gas token DAI), with one-click…</summary>
-  </entry>
-  <entry>
-    <title type="text">아누비스 체인 AWAKE NFT 카드 에스크로 OTC 가이드 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT 카드 에스크로 OTC는 아누비스 체인(체인 ID 6714, 네이티브 가스 토큰 DAI)에서 비수탁 에스크로 계약으로 정산되는 카드 P2P 거래이며, 최저가 매물을 한 번에 사는 원클릭 플로어…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain पर AWAKE NFT Card Escrow OTC गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT card escrow OTC का मतलब है Anubis Chain (Chain ID 6714, native gas token DAI) पर non-custodial escrow contracts से होने वाली card की peer-to-peer खरीद-बिक्री…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 成交了怎么收到通知？收件箱签名登录与开启手机、电脑推送 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">点 ailgns.dev 右上角的铃铛，或打开 https://ailgns.dev/#/inbox ，用钱包签一次名就能打开收件箱。签名免费、不是交易、不花 Gas，管 30 天。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC Fill Notifications: How to Open the Inbox and Turn On Phone or Desktop Alerts | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Tap the bell at the top right of ailgns.dev, or open https://ailgns.dev/#/inbox , and sign once with your wallet to open your inbox.</summary>
   </entry>
 </feed>
