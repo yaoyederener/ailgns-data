@@ -1795,17 +1795,4 @@
     var inp = b.querySelector("input:not([disabled]):not([readonly])");
     if (inp) { try { inp.focus(); } catch (x) {} }
   });
-  // 🛡️ 页脚官方撮合 LP 专户自动检测链上主域名（一旦站长给专户注册并设好 .ailgns 主域名，全站页脚自动亮绿牌）
-  setTimeout(function () {
-    try {
-      var domEl = document.getElementById("foot-lp-dom");
-      if (!domEl) return;
-      verifyVaultDomain(LP_VAULT, "").then(function (r) {
-        if (r && r.ok && r.domain && document.body.contains(domEl)) {
-          domEl.textContent = "🌐 " + r.domain;
-          domEl.hidden = false;
-        }
-      }).catch(function () {});
-    } catch (e) {}
-  }, 1400);
 })();

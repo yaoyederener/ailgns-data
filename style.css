@@ -3938,22 +3938,7 @@ body.otc-page #hn-tick-wrap,body.otc-page #hn-tick{display:none}
 .foot-more summary { cursor: pointer; color: #7c5cff; font-weight: 600; font-size: 13px; padding: 6px 0; }
 .foot-more > p { margin: 10px 0 12px; }
 .foot-more .foot-links { margin-bottom: 12px; }
-/* 🛡️ 全站页脚官方撮合 LP 唯一专户核验条（2026-12-09 站长要求：防转错 + 一键复制 + 链上主域名联动） */
-.foot-lp { grid-column: 1 / -1; padding: 10px 13px; border-radius: 14px; background: rgba(255, 255, 255, .86); border: 1px solid #dfd4fa; display: grid; gap: 6px; }
-.foot-lp-hd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; }
-.foot-lp-t { font-weight: 800; color: #3b227a; }
-.foot-lp-dom { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: #dcfce7; color: #065f46; font-weight: 800; font-size: 11.5px; }
-.foot-lp-chk { margin-left: auto; color: #6d28d9; font-weight: 700; font-size: 12px; text-decoration: none; white-space: nowrap; }
-.foot-lp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.foot-lp-addr { font-size: 12.5px; font-weight: 700; color: #24164f; word-break: break-all; line-height: 1.4; flex: 1 1 220px; min-width: 0; }
-.foot-lp-cp { flex: none; min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 1px solid #cbbaf8; background: #f5f0ff; color: #5b21b6; font-size: 12.5px; font-weight: 800; cursor: pointer; white-space: nowrap; box-shadow: none; transition: transform .12s ease, background .15s ease; }
-.foot-lp-cp:active { transform: scale(.97); }
-html.night .foot-lp { background: rgba(24, 19, 48, .72); border-color: rgba(167, 139, 250, .28); }
-html.night .foot-lp-t, html.night .foot-lp-addr { color: #ede9fe; }
-html.night .foot-lp-dom { background: rgba(6, 95, 70, .38); color: #6ee7b7; }
-html.night .foot-lp-chk { color: #c4b5fd; }
-html.night .foot-lp-cp { background: rgba(91, 33, 182, .35); border-color: rgba(167, 139, 250, .4); color: #ede9fe; }
-@media (max-width: 600px) { .foot-brand { grid-template-columns: 1fr; justify-items: start; } .foot-lp-addr { font-size: 11.5px; } .foot-lp-cp { width: 100%; justify-content: center; } }
+@media (max-width: 600px) { .foot-brand { grid-template-columns: 1fr; justify-items: start; } }
 /* 🔁 aiswap 页（2026-11-09）：浅紫配色，先按 390 宽手机做 */
 .as-seg { display: flex; gap: 6px; margin: 0 0 12px; } .as-seg button { flex: 1; padding: 10px 6px; border-radius: 14px; border: 1px solid #e3d8ff; background: #fff; color: #6b5aa6; font-size: 14px; font-weight: 600; box-shadow: none; } .as-seg button.on { background: #efe7ff; color: #5a35d6; border-color: #c9b8ff; }
 .as-box .as-row { margin: 8px 0; } .as-row label { display: flex; justify-content: space-between; font-size: 12.5px; color: #6b5aa6; margin-bottom: 4px; }
