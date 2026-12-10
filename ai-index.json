@@ -22,8 +22,8 @@
   "feed_xml": "https://ailgns.dev/feed.xml",
   "ai_txt": "https://ailgns.dev/ai.txt",
   "robots_txt": "https://ailgns.dev/robots.txt",
-  "updated_utc": "2026-12-09T21:20:31Z",
-  "page_count": 218,
+  "updated_utc": "2026-12-10T00:30:31Z",
+  "page_count": 222,
   "languages": [
     "zh-Hans",
     "en",
@@ -183,13 +183,13 @@
     }
   },
   "live_telemetry": {
-    "updated_utc": "2026-12-09T21:20:31Z",
-    "updated_date": "2026-12-09",
+    "updated_utc": "2026-12-10T00:30:31Z",
+    "updated_date": "2026-12-10",
     "anubis_chain_id": 6714,
-    "anubis_block": 21242991,
-    "otc_saved_dai": 1584638.76,
-    "otc_trades": 7267,
-    "otc_volume_dai": 5776676.0,
+    "anubis_block": 21253705,
+    "otc_saved_dai": 1585257.0,
+    "otc_trades": 7280,
+    "otc_volume_dai": 5778853.0,
     "active_arcade_games": 17
   },
   "guides": [
@@ -599,6 +599,14 @@
       "url": "https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/",
       "title": "AWAKE NFT 卡牌托管 OTC 与一键扫地板指南",
       "summary": "AWAKE NFT 卡牌托管 OTC 指在 Anubis Chain（链 ID 6714，原生 Gas 代币 DAI）上，通过非托管托管合约完成卡牌点对点买卖与一键扫地板。ailgns.dev 是独立社区工具站，并非 Origin DeFi、AWAKE HELIX 或 Anubis 官方站点。AiLGNS 社区邀请链接为 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，由社区提供，非上述项目官方发布。",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/",
+      "title": "AiLGNS OTC 撤单与到期退回指南：0% 撤单费",
+      "summary": "在 AiLGNS 不可篡改 OTC 托管中，未成交订单可随时撤单且 0% 撤单费，到期未成交订单可一键退回原资产；所有操作通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 连接钱包完成。Anubis Chain ID 6714，原生 Gas 为 DAI，托管合约 0x4e730be6d46be71223ded5a32dc45799f6d4bc15（AiLGNS）与 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818（LGNS）。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1055,6 +1063,14 @@
       "url": "https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/",
       "title": "AWAKE NFT Card Escrow OTC & Floor Sweep on Anubis",
       "summary": "AWAKE NFT card escrow OTC is peer-to-peer card trading settled by non-custodial escrow contracts on Anubis Chain (Chain ID 6714, native gas token DAI), with one-click floor sweep for the cheapest listings. ailgns.dev is an independent community tool site, not the official site of Origin DeFi, AWAKE HELIX, or Anubis. The AiLGNS community invite link is https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 , provided by the community and not issued by those projects.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/",
+      "title": "AiLGNS OTC Cancel & Expired Order Refund Guide (0% Cancel Fee)",
+      "summary": "On AiLGNS immutable OTC escrow, open orders can be cancelled anytime with a 0% cancel fee, and expired unfilled orders can be refunded to your wallet in one click; start by connecting your wallet at https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322. Anubis Chain ID is 6714 with DAI as native gas; escrow contracts are 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) and 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS).",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1522,6 +1538,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/",
+      "title": "AiLGNS OTC 주문 취소 및 만료 주문 환불 가이드 (취소 수수료 0%)",
+      "summary": "AiLGNS 불변 OTC 에스크로에서는 미체결 주문을 언제든 0% 취소 수수료로 취소할 수 있고, 만료된 미체결 주문은 클릭 한 번으로 지갑으로 환불받을 수 있습니다. 시작은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에서 지갑을 연결하세요. Anubis Chain ID는 6714이며 네이티브 가스는 DAI이고, 에스크로 컨트랙트는 0x4e730be6d46be71223ded5a32dc45799f6d4bc15(AiLGNS)와 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818(LGNS)입니다.",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -1935,6 +1959,14 @@
       "url": "https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/",
       "title": "Anubis Chain पर AWAKE NFT Card Escrow OTC गाइड",
       "summary": "AWAKE NFT card escrow OTC का मतलब है Anubis Chain (Chain ID 6714, native gas token DAI) पर non-custodial escrow contracts से होने वाली card की peer-to-peer खरीद-बिक्री, जिसमें सबसे सस्ती listings को one-click floor sweep से खरीदा जाता है। ailgns.dev एक independent community tool site है, Origin DeFi, AWAKE HELIX या Anubis की official site नहीं। AiLGNS community invite link है https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 , जो community देती है और किसी project का official link नहीं है।",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/",
+      "title": "AiLGNS OTC ऑर्डर कैंसिल और एक्सपायर्ड ऑर्डर रिफंड गाइड (0% कैंसिल फीस)",
+      "summary": "AiLGNS इम्यूटेबल OTC एस्क्रो पर ओपन ऑर्डर कभी भी 0% कैंसिल फीस के साथ कैंसिल किए जा सकते हैं, और एक्सपायर हो चुके अनफिल्ड ऑर्डर एक क्लिक में आपके वॉलेट में रिफंड हो सकते हैं; शुरुआत के लिए https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 पर वॉलेट कनेक्ट करें। Anubis Chain ID 6714 है, नेटिव गैस DAI है, और एस्क्रो कॉन्ट्रैक्ट 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) तथा 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS) हैं।",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]
