@@ -324,7 +324,7 @@
         });
       }
       if (fromKey === "glgns") {
-        return Promise.all([v2Quote(GLGNS, DAI, amtIn), K().otcQuote("glgns", false, amtIn).catch(function () { return null; })]).then(function (r) {
+        return Promise.all([v2Quote(GLGNS, DAI, amtIn * 98n / 100n), K().otcQuote("glgns", false, amtIn).catch(function () { return null; })]).then(function (r) {
           var v2Dai = r[0] || 0n, gmmNet = v2Dai * 99n / 100n, otcQ = r[1];
           if (otcQ && otcQ.out > gmmNet && otcQ.pay * 100n >= amtIn * 92n) {
             return { fromKey: "glgns", toKey: "dai", amtIn: otcQ.pay, out: otcQ.out, via: "otc", otcQ: otcQ, label: T("本站 OTC 扫单换 DAI（1% 费）"), saveTxt: "" };
@@ -583,7 +583,7 @@
 
   function execGmmSwap(isBuy, amtIn, label) {
     var tokIn = isBuy ? DAI : GLGNS, tokOut = isBuy ? GLGNS : DAI;
-    return v2Quote(tokIn, tokOut, isBuy ? (amtIn * 99n / 100n) : amtIn).then(function (rawOut) {
+    return v2Quote(tokIn, tokOut, isBuy ? (amtIn * 99n / 100n) : (amtIn * 98n / 100n)).then(function (rawOut) {
       var estOut = isBuy ? rawOut : (rawOut * 99n / 100n);
       if (estOut <= 0n) throw new Error(T("gLGNS 实时报价异常，已取消"));
       var minOut = estOut * 98n / 100n;

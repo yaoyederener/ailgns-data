@@ -822,11 +822,11 @@
     otc: ['<i class="gd-xin">信</i>', "AiLGNS 担保交易", "小白看这里：想干什么点哪个，0 滑点，手续费 1%", [["我要买 AiLGNS", "click:[data-sw=buy]"], ["我要卖 AiLGNS", "click:[data-sw=sell]"], ["我要挂单", "click:[data-goform=sell]"], ["订单查询", "click:.ot-sw"]]],
     /* 站长 2026-11-12：盘口页去掉引导卡和「查我的订单」条，进来直接看盘口 */
     _tradeOff: ["📊", "交易所盘口", "订单簿 + K 线 + 一键买卖，撮合在链上合约里完成", [["买入", "sel:.tr-form"], ["看盘口", "sel:.tr-book"], ["我的委托", "sel:.tr-mine"], ["回普通版", "#/otc"]]],
-    names: ["🌐", ".ailgns 域名", "注册一个属于你的名字，可以设为主号、转赠、挂单卖", [["注册新域名", ".ailgns 域名"], ["查我的域名", "查询域名"], ["买别人的域名", "域名市场"], ["卖我的域名", "click:#nm-sellgo"]]],
-    oracle: ["🔮", "每日预言家", "猜今晚揭晓价，猜中平分大奖", [["看奖池", "sel:.or-pool"], ["怎么玩", "sel:.or-how"], ["提交我的预言", "✍️ 预测"], ["开通获奖通知", "揭晓通知"]]],
-    lend: ["🤝", "借贷", "押 AiLGNS 借 DAI，或者出借 DAI 赚利息，合约托管", [["我要借 DAI", "click:[data-goform=borrow]"], ["我要出借 DAI", "click:[data-goform=lend]"], ["正在借的单", "借款中"], ["怎么还款", "还款怎么操作"]]], /* 站长 2026-12-01：「点击我要出借 DAI，没有跳到挂单的界面」——以前跳到「想借 DAI 的人」列表；现在和 OTC「我要挂单」一样替客户点按钮：表单切到出借、滚出来 */
+    names: ["🌐", ".ailgns 域名", "注册一个属于你的名字，可以设为主号、转赠、挂单卖", [["注册新域名", "sel:.nm-hero"], ["查我的域名", "sel:#nm-mycard"], ["买别人的域名", "sel:#nm-mkcard"], ["卖我的域名", "click:#nm-sellgo"]]],
+    oracle: ["🔮", "每日预言家", "猜今晚揭晓价，猜中平分大奖", [["看奖池", "sel:.or-pool"], ["怎么玩", "sel:.or-how"], ["提交我的预言", "sel:.or-form"], ["开通获奖通知", "sel:.or-dbx"]]],
+    lend: ["🤝", "借贷", "押 AiLGNS 借 DAI，或者出借 DAI 赚利息，合约托管", [["我要借 DAI", "click:[data-goform=borrow]"], ["我要出借 DAI", "click:[data-goform=lend]"], ["正在借的单", "借款中"], ["怎么还款", "sel:#ln-howto"]]], /* 站长 2026-12-01：「点击我要出借 DAI，没有跳到挂单的界面」——以前跳到「想借 DAI 的人」列表；现在和 OTC「我要挂单」一样替客户点按钮：表单切到出借、滚出来 */
     member: ["👑", "会员", "开通会员享受更多权益，三步完成", [["填开通地址", "第 1 步"], ["选付款方式", "选择付款方式"], ["付款开通", "付款开通"]]],
-    rank: ["🏆", "荣耀榜", "OTC 成交大户排行，名字永久留名", [["看排行", "sel:#app .card"], ["名人堂", "名人堂"], ["段位规则", "段位规则"]]],
+    rank: ["🏆", "荣耀榜", "OTC 成交大户排行，名字永久留名", [["看排行", "sel:#app .card"], ["名人堂", "sel:.hn-hof"], ["段位规则", "sel:.hn-rules"]]],
     feedback: ["📮", "问题反馈", "遇到问题提交工单，客服处理后回复你", [["提交问题", "问题反馈"], ["查看处理进度", "我的反馈进度"]]],
     inbox: ["🔔", "收件箱", "成交、借贷、工单回复、中奖、留言的通知都在这里", [["钱包签名登录", "click:#ib-go"], ["开启浏览器通知", "click:#ib-notify"]]],
     /* 站长 2026-11-11：账本页引导卡去掉，只留极简搜索框 */
@@ -950,6 +950,10 @@
     for (var i = 0; i < hs.length; i++) if (hs[i].textContent.indexOf(t) >= 0) return hs[i].closest("section, .card") || hs[i];
     return null;
   }
+  function gdScroll(y) {
+    y = Math.max(0, Math.round(y));
+    try { window.scrollTo({ top: y, behavior: "smooth" }); } catch (e) { window.scrollTo(0, y); }
+  }
   var gdSeq = 0; // 引导卡最近一次点击的编号
   document.addEventListener("click", function (e) {
     var b = e.target.closest("[data-gd]"); if (!b) return;
@@ -965,7 +969,7 @@
         // 点完把那一块滚到眼前（扫单买/卖切换后客户要能马上看到进度条和按钮）
         // 目标按钮是隐藏的（比如 .otc-acts 里的「挂单」，它自己的 onclick 会把表单滚出来）就别再滚，否则会滚回页顶盖掉它（站长 2026-11-09：「我要挂单」点了不动）
         // 带 data-goform 的按钮（OTC「挂单」、借贷「想借 DAI / 想出借」）自己会把表单滚出来，看得见也别再滚（站长 2026-12-01：借贷「我要出借 DAI」点了没跳到挂单）
-        if (c.offsetParent && !c.hasAttribute("data-goform")) setTimeout(function () { var box = c.closest("section, .card") || c; window.scrollTo({ top: box.getBoundingClientRect().top + window.scrollY - 70, behavior: "smooth" }); }, 60);
+        if (c.offsetParent && !c.hasAttribute("data-goform")) setTimeout(function () { var box = c.closest("section, .card") || c; gdScroll(box.getBoundingClientRect().top + window.scrollY - 70); }, 60);
       })();
       return;
     }
@@ -973,8 +977,7 @@
       if (stale()) return;
       var el = gdFind(t);
       if (!el) { if (++n < 20) setTimeout(go, 300); return; }
-      var top = el.getBoundingClientRect().top + window.scrollY - 70;
-      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+      gdScroll(el.getBoundingClientRect().top + window.scrollY - 70);
       el.classList.remove("gd-flash"); void el.offsetWidth; el.classList.add("gd-flash");
     })();
   });
@@ -1027,6 +1030,7 @@
     [/PowerLedger: deposits (closed|not open)/i, "官方现在暂停了 DAI 参与算力，这一笔没投进去，DAI 还在你钱包里。等官方开放后再来。"],
     [/PowerLedger: below min/i, "数量不够官方每次的最低要求，这一笔没投进去。加大一点再投。"],
     [/PowerLedger: (stale price|oracle not set|zero oracle|twap rate)/i, "官方的报价这会儿没更新，这一笔没投进去，DAI 还在你钱包里。过几分钟再试。"],
+    [/\bSLIPPAGE\b|INSUFFICIENT_OUTPUT_AMOUNT/i, "池子价格刚才波动超出了你选的滑点保护，这笔交易已自动取消、没有扣币。刷新看最新报价，或把滑点调高一档再试。"],
     [REVERT_RE, "合约拒绝了这笔交易：多半是单子刚被别人成交/撤单、金额不够最低要求、或授权不够。刷新页面看最新状态再试。"],
     [/Invalid custom network|custom network param/i, "钱包没能自动添加 Anubis 链。请在钱包的「自定义网络」里手动添加：链 ID 填 6714，RPC 填 https://rpc.anubispace.org，币种符号填 DAI；加好后切到 Anubis 链，再刷新本页。"],
     [/already pending|request is pending|already in progress/i, "钱包里还有一个弹窗没处理完。请打开钱包 App，把那个弹窗点掉（确认或拒绝都行），再回来点一次。"],

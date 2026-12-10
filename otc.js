@@ -17,10 +17,10 @@
     plgns: { sym: "LGNS", chain: "polygon", chainName: "Polygon", otc: "0x4060f38d3e837843b69014d9f85ecfb3e29fa2db", token: "0xeB51D9A39AD5EEF215dC0Bf39a8821ff804A0F01", dai: "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063", dec: 9, pd: 4,
       pair: "0x882df4b0fb50a229c3b4124eb18c759911485bfb", pairDai: 0, explorer: "https://polygonscan.com", gas: "POL", dexSell: 0.947, dexBuy: 1.005, dexName: " DEX", eg: [10000, 0.15],
       dexNote: "Polygon 链 DEX 卖出 LGNS 固定扣 5% 手续费，买入不扣。" },
-    // gLGNS（Governance LGNS，Anubis 链，18 位小数）：普通 ERC20，DEX 买卖都不扣税，只有池子 0.3% 手续费
+    // gLGNS（Governance LGNS，Anubis 链，18 位小数）：买入 0% 税（仅 0.3% 池费），DEX 卖出含 2% 合约税 + 0.3% 池费（实际 98% 进池）
     glgns: { sym: "gLGNS", chain: "anubis", chainName: "Anubis", otc: "0x2b0ab121d60f823fffc4cef75af26055df388e2b", token: "0xf140a92c156e76f5a1d3d6f96284b250330f8f4c", dai: ANUBIS_DAI, dec: 18, pd: 2,
-      pair: "0x8c4ea5dac01e2e8fb67f50201aa2e10a6949c58d", pairDai: 0, explorer: ANUBIS_EXPLORER, gas: "DAI", dexSell: 0.997, dexBuy: 1.003, dexName: " DEX", eg: [0.1, 83000],
-      flat: true }, // DEX 不扣税、价差不到 1%：指导价就是市价，不算「比 DEX 多拿多少」
+      pair: "0x8c4ea5dac01e2e8fb67f50201aa2e10a6949c58d", pairDai: 0, explorer: ANUBIS_EXPLORER, gas: "DAI", dexSell: 0.977, dexBuy: 1.003, dexName: " DEX", eg: [0.1, 83000],
+      flat: true }, // DEX 买入 0 税、卖出含 2% 币税：指导价按市价，不算「比 DEX 多拿多少」
     // 官方 AiLGNS/LGNS 流动性凭证（LP，Anubis 链，18 位小数；站长 2026-11-24：客户加了流动性拆不开，要能直接卖 LP）。
     // LP 现在谁也拆不开（官方 AiLGNS 合约不让池子把 AiLGNS 转给普通钱包），DEX 上也没有 LP 的报价：参考价按「里面含的币去 DEX 卖出到手」折算，见 lpValue
     lp: { sym: "LP", chain: "anubis", chainName: "Anubis", otc: "0xfeeaa5f8a104836d15b492399b2ea587a41c4771", /* 站长 2026-11-24 部署，区块 19978379；代码和 gLGNS 那份逐字节一致（只换了币地址），链上核过 */ token: "0xc5029d6e80D2FDCE321B2b51010E9Ce3b1eDf1a2", dai: ANUBIS_DAI, dec: 18, pd: 0, qd: 8,
@@ -2027,7 +2027,7 @@
       // 🤖 2026-12-07：gLGNS 双向即时做市机器人（直连 GlgnsInstantMM 0x7f2b...，单笔原子秒结、买卖均固定 1% DAI 手续费；按实时池子储备展示 1 + 2 + 3 = 6 gLGNS 双向深度）
       var gRowsBuy = [], gRowsSell = [], gBidPx = 0, gAskPx = 0, gTotSide = 0n;
       if (MK === "glgns" && mkt > 0) {
-        gBidPx = Math.floor(mkt * 0.997 * 100) / 100;
+        gBidPx = Math.floor(mkt * 0.98 * 0.997 * 100) / 100;
         gAskPx = Math.ceil((mkt / 0.997) * 100) / 100;
         var gPoolCap = reserves && reserves.tok > 0n ? reserves.tok / 10n : 6n * 10n ** 18n;
         var gRem = gPoolCap > 6n * 10n ** 18n ? 6n * 10n ** 18n : gPoolCap;
@@ -2131,7 +2131,7 @@
               '<span class="mm-live-pill"><i></i>3 台双向在线 · 秒成交</span>' +
             '</div>' +
             '<div class="mm-h-kpis">' +
-              '<div class="mm-kpi"><span>实时参考价</span><b>' + A.fmt(mkt, PD) + ' DAI</b><small>0% 税 · 固定 1% 手续费</small></div>' +
+              '<div class="mm-kpi"><span>实时参考价</span><b>' + A.fmt(mkt, PD) + ' DAI</b><small>买 0% / 卖含 2% 币税 · 1% 手续费</small></div>' +
               '<div class="mm-kpi buy"><span>买盘承接深度（卖出）</span><b>' + tShow(gTotSide, 2) + ' gLGNS</b><small>≈ ' + (gBuyDai / 10000).toFixed(1) + ' 万 DAI · 1+2+3 通道</small></div>' +
               '<div class="mm-kpi sell"><span>卖盘供给深度（买入）</span><b>' + tShow(gTotSide, 2) + ' gLGNS</b><small>≈ ' + (gSellDai / 10000).toFixed(1) + ' 万 DAI · 1+2+3 通道</small></div>' +
             '</div>' +
@@ -2821,7 +2821,7 @@
             curRes = r;
             curMkt = num(r.dai) / tNum(r.tok);
             var pxEl = document.getElementById("gmm-px");
-            if (pxEl) pxEl.textContent = A.fmt(isBuy ? curMkt / 0.997 : curMkt * 0.997, PD) + " DAI";
+            if (pxEl) pxEl.textContent = A.fmt(isBuy ? curMkt / 0.997 : curMkt * 0.98 * 0.997, PD) + " DAI";
             plan();
           }
           return curRes;
@@ -2846,13 +2846,13 @@
             '<span class="muted">综合成本约 <b>' + A.fmt(effPx, PD) + ' DAI/枚</b> · 价格影响 ' + imp.toFixed(2) + '% · 最低保底 ≥ ' + floorStr(minG, 6, 18) + ' gLGNS</span>';
           return { amt: amt, minOut: minG, out: gOut, feeDai: feeDai };
         } else {
-          var daiOut = v2Out(amt, curRes.tok, curRes.dai);
+          var daiOut = v2Out((amt * 98n) / 100n, curRes.tok, curRes.dai);
           if (daiOut < GLGNS_MM_MIN_DAI) { quote.innerHTML = '<span class="down">单笔最少卖出约 1 DAI 等值 gLGNS（约 0.00002 gLGNS）</span>'; return null; }
           var feeS = (daiOut * 100n) / 10000n, netDai = daiOut - feeS;
           var minD = (netDai * BigInt(10000 - slipBps)) / 10000n;
-          var effS = num(netDai) / tNum(amt), baseBid = curMkt * 0.997;
+          var effS = num(netDai) / tNum(amt), baseBid = curMkt * 0.98 * 0.997;
           var impS = baseBid > 0 ? Math.max(0, (1 - (num(daiOut) / tNum(amt)) / baseBid) * 100) : 0;
-          quote.innerHTML = '预计实到手 <b>约 ' + A.fmt(num(netDai), 2) + ' DAI</b>（已扣 1% 手续费 ' + A.fmt(num(feeS), 2) + ' DAI）<br>' +
+          quote.innerHTML = '预计实到手 <b>约 ' + A.fmt(num(netDai), 2) + ' DAI</b>（已扣 2% 卖出币税 + 1% 手续费 ' + A.fmt(num(feeS), 2) + ' DAI）<br>' +
             '<span class="muted">实到手单价约 <b>' + A.fmt(effS, PD) + ' DAI/枚</b> · 价格影响 ' + impS.toFixed(2) + '% · 最低保底 ≥ ' + A.fmt(num(minD), 2) + ' DAI</span>';
           return { amt: amt, minOut: minD, out: netDai, feeDai: feeS };
         }
