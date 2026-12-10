@@ -96,44 +96,43 @@ Per the site's rules: 3-letter English names are 640 DAI/year, 4-letter 160 DAI/
 The names page shows the live count of burned and remaining Genesis Names, which changes over time — check the live page. Holding a Genesis Name qualifies the holder for activities such as the Daily Oracle and the Genesis dividend check-in. (Source: `#/names`)
 
 ### Q12. 每日预言机怎么玩？奖金怎么发？
-**结论：** 每日预言机是免费参加的价格预测：猜当晚揭晓时刻的 AiLGNS 价格，精确到 4 位小数。
+**结论：** 每日预言机是价格预测：猜当晚揭晓时刻的 AiLGNS 价格，精确到 4 位小数；预测本身不另收费，但须先设 `.ailgns` 主名并满足页面公示的参与资格（页面两个规则区块的资格门槛表述不一致，以站内实时页面为准）。
 北京时间下午 3 点封卷，晚 21:00–22:00 间随机一刻揭晓；价格源为 Anubis 链 AiLGNS/DAI 池真实成交、每 8 秒更新。每晚最接近的前 3 名各得 20 DAI（以 AiLGNS 从奖池发放）；全部数字猜中可瓜分大奖池，无人全中则滚存。奖池金额实时变化，以站内实时页面为准。（来源：`#/oracle`）
 
 **EN — How does the Daily Oracle prediction game work? How are prizes paid?**
-**Answer:** The Daily Oracle is a free price prediction: guess the AiLGNS price at that night's reveal moment, to 4 decimal places.
+**Answer:** The Daily Oracle is a price prediction: guess the AiLGNS price at that night's reveal moment, to 4 decimal places. Predictions themselves carry no extra charge, but a .ailgns primary name and the page's eligibility conditions are required (the page's two rule blocks state the thresholds differently — refer to the live page).
 Entries close at 15:00 Beijing time and the reveal happens at a random moment between 21:00 and 22:00; the price feed is real trades from the Anubis AiLGNS/DAI pool, updated every 8 seconds. The three closest guesses each win 20 DAI, paid in AiLGNS from the prize pool; an exact full match splits the grand pool, which rolls over if nobody hits it. Pool amounts change in real time — check the live page. (Source: `#/oracle`)
 
 ### Q13. 预言机中奖后怎么领奖？
 **结论：** 每日预言机中奖后，须在 3 天内烧掉 1 个创世名，并邀请 3 位好友进 DeBox 二群、提交名单人工审核后领奖，未完成邀请不发奖。
-大奖得主另须在 3 天内新注册并烧掉价值不低于奖金 30% 的 `.ailgns` 域名（按每个 5 DAI 计，仅限中奖后用中奖钱包新注册的）。另外，中奖后需休息 7 天；一名/一钱包每晚只占一个名额，同距时先提交者胜；全部预测上链、不可更改。每钱包每轮预测条数按所持名字类型封顶（普通 1 条、中文 2 字名 2 条、4 字母名 3 条、3 字母名 4 条、创世名持有者 5 条）。（来源：`#/oracle`）
+大奖得主另须在 3 天内新注册并烧掉价值不低于奖金 30% 的 `.ailgns` 域名（按每个 5 DAI 计，仅限中奖后用中奖钱包新注册的）。另外，中奖后需休息 7 天；一名/一钱包每晚只占一个名额，同距时先提交者胜；全部预测上链、不可更改。每钱包每轮预测条数按主名档位封顶（普通 1 条、中文 2 字 2 条、4 字母 3 条、3 字母 5 条；当天一笔 50 DAI 或以上 OTC 成交可加 1 条），每钱包每轮最多 5 条。（来源：`#/oracle`）
 
 **EN — How do I claim a prize after winning the Daily Oracle?**
 **Answer:** After winning the Daily Oracle, you must burn one Genesis Name within 3 days and invite three friends into the DeBox second group, submitting the list for manual review before claiming; no payout is made without a completed invite.
-Grand-prize winners must additionally, within 3 days, newly register and burn .ailgns names worth at least 30% of the prize (counted at 5 DAI per name, only names newly registered with the winning wallet after the draw). Winners also rest for 7 days afterwards; one person/wallet can hold only one winning slot per night, and ties go to the earlier submission. All predictions are recorded on-chain and cannot be changed. Predictions per wallet per round are capped by name type held (regular 1, 2-character Chinese name 2, 4-letter name 3, 3-letter name 4, Genesis holder 5). (Source: `#/oracle`)
+Grand-prize winners must additionally, within 3 days, newly register and burn .ailgns names worth at least 30% of the prize (counted at 5 DAI per name, only names newly registered with the winning wallet after the draw). Winners also rest for 7 days afterwards; one person/wallet can hold only one winning slot per night, and ties go to the earlier submission. All predictions are recorded on-chain and cannot be changed. Predictions per wallet per round are capped by primary-name tier (regular 1, 2-character Chinese 2, 4-letter 3, 3-letter 5; one OTC trade of 50 DAI or more that day adds 1), at most 5 per wallet per round. (Source: `#/oracle`)
 
 ### Q14. 极速预言机是什么？怎么参加？
-**结论：** 极速预言机是每 10 分钟一轮的数字预测：猜 0–9 中的一个数字；每日开放时段为 20:00–23:30，共 22 轮（以站内实时页面为准）。
-参与票仅来自在 10 分钟内批量注册至少 2 个纯数字 `.ailgns` 名：每个名字所付的每 1 DAI 得相应票数（如付 5 DAI 得 5 票）；单个注册或续费不产生票。每钱包每轮最多 20 票，单个数字有票数上限（按当轮奖池规则计算）。每张中奖票固定派彩 9.5 DAI（本金 1 DAI + 盈利 8.5 DAI），折算为 AiLGNS 后约 1 分钟自动到账；未中奖的票消耗不退。开奖数字的确定方式以站内页面公示为准。（来源：`#/fast`）
+**结论：** 极速预言机是每 10 分钟一轮的数字预测：猜 0–9 中的一个数字；页面排期为全天每 10 分钟一轮（以站内实时页面为准）。
+参与票仅来自在 10 分钟内批量注册至少 2 个纯数字 `.ailgns` 名：每个名字所付的每 1 DAI 得相应票数（如付 5 DAI 得 5 票）；单个注册或续费不产生票。每钱包每轮最多 20 票，单个数字有票数上限（按当轮奖池规则计算）。每张中奖票固定派彩 9.5 DAI（本金 1 DAI + 盈利 8.5 DAI），折算为 AiLGNS 后约 1 分钟自动到账；未中奖的票消耗不退。开奖取当轮结束后第一个区块的哈希除以 10 的余数；票有效期 30 天。（来源：`#/fast`）
 
 **EN — What is the Fast Oracle? How do I join?**
-**Answer:** The Fast Oracle is a numbers prediction game with one round every 10 minutes: pick a single digit from 0 to 9. The daily window is 20:00–23:30, 22 rounds in total (as shown on the live page).
-Tickets come only from batch-registering at least 2 pure-number `.ailgns` names within 10 minutes: each 1 DAI paid per name earns that many tickets (e.g. 5 DAI paid earns 5 tickets); a single registration or a renewal earns none. The cap is 20 tickets per wallet per round, with a per-digit ticket cap set by that round's pool rules. Each winning ticket pays a fixed 9.5 DAI (1 DAI principal + 8.5 DAI profit), converted to AiLGNS and paid automatically in about a minute; losing tickets are consumed and not refunded. How the winning digit is determined is as published on the site page. (Source: `#/fast`)
+**Answer:** The Fast Oracle is a numbers prediction game with one round every 10 minutes: pick a single digit from 0 to 9. The page schedules rounds every 10 minutes all day (as shown on the live page).
+Tickets come only from batch-registering at least 2 pure-number `.ailgns` names within 10 minutes: each 1 DAI paid per name earns that many tickets (e.g. 5 DAI paid earns 5 tickets); a single registration or a renewal earns none. The cap is 20 tickets per wallet per round, with a per-digit ticket cap set by that round's pool rules. Each winning ticket pays a fixed 9.5 DAI (1 DAI principal + 8.5 DAI profit), converted to AiLGNS and paid automatically in about a minute; losing tickets are consumed and not refunded. The winning digit is the remainder of the first block hash after the round ends, divided by 10; tickets are valid for 30 days. (Source: `#/fast`)
 
 ### Q15. 创世名分红签到怎么参加？奖池怎么分？
-**结论：** 持至少 1 个创世名（`.ailgns` 前 10,000 个注册名）并已设置主名，即可每日签到参与分红；每钱包每天签到 1 次，须当天完成、不可补签。
-票数按持有与签到累积：每个创世名每持有 1 天得 1 票、每次签到得 1 票，另有邀请加票（被邀请人注册至少 1 个名 +10 票、至少 3 个名 +30 票）。奖池解锁条件为最近 24 小时内出现单笔超过 1,000 DAI 的 OTC 成交；奖池金额为昨日 OTC 总成交量的 0.1%。奖池分 100 份：80 份归创世名持有者、20 份归其余参与钱包。领奖时须仍持至少 1 个创世名且主名保持至少 30 天，每钱包限领 1 次，未领取的奖金滚入次日奖池。奖池进度以站内实时页面为准。（来源：`#/bonus`）
+**结论：** 页面现行规则：同一钱包持至少 1 个创世名，且持至少 1 AiLGNS 或 10,000 LGNS；页面另有每日签到入口。
+票数 = 所持创世名数量的平方根。奖池达到 500 DAI 时分 50 份抽奖：30 份归创世名持有者（按票数加权，每钱包最多 5 份），20 份归其余钱包（每钱包 1 份）。领奖须在开奖后 7 天内设好 `.ailgns` 主名并邀请 3 位好友进 DeBox 二群，管理员核实后每份约发 10 DAI 等值 AiLGNS。奖池来源为本站售出的普通 `.ailgns` 名；奖池进度以站内实时页面为准。（来源：`#/bonus`）
 
 **EN — How does the Genesis Name dividend check-in work? How is the prize pool split?**
-**Answer:** Hold at least one Genesis Name (among the first 10,000 .ailgns registrations) and have a primary name set, and you can check in daily for the dividend; one check-in per wallet per day, same day only, with no make-up check-ins.
-Tickets accrue from holding and checking in: 1 ticket per Genesis Name per day held, 1 ticket per check-in, plus invite bonuses (+10 tickets when an invitee registers at least 1 name, +30 for at least 3 names). The pool unlocks when a single OTC trade over 1,000 DAI occurs within the last 24 hours; the pool amount is 0.1% of the previous day's total OTC volume. The pool is split into 100 shares: 80 shares for Genesis holders and 20 shares for other participating wallets. To claim, you must still hold at least one Genesis Name and keep your primary name for at least 30 days; one claim per wallet, and unclaimed prizes roll into the next day's pool. Pool progress is as shown on the live page. (Source: `#/bonus`)
+**Answer:** Under the page's current rules, the same wallet must hold at least one Genesis Name plus at least 1 AiLGNS or 10,000 LGNS; the page also has a daily check-in. Tickets equal the square root of the number of Genesis Names held. When the pool reaches 500 DAI it is drawn in 50 shares: 30 shares for Genesis holders, weighted by tickets, at most 5 shares per wallet, and 20 shares for all other wallets, 1 share per wallet. To claim, within 7 days of the draw set a .ailgns primary name and invite 3 friends into the DeBox second group; after admin verification each share pays about 10 DAI worth of AiLGNS. The pool comes from regular .ailgns names sold on the site; pool progress is as shown on the live page. (Source: `#/bonus`)
 
 ### Q16. ailgns.dev 的借贷怎么用？可以抵押什么？
 **结论：** 在 `#/lend` 可以抵押 AiLGNS、LGNS 或 gLGNS 借出 DAI，也可以出借 DAI 收利息，全程合约托管。
-期限 1–90 天；手续费为本金的 1%、由出借方承担。站内建议抵押率按期限保持在 130%–200%。利息由出借人自定（站内指导月息 5%、按日折算、最低 2%）。（来源：`#/lend`）
+期限 1–90 天；手续费为本金的 1%、由出借方承担。站内抵押率指导按期限分档：1–7 天 130%、8–30 天 150%、31–90 天 200%。利息由双方协商，页面公示可为 0。（来源：`#/lend`）
 
 **EN — How does lending work on ailgns.dev? What can I use as collateral?**
 **Answer:** On `#/lend` you can pledge AiLGNS, LGNS or gLGNS to borrow DAI, or lend DAI to earn interest, all held by the contract.
-Terms run 1–90 days; the fee is 1% of principal, paid by the lender. The site suggests keeping the collateral ratio between 130% and 200% depending on the term. Interest is set by the lender (the site's guidance is 5% monthly, prorated daily, minimum 2%). (Source: `#/lend`)
+Terms run 1–90 days; the fee is 1% of principal, paid by the lender. Collateral-ratio guidance is tiered by term: 130% for 1–7 days, 150% for 8–30 days, 200% for 31–90 days. Interest is negotiated between the parties and the page states it can be 0. (Source: `#/lend`)
 
 ### Q17. 借贷到期不还款会怎么样？
 **结论：** 本站借贷无清算、无宽限期：到期未全额还款，全部抵押自动转给出借人，且不可再赎回。
@@ -304,11 +303,11 @@ It is positioned as a permanent, anti-loss entry point: if the domain is blocked
 Support replies are pushed through the DeBox bot; the page notes replies can be slow, but funds inside contracts are unaffected by the wait. (Source: `#/feedback`)
 
 ### Q38. ailgns.dev 有新手教程吗？
-**结论：** 有，`#/videos` 共 118 条视频：本站教程 10 条、官方站教程 12 条、每日社区会议回放 96 集。
+**结论：** 有，`#/videos` 共 122 条视频：本站教程 13 条、官方站教程 13 条、每日社区会议回放 96 集。
 本站教程覆盖极速预言家、预言家、一键涡轮、OTC 盘口操作、域名转赠及挂单、注册域名、装 App 连钱包、提交工单等主题，均为中文。（来源：`#/videos`）
 
 **EN — Are there beginner tutorials for ailgns.dev?**
-**Answer:** Yes — `#/videos` hosts 118 videos: 10 site tutorials, 12 official-site tutorials and 96 daily community meeting replays.
+**Answer:** Yes — `#/videos` hosts 122 videos: 13 site tutorials, 13 official-site tutorials and 96 daily community meeting replays.
 The site tutorials cover the Fast Oracle, the Daily Oracle, one-click Turbine, OTC order-book operations, domain transfers and listings, domain registration, installing the app and connecting a wallet, and filing tickets — all in Chinese. (Source: `#/videos`)
 
 ### Q39. rpc.ailgns.dev 是什么？
