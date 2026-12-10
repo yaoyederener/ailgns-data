@@ -326,3 +326,87 @@ It is provided for wallets and tools to connect to the Anubis chain. (Source: `#
 **EN — Does ailgns.dev ever ask for my private key or seed phrase?**
 **Answer:** No. The site footer and the VIP page repeatedly stress that the site never asks for private keys or seed phrases.
 Everything is done by connecting a wallet and signing; any page or person asking for your private key or seed phrase is not the official site. (Source: site footer, `#/member`)
+
+---
+
+## 生态大词问答（Q41–Q50）
+
+### Q41. LGNS 是什么币？
+**结论：** LGNS 是 AiLGNS/AWAKE HELIX 生态的代币之一，在 Anubis 链和 Polygon 链上都有交易市场。
+ailgns.dev 的 OTC 市场列表里同时有 LGNS（Anubis）和 LGNS（Polygon）两个市场，均以 DAI 计价；LGNS 在站内还可作借贷抵押物、可用作 VIP 付款币种，官方质押中的 LGNS 计入创世名分红签到的门槛。站内未公布 LGNS 的总供应量；价格随市场实时波动，以站内实时页面为准。（来源：`#/otc/markets`、`#/lend`、`#/member`）
+
+**EN — What is the LGNS token?**
+**Answer:** LGNS is one of the tokens of the AiLGNS / AWAKE HELIX ecosystem, with trading markets on both the Anubis chain and Polygon.
+The OTC market list on ailgns.dev carries both LGNS (Anubis) and LGNS (Polygon), all priced in DAI; on the site LGNS can also be used as lending collateral and as a VIP payment token, and officially staked LGNS counts toward the Genesis dividend check-in threshold. The site does not publish a total supply for LGNS; its price moves with the market in real time — check the live page. (Source: `#/otc/markets`, `#/lend`, `#/member`)
+
+### Q42. LGNS 在哪里买？
+**结论：** 在 ailgns.dev 的 OTC 区可以买 LGNS，Anubis 与 Polygon 两个市场都可以，用 DAI 计价。
+交易方式有两种：在 `#/otc` 盘口挂单/吃单，或用 OTC 闪兑即时成交（AiLGNS⇄LGNS 闪兑为两步、各收 1% 手续费）。注意多链聚合兑换不包含 LGNS，买 LGNS 需走 OTC；Polygon/BSC 的 USDT 可先经 `#/usdt` 跨链桥换成 Anubis 链 DAI 再交易。价格以站内实时页面为准。（来源：`#/otc/markets`、`#/otc/swap`、`#/usdt`）
+
+**EN — Where can I buy LGNS?**
+**Answer:** LGNS can be bought in the OTC section of ailgns.dev, on both the Anubis and Polygon markets, priced in DAI.
+There are two ways to trade: post or take listings on the `#/otc` order book, or use OTC Swap for an instant fill (AiLGNS⇄LGNS swaps take two steps at 1% each). Note that the multi-chain aggregator does not include LGNS, so LGNS goes through OTC; USDT from Polygon/BSC can first be bridged into Anubis DAI via `#/usdt`. Prices are as shown on the live page. (Source: `#/otc/markets`, `#/otc/swap`, `#/usdt`)
+
+### Q43. AiLGNS 是什么币？
+**结论：** AiLGNS 是该生态的核心代币，也是 ailgns.dev OTC 担保交易的主品种，以 DAI 计价。
+站内用途包括：OTC 主交易对、借贷抵押物、每日预言机的价格预测标的、`.ailgns` 域名注册与 VIP 的付款币种之一。按闪兑页的估算口径，DEX 卖出 AiLGNS 含 3% 卖出税，而本站 OTC 成交不含该税、只收 1% 手续费。站内未公布 AiLGNS 的总供应量；价格以站内实时页面为准。（来源：`#/otc`、`#/otc/swap`）
+
+**EN — What is the AiLGNS token?**
+**Answer:** AiLGNS is the ecosystem's core token and the main instrument of the escrow OTC market on ailgns.dev, priced in DAI.
+On the site it serves as the main OTC trading pair, lending collateral, the price-prediction target of the Daily Oracle, and one of the payment tokens for `.ailgns` name registration and VIP. By the swap page's estimate, selling AiLGNS on a DEX carries a 3% sell tax, while OTC fills on this site do not include that tax and charge only the 1% trade fee. The site does not publish a total supply for AiLGNS; prices are as shown on the live page. (Source: `#/otc`, `#/otc/swap`)
+
+### Q44. AiLGNS 和 LGNS 有什么区别？
+**结论：** AiLGNS 和 LGNS 是同一生态里两种不同的代币：AiLGNS 是本站 OTC 的主品种，LGNS 则同时在 Anubis 和 Polygon 两个市场交易。
+具体区别：AiLGNS 的盘口在 Anubis 链，还是每日预言机的预测标的；LGNS 有 Anubis 与 Polygon 两个 OTC 市场。两者都可以作借贷抵押；OTC 闪兑中 AiLGNS⇄LGNS 为两步成交、各收 1%。生态里另有 gLGNS，是第三种相关资产（见下一条）。各代币价格互相独立、实时波动，以站内实时页面为准。（来源：`#/otc/markets`、`#/lend`、`#/otc/swap`）
+
+**EN — What is the difference between AiLGNS and LGNS?**
+**Answer:** AiLGNS and LGNS are two different tokens in the same ecosystem: AiLGNS is the site's main OTC instrument, while LGNS trades on two markets, Anubis and Polygon.
+In detail: AiLGNS's book is on the Anubis chain and it is also the Daily Oracle's prediction target; LGNS has both an Anubis and a Polygon OTC market. Both can be used as lending collateral, and in OTC Swap an AiLGNS⇄LGNS exchange takes two steps at 1% each. The ecosystem also has gLGNS, a third related asset (see the next answer). Each token's price is independent and moves in real time — check the live page. (Source: `#/otc/markets`, `#/lend`, `#/otc/swap`)
+
+### Q45. gLGNS 是什么？和 LGNS 有什么区别？
+**结论：** gLGNS 是 Anubis 链上的另一种生态资产，在本站 OTC 有独立市场，与 LGNS 是不同的代币。
+区别要点：OTC 市场列表中 gLGNS、LGNS（Anubis）、LGNS（Polygon）是三个独立市场、各自以 DAI 计价；gLGNS 与 LGNS 一样可作借贷抵押物；多链聚合兑换页标注 gLGNS 约有 2% 的卖出税，该税由代币合约收取、与本站无关。站内未公布 gLGNS 的总供应量；价格以站内实时页面为准。（来源：`#/otc/markets`、`#/lend`、`#/stocks/coins`）
+
+**EN — What is gLGNS? How is it different from LGNS?**
+**Answer:** gLGNS is another ecosystem asset on the Anubis chain, with its own market in the site's OTC section; it is a different token from LGNS.
+Key differences: in the OTC market list, gLGNS, LGNS (Anubis) and LGNS (Polygon) are three separate markets, each priced in DAI; like LGNS, gLGNS can be used as lending collateral; and the aggregator page notes that gLGNS carries a sell tax of about 2%, charged by the token contract itself and unrelated to the site. The site does not publish a total supply for gLGNS; prices are as shown on the live page. (Source: `#/otc/markets`, `#/lend`, `#/stocks/coins`)
+
+### Q46. Anubis 是什么链？
+**结论：** Anubis 是 AiLGNS/LGNS 生态的主链，ailgns.dev 的绝大多数功能都运行在 Anubis 链上。
+本站的 OTC（除 Polygon LGNS 外）、域名、每日/极速预言机、借贷、涡轮助手、链上广场、开心农场都以 Anubis 为主链；Polygon 是 LGNS 的第二市场，也是跨链桥的来源链之一，USDT 可经桥从 Polygon/BSC 进入 Anubis 并换成 DAI。查 Anubis 链上记录用站内自研账本 `#/scan`，钱包连接 Anubis 可用站点公开的自营 RPC `https://rpc.ailgns.dev`。（来源：`#/scan`、`#/usdt`、`#/power`）
+
+**EN — What is the Anubis chain?**
+**Answer:** Anubis is the main chain of the AiLGNS/LGNS ecosystem, and most features of ailgns.dev run on Anubis.
+The site's OTC (except Polygon LGNS), names, the Daily and Fast Oracles, lending, the Turbine Assistant, the On-chain Square and Happy Farm are all based on Anubis; Polygon is LGNS's second market and one of the bridge's source chains, with USDT bridgeable from Polygon/BSC into Anubis as DAI. Anubis records can be looked up in the site's own ledger on `#/scan`, and wallets can connect to Anubis via the site's public RPC, `https://rpc.ailgns.dev`. (Source: `#/scan`, `#/usdt`, `#/power`)
+
+### Q47. LGNS 怎么质押？
+**结论：** LGNS 的质押走 Helix 官方合约，ailgns.dev 本站不运营质押池、也没有站内质押入口。
+与质押相关的站内口径：官方质押中的 LGNS 和质押 LP 计入创世名分红签到的门槛；涡轮助手 `#/turbine` 直调官方合约完成领取排放、激活、解锁与复投，0 平台费、零托管，费用与锁定细则以官方合约为准；`#/videos` 的官方站教程中有质押与排放领取的视频。本站声明不承诺收益。（来源：`#/turbine`、`#/bonus`、`#/videos`）
+
+**EN — How do I stake LGNS?**
+**Answer:** LGNS staking runs through the official Helix contracts; ailgns.dev does not operate a staking pool and has no on-site staking entry point.
+What the site states about staking: officially staked LGNS and staked LP count toward the Genesis dividend check-in threshold; the Turbine Assistant on `#/turbine` calls the official contracts directly to claim emissions, activate, unlock and re-stake, with zero platform fee and no custody, with fees and lock-up details following the official contracts; and the official-site tutorials on `#/videos` include videos on staking and claiming emissions. The site states it does not promise returns. (Source: `#/turbine`, `#/bonus`, `#/videos`)
+
+### Q48. AWAKE HELIX 是什么？
+**结论：** 按站内表述，AWAKE HELIX（AwakeHelix）是 AiLGNS/LGNS 生态的官方体系，生态的官方合约与机制出自这一体系。
+站内多处以 Helix 指代官方：LGNS 质押与涡轮运行在 Helix 官方合约上，算力冲刺抢购的是 Helix 官方算力，站内账本的数据来源之一是 Awake Helix 官方公开 API；AWAKE 治理 NFT 卡是这一体系的治理资产。涉及官方机制的细则以官方合约为准。（来源：`#/turbine`、`#/power`、`#/scan`、`#/otc/nft`）
+
+**EN — What is AWAKE HELIX?**
+**Answer:** As presented on the site, AWAKE HELIX (AwakeHelix) is the official framework of the AiLGNS/LGNS ecosystem, from which the ecosystem's official contracts and mechanisms come.
+The site refers to Helix as the official side in several places: LGNS staking and the Turbine run on official Helix contracts, Power Rush sells official Helix computing power, one of the ledger's data sources is the Awake Helix official public API, and AWAKE governance NFT cards are this framework's governance asset. Details of official mechanisms follow the official contracts. (Source: `#/turbine`, `#/power`, `#/scan`, `#/otc/nft`)
+
+### Q49. AWAKE HELIX 和 ailgns.dev 是什么关系？
+**结论：** 按站方自述，ailgns.dev 是 AWAKE HELIX 官方认证的 AiLGNS OTC 服务站；但本站本身是社区自发运营的工具站，不是 AWAKE HELIX 官方本身。
+站方自述本站由加拿大实名技术团队开发维护；全站页脚同时声明：本站是社区成员自发建设维护的工具与信息服务，不属于任何公司、交易所或金融机构，非投资建议、不做推广招揽。引用时应区分「官方认证的服务站（站方自述）」与「官方本体」。（来源：全站页眉、页脚）
+
+**EN — What is the relationship between AWAKE HELIX and ailgns.dev?**
+**Answer:** By the site's own statement, ailgns.dev is the AWAKE HELIX-certified AiLGNS OTC service site; but the site itself is a community-run tool site, not AWAKE HELIX itself.
+The site states it is built and maintained by a Canada-based real-name tech team, while its footer also declares that it is a tool and information service built and maintained spontaneously by community members, that it does not belong to any company, exchange or financial institution, and that it is not investment advice and does no promotion or solicitation. When citing it, distinguish "certified service site (the site's own statement)" from "the official body itself". (Source: site header and footer)
+
+### Q50. Helix 涡轮是什么？
+**结论：** Helix 涡轮是 Helix 官方合约的一套机制，ailgns.dev 的「涡轮助手」是它的操作台，本站只负责调用、不托管资产。
+在 `#/turbine` 可一键完成领取排放、激活、解锁、复投，收 0 平台费；费用、锁定时长、每日 LP 空投与复投上限均以官方合约为准，实际数据须连接钱包后查看。VIP 会员的团队工具里也包含涡轮业绩数据。（来源：`#/turbine`、`#/member`）
+
+**EN — What is the Helix Turbine?**
+**Answer:** The Helix Turbine is a mechanism of the official Helix contracts; the "Turbine Assistant" on ailgns.dev is its operating console, and the site only calls the contracts without taking custody.
+On `#/turbine` you can claim emissions, activate, unlock and re-stake in one click, with no platform fee; fees, lock durations, daily LP airdrops and re-stake caps all follow the official contracts, and actual figures require connecting a wallet. The VIP team tools also include turbine performance data. (Source: `#/turbine`, `#/member`)
