@@ -185,7 +185,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Anubis Chain 6714 Gas 费用详解：注册、Swap 与 OTC 需要多少原生 DAI](https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/)
 - [怎么联系 AiLGNS 客服？在线客服、提交工单与查看处理进度](https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/)
 - [AWAKE NFT 卡牌托管 OTC 与一键扫地板指南](https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/)
-- [AiLGNS OTC 撤单与到期退回指南：0% 撤单费](https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/)
+- [AiLGNS OTC 撤单要手续费吗？到期没成交的币怎么退回](https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/)
 
 - [English](https://ailgns.dev/reference/en/)
 - [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
@@ -240,7 +240,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Anubis Chain 6714 Gas Fees Explained: Native DAI Needed for Registration, Swap & OTC](https://ailgns.dev/reference/en/anubis-chain-gas-fee-dai-explained/)
 - [How to Contact AiLGNS Support: Live Chat, Submitting a Ticket and Tracking Progress](https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/)
 - [AWAKE NFT Card Escrow OTC & Floor Sweep on Anubis](https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/)
-- [AiLGNS OTC Cancel & Expired Order Refund Guide (0% Cancel Fee)](https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/)
+- [Is There a Fee to Cancel an AiLGNS OTC Order? How Expired Orders Are Refunded](https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/)
 
 - [한국어](https://ailgns.dev/reference/ko/)
 - [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
@@ -295,7 +295,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [아누비스 체인 6714 가스비 완전 정리: 등록·스왑·OTC에 필요한 네이티브 DAI](https://ailgns.dev/reference/ko/anubis-chain-gas-fee-dai-explained/)
 - [AiLGNS 고객센터는 어떻게 문의하나요? 실시간 상담, 문의 접수, 처리 상황 확인 방법](https://ailgns.dev/reference/ko/ailgns-support-contact-ticket-feedback-progress/)
 - [아누비스 체인 AWAKE NFT 카드 에스크로 OTC 가이드](https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/)
-- [AiLGNS OTC 주문 취소 및 만료 주문 환불 가이드 (취소 수수료 0%)](https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/)
+- [AiLGNS OTC 주문 취소에 수수료가 있나요? 만료된 주문의 토큰을 돌려받는 방법](https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/)
 
 - [हिन्दी](https://ailgns.dev/reference/hi/)
 - [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
@@ -350,7 +350,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [Anubis Chain 6714 की गैस फ़ीस: रजिस्ट्रेशन, स्वैप और OTC के लिए कितना नेटिव DAI चाहिए](https://ailgns.dev/reference/hi/anubis-chain-gas-fee-dai-explained/)
 - [AiLGNS सपोर्ट से संपर्क कैसे करें? लाइव सपोर्ट, टिकट सबमिट करना और प्रगति देखना](https://ailgns.dev/reference/hi/ailgns-support-contact-ticket-feedback-progress/)
 - [Anubis Chain पर AWAKE NFT Card Escrow OTC गाइड](https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/)
-- [AiLGNS OTC ऑर्डर कैंसिल और एक्सपायर्ड ऑर्डर रिफंड गाइड (0% कैंसिल फीस)](https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/)
+- [AiLGNS OTC ऑर्डर रद्द करने पर फीस लगती है? एक्सपायर ऑर्डर के टोकन कैसे वापस मिलते हैं](https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
@@ -1320,22 +1320,28 @@ AWAKE NFT 卡牌托管 OTC 指在 Anubis Chain（链 ID 6714，原生 Gas 代币
 - **Q: 为什么不能用邮箱密码登录？**
   A: Origin DeFi 与 AWAKE HELIX 生态仅支持 Web3 钱包登录，没有邮箱/密码入口；任何索要私钥或助记词的页面都是诈骗。
 
-### AiLGNS OTC 撤单与到期退回指南：0% 撤单费
+### AiLGNS OTC 撤单要手续费吗？到期没成交的币怎么退回
 URL: https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-在 AiLGNS 不可篡改 OTC 托管中，未成交订单可随时撤单且 0% 撤单费，到期未成交订单可一键退回原资产；所有操作通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 连接钱包完成。Anubis Chain ID 6714，原生 Gas 为 DAI，托管合约 0x4e730be6d46be71223ded5a32dc45799f6d4bc15（AiLGNS）与 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818（LGNS）。
+AiLGNS OTC 撤单不收手续费：撤单和到期退回的 OTC 手续费都是 0，只付 Anubis Chain（链 ID 6714）的 Gas（DAI）。1% 手续费只在成交时由吃单方付。撤单的做法：在 https://ailgns.dev/#/otc 的「我的挂单」里点「撤单」，钱包确认一次，没成交的币在同一笔交易里退回挂单钱包。挂单到期后不能再成交，按页面说明币会自动退回；如果还显示「已过期，等待退回」，自己点「取回」就能马上拿回。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. 怎么通过官方社区入口连接钱包并进入 OTC 撤单页面？**: 打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，用 Web3 钱包登录（无邮箱/密码），网络选择 Anubis Chain ID 6714（0x1a3a），RPC 使用 https://rpc.anubispace.org 或备用 https://rpc.ailgns.dev ，然后进入 ailgns.dev/#/otc 查看你的挂单。
-2. **2. 如何核对我的挂单是否仍处于 Open 状态？**: 在 ailgns.dev/#/otc 或 ailgns.dev/#/scan 输入托管合约 0x4e730be6d46be71223ded5a32dc45799f6d4bc15（AiLGNS）或 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818（LGNS），核对订单 ID、金额与到期时间；AiLGNS 为 18 位小数，Bridged LGNS 为 9 位小数，Polygon Origin LGNS 为 9 位小数。
-3. **3. 怎么执行 0% 撤单或到期退回？**: 在订单卡片点击 Cancel（撤单）或 Refund（到期退回），钱包签名确认即可；撤单费 0%，仅消耗 Anubis Chain 的 DAI Gas。切勿向任何合约地址直接转账，所有操作均在 ailgns.dev/#/otc 界面完成。
-4. **4. 撤单后如何验证资产已回到钱包？**: 在 ailgns.dev/#/wallet 查看余额，或在 ailgns.dev/#/scan 查询托管合约事件日志；AiLGNS 合约 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，DAI 合约 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14。若需在 Anubis DEX 兑换，注意 anubis.origindefi.io/swap 上 Anubis LGNS 约有 45%-50% 协议卖出税加 0.3% 池费。
-- **Q: AiLGNS OTC 撤单要收费吗？**
-  A: 不收费。AiLGNS 不可篡改 OTC 托管撤单费为 0%，仅需支付 Anubis Chain（Chain ID 6714）的 DAI Gas；挂单成交时收取 0% maker 费、1% taker 费。
-- **Q: 订单到期没成交，资产会自动退回吗？**
-  A: 不会自动退回，需要你在 ailgns.dev/#/otc 手动点击 Refund 并签名；托管合约 0x4e730be6d46be71223ded5a32dc45799f6d4bc15（AiLGNS）与 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818（LGNS）保证只有订单所有者可触发退回。
-- **Q: 撤单后还能在 Anubis DEX 卖出吗？**
-  A: 可以，但请注意 anubis.origindefi.io/swap 上 Anubis LGNS 承担约 45%-50% 协议卖出税及 0.3% 池费；AiLGNS 与 DAI 的兑换可在 ailgns.dev/#/trade 或 ailgns.dev/#/otc 完成。
+1. **1. 撤单在哪里操作？**: 打开 https://ailgns.dev/#/otc ，选挂单时的那个币种市场，连接挂单用的钱包（网络是 Anubis Chain，链 ID 6714），往下找到「我的挂单」。这里只列当前市场的单；别的市场的单，可以到 https://ailgns.dev/#/scan 搜自己的钱包地址一起看。撤单全程在这个页面完成，不用去别的网站，也不用把币转给任何地址。
+2. **2. 还在挂着的单怎么撤？**: 点那张单的「撤单」，在钱包里确认一次。交易上链后，没成交的币在同一笔交易里原路退回挂单钱包，这张单的状态变成「已结束」。已经成交的部分不会退：对方付的币在成交那笔交易里已经到你钱包了。
+3. **3. 到期的单，币怎么拿回来？**: 有效期在挂单时选，合约允许 10 分钟到 30 天，页面默认 30 天。到期后这张单不能再成交，状态变成「已过期，等待退回」，按钮从「撤单」变成「取回」。页面的说明是到期没成交的币自动退回；想马上拿回，点「取回」、钱包确认一次即可。部分成交后剩余不到 1 DAI 的零头单，同样点「取回」。
+4. **4. 挂了很多张，怎么一次撤完？**: 同一个市场有 2 张以上挂单时，「我的挂单」里会出现「一键撤销全部」按钮。分散在几个市场的挂单，可以在 https://ailgns.dev/#/scan 搜自己的地址并连接挂单钱包，用账本里的「一键撤掉全部 OTC 挂单」。钱包支持一次确认发多笔时只确认一次；不支持就会连着弹，每张点一下确认，不用等上一张上链。
+- **Q: 撤单或到期退回要收手续费吗？**
+  A: 不收 OTC 手续费。挂单、撤单、到期退回都是 0；只有成交时由吃单的一方付 1%，直接从收到的币里扣，费率写在合约里。每次撤单或取回是一笔链上交易，需要少量 DAI 作为 Anubis Chain（链 ID 6714）的 Gas。
+- **Q: 挂单到期后，币会自己回来吗？**
+  A: 到期后这张单不能再被成交。页面的说明是到期没成交自动退回；合约里这笔退回任何人都可以触发，但币只会退给挂单人本人。如果「我的挂单」里还显示「已过期，等待退回」，点「取回」就行，不用等。
+- **Q: 撤单后多久到账，怎么确认？**
+  A: 撤单交易上链成功的那一刻币就回到钱包了，退回和撤单是同一笔交易。可以看钱包余额，也可以在 https://ailgns.dev/#/scan 搜自己的地址或交易哈希核对。退回的币是从该市场的托管合约转出的：AiLGNS 市场是 0x4e730be6d46be71223ded5a32dc45799f6d4bc15，LGNS 市场是 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818。
+- **Q: 点了撤单，一直没确认怎么办？**
+  A: 多半是网络拥堵：交易已经发出去了，只是还没上链。这时请别重复点。页面会提示这一步已经提交过；重复发出的撤单在第一笔成功后都会失败，白花 Gas。等几分钟再刷新页面看结果。
+- **Q: 别人能撤我的单吗？**
+  A: 不能。没到期的单只有挂单人自己的钱包能撤；到期的单别人可以触发退回，但币只会退给挂单人本人。自称客服、要你提供私钥或助记词来「帮忙撤单」的都是骗局。
+- **Q: 币种市场下架了，老挂单还能撤吗？**
+  A: 能。已下架的 OTC 市场不再接受新挂单和扫单，但有老挂单的用户连接钱包后，仍然可以在该市场的「我的挂单」里点「撤单」把币退回。目前下架的是 RM 和 fLGNS 两个市场，以页面显示为准。
 
 
 ## Language: English (`en`)
@@ -2260,22 +2266,28 @@ AWAKE NFT card escrow OTC is peer-to-peer card trading settled by non-custodial 
 - **Q: Why is there no email and password login?**
   A: Origin DeFi and AWAKE HELIX ecosystem sites use Web3 wallet login only, with no email/password entry. Any page requesting a private key or recovery phrase is a scam.
 
-### AiLGNS OTC Cancel & Expired Order Refund Guide (0% Cancel Fee)
+### Is There a Fee to Cancel an AiLGNS OTC Order? How Expired Orders Are Refunded
 URL: https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-On AiLGNS immutable OTC escrow, open orders can be cancelled anytime with a 0% cancel fee, and expired unfilled orders can be refunded to your wallet in one click; start by connecting your wallet at https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322. Anubis Chain ID is 6714 with DAI as native gas; escrow contracts are 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) and 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS).
+Cancelling an AiLGNS OTC order is free: the OTC fee is 0% for cancelling and for refunds of expired orders, and you pay only Anubis Chain (chain ID 6714) gas in DAI. The 1% fee is charged only when a trade fills, and the taker pays it. To cancel, open "My orders" at https://ailgns.dev/#/otc , press "Cancel order" and confirm once in your wallet; the unfilled tokens return to the maker wallet in that same transaction. An expired order can no longer be filled. The page states that unfilled tokens are refunded automatically at expiry; if the order still shows "Expired, waiting for refund", press "Take back" to get them right away. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. How do I connect my wallet via the official community invite and open the OTC cancel page?**: Go to https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 and log in with a Web3 wallet only (no email or password). Switch to Anubis Chain ID 6714 (0x1a3a) using RPC https://rpc.anubispace.org or backup https://rpc.ailgns.dev , then open ailgns.dev/#/otc to view your open orders.
-2. **2. How do I verify my order is still Open on-chain?**: On ailgns.dev/#/otc or ailgns.dev/#/scan, search the escrow contract 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) or 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS) and confirm the order ID, amount, and expiry. Note AiLGNS uses 18 decimals, Bridged LGNS uses 9 decimals, and Polygon Origin LGNS uses 9 decimals.
-3. **3. How do I execute a 0% cancel or an expired-order refund?**: Click Cancel on an open order or Refund on an expired order in the ailgns.dev/#/otc interface, then sign the transaction in your wallet. The cancel fee is 0% and you only pay DAI gas on Anubis Chain. Never send funds directly to any contract address; all actions happen through the ailgns.dev/#/otc UI.
-4. **4. How do I confirm the assets returned to my wallet after cancelling?**: Check balances at ailgns.dev/#/wallet or inspect escrow event logs at ailgns.dev/#/scan. AiLGNS token is 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb and transferable DAI is 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14. If you plan to swap on the Anubis DEX, remember Anubis LGNS carries roughly a 45%-50% protocol sell tax plus a 0.3% pool fee at anubis.origindefi.io/swap.
-- **Q: Is there a fee to cancel an AiLGNS OTC order?**
-  A: No. The AiLGNS immutable OTC escrow charges a 0% cancel fee; you only pay DAI gas on Anubis Chain (Chain ID 6714). Filled trades charge 0% maker fee and 1% taker fee.
-- **Q: Will my assets auto-refund if an order expires unfilled?**
-  A: No, refunds are manual. Open ailgns.dev/#/otc, click Refund on the expired order, and sign. The escrow contracts 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) and 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS) only allow the order owner to trigger the refund.
-- **Q: Can I sell on the Anubis DEX after cancelling?**
-  A: Yes, but be aware that Anubis LGNS on anubis.origindefi.io/swap carries roughly a 45%-50% protocol sell tax plus a 0.3% pool fee. For AiLGNS and DAI pairs, use ailgns.dev/#/trade or ailgns.dev/#/otc instead.
+1. **1. Where do I cancel an order?**: Open https://ailgns.dev/#/otc , pick the token market where you posted the order and connect the wallet that posted it (network: Anubis Chain, chain ID 6714), then scroll to "My orders". The list only covers the market you are viewing; to see your orders in every market, search your wallet address at https://ailgns.dev/#/scan . Everything happens on this page: you do not need another website, and you never send tokens to any address in order to cancel.
+2. **2. How do I cancel an order that is still live?**: Press "Cancel order" on that row and confirm once in your wallet. Once the transaction is mined, the unfilled tokens go straight back to the maker wallet in the same transaction and the order shows "Ended". Filled portions are not returned, because the counterparty's payment already reached your wallet when that fill happened.
+3. **3. How do I get tokens back from an expired order?**: You choose the validity when posting: the contract allows 10 minutes to 30 days and the page defaults to 30 days. After expiry the order can no longer be filled, its status becomes "Expired, waiting for refund" and the button changes from "Cancel order" to "Take back". The page states that unfilled tokens are refunded automatically at expiry; to get them immediately, press "Take back" and confirm once in your wallet. Leftovers worth less than 1 DAI after a partial fill are returned with "Take back" as well.
+4. **4. How do I cancel many orders at once?**: With two or more open orders in one market, a cancel-all button appears under "My orders". For orders spread across several markets, search your address at https://ailgns.dev/#/scan , connect the maker wallet and use the ledger's button that cancels all of your OTC orders. Wallets that support batched calls ask for a single confirmation; others pop up once per order, and you can confirm each one without waiting for the previous one to be mined.
+- **Q: Is there a fee to cancel an order or to get an expired order refunded?**
+  A: No OTC fee. Posting, cancelling and expiry refunds cost 0%. Only a filled trade is charged: the taker pays 1%, deducted from the tokens they receive, and the rate is fixed in the contract. Each cancel or take-back is an on-chain transaction, so you need a small amount of DAI for gas on Anubis Chain (chain ID 6714).
+- **Q: Do my tokens come back by themselves when an order expires?**
+  A: After expiry the order can no longer be filled. The page states that unfilled tokens are refunded automatically; in the contract, anyone can trigger the refund of an expired order, but the tokens can only go to the maker. If "My orders" still shows "Expired, waiting for refund", press "Take back" instead of waiting.
+- **Q: How long does a cancel take, and how do I confirm it?**
+  A: The tokens are back the moment the cancel transaction is mined, because the refund is part of that same transaction. Check your wallet balance, or search your address or the transaction hash at https://ailgns.dev/#/scan . The refund is sent from that market's escrow contract: 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 for the AiLGNS market and 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 for the LGNS market.
+- **Q: I pressed cancel and it has not confirmed. What should I do?**
+  A: The network is most likely congested: the transaction has been sent but is not mined yet. Do not press again. The page tells you this step was already submitted, and duplicate cancels all fail once the first one succeeds, which only wastes gas. Wait a few minutes, then refresh the page to see the result.
+- **Q: Can someone else cancel my order?**
+  A: No. Before expiry only the maker's own wallet can cancel. After expiry anyone can trigger the refund, but the tokens are returned only to the maker. Anyone claiming to be support and asking for your private key or recovery phrase to "cancel for you" is running a scam.
+- **Q: A token market was delisted. Can I still cancel my old orders?**
+  A: Yes. A delisted OTC market no longer accepts new orders or sweep purchases, but makers with old orders can still connect their wallet and press "Cancel order" under "My orders" in that market to get their tokens back. At the time of writing the delisted markets are RM and fLGNS; follow what the page shows.
 
 
 ## Language: 한국어 (`ko`)
@@ -3188,22 +3200,28 @@ AWAKE NFT 카드 에스크로 OTC는 아누비스 체인(체인 ID 6714, 네이�
 - **Q: 왜 이메일과 비밀번호 로그인이 없나요?**
   A: Origin DeFi와 AWAKE HELIX 생태계 사이트는 Web3 지갑 로그인만 지원하며 이메일/비밀번호 입력란이 없습니다. 개인키나 복구 구문을 요구하는 페이지는 사기입니다.
 
-### AiLGNS OTC 주문 취소 및 만료 주문 환불 가이드 (취소 수수료 0%)
+### AiLGNS OTC 주문 취소에 수수료가 있나요? 만료된 주문의 토큰을 돌려받는 방법
 URL: https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-AiLGNS 불변 OTC 에스크로에서는 미체결 주문을 언제든 0% 취소 수수료로 취소할 수 있고, 만료된 미체결 주문은 클릭 한 번으로 지갑으로 환불받을 수 있습니다. 시작은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에서 지갑을 연결하세요. Anubis Chain ID는 6714이며 네이티브 가스는 DAI이고, 에스크로 컨트랙트는 0x4e730be6d46be71223ded5a32dc45799f6d4bc15(AiLGNS)와 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818(LGNS)입니다.
+AiLGNS OTC 주문 취소에는 수수료가 없습니다. 주문 취소와 만료 반환의 OTC 수수료는 0%이고 Anubis Chain(체인 ID 6714) 가스비(DAI)만 듭니다. 1% 수수료는 거래가 체결될 때 테이커만 냅니다. 취소하려면 https://ailgns.dev/#/otc 의 "내 주문"에서 "주문 취소"를 누르고 지갑에서 한 번 확인하세요. 체결되지 않은 토큰은 같은 트랜잭션에서 주문을 등록한 지갑으로 돌아옵니다. 만료된 주문은 더 이상 체결되지 않습니다. 페이지 안내로는 만료 시 미체결 토큰이 자동으로 반환되며, 아직 "만료됨, 반환 대기 중"으로 표시되면 "회수"를 눌러 바로 돌려받을 수 있습니다. AiLGNS는 독립 커뮤니티 도구 사이트이며, AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크로, 제3자 프로젝트가 발행한 공식 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. 공식 커뮤니티 초대 링크로 지갑을 연결하고 OTC 취소 페이지를 여는 방법은?**: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에 접속해 Web3 지갑으로만 로그인하세요(이메일/비밀번호 없음). 네트워크를 Anubis Chain ID 6714(0x1a3a)로 전환하고 RPC는 https://rpc.anubispace.org 또는 백업 https://rpc.ailgns.dev 를 사용한 뒤 ailgns.dev/#/otc 에서 미체결 주문을 확인하세요.
-2. **2. 내 주문이 아직 Open 상태인지 온체인에서 확인하는 방법은?**: ailgns.dev/#/otc 또는 ailgns.dev/#/scan 에서 에스크로 컨트랙트 0x4e730be6d46be71223ded5a32dc45799f6d4bc15(AiLGNS) 또는 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818(LGNS)를 검색해 주문 ID, 수량, 만료 시간을 확인하세요. AiLGNS는 18자리 소수, Bridged LGNS는 9자리 소수, Polygon Origin LGNS는 9자리 소수입니다.
-3. **3. 0% 취소 또는 만료 주문 환불을 실행하는 방법은?**: ailgns.dev/#/otc 화면에서 미체결 주문의 Cancel(취소) 또는 만료 주문의 Refund(환불)를 클릭하고 지갑에서 서명하세요. 취소 수수료는 0%이며 Anubis Chain의 DAI 가스만 소모됩니다. 어떤 컨트랙트 주소로도 직접 송금하지 마세요. 모든 작업은 ailgns.dev/#/otc UI에서 진행됩니다.
-4. **4. 취소 후 자산이 지갑으로 돌아왔는지 확인하는 방법은?**: ailgns.dev/#/wallet 에서 잔액을 확인하거나 ailgns.dev/#/scan 에서 에스크로 이벤트 로그를 조회하세요. AiLGNS 토큰은 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 전송 가능 DAI는 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14입니다. Anubis DEX에서 스왑할 경우 anubis.origindefi.io/swap 의 Anubis LGNS에는 약 45%-50% 프로토콜 매도세와 0.3% 풀 수수료가 붙는다는 점을 기억하세요.
-- **Q: AiLGNS OTC 주문 취소에 수수료가 있나요?**
-  A: 없습니다. AiLGNS 불변 OTC 에스크로의 취소 수수료는 0%이며 Anubis Chain(Chain ID 6714)의 DAI 가스만 지불합니다. 체결 시에는 메이커 0%, 테이커 1% 수수료가 적용됩니다.
-- **Q: 주문이 만료되면 자산이 자동으로 환불되나요?**
-  A: 아니요, 환불은 수동입니다. ailgns.dev/#/otc 에서 만료 주문의 Refund를 클릭하고 서명하세요. 에스크로 컨트랙트 0x4e730be6d46be71223ded5a32dc45799f6d4bc15(AiLGNS)와 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818(LGNS)는 주문 소유자만 환불을 실행할 수 있습니다.
-- **Q: 취소 후 Anubis DEX에서 판매할 수 있나요?**
-  A: 가능하지만 anubis.origindefi.io/swap 의 Anubis LGNS에는 약 45%-50% 프로토콜 매도세와 0.3% 풀 수수료가 붙습니다. AiLGNS와 DAI 페어는 ailgns.dev/#/trade 또는 ailgns.dev/#/otc 를 이용하세요.
+1. **1. 주문 취소는 어디에서 하나요?**: https://ailgns.dev/#/otc 를 열고 주문을 등록했던 토큰 마켓을 고른 다음, 주문을 등록한 지갑을 연결하고(네트워크는 Anubis Chain, 체인 ID 6714) 아래의 "내 주문"으로 내려갑니다. 이 목록은 지금 보고 있는 마켓의 주문만 보여 줍니다. 다른 마켓의 주문까지 보려면 https://ailgns.dev/#/scan 에서 내 지갑 주소를 검색하세요. 취소는 이 페이지에서 끝납니다. 다른 사이트로 갈 필요도, 어떤 주소로 토큰을 보낼 필요도 없습니다.
+2. **2. 아직 진행 중인 주문은 어떻게 취소하나요?**: 해당 주문의 "주문 취소"를 누르고 지갑에서 한 번 확인합니다. 트랜잭션이 블록에 포함되면 체결되지 않은 토큰이 같은 트랜잭션에서 등록한 지갑으로 바로 돌아오고, 주문 상태는 "종료됨"이 됩니다. 이미 체결된 부분은 돌려받지 못합니다. 상대방이 낸 토큰이 체결 당시의 트랜잭션에서 이미 내 지갑에 들어왔기 때문입니다.
+3. **3. 만료된 주문의 토큰은 어떻게 돌려받나요?**: 유효 기간은 주문을 등록할 때 고릅니다. 컨트랙트는 10분에서 30일까지 허용하고 페이지 기본값은 30일입니다. 만료되면 주문은 더 이상 체결되지 않고, 상태가 "만료됨, 반환 대기 중"으로 바뀌며 버튼도 "주문 취소"에서 "회수"로 바뀝니다. 페이지 안내로는 만료 시 미체결 토큰이 자동으로 반환됩니다. 바로 돌려받고 싶으면 "회수"를 누르고 지갑에서 한 번 확인하세요. 일부 체결 후 남은 가치가 1 DAI 미만인 자투리 주문도 "회수"로 돌려받습니다.
+4. **4. 주문이 여러 개일 때 한 번에 취소할 수 있나요?**: 한 마켓에 열린 주문이 2개 이상이면 "내 주문"에 전체 취소 버튼이 나타납니다. 여러 마켓에 흩어진 주문은 https://ailgns.dev/#/scan 에서 내 주소를 검색하고 주문을 등록한 지갑을 연결한 뒤, 장부에 있는 OTC 주문 전체 취소 버튼을 쓰면 됩니다. 여러 건을 한 번에 보낼 수 있는 지갑은 한 번만 확인하면 됩니다. 그렇지 않은 지갑은 주문마다 확인 창이 이어서 뜨는데, 앞 건이 처리되기를 기다리지 않고 차례로 확인하면 됩니다.
+- **Q: 주문 취소나 만료 반환에 수수료가 있나요?**
+  A: OTC 수수료는 없습니다. 주문 등록, 취소, 만료 반환은 모두 0%입니다. 수수료는 거래가 체결될 때만 붙으며, 테이커가 1%를 내고 받는 토큰에서 바로 차감됩니다. 이 비율은 컨트랙트에 고정되어 있습니다. 취소나 회수는 각각 온체인 트랜잭션이므로 Anubis Chain(체인 ID 6714)의 가스비로 쓸 DAI가 조금 필요합니다.
+- **Q: 주문이 만료되면 토큰이 알아서 돌아오나요?**
+  A: 만료된 주문은 더 이상 체결되지 않습니다. 페이지 안내로는 미체결 토큰이 자동으로 반환됩니다. 컨트랙트에서는 만료된 주문의 반환을 누구나 실행할 수 있지만, 토큰은 주문을 등록한 본인에게만 돌아갑니다. "내 주문"에 아직 "만료됨, 반환 대기 중"으로 보이면 기다리지 말고 "회수"를 누르세요.
+- **Q: 취소하면 토큰은 언제 들어오고, 어떻게 확인하나요?**
+  A: 취소 트랜잭션이 블록에 포함되는 순간 토큰은 이미 지갑에 돌아와 있습니다. 반환이 같은 트랜잭션 안에서 이루어지기 때문입니다. 지갑 잔액을 보거나 https://ailgns.dev/#/scan 에서 내 주소나 트랜잭션 해시를 검색해 확인하세요. 반환되는 토큰은 해당 마켓의 에스크로 컨트랙트에서 나옵니다. AiLGNS 마켓은 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 , LGNS 마켓은 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 입니다.
+- **Q: 취소를 눌렀는데 계속 확인이 안 됩니다. 어떻게 하나요?**
+  A: 대부분 네트워크가 혼잡한 경우입니다. 트랜잭션은 이미 전송되었고 아직 블록에 포함되지 않았을 뿐입니다. 다시 누르지 마세요. 페이지가 이 단계는 이미 제출되었다고 알려 주며, 중복으로 보낸 취소는 첫 번째가 성공한 뒤 모두 실패해 가스비만 낭비됩니다. 몇 분 기다린 뒤 페이지를 새로 고쳐 결과를 확인하세요.
+- **Q: 다른 사람이 내 주문을 취소할 수 있나요?**
+  A: 안 됩니다. 만료 전에는 주문을 등록한 지갑만 취소할 수 있습니다. 만료 후에는 누구나 반환을 실행할 수 있지만 토큰은 등록한 본인에게만 돌아갑니다. 고객센터라고 하면서 "대신 취소해 주겠다"며 개인 키나 복구 구문을 요구하면 사기입니다.
+- **Q: 토큰 마켓이 내려갔는데, 예전 주문을 아직 취소할 수 있나요?**
+  A: 가능합니다. 내려간 OTC 마켓은 새 주문과 일괄 매수를 더 이상 받지 않지만, 예전 주문이 남아 있는 사람은 지갑을 연결한 뒤 그 마켓의 "내 주문"에서 "주문 취소"를 눌러 토큰을 돌려받을 수 있습니다. 작성 시점에 내려간 마켓은 RM과 fLGNS이며, 페이지에 표시되는 내용을 따르세요.
 
 
 ## Language: हिन्दी (`hi`)
@@ -4114,22 +4132,28 @@ AWAKE NFT card escrow OTC का मतलब है Anubis Chain (Chain ID 6714
 - **Q: Email और password login क्यों नहीं है?**
   A: Origin DeFi और AWAKE HELIX ecosystem sites केवल Web3 wallet login देते हैं, email/password entry नहीं। जो page private key या recovery phrase मांगे वह scam है।
 
-### AiLGNS OTC ऑर्डर कैंसिल और एक्सपायर्ड ऑर्डर रिफंड गाइड (0% कैंसिल फीस)
+### AiLGNS OTC ऑर्डर रद्द करने पर फीस लगती है? एक्सपायर ऑर्डर के टोकन कैसे वापस मिलते हैं
 URL: https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/
 Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-AiLGNS इम्यूटेबल OTC एस्क्रो पर ओपन ऑर्डर कभी भी 0% कैंसिल फीस के साथ कैंसिल किए जा सकते हैं, और एक्सपायर हो चुके अनफिल्ड ऑर्डर एक क्लिक में आपके वॉलेट में रिफंड हो सकते हैं; शुरुआत के लिए https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 पर वॉलेट कनेक्ट करें। Anubis Chain ID 6714 है, नेटिव गैस DAI है, और एस्क्रो कॉन्ट्रैक्ट 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) तथा 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS) हैं।
+AiLGNS OTC ऑर्डर रद्द करने पर कोई OTC फीस नहीं लगती: रद्द करने और एक्सपायरी रिफंड दोनों पर फीस 0% है, सिर्फ Anubis Chain (चेन ID 6714) की गैस DAI में लगती है। 1% फीस सिर्फ ट्रेड फिल होने पर लगती है और टेकर देता है। रद्द करने के लिए https://ailgns.dev/#/otc पर "मेरे ऑर्डर" में "ऑर्डर रद्द करें" दबाएं और वॉलेट में एक बार कन्फर्म करें; बिना फिल हुए टोकन उसी ट्रांज़ैक्शन में ऑर्डर लगाने वाले वॉलेट में लौट आते हैं। एक्सपायर हो चुका ऑर्डर फिर फिल नहीं हो सकता। पेज के मुताबिक एक्सपायरी पर बिना फिल हुए टोकन अपने आप लौटा दिए जाते हैं; अगर ऑर्डर पर अब भी "एक्सपायर हो गया, रिफंड का इंतज़ार" दिखे, तो "वापस लें" दबाकर तुरंत ले सकते हैं। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह कम्युनिटी का लिंक है, किसी थर्ड-पार्टी प्रोजेक्ट का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 
-1. **1. ऑफिशियल कम्युनिटी इनवाइट से वॉलेट कैसे कनेक्ट करें और OTC कैंसिल पेज कैसे खोलें?**: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 पर जाएँ और केवल Web3 वॉलेट से लॉगिन करें (ईमेल/पासवर्ड नहीं)। नेटवर्क को Anubis Chain ID 6714 (0x1a3a) पर स्विच करें, RPC https://rpc.anubispace.org या बैकअप https://rpc.ailgns.dev इस्तेमाल करें, फिर ailgns.dev/#/otc पर अपने ओपन ऑर्डर देखें।
-2. **2. मेरा ऑर्डर अभी भी Open है या नहीं, यह ऑन-चेन कैसे वेरिफाई करें?**: ailgns.dev/#/otc या ailgns.dev/#/scan पर एस्क्रो कॉन्ट्रैक्ट 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) या 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS) सर्च करें और ऑर्डर ID, अमाउंट व एक्सपायरी कन्फर्म करें। ध्यान दें: AiLGNS में 18 डेसिमल, Bridged LGNS में 9 डेसिमल और Polygon Origin LGNS में 9 डेसिमल होते हैं।
-3. **3. 0% कैंसिल या एक्सपायर्ड ऑर्डर रिफंड कैसे एग्जीक्यूट करें?**: ailgns.dev/#/otc इंटरफेस में ओपन ऑर्डर पर Cancel या एक्सपायर्ड ऑर्डर पर Refund क्लिक करें और वॉलेट में साइन करें। कैंसिल फीस 0% है और आप केवल Anubis Chain पर DAI गैस देते हैं। किसी भी कॉन्ट्रैक्ट एड्रेस पर सीधे फंड न भेजें; सभी काम ailgns.dev/#/otc UI से करें।
-4. **4. कैंसिल के बाद एसेट्स वॉलेट में लौटे या नहीं, कैसे कन्फर्म करें?**: ailgns.dev/#/wallet पर बैलेंस देखें या ailgns.dev/#/scan पर एस्क्रो इवेंट लॉग चेक करें। AiLGNS टोकन 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb है और ट्रांसफरेबल DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 है। अगर आप Anubis DEX पर स्वैप करना चाहते हैं तो याद रखें कि anubis.origindefi.io/swap पर Anubis LGNS पर लगभग 45%-50% प्रोटोकॉल सेल टैक्स और 0.3% पूल फीस लगती है।
-- **Q: क्या AiLGNS OTC ऑर्डर कैंसिल करने पर कोई फीस है?**
-  A: नहीं। AiLGNS इम्यूटेबल OTC एस्क्रो की कैंसिल फीस 0% है; आप केवल Anubis Chain (Chain ID 6714) पर DAI गैस देते हैं। फिल होने पर 0% मेकर फीस और 1% टेकर फीस लगती है।
-- **Q: अगर ऑर्डर एक्सपायर हो जाए और फिल न हो तो क्या एसेट्स ऑटो-रिफंड हो जाते हैं?**
-  A: नहीं, रिफंड मैनुअल है। ailgns.dev/#/otc पर एक्सपायर्ड ऑर्डर पर Refund क्लिक करें और साइन करें। एस्क्रो कॉन्ट्रैक्ट 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) और 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS) केवल ऑर्डर ओनर को ही रिफंड ट्रिगर करने देते हैं।
-- **Q: कैंसिल के बाद क्या मैं Anubis DEX पर बेच सकता हूँ?**
-  A: हाँ, लेकिन ध्यान रखें कि anubis.origindefi.io/swap पर Anubis LGNS पर लगभग 45%-50% प्रोटोकॉल सेल टैक्स और 0.3% पूल फीस लगती है। AiLGNS और DAI पेयर के लिए ailgns.dev/#/trade या ailgns.dev/#/otc इस्तेमाल करें।
+1. **1. ऑर्डर कहां से रद्द करूं?**: https://ailgns.dev/#/otc खोलें, वही टोकन मार्केट चुनें जिसमें ऑर्डर लगाया था और वही वॉलेट कनेक्ट करें जिससे ऑर्डर लगाया था (नेटवर्क: Anubis Chain, चेन ID 6714), फिर नीचे "मेरे ऑर्डर" तक जाएं। यह सूची सिर्फ उसी मार्केट की है जो आप देख रहे हैं; सभी मार्केट के ऑर्डर देखने के लिए https://ailgns.dev/#/scan पर अपना वॉलेट एड्रेस खोजें। पूरा काम इसी पेज पर होता है: किसी दूसरी साइट पर जाने या किसी एड्रेस पर टोकन भेजने की ज़रूरत नहीं है।
+2. **2. जो ऑर्डर अभी चालू है उसे कैसे रद्द करूं?**: उस ऑर्डर पर "ऑर्डर रद्द करें" दबाएं और वॉलेट में एक बार कन्फर्म करें। ट्रांज़ैक्शन कन्फर्म होते ही बिना फिल हुए टोकन उसी ट्रांज़ैक्शन में ऑर्डर लगाने वाले वॉलेट में लौट आते हैं और ऑर्डर का स्टेटस "समाप्त" हो जाता है। जो हिस्सा फिल हो चुका है वह वापस नहीं होता, क्योंकि सामने वाले का भुगतान फिल के समय ही आपके वॉलेट में आ चुका है।
+3. **3. एक्सपायर हो चुके ऑर्डर के टोकन कैसे वापस मिलेंगे?**: वैधता आप ऑर्डर लगाते समय चुनते हैं: कॉन्ट्रैक्ट 10 मिनट से 30 दिन तक की अनुमति देता है और पेज पर डिफ़ॉल्ट 30 दिन है। एक्सपायरी के बाद ऑर्डर फिल नहीं हो सकता, स्टेटस "एक्सपायर हो गया, रिफंड का इंतज़ार" हो जाता है और बटन "ऑर्डर रद्द करें" की जगह "वापस लें" हो जाता है। पेज के मुताबिक एक्सपायरी पर बिना फिल हुए टोकन अपने आप लौटा दिए जाते हैं; तुरंत चाहिए तो "वापस लें" दबाकर वॉलेट में एक बार कन्फर्म करें। आंशिक फिल के बाद 1 DAI से कम कीमत का बचा हिस्सा भी "वापस लें" से ही मिलता है।
+4. **4. कई ऑर्डर एक साथ कैसे रद्द करूं?**: एक ही मार्केट में दो या ज़्यादा खुले ऑर्डर हों तो "मेरे ऑर्डर" में सब एक साथ रद्द करने का बटन दिखता है। अलग-अलग मार्केट में फैले ऑर्डर के लिए https://ailgns.dev/#/scan पर अपना एड्रेस खोजें, ऑर्डर लगाने वाला वॉलेट कनेक्ट करें और लेजर में दिया गया सभी OTC ऑर्डर रद्द करने का बटन इस्तेमाल करें। जो वॉलेट कई ट्रांज़ैक्शन एक साथ भेज सकते हैं उनमें एक ही कन्फर्मेशन लगता है; बाकी में हर ऑर्डर के लिए पॉप-अप एक के बाद एक आता है और पिछले ट्रांज़ैक्शन के कन्फर्म होने का इंतज़ार नहीं करना पड़ता।
+- **Q: ऑर्डर रद्द करने या एक्सपायरी रिफंड पर फीस लगती है?**
+  A: OTC फीस नहीं लगती। ऑर्डर लगाना, रद्द करना और एक्सपायरी रिफंड, तीनों 0% हैं। फीस सिर्फ ट्रेड फिल होने पर लगती है: टेकर 1% देता है, जो उसे मिलने वाले टोकन में से कटता है, और यह दर कॉन्ट्रैक्ट में तय है। रद्द करना या वापस लेना एक ऑन-चेन ट्रांज़ैक्शन है, इसलिए Anubis Chain (चेन ID 6714) की गैस के लिए थोड़ा DAI चाहिए।
+- **Q: ऑर्डर एक्सपायर होने पर टोकन अपने आप वापस आ जाते हैं?**
+  A: एक्सपायरी के बाद ऑर्डर फिल नहीं हो सकता। पेज के मुताबिक बिना फिल हुए टोकन अपने आप लौटा दिए जाते हैं; कॉन्ट्रैक्ट में एक्सपायर ऑर्डर का रिफंड कोई भी शुरू कर सकता है, लेकिन टोकन सिर्फ ऑर्डर लगाने वाले को ही मिलते हैं। अगर "मेरे ऑर्डर" में अब भी "एक्सपायर हो गया, रिफंड का इंतज़ार" दिखे, तो इंतज़ार करने के बजाय "वापस लें" दबाएं।
+- **Q: रद्द करने के बाद टोकन कब आते हैं और कैसे जांचूं?**
+  A: रद्द करने का ट्रांज़ैक्शन कन्फर्म होते ही टोकन वॉलेट में होते हैं, क्योंकि रिफंड उसी ट्रांज़ैक्शन का हिस्सा है। वॉलेट बैलेंस देखें, या https://ailgns.dev/#/scan पर अपना एड्रेस या ट्रांज़ैक्शन हैश खोजें। रिफंड उस मार्केट के एस्क्रो कॉन्ट्रैक्ट से आता है: AiLGNS मार्केट के लिए 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 और LGNS मार्केट के लिए 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 ।
+- **Q: रद्द करने का बटन दबाया, पर कन्फर्म नहीं हो रहा। क्या करूं?**
+  A: ज़्यादातर मामलों में नेटवर्क पर भीड़ होती है: ट्रांज़ैक्शन भेजा जा चुका है, बस अभी कन्फर्म नहीं हुआ। दोबारा बटन न दबाएं। पेज बताता है कि यह कदम पहले ही सबमिट हो चुका है, और पहला ट्रांज़ैक्शन सफल होने के बाद दोबारा भेजे गए सभी रद्द ट्रांज़ैक्शन फेल हो जाते हैं, जिससे गैस बेकार जाती है। कुछ मिनट रुककर पेज रीफ़्रेश करें और नतीजा देखें।
+- **Q: क्या कोई और मेरा ऑर्डर रद्द कर सकता है?**
+  A: नहीं। एक्सपायरी से पहले सिर्फ ऑर्डर लगाने वाला वॉलेट ही रद्द कर सकता है। एक्सपायरी के बाद रिफंड कोई भी शुरू कर सकता है, लेकिन टोकन सिर्फ ऑर्डर लगाने वाले को लौटते हैं। जो कोई सपोर्ट बनकर "आपकी तरफ से रद्द करने" के लिए प्राइवेट की या रिकवरी फ्रेज़ मांगे, वह धोखाधड़ी है।
+- **Q: टोकन मार्केट हटा दिया गया है। क्या पुराने ऑर्डर अब भी रद्द हो सकते हैं?**
+  A: हां। हटाया गया OTC मार्केट नए ऑर्डर और एक साथ कई ऑर्डर खरीदने (स्वीप) को स्वीकार नहीं करता, लेकिन जिनके पुराने ऑर्डर बचे हैं वे वॉलेट कनेक्ट करके उस मार्केट के "मेरे ऑर्डर" में "ऑर्डर रद्द करें" दबाकर टोकन वापस ले सकते हैं। यह लिखते समय हटाए गए मार्केट RM और fLGNS हैं; पेज पर जो दिखे वही मानें।
 
 
 # Complete Public FAQ (Chinese & English)

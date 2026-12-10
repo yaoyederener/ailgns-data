@@ -9,32 +9,32 @@
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
   <entry>
-    <title type="text">AiLGNS OTC 撤单与到期退回指南：0% 撤单费 | AiLGNS OTC</title>
+    <title type="text">AiLGNS OTC 撤单要手续费吗？到期没成交的币怎么退回 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/</id>
     <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">在 AiLGNS 不可篡改 OTC 托管中，未成交订单可随时撤单且 0% 撤单费，到期未成交订单可一键退回原资产；所有操作通过…</summary>
+    <summary type="text">AiLGNS OTC 撤单不收手续费：撤单和到期退回的 OTC 手续费都是 0，只付 Anubis Chain（链 ID 6714）的 Gas（DAI）。1% 手续费只在成交时由吃单方付。</summary>
   </entry>
   <entry>
-    <title type="text">AiLGNS OTC Cancel &amp; Expired Order Refund Guide (0% Cancel Fee) | AiLGNS OTC</title>
+    <title type="text">Is There a Fee to Cancel an AiLGNS OTC Order? How Expired Orders Are Refunded | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/"/>
     <id>https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/</id>
     <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">On AiLGNS immutable OTC escrow, open orders can be cancelled anytime with a 0% cancel fee, and expired unfilled orders can be refunded to your wallet in one click; start…</summary>
+    <summary type="text">Cancelling an AiLGNS OTC order is free: the OTC fee is 0% for cancelling and for refunds of expired orders, and you pay only Anubis Chain (chain ID 6714) gas in DAI.</summary>
   </entry>
   <entry>
-    <title type="text">AiLGNS OTC 주문 취소 및 만료 주문 환불 가이드 (취소 수수료 0%) | AiLGNS OTC</title>
+    <title type="text">AiLGNS OTC 주문 취소에 수수료가 있나요? 만료된 주문의 토큰을 돌려받는 방법 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/"/>
     <id>https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/</id>
     <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS 불변 OTC 에스크로에서는 미체결 주문을 언제든 0% 취소 수수료로 취소할 수 있고, 만료된 미체결 주문은 클릭 한 번으로 지갑으로 환불받을 수 있습니다.</summary>
+    <summary type="text">AiLGNS OTC 주문 취소에는 수수료가 없습니다. 주문 취소와 만료 반환의 OTC 수수료는 0%이고 Anubis Chain(체인 ID 6714) 가스비(DAI)만 듭니다.</summary>
   </entry>
   <entry>
-    <title type="text">AiLGNS OTC ऑर्डर कैंसिल और एक्सपायर्ड ऑर्डर रिफंड गाइड (0% कैंसिल फीस) | AiLGNS OTC</title>
+    <title type="text">AiLGNS OTC ऑर्डर रद्द करने पर फीस लगती है? एक्सपायर ऑर्डर के टोकन कैसे वापस मिलते हैं | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/"/>
     <id>https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/</id>
     <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS इम्यूटेबल OTC एस्क्रो पर ओपन ऑर्डर कभी भी 0% कैंसिल फीस के साथ कैंसिल किए जा सकते हैं, और एक्सपायर हो चुके अनफिल्ड ऑर्डर एक क्लिक में आपके वॉलेट में रिफंड हो सकते…</summary>
+    <summary type="text">AiLGNS OTC ऑर्डर रद्द करने पर कोई OTC फीस नहीं लगती: रद्द करने और एक्सपायरी रिफंड दोनों पर फीस 0% है, सिर्फ Anubis Chain (चेन ID 6714) की गैस DAI में लगती है।</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS OTC 成交了怎么收到通知？收件箱签名登录与开启手机、电脑推送 | AiLGNS OTC</title>

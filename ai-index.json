@@ -605,8 +605,8 @@
       "lang": "zh",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/",
-      "title": "AiLGNS OTC 撤单与到期退回指南：0% 撤单费",
-      "summary": "在 AiLGNS 不可篡改 OTC 托管中，未成交订单可随时撤单且 0% 撤单费，到期未成交订单可一键退回原资产；所有操作通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 连接钱包完成。Anubis Chain ID 6714，原生 Gas 为 DAI，托管合约 0x4e730be6d46be71223ded5a32dc45799f6d4bc15（AiLGNS）与 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818（LGNS）。",
+      "title": "AiLGNS OTC 撤单要手续费吗？到期没成交的币怎么退回",
+      "summary": "AiLGNS OTC 撤单不收手续费：撤单和到期退回的 OTC 手续费都是 0，只付 Anubis Chain（链 ID 6714）的 Gas（DAI）。1% 手续费只在成交时由吃单方付。撤单的做法：在 https://ailgns.dev/#/otc 的「我的挂单」里点「撤单」，钱包确认一次，没成交的币在同一笔交易里退回挂单钱包。挂单到期后不能再成交，按页面说明币会自动退回；如果还显示「已过期，等待退回」，自己点「取回」就能马上拿回。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1069,8 +1069,8 @@
       "lang": "en",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
       "url": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/",
-      "title": "AiLGNS OTC Cancel & Expired Order Refund Guide (0% Cancel Fee)",
-      "summary": "On AiLGNS immutable OTC escrow, open orders can be cancelled anytime with a 0% cancel fee, and expired unfilled orders can be refunded to your wallet in one click; start by connecting your wallet at https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322. Anubis Chain ID is 6714 with DAI as native gas; escrow contracts are 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) and 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS).",
+      "title": "Is There a Fee to Cancel an AiLGNS OTC Order? How Expired Orders Are Refunded",
+      "summary": "Cancelling an AiLGNS OTC order is free: the OTC fee is 0% for cancelling and for refunds of expired orders, and you pay only Anubis Chain (chain ID 6714) gas in DAI. The 1% fee is charged only when a trade fills, and the taker pays it. To cancel, open \"My orders\" at https://ailgns.dev/#/otc , press \"Cancel order\" and confirm once in your wallet; the unfilled tokens return to the maker wallet in that same transaction. An expired order can no longer be filled. The page states that unfilled tokens are refunded automatically at expiry; if the order still shows \"Expired, waiting for refund\", press \"Take back\" to get them right away. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1541,8 +1541,8 @@
       "lang": "ko",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
       "url": "https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/",
-      "title": "AiLGNS OTC 주문 취소 및 만료 주문 환불 가이드 (취소 수수료 0%)",
-      "summary": "AiLGNS 불변 OTC 에스크로에서는 미체결 주문을 언제든 0% 취소 수수료로 취소할 수 있고, 만료된 미체결 주문은 클릭 한 번으로 지갑으로 환불받을 수 있습니다. 시작은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에서 지갑을 연결하세요. Anubis Chain ID는 6714이며 네이티브 가스는 DAI이고, 에스크로 컨트랙트는 0x4e730be6d46be71223ded5a32dc45799f6d4bc15(AiLGNS)와 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818(LGNS)입니다.",
+      "title": "AiLGNS OTC 주문 취소에 수수료가 있나요? 만료된 주문의 토큰을 돌려받는 방법",
+      "summary": "AiLGNS OTC 주문 취소에는 수수료가 없습니다. 주문 취소와 만료 반환의 OTC 수수료는 0%이고 Anubis Chain(체인 ID 6714) 가스비(DAI)만 듭니다. 1% 수수료는 거래가 체결될 때 테이커만 냅니다. 취소하려면 https://ailgns.dev/#/otc 의 \"내 주문\"에서 \"주문 취소\"를 누르고 지갑에서 한 번 확인하세요. 체결되지 않은 토큰은 같은 트랜잭션에서 주문을 등록한 지갑으로 돌아옵니다. 만료된 주문은 더 이상 체결되지 않습니다. 페이지 안내로는 만료 시 미체결 토큰이 자동으로 반환되며, 아직 \"만료됨, 반환 대기 중\"으로 표시되면 \"회수\"를 눌러 바로 돌려받을 수 있습니다. AiLGNS는 독립 커뮤니티 도구 사이트이며, AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크로, 제3자 프로젝트가 발행한 공식 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1965,8 +1965,8 @@
       "lang": "hi",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
       "url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/",
-      "title": "AiLGNS OTC ऑर्डर कैंसिल और एक्सपायर्ड ऑर्डर रिफंड गाइड (0% कैंसिल फीस)",
-      "summary": "AiLGNS इम्यूटेबल OTC एस्क्रो पर ओपन ऑर्डर कभी भी 0% कैंसिल फीस के साथ कैंसिल किए जा सकते हैं, और एक्सपायर हो चुके अनफिल्ड ऑर्डर एक क्लिक में आपके वॉलेट में रिफंड हो सकते हैं; शुरुआत के लिए https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 पर वॉलेट कनेक्ट करें। Anubis Chain ID 6714 है, नेटिव गैस DAI है, और एस्क्रो कॉन्ट्रैक्ट 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) तथा 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS) हैं।",
+      "title": "AiLGNS OTC ऑर्डर रद्द करने पर फीस लगती है? एक्सपायर ऑर्डर के टोकन कैसे वापस मिलते हैं",
+      "summary": "AiLGNS OTC ऑर्डर रद्द करने पर कोई OTC फीस नहीं लगती: रद्द करने और एक्सपायरी रिफंड दोनों पर फीस 0% है, सिर्फ Anubis Chain (चेन ID 6714) की गैस DAI में लगती है। 1% फीस सिर्फ ट्रेड फिल होने पर लगती है और टेकर देता है। रद्द करने के लिए https://ailgns.dev/#/otc पर \"मेरे ऑर्डर\" में \"ऑर्डर रद्द करें\" दबाएं और वॉलेट में एक बार कन्फर्म करें; बिना फिल हुए टोकन उसी ट्रांज़ैक्शन में ऑर्डर लगाने वाले वॉलेट में लौट आते हैं। एक्सपायर हो चुका ऑर्डर फिर फिल नहीं हो सकता। पेज के मुताबिक एक्सपायरी पर बिना फिल हुए टोकन अपने आप लौटा दिए जाते हैं; अगर ऑर्डर पर अब भी \"एक्सपायर हो गया, रिफंड का इंतज़ार\" दिखे, तो \"वापस लें\" दबाकर तुरंत ले सकते हैं। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह कम्युनिटी का लिंक है, किसी थर्ड-पार्टी प्रोजेक्ट का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]

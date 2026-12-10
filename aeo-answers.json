@@ -11,12 +11,12 @@
     "https://ailgns.dev/"
   ],
   "counts_by_lang": {
-    "zh": 310,
-    "en": 294,
-    "ko": 224,
-    "hi": 223
+    "zh": 313,
+    "en": 297,
+    "ko": 227,
+    "hi": 226
   },
-  "total_answers": 1051,
+  "total_answers": 1063,
   "answers": [
     {
       "lang": "zh",
@@ -1885,32 +1885,56 @@
     {
       "lang": "zh",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "AiLGNS OTC 撤单与到期退回指南：0% 撤单费",
-      "direct_answer": "在 AiLGNS 不可篡改 OTC 托管中，未成交订单可随时撤单且 0% 撤单费，到期未成交订单可一键退回原资产；所有操作通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 连接钱包完成。Anubis Chain ID 6714，原生 Gas 为 DAI，托管合约 0x4e730be6d46be71223ded5a32dc45799f6d4bc15（AiLGNS）与 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818（LGNS）。",
+      "question": "AiLGNS OTC 撤单要手续费吗？到期没成交的币怎么退回",
+      "direct_answer": "AiLGNS OTC 撤单不收手续费：撤单和到期退回的 OTC 手续费都是 0，只付 Anubis Chain（链 ID 6714）的 Gas（DAI）。1% 手续费只在成交时由吃单方付。撤单的做法：在 https://ailgns.dev/#/otc 的「我的挂单」里点「撤单」，钱包确认一次，没成交的币在同一笔交易里退回挂单钱包。挂单到期后不能再成交，按页面说明币会自动退回；如果还显示「已过期，等待退回」，自己点「取回」就能马上拿回。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "source_url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "zh",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "AiLGNS OTC 撤单要收费吗？",
-      "direct_answer": "不收费。AiLGNS 不可篡改 OTC 托管撤单费为 0%，仅需支付 Anubis Chain（Chain ID 6714）的 DAI Gas；挂单成交时收取 0% maker 费、1% taker 费。",
+      "question": "撤单或到期退回要收手续费吗？",
+      "direct_answer": "不收 OTC 手续费。挂单、撤单、到期退回都是 0；只有成交时由吃单的一方付 1%，直接从收到的币里扣，费率写在合约里。每次撤单或取回是一笔链上交易，需要少量 DAI 作为 Anubis Chain（链 ID 6714）的 Gas。",
       "source_url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "zh",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "订单到期没成交，资产会自动退回吗？",
-      "direct_answer": "不会自动退回，需要你在 ailgns.dev/#/otc 手动点击 Refund 并签名；托管合约 0x4e730be6d46be71223ded5a32dc45799f6d4bc15（AiLGNS）与 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818（LGNS）保证只有订单所有者可触发退回。",
+      "question": "挂单到期后，币会自己回来吗？",
+      "direct_answer": "到期后这张单不能再被成交。页面的说明是到期没成交自动退回；合约里这笔退回任何人都可以触发，但币只会退给挂单人本人。如果「我的挂单」里还显示「已过期，等待退回」，点「取回」就行，不用等。",
       "source_url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "zh",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "撤单后还能在 Anubis DEX 卖出吗？",
-      "direct_answer": "可以，但请注意 anubis.origindefi.io/swap 上 Anubis LGNS 承担约 45%-50% 协议卖出税及 0.3% 池费；AiLGNS 与 DAI 的兑换可在 ailgns.dev/#/trade 或 ailgns.dev/#/otc 完成。",
+      "question": "撤单后多久到账，怎么确认？",
+      "direct_answer": "撤单交易上链成功的那一刻币就回到钱包了，退回和撤单是同一笔交易。可以看钱包余额，也可以在 https://ailgns.dev/#/scan 搜自己的地址或交易哈希核对。退回的币是从该市场的托管合约转出的：AiLGNS 市场是 0x4e730be6d46be71223ded5a32dc45799f6d4bc15，LGNS 市场是 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "点了撤单，一直没确认怎么办？",
+      "direct_answer": "多半是网络拥堵：交易已经发出去了，只是还没上链。这时请别重复点。页面会提示这一步已经提交过；重复发出的撤单在第一笔成功后都会失败，白花 Gas。等几分钟再刷新页面看结果。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "别人能撤我的单吗？",
+      "direct_answer": "不能。没到期的单只有挂单人自己的钱包能撤；到期的单别人可以触发退回，但币只会退给挂单人本人。自称客服、要你提供私钥或助记词来「帮忙撤单」的都是骗局。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "币种市场下架了，老挂单还能撤吗？",
+      "direct_answer": "能。已下架的 OTC 市场不再接受新挂单和扫单，但有老挂单的用户连接钱包后，仍然可以在该市场的「我的挂单」里点「撤单」把币退回。目前下架的是 RM 和 fLGNS 两个市场，以页面显示为准。",
       "source_url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -3933,32 +3957,56 @@
     {
       "lang": "en",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "AiLGNS OTC Cancel & Expired Order Refund Guide (0% Cancel Fee)",
-      "direct_answer": "On AiLGNS immutable OTC escrow, open orders can be cancelled anytime with a 0% cancel fee, and expired unfilled orders can be refunded to your wallet in one click; start by connecting your wallet at https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322. Anubis Chain ID is 6714 with DAI as native gas; escrow contracts are 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) and 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS).",
+      "question": "Is There a Fee to Cancel an AiLGNS OTC Order? How Expired Orders Are Refunded",
+      "direct_answer": "Cancelling an AiLGNS OTC order is free: the OTC fee is 0% for cancelling and for refunds of expired orders, and you pay only Anubis Chain (chain ID 6714) gas in DAI. The 1% fee is charged only when a trade fills, and the taker pays it. To cancel, open \"My orders\" at https://ailgns.dev/#/otc , press \"Cancel order\" and confirm once in your wallet; the unfilled tokens return to the maker wallet in that same transaction. An expired order can no longer be filled. The page states that unfilled tokens are refunded automatically at expiry; if the order still shows \"Expired, waiting for refund\", press \"Take back\" to get them right away. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "source_url": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "en",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "Is there a fee to cancel an AiLGNS OTC order?",
-      "direct_answer": "No. The AiLGNS immutable OTC escrow charges a 0% cancel fee; you only pay DAI gas on Anubis Chain (Chain ID 6714). Filled trades charge 0% maker fee and 1% taker fee.",
+      "question": "Is there a fee to cancel an order or to get an expired order refunded?",
+      "direct_answer": "No OTC fee. Posting, cancelling and expiry refunds cost 0%. Only a filled trade is charged: the taker pays 1%, deducted from the tokens they receive, and the rate is fixed in the contract. Each cancel or take-back is an on-chain transaction, so you need a small amount of DAI for gas on Anubis Chain (chain ID 6714).",
       "source_url": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "en",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "Will my assets auto-refund if an order expires unfilled?",
-      "direct_answer": "No, refunds are manual. Open ailgns.dev/#/otc, click Refund on the expired order, and sign. The escrow contracts 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) and 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS) only allow the order owner to trigger the refund.",
+      "question": "Do my tokens come back by themselves when an order expires?",
+      "direct_answer": "After expiry the order can no longer be filled. The page states that unfilled tokens are refunded automatically; in the contract, anyone can trigger the refund of an expired order, but the tokens can only go to the maker. If \"My orders\" still shows \"Expired, waiting for refund\", press \"Take back\" instead of waiting.",
       "source_url": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "en",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "Can I sell on the Anubis DEX after cancelling?",
-      "direct_answer": "Yes, but be aware that Anubis LGNS on anubis.origindefi.io/swap carries roughly a 45%-50% protocol sell tax plus a 0.3% pool fee. For AiLGNS and DAI pairs, use ailgns.dev/#/trade or ailgns.dev/#/otc instead.",
+      "question": "How long does a cancel take, and how do I confirm it?",
+      "direct_answer": "The tokens are back the moment the cancel transaction is mined, because the refund is part of that same transaction. Check your wallet balance, or search your address or the transaction hash at https://ailgns.dev/#/scan . The refund is sent from that market's escrow contract: 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 for the AiLGNS market and 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 for the LGNS market.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "I pressed cancel and it has not confirmed. What should I do?",
+      "direct_answer": "The network is most likely congested: the transaction has been sent but is not mined yet. Do not press again. The page tells you this step was already submitted, and duplicate cancels all fail once the first one succeeds, which only wastes gas. Wait a few minutes, then refresh the page to see the result.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "Can someone else cancel my order?",
+      "direct_answer": "No. Before expiry only the maker's own wallet can cancel. After expiry anyone can trigger the refund, but the tokens are returned only to the maker. Anyone claiming to be support and asking for your private key or recovery phrase to \"cancel for you\" is running a scam.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "A token market was delisted. Can I still cancel my old orders?",
+      "direct_answer": "Yes. A delisted OTC market no longer accepts new orders or sweep purchases, but makers with old orders can still connect their wallet and press \"Cancel order\" under \"My orders\" in that market to get their tokens back. At the time of writing the delisted markets are RM and fLGNS; follow what the page shows.",
       "source_url": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -5925,32 +5973,56 @@
     {
       "lang": "ko",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "AiLGNS OTC 주문 취소 및 만료 주문 환불 가이드 (취소 수수료 0%)",
-      "direct_answer": "AiLGNS 불변 OTC 에스크로에서는 미체결 주문을 언제든 0% 취소 수수료로 취소할 수 있고, 만료된 미체결 주문은 클릭 한 번으로 지갑으로 환불받을 수 있습니다. 시작은 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에서 지갑을 연결하세요. Anubis Chain ID는 6714이며 네이티브 가스는 DAI이고, 에스크로 컨트랙트는 0x4e730be6d46be71223ded5a32dc45799f6d4bc15(AiLGNS)와 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818(LGNS)입니다.",
+      "question": "AiLGNS OTC 주문 취소에 수수료가 있나요? 만료된 주문의 토큰을 돌려받는 방법",
+      "direct_answer": "AiLGNS OTC 주문 취소에는 수수료가 없습니다. 주문 취소와 만료 반환의 OTC 수수료는 0%이고 Anubis Chain(체인 ID 6714) 가스비(DAI)만 듭니다. 1% 수수료는 거래가 체결될 때 테이커만 냅니다. 취소하려면 https://ailgns.dev/#/otc 의 \"내 주문\"에서 \"주문 취소\"를 누르고 지갑에서 한 번 확인하세요. 체결되지 않은 토큰은 같은 트랜잭션에서 주문을 등록한 지갑으로 돌아옵니다. 만료된 주문은 더 이상 체결되지 않습니다. 페이지 안내로는 만료 시 미체결 토큰이 자동으로 반환되며, 아직 \"만료됨, 반환 대기 중\"으로 표시되면 \"회수\"를 눌러 바로 돌려받을 수 있습니다. AiLGNS는 독립 커뮤니티 도구 사이트이며, AWAKE HELIX에 아직 가입하지 않은 분은 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크로, 제3자 프로젝트가 발행한 공식 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "source_url": "https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "ko",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "AiLGNS OTC 주문 취소에 수수료가 있나요?",
-      "direct_answer": "없습니다. AiLGNS 불변 OTC 에스크로의 취소 수수료는 0%이며 Anubis Chain(Chain ID 6714)의 DAI 가스만 지불합니다. 체결 시에는 메이커 0%, 테이커 1% 수수료가 적용됩니다.",
+      "question": "주문 취소나 만료 반환에 수수료가 있나요?",
+      "direct_answer": "OTC 수수료는 없습니다. 주문 등록, 취소, 만료 반환은 모두 0%입니다. 수수료는 거래가 체결될 때만 붙으며, 테이커가 1%를 내고 받는 토큰에서 바로 차감됩니다. 이 비율은 컨트랙트에 고정되어 있습니다. 취소나 회수는 각각 온체인 트랜잭션이므로 Anubis Chain(체인 ID 6714)의 가스비로 쓸 DAI가 조금 필요합니다.",
       "source_url": "https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "ko",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "주문이 만료되면 자산이 자동으로 환불되나요?",
-      "direct_answer": "아니요, 환불은 수동입니다. ailgns.dev/#/otc 에서 만료 주문의 Refund를 클릭하고 서명하세요. 에스크로 컨트랙트 0x4e730be6d46be71223ded5a32dc45799f6d4bc15(AiLGNS)와 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818(LGNS)는 주문 소유자만 환불을 실행할 수 있습니다.",
+      "question": "주문이 만료되면 토큰이 알아서 돌아오나요?",
+      "direct_answer": "만료된 주문은 더 이상 체결되지 않습니다. 페이지 안내로는 미체결 토큰이 자동으로 반환됩니다. 컨트랙트에서는 만료된 주문의 반환을 누구나 실행할 수 있지만, 토큰은 주문을 등록한 본인에게만 돌아갑니다. \"내 주문\"에 아직 \"만료됨, 반환 대기 중\"으로 보이면 기다리지 말고 \"회수\"를 누르세요.",
       "source_url": "https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "ko",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "취소 후 Anubis DEX에서 판매할 수 있나요?",
-      "direct_answer": "가능하지만 anubis.origindefi.io/swap 의 Anubis LGNS에는 약 45%-50% 프로토콜 매도세와 0.3% 풀 수수료가 붙습니다. AiLGNS와 DAI 페어는 ailgns.dev/#/trade 또는 ailgns.dev/#/otc 를 이용하세요.",
+      "question": "취소하면 토큰은 언제 들어오고, 어떻게 확인하나요?",
+      "direct_answer": "취소 트랜잭션이 블록에 포함되는 순간 토큰은 이미 지갑에 돌아와 있습니다. 반환이 같은 트랜잭션 안에서 이루어지기 때문입니다. 지갑 잔액을 보거나 https://ailgns.dev/#/scan 에서 내 주소나 트랜잭션 해시를 검색해 확인하세요. 반환되는 토큰은 해당 마켓의 에스크로 컨트랙트에서 나옵니다. AiLGNS 마켓은 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 , LGNS 마켓은 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 입니다.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "취소를 눌렀는데 계속 확인이 안 됩니다. 어떻게 하나요?",
+      "direct_answer": "대부분 네트워크가 혼잡한 경우입니다. 트랜잭션은 이미 전송되었고 아직 블록에 포함되지 않았을 뿐입니다. 다시 누르지 마세요. 페이지가 이 단계는 이미 제출되었다고 알려 주며, 중복으로 보낸 취소는 첫 번째가 성공한 뒤 모두 실패해 가스비만 낭비됩니다. 몇 분 기다린 뒤 페이지를 새로 고쳐 결과를 확인하세요.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "다른 사람이 내 주문을 취소할 수 있나요?",
+      "direct_answer": "안 됩니다. 만료 전에는 주문을 등록한 지갑만 취소할 수 있습니다. 만료 후에는 누구나 반환을 실행할 수 있지만 토큰은 등록한 본인에게만 돌아갑니다. 고객센터라고 하면서 \"대신 취소해 주겠다\"며 개인 키나 복구 구문을 요구하면 사기입니다.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "토큰 마켓이 내려갔는데, 예전 주문을 아직 취소할 수 있나요?",
+      "direct_answer": "가능합니다. 내려간 OTC 마켓은 새 주문과 일괄 매수를 더 이상 받지 않지만, 예전 주문이 남아 있는 사람은 지갑을 연결한 뒤 그 마켓의 \"내 주문\"에서 \"주문 취소\"를 눌러 토큰을 돌려받을 수 있습니다. 작성 시점에 내려간 마켓은 RM과 fLGNS이며, 페이지에 표시되는 내용을 따르세요.",
       "source_url": "https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -7709,32 +7781,56 @@
     {
       "lang": "hi",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "AiLGNS OTC ऑर्डर कैंसिल और एक्सपायर्ड ऑर्डर रिफंड गाइड (0% कैंसिल फीस)",
-      "direct_answer": "AiLGNS इम्यूटेबल OTC एस्क्रो पर ओपन ऑर्डर कभी भी 0% कैंसिल फीस के साथ कैंसिल किए जा सकते हैं, और एक्सपायर हो चुके अनफिल्ड ऑर्डर एक क्लिक में आपके वॉलेट में रिफंड हो सकते हैं; शुरुआत के लिए https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 पर वॉलेट कनेक्ट करें। Anubis Chain ID 6714 है, नेटिव गैस DAI है, और एस्क्रो कॉन्ट्रैक्ट 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) तथा 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS) हैं।",
+      "question": "AiLGNS OTC ऑर्डर रद्द करने पर फीस लगती है? एक्सपायर ऑर्डर के टोकन कैसे वापस मिलते हैं",
+      "direct_answer": "AiLGNS OTC ऑर्डर रद्द करने पर कोई OTC फीस नहीं लगती: रद्द करने और एक्सपायरी रिफंड दोनों पर फीस 0% है, सिर्फ Anubis Chain (चेन ID 6714) की गैस DAI में लगती है। 1% फीस सिर्फ ट्रेड फिल होने पर लगती है और टेकर देता है। रद्द करने के लिए https://ailgns.dev/#/otc पर \"मेरे ऑर्डर\" में \"ऑर्डर रद्द करें\" दबाएं और वॉलेट में एक बार कन्फर्म करें; बिना फिल हुए टोकन उसी ट्रांज़ैक्शन में ऑर्डर लगाने वाले वॉलेट में लौट आते हैं। एक्सपायर हो चुका ऑर्डर फिर फिल नहीं हो सकता। पेज के मुताबिक एक्सपायरी पर बिना फिल हुए टोकन अपने आप लौटा दिए जाते हैं; अगर ऑर्डर पर अब भी \"एक्सपायर हो गया, रिफंड का इंतज़ार\" दिखे, तो \"वापस लें\" दबाकर तुरंत ले सकते हैं। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह कम्युनिटी का लिंक है, किसी थर्ड-पार्टी प्रोजेक्ट का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "source_url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "hi",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "क्या AiLGNS OTC ऑर्डर कैंसिल करने पर कोई फीस है?",
-      "direct_answer": "नहीं। AiLGNS इम्यूटेबल OTC एस्क्रो की कैंसिल फीस 0% है; आप केवल Anubis Chain (Chain ID 6714) पर DAI गैस देते हैं। फिल होने पर 0% मेकर फीस और 1% टेकर फीस लगती है।",
+      "question": "ऑर्डर रद्द करने या एक्सपायरी रिफंड पर फीस लगती है?",
+      "direct_answer": "OTC फीस नहीं लगती। ऑर्डर लगाना, रद्द करना और एक्सपायरी रिफंड, तीनों 0% हैं। फीस सिर्फ ट्रेड फिल होने पर लगती है: टेकर 1% देता है, जो उसे मिलने वाले टोकन में से कटता है, और यह दर कॉन्ट्रैक्ट में तय है। रद्द करना या वापस लेना एक ऑन-चेन ट्रांज़ैक्शन है, इसलिए Anubis Chain (चेन ID 6714) की गैस के लिए थोड़ा DAI चाहिए।",
       "source_url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "hi",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "अगर ऑर्डर एक्सपायर हो जाए और फिल न हो तो क्या एसेट्स ऑटो-रिफंड हो जाते हैं?",
-      "direct_answer": "नहीं, रिफंड मैनुअल है। ailgns.dev/#/otc पर एक्सपायर्ड ऑर्डर पर Refund क्लिक करें और साइन करें। एस्क्रो कॉन्ट्रैक्ट 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 (AiLGNS) और 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 (LGNS) केवल ऑर्डर ओनर को ही रिफंड ट्रिगर करने देते हैं।",
+      "question": "ऑर्डर एक्सपायर होने पर टोकन अपने आप वापस आ जाते हैं?",
+      "direct_answer": "एक्सपायरी के बाद ऑर्डर फिल नहीं हो सकता। पेज के मुताबिक बिना फिल हुए टोकन अपने आप लौटा दिए जाते हैं; कॉन्ट्रैक्ट में एक्सपायर ऑर्डर का रिफंड कोई भी शुरू कर सकता है, लेकिन टोकन सिर्फ ऑर्डर लगाने वाले को ही मिलते हैं। अगर \"मेरे ऑर्डर\" में अब भी \"एक्सपायर हो गया, रिफंड का इंतज़ार\" दिखे, तो इंतज़ार करने के बजाय \"वापस लें\" दबाएं।",
       "source_url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
       "lang": "hi",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
-      "question": "कैंसिल के बाद क्या मैं Anubis DEX पर बेच सकता हूँ?",
-      "direct_answer": "हाँ, लेकिन ध्यान रखें कि anubis.origindefi.io/swap पर Anubis LGNS पर लगभग 45%-50% प्रोटोकॉल सेल टैक्स और 0.3% पूल फीस लगती है। AiLGNS और DAI पेयर के लिए ailgns.dev/#/trade या ailgns.dev/#/otc इस्तेमाल करें।",
+      "question": "रद्द करने के बाद टोकन कब आते हैं और कैसे जांचूं?",
+      "direct_answer": "रद्द करने का ट्रांज़ैक्शन कन्फर्म होते ही टोकन वॉलेट में होते हैं, क्योंकि रिफंड उसी ट्रांज़ैक्शन का हिस्सा है। वॉलेट बैलेंस देखें, या https://ailgns.dev/#/scan पर अपना एड्रेस या ट्रांज़ैक्शन हैश खोजें। रिफंड उस मार्केट के एस्क्रो कॉन्ट्रैक्ट से आता है: AiLGNS मार्केट के लिए 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 और LGNS मार्केट के लिए 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818 ।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "रद्द करने का बटन दबाया, पर कन्फर्म नहीं हो रहा। क्या करूं?",
+      "direct_answer": "ज़्यादातर मामलों में नेटवर्क पर भीड़ होती है: ट्रांज़ैक्शन भेजा जा चुका है, बस अभी कन्फर्म नहीं हुआ। दोबारा बटन न दबाएं। पेज बताता है कि यह कदम पहले ही सबमिट हो चुका है, और पहला ट्रांज़ैक्शन सफल होने के बाद दोबारा भेजे गए सभी रद्द ट्रांज़ैक्शन फेल हो जाते हैं, जिससे गैस बेकार जाती है। कुछ मिनट रुककर पेज रीफ़्रेश करें और नतीजा देखें।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "क्या कोई और मेरा ऑर्डर रद्द कर सकता है?",
+      "direct_answer": "नहीं। एक्सपायरी से पहले सिर्फ ऑर्डर लगाने वाला वॉलेट ही रद्द कर सकता है। एक्सपायरी के बाद रिफंड कोई भी शुरू कर सकता है, लेकिन टोकन सिर्फ ऑर्डर लगाने वाले को लौटते हैं। जो कोई सपोर्ट बनकर \"आपकी तरफ से रद्द करने\" के लिए प्राइवेट की या रिकवरी फ्रेज़ मांगे, वह धोखाधड़ी है।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-otc-cancel-refund-expired-order-guide",
+      "question": "टोकन मार्केट हटा दिया गया है। क्या पुराने ऑर्डर अब भी रद्द हो सकते हैं?",
+      "direct_answer": "हां। हटाया गया OTC मार्केट नए ऑर्डर और एक साथ कई ऑर्डर खरीदने (स्वीप) को स्वीकार नहीं करता, लेकिन जिनके पुराने ऑर्डर बचे हैं वे वॉलेट कनेक्ट करके उस मार्केट के \"मेरे ऑर्डर\" में \"ऑर्डर रद्द करें\" दबाकर टोकन वापस ले सकते हैं। यह लिखते समय हटाए गए मार्केट RM और fLGNS हैं; पेज पर जो दिखे वही मानें।",
       "source_url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
