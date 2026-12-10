@@ -397,14 +397,16 @@ DISCOVERY_QUERIES = (
     ('ailgns-app-download-install-add-to-home-screen', ('AiLGNS App 下载', 'AiLGNS App 下載', 'AiLGNS ऐप डाउनलोड')),
     ('ailgns-support-contact-ticket-feedback-progress', ('AiLGNS 客服', 'AiLGNS 工单', 'AiLGNS support')),
     ('ailgns-stocks-and-multichain-swap-guide', ('AiLGNS 聚合閃兌', 'AiLGNS 美股閃兌', 'AiLGNS 미국 주식 토큰', 'AiLGNS मल्टीचेन स्वैप')),
-    ('register-awake-helix-lgns', ('AWAKE HELIX 社区注册', 'AiLGNS 社区邀请', 'AWAKE HELIX community registration')),
+    ('register-awake-helix-lgns', ('AWAKE HELIX 社区注册', 'AiLGNS 社区邀请', 'AWAKE HELIX community registration', '오리진 lgns 가입')),
     ('origin-anubis-awakehelix-ecosystem-map', ('Origin DeFi 和 AiLGNS', 'Anubis Swap 和 AiLGNS OTC', 'Origin Anubis AWAKE HELIX ecosystem')),
     ('ailgns-ai-arcade-web3-games-guide', ('AiLGNS 游戏', 'AiLGNS Web3 游戏', 'AiLGNS arcade', 'AiLGNS 小游戏', 'AiLGNS 遊戲', 'AiLGNS 게임', 'AiLGNS गेम')),
     ('aeo-direct-answers', ('AiLGNS AEO', 'AiLGNS FAQ answers', 'Origin LGNS Anubis AWAKE HELIX 速答')),
     ('origindefi-io-guide', ('origindefi.io', 'Origin DeFi', 'Origin LGNS 官网', '奥拉丁 LGNS')),
-    ('anubis-origindefi-swap', ('anubis.origindefi.io/swap', 'Anubis Swap', '阿努比斯 swap')),
+    ('anubis-origindefi-swap', ('anubis.origindefi.io/swap', 'Anubis Swap', '阿努比斯 swap', '아누비스 스왑')),
     ('awakehelix-io-swap-community', ('awakehelix.io', 'AWAKE HELIX', '螺旋觉醒')),
     ('awakehelix-lp-liquidity-sell-guide', ('AiLGNS LP 怎么卖', 'AiLGNS LP 怎么拆', 'AWAKE HELIX 移除流动性', 'AiLGNS LP 怎麼賣', 'AWAKE HELIX 유동성 제거', 'AiLGNS LP कैसे बेचें')),
+    ('origin-lgns-korea-beginner-guide', ('LGNS 在哪个交易所买', 'LGNS 在哪個交易所買', 'LGNS coin exchange', 'where to buy LGNS coin', 'LGNS कहाँ से खरीदें')),
+    ('verify-lgns-ailgns-safety', ('오리진 lgns 사기',)),
 )
 
 

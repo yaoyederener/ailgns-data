@@ -1,23 +1,23 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T09:19:48Z",
+  "updated_utc": "2026-12-10T09:59:55Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1897,
+    "total_unique_keywords": 1900,
     "by_lang": {
-      "zh": 1349,
-      "en": 385,
-      "ko": 93,
-      "hi": 70
+      "zh": 1350,
+      "en": 384,
+      "ko": 95,
+      "hi": 71
     },
     "existing_reference_slugs": 66,
     "faq_questions": 113,
     "covered_clusters": 36,
     "pending_clusters": 7,
     "live_harvest_counts": {
-      "zh": 119,
-      "en": 59,
-      "ko": 28,
+      "zh": 120,
+      "en": 58,
+      "ko": 29,
       "hi": 40
     }
   },
@@ -1085,7 +1085,8 @@
       "怎么查LGNS合约地址",
       "LGNs官网首页",
       "lgns官网入口",
-      "LGNS和起源币的区别"
+      "LGNS和起源币的区别",
+      "lgns官网"
     ],
     "en": [
       "origindefi",
@@ -1093,7 +1094,6 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
-      "origin defi",
       "origin definizione",
       "origin defined",
       "origindefi.io lgns",
@@ -1128,15 +1128,15 @@
       "anubis chain rpc",
       "are the gold gods chains real",
       "lgns price",
-      "lgns price today",
       "lgns price prediction",
-      "lgns price today in dollar",
-      "lgns price prediction 2030",
       "lgns price today in rupees",
-      "lgns price today in india",
-      "lgns price chart",
-      "lgns price prediction 2026",
       "lgns price 2027",
+      "lgns price kab badhega",
+      "lgns price prediction 2027 in rupees",
+      "lgns price today in hindi",
+      "lgns price 2028",
+      "lgns price prediction 2030 in hindi",
+      "lgns price in usdt",
       "lgns token price today",
       "lgns token price",
       "lgns token price inr today",
@@ -1173,6 +1173,7 @@
       "오리진 lgns",
       "오리진 lgns 디시",
       "오리진 lgns 스테이 킹",
+      "오리진 lgns 사기",
       "오리진 lgns 스테이킹",
       "lgns 코인 가격",
       "lgns 코인 거래소",
@@ -1193,22 +1194,22 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix genesis plan",
       "awake helix protocol",
+      "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix price",
       "awake helix.io",
+      "awake helix price",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india 2027",
       "lgns coin price in india today",
+      "lgns coin price in india 2027",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2025",
       "lgns coin price in india 2026",
+      "lgns coin price in india 2025",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -3022,7 +3023,23 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price chart",
+      "keyword": "lgns price 2028",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price in usdt",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price kab badhega",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3038,7 +3055,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2026",
+      "keyword": "lgns price prediction 2027 in rupees",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3046,7 +3063,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2030",
+      "keyword": "lgns price prediction 2030 in hindi",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3054,23 +3071,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price today",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price today in dollar",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price today in india",
+      "keyword": "lgns price today in hindi",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3334,14 +3335,6 @@
       "slug": "origindefi-awakehelix-mobile-dapp-browser-guide",
       "url": "https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origin defi",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
@@ -3871,13 +3864,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "Step-by-Step Beginner Guide for Korean & Global Users: From Exchange USDT to Anubis Chain, AWAKE HELIX & OTC",
-      "lang": "en",
-      "slug": "origin-lgns-korea-beginner-guide",
-      "url": "https://ailgns.dev/reference/en/origin-lgns-korea-beginner-guide/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "swap",
       "lang": "en",
       "slug": "faq",
@@ -4017,6 +4003,13 @@
       "url": "https://ailgns.dev/reference/en/",
       "source": "live_suggest",
       "status": "live_signal"
+    },
+    {
+      "keyword": "Which Exchange Sells LGNS? Beginner Path for Korean and Global Users: USDT to Anubis Chain OTC in 4 Steps",
+      "lang": "en",
+      "slug": "origin-lgns-korea-beginner-guide",
+      "url": "https://ailgns.dev/reference/en/origin-lgns-korea-beginner-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "Why Does ailgns.dev Shorten Other Wallet Addresses and Block Copying? Can a Wrong Transfer Be Recovered?",
@@ -4324,6 +4317,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "lgns price today",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns rate",
       "lang": "hi",
       "slug": null,
@@ -4354,6 +4355,13 @@
       "url": "https://ailgns.dev/reference/hi/",
       "source": "live_suggest",
       "status": "live_signal"
+    },
+    {
+      "keyword": "LGNS किस एक्सचेंज पर मिलता है? नए यूज़र के लिए गाइड: USDT से Anubis Chain OTC तक 4 स्टेप",
+      "lang": "hi",
+      "slug": "origin-lgns-korea-beginner-guide",
+      "url": "https://ailgns.dev/reference/hi/origin-lgns-korea-beginner-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "LGNS, AiLGNS और AWAKE HELIX में क्या अंतर और क्या रिश्ता है? दो टोकन, एक प्रोटोकॉल और ailgns.dev की भूमिका",
@@ -4448,13 +4456,6 @@
       "lang": "hi",
       "slug": "origin-lgns-login-wallet-setup",
       "url": "https://ailgns.dev/reference/hi/origin-lgns-login-wallet-setup/",
-      "source": "geo_topic_title"
-    },
-    {
-      "keyword": "Origin LGNS, Anubis Swap और AWAKE HELIX ग्लोबल बिगिनर गाइड: एक्सचेंज से Web3 वॉलेट, ब्रिज और आधिकारिक रजिस्ट्रेशन",
-      "lang": "hi",
-      "slug": "origin-lgns-korea-beginner-guide",
-      "url": "https://ailgns.dev/reference/hi/origin-lgns-korea-beginner-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -4894,6 +4895,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "LGNS 코인은 어느 거래소에서 사나요? 한국 입문자 가이드: USDT에서 Anubis 체인 OTC까지 4단계",
+      "lang": "ko",
+      "slug": "origin-lgns-korea-beginner-guide",
+      "url": "https://ailgns.dev/reference/ko/origin-lgns-korea-beginner-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "LGNS·AiLGNS 글로벌 실시간 시세(USD·INR·KRW 환산) 조회, 컨트랙트 대조 및 공식 초대 가입",
       "lang": "ko",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -4913,6 +4921,14 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "Origin Defi",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -5087,13 +5103,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "오리진 LGNS · 오리진 디파이 · 아누비스 스왑 한국어 입문 가이드 (지갑 준비 → 브리지 → 공식 초대 가입)",
-      "lang": "ko",
-      "slug": "origin-lgns-korea-beginner-guide",
-      "url": "https://ailgns.dev/reference/ko/origin-lgns-korea-beginner-guide/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "오리진 lgns 가입",
       "lang": "ko",
       "slug": "origin-lgns-korea-beginner-guide",
@@ -5109,6 +5118,14 @@
     },
     {
       "keyword": "오리진 lgns 디시",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "오리진 lgns 사기",
       "lang": "ko",
       "slug": null,
       "url": "https://ailgns.dev/reference/ko/",
@@ -6495,6 +6512,13 @@
       "status": "seed"
     },
     {
+      "keyword": "LGNS 在哪个交易所买？韩国与海外新手入门：从 USDT 到 Anubis 链上 OTC 的 4 步",
+      "lang": "zh",
+      "slug": "origin-lgns-korea-beginner-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-korea-beginner-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "lgns 换 ailgns",
       "lang": "zh",
       "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
@@ -6557,6 +6581,14 @@
     },
     {
       "keyword": "LGNS和起源币的区别",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns官网",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -14606,13 +14638,6 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
-    },
-    {
-      "keyword": "韩国用户入门 Origin LGNS、Anubis Swap 与 AWAKE HELIX 完整指南（交易所出金 → 链上注册）",
-      "lang": "zh",
-      "slug": "origin-lgns-korea-beginner-guide",
-      "url": "https://ailgns.dev/reference/zh/origin-lgns-korea-beginner-guide/",
-      "source": "geo_topic_title"
     },
     {
       "keyword": "韩国用户指南：从Upbit/Bithumb到Anubis LGNS与AWAKE HELIX",

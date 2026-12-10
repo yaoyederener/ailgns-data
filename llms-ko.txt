@@ -259,18 +259,24 @@
 - **Q: 거래소나 시세 앱마다 LGNS 가격이 다른 이유는 무엇인가요?**
   A: Polygon과 Anubis 체인의 풀 유동성과 매도 세금 반영 여부가 다르기 때문입니다. https://ailgns.dev/#/chart 실시간 풀 호가를 기준으로 확인하세요.
 
-### 오리진 LGNS · 오리진 디파이 · 아누비스 스왑 한국어 입문 가이드 (지갑 준비 → 브리지 → 공식 초대 가입)
+### LGNS 코인은 어느 거래소에서 사나요? 한국 입문자 가이드: USDT에서 Anubis 체인 OTC까지 4단계
 
 - **원문 URL**: https://ailgns.dev/reference/ko/origin-lgns-korea-beginner-guide/
-- **핵심 답변**: 오리진 LGNS(origindefi.io)와 AWAKE HELIX(awakehelix.io)는 업비트·빗썸 같은 중앙화 거래소가 아닌 온체인 Web3 프로토콜입니다. 한국 입문자는 ① Web3 지갑 DApp 브라우저에서 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 커뮤니티 가입, ② Anubis 체인(6714) 추가, ③ Polygon/BSC USDT를 수수료 0% 브리지로 Anubis DAI로 전환, ④ 0% 메이커 OTC 거래 순서로 가장 안전하게 시작할 수 있습니다.
-  1. **1단계: 공식 초대 링크로 AWAKE HELIX 커뮤니티 가입**: 메타마스크, OKX 월렛, 빗겟 월렛, 토큰포켓 내장 DApp 브라우저에서 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 Anubis 체인(Chain ID 6714)으로 연결해 가입을 완료하세요.
-  2. **2단계: Anubis 네트워크(Chain ID 6714) 원클릭 추가**: https://ailgns.dev/#/rpc 에서 Anubis 체인과 예비 RPC 노드를 원클릭으로 추가하고 연결 속도를 확인하세요.
-  3. **3단계: Polygon / BSC USDT를 Anubis DAI로 수수료 0% 브리지**: 개인 지갑의 Polygon 또는 BSC USDT를 https://ailgns.dev/#/usdt 브리지(기본 경로 플랫폼 수수료 0%, 네트워크 가스비만 부담)로 Anubis DAI로 이동하세요.
-  4. **4단계: 0% 메이커 비수탁 OTC 거래 및 한국어 지원 이용**: https://ailgns.dev/#/chart 에서 실시간 시세를 확인하고 https://ailgns.dev/#/otc 에서 안전하게 거래하세요. 우측 상단 🌐 메뉴에서 한국어 UI와 24시간 한국어 AI 고객센터를 바로 이용할 수 있습니다.
-- **Q: 업비트·빗썸에서 LGNS 코인을 바로 살 수 있나요?**
-  A: 아니요. LGNS와 AiLGNS는 온체인 토큰이므로 개인 Web3 지갑으로 USDT 등을 옮긴 뒤 Anubis 브리지 및 OTC·DEX를 통해 거래합니다.
-- **Q: 오리진 LGNS와 AWAKE HELIX 가입 시 개인키가 필요한가요?**
-  A: 절대 필요하지 않습니다. 지갑 브라우저에서 공식 초대 주소 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 표준 지갑 연결만으로 안전하게 등록하세요.
+- **핵심 답변**: LGNS와 AiLGNS는 온체인 토큰입니다. AiLGNS(ailgns.dev, 독립 커뮤니티 도구 사이트이며 거래소도 아니고 Origin DeFi나 AWAKE HELIX의 공식 사이트도 아님)에서는 계정을 만들지 않고 본인 Web3 지갑으로 Anubis 체인에서 삽니다. ① 지갑에 Anubis 체인(Chain ID 6714, 가스는 DAI)을 추가하고, ② Polygon 또는 BSC의 USDT를 https://ailgns.dev/#/usdt 에서 Anubis DAI로 바꾼 뒤(AiLGNS 서비스 수수료 없음, 브리지는 한 번에 최소 10 DAI), ③ LGNS는 https://ailgns.dev/#/otc/lgns 에서, AiLGNS는 https://ailgns.dev/#/otc 에서 삽니다. 주문 등록과 취소는 무료이고 체결될 때 테이커가 1%를 냅니다. LGNS가 업비트·빗썸 같은 중앙화 거래소에 상장되어 있는지는 이 사이트에 공개된 정보가 없습니다. 가격은 변동하며, 이 글은 투자 권유가 아닙니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi나 AWAKE HELIX가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1단계: 지갑에 Anubis 체인(Chain ID 6714) 추가**: MetaMask, OKX 지갑, Bitget Wallet, TokenPocket의 DApp 브라우저에서 https://ailgns.dev/#/rpc 를 열고 '지갑에 한 번에 추가'를 누릅니다. 직접 입력해도 됩니다. RPC https://rpc.anubispace.org , Chain ID 6714, 통화 기호 DAI. ailgns.dev 에서 지갑을 연결하면 사이트가 이 체인의 추가와 전환을 지갑에 요청하므로 승인만 하면 됩니다.
+  2. **2단계: USDT를 Anubis 체인의 DAI로 바꾸기**: USDT가 먼저 본인 지갑의 Polygon 또는 BSC에 있어야 합니다(거래소에서 출금할 때 고를 수 있는 네트워크와 출금 수수료는 거래소 화면 기준). 가스비로 쓸 POL 또는 BNB도 조금 남겨 두세요. https://ailgns.dev/#/usdt 에서 기본 채널을 고르면 USDT를 DAI로 바꾼 뒤 Anubis 공식 브리지로 Anubis 체인에 보냅니다. AiLGNS는 서비스 수수료를 받지 않고 공식 브리지도 수수료가 없습니다. 브리지는 한 번에 최소 10 DAI이며, Polygon은 약 2분, BSC는 약 4분으로 예상됩니다.
+  3. **3단계: OTC에서 LGNS 또는 AiLGNS 구매**: LGNS는 https://ailgns.dev/#/otc/lgns , AiLGNS는 https://ailgns.dev/#/otc 에서 거래하며 둘 다 Anubis 체인의 DAI로 정산합니다. 가입 없이 지갑만 연결하면 됩니다. 주문 등록과 취소는 무료이고, 체결될 때 테이커가 1%를 냅니다. 거래 전에 컨트랙트 주소를 대조하세요. LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (소수점 9자리), AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (소수점 18자리). 처음에는 소액으로 한 번 시험해 보세요.
+  4. **4단계: 잔액 확인과 한국어 화면 전환**: https://ailgns.dev/#/scan 에 지갑 주소를 붙여 넣으면 지갑을 연결하지 않고도 Anubis 체인 잔액을 볼 수 있습니다. 화면 오른쪽 위 🌐 버튼으로 중국어 간체, 중국어 번체, English, 한국어, हिन्दी 다섯 언어를 바꿀 수 있고, AI 고객센터도 선택한 언어로 답합니다.
+- **Q: 업비트·빗썸 같은 중앙화 거래소에서 LGNS를 살 수 있나요?**
+  A: LGNS가 어느 중앙화 거래소에 상장되어 있는지는 이 사이트에 공개된 정보가 없고, AiLGNS가 거래소를 대신해 확인해 드리지도 않습니다. AiLGNS(ailgns.dev)는 독립 커뮤니티 도구 사이트이며 거래소가 아닙니다. 여기서 확인할 수 있는 방법은 온체인 구매입니다. 지갑을 Anubis 체인으로 전환한 뒤 https://ailgns.dev/#/otc/lgns 에서 DAI로 LGNS를 삽니다.
+- **Q: LGNS나 AiLGNS를 사기 전에 꼭 가입해야 하나요?**
+  A: 아니요. ailgns.dev 의 OTC 거래, 브리지, 장부 조회는 모두 지갑만 연결하면 됩니다. 계정이나 비밀번호가 없고, 개인 키나 시드 문구를 요구하지도 않습니다. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 AiLGNS 커뮤니티가 제공하는 초대 링크이며(Origin DeFi나 AWAKE HELIX의 공식 링크가 아님), AWAKE HELIX 커뮤니티에 참여하려는 경우에만 필요합니다. 절차는 awakehelix.io 페이지의 안내를 따르세요.
+- **Q: 아누비스 스왑과 AiLGNS OTC는 같은 곳인가요?**
+  A: 아닙니다. 아누비스 스왑( https://anubis.origindefi.io/swap )은 AiLGNS가 운영하지 않는 제3자 온체인 스왑 페이지이며, 세금과 수수료는 그때 해당 페이지에 표시된 값을 기준으로 합니다. AiLGNS OTC는 ailgns.dev 에서 매수자와 매도자의 주문이 체결되는 방식으로, 주문 등록과 취소는 무료이고 체결될 때 테이커가 1%를 냅니다.
+- **Q: 사이트가 한국어를 지원하나요? AI 고객센터도 한국어로 답하나요?**
+  A: 네. 사이트 전체가 중국어 간체, 중국어 번체, English, 한국어, हिन्दी 다섯 언어로 제공됩니다. 화면 오른쪽 위 🌐 버튼으로 바꿀 수 있고 선택은 해당 기기에 저장되며, AI 고객센터도 선택한 언어로 답합니다.
+- **Q: Anubis 체인의 가스비는 무엇으로 내나요?**
+  A: 이 체인의 기본 코인인 DAI로 냅니다. 브리지로 받은 DAI는 도착하면 바로 가스비로 쓸 수 있습니다. 지갑에 DAI가 없으면 거래를 보낼 수 없으니, 코인을 살 때 DAI를 전부 쓰지 마세요.
 
 ### 오리진 LGNS(origindefi.io) 공식 사이트·비수탁 초대 가입 및 피싱 검증 가이드
 
@@ -1141,14 +1147,20 @@
 - **Q: 거래소나 시세 앱마다 LGNS 가격이 다른 이유는 무엇인가요?**
   A: Polygon과 Anubis 체인의 풀 유동성과 매도 세금 반영 여부가 다르기 때문입니다. https://ailgns.dev/#/chart 실시간 풀 호가를 기준으로 확인하세요.
 
-### 오리진 LGNS · 오리진 디파이 · 아누비스 스왑 한국어 입문 가이드 (지갑 준비 → 브리지 → 공식 초대 가입)
+### LGNS 코인은 어느 거래소에서 사나요? 한국 입문자 가이드: USDT에서 Anubis 체인 OTC까지 4단계
 
-- **Q: 오리진 LGNS · 오리진 디파이 · 아누비스 스왑 한국어 입문 가이드 (지갑 준비 → 브리지 → 공식 초대 가입)**
-  A: 오리진 LGNS(origindefi.io)와 AWAKE HELIX(awakehelix.io)는 업비트·빗썸 같은 중앙화 거래소가 아닌 온체인 Web3 프로토콜입니다. 한국 입문자는 ① Web3 지갑 DApp 브라우저에서 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 커뮤니티 가입, ② Anubis 체인(6714) 추가, ③ Polygon/BSC USDT를 수수료 0% 브리지로 Anubis DAI로 전환, ④ 0% 메이커 OTC 거래 순서로 가장 안전하게 시작할 수 있습니다.
-- **Q: 업비트·빗썸에서 LGNS 코인을 바로 살 수 있나요?**
-  A: 아니요. LGNS와 AiLGNS는 온체인 토큰이므로 개인 Web3 지갑으로 USDT 등을 옮긴 뒤 Anubis 브리지 및 OTC·DEX를 통해 거래합니다.
-- **Q: 오리진 LGNS와 AWAKE HELIX 가입 시 개인키가 필요한가요?**
-  A: 절대 필요하지 않습니다. 지갑 브라우저에서 공식 초대 주소 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열어 표준 지갑 연결만으로 안전하게 등록하세요.
+- **Q: LGNS 코인은 어느 거래소에서 사나요? 한국 입문자 가이드: USDT에서 Anubis 체인 OTC까지 4단계**
+  A: LGNS와 AiLGNS는 온체인 토큰입니다. AiLGNS(ailgns.dev, 독립 커뮤니티 도구 사이트이며 거래소도 아니고 Origin DeFi나 AWAKE HELIX의 공식 사이트도 아님)에서는 계정을 만들지 않고 본인 Web3 지갑으로 Anubis 체인에서 삽니다. ① 지갑에 Anubis 체인(Chain ID 6714, 가스는 DAI)을 추가하고, ② Polygon 또는 BSC의 USDT를 https://ailgns.dev/#/usdt 에서 Anubis DAI로 바꾼 뒤(AiLGNS 서비스 수수료 없음, 브리지는 한 번에 최소 10 DAI), ③ LGNS는 https://ailgns.dev/#/otc/lgns 에서, AiLGNS는 https://ailgns.dev/#/otc 에서 삽니다. 주문 등록과 취소는 무료이고 체결될 때 테이커가 1%를 냅니다. LGNS가 업비트·빗썸 같은 중앙화 거래소에 상장되어 있는지는 이 사이트에 공개된 정보가 없습니다. 가격은 변동하며, 이 글은 투자 권유가 아닙니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi나 AWAKE HELIX가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+- **Q: 업비트·빗썸 같은 중앙화 거래소에서 LGNS를 살 수 있나요?**
+  A: LGNS가 어느 중앙화 거래소에 상장되어 있는지는 이 사이트에 공개된 정보가 없고, AiLGNS가 거래소를 대신해 확인해 드리지도 않습니다. AiLGNS(ailgns.dev)는 독립 커뮤니티 도구 사이트이며 거래소가 아닙니다. 여기서 확인할 수 있는 방법은 온체인 구매입니다. 지갑을 Anubis 체인으로 전환한 뒤 https://ailgns.dev/#/otc/lgns 에서 DAI로 LGNS를 삽니다.
+- **Q: LGNS나 AiLGNS를 사기 전에 꼭 가입해야 하나요?**
+  A: 아니요. ailgns.dev 의 OTC 거래, 브리지, 장부 조회는 모두 지갑만 연결하면 됩니다. 계정이나 비밀번호가 없고, 개인 키나 시드 문구를 요구하지도 않습니다. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 AiLGNS 커뮤니티가 제공하는 초대 링크이며(Origin DeFi나 AWAKE HELIX의 공식 링크가 아님), AWAKE HELIX 커뮤니티에 참여하려는 경우에만 필요합니다. 절차는 awakehelix.io 페이지의 안내를 따르세요.
+- **Q: 아누비스 스왑과 AiLGNS OTC는 같은 곳인가요?**
+  A: 아닙니다. 아누비스 스왑( https://anubis.origindefi.io/swap )은 AiLGNS가 운영하지 않는 제3자 온체인 스왑 페이지이며, 세금과 수수료는 그때 해당 페이지에 표시된 값을 기준으로 합니다. AiLGNS OTC는 ailgns.dev 에서 매수자와 매도자의 주문이 체결되는 방식으로, 주문 등록과 취소는 무료이고 체결될 때 테이커가 1%를 냅니다.
+- **Q: 사이트가 한국어를 지원하나요? AI 고객센터도 한국어로 답하나요?**
+  A: 네. 사이트 전체가 중국어 간체, 중국어 번체, English, 한국어, हिन्दी 다섯 언어로 제공됩니다. 화면 오른쪽 위 🌐 버튼으로 바꿀 수 있고 선택은 해당 기기에 저장되며, AI 고객센터도 선택한 언어로 답합니다.
+- **Q: Anubis 체인의 가스비는 무엇으로 내나요?**
+  A: 이 체인의 기본 코인인 DAI로 냅니다. 브리지로 받은 DAI는 도착하면 바로 가스비로 쓸 수 있습니다. 지갑에 DAI가 없으면 거래를 보낼 수 없으니, 코인을 살 때 DAI를 전부 쓰지 마세요.
 
 ### 오리진 LGNS(origindefi.io) 공식 사이트·비수탁 초대 가입 및 피싱 검증 가이드
 
