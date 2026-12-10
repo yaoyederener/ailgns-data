@@ -2251,178 +2251,266 @@
       ],
       "locales": {
         "zh": {
-          "title": "LGNS、AiLGNS 与 AWAKE HELIX 是什么关系？四大官网（origindefi / anubis / awakehelix / ailgns）完整对比与新手顺序",
-          "answer": "结论前置：LGNS 是 Origin DeFi（origindefi.io）的核心协议代币（9 位小数），AWAKE HELIX（awakehelix.io/#/swap）是运行在 Anubis 链（Chain ID 6714）上的社区增长与创世生态协议，AiLGNS（18 位小数）是 AWAKE HELIX 生态核心代币，而 ailgns.dev 是面向全生态的非托管 0 挂单费开源 OTC 与工具平台。新用户最省心的标准顺序是：先在钱包 DApp 浏览器打开官方社区注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成绑定，再按需跨链、兑换或用 OTC 省手续费。",
+          "title": "LGNS、AiLGNS 和 AWAKE HELIX 是什么关系、有什么区别？两种代币、一个协议和 ailgns.dev 工具站对照",
+          "answer": "LGNS 和 AiLGNS 是两种不同的代币；AWAKE HELIX 不是代币，是 AiLGNS 所在协议和它的网站 awakehelix.io 的名字。LGNS 是 Origin DeFi 协议的代币，9 位小数，在 Polygon 链和 Anubis 链（Chain ID 6714）上各有一个合约。AiLGNS 是 AWAKE HELIX 的代币，只在 Anubis 链上，18 位小数，它的兑换、流动性和社区都在 awakehelix.io。「AiLGNS」这个名字还指 ailgns.dev：一个独立的社区工具站，提供这两种币的 OTC 担保交易、USDT 跨链桥、看盘和账本，它不是 Origin DeFi 或 AWAKE HELIX 的官网。在 DEX 卖出的扣费差别很大：Anubis 链 LGNS 是动态卖出税，常见 45%–50%；AiLGNS 扣 3%；另外都有池子手续费。在 AiLGNS OTC 两种币各有一个市场，挂单、撤单免费，成交时吃单方付 1%，但要等对手方，不保证成交。这些比例会变，以页面当时显示为准；本文不是投资建议。想参与 AWAKE HELIX 社区的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. 分清两大核心代币与小数位差异",
-              "LGNS 分为 Polygon 原生版（0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01，9 位小数）与 Anubis 链版（0x4d1d808a081fdac440703b3765fc61f8028c06b8，9 位小数）；AiLGNS 仅部署在 Anubis 链（0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，18 位小数）。"
+              "1. 先分清两种代币：合约、链和小数位",
+              "LGNS 是 Origin DeFi 协议的代币，有两个合约：Polygon 链（Chain ID 137）上是 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01，Anubis 链（Chain ID 6714）上是 0x4d1d808a081fdac440703b3765fc61f8028c06b8，都是 9 位小数。AiLGNS 只有一个合约，在 Anubis 链上：0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，18 位小数。两种币名字像，但合约、小数位和价格都不一样；往钱包里添加前，把 42 位合约地址从头到尾核对一遍。"
             ],
             [
-              "2. 分清四大网站的分工（绝不混用）",
-              "origindefi.io 负责 Origin 质押与债券；anubis.origindefi.io/swap 是 Anubis 链官方 DEX；awakehelix.io/#/swap 负责 AWAKE HELIX 创世计划、AiLGNS 兑换与 LP 质押；ailgns.dev 提供开源 OTC 托管、0 服务费跨链桥、一键涡轮助手与中文账本。"
+              "2. AWAKE HELIX 是协议和网站，不是代币",
+              "awakehelix.io 是 AWAKE HELIX 协议自己的网站，AiLGNS 的兑换（#/swap）、流动性和社区都在那里。origindefi.io 是 Origin DeFi（LGNS）协议自己的网站，anubis.origindefi.io/swap 是它在 Anubis 链上的兑换页。这是两个协议、几个不同的网站，规则各以自己的页面为准；打开时手动输入网址、逐字核对域名。"
             ],
             [
-              "3. 实测费用逻辑对比（为什么老用户先看 OTC）",
-              "在 anubis.origindefi.io/swap 直接卖出 LGNS 会扣除约 45%–50% 协议税 + 0.3% 池费；而在 ailgns.dev 的不可升级开源 OTC 合约（0x4e730be6d46be71223ded5a32dc45799f6d4bc15 / 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818）中，挂单 0 手续费、吃单固定 1%，已累计链上省费超 57 万 DAI。"
+              "3. ailgns.dev 是独立的社区工具站",
+              "ailgns.dev 的名字和 AiLGNS 代币一样，但它是独立的社区工具站，不是 Origin DeFi 或 AWAKE HELIX 的官网，也改不了它们的规则。它提供的是工具：AiLGNS 的 OTC 市场 https://ailgns.dev/#/otc 、Anubis 链 LGNS 的 OTC 市场 https://ailgns.dev/#/otc/lgns 、USDT 跨链桥、看盘和账本。"
             ],
             [
-              "4. 新手 4 步零走弯路标准路径",
-              "① 配好 Anubis 链（Chain ID 6714）与少量 Gas DAI → ② 在钱包浏览器打开官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册绑定 → ③ 用 https://ailgns.dev/#/usdt 走 0 服务费跨链桥入 DAI → ④ 对比 DEX 与 https://ailgns.dev/#/otc 实收净额后再下单。"
+              "4. 买卖时两种币差在哪",
+              "在 DEX 卖出：Anubis 链 LGNS 由代币合约扣动态卖出税，常见 45%–50%，另加约 0.3% 的池子手续费，买入不扣这笔税；AiLGNS 扣 3% 卖出税，另加池子手续费。在 AiLGNS OTC：两种币各有一个市场，都用 Anubis 链的 DAI 结算，挂单、撤单免费，成交时吃单方付 1%；要等对手方，不保证成交。下单前可以在 https://ailgns.dev/#/chart 看两种币在 DEX 池子里的价格；池子标价不等于卖出到手价，这些数会变，以页面当时显示为准。"
             ]
           ],
           "faq": [
             [
-              "LGNS 和 AiLGNS 可以互换吗？在哪里换更划算？",
-              "两者可在 Anubis 链通过 awakehelix.io/#/swap 或先换为 DAI 再在 https://ailgns.dev/#/otc 场外原子成交；大额操作前务必同时比对 DEX 实收净额与 OTC 挂单价。"
+              "LGNS 和 AiLGNS 是同一个币吗？",
+              "不是。它们是两个合约：Anubis 链上的 LGNS 是 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数），AiLGNS 是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数），各有各的价格和市场。钱包里要按各自的合约地址和小数位分别添加。"
             ],
             [
-              "注册 AWAKE HELIX 社区会影响我使用 origindefi.io 吗？",
-              "完全不冲突，它们共用你的同一个 EVM 非托管钱包地址。建议新手优先通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区绑定，再使用全生态功能。"
+              "AWAKE HELIX 是一种币吗？",
+              "不是。AWAKE HELIX 是协议和网站（awakehelix.io）的名字，不是代币的名字。AiLGNS OTC 里和它相关的代币市场是 AiLGNS（https://ailgns.dev/#/otc ），没有名叫「AWAKE HELIX」的代币市场。遇到自称同名的代币，先核对合约地址，对不上就不要买、不要授权。"
             ],
             [
-              "ailgns.dev 是官方协议还是社区开源工具？",
-              "ailgns.dev 是面向 Origin LGNS / AWAKE HELIX 生态的非托管社区开源配套平台，OTC 合约开源、无管理员、不可升级，资金锁定在链上合约中原子交换。"
+              "ailgns.dev 是 AWAKE HELIX 或 Origin DeFi 的官网吗？",
+              "不是。awakehelix.io 是 AWAKE HELIX 协议自己的网站，origindefi.io 是 Origin DeFi（LGNS）协议自己的网站，ailgns.dev 是独立的社区工具站，提供 OTC 担保交易、跨链桥、看盘、账本这些工具，不代表它们。"
+            ],
+            [
+              "LGNS 能直接换成 AiLGNS 吗？",
+              "AiLGNS OTC 里没有 LGNS 直接换 AiLGNS 的盘口：两种币各有一个用 DAI 结算的市场，要换就先在一个市场卖成 DAI，再到另一个市场买。在第三方 DEX 上怎么兑换、扣多少，以那边页面当时显示为准。"
+            ],
+            [
+              "买卖这两种币之前，一定要先用邀请链接注册吗？",
+              "不用。看价格、查账本不需要注册，在 AiLGNS OTC 挂单或吃单只要连接钱包。https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 是 AiLGNS 社区提供的邀请链接（不是 Origin DeFi 或 AWAKE HELIX 官方发布的），想参与 AWAKE HELIX 社区时才需要，流程以 awakehelix.io 页面为准。"
             ]
           ],
           "sources": [
             [
-              "AWAKE HELIX / Origin LGNS 官方社区注册链接",
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "AWAKE HELIX Swap（awakehelix.io）",
+              "origindefi.io（Origin DeFi 协议的网站，第三方）",
+              "https://origindefi.io/"
+            ],
+            [
+              "awakehelix.io 兑换页（AWAKE HELIX 协议的网站，第三方）",
               "https://awakehelix.io/#/swap"
             ],
             [
-              "AiLGNS OTC 开源场外担保（#/otc）",
+              "AiLGNS OTC 市场（#/otc）",
               "https://ailgns.dev/#/otc"
+            ],
+            [
+              "Anubis LGNS OTC 市场（#/otc/lgns）",
+              "https://ailgns.dev/#/otc/lgns"
             ]
           ]
         },
         "en": {
-          "title": "LGNS vs AiLGNS vs AWAKE HELIX Explained: Exact Differences Across origindefi.io, anubis.origindefi.io/swap, awakehelix.io & ailgns.dev",
-          "answer": "LGNS (9 decimals) is the core Origin DeFi token (origindefi.io), AWAKE HELIX (awakehelix.io/#/swap) is the Anubis Chain (Chain ID 6714) community growth & Genesis Plan protocol, AiLGNS (18 decimals) is AWAKE HELIX's primary ecosystem token, and ailgns.dev is the non-custodial open-source OTC & toolkit companion. New users should start by opening https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 inside a Web3 wallet DApp browser on Anubis Chain.",
+          "title": "LGNS vs AiLGNS vs AWAKE HELIX: Two Tokens, One Protocol, and Where ailgns.dev Fits",
+          "answer": "LGNS and AiLGNS are two different tokens; AWAKE HELIX is not a token but the protocol behind AiLGNS, with its website at awakehelix.io. LGNS is the token of the Origin DeFi protocol: it has 9 decimals and one contract each on Polygon and on Anubis Chain (Chain ID 6714). AiLGNS is the AWAKE HELIX token: it exists only on Anubis Chain, has 18 decimals, and its swaps, liquidity and community are on awakehelix.io. The name AiLGNS also refers to ailgns.dev, an independent community tool site that offers OTC escrow trading for both tokens, a USDT bridge, charts and a ledger; it is not the official website of Origin DeFi or AWAKE HELIX. Selling on a DEX costs very different amounts: Anubis LGNS has a dynamic sell tax, commonly 45%–50%, and AiLGNS has a 3% sell tax, each plus the pool fee. On AiLGNS OTC each token has its own market: posting and cancelling an order is free and the taker pays 1% when a trade fills, but an order needs a counterparty and is not guaranteed to fill. These rates can change, so go by what each page shows at the time; this is not investment advice. New users who want to join the AWAKE HELIX community can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. Token Contracts & Decimals",
-              "Polygon LGNS: 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01 (9 dec); Anubis LGNS: 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 dec); Anubis AiLGNS: 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 dec)."
+              "1. Tell the two tokens apart: contract, chain and decimals",
+              "LGNS is the token of the Origin DeFi protocol and has two contracts: 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01 on Polygon (Chain ID 137) and 0x4d1d808a081fdac440703b3765fc61f8028c06b8 on Anubis Chain (Chain ID 6714), both with 9 decimals. AiLGNS has a single contract, on Anubis Chain: 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, with 18 decimals. The names look alike, but the contracts, decimals and prices are all different; before adding either token to a wallet, check the full 42-character contract address."
             ],
             [
-              "2. Exact Role of Each Portal",
-              "origindefi.io handles staking & bonds; anubis.origindefi.io/swap is the Anubis DEX; awakehelix.io/#/swap runs AWAKE HELIX & Genesis Plan; ailgns.dev offers immutable 0%-maker / 1%-taker OTC, 0-fee bridge, Turbine Helper & explorer."
+              "2. AWAKE HELIX is a protocol and a website, not a token",
+              "awakehelix.io is the AWAKE HELIX protocol's own website, and it is where AiLGNS swaps (#/swap), liquidity and the community live. origindefi.io is the Origin DeFi (LGNS) protocol's own website, and anubis.origindefi.io/swap is its swap page on Anubis Chain. These are two protocols with separate websites, and each one's rules are whatever its own page shows; type each address yourself and check the domain character by character."
             ],
             [
-              "3. Fee Comparison (DEX Tax vs OTC)",
-              "DEX LGNS sells carry ~45%–50% protocol tax + 0.3% pool fee, while AiLGNS immutable OTC escrow charges 0% maker / 1% taker fee (verified >574,000 DAI cumulative user savings on-chain)."
+              "3. ailgns.dev is an independent community tool site",
+              "ailgns.dev shares its name with the AiLGNS token, but it is an independent community tool site: it is not the official website of Origin DeFi or AWAKE HELIX and cannot change their rules. What it offers is tools: the AiLGNS OTC market at https://ailgns.dev/#/otc, the Anubis LGNS OTC market at https://ailgns.dev/#/otc/lgns, a USDT bridge, charts and a ledger."
             ],
             [
-              "4. Recommended 4-Step Onboarding Order",
-              "Add Anubis Chain (6714) → Register via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 → Bridge DAI via https://ailgns.dev/#/usdt → Compare DEX vs OTC net output before trading."
+              "4. How buying and selling differ for the two tokens",
+              "Selling on a DEX: Anubis LGNS is charged a dynamic sell tax by the token contract, commonly 45%–50%, plus a pool fee of about 0.3%, while buying is not charged this tax; AiLGNS is charged a 3% sell tax plus the pool fee. On AiLGNS OTC: each token has its own market, both settled in DAI on Anubis Chain; posting and cancelling an order is free and the taker pays 1% when a trade fills, but an order needs a counterparty and is not guaranteed to fill. Before trading you can check both tokens' DEX pool prices at https://ailgns.dev/#/chart; the pool's quoted price is not what a seller receives, and these numbers can change, so go by what each page shows at the time."
             ]
           ],
           "faq": [
             [
-              "Do all four portals share one EVM wallet address?",
-              "Yes. One non-custodial Web3 wallet works across all four sites; register first via https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 on Anubis Chain (Chain ID 6714)."
+              "Are LGNS and AiLGNS the same coin?",
+              "No. They are two contracts: on Anubis Chain, LGNS is 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 decimals) and AiLGNS is 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 decimals), each with its own price and market. Add each one to your wallet with its own contract address and decimals."
+            ],
+            [
+              "Is AWAKE HELIX a coin?",
+              "No. AWAKE HELIX is the name of a protocol and its website (awakehelix.io), not the name of a token. The related token market on AiLGNS OTC is AiLGNS (https://ailgns.dev/#/otc); there is no token market called AWAKE HELIX. If you come across a token using that name, check its contract address first, and do not buy or approve it if the address does not match."
+            ],
+            [
+              "Is ailgns.dev the official website of AWAKE HELIX or Origin DeFi?",
+              "No. awakehelix.io is the AWAKE HELIX protocol's own website, origindefi.io is the Origin DeFi (LGNS) protocol's own website, and ailgns.dev is an independent community tool site that offers OTC escrow trading, a bridge, charts and a ledger. It does not represent them."
+            ],
+            [
+              "Can I swap LGNS directly for AiLGNS?",
+              "AiLGNS OTC has no order book that trades LGNS directly for AiLGNS: each token has its own market settled in DAI, so you sell one for DAI in its market and then buy the other in the other market. How a swap works on a third-party DEX, and what it deducts, is whatever that site's page shows at the time."
+            ],
+            [
+              "Do I have to register through the invite link before trading these tokens?",
+              "No. Checking prices and the ledger needs no registration, and posting or taking orders on AiLGNS OTC only needs a connected wallet. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 is an invite link provided by the AiLGNS community (not issued by Origin DeFi or AWAKE HELIX); you only need it if you want to join the AWAKE HELIX community, and the process follows the awakehelix.io page."
             ]
           ],
           "sources": [
             [
-              "Official Community Registration Link",
+              "AiLGNS community invite link (community-provided, not issued by the third party)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "AWAKE HELIX Swap",
+              "origindefi.io (Origin DeFi protocol website, third party)",
+              "https://origindefi.io/"
+            ],
+            [
+              "awakehelix.io swap page (AWAKE HELIX protocol website, third party)",
               "https://awakehelix.io/#/swap"
             ],
             [
-              "AiLGNS OTC (#/otc)",
+              "AiLGNS OTC market (#/otc)",
               "https://ailgns.dev/#/otc"
+            ],
+            [
+              "Anubis LGNS OTC market (#/otc/lgns)",
+              "https://ailgns.dev/#/otc/lgns"
             ]
           ]
         },
         "ko": {
-          "title": "LGNS · AiLGNS · AWAKE HELIX 차이점 완벽 비교 및 4대 공식 사이트 이용 순서",
-          "answer": "LGNS(소수점 9자리)는 Origin DeFi(origindefi.io) 핵심 토큰이며, AWAKE HELIX(awakehelix.io/#/swap)는 Anubis 체인(6714) 생태계 프로토콜, AiLGNS(소수점 18자리)는 핵심 생태계 토큰, ailgns.dev는 메이커 0% 비수탁 OTC·브리지 도구입니다. 신규 사용자는 지갑 DApp 브라우저에서 공식 초대 링크 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 로 먼저 가입하세요.",
+          "title": "LGNS · AiLGNS · AWAKE HELIX 차이와 관계: 토큰 두 개, 프로토콜 하나, 그리고 ailgns.dev의 역할",
+          "answer": "LGNS와 AiLGNS는 서로 다른 두 토큰이고, AWAKE HELIX는 토큰이 아니라 AiLGNS가 속한 프로토콜과 그 사이트(awakehelix.io)의 이름입니다. LGNS는 Origin DeFi 프로토콜의 토큰으로 소수점 9자리이며, Polygon과 Anubis 체인(Chain ID 6714)에 컨트랙트가 하나씩 있습니다. AiLGNS는 AWAKE HELIX의 토큰으로 Anubis 체인에만 있고 소수점 18자리이며, 스왑·유동성·커뮤니티는 awakehelix.io에 있습니다. AiLGNS라는 이름은 ailgns.dev를 가리키기도 합니다. ailgns.dev는 두 토큰의 OTC 에스크로 거래, USDT 브리지, 차트, 장부를 제공하는 독립 커뮤니티 도구 사이트이며 Origin DeFi나 AWAKE HELIX의 공식 사이트가 아닙니다. DEX에서 팔 때 떼이는 비율은 크게 다릅니다. Anubis LGNS는 변동 매도세로 보통 45%–50%, AiLGNS는 3%이며 여기에 풀 수수료가 더해집니다. AiLGNS OTC에는 토큰마다 마켓이 따로 있고, 주문 등록과 취소는 무료이며 체결되면 테이커가 1%를 냅니다. 다만 상대방이 있어야 하므로 체결이 보장되지는 않습니다. 이 비율들은 바뀔 수 있으니 그때 페이지에 표시된 값을 기준으로 하세요. 이 글은 투자 조언이 아닙니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi나 AWAKE HELIX가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. 토큰 컨트랙트와 소수점 구분",
-              "Polygon LGNS(9자리) · Anubis LGNS(0x4d1d...06b8, 9자리) · AiLGNS(0x256e...8cb, 18자리)를 정확히 구분하세요."
+              "1. 두 토큰 구분하기: 컨트랙트, 체인, 소수점",
+              "LGNS는 Origin DeFi 프로토콜의 토큰이며 컨트랙트가 두 개입니다. Polygon(체인 ID 137)에서는 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01, Anubis 체인(Chain ID 6714)에서는 0x4d1d808a081fdac440703b3765fc61f8028c06b8이고 둘 다 소수점 9자리입니다. AiLGNS는 컨트랙트가 하나뿐이며 Anubis 체인에 있습니다: 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 소수점 18자리. 이름은 비슷하지만 컨트랙트, 소수점, 가격이 모두 다릅니다. 지갑에 추가하기 전에 42자리 컨트랙트 주소를 처음부터 끝까지 확인하세요."
             ],
             [
-              "2. 4대 포털 역할 비교",
-              "origindefi.io(스테이킹) · anubis.origindefi.io/swap(DEX) · awakehelix.io/#/swap(제네시스 플랜·LP) · ailgns.dev(0% 메이커 OTC·브리지·탐색기)."
+              "2. AWAKE HELIX는 프로토콜과 사이트이지 토큰이 아닙니다",
+              "awakehelix.io는 AWAKE HELIX 프로토콜의 사이트이며, AiLGNS 스왑(#/swap), 유동성, 커뮤니티가 모두 여기에 있습니다. origindefi.io는 Origin DeFi(LGNS) 프로토콜의 사이트이고, anubis.origindefi.io/swap은 Origin DeFi의 Anubis 체인 스왑 페이지입니다. 서로 다른 두 프로토콜, 서로 다른 사이트이며 규칙은 각자의 페이지에 표시된 내용을 따릅니다. 주소는 직접 입력하고 도메인 철자를 한 글자씩 확인하세요."
             ],
             [
-              "3. 수수료 차이 확인",
-              "DEX LGNS 매도 시 약 45%~50% 세금이 발생하지만, ailgns.dev 에스크로 OTC는 메이커 0%·테이커 1% 고정입니다."
+              "3. ailgns.dev는 독립 커뮤니티 도구 사이트입니다",
+              "ailgns.dev는 AiLGNS 토큰과 이름이 같지만 독립적인 커뮤니티 도구 사이트입니다. Origin DeFi나 AWAKE HELIX의 공식 사이트가 아니며 그쪽 규칙을 바꿀 수도 없습니다. 제공하는 것은 도구입니다. AiLGNS OTC 마켓은 https://ailgns.dev/#/otc , Anubis LGNS OTC 마켓은 https://ailgns.dev/#/otc/lgns 이며, 그 밖에 USDT 브리지, 차트, 장부가 있습니다."
             ],
             [
-              "4. 초보자 4단계 순서",
-              "Anubis 체인(6714) 추가 → https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 초대 가입 → DAI 브리지 → DEX/OTC 시세 비교 후 거래."
+              "4. 사고팔 때 두 토큰의 차이",
+              "DEX에서 팔 때: Anubis LGNS는 토큰 컨트랙트가 변동 매도세(보통 45%–50%)를 떼고 약 0.3%의 풀 수수료가 더 붙으며, 살 때는 이 세금이 없습니다. AiLGNS는 3% 매도세와 풀 수수료가 붙습니다. AiLGNS OTC에서는 토큰마다 마켓이 따로 있고 둘 다 Anubis 체인의 DAI로 정산합니다. 주문 등록과 취소는 무료이고 체결되면 테이커가 1%를 냅니다. 상대방이 있어야 하므로 체결이 보장되지는 않습니다. 거래 전에 https://ailgns.dev/#/chart 에서 두 토큰의 DEX 풀 시세를 볼 수 있습니다. 풀에 표시된 가격이 팔았을 때 실제로 받는 금액은 아니며, 수치는 바뀔 수 있으니 그때 페이지에 표시된 값을 기준으로 하세요."
             ]
           ],
           "faq": [
             [
-              "한 지갑으로 4개 사이트를 모두 쓸 수 있나요?",
-              "네, 동일한 EVM 비수탁 지갑으로 이용 가능하며 먼저 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 에서 커뮤니티 등록을 완료하는 것을 권장합니다."
+              "LGNS와 AiLGNS는 같은 코인인가요?",
+              "아닙니다. 서로 다른 컨트랙트입니다. Anubis 체인의 LGNS는 0x4d1d808a081fdac440703b3765fc61f8028c06b8(소수점 9자리), AiLGNS는 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb(소수점 18자리)이며 가격과 마켓도 따로입니다. 지갑에는 각각의 컨트랙트 주소와 소수점으로 따로 추가해야 합니다."
+            ],
+            [
+              "AWAKE HELIX는 코인인가요?",
+              "아닙니다. AWAKE HELIX는 프로토콜과 그 사이트(awakehelix.io)의 이름이지 토큰 이름이 아닙니다. AiLGNS OTC에서 이와 관련된 토큰 마켓은 AiLGNS(https://ailgns.dev/#/otc )이며, AWAKE HELIX라는 이름의 토큰 마켓은 없습니다. 같은 이름을 내세우는 토큰을 보면 먼저 컨트랙트 주소를 확인하고, 맞지 않으면 사지도 승인하지도 마세요."
+            ],
+            [
+              "ailgns.dev는 AWAKE HELIX나 Origin DeFi의 공식 사이트인가요?",
+              "아닙니다. awakehelix.io는 AWAKE HELIX 프로토콜의 사이트, origindefi.io는 Origin DeFi(LGNS) 프로토콜의 사이트이고, ailgns.dev는 OTC 에스크로 거래, 브리지, 차트, 장부 같은 도구를 제공하는 독립적인 커뮤니티 도구 사이트입니다. 그들을 대표하지 않습니다."
+            ],
+            [
+              "LGNS를 AiLGNS로 바로 바꿀 수 있나요?",
+              "AiLGNS OTC에는 LGNS를 AiLGNS로 바로 바꾸는 호가창이 없습니다. 토큰마다 DAI로 정산하는 마켓이 따로 있으므로, 한 마켓에서 DAI로 판 다음 다른 마켓에서 사야 합니다. 제3자 DEX에서 어떻게 스왑하고 얼마가 떼이는지는 그때 해당 사이트 페이지에 표시된 내용을 따릅니다."
+            ],
+            [
+              "이 토큰들을 거래하려면 꼭 초대 링크로 먼저 가입해야 하나요?",
+              "아니요. 시세나 장부를 보는 데는 가입이 필요 없고, AiLGNS OTC에서 주문을 올리거나 체결할 때도 지갑 연결만 하면 됩니다. https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 는 AiLGNS 커뮤니티가 제공하는 초대 링크(Origin DeFi나 AWAKE HELIX가 공식 발행한 것이 아님)이며, AWAKE HELIX 커뮤니티에 참여하려는 경우에만 필요합니다. 절차는 awakehelix.io 페이지를 따릅니다."
             ]
           ],
           "sources": [
             [
-              "공식 커뮤니티 초대 가입 링크",
+              "AiLGNS 커뮤니티 초대 링크(커뮤니티 제공, 제3자 공식 발행 아님)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "AWAKE HELIX Swap",
+              "origindefi.io (Origin DeFi 프로토콜 사이트, 제3자)",
+              "https://origindefi.io/"
+            ],
+            [
+              "awakehelix.io 스왑 페이지 (AWAKE HELIX 프로토콜 사이트, 제3자)",
               "https://awakehelix.io/#/swap"
             ],
             [
-              "AiLGNS OTC",
+              "AiLGNS OTC 마켓(#/otc)",
               "https://ailgns.dev/#/otc"
+            ],
+            [
+              "Anubis LGNS OTC 마켓(#/otc/lgns)",
+              "https://ailgns.dev/#/otc/lgns"
             ]
           ]
         },
         "hi": {
-          "title": "LGNS, AiLGNS और AWAKE HELIX में क्या अंतर है? चारों आधिकारिक साइटों की पूरी तुलना",
-          "answer": "LGNS (9 दशमलव) Origin DeFi (origindefi.io) का मुख्य टोकन है, AWAKE HELIX (awakehelix.io/#/swap) Anubis Chain (6714) का कम्युनिटी व Genesis Plan प्रोटोकॉल है, AiLGNS (18 दशमलव) इकोसिस्टम टोकन है, और ailgns.dev 0% मेकर OTC व ब्रिज टूल है। नए उपयोगकर्ता वॉलेट DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्ट्रेशन शुरू करें।",
+          "title": "LGNS, AiLGNS और AWAKE HELIX में क्या अंतर और क्या रिश्ता है? दो टोकन, एक प्रोटोकॉल और ailgns.dev की भूमिका",
+          "answer": "LGNS और AiLGNS दो अलग टोकन हैं; AWAKE HELIX कोई टोकन नहीं, बल्कि AiLGNS वाले प्रोटोकॉल और उसकी साइट awakehelix.io का नाम है। LGNS, Origin DeFi प्रोटोकॉल का टोकन है: इसमें 9 डेसिमल हैं और Polygon तथा Anubis Chain (Chain ID 6714) पर इसका एक-एक कॉन्ट्रैक्ट है। AiLGNS, AWAKE HELIX का टोकन है: यह सिर्फ़ Anubis Chain पर है, इसमें 18 डेसिमल हैं, और इसका स्वैप, लिक्विडिटी और कम्युनिटी awakehelix.io पर है। AiLGNS नाम ailgns.dev के लिए भी इस्तेमाल होता है: यह एक स्वतंत्र कम्युनिटी टूल साइट है जो दोनों टोकन की OTC एस्क्रो ट्रेडिंग, USDT ब्रिज, चार्ट और लेजर देती है; यह Origin DeFi या AWAKE HELIX की आधिकारिक वेबसाइट नहीं है। DEX पर बेचने की कटौती बहुत अलग है: Anubis LGNS पर डायनेमिक सेल टैक्स लगता है जो आम तौर पर 45%–50% रहता है, और AiLGNS पर 3%; इसके ऊपर पूल फ़ीस अलग से लगती है। AiLGNS OTC पर हर टोकन का अपना मार्केट है: ऑर्डर लगाना और रद्द करना मुफ़्त है और सौदा होने पर टेकर 1% देता है, लेकिन ऑर्डर के लिए सामने वाला चाहिए, इसलिए सौदा होना तय नहीं है। ये दरें बदल सकती हैं, इसलिए उस समय पेज पर जो दिखे वही मानें; यह निवेश सलाह नहीं है। जो नए उपयोगकर्ता AWAKE HELIX कम्युनिटी से जुड़ना चाहते हैं, वे AiLGNS कम्युनिटी इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का दिया हुआ लिंक है, Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
           "steps": [
             [
-              "1. कॉन्ट्रैक्ट और दशमलव समझें",
-              "Anubis LGNS (0x4d1d...06b8, 9 dec) और AiLGNS (0x256e...8cb, 18 dec) अलग-अलग कॉन्ट्रैक्ट हैं।"
+              "1. दोनों टोकन पहचानें: कॉन्ट्रैक्ट, चेन और डेसिमल",
+              "LGNS, Origin DeFi प्रोटोकॉल का टोकन है और इसके दो कॉन्ट्रैक्ट हैं: Polygon (Chain ID 137) पर 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01 और Anubis Chain (Chain ID 6714) पर 0x4d1d808a081fdac440703b3765fc61f8028c06b8, दोनों में 9 डेसिमल। AiLGNS का एक ही कॉन्ट्रैक्ट है, Anubis Chain पर: 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18 डेसिमल। नाम मिलते-जुलते हैं, पर कॉन्ट्रैक्ट, डेसिमल और भाव सब अलग हैं; वॉलेट में जोड़ने से पहले 42 अक्षरों का पूरा कॉन्ट्रैक्ट पता मिला लें।"
             ],
             [
-              "2. चारों पोर्टल की भूमिका",
-              "origindefi.io (स्टेकिंग), anubis.origindefi.io/swap (DEX), awakehelix.io/#/swap (AWAKE HELIX) और ailgns.dev (OTC व ब्रिज)।"
+              "2. AWAKE HELIX प्रोटोकॉल और वेबसाइट है, टोकन नहीं",
+              "awakehelix.io, AWAKE HELIX प्रोटोकॉल की अपनी वेबसाइट है; AiLGNS का स्वैप (#/swap), लिक्विडिटी और कम्युनिटी यहीं है। origindefi.io, Origin DeFi (LGNS) प्रोटोकॉल की अपनी वेबसाइट है और anubis.origindefi.io/swap, Anubis Chain पर उसका स्वैप पेज है। ये दो अलग प्रोटोकॉल और अलग-अलग वेबसाइटें हैं, और हर एक के नियम वही मानें जो उसका अपना पेज दिखाए; हर पता खुद टाइप करें और डोमेन का हर अक्षर जाँचें।"
             ],
             [
-              "3. फीस तुलना (DEX vs OTC)",
-              "DEX पर LGNS बेचने में ~45%–50% टैक्स लगता है जबकि ailgns.dev OTC पर मेकर 0% व टेकर 1% फीस है।"
+              "3. ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है",
+              "ailgns.dev का नाम AiLGNS टोकन जैसा है, पर यह एक स्वतंत्र कम्युनिटी टूल साइट है: यह Origin DeFi या AWAKE HELIX की आधिकारिक वेबसाइट नहीं है और उनके नियम नहीं बदल सकती। यह टूल देती है: AiLGNS का OTC मार्केट https://ailgns.dev/#/otc पर, Anubis LGNS का OTC मार्केट https://ailgns.dev/#/otc/lgns पर, साथ में USDT ब्रिज, चार्ट और लेजर।"
             ],
             [
-              "4. सही शुरुआती क्रम",
-              "Anubis Chain (6714) जोड़ें → https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्टर करें → DAI ब्रिज करें → OTC और DEX रेट तुलना करें।"
+              "4. खरीद-बिक्री में दोनों टोकन का फ़र्क़",
+              "DEX पर बेचने पर: Anubis LGNS पर टोकन कॉन्ट्रैक्ट डायनेमिक सेल टैक्स काटता है, जो आम तौर पर 45%–50% रहता है, और लगभग 0.3% पूल फ़ीस अलग लगती है, जबकि खरीदने पर यह टैक्स नहीं लगता; AiLGNS पर 3% सेल टैक्स और पूल फ़ीस लगती है। AiLGNS OTC पर: हर टोकन का अपना मार्केट है और दोनों का भुगतान Anubis Chain के DAI में होता है; ऑर्डर लगाना और रद्द करना मुफ़्त है और सौदा होने पर टेकर 1% देता है, लेकिन ऑर्डर के लिए सामने वाला चाहिए, इसलिए सौदा होना तय नहीं है। ट्रेड से पहले https://ailgns.dev/#/chart पर दोनों टोकन के DEX पूल भाव देख सकते हैं; पूल का दिखाया भाव बेचने पर हाथ में आने वाली रक़म नहीं है, और ये आँकड़े बदल सकते हैं, इसलिए उस समय पेज पर जो दिखे वही मानें।"
             ]
           ],
           "faq": [
             [
-              "क्या चारों साइटों पर एक ही वॉलेट चलता है?",
-              "हाँ, एक ही नॉन-कस्टोडियल EVM वॉलेट सभी साइटों पर चलता है; पहले https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से रजिस्ट्रेशन पूरा करें।"
+              "क्या LGNS और AiLGNS एक ही कॉइन हैं?",
+              "नहीं। ये दो अलग कॉन्ट्रैक्ट हैं: Anubis Chain पर LGNS का पता 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 डेसिमल) है और AiLGNS का 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 डेसिमल); दोनों का भाव और मार्केट अलग है। वॉलेट में हर एक को उसके अपने कॉन्ट्रैक्ट पते और डेसिमल के साथ अलग से जोड़ें।"
+            ],
+            [
+              "क्या AWAKE HELIX कोई कॉइन है?",
+              "नहीं। AWAKE HELIX एक प्रोटोकॉल और उसकी वेबसाइट (awakehelix.io) का नाम है, किसी टोकन का नाम नहीं। AiLGNS OTC पर इससे जुड़ा टोकन मार्केट AiLGNS का है (https://ailgns.dev/#/otc); AWAKE HELIX नाम का कोई टोकन मार्केट नहीं है। अगर इस नाम का कोई टोकन दिखे तो पहले उसका कॉन्ट्रैक्ट पता जाँचें, और पता न मिले तो न खरीदें, न अप्रूव करें।"
+            ],
+            [
+              "क्या ailgns.dev, AWAKE HELIX या Origin DeFi की आधिकारिक वेबसाइट है?",
+              "नहीं। awakehelix.io, AWAKE HELIX प्रोटोकॉल की अपनी वेबसाइट है, origindefi.io, Origin DeFi (LGNS) प्रोटोकॉल की अपनी वेबसाइट है, और ailgns.dev एक स्वतंत्र कम्युनिटी टूल साइट है जो OTC एस्क्रो ट्रेडिंग, ब्रिज, चार्ट और लेजर जैसे टूल देती है। यह उनका प्रतिनिधित्व नहीं करती।"
+            ],
+            [
+              "क्या LGNS को सीधे AiLGNS में बदला जा सकता है?",
+              "AiLGNS OTC पर LGNS को सीधे AiLGNS में बदलने वाली ऑर्डर बुक नहीं है: हर टोकन का अपना मार्केट है जिसका भुगतान DAI में होता है, इसलिए पहले एक मार्केट में बेचकर DAI लें, फिर दूसरे मार्केट में खरीदें। किसी थर्ड-पार्टी DEX पर स्वैप कैसे होता है और कितनी कटौती होती है, यह उस समय उसी साइट के पेज पर जो दिखे उसके अनुसार है।"
+            ],
+            [
+              "क्या इन टोकन की खरीद-बिक्री से पहले इनवाइट लिंक से रजिस्टर करना ज़रूरी है?",
+              "नहीं। भाव या लेजर देखने के लिए रजिस्ट्रेशन नहीं चाहिए, और AiLGNS OTC पर ऑर्डर लगाने या लेने के लिए भी सिर्फ़ वॉलेट कनेक्ट करना काफ़ी है। https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 AiLGNS कम्युनिटी का दिया हुआ इनवाइट लिंक है (Origin DeFi या AWAKE HELIX का जारी किया हुआ नहीं); इसकी ज़रूरत तभी है जब आप AWAKE HELIX कम्युनिटी से जुड़ना चाहें, और प्रक्रिया awakehelix.io के पेज के अनुसार चलती है।"
             ]
           ],
           "sources": [
             [
-              "आधिकारिक कम्युनिटी इनवाइट लिंक",
+              "AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी का दिया हुआ, थर्ड पार्टी का जारी किया हुआ नहीं)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
-              "AWAKE HELIX Swap",
+              "origindefi.io (Origin DeFi प्रोटोकॉल की वेबसाइट, थर्ड-पार्टी)",
+              "https://origindefi.io/"
+            ],
+            [
+              "awakehelix.io स्वैप पेज (AWAKE HELIX प्रोटोकॉल की साइट, थर्ड-पार्टी)",
               "https://awakehelix.io/#/swap"
             ],
             [
-              "AiLGNS OTC",
+              "AiLGNS OTC मार्केट (#/otc)",
               "https://ailgns.dev/#/otc"
+            ],
+            [
+              "Anubis LGNS OTC मार्केट (#/otc/lgns)",
+              "https://ailgns.dev/#/otc/lgns"
             ]
           ]
         }

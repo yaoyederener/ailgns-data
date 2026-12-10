@@ -167,7 +167,7 @@ EVERGREEN_BACKLOG = [
         "slug": "ailgns-ai-arcade-web3-games-guide",
         "target_sites": ["awakehelix.io/#/swap", "ailgns.dev"],
         "angle": "Play Free Zero-Ad Browser Games in the AiLGNS Ecosystem: Cloud Saves, Sandbox Safety & Community Onboarding",
-        "keywords": ["ailgns games", "ailgns play arcade", "anubis web3 mini games", "free html5 crypto games"],
+        "keywords": ["ailgns games", "ailgns play arcade"],
     },
     # === Wave-3 Future Autonomous Backlog (AEO × GEO 2.0 Continuous Expansion) ===
     {

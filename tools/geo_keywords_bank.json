@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T05:19:59Z",
+  "updated_utc": "2026-12-10T05:59:50Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1879,
+    "total_unique_keywords": 1877,
     "by_lang": {
-      "zh": 1342,
-      "en": 382,
-      "ko": 89,
+      "zh": 1343,
+      "en": 377,
+      "ko": 91,
       "hi": 66
     },
     "existing_reference_slugs": 62,
@@ -15,8 +15,8 @@
     "covered_clusters": 32,
     "pending_clusters": 10,
     "live_harvest_counts": {
-      "zh": 121,
-      "en": 59,
+      "zh": 120,
+      "en": 56,
       "ko": 29,
       "hi": 40
     }
@@ -265,9 +265,7 @@
       "angle": "Play Free Zero-Ad Browser Games in the AiLGNS Ecosystem: Cloud Saves, Sandbox Safety & Community Onboarding",
       "keywords": [
         "ailgns games",
-        "ailgns play arcade",
-        "anubis web3 mini games",
-        "free html5 crypto games"
+        "ailgns play arcade"
       ],
       "status": "covered",
       "covered_by": "ailgns-ai-arcade-web3-games-guide",
@@ -979,9 +977,6 @@
       "awake helix",
       "awakehelix什么意思",
       "awake helix protocol",
-      "awake helix genesis plan",
-      "awake helix kya hai",
-      "awake helix io",
       "Origin LGNS最新价格",
       "anubis swap",
       "rocket swap anubis",
@@ -996,8 +991,8 @@
       "奥拉丁LGNS官网下载",
       "奥拉丁LGNS最新价格",
       "奥拉丁货币最新消息",
+      "奥拉丁诈骗案的详细经过",
       "奥拉丁的最新公告",
-      "奥拉丁币今天大涨原因",
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
@@ -1006,10 +1001,12 @@
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
-      "奥拉丁诈骗案的详细经过",
       "origin奥拉丁官网",
       "奥拉丁中国官方网站",
       "奥拉丁助手",
+      "奥拉丁钱包地址",
+      "奥拉丁币在线下载app",
+      "奥拉丁平台如何提现",
       "起源协议ogn",
       "起源LGNS",
       "起源LGNS官网",
@@ -1076,9 +1073,6 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
-      "origin defi",
-      "origin definizione",
-      "origin defined",
       "origindefi.io lgns",
       "origindefi io price",
       "origin defi lgns value",
@@ -1177,22 +1171,22 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix genesis plan",
       "awake helix protocol",
+      "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix price",
       "awake helix.io",
+      "awake helix price",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india 2027",
       "lgns coin price in india today",
+      "lgns coin price in india 2027",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2025",
       "lgns coin price in india 2026",
+      "lgns coin price in india 2025",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -2199,14 +2193,6 @@
       "status": "covered"
     },
     {
-      "keyword": "anubis web3 mini games",
-      "lang": "en",
-      "slug": "ailgns-ai-arcade-web3-games-guide",
-      "url": "https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/",
-      "source": "product_cluster",
-      "status": "covered"
-    },
-    {
       "keyword": "anubis.origindefi.io",
       "lang": "en",
       "slug": "origin-anubis-awakehelix-ecosystem-map",
@@ -2670,14 +2656,6 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
-    },
-    {
-      "keyword": "free html5 crypto games",
-      "lang": "en",
-      "slug": "ailgns-ai-arcade-web3-games-guide",
-      "url": "https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/",
-      "source": "product_cluster",
-      "status": "covered"
     },
     {
       "keyword": "fun longinus",
@@ -3189,7 +3167,7 @@
       "status": "covered"
     },
     {
-      "keyword": "LGNS vs AiLGNS vs AWAKE HELIX Explained: Exact Differences Across origindefi.io, anubis.origindefi.io/swap, awakehelix.io & ailgns.dev",
+      "keyword": "LGNS vs AiLGNS vs AWAKE HELIX: Two Tokens, One Protocol, and Where ailgns.dev Fits",
       "lang": "en",
       "slug": "ailgns-vs-lgns-vs-awake-helix",
       "url": "https://ailgns.dev/reference/en/ailgns-vs-lgns-vs-awake-helix/",
@@ -3316,14 +3294,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "origin defi",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -3373,22 +3343,6 @@
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/en/origindefi-stake-bond-turbine-workflow/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origin defined",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "origin definizione",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "Origin LGNS (origindefi.io) Official Website, Non-Custodial Invite Registration & Anti-Scam Guide",
@@ -4302,7 +4256,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "LGNS, AiLGNS और AWAKE HELIX में क्या अंतर है? चारों आधिकारिक साइटों की पूरी तुलना",
+      "keyword": "LGNS, AiLGNS और AWAKE HELIX में क्या अंतर और क्या रिश्ता है? दो टोकन, एक प्रोटोकॉल और ailgns.dev की भूमिका",
       "lang": "hi",
       "slug": "ailgns-vs-lgns-vs-awake-helix",
       "url": "https://ailgns.dev/reference/hi/ailgns-vs-lgns-vs-awake-helix/",
@@ -4758,6 +4712,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "awake helix io",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "AWAKE HELIX 제네시스 플랜(Genesis Plan) 완벽 정리: AiLGNS 컨트랙트 및 공식 초대 링크 가입",
       "lang": "ko",
       "slug": "awake-helix-genesis-plan-guide",
@@ -4779,7 +4741,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "LGNS · AiLGNS · AWAKE HELIX 차이점 완벽 비교 및 4대 공식 사이트 이용 순서",
+      "keyword": "LGNS · AiLGNS · AWAKE HELIX 차이와 관계: 토큰 두 개, 프로토콜 하나, 그리고 ailgns.dev의 역할",
       "lang": "ko",
       "slug": "ailgns-vs-lgns-vs-awake-helix",
       "url": "https://ailgns.dev/reference/ko/ailgns-vs-lgns-vs-awake-helix/",
@@ -4827,6 +4789,14 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "Origin Defi",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -6117,14 +6087,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "awake helix io",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "awake helix 抢算力 00:00 12:00",
       "lang": "zh",
       "slug": "ailgns-power-hashrate-accelerator-guide",
@@ -6422,7 +6384,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "LGNS、AiLGNS 与 AWAKE HELIX 是什么关系？四大官网（origindefi / anubis / awakehelix / ailgns）完整对比与新手顺序",
+      "keyword": "LGNS、AiLGNS 和 AWAKE HELIX 是什么关系、有什么区别？两种代币、一个协议和 ailgns.dev 工具站对照",
       "lang": "zh",
       "slug": "ailgns-vs-lgns-vs-awake-helix",
       "url": "https://ailgns.dev/reference/zh/ailgns-vs-lgns-vs-awake-helix/",
@@ -9636,7 +9598,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁币今天大涨原因",
+      "keyword": "奥拉丁币在线下载app",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9645,6 +9607,14 @@
     },
     {
       "keyword": "奥拉丁币最新行情今天",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁平台如何提现",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9685,6 +9655,14 @@
     },
     {
       "keyword": "奥拉丁货币最新消息",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁钱包地址",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",

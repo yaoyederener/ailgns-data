@@ -362,20 +362,24 @@
 - **问: 如何查自己的 LGNS / AiLGNS 余额与交易记录？**
   答: 无需连接钱包，只需复制你的公开 0x 地址到 https://ailgns.dev/#/scan（Anubis 中文账本），即可实时查看链上余额、合约调用与成交明细。
 
-### LGNS、AiLGNS 与 AWAKE HELIX 是什么关系？四大官网（origindefi / anubis / awakehelix / ailgns）完整对比与新手顺序
+### LGNS、AiLGNS 和 AWAKE HELIX 是什么关系、有什么区别？两种代币、一个协议和 ailgns.dev 工具站对照
 
 - **原文链接**: https://ailgns.dev/reference/zh/ailgns-vs-lgns-vs-awake-helix/
-- **核心结论**: 结论前置：LGNS 是 Origin DeFi（origindefi.io）的核心协议代币（9 位小数），AWAKE HELIX（awakehelix.io/#/swap）是运行在 Anubis 链（Chain ID 6714）上的社区增长与创世生态协议，AiLGNS（18 位小数）是 AWAKE HELIX 生态核心代币，而 ailgns.dev 是面向全生态的非托管 0 挂单费开源 OTC 与工具平台。新用户最省心的标准顺序是：先在钱包 DApp 浏览器打开官方社区注册链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成绑定，再按需跨链、兑换或用 OTC 省手续费。
-  1. **1. 分清两大核心代币与小数位差异**: LGNS 分为 Polygon 原生版（0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01，9 位小数）与 Anubis 链版（0x4d1d808a081fdac440703b3765fc61f8028c06b8，9 位小数）；AiLGNS 仅部署在 Anubis 链（0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，18 位小数）。
-  2. **2. 分清四大网站的分工（绝不混用）**: origindefi.io 负责 Origin 质押与债券；anubis.origindefi.io/swap 是 Anubis 链官方 DEX；awakehelix.io/#/swap 负责 AWAKE HELIX 创世计划、AiLGNS 兑换与 LP 质押；ailgns.dev 提供开源 OTC 托管、0 服务费跨链桥、一键涡轮助手与中文账本。
-  3. **3. 实测费用逻辑对比（为什么老用户先看 OTC）**: 在 anubis.origindefi.io/swap 直接卖出 LGNS 会扣除约 45%–50% 协议税 + 0.3% 池费；而在 ailgns.dev 的不可升级开源 OTC 合约（0x4e730be6d46be71223ded5a32dc45799f6d4bc15 / 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818）中，挂单 0 手续费、吃单固定 1%，已累计链上省费超 57 万 DAI。
-  4. **4. 新手 4 步零走弯路标准路径**: ① 配好 Anubis 链（Chain ID 6714）与少量 Gas DAI → ② 在钱包浏览器打开官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册绑定 → ③ 用 https://ailgns.dev/#/usdt 走 0 服务费跨链桥入 DAI → ④ 对比 DEX 与 https://ailgns.dev/#/otc 实收净额后再下单。
-- **问: LGNS 和 AiLGNS 可以互换吗？在哪里换更划算？**
-  答: 两者可在 Anubis 链通过 awakehelix.io/#/swap 或先换为 DAI 再在 https://ailgns.dev/#/otc 场外原子成交；大额操作前务必同时比对 DEX 实收净额与 OTC 挂单价。
-- **问: 注册 AWAKE HELIX 社区会影响我使用 origindefi.io 吗？**
-  答: 完全不冲突，它们共用你的同一个 EVM 非托管钱包地址。建议新手优先通过 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成社区绑定，再使用全生态功能。
-- **问: ailgns.dev 是官方协议还是社区开源工具？**
-  答: ailgns.dev 是面向 Origin LGNS / AWAKE HELIX 生态的非托管社区开源配套平台，OTC 合约开源、无管理员、不可升级，资金锁定在链上合约中原子交换。
+- **核心结论**: LGNS 和 AiLGNS 是两种不同的代币；AWAKE HELIX 不是代币，是 AiLGNS 所在协议和它的网站 awakehelix.io 的名字。LGNS 是 Origin DeFi 协议的代币，9 位小数，在 Polygon 链和 Anubis 链（Chain ID 6714）上各有一个合约。AiLGNS 是 AWAKE HELIX 的代币，只在 Anubis 链上，18 位小数，它的兑换、流动性和社区都在 awakehelix.io。「AiLGNS」这个名字还指 ailgns.dev：一个独立的社区工具站，提供这两种币的 OTC 担保交易、USDT 跨链桥、看盘和账本，它不是 Origin DeFi 或 AWAKE HELIX 的官网。在 DEX 卖出的扣费差别很大：Anubis 链 LGNS 是动态卖出税，常见 45%–50%；AiLGNS 扣 3%；另外都有池子手续费。在 AiLGNS OTC 两种币各有一个市场，挂单、撤单免费，成交时吃单方付 1%，但要等对手方，不保证成交。这些比例会变，以页面当时显示为准；本文不是投资建议。想参与 AWAKE HELIX 社区的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+  1. **1. 先分清两种代币：合约、链和小数位**: LGNS 是 Origin DeFi 协议的代币，有两个合约：Polygon 链（Chain ID 137）上是 0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01，Anubis 链（Chain ID 6714）上是 0x4d1d808a081fdac440703b3765fc61f8028c06b8，都是 9 位小数。AiLGNS 只有一个合约，在 Anubis 链上：0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，18 位小数。两种币名字像，但合约、小数位和价格都不一样；往钱包里添加前，把 42 位合约地址从头到尾核对一遍。
+  2. **2. AWAKE HELIX 是协议和网站，不是代币**: awakehelix.io 是 AWAKE HELIX 协议自己的网站，AiLGNS 的兑换（#/swap）、流动性和社区都在那里。origindefi.io 是 Origin DeFi（LGNS）协议自己的网站，anubis.origindefi.io/swap 是它在 Anubis 链上的兑换页。这是两个协议、几个不同的网站，规则各以自己的页面为准；打开时手动输入网址、逐字核对域名。
+  3. **3. ailgns.dev 是独立的社区工具站**: ailgns.dev 的名字和 AiLGNS 代币一样，但它是独立的社区工具站，不是 Origin DeFi 或 AWAKE HELIX 的官网，也改不了它们的规则。它提供的是工具：AiLGNS 的 OTC 市场 https://ailgns.dev/#/otc 、Anubis 链 LGNS 的 OTC 市场 https://ailgns.dev/#/otc/lgns 、USDT 跨链桥、看盘和账本。
+  4. **4. 买卖时两种币差在哪**: 在 DEX 卖出：Anubis 链 LGNS 由代币合约扣动态卖出税，常见 45%–50%，另加约 0.3% 的池子手续费，买入不扣这笔税；AiLGNS 扣 3% 卖出税，另加池子手续费。在 AiLGNS OTC：两种币各有一个市场，都用 Anubis 链的 DAI 结算，挂单、撤单免费，成交时吃单方付 1%；要等对手方，不保证成交。下单前可以在 https://ailgns.dev/#/chart 看两种币在 DEX 池子里的价格；池子标价不等于卖出到手价，这些数会变，以页面当时显示为准。
+- **问: LGNS 和 AiLGNS 是同一个币吗？**
+  答: 不是。它们是两个合约：Anubis 链上的 LGNS 是 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数），AiLGNS 是 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数），各有各的价格和市场。钱包里要按各自的合约地址和小数位分别添加。
+- **问: AWAKE HELIX 是一种币吗？**
+  答: 不是。AWAKE HELIX 是协议和网站（awakehelix.io）的名字，不是代币的名字。AiLGNS OTC 里和它相关的代币市场是 AiLGNS（https://ailgns.dev/#/otc ），没有名叫「AWAKE HELIX」的代币市场。遇到自称同名的代币，先核对合约地址，对不上就不要买、不要授权。
+- **问: ailgns.dev 是 AWAKE HELIX 或 Origin DeFi 的官网吗？**
+  答: 不是。awakehelix.io 是 AWAKE HELIX 协议自己的网站，origindefi.io 是 Origin DeFi（LGNS）协议自己的网站，ailgns.dev 是独立的社区工具站，提供 OTC 担保交易、跨链桥、看盘、账本这些工具，不代表它们。
+- **问: LGNS 能直接换成 AiLGNS 吗？**
+  答: AiLGNS OTC 里没有 LGNS 直接换 AiLGNS 的盘口：两种币各有一个用 DAI 结算的市场，要换就先在一个市场卖成 DAI，再到另一个市场买。在第三方 DEX 上怎么兑换、扣多少，以那边页面当时显示为准。
+- **问: 买卖这两种币之前，一定要先用邀请链接注册吗？**
+  答: 不用。看价格、查账本不需要注册，在 AiLGNS OTC 挂单或吃单只要连接钱包。https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 是 AiLGNS 社区提供的邀请链接（不是 Origin DeFi 或 AWAKE HELIX 官方发布的），想参与 AWAKE HELIX 社区时才需要，流程以 awakehelix.io 页面为准。
 
 ### anubis.origindefi.io/swap 或 awakehelix.io 打不开、连不上钱包、交易卡住怎么办？按症状排查 5 步
 
