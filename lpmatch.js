@@ -1926,8 +1926,8 @@
 
   function progressBarHtml(bt) {
     var cAt = batchCloseAt(bt), lAt = batchLaunchAt(bt), leftMs = cAt - Date.now(), isExp = isBatchExpired(bt), inProc = isBatchProcessing(bt), isUrg = !isExp && leftMs > 0 && leftMs < 6 * 3600e3;
-    var ailTxt = "已拼 <b>" + fmtNum(bt.ailQueuedNum || 0, 4) + " AiLGNS</b>" + (bt.ailQueuedDai > 0 ? (" <small>(≈$" + fmtNum(bt.ailQueuedDai, 0) + ")</small>") : "");
-    var bTxt = "已拼 <b>" + fmtNum(bt.tokBQueuedNum || 0, bt.tokBDec === 9 ? 0 : 4) + " " + esc(bt.tokBSym) + "</b>" + (bt.tokBQueuedAilEq > 0 ? (" <small>(≈" + fmtNum(bt.tokBQueuedAilEq, 2) + " AiLGNS)</small>") : "");
+    var ailTxt = T("全池已拼") + " <b>" + fmtNum(bt.ailQueuedNum || 0, 4) + " AiLGNS</b>" + (bt.ailQueuedDai > 0 ? (" <small>(≈$" + fmtNum(bt.ailQueuedDai, 0) + ")</small>") : "");
+    var bTxt = T("全池已拼") + " <b>" + fmtNum(bt.tokBQueuedNum || 0, bt.tokBDec === 9 ? 0 : 4) + " " + esc(bt.tokBSym) + "</b>" + (bt.tokBQueuedAilEq > 0 ? (" <small>(≈" + fmtNum(bt.tokBQueuedAilEq, 2) + " AiLGNS)</small>") : "");
     var ruleLine = inProc
       ? ('🛠️ 1 天处理期中 · 预计发车：<b>' + fmtDateTime(lAt) + '</b>（剩余 <span class="lm-cd-val urgent" data-lm-cd="' + lAt + '" data-nolang>' + fmtCountdown(lAt - Date.now()) + "</span>）")
       : ('⏰ 收单截止：<b>' + fmtDateTime(cAt) + '</b>（<span class="lm-cd-val' + (isExp ? " full" : isUrg ? " urgent" : "") + '" data-lm-cd="' + cAt + '"' + (isExp ? "" : " data-nolang") + ">" + fmtCountdown(leftMs) + '</span>）· 预计发车：<b>' + fmtDateTime(lAt) + "</b>");
@@ -1954,7 +1954,7 @@
         "</div>" +
         '<div class="lm-pb sm"><i class="c" style="width:' + (bt.ailFillPct || 0) + '%"></i></div>' +
         '<div class="lm-sb-bot">' +
-          ('<span>' + T("已拼") + " <b>" + fmtNum(bt.ailQueuedNum || 0, 2) + " AiLGNS</b></span>") +
+          ('<span>' + T("全池已拼") + " <b>" + fmtNum(bt.ailQueuedNum || 0, 2) + " AiLGNS</b></span>") +
           "<small>≈ $" + fmtNum(bt.ailQueuedDai || 0, 0) + "</small>" +
         "</div>" +
       "</div>";
@@ -1966,7 +1966,7 @@
         "</div>" +
         '<div class="lm-pb sm"><i class="l" style="width:' + (bt.tokBFillPct || 0) + '%"></i></div>' +
         '<div class="lm-sb-bot">' +
-          ("<span>" + T("已拼") + " <b>" + fmtNum(bt.tokBQueuedNum || 0, bt.tokBDec === 9 ? 0 : 4) + " " + esc(bt.tokBSym) + "</b></span>") +
+          ("<span>" + T("全池已拼") + " <b>" + fmtNum(bt.tokBQueuedNum || 0, bt.tokBDec === 9 ? 0 : 4) + " " + esc(bt.tokBSym) + "</b></span>") +
           "<small>≈ " + fmtNum(bt.tokBQueuedAilEq || 0, 2) + " AiLGNS</small>" +
         "</div>" +
       "</div>";
@@ -2071,7 +2071,7 @@
           : cm.isFull
             ? ('<small class="lm-c-rem">' + T("等待发车") + "</small>")
             : ('<small class="lm-c-rem">' + (c.key === "ailgns" ? T("自动智能配池") : (c.key === prioFirst ? ("🔥 " + T("优先配对 · 不限额")) : T("不限额度"))) + "</small>" +
-               '<span class="lm-c-sub">' + T("已拼") + " " + compactTokAmt(c.sym, cm.queuedTokSum) + "</span>");
+               '<span class="lm-c-sub">' + T("全池") + " " + compactTokAmt(c.sym, cm.queuedTokSum) + "</span>");
         return '<button type="button" class="lm-coin' + (active ? " on" : "") + (!cm.hasOpen ? " off" : cm.isFull ? " full" : "") + '" data-lmcoin="' + c.key + '"' + (!cm.avail ? " disabled" : "") + ">" +
           '<div class="lm-c-top"><img src="' + c.ico + '" alt=""><b>' + c.sym + "</b></div>" +
           aprLine + remLine +

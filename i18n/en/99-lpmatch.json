@@ -272,5 +272,7 @@
   "续期 1 年预计": "Est. 1-Year Renewal",
   "请在钱包签名 0 Gas 将": "Sign 0-Gas in wallet to compound",
   "复投进当前拼车期次（不花钱）…": "into current pooling round (free)…",
-  "满 {0} 天不撤自动续期免扣 {1}% POL": "Auto-renewing after {0}d skips {1}% POL exit fee"
+  "满 {0} 天不撤自动续期免扣 {1}% POL": "Auto-renewing after {0}d skips {1}% POL exit fee",
+  "全池已拼": "Pool Total",
+  "全池": "Pool"
 }

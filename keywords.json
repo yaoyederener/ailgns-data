@@ -22457,7 +22457,7 @@
         "zh": "https://ailgns.dev/reference/zh/faq/"
       },
       "answers": {
-        "zh": "现在打开本站「💧 流动性助手」（ailgns.dev，入口：☰ 更多 → 官方助手 → 流动性助手，或从 LP 拼车页底部直达）就能一站式完成「单币一键加 LP 质押」「领排放/LFEO」与「撤押 + 0 税拆原币」：① 拆回原币：点「📤 撤池子」第 1 步从官方 Gauge 撤押（官方规则 95% LP 回钱包、5% 留存 POL 金库，同时自动结清未领排放），第 2 步点「一键 0 税拆回」即可直连官方 HelixRouter 无损拆回两种原币（AiLGNS + gLGNS / LGNS / DAI / A / USDT），拆完可直接持有或去 OTC 卖成 DAI；② 也可以不拆，直接把退回钱包的 AiLGNS/LGNS LP 凭证拿到 OTC LP 市场（ailgns.dev）整张卖掉（吃单 1% 手续费）；③ 只有一种币不想自己配双币，也可直接参与首页「🤝 LP 拼车」（#/lpmatch）。任何私聊说能帮你代拆 LP、索要私钥或助记词的都是骗子。"
+        "zh": "现在打开本站「💧 流动性助手」（ailgns.dev，入口：☰ 更多 → 官方助手 → 流动性助手，或从 LP 拼车页底部直达）就能一站式完成「单币一键加 LP 质押」「领排放/LFEO」与「撤押 + 0 税拆原币」：① 拆回原币：点「📤 撤池子」第 1 步从官方 Gauge 撤押（官方规则 95% LP 回钱包、5% 留存 POL 金库，同时自动结清未领排放），第 2 步点「一键 0 税拆回」即可直连官方 HelixRouter 无损拆回两种原币（AiLGNS + gLGNS / LGNS / DAI / A / USDT），拆完可直接持有或去 OTC 卖成 DAI；② 也可以不拆，直接把退回钱包的 AiLGNS/LGNS LP 凭证拿到 OTC LP 市场（ailgns.dev）整张卖掉（吃单 1% 手续费）；③ 只有一种币不想自己配双币，也可直接参与首页「🤝 LP 拼车」（ailgns.dev）；如果已从流动性助手 0 税拆回 AiLGNS + gLGNS，无需换币就能直接用这两个币分别参加单币拼车（如确实要换回 LGNS，请在 OTC 切到对应市场先换成 DAI 再买 LGNS，不要去外部 DEX 硬卖）。任何私聊说能帮你代拆 LP、索要私钥或助记词的都是骗子。"
       },
       "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
     },
