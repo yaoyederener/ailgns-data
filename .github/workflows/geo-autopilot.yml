@@ -1,17 +1,18 @@
 name: GEO/AEO 自动优化
 # 站长 2026-12-07：全自动、后端运行、前台不显示。
-# 2026-12-08：每日一次无人值守自迭代（UTC 06:23 ≈ 北京 14:23）。
+# 每小时第 23 分钟刷新；可选专题生成仍在 UTC 06:23 每天执行一次。
 #   流程：
 #     可选专题生成（有 DEEPSEEK_API_KEY 才跑，失败跳过）
 #     → 刷新链上遥测 → 重建四语静态页与 AI 知识库
 #     → 本地审计 + 迭代打分 → 逐页比对
 #     → 只提交生成物到 main → Cloudflare Pages
 #     → 线上审计 → IndexNow（百度/webhook 有密钥才推，失败不阻断）
-#   缺密钥 / 外部推送失败：记录并继续，绝不拖垮日更主循环。
+#   缺密钥 / 外部推送失败：记录并继续，绝不拖垮定时刷新流程。
 #   不改前台菜单 / UI / 钱包逻辑。
 on:
   schedule:
     - cron: "23 6 * * *"
+    - cron: "23 0-5,7-23 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -75,7 +76,7 @@ jobs:
 
       - name: 可选自迭代：有 DeepSeek 密钥才生成 1 篇四语专题（失败跳过）
         id: iterate_topic
-        if: github.event_name != 'push' && inputs.mode != 'audit'
+        if: inputs.mode != 'audit' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '23 6 * * *')
         continue-on-error: true
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}

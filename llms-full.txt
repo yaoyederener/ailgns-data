@@ -133,7 +133,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 ## Anubis guides
 
 - [中文](https://ailgns.dev/reference/zh/)
-- [在 Anubis 链上哪里可以用 DAI 买卖 LGNS？](https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/)
+- [AiLGNS 场外交易平台：AiLGNS OTC 入口与交易规则](https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/)
 - [怎样把 Polygon 上的 USDT 换成 Anubis 上的 DAI？](https://ailgns.dev/reference/zh/bridge/)
 - [Anubis 链 ID 是多少？钱包连不上时怎样检查 RPC？](https://ailgns.dev/reference/zh/anubis-network/)
 - [怎样核对 DeBox 发帖空投资格和申请状态？](https://ailgns.dev/reference/zh/post-airdrop/)

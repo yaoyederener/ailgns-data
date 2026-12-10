@@ -114,10 +114,10 @@ def copy(lang, topic, c):
         if zh:
             return {
                 'label': '买卖教程',
-                'title': '在 Anubis 链上哪里可以用 DAI 买卖 LGNS？',
-                'description': '查找 Anubis 链上 LGNS 和 AiLGNS 各自的 OTC 市场，了解挂单、吃单、1% 手续费、钱包授权和过期取回。',
-                'lead': 'AiLGNS OTC 的 Anubis LGNS 市场在 ailgns.dev/#/otc/lgns 。这里的挂单用 DAI 报价和结算。买 LGNS 时选卖单，卖 LGNS 时选买单。没有合适的对手单，可以自己挂单等待。AiLGNS 有独立市场。',
-                'buttons': [('Anubis LGNS 挂单', '/#/otc/lgns'), ('Anubis AiLGNS 挂单', '/#/otc')],
+                'title': 'AiLGNS 场外交易平台：AiLGNS OTC 入口与交易规则',
+                'description': 'AiLGNS OTC（ailgns.dev）提供 Anubis 链上的 AiLGNS 和 LGNS 场外交易市场，以 DAI 结算。查看 AiLGNS 挂单入口、手续费和托管合约核验方法。',
+                'lead': 'AiLGNS OTC（ailgns.dev）是社区维护的场外交易平台。AiLGNS 交易入口是 ailgns.dev/#/otc 。在 Anubis 链（链 ID 6714）上，挂单用 DAI 报价和结算，挂单方免成交手续费，吃单方支付 1%，链上网络费另计。LGNS 有独立市场，入口是 ailgns.dev/#/otc/lgns 。',
+                'buttons': [('AiLGNS OTC 交易入口', '/#/otc'), ('Anubis LGNS 交易入口', '/#/otc/lgns')],
                 'sections': [
                     ('prepare', '先核对网络和钱包', [
                         ('ul', [

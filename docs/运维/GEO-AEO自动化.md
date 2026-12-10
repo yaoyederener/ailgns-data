@@ -6,7 +6,7 @@
 ## 1. 一句话架构
 
 ```
-每天 UTC 06:23（约北京时间 14:23）
+每小时第 23 分钟
   → 刷新 Anubis 区块 / OTC 省费 / 小游戏数量
   → tools/build.py 重建全部静态页 + 四语 llms 语料 + sitemap + feed + ai.txt + JSON-LD
   → tools/geo_audit.py --local 硬审计
@@ -80,7 +80,7 @@ python3 tools/geo_push.py --from-git
 
 工作流：`.github/workflows/geo-autopilot.yml`。目标是**站长不用每天管**：缺可选密钥就跳过对应能力，主循环（重建 + 审计 + 提交生成物）照常跑。
 
-- 自动：每天 UTC 06:23 触发一次；
+- 自动：每小时第 23 分钟触发一次；可选专题生成每天 UTC 06:23 触发；
 - 手动：Actions → **GEO/AEO 自动优化** → Run workflow；
   - `refresh`：完整刷新、提交、上线、推送；
   - `audit`：只体检当前线上，不改任何文件；

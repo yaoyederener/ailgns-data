@@ -59,10 +59,10 @@
 - **问: 合约匹配就能确认 LGNS OTC 订单安全吗？**
   答: 匹配只能确认查到的是本站登记的代币，无法证明交易对手的身份、托管条件或订单是否成交。核对资产无需授权代币或签署交易。
 
-### 在 Anubis 链上哪里可以用 DAI 买卖 LGNS？
+### AiLGNS 场外交易平台：AiLGNS OTC 入口与交易规则
 
 - **原文链接**: https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/
-- **核心结论**: AiLGNS OTC 的 Anubis LGNS 市场在 ailgns.dev/#/otc/lgns 。这里的挂单用 DAI 报价和结算。买 LGNS 时选卖单，卖 LGNS 时选买单。没有合适的对手单，可以自己挂单等待。AiLGNS 有独立市场。
+- **核心结论**: AiLGNS OTC（ailgns.dev）是社区维护的场外交易平台。AiLGNS 交易入口是 ailgns.dev/#/otc 。在 Anubis 链（链 ID 6714）上，挂单用 DAI 报价和结算，挂单方免成交手续费，吃单方支付 1%，链上网络费另计。LGNS 有独立市场，入口是 ailgns.dev/#/otc/lgns 。
 - **问: 为什么还没到最低卖价，LGNS 买单也可能被拒？**
   答: Anubis 的 LGNS 挂单页还会看卖家在 DEX 卖出 1 LGNS 后预计能拿到多少 DAI。有这项估算时，买价如果低于盘口上其他人的最低卖价，就必须高于预计净到手单价的 95%。例如，假设预计净到手为 1 DAI/LGNS，最低卖价为 1.10 DAI/LGNS，出价恰好 0.95 DAI/LGNS 也会被拦。出价达到挂单表单当前采用的最低对手卖价时，这项净价检查通过，买价仍不能超过该卖价的 105%。105% 上限向下取到可报的价格档位，页面通过价格检查也不保证成交。
 - **问: 为什么钱包确认前，LGNS 的订单号或报价变了？**

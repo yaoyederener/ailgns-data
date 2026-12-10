@@ -637,8 +637,8 @@
       "lang": "zh",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/zh/how-to-buy-sell-ailgns/",
-      "title": "在 Anubis 链上哪里可以用 DAI 买卖 LGNS？",
-      "summary": "AiLGNS OTC 的 Anubis LGNS 市场在 ailgns.dev/#/otc/lgns 。这里的挂单用 DAI 报价和结算。买 LGNS 时选卖单，卖 LGNS 时选买单。没有合适的对手单，可以自己挂单等待。AiLGNS 有独立市场。",
+      "title": "AiLGNS 场外交易平台：AiLGNS OTC 入口与交易规则",
+      "summary": "AiLGNS OTC（ailgns.dev）是社区维护的场外交易平台。AiLGNS 交易入口是 ailgns.dev/#/otc 。在 Anubis 链（链 ID 6714）上，挂单用 DAI 报价和结算，挂单方免成交手续费，吃单方支付 1%，链上网络费另计。LGNS 有独立市场，入口是 ailgns.dev/#/otc/lgns 。",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
