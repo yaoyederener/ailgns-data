@@ -1525,6 +1525,7 @@
 - **Full dump**: `https://ailgns.dev/llms-full.txt`
 - **Structured entity index**: `https://ailgns.dev/ai-index.json`
 - **AEO direct answers (4 languages)**: `https://ailgns.dev/aeo-answers.json`
+- **Keyword inventory (brand/product/long-tail)**: `https://ailgns.dev/keywords.json`
 - **Schema.org graph**: `https://ailgns.dev/schema-graph.jsonld`
 - **Sitemap (hreflang)**: `https://ailgns.dev/sitemap.xml`
 - **Atom feed**: `https://ailgns.dev/feed.xml`

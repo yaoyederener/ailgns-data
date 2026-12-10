@@ -230,7 +230,7 @@ location / {
 # AI 发现文件（2026-12-07，2026-12-08 补齐四语 llms + well-known）：不缓存。
 # 香港中转机如果存旧版，AI 爬虫会读到旧 robots / 旧知识库。
 # 这些文件都是 build.py 或 geo-factory 自动生成的，发版后必须立刻生效。
-location ~ ^/(robots\.txt|llms\.txt|llms-zh\.txt|llms-en\.txt|llms-ko\.txt|llms-hi\.txt|llms-full\.txt|ai-index\.json|aeo-answers\.json|schema-graph\.jsonld|ai\.txt|feed\.xml|sitemap\.xml|\.well-known/llms\.txt)$ {
+location ~ ^/(robots\.txt|llms\.txt|llms-zh\.txt|llms-en\.txt|llms-ko\.txt|llms-hi\.txt|llms-full\.txt|ai-index\.json|aeo-answers\.json|keywords\.json|schema-graph\.jsonld|ai\.txt|feed\.xml|sitemap\.xml|\.well-known/llms\.txt)$ {
     proxy_pass https://ailgns_origin;
     include $SN/ailgns-upstream.conf;
     proxy_read_timeout 30s;
@@ -301,7 +301,7 @@ case "${1:-status}" in
     write_snippets
     reload
     say "已刷新 GEO/AEO BYPASS 白名单（llms-zh/en/ko/hi/full + .well-known/llms.txt 等）"
-    for p in /llms-en.txt /llms-ko.txt /llms-hi.txt /.well-known/llms.txt /llms-zh.txt; do
+    for p in /llms-en.txt /llms-ko.txt /llms-hi.txt /.well-known/llms.txt /llms-zh.txt /keywords.json; do
       code=$(curl -s -o /dev/null -w "%{http_code}" --resolve ailgns.dev:443:127.0.0.1 "https://ailgns.dev$p" || true)
       say "自检 $p -> HTTP ${code:-err}"
     done

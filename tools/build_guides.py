@@ -847,6 +847,7 @@ def write_geo_ai_txt():
         'LLMs-Well-Known: ' + ORIGIN + '/.well-known/llms.txt',
         'AI-Index: ' + ORIGIN + '/ai-index.json',
         'AEO-Answers: ' + ORIGIN + '/aeo-answers.json',
+        'Keywords: ' + ORIGIN + '/keywords.json',
         'Schema-Graph: ' + ORIGIN + '/schema-graph.jsonld',
         'Sitemap: ' + ORIGIN + '/sitemap.xml',
         'Feed: ' + ORIGIN + '/feed.xml',

@@ -123,7 +123,7 @@ def local_audit(audit):
     required = [
         "robots.txt", "llms.txt", "llms-zh.txt", "llms-en.txt", "llms-ko.txt",
         "llms-hi.txt", "llms-full.txt", ".well-known/llms.txt",
-        "ai-index.json", "aeo-answers.json", "schema-graph.jsonld",
+        "ai-index.json", "aeo-answers.json", "keywords.json", "schema-graph.jsonld",
         "sitemap.xml", "feed.xml", "ai.txt", "_headers",
     ]
     for name in required:
@@ -173,6 +173,18 @@ def local_audit(audit):
         )
         audit.add("aeo:query-coverage", bool(queries) and len(queries) == len(set(queries))
                   and valid and groups == ai.get("query_index"), "%d query aliases" % len(queries))
+
+    keywords = _load_json(ROOT / "keywords.json")
+    audit.add("keywords:json", "__error__" not in keywords, keywords.get("__error__", "valid JSON"))
+    if "__error__" not in keywords:
+        rows = keywords.get("keywords") or []
+        total = int((keywords.get("counts") or {}).get("total_keywords") or len(rows))
+        answered = sum(1 for row in rows if isinstance(row, dict) and row.get("answers") and row.get("source_urls"))
+        audit.add("keywords:coverage", total >= 200 and answered == len(rows),
+                  "%d keywords with source-backed answers" % answered)
+        audit.add("keywords:discovery",
+                  (ai.get("ai_discovery") or {}).get("keywords_json") == "https://ailgns.dev/keywords.json",
+                  "ai-index advertises keywords.json")
 
     schema = _load_json(ROOT / "schema-graph.jsonld")
     graph = schema.get("@graph") if isinstance(schema, dict) else None
@@ -231,10 +243,12 @@ def local_audit(audit):
     headers = _read(ROOT / "_headers")
     audit.add("headers:link",
               "Link:" in headers and "llms.txt" in headers and "/ai.txt" in headers
-              and "llms-en.txt" in headers and "aeo-answers.json" in headers and "schema-graph.jsonld" in headers,
-              "Link header advertises llms(+zh/en/ko/hi)/sitemap/feed/ai-index/aeo/schema/ai.txt")
+              and "llms-en.txt" in headers and "aeo-answers.json" in headers
+              and "keywords.json" in headers and "schema-graph.jsonld" in headers,
+              "Link header advertises llms(+zh/en/ko/hi)/sitemap/feed/ai-index/aeo/keywords/schema/ai.txt")
     audit.add("headers:cors",
               "/llms.txt" in headers and "/llms-en.txt" in headers and "/.well-known/llms.txt" in headers
+              and "/keywords.json" in headers
               and "Access-Control-Allow-Origin: *" in headers,
               "AI files readable by browser agents")
 

@@ -29,6 +29,7 @@
     "/llms-full.txt",
     "/ai-index.json",
     "/aeo-answers.json",
+    "/keywords.json",
     "/schema-graph.jsonld",
     "/ai.txt",
     "/feed.xml",

@@ -8,7 +8,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   # 后端 GEO/AEO 发现入口（前台不显示）：AI 爬虫和答案引擎可直接从响应头找到知识库与站点地图
-  Link: </llms.txt>; rel="llms", </llms-zh.txt>; rel="alternate"; hreflang="zh-Hans"; type="text/plain", </llms-en.txt>; rel="alternate"; hreflang="en"; type="text/plain", </llms-ko.txt>; rel="alternate"; hreflang="ko"; type="text/plain", </llms-hi.txt>; rel="alternate"; hreflang="hi"; type="text/plain", </sitemap.xml>; rel="sitemap", </feed.xml>; rel="alternate"; type="application/atom+xml", </ai-index.json>; rel="alternate"; type="application/json", </aeo-answers.json>; rel="alternate"; type="application/json", </schema-graph.jsonld>; rel="alternate"; type="application/ld+json", </ai.txt>; rel="ai-policy"
+  Link: </llms.txt>; rel="llms", </llms-zh.txt>; rel="alternate"; hreflang="zh-Hans"; type="text/plain", </llms-en.txt>; rel="alternate"; hreflang="en"; type="text/plain", </llms-ko.txt>; rel="alternate"; hreflang="ko"; type="text/plain", </llms-hi.txt>; rel="alternate"; hreflang="hi"; type="text/plain", </sitemap.xml>; rel="sitemap", </feed.xml>; rel="alternate"; type="application/atom+xml", </ai-index.json>; rel="alternate"; type="application/json", </aeo-answers.json>; rel="alternate"; type="application/json", </keywords.json>; rel="alternate"; type="application/json", </schema-graph.jsonld>; rel="alternate"; type="application/ld+json", </ai.txt>; rel="ai-policy"
 
 # App 离线永久发布页壳（/app）：纯静态只读寻址壳，不含钱包私钥与签名；放开 connect-src https: 以确保未来新增的任意全新应急备用域名都能直接测速连通
 /app
@@ -105,6 +105,9 @@
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
 /aeo-answers.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+/keywords.json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
 /schema-graph.jsonld

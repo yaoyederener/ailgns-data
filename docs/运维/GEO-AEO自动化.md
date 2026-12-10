@@ -6,20 +6,22 @@
 ## 1. 一句话架构
 
 ```
-每小时第 23 分钟
+每小时 UTC :23
   → 刷新 Anubis 区块 / OTC 省费 / 小游戏数量
-  → tools/build.py 重建全部静态页 + 四语 llms 语料 + sitemap + feed + ai.txt + JSON-LD
+  → tools/build.py 重建全部静态页 + 四语 llms + keywords/aeo/ai-index + sitemap + feed + ai.txt + JSON-LD
   → tools/geo_audit.py --local 硬审计
   → tools/check_guides.py 逐页精确比对
-  → 只提交生成物到 main（不碰手写业务代码 / 不改前台 UI）
+  → tools/geo_churn.py 按稳定内容哈希还原「只有遥测时间戳变了」的文件
+  → 有真实内容变更才提交生成物到 main（不碰手写业务代码 / 不改前台 UI）
   → Cloudflare Pages 自动上线
   → tools/geo_audit.py --wait 600 --live 线上真实 UA 审计
-  → tools/geo_push.py 推送 IndexNow / 百度 / 可选 webhook
+  → tools/geo_push.py 推送 IndexNow / 百度 / 可选 webhook（语料未变则不扩推 CORE）
+可选专题生成：仅每天 UTC 06:23（有 DEEPSEEK_API_KEY 才跑，失败跳过）
 ```
 
 对应工作流：`.github/workflows/geo-autopilot.yml`。
 
-> **两条链路，别搞混**：① GitHub Actions 日更：重建/审计/提交生成物；若配置了 `DEEPSEEK_API_KEY` 还会尝试生成 1 篇四语专题（失败跳过）。② 服务器上的 `ailgns-geo-factory` 容器（可选）：北京时间 08:30/14:30 生成专题、21:30 刷新遥测。两条都只改生成物、不改前台 UI，靠 `git pull --rebase` 处理并发。没密钥、没容器时，日更仍会刷新已有语料与遥测。
+> **两条链路，别搞混**：① GitHub Actions 小时刷新：重建/审计/有变更才提交；每天 UTC 06:23 若配置了 `DEEPSEEK_API_KEY` 还会尝试生成 1 篇四语专题（失败跳过）。② 服务器上的 `ailgns-geo-factory` 容器（可选）：北京时间 08:30/14:30 生成专题、21:30 刷新遥测。两条都只改生成物、不改前台 UI，靠 `git pull --rebase` 处理并发。没密钥、没容器时，小时刷新仍会重建已有语料与遥测，但稳定内容未变则不提交。
 
 ## 2. 机器可读产物（全部无前台入口）
 
@@ -33,14 +35,15 @@
 | `/llms-full.txt` | 所有长上下文 AI | 单文件完整知识库 |
 | `/.well-known/llms.txt` | 寻找 well-known 发现入口的 Agent | 指向根目录四语 llms 与其它机器可读入口（避免 SPA HTML 回退） |
 | `/ai-index.json` | AI Agent / 搜索索引器 | 结构化实体、合约、语言、指南、引用说明、发现入口 |
-| `/aeo-answers.json` | 答案引擎 | 700+ 条四语「问题 → 直接答案 → 来源 URL」 |
+| `/aeo-answers.json` | 答案引擎 | 700+ 条四语「问题 → 直接答案 → 来源 URL」 + query_index |
+| `/keywords.json` | 搜索/AEO 关键词清单 | 品牌/产品/专题/FAQ 全量关键词 → 已有答案与 canonical URL（不编造事实） |
 | `/schema-graph.jsonld` | Schema.org / Google / Bing | Organization / WebSite / SoftwareApplication / Dataset / HowTo / FAQPage / DefinedTermSet |
 | `/sitemap.xml` | Google / Bing / 百度 / Yandex | 200+ 个页面，含 zh/en/ko/hi 互指 hreflang、x-default、按内容哈希维护的 lastmod |
 | `/feed.xml` | AI 爬虫 / 聚合器 | Atom「最近更新」50 条，稳定发现新页面 |
 | `/ai.txt` | AI 索引器 | 抓取/引用政策、首选引用名、知识库入口 |
 | `/robots.txt` | 全部爬虫 | 40+ 全球/中国 AI 与搜索爬虫显式放行；`Content-Signal` 允许搜索、AI 输入与训练 |
 | 每个 `/reference/**/index.html` | 所有 AI / 搜索 | 注入 JSON-LD：WebPage / Article / HowTo / FAQPage / BreadcrumbList |
-| `_headers` 的 `Link` | 支持 Link 头的爬虫 | 首页响应头直接给出 llms(+zh/en/ko/hi) / sitemap / feed / ai-index / aeo / schema / ai.txt |
+| `_headers` 的 `Link` | 支持 Link 头的爬虫 | 首页响应头直接给出 llms(+zh/en/ko/hi) / sitemap / feed / ai-index / aeo / keywords / schema / ai.txt |
 
 主站 `index.html` 和菜单里没有这些文件的链接；它们只通过 robots、sitemap、响应头、llms.txt 被发现。
 
@@ -76,11 +79,11 @@ python3 tools/geo_push.py --sitemap --dry-run
 python3 tools/geo_push.py --from-git
 ```
 
-## 5. GitHub Actions 配置（无人值守日更）
+## 5. GitHub Actions 配置（无人值守小时刷新）
 
-工作流：`.github/workflows/geo-autopilot.yml`。目标是**站长不用每天管**：缺可选密钥就跳过对应能力，主循环（重建 + 审计 + 提交生成物）照常跑。
+工作流：`.github/workflows/geo-autopilot.yml`。目标是**站长不用每天管**：缺可选密钥就跳过对应能力，主循环（重建 + 审计 + 有变更才提交）照常跑。
 
-- 自动：每小时第 23 分钟触发一次；可选专题生成每天 UTC 06:23 触发；
+- 自动：每小时第 23 分钟触发一次；专题自迭代仅 UTC 06:23；
 - 手动：Actions → **GEO/AEO 自动优化** → Run workflow；
   - `refresh`：完整刷新、提交、上线、推送；
   - `audit`：只体检当前线上，不改任何文件；
@@ -90,11 +93,11 @@ python3 tools/geo_push.py --from-git
 
 | 能力 | 谁跑 | 缺了会怎样 |
 | --- | --- | --- |
-| 链上遥测刷新 + 四语 llms / ai-index / aeo / schema / sitemap / feed 重建 | Actions 日更 | 必跑 |
-| 本地硬审计 + 逐页比对 + 只提交生成物 | Actions 日更 | 必跑；不过则不提交 |
-| 审计分数自迭代记录（`tools/geo_iterate.py`） | Actions 日更 | 对比上次分数，回归只记日志 |
-| IndexNow | Actions（仓库内 key 文件） | 自动；失败不阻断日更 |
-| 四语新专题（DeepSeek content factory） | Actions（有密钥时）或香港/云端 `geo-factory` 容器 | 无 `DEEPSEEK_API_KEY` → 跳过专题，仍重建已有页 |
+| 链上遥测刷新 + 四语 llms / ai-index / aeo / keywords / schema / sitemap / feed 重建 | Actions 小时刷新 | 必跑 |
+| 本地硬审计 + 逐页比对 + 稳定哈希过滤 + 有变更才提交 | Actions 小时刷新 | 必跑；不过则不提交；仅遥测时间戳变则不提交 |
+| 审计分数自迭代记录（`tools/geo_iterate.py`） | Actions 小时刷新 | 对比上次分数，回归只记日志 |
+| IndexNow | Actions（仓库内 key 文件） | 有语料/页面变更才扩推；失败不阻断小时刷新 |
+| 四语新专题（DeepSeek content factory） | Actions（UTC 06:23 有密钥时）或香港/云端 `geo-factory` 容器 | 无 `DEEPSEEK_API_KEY` → 跳过专题，仍重建已有页 |
 | 百度主动推送 | Actions | 无 `BAIDU_PUSH_TOKEN` → 跳过 |
 | Webhook 分发 | Actions | 无 `GEO_PUSH_WEBHOOK` → 跳过 |
 | 香港 GEO 文件 BYPASS 白名单 | 仓库已改 `hk/ailgns-dev.sh` | **香港机需跑一次** `bash hk/ailgns-dev.sh snippets` 才落到 nginx |
@@ -104,7 +107,7 @@ python3 tools/geo_push.py --from-git
 
 | Secret | 作用 | 不配会怎样 |
 | --- | --- | --- |
-| `DEEPSEEK_API_KEY` | 日更里尝试生成 1 篇四语新专题（`--once --no-push`） | 跳过专题生成，其余照常 |
+| `DEEPSEEK_API_KEY` | 每天 UTC 06:23 尝试生成 1 篇四语新专题（`--once --no-push`） | 跳过专题生成，其余照常 |
 | `BAIDU_PUSH_TOKEN` | 百度搜索资源平台「普通收录」主动推送 | 跳过百度，其余照常 |
 | `GEO_PUSH_TOKEN` | 有 `contents: write` 的 GitHub PAT；main 有分支保护时用它推送 | 用默认 `GITHUB_TOKEN`；被保护规则拒绝则 Actions 标红 |
 | `GEO_PUSH_WEBHOOK` | 把同一批 URL POST 到 n8n / 自建分发器 | 跳过 webhook |
@@ -154,7 +157,7 @@ done
 
 `ailgns.dev` 走香港中转机。下列文件在 nginx 里应 `no-cache` / `BYPASS`（由 `hk/ailgns-dev.sh` 的 `write_snippets` 生成）：
 
-`robots.txt`、`llms.txt`、`llms-zh.txt`、`llms-en.txt`、`llms-ko.txt`、`llms-hi.txt`、`llms-full.txt`、`.well-known/llms.txt`、`ai-index.json`、`aeo-answers.json`、`schema-graph.jsonld`、`ai.txt`、`feed.xml`、`sitemap.xml`。
+`robots.txt`、`llms.txt`、`llms-zh.txt`、`llms-en.txt`、`llms-ko.txt`、`llms-hi.txt`、`llms-full.txt`、`.well-known/llms.txt`、`ai-index.json`、`aeo-answers.json`、`keywords.json`、`schema-graph.jsonld`、`ai.txt`、`feed.xml`、`sitemap.xml`。
 
 仓库改完白名单后，在香港机同步脚本并执行一次（只刷新 snippets，不重做整站 prep）：
 
