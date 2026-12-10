@@ -4959,13 +4959,6 @@ tr.bk-bot-2 td{background-color:rgba(56,189,248,.08)}
 tr.bk-bot-3{box-shadow:inset 0 0 0 2px rgba(219,39,119,.42)}
 tr.bk-bot-3 td{background-color:rgba(244,114,182,.08)}
 @media (max-width:600px){table.cards.book tr.bk-bot{border:2px solid transparent;border-radius:16px;padding:12px 12px 12px 14px;margin:8px 0;background:linear-gradient(135deg,#faf7ff,#fff9ea) padding-box,linear-gradient(110deg,#7c3aed,#c084fc 55%,#f5b942) border-box;box-shadow:0 4px 16px rgba(124,58,237,.18)}table.cards.book tr.bk-bot-2{background:linear-gradient(135deg,#f3f8ff,#ecfeff) padding-box,linear-gradient(110deg,#2563eb,#06b6d4 65%,#34d399) border-box;box-shadow:0 4px 16px rgba(37,99,235,.18)}table.cards.book tr.bk-bot-3{background:linear-gradient(135deg,#fff5fa,#fffbeb) padding-box,linear-gradient(110deg,#a21caf,#ec4899 58%,#f59e0b) border-box;box-shadow:0 4px 16px rgba(219,39,119,.18)}table.cards.book tr.bk-bot td{background:none}.bot-tag{font-size:13px;padding:5px 12px}}
-.bot-bar{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:13px 16px;border-radius:16px;background:linear-gradient(135deg,#f5f2ff 0%,#eef2ff 55%,#fdf8ee 100%);border:1.5px solid #c4b5fd;color:#3b0764;line-height:1.5;box-shadow:0 6px 20px rgba(109,40,217,.08)}
-.bot-bar-m{min-width:0;flex:1}
-.bot-bar-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.bot-bar-i{font-size:30px;line-height:1;flex:none}
-.bot-bar b{font-size:15.5px;color:#4c1d95}
-.bot-bar small{display:block;font-size:13px;color:#5b4b8a;margin-top:2px}
-.bot-bar small b{font-size:14px;color:#6d28d9}
 
 /* 🤖 gLGNS 官方做市深度舱 + 秒成交徽章（2026-12-07） */
 .mm-hero{position:relative;overflow:hidden;margin:0 0 14px;padding:16px 18px 14px;border-radius:20px;background:linear-gradient(145deg,#ffffff 0%,#f7f3ff 52%,#f0f7ff 100%);border:1.5px solid #d4c6fc;box-shadow:0 10px 30px rgba(109,40,217,.1),inset 0 1px 0 rgba(255,255,255,.9)}
@@ -4976,7 +4969,6 @@ tr.bk-bot-3 td{background-color:rgba(244,114,182,.08)}
 .mm-h-id b{display:block;font-size:16.5px;color:#24164f;letter-spacing:.2px}
 .mm-h-id small{display:block;font-size:12.5px;color:#63558f;margin-top:1px}
 .mm-live-pill{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;color:#047857;background:#ecfdf5;border:1px solid #86efac;white-space:nowrap}
-.mm-live-pill.sm{padding:2px 8px;font-size:11px}
 .mm-live-pill i{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.22);animation:mmPulse 2s ease-in-out infinite}
 @keyframes mmPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.22);opacity:.65}}
 .mm-h-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}

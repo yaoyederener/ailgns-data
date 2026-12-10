@@ -2117,36 +2117,29 @@
         (account ? "" : '<button class="ot-c" id="otc-top-c">' + (A.wallets && !window.ethereum && /Android|iPhone|iPad/i.test(navigator.userAgent) ? "在钱包 App 里打开" : "连接钱包") + "</button>") + "</div>";
       html += '<div class="saved-bar" id="saved-bar" hidden></div>';
       if (RETIRED[MK]) html += '<section class="card otc-retired"><h2>⚠️ <span data-nolang>' + RETIRED[MK] + '</span> <span>OTC 市场已下架</span></h2><p><span>该币种已迁移至</span><a href="#/stocks/' + MK + '">🚀 聚合闪兑</a><span>，本 OTC 市场不再接受新挂单和扫单。</span><b>还有老挂单的客户请连接钱包，在下面「我的挂单」点「撤单」</b><span>，币马上退回钱包；到期的单也会自动退回。</span><a href="#/stocks/' + MK + '">去聚合闪兑买卖 ›</a></p></section>';
-      { /* 站长 2026-11-17 / 2026-12-06 / 2026-12-07：盘口上方挂一条醒目的官方做市深度舱，让客户一眼看到深度与一键成交入口 */
-        var botBuy = A.BOT ? buys.filter(function (o) { return o.maker === A.BOT; })[0] : null;
-        if (MK === "glgns" && gRowsBuy.length) {
-          var gSideNum = tNum(gTotSide), gBuyDai = gSideNum * gBidPx, gSellDai = gSideNum * gAskPx;
-          var tvlWan = reserves && reserves.dai > 0n ? Math.round(num(reserves.dai) * 2 / 10000).toLocaleString("en-US") : "3,360";
-          html += '<section class="mm-hero" id="glgns-mm-hero">' +
-            '<div class="mm-h-top">' +
-              '<div class="mm-h-id">' +
-                '<img class="mm-h-ic" src="' + MK_ICON.glgns + '" alt="gLGNS">' +
-                '<div><b>gLGNS 官方做市深度舱</b><small>双向 3 台做市机器人实时报价 · 单笔链上原子秒成交</small></div>' +
-              '</div>' +
-              '<span class="mm-live-pill"><i></i>3 台双向在线 · 秒成交</span>' +
+      // 站长 2026-12-10：删掉盘口上方「官方做市机器人正在收」提示横幅，保留盘口内 🤖 做市行与 gLGNS 做市深度舱
+      if (MK === "glgns" && gRowsBuy.length) {
+        var gSideNum = tNum(gTotSide), gBuyDai = gSideNum * gBidPx, gSellDai = gSideNum * gAskPx;
+        var tvlWan = reserves && reserves.dai > 0n ? Math.round(num(reserves.dai) * 2 / 10000).toLocaleString("en-US") : "3,360";
+        html += '<section class="mm-hero" id="glgns-mm-hero">' +
+          '<div class="mm-h-top">' +
+            '<div class="mm-h-id">' +
+              '<img class="mm-h-ic" src="' + MK_ICON.glgns + '" alt="gLGNS">' +
+              '<div><b>gLGNS 官方做市深度舱</b><small>双向 3 台做市机器人实时报价 · 单笔链上原子秒成交</small></div>' +
             '</div>' +
-            '<div class="mm-h-kpis">' +
-              '<div class="mm-kpi"><span>实时参考价</span><b>' + A.fmt(mkt, PD) + ' DAI</b><small>买 0% / 卖含 2% 币税 · 1% 手续费</small></div>' +
-              '<div class="mm-kpi buy"><span>买盘承接深度（卖出）</span><b>' + tShow(gTotSide, 2) + ' gLGNS</b><small>≈ ' + (gBuyDai / 10000).toFixed(1) + ' 万 DAI · 1+2+3 通道</small></div>' +
-              '<div class="mm-kpi sell"><span>卖盘供给深度（买入）</span><b>' + tShow(gTotSide, 2) + ' gLGNS</b><small>≈ ' + (gSellDai / 10000).toFixed(1) + ' 万 DAI · 1+2+3 通道</small></div>' +
-            '</div>' +
-            '<div class="mm-h-acts">' +
-              '<button type="button" class="mm-cta sell" data-gmm-side="sell" data-gmm-id="G3">⚡ 一键秒卖 gLGNS（变现 DAI）</button>' +
-              '<button type="button" class="mm-cta buy" data-gmm-side="buy" data-gmm-id="G3">⚡ 一键秒买 gLGNS（DAI 买入）</button>' +
-            '</div>' +
-            '<div class="mm-h-foot">🛡️ 直连约 ' + tvlWan + ' 万 DAI 深池 · 单笔秒结免排队 · 无管理员 0 托管 · 买卖固定 1% 手续费</div>' +
-          '</section>';
-        } else if (qRows.length > 1) {
-          var qTotAvail = qRows.reduce(function (s, r) { return s + r.qAvail; }, 0n);
-          html += '<div class="bot-bar bot-bar-pro"><span class="bot-bar-i">🤖</span><div class="bot-bar-m"><div class="bot-bar-h"><b>' + qRows.length + ' 台官方做市机器人正在收 ' + SYM + '</b><span class="mm-live-pill sm"><i></i>在线</span></div><small>参考出价 <b>' + A.fmt(qRows[0].qPrice, PD) + ' DAI</b> · 总可卖额度 <b>' + tShow(qTotAvail, 2) + ' ' + SYM + '</b>（100 + 200 + 300 通道）· 自动分批成交秒到账 · 点下面带 🤖 的任意一行「卖出」</small></div></div>';
-        }
-        else if (qRows.length === 1) html += '<div class="bot-bar"><span class="bot-bar-i">🤖</span><div><b>官方做市机器人正在收 ' + SYM + '</b><small>参考出价 <b>' + A.fmt(qRows[0].qPrice, PD) + ' DAI</b> · 可卖额度 <b>' + tShow(qRows[0].qAvail, 2) + ' ' + SYM + '</b> · 自动分批成交秒到账 · 点下面带 🤖 的那一行「卖出」</small></div></div>';
-        else if (botBuy) html += '<div class="bot-bar"><span class="bot-bar-i">🤖</span><div><b>官方做市机器人正在收 ' + SYM + '</b><small>现在出价 <b>' + A.fmt(priceOf(botBuy), PD) + ' DAI</b> · 价格随行情实时调整 · 想卖的直接点下面带 🤖 的那一行「卖出」</small></div></div>';
+            '<span class="mm-live-pill"><i></i>3 台双向在线 · 秒成交</span>' +
+          '</div>' +
+          '<div class="mm-h-kpis">' +
+            '<div class="mm-kpi"><span>实时参考价</span><b>' + A.fmt(mkt, PD) + ' DAI</b><small>买 0% / 卖含 2% 币税 · 1% 手续费</small></div>' +
+            '<div class="mm-kpi buy"><span>买盘承接深度（卖出）</span><b>' + tShow(gTotSide, 2) + ' gLGNS</b><small>≈ ' + (gBuyDai / 10000).toFixed(1) + ' 万 DAI · 1+2+3 通道</small></div>' +
+            '<div class="mm-kpi sell"><span>卖盘供给深度（买入）</span><b>' + tShow(gTotSide, 2) + ' gLGNS</b><small>≈ ' + (gSellDai / 10000).toFixed(1) + ' 万 DAI · 1+2+3 通道</small></div>' +
+          '</div>' +
+          '<div class="mm-h-acts">' +
+            '<button type="button" class="mm-cta sell" data-gmm-side="sell" data-gmm-id="G3">⚡ 一键秒卖 gLGNS（变现 DAI）</button>' +
+            '<button type="button" class="mm-cta buy" data-gmm-side="buy" data-gmm-id="G3">⚡ 一键秒买 gLGNS（DAI 买入）</button>' +
+          '</div>' +
+          '<div class="mm-h-foot">🛡️ 直连约 ' + tvlWan + ' 万 DAI 深池 · 单笔秒结免排队 · 无管理员 0 托管 · 买卖固定 1% 手续费</div>' +
+        '</section>';
       }
       html += book("buys", "卖出 " + SYM, buysShow, "卖成 DAI · 价格从高到低" + (lowN ? " · 另有 " + lowN + " 张出价太低已隐藏" : ""));
       if (MK === "ailgns") html += '<div id="otc-q-mine" hidden></div>';
