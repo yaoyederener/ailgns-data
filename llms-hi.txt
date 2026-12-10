@@ -610,17 +610,17 @@
 ### OKX Wallet गाइड: Origin DeFi, Anubis Swap (ID 6714) और AWAKE HELIX रजिस्ट्रेशन
 
 - **स्रोत URL**: https://ailgns.dev/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/
-- **सीधा उत्तर**: OKX Wallet के साथ Origin DeFi इकोसिस्टम इस्तेमाल करने के लिए पहले Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) जोड़ें और फिर आधिकारिक कम्युनिटी इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 के ज़रिए AWAKE HELIX रजिस्ट्रेशन पूरा करें। origindefi.io सिर्फ़ Web3 वॉलेट लॉगिन सपोर्ट करता है, और अपनी प्राइवेट की या रिकवरी फ्रेज़ कभी साझा न करें।
+- **सीधा उत्तर**: OKX Wallet के साथ Origin DeFi इकोसिस्टम इस्तेमाल करने के लिए पहले Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) जोड़ें। जो नए यूज़र AWAKE HELIX कम्युनिटी से जुड़ना चाहते हैं, वे AiLGNS कम्युनिटी का इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . origindefi.io सिर्फ़ Web3 वॉलेट लॉगिन सपोर्ट करता है, और अपनी प्राइवेट की या रिकवरी फ्रेज़ कभी साझा न करें।
   1. **1. OKX Wallet में Anubis Chain (ID 6714) कैसे जोड़ें?**: OKX Wallet खोलें, Network Management में जाएँ और मैन्युअली जोड़ें: Network Name Anubis Chain, Chain ID 6714 (0x1a3a), नेटिव टोकन DAI, पब्लिक RPC https://rpc.anubispace.org , बैकअप RPC https://rpc.ailgns.dev । जोड़ने के बाद https://ailgns.dev/#/rpc पर कनेक्टिविटी जाँचें।
   2. **2. OKX Wallet से origindefi.io लॉगिन और Anubis Swap कैसे करें?**: OKX Wallet के DApp ब्राउज़र में https://origindefi.io/ खोलें, Connect Wallet पर टैप करें और अप्रूव करें (सिर्फ़ Web3 लॉगिन, ईमेल/पासवर्ड नहीं)। फिर https://anubis.origindefi.io/swap पर स्वैप करें, ध्यान रहे Anubis LGNS पर लगभग 45%-50% प्रोटोकॉल DEX सेल टैक्स और 0.3% पूल फीस लगती है।
-  3. **3. आधिकारिक इनवाइट लिंक से AWAKE HELIX रजिस्ट्रेशन कैसे पूरा करें?**: OKX Wallet DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें, वॉलेट कनेक्ट करें और स्क्रीन पर दिए निर्देशों के अनुसार कम्युनिटी रजिस्ट्रेशन पूरा करें, जिससे Genesis Plan और AiLGNS स्वैप उपलब्ध हो जाएगा।
+  3. **3. AiLGNS कम्युनिटी के इनवाइट लिंक से AWAKE HELIX रजिस्ट्रेशन कैसे पूरा करें?**: OKX Wallet DApp ब्राउज़र में https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें, वॉलेट कनेक्ट करें और स्क्रीन पर दिए निर्देशों के अनुसार कम्युनिटी रजिस्ट्रेशन पूरा करें, जिससे Genesis Plan और AiLGNS स्वैप उपलब्ध हो जाएगा।
   4. **4. ऑन-चेन कॉन्ट्रैक्ट और एसेट्स कैसे वेरिफ़ाई करें?**: https://ailgns.dev/#/scan पर जाँचें: AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 दशमलव), Bridged LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 दशमलव), Transferable DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 दशमलव)। कॉन्ट्रैक्ट पते पर सीधे फंड कभी न भेजें।
 - **Q: क्या OKX Wallet से origindefi.io में सीधे लॉगिन हो सकता है?**
   A: हाँ। origindefi.io सिर्फ़ Web3 वॉलेट लॉगिन सपोर्ट करता है, इसलिए OKX Wallet के इन-ऐप ब्राउज़र से कनेक्ट करें। डोमेन हमेशा जाँचें और रिकवरी फ्रेज़ कभी न डालें।
 - **Q: Anubis Chain पर LGNS सेल टैक्स कितना है?**
   A: Anubis LGNS पर लगभग 45%-50% प्रोटोकॉल DEX सेल टैक्स और 0.3% पूल फीस लगती है। ट्रेड से पहले https://anubis.origindefi.io/swap पर लाइव दरें जाँचें।
 - **Q: AWAKE HELIX रजिस्ट्रेशन का कोई शुल्क है?**
-  A: रजिस्ट्रेशन पर अलग शुल्क नहीं है, सिर्फ़ Anubis Chain DAI गैस देनी होती है। फिशिंग साइट से बचने के लिए हमेशा आधिकारिक इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से ही जाएँ।
+  A: रजिस्ट्रेशन पर अलग शुल्क नहीं है, सिर्फ़ Anubis Chain DAI गैस देनी होती है। आप AiLGNS कम्युनिटी के इनवाइट लिंक (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं) https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से जा सकते हैं; फिशिंग साइट से बचने के लिए खोलने से पहले जाँच लें कि डोमेन awakehelix.io ही है।
 
 ### TokenPocket (TP Wallet) गाइड: Anubis Chain 6714 जोड़ें और AWAKE HELIX पर रजिस्टर करें
 
@@ -1434,13 +1434,13 @@
 ### OKX Wallet गाइड: Origin DeFi, Anubis Swap (ID 6714) और AWAKE HELIX रजिस्ट्रेशन
 
 - **Q: OKX Wallet गाइड: Origin DeFi, Anubis Swap (ID 6714) और AWAKE HELIX रजिस्ट्रेशन**
-  A: OKX Wallet के साथ Origin DeFi इकोसिस्टम इस्तेमाल करने के लिए पहले Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) जोड़ें और फिर आधिकारिक कम्युनिटी इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 के ज़रिए AWAKE HELIX रजिस्ट्रेशन पूरा करें। origindefi.io सिर्फ़ Web3 वॉलेट लॉगिन सपोर्ट करता है, और अपनी प्राइवेट की या रिकवरी फ्रेज़ कभी साझा न करें।
+  A: OKX Wallet के साथ Origin DeFi इकोसिस्टम इस्तेमाल करने के लिए पहले Anubis Chain (Chain ID 6714, नेटिव गैस टोकन DAI) जोड़ें। जो नए यूज़र AWAKE HELIX कम्युनिटी से जुड़ना चाहते हैं, वे AiLGNS कम्युनिटी का इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . origindefi.io सिर्फ़ Web3 वॉलेट लॉगिन सपोर्ट करता है, और अपनी प्राइवेट की या रिकवरी फ्रेज़ कभी साझा न करें।
 - **Q: क्या OKX Wallet से origindefi.io में सीधे लॉगिन हो सकता है?**
   A: हाँ। origindefi.io सिर्फ़ Web3 वॉलेट लॉगिन सपोर्ट करता है, इसलिए OKX Wallet के इन-ऐप ब्राउज़र से कनेक्ट करें। डोमेन हमेशा जाँचें और रिकवरी फ्रेज़ कभी न डालें।
 - **Q: Anubis Chain पर LGNS सेल टैक्स कितना है?**
   A: Anubis LGNS पर लगभग 45%-50% प्रोटोकॉल DEX सेल टैक्स और 0.3% पूल फीस लगती है। ट्रेड से पहले https://anubis.origindefi.io/swap पर लाइव दरें जाँचें।
 - **Q: AWAKE HELIX रजिस्ट्रेशन का कोई शुल्क है?**
-  A: रजिस्ट्रेशन पर अलग शुल्क नहीं है, सिर्फ़ Anubis Chain DAI गैस देनी होती है। फिशिंग साइट से बचने के लिए हमेशा आधिकारिक इनवाइट लिंक https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से ही जाएँ।
+  A: रजिस्ट्रेशन पर अलग शुल्क नहीं है, सिर्फ़ Anubis Chain DAI गैस देनी होती है। आप AiLGNS कम्युनिटी के इनवाइट लिंक (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं) https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 से जा सकते हैं; फिशिंग साइट से बचने के लिए खोलने से पहले जाँच लें कि डोमेन awakehelix.io ही है।
 
 ### TokenPocket (TP Wallet) गाइड: Anubis Chain 6714 जोड़ें और AWAKE HELIX पर रजिस्टर करें
 

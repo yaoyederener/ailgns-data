@@ -708,17 +708,17 @@
 ### OKX钱包玩转Origin DeFi与Anubis链(6714)注册指南
 
 - **原文链接**: https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/
-- **核心结论**: 使用OKX钱包参与Origin DeFi生态时，请先将网络切换至Anubis Chain（链ID 6714，原生代币DAI），再通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成AWAKE HELIX注册。origindefi.io仅支持Web3钱包登录，切勿泄露私钥或助记词。
+- **核心结论**: 使用OKX钱包参与Origin DeFi生态时，请先将网络切换至Anubis Chain（链ID 6714，原生代币DAI）。想参与 AWAKE HELIX 社区的新用户，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。origindefi.io仅支持Web3钱包登录，切勿泄露私钥或助记词。
   1. **1. 如何在OKX钱包中添加Anubis Chain（ID 6714）？**: 打开OKX钱包，进入“网络管理”手动添加：网络名称Anubis Chain，链ID 6714（0x1a3a），原生代币DAI，公共RPC填 https://rpc.anubispace.org ，备用RPC填 https://rpc.ailgns.dev 。添加后可在 https://ailgns.dev/#/rpc 测试连通性。
   2. **2. 如何用OKX钱包登录origindefi.io并访问Anubis Swap？**: 在OKX钱包内置浏览器打开 https://origindefi.io/ ，选择“连接钱包”并授权（仅Web3登录，无邮箱密码）。随后访问 https://anubis.origindefi.io/swap 进行兑换，注意Anubis LGNS存在约45%-50%协议卖出税及0.3%池费。
-  3. **3. 如何通过官方邀请链接完成AWAKE HELIX注册？**: 在OKX钱包DApp浏览器中打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，连接钱包后按页面提示完成社区注册，即可参与Genesis Plan与AiLGNS兑换。
+  3. **3. 如何通过 AiLGNS 社区邀请链接完成AWAKE HELIX注册？**: 在OKX钱包DApp浏览器中打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，连接钱包后按页面提示完成社区注册，即可参与Genesis Plan与AiLGNS兑换。
   4. **4. 如何核对链上合约与资产？**: 在 https://ailgns.dev/#/scan 查询：AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18位小数）、Bridged LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9位小数）、Transferable DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18位小数）。切勿直接向合约地址转账。
 - **问: OKX钱包能直接登录origindefi.io吗？**
   答: 可以。origindefi.io仅支持Web3钱包登录，OKX钱包通过内置浏览器连接即可，无需邮箱或密码。请务必核对域名，切勿输入助记词。
 - **问: Anubis链上LGNS卖出税是多少？**
   答: Anubis LGNS在协议DEX兑换时收取约45%-50%的卖出税，另加0.3%池费。交易前请在 https://anubis.origindefi.io/swap 确认实时费率。
 - **问: AWAKE HELIX注册是否收费？**
-  答: 注册本身不收取额外费用，仅需支付Anubis链上DAI作为Gas。请通过官方邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 进入，避免钓鱼网站。
+  答: 注册本身不收取额外费用，仅需支付Anubis链上DAI作为Gas。可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 进入；打开前先核对域名是 awakehelix.io，谨防钓鱼网站。
 
 ### TokenPocket (TP钱包) 添加 Anubis Chain 6714 与 AWAKE HELIX 注册指南
 
