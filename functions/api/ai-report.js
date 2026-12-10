@@ -302,6 +302,7 @@ function aggregateSessions(rawList, days) {
   ];
 
   let total = 0, aiCnt = 0, searchCnt = 0, guideCnt = 0, socialCnt = 0, directCnt = 0, walletCnt = 0, dcCnt = 0, newExtCnt = 0, ftRetCnt = 0;
+  let convCnt = 0, convOtc = 0, convLp = 0, convName = 0, groupCnt = 0, appCnt = 0;
   let dwellSum = 0, dwellN = 0, bounceCnt = 0, deepCnt = 0, pvSum = 0;
   const dwells = [];
 
@@ -311,7 +312,8 @@ function aggregateSessions(rawList, days) {
     const pvNum = Math.max(1, Number(r.pv) || 1);
     const dw = Number(r.dwell) || 0;
     const acts = inferActsFromSession(r);
-    sessions.push({ ...r, acts });
+    const hasConv = !!(r.conv || acts.some((a) => a.startsWith("conv_")));
+    sessions.push({ ...r, acts, conv: hasConv ? 1 : 0 });
     total++;
     if (r.ip) { ipSet.add(r.ip); if (dm) dm.ips.add(r.ip); }
     if (r.cat === "ai") { aiCnt++; if (dm) dm.ai++; }
@@ -320,6 +322,12 @@ function aggregateSessions(rawList, days) {
     else if (r.cat === "social" || r.cat === "campaign" || r.cat === "referral") socialCnt++;
     else directCnt++;
     if (r.w) walletCnt++;
+    if (hasConv) convCnt++;
+    if (acts.includes("conv_otc")) convOtc++;
+    if (acts.includes("conv_lpmatch")) convLp++;
+    if (acts.includes("conv_name")) convName++;
+    if (acts.includes("join_group")) groupCnt++;
+    if (acts.includes("install_app")) appCnt++;
     if (r.dc) dcCnt++;
     if (r.isNew) newExtCnt++;
     if (r.ft) ftRetCnt++;
@@ -397,6 +405,12 @@ function aggregateSessions(rawList, days) {
       socialCnt,
       directCnt,
       walletCnt,
+      convCnt,
+      convOtc,
+      convLp,
+      convName,
+      groupCnt,
+      appCnt,
       dcCnt,
       newExtCnt,
       ftRetCnt,
@@ -856,6 +870,254 @@ function analyzeChatLog(webList, dbxList) {
   };
 }
 
+// ---------- 🧭 老板 60 秒增长引擎（4 关漏斗 · 唯一最大卡点 · 本周必做 3 件事 · 词库作战室 · 三站矩阵）----------
+function buildGrowthEngine(live, aiBreakdown, indexedCoverage, aiSearch, chatInsights) {
+  const E = (live.ext && live.ext.summary) || {};
+  const A = live.summary || {};
+  const aiB = aiBreakdown || {};
+  const idxC = indexedCoverage || { indexedGuideCount: 0, totalPublishedGuides: 71, indexedPct: 0, unindexedCount: 0, unindexedPriority: [], indexedList: [] };
+  const aiTopics = (aiSearch && aiSearch.topics) || [];
+  const totalCrawls = (aiSearch.totalUserFetch || 0) + (aiSearch.totalSearchBot || 0);
+
+  const extTotal = E.total || 0;
+  const extIps = E.uniqueIps || 0;
+  const extPv = E.totalPv || extTotal;
+  const deepPct = extTotal ? Math.round(((E.deepCnt || 0) / extTotal) * 100) : 0;
+  const bouncePct = extTotal ? Math.round(((E.bounceCnt || 0) / extTotal) * 100) : 0;
+  const walPct = extTotal ? Math.round(((E.walletCnt || 0) / extTotal) * 100) : 0;
+  const aiClickCount = Math.max(aiB.aiSessions || 0, aiB.snapAiRef || 0);
+  const clickRate = totalCrawls ? Math.min(100, Math.round((aiClickCount / totalCrawls) * 1000) / 10) : 0;
+
+  const topClickList = (aiB.interestClicks && aiB.interestClicks.length)
+    ? aiB.interestClicks
+    : ((live.ext && live.ext.interestClicks && live.ext.interestClicks.length) ? live.ext.interestClicks : (live.interestClicks || []));
+  const topClick = topClickList[0] || null;
+  const topClickClean = topClick ? topClick.label.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, "") : "等待采集";
+
+  // 4 关漏斗状态评级
+  const s1Status = (idxC.indexedPct < 25 && (aiSearch.totalUserFetch || 0) < 5) ? "bad"
+    : (idxC.indexedPct < 55 || (aiSearch.totalUserFetch || 0) < 15) ? "warn" : "ok";
+  const s2Status = ((aiSearch.totalUserFetch || 0) >= 5 && aiClickCount <= 1) || extTotal < 3 ? "bad"
+    : ((totalCrawls >= 20 && clickRate < 5) || (aiB.aiShareOfAllSessionsPct || 0) < 3) ? "warn" : "ok";
+  const s3Status = extTotal < 3 ? "warn"
+    : (bouncePct >= 45 || (E.avgDwell || 0) < 15) ? "bad"
+    : (bouncePct >= 30 || (E.avgDwell || 0) < 35) ? "warn" : "ok";
+  const s4Status = extTotal < 3 ? "warn"
+    : (walPct < 15 && (E.convCnt || 0) === 0) ? "bad"
+    : (walPct < 30 && (E.convCnt || 0) === 0) ? "warn" : "ok";
+
+  const stages = [
+    {
+      step: 1,
+      name: "AI 看见你",
+      question: "AI 有没有收录并引用你？",
+      metric: `${idxC.indexedGuideCount}/${idxC.totalPublishedGuides} 篇收录`,
+      sub: `AI 实时替人查页 ${aiSearch.totalUserFetch || 0} 次 · 爬虫总抓 ${totalCrawls} 次`,
+      rate: `覆盖率 ${idxC.indexedPct}%`,
+      status: s1Status,
+    },
+    {
+      step: 2,
+      name: "客户点进来",
+      question: "AI 提到后来了多少人？",
+      metric: `${aiB.aiUniqueIps || 0} AI IP · ${aiClickCount} 点击`,
+      sub: `AI 占全站 ${aiB.aiShareOfAllSessionsPct || 0}% · 全部外部 ${extIps} IP / ${extPv} PV · ${E.countriesCnt || 0} 国`,
+      rate: totalCrawls ? `查页→进站 ${clickRate}%` : `外部 ${extTotal} 会话`,
+      status: s2Status,
+    },
+    {
+      step: 3,
+      name: "进站留住",
+      question: "进来后走了还是逛业务？",
+      metric: extTotal ? `${deepPct}% 深度停留` : "等待新客",
+      sub: extTotal ? `均停 ${E.avgDwell || 0}秒 · 秒退 ${bouncePct}% · 最爱点「${topClickClean}」` : "已屏蔽老客直访，静待外部新客",
+      rate: extTotal ? `秒退率 ${bouncePct}%` : "—",
+      status: s3Status,
+    },
+    {
+      step: 4,
+      name: "连钱包成交",
+      question: "有没有变成真客户？",
+      metric: `${E.walletCnt || 0} 钱包 · ${E.convCnt || 0} 成交`,
+      sub: `加群 ${E.groupCnt || 0} · 装App ${E.appCnt || 0}（OTC ${E.convOtc || 0} · 拼车 ${E.convLp || 0} · 域名 ${E.convName || 0}）`,
+      rate: extTotal ? `连钱包率 ${walPct}%` : "—",
+      status: s4Status,
+    },
+  ];
+
+  // 自动识别「唯一最大卡点」（从前到后或从最严重红灯挑第一优先级）
+  const ateTopics = aiTopics.filter((t) => (t.totalFetch >= 6 && t.totalExt <= 1) || (t.diag && t.diag.code === "ai_ate_click"));
+  const unidxTop = (idxC.unindexedPriority || []).slice(0, 3);
+  let bottleneck;
+  if (s2Status === "bad" && ateTopics.length > 0) {
+    const t0 = ateTopics[0];
+    bottleneck = {
+      stage: 2,
+      status: "bad",
+      badge: "🚨 当前最大卡点 · 第 2 关：AI 搜到你了，但客户没点进来",
+      headline: `AI 已经抓取「${t0.topic}」${t0.totalFetch} 次（含真人实时查页 ${t0.userFetch} 次），但外部进站只有 ${t0.totalExt} 人——文字答案被 AI 直接说完，客户没有点击理由！`,
+      fixNow: `优先改「${t0.topic}」等 ${ateTopics.length} 篇高查页指南的首屏，加上「查看今日实时 OTC 省税价差 / LP 拼车实时年化与倒计时 → https://ailgns.dev」强交互钩子。`,
+    };
+  } else if (s1Status === "bad" || (idxC.indexedPct < 35 && extTotal < 5)) {
+    bottleneck = {
+      stage: 1,
+      status: "bad",
+      badge: "🚨 当前最大卡点 · 第 1 关：高客单新业务还没被 AI 大面积收录",
+      headline: `站内已写好 ${idxC.totalPublishedGuides} 篇专题指南，目前 AI 爬虫只收录了 ${idxC.indexedGuideCount} 篇（${idxC.indexedPct}%），像 LP 拼车、永续合约、多链闪兑这些赚钱词还没喂进主流 AI。`,
+      fixNow: `先把「${unidxTop.map((x) => x.topic).slice(0, 2).join("」「") || "LP 拼车与 OTC 教程"}」同步发到外围双站（anubispulse.com / lgnswiki.org）与知乎/X 互链引蜘蛛，72 小时内冲高收录率。`,
+    };
+  } else if (s3Status === "bad") {
+    const worstPg = (live.ext && live.ext.pages || []).filter((p) => p.n >= 2).sort((a, b) => b.bounceRate - a.bounceRate)[0];
+    bottleneck = {
+      stage: 3,
+      status: "bad",
+      badge: "🚨 当前最大卡点 · 第 3 关：新客点进来了，但 10 秒内就关掉走了",
+      headline: `外部新客秒退率高达 ${bouncePct}%（平均仅停 ${E.avgDwell || 0} 秒）${worstPg ? `，流失最重的是 ${worstPg.page}` : ""}——小白第一眼没看懂「这里能省 50% 卖税 / 单币 442 拼车」。`,
+      fixNow: `优化 ${worstPg ? worstPg.page : "首屏"} 第一行大白话价值主张，并给出免连钱包也能立刻看懂的收益试算/省税对比。`,
+    };
+  } else if (s4Status === "bad") {
+    bottleneck = {
+      stage: 4,
+      status: "bad",
+      badge: "🚨 当前最大卡点 · 第 4 关：新客看了业务很感兴趣，但没连钱包成交",
+      headline: `外部新客最常点「${topClickClean}」，但最终连钱包转化仅 ${walPct}%（${E.walletCnt || 0}/${extTotal}）——多数从 AI / 豆包点进来的客户在手机普通浏览器里，没有钱包插件直接卡壳！`,
+      fixNow: `在「${topClickClean}」未连钱包时弹出醒目「一键复制 https://ailgns.dev 去 TP/OKX/Bitget 钱包打开」+「先加 DeBox 二群」双承接。`,
+    };
+  } else {
+    bottleneck = {
+      stage: s2Status === "warn" ? 2 : (s1Status === "warn" ? 1 : 4),
+      status: "ok",
+      badge: "✅ 漏斗通畅 · 进入放大铺量期",
+      headline: `当前 4 关漏斗运转健康：AI 已收录 ${idxC.indexedGuideCount} 篇、外部引流 ${extIps} 独立 IP、均停 ${E.avgDwell || 0} 秒、连钱包 ${E.walletCnt || 0} 人（真成交 ${E.convCnt || 0} 笔）。`,
+      fixNow: "重点把下方「💰 正在带客的赢家词」和「💎 蓝海必抢词」复制到外围双站与短视频/X 矩阵（全部带 ?from= 归因）成倍放大流量！",
+    };
+  }
+
+  if (bottleneck && bottleneck.status === "bad") {
+    const hitStage = stages.find((s) => s.step === bottleneck.stage);
+    if (hitStage) hitStage.status = "bad";
+  }
+
+  // 词库作战室 3 组干净名单（每组最多 8 条）
+  const idxSlugs = new Set((idxC.indexedList || []).map((x) => String(x.slug || "").toLowerCase()));
+  const winners = aiTopics
+    .filter((t) => t.totalExt >= 1)
+    .sort((a, b) => (b.extWallet * 10 + b.totalExt * 3 + b.userFetch) - (a.extWallet * 10 + a.totalExt * 3 + a.userFetch))
+    .slice(0, 8);
+  const zeroClick = aiTopics
+    .filter((t) => t.totalFetch >= 2 && t.totalExt <= 1)
+    .sort((a, b) => (b.userFetch * 5 + b.totalFetch) - (a.userFetch * 5 + a.totalFetch))
+    .slice(0, 8);
+
+  const blueOcean = [];
+  const seenBo = new Set();
+  for (const ct of (chatInsights.topics || [])) {
+    if (ct.id === "other") continue;
+    const sl = String(ct.page || "").split("/").filter(Boolean).pop() || "";
+    const covered = sl && idxSlugs.has(sl.toLowerCase());
+    if (!covered) {
+      blueOcean.push({
+        kind: "demand",
+        topic: ct.label,
+        demand: ct.n,
+        sample: (ct.samples && ct.samples[0]) || "",
+        path: ct.page,
+        reason: `客户真实提问 ${ct.n} 次（网页 ${ct.webN || 0} / DeBox ${ct.deboxN || 0}），AI 尚未收录`,
+      });
+      seenBo.add(sl.toLowerCase());
+    }
+  }
+  for (const u of (idxC.unindexedPriority || [])) {
+    if (blueOcean.length >= 8) break;
+    if (seenBo.has(u.slug)) continue;
+    blueOcean.push({
+      kind: "guide",
+      topic: u.topic,
+      demand: 0,
+      sample: "",
+      path: u.path,
+      reason: "高价值专题页已发布，等待外链与外围双站推送触发 AI 收录",
+    });
+  }
+
+  // 本周最该先干的 3 件高 ROI 动作
+  const topActions = [];
+  // Action 1: 补流量 / 抢蓝海词
+  const boTop = blueOcean.slice(0, 3);
+  topActions.push({
+    num: 1,
+    level: s1Status === "bad" ? "P0" : "P1",
+    tag: "补流量 · 扩大 AI 收录",
+    title: boTop.length ? `先把这 ${boTop.length} 个词推给 AI 收录` : "把赢家词铺到知乎 / 头条 / X 与外围双站",
+    targets: boTop.length ? boTop.map((x) => x.topic) : winners.slice(0, 3).map((x) => x.topic),
+    how: "在 anubispulse.com（情报站）、lgnswiki.org（百科站）及知乎/头条/X 发对应大白话问答，文末统一放带 ?from= 归因的 https://ailgns.dev 引导入口。",
+    goal: "让 ChatGPT / 豆包 / DeepSeek / Perplexity 72 小时内抓到并开始推荐你。",
+  });
+  // Action 2: 提点击 / 治高搜低点
+  const zcTop = zeroClick.slice(0, 3);
+  topActions.push({
+    num: 2,
+    level: zcTop.length && zcTop[0].totalFetch >= 8 ? "P0" : "P1",
+    tag: "提点击 · 别让 AI 白嫖完就走",
+    title: zcTop.length ? `给这 ${zcTop.length} 篇「AI 搜了却没点进来」的页面加实时钩子` : "在全部高权重指南首屏强化「实时数据钩子」",
+    targets: zcTop.length ? zcTop.map((x) => `${x.topic}（AI抓${x.totalFetch}次 / 进站${x.totalExt}人）`) : ["OTC 实时省 50% 卖税对比", "LP 拼车实时倒计时与年化", "免连钱包实时查账本"],
+    how: "AI 只能复述静态文字，复述不了实时盘口价格与倒计时——在指南最上面放一句「看此刻最新省税价差 / 今日拼车剩余倒计时 → https://ailgns.dev」。",
+    goal: "把 AI 查页转化率拉升 3–5 倍，把“只看答案”变成“点进网站”。",
+  });
+  // Action 3: 提转化 / 救掉单 + 归因
+  const directPct = A.total ? Math.round(((A.directCnt || 0) / A.total) * 100) : 0;
+  topActions.push({
+    num: 3,
+    level: (s3Status === "bad" || s4Status === "bad") ? "P0" : "P1",
+    tag: "提转化 · 把进站客变成成交客户",
+    title: (s4Status === "bad" || (extTotal >= 3 && walPct < 20))
+      ? `救回卡在手机浏览器里的「${topClickClean}」新客`
+      : (directPct >= 70 ? "外发推广统一挂 ?from= 短链，精准锁定高转化渠道" : "放大海外高转化国家多语种引流"),
+    targets: [
+      `当前外部连钱包率 ${walPct}%（${E.walletCnt || 0} 人）· 真实成交 ${E.convCnt || 0} 笔`,
+      `当前加群点击 ${E.groupCnt || 0} · 装 App ${E.appCnt || 0} · 直访占比 ${directPct}%`,
+    ],
+    how: "普通手机浏览器/豆包里点进来的客户没装钱包插件：确保核心页面对未连钱包访客优先引导「复制去 TP/OKX 打开」或「先加 DeBox 二群」；所有站外发帖统一用下方「一键归因短链」发链接。",
+    goal: "减少 50% 无钱包新手流失，并一眼看清哪条渠道带来真成交。",
+  });
+
+  // 三站矩阵实时回流汇总（ailgns.dev + anubispulse.com + lgnswiki.org）
+  const extSources = (live.ext && live.ext.sources) || [];
+  const findSrc = (re) => extSources.filter((s) => re.test(s.src)).reduce((acc, s) => ({
+    n: acc.n + s.n, ips: acc.ips + (s.ips || 0), pv: acc.pv + (s.pv || s.n), w: acc.w + (s.w || 0),
+  }), { n: 0, ips: 0, pv: 0, w: 0 });
+  const matrix3 = [
+    {
+      site: "ailgns.dev（主执行站）",
+      role: "OTC 买卖 · LP 拼车 · 域名 · 跨链桥成交承接",
+      n: (aiB.pureAiSessions || 0) + extSources.filter((s) => /站内 AEO 指南|销毁乐园/.test(s.src)).reduce((a, s) => a + s.n, 0),
+      ips: aiB.aiUniqueIps || 0,
+      w: aiB.aiWalletCnt || 0,
+      status: "主转化引擎",
+    },
+    {
+      site: "anubispulse.com（1 号情报工具站）",
+      role: "四语实时链上数据 + 4 款免费工具吸引搜索与 AI 引用",
+      ...findSrc(/anubispulse/i),
+      status: "GSC + Bing 已上线 · 每小时自动更新",
+    },
+    {
+      site: "lgnswiki.org（2 号开放百科防骗站）",
+      role: "四语权威词条 + 防骗档案吃全网科普与安全长尾词",
+      ...findSrc(/lgnswiki/i),
+      status: "GSC + Bing 已上线 · 每 6 小时自动更新",
+    },
+  ];
+
+  return {
+    bottleneck,
+    stages,
+    topActions,
+    keywordWarRoom: { winners, zeroClick, blueOcean: blueOcean.slice(0, 8) },
+    matrix3,
+  };
+}
+
 // ---------- 智能待优化建议引擎（聚焦「AI 搜索获客 + 外部新客转化 + 三站矩阵 + 点击转化」）----------
 function buildAdvice(live, snapshot, chat, aiSearch, indexedCoverage, aiBreakdown, days) {
   const out = [];
@@ -1142,6 +1404,7 @@ export async function onRequest({ request, env }) {
     const indexedCoverage = buildIndexedCoverage(finalSnap, aiSearch);
     const aiBreakdown = buildAiBreakdown(live, siteTotals, finalSnap, days);
     const advice = buildAdvice(live, finalSnap, chatInsights, aiSearch, indexedCoverage, aiBreakdown, days);
+    const growth = buildGrowthEngine(live, aiBreakdown, indexedCoverage, aiSearch, chatInsights);
 
     return reply(200, {
       now: new Date(Date.now() + 8 * 3600e3).toISOString().replace("T", " ").slice(0, 19),
@@ -1157,6 +1420,7 @@ export async function onRequest({ request, env }) {
       siteTotals,
       actLabels: ACT_LABELS,
       advice,
+      growth,
     });
   } catch (e) {
     return reply(503, { error: "报表数据读取异常：" + String((e && e.message) || e).slice(0, 120) });

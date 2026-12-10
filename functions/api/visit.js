@@ -295,6 +295,7 @@ export async function onRequestPost(ctx) {
   const acts = Array.isArray(b.acts)
     ? [...new Set(b.acts.map((x) => String(x || "").trim()).filter((x) => /^[a-z0-9_]{2,24}$/.test(x)))].slice(0, 12)
     : [];
+  const conv = (b.conv || acts.some((a) => a.startsWith("conv_"))) ? 1 : 0;
   const trail = Array.isArray(b.trail)
     ? b.trail.map((x) => cleanEntry(x)).filter(Boolean).slice(0, 8)
     : [];
@@ -305,10 +306,10 @@ export async function onRequestPost(ctx) {
       const shard = (await kv.get(shardKey, "json")) || {
         d: day,
         list: [],
-        sum: { n: 0, pv: 0, ai: 0, search: 0, guide: 0, w: 0, cc: {}, src: {}, kw: {}, pg: {}, acts: {} },
+        sum: { n: 0, pv: 0, ai: 0, search: 0, guide: 0, w: 0, conv: 0, cc: {}, src: {}, kw: {}, pg: {}, acts: {} },
       };
       if (!Array.isArray(shard.list)) shard.list = [];
-      if (!shard.sum) shard.sum = { n: 0, pv: 0, ai: 0, search: 0, guide: 0, w: 0, cc: {}, src: {}, kw: {}, pg: {}, acts: {} };
+      if (!shard.sum) shard.sum = { n: 0, pv: 0, ai: 0, search: 0, guide: 0, w: 0, conv: 0, cc: {}, src: {}, kw: {}, pg: {}, acts: {} };
       if (!shard.sum.acts) shard.sum.acts = {};
 
       const existing = shard.list.find((x) => x && x.sid === sid);
@@ -319,6 +320,7 @@ export async function onRequestPost(ctx) {
         if (sc > (existing.sc || 0)) existing.sc = sc;
         if (page) existing.last = page;
         if (wallet && !existing.w) { existing.w = 1; shard.sum.w = (shard.sum.w || 0) + 1; }
+        if (conv && !existing.conv) { existing.conv = 1; shard.sum.conv = (shard.sum.conv || 0) + 1; }
         if (acts.length) {
           const curA = Array.isArray(existing.acts) ? existing.acts : [];
           for (const a of acts) {
@@ -346,7 +348,7 @@ export async function onRequestPost(ctx) {
           }
         }
       } else {
-        if (kind === "ping" && dwell === 0 && !ref && !acts.length) return; // 孤立空 ping 忽略
+        if (kind === "ping" && dwell === 0 && !ref && !acts.length && !conv) return; // 孤立空 ping 忽略
         const geo = await resolveGeo(kv, req, ip);
         const parsed = parseReferrerAndKw(ref, srcParam, kwParam, entry, req.headers.get("user-agent") || "");
         const rec = {
@@ -369,6 +371,7 @@ export async function onRequestPost(ctx) {
           pv,
           sc,
           w: wallet,
+          conv,
           acts,
           trail: trail.length ? trail : [entry],
           dev,
@@ -397,6 +400,7 @@ export async function onRequestPost(ctx) {
         if (parsed.cat === "search") s.search = (s.search || 0) + 1;
         if (parsed.cat === "guide") s.guide = (s.guide || 0) + 1;
         if (wallet) s.w = (s.w || 0) + 1;
+        if (conv) s.conv = (s.conv || 0) + 1;
         if (geo.cc) s.cc[geo.cc] = (s.cc[geo.cc] || 0) + 1;
         s.src[parsed.source] = (s.src[parsed.source] || 0) + 1;
         if (parsed.kw) s.kw[parsed.kw] = (s.kw[parsed.kw] || 0) + 1;

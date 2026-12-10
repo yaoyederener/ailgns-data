@@ -2916,6 +2916,7 @@
           var msg = isBuy
             ? '<p style="font-size:15px;line-height:1.6">已支付 <b>' + A.fmt(num(out.v.amt), 2) + ' DAI</b>（含 1% 手续费），约 <b>' + floorStr(out.v.out, 6, 18) + ' gLGNS</b> 已秒到你的钱包！</p>'
             : '<p style="font-size:15px;line-height:1.6">已卖出 <b>' + floorStr(out.v.amt, 6, 18) + ' gLGNS</b>，约 <b>' + A.fmt(num(out.v.out), 2) + ' DAI</b>（已扣 1% 手续费）已秒到你的钱包！</p>';
+          if (window.AIL && window.AIL.trackConv) window.AIL.trackConv("conv_otc");
           doneModal("✅ 秒成交成功！", msg + '<p class="note">资产已原子结算至本人钱包。' + (typeof txh === "string" ? ' <a href="' + EXPLORER + '/tx/' + txh + '" target="_blank" rel="noopener">查看链上交易</a>' : '') + '</p>');
           setTimeout(reload, 1200);
         }, function (e) {
@@ -3474,6 +3475,7 @@
         }).then(function () {
           return send(OTC, SEL.fill + u256(o.id) + u256(v.amount) + u256(v.pay), say, "成交");
         }).then(function (tx) {
+          if (window.AIL && window.AIL.trackConv) window.AIL.trackConv("conv_otc");
           say("成交成功！币已到你的钱包");
           m.hidden = true; // 换成停留的结果弹窗，带成交记录入口（客户自己点关闭）
           var pnlNow = lastPnl, txh = tx && (tx.transactionHash || tx);

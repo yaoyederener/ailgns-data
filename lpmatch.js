@@ -904,6 +904,7 @@
           ? (" · " + T("按实时净年化 " + estJoin.netApr.toFixed(1) + "%") + "，" + T("满 " + estJoin.lockDays + " 天预计可分约") + " +" + fmtAilEst(estJoin.maturityAil) + " AiLGNS（≈" + fmtUsdEst(estJoin.maturityDai) + "）")
           : "";
         tab = "mine";
+        if (A.trackConv) A.trackConv("conv_lpmatch");
         say("🎉 " + T("已成功加入") + " " + (selCoin === "ailgns" ? T("LP 智能拼车！系统已自动为你优先配池，倒计时结束后统一发车并站内信通知你。") : (batchLabel(bt) + "！" + T("倒计时结束后专户将统一发车并站内信通知你。"))) + estMsg, "ok", txh);
         return refreshAll();
       });

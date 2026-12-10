@@ -1510,11 +1510,20 @@
             : /Macintosh|Mac OS/i.test(ua) ? "Mac"
             : /Windows/i.test(ua) ? "Windows" : "Other";
           var pv = 1, maxSc = 0, accMs = 0, visAt = document.hidden ? 0 : Date.now(), lastSent = 0, lastActPing = 0;
-          var trail = [entry0], acts = [];
+          var trail = [entry0], acts = [], hasConv = 0;
           var addAct = function (code) {
             if (!code || acts.indexOf(code) >= 0 || acts.length >= 12) return;
             acts.push(code);
           };
+          if (window.AIL) {
+            window.AIL.trackConv = function (code) {
+              try {
+                if (code) addAct(code);
+                hasConv = 1;
+                sendPing(true);
+              } catch (e) {}
+            };
+          }
           var routeAct = function (p) {
             if (!p) return "";
             if (p.indexOf("/#/lpmatch") === 0) return "tab_lpmatch";
@@ -1586,7 +1595,7 @@
               ft: useFt ? 1 : 0,
               old: (!isCurExt && !useFt && seenBefore) ? 1 : 0,
               isNew: (!seenBefore && isCurExt) ? 1 : 0,
-              dwell: getDwell(), pv: pv, sc: maxSc, w: hasWal(),
+              dwell: getDwell(), pv: pv, sc: maxSc, w: hasWal(), conv: hasConv,
               acts: acts.slice(0, 12), trail: trail.slice(0, 8),
               dev: dev, lang: (navigator.language || "").slice(0, 16)
             });

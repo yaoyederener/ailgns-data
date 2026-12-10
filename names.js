@@ -888,6 +888,7 @@
         var idP = call(SEL.idOf + "0000000000000000000000000000000000000000000000000000000000000020" + str(v)).then(function (x) { return word(x, 0); });
         idP.catch(function () {});
         register(v, Number(y.value), kk.value, say, to).then(function () {
+          if (window.AIL && window.AIL.trackConv) window.AIL.trackConv("conv_name");
           say.done(); st.textContent = "";
           if (to) { // 帮别人注册：名字已经在对方地址上，后面的「设主名字」只能对方自己做，这里不引导
             delete infoCache[TLD + ":" + v];
