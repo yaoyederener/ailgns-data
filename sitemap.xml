@@ -719,6 +719,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-trade-orderbook-market-maker-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/en/bridge/</loc>
     <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bridge/"/>
@@ -1311,6 +1320,15 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-gale-instant-bridge-guide/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-gale-instant-bridge-guide/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/en/ailgns-trade-orderbook-market-maker-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-trade-orderbook-market-maker-guide/"/>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/</loc>
@@ -1925,6 +1943,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/ko/ailgns-trade-orderbook-market-maker-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-trade-orderbook-market-maker-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/hi/</loc>
     <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
@@ -2535,5 +2562,14 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-gale-instant-bridge-guide/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-gale-instant-bridge-guide/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/hi/ailgns-trade-orderbook-market-maker-guide/</loc>
+    <lastmod>2026-12-10</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-trade-orderbook-market-maker-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-trade-orderbook-market-maker-guide/"/>
   </url>
 </urlset>

@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T15:59:12Z",
+  "updated_utc": "2026-12-10T16:21:00Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1898,
+    "total_unique_keywords": 1910,
     "by_lang": {
-      "zh": 1339,
-      "en": 381,
-      "ko": 101,
-      "hi": 77
+      "zh": 1345,
+      "en": 385,
+      "ko": 105,
+      "hi": 75
     },
-    "existing_reference_slugs": 73,
+    "existing_reference_slugs": 74,
     "faq_questions": 113,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 97,
-      "en": 46,
-      "ko": 29,
-      "hi": 40
+      "zh": 98,
+      "en": 45,
+      "ko": 27,
+      "hi": 35
     }
   },
   "pending_clusters": [],
@@ -1057,11 +1057,12 @@
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
       "AILGNS是什么意思",
-      "lgns合约地址查询",
+      "LGNs有自己的公链吗",
+      "lgns工作站",
+      "LGNS奥拉丁币投资风险评估",
       "怎么查LGNS合约地址",
-      "LGNs官网首页",
       "lgns官网入口",
-      "LGNS和起源币的区别",
+      "LGNS工具站服务器",
       "lgns官网"
     ],
     "en": [
@@ -1070,7 +1071,6 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
-      "origin defi",
       "origindefi.io lgns",
       "origindefi io price",
       "origin defi lgns value",
@@ -1123,8 +1123,6 @@
       "origin defi stake",
       "origindefi lo",
       "origin defi lgns value",
-      "origin defi lgns price",
-      "origin lgns defi project",
       "awake helix",
       "awake helix protocol",
       "awake helix genesis plan",
@@ -1158,32 +1156,27 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix protocol",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
-      "awake helix.io",
       "awake helix price",
+      "awake helix.io",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india today",
       "lgns coin price in india 2027",
+      "lgns coin price in india today",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2026",
       "lgns coin price in india 2025",
+      "lgns coin price in india 2026",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
-      "lgns swap",
-      "lgns price",
-      "lgns coin price",
-      "lgns price today",
-      "lgns coin",
-      "lgns rate"
+      "lgns swap"
     ]
   },
   "keywords": [
@@ -1524,6 +1517,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns market maker bot",
+      "lang": "en",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns multichain swap aggregator",
       "lang": "en",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
@@ -1557,6 +1557,13 @@
       "slug": "ailgns-perpetual-hyperliquid-guide",
       "url": "https://ailgns.dev/reference/en/ailgns-perpetual-hyperliquid-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns orderbook limit market kaise chalayen",
+      "lang": "en",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns otc cancel order",
@@ -1685,6 +1692,20 @@
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS Pro Orderbook (#/trade), Market Maker Bots & gLGNS Instant Depth Guide",
+      "lang": "en",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns pro orderbook trade",
+      "lang": "en",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -2699,6 +2720,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "glgns instant market maker",
+      "lang": "en",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "glgns token anubis",
       "lang": "en",
       "slug": "glgns-flgns-otc-trading-lending-guide",
@@ -3262,14 +3290,6 @@
       "slug": "origindefi-awakehelix-mobile-dapp-browser-guide",
       "url": "https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origin defi",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
@@ -4006,6 +4026,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS ऑर्डरबुक (#/trade), मार्केट मेकर बॉट्स और gLGNS इंस्टेंट डेप्थ गाइड",
+      "lang": "hi",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS जेनेसिस डोमेन डेली डिविडेंड (#/bonus), साप्ताहिक OTC फीस लीडरबोर्ड (#/weekly) और ऑनर रैंक (#/rank) गाइड",
       "lang": "hi",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
@@ -4181,22 +4208,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "lgns coin",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price in india 2025",
       "lang": "hi",
       "slug": null,
@@ -4274,14 +4285,6 @@
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/hi/lgns-coin-price-india-inr-guide/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "lgns rate",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "lgns token ka bhavishya kya hai",
@@ -4607,6 +4610,20 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "ailgns 거래소 호가창",
+      "lang": "ko",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 거래소 호가창(#/trade), 마켓메이커 봇 및 gLGNS 즉시 체결 깊이 가이드",
+      "lang": "ko",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS 고객센터 문의 방법",
       "lang": "ko",
       "slug": "ailgns-support-contact-ticket-feedback-progress",
@@ -4626,6 +4643,13 @@
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
       "url": "https://ailgns.dev/reference/ko/ailgns-oracle-daily-fast-prediction-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns 마켓메이커 봇",
+      "lang": "ko",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 멀티체인 스왑",
@@ -4914,6 +4938,14 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "Origin Defi",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -5492,6 +5524,20 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "ailgns 交易所盘口",
+      "lang": "zh",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 交易所盘口（#/trade）、官方做市机器人与 gLGNS 秒成交深度舱指南",
+      "lang": "zh",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns 价格",
       "lang": "zh",
       "slug": null,
@@ -5561,6 +5607,13 @@
       "lang": "zh",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns 官方做市机器人",
+      "lang": "zh",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -5774,6 +5827,13 @@
       "lang": "zh",
       "slug": "ailgns-support-contact-ticket-feedback-progress",
       "url": "https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns 限价 市价 吃单",
+      "lang": "zh",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -6365,6 +6425,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "glgns 一键秒卖",
+      "lang": "zh",
+      "slug": "ailgns-trade-orderbook-market-maker-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "glgns做市",
       "lang": "zh",
       "slug": "faq",
@@ -6518,15 +6585,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "lgns合约地址查询",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "LGNS和起源币的区别",
+      "keyword": "LGNS奥拉丁币投资风险评估",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -6550,7 +6609,15 @@
       "status": "live_signal"
     },
     {
-      "keyword": "LGNs官网首页",
+      "keyword": "lgns工作站",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "LGNS工具站服务器",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -6570,6 +6637,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "LGNs有自己的公链吗",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "lgns没到",
