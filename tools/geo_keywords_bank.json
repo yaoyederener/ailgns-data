@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T18:20:48Z",
+  "updated_utc": "2026-12-10T18:57:02Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1913,
+    "total_unique_keywords": 1918,
     "by_lang": {
-      "zh": 1345,
+      "zh": 1346,
       "en": 388,
       "ko": 106,
-      "hi": 74
+      "hi": 78
     },
     "existing_reference_slugs": 74,
     "faq_questions": 113,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 95,
+      "zh": 96,
       "en": 46,
-      "ko": 29,
-      "hi": 36
+      "ko": 28,
+      "hi": 40
     }
   },
   "pending_clusters": [],
@@ -1060,7 +1060,8 @@
       "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "LGNs官网首页",
-      "lgns官网入口"
+      "lgns官网入口",
+      "LGNS和起源币的区别"
     ],
     "en": [
       "origindefi",
@@ -1136,7 +1137,6 @@
       "오리진 lgns 디시",
       "오리진 lgns 스테이 킹",
       "오리진 lgns 사기",
-      "오리진 lgns 스테이킹",
       "lgns 코인 가격",
       "lgns 코인 거래소",
       "아누비스 체인"
@@ -1156,18 +1156,22 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix genesis plan",
       "awake helix protocol",
+      "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix price",
       "awake helix.io",
+      "awake helix price",
       "lgns token kya hai",
+      "lgns token kya hai in hindi",
+      "origin lgns token kya hai",
+      "lgns token ka bhavishya kya hai",
+      "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india 2027",
       "lgns coin price in india today",
+      "lgns coin price in india 2027",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2025",
       "lgns coin price in india 2026",
+      "lgns coin price in india 2025",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -4327,6 +4331,30 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns token ka bhavishya kya hai",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns token ka rate kya hai",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns token kya hai in hindi",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "LGNS किस एक्सचेंज पर मिलता है? नए यूज़र के लिए गाइड: USDT से Anubis Chain OTC तक 4 स्टेप",
       "lang": "hi",
       "slug": "origin-lgns-korea-beginner-guide",
@@ -4396,6 +4424,14 @@
       "url": "https://ailgns.dev/reference/hi/",
       "source": "seed",
       "status": "seed"
+    },
+    {
+      "keyword": "origin lgns token kya hai",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "origin lgns website login",
@@ -5174,8 +5210,8 @@
       "lang": "ko",
       "slug": null,
       "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "source": "seed",
+      "status": "seed"
     },
     {
       "keyword": "오리진 lgns 코인",
@@ -6609,6 +6645,14 @@
     },
     {
       "keyword": "lgns合约地址查询",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "LGNS和起源币的区别",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
