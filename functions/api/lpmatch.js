@@ -6,6 +6,7 @@ import { RPCS } from "../../lib/teamlib.js";
 import { recoverAddress } from "../../lib/evmsig.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { alertOwner } from "../../lib/alert.js";
+import { FLAGGED, STOLEN_VICTIMS, MALICIOUS_7702, getRefundBlockInfo, listStaticBlacklist } from "../../lib/flagged.js";
 import {
   LPMATCH,
   splitBatchSettlement,
@@ -39,6 +40,7 @@ const K_RF_DONE_EN = "lpmatch:rf_done_en:";
 const K_RF_DONE_TX = "lpmatch:rf_done_tx:";
 const K_RF_LOCK_EN = "lpmatch:rf_lock_en:";
 const K_RF_LOCK_TX = "lpmatch:rf_lock_tx:";
+const K_BLACKLIST  = "lpmatch:blacklist";
 const BLOCKSCOUT_API = "https://browser.anubispace.org/api/v2";
 const PEND_CLEANUP_AGE_MS = 90000;
 
@@ -287,6 +289,88 @@ async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, dep
 /**
  * 发车前退款 / 撤销退款全链路链上多重核验（绝对防多退、防重复退、防并发覆盖、防取消已打款订单）。
  */
+async function loadBlacklistMap(kv) {
+  if (!kv) return {};
+  const raw = await kv.get(K_BLACKLIST, "json").catch(() => null);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const a = low(k);
+    if (isAddr(a) && v && typeof v === "object") out[a] = v;
+  }
+  return out;
+}
+
+async function checkAddrEip7702(addr) {
+  const a = low(addr);
+  if (!isAddr(a)) return { is7702: false, delegate: "", malicious: false, maliciousReason: "" };
+  const code = String((await rpc("eth_getCode", [a, "latest"]).catch(() => "0x")) || "0x").toLowerCase();
+  const m = code.match(/^0xef0100([0-9a-f]{40})$/);
+  if (!m) return { is7702: false, delegate: "", malicious: false, maliciousReason: "" };
+  const delegate = "0x" + m[1];
+  const malReason = MALICIOUS_7702[delegate] || "";
+  return { is7702: true, delegate, malicious: !!malReason, maliciousReason: malReason };
+}
+
+function buildAdminBlacklist(blMap, entries, payouts) {
+  const map = {};
+  for (const it of listStaticBlacklist()) {
+    map[it.addr] = { ...it };
+  }
+  for (const [addr, d] of Object.entries(blMap || {})) {
+    const a = low(addr);
+    if (!isAddr(a) || !d) continue;
+    const base = map[a];
+    map[a] = {
+      addr: a,
+      kind: d.kind === "hacker" ? "hacker" : "stolen",
+      reason: String(d.reason || (base && base.reason) || "已列入被盗防盗黑名单"),
+      ticketId: String(d.ticketId || (base && base.ticketId) || ""),
+      source: base ? "both" : "dynamic",
+      at: Number(d.at) || (base ? base.at : 0),
+      by: String(d.by || "")
+    };
+  }
+  const byUserEntries = {};
+  for (const e of (entries || [])) {
+    if (!e || !e.user) continue;
+    const u = low(e.user);
+    if (!map[u]) continue;
+    if (!byUserEntries[u]) byUserEntries[u] = { total: 0, pendRf: 0, live: 0, pendSummary: [] };
+    byUserEntries[u].total++;
+    if (e.status === "refund_requested") {
+      byUserEntries[u].pendRf++;
+      byUserEntries[u].pendSummary.push((e.amtNum || 0) + " " + (e.tokenSym || ""));
+    }
+    if (e.status === "queued" || e.status === "refund_requested" || e.status === "active" || e.status === "exit_requested") {
+      byUserEntries[u].live++;
+    }
+  }
+  const byUserPay = {};
+  for (const py of (payouts || [])) {
+    if (!py || py.status !== "requested" || !py.to) continue;
+    const u = low(py.to);
+    if (!map[u]) continue;
+    byUserPay[u] = (byUserPay[u] || 0) + 1;
+  }
+  const list = Object.values(map).map((it) => {
+    const st = byUserEntries[it.addr] || { total: 0, pendRf: 0, live: 0, pendSummary: [] };
+    return {
+      ...it,
+      entryCount: st.total,
+      liveEntryCount: st.live,
+      pendRefundCount: st.pendRf,
+      pendRefundSummary: st.pendSummary.slice(0, 4).join(" + "),
+      pendPayoutCount: byUserPay[it.addr] || 0
+    };
+  }).sort((x, y) => (y.pendRefundCount - x.pendRefundCount) || (y.liveEntryCount - x.liveEntryCount) || ((y.at || 0) - (x.at || 0)));
+  return { list, map };
+}
+
+function blockedUserError(info) {
+  return "🚨 防盗冻结保护：该钱包已列入被盗/黑客安全黑名单（" + (info && info.reason ? info.reason : "地址已冻结") + "），已暂停一切自助退款、提现与操作，防止资产落入黑客手中！若您是真实失主，请前往「反馈工单」页联系人工核实处理。";
+}
+
 async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLedger, opts) {
   opts = opts || {};
   const txL = low(en.depositTx);
@@ -297,7 +381,43 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
   const ignoreLockToken = String(opts.ignoreLockToken || "");
   const bindRefundTx = isTx(opts.bindRefundTx) ? low(opts.bindRefundTx) : "";
   const checks = [];
-  const addChk = (ok, label, detail) => checks.push({ ok: !!ok, label, detail: detail || "" });
+  const addChk = (ok, label, detail, level) => checks.push({ ok: !!ok, level: level || (ok ? "ok" : "bad"), label, detail: detail || "" });
+
+  // 0) 最高优先级：被盗/黑客防盗黑名单硬拦截（绝对禁止向被盗地址或黑客退款）
+  const blMap = opts.blacklistMap || (kv ? await loadBlacklistMap(kv) : {});
+  const blockInfo = getRefundBlockInfo(en.user, blMap);
+  if (blockInfo) {
+    addChk(false, "防盗黑名单拦截", blockInfo.reason, "bad");
+    return {
+      ok: false,
+      code: "BLACKLISTED_ADDR",
+      error: "🚨 安全拦截：该钱包已列入被盗/黑客安全黑名单（" + blockInfo.reason + "），严禁原路退款或打款给黑客！如需核实真实失主，请人工核对工单后再另行处置。",
+      checks,
+      blockInfo
+    };
+  }
+  addChk(true, "防盗黑名单校验", "该地址未在被盗/黑客黑名单中");
+
+  // 0b) 链上实时检测恶意 EIP-7702 自动扫币合约（仅硬拦截已知恶意合约，未知 7702 给橙色预警不误伤正常智能钱包）
+  let eip7702 = { is7702: false, delegate: "", malicious: false, maliciousReason: "" };
+  if (opts.forPayout || opts.requireScan !== false) {
+    eip7702 = await checkAddrEip7702(en.user).catch(() => ({ is7702: false, delegate: "", malicious: false, maliciousReason: "" }));
+    if (eip7702.malicious) {
+      addChk(false, "链上 EIP-7702 扫币合约拦截", "检测到恶意委托合约 " + eip7702.delegate.slice(0, 10) + "…：" + eip7702.maliciousReason, "bad");
+      return {
+        ok: false,
+        code: "MALICIOUS_EIP7702",
+        error: "🚨 链上实时拦截：检测到该钱包已绑定已知恶意 EIP-7702 自动扫币合约（" + eip7702.delegate + "），原路退币会被黑客秒扫！已紧急禁止退款，请立即将该地址拉黑。",
+        checks,
+        eip7702
+      };
+    }
+    if (eip7702.is7702) {
+      addChk(true, "链上钱包代码预警（EIP-7702）", "⚠️ 该地址绑定了 EIP-7702 委托合约 " + eip7702.delegate.slice(0, 10) + "…，请先核实为本人正常智能钱包（如怀疑被盗请勿退款并点下方拉黑！）", "warn");
+    } else {
+      addChk(true, "链上钱包代码检测", "纯普通 EOA 钱包，未检测到 EIP-7702 恶意扫币代码");
+    }
+  }
 
   // 1) 独立永久防重键 + 互斥打款锁读取（不受 K_ENTRIES 并发写影响）
   const [doneEn, doneTx, lockEn, lockTx] = kv
@@ -541,6 +661,7 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
       totalInAmt: fmtWeiClean(scan.totalInWei, tokenDec),
       totalOutAmt: fmtWeiClean(scan.totalOutWei, tokenDec)
     },
+    eip7702,
     checks
   };
 }
@@ -1115,16 +1236,17 @@ export async function onRequestGet({ request, env }) {
   let chain = null;
   try { chain = await readVaultChain(cfg.vault); } catch (e) { chain = null; }
 
-  const [batches0, entries0, settles0, payouts0, accts, rfLedger] = kv
+  const [batches0, entries0, settles0, payouts0, accts, rfLedger, blMap] = kv
     ? await Promise.all([
         kv.get(K_BATCHES, "json"),
         kv.get(K_ENTRIES, "json"),
         kv.get(K_SETTLES, "json"),
         kv.get(K_PAYOUTS, "json"),
         loadAccts(kv),
-        loadRfLedger(kv)
+        loadRfLedger(kv),
+        loadBlacklistMap(kv)
       ])
-    : [[], [], [], [], { platform: { earned: 0, paid: 0, recouped: 0 } }, { byEntry: {}, byTx: {} }];
+    : [[], [], [], [], { platform: { earned: 0, paid: 0, recouped: 0 } }, { byEntry: {}, byTx: {} }, {}];
 
   const rawBatches = Array.isArray(batches0) ? batches0 : [];
   let entries = Array.isArray(entries0) ? entries0 : [];
@@ -1228,6 +1350,7 @@ export async function onRequestGet({ request, env }) {
     },
     settles: settles.slice(0, 30),
     isAdmin,
+    myBlocked: isAddr(a) ? getRefundBlockInfo(a, blMap) : null,
     myEntries,
     mySummary: isAddr(a) ? userSummaryOf(entries, payouts, a) : null,
     myPayouts: isAddr(a) ? payouts.filter((py) => low(py.to) === a).slice(0, 40) : []
@@ -1236,8 +1359,11 @@ export async function onRequestGet({ request, env }) {
   if (isAdmin) {
     const liveAll = entries.filter((e) => e && e.status !== "exited" && e.status !== "refunded");
     const doneAll = entries.filter((e) => e && (e.status === "exited" || e.status === "refunded"));
+    const blInfo = buildAdminBlacklist(blMap, entries, payouts);
     resp.allEntries = liveAll.concat(doneAll.slice(0, 300));
     resp.allPayouts = payouts.slice(0, 200);
+    resp.blacklist = blInfo.list;
+    resp.blacklistMap = blInfo.map;
   }
   return J(resp);
 }
@@ -1435,11 +1561,14 @@ async function handleJoin(env, kv, cfg, b) {
     ? reb.summary.allocations.map((al) => (al.poolId === "lgns" ? "LGNS" : "gLGNS") + " 已配平 " + al.matchedAil).join(" / ") + " AiLGNS"
     : ("当前可配平 " + enriched.matchableAilEq + " AiLGNS");
   try {
+    const blHit = getRefundBlockInfo(a, await loadBlacklistMap(kv));
     await alertOwner(
       env,
+      (blHit ? "🚨【注意：防盗黑名单地址入单】" : "") +
       "🤝 撮合 LP 拼车入单（" + bt.title + "）：客户 " + a.slice(0, 8) + "… 转入 " + entry.amtNum + " " + tok.sym + "（≈$" + Math.round(sideDai) + "）" +
       (autoMatchedAil > 0 ? (" · ⚡ 已自动配入专户 " + autoMatchedAil + " AiLGNS") : "") +
-      " · ⚡ 跨池撮合：" + allocTxt
+      " · ⚡ 跨池撮合：" + allocTxt +
+      (blHit ? (" · 已自动保持防盗冻结拦截状态（" + blHit.reason + "）") : "")
     );
   } catch (e) {}
 
@@ -1455,6 +1584,12 @@ async function handleRequestClaim(env, kv, b) {
   let who = "";
   try { who = low(recoverAddress(claimText(a, String(b.amt || ""), ts), sig)); } catch (e) { who = ""; }
   if (who !== a) return J({ ok: false, error: "钱包签名校验失败" }, 400);
+
+  const blHit = getRefundBlockInfo(a, await loadBlacklistMap(kv));
+  if (blHit) {
+    try { await alertOwner(env, "🚨 拦截被盗/黑名单地址尝试领取 LP 分红：" + a + "（申请 " + amt + " AiLGNS）— " + blHit.reason); } catch (e) {}
+    return J({ ok: false, code: "BLACKLISTED_ADDR", error: blockedUserError(blHit) }, 403);
+  }
 
   const [entries, payouts] = await Promise.all([
     kv.get(K_ENTRIES, "json").then((x) => x || []),
@@ -1502,6 +1637,12 @@ async function handleReinvestClaim(env, kv, cfg, b) {
   let who = "";
   try { who = low(recoverAddress(reinvestText(a, String(b.amt || ""), ts), sig)); } catch (e) { who = ""; }
   if (who !== a) return J({ ok: false, error: "钱包签名校验失败" }, 400);
+
+  const blHit = getRefundBlockInfo(a, await loadBlacklistMap(kv));
+  if (blHit) {
+    try { await alertOwner(env, "🚨 拦截被盗/黑名单地址尝试复投 LP 分红：" + a + "（" + amt + " AiLGNS）— " + blHit.reason); } catch (e) {}
+    return J({ ok: false, code: "BLACKLISTED_ADDR", error: blockedUserError(blHit) }, 403);
+  }
 
   const [batches, entries, payouts, chain] = await Promise.all([
     kv.get(K_BATCHES, "json").then((x) => x || []),
@@ -1612,6 +1753,12 @@ async function handleExitToggle(env, kv, b, cancel) {
   try { who = low(recoverAddress((cancel ? cancelExitText : exitText)(a, entryId, ts), sig)); } catch (e) { who = ""; }
   if (who !== a) return J({ ok: false, error: "钱包签名不匹配" }, 400);
 
+  const blHit = getRefundBlockInfo(a, await loadBlacklistMap(kv));
+  if (blHit) {
+    try { await alertOwner(env, "🚨 拦截被盗/黑名单地址尝试" + (cancel ? "取消撤出" : "申请撤出") + "：" + a + "（份额 " + entryId + "）— " + blHit.reason); } catch (e) {}
+    return J({ ok: false, code: "BLACKLISTED_ADDR", error: blockedUserError(blHit) }, 403);
+  }
+
   const [batches, entries] = await Promise.all([
     kv.get(K_BATCHES, "json").then((x) => x || []),
     kv.get(K_ENTRIES, "json").then((x) => x || [])
@@ -1652,6 +1799,13 @@ async function handleRefundToggle(env, kv, cfg, b, cancel) {
   let who = "";
   try { who = low(recoverAddress((cancel ? cancelRefundText : refundReqText)(a, entryId, ts), sig)); } catch (e) { who = ""; }
   if (who !== a) return J({ ok: false, error: "钱包签名不匹配" }, 400);
+
+  const blMap = await loadBlacklistMap(kv);
+  const blHit = getRefundBlockInfo(a, blMap);
+  if (blHit) {
+    try { await alertOwner(env, "🚨 拦截被盗/黑名单地址尝试" + (cancel ? "撤销退款" : "申请退款") + "：" + a + "（份额 " + entryId + "）— " + blHit.reason); } catch (e) {}
+    return J({ ok: false, code: "BLACKLISTED_ADDR", error: blockedUserError(blHit) }, 403);
+  }
 
   let [batches, entries, payouts, rfLedger] = await Promise.all([
     kv.get(K_BATCHES, "json").then((x) => x || []),
@@ -2142,7 +2296,14 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       ignoreLockToken: b.lockToken || ""
     });
     if (!audit.ok) {
-      return J({ ok: false, code: audit.code, error: audit.error, checks: audit.checks || [] }, audit.code === "RPC_FAIL" || audit.code === "SCAN_UNAVAILABLE" ? 502 : 400);
+      return J({
+        ok: false,
+        code: audit.code,
+        error: audit.error,
+        checks: audit.checks || [],
+        blockInfo: audit.blockInfo || null,
+        eip7702: audit.eip7702 || null
+      }, audit.code === "RPC_FAIL" || audit.code === "SCAN_UNAVAILABLE" ? 502 : (audit.code === "BLACKLISTED_ADDR" || audit.code === "MALICIOUS_EIP7702" ? 403 : 400));
     }
 
     let lockToken = "";
@@ -2255,6 +2416,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const en = entries.find((x) => x.id === entryId);
     if (!en) return J({ ok: false, error: "找不到这笔份额" }, 404);
+    const blMapRf = await loadBlacklistMap(kv);
+    const blRfHit = getRefundBlockInfo(en.user, blMapRf);
+    if (blRfHit) {
+      return J({ ok: false, code: "BLACKLISTED_ADDR", error: "🚨 安全拦截：该地址已列入防盗黑名单（" + blRfHit.reason + "），严禁执行退款或核销给黑客！" }, 403);
+    }
     if (en.status === "refunded") return J({ ok: false, error: "该份额已完成过原路退款，严禁重复核销！" }, 400);
     if (en.status !== "queued" && en.status !== "refund_requested") return J({ ok: false, error: "仅发车前的拼车份额可原路退回" }, 400);
 
@@ -2262,10 +2428,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       forPayout: true,
       requireScan: false,
       bindRefundTx: refundTx,
-      ignoreLockToken: b.lockToken || ""
+      ignoreLockToken: b.lockToken || "",
+      blacklistMap: blMapRf
     });
     if (!audit.ok) {
-      return J({ ok: false, code: audit.code, error: audit.error }, audit.code === "RPC_FAIL" ? 502 : 400);
+      return J({ ok: false, code: audit.code, error: audit.error }, audit.code === "RPC_FAIL" ? 502 : (audit.code === "BLACKLISTED_ADDR" || audit.code === "MALICIOUS_EIP7702" ? 403 : 400));
     }
 
     let rc = null, blk = null;
@@ -2760,6 +2927,17 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     if (!py) return J({ ok: false, error: "找不到这笔待打款单" }, 404);
     if (py.status === "paid") return J({ ok: false, error: "该笔已打款核销过" }, 400);
 
+    if (!keepInVault) {
+      const blPayHit = getRefundBlockInfo(py.to, await loadBlacklistMap(kv));
+      if (blPayHit) {
+        return J({ ok: false, code: "BLACKLISTED_ADDR", error: "🚨 安全拦截：收款地址已列入被盗/黑客防盗黑名单（" + blPayHit.reason + "），严禁打款给黑客！" }, 403);
+      }
+      const p7702 = await checkAddrEip7702(py.to).catch(() => ({ malicious: false }));
+      if (p7702 && p7702.malicious) {
+        return J({ ok: false, code: "MALICIOUS_EIP7702", error: "🚨 链上实时拦截：收款地址绑定了恶意 EIP-7702 自动扫币合约（" + p7702.delegate + "），严禁打款给黑客！" }, 403);
+      }
+    }
+
     let paidAmt = Number(py.amt) || 0;
     if (keepInVault) {
       if (low(py.to) !== low(cfg.vault)) return J({ ok: false, error: "仅收款地址为专户本身时可直接留专户核销" }, 400);
@@ -2843,6 +3021,63 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       done: sy.done,
       totalEntries: sy.entries.length
     });
+  }
+
+  // 4.10 动态添加被盗/黑客防盗黑名单（立即冻结退款/打款，并释放并发锁）
+  if (act === "add_blacklist") {
+    const addr = low(String(b.addr || "").trim());
+    const reason = String(b.reason || "").trim().slice(0, 240) || "钱包被盗，防盗冻结禁止原路退款给黑客";
+    const ticketId = String(b.ticketId || "").trim().replace(/^#/, "").slice(0, 20);
+    const kind = b.kind === "hacker" ? "hacker" : "stolen";
+    if (!isAddr(addr)) return J({ ok: false, error: "请填入正确的 0x 开头 42 位钱包地址" }, 400);
+    if (addr === low(cfg.vault) || addr === low(LPMATCH.owner)) {
+      return J({ ok: false, error: "不可将官方专户或管理员地址加入黑名单" }, 400);
+    }
+    const [blMap, entries, payouts] = await Promise.all([
+      loadBlacklistMap(kv),
+      kv.get(K_ENTRIES, "json").then((x) => x || []),
+      kv.get(K_PAYOUTS, "json").then((x) => x || [])
+    ]);
+    blMap[addr] = { reason, ticketId, kind, at: Date.now(), by: auth.by };
+    await kv.put(K_BLACKLIST, JSON.stringify(blMap));
+
+    // 若该地址存在进行中的退款互斥锁，顺手清理，防止残留锁状态干扰
+    const matched = entries.filter((e) => e && low(e.user) === addr && (e.status === "refund_requested" || e.status === "queued" || e.status === "active"));
+    const delLocks = [];
+    for (const e of matched.slice(0, 12)) {
+      delLocks.push(kv.delete(K_RF_LOCK_EN + e.id).catch(() => {}));
+      if (isTx(e.depositTx)) delLocks.push(kv.delete(K_RF_LOCK_TX + low(e.depositTx)).catch(() => {}));
+    }
+    if (delLocks.length) await Promise.all(delLocks);
+
+    try {
+      await alertOwner(env, "🛡️ 已将钱包拉入 LP 拼车防盗黑名单：" + addr + "（" + (kind === "hacker" ? "黑客地址" : "被盗钱包") + " · 涉及 " + matched.length + " 笔份额 · " + reason + "），已全局拦截退款与打款！");
+    } catch (e) {}
+
+    const blInfo = buildAdminBlacklist(blMap, entries, payouts);
+    return J({ ok: true, addr, entry: blMap[addr], affectedCount: matched.length, blacklist: blInfo.list, blacklistMap: blInfo.map });
+  }
+
+  // 4.11 解除动态防盗黑名单（仅允许解除后台动态加入的地址；代码内置永久黑名单需改代码发布）
+  if (act === "remove_blacklist") {
+    const addr = low(String(b.addr || "").trim());
+    if (!isAddr(addr)) return J({ ok: false, error: "缺少合法的钱包地址" }, 400);
+    const [blMap, entries, payouts] = await Promise.all([
+      loadBlacklistMap(kv),
+      kv.get(K_ENTRIES, "json").then((x) => x || []),
+      kv.get(K_PAYOUTS, "json").then((x) => x || [])
+    ]);
+    const hasStatic = !!(STOLEN_VICTIMS[addr] || FLAGGED[addr]);
+    if (!blMap[addr]) {
+      return J({ ok: false, error: hasStatic ? "该地址为代码内置永久防盗黑名单，如需解除请联系技术核实并更新代码发布" : "该地址不在动态黑名单中" }, 400);
+    }
+    delete blMap[addr];
+    await kv.put(K_BLACKLIST, JSON.stringify(blMap));
+    try {
+      await alertOwner(env, "🔓 已从 LP 拼车动态黑名单移除地址：" + addr + (hasStatic ? "（注：该地址仍受代码内置永久名单保护）" : ""));
+    } catch (e) {}
+    const blInfo = buildAdminBlacklist(blMap, entries, payouts);
+    return J({ ok: true, removed: addr, stillStatic: hasStatic, blacklist: blInfo.list, blacklistMap: blInfo.map });
   }
 
   return J({ ok: false, error: "未知操作" }, 400);

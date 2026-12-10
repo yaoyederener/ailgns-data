@@ -935,7 +935,16 @@
     });
   }
 
+  function blockedInfoOf(addr) {
+    var m = apiData && apiData.blacklistMap;
+    return (m && addr) ? (m[low(addr)] || null) : null;
+  }
+  function myBlockedInfo() {
+    return (apiData && apiData.myBlocked) || null;
+  }
+
   function doRequestClaim(maxAmt) {
+    if (myBlockedInfo()) { say("🛡️ " + T("防盗冻结保护中：已暂停向此钱包打款，真实失主请提交反馈工单核实。"), "bad"); return; }
     if (busy || !(maxAmt > 0)) return;
     var amtS = maxAmt.toFixed(6).replace(/\.?0+$/, "");
     busy = true; paintBody();
@@ -956,6 +965,7 @@
   }
 
   function doReinvestClaim(maxAmt) {
+    if (myBlockedInfo()) { say("🛡️ " + T("防盗冻结保护中：已暂停操作，真实失主请提交反馈工单核实。"), "bad"); return; }
     if (busy || !(maxAmt >= 0.001)) return;
     var amtS = maxAmt.toFixed(6).replace(/\.?0+$/, "");
     busy = true; paintBody();
@@ -976,6 +986,7 @@
   }
 
   function doExitToggle(entryId, cancel) {
+    if (myBlockedInfo()) { say("🛡️ " + T("防盗冻结保护中：已暂停撤出操作，真实失主请提交反馈工单核实。"), "bad"); return; }
     if (busy) return;
     busy = true; paintBody();
     try { K().useMarket("ailgns"); } catch (e) {}
@@ -996,6 +1007,7 @@
   }
 
   function doRefundToggle(entryId, cancel) {
+    if (myBlockedInfo()) { say("🛡️ " + T("防盗冻结保护中：已暂停退款操作，防止资产落入黑客手中！"), "bad"); return; }
     if (busy || !entryId) return;
     busy = true; paintBody();
     try { K().useMarket("ailgns"); } catch (e) {}
@@ -1029,6 +1041,7 @@
   }
 
   function openCustRefundModal(entryId, cancel) {
+    if (myBlockedInfo()) { say("🛡️ " + T("防盗冻结保护中：已暂停自助退款与撤销操作，真实失主请前往「反馈工单」联系人工核实。"), "bad"); return; }
     if (busy || !entryId) return;
     var myE = (apiData && apiData.myEntries) || [];
     var en = myE.find(function (x) { return x.id === entryId; });
@@ -1043,8 +1056,65 @@
 
   function openAdminCancelModal(en) {
     if (busy || !en) return;
+    if (blockedInfoOf(en.user)) {
+      say("🚨 " + T("该地址已在防盗黑名单中，已禁止直接操作退款状态！"), "bad");
+      return;
+    }
     modalState = { kind: "admin_cancel", entry: en, confirmed: false };
     paintModal();
+  }
+
+  function openAdminBlacklistModal(addr, defaultReason, defaultTicket, defaultKind) {
+    if (busy) return;
+    var a = low(addr || "");
+    modalState = {
+      kind: "admin_blacklist",
+      addr: a,
+      reason: defaultReason || T("钱包被盗，防盗冻结严禁原路退款给黑客"),
+      ticketId: defaultTicket || "",
+      blKind: defaultKind === "hacker" ? "hacker" : "stolen"
+    };
+    paintModal();
+  }
+
+  function doAddBlacklist(addr, reason, ticketId, kind) {
+    if (busy) return;
+    var a = low(String(addr || "").trim());
+    if (!/^0x[0-9a-f]{40}$/.test(a)) { say(T("请填入正确的 0x 开头 42 位钱包地址"), "bad"); return; }
+    var r = String(reason || "").trim() || T("钱包被盗，防盗冻结严禁原路退款给黑客");
+    var tk = String(ticketId || "").trim().replace(/^#/, "");
+    var kd = kind === "hacker" ? "hacker" : "stolen";
+    busy = true;
+    if (modalState) paintModal(); else paintBody();
+    signAdminPayload("add_blacklist", a.slice(0, 12), { addr: a, reason: r, ticketId: tk, kind: kd })
+      .then(postApi)
+      .then(function (res) {
+        busy = false;
+        closeModal(false);
+        var aff = (res && Number(res.affectedCount)) || 0;
+        say("🛡️ " + T("已拉入防盗黑名单并全局冻结退款/打款：") + A.short(a) + (aff > 0 ? ("（" + T("已同步拦截") + " " + aff + " " + T("笔份额") + "）") : ""), "ok");
+        return refreshAll();
+      }).catch(function (e) {
+        busy = false;
+        say(K().niceError(e), "bad");
+        if (modalState) paintModal(); else paintBody();
+      });
+  }
+
+  function doRemoveBlacklist(addr) {
+    if (busy) return;
+    var a = low(String(addr || "").trim());
+    if (!/^0x[0-9a-f]{40}$/.test(a)) return;
+    busy = true; paintBody();
+    signAdminPayload("remove_blacklist", a.slice(0, 12), { addr: a })
+      .then(postApi)
+      .then(function (res) {
+        busy = false;
+        say("🔓 " + T("已从动态黑名单移除：") + A.short(a) + (res && res.stillStatic ? ("（" + T("注：该地址仍受代码内置永久黑名单保护") + "）") : ""), "ok");
+        return refreshAll();
+      }).catch(function (e) {
+        busy = false; say(K().niceError(e), "bad"); paintBody();
+      });
   }
 
   function doAdminCancelRefund(en) {
@@ -1067,6 +1137,11 @@
 
   function openAdminRefundAudit(en) {
     if (busy || !en) return;
+    var blk = blockedInfoOf(en.user);
+    if (blk) {
+      say("🚨 " + T("防盗黑名单硬拦截：该地址已冻结（") + blk.reason + T("），严禁向黑客原路退币！"), "bad");
+      return;
+    }
     var cfg = apiData && apiData.cfg;
     if (!cfg || !cfg.vault) return;
     modalState = { kind: "admin_audit", entry: en, loading: true, err: "", res: null, lockToken: "", c1: false, c2: false, c3: false, manualTx: "" };
@@ -1116,6 +1191,10 @@
     var cfg = apiData && apiData.cfg;
     if (!cfg || !cfg.vault) return;
     var en = audit.entry;
+    if (blockedInfoOf(en.user)) {
+      say("🚨 " + T("防盗黑名单硬拦截：严禁向被盗/黑客地址发送退币！"), "bad");
+      return;
+    }
     var existingDraft = refundDraft[en.id];
     if (existingDraft && /^0x[0-9a-fA-F]{64}$/.test(existingDraft.tx || "")) {
       doAdminBindRefundTx(en, existingDraft.tx, lockToken);
@@ -1219,15 +1298,24 @@
       if (st.loading) {
         bodyHtml = '<div class="en-loading">🔍 ' + T("正在直连 RPC 核验原始入场回执、全量扫描用户↔专户链上流水并加并发互斥锁…") + "</div>";
       } else if (st.err || !aud) {
+        var canQuickBl = st.entry && st.entry.user && !blockedInfoOf(st.entry.user);
         bodyHtml =
           '<div class="lm-m-note bad">🚫 ' + esc(st.err || T("链上核验未通过，已禁止打款！")) + "</div>" +
-          '<div class="lm-m-acts"><button type="button" class="en-un-btn ghost" id="lm-m-cancel">' + T("关闭") + "</button></div>";
+          '<div class="lm-m-acts">' +
+            (canQuickBl ? '<button type="button" class="en-un-btn bad" id="lm-m-blnow">🚫 ' + T("立即拉黑此钱包") + "</button>" : "") +
+            '<button type="button" class="en-un-btn ghost" id="lm-m-cancel">' + T("关闭") + "</button>" +
+          "</div>";
       } else {
-        var ae = aud.entry, cap = aud.cap, sc = aud.scan || {};
+        var ae = aud.entry, cap = aud.cap, sc = aud.scan || {}, e7702 = aud.eip7702 || {};
         var tail4 = String(ae.user || "").slice(-4);
         var chksHtml = '<div class="lm-aud-chks">' + (aud.checks || []).map(function (c) {
-          return '<div class="lm-aud-chk ' + (c.ok ? "ok" : "bad") + '"><span>' + (c.ok ? "✅" : "🚨") + " <b>" + esc(c.label) + "</b></span><small>" + esc(c.detail) + "</small></div>";
+          var cls = c.level === "warn" ? "warn" : (c.ok ? "ok" : "bad");
+          var ico = c.level === "warn" ? "⚠️" : (c.ok ? "✅" : "🚨");
+          return '<div class="lm-aud-chk ' + cls + '"><span>' + ico + " <b>" + esc(c.label) + "</b></span><small>" + esc(c.detail) + "</small></div>";
         }).join("") + "</div>";
+        var warn7702Html = e7702.is7702
+          ? '<div class="lm-m-note warn">⚠️ <b>' + T("链上检测到 EIP-7702 智能委托合约：") + '</b><code class="mono">' + esc(e7702.delegate || "") + "</code><br>" + T("请确认该钱包是客户本人正常智能钱包，而非被盗植入的扫币合约！如有任何被盗嫌疑，严禁发币并点下方立即拉黑：") + '<div class="lm-mt8"><button type="button" class="lm-mini-btn bad" id="lm-m-blnow"' + (busy ? " disabled" : "") + '>🚫 ' + T("怀疑被盗 · 立即拉黑禁退") + "</button></div></div>"
+          : "";
 
         var draftHtml = (savedDraft && /^0x[0-9a-fA-F]{64}$/.test(savedDraft.tx || ""))
           ? '<div class="lm-m-note bad">🚨 <b>' + T("检测到本机此前已广播过该笔退币交易（防断网重复发币保护）：") + '</b><br><a class="mono" href="#/scan/' + esc(savedDraft.tx) + '" target="_blank" rel="noopener">' + esc(savedDraft.tx) + ' ↗</a><div class="lm-mt8"><button type="button" class="en-go sub" id="lm-m-bind-draft"' + (busy ? " disabled" : "") + '>🔗 ' + T("直接核销该笔已广播交易（绝不重发）") + "</button></div></div>"
@@ -1278,6 +1366,7 @@
             '<div><span>' + T("本次应退数量") + '</span><b class="hi">' + esc(ae.amtNum) + " " + esc(ae.tokenSym) + "</b></div>" +
           "</div>" +
           chksHtml +
+          warn7702Html +
           draftHtml +
           unrecHtml +
           sibWarn +
@@ -1294,6 +1383,24 @@
         '<div class="modal-box lm-m-box wide">' +
           '<div class="lm-m-hd"><b>🛡️ ' + T("退款前链上多重核验（防多退 / 防重退）") + '</b><button type="button" class="lm-m-x" id="lm-m-close" aria-label="' + T("关闭") + '">✕</button></div>' +
           bodyHtml +
+        "</div>";
+    } else if (st.kind === "admin_blacklist") {
+      html =
+        '<div class="modal-box lm-m-box">' +
+          '<div class="lm-m-hd"><b>🚫 ' + T("拉入防盗黑名单（禁止退款给黑客）") + '</b><button type="button" class="lm-m-x" id="lm-m-close" aria-label="' + T("关闭") + '">✕</button></div>' +
+          '<div class="lm-m-note bad">🛡️ ' + T("拉黑后服务端与页面将同时硬拦截该地址的发车前退回、撤销退款、分红领取与打款，防止资产落入黑客手中。") + "</div>" +
+          '<div class="lm-fgrid">' +
+            '<label><span>' + T("被盗 / 黑客钱包地址（0x...）") + '</span><input id="lm-m-bl-addr" type="text" class="mono" placeholder="0x..." value="' + esc(st.addr || "") + '"></label>' +
+            '<div class="lm-frow2">' +
+              '<label><span>' + T("风险类型") + '</span><select id="lm-m-bl-kind"><option value="stolen"' + (st.blKind !== "hacker" ? " selected" : "") + '>🚨 ' + T("被盗受害钱包（禁退防扫）") + '</option><option value="hacker"' + (st.blKind === "hacker" ? " selected" : "") + '>☠️ ' + T("涉嫌盗号黑客地址") + "</option></select></label>" +
+              '<label><span>' + T("关联工单号（选填）") + '</span><input id="lm-m-bl-tk" type="text" placeholder="如 758" value="' + esc(st.ticketId || "") + '"></label>' +
+            "</div>" +
+            '<label><span>' + T("拉黑原因（前后台均可见，请写清核实依据）") + '</span><input id="lm-m-bl-why" type="text" placeholder="如 2026-12-10 钱包被盗资产被黑客秒转" value="' + esc(st.reason || "") + '"></label>' +
+          "</div>" +
+          '<div class="lm-m-acts">' +
+            '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("取消") + "</button>" +
+            '<button type="button" class="en-go bad" id="lm-m-bl-go"' + (busy ? " disabled" : "") + ">" + (busy ? T("写入冻结中…") : ("🚫 " + T("确认拉黑并冻结退款"))) + "</button>" +
+          "</div>" +
         "</div>";
     }
 
@@ -1338,6 +1445,21 @@
       if (mtx) mtx.oninput = function () { st.manualTx = mtx.value; };
       var mgo = document.getElementById("lm-m-mgo");
       if (mgo) mgo.onclick = function () { doAdminBindRefundTx(st.entry, (mtx ? mtx.value : st.manualTx), st.lockToken); };
+      var bnow = document.getElementById("lm-m-blnow");
+      if (bnow && st.entry) bnow.onclick = function () {
+        var enB = st.entry;
+        closeModal(true);
+        openAdminBlacklistModal(enB.user, T("核验发现风险/疑似被盗，防盗冻结禁止原路退款"), "", "stolen");
+      };
+    } else if (st.kind === "admin_blacklist") {
+      var bGo = document.getElementById("lm-m-bl-go");
+      if (bGo) bGo.onclick = function () {
+        var aEl = document.getElementById("lm-m-bl-addr");
+        var kEl = document.getElementById("lm-m-bl-kind");
+        var tEl = document.getElementById("lm-m-bl-tk");
+        var wEl = document.getElementById("lm-m-bl-why");
+        doAddBlacklist(aEl ? aEl.value : st.addr, wEl ? wEl.value : st.reason, tEl ? tEl.value : st.ticketId, kEl ? kEl.value : st.blKind);
+      };
     }
   }
 
@@ -1764,6 +1886,10 @@
 
   function opPayPayout(py, keepInVault) {
     if (busy) return;
+    if (!keepInVault && blockedInfoOf(py && py.to)) {
+      say("🚨 " + T("防盗黑名单硬拦截：该收款地址已冻结，严禁向黑客打款！"), "bad");
+      return;
+    }
     var cfg = apiData && apiData.cfg;
     if (!cfg || !cfg.vault) return;
     busy = true; paintBody();
@@ -2370,7 +2496,16 @@
           "</div>"
         : "";
 
-      var canReinvest = openBatches().some(function (b) { return !isBatchExpired(b); }) && sm2.claimableAil >= 0.001;
+      var myBlk = myBlockedInfo();
+      var myBlkBanner = myBlk
+        ? '<div class="lm-blk-banner">' +
+            '<div class="lm-blkb-hd"><b>🛡️ ' + T("防盗冻结保护已启动（已暂停向此钱包退款与打款）") + '</b><span class="lm-st bad">🔒 ' + T("资产安全冻结在专户") + "</span></div>" +
+            '<p class="lm-blkb-why">' + T("冻结原因：") + esc(myBlk.reason || T("该钱包已被报失或列入防盗黑名单")) + "</p>" +
+            '<p class="lm-blkb-tip">' + T("为防止黑客通过自动扫币或盗用私钥套走资金，系统已冻结该钱包的一切自助退款、撤销、分红领取与撤出操作；您的拼车资金目前安全保存在官方专户中。若您是真实失主，请点下方提交工单联系人工核实处理。") + "</p>" +
+            '<div class="lm-act-row"><a class="lm-mini-btn hi" href="#/feedback">📮 ' + T("我是真实失主 · 提交工单人工核实 →") + "</a></div>" +
+          "</div>"
+        : "";
+      var canReinvest = !myBlk && openBatches().some(function (b) { return !isBatchExpired(b); }) && sm2.claimableAil >= 0.001;
       var sumHtml =
         '<div class="lm-sum-grid">' +
           '<div><span>' + T("累计 442 分红") + '</span><b>' + fmtNum(sm2.earnedAil, 6) + " AiLGNS</b></div>" +
@@ -2378,10 +2513,12 @@
           '<div><span>' + T("可领取") + '</span><b class="ok">' + fmtNum(sm2.claimableAil, 6) + " AiLGNS</b>" + (sm2.reqLockedAil > 0 ? "<small>" + T("待打款") + " " + fmtNum(sm2.reqLockedAil, 4) + "</small>" : "") + "</div>" +
         "</div>" +
         (sm2.claimableAil > 0
-          ? ('<div class="lm-claim-acts">' +
-              (canReinvest ? '<button type="button" class="en-go sub" id="lm-reinvest-me"' + (busy ? " disabled" : "") + '>🔁 ' + T("0 Gas 一键复投拼车") + "（" + fmtNum(sm2.claimableAil, 4) + " AiLGNS）</button>" : "") +
-              '<button type="button" class="en-go' + (canReinvest ? " ghost-btn" : " sub") + '" id="lm-claim-me"' + (busy ? " disabled" : "") + '>💸 ' + T("申请领取到钱包") + "（" + fmtNum(sm2.claimableAil, 4) + " AiLGNS）</button>" +
-            "</div>")
+          ? (myBlk
+              ? '<p class="lm-m-note bad lm-mt8">🔒 ' + T("防盗冻结保护中：暂不可自助领取或复投分红，真实失主请提交工单核实。") + "</p>"
+              : '<div class="lm-claim-acts">' +
+                  (canReinvest ? '<button type="button" class="en-go sub" id="lm-reinvest-me"' + (busy ? " disabled" : "") + '>🔁 ' + T("0 Gas 一键复投拼车") + "（" + fmtNum(sm2.claimableAil, 4) + " AiLGNS）</button>" : "") +
+                  '<button type="button" class="en-go' + (canReinvest ? " ghost-btn" : " sub") + '" id="lm-claim-me"' + (busy ? " disabled" : "") + '>💸 ' + T("申请领取到钱包") + "（" + fmtNum(sm2.claimableAil, 4) + " AiLGNS）</button>" +
+                "</div>")
           : '<p class="muted en-sm">' + T("每 3 天统一结算后，你的 442 分红会自动累加到这里，可 0 Gas 签名提现或一键复投拼车滚雪球。") + "</p>");
 
       var posHtml = estList.length ? estList.map(function (item) {
@@ -2447,16 +2584,24 @@
             (en.returnTx && en.returnTx !== "vault-retained" ? ' · <a href="#/scan/' + esc(en.returnTx) + '">' + T("退回单币") + (en.returnAmt ? " (" + esc(en.returnAmt) + " " + esc(en.tokenSym) + ")" : "") + "</a>" : "") +
           "</div>" +
           (en.status === "queued" && (!bt.status || bt.status === "open") && en.depositTx !== "vault-balance"
-            ? '<div class="lm-renew-bar soft"><span>↩️ ' + T("误转或暂不参与？发车前可 0 Gas 申请退回（1 天处理期原路退回）") + '</span><button type="button" class="lm-mini-btn" data-reqrefund="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("申请退回") + "</button></div>"
+            ? (myBlk
+                ? '<div class="lm-renew-bar bad"><span>🔒 ' + T("防盗冻结保护中：已锁定暂停原路退回，防止黑客套走") + '</span><span class="lm-st bad">🛡️ ' + T("已保护") + "</span></div>"
+                : '<div class="lm-renew-bar soft"><span>↩️ ' + T("误转或暂不参与？发车前可 0 Gas 申请退回（1 天处理期原路退回）") + '</span><button type="button" class="lm-mini-btn" data-reqrefund="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("申请退回") + "</button></div>")
             : "") +
           (en.status === "refund_requested"
-            ? '<div class="lm-renew-bar warn"><span>↩️ ' + (en.refundLocked ? T("专户正在核验打款退币中，暂不可撤销") : T("已锁定不参与发车，专户打款前随时可点「撤销退款」恢复拼车")) + (en.refundToggleCount > 0 ? (' <small>(' + T("已切换") + " " + en.refundToggleCount + '/5)</small>') : "") + '</span>' + ((!bt.status || bt.status === "open") ? (en.refundLocked ? '<span class="lm-st warn">🔒 ' + T("核验打款中") + "</span>" : '<button type="button" class="lm-mini-btn hi" data-canrefund="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>✅ ' + T("撤销退款，恢复拼车") + "</button>") : "") + "</div>"
+            ? (myBlk
+                ? '<div class="lm-renew-bar bad"><span>🛡️ ' + T("防盗黑名单已拦截：专户已禁止向此被盗钱包退币，资金安全保留在官方专户") + '</span><span class="lm-st bad">🔒 ' + T("防盗冻结") + "</span></div>"
+                : '<div class="lm-renew-bar warn"><span>↩️ ' + (en.refundLocked ? T("专户正在核验打款退币中，暂不可撤销") : T("已锁定不参与发车，专户打款前随时可点「撤销退款」恢复拼车")) + (en.refundToggleCount > 0 ? (' <small>(' + T("已切换") + " " + en.refundToggleCount + '/5)</small>') : "") + '</span>' + ((!bt.status || bt.status === "open") ? (en.refundLocked ? '<span class="lm-st warn">🔒 ' + T("核验打款中") + "</span>" : '<button type="button" class="lm-mini-btn hi" data-canrefund="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>✅ ' + T("撤销退款，恢复拼车") + "</button>") : "") + "</div>")
             : "") +
           (en.status === "active" && unlocked
-            ? '<div class="lm-renew-bar"><span>🟢 ' + T("已满锁定期，默认自动续期继续吃息（0 POL 损耗）") + '</span><button type="button" class="lm-mini-btn" data-reqexit="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>📤 ' + T("我要撤出") + "</button></div>"
+            ? (myBlk
+                ? '<div class="lm-renew-bar bad"><span>🔒 ' + T("防盗冻结保护中：暂不可自助撤出，真实失主请提交工单核实") + '</span><span class="lm-st bad">🛡️ ' + T("已保护") + "</span></div>"
+                : '<div class="lm-renew-bar"><span>🟢 ' + T("已满锁定期，默认自动续期继续吃息（0 POL 损耗）") + '</span><button type="button" class="lm-mini-btn" data-reqexit="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>📤 ' + T("我要撤出") + "</button></div>")
             : "") +
           (en.status === "exit_requested"
-            ? '<div class="lm-renew-bar warn"><span>📤 ' + T("已排入下次 3 天统一日拆池退回原单币") + '</span><button type="button" class="lm-mini-btn" data-canexit="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("取消，继续续期") + "</button></div>"
+            ? (myBlk
+                ? '<div class="lm-renew-bar bad"><span>🔒 ' + T("防盗冻结保护中：已暂停原路打款，真实失主请提交工单核实") + '</span><span class="lm-st bad">🛡️ ' + T("已保护") + "</span></div>"
+                : '<div class="lm-renew-bar warn"><span>📤 ' + T("已排入下次 3 天统一日拆池退回原单币") + '</span><button type="button" class="lm-mini-btn" data-canexit="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("取消，继续续期") + "</button></div>")
             : "") +
         "</div>";
       }).join("") : '<div class="en-empty"><p>' + T("你还没有拼车份额，切回「🤝 我要拼车」选 AiLGNS / gLGNS / LGNS 任一单币即可加入。") + '</p><p class="muted lm-mt8">' + T("如果你已直接转账到官方专户，点下方按钮立即自动入账显示：") + '</p><button type="button" class="lm-mini-btn lm-mt8" id="lm-sync-me2"' + (busy ? " disabled" : "") + '>🔄 ' + (busy ? T("同步中…") : T("链上同步我的转账")) + "</button></div>";
@@ -2475,7 +2620,7 @@
         : "";
 
       var myPendingRf = myE.filter(function (e) { return e && e.status === "refund_requested"; });
-      var myRfBanner = myPendingRf.length
+      var myRfBanner = (myPendingRf.length && !myBlk)
         ? '<div class="lm-rf-banner">' +
             '<div class="lm-rfb-hd"><b>↩️ ' + T("你有") + " " + myPendingRf.length + " " + T("笔份额正在待退款中") + '</b><span>' + T("专户打款前随时可 0 Gas 一键撤销退款") + "</span></div>" +
             myPendingRf.map(function (e) {
@@ -2492,6 +2637,7 @@
         : "";
 
       body.innerHTML =
+        myBlkBanner +
         estHeroHtml +
         myRfBanner +
         '<div class="en-sec-h"><b>💰 ' + T("我的 442 分红收益") + "</b></div>" + sumHtml +
@@ -2499,10 +2645,11 @@
       return;
     }
 
-    // ===== TAB 3: 极简专户工作台（4 张清爽卡片） =====
+    // ===== TAB 3: 极简专户工作台（5 张清爽卡片） =====
     var vc = apiData && apiData.chain && apiData.chain.vault;
     var allE = (apiData && apiData.allEntries) || [];
     var allPay = (apiData && apiData.allPayouts) || [];
+    var blList = (apiData && apiData.blacklist) || [];
     var pendPay = allPay.filter(function (x) { return x.status === "requested"; });
     var pa = (apiData && apiData.stats && apiData.stats.platformAcct) || { earned: 0, paid: 0, recouped: 0 };
     var needBind = !cfg.vault;
@@ -2544,7 +2691,7 @@
       : '<div class="lm-adm-sec">' +
           '<div class="lm-vhead">' +
             '<div class="lm-vh-l"><b>✅ ' + T("专户已绑定") + '</b>' + (detectedDom ? '<em class="lm-dom-tag" data-nolang>🌐 ' + esc(detectedDom) + "</em>" : "") + (cfg.paused ? '<em class="lm-st warn">' + T("已暂停") + "</em>" : "") + "</div>" +
-            '<div class="lm-vh-r"><button type="button" class="lm-mini-btn" id="lm-op-syncv"' + (busy ? " disabled" : "") + '>🔄 ' + T("链上对账补录") + '</button><a class="lm-mini-btn" href="#/lpmatch">👁️ ' + T("前台客户页") + ' ↗</a><button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + '</span></button><button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button></div>" +
+            '<div class="lm-vh-r"><button type="button" class="lm-mini-btn bad" id="lm-jump-bl">🛡️ ' + T("防盗黑名单") + " (" + blList.length + ')</button><button type="button" class="lm-mini-btn" id="lm-op-syncv"' + (busy ? " disabled" : "") + '>🔄 ' + T("链上对账补录") + '</button><a class="lm-mini-btn" href="#/lpmatch">👁️ ' + T("前台客户页") + ' ↗</a><button type="button" class="lm-mini-btn" data-ail-cp="' + esc(cfg.vault) + '"><span>📋 ' + T("复制地址") + '</span></button><button type="button" class="lm-mini-btn" id="lm-cfg-tog">⚙️ ' + (cfgEditOpen ? T("收起") : T("修改")) + "</button></div>" +
           "</div>" +
           '<div class="lm-vb-addr"><a class="mono" href="#/scan/' + esc(cfg.vault) + '">' + esc(cfg.vault) + "</a></div>" +
           (vc ? '<div class="lm-vgrid">' +
@@ -2561,19 +2708,31 @@
       return (poolPrioIdx(a.poolId) - poolPrioIdx(b.poolId)) || ((Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
     });
     var pendRefunds = allE.filter(function (e) { return e && e.status === "refund_requested"; });
+    var blkRfCnt = pendRefunds.filter(function (e) { return !!blockedInfoOf(e.user); }).length;
     var pendRefundCard = pendRefunds.length
       ? '<div class="en-pos lm-mt8">' +
-          '<div class="en-pos-h"><b>↩️ ' + T("发车前待退回清单（链上多重核验防重退）") + '</b><span class="lm-st warn">' + pendRefunds.length + " " + T("笔待退") + "</span></div>" +
-          '<div class="en-pos-sub">' + T("点「链上核验并退回」将强制直连链上核验原入场实收与专户历史转出流水、加 3 分钟互斥锁并三重确认后才放行发币；若客户改主意，也可点「撤销退款」核验无退币后恢复排队。") + "</div>" +
+          '<div class="en-pos-h"><b>↩️ ' + T("发车前待退回清单（链上多重核验防重退）") + '</b><div class="lm-rf-btns">' + (blkRfCnt > 0 ? ('<span class="lm-st bad">🛡️ ' + T("已拦截") + " " + blkRfCnt + " " + T("笔被盗地址") + "</span>") : "") + '<span class="lm-st warn">' + pendRefunds.length + " " + T("笔待退") + "</span></div></div>" +
+          '<div class="en-pos-sub">' + T("点「链上核验并退回」将强制直连链上核验防盗黑名单、EIP-7702 扫币代码、原入场实收与专户历史转出流水；已被拉黑的被盗钱包自动锁死退币按钮，严防退款给黑客。") + "</div>" +
           pendRefunds.map(function (e) {
             var depLink = (e.depositTx && /^0x[0-9a-fA-F]{64}$/.test(e.depositTx))
               ? (' · <a href="#/scan/' + esc(e.depositTx) + '" target="_blank" rel="noopener">' + T("查入场") + " ↗</a>")
               : "";
             var btOf = batches().find(function (x) { return x.id === e.batchId; });
             var canAdmCan = !btOf || btOf.status === "open";
+            var blk = blockedInfoOf(e.user);
+            if (blk) {
+              return '<div class="lm-pay-row blocked lm-mt8">' +
+                '<div class="lm-bl-row-info">' +
+                  '<div><span class="lm-bl-tag">🚨 ' + T("被盗黑名单 · 严禁打款给黑客") + '</span> <b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <a class="mono" href="#/scan/' + esc(e.user) + '" target="_blank" rel="noopener">' + esc(A.short(e.user)) + ' ↗</a> <small class="muted">(' + esc(e.batchId) + (e.refundReqAt ? " · " + fmtDateTime(e.refundReqAt) : "") + ")" + depLink + "</small></div>" +
+                  '<small class="lm-bl-why">' + esc(blk.reason) + "</small>" +
+                "</div>" +
+                '<div class="lm-rf-btns"><span class="lm-st bad">🔒 ' + T("防盗冻结禁退") + "</span></div>" +
+              "</div>";
+            }
             return '<div class="lm-pay-row lm-mt8">' +
-              '<span><b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <span class="mono">' + esc(A.short(e.user)) + '</span> <small class="muted">(' + esc(e.batchId) + (e.refundReqAt ? " · " + fmtDateTime(e.refundReqAt) : "") + ")" + depLink + "</small></span>" +
+              '<span><b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <a class="mono" href="#/scan/' + esc(e.user) + '" target="_blank" rel="noopener">' + esc(A.short(e.user)) + '</a> <small class="muted">(' + esc(e.batchId) + (e.refundReqAt ? " · " + fmtDateTime(e.refundReqAt) : "") + ")" + depLink + "</small></span>" +
               '<div class="lm-rf-btns">' +
+                '<button type="button" class="lm-mini-btn bad" data-opbl="' + esc(e.user) + '"' + (busy ? " disabled" : "") + '>🚫 ' + T("拉黑") + "</button>" +
                 (canAdmCan ? ('<button type="button" class="lm-mini-btn" data-opcanrefund="' + esc(e.id) + '"' + (busy ? " disabled" : "") + '>✅ ' + T("撤销退款") + "</button>") : "") +
                 '<button type="button" class="lm-mini-btn hi" data-oprefund="' + esc(e.id) + '"' + (busy ? " disabled" : "") + '>🛡️ ' + T("链上核验并退回") + "</button>" +
               "</div>" +
@@ -2624,9 +2783,12 @@
       var qListHtml = qEntries.length
         ? '<details class="lm-fold lm-mt8"><summary>📋 ' + T("查看本期已拼名单（") + qEntries.length + T(" 笔）") + "</summary>" +
             qEntries.map(function (e) {
-              return '<div class="lm-pay-row lm-mt8"><span><b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <span class="mono">' + esc(A.short(e.user)) + '</span>' + (e.rolledFrom ? (' <em class="lm-roll-tag">⏭️ ' + T("顺延") + "</em>") : "") + '</span>' +
+              var blkQ = blockedInfoOf(e.user);
+              return '<div class="lm-pay-row' + (blkQ ? " blocked" : "") + ' lm-mt8"><span>' + (blkQ ? '<span class="lm-bl-tag">🚨 ' + T("被盗黑名单") + "</span> " : "") + '<b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <a class="mono" href="#/scan/' + esc(e.user) + '" target="_blank" rel="noopener">' + esc(A.short(e.user)) + '</a>' + (e.rolledFrom ? (' <em class="lm-roll-tag">⏭️ ' + T("顺延") + "</em>") : "") + '</span>' +
                 (e.depositTx !== "vault-balance"
-                  ? '<button type="button" class="lm-mini-btn" data-oprefund="' + esc(e.id) + '">🛡️ ' + T("核验退回") + "</button>"
+                  ? (blkQ
+                      ? '<span class="lm-st bad">🔒 ' + T("已冻结") + "</span>"
+                      : '<div class="lm-rf-btns"><button type="button" class="lm-mini-btn bad" data-opbl="' + esc(e.user) + '">🚫 ' + T("拉黑") + '</button><button type="button" class="lm-mini-btn" data-oprefund="' + esc(e.id) + '">🛡️ ' + T("核验退回") + "</button></div>")
                   : '<button type="button" class="lm-mini-btn" data-vunfill="' + esc(e.id) + '">↩️ ' + T("撤回余额") + "</button>") +
               "</div>";
             }).join("") +
@@ -2752,19 +2914,60 @@
         '<div class="en-sec-h"><b>💸 ' + T("待打款队列（分红 + 撤回原单币）") + '</b><span class="muted">' + pendPay.length + " " + T("笔") + "</span></div>" +
         (pendPay.length ? pendPay.map(function (py) {
           var isSelfVault = low(py.to) === low(cfg.vault);
-          return '<div class="en-pos">' +
-            '<div class="en-pos-h"><b>' + (py.kind === "reward" ? "💰 分红" : "🔓 退回本金") + " · " + esc(py.amt) + " " + esc(py.tokenSym) + '</b><span class="mono">' + esc(A.short(py.to)) + "</span></div>" +
+          var blkP = !isSelfVault ? blockedInfoOf(py.to) : null;
+          return '<div class="en-pos' + (blkP ? " blocked" : "") + '">' +
+            '<div class="en-pos-h"><b>' + (py.kind === "reward" ? "💰 分红" : "🔓 退回本金") + " · " + esc(py.amt) + " " + esc(py.tokenSym) + '</b><a class="mono" href="#/scan/' + esc(py.to) + '" target="_blank" rel="noopener">' + esc(A.short(py.to)) + "</a></div>" +
+            (blkP ? ('<div class="lm-m-note bad lm-mt8">🚨 <b>' + T("被盗黑名单 · 严禁打款给黑客：") + "</b>" + esc(blkP.reason) + "</div>") : "") +
             (py.note ? '<div class="en-pos-sub">' + esc(py.note) + "</div>" : "") +
             '<div class="lm-act-row">' +
               (isSelfVault
                 ? '<button type="button" class="en-un-btn" data-opkeep="' + esc(py.id) + '"' + (busy ? " disabled" : "") + '>✅ ' + T("已在专户，直接核销（可进下期）") + "</button>"
-                : '<button type="button" class="en-un-btn" data-oppay="' + esc(py.id) + '"' + (busy ? " disabled" : "") + '>💸 ' + T("一键打款") + " " + esc(py.amt) + " " + esc(py.tokenSym) + "</button>") +
+                : blkP
+                  ? '<span class="lm-st bad">🔒 ' + T("防盗已冻结 · 禁止打款") + "</span>"
+                  : '<button type="button" class="en-un-btn" data-oppay="' + esc(py.id) + '"' + (busy ? " disabled" : "") + '>💸 ' + T("一键打款") + " " + esc(py.amt) + " " + esc(py.tokenSym) + '</button><button type="button" class="lm-mini-btn bad" data-opbl="' + esc(py.to) + '"' + (busy ? " disabled" : "") + '>🚫 ' + T("拉黑") + "</button>") +
             "</div>" +
           "</div>";
         }).join("") : '<p class="muted en-sm">✅ ' + T("暂无待打款单。") + "</p>") +
       "</div>";
 
-    body.innerHTML = vaultCard + batchMgmtCard + harvCard + payCard;
+    // 5) 🛡️ 被盗地址防盗黑名单（防止向被盗钱包或黑客退款/打款）
+    var blCard =
+      '<div class="lm-adm-sec lm-bl-card" id="lm-bl-card">' +
+        '<div class="en-sec-h"><b>🛡️ ' + T("被盗地址黑名单（防退款给黑客）") + '</b><span class="lm-st bad">' + blList.length + " " + T("个已冻结") + "</span></div>" +
+        '<p class="muted en-sm">' + T("凡被盗/私钥泄露/植入恶意 EIP-7702 扫币合约的钱包，拉入后前后端将双重硬拦截：禁止发车前原路退款、禁止客户撤销/领取/撤出、禁止打款分红与本金，防止资产秒落黑客手中。") + "</p>" +
+        '<div class="lm-fgrid lm-mt8">' +
+          '<label><span>' + T("新增拉黑钱包地址（0x...）") + '</span><input id="lm-bl-addr" type="text" class="mono" placeholder="0x..."></label>' +
+          '<div class="lm-frow2">' +
+            '<label><span>' + T("类型") + '</span><select id="lm-bl-kind"><option value="stolen">🚨 ' + T("被盗受害钱包（禁退防扫）") + '</option><option value="hacker">☠️ ' + T("涉嫌盗号黑客地址") + "</option></select></label>" +
+            '<label><span>' + T("工单号（选填）") + '</span><input id="lm-bl-ticket" type="text" placeholder="如 758"></label>' +
+          "</div>" +
+          '<label><span>' + T("拉黑原因") + '</span><input id="lm-bl-reason" type="text" placeholder="' + T("如：钱包被盗，资产被黑客秒转，防盗冻结禁止退款") + '"></label>' +
+          '<div class="lm-act-row"><button type="button" class="en-go bad" id="lm-bl-add"' + (busy ? " disabled" : "") + '>🚫 ' + T("立即拉黑并冻结退款") + "</button></div>" +
+        "</div>" +
+        '<div class="lm-bl-list lm-mt8">' +
+          (blList.length ? blList.map(function (it) {
+            var kTag = it.kind === "hacker" ? ("☠️ " + T("黑客地址")) : ("🚨 " + T("被盗钱包"));
+            var sTag = it.source === "static" ? ("🔒 " + T("代码内置永久")) : it.source === "both" ? ("🔒 " + T("永久+动态")) : ("⚡ " + T("动态拉黑"));
+            var hitHtml = (it.pendRefundCount > 0 || it.pendPayoutCount > 0)
+              ? '<div class="lm-bl-hit">🛡️ ' + T("正在拦住") + " " + (it.pendRefundCount > 0 ? (it.pendRefundCount + " " + T("笔待退") + (it.pendRefundSummary ? ("（" + esc(it.pendRefundSummary) + "）") : "")) : "") + (it.pendPayoutCount > 0 ? (" · " + it.pendPayoutCount + " " + T("笔待打款")) : "") + "</div>"
+              : (it.liveEntryCount > 0 ? ('<div class="lm-bl-hit soft">🔒 ' + T("名下有") + " " + it.liveEntryCount + " " + T("笔在途份额已保护") + "</div>") : "");
+            return '<div class="lm-bl-item">' +
+              '<div class="lm-bl-top">' +
+                '<div class="lm-bl-l"><span class="lm-bl-tag' + (it.kind === "hacker" ? " hk" : "") + '">' + kTag + '</span><span class="lm-bl-src">' + sTag + "</span>" + (it.ticketId ? ('<span class="lm-bl-src">#' + esc(it.ticketId) + "</span>") : "") + "</div>" +
+                '<div class="lm-rf-btns">' +
+                  '<button type="button" class="lm-mini-btn" data-ail-cp="' + esc(it.addr) + '"><span>📋 ' + T("复制") + "</span></button>" +
+                  ((it.source === "dynamic" || it.source === "both") ? ('<button type="button" class="lm-mini-btn" data-opunbl="' + esc(it.addr) + '"' + (busy ? " disabled" : "") + '>🔓 ' + T("解除动态") + "</button>") : "") +
+                "</div>" +
+              "</div>" +
+              '<div class="lm-bl-addr"><a class="mono" href="#/scan/' + esc(it.addr) + '" target="_blank" rel="noopener">' + esc(it.addr) + " ↗</a></div>" +
+              hitHtml +
+              '<div class="lm-bl-why">' + esc(it.reason || "") + "</div>" +
+            "</div>";
+          }).join("") : '<p class="muted en-sm">' + T("暂无黑名单地址。") + "</p>") +
+        "</div>" +
+      "</div>";
+
+    body.innerHTML = vaultCard + batchMgmtCard + harvCard + payCard + blCard;
   }
 
   function renderSettleList() {
@@ -2943,6 +3146,22 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-opkeep]"), function (b) {
       b.onclick = function () { var py = allPay.find(function (x) { return x.id === b.getAttribute("data-opkeep"); }); if (py) opPayPayout(py, true); };
+    });
+    var jBl = document.getElementById("lm-jump-bl");
+    if (jBl) jBl.onclick = function () { var c = document.getElementById("lm-bl-card"); if (c && c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "start" }); };
+    var blAdd = document.getElementById("lm-bl-add");
+    if (blAdd) blAdd.onclick = function () {
+      var aEl = document.getElementById("lm-bl-addr");
+      var kEl = document.getElementById("lm-bl-kind");
+      var tEl = document.getElementById("lm-bl-ticket");
+      var rEl = document.getElementById("lm-bl-reason");
+      doAddBlacklist(aEl ? aEl.value : "", rEl ? rEl.value : "", tEl ? tEl.value : "", kEl ? kEl.value : "stolen");
+    };
+    Array.prototype.forEach.call(root.querySelectorAll("[data-opbl]"), function (b) {
+      b.onclick = function () { openAdminBlacklistModal(b.getAttribute("data-opbl"), "", "", "stolen"); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-opunbl]"), function (b) {
+      b.onclick = function () { doRemoveBlacklist(b.getAttribute("data-opunbl")); };
     });
   }
 
