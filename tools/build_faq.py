@@ -396,6 +396,7 @@ DISCOVERY_QUERIES = (
     ('glgns-flgns-otc-trading-lending-guide', ('gLGNS 场外交易', 'fLGNS OTC', 'AiLGNS 借贷', 'gLGNS fLGNS lending')),
     ('ailgns-app-download-install-add-to-home-screen', ('AiLGNS App 下载', 'AiLGNS App 下載', 'AiLGNS ऐप डाउनलोड')),
     ('ailgns-support-contact-ticket-feedback-progress', ('AiLGNS 客服', 'AiLGNS 工单', 'AiLGNS support')),
+    ('ailgns-stocks-and-multichain-swap-guide', ('AiLGNS 聚合閃兌', 'AiLGNS 美股閃兌', 'AiLGNS 미국 주식 토큰', 'AiLGNS मल्टीचेन स्वैप')),
     ('register-awake-helix-lgns', ('AWAKE HELIX 社区注册', 'AiLGNS 社区邀请', 'AWAKE HELIX community registration')),
     ('origin-anubis-awakehelix-ecosystem-map', ('Origin DeFi 和 AiLGNS', 'Anubis Swap 和 AiLGNS OTC', 'Origin Anubis AWAKE HELIX ecosystem')),
     ('ailgns-ai-arcade-web3-games-guide', ('AiLGNS 游戏', 'AiLGNS Web3 游戏', 'AiLGNS arcade', 'AiLGNS 小游戏', 'AiLGNS 遊戲', 'AiLGNS 게임', 'AiLGNS गेम')),

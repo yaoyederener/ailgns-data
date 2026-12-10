@@ -56,9 +56,21 @@ PRODUCT_CLUSTERS = [
         "target_sites": ["ailgns.dev", "anubis.origindefi.io/swap"],
         "angle": "AiLGNS 多链聚合闪兑（6 链 5 路聚合）与 Anubis 链 15 只美股代币闪兑指南：0.3% 路由费与防滑点核对",
         "keywords": [
-            "ailgns 聚合闪兑", "ailgns 美股闪兑", "anubis 链买美股", "ailgns 多链闪兑 6链",
-            "ailgns otc 闪兑 一键扫单", "ailgns multichain swap aggregator", "anubis tokenized stocks swap",
-            "ailgns 멀티체인 스왑", "ailgns stock swap anubis",
+            "ailgns 聚合闪兑", "ailgns 美股闪兑", "anubis 链买美股", "ailgns 多链闪兑",
+            "ailgns multichain swap aggregator", "anubis tokenized stocks swap",
+            "ailgns 멀티체인 스왑",
+        ],
+    },
+    {
+        "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
+        "category": "swap_stocks_and_perp",
+        "priority": 86,
+        "route": "#/otc/swap",
+        "target_sites": ["ailgns.dev", "anubis.origindefi.io/swap"],
+        "angle": "AiLGNS OTC 闪兑（#/otc/swap）怎么用：AiLGNS ⇄ DAI 一步直兑（手续费 1%，钱包确认 1 次）、AiLGNS ⇄ LGNS 两步互换（每步 1%，确认 2 次），第 2 步没成时 DAI 留在自己钱包、回来可以继续换；规则以 lib/faq.js「闪兑」条目和 otc.js 为准",
+        "keywords": [
+            "ailgns otc 闪兑", "ailgns 换 lgns", "lgns 换 ailgns", "ailgns 闪兑 手续费",
+            "ailgns otc swap", "swap ailgns to lgns", "ailgns lgns 스왑",
         ],
     },
     {

@@ -1,22 +1,22 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T07:43:12Z",
+  "updated_utc": "2026-12-10T07:58:07Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1880,
+    "total_unique_keywords": 1884,
     "by_lang": {
-      "zh": 1341,
-      "en": 380,
-      "ko": 91,
+      "zh": 1344,
+      "en": 379,
+      "ko": 93,
       "hi": 68
     },
     "existing_reference_slugs": 64,
     "faq_questions": 113,
     "covered_clusters": 34,
-    "pending_clusters": 8,
+    "pending_clusters": 9,
     "live_harvest_counts": {
       "zh": 118,
-      "en": 59,
+      "en": 57,
       "ko": 29,
       "hi": 40
     }
@@ -44,6 +44,29 @@
       "status": "pending",
       "covered_by": null,
       "url": "https://ailgns.dev/#/power"
+    },
+    {
+      "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
+      "category": "swap_stocks_and_perp",
+      "priority": 86,
+      "route": "#/otc/swap",
+      "target_sites": [
+        "ailgns.dev",
+        "anubis.origindefi.io/swap"
+      ],
+      "angle": "AiLGNS OTC 闪兑（#/otc/swap）怎么用：AiLGNS ⇄ DAI 一步直兑（手续费 1%，钱包确认 1 次）、AiLGNS ⇄ LGNS 两步互换（每步 1%，确认 2 次），第 2 步没成时 DAI 留在自己钱包、回来可以继续换；规则以 lib/faq.js「闪兑」条目和 otc.js 为准",
+      "keywords": [
+        "ailgns otc 闪兑",
+        "ailgns 换 lgns",
+        "lgns 换 ailgns",
+        "ailgns 闪兑 手续费",
+        "ailgns otc swap",
+        "swap ailgns to lgns",
+        "ailgns lgns 스왑"
+      ],
+      "status": "pending",
+      "covered_by": null,
+      "url": "https://ailgns.dev/#/otc/swap"
     },
     {
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
@@ -333,12 +356,10 @@
         "ailgns 聚合闪兑",
         "ailgns 美股闪兑",
         "anubis 链买美股",
-        "ailgns 多链闪兑 6链",
-        "ailgns otc 闪兑 一键扫单",
+        "ailgns 多链闪兑",
         "ailgns multichain swap aggregator",
         "anubis tokenized stocks swap",
-        "ailgns 멀티체인 스왑",
-        "ailgns stock swap anubis"
+        "ailgns 멀티체인 스왑"
       ],
       "status": "covered",
       "covered_by": "ailgns-stocks-and-multichain-swap-guide",
@@ -1071,7 +1092,6 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
-      "origin defi",
       "origin definizione",
       "origin defined",
       "origindefi.io lgns",
@@ -1102,7 +1122,6 @@
       "staking origin lgns adalah",
       "apa itu origin staking lgns",
       "what is staking mean",
-      "staking lgns origin",
       "anubis chain rpc",
       "are the gold gods chains real",
       "lgns price",
@@ -1172,22 +1191,22 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix genesis plan",
       "awake helix protocol",
+      "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix price",
       "awake helix.io",
+      "awake helix price",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india 2027",
       "lgns coin price in india today",
+      "lgns coin price in india 2027",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2025",
       "lgns coin price in india 2026",
+      "lgns coin price in india 2025",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -1624,6 +1643,14 @@
       "status": "covered"
     },
     {
+      "keyword": "ailgns otc swap",
+      "lang": "en",
+      "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
+      "url": "https://ailgns.dev/#/otc/swap",
+      "source": "pending_cluster",
+      "status": "pending"
+    },
+    {
       "keyword": "ailgns perp trading guide",
       "lang": "en",
       "slug": "ailgns-perpetual-hyperliquid-guide",
@@ -1697,13 +1724,6 @@
       "url": "https://ailgns.dev/#/calc",
       "source": "pending_cluster",
       "status": "pending"
-    },
-    {
-      "keyword": "ailgns stock swap anubis",
-      "lang": "en",
-      "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
-      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns submit ticket feedback",
@@ -3290,14 +3310,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "origin defi",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -3801,14 +3813,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "staking lgns origin",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "staking origin lgns adalah",
       "lang": "en",
       "slug": null,
@@ -3837,6 +3841,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "swap ailgns to lgns",
+      "lang": "en",
+      "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
+      "url": "https://ailgns.dev/#/otc/swap",
+      "source": "pending_cluster",
+      "status": "pending"
     },
     {
       "keyword": "tgrowth",
@@ -4511,6 +4523,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "ailgns lgns 스왑",
+      "lang": "ko",
+      "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
+      "url": "https://ailgns.dev/#/otc/swap",
+      "source": "pending_cluster",
+      "status": "pending"
+    },
+    {
       "keyword": "ailgns lp 매칭 카풀",
       "lang": "ko",
       "slug": "ailgns-lp-match-single-token-carpool-guide",
@@ -4826,6 +4846,14 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "Origin Defi",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -5359,11 +5387,12 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "ailgns otc 闪兑 一键扫单",
+      "keyword": "ailgns otc 闪兑",
       "lang": "zh",
-      "slug": "ailgns-stocks-and-multichain-swap-guide",
-      "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
-      "source": "geo_auto_topics"
+      "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
+      "url": "https://ailgns.dev/#/otc/swap",
+      "source": "pending_cluster",
+      "status": "pending"
     },
     {
       "keyword": "ailgns vip 会员",
@@ -5450,7 +5479,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "ailgns 多链闪兑 6链",
+      "keyword": "ailgns 多链闪兑",
       "lang": "zh",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/",
@@ -5498,6 +5527,14 @@
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns 换 lgns",
+      "lang": "zh",
+      "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
+      "url": "https://ailgns.dev/#/otc/swap",
+      "source": "pending_cluster",
+      "status": "pending"
     },
     {
       "keyword": "ailgns 收件箱 铃铛 签名",
@@ -5625,6 +5662,14 @@
       "lang": "zh",
       "slug": "ailgns-vip-member-team-tools-guide",
       "url": "https://ailgns.dev/#/member",
+      "source": "pending_cluster",
+      "status": "pending"
+    },
+    {
+      "keyword": "ailgns 闪兑 手续费",
+      "lang": "zh",
+      "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
+      "url": "https://ailgns.dev/#/otc/swap",
       "source": "pending_cluster",
       "status": "pending"
     },
@@ -6388,6 +6433,14 @@
       "url": "https://ailgns.dev/reference/zh/",
       "source": "seed",
       "status": "seed"
+    },
+    {
+      "keyword": "lgns 换 ailgns",
+      "lang": "zh",
+      "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
+      "url": "https://ailgns.dev/#/otc/swap",
+      "source": "pending_cluster",
+      "status": "pending"
     },
     {
       "keyword": "lgns 涡轮",

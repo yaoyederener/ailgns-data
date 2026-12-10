@@ -11297,12 +11297,10 @@
         "ailgns 聚合闪兑",
         "ailgns 美股闪兑",
         "anubis 链买美股",
-        "ailgns 多链闪兑 6链",
-        "ailgns otc 闪兑 一键扫单",
+        "ailgns 多链闪兑",
         "ailgns multichain swap aggregator",
         "anubis tokenized stocks swap",
-        "ailgns 멀티체인 스왑",
-        "ailgns stock swap anubis"
+        "ailgns 멀티체인 스왑"
       ],
       "locales": {
         "zh": {
