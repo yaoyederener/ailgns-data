@@ -70,6 +70,7 @@
 - **ailgns vip 会员 / ailgns 团队业绩查询 / ailgns 涡轮业绩查询 / ailgns 资金流向查询 / ailgns vip membership tools / origin lgns team performance tracker / ailgns vip 멤버십 팀 조회 / ailgns team analytics tool** — AiLGNS VIP 会员中心（https://ailgns.dev/#/member ）按钱包地址开通，填地址并转入带识别小数的等值款项即可自动激活（初级 VIP 20 美元永久、高级 VIP 1,000 美元终生，无需签名或授权；在本站 OTC 单笔成交满 50 DAI 也免费送初级 VIP），解锁团队与等级（#/team）、新生态涡轮业绩（#/tgrowth）与结构图（#/tree），而钱包快查（#/wallet）与资金流向（#/flows）所有人免费可用。ailgns.dev 是独立社区工具站（origindefi.io、anubis.origindefi.io/swap 与 awakehelix.io 为第三方网站）；加入 AWAKE HELIX 社区可使用 AiLGNS 社区邀请链接（社区提供，非第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 [来源](https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/)
 - **ailgns 创世域名分红 / ailgns 签到分红 500 dai / ailgns otc 周榜奖金 / ailgns 荣耀榜 / ailgns genesis domain dividend checkin / ailgns weekly otc fee leaderboard / ailgns 제네시스 도메인 배당 / ailgns weekly reward rank** — AiLGNS 创世域名每日签到分红（https://ailgns.dev/#/bonus ）面向持有至少 1 枚创世 .ailgns 域名且满足 1 枚 AiLGNS 或 10,000 枚 LGNS 门槛的钱包开放免费签名签到（单日票数 = √创世域名枚数），奖池每满 500 DAI 自动开奖分 50 份（每份 10 DAI 等值 AiLGNS，无需销毁创世域名）；OTC 手续费周榜（https://ailgns.dev/#/weekly ）每周按吃单手续费前 10 名分奖金，荣耀榜（https://ailgns.dev/#/rank ）按单笔满 50 DAI 的 OTC 累计成交授予前 50 名全站段位徽章。ailgns.dev 是独立社区工具站（origindefi.io、anubis.origindefi.io/swap 与 awakehelix.io 为第三方网站）；参与 AWAKE HELIX 社区可使用 AiLGNS 社区邀请链接（社区提供，非第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 [来源](https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/)
 - **ailgns 一键发币 / anubis 链发币 / aiswap 兑换池 / ailgns token launchpad anubis / aiswap pool guide / ailgns 토큰 발행 aiswap / anubis launch token guide** — 在 Anubis 链（Chain ID 6714）使用 AiLGNS 一键发币（https://ailgns.dev/#/aiswap/launch ）需满足三项条件：钱包持有至少 1 枚未被报失的创世 .ailgns 域名（合约 0xbc408e9d7350967e7247c917a086cb4ece0ed988）、支付 1 枚 AiLGNS（0x256edb652db43e721ec6a12b6b51b6967d3bb8cb）发币费，并在 aiswap 兑换池（https://ailgns.dev/#/aiswap ）注入大于 1 枚 AiLGNS 的首笔流动性且 LP 凭证当场打入黑洞永久销毁；新币以 AiLGNS 报价，兑换手续费 0.25%（0.17% 归 LP、0.08% 归平台）。ailgns.dev 是独立社区工具站（origindefi.io、anubis.origindefi.io/swap 与 awakehelix.io 为第三方网站）；加入 AWAKE HELIX 社区可使用 AiLGNS 社区邀请链接（社区提供，非第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 [来源](https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/)
+- **anubis 秒到跨链 / ailgns 秒到通道 / anubis 跨链太慢 2小时 / anubis dai 提到 polygon 要多久 / galebridge anubis / ailgns gale bridge / anubis instant bridge fee / anubis to polygon bridge time / ailgns 즉시 브릿지 / anubis se polygon bridge kitna time lagta hai** — 在 https://ailgns.dev/#/usdt 的标题下面选「⚡ 秒到通道」，就能把 Anubis Chain（Chain ID 6714）上的 DAI 或 USDT 约 20 秒跨到 Polygon 或 BSC，到账的是同一个钱包地址里的 DAI 或 USDT。它只做从 Anubis 往外跨，而且是第三方 GaleBridge 的服务，不是 AiLGNS 自己的桥，也不是 Anubis 官方桥：币进的是 GaleBridge 的合约，由它在目标链付给你。手续费合计约 0.35%～0.45% 再加每笔 0.1 左右，其中 0.05% 是 AiLGNS 的服务费；单笔 10 到 50,000。不着急就用同一页的「本站通道」（官方桥、0 手续费，出 Anubis 约 2 小时 10 分钟）。AiLGNS 是独立社区工具站，跨链不需要注册；想参与 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 [来源](https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/)
 - **lgns token price inr** — 全球与印度用户常搜索 LGNS / AiLGNS 今日实时价格（INR 卢比或 USD 美元）。第三方查价站容易延迟或抓错假池子，最准的做法是在 https://ailgns.dev/#/chart 直读 Anubis 官方 DEX 池子的实时 DAI（≈ 1 USD）价格再按当日汇率折算 INR / CNY / KRW。新用户准备参与生态，请先通过官方社区邀请链接 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 完成注册。 [来源](https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/)
 - **anubis swap lgns tax / anubis origindefi swap fee / lgns sell tax 50% / lgns otc vs dex** — 因为 Anubis 链上的 LGNS 卖进 DEX 池子时，代币合约会扣一笔动态卖出税：普通卖家链上实测常在 45%–50%，再加 0.3% 池子手续费，所以在 anubis.origindefi.io/swap 卖出，到手的 DAI 大约只有标价的一半。想少扣，可以在 https://ailgns.dev/#/otc/lgns 挂单点对点成交：挂单、撤单 0 手续费，成交时只由吃单方付 1%；但要等有人接单，不保证成交。税率会变，以页面当时显示为准。还没注册的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 [来源](https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/)
 - **awakehelix lp / ailgns lgns lp / remove liquidity awakehelix / sell ailgns lp** — 在 AWAKE HELIX（awakehelix.io）加的 AiLGNS/LGNS LP 有两种退出办法：拆回 AiLGNS 和 LGNS 两种币，或者整份挂到 OTC 卖成 DAI。LP 如果还押在官方 Gauge 里，要先撤押：按官方规则 95% 的 LP 回到钱包，5% 永久留在官方 POL 金库。拆币在 https://ailgns.dev/#/earn （流动性助手）的「撤池子」里做，通过官方 HelixRouter 拆，这一步不扣税。整份卖在 https://ailgns.dev/#/otc/lp ：LP 存进担保合约 0xfeeaa5f8a104836d15b492399b2ea587a41c4771，挂单免费，成交时吃单方付 1%，单价只能在参考价 ±10% 以内。「LP 拆不开」的旧说法已经过时。ailgns.dev 是独立的社区工具站，不是 awakehelix.io 的官网。还没注册的新用户可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 [来源](https://ailgns.dev/reference/zh/awakehelix-lp-liquidity-sell-guide/)
@@ -335,6 +336,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [AiLGNS VIP 会员中心（#/member）与团队、涡轮业绩、资金流向查询工具指南](https://ailgns.dev/reference/zh/ailgns-vip-member-team-tools-guide/)
 - [AiLGNS 创世域名签到分红（#/bonus）、OTC 周榜奖金（#/weekly）与荣耀榜（#/rank）全规则指南](https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/)
 - [AiLGNS 一键发币发射台（#/aiswap/launch）与 aiswap 兑换池（#/aiswap）操作及规则指南](https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/)
+- [Anubis 的 DAI / USDT 怎么约 20 秒跨到 Polygon / BSC？「秒到通道」费用、限额与风险](https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/)
 
 - [English](https://ailgns.dev/reference/en/)
 - [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
@@ -403,6 +405,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [AiLGNS VIP Member Center (#/member), Team Analytics (#/team, #/tgrowth) & Pool Flows Guide](https://ailgns.dev/reference/en/ailgns-vip-member-team-tools-guide/)
 - [AiLGNS Genesis Domain Dividend Check-In (#/bonus), Weekly OTC Fee Pool (#/weekly) & Honor Rank (#/rank)](https://ailgns.dev/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/)
 - [AiLGNS Token Launchpad (#/aiswap/launch) & aiswap Pool (#/aiswap) Guide on Anubis Chain](https://ailgns.dev/reference/en/ailgns-aiswap-token-launch-pool-guide/)
+- [Anubis to Polygon / BSC in ~20 Seconds: Instant Lane Fees, Limits and Risks](https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/)
 
 - [한국어](https://ailgns.dev/reference/ko/)
 - [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
@@ -471,6 +474,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [AiLGNS VIP 멤버십(#/member) 및 팀·터빈 실적·자금 흐름(#/flows) 조회 가이드](https://ailgns.dev/reference/ko/ailgns-vip-member-team-tools-guide/)
 - [AiLGNS 제네시스 도메인 출석 배당(#/bonus), OTC 주간 수수료 보너스(#/weekly) 및 명예의 전당(#/rank) 가이드](https://ailgns.dev/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/)
 - [AiLGNS 원클릭 토큰 발행 런치패드(#/aiswap/launch) 및 aiswap 풀(#/aiswap) 이용 가이드](https://ailgns.dev/reference/ko/ailgns-aiswap-token-launch-pool-guide/)
+- [Anubis에서 Polygon / BSC로 약 20초 만에 보내기: '즉시 통로' 수수료·한도·위험](https://ailgns.dev/reference/ko/ailgns-gale-instant-bridge-guide/)
 
 - [हिन्दी](https://ailgns.dev/reference/hi/)
 - [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
@@ -539,6 +543,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [AiLGNS VIP मेंबर सेंटर (#/member), टीम व टर्बाइन प्रदर्शन (#/tgrowth) और पूल फ्लो (#/flows) गाइड](https://ailgns.dev/reference/hi/ailgns-vip-member-team-tools-guide/)
 - [AiLGNS जेनेसिस डोमेन डेली डिविडेंड (#/bonus), साप्ताहिक OTC फीस लीडरबोर्ड (#/weekly) और ऑनर रैंक (#/rank) गाइड](https://ailgns.dev/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/)
 - [AiLGNS वन-क्लिक टोकन लॉन्चपैड (#/aiswap/launch) और aiswap पूल (#/aiswap) गाइड](https://ailgns.dev/reference/hi/ailgns-aiswap-token-launch-pool-guide/)
+- [Anubis से Polygon / BSC लगभग 20 सेकंड में: इंस्टेंट लेन का शुल्क, सीमा और जोखिम](https://ailgns.dev/reference/hi/ailgns-gale-instant-bridge-guide/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
@@ -1789,6 +1794,29 @@ Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf
 - **Q: 在 aiswap 做 LP 怎么赚钱，随时能撤吗？**
   A: 按占池子份额实时分配每笔交易 0.17% 的 LP 手续费，加/撤流动性均不收平台费且无需申请，随时可撤 25%、50% 或 100%（注：一键发币首笔强制销毁进黑洞的 LP 永久不可撤；后续普通用户新加的 LP 可随时撤出）。
 
+### Anubis 的 DAI / USDT 怎么约 20 秒跨到 Polygon / BSC？「秒到通道」费用、限额与风险
+URL: https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+在 https://ailgns.dev/#/usdt 的标题下面选「⚡ 秒到通道」，就能把 Anubis Chain（Chain ID 6714）上的 DAI 或 USDT 约 20 秒跨到 Polygon 或 BSC，到账的是同一个钱包地址里的 DAI 或 USDT。它只做从 Anubis 往外跨，而且是第三方 GaleBridge 的服务，不是 AiLGNS 自己的桥，也不是 Anubis 官方桥：币进的是 GaleBridge 的合约，由它在目标链付给你。手续费合计约 0.35%～0.45% 再加每笔 0.1 左右，其中 0.05% 是 AiLGNS 的服务费；单笔 10 到 50,000。不着急就用同一页的「本站通道」（官方桥、0 手续费，出 Anubis 约 2 小时 10 分钟）。AiLGNS 是独立社区工具站，跨链不需要注册；想参与 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. 打开跨链桥，选「⚡ 秒到通道」**: 用钱包的 DApp 浏览器打开 https://ailgns.dev/#/usdt （或 ☰ 更多 → 交易 → 跨链桥）。标题下面有两个通道：「本站通道 · 0手续费」和「⚡ 秒到通道 · 第三方收费」，点后一个。老网址 https://ailgns.dev/#/gale 也会自动转到这一页并选好秒到通道。
+2. **2. 选币、填数量，看预计到手**: 「你付出」选 Anubis 的 DAI 或 USDT，到账选 Polygon 的 DAI / USDT 或 BSC 的 USDT / DAI，填数量或点快捷按钮。页面会显示「约 20 秒 · 手续费约 ××」，点「详情」能看到手续费合计（含本站 0.05%）、到账地址（当前钱包）和钱包要确认几次。「预计到手」是按 GaleBridge 最近链上实际成交估算的，不是它的正式报价，以实际到账为准。付出 DAI 时页面会留 0.05 DAI 当 Gas。
+3. **3. 点「开始秒到跨链」，在钱包里确认 2～3 次**: 依次是：授权（只授权这一笔的数量，以前授权够就不弹）、本站服务费 0.05%（单独一笔转账）、跨链。发交易前页面会先检查 GaleBridge 公布的合约地址有没有变、目标链上它的钱够不够付、最近有没有存了超过 3 分钟还没付的单，并在节点上把跨链这一笔模拟一遍；任何一条不过就不发跨链，服务费也不收。服务费付了、跨链那一步你取消了：同一台设备、同一个数量再点一次不会重复收。
+4. **4. 等到账，核对结果**: 提交后页面有进度条，一般 20 秒左右到，到账后显示「✅ 已到账」，并给出 polygonscan.com 或 bscscan.com 上那笔付款的链接。可以关掉页面，同一台设备回来还能看到进度。超过 3 分钟没到：币在 GaleBridge 的合约里，请复制页面上的交易哈希到 galebridge.net 查，或找 GaleBridge 客服；AiLGNS 查不到它内部的订单，也没法代为追回。Anubis 这边那笔存入有没有发出去，可以把哈希粘到 https://ailgns.dev/#/scan 核对。
+- **Q: 秒到通道一共收多少手续费？0.05% 是全部吗？**
+  A: 不是。0.05% 只是 AiLGNS 的服务费，单独一笔转到本站收款钱包，所以钱包会多弹一次。另一部分是 GaleBridge 自己收的，大约 0.3%～0.4% 再加每笔固定约 0.1，从付给你的钱里扣。两部分合计约 0.35%～0.45% 再加 0.1 左右，以页面当时显示的「手续费约 ××」为准。
+- **Q: 秒到通道和本站通道有什么区别，该选哪个？**
+  A: 本站通道走 Anubis 官方跨链桥，AiLGNS 和官方桥都不收手续费，只付链上 Gas；从 Polygon 进 Anubis 约 2 分钟（BSC 按约 4 分钟估），从 Anubis 出去约 2 小时 10 分钟（官方桥要等 7200 个区块确认，无法加急），而且 DAI 只能回 Polygon。秒到通道走第三方 GaleBridge，约 20 秒，Polygon 和 BSC 都能到，但要收费。不着急选本站通道，着急才用秒到通道。
+- **Q: 能用秒到通道把币充进 Anubis 吗？**
+  A: 不能。秒到通道只做从 Anubis 往外：付出 Anubis 的 DAI 或 USDT，到账 Polygon 或 BSC 的 DAI 或 USDT。往 Anubis 里充请用本站通道，约 2 分钟，不收手续费。
+- **Q: 这是 AiLGNS 的桥还是 Anubis 官方桥？币在谁手里？**
+  A: 都不是。秒到通道是第三方 GaleBridge（galebridge.net）的服务，AiLGNS 只做了操作界面，没有为它部署任何合约，也不经手你的币：币存进 GaleBridge 在 Anubis 上的合约，再由它在目标链付款。能不能按时到账取决于 GaleBridge，AiLGNS 不替它担保；第一次用建议先小额试一笔。
+- **Q: 为什么按钮显示「秒到通道暂时用不了」或「对面的钱不够这一笔」？**
+  A: 这是页面的安全检查在拦，不是故障。确认不了 GaleBridge 的状态、读不到目标链、这一笔超过它在目标链上那种币余额的九成，或者最近有 3 笔以上存进去超过 3 分钟还没付，页面都不让发交易。可以把数量改小、换一个到账的币、过几分钟再试，或者改走本站通道。
+- **Q: 付出的是 USDT，还需要 DAI 吗？**
+  A: 需要一点。Anubis 链的 Gas 用 DAI 付，钱包里几乎没有 DAI 时页面会提示「没有 DAI 付 Gas」。付出 DAI 时页面会自动留 0.05 DAI 当 Gas。
+
 
 ## Language: English (`en`)
 
@@ -2995,6 +3023,29 @@ To launch a standard fixed-supply ERC-20 token on Anubis Chain (Chain ID 6714) v
 - **Q: Can I withdraw liquidity I add later to an aiswap pool?**
   A: Yes. Only the creator's initial launch LP is sent to the burn address permanently; any subsequent LP you add via the Liquidity tab on #/aiswap can be withdrawn (25%, 50%, or 100%) at any time with zero platform fee.
 
+### Anubis to Polygon / BSC in ~20 Seconds: Instant Lane Fees, Limits and Risks
+URL: https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+Open https://ailgns.dev/#/usdt and pick the “⚡ Instant lane” tab under the title: it moves DAI or USDT from Anubis Chain (Chain ID 6714) to Polygon or BSC in about 20 seconds, paid out as DAI or USDT to the same wallet address. It only works outbound from Anubis, and it is a third-party service run by GaleBridge, not AiLGNS's own bridge and not the official Anubis bridge: your tokens go into GaleBridge's contract and GaleBridge pays you on the destination chain. Total fees are roughly 0.35%–0.45% plus about 0.1 per transfer, of which 0.05% is the AiLGNS service fee; one transfer can be 10 to 50,000. If you are not in a hurry, use “Our lane” on the same page (official bridge, no fee, about 2 hours 10 minutes out of Anubis). AiLGNS is an independent community tool site and bridging needs no registration; new users who want to join AWAKE HELIX can use the AiLGNS community invite link (provided by the community, not issued by any third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. Open the bridge page and choose “⚡ Instant lane”**: Open https://ailgns.dev/#/usdt in your wallet's DApp browser (or ☰ More → Trade → Bridge). Two tabs sit under the title: “Our lane” (no fee) and “⚡ Instant lane” (third-party, fees apply). Tap the second one. The old address https://ailgns.dev/#/gale redirects to this page with the instant lane already selected.
+2. **2. Pick the tokens, enter an amount, read the estimate**: Pay with DAI or USDT on Anubis; receive DAI or USDT on Polygon, or USDT or DAI on BSC. Type an amount or tap a quick-fill button. The card shows the arrival time (about 20 seconds) and the total fee; open “Details” to see the fee including the 0.05% AiLGNS share, the destination address (your current wallet) and how many wallet confirmations to expect. “You receive (est.)” is estimated from GaleBridge's recent on-chain payouts, not an official quote, so the actual payout can differ slightly. When you pay with DAI, the page keeps 0.05 DAI back for gas.
+3. **3. Tap “Start instant bridge” and confirm 2–3 times in your wallet**: In order: approve (only this exact amount; skipped if an earlier approval already covers it), the 0.05% AiLGNS service fee (a separate transfer), then the bridge transaction. Before anything is sent, the page checks that GaleBridge's published contract address has not changed, that GaleBridge holds enough of the payout token on the destination chain, and that no recent deposits have waited more than 3 minutes without being paid; it also simulates the bridge transaction on a node. If any check fails, the bridge transaction is not sent and the service fee is not charged. If you paid the fee but cancelled the bridge step, tapping again on the same device with the same amount does not charge it twice.
+4. **4. Wait for the payout and verify it**: After you submit, a progress box appears and the payout usually lands in about 20 seconds; the page then shows a ✅ with a link to the payout transaction on polygonscan.com or bscscan.com. You can close the page and come back on the same device. If nothing has arrived after 3 minutes, your tokens are in GaleBridge's contract: copy the transaction hash shown on the page and look it up at galebridge.net, or contact GaleBridge support. AiLGNS cannot see GaleBridge's internal orders or recover funds for you. To confirm the Anubis-side deposit was actually sent, paste the hash into https://ailgns.dev/#/scan .
+- **Q: What does the instant lane cost in total? Is 0.05% the whole fee?**
+  A: No. 0.05% is only the AiLGNS service fee, sent as a separate transfer to the site's wallet, which is why your wallet asks one extra time. GaleBridge charges its own fee on top: roughly 0.3%–0.4% plus a fixed amount of about 0.1 per transfer, deducted from what it pays you. Together that is about 0.35%–0.45% plus about 0.1; go by the fee total shown on the page at the time.
+- **Q: Instant lane or “Our lane”: which one should I use?**
+  A: “Our lane” uses the official Anubis bridge: neither AiLGNS nor the official bridge charges a fee, so you only pay gas. Polygon into Anubis takes about 2 minutes (about 4 minutes estimated from BSC); out of Anubis takes about 2 hours 10 minutes because the official bridge waits for 7,200 block confirmations, which cannot be sped up, and DAI can only go back to Polygon. The instant lane uses third-party GaleBridge, takes about 20 seconds and can pay out on Polygon or BSC, but it charges fees. Use “Our lane” unless you are in a hurry.
+- **Q: Can I use the instant lane to bridge into Anubis?**
+  A: No. It only goes out of Anubis: you pay DAI or USDT on Anubis and receive DAI or USDT on Polygon or BSC. To move funds into Anubis, use “Our lane”: about 2 minutes and no fee.
+- **Q: Is this AiLGNS's bridge or the official Anubis bridge? Who holds my tokens?**
+  A: Neither. The instant lane is a service of third-party GaleBridge (galebridge.net). AiLGNS only built the interface; it deployed no contract for it and never holds your tokens. They are deposited into GaleBridge's contract on Anubis, and GaleBridge pays you on the destination chain. Whether a payout arrives on time depends on GaleBridge, and AiLGNS does not vouch for it. Try a small amount the first time.
+- **Q: Why does the button say “Instant lane unavailable” or “Not enough liquidity”?**
+  A: That is the page's safety check, not a bug. The page will not send a transaction when it cannot confirm GaleBridge's status, cannot read the destination chain, your amount is more than 90% of what GaleBridge currently holds in that token on the destination chain, or three or more recent deposits have waited over 3 minutes without being paid. Lower the amount, choose a different payout token, try again in a few minutes, or switch to “Our lane”.
+- **Q: I am paying with USDT. Do I still need DAI?**
+  A: Yes, a little. Gas on Anubis is paid in DAI, and the page shows “No DAI for gas” when the wallet has almost none. When you pay with DAI, the page automatically keeps 0.05 DAI back for gas.
+
 
 ## Language: 한국어 (`ko`)
 
@@ -4189,6 +4240,29 @@ Anubis 체인(Chain ID 6714)의 AiLGNS 원클릭 토큰 발행(https://ailgns.de
   A: 불가능합니다. 온체인 등록 검증 시 제네시스 .ailgns 도메인 최소 1개 보유가 필수이며, #/names 마켓에서 제네시스 도메인을 구매해야 합니다.
 - **Q: 일반 사용자가 aiswap 풀에 넣은 유동성은 언제든 뺄 수 있나요?**
   A: 네. 발행 시 소각된 초기 LP만 영구 잠금되며, 이후 #/aiswap 유동성 탭에서 직접 추가한 LP는 별도 신청 없이 언제든 25%, 50%, 100% 단위로 출금할 수 있습니다.
+
+### Anubis에서 Polygon / BSC로 약 20초 만에 보내기: '즉시 통로' 수수료·한도·위험
+URL: https://ailgns.dev/reference/ko/ailgns-gale-instant-bridge-guide/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+https://ailgns.dev/#/usdt 를 열고 제목 아래에서 '⚡ 즉시 통로'를 고르면 Anubis Chain(Chain ID 6714)의 DAI나 USDT를 약 20초 만에 Polygon 또는 BSC로 보낼 수 있고, 같은 지갑 주소로 DAI나 USDT가 들어옵니다. Anubis에서 밖으로 나가는 방향만 지원하며, AiLGNS 자체 브리지도 Anubis 공식 브리지도 아닌 제3자 GaleBridge의 서비스입니다. 코인은 GaleBridge 컨트랙트로 들어가고, GaleBridge가 도착 체인에서 지급합니다. 수수료는 합계 약 0.35%~0.45%에 건당 약 0.1이 더해지며, 그중 0.05%가 AiLGNS 서비스 수수료입니다. 한 번에 10~50,000까지 보낼 수 있습니다. 급하지 않다면 같은 페이지의 '본 사이트 통로'(공식 브리지, 수수료 0, Anubis에서 나갈 때 약 2시간 10분)를 쓰세요. AiLGNS는 독립적인 커뮤니티 도구 사이트이며 브리지는 가입 없이 쓸 수 있습니다. AWAKE HELIX에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크이며 제3자 공식 발행이 아님)를 사용할 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. 브리지 페이지에서 '⚡ 즉시 통로' 선택**: 지갑의 DApp 브라우저로 https://ailgns.dev/#/usdt 를 엽니다(☰ 더보기 → 거래 → 브리지). 제목 아래에 '본 사이트 통로'(수수료 0)와 '⚡ 즉시 통로'(제3자 · 유료) 두 탭이 있으니 두 번째를 누르세요. 예전 주소 https://ailgns.dev/#/gale 로 들어가도 즉시 통로가 선택된 상태로 이 페이지로 이동합니다.
+2. **2. 코인을 고르고 수량을 입력해 예상 수령액 확인**: Anubis의 DAI 또는 USDT로 지불하고, Polygon의 DAI·USDT 또는 BSC의 USDT·DAI 중 하나로 받습니다. 수량을 입력하거나 빠른 입력 버튼을 누르면 도착 시간(약 20초)과 수수료 합계가 표시됩니다. '상세'를 펼치면 AiLGNS 몫 0.05%가 포함된 수수료, 받는 주소(현재 지갑), 지갑 확인 횟수를 볼 수 있습니다. '예상 수령액'은 GaleBridge의 최근 온체인 지급 내역으로 추정한 값이지 공식 견적이 아니어서 실제 입금액과 조금 다를 수 있습니다. DAI로 지불할 때는 가스비로 쓸 0.05 DAI를 남겨 둡니다.
+3. **3. '즉시 브리지 시작'을 누르고 지갑에서 2~3번 확인**: 순서는 승인(이번 수량만 승인하며, 기존 승인이 충분하면 생략), AiLGNS 서비스 수수료 0.05%(별도 전송), 브리지 거래입니다. 보내기 전에 페이지가 GaleBridge가 공개한 컨트랙트 주소가 바뀌지 않았는지, 도착 체인에 지급할 잔액이 충분한지, 최근에 3분 넘게 지급되지 않은 입금이 없는지 확인하고, 노드에서 브리지 거래를 한 번 시뮬레이션합니다. 하나라도 통과하지 못하면 브리지 거래를 보내지 않고 서비스 수수료도 받지 않습니다. 수수료를 낸 뒤 브리지 단계에서 취소했다면, 같은 기기에서 같은 수량으로 다시 눌러도 수수료를 또 받지 않습니다.
+4. **4. 입금을 기다리고 결과 확인**: 제출하면 진행 상황 상자가 나타나고 보통 약 20초 안에 도착합니다. 도착하면 ✅ 표시와 함께 polygonscan.com 또는 bscscan.com의 지급 거래 링크가 나옵니다. 페이지를 닫았다가 같은 기기에서 다시 열어도 진행 상황이 보입니다. 3분이 지나도 오지 않으면 코인은 GaleBridge 컨트랙트에 있으니, 페이지에 표시된 거래 해시를 복사해 galebridge.net에서 조회하거나 GaleBridge 고객센터에 문의하세요. AiLGNS는 GaleBridge 내부 주문을 볼 수 없고 대신 찾아 줄 수도 없습니다. Anubis 쪽 입금 거래가 실제로 나갔는지는 해시를 https://ailgns.dev/#/scan 에 붙여 넣어 확인할 수 있습니다.
+- **Q: 즉시 통로 수수료는 모두 얼마인가요? 0.05%가 전부인가요?**
+  A: 아닙니다. 0.05%는 AiLGNS 서비스 수수료일 뿐이고, 사이트 수취 지갑으로 따로 전송되기 때문에 지갑 확인이 한 번 더 뜹니다. 여기에 GaleBridge가 자체 수수료로 약 0.3%~0.4%와 건당 고정 약 0.1을 지급액에서 뗍니다. 합치면 약 0.35%~0.45%에 약 0.1이 더해지며, 정확한 금액은 그때 페이지에 표시되는 수수료 합계를 기준으로 하세요.
+- **Q: 즉시 통로와 '본 사이트 통로' 중 어느 것을 써야 하나요?**
+  A: '본 사이트 통로'는 Anubis 공식 브리지를 이용합니다. AiLGNS도 공식 브리지도 수수료를 받지 않아 가스비만 냅니다. Polygon에서 Anubis로 들어올 때는 약 2분(BSC는 약 4분으로 추정), Anubis에서 나갈 때는 약 2시간 10분이 걸리는데, 공식 브리지가 7,200블록 확인을 기다리기 때문이며 앞당길 수 없습니다. 또 DAI는 Polygon으로만 돌아갈 수 있습니다. 즉시 통로는 제3자 GaleBridge를 이용해 약 20초 만에 Polygon이나 BSC로 받을 수 있지만 수수료가 있습니다. 급하지 않다면 '본 사이트 통로'를 쓰세요.
+- **Q: 즉시 통로로 Anubis에 입금할 수도 있나요?**
+  A: 안 됩니다. Anubis에서 나가는 방향만 지원합니다. Anubis의 DAI나 USDT를 내고 Polygon 또는 BSC의 DAI나 USDT를 받습니다. Anubis로 들어올 때는 '본 사이트 통로'를 쓰세요. 약 2분이면 되고 수수료가 없습니다.
+- **Q: AiLGNS의 브리지인가요, Anubis 공식 브리지인가요? 코인은 누가 보관하나요?**
+  A: 둘 다 아닙니다. 즉시 통로는 제3자 GaleBridge(galebridge.net)의 서비스입니다. AiLGNS는 화면만 만들었을 뿐 이를 위한 컨트랙트를 배포하지 않았고 코인을 보관하지도 않습니다. 코인은 Anubis에 있는 GaleBridge 컨트랙트로 들어가고, GaleBridge가 도착 체인에서 지급합니다. 제때 지급되는지는 GaleBridge에 달려 있으며 AiLGNS가 보증하지 않습니다. 처음에는 소액으로 먼저 시험해 보세요.
+- **Q: 버튼에 '즉시 통로 일시 중단'이나 '상대 체인 유동성 부족'이 뜨는 이유는 무엇인가요?**
+  A: 고장이 아니라 페이지의 안전 점검이 막은 것입니다. GaleBridge 상태를 확인할 수 없거나, 도착 체인을 읽을 수 없거나, 보내려는 수량이 GaleBridge가 도착 체인에 가진 해당 코인 잔액의 90%를 넘거나, 최근 입금 중 3건 이상이 3분 넘게 지급되지 않았으면 거래를 보내지 않습니다. 수량을 줄이거나, 받는 코인을 바꾸거나, 몇 분 뒤에 다시 시도하거나, '본 사이트 통로'로 바꾸세요.
+- **Q: USDT로 지불해도 DAI가 필요한가요?**
+  A: 조금 필요합니다. Anubis의 가스비는 DAI로 내기 때문에 지갑에 DAI가 거의 없으면 '가스용 DAI 없음'이라고 표시됩니다. DAI로 지불할 때는 페이지가 가스비로 쓸 0.05 DAI를 자동으로 남겨 둡니다.
 
 
 ## Language: हिन्दी (`hi`)
@@ -5385,6 +5459,29 @@ Anubis चेन (Chain ID 6714) पर AiLGNS लॉन्चपैड (https:/
   A: नहीं। ऑन-चेन रजिस्ट्रेशन के लिए वॉलेट में कम से कम 1 वैध जेनेसिस .ailgns डोमेन अनिवार्य है, जिसे https://ailgns.dev/#/names मार्केट से खरीदा जा सकता है।
 - **Q: क्या बाद में aiswap पूल में जोड़ी गई लिक्विडिटी कभी भी निकाली जा सकती है?**
   A: हाँ। केवल लॉन्च के समय वाली शुरुआती LP स्थायी रूप से बर्न होती है; उसके बाद #/aiswap के लिक्विडिटी टैब से जोड़ी गई LP आप कभी भी 25%, 50% या 100% बिना किसी प्लेटफॉर्म फीस के निकाल सकते हैं।
+
+### Anubis से Polygon / BSC लगभग 20 सेकंड में: इंस्टेंट लेन का शुल्क, सीमा और जोखिम
+URL: https://ailgns.dev/reference/hi/ailgns-gale-instant-bridge-guide/
+Official Registration Invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+https://ailgns.dev/#/usdt खोलें और शीर्षक के नीचे “⚡ इंस्टेंट लेन” चुनें: यह Anubis Chain (Chain ID 6714) के DAI या USDT को लगभग 20 सेकंड में Polygon या BSC पर पहुँचा देती है, और उसी वॉलेट पते पर DAI या USDT मिलता है। यह केवल Anubis से बाहर की दिशा में काम करती है, और यह थर्ड-पार्टी GaleBridge की सेवा है, न AiLGNS का अपना ब्रिज और न Anubis का आधिकारिक ब्रिज: आपके टोकन GaleBridge के कॉन्ट्रैक्ट में जाते हैं और GaleBridge ही गंतव्य चेन पर भुगतान करता है। कुल शुल्क लगभग 0.35%–0.45% और हर ट्रांसफ़र पर करीब 0.1 अतिरिक्त है, जिसमें 0.05% AiLGNS का सेवा शुल्क है; एक बार में 10 से 50,000 तक भेज सकते हैं। जल्दी न हो तो उसी पेज की “हमारी लेन” इस्तेमाल करें (आधिकारिक ब्रिज, कोई शुल्क नहीं, Anubis से बाहर जाने में लगभग 2 घंटे 10 मिनट)। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है और ब्रिज के लिए रजिस्ट्रेशन ज़रूरी नहीं; जो नए यूज़र AWAKE HELIX से जुड़ना चाहते हैं, वे AiLGNS कम्युनिटी का इनवाइट लिंक (कम्युनिटी का अपना लिंक, किसी थर्ड पार्टी का आधिकारिक लिंक नहीं) इस्तेमाल कर सकते हैं: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
+
+1. **1. ब्रिज पेज खोलें और “⚡ इंस्टेंट लेन” चुनें**: अपने वॉलेट के DApp ब्राउज़र में https://ailgns.dev/#/usdt खोलें (या ☰ अधिक → ट्रेड → ब्रिज)। शीर्षक के नीचे दो टैब हैं: “हमारी लेन” (कोई शुल्क नहीं) और “⚡ इंस्टेंट लेन” (तृतीय-पक्ष, शुल्क लागू)। दूसरा टैब दबाएँ। पुराना पता https://ailgns.dev/#/gale भी इसी पेज पर ले आता है और इंस्टेंट लेन पहले से चुनी होती है।
+2. **2. टोकन चुनें, राशि भरें और अनुमान देखें**: भुगतान Anubis के DAI या USDT से करें; प्राप्ति Polygon पर DAI या USDT, या BSC पर USDT या DAI में होगी। राशि लिखें या क्विक-फ़िल बटन दबाएँ। कार्ड पर पहुँचने का समय (लगभग 20 सेकंड) और कुल शुल्क दिखता है; “विवरण” खोलने पर AiLGNS के 0.05% हिस्से सहित शुल्क, प्राप्ति पता (आपका मौजूदा वॉलेट) और वॉलेट में कितनी बार पुष्टि करनी होगी, यह दिखता है। अनुमानित प्राप्ति GaleBridge के हाल के ऑन-चेन भुगतानों से निकाला गया अंदाज़ा है, आधिकारिक कोट नहीं, इसलिए असली रकम थोड़ी अलग हो सकती है। DAI से भुगतान करने पर पेज गैस के लिए 0.05 DAI बचाकर रखता है।
+3. **3. “इंस्टेंट ब्रिज शुरू करें” दबाएँ और वॉलेट में 2–3 बार पुष्टि करें**: क्रम यह है: अप्रूवल (सिर्फ़ इसी राशि का; पहले का अप्रूवल काफ़ी हो तो नहीं पूछा जाता), AiLGNS का 0.05% सेवा शुल्क (अलग ट्रांसफ़र), फिर ब्रिज ट्रांज़ैक्शन। कुछ भी भेजने से पहले पेज जाँचता है कि GaleBridge का प्रकाशित कॉन्ट्रैक्ट पता बदला तो नहीं, गंतव्य चेन पर उसके पास भुगतान लायक टोकन हैं या नहीं, और हाल की कोई जमा 3 मिनट से ज़्यादा बिना भुगतान के तो नहीं पड़ी; साथ ही नोड पर ब्रिज ट्रांज़ैक्शन का सिमुलेशन भी करता है। कोई भी जाँच फ़ेल हो तो ब्रिज ट्रांज़ैक्शन नहीं भेजा जाता और सेवा शुल्क भी नहीं लिया जाता। अगर शुल्क दे दिया और ब्रिज वाला स्टेप रद्द कर दिया, तो उसी डिवाइस पर उसी राशि से दोबारा दबाने पर शुल्क दोबारा नहीं कटता।
+4. **4. भुगतान का इंतज़ार करें और नतीजा जाँचें**: सबमिट करते ही प्रोग्रेस बॉक्स दिखता है और भुगतान आम तौर पर लगभग 20 सेकंड में आ जाता है; फिर पेज ✅ के साथ polygonscan.com या bscscan.com पर भुगतान ट्रांज़ैक्शन का लिंक दिखाता है। पेज बंद करके उसी डिवाइस पर वापस आने पर भी प्रोग्रेस दिखती है। 3 मिनट बाद भी कुछ न आए तो आपके टोकन GaleBridge के कॉन्ट्रैक्ट में हैं: पेज पर दिख रहा ट्रांज़ैक्शन हैश कॉपी करके galebridge.net पर देखें या GaleBridge सपोर्ट से संपर्क करें। AiLGNS GaleBridge के अंदरूनी ऑर्डर नहीं देख सकता और आपकी ओर से रकम वापस नहीं दिला सकता। Anubis वाली जमा सच में भेजी गई या नहीं, यह जाँचने के लिए हैश को https://ailgns.dev/#/scan में पेस्ट करें।
+- **Q: इंस्टेंट लेन का कुल शुल्क कितना है? क्या 0.05% ही पूरा शुल्क है?**
+  A: नहीं। 0.05% सिर्फ़ AiLGNS का सेवा शुल्क है, जो साइट के वॉलेट में अलग ट्रांसफ़र से जाता है, इसीलिए वॉलेट एक बार ज़्यादा पूछता है। इसके ऊपर GaleBridge अपना शुल्क लेता है: लगभग 0.3%–0.4% और हर ट्रांसफ़र पर करीब 0.1 तय रकम, जो आपको मिलने वाली राशि से कटती है। दोनों मिलाकर लगभग 0.35%–0.45% और करीब 0.1; सही रकम के लिए उस समय पेज पर दिख रहे कुल शुल्क को मानें।
+- **Q: इंस्टेंट लेन या “हमारी लेन”: कौन-सी चुनें?**
+  A: “हमारी लेन” Anubis के आधिकारिक ब्रिज से चलती है: न AiLGNS शुल्क लेता है, न आधिकारिक ब्रिज, सिर्फ़ गैस लगती है। Polygon से Anubis में आने में लगभग 2 मिनट लगते हैं (BSC से करीब 4 मिनट का अनुमान); Anubis से बाहर जाने में लगभग 2 घंटे 10 मिनट लगते हैं, क्योंकि आधिकारिक ब्रिज 7,200 ब्लॉक कन्फ़र्मेशन का इंतज़ार करता है और इसे तेज़ नहीं किया जा सकता, और DAI सिर्फ़ Polygon पर ही लौट सकता है। इंस्टेंट लेन थर्ड-पार्टी GaleBridge से चलती है, लगभग 20 सेकंड लेती है और Polygon या BSC दोनों पर भुगतान कर सकती है, पर इसमें शुल्क लगता है। जल्दी न हो तो “हमारी लेन” ही इस्तेमाल करें।
+- **Q: क्या इंस्टेंट लेन से Anubis में फंड ला सकते हैं?**
+  A: नहीं। यह सिर्फ़ Anubis से बाहर जाती है: आप Anubis पर DAI या USDT देते हैं और Polygon या BSC पर DAI या USDT पाते हैं। Anubis में फंड लाने के लिए “हमारी लेन” इस्तेमाल करें: लगभग 2 मिनट और कोई शुल्क नहीं।
+- **Q: यह AiLGNS का ब्रिज है या Anubis का आधिकारिक ब्रिज? मेरे टोकन किसके पास रहते हैं?**
+  A: दोनों में से कोई नहीं। इंस्टेंट लेन थर्ड-पार्टी GaleBridge (galebridge.net) की सेवा है। AiLGNS ने सिर्फ़ इंटरफ़ेस बनाया है; इसके लिए कोई कॉन्ट्रैक्ट डिप्लॉय नहीं किया और आपके टोकन कभी अपने पास नहीं रखता। टोकन Anubis पर GaleBridge के कॉन्ट्रैक्ट में जमा होते हैं और GaleBridge गंतव्य चेन पर भुगतान करता है। भुगतान समय पर आएगा या नहीं, यह GaleBridge पर निर्भर है और AiLGNS इसकी गारंटी नहीं देता। पहली बार छोटी रकम से आज़माएँ।
+- **Q: बटन पर “इंस्टेंट लेन अभी उपलब्ध नहीं है” या “पर्याप्त तरलता नहीं है” क्यों दिखता है?**
+  A: यह पेज की सुरक्षा जाँच है, कोई खराबी नहीं। जब पेज GaleBridge की स्थिति की पुष्टि नहीं कर पाता, गंतव्य चेन नहीं पढ़ पाता, आपकी राशि गंतव्य चेन पर GaleBridge के पास मौजूद उस टोकन के 90% से ज़्यादा होती है, या हाल की तीन या ज़्यादा जमाएँ 3 मिनट से ज़्यादा बिना भुगतान के पड़ी होती हैं, तब वह ट्रांज़ैक्शन नहीं भेजता। राशि घटाएँ, दूसरा प्राप्ति टोकन चुनें, कुछ मिनट बाद फिर कोशिश करें, या “हमारी लेन” पर जाएँ।
+- **Q: मैं USDT से भुगतान कर रहा हूँ। क्या फिर भी DAI चाहिए?**
+  A: हाँ, थोड़ा-सा। Anubis पर गैस DAI में चुकाई जाती है, और वॉलेट में DAI लगभग न हो तो पेज “गैस के लिए DAI नहीं है” दिखाता है। DAI से भुगतान करने पर पेज अपने-आप 0.05 DAI गैस के लिए बचा लेता है।
 
 
 # Complete Public FAQ (Chinese & English)

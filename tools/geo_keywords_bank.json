@@ -1,51 +1,27 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T15:19:58Z",
+  "updated_utc": "2026-12-10T15:59:12Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1887,
+    "total_unique_keywords": 1898,
     "by_lang": {
-      "zh": 1333,
-      "en": 378,
-      "ko": 100,
-      "hi": 76
+      "zh": 1339,
+      "en": 381,
+      "ko": 101,
+      "hi": 77
     },
-    "existing_reference_slugs": 72,
+    "existing_reference_slugs": 73,
     "faq_questions": 113,
-    "covered_clusters": 42,
-    "pending_clusters": 1,
+    "covered_clusters": 43,
+    "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 96,
+      "zh": 97,
       "en": 46,
-      "ko": 28,
+      "ko": 29,
       "hi": 40
     }
   },
-  "pending_clusters": [
-    {
-      "slug": "ailgns-gale-instant-bridge-guide",
-      "category": "bridge_and_wallet",
-      "priority": 75,
-      "route": "#/gale",
-      "target_sites": [
-        "ailgns.dev",
-        "anubis.origindefi.io/swap"
-      ],
-      "angle": "AiLGNS 秒到跨链（#/gale）0.05% 极速跨链与官方 USDT 跨链桥（#/usdt）对比及使用指南",
-      "keywords": [
-        "ailgns 秒到跨链",
-        "anubis 极速跨链 0.05%",
-        "ailgns gale bridge",
-        "fast bridge to anubis chain",
-        "anubis instant bridge fee",
-        "ailgns 즉시 브릿지",
-        "anubis fast bridge guide"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/gale"
-    }
-  ],
+  "pending_clusters": [],
   "covered_clusters": [
     {
       "slug": "ailgns-ai-arcade-web3-games-guide",
@@ -110,6 +86,29 @@
       "status": "covered",
       "covered_by": "ailgns-earn-one-click-lp-liquidity-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/"
+    },
+    {
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "category": "bridge_and_wallet",
+      "priority": 75,
+      "route": "#/gale",
+      "target_sites": [
+        "ailgns.dev",
+        "anubis.origindefi.io/swap"
+      ],
+      "angle": "AiLGNS 秒到通道（#/gale，第三方 GaleBridge，只做从 Anubis 往外跨，约 20 秒；手续费合计约 0.35%～0.45% + 0.1，其中本站服务费 0.05%）与本站通道（官方桥，#/usdt）对比及使用指南",
+      "keywords": [
+        "ailgns 秒到跨链",
+        "anubis 秒到跨链 手续费",
+        "ailgns gale bridge",
+        "anubis to polygon bridge time",
+        "anubis instant bridge fee",
+        "ailgns 즉시 브릿지",
+        "anubis fast bridge guide"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/"
     },
     {
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
@@ -1052,17 +1051,18 @@
       "Ailgns是什么",
       "AILGNS币是传销吗",
       "ailgns发布会",
-      "AiLGNS生态共建的背景与发展历程",
-      "AILGNS和LGNS代币的关系",
-      "AILgns上面人跑路了吗",
       "ailgns 合约地址",
+      "ailgns可以投资吗",
       "AILgns骗术视频",
-      "AIlGNS大模型生成的",
+      "AILgns上面人跑路了吗",
+      "AiLGNS生态共建的背景与发展历程",
+      "AILGNS是什么意思",
       "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "LGNs官网首页",
       "lgns官网入口",
-      "LGNS和起源币的区别"
+      "LGNS和起源币的区别",
+      "lgns官网"
     ],
     "en": [
       "origindefi",
@@ -1129,6 +1129,7 @@
       "awake helix protocol",
       "awake helix genesis plan",
       "awake helix kya hai",
+      "awake helix io",
       "anubis swap",
       "rocket swap anubis",
       "오리진 디파이",
@@ -1157,22 +1158,22 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix genesis plan",
       "awake helix protocol",
+      "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix price",
       "awake helix.io",
+      "awake helix price",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india 2027",
       "lgns coin price in india today",
+      "lgns coin price in india 2027",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2025",
       "lgns coin price in india 2026",
+      "lgns coin price in india 2025",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -1425,9 +1426,8 @@
       "keyword": "ailgns gale bridge",
       "lang": "en",
       "slug": "ailgns-gale-instant-bridge-guide",
-      "url": "https://ailgns.dev/#/gale",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns games",
@@ -2009,9 +2009,9 @@
       "keyword": "anubis fast bridge guide",
       "lang": "en",
       "slug": "ailgns-gale-instant-bridge-guide",
-      "url": "https://ailgns.dev/#/gale",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "product_cluster",
+      "status": "covered"
     },
     {
       "keyword": "anubis gas dai contract",
@@ -2025,9 +2025,8 @@
       "keyword": "anubis instant bridge fee",
       "lang": "en",
       "slug": "ailgns-gale-instant-bridge-guide",
-      "url": "https://ailgns.dev/#/gale",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "anubis launch token guide",
@@ -2089,6 +2088,13 @@
       "status": "covered"
     },
     {
+      "keyword": "anubis se polygon bridge kitna time lagta hai",
+      "lang": "en",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "anubis swap",
       "lang": "en",
       "slug": "anubis-origindefi-swap",
@@ -2123,6 +2129,20 @@
       "lang": "en",
       "slug": "origindefi-anubis-awakehelix-official-links-directory",
       "url": "https://ailgns.dev/reference/zh/origindefi-anubis-awakehelix-official-links-directory/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "Anubis to Polygon / BSC in ~20 Seconds: Instant Lane Fees, Limits and Risks",
+      "lang": "en",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "anubis to polygon bridge time",
+      "lang": "en",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -2588,14 +2608,6 @@
       "status": "covered"
     },
     {
-      "keyword": "fast bridge to anubis chain",
-      "lang": "en",
-      "slug": "ailgns-gale-instant-bridge-guide",
-      "url": "https://ailgns.dev/#/gale",
-      "source": "pending_cluster",
-      "status": "pending"
-    },
-    {
       "keyword": "Fix Anubis Chain Slow RPC, Missing Balances & Stuck Transactions With Backup Node (rpc.ailgns.dev)",
       "lang": "en",
       "slug": "anubis-rpc-slow-failed-tx-troubleshooting",
@@ -2643,6 +2655,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "galebridge anubis",
+      "lang": "en",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "gas",
@@ -4106,6 +4125,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "Anubis से Polygon / BSC लगभग 20 सेकंड में: इंस्टेंट लेन का शुल्क, सीमा और जोखिम",
+      "lang": "hi",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "anubis.origindefi.io/swap कैसे इस्तेमाल करें? Anubis Swap की तैयारी, LGNS सेल टैक्स और OTC से तुलना",
       "lang": "hi",
       "slug": "anubis-origindefi-swap",
@@ -4717,9 +4743,8 @@
       "keyword": "ailgns 즉시 브릿지",
       "lang": "ko",
       "slug": "ailgns-gale-instant-bridge-guide",
-      "url": "https://ailgns.dev/#/gale",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 토큰 발행 aiswap",
@@ -4796,6 +4821,13 @@
       "lang": "ko",
       "slug": "anubis-swap-open-error-fix",
       "url": "https://ailgns.dev/reference/ko/anubis-swap-open-error-fix/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "Anubis에서 Polygon / BSC로 약 20초 만에 보내기: '즉시 통로' 수수료·한도·위험",
+      "lang": "ko",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-gale-instant-bridge-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -5676,9 +5708,16 @@
       "keyword": "ailgns 秒到跨链",
       "lang": "zh",
       "slug": "ailgns-gale-instant-bridge-guide",
-      "url": "https://ailgns.dev/#/gale",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "product_cluster",
+      "status": "covered"
+    },
+    {
+      "keyword": "ailgns 秒到通道",
+      "lang": "zh",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 签到分红 500 dai",
@@ -5806,7 +5845,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "AILGNS和LGNS代币的关系",
+      "keyword": "ailgns可以投资吗",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -5827,14 +5866,6 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
-    },
-    {
-      "keyword": "AIlGNS大模型生成的",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "AILGNS币价",
@@ -5884,6 +5915,14 @@
     },
     {
       "keyword": "Ailgns是什么",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "AILGNS是什么意思",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -6013,6 +6052,13 @@
       "status": "live_signal"
     },
     {
+      "keyword": "anubis dai 提到 polygon 要多久",
+      "lang": "zh",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "anubis gas 费用",
       "lang": "zh",
       "slug": "anubis-chain-gas-fee-dai-explained",
@@ -6035,12 +6081,26 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "anubis 极速跨链 0.05%",
+      "keyword": "Anubis 的 DAI / USDT 怎么约 20 秒跨到 Polygon / BSC？「秒到通道」费用、限额与风险",
       "lang": "zh",
       "slug": "ailgns-gale-instant-bridge-guide",
-      "url": "https://ailgns.dev/#/gale",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "anubis 秒到跨链",
+      "lang": "zh",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "anubis 秒到跨链 手续费",
+      "lang": "zh",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "product_cluster",
+      "status": "covered"
     },
     {
       "keyword": "Anubis 网络怎么加？",
@@ -6048,6 +6108,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "anubis 跨链太慢 2小时",
+      "lang": "zh",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "Anubis 链 gLGNS 场外交易与 AiLGNS / LGNS 点对点抵押借 DAI 规则全解",
@@ -6460,6 +6527,14 @@
     },
     {
       "keyword": "LGNS和起源币的区别",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns官网",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",

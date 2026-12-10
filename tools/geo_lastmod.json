@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "114ccbe4d6bc9418b9f73f839f72b0282ddec5f6c708970cff0e10b377816e29"
+    "h": "c8f2bb4cb8aaf3f7446d8bc80d8eb8d435e5c624fc69addacd5a3844138d0c6a"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -30,6 +30,10 @@
   "/reference/en/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "5dd888d795ee752021f3c4cde0f0c731cd4fe180b97fa0b26538da0e5b2b2061"
+  },
+  "/reference/en/ailgns-gale-instant-bridge-guide/": {
+    "d": "2026-12-10",
+    "h": "7356b5bb5e5a44d48186f0954c334d2719e302f635360fa20c7ee3c1a51cb176"
   },
   "/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-10",
@@ -153,7 +157,7 @@
   },
   "/reference/en/bridge/": {
     "d": "2026-12-10",
-    "h": "cf04ac3935f2472fc7baadeabb632ef7dc0fc48b42017b4203cfbaa709bca4d0"
+    "h": "a75b838092ecafd61d6b53a3695596ab6e820e0716f235f03b46c3fd5c20be4f"
   },
   "/reference/en/faq/": {
     "d": "2026-12-10",
@@ -297,7 +301,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "75b3ea339cea6266cfc0f8b8ebeeb0355efd37451c2be21bb78d4268f67b425a"
+    "h": "4e1d392dd9841955a28851ec3a1be5cae7335023732513af40e6d3973c44f900"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -322,6 +326,10 @@
   "/reference/hi/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "7ecd4b6e0241101bd74062ccc55e43e1ccf4c6c3294371fcd14a6f5fcf2e6bc5"
+  },
+  "/reference/hi/ailgns-gale-instant-bridge-guide/": {
+    "d": "2026-12-10",
+    "h": "6e2af93eda6cb08cfe74c5ec54344c5f64c69f8dbc6e65b525de5ef51ace629d"
   },
   "/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-10",
@@ -437,7 +445,7 @@
   },
   "/reference/hi/bridge/": {
     "d": "2026-12-10",
-    "h": "c778e8cff30e2df606159c13a07617550bb8765b9d338721b60f50a3b5a91e04"
+    "h": "9156c6b07449c5c4c142832240a15f2001488017f9d8a8070b58131385e21c80"
   },
   "/reference/hi/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-10",
@@ -565,7 +573,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "2cc8fa7202e277db807b8d3b12cc43ffd86519a0854bb36206af0ee81950211e"
+    "h": "b70285203789785f7610c91d80a4775479047ae90490d03bb8668b5b320669eb"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -590,6 +598,10 @@
   "/reference/ko/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "8d60464b8c9d0be2c612deb9e1404f39c8901d1bc35a28766d14517c9dc5de25"
+  },
+  "/reference/ko/ailgns-gale-instant-bridge-guide/": {
+    "d": "2026-12-10",
+    "h": "f02eaad141ff320e08a5fef6aa4f46a8913fba199fa877c040d0079e951c372c"
   },
   "/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-10",
@@ -705,7 +717,7 @@
   },
   "/reference/ko/bridge/": {
     "d": "2026-12-10",
-    "h": "3f5a3f58293b140343fc98241ccff46c614252c99fc4b0b2764a79a77ae815e1"
+    "h": "f8df243d7b8a2db14a730c6d8f8ec113edab9311ecdf57c2c68ad73b071f5b49"
   },
   "/reference/ko/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-10",
@@ -833,7 +845,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "56708f44e92e1d02f1f8c9f486774dc89122461d1618b032bdee9ff282e434e3"
+    "h": "16de60c371ed64a1f21119cf48ffe7e5f8cf4508fe95cc422bd9317602e46fee"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -858,6 +870,10 @@
   "/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-10",
     "h": "c5e77cf39cb7d6832a5e5ddecc647728e5f9f1435151a5341d59675adbf8ba2f"
+  },
+  "/reference/zh/ailgns-gale-instant-bridge-guide/": {
+    "d": "2026-12-10",
+    "h": "ea90c3b80538d538f5ef7269adf1e5b257725ff91362c30afe59590f317f8f1c"
   },
   "/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-10",
@@ -981,7 +997,7 @@
   },
   "/reference/zh/bridge/": {
     "d": "2026-12-10",
-    "h": "04eab7c0fbb05cc577507fdcfc796ef444281478efb349dfd4741faa808c6b36"
+    "h": "ce060b897bd2a2cbc878beba4f94c1ae655c230a4c8650ca48bd0f5a47284a39"
   },
   "/reference/zh/faq/": {
     "d": "2026-12-10",

@@ -196,10 +196,10 @@ PRODUCT_CLUSTERS = [
         "priority": 75,
         "route": "#/gale",
         "target_sites": ["ailgns.dev", "anubis.origindefi.io/swap"],
-        "angle": "AiLGNS 秒到跨链（#/gale）0.05% 极速跨链与官方 USDT 跨链桥（#/usdt）对比及使用指南",
+        "angle": "AiLGNS 秒到通道（#/gale，第三方 GaleBridge，只做从 Anubis 往外跨，约 20 秒；手续费合计约 0.35%～0.45% + 0.1，其中本站服务费 0.05%）与本站通道（官方桥，#/usdt）对比及使用指南",
         "keywords": [
-            "ailgns 秒到跨链", "anubis 极速跨链 0.05%", "ailgns gale bridge",
-            "fast bridge to anubis chain", "anubis instant bridge fee",
+            "ailgns 秒到跨链", "anubis 秒到跨链 手续费", "ailgns gale bridge",
+            "anubis to polygon bridge time", "anubis instant bridge fee",
             "ailgns 즉시 브릿지", "anubis fast bridge guide",
         ],
     },
