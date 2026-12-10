@@ -355,6 +355,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
 - Zero downloads, zero ads, instant mobile & desktop play; optional DAI / AiLGNS / LGNS Arcade Coins for in-game power-ups & global leaderboards.
+- [金库突袭50倍](https://ailgns.dev/play/vault-siege-50x/) | [Vault Siege 50x](https://ailgns.dev/play/en/vault-siege-50x/) | [금고 습격 50배](https://ailgns.dev/play/ko/vault-siege-50x/) | [वॉल्ट सीज 50x](https://ailgns.dev/play/hi/vault-siege-50x/)
 - [霓虹金库大劫案](https://ailgns.dev/play/neon-vault-heist/) | [Neon Vault Heist](https://ailgns.dev/play/en/neon-vault-heist/) | [네온 금고 강탈](https://ailgns.dev/play/ko/neon-vault-heist/) | [नियॉन वॉल्ट हीस्ट](https://ailgns.dev/play/hi/neon-vault-heist/)
 - [砖块Boss破坏者](https://ailgns.dev/play/brick-boss-breaker/) | [Brick Boss Breaker](https://ailgns.dev/play/en/brick-boss-breaker/) | [브릭 보스 브레이커](https://ailgns.dev/play/ko/brick-boss-breaker/) | [ब्रिक बॉस ब्रेकर](https://ailgns.dev/play/hi/brick-boss-breaker/)
 - [霓虹蛇王：大乱斗](https://ailgns.dev/play/snake-royale-king/) | [Snake Royale King](https://ailgns.dev/play/en/snake-royale-king/) | [스네이크 로얄 킹](https://ailgns.dev/play/ko/snake-royale-king/) | [स्नेक रोयाल किंग](https://ailgns.dev/play/hi/snake-royale-king/)

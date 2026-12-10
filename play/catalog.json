@@ -3,6 +3,126 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "vault-siege-50x",
+      "category": "arcade",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "multiplier",
+      "wide": false,
+      "sourceTrend": "Adrenaline multiplier risk-reward games like 'Crash' and 'Mines' have proven high conversion with escalating multipliers and cash-out mechanics, especially when combined with loss-rescue shields.",
+      "title": {
+        "zh": "金库突袭50倍",
+        "en": "Vault Siege 50x",
+        "ko": "금고 습격 50배",
+        "hi": "वॉल्ट सीज 50x"
+      },
+      "tagline": {
+        "zh": "步步为营，赢取50倍金币！",
+        "en": "Risk it all for 50x coins!",
+        "ko": "50배 코인을 위해 모든 것을 걸어라!",
+        "hi": "50x सिक्कों के लिए सब कुछ दांव पर लगाएं!"
+      },
+      "desc": {
+        "zh": "潜入金库，挑战5层安全系统，每通过一层倍数飙升！随时提现或继续冒险，最高赢取50倍奖励。永久升级和护盾助你成为传奇大盗！",
+        "en": "Infiltrate the vault and crack 5 layers of security, each stage multiplies your bet! Cash out anytime or push your luck for up to 50x rewards. Permanent upgrades and shields help you become a legendary heist master!",
+        "ko": "금고에 침투하여 5단계 보안을 뚫고 베팅 금액을 배로 늘리세요! 언제든 현금화하거나 최대 50배 보상을 위해 도전하세요. 영구 업그레이드와 방패로 전설적인 도둑이 되세요!",
+        "hi": "वॉल्ट में घुसें और सुरक्षा की 5 परतों को तोड़ें, हर चरण आपकी बाजी को कई गुना बढ़ाता है! कभी भी कैश आउट करें या 50x इनाम के लिए जोखिम लें। स्थायी अपग्रेड और शील्ड आपको एक महान चोर बनने में मदद करते हैं!"
+      },
+      "howTo": {
+        "zh": [
+          "点击“开始抢劫”下注并开始一轮游戏。",
+          "通过5个阶段，每个阶段都有成功概率，成功则倍数增加。",
+          "随时提现锁定奖励，或继续挑战更高倍数。",
+          "失败时使用护盾拯救你的赌注，或购买强化道具永久提升实力。"
+        ],
+        "en": [
+          "Tap 'Start Heist' to place your bet and begin a round.",
+          "Pass 5 stages, each with a success chance, increasing your multiplier.",
+          "Cash out anytime to lock in rewards, or push for higher multipliers.",
+          "On failure, use a shield to save your bet, or buy power-ups for permanent boosts."
+        ],
+        "ko": [
+          "'습격 시작'을 눌러 베팅하고 라운드를 시작하세요.",
+          "5단계를 통과하세요. 각 단계는 성공 확률이 있으며 성공 시 배수가 증가합니다.",
+          "언제든 현금화하여 보상을 확정하거나 더 높은 배수에 도전하세요.",
+          "실패 시 방패로 베팅을 구하거나 영구 강화를 위해 파워업을 구매하세요."
+        ],
+        "hi": [
+          "'हीस्ट शुरू करें' पर टैप करके बाजी लगाएं और राउंड शुरू करें।",
+          "5 चरणों को पार करें, प्रत्येक में सफलता की संभावना है और सफलता पर गुणक बढ़ता है।",
+          "कभी भी कैश आउट करके इनाम पक्का करें, या उच्च गुणक के लिए दांव बढ़ाएं।",
+          "विफलता पर, शील्ड से अपनी बाजी बचाएं, या स्थायी बढ़त के लिए पावर-अप खरीदें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "幸运符",
+            "en": "Lucky Charm",
+            "ko": "행운의 부적",
+            "hi": "लकी चार्म"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "护盾",
+            "en": "Shield",
+            "ko": "방패",
+            "hi": "शील्ड"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "倍数提升",
+            "en": "Multiplier Boost",
+            "ko": "배수 부스트",
+            "hi": "मल्टीप्लायर बूस्ट"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何获得永久升级？",
+            "a": "通过成功完成抢劫和升级，您可以永久提升觉醒等级，增加基础倍数。购买倍数提升道具也能永久增强。"
+          },
+          {
+            "q": "护盾有什么用？",
+            "a": "护盾可以在一次失败中保护您的赌注，让您重试失败的阶段，避免损失。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I get permanent upgrades?",
+            "a": "By successfully completing heists and leveling up, you permanently increase your awakening level, boosting base multipliers. Buying Multiplier Boost items also gives permanent enhancements."
+          },
+          {
+            "q": "What does a shield do?",
+            "a": "A shield protects your bet from one failure, allowing you to retry the failed stage without losing your stake."
+          }
+        ],
+        "ko": [
+          {
+            "q": "영구 업그레이드는 어떻게 얻나요?",
+            "a": "습격을 성공적으로 완료하고 레벨업하면 각성 레벨이 영구적으로 증가하여 기본 배수가 올라갑니다. 배수 부스트 아이템을 구매하면 영구적으로 강화됩니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "मुझे स्थायी अपग्रेड कैसे मिलते हैं?",
+            "a": "सफलतापूर्वक हीस्ट पूरा करके और लेवल अप करके, आप अपना जागृति स्तर स्थायी रूप से बढ़ाते हैं, जिससे आधार गुणक बढ़ता है। मल्टीप्लायर बूस्ट आइटम खरीदने से भी स्थायी वृद्धि होती है।"
+          }
+        ]
+      },
+      "date": "2026-12-10",
+      "status": "active"
+    },
+    {
       "slug": "neon-vault-heist",
       "category": "arcade",
       "sourceEngine": "s-tier",
