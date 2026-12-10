@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T21:00:29Z",
+  "updated_utc": "2026-12-10T23:04:39Z",
   "runs": [
     {
       "at": "2026-12-08T17:30:21Z",
@@ -178,6 +178,54 @@
         "ok": true,
         "warnings": 0,
         "checked_at": "2026-12-09T21:20:40Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "not_requested"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-10T23:04:29Z",
+      "score": null,
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-10T21:00:29Z"
+      },
+      "regression": false,
+      "topic": {
+        "status": "skipped",
+        "reason": "topic generation failed (non-blocking)",
+        "detail": "_once(state_dir, dry_run=False, skip_git=args.no_push)\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/ailgns-data/ailgns-data/tools/geo-factory/factory.py\", line 399, in run_once\n    new_topic = writer.generate_topic(candidate, today)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/ailgns-data/ailgns-data/tools/geo-factory/writer.py\", line 278, in generate_topic\n    raise RuntimeError(f\"Failed to generate valid GEO topic `{candidate['slug']}`: {last_err}\")\nRuntimeError: Failed to generate valid GEO topic `origindefi-awakehelix-qa-20261210`: attempt 3 error: Expecting ',' delimiter: line 164 column 6 (char 11904)"
+      },
+      "notes": [
+        "Routine loop always rebuilds llms/ai-index/aeo/schema/sitemap/feed via tools/build.py.",
+        "Missing secrets (DEEPSEEK / BAIDU / webhook) are skipped, never block.",
+        "Frontend UI is never modified by this loop."
+      ]
+    },
+    {
+      "at": "2026-12-10T23:04:39Z",
+      "score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-10T23:04:39Z"
+      },
+      "previous_score": {
+        "passed": 47,
+        "total": 47,
+        "ok": true,
+        "warnings": 0,
+        "checked_at": "2026-12-10T21:00:29Z"
       },
       "regression": false,
       "topic": {
