@@ -28845,7 +28845,7 @@
         "zh": "https://ailgns.dev/reference/zh/faq/"
       },
       "answers": {
-        "zh": "☰ 更多 → 交易 →「看盘」（https://ailgns.dev）。能看 AiLGNS、LGNS 在官方 DEX 池子的最新价、24 小时涨跌、K 线、实时成交和池子资金，还有 AiLGNS-LGNS LP 的参考价。这个页面只看行情，不需要连接钱包。注意：页面上是池子的标价，LGNS 在 DEX 卖出要扣手续费，实际到手会比标价少；LP 没有能直接卖的池子，给的是折算出来的参考价。"
+        "zh": "打开 https://ailgns.dev → 左上角 ☰ 更多 → 交易 →「看盘」（角标「全链」）。已按 Ave.ai 风格全面重构，**仅展示 Anubis 公链（Chain ID 6714）上的全部代币**：① 大盘支持 🔥热门 / ⭐自选 / 📈涨幅榜 / 📉跌幅榜 / 🏛️生态核心 / 🇺🇸链上美股 / 🆕新币 AiSwap / 🌐全部代币 8 大分类，支持按价格/涨跌/成交额/TVL/持币排序，顶部搜索框可直接搜索币名或粘贴任意 Anubis 0x 合约地址实时查盘；② 点进任意代币即可看 5m/1h/6h/24h 涨跌热力条、全周期 K 线（1分～1日）、实时链上买卖成交、持币 Top 20 排行、多流动池切换及合约安全体检（假币识别/卖税提醒），并一键跳转本站 OTC、美股闪兑、AiSwap 或聚合闪兑交易。全程免连钱包即可看盘。"
       },
       "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
     },
