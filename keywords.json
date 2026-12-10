@@ -31,7 +31,7 @@
       "ko": 259,
       "hi": 234
     },
-    "query_index_groups": 65
+    "query_index_groups": 102
   },
   "keywords": [
     {
@@ -5733,713 +5733,8 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "手续费多少？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "资金安全吗？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "这是官方的吗？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "会不会要我的私钥？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "买了 AiLGNS 没到账 / 有个「新 AILGNS」是真的吗？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "网站打不开 / 备用网址？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "怎么买 AiLGNS？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "怎么挂单卖 AiLGNS？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "怎么撤单、把币取回？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "挂单有效期多久？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "价格怎么定 / 成交价为什么不一样？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "为什么我的挂单发不出去，提示价格比对方低（高）了 5% 以上？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "交易所盘口在哪？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "我的订单 / 买到的币在哪看？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "成交后钱在哪？怎么 DAI 余额没看到？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "交易失败 / 没到账怎么办？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "交易一定要开会员 / 注册域名吗？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "这里能买卖 LGNS 吗？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "AiLGNS 合约地址是多少？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "AiLGNS 和 LGNS 能直接互换吗？（闪兑）",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "gLGNS（大 G）能在这里交易吗？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "这里能买卖 fLGNS 吗？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "这里能买卖 RM 吗？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "加了流动性的 LP 怎么卖 / 怎么拆？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "哪里能看 K 线、实时价格和成交？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "支持哪些钱包、怎么连接？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "怎么登录？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "Anubis 网络怎么加？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "钱包里的 DAI 转不出去？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "余额 / DAI 不显示？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "钱包点了没反应、交易发不出去，是不是节点问题？有备用节点吗？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "USDT 和 Anubis 的 DAI 怎么互换（跨链桥）？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "跨链太慢，有没有秒到的办法？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "借贷怎么用（抵押借 DAI / 出借）？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "涡轮助手怎么用？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "怎么注册域名？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "域名怎么续费、到期怎么办？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "域名能注销 / 退费吗？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "域名怎么转给别人？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "什么是创世域名？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "怎么查地址和交易（账本）？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "官方资金池在哪看？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "App 怎么下载？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "怎么提交问题反馈？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "怎么加交流群？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "有没有操作视频教程？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "为什么主站显示的语言和我预期的不一样？怎样切换？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6453,8 +5748,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "手续费多少？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6468,8 +5778,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "资金安全吗？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6483,8 +5808,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "这是官方的吗？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6498,8 +5838,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "会不会要我的私钥？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6513,8 +5868,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "买了 AiLGNS 没到账 / 有个「新 AILGNS」是真的吗？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6528,8 +5898,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "怎么买 AiLGNS？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6543,8 +5928,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "怎么挂单卖 AiLGNS？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6558,8 +5958,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "怎么撤单、把币取回？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6573,8 +5988,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "挂单有效期多久？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6588,8 +6018,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "价格怎么定 / 成交价为什么不一样？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6603,8 +6048,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "为什么我的挂单发不出去，提示价格比对方低（高）了 5% 以上？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6618,8 +6078,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "交易所盘口在哪？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6633,8 +6108,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "我的订单 / 买到的币在哪看？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6648,8 +6138,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "成交后钱在哪？怎么 DAI 余额没看到？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6663,8 +6168,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "交易失败 / 没到账怎么办？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6678,8 +6198,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "交易一定要开会员 / 注册域名吗？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6693,8 +6228,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "这里能买卖 LGNS 吗？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6708,8 +6258,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "AiLGNS 合约地址是多少？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6723,8 +6288,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "AiLGNS 和 LGNS 能直接互换吗？（闪兑）",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6738,8 +6318,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "支持哪些钱包、怎么连接？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6753,8 +6348,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "怎么登录？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6768,8 +6378,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "Anubis 网络怎么加？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6783,8 +6408,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "钱包里的 DAI 转不出去？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6798,8 +6438,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "余额 / DAI 不显示？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6813,8 +6468,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "USDT 和 Anubis 的 DAI 怎么互换（跨链桥）？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6828,8 +6498,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "跨链太慢，有没有秒到的办法？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6843,8 +6528,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "借贷怎么用（抵押借 DAI / 出借）？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6858,8 +6558,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "域名怎么续费、到期怎么办？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6873,8 +6588,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "域名能注销 / 退费吗？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6888,8 +6618,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "域名怎么转给别人？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6903,8 +6648,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "什么是创世域名？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6918,8 +6678,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "怎么查地址和交易（账本）？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6933,8 +6708,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "官方资金池在哪看？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6948,8 +6738,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "App 怎么下载？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6963,8 +6768,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "怎么提交问题反馈？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6978,8 +6798,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "怎么加交流群？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -6993,8 +6828,23 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
+    },
+    {
+      "keyword": "为什么主站显示的语言和我预期的不一样？怎样切换？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/",
+        "en": "https://ailgns.dev/reference/en/faq/"
+      },
+      "answers": {
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -7008,8 +6858,8 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "AiLGNS OTC（ailgns.dev）提供 AiLGNS、LGNS 等代币与 DAI 的场外交易工具。挂单时资产存入托管合约。每次成交都在一笔交易中完成付款和交付，由吃单方承担 1% 成交手续费。到期后未成交的余量需要链上交易触发退回。",
-        "en": "AiLGNS OTC (ailgns.dev) lists markets for trading tokens such as AiLGNS and LGNS against DAI. Posting an order deposits assets in escrow. Each fill settles payment and delivery in one transaction. The taker pays a 1% trading fee. Returning an expired order’s unfilled balance requires an on-chain transaction."
+        "zh": "",
+        "en": ""
       },
       "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
     },
@@ -20155,6 +20005,136 @@
         "hi": "किसी भी दूसरे ऐप की तरह: आइकन को दबाकर रखें और हटा दें। हाथ से अपडेट करने की कोई ज़रूरत नहीं; हर बार खोलने पर साइट का ताज़ा वर्शन ही खुलता है।"
       },
       "preferred_citation_url": "https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/"
+    },
+    {
+      "keyword": "网站打不开 / 备用网址？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "主站 ailgns.dev；备用网址 ailgnsotc.com / ailgnsotc.net / ailgnsotc.org / ailgnsotc.cc（大陆加速） / ailgnsotc.xyz，内容和数据完全一样，主站打不开换任意一个即可。建议趁现在打得开，到 ailgns.dev/#/app 把 AiLGNS 加到手机桌面——离线 App 已接入链上防失联公告牌与多源自动测速，即使以后全域名被封也能自动找回最新网址。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "gLGNS（大 G）能在这里交易吗？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "能。gLGNS（大 G）的 OTC 市场 2026-11-19 已经重新上架：OTC 页点开「更多币种」，在列表里点 gLGNS 那一行，或直接打开 ailgns.dev/#/otc/glgns。和其他市场一样用 DAI 结算、吃单手续费 1%。gLGNS 也可以在借贷里当抵押借 DAI（ailgns.dev/#/lend/glgns）。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "这里能买卖 fLGNS 吗？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "能，fLGNS 现已从 OTC 全部市场下架并统一归口至「🚀 聚合闪兑」（ailgns.dev/#/stocks/flgns，入口：OTC → ⚡ 闪兑 → 🚀 聚合闪兑）：支持用 DAI / USDT 一键闪兑，平台路由费 0.3%（已含在实时报价内；fLGNS 合约自带约 2.4% 卖出税，页面会自动调高卖出滑点并预演）。若之前在旧 OTC 还有未成交挂单，仍可打开 ailgns.dev/#/otc/flgns 连钱包免费撤单。fLGNS 是第三方项目代币，本站仅提供非托管交易工具、不为该币做担保，请自行判断风险。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "这里能买卖 RM 吗？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "能，RM 现已从 OTC 全部市场下架并统一归口至「🚀 聚合闪兑」（ailgns.dev/#/stocks/rm，入口：OTC → ⚡ 闪兑 → 🚀 聚合闪兑）：支持用 DAI / USDT 一键闪兑，平台路由费 0.3%（已含在实时报价内；RM 合约自带较高卖出税，页面会自动标注并调高卖出滑点）。若之前在旧 OTC 还有未成交挂单，仍可打开 ailgns.dev/#/otc/rm 连钱包点「撤单」，资金马上免费退回钱包。请注意：RM 是第三方项目代币，不是本站也不是 AWAKE 官方发行的，本站只提供非托管交易工具、不为该币做担保，请自行判断风险。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "加了流动性的 LP 怎么卖 / 怎么拆？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "现在打开本站「💧 流动性助手」（ailgns.dev/#/earn，入口：☰ 更多 → 官方助手 → 流动性助手，或从 LP 拼车页底部直达）就能一站式完成「单币一键加 LP 质押」「领排放/LFEO」与「撤押 + 0 税拆原币」：① 拆回原币：点「📤 撤池子」第 1 步从官方 Gauge 撤押（官方规则 95% LP 回钱包、5% 留存 POL 金库，同时自动结清未领排放），第 2 步点「一键 0 税拆回」即可直连官方 HelixRouter 无损拆回两种原币（AiLGNS + gLGNS / LGNS / DAI / A / USDT），拆完可直接持有或去 OTC 卖成 DAI；② 也可以不拆，直接把退回钱包的 AiLGNS/LGNS LP 凭证拿到 OTC LP 市场（ailgns.dev/#/otc/lp）整张卖掉（吃单 1% 手续费）；③ 只有一种币不想自己配双币，也可直接参与首页「🤝 LP 拼车」（#/lpmatch）。任何私聊说能帮你代拆 LP、索要私钥或助记词的都是骗子。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "哪里能看 K 线、实时价格和成交？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "☰ 更多 → 交易 →「看盘」（ailgns.dev/#/chart）。能看 AiLGNS、LGNS 在官方 DEX 池子的最新价、24 小时涨跌、K 线、实时成交和池子资金，还有 AiLGNS-LGNS LP 的参考价。这个页面只看行情，不需要连接钱包。注意：页面上是池子的标价，LGNS 在 DEX 卖出要扣手续费，实际到手会比标价少；LP 没有能直接卖的池子，给的是折算出来的参考价。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "钱包点了没反应、交易发不出去，是不是节点问题？有备用节点吗？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "可能是钱包连的官方节点卡了。打开 ☰ 更多 → 服务 →「🛰 备用节点」（ailgns.dev/#/rpc）：页面会检测官方节点和本站私人节点（https://rpc.ailgns.dev）通不通，并自动实测你的钱包后台目前到底连着哪个节点。若 MetaMask / OKX / TP / Bitget 等钱包里已有 Anubis（6714）网络，钱包出于安全限制会禁止网页一键覆盖已有 RPC，此时点一键后页面会自动复制地址并展开对应钱包的 3 步手动修改步骤，改完切回页面就会自动变绿确认。节点只转发你已经签好名的交易，碰不到私钥和助记词。重要：备用节点只认这个页面上显示的地址，客服和技术人员不会私聊让你改节点、「同步」钱包，更不会要助记词；有人私聊让你加别的节点地址就是骗子。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "涡轮助手怎么用？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "打开顶部「涡轮助手」（ailgns.dev/#/turbine），连上钱包后按 4 步顺序点：第 1 步领排放（现已自动扫描全部 5 个官方流动性池的 LP 池排放 + LFEO 仓位奖励 + 旧 LP 空投 + 个人排放 + 社区动态排放，免去官方 8～9 步翻找，LP 池排放一键领进涡轮，LFEO 奖励领到钱包）；第 2 步激活涡轮（要付 DAI，页面会先算给你看）；第 3 步锁定时间到了回来领取；第 4 步可选「复投或囤币」：复投进官方算力（默认用钱包里的 AiLGNS 换成 DAI 投入，也可展开「直接用 DAI 复投」），或不复投直接把 AiLGNS 留在钱包囤着。全程直连官方合约，手续费和锁定时间以官方为准，不构成投资建议。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "怎么注册域名？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "顶部「域名」栏目可以注册 xxx.ailgns / xxx.lgns 链上名字（NFT，归你钱包）。设为主名字后，你的地址全站显示成这个名字。价格每年：英文 5 位以上 5 DAI、4 位 160、3 位 640；中文 3 字以上 5 DAI、2 字 50。可买 1–100 年，用 DAI 或 AiLGNS 付（2026-11-27 起不再支持 LGNS 付款）。前 1 万个是🌟创世域名，永久编号。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "有没有操作视频教程？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "有。打开 ☰ 更多 → 服务 → 🎬 视频教程（ailgns.dev/#/videos），里面是客服录的操作视频，点开就能看、跟着做。看完还不会，点「📮 问题反馈」找客服。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
     }
   ]
 }

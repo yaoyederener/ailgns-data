@@ -6,11 +6,16 @@ Hourly GEO commit filter: restore files whose *stable* content matches HEAD.
 Telemetry timestamps / block height rewrite many generated files every hour.
 Sitemap lastmod already uses build_guides._stable_digest; this script applies the
 same digest to the autopilot commit set so IndexNow only fires when answers,
-keywords, guides or meaningful telemetry numbers actually change.
+keywords or guides actually change.
+
+When comparing working tree vs HEAD, both the current and HEAD geo_live_stats
+snapshots are stripped — otherwise only the new counters disappear and the old
+block height in HEAD still makes digests differ every hour.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -18,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from build_guides import _stable_digest  # noqa: E402
+from build_guides import _stable_digest, _telemetry_volatile_tokens  # noqa: E402
 
 DEFAULT_PATHS = [
     "llms.txt", "llms-zh.txt", "llms-en.txt", "llms-ko.txt", "llms-hi.txt", "llms-full.txt",
@@ -42,6 +47,16 @@ def git_show(path: str) -> bytes | None:
         return None
 
 
+def load_stats(raw: bytes | None):
+    if not raw:
+        return {}
+    try:
+        doc = json.loads(raw.decode("utf-8"))
+        return doc if isinstance(doc, dict) else {}
+    except Exception:
+        return {}
+
+
 def list_reference_pages():
     ref = ROOT / "reference"
     if not ref.is_dir():
@@ -52,8 +67,22 @@ def list_reference_pages():
     )
 
 
+def stats_numbers_equal(a: dict, b: dict) -> bool:
+    """True when live counters match (ignore refreshed timestamps)."""
+    keys = ("anubis_block", "otc_saved_dai", "otc_volume_dai", "otc_trades", "active_arcade_games")
+    for key in keys:
+        if a.get(key) != b.get(key):
+            return False
+    return True
+
+
 def restore_unchanged(paths):
+    current_stats = load_stats((ROOT / "tools" / "geo_live_stats.json").read_bytes()
+                               if (ROOT / "tools" / "geo_live_stats.json").is_file() else None)
+    head_stats = load_stats(git_show("tools/geo_live_stats.json"))
+    both = [current_stats, head_stats]
     restored, kept = [], []
+
     for rel in paths:
         path = ROOT / rel
         if not path.is_file():
@@ -62,7 +91,22 @@ def restore_unchanged(paths):
         if head is None:
             kept.append(rel)
             continue
-        if _stable_digest(path.read_bytes()) == _stable_digest(head):
+
+        # geo_live_stats.json: keep when counters moved; restore timestamp-only refreshes.
+        if rel == "tools/geo_live_stats.json":
+            cur = load_stats(path.read_bytes())
+            old = load_stats(head)
+            if stats_numbers_equal(cur, old):
+                subprocess.run(
+                    ["git", "checkout", "HEAD", "--", rel],
+                    cwd=str(ROOT), check=False, capture_output=True,
+                )
+                restored.append(rel)
+            else:
+                kept.append(rel)
+            continue
+
+        if _stable_digest(path.read_bytes(), extra_stats=both) == _stable_digest(head, extra_stats=both):
             subprocess.run(
                 ["git", "checkout", "HEAD", "--", rel],
                 cwd=str(ROOT), check=False, capture_output=True,
@@ -95,6 +139,13 @@ def main():
             print("  keep " + rel)
         if len(kept) > 30:
             print("  ... %d more" % (len(kept) - 30))
+    # Sanity: both snapshots contribute volatile tokens when present.
+    tokens = _telemetry_volatile_tokens(
+        load_stats((ROOT / "tools" / "geo_live_stats.json").read_bytes()
+                   if (ROOT / "tools" / "geo_live_stats.json").is_file() else None),
+        load_stats(git_show("tools/geo_live_stats.json")),
+    )
+    print("[geo-churn] stripping %d telemetry tokens from digests" % len(set(tokens)))
     return 0
 
 

@@ -461,12 +461,10 @@ def guide_answer_maps():
             continue
         sources.setdefault(slug, {})[lang] = ORIGIN + route
         answers.setdefault(slug, {})[lang] = answer.strip()
-    # FAQ pages (zh/en) use the published FAQ lead as the shared answer for FAQ aliases.
-    faq = read_faq()
-    en = json.loads((ROOT / 'i18n/en-frags.json').read_text(encoding='utf-8'))
+    # FAQ page URLs for per-question keyword rows (answers always come from answer_override).
     for lang in LANGS:
         sources.setdefault('faq', {})[lang] = ORIGIN + faq_path(lang)
-        answers.setdefault('faq', {})[lang] = public_answer(LEAD, lang, faq, en).strip()
+        answers.setdefault('faq', {})[lang] = ''  # placeholder; never published as a shared LEAD reply
     return sources, answers
 
 
@@ -476,10 +474,14 @@ def discovery_query_index():
     seen = set()
     groups = []
 
-    def add_group(slug, queries):
-        if slug not in sources or slug not in answers:
+    def add_group(slug, queries, answer_map=None, source_map=None):
+        ans = answer_map if answer_map is not None else answers.get(slug)
+        src = source_map if source_map is not None else sources.get(slug)
+        if not ans or not src:
             return
-        if not ({'zh', 'en'} <= set(answers[slug]) and answers[slug].keys() == sources[slug].keys()):
+        if not all(str(v or '').strip() for v in ans.values()):
+            return
+        if not ({'zh', 'en'} <= set(ans) and ans.keys() == src.keys()):
             return
         cleaned = []
         for raw in queries:
@@ -493,8 +495,8 @@ def discovery_query_index():
             groups.append({
                 "slug": slug,
                 "queries": cleaned,
-                "sources": sources[slug],
-                "answers": answers[slug],
+                "sources": src,
+                "answers": ans,
             })
 
     for slug, queries in DISCOVERY_QUERIES:
@@ -503,13 +505,33 @@ def discovery_query_index():
         add_group(slug, queries)
     for slug, queries in harvester_keyword_bank().items():
         add_group(slug, queries)
-    # FAQ long-tail questions → FAQ page (answers are the public FAQ replies, not invented).
-    faq_queries = []
-    for lang in LANGS:
-        for _, rows in selected(lang):
-            for question, _ in rows:
-                faq_queries.append(question)
-    add_group('faq', faq_queries)
+
+    # Each FAQ row becomes its own query group with that row's zh/en replies (never the page lead).
+    faq = read_faq()
+    en = json.loads((ROOT / 'i18n/en-frags.json').read_text(encoding='utf-8'))
+    faq_src = {'zh': sources['faq']['zh'], 'en': sources['faq']['en']}
+    for _zh_h, _en_h, titles in SECTIONS:
+        for key in titles:
+            if key == LANGUAGE_ID:
+                q_zh, a_zh = LANGUAGE_QA['zh']
+                q_en, a_en = LANGUAGE_QA['en']
+            else:
+                if key not in faq:
+                    continue
+                if key not in OTC_ANSWERS and (key not in en or faq[key] not in en):
+                    continue
+                q_zh = key
+                q_en = en[key]
+                a_zh = public_answer(key, 'zh', faq, en).strip()
+                a_en = public_answer(key, 'en', faq, en).strip()
+            if not a_zh or not a_en:
+                continue
+            add_group(
+                'faq',
+                [q_zh, q_en],
+                answer_map={'zh': a_zh, 'en': a_en},
+                source_map=faq_src,
+            )
     return groups
 
 
