@@ -121,6 +121,34 @@
     <summary type="text">AiLGNS OTC ऑर्डर रद्द करने पर कोई OTC फीस नहीं लगती: रद्द करने और एक्सपायरी रिफंड दोनों पर फीस 0% है, सिर्फ Anubis Chain (चेन ID 6714) की गैस DAI में लगती है।</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS 非托管永续合约（#/perp）指南：0 KYC 直连 Hyperliquid、Anubis 链直充与免密下单 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">在独立社区工具站 https://ailgns.dev/#/perp （左上角 ☰ 更多 → 交易 → ⚡ 永续合约），用户可免 KYC、纯钱包非托管直连 Hyperliquid 链上合约协议，双向做多/做空 BTC…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Non-Custodial Perpetuals (#/perp) Guide: 0-KYC Hyperliquid Trading &amp; Anubis Funding | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-perpetual-hyperliquid-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-perpetual-hyperliquid-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">On the independent community tool site https://ailgns.dev/#/perp (Menu -&gt; Trade -&gt; Perpetuals), users can connect a Web3 wallet with zero KYC to trade non-custodial…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 비수탁 무기한 선물(#/perp) 가이드: 0 KYC Hyperliquid 거래·Anubis 직충·무가스 주문 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-perpetual-hyperliquid-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-perpetual-hyperliquid-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/perp (더보기 -&gt; 거래 -&gt; 무기한 선물)에서 사용자는 KYC 없이 Web3 지갑만 연결해 Hyperliquid 온체인 무기한 선물 230+…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS नॉन-कस्टोडियल परपेचुअल फ्यूचर्स (#/perp) गाइड: 0-KYC Hyperliquid ट्रेडिंग व Anubis डिपॉजिट | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-perpetual-hyperliquid-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-perpetual-hyperliquid-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/perp (मेनू -&gt; ट्रेड -&gt; परपेचुअल) पर आप बिना KYC के Web3 वॉलेट जोड़कर Hyperliquid ऑन-चेन परपेचुअल प्रोटोकॉल पर BTC, ETH…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS 6 链 5 路聚合闪兑与 Anubis 美股代币闪兑指南（0.3% 路由费与防降级校验） | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-stocks-and-multichain-swap-guide/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">Origin DeFi 的债券（Bond）通常以折价换取锁仓期，质押（Stake）按协议规则持续计息但解锁有等待，OTC 托管则通过 ailgns.dev 的 0% 挂单费 / 1% 吃单费实现点对点即时转让。</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin DeFi Bonds vs Staking vs OTC Escrow: Fees, Lockups, Liquidity | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/"/>
-    <id>https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Origin DeFi bonds trade a discount for a lockup, staking accrues per protocol rules with an unbonding wait, and OTC escrow on ailgns.dev settles peer-to-peer at 0% maker…</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/"/>
-    <id>https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Origin DeFi 본드는 할인 대신 락업을 받고, 스테이킹은 프로토콜 규칙대로 이자가 쌓이되 해지 대기 기간이 있으며, ailgns.dev의 OTC 에스크로는 메이커 0% / 테이커 1%로 즉시 정산됩니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin DeFi बॉन्ड vs स्टेकिंग vs OTC: फीस, लॉकअप, लिक्विडिटी | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/"/>
-    <id>https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Origin DeFi बॉन्ड में डिस्काउंट के बदले लॉकअप मिलता है, स्टेकिंग प्रोटोकॉल नियमों से ब्याज देती है पर अनबॉन्डिंग इंतज़ार रहता है, और ailgns.dev का OTC एस्क्रो 0% मेकर /…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/"/>
-    <id>https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">先在 OTC 页的「我的挂单」里看状态。盘口不显示一张单，通常是这几种情况：已过期；成交后剩余不到 1 DAI；单价偏离太远被价格保护隐藏（LP 市场是参考价 ±10% 以外）；或者挂在了别的币种市场。</summary>
   </entry>
 </feed>

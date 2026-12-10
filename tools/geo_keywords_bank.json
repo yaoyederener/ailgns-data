@@ -1,49 +1,27 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T06:55:55Z",
+  "updated_utc": "2026-12-10T07:43:12Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1878,
+    "total_unique_keywords": 1880,
     "by_lang": {
       "zh": 1341,
-      "en": 379,
+      "en": 380,
       "ko": 91,
-      "hi": 67
+      "hi": 68
     },
-    "existing_reference_slugs": 63,
+    "existing_reference_slugs": 64,
     "faq_questions": 113,
-    "covered_clusters": 33,
-    "pending_clusters": 9,
+    "covered_clusters": 34,
+    "pending_clusters": 8,
     "live_harvest_counts": {
-      "zh": 119,
+      "zh": 118,
       "en": 59,
       "ko": 29,
       "hi": 40
     }
   },
   "pending_clusters": [
-    {
-      "slug": "ailgns-perpetual-hyperliquid-guide",
-      "category": "swap_stocks_and_perp",
-      "priority": 90,
-      "route": "#/perp",
-      "target_sites": [
-        "ailgns.dev"
-      ],
-      "angle": "AiLGNS 非托管永续合约（#/perp）指南：0 KYC 钱包直连 Hyperliquid 开多开空与保证金安全提示",
-      "keywords": [
-        "ailgns 永续合约",
-        "ailgns hyperliquid 合约",
-        "0 kyc 去中心化永续合约",
-        "ailgns perpetual trading hyperliquid",
-        "no kyc perp ailgns.dev",
-        "ailgns 무기한 선물",
-        "ailgns perp trading guide"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/perp"
-    },
     {
       "slug": "ailgns-power-hashrate-accelerator-guide",
       "category": "turbine_and_power",
@@ -318,6 +296,28 @@
       "status": "covered",
       "covered_by": "otc-order-not-showing-cancel-reprice-refund",
       "url": "https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/"
+    },
+    {
+      "slug": "ailgns-perpetual-hyperliquid-guide",
+      "category": "swap_stocks_and_perp",
+      "priority": 90,
+      "route": "#/perp",
+      "target_sites": [
+        "ailgns.dev"
+      ],
+      "angle": "AiLGNS 非托管永续合约（#/perp）指南：0 KYC 钱包直连 Hyperliquid 开多开空与保证金安全提示",
+      "keywords": [
+        "ailgns 永续合约",
+        "ailgns hyperliquid 合约",
+        "0 kyc 去中心化永续合约",
+        "ailgns perpetual trading hyperliquid",
+        "no kyc perp ailgns.dev",
+        "ailgns 무기한 선물",
+        "ailgns perp trading guide"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-perpetual-hyperliquid-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/"
     },
     {
       "slug": "ailgns-stocks-and-multichain-swap-guide",
@@ -973,7 +973,6 @@
       "AnubiS公链在全球公链排名",
       "anubis chain是什么意思",
       "Anubis埃及发音",
-      "Anubis翻译中文",
       "awake helix",
       "awakehelix什么意思",
       "awake helix protocol",
@@ -982,12 +981,13 @@
       "awake helix io",
       "Origin LGNS最新价格",
       "anubis swap",
+      "rocket swap anubis",
       "anubis怪物女孩双渗透奶油蛋糕",
       "anubis怎么用",
       "anubis反爬虫",
+      "Anubis翻译中文",
       "anubis防火墙",
       "anubis图标",
-      "anubis是什么意思",
       "奥拉丁lgns",
       "奥拉丁LGNS币今日价格",
       "奥拉丁LGNS官网下载",
@@ -1013,7 +1013,6 @@
       "起源LGNS最新多少",
       "起源LGNS价格",
       "起源LGNS最新价格",
-      "起源LGNS11月17日价格",
       "阿努比斯链是不是传销",
       "阿努比斯链是不是传销组织",
       "阿努比斯链浏览器",
@@ -1173,22 +1172,22 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix protocol",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
-      "awake helix.io",
       "awake helix price",
+      "awake helix.io",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india today",
       "lgns coin price in india 2027",
+      "lgns coin price in india today",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2026",
       "lgns coin price in india 2025",
+      "lgns coin price in india 2026",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
@@ -1553,6 +1552,13 @@
       "status": "pending"
     },
     {
+      "keyword": "AiLGNS Non-Custodial Perpetuals (#/perp) Guide: 0-KYC Hyperliquid Trading & Anubis Funding",
+      "lang": "en",
+      "slug": "ailgns-perpetual-hyperliquid-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns otc cancel order",
       "lang": "en",
       "slug": "otc-order-not-showing-cancel-reprice-refund",
@@ -1621,17 +1627,15 @@
       "keyword": "ailgns perp trading guide",
       "lang": "en",
       "slug": "ailgns-perpetual-hyperliquid-guide",
-      "url": "https://ailgns.dev/#/perp",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns perpetual trading hyperliquid",
       "lang": "en",
       "slug": "ailgns-perpetual-hyperliquid-guide",
-      "url": "https://ailgns.dev/#/perp",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns play arcade",
@@ -3233,9 +3237,8 @@
       "keyword": "no kyc perp ailgns.dev",
       "lang": "en",
       "slug": "ailgns-perpetual-hyperliquid-guide",
-      "url": "https://ailgns.dev/#/perp",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "nvda",
@@ -4033,6 +4036,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS नॉन-कस्टोडियल परपेचुअल फ्यूचर्स (#/perp) गाइड: 0-KYC Hyperliquid ट्रेडिंग व Anubis डिपॉजिट",
+      "lang": "hi",
+      "slug": "ailgns-perpetual-hyperliquid-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS लिक्विडिटी हेल्पर (#/earn) गाइड: सिंगल-टोकन LP ज़ैप, क्लेम और 0-टैक्स अनस्प्लिट",
       "lang": "hi",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
@@ -4582,9 +4592,8 @@
       "keyword": "ailgns 무기한 선물",
       "lang": "ko",
       "slug": "ailgns-perpetual-hyperliquid-guide",
-      "url": "https://ailgns.dev/#/perp",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 문의 접수 진행 상황",
@@ -4599,6 +4608,13 @@
       "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
       "url": "https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 비수탁 무기한 선물(#/perp) 가이드: 0 KYC Hyperliquid 거래·Anubis 직충·무가스 주문",
+      "lang": "ko",
+      "slug": "ailgns-perpetual-hyperliquid-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 상호 보호 풀",
@@ -4912,14 +4928,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "rocket swap anubis",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "메타마스크 아누비스 체인 6714 설정과 origindefi.io 가입",
       "lang": "ko",
       "slug": "metamask-anubis-chain-origindefi-setup",
@@ -5148,9 +5156,8 @@
       "keyword": "0 kyc 去中心化永续合约",
       "lang": "zh",
       "slug": "ailgns-perpetual-hyperliquid-guide",
-      "url": "https://ailgns.dev/#/perp",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "0点",
@@ -5269,9 +5276,8 @@
       "keyword": "ailgns hyperliquid 合约",
       "lang": "zh",
       "slug": "ailgns-perpetual-hyperliquid-guide",
-      "url": "https://ailgns.dev/#/perp",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns lp 拼车",
@@ -5528,9 +5534,8 @@
       "keyword": "ailgns 永续合约",
       "lang": "zh",
       "slug": "ailgns-perpetual-hyperliquid-guide",
-      "url": "https://ailgns.dev/#/perp",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 注册",
@@ -5629,6 +5634,13 @@
       "slug": "ailgns-support-contact-ticket-feedback-progress",
       "url": "https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 非托管永续合约（#/perp）指南：0 KYC 直连 Hyperliquid、Anubis 链直充与免密下单",
+      "lang": "zh",
+      "slug": "ailgns-perpetual-hyperliquid-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 预测 怎么玩",
@@ -6053,14 +6065,6 @@
     },
     {
       "keyword": "anubis怪物女孩双渗透奶油蛋糕",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "anubis是什么意思",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -7045,6 +7049,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "rocket swap anubis",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "TokenPocket (TP钱包) 添加 Anubis Chain 6714 与 AWAKE HELIX 注册指南",
@@ -13590,14 +13602,6 @@
     },
     {
       "keyword": "起源LGNS",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "起源LGNS11月17日价格",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",

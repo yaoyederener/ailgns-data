@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "75ceb64a1a170826eb10d99dd4e5a462b033d8ca5c352676672cf48cc6cd3c47"
+    "h": "5da7fe7f55487dca18eff3fdae7f465dd691d86fe0abe5836d29e0fd0f3f1b60"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -42,6 +42,10 @@
   "/reference/en/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
     "h": "70d6e9bdbd39bad7f9a0b212772660beb5c9da29fc03cf12b52087fe56ab65bd"
+  },
+  "/reference/en/ailgns-perpetual-hyperliquid-guide/": {
+    "d": "2026-12-10",
+    "h": "e4ce6fa190de248c9a88dc902451466cd67b10be23c71bf6de80d5f3302acded"
   },
   "/reference/en/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
@@ -261,7 +265,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "072aaa8d3997e1c3f17424660ee1f06d181a4443318aacba8e6ca1ebfc4b7a55"
+    "h": "230e18ca602fa623d12d4a614c2278450b1e3b913657fe452fa5074e7202a575"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -294,6 +298,10 @@
   "/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
     "h": "14d5ac56a9317aa7e8c17bc94e08bf1763cd8ba75c5ee0c1bee39ac1c2e34982"
+  },
+  "/reference/hi/ailgns-perpetual-hyperliquid-guide/": {
+    "d": "2026-12-10",
+    "h": "83cd3d03308ec8a2923bad483d8084800066a74c118587a0bb09f21f488fb0d9"
   },
   "/reference/hi/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
@@ -493,7 +501,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "451cd7e4a1ac1aa9f5738967eeabfe2c1bb598fb70fc754b74fc9d6528382255"
+    "h": "eb1926287d06ea63e1d53d6db6a3d9eaf043e3a9e233f15b3cef1527fe7d503a"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -526,6 +534,10 @@
   "/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
     "h": "79b149a64eafe84fe09cdc2957bd084e9a4cabf6b1b76da66577be73d3682fef"
+  },
+  "/reference/ko/ailgns-perpetual-hyperliquid-guide/": {
+    "d": "2026-12-10",
+    "h": "c1edd7af45db2faa2ff5e7ede29a7ef3586265f8fcbe6be6aac05bfa0ac5cf75"
   },
   "/reference/ko/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
@@ -725,7 +737,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "ae9ae0610cc0e3436398cc9960138384f38891fc26b375c7079eb7800d81e0cf"
+    "h": "26a5193f3711aea135b9982b00d7543bc7db17a90e4976051f8b89d1b12e463b"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -762,6 +774,10 @@
   "/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
     "h": "b289992abeab93ef4305f7cc3aa9f530098ec2b5ad165cd83b903f237982a91b"
+  },
+  "/reference/zh/ailgns-perpetual-hyperliquid-guide/": {
+    "d": "2026-12-10",
+    "h": "ea68063b82b0de1e17596edb5c808cee3fe7460320a9584da118b33a075297ce"
   },
   "/reference/zh/ailgns-stocks-and-multichain-swap-guide/": {
     "d": "2026-12-10",
