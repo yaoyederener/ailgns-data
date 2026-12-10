@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "6277c26e55f83639f5a34b381bc2a9b713cbfdf58447c3a7df8b1592e79919d9"
+    "h": "114ccbe4d6bc9418b9f73f839f72b0282ddec5f6c708970cff0e10b377816e29"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -14,6 +14,10 @@
   "/reference/en/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-10",
     "h": "41086070f8d26d0a4af0c06a2f233cdce67d601be42874fbb5d0d21629013217"
+  },
+  "/reference/en/ailgns-aiswap-token-launch-pool-guide/": {
+    "d": "2026-12-10",
+    "h": "8bc83d48817eb8fcb9b959636da6d6ceeb161f4aa221972125713475bf34fead"
   },
   "/reference/en/ailgns-app-download-install-add-to-home-screen/": {
     "d": "2026-12-10",
@@ -37,7 +41,7 @@
   },
   "/reference/en/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "4d746cdbc062d35ea35cfe74c1b0020d0e7e9bcef0a84041b16154bc61ebc2a1"
+    "h": "701b9cca88f3ab1a2f7a48877b4d336199dbea72aec36d17430692d568be44c8"
   },
   "/reference/en/ailgns-mutual-cover-protection-guide/": {
     "d": "2026-12-10",
@@ -269,7 +273,7 @@
   },
   "/reference/en/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-10",
-    "h": "4d2079e57ac30e605b2fb038f321c1c49f0b0c52e1d86bd039cece09eb1e0913"
+    "h": "f3840d00944da342b8ee7dbf5cd15e9d924bc655f8ff123e9e1d53361198ef21"
   },
   "/reference/en/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-10",
@@ -293,7 +297,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "caac6819042fa36c5db75247a4f1c5135e8eeb5d4173dec240b2d1fca403e792"
+    "h": "75b3ea339cea6266cfc0f8b8ebeeb0355efd37451c2be21bb78d4268f67b425a"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -302,6 +306,10 @@
   "/reference/hi/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-10",
     "h": "e047acd9c1eded4c3d2ad8029adc79c09f99a8a38c1dffe07ae411b1782d78fb"
+  },
+  "/reference/hi/ailgns-aiswap-token-launch-pool-guide/": {
+    "d": "2026-12-10",
+    "h": "736ae9ee7cbc4d39c72235b97e56d32ddb345970c6fd7b6356c34ed0460c30cd"
   },
   "/reference/hi/ailgns-app-download-install-add-to-home-screen/": {
     "d": "2026-12-10",
@@ -325,7 +333,7 @@
   },
   "/reference/hi/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "55ee0e21bac6e4ed26912446d96c397d85bad7142ef95d642556559fd9ec256d"
+    "h": "c446f3896394df8e78b8b861ca833f01225222de1909089f7254996e06bfa250"
   },
   "/reference/hi/ailgns-mutual-cover-protection-guide/": {
     "d": "2026-12-10",
@@ -533,7 +541,7 @@
   },
   "/reference/hi/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-10",
-    "h": "c6b00a79ca576285ae529c02eeb31be2880d646571d1456febf46c46346450e0"
+    "h": "08d955f5c7f7005a393cf8713f692b6a3b9661c6f2523a502e525bd4b275e70a"
   },
   "/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-10",
@@ -557,7 +565,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "ccc7538d06b2ef22e87d5eff7e12101710206a331b1ee4276e90a1b62a6efad0"
+    "h": "2cc8fa7202e277db807b8d3b12cc43ffd86519a0854bb36206af0ee81950211e"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -566,6 +574,10 @@
   "/reference/ko/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-10",
     "h": "6ddcf2ba57865b132b5b7e558d90c9ac20e5ba29dbed98dc8392c922d34c3946"
+  },
+  "/reference/ko/ailgns-aiswap-token-launch-pool-guide/": {
+    "d": "2026-12-10",
+    "h": "941b2bb573294f742a452f1e4448d085473489b0508a1a81eab36d6711b13710"
   },
   "/reference/ko/ailgns-app-download-install-add-to-home-screen/": {
     "d": "2026-12-10",
@@ -589,7 +601,7 @@
   },
   "/reference/ko/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "6be8aa69e829ec5883ee67696b0973d0492ff98ffd7cb2c7ce6f36f31fc2bcf6"
+    "h": "01533440e1d6310920adb4fc68905f83756d55239069325b740d99cab86c946d"
   },
   "/reference/ko/ailgns-mutual-cover-protection-guide/": {
     "d": "2026-12-10",
@@ -797,7 +809,7 @@
   },
   "/reference/ko/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-10",
-    "h": "6793fac6ad4d70d7476b053772082a09701b2f93d718480558619ff40cf09b7a"
+    "h": "282c16f57d5ffde9c251525a4631a0ae5afc1b0706e2d6fcf40b5e2f9ef3a2dc"
   },
   "/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-10",
@@ -821,7 +833,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "3225388314b966be00d29d836353187c1f8481ecf4a759ab18ce38cde3578bd6"
+    "h": "56708f44e92e1d02f1f8c9f486774dc89122461d1618b032bdee9ff282e434e3"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -830,6 +842,10 @@
   "/reference/zh/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-10",
     "h": "1eb645a782a48b8047da20b14da3f51ed9dc816d104cbf523d66975457f29ed8"
+  },
+  "/reference/zh/ailgns-aiswap-token-launch-pool-guide/": {
+    "d": "2026-12-10",
+    "h": "97e94d7b52671eb1e0d0c47aff4787366c7e452dac8265dcb3775ec311091f97"
   },
   "/reference/zh/ailgns-app-download-install-add-to-home-screen/": {
     "d": "2026-12-10",
@@ -853,7 +869,7 @@
   },
   "/reference/zh/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "b67784808941fd69b24c9b38d98e575ddccfdf10b4260cc1559a105abacdc9c5"
+    "h": "4715716ed46a306caaca1573fe7d15742e9663987dda55541f837bb797c3f687"
   },
   "/reference/zh/ailgns-mutual-cover-protection-guide/": {
     "d": "2026-12-10",
@@ -1085,7 +1101,7 @@
   },
   "/reference/zh/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-10",
-    "h": "35df7d109502ef4fbd0f02116c69367fd53546a25978e8934c609c4ff4ac2dcb"
+    "h": "9993e6a3d508432f55a409fc0f61a3dc3da37b328b763c4d1cec12d3ac276008"
   },
   "/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/": {
     "d": "2026-12-10",

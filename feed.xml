@@ -9,6 +9,34 @@
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
   <entry>
+    <title type="text">AiLGNS 一键发币发射台（#/aiswap/launch）与 aiswap 兑换池（#/aiswap）操作及规则指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">在 Anubis 链（Chain ID 6714）使用 AiLGNS 一键发币（https://ailgns.dev/#/aiswap/launch ）需满足三项条件：钱包持有至少 1 枚未被报失的创世 .ailgns…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Token Launchpad (#/aiswap/launch) &amp; aiswap Pool (#/aiswap) Guide on Anubis Chain | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-aiswap-token-launch-pool-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-aiswap-token-launch-pool-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">To launch a standard fixed-supply ERC-20 token on Anubis Chain (Chain ID 6714) via AiLGNS Launchpad (https://ailgns.dev/#/aiswap/launch ), your wallet must hold at least…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 원클릭 토큰 발행 런치패드(#/aiswap/launch) 및 aiswap 풀(#/aiswap) 이용 가이드 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-aiswap-token-launch-pool-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-aiswap-token-launch-pool-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">Anubis 체인(Chain ID 6714)의 AiLGNS 원클릭 토큰 발행(https://ailgns.dev/#/aiswap/launch )을 이용하려면 유효한 제네시스 .ailgns 도메인(컨트랙트…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS वन-क्लिक टोकन लॉन्चपैड (#/aiswap/launch) और aiswap पूल (#/aiswap) गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-aiswap-token-launch-pool-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-aiswap-token-launch-pool-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">Anubis चेन (Chain ID 6714) पर AiLGNS लॉन्चपैड (https://ailgns.dev/#/aiswap/launch ) से स्टैंडर्ड टोकन लॉन्च करने के लिए आपके वॉलेट में कम से कम 1 वैध जेनेसिस .ailgns…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS OTC 有 App 吗？怎么下载安装、把 ailgns.dev 添加到手机桌面 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/en/ailgns-vip-member-team-tools-guide/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">AiLGNS VIP Membership (https://ailgns.dev/#/member ) activates per wallet address via a simple token transfer with no wallet signature or approval required ($20 USD eq.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS VIP 멤버십(#/member) 및 팀·터빈 실적·자금 흐름(#/flows) 조회 가이드 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-vip-member-team-tools-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-vip-member-team-tools-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS VIP 멤버십(https://ailgns.dev/#/member )은 지갑 주소 단위로 서명이나 승인 없이 전용 금액 전송만으로 자동 개통되며(베이직 VIP 20달러 영구, 프로 VIP 1,000달러…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS VIP मेंबर सेंटर (#/member), टीम व टर्बाइन प्रदर्शन (#/tgrowth) और पूल फ्लो (#/flows) गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-vip-member-team-tools-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-vip-member-team-tools-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS VIP मेंबरशिप (https://ailgns.dev/#/member ) बिना किसी सिग्नेचर या टोकन अप्रूवल के सीधे पते पर एक्टिवेट होती है ($20 समतुल्य स्थायी बेसिक VIP, $1,000 समतुल्य…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 收益计算器（#/calc）指南：左螺旋算力与右螺旋 LP 六方案推演 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">AiLGNS 算力挖矿收益计算器位于独立社区工具站 https://ailgns.dev/#/calc （或从 ailgns.dev 进入「☰ 更多 → 会员中心 → 收益计算器」）…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Yield Calculator (#/calc) Guide: Left Spiral Hashrate &amp; Right Spiral LP 6-Plan Simulator | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-yield-calculator-lp-hashrate-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-yield-calculator-lp-hashrate-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">The AiLGNS Yield Calculator lives at the independent community tool site https://ailgns.dev/#/calc (or via ailgns.dev -&gt; Menu -&gt; Member Center -&gt; Yield Calculator).</summary>
   </entry>
 </feed>

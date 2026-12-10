@@ -1,49 +1,27 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T14:58:02Z",
+  "updated_utc": "2026-12-10T15:19:58Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1880,
+    "total_unique_keywords": 1887,
     "by_lang": {
-      "zh": 1332,
-      "en": 376,
+      "zh": 1333,
+      "en": 378,
       "ko": 100,
-      "hi": 72
+      "hi": 76
     },
-    "existing_reference_slugs": 71,
+    "existing_reference_slugs": 72,
     "faq_questions": 113,
-    "covered_clusters": 41,
-    "pending_clusters": 2,
+    "covered_clusters": 42,
+    "pending_clusters": 1,
     "live_harvest_counts": {
       "zh": 96,
-      "en": 45,
-      "ko": 29,
-      "hi": 37
+      "en": 46,
+      "ko": 28,
+      "hi": 40
     }
   },
   "pending_clusters": [
-    {
-      "slug": "ailgns-aiswap-token-launch-pool-guide",
-      "category": "swap_stocks_and_perp",
-      "priority": 76,
-      "route": "#/aiswap",
-      "target_sites": [
-        "ailgns.dev"
-      ],
-      "angle": "AiLGNS 一键发币发射台（#/aiswap/launch）与 aiswap 兑换池（#/aiswap）标准代币创建及交易说明",
-      "keywords": [
-        "ailgns 一键发币",
-        "anubis 链发币",
-        "aiswap 兑换池",
-        "ailgns token launchpad anubis",
-        "aiswap pool guide",
-        "ailgns 토큰 발행 aiswap",
-        "anubis launch token guide"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/aiswap"
-    },
     {
       "slug": "ailgns-gale-instant-bridge-guide",
       "category": "bridge_and_wallet",
@@ -86,6 +64,28 @@
       "status": "covered",
       "covered_by": "ailgns-ai-arcade-web3-games-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/"
+    },
+    {
+      "slug": "ailgns-aiswap-token-launch-pool-guide",
+      "category": "swap_stocks_and_perp",
+      "priority": 76,
+      "route": "#/aiswap",
+      "target_sites": [
+        "ailgns.dev"
+      ],
+      "angle": "AiLGNS 一键发币发射台（#/aiswap/launch）与 aiswap 兑换池（#/aiswap）标准代币创建及交易说明",
+      "keywords": [
+        "ailgns 一键发币",
+        "anubis 链发币",
+        "aiswap 兑换池",
+        "ailgns token launchpad anubis",
+        "aiswap pool guide",
+        "ailgns 토큰 발행 aiswap",
+        "anubis launch token guide"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-aiswap-token-launch-pool-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/"
     },
     {
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
@@ -1052,12 +1052,12 @@
       "Ailgns是什么",
       "AILGNS币是传销吗",
       "ailgns发布会",
-      "ailgns 合约地址",
-      "ailgns可以投资吗",
-      "AILgns骗术视频",
-      "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
-      "AILGNS是什么意思",
+      "AILGNS和LGNS代币的关系",
+      "AILgns上面人跑路了吗",
+      "ailgns 合约地址",
+      "AILgns骗术视频",
+      "AIlGNS大模型生成的",
       "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "LGNs官网首页",
@@ -1070,6 +1070,7 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
+      "origin defi",
       "origindefi.io lgns",
       "origindefi io price",
       "origin defi lgns value",
@@ -1128,7 +1129,6 @@
       "awake helix protocol",
       "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix io",
       "anubis swap",
       "rocket swap anubis",
       "오리진 디파이",
@@ -1157,11 +1157,11 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix protocol",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
-      "awake helix.io",
       "awake helix price",
+      "awake helix.io",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
@@ -1169,8 +1169,11 @@
       "lgns token ka rate kya hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
+      "lgns coin price in india today",
       "lgns coin price in india in hindi",
       "lgns coin price in india 2025",
+      "lgns coin price in india 2026",
+      "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
@@ -1756,12 +1759,18 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "AiLGNS Token Launchpad (#/aiswap/launch) & aiswap Pool (#/aiswap) Guide on Anubis Chain",
+      "lang": "en",
+      "slug": "ailgns-aiswap-token-launch-pool-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns token launchpad anubis",
       "lang": "en",
       "slug": "ailgns-aiswap-token-launch-pool-guide",
-      "url": "https://ailgns.dev/#/aiswap",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "AiLGNS VIP Member Center (#/member), Team Analytics (#/team, #/tgrowth) & Pool Flows Guide",
@@ -1851,9 +1860,8 @@
       "keyword": "aiswap pool guide",
       "lang": "en",
       "slug": "ailgns-aiswap-token-launch-pool-guide",
-      "url": "https://ailgns.dev/#/aiswap",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "amd",
@@ -2025,9 +2033,8 @@
       "keyword": "anubis launch token guide",
       "lang": "en",
       "slug": "ailgns-aiswap-token-launch-pool-guide",
-      "url": "https://ailgns.dev/#/aiswap",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "anubis lgns contract",
@@ -3238,6 +3245,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origin defi",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -4021,6 +4036,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS वन-क्लिक टोकन लॉन्चपैड (#/aiswap/launch) और aiswap पूल (#/aiswap) गाइड",
+      "lang": "hi",
+      "slug": "ailgns-aiswap-token-launch-pool-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS सपोर्ट से संपर्क कैसे करें? लाइव सपोर्ट, टिकट सबमिट करना और प्रगति देखना",
       "lang": "hi",
       "slug": "ailgns-support-contact-ticket-feedback-progress",
@@ -4157,6 +4179,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns coin price in india 2026",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns coin price in india 2027",
       "lang": "hi",
       "slug": null,
@@ -4190,6 +4220,22 @@
     },
     {
       "keyword": "lgns coin price in india in hindi",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price in india today",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price in india today live",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4633,6 +4679,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "AiLGNS 원클릭 토큰 발행 런치패드(#/aiswap/launch) 및 aiswap 풀(#/aiswap) 이용 가이드",
+      "lang": "ko",
+      "slug": "ailgns-aiswap-token-launch-pool-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns 유동성 도우미",
       "lang": "ko",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
@@ -4672,9 +4725,8 @@
       "keyword": "ailgns 토큰 발행 aiswap",
       "lang": "ko",
       "slug": "ailgns-aiswap-token-launch-pool-guide",
-      "url": "https://ailgns.dev/#/aiswap",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 해시레이트 선점",
@@ -4830,14 +4882,6 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "Origin Defi",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -5391,9 +5435,15 @@
       "keyword": "ailgns 一键发币",
       "lang": "zh",
       "slug": "ailgns-aiswap-token-launch-pool-guide",
-      "url": "https://ailgns.dev/#/aiswap",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 一键发币发射台（#/aiswap/launch）与 aiswap 兑换池（#/aiswap）操作及规则指南",
+      "lang": "zh",
+      "slug": "ailgns-aiswap-token-launch-pool-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 互助保障",
@@ -5756,7 +5806,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "ailgns可以投资吗",
+      "keyword": "AILGNS和LGNS代币的关系",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -5777,6 +5827,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "AIlGNS大模型生成的",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "AILGNS币价",
@@ -5833,14 +5891,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "AILGNS是什么意思",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "ailgns没到",
       "lang": "zh",
       "slug": "faq",
@@ -5888,9 +5938,8 @@
       "keyword": "aiswap 兑换池",
       "lang": "zh",
       "slug": "ailgns-aiswap-token-launch-pool-guide",
-      "url": "https://ailgns.dev/#/aiswap",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "aiswap 是什么？",
@@ -6018,9 +6067,8 @@
       "keyword": "anubis 链发币",
       "lang": "zh",
       "slug": "ailgns-aiswap-token-launch-pool-guide",
-      "url": "https://ailgns.dev/#/aiswap",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "Anubis 链官方 RPC 卡顿、余额刷不出来或交易发不出去？公开备用节点（rpc.ailgns.dev）实测切换教程",
