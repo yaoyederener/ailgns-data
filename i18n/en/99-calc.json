@@ -29,7 +29,6 @@
   "算力倍数": "Power Multiplier",
   "倍": "x",
   "释放周期": "Release Period",
-  "天": "days",
   "涡轮手续费率": "Turbine Fee",
   "复投二次手续费率": "Reinvest Sell Fee",
   "右螺旋 LP 参数": "Right Helix LP Params",
@@ -92,7 +91,7 @@
   "📈 六方案收益走势对比（D{0} – D{1}）": "📈 6-Strategy Yield Curves (D{0} – D{1})",
   "累计实际落袋": "Cumulative Cash",
   "剩余算力/LP价值": "Remaining Power / LP",
-  "累计总释放": "Total Released",
+  "累计总释放": "Cum. Release",
   "点击下方方案标签可单独隐藏 / 显示对应曲线": "Tap any legend chip below to toggle its curve",
   "停投 D{0}": "Stop D{0}",
   "回本 D{0}": "ROI D{0}",
@@ -183,7 +182,6 @@
   "累计批次": "Total Batches",
   "LGNS(DAI)累计复投": "Cum. LGNS(DAI)",
   "期初算力余额": "Opening Power",
-  "累计总释放": "Cum. Release",
   "累计手续费": "Cum. Fee",
   "累计总实得": "Cum. Net",
   "左螺旋日释放": "Left Release",
@@ -212,5 +210,5 @@
   "前往会员中心开通 / 查询 →": "Open Member Center →",
   "去 OTC 交易领会员": "Trade OTC for Free VIP",
   "算力挖矿收益计算器在哪用？": "Where is the Mining Yield Calculator?",
-  "打开「☰ 更多 → 会员中心」，在会员顶部栏目点「收益计算器」（或直达 ailgns.dev/#/calc）：支持左螺旋（递减式算力释放）、右螺旋 LP（固定日产出、本金不衰减）、全部复投右螺旋与全部复投左螺旋共 {0} 套方案实时精确对比，自动算出预计回本天数、区间实际落袋实得、手续费明细与 {1} 年（{2} 天）逐日账本，并配有六方案 SVG 收益曲线图；可一键复制对比摘要，VIP 会员还支持一键导出完整 {3} 天 CSV 表格。注：仅作参数数学推演参考，不构成投资建议。": "Open '☰ More → VIP' and tap 'Yield Calculator' (or visit ailgns.dev/#/calc). Compare all {0} strategies in real time—Left Helix decaying power, Right Helix LP fixed yield, and cross-reinvest—with payback days, net pocketed cash, SVG curves, and a {1}-year ({2}-day) daily ledger. VIP members can export the full {3}-day CSV."
+  "打开「☰ 更多 → 会员中心」，在会员顶部栏目点「收益计算器」（或直达 ailgns.dev）：支持左螺旋（递减式算力释放）、右螺旋 LP（固定日产出、本金不衰减）、全部复投右螺旋与全部复投左螺旋共 {0} 套方案实时精确对比，自动算出预计回本天数、区间实际落袋实得、手续费明细与 {1} 年（{2} 天）逐日账本，并配有六方案 SVG 收益曲线图；可一键复制对比摘要，VIP 会员还支持一键导出完整 {3} 天 CSV 表格。注：仅作参数数学推演参考，不构成投资建议。": "Open '☰ More → VIP' and tap 'Yield Calculator' (or visit ailgns.dev). Compare all {0} strategies in real time—Left Helix decaying power, Right Helix LP fixed yield, and cross-reinvest—with payback days, net pocketed cash, SVG curves, and a {1}-year ({2}-day) daily ledger. VIP members can export the full {3}-day CSV."
 }

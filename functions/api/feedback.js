@@ -323,7 +323,7 @@ export async function onRequestPost(ctx) {
     const same = wasDone && t.note === note0 && !(Array.isArray(b.rimgs) && b.rimgs.length); // 已经是「已解决」、回复也没变：手机连点、重复提交，不再通知第二遍
     if (b.st === "done" && t.note && !wasDel && !same) {
       const users = (await kv.get("dbx:a:" + t.a, "json")) || [];
-      const msg = "📮 你的反馈工单 #" + t.id + " 已处理\n\n💬 客服回复：" + t.note + (t.rn ? "\n🖼️ 客服还附了 " + t.rn + " 张图，到网站反馈页看" : "") + "\n\n查看 👉 https://ailgns.dev/#/feedback";
+      const msg = "📮 你的反馈工单 #" + t.id + " 已处理\n\n💬 客服回复：" + t.note + (t.rn ? "\n🖼️ 客服还附了 " + t.rn + " 张图，到网站反馈页看" : "") + "\n\n查看 👉 ailgns.dev（点顶部「工单」）";
       await pushInbox(kv, t.a, "ticket", msg, "#/feedback").catch(() => {}); // 🔔 站内信
       ctx.waitUntil(Promise.all(users.map((u) => sendDebox(ctx.env, u, msg, "private").catch(() => {}))));
     }

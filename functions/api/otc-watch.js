@@ -25,28 +25,28 @@ import { GROUP, OLD_GROUPS } from "../../lib/group.js";
 // sellTax：LGNS 在 DEX 卖出扣的手续费（Polygon 固定 5%，Anubis 动态，常见 50% 左右），求购单推送时提一句
 const POLYGON_RPCS = ["https://polygon-bor-rpc.publicnode.com", "https://polygon.drpc.org"];
 export const MARKETS = [
-  { key: "ailgns", sym: "AiLGNS", chain: "Anubis", otc: "0x4e730be6d46be71223ded5a32dc45799f6d4bc15", dec: 18, rpcs: RPCS, tx: "https://ailgns.dev/#/scan/",
-    pair: "0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", pairDai: 1, pd: 2, kv: "otcw:", deploy: 17798035, backfill: true, dex: true, link: "https://ailgns.dev/#/otc" },
-  { key: "lgns", sym: "LGNS", chain: "Anubis", otc: "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818", dec: 9, rpcs: RPCS, tx: "https://ailgns.dev/#/scan/",
-    pair: "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0", pairDai: 1, pd: 4, kv: "otcw:lgns:", deploy: 17936478, sellTax: "约 50%（动态）", link: "https://ailgns.dev/#/otc/lgns" },
+  { key: "ailgns", sym: "AiLGNS", chain: "Anubis", otc: "0x4e730be6d46be71223ded5a32dc45799f6d4bc15", dec: 18, rpcs: RPCS, tx: "ailgns.dev",
+    pair: "0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", pairDai: 1, pd: 2, kv: "otcw:", deploy: 17798035, backfill: true, dex: true, link: "ailgns.dev" },
+  { key: "lgns", sym: "LGNS", chain: "Anubis", otc: "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818", dec: 9, rpcs: RPCS, tx: "ailgns.dev",
+    pair: "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0", pairDai: 1, pd: 4, kv: "otcw:lgns:", deploy: 17936478, sellTax: "约 50%（动态）", link: "ailgns.dev" },
   { key: "plgns", sym: "LGNS", chain: "Polygon", otc: "0x4060f38d3e837843b69014d9f85ecfb3e29fa2db", dec: 9, rpcs: POLYGON_RPCS, tx: "https://polygonscan.com/tx/",
-    pair: "0x882df4b0fb50a229c3b4124eb18c759911485bfb", pairDai: 0, pd: 4, kv: "otcw:plgns:", deploy: 96510526, sellTax: "5%", link: "https://ailgns.dev/#/otc/plgns" },
+    pair: "0x882df4b0fb50a229c3b4124eb18c759911485bfb", pairDai: 0, pd: 4, kv: "otcw:plgns:", deploy: 96510526, sellTax: "5%", link: "ailgns.dev" },
   // gLGNS（Anubis，18 位）：DEX 买卖不扣税
-  { key: "glgns", sym: "gLGNS", chain: "Anubis", otc: "0x2b0ab121d60f823fffc4cef75af26055df388e2b", dec: 18, rpcs: RPCS, tx: "https://ailgns.dev/#/scan/",
-    pair: "0x8c4ea5dac01e2e8fb67f50201aa2e10a6949c58d", pairDai: 0, pd: 2, kv: "otcw:glgns:", deploy: 18004618, link: "https://ailgns.dev/#/otc/glgns" },
+  { key: "glgns", sym: "gLGNS", chain: "Anubis", otc: "0x2b0ab121d60f823fffc4cef75af26055df388e2b", dec: 18, rpcs: RPCS, tx: "ailgns.dev",
+    pair: "0x8c4ea5dac01e2e8fb67f50201aa2e10a6949c58d", pairDai: 0, pd: 2, kv: "otcw:glgns:", deploy: 18004618, link: "ailgns.dev" },
   // 官方 AiLGNS/LGNS 流动性凭证 LP（Anubis，18 位）：DEX 上没有报价（没有 pair）→ 不推好单、不记指导价；成交通知和最近成交照常
-  { key: "lp", sym: "LP", chain: "Anubis", otc: "0xfeeaa5f8a104836d15b492399b2ea587a41c4771", dec: 18, qd: 8, rpcs: RPCS, tx: "https://ailgns.dev/#/scan/", pd: 0, kv: "otcw:lp:", deploy: 19978379, link: "https://ailgns.dev/#/otc/lp" },
+  { key: "lp", sym: "LP", chain: "Anubis", otc: "0xfeeaa5f8a104836d15b492399b2ea587a41c4771", dec: 18, qd: 8, rpcs: RPCS, tx: "ailgns.dev", pd: 0, kv: "otcw:lp:", deploy: 19978379, link: "ailgns.dev" },
   // RM（Rome，第三方项目的币，9 位）：DEX 上是 RM/USDT 池子（USDT 6 位小数），这里的市价换算只认 18 位的 DAI，所以不填 pair → 不推好单、不记指导价；成交通知和最近成交照常
   // fLGNS（Fun Longinus，第三方项目的币，18 位）：站长 2026-11-26「冷启动，不宣传」→ 不填 pair，所以不往群里推好单、不记指导价；成交通知和最近成交照常
-  { key: "flgns", sym: "fLGNS", chain: "Anubis", otc: "0x5449ad74dd30360ee2f77e0a82a69053e3c48993", dec: 18, rpcs: RPCS, tx: "https://ailgns.dev/#/scan/", pd: 4, kv: "otcw:flgns:", deploy: 20064973, link: "https://ailgns.dev/#/otc/flgns" },
-  { key: "rm", sym: "RM", chain: "Anubis", otc: "0x0fddaa1a312699b2ae43e2b43d8f7595087e21d0", dec: 9, rpcs: RPCS, tx: "https://ailgns.dev/#/scan/", pd: 2, kv: "otcw:rm:", deploy: 19990935, link: "https://ailgns.dev/#/otc/rm" },
+  { key: "flgns", sym: "fLGNS", chain: "Anubis", otc: "0x5449ad74dd30360ee2f77e0a82a69053e3c48993", dec: 18, rpcs: RPCS, tx: "ailgns.dev", pd: 4, kv: "otcw:flgns:", deploy: 20064973, link: "ailgns.dev" },
+  { key: "rm", sym: "RM", chain: "Anubis", otc: "0x0fddaa1a312699b2ae43e2b43d8f7595087e21d0", dec: 9, rpcs: RPCS, tx: "ailgns.dev", pd: 2, kv: "otcw:rm:", deploy: 19990935, link: "ailgns.dev" },
   // AWAKE NFT 卡牌（AwakeNftEscrow）：整张成交，价格就是成交 DAI；没有 DEX 市价，不推「低于市价好单」
-  { key: "nft", sym: "AWAKE NFT", chain: "Anubis", nft: true, otc: "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev/#/scan/", pd: 2, kv: "otcw:nft:", deploy: 18008025, link: "https://ailgns.dev/#/otc/nft" },
+  { key: "nft", sym: "AWAKE NFT", chain: "Anubis", nft: true, otc: "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed", dec: 0, rpcs: RPCS, tx: "ailgns.dev", pd: 2, kv: "otcw:nft:", deploy: 18008025, link: "ailgns.dev" },
   // 域名市场（同一份 AwakeNftEscrow 代码）：成交通知里显示名字（从域名合约 labelOf 读），不显示编号
-  { key: "nm_ailgns", sym: ".ailgns 域名", kind: "域名", chain: "Anubis", nft: true, otc: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", names: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", tld: "ailgns", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev/#/scan/", pd: 2, kv: "otcw:nma:", deploy: 18161704, link: "https://ailgns.dev/#/names/otc" },
-  { key: "nm_lgns", sym: ".lgns 域名", kind: "域名", chain: "Anubis", nft: true, otc: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d", names: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3", tld: "lgns", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev/#/scan/", pd: 2, kv: "otcw:nml:", deploy: 18161717, link: "https://ailgns.dev/#/names/otc" },
+  { key: "nm_ailgns", sym: ".ailgns 域名", kind: "域名", chain: "Anubis", nft: true, otc: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", names: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", tld: "ailgns", dec: 0, rpcs: RPCS, tx: "ailgns.dev", pd: 2, kv: "otcw:nma:", deploy: 18161704, link: "ailgns.dev" },
+  { key: "nm_lgns", sym: ".lgns 域名", kind: "域名", chain: "Anubis", nft: true, otc: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d", names: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3", tld: "lgns", dec: 0, rpcs: RPCS, tx: "ailgns.dev", pd: 2, kv: "otcw:nml:", deploy: 18161717, link: "ailgns.dev" },
 ].filter((m) => m.otc);
-const SITE = "https://ailgns.dev/#/otc";
+const SITE = "ailgns.dev";
 // 币名：LGNS 两条链都有，带上链名
 const label = (m) => (m.key === "ailgns" ? m.sym : `${m.sym}（${m.chain}）`);
 const FILLED = "0x69c74c6fcd53500d036d8a37cc9514fb69b660b99d36728e8aba82e7a53b055d"; // Filled(id, taker, amount, paid, fee, giveLeft)
@@ -477,7 +477,7 @@ export async function onRequestGet(ctx) {
     const lastTest = parseInt((await kv.get("otcw:fanstest")) || "0", 10);
     if (Date.now() - lastTest < 3600000) return Response.json({ fans: await kv.get("otcw:fans", "json"), note: "1 小时内测过了" });
     await kv.put("otcw:fanstest", String(Date.now()));
-    const r = await sendDeboxFans(ctx.env, GROUPS[0], "📢 已关注 AiLGNS OTC 机器人：以后每笔 OTC 成交都会第一时间推送给你。\n🎁 交易就送会员，交易金额超过 1 万 DAI 的送高级 VIP\n🧬 https://ailgns.dev/#/otc")
+    const r = await sendDeboxFans(ctx.env, GROUPS[0], "📢 已关注 AiLGNS OTC 机器人：以后每笔 OTC 成交都会第一时间推送给你。\n🎁 交易就送会员，交易金额超过 1 万 DAI 的送高级 VIP\n🌐 ailgns.dev")
       .then((x) => ({ ok: true, result: x }), (e) => ({ ok: false, err: String(e.message || e).slice(0, 300) }));
     await kv.put("otcw:fans", JSON.stringify({ ...r, at: Date.now() }));
     return Response.json({ fans: r });
@@ -517,8 +517,9 @@ export async function onRequestGet(ctx) {
         const o = cache[id] || (cache[id] = await order(m, id));
         const giveSym = o.sell ? label(m) : "DAI", wantSym = o.sell ? "DAI" : label(m), side = (m.key === "ailgns" ? "" : label(m)) + (o.sell ? "卖单" : "买单");
         const gd = o.sell ? m.dec : 18, wd = o.sell ? 18 : m.dec; // 挂单存入的币 / 想换回的币各自的小数位
-        // 每条私信都附上收信人自己的全部成交记录，客户点进去就能核对，不用自己把几条通知加起来
-        const link = "\n🔗 " + m.tx + l.transactionHash + "\n🧬 " + m.link, mine = (a) => link + "\n📋 我的全部成交记录：https://ailgns.dev/#/trades/" + a;
+        // 统一使用极简短网址 ailgns.dev，不在通知里带长后缀
+        const txShort = String(l.transactionHash || "").slice(0, 10) + "…" + String(l.transactionHash || "").slice(-6);
+        const link = "\n🌐 网址：ailgns.dev（账本可查交易 " + txShort + "）", mine = () => "\n🌐 网址：ailgns.dev（打开「订单查询 / 账本」查全部成交 · 交易 " + txShort + "）";
         const inWallet = (sym) => (m.key === "ailgns" || m.key === "lgns") ? (sym === "DAI" ? "\n💰 钱已直接到你的钱包，不用再领（DAI 是 Anubis 链的主币：钱包切到 Anubis 链，主余额就是它）" : "\n💰 币已直接到你的钱包，不用再领") : ""; /* 站长 2026-11-13：说清钱在哪 */
         if (m.nft) { // 卡牌：整张成交
           if (l.topics[0] === NFT_FILLED) {
@@ -669,7 +670,7 @@ export async function onRequestGet(ctx) {
     const last = Number(await kv.get("dbx:greet")) || 0;
     if (GROUP_BROADCAST && Date.now() - last > 8 * 3600e3) {
       await kv.put("dbx:greet", String(Date.now()));
-      const text = "🤖 我是 AiLGNS 客服机器人，7×24 在线。\n\nOTC 买卖、挂单、域名注册、借贷、预言家、会员……任何问题直接 @我 提问，秒回；我答不了的请到网站提交工单（https://ailgns.dev/#/feedback），按轻重缓急处理。\n\n网站：https://ailgns.dev";
+      const text = "🤖 我是 AiLGNS 客服机器人，7×24 在线。\n\nOTC 买卖、LP 拼车、域名注册、借贷、预言家、会员……任何问题直接 @我 提问，秒回；我答不了的请打开 ailgns.dev 点顶部「工单」提交，按轻重缓急处理。\n\n网址：ailgns.dev";
       for (const g of gids) { try { await sendDebox(ctx.env, g, text, "group"); greet++; } catch (e) {} }
     }
   } catch (e) {}

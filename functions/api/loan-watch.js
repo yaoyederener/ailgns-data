@@ -14,8 +14,8 @@ const LOANS = [ // 借款合约（每个抵押币一份）
   { key: "glgns", sym: "gLGNS", dec: 18, addr: "0x00e674bb1559557966a6c2244c36d12a63218a5f", deploy: 18110662 }
 ];
 const GROUPS = ["pnydd9dc", "oes8etcm", "fvg4wksw"]; /* pnydd9dc = 新群「Ailgns OTC2群」（站长 2026-12-02，见 lib/group.js） */ // 营销群（和 OTC 成交播报同一批群）
-const LINK = "https://ailgns.dev/#/lend", TX = "https://ailgns.dev/#/scan/";
-const linkOf = (m) => LINK + (m.key === "ailgns" ? "" : "/" + m.key); // 每个抵押币市场一个页面
+const LINK = "ailgns.dev";
+const linkOf = () => LINK;
 const T = {
   Funded: "0x974968e4099686772f222ec802e4262eab7a00af4bc618c179650168f804d656", // (id, lender, principal, fee, due)
   Taken: "0x50e96118c53b6a1892a77e86f7d289841ab3e2cff2c59b8e961c282d0e0d8038", // (id, borrower, principal, fee, due)
@@ -67,7 +67,7 @@ async function allLoans(m) {
   return out;
 }
 
-const groupText = (m, id, L) => `🤝 借贷成交 #${id}\n押 ${fmt(L.collateral)} ${m.sym}，借 ${dai2(L.principal)} DAI\n期限 ${days(L.term)}，到期还 ${dai2(L.repay)} DAI\n链上托管，不看币价、不清算，手续费只收出借人 1%\n🧬 ${linkOf(m)}`;
+const groupText = (m, id, L) => `🤝 借贷成交 #${id}\n押 ${fmt(L.collateral)} ${m.sym}，借 ${dai2(L.principal)} DAI\n期限 ${days(L.term)}，到期还 ${dai2(L.repay)} DAI\n链上托管，不看币价、不清算，手续费只收出借人 1%\n🌐 ${linkOf(m)}（☰ 更多 → 交易 → 借贷）`;
 
 export async function onRequestGet(ctx) {
   const kv = ctx.env.TEAM_KV;
@@ -97,7 +97,8 @@ export async function onRequestGet(ctx) {
       const cache = {};
       for (const l of logs) {
         const id = parseInt(l.topics[1], 16), who = "0x" + l.topics[2].slice(26), d = words(l.data), L = cache[id] || (cache[id] = await loan(m, id));
-        const link = "\n🔗 " + TX + l.transactionHash + "\n🧬 " + linkOf(m);
+        const txShort = String(l.transactionHash || "").slice(0, 10) + "…" + String(l.transactionHash || "").slice(-6);
+        const link = "\n🌐 " + linkOf(m) + "（☰ 更多 → 交易 → 借贷 · 交易 " + txShort + "）";
         const terms = `押 ${fmt(L.collateral)} ${m.sym}，借 ${dai2(L.principal)} DAI，${days(L.term)}，到期还 ${dai2(L.repay)} DAI`;
         if (l.topics[0] === T.Funded || l.topics[0] === T.Taken) {
           const due = Number(BigInt("0x" + d[2]));
