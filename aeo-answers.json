@@ -11,12 +11,12 @@
     "https://ailgns.dev/"
   ],
   "counts_by_lang": {
-    "zh": 316,
-    "en": 299,
-    "ko": 230,
-    "hi": 228
+    "zh": 322,
+    "en": 305,
+    "ko": 236,
+    "hi": 234
   },
-  "total_answers": 1073,
+  "total_answers": 1097,
   "answers": [
     {
       "lang": "zh",
@@ -1960,6 +1960,54 @@
       "question": "币种市场下架了，老挂单还能撤吗？",
       "direct_answer": "能。已下架的 OTC 市场不再接受新挂单和扫单，但有老挂单的用户连接钱包后，仍然可以在该市场的「我的挂单」里点「撤单」把币退回。目前下架的是 RM 和 fLGNS 两个市场，以页面显示为准。",
       "source_url": "https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "AiLGNS OTC 有 App 吗？怎么下载安装、把 ailgns.dev 添加到手机桌面",
+      "direct_answer": "AiLGNS（ailgns.dev）没有上架苹果 App Store 或安卓应用商店，也不提供 APK / IPA 安装包；所谓「下载 App」，是把网站添加到手机桌面：用手机系统浏览器打开 https://ailgns.dev/#/app ，页面会自动识别你的手机和浏览器，照着图文步骤点几下，桌面上就有 AiLGNS 图标。整个过程不下载安装包，不要通讯录、相册权限，也不会索要私钥或助记词。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "苹果 App Store 或安卓应用商店里能搜到 AiLGNS 吗？有 APK 安装包吗？",
+      "direct_answer": "没有。本站 App 不在苹果商店和安卓应用商店，也不提供 APK / IPA 安装包，「把 ailgns.dev 添加到桌面」是唯一的安装方式。别人发来的「AiLGNS 安装包」，或商店里同名的应用，都不是本站提供的：不要安装，更不要在里面输入私钥或助记词。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "添加到桌面安全吗？会要什么权限？",
+      "direct_answer": "桌面图标打开的就是 ailgns.dev 网站本身：不下载安装包，不读通讯录和相册，也不会索要私钥或助记词。连接钱包、授权和每一笔交易，仍然由你在自己的钱包里确认。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "点了添加，手机桌面上却没有图标怎么办？",
+      "direct_answer": "小米（澎湃 OS）、vivo、OPPO、华为鸿蒙、荣耀常常默认关闭浏览器的「桌面快捷方式」权限。到手机「设置 → 应用权限管理 → 桌面快捷方式」，找到当前用的浏览器改成「允许」，再回来重新添加一次。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "为什么建议装这个桌面图标？",
+      "direct_answer": "装好的图标打开的是一个很小的启动页，它会检查本站几个网址里现在哪个能打开，还带着交流群二维码；所以主站 ailgns.dev 打不开的时候，仍然找得到本站。平时点一下图标就全屏打开，不用每次输网址。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "怎么卸载？需要手动更新吗？",
+      "direct_answer": "卸载和普通 App 一样：长按图标，删除或移除即可。不用手动更新，每次打开都是网站的最新版本。",
+      "source_url": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -4052,6 +4100,54 @@
     },
     {
       "lang": "en",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "Is There an AiLGNS OTC App? How to Add ailgns.dev to Your Home Screen",
+      "direct_answer": "AiLGNS (ailgns.dev) is not listed on the Apple App Store or any Android app store, and it does not offer an APK or IPA file. The \"app\" is the website added to your home screen: open https://ailgns.dev/#/app in your phone's system browser, the page detects your phone and browser, and a few taps put an AiLGNS icon on your home screen. Nothing is downloaded, no contacts or photo permissions are requested, and it never asks for a private key or seed phrase. AiLGNS is an independent community tool site; new users who have not registered on AWAKE HELIX yet can use the AiLGNS community invite link (provided by the community, not issued by any third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-app-download-install-add-to-home-screen/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "Can I find AiLGNS on the App Store or Google Play? Is there an APK?",
+      "direct_answer": "No. AiLGNS is not in the Apple App Store or Android app stores and does not provide APK or IPA files. Adding ailgns.dev to the home screen is the only way to install it. An \"AiLGNS installer\" that someone sends you, or a store app using the same name, does not come from this site: do not install it, and never type a private key or seed phrase into it.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "Is adding it to the home screen safe? What permissions does it need?",
+      "direct_answer": "The icon opens the ailgns.dev website itself. No install package is downloaded, it does not read your contacts or photos, and it never asks for a private key or seed phrase. Connecting a wallet, approvals and every trade are still confirmed by you inside your own wallet.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "I tapped Add, but no icon appeared on my phone. What now?",
+      "direct_answer": "Xiaomi (HyperOS), vivo, OPPO, Huawei HarmonyOS and Honor phones often switch off the browser's home-screen shortcut permission by default. In the phone's Settings, open the app permission manager, find the home-screen shortcut permission, allow it for the browser you are using, then go back and add the page again.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "Why install the home-screen icon at all?",
+      "direct_answer": "The installed icon opens a small start page that checks which of the site's addresses is reachable right now and also carries the community group QR code, so you can still find the site when the main address ailgns.dev does not open. Day to day it simply opens the site full screen with one tap, with no address to type.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "How do I uninstall it? Do I need to update it manually?",
+      "direct_answer": "Remove it like any other app: press and hold the icon, then delete or remove it. There is nothing to update by hand; every time you open it you get the current version of the site.",
+      "source_url": "https://ailgns.dev/reference/en/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
       "slug": "anubis-wallet-balance",
       "question": "How do I check an Anubis wallet balance by address?",
       "direct_answer": "Paste your public 0x address into Wallet lookup and select Search to see DAI and AiLGNS on Anubis. For LGNS or gLGNS, search the same address in the AiLGNS ledger. Checking a balance requires no wallet connection, signature or gas payment.",
@@ -6091,6 +6187,54 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "AiLGNS OTC 앱이 있나요? ailgns.dev를 홈 화면에 추가하는 방법",
+      "direct_answer": "AiLGNS(ailgns.dev)는 애플 앱스토어나 안드로이드 앱 마켓에 올라와 있지 않고, APK·IPA 설치 파일도 제공하지 않습니다. 여기서 말하는 '앱'은 웹사이트를 홈 화면에 추가하는 방식입니다. 휴대폰 기본 브라우저로 https://ailgns.dev/#/app 을 열면 페이지가 기종과 브라우저를 자동으로 알아보고, 안내대로 몇 번 누르면 홈 화면에 AiLGNS 아이콘이 생깁니다. 설치 파일을 내려받지 않고, 연락처나 사진 권한을 요구하지 않으며, 개인키나 시드 문구도 절대 묻지 않습니다. AiLGNS는 독립적인 커뮤니티 도구 사이트이며, 아직 AWAKE HELIX에 가입하지 않은 신규 사용자는 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크이며 제3자 공식 발행이 아님)를 사용할 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-app-download-install-add-to-home-screen/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "앱스토어나 구글 플레이에서 AiLGNS를 찾을 수 있나요? APK 파일이 있나요?",
+      "direct_answer": "없습니다. AiLGNS는 애플 앱스토어나 안드로이드 앱 마켓에 없고 APK·IPA 파일도 제공하지 않습니다. ailgns.dev를 홈 화면에 추가하는 것이 유일한 설치 방법입니다. 누군가 보내 준 'AiLGNS 설치 파일'이나 마켓에 있는 같은 이름의 앱은 이 사이트가 제공한 것이 아니니 설치하지 말고, 그 안에 개인키나 시드 문구를 절대 입력하지 마세요.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "홈 화면에 추가해도 안전한가요? 어떤 권한이 필요한가요?",
+      "direct_answer": "아이콘을 누르면 열리는 것은 ailgns.dev 웹사이트 그 자체입니다. 설치 파일을 내려받지 않고, 연락처나 사진을 읽지 않으며, 개인키나 시드 문구를 묻지 않습니다. 지갑 연결, 승인, 모든 거래는 여전히 본인 지갑 안에서 직접 확인합니다.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "추가를 눌렀는데 홈 화면에 아이콘이 안 보여요. 어떻게 하나요?",
+      "direct_answer": "샤오미(HyperOS), vivo, OPPO, 화웨이 HarmonyOS, 아너 기기는 브라우저의 홈 화면 바로가기 권한이 기본으로 꺼져 있는 경우가 많습니다. 휴대폰 설정의 앱 권한 관리에서 홈 화면 바로가기 권한을 찾아 지금 쓰는 브라우저에 허용한 뒤, 돌아와서 다시 추가하세요.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "홈 화면 아이콘을 왜 설치하라고 하나요?",
+      "direct_answer": "설치한 아이콘은 작은 시작 페이지를 여는데, 이 페이지가 사이트 주소 가운데 지금 접속되는 주소를 확인해 주고 커뮤니티 그룹 QR 코드도 함께 보여 줍니다. 그래서 기본 주소 ailgns.dev가 열리지 않을 때도 사이트를 찾을 수 있습니다. 평소에는 주소를 입력할 필요 없이 한 번 눌러 전체 화면으로 열 수 있습니다.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "ko",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "삭제는 어떻게 하나요? 직접 업데이트해야 하나요?",
+      "direct_answer": "일반 앱처럼 아이콘을 길게 눌러 삭제하거나 제거하면 됩니다. 직접 업데이트할 것은 없으며, 열 때마다 사이트의 최신 버전이 열립니다.",
+      "source_url": "https://ailgns.dev/reference/ko/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "question": "Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?",
@@ -7912,6 +8056,54 @@
       "question": "टोकन मार्केट हटा दिया गया है। क्या पुराने ऑर्डर अब भी रद्द हो सकते हैं?",
       "direct_answer": "हां। हटाया गया OTC मार्केट नए ऑर्डर और एक साथ कई ऑर्डर खरीदने (स्वीप) को स्वीकार नहीं करता, लेकिन जिनके पुराने ऑर्डर बचे हैं वे वॉलेट कनेक्ट करके उस मार्केट के \"मेरे ऑर्डर\" में \"ऑर्डर रद्द करें\" दबाकर टोकन वापस ले सकते हैं। यह लिखते समय हटाए गए मार्केट RM और fLGNS हैं; पेज पर जो दिखे वही मानें।",
       "source_url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "क्या AiLGNS OTC का कोई App है? ailgns.dev को होम स्क्रीन पर कैसे जोड़ें",
+      "direct_answer": "AiLGNS (ailgns.dev) न तो Apple App Store पर है, न किसी Android ऐप स्टोर पर, और यह कोई APK या IPA फ़ाइल भी नहीं देता। यहाँ \"App\" का मतलब है वेबसाइट को होम स्क्रीन पर जोड़ना: फ़ोन के सिस्टम ब्राउज़र में https://ailgns.dev/#/app खोलें, पेज आपका फ़ोन और ब्राउज़र अपने आप पहचान लेता है, और कुछ टैप में होम स्क्रीन पर AiLGNS का आइकन आ जाता है। इसमें कुछ डाउनलोड नहीं होता, कॉन्टैक्ट या फ़ोटो की अनुमति नहीं माँगी जाती, और प्राइवेट की या सीड फ़्रेज़ कभी नहीं पूछा जाता। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; जिन नए यूज़र ने अभी AWAKE HELIX पर रजिस्टर नहीं किया है, वे AiLGNS कम्युनिटी का इनवाइट लिंक (कम्युनिटी का अपना लिंक, किसी थर्ड पार्टी का आधिकारिक लिंक नहीं) इस्तेमाल कर सकते हैं: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "क्या AiLGNS App Store या Google Play पर मिलता है? क्या कोई APK है?",
+      "direct_answer": "नहीं। AiLGNS न Apple App Store पर है, न Android ऐप स्टोर पर, और APK या IPA फ़ाइल भी नहीं देता। ailgns.dev को होम स्क्रीन पर जोड़ना ही इंस्टॉल करने का एकमात्र तरीका है। कोई आपको \"AiLGNS इंस्टॉलर\" भेजे या स्टोर में इसी नाम का ऐप दिखे, तो वह इस साइट का नहीं है: उसे इंस्टॉल न करें और उसमें प्राइवेट की या सीड फ़्रेज़ कभी न डालें।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "होम स्क्रीन पर जोड़ना सुरक्षित है? कौन-सी अनुमतियाँ चाहिए?",
+      "direct_answer": "आइकन से ailgns.dev वेबसाइट ही खुलती है। कोई इंस्टॉल फ़ाइल डाउनलोड नहीं होती, यह आपके कॉन्टैक्ट या फ़ोटो नहीं पढ़ता, और प्राइवेट की या सीड फ़्रेज़ कभी नहीं माँगता। वॉलेट कनेक्ट करना, अप्रूवल और हर ट्रेड अब भी आप अपने वॉलेट के अंदर ही कन्फ़र्म करते हैं।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "मैंने जोड़ें पर टैप किया, लेकिन होम स्क्रीन पर आइकन नहीं आया। अब क्या करूँ?",
+      "direct_answer": "Xiaomi (HyperOS), vivo, OPPO, Huawei HarmonyOS और Honor फ़ोन में ब्राउज़र की होम स्क्रीन शॉर्टकट वाली अनुमति अक्सर डिफ़ॉल्ट रूप से बंद रहती है। फ़ोन की सेटिंग्स में ऐप परमिशन मैनेजर खोलें, होम स्क्रीन शॉर्टकट की अनुमति ढूँढें, जिस ब्राउज़र का इस्तेमाल कर रहे हैं उसके लिए उसे चालू करें, फिर वापस आकर पेज दोबारा जोड़ें।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "होम स्क्रीन आइकन इंस्टॉल करने का फ़ायदा क्या है?",
+      "direct_answer": "इंस्टॉल किया हुआ आइकन एक छोटा स्टार्ट पेज खोलता है, जो जाँचता है कि साइट का कौन-सा पता इस समय खुल रहा है और कम्युनिटी ग्रुप का QR कोड भी दिखाता है। इसलिए मुख्य पता ailgns.dev न खुले, तब भी आप साइट तक पहुँच सकते हैं। रोज़मर्रा में यह बस एक टैप में साइट को फ़ुल स्क्रीन में खोल देता है, पता टाइप करने की ज़रूरत नहीं पड़ती।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/#faq",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "question": "इसे अनइंस्टॉल कैसे करें? क्या मैन्युअल अपडेट करना पड़ता है?",
+      "direct_answer": "किसी भी दूसरे ऐप की तरह: आइकन को दबाकर रखें और हटा दें। हाथ से अपडेट करने की कोई ज़रूरत नहीं; हर बार खोलने पर साइट का ताज़ा वर्शन ही खुलता है।",
+      "source_url": "https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/#faq",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {

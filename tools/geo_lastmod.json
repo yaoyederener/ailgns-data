@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "34f64f68ff1924c5dae58b263fd714d784f96a1258936116e66e48211be927af"
+    "h": "678d5da99792a2d374a306d01d666ec434b928c95380d159f3d963124695e49d"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -14,6 +14,10 @@
   "/reference/en/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-10",
     "h": "17473ad7e1d314a437026e7b717f26d8b6e4662af8ee8938f5b07b7fb6c43e2e"
+  },
+  "/reference/en/ailgns-app-download-install-add-to-home-screen/": {
+    "d": "2026-12-10",
+    "h": "6c174efdf954f1e24c8ca5e876b45740f0e099b01d97fed3fbcec60856dd4911"
   },
   "/reference/en/ailgns-domain-ecosystem/": {
     "d": "2026-12-09",
@@ -36,8 +40,8 @@
     "h": "de95241819daa31acec0e1bc94ff85bd8e48324f66f213ffa9801222d11867a7"
   },
   "/reference/en/ailgns-vs-lgns-vs-awake-helix/": {
-    "d": "2026-12-09",
-    "h": "a6b90cb7b725b5600e3e4413947aa39e35e33e6f3d9f1e33182a45986db04346"
+    "d": "2026-12-10",
+    "h": "0f5e7c98a9f8b3bd057484c1ee8d60e6b8bc431ea4e54d1a424a6e3f40a81e12"
   },
   "/reference/en/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
@@ -140,8 +144,8 @@
     "h": "318d846c3d68a4cc0699d418e90d89bafae9f0032ba32682711977dd050b659a"
   },
   "/reference/en/lgns-ailgns-price-contract/": {
-    "d": "2026-12-09",
-    "h": "f1382ffff51d1dc276961f4270b4bf5562bc4e57ed1d0052a9983674e24b2339"
+    "d": "2026-12-10",
+    "h": "2e07686707d912b88d8596f7db9c7e9c8a8c52031bfb6c2818a4223fec71cc19"
   },
   "/reference/en/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-09",
@@ -245,7 +249,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "b094578f82615e77f4d54d807550f14c761cf47e9632fa4c25ec468dd4a7371e"
+    "h": "3e37d8c85a847a0469cac4fa5994a96bcdefa86c44c96faeef9fb687a1ab1b6c"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -254,6 +258,10 @@
   "/reference/hi/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-10",
     "h": "694107488de6b324efa585d0d567c3bf86eeb85e505cb1e7ff08dc2c912a9253"
+  },
+  "/reference/hi/ailgns-app-download-install-add-to-home-screen/": {
+    "d": "2026-12-10",
+    "h": "e23dfbf41621a9e17b49f07fad07957e64bd79bb6cd4c0f0e3d0374bc6467fdd"
   },
   "/reference/hi/ailgns-domain-ecosystem/": {
     "d": "2026-12-09",
@@ -272,8 +280,8 @@
     "h": "64be858e0f204fea8d4dadac1c5cbdcf27022b53a68455ea6eb862a5c371142d"
   },
   "/reference/hi/ailgns-vs-lgns-vs-awake-helix/": {
-    "d": "2026-12-09",
-    "h": "ae3e586f50d5ba7840c69048d42df717096b35eb226e1ecf224cae3e5f7aceac"
+    "d": "2026-12-10",
+    "h": "863c68b04df811708f054b0b5e55a55439b00a5a6b5a1e5ded3449330abeb933"
   },
   "/reference/hi/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
@@ -360,8 +368,8 @@
     "h": "7af10c55ff782d9d0c6c7d3452c81f6497fdaacd062c23c43044cacce07a70f3"
   },
   "/reference/hi/lgns-ailgns-price-contract/": {
-    "d": "2026-12-09",
-    "h": "bd9e9732fc4f8980e46081cfa34ee5eefa832af398e2e08a2cbb794348ce7ef0"
+    "d": "2026-12-10",
+    "h": "002f42685298948ce5aba58a8971c4067dbafc14c4ce28622a7ea0b024d0080f"
   },
   "/reference/hi/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-09",
@@ -461,7 +469,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "4895f22896254f56455e1c285d40d4ba5f7c653fe84e3d1fe03f325d8adc5092"
+    "h": "7e96c655d4fff6701f7255f6e9ba546af4ffa5253ae928e62e9886b2967a34d0"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -470,6 +478,10 @@
   "/reference/ko/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-10",
     "h": "2ff6dcf9e1a368e1a16d8ee2d52883ba9ff6e989e0e391abc28dbf1e1fa575c6"
+  },
+  "/reference/ko/ailgns-app-download-install-add-to-home-screen/": {
+    "d": "2026-12-10",
+    "h": "e7e99168d6b474605f30e2f693e8f8b191556c3f06a40e19cfbc188b872f0094"
   },
   "/reference/ko/ailgns-domain-ecosystem/": {
     "d": "2026-12-09",
@@ -488,8 +500,8 @@
     "h": "1e72b64d250da5253c570a507f6974675c4e7655b20ae33decce24b5b1740e62"
   },
   "/reference/ko/ailgns-vs-lgns-vs-awake-helix/": {
-    "d": "2026-12-09",
-    "h": "cb274edeee89b4c7682478d575679004ef1f69c44a3bbb11eb832132308fdd49"
+    "d": "2026-12-10",
+    "h": "9e29de0cc377f3719662aa2aec1c8eb78055b1d6982dfab5ac46808d06677299"
   },
   "/reference/ko/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
@@ -576,8 +588,8 @@
     "h": "48554a6f64d755cb276fc65ab0290ddc33230546cc3c3c943f8cc93aa2c59b83"
   },
   "/reference/ko/lgns-ailgns-price-contract/": {
-    "d": "2026-12-09",
-    "h": "7daa5ad95e43debb83ed429ece7061fbb8f13f3916dcd649e3db8a9dcd8065f2"
+    "d": "2026-12-10",
+    "h": "989f057160906ee3a45df9d426309ad4a7e0f826e767dccb359c2a796292f757"
   },
   "/reference/ko/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-09",
@@ -677,7 +689,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "9e41694236e1319cfd725462ec934985368182b15240398e7d1bfb957fe46a3b"
+    "h": "9ff430f4b033990f4c837d6d99832ff31ffaf2159423389be2a9e3cfc31c6bad"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -686,6 +698,10 @@
   "/reference/zh/ailgns-ai-arcade-web3-games-guide/": {
     "d": "2026-12-10",
     "h": "29e49fb49bb3bb50040574c1b98c2866788ea2ad75faafa7b2f4ff38caf2d803"
+  },
+  "/reference/zh/ailgns-app-download-install-add-to-home-screen/": {
+    "d": "2026-12-10",
+    "h": "62a1fe43447999dc8cbd6e944eff735ed2d6be38268331467c19875073bee228"
   },
   "/reference/zh/ailgns-domain-ecosystem/": {
     "d": "2026-12-09",
@@ -708,8 +724,8 @@
     "h": "b35f608bae7f98db94994c51f6fb2487bd2b5675d4d4e1ce0d6fb104c6cabc12"
   },
   "/reference/zh/ailgns-vs-lgns-vs-awake-helix/": {
-    "d": "2026-12-09",
-    "h": "532a45578bf75d1b70ec777ee24b945e417210be0baa985647de91f90d3d602d"
+    "d": "2026-12-10",
+    "h": "884b3e672ed4667049252f4303e6cbd56e947cdba43dfa9de6218ac85ccd0353"
   },
   "/reference/zh/ailgns-web3-domain-identity-and-airdrop/": {
     "d": "2026-12-10",
@@ -812,8 +828,8 @@
     "h": "08da85e3df8f827896d5a246699279607a8dd4afe78167749e40d278b7ce856b"
   },
   "/reference/zh/lgns-ailgns-price-contract/": {
-    "d": "2026-12-09",
-    "h": "3061c14d77d249cbe3a9d7d5b4d9f43f2d971e3da24fff701ed78803c4d67466"
+    "d": "2026-12-10",
+    "h": "8713ea52cb4aebe962bf158565fdbd4b817e73f6695c396eeef29745eb4d7267"
   },
   "/reference/zh/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-09",

@@ -10656,6 +10656,277 @@
           ]
         }
       }
+    },
+    {
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "date": "2026-12-10",
+      "target_sites": [
+        "ailgns.dev"
+      ],
+      "keywords": [
+        "ailgns app 下载",
+        "ailgns otc app 怎么安装",
+        "ailgns 添加到主屏幕",
+        "ailgns apk 安装包 有没有",
+        "ailgns app download",
+        "ailgns otc app install",
+        "ailgns add to home screen",
+        "is there an ailgns apk",
+        "AiLGNS 앱 다운로드",
+        "ailgns 홈 화면에 추가",
+        "ailgns app kaise download kare",
+        "ailgns app install home screen"
+      ],
+      "locales": {
+        "zh": {
+          "title": "AiLGNS OTC 有 App 吗？怎么下载安装、把 ailgns.dev 添加到手机桌面",
+          "answer": "AiLGNS（ailgns.dev）没有上架苹果 App Store 或安卓应用商店，也不提供 APK / IPA 安装包；所谓「下载 App」，是把网站添加到手机桌面：用手机系统浏览器打开 https://ailgns.dev/#/app ，页面会自动识别你的手机和浏览器，照着图文步骤点几下，桌面上就有 AiLGNS 图标。整个过程不下载安装包，不要通讯录、相册权限，也不会索要私钥或助记词。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. 在哪个浏览器里打开才能安装？",
+              "用手机系统浏览器打开 https://ailgns.dev/#/app （站内路径：左上角 ☰「更多」→ 会员与服务 → 📲 下载 App）。iPhone 用自带的 Safari，安卓用自带浏览器或 Chrome。在 DeBox、微信、QQ 或钱包 App 的内置浏览器里装不了：这些内置窗口不能创建桌面图标。先点右上角「···」选「在浏览器打开」，或复制网址到系统浏览器再打开。"
+            ],
+            [
+              "2. iPhone / iPad 怎么添加到主屏幕？",
+              "在 Safari 里点「分享」按钮（方框加向上箭头）→ 往上滑找到「添加到主屏幕」→ 保持「作为网页 App 打开」开启 → 点右上角「添加」。iOS 26 的 Safari 把分享收进了底部浮条右边的「···」里；iPad 的分享按钮在顶部地址栏右侧。找不到「添加到主屏幕」时，把分享面板拉到最底，点「编辑操作」把它加进来。iPhone 上的 Chrome / Edge / Firefox 要 iOS 16.4 以上才能添加；夸克、UC、QQ 浏览器、百度这类浏览器在 iPhone 上加不了，请换 Safari。"
+            ],
+            [
+              "3. 安卓、华为、小米等手机怎么装？",
+              "Chrome 支持最完整：点页面上方的「一键安装」，或点右上角「⋮」→「添加到主屏幕」（有的版本显示「安装应用」）；弹窗问「安装」还是「创建快捷方式」时选「安装」。华为、荣耀、小米、vivo、OPPO、三星的自带浏览器，以及夸克、UC、QQ 浏览器、Edge、Firefox，入口各在不同的菜单里；页面会按识别到的机型给出对应步骤，识别得不对可以在页面上点选别的机型教程。"
+            ],
+            [
+              "4. 电脑上怎么装？装好以后怎么交易？",
+              "电脑用 Chrome 或 Edge 打开同一个网址，点地址栏右侧的「安装」图标即可；页面上还有二维码，用手机扫一下会自动匹配机型。装好后从桌面图标打开，点页面里的钱包图标（OKX、Bitget、TokenPocket、MetaMask、imToken、AC 钱包等），就能跳到钱包里交易。桌面图标只是打开网站的快捷入口，连接钱包、授权和每一笔交易仍然要在你自己的钱包里确认。"
+            ]
+          ],
+          "faq": [
+            [
+              "苹果 App Store 或安卓应用商店里能搜到 AiLGNS 吗？有 APK 安装包吗？",
+              "没有。本站 App 不在苹果商店和安卓应用商店，也不提供 APK / IPA 安装包，「把 ailgns.dev 添加到桌面」是唯一的安装方式。别人发来的「AiLGNS 安装包」，或商店里同名的应用，都不是本站提供的：不要安装，更不要在里面输入私钥或助记词。"
+            ],
+            [
+              "添加到桌面安全吗？会要什么权限？",
+              "桌面图标打开的就是 ailgns.dev 网站本身：不下载安装包，不读通讯录和相册，也不会索要私钥或助记词。连接钱包、授权和每一笔交易，仍然由你在自己的钱包里确认。"
+            ],
+            [
+              "点了添加，手机桌面上却没有图标怎么办？",
+              "小米（澎湃 OS）、vivo、OPPO、华为鸿蒙、荣耀常常默认关闭浏览器的「桌面快捷方式」权限。到手机「设置 → 应用权限管理 → 桌面快捷方式」，找到当前用的浏览器改成「允许」，再回来重新添加一次。"
+            ],
+            [
+              "为什么建议装这个桌面图标？",
+              "装好的图标打开的是一个很小的启动页，它会检查本站几个网址里现在哪个能打开，还带着交流群二维码；所以主站 ailgns.dev 打不开的时候，仍然找得到本站。平时点一下图标就全屏打开，不用每次输网址。"
+            ],
+            [
+              "怎么卸载？需要手动更新吗？",
+              "卸载和普通 App 一样：长按图标，删除或移除即可。不用手动更新，每次打开都是网站的最新版本。"
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "把本站添加到手机桌面（#/app）",
+              "https://ailgns.dev/#/app"
+            ],
+            [
+              "OTC 挂单与成交（#/otc）",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "问题反馈与工单进度（#/feedback）",
+              "https://ailgns.dev/#/feedback"
+            ]
+          ]
+        },
+        "en": {
+          "title": "Is There an AiLGNS OTC App? How to Add ailgns.dev to Your Home Screen",
+          "answer": "AiLGNS (ailgns.dev) is not listed on the Apple App Store or any Android app store, and it does not offer an APK or IPA file. The \"app\" is the website added to your home screen: open https://ailgns.dev/#/app in your phone's system browser, the page detects your phone and browser, and a few taps put an AiLGNS icon on your home screen. Nothing is downloaded, no contacts or photo permissions are requested, and it never asks for a private key or seed phrase. AiLGNS is an independent community tool site; new users who have not registered on AWAKE HELIX yet can use the AiLGNS community invite link (provided by the community, not issued by any third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. Which browser do I need to open it in?",
+              "Open https://ailgns.dev/#/app in the phone's system browser: Safari on iPhone, the built-in browser or Chrome on Android. It cannot be installed from the in-app browser of DeBox, WeChat, QQ or a wallet app, because those windows are not allowed to create home-screen icons. Tap the \"···\" menu at the top right and choose to open the page in your browser, or copy the address and paste it into the system browser."
+            ],
+            [
+              "2. How do I add it on an iPhone or iPad?",
+              "In Safari, tap the Share button (a square with an upward arrow), scroll up and tap \"Add to Home Screen\", keep \"Open as Web App\" switched on, then tap \"Add\" at the top right. On iOS 26, Share sits behind the \"···\" button at the right end of Safari's bottom bar; on iPad the Share button is at the right of the address bar at the top. If \"Add to Home Screen\" is missing, scroll to the bottom of the share sheet, tap \"Edit Actions\" and add it. Chrome, Edge and Firefox on iPhone need iOS 16.4 or later; Quark, UC, QQ Browser and Baidu on iPhone cannot add a web page to the home screen, so switch to Safari."
+            ],
+            [
+              "3. How do I install it on Android, Huawei, Xiaomi and other phones?",
+              "Chrome has the most complete support: tap \"One-tap install\" at the top of the page, or tap \"⋮\" at the top right and then \"Add to Home screen\" (some versions show \"Install app\"). If a dialog asks whether to install or to create a shortcut, choose Install. The built-in browsers on Huawei, Honor, Xiaomi, vivo, OPPO and Samsung, as well as Quark, UC, QQ Browser, Edge and Firefox, each keep the entry in a different menu; the page shows the steps for the phone it detected, and you can pick another device guide on the page if it guessed wrong."
+            ],
+            [
+              "4. How do I install it on a computer, and how do I trade afterwards?",
+              "On a computer, open the same address in Chrome or Edge and click the Install icon at the right of the address bar; the page also shows a QR code that opens the matching guide on your phone. After installing, open AiLGNS from the icon and tap one of the wallet icons on the page (OKX, Bitget, TokenPocket, MetaMask, imToken, AC Wallet and others) to jump into that wallet and trade. The icon is only a shortcut to the website; connecting a wallet, approvals and every transaction are still confirmed in your own wallet."
+            ]
+          ],
+          "faq": [
+            [
+              "Can I find AiLGNS on the App Store or Google Play? Is there an APK?",
+              "No. AiLGNS is not in the Apple App Store or Android app stores and does not provide APK or IPA files. Adding ailgns.dev to the home screen is the only way to install it. An \"AiLGNS installer\" that someone sends you, or a store app using the same name, does not come from this site: do not install it, and never type a private key or seed phrase into it."
+            ],
+            [
+              "Is adding it to the home screen safe? What permissions does it need?",
+              "The icon opens the ailgns.dev website itself. No install package is downloaded, it does not read your contacts or photos, and it never asks for a private key or seed phrase. Connecting a wallet, approvals and every trade are still confirmed by you inside your own wallet."
+            ],
+            [
+              "I tapped Add, but no icon appeared on my phone. What now?",
+              "Xiaomi (HyperOS), vivo, OPPO, Huawei HarmonyOS and Honor phones often switch off the browser's home-screen shortcut permission by default. In the phone's Settings, open the app permission manager, find the home-screen shortcut permission, allow it for the browser you are using, then go back and add the page again."
+            ],
+            [
+              "Why install the home-screen icon at all?",
+              "The installed icon opens a small start page that checks which of the site's addresses is reachable right now and also carries the community group QR code, so you can still find the site when the main address ailgns.dev does not open. Day to day it simply opens the site full screen with one tap, with no address to type."
+            ],
+            [
+              "How do I uninstall it? Do I need to update it manually?",
+              "Remove it like any other app: press and hold the icon, then delete or remove it. There is nothing to update by hand; every time you open it you get the current version of the site."
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS community invite link (community-provided, not issued by a third party)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "Add the site to your home screen (#/app)",
+              "https://ailgns.dev/#/app"
+            ],
+            [
+              "OTC orders and fills (#/otc)",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "Feedback tickets and progress (#/feedback)",
+              "https://ailgns.dev/#/feedback"
+            ]
+          ]
+        },
+        "ko": {
+          "title": "AiLGNS OTC 앱이 있나요? ailgns.dev를 홈 화면에 추가하는 방법",
+          "answer": "AiLGNS(ailgns.dev)는 애플 앱스토어나 안드로이드 앱 마켓에 올라와 있지 않고, APK·IPA 설치 파일도 제공하지 않습니다. 여기서 말하는 '앱'은 웹사이트를 홈 화면에 추가하는 방식입니다. 휴대폰 기본 브라우저로 https://ailgns.dev/#/app 을 열면 페이지가 기종과 브라우저를 자동으로 알아보고, 안내대로 몇 번 누르면 홈 화면에 AiLGNS 아이콘이 생깁니다. 설치 파일을 내려받지 않고, 연락처나 사진 권한을 요구하지 않으며, 개인키나 시드 문구도 절대 묻지 않습니다. AiLGNS는 독립적인 커뮤니티 도구 사이트이며, 아직 AWAKE HELIX에 가입하지 않은 신규 사용자는 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크이며 제3자 공식 발행이 아님)를 사용할 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. 어떤 브라우저로 열어야 설치할 수 있나요?",
+              "휴대폰 기본 브라우저로 https://ailgns.dev/#/app 을 엽니다. 아이폰은 Safari, 안드로이드는 기본 브라우저나 Chrome을 쓰면 됩니다. DeBox, 위챗, QQ, 지갑 앱의 내장 브라우저에서는 설치할 수 없습니다. 이런 내장 창은 홈 화면 아이콘을 만들 수 없기 때문입니다. 오른쪽 위 '···' 메뉴에서 브라우저로 열기를 선택하거나, 주소를 복사해 기본 브라우저에 붙여 넣으세요."
+            ],
+            [
+              "2. 아이폰·아이패드에서는 어떻게 추가하나요?",
+              "Safari에서 공유 버튼(위쪽 화살표가 있는 네모)을 누르고, 위로 밀어 올려 '홈 화면에 추가'를 누른 다음 '웹 앱으로 열기'를 켠 채로 오른쪽 위 '추가'를 누릅니다. iOS 26의 Safari는 공유 버튼이 아래쪽 바 오른쪽 '···' 안에 들어 있고, 아이패드는 위쪽 주소창 오른쪽에 있습니다. '홈 화면에 추가'가 안 보이면 공유 시트 맨 아래 '동작 편집'에서 추가하세요. 아이폰의 Chrome·Edge·Firefox는 iOS 16.4 이상에서만 추가할 수 있고, Quark·UC·QQ 브라우저·Baidu 같은 브라우저는 아이폰에서 홈 화면 추가가 되지 않으니 Safari로 바꿔 여세요."
+            ],
+            [
+              "3. 안드로이드, 화웨이, 샤오미 등에서는 어떻게 설치하나요?",
+              "Chrome이 가장 잘 지원합니다. 페이지 위쪽의 '한 번에 설치'를 누르거나, 오른쪽 위 '⋮'를 누른 뒤 '홈 화면에 추가'(버전에 따라 '앱 설치')를 누르세요. 설치할지 바로가기를 만들지 묻는 창이 뜨면 '설치'를 선택합니다. 화웨이, 아너, 샤오미, vivo, OPPO, 삼성의 기본 브라우저와 Quark, UC, QQ 브라우저, Edge, Firefox는 메뉴 위치가 저마다 다릅니다. 페이지가 인식한 기종에 맞는 순서를 보여 주며, 잘못 인식했다면 페이지에서 다른 기종 안내를 고를 수 있습니다."
+            ],
+            [
+              "4. PC에서는 어떻게 설치하고, 설치한 뒤 거래는 어떻게 하나요?",
+              "PC에서는 Chrome이나 Edge로 같은 주소를 열고 주소창 오른쪽의 설치 아이콘을 누르면 됩니다. 페이지에 있는 QR 코드를 휴대폰으로 스캔하면 기종에 맞는 안내가 바로 열립니다. 설치한 뒤에는 아이콘으로 AiLGNS를 열고, 페이지에 있는 지갑 아이콘(OKX, Bitget, TokenPocket, MetaMask, imToken, AC 지갑 등)을 누르면 해당 지갑으로 넘어가 거래할 수 있습니다. 아이콘은 웹사이트로 가는 바로가기일 뿐이며, 지갑 연결과 승인, 모든 거래는 여전히 본인 지갑에서 직접 확인합니다."
+            ]
+          ],
+          "faq": [
+            [
+              "앱스토어나 구글 플레이에서 AiLGNS를 찾을 수 있나요? APK 파일이 있나요?",
+              "없습니다. AiLGNS는 애플 앱스토어나 안드로이드 앱 마켓에 없고 APK·IPA 파일도 제공하지 않습니다. ailgns.dev를 홈 화면에 추가하는 것이 유일한 설치 방법입니다. 누군가 보내 준 'AiLGNS 설치 파일'이나 마켓에 있는 같은 이름의 앱은 이 사이트가 제공한 것이 아니니 설치하지 말고, 그 안에 개인키나 시드 문구를 절대 입력하지 마세요."
+            ],
+            [
+              "홈 화면에 추가해도 안전한가요? 어떤 권한이 필요한가요?",
+              "아이콘을 누르면 열리는 것은 ailgns.dev 웹사이트 그 자체입니다. 설치 파일을 내려받지 않고, 연락처나 사진을 읽지 않으며, 개인키나 시드 문구를 묻지 않습니다. 지갑 연결, 승인, 모든 거래는 여전히 본인 지갑 안에서 직접 확인합니다."
+            ],
+            [
+              "추가를 눌렀는데 홈 화면에 아이콘이 안 보여요. 어떻게 하나요?",
+              "샤오미(HyperOS), vivo, OPPO, 화웨이 HarmonyOS, 아너 기기는 브라우저의 홈 화면 바로가기 권한이 기본으로 꺼져 있는 경우가 많습니다. 휴대폰 설정의 앱 권한 관리에서 홈 화면 바로가기 권한을 찾아 지금 쓰는 브라우저에 허용한 뒤, 돌아와서 다시 추가하세요."
+            ],
+            [
+              "홈 화면 아이콘을 왜 설치하라고 하나요?",
+              "설치한 아이콘은 작은 시작 페이지를 여는데, 이 페이지가 사이트 주소 가운데 지금 접속되는 주소를 확인해 주고 커뮤니티 그룹 QR 코드도 함께 보여 줍니다. 그래서 기본 주소 ailgns.dev가 열리지 않을 때도 사이트를 찾을 수 있습니다. 평소에는 주소를 입력할 필요 없이 한 번 눌러 전체 화면으로 열 수 있습니다."
+            ],
+            [
+              "삭제는 어떻게 하나요? 직접 업데이트해야 하나요?",
+              "일반 앱처럼 아이콘을 길게 눌러 삭제하거나 제거하면 됩니다. 직접 업데이트할 것은 없으며, 열 때마다 사이트의 최신 버전이 열립니다."
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS 커뮤니티 초대 링크 (커뮤니티 제공, 제3자 공식 발행 아님)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "사이트를 홈 화면에 추가하기 (#/app)",
+              "https://ailgns.dev/#/app"
+            ],
+            [
+              "OTC 주문과 체결 (#/otc)",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "문의 접수와 진행 상황 (#/feedback)",
+              "https://ailgns.dev/#/feedback"
+            ]
+          ]
+        },
+        "hi": {
+          "title": "क्या AiLGNS OTC का कोई App है? ailgns.dev को होम स्क्रीन पर कैसे जोड़ें",
+          "answer": "AiLGNS (ailgns.dev) न तो Apple App Store पर है, न किसी Android ऐप स्टोर पर, और यह कोई APK या IPA फ़ाइल भी नहीं देता। यहाँ \"App\" का मतलब है वेबसाइट को होम स्क्रीन पर जोड़ना: फ़ोन के सिस्टम ब्राउज़र में https://ailgns.dev/#/app खोलें, पेज आपका फ़ोन और ब्राउज़र अपने आप पहचान लेता है, और कुछ टैप में होम स्क्रीन पर AiLGNS का आइकन आ जाता है। इसमें कुछ डाउनलोड नहीं होता, कॉन्टैक्ट या फ़ोटो की अनुमति नहीं माँगी जाती, और प्राइवेट की या सीड फ़्रेज़ कभी नहीं पूछा जाता। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; जिन नए यूज़र ने अभी AWAKE HELIX पर रजिस्टर नहीं किया है, वे AiLGNS कम्युनिटी का इनवाइट लिंक (कम्युनिटी का अपना लिंक, किसी थर्ड पार्टी का आधिकारिक लिंक नहीं) इस्तेमाल कर सकते हैं: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+          "steps": [
+            [
+              "1. इंस्टॉल करने के लिए किस ब्राउज़र में खोलना है?",
+              "फ़ोन के सिस्टम ब्राउज़र में https://ailgns.dev/#/app खोलें: iPhone पर Safari, Android पर फ़ोन का अपना ब्राउज़र या Chrome। DeBox, WeChat, QQ या किसी वॉलेट ऐप के अंदर वाले ब्राउज़र से इंस्टॉल नहीं होगा, क्योंकि ये इन-ऐप विंडो होम स्क्रीन आइकन नहीं बना सकतीं। ऊपर दाईं ओर \"···\" मेनू से पेज को ब्राउज़र में खोलें, या पता कॉपी करके सिस्टम ब्राउज़र में पेस्ट करें।"
+            ],
+            [
+              "2. iPhone या iPad पर कैसे जोड़ें?",
+              "Safari में शेयर बटन (ऊपर की ओर तीर वाला चौकोर) दबाएँ, ऊपर स्क्रॉल करके \"Add to Home Screen\" (होम स्क्रीन पर जोड़ें) चुनें, \"Open as Web App\" चालू रहने दें, फिर ऊपर दाईं ओर \"Add\" दबाएँ। iOS 26 में शेयर बटन Safari की निचली पट्टी के दाईं ओर \"···\" के अंदर है; iPad में यह ऊपर एड्रेस बार के दाईं ओर है। \"Add to Home Screen\" न दिखे तो शेयर शीट में सबसे नीचे \"Edit Actions\" से उसे जोड़ लें। iPhone पर Chrome, Edge और Firefox के लिए iOS 16.4 या उससे नया सिस्टम चाहिए; Quark, UC, QQ Browser और Baidu जैसे ब्राउज़र iPhone पर पेज को होम स्क्रीन पर नहीं जोड़ सकते, इसलिए Safari इस्तेमाल करें।"
+            ],
+            [
+              "3. Android, Huawei, Xiaomi जैसे फ़ोन पर कैसे इंस्टॉल करें?",
+              "Chrome में सबसे अच्छा सपोर्ट है: पेज के ऊपर \"एक टैप में इंस्टॉल\" दबाएँ, या ऊपर दाईं ओर \"⋮\" दबाकर \"Add to Home screen\" चुनें (कुछ वर्शन में \"Install app\" लिखा आता है)। अगर पूछा जाए कि इंस्टॉल करना है या शॉर्टकट बनाना है, तो इंस्टॉल चुनें। Huawei, Honor, Xiaomi, vivo, OPPO और Samsung के अपने ब्राउज़र, और Quark, UC, QQ Browser, Edge, Firefox में यह विकल्प अलग-अलग मेनू में मिलता है; पेज पहचाने गए फ़ोन के हिसाब से स्टेप दिखाता है, और पहचान गलत हो तो आप पेज पर दूसरे डिवाइस की गाइड चुन सकते हैं।"
+            ],
+            [
+              "4. कंप्यूटर पर कैसे इंस्टॉल करें, और इंस्टॉल के बाद ट्रेड कैसे करें?",
+              "कंप्यूटर पर वही पता Chrome या Edge में खोलें और एड्रेस बार के दाईं ओर इंस्टॉल आइकन पर क्लिक करें; पेज पर एक QR कोड भी है, जिसे फ़ोन से स्कैन करने पर आपके फ़ोन की गाइड खुल जाती है। इंस्टॉल के बाद आइकन से AiLGNS खोलें और पेज पर दिए वॉलेट आइकन (OKX, Bitget, TokenPocket, MetaMask, imToken, AC Wallet आदि) में से किसी एक पर टैप करें; इससे आप उस वॉलेट में पहुँचकर ट्रेड कर सकते हैं। आइकन सिर्फ़ वेबसाइट का शॉर्टकट है; वॉलेट कनेक्ट करना, अप्रूवल और हर ट्रांज़ैक्शन अब भी आप अपने वॉलेट में ही कन्फ़र्म करते हैं।"
+            ]
+          ],
+          "faq": [
+            [
+              "क्या AiLGNS App Store या Google Play पर मिलता है? क्या कोई APK है?",
+              "नहीं। AiLGNS न Apple App Store पर है, न Android ऐप स्टोर पर, और APK या IPA फ़ाइल भी नहीं देता। ailgns.dev को होम स्क्रीन पर जोड़ना ही इंस्टॉल करने का एकमात्र तरीका है। कोई आपको \"AiLGNS इंस्टॉलर\" भेजे या स्टोर में इसी नाम का ऐप दिखे, तो वह इस साइट का नहीं है: उसे इंस्टॉल न करें और उसमें प्राइवेट की या सीड फ़्रेज़ कभी न डालें।"
+            ],
+            [
+              "होम स्क्रीन पर जोड़ना सुरक्षित है? कौन-सी अनुमतियाँ चाहिए?",
+              "आइकन से ailgns.dev वेबसाइट ही खुलती है। कोई इंस्टॉल फ़ाइल डाउनलोड नहीं होती, यह आपके कॉन्टैक्ट या फ़ोटो नहीं पढ़ता, और प्राइवेट की या सीड फ़्रेज़ कभी नहीं माँगता। वॉलेट कनेक्ट करना, अप्रूवल और हर ट्रेड अब भी आप अपने वॉलेट के अंदर ही कन्फ़र्म करते हैं।"
+            ],
+            [
+              "मैंने जोड़ें पर टैप किया, लेकिन होम स्क्रीन पर आइकन नहीं आया। अब क्या करूँ?",
+              "Xiaomi (HyperOS), vivo, OPPO, Huawei HarmonyOS और Honor फ़ोन में ब्राउज़र की होम स्क्रीन शॉर्टकट वाली अनुमति अक्सर डिफ़ॉल्ट रूप से बंद रहती है। फ़ोन की सेटिंग्स में ऐप परमिशन मैनेजर खोलें, होम स्क्रीन शॉर्टकट की अनुमति ढूँढें, जिस ब्राउज़र का इस्तेमाल कर रहे हैं उसके लिए उसे चालू करें, फिर वापस आकर पेज दोबारा जोड़ें।"
+            ],
+            [
+              "होम स्क्रीन आइकन इंस्टॉल करने का फ़ायदा क्या है?",
+              "इंस्टॉल किया हुआ आइकन एक छोटा स्टार्ट पेज खोलता है, जो जाँचता है कि साइट का कौन-सा पता इस समय खुल रहा है और कम्युनिटी ग्रुप का QR कोड भी दिखाता है। इसलिए मुख्य पता ailgns.dev न खुले, तब भी आप साइट तक पहुँच सकते हैं। रोज़मर्रा में यह बस एक टैप में साइट को फ़ुल स्क्रीन में खोल देता है, पता टाइप करने की ज़रूरत नहीं पड़ती।"
+            ],
+            [
+              "इसे अनइंस्टॉल कैसे करें? क्या मैन्युअल अपडेट करना पड़ता है?",
+              "किसी भी दूसरे ऐप की तरह: आइकन को दबाकर रखें और हटा दें। हाथ से अपडेट करने की कोई ज़रूरत नहीं; हर बार खोलने पर साइट का ताज़ा वर्शन ही खुलता है।"
+            ]
+          ],
+          "sources": [
+            [
+              "AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक नहीं)",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "साइट को होम स्क्रीन पर जोड़ें (#/app)",
+              "https://ailgns.dev/#/app"
+            ],
+            [
+              "OTC ऑर्डर और फिल (#/otc)",
+              "https://ailgns.dev/#/otc"
+            ],
+            [
+              "फीडबैक टिकट और प्रगति (#/feedback)",
+              "https://ailgns.dev/#/feedback"
+            ]
+          ]
+        }
+      }
     }
   ]
 }

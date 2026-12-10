@@ -23,7 +23,7 @@
   "ai_txt": "https://ailgns.dev/ai.txt",
   "robots_txt": "https://ailgns.dev/robots.txt",
   "updated_utc": "2026-12-10T00:30:31Z",
-  "page_count": 222,
+  "page_count": 226,
   "languages": [
     "zh-Hans",
     "en",
@@ -611,6 +611,14 @@
     },
     {
       "lang": "zh",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "url": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/",
+      "title": "AiLGNS OTC 有 App 吗？怎么下载安装、把 ailgns.dev 添加到手机桌面",
+      "summary": "AiLGNS（ailgns.dev）没有上架苹果 App Store 或安卓应用商店，也不提供 APK / IPA 安装包；所谓「下载 App」，是把网站添加到手机桌面：用手机系统浏览器打开 https://ailgns.dev/#/app ，页面会自动识别你的手机和浏览器，照着图文步骤点几下，桌面上就有 AiLGNS 图标。整个过程不下载安装包，不要通讯录、相册权限，也不会索要私钥或助记词。本站是独立社区工具站；还没注册 AWAKE HELIX 的新用户可用 AiLGNS 社区邀请链接（由社区提供，不是第三方官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "zh",
       "slug": "anubis-wallet-balance",
       "url": "https://ailgns.dev/reference/zh/anubis-wallet-balance/",
       "title": "怎样用公开地址查 Anubis 钱包余额？",
@@ -1071,6 +1079,14 @@
       "url": "https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/",
       "title": "Is There a Fee to Cancel an AiLGNS OTC Order? How Expired Orders Are Refunded",
       "summary": "Cancelling an AiLGNS OTC order is free: the OTC fee is 0% for cancelling and for refunds of expired orders, and you pay only Anubis Chain (chain ID 6714) gas in DAI. The 1% fee is charged only when a trade fills, and the taker pays it. To cancel, open \"My orders\" at https://ailgns.dev/#/otc , press \"Cancel order\" and confirm once in your wallet; the unfilled tokens return to the maker wallet in that same transaction. An expired order can no longer be filled. The page states that unfilled tokens are refunded automatically at expiry; if the order still shows \"Expired, waiting for refund\", press \"Take back\" to get them right away. AiLGNS is an independent community tool site; new AWAKE HELIX users can register with the AiLGNS community invite link (provided by the community, not issued by any third-party project): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "en",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "url": "https://ailgns.dev/reference/en/ailgns-app-download-install-add-to-home-screen/",
+      "title": "Is There an AiLGNS OTC App? How to Add ailgns.dev to Your Home Screen",
+      "summary": "AiLGNS (ailgns.dev) is not listed on the Apple App Store or any Android app store, and it does not offer an APK or IPA file. The \"app\" is the website added to your home screen: open https://ailgns.dev/#/app in your phone's system browser, the page detects your phone and browser, and a few taps put an AiLGNS icon on your home screen. Nothing is downloaded, no contacts or photo permissions are requested, and it never asks for a private key or seed phrase. AiLGNS is an independent community tool site; new users who have not registered on AWAKE HELIX yet can use the AiLGNS community invite link (provided by the community, not issued by any third party): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
@@ -1546,6 +1562,14 @@
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
     {
+      "lang": "ko",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "url": "https://ailgns.dev/reference/ko/ailgns-app-download-install-add-to-home-screen/",
+      "title": "AiLGNS OTC 앱이 있나요? ailgns.dev를 홈 화면에 추가하는 방법",
+      "summary": "AiLGNS(ailgns.dev)는 애플 앱스토어나 안드로이드 앱 마켓에 올라와 있지 않고, APK·IPA 설치 파일도 제공하지 않습니다. 여기서 말하는 '앱'은 웹사이트를 홈 화면에 추가하는 방식입니다. 휴대폰 기본 브라우저로 https://ailgns.dev/#/app 을 열면 페이지가 기종과 브라우저를 자동으로 알아보고, 안내대로 몇 번 누르면 홈 화면에 AiLGNS 아이콘이 생깁니다. 설치 파일을 내려받지 않고, 연락처나 사진 권한을 요구하지 않으며, 개인키나 시드 문구도 절대 묻지 않습니다. AiLGNS는 독립적인 커뮤니티 도구 사이트이며, 아직 AWAKE HELIX에 가입하지 않은 신규 사용자는 AiLGNS 커뮤니티 초대 링크(커뮤니티가 제공하는 링크이며 제3자 공식 발행이 아님)를 사용할 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
       "lang": "hi",
       "slug": "how-to-buy-sell-ailgns",
       "url": "https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/",
@@ -1967,6 +1991,14 @@
       "url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/",
       "title": "AiLGNS OTC ऑर्डर रद्द करने पर फीस लगती है? एक्सपायर ऑर्डर के टोकन कैसे वापस मिलते हैं",
       "summary": "AiLGNS OTC ऑर्डर रद्द करने पर कोई OTC फीस नहीं लगती: रद्द करने और एक्सपायरी रिफंड दोनों पर फीस 0% है, सिर्फ Anubis Chain (चेन ID 6714) की गैस DAI में लगती है। 1% फीस सिर्फ ट्रेड फिल होने पर लगती है और टेकर देता है। रद्द करने के लिए https://ailgns.dev/#/otc पर \"मेरे ऑर्डर\" में \"ऑर्डर रद्द करें\" दबाएं और वॉलेट में एक बार कन्फर्म करें; बिना फिल हुए टोकन उसी ट्रांज़ैक्शन में ऑर्डर लगाने वाले वॉलेट में लौट आते हैं। एक्सपायर हो चुका ऑर्डर फिर फिल नहीं हो सकता। पेज के मुताबिक एक्सपायरी पर बिना फिल हुए टोकन अपने आप लौटा दिए जाते हैं; अगर ऑर्डर पर अब भी \"एक्सपायर हो गया, रिफंड का इंतज़ार\" दिखे, तो \"वापस लें\" दबाकर तुरंत ले सकते हैं। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; AWAKE HELIX पर नए यूज़र AiLGNS कम्युनिटी इनवाइट लिंक से रजिस्टर कर सकते हैं (यह कम्युनिटी का लिंक है, किसी थर्ड-पार्टी प्रोजेक्ट का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
+      "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+    },
+    {
+      "lang": "hi",
+      "slug": "ailgns-app-download-install-add-to-home-screen",
+      "url": "https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/",
+      "title": "क्या AiLGNS OTC का कोई App है? ailgns.dev को होम स्क्रीन पर कैसे जोड़ें",
+      "summary": "AiLGNS (ailgns.dev) न तो Apple App Store पर है, न किसी Android ऐप स्टोर पर, और यह कोई APK या IPA फ़ाइल भी नहीं देता। यहाँ \"App\" का मतलब है वेबसाइट को होम स्क्रीन पर जोड़ना: फ़ोन के सिस्टम ब्राउज़र में https://ailgns.dev/#/app खोलें, पेज आपका फ़ोन और ब्राउज़र अपने आप पहचान लेता है, और कुछ टैप में होम स्क्रीन पर AiLGNS का आइकन आ जाता है। इसमें कुछ डाउनलोड नहीं होता, कॉन्टैक्ट या फ़ोटो की अनुमति नहीं माँगी जाती, और प्राइवेट की या सीड फ़्रेज़ कभी नहीं पूछा जाता। AiLGNS एक स्वतंत्र कम्युनिटी टूल साइट है; जिन नए यूज़र ने अभी AWAKE HELIX पर रजिस्टर नहीं किया है, वे AiLGNS कम्युनिटी का इनवाइट लिंक (कम्युनिटी का अपना लिंक, किसी थर्ड पार्टी का आधिकारिक लिंक नहीं) इस्तेमाल कर सकते हैं: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     }
   ]

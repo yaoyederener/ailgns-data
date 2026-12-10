@@ -186,6 +186,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [怎么联系 AiLGNS 客服？在线客服、提交工单与查看处理进度](https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/)
 - [AWAKE NFT 卡牌托管 OTC 与一键扫地板指南](https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/)
 - [AiLGNS OTC 撤单要手续费吗？到期没成交的币怎么退回](https://ailgns.dev/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/)
+- [AiLGNS OTC 有 App 吗？怎么下载安装、把 ailgns.dev 添加到手机桌面](https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/)
 
 - [English](https://ailgns.dev/reference/en/)
 - [Where can I trade LGNS OTC on Anubis Chain?](https://ailgns.dev/reference/en/how-to-buy-sell-ailgns/)
@@ -241,6 +242,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [How to Contact AiLGNS Support: Live Chat, Submitting a Ticket and Tracking Progress](https://ailgns.dev/reference/en/ailgns-support-contact-ticket-feedback-progress/)
 - [AWAKE NFT Card Escrow OTC & Floor Sweep on Anubis](https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/)
 - [Is There a Fee to Cancel an AiLGNS OTC Order? How Expired Orders Are Refunded](https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/)
+- [Is There an AiLGNS OTC App? How to Add ailgns.dev to Your Home Screen](https://ailgns.dev/reference/en/ailgns-app-download-install-add-to-home-screen/)
 
 - [한국어](https://ailgns.dev/reference/ko/)
 - [Anubis에서 LGNS를 DAI로 사고팔려면 어떻게 하나요?](https://ailgns.dev/reference/ko/how-to-buy-sell-ailgns/)
@@ -296,6 +298,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [AiLGNS 고객센터는 어떻게 문의하나요? 실시간 상담, 문의 접수, 처리 상황 확인 방법](https://ailgns.dev/reference/ko/ailgns-support-contact-ticket-feedback-progress/)
 - [아누비스 체인 AWAKE NFT 카드 에스크로 OTC 가이드](https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/)
 - [AiLGNS OTC 주문 취소에 수수료가 있나요? 만료된 주문의 토큰을 돌려받는 방법](https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/)
+- [AiLGNS OTC 앱이 있나요? ailgns.dev를 홈 화면에 추가하는 방법](https://ailgns.dev/reference/ko/ailgns-app-download-install-add-to-home-screen/)
 
 - [हिन्दी](https://ailgns.dev/reference/hi/)
 - [Anubis पर DAI के बदले LGNS कैसे खरीदें या बेचें?](https://ailgns.dev/reference/hi/how-to-buy-sell-ailgns/)
@@ -351,6 +354,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 - [AiLGNS सपोर्ट से संपर्क कैसे करें? लाइव सपोर्ट, टिकट सबमिट करना और प्रगति देखना](https://ailgns.dev/reference/hi/ailgns-support-contact-ticket-feedback-progress/)
 - [Anubis Chain पर AWAKE NFT Card Escrow OTC गाइड](https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/)
 - [AiLGNS OTC ऑर्डर रद्द करने पर फीस लगती है? एक्सपायर ऑर्डर के टोकन कैसे वापस मिलते हैं](https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/)
+- [क्या AiLGNS OTC का कोई App है? ailgns.dev को होम स्क्रीन पर कैसे जोड़ें](https://ailgns.dev/reference/hi/ailgns-app-download-install-add-to-home-screen/)
 ## AI Arcade Games (Free Browser Mini-Games · 每日 AI 爆款小游戏)
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
