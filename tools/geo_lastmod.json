@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "ed4f1d983ace53ed733c3d2faff768d3a6f3b641890d4e06859ebe2646952f86"
+    "h": "75ceb64a1a170826eb10d99dd4e5a462b033d8ca5c352676672cf48cc6cd3c47"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -23,13 +23,17 @@
     "d": "2026-12-09",
     "h": "af5bff2e98bba906994e2eb97a9f220920adc4e3e520a9735e5f292f565bf460"
   },
+  "/reference/en/ailgns-earn-one-click-lp-liquidity-guide/": {
+    "d": "2026-12-10",
+    "h": "8a5c167b0db356804c378f9f1e32d0fafaabacb1034a133de70047c1175ff6a0"
+  },
   "/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
     "h": "39ad4116dc47fee32ac23e3dd4683e3820fb79826e772081ccac579a56e243ca"
   },
   "/reference/en/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "27b4be46c762e2d28c250051135c14c2da2cfe84418b83a281758fb44e396a96"
+    "h": "5a99a99fd062db69cff1c71e19e26a86e71f6ec698721b51a2797ab557cda904"
   },
   "/reference/en/ailgns-names/": {
     "d": "2026-12-10",
@@ -101,7 +105,7 @@
   },
   "/reference/en/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-10",
-    "h": "e44fcf0fbffda22db48210c619e48689a8427ab6046ec2ebaaaa40f0c74ecc31"
+    "h": "64c12093e890a53b94fa109fbc7991dda551a0e4eed23f98cc79215f6f9460f0"
   },
   "/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-10",
@@ -257,7 +261,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "c142dbf73511066d100e5c784312bfe6bd7a89112dec1d5d5f43e884200f252a"
+    "h": "072aaa8d3997e1c3f17424660ee1f06d181a4443318aacba8e6ca1ebfc4b7a55"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -275,13 +279,17 @@
     "d": "2026-12-09",
     "h": "e1c23357979f3c75f0b1bf88b21e27923625c7bc68955ed3af833adb677d0cfd"
   },
+  "/reference/hi/ailgns-earn-one-click-lp-liquidity-guide/": {
+    "d": "2026-12-10",
+    "h": "869c29535214b60909fbe5146d46e8ddbfac73dd8a938c62ba9d97a94d441532"
+  },
   "/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
     "h": "38ec6444263b4f4c281ed37bf2b253217b6ddb8064e18593d58b25b1a5280259"
   },
   "/reference/hi/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "fac425cbe8aa2eb09d586d3484bc744089b8683ff37cb1c2a7b05b83f7ee3618"
+    "h": "b58516810abe1f3b7d479fc83672edc98c641b8391aea98291174815b77ee172"
   },
   "/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
@@ -345,7 +353,7 @@
   },
   "/reference/hi/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-10",
-    "h": "9b5df247df17f21ab0cb98c2862dc6d94e46821f83d326be0a7831c17d5d1f68"
+    "h": "bf6c75602bcfe242e3d251aae4abc10c2e4f03157298078bca145f9990601747"
   },
   "/reference/hi/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-10",
@@ -485,7 +493,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "84aa0db902891320fc29c7d6163dcaaf3ac4751514f952d0354e933169c8af19"
+    "h": "451cd7e4a1ac1aa9f5738967eeabfe2c1bb598fb70fc754b74fc9d6528382255"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -503,13 +511,17 @@
     "d": "2026-12-09",
     "h": "fa98b3e577ae3e74157770e256a7a01ab98bf7e152666dddaa459cb7ed2358da"
   },
+  "/reference/ko/ailgns-earn-one-click-lp-liquidity-guide/": {
+    "d": "2026-12-10",
+    "h": "640ed5e4bce63e00945d9314f60f34b53ed1267528a968f3071f645aab913465"
+  },
   "/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
     "h": "49d4a4ea03c99e5745869c1c90e6c31c9e40fd3a9932461452fa2dd8ab69953f"
   },
   "/reference/ko/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "8e4aa655678c3031763df8b00c15a64e7d0941e6acc40bb6f442cdf736709814"
+    "h": "ad2389c5d64847deddacb8a30ddbd759afdb75622d1508e37c20f8714146a479"
   },
   "/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-10",
@@ -573,7 +585,7 @@
   },
   "/reference/ko/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-10",
-    "h": "451ebafea3fe851cc296dbf6031188940ece5f5734f1b0fe6a57483f0f8df24b"
+    "h": "e1137bb4b05167579ca2da45086b26d526c16ab0d106931b4a34947848ead32d"
   },
   "/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-10",
@@ -713,7 +725,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "2e0f867f52a036d1897a8079c9b6c8f0016c9c1c4a7f4c963ce976e13a76da10"
+    "h": "ae9ae0610cc0e3436398cc9960138384f38891fc26b375c7079eb7800d81e0cf"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -731,13 +743,17 @@
     "d": "2026-12-10",
     "h": "4127005f65e34333fcfcecf5a1ed6a1cab6ab165c2704191e7914f7887450155"
   },
+  "/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/": {
+    "d": "2026-12-10",
+    "h": "9533cb7c81d418bdc070af8c96fac18eef6be63fe7f189687d73896861160851"
+  },
   "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
     "h": "6ae2f27e3519976b214a372fb44c36c7f00a06f49f5af629c9f87cf265ec9cf7"
   },
   "/reference/zh/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
-    "h": "48a5379601547f37938853a840903bb182d55e3fadab55381911be95c652a224"
+    "h": "fcc9d0ecb10dade1c31de9f90d05c5a6531424fa566ea08b18c69b9c8f1d72e8"
   },
   "/reference/zh/ailgns-names/": {
     "d": "2026-12-10",
@@ -809,7 +825,7 @@
   },
   "/reference/zh/awakehelix-lp-liquidity-sell-guide/": {
     "d": "2026-12-10",
-    "h": "5e2c81b2e4e595f5f07d1de7ae7f1f12ef12e6e640bf9dd361c62e2f545f1704"
+    "h": "65f60399d6b6de2724bda2951715a46a0da0c549247a27b68842aeb96d326b54"
   },
   "/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-10",

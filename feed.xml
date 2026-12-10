@@ -37,6 +37,34 @@
     <summary type="text">AiLGNS (ailgns.dev) न तो Apple App Store पर है, न किसी Android ऐप स्टोर पर, और यह कोई APK या IPA फ़ाइल भी नहीं देता।</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS 流动性助手（#/earn）教程：单币一键合成 LP、领排放与 0 税拆原币 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">在独立社区工具站 https://ailgns.dev/#/earn （流动性助手），只需持有 DAI、AiLGNS、LGNS 或 gLGNS 任意一种单币，即可 100% 非托管直连官方…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Liquidity Helper (#/earn) Guide: Single-Token LP Zap, Gauge Claim &amp; 0-Tax Unsplit | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-earn-one-click-lp-liquidity-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-earn-one-click-lp-liquidity-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">On the independent community tool site https://ailgns.dev/#/earn (Liquidity Helper), you can use any single token—DAI, AiLGNS, LGNS, or gLGNS—to interact 100%…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 유동성 도우미(#/earn) 가이드: 단일 코인 LP 합성·보상 수령·무세금 해제 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-earn-one-click-lp-liquidity-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-earn-one-click-lp-liquidity-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/earn (유동성 도우미)에서는 DAI, AiLGNS, LGNS 또는 gLGNS 중 하나만 보유해도 100% 비수탁 방식으로 공식…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS लिक्विडिटी हेल्पर (#/earn) गाइड: सिंगल-टोकन LP ज़ैप, क्लेम और 0-टैक्स अनस्प्लिट | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-earn-one-click-lp-liquidity-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-earn-one-click-lp-liquidity-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/earn (लिक्विडिटी हेल्पर) पर आप केवल DAI, AiLGNS, LGNS या gLGNS में से कोई भी एक टोकन रखकर 100% नॉन-कस्टोडियल तरीके से…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS LP 拼车（442 分账）怎么玩？单币参与、专户核验、发车前退款与 3 天结息规则 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">先在 OTC 页的「我的挂单」里看状态。盘口不显示一张单，通常是这几种情况：已过期；成交后剩余不到 1 DAI；单价偏离太远被价格保护隐藏（LP 市场是参考价 ±10% 以外）；或者挂在了别的币种市场。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC Order Not Showing or Not Filling? How to Reprice, Cancel and Take Back | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/"/>
-    <id>https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Check the status under "My orders" on the OTC page first. An order is left out of the order book when it has expired, when less than 1 DAI of value remains after partial…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 주문이 호가창에 안 보이거나 체결이 안 될 때: 가격 변경, 주문 취소, 회수 방법 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/"/>
-    <id>https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">먼저 OTC 페이지의 "내 주문"에서 상태를 확인하세요. 주문이 호가창에 나오지 않는 경우는 보통 네 가지입니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC ऑर्डर ऑर्डर बुक में नहीं दिख रहा या फिल नहीं हो रहा? दाम बदलना, रद्द करना और वापस लेना | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/"/>
-    <id>https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">सबसे पहले OTC पेज पर "मेरे ऑर्डर" में स्टेटस देखें। ऑर्डर बुक में ऑर्डर आम तौर पर इन वजहों से नहीं दिखता: वह एक्सपायर हो चुका है; आंशिक फिल के बाद 1 DAI से कम बचा है…</summary>
-  </entry>
-  <entry>
-    <title type="text">韩国用户指南：从Upbit/Bithumb到Anubis LGNS与AWAKE HELIX | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/"/>
-    <id>https://ailgns.dev/reference/zh/korea-upbit-bithumb-to-anubis-lgns-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">韩国用户将资产从Upbit或Bithumb转入Web3钱包后，可通过Anubis Chain（链ID 6714，原生代币DAI）的DEX或AWAKE HELIX协议参与LGNS生态。</summary>
   </entry>
 </feed>

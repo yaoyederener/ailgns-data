@@ -1,51 +1,27 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T05:59:50Z",
+  "updated_utc": "2026-12-10T06:19:46Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1877,
+    "total_unique_keywords": 1882,
     "by_lang": {
-      "zh": 1343,
-      "en": 377,
-      "ko": 91,
-      "hi": 66
+      "zh": 1341,
+      "en": 386,
+      "ko": 90,
+      "hi": 65
     },
-    "existing_reference_slugs": 62,
+    "existing_reference_slugs": 63,
     "faq_questions": 113,
-    "covered_clusters": 32,
-    "pending_clusters": 10,
+    "covered_clusters": 33,
+    "pending_clusters": 9,
     "live_harvest_counts": {
-      "zh": 120,
-      "en": 56,
+      "zh": 119,
+      "en": 65,
       "ko": 29,
-      "hi": 40
+      "hi": 38
     }
   },
   "pending_clusters": [
-    {
-      "slug": "ailgns-earn-one-click-lp-liquidity-guide",
-      "category": "lp_carpool_and_liquidity",
-      "priority": 92,
-      "route": "#/earn",
-      "target_sites": [
-        "ailgns.dev",
-        "awakehelix.io/#/swap"
-      ],
-      "angle": "AiLGNS 流动性助手（#/earn）非托管单币加池、领排放/LFEO 与 0 税撤押拆双币完整步骤",
-      "keywords": [
-        "ailgns 流动性助手",
-        "单币一键合成 lp",
-        "lp 怎么0税拆回原币",
-        "helix gauge 撤押 5% pol",
-        "ailgns earn liquidity helper",
-        "unsplit lp zero tax anubis",
-        "ailgns 유동성 도우미",
-        "ailgns lp remove liquidity helper"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/earn"
-    },
     {
       "slug": "ailgns-perpetual-hyperliquid-guide",
       "category": "swap_stocks_and_perp",
@@ -270,6 +246,30 @@
       "status": "covered",
       "covered_by": "ailgns-ai-arcade-web3-games-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-ai-arcade-web3-games-guide/"
+    },
+    {
+      "slug": "ailgns-earn-one-click-lp-liquidity-guide",
+      "category": "lp_carpool_and_liquidity",
+      "priority": 92,
+      "route": "#/earn",
+      "target_sites": [
+        "ailgns.dev",
+        "awakehelix.io/#/swap"
+      ],
+      "angle": "AiLGNS 流动性助手（#/earn）非托管单币加池、领排放/LFEO 与 0 税撤押拆双币完整步骤",
+      "keywords": [
+        "ailgns 流动性助手",
+        "单币一键合成 lp",
+        "lp 怎么0税拆回原币",
+        "helix gauge 撤押 5% pol",
+        "ailgns earn liquidity helper",
+        "unsplit lp zero tax anubis",
+        "ailgns 유동성 도우미",
+        "ailgns lp remove liquidity helper"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-earn-one-click-lp-liquidity-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/"
     },
     {
       "slug": "ailgns-lp-match-single-token-carpool-guide",
@@ -977,6 +977,9 @@
       "awake helix",
       "awakehelix什么意思",
       "awake helix protocol",
+      "awake helix genesis plan",
+      "awake helix kya hai",
+      "awake helix io",
       "Origin LGNS最新价格",
       "anubis swap",
       "rocket swap anubis",
@@ -1004,12 +1007,8 @@
       "origin奥拉丁官网",
       "奥拉丁中国官方网站",
       "奥拉丁助手",
-      "奥拉丁钱包地址",
-      "奥拉丁币在线下载app",
-      "奥拉丁平台如何提现",
       "起源协议ogn",
       "起源LGNS",
-      "起源LGNS官网",
       "起源lgns币是资金盘吗",
       "起源LGNS最新多少",
       "起源LGNS价格",
@@ -1038,8 +1037,8 @@
       "公司质押比例多少为好",
       "lgns 涡轮增压器 提不出来是为什么",
       "lgns涡轮提不出来是为什么",
-      "lgns涡轮",
       "lgns涡轮里面的获取为什么领不出来",
+      "lgns涡轮",
       "lgns涡轮提取最简单三个步骤",
       "lgns涡轮提取需要DAI币",
       "lgns涡轮的具体视频",
@@ -1073,6 +1072,9 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
+      "origin defi",
+      "origin definizione",
+      "origin defined",
       "origindefi.io lgns",
       "origindefi io price",
       "origin defi lgns value",
@@ -1123,7 +1125,13 @@
       "lgns token price in india",
       "lgns token price prediction 2030",
       "lgns token price chart",
-      "lgns token price hindi"
+      "lgns token price hindi",
+      "lgns coin price today",
+      "what is lgns coin",
+      "lgns coin price chart",
+      "lgns coin price in usd",
+      "lgns coin price in india",
+      "lgns coin price today inr"
     ],
     "ko": [
       "Origin Defi",
@@ -1171,26 +1179,24 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix protocol",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
-      "awake helix.io",
       "awake helix price",
+      "awake helix.io",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
       "lgns coin price in india",
-      "lgns coin price in india today",
       "lgns coin price in india 2027",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2026",
       "lgns coin price in india 2025",
-      "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
+      "does coin price today",
       "lgns swap",
       "lgns price",
       "lgns coin price",
@@ -1426,9 +1432,8 @@
       "keyword": "ailgns earn liquidity helper",
       "lang": "en",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
-      "url": "https://ailgns.dev/#/earn",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns fast oracle 10 min",
@@ -1501,6 +1506,13 @@
       "status": "covered"
     },
     {
+      "keyword": "AiLGNS Liquidity Helper (#/earn) Guide: Single-Token LP Zap, Gauge Claim & 0-Tax Unsplit",
+      "lang": "en",
+      "slug": "ailgns-earn-one-click-lp-liquidity-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS LP Carpool (442 Split) Guide: Single-Token Pooling, Verified Vault, Pre-Launch Refund & 3-Day Payouts",
       "lang": "en",
       "slug": "ailgns-lp-match-single-token-carpool-guide",
@@ -1525,9 +1537,8 @@
       "keyword": "ailgns lp remove liquidity helper",
       "lang": "en",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
-      "url": "https://ailgns.dev/#/earn",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns multichain swap aggregator",
@@ -2925,11 +2936,43 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "lgns coin price chart",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns coin price in india",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "lgns coin price in usd",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price today",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price today inr",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "lgns collateral lending dai",
@@ -3294,6 +3337,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origin defi",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -3343,6 +3394,22 @@
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/en/origindefi-stake-bond-turbine-workflow/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origin defined",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "origin definizione",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin LGNS (origindefi.io) Official Website, Non-Custodial Invite Registration & Anti-Scam Guide",
@@ -3885,9 +3952,8 @@
       "keyword": "unsplit lp zero tax anubis",
       "lang": "en",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
-      "url": "https://ailgns.dev/#/earn",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "usdc",
@@ -3937,6 +4003,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "what is lgns coin",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "what is staking mean",
@@ -4014,6 +4088,13 @@
       "lang": "hi",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
       "url": "https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "AiLGNS लिक्विडिटी हेल्पर (#/earn) गाइड: सिंगल-टोकन LP ज़ैप, क्लेम और 0-टैक्स अनस्प्लिट",
+      "lang": "hi",
+      "slug": "ailgns-earn-one-click-lp-liquidity-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-earn-one-click-lp-liquidity-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -4122,6 +4203,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "does coin price today",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "India Beginner Guide: Origin LGNS, AWAKE HELIX Genesis Plan aur Safe Registration",
       "lang": "hi",
       "slug": "india-beginner-anubis-lgns-awakehelix-walkthrough",
@@ -4146,14 +4235,6 @@
     },
     {
       "keyword": "lgns coin price in india 2025",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price in india 2026",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4194,22 +4275,6 @@
     },
     {
       "keyword": "lgns coin price in india in hindi",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price in india today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price in india today live",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4612,9 +4677,15 @@
       "keyword": "ailgns 유동성 도우미",
       "lang": "ko",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
-      "url": "https://ailgns.dev/#/earn",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 유동성 도우미(#/earn) 가이드: 단일 코인 LP 합성·보상 수령·무세금 해제",
+      "lang": "ko",
+      "slug": "ailgns-earn-one-click-lp-liquidity-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 제네시스 도메인 배당",
@@ -4712,14 +4783,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "awake helix io",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "AWAKE HELIX 제네시스 플랜(Genesis Plan) 완벽 정리: AiLGNS 컨트랙트 및 공식 초대 링크 가입",
       "lang": "ko",
       "slug": "awake-helix-genesis-plan-guide",
@@ -4789,14 +4852,6 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "Origin Defi",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -5523,9 +5578,15 @@
       "keyword": "ailgns 流动性助手",
       "lang": "zh",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
-      "url": "https://ailgns.dev/#/earn",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 流动性助手（#/earn）教程：单币一键合成 LP、领排放与 0 税拆原币",
+      "lang": "zh",
+      "slug": "ailgns-earn-one-click-lp-liquidity-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 涡轮业绩查询",
@@ -6087,6 +6148,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "awake helix io",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "awake helix 抢算力 00:00 12:00",
       "lang": "zh",
       "slug": "ailgns-power-hashrate-accelerator-guide",
@@ -6281,9 +6350,8 @@
       "keyword": "helix gauge 撤押 5% pol",
       "lang": "zh",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
-      "url": "https://ailgns.dev/#/earn",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "helix业绩",
@@ -6594,9 +6662,8 @@
       "keyword": "lp 怎么0税拆回原币",
       "lang": "zh",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
-      "url": "https://ailgns.dev/#/earn",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lp 拼车 3天结息 锁30天",
@@ -8685,9 +8752,8 @@
       "keyword": "单币一键合成 lp",
       "lang": "zh",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
-      "url": "https://ailgns.dev/#/earn",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "单币拼车",
@@ -9598,23 +9664,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁币在线下载app",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "奥拉丁币最新行情今天",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "奥拉丁平台如何提现",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9655,14 +9705,6 @@
     },
     {
       "keyword": "奥拉丁货币最新消息",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "奥拉丁钱包地址",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -13606,14 +13648,6 @@
     },
     {
       "keyword": "起源LGNS价格",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "起源LGNS官网",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
