@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "bddabbffbd36483fb9a9217abc912b0420c7c8fc95ac559b61372a0d9ba5aa62"
+    "h": "f109fc90b057d4dc07088c44991dfa6bc8ad9d43c9deb9834844c3c9b9c94975"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -205,11 +205,11 @@
   },
   "/reference/en/lgns-ailgns-price-contract/": {
     "d": "2026-12-10",
-    "h": "2e07686707d912b88d8596f7db9c7e9c8a8c52031bfb6c2818a4223fec71cc19"
+    "h": "621587427b4cd23a50418433a70592c0ced54038034a7dbe8a5edebb886daab7"
   },
   "/reference/en/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-10",
-    "h": "248afe3c892f4474b5cd2f01da8ad8696be8509865c01fa3f5afd915d0ec1766"
+    "h": "3ad18b103a03b0dfd6dc5d45c3ab3813f2df3429caa040cd648ab0ba8b07e4e4"
   },
   "/reference/en/lgns-staking-turbine/": {
     "d": "2026-12-10",
@@ -257,11 +257,11 @@
   },
   "/reference/en/origindefi-io-guide/": {
     "d": "2026-12-10",
-    "h": "5c5444214030b919b4ccca787d452225e0b6da46229c1ba9316ef07f9dcf0f19"
+    "h": "3a26b52ada424cb84a2e87c746e2e7a5c2ea1aeac808a901d046ff652964ffb3"
   },
   "/reference/en/origindefi-io-price-value-tracker/": {
     "d": "2026-12-10",
-    "h": "be3a6567950d70c65d886fb8f9823bbb17c6410e779690a775c7a597e8683cde"
+    "h": "fa485876f8a41bc48f45d268130ca70572557c190f5dc637cd397ea37ad67f66"
   },
   "/reference/en/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-10",
@@ -309,7 +309,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "a41e4ac66c419d8ef5c892f056e3f72af42ae3b15aeeb4d8c52f43e4f6b10509"
+    "h": "bebb6c2f40312514f8a5194f26a78172f2c3d01e71d1698ff98e926cec867ac0"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -489,11 +489,11 @@
   },
   "/reference/hi/lgns-ailgns-price-contract/": {
     "d": "2026-12-10",
-    "h": "002f42685298948ce5aba58a8971c4067dbafc14c4ce28622a7ea0b024d0080f"
+    "h": "78905c08c51428adbcd251ce96bc521e66d5067a06a8812912eaf4684ab168e5"
   },
   "/reference/hi/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-10",
-    "h": "00c8caddb66d965d93d2d0c738a77390d0b4ca633f6febfcb6fcf10010ab57e4"
+    "h": "9805b5a673888c4d602445ae144ce22dec28b0a3aa1da41641839734217545fb"
   },
   "/reference/hi/lgns-staking-turbine/": {
     "d": "2026-12-10",
@@ -537,11 +537,11 @@
   },
   "/reference/hi/origindefi-io-guide/": {
     "d": "2026-12-10",
-    "h": "38d4d2373a2c2f0e2fb87eda6dc264ebc02132a797bfbb948aa33efe2c33d9e9"
+    "h": "e0b1270053ace819b18cd68c0bbaef92ea726e5aba3b58cdb475b21f347de751"
   },
   "/reference/hi/origindefi-io-price-value-tracker/": {
     "d": "2026-12-10",
-    "h": "9bc6b333c5099a9c3ce93238286ea49c3c93f49121715a7d39ea117b3e5e8e24"
+    "h": "4a19a4aa0f62ed2cab79dc94b79632cd3b1641b154a41866d947a22d834de44b"
   },
   "/reference/hi/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-10",
@@ -589,7 +589,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "403633de6585bb309440d47fa29421a519a1fe211a5f702bc2b8f25a34494034"
+    "h": "00685cb25a51dcff1a593c610d17f3963d2d1303f94837ef8c3b3c897fd47395"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -769,11 +769,11 @@
   },
   "/reference/ko/lgns-ailgns-price-contract/": {
     "d": "2026-12-10",
-    "h": "989f057160906ee3a45df9d426309ad4a7e0f826e767dccb359c2a796292f757"
+    "h": "482432a48dd7162f8024b148c1d15c1b5fa8346d3740bb0cc9f456648fbcd85f"
   },
   "/reference/ko/lgns-coin-price-india-inr-guide/": {
-    "d": "2026-12-09",
-    "h": "071ec614d4d657bf6b74a50b6929f830b5fa5e32f28905fd02ff43be78914d08"
+    "d": "2026-12-10",
+    "h": "e16075985274e793e0486b2310772866f83e926a5fab2244e108bbe8346821ab"
   },
   "/reference/ko/lgns-staking-turbine/": {
     "d": "2026-12-10",
@@ -817,11 +817,11 @@
   },
   "/reference/ko/origindefi-io-guide/": {
     "d": "2026-12-10",
-    "h": "cce87ee61164f84bafaff0a133c884d6f3420df41df3651142b4807633dd485f"
+    "h": "c59923d17c903ceed859395b289acbde376f950a73f05d476a5993072c970bf8"
   },
   "/reference/ko/origindefi-io-price-value-tracker/": {
     "d": "2026-12-10",
-    "h": "fafa1a0d9a0c52a8cedf397285482500e8788b4633136d35f3907221733025f0"
+    "h": "880eb825846d509af1f8104be76f720ae7560b9256b1b2e975c5ce0fd462fd3b"
   },
   "/reference/ko/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-10",
@@ -869,7 +869,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "a8d74c5f7c772a939f9d8b8ec4d7e77e02e0582dead1e1a02f82f09099e6c5c6"
+    "h": "ad446e465c77a94305a6ab4da81c5117efdfa7b4ec18ec31b70344549e45a767"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -1069,11 +1069,11 @@
   },
   "/reference/zh/lgns-ailgns-price-contract/": {
     "d": "2026-12-10",
-    "h": "8713ea52cb4aebe962bf158565fdbd4b817e73f6695c396eeef29745eb4d7267"
+    "h": "05af5c795f5627e247ed76a4c70975224b30c857f1e569d0fac1f7d21d42df79"
   },
   "/reference/zh/lgns-coin-price-india-inr-guide/": {
     "d": "2026-12-10",
-    "h": "6c1fca6a2c0962366ef0c0ebb5c9253be3dcf2a3a85870090f920f665a585b2e"
+    "h": "a2d287615fc20c4924a848913c75d336ac5a4152f63fad1ab2bc4512f810b6cf"
   },
   "/reference/zh/lgns-staking-turbine/": {
     "d": "2026-12-10",
@@ -1121,11 +1121,11 @@
   },
   "/reference/zh/origindefi-io-guide/": {
     "d": "2026-12-10",
-    "h": "5fdccd618bf1bfda485ae244dced3404206d96d7362be40bd5834594bb4962c5"
+    "h": "f5eaf37020131fc49265d12ead759b67f1d89bca30ab9239e8e37a213a29c720"
   },
   "/reference/zh/origindefi-io-price-value-tracker/": {
     "d": "2026-12-10",
-    "h": "c5a336a0035e0ff93c731cfa8bdb7ec569f0a99f40403da10c366a7597703757"
+    "h": "f081923ca81e802f244058c04ab848728e522e61a3d4593cd9c1ff8504aa509e"
   },
   "/reference/zh/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-10",

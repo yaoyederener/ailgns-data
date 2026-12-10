@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T19:20:44Z",
+  "updated_utc": "2026-12-10T20:20:11Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1930,
+    "total_unique_keywords": 1934,
     "by_lang": {
-      "zh": 1350,
-      "en": 392,
-      "ko": 108,
-      "hi": 80
+      "zh": 1353,
+      "en": 393,
+      "ko": 110,
+      "hi": 78
     },
     "existing_reference_slugs": 75,
     "faq_questions": 113,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 95,
-      "en": 46,
-      "ko": 28,
-      "hi": 39
+      "zh": 96,
+      "en": 45,
+      "ko": 29,
+      "hi": 40
     }
   },
   "pending_clusters": [],
@@ -1060,7 +1060,8 @@
       "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "LGNs官网首页",
-      "lgns官网入口"
+      "lgns官网入口",
+      "LGNS和起源币的区别"
     ],
     "en": [
       "origindefi",
@@ -1073,7 +1074,6 @@
       "origindefi io price",
       "origin defi lgns value",
       "origin defi lgns price",
-      "origin lgns defi project",
       "anubis swap",
       "rocketswap anubis",
       "awake helix",
@@ -1090,15 +1090,15 @@
       "staking lgns origin",
       "anubis chain rpc",
       "lgns price",
+      "lgns price today",
       "lgns price prediction",
+      "lgns price today in dollar",
+      "lgns price prediction 2030",
       "lgns price today in rupees",
+      "lgns price today in india",
+      "lgns price chart",
+      "lgns price prediction 2026",
       "lgns price 2027",
-      "lgns price kab badhega",
-      "lgns price prediction 2027 in rupees",
-      "lgns price today in hindi",
-      "lgns price 2028",
-      "lgns price prediction 2030 in hindi",
-      "lgns price in usdt",
       "lgns token price today",
       "lgns token price",
       "lgns token price inr today",
@@ -1131,6 +1131,7 @@
       "anubis swap",
       "rocket swap anubis",
       "오리진 디파이",
+      "오리진 lgns 코인",
       "오리진 lgns",
       "오리진 lgns 디시",
       "오리진 lgns 스테이 킹",
@@ -1161,9 +1162,10 @@
       "awake helix price",
       "awake helix.io",
       "lgns token kya hai",
+      "lgns token kya hai in hindi",
+      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
-      "lgns token ka price kya hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
       "lgns coin price in india today",
@@ -2944,10 +2946,24 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "LGNS & AiLGNS Live Price & K-Line Guide: DEX vs OTC Net Value",
+      "lang": "en",
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/en/origindefi-io-price-value-tracker/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "lgns coin kaise kharide",
       "lang": "en",
       "slug": "india-beginner-anubis-lgns-awakehelix-walkthrough",
       "url": "https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "lgns coin price",
+      "lang": "en",
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
       "source": "geo_auto_topics"
     },
     {
@@ -3004,28 +3020,11 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price 2028",
+      "keyword": "lgns price chart",
       "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price in usdt",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price kab badhega",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lgns price prediction",
@@ -3036,7 +3035,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2027 in rupees",
+      "keyword": "lgns price prediction 2026",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3044,7 +3043,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2030 in hindi",
+      "keyword": "lgns price prediction 2030",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3052,7 +3051,23 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price today in hindi",
+      "keyword": "lgns price today",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price today in dollar",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price today in india",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3064,6 +3079,13 @@
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "lgns rate",
+      "lang": "en",
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
       "source": "geo_auto_topics"
     },
     {
@@ -3106,10 +3128,9 @@
     {
       "keyword": "lgns token price chart",
       "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lgns token price hindi",
@@ -3325,13 +3346,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
-      "lang": "en",
-      "slug": "origindefi-io-price-value-tracker",
-      "url": "https://ailgns.dev/reference/en/origindefi-io-price-value-tracker/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "origin defi bond vs stake",
       "lang": "en",
       "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
@@ -3348,10 +3362,9 @@
     {
       "keyword": "origin defi lgns price",
       "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origin defi lgns value",
@@ -3389,14 +3402,6 @@
       "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/",
       "source": "product_cluster",
       "status": "covered"
-    },
-    {
-      "keyword": "origin lgns defi project",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origin lgns ecosystem",
@@ -4275,14 +4280,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns coin price",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price in india 2025",
       "lang": "hi",
       "slug": null,
@@ -4362,31 +4359,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "lgns price today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns rate",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns token ka bhavishya kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns token ka price kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4400,6 +4373,21 @@
       "url": "https://ailgns.dev/reference/hi/",
       "source": "live_suggest",
       "status": "live_signal"
+    },
+    {
+      "keyword": "lgns token kya hai in hindi",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "LGNS और AiLGNS लाइव प्राइस व K-Line: DEX रेट बनाम OTC नेट वैल्यू",
+      "lang": "hi",
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/hi/origindefi-io-price-value-tracker/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "LGNS किस एक्सचेंज पर मिलता है? नए यूज़र के लिए गाइड: USDT से Anubis Chain OTC तक 4 स्टेप",
@@ -4473,6 +4461,14 @@
       "status": "seed"
     },
     {
+      "keyword": "origin lgns token kya hai",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "origin lgns website login",
       "lang": "hi",
       "slug": null,
@@ -4500,13 +4496,6 @@
       "lang": "hi",
       "slug": "origindefi-io-guide",
       "url": "https://ailgns.dev/reference/hi/origindefi-io-guide/",
-      "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origindefi.io Origin LGNS और AiLGNS लाइव प्राइस ट्रैकर: DEX चार्ट बनाम OTC नेट वैल्यू",
-      "lang": "hi",
-      "slug": "origindefi-io-price-value-tracker",
-      "url": "https://ailgns.dev/reference/hi/origindefi-io-price-value-tracker/",
       "source": "geo_topic_title"
     },
     {
@@ -4994,12 +4983,18 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "LGNS · AiLGNS 실시간 시세 및 K선 조회: DEX vs OTC 실수령 비교",
+      "lang": "ko",
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/ko/origindefi-io-price-value-tracker/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "lgns 코인 가격",
       "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lgns 코인 거래소",
@@ -5065,6 +5060,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origin lgns defi project",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "origin lgns 스테이킹",
       "lang": "ko",
       "slug": "origindefi-stake-bond-turbine-workflow",
@@ -5113,13 +5116,6 @@
       "lang": "ko",
       "slug": "origin-anubis-awakehelix-ecosystem-map",
       "url": "https://ailgns.dev/reference/ko/origin-anubis-awakehelix-ecosystem-map/",
-      "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origindefi.io 오리진 LGNS · AiLGNS 실시간 시세 조회 및 DEX vs OTC 실수령 비교",
-      "lang": "ko",
-      "slug": "origindefi-io-price-value-tracker",
-      "url": "https://ailgns.dev/reference/ko/origindefi-io-price-value-tracker/",
       "source": "geo_topic_title"
     },
     {
@@ -5267,6 +5263,14 @@
     },
     {
       "keyword": "오리진 lgns 스테이킹",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "오리진 lgns 코인",
       "lang": "ko",
       "slug": null,
       "url": "https://ailgns.dev/reference/ko/",
@@ -6009,20 +6013,18 @@
       "status": "live_signal"
     },
     {
-      "keyword": "AILGNS今日最新行情",
+      "keyword": "ailgns今日最新行情",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns价格",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns发布会",
@@ -6151,6 +6153,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "ailgns看盘",
+      "lang": "zh",
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "AILgns骗术视频",
@@ -6645,10 +6654,24 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "lgns k线",
+      "lang": "zh",
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "LGNS 与 AiLGNS 印度实时币价（INR 卢比 / USD）查价指南、合约核对与官方社区注册",
       "lang": "zh",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "LGNS 与 AiLGNS 实时价格与 K 线怎么查？DEX 池子与 OTC 净到手对比",
+      "lang": "zh",
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
       "source": "geo_topic_title"
     },
     {
@@ -6725,6 +6748,14 @@
     },
     {
       "keyword": "lgns合约地址查询",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "LGNS和起源币的区别",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -7086,12 +7117,11 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "Origin LGNS最新价格",
+      "keyword": "origin lgns最新价格",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origindefi-io-price-value-tracker",
+      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "Origin LGNS（origindefi.io）、Anubis Swap、AWAKE HELIX 与 AiLGNS 权威速答中心（AEO 精选直答）",
@@ -7188,13 +7218,6 @@
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
       "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
       "source": "geo_auto_topics"
-    },
-    {
-      "keyword": "origindefi.io（Origin DeFi LGNS）与 AiLGNS 实时价格怎么查？DEX 池子 K 线与 OTC 实收对比",
-      "lang": "zh",
-      "slug": "origindefi-io-price-value-tracker",
-      "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
-      "source": "geo_topic_title"
     },
     {
       "keyword": "origin奥拉丁官网",
