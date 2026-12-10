@@ -52,6 +52,16 @@ BRAND_RE = re.compile(
     re.I,
 )
 
+# 联想词还必须带本生态的词根。只含 anubis / 涡轮 / 质押 / staking 这类通用词的联想词
+# （埃及神话、游戏角色、涡轮泵、公司质押、origin defined……）和本站无关，不进词库。
+CORE_RE = re.compile(
+    r"origindefi|origin\s*defi(?![a-z])|origin\s*lgns|awake\s*helix|awakehelix|ailgns|lgns|"
+    r"奥拉丁|螺旋觉醒|오리진|rocket\s*swap|"
+    r"(?:anubis|阿努比斯|아누비스).*(?:chain|swap|rpc|bridge|\bdai\b|\bgas\b|链|체인|스왑)|"
+    r"(?:chain|swap|rpc|bridge).*anubis",
+    re.I,
+)
+
 # 候选题目的搜索意图已被另一个 slug 的现有专题回答时，不再重复写，免得出现两篇近似页面。
 # 键：候选 slug；值：已经覆盖它的现有专题 slug。对应专题不在了，候选会自动恢复。
 COVERED_BY = {
@@ -291,7 +301,7 @@ def clean_suggestions(items: list) -> list:
             continue
         if NOISE_RE.search(s):
             continue
-        if not BRAND_RE.search(s):
+        if not BRAND_RE.search(s) or not CORE_RE.search(s):
             continue
         seen.add(k)
         out.append(s)

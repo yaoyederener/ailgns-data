@@ -333,7 +333,8 @@
         "AiLGNS 和 LGNS 區別",
         "difference between LGNS and AiLGNS",
         "AiLGNS LGNS 차이",
-        "AiLGNS और LGNS में अंतर"
+        "AiLGNS और LGNS में अंतर",
+        "origin lgns ecosystem tokens"
       ],
       "sources": {
         "zh": "https://ailgns.dev/reference/zh/ailgns-vs-lgns-vs-awake-helix/",
@@ -471,9 +472,14 @@
       "slug": "glgns-flgns-otc-trading-lending-guide",
       "queries": [
         "gLGNS 场外交易",
-        "fLGNS OTC",
+        "gLGNS OTC",
+        "gLGNS 换 DAI",
+        "gLGNS 場外交易",
         "AiLGNS 借贷",
-        "gLGNS fLGNS lending"
+        "AiLGNS 抵押借 DAI",
+        "gLGNS lending",
+        "gLGNS OTC 거래",
+        "gLGNS OTC ट्रेडिंग"
       ],
       "sources": {
         "zh": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
@@ -1884,8 +1890,7 @@
       "queries": [
         "glgns token anubis",
         "lgns collateral lending dai",
-        "ailgns lending guide",
-        "origin lgns ecosystem tokens"
+        "ailgns lending guide"
       ],
       "sources": {
         "zh": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
