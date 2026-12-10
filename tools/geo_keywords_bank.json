@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T16:21:00Z",
+  "updated_utc": "2026-12-10T16:53:17Z",
   "site": "https://ailgns.dev",
   "stats": {
     "total_unique_keywords": 1910,
     "by_lang": {
-      "zh": 1345,
-      "en": 385,
-      "ko": 105,
-      "hi": 75
+      "zh": 1343,
+      "en": 386,
+      "ko": 104,
+      "hi": 77
     },
     "existing_reference_slugs": 74,
     "faq_questions": 113,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 98,
+      "zh": 96,
       "en": 45,
-      "ko": 27,
-      "hi": 35
+      "ko": 28,
+      "hi": 39
     }
   },
   "pending_clusters": [],
@@ -1057,21 +1057,19 @@
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
       "AILGNS是什么意思",
-      "LGNs有自己的公链吗",
-      "lgns工作站",
-      "LGNS奥拉丁币投资风险评估",
+      "lgns合约地址查询",
       "怎么查LGNS合约地址",
+      "LGNs官网首页",
       "lgns官网入口",
-      "LGNS工具站服务器",
-      "lgns官网"
+      "LGNS和起源币的区别"
     ],
     "en": [
-      "origindefi",
+      "origin defi",
       "origin defi lgns",
       "origindefi io lgns",
-      "origindefi io review",
       "origindefi.io",
       "origindefi.io lgns",
+      "origindefi io review",
       "origindefi io price",
       "origin defi lgns value",
       "origin defi lgns price",
@@ -1123,11 +1121,12 @@
       "origin defi stake",
       "origindefi lo",
       "origin defi lgns value",
+      "origin defi lgns price",
+      "origin lgns defi project",
       "awake helix",
       "awake helix protocol",
       "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix io",
       "anubis swap",
       "rocket swap anubis",
       "오리진 디파이",
@@ -1142,12 +1141,12 @@
       "아누비스 체인"
     ],
     "hi": [
-      "origindefi",
+      "origin defi",
       "origin defi lgns",
       "origindefi io lgns",
-      "origindefi io review",
       "origindefi.io",
       "origindefi.io lgns",
+      "origindefi io review",
       "origindefi io price",
       "origin lgns login",
       "origin lgns login app",
@@ -1156,27 +1155,31 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix genesis plan",
       "awake helix protocol",
+      "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix price",
       "awake helix.io",
+      "awake helix price",
       "lgns token kya hai",
-      "lgns token kya hai in hindi",
-      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
+      "lgns token ka price kya hai",
       "lgns coin price in india",
-      "lgns coin price in india 2027",
       "lgns coin price in india today",
+      "lgns coin price in india 2027",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2025",
       "lgns coin price in india 2026",
+      "lgns coin price in india 2025",
       "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
-      "lgns swap"
+      "lgns swap",
+      "lgns price",
+      "lgns coin price",
+      "lgns price today",
+      "lgns coin",
+      "lgns rate"
     ]
   },
   "keywords": [
@@ -3292,6 +3295,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origin defi",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -4208,6 +4219,22 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "lgns coin",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns coin price in india 2025",
       "lang": "hi",
       "slug": null,
@@ -4287,6 +4314,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "lgns rate",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns token ka bhavishya kya hai",
       "lang": "hi",
       "slug": null,
@@ -4295,7 +4330,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka rate kya hai",
+      "keyword": "lgns token ka price kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4303,7 +4338,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token kya hai in hindi",
+      "keyword": "lgns token ka rate kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4380,14 +4415,6 @@
       "url": "https://ailgns.dev/reference/hi/",
       "source": "seed",
       "status": "seed"
-    },
-    {
-      "keyword": "origin lgns token kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origin lgns website login",
@@ -4938,14 +4965,6 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "Origin Defi",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -6585,7 +6604,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "LGNS奥拉丁币投资风险评估",
+      "keyword": "lgns合约地址查询",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -6593,7 +6612,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns官网",
+      "keyword": "LGNS和起源币的区别",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -6609,15 +6628,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns工作站",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "LGNS工具站服务器",
+      "keyword": "LGNs官网首页",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -6637,14 +6648,6 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
-    },
-    {
-      "keyword": "LGNs有自己的公链吗",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "lgns没到",

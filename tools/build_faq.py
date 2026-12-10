@@ -403,6 +403,7 @@ DISCOVERY_QUERIES = (
     ('aeo-direct-answers', ('AiLGNS AEO', 'AiLGNS FAQ answers', 'Origin LGNS Anubis AWAKE HELIX 速答')),
     ('origindefi-io-guide', ('origindefi.io', 'Origin DeFi', 'Origin LGNS 官网', '奥拉丁 LGNS')),
     ('anubis-origindefi-swap', ('anubis.origindefi.io/swap', 'Anubis Swap', '阿努比斯 swap', '아누비스 스왑')),
+    ('anubis-lgns-sell-tax-vs-otc', ('LGNS 卖出税', 'LGNS 卖出手续费', 'LGNS 賣出稅', 'LGNS sell tax', 'LGNS 매도세', 'LGNS सेल टैक्स')),
     ('awakehelix-io-swap-community', ('awakehelix.io', 'AWAKE HELIX', '螺旋觉醒')),
     ('awakehelix-lp-liquidity-sell-guide', ('AiLGNS LP 怎么卖', 'AiLGNS LP 怎么拆', 'AWAKE HELIX 移除流动性', 'AiLGNS LP 怎麼賣', 'AWAKE HELIX 유동성 제거', 'AiLGNS LP कैसे बेचें')),
     ('origin-lgns-korea-beginner-guide', ('LGNS 在哪个交易所买', 'LGNS 在哪個交易所買', 'LGNS coin exchange', 'where to buy LGNS coin', 'LGNS कहाँ से खरीदें')),
