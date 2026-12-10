@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T10:19:52Z",
+  "updated_utc": "2026-12-10T10:51:57Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1900,
+    "total_unique_keywords": 1903,
     "by_lang": {
-      "zh": 1351,
+      "zh": 1350,
       "en": 385,
-      "ko": 95,
-      "hi": 69
+      "ko": 96,
+      "hi": 72
     },
     "existing_reference_slugs": 67,
     "faq_questions": 113,
     "covered_clusters": 37,
     "pending_clusters": 6,
     "live_harvest_counts": {
-      "zh": 120,
+      "zh": 119,
       "en": 58,
       "ko": 29,
-      "hi": 38
+      "hi": 41
     }
   },
   "pending_clusters": [
@@ -1015,16 +1015,15 @@
       "奥拉丁LGNS最新价格",
       "奥拉丁货币最新消息",
       "奥拉丁诈骗案的详细经过",
-      "奥拉丁项目首码",
-      "奥拉丁一般寿命",
+      "奥拉丁的最新公告",
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
+      "奥拉丁今日最新行情",
       "奥拉丁官网",
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
-      "奥拉丁的最新公告",
       "origin奥拉丁官网",
       "奥拉丁中国官方网站",
       "奥拉丁助手",
@@ -1057,15 +1056,15 @@
       "LGNS质押网址",
       "公司质押比例多少为好",
       "lgns 涡轮增压器 提不出来是为什么",
-      "lgns涡轮提不出来是为什么",
-      "lgns涡轮里面的获取为什么领不出来",
-      "lgns涡轮",
-      "lgns涡轮提取最简单三个步骤",
-      "lgns涡轮提取需要DAI币",
-      "lgns涡轮的具体视频",
       "立式涡轮泵和长轴深井泵",
       "立式涡轮泵厂家",
       "立式涡轮泵结构图",
+      "立式涡轮泵",
+      "立式涡轮蜗杆减速机",
+      "LG涡轮洗衣机过滤网怎么清洗",
+      "gs4涡轮电磁阀",
+      "hks涡轮",
+      "涡轮GLD",
       "ailgns价格",
       "AILGNS币的价格会不会影响lgns币价格",
       "ailgns早上7点为所价格相对低",
@@ -1094,7 +1093,6 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
-      "origin defi",
       "origin definizione",
       "origin defined",
       "origindefi.io lgns",
@@ -1125,6 +1123,7 @@
       "staking origin lgns adalah",
       "apa itu origin staking lgns",
       "what is staking mean",
+      "staking lgns origin",
       "anubis chain rpc",
       "are the gold gods chains real",
       "lgns price",
@@ -1180,12 +1179,13 @@
       "아누비스 체인"
     ],
     "hi": [
-      "origindefi",
+      "origin defi",
       "origin defi lgns",
+      "origin define",
       "origindefi io lgns",
-      "origindefi io review",
       "origindefi.io",
       "origindefi.io lgns",
+      "origindefi io review",
       "origindefi io price",
       "origin lgns login",
       "origin lgns login app",
@@ -1194,24 +1194,26 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix genesis plan",
       "awake helix protocol",
+      "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix price",
       "awake helix.io",
+      "awake helix price",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
       "lgns coin price in india",
+      "lgns coin price in india today",
       "lgns coin price in india 2027",
       "lgns coin price in india in hindi",
+      "lgns coin price in india 2026",
       "lgns coin price in india 2025",
+      "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
-      "does coin price today",
       "lgns swap",
       "lgns price",
       "lgns coin price",
@@ -3339,14 +3341,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "origin defi",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -3850,6 +3844,14 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "staking lgns origin",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "staking origin lgns adalah",
       "lang": "en",
       "slug": null,
@@ -4224,14 +4226,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "does coin price today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "India Beginner Guide: Origin LGNS, AWAKE HELIX Genesis Plan aur Safe Registration",
       "lang": "hi",
       "slug": "india-beginner-anubis-lgns-awakehelix-walkthrough",
@@ -4256,6 +4250,14 @@
     },
     {
       "keyword": "lgns coin price in india 2025",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price in india 2026",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4296,6 +4298,22 @@
     },
     {
       "keyword": "lgns coin price in india in hindi",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price in india today",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price in india today live",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4389,6 +4407,14 @@
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/hi/origindefi-stake-bond-turbine-workflow/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origin define",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin LGNS (origindefi.io) आधिकारिक वेबसाइट, सुरक्षित इनवाइट रजिस्ट्रेशन और स्कैम जांच गाइड",
@@ -4912,6 +4938,14 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "Origin Defi",
+      "lang": "ko",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/ko/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -6427,6 +6461,14 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "gs4涡轮电磁阀",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "helix gauge 撤押 5% pol",
       "lang": "zh",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
@@ -6453,6 +6495,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "hks涡轮",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "https anubis origindefi io",
@@ -6633,54 +6683,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "lgns涡轮",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns涡轮提不出来是为什么",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns涡轮提取最简单三个步骤",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns涡轮提取需要DAI币",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns涡轮的具体视频",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns涡轮里面的获取为什么领不出来",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns看不到",
       "lang": "zh",
       "slug": "faq",
@@ -6753,6 +6755,14 @@
     },
     {
       "keyword": "LGNS质押网址",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "LG涡轮洗衣机过滤网怎么清洗",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9716,7 +9726,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁一般寿命",
+      "keyword": "奥拉丁中国官方网站",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9724,7 +9734,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁中国官方网站",
+      "keyword": "奥拉丁今日最新行情",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -9813,14 +9823,6 @@
     },
     {
       "keyword": "奥拉丁货币最新消息",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "奥拉丁项目首码",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -12265,6 +12267,14 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "涡轮GLD",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "涡轮业绩",
       "lang": "zh",
       "slug": "faq",
@@ -12846,6 +12856,14 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "立式涡轮泵",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "立式涡轮泵厂家",
       "lang": "zh",
       "slug": null,
@@ -12863,6 +12881,14 @@
     },
     {
       "keyword": "立式涡轮泵结构图",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "立式涡轮蜗杆减速机",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",

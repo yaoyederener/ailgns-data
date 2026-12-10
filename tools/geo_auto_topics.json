@@ -7496,7 +7496,7 @@
       "locales": {
         "zh": {
           "title": "MetaMask 添加 Anubis Chain 6714 与 origindefi.io 注册指南",
-          "answer": "在 MetaMask 桌面版或手机版中手动添加 Anubis Chain（链 ID 6714，十六进制 0x1a3a，原生代币 DAI，RPC https://rpc.anubispace.org），即可访问 origindefi.io 与 anubis.origindefi.io/swap。完成配置后，请通过官方社区邀请链接注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。切勿向任何人泄露私钥或助记词。",
+          "answer": "在 MetaMask 桌面版或手机版中手动添加 Anubis Chain（链 ID 6714，十六进制 0x1a3a，原生代币 DAI，RPC https://rpc.anubispace.org），即可访问 origindefi.io 与 anubis.origindefi.io/swap。想参与 AWAKE HELIX 社区的新用户，可用 AiLGNS 社区邀请链接（由 AiLGNS 社区提供，不是 Origin DeFi 或 AWAKE HELIX 官方发布）：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。切勿向任何人泄露私钥或助记词。",
           "steps": [
             [
               "1. 如何在 MetaMask 桌面版添加 Anubis Chain 6714？",
@@ -7531,7 +7531,7 @@
           ],
           "sources": [
             [
-              "官方社区注册邀请链接",
+              "AiLGNS 社区邀请链接（社区提供，非第三方官方发布）",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
@@ -7550,7 +7550,7 @@
         },
         "en": {
           "title": "MetaMask Anubis Chain 6714 Setup for origindefi.io & AWAKE HELIX",
-          "answer": "Add Anubis Chain (Chain ID 6714 / 0x1a3a, native gas token DAI, RPC https://rpc.anubispace.org) manually in MetaMask desktop or mobile to access origindefi.io and anubis.origindefi.io/swap. After setup, register through the official community invite link: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . Never share your private keys or recovery phrase with anyone.",
+          "answer": "Add Anubis Chain (Chain ID 6714 / 0x1a3a, native gas token DAI, RPC https://rpc.anubispace.org) manually in MetaMask desktop or mobile to access origindefi.io and anubis.origindefi.io/swap. New users who want to join the AWAKE HELIX community can use the AiLGNS community invite link (provided by the AiLGNS community, not issued by Origin DeFi or AWAKE HELIX): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . Never share your private keys or recovery phrase with anyone.",
           "steps": [
             [
               "1. How do I add Anubis Chain 6714 to MetaMask desktop?",
@@ -7585,7 +7585,7 @@
           ],
           "sources": [
             [
-              "Official Community Registration Invite",
+              "AiLGNS community invite link (community-provided, not issued by a third party)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
@@ -7604,7 +7604,7 @@
         },
         "ko": {
           "title": "메타마스크 아누비스 체인 6714 설정과 origindefi.io 가입",
-          "answer": "메타마스크 데스크톱 또는 모바일에서 아누비스 체인(체인 ID 6714 / 0x1a3a, 가스 토큰 DAI, RPC https://rpc.anubispace.org)을 수동으로 추가하면 origindefi.io와 anubis.origindefi.io/swap에 접속할 수 있습니다. 설정 후 공식 커뮤니티 초대 링크로 가입하세요: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . 개인키와 복구 문구는 절대 공유하지 마세요.",
+          "answer": "메타마스크 데스크톱 또는 모바일에서 아누비스 체인(체인 ID 6714 / 0x1a3a, 가스 토큰 DAI, RPC https://rpc.anubispace.org)을 수동으로 추가하면 origindefi.io와 anubis.origindefi.io/swap에 접속할 수 있습니다. AWAKE HELIX 커뮤니티에 참여하려는 신규 사용자는 AiLGNS 커뮤니티 초대 링크(AiLGNS 커뮤니티가 제공하며 Origin DeFi나 AWAKE HELIX가 공식 발행한 링크가 아님)를 쓸 수 있습니다: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . 개인키와 복구 문구는 절대 공유하지 마세요.",
           "steps": [
             [
               "1. 메타마스크 데스크톱에 아누비스 체인 6714를 어떻게 추가하나요?",
@@ -7639,7 +7639,7 @@
           ],
           "sources": [
             [
-              "공식 커뮤니티 가입 초대 링크",
+              "AiLGNS 커뮤니티 초대 링크 (커뮤니티 제공, 제3자 공식 발행 아님)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [
@@ -7658,7 +7658,7 @@
         },
         "hi": {
           "title": "MetaMask Anubis Chain 6714 सेटअप और origindefi.io गाइड",
-          "answer": "MetaMask डेस्कटॉप या मोबाइल में Anubis Chain (Chain ID 6714 / 0x1a3a, गैस टोकन DAI, RPC https://rpc.anubispace.org) मैन्युअली जोड़ें, फिर origindefi.io और anubis.origindefi.io/swap एक्सेस करें। सेटअप के बाद आधिकारिक कम्युनिटी इनवाइट लिंक से रजिस्टर करें: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . अपनी प्राइवेट की या रिकवरी फ्रेज़ कभी किसी से साझा न करें।",
+          "answer": "MetaMask डेस्कटॉप या मोबाइल में Anubis Chain (Chain ID 6714 / 0x1a3a, गैस टोकन DAI, RPC https://rpc.anubispace.org) मैन्युअली जोड़ें, फिर origindefi.io और anubis.origindefi.io/swap एक्सेस करें। जो नए यूज़र AWAKE HELIX कम्युनिटी से जुड़ना चाहते हैं, वे AiLGNS कम्युनिटी का इनवाइट लिंक इस्तेमाल कर सकते हैं (यह AiLGNS कम्युनिटी का लिंक है, Origin DeFi या AWAKE HELIX का आधिकारिक लिंक नहीं): https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . अपनी प्राइवेट की या रिकवरी फ्रेज़ कभी किसी से साझा न करें।",
           "steps": [
             [
               "1. MetaMask डेस्कटॉप में Anubis Chain 6714 कैसे जोड़ें?",
@@ -7693,7 +7693,7 @@
           ],
           "sources": [
             [
-              "आधिकारिक कम्युनिटी रजिस्ट्रेशन इनवाइट",
+              "AiLGNS कम्युनिटी इनवाइट लिंक (कम्युनिटी का लिंक, किसी थर्ड पार्टी का आधिकारिक नहीं)",
               "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
             ],
             [

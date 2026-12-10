@@ -407,6 +407,7 @@ DISCOVERY_QUERIES = (
     ('awakehelix-lp-liquidity-sell-guide', ('AiLGNS LP 怎么卖', 'AiLGNS LP 怎么拆', 'AWAKE HELIX 移除流动性', 'AiLGNS LP 怎麼賣', 'AWAKE HELIX 유동성 제거', 'AiLGNS LP कैसे बेचें')),
     ('origin-lgns-korea-beginner-guide', ('LGNS 在哪个交易所买', 'LGNS 在哪個交易所買', 'LGNS coin exchange', 'where to buy LGNS coin', 'LGNS कहाँ से खरीदें')),
     ('verify-lgns-ailgns-safety', ('오리진 lgns 사기',)),
+    ('metamask-anubis-chain-origindefi-setup', ('MetaMask 添加 Anubis 链', '小狐狸钱包 添加 Anubis 链', 'MetaMask 新增 Anubis 鏈', '메타마스크 아누비스 체인 추가', 'MetaMask में Anubis Chain कैसे जोड़ें')),
 )
 
 
