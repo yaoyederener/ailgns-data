@@ -394,7 +394,7 @@ DISCOVERY_QUERIES = (
     ('lgns-staking-turbine', ('LGNS 涡轮助手', 'Origin DeFi 涡轮', 'LGNS staking turbine', '涡轮助手')),
     ('ailgns-names', ('.ailgns 域名', 'AiLGNS 域名注册', 'AiLGNS names')),
     ('glgns-flgns-otc-trading-lending-guide', ('gLGNS 场外交易', 'fLGNS OTC', 'AiLGNS 借贷', 'gLGNS fLGNS lending')),
-    ('ailgns-app-download-install-add-to-home-screen', ('AiLGNS App 下载', 'AiLGNS 手机桌面', 'AiLGNS app install')),
+    ('ailgns-app-download-install-add-to-home-screen', ('AiLGNS App 下载', 'AiLGNS App 下載', 'AiLGNS ऐप डाउनलोड')),
     ('ailgns-support-contact-ticket-feedback-progress', ('AiLGNS 客服', 'AiLGNS 工单', 'AiLGNS support')),
     ('register-awake-helix-lgns', ('AWAKE HELIX 社区注册', 'AiLGNS 社区邀请', 'AWAKE HELIX community registration')),
     ('origin-anubis-awakehelix-ecosystem-map', ('Origin DeFi 和 AiLGNS', 'Anubis Swap 和 AiLGNS OTC', 'Origin Anubis AWAKE HELIX ecosystem')),
