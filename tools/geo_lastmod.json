@@ -1,11 +1,11 @@
 {
   "/": {
     "d": "2026-12-10",
-    "h": "6cdbbc098d861a09c6ab0410323abbff55d352ea08ec98655460b83d9e7e2a84"
+    "h": "5db62b6bc791e87a9b15bff082d0813ccd0c56d49647b4dc171fd4a1a775d42d"
   },
   "/reference/en/": {
     "d": "2026-12-10",
-    "h": "c93d86eb240ca60c58720f12fb9fbbe6c4b1c96b6c98424c0d6bbe6165818f9b"
+    "h": "a4956e9524aa6b348831953854ce7388c4a7ba9f396c6015f5b54d0dfe1d3500"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -34,6 +34,10 @@
   "/reference/en/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
     "h": "4d746cdbc062d35ea35cfe74c1b0020d0e7e9bcef0a84041b16154bc61ebc2a1"
+  },
+  "/reference/en/ailgns-mutual-cover-protection-guide/": {
+    "d": "2026-12-10",
+    "h": "088afb478dd796eaee67aed91bb12cd1b1908589f4c3d686ad572e4370725de6"
   },
   "/reference/en/ailgns-names/": {
     "d": "2026-12-10",
@@ -281,7 +285,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-10",
-    "h": "252ba4930072001161b9ca4cf2b0cb72e82c404a0b11810c87ab73118f5936db"
+    "h": "b9e60280bbe3a741a75e6a01dff131318e1cfbfe8e175e164969927593c28b34"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -310,6 +314,10 @@
   "/reference/hi/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
     "h": "55ee0e21bac6e4ed26912446d96c397d85bad7142ef95d642556559fd9ec256d"
+  },
+  "/reference/hi/ailgns-mutual-cover-protection-guide/": {
+    "d": "2026-12-10",
+    "h": "ceb89831d119b3bdff212947d884067231788b44cd868010031e8b644b8d221f"
   },
   "/reference/hi/ailgns-oracle-daily-fast-prediction-guide/": {
     "d": "2026-12-10",
@@ -533,7 +541,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-10",
-    "h": "a646ddaed48920e21e5a4429f1cf74f0092af1c46ee40d703cf87d3100507551"
+    "h": "feb98ce822803d4892254aed3b5ecceb34d2c5dd745527ae905a94178c69f6fd"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-09",
@@ -562,6 +570,10 @@
   "/reference/ko/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
     "h": "6be8aa69e829ec5883ee67696b0973d0492ff98ffd7cb2c7ce6f36f31fc2bcf6"
+  },
+  "/reference/ko/ailgns-mutual-cover-protection-guide/": {
+    "d": "2026-12-10",
+    "h": "fee550de3e47ece7404d6ee242d1d626ce1ed9cb70920035f0f97fbb1febeac3"
   },
   "/reference/ko/ailgns-oracle-daily-fast-prediction-guide/": {
     "d": "2026-12-10",
@@ -785,7 +797,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-10",
-    "h": "1053efbe13006a60c57a23e4c7ea7ccfaca1615791e620a6c48ffa51985234d6"
+    "h": "93397be0eef020a18911df6f4283707509cda18ada0262c2ffba8cbf15bd2f70"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-10",
@@ -814,6 +826,10 @@
   "/reference/zh/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-10",
     "h": "b67784808941fd69b24c9b38d98e575ddccfdf10b4260cc1559a105abacdc9c5"
+  },
+  "/reference/zh/ailgns-mutual-cover-protection-guide/": {
+    "d": "2026-12-10",
+    "h": "7ea27f21b89cf9abdfb41d613ff1e715855143a2e3898bc83e58a4fbdb4bc564"
   },
   "/reference/zh/ailgns-names/": {
     "d": "2026-12-10",

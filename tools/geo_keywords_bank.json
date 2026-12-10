@@ -1,49 +1,27 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T13:51:40Z",
+  "updated_utc": "2026-12-10T13:54:10Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1903,
+    "total_unique_keywords": 1913,
     "by_lang": {
-      "zh": 1350,
-      "en": 386,
+      "zh": 1354,
+      "en": 388,
       "ko": 97,
-      "hi": 70
+      "hi": 74
     },
-    "existing_reference_slugs": 68,
+    "existing_reference_slugs": 69,
     "faq_questions": 113,
-    "covered_clusters": 38,
-    "pending_clusters": 5,
+    "covered_clusters": 39,
+    "pending_clusters": 4,
     "live_harvest_counts": {
-      "zh": 118,
-      "en": 58,
+      "zh": 121,
+      "en": 59,
       "ko": 29,
-      "hi": 38
+      "hi": 40
     }
   },
   "pending_clusters": [
-    {
-      "slug": "ailgns-mutual-cover-protection-guide",
-      "category": "lending_and_cover",
-      "priority": 82,
-      "route": "#/cover",
-      "target_sites": [
-        "ailgns.dev"
-      ],
-      "angle": "AiLGNS 互助保障（#/cover）规则说明：每年 50 DAI 公开保障池、理赔范围与链上可查地址",
-      "keywords": [
-        "ailgns 互助保障",
-        "ailgns 50 dai 保障池",
-        "钱包被盗 互助保障",
-        "ailgns mutual cover pool",
-        "anubis wallet protection 50 dai",
-        "ailgns 상호 보호 풀",
-        "ailgns mutual cover kya hai"
-      ],
-      "status": "pending",
-      "covered_by": null,
-      "url": "https://ailgns.dev/#/cover"
-    },
     {
       "slug": "ailgns-vip-member-team-tools-guide",
       "category": "games_and_community",
@@ -207,6 +185,28 @@
       "status": "covered",
       "covered_by": "ailgns-lp-match-single-token-carpool-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/"
+    },
+    {
+      "slug": "ailgns-mutual-cover-protection-guide",
+      "category": "lending_and_cover",
+      "priority": 82,
+      "route": "#/cover",
+      "target_sites": [
+        "ailgns.dev"
+      ],
+      "angle": "AiLGNS 互助保障（#/cover）规则说明：每年 50 DAI 公开保障池、理赔范围与链上可查地址",
+      "keywords": [
+        "ailgns 互助保障",
+        "ailgns 50 dai 保障池",
+        "钱包被盗 互助保障",
+        "ailgns mutual cover pool",
+        "anubis wallet protection 50 dai",
+        "ailgns 상호 보호 풀",
+        "ailgns mutual cover kya hai"
+      ],
+      "status": "covered",
+      "covered_by": "ailgns-mutual-cover-protection-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/"
     },
     {
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
@@ -982,6 +982,8 @@
       "origindefi.io是资金盘吗",
       "origindefi.in",
       "origin defi io",
+      "origin defi.io",
+      "origin definitely.io",
       "anubis origindefi io",
       "anubis origindefi",
       "https anubis origindefi io",
@@ -1084,7 +1086,8 @@
       "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "LGNs官网首页",
-      "lgns官网入口"
+      "lgns官网入口",
+      "LGNS和起源币的区别"
     ],
     "en": [
       "origindefi",
@@ -1092,6 +1095,7 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
+      "origin defi",
       "origin definizione",
       "origin defined",
       "origindefi.io lgns",
@@ -1126,15 +1130,15 @@
       "anubis chain rpc",
       "are the gold gods chains real",
       "lgns price",
-      "lgns price today",
       "lgns price prediction",
-      "lgns price today in dollar",
-      "lgns price prediction 2030",
       "lgns price today in rupees",
-      "lgns price today in india",
-      "lgns price chart",
-      "lgns price prediction 2026",
       "lgns price 2027",
+      "lgns price kab badhega",
+      "lgns price prediction 2027 in rupees",
+      "lgns price today in hindi",
+      "lgns price 2028",
+      "lgns price prediction 2030 in hindi",
+      "lgns price in usdt",
       "lgns token price today",
       "lgns token price",
       "lgns token price inr today",
@@ -1192,11 +1196,11 @@
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
-      "awake helix protocol",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
-      "awake helix.io",
       "awake helix price",
+      "awake helix.io",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
@@ -1204,12 +1208,14 @@
       "lgns token ka rate kya hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
+      "lgns coin price in india today",
       "lgns coin price in india in hindi",
       "lgns coin price in india 2025",
+      "lgns coin price in india 2026",
+      "lgns coin price in india today live",
       "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
-      "does coin price today",
       "lgns swap",
       "lgns price",
       "lgns coin price",
@@ -1561,17 +1567,22 @@
       "keyword": "ailgns mutual cover kya hai",
       "lang": "en",
       "slug": "ailgns-mutual-cover-protection-guide",
-      "url": "https://ailgns.dev/#/cover",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns mutual cover pool",
       "lang": "en",
       "slug": "ailgns-mutual-cover-protection-guide",
-      "url": "https://ailgns.dev/#/cover",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS Mutual Cover Pool (#/cover): 50 DAI Annual Contribution, Claim Caps, Voting & On-Chain Verification",
+      "lang": "en",
+      "slug": "ailgns-mutual-cover-protection-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "AiLGNS Non-Custodial Perpetuals (#/perp) Guide: 0-KYC Hyperliquid Trading & Anubis Funding",
@@ -2223,9 +2234,8 @@
       "keyword": "anubis wallet protection 50 dai",
       "lang": "en",
       "slug": "ailgns-mutual-cover-protection-guide",
-      "url": "https://ailgns.dev/#/cover",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "anubis web3 domain",
@@ -3027,7 +3037,23 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price chart",
+      "keyword": "lgns price 2028",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price in usdt",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price kab badhega",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3043,7 +3069,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2026",
+      "keyword": "lgns price prediction 2027 in rupees",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3051,7 +3077,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2030",
+      "keyword": "lgns price prediction 2030 in hindi",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3059,23 +3085,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price today",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price today in dollar",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price today in india",
+      "keyword": "lgns price today in hindi",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3339,6 +3349,14 @@
       "slug": "origindefi-awakehelix-mobile-dapp-browser-guide",
       "url": "https://ailgns.dev/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origin defi",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi (origindefi.io) LGNS & AiLGNS Live Price Tracker: Real-Time Pool K-Line vs OTC Net Value",
@@ -4114,6 +4132,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS म्यूचुअल कवर पूल (#/cover) गाइड: सालाना 50 DAI पूल नियम, क्लेम लिमिट और ऑन-चेन जांच",
+      "lang": "hi",
+      "slug": "ailgns-mutual-cover-protection-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS यील्ड कैलकुलेटर (#/calc) गाइड: लेफ्ट स्पाइरल हैशरेट व राइट LP 6-प्लान सिम्युलेटर",
       "lang": "hi",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
@@ -4233,14 +4258,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "does coin price today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "India Beginner Guide: Origin LGNS, AWAKE HELIX Genesis Plan aur Safe Registration",
       "lang": "hi",
       "slug": "india-beginner-anubis-lgns-awakehelix-walkthrough",
@@ -4265,6 +4282,14 @@
     },
     {
       "keyword": "lgns coin price in india 2025",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price in india 2026",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4312,11 +4337,35 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns coin price in india today",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price in india today live",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "LGNS Coin Price Today in India (INR / Rupees): आज की लाइव कीमत, कॉन्ट्रैक्ट पता और आधिकारिक रजिस्ट्रेशन गाइड",
       "lang": "hi",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/hi/lgns-coin-price-india-inr-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "lgns price today",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "lgns rate",
@@ -4703,9 +4752,15 @@
       "keyword": "ailgns 상호 보호 풀",
       "lang": "ko",
       "slug": "ailgns-mutual-cover-protection-guide",
-      "url": "https://ailgns.dev/#/cover",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 상호 보호 풀(#/cover) 안내: 연 50 DAI 풀 구조, 보상 한도, 투표 및 온체인 검증",
+      "lang": "ko",
+      "slug": "ailgns-mutual-cover-protection-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 수익 계산기",
@@ -4927,14 +4982,6 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "Origin Defi",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -5348,9 +5395,8 @@
       "keyword": "ailgns 50 dai 保障池",
       "lang": "zh",
       "slug": "ailgns-mutual-cover-protection-guide",
-      "url": "https://ailgns.dev/#/cover",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "AiLGNS 6 链 5 路聚合闪兑与 Anubis 美股代币闪兑指南（0.3% 路由费与防降级校验）",
@@ -5492,9 +5538,15 @@
       "keyword": "ailgns 互助保障",
       "lang": "zh",
       "slug": "ailgns-mutual-cover-protection-guide",
-      "url": "https://ailgns.dev/#/cover",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 互助保障（#/cover）规则说明：每年 50 DAI 公开保障池、理赔范围与链上可查地址",
+      "lang": "zh",
+      "slug": "ailgns-mutual-cover-protection-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 价格",
@@ -6609,6 +6661,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "LGNS和起源币的区别",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns官网入口",
       "lang": "zh",
       "slug": null,
@@ -6916,6 +6976,22 @@
       "slug": "origindefi-bond-vs-staking-vs-otc-comparison",
       "url": "https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origin defi.io",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "origin definitely.io",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "Origin DeFi（origindefi.io）质押、领动态排放与 AWAKE HELIX 24 小时涡轮全流程（含一键涡轮助手）",
@@ -14383,9 +14459,8 @@
       "keyword": "钱包被盗 互助保障",
       "lang": "zh",
       "slug": "ailgns-mutual-cover-protection-guide",
-      "url": "https://ailgns.dev/#/cover",
-      "source": "pending_cluster",
-      "status": "pending"
+      "url": "https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "钱包里没币",

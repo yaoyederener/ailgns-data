@@ -93,6 +93,34 @@
     <summary type="text">AiLGNS कम्युनिटी टूल साइट https://ailgns.dev/#/lpmatch (टॉप बार का दूसरा टैब) पर Anubis Chain (Chain ID 6714) के केवल एक टोकन—AiLGNS, LGNS या gLGNS—के साथ आप सिंगल-टोकन…</summary>
   </entry>
   <entry>
+    <title type="text">AiLGNS 互助保障（#/cover）规则说明：每年 50 DAI 公开保障池、理赔范围与链上可查地址 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-mutual-cover-protection-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS 互助保障（试运行）入口在 https://ailgns.dev/#/cover （☰ 更多 → 交易 → 互助保障），由成员每年缴纳 50 DAI（Anubis 链 Chain ID 6714，DAI…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Mutual Cover Pool (#/cover): 50 DAI Annual Contribution, Claim Caps, Voting &amp; On-Chain Verification | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-mutual-cover-protection-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-mutual-cover-protection-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">The AiLGNS Mutual Cover Pool (beta) at https://ailgns.dev/#/cover allows members on Anubis Chain (Chain ID 6714) to contribute 50 DAI per year (DAI contract…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 상호 보호 풀(#/cover) 안내: 연 50 DAI 풀 구조, 보상 한도, 투표 및 온체인 검증 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-mutual-cover-protection-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-mutual-cover-protection-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS 상호 보호 풀(베타)은 https://ailgns.dev/#/cover 에서 이용하며 Anubis 체인(Chain ID 6714) 지갑이 연 50 DAI(DAI 컨트랙트…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS म्यूचुअल कवर पूल (#/cover) गाइड: सालाना 50 DAI पूल नियम, क्लेम लिमिट और ऑन-चेन जांच | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-mutual-cover-protection-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-mutual-cover-protection-guide/</id>
+    <updated>2026-12-10T00:00:00Z</updated>
+    <summary type="text">AiLGNS म्यूचुअल कवर पूल (बीटा) https://ailgns.dev/#/cover पर उपलब्ध है, जहां Anubis चेन (Chain ID 6714) के सदस्य सालाना 50 DAI (DAI कॉन्ट्रैक्ट…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）玩法及链上开奖核验指南 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">Tap the bell at the top right of ailgns.dev, or open https://ailgns.dev/#/inbox , and sign once with your wallet to open your inbox.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 주문이 체결되면 알림은 어떻게 받나요? 받은편지함 서명 로그인과 휴대폰·PC 알림 켜기 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">ailgns.dev 오른쪽 위의 종 아이콘을 누르거나 https://ailgns.dev/#/inbox 를 열고 지갑으로 한 번 서명하면 받은편지함이 열립니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC ऑर्डर फिल होने पर नोटिफिकेशन कैसे पाएं? इनबॉक्स साइन-इन और फोन या कंप्यूटर अलर्ट चालू करना | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">ailgns.dev के ऊपर दाईं ओर घंटी पर टैप करें या https://ailgns.dev/#/inbox खोलें और वॉलेट से एक बार साइन करें, आपका इनबॉक्स खुल जाएगा।</summary>
-  </entry>
-  <entry>
-    <title type="text">怎么联系 AiLGNS 客服？在线客服、提交工单与查看处理进度 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-support-contact-ticket-feedback-progress/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">联系 AiLGNS（ailgns.dev）客服的入口都在本站页面上：左下角的「在线客服」窗口可以直接提问；需要人工处理，就到 https://ailgns.dev/#/feedback 提交工单，填钱包地址、最多 4…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain 6714 Gas 费用详解：注册、Swap 与 OTC 需要多少原生 DAI | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/"/>
-    <id>https://ailgns.dev/reference/zh/anubis-chain-gas-fee-dai-explained/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">Anubis Chain（Chain ID 6714）的 Gas 用这条链的原生币 DAI 付，不是 ETH、BNB 或 POL；钱包切到 Anubis 后的主余额就是 DAI，也就是 Gas 余额。</summary>
   </entry>
 </feed>
