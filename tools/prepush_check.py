@@ -198,7 +198,7 @@ def run_browser_check(base_url):
                 open: !!dw && getComputedStyle(dw).display !== 'none',
                 logoVis: !!logo && getComputedStyle(logo).display !== 'none',
                 walVis: !!wal && getComputedStyle(wal).display !== 'none',
-                hasRemoved: /创世销毁|大逃杀|商户合作|商务合作|每日熄灯|互助保障|宣传海报|交流群|AI 资讯|链上广场|一键发币|aiswap/.test(txt)
+                hasRemoved: /创世销毁|大逃杀|商户合作|商务合作|每日熄灯|互助保障|宣传海报|交流群|AI 资讯|链上广场|一键发币|aiswap|美股闪兑|极速预言/.test(txt)
             };
         }""")
         print(f"[{name}] DRAWER: {drawer}")
@@ -239,7 +239,7 @@ def run_browser_check(base_url):
         # 合并顶部导航核心主路由 + 所有抽屉菜单项（含折叠项）
         seen = set()
         routes = []
-        core_nav = [("#/otc", "OTC"), ("#/lpmatch", "LP拼车"), ("#/earn", "流动性"), ("#/turbine", "涡轮助手"), ("#/usdt", "跨链桥"), ("#/names", "域名"), ("#/oracle", "预测"), ("#/calc", "收益计算器"), ("#/app", "App"), ("#/inbox", "收件箱"), ("#/feedback", "工单")]
+        core_nav = [("#/otc", "OTC"), ("#/lpmatch", "LP拼车"), ("#/earn", "流动性"), ("#/turbine", "涡轮助手"), ("#/usdt", "跨链桥"), ("#/names", "域名"), ("#/oracle", "预测"), ("#/calc", "收益计算器"), ("#/app", "App"), ("#/inbox", "收件箱"), ("#/feedback", "工单"), ("#/stocks", "美股闪兑"), ("#/fast", "极速预言")]
         for href, label in core_nav + all_links:
             if href not in seen:
                 seen.add(href)
