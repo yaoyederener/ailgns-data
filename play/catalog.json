@@ -3,6 +3,122 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "neon-nexus-50x",
+      "category": "arcade",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "multiplier",
+      "wide": false,
+      "sourceTrend": "Adrenaline multiplier risk-reward with cash-out and shield rescue, proven by crash-style games and vault-rush mechanics, high conversion via near-miss psychology and permanent upgrades.",
+      "title": {
+        "zh": "霓虹金库 50倍",
+        "en": "Neon Nexus 50x",
+        "ko": "네온 넥서스 50배",
+        "hi": "नियॉन नेक्सस 50x"
+      },
+      "tagline": {
+        "zh": "高风险，高回报，瞬间致富！",
+        "en": "High stakes, high rewards, get rich instantly!",
+        "ko": "하이 리스크, 하이 리턴, 순식간에 부자 되기!",
+        "hi": "हाई स्टेक्स, हाई रिवॉर्ड्स, तुरंत अमीर बनें!"
+      },
+      "desc": {
+        "zh": "在霓虹金库中挑战你的运气！下注并看着倍数飙升，随时兑现或冒险追求50倍大奖。使用护盾和幸运芯片提高胜率，永久升级你的金库等级。",
+        "en": "Test your luck in the Neon Nexus vault! Place your bet and watch the multiplier soar. Cash out anytime or risk it all for a 50x payout. Use shields and lucky chips to boost your odds, and permanently upgrade your vault level.",
+        "ko": "네온 넥서스 금고에서 행운을 시험하세요! 베팅하고 배수가 치솟는 것을 지켜보세요. 언제든지 현금화하거나 50배 대박을 위해 위험을 감수하세요. 방패와 행운의 칩으로 승률을 높이고 금고 레벨을 영구적으로 업그레이드하세요.",
+        "hi": "नियॉन नेक्सस वॉल्ट में अपनी किस्मत आज़माएं! बेट लगाएं और मल्टीप्लायर को बढ़ते देखें। कभी भी कैश आउट करें या 50x पेआउट के लिए जोखिम लें। शील्ड और लकी चिप्स से अपनी संभावनाएं बढ़ाएं, और अपने वॉल्ट लेवल को स्थायी रूप से अपग्रेड करें।"
+      },
+      "howTo": {
+        "zh": [
+          "下注10-100 DAI，倍数从1.0x开始每秒增加0.2x。",
+          "在爆炸前点击“兑现”按钮锁定当前倍数。",
+          "使用道具降低风险或获得第二次机会。"
+        ],
+        "en": [
+          "Bet 10-100 DAI, multiplier starts at 1.0x and increases by 0.2x per second.",
+          "Click the 'Cash Out' button before bust to lock in your multiplier.",
+          "Use power-ups to reduce risk or get a second chance."
+        ],
+        "ko": [
+          "10-100 DAI를 베팅하면 배수가 1.0x에서 시작하여 초당 0.2x씩 증가합니다.",
+          "폭발하기 전에 '현금화' 버튼을 클릭하여 현재 배수를 확정하세요.",
+          "파워업을 사용하여 위험을 줄이거나 두 번째 기회를 얻으세요."
+        ],
+        "hi": [
+          "10-100 DAI बेट लगाएं, मल्टीप्लायर 1.0x से शुरू होकर प्रति सेकंड 0.2x बढ़ता है।",
+          "बस्ट से पहले 'कैश आउट' बटन पर क्लिक करके अपना मल्टीप्लायर लॉक करें।",
+          "जोखिम कम करने या दूसरा मौका पाने के लिए पावर-अप्स का उपयोग करें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "幸运芯片",
+            "en": "Lucky Chip",
+            "ko": "행운의 칩",
+            "hi": "लकी चिप"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "护盾",
+            "en": "Shield",
+            "ko": "방패",
+            "hi": "शील्ड"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "倍数提升",
+            "en": "Multiplier Boost",
+            "ko": "배수 부스트",
+            "hi": "मल्टीप्लायर बूस्ट"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何兑现？",
+            "a": "在游戏过程中点击“兑现”按钮即可锁定当前倍数并赢得相应DAI。"
+          },
+          {
+            "q": "护盾有什么用？",
+            "a": "护盾可以在爆炸时救回50%的当前倍数价值，每轮最多使用一个。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I cash out?",
+            "a": "Click the 'Cash Out' button during the game to lock in your current multiplier and win the corresponding DAI."
+          },
+          {
+            "q": "What does a shield do?",
+            "a": "A shield rescues 50% of your current multiplier value when you bust, usable once per round."
+          }
+        ],
+        "ko": [
+          {
+            "q": "현금화는 어떻게 하나요?",
+            "a": "게임 중 '현금화' 버튼을 클릭하여 현재 배수를 확정하고 해당 DAI를 획득하세요."
+          }
+        ],
+        "hi": [
+          {
+            "q": "मैं कैश आउट कैसे करूं?",
+            "a": "गेम के दौरान 'कैश आउट' बटन पर क्लिक करके अपना वर्तमान मल्टीप्लायर लॉक करें और संबंधित DAI जीतें।"
+          }
+        ]
+      },
+      "date": "2026-12-11",
+      "status": "active"
+    },
+    {
       "slug": "dungeon-dice-rogue",
       "category": "arcade",
       "sourceEngine": "s-tier",

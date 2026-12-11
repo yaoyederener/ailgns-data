@@ -29,6 +29,38 @@
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/play/neon-nexus-50x/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/neon-nexus-50x/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/neon-nexus-50x/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/neon-nexus-50x/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/neon-nexus-50x/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/neon-nexus-50x/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/neon-nexus-50x/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/neon-nexus-50x/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/neon-nexus-50x/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/play/dungeon-dice-rogue/</loc>
     <lastmod>2026-12-11</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/dungeon-dice-rogue/"/>
