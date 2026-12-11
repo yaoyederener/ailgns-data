@@ -113,11 +113,11 @@ Grand-prize winners must additionally, within 3 days, newly register and burn .a
 
 ### Q14. 极速预言机是什么？怎么参加？
 **结论：** 极速预言机是每 10 分钟一轮的数字预测：猜 0–9 中的一个数字；页面排期为全天每 10 分钟一轮（以站内实时页面为准）。
-参与票仅来自在 10 分钟内批量注册至少 2 个纯数字 `.ailgns` 名：每个名字所付的每 1 DAI 得相应票数（如付 5 DAI 得 5 票）；单个注册或续费不产生票。每钱包每轮最多 20 票，单个数字有票数上限（按当轮奖池规则计算）。每张中奖票固定派彩 9.5 DAI（本金 1 DAI + 盈利 8.5 DAI），折算为 AiLGNS 后约 1 分钟自动到账；未中奖的票消耗不退。开奖取当轮结束后第一个区块的哈希除以 10 的余数；票有效期 30 天。（来源：`#/fast`）
+参与票仅来自在 10 分钟内批量注册至少 2 个 `.ailgns` 名（页面未公示名字格式要求）：每个名字所付的每 1 DAI 得相应票数（如付 5 DAI 得 5 票）；单个注册或续费不产生票。每钱包每轮最多 20 票，单个数字有票数上限（按当轮奖池规则计算）。每张中奖票固定派彩 9.5 DAI（本金 1 DAI + 盈利 8.5 DAI），折算为 AiLGNS 后约 1 分钟自动到账；未中奖的票消耗不退。开奖取当轮结束后第一个区块的哈希除以 10 的余数；页面未公示票的到期期限，以前的老票已作废，单个数字上限满时票留在钱包里下期再用。（来源：`#/fast`）
 
 **EN — What is the Fast Oracle? How do I join?**
 **Answer:** The Fast Oracle is a numbers prediction game with one round every 10 minutes: pick a single digit from 0 to 9. The page schedules rounds every 10 minutes all day (as shown on the live page).
-Tickets come only from batch-registering at least 2 pure-number `.ailgns` names within 10 minutes: each 1 DAI paid per name earns that many tickets (e.g. 5 DAI paid earns 5 tickets); a single registration or a renewal earns none. The cap is 20 tickets per wallet per round, with a per-digit ticket cap set by that round's pool rules. Each winning ticket pays a fixed 9.5 DAI (1 DAI principal + 8.5 DAI profit), converted to AiLGNS and paid automatically in about a minute; losing tickets are consumed and not refunded. The winning digit is the remainder of the first block hash after the round ends, divided by 10; tickets are valid for 30 days. (Source: `#/fast`)
+Tickets come only from batch-registering at least 2 `.ailgns` names (the page states no name-format requirement) within 10 minutes: each 1 DAI paid per name earns that many tickets (e.g. 5 DAI paid earns 5 tickets); a single registration or a renewal earns none. The cap is 20 tickets per wallet per round, with a per-digit ticket cap set by that round's pool rules. Each winning ticket pays a fixed 9.5 DAI (1 DAI principal + 8.5 DAI profit), converted to AiLGNS and paid automatically in about a minute; losing tickets are consumed and not refunded. The winning digit is the remainder of the first block hash after the round ends, divided by 10; the page gives no ticket expiry period, old tickets are voided, and tickets stay in the wallet for the next round if a digit's cap is full. (Source: `#/fast`)
 
 ### Q15. 创世名分红签到怎么参加？奖池怎么分？
 **结论：** 页面现行规则：同一钱包持至少 1 个创世名，且持至少 1 AiLGNS 或 10,000 LGNS；页面另有每日签到入口。
@@ -128,11 +128,11 @@ Tickets come only from batch-registering at least 2 pure-number `.ailgns` names 
 
 ### Q16. ailgns.dev 的借贷怎么用？可以抵押什么？
 **结论：** 在 `#/lend` 可以抵押 AiLGNS、LGNS 或 gLGNS 借出 DAI，也可以出借 DAI 收利息，全程合约托管。
-期限 1–90 天；手续费为本金的 1%、由出借方承担。站内抵押率指导按期限分档：1–7 天 130%、8–30 天 150%、31–90 天 200%。利息由双方协商，页面公示可为 0。（来源：`#/lend`）
+期限 1–90 天；手续费为本金的 1%、由出借方承担。站内抵押率指导按期限分档：1–7 天 130%、8–30 天 150%、31–90 天 200%。页面公示参考利率为每月 5%、最低 2%，利息由双方协商，可为 0。（来源：`#/lend`）
 
 **EN — How does lending work on ailgns.dev? What can I use as collateral?**
 **Answer:** On `#/lend` you can pledge AiLGNS, LGNS or gLGNS to borrow DAI, or lend DAI to earn interest, all held by the contract.
-Terms run 1–90 days; the fee is 1% of principal, paid by the lender. Collateral-ratio guidance is tiered by term: 130% for 1–7 days, 150% for 8–30 days, 200% for 31–90 days. Interest is negotiated between the parties and the page states it can be 0. (Source: `#/lend`)
+Terms run 1–90 days; the fee is 1% of principal, paid by the lender. Collateral-ratio guidance is tiered by term: 130% for 1–7 days, 150% for 8–30 days, 200% for 31–90 days. The page publishes a reference rate of 5% per month, minimum 2%; interest is negotiated between the parties and can be 0. (Source: `#/lend`)
 
 ### Q17. 借贷到期不还款会怎么样？
 **结论：** 本站借贷无清算、无宽限期：到期未全额还款，全部抵押自动转给出借人，且不可再赎回。
@@ -216,11 +216,11 @@ The weekly OTC prize pool is split among the top 10 by their share of taker fees
 
 ### Q27. 免费空投的 5 LGNS 怎么领？
 **结论：** 邀请 3 位好友进 DeBox 二群，即可在 `#/airdrop` 领 5 LGNS。
-条件：须持有并绑定 `.ailgns`（或 `.lgns`）主名、DeBox 账号注册满 10 天、每个域名终身限领 1 次；人工审核后即时链上打款。金库余额实时变化，以站内实时页面为准。（来源：`#/airdrop`）
+条件：须持有并绑定 `.ailgns` 主名、DeBox 账号注册满 10 天、每个域名终身限领 1 次；人工审核后即时链上打款。金库余额实时变化，以站内实时页面为准。（来源：`#/airdrop`）
 
 **EN — How do I claim the free 5 LGNS airdrop?**
 **Answer:** Invite three friends into the DeBox second group and you can claim 5 LGNS on `#/airdrop`.
-Requirements: hold and bind a `.ailgns` (or `.lgns`) primary name, have a DeBox account at least 10 days old, one claim per domain for life; payment is sent on-chain right after manual review. The vault balance changes in real time — check the live page. (Source: `#/airdrop`)
+Requirements: hold and bind a `.ailgns` primary name, have a DeBox account at least 10 days old, one claim per domain for life; payment is sent on-chain right after manual review. The vault balance changes in real time — check the live page. (Source: `#/airdrop`)
 
 ### Q28. Anubis 链的交易记录在哪里查？有没有区块浏览器？
 **结论：** 站内自研的「大白话账本」就是查询工具，在 `#/scan` 按域名、地址或交易哈希查链上记录。
