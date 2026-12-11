@@ -44,8 +44,12 @@
   var DRAFT_KEY = "lpmatch-draft-v2";
   var REFUND_DRAFT_KEY = "lpmatch-rfdraft-v1";
   var BATCH_RF_DRAFT_KEY = "lpmatch-brfdraft-v1";
+  var SWR_KEY = "lpmatch-swr-v2";
   var KEY_CACHE = "lpmatch-akey";
   var CFG_GUARD_KEY = "lpmatch-cfg-guard-v1";
+  var pendRfShowAll = false;
+  var qListOpen = {}; // { [batchId]: visibleLimit }
+  var cachedEpoch = { val: 0, at: 0 };
 
   var pageId = 0, account = null, hooked = false, busy = false;
   var tab = "match"; // match | mine | admin
@@ -526,6 +530,9 @@
             showAdminTab = false;
             previewCustomer = false;
             if (tab === "admin") tab = "match";
+            try {
+              sessionStorage.setItem(SWR_KEY, JSON.stringify({ at: Date.now(), a: account || "", api: apiData }));
+            } catch (e) {}
           }
         }
         return apiData;
@@ -533,6 +540,7 @@
   }
 
   function loadPools() {
+    var hasEp = cachedEpoch.val > 0 && (Date.now() - cachedEpoch.at < 600000);
     var calls = [
       ["eth_call", [{ to: CLOCK, data: SEL.curEpoch }, "latest"]],
       ["eth_call", [{ to: PAIR_DAI, data: SEL.reserves }, "latest"]]
@@ -545,16 +553,20 @@
       calls.push(["eth_call", [{ to: GAUGE_MGR, data: SEL.totalActive + u(p.pair) }, "latest"]]);
       calls.push(["eth_call", [{ to: p.pair, data: SEL.bal + u(GAUGE_MGR) }, "latest"]]);
     });
+    if (hasEp) {
+      var ep0 = cachedEpoch.val;
+      POOLS.forEach(function (p) {
+        calls.push(["eth_call", [{ to: GAUGE_VOT, data: SEL.weightOf + u(ep0) + u(p.pair) }, "latest"]]);
+        calls.push(["eth_call", [{ to: GAUGE_VOT, data: SEL.weightOf + u(Math.max(1, ep0 - 1)) + u(p.pair) }, "latest"]]);
+      });
+    }
     return A.rpcMany(calls).then(function (rs) {
       var epoch = Number(bi(rs[0]) || 11n);
       var rDai0 = bi(word(rs[1], 0)), rDai1 = bi(word(rs[1], 1));
       var ailPx = (rDai0 > 0n && rDai1 > 0n) ? (toNum(rDai1, 18) / toNum(rDai0, 18)) : 900;
-      var wCalls = [];
-      POOLS.forEach(function (p) {
-        wCalls.push(["eth_call", [{ to: GAUGE_VOT, data: SEL.weightOf + u(epoch) + u(p.pair) }, "latest"]]);
-        wCalls.push(["eth_call", [{ to: GAUGE_VOT, data: SEL.weightOf + u(Math.max(1, epoch - 1)) + u(p.pair) }, "latest"]]);
-      });
-      return A.rpcMany(wCalls).then(function (ws) {
+      var wBase = 2 + POOLS.length * 6;
+      var finish = function (ws) {
+        cachedEpoch = { val: epoch, at: Date.now() };
         var map = {};
         POOLS.forEach(function (p, i) {
           var b = 2 + i * 6;
@@ -576,8 +588,26 @@
           map[p.id] = { id: p.id, r0: r0, r1: r1, sup: sup, bPx: bPx, tvl: tvl, stakedTvl: stakedTvl, apr: apr, active: status === 1 };
         });
         poolInfo = { ailPx: ailPx, pools: map };
+        try {
+          sessionStorage.setItem(SWR_KEY + ":pool", JSON.stringify({
+            at: Date.now(), ailPx: ailPx,
+            pools: Object.keys(map).reduce(function (o, k) {
+              o[k] = { id: map[k].id, bPx: map[k].bPx, tvl: map[k].tvl, stakedTvl: map[k].stakedTvl, apr: map[k].apr, active: map[k].active };
+              return o;
+            }, {})
+          }));
+        } catch (e) {}
         return poolInfo;
+      };
+      if (hasEp && epoch === cachedEpoch.val && rs.length >= wBase + POOLS.length * 2) {
+        return finish(rs.slice(wBase));
+      }
+      var wCalls = [];
+      POOLS.forEach(function (p) {
+        wCalls.push(["eth_call", [{ to: GAUGE_VOT, data: SEL.weightOf + u(epoch) + u(p.pair) }, "latest"]]);
+        wCalls.push(["eth_call", [{ to: GAUGE_VOT, data: SEL.weightOf + u(Math.max(1, epoch - 1)) + u(p.pair) }, "latest"]]);
       });
+      return A.rpcMany(wCalls).then(finish);
     }, function () { return poolInfo; });
   }
 
@@ -636,12 +666,24 @@
   }
 
   function refreshAll() {
-    return Promise.all([loadApi(), loadPools(), loadUserBals()]).then(function () {
+    var curPid = pageId;
+    var repaint = function () { if (A.isCurrent(curPid) && apiData) paintAll(); };
+    // 非阻塞并发加载：API 一返回立即首屏渲染，不再苦等全部 5 轮 RPC 完成才出画面
+    var pApi = loadApi().then(function () {
+      if (!A.isCurrent(curPid) || !apiData) return;
       autoPickDefaultCoin();
-      return Promise.all([loadVaultTurbine(), loadDomainVerify()]);
-    }).then(function () {
-      if (A.isCurrent(pageId)) paintAll();
+      paintAll();
+      // 涡轮与域名核验在后台静默补齐，绝不卡首屏
+      loadVaultTurbine().then(repaint);
+      loadDomainVerify().then(repaint);
     });
+    var pPools = loadPools().then(repaint);
+    var pBals = loadUserBals().then(function () {
+      if (!A.isCurrent(curPid) || !apiData) return;
+      autoPickDefaultCoin();
+      paintAll();
+    });
+    return Promise.all([pApi, pPools, pBals]);
   }
 
   // ---------- 2. 辅助计算 ----------
@@ -1473,45 +1515,7 @@
       }
     });
 
-    // 3 并发安全核验 + 遇区块浏览器瞬时限流自动退避重试 1 次（scanOnly: true 不写 KV 锁，发币前每批独立加锁）
-    var cursor = 0;
-    var concurrency = 3;
-    function scanOne(it, attempt) {
-      attempt = attempt || 0;
-      return signAdminPayload("precheck_refund", it.id, { entryId: it.id, scanOnly: true })
-        .then(postApi)
-        .then(function (res) {
-          var aud = res && res.audit;
-          var ae = aud && aud.entry;
-          var e7702 = (aud && aud.eip7702) || {};
-          if (res && res.ok && !res.blocked && aud && aud.canSendNewTx && ae) {
-            it.scanState = "ok";
-            it.dest = low(ae.refundTo || it.user);
-            it.isRedirected = Boolean(ae.isRedirected && it.dest !== it.user);
-            it.redirectTicket = String(ae.redirectTicket || it.redirectTicket || "");
-            it.is7702 = Boolean(e7702.is7702);
-            it.delegate7702 = String(e7702.delegate || "");
-            it.selected = true;
-            it.err = "";
-            return;
-          }
-          var errTxt = (res && (res.blockReason || res.error)) || "核验未通过";
-          if (attempt < 1 && /超时|繁忙|502|429|FETCH_FAIL|SCAN|timeout/i.test(errTxt)) {
-            return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return scanOne(it, attempt + 1); });
-          }
-          it.scanState = "blocked";
-          it.selected = false;
-          it.err = errTxt;
-        }).catch(function (e) {
-          var errTxt = K().niceError(e);
-          if (attempt < 1 && /超时|繁忙|502|429|网络|FETCH|timeout|Failed/i.test(errTxt)) {
-            return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return scanOne(it, attempt + 1); });
-          }
-          it.scanState = "blocked";
-          it.selected = false;
-          it.err = errTxt;
-        });
-    }
+    // 极速批量核验：每 12 笔合为 1 次后端批量 RPC+KV 核验（2 并发波次，87 笔仅需 ~8 次请求 ≈ 6–10 秒）
     function runScanList(targetList) {
       var list = targetList || items;
       modalState.phase = "scanning";
@@ -1519,20 +1523,89 @@
       modalState.totalScan = list.length;
       list.forEach(function (x) { x.scanState = "pending"; x.err = ""; });
       paintModal();
-      cursor = 0;
+
+      var byId = {};
+      list.forEach(function (x) { byId[x.id] = x; });
+      var chunks = [];
+      for (var i = 0; i < list.length; i += 12) chunks.push(list.slice(i, i + 12));
+      var cIdx = 0;
+
+      function scanChunk(chunk, attempt) {
+        attempt = attempt || 0;
+        var ids = chunk.map(function (x) { return x.id; });
+        return signAdminPayload("batch_precheck_refund", "S" + ids.length + "-" + ids[0].slice(-4), { entryIds: ids })
+          .then(postApi)
+          .then(function (res) {
+            var arr = (res && Array.isArray(res.results)) ? res.results : [];
+            var seen = {};
+            var retryNeeded = [];
+            arr.forEach(function (r) {
+              var it = byId[r.id];
+              if (!it) return;
+              seen[r.id] = true;
+              if (r.ok && !r.blocked && r.canSendNewTx) {
+                var e7702 = r.eip7702 || {};
+                it.scanState = "ok";
+                it.dest = low(r.refundTo || it.user);
+                it.isRedirected = Boolean(r.isRedirected && it.dest !== it.user);
+                it.redirectTicket = String(r.redirectTicket || it.redirectTicket || "");
+                it.is7702 = Boolean(e7702.is7702);
+                it.delegate7702 = String(e7702.delegate || "");
+                it.selected = true;
+                it.err = "";
+              } else {
+                var errTxt = r.error || "核验未通过";
+                if (attempt < 1 && /超时|繁忙|502|429|FETCH_FAIL|SCAN|timeout/i.test(errTxt)) {
+                  retryNeeded.push(it);
+                } else {
+                  it.scanState = "blocked";
+                  it.selected = false;
+                  it.err = errTxt;
+                }
+              }
+            });
+            chunk.forEach(function (it) {
+              if (!seen[it.id]) {
+                if (attempt < 1) retryNeeded.push(it);
+                else { it.scanState = "blocked"; it.selected = false; it.err = "核验未返回，请点重试"; }
+              }
+            });
+            if (retryNeeded.length && attempt < 1) {
+              return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return scanChunk(retryNeeded, attempt + 1); });
+            }
+          }).catch(function (e) {
+            if (attempt < 1) {
+              return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return scanChunk(chunk, attempt + 1); });
+            }
+            var errTxt = K().niceError(e);
+            chunk.forEach(function (it) { if (it.scanState === "pending") { it.scanState = "blocked"; it.selected = false; it.err = errTxt; } });
+          });
+      }
+
       function worker() {
         if (!modalState || modalState.kind !== "admin_batch_refund" || modalState.scanId !== scanId) return Promise.resolve();
-        if (cursor >= list.length) return Promise.resolve();
-        var it = list[cursor++];
-        return scanOne(it, 0).then(function () {
+        if (cIdx >= chunks.length) return Promise.resolve();
+        var ch = chunks[cIdx++];
+        return scanChunk(ch, 0).then(function () {
           if (!modalState || modalState.kind !== "admin_batch_refund" || modalState.scanId !== scanId) return;
-          modalState.doneScan++;
-          modalState.runLog = "🔍 正在并发核验链上数据：" + modalState.doneScan + " / " + modalState.totalScan + " 笔…";
-          if (modalState.doneScan % 3 === 0 || modalState.doneScan === modalState.totalScan) paintModal();
+          modalState.doneScan = list.filter(function (x) { return x.scanState !== "pending"; }).length;
+          modalState.runLog = "⚡ 正在极速批量链上核验：" + modalState.doneScan + " / " + modalState.totalScan + " 笔…";
+          var fillEl = document.getElementById("lm-br-fill");
+          var txtEl = document.getElementById("lm-br-ptxt");
+          var logEl = document.getElementById("lm-br-log");
+          if (fillEl && txtEl && logEl) {
+            var pctN = modalState.totalScan > 0 ? Math.round((modalState.doneScan / modalState.totalScan) * 100) : 0;
+            fillEl.style.width = pctN + "%";
+            txtEl.textContent = modalState.doneScan + " / " + modalState.totalScan + "（" + pctN + "%）";
+            logEl.textContent = modalState.runLog;
+          } else {
+            paintModal();
+          }
         }).then(worker);
       }
+
       var workers = [];
-      for (var w = 0; w < Math.min(concurrency, list.length); w++) workers.push(worker());
+      for (var w = 0; w < Math.min(2, chunks.length); w++) workers.push(worker());
       return Promise.all(workers).then(function () {
         if (!modalState || modalState.kind !== "admin_batch_refund" || modalState.scanId !== scanId) return;
         modalState.phase = "ready";
@@ -2023,7 +2096,7 @@
 
       var pct = st.totalScan > 0 ? Math.round((st.doneScan / st.totalScan) * 100) : 0;
       var scanBarHtml = st.phase === "scanning"
-        ? '<div class="lm-br-prog"><div class="lm-br-bar"><i class="lm-br-fill" id="lm-br-fill"></i></div><span>' + st.doneScan + " / " + st.totalScan + "（" + pct + "%）</span></div>"
+        ? '<div class="lm-br-prog"><div class="lm-br-bar"><i class="lm-br-fill" id="lm-br-fill"></i></div><span id="lm-br-ptxt">' + st.doneScan + " / " + st.totalScan + "（" + pct + "%）</span></div>"
         : "";
 
       var draftBannerHtml = batchRfDrafts.length
@@ -2158,11 +2231,10 @@
       html =
         '<div class="modal-box lm-m-box wide lm-br-modal">' +
           '<div class="lm-m-hd"><b>⚡ ' + T("一键批量退款工作台（链上全量核验 + 防重退）") + '</b><button type="button" class="lm-m-x" id="lm-m-close"' + (st.running ? " disabled" : "") + ' aria-label="' + T("关闭") + '">✕</button></div>' +
-          '<div class="lm-m-note ' + (st.phase === "done" ? "ok" : "warn") + '">' + esc(st.runLog) + "</div>" +
+          '<div class="lm-m-note ' + (st.phase === "done" ? "ok" : "warn") + '" id="lm-br-log">' + esc(st.runLog) + "</div>" +
           scanBarHtml +
           draftBannerHtml +
-          (st.phase !== "scanning" ? (tokSumHtml + redirHtml + e7702Html + blkHtml + contractBoxHtml + filterRowHtml) : "") +
-          listHtml +
+          (st.phase !== "scanning" ? (tokSumHtml + redirHtml + e7702Html + blkHtml + contractBoxHtml + filterRowHtml + listHtml) : "") +
           footActsHtml +
         "</div>";
     }
@@ -3530,7 +3602,12 @@
       return (poolPrioIdx(a.poolId) - poolPrioIdx(b.poolId)) || ((Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
     });
     var pendRefunds = allE.filter(function (e) { return e && e.status === "refund_requested"; });
-    var blkRfCnt = pendRefunds.filter(function (e) { return !!blockedInfoOf(e.user); }).length;
+    var pendBlkList = pendRefunds.filter(function (e) { return !!blockedInfoOf(e.user); });
+    var pendNormList = pendRefunds.filter(function (e) { return !blockedInfoOf(e.user); });
+    var pendSorted = pendBlkList.concat(pendNormList);
+    var pendVisLimit = pendRfShowAll ? pendSorted.length : Math.max(12, pendBlkList.length + 10);
+    var pendVis = pendSorted.slice(0, pendVisLimit);
+    var blkRfCnt = pendBlkList.length;
     var batchDraftTopHtml = batchRfDrafts.length
       ? '<div class="lm-m-note bad lm-mt8">🚨 <b>' + T("检测到未核销的已广播批量退币交易（防断网重复发币保护）：") + "</b>" +
           batchRfDrafts.map(function (dr, di) {
@@ -3547,7 +3624,7 @@
           "</div></div>" +
           '<div class="en-pos-sub">' + T("支持单笔核验退回，或点右上角「⚡ 一键批量核验并退款」全量扫描 8 重链上风控后按币种打包退回（每批最多 25 笔合 1 笔交易，被盗核实地址自动改派至安全新地址，绝不原路退给黑客）。") + "</div>" +
           batchDraftTopHtml +
-          pendRefunds.map(function (e) {
+          pendVis.map(function (e) {
             var depLink = (e.depositTx && /^0x[0-9a-fA-F]{64}$/.test(e.depositTx))
               ? (' · <a href="#/scan/' + esc(e.depositTx) + '" target="_blank" rel="noopener">' + T("查入场") + " ↗</a>")
               : "";
@@ -3580,6 +3657,9 @@
               "</div>" +
             "</div>";
           }).join("") +
+          (pendSorted.length > pendVisLimit
+            ? ('<div class="lm-mt8"><button type="button" class="lm-mini-btn" id="lm-rf-more">📋 展开其余 ' + (pendSorted.length - pendVisLimit) + " 笔待退明细（共 " + pendSorted.length + " 笔）</button></div>")
+            : (pendRfShowAll && pendSorted.length > 12 ? '<div class="lm-mt8"><button type="button" class="lm-mini-btn" id="lm-rf-more">收起待退列表</button></div>' : "")) +
         "</div>"
       : "";
     var showCreate = createOpen || (!needBind && opens2.length === 0);
@@ -3622,19 +3702,26 @@
             '<button type="button" class="lm-mini-btn" data-vfill="' + esc(bt.id) + '">🏦 ' + T("用专户 AiLGNS 计入左端") + "</button>" +
           "</div>"
         : "";
+      var qLim = Number(qListOpen[bt.id]) || 0;
       var qListHtml = qEntries.length
-        ? '<details class="lm-fold lm-mt8"><summary>📋 ' + T("查看本期已拼名单（") + qEntries.length + T(" 笔）") + "</summary>" +
-            qEntries.map(function (e) {
-              var blkQ = blockedInfoOf(e.user);
-              return '<div class="lm-pay-row' + (blkQ ? " blocked" : "") + ' lm-mt8"><span>' + (blkQ ? '<span class="lm-bl-tag">🚨 ' + T("被盗黑名单") + "</span> " : "") + '<b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <a class="mono" href="#/scan/' + esc(e.user) + '" target="_blank" rel="noopener">' + esc(A.short(e.user)) + '</a>' + (e.rolledFrom ? (' <em class="lm-roll-tag">⏭️ ' + T("顺延") + "</em>") : "") + '</span>' +
-                (e.depositTx !== "vault-balance"
-                  ? (blkQ
-                      ? '<span class="lm-st bad">🔒 ' + T("已冻结") + "</span>"
-                      : '<div class="lm-rf-btns"><button type="button" class="lm-mini-btn bad" data-opbl="' + esc(e.user) + '">🚫 ' + T("拉黑") + '</button><button type="button" class="lm-mini-btn" data-oprefund="' + esc(e.id) + '">🛡️ ' + T("核验退回") + "</button></div>")
-                  : '<button type="button" class="lm-mini-btn" data-vunfill="' + esc(e.id) + '">↩️ ' + T("撤回余额") + "</button>") +
-              "</div>";
-            }).join("") +
-          "</details>"
+        ? '<div class="lm-mt8">' +
+            '<button type="button" class="lm-mini-btn" data-qtoggle="' + esc(bt.id) + '">📋 ' + (qLim > 0 ? T("收起本期已拼名单") : (T("展开查看本期已拼名单（") + qEntries.length + T(" 笔）"))) + "</button>" +
+            (qLim > 0
+              ? (qEntries.slice(0, qLim).map(function (e) {
+                  var blkQ = blockedInfoOf(e.user);
+                  return '<div class="lm-pay-row' + (blkQ ? " blocked" : "") + ' lm-mt8"><span>' + (blkQ ? '<span class="lm-bl-tag">🚨 ' + T("被盗黑名单") + "</span> " : "") + '<b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <a class="mono" href="#/scan/' + esc(e.user) + '" target="_blank" rel="noopener">' + esc(A.short(e.user)) + '</a>' + (e.rolledFrom ? (' <em class="lm-roll-tag">⏭️ ' + T("顺延") + "</em>") : "") + '</span>' +
+                    (e.depositTx !== "vault-balance"
+                      ? (blkQ
+                          ? '<span class="lm-st bad">🔒 ' + T("已冻结") + "</span>"
+                          : '<div class="lm-rf-btns"><button type="button" class="lm-mini-btn bad" data-opbl="' + esc(e.user) + '">🚫 ' + T("拉黑") + '</button><button type="button" class="lm-mini-btn" data-oprefund="' + esc(e.id) + '">🛡️ ' + T("核验退回") + "</button></div>")
+                      : '<button type="button" class="lm-mini-btn" data-vunfill="' + esc(e.id) + '">↩️ ' + T("撤回余额") + "</button>") +
+                  "</div>";
+                }).join("") +
+                (qEntries.length > qLim
+                  ? ('<div class="lm-mt8"><button type="button" class="lm-mini-btn" data-qmore="' + esc(bt.id) + '">加载更多（已显示 ' + qLim + " / " + qEntries.length + " 笔）</button></div>")
+                  : ""))
+              : "") +
+          "</div>"
         : "";
 
       var bDec = bt.tokBDec || 18;
@@ -3974,6 +4061,22 @@
     });
     var bBatchRf = document.getElementById("lm-op-batchrf");
     if (bBatchRf) bBatchRf.onclick = openAdminBatchRefundModal;
+    var bRfMore = document.getElementById("lm-rf-more");
+    if (bRfMore) bRfMore.onclick = function () { pendRfShowAll = !pendRfShowAll; paintBody(); };
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qtoggle]"), function (b) {
+      b.onclick = function () {
+        var bid = b.getAttribute("data-qtoggle");
+        qListOpen[bid] = qListOpen[bid] ? 0 : 30;
+        paintBody();
+      };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-qmore]"), function (b) {
+      b.onclick = function () {
+        var bid = b.getAttribute("data-qmore");
+        qListOpen[bid] = (Number(qListOpen[bid]) || 30) + 50;
+        paintBody();
+      };
+    });
     Array.prototype.forEach.call(root.querySelectorAll("[data-settlebdr]"), function (b) {
       b.onclick = function () { doSettleBatchDraft(Number(b.getAttribute("data-settlebdr"))); };
     });
@@ -4123,9 +4226,42 @@
         '<div class="modal" id="lm-modal" hidden></div>' +
       "</div>";
 
+    // 0ms 秒开缓存（仅前台客户页使用 sessionStorage SWR 快照，同时后台立刻静默刷新最新链上数据）
+    if (!admRoute) {
+      try {
+        var swrP = JSON.parse(sessionStorage.getItem(SWR_KEY + ":pool") || "null");
+        if (swrP && swrP.at && (Date.now() - swrP.at < 300000) && swrP.pools && !poolInfo) {
+          poolInfo = swrP;
+        }
+        var swrA = JSON.parse(sessionStorage.getItem(SWR_KEY) || "null");
+        if (swrA && swrA.at && (Date.now() - swrA.at < 300000) && swrA.api && swrA.api.ok) {
+          apiData = applyGuardToApi(swrA.api);
+          autoPickDefaultCoin();
+          paintAll();
+        }
+      } catch (e) {}
+    }
+
+    // 钱包检测最多等 220ms 就不阻塞首屏请求；若稍后检测到已连接钱包再自动补刷个人数据
+    var started = false;
+    var kick = function () {
+      if (started || !A.isCurrent(id)) return;
+      started = true;
+      refreshAll();
+    };
     var sa = K() && K().silentAccount ? K().silentAccount() : Promise.resolve();
-    sa.then(function () { account = low(K().account() || "") || null; }, function () {})
-      .then(refreshAll);
+    var fastT = setTimeout(kick, 220);
+    sa.then(function () {
+      clearTimeout(fastT);
+      var na = low(K().account() || "") || null;
+      var changed = na !== account;
+      account = na;
+      if (!started) kick();
+      else if (changed && A.isCurrent(id)) refreshAll();
+    }, function () {
+      clearTimeout(fastT);
+      kick();
+    });
   }
 
   A.pages.lpmatch = renderPage;
