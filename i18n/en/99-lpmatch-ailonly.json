@@ -1,0 +1,22 @@
+{
+  "🔥 本期专收 AiLGNS · {0} 天拼车倒计时（{1}% 净收益 · {2} 抽成）": "🔥 AiLGNS-Only Round · {0}d Countdown ({1}% Net Yield · {2}% Fee)",
+  "🚨 最后冲刺 · 本期仅收 AiLGNS": "🚨 Final Sprint · AiLGNS Only",
+  "🔥 {0} 天拼车倒计时 · 截止后 {1} 天处理期": "🔥 {0}d Carpool Countdown · +{1}d Processing",
+  "全池自动撮合 · 仅收 AiLGNS": "Auto Cross-Pool · AiLGNS Only",
+  "AiLGNS / LGNS · 仅收 AiLGNS": "AiLGNS / LGNS · AiLGNS Only",
+  "AiLGNS / gLGNS · 仅收 AiLGNS": "AiLGNS / gLGNS · AiLGNS Only",
+  "仅收 AiLGNS": "AiLGNS Only",
+  "排队充裕 · 仅收 AiLGNS": "Queue Full · AiLGNS Only",
+  "AiLGNS 智能自动配池": "Smart AiLGNS Auto-Matching",
+  "🔥 本期专收 AiLGNS · 存入即配平": "🔥 AiLGNS Only · Instant Match",
+  "本期专收 AiLGNS · 存入即配平": "AiLGNS Only · Instant Match",
+  "🔥 本轮暂满 · 仅收 AiLGNS": "🔥 Paused · AiLGNS Only",
+  "🔥 本轮暂满 · 仅开放 AiLGNS": "🔥 Paused · AiLGNS Only",
+  "⏳ 存入 AiLGNS 无需手选池子，系统按优先顺序自动配对 LGNS / gLGNS 池，倒计时结束统一发车。": "⏳ Deposit AiLGNS with no manual pool picking — automatically pairs LGNS / gLGNS by priority and launches at countdown end.",
+  "🔥 本期对手币排队充裕，当前仅开放单币 AiLGNS 极速拼车（享 {0}% 净收益 · {1} 平台抽成）。": "🔥 Counterpart queue is ample — currently single-sided AiLGNS fast match only ({0}% net yield · {1}% platform fee).",
+  "本轮仅开放 AiLGNS，请切回 AiLGNS": "AiLGNS only this round — switch to AiLGNS",
+  "本期仅开放单币 AiLGNS 通道，暂不接收": "This round accepts AiLGNS only; not accepting",
+  "本期仅开放单币 AiLGNS 通道，已自动拦截防止转入": "This round accepts AiLGNS only — blocked deposit of",
+  "请切换 AiLGNS 参与拼车": "please switch to AiLGNS to join",
+  "{0} 天拼车 + {1} 天处理期（发车前可申请退款） · {2} 分账（AiLGNS {3}% · 对手币 {4}% · 平台 {5}%） · 锁 {6} 天自动续期": "{0}d Match + {1}d Processing (Refundable before launch) · {2} Split (AiLGNS {3}% · Partner {4}% · Platform {5}%) · Lock {6}d auto-renew"
+}

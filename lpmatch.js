@@ -3261,7 +3261,7 @@
         var remLine = !cm.hasOpen
           ? '<small class="lm-c-rem">—</small>'
           : cm.isAilOnlyClosed
-            ? ('<small class="lm-c-rem">' + T("排队充裕 · 仅收 AiLGNS") + "</small>" + '<span class="lm-c-sub">' + T("全池") + " " + compactTokAmt(c.sym, cm.queuedTokSum) + "</span>")
+            ? ('<small class="lm-c-rem">' + T("仅收 AiLGNS") + "</small>" + '<span class="lm-c-sub">' + T("全池") + " " + compactTokAmt(c.sym, cm.queuedTokSum) + "</span>")
             : cm.isLaunching
               ? ('<small class="lm-c-rem">' + T("正在上池") + "</small>")
               : cm.isFull
