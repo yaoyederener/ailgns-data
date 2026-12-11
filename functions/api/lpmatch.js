@@ -178,8 +178,9 @@ async function fetchJsonWithRetry(url, timeoutMs) {
   throw lastErr || new Error("FETCH_FAIL");
 }
 
-async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, depositAtMs, bindRefundTx) {
+async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, depositAtMs, bindRefundTx, extraTargetAddr) {
   const user = low(en.user);
+  const extraAddr = (isAddr(extraTargetAddr) && low(extraTargetAddr) !== user) ? low(extraTargetAddr) : "";
   const vault = low(cfg.vault);
   const tokenAddr = low(en.tokenAddr);
   const tokenDec = Number(en.tokenDec) || 18;
@@ -251,10 +252,61 @@ async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, dep
     recordedPayoutTxs: recPayoutSet
   });
 
+  // 若已核实改派安全新退款地址，同样全量扫描「专户 → 新退款地址」的转出流水，彻底杜绝向新地址重复退币
+  let extraOutTxs = [];
+  if (extraAddr) {
+    const extraItems = [];
+    let eCursor = null;
+    try {
+      for (let p = 0; p < 2; p++) {
+        let url = `${BLOCKSCOUT_API}/addresses/${extraAddr}/token-transfers`;
+        if (eCursor) {
+          const qs = new URLSearchParams();
+          for (const [k, v] of Object.entries(eCursor)) {
+            if (v !== undefined && v !== null) qs.set(k, String(v));
+          }
+          const qStr = qs.toString();
+          if (qStr) url += "?" + qStr;
+        }
+        const data = await fetchJsonWithRetry(url, 7000);
+        scannedPages++;
+        const items = Array.isArray(data && data.items) ? data.items : [];
+        for (const it of items) extraItems.push(it);
+        eCursor = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
+        if (!eCursor || items.length === 0) break;
+      }
+    } catch (e) {
+      return {
+        scanOk: false,
+        scanErr: "SAFE_ADDR_" + ((e && e.message) || "SCAN_FAIL"),
+        scannedPages,
+        inTxs: [],
+        outTxs: [],
+        unrecordedOuts: [],
+        totalInWei: 0n,
+        totalOutWei: 0n,
+        unrecordedOutAfterDepositWei: 0n
+      };
+    }
+    const rawExtra = classifyUserVaultTransfers(extraItems, {
+      vault,
+      user: extraAddr,
+      tokenAddr,
+      tokenDec,
+      depositAtMs,
+      recordedRefundTxs: recRefundSet,
+      recordedPayoutTxs: recPayoutSet
+    });
+    extraOutTxs = (rawExtra.outTxs || []).map((o) => ({ ...o, toAddr: extraAddr }));
+    for (const o of (rawExtra.unrecordedOuts || [])) {
+      raw.unrecordedOuts.push({ ...o, toAddr: extraAddr });
+    }
+  }
+
   // 对 Blockscout 标出的所有未登记转出，二次直连 RPC 核验回执 + 查独立 KV rftx/ptx 防止误判或漏判
   const verifiedUnrec = [];
   let unrecWei = 0n;
-  for (const o of raw.unrecordedOuts.slice(0, 8)) {
+  for (const o of raw.unrecordedOuts.slice(0, 10)) {
     if (bindTxL && o.tx === bindTxL) continue;
     const [kvRf, kvPt, rc] = await Promise.all([
       kv ? kv.get("lpmatch:rftx:" + o.tx).catch(() => null) : null,
@@ -264,7 +316,7 @@ async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, dep
     if (kvRf) { o.matchedKind = "refund_recorded"; continue; }
     if (kvPt) { o.matchedKind = "payout_recorded"; continue; }
     if (!rc || rc.status !== "0x1") continue;
-    const exactWei = sumTransfer(rc, tokenAddr, vault, user);
+    const exactWei = sumTransfer(rc, tokenAddr, vault, o.toAddr || user);
     if (exactWei <= 0n) continue;
     o.wei = exactWei.toString();
     o.amtNum = tokenDec === 9 ? Math.floor(toDec(exactWei, 9) * 100) / 100 : r6(toDec(exactWei, tokenDec));
@@ -278,7 +330,7 @@ async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, dep
     scanErr: "",
     scannedPages,
     inTxs: raw.inTxs,
-    outTxs: raw.outTxs,
+    outTxs: raw.outTxs.concat(extraOutTxs),
     unrecordedOuts: verifiedUnrec,
     totalInWei: raw.totalInWei,
     totalOutWei: raw.totalOutWei,
@@ -314,21 +366,28 @@ async function checkAddrEip7702(addr) {
 
 function buildAdminBlacklist(blMap, entries, payouts) {
   const map = {};
-  for (const it of listStaticBlacklist()) {
+  for (const it of listStaticBlacklist(blMap)) {
     map[it.addr] = { ...it };
   }
   for (const [addr, d] of Object.entries(blMap || {})) {
     const a = low(addr);
     if (!isAddr(a) || !d) continue;
     const base = map[a];
+    const safeRaw = d.safeRefundTo !== undefined ? d.safeRefundTo : (base && base.safeRefundTo);
+    const kindVal = d.kind === "hacker" ? "hacker" : "stolen";
+    const safeTo = (kindVal === "stolen" && isAddr(safeRaw) && low(safeRaw) !== a && !FLAGGED[low(safeRaw)] && !STOLEN_VICTIMS[low(safeRaw)] && !(blMap && blMap[low(safeRaw)])) ? low(safeRaw) : "";
     map[a] = {
       addr: a,
-      kind: d.kind === "hacker" ? "hacker" : "stolen",
+      kind: kindVal,
       reason: String(d.reason || (base && base.reason) || "已列入被盗防盗黑名单"),
       ticketId: String(d.ticketId || (base && base.ticketId) || ""),
       source: base ? "both" : "dynamic",
       at: Number(d.at) || (base ? base.at : 0),
-      by: String(d.by || "")
+      by: String(d.by || ""),
+      safeRefundTo: safeTo,
+      safeRefundTicket: safeTo ? String(d.safeRefundTicket || (base && base.safeRefundTicket) || d.ticketId || "") : "",
+      safeRefundNote: safeTo ? String(d.safeRefundNote || (base && base.safeRefundNote) || "") : "",
+      safeRefundAt: safeTo ? (Number(d.safeRefundAt) || (base ? base.safeRefundAt : 0)) : 0
     };
   }
   const byUserEntries = {};
@@ -383,39 +442,64 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
   const checks = [];
   const addChk = (ok, label, detail, level) => checks.push({ ok: !!ok, level: level || (ok ? "ok" : "bad"), label, detail: detail || "" });
 
-  // 0) 最高优先级：被盗/黑客防盗黑名单硬拦截（绝对禁止向被盗地址或黑客退款）
+  // 0) 最高优先级：被盗/黑客防盗黑名单硬拦截（绝对禁止向被盗地址或黑客原路退款；仅当站长已核实失主并登记安全新退款地址时允许改派新地址）
   const blMap = opts.blacklistMap || (kv ? await loadBlacklistMap(kv) : {});
   const blockInfo = getRefundBlockInfo(en.user, blMap);
+  let refundTo = low(en.user);
+  let isRedirected = false;
+  let redirectTicket = "";
+  let redirectNote = "";
   if (blockInfo) {
-    addChk(false, "防盗黑名单拦截", blockInfo.reason, "bad");
-    return {
-      ok: false,
-      code: "BLACKLISTED_ADDR",
-      error: "🚨 安全拦截：该钱包已列入被盗/黑客安全黑名单（" + blockInfo.reason + "），严禁原路退款或打款给黑客！如需核实真实失主，请人工核对工单后再另行处置。",
-      checks,
-      blockInfo
-    };
+    const canSafeRedirect = Boolean(
+      opts.forPayout === true &&
+      !opts.forCancel &&
+      blockInfo.kind === "stolen" &&
+      isAddr(blockInfo.safeRefundTo) &&
+      low(blockInfo.safeRefundTo) !== low(en.user) &&
+      !getRefundBlockInfo(blockInfo.safeRefundTo, blMap)
+    );
+    if (!canSafeRedirect) {
+      addChk(false, "防盗黑名单拦截", blockInfo.reason, "bad");
+      return {
+        ok: false,
+        code: "BLACKLISTED_ADDR",
+        error: "🚨 安全拦截：该钱包已列入被盗/黑客安全黑名单（" + blockInfo.reason + "），严禁原路退款或打款给黑客！如需核实真实失主，请人工核对工单后再登记安全新退款地址。",
+        checks,
+        blockInfo
+      };
+    }
+    refundTo = low(blockInfo.safeRefundTo);
+    isRedirected = true;
+    redirectTicket = String(blockInfo.safeRefundTicket || blockInfo.ticketId || "");
+    redirectNote = String(blockInfo.safeRefundNote || "站长已核实失主身份，改派安全新地址退款");
+    addChk(
+      true,
+      "被盗失主改派安全新退款地址",
+      "⚠️ 原被盗地址 " + low(en.user).slice(0, 10) + "… 严禁打款！已按核实记录（工单 #" + (redirectTicket || "核实") + "）改派至安全新钱包 " + refundTo + "（尾号 " + refundTo.slice(-4) + "）",
+      "warn"
+    );
+  } else {
+    addChk(true, "防盗黑名单校验", "该地址未在被盗/黑客黑名单中");
   }
-  addChk(true, "防盗黑名单校验", "该地址未在被盗/黑客黑名单中");
 
-  // 0b) 链上实时检测恶意 EIP-7702 自动扫币合约（仅硬拦截已知恶意合约，未知 7702 给橙色预警不误伤正常智能钱包）
+  // 0b) 链上实时检测目标收款钱包的恶意 EIP-7702 自动扫币合约（改派时检测核实的新安全地址）
   let eip7702 = { is7702: false, delegate: "", malicious: false, maliciousReason: "" };
   if (opts.forPayout || opts.requireScan !== false) {
-    eip7702 = await checkAddrEip7702(en.user).catch(() => ({ is7702: false, delegate: "", malicious: false, maliciousReason: "" }));
+    eip7702 = await checkAddrEip7702(refundTo).catch(() => ({ is7702: false, delegate: "", malicious: false, maliciousReason: "" }));
     if (eip7702.malicious) {
-      addChk(false, "链上 EIP-7702 扫币合约拦截", "检测到恶意委托合约 " + eip7702.delegate.slice(0, 10) + "…：" + eip7702.maliciousReason, "bad");
+      addChk(false, "链上 EIP-7702 扫币合约拦截", "检测到收款钱包绑定恶意委托合约 " + eip7702.delegate.slice(0, 10) + "…：" + eip7702.maliciousReason, "bad");
       return {
         ok: false,
         code: "MALICIOUS_EIP7702",
-        error: "🚨 链上实时拦截：检测到该钱包已绑定已知恶意 EIP-7702 自动扫币合约（" + eip7702.delegate + "），原路退币会被黑客秒扫！已紧急禁止退款，请立即将该地址拉黑。",
+        error: "🚨 链上实时拦截：检测到收款钱包 " + refundTo + " 已绑定已知恶意 EIP-7702 自动扫币合约（" + eip7702.delegate + "），退币会被黑客秒扫！已紧急禁止退款。",
         checks,
         eip7702
       };
     }
     if (eip7702.is7702) {
-      addChk(true, "链上钱包代码预警（EIP-7702）", "⚠️ 该地址绑定了 EIP-7702 委托合约 " + eip7702.delegate.slice(0, 10) + "…，请先核实为本人正常智能钱包（如怀疑被盗请勿退款并点下方拉黑！）", "warn");
+      addChk(true, "链上钱包代码预警（EIP-7702）", "⚠️ 收款钱包绑定了 EIP-7702 委托合约 " + eip7702.delegate.slice(0, 10) + "…，请先核实为本人正常智能钱包", "warn");
     } else {
-      addChk(true, "链上钱包代码检测", "纯普通 EOA 钱包，未检测到 EIP-7702 恶意扫币代码");
+      addChk(true, "链上收款钱包代码检测", (isRedirected ? "核实新收款地址 " + refundTo.slice(0, 10) + "… 为" : "") + "纯普通 EOA 钱包，未检测到 EIP-7702 恶意扫币代码");
     }
   }
 
@@ -563,7 +647,7 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
     totalInWei: 0n, totalOutWei: 0n, unrecordedOutAfterDepositWei: 0n
   };
   if (opts.requireScan !== false) {
-    scan = await scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, depositAtMs, bindRefundTx);
+    scan = await scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, depositAtMs, bindRefundTx, isRedirected ? refundTo : "");
     if (!scan.scanOk) {
       addChk(false, "链上专户转出流水核验", "区块浏览器扫描超时（" + scan.scanErr + "），已拦截防重退");
       return {
@@ -626,6 +710,10 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
       batchId: en.batchId,
       status: en.status,
       user: low(en.user),
+      refundTo,
+      isRedirected,
+      redirectTicket,
+      redirectNote,
       tokenSym: en.tokenSym,
       tokenAddr: low(en.tokenAddr),
       tokenDec,
@@ -1350,7 +1438,20 @@ export async function onRequestGet({ request, env }) {
     },
     settles: settles.slice(0, 30),
     isAdmin,
-    myBlocked: isAddr(a) ? getRefundBlockInfo(a, blMap) : null,
+    myBlocked: (() => {
+      const rawBlk = isAddr(a) ? getRefundBlockInfo(a, blMap) : null;
+      if (!rawBlk) return null;
+      if (isAdmin) return rawBlk;
+      return {
+        addr: rawBlk.addr,
+        kind: rawBlk.kind,
+        reason: rawBlk.reason,
+        ticketId: rawBlk.ticketId,
+        source: rawBlk.source,
+        at: rawBlk.at,
+        hasSafeRefund: Boolean(rawBlk.safeRefundTo)
+      };
+    })(),
     myEntries,
     mySummary: isAddr(a) ? userSummaryOf(entries, payouts, a) : null,
     myPayouts: isAddr(a) ? payouts.filter((py) => low(py.to) === a).slice(0, 40) : []
@@ -2418,8 +2519,22 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     if (!en) return J({ ok: false, error: "找不到这笔份额" }, 404);
     const blMapRf = await loadBlacklistMap(kv);
     const blRfHit = getRefundBlockInfo(en.user, blMapRf);
+    let targetTo = low(en.user);
+    let isRedirectedRf = false;
+    let redirectTkRf = "";
     if (blRfHit) {
-      return J({ ok: false, code: "BLACKLISTED_ADDR", error: "🚨 安全拦截：该地址已列入防盗黑名单（" + blRfHit.reason + "），严禁执行退款或核销给黑客！" }, 403);
+      const hasSafe = Boolean(
+        blRfHit.kind === "stolen" &&
+        isAddr(blRfHit.safeRefundTo) &&
+        low(blRfHit.safeRefundTo) !== low(en.user) &&
+        !getRefundBlockInfo(blRfHit.safeRefundTo, blMapRf)
+      );
+      if (!hasSafe) {
+        return J({ ok: false, code: "BLACKLISTED_ADDR", error: "🚨 安全拦截：该地址已列入防盗黑名单（" + blRfHit.reason + "），严禁执行退款或核销给黑客！" }, 403);
+      }
+      targetTo = low(blRfHit.safeRefundTo);
+      isRedirectedRf = true;
+      redirectTkRf = String(blRfHit.safeRefundTicket || blRfHit.ticketId || "");
     }
     if (en.status === "refunded") return J({ ok: false, error: "该份额已完成过原路退款，严禁重复核销！" }, 400);
     if (en.status !== "queued" && en.status !== "refund_requested") return J({ ok: false, error: "仅发车前的拼车份额可原路退回" }, 400);
@@ -2443,7 +2558,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       return J({ ok: false, error: "读链核验退币交易失败，请 3 秒后重试（不会重复发币）" }, 502);
     }
     if (!rc || rc.status !== "0x1") return J({ ok: false, error: "链上未确认该笔退币交易成功" }, 400);
-    const backWei = sumTransfer(rc, en.tokenAddr, cfg.vault, en.user);
+    const backWei = sumTransfer(rc, en.tokenAddr, cfg.vault, targetTo);
     const refundBlockAtMs = (blk && blk.timestamp) ? parseInt(blk.timestamp, 16) * 1000 : 0;
 
     const val = validateRefundSettlement({
@@ -2461,6 +2576,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     en.returnTx = refundTx;
     en.returnAmt = returnAmt;
     en.refundedAt = nowMs;
+    if (isRedirectedRf) {
+      en.refundedTo = targetTo;
+      en.redirectTicket = redirectTkRf;
+    }
 
     const txL = low(en.depositTx);
     const doneEnRec = {
@@ -2468,6 +2587,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       depositTx: txL,
       refundTx,
       user: low(en.user),
+      refundedTo: targetTo,
+      isRedirected: isRedirectedRf,
+      redirectTicket: redirectTkRf,
       tokenAddr: low(en.tokenAddr),
       tokenSym: en.tokenSym,
       tokenDec: Number(en.tokenDec) || 18,
@@ -2516,7 +2638,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     await Promise.all(kvOps);
 
     try {
-      await pushInbox(kv, en.user, "sys", "↩️ 你的撮合 LP 拼车份额 " + en.id + " 已原路退回 " + en.returnAmt + " " + en.tokenSym + " 至钱包。", "#/lpmatch");
+      const msgRf = isRedirectedRf
+        ? ("↩️ 你的被盗钱包 LP 拼车份额 " + en.id + " 已按工单 #" + (redirectTkRf || "核实") + " 核验安全退回 " + en.returnAmt + " " + en.tokenSym + " 至核实新钱包 " + targetTo + "。")
+        : ("↩️ 你的撮合 LP 拼车份额 " + en.id + " 已原路退回 " + en.returnAmt + " " + en.tokenSym + " 至钱包。");
+      await pushInbox(kv, targetTo, "sys", msgRf, "#/lpmatch");
     } catch (e) {}
     return J({ ok: true, entry: en });
   }
@@ -3078,6 +3203,62 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     } catch (e) {}
     const blInfo = buildAdminBlacklist(blMap, entries, payouts);
     return J({ ok: true, removed: addr, stillStatic: hasStatic, blacklist: blInfo.list, blacklistMap: blInfo.map });
+  }
+
+  // 4.12 为已核实失主身份的被盗钱包登记/更新安全新退款地址（原被盗地址继续保持黑名单禁退，仅允许改派至新地址）
+  if (act === "set_safe_refund") {
+    const addr = low(String(b.addr || "").trim());
+    const safeTo = low(String(b.safeRefundTo || "").trim());
+    const safeTicket = String(b.safeRefundTicket || b.ticketId || "").trim().replace(/^#/, "").slice(0, 20);
+    const safeNote = String(b.safeRefundNote || b.note || "").trim().slice(0, 240);
+    if (!isAddr(addr)) return J({ ok: false, error: "缺少合法的原被盗钱包地址" }, 400);
+    const [blMap, entries, payouts] = await Promise.all([
+      loadBlacklistMap(kv),
+      kv.get(K_ENTRIES, "json").then((x) => x || []),
+      kv.get(K_PAYOUTS, "json").then((x) => x || [])
+    ]);
+    const existingBlock = getRefundBlockInfo(addr, blMap);
+    if (!existingBlock || existingBlock.kind !== "stolen") {
+      return J({ ok: false, error: "仅支持为已拉黑的「被盗受害钱包」登记改派安全新退款地址" }, 400);
+    }
+    if (safeTo) {
+      if (!isAddr(safeTo)) return J({ ok: false, error: "请填入正确的 0x 开头 42 位安全新退款地址" }, 400);
+      if (safeTo === addr) return J({ ok: false, error: "安全新退款地址不能与原被盗地址相同！" }, 400);
+      if (safeTo === low(cfg.vault) || safeTo === low(LPMATCH.owner)) {
+        return J({ ok: false, error: "不能将官方专户或管理员地址设为客户新退款地址" }, 400);
+      }
+      if (getRefundBlockInfo(safeTo, blMap)) {
+        return J({ ok: false, error: "🚨 安全拦截：该新地址也在被盗/黑客黑名单中，严禁登记！" }, 403);
+      }
+      const chk7702 = await checkAddrEip7702(safeTo).catch(() => ({ is7702: false, malicious: false, delegate: "" }));
+      if (chk7702.malicious) {
+        return J({ ok: false, error: "🚨 链上拦截：该新地址绑定了已知恶意 EIP-7702 扫币合约（" + chk7702.delegate + "），严禁登记！" }, 403);
+      }
+    }
+    const prev = blMap[addr] || {
+      reason: existingBlock.reason,
+      ticketId: existingBlock.ticketId,
+      kind: "stolen",
+      at: existingBlock.at || Date.now(),
+      by: auth.by
+    };
+    blMap[addr] = {
+      ...prev,
+      kind: "stolen",
+      safeRefundTo: safeTo,
+      safeRefundTicket: safeTo ? (safeTicket || prev.safeRefundTicket || "") : "",
+      safeRefundNote: safeTo ? (safeNote || ("站长已核实失主身份" + (safeTicket ? ("（工单 #" + safeTicket + "）") : "") + "，改派安全新地址退款")) : "",
+      safeRefundAt: safeTo ? Date.now() : 0,
+      safeRefundBy: auth.by
+    };
+    await kv.put(K_BLACKLIST, JSON.stringify(blMap));
+    try {
+      await alertOwner(env, safeTo
+        ? ("✅ 已为被盗钱包 " + addr + " 登记核实安全新退款地址：" + safeTo + (safeTicket ? ("（工单 #" + safeTicket + "）") : "") + "，原地址继续保持防盗冻结。")
+        : ("🔒 已清除被盗钱包 " + addr + " 的改派退款地址，恢复全锁定状态。"));
+    } catch (e) {}
+    const blInfo = buildAdminBlacklist(blMap, entries, payouts);
+    return J({ ok: true, addr, entry: blMap[addr], blacklist: blInfo.list, blacklistMap: blInfo.map });
   }
 
   return J({ ok: false, error: "未知操作" }, 400);

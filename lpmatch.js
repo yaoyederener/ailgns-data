@@ -1137,11 +1137,51 @@
       });
   }
 
+  function openAdminSafeRefundModal(it) {
+    if (!it || !it.addr) return;
+    modalState = {
+      kind: "admin_safe_refund",
+      addr: it.addr,
+      safeRefundTo: it.safeRefundTo || "",
+      safeRefundTicket: it.safeRefundTicket || "",
+      safeRefundNote: it.safeRefundNote || ""
+    };
+    paintModal();
+  }
+
+  function doSetSafeRefund(addr, safeRefundTo, ticketId, note) {
+    if (busy) return;
+    var a = low(String(addr || "").trim());
+    var to = low(String(safeRefundTo || "").trim());
+    if (!/^0x[0-9a-f]{40}$/.test(a)) { say(T("原被盗钱包地址格式错误"), "bad"); return; }
+    if (to && !/^0x[0-9a-f]{40}$/.test(to)) { say(T("请填入正确的 0x 开头 42 位安全新退款地址"), "bad"); return; }
+    if (to && to === a) { say(T("安全新退款地址不能与原被盗地址相同"), "bad"); return; }
+    var tk = String(ticketId || "").trim().replace(/^#/, "");
+    var nt = String(note || "").trim();
+    busy = true;
+    if (modalState) paintModal(); else paintBody();
+    signAdminPayload("set_safe_refund", a.slice(0, 12), { addr: a, safeRefundTo: to, safeRefundTicket: tk, safeRefundNote: nt })
+      .then(postApi)
+      .then(function () {
+        busy = false;
+        closeModal(false);
+        say(to
+          ? ("✅ " + T("已登记核实安全新退款地址：") + A.short(a) + " → " + A.short(to) + (tk ? ("（#" + tk + "）") : ""))
+          : ("🔒 " + T("已清除改派退款地址，恢复冻结禁退")), "ok");
+        return refreshAll();
+      }).catch(function (e) {
+        busy = false;
+        say(K().niceError(e), "bad");
+        if (modalState) paintModal(); else paintBody();
+      });
+  }
+
   function openAdminRefundAudit(en) {
     if (busy || !en) return;
     var blk = blockedInfoOf(en.user);
-    if (blk) {
-      say("🚨 " + T("防盗黑名单硬拦截：该地址已冻结（") + blk.reason + T("），严禁向黑客原路退币！"), "bad");
+    var canSafeRedir = Boolean(blk && blk.kind === "stolen" && blk.safeRefundTo && /^0x[0-9a-f]{40}$/i.test(blk.safeRefundTo) && low(blk.safeRefundTo) !== low(en.user));
+    if (blk && !canSafeRedir) {
+      say("🚨 " + T("防盗黑名单硬拦截：该地址已冻结（") + blk.reason + T("），严禁向黑客原路退币！请核实失主工单并先登记安全新退款地址。"), "bad");
       return;
     }
     var cfg = apiData && apiData.cfg;
@@ -1193,8 +1233,15 @@
     var cfg = apiData && apiData.cfg;
     if (!cfg || !cfg.vault) return;
     var en = audit.entry;
-    if (blockedInfoOf(en.user)) {
+    var destAddr = low(en.refundTo || en.user);
+    var isRedir = Boolean(en.isRedirected && destAddr !== low(en.user));
+    var origBlk = blockedInfoOf(en.user);
+    if (origBlk && !isRedir) {
       say("🚨 " + T("防盗黑名单硬拦截：严禁向被盗/黑客地址发送退币！"), "bad");
+      return;
+    }
+    if (blockedInfoOf(destAddr)) {
+      say("🚨 " + T("防盗黑名单硬拦截：目标收款地址也在黑名单中，严禁发币！"), "bad");
       return;
     }
     var existingDraft = refundDraft[en.id];
@@ -1213,12 +1260,12 @@
     K().ready().then(function () {
       account = low(K().account());
       if (account !== low(cfg.vault)) throw new Error(T("请先切换钱包为专户地址") + "（" + A.short(cfg.vault) + "）");
-      say(T("正在原路退回") + " " + en.amtNum + " " + en.tokenSym + " → " + A.short(en.user) + "（" + T("尾号") + " " + en.user.slice(-4) + "）…", "");
-      return K().send(en.tokenAddr, SEL.transfer + u(en.user) + u(reqW), function (m) { say(m, ""); }, T("原路退回拼车单币"));
+      say((isRedir ? T("正在改派退回至核实安全新地址") : T("正在原路退回")) + " " + en.amtNum + " " + en.tokenSym + " → " + A.short(destAddr) + "（" + T("尾号") + " " + destAddr.slice(-4) + "）…", "");
+      return K().send(en.tokenAddr, SEL.transfer + u(destAddr) + u(reqW), function (m) { say(m, ""); }, isRedir ? T("改派退回至核实新地址") : T("原路退回拼车单币"));
     }).then(function (tx) {
       var txh = (tx && (tx.transactionHash || (typeof tx === "string" ? tx : ""))) || "";
       if (!/^0x[0-9a-fA-F]{64}$/.test(txh)) throw new Error(T("未获取到链上交易哈希，请到账本确认后用手动核销绑定，切勿重复发币！"));
-      refundDraft[en.id] = { tx: txh, amt: en.amtNum, sym: en.tokenSym, user: en.user, at: Date.now() };
+      refundDraft[en.id] = { tx: txh, amt: en.amtNum, sym: en.tokenSym, user: destAddr, at: Date.now() };
       saveRefundDraft();
       return signAdminPayload("refund_entry", en.id, { entryId: en.id, refundTx: txh, lockToken: lockToken || "" })
         .then(postApi)
@@ -1228,7 +1275,7 @@
       saveRefundDraft();
       busy = false;
       closeModal(false);
-      say("↩️ " + T("已原路退回并写入永久防重账本！"), "ok", txh);
+      say("↩️ " + (isRedir ? T("已安全退回至核实新地址并写入永久防重账本！") : T("已原路退回并写入永久防重账本！")), "ok", txh);
       return refreshAll();
     }).catch(function (e) {
       busy = false;
@@ -1309,7 +1356,9 @@
           "</div>";
       } else {
         var ae = aud.entry, cap = aud.cap, sc = aud.scan || {}, e7702 = aud.eip7702 || {};
-        var tail4 = String(ae.user || "").slice(-4);
+        var destAddr = low(ae.refundTo || ae.user);
+        var isRedirA = Boolean(ae.isRedirected && destAddr !== low(ae.user));
+        var tail4 = String(destAddr || "").slice(-4);
         var chksHtml = '<div class="lm-aud-chks">' + (aud.checks || []).map(function (c) {
           var cls = c.level === "warn" ? "warn" : (c.ok ? "ok" : "bad");
           var ico = c.level === "warn" ? "⚠️" : (c.ok ? "✅" : "🚨");
@@ -1351,18 +1400,23 @@
               '<div class="lm-m-note ok">🔒 ' + T("已锁定 3 分钟防并发/防客户中途撤销 · 请逐项勾选 3 重确认后解锁发币：") + "</div>" +
               '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c1"' + (st.c1 ? " checked" : "") + '><span>① ' + T("已核对入场链上实收") + "（" + esc(cap.onChainDepositAmt) + " " + esc(ae.tokenSym) + "），" + T("本次应退") + " " + esc(ae.amtNum) + " ≤ " + T("可退上限") + " " + esc(cap.maxRefundableAmt) + "</span></label>" +
               '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c2"' + (st.c2 ? " checked" : "") + '><span>② ' + T("已核对下方用户链上历史转出流水，确认无重复/离线已退记录") + "</span></label>" +
-              '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c3"' + (st.c3 ? " checked" : "") + '><span>③ ' + T("已核对收款钱包尾号") + ' <b class="lm-tail">' + esc(tail4) + "</b> " + T("与币种") + " <b>" + esc(ae.amtNum) + " " + esc(ae.tokenSym) + "</b> " + T("完全一致") + "</span></label>" +
+              '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c3"' + (st.c3 ? " checked" : "") + '><span>③ ' + (isRedirA ? T("已核对改派安全新钱包尾号") : T("已核对收款钱包尾号")) + ' <b class="lm-tail">' + esc(tail4) + "</b> " + T("与币种") + " <b>" + esc(ae.amtNum) + " " + esc(ae.tokenSym) + "</b> " + T("完全一致") + (isRedirA ? ("（" + T("绝非原被盗地址") + "）") : "") + "</span></label>" +
               '<div class="lm-m-acts">' +
                 '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("取消并解锁") + "</button>" +
-                '<button type="button" class="en-go" id="lm-m-send"' + (busy || !allChecked ? " disabled" : "") + ">" + (busy ? T("发币与核销中…") : ("💸 " + T("三重确认无误 · 原路转出") + " " + esc(ae.amtNum) + " " + esc(ae.tokenSym))) + "</button>" +
+                '<button type="button" class="en-go" id="lm-m-send"' + (busy || !allChecked ? " disabled" : "") + ">" + (busy ? T("发币与核销中…") : ("💸 " + (isRedirA ? T("三重确认无误 · 退至核实新地址") : T("三重确认无误 · 原路转出")) + " " + esc(ae.amtNum) + " " + esc(ae.tokenSym))) + "</button>" +
               "</div>" +
             "</div>"
           : '<div class="lm-m-acts"><button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("关闭弹窗") + "</button></div>";
 
+        var addrKvHtml = isRedirA
+          ? ('<div><span>🚨 ' + T("原被盗钱包（禁打款）") + '</span><code class="mono lm-addr-bad">' + esc(ae.user) + "</code></div>" +
+             '<div><span>✅ ' + T("核实安全新收款地址") + (ae.redirectTicket ? (" (#" + esc(ae.redirectTicket) + ")") : "") + '</span><code class="mono lm-addr-safe">' + esc(destAddr) + ' <em class="lm-tail">' + T("尾号") + " " + esc(tail4) + "</em></code></div>")
+          : ('<div><span>' + T("原路收款钱包") + '</span><code class="mono">' + esc(ae.user) + ' <em class="lm-tail">' + T("尾号") + " " + esc(tail4) + "</em></code></div>");
+
         bodyHtml =
           '<div class="lm-m-kv">' +
             '<div><span>' + T("份额 / 状态") + '</span><b class="mono">' + esc(ae.id) + " · " + esc(ae.batchId) + "</b></div>" +
-            '<div><span>' + T("原路收款钱包") + '</span><code class="mono">' + esc(ae.user) + ' <em class="lm-tail">' + T("尾号") + " " + esc(tail4) + "</em></code></div>" +
+            addrKvHtml +
             '<div><span>' + T("入场链上记录") + "</span>" + (/^0x[0-9a-fA-F]{64}$/.test(ae.depositTx || "") ? ('<a class="mono" href="#/scan/' + esc(ae.depositTx) + '" target="_blank" rel="noopener">' + esc(ae.depositTx.slice(0, 14) + "…" + ae.depositTx.slice(-6)) + " ↗</a>") : ('<b>' + T("0 Gas 分红复投") + "</b>")) + "</div>" +
             '<div><span>' + T("链上实收 / 已占 / 可退上限") + '</span><b>' + esc(cap.onChainDepositAmt) + " / " + esc(cap.activeOrExitedAmt) + "+" + esc(cap.kvRefundedAmt) + ' / <em class="ok">' + esc(cap.maxRefundableAmt) + " " + esc(ae.tokenSym) + "</em></b></div>" +
             '<div><span>' + T("本次应退数量") + '</span><b class="hi">' + esc(ae.amtNum) + " " + esc(ae.tokenSym) + "</b></div>" +
@@ -1402,6 +1456,24 @@
           '<div class="lm-m-acts">' +
             '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("取消") + "</button>" +
             '<button type="button" class="en-go bad" id="lm-m-bl-go"' + (busy ? " disabled" : "") + ">" + (busy ? T("写入冻结中…") : ("🚫 " + T("确认拉黑并冻结退款"))) + "</button>" +
+          "</div>" +
+        "</div>";
+    } else if (st.kind === "admin_safe_refund") {
+      html =
+        '<div class="modal-box lm-m-box">' +
+          '<div class="lm-m-hd"><b>✅ ' + T("登记被盗失主核实新退款地址") + '</b><button type="button" class="lm-m-x" id="lm-m-close" aria-label="' + T("关闭") + '">✕</button></div>' +
+          '<div class="lm-m-note ok">🛡️ ' + T("原被盗地址仍保持永久防盗冻结（绝不退回原地址）。登记安全新地址后，后端会实时检测新地址无恶意 EIP-7702 扫币代码且不在黑名单中，仅允许专户改派退币至此新地址。") + "</div>" +
+          '<div class="lm-fgrid">' +
+            '<label><span>' + T("原被盗钱包（只读 · 保持冻结）") + '</span><input type="text" class="mono" value="' + esc(st.addr || "") + '" readonly></label>' +
+            '<label><span>' + T("核实后的安全新退款地址（0x...；留空保存则清除改派恢复全锁）") + '</span><input id="lm-m-sr-to" type="text" class="mono" placeholder="0x..." value="' + esc(st.safeRefundTo || "") + '"></label>' +
+            '<div class="lm-frow2">' +
+              '<label><span>' + T("核实工单号") + '</span><input id="lm-m-sr-tk" type="text" placeholder="如 770" value="' + esc(st.safeRefundTicket || "") + '"></label>' +
+              '<label><span>' + T("核实备注") + '</span><input id="lm-m-sr-note" type="text" placeholder="如 站长已核实失主身份" value="' + esc(st.safeRefundNote || "") + '"></label>' +
+            "</div>" +
+          "</div>" +
+          '<div class="lm-m-acts">' +
+            '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("取消") + "</button>" +
+            '<button type="button" class="en-go sub" id="lm-m-sr-go"' + (busy ? " disabled" : "") + ">" + (busy ? T("链上安全检测并保存…") : ("✅ " + T("确认登记安全新退款地址"))) + "</button>" +
           "</div>" +
         "</div>";
     }
@@ -1461,6 +1533,14 @@
         var tEl = document.getElementById("lm-m-bl-tk");
         var wEl = document.getElementById("lm-m-bl-why");
         doAddBlacklist(aEl ? aEl.value : st.addr, wEl ? wEl.value : st.reason, tEl ? tEl.value : st.ticketId, kEl ? kEl.value : st.blKind);
+      };
+    } else if (st.kind === "admin_safe_refund") {
+      var srGo = document.getElementById("lm-m-sr-go");
+      if (srGo) srGo.onclick = function () {
+        var toEl = document.getElementById("lm-m-sr-to");
+        var tkEl = document.getElementById("lm-m-sr-tk");
+        var ntEl = document.getElementById("lm-m-sr-note");
+        doSetSafeRefund(st.addr, toEl ? toEl.value : "", tkEl ? tkEl.value : "", ntEl ? ntEl.value : "");
       };
     }
   }
@@ -2724,12 +2804,20 @@
             var canAdmCan = !btOf || btOf.status === "open";
             var blk = blockedInfoOf(e.user);
             if (blk) {
+              var hasSafe = Boolean(blk.kind === "stolen" && blk.safeRefundTo && /^0x[0-9a-f]{40}$/i.test(blk.safeRefundTo));
               return '<div class="lm-pay-row blocked lm-mt8">' +
                 '<div class="lm-bl-row-info">' +
-                  '<div><span class="lm-bl-tag">🚨 ' + T("被盗黑名单 · 严禁打款给黑客") + '</span> <b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <a class="mono" href="#/scan/' + esc(e.user) + '" target="_blank" rel="noopener">' + esc(A.short(e.user)) + ' ↗</a> <small class="muted">(' + esc(e.batchId) + (e.refundReqAt ? " · " + fmtDateTime(e.refundReqAt) : "") + ")" + depLink + "</small></div>" +
+                  '<div><span class="lm-bl-tag">🚨 ' + T("被盗黑名单 · 原地址禁退") + '</span> <b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <a class="mono" href="#/scan/' + esc(e.user) + '" target="_blank" rel="noopener">' + esc(A.short(e.user)) + ' ↗</a> <small class="muted">(' + esc(e.batchId) + (e.refundReqAt ? " · " + fmtDateTime(e.refundReqAt) : "") + ")" + depLink + "</small></div>" +
                   '<small class="lm-bl-why">' + esc(blk.reason) + "</small>" +
+                  (hasSafe
+                    ? '<div class="lm-bl-safe">✅ <b>' + T("已核实安全新退款地址") + (blk.safeRefundTicket ? ("（工单 #" + esc(blk.safeRefundTicket) + "）") : "") + '：</b><a class="mono" href="#/scan/' + esc(blk.safeRefundTo) + '" target="_blank" rel="noopener">' + esc(blk.safeRefundTo) + ' ↗</a> <em class="lm-tail">' + T("尾号") + " " + esc(blk.safeRefundTo.slice(-4)) + "</em></div>"
+                    : "") +
                 "</div>" +
-                '<div class="lm-rf-btns"><span class="lm-st bad">🔒 ' + T("防盗冻结禁退") + "</span></div>" +
+                '<div class="lm-rf-btns">' +
+                  (hasSafe
+                    ? ('<button type="button" class="lm-mini-btn" data-ail-cp="' + esc(blk.safeRefundTo) + '"><span>📋 ' + T("复制新地址") + '</span></button><button type="button" class="lm-mini-btn hi" data-oprefund="' + esc(e.id) + '"' + (busy ? " disabled" : "") + '>🛡️ ' + T("核验并退至核实新地址") + "</button>")
+                    : ('<span class="lm-st bad">🔒 ' + T("防盗冻结禁退") + '</span>' + (blk.kind === "stolen" ? ('<button type="button" class="lm-mini-btn" data-opsafe="' + esc(e.user) + '"' + (busy ? " disabled" : "") + '>✅ ' + T("登记新退款地址") + "</button>") : ""))) +
+                "</div>" +
               "</div>";
             }
             return '<div class="lm-pay-row lm-mt8">' +
@@ -2954,16 +3042,21 @@
             var hitHtml = (it.pendRefundCount > 0 || it.pendPayoutCount > 0)
               ? '<div class="lm-bl-hit">🛡️ ' + T("正在拦住") + " " + (it.pendRefundCount > 0 ? (it.pendRefundCount + " " + T("笔待退") + (it.pendRefundSummary ? ("（" + esc(it.pendRefundSummary) + "）") : "")) : "") + (it.pendPayoutCount > 0 ? (" · " + it.pendPayoutCount + " " + T("笔待打款")) : "") + "</div>"
               : (it.liveEntryCount > 0 ? ('<div class="lm-bl-hit soft">🔒 ' + T("名下有") + " " + it.liveEntryCount + " " + T("笔在途份额已保护") + "</div>") : "");
+            var safeHtml = (it.kind === "stolen" && it.safeRefundTo)
+              ? '<div class="lm-bl-safe">✅ <b>' + T("已核实改派安全新退款地址") + (it.safeRefundTicket ? ("（工单 #" + esc(it.safeRefundTicket) + "）") : "") + '：</b><a class="mono" href="#/scan/' + esc(it.safeRefundTo) + '" target="_blank" rel="noopener">' + esc(it.safeRefundTo) + ' ↗</a> <button type="button" class="lm-mini-btn" data-ail-cp="' + esc(it.safeRefundTo) + '"><span>📋 ' + T("复制新地址") + "</span></button></div>"
+              : "";
             return '<div class="lm-bl-item">' +
               '<div class="lm-bl-top">' +
-                '<div class="lm-bl-l"><span class="lm-bl-tag' + (it.kind === "hacker" ? " hk" : "") + '">' + kTag + '</span><span class="lm-bl-src">' + sTag + "</span>" + (it.ticketId ? ('<span class="lm-bl-src">#' + esc(it.ticketId) + "</span>") : "") + "</div>" +
+                '<div class="lm-bl-l"><span class="lm-bl-tag' + (it.kind === "hacker" ? " hk" : "") + '">' + kTag + '</span><span class="lm-bl-src">' + sTag + "</span>" + (it.ticketId ? ('<span class="lm-bl-src">#' + esc(it.ticketId) + "</span>") : "") + (it.safeRefundTicket ? ('<span class="lm-bl-src ok">✅ #' + esc(it.safeRefundTicket) + " " + T("已登新地址") + "</span>") : "") + "</div>" +
                 '<div class="lm-rf-btns">' +
+                  (it.kind === "stolen" ? ('<button type="button" class="lm-mini-btn hi" data-opsafe="' + esc(it.addr) + '"' + (busy ? " disabled" : "") + '>✏️ ' + (it.safeRefundTo ? T("改新地址") : T("登新退款地址")) + "</button>") : "") +
                   '<button type="button" class="lm-mini-btn" data-ail-cp="' + esc(it.addr) + '"><span>📋 ' + T("复制") + "</span></button>" +
                   ((it.source === "dynamic" || it.source === "both") ? ('<button type="button" class="lm-mini-btn" data-opunbl="' + esc(it.addr) + '"' + (busy ? " disabled" : "") + '>🔓 ' + T("解除动态") + "</button>") : "") +
                 "</div>" +
               "</div>" +
               '<div class="lm-bl-addr"><a class="mono" href="#/scan/' + esc(it.addr) + '" target="_blank" rel="noopener">' + esc(it.addr) + " ↗</a></div>" +
               hitHtml +
+              safeHtml +
               '<div class="lm-bl-why">' + esc(it.reason || "") + "</div>" +
             "</div>";
           }).join("") : '<p class="muted en-sm">' + T("暂无黑名单地址。") + "</p>") +
@@ -3165,6 +3258,13 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-opunbl]"), function (b) {
       b.onclick = function () { doRemoveBlacklist(b.getAttribute("data-opunbl")); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-opsafe]"), function (b) {
+      b.onclick = function () {
+        var a = low(b.getAttribute("data-opsafe") || "");
+        var it = ((apiData && apiData.blacklist) || []).find(function (x) { return low(x.addr) === a; }) || blockedInfoOf(a) || { addr: a };
+        openAdminSafeRefundModal(it);
+      };
     });
   }
 
