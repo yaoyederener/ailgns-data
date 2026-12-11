@@ -141,16 +141,29 @@
     var a = round6(Number(amount) || 0);
     var px = (asset === "USDT" || asset === "DAI") ? 1 : round6(Number((prices && prices[asset]) || 0));
     if (!(a > 0) || !(px > 0) || !cfg) {
-      return { asset: asset, amount: 0, tokenPriceUsd: px, equivUsdt: 0, usdGross: 0, spreadBps: 0, spreadUsd: 0, baxsCryptoFeeUsd: 0, platformFeeUsd: 0, usdNet: 0, cnhGross: 0, rmbTransferFee: (cfg && cfg.rmbTransferFee) || 0, cnhNet: 0, effRate: 0, effCnhPerToken: 0 };
+      return { asset: asset, amount: 0, tokenPriceUsd: px, equivUsdt: 0, usdGross: 0, spreadBps: 0, spreadUsd: 0, platformFeeBps: 0, platformFeeUsd: 0, baxsFeeBps: 0, baxsCryptoFeeUsd: 0, platformTotalBps: 0, totalFeeBps: 0, usdNet: 0, cnhGross: 0, rmbTransferFee: (cfg && cfg.rmbTransferFee) || 0, cnhNet: 0, effRate: 0, effCnhPerToken: 0 };
     }
     var equivUsdt = round2(a * px);
-    var spreadBps = asset === "USDT" ? 0 : (asset === "DAI" ? Number(cfg.daiSpreadBps || 0) : Number(cfg.tokenSpreadBps || 0));
     var usdGross = round4(a * px * Number(cfg.usdtToUsd || 0.99881));
+    var baxsFeeBps = Math.min(200, Math.max(0, Number(cfg.cryptoFeeBps != null ? cfg.cryptoFeeBps : 30)));
+    var daiCapBps = Math.min(200, Math.max(30, Number(cfg.daiCapBps != null ? cfg.daiCapBps : 200)));
+    var platCapBps = Math.min(200, Math.max(0, Number(cfg.platformCapBps != null ? cfg.platformCapBps : 200)));
+    var cfgPlatBps = Math.min(200, Math.max(0, Number(cfg.platformFeeBps != null ? cfg.platformFeeBps : 170)));
+    var spreadBps = 0;
+    var platformFeeBps = 0;
+    if (asset === "USDT" || asset === "DAI") {
+      var rawPlat = Math.min(platCapBps, cfgPlatBps + (asset === "DAI" ? Number(cfg.daiSpreadBps || 0) : 0));
+      platformFeeBps = Math.max(0, Math.min(rawPlat, Math.max(0, daiCapBps - baxsFeeBps)));
+    } else {
+      spreadBps = Math.min(platCapBps, Math.max(0, Number(cfg.tokenSpreadBps != null ? cfg.tokenSpreadBps : 100)));
+      platformFeeBps = Math.max(0, Math.min(cfgPlatBps, platCapBps - spreadBps));
+    }
+    var platformTotalBps = spreadBps + platformFeeBps;
+    var totalFeeBps = platformTotalBps + baxsFeeBps;
     var spreadUsd = round4(usdGross * (spreadBps / 10000));
-    var afterSpread = Math.max(0, round4(usdGross - spreadUsd));
-    var baxsCryptoFeeUsd = round4(afterSpread * (Number(cfg.cryptoFeeBps || 0) / 10000));
-    var platformFeeUsd = round4(afterSpread * (Number(cfg.platformFeeBps || 0) / 10000));
-    var usdNet = Math.max(0, round4(afterSpread - baxsCryptoFeeUsd - platformFeeUsd));
+    var platformFeeUsd = round4(usdGross * (platformFeeBps / 10000));
+    var baxsCryptoFeeUsd = round4(usdGross * (baxsFeeBps / 10000));
+    var usdNet = Math.max(0, round4(usdGross - spreadUsd - platformFeeUsd - baxsCryptoFeeUsd));
     var cnhGross = round2(usdNet * Number(cfg.usdToCnh || 6.668));
     var rmbFee = Number(cfg.rmbTransferFee || 0);
     var cnhNet = Math.max(0, round2(cnhGross - rmbFee));
@@ -162,8 +175,12 @@
       usdGross: usdGross,
       spreadBps: spreadBps,
       spreadUsd: spreadUsd,
-      baxsCryptoFeeUsd: baxsCryptoFeeUsd,
+      platformFeeBps: platformFeeBps,
       platformFeeUsd: platformFeeUsd,
+      baxsFeeBps: baxsFeeBps,
+      baxsCryptoFeeUsd: baxsCryptoFeeUsd,
+      platformTotalBps: platformTotalBps,
+      totalFeeBps: totalFeeBps,
       usdNet: usdNet,
       cnhGross: cnhGross,
       rmbTransferFee: rmbFee,
@@ -280,18 +297,17 @@
 
     var bdEl = g("cnh-q-bd");
     if (bdEl) {
-      var cFeePct = (Number(cfg.cryptoFeeBps || 0) / 100).toFixed(2).replace(/\.00$/, "");
-      var pFeePct = (Number(cfg.platformFeeBps || 0) / 100).toFixed(2).replace(/\.00$/, "");
-      var spPct = (Number(q.spreadBps || 0) / 100).toFixed(2).replace(/\.00$/, "");
+      var fmtPct = function (bps) { return (Number(bps || 0) / 100).toFixed(2).replace(/\.00$/, ""); };
       var rows = "";
-      if (payMode === "anubis") {
-        rows += '<div><span>① ' + esc(activeAsset) + ' 实时折算' + (q.spreadBps > 0 ? ('（含 ' + esc(spPct) + '% 流动性点差）') : '（0 滑点）') + '</span><b>' + (q.usdGross > 0 ? ("$" + num(Math.max(0, q.usdGross - q.spreadUsd), 2) + " USD") : "—") + "</b></div>";
+      if (q.spreadBps > 0) {
+        rows += '<div><span>① ' + esc(activeAsset) + ' 平台 OTC 卖币手续费（' + esc(fmtPct(q.spreadBps)) + '%）</span><b>-$' + num(q.spreadUsd, 2) + " USD</b></div>";
       }
-      rows += '<div><span>' + (payMode === "anubis" ? "②" : "①") + ' BAXS 换汇（USDT→USD ' + esc(cFeePct) + '% · USD→CNH ' + num(cfg.usdToCnh, 4) + ' · 0 费）</span><b>' + (q.cnhGross > 0 ? ("¥" + num(q.cnhGross, 2)) : "—") + "</b></div>";
-      if (Number(cfg.platformFeeBps || 0) > 0) {
-        rows += '<div><span>平台服务费（' + esc(pFeePct) + '%）</span><b>-$' + num(q.platformFeeUsd, 2) + " USD</b></div>";
+      if (q.platformFeeBps > 0) {
+        var capTxt = q.spreadBps > 0 ? ('含 OTC 平台共 ' + fmtPct(q.platformTotalBps) + '% 封顶') : ('含 BAXS 共 ' + fmtPct(q.totalFeeBps) + '% 封顶');
+        rows += '<div><span>' + (q.spreadBps > 0 ? "②" : "①") + ' 平台出金服务费（' + esc(fmtPct(q.platformFeeBps)) + '% · ' + esc(capTxt) + '）</span><b>-$' + num(q.platformFeeUsd, 2) + " USD</b></div>";
       }
-      rows += '<div><span>' + (payMode === "anubis" ? "③" : "②") + ' 大陆银行卡打款（BAXS RMB Settlement）</span><b class="ok">' + (cfg.rmbTransferFee > 0 ? ("-¥" + num(cfg.rmbTransferFee, 2)) : "0 CNH 免手续费") + "</b></div>";
+      rows += '<div><span>' + (q.spreadBps > 0 ? "③" : "②") + ' BAXS 换汇（USDT→USD ' + esc(fmtPct(q.baxsFeeBps)) + '% · USD→CNH ' + num(cfg.usdToCnh, 4) + ' · 0 费）</span><b>' + (q.cnhGross > 0 ? ("¥" + num(q.cnhGross, 2)) : "—") + "</b></div>";
+      rows += '<div><span>' + (q.spreadBps > 0 ? "④" : "③") + ' 大陆银行卡打款（BAXS RMB Settlement）</span><b class="ok">' + (cfg.rmbTransferFee > 0 ? ("-¥" + num(cfg.rmbTransferFee, 2)) : "0 CNH 免手续费") + "</b></div>";
       bdEl.innerHTML = rows;
     }
 
@@ -564,9 +580,9 @@
             : "") +
           '<div class="cnh-ribbon">' +
             '<div><small>① 支持资产</small><b>DAI · AiLGNS · LGNS · USDT</b></div>' +
-            '<div><small>② BAXS 换汇费</small><b>' + esc(cFeePct) + '% · USD→CNH 0 费</b></div>' +
+            '<div><small>② 综合费率封顶</small><b>DAI 2% 封顶 · 币种多 1% OTC</b></div>' +
             '<div><small>③ 大陆银行卡费</small><b class="ok">' + (cfg.rmbTransferFee > 0 ? ("¥" + num(cfg.rmbTransferFee, 2)) : "0 CNH 免手续费") + "</b></div>" +
-            '<div><small>④ 稳定币参考价</small><b class="pri">1 U ≈ ¥' + num(q100.effRate, 4) + "</b></div>" +
+            '<div><small>④ 稳定币实到手价</small><b class="pri">1 DAI ≈ ¥' + num(q100.effRate, 4) + "</b></div>" +
           "</div>" +
         "</section>" +
 
@@ -693,7 +709,7 @@
           '<ol>' +
             '<li><b>Anubis 链 1 步直转（最丝滑）：</b>直接用钱包里的 <b>DAI / AiLGNS / LGNS</b> 一键签名转入官方专户，后端直连 Anubis 链 2 秒自动核验到账并锁定实时人民币金额，<b>无需手动跨链、无需去 DEX 交 LGNS 高卖税、无需手动粘贴哈希</b>。</li>' +
             '<li><b>外部 USDT 直充：</b>若资金在交易所或其他公链，可切换「外部 USDT 充币」支持 BAXS 实测激活的 <b>TRC20 / ERC20 / Solana</b> 三条链。</li>' +
-            '<li><b>透明汇率与换汇时段：</b>BAXS <code>USDT→USD</code> 0.30% + <code>USD→CNH</code> 0 费（<b>09:00–次日 07:59 HKT</b> 开放，每日 08:00–09:00 HKT 休市 1 小时），大陆个人卡 <code>RMB Settlement</code> <b>0 CNH</b> 手续费。</li>' +
+            '<li><b>透明费率与 2% 封顶承诺：</b>DAI / USDT 综合损耗严格 <b>≤ 2.0% 封顶</b>（含 BAXS 0.30% 换汇费 + 1.70% 平台服务费）；AiLGNS / LGNS 含 <b>1.0% 平台 OTC 卖币手续费</b>，平台总收费同样严格 <b>≤ 2.0% 封顶</b>（外加 BAXS 0.30%）。USD→CNH 0 费（<b>09:00–次日 07:59 HKT</b> 开放），大陆个人卡 <code>RMB Settlement</code> <b>0 CNH</b> 手续费。</li>' +
             '<li><b>隐私与防盗保护：</b>收款人 5 项信息前台严格脱敏；全站已核实被盗/黑客黑名单钱包自动拦截，保障资金安全。</li>' +
           "</ol>" +
         "</section>" +
@@ -1050,8 +1066,8 @@
                   '<div class="cnh-in-btn"><input id="ca-an-addr" type="text" value="' + esc(cfg.anubisAddr || "") + '" placeholder="0x 开头的 42 位 Anubis 钱包地址"><button type="button" class="cnh-mini" id="ca-an-def">填入默认 0xEdb9…</button></div>' +
                 "</label>" +
                 '<div class="cnh-a2">' +
-                  '<label><span>DAI 折算加点 (bps, 0=0%)</span><input id="ca-dsp" type="number" step="1" value="' + esc(cfg.daiSpreadBps) + '"></label>' +
-                  '<label><span>AiLGNS / LGNS 流动性缓冲 (bps, 100=1%)</span><input id="ca-tsp" type="number" step="1" value="' + esc(cfg.tokenSpreadBps) + '"></label>' +
+                  '<label><span>DAI 额外折算加点 (bps, 默认 0)</span><input id="ca-dsp" type="number" min="0" max="200" step="1" value="' + esc(cfg.daiSpreadBps) + '"></label>' +
+                  '<label><span>AiLGNS / LGNS 平台 OTC 费 (bps, 默认 100=1%)</span><input id="ca-tsp" type="number" min="0" max="200" step="1" value="' + esc(cfg.tokenSpreadBps) + '"></label>' +
                 "</div>" +
               "</div>" +
               '<label><span>BAXS · Tron (TRC20) USDT 充币地址（可选 · 外部 U 推荐）</span><input id="ca-trc" type="text" value="' + esc(addrs.TRC20 || "") + '" placeholder="T 开头的 34 位波场充币地址"></label>' +
@@ -1066,7 +1082,7 @@
               "</div>" +
               '<div class="cnh-a3">' +
                 '<label><span>大陆打款费 (CNH, 默认 0)</span><input id="ca-rfee" type="number" step="0.01" value="' + esc(cfg.rmbTransferFee) + '"></label>' +
-                '<label><span>平台加点 (bps, 测试填 0)</span><input id="ca-pfee" type="number" step="1" value="' + esc(cfg.platformFeeBps) + '"></label>' +
+                '<label><span>平台服务费 (bps, 默认 170=1.7%, 最高 200)</span><input id="ca-pfee" type="number" min="0" max="200" step="1" value="' + esc(cfg.platformFeeBps) + '"></label>' +
                 '<label><span>最低 / 最高折合美元 ($USD)</span><div class="cnh-mm"><input id="ca-min" type="number" step="1" value="' + esc(cfg.minUsdt) + '"><span>–</span><input id="ca-max" type="number" step="1" value="' + esc(cfg.maxUsdt) + '"></div></label>' +
               "</div>" +
               '<label><span>顶部公告条（可选）</span><input id="ca-not" type="text" value="' + esc(cfg.notice || "") + '" placeholder="例如：Anubis 链 DAI / AiLGNS / LGNS 一键直转人民币内测开放中"></label>' +
@@ -1146,10 +1162,13 @@
           cryptoFeeBps: Number(g("ca-cfee").value),
           usdToCnh: Number(g("ca-u2c").value),
           rmbTransferFee: Number(g("ca-rfee").value),
-          platformFeeBps: Number(g("ca-pfee").value)
+          platformFeeBps: Number(g("ca-pfee").value),
+          daiCapBps: 200,
+          platformCapBps: 200
         };
-        var q = calcQuoteLocal("DAI", 100, px, tmp);
-        if (g("ca-est")) g("ca-est").textContent = "当前折算：1 DAI ≈ ¥" + num(q.effRate, 4) + "（100 DAI 实到 ¥" + num(q.cnhNet, 2) + "）";
+        var qd = calcQuoteLocal("DAI", 100, px, tmp);
+        var qa = calcQuoteLocal("AiLGNS", 1, px, tmp);
+        if (g("ca-est")) g("ca-est").textContent = "DAI 总扣 " + (qd.totalFeeBps / 100).toFixed(2) + "%（1 DAI ≈ ¥" + num(qd.effRate, 4) + "）· 币种平台 " + (qa.platformTotalBps / 100).toFixed(2) + "% 封顶 + BAXS " + (qa.baxsFeeBps / 100).toFixed(2) + "%";
       };
       ["ca-dsp", "ca-tsp", "ca-u2u", "ca-cfee", "ca-u2c", "ca-rfee", "ca-pfee"].forEach(function (eid) {
         if (g(eid)) g(eid).oninput = updateAdmEst;
