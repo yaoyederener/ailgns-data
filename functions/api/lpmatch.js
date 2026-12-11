@@ -1361,6 +1361,7 @@ function enrichBatch(bt, entries, chain) {
 
   return {
     ...bt,
+    ailOnly: !!bt.ailOnly,
     poolName: pool.name,
     tokBSym: tokB.sym,
     tokBDec: tokB.dec,
@@ -1692,6 +1693,9 @@ async function handleJoin(env, kv, cfg, b) {
 
   const tok = tokenMetaFor(bt.poolId, side);
   if (!tok) return J({ ok: false, error: "池子配置异常" }, 400);
+  if (bt.ailOnly && side === "tokB") {
+    return J({ ok: false, code: "AIL_ONLY", error: "🔥 本期对手币排队充裕，当前仅开放单币 AiLGNS 通道（享 50% 净收益 · 0 平台抽成），暂不接收新的 " + tok.sym + " 转入！" }, 400);
+  }
 
   let rc, blk;
   try {
@@ -2364,9 +2368,17 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       bt.closeAt = Math.min(curCloseAt, nowMs);
       bt.processDays = 0;
       bt.launchAt = nowMs;
+      if (b.ailOnly !== undefined) bt.ailOnly = !!b.ailOnly;
       bt.unlimited = true;
       bt.targetAil = 0;
       bt.targetSideDai = 0;
+      await kv.put(K_BATCHES, JSON.stringify(batches));
+      const chain = isAddr(cfg.vault) ? await readVaultChainCached(kv, cfg.vault).catch(() => null) : null;
+      return J({ ok: true, batch: enrichBatch(bt, entries, chain) });
+    }
+    const onlyToggleAil = (b.ailOnly !== undefined) && !b.closeNow && !(Number(b.addDays) > 0) && (b.countdownDays === undefined || b.countdownDays === "");
+    if (onlyToggleAil) {
+      bt.ailOnly = !!b.ailOnly;
       await kv.put(K_BATCHES, JSON.stringify(batches));
       const chain = isAddr(cfg.vault) ? await readVaultChainCached(kv, cfg.vault).catch(() => null) : null;
       return J({ ok: true, batch: enrichBatch(bt, entries, chain) });
@@ -2384,6 +2396,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       bt.countdownDays = days;
       bt.closeAt = nowMs + Math.round(days * 86400e3);
     }
+    if (b.ailOnly !== undefined) bt.ailOnly = !!b.ailOnly;
     const pDays = (b.processDays !== undefined && b.processDays !== "" && Number(b.processDays) >= 0)
       ? Math.max(LPMATCH.minProcessDays, Math.min(LPMATCH.maxProcessDays, Math.round(Number(b.processDays) * 10) / 10))
       : ((bt.processDays !== undefined && bt.processDays !== null && Number(bt.processDays) >= 0) ? Number(bt.processDays) : LPMATCH.defaultProcessDays);
@@ -2393,7 +2406,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     bt.targetAil = 0;
     bt.targetSideDai = 0;
     await kv.put(K_BATCHES, JSON.stringify(batches));
-    const chain = isAddr(cfg.vault) ? await readVaultChain(cfg.vault).catch(() => null) : null;
+    const chain = isAddr(cfg.vault) ? await readVaultChainCached(kv, cfg.vault).catch(() => null) : null;
     return J({ ok: true, batch: enrichBatch(bt, entries, chain) });
   }
 

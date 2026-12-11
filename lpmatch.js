@@ -403,16 +403,18 @@
     var closeAt = batchCloseAt(bt);
     if (bt.unlimited !== false) {
       var exp = isBatchExpired(bt);
+      var ailOnlyBlocked = Boolean(bt.ailOnly && side === "tokB");
       return {
         unlimited: true,
         expired: exp,
+        ailOnlyBlocked: ailOnlyBlocked,
         closeAt: closeAt,
         tgtAil: 0,
-        remAil: exp ? 0 : Infinity,
-        remTok: exp ? 0 : Infinity,
-        remDai: exp ? 0 : Infinity,
+        remAil: (exp || ailOnlyBlocked) ? 0 : Infinity,
+        remTok: (exp || ailOnlyBlocked) ? 0 : Infinity,
+        remDai: (exp || ailOnlyBlocked) ? 0 : Infinity,
         fillPct: side === "ail" ? (bt.ailFillPct || 0) : (bt.tokBFillPct || 0),
-        isFull: exp,
+        isFull: exp || ailOnlyBlocked,
         remTokW: 0n,
         sm: sm
       };
@@ -898,9 +900,11 @@
 
     if (!isDraftResume) {
       if (q.expired || q.isFull) {
-        say(q.expired
-          ? ("⏰ " + T("本期拼车倒计时已截止，请等待专户统一发车或关注下一期"))
-          : ("🚫 " + sm.sym + " " + T("已满额，不允许再转入该币种，请切换其它有额度的币种")), "bad");
+        say(q.ailOnlyBlocked
+          ? ("🔥 " + T("本期仅开放单币 AiLGNS 通道，暂不接收") + " " + sm.sym + "，" + T("请切换 AiLGNS 参与拼车"))
+          : q.expired
+            ? ("⏰ " + T("本期拼车倒计时已截止，请等待专户统一发车或关注下一期"))
+            : ("🚫 " + sm.sym + " " + T("已满额，不允许再转入该币种，请切换其它有额度的币种")), "bad");
         return;
       }
       var amtW = parseDec(amtStr, sm.dec);
@@ -947,6 +951,9 @@
           throw new Error("⏰ " + T("本期拼车倒计时已截止，已停止转账，请等待统一发车或关注下一期"));
         }
         var fq = batchSideQuota(freshBt, selSide);
+        if (fq.ailOnlyBlocked) {
+          throw new Error("🔥 " + T("本期仅开放单币 AiLGNS 通道，已自动拦截防止转入") + " " + sm.sym);
+        }
         if (!fq.unlimited) {
           if (fq.isFull) {
             throw new Error("🚫 " + sm.sym + " " + T("已满额，不允许再转入该币种，请切换其它有额度的币种"));
@@ -2573,6 +2580,7 @@
       .then(function (res) {
         busy = false;
         if (opts && opts.finishProcessNow) say("🚀 " + batchId + " 已结束倒计时，状态已切换为「发车中」（前台不再受理新退回申请）！", "ok");
+        else if (opts && opts.ailOnly !== undefined && !opts.countdownDays && !opts.closeNow && !opts.addDays) say(opts.ailOnly ? ("🔥 " + batchId + " 已切换为「仅收 AiLGNS」模式（暂停对手币新单）！") : ("🔓 " + batchId + " 已恢复三币正常收单！"), "ok");
         else if (opts && opts.closeNow) say("🛠️ " + batchId + " 已提前截止收单并进入 1 天处理期（对账核验 & 受理发车前退款）！", "ok");
         else if (opts && opts.addDays) say("⏱ " + batchId + " 倒计时已顺延 +" + opts.addDays + " 天！", "ok");
         else say("⏱ " + batchId + " 已重设为 " + (res && res.batch && res.batch.countdownDays || opts.countdownDays || 2) + " 天拼车 + " + (res && res.batch && res.batch.processDays != null ? res.batch.processDays : 1) + " 天处理期！", "ok");
@@ -2993,19 +3001,25 @@
           ? opensAll.reduce(function (s, b) { return s + (Number(b.matchableAilEq) || 0); }, 0)
           : (Number(btNow.matchableAilEq) || 0);
         var isLaunching = !inProc && exp;
+        var allAilOnly = opensAll.length > 0 && opensAll.every(function (b) { return !!b.ailOnly; });
+        var cdDaysNum = Math.round((Number(btNow.countdownDays) || 2) * 10) / 10;
         var stageCls = "lm-stage" + (inProc ? " proc" : isLaunching ? " launching" : exp ? " expired" : urg ? " urgent" : "");
         var liveTxt = inProc
           ? ("🛠️ " + T("1 天处理期中 · 对账核验 & 受理发车前退款"))
           : isLaunching
             ? ("🚀 " + T("发车中 · 退款已清，正在统一 0 税上池"))
             : urg
-              ? ("🚨 " + T("最后冲刺 · 截止后进 1 天处理期"))
-              : ("🔥 " + T("2 天拼车倒计时 · 截止后 1 天处理期（3 天一期）"));
+              ? ("🚨 " + (allAilOnly ? T("最后冲刺 · 本期仅收 AiLGNS") : T("最后冲刺 · 截止后进 1 天处理期")))
+              : allAilOnly
+                ? ("🔥 " + T("本期专收 AiLGNS") + " · " + cdDaysNum + " " + T("天拼车倒计时（50% 净收益 · 0 抽成）"))
+                : ("🔥 " + cdDaysNum + " " + T("天拼车倒计时 · 截止后 1 天处理期"));
         var footLeft = inProc
           ? ('🚀 ' + T("预计") + ' <b data-nolang>' + fmtDateTime(lAt) + "</b> " + T("统一发车 · 误转或暂不参与可在「我的份额」0 Gas 申请退回"))
           : isLaunching
             ? ('🚀 ' + T("本轮发车前退款已处理完毕，专户正在统一 0 税加池发车起息"))
-            : ('⏰ <b data-nolang>' + fmtDateTime(cAt) + "</b> " + T("截止收单 → 1 天处理期（对账/可申请退款）→ 预计") + ' <b data-nolang>' + fmtDateTime(lAt) + "</b> " + T("发车"));
+            : allAilOnly
+              ? ('⚡ ' + T("对手池排队充裕，本期仅开放单币 AiLGNS 存入即配平 · 截止") + ' <b data-nolang>' + fmtDateTime(cAt) + "</b>")
+              : ('⏰ <b data-nolang>' + fmtDateTime(cAt) + "</b> " + T("截止收单 → 1 天处理期（对账/可申请退款）→ 预计") + ' <b data-nolang>' + fmtDateTime(lAt) + "</b> " + T("发车"));
         var centerStageHtml = isLaunching
           ? ('<div class="lm-launch-hero"><b>🚀 ' + T("发车中") + '</b><small>' + T("本轮退款已处理完毕 · 专户正在统一 0 税上池起息") + "</small></div>")
           : ('<div class="lm-cd-tiles" aria-live="off">' +
@@ -3023,7 +3037,7 @@
           '<div class="' + stageCls + '"' + (isLaunching ? "" : (' data-lm-stage="' + stageTarget + '" data-lm-total="' + totalMs + '"')) + ">" +
             '<div class="lm-st-top">' +
               '<span class="lm-st-live"><i class="lm-pulse"></i><b>' + liveTxt + "</b></span>" +
-              '<span class="lm-st-pill">' + esc(pName) + " · " + (isLaunching ? T("发车中") : T("3 天一期")) + "</span>" +
+              '<span class="lm-st-pill">' + esc(pName) + " · " + (isLaunching ? T("发车中") : allAilOnly ? T("仅收 AiLGNS") : (cdDaysNum + "+" + pDays + " " + T("天"))) + "</span>" +
             "</div>" +
             centerStageHtml +
             '<div class="lm-st-foot">' +
@@ -3227,26 +3241,31 @@
           if (availList.length > 0 && isBatchExpired(b)) return;
           queuedTokSum += (c.key === "ailgns" ? (b.ailQueuedNum || 0) : (b.tokBQueuedNum || 0));
         });
-        var isCoinLaunching = isCoinFull && allList.every(function (b) { return !isBatchProcessing(b); });
-        return { c: c, hasOpen: hasOpen, avail: availList.length > 0, isFull: isCoinFull, isLaunching: isCoinLaunching, apr: apr, minApr: minApr, maxApr: maxApr, queuedTokSum: queuedTokSum };
+        var isCoinAilOnlyClosed = (c.key !== "ailgns") && hasOpen && allList.every(function (b) { return !!b.ailOnly; }) && !allList.every(function (b) { return isBatchExpired(b); });
+        var isCoinLaunching = isCoinFull && !isCoinAilOnlyClosed && allList.every(function (b) { return isBatchExpired(b) && !isBatchProcessing(b); });
+        return { c: c, hasOpen: hasOpen, avail: availList.length > 0, isFull: isCoinFull, isAilOnlyClosed: isCoinAilOnlyClosed, isLaunching: isCoinLaunching, apr: apr, minApr: minApr, maxApr: maxApr, queuedTokSum: queuedTokSum };
       });
       var coinCardsHtml = '<div class="lm-coins">' + coinMetaList.map(function (cm) {
         var c = cm.c, active = selCoin === c.key;
         var aprLine = !cm.hasOpen
           ? ('<em class="lm-c-apr">' + T("暂未开期") + "</em>")
-          : cm.isLaunching
-            ? ('<em class="lm-c-apr lch">🚀 ' + T("发车中") + "</em>")
-            : cm.isFull
-              ? ('<em class="lm-c-apr full">' + T("已截止") + "</em>")
-              : (c.key === "ailgns" && cm.minApr > 0 && cm.maxApr > cm.minApr + 0.5)
-                ? ('<em class="lm-c-apr">' + T("年化") + " " + cm.minApr.toFixed(0) + "%~" + cm.maxApr.toFixed(0) + "%</em>")
-                : ('<em class="lm-c-apr">' + (cm.apr > 0 ? (T("年化") + " " + cm.apr.toFixed(0) + "%") : T("开放拼车")) + "</em>");
+          : cm.isAilOnlyClosed
+            ? ('<em class="lm-c-apr full">' + T("本轮暂满") + "</em>")
+            : cm.isLaunching
+              ? ('<em class="lm-c-apr lch">🚀 ' + T("发车中") + "</em>")
+              : cm.isFull
+                ? ('<em class="lm-c-apr full">' + T("已截止") + "</em>")
+                : (c.key === "ailgns" && cm.minApr > 0 && cm.maxApr > cm.minApr + 0.5)
+                  ? ('<em class="lm-c-apr">' + T("年化") + " " + cm.minApr.toFixed(0) + "%~" + cm.maxApr.toFixed(0) + "%</em>")
+                  : ('<em class="lm-c-apr">' + (cm.apr > 0 ? (T("年化") + " " + cm.apr.toFixed(0) + "%") : T("开放拼车")) + "</em>");
         var remLine = !cm.hasOpen
           ? '<small class="lm-c-rem">—</small>'
-          : cm.isLaunching
-            ? ('<small class="lm-c-rem">' + T("正在上池") + "</small>")
-            : cm.isFull
-              ? ('<small class="lm-c-rem">' + T("等待发车") + "</small>")
+          : cm.isAilOnlyClosed
+            ? ('<small class="lm-c-rem">' + T("排队充裕 · 仅收 AiLGNS") + "</small>" + '<span class="lm-c-sub">' + T("全池") + " " + compactTokAmt(c.sym, cm.queuedTokSum) + "</span>")
+            : cm.isLaunching
+              ? ('<small class="lm-c-rem">' + T("正在上池") + "</small>")
+              : cm.isFull
+                ? ('<small class="lm-c-rem">' + T("等待发车") + "</small>")
             : ('<small class="lm-c-rem">' + (c.key === "ailgns" ? ("🔥 " + T("拿 50% · 0 抽成")) : (c.key === prioFirst ? ("🔥 " + T("优先配对 · 占 40%")) : T("占 40% · 不限额"))) + "</small>" +
                '<span class="lm-c-sub">' + T("全池") + " " + compactTokAmt(c.sym, cm.queuedTokSum) + "</span>");
         return '<button type="button" class="lm-coin' + (active ? " on" : "") + (!cm.hasOpen ? " off" : cm.isFull ? " full" : "") + '" data-lmcoin="' + c.key + '"' + (!cm.avail ? " disabled" : "") + ">" +
@@ -3263,6 +3282,7 @@
 
       // 当前期精简卡片：存入 AiLGNS 时展示全池智能撮合视图；选中 LGNS / gLGNS 时展示对应单池进度
       var q = batchSideQuota(bt, selSide);
+      var isAilOnlyBlk = !!q.ailOnlyBlocked;
       var isExp = q.expired || q.isFull;
       var inProcNow = isBatchProcessing(bt);
       var closeAt = batchCloseAt(bt);
@@ -3271,16 +3291,18 @@
       var isUrgent = !isExp && leftMs > 0 && leftMs < 6 * 3600e3;
       var maxCoinTxt = (!q.unlimited && isFinite(q.remTok)) ? fmtFloor(q.remTok, dispDp(sm.sym, q.remTok)) : "";
       var maxCapStr = (!q.unlimited && isFinite(q.remTok)) ? floorNum(q.remTok, capDpOf(sm)).toFixed(capDpOf(sm)).replace(/\.?0+$/, "") : "";
-      var isLaunchingNow = isExp && !inProcNow;
+      var isLaunchingNow = q.expired && !inProcNow;
+      var btAilOnlyAll = orderedOpens.length > 0 && orderedOpens.every(function (b) { return !!b.ailOnly; });
+      var cdDaysB = Math.round((Number(bt.countdownDays) || 2) * 10) / 10;
       var mcTagCls = "lm-mc-tag" + (isLaunchingNow ? " lch" : isExp ? " full" : isUrgent ? " urgent" : "");
       var mcTagTxt = isDualAilView
-        ? (inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isExp ? ("🚀 " + T("发车中 · 正在上池")) : (prioFirst === "apr_first" ? ("⚡ " + T("优先高息 gLGNS · 自动补 LGNS")) : ("⚡ " + T("优先配 LGNS · 自动补 gLGNS"))))
-        : (inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isExp ? ("🚀 " + T("发车中 · 正在上池")) : isUrgent ? ("🔥 " + T("即将截止")) : ("⏳ " + T("2 天拼车 + 1 天处理期")));
-      var mcCdCls = "lm-mc-cd" + (isLaunchingNow ? " lch" : isExp ? " full" : isUrgent ? " urgent" : "");
+        ? (inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isLaunchingNow ? ("🚀 " + T("发车中 · 正在上池")) : btAilOnlyAll ? ("🔥 " + T("本期专收 AiLGNS · 存入即配平")) : (prioFirst === "apr_first" ? ("⚡ " + T("优先高息 gLGNS · 自动补 LGNS")) : ("⚡ " + T("优先配 LGNS · 自动补 gLGNS"))))
+        : (isAilOnlyBlk ? ("🔥 " + T("本轮暂满 · 仅收 AiLGNS")) : inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isLaunchingNow ? ("🚀 " + T("发车中 · 正在上池")) : isUrgent ? ("🔥 " + T("即将截止")) : ("⏳ " + cdDaysB + " " + T("天拼车 + 1 天处理期")));
+      var mcCdCls = "lm-mc-cd" + (isLaunchingNow ? " lch" : q.expired ? " full" : isUrgent ? " urgent" : "");
       var mcCdTarget = inProcNow ? launchAtNow : closeAt;
       var mcCdHtml = isLaunchingNow
         ? ('<b class="' + mcCdCls + '">🚀 ' + T("发车中") + "</b>")
-        : ('<b class="' + mcCdCls + '">' + (inProcNow ? "🛠️ " : isExp ? "⏰ " : "🔥 ") + '<span data-lm-cd="' + mcCdTarget + '"' + (isExp && !inProcNow ? "" : " data-nolang") + ">" + fmtCountdown(leftMs) + "</span></b>");
+        : ('<b class="' + mcCdCls + '">' + (inProcNow ? "🛠️ " : q.expired ? "⏰ " : "🔥 ") + '<span data-lm-cd="' + mcCdTarget + '"' + (q.expired && !inProcNow ? "" : " data-nolang") + ">" + fmtCountdown(leftMs) + "</span></b>");
       var matchCardHtml = "";
       if (isDualAilView) {
         var totalAilPooled = orderedOpens.reduce(function (s, b) { return s + (Number(b.ailQueuedNum) || 0); }, 0);
@@ -3316,12 +3338,12 @@
             "</div>" +
             dualBoxesHtml +
             '<div class="lm-mc-bal">' + dualMsgHtml + "</div>" +
-            '<div class="lm-mc-rule">' + T("2 天拼车 + 1 天处理期（发车前可申请退款）") + " · " + T("541 分账（AiLGNS 50% · 对手币 40% · 平台 10%）") + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + "</div>" +
+            '<div class="lm-mc-rule">' + cdDaysB + " " + T("天拼车 + 1 天处理期（发车前可申请退款）") + " · " + T("541 分账（AiLGNS 50% · 对手币 40% · 平台 10%）") + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + "</div>" +
           "</div>";
       } else {
         var balMsgHtml = bt.matchableAilEq > 0
-          ? ('⚡ ' + T("当前已配平") + " <b>" + fmtNum(bt.matchableAilEq, 2) + " AiLGNS</b>（≈$" + fmtNum(bt.matchableTotalDai || 0, 0) + "）· " + T("2 天收单截止后进入 1 天处理期（对账 & 可申请退款），随后按配平量统一发车，余量自动滚下期。"))
-          : ('⏳ ' + T("2 天收单截止后进入 1 天处理期（可申请退款），随后统一发车；未配满余量自动顺延下期队首。"));
+          ? ('⚡ ' + T("当前已配平") + " <b>" + fmtNum(bt.matchableAilEq, 2) + " AiLGNS</b>（≈$" + fmtNum(bt.matchableTotalDai || 0, 0) + "）· " + T("拼车倒计时截止后进入 1 天处理期（对账 & 可申请退款），随后按配平量统一发车，余量自动滚下期。"))
+          : ('⏳ ' + T("拼车倒计时截止后进入 1 天处理期（可申请退款），随后统一发车；未配满余量自动顺延下期队首。"));
         matchCardHtml =
           '<div class="lm-mcard">' +
             '<div class="lm-mc-hd">' +
@@ -3330,7 +3352,7 @@
             "</div>" +
             compactProgressHtml(bt, selSide) +
             '<div class="lm-mc-bal">' + balMsgHtml + "</div>" +
-            '<div class="lm-mc-rule">' + T("2 天拼车 + 1 天处理期（发车前可申请退款）") + " · " + T("541 分账（AiLGNS 50% · 对手币 40% · 平台 10%）") + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + "</div>" +
+            '<div class="lm-mc-rule">' + cdDaysB + " " + T("天拼车 + 1 天处理期（发车前可申请退款）") + " · " + T("541 分账（AiLGNS 50% · 对手币 40% · 平台 10%）") + " · " + T("锁") + " " + bt.lockDays + " " + T("天自动续期") + "</div>" +
           "</div>";
       }
 
@@ -3339,11 +3361,13 @@
       var minEffDai = (!q.unlimited && q.remDai > 0) ? Math.min(minDai, q.remDai) : minDai;
       var minCoinNum = sm.px > 0 ? (minEffDai / sm.px) * 1.02 : 0;
       var minCoinTxt = minCoinNum > 0 ? fmtNum(minCoinNum, sm.dec === 9 ? 2 : 4) : "";
-      var phTxt = isExp
-        ? T("本期倒计时已截止，暂不可转入")
-        : minCoinTxt
-          ? (T("最低") + " " + minCoinTxt + " " + sm.sym + "（" + T("不限上限") + "）")
-          : T("请输入投入数量");
+      var phTxt = isAilOnlyBlk
+        ? T("本轮仅开放 AiLGNS，请切回 AiLGNS")
+        : isExp
+          ? T("本期倒计时已截止，暂不可转入")
+          : minCoinTxt
+            ? (T("最低") + " " + minCoinTxt + " " + sm.sym + "（" + T("不限上限") + "）")
+            : T("请输入投入数量");
 
       var balNum = toNum(curBal, sm.dec);
       var lowBalTip = !isExp && account && minCoinNum > 0 && balNum < minCoinNum
@@ -3370,7 +3394,7 @@
           '<div class="lm-pl-note">📈 ' + T("按当前实时净年化 " + netApr.toFixed(1) + "% 测算") + "（" + T("满 " + lockDaysNow + " 天不撤自动续期免扣 5% POL") + " · " + T("已扣") + " " + recoupPct + " " + T("涡轮") + " · " + (selSide === "ail" ? T("541 占 50% · 0 平台抽成") : T("541 占 40%")) + "），" + T("实际随官方池子实时收益浮动。") + "</div></div>"
         : "";
       var gap1 = highYieldGap();
-      var boostTip1 = (selCoin === "lgns" && gap1.show)
+      var boostTip1 = (selCoin === "lgns" && !isAilOnlyBlk && gap1.show)
         ? '<div class="lm-boost-tip">' +
             '<div class="lm-bt-txt">🔥 <b>' + T("想赚") + " " + gap1.mult.toFixed(1) + " " + T("倍高息？") + "</b> " + T("当前 AiLGNS / gLGNS 池净年化") + " <b>" + gap1.gApr.toFixed(1) + "%</b>（" + T("满 30 天预计") + " +" + gap1.g30.toFixed(1) + "% · " + T("1 年预计") + " +" + gap1.gApr.toFixed(0) + "%），" + T("站内换 gLGNS 仅 1% 费，约 2 天赚回换币费。") + "</div>" +
             '<div class="lm-bt-acts"><a class="lm-mini-btn hi" href="#/otc/glgns">⚡ ' + T("去换 gLGNS →") + "</a>" + (gap1.hasOpenG ? '<button type="button" class="lm-mini-btn" data-lmcoin="glgns">' + T("切到 gLGNS 拼车") + "</button>" : "") + "</div>" +
@@ -3383,9 +3407,9 @@
         return '<button type="button" class="lm-mini-btn" data-lmcoin="' + cm.c.key + '">' + esc(cm.c.sym) + "（" + T("不限额度") + "）</button>";
       }).join("");
       var fullLockHtml = '<div class="lm-full-lock">' +
-        '<b>' + (inProcNow ? ('🛠️ ' + T("本期已截止收单，正处于 1 天处理期（对账 & 受理发车前退款）。")) : ('🚀 ' + T("本期发车中，正在统一 0 税上池起息。"))) + "</b>" +
+        '<b>' + (isAilOnlyBlk ? ('🔥 ' + T("本期对手币排队充裕，当前仅开放单币 AiLGNS 极速拼车（享 50% 净收益 · 0 平台抽成）。")) : inProcNow ? ('🛠️ ' + T("本期已截止收单，正处于 1 天处理期（对账 & 受理发车前退款）。")) : ('🚀 ' + T("本期发车中，正在统一 0 税上池起息。"))) + "</b>" +
         (altCoinsHtml
-          ? '<div class="lm-alt-row"><span>' + T("当前可投其它币种：") + "</span>" + altCoinsHtml + "</div>"
+          ? '<div class="lm-alt-row"><span>' + T("当前可投币种：") + "</span>" + altCoinsHtml + "</div>"
           : '<small>' + (inProcNow ? (T("预计") + " " + fmtDateTime(launchAtNow) + " " + T("统一发车；已转入的客户如需发车前退回，可前往「我的份额」0 Gas 申请退回。")) : T("本轮退款已处理完毕，已暂停转入与退回申请；专户发车上池后即开始计息，余量将顺延下期。")) + "</small>") +
         '<div class="lm-alt-row lm-mt8"><button type="button" class="lm-mini-btn" data-lmgomine="1">📋 ' + (inProcNow ? T("去我的份额查看 / 申请退回") : T("去我的份额查看进度")) + "</button></div>" +
       "</div>";
@@ -3421,7 +3445,7 @@
         : hasDraft
           ? "👉 " + T("完成拼车登记")
           : isExp
-            ? (inProcNow ? ("🛠️ " + T("1 天处理期中 · 暂不收新单")) : ("🚀 " + T("发车中 · 暂不收新单")))
+            ? (isAilOnlyBlk ? ("🔥 " + T("本轮暂满 · 仅开放 AiLGNS")) : inProcNow ? ("🛠️ " + T("1 天处理期中 · 暂不收新单")) : ("🚀 " + T("发车中 · 暂不收新单")))
             : isOverQuota
               ? ("🚫 " + T("超出剩余额度（最多") + " " + maxCoinTxt + " " + sm.sym + "）")
           : !account
@@ -3943,16 +3967,17 @@
         : ("🚀 " + T("双边各满 $55 后即可一键发车"));
       var cdOpsBar =
         '<div class="lm-cd-ops lm-mt8">' +
-          '<button type="button" class="lm-mini-btn" data-opcd="' + esc(bt.id) + '" data-days="2"' + (busy ? " disabled" : "") + ">⏱ 重设 2 天</button>" +
+          '<button type="button" class="lm-mini-btn" data-opcd="' + esc(bt.id) + '" data-days="3"' + (busy ? " disabled" : "") + ">⏱ 重设 3 天</button>" +
           '<button type="button" class="lm-mini-btn" data-opcd="' + esc(bt.id) + '" data-add="1"' + (busy ? " disabled" : "") + ">⏱ +1 天</button>" +
+          '<button type="button" class="lm-mini-btn' + (bt.ailOnly ? " hi" : "") + '" data-opcd="' + esc(bt.id) + '" data-ailonly="' + (bt.ailOnly ? "0" : "1") + '"' + (busy ? " disabled" : "") + ">" + (bt.ailOnly ? "🔓 恢复收对手币" : "🔒 仅收 AiLGNS") + "</button>" +
           (!isExpB ? ('<button type="button" class="lm-mini-btn" data-opcd="' + esc(bt.id) + '" data-close="1"' + (busy ? " disabled" : "") + ">🛠️ 立即进处理期</button>") : "") +
           (inProcB ? ('<button type="button" class="lm-mini-btn hi" data-opcd="' + esc(bt.id) + '" data-endproc="1"' + (busy ? " disabled" : "") + ">🚀 结束倒计时→发车中</button>") : "") +
         "</div>";
-      var headStatus = inProcB
+      var headStatus = (bt.ailOnly ? '<span class="lm-st ok">🔥 仅收 AiLGNS</span> ' : "") + (inProcB
         ? ('<span class="lm-st warn">🛠️ 处理期剩余 <b data-lm-cd="' + launchAtB + '" data-nolang>' + fmtCountdown(launchAtB - Date.now()) + "</b></span>")
         : isExpB
           ? '<span class="lm-st ok">🚀 发车中 · 请发车</span>'
-          : ('<span class="lm-st ok">⏳ 收单剩余 <b data-lm-cd="' + closeAtB + '" data-nolang>' + fmtCountdown(leftB) + "</b></span>");
+          : ('<span class="lm-st ok">⏳ 收单剩余 <b data-lm-cd="' + closeAtB + '" data-nolang>' + fmtCountdown(leftB) + "</b></span>"));
 
       return '<div class="en-pos">' +
         '<div class="en-pos-h"><b>🚗 ' + esc(batchLabel(bt)) + "</b>" + headStatus + "</div>" +
@@ -4237,7 +4262,8 @@
         var addAttr = b.getAttribute("data-add");
         var closeAttr = b.getAttribute("data-close");
         var endProcAttr = b.getAttribute("data-endproc");
-        opSetBatchCountdown(id, endProcAttr ? { finishProcessNow: true } : closeAttr ? { closeNow: true } : addAttr ? { addDays: Number(addAttr) } : { countdownDays: Number(daysAttr) });
+        var ailOnlyAttr = b.getAttribute("data-ailonly");
+        opSetBatchCountdown(id, endProcAttr ? { finishProcessNow: true } : ailOnlyAttr !== null ? { ailOnly: ailOnlyAttr === "1" } : closeAttr ? { closeNow: true } : addAttr ? { addDays: Number(addAttr) } : { countdownDays: Number(daysAttr) });
       };
     });
 
