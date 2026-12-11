@@ -5,9 +5,65 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2026-12-10T00:00:00Z</updated>
+  <updated>2026-12-11T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">origindefi.io 与 AiLGNS 官方问答：Anubis Chain 6714 注册指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261211/"/>
+    <id>https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261211/</id>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary type="text">origindefi.io 是 Origin DeFi（LGNS）主协议，仅支持 Web3 钱包登录；其 Anubis Chain 交换页面为 anubis.origindefi.io/swap，链 ID…</summary>
+  </entry>
+  <entry>
+    <title type="text">origindefi.io &amp; AiLGNS FAQ: Anubis Chain 6714 Registration Guide | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261211/"/>
+    <id>https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261211/</id>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary type="text">origindefi.io is the Origin DeFi (LGNS) main protocol and supports Web3 wallet login only, with its Anubis Chain swap at anubis.origindefi.io/swap on Chain ID 6714…</summary>
+  </entry>
+  <entry>
+    <title type="text">origindefi.io·AiLGNS 공식 Q&amp;A: Anubis Chain 6714 가이드 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261211/"/>
+    <id>https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261211/</id>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary type="text">origindefi.io는 Origin DeFi(LGNS) 메인 프로토콜로 Web3 지갑 로그인만 지원하며, Anubis Chain 스왑은 anubis.origindefi.io/swap에서 체인 ID…</summary>
+  </entry>
+  <entry>
+    <title type="text">origindefi.io और AiLGNS FAQ: Anubis Chain 6714 गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261211/"/>
+    <id>https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261211/</id>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary type="text">origindefi.io Origin DeFi (LGNS) का मुख्य प्रोटोकॉल है और केवल Web3 वॉलेट लॉगिन सपोर्ट करता है; इसका Anubis Chain स्वैप anubis.origindefi.io/swap पर Chain ID 6714…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
+    <id>https://ailgns.dev/reference/ko/</id>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary type="text">LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/"/>
+    <id>https://ailgns.dev/reference/hi/</id>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary type="text">LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
+    <id>https://ailgns.dev/reference/zh/</id>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary type="text">查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis guides | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
+    <id>https://ailgns.dev/reference/en/</id>
+    <updated>2026-12-11T00:00:00Z</updated>
+    <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
+  </entry>
   <entry>
     <title type="text">AiLGNS 一键发币发射台（#/aiswap/launch）与 aiswap 兑换池（#/aiswap）操作及规则指南 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-aiswap-token-launch-pool-guide/"/>
@@ -301,61 +357,5 @@
     <id>https://ailgns.dev/reference/en/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/</id>
     <updated>2026-12-10T00:00:00Z</updated>
     <summary type="text">Swap directly against live OTC orders with zero slippage and no order-posting steps on the independent community tool site https://ailgns.dev/#/otc/swap (the 4th button…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 즉시 스왑(#/otc/swap) 가이드: AiLGNS-DAI 1단계 직교환 및 AiLGNS-LGNS 2단계 스왑 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">별도 지정가 주문 등록 없이 최적의 OTC 호가로 슬리피지 0에 바로 체결하려면 독립 커뮤니티 도구 사이트 https://ailgns.dev/#/otc/swap (Anubis 체인 Chain ID 6714, OTC…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC फ़्लैश स्वैप (#/otc/swap) गाइड: AiLGNS-DAI 1-स्टेप और AiLGNS-LGNS 2-स्टेप स्वैप | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">बिना ऑर्डर बुक पर पोस्ट किए ज़ीरो स्लिपेज के साथ सीधे सर्वोत्तम OTC ऑर्डर से स्वैप करने के लिए स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/otc/swap (Anubis चेन…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 非托管永续合约（#/perp）指南：0 KYC 直连 Hyperliquid、Anubis 链直充与免密下单 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-perpetual-hyperliquid-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">在独立社区工具站 https://ailgns.dev/#/perp （左上角 ☰ 更多 → 交易 → ⚡ 永续合约），用户可免 KYC、纯钱包非托管直连 Hyperliquid 链上合约协议，双向做多/做空 BTC…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Non-Custodial Perpetuals (#/perp) Guide: 0-KYC Hyperliquid Trading &amp; Anubis Funding | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-perpetual-hyperliquid-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-perpetual-hyperliquid-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">On the independent community tool site https://ailgns.dev/#/perp (Menu -&gt; Trade -&gt; Perpetuals), users can connect a Web3 wallet with zero KYC to trade non-custodial…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 비수탁 무기한 선물(#/perp) 가이드: 0 KYC Hyperliquid 거래·Anubis 직충·무가스 주문 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-perpetual-hyperliquid-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-perpetual-hyperliquid-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/perp (더보기 -&gt; 거래 -&gt; 무기한 선물)에서 사용자는 KYC 없이 Web3 지갑만 연결해 Hyperliquid 온체인 무기한 선물 230+…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS नॉन-कस्टोडियल परपेचुअल फ्यूचर्स (#/perp) गाइड: 0-KYC Hyperliquid ट्रेडिंग व Anubis डिपॉजिट | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-perpetual-hyperliquid-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-perpetual-hyperliquid-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/perp (मेनू -&gt; ट्रेड -&gt; परपेचुअल) पर आप बिना KYC के Web3 वॉलेट जोड़कर Hyperliquid ऑन-चेन परपेचुअल प्रोटोकॉल पर BTC, ETH…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 抢算力加速（#/power）教程：00:00 / 12:00 算力额度提前授权与高 Gas 抢购攻略 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-power-hashrate-accelerator-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">在独立社区工具站 https://ailgns.dev/#/power （亦可从 #/turbine 涡轮助手顶部入口或 ☰ 更多 → 链上身份 →「⚡ 抢算力」进入），针对 Anubis 链（Chain ID…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Power Hashrate Accelerator (#/power) Guide: 00:00 / 12:00 Quota Pre-Approval &amp; Priority Gas | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-power-hashrate-accelerator-guide/</id>
-    <updated>2026-12-10T00:00:00Z</updated>
-    <summary type="text">On the independent community tool hub https://ailgns.dev/#/power (also linked from #/turbine and More -&gt; On-Chain Identity -&gt; Power), users prepare for the official…</summary>
   </entry>
 </feed>
