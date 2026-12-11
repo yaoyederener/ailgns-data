@@ -1448,13 +1448,50 @@
     }).catch(function () { return null; });
   }
 
+  function openAdminHoldModal(en) {
+    if (busy || !en) return;
+    var dh = en.disputeHold || null;
+    modalState = {
+      kind: "admin_hold",
+      entry: en,
+      category: (dh && dh.category) || (blockedInfoOf(en.user) ? "stolen_dispute" : "ticket_dispute"),
+      ticketId: (dh && dh.ticketId) || "",
+      reason: (dh && dh.reason) || ""
+    };
+    paintModal();
+  }
+
+  function doSetRefundHold(entryId, hold, category, reason, ticketId) {
+    if (busy || !entryId) return;
+    busy = true;
+    if (modalState) paintModal(); else paintBody();
+    signAdminPayload("set_refund_hold", entryId, {
+      entryId: entryId,
+      hold: !!hold,
+      category: category || "other_hold",
+      reason: String(reason || "").trim(),
+      ticketId: String(ticketId || "").trim().replace(/^#/, "")
+    }).then(postApi).then(function () {
+      busy = false;
+      closeModal(false);
+      say(hold ? "⏸ 已移入「争议暂缓区」：该笔订单已锁死暂不退，不会进入批量退款！" : "✅ 已核实解除暂缓：该笔订单已恢复至正常待退清单。", "ok");
+      return refreshAll();
+    }).catch(function (e) {
+      busy = false;
+      say(K().niceError(e), "bad");
+      if (modalState) paintModal(); else paintBody();
+    });
+  }
+
   function openAdminBatchRefundModal() {
     if (busy) return;
     var cfg = apiData && apiData.cfg;
     if (!cfg || !cfg.vault) { say(T("请先绑定专户地址"), "bad"); return; }
     var allE = (apiData && apiData.allEntries) || [];
-    var pend = allE.filter(function (e) { return e && e.status === "refund_requested"; });
-    if (!pend.length) { say(T("当前没有待退回的拼车份额"), "ok"); return; }
+    var allPend = allE.filter(function (e) { return e && e.status === "refund_requested"; });
+    var heldCount = allPend.filter(function (e) { return !!e.disputeHold; }).length;
+    var pend = allPend.filter(function (e) { return !e.disputeHold; });
+    if (!pend.length) { say(heldCount ? ("当前全部 " + heldCount + " 笔待退单均已标为争议暂缓，无可直接批量退回订单") : T("当前没有待退回的拼车份额"), "ok"); return; }
 
     var items = pend.map(function (en, idx) {
       var blk = blockedInfoOf(en.user);
@@ -1488,6 +1525,7 @@
     modalState = {
       kind: "admin_batch_refund",
       scanId: scanId,
+      heldCount: heldCount,
       phase: "scanning", // scanning | ready | running | done
       items: items,
       doneScan: 0,
@@ -2232,10 +2270,36 @@
         '<div class="modal-box lm-m-box wide lm-br-modal">' +
           '<div class="lm-m-hd"><b>⚡ ' + T("一键批量退款工作台（链上全量核验 + 防重退）") + '</b><button type="button" class="lm-m-x" id="lm-m-close"' + (st.running ? " disabled" : "") + ' aria-label="' + T("关闭") + '">✕</button></div>' +
           '<div class="lm-m-note ' + (st.phase === "done" ? "ok" : "warn") + '" id="lm-br-log">' + esc(st.runLog) + "</div>" +
+          (st.heldCount > 0 ? ('<div class="lm-m-note warn">⏸ <b>已自动隔离跳过 ' + st.heldCount + ' 笔「争议暂缓」订单</b>，绝不混入本次批量退款（核实完毕解除暂缓后再单独处理）。</div>') : "") +
           scanBarHtml +
           draftBannerHtml +
           (st.phase !== "scanning" ? (tokSumHtml + redirHtml + e7702Html + blkHtml + contractBoxHtml + filterRowHtml + listHtml) : "") +
           footActsHtml +
+        "</div>";
+    } else if (st.kind === "admin_hold") {
+      var eh = st.entry;
+      html =
+        '<div class="modal-box lm-m-box">' +
+          '<div class="lm-m-hd"><b>⏸ ' + T("标记为争议订单 · 暂缓不退") + '</b><button type="button" class="lm-m-x" id="lm-m-close" aria-label="' + T("关闭") + '">✕</button></div>' +
+          '<div class="lm-m-kv">' +
+            '<div><span>份额 / 金额</span><b class="mono">' + esc(eh.id) + " · " + esc(eh.amtNum) + " " + esc(eh.tokenSym) + "</b></div>" +
+            '<div><span>客户钱包</span><code class="mono">' + esc(eh.user) + "</code></div>" +
+          "</div>" +
+          '<div class="lm-m-note warn">⏸ 标为争议暂缓后，该笔订单会立即移入上方「争议暂缓区」，<b>后端与前端双层锁死禁止单笔/批量退款</b>，直到你人工核实完点「解除暂缓」为止。</div>' +
+          '<div class="lm-fgrid lm-mt8">' +
+            '<label><span>争议分类</span><select id="lm-m-hd-cat">' +
+              '<option value="stolen_dispute"' + (st.category === "stolen_dispute" ? " selected" : "") + ">🔴 被盗归属争议（多方主张 / 黑客冒领）</option>" +
+              '<option value="eip7702_review"' + (st.category === "eip7702_review" ? " selected" : "") + ">🟠 EIP-7702 合约钱包待核实</option>" +
+              '<option value="ticket_dispute"' + (st.category === "ticket_dispute" ? " selected" : "") + ">🟡 工单金额疑问 / 资产核对</option>" +
+              '<option value="other_hold"' + (st.category === "other_hold" ? " selected" : "") + ">⏸ 其它人工暂缓原因</option>" +
+            "</select></label>" +
+            '<label><span>关联工单号（选填，如 770/779/780）</span><input id="lm-m-hd-tk" type="text" placeholder="选填" value="' + esc(st.ticketId || "") + '"></label>' +
+            '<label><span>暂缓原因说明</span><input id="lm-m-hd-why" type="text" placeholder="如：被盗地址收到多方工单争议，核实真失主后再退" value="' + esc(st.reason || "") + '"></label>' +
+          "</div>" +
+          '<div class="lm-m-acts">' +
+            '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("取消") + "</button>" +
+            '<button type="button" class="en-go sub" id="lm-m-hd-go"' + (busy ? " disabled" : "") + ">" + (busy ? "保存中…" : "⏸ 确认挂起 · 暂不退款") + "</button>" +
+          "</div>" +
         "</div>";
     }
 
@@ -2353,6 +2417,14 @@
       Array.prototype.forEach.call(host.querySelectorAll("[data-settlebdr]"), function (b) {
         b.onclick = function () { doSettleBatchDraft(Number(b.getAttribute("data-settlebdr"))); };
       });
+    } else if (st.kind === "admin_hold") {
+      var hdGo = document.getElementById("lm-m-hd-go");
+      if (hdGo) hdGo.onclick = function () {
+        var cEl = document.getElementById("lm-m-hd-cat");
+        var tEl = document.getElementById("lm-m-hd-tk");
+        var wEl = document.getElementById("lm-m-hd-why");
+        doSetRefundHold(st.entry.id, true, cEl ? cEl.value : "other_hold", wEl ? wEl.value : "", tEl ? tEl.value : "");
+      };
     }
   }
 
@@ -3601,7 +3673,42 @@
     var opens2 = openBatches().slice().sort(function (a, b) {
       return (poolPrioIdx(a.poolId) - poolPrioIdx(b.poolId)) || ((Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
     });
-    var pendRefunds = allE.filter(function (e) { return e && e.status === "refund_requested"; });
+    var allPendRefunds = allE.filter(function (e) { return e && e.status === "refund_requested"; });
+    var disputeHolds = allPendRefunds.filter(function (e) { return !!e.disputeHold; });
+    var pendRefunds = allPendRefunds.filter(function (e) { return !e.disputeHold; });
+    var disputeCatOrder = { stolen_dispute: 0, eip7702_review: 1, ticket_dispute: 2, other_hold: 3 };
+    disputeHolds.sort(function (a, b) {
+      var ka = (a.disputeHold && a.disputeHold.category) || "other_hold";
+      var kb = (b.disputeHold && b.disputeHold.category) || "other_hold";
+      var ca = disputeCatOrder[ka] != null ? disputeCatOrder[ka] : 9;
+      var cb = disputeCatOrder[kb] != null ? disputeCatOrder[kb] : 9;
+      return ca - cb;
+    });
+    var disputeHoldCard = disputeHolds.length
+      ? '<div class="en-pos lm-hold-card lm-mt8">' +
+          '<div class="en-pos-h"><b>⏸ ' + T("争议暂缓区（先不退，核实后再退）") + '</b><div class="lm-rf-btns"><span class="lm-st bad">🔒 ' + disputeHolds.length + " 笔已隔离锁死</span></div></div>" +
+          '<div class="en-pos-sub">以下订单已分类挂起，<b>绝不会进入一键批量退款</b>，且后端同步拦截单笔打款；人工核实完毕后点「✅ 核实解除」即可恢复可退。</div>' +
+          disputeHolds.map(function (e) {
+            var dh = e.disputeHold || {};
+            var blkH = blockedInfoOf(e.user);
+            var hasSafeH = Boolean(blkH && blkH.kind === "stolen" && blkH.safeRefundTo && /^0x[0-9a-f]{40}$/i.test(blkH.safeRefundTo));
+            var depLinkH = (e.depositTx && /^0x[0-9a-fA-F]{64}$/.test(e.depositTx))
+              ? (' · <a href="#/scan/' + esc(e.depositTx) + '" target="_blank" rel="noopener">查入场 ↗</a>') : "";
+            return '<div class="lm-pay-row held lm-mt8">' +
+              '<div class="lm-bl-row-info">' +
+                '<div><span class="lm-hd-tag ' + esc(dh.category || "other_hold") + '">' + esc(dh.label || "⏸ 人工争议暂缓") + '</span>' + (dh.ticketId ? (' <span class="lm-bl-src">工单 #' + esc(dh.ticketId) + "</span>") : "") + ' <b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <a class="mono" href="#/scan/' + esc(e.user) + '" target="_blank" rel="noopener">' + esc(A.short(e.user)) + ' ↗</a> <small class="muted">(' + esc(e.batchId) + " · " + esc(e.id) + ")" + depLinkH + "</small></div>" +
+                '<small class="lm-hd-why">' + esc(dh.reason || "等待人工核实") + "</small>" +
+                (hasSafeH ? ('<div class="lm-bl-safe">📌 当前备选登记新址（工单 #' + esc(blkH.safeRefundTicket || "") + '，核实前暂不放款）：<a class="mono" href="#/scan/' + esc(blkH.safeRefundTo) + '" target="_blank" rel="noopener">' + esc(blkH.safeRefundTo) + ' ↗</a> <em class="lm-tail">尾号 ' + esc(blkH.safeRefundTo.slice(-4)) + "</em></div>") : "") +
+              "</div>" +
+              '<div class="lm-rf-btns">' +
+                '<span class="lm-st bad">🔒 暂缓禁退</span>' +
+                '<button type="button" class="lm-mini-btn" data-ophold="' + esc(e.id) + '"' + (busy ? " disabled" : "") + ">✏️ 改备注</button>" +
+                '<button type="button" class="lm-mini-btn hi" data-opunhold="' + esc(e.id) + '"' + (busy ? " disabled" : "") + ">✅ 核实解除</button>" +
+              "</div>" +
+            "</div>";
+          }).join("") +
+        "</div>"
+      : "";
     var pendBlkList = pendRefunds.filter(function (e) { return !!blockedInfoOf(e.user); });
     var pendNormList = pendRefunds.filter(function (e) { return !blockedInfoOf(e.user); });
     var pendSorted = pendBlkList.concat(pendNormList);
@@ -3617,12 +3724,12 @@
       : "";
     var pendRefundCard = (pendRefunds.length || batchRfDrafts.length)
       ? '<div class="en-pos lm-mt8">' +
-          '<div class="en-pos-h"><b>↩️ ' + T("发车前待退回清单（链上多重核验防重退）") + '</b><div class="lm-rf-btns">' +
+          '<div class="en-pos-h"><b>↩️ ' + T("无争议待退回清单（可直接批量退）") + '</b><div class="lm-rf-btns">' +
             (blkRfCnt > 0 ? ('<span class="lm-st bad">🛡️ ' + T("已拦截") + " " + blkRfCnt + " " + T("笔被盗地址") + "</span>") : "") +
-            '<span class="lm-st warn">' + pendRefunds.length + " " + T("笔待退") + "</span>" +
+            '<span class="lm-st ok">' + pendRefunds.length + " " + T("笔可退") + "</span>" +
             (pendRefunds.length ? ('<button type="button" class="lm-mini-btn hi" id="lm-op-batchrf"' + (busy ? " disabled" : "") + '>⚡ ' + T("一键批量核验并退款") + "（" + pendRefunds.length + " 笔）</button>") : "") +
           "</div></div>" +
-          '<div class="en-pos-sub">' + T("支持单笔核验退回，或点右上角「⚡ 一键批量核验并退款」全量扫描 8 重链上风控后按币种打包退回（每批最多 25 笔合 1 笔交易，被盗核实地址自动改派至安全新地址，绝不原路退给黑客）。") + "</div>" +
+          '<div class="en-pos-sub">' + T("仅包含无争议订单（争议暂缓区订单已自动隔离不混入）。点右上角「⚡ 一键批量核验并退款」可按币种打包退回，每行也可随时点「⏸ 标争议」移入暂缓区。") + "</div>" +
           batchDraftTopHtml +
           pendVis.map(function (e) {
             var depLink = (e.depositTx && /^0x[0-9a-fA-F]{64}$/.test(e.depositTx))
@@ -3651,6 +3758,7 @@
             return '<div class="lm-pay-row lm-mt8">' +
               '<span><b>' + esc(e.amtNum) + " " + esc(e.tokenSym) + '</b> · <a class="mono" href="#/scan/' + esc(e.user) + '" target="_blank" rel="noopener">' + esc(A.short(e.user)) + '</a> <small class="muted">(' + esc(e.batchId) + (e.refundReqAt ? " · " + fmtDateTime(e.refundReqAt) : "") + ")" + depLink + "</small></span>" +
               '<div class="lm-rf-btns">' +
+                '<button type="button" class="lm-mini-btn" data-ophold="' + esc(e.id) + '"' + (busy ? " disabled" : "") + '>⏸ ' + T("标争议") + "</button>" +
                 '<button type="button" class="lm-mini-btn bad" data-opbl="' + esc(e.user) + '"' + (busy ? " disabled" : "") + '>🚫 ' + T("拉黑") + "</button>" +
                 (canAdmCan ? ('<button type="button" class="lm-mini-btn" data-opcanrefund="' + esc(e.id) + '"' + (busy ? " disabled" : "") + '>✅ ' + T("撤销退款") + "</button>") : "") +
                 '<button type="button" class="lm-mini-btn hi" data-oprefund="' + esc(e.id) + '"' + (busy ? " disabled" : "") + '>🛡️ ' + T("链上核验并退回") + "</button>" +
@@ -3778,7 +3886,7 @@
     var batchMgmtCard =
       '<div class="lm-adm-sec">' +
         '<div class="en-sec-h"><b>🚗 ' + T("期次管理（2 天倒计时 + 1 天处理期 · 3 天一期）") + '</b><div class="lm-vh-r"><button type="button" class="lm-mini-btn" id="lm-auto-match"' + (busy ? " disabled" : "") + ">⚡ 一键跨池自动撮合</button><button type=\"button\" class=\"lm-mini-btn\" id=\"lm-tog-create\">" + (showCreate ? "收起" : "➕ 开新一期") + "</button></div></div>" +
-        pendRefundCard + createForm + openBatchCards +
+        disputeHoldCard + pendRefundCard + createForm + openBatchCards +
       "</div>";
 
     // 3) 每 3 天统一操作日（收息 541 分红 + 顺手处理本轮到期撤出）
@@ -4082,6 +4190,15 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-oprefund]"), function (b) {
       b.onclick = function () { var en = allE.find(function (x) { return x.id === b.getAttribute("data-oprefund"); }); if (en) opRefundEntry(en); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-ophold]"), function (b) {
+      b.onclick = function () { var en = allE.find(function (x) { return x.id === b.getAttribute("data-ophold"); }); if (en) openAdminHoldModal(en); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-opunhold]"), function (b) {
+      b.onclick = function () {
+        var id = b.getAttribute("data-opunhold");
+        if (id) doSetRefundHold(id, false);
+      };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-opcanrefund]"), function (b) {
       b.onclick = function () { var en = allE.find(function (x) { return x.id === b.getAttribute("data-opcanrefund"); }); if (en) openAdminCancelModal(en); };

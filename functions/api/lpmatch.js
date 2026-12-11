@@ -468,6 +468,14 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
   const checks = [];
   const addChk = (ok, label, detail, level) => checks.push({ ok: !!ok, level: level || (ok ? "ok" : "bad"), label, detail: detail || "" });
 
+  // -1) 争议暂缓硬拦截：站长标为争议挂起的订单严禁退款，须核实完毕手动解除暂缓后方可放行
+  if (opts.forPayout === true && en && en.disputeHold) {
+    const dh = en.disputeHold;
+    const msg = "⏸ 争议暂缓拦截（" + (dh.label || "争议待核实") + "）：" + (dh.reason || "该订单已挂起暂不退") + " — 请核实完毕并点「解除暂缓」后再退款！";
+    addChk(false, "争议暂缓拦截", msg, "bad");
+    return { ok: false, code: "DISPUTE_HOLD", error: msg, checks, disputeHold: dh };
+  }
+
   // 0) 最高优先级：被盗/黑客防盗黑名单硬拦截（绝对禁止向被盗地址或黑客原路退款；仅当站长已核实失主并登记安全新退款地址时允许改派新地址）
   const blMap = opts.blacklistMap || (kv ? await loadBlacklistMap(kv) : {});
   const blockInfo = getRefundBlockInfo(en.user, blMap);
@@ -1994,6 +2002,9 @@ async function handleRefundToggle(env, kv, cfg, b, cancel) {
   if (low(target.depositTx) === "vault-balance") {
     return J({ ok: false, error: "专户内部计入单请在工作台操作" }, 400);
   }
+  if (target.disputeHold) {
+    return J({ ok: false, error: "⏸ 该笔份额正处于人工争议核实期，暂不支持自助切换，请等待客服核实处理" }, 409);
+  }
   const bt = batches.find((x) => x.id === target.batchId);
   if (bt && bt.status !== "open") {
     return J({ ok: false, error: cancel ? "该期已发车上池，不能再撤销退款恢复拼车（将在处理期原路退回）" : "该期已发车上池，不能再申请发车前退回（满 30 天锁定期后可申请到期撤出）" }, 400);
@@ -2456,6 +2467,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const en = entries.find((x) => x.id === entryId);
     if (!en) return J({ ok: false, error: "找不到这笔份额" }, 404);
+    if (en.disputeHold) {
+      return J({ ok: false, code: "DISPUTE_HOLD", error: "⏸ 争议暂缓拦截（" + (en.disputeHold.label || "争议待核实") + "）：" + (en.disputeHold.reason || "先不退") + " — 须核实后先点「解除暂缓」再核销！" }, 409);
+    }
 
     const audit = await auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLedger, {
       forPayout: true,
@@ -2539,6 +2553,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const en = entries.find((x) => x.id === entryId);
     if (!en) return J({ ok: false, error: "找不到这笔份额" }, 404);
+    if (en.disputeHold) {
+      return J({ ok: false, code: "DISPUTE_HOLD", error: "⏸ 争议暂缓拦截（" + (en.disputeHold.label || "争议待核实") + "）：" + (en.disputeHold.reason || "先不退") + " — 须核实后先点「解除暂缓」再核销！" }, 409);
+    }
 
     const audit = await auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLedger, {
       forCancel: true,
@@ -2583,6 +2600,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const en = entries.find((x) => x.id === entryId);
     if (!en) return J({ ok: false, error: "找不到这笔份额" }, 404);
+    if (en.disputeHold) {
+      return J({ ok: false, code: "DISPUTE_HOLD", error: "⏸ 争议暂缓拦截（" + (en.disputeHold.label || "争议待核实") + "）：" + (en.disputeHold.reason || "先不退") + " — 须核实后先点「解除暂缓」再核销！" }, 409);
+    }
     const blMapRf = await loadBlacklistMap(kv);
     const blRfHit = getRefundBlockInfo(en.user, blMapRf);
     let targetTo = low(en.user);
@@ -3380,6 +3400,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     for (const id of ids) {
       const en = entryMap[id];
       if (!en) { prep.push({ id, earlyErr: "找不到这笔份额" }); continue; }
+      if (en.disputeHold) {
+        prep.push({ id, earlyErr: "⏸ 争议暂缓（" + (en.disputeHold.label || "争议待核实") + "）：" + (en.disputeHold.reason || "核实后再退"), code: "DISPUTE_HOLD" });
+        continue;
+      }
       const bl = getRefundBlockInfo(en.user, blMap);
       let refundTo = low(en.user), isRedirected = false, redirectTicket = "";
       if (bl) {
@@ -3621,6 +3645,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     for (const id of ids) {
       const en = entries.find((x) => x && x.id === id);
       if (!en) return J({ ok: false, error: "找不到份额 " + id }, 404);
+      if (en.disputeHold) {
+        return J({ ok: false, code: "DISPUTE_HOLD", error: "⏸ 争议暂缓拦截：份额 " + id + "（" + (en.disputeHold.label || "争议待核实") + "）已挂起先不退，禁止进入批量退款！" }, 409);
+      }
       if (en.status === "refunded" || (rfLedger.byEntry && rfLedger.byEntry[id])) {
         return J({ ok: false, error: "份额 " + id + " 已完成过退款，严禁重复退币！" }, 400);
       }
@@ -3792,6 +3819,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       const id = ids[i];
       const en = entries.find((x) => x && x.id === id);
       if (!en) return J({ ok: false, error: "找不到份额 " + id }, 404);
+      if (en.disputeHold) {
+        return J({ ok: false, code: "DISPUTE_HOLD", error: "⏸ 争议暂缓拦截：份额 " + id + " 已挂起先不退，禁止批量核销！" }, 409);
+      }
       const doneRec = doneChecks[i] || (rfLedger.byEntry && rfLedger.byEntry[id]);
       if (en.status === "refunded" || doneRec) {
         const doneTx = low((doneRec && doneRec.refundTx) || en.returnTx || "");
@@ -3989,6 +4019,57 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       refundTx,
       settledIds
     });
+  }
+
+  // 4.17 争议订单分类挂起 / 核实解除暂缓（挂起后自动移出可退/批量退款列表，后台与链上双层锁死防误退）
+  if (act === "set_refund_hold") {
+    const entryId = String(b.entryId || "").trim();
+    const hold = Boolean(b.hold);
+    if (!entryId) return J({ ok: false, error: "缺少份额编号" }, 400);
+    const HOLD_CATS = {
+      stolen_dispute: "🔴 被盗归属争议",
+      eip7702_review: "🟠 EIP-7702 合约核实",
+      ticket_dispute: "🟡 工单金额疑问",
+      other_hold:     "⏸ 人工争议暂缓"
+    };
+    const cat = HOLD_CATS[b.category] ? b.category : "other_hold";
+    const label = HOLD_CATS[cat];
+    const reason = String(b.reason || "").trim().slice(0, 260);
+    const ticketId = String(b.ticketId || "").trim().replace(/^#/, "").slice(0, 40);
+
+    let [batches, entries, rfLedger] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || []),
+      loadRfLedger(kv)
+    ]);
+    try {
+      const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
+      entries = mg.entries;
+    } catch (e) {}
+    entries = reconcileEntriesWithRefundLedger(entries, rfLedger).entries;
+
+    const en = entries.find((x) => x && x.id === entryId);
+    if (!en) return J({ ok: false, error: "找不到这笔份额" }, 404);
+    if (en.status === "refunded") return J({ ok: false, error: "该份额已完成退款，无法挂起" }, 400);
+
+    if (hold) {
+      en.disputeHold = {
+        category: cat,
+        label,
+        reason: reason || "站长标记为争议订单，先暂缓不退，核实后再处理",
+        ticketId,
+        at: Date.now(),
+        by: auth.by
+      };
+      await Promise.all([
+        kv.put(K_ENTRIES, JSON.stringify(trimEntries(entries))),
+        kv.delete(K_RF_LOCK_EN + en.id).catch(() => {})
+      ]);
+    } else {
+      delete en.disputeHold;
+      await kv.put(K_ENTRIES, JSON.stringify(trimEntries(entries)));
+    }
+    return J({ ok: true, entry: en, hold });
   }
 
   return J({ ok: false, error: "未知操作" }, 400);

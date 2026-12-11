@@ -11716,6 +11716,13 @@ html.night .lm-fgrid input, html.night .lm-fgrid select, html.night .lm-topup in
 .lm-br-amt { white-space: nowrap; color: #1e1638; }
 .lm-br-dest { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
 .lm-br-st { white-space: nowrap; }
+.lm-hold-card { border: 1.5px solid #f59e0b !important; background: #fffbeb !important; }
+.lm-pay-row.held { background: #fff7ed; border-color: #fdba74; flex-wrap: wrap; align-items: flex-start; }
+.lm-hd-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 800; background: #fef3c7; color: #92400e; }
+.lm-hd-tag.stolen_dispute { background: #fee2e2; color: #b91c1c; }
+.lm-hd-tag.eip7702_review { background: #ffedd5; color: #c2410c; }
+.lm-hd-tag.ticket_dispute { background: #fef9c3; color: #854d0e; }
+.lm-hd-why { display: block; margin-top: 4px; font-size: 12px; color: #78350f; line-height: 1.5; }
 .lm-bl-why { font-size: 12px; color: #6b5b95; line-height: 1.45; }
 html.night .lm-tab-rf { background: rgba(245, 158, 11, .22); color: #fcd34d; }
 html.night .lm-rf-tip, html.night .lm-rf-banner { background: rgba(120, 53, 15, .3); border-color: rgba(251, 191, 36, .45); color: #fde68a; }
@@ -11752,6 +11759,12 @@ html.night .lm-br-row { background: rgba(31, 24, 62, .75); border-color: rgba(16
 html.night .lm-br-row.redir { background: rgba(6, 78, 59, .38); border-color: rgba(52, 211, 153, .48); }
 html.night .lm-br-row.bad { background: rgba(127, 29, 29, .35); border-color: rgba(248, 113, 113, .45); }
 html.night .lm-br-row.done { background: rgba(6, 95, 70, .35); border-color: rgba(52, 211, 153, .45); }
+html.night .lm-hold-card { background: rgba(120, 53, 15, .24) !important; border-color: rgba(251, 191, 36, .55) !important; }
+html.night .lm-pay-row.held { background: rgba(124, 45, 18, .28); border-color: rgba(251, 146, 60, .48); }
+html.night .lm-hd-tag { background: rgba(180, 83, 9, .38); color: #fde68a; }
+html.night .lm-hd-tag.stolen_dispute { background: rgba(185, 28, 28, .42); color: #fecaca; }
+html.night .lm-hd-tag.eip7702_review { background: rgba(194, 65, 12, .42); color: #fed7aa; }
+html.night .lm-hd-why { color: #fde68a; }
 html.night .lm-bl-hit { background: rgba(185, 28, 28, .4); color: #fecaca; }
 html.night .lm-bl-hit.soft { background: rgba(146, 64, 14, .4); color: #fde68a; }
 html.night .lm-st.bad, html.night .lm-mini-btn.bad, html.night .en-un-btn.bad { background: rgba(127, 29, 29, .45); border-color: rgba(248, 113, 113, .55); color: #fecaca; }
