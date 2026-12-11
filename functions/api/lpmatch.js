@@ -1465,9 +1465,17 @@ export async function onRequestGet({ request, env, waitUntil }) {
     entries = mg.entries;
   } catch (e) {}
 
-  // 永久防重账本对账：防止 KV 并发写覆盖已退回状态
+  // 永久防重账本对账：防止 KV 并发写或部分写入失败覆盖已退回状态；检测到缺失时后台自动回写自愈
   const recRes = reconcileEntriesWithRefundLedger(entries, rfLedger);
   entries = recRes.entries;
+  if (recRes.fixed > 0 && kv && typeof waitUntil === "function") {
+    waitUntil((async () => {
+      try {
+        const rebHeal = rebalanceQueuedAil(rawBatches, entries, chain, cfg);
+        await kv.put(K_ENTRIES, JSON.stringify(trimEntries(rebHeal.entries)));
+      } catch (e) {}
+    })());
+  }
 
   if (kv && isAddr(a) && chain && rawBatches.some((b) => b && b.status === "open")) {
     const forceSync = u.searchParams.get("sync") === "1";
@@ -2683,7 +2691,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
   if (act === "refund_entry") {
     const entryId = String(b.entryId || "").trim(), refundTx = low(b.refundTx || b.tx || "");
     if (!entryId || !isTx(refundTx)) return J({ ok: false, error: "缺少份额编号或退币交易号" }, 400);
-    if (await kv.get("lpmatch:rftx:" + refundTx)) return J({ ok: false, error: "该笔退币交易已登记过，严禁重复核销！" }, 400);
+    const prevRfTxVal = await kv.get("lpmatch:rftx:" + refundTx).catch(() => null);
 
     let [batches, entries, payouts, rfLedger] = await Promise.all([
       kv.get(K_BATCHES, "json").then((x) => x || []),
@@ -2695,10 +2703,44 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
       entries = mg.entries;
     } catch (e) {}
-    entries = reconcileEntriesWithRefundLedger(entries, rfLedger).entries;
+    const recSingle = reconcileEntriesWithRefundLedger(entries, rfLedger);
+    entries = recSingle.entries;
 
     const en = entries.find((x) => x.id === entryId);
     if (!en) return J({ ok: false, error: "找不到这笔份额" }, 404);
+
+    // 幂等自愈：若权威防重账本已登记过同一笔 refundTx（此前派生键写入部分超时），直接补齐派生键并释放锁，绝不重发
+    const prevDoneRec = rfLedger.byEntry && rfLedger.byEntry[entryId];
+    if (prevDoneRec && low(prevDoneRec.refundTx) === refundTx) {
+      const txLHeal = low(en.depositTx);
+      const chainHeal = isAddr(cfg.vault) ? await readVaultChainCached(kv, cfg.vault).catch(() => null) : null;
+      const rebHeal = rebalanceQueuedAil(batches, entries, chainHeal, cfg);
+      const healFails = [];
+      const healOps = [
+        kv.put(K_ENTRIES, JSON.stringify(trimEntries(rebHeal.entries))).catch((e) => { healFails.push("entries:" + ((e && e.message) || e)); }),
+        kv.put("lpmatch:rftx:" + refundTx, en.id).catch((e) => { healFails.push("rftx:" + ((e && e.message) || e)); }),
+        kv.put(K_RF_DONE_EN + en.id, JSON.stringify(prevDoneRec)).catch((e) => { healFails.push("done_en:" + ((e && e.message) || e)); })
+      ];
+      if (isTx(txLHeal) && rfLedger.byTx && rfLedger.byTx[txLHeal]) {
+        healOps.push(kv.put(K_RF_DONE_TX + txLHeal, JSON.stringify(rfLedger.byTx[txLHeal])).catch((e) => { healFails.push("done_tx:" + ((e && e.message) || e)); }));
+      }
+      await Promise.all(healOps);
+      if (healFails.length) {
+        return J({
+          ok: false,
+          partialSync: true,
+          ledgerCommitted: true,
+          refundTx,
+          error: "⚠️ 永久防重账本已落盘（绝不会重发），但状态同步重试仍部分超时（" + healFails.join("; ") + "），请再点一次核销完成自愈！"
+        }, 503);
+      }
+      await Promise.all([
+        kv.delete(K_RF_LOCK_EN + en.id).catch(() => {}),
+        isTx(txLHeal) ? kv.delete(K_RF_LOCK_TX + txLHeal).catch(() => {}) : Promise.resolve()
+      ]);
+      return J({ ok: true, healed: true, entry: en });
+    }
+    if (prevRfTxVal) return J({ ok: false, error: "该笔退币交易已登记过，严禁重复核销！" }, 400);
     if (en.disputeHold) {
       return J({ ok: false, code: "DISPUTE_HOLD", error: "⏸ 争议暂缓拦截（" + (en.disputeHold.label || "争议待核实") + "）：" + (en.disputeHold.reason || "先不退") + " — 须核实后先点「解除暂缓」再核销！" }, 409);
     }
@@ -2784,11 +2826,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     };
     rfLedger.byEntry[en.id] = doneEnRec;
 
-    const kvOps = [
-      kv.put("lpmatch:rftx:" + refundTx, en.id),
-      kv.put(K_RF_DONE_EN + en.id, JSON.stringify(doneEnRec)),
-      kv.delete(K_RF_LOCK_EN + en.id).catch(() => {})
-    ];
+    let doneTxRec = null;
     if (isTx(txL)) {
       const prevTxRec = (await kv.get(K_RF_DONE_TX + txL, "json").catch(() => null)) || rfLedger.byTx[txL] || {
         depositTx: txL,
@@ -2804,7 +2842,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       const nextSum = prevSum + backWei;
       const txsArr = Array.isArray(prevTxRec.refundTxs) ? prevTxRec.refundTxs.slice(0, 20) : [];
       txsArr.unshift({ tx: refundTx, entryId: en.id, wei: backWei.toString(), amt: returnAmt, at: nowMs });
-      const doneTxRec = {
+      doneTxRec = {
         ...prevTxRec,
         onChainDepositWei: audit.cap.onChainDepositWei,
         totalRefundedWei: nextSum.toString(),
@@ -2812,15 +2850,40 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         updatedAt: nowMs
       };
       rfLedger.byTx[txL] = doneTxRec;
-      kvOps.push(kv.put(K_RF_DONE_TX + txL, JSON.stringify(doneTxRec)));
-      kvOps.push(kv.delete(K_RF_LOCK_TX + txL).catch(() => {}));
     }
 
-    const chain = isAddr(cfg.vault) ? await readVaultChain(cfg.vault).catch(() => null) : null;
+    const chain = isAddr(cfg.vault) ? await readVaultChainCached(kv, cfg.vault).catch(() => null) : null;
     const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
-    kvOps.push(kv.put(K_RF_LEDGER, JSON.stringify(rfLedger)));
-    kvOps.push(kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries))));
-    await Promise.all(kvOps);
+
+    // 1) 唯一权威提交点：永久防重账本最先落盘；若此步失败，零脏状态且锁仍保持，直接重试原交易核销即可
+    await kv.put(K_RF_LEDGER, JSON.stringify(rfLedger));
+
+    // 2) 同步写入派生视图（份额表、交易防重键、单笔回执键）；任一失败不释放互斥锁，返回 503 由同一 refundTx 重试自愈
+    const syncFails = [];
+    const syncOps = [
+      kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries))).catch((e) => { syncFails.push("entries:" + ((e && e.message) || e)); }),
+      kv.put("lpmatch:rftx:" + refundTx, en.id).catch((e) => { syncFails.push("rftx:" + ((e && e.message) || e)); }),
+      kv.put(K_RF_DONE_EN + en.id, JSON.stringify(doneEnRec)).catch((e) => { syncFails.push("done_en:" + ((e && e.message) || e)); })
+    ];
+    if (doneTxRec && isTx(txL)) {
+      syncOps.push(kv.put(K_RF_DONE_TX + txL, JSON.stringify(doneTxRec)).catch((e) => { syncFails.push("done_tx:" + ((e && e.message) || e)); }));
+    }
+    await Promise.all(syncOps);
+    if (syncFails.length) {
+      return J({
+        ok: false,
+        partialSync: true,
+        ledgerCommitted: true,
+        refundTx,
+        error: "⚠️ 永久防重账本已落盘（绝不会重复发币），但份额状态部分同步超时（" + syncFails.join("; ") + "）。请用同一交易哈希再点一次核销完成自愈，切勿重发！"
+      }, 503);
+    }
+
+    // 3) 全部写入确认后最后释放互斥锁
+    await Promise.all([
+      kv.delete(K_RF_LOCK_EN + en.id).catch(() => {}),
+      isTx(txL) ? kv.delete(K_RF_LOCK_TX + txL).catch(() => {}) : Promise.resolve()
+    ]);
 
     try {
       const msgRf = isRedirectedRf
@@ -3920,7 +3983,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
       entries = mg.entries;
     } catch (e) {}
-    entries = reconcileEntriesWithRefundLedger(entries, rfLedger).entries;
+    const recBatch = reconcileEntriesWithRefundLedger(entries, rfLedger);
+    entries = recBatch.entries;
 
     let rc = null, blk = null;
     try {
@@ -3973,9 +4037,65 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     }
 
     if (!toSettle.length) {
+      // 幂等自愈：若权威防重账本此前已提交同一笔 refundTx，但派生状态（K_ENTRIES / lpmatch:rftx / batchLocks）曾因部分写入超时未落齐，在此彻底补齐自愈
+      let healed = false;
+      const prevRecIds = (prevBatchRec && Array.isArray(prevBatchRec.entryIds)) ? prevBatchRec.entryIds : [];
+      const needHealEntries = recBatch.fixed > 0;
+      const needHealRftx = alreadySettled.length > 0 && (!prevBatchRec || alreadySettled.some((id) => !prevRecIds.includes(id)));
+      const needHealLocks = alreadySettled.some((id) => Boolean(batchLocks[id]));
+      if (alreadySettled.length > 0 && (needHealEntries || needHealRftx || needHealLocks)) {
+        const healFails = [];
+        const healOps = [];
+        if (needHealEntries) {
+          const chainHeal = isAddr(cfg.vault) ? await readVaultChainCached(kv, cfg.vault).catch(() => null) : null;
+          const rebHeal = rebalanceQueuedAil(batches, entries, chainHeal, cfg);
+          healOps.push(kv.put(K_ENTRIES, JSON.stringify(trimEntries(rebHeal.entries))).catch((e) => { healFails.push("entries:" + ((e && e.message) || e)); }));
+        }
+        if (needHealRftx) {
+          // 从权威账本完整重算该笔 refundTx 覆盖的全部份额与每个收款地址已核销额
+          const allRecsForTx = Object.values((rfLedger && rfLedger.byEntry) || {}).filter((rec) => rec && low(rec.refundTx) === refundTx);
+          const rebuiltIds = [...new Set([...prevRecIds, ...alreadySettled, ...allRecsForTx.map((r) => r.entryId).filter(Boolean)])];
+          const rebuiltUsedByTo = {};
+          let hTok = (prevBatchRec && prevBatchRec.tokenAddr) || "";
+          let hSym = (prevBatchRec && prevBatchRec.tokenSym) || "";
+          for (const rec of allRecsForTx) {
+            const toA = low(rec.refundedTo || rec.user);
+            if (!toA) continue;
+            rebuiltUsedByTo[toA] = (toBi(rebuiltUsedByTo[toA] || "0") + toBi(rec.refundedWei || "0")).toString();
+            if (!hTok && rec.tokenAddr) hTok = low(rec.tokenAddr);
+            if (!hSym && rec.tokenSym) hSym = rec.tokenSym;
+          }
+          const healedBatchRec = {
+            batch: true,
+            refundTx,
+            tokenAddr: hTok,
+            tokenSym: hSym,
+            entryIds: rebuiltIds,
+            usedByTo: rebuiltUsedByTo,
+            updatedAt: Date.now()
+          };
+          healOps.push(kv.put("lpmatch:rftx:" + refundTx, JSON.stringify(healedBatchRec)).catch((e) => { healFails.push("rftx:" + ((e && e.message) || e)); }));
+        }
+        await Promise.all(healOps);
+        if (healFails.length) {
+          return J({
+            ok: false,
+            partialSync: true,
+            ledgerCommitted: true,
+            refundTx,
+            error: "⚠️ 永久防重账本已落盘（绝不会重复发币），但状态自愈仍部分超时（" + healFails.join("; ") + "）。请直接再点一次「一键核销」，切勿重发！"
+          }, 503);
+        }
+        if (needHealLocks) {
+          for (const id of alreadySettled) delete batchLocks[id];
+          await kv.put(K_RF_BATCH_LOCKS, JSON.stringify(batchLocks)).catch(() => {});
+        }
+        healed = true;
+      }
       if (alreadySettledOther.length) {
         return J({
           ok: true,
+          healed,
           settledCount: 0,
           alreadySettledCount: alreadySettled.length + alreadySettledOther.length,
           alreadySettledOther: alreadySettledOther.length,
@@ -3983,7 +4103,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
           settledIds: []
         });
       }
-      return J({ ok: true, settledCount: 0, alreadySettledCount: alreadySettled.length, refundTx, settledIds: [] });
+      return J({ ok: true, healed, settledCount: 0, alreadySettledCount: alreadySettled.length, refundTx, settledIds: [] });
     }
 
     // 批量 RPC 一次性读取全部原始入场交易回执（核验每笔链上实收上限，防超退）
@@ -4085,7 +4205,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         tokenSym: en.tokenSym,
         tokenDec: dec,
         refundedWei: reqWei.toString(),
+        returnAmt,
         refundedAmt: returnAmt,
+        at: nowMs,
         refundedAt: nowMs,
         refundBlockAtMs,
         by: auth.by,
@@ -4140,12 +4262,30 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const chain = isAddr(cfg.vault) ? await readVaultChainCached(kv, cfg.vault).catch(() => null) : null;
     const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
+
+    // 严格三阶段顺序落库（杜绝 Promise.all 部分成功导致「已收币但仍待退款 / rftx 先写导致重试失败 / 提前解锁」）：
+    // 1) 唯一权威提交点：永久防重账本最先落盘。一旦落盘，GET 读路径立刻按账本对账展示「已退回」，且锁死绝不重发；若此步失败，零脏写且互斥锁仍在，重试即可。
+    await kv.put(K_RF_LEDGER, JSON.stringify(rfLedger));
+
+    // 2) 同步写入派生视图（份额表 K_ENTRIES + 交易防重记录 lpmatch:rftx:）；任一失败绝不释放互斥锁，返回 503 让前端保留原 tx 草稿并一键重试自愈
+    const syncFails = [];
     await Promise.all([
-      kv.put("lpmatch:rftx:" + refundTx, JSON.stringify(nextBatchRec)),
-      kv.put(K_RF_LEDGER, JSON.stringify(rfLedger)),
-      kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries))),
-      kv.put(K_RF_BATCH_LOCKS, JSON.stringify(batchLocks))
+      kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries))).catch((e) => { syncFails.push("entries:" + ((e && e.message) || e)); }),
+      kv.put("lpmatch:rftx:" + refundTx, JSON.stringify(nextBatchRec)).catch((e) => { syncFails.push("rftx:" + ((e && e.message) || e)); })
     ]);
+    if (syncFails.length) {
+      return J({
+        ok: false,
+        partialSync: true,
+        ledgerCommitted: true,
+        refundTx,
+        settledIds,
+        error: "⚠️ 永久防重账本已落盘（绝不会重复发币），但份额状态同步部分超时（" + syncFails.join("; ") + "）。请直接用同一交易哈希再点一次「一键核销」完成状态自愈，切勿重发！"
+      }, 503);
+    }
+
+    // 3) 账本 + 份额表 + rftx 全部确认落盘后，最后清理互斥锁（即使此步失败也会 TTL 自动过期且已被账本永久封死）
+    await kv.put(K_RF_BATCH_LOCKS, JSON.stringify(batchLocks)).catch(() => {});
 
     // 仅小批量（≤6 笔）同步推送站内信，大批量跳过以严守 Worker 子请求上限（用户可在「我的份额」直接看到已退回+交易链接）
     if (inboxJobs.length <= 6) {
