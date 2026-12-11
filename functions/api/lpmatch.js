@@ -2858,7 +2858,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
     const workEntries = reb.entries;
-    const qList = workEntries.filter((e) => e.batchId === batchId && e.status === "queued");
+    // 严格剔除已挂起争议/抵扣暂缓的份额（如 0x9ba2 抵扣单），绝不误上池生息！
+    const qList = workEntries.filter((e) => e.batchId === batchId && e.status === "queued" && !e.disputeHold);
     const ailList = qList.filter((e) => e.side === "ail");
     const bList = qList.filter((e) => e.side === "tokB");
     if (!ailList.length || !bList.length) {
@@ -2918,7 +2919,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     let createdNextBt = null;
     if (hasRoll && !otherOpen) {
       const rollDays = LPMATCH.defaultCountdownDays;
-      const rollProcDays = (bt.processDays !== undefined && bt.processDays !== null && Number(bt.processDays) >= 0) ? Number(bt.processDays) : LPMATCH.defaultProcessDays;
+      // 若当期已提前结束处理期（processDays=0），顺延新期仍默认恢复为 1 天处理期
+      const rollProcDays = Number(bt.processDays) > 0 ? Number(bt.processDays) : LPMATCH.defaultProcessDays;
       const nowMs = Date.now();
       const rollCloseAt = nowMs + Math.round(rollDays * 86400e3);
       createdNextBt = {
@@ -3004,19 +3006,23 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       kv.put("lpmatch:stx:" + stakeTx, bt.id)
     ]);
 
+    // 严守 Cloudflare Worker 50 子请求上限：发车涉及数百地址时绝不循环写 120 次 KV 站内信，
+    // 仅小规模（≤10 人）同步发通知；大期次客户在「我的份额」实时看到「🟢 生息中」与「⏭️ 上期顺延队首」
     const allNotified = new Set([...activeUsers, ...rolledUsers]);
-    for (const addr of Array.from(allNotified).slice(0, 60)) {
-      const hasAct = activeUsers.has(addr);
-      const hasRollU = rolledUsers.has(addr);
-      let msg;
-      if (hasAct && hasRollU) {
-        msg = "🚀 " + bt.title + " 已先配平 " + bt.launchedAil + " AiLGNS 发车起息！你的份额已部分上池，未配满余量已自动顺延至 " + nextBatchId + " 队首继续排队。";
-      } else if (hasRollU && !hasAct) {
-        msg = "⏭️ " + bt.title + " 已按当前可配平额度（" + bt.launchedAil + " AiLGNS）先行发车；你的排队单已自动顺延至 " + nextBatchId + " 队首继续等待配对（0 损耗、无需重转）。";
-      } else {
-        msg = "🚀 " + bt.title + " 已发车上池！即日起锁 " + bt.lockDays + " 天（到期默认自动续期），每 " + bt.settleEveryDays + " 天统一结算 541 分红（AiLGNS 端 50% · 对手币 40% · 平台 10%）。";
+    if (allNotified.size <= 10) {
+      for (const addr of Array.from(allNotified)) {
+        const hasAct = activeUsers.has(addr);
+        const hasRollU = rolledUsers.has(addr);
+        let msg;
+        if (hasAct && hasRollU) {
+          msg = "🚀 " + bt.title + " 已先配平 " + bt.launchedAil + " AiLGNS 发车起息！你的份额已部分上池，未配满余量已自动顺延至 " + nextBatchId + " 队首继续排队。";
+        } else if (hasRollU && !hasAct) {
+          msg = "⏭️ " + bt.title + " 已按当前可配平额度（" + bt.launchedAil + " AiLGNS）先行发车；你的排队单已自动顺延至 " + nextBatchId + " 队首继续等待配对（0 损耗、无需重转）。";
+        } else {
+          msg = "🚀 " + bt.title + " 已发车上池！即日起锁 " + bt.lockDays + " 天（到期默认自动续期），每 " + bt.settleEveryDays + " 天统一结算 541 分红（AiLGNS 端 50% · 对手币 40% · 平台 10%）。";
+        }
+        try { await pushInbox(kv, addr, "sys", msg, "#/lpmatch"); } catch (e) {}
       }
-      try { await pushInbox(kv, addr, "sys", msg, "#/lpmatch"); } catch (e) {}
     }
     return J({
       ok: true,

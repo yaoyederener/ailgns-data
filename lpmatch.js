@@ -842,7 +842,16 @@
   function ensureApprove(token, spender, need, label) {
     return A.rpc("eth_call", [{ to: token, data: SEL.allow + u(account) + u(spender) }, "latest"]).then(function (h) {
       if (bi(h) >= need) return;
-      return K().send(token, SEL.approve + u(spender) + u(need), function (m) { say(m, ""); }, label);
+      return K().send(token, SEL.approve + u(spender) + u(need), function (m) { say(m, ""); }, label).then(function () {
+        var tries = 0;
+        function waitSync() {
+          return A.rpc("eth_call", [{ to: token, data: SEL.allow + u(account) + u(spender) }, "latest"]).then(function (h2) {
+            if (bi(h2) >= need || ++tries >= 4) return;
+            return new Promise(function (ok) { setTimeout(ok, 1000); }).then(waitSync);
+          }, function () {});
+        }
+        return waitSync();
+      });
     });
   }
 
