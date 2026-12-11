@@ -9,6 +9,7 @@ import { alertOwner } from "../../lib/alert.js";
 import { FLAGGED, STOLEN_VICTIMS, MALICIOUS_7702, getRefundBlockInfo, listStaticBlacklist } from "../../lib/flagged.js";
 import {
   LPMATCH,
+  BATCH_TRANSFER,
   splitBatchSettlement,
   planBatchExit,
   distributeBatchExit,
@@ -128,6 +129,31 @@ async function rpc(method, params) {
     } catch (e) { err = e; }
   }
   throw err || new Error("RPC_FAIL");
+}
+
+async function rpcBatch(calls) {
+  if (!Array.isArray(calls) || !calls.length) return [];
+  const payload = calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c.method, params: c.params || [] }));
+  for (let k = 0; k < RPCS.length; k++) {
+    try {
+      const r = await rpcFetch(RPCS[k], {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const arr = await r.json();
+      if (Array.isArray(arr) && arr.length === calls.length) {
+        const out = new Array(calls.length);
+        let anyErr = false;
+        for (const it of arr) {
+          if (!it || typeof it.id !== "number" || it.error) { anyErr = true; break; }
+          out[it.id] = it.result;
+        }
+        if (!anyErr) return out;
+      }
+    } catch (e) {}
+  }
+  return Promise.all(calls.map((c) => rpc(c.method, c.params || [])));
 }
 
 function trimEntries(list) {
@@ -1023,9 +1049,10 @@ async function loadCfg(kv) {
   const autoMatchVault = saved ? saved.autoMatchVault !== false : true;
   const matchPriority = (saved && saved.matchPriority === "apr_first") ? "apr_first" : LPMATCH.defaultMatchPriority;
   const note = String((saved && saved.note) || "");
+  const batchSender = isAddr(saved && saved.batchSender) ? low(saved.batchSender) : "";
   return {
     vault, vaultDomain, leader, operator, owner: LPMATCH.owner,
-    recoupBps, lockDays, settleEveryDays, paused, autoMatchVault, matchPriority, note,
+    recoupBps, lockDays, settleEveryDays, paused, autoMatchVault, matchPriority, note, batchSender,
     updatedAt: (saved && saved.updatedAt) || 0,
     ailSideBps: LPMATCH.ailSideBps,
     tokBSideBps: LPMATCH.tokBSideBps,
@@ -1465,6 +1492,8 @@ export async function onRequestGet({ request, env }) {
     resp.allPayouts = payouts.slice(0, 200);
     resp.blacklist = blInfo.list;
     resp.blacklistMap = blInfo.map;
+    resp.batchTransferBytecode = BATCH_TRANSFER.bytecode;
+    resp.batchTransferMaxChunk = BATCH_TRANSFER.maxChunk;
   }
   return J(resp);
 }
@@ -2111,6 +2140,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       autoMatchVault,
       matchPriority,
       note: b.note !== undefined ? String(b.note).slice(0, 200) : cfg.note,
+      batchSender: cfg.batchSender || "",
       updatedAt: Date.now(),
       ailSideBps: LPMATCH.ailSideBps,
       tokBSideBps: LPMATCH.tokBSideBps,
@@ -2408,7 +2438,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     }
 
     let lockToken = "";
-    if (audit.canSendNewTx) {
+    if (audit.canSendNewTx && !b.scanOnly) {
       lockToken = "RFL-" + Date.now().toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase();
       const lockObj = {
         entryId: en.id,
@@ -3259,6 +3289,420 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     } catch (e) {}
     const blInfo = buildAdminBlacklist(blMap, entries, payouts);
     return J({ ok: true, addr, entry: blMap[addr], blacklist: blInfo.list, blacklistMap: blInfo.map });
+  }
+
+  // 4.13 绑定已部署的零托管批量发送合约（强制逐字节核对链上运行时字节码，绝不接受第三方未知合约）
+  if (act === "set_batch_sender") {
+    const addr = low(String(b.addr || "").trim());
+    if (!isAddr(addr)) return J({ ok: false, error: "缺少合法的批量发送合约地址" }, 400);
+    let code = "";
+    try {
+      code = low(await rpc("eth_getCode", [addr, "latest"]));
+    } catch (e) {
+      return J({ ok: false, error: "读取链上合约代码失败，请稍后重试" }, 502);
+    }
+    if (code !== low(BATCH_TRANSFER.deployedBytecode)) {
+      return J({ ok: false, error: "🚨 安全拦截：该地址的链上字节码与官方零托管 AilgnsBatchTransfer 不一致，严禁绑定！" }, 400);
+    }
+    const nextCfg = { ...cfg, batchSender: addr, updatedAt: Date.now() };
+    await kv.put(K_CFG, JSON.stringify(nextCfg));
+    return J({ ok: true, cfg: nextCfg, batchSender: addr });
+  }
+
+  // 4.14 批量退款发币前统一加并发互斥锁 + 权威二次核验（返回后端核定的实际收款地址与金额）
+  if (act === "acquire_batch_locks") {
+    const rawIds = Array.isArray(b.entryIds) ? b.entryIds : [];
+    const ids = [...new Set(rawIds.map((x) => String(x || "").trim()).filter(Boolean))];
+    if (!ids.length || ids.length > BATCH_TRANSFER.maxChunk) {
+      return J({ ok: false, error: "单批最多支持 " + BATCH_TRANSFER.maxChunk + " 笔份额" }, 400);
+    }
+    if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
+
+    let [batches, entries, rfLedger, blMap] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || []),
+      loadRfLedger(kv),
+      loadBlacklistMap(kv)
+    ]);
+    try {
+      const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
+      entries = mg.entries;
+    } catch (e) {}
+    entries = reconcileEntriesWithRefundLedger(entries, rfLedger).entries;
+
+    const picked = [];
+    let commonTok = "", commonSym = "", commonDec = 18;
+    for (const id of ids) {
+      const en = entries.find((x) => x && x.id === id);
+      if (!en) return J({ ok: false, error: "找不到份额 " + id }, 404);
+      if (en.status === "refunded" || (rfLedger.byEntry && rfLedger.byEntry[id])) {
+        return J({ ok: false, error: "份额 " + id + " 已完成过退款，严禁重复退币！" }, 400);
+      }
+      if (en.status !== "queued" && en.status !== "refund_requested") {
+        return J({ ok: false, error: "份额 " + id + " 状态不可退（" + en.status + "）" }, 400);
+      }
+      const ta = low(en.tokenAddr);
+      if (!commonTok) { commonTok = ta; commonSym = en.tokenSym; commonDec = Number(en.tokenDec) || 18; }
+      else if (ta !== commonTok) return J({ ok: false, error: "同一批次必须为相同币种" }, 400);
+
+      const bl = getRefundBlockInfo(en.user, blMap);
+      let dest = low(en.user), isRedir = false, redirTk = "";
+      if (bl) {
+        const hasSafe = Boolean(bl.kind === "stolen" && isAddr(bl.safeRefundTo) && low(bl.safeRefundTo) !== low(en.user) && !getRefundBlockInfo(bl.safeRefundTo, blMap));
+        if (!hasSafe) {
+          return J({ ok: false, code: "BLACKLISTED_ADDR", error: "🚨 安全拦截：份额 " + id + " 所属钱包在防盗黑名单中且无核实新地址，严禁批量退款！" }, 403);
+        }
+        dest = low(bl.safeRefundTo);
+        isRedir = true;
+        redirTk = String(bl.safeRefundTicket || bl.ticketId || "");
+      }
+      picked.push({ en, dest, isRedir, redirTk });
+    }
+
+    // 检查并发锁与独立永久防重记录 + 批量 RPC 检查所有收款钱包 EIP-7702 代码
+    const uniqDests = [...new Set(picked.map((p) => p.dest))];
+    const [doneChecks, lockChecks, destCodes] = await Promise.all([
+      Promise.all(picked.map((p) => kv.get(K_RF_DONE_EN + p.en.id, "json").catch(() => null))),
+      Promise.all(picked.map((p) => kv.get(K_RF_LOCK_EN + p.en.id, "json").catch(() => null))),
+      rpcBatch(uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] }))).catch(() => null)
+    ]);
+    if (!destCodes) return J({ ok: false, error: "链上读取收款地址代码失败，请稍后重试" }, 502);
+
+    const ignTok = String(b.ignoreLockToken || "").trim();
+    const nowMs = Date.now();
+    for (let i = 0; i < picked.length; i++) {
+      if (doneChecks[i]) return J({ ok: false, error: "份额 " + picked[i].en.id + " 在永久防重账本中已退过！" }, 400);
+      const lk = lockChecks[i];
+      if (lk && lk.lockToken !== ignTok && (nowMs - (Number(lk.lockedAt) || 0)) < LPMATCH.refundLockTtlSec * 1000) {
+        return J({ ok: false, error: "份额 " + picked[i].en.id + " 正被另一窗口锁定退币中，请稍候" }, 409);
+      }
+    }
+    for (let i = 0; i < uniqDests.length; i++) {
+      const code = low(destCodes[i] || "");
+      if (code.startsWith("0xef0100") && code.length >= 48) {
+        const del = "0x" + code.slice(8, 48);
+        if (MALICIOUS_7702[del]) {
+          return J({ ok: false, code: "MALICIOUS_EIP7702", error: "🚨 链上紧急拦截：收款地址 " + uniqDests[i] + " 绑定已知恶意 EIP-7702 扫币合约（" + del + "）！" }, 403);
+        }
+      }
+    }
+
+    const batchLockToken = "BFL-" + nowMs.toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    const lockPuts = [];
+    let totalWei = 0n;
+    const items = [];
+    for (const p of picked) {
+      const amtWei = toBi(p.en.amtWei);
+      if (amtWei <= 0n) return J({ ok: false, error: "份额 " + p.en.id + " 金额异常" }, 400);
+      totalWei += amtWei;
+      const lockObj = {
+        entryId: p.en.id,
+        depositTx: low(p.en.depositTx),
+        user: low(p.en.user),
+        refundTo: p.dest,
+        tokenAddr: commonTok,
+        maxWei: amtWei.toString(),
+        by: auth.by,
+        lockedAt: nowMs,
+        lockToken: batchLockToken
+      };
+      lockPuts.push(kv.put(K_RF_LOCK_EN + p.en.id, JSON.stringify(lockObj), { expirationTtl: LPMATCH.refundLockTtlSec }));
+      if (isTx(p.en.depositTx)) {
+        lockPuts.push(kv.put(K_RF_LOCK_TX + low(p.en.depositTx), JSON.stringify(lockObj), { expirationTtl: LPMATCH.refundLockTtlSec }));
+      }
+      items.push({
+        entryId: p.en.id,
+        batchId: p.en.batchId,
+        user: low(p.en.user),
+        refundTo: p.dest,
+        isRedirected: p.isRedir,
+        redirectTicket: p.redirTk,
+        amtWei: amtWei.toString(),
+        amtNum: p.en.amtNum
+      });
+    }
+    await Promise.all(lockPuts);
+    return J({
+      ok: true,
+      batchLockToken,
+      tokenAddr: commonTok,
+      tokenSym: commonSym,
+      tokenDec: commonDec,
+      totalWei: totalWei.toString(),
+      items
+    });
+  }
+
+  // 4.15 批量释放退款互斥锁
+  if (act === "release_batch_locks") {
+    const rawIds = Array.isArray(b.entryIds) ? b.entryIds : [];
+    const ids = [...new Set(rawIds.map((x) => String(x || "").trim()).filter(Boolean))].slice(0, 60);
+    const tok = String(b.batchLockToken || b.lockToken || "").trim();
+    if (ids.length) {
+      const curLocks = await Promise.all(ids.map((id) => kv.get(K_RF_LOCK_EN + id, "json").catch(() => null)));
+      const dels = [];
+      for (let i = 0; i < ids.length; i++) {
+        const cur = curLocks[i];
+        if (cur && (!tok || cur.lockToken === tok)) {
+          dels.push(kv.delete(K_RF_LOCK_EN + ids[i]).catch(() => {}));
+          if (cur.depositTx && isTx(cur.depositTx)) dels.push(kv.delete(K_RF_LOCK_TX + cur.depositTx).catch(() => {}));
+        }
+      }
+      if (dels.length) await Promise.all(dels);
+    }
+    return J({ ok: true, released: ids.length });
+  }
+
+  // 4.16 一键批量退款链上回执核销（单笔 batchTransferFrom 交易一次性核销多笔；严格逐人汇总校验 Transfer 日志 + 幂等防重）
+  if (act === "batch_refund_entries") {
+    const refundTx = low(b.refundTx || b.tx || "");
+    const rawIds = Array.isArray(b.entryIds) ? b.entryIds : [];
+    const ids = [...new Set(rawIds.map((x) => String(x || "").trim()).filter(Boolean))];
+    if (!isTx(refundTx) || !ids.length || ids.length > BATCH_TRANSFER.maxChunk) {
+      return J({ ok: false, error: "缺少合法退币交易号或份额列表（单批 1–" + BATCH_TRANSFER.maxChunk + " 笔）" }, 400);
+    }
+    if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
+
+    const prevTxRaw = await kv.get("lpmatch:rftx:" + refundTx).catch(() => null);
+    let prevBatchRec = null;
+    if (prevTxRaw) {
+      try {
+        const parsed = JSON.parse(prevTxRaw);
+        if (parsed && parsed.batch === true) prevBatchRec = parsed;
+      } catch (e) {}
+      if (!prevBatchRec) {
+        return J({ ok: false, error: "该笔退币交易已作为单笔退款核销过，严禁重复核销！" }, 400);
+      }
+    }
+
+    let [batches, entries, rfLedger, blMap] = await Promise.all([
+      kv.get(K_BATCHES, "json").then((x) => x || []),
+      kv.get(K_ENTRIES, "json").then((x) => x || []),
+      loadRfLedger(kv),
+      loadBlacklistMap(kv)
+    ]);
+    try {
+      const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
+      entries = mg.entries;
+    } catch (e) {}
+    entries = reconcileEntriesWithRefundLedger(entries, rfLedger).entries;
+
+    let rc = null, blk = null;
+    try {
+      rc = await rpc("eth_getTransactionReceipt", [refundTx]);
+      if (rc && rc.blockNumber) blk = await rpc("eth_getBlockByNumber", [rc.blockNumber, false]).catch(() => null);
+    } catch (e) {
+      return J({ ok: false, error: "读链核验批量退币交易失败，请 3 秒后重试（不会重复发币）" }, 502);
+    }
+    if (!rc || rc.status !== "0x1") return J({ ok: false, error: "链上未确认该笔批量退币交易成功" }, 400);
+    const refundBlockAtMs = (blk && blk.timestamp) ? parseInt(blk.timestamp, 16) * 1000 : 0;
+
+    const doneChecks = await Promise.all(ids.map((id) => kv.get(K_RF_DONE_EN + id, "json").catch(() => null)));
+    const alreadySettled = [];
+    const toSettle = [];
+    let commonTok = "", commonSym = "", commonDec = 18;
+
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      const en = entries.find((x) => x && x.id === id);
+      if (!en) return J({ ok: false, error: "找不到份额 " + id }, 404);
+      const doneRec = doneChecks[i] || (rfLedger.byEntry && rfLedger.byEntry[id]);
+      if (en.status === "refunded" || doneRec) {
+        const doneTx = low((doneRec && doneRec.refundTx) || en.returnTx || "");
+        if (doneTx === refundTx) { alreadySettled.push(id); continue; }
+        return J({ ok: false, error: "份额 " + id + " 此前已由其它交易核销退款，严禁重复核销！" }, 400);
+      }
+      if (en.status !== "queued" && en.status !== "refund_requested") {
+        return J({ ok: false, error: "份额 " + id + " 状态不可退（" + en.status + "）" }, 400);
+      }
+      const ta = low(en.tokenAddr);
+      if (!commonTok) { commonTok = ta; commonSym = en.tokenSym; commonDec = Number(en.tokenDec) || 18; }
+      else if (ta !== commonTok) return J({ ok: false, error: "同一批次必须为相同币种" }, 400);
+
+      const bl = getRefundBlockInfo(en.user, blMap);
+      let targetTo = low(en.user), isRedir = false, redirTk = "";
+      if (bl) {
+        const hasSafe = Boolean(bl.kind === "stolen" && isAddr(bl.safeRefundTo) && low(bl.safeRefundTo) !== low(en.user) && !getRefundBlockInfo(bl.safeRefundTo, blMap));
+        if (!hasSafe) {
+          return J({ ok: false, code: "BLACKLISTED_ADDR", error: "🚨 安全拦截：份额 " + id + " 在防盗黑名单中且无核实安全新地址，严禁核销！" }, 403);
+        }
+        targetTo = low(bl.safeRefundTo);
+        isRedir = true;
+        redirTk = String(bl.safeRefundTicket || bl.ticketId || "");
+      }
+      toSettle.push({ en, targetTo, isRedir, redirTk });
+    }
+
+    if (!toSettle.length) {
+      return J({ ok: true, settledCount: 0, alreadySettledCount: alreadySettled.length, refundTx, settledIds: [] });
+    }
+
+    // 批量 RPC 一次性读取全部原始入场交易回执（核验每笔链上实收上限，防超退）
+    const uniqDepTxs = [...new Set(toSettle.map((x) => low(x.en.depositTx)).filter(isTx))];
+    let depReceipts = [];
+    try {
+      depReceipts = uniqDepTxs.length ? await rpcBatch(uniqDepTxs.map((tx) => ({ method: "eth_getTransactionReceipt", params: [tx] }))) : [];
+    } catch (e) {
+      return J({ ok: false, error: "读链核验原始入场回执失败，请稍后重试（不会重复发币）" }, 502);
+    }
+    const depRcMap = {};
+    for (let i = 0; i < uniqDepTxs.length; i++) depRcMap[uniqDepTxs[i]] = depReceipts[i];
+
+    // 逐笔校验可退上限与时间序 + 按实际收款地址汇总所需转账总额（同入场交易拆分多片段也累计不超上限）
+    const needByTo = {};
+    const pendingByDepTx = {};
+    const settledCaps = [];
+    for (const item of toSettle) {
+      const en = item.en;
+      const reqWei = toBi(en.amtWei);
+      const txL = low(en.depositTx);
+      let onChainDepositWei = reqWei;
+      if (isTx(txL)) {
+        const drc = depRcMap[txL];
+        if (!drc || drc.status !== "0x1") return J({ ok: false, error: "份额 " + en.id + " 的原始入场交易在链上未成功" }, 400);
+        onChainDepositWei = sumTransfer(drc, en.tokenAddr, en.user, cfg.vault);
+        if (onChainDepositWei <= 0n) return J({ ok: false, error: "份额 " + en.id + " 在链上未核验到转入专户实收" }, 400);
+      }
+      const cap = computeRefundCap({ entry: en, entries, rfLedger, onChainDepositWei });
+      const cumDep = isTx(txL) ? ((pendingByDepTx[txL] || 0n) + reqWei) : reqWei;
+      if (cumDep > BigInt(cap.maxRefundableWei)) {
+        return J({ ok: false, error: "份额 " + en.id + " 同入场交易累计退回超出链上实收可退上限！" }, 400);
+      }
+      if (isTx(txL)) pendingByDepTx[txL] = cumDep;
+      const val = validateRefundSettlement({
+        entry: en,
+        backWei: reqWei,
+        maxRefundableWei: BigInt(cap.maxRefundableWei),
+        depositAtMs: Number(en.depositAt) || 0,
+        refundBlockAtMs,
+        tokenDec: Number(en.tokenDec) || 18
+      });
+      if (!val.ok) return J({ ok: false, error: "份额 " + en.id + " 核验失败：" + val.error }, 400);
+      settledCaps.push({ item, reqWei, cap });
+      needByTo[item.targetTo] = (needByTo[item.targetTo] || 0n) + reqWei;
+    }
+
+    // 严格核对批量退币交易回执中「专户 → 每个核定收款地址」的真实 Transfer 日志累计金额
+    const prevUsedByTo = (prevBatchRec && prevBatchRec.usedByTo) ? { ...prevBatchRec.usedByTo } : {};
+    for (const [toAddr, needWei] of Object.entries(needByTo)) {
+      const sentWei = sumTransfer(rc, commonTok, cfg.vault, toAddr);
+      const alreadyUsed = toBi(prevUsedByTo[toAddr] || "0");
+      if (sentWei < alreadyUsed + needWei) {
+        return J({
+          ok: false,
+          error: "链上回执金额不足：专户向 " + toAddr + " 实转 " + toDec(sentWei, commonDec) + " " + commonSym +
+            "，低于本次需核销额（含已用 " + toDec(alreadyUsed + needWei, commonDec) + " " + commonSym + "）"
+        }, 400);
+      }
+      prevUsedByTo[toAddr] = (alreadyUsed + needWei).toString();
+    }
+
+    // 全部核验通过：一次性原子落库 + 写入永久防重账本 + 清理互斥锁
+    const nowMs = Date.now();
+    const kvOps = [];
+    const settledIds = [];
+    const inboxJobs = [];
+    const prevIds = (prevBatchRec && Array.isArray(prevBatchRec.entryIds)) ? prevBatchRec.entryIds.slice() : [];
+
+    for (const sc of settledCaps) {
+      const { item, reqWei, cap } = sc;
+      const en = item.en;
+      const dec = Number(en.tokenDec) || 18;
+      const returnAmt = dec === 9 ? Math.floor(toDec(reqWei, 9) * 100) / 100 : r6(toDec(reqWei, dec));
+      en.status = "refunded";
+      en.returnTx = refundTx;
+      en.returnAmt = returnAmt;
+      en.refundedAt = nowMs;
+      if (item.isRedir) {
+        en.refundedTo = item.targetTo;
+        en.redirectTicket = item.redirTk;
+      }
+
+      const txL = low(en.depositTx);
+      const doneEnRec = {
+        entryId: en.id,
+        depositTx: txL,
+        refundTx,
+        user: low(en.user),
+        refundedTo: item.targetTo,
+        isRedirected: item.isRedir,
+        redirectTicket: item.redirTk,
+        tokenAddr: low(en.tokenAddr),
+        tokenSym: en.tokenSym,
+        tokenDec: dec,
+        refundedWei: reqWei.toString(),
+        refundedAmt: returnAmt,
+        refundedAt: nowMs,
+        refundBlockAtMs,
+        by: auth.by,
+        batchRefund: true
+      };
+      rfLedger.byEntry[en.id] = doneEnRec;
+      rfLedger.recent.unshift(doneEnRec);
+      kvOps.push(kv.put(K_RF_DONE_EN + en.id, JSON.stringify(doneEnRec)));
+      kvOps.push(kv.delete(K_RF_LOCK_EN + en.id).catch(() => {}));
+
+      if (isTx(txL)) {
+        const prevTxRec = (rfLedger.byTx && rfLedger.byTx[txL]) || {
+          depositTx: txL,
+          user: low(en.user),
+          tokenAddr: low(en.tokenAddr),
+          tokenSym: en.tokenSym,
+          tokenDec: dec,
+          onChainDepositWei: cap.onChainDepositWei,
+          totalRefundedWei: "0",
+          refundTxs: []
+        };
+        const nextSum = toBi(prevTxRec.totalRefundedWei) + reqWei;
+        const txsArr = Array.isArray(prevTxRec.refundTxs) ? prevTxRec.refundTxs.slice(0, 20) : [];
+        txsArr.unshift({ tx: refundTx, entryId: en.id, wei: reqWei.toString(), amt: returnAmt, at: nowMs });
+        const doneTxRec = {
+          ...prevTxRec,
+          onChainDepositWei: cap.onChainDepositWei,
+          totalRefundedWei: nextSum.toString(),
+          refundTxs: txsArr,
+          updatedAt: nowMs
+        };
+        rfLedger.byTx[txL] = doneTxRec;
+        kvOps.push(kv.put(K_RF_DONE_TX + txL, JSON.stringify(doneTxRec)));
+        kvOps.push(kv.delete(K_RF_LOCK_TX + txL).catch(() => {}));
+      }
+
+      settledIds.push(en.id);
+      if (!prevIds.includes(en.id)) prevIds.push(en.id);
+      const msgRf = item.isRedir
+        ? ("↩️ 你的被盗钱包 LP 拼车份额 " + en.id + " 已按工单 #" + (item.redirTk || "核实") + " 核验安全退回 " + returnAmt + " " + en.tokenSym + " 至核实新钱包 " + item.targetTo + "。")
+        : ("↩️ 你的撮合 LP 拼车份额 " + en.id + " 已原路退回 " + returnAmt + " " + en.tokenSym + " 至钱包。");
+      inboxJobs.push({ to: item.targetTo, msg: msgRf });
+    }
+
+    if (rfLedger.recent.length > 1000) rfLedger.recent = rfLedger.recent.slice(0, 1000);
+    const nextBatchRec = {
+      batch: true,
+      refundTx,
+      tokenAddr: commonTok,
+      tokenSym: commonSym,
+      entryIds: prevIds,
+      usedByTo: prevUsedByTo,
+      updatedAt: nowMs
+    };
+    kvOps.push(kv.put("lpmatch:rftx:" + refundTx, JSON.stringify(nextBatchRec)));
+
+    const chain = isAddr(cfg.vault) ? await readVaultChain(cfg.vault).catch(() => null) : null;
+    const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
+    kvOps.push(kv.put(K_RF_LEDGER, JSON.stringify(rfLedger)));
+    kvOps.push(kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries))));
+    await Promise.all(kvOps);
+
+    // 异步推送站内信，不阻塞主核销响应
+    await Promise.allSettled(inboxJobs.map((j) => pushInbox(kv, j.to, "sys", j.msg, "#/lpmatch")));
+    return J({
+      ok: true,
+      settledCount: settledIds.length,
+      alreadySettledCount: alreadySettled.length,
+      refundTx,
+      settledIds
+    });
   }
 
   return J({ ok: false, error: "未知操作" }, 400);

@@ -1,0 +1,25 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "AilgnsBatchTransfer.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.26;\n\n/// @title AilgnsBatchTransfer - 零托管、无管理员、零存储的 ERC20 一键批量发送合约\n/// @notice 直接执行 token.transferFrom(msg.sender, recipients[i], amounts[i])：\n///         1. 合约不留存任何代币余额，无 owner、无升级入口、无存储状态、拒收原生币；\n///         2. from 写死为 msg.sender，任何第三方都无法动用他人的授权额度；\n///         3. 每笔链上 ERC20 Transfer 事件均显示为「msg.sender（官方专户）→ 客户地址」，\n///            账本清晰透明，且前端仅按当批精确总额 approve，发完后授权额度自动归零。\ncontract AilgnsBatchTransfer {\n    bytes4 private constant TRANSFER_FROM_SEL = 0x23b872dd;\n\n    event BatchTransferred(\n        address indexed token,\n        address indexed sender,\n        uint256 count,\n        uint256 totalAmount\n    );\n\n    function batchTransferFrom(\n        address token,\n        address[] calldata recipients,\n        uint256[] calldata amounts\n    ) external {\n        uint256 n = recipients.length;\n        require(token != address(0), \"ZERO_TOKEN\");\n        require(n > 0 && n <= 100 && n == amounts.length, \"BAD_LEN\");\n\n        uint256 total = 0;\n        for (uint256 i = 0; i < n; ) {\n            address to = recipients[i];\n            uint256 amt = amounts[i];\n            require(to != address(0) && amt > 0, \"BAD_ITEM\");\n\n            (bool ok, bytes memory ret) = token.call(\n                abi.encodeWithSelector(TRANSFER_FROM_SEL, msg.sender, to, amt)\n            );\n            require(ok && (ret.length == 0 || abi.decode(ret, (bool))), \"XFER_FAIL\");\n\n            total += amt;\n            unchecked {\n                ++i;\n            }\n        }\n\n        emit BatchTransferred(token, msg.sender, n, total);\n    }\n}\n"
+    }
+  },
+  "settings": {
+    "evmVersion": "paris",
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.deployedBytecode.object",
+          "evm.methodIdentifiers"
+        ]
+      }
+    }
+  }
+}
