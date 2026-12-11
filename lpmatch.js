@@ -1473,10 +1473,11 @@
       }
     });
 
-    // 4 并发安全核验（scanOnly: true 不写 KV 锁，发币前每批独立加锁）
+    // 3 并发安全核验 + 遇区块浏览器瞬时限流自动退避重试 1 次（scanOnly: true 不写 KV 锁，发币前每批独立加锁）
     var cursor = 0;
-    var concurrency = 4;
-    function scanOne(it) {
+    var concurrency = 3;
+    function scanOne(it, attempt) {
+      attempt = attempt || 0;
       return signAdminPayload("precheck_refund", it.id, { entryId: it.id, scanOnly: true })
         .then(postApi)
         .then(function (res) {
@@ -1492,38 +1493,62 @@
             it.delegate7702 = String(e7702.delegate || "");
             it.selected = true;
             it.err = "";
-          } else {
-            it.scanState = "blocked";
-            it.selected = false;
-            it.err = (res && (res.blockReason || res.error)) || "核验未通过";
+            return;
           }
-        }).catch(function (e) {
+          var errTxt = (res && (res.blockReason || res.error)) || "核验未通过";
+          if (attempt < 1 && /超时|繁忙|502|429|FETCH_FAIL|SCAN|timeout/i.test(errTxt)) {
+            return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return scanOne(it, attempt + 1); });
+          }
           it.scanState = "blocked";
           it.selected = false;
-          it.err = K().niceError(e);
-        }).then(function () {
+          it.err = errTxt;
+        }).catch(function (e) {
+          var errTxt = K().niceError(e);
+          if (attempt < 1 && /超时|繁忙|502|429|网络|FETCH|timeout|Failed/i.test(errTxt)) {
+            return new Promise(function (r) { setTimeout(r, 900); }).then(function () { return scanOne(it, attempt + 1); });
+          }
+          it.scanState = "blocked";
+          it.selected = false;
+          it.err = errTxt;
+        });
+    }
+    function runScanList(targetList) {
+      var list = targetList || items;
+      modalState.phase = "scanning";
+      modalState.doneScan = 0;
+      modalState.totalScan = list.length;
+      list.forEach(function (x) { x.scanState = "pending"; x.err = ""; });
+      paintModal();
+      cursor = 0;
+      function worker() {
+        if (!modalState || modalState.kind !== "admin_batch_refund" || modalState.scanId !== scanId) return Promise.resolve();
+        if (cursor >= list.length) return Promise.resolve();
+        var it = list[cursor++];
+        return scanOne(it, 0).then(function () {
           if (!modalState || modalState.kind !== "admin_batch_refund" || modalState.scanId !== scanId) return;
           modalState.doneScan++;
           modalState.runLog = "🔍 正在并发核验链上数据：" + modalState.doneScan + " / " + modalState.totalScan + " 笔…";
           if (modalState.doneScan % 3 === 0 || modalState.doneScan === modalState.totalScan) paintModal();
-        });
+        }).then(worker);
+      }
+      var workers = [];
+      for (var w = 0; w < Math.min(concurrency, list.length); w++) workers.push(worker());
+      return Promise.all(workers).then(function () {
+        if (!modalState || modalState.kind !== "admin_batch_refund" || modalState.scanId !== scanId) return;
+        modalState.phase = "ready";
+        var okN = items.filter(function (x) { return x.scanState === "ok"; }).length;
+        var blkN = items.length - okN;
+        modalState.runLog = "✅ 全量链上核验完成：" + okN + " 笔通过" + (blkN ? ("，" + blkN + " 笔被拦截或超时（可点重试）") : "，0 异常") + "！核对上方汇总后即可一键批量退款。";
+        paintModal();
+      });
     }
-    function worker() {
-      if (!modalState || modalState.kind !== "admin_batch_refund" || modalState.scanId !== scanId) return Promise.resolve();
-      if (cursor >= items.length) return Promise.resolve();
-      var it = items[cursor++];
-      return scanOne(it).then(worker);
-    }
-    var workers = [];
-    for (var w = 0; w < Math.min(concurrency, items.length); w++) workers.push(worker());
-    Promise.all(workers).then(function () {
-      if (!modalState || modalState.kind !== "admin_batch_refund" || modalState.scanId !== scanId) return;
-      modalState.phase = "ready";
-      var okN = items.filter(function (x) { return x.scanState === "ok"; }).length;
-      var blkN = items.length - okN;
-      modalState.runLog = "✅ 全量链上核验完成：" + okN + " 笔通过" + (blkN ? ("，" + blkN + " 笔已自动拦截剔除") : "，0 异常") + "！核对上方汇总后即可一键批量退款。";
-      paintModal();
-    });
+    modalState.rescanFailed = function () {
+      if (modalState && !modalState.running) {
+        var fails = items.filter(function (x) { return x.scanState === "blocked"; });
+        if (fails.length) runScanList(fails);
+      }
+    };
+    runScanList(items);
   }
 
   function batchPlanOf(st) {
@@ -1536,14 +1561,16 @@
       byTok[it.tokenAddr].items.push(it);
       byTok[it.tokenAddr].totalWei += BigInt(it.amtWei || "0");
     });
-    var usePack = st.mode === "pack" && Boolean(cfg && cfg.batchSender && /^0x[0-9a-f]{40}$/i.test(cfg.batchSender));
+    var hasContract = Boolean(cfg && cfg.batchSender && /^0x[0-9a-f]{40}$/i.test(cfg.batchSender));
+    var usePack = st.mode === "pack" && hasContract;
+    var wantPack = st.mode === "pack";
     var chunks = [];
     var summaries = [];
     Object.keys(byTok).forEach(function (ta) {
       var g = byTok[ta];
       var vb = st.vaultBals && st.vaultBals[ta];
       var enough = !vb || vb.wei >= g.totalWei;
-      var sz = usePack ? maxChunk : 1;
+      var sz = wantPack ? maxChunk : 1;
       var nChunks = Math.ceil(g.items.length / sz);
       summaries.push({
         tokenAddr: ta,
@@ -1571,7 +1598,7 @@
       }
     });
     var allEnough = summaries.every(function (s) { return s.enough; });
-    return { sel: sel, summaries: summaries, chunks: chunks, usePack: usePack, allEnough: allEnough };
+    return { sel: sel, summaries: summaries, chunks: chunks, usePack: usePack, wantPack: wantPack, hasContract: hasContract, allEnough: allEnough };
   }
 
   function doRunBatchRefund() {
@@ -2033,7 +2060,7 @@
         : "";
 
       var blkHtml = blkItems.length
-        ? '<div class="lm-m-note bad lm-mt8">🚫 <b>' + T("已自动拦截剔除") + " " + blkItems.length + " " + T("笔异常/未通过份额（禁止勾选发出）：") + "</b>" +
+        ? '<div class="lm-m-note bad lm-mt8">🚫 <b>' + T("已自动拦截或瞬时超时") + " " + blkItems.length + " " + T("笔份额（禁止勾选发出）：") + '</b> <button type="button" class="lm-mini-btn" id="lm-br-rescan"' + (st.running ? " disabled" : "") + ">🔄 重试这 " + blkItems.length + " 笔</button>" +
             blkItems.slice(0, 6).map(function (x) {
               return '<div class="lm-br-alert-row"><span>' + esc(x.id) + " · " + esc(x.amtNum) + " " + esc(x.tokenSym) + " · " + esc(x.err) + "</span></div>";
             }).join("") +
@@ -2120,7 +2147,11 @@
             '<label class="lm-m-chk"><input type="checkbox" id="lm-br-c2"' + (st.confirm2 ? " checked" : "") + (st.phase === "scanning" ? " disabled" : "") + "><span>② 我已核对被盗改派新地址（如工单 #770 尾号 b05c）准确无误，绝不向原被盗/黑客地址打款</span></label>" +
             '<div class="lm-m-acts">' +
               '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("关闭") + "</button>" +
-              '<button type="button" class="en-go" id="lm-br-go"' + (!canGo ? " disabled" : "") + ">💸 一键批量退回（已选 " + planB.sel.length + " 笔 · 共 " + planB.chunks.length + (planB.usePack ? " 批打包交易" : " 笔直连交易") + "）</button>" +
+              '<button type="button" class="en-go" id="lm-br-go"' + (!canGo ? " disabled" : "") + ">" +
+                (planB.wantPack && !planB.hasContract
+                  ? ("🚀 请先点上方部署批量合约（部署后仅 " + planB.chunks.length + " 批打包交易）")
+                  : ("💸 一键批量退回（已选 " + planB.sel.length + " 笔 · 共 " + planB.chunks.length + (planB.usePack ? " 批打包交易" : " 笔直连交易") + "）")) +
+              "</button>" +
             "</div>" +
           "</div>";
 
@@ -2243,6 +2274,8 @@
       if (bc2) bc2.onchange = function () { st.confirm2 = !!bc2.checked; paintModal(); };
       var bGo = document.getElementById("lm-br-go");
       if (bGo) bGo.onclick = doRunBatchRefund;
+      var bRescan = document.getElementById("lm-br-rescan");
+      if (bRescan && st.rescanFailed) bRescan.onclick = st.rescanFailed;
       var bPause = document.getElementById("lm-br-pause");
       if (bPause) bPause.onclick = function () { st.paused = true; paintModal(); };
       Array.prototype.forEach.call(host.querySelectorAll("[data-settlebdr]"), function (b) {
