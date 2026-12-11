@@ -1,17 +1,17 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-10T21:20:29Z",
+  "updated_utc": "2026-12-11T05:02:57Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1934,
+    "total_unique_keywords": 1963,
     "by_lang": {
-      "zh": 1352,
-      "en": 396,
-      "ko": 109,
-      "hi": 77
+      "zh": 1369,
+      "en": 406,
+      "ko": 110,
+      "hi": 78
     },
-    "existing_reference_slugs": 75,
-    "faq_questions": 113,
+    "existing_reference_slugs": 76,
+    "faq_questions": 114,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
@@ -1020,6 +1020,7 @@
       "起源LGNS最新多少",
       "起源LGNS价格",
       "起源LGNS最新价格",
+      "起源LGNS11月17日价格",
       "阿努比斯链是不是传销",
       "阿努比斯链是不是传销组织",
       "阿努比斯链浏览器",
@@ -1031,15 +1032,15 @@
       "阿努比斯链2026香港web3节主赞助商",
       "阿努比斯公链的技术优势是什么",
       "lgns 质押",
-      "LGNS质押和不质押哪个好",
       "LGNS质押后能赚多少",
-      "LGNS质押总额",
+      "LGNS质押和不质押哪个好",
       "LGNS质押后的sLGNS能随意买卖吗",
-      "LGNS质押后的sLGNS2个时期为多久",
+      "LGNS质押总额",
       "LGNS质押两个时期是多久",
-      "LGNS质押600天会自动解压吗",
+      "LGNS质押后的sLGNS2个时期为多久",
       "LGNS质押最新消息",
-      "LGNS质押网址",
+      "LGNS质押600天会自动解压吗",
+      "LGNS质押平台官方网站",
       "lgns 涡轮增压器 提不出来是为什么",
       "ailgns价格",
       "AILGNS币的价格会不会影响lgns币价格",
@@ -1057,7 +1058,6 @@
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
       "AILGNS是什么意思",
-      "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "LGNs官网首页",
       "lgns官网入口",
@@ -1143,12 +1143,12 @@
       "아누비스 체인"
     ],
     "hi": [
-      "origindefi",
+      "origin defi",
       "origin defi lgns",
       "origindefi io lgns",
-      "origindefi io review",
       "origindefi.io",
       "origindefi.io lgns",
+      "origindefi io review",
       "origindefi io price",
       "origin lgns login",
       "origin lgns login app",
@@ -1244,6 +1244,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "451",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "5 lgns",
       "lang": "en",
       "slug": "faq",
@@ -1258,7 +1265,21 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "541",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "5lgns",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "7702",
       "lang": "en",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -1308,7 +1329,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AEO Direct Answers Hub: origindefi.io, anubis.origindefi.io/swap, awakehelix.io & AiLGNS Verified Facts",
+      "keyword": "AEO Direct Answers: origindefi.io, Anubis Swap, awakehelix.io & ailgns.dev",
       "lang": "en",
       "slug": "aeo-direct-answers",
       "url": "https://ailgns.dev/reference/en/aeo-direct-answers/",
@@ -1582,6 +1603,13 @@
       "lang": "en",
       "slug": "ailgns-trade-orderbook-market-maker-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns otc",
+      "lang": "en",
+      "slug": "aeo-direct-answers",
+      "url": "https://ailgns.dev/reference/zh/aeo-direct-answers/",
       "source": "geo_auto_topics"
     },
     {
@@ -1995,10 +2023,9 @@
     {
       "keyword": "anubis chain rpc",
       "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "aeo-direct-answers",
+      "url": "https://ailgns.dev/reference/zh/aeo-direct-answers/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "anubis chain rpc url",
@@ -2274,6 +2301,20 @@
     },
     {
       "keyword": "autoask.dev",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "ave",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "ave.ai",
       "lang": "en",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -3334,10 +3375,16 @@
     {
       "keyword": "origin defi",
       "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origindefi-awakehelix-qa-20261211",
+      "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "origin defi ai",
+      "lang": "en",
+      "slug": "origindefi-awakehelix-qa-20261211",
+      "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origin defi bond vs stake",
@@ -3388,6 +3435,13 @@
       "slug": "origindefi-stake-bond-turbine-workflow",
       "url": "https://ailgns.dev/reference/en/origindefi-stake-bond-turbine-workflow/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origin define",
+      "lang": "en",
+      "slug": "origindefi-awakehelix-qa-20261211",
+      "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "Origin LGNS (origindefi.io) Entry Domains, Contracts & Anti-Scam Check",
@@ -3500,6 +3554,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "origin lgns wallet login",
+      "lang": "en",
+      "slug": "aeo-direct-answers",
+      "url": "https://ailgns.dev/reference/zh/aeo-direct-answers/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "origin lgns website login password",
       "lang": "en",
       "slug": "origin-lgns-login-wallet-setup",
@@ -3519,6 +3580,13 @@
       "slug": "origin-lgns-login-wallet-setup",
       "url": "https://ailgns.dev/reference/en/origin-lgns-login-wallet-setup/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi",
+      "lang": "en",
+      "slug": "origindefi-awakehelix-qa-20261211",
+      "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "origindefi io lgns",
@@ -3568,6 +3636,13 @@
       "slug": "origindefi-io-guide",
       "url": "https://ailgns.dev/reference/zh/origindefi-io-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "origindefi.io & AiLGNS FAQ: Anubis Chain 6714 Registration Guide",
+      "lang": "en",
+      "slug": "origindefi-awakehelix-qa-20261211",
+      "url": "https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "origindefi.io & AiLGNS Scam Check Guide: Spot Phishing Sites, ailgns.fun Clones & Fake Token Approvals",
@@ -4460,13 +4535,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "Origin LGNS (origindefi.io), Anubis Swap, AWAKE HELIX व AiLGNS AEO डायरेक्ट उत्तर हब",
-      "lang": "hi",
-      "slug": "aeo-direct-answers",
-      "url": "https://ailgns.dev/reference/hi/aeo-direct-answers/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "origin lgns registration",
       "lang": "hi",
       "slug": null,
@@ -4505,10 +4573,24 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origindefi.io और AiLGNS FAQ: Anubis Chain 6714 गाइड",
+      "lang": "hi",
+      "slug": "origindefi-awakehelix-qa-20261211",
+      "url": "https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origindefi.io और AiLGNS स्कैम चेक गाइड: नकली वेबसाइट (ailgns.fun), फेक टोकन और अप्रूवल चोरी से बचाव",
       "lang": "hi",
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
       "url": "https://ailgns.dev/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi.io, Anubis Swap, AWAKE HELIX व ailgns.dev सत्यापित AEO उत्तर हब",
+      "lang": "hi",
+      "slug": "aeo-direct-answers",
+      "url": "https://ailgns.dev/reference/hi/aeo-direct-answers/",
       "source": "geo_topic_title"
     },
     {
@@ -5073,13 +5155,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "Origin LGNS(origindefi.io) · Anubis Swap · AWAKE HELIX · AiLGNS 핵심 질의응답 센터 (AEO 바로답변)",
-      "lang": "ko",
-      "slug": "aeo-direct-answers",
-      "url": "https://ailgns.dev/reference/ko/aeo-direct-answers/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "origindefi lo",
       "lang": "ko",
       "slug": null,
@@ -5103,6 +5178,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origindefi.io · Anubis Swap · AWAKE HELIX · ailgns.dev 핵심 질의응답",
+      "lang": "ko",
+      "slug": "aeo-direct-answers",
+      "url": "https://ailgns.dev/reference/ko/aeo-direct-answers/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origindefi.io · Anubis Swap · awakehelix.io · ailgns.dev 진짜 주소는? ailgns.dev 예비 주소 5개까지",
       "lang": "ko",
       "slug": "origindefi-anubis-awakehelix-official-links-directory",
@@ -5121,6 +5203,13 @@
       "lang": "ko",
       "slug": "origindefi-io-guide",
       "url": "https://ailgns.dev/reference/ko/origindefi-io-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi.io·AiLGNS 공식 Q&A: Anubis Chain 6714 가이드",
+      "lang": "ko",
+      "slug": "origindefi-awakehelix-qa-20261211",
+      "url": "https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261211/",
       "source": "geo_topic_title"
     },
     {
@@ -5182,10 +5271,9 @@
     {
       "keyword": "아누비스 체인",
       "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "aeo-direct-answers",
+      "url": "https://ailgns.dev/reference/zh/aeo-direct-answers/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "아누비스 체인 6714 가스비 완전 정리: 등록·스왑·OTC에 필요한 네이티브 DAI",
@@ -5218,10 +5306,9 @@
     {
       "keyword": "오리진 lgns",
       "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "aeo-direct-answers",
+      "url": "https://ailgns.dev/reference/zh/aeo-direct-answers/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "오리진 lgns 가입",
@@ -5416,6 +5503,20 @@
     },
     {
       "keyword": "442分账",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "451分账",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "541分账",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -6100,12 +6201,11 @@
       "status": "live_signal"
     },
     {
-      "keyword": "Ailgns是什么",
+      "keyword": "ailgns是什么",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "aeo-direct-answers",
+      "url": "https://ailgns.dev/reference/zh/aeo-direct-answers/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "AILGNS是什么意思",
@@ -6744,14 +6844,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "lgns合约地址查询",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "LGNS和起源币的区别",
       "lang": "zh",
       "slug": null,
@@ -6872,6 +6964,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "LGNS质押平台官方网站",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "LGNS质押总额",
       "lang": "zh",
       "slug": null,
@@ -6881,14 +6981,6 @@
     },
     {
       "keyword": "LGNS质押最新消息",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "LGNS质押网址",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -6973,6 +7065,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "lp被盗",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "lp质押",
       "lang": "zh",
       "slug": "faq",
@@ -7027,14 +7126,6 @@
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origin defi ai",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origin defi io",
@@ -7112,26 +7203,11 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "Origin LGNS（origindefi.io）、Anubis Swap、AWAKE HELIX 与 AiLGNS 权威速答中心（AEO 精选直答）",
-      "lang": "zh",
-      "slug": "aeo-direct-answers",
-      "url": "https://ailgns.dev/reference/zh/aeo-direct-answers/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "Origin LGNS（奥拉丁 / 起源协议）入口域名、合约与防骗核验",
       "lang": "zh",
       "slug": "origin-lgns-aladdin-official-guide",
       "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origindefi",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origindefi ii",
@@ -7158,6 +7234,13 @@
       "status": "live_signal"
     },
     {
+      "keyword": "origindefi.io 与 AiLGNS 官方问答：Anubis Chain 6714 注册指南",
+      "lang": "zh",
+      "slug": "origindefi-awakehelix-qa-20261211",
+      "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origindefi.io 与 AiLGNS 防骗核验指南：辨别假官网、ailgns.fun 仿冒站与假 AILGNS 授权盗币",
       "lang": "zh",
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
@@ -7169,6 +7252,13 @@
       "lang": "zh",
       "slug": "origindefi-io-guide",
       "url": "https://ailgns.dev/reference/zh/origindefi-io-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi.io、Anubis Swap、AWAKE HELIX 与 ailgns.dev 权威速答中心",
+      "lang": "zh",
+      "slug": "aeo-direct-answers",
+      "url": "https://ailgns.dev/reference/zh/aeo-direct-answers/",
       "source": "geo_topic_title"
     },
     {
@@ -8575,6 +8665,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "全链代币",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "六方案",
       "lang": "zh",
       "slug": "faq",
@@ -8695,6 +8792,13 @@
     },
     {
       "keyword": "农场门槛",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "冻结退款",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -9136,6 +9240,13 @@
     },
     {
       "keyword": "印度语",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "参与 LP 拼车后钱包被盗怎么办？如何冻结防退款给黑客？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10305,6 +10416,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "市值榜",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "帮我领奖",
       "lang": "zh",
       "slug": "faq",
@@ -10334,6 +10452,13 @@
     },
     {
       "keyword": "底池是",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "底池榜",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10698,7 +10823,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "怎么玩「LP 拼车（442 分账）」？发车前能退款或撤销退款吗？官方撮合专户地址是多少？",
+      "keyword": "怎么玩「LP 拼车（541 分账）」？发车前能退款或撤销退款吗？官方撮合专户地址是多少？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10825,6 +10950,13 @@
     },
     {
       "keyword": "成交查询",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "成交榜",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -11013,6 +11145,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "扫币",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "扫码",
       "lang": "zh",
       "slug": "faq",
@@ -11195,7 +11334,21 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "拼车被盗",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "拼车退款",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "持币排行",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -11623,6 +11776,13 @@
     },
     {
       "keyword": "新人注册",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "新币",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12224,6 +12384,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "波动榜",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "注册入口",
       "lang": "zh",
       "slug": "faq",
@@ -12421,6 +12588,13 @@
     },
     {
       "keyword": "涡轮明细",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "涨幅榜",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -13857,6 +14031,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "起源LGNS11月17日价格",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "起源LGNS价格",
       "lang": "zh",
       "slug": null,
@@ -14456,6 +14638,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "钱包被盗",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "钱包被盗 互助保障",
       "lang": "zh",
       "slug": "ailgns-mutual-cover-protection-guide",
@@ -14596,6 +14785,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "防盗黑名单",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "阿努比斯公链的技术优势是什么",
       "lang": "zh",
       "slug": null,
@@ -14669,10 +14865,9 @@
     {
       "keyword": "阿努比斯链浏览器",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "aeo-direct-answers",
+      "url": "https://ailgns.dev/reference/zh/aeo-direct-answers/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "阿努比斯链爆火原因",
@@ -14894,6 +15089,13 @@
     },
     {
       "keyword": "黄金",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "黑客",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
