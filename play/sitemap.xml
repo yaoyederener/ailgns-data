@@ -29,6 +29,38 @@
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/play/dungeon-dice-rogue/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/dungeon-dice-rogue/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/en/dungeon-dice-rogue/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/dungeon-dice-rogue/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/ko/dungeon-dice-rogue/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/dungeon-dice-rogue/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/play/hi/dungeon-dice-rogue/</loc>
+    <lastmod>2026-12-11</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/play/en/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/play/ko/dungeon-dice-rogue/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/play/hi/dungeon-dice-rogue/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/play/vault-siege-50x/</loc>
     <lastmod>2026-12-10</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/play/vault-siege-50x/"/>

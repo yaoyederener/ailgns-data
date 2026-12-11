@@ -3,6 +3,122 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "dungeon-dice-rogue",
+      "category": "arcade",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "permanent-rpg",
+      "wide": false,
+      "sourceTrend": "Dice-roll roguelite with permanent meta-progression (like Slice & Dice meets Dungeon Crawler) proven high retention and monetization via permanent upgrades and revive mechanics.",
+      "title": {
+        "zh": "地牢骰子： rogue 冒险",
+        "en": "Dungeon Dice: Rogue Adventure",
+        "ko": "던전 다이스: 로그 어드벤처",
+        "hi": "डंजन डाइस: रोग एडवेंचर"
+      },
+      "tagline": {
+        "zh": "掷骰破敌，永久成长！",
+        "en": "Roll dice, crush foes, grow forever!",
+        "ko": "주사위를 굴려 적을 물리치고 영구 성장!",
+        "hi": "पासा घुमाओ, दुश्मनों को हराओ, हमेशा के लिए बढ़ो!"
+      },
+      "desc": {
+        "zh": "在这款刺激的骰子 roguelite 中，掷出你的命运！组合骰子发动强力攻击，击败地牢中的怪物。每次冒险都能获得永久升级，让你的英雄越来越强。收集金币和宝石，解锁新能力，挑战更高难度的地牢！",
+        "en": "Roll your fate in this thrilling dice roguelite! Combine dice to unleash powerful attacks and defeat dungeon monsters. Every run grants permanent upgrades to make your hero stronger. Collect gold and gems, unlock new abilities, and conquer harder dungeons!",
+        "ko": "주사위를 굴려 운명을 개척하세요! 주사위를 조합해 강력한 공격을 퍼부으며 던전 몬스터를 물리치세요. 매 도전마다 영구 업그레이드를 얻어 영웅을 강화할 수 있습니다. 골드와 보석을 모아 새로운 능력을 해금하고 더 어려운 던전에 도전하세요!",
+        "hi": "इस रोमांचक डाइस रोगुलाइट में अपनी किस्मत आजमाएं! पासे को मिलाकर शक्तिशाली हमले करें और कालकोठरी के राक्षसों को हराएं। हर रन में स्थायी अपग्रेड मिलते हैं जो आपके हीरो को मजबूत बनाते हैं। सोना और रत्न इकट्ठा करें, नई क्षमताएं अनलॉक करें और कठिन कालकोठरी पर विजय प्राप्त करें!"
+      },
+      "howTo": {
+        "zh": [
+          "点击「掷骰」按钮投掷5个骰子，点击骰子可保留或重掷（每回合最多重掷2个）。",
+          "根据骰子组合造成伤害：对子、三条、顺子等有额外加成。击败所有敌人进入下一阶段。",
+          "使用金币在升级面板永久提升属性，或购买道具助你一臂之力。"
+        ],
+        "en": [
+          "Tap 'Roll' to throw 5 dice. Tap dice to keep or re-roll (up to 2 re-rolls per turn).",
+          "Deal damage based on dice combinations: pairs, three-of-a-kind, straights give bonus damage. Defeat all enemies to advance.",
+          "Spend gold on permanent upgrades in the upgrade panel, or buy items for an edge."
+        ],
+        "ko": [
+          "‘롤’ 버튼을 눌러 주사위 5개를 굴립니다. 주사위를 탭하여 유지하거나 다시 굴릴 수 있습니다 (턴당 최대 2회).",
+          "주사위 조합에 따라 피해를 입힙니다: 페어, 트리플, 스트레이트 등에 보너스 피해. 모든 적을 물리치면 다음 단계로 진행합니다.",
+          "업그레이드 패널에서 골드로 영구 강화를 구매하거나 아이템을 구매해 우위를 점하세요."
+        ],
+        "hi": [
+          "‘रोल’ बटन पर टैप करके 5 पासे फेंकें। पासे को टैप करके रखें या दोबारा रोल करें (प्रति टर्न अधिकतम 2 री-रोल)।",
+          "पासे के संयोजन के आधार पर नुकसान पहुंचाएं: जोड़े, तीन-का-एक, स्ट्रेट आदि से बोनस नुकसान। सभी दुश्मनों को हराकर अगले चरण में जाएं।",
+          "अपग्रेड पैनल में सोने से स्थायी अपग्रेड खरीदें, या बढ़त के लिए आइटम खरीदें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "幸运骰子",
+            "en": "Lucky Dice",
+            "ko": "행운의 주사위",
+            "hi": "लकी डाइस"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "治疗药水",
+            "en": "Healing Potion",
+            "ko": "치유 물약",
+            "hi": "हीलिंग पोशन"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "宝石宝箱",
+            "en": "Gem Chest",
+            "ko": "보석 상자",
+            "hi": "जेम चेस्ट"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "如何获得永久升级？",
+            "a": "每次冒险结束后，你获得的经验值会转化为金币，可用于在升级面板永久提升属性。"
+          },
+          {
+            "q": "宝石有什么用？",
+            "a": "宝石可用于复活、购买特殊道具或加速升级。你可以通过完成成就或购买获得宝石。"
+          }
+        ],
+        "en": [
+          {
+            "q": "How do I get permanent upgrades?",
+            "a": "After each run, experience earned converts to gold, which you can spend on permanent stat boosts in the upgrade panel."
+          },
+          {
+            "q": "What are gems used for?",
+            "a": "Gems can be used for revives, special items, or speeding up upgrades. Earn gems through achievements or purchases."
+          }
+        ],
+        "ko": [
+          {
+            "q": "영구 업그레이드는 어떻게 얻나요?",
+            "a": "각 런이 끝나면 획득한 경험치가 골드로 전환되며, 업그레이드 패널에서 영구 능력치 향상에 사용할 수 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "मुझे स्थायी अपग्रेड कैसे मिलेंगे?",
+            "a": "प्रत्येक रन के बाद, अर्जित अनुभव सोने में परिवर्तित हो जाता है, जिसे आप अपग्रेड पैनल में स्थायी स्टेट बूस्ट पर खर्च कर सकते हैं।"
+          }
+        ]
+      },
+      "date": "2026-12-11",
+      "status": "active"
+    },
+    {
       "slug": "dragon-vault-50x",
       "category": "arcade",
       "sourceEngine": "s-tier",
