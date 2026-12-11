@@ -41,6 +41,7 @@ const K_RF_DONE_EN = "lpmatch:rf_done_en:";
 const K_RF_DONE_TX = "lpmatch:rf_done_tx:";
 const K_RF_LOCK_EN = "lpmatch:rf_lock_en:";
 const K_RF_LOCK_TX = "lpmatch:rf_lock_tx:";
+const K_RF_BATCH_LOCKS = "lpmatch:rf_batch_locks";
 const K_BLACKLIST  = "lpmatch:blacklist";
 const BLOCKSCOUT_API = "https://browser.anubispace.org/api/v2";
 const PEND_CLEANUP_AGE_MS = 90000;
@@ -177,8 +178,70 @@ async function loadRfLedger(kv) {
   const raw = kv ? await kv.get(K_RF_LEDGER, "json").catch(() => null) : null;
   return {
     byEntry: (raw && raw.byEntry && typeof raw.byEntry === "object") ? raw.byEntry : {},
-    byTx: (raw && raw.byTx && typeof raw.byTx === "object") ? raw.byTx : {}
+    byTx: (raw && raw.byTx && typeof raw.byTx === "object") ? raw.byTx : {},
+    recent: (raw && Array.isArray(raw.recent)) ? raw.recent : []
   };
+}
+
+async function loadBatchLocks(kv, nowMs) {
+  const raw = kv ? await kv.get(K_RF_BATCH_LOCKS, "json").catch(() => null) : null;
+  const out = {};
+  const ttlMs = LPMATCH.refundLockTtlSec * 1000;
+  if (raw && typeof raw === "object") {
+    for (const [k, v] of Object.entries(raw)) {
+      if (v && (nowMs - (Number(v.lockedAt) || 0)) < ttlMs) out[k] = v;
+    }
+  }
+  return out;
+}
+
+function sameTxUsageOf(en, entries, rfLedger) {
+  const txL = low(en && en.depositTx);
+  if (!isTx(txL)) return { activeOrExitedSameTxWei: 0n, kvRefundedSameTxWei: 0n };
+  let activeOrExitedSameTxWei = 0n;
+  let kvRefundedSameTxWei = 0n;
+  for (const x of (entries || [])) {
+    if (!x || low(x.depositTx) !== txL) continue;
+    const w = toBi(x.amtWei);
+    if (x.status === "active" || x.status === "exit_requested" || x.status === "exited") activeOrExitedSameTxWei += w;
+    else if (x.status === "refunded") kvRefundedSameTxWei += w;
+  }
+  const ledTx = rfLedger && rfLedger.byTx && rfLedger.byTx[txL];
+  if (ledTx && toBi(ledTx.totalRefundedWei) > kvRefundedSameTxWei) {
+    kvRefundedSameTxWei = toBi(ledTx.totalRefundedWei);
+  }
+  return { activeOrExitedSameTxWei, kvRefundedSameTxWei };
+}
+
+async function scanVaultOutgoingOnce(vaultAddr, minDepositAtMs) {
+  const vaultL = low(vaultAddr);
+  const outItems = [];
+  let cursor = null;
+  const cutoff = minDepositAtMs > 0 ? (minDepositAtMs - 180000) : 0;
+  try {
+    for (let pg = 0; pg < 6; pg++) {
+      let url = `${BLOCKSCOUT_API}/addresses/${vaultL}/token-transfers?filter=from`;
+      if (cursor) {
+        const qs = new URLSearchParams();
+        for (const [k, v] of Object.entries(cursor)) if (v !== undefined && v !== null) qs.set(k, String(v));
+        const s = qs.toString();
+        if (s) url += "&" + s;
+      }
+      const data = await fetchJsonWithRetry(url, 8000);
+      const list = Array.isArray(data && data.items) ? data.items : [];
+      let hitOld = false;
+      for (const it of list) {
+        outItems.push(it);
+        const ts = Date.parse((it && it.timestamp) || "") || 0;
+        if (cutoff > 0 && ts > 0 && ts < cutoff) hitOld = true;
+      }
+      cursor = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
+      if (hitOld || !cursor || list.length === 0) break;
+    }
+    return { ok: true, items: outItems };
+  } catch (e) {
+    return { ok: false, err: (e && e.message) || "VAULT_SCAN_FAIL", items: [] };
+  }
 }
 
 async function fetchJsonWithRetry(url, timeoutMs) {
@@ -538,14 +601,16 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
   }
 
   // 1) 独立永久防重键 + 互斥打款锁读取（不受 K_ENTRIES 并发写影响）
-  const [doneEn, doneTx, lockEn, lockTx] = kv
+  const [doneEn, doneTx, lockEn, lockTx, batchLocksMap] = kv
     ? await Promise.all([
         kv.get(K_RF_DONE_EN + en.id, "json").catch(() => null),
         hasOnChainTx ? kv.get(K_RF_DONE_TX + txL, "json").catch(() => null) : Promise.resolve(null),
         kv.get(K_RF_LOCK_EN + en.id, "json").catch(() => null),
-        hasOnChainTx ? kv.get(K_RF_LOCK_TX + txL, "json").catch(() => null) : Promise.resolve(null)
+        hasOnChainTx ? kv.get(K_RF_LOCK_TX + txL, "json").catch(() => null) : Promise.resolve(null),
+        loadBatchLocks(kv, Date.now())
       ])
-    : [null, null, null, null];
+    : [null, null, null, null, {}];
+  const lockBatch = batchLocksMap && batchLocksMap[en.id] ? batchLocksMap[en.id] : null;
 
   const ledgerEn = rfLedger && rfLedger.byEntry ? rfLedger.byEntry[en.id] : null;
   const ledgerTx = (hasOnChainTx && rfLedger && rfLedger.byTx) ? rfLedger.byTx[txL] : null;
@@ -559,7 +624,9 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
 
   const activeLock = (lockEn && (!ignoreLockToken || lockEn.lockToken !== ignoreLockToken))
     ? lockEn
-    : ((lockTx && (!ignoreLockToken || lockTx.lockToken !== ignoreLockToken)) ? lockTx : null);
+    : ((lockBatch && (!ignoreLockToken || lockBatch.lockToken !== ignoreLockToken))
+      ? lockBatch
+      : ((lockTx && (!ignoreLockToken || lockTx.lockToken !== ignoreLockToken)) ? lockTx : null));
   if (activeLock) {
     const ageSec = Math.max(0, Math.round((Date.now() - (Number(activeLock.lockedAt) || 0)) / 1000));
     addChk(false, "防并发打款互斥锁", "已被另一窗口锁定处理中（" + ageSec + " 秒前）");
@@ -3442,42 +3509,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     const rpcCalls = uniqDepTxs.map((tx) => ({ method: "eth_getTransactionReceipt", params: [tx] }))
       .concat(uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] })));
 
-    const scanVaultOuts = async () => {
-      const vaultL = low(cfg.vault);
-      const outItems = [];
-      let cursor = null;
-      const cutoff = minDepositAtMs > 0 ? (minDepositAtMs - 180000) : 0;
-      try {
-        for (let pg = 0; pg < 6; pg++) {
-          let url = `${BLOCKSCOUT_API}/addresses/${vaultL}/token-transfers?filter=from`;
-          if (cursor) {
-            const qs = new URLSearchParams();
-            for (const [k, v] of Object.entries(cursor)) if (v !== undefined && v !== null) qs.set(k, String(v));
-            const s = qs.toString();
-            if (s) url += "&" + s;
-          }
-          const data = await fetchJsonWithRetry(url, 8000);
-          const list = Array.isArray(data && data.items) ? data.items : [];
-          let hitOld = false;
-          for (const it of list) {
-            outItems.push(it);
-            const ts = Date.parse((it && it.timestamp) || "") || 0;
-            if (cutoff > 0 && ts > 0 && ts < cutoff) hitOld = true;
-          }
-          cursor = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
-          if (hitOld || !cursor || list.length === 0) break;
-        }
-        return { ok: true, items: outItems };
-      } catch (e) {
-        return { ok: false, err: (e && e.message) || "VAULT_SCAN_FAIL", items: [] };
-      }
-    };
-
-    const [rpcRes, doneKvs, lockKvs, vaultOutRes] = await Promise.all([
+    const nowMsPre = Date.now();
+    const [rpcRes, batchLocksPre, vaultOutRes] = await Promise.all([
       rpcCalls.length ? rpcBatch(rpcCalls).catch(() => null) : Promise.resolve([]),
-      Promise.all(activePrep.map((p) => kv.get(K_RF_DONE_EN + p.id, "json").catch(() => null))),
-      Promise.all(activePrep.map((p) => kv.get(K_RF_LOCK_EN + p.id, "json").catch(() => null))),
-      scanVaultOuts()
+      loadBatchLocks(kv, nowMsPre),
+      scanVaultOutgoingOnce(cfg.vault, minDepositAtMs)
     ]);
 
     const depRcMap = {};
@@ -3508,22 +3544,20 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const results = [];
     const nowMs = Date.now();
-    let actIdx = 0;
     for (const p of prep) {
       if (p.earlyErr) {
         results.push({ id: p.id, ok: false, blocked: true, error: p.earlyErr, code: p.code || "" });
         continue;
       }
-      const doneKv = doneKvs[actIdx];
-      const lockKv = lockKvs[actIdx];
-      actIdx++;
+      const doneKv = rfLedger.byEntry && rfLedger.byEntry[p.id];
+      const lockKv = batchLocksPre[p.id];
       const en = p.en;
       const tokenAddr = low(en.tokenAddr);
       const tokenDec = Number(en.tokenDec) || 18;
       const reqWei = toBi(en.amtWei);
 
       if (doneKv) {
-        results.push({ id: p.id, ok: false, blocked: true, error: "独立永久防重账本显示该份额已退回！" });
+        results.push({ id: p.id, ok: false, blocked: true, error: "永久防重账本显示该份额已退回！" });
         continue;
       }
       if (lockKv && (nowMs - (Number(lockKv.lockedAt) || 0)) < LPMATCH.refundLockTtlSec * 1000) {
@@ -3598,7 +3632,13 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         continue;
       }
 
-      const cap = computeRefundCap({ entry: en, entries, rfLedger, onChainDepositWei, unrecordedOutAfterDepositWei: unrecWei });
+      const uSame = sameTxUsageOf(en, entries, rfLedger);
+      const cap = computeRefundCap({
+        onChainDepositWei,
+        activeOrExitedSameTxWei: uSame.activeOrExitedSameTxWei,
+        kvRefundedSameTxWei: uSame.kvRefundedSameTxWei,
+        unrecordedOutWei: unrecWei
+      });
       if (reqWei <= 0n || reqWei > cap.maxRefundableWei) {
         results.push({ id: p.id, ok: false, blocked: true, code: "OVER_CAP", error: "本笔退回金额超出链上实收可退上限！" });
         continue;
@@ -3628,11 +3668,14 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     }
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
 
-    let [batches, entries, rfLedger, blMap] = await Promise.all([
+    const nowMs = Date.now();
+    let [batches, entries, rfLedger, blMap, payouts, batchLocks] = await Promise.all([
       kv.get(K_BATCHES, "json").then((x) => x || []),
       kv.get(K_ENTRIES, "json").then((x) => x || []),
       loadRfLedger(kv),
-      loadBlacklistMap(kv)
+      loadBlacklistMap(kv),
+      kv.get(K_PAYOUTS, "json").then((x) => x || []),
+      loadBatchLocks(kv, nowMs)
     ]);
     try {
       const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
@@ -3642,6 +3685,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     const picked = [];
     let commonTok = "", commonSym = "", commonDec = 18;
+    let minDepositAtMs = 0;
     for (const id of ids) {
       const en = entries.find((x) => x && x.id === id);
       if (!en) return J({ ok: false, error: "找不到份额 " + id }, 404);
@@ -3669,25 +3713,67 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         isRedir = true;
         redirTk = String(bl.safeRefundTicket || bl.ticketId || "");
       }
+      const dAt = Number(en.depositAt) || 0;
+      if (dAt > 0 && (!minDepositAtMs || dAt < minDepositAtMs)) minDepositAtMs = dAt;
       picked.push({ en, dest, isRedir, redirTk });
     }
 
-    // 检查并发锁与独立永久防重记录 + 批量 RPC 检查所有收款钱包 EIP-7702 代码
+    // 铁闸：发币前强制并发核对 1) EIP-7702 代码 + 2) 实时扫描专户链上最新转出流水（防任何原因重复发币，失败即拒绝放行！）
     const uniqDests = [...new Set(picked.map((p) => p.dest))];
-    const [doneChecks, lockChecks, destCodes] = await Promise.all([
-      Promise.all(picked.map((p) => kv.get(K_RF_DONE_EN + p.en.id, "json").catch(() => null))),
-      Promise.all(picked.map((p) => kv.get(K_RF_LOCK_EN + p.en.id, "json").catch(() => null))),
-      rpcBatch(uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] }))).catch(() => null)
+    const [destCodes, vaultOutRes] = await Promise.all([
+      rpcBatch(uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] }))).catch(() => null),
+      scanVaultOutgoingOnce(cfg.vault, minDepositAtMs)
     ]);
     if (!destCodes) return J({ ok: false, error: "链上读取收款地址代码失败，请稍后重试" }, 502);
+    if (!vaultOutRes.ok) {
+      return J({ ok: false, code: "VAULT_SCAN_FAIL", error: "🚨 防重退安全熔断：链上专户转出流水核验暂时超时（" + vaultOutRes.err + "），已禁止本次发币，请 3 秒后重试！" }, 502);
+    }
+
+    const vaultOutByTo = {};
+    for (const it of vaultOutRes.items) {
+      const toA = low(it && it.to && it.to.hash);
+      if (!toA) continue;
+      if (!vaultOutByTo[toA]) vaultOutByTo[toA] = [];
+      vaultOutByTo[toA].push(it);
+    }
+    const recRefundSet = new Set();
+    for (const e of entries) if (e && isTx(e.returnTx)) recRefundSet.add(low(e.returnTx));
+    if (rfLedger && rfLedger.byEntry) {
+      for (const rec of Object.values(rfLedger.byEntry)) if (rec && isTx(rec.refundTx)) recRefundSet.add(low(rec.refundTx));
+    }
+    const recPayoutSet = new Set();
+    for (const py of payouts) if (py && isTx(py.payTx)) recPayoutSet.add(low(py.payTx));
 
     const ignTok = String(b.ignoreLockToken || "").trim();
-    const nowMs = Date.now();
     for (let i = 0; i < picked.length; i++) {
-      if (doneChecks[i]) return J({ ok: false, error: "份额 " + picked[i].en.id + " 在永久防重账本中已退过！" }, 400);
-      const lk = lockChecks[i];
+      const p = picked[i];
+      if (rfLedger.byEntry && rfLedger.byEntry[p.en.id]) {
+        return J({ ok: false, error: "份额 " + p.en.id + " 在永久防重账本中已退过！" }, 400);
+      }
+      const lk = batchLocks[p.en.id];
       if (lk && lk.lockToken !== ignTok && (nowMs - (Number(lk.lockedAt) || 0)) < LPMATCH.refundLockTtlSec * 1000) {
-        return J({ ok: false, error: "份额 " + picked[i].en.id + " 正被另一窗口锁定退币中，请稍候" }, 409);
+        return J({ ok: false, error: "份额 " + p.en.id + " 已被锁单（可能正在发币或待核销），严禁重复发出！请先点「一键核销」或 3 分钟后再查链上。" }, 409);
+      }
+      const depAtMs = Number(p.en.depositAt) || 0;
+      const clsU = classifyUserVaultTransfers(vaultOutByTo[low(p.en.user)] || [], {
+        vault: low(cfg.vault), user: low(p.en.user), tokenAddr: commonTok, tokenDec: commonDec, depositAtMs: depAtMs,
+        recordedRefundTxs: recRefundSet, recordedPayoutTxs: recPayoutSet
+      });
+      const unrecs = (clsU.unrecordedOuts || []).slice();
+      if (p.isRedir) {
+        const clsR = classifyUserVaultTransfers(vaultOutByTo[p.dest] || [], {
+          vault: low(cfg.vault), user: p.dest, tokenAddr: commonTok, tokenDec: commonDec, depositAtMs: depAtMs,
+          recordedRefundTxs: recRefundSet, recordedPayoutTxs: recPayoutSet
+        });
+        for (const o of (clsR.unrecordedOuts || [])) unrecs.push(o);
+      }
+      if (unrecs.length > 0) {
+        return J({
+          ok: false,
+          code: "ALREADY_SENT_ONCHAIN",
+          tx: unrecs[0].tx,
+          error: "🚨 链上实时拦截（严禁重复发币）：检测到专户在入场后已向 " + p.dest + " 转出过未核销的 " + commonSym + "（交易 " + unrecs[0].tx.slice(0, 14) + "…）！请先核销该笔链上交易，绝不允许重复打款！"
+        }, 409);
       }
     }
     for (let i = 0; i < uniqDests.length; i++) {
@@ -3701,14 +3787,13 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     }
 
     const batchLockToken = "BFL-" + nowMs.toString(36).toUpperCase() + "-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-    const lockPuts = [];
     let totalWei = 0n;
     const items = [];
     for (const p of picked) {
       const amtWei = toBi(p.en.amtWei);
       if (amtWei <= 0n) return J({ ok: false, error: "份额 " + p.en.id + " 金额异常" }, 400);
       totalWei += amtWei;
-      const lockObj = {
+      batchLocks[p.en.id] = {
         entryId: p.en.id,
         depositTx: low(p.en.depositTx),
         user: low(p.en.user),
@@ -3719,10 +3804,6 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         lockedAt: nowMs,
         lockToken: batchLockToken
       };
-      lockPuts.push(kv.put(K_RF_LOCK_EN + p.en.id, JSON.stringify(lockObj), { expirationTtl: LPMATCH.refundLockTtlSec }));
-      if (isTx(p.en.depositTx)) {
-        lockPuts.push(kv.put(K_RF_LOCK_TX + low(p.en.depositTx), JSON.stringify(lockObj), { expirationTtl: LPMATCH.refundLockTtlSec }));
-      }
       items.push({
         entryId: p.en.id,
         batchId: p.en.batchId,
@@ -3734,7 +3815,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         amtNum: p.en.amtNum
       });
     }
-    await Promise.all(lockPuts);
+    await kv.put(K_RF_BATCH_LOCKS, JSON.stringify(batchLocks));
     return J({
       ok: true,
       batchLockToken,
@@ -3746,22 +3827,23 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     });
   }
 
-  // 4.15 批量释放退款互斥锁
+  // 4.15 批量释放退款互斥锁（单次 KV 读写，不耗子请求额度）
   if (act === "release_batch_locks") {
     const rawIds = Array.isArray(b.entryIds) ? b.entryIds : [];
     const ids = [...new Set(rawIds.map((x) => String(x || "").trim()).filter(Boolean))].slice(0, 60);
     const tok = String(b.batchLockToken || b.lockToken || "").trim();
     if (ids.length) {
-      const curLocks = await Promise.all(ids.map((id) => kv.get(K_RF_LOCK_EN + id, "json").catch(() => null)));
-      const dels = [];
-      for (let i = 0; i < ids.length; i++) {
-        const cur = curLocks[i];
+      const nowMs = Date.now();
+      const batchLocks = await loadBatchLocks(kv, nowMs);
+      let changed = false;
+      for (const id of ids) {
+        const cur = batchLocks[id];
         if (cur && (!tok || cur.lockToken === tok)) {
-          dels.push(kv.delete(K_RF_LOCK_EN + ids[i]).catch(() => {}));
-          if (cur.depositTx && isTx(cur.depositTx)) dels.push(kv.delete(K_RF_LOCK_TX + cur.depositTx).catch(() => {}));
+          delete batchLocks[id];
+          changed = true;
         }
       }
-      if (dels.length) await Promise.all(dels);
+      if (changed) await kv.put(K_RF_BATCH_LOCKS, JSON.stringify(batchLocks));
     }
     return J({ ok: true, released: ids.length });
   }
@@ -3788,11 +3870,13 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       }
     }
 
-    let [batches, entries, rfLedger, blMap] = await Promise.all([
+    const nowMsStart = Date.now();
+    let [batches, entries, rfLedger, blMap, batchLocks] = await Promise.all([
       kv.get(K_BATCHES, "json").then((x) => x || []),
       kv.get(K_ENTRIES, "json").then((x) => x || []),
       loadRfLedger(kv),
-      loadBlacklistMap(kv)
+      loadBlacklistMap(kv),
+      loadBatchLocks(kv, nowMsStart)
     ]);
     try {
       const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
@@ -3810,8 +3894,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     if (!rc || rc.status !== "0x1") return J({ ok: false, error: "链上未确认该笔批量退币交易成功" }, 400);
     const refundBlockAtMs = (blk && blk.timestamp) ? parseInt(blk.timestamp, 16) * 1000 : 0;
 
-    const doneChecks = await Promise.all(ids.map((id) => kv.get(K_RF_DONE_EN + id, "json").catch(() => null)));
     const alreadySettled = [];
+    const alreadySettledOther = [];
     const toSettle = [];
     let commonTok = "", commonSym = "", commonDec = 18;
 
@@ -3822,11 +3906,12 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       if (en.disputeHold) {
         return J({ ok: false, code: "DISPUTE_HOLD", error: "⏸ 争议暂缓拦截：份额 " + id + " 已挂起先不退，禁止批量核销！" }, 409);
       }
-      const doneRec = doneChecks[i] || (rfLedger.byEntry && rfLedger.byEntry[id]);
+      const doneRec = rfLedger.byEntry && rfLedger.byEntry[id];
       if (en.status === "refunded" || doneRec) {
         const doneTx = low((doneRec && doneRec.refundTx) || en.returnTx || "");
         if (doneTx === refundTx) { alreadySettled.push(id); continue; }
-        return J({ ok: false, error: "份额 " + id + " 此前已由其它交易核销退款，严禁重复核销！" }, 400);
+        alreadySettledOther.push({ id, doneTx });
+        continue;
       }
       if (en.status !== "queued" && en.status !== "refund_requested") {
         return J({ ok: false, error: "份额 " + id + " 状态不可退（" + en.status + "）" }, 400);
@@ -3850,6 +3935,16 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     }
 
     if (!toSettle.length) {
+      if (alreadySettledOther.length) {
+        return J({
+          ok: true,
+          settledCount: 0,
+          alreadySettledCount: alreadySettled.length + alreadySettledOther.length,
+          alreadySettledOther: alreadySettledOther.length,
+          refundTx,
+          settledIds: []
+        });
+      }
       return J({ ok: true, settledCount: 0, alreadySettledCount: alreadySettled.length, refundTx, settledIds: [] });
     }
 
@@ -3879,19 +3974,24 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         onChainDepositWei = sumTransfer(drc, en.tokenAddr, en.user, cfg.vault);
         if (onChainDepositWei <= 0n) return J({ ok: false, error: "份额 " + en.id + " 在链上未核验到转入专户实收" }, 400);
       }
-      const cap = computeRefundCap({ entry: en, entries, rfLedger, onChainDepositWei });
+      const uSame = sameTxUsageOf(en, entries, rfLedger);
+      const cap = computeRefundCap({
+        onChainDepositWei,
+        activeOrExitedSameTxWei: uSame.activeOrExitedSameTxWei,
+        kvRefundedSameTxWei: uSame.kvRefundedSameTxWei,
+        unrecordedOutWei: 0n
+      });
       const cumDep = isTx(txL) ? ((pendingByDepTx[txL] || 0n) + reqWei) : reqWei;
-      if (cumDep > BigInt(cap.maxRefundableWei)) {
+      if (cumDep > cap.maxRefundableWei) {
         return J({ ok: false, error: "份额 " + en.id + " 同入场交易累计退回超出链上实收可退上限！" }, 400);
       }
       if (isTx(txL)) pendingByDepTx[txL] = cumDep;
       const val = validateRefundSettlement({
-        entry: en,
+        reqWei,
         backWei: reqWei,
-        maxRefundableWei: BigInt(cap.maxRefundableWei),
+        maxRefundableWei: cap.maxRefundableWei,
         depositAtMs: Number(en.depositAt) || 0,
-        refundBlockAtMs,
-        tokenDec: Number(en.tokenDec) || 18
+        refundBlockAtMs
       });
       if (!val.ok) return J({ ok: false, error: "份额 " + en.id + " 核验失败：" + val.error }, 400);
       settledCaps.push({ item, reqWei, cap });
@@ -3913,12 +4013,12 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       prevUsedByTo[toAddr] = (alreadyUsed + needWei).toString();
     }
 
-    // 全部核验通过：一次性原子落库 + 写入永久防重账本 + 清理互斥锁
+    // 全部核验通过：一次性原子落库（仅 4 次 KV put，彻底杜绝 25 笔批次超 Cloudflare 子请求上限）
     const nowMs = Date.now();
-    const kvOps = [];
     const settledIds = [];
     const inboxJobs = [];
     const prevIds = (prevBatchRec && Array.isArray(prevBatchRec.entryIds)) ? prevBatchRec.entryIds.slice() : [];
+    if (!Array.isArray(rfLedger.recent)) rfLedger.recent = [];
 
     for (const sc of settledCaps) {
       const { item, reqWei, cap } = sc;
@@ -3955,8 +4055,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       };
       rfLedger.byEntry[en.id] = doneEnRec;
       rfLedger.recent.unshift(doneEnRec);
-      kvOps.push(kv.put(K_RF_DONE_EN + en.id, JSON.stringify(doneEnRec)));
-      kvOps.push(kv.delete(K_RF_LOCK_EN + en.id).catch(() => {}));
+      delete batchLocks[en.id];
 
       if (isTx(txL)) {
         const prevTxRec = (rfLedger.byTx && rfLedger.byTx[txL]) || {
@@ -3965,7 +4064,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
           tokenAddr: low(en.tokenAddr),
           tokenSym: en.tokenSym,
           tokenDec: dec,
-          onChainDepositWei: cap.onChainDepositWei,
+          onChainDepositWei: cap.onChainDepositWei.toString(),
           totalRefundedWei: "0",
           refundTxs: []
         };
@@ -3974,14 +4073,12 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         txsArr.unshift({ tx: refundTx, entryId: en.id, wei: reqWei.toString(), amt: returnAmt, at: nowMs });
         const doneTxRec = {
           ...prevTxRec,
-          onChainDepositWei: cap.onChainDepositWei,
+          onChainDepositWei: cap.onChainDepositWei.toString(),
           totalRefundedWei: nextSum.toString(),
           refundTxs: txsArr,
           updatedAt: nowMs
         };
         rfLedger.byTx[txL] = doneTxRec;
-        kvOps.push(kv.put(K_RF_DONE_TX + txL, JSON.stringify(doneTxRec)));
-        kvOps.push(kv.delete(K_RF_LOCK_TX + txL).catch(() => {}));
       }
 
       settledIds.push(en.id);
@@ -4002,20 +4099,24 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       usedByTo: prevUsedByTo,
       updatedAt: nowMs
     };
-    kvOps.push(kv.put("lpmatch:rftx:" + refundTx, JSON.stringify(nextBatchRec)));
 
-    const chain = isAddr(cfg.vault) ? await readVaultChain(cfg.vault).catch(() => null) : null;
+    const chain = isAddr(cfg.vault) ? await readVaultChainCached(kv, cfg.vault).catch(() => null) : null;
     const reb = rebalanceQueuedAil(batches, entries, chain, cfg);
-    kvOps.push(kv.put(K_RF_LEDGER, JSON.stringify(rfLedger)));
-    kvOps.push(kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries))));
-    await Promise.all(kvOps);
+    await Promise.all([
+      kv.put("lpmatch:rftx:" + refundTx, JSON.stringify(nextBatchRec)),
+      kv.put(K_RF_LEDGER, JSON.stringify(rfLedger)),
+      kv.put(K_ENTRIES, JSON.stringify(trimEntries(reb.entries))),
+      kv.put(K_RF_BATCH_LOCKS, JSON.stringify(batchLocks))
+    ]);
 
-    // 异步推送站内信，不阻塞主核销响应
-    await Promise.allSettled(inboxJobs.map((j) => pushInbox(kv, j.to, "sys", j.msg, "#/lpmatch")));
+    // 仅小批量（≤6 笔）同步推送站内信，大批量跳过以严守 Worker 子请求上限（用户可在「我的份额」直接看到已退回+交易链接）
+    if (inboxJobs.length <= 6) {
+      await Promise.allSettled(inboxJobs.map((j) => pushInbox(kv, j.to, "sys", j.msg, "#/lpmatch")));
+    }
     return J({
       ok: true,
       settledCount: settledIds.length,
-      alreadySettledCount: alreadySettled.length,
+      alreadySettledCount: alreadySettled.length + alreadySettledOther.length,
       refundTx,
       settledIds
     });
@@ -4122,20 +4223,24 @@ async function handleSyncUser(env, kv, cfg, b) {
 }
 
 export async function onRequestPost({ request, env }) {
-  const kv = env.TEAM_KV;
-  if (!kv) return J({ ok: false, error: "当前预览环境未绑定 KV 存储" }, 503);
-  let b;
-  try { b = await request.json(); } catch (e) { return J({ ok: false, error: "请求格式不对" }, 400); }
-  if (!b || !b.action) return J({ ok: false, error: "缺少 action" }, 400);
+  try {
+    const kv = env.TEAM_KV;
+    if (!kv) return J({ ok: false, error: "当前预览环境未绑定 KV 存储" }, 503);
+    let b;
+    try { b = await request.json(); } catch (e) { return J({ ok: false, error: "请求格式不对" }, 400); }
+    if (!b || !b.action) return J({ ok: false, error: "缺少 action" }, 400);
 
-  const cfg = await loadCfg(kv);
-  if (b.action === "join") return handleJoin(env, kv, cfg, b);
-  if (b.action === "sync_user") return handleSyncUser(env, kv, cfg, b);
-  if (b.action === "request_claim") return handleRequestClaim(env, kv, b);
-  if (b.action === "reinvest_claim") return handleReinvestClaim(env, kv, cfg, b);
-  if (b.action === "request_exit") return handleExitToggle(env, kv, b, false);
-  if (b.action === "cancel_exit") return handleExitToggle(env, kv, b, true);
-  if (b.action === "request_refund") return handleRefundToggle(env, kv, cfg, b, false);
-  if (b.action === "cancel_refund") return handleRefundToggle(env, kv, cfg, b, true);
-  return handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "");
+    const cfg = await loadCfg(kv);
+    if (b.action === "join") return await handleJoin(env, kv, cfg, b);
+    if (b.action === "sync_user") return await handleSyncUser(env, kv, cfg, b);
+    if (b.action === "request_claim") return await handleRequestClaim(env, kv, b);
+    if (b.action === "reinvest_claim") return await handleReinvestClaim(env, kv, cfg, b);
+    if (b.action === "request_exit") return await handleExitToggle(env, kv, b, false);
+    if (b.action === "cancel_exit") return await handleExitToggle(env, kv, b, true);
+    if (b.action === "request_refund") return await handleRefundToggle(env, kv, cfg, b, false);
+    if (b.action === "cancel_refund") return await handleRefundToggle(env, kv, cfg, b, true);
+    return await handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "");
+  } catch (err) {
+    return J({ ok: false, error: "服务端异常（交易若已上链请勿重发，请点一键核销）：" + ((err && err.message) || String(err)) }, 500);
+  }
 }

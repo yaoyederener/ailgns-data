@@ -863,10 +863,15 @@
     var hdrs = { "content-type": "application/json" };
     if (adminKeyInput) hdrs["x-key"] = adminKeyInput;
     return fetch("/api/lpmatch", { method: "POST", headers: hdrs, body: JSON.stringify(body) })
-      .then(function (r) { return r.json(); })
-      .then(function (j) {
-        if (!j || !j.ok) throw new Error((j && j.error) || T("提交失败，请重试"));
-        return j;
+      .then(function (r) {
+        return r.text().then(function (txt) {
+          var j = null;
+          try { j = JSON.parse(txt); } catch (e) {}
+          if (!j || !j.ok) {
+            throw new Error((j && j.error) || ("服务器返回异常（HTTP " + r.status + "），如链上交易已发出严禁重发，请点「一键核销」"));
+          }
+          return j;
+        });
       });
   }
 
@@ -1726,6 +1731,11 @@
     if (!cfg || !cfg.vault) return;
     var plan = batchPlanOf(st);
     if (!plan.sel.length) { say(T("请至少勾选 1 笔通过核验的待退份额"), "bad"); return; }
+    if (batchRfDrafts.length > 0) {
+      say("🚨 检测到未核销的已广播批量退币交易！严禁再次发币，请先点上方「🔗 一键核销（绝不重发）」处理完再继续！", "bad");
+      paintModal();
+      return;
+    }
     if (!plan.allEnough) { say("🚨 " + T("专户余额不足以支付已勾选总额，请先补足或取消勾选部分份额"), "bad"); return; }
     if (st.mode === "pack" && !plan.usePack) {
       say(T("请先点上方按钮一键部署零托管批量合约，或切换为「直连逐笔模式」"), "bad");
@@ -1763,6 +1773,7 @@
         if (plan.usePack) {
           var batchSender = low(cfg.batchSender);
           var lockTok = "";
+          var broadcasted = false;
           var lockedItems = null;
           var lockedTotalWei = 0n;
           st.runLog = "🔒 [" + idx + "/" + plan.chunks.length + "] 正在后端锁单并二次核验 " + ch.items.length + " 笔 " + ch.tokenSym + "（共 " + ch.totalStr + "）…";
@@ -1818,6 +1829,7 @@
             }).then(function (txh) {
               if (!/^0x[0-9a-fA-F]{64}$/.test(String(txh || ""))) throw new Error("未获取到交易哈希，请到账本查实，切勿重发！");
               var txHash = String(txh);
+              broadcasted = true;
               // 广播瞬间立即落盘本地草稿，彻底防断网/刷新重复发币
               batchRfDrafts.unshift({
                 refundTx: txHash,
@@ -1833,7 +1845,8 @@
               paintModal();
               return A.wallet.waitOn("anubis", txHash).then(function (rc) {
                 if (!rc || (rc.status !== "0x1" && rc.status !== 1 && rc.status !== true)) {
-                  // 链上明确失败则清除草稿并释放锁
+                  // 链上明确失败则清除草稿并允许释放锁
+                  broadcasted = false;
                   batchRfDrafts = batchRfDrafts.filter(function (d) { return low(d.refundTx) !== low(txHash); });
                   saveBatchRfDrafts();
                   throw new Error("该批链上交易执行失败（已回滚，未扣币）");
@@ -1858,7 +1871,8 @@
               var msg = K().niceError(err);
               ch.items.forEach(function (x) { if (x.runState !== "done") { x.runState = "fail"; x.runErr = msg; } });
               st.failCount += ch.items.length;
-              if (lockTok) {
+              // 铁律：一旦交易已广播上链（broadcasted=true），绝不释放互斥锁，彻底杜绝核销异常后重复发币！
+              if (lockTok && !broadcasted) {
                 signAdminPayload("release_batch_locks", "REL" + idx, { entryIds: entryIds, batchLockToken: lockTok }).then(postApi).catch(function () {});
               }
               throw err;
@@ -2260,6 +2274,7 @@
 
       var canGo = Boolean(
         st.phase !== "scanning" && !st.running && !busy &&
+        batchRfDrafts.length === 0 &&
         planB.sel.length > 0 && planB.allEnough &&
         st.confirm1 && st.confirm2 &&
         (st.mode === "direct" || planB.usePack)
@@ -2278,9 +2293,11 @@
             '<div class="lm-m-acts">' +
               '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("关闭") + "</button>" +
               '<button type="button" class="en-go" id="lm-br-go"' + (!canGo ? " disabled" : "") + ">" +
-                (planB.wantPack && !planB.hasContract
-                  ? ("🚀 请先点上方部署批量合约（部署后仅 " + planB.chunks.length + " 批打包交易）")
-                  : ("💸 一键批量退回（已选 " + planB.sel.length + " 笔 · 共 " + planB.chunks.length + (planB.usePack ? " 批打包交易" : " 笔直连交易") + "）")) +
+                (batchRfDrafts.length > 0
+                  ? ("🚨 请先核销上方 " + batchRfDrafts.length + " 笔已广播交易（防重复发币已锁死）")
+                  : (planB.wantPack && !planB.hasContract
+                    ? ("🚀 请先点上方部署批量合约（部署后仅 " + planB.chunks.length + " 批打包交易）")
+                    : ("💸 一键批量退回（已选 " + planB.sel.length + " 笔 · 共 " + planB.chunks.length + (planB.usePack ? " 批打包交易" : " 笔直连交易") + "）"))) +
               "</button>" +
             "</div>" +
           "</div></div>";
@@ -2442,6 +2459,7 @@
         var pNow = batchPlanOf(st);
         var okNow = Boolean(
           st.phase !== "scanning" && !st.running && !busy &&
+          batchRfDrafts.length === 0 &&
           pNow.sel.length > 0 && pNow.allEnough &&
           st.confirm1 && st.confirm2 &&
           (st.mode === "direct" || pNow.usePack)
