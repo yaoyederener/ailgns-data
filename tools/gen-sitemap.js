@@ -33,7 +33,7 @@ out += "其他站内页面：" + Object.entries(TITLES).filter(([k]) => !GUIDES[
 // App 安装向导：wallets.js 里每种手机 / 浏览器一条（name + note）
 const wal = read("wallets.js"), guides = [];
 for (const m of wal.matchAll(/name: "([^"]+)", dev: "([^"]+)", note: "([^"]*)"/g)) guides.push("  · " + m[1] + "：" + strip(m[3].replace(/<br>/g, " ")));
-out += "【App 安装（打开 https://ailgns.dev 点顶部「App」或 ☰ 更多 → 手机装 App，页面会自动认出手机和浏览器并一步步带着点）】不是应用商店的 App，是把网站加到桌面：不下载安装包、不要权限、自动更新。各手机的按钮名：\n" + guides.join("\n") + "\n  · 电脑 Chrome / Edge：地址栏右边有「安装」图标，点一下。\n";
+out += "【App 安装（打开 https://ailgns.dev 点右上角「App」按钮，页面会自动认出手机和浏览器并一步步带着点）】不是应用商店的 App，是把网站加到桌面：不下载安装包、不要权限、自动更新。各手机的按钮名：\n" + guides.join("\n") + "\n  · 电脑 Chrome / Edge：地址栏右边有「安装」图标，点一下。\n";
 out += "回答「在哪 / 怎么进」类问题时：先给统一可点击短网址 https://ailgns.dev（带 https://，不带 #/xxx 后缀），再给顶部栏目或 ☰ 更多菜单路径和步骤名；网站地图里有的功能一律不能说「不知道」。";
 const file = "// 自动生成，别手改：node tools/gen-sitemap.js（开发提交前跑）\nexport const SITEMAP = " + JSON.stringify(out) + ";\n";
 fs.writeFileSync(path.join(root, "lib/sitemap.js"), file);

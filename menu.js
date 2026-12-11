@@ -34,13 +34,15 @@
   // 站长 2026-11-25「按照使用人数多少来排序，把最常用的放前面」：分组和组里的顺序都按最近 7 天「产品使用排行」的人次排（链上身份 5,310 › 交易 2,861 › 游戏 2,261 › 服务 1,277）。
   //   是排好写死的，不会每天自己变（位置天天变客户反而找不到）；过一阵数据变了再照着重排。今天才上线的看盘、备用节点还没有数据，先按估计放
   // 站长 2026-11-25「把重复的去掉，合并」：「链上留言」和「账本」是同一个页面，格子去掉（留言还在账本里）；「营销广告」并进「商户合作」（两个加起来 7 天才 35 人次），介绍页 #/promo 还在，从商户合作页底下进
-  // 站长 2026-12-07 拍板：「紧跟官方步骤，一切以服务官方为主」：
-  //   4 组全部 5 列满排对齐（官方助手 1 满排 + 交易 2 满排 + 销毁乐园 1 满排 + 会员与服务 2 满排），手机电脑均刚好一屏展示
+  // 站长 2026-12-11 拍板：专门抽出「发奖活动」分组（免费空投 → 签到分红 → 周榜奖金 → 每日预言家），
+  //   精简删掉零使用或与顶栏重复的格子（互助保障、宣传海报、交流群、下载 App、收件箱、问题反馈、AI 资讯、链上广场、aiswap、一键发币；原链接直达仍保留），
+  //   5 组全部展开零折叠（官方助手 5 / 发奖活动 4 / 交易 7 / 销毁乐园 5 / 会员与服务 5），清爽一屏直达
   var GROUPS = [
     ["官方助手", "OFFICIAL", [["#/lpmatch", "🤝 LP 拼车（单币拼车 · 442 分账）", "team"], ["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/turbine", "🌀 涡轮助手", "swap"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/scan", "📒 AiLGNS 账本", "wallet"]]],
-    ["交易", "TRADE", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/stocks", "📈 美股闪兑（试运行）", "candle"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/chart", "看盘", "candle"], ["#/aiswap/launch", "一键发币（试运行）", "bolt"], ["#/aiswap", "aiswap 兑换池（试运行）", "swap"], ["#/cover", "互助保障（试运行）", "bolt"]]],
+    ["发奖活动", "REWARDS", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/weekly", "🏆 周榜奖金", "promo"], ["#/oracle", "🔮 每日预言家（免费猜价赢奖池）", "promo"]]],
+    ["交易", "TRADE", [["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/stocks", "📈 美股闪兑（试运行）", "candle"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/fast", "极速预言家（试运行）", "bolt"], ["#/chart", "看盘", "candle"]]],
     ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["/play/", "🎮 爆款游戏（小游戏厅）", "grid"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"]]],
-    ["会员与服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["https://autoask.dev", "✦ 聚合 AI（Auto 自动选模）", "promo", 1], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/rank", "🏆 荣耀榜", "promo"], ["#/app", "📲 下载 App", "app"], ["#group", "💬 加 OTC 交流群（二维码）", "chat"], ["#/inbox", "🔔 收件箱", "bell"], ["#/feedback", "📮 问题反馈", "chat"], ["#/videos", "🎬 视频教程", "promo"], ["#/posters", "🖼 宣传海报", "promo"], ["#/weekly", "🏆 周榜奖金", "promo"], ["#/square", "🏛️ 链上广场（盖楼 · 时间胶囊 · 挂单帖）", "chat"], ["#/ainews", "🤖 AI 资讯", "promo"], ["#/rpc", "🛰 备用节点", "promo"]]],
+    ["会员与服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["https://autoask.dev", "✦ 聚合 AI（Auto 自动选模）", "promo", 1], ["#/rank", "🏆 荣耀榜", "promo"], ["#/videos", "🎬 视频教程", "promo"], ["#/rpc", "🛰 备用节点", "promo"]]],
   ];
   // 🎮 游戏按真实周活 + 未来最火固定 5 项整排展示（不折行不折叠）
   var GAME_GROUP = GROUPS.filter(function (g) { return g[1] === "PLAY"; })[0], gameHot = {}, PIN = { "#/farm": 5, "/play/": 4, "https://ddz.ailgnsotc.cc/": 3, "#/gd": 2, "#/mj": 1 }, moreOpen = false;
@@ -147,7 +149,10 @@
     "refresh": '<path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/>',
     "wall": '<path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z"/><path d="M4 8h16"/><path d="M20 12h-16"/><path d="M4 16h16"/><path d="M9 4v4"/><path d="M14 8v4"/><path d="M8 12v4"/><path d="M16 12v4"/><path d="M11 16v4"/>',
     "photo": '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.5"/><path d="M4 16l5-4.5 3.5 3 3-2.5 4.5 4"/>',
-    "sparkles": '<path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/>'
+    "sparkles": '<path d="M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2zm-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6z"/>',
+    "calendar-check": '<path d="M11.5 21h-5.5a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v6"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/><path d="M15 19l2 2l4 -4"/>',
+    "award": '<path d="M12 9m-6 0a6 6 0 1 0 12 0a6 6 0 1 0 -12 0"/><path d="M12 15l3.4 5.89l1.598 -3.233l3.598 .232l-3.4 -5.889"/><path d="M6.802 12l-3.4 5.89l3.598 -.233l1.598 3.232l3.4 -5.889"/>',
+    "crystal-ball": '<circle cx="12" cy="10" r="6.5"/><path d="M8 20h8M9.5 16.5l-1 3.5M14.5 16.5l1 3.5"/><path d="M10 8.5a2.5 2.5 0 0 1 2.5-2"/>'
   };
   // 菜单里的完整名字 → [格子里的短名, 图标, 图标色, 精选短角标（可选，2~3 字）, 角标色（可选：g 翠绿 / p 紫 / o 金橙，默认红）]
   var GMETA = {
@@ -167,7 +172,8 @@
     "⚡ 永续合约（试运行）": ["永续合约", "bolt", "p", "新", "p"],
     "🚀 全网聚合闪兑（试运行）": ["聚合闪兑", "rocket", "b"],
     "📈 美股闪兑（试运行）": ["美股闪兑", "chart-area-line", "g"],
-    "🎁 创世域名分红 · 每日签到": ["签到分红", "gift", "r"],
+    "🎁 创世域名分红 · 每日签到": ["签到分红", "calendar-check", "o"],
+    "🔮 每日预言家（免费猜价赢奖池）": ["每日预言家", "crystal-ball", "p", "猜奖", "p"],
     "🔥 创世域名销毁进行中": ["创世销毁", "flame", "o"],
     "🔔 收件箱": ["收件箱", "bell", "y"],
     "📒 AiLGNS 账本": ["账本", "book-2", "b"],
@@ -193,9 +199,9 @@
     "📮 问题反馈": ["问题反馈", "message-report", "o"],
     "🎬 视频教程": ["视频教程", "video", "r"],
     "🖼 宣传海报": ["宣传海报", "photo", "k"],
-    "🏆 周榜奖金": ["周榜奖金", "gift", "g"],
+    "🏆 周榜奖金": ["周榜奖金", "award", "g"],
     "🆕 更新日志": ["更新日志", "news", "g"],
-    "看盘": ["看盘", "chart-candle", "c", "全链", "g"],
+    "看盘": ["看盘", "chart-candle", "c", "行情", "g"],
     "🌀 涡轮助手（试运行）": ["涡轮助手", "refresh", "p", "小白也会"],
     "🤖 AI 资讯": ["AI 资讯", "news", "c"],
     "🛰 备用节点": ["备用节点", "route", "g"],
@@ -210,21 +216,12 @@
     var tag = m[3] ? '<em class="hot' + (m[4] ? " " + m[4] : "") + '">' + m[3] + "</em>" : "";
     return '<a class="dg-i' + (it[0] === cur ? " on" : "") + '" href="' + (it[0] === "#group" ? "#" : it[0]) + '"' + (it[0] === "#group" ? " data-group" : "") + (it[3] ? ' target="_blank" rel="noopener noreferrer"' : "") + ' title="' + String(it[1]).replace(/"/g, "&quot;") + '"><span class="dg-t dgc-' + m[2] + '">' + gsvg(m[1]) + tag + "</span><b>" + m[0] + "</b></a>";
   }
-  // 交易 / 会员与服务均默认展示 9 项 +「更多 N」= 恰好 2 满排 × 5 列（零缺口、零锯齿）
-  var TRADE_PIN = { "#/airdrop": 1, "#/perp": 1, "#/stocks/coins": 1, "#/stocks": 1, "#/trade": 1, "#/lend": 1, "#/fast": 1, "#/chart": 1, "#/aiswap/launch": 1 }, tradeOpen = false;
-  var SUPPORT_PIN = { "#/member": 1, "https://autoask.dev": 1, "#/bonus": 1, "#/rank": 1, "#/app": 1, "#group": 1, "#/inbox": 1, "#/feedback": 1, "#/videos": 1 }, supportOpen = false;
+  // 2026-12-11 精简后 5 组全部直观展示、无需折叠（不再需要「更多/收起」按钮）
+  var tradeOpen = false, supportOpen = false;
   function drawGrid(cur) {
     return GROUPS.map(function (g) {
       var items = g[2], cells;
-      if (g[1] === "TRADE" || g[1] === "SUPPORT") {
-        var pinMap = g[1] === "TRADE" ? TRADE_PIN : SUPPORT_PIN;
-        var isOpen = g[1] === "TRADE" ? tradeOpen : supportOpen;
-        var key = g[1] === "TRADE" ? "trade" : "support";
-        var tTop = items.filter(function (it) { return pinMap[it[0]]; }), tRest = items.filter(function (it) { return !pinMap[it[0]]; });
-        var tShow = isOpen || tRest.some(function (it) { return it[0] === cur; }); // 正在看的页面就在「更多」里：直接展开，别让人找不到自己在哪
-        cells = tTop.map(function (it) { return tile(it, cur); }).join("") + (tShow ? tRest.map(function (it) { return tile(it, cur); }).join("") : "") +
-          (tRest.length ? '<button type="button" class="dg-i dg-more" data-more="' + key + '"><span class="dg-t dgc-n">' + gsvg("dots") + "</span><b>" + (tShow ? "收起" : "更多 " + tRest.length) + "</b></button>" : "");
-      } else if (g !== GAME_GROUP) cells = items.map(function (it) { return tile(it, cur); }).join("");
+      if (g !== GAME_GROUP) cells = items.map(function (it) { return tile(it, cur); }).join("");
       else {
         var top = items.filter(function (it) { return PIN[it[0]]; }), rest = items.filter(function (it) { return !PIN[it[0]]; });
         cells = top.map(function (it) { return tile(it, cur); }).join("") + (moreOpen ? rest.map(function (it) { return tile(it, cur); }).join("") : "") +

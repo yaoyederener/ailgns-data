@@ -2646,21 +2646,6 @@
     {
       "slug": "faq",
       "queries": [
-        "余额 / DAI 不显示？",
-        "Balance / DAI not showing?"
-      ],
-      "sources": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "先核对三件事：① 钱包当前网络是不是 Anubis 链（Chain ID 6714），AiLGNS OTC 用的 AiLGNS 和 DAI 都在这条链上；② 连接的是不是放币的那个钱包地址；③ 刷新页面再看一次。也可以打开 https://ailgns.dev（☰ 更多 → 官方助手 → 账本）输入你的钱包地址 ，直接看这个地址的余额和正在挂的单。还是对不上，请到 ☰ 更多 → 服务 →「📮 问题反馈」附截图。",
-        "en": "Check three things first: ① whether your wallet is currently on the Anubis network (Chain ID 6714); the AiLGNS and DAI used by AiLGNS OTC are both on this chain; ② whether you connected the wallet address that holds the coins; ③ refresh the page and look again. You can also open the ledger at https://ailgns.dev wallet address to see that address's balance and open orders directly. If it still doesn't match, go to ☰ More → Services → “📮 Feedback” and attach a screenshot."
-      }
-    },
-    {
-      "slug": "faq",
-      "queries": [
         "USDT 和 Anubis 的 DAI 怎么互换（跨链桥）？",
         "How do I swap between USDT and Anubis DAI (bridge)?"
       ],
@@ -2791,51 +2776,6 @@
       "answers": {
         "zh": "「官方资金池」页面免费给所有人看（会员 → 官方资金池，或直接打开 https://ailgns.dev）：官方公布的 7 个资金地址（协议储备金、初始铸造池、护盘资金、缓冲池、护价池 ①②、底池）现在链上各有多少钱，约 5 分钟更新一次，每个池子有一句大白话说明，点地址能进账本看每一笔进出。页面顶部的总结是按链上数字自动算的，只是数据展示，不构成投资建议。",
         "en": "The “Official funds” page is free for everyone to see (VIP → Official funds, or open https://ailgns.dev directly). It shows how much each of the 7 officially published fund addresses currently holds on-chain (protocol reserve, initial mint pool, price-support fund, buffer pool, price-guard pools ① and ②, base pool), updated about every 5 minutes. Each pool has a plain-words description, and tapping an address opens the ledger to show every inflow and outflow. The summary at the top of the page is calculated automatically from on-chain numbers. It only displays data and is not investment advice."
-      }
-    },
-    {
-      "slug": "faq",
-      "queries": [
-        "App 怎么下载？",
-        "How do I download the App?"
-      ],
-      "sources": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "本站 App 不在苹果商店和安卓商店，是「把网站加到手机桌面」：用浏览器打开 https://ailgns.dev 更多 → 服务 → 📲 下载 App），页面会自动识别你的机型与浏览器（支持 iPhone iOS 26/经典底栏、iPad、纯血鸿蒙 5/6、华为、荣耀、小米、vivo、OPPO、三星、Chrome/夸克等），一屏给出对应图文步骤；若在 DeBox / 微信 / 钱包里打开，先点右上角「···」用系统浏览器打开即可。不下载安装包、不要敏感权限、不会要私钥。",
-        "en": "Our App is not in the App Store or Google Play — you add the website directly to your Home Screen: open https://ailgns.dev in your phone browser (Menu -> Support -> Download App). It auto-detects your device and browser (iPhone iOS 26 / Classic Safari, iPad, HarmonyOS 5/6, Huawei, Honor, Xiaomi, vivo, OPPO, Samsung, Chrome, Quark, etc.) and displays visual step-by-step instructions. If opened inside DeBox, WeChat, or a Wallet app, tap the top-right menu to open in Safari or your system browser first. No APK/IPA download, no sensitive permissions, never asks for private keys."
-      }
-    },
-    {
-      "slug": "faq",
-      "queries": [
-        "怎么提交问题反馈？",
-        "How do I submit feedback?"
-      ],
-      "sources": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "☰ 更多 → 服务 →「📮 问题反馈」：填钱包地址、问题描述和截图提交，处理进度和客服回复在同一页「我的反馈进度」里看；绑定 DeBox 机器人的话回复会私信通知你。",
-        "en": "☰ More → Services → “📮 Feedback”: enter your wallet address, describe the problem and attach a screenshot. You can follow progress and support replies on the same page under “My feedback progress”. If you've linked the DeBox bot, replies are also sent to you as a private message."
-      }
-    },
-    {
-      "slug": "faq",
-      "queries": [
-        "怎么加交流群？",
-        "How do I join the chat group?"
-      ],
-      "sources": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "现在的交流群是新群「Ailgns OTC2群」，加群方式只有这一个：网页右上角「💬 加 OTC 交流群」按钮（或 ☰ 更多 → 服务 → 加 OTC 交流群）会弹出二群的二维码，用 DeBox 扫一扫进群；手机长按保存二维码 → DeBox 扫一扫 → 相册选图，也可以直接点弹窗里的「手机上点这里直接加群」，或打开 https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp 。已经在老群的朋友也请加入新群。⚠️ 进群前先改资料：在 DeBox 把自己的名字改成「志愿者+名字」（例如：志愿者+小张）再申请，否则申请不会通过。站长和机器人都在群里。",
-        "en": "The chat group is now the new group “Ailgns OTC2群”, and this is the only way to join: tap the “💬 Join OTC chat group” button at the top right of the page (or ☰ More → Services → Join OTC chat group) and the new group's QR code pops up; scan it with DeBox to join. On a phone, long-press to save the QR code → DeBox Scan → pick the image from your photos. You can also tap “On mobile, tap here to join directly” in the pop-up, or open https://m.debox.pro/group?id=pnydd9dc&code=xh7jo4gp . If you are already in the old group, please join the new one too. ⚠️ Before joining, update your profile: change your DeBox name to “志愿者+name” (e.g. 志愿者+小张) and then apply, otherwise the application will not be approved. The team and the bot are both in the group."
       }
     },
     {
