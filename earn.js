@@ -1363,7 +1363,7 @@
       '</header>' +
 
       '<a class="en-lm-cta" href="#/lpmatch">' +
-        '<div><b>🤝 ' + T("LP 拼车 · 442 分账") + '</b><small>' + T("手里只有单币？AiLGNS / gLGNS / LGNS 直接拼车上池，免换另一半") + '</small></div>' +
+        '<div><b>🤝 ' + T("LP 拼车 · 541 分账") + '</b><small>' + T("AiLGNS 拿 50%（0 平台抽成）· 对手单币 40%，单币直接拼车免换另一半") + '</small></div>' +
         '<em>' + T("去拼车") + ' →</em>' +
       '</a>' +
 

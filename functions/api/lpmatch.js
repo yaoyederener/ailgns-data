@@ -1613,7 +1613,7 @@ async function handleRequestClaim(env, kv, b) {
     reqAt: Date.now(),
     paidAt: 0,
     payTx: "",
-    note: "442 分红领取"
+    note: "541 分红领取"
   };
   payouts.unshift(py);
   await kv.put(K_PAYOUTS, JSON.stringify(payouts.slice(0, 600)));
@@ -2717,7 +2717,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       } else if (hasRollU && !hasAct) {
         msg = "⏭️ " + bt.title + " 已按当前可配平额度（" + bt.launchedAil + " AiLGNS）先行发车；你的排队单已自动顺延至 " + nextBatchId + " 队首继续等待配对（0 损耗、无需重转）。";
       } else {
-        msg = "🚀 " + bt.title + " 已发车上池！即日起锁 " + bt.lockDays + " 天（到期默认自动续期），每 " + bt.settleEveryDays + " 天统一结算 442 分红。";
+        msg = "🚀 " + bt.title + " 已发车上池！即日起锁 " + bt.lockDays + " 天（到期默认自动续期），每 " + bt.settleEveryDays + " 天统一结算 541 分红（AiLGNS 端 50% · 对手币 40% · 平台 10%）。";
       }
       try { await pushInbox(kv, addr, "sys", msg, "#/lpmatch"); } catch (e) {}
     }
@@ -2731,13 +2731,13 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     });
   }
 
-  // 4.6 每 3 天统一结算 442 分红（链上核验涡轮解锁 AiLGNS 真实到账）
+  // 4.6 每 3 天统一结算 541 分红（链上核验涡轮解锁 AiLGNS 真实到账）
   if (act === "settle_unlock") {
     const unlockTx = low(b.unlockTx || b.tx || "");
     const poolId = b.poolId === "glgns" || b.poolId === "lgns" ? b.poolId : "all";
     if (!isTx(unlockTx)) return J({ ok: false, error: "缺少涡轮解锁交易号" }, 400);
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
-    if (await kv.get("lpmatch:utx:" + unlockTx)) return J({ ok: false, error: "这笔解锁交易已完成过 442 分账，不能重复结算" }, 400);
+    if (await kv.get("lpmatch:utx:" + unlockTx)) return J({ ok: false, error: "这笔解锁交易已完成过 541 分账，不能重复结算" }, 400);
 
     let rc, blk;
     try {
@@ -2815,7 +2815,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     for (const addr of Object.keys(notified).slice(0, 60)) {
       try {
-        await pushInbox(kv, addr, "sys", "🎉 撮合 LP 本期 3 天 442 分红已到账：+" + notified[addr].toFixed(6) + " AiLGNS，随时可在「撮合 LP」页申请领取。", "#/lpmatch");
+        await pushInbox(kv, addr, "sys", "🎉 撮合 LP 本期 3 天 541 分红已到账：+" + notified[addr].toFixed(6) + " AiLGNS，随时可在「LP 拼车」页申请领取。", "#/lpmatch");
       } catch (e) {}
     }
 

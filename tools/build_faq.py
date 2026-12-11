@@ -135,7 +135,7 @@ RISK = {
 # llms.txt 里列的主站页面：(中文名, English name, 路由)
 PAGES = [
     ('OTC 担保交易（AiLGNS）', 'OTC escrow trading (AiLGNS)', '#/otc'),
-    ('LP 拼车（单币撮合 442 分账）', 'LP Carpool (single-token 442 split)', '#/lpmatch'),
+    ('LP 拼车（单币撮合 541 分账）', 'LP Carpool (single-token 541 split)', '#/lpmatch'),
     ('流动性助手', 'Liquidity helper', '#/earn'),
     ('交易所盘口', 'Order book', '#/trade'),
     ('看盘（Anubis 全链行情与 K 线）', 'Anubis chain charts and prices', '#/chart'),

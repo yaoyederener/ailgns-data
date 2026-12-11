@@ -209,7 +209,7 @@ https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322
 ## 主要页面
 
 - [OTC 担保交易（AiLGNS）](https://ailgns.dev/#/otc)
-- [LP 拼车（单币撮合 442 分账）](https://ailgns.dev/#/lpmatch)
+- [LP 拼车（单币撮合 541 分账）](https://ailgns.dev/#/lpmatch)
 - [流动性助手](https://ailgns.dev/#/earn)
 - [交易所盘口](https://ailgns.dev/#/trade)
 - [看盘（Anubis 全链行情与 K 线）](https://ailgns.dev/#/chart)
@@ -250,7 +250,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 ### Main pages
 
 - [OTC escrow trading (AiLGNS)](https://ailgns.dev/#/otc)
-- [LP Carpool (single-token 442 split)](https://ailgns.dev/#/lpmatch)
+- [LP Carpool (single-token 541 split)](https://ailgns.dev/#/lpmatch)
 - [Liquidity helper](https://ailgns.dev/#/earn)
 - [Order book](https://ailgns.dev/#/trade)
 - [Anubis chain charts and prices](https://ailgns.dev/#/chart)
