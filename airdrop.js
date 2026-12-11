@@ -270,7 +270,7 @@
             '</div>' +
             '<div class="adp-mob-art" aria-hidden="true"><img src="images/airdrop-hero-m.webp?v=1" alt="" decoding="async"></div>' +
           '</div>' +
-          '<p class="adp-lead">仅限<b>持有并绑定 .ailgns（或 .lgns）主域名</b>的钱包 + DeBox <b id="adp-m-age-inline">注册满 10 天以上老号</b>（每个域名终身限领 1 次）。用新版二群海报<b>成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>，填好 3 位好友群昵称并上传 <b>1 张个人主页截图</b>（不用截群内入群记录），站长<b>人工核对通过后秒发</b>你的钱包。</p>' +
+          '<p class="adp-lead">仅限<b>持有并绑定 .ailgns 主域名</b>的钱包 + DeBox <b id="adp-m-age-inline">注册满 10 天以上老号</b>（每个域名终身限领 1 次）。用新版二群海报<b>成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>，填好 3 位好友群昵称并上传 <b>1 张个人主页截图</b>（不用截群内入群记录），站长<b>人工核对通过后秒发</b>你的钱包。</p>' +
           '<div class="adp-perks">' +
             '<span class="adp-perk">' + IC.check + '<b>持域名并绑定主名字</b></span>' +
             '<span class="adp-perk">' + IC.check + '<b id="adp-m-age">注册＞10天老号</b></span>' +
@@ -444,7 +444,7 @@
         '<div id="adp-recent"><p class="muted">读取中…</p></div>' +
         '<details class="adp-rules"><summary><span>活动规则与防刷说明</span>' + IC.chev + '</summary>' +
           '<ul>' +
-            '<li><b>要有主名字</b>：收币钱包要持有并「设为主名字」一个 .ailgns（或 .lgns）域名，新注册的也行；<b>每个域名只能领 1 次</b>。<a href="#/names">去注册 →</a></li>' +
+            '<li><b>要有主名字</b>：收币钱包要持有并「设为主名字」一个 .ailgns 域名，新注册的也行；<b>每个域名只能领 1 次</b>。<a href="#/names">去注册 →</a></li>' +
             '<li><b>老号才能领</b>：DeBox 账号须<b id="adp-rule-age">注册满 10 天以上</b>，须附 1 张个人主页截图露出<b>「EVM 0x...」标识</b>和加入时间。</li>' +
             '<li><b>必须邀请 3 人进 DeBox 二群</b>：用新版带二群二维码海报或链接，成功邀请 <b>3 位好友加入 DeBox「Ailgns OTC2群」</b>（提醒好友进群前改名「志愿者+名字」），在领币台填写 3 位好友群昵称即可，无需截群内入群记录。</li>' +
             '<li><b>人工审核秒发</b>：站长在二群核对 3 位好友确已入群并确认老号主页后一键通过，系统立即链上直发 <span data-rew>5 LGNS</span>。</li>' +

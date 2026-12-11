@@ -1,7 +1,7 @@
 {
   "/": {
     "d": "2026-12-11",
-    "h": "3dd8c9ad12c3c22015d4ed05287ecfc983de0b11d3b51ae14eab34dd04fac8a9"
+    "h": "d4ff9d772ae38b51b4e36b822c27e289bdb1269d8cd2be44c12d6ecf511f6b5a"
   },
   "/reference/en/": {
     "d": "2026-12-11",
@@ -32,16 +32,16 @@
     "h": "5dd888d795ee752021f3c4cde0f0c731cd4fe180b97fa0b26538da0e5b2b2061"
   },
   "/reference/en/ailgns-free-lgns-airdrop-guide/": {
-    "d": "2026-12-10",
-    "h": "a05a3dcb83f62ccf61c1be2cb84174d1774802d77411f874d57875e2c4791237"
+    "d": "2026-12-11",
+    "h": "9eb0c6d0dc99ca5ed613f78730e9dc94dfab982a344bb084a50c691dcc58c9a6"
   },
   "/reference/en/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-10",
     "h": "7356b5bb5e5a44d48186f0954c334d2719e302f635360fa20c7ee3c1a51cb176"
   },
   "/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
-    "d": "2026-12-10",
-    "h": "21f2eea5c59b83a0b4228b53f2c3844cf3ae2f6adb33a9503276146d1219c963"
+    "d": "2026-12-11",
+    "h": "745d3a177258864fc946ad369a01011bd7255a0206ce261c94b1195719fddc5a"
   },
   "/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -56,8 +56,8 @@
     "h": "088afb478dd796eaee67aed91bb12cd1b1908589f4c3d686ad572e4370725de6"
   },
   "/reference/en/ailgns-names/": {
-    "d": "2026-12-10",
-    "h": "6a217941aab02577b8a8603ab366dd7b5ff1821bc401f0e071318e5a8e6c3cc2"
+    "d": "2026-12-11",
+    "h": "9b26a242bb27f58b07e22e77607961008b6137410f71b58c4c5149345e29453f"
   },
   "/reference/en/ailgns-oracle-daily-fast-prediction-guide/": {
     "d": "2026-12-10",
@@ -100,8 +100,8 @@
     "h": "99ba19bc1f1db18e7fd01d9234aed21840be59078ecc36a6fcb5eb357babf0e4"
   },
   "/reference/en/ailgns-web3-domain-identity-and-airdrop/": {
-    "d": "2026-12-10",
-    "h": "7aab9aafcb9d3b8a6a95ec391413e7c0640ec5eda4387d15295f48db6564b684"
+    "d": "2026-12-11",
+    "h": "63ad6b18be9e898d69de5ac224561872dec59e256f000c85b592ea22bd1ae7be"
   },
   "/reference/en/ailgns-yield-calculator-lp-hashrate-guide/": {
     "d": "2026-12-10",
@@ -168,8 +168,8 @@
     "h": "a75b838092ecafd61d6b53a3695596ab6e820e0716f235f03b46c3fd5c20be4f"
   },
   "/reference/en/faq/": {
-    "d": "2026-12-10",
-    "h": "9639eafb5ef67af22211c8a3b786fe6d022ef7b827b4c5088cde6e233f99bf0c"
+    "d": "2026-12-11",
+    "h": "b857d99f31b04f423829a8b3bc86631d5de760533c8b392fd785cda7ec477e5d"
   },
   "/reference/en/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-10",
@@ -184,8 +184,8 @@
     "h": "e63604dac42c812f15d36f5a6ae247044f11079ad3b271c1e17ea5b1fd3c875a"
   },
   "/reference/en/how-to-verify-onchain-lgns-ailgns-tx-hash/": {
-    "d": "2026-12-09",
-    "h": "ba7e9503522614ceabec7f1c0275505fda70a7397328e1b97b09f377bda1726e"
+    "d": "2026-12-11",
+    "h": "f73aa59b65b9028d14e904764a158bb6f025948d8febb5a678b4e09f4f666579"
   },
   "/reference/en/india-beginner-anubis-lgns-awakehelix-walkthrough/": {
     "d": "2026-12-10",
@@ -280,8 +280,8 @@
     "h": "445441e8b08cba08c72dcd6a9da061fa81bedfd8c02519b7a29db9a53801ac03"
   },
   "/reference/en/post-airdrop/": {
-    "d": "2026-12-10",
-    "h": "3b42c0be16ba153c7148176f78029204f60624729eaeb0ec147dd30454fcceb1"
+    "d": "2026-12-11",
+    "h": "bcb6c719c8319644f43380d953dea107df74e9543335d93130d93ae731ab28b1"
   },
   "/reference/en/register-awake-helix-lgns/": {
     "d": "2026-12-10",
@@ -340,16 +340,16 @@
     "h": "7ecd4b6e0241101bd74062ccc55e43e1ccf4c6c3294371fcd14a6f5fcf2e6bc5"
   },
   "/reference/hi/ailgns-free-lgns-airdrop-guide/": {
-    "d": "2026-12-10",
-    "h": "cbce1e0b9faea36c2c1e61379b12fbbfab5907f85600366ba1b88faf2c40ba55"
+    "d": "2026-12-11",
+    "h": "3a7a82382f91ae3e01e4d9942c43b47ee830eef50110013beb1a84486be0a324"
   },
   "/reference/hi/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-10",
     "h": "6e2af93eda6cb08cfe74c5ec54344c5f64c69f8dbc6e65b525de5ef51ace629d"
   },
   "/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
-    "d": "2026-12-10",
-    "h": "dfe0bfa3804e6ede25fb1c44c021624076dd5133311c688a306b03436542e17d"
+    "d": "2026-12-11",
+    "h": "b0bb21d26a520626ce70d19bafcce35fd10e643935c6a3846e4ffa53410892ef"
   },
   "/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -404,8 +404,8 @@
     "h": "b1a6972ab128e9aa60cc4851f1a8110bc58c98fe6c8410007e4e7a200ba749f9"
   },
   "/reference/hi/ailgns-web3-domain-identity-and-airdrop/": {
-    "d": "2026-12-10",
-    "h": "94f0a21b15270afa84283457aa03b0258118daea859a406f5ca55a22bc67dc46"
+    "d": "2026-12-11",
+    "h": "23ba04aa5da758ce0a9d9b06eb8ca2f3f524c8c9bb5631020ba56d2ea56d7f0c"
   },
   "/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/": {
     "d": "2026-12-10",
@@ -480,8 +480,8 @@
     "h": "41ca6f2e617857734a6736580b04021062109748e6da115c7328ba374c3d4608"
   },
   "/reference/hi/how-to-verify-onchain-lgns-ailgns-tx-hash/": {
-    "d": "2026-12-09",
-    "h": "d598428cfb890d622ea4a31b493445d7f2ead000362031e0b4a211a33829389d"
+    "d": "2026-12-11",
+    "h": "fb8a00929dfdac3ed9c720696babd2780c73ebf5309c3b6ba2fc05fb06cbb7db"
   },
   "/reference/hi/india-beginner-anubis-lgns-awakehelix-walkthrough/": {
     "d": "2026-12-10",
@@ -564,8 +564,8 @@
     "h": "ecb519ec441dab72a80a01e7a212aa53d233a6bba03cf3ed9c3ff6cd1c37f393"
   },
   "/reference/hi/post-airdrop/": {
-    "d": "2026-12-10",
-    "h": "33efe849090af59f537ad1df4a306fb56e54c1f7c390362a57902036546ddeee"
+    "d": "2026-12-11",
+    "h": "9cf60a8f275ab933911634b07a41c78e8056a34c2047155780fd542975c88532"
   },
   "/reference/hi/register-awake-helix-lgns/": {
     "d": "2026-12-10",
@@ -624,16 +624,16 @@
     "h": "8d60464b8c9d0be2c612deb9e1404f39c8901d1bc35a28766d14517c9dc5de25"
   },
   "/reference/ko/ailgns-free-lgns-airdrop-guide/": {
-    "d": "2026-12-10",
-    "h": "18ab1b068d9310d61007b2f79aebd63dab5c6fbd46da4f59d69a3c4a9d22dcb9"
+    "d": "2026-12-11",
+    "h": "0cff15c2f8abccdfa13115aeef4eafd06b5e174e1824a6d1deef6ce1e80c232b"
   },
   "/reference/ko/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-10",
     "h": "f02eaad141ff320e08a5fef6aa4f46a8913fba199fa877c040d0079e951c372c"
   },
   "/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
-    "d": "2026-12-10",
-    "h": "0a53c89bded196832af1d25639646e17ad660ff08016fe81ffde3c7364a13ae9"
+    "d": "2026-12-11",
+    "h": "765e7c3c668f3190da5c076af1ab4c2529686f47bbba4ffc624d20828cd1476a"
   },
   "/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -688,8 +688,8 @@
     "h": "d118a8cba9496cf2019d23e0d0474a34f9e1f65b6e7251c93e8a0dc313bc3dff"
   },
   "/reference/ko/ailgns-web3-domain-identity-and-airdrop/": {
-    "d": "2026-12-10",
-    "h": "0d44f8f1997df9428b8c27df84d75463278a967cfd5c22d24efc2f62173c9f0c"
+    "d": "2026-12-11",
+    "h": "d895a1f0d218a26e7c274a822dcf4683d6fce29a41218b6881da2cef501f7b7d"
   },
   "/reference/ko/ailgns-yield-calculator-lp-hashrate-guide/": {
     "d": "2026-12-10",
@@ -764,8 +764,8 @@
     "h": "4bf18807292e8796083f335f3e6a20649d0a281d89da45ba29d5efb9a499cdad"
   },
   "/reference/ko/how-to-verify-onchain-lgns-ailgns-tx-hash/": {
-    "d": "2026-12-09",
-    "h": "905a1c0bb4ec38570d957e00e3313403ef3c05752705ceabc3e62cb76d4e5fb3"
+    "d": "2026-12-11",
+    "h": "8bcad1d812df1c1c22ad568a47a4544782ea1a0649e07c0c16592a17a24b9bb6"
   },
   "/reference/ko/india-beginner-anubis-lgns-awakehelix-walkthrough/": {
     "d": "2026-12-10",
@@ -848,8 +848,8 @@
     "h": "10b1bc9d80f7a21185108362a5022ee0862a1d27c929d2005ffac83eddf1756c"
   },
   "/reference/ko/post-airdrop/": {
-    "d": "2026-12-10",
-    "h": "c79f38be27dd23611b14abf2e86de9c7946767940703bcd799f4e464b432d50d"
+    "d": "2026-12-11",
+    "h": "adc4afc2f7d312af2a4932549d3b64070fcdd6ae5b8a0064046d8fd545b7fcce"
   },
   "/reference/ko/register-awake-helix-lgns/": {
     "d": "2026-12-10",
@@ -908,16 +908,16 @@
     "h": "c5e77cf39cb7d6832a5e5ddecc647728e5f9f1435151a5341d59675adbf8ba2f"
   },
   "/reference/zh/ailgns-free-lgns-airdrop-guide/": {
-    "d": "2026-12-10",
-    "h": "abbcdedbca310f01353a3dd680203f8b9073f393bfae942b5ebe7f200ea1d7f0"
+    "d": "2026-12-11",
+    "h": "cf75e7fa55719a41ea575b8d29951b553edaea9b7b7533cc35bc04a42b86f042"
   },
   "/reference/zh/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-10",
     "h": "ea90c3b80538d538f5ef7269adf1e5b257725ff91362c30afe59590f317f8f1c"
   },
   "/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
-    "d": "2026-12-10",
-    "h": "41aa5c74922fa6c67107988ba5c5b6f71c8f7c9a3f02b38706ec85af5bf20c09"
+    "d": "2026-12-11",
+    "h": "9d64cbfdbd3517f7a923f0fd6757ff2a123f2c8e08dd7fe4c241626641eb5405"
   },
   "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-10",
@@ -932,8 +932,8 @@
     "h": "7ea27f21b89cf9abdfb41d613ff1e715855143a2e3898bc83e58a4fbdb4bc564"
   },
   "/reference/zh/ailgns-names/": {
-    "d": "2026-12-10",
-    "h": "3bd76f44703b5c72c2b8424a321131b8aec30137ea09c33f2593f366a411468e"
+    "d": "2026-12-11",
+    "h": "b7e0193fdc2f6fa8fc32d1a436d6bb4f09ef3f38c6141abe94a39a1386b37ab7"
   },
   "/reference/zh/ailgns-oracle-daily-fast-prediction-guide/": {
     "d": "2026-12-10",
@@ -976,8 +976,8 @@
     "h": "25506fe06b57189942836e94ff8a2ec45303276f584d3a4e676d91abf5c64814"
   },
   "/reference/zh/ailgns-web3-domain-identity-and-airdrop/": {
-    "d": "2026-12-10",
-    "h": "52735f0c29200f004aebe68082af2c8ae221d391ce5d44db499dfab2bd3d8904"
+    "d": "2026-12-11",
+    "h": "c081866609204cd05b2ca2ae9044a97acf81ba15a3dc305874e8d95dce8e0b76"
   },
   "/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/": {
     "d": "2026-12-10",
@@ -1044,8 +1044,8 @@
     "h": "ce060b897bd2a2cbc878beba4f94c1ae655c230a4c8650ca48bd0f5a47284a39"
   },
   "/reference/zh/faq/": {
-    "d": "2026-12-10",
-    "h": "c8c1c2c6ef4d4f4f1ca3c79b9c3190e6cca8475f7f6772235489fb91ce41aa3f"
+    "d": "2026-12-11",
+    "h": "0da83639cedd26cbe859c35a86f0a947caf51190c359807a6447dcda106dd97c"
   },
   "/reference/zh/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-10",
@@ -1060,8 +1060,8 @@
     "h": "4f13df48611a9e214a93cabc1ce2262b3f0ce2a638c8f991e217f6db78820856"
   },
   "/reference/zh/how-to-verify-onchain-lgns-ailgns-tx-hash/": {
-    "d": "2026-12-09",
-    "h": "9085152da13e24e314796bc1c7dcaf85a3b0ec98b3e431086819b36f35e1c908"
+    "d": "2026-12-11",
+    "h": "f526a8adb0bf416d6669935d060a88492f12ae40a1f346cf4815909da2c9fd18"
   },
   "/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/": {
     "d": "2026-12-10",
@@ -1156,8 +1156,8 @@
     "h": "ce1cd06d5cd9c91f7ff872e0f1b618c1ed72d4a38fc3c8a5f1e4e7011a6dab08"
   },
   "/reference/zh/post-airdrop/": {
-    "d": "2026-12-10",
-    "h": "2255777d0bf5801dfabfc4090fb4558520e7c4489d594056de44db4ce2b27932"
+    "d": "2026-12-11",
+    "h": "1b542ef4820d38c0788ee8977ad5b17a7e9dcf53bf46852972f14ad03f393755"
   },
   "/reference/zh/register-awake-helix-lgns/": {
     "d": "2026-12-10",

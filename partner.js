@@ -1567,7 +1567,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
           if (!r.a) {
             st.checking = false;
             st.to = "";
-            st.ver = { valid: false, err: r.badFmt ? "请输入完整的 0x 地址，或以 .ailgns / .lgns 结尾的域名" : ("域名 " + raw + " 尚未注册或未绑定地址") };
+            st.ver = { valid: false, err: r.badFmt ? "请输入完整的 0x 地址，或以 .ailgns 结尾的域名" : ("域名 " + raw + " 尚未注册或未绑定地址") };
             paintModal();
             return;
           }
@@ -1662,7 +1662,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
             (st.hint ? ('<p class="muted ptn-tx-hint">' + esc(st.hint) + "</p>") : "") +
 
             (isFree
-              ? ('<div class="ptn-tx-find"><input id="ptn-tx-q" type="text" value="' + esc(opts._q || st.to || "") + '" placeholder="输入 .ailgns / .lgns 域名 或 0x 地址"><button type="button" class="ptn-qtx pri" id="ptn-tx-chk">🔍 核验</button></div>')
+              ? ('<div class="ptn-tx-find"><input id="ptn-tx-q" type="text" value="' + esc(opts._q || st.to || "") + '" placeholder="输入 .ailgns 域名 或 0x 地址"><button type="button" class="ptn-qtx pri" id="ptn-tx-chk">🔍 核验</button></div>')
               : "") +
 
             verHtml +
@@ -1858,7 +1858,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       };
     });
     var freeBtn = document.getElementById("ptn-free-tx");
-    if (freeBtn) freeBtn.onclick = function () { openModal({ free: true, tok: "DAI", hint: "输入 .ailgns / .lgns 域名或 0x 地址，自动双向核验域名 + 官方白名单 + 黑名单后直转。" }); };
+    if (freeBtn) freeBtn.onclick = function () { openModal({ free: true, tok: "DAI", hint: "输入 .ailgns 域名或 0x 地址，自动双向核验域名 + 官方白名单 + 黑名单后直转。" }); };
   }
 
   function load(rid) {

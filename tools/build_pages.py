@@ -232,8 +232,8 @@ def copy(lang, topic, c):
             return {
                 'label': '域名',
                 'title': '.ailgns 域名是什么？怎么注册、续费和转让？',
-                'description': '.ailgns 和 .lgns 是 Anubis 链上的名字（NFT）。本页说明价格（每年 5 DAI 起）、注册步骤、续费和 90 天宽限期、转赠与域名市场，以及什么是创世域名。',
-                'lead': '.ailgns 和 .lgns 是 Anubis 链上的名字，一个名字就是一个 NFT，归你自己的钱包。设为主名字后，你的地址在 ailgns.dev 全站显示成这个名字。在网站顶部的「域名」栏目注册：英文 5 位以上或中文 3 字以上每年 5 DAI，可以买 1 到 100 年，用 DAI 或 AiLGNS 付。买卖币不需要域名。',
+                'description': '.ailgns 是 Anubis 链上的链上身份域名（NFT）。本页说明价格（每年 5 DAI 起）、注册步骤、续费和 90 天宽限期、转赠与域名市场，以及什么是创世域名。',
+                'lead': '.ailgns 是 Anubis 链上的链上名字，一个名字就是一个 NFT，归你自己的钱包。设为主名字后，你的地址在 ailgns.dev 全站显示成这个名字。在网站顶部的「域名」栏目注册：英文 5 位以上或中文 3 字以上每年 5 DAI，可以买 1 到 100 年，用 DAI 或 AiLGNS 付。买卖币不需要域名。',
                 'buttons': [('打开域名页', '/#/names'), ('打开 AiLGNS 账本', '/#/scan')],
                 'sections': [
                     ('price', '价格和取名规则', [('ul', [
@@ -275,8 +275,8 @@ def copy(lang, topic, c):
         return {
             'label': 'Names',
             'title': 'What are .ailgns names? How to register, renew and transfer one',
-            'description': '.ailgns and .lgns are names (NFTs) on the Anubis chain: prices from 5 DAI a year, registration, renewal and the 90-day grace period, transfers and Genesis names.',
-            'lead': '.ailgns and .lgns are names on the Anubis chain. Each name is an NFT that belongs to your own wallet. Once you set one as your primary name, your address is shown as that name across ailgns.dev. Register under “Names” at the top of the site: an English name of 5 or more characters, or a Chinese name of 3 or more characters, costs 5 DAI a year; you can buy 1 to 100 years and pay in DAI or AiLGNS. You do not need a name to trade coins.',
+            'description': '.ailgns are on-chain identity names (NFTs) on the Anubis chain: prices from 5 DAI a year, registration, renewal and the 90-day grace period, transfers and Genesis names.',
+            'lead': '.ailgns are on-chain names on the Anubis chain. Each name is an NFT that belongs to your own wallet. Once you set one as your primary name, your address is shown as that name across ailgns.dev. Register under “Names” at the top of the site: an English name of 5 or more characters, or a Chinese name of 3 or more characters, costs 5 DAI a year; you can buy 1 to 100 years and pay in DAI or AiLGNS. You do not need a name to trade coins.',
             'buttons': [('Open the Names page', '/#/names'), ('Open AiLGNS ledger', '/#/scan')],
             'sections': [
                 ('price', 'Prices and naming rules', [('ul', [

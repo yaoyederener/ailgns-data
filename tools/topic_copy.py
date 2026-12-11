@@ -49,7 +49,7 @@ COPY = {
             "title": "怎样核对 DeBox 发帖空投资格和申请状态？",
             "answer": "先打开 AiLGNS OTC 的发帖空投页，核对当天的活动状态、DeBox 账号年龄、主名字要求、奖励与名额。发帖后还需提交证明并通过审核，到账以 Anubis 交易记录为准。",
             "steps": [
-                ("先查资格", "连接用于收币的 Anubis 钱包，查看页面的资格检查。如果活动要求主名字，钱包须持有 .ailgns 或 .lgns 域名并设为主名字。按页面的一人一次规则参与。"),
+                ("先查资格", "连接用于收币的 Anubis 钱包，查看页面的资格检查。如果活动要求主名字，钱包须持有 .ailgns 域名并设为主名字。按页面的一人一次规则参与。"),
                 ("准备自己的动态和截图", "在自己的 DeBox 动态发一条符合活动说明的内容，附上 https://ailgns.dev/ 。准备一至两张截图，显示已发布的动态、主页上的 EVM 标识和加入时间。避免把无关聊天或通知截进去。"),
                 ("核对后提交", "填写 DeBox 昵称或 ID、账号天数，再上传截图。帖子链接可选。提交时核对钱包里的签名文字，包括收币地址、DeBox 账号和日期。活动申请只需要消息签名，遇到代币授权或转账请求请取消。"),
                 ("查审核和到账", "用同一钱包查看进度。退回时先看原因，修正材料后再提交。若已发放，用交易详情链接核对收币地址和转账记录。活动公示可能同时显示 DeBox 昵称、域名和交易信息。"),
@@ -95,7 +95,7 @@ COPY = {
             "title": "How do I check eligibility and status for the DeBox post airdrop?",
             "answer": "Check the AiLGNS OTC campaign page for its current status, minimum DeBox account age, primary-name requirement, reward and remaining quota. After publishing a post, submit evidence for review. The Anubis transfer record confirms payment.",
             "steps": [
-                ("Check your wallet’s eligibility", "Connect the Anubis wallet that would receive the reward. If a primary name is required, the wallet must own a .ailgns or .lgns name and have it set as primary. Follow the campaign’s one-claim-per-person rule."),
+                ("Check your wallet’s eligibility", "Connect the Anubis wallet that would receive the reward. If a primary name is required, the wallet must own a .ailgns name and have it set as primary. Follow the campaign’s one-claim-per-person rule."),
                 ("Prepare the post and evidence", "Publish one qualifying post on your own DeBox feed with https://ailgns.dev/ in the post. Prepare one or two screenshots showing the published post, your profile’s EVM identifier and the date you joined. Keep unrelated chats and notifications out of the screenshots."),
                 ("Read the message before signing", "Enter your DeBox nickname or ID and account age in days, then upload the screenshots. The post link is optional. Check the receiving address, DeBox account and date in the wallet message. The claim requires a message signature. Decline any token approval or transfer request."),
                 ("Check review and payment", "Reopen the page with the same wallet for the status. If the application is returned, read the reason before correcting it. Once marked paid, open the transaction details and verify the transfer and recipient. The public payout list may link your nickname, domain and transaction."),
@@ -141,7 +141,7 @@ COPY = {
             "title": "DeBox 게시물 에어드롭의 참여 자격과 신청 상태는 어떻게 확인하나요?",
             "answer": "AiLGNS OTC 이벤트 페이지에서 진행 여부, DeBox 가입 기간, 기본 이름 조건, 보상과 남은 인원을 확인하세요. 게시물을 올린 뒤 증빙 자료를 제출하면 심사를 받습니다. 지급 여부는 Anubis 전송 기록에서 확인할 수 있습니다.",
             "steps": [
-                ("수령 지갑의 참여 조건 확인", "보상을 받을 Anubis 지갑을 연결하세요. 기본 이름이 필요한 경우 해당 지갑이 .ailgns 또는 .lgns 도메인을 소유하고 그 이름을 기본 이름으로 설정해야 합니다. 이벤트는 1인 1회 신청 기준입니다."),
+                ("수령 지갑의 참여 조건 확인", "보상을 받을 Anubis 지갑을 연결하세요. 기본 이름이 필요한 경우 해당 지갑이 .ailgns 도메인을 소유하고 그 이름을 기본 이름으로 설정해야 합니다. 이벤트는 1인 1회 신청 기준입니다."),
                 ("게시물과 증빙 준비", "본인의 DeBox 피드에 이벤트 조건에 맞는 게시물 한 건을 올리고 https://ailgns.dev/ 를 포함하세요. 게시된 글, 프로필의 EVM 식별 정보와 가입 시점이 보이도록 화면을 한두 장 캡처하세요. 무관한 대화와 알림은 화면에 포함하지 마세요."),
                 ("서명할 메시지 확인", "DeBox 닉네임 또는 ID, 가입 후 경과 일수를 입력하고 캡처 이미지를 올리세요. 게시물 링크는 선택 사항입니다. 지갑 메시지에서 수령 주소, DeBox 계정과 날짜를 대조하세요. 신청에는 메시지 서명이 필요합니다. 토큰 사용 승인이나 송금 요청이 뜨면 취소하세요."),
                 ("심사와 지급 기록 조회", "같은 지갑을 연결해 진행 상태를 확인하세요. 반려된 경우 사유를 확인한 뒤 자료를 수정하세요. 지급 완료로 표시되면 거래 상세에서 수령 주소와 전송 내역을 확인하세요. 공개 지급 내역에는 닉네임, 도메인과 거래 정보가 함께 표시될 수 있습니다."),
@@ -187,7 +187,7 @@ COPY = {
             "title": "DeBox पोस्ट वाले एयरड्रॉप की पात्रता और आवेदन की स्थिति कैसे जाँचें?",
             "answer": "AiLGNS OTC के अभियान पेज पर देखें कि आवेदन खुले हैं या नहीं, DeBox खाता कितना पुराना होना चाहिए, प्राथमिक नाम की क्या शर्त है और कितना पुरस्कार तथा कोटा उपलब्ध है। पोस्ट प्रकाशित करने के बाद प्रमाण जमा करना और समीक्षा पूरी होना ज़रूरी है। भुगतान की पुष्टि Anubis के लेनदेन रिकॉर्ड से करें।",
             "steps": [
-                ("वॉलेट की पात्रता जाँचें", "जिस Anubis वॉलेट में पुरस्कार लेना है, उसे जोड़ें। अगर प्राथमिक नाम अनिवार्य है, तो उसी वॉलेट के पास .ailgns या .lgns डोमेन होना चाहिए और वह उसके प्राथमिक नाम के रूप में सेट होना चाहिए। अभियान के अनुसार एक व्यक्ति एक बार दावा कर सकता है।"),
+                ("वॉलेट की पात्रता जाँचें", "जिस Anubis वॉलेट में पुरस्कार लेना है, उसे जोड़ें। अगर प्राथमिक नाम अनिवार्य है, तो उसी वॉलेट के पास .ailgns डोमेन होना चाहिए और वह उसके प्राथमिक नाम के रूप में सेट होना चाहिए। अभियान के अनुसार एक व्यक्ति एक बार दावा कर सकता है।"),
                 ("अपनी पोस्ट का प्रमाण तैयार करें", "अपने DeBox फ़ीड पर अभियान की शर्तों के अनुरूप एक पोस्ट प्रकाशित करें और उसमें https://ailgns.dev/ जोड़ें। एक या दो स्क्रीनशॉट में प्रकाशित पोस्ट, प्रोफ़ाइल की EVM पहचान और खाता बनाने की तारीख दिखाएँ। निजी चैट और असंबंधित सूचनाएँ स्क्रीनशॉट से बाहर रखें।"),
                 ("संदेश पढ़कर हस्ताक्षर करें", "अपना DeBox उपनाम या आईडी और खाता बने कितने दिन हुए हैं, यह भरें। स्क्रीनशॉट अपलोड करें। पोस्ट का लिंक देना वैकल्पिक है। वॉलेट में संदेश पर हस्ताक्षर करने से पहले उसमें प्राप्तकर्ता का पता, DeBox खाता और तारीख जाँचें। टोकन खर्च करने की अनुमति या धन भेजने का अनुरोध आए तो उसे रद्द करें।"),
                 ("समीक्षा और भुगतान की स्थिति देखें", "उसी वॉलेट से पेज खोलकर प्रगति देखें। आवेदन लौटाया जाए तो कारण पढ़कर प्रमाण सुधारें। भुगतान हो चुका दिखे तो लेनदेन के विवरण में राशि और प्राप्तकर्ता का पता जाँचें। सार्वजनिक भुगतान सूची में आपका उपनाम, डोमेन और लेनदेन एक साथ दिख सकते हैं।"),

@@ -10,7 +10,7 @@
       "sameAs": [
         "https://github.com/yaoyederener/ailgns-data"
       ],
-      "description": "Open-source non-custodial AiLGNS / LGNS OTC escrow and Anubis Chain (Chain ID 6714) reference toolkit. 0% maker fee, 1% taker fee, immutable escrow contracts.",
+      "description": "Open-source non-custodial AiLGNS OTC escrow, LP Carpool, .ailgns on-chain domain hub, and Anubis Chain (Chain ID 6714) reference toolkit. 0% maker fee, 1% taker fee, immutable escrow contracts.",
       "knowsLanguage": [
         "zh-Hans",
         "en",

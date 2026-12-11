@@ -27,8 +27,7 @@ VERIFIED_ADDRESSES = {
     "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818",  # OTC Escrow LGNS
     "0x2b0ab121d60f823fffc4cef75af26055df388e2b",  # OTC Escrow gLGNS
     "0xfeeaa5f8a104836d15b492399b2ea587a41c4771",  # OTC Escrow LP
-    "0xbc408e9d7350967e7247c917a086cb4ece0ed988",  # .ailgns Domain Registry
-    "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3",  # .lgns Domain Registry
+    "0xbc408e9d7350967e7247c917a086cb4ece0ed988",  # .ailgns Domain Registry (sole promoted domain)
     "0x5b4946b040d1cc4730a54949c51bbdb622258389",  # LP Carpool sole official EOA vault (官方撮合地址.ailgns)
 }
 
@@ -78,7 +77,7 @@ ALLOWED_SOURCE_URLS = {
 }
 
 FORBIDDEN_RE = re.compile(
-    r"browser\.anubispace\.org|<script|javascript:|稳赚不赔|保本收益|保证赚钱|guaranteed profit|risk[- ]?free profit|원금\s*보장",
+    r"browser\.anubispace\.org|(?<![A-Za-z0-9_])\.lgns\b|<script|javascript:|稳赚不赔|保本收益|保证赚钱|guaranteed profit|risk[- ]?free profit|원금\s*보장",
     re.I,
 )
 CJK_RE = re.compile(r"[\u4e00-\u9fff]")
@@ -122,6 +121,7 @@ STRICT VERIFIED FACTS (NEVER invent any other contract address or fee):
 HARD RULES:
 1. Output STRICT JSON ONLY (no markdown fences, no commentary outside JSON).
 2. NEVER mention browser.anubispace.org — always use https://ailgns.dev/#/scan for explorer lookups.
+2b. BRAND & DOMAIN POSITIONING (MANDATORY): Our platform positions around AiLGNS and `.ailgns` on-chain domains ONLY. NEVER promote, recommend, or mention `.lgns` domains anywhere in title, answer, steps, or FAQ — always refer exclusively to `.ailgns`.
 3. NEVER invent any 0x address not listed above.
 4. NEVER promise profits, guaranteed returns, or financial advice. Remind users never to share private keys or recovery phrases.
 5. In `en`, `ko`, and `hi` locales, use ZERO Chinese characters (no Hanzi/CJK). Write natural, idiomatic English, Korean (한국어), and modern Hindi (हिन्दी + natural Hinglish search terms where helpful, e.g. INR/Rupees).
