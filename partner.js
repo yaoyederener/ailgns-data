@@ -91,12 +91,23 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       '<div class="ptn-ast ' + (wait ? "wait" : "done") + '">' + (wait ? "<b>⏳ 等待分配</b><span>中转地址里还有 " + fm(tr.ail, 4) + " AiLGNS 没分</span>" : "<b>✅ 已分配</b><span>中转地址已转空</span>") +
       (j.canWrite ? '<button type="button" class="nm-go" id="ptn-adone">📣 我已分配，通知他们</button>' : "") + '<small class="muted" id="ptn-ast">' + (lg[0] ? "上次通知 " + tm(lg[0].t) + " · " + (lg[0].ail != null ? fm(lg[0].ail, 4) + " AiLGNS" : "≈ " + fm(lg[0].total, 0) + " DAI") : "") + "</small></div>";
     var hist = lg.length ? '<details class="ptn-ahist"><summary>📜 分配记录（' + lg.length + ' 次）</summary>' + lg.slice(0, 20).map(function (x) { return "<div><b>" + tm(x.t) + "</b> 合计 " + (x.ail != null ? fm(x.ail, 4) + " AiLGNS" : "≈ " + fm(x.total, 0) + " DAI") + "<small class=\"muted\"> · " + x.parts.map(function (y) { return esc(y.n) + " " + y.p + "% " + (y.ail != null ? fm(y.ail, 4) : fm(y.amt, 0)); }).join(" / ") + "</small></div>"; }).join("") + "</details>" : "";
-    return st + hist + '<details class="ptn-ald"><summary>📊 运营分配统计（中转地址累计已转 ' + fm(tot, 4) + ' AiLGNS）</summary><div class="ptn-alloc">' + L.map(function (y) {
+    var inner = st + hist + '<details class="ptn-ald"><summary>📊 运营分配统计（中转地址累计已转 ' + fm(tot, 4) + ' AiLGNS）</summary><div class="ptn-alloc">' + L.map(function (y) {
       var g = y.got || {}, real = tot ? Math.round(g.ail / tot * 1000) / 10 : 0;
       return '<div class="ptn-al"><div class="ptn-alh"><b>' + esc(y.n) + " " + y.p + '%</b><a class="mono" href="#/scan/' + y.a + '">' + y.a.slice(0, 6) + "…" + y.a.slice(-4) + " →</a></div>" +
         (g.err ? '<p class="muted">读取失败，稍后刷新</p>' : '<div class="ptn-alv"><span>已转 <b>' + fm(g.ail || 0, 4) + " AiLGNS</b></span><span>实际占比 <b" + (tot && Math.abs(real - y.p) > 5 ? ' class="warn"' : "") + ">" + real + "%</b></span><span>" + (g.n || 0) + " 笔</span></div>" +
         '<small class="muted">≈ ' + fm(g.value || 0, 0) + " DAI（按现价）" + (g.last ? " · 最近 " + tm(g.last) : "") + "</small>" + ((g.txs || []).length ? '<details class="ptn-atxd"><summary>查看最近 ' + g.txs.length + ' 笔转账明细</summary><div class="ptn-atx">' + g.txs.map(function (x) { return '<a href="#/scan/' + x.h + '"><span>' + tm(x.t) + "</span><b>" + fm(x.v, 4) + " AiLGNS</b><small>查看转账 →</small></a>"; }).join("") + "</div></details>" : "")) + "</div>";
     }).join("") + '<p class="muted">四个地址合计已转 <b>' + fm(tot, 4) + ' AiLGNS</b>。「实际占比」和设定比例差 5% 以上会标红。</p></div></details>';
+    if (!j.canWrite) return inner;
+    var badge = wait
+      ? '<span class="ptn-fdc bad">⏳ 待分 ' + fm(tr.ail, 4) + " AiLGNS</span>"
+      : '<span class="ptn-fdc ok">✅ 中转已转空</span>';
+    return '<details class="ptn-fold' + (wait ? " warn" : "") + '" id="ptn-alloc-fold"' + (wait ? " open" : "") + '>' +
+      '<summary class="ptn-fold-sum">' +
+        '<span class="ptn-fold-l"><b>🤝 合伙人分账中转</b>' + badge + '<small class="muted">累计已转 ' + fm(tot, 4) + " AiLGNS" + (lg[0] ? " · 上次通知 " + tm(lg[0].t) : "") + '</small></span>' +
+        '<em class="ptn-fold-ic">▾</em>' +
+      '</summary>' +
+      '<div class="ptn-fold-body">' + inner + '</div>' +
+    '</details>';
   }
   function login(rid, msg) {
     A.app.innerHTML = '<section class="card ptn-login"><h2>🤝 合伙人面板</h2><p class="muted">输入查看口令。合伙人只能看，站长口令还能改分配比例和计划。</p>' +
@@ -574,49 +585,178 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         };
       }
     };
-    // 🏆 奖池需转多少钱（只给站长口令看）：数字由 lib/partner.js poolNeed 算
-    // 💰 资金一览（站长 2026-11-17）：三个奖池各要不要补、补多少，做市机器人钱包今天赚 / 亏多少。数字由 lib/partner.js fundsView 算，只给站长口令看
+    // 💸 站长转账与资金总览（2026-12-11 精简重构）：
+    //   ① 置顶「⚡ 需要你转的钱」行动清单（只列现在真的要补钱 / 待分账的项，一目了然，一键网页直转）
+    //   ② 紧接「✅ 当前不用转 · 其它资金池」（对称 3 列紧凑卡，长文字收进「明细 ▾」，随时也能点直转）
+    //   ③ 合伙人分账、自动补 Gas、每日奖池规则对账：全部正常时折叠为 1 行绿条，有异常/待处理自动展开
     var fundsH = "";
-    if (j.canWrite && j.funds && j.funds.length) {
-      fundsH = '<div class="ptn-fhd" style="margin:14px 0 8px"><h3 class="ad-h" style="margin:0">💰 资金一览 · 哪个池子要补钱</h3><button type="button" class="ptn-qtx pri" id="ptn-free-tx">⚡ 查域名 / 自由转账</button></div><div class="ptn-fd">' + j.funds.map(function (f) {
-        var bad = f.need > 0 || /⚠️/.test(f.st || "");
-        var big = f.bal == null ? "读不到" : fm(f.bal, 2);
-        var chip = f.need > 0 ? '<span class="ptn-fdc bad">要补 ' + fm(f.need, 0) + " DAI</span>" : f.need === 0 ? '<span class="ptn-fdc ok">✅ 不用补</span>' : "";
-        if (f.k === "gen" && f.left != null) chip = f.left > 0 ? '<span class="ptn-fdc bad">离发放还差 ' + fm(f.left, 0) + " DAI</span>" : '<span class="ptn-fdc ok">✅ 满了，可以发放</span>'; /* 创世分红奖池：满 500 发一次，不是「必须补」 */
-        var day = f.k === "mm" && f.delta != null ? '<div class="ptn-fdd">今天 <b class="' + (f.delta >= 0 ? "up" : "down") + '">' + (f.delta >= 0 ? "+" : "") + fm(f.delta, 2) + " DAI</b>" + (f.pc != null ? " · 昨天（" + esc(f.pd || "") + "）收在 " + fm(f.pc, 2) : "") + "</div>" : "";
-        var sugDai = f.need > 0 ? Math.ceil(f.need) : (f.k === "gen" && f.left > 0 ? Math.ceil(f.left) : "");
-        var btnLbl = sugDai ? ("⚡ 直转 " + sugDai + " DAI") : "⚡ 网页直转";
-        return '<div class="ptn-fdr' + (bad ? " bad" : "") + '"><div class="ptn-fdh"><b>' + esc(f.n) + "</b>" + chip + '</div><div class="ptn-fdb"><b>' + big + "</b><small>" + esc(f.unit || "DAI") + "</small></div>" + day +
-          '<p class="ptn-fds">' + esc(f.st || "") + "</p>" + (f.led ? '<p class="ptn-fdl">' + esc(f.led) + "</p>" : "") + '<p class="muted ptn-fdt">' + esc(f.tip || "") + "</p>" +
-          '<div class="ptn-fd-dm" data-ptn-dm="' + esc(f.a) + '"></div>' +
-          '<div class="ptn-fda ptn-fda-col"><div class="ptn-fda-top"><a class="mono" href="#/scan/' + f.a + '">' + f.a.slice(0, 8) + "…" + f.a.slice(-6) + ' ›</a><button type="button" class="ghost" data-fdcp="' + f.a + '">📋 复制</button></div><button type="button" class="ptn-qtx pri ptn-fd-tx" data-ptn-tx="' + esc(f.a) + '" data-tx-n="' + esc(f.n) + '" data-tx-tok="DAI" data-tx-amt="' + esc(sugDai) + '" data-tx-hint="' + esc(f.st || f.tip || "向该资金池补充 DAI（Anubis 链）") + '">' + btnLbl + '</button></div></div>';
-      }).join("") + '</div><p class="muted ptn-dn">每 5 分钟更新。往哪个池子补钱，直接点「⚡ 网页直转」从网页一键发起（自动双向核验 .ailgns 域名 + 官方地址，杜绝复制出错）。</p>';
-    }
     var nd = j.need, needH = "";
-    if (j.canWrite && nd) {
-      var ailEq = nd.price ? nd.left / nd.price : 0;
-      needH = '<h3 class="ad-h">🏆 奖池需转多少钱 <a class="ptn-ndl" href="#/scan/' + nd.a + '">看奖池钱包 ›</a></h3><div class="ptn-need">' +
-        (nd.bot ? '<div class="ptn-ndv">' + (nd.left > 0 ? "还需转 <b>" + fm(nd.left, 2) + "</b> DAI" : "✅ 现在不用转") + "</div>" +
-          (nd.left > 0 ? '<p class="muted ptn-dn">转 DAI 或 AiLGNS 都行；全用 AiLGNS 的话约 ' + fm(ailEq, 4) + " 枚（现价 " + fm(nd.price, 0) + "）。</p>" : (nd.over > 0 ? '<p class="muted ptn-dn">已经比规则多转了 ' + fm(nd.over, 2) + " DAI。</p>" : "")) +
-          '<div class="ptn-rr"><span><b>按规则应进奖池</b><small>11-15 02:35 机器人停止自动转之后累计：DAI、AiLGNS 付的域名费 × 70%</small></span><span class="m">' + fm(nd.dueDai, 2) + " DAI<small>+ " + fm(nd.dueAil, 4) + " AiLGNS</small></span></div>" +
-          '<div class="ptn-rr"><span><b>这之后已转进奖池</b><small>只算从谷歌社交账号钱包转过去的</small></span><span class="m">' + fm(nd.inDai, 2) + " DAI<small>+ " + fm(nd.inAil, 4) + " AiLGNS</small></span></div>"
-          + (nd.othDai > 0 || nd.othAil > 0 ? '<div class="ptn-rr"><span><b>其它自家钱包转进奖池的</b><small>比如极速资金池转来的；没有抵扣上面的数，要不要抵你自己定</small></span><span class="m">' + fm(nd.othDai, 2) + " DAI<small>+ " + fm(nd.othAil, 4) + " AiLGNS</small></span></div>" : "")
-          + (nd.ins && nd.ins.length ? '<details class="ptn-ndd"><summary>最近转进奖池的几笔</summary>' + nd.ins.map(function (x) { return '<div class="ptn-rr"><span><b>' + esc(x.n || "") + "</b><small>" + (x.mine ? "已抵扣" : "没抵扣") + ' · <a href="#/scan/' + x.tx + '">看这笔 ›</a></small></span><span class="m">' + fm(x.v, x.tok === "dai" ? 2 : 4) + " " + (x.tok === "dai" ? "DAI" : "AiLGNS") + "</span></div>"; }).join("") + "</details>" : "")
-          : '<p class="nm-bad">机器人账本这会儿读不到，「还需转」先不显示，过 5 分钟再看。</p>') +
-        (nd.lag > 6000 ? '<p class="muted ptn-dn">⏳ 已转进奖池的记录还在补扫（差 ' + fm(nd.lag, 0) + " 个区块），数字可能偏大，等几分钟。</p>" : "") +
-        '<div class="ptn-cp ptn-ndc"><div class="ptn-cpt">奖池钱包地址（Anubis 链）</div><div class="ptn-cp-dm" data-ptn-dm="' + esc(nd.a) + '"></div><div class="ptn-cpa mono" id="ptn-nda">' + esc(nd.a) + '</div><div class="ptn-cp-acts"><button type="button" class="nm-go ptn-cpb ptn-txpri" data-ptn-tx="' + esc(nd.a) + '" data-tx-n="每日预言家奖池" data-tx-tok="DAI" data-tx-amt="' + esc(nd.left > 0 ? Math.ceil(nd.left) : "") + '" data-tx-hint="补每日预言家奖池（转 DAI 或 AiLGNS 均可）">⚡ 网页直转到每日奖池</button><button type="button" class="ghost ptn-cpb-s" id="ptn-ndb">📋 复制地址</button></div></div>' +
-        '<p class="muted ptn-dn">只算每日预言家奖池，极速资金池不在这里。LGNS 付的域名费不计入。转完约 5 分钟后这里自动扣掉。</p></div>';
+    var gasH = "";
+    if (j.canWrite) {
+      var allFunds = Array.isArray(j.funds) ? j.funds : [];
+      var trObj = (j.split && j.split.transit) || {};
+      var trAil = Number(trObj.ail) || 0;
+      var srcAilAvail = (j.bal && j.bal.src && Number(j.bal.src.ail)) || 0;
+      var srcAilSugTop = srcAilAvail > 0.05 ? (Math.floor(srcAilAvail * 1e4) / 1e4) : 0;
+
+      // 拆分：需要你转的池子 vs 当前不用转的池子
+      var todoFunds = [];
+      var okFunds = [];
+      allFunds.forEach(function (f) {
+        var isNeed = (Number(f.need) > 0) || (f.k === "gen" && Number(f.left) > 0) || /⚠️/.test(f.st || "");
+        if (isNeed) todoFunds.push(f);
+        else okFunds.push(f);
+      });
+      // 必须补（need > 0）排在最前，创世满 500 选补排其后
+      todoFunds.sort(function (a, b) {
+        var pa = Number(a.need) > 0 ? 0 : 1;
+        var pb = Number(b.need) > 0 ? 0 : 1;
+        return pa - pb || (Number(b.need || b.left || 0) - Number(a.need || a.left || 0));
+      });
+
+      var actionRows = [];
+      todoFunds.forEach(function (f) {
+        var must = Number(f.need) > 0;
+        var sugDai = must ? Math.ceil(Number(f.need)) : (f.k === "gen" && Number(f.left) > 0 ? Math.ceil(Number(f.left)) : "");
+        var badge = must
+          ? '<span class="ptn-fdc bad">要补 ' + fm(f.need, 0) + " DAI</span>"
+          : (f.k === "gen" ? '<span class="ptn-fdc soft">离 500 发放差 ' + fm(f.left, 0) + " DAI（选补）</span>" : '<span class="ptn-fdc bad">⚠️ 需核查</span>');
+        var big = f.bal == null ? "读不到" : fm(f.bal, 2);
+        var detTxt = [f.led || "", f.tip || ""].filter(Boolean);
+        var detHtml = detTxt.length
+          ? '<details class="ptn-mini-det"><summary>查看明细与说明 ▾</summary>' + detTxt.map(function (t) { return '<p>' + esc(t) + "</p>"; }).join("") + "</details>"
+          : "";
+        actionRows.push(
+          '<div class="ptn-pay-row' + (must ? " urgent" : " opt") + '">' +
+            '<div class="ptn-pay-main">' +
+              '<div class="ptn-pay-top"><b>' + esc(f.n) + "</b>" + badge + "</div>" +
+              '<div class="ptn-pay-num">当前余额 <b>' + big + " " + esc(f.unit || "DAI") + '</b>' + (f.st ? '<span> · ' + esc(f.st) + "</span>" : "") + "</div>" +
+              '<div class="ptn-pay-meta">' +
+                '<span class="ptn-pay-dm" data-ptn-dm="' + esc(f.a) + '"></span>' +
+                '<a class="mono" href="#/scan/' + f.a + '">' + f.a.slice(0, 8) + "…" + f.a.slice(-6) + ' ›</a>' +
+                '<button type="button" class="ghost ptn-cp-xs" data-fdcp="' + f.a + '">📋 复制</button>' +
+              "</div>" +
+              detHtml +
+            "</div>" +
+            '<div class="ptn-pay-act">' +
+              '<button type="button" class="ptn-qtx pri ptn-pay-go" data-ptn-tx="' + esc(f.a) + '" data-tx-n="' + esc(f.n) + '" data-tx-tok="DAI" data-tx-amt="' + esc(sugDai) + '" data-tx-hint="' + esc(f.st || f.tip || "向该资金池补充 DAI（Anubis 链）") + '">⚡ ' + (sugDai ? ("直转 " + sugDai + " DAI") : "网页直转") + "</button>" +
+            "</div>" +
+          "</div>"
+        );
+      });
+
+      // 若中转地址还有待分配 AiLGNS，或主收款钱包有可转分账的 AiLGNS，自动加入顶部行动清单
+      if (j.alloc && j.alloc.length && (trAil > 0.0001 || srcAilSugTop >= 0.05)) {
+        var isTransitWait = trAil > 0.0001;
+        actionRows.push(
+          '<div class="ptn-pay-row' + (isTransitWait ? " urgent" : " opt") + '">' +
+            '<div class="ptn-pay-main">' +
+              '<div class="ptn-pay-top"><b>🤝 合伙人分账中转（AiLGNS）</b>' +
+                (isTransitWait ? '<span class="ptn-fdc bad">⏳ 中转待分 ' + fm(trAil, 4) + " AiLGNS</span>" : '<span class="ptn-fdc soft">谷歌钱包可转 ' + fm(srcAilSugTop, 4) + " AiLGNS</span>") +
+              "</div>" +
+              '<div class="ptn-pay-num">中转余额 <b>' + fm(trAil, 4) + " AiLGNS</b>" + (srcAilSugTop > 0 ? "<span> · 谷歌主钱包有 " + fm(srcAilSugTop, 4) + " AiLGNS</span>" : "") + "</div>" +
+              '<div class="ptn-pay-meta">' +
+                '<span class="ptn-pay-dm" data-ptn-dm="' + esc(trObj.a || "") + '"></span>' +
+                '<a class="mono" href="#/scan/' + esc(trObj.a || "") + '">' + esc((trObj.a || "").slice(0, 8) + "…" + (trObj.a || "").slice(-6)) + ' ›</a>' +
+                '<button type="button" class="ghost ptn-cp-xs" data-fdcp="' + esc(trObj.a || "") + '">📋 复制</button>' +
+              "</div>" +
+            "</div>" +
+            '<div class="ptn-pay-act">' +
+              '<button type="button" class="ptn-qtx pri ptn-pay-go" data-ptn-tx="' + esc(trObj.a || "") + '" data-tx-n="分账中转钱包" data-tx-tok="AiLGNS" data-tx-amt="' + esc(srcAilSugTop || "") + '" data-tx-hint="从谷歌主收款钱包转 AiLGNS 到分账中转地址，再按比例分给四位合伙人">⚡ 转 AiLGNS 到中转</button>' +
+            "</div>" +
+          "</div>"
+        );
+      }
+
+      var okCardsHtml = okFunds.length
+        ? '<div class="ptn-sub-hd"><span>✅ 当前不用转 · 其它资金池监控</span><small class="muted">每 5 分钟更新 · 随时也可手动网页直转</small></div>' +
+          '<div class="ptn-ok-grid">' + okFunds.map(function (f) {
+            var big = f.bal == null ? "读不到" : fm(f.bal, 2);
+            var chip = f.need === 0 ? '<span class="ptn-fdc ok">✅ 不用补</span>'
+              : (f.k === "gen" ? '<span class="ptn-fdc ok">✅ 满了可发</span>'
+              : (f.k === "mm" ? '<span class="ptn-fdc neut">🤖 做市盘</span>' : '<span class="ptn-fdc neut">🏆 周榜</span>'));
+            var day = f.k === "mm" && f.delta != null ? '<div class="ptn-fdd">今天 <b class="' + (f.delta >= 0 ? "up" : "down") + '">' + (f.delta >= 0 ? "+" : "") + fm(f.delta, 2) + " DAI</b>" + (f.pc != null ? " · 昨收 " + fm(f.pc, 2) : "") + "</div>" : "";
+            var extraTxt = [f.led || "", f.tip || ""].filter(Boolean);
+            var extraDet = extraTxt.length
+              ? '<details class="ptn-mini-det"><summary>规则与说明 ▾</summary>' + extraTxt.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") + "</details>"
+              : "";
+            return '<div class="ptn-ok-card">' +
+              '<div class="ptn-fdh"><b>' + esc(f.n) + "</b>" + chip + "</div>" +
+              '<div class="ptn-fdb"><b>' + big + "</b><small>" + esc(f.unit || "DAI") + "</small></div>" +
+              day +
+              '<p class="ptn-ok-st">' + esc(f.st || "") + "</p>" +
+              extraDet +
+              '<div class="ptn-ok-foot">' +
+                '<div class="ptn-fd-dm" data-ptn-dm="' + esc(f.a) + '"></div>' +
+                '<div class="ptn-fda-top"><a class="mono" href="#/scan/' + f.a + '">' + f.a.slice(0, 6) + "…" + f.a.slice(-4) + ' ›</a><button type="button" class="ghost ptn-cp-xs" data-fdcp="' + f.a + '">📋 复制</button><button type="button" class="ptn-qtx" data-ptn-tx="' + esc(f.a) + '" data-tx-n="' + esc(f.n) + '" data-tx-tok="DAI" data-tx-amt="" data-tx-hint="' + esc(f.st || f.tip || "向该资金池补充 DAI（Anubis 链）") + '">⚡ 直转</button></div>' +
+              "</div>" +
+            "</div>";
+          }).join("") + "</div>"
+        : "";
+
+      var todoCount = actionRows.length;
+      fundsH =
+        '<div class="ptn-pay-box">' +
+          '<div class="ptn-pay-hd">' +
+            '<div class="ptn-pay-hdl">' +
+              '<h3 class="ad-h" style="margin:0">💸 需要你转的钱</h3>' +
+              '<span class="ptn-fdc ' + (todoCount ? "bad" : "ok") + '" id="ptn-pay-cnt">' + (todoCount ? (todoCount + " 项待处理") : "✅ 当前全部结清") + "</span>" +
+            "</div>" +
+            '<button type="button" class="ptn-qtx pri" id="ptn-free-tx">⚡ 查域名 / 自由转账</button>' +
+          "</div>" +
+          '<div class="ptn-pay-list" id="ptn-pay-list">' +
+            (todoCount ? actionRows.join("") : '<div class="ptn-pay-empty">✅ 所有必需资金池、分账中转当前都不用转钱。需要临时打款点右上角「⚡ 查域名 / 自由转账」。</div>') +
+            '<div id="ptn-pay-gas-slot"></div>' +
+          "</div>" +
+        "</div>" +
+        okCardsHtml;
+
+      // ⛽ 自动补 Gas：正常时折叠为 1 行绿条，异常或额度不足时自动展开并插入上方待办提醒
+      gasH =
+        '<details class="ptn-fold" id="ptn-gas-fold">' +
+          '<summary class="ptn-fold-sum" id="ptn-gas-card">' +
+            '<span class="ptn-fold-l"><b>⛽ 机器人自动补 Gas 授权</b><span id="ptn-gas-sum" class="ptn-fdc neut">读取链上状态…</span></span>' +
+            '<em class="ptn-fold-ic">▾</em>' +
+          '</summary>' +
+          '<div class="ptn-fold-body"><div class="ptn-gas" id="ptn-gas-box" style="margin:0;border:0;padding:0;background:transparent"><p class="muted" style="margin:0">正在从 Anubis 链读取自动补气合约状态…</p></div></div>' +
+        '</details>';
+
+      // 🏆 每日预言家奖池规则对账：不用转时折叠为 1 行绿条（避免和上方「每日预言家奖池」卡片重复占位）
+      if (nd) {
+        var ailEq = nd.price ? nd.left / nd.price : 0;
+        var ndNeed = Boolean(nd.bot && nd.left > 0);
+        var ndChip = !nd.bot ? '<span class="ptn-fdc neut">账本读取中</span>'
+          : ndNeed ? '<span class="ptn-fdc bad">⚠️ 还需转 ' + fm(nd.left, 0) + " DAI</span>"
+          : '<span class="ptn-fdc ok">✅ 现在不用转</span>';
+        var ndMeta = nd.bot && !ndNeed && nd.over > 0 ? ("已多转 " + fm(nd.over, 0) + " DAI") : (ndNeed ? ("约 " + fm(ailEq, 4) + " AiLGNS") : "域名费 70% 对账");
+        needH =
+          '<details class="ptn-fold' + (ndNeed ? " warn" : "") + '"' + (ndNeed ? " open" : "") + '>' +
+            '<summary class="ptn-fold-sum">' +
+              '<span class="ptn-fold-l"><b>🏆 每日预言家奖池对账</b>' + ndChip + '<small class="muted">' + esc(ndMeta) + '</small></span>' +
+              '<em class="ptn-fold-ic">▾</em>' +
+            '</summary>' +
+            '<div class="ptn-fold-body"><div class="ptn-need" style="margin:0;border:0;padding:0;background:transparent">' +
+              (nd.bot ? '<div class="ptn-ndv">' + (nd.left > 0 ? "还需转 <b>" + fm(nd.left, 2) + "</b> DAI" : "✅ 现在不用转") + "</div>" +
+                (nd.left > 0 ? '<p class="muted ptn-dn">转 DAI 或 AiLGNS 都行；全用 AiLGNS 的话约 ' + fm(ailEq, 4) + " 枚（现价 " + fm(nd.price, 0) + "）。</p>" : (nd.over > 0 ? '<p class="muted ptn-dn">已经比规则多转了 ' + fm(nd.over, 2) + " DAI。</p>" : "")) +
+                '<div class="ptn-rr"><span><b>按规则应进奖池</b><small>11-15 02:35 机器人停止自动转之后累计：DAI、AiLGNS 付的域名费 × 70%</small></span><span class="m">' + fm(nd.dueDai, 2) + " DAI<small>+ " + fm(nd.dueAil, 4) + " AiLGNS</small></span></div>" +
+                '<div class="ptn-rr"><span><b>这之后已转进奖池</b><small>只算从谷歌社交账号钱包转过去的</small></span><span class="m">' + fm(nd.inDai, 2) + " DAI<small>+ " + fm(nd.inAil, 4) + " AiLGNS</small></span></div>"
+                + (nd.othDai > 0 || nd.othAil > 0 ? '<div class="ptn-rr"><span><b>其它自家钱包转进奖池的</b><small>比如极速资金池转来的；没有抵扣上面的数，要不要抵你自己定</small></span><span class="m">' + fm(nd.othDai, 2) + " DAI<small>+ " + fm(nd.othAil, 4) + " AiLGNS</small></span></div>" : "")
+                + (nd.ins && nd.ins.length ? '<details class="ptn-ndd"><summary>最近转进奖池的几笔</summary>' + nd.ins.map(function (x) { return '<div class="ptn-rr"><span><b>' + esc(x.n || "") + "</b><small>" + (x.mine ? "已抵扣" : "没抵扣") + ' · <a href="#/scan/' + x.tx + '">看这笔 ›</a></small></span><span class="m">' + fm(x.v, x.tok === "dai" ? 2 : 4) + " " + (x.tok === "dai" ? "DAI" : "AiLGNS") + "</span></div>"; }).join("") + "</details>" : "")
+                : '<p class="nm-bad">机器人账本这会儿读不到，「还需转」先不显示，过 5 分钟再看。</p>') +
+              (nd.lag > 6000 ? '<p class="muted ptn-dn">⏳ 已转进奖池的记录还在补扫（差 ' + fm(nd.lag, 0) + " 个区块），数字可能偏大，等几分钟。</p>" : "") +
+              '<div class="ptn-cp ptn-ndc"><div class="ptn-cpt">奖池钱包地址（Anubis 链）</div><div class="ptn-cp-dm" data-ptn-dm="' + esc(nd.a) + '"></div><div class="ptn-cpa mono" id="ptn-nda">' + esc(nd.a) + '</div><div class="ptn-cp-acts"><button type="button" class="nm-go ptn-cpb ptn-txpri" data-ptn-tx="' + esc(nd.a) + '" data-tx-n="每日预言家奖池" data-tx-tok="DAI" data-tx-amt="' + esc(nd.left > 0 ? Math.ceil(nd.left) : "") + '" data-tx-hint="补每日预言家奖池（转 DAI 或 AiLGNS 均可）">⚡ 网页直转到每日奖池</button><button type="button" class="ghost ptn-cpb-s" id="ptn-ndb">📋 复制地址</button></div></div>' +
+              '<p class="muted ptn-dn">只算每日预言家奖池，极速资金池不在这里。LGNS 付的域名费不计入。转完约 5 分钟后这里自动扣掉。</p></div></div>' +
+          '</details>';
+      }
     }
-    var gasH = j.canWrite ? '<h3 class="ad-h" id="ptn-gas-card">⛽ 机器人自动补 Gas 授权（谷歌收款钱包）</h3><div class="ptn-gas" id="ptn-gas-box"><p class="muted" style="margin:0">正在从 Anubis 链读取自动补气合约状态…</p></div>' : "";
     var h = '<section class="card ptn-top"><div class="card-head"><h2>🤝 合伙人面板</h2><span class="muted">' + tm(j.at) + " 更新 · 每 5 分钟</span></div>" +
       /* 工单 #674（2026-12-07 站长亲审）：把后台顶部导航栏从最底部挪到最上面，和工单后台保持一致，切页不用滑到底 */
       (j.canWrite ? A.adNav("partner") : "") +
       // 风险与建议移到「网站优化」页（#/ops），这里不再重复
-      /* 站长 2026-11-13：股东面板放最上面，其次分配比例；其余按「钱 → 客户 → 游戏 → 计划 → 地址」往下排 */
+      /* 站长 2026-11-13：股东面板放最上面，其次分配比例；其余按「待转账行动清单 → 资金监控 → 折叠明细 → 客户 → 计划 → 地址」往下排 */
       biz +
       ratio +
-      allocHtml(j) +
-      fundsH + gasH + needH +
+      (j.canWrite ? (fundsH + '<div class="ptn-folds">' + allocHtml(j) + gasH + needH + "</div>") : allocHtml(j)) +
       '<h3 class="ad-h">💰 其它余额（现在钱包里有的，不是收入）</h3><div class="ad-tiles">' +
       tile("奖池（客户的奖金，是负债）", "≈ " + fm(j.pool.value, 0) + " DAI", fm(j.pool.ail, 2) + " AiLGNS + " + fm(j.pool.dai, 0) + " DAI") +
       (j.bal.fast ? tile("⚡ 极速资金池（暂停进账，留给极速预言家）", "≈ " + fm(j.bal.fast.dai + j.bal.fast.ail * j.price, 0) + " DAI", fm(j.bal.fast.ail, 2) + " AiLGNS + " + fm(j.bal.fast.dai, 0) + " DAI") : "") +
@@ -648,6 +788,8 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     initBeacon(rid);
     initPartnerTransfer(rid, j);
     if (String(location.hash || "").indexOf("/gas") >= 0) {
+      var gf = document.getElementById("ptn-gas-fold");
+      if (gf) gf.open = true;
       var gc = document.getElementById("ptn-gas-card");
       if (gc && gc.scrollIntoView) setTimeout(function () { gc.scrollIntoView({ behavior: "smooth", block: "start" }); }, 120);
     }
@@ -851,12 +993,47 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         var totalAll = weiNum(wordBi(hex, 7));
 
         var enabled = srcAllow >= 30;
+        var lowKeepers = GAS_KEEPERS.filter(function (k, idx) { return bals[idx] < k.min; });
+        var gasWarn = !enabled || lowKeepers.length > 0;
         var statusChip = srcAllow <= 0 ? '<span class="ptn-fdc bad">⏸ 未授权（待开启）</span>'
           : srcAllow < 30 ? '<span class="ptn-fdc bad">⚠️ 剩余额度偏低</span>'
           : '<span class="ptn-fdc ok">✅ 自动补气已启用</span>';
         var allowTxt = srcAllow === Infinity ? "无限（建议改为有限额度）" : fm(srcAllow, 2) + " DAI";
         var availSrc = Math.max(0, srcBal - 10);
         var capLeft = Math.max(0, dailyCap - todayUsed);
+
+        // 更新折叠条摘要；异常时自动展开并插入顶部待办提醒
+        var sumEl = document.getElementById("ptn-gas-sum");
+        var foldEl = document.getElementById("ptn-gas-fold");
+        var slotEl = document.getElementById("ptn-pay-gas-slot");
+        if (sumEl) {
+          sumEl.className = "ptn-fdc " + (gasWarn ? "bad" : "ok");
+          sumEl.textContent = gasWarn
+            ? (!enabled ? "⚠️ 授权额度偏低（" + allowTxt + "）" : ("⚠️ " + lowKeepers.length + " 个钱包待补气"))
+            : ("✅ 已启用 · 剩余额度 " + allowTxt + " · 3 钱包充足");
+        }
+        if (foldEl) {
+          if (gasWarn) { foldEl.classList.add("warn"); foldEl.open = true; }
+          else foldEl.classList.remove("warn");
+        }
+        if (slotEl) {
+          if (gasWarn) {
+            slotEl.innerHTML =
+              '<div class="ptn-pay-row urgent">' +
+                '<div class="ptn-pay-main">' +
+                  '<div class="ptn-pay-top"><b>⛽ 机器人自动补 Gas 授权</b><span class="ptn-fdc bad">' + (!enabled ? "额度不足" : (lowKeepers.length + " 个钱包低气")) + "</span></div>" +
+                  '<div class="ptn-pay-num">当前授权额度 <b>' + esc(allowTxt) + "</b><span> · 谷歌钱包余额 " + fm(srcBal, 2) + " DAI</span></div>" +
+                "</div>" +
+                '<div class="ptn-pay-act"><button type="button" class="ptn-qtx pri ptn-pay-go" id="ptn-go-gas">⛽ 去授权 / 补气</button></div>' +
+              "</div>";
+            var gg = document.getElementById("ptn-go-gas");
+            if (gg) gg.onclick = function () {
+              if (foldEl) { foldEl.open = true; foldEl.scrollIntoView({ behavior: "smooth", block: "start" }); }
+            };
+          } else {
+            slotEl.innerHTML = "";
+          }
+        }
 
         var kCards = GAS_KEEPERS.map(function (k, idx) {
           var b = bals[idx], low = b < k.min;
