@@ -1527,7 +1527,7 @@
       var byId = {};
       list.forEach(function (x) { byId[x.id] = x; });
       var chunks = [];
-      for (var i = 0; i < list.length; i += 12) chunks.push(list.slice(i, i + 12));
+      for (var i = 0; i < list.length; i += 30) chunks.push(list.slice(i, i + 30));
       var cIdx = 0;
 
       function scanChunk(chunk, attempt) {

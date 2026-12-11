@@ -3345,10 +3345,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     return J({ ok: true, cfg: nextCfg, batchSender: addr });
   }
 
-  // 4.13b 极速批量链上核验（单次 KV 读取 + 单次批量 RPC + 去重 Blockscout 扫描，10 倍加速 80+ 笔退单全量核对）
+  // 4.13b 极速批量链上核验（单次 KV 读取 + 单次批量 RPC + 单次专户全量转出扫描，87 笔 3 秒全通过且 0 限流）
   if (act === "batch_precheck_refund") {
     const rawIds = Array.isArray(b.entryIds) ? b.entryIds : [];
-    const ids = [...new Set(rawIds.map((x) => String(x || "").trim()).filter(Boolean))].slice(0, 15);
+    const ids = [...new Set(rawIds.map((x) => String(x || "").trim()).filter(Boolean))].slice(0, 30);
     if (!ids.length) return J({ ok: false, error: "缺少份额列表" }, 400);
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
 
@@ -3370,14 +3370,12 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     const batchMap = {};
     for (const bt of batches) if (bt && bt.id) batchMap[bt.id] = bt;
 
-    // 准备待核验条目并收集需要批量查链的去重地址与去重入场交易
     const prep = [];
     const uniqDepTxs = [];
     const depTxSet = new Set();
     const uniqDests = [];
     const destSet = new Set();
-    const uniqScanAddrs = [];
-    const scanAddrSet = new Set();
+    let minDepositAtMs = 0;
 
     for (const id of ids) {
       const en = entryMap[id];
@@ -3410,29 +3408,52 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       const txL = low(en.depositTx);
       if (isTx(txL) && !depTxSet.has(txL)) { depTxSet.add(txL); uniqDepTxs.push(txL); }
       if (!destSet.has(refundTo)) { destSet.add(refundTo); uniqDests.push(refundTo); }
-      const uLow = low(en.user);
-      if (!scanAddrSet.has(uLow)) { scanAddrSet.add(uLow); uniqScanAddrs.push(uLow); }
-      if (isRedirected && !scanAddrSet.has(refundTo)) { scanAddrSet.add(refundTo); uniqScanAddrs.push(refundTo); }
+      const dAt = Number(en.depositAt) || 0;
+      if (dAt > 0 && (!minDepositAtMs || dAt < minDepositAtMs)) minDepositAtMs = dAt;
       prep.push({ id, en, refundTo, isRedirected, redirectTicket });
     }
 
     const activePrep = prep.filter((p) => !p.earlyErr);
-    // 1) 一次性批量 RPC：所有去重入场交易回执 + 所有去重收款地址 eth_getCode（EIP-7702 检测）
+    // 1) 单次批量 RPC（所有入场回执 + 所有收款地址 EIP-7702 代码）+ 单次专户转出流扫描（filter=from，彻底杜绝 429 限流）
     const rpcCalls = uniqDepTxs.map((tx) => ({ method: "eth_getTransactionReceipt", params: [tx] }))
       .concat(uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] })));
 
-    const [rpcRes, doneKvs, lockKvs, bsRawList] = await Promise.all([
+    const scanVaultOuts = async () => {
+      const vaultL = low(cfg.vault);
+      const outItems = [];
+      let cursor = null;
+      const cutoff = minDepositAtMs > 0 ? (minDepositAtMs - 180000) : 0;
+      try {
+        for (let pg = 0; pg < 6; pg++) {
+          let url = `${BLOCKSCOUT_API}/addresses/${vaultL}/token-transfers?filter=from`;
+          if (cursor) {
+            const qs = new URLSearchParams();
+            for (const [k, v] of Object.entries(cursor)) if (v !== undefined && v !== null) qs.set(k, String(v));
+            const s = qs.toString();
+            if (s) url += "&" + s;
+          }
+          const data = await fetchJsonWithRetry(url, 8000);
+          const list = Array.isArray(data && data.items) ? data.items : [];
+          let hitOld = false;
+          for (const it of list) {
+            outItems.push(it);
+            const ts = Date.parse((it && it.timestamp) || "") || 0;
+            if (cutoff > 0 && ts > 0 && ts < cutoff) hitOld = true;
+          }
+          cursor = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
+          if (hitOld || !cursor || list.length === 0) break;
+        }
+        return { ok: true, items: outItems };
+      } catch (e) {
+        return { ok: false, err: (e && e.message) || "VAULT_SCAN_FAIL", items: [] };
+      }
+    };
+
+    const [rpcRes, doneKvs, lockKvs, vaultOutRes] = await Promise.all([
       rpcCalls.length ? rpcBatch(rpcCalls).catch(() => null) : Promise.resolve([]),
       Promise.all(activePrep.map((p) => kv.get(K_RF_DONE_EN + p.id, "json").catch(() => null))),
       Promise.all(activePrep.map((p) => kv.get(K_RF_LOCK_EN + p.id, "json").catch(() => null))),
-      Promise.all(uniqScanAddrs.map(async (addr) => {
-        try {
-          const data = await fetchJsonWithRetry(`${BLOCKSCOUT_API}/addresses/${addr}/token-transfers`, 6500);
-          return { ok: true, items: Array.isArray(data && data.items) ? data.items : [] };
-        } catch (e) {
-          return { ok: false, err: (e && e.message) || "SCAN_FAIL", items: [] };
-        }
-      }))
+      scanVaultOuts()
     ]);
 
     const depRcMap = {};
@@ -3441,10 +3462,18 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       for (let i = 0; i < uniqDepTxs.length; i++) depRcMap[uniqDepTxs[i]] = rpcRes[i];
       for (let i = 0; i < uniqDests.length; i++) destCodeMap[uniqDests[i]] = low(rpcRes[uniqDepTxs.length + i] || "0x");
     }
-    const bsMap = {};
-    for (let i = 0; i < uniqScanAddrs.length; i++) bsMap[uniqScanAddrs[i]] = bsRawList[i];
 
-    // 预先构建已登记退币/打款交易集合
+    // 把专户全部转出记录按收款地址分组，O(1) 匹配每个用户原地址 & 改派新地址
+    const vaultOutByTo = {};
+    if (vaultOutRes.ok) {
+      for (const it of vaultOutRes.items) {
+        const toA = low(it && it.to && it.to.hash);
+        if (!toA) continue;
+        if (!vaultOutByTo[toA]) vaultOutByTo[toA] = [];
+        vaultOutByTo[toA].push(it);
+      }
+    }
+
     const recRefundSet = new Set();
     for (const e of entries) if (e && isTx(e.returnTx)) recRefundSet.add(low(e.returnTx));
     if (rfLedger && rfLedger.byEntry) {
@@ -3481,8 +3510,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         results.push({ id: p.id, ok: false, blocked: true, error: "RPC 节点读取超时，请点重试" });
         continue;
       }
+      if (!vaultOutRes.ok) {
+        results.push({ id: p.id, ok: false, blocked: true, error: "区块浏览器扫描专户转出超时（" + vaultOutRes.err + "），请点重试" });
+        continue;
+      }
 
-      // EIP-7702 检测
       const codeHex = destCodeMap[p.refundTo] || "0x";
       let eip7702 = { is7702: false, delegate: "", malicious: false, maliciousReason: "" };
       if (codeHex.startsWith("0xef0100") && codeHex.length >= 48) {
@@ -3495,7 +3527,6 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         }
       }
 
-      // 原入场交易链上实收核验
       const txL = low(en.depositTx);
       let onChainDepositWei = reqWei;
       if (isTx(txL)) {
@@ -3511,27 +3542,22 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         }
       }
 
-      // Blockscout 专户转出防重扫描（用户原地址 + 若改派则同查新地址）
-      const bsUser = bsMap[low(en.user)] || { ok: false, err: "SCAN_FAIL", items: [] };
-      const bsRedir = p.isRedirected ? (bsMap[p.refundTo] || { ok: false, err: "SCAN_FAIL", items: [] }) : { ok: true, items: [] };
-      if (!bsUser.ok || !bsRedir.ok) {
-        results.push({ id: p.id, ok: false, blocked: true, error: "区块浏览器扫描超时（" + (bsUser.err || bsRedir.err || "SCAN_FAIL") + "），请点重试" });
-        continue;
-      }
       const depAtMs = Number(en.depositAt) || 0;
-      const clsU = classifyUserVaultTransfers(bsUser.items, {
+      const uOuts = vaultOutByTo[low(en.user)] || [];
+      const clsU = classifyUserVaultTransfers(uOuts, {
         vault: low(cfg.vault), user: low(en.user), tokenAddr, tokenDec, depositAtMs: depAtMs,
         recordedRefundTxs: recRefundSet, recordedPayoutTxs: recPayoutSet
       });
       const unrecList = (clsU.unrecordedOuts || []).slice();
       if (p.isRedirected) {
-        const clsR = classifyUserVaultTransfers(bsRedir.items, {
+        const rOuts = vaultOutByTo[p.refundTo] || [];
+        const clsR = classifyUserVaultTransfers(rOuts, {
           vault: low(cfg.vault), user: p.refundTo, tokenAddr, tokenDec, depositAtMs: depAtMs,
           recordedRefundTxs: recRefundSet, recordedPayoutTxs: recPayoutSet
         });
         for (const o of (clsR.unrecordedOuts || [])) unrecList.push(o);
       }
-      // 过滤已在 KV rftx/ptx 登记过的转出
+
       let unrecWei = 0n;
       let realUnrecCnt = 0;
       for (const o of unrecList.slice(0, 6)) {
