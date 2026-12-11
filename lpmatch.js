@@ -2563,7 +2563,8 @@
       .then(postApi)
       .then(function (res) {
         busy = false;
-        if (opts && opts.closeNow) say("🛠️ " + batchId + " 已提前截止收单并进入 1 天处理期（对账核验 & 受理发车前退款）！", "ok");
+        if (opts && opts.finishProcessNow) say("🚀 " + batchId + " 已结束倒计时，状态已切换为「发车中」（前台不再受理新退回申请）！", "ok");
+        else if (opts && opts.closeNow) say("🛠️ " + batchId + " 已提前截止收单并进入 1 天处理期（对账核验 & 受理发车前退款）！", "ok");
         else if (opts && opts.addDays) say("⏱ " + batchId + " 倒计时已顺延 +" + opts.addDays + " 天！", "ok");
         else say("⏱ " + batchId + " 已重设为 " + (res && res.batch && res.batch.countdownDays || opts.countdownDays || 2) + " 天拼车 + " + (res && res.batch && res.batch.processDays != null ? res.batch.processDays : 1) + " 天处理期！", "ok");
         return refreshAll();
@@ -2982,27 +2983,23 @@
         var mAil = unifiedView
           ? opensAll.reduce(function (s, b) { return s + (Number(b.matchableAilEq) || 0); }, 0)
           : (Number(btNow.matchableAilEq) || 0);
-        var stageCls = "lm-stage" + (inProc ? " proc" : exp ? " expired" : urg ? " urgent" : "");
+        var isLaunching = !inProc && exp;
+        var stageCls = "lm-stage" + (inProc ? " proc" : isLaunching ? " launching" : exp ? " expired" : urg ? " urgent" : "");
         var liveTxt = inProc
           ? ("🛠️ " + T("1 天处理期中 · 对账核验 & 受理发车前退款"))
-          : exp
-            ? ("🚀 " + T("处理期已结束 · 即将统一 0 税上池发车"))
+          : isLaunching
+            ? ("🚀 " + T("发车中 · 退款已清，正在统一 0 税上池"))
             : urg
               ? ("🚨 " + T("最后冲刺 · 截止后进 1 天处理期"))
               : ("🔥 " + T("2 天拼车倒计时 · 截止后 1 天处理期（3 天一期）"));
         var footLeft = inProc
           ? ('🚀 ' + T("预计") + ' <b data-nolang>' + fmtDateTime(lAt) + "</b> " + T("统一发车 · 误转或暂不参与可在「我的份额」0 Gas 申请退回"))
-          : exp
-            ? ('🚀 ' + T("处理期已满，正在等待专户统一 0 税加池发车"))
+          : isLaunching
+            ? ('🚀 ' + T("本轮发车前退款已处理完毕，专户正在统一 0 税加池发车起息"))
             : ('⏰ <b data-nolang>' + fmtDateTime(cAt) + "</b> " + T("截止收单 → 1 天处理期（对账/可申请退款）→ 预计") + ' <b data-nolang>' + fmtDateTime(lAt) + "</b> " + T("发车"));
-        stageWrap.hidden = false;
-        stageWrap.innerHTML =
-          '<div class="' + stageCls + '" data-lm-stage="' + stageTarget + '" data-lm-total="' + totalMs + '">' +
-            '<div class="lm-st-top">' +
-              '<span class="lm-st-live"><i class="lm-pulse"></i><b>' + liveTxt + "</b></span>" +
-              '<span class="lm-st-pill">' + esc(pName) + " · " + T("3 天一期") + "</span>" +
-            "</div>" +
-            '<div class="lm-cd-tiles" aria-live="off">' +
+        var centerStageHtml = isLaunching
+          ? ('<div class="lm-launch-hero"><b>🚀 ' + T("发车中") + '</b><small>' + T("本轮退款已处理完毕 · 专户正在统一 0 税上池起息") + "</small></div>")
+          : ('<div class="lm-cd-tiles" aria-live="off">' +
               '<div class="lm-tile"><div class="lm-digit"><b data-lm-d data-nolang>' + sp.d + '</b><i></i></div><span data-nolang>' + units[0] + "</span></div>" +
               '<em class="lm-colon">:</em>' +
               '<div class="lm-tile"><div class="lm-digit"><b data-lm-h data-nolang>' + sp.h + '</b><i></i></div><span data-nolang>' + units[1] + "</span></div>" +
@@ -3011,7 +3008,15 @@
               '<em class="lm-colon">:</em>' +
               '<div class="lm-tile"><div class="lm-digit sec" data-lm-secbox><b data-lm-s data-nolang>' + sp.s + '</b><i></i></div><span data-nolang>' + units[3] + "</span></div>" +
             "</div>" +
-            '<div class="lm-tbar"><i data-lm-tbar style="transform:scaleX(' + pctScale.toFixed(4) + ')"></i></div>' +
+            '<div class="lm-tbar"><i data-lm-tbar style="transform:scaleX(' + pctScale.toFixed(4) + ')"></i></div>');
+        stageWrap.hidden = false;
+        stageWrap.innerHTML =
+          '<div class="' + stageCls + '"' + (isLaunching ? "" : (' data-lm-stage="' + stageTarget + '" data-lm-total="' + totalMs + '"')) + ">" +
+            '<div class="lm-st-top">' +
+              '<span class="lm-st-live"><i class="lm-pulse"></i><b>' + liveTxt + "</b></span>" +
+              '<span class="lm-st-pill">' + esc(pName) + " · " + (isLaunching ? T("发车中") : T("3 天一期")) + "</span>" +
+            "</div>" +
+            centerStageHtml +
             '<div class="lm-st-foot">' +
               '<span>' + footLeft + "</span>" +
               '<span class="lm-st-heat">🔥 ' + (unifiedView ? (T("全场") + " ") : "") + qCnt + " " + T("笔已上车") + (mAil > 0 ? (" · " + T("已配平") + " <b>" + fmtNum(mAil, 2) + " AiLGNS</b>") : "") + "</span>" +
@@ -3084,7 +3089,9 @@
     var bTxt = T("全池已拼") + " <b>" + fmtNum(bt.tokBQueuedNum || 0, bt.tokBDec === 9 ? 0 : 4) + " " + esc(bt.tokBSym) + "</b>" + (bt.tokBQueuedAilEq > 0 ? (" <small>(≈" + fmtNum(bt.tokBQueuedAilEq, 2) + " AiLGNS)</small>") : "");
     var ruleLine = inProc
       ? ('🛠️ 1 天处理期中 · 预计发车：<b>' + fmtDateTime(lAt) + '</b>（剩余 <span class="lm-cd-val urgent" data-lm-cd="' + lAt + '" data-nolang>' + fmtCountdown(lAt - Date.now()) + "</span>）")
-      : ('⏰ 收单截止：<b>' + fmtDateTime(cAt) + '</b>（<span class="lm-cd-val' + (isExp ? " full" : isUrg ? " urgent" : "") + '" data-lm-cd="' + cAt + '"' + (isExp ? "" : " data-nolang") + ">" + fmtCountdown(leftMs) + '</span>）· 预计发车：<b>' + fmtDateTime(lAt) + "</b>");
+      : isExp
+        ? ('🚀 ' + T("发车中 · 正在统一 0 税上池起息"))
+        : ('⏰ 收单截止：<b>' + fmtDateTime(cAt) + '</b>（<span class="lm-cd-val' + (isUrg ? " urgent" : "") + '" data-lm-cd="' + cAt + '" data-nolang>' + fmtCountdown(leftMs) + '</span>）· 预计发车：<b>' + fmtDateTime(lAt) + "</b>");
     return '<div class="lm-pb-wrap">' +
       '<div class="lm-pb-row"><div class="lm-pb-hd"><span><b>AiLGNS</b> ' + T("拼车进度") + '</span><span>' + ailTxt + "</span></div>" +
         '<div class="lm-pb"><i class="c" style="width:' + (bt.ailFillPct || 0) + '%"></i></div></div>' +
@@ -3098,13 +3105,14 @@
     var qa = batchSideQuota(bt, "ail"), qb = batchSideQuota(bt, "tokB");
     var p = POOL_MAP[bt.poolId];
     var isExp = qa.expired || qb.expired;
+    var isLch = isExp && !isBatchProcessing(bt);
     var aMe = activeSide === "ail" && !isExp;
     var bMe = activeSide === "tokB" && !isExp;
     var aHtml =
       '<div class="lm-side-box' + (isExp ? " full" : aMe ? " me" : "") + '">' +
         '<div class="lm-sb-top">' +
           '<span><img src="icons/tokens/ailgns.png?v=1" alt=""><b>AiLGNS</b>' + (aMe ? ('<i class="lm-sb-me">' + T("当前") + "</i>") : "") + "</span>" +
-          (isExp ? ('<em class="lm-sb-pct full">' + T("已截止") + "</em>") : ('<em class="lm-sb-pct">' + T("不限额") + "</em>")) +
+          (isExp ? ('<em class="lm-sb-pct full">' + (isLch ? T("发车中") : T("已截止")) + "</em>") : ('<em class="lm-sb-pct">' + T("不限额") + "</em>")) +
         "</div>" +
         '<div class="lm-pb sm"><i class="c" style="width:' + (bt.ailFillPct || 0) + '%"></i></div>' +
         '<div class="lm-sb-bot">' +
@@ -3116,7 +3124,7 @@
       '<div class="lm-side-box' + (isExp ? " full" : bMe ? " me" : "") + '">' +
         '<div class="lm-sb-top">' +
           '<span><img src="' + (p ? p.ico : "") + '" alt=""><b>' + esc(bt.tokBSym) + "</b>" + (bMe ? ('<i class="lm-sb-me">' + T("当前") + "</i>") : "") + "</span>" +
-          (isExp ? ('<em class="lm-sb-pct full">' + T("已截止") + "</em>") : ('<em class="lm-sb-pct">' + T("不限额") + "</em>")) +
+          (isExp ? ('<em class="lm-sb-pct full">' + (isLch ? T("发车中") : T("已截止")) + "</em>") : ('<em class="lm-sb-pct">' + T("不限额") + "</em>")) +
         "</div>" +
         '<div class="lm-pb sm"><i class="l" style="width:' + (bt.tokBFillPct || 0) + '%"></i></div>' +
         '<div class="lm-sb-bot">' +
@@ -3210,21 +3218,26 @@
           if (availList.length > 0 && isBatchExpired(b)) return;
           queuedTokSum += (c.key === "ailgns" ? (b.ailQueuedNum || 0) : (b.tokBQueuedNum || 0));
         });
-        return { c: c, hasOpen: hasOpen, avail: availList.length > 0, isFull: isCoinFull, apr: apr, minApr: minApr, maxApr: maxApr, queuedTokSum: queuedTokSum };
+        var isCoinLaunching = isCoinFull && allList.every(function (b) { return !isBatchProcessing(b); });
+        return { c: c, hasOpen: hasOpen, avail: availList.length > 0, isFull: isCoinFull, isLaunching: isCoinLaunching, apr: apr, minApr: minApr, maxApr: maxApr, queuedTokSum: queuedTokSum };
       });
       var coinCardsHtml = '<div class="lm-coins">' + coinMetaList.map(function (cm) {
         var c = cm.c, active = selCoin === c.key;
         var aprLine = !cm.hasOpen
           ? ('<em class="lm-c-apr">' + T("暂未开期") + "</em>")
-          : cm.isFull
-            ? ('<em class="lm-c-apr full">' + T("已截止") + "</em>")
-            : (c.key === "ailgns" && cm.minApr > 0 && cm.maxApr > cm.minApr + 0.5)
-              ? ('<em class="lm-c-apr">' + T("年化") + " " + cm.minApr.toFixed(0) + "%~" + cm.maxApr.toFixed(0) + "%</em>")
-              : ('<em class="lm-c-apr">' + (cm.apr > 0 ? (T("年化") + " " + cm.apr.toFixed(0) + "%") : T("开放拼车")) + "</em>");
+          : cm.isLaunching
+            ? ('<em class="lm-c-apr lch">🚀 ' + T("发车中") + "</em>")
+            : cm.isFull
+              ? ('<em class="lm-c-apr full">' + T("已截止") + "</em>")
+              : (c.key === "ailgns" && cm.minApr > 0 && cm.maxApr > cm.minApr + 0.5)
+                ? ('<em class="lm-c-apr">' + T("年化") + " " + cm.minApr.toFixed(0) + "%~" + cm.maxApr.toFixed(0) + "%</em>")
+                : ('<em class="lm-c-apr">' + (cm.apr > 0 ? (T("年化") + " " + cm.apr.toFixed(0) + "%") : T("开放拼车")) + "</em>");
         var remLine = !cm.hasOpen
           ? '<small class="lm-c-rem">—</small>'
-          : cm.isFull
-            ? ('<small class="lm-c-rem">' + T("等待发车") + "</small>")
+          : cm.isLaunching
+            ? ('<small class="lm-c-rem">' + T("正在上池") + "</small>")
+            : cm.isFull
+              ? ('<small class="lm-c-rem">' + T("等待发车") + "</small>")
             : ('<small class="lm-c-rem">' + (c.key === "ailgns" ? ("🔥 " + T("拿 50% · 0 抽成")) : (c.key === prioFirst ? ("🔥 " + T("优先配对 · 占 40%")) : T("占 40% · 不限额"))) + "</small>" +
                '<span class="lm-c-sub">' + T("全池") + " " + compactTokAmt(c.sym, cm.queuedTokSum) + "</span>");
         return '<button type="button" class="lm-coin' + (active ? " on" : "") + (!cm.hasOpen ? " off" : cm.isFull ? " full" : "") + '" data-lmcoin="' + c.key + '"' + (!cm.avail ? " disabled" : "") + ">" +
@@ -3249,12 +3262,16 @@
       var isUrgent = !isExp && leftMs > 0 && leftMs < 6 * 3600e3;
       var maxCoinTxt = (!q.unlimited && isFinite(q.remTok)) ? fmtFloor(q.remTok, dispDp(sm.sym, q.remTok)) : "";
       var maxCapStr = (!q.unlimited && isFinite(q.remTok)) ? floorNum(q.remTok, capDpOf(sm)).toFixed(capDpOf(sm)).replace(/\.?0+$/, "") : "";
-      var mcTagCls = "lm-mc-tag" + (isExp ? " full" : isUrgent ? " urgent" : "");
+      var isLaunchingNow = isExp && !inProcNow;
+      var mcTagCls = "lm-mc-tag" + (isLaunchingNow ? " lch" : isExp ? " full" : isUrgent ? " urgent" : "");
       var mcTagTxt = isDualAilView
-        ? (inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isExp ? ("🚀 " + T("处理期结束 · 待发车")) : (prioFirst === "apr_first" ? ("⚡ " + T("优先高息 gLGNS · 自动补 LGNS")) : ("⚡ " + T("优先配 LGNS · 自动补 gLGNS"))))
-        : (inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isExp ? ("🚀 " + T("处理期结束 · 待发车")) : isUrgent ? ("🔥 " + T("即将截止")) : ("⏳ " + T("2 天拼车 + 1 天处理期")));
-      var mcCdCls = "lm-mc-cd" + (isExp ? " full" : isUrgent ? " urgent" : "");
+        ? (inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isExp ? ("🚀 " + T("发车中 · 正在上池")) : (prioFirst === "apr_first" ? ("⚡ " + T("优先高息 gLGNS · 自动补 LGNS")) : ("⚡ " + T("优先配 LGNS · 自动补 gLGNS"))))
+        : (inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isExp ? ("🚀 " + T("发车中 · 正在上池")) : isUrgent ? ("🔥 " + T("即将截止")) : ("⏳ " + T("2 天拼车 + 1 天处理期")));
+      var mcCdCls = "lm-mc-cd" + (isLaunchingNow ? " lch" : isExp ? " full" : isUrgent ? " urgent" : "");
       var mcCdTarget = inProcNow ? launchAtNow : closeAt;
+      var mcCdHtml = isLaunchingNow
+        ? ('<b class="' + mcCdCls + '">🚀 ' + T("发车中") + "</b>")
+        : ('<b class="' + mcCdCls + '">' + (inProcNow ? "🛠️ " : isExp ? "⏰ " : "🔥 ") + '<span data-lm-cd="' + mcCdTarget + '"' + (isExp && !inProcNow ? "" : " data-nolang") + ">" + fmtCountdown(leftMs) + "</span></b>");
       var matchCardHtml = "";
       if (isDualAilView) {
         var totalAilPooled = orderedOpens.reduce(function (s, b) { return s + (Number(b.ailQueuedNum) || 0); }, 0);
@@ -3286,7 +3303,7 @@
           '<div class="lm-mcard">' +
             '<div class="lm-mc-hd">' +
               '<div class="lm-mc-hl"><b>' + T("AiLGNS 智能自动配池") + '</b><span class="' + mcTagCls + '">' + mcTagTxt + "</span></div>" +
-              '<b class="' + mcCdCls + '">' + (inProcNow ? "🛠️ " : isExp ? "⏰ " : "🔥 ") + '<span data-lm-cd="' + mcCdTarget + '"' + (isExp && !inProcNow ? "" : " data-nolang") + ">" + fmtCountdown(leftMs) + "</span></b>" +
+              mcCdHtml +
             "</div>" +
             dualBoxesHtml +
             '<div class="lm-mc-bal">' + dualMsgHtml + "</div>" +
@@ -3300,7 +3317,7 @@
           '<div class="lm-mcard">' +
             '<div class="lm-mc-hd">' +
               '<div class="lm-mc-hl"><b>' + esc(p ? p.name : bt.poolName) + '</b><span class="' + mcTagCls + '">' + mcTagTxt + "</span></div>" +
-              '<b class="' + mcCdCls + '">' + (inProcNow ? "🛠️ " : isExp ? "⏰ " : "🔥 ") + '<span data-lm-cd="' + mcCdTarget + '"' + (isExp && !inProcNow ? "" : " data-nolang") + ">" + fmtCountdown(leftMs) + "</span></b>" +
+              mcCdHtml +
             "</div>" +
             compactProgressHtml(bt, selSide) +
             '<div class="lm-mc-bal">' + balMsgHtml + "</div>" +
@@ -3357,11 +3374,11 @@
         return '<button type="button" class="lm-mini-btn" data-lmcoin="' + cm.c.key + '">' + esc(cm.c.sym) + "（" + T("不限额度") + "）</button>";
       }).join("");
       var fullLockHtml = '<div class="lm-full-lock">' +
-        '<b>' + (inProcNow ? ('🛠️ ' + T("本期已截止收单，正处于 1 天处理期（对账 & 受理发车前退款）。")) : ('🚀 ' + T("本期处理期已结束，已暂停转入等待专户统一发车。"))) + "</b>" +
+        '<b>' + (inProcNow ? ('🛠️ ' + T("本期已截止收单，正处于 1 天处理期（对账 & 受理发车前退款）。")) : ('🚀 ' + T("本期发车中，正在统一 0 税上池起息。"))) + "</b>" +
         (altCoinsHtml
           ? '<div class="lm-alt-row"><span>' + T("当前可投其它币种：") + "</span>" + altCoinsHtml + "</div>"
-          : '<small>' + (inProcNow ? (T("预计") + " " + fmtDateTime(launchAtNow) + " " + T("统一发车；已转入的客户如需发车前退回，可前往「我的份额」0 Gas 申请退回。")) : T("等待专户按已配平部分统一发车，或关注下一期开放。")) + "</small>") +
-        '<div class="lm-alt-row lm-mt8"><button type="button" class="lm-mini-btn" data-lmgomine="1">📋 ' + T("去我的份额查看 / 申请退回") + "</button></div>" +
+          : '<small>' + (inProcNow ? (T("预计") + " " + fmtDateTime(launchAtNow) + " " + T("统一发车；已转入的客户如需发车前退回，可前往「我的份额」0 Gas 申请退回。")) : T("本轮退款已处理完毕，已暂停转入与退回申请；专户发车上池后即开始计息，余量将顺延下期。")) + "</small>") +
+        '<div class="lm-alt-row lm-mt8"><button type="button" class="lm-mini-btn" data-lmgomine="1">📋 ' + (inProcNow ? T("去我的份额查看 / 申请退回") : T("去我的份额查看进度")) + "</button></div>" +
       "</div>";
       var verifyHtml = cfg.vault
         ? (isExp && !hasDraft
@@ -3395,7 +3412,7 @@
         : hasDraft
           ? "👉 " + T("完成拼车登记")
           : isExp
-            ? (inProcNow ? ("🛠️ " + T("1 天处理期中 · 暂不收新单")) : ("🚀 " + T("处理期已满 · 待统一发车")))
+            ? (inProcNow ? ("🛠️ " + T("1 天处理期中 · 暂不收新单")) : ("🚀 " + T("发车中 · 暂不收新单")))
             : isOverQuota
               ? ("🚫 " + T("超出剩余额度（最多") + " " + maxCoinTxt + " " + sm.sym + "）")
           : !account
@@ -3415,7 +3432,7 @@
         coinCardsHtml +
         matchCardHtml +
         boostTip1 +
-        '<div class="lm-sec lm-mt14"><b>' + T("投入数量") + '</b><span class="muted">' + (isExp ? T("已截止") : T("不限额度")) + (account ? (" · " + T("余额") + " " + fmtBig(curBal, sm.dec, sm.dp)) : "") + "</span></div>" +
+        '<div class="lm-sec lm-mt14"><b>' + T("投入数量") + '</b><span class="muted">' + (isLaunchingNow ? T("发车中") : isExp ? T("已截止") : T("不限额度")) + (account ? (" · " + T("余额") + " " + fmtBig(curBal, sm.dec, sm.dp)) : "") + "</span></div>" +
         '<div class="u2d-box en-inp' + (isExp ? " disabled" : "") + '">' +
           '<input id="lm-amt" type="text" inputmode="decimal" autocomplete="off" placeholder="' + esc(phTxt) + '" value="' + esc(isExp ? "" : amtStr) + '"' + (isExp ? " disabled" : "") + ">" +
           '<span class="en-unit">' + sm.sym + "</span>" +
@@ -3614,7 +3631,9 @@
           (en.status === "queued" && (!bt.status || bt.status === "open") && en.depositTx !== "vault-balance"
             ? (myBlk
                 ? '<div class="lm-renew-bar bad"><span>🔒 ' + T("防盗冻结保护中：已锁定暂停原路退回，防止黑客套走") + '</span><span class="lm-st bad">🛡️ ' + T("已保护") + "</span></div>"
-                : '<div class="lm-renew-bar soft"><span>↩️ ' + T("误转或暂不参与？发车前可 0 Gas 申请退回（1 天处理期原路退回）") + '</span><button type="button" class="lm-mini-btn" data-reqrefund="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("申请退回") + "</button></div>")
+                : (bt && bt.id && isBatchExpired(bt) && !isBatchProcessing(bt))
+                  ? '<div class="lm-renew-bar"><span>🚀 ' + T("本期发车中 · 正在统一 0 税上池起息（暂不再受理退回申请）") + '</span><span class="lm-st ok">🚀 ' + T("发车中") + "</span></div>"
+                  : '<div class="lm-renew-bar soft"><span>↩️ ' + T("误转或暂不参与？发车前可 0 Gas 申请退回（1 天处理期原路退回）") + '</span><button type="button" class="lm-mini-btn" data-reqrefund="' + esc(en.id) + '"' + (busy ? " disabled" : "") + '>↩️ ' + T("申请退回") + "</button></div>")
             : "") +
           (en.status === "refund_requested"
             ? (myBlk
@@ -3908,7 +3927,7 @@
         ? (inProcB
             ? ("🚀 处理期中 · 按 " + fmtNum(bt.matchableAilEq, 2) + " AiLGNS 提前/统一发车")
             : isExpB
-              ? ("🚀 处理期已满 · 按 " + fmtNum(bt.matchableAilEq, 2) + " AiLGNS 统一发车")
+              ? ("🚀 发车中 · 按 " + fmtNum(bt.matchableAilEq, 2) + " AiLGNS 统一发车")
               : bt.excessSide
                 ? ("🚀 有多少配多少 · 按 " + fmtNum(bt.matchableAilEq, 2) + " AiLGNS 提前发车（多余滚下期）")
                 : ("🚀 双边已配平 · 按 " + fmtNum(bt.matchableAilEq, 2) + " AiLGNS 一键发车"))
@@ -3918,11 +3937,12 @@
           '<button type="button" class="lm-mini-btn" data-opcd="' + esc(bt.id) + '" data-days="2"' + (busy ? " disabled" : "") + ">⏱ 重设 2 天</button>" +
           '<button type="button" class="lm-mini-btn" data-opcd="' + esc(bt.id) + '" data-add="1"' + (busy ? " disabled" : "") + ">⏱ +1 天</button>" +
           (!isExpB ? ('<button type="button" class="lm-mini-btn" data-opcd="' + esc(bt.id) + '" data-close="1"' + (busy ? " disabled" : "") + ">🛠️ 立即进处理期</button>") : "") +
+          (inProcB ? ('<button type="button" class="lm-mini-btn hi" data-opcd="' + esc(bt.id) + '" data-endproc="1"' + (busy ? " disabled" : "") + ">🚀 结束倒计时→发车中</button>") : "") +
         "</div>";
       var headStatus = inProcB
         ? ('<span class="lm-st warn">🛠️ 处理期剩余 <b data-lm-cd="' + launchAtB + '" data-nolang>' + fmtCountdown(launchAtB - Date.now()) + "</b></span>")
         : isExpB
-          ? '<span class="lm-st warn">🚀 处理期已满 · 请发车</span>'
+          ? '<span class="lm-st ok">🚀 发车中 · 请发车</span>'
           : ('<span class="lm-st ok">⏳ 收单剩余 <b data-lm-cd="' + closeAtB + '" data-nolang>' + fmtCountdown(leftB) + "</b></span>");
 
       return '<div class="en-pos">' +
@@ -4207,7 +4227,8 @@
         var daysAttr = b.getAttribute("data-days");
         var addAttr = b.getAttribute("data-add");
         var closeAttr = b.getAttribute("data-close");
-        opSetBatchCountdown(id, closeAttr ? { closeNow: true } : addAttr ? { addDays: Number(addAttr) } : { countdownDays: Number(daysAttr) });
+        var endProcAttr = b.getAttribute("data-endproc");
+        opSetBatchCountdown(id, endProcAttr ? { finishProcessNow: true } : closeAttr ? { closeNow: true } : addAttr ? { addDays: Number(addAttr) } : { countdownDays: Number(daysAttr) });
       };
     });
 

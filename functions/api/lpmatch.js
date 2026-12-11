@@ -2076,9 +2076,17 @@ async function handleRefundToggle(env, kv, cfg, b, cancel) {
   if (bt && bt.status !== "open") {
     return J({ ok: false, error: cancel ? "该期已发车上池，不能再撤销退款恢复拼车（将在处理期原路退回）" : "该期已发车上池，不能再申请发车前退回（满 30 天锁定期后可申请到期撤出）" }, 400);
   }
+  const nowMs = Date.now();
+  if (!cancel && bt && bt.status === "open") {
+    const cAtB = Number(bt.closeAt) > 0 ? Number(bt.closeAt) : ((Number(bt.createdAt) || 0) + Math.round((Number(bt.countdownDays) || LPMATCH.defaultCountdownDays) * 86400e3));
+    const pDaysB = (bt.processDays !== undefined && bt.processDays !== null && Number(bt.processDays) >= 0) ? Number(bt.processDays) : LPMATCH.defaultProcessDays;
+    const lAtB = Number(bt.launchAt) > 0 ? Number(bt.launchAt) : (cAtB + Math.round(pDaysB * 86400e3));
+    if (cAtB > 0 && nowMs >= cAtB && nowMs >= lAtB) {
+      return J({ ok: false, error: "🚀 本期退款处理已结束，正处于统一发车上池中，暂不再受理新的发车前退回申请" }, 400);
+    }
+  }
 
   // 防频繁反复切换刷单保护（冷却 + 次数上限）
-  const nowMs = Date.now();
   const prevToggleAt = Number(target.lastRefundToggleAt) || 0;
   const prevCount = Number(target.refundToggleCount) || 0;
   if (prevToggleAt > 0 && nowMs - prevToggleAt < LPMATCH.refundToggleCooldownMs) {
@@ -2352,6 +2360,17 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       ? Number(bt.closeAt)
       : ((Number(bt.createdAt) || nowMs) + Math.round((Number(bt.countdownDays) || LPMATCH.defaultCountdownDays) * 86400e3));
 
+    if (b.finishProcessNow === true) {
+      bt.closeAt = Math.min(curCloseAt, nowMs);
+      bt.processDays = 0;
+      bt.launchAt = nowMs;
+      bt.unlimited = true;
+      bt.targetAil = 0;
+      bt.targetSideDai = 0;
+      await kv.put(K_BATCHES, JSON.stringify(batches));
+      const chain = isAddr(cfg.vault) ? await readVaultChainCached(kv, cfg.vault).catch(() => null) : null;
+      return J({ ok: true, batch: enrichBatch(bt, entries, chain) });
+    }
     if (b.closeNow === true || b.countdownDays === 0 || b.countdownDays === "0") {
       bt.closeAt = nowMs;
     } else if (Number(b.addDays) > 0) {
