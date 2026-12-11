@@ -1,6 +1,6 @@
-window.AIL_NIGHT="dist/night.css?v=ha4dba4b2d7";
+window.AIL_NIGHT="dist/night.css?v=h88c6194656";
 window.AIL_LANGS={"hant":"dist/lang-hant.js?v=h1ce93c4b27","en":"dist/lang-en.js?v=he3daab57cf","ko":"dist/lang-ko.js?v=h70f66f2f33","hi":"dist/lang-hi.js?v=he0ac3fa308"};
-window.AIL_BUNDLES={"nft":"dist/nft.js?v=hb616a69fd2","names":"dist/names.js?v=he38f3bcd67","kchart":"dist/kchart.js?v=hadb0c104e1","oracle":"dist/oracle.js?v=h356dbd8a05","trade":"dist/trade.js?v=h670db95c4c","lend":"dist/lend.js?v=h9e338184d6","lp":"dist/lp.js?v=h02138d7bd8","aiswap":"dist/aiswap.js?v=h31c298a7ff","stocks":"dist/stocks.js?v=h02a054db51","perp":"dist/perp.js?v=h0cd2fc6878","feedback":"dist/feedback.js?v=he0be65a54b","games":"dist/games.js?v=haaafb9225e","mj":"dist/mj.js?v=hfd48c31bac","ddz":"dist/ddz.js?v=hc843bf8c32","gd":"dist/gd.js?v=hea8a845ab9","gxlight":"dist/gxlight.js?v=h0142955b0a","helix":"dist/helix.js?v=ha88fba878a","bridge":"dist/bridge.js?v=h54d4d67120","promo":"dist/promo.js?v=h99fdb3bb63","viptools":"dist/viptools.js?v=h1d476ccc4b","admin":"dist/admin.js?v=hab938d3c8a"};
-window.AIL_BOOT_CORE="h7e9cd14c2b";
-window.AIL_BUILD="h7a9417b6e0";
-/*v:h7a9417b6e0*/
+window.AIL_BUNDLES={"nft":"dist/nft.js?v=hb616a69fd2","names":"dist/names.js?v=he38f3bcd67","kchart":"dist/kchart.js?v=hadb0c104e1","oracle":"dist/oracle.js?v=h356dbd8a05","trade":"dist/trade.js?v=h670db95c4c","lend":"dist/lend.js?v=h9e338184d6","lp":"dist/lp.js?v=h02138d7bd8","aiswap":"dist/aiswap.js?v=h31c298a7ff","stocks":"dist/stocks.js?v=h02a054db51","perp":"dist/perp.js?v=h0cd2fc6878","feedback":"dist/feedback.js?v=he0be65a54b","games":"dist/games.js?v=haaafb9225e","mj":"dist/mj.js?v=hfd48c31bac","ddz":"dist/ddz.js?v=hc843bf8c32","gd":"dist/gd.js?v=hea8a845ab9","gxlight":"dist/gxlight.js?v=h0142955b0a","helix":"dist/helix.js?v=ha88fba878a","bridge":"dist/bridge.js?v=h54d4d67120","promo":"dist/promo.js?v=h99fdb3bb63","viptools":"dist/viptools.js?v=h1d476ccc4b","admin":"dist/admin.js?v=ha4dfa7b311"};
+window.AIL_BOOT_CORE="hdb2fa24d47";
+window.AIL_BUILD="h69cf2e068c";
+/*v:h69cf2e068c*/
