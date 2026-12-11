@@ -5703,7 +5703,7 @@ html.lang-hi .adp-hero-acts button, html.lang-hi .adp-hero-acts a { font-size: 1
 .inv3-th { position: relative; width: 72px; height: 72px; border-radius: 10px; overflow: hidden; border: 1.5px solid #d4c5ff; background: #fff; flex-shrink: 0; }
 .inv3-th img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .inv3-th button { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border: 0; border-radius: 50%; background: rgba(15, 23, 42, .76); color: #fff; font-size: 12px; line-height: 22px; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.inv3-go { display: block; width: 100%; box-sizing: border-box; min-height: 50px; margin: 10px 0 4px; padding: 12px 14px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #6d28d9, #7c3aed); color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; box-shadow: 0 6px 18px rgba(109, 40, 217, .22); transition: transform .14s ease, opacity .14s ease; }
+.inv3-go { display: block; width: 100%; box-sizing: border-box; min-height: 50px; margin: 10px 0 4px; padding: 12px 14px; border: 0; border-radius: 14px; background: linear-gradient(135deg, #6d28d9, #7c3aed); color: #fff; font-size: 16px; font-weight: 800; line-height: 1.35; white-space: normal; text-align: center; cursor: pointer; box-shadow: 0 6px 18px rgba(109, 40, 217, .22); transition: transform .14s ease, opacity .14s ease; }
 .inv3-go:active { transform: scale(.98); }
 .inv3-go:disabled { opacity: .48; cursor: not-allowed; box-shadow: none; }
 .inv3-up-add { background: #f5f0ff !important; color: #5b21b6 !important; border: 1.5px dashed #a78bfa !important; box-shadow: none !important; }
@@ -5727,6 +5727,7 @@ html.lang-hi .adp-hero-acts button, html.lang-hi .adp-hero-acts a { font-size: 1
   .inv3-grp { align-items: flex-start; gap: 10px; padding: 10px; }
   .inv3-qr { width: 78px; height: 78px; }
   .inv3-gbtn { flex: 1 1 auto; min-height: 42px; font-size: 13px; padding: 7px 10px; }
+  .inv3-go { font-size: 14.5px; padding: 11px 12px; }
 }
 
 /* 🚀 一键发币 #/aiswap/launch（aiswap.js lch*） */
