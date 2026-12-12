@@ -308,6 +308,8 @@ export async function onRequestPost(ctx) {
       return json({ ok: true, t });
     }
     if (isPriv(t) && !BOSS.includes(me)) return t.a === me ? json({ error: t.nosig ? "这张提交时没有这个钱包的签名，不算你本人提交的，删不了；要处理请找站长（站长可以标「无效」）" : "这是你自己提交的工单，站长亲自处理：你这里只能删除，不能回复、改状态" }, 403) : json({ error: "没有这个工单" }, 404); // 🔒 私密工单只有站长钱包能回复 / 改状态
+    if (typeof b.expectSt === "string" && (t.st || "new") !== b.expectSt) return json({ error: "工单状态已变更", conflict: 1 }, 409);
+    if (b.expectUp !== undefined && String(t.up || 0) !== String(b.expectUp)) return json({ error: "工单已被更新", conflict: 1 }, 409);
     const wasDel = t.st === "del", prevSt = t.st, note0 = t.note || ""; // wasDel：从回收站恢复的，不再给客户发通知；prevSt + note0：同状态且回复未变时不重复通知
     if (b.st && ST[b.st]) t.st = b.st;
     if (wasDel && b.st) { delete t.st0; delete t.dl; } // 从回收站恢复
