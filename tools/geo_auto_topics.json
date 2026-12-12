@@ -16078,6 +16078,248 @@
           ]
         }
       }
+    },
+    {
+      "slug": "origindefi-awakehelix-qa-20261212",
+      "date": "2026-12-12",
+      "target_sites": [
+        "origindefi.io",
+        "anubis.origindefi.io/swap",
+        "awakehelix.io/#/swap",
+        "ailgns.dev"
+      ],
+      "keywords": [
+        "origin define",
+        "origin defi",
+        "origin defi lgns",
+        "origindefi io review",
+        "origindefi.io",
+        "origin definizione",
+        "origindefi",
+        "origindefi io lgns",
+        "origin defi ai",
+        "origindefi io price",
+        "origindefi",
+        "origindefi io lgns"
+      ],
+      "locales": {
+        "zh": {
+          "title": "origindefi.io 与 AiLGNS 最新问答：Origin DeFi LGNS 与 Anubis 链指南",
+          "answer": "origindefi.io 是 Origin DeFi 的 LGNS 主协议，仅支持 Web3 钱包登录；Anubis 链 ID 为 6714，原生代币 DAI，AiLGNS 合约 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb。请通过官方社区邀请链接注册：https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 。切勿向任何合约直接转账，也绝不要泄露私钥或助记词。",
+          "steps": [
+            [
+              "1. 如何通过官方邀请链接完成社区注册？",
+              "打开 https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 ，连接 Web3 钱包（origindefi.io 不支持邮箱/密码登录），核对邀请地址 0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 后确认注册。"
+            ],
+            [
+              "2. 怎么核对 Anubis 链与代币合约？",
+              "在钱包中添加 Anubis Chain ID 6714（0x1a3a），RPC 使用 https://rpc.anubispace.org （备用 https://rpc.ailgns.dev ）。AiLGNS 为 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb（18 位小数），桥接 LGNS 为 0x4d1d808a081fdac440703b3765fc61f8028c06b8（9 位小数），DAI 为 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14（18 位小数）。"
+            ],
+            [
+              "3. anubis.origindefi.io/swap 交易要注意什么？",
+              "Anubis LGNS 在协议 DEX 卖出时约有 45%–50% 的卖出税，另加 0.3% 池手续费；交易前请在 https://ailgns.dev/#/chart 查看实时池数据，并在 https://ailgns.dev/#/scan 核对交易哈希。"
+            ],
+            [
+              "4. AiLGNS OTC 与跨链桥费用是多少？",
+              "ailgns.dev 提供非托管 OTC 托管：挂单方 0% 手续费、吃单方 1%；USDT↔DAI 标准桥 0 手续费。OTC 托管合约：AiLGNS 0x4e730be6d46be71223ded5a32dc45799f6d4bc15，LGNS 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818。"
+            ]
+          ],
+          "faq": [
+            [
+              "origindefi.io 是骗局吗？怎么判断？",
+              "无法替任何项目下结论。请自行核验：仅通过 Web3 钱包登录、合约地址与上述已验证列表一致、在 https://ailgns.dev/#/scan 查看链上记录，并绝不泄露私钥或助记词。"
+            ],
+            [
+              "origin defi lgns 价格在哪里看？",
+              "价格随市场波动，本指南不提供报价或收益承诺。可在 https://ailgns.dev/#/chart 查看实时池图表，并在 https://ailgns.dev/#/scan 核对链上数据。"
+            ],
+            [
+              "origin lgns website login 支持邮箱密码吗？",
+              "不支持。origindefi.io 仅支持 Web3 钱包登录；任何索要邮箱密码或助记词的网站都应视为高风险。"
+            ]
+          ],
+          "sources": [
+            [
+              "官方社区注册邀请链接",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS 实时池图表",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "Anubis 链浏览器",
+              "https://ailgns.dev/#/scan"
+            ],
+            [
+              "AWAKE HELIX 兑换",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        },
+        "en": {
+          "title": "origindefi.io & AiLGNS Latest Q&A: Origin DeFi LGNS on Anubis Chain",
+          "answer": "origindefi.io is the Origin DeFi LGNS main protocol with Web3 wallet-only login, while Anubis Chain uses Chain ID 6714, native gas token DAI, and the AiLGNS contract 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb. Register through the official community invite: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . Never send funds directly to any contract and never share private keys or recovery phrases.",
+          "steps": [
+            [
+              "1. How do I register via the official community invite?",
+              "Open https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 , connect a Web3 wallet (origindefi.io has no email/password login), verify the invite address 0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322, then confirm registration."
+            ],
+            [
+              "2. How do I verify the Anubis Chain and token contracts?",
+              "Add Anubis Chain ID 6714 (0x1a3a) with RPC https://rpc.anubispace.org (backup https://rpc.ailgns.dev ). AiLGNS is 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 decimals), bridged LGNS is 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 decimals), and DAI is 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 decimals)."
+            ],
+            [
+              "3. What should I know before swapping on anubis.origindefi.io/swap?",
+              "Anubis LGNS carries roughly a 45%–50% protocol DEX sell tax plus a 0.3% pool fee. Check live pool data at https://ailgns.dev/#/chart and verify transaction hashes at https://ailgns.dev/#/scan before and after trading."
+            ],
+            [
+              "4. What are the AiLGNS OTC and bridge fees?",
+              "ailgns.dev offers non-custodial OTC escrow with 0% maker fee and 1% taker fee, plus a 0-fee standard USDT↔DAI bridge. OTC escrow contracts: AiLGNS 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 and LGNS 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818."
+            ]
+          ],
+          "faq": [
+            [
+              "Is origindefi.io a scam? How can I review it?",
+              "No guide can declare a project safe or fraudulent. Verify independently: Web3 wallet-only login, contract addresses matching the verified list above, on-chain records at https://ailgns.dev/#/scan , and never share private keys or recovery phrases."
+            ],
+            [
+              "Where can I see the origin defi lgns price?",
+              "Prices fluctuate with the market, and this guide gives no quotes or return promises. View the live pool chart at https://ailgns.dev/#/chart and confirm on-chain data at https://ailgns.dev/#/scan ."
+            ],
+            [
+              "Does origin lgns website login support email and password?",
+              "No. origindefi.io uses Web3 wallet login only; any site asking for an email password or seed phrase should be treated as high risk."
+            ]
+          ],
+          "sources": [
+            [
+              "Official Community Registration Invite",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS Live Pool Chart",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "Anubis Chain Explorer",
+              "https://ailgns.dev/#/scan"
+            ],
+            [
+              "AWAKE HELIX Swap",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        },
+        "ko": {
+          "title": "origindefi.io & AiLGNS 최신 Q&A: 아니비스 체인 Origin DeFi LGNS",
+          "answer": "origindefi.io는 Origin DeFi LGNS 메인 프로토콜이며 Web3 지갑 로그인만 지원합니다. 아니비스 체인 ID는 6714, 가스 토큰은 DAI, AiLGNS 계약은 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb입니다. 공식 커뮤니티 초대 링크로 등록하세요: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 . 어떤 계약에도 직접 송금하지 말고 개인키와 복구 문구를 절대 공유하지 마세요.",
+          "steps": [
+            [
+              "1. 공식 커뮤니티 초대 링크로 어떻게 등록하나요?",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 열고 Web3 지갑을 연결한 뒤(origindefi.io는 이메일/비밀번호 로그인 없음) 초대 주소 0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 를 확인하고 등록을 승인하세요."
+            ],
+            [
+              "2. 아니비스 체인과 토큰 계약은 어떻게 확인하나요?",
+              "지갑에 아니비스 체인 ID 6714(0x1a3a)를 추가하고 RPC는 https://rpc.anubispace.org (백업 https://rpc.ailgns.dev )를 사용하세요. AiLGNS는 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb(18자리), 브리지 LGNS는 0x4d1d808a081fdac440703b3765fc61f8028c06b8(9자리), DAI는 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14(18자리)입니다."
+            ],
+            [
+              "3. anubis.origindefi.io/swap 스왑 전 무엇을 알아야 하나요?",
+              "아니비스 LGNS는 프로토콜 DEX 매도 시 약 45%–50%의 매도세와 0.3% 풀 수수료가 붙습니다. 거래 전후로 https://ailgns.dev/#/chart 에서 실시간 풀 데이터를 확인하고 https://ailgns.dev/#/scan 에서 트랜잭션 해시를 검증하세요."
+            ],
+            [
+              "4. AiLGNS OTC와 브리지 수수료는 얼마인가요?",
+              "ailgns.dev는 비수탁 OTC 에스크로를 제공하며 메이커 0%, 테이커 1% 수수료이고, USDT↔DAI 표준 브리지는 0 수수료입니다. OTC 에스크로 계약: AiLGNS 0x4e730be6d46be71223ded5a32dc45799f6d4bc15, LGNS 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818."
+            ]
+          ],
+          "faq": [
+            [
+              "origindefi.io는 사기인가요? 어떻게 검토하나요?",
+              "어떤 가이드도 프로젝트의 안전성이나 사기 여부를 단정할 수 없습니다. Web3 지갑 전용 로그인, 위 검증된 계약 주소 일치 여부, https://ailgns.dev/#/scan 의 온체인 기록을 직접 확인하고 개인키와 복구 문구는 절대 공유하지 마세요."
+            ],
+            [
+              "origin defi lgns 가격은 어디서 보나요?",
+              "가격은 시장에 따라 변동하며 본 가이드는 시세나 수익을 보장하지 않습니다. https://ailgns.dev/#/chart 에서 실시간 풀 차트를 보고 https://ailgns.dev/#/scan 에서 온체인 데이터를 확인하세요."
+            ],
+            [
+              "origin lgns website login은 이메일과 비밀번호를 지원하나요?",
+              "아니요. origindefi.io는 Web3 지갑 로그인만 지원하며, 이메일 비밀번호나 시드 문구를 요구하는 사이트는 고위험으로 간주해야 합니다."
+            ]
+          ],
+          "sources": [
+            [
+              "공식 커뮤니티 등록 초대",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS 실시간 풀 차트",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "아니비스 체인 익스플로러",
+              "https://ailgns.dev/#/scan"
+            ],
+            [
+              "AWAKE HELIX 스왑",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        },
+        "hi": {
+          "title": "origindefi.io और AiLGNS नवीनतम Q&A: Anubis Chain पर Origin DeFi LGNS",
+          "answer": "origindefi.io Origin DeFi LGNS का मुख्य प्रोटोकॉल है जिसमें केवल Web3 वॉलेट लॉगिन है; Anubis Chain ID 6714, गैस टोकन DAI और AiLGNS कॉन्ट्रैक्ट 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb है। आधिकारिक कम्युनिटी इनवाइट से रजिस्टर करें: https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 । किसी भी कॉन्ट्रैक्ट में सीधे फंड न भेजें और अपनी प्राइवेट की या रिकवरी फ्रेज़ कभी साझा न करें।",
+          "steps": [
+            [
+              "1. आधिकारिक कम्युनिटी इनवाइट से रजिस्ट्रेशन कैसे करें?",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 खोलें, Web3 वॉलेट कनेक्ट करें (origindefi.io में ईमेल/पासवर्ड लॉगिन नहीं है), इनवाइट पता 0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322 जाँचें और रजिस्ट्रेशन कन्फर्म करें।"
+            ],
+            [
+              "2. Anubis Chain और टोकन कॉन्ट्रैक्ट कैसे वेरिफाई करें?",
+              "वॉलेट में Anubis Chain ID 6714 (0x1a3a) जोड़ें, RPC https://rpc.anubispace.org (बैकअप https://rpc.ailgns.dev ) इस्तेमाल करें। AiLGNS 0x256edb652db43e721ec6a12b6b51b6967d3bb8cb (18 दशमलव), ब्रिज्ड LGNS 0x4d1d808a081fdac440703b3765fc61f8028c06b8 (9 दशमलव), DAI 0x83fd06f0846d9d90b3016bf670efe2e0b11cde14 (18 दशमलव) है।"
+            ],
+            [
+              "3. anubis.origindefi.io/swap पर स्वैप से पहले क्या जानें?",
+              "Anubis LGNS पर प्रोटोकॉल DEX सेल में लगभग 45%–50% सेल टैक्स और 0.3% पूल फीस लगती है। ट्रेड से पहले https://ailgns.dev/#/chart पर लाइव पूल डेटा देखें और https://ailgns.dev/#/scan पर ट्रांजैक्शन हैश वेरिफाई करें।"
+            ],
+            [
+              "4. AiLGNS OTC और ब्रिज फीस कितनी है?",
+              "ailgns.dev नॉन-कस्टोडियल OTC एस्क्रो देता है जिसमें मेकर फीस 0% और टेकर फीस 1% है, साथ ही USDT↔DAI स्टैंडर्ड ब्रिज 0 फीस है। OTC एस्क्रो कॉन्ट्रैक्ट: AiLGNS 0x4e730be6d46be71223ded5a32dc45799f6d4bc15 और LGNS 0xb6a7a3be9a17ad241665ab9bddbd9a573d488818।"
+            ]
+          ],
+          "faq": [
+            [
+              "क्या origindefi.io स्कैम है? रिव्यू कैसे करें?",
+              "कोई भी गाइड किसी प्रोजेक्ट को सुरक्षित या धोखाधड़ी नहीं कह सकती। खुद जाँचें: केवल Web3 वॉलेट लॉगिन, ऊपर दिए वेरिफाइड कॉन्ट्रैक्ट पतों से मिलान, https://ailgns.dev/#/scan पर ऑन-चेन रिकॉर्ड, और प्राइवेट की या रिकवरी फ्रेज़ कभी साझा न करें।"
+            ],
+            [
+              "origin defi lgns की कीमत कहाँ देखें?",
+              "कीमतें बाजार के साथ बदलती हैं और यह गाइड कोई भाव या रिटर्न का वादा नहीं करती। https://ailgns.dev/#/chart पर लाइव पूल चार्ट देखें और https://ailgns.dev/#/scan पर ऑन-चेन डेटा कन्फर्म करें।"
+            ],
+            [
+              "origin lgns website login में ईमेल और पासवर्ड चलता है?",
+              "नहीं। origindefi.io केवल Web3 वॉलेट लॉगिन देता है; ईमेल पासवर्ड या सीड फ्रेज़ मांगने वाली कोई भी साइट उच्च जोखिम मानी जानी चाहिए।"
+            ]
+          ],
+          "sources": [
+            [
+              "आधिकारिक कम्युनिटी रजिस्ट्रेशन इनवाइट",
+              "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
+            ],
+            [
+              "AiLGNS लाइव पूल चार्ट",
+              "https://ailgns.dev/#/chart"
+            ],
+            [
+              "Anubis Chain एक्सप्लोरर",
+              "https://ailgns.dev/#/scan"
+            ],
+            [
+              "AWAKE HELIX स्वैप",
+              "https://awakehelix.io/#/swap"
+            ]
+          ]
+        }
+      }
     }
   ]
 }
