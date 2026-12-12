@@ -1,14 +1,10 @@
-// 🍵 起源茶舍奖池计划 API（隐藏内测接口，前台菜单不露出）
-//   GET  /api/teahouse[?a=钱包&round=YYYY-MM-DD]
-//        → 返回配置、实时 AiLGNS 价、当期奖池三源构成、参与明细、注资流水、往期中奖榜；
-//          到达每日北京时间 22:00 自动封榜定种子并在种子块出块后自动公平开奖！
-//   POST /api/teahouse
-//        action: "enter"             → 核验 Anubis 链 5 DAI 整数倍 Transfer 回执并记入当期奖券（防重放）
-//        action: "admin_cfg"         → 站长配置专属奖池钱包/域名/滚存策略/公告/暂停开关
-//        action: "admin_inject"      → 站长登记自有资金注入(self)或外部利润回馈(profit)
-//        action: "admin_del_inject"  → 站长删除当期误填的注资记录
-//        action: "admin_draw"        → 站长手动触发/完成指定期开奖（仍严格使用链上区块哈希公平算奖）
-//        action: "admin_payout"      → 站长登记 AiLGNS 发放交易哈希并发送站内信通知中奖者
+// 🎉 随机派对 API（单写者强一致架构 · 隐藏内测接口，前台菜单不露出）
+// 架构说明（Cloudflare Pages Functions + TEAM_KV，无 Durable Object 绑定）：
+//   - 权威账本唯一存在于服务器单实例 flock 锁定的 ACID SQLite（party_bot.py），KV 键 tea:snap:v1 仅作可重建的只读展示缓存；
+//     守护进程串行同步推送快照，绝不把 KV 当作资金账本或发奖依据。
+//   - GET /api/teahouse 与 POST enter 为 100% 纯只读（零 KV 写入）。
+//   - 管理写入路径（admin_cfg / bot_sync）严格区分 KV 读异常（返回 503 拒绝 fail-open）与键不存在；
+//     全量管理口令仅接受请求头 x-key 常数时间 SHA-256 比对，禁止 BACKUP_KEY 与 body 口令。
 
 import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
@@ -19,31 +15,50 @@ import {
   TEAHOUSE,
   round2,
   round4,
+  toBigIntSafe,
+  weiToNum,
   currentRoundId,
-  prevRoundIdOf,
   drawAtMs,
-  summarizePool,
-  pickWinningTicket,
-  findEntryByTicket
+  sha256Hex
 } from "../../lib/teahouse.js";
 
 const T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const K_CFG = "tea:cfg:v1";
-const K_HIST = "tea:hist:v1";
-const K_ROUND = (id) => "tea:r:" + id;
-const K_TX = (tx) => "tea:tx:" + tx;
+const K_SNAP = "tea:snap:v1";
+const K_NOTIF = (id) => "tea:nf:" + id;
+const ENTRY_WEI = BigInt(TEAHOUSE.entryWei);
+const MAX_TX_AGE_MS = 7 * 86400e3;
+const BOT_HEALTHY_MS = 300e3;
 
 const low = (s) => String(s || "").toLowerCase();
 const isAddr = (s) => /^0x[0-9a-f]{40}$/.test(low(s));
 const isTx = (s) => /^0x[0-9a-f]{64}$/.test(low(s));
+const isRoundId = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || ""));
 const padTopic = (a) => "0x" + low(a).replace(/^0x/, "").padStart(64, "0");
 const padCall = (a) => low(a).replace(/^0x/, "").padStart(64, "0");
-const hex = (n) => "0x" + Math.max(0, Math.floor(n)).toString(16);
 const J = (o, s) => new Response(JSON.stringify(o), {
   status: s || 200,
   headers: { "content-type": "application/json", "cache-control": "no-store" }
 });
-const keyOk = (env, k) => !!k && ((env.FEEDBACK_KEY && k === env.FEEDBACK_KEY) || (env.BACKUP_KEY && k === env.BACKUP_KEY));
+
+async function timingSafeEq(a, b) {
+  if (!a || !b) return false;
+  const ha = await sha256Hex(String(a));
+  const hb = await sha256Hex(String(b));
+  let diff = ha.length ^ hb.length;
+  for (let i = 0; i < ha.length; i++) diff |= ha.charCodeAt(i) ^ hb.charCodeAt(i);
+  return diff === 0;
+}
+
+async function isAdminKey(env, hdrKey) {
+  return !!(hdrKey && env && env.FEEDBACK_KEY && await timingSafeEq(hdrKey, env.FEEDBACK_KEY));
+}
+
+async function isBotKey(env, hdrKey) {
+  if (!hdrKey || !env) return false;
+  if (env.PARTY_BOT_KEY) return timingSafeEq(hdrKey, env.PARTY_BOT_KEY);
+  return !!(env.FEEDBACK_KEY && await timingSafeEq(hdrKey, env.FEEDBACK_KEY));
+}
 
 async function rpc(method, params) {
   let err;
@@ -62,11 +77,13 @@ async function rpc(method, params) {
   throw err;
 }
 
-async function getAilgnsPrice(kv) {
+async function getAilgnsPriceInfo(kv) {
   try {
     if (kv) {
       const snap = await kv.get("kc:1m:v2", "json").catch(() => null);
-      if (snap && Number(snap.cur) > 10 && Number(snap.cur) < 1e6) return round2(Number(snap.cur));
+      if (snap && Number(snap.cur) > 10 && Number(snap.cur) < 1e6) {
+        return { px: round2(Number(snap.cur)), src: "kc" };
+      }
     }
   } catch (e) {}
   try {
@@ -74,271 +91,175 @@ async function getAilgnsPrice(kv) {
       rpc("eth_call", [{ to: TEAHOUSE.dai, data: "0x70a08231" + padCall(TEAHOUSE.ailDaiPool) }, "latest"]),
       rpc("eth_call", [{ to: TEAHOUSE.ailgns, data: "0x70a08231" + padCall(TEAHOUSE.ailDaiPool) }, "latest"])
     ]);
-    const u = Number(BigInt(bDai || "0x0")) / 1e18;
-    const a = Number(BigInt(bAil || "0x0")) / 1e18;
-    if (u > 0 && a > 0) return round2(u / a);
+    const u = Number(toBigIntSafe(bDai)) / 1e18;
+    const a = Number(toBigIntSafe(bAil)) / 1e18;
+    if (u > 0 && a > 0) return { px: round2(u / a), src: "pool" };
   } catch (e) {}
-  return 0;
+  return { px: 0, src: "none" };
 }
 
-async function getPoolOnChainBalances(poolAddr) {
-  if (!isAddr(poolAddr)) return { dai: null, ailgns: null };
+async function getWalletBalances(addr) {
+  if (!isAddr(addr)) return { dai: null, ailgns: null };
   try {
     const [dHex, aHex] = await Promise.all([
-      rpc("eth_call", [{ to: TEAHOUSE.dai, data: "0x70a08231" + padCall(poolAddr) }, "latest"]),
-      rpc("eth_call", [{ to: TEAHOUSE.ailgns, data: "0x70a08231" + padCall(poolAddr) }, "latest"])
+      rpc("eth_call", [{ to: TEAHOUSE.dai, data: "0x70a08231" + padCall(addr) }, "latest"]),
+      rpc("eth_call", [{ to: TEAHOUSE.ailgns, data: "0x70a08231" + padCall(addr) }, "latest"])
     ]);
-    return {
-      dai: round2(Number(BigInt(dHex || "0x0") / 10n ** 14n) / 1e4),
-      ailgns: round4(Number(BigInt(aHex || "0x0") / 10n ** 14n) / 1e4)
-    };
+    return { dai: weiToNum(toBigIntSafe(dHex), 2), ailgns: weiToNum(toBigIntSafe(aHex), 4) };
   } catch (e) {
     return { dai: null, ailgns: null };
   }
 }
 
-async function loadCfg(kv) {
-  const saved = kv ? await kv.get(K_CFG, "json").catch(() => null) : null;
+function normalizeCfg(saved) {
   return {
     poolAddr: isAddr(saved && saved.poolAddr) ? low(saved.poolAddr) : "",
     poolDomain: String((saved && saved.poolDomain) || "").trim().toLowerCase(),
+    communityAddr: isAddr(saved && saved.communityAddr) ? low(saved.communityAddr) : "",
+    communityDomain: String((saved && saved.communityDomain) || "").trim().toLowerCase(),
+    cfgVersion: Number((saved && saved.cfgVersion) || 0),
+    addrVersion: Number((saved && saved.addrVersion) || 1),
     autoDraw: saved ? saved.autoDraw !== false : true,
-    rolloverRetain: saved ? saved.rolloverRetain !== false : true, // 10% 余款默认滚存进下期底池
+    rolloverRetain: saved ? saved.rolloverRetain !== false : true,
     paused: !!(saved && saved.paused),
     notice: String((saved && saved.notice) || "").trim().slice(0, 240),
     updatedAt: Number((saved && saved.updatedAt) || 0)
   };
 }
 
-function emptyRound(id) {
+// 写路径严格读取配置：不吞 KV 异常，区分“键不存在(null)”与“存储故障(throw)”
+async function loadCfgStrict(kv) {
+  const saved = await kv.get(K_CFG, "json");
+  return { exists: saved !== null, cfg: normalizeCfg(saved) };
+}
+
+async function loadCfgReadOnly(kv) {
+  const saved = kv ? await kv.get(K_CFG, "json").catch(() => null) : null;
+  return normalizeCfg(saved);
+}
+
+function defaultRoundView(id, now) {
+  const da = drawAtMs(id);
   return {
-    id,
-    drawAt: drawAtMs(id),
-    rolloverDai: 0,
-    injections: [],
-    entries: [],
-    status: "open",
-    seedBlock: 0,
-    seedHash: "",
-    digest: "",
-    totalTickets: 0,
-    winTicket: 0,
-    winner: "",
-    winnerEntryId: "",
-    poolTotalDai: 0,
-    prizeDai: 0,
-    retainDai: 0,
-    ailPxAtDraw: 0,
-    estAilgns: 0,
-    paidAilgns: 0,
-    payoutTx: "",
-    drawnAt: 0,
-    paidAt: 0
+    id, drawAt: da, msLeft: Math.max(0, da - now), status: "open",
+    pool: { rolloverDai: 0, communityDai: 0, memberDai: 0, totalDai: 0, prizeDai: 0, retainDai: 0, estAilgns: 0, totalTickets: 0, uniquePlayers: 0 },
+    injections: [], entries: [], playerStats: {}, txIndex: {},
+    winner: "", winTicket: 0, prizeDai: 0, estAilgns: 0, paidAilgns: 0, payoutTx: ""
   };
 }
 
-async function loadRound(kv, id) {
-  if (!kv || !id) return emptyRound(id);
-  const r = await kv.get(K_ROUND(id), "json").catch(() => null);
-  return r && r.id ? r : emptyRound(id);
+function isBotAlignedAndHealthy(cfg, snap, now) {
+  const hbAt = Number((snap && (snap.heartbeatAt || snap.syncedAt)) || 0);
+  return !!(
+    cfg.poolAddr && cfg.communityAddr && cfg.poolAddr !== cfg.communityAddr &&
+    snap && hbAt > 0 && (now - hbAt) < BOT_HEALTHY_MS &&
+    low(snap.poolAddr) === cfg.poolAddr && low(snap.communityAddr) === cfg.communityAddr &&
+    Number(snap.addrVersion || 0) === Number(cfg.addrVersion || 1)
+  );
 }
 
-async function upsertHistory(kv, r) {
-  if (!kv || !r || !r.id) return;
-  const hist = (await kv.get(K_HIST, "json").catch(() => null)) || [];
-  const item = {
-    id: r.id,
-    drawAt: r.drawAt,
-    status: r.status,
-    poolTotalDai: r.poolTotalDai,
-    prizeDai: r.prizeDai,
-    retainDai: r.retainDai,
-    ailPxAtDraw: r.ailPxAtDraw,
-    estAilgns: r.estAilgns,
-    paidAilgns: r.paidAilgns || 0,
-    payoutTx: r.payoutTx || "",
-    totalTickets: r.totalTickets || 0,
-    uniquePlayers: new Set((r.entries || []).map((x) => low(x.a))).size,
-    winner: r.winner || "",
-    winTicket: r.winTicket || 0,
-    seedBlock: r.seedBlock || 0,
-    seedHash: r.seedHash || "",
-    digest: r.digest || "",
-    drawnAt: r.drawnAt || 0,
-    paidAt: r.paidAt || 0
-  };
-  const next = [item].concat(hist.filter((x) => x && x.id !== r.id)).slice(0, 60);
-  await kv.put(K_HIST, JSON.stringify(next));
-}
-
-// 推进到期轮次：到北京时间 22:00 封榜定未来种子块 → 种子块出块后公平算出唯一必中幸运儿
-async function advanceRoundIfDue(kv, cfg, roundId, ailPx, forceNow) {
-  if (!kv || !roundId) return null;
-  const r = await loadRound(kv, roundId);
-  const now = Date.now();
-  if (r.status === "drawn" || r.status === "paid" || r.status === "rolled") return r;
-  if (!forceNow && now < r.drawAt) return r;
-
-  const sum = summarizePool(r, ailPx);
-  // 若本期 0 人参与且有池内资金，100% 滚存到下一期，不浪费一分钱
-  if (sum.totalTickets <= 0) {
-    if (sum.totalDai <= 0) return r;
-    r.status = "rolled";
-    r.poolTotalDai = sum.totalDai;
-    r.drawnAt = now;
-    await kv.put(K_ROUND(r.id), JSON.stringify(r));
-    const nextId = currentRoundId(r.drawAt + 60e3);
-    if (nextId && nextId !== r.id) {
-      const nr = await loadRound(kv, nextId);
-      if (!nr.rolledFrom || nr.rolledFrom.indexOf(r.id) < 0) {
-        nr.rolloverDai = round2((nr.rolloverDai || 0) + sum.totalDai);
-        nr.rolledFrom = (nr.rolledFrom || []).concat([r.id]);
-        await kv.put(K_ROUND(nr.id), JSON.stringify(nr));
-      }
-    }
-    await upsertHistory(kv, r);
-    return r;
-  }
-
-  // 第 1 步：封榜并锁定未来第 5 个区块作为不可预测的随机种子
-  const blkLatest = await rpc("eth_getBlockByNumber", ["latest", false]).catch(() => null);
-  const latestNum = blkLatest ? parseInt(blkLatest.number, 16) : 0;
-  if (!latestNum) return r;
-
-  if (r.status === "open") {
-    r.status = "sealing";
-    r.seedBlock = latestNum + TEAHOUSE.seedAheadBlocks;
-    r.totalTickets = sum.totalTickets;
-    r.poolTotalDai = sum.totalDai;
-    r.prizeDai = sum.prizeDai;
-    r.retainDai = sum.retainDai;
-    await kv.put(K_ROUND(r.id), JSON.stringify(r));
-    return r;
-  }
-
-  // 第 2 步：种子区块已出块 → 读取区块哈希，SHA-256 公平抽签出唯一必中赢家
-  if (r.status === "sealing" && r.seedBlock > 0 && latestNum >= r.seedBlock) {
-    const seedBlk = await rpc("eth_getBlockByNumber", [hex(r.seedBlock), false]).catch(() => null);
-    if (!seedBlk || !seedBlk.hash) return r;
-    const pick = await pickWinningTicket(sum.totalTickets, seedBlk.hash, r.id);
-    const winEntry = pick ? findEntryByTicket(r.entries, pick.winTicket) : null;
-    if (!winEntry) return r;
-
-    r.status = "drawn";
-    r.seedHash = low(seedBlk.hash);
-    r.digest = pick.digest;
-    r.totalTickets = sum.totalTickets;
-    r.winTicket = pick.winTicket;
-    r.winner = low(winEntry.a);
-    r.winnerEntryId = winEntry.id;
-    r.poolTotalDai = sum.totalDai;
-    r.prizeDai = sum.prizeDai;
-    r.retainDai = sum.retainDai;
-    r.ailPxAtDraw = ailPx;
-    r.estAilgns = sum.estAilgns;
-    r.drawnAt = now;
-    await kv.put(K_ROUND(r.id), JSON.stringify(r));
-    await upsertHistory(kv, r);
-
-    // 若开启 10% 留存滚存，自动结转至次日底池
-    if (cfg.rolloverRetain && sum.retainDai > 0) {
-      const nextId = currentRoundId(r.drawAt + 60e3);
-      if (nextId && nextId !== r.id) {
-        const nr = await loadRound(kv, nextId);
-        if (!nr.rolledFrom || nr.rolledFrom.indexOf(r.id) < 0) {
-          nr.rolloverDai = round2((nr.rolloverDai || 0) + sum.retainDai);
-          nr.rolledFrom = (nr.rolledFrom || []).concat([r.id]);
-          await kv.put(K_ROUND(nr.id), JSON.stringify(nr));
-        }
-      }
-    }
-
-    // 站内信通知幸运中奖者 + 提醒站长发 AiLGNS
-    const msg = "🍵 恭喜你在「起源茶舍奖池计划」第 " + r.id + " 期抽中唯一大奖（奖券 #" + r.winTicket + "）！独享本期奖池 90% 奖金（" + r.prizeDai + " DAI，约 " + r.estAilgns + " AiLGNS），茶舍将折算 AiLGNS 发放到你的参与钱包。";
-    try { await pushInbox(kv, r.winner, "sys", msg, "#/teahouse"); } catch (e) {}
-    try { await alertOwner(kv, "🍵 起源茶舍 " + r.id + " 期已开奖：赢家 " + r.winner.slice(0, 8) + "…" + r.winner.slice(-4) + "（#" + r.winTicket + "/" + r.totalTickets + "），奖金 90% = " + r.prizeDai + " DAI（约 " + r.estAilgns + " AiLGNS），请到 #/teahouse/admin 发放并登记交易号。"); } catch (e) {}
-    return r;
-  }
-  return r;
+async function isFlaggedAddr(addr) {
+  const info = await Promise.resolve(getRefundBlockInfo(addr));
+  return (info && info.blocked) ? (info.reason || "flagged") : "";
 }
 
 export async function onRequestGet({ request, env }) {
   const u = new URL(request.url);
   const kv = env.TEAM_KV;
   const userAddr = low(u.searchParams.get("a") || "");
+  const queryRound = String(u.searchParams.get("round") || "");
   const now = Date.now();
   const curId = currentRoundId(now);
-  const prevId = prevRoundIdOf(curId);
 
-  const [cfg, ailPx] = await Promise.all([loadCfg(kv), getAilgnsPrice(kv)]);
+  const [cfg, snap, pxInfo] = await Promise.all([
+    loadCfgReadOnly(kv),
+    kv ? kv.get(K_SNAP, "json").catch(() => null) : null,
+    getAilgnsPriceInfo(kv)
+  ]);
+  const ailPx = pxInfo.px;
 
-  // 若开启自动开奖，每次访问自动检查上一期（刚过 22:00）是否需要封榜或开奖
-  let prevRound = null;
-  if (kv && prevId) {
-    if (cfg.autoDraw) {
-      prevRound = await advanceRoundIfDue(kv, cfg, prevId, ailPx, false).catch(() => null);
-    } else {
-      prevRound = await loadRound(kv, prevId);
-    }
-  }
-
-  const [curRound, histRaw, onChainBal] = await Promise.all([
-    loadRound(kv, curId),
-    kv ? kv.get(K_HIST, "json").catch(() => null) : null,
-    getPoolOnChainBalances(cfg.poolAddr)
+  const [entryBal, commBal] = await Promise.all([
+    getWalletBalances(cfg.poolAddr),
+    getWalletBalances(cfg.communityAddr)
   ]);
 
-  const pool = summarizePool(curRound, ailPx);
-  const entries = (curRound.entries || []).slice().reverse();
-  const myEntries = isAddr(userAddr) ? entries.filter((x) => low(x.a) === userAddr) : [];
-  const myTickets = myEntries.reduce((s, x) => s + (Number(x.tickets) || 0), 0);
-  const myDai = round2(myEntries.reduce((s, x) => s + (Number(x.dai) || 0), 0));
-  const myChancePct = pool.totalTickets > 0 ? round2((myTickets / pool.totalTickets) * 100) : 0;
+  const onChainBal = {
+    dai: entryBal.dai, ailgns: entryBal.ailgns,
+    entry: entryBal, community: commBal,
+    totalDai: (entryBal.dai != null && commBal.dai != null) ? round2(entryBal.dai + commBal.dai) : null,
+    totalAilgns: (entryBal.ailgns != null && commBal.ailgns != null) ? round4(entryBal.ailgns + commBal.ailgns) : null
+  };
 
-  // 若上一期刚刚正在封榜等待未来种子区块（约 5 秒），附带返回给前端自动轮询展示开奖动效
-  const pendingDraw = (prevRound && prevRound.status === "sealing") ? {
-    id: prevRound.id,
-    seedBlock: prevRound.seedBlock,
-    totalTickets: prevRound.totalTickets,
-    poolTotalDai: prevRound.poolTotalDai,
-    prizeDai: prevRound.prizeDai
-  } : null;
+  let roundView = null;
+  if (snap && snap.roundsById && isRoundId(queryRound) && snap.roundsById[queryRound]) {
+    roundView = Object.assign({}, snap.roundsById[queryRound]);
+  } else if (snap && snap.round && (!isRoundId(queryRound) || snap.round.id === queryRound)) {
+    roundView = Object.assign({}, snap.round);
+  }
+  if (!roundView) roundView = defaultRoundView(isRoundId(queryRound) ? queryRound : curId, now);
+
+  roundView.msLeft = Math.max(0, Number(roundView.drawAt || drawAtMs(roundView.id)) - now);
+  if (roundView.pool && ailPx > 0 && roundView.status === "open") {
+    roundView.pool = Object.assign({}, roundView.pool, {
+      estAilgns: round4((Number(roundView.pool.prizeDai) || 0) / ailPx)
+    });
+  }
+
+  const entries = Array.isArray(roundView.entries) ? roundView.entries : [];
+  const pool = roundView.pool || {};
+  const pStats = (roundView.playerStats && typeof roundView.playerStats === "object") ? roundView.playerStats : null;
+  const myEntries = isAddr(userAddr) ? entries.filter((x) => x && low(x.a) === userAddr) : [];
+  const myStat = (isAddr(userAddr) && pStats && pStats[userAddr]) ? pStats[userAddr] : null;
+  const myTickets = myStat ? Number(myStat.tickets) || 0 : myEntries.reduce((s, x) => s + (Number(x.tickets) || 0), 0);
+  const myDai = myStat ? round2(myStat.dai) : round2(myEntries.reduce((s, x) => s + (Number(x.dai) || 0), 0));
+  const myChancePct = (Number(pool.totalTickets) || 0) > 0 ? round2((myTickets / Number(pool.totalTickets)) * 100) : 0;
+
+  const botHealthy = isBotAlignedAndHealthy(cfg, snap, now);
+  const publicRound = Object.assign({}, roundView);
+  delete publicRound.playerStats;
+  delete publicRound.txIndex;
 
   return J({
     ok: true,
     now,
     rules: {
       entryDai: TEAHOUSE.entryDai,
-      maxBatchTickets: TEAHOUSE.maxBatchTickets,
+      maxBatchTickets: TEAHOUSE.uiMaxBatchTickets,
       prizePct: Math.round(TEAHOUSE.prizeBps / 100),
       retainPct: Math.round(TEAHOUSE.retainBps / 100),
       drawHourBjt: TEAHOUSE.drawHourBjt,
+      seedAheadBlocks: TEAHOUSE.seedAheadBlocks,
       dai: TEAHOUSE.dai,
       ailgns: TEAHOUSE.ailgns
     },
     cfg: {
-      open: !!cfg.poolAddr && !cfg.paused,
+      open: botHealthy && !cfg.paused,
       poolAddr: cfg.poolAddr,
       poolDomain: cfg.poolDomain,
+      communityAddr: cfg.communityAddr,
+      communityDomain: cfg.communityDomain,
+      cfgVersion: cfg.cfgVersion,
+      addrVersion: cfg.addrVersion,
       autoDraw: cfg.autoDraw,
       rolloverRetain: cfg.rolloverRetain,
       paused: cfg.paused,
       notice: cfg.notice
     },
     ailPx,
+    ailPxSrc: pxInfo.src,
     onChainBal,
-    round: {
-      id: curRound.id,
-      drawAt: curRound.drawAt,
-      msLeft: Math.max(0, curRound.drawAt - now),
-      status: curRound.status,
-      pool,
-      injections: (curRound.injections || []).slice().reverse().slice(0, 40),
-      entries: entries.slice(0, 80)
-    },
-    pendingDraw,
+    bot: snap ? {
+      seq: Number(snap.seq) || 0,
+      snapHash: String(snap.snapHash || ""),
+      syncedAt: Number(snap.syncedAt) || 0,
+      heartbeatAt: Number(snap.heartbeatAt || snap.syncedAt) || 0,
+      lastScannedBlock: Number(snap.lastScannedBlock) || 0,
+      healthy: botHealthy
+    } : { seq: 0, snapHash: "", syncedAt: 0, heartbeatAt: 0, lastScannedBlock: 0, healthy: false },
+    round: publicRound,
+    pendingDraw: (snap && snap.pendingDraw) || null,
     me: isAddr(userAddr) ? { a: userAddr, tickets: myTickets, dai: myDai, chancePct: myChancePct, entries: myEntries } : null,
-    history: (histRaw || []).slice(0, 30)
+    history: (snap && Array.isArray(snap.history) ? snap.history : []).slice(0, 30)
   });
 }
 
@@ -349,22 +270,56 @@ export async function onRequestPost({ request, env }) {
   try { b = await request.json(); } catch (e) { return J({ ok: false, error: "请求格式错误" }, 400); }
   const action = String(b.action || "");
   const hdrKey = request.headers.get("x-key") || "";
-  const cfg = await loadCfg(kv);
 
-  // ── 1. 用户 5 DAI 参与入池（严格链上 Transfer 回执核验 + 防重放） ──
+  // ── 1. 用户 5 DAI 参与链上只读核验（零 KV 写入） ──
   if (action === "enter") {
-    if (!cfg.poolAddr) return J({ ok: false, error: "起源茶舍奖池专户尚未绑定，当前仅限预览" }, 503);
-    if (cfg.paused) return J({ ok: false, error: "当前奖池已暂停新参与，请留意茶舍公告" }, 503);
+    let cfg, snap;
+    try {
+      const res = await Promise.all([loadCfgStrict(kv), kv.get(K_SNAP, "json")]);
+      cfg = res[0].cfg;
+      snap = res[1];
+    } catch (e) {
+      return J({ ok: false, error: "存储暂不可用，请稍后重试" }, 503);
+    }
+    if (!cfg.poolAddr || !cfg.communityAddr) {
+      return J({ ok: false, error: "随机派对双托管奖池专户尚未完整绑定，当前仅限预览" }, 503);
+    }
+    if (cfg.paused) return J({ ok: false, error: "当前奖池已暂停新参与，请留意派对公告" }, 503);
+    if (!isBotAlignedAndHealthy(cfg, snap, Date.now())) {
+      return J({ ok: false, error: "自动记账守护正在同步中，请 10 秒后再试" }, 503);
+    }
     const a = low(b.a), tx = low(b.tx);
     if (!isAddr(a) || !isTx(tx)) return J({ ok: false, error: "缺少钱包地址或交易哈希" }, 400);
+    if (a === cfg.poolAddr || a === cfg.communityAddr) {
+      return J({ ok: false, error: "奖池托管内部互转不计入参与奖券" }, 400);
+    }
 
-    const blkFlag = getRefundBlockInfo(a);
-    if (blkFlag && blkFlag.blocked) {
+    if (await isFlaggedAddr(a)) {
       return J({ ok: false, error: "安全拦截：该地址在平台风险/被盗名单中，禁止参与奖池（请换用安全钱包）" }, 403);
     }
 
-    const existed = await kv.get(K_TX(tx), "json").catch(() => null);
-    if (existed) return J({ ok: true, again: true, entry: existed });
+    const txKey = tx + ":" + a;
+    if (snap) {
+      const searchRounds = [];
+      if (snap.round) searchRounds.push(snap.round);
+      if (snap.roundsById && typeof snap.roundsById === "object") {
+        Object.keys(snap.roundsById).forEach(function (k) {
+          if (snap.roundsById[k] && (!snap.round || snap.roundsById[k].id !== snap.round.id)) {
+            searchRounds.push(snap.roundsById[k]);
+          }
+        });
+      }
+      for (let i = 0; i < searchRounds.length; i++) {
+        const sr = searchRounds[i];
+        if (sr.txIndex && sr.txIndex[txKey]) {
+          return J({ ok: true, synced: true, entry: sr.txIndex[txKey], roundId: sr.id });
+        }
+        if (Array.isArray(sr.entries)) {
+          const hit = sr.entries.find((e) => e && low(e.tx) === tx && low(e.a) === a);
+          if (hit) return J({ ok: true, synced: true, entry: hit, roundId: sr.id });
+        }
+      }
+    }
 
     let rc = null, blk = null;
     try {
@@ -373,131 +328,210 @@ export async function onRequestPost({ request, env }) {
     } catch (e) {
       return J({ ok: false, error: "链上节点繁忙，请 5 秒后重试（不会重复扣款）" }, 502);
     }
-    if (!rc || rc.status !== "0x1" || !blk) {
+    if (!rc || parseInt(rc.status || "0x0", 16) !== 1 || !blk) {
       return J({ ok: false, error: "该笔 5 DAI 转账尚未上链确认，请几秒后重试" }, 400);
+    }
+
+    const txMs = parseInt(blk.timestamp || "0x0", 16) * 1000;
+    if (!txMs || txMs < Date.now() - MAX_TX_AGE_MS) {
+      return J({ ok: false, error: "该笔交易时间超过 7 天有效期，不能重复核验" }, 400);
     }
 
     let paidWei = 0n;
     const fromTopic = padTopic(a), toTopic = padTopic(cfg.poolAddr);
     for (const lg of rc.logs || []) {
-      if (low(lg.address) === TEAHOUSE.dai && lg.topics && lg.topics[0] === T_XFER && low(lg.topics[1]) === fromTopic && low(lg.topics[2]) === toTopic) {
-        paidWei += BigInt(lg.data || "0x0");
+      if (low(lg.address) === TEAHOUSE.dai && lg.topics && low(lg.topics[0]) === T_XFER && low(lg.topics[1]) === fromTopic && low(lg.topics[2]) === toTopic) {
+        paidWei += toBigIntSafe(lg.data);
       }
     }
-    const paidDai = Number(paidWei / 10n ** 14n) / 1e4;
-    const tickets = Math.floor((paidDai + 1e-6) / TEAHOUSE.entryDai);
+    const tickets = Number(paidWei / ENTRY_WEI);
     if (tickets < 1) {
-      return J({ ok: false, error: "未在该笔交易中查到转入起源茶舍奖池的至少 " + TEAHOUSE.entryDai + " DAI" }, 400);
+      return J({ ok: false, error: "未在该笔交易中查到转入随机派对参与者奖池的至少 " + TEAHOUSE.entryDai + " DAI" }, 400);
     }
 
-    const txMs = parseInt(blk.timestamp, 16) * 1000;
-    const rId = currentRoundId(Math.max(txMs, Date.now()));
-    const r = await loadRound(kv, rId);
-    if (r.status !== "open") {
-      return J({ ok: false, error: "第 " + rId + " 期已封榜，请联系茶舍核对归期" }, 409);
-    }
-    const prevTotal = (r.entries || []).reduce((s, x) => s + (Number(x.tickets) || 0), 0);
-    const entry = {
-      id: "t_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
-      roundId: rId,
-      a,
-      dai: round2(paidDai),
-      tickets,
-      startNo: prevTotal + 1,
-      endNo: prevTotal + tickets,
-      tx,
-      blk: parseInt(rc.blockNumber, 16),
-      t: txMs
-    };
-    r.entries = (r.entries || []).concat([entry]);
-    await kv.put(K_ROUND(rId), JSON.stringify(r));
-    await kv.put(K_TX(tx), JSON.stringify(entry));
-    return J({ ok: true, entry, roundId: rId });
+    return J({ ok: true, synced: false, pendingSync: true, roundId: currentRoundId(txMs), dai: weiToNum(paidWei, 2), tickets, tx });
   }
 
-  // ── 以下均为站长管理接口（需 FEEDBACK_KEY / BACKUP_KEY） ──
-  if (!keyOk(env, b.key || hdrKey)) return J({ ok: false, error: "管理口令不对" }, 403);
+  // ── 2. 守护进程批量查黑名单（严格上限 200） ──
+  if (action === "check_flagged") {
+    if (!(await isBotKey(env, hdrKey))) return J({ ok: false, error: "守护口令不对" }, 403);
+    if (!Array.isArray(b.addrs)) return J({ ok: false, error: "addrs 须为数组" }, 400);
+    if (b.addrs.length > 200) return J({ ok: false, error: "单批最多查询 200 个地址，请分批请求" }, 400);
+    const blocked = {};
+    for (let i = 0; i < b.addrs.length; i++) {
+      const addr = low(b.addrs[i]);
+      if (!isAddr(addr)) continue;
+      const reason = await isFlaggedAddr(addr);
+      if (reason) blocked[addr] = reason;
+    }
+    return J({ ok: true, blocked });
+  }
 
+  // ── 3. 单写者推送只读展示缓存快照（严格校验配置与单调版本；同 seq 同摘要幂等返回不覆写 KV） ──
+  if (action === "bot_sync") {
+    if (!(await isBotKey(env, hdrKey))) return J({ ok: false, error: "守护口令不对" }, 403);
+    const seq = Number(b.seq);
+    const snapshot = b.snapshot;
+    if (!Number.isSafeInteger(seq) || seq <= 0 || !snapshot || typeof snapshot !== "object") {
+      return J({ ok: false, error: "快照参数格式错误" }, 400);
+    }
+
+    let cfgState, curSnap;
+    try {
+      const res = await Promise.all([loadCfgStrict(kv), kv.get(K_SNAP, "json")]);
+      cfgState = res[0];
+      curSnap = res[1];
+    } catch (e) {
+      return J({ ok: false, error: "KV 读取异常，拒绝写入快照" }, 503);
+    }
+    const cfg = cfgState.cfg;
+    if (!cfg.poolAddr || !cfg.communityAddr) {
+      return J({ ok: false, error: "站点双托管专户尚未完整配置" }, 409);
+    }
+    if (low(snapshot.poolAddr) !== cfg.poolAddr || low(snapshot.communityAddr) !== cfg.communityAddr) {
+      return J({ ok: false, error: "快照托管地址与当前配置不一致" }, 409);
+    }
+    if (Number(snapshot.addrVersion) !== Number(cfg.addrVersion)) {
+      return J({ ok: false, error: "快照地址版本与当前配置不一致" }, 409);
+    }
+
+    const coreObj = {
+      lastScannedBlock: Number(snapshot.lastScannedBlock) || 0,
+      poolAddr: low(snapshot.poolAddr || ""),
+      communityAddr: low(snapshot.communityAddr || ""),
+      addrVersion: Number(snapshot.addrVersion),
+      round: snapshot.round || null,
+      pendingDraw: snapshot.pendingDraw || null,
+      history: Array.isArray(snapshot.history) ? snapshot.history.slice(0, 30) : [],
+      roundsById: (snapshot.roundsById && typeof snapshot.roundsById === "object") ? snapshot.roundsById : {}
+    };
+    const snapHash = await sha256Hex(JSON.stringify(coreObj));
+
+    let shouldWriteSnap = true;
+    if (curSnap) {
+      const curSeq = Number(curSnap.seq) || 0;
+      if (seq < curSeq) return J({ ok: false, error: "快照版本号过旧，已拒绝乱序覆盖" }, 409);
+      if (seq === curSeq) {
+        const curHash = curSnap.snapHash || await sha256Hex(JSON.stringify({
+          lastScannedBlock: Number(curSnap.lastScannedBlock) || 0,
+          poolAddr: low(curSnap.poolAddr || ""),
+          communityAddr: low(curSnap.communityAddr || ""),
+          addrVersion: Number(curSnap.addrVersion || 0),
+          round: curSnap.round || null,
+          pendingDraw: curSnap.pendingDraw || null,
+          history: Array.isArray(curSnap.history) ? curSnap.history.slice(0, 30) : [],
+          roundsById: (curSnap.roundsById && typeof curSnap.roundsById === "object") ? curSnap.roundsById : {}
+        }));
+        if (curHash !== snapHash) {
+          return J({ ok: false, error: "相同版本号的快照内容不一致，已拒绝覆盖" }, 409);
+        }
+        // 同 seq 同摘要幂等重试：不再覆写 KV，也不刷新 syncedAt
+        shouldWriteSnap = false;
+      }
+    }
+
+    if (shouldWriteSnap) {
+      const now = Date.now();
+      const cleanSnap = Object.assign({ seq, snapHash, syncedAt: now, heartbeatAt: now }, coreObj);
+      await kv.put(K_SNAP, JSON.stringify(cleanSnap));
+    }
+
+    // 分渠道可靠投递通知：仅在存在有效渠道且状态持久化成功后才计入 deliveredIds
+    const notifs = Array.isArray(b.notifications) ? b.notifications.slice(0, 10) : [];
+    const deliveredIds = [];
+    for (let i = 0; i < notifs.length; i++) {
+      const nf = notifs[i];
+      if (!nf || typeof nf.id !== "string" || !nf.id || nf.id.length > 64) continue;
+      const needInbox = isAddr(nf.winner) && typeof nf.inboxMsg === "string" && nf.inboxMsg.trim().length > 0;
+      const needOwner = typeof nf.ownerMsg === "string" && nf.ownerMsg.trim().length > 0;
+      if (!needInbox && !needOwner) continue;
+
+      let st;
+      try {
+        st = (await kv.get(K_NOTIF(nf.id), "json")) || { inbox: false, owner: false };
+      } catch (e) {
+        continue; // 读状态失败不盲发、不标记完成，留给下轮重试
+      }
+
+      let changed = false;
+      if (needInbox && !st.inbox) {
+        try {
+          await pushInbox(kv, low(nf.winner), "sys", nf.inboxMsg.trim().slice(0, 400), "#/party");
+          st.inbox = true;
+          changed = true;
+        } catch (e) {}
+      }
+      if (needOwner && !st.owner) {
+        try {
+          await alertOwner(kv, nf.ownerMsg.trim().slice(0, 400));
+          st.owner = true;
+          changed = true;
+        } catch (e) {}
+      }
+      if (changed) {
+        try {
+          await kv.put(K_NOTIF(nf.id), JSON.stringify(st), { expirationTtl: 30 * 86400 });
+        } catch (e) {
+          continue; // 持久化失败不标 deliveredIds
+        }
+      }
+      if ((!needInbox || st.inbox) && (!needOwner || st.owner)) {
+        deliveredIds.push(nf.id);
+      }
+    }
+
+    return J({ ok: true, seq, snapHash, idempotent: !shouldWriteSnap, deliveredIds });
+  }
+
+  // ── 4. 站长后台配置（严格不吞 KV 读错；严格布尔类型校验；每次修改递增 cfgVersion） ──
   if (action === "admin_cfg") {
-    const poolAddr = b.poolAddr ? low(b.poolAddr) : "";
-    if (poolAddr && !isAddr(poolAddr)) return J({ ok: false, error: "奖池钱包地址格式不对（需 0x 开头 42 位）" }, 400);
+    if (!(await isAdminKey(env, hdrKey))) return J({ ok: false, error: "管理口令不对" }, 403);
+    let cfgState;
+    try {
+      cfgState = await loadCfgStrict(kv);
+    } catch (e) {
+      return J({ ok: false, error: "配置存储读取异常，已拒绝覆盖写入（防 fail-open）" }, 503);
+    }
+    const cfg = cfgState.cfg;
+    if (cfgState.exists && Object.prototype.hasOwnProperty.call(b, "expectVersion") && Number(b.expectVersion) !== cfg.cfgVersion) {
+      return J({ ok: false, error: "配置版本已过期，请刷新页面后重试" }, 409);
+    }
+
+    const hasBool = (k) => Object.prototype.hasOwnProperty.call(b, k);
+    for (const bk of ["autoDraw", "rolloverRetain", "paused"]) {
+      if (hasBool(bk) && typeof b[bk] !== "boolean") {
+        return J({ ok: false, error: "布尔配置字段 " + bk + " 必须为 boolean 类型" }, 400);
+      }
+    }
+
+    const poolAddr = Object.prototype.hasOwnProperty.call(b, "poolAddr") ? low(b.poolAddr) : cfg.poolAddr;
+    const communityAddr = Object.prototype.hasOwnProperty.call(b, "communityAddr") ? low(b.communityAddr) : cfg.communityAddr;
+    if (!isAddr(poolAddr) || !isAddr(communityAddr)) {
+      return J({ ok: false, error: "必须同时配置有效的参与者奖池与社区注入两个 0x 托管地址" }, 400);
+    }
+    if (poolAddr === communityAddr) {
+      return J({ ok: false, error: "参与者奖池钱包与社区注入钱包必须是两个不同的地址" }, 400);
+    }
+    const addrChanged = (cfg.poolAddr && poolAddr !== cfg.poolAddr) || (cfg.communityAddr && communityAddr !== cfg.communityAddr);
+    if (addrChanged && b.confirmAddrChange !== true) {
+      return J({ ok: false, error: "变更已绑定托管地址须先完成旧专户结清，并显式传入布尔值 confirmAddrChange:true" }, 409);
+    }
+
     const nextCfg = {
       poolAddr,
-      poolDomain: String(b.poolDomain || "").trim().toLowerCase().slice(0, 48),
-      autoDraw: b.autoDraw !== false,
-      rolloverRetain: b.rolloverRetain !== false,
-      paused: !!b.paused,
-      notice: String(b.notice || "").trim().slice(0, 240),
+      poolDomain: Object.prototype.hasOwnProperty.call(b, "poolDomain") ? String(b.poolDomain || "").trim().toLowerCase().slice(0, 48) : cfg.poolDomain,
+      communityAddr,
+      communityDomain: Object.prototype.hasOwnProperty.call(b, "communityDomain") ? String(b.communityDomain || "").trim().toLowerCase().slice(0, 48) : cfg.communityDomain,
+      cfgVersion: cfg.cfgVersion + 1,
+      addrVersion: addrChanged ? (cfg.addrVersion + 1) : (cfg.addrVersion || 1),
+      autoDraw: hasBool("autoDraw") ? b.autoDraw : cfg.autoDraw,
+      rolloverRetain: hasBool("rolloverRetain") ? b.rolloverRetain : cfg.rolloverRetain,
+      paused: hasBool("paused") ? b.paused : cfg.paused,
+      notice: Object.prototype.hasOwnProperty.call(b, "notice") ? String(b.notice || "").trim().slice(0, 240) : cfg.notice,
       updatedAt: Date.now()
     };
     await kv.put(K_CFG, JSON.stringify(nextCfg));
     return J({ ok: true, cfg: nextCfg });
-  }
-
-  if (action === "admin_inject") {
-    const src = b.src === "profit" ? "profit" : "self";
-    const amt = round2(Number(b.amt));
-    const tx = b.tx ? low(b.tx) : "";
-    const note = String(b.note || "").trim().slice(0, 120);
-    const rId = String(b.roundId || currentRoundId(Date.now()));
-    if (!(amt > 0) || amt > 1e7) return J({ ok: false, error: "注入金额必须大于 0 DAI" }, 400);
-    if (tx && !isTx(tx)) return J({ ok: false, error: "交易哈希格式不对（可留空，或填 0x 开头 66 位）" }, 400);
-
-    const r = await loadRound(kv, rId);
-    if (r.status !== "open") return J({ ok: false, error: "第 " + rId + " 期已封榜，请注入到当前开放期" }, 409);
-    const inj = {
-      id: "i_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 5),
-      src,
-      amt,
-      tx,
-      note: note || (src === "profit" ? "外部利润回馈注入" : "茶舍自有资金注入"),
-      t: Date.now()
-    };
-    r.injections = (r.injections || []).concat([inj]);
-    await kv.put(K_ROUND(rId), JSON.stringify(r));
-    return J({ ok: true, injection: inj, roundId: rId });
-  }
-
-  if (action === "admin_del_inject") {
-    const rId = String(b.roundId || currentRoundId(Date.now()));
-    const id = String(b.id || "");
-    const r = await loadRound(kv, rId);
-    if (r.status !== "open") return J({ ok: false, error: "已封榜期不可删除注资记录" }, 409);
-    r.injections = (r.injections || []).filter((x) => x.id !== id);
-    await kv.put(K_ROUND(rId), JSON.stringify(r));
-    return J({ ok: true });
-  }
-
-  if (action === "admin_draw") {
-    const rId = String(b.roundId || currentRoundId(Date.now()));
-    const ailPx = await getAilgnsPrice(kv);
-    const res = await advanceRoundIfDue(kv, cfg, rId, ailPx, true);
-    return J({ ok: true, round: res });
-  }
-
-  if (action === "admin_payout") {
-    const rId = String(b.roundId || "");
-    const paidAilgns = round4(Number(b.paidAilgns));
-    const payoutTx = low(b.payoutTx || "");
-    if (!rId || !(paidAilgns > 0) || !isTx(payoutTx)) {
-      return J({ ok: false, error: "请填写期号、实发 AiLGNS 数量和有效的发放交易哈希" }, 400);
-    }
-    const r = await loadRound(kv, rId);
-    if (r.status !== "drawn" && r.status !== "paid") {
-      return J({ ok: false, error: "该期尚未开奖，不能登记发奖" }, 409);
-    }
-    r.status = "paid";
-    r.paidAilgns = paidAilgns;
-    r.payoutTx = payoutTx;
-    r.paidAt = Date.now();
-    await kv.put(K_ROUND(rId), JSON.stringify(r));
-    await upsertHistory(kv, r);
-    if (isAddr(r.winner)) {
-      try {
-        await pushInbox(kv, r.winner, "sys", "🎉 「起源茶舍奖池」第 " + rId + " 期大奖 " + paidAilgns + " AiLGNS 已发放至你的钱包，可在中文账本核验交易。", "#/teahouse");
-      } catch (e) {}
-    }
-    return J({ ok: true, round: r });
   }
 
   return J({ ok: false, error: "未知操作" }, 400);
