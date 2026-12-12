@@ -2795,22 +2795,25 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     }
 
     const reqWei = toBi(en.amtWei);
+    const feeWei = (allowFeeDeduct && reqWei > backWei) ? (reqWei - backWei) : 0n;
+    const settledWei = (allowFeeDeduct && reqWei > backWei) ? reqWei : backWei;
     const val = validateRefundSettlement({
       reqWei,
       maxRefundableWei: toBi(audit.cap.strictKvCapWei),
       backWei,
+      settledWei,
       depositAtMs: audit.entry.depositAt,
       refundBlockAtMs,
-      minAcceptBps: allowFeeDeduct ? 5000 : 9900
+      minAcceptBps: allowFeeDeduct ? 5000 : 10000
     });
     if (!val.ok) return J({ ok: false, code: val.code, error: val.error }, 400);
 
     const nowMs = Date.now();
-    const tokenDec = Number(en.tokenDec) || 18;
+    const rawDecStr = (en.tokenDec !== null && en.tokenDec !== undefined) ? String(en.tokenDec).trim() : "";
+    const parsedDec = /^[0-9]+$/.test(rawDecStr) ? Number(rawDecStr) : NaN;
+    const tokenDec = (Number.isInteger(parsedDec) && parsedDec >= 0 && parsedDec <= 36) ? parsedDec : 18;
     const returnAmt = fmtWeiClean(backWei, tokenDec);
-    const feeWei = (allowFeeDeduct && reqWei > backWei) ? (reqWei - backWei) : 0n;
     const feeAmt = feeWei > 0n ? fmtWeiClean(feeWei, tokenDec) : "";
-    const settledWei = (allowFeeDeduct && reqWei > backWei) ? reqWei : backWei;
 
     en.status = "refunded";
     en.returnTx = refundTx;
