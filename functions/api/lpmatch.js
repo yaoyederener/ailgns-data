@@ -2788,21 +2788,39 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     const backWei = sumTransfer(rc, en.tokenAddr, cfg.vault, targetTo);
     const refundBlockAtMs = (blk && blk.timestamp) ? parseInt(blk.timestamp, 16) * 1000 : 0;
 
+    const allowFeeDeduct = b.allowFeeDeduct === true;
+    const feeNote = allowFeeDeduct ? String(b.feeNote || "").trim().slice(0, 120) : "";
+    if (allowFeeDeduct && feeNote.length < 2) {
+      return J({ ok: false, error: "扣费差额核销必须填写明确的手续费说明（feeNote）" }, 400);
+    }
+
+    const reqWei = toBi(en.amtWei);
     const val = validateRefundSettlement({
-      reqWei: toBi(en.amtWei),
+      reqWei,
       maxRefundableWei: toBi(audit.cap.strictKvCapWei),
       backWei,
       depositAtMs: audit.entry.depositAt,
-      refundBlockAtMs
+      refundBlockAtMs,
+      minAcceptBps: allowFeeDeduct ? 5000 : 9900
     });
     if (!val.ok) return J({ ok: false, code: val.code, error: val.error }, 400);
 
     const nowMs = Date.now();
-    const returnAmt = fmtWeiClean(backWei, Number(en.tokenDec) || 18);
+    const tokenDec = Number(en.tokenDec) || 18;
+    const returnAmt = fmtWeiClean(backWei, tokenDec);
+    const feeWei = (allowFeeDeduct && reqWei > backWei) ? (reqWei - backWei) : 0n;
+    const feeAmt = feeWei > 0n ? fmtWeiClean(feeWei, tokenDec) : "";
+    const settledWei = (allowFeeDeduct && reqWei > backWei) ? reqWei : backWei;
+
     en.status = "refunded";
     en.returnTx = refundTx;
     en.returnAmt = returnAmt;
     en.refundedAt = nowMs;
+    if (feeWei > 0n) {
+      en.feeDeductedWei = feeWei.toString();
+      en.feeDeductedAmt = feeAmt;
+      en.feeNote = feeNote;
+    }
     if (isRedirectedRf) {
       en.refundedTo = targetTo;
       en.redirectTicket = redirectTkRf;
@@ -2819,9 +2837,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       redirectTicket: redirectTkRf,
       tokenAddr: low(en.tokenAddr),
       tokenSym: en.tokenSym,
-      tokenDec: Number(en.tokenDec) || 18,
+      tokenDec,
       refundedWei: backWei.toString(),
+      settledWei: settledWei.toString(),
       returnAmt,
+      ...(feeWei > 0n ? { feeDeductedWei: feeWei.toString(), feeDeductedAmt: feeAmt, feeNote } : {}),
       at: nowMs
     };
     rfLedger.byEntry[en.id] = doneEnRec;
@@ -2833,15 +2853,23 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         user: low(en.user),
         tokenAddr: low(en.tokenAddr),
         tokenSym: en.tokenSym,
-        tokenDec: Number(en.tokenDec) || 18,
+        tokenDec,
         onChainDepositWei: audit.cap.onChainDepositWei,
         totalRefundedWei: "0",
         refundTxs: []
       };
       const prevSum = toBi(prevTxRec.totalRefundedWei);
-      const nextSum = prevSum + backWei;
+      const nextSum = prevSum + settledWei;
       const txsArr = Array.isArray(prevTxRec.refundTxs) ? prevTxRec.refundTxs.slice(0, 20) : [];
-      txsArr.unshift({ tx: refundTx, entryId: en.id, wei: backWei.toString(), amt: returnAmt, at: nowMs });
+      txsArr.unshift({
+        tx: refundTx,
+        entryId: en.id,
+        wei: backWei.toString(),
+        settledWei: settledWei.toString(),
+        amt: returnAmt,
+        ...(feeWei > 0n ? { feeDeductedAmt: feeAmt, feeNote } : {}),
+        at: nowMs
+      });
       doneTxRec = {
         ...prevTxRec,
         onChainDepositWei: audit.cap.onChainDepositWei,
@@ -2886,9 +2914,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     ]);
 
     try {
+      const feePart = feeAmt ? ("（已扣除约定手续费 " + feeAmt + " " + en.tokenSym + "）") : "";
       const msgRf = isRedirectedRf
-        ? ("↩️ 你的被盗钱包 LP 拼车份额 " + en.id + " 已按工单 #" + (redirectTkRf || "核实") + " 核验安全退回 " + en.returnAmt + " " + en.tokenSym + " 至核实新钱包 " + targetTo + "。")
-        : ("↩️ 你的撮合 LP 拼车份额 " + en.id + " 已原路退回 " + en.returnAmt + " " + en.tokenSym + " 至钱包。");
+        ? ("↩️ 你的被盗钱包 LP 拼车份额 " + en.id + " 已按工单 #" + (redirectTkRf || "核实") + " 核验安全退回 " + en.returnAmt + " " + en.tokenSym + feePart + " 至核实新钱包 " + targetTo + "。")
+        : ("↩️ 你的撮合 LP 拼车份额 " + en.id + " 已原路退回 " + en.returnAmt + " " + en.tokenSym + feePart + " 至钱包。");
       await pushInbox(kv, targetTo, "sys", msgRf, "#/lpmatch");
     } catch (e) {}
     return J({ ok: true, entry: en });
