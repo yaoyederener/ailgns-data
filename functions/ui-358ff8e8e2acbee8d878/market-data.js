@@ -51,12 +51,21 @@ export async function onRequest({request}) {
     target.searchParams.set(key, value)
   }
   if((required.get(feed) || []).some(k => !target.searchParams.has(k))) return fail(400)
-  async function read() {
+  // Cloudflare's Workers runtime supports manual redirects. Never follow a redirect.
+  async function fromOrigin(origin) {
     const controller = new AbortController()
     const timer = setTimeout(()=>controller.abort(), 12000)
     try {
-      return await fetch(target.href, {method:'GET',redirect:'error',headers:{Accept:'application/json'},signal:controller.signal})
+      return await fetch(origin+target.pathname+target.search, {method:'GET',redirect:'manual',headers:{Accept:'application/json'},signal:controller.signal})
     } finally { clearTimeout(timer) }
+  }
+  const valid = res => res && res.ok && /application\/json/i.test(res.headers.get('content-type')||'')
+  async function read() {
+    // Both hosts are the site's production deployment, one via the custom domain.
+    let data = await fromOrigin(target.origin).catch(()=>null)
+    if(valid(data))return data
+    if(data?.body) await data.body.cancel()
+    return fromOrigin('https://ailgns-data.pages.dev')
   }
   try {
     let source = await read()
@@ -76,10 +85,11 @@ export async function onRequest({request}) {
         if(updated.ok) source = updated
       }
     }
-    if(!source.ok || !/application\/json/i.test(source.headers.get('content-type')||'')) return fail(502)
+    if(!valid(source))return fail(source.ok?502:503)
     const result = new Headers(headers)
     for(const key of ['x-book','x-age']) if(source.headers.has(key)) result.set(key,source.headers.get(key))
+    result.set('X-Public-Source', new URL(source.url||target.href).hostname)
     result.set('X-Source-Time', String(Date.now()))
     return new Response(source.body,{headers:result})
-  } catch {return fail(502)}
+  } catch {return fail(504)}
 }
