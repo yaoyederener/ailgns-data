@@ -3,6 +3,122 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "emberforge-vault-50x",
+      "category": "arcade",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "multiplier",
+      "wide": false,
+      "sourceTrend": "Proven 'crash/cash-out' multiplier loop (Aviator, Mines, Crash) fused with a permanent forge-upgrade meta and a shield-rescue bust overlay — the highest-converting risk-reward model in Web3 arcades because players chase the 50x and pay to survive the bust.",
+      "title": {
+        "zh": "余烬熔炉 50倍",
+        "en": "Emberforge Vault 50x",
+        "ko": "엠버포지 볼트 50배",
+        "hi": "एम्बरफोर्ज वॉल्ट 50x"
+      },
+      "tagline": {
+        "zh": "点燃熔炉，见好就收，冲击50倍！",
+        "en": "Ignite the forge, cash out smart, chase 50x!",
+        "ko": "용광로를 점화하고 현명하게 캐시아웃, 50배를 노려라!",
+        "hi": "भट्टी जलाओ, समझदारी से कैश आउट करो, 50x का पीछा करो!"
+      },
+      "desc": {
+        "zh": "余烬熔炉是一款肾上腺素飙升的倍数冒险街机游戏。点燃熔炉让倍率不断攀升，在核心过热前果断兑现锁定收益。永久锻造等级、护盾救援和凤凰核心让你越玩越强，冲击50倍极限！",
+        "en": "Emberforge Vault is an adrenaline-pumping multiplier arcade game. Ignite the forge to climb the multiplier, then cash out before the core overheats. Permanent forge levels, shield rescues, and the Phoenix Core make you stronger every run as you chase the 50x limit!",
+        "ko": "엠버포지 볼트는 아드레날린이 솟구치는 배수 아케이드 게임입니다. 용광로를 점화해 배수를 올리고 코어가 과열되기 전에 캐시아웃하세요. 영구 포지 레벨, 실드 구조, 피닉스 코어로 매번 더 강해져 50배 한계에 도전하세요!",
+        "hi": "एम्बरफोर्ज वॉल्ट एक रोमांचक मल्टीप्लायर आर्केड गेम है। भट्टी जलाकर मल्टीप्लायर बढ़ाएं, फिर कोर के ओवरहीट होने से पहले कैश आउट करें। स्थायी फोर्ज लेवल, शील्ड रेस्क्यू और फीनिक्स कोर आपको हर रन में मजबूत बनाते हैं — 50x की सीमा तक पहुंचें!"
+      },
+      "howTo": {
+        "zh": [
+          "点击 HEAT 点燃熔炉，倍率开始攀升",
+          "在核心过热前点击 CASH OUT 锁定当前倍率收益",
+          "用护盾和凤凰核心救援爆炉，永久锻造等级让你越玩越强"
+        ],
+        "en": [
+          "Tap HEAT to ignite the forge and start the multiplier climbing",
+          "Tap CASH OUT before the core overheats to lock in your multiplier",
+          "Use shields and Phoenix Core to rescue busts; permanent forge levels make you stronger each run"
+        ],
+        "ko": [
+          "HEAT를 눌러 용광로를 점화하고 배수를 올리세요",
+          "코어가 과열되기 전에 CASH OUT을 눌러 배수를 확정하세요",
+          "실드와 피닉스 코어로 폭발을 구조하고, 영구 포지 레벨로 매번 강해지세요"
+        ],
+        "hi": [
+          "HEAT दबाकर भट्टी जलाएं और मल्टीप्लायर बढ़ना शुरू करें",
+          "कोर के ओवरहीट होने से पहले CASH OUT दबाकर मल्टीप्लायर लॉक करें",
+          "शील्ड और फीनिक्स कोर से बस्ट बचाएं; स्थायी फोर्ज लेवल आपको हर रन में मजबूत बनाते हैं"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "余烬护盾",
+            "en": "Ember Shield",
+            "ko": "엠버 실드",
+            "hi": "एम्बर शील्ड"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "热能涌动",
+            "en": "Heat Surge",
+            "ko": "히트 서지",
+            "hi": "हीट सर्ज"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "凤凰核心",
+            "en": "Phoenix Core",
+            "ko": "피닉스 코어",
+            "hi": "फीनिक्स कोर"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "爆炉了怎么办？",
+            "a": "使用余烬护盾或凤凰核心即可救援，保住接近的倍率收益。"
+          },
+          {
+            "q": "锻造等级有什么用？",
+            "a": "永久提升倍率攀升速度，并解锁觉醒加成，越玩越强。"
+          }
+        ],
+        "en": [
+          {
+            "q": "What happens if the core overheats?",
+            "a": "Use an Ember Shield or Phoenix Core to rescue the round and keep most of your near-miss multiplier."
+          },
+          {
+            "q": "What do forge levels do?",
+            "a": "They permanently speed up multiplier climb and unlock awakening bonuses, so every run gets stronger."
+          }
+        ],
+        "ko": [
+          {
+            "q": "코어가 과열되면 어떻게 되나요?",
+            "a": "엠버 실드나 피닉스 코어로 구조해 아깝게 놓친 배수를 지킬 수 있습니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "अगर कोर ओवरहीट हो जाए तो क्या होगा?",
+            "a": "एम्बर शील्ड या फीनिक्स कोर से राउंड बचाएं और अपना करीबी मल्टीप्लायर बनाए रखें।"
+          }
+        ]
+      },
+      "date": "2026-12-12",
+      "status": "active"
+    },
+    {
       "slug": "neon-nexus-50x",
       "category": "arcade",
       "sourceEngine": "s-tier",

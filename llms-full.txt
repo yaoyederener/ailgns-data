@@ -574,6 +574,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
 - Zero downloads, zero ads, instant mobile & desktop play; optional DAI / AiLGNS / LGNS Arcade Coins for in-game power-ups & global leaderboards.
+- [余烬熔炉 50倍](https://ailgns.dev/play/emberforge-vault-50x/) | [Emberforge Vault 50x](https://ailgns.dev/play/en/emberforge-vault-50x/) | [엠버포지 볼트 50배](https://ailgns.dev/play/ko/emberforge-vault-50x/) | [एम्बरफोर्ज वॉल्ट 50x](https://ailgns.dev/play/hi/emberforge-vault-50x/)
 - [霓虹金库 50倍](https://ailgns.dev/play/neon-nexus-50x/) | [Neon Nexus 50x](https://ailgns.dev/play/en/neon-nexus-50x/) | [네온 넥서스 50배](https://ailgns.dev/play/ko/neon-nexus-50x/) | [नियॉन नेक्सस 50x](https://ailgns.dev/play/hi/neon-nexus-50x/)
 - [地牢骰子： rogue 冒险](https://ailgns.dev/play/dungeon-dice-rogue/) | [Dungeon Dice: Rogue Adventure](https://ailgns.dev/play/en/dungeon-dice-rogue/) | [던전 다이스: 로그 어드벤처](https://ailgns.dev/play/ko/dungeon-dice-rogue/) | [डंजन डाइस: रोग एडवेंचर](https://ailgns.dev/play/hi/dungeon-dice-rogue/)
 - [龙之金库50倍](https://ailgns.dev/play/dragon-vault-50x/) | [Dragon Vault 50x](https://ailgns.dev/play/en/dragon-vault-50x/) | [드래곤 볼트 50x](https://ailgns.dev/play/ko/dragon-vault-50x/) | [ड्रैगन वॉल्ट 50x](https://ailgns.dev/play/hi/dragon-vault-50x/)
