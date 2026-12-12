@@ -51,6 +51,10 @@ export async function onRequest({request}) {
     target.searchParams.set(key, value)
   }
   if((required.get(feed) || []).some(k => !target.searchParams.has(k))) return fail(400)
+  // Share one cache key per advertised lifetime. Some edges serve an old
+  // object on the first access after expiry and only refresh it afterwards.
+  const ttl = {markets:60000, totals:60000, saved:30000, fills:10000, px:5000}[feed]
+  if(ttl)target.searchParams.set('_t',String(Math.floor(Date.now()/ttl)*ttl))
   // Cloudflare's Workers runtime supports manual redirects. Never follow a redirect.
   async function fromOrigin(origin) {
     const controller = new AbortController()
@@ -86,6 +90,13 @@ export async function onRequest({request}) {
       }
     }
     if(!valid(source))return fail(source.ok?502:503)
+    if(feed === 'markets' || feed === 'totals' || feed === 'px'){
+      const snapshot = await source.clone().json()
+      const age = Date.now() - snapshot.at
+      if(!Number.isFinite(age) || age < -10000 || age > ttl + 15000) return fail(503)
+      if(feed === 'totals' && (!snapshot.today || !Number.isFinite(snapshot.today.fills) ||
+         !Number.isFinite(snapshot.today.fillDai))) return fail(503)
+    }
     const result = new Headers(headers)
     for(const key of ['x-book','x-age']) if(source.headers.has(key)) result.set(key,source.headers.get(key))
     result.set('X-Public-Source', new URL(source.url||target.href).hostname)
