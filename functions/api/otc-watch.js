@@ -276,15 +276,21 @@ async function backfillTraders(m, kv, upto, cache) {
   }
 }
 
+const rpcBest = new WeakMap();
 async function rpc(m, method, params) {
-  const RPCS = m.rpcs;
-  for (let k = 0; k < RPCS.length * 2; k++) {
+  const urls = m.rpcs;
+  const start = rpcBest.get(urls) || 0;
+  for (let k = 0; k < urls.length * 2; k++) {
+    const idx = (start + k) % urls.length;
     try {
-      const r = await fetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(10000) }); /* 节点 10 秒不回就换下一个，别把整轮拖死 */
+      const r = await fetch(urls[idx], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), signal: AbortSignal.timeout(10000) }); /* 节点 10 秒不回就换下一个，别把整轮拖死 */
+      if (!r.ok) throw new Error("http " + r.status);
       const j = await r.json();
-      if (j.error) throw new Error(j.error.message);
+      if (j.error) throw new Error(j.error.message || "rpc error");
+      if (j.result === undefined) throw new Error("empty rpc result");
+      rpcBest.set(urls, idx);
       return j.result;
-    } catch (e) { if (k === RPCS.length * 2 - 1) throw e; }
+    } catch (e) { if (k === urls.length * 2 - 1) throw e; }
   }
 }
 const u256 = (v) => BigInt(v).toString(16).padStart(64, "0");
@@ -496,7 +502,7 @@ export async function onRequestGet(ctx) {
       const chainLatest = latest;
       // 一轮最多补这么多区块（站长 2026-11-14 反馈群播报、通知都不发了）：以前落后多少就一口气补多少，进度又是最后才存，
       // 一旦落后几个小时，一轮 120 秒跑不完 → 进度存不上 → 永远追不上。现在一轮只补一段，存了进度下一轮接着补。
-      const maxB = m.chain === "Polygon" ? 20000 : 6000;
+      const maxB = m.chain === "Polygon" ? 20000 : 15000;
       let upto = dry ? chainLatest : Math.min(chainLatest, from + maxB - 1);
       const span = m.chain === "Polygon" ? 2000 : 5000, logs = [];
       for (let b = from; b <= upto; b += span) {
