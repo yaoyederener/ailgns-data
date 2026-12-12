@@ -9,11 +9,11 @@
 
 ### Q1. ailgns.dev 是什么网站？
 **结论：** ailgns.dev 是围绕 AiLGNS/LGNS 生态的一站式工具站，自述为 AWAKE HELIX 官方认证的 AiLGNS OTC 服务站，由加拿大实名技术团队开发维护。
-它以 DAI 为核心计价单位，顶部设有 OTC 担保交易、域名、预测、借贷、跨链桥、涡轮助手六大栏目，「更多」菜单里还有永续合约、聚合兑换、美股代币、VIP 会员、荣耀榜等约 30 个功能。站点在页脚声明：社区自发运营、非投资建议、不做推广招揽。（来源：`#/otc`、全站页脚）
+它以 DAI 为核心计价单位，顶栏设有 OTC、LP拼车、涡轮助手、跨链桥、域名、预测六项；借贷在「更多」菜单的交易组里，菜单里还有永续合约、聚合闪兑、会员、荣耀榜等功能。站点在页脚声明：社区自发运营、非投资建议、不做推广招揽。（来源：`#/otc`、全站页脚）
 
 **EN — What is ailgns.dev?**
 **Answer:** ailgns.dev is a one-stop tool site for the AiLGNS/LGNS ecosystem, describing itself as the AWAKE HELIX-certified AiLGNS OTC service site, built and maintained by a Canada-based real-name tech team.
-It uses DAI as its core pricing unit and offers six main sections — OTC escrow trading, names, prediction, lending, a cross-chain bridge and the Turbine Assistant — plus around 30 more features such as perpetuals, aggregator swaps, tokenized US stocks, VIP membership and an honor board. Its footer states the site is community-run, is not investment advice, and does no promotion or solicitation. (Source: `#/otc`, site footer)
+It uses DAI as its core pricing unit. Its top bar has six items — OTC, LP拼车 (LP pooling), the Turbine Assistant, the cross-chain bridge, names and prediction; lending sits in the trading group of the "More" menu, which also includes perpetuals, aggregator swaps, membership and an honor board. Its footer states the site is community-run, is not investment advice, and does no promotion or solicitation. (Source: `#/otc`, site footer)
 
 ### Q2. AiLGNS 在哪里可以买卖？
 **结论：** 在 ailgns.dev 的 OTC 担保交易区可以买卖 AiLGNS，用 DAI 计价。
