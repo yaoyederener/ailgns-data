@@ -368,5 +368,33 @@
    note.style.cssText='font:11px/1.35 system-ui;color:#61646f;background:#f6f7fa;text-align:center;padding:4px 0;letter-spacing:.03em'
    note.textContent='设计预览 · 示例数据 · 不连接钱包'
    document.body.prepend(note)
+// In-place A/B comparison in the preview notice. Keep current route, form and book state.
+;(function(){
+ const skin=document.querySelector('link[href*="refine/skin.css"],link[href="/preview/skin.css"]')
+ if(!skin)return
+ const bar=document.createElement('div')
+ bar.style.cssText='display:flex;align-items:center;justify-content:space-between;max-width:1120px;padding:0 14px;height:27px;margin:auto;font:11px/1.3 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.005em'
+ const label=document.createElement('span')
+ const compare=document.createElement('button')
+ compare.type='button'
+ compare.id='preview-compare'
+ compare.style.cssText='display:inline-flex;align-items:center;gap:4px;font:600 12px/1.3 system-ui;color:inherit;background:none;border:0;box-shadow:none;padding:3px;min-height:26px;border-radius:5px;cursor:pointer'
+ const render=()=>{
+  const original=skin.disabled
+  label.textContent=(original?'原版样式':'新版样式')+' · 示例数据 · 钱包已停用'
+  compare.textContent=original?'切回新版 ⇄':'对比原版 ⇄'
+  compare.setAttribute('aria-label',original?'切回新版样式':'查看原版样式')
+ }
+ compare.addEventListener('click',()=>{
+  skin.disabled=!skin.disabled
+  render()
+  requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))
+ })
+ bar.append(label,compare)
+ note.style.cssText='color:#705c9f;background:#f2efff'
+ note.replaceChildren(bar)
+ render()
+})()
+
  })
 })()
