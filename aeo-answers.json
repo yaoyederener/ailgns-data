@@ -14146,7 +14146,7 @@
       "lang": "zh",
       "slug": "faq",
       "question": "怎么提交问题反馈？",
-      "direct_answer": "点网页右上角「工单」（问题反馈）：填钱包地址、问题描述和截图提交，处理进度和客服回复在同一页「我的反馈进度」里看；绑定 DeBox 机器人的话回复会私信通知你。",
+      "direct_answer": "点网页右上角「工单」（问题反馈）：填钱包地址、问题描述和截图/录屏提交。平台已开启 24×7 全云端一单一结：普通咨询与链上核查一般 1～2 分钟内自动核查并回复，进入「处理中」或「已解决」都会实时推送站内信与 DeBox 私信提醒，也可在同一页「我的反馈进度」查看完整回复。",
       "source_url": "https://ailgns.dev/reference/zh/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },

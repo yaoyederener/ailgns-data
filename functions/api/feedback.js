@@ -13,6 +13,7 @@
 // GET  ?mine=0x…&tk=<编号>[&pa&pts&psig]           → 在这个地址自己的工单里按编号找（站长 2026-11-28）
 // GET  ?key=…&tk=<编号>[&pa&pts&psig]              → 后台按编号找一张工单，很久以前、列表里翻不到的也能找到
 // POST { action: "del", id, pa, pts, psig[, key][, undo: 1] } → 删除（放进回收站）/ 恢复自己提交的工单：只认提交这张工单的钱包签名，见 canDel
+// POST { key, action: "ai_draft", sys, user, imgs? } → 云端全自动工单助手专用只读 AI 核查草稿（严格口令鉴权，不改任何数据）
 // KV：tk:seq 编号；tk:list [id…]；tk:<id> 工单；tk:img:<id>:<n> 截图
 import { sendDebox } from "../../lib/debox.js";
 import { pushInbox, inboxText, AUTH_TTL, OWNER_ALSO } from "../../lib/inbox.js";
@@ -51,6 +52,7 @@ const canDel = (me, t, viaKey) => !!me && !!t && me === t.a && !t.nosig && (viaK
 // 站长 2026-11-27：「后台工单加一个删除功能」（2026-11-28 起只能删自己提交的，见 canDel）→ 删除 = 放进回收站（状态 del）：后台各栏、客户自己的「我的反馈进度」都不再显示，
 // 但东西还在，回收站里能恢复（恢复时回到删除前的状态 st0，不会再给客户发一遍通知）。和其它工单一样 180 天后自动清掉。不做「永久删除」：删错了找不回来。
 const ST = { new: "待处理", doing: "处理中", done: "已解决", skip: "无效", del: "回收站" };
+const cmpTicket = (x, y) => ((y.urg ? 1 : 0) - (x.urg ? 1 : 0)) || ((y.vip && !y.nosig ? 1 : 0) - (x.vip && !x.nosig ? 1 : 0)) || ((y.src === "inbox" ? 1 : 0) - (x.src === "inbox" ? 1 : 0)) || ((x.tri ? x.tri.lv : 2) - (y.tri ? y.tri.lv : 2)) || (y.t - x.t);
 const pub = (t) => ({ id: t.id, t: t.t, up: t.up || 0, st: t.st === "skip" ? "done" : t.st, txt: t.txt.slice(0, 200), note: t.note || "", bot: t.bot || "", n: t.n, rn: t.rn || 0, urg: t.urg ? 1 : 0, nosig: t.nosig ? 1 : 0 });
 // 分诊一张工单：写 tri / bot / st；同主题 7 天内多人反复问 → 升到 1 级；0/1 级立刻 DeBox 通知站长
 async function runTriage(ctx, kv, t) {
@@ -147,7 +149,7 @@ export async function onRequestGet(ctx) {
     for (const t of todo) await runTriage(ctx, kv, t).catch(() => {});
     const open = ts.filter((t) => t.st === "new" || t.st === "doing"), lv = [0, 0, 0, 0];
     open.forEach((t) => { lv[t.tri ? t.tri.lv : 2]++; });
-    const top = open.slice().sort((x, y) => ((y.urg ? 1 : 0) - (x.urg ? 1 : 0)) || ((x.tri ? x.tri.lv : 2) - (y.tri ? y.tri.lv : 2)) || (y.t - x.t))[0]; // 🚨 加急的算最紧急
+    const top = open.slice().sort(cmpTicket)[0]; // 🚨 加急 > ⭐ 已签名体验官 > 💬 站内信回复 > 级别
     return json({ n: open.filter((t) => t.st === "new").length, doing: open.filter((t) => t.st === "doing").length, lv, urg: open.filter((t) => t.urg).length, top: top ? { id: top.id, st: top.st, lv: top.tri ? top.tri.lv : 2, topic: top.tri ? top.tri.topic : "", dup: top.tri ? top.tri.dup : 0, urg: top.urg ? 1 : 0 } : null, latest: open.length ? Math.max(...open.map((t) => t.t || 0)) : 0 }, 200);
   }
   // 🚨 提交页问「能不能加急」：can = 这台设备签过名的钱包是站长 / 产品优化员；sign = 还没签（或签的不是），但填的地址是站长 / 产品优化员的 → 提示先签名。普通客户两样都是 0，页面上什么都不显示
@@ -193,7 +195,7 @@ export async function onRequestGet(ctx) {
   if (st) ts = ts.filter((t) => t.st === st);
   else ts = ts.filter((t) => t.st !== "del"); // 不分栏看全部时，不带回收站里的
   if (st === "done" || st === "skip") ts.sort((x, y) => ((y.up || y.t) - (x.up || x.t))); // 已解决 / 无效：最近处理的在前（站长 2026-11-08：之前按级别排，老单子一直占着第一条）
-  else ts.sort((x, y) => ((y.urg ? 1 : 0) - (x.urg ? 1 : 0)) || ((y.vip ? 1 : 0) - (x.vip ? 1 : 0)) || ((x.tri ? x.tri.lv : 2) - (y.tri ? y.tri.lv : 2)) || (y.t - x.t)); // 🚨 加急的最上面；⭐ 产品优化员其次；再按轻重缓急：级别高的在前，同级新的在前
+  else ts.sort(cmpTicket); // 🚨 加急 > ⭐ 已签名体验官 > 💬 站内信回复 > 级别高的在前 > 同级新的在前
   return json({ list: ts, cnt, boss, me, own });
 }
 
@@ -278,6 +280,10 @@ export async function onRequestPost(ctx) {
   if (pu.searchParams.get("video")) return putVideo(ctx, kv, pu);
   let b = {};
   try { b = await ctx.request.json(); } catch (e) { return json({ error: "格式不对（截图太大的话请少传几张）" }, 400); }
+  if (b.action === "ai_draft") {
+    if (!keyOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
+    return handleAiDraft(ctx.env, b);
+  }
   if (b.action === "del") { // 🗑 删除 / 恢复自己提交的工单（见 canDel）：放进回收站，不是真删；undo: 1 = 从回收站拿回来，回到删除前那一栏
     const t = await kv.get("tk:" + (Number(b.id) || 0), "json");
     if (!t) return json({ error: "没有这个工单" }, 404);
@@ -302,7 +308,7 @@ export async function onRequestPost(ctx) {
       return json({ ok: true, t });
     }
     if (isPriv(t) && !BOSS.includes(me)) return t.a === me ? json({ error: t.nosig ? "这张提交时没有这个钱包的签名，不算你本人提交的，删不了；要处理请找站长（站长可以标「无效」）" : "这是你自己提交的工单，站长亲自处理：你这里只能删除，不能回复、改状态" }, 403) : json({ error: "没有这个工单" }, 404); // 🔒 私密工单只有站长钱包能回复 / 改状态
-    const wasDel = t.st === "del", wasDone = t.st === "done", note0 = t.note || ""; // wasDel：从回收站恢复的，不再给客户发通知；wasDone + note0：同一条回复不发第二遍
+    const wasDel = t.st === "del", prevSt = t.st, note0 = t.note || ""; // wasDel：从回收站恢复的，不再给客户发通知；prevSt + note0：同状态且回复未变时不重复通知
     if (b.st && ST[b.st]) t.st = b.st;
     if (wasDel && b.st) { delete t.st0; delete t.dl; } // 从回收站恢复
     if (b.st === "new" && t.tri && !t.tri.ok) t.tri.ok = true; // 从「无效」恢复
@@ -311,20 +317,29 @@ export async function onRequestPost(ctx) {
     // 🧹 清理正文（站长 2026-11-24：#434 客户把助记词写进了工单）：站长口令 + redact:1 才能改正文，记下改过的时间
     if (b.redact === 1 && typeof b.txt === "string") { t.txt = b.txt.slice(0, 4000); t.red = Date.now(); }
     // 客服回复附图（最多 4 张，和客户截图一样存 KV）：覆盖式，重新保存就换新的一组
+    let rimgsAdded = false;
     if (Array.isArray(b.rimgs)) {
       const ri = b.rimgs.filter((x) => typeof x === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(x) && x.length < 700000).slice(0, 4);
       for (let i = 0; i < ri.length; i++) await kv.put("tk:img:" + t.id + ":r" + i, ri[i], { expirationTtl: 180 * 86400 });
-      if (ri.length) t.rn = ri.length;
+      if (ri.length) { t.rn = ri.length; rimgsAdded = true; }
     }
     t.up = Date.now();
     await kv.put("tk:" + t.id, JSON.stringify(t), { expirationTtl: 180 * 86400 });
     if (t.note && t.st !== "del") await kv.put("tk:up:" + t.a, String(t.up), { expirationTtl: 180 * 86400 }).catch(() => {}); // 🔔 客户的回复气泡只看这一条（见 GET ?mine=&peek=1）
-    // 处理完：客户绑定过 DeBox 机器人的，私信告诉他回复内容
-    const same = wasDone && t.note === note0 && !(Array.isArray(b.rimgs) && b.rimgs.length); // 已经是「已解决」、回复也没变：手机连点、重复提交，不再通知第二遍
-    if (b.st === "done" && t.note && !wasDel && !same) {
+    // 处理进展（doing）或已解决（done）：回复变化或状态向上推进时即时推站内信 + DeBox 私信（同状态同回复/降级防重不刷屏）
+    const noteChanged = t.note !== note0 || rimgsAdded;
+    const stPromoted = (prevSt === "new" && (t.st === "doing" || t.st === "done")) || (prevSt === "doing" && t.st === "done") || (prevSt === "skip" && (t.st === "doing" || t.st === "done"));
+    if (!wasDel && !b.silent && (t.st === "done" || t.st === "doing") && t.note && (noteChanged || stPromoted)) {
       const users = (await kv.get("dbx:a:" + t.a, "json")) || [];
-      const msg = "📮 你的反馈工单 #" + t.id + " 已处理\n\n💬 客服回复：" + t.note + (t.rn ? "\n🖼️ 客服还附了 " + t.rn + " 张图，到网站反馈页看" : "") + "\n\n查看 👉 https://ailgns.dev（点顶部「工单」）";
-      await pushInbox(kv, t.a, "ticket", msg, "#/feedback").catch(() => {}); // 🔔 站内信
+      let msg = "", kind = "ticket", link = "#/feedback";
+      if (t.src === "inbox") {
+        const orig = String(t.txt || "").replace(/^【回复站内信】\s*/, "").trim().slice(0, 120);
+        msg = (t.st === "done" ? "📣 站长回复" : "📣 站长回复（处理中）") + "\n\n" + t.note + (t.rn ? "\n🖼️ 附有 " + t.rn + " 张图，可到工单页查看" : "") + (orig ? "\n\n—— 回复你的消息：" + orig : "") + "\n\n查看 👉 https://ailgns.dev（点右上角「🔔 消息」）";
+        kind = "sys"; link = "#/inbox";
+      } else {
+        msg = (t.st === "done" ? "📮 你的反馈工单 #" + t.id + " 已处理" : "📮 你的反馈工单 #" + t.id + " 有新进展（处理中）") + "\n\n💬 客服回复：" + t.note + (t.rn ? "\n🖼️ 客服还附了 " + t.rn + " 张图，到网站反馈页看" : "") + "\n\n查看 👉 https://ailgns.dev（点顶部「工单」）";
+      }
+      await pushInbox(kv, t.a, kind, msg, link).catch(() => {}); // 🔔 站内信
       ctx.waitUntil(Promise.all(users.map((u) => sendDebox(ctx.env, u, msg, "private").catch(() => {}))));
     }
     return json({ ok: true, t });
@@ -359,4 +374,86 @@ export async function onRequestPost(ctx) {
   await kv.put("tk:a:" + a, JSON.stringify(mine));
   ctx.waitUntil(runTriage(ctx, kv, t).catch(() => {})); // AI 分诊：无效忽略、分级、0/1 级才立刻私信站长
   return json({ ok: true, id, urg: urg ? 1 : 0 });
+}
+
+// 🤖 云端工单助手专用只读 AI 推理代理（仅持有效后台口令调用，严禁改动任何 KV / 业务数据，绝不回传密钥）
+async function handleAiDraft(env, b) {
+  const sys = String(b.sys || "").slice(0, 24000).trim();
+  const user = String(b.user || "").slice(0, 12000).trim();
+  if (!user) return json({ ok: false, error: "empty prompt" }, 400);
+  const maxTokens = Math.max(128, Math.min(1600, Number(b.maxTokens) || 900));
+  const rawImgs = Array.isArray(b.imgs) ? b.imgs.slice(0, 4) : [];
+  const imgs = [];
+  for (const x of rawImgs) {
+    if (typeof x !== "string" || x.length > 1.5e6) continue;
+    const m = x.match(/^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/);
+    if (m) imgs.push({ mime: m[1], data: m[2] });
+  }
+  const hasImgs = imgs.length > 0;
+  const prefer = String(b.prefer || "").toLowerCase();
+  const order = hasImgs
+    ? (prefer === "claude" ? ["claude", "gemini", "deepseek"] : ["gemini", "claude", "deepseek"])
+    : (prefer === "gemini" ? ["gemini", "deepseek", "claude"] : prefer === "claude" ? ["claude", "deepseek", "gemini"] : ["deepseek", "gemini", "claude"]);
+  const errs = [];
+  for (const eng of order) {
+    try {
+      if (eng === "gemini" && env.GEMINI_API_KEY) {
+        const parts = [{ text: user }];
+        for (const im of imgs) parts.push({ inlineData: { mimeType: im.mime, data: im.data } });
+        const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            ...(sys ? { systemInstruction: { parts: [{ text: sys }] } } : {}),
+            contents: [{ role: "user", parts }],
+            generationConfig: { maxOutputTokens: maxTokens, temperature: 0.2 },
+          }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (r.ok) {
+          const j = await r.json();
+          const c0 = (j.candidates || [])[0];
+          const text = ((c0 && c0.content && c0.content.parts) || []).map((p) => p.text || "").join("").trim();
+          if (text) return json({ ok: true, text, engine: "gemini:" + model, vision: hasImgs });
+          errs.push("gemini:empty");
+        } else errs.push("gemini:" + r.status);
+      } else if (eng === "claude" && env.ANTHROPIC_API_KEY) {
+        const content = [];
+        for (const im of imgs) content.push({ type: "image", source: { type: "base64", media_type: im.mime, data: im.data } });
+        content.push({ type: "text", text: user });
+        const model = env.CLAUDE_MODEL || "claude-sonnet-5-5";
+        const r = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+          body: JSON.stringify({ model, max_tokens: maxTokens, ...(sys ? { system: sys } : {}), messages: [{ role: "user", content }] }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (r.ok) {
+          const j = await r.json();
+          const text = (j.content || []).map((c) => c.text || "").join("").trim();
+          if (text) return json({ ok: true, text, engine: "claude:" + model, vision: hasImgs });
+          errs.push("claude:empty");
+        } else errs.push("claude:" + r.status);
+      } else if (eng === "deepseek" && env.DEEPSEEK_API_KEY) {
+        const model = env.DEEPSEEK_MODEL || "deepseek-flash";
+        const promptUser = hasImgs ? user + "\n\n（注：客户附带 " + imgs.length + " 张截图，当前降级文本通道无法看图；如必须看图才能判断，请直接归类为 T1/T3 标记 doing 并通知站长人工查看截图。）" : user;
+        const r = await fetch("https://api.deepseek.com/chat/completions", {
+          method: "POST",
+          headers: { authorization: "Bearer " + env.DEEPSEEK_API_KEY, "content-type": "application/json" },
+          body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0.2, stream: false, thinking: { type: "disabled" }, messages: [...(sys ? [{ role: "system", content: sys }] : []), { role: "user", content: promptUser }] }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (r.ok) {
+          const j = await r.json();
+          const text = String((((j.choices || [])[0] || {}).message || {}).content || "").trim();
+          if (text) return json({ ok: true, text, engine: "deepseek:" + model, vision: false });
+          errs.push("deepseek:empty");
+        } else errs.push("deepseek:" + r.status);
+      }
+    } catch (e) {
+      errs.push(eng + ":" + String(e && e.name || e).slice(0, 40));
+    }
+  }
+  return json({ ok: false, error: errs.join("; ") || "no ai provider configured" }, 502);
 }
