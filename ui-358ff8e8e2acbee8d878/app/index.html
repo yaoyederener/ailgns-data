@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<script src="/ui-358ff8e8e2acbee8d878/preview.js?v=e103bec670"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="AiLGNS">
+<meta name="shell-ver" content="10">
+
+<link rel="icon" href="/ui-358ff8e8e2acbee8d878/favicon.png?v=hx3">
+<title>AiLGNS</title>
+<style>
+  /* 📣 发布页风格（站长 2026-11-09：参考「永久地址发布页」做法）：大标题、一排大按钮网址、谁能用一眼看懂；配色仍用站内浅紫，不做深色 */
+  :root { --ink: #1f1a33; --muted: #8a80a8; --line: #ece7f7; --purple: #5a35d6; --grad: linear-gradient(135deg, #7c3aed, #4f46e5); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: -apple-system, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif; background: linear-gradient(180deg, #f6f1ff 0%, #ffffff 40%); color: var(--ink); touch-action: manipulation; -webkit-text-size-adjust: 100%; padding: max(10px, env(safe-area-inset-top)) 14px max(16px, env(safe-area-inset-bottom)); }
+  .top { display: flex; align-items: center; justify-content: space-between; height: 40px; max-width: 560px; margin: 0 auto; }
+  .top img { width: 28px; height: 28px; border-radius: 8px; }
+  .top b { font-size: 14px; color: var(--muted); font-weight: 600; }
+  .st { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .st i { width: 8px; height: 8px; border-radius: 50%; background: #d6ccf2; display: inline-block; } .st.ok i { background: #0ecb81; } .st.bad i { background: #f6465d; }
+  main { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; padding: 8px 0 20px; }
+  .hero { text-align: center; padding: 10px 0 0; }
+  .hero h1 { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: 1px; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero p { margin: 8px 0 0; font-size: 15px; color: #4a3f6b; font-weight: 600; }
+  .hero p b { color: #d9480f; }
+  .bcn { padding: 11px 14px; border-radius: 14px; background: #fff7ed; border: 1.5px solid #fdba74; color: #9a3412; font-size: 13.5px; font-weight: 700; line-height: 1.55; text-align: left; }
+  .bcn[hidden] { display: none; }
+  .enter { display: block; text-align: center; background: var(--grad); color: #fff; font-weight: 900; font-size: 20px; padding: 18px; border-radius: 16px; text-decoration: none; box-shadow: 0 12px 28px rgba(90,53,214,.28); transition: transform 120ms ease-out; user-select: none; -webkit-user-select: none; }
+  .enter:active, .dom:active, .wl a:active { transform: scale(0.975); }
+  .enter small { display: block; font-weight: 500; font-size: 12px; opacity: .85; margin-top: 4px; }
+  .sec h2 { margin: 0 0 8px; font-size: 14px; color: var(--muted); font-weight: 600; text-align: center; letter-spacing: .5px; }
+  .doms { display: flex; flex-direction: column; gap: 10px; }
+  .dom { display: flex; align-items: center; gap: 10px; padding: 14px 14px; border-radius: 14px; background: #fff; border: 2px solid var(--line); text-decoration: none; color: var(--ink); font-size: 18px; font-weight: 800; letter-spacing: .3px; box-shadow: 0 4px 14px rgba(31,26,51,.05); }
+  .dom i { width: 10px; height: 10px; border-radius: 50%; background: #d6ccf2; flex: none; } .dom.ok i { background: #0ecb81; box-shadow: 0 0 0 4px rgba(14,203,129,.15); } .dom.bad i { background: #f6465d; opacity: .6; } .dom.wait i { animation: blink 1s infinite; }
+  .dom.bad { color: var(--muted); font-weight: 600; text-decoration: line-through; } .dom.hot, .dom.best { border-color: #b69cff; background: #f6f1ff; }
+  .dom .h { flex: 1; text-align: left; word-break: break-all; } .dom .tag { font-size: 11px; font-weight: 700; color: #0a8f5c; background: #e6fbf1; border-radius: 999px; padding: 2px 8px; flex: none; }
+  .dom button { border: 1px solid var(--line); background: #fff; color: var(--purple); border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; flex: none; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .wl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; justify-items: center; } /* 6 个钱包（2026-11-29 加了 AC 钱包）：每行 3 个，两行对齐 */
+  .wl a { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--ink); font-size: 12px; width: 60px; }
+  .wl img { width: 46px; height: 46px; border-radius: 14px; box-shadow: 0 4px 12px rgba(31,26,51,.10); background: #fff; }
+  .wl span { white-space: nowrap; }
+  .wlh { margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: #ecfdf5; color: #065f46; font-size: 13px; line-height: 1.7; text-align: left; }
+  .wlh[hidden] { display: none; }
+  .wlh b { word-break: break-all; }
+  .grp { padding: 16px 14px; border-radius: 16px; background: #fff; border: 2px solid #d9c9ff; text-align: center; }
+  .grp h2 { margin: 0 0 10px; font-size: 17px; color: var(--purple); }
+  .qr { display: block; margin: 0 auto; width: 200px; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+  .foot { font-size: 12.5px; color: var(--muted); text-align: center; line-height: 1.7; margin: 6px 0 0; }
+  .foot a { color: var(--purple); text-decoration: none; font-weight: 600; }
+  .ask { border: 1px solid var(--line); border-radius: 18px; padding: 12px 14px 10px; background: #fff; }
+  .ask input { width: 100%; border: 0; outline: 0; font-size: 16px; padding: 4px 2px 8px; background: transparent; color: var(--ink); }
+  .ask input::placeholder { color: #b3abc9; }
+  .ask .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ask .hint { font-size: 12px; color: var(--muted); }
+  .ask button { border: 0; border-radius: 999px; background: var(--purple); color: #fff; font-weight: 700; padding: 8px 16px; font-size: 14px; }
+  .toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: #1f1a33; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+</style>
+<link rel="stylesheet" href="/ui-358ff8e8e2acbee8d878/refine/skin.css?v=b81bef875a">
+</head>
+<body>
+<div class="top"><div style="display:flex;align-items:center;gap:8px"><img src="/ui-358ff8e8e2acbee8d878/favicon.png?v=hx3" alt=""><b>AiLGNS</b></div><span class="st wait" id="st"><i></i><span>检测网址…</span></span></div>
+
+<main>
+  <section class="hero">
+    <h1>AiLGNS 永久发布页</h1>
+    <p>网址被封、打不开，就来这里。<b>请收藏本页 · 别删 App</b></p>
+  </section>
+  <div class="bcn" id="bcn" hidden></div>
+
+  <a class="enter" id="full" href="/ui-358ff8e8e2acbee8d878/#/otc?full=1">🚀 立即进入网站<small id="enter-sub">自动选能打开的网址</small></a>
+
+  <section class="sec">
+    <h2>全部网址 · 绿点能用 · 点「复制」粘到钱包浏览器打开</h2>
+    <div class="doms" id="doms"></div>
+  </section>
+
+  <section class="grp">
+    <h2>💬 加 OTC 交流群 · Ailgns OTC2群</h2>
+    <p style="margin:6px 0 0;padding:9px 12px;border-radius:12px;background:#f3efff;border:1px solid #d9ccff;color:#4b2fa8;font-size:14px;line-height:1.6;text-align:left">📢 <b>新群已开：Ailgns OTC2群</b>。以后加群都进这个群，已经在老群的朋友也请扫码加入。</p>
+    <p style="margin:6px 0 10px;padding:9px 12px;border-radius:12px;background:#fff8e8;border:1px solid #fbd38d;color:#7c4a03;font-size:14px;line-height:1.6;text-align:left">⚠️ <b>进群前先改资料</b>：在 DeBox 把自己的名字改成「<b>志愿者+名字</b>」（例如：志愿者+小张）再申请，否则申请不会通过。</p>
+    <img class="qr" src="/ui-358ff8e8e2acbee8d878/icons/otc-group2-qr.png?v=2" alt="Ailgns OTC2群二维码">
+    <p style="margin:10px 0 0"><a href="https://m.debox.pro/group?id=pnydd9dc&amp;code=xh7jo4gp" target="_blank" rel="noopener" style="display:block;padding:12px 16px;border-radius:12px;background:#6d4aff;color:#fff;font-weight:700;font-size:15px;text-decoration:none">手机上点这里直接加群 →</a></p>
+    <p class="foot"><b>长按二维码保存</b> → 打开 DeBox → 扫一扫 → 相册选图<br>网址全被封时，群里第一时间发新网址</p>
+  </section>
+
+  <section class="sec">
+    <form class="ask" id="ask">
+      <input id="q" placeholder="有问题问客服，例如：怎么挂单" autocomplete="off" enterkeyhint="send">
+      <div class="row"><span class="hint">AI 客服秒回，答不了转人工工单</span><button type="submit">问客服</button></div>
+    </form>
+  </section>
+  <section class="sec">
+    <h2>要连钱包交易 · 点图标直接在钱包里打开</h2>
+    <div class="wl" id="wl"></div>
+    <p class="wlh" id="wlh" hidden></p>
+  </section>
+
+  <span id="hi" hidden></span>
+</main>
+
+<div class="toast" id="toast"></div>
+<script src="/ui-358ff8e8e2acbee8d878/app-shell.js?v=12"></script>
+</body>
+</html>

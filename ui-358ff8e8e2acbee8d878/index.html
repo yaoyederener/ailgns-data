@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- 由 tools/build.py 从 index.src.html 生成，别直接改这个文件 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<script src="/ui-358ff8e8e2acbee8d878/preview.js?v=e103bec670"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>AiLGNS · AiLGNS 非托管 OTC 交易、LP 拼车、跨链桥、.ailgns 域名与 Anubis 账本</title>
+<meta name="description" content="AiLGNS（ailgns.dev）是面向 AiLGNS 生态的一站式非托管链上工具站：提供 Anubis Chain 上的 AiLGNS 场外担保交易（挂单 0 费、吃单 1%）、单币 LP 拼车、流动性助手、涡轮助手、DAI 跨链桥、.ailgns 链上域名与中文区块账本。">
+
+
+
+
+
+
+<meta name="theme-color" content="#f2f4ff">
+
+<link rel="apple-touch-icon" href="/ui-358ff8e8e2acbee8d878/favicon.png?v=hx3">
+
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="AiLGNS">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="icon" href="/ui-358ff8e8e2acbee8d878/favicon.ico?v=hx3" sizes="any">
+<link rel="icon" type="image/png" href="/ui-358ff8e8e2acbee8d878/favicon.png?v=hx3">
+
+
+
+
+
+
+
+
+
+
+<link rel="stylesheet" href="dist/style.css?v=hd398ccd5f4">
+
+<link rel="stylesheet" href="/ui-358ff8e8e2acbee8d878/refine/skin.css?v=b81bef875a">
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-in">
+    <button type="button" class="menu-btn" id="menu-btn" aria-label="打开菜单"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <a class="brand" href="#/otc"><img class="hx-logo" src="icons/helix-logo.svg?v=1" alt="HELIX Protocol" width="107" height="36"><span class="brand-t"><b>AiLGNS OTC 平台</b><small>加拿大局长技术团队实名开发维护</small></span></a>
+    <nav class="tabs" aria-label="页面">
+      <!-- 站长 2026-12-09 拍板：主推「LP拼车」提至首页第 2 栏（原流动性助手挪进「☰ 更多 → 官方助手」第 2 位） -->
+      <a href="#/otc" data-tab="otc" data-tabs="otc stocks" class="feat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h13l-3-3"/><path d="M20 16H7l3 3"/></svg>OTC<i>热</i></a>
+      <a href="#/lpmatch" data-tab="lpmatch" data-tabs="lpmatch earn" class="lendt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0"/><path d="M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/><path d="M21 21v-2a4 4 0 0 0 -3 -3.85"/></svg>LP拼车<i>单币</i></a>
+      <a href="#/turbine" data-tab="turbine" data-tabs="turbine power" class="rankt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4"/><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4"/></svg><span>涡轮<span class="tb-x">助手</span></span><i>小白也会</i></a>
+      <a href="#/usdt" data-tab="usdt" data-tabs="usdt gale" class="vipt navb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5l0 14"/><path d="M18 5l0 14"/><path d="M2 15l20 0"/><path d="M3 8a7.5 7.5 0 0 0 3 -2a6.5 6.5 0 0 0 12 0a7.5 7.5 0 0 0 3 2"/><path d="M12 10l0 5"/></svg>跨链桥<i>0手续费</i></a>
+      <a href="#/names" data-tab="names" class="namet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z"/></svg>域名<i>抢</i></a>
+      <a href="#/oracle" data-tab="oracle" data-tabs="oracle fast" class="oraclet"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="6.5"/><path d="M8 20h8M9.5 16.5l-1 3.5M14.5 16.5l1 3.5"/><path d="M10 8.5a2.5 2.5 0 0 1 2.5-2"/></svg>预测<i>猜</i></a>
+    </nav>
+    <!-- 站长 2026-11-30 选方案 C：右上角这一排在手机上是「图标 + 两个小字」（消息 / 语言 / App / 工单 / 加群），电脑上照旧。小字是 style.css 按语言画的（见「右上角 5 个按钮」那一段） -->
+    <span class="top-r"><button type="button" class="tset-btn" id="tset-btn" aria-label="语言 / 夜间模式" aria-expanded="false" title="语言 / 夜间模式"><span class="tb-e" aria-hidden="true">🌐</span><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.5 5.3 3.5 8.5s-1.1 6.1-3.5 8.5c-2.4-2.4-3.5-5.3-3.5-8.5s1.1-6.1 3.5-8.5z"/></svg><span class="tb-l" aria-hidden="true"></span></button><a class="app-btn" href="#/app" title="下载 App"><span class="app-ic">📲 </span><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>App</a><a class="hd-tk" href="#/feedback" title="提工单：有问题随时找团队"><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6h13A1.5 1.5 0 0 1 20 7.5V10a2 2 0 0 0 0 4v2.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 16.5V14a2 2 0 0 0 0-4z"/><path d="M9 10h6M9 14h4"/></svg>工单</a>
+    <button type="button" class="debox debox-group" data-group title="加 OTC 交流群" aria-label="加 OTC 交流群"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"/><circle cx="9" cy="9.6" r="1.2" fill="#fff"/><circle cx="12" cy="9.6" r="1.2" fill="#fff"/><circle cx="15" cy="9.6" r="1.2" fill="#fff"/></svg><svg class="tb-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.2V16h-.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 10h.01M12 10h.01M15.5 10h.01"/></svg><span>加 <b>OTC 交流群</b></span><span class="tb-l" aria-hidden="true"></span></button></span>
+  </div>
+</header>
+
+<div class="wrap" id="promo"></div>
+<nav class="wrap subnav" id="subnav" aria-label="会员" hidden></nav>
+<div class="wrap" id="rpb" hidden></div>
+<div class="wrap" id="mkt-top"></div>
+<div class="wrap" id="guide"></div>
+<main class="wrap" id="app" aria-live="polite"></main>
+<section class="wrap risk-note" id="risk" aria-label="风险提示与免责声明">
+  <!-- 站长 2026-11-11：默认只露加拿大那一行，其余全部折叠 -->
+  <p class="risk-dev">🇨🇦 本站开发者位于<b>加拿大</b>，实名开发，遵守加拿大法律法规。</p>
+  <details class="risk-det"><summary>⚖️ 风险提示与免责声明 · 参与前请阅读（点开看全文）</summary>
+  <div class="risk-head">
+    <span class="risk-ico" aria-hidden="true">⚖️</span>
+    <div><b>风险提示与免责声明</b><small>参与前请仔细阅读 · 参与即视为同意</small></div>
+  </div>
+  <ul class="risk-chips">
+    <li>🏛️ 社区自治</li><li>⚠️ 风险极高</li><li>🪙 不具备法偿性</li><li>🛡️ 任何项目都可能被攻击</li><li>🙋 自愿参与 · 风险自担</li><li>📜 遵守所在地法律</li>
+  </ul>
+  <p class="risk-sum">本站所有产品与活动（OTC、域名、预言家、借贷、会员、荣耀榜等）均为<b>社区自治</b>，链上资产<b>风险极高</b>；相关代币、积分与奖励<b>不具备法偿性</b>，不是法定货币；任何项目、合约都可能遭受攻击。本站不邀请、不劝诱任何人参与，所有参与均为<b>个人自愿</b>；请遵守你所在地的法律法规（包括中国大陆关于虚拟货币的相关规定），所在地不允许的，请勿参与。参与即表示你理解并<b>自行承担全部风险</b>。</p>
+    <ol>
+      <li><b>社区自治。</b>本站是社区成员自发建立和维护的工具与信息服务，不属于任何公司、交易所或金融机构，不提供任何形式的担保、保本或收益承诺。各产品规则以链上合约和页面公示为准，可能随社区需要调整。</li>
+      <li><b>风险极高。</b>加密资产价格波动剧烈，可能在短时间内大幅下跌甚至归零。链上交易一经确认<b>不可撤销、不可追回</b>；转错地址、私钥或助记词泄露、授权给恶意合约等造成的损失，任何人都无法挽回。</li>
+      <li><b>不具备法偿性。</b>本站涉及的 AiLGNS、LGNS、gLGNS 等代币，以及域名、NFT 卡牌、金币、积分、奖池奖金等，均为社区内的数字凭证或游戏道具，<b>不是法定货币，不具备法偿性</b>，不代表任何主体的债权、股权或兑付义务，也不保证可以兑换为法定货币或其他资产。</li>
+      <li><b>任何项目都可能被攻击。</b>智能合约、公链、跨链桥、钱包、RPC 节点、前端网站及第三方服务都可能存在未知漏洞，可能遭受黑客攻击、钓鱼、DNS 劫持、价格操纵或网络故障。合约开源、无管理员不等于绝对安全，历史上没有出过问题也不代表将来不会出问题。</li>
+      <li><b>活动与奖励。</b>预言家、荣耀榜、会员等活动属于社区娱乐性质，奖励来源、金额与发放方式以页面公示为准；因链上拥堵、价格变化、合约或程序异常等导致的奖励延迟、变动或无法发放，社区不承担赔偿责任。</li>
+      <li><b>非投资建议。</b>本站展示的价格、行情、排行、统计和客服回答仅供参考，不构成任何投资、法律或税务建议。请独立判断，只用你能够承受全部损失的资金参与。</li>
+      <li><b>自愿参与，遵守当地法律。</b>本站只提供开源工具和公开信息，不做任何推广、邀请或劝诱，所有参与均为个人自愿行为。请你自行了解并遵守所在国家或地区的法律法规（包括中国大陆关于虚拟货币交易、兑换等活动的相关规定）；所在地法律禁止或限制的，请勿参与。因违反所在地法律而产生的一切后果由参与者自行承担，与本站及开发者无关。</li>
+      <li><b>开发者与适用法律。</b>本站开发者位于加拿大，实名开发，遵守加拿大法律法规。本站不在其他任何司法辖区开展经营或推广活动，不接受任何代币发行或募资委托。</li>
+      <li><b>访问记录。</b>为了网站安全和运营分析，本站会记录访问和连接钱包时的<b>大致地区</b>（国家 / 省）和网络运营商名称。不保存 IP 地址，最多保留 30 天，不出售、不对外提供。</li>
+      <li><b>风险自担。</b>你使用本站任何功能、连接钱包、签名或发起交易，即表示你已阅读、理解并同意本声明，<b>自愿承担由此产生的全部风险和损失</b>；本站及社区维护者、贡献者不对任何直接或间接损失承担责任。</li>
+    </ol>
+  </details>
+</section>
+<div class="wrap" id="a2hs"></div>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <a class="brand" href="#/otc"><img class="hx-logo" src="icons/helix-logo.svg?v=1" alt="HELIX Protocol" width="107" height="36"><span class="brand-t"><b>AiLGNS OTC 平台</b><small>加拿大局长技术团队实名开发维护</small></span></a>
+      <button type="button" class="debox debox-group" data-group title="加 OTC 交流群"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"/><circle cx="9" cy="9.6" r="1.2" fill="#fff"/><circle cx="12" cy="9.6" r="1.2" fill="#fff"/><circle cx="15" cy="9.6" r="1.2" fill="#fff"/></svg><span>加 <b>OTC 交流群</b></span></button>
+    </div>
+    <!-- 站长 2026-11-11：页脚只露 logo + 加群按钮，其余折叠（没人看小字）；2026-12-10：移除全站页脚 LP 专户条，单业务地址仅在 LP 拼车页与账本内展示 -->
+    <details class="foot-more"><summary>更多 · 服务入口与说明</summary>
+      <p>围绕 AiLGNS 的一站式服务站：数据监测、OTC 担保交易、团队查询、商户合作与私人定制。</p>
+    <div class="foot-links">
+      <b>服务</b>
+      <a href="#/otc">AiLGNS OTC</a>
+      <a href="#/flows">资金流向</a>
+      <a href="#/wallet">钱包快查</a>
+      <a href="#/member">会员中心</a>
+      <a href="#/custom">私人定制 · 商户合作</a>
+      <a href="#/app">📲 下载 App</a>
+    </div>
+    <div class="foot-note">
+      <p>数据来自 Anubis 链上合约与 Awake Helix 官方公开接口。本站不索取私钥或助记词；只有 OTC 挂单和成交（或你选择用网页钱包付会员费）时，才会请你在自己的钱包里确认交易；开通会员不需要签名或授权。</p>
+      <p>本站为 AWAKE HELIX 官方认证的 AiLGNS OTC 服务站。内容不构成投资建议，加密资产波动剧烈，请独立判断。</p>
+    </div>
+    </details>
+  </div>
+</footer>
+
+<script src="dist/boot.js?v=h7cc005e86d"></script>
+<script src="dist/core.js?v=h6b59e5963f"></script>
+</body>
+</html>
