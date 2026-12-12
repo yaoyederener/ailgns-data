@@ -3,6 +3,122 @@
   "engine": "ai-arcade-factory",
   "games": [
     {
+      "slug": "vault-of-the-titan-forge",
+      "category": "strategy",
+      "sourceEngine": "s-tier",
+      "monetizationModel": "permanent-rpg",
+      "wide": false,
+      "sourceTrend": "Permanent cloud-save RPG progression with chest-merge loops and turret upgrades proven in top-grossing idle/merge hybrids; players return daily to upgrade gear and clear stages, driving long-term retention and repeat coin purchases.",
+      "title": {
+        "zh": "泰坦熔炉金库",
+        "en": "Vault of the Titan Forge",
+        "ko": "타이탄 대장간 금고",
+        "hi": "टाइटन फोर्ज वॉल्ट"
+      },
+      "tagline": {
+        "zh": "锻造传奇炮塔，永续云端成长！",
+        "en": "Forge legendary turrets with permanent cloud progression!",
+        "ko": "영구 클라우드 성장으로 전설의 포탑을 제련하세요!",
+        "hi": "स्थायी क्लाउड प्रगति के साथ पौराणिक टरेट बनाएं!"
+      },
+      "desc": {
+        "zh": "在泰坦熔炉中合并装备宝箱，升级三座炮塔，解锁觉醒加成。每场胜利永久保存，离线也在成长。用15/25/40金币购买强力道具，突破85%玩家卡关的悬崖时刻！",
+        "en": "Merge gear chests, upgrade three turrets, and unlock awakening bonuses in the Titan Forge. Every victory is saved permanently—progress even offline. Use 15/25/40 coin power-ups to break through the 85% cliffhanger wave!",
+        "ko": "타이탄 대장간에서 장비 상자를 합성하고 세 개의 포탑을 업그레이드하며 각성 보너스를 해금하세요. 모든 승리는 영구 저장되어 오프라인에서도 성장합니다. 15/25/40 코인 파워업으로 85%가 좌절하는 절벽 웨이브를 돌파하세요!",
+        "hi": "टाइटन फोर्ज में गियर चेस्ट मर्ज करें, तीन टरेट अपग्रेड करें और अवेकनिंग बोनस अनलॉक करें। हर जीत स्थायी रूप से सहेजी जाती है—ऑफलाइन भी प्रगति होती है। 15/25/40 कॉइन पावर-अप से 85% खिलाड़ियों को रोकने वाली क्लिफहैंगर वेव तोड़ें!"
+      },
+      "howTo": {
+        "zh": [
+          "拖动装备宝箱到合并网格，相同等级自动合并升级炮塔。",
+          "点击炮塔发射攻击敌人，每波胜利获得金币和永久经验。",
+          "在悬崖波使用15/25/40金币道具，避免失败并保留所有奖励。"
+        ],
+        "en": [
+          "Drag gear chests into the merge grid; identical tiers auto-merge to upgrade turrets.",
+          "Tap turrets to fire at enemies; each wave victory earns coins and permanent XP.",
+          "Use 15/25/40 coin power-ups on cliffhanger waves to avoid failure and keep all rewards."
+        ],
+        "ko": [
+          "장비 상자를 병합 그리드로 드래그하세요. 동일 등급은 자동 병합되어 포탑이 업그레이드됩니다.",
+          "포탑을 탭하여 적을 공격하세요. 웨이브 승리 시 코인과 영구 경험치를 획득합니다.",
+          "절벽 웨이브에서 15/25/40 코인 파워업을 사용하여 실패를 피하고 모든 보상을 유지하세요."
+        ],
+        "hi": [
+          "गियर चेस्ट को मर्ज ग्रिड में खींचें; समान टियर स्वतः मर्ज होकर टरेट अपग्रेड करते हैं।",
+          "टरेट पर टैप करके दुश्मनों पर फायर करें; प्रत्येक वेव जीत से कॉइन और स्थायी XP मिलता है।",
+          "क्लिफहैंगर वेव पर 15/25/40 कॉइन पावर-अप का उपयोग करें ताकि विफलता से बचें और सभी पुरस्कार बनाए रखें।"
+        ]
+      },
+      "items": [
+        {
+          "id": "item1",
+          "cost": 15,
+          "name": {
+            "zh": "装备宝箱",
+            "en": "Gear Chest",
+            "ko": "장비 상자",
+            "hi": "गियर चेस्ट"
+          }
+        },
+        {
+          "id": "item2",
+          "cost": 25,
+          "name": {
+            "zh": "觉醒火花",
+            "en": "Awakening Spark",
+            "ko": "각성 스파크",
+            "hi": "अवेकनिंग स्पार्क"
+          }
+        },
+        {
+          "id": "item3",
+          "cost": 40,
+          "name": {
+            "zh": "泰坦熔炉",
+            "en": "Titan Forge",
+            "ko": "타이탄 대장간",
+            "hi": "टाइटन फोर्ज"
+          }
+        }
+      ],
+      "faq": {
+        "zh": [
+          {
+            "q": "游戏进度会保存吗？",
+            "a": "是的，所有炮塔等级、装备、觉醒点和金币都通过SDK.save永久保存在云端，离线也会保留。"
+          },
+          {
+            "q": "如何获得更多金币？",
+            "a": "每波胜利、每日登录和成就奖励都会给予金币，也可用DAI/AiLGNS/LGNS购买。"
+          }
+        ],
+        "en": [
+          {
+            "q": "Is my progress saved?",
+            "a": "Yes, all turret levels, gear, awakening points, and coins are permanently saved via SDK.save in the cloud, even offline."
+          },
+          {
+            "q": "How do I earn more coins?",
+            "a": "Win waves, claim daily login bonuses, and complete achievements. You can also purchase coins with DAI/AiLGNS/LGNS."
+          }
+        ],
+        "ko": [
+          {
+            "q": "게임 진행 상황이 저장되나요?",
+            "a": "네, 모든 포탑 레벨, 장비, 각성 포인트, 코인이 SDK.save를 통해 클라우드에 영구 저장되며 오프라인에서도 유지됩니다."
+          }
+        ],
+        "hi": [
+          {
+            "q": "क्या मेरी प्रगति सहेजी जाती है?",
+            "a": "हाँ, सभी टरेट स्तर, गियर, अवेकनिंग पॉइंट और कॉइन SDK.save के माध्यम से क्लाउड में स्थायी रूप से सहेजे जाते हैं, ऑफलाइन भी।"
+          }
+        ]
+      },
+      "date": "2026-12-12",
+      "status": "active"
+    },
+    {
       "slug": "emberforge-vault-50x",
       "category": "arcade",
       "sourceEngine": "s-tier",
