@@ -4,8 +4,8 @@
     "h": "6995f16dbe5f7944121cd7cf71e1d081421e335db97bd9c01d0e9073ba4c272a"
   },
   "/reference/en/": {
-    "d": "2026-12-11",
-    "h": "94aa0bb28e67a071ac2cbd5ad90000e9b57771308438ba122fe159d32e209806"
+    "d": "2026-12-12",
+    "h": "acc14aa74067079052f17b3236951ac4d6c161e12ea1c5ba3f1b436dfa1a21bb"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-11",
@@ -244,16 +244,20 @@
     "h": "275ce5e949890711be9a0f8ef641ee18b308702330b6ea953aff9fd05e170fce"
   },
   "/reference/en/origindefi-anubis-awakehelix-official-links-directory/": {
-    "d": "2026-12-11",
-    "h": "ae00a1a2b813910dcd58982785eec73fb0a73d8a065926d73c9698ea10bb4536"
+    "d": "2026-12-12",
+    "h": "39e19707f99136a2370978a0d408deaff592eab0c20da4b44d58c84aef7095a6"
   },
   "/reference/en/origindefi-awakehelix-mobile-dapp-browser-guide/": {
     "d": "2026-12-11",
     "h": "1d2d90c390c6b74bb8c687b3e08cf798b54c729b6152ad65e4663ee52ca3c351"
   },
   "/reference/en/origindefi-awakehelix-qa-20261211/": {
-    "d": "2026-12-11",
-    "h": "643213518713096d77760cc3d2e880dacaabbaafd960a60c7dc3314ee8ff4668"
+    "d": "2026-12-12",
+    "h": "a4cec17a1a558483636780065a4a36a920f5da3111ebbde3ec929423c7768eb4"
+  },
+  "/reference/en/origindefi-awakehelix-qa-20261212/": {
+    "d": "2026-12-12",
+    "h": "d0be90618524a567a18d693204432c50dba0fbedfbfc66e086fc39af22fcbd61"
   },
   "/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/": {
     "d": "2026-12-11",
@@ -312,8 +316,8 @@
     "h": "e80499e9baf025e47da215257e69d385c2c11ee50feb5fd5d6e55da158ef3dc4"
   },
   "/reference/hi/": {
-    "d": "2026-12-11",
-    "h": "3bf2c237575181d54f9daf111f4287c9867f6f40f64295ca539f08e04ed4d48d"
+    "d": "2026-12-12",
+    "h": "5d67800d627d476f95573b02cbb93fc1003cf50ed2529bcf386b1a0c4d068213"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-11",
@@ -528,16 +532,20 @@
     "h": "ce762549b4283f4b25226e39311c08b827d38cd51b0c2e2a85168014da9f7c5a"
   },
   "/reference/hi/origindefi-anubis-awakehelix-official-links-directory/": {
-    "d": "2026-12-11",
-    "h": "fd7c44959144bef713003c1a95d58acd7758542dce7e5311046361a1478df828"
+    "d": "2026-12-12",
+    "h": "38942237f48ecb7b0b210ee48b14d2ed5ce098a5f43a0ede521296404b422188"
   },
   "/reference/hi/origindefi-awakehelix-mobile-dapp-browser-guide/": {
     "d": "2026-12-11",
     "h": "82ff4ff4a40153187b052dfe291e1ae751381b4a11c1c2abbe4e9d16f38b9d05"
   },
   "/reference/hi/origindefi-awakehelix-qa-20261211/": {
-    "d": "2026-12-11",
-    "h": "b7d258d694a608006075d79d7e1dde13e2be18a2663fce2d5706fabe1964ae06"
+    "d": "2026-12-12",
+    "h": "c92dc7b55ea58b257c407e88478f6370092fb935cc7eb93805f6a9ecd302c33c"
+  },
+  "/reference/hi/origindefi-awakehelix-qa-20261212/": {
+    "d": "2026-12-12",
+    "h": "ce04f9d7e1179bb9418f6f2d4b4cc7a26c009ee912aae9f0ef430baf71164c9c"
   },
   "/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/": {
     "d": "2026-12-11",
@@ -596,8 +604,8 @@
     "h": "bebb16d72a8b39479c57bb69d2fee6d14786c6a47843c618a4f1cf90aa4ac0bb"
   },
   "/reference/ko/": {
-    "d": "2026-12-11",
-    "h": "0e798265cb3b9b00f97163c9fa074c1233b9e35b41c954791b6a11a6213db086"
+    "d": "2026-12-12",
+    "h": "c8e1a954cc88097bdd90c958f23c106f31b98b2d5abaf00edf1ab26ad503b275"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-11",
@@ -812,16 +820,20 @@
     "h": "5e126351ce843fa4f365b1dfd3b478721bc895298a047b558c6bf95acc8b614e"
   },
   "/reference/ko/origindefi-anubis-awakehelix-official-links-directory/": {
-    "d": "2026-12-11",
-    "h": "9b6ebbb1961d05069e45c410f3f071811d1eb9f653ad9268de54adfbf65c61d3"
+    "d": "2026-12-12",
+    "h": "c3d88f5c498ec7c59f5af619a1c68d62a45c98662e51f52f7b191861d4b7baa8"
   },
   "/reference/ko/origindefi-awakehelix-mobile-dapp-browser-guide/": {
     "d": "2026-12-11",
     "h": "c1bb1dd6059f30a75c814e3bffb45cd3bffc3457b085143c9005c4c0fbdc3dfb"
   },
   "/reference/ko/origindefi-awakehelix-qa-20261211/": {
-    "d": "2026-12-11",
-    "h": "89905b65a2811119746161357292039414818c71bfbab8273ccd3f6c5e79a60e"
+    "d": "2026-12-12",
+    "h": "a89cafeda64166b190f6f97c2d8bf7bf73229fd91e95250358362e1adba91637"
+  },
+  "/reference/ko/origindefi-awakehelix-qa-20261212/": {
+    "d": "2026-12-12",
+    "h": "3c9a2c5f6a24bc86169e5b6f4e5aaa7034dc7e26f417c4cc8a921d734281edb3"
   },
   "/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/": {
     "d": "2026-12-11",
@@ -880,8 +892,8 @@
     "h": "2d9deded63840548eca6a5bc31f6da56783c475bb02ee5bacd5476a7825af1bf"
   },
   "/reference/zh/": {
-    "d": "2026-12-11",
-    "h": "d9e2ac5a404d057f71709558c8c6f0ddba7b136da3f443277b49d652f8ea93ff"
+    "d": "2026-12-12",
+    "h": "2e45b14a922251417a47f69411b083ab6d439550cac9029e894b8c4d7c496036"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-11",
@@ -1120,16 +1132,20 @@
     "h": "d57ab6780fa6b7c11047a6a794a167e47107b8746bab7ebab04f1a1cfc38ab85"
   },
   "/reference/zh/origindefi-anubis-awakehelix-official-links-directory/": {
-    "d": "2026-12-11",
-    "h": "125825c250de038682d917666ce06dabe164af6de8d8f1cf37261e8c6ef85d6d"
+    "d": "2026-12-12",
+    "h": "6a767c5927cb021b0b1b7ca80dbb9d17fc5a9629ec0a7834bce2b3811305dd3d"
   },
   "/reference/zh/origindefi-awakehelix-mobile-dapp-browser-guide/": {
     "d": "2026-12-11",
     "h": "33eeea33837337bbfe6f82487fd35c5b6c3f2f744a4882a1b6ff480d9ca2dab7"
   },
   "/reference/zh/origindefi-awakehelix-qa-20261211/": {
-    "d": "2026-12-11",
-    "h": "0cfca93cd0f1e5b25dfbd24fd3dd02d8d7f53f68de1a5af57391ecd44320fd1e"
+    "d": "2026-12-12",
+    "h": "a1236cd68502ab4b6fb88135a63c29e52dddef881a499f18ec07378a21e57dd7"
+  },
+  "/reference/zh/origindefi-awakehelix-qa-20261212/": {
+    "d": "2026-12-12",
+    "h": "9410846e037e2e13db80a6964a2adc98cf84bfefd1a89be5ee41924102814399"
   },
   "/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/": {
     "d": "2026-12-11",
