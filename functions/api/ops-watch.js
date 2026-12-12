@@ -227,7 +227,23 @@ export async function onRequestGet(ctx) {
   ctx.waitUntil(matcherWatch(ctx, kv).catch(() => {})); // 🤖 撮合利润汇报
   ctx.waitUntil(todoPush(kv).catch(() => {})); // 📝 站长待办推送
   ctx.waitUntil(ownerWatch(ctx, kv).catch(() => {})); // 🚨 站长实时提醒
-  ctx.waitUntil(buildAdminStats(ctx.env, kv, ctx).then(() => buildPartner(ctx.env, kv, ctx)).catch(() => {})); // 🤝 合伙人面板：接着站长面板算（要用它的日表）
+  // 🤝 合伙人面板：先刷新站长日表，再持 ptn:lock 短锁并在统一 22s 预算内构建 ptn:res2（与手动 ?fresh=1 互不撞车，出错落盘 ptn:err）
+  ctx.waitUntil((async () => {
+    const dl = Date.now() + 22000;
+    await buildAdminStats(ctx.env, kv, ctx, { deadline: Math.min(dl - 14000, Date.now() + 7500) }).catch(() => {});
+    if (await kv.get("ptn:lock").catch(() => null)) return;
+    const lockTok = "ops:" + Date.now() + ":" + Math.random().toString(36).slice(2, 10);
+    await kv.put("ptn:lock", lockTok, { expirationTtl: 60 }).catch(() => {});
+    try {
+      const prev = await kv.get("ptn:res2", "json").catch(() => null);
+      await buildPartner(ctx.env, kv, ctx, { deadline: dl, prevRes: prev });
+      await kv.delete("ptn:err").catch(() => {});
+    } catch (e) {
+      await kv.put("ptn:err", JSON.stringify({ at: Date.now(), kind: "ops_watch", msg: String((e && e.message) || e).slice(0, 300) }), { expirationTtl: 86400 }).catch(() => {});
+    } finally {
+      try { if ((await kv.get("ptn:lock")) === lockTok) await kv.delete("ptn:lock"); } catch (e) {}
+    }
+  })());
   const url = new URL(ctx.request.url), dry = url.searchParams.get("dry") === "1"; // dry=1[&anubisFrom=区块&polygonFrom=区块]：只看汇总的文字，不发、不记进度
   const now = Math.floor(Date.now() / 1000), slot = slotOf(now); // 今天北京 0 点
   // today=1 / day=2026-11-02：站长想马上看效果，把今天到现在（或前两天里某一整天）的汇总立刻发一次；每个日期最多手动发 3 次，防止被人刷群

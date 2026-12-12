@@ -88,9 +88,9 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     var srcAilSug = j && j.bal && j.bal.src && j.bal.src.ail > 0.0001 ? (Math.floor(j.bal.src.ail * 1e4) / 1e4) : "";
     var st = (j.canWrite ? '<div class="ptn-cp"><div class="ptn-cpt">⚠️ 每次分配，先把 AiLGNS 转到这个地址</div><div class="ptn-cp-dm" data-ptn-dm="' + esc(tr.a || "") + '"></div><div class="ptn-cpa mono" id="ptn-cpa">' + esc(tr.a || "") + '</div><div class="ptn-cp-acts"><button type="button" class="nm-go ptn-cpb ptn-txpri" data-ptn-tx="' + esc(tr.a || "") + '" data-tx-n="分账中转钱包" data-tx-tok="AiLGNS" data-tx-amt="' + esc(srcAilSug) + '" data-tx-hint="从谷歌主收款钱包转 AiLGNS 到分账中转地址，再按比例分给四位合伙人">⚡ 网页直转 AiLGNS 到中转地址</button><button type="button" class="ghost ptn-cpb-s" id="ptn-cpb">📋 复制地址</button></div></div>' : "") +
       '<div class="ptn-tr"><span>🔁 中转地址余额</span><b>' + (tr.ail == null ? "读取失败" : fm(tr.ail, 4) + " AiLGNS") + "</b>" + (tr.value ? '<small class="muted">≈ ' + fm(tr.value, 0) + " DAI</small>" : "") + '<a class="mono" href="#/scan/' + tr.a + '">链上记录 →</a></div><p class="muted">流程：谷歌社交账号钱包 → 转到这个中转地址 → 从中转地址按比例转到下面四个地址（只分 AiLGNS）。</p>' +
-      '<div class="ptn-ast ' + (wait ? "wait" : "done") + '">' + (wait ? "<b>⏳ 等待分配</b><span>中转地址里还有 " + fm(tr.ail, 4) + " AiLGNS 没分</span>" : "<b>✅ 已分配</b><span>中转地址已转空</span>") +
+      '<div class="ptn-ast ' + (tr.ail == null ? "wait" : wait ? "wait" : "done") + '">' + (tr.ail == null ? "<b>⚠️ 暂未读到</b><span>中转余额暂时读取失败，请点顶部「🔄 实时刷新」重试</span>" : wait ? "<b>⏳ 等待分配</b><span>中转地址里还有 " + fm(tr.ail, 4) + " AiLGNS 没分</span>" : "<b>✅ 已分配</b><span>中转地址已转空</span>") +
       (j.canWrite ? '<button type="button" class="nm-go" id="ptn-adone">📣 我已分配，通知他们</button>' : "") + '<small class="muted" id="ptn-ast">' + (lg[0] ? "上次通知 " + tm(lg[0].t) + " · " + (lg[0].ail != null ? fm(lg[0].ail, 4) + " AiLGNS" : "≈ " + fm(lg[0].total, 0) + " DAI") : "") + "</small></div>";
-    var hist = lg.length ? '<details class="ptn-ahist"><summary>📜 分配记录（' + lg.length + ' 次）</summary>' + lg.slice(0, 20).map(function (x) { return "<div><b>" + tm(x.t) + "</b> 合计 " + (x.ail != null ? fm(x.ail, 4) + " AiLGNS" : "≈ " + fm(x.total, 0) + " DAI") + "<small class=\"muted\"> · " + x.parts.map(function (y) { return esc(y.n) + " " + y.p + "% " + (y.ail != null ? fm(y.ail, 4) : fm(y.amt, 0)); }).join(" / ") + "</small></div>"; }).join("") + "</details>" : "";
+    var hist = j.allocLogErr ? '<p class="nm-bad" style="margin:6px 0">⚠️ 历史分配记录暂时读取失败，请稍后刷新（并非没有历史记录）</p>' : (lg.length ? '<details class="ptn-ahist"><summary>📜 分配记录（' + lg.length + ' 次）</summary>' + lg.slice(0, 20).map(function (x) { return "<div><b>" + tm(x.t) + "</b> 合计 " + (x.ail != null ? fm(x.ail, 4) + " AiLGNS" : "≈ " + fm(x.total, 0) + " DAI") + "<small class=\"muted\"> · " + x.parts.map(function (y) { return esc(y.n) + " " + y.p + "% " + (y.ail != null ? fm(y.ail, 4) : fm(y.amt, 0)); }).join(" / ") + "</small></div>"; }).join("") + "</details>" : "");
     var inner = st + hist + '<details class="ptn-ald"><summary>📊 运营分配统计（中转地址累计已转 ' + fm(tot, 4) + ' AiLGNS）</summary><div class="ptn-alloc">' + L.map(function (y) {
       var g = y.got || {}, real = tot ? Math.round(g.ail / tot * 1000) / 10 : 0;
       return '<div class="ptn-al"><div class="ptn-alh"><b>' + esc(y.n) + " " + y.p + '%</b><a class="mono" href="#/scan/' + y.a + '">' + y.a.slice(0, 6) + "…" + y.a.slice(-4) + " →</a></div>" +
@@ -537,8 +537,10 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         '<div id="ptn-fbody">' + featureBoard(PS7[0], DV[0], false) + "</div>" +
       "</div></details>";
     var daySwitch = '<div class="ptn-fhd" style="margin:14px 0 6px"><h3 class="ad-h" style="margin:0">📅 每日营收明细（点任意一天看全功能付费详情）</h3>' +
+      '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+      '<button type="button" class="ghost" id="ptn-rev-ref" style="padding:4px 10px;min-height:32px;font-size:12px">🔄 实时刷新</button>' +
       (w30.length > 7 ? '<div class="ptn-tabs" id="ptn-dtabs"><button type="button" data-d="7" class="on">近 7 天</button><button type="button" data-d="30">近 ' + w30.length + " 天</button></div>" : "") +
-      '</div><div id="ptn-dlist">' + renderDayList(w7, PS7, DV, SUM, W, "近 7 天") + "</div>";
+      '</div></div><div id="ptn-dlist">' + renderDayList(w7, PS7, DV, SUM, W, "近 7 天") + "</div>";
     var biz = '<h3 class="ad-h">📊 每日营收总览</h3>' + hero + cards + revTabs + daySwitch + prodHtml(allRows) + refHtml(allRows) +
       '<p class="muted ptn-dn">👆 上方「哪些功能有人付费」可一键切今天 / 昨天 / 近 7 天 / 近 30 天；下方每日列表点开任意一天，看当天全站每个功能的付费人数、笔数与真实到账币种。' + (W.est ? "带「估」的日子按后续成交价折算。" : "") + "</p>" +
       (flWait ? '<p class="muted ptn-dn">⏳ 链上历史明细正在自动补扫，大约 ' + flWait + " 分钟补齐，补齐前先显示已有口径数据。</p>" : "") +
@@ -549,14 +551,15 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     /* 💼 分配比例：现在待分配多少、每人按比例应分多少（一行一个人） */
     var trAddr = (j.split && j.split.transit && j.split.transit.a) || "";
     var ratio = '<h3 class="ad-h">💼 分配比例</h3><div class="ptn-l">' +
-      '<div class="ptn-rr top"><span><b>现在待分配</b><small>谷歌社交账号钱包里的 AiLGNS + DAI</small></span><span class="m">≈ ' + fm(j.split.total, 0) + " DAI<small>折 " + (j.price ? fm(j.split.total / j.price, 4) : "—") + " AiLGNS</small></span></div>" +
+      '<div class="ptn-rr top"><span><b>现在待分配</b><small>谷歌社交账号钱包里的 AiLGNS + DAI</small></span><span class="m">' + (j.split.totalOk === false ? "余额读取波动<small>请点上方实时刷新</small>" : ("≈ " + fm(j.split.total, 0) + " DAI<small>折 " + (j.price ? fm(j.split.total / j.price, 4) : "—") + " AiLGNS</small>")) + "</span></div>" +
       (j.split.parts || []).map(function (y) {
-        var sugAil = y.ail > 0.0001 ? (Math.floor(y.ail * 1e4) / 1e4) : "";
-        return '<div class="ptn-rr"><span><b>' + esc(y.n) + " " + y.p + '%</b> <span class="ptn-dm-pill" data-ptn-dm="' + esc(y.a) + '"></span><small><a class="mono" href="#/scan/' + y.a + '">' + y.a.slice(0, 6) + "…" + y.a.slice(-4) + '</a></small></span><span class="ptn-rr-r"><span class="m">≈ ' + fm(y.amt, 0) + " DAI<small>" + fm(y.ail || 0, 4) + " AiLGNS</small></span>" +
+        var unk = y.ail == null || y.amt == null;
+        var sugAil = !unk && y.ail > 0.0001 ? (Math.floor(y.ail * 1e4) / 1e4) : "";
+        return '<div class="ptn-rr"><span><b>' + esc(y.n) + " " + y.p + '%</b> <span class="ptn-dm-pill" data-ptn-dm="' + esc(y.a) + '"></span><small><a class="mono" href="#/scan/' + y.a + '">' + y.a.slice(0, 6) + "…" + y.a.slice(-4) + '</a></small></span><span class="ptn-rr-r"><span class="m">' + (unk ? "暂未读全<small>请稍后刷新</small>" : ("≈ " + fm(y.amt, 0) + " DAI<small>" + fm(y.ail || 0, 4) + " AiLGNS</small>")) + "</span>" +
           (j.canWrite ? '<button type="button" class="ptn-qtx" data-ptn-tx="' + esc(y.a) + '" data-tx-n="' + esc("合伙人 · " + y.n + " " + y.p + "%") + '" data-tx-tok="AiLGNS" data-tx-amt="' + esc(sugAil) + '" data-tx-pref="' + esc(trAddr) + '" data-tx-hint="按 ' + y.p + '% 分账比例发放 AiLGNS（建议从中转钱包 0x7018…af81 转出）">⚡ 转 AiLGNS</button>' : "") +
           "</span></div>";
       }).join("") +
-      '</div><p class="muted ptn-dn">待分配里有 AiLGNS ' + fm(b.ail, 4) + " + DAI " + fm(b.dai + b.pdai, 0) + "（Anubis " + fm(b.dai, 0) + " + Polygon " + fm(b.pdai, 0) + "），按现价 " + fm(j.price, 0) + " 折算，LGNS 不算在内。" + (j.split.basis === "transit" ? "中转地址里有币，上面每人应分的数按中转地址余额算。" : "") + "分的时候只分 AiLGNS；站长可直接点每行「⚡ 转 AiLGNS」网页核验域名+地址直发。</p>" +
+      '</div><p class="muted ptn-dn">待分配里有 AiLGNS ' + fm(b.ail, 4) + " + DAI " + fm(b.dai + b.pdai, 0) + "（Anubis " + fm(b.dai, 0) + " + Polygon " + fm(b.pdai, 0) + "），按现价 " + fm(j.price, 0) + " 折算，LGNS 不算在内。" + (j.split.basis === "transit" ? "中转地址里有币，上面每人应分的数按中转地址余额算。" : (j.split.basis === "unknown" ? "⚠️ 链上余额本次未读全，暂不生成应分金额，请点上方「🔄 实时刷新」重试。" : "")) + "分的时候只分 AiLGNS；站长可直接点每行「⚡ 转 AiLGNS」网页核验域名+地址直发。</p>" +
       fourChainsHtml(j);
     // 绑定周期切换回调（渲染完 DOM 后执行）
     var bindRevTabs = function () {
@@ -749,7 +752,12 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
           '</details>';
       }
     }
-    var h = '<section class="card ptn-top"><div class="card-head"><h2>🤝 合伙人面板</h2><span class="muted">' + tm(j.at) + " 更新 · 每 5 分钟</span></div>" +
+    var ageMin = j.at ? Math.max(0, Math.round((Date.now() - j.at) / 60e3)) : 0;
+    var ageTxt = ageMin <= 1 ? "刚刚更新" : (ageMin + " 分钟前更新");
+    var h = '<section class="card ptn-top"><div class="card-head" style="gap:8px;flex-wrap:wrap"><h2>🤝 合伙人面板</h2><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="muted"' + (ageMin >= 6 ? ' style="color:#d97706;font-weight:700"' : "") + '>' + tm(j.at) + " · " + ageTxt + '</span><button type="button" class="ghost" id="ptn-live-ref" style="padding:5px 11px;min-height:34px;font-size:12.5px">🔄 实时刷新</button></div></div>' +
+      (j.refreshErr ? '<p class="nm-bad" style="margin:6px 0">⚠️ 刚刚实时重算遇到波动，当前暂显上次缓存（点「🔄 实时刷新」重试）：' + esc(j.refreshErr) + "</p>" : "") +
+      (!j.refreshErr && j.refreshTimedOut ? '<p class="muted" style="margin:6px 0;color:#d97706">⏱️ 本次实时刷新接近超时上限，核心数据已更新，次要链上明细沿用上次缓存（可稍后再刷）。</p>' : "") +
+      (j.refreshBusy ? '<p class="muted" style="margin:6px 0;color:#d97706">⏳ 后台正在重算最新链上数据，请 5 秒后再点一次「🔄 实时刷新」查看最新结果。</p>' : "") +
       /* 工单 #674（2026-12-07 站长亲审）：把后台顶部导航栏从最底部挪到最上面，和工单后台保持一致，切页不用滑到底 */
       (j.canWrite ? A.adNav("partner") : "") +
       // 风险与建议移到「网站优化」页（#/ops），这里不再重复
@@ -779,6 +787,19 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       '<p class="muted ptn-note">' + esc(j.note) + "</p></section>";
     A.app.innerHTML = h;
     bindRevTabs();
+    ["ptn-live-ref", "ptn-rev-ref"].forEach(function (bid) {
+      var bt = document.getElementById(bid);
+      if (!bt) return;
+      bt.onclick = function () {
+        if (bt.disabled) return;
+        bt.disabled = true;
+        bt.textContent = "⏳ 实时拉取中…";
+        load(rid, true, true, function () {
+          var b2 = document.getElementById(bid);
+          if (b2) { b2.disabled = false; b2.textContent = "🔄 实时刷新"; }
+        });
+      };
+    });
     fetch("/api/updates", { headers: { "x-key": (function () { try { return localStorage.getItem("fbKey") || ""; } catch (e) { return ""; } })() } }).then(function (r) { return r.json(); }).then(function (u) {
       var el = document.getElementById("ptn-upd"); if (!el || !A.isCurrent(rid) || !u || !u.list) return; // 不是站长口令就不显示这一块
       el.innerHTML = '<h3 class="ad-h">🆕 最近上线</h3>' + (u.list || []).slice(0, 7).map(function (x) { return '<div><span class="muted">' + esc(x.d.slice(5)) + "</span> " + esc(x.t.slice(0, 70)) + (x.t.length > 70 ? "…" : "") + "</div>"; }).join("");
@@ -1958,7 +1979,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         });
 
         var refBtn = document.getElementById("ptn-tx-ref");
-        if (refBtn) refBtn.onclick = function () { closeMod(); load(rid); };
+        if (refBtn) refBtn.onclick = function () { closeMod(); load(rid, true); };
         var scLk = document.getElementById("ptn-tx-scan");
         if (scLk) scLk.onclick = function () { closeMod(); };
 
@@ -2038,14 +2059,27 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     if (freeBtn) freeBtn.onclick = function () { openModal({ free: true, tok: "DAI", hint: "输入 .ailgns 域名或 0x 地址，自动双向核验域名 + 官方白名单 + 黑名单后直转。" }); };
   }
 
-  function load(rid) {
+  function load(rid, forceFresh, keepView, onFail) {
     var k = key(); if (!k) return login(rid);
-    A.app.innerHTML = '<section class="card"><p class="muted">读取中…</p></section>';
-    fetch("/api/partner?key=" + encodeURIComponent(k)).then(function (r) { return r.json(); }).then(function (j) {
+    if (!keepView) A.app.innerHTML = '<section class="card"><p class="muted">' + (forceFresh ? "⏳ 正在实时重算全链与营收数据（约 3~6 秒）…" : "读取中…") + "</p></section>";
+    var qs = "key=" + encodeURIComponent(k) + (forceFresh ? "&fresh=1" : "") + "&_t=" + Date.now();
+    fetch("/api/partner?" + qs, { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!A.isCurrent(rid)) return;
-      if (j.error) { if (/口令/.test(j.error)) { try { localStorage.removeItem("ptnKey"); } catch (e) {} return login(rid, j.error); } A.app.innerHTML = '<section class="card"><p class="nm-bad">' + esc(j.error) + "</p></section>"; return; }
+      if (j.error) {
+        if (onFail) onFail();
+        if (/口令/.test(j.error)) { try { localStorage.removeItem("ptnKey"); } catch (e) {} return login(rid, j.error); }
+        if (!keepView) A.app.innerHTML = '<section class="card"><p class="nm-bad">' + esc(j.error) + "</p></section>";
+        else alert("刷新失败：" + j.error);
+        return;
+      }
       render(rid, j);
-    }, function (e) { if (A.isCurrent(rid)) A.app.innerHTML = '<section class="card"><p class="nm-bad">读取失败：' + esc(e.message || e) + "</p></section>"; });
+    }, function (e) {
+      if (onFail) onFail();
+      if (A.isCurrent(rid)) {
+        if (!keepView) A.app.innerHTML = '<section class="card"><p class="nm-bad">读取失败：' + esc(e.message || e) + "</p></section>";
+        else alert("刷新失败：" + (e.message || e));
+      }
+    });
   }
   A.pages.partner = function (rid, sub) {
     var p1 = String(sub || location.hash.replace(/^#\/?/, "").split("/")[1] || "").toLowerCase();
