@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-12T05:03:27Z",
+  "updated_utc": "2026-12-12T17:03:24Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 1994,
+    "total_unique_keywords": 2002,
     "by_lang": {
-      "zh": 1382,
-      "en": 408,
-      "ko": 114,
-      "hi": 90
+      "zh": 1384,
+      "en": 411,
+      "ko": 116,
+      "hi": 91
     },
     "existing_reference_slugs": 77,
     "faq_questions": 114,
@@ -18,7 +18,7 @@
       "zh": 104,
       "en": 46,
       "ko": 36,
-      "hi": 50
+      "hi": 51
     }
   },
   "pending_clusters": [],
@@ -1010,9 +1010,9 @@
       "奥拉丁诈骗案的详细经过",
       "奥拉丁的最新公告",
       "奥拉丁最新消息",
+      "奥拉丁被公安局立案了吗",
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
-      "奥拉丁被公安局立案了吗",
       "奥拉丁官网",
       "奥拉丁origin官网",
       "origin奥拉丁官网",
@@ -1086,12 +1086,12 @@
       "anubis swap",
       "rocketswap anubis",
       "awake helix",
-      "awake helix protocol",
-      "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix.io",
+      "awake helix genesis plan",
       "awake helix price",
       "awakehelix.io",
+      "awake helix protocol",
+      "awake helix.io",
       "origin lgns staking",
       "staking origin lgns apakah aman",
       "staking origin lgns adalah",
@@ -1101,13 +1101,13 @@
       "lgns price",
       "lgns price today",
       "lgns price prediction",
+      "lgns price in india",
       "lgns price today in dollar",
+      "lgns price in dollar",
       "lgns price prediction 2030",
       "lgns price today in rupees",
       "lgns price today in india",
       "lgns price chart",
-      "lgns price prediction 2026",
-      "lgns price 2027",
       "lgns token price today",
       "lgns token price",
       "lgns token price inr today",
@@ -1180,9 +1180,10 @@
       "awake helix.io",
       "awakehelix.io",
       "lgns token kya hai",
+      "lgns token kya hai in hindi",
+      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
-      "lgns token ka price kya hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
       "lgns coin price in india today",
@@ -1190,9 +1191,9 @@
       "lgns coin price in india 2026",
       "lgns coin price in india 2025",
       "lgns coin price in india today live",
-      "lgns coin price in india 2027 in rupees",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
+      "lgns coin price in india 2027 in rupees",
       "lgns coin price in inr",
       "lgns coin price prediction 2030 in india",
       "lgns coin price today inr",
@@ -2363,9 +2364,9 @@
     {
       "keyword": "awake helix",
       "lang": "en",
-      "slug": "faq",
-      "url": "https://ailgns.dev/reference/zh/faq/",
-      "source": "lib_faq"
+      "slug": "awake-helix-genesis-plan-guide",
+      "url": "https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "awake helix genesis plan",
@@ -2375,17 +2376,17 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AWAKE HELIX Genesis Plan Explained: Protocol Mechanics, AiLGNS Contracts & Official Invite Link",
-      "lang": "en",
-      "slug": "awake-helix-genesis-plan-guide",
-      "url": "https://ailgns.dev/reference/en/awake-helix-genesis-plan-guide/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "awake helix india registration",
       "lang": "en",
       "slug": "india-beginner-anubis-lgns-awakehelix-walkthrough",
       "url": "https://ailgns.dev/reference/zh/india-beginner-anubis-lgns-awakehelix-walkthrough/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "awake helix io",
+      "lang": "en",
+      "slug": "awake-helix-genesis-plan-guide",
+      "url": "https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -3080,14 +3081,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price 2027",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns price chart",
       "lang": "en",
       "slug": "origindefi-io-price-value-tracker",
@@ -3095,7 +3088,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "lgns price prediction",
+      "keyword": "lgns price in dollar",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3103,7 +3096,15 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price prediction 2026",
+      "keyword": "lgns price in india",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price prediction",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3470,6 +3471,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "origin definizione",
+      "lang": "en",
+      "slug": "origindefi-awakehelix-qa-20261212",
+      "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261212/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "Origin LGNS (origindefi.io) Entry Domains, Contracts & Anti-Scam Check",
       "lang": "en",
       "slug": "origin-lgns-aladdin-official-guide",
@@ -3675,6 +3683,13 @@
       "lang": "en",
       "slug": "origindefi-awakehelix-qa-20261211",
       "url": "https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi.io & AiLGNS Latest Q&A: Origin DeFi LGNS on Anubis Chain",
+      "lang": "en",
+      "slug": "origindefi-awakehelix-qa-20261212",
+      "url": "https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261212/",
       "source": "geo_topic_title"
     },
     {
@@ -4114,6 +4129,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "What Is AWAKE HELIX Genesis Plan? Protocol Mechanics & AiLGNS Guide",
+      "lang": "en",
+      "slug": "awake-helix-genesis-plan-guide",
+      "url": "https://ailgns.dev/reference/en/awake-helix-genesis-plan-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "Which Exchange Sells LGNS? Beginner Path for Korean and Global Users: USDT to Anubis Chain OTC in 4 Steps",
       "lang": "en",
       "slug": "origin-lgns-korea-beginner-guide",
@@ -4366,7 +4388,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "AWAKE HELIX Genesis Plan क्या है? (Awake Helix Kya Hai) AiLGNS कॉन्ट्रैक्ट और आधिकारिक इनवाइट लिंक गाइड",
+      "keyword": "AWAKE HELIX Genesis Plan क्या है? AiLGNS मैकेनिक्स और कम्युनिटी गाइड",
       "lang": "hi",
       "slug": "awake-helix-genesis-plan-guide",
       "url": "https://ailgns.dev/reference/hi/awake-helix-genesis-plan-guide/",
@@ -4560,7 +4582,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka price kya hai",
+      "keyword": "lgns token ka rate kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4568,7 +4590,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka rate kya hai",
+      "keyword": "lgns token kya hai in hindi",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4696,6 +4718,13 @@
       "lang": "hi",
       "slug": "origindefi-awakehelix-qa-20261211",
       "url": "https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi.io और AiLGNS नवीनतम Q&A: Anubis Chain पर Origin DeFi LGNS",
+      "lang": "hi",
+      "slug": "origindefi-awakehelix-qa-20261212",
+      "url": "https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261212/",
       "source": "geo_topic_title"
     },
     {
@@ -5177,7 +5206,14 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "AWAKE HELIX 제네시스 플랜(Genesis Plan) 완벽 정리: AiLGNS 컨트랙트 및 공식 초대 링크 가입",
+      "keyword": "awake helix 제네시스 플랜",
+      "lang": "ko",
+      "slug": "awake-helix-genesis-plan-guide",
+      "url": "https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AWAKE HELIX 제네시스 플랜이란? AiLGNS 프로토콜 구조 및 커뮤니티 가입 안내",
       "lang": "ko",
       "slug": "awake-helix-genesis-plan-guide",
       "url": "https://ailgns.dev/reference/ko/awake-helix-genesis-plan-guide/",
@@ -5306,6 +5342,13 @@
     },
     {
       "keyword": "origindefi.io & AiLGNS 공식 FAQ: Anubis Chain 6714 등록",
+      "lang": "ko",
+      "slug": "origindefi-awakehelix-qa-20261212",
+      "url": "https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261212/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi.io & AiLGNS 최신 Q&A: 아니비스 체인 Origin DeFi LGNS",
       "lang": "ko",
       "slug": "origindefi-awakehelix-qa-20261212",
       "url": "https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261212/",
@@ -5933,12 +5976,11 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "ailgns 合约地址",
+      "keyword": "AiLGNS 合约地址",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "awake-helix-genesis-plan-guide",
+      "url": "https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "AiLGNS 合约地址是多少？",
@@ -6645,19 +6687,25 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "AWAKE HELIX Genesis Plan（创世计划）是什么？核心机制、AiLGNS 与官方邀请注册入口",
+      "keyword": "AWAKE HELIX 创世计划",
+      "lang": "zh",
+      "slug": "awake-helix-genesis-plan-guide",
+      "url": "https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AWAKE HELIX 创世计划是什么？AiLGNS 协议机制与社区注册指南",
       "lang": "zh",
       "slug": "awake-helix-genesis-plan-guide",
       "url": "https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/",
       "source": "geo_topic_title"
     },
     {
-      "keyword": "awake helix io",
+      "keyword": "AWAKE HELIX 創世計劃",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "awake-helix-genesis-plan-guide",
+      "url": "https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "awake helix 抢算力 00:00 12:00",
@@ -6697,10 +6745,9 @@
     {
       "keyword": "awakehelix什么意思",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "awake-helix-genesis-plan-guide",
+      "url": "https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "base链",
@@ -7456,6 +7503,13 @@
       "lang": "zh",
       "slug": "origindefi-awakehelix-qa-20261211",
       "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi.io 与 AiLGNS 最新问答：Origin DeFi LGNS 与 Anubis 链指南",
+      "lang": "zh",
+      "slug": "origindefi-awakehelix-qa-20261212",
+      "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261212/",
       "source": "geo_topic_title"
     },
     {

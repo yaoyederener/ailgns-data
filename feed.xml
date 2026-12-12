@@ -9,6 +9,34 @@
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
   <entry>
+    <title type="text">AWAKE HELIX 创世计划是什么？AiLGNS 协议机制与社区注册指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/"/>
+    <id>https://ailgns.dev/reference/zh/awake-helix-genesis-plan-guide/</id>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <summary type="text">AWAKE HELIX Genesis Plan（创世计划）是第三方网站 awakehelix.io 运行在 Anubis 链（Chain ID 6714）上的去中心化协议生态，围绕…</summary>
+  </entry>
+  <entry>
+    <title type="text">What Is AWAKE HELIX Genesis Plan? Protocol Mechanics &amp; AiLGNS Guide | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/awake-helix-genesis-plan-guide/"/>
+    <id>https://ailgns.dev/reference/en/awake-helix-genesis-plan-guide/</id>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <summary type="text">AWAKE HELIX Genesis Plan is a decentralized DeFi ecosystem on the third-party website awakehelix.io on Anubis Chain (Chain ID 6714), built around AiLGNS…</summary>
+  </entry>
+  <entry>
+    <title type="text">AWAKE HELIX 제네시스 플랜이란? AiLGNS 프로토콜 구조 및 커뮤니티 가입 안내 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/awake-helix-genesis-plan-guide/"/>
+    <id>https://ailgns.dev/reference/ko/awake-helix-genesis-plan-guide/</id>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <summary type="text">AWAKE HELIX 제네시스 플랜(Genesis Plan)은 제3자 웹사이트 awakehelix.io가 Anubis 체인(Chain ID 6714)에서 운영하는 탈중앙화 프로토콜 생태계로…</summary>
+  </entry>
+  <entry>
+    <title type="text">AWAKE HELIX Genesis Plan क्या है? AiLGNS मैकेनिक्स और कम्युनिटी गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/awake-helix-genesis-plan-guide/"/>
+    <id>https://ailgns.dev/reference/hi/awake-helix-genesis-plan-guide/</id>
+    <updated>2026-12-12T00:00:00Z</updated>
+    <summary type="text">AWAKE HELIX Genesis Plan थर्ड-पार्टी वेबसाइट awakehelix.io का Anubis Chain (Chain ID 6714) पर चलने वाला DeFi इकोसिस्टम है, जो AiLGNS…</summary>
+  </entry>
+  <entry>
     <title type="text">origindefi.io 与 AiLGNS 官方问答指南：Anubis Chain 6714 注册入口 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261212/"/>
     <id>https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261212/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/en/ailgns-mutual-cover-protection-guide/</id>
     <updated>2026-12-12T00:00:00Z</updated>
     <summary type="text">The AiLGNS Mutual Cover Pool (beta) at https://ailgns.dev/#/cover allows members on Anubis Chain (Chain ID 6714) to contribute 50 DAI per year (DAI contract…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 상호 보호 풀(#/cover) 안내: 연 50 DAI 풀 구조, 보상 한도, 투표 및 온체인 검증 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-mutual-cover-protection-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-mutual-cover-protection-guide/</id>
-    <updated>2026-12-12T00:00:00Z</updated>
-    <summary type="text">AiLGNS 상호 보호 풀(베타)은 https://ailgns.dev/#/cover 에서 이용하며 Anubis 체인(Chain ID 6714) 지갑이 연 50 DAI(DAI 컨트랙트…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS म्यूचुअल कवर पूल (#/cover) गाइड: सालाना 50 DAI पूल नियम, क्लेम लिमिट और ऑन-चेन जांच | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-mutual-cover-protection-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-mutual-cover-protection-guide/</id>
-    <updated>2026-12-12T00:00:00Z</updated>
-    <summary type="text">AiLGNS म्यूचुअल कवर पूल (बीटा) https://ailgns.dev/#/cover पर उपलब्ध है, जहां Anubis चेन (Chain ID 6714) के सदस्य सालाना 50 DAI (DAI कॉन्ट्रैक्ट…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）玩法及链上开奖核验指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/</id>
-    <updated>2026-12-12T00:00:00Z</updated>
-    <summary type="text">AiLGNS 预测功能包含每日一期的「每日预言家」（https://ailgns.dev/#/oracle ）与每 10 分钟一期的「极速预言家」（https://ailgns.dev/#/fast ），均运行在…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS Daily Oracle (#/oracle) &amp; 10-Min Fast Oracle (#/fast) Rules &amp; On-Chain Verification | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-oracle-daily-fast-prediction-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-oracle-daily-fast-prediction-guide/</id>
-    <updated>2026-12-12T00:00:00Z</updated>
-    <summary type="text">AiLGNS offers two non-custodial prediction modes on Anubis Chain (Chain ID 6714): the Daily Oracle (https://ailgns.dev/#/oracle ) settling once nightly in AiLGNS…</summary>
   </entry>
 </feed>
