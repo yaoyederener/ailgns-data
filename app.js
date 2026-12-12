@@ -603,8 +603,8 @@
     try { localStorage.setItem("st:pu", JSON.stringify(seen)); } catch (e) { /* 记不住就按这次打开算 */ }
     track("u_" + k);
   }
-  // 桌面图标（PWA）里没有钱包，主站交易做不了：从图标打开时直接进 App 壳页（网址墙 + 钱包直达 + 联系方式）；地址里带 full=1 才留在主站看
-  (function () { try { var sa = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; if (sa && !/[?&]full=1/.test(location.search + location.hash) && !sessionStorage.getItem("full")) location.replace("/app"); if (/[?&]full=1/.test(location.search + location.hash)) sessionStorage.setItem("full", "1"); } catch (e) {} })();
+  // 桌面图标（PWA）里没有钱包，主站交易做不了：从图标打开首页或 #/app 时进 App 壳页（网址墙 + 钱包直达 + 联系方式）；带具体页面直达链接（如 #/party、#/lpmatch）或 full=1 时保留当前页不劫持
+  (function () { try { var sa = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone; var fullQ = /[?&]full=1(?:&|$)/.test(location.search + location.hash); var deep = /^#\/[a-z0-9]/i.test(location.hash) && !/^#\/app(?:\/|\?|$)/i.test(location.hash); if (fullQ) sessionStorage.setItem("full", "1"); if (sa && !deep && !fullQ && !sessionStorage.getItem("full")) location.replace("/app"); } catch (e) {} })();
   var GAMES = { ddz: 1, farm: 1, br: 1, gd: 1, gxlight: 1 };
   // 🧹 2026-11-23 站长：「删除这些玩的少的游戏」→ 销毁乐园大厅和 9 个小游戏下架（一周加起来不到 350 次打开）。老链接、收藏夹点进来一律转去开心农场。
   //    代码文件 pixel.js / games.js 和接口 /api/pixel、/api/game 留着没删（数据也在），要恢复：把它们加回 tools/build.py 的 games 包和 index.src.html，再把这里和 menu.js 的入口加回来
