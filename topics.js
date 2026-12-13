@@ -10,15 +10,16 @@
     AiLGNS: { addr: "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb", dec: 18, minStr: "0.001", maxStr: "5", min: 0.001, max: 5, quick: [0.001, 0.005, 0.01, 0.05, 0.1], icon: "icons/tokens/ailgns.png" },
     LGNS: { addr: "0x4d1d808a081fdac440703b3765fc61f8028c06b8", dec: 9, minStr: "5", maxStr: "50000", min: 5, max: 50000, quick: [5, 20, 50, 200, 500], icon: "icons/tokens/lgns.png" }
   };
+  var AIL_PAIR_ADDR = "0x0a1cce65d995c6c5100e6f5ba3c388ef34cecaf0";
+  var LGNS_PAIR_ADDR = "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0";
   var CATS = [
-    ["all", "全部"],
-    ["community", "社区原生"],
-    ["crypto", "币圈行情"],
-    ["x", "X 热点"],
+    ["all", "进行中"],
+    ["ailgns", "AiLGNS 盘口"],
+    ["lgns", "LGNS 盘口"],
     ["resolved", "已揭晓"],
     ["mine", "我的持仓"]
   ];
-  var CAT_NAME = { community: "社区原生", crypto: "币圈行情", x: "X 热点" };
+  var CAT_NAME = { community: "社区原生", crypto: "社区原生", x: "社区原生" };
 
   var BJ_FMT = null;
   try {
@@ -586,16 +587,30 @@
     return { payout: payout, profit: profit, mult: mult, fee: fee, oneSided: false };
   }
 
+  function marketAssetKind(m) {
+    if (!m) return "other";
+    var src = String(m.sourceUrl || "").toLowerCase();
+    if (src.indexOf(AIL_PAIR_ADDR) >= 0) return "ailgns";
+    if (src.indexOf(LGNS_PAIR_ADDR) >= 0) return "lgns";
+    var t = String(m.title || "") + " " + String(m.titleEn || "");
+    if (/\bAiLGNS\b/i.test(t)) return "ailgns";
+    if (/(^|[^A-Za-z])LGNS\b/i.test(t)) return "lgns";
+    return "other";
+  }
+
   function filteredMarkets() {
     if (!state || !Array.isArray(state.markets)) return [];
     return state.markets.filter(function (m) {
       if (tokFilter !== "all" && m.sym !== tokFilter) return false;
-      if (catFilter === "resolved") return m.status !== 0 || m.statusKey === "expired";
       if (catFilter === "mine") return !!(account && m.me && (m.me.yes > 0 || m.me.no > 0));
-      if (catFilter !== "all") {
-        if (m.cat !== catFilter) return false;
+      if (catFilter === "resolved") {
+        return m.status === 1 || m.status === 2 || m.statusKey === "expired" || (m.status === 3 && Number(m.bettors || 0) > 0);
       }
-      return true;
+      if (m.status !== 0 || m.statusKey === "expired") return false;
+      var ak = marketAssetKind(m);
+      if (catFilter === "ailgns") return ak === "ailgns";
+      if (catFilter === "lgns") return ak === "lgns";
+      return ak === "ailgns" || ak === "lgns";
     }).sort(function (a, b) {
       var ao = a.status === 0 && a.statusKey !== "expired" ? 0 : 1;
       var bo = b.status === 0 && b.statusKey !== "expired" ? 0 : 1;
@@ -789,8 +804,8 @@
     var footerBtns = (moreBtn || scanMore) ? '<div class="tm-more-wrap">' + scanMore + moreBtn + '</div>' : "";
     if (!list.length) {
       var msg = catFilter === "mine"
-        ? (account ? (state.my && !state.my.scanComplete ? "最近 200 场暂无持仓，可点下方继续扫描更早历史盘口。" : "当前钱包还没有参与任何热点盘口，点「全部」挑一场试试吧。") : "连接钱包后即可查看你的持仓与待领奖金。")
-        : "当前筛选下暂无盘口，24×7 盘口工厂每日自动上新社区与行情热点。";
+        ? (account ? (state.my && !state.my.scanComplete ? "最近 200 场暂无持仓，可点下方继续扫描更早历史盘口。" : "当前钱包还没有参与任何热点盘口，点「进行中」挑一场试试吧。") : "连接钱包后即可查看你的持仓与待领奖金。")
+        : "当前筛选下暂无盘口，24×7 盘口工厂每日自动上新 AiLGNS 与 LGNS 生态盘口。";
       return '<section class="tm-empty"><b>暂无匹配盘口</b><p class="muted">' + esc(msg) + '</p>' +
         (catFilter !== "all" || tokFilter !== "all" ? '<button type="button" class="tm-reset" data-tm-act="reset">查看全部盘口</button>' : "") +
       '</section>' + footerBtns;

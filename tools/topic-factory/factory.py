@@ -44,7 +44,7 @@ from scout import build_candidate_topics, verify_spec_outcome
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data"))
 STATE_FILE = DATA_DIR / "specs.json"
 KEY_FILE = Path(os.environ.get("OPERATOR_KEY_FILE", "/run/secrets/operator.key"))
-MIN_OPEN_MARKETS = int(os.environ.get("MIN_OPEN_MARKETS", "4"))
+MIN_OPEN_MARKETS = int(os.environ.get("MIN_OPEN_MARKETS", "3"))
 MAX_DAILY_CREATES = int(os.environ.get("MAX_DAILY_CREATES", "6"))
 POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "60"))
 STUCK_REPLACE_RESOLVE_S = int(os.environ.get("STUCK_REPLACE_RESOLVE_S", "180"))
@@ -724,13 +724,14 @@ def _make_aux_hooks(st: dict):
     return _on_signed, _on_finalized
 
 
-def _clamped_bump_gp(op: OperatorClient, last_gp: int) -> int:
-    """Compute a fee-bumped gasPrice strictly clamped to MAX_GAS_PRICE_WEI (never exceeds safety cap)."""
+def _clamped_bump_gp(op: OperatorClient, last_gp: int, is_cancel: bool = False) -> int:
+    """Compute a fee-bumped gasPrice strictly clamped to cap; reserves 20% headroom below MAX_GAS_PRICE_WEI for cancel replacements."""
     try:
         qgp = op.get_quorum_gas_price()
     except Exception:
         qgp = last_gp
-    return min(MAX_GAS_PRICE_WEI, max(qgp, (int(last_gp) * 125) // 100, int(last_gp) + 1_000_000_000))
+    cap = MAX_GAS_PRICE_WEI if is_cancel else max(1, (MAX_GAS_PRICE_WEI * 80) // 100)
+    return min(cap, max(qgp, (int(last_gp) * 125) // 100, int(last_gp) + 1_000_000_000))
 
 
 def reconcile_pending_aux(op: OperatorClient, st: dict) -> None:
@@ -757,8 +758,10 @@ def reconcile_pending_aux(op: OperatorClient, st: dict) -> None:
             return
         signed_at = int(aux["signedAt"])
         last_gp = int(aux["lastGasPrice"])
-        bump_gp = _clamped_bump_gp(op, last_gp)
-        if wall_now - signed_at >= STUCK_REPLACE_RESOLVE_S and bump_gp > last_gp:
+        bump_gp = _clamped_bump_gp(op, last_gp, is_cancel=True)
+        has_cancel = bool(aux.get("cancelHashes"))
+        allow_cap_first_cancel = (not has_cancel) and (last_gp >= MAX_GAS_PRICE_WEI) and (bump_gp == MAX_GAS_PRICE_WEI)
+        if wall_now - signed_at >= STUCK_REPLACE_RESOLVE_S and (bump_gp > last_gp or allow_cap_first_cancel):
             persist_ok = {"ok": False}
 
             def _on_aux_bump(nh: str, _n: int, n_raw: str, n_gp: int) -> None:
@@ -1040,8 +1043,10 @@ def reconcile_pending(op: OperatorClient, st: dict, onchain: List[Tuple[int, dic
                 if confirmed_nonce <= int(nonce):
                     signed_at = int(prec.get("signedAt", prec.get("createdAt", wall_now)))
                     last_gp = int(prec.get("lastGasPrice", 1_000_000_000))
-                    bump_gp = _clamped_bump_gp(op, last_gp)
-                    if wall_now - signed_at >= STUCK_CANCEL_CREATE_S and bump_gp > last_gp:
+                    bump_gp = _clamped_bump_gp(op, last_gp, is_cancel=True)
+                    has_cancel = bool(prec.get("cancelHashes"))
+                    allow_cap_first_cancel = (not has_cancel) and (last_gp >= MAX_GAS_PRICE_WEI) and (bump_gp == MAX_GAS_PRICE_WEI)
+                    if wall_now - signed_at >= STUCK_CANCEL_CREATE_S and (bump_gp > last_gp or allow_cap_first_cancel):
                         persist_ok = {"ok": False}
 
                         def _on_cancel_signed(ch: str, _n: int, c_raw: str, c_gp: int, _th: str = th) -> None:
@@ -1201,9 +1206,12 @@ def _reconcile_one_pending_resolve(op: OperatorClient, st: dict, mid_str: str, h
         if nonce is not None and confirmed_nonce <= int(nonce):
             last_gp = int(pr["lastGasPrice"])
             signed_at = int(pr["signedAt"])
-            bump_gp = _clamped_bump_gp(op, last_gp)
-            can_cancel_now = (not pr.get("cancelHashes")) or (wall_now - signed_at >= STUCK_REPLACE_RESOLVE_S)
-            if can_cancel_now and bump_gp > last_gp:
+            bump_gp = _clamped_bump_gp(op, last_gp, is_cancel=True)
+            has_cancel = bool(pr.get("cancelHashes"))
+            can_cancel_now = (not has_cancel) or (wall_now - signed_at >= STUCK_REPLACE_RESOLVE_S)
+            # Allow equal-cap cancel once if no cancel tx exists yet (recovers dropped/unbroadcast tx already at MAX_GAS_PRICE_WEI)
+            allow_cap_first_cancel = (not has_cancel) and (last_gp >= MAX_GAS_PRICE_WEI) and (bump_gp == MAX_GAS_PRICE_WEI)
+            if can_cancel_now and (bump_gp > last_gp or allow_cap_first_cancel):
                 persist_ok = {"ok": False}
 
                 def _on_ext_cancel(ch: str, _n: int, c_raw: str, c_gp: int, _ms: str = mid_str) -> None:
@@ -1555,6 +1563,7 @@ def ensure_markets(op: OperatorClient, st: dict, onchain: List[Tuple[int, dict]]
 
     existing_keys = {v.get("key") for v in st.get("markets", {}).values() if isinstance(v, dict)}
     existing_keys.update(v.get("key") for v in st.get("pending", {}).values() if isinstance(v, dict))
+    existing_keys.update(v.get("key") for v in st.get("quarantine", {}).values() if isinstance(v, dict))
     cands = build_candidate_topics(existing_keys)
     need = min(MIN_OPEN_MARKETS - len(own_open), MAX_DAILY_CREATES - created_today)
     if not cands or need <= 0:

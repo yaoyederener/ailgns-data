@@ -424,193 +424,151 @@ def next_bj_slot(now_ts: int, target_hour: int, min_hours_ahead: float = 5.0) ->
     return int(cand.timestamp()), lbl_zh, lbl_en, lbl_ko
 
 
+def _build_ailgns_candidate(
+    now: int,
+    ail_st: Dict[str, Any],
+    slot_hour: int,
+    min_hours_ahead: float,
+    token_addr: str,
+    key_prefix: str,
+    existing_keys: set,
+) -> Optional[Dict[str, Any]]:
+    t_slot, lbl_zh, lbl_en, lbl_ko = next_bj_slot(now, slot_hour, min_hours_ahead=min_hours_ahead)
+    key = f"{key_prefix}:{t_slot}"
+    if key in existing_keys:
+        return None
+    hrs = (t_slot - now) / 3600.0
+    spread_ret = max(ail_st["mad_ret"], 0.0005)
+    tgt = kline_strike(ail_st["spot"], ail_st["drift_24h"], spread_ret, hrs, monotonic_up=ail_st["monotonic_up"])
+    spot_disp = f"{ail_st['spot']:.2f}"
+    delta_abs = abs(ail_st["delta_24h"])
+    delta_disp = f"{delta_abs:.2f}"
+    sym = "DAI" if token_addr.lower() == DAI.lower() else ("AiLGNS" if token_addr.lower() == AILGNS.lower() else "LGNS")
+    if ail_st["monotonic_up"]:
+        title = f"{lbl_zh} AiLGNS 涨势加速能否站上 {tgt} DAI？"
+        title_en = f"Will AiLGNS accelerate past {tgt} DAI by {lbl_en} UTC+8?"
+        title_ko = f"{lbl_ko} AiLGNS 상승 가속으로 {tgt} DAI 돌파할까요?"
+        rule = (
+            f"本场为 {sym} 单币专场（同币下注与结算）。"
+            f"K线校准参考：开盘现价 {spot_disp} DAI，近 7 日中位日涨 +{delta_disp} DAI（单边慢涨，本题押注涨速能否跑赢近 7 日趋势）。"
+            f"以北京时间 {lbl_zh} 前 12 分钟内（每 3 分钟取样、共 5 个链上历史区块）Anubis 链 AiLGNS/DAI 官方池储备折算价中位数为准（防瞬时插针）：>= {tgt} DAI 判「会」，否则判「不会」。"
+        )
+        rule_en = (
+            f"Single-token {sym} pool (same-token bet & payout). "
+            f"K-line ref: spot {spot_disp} DAI at launch, 7d trend +{delta_disp} DAI/day (steady uptrend; bets on whether pace beats trend). "
+            f"Resolved by 5-block median (every 3m over 12m ending {lbl_en} UTC+8) of Anubis AiLGNS/DAI pair reserves (>= {tgt} DAI = YES)."
+        )
+        rule_ko = (
+            f"{sym} 단일 토큰 전용 풀(동일 토큰 베팅·정산). "
+            f"K선 참고: 오픈 시점 {spot_disp} DAI, 최근 7일 일추세 +{delta_disp} DAI/일(상승 가속 여부 대결). "
+            f"{lbl_ko}(UTC+8) 직전 12분간 3분 간격 5개 블록 Anubis AiLGNS/DAI 풀 중앙값 >= {tgt} DAI 기준 판정."
+        )
+    else:
+        vol_pct = f"{ail_st['avg_abs_ret'] * 100:.2f}"
+        title = f"{lbl_zh} AiLGNS 链上池价能否站上 {tgt} DAI？"
+        title_en = f"Will AiLGNS 12m on-chain median reach {tgt} DAI at {lbl_en} UTC+8?"
+        title_ko = f"{lbl_ko} AiLGNS 온체인 중앙값이 {tgt} DAI 이상일까요?"
+        rule = (
+            f"本场为 {sym} 单币专场（同币下注与结算）。"
+            f"K线校准参考：开盘现价 {spot_disp} DAI，近 7 日日均波动约 ±{vol_pct}%。"
+            f"以北京时间 {lbl_zh} 前 12 分钟内（每 3 分钟取样、共 5 个链上历史区块）Anubis 链 AiLGNS/DAI 官方池储备折算价中位数为准（防瞬时插针）：>= {tgt} DAI 判「会」，否则判「不会」。"
+        )
+        rule_en = (
+            f"Single-token {sym} pool (same-token bet & payout). "
+            f"K-line ref: spot {spot_disp} DAI at launch, 7d avg daily move ±{vol_pct}%. "
+            f"Resolved by 5-block median (every 3m over 12m ending {lbl_en} UTC+8) of Anubis AiLGNS/DAI pair reserves (>= {tgt} DAI = YES)."
+        )
+        rule_ko = (
+            f"{sym} 단일 토큰 전용 풀(동일 토큰 베팅·정산). "
+            f"K선 참고: 오픈 시점 {spot_disp} DAI, 최근 7일 일평균 변동 ±{vol_pct}%. "
+            f"{lbl_ko}(UTC+8) 직전 12분간 3분 간격 5개 블록 Anubis AiLGNS/DAI 풀 중앙값 >= {tgt} DAI 기준 판정."
+        )
+    return {
+        "key": key,
+        "token": token_addr,
+        "cat": "community",
+        "betCloseTime": t_slot - 1800,
+        "resolveTime": t_slot,
+        "yesLabel": "会",
+        "noLabel": "不会",
+        "title": title,
+        "titleEn": title_en,
+        "titleKo": title_ko,
+        "rule": rule,
+        "ruleEn": rule_en,
+        "ruleKo": rule_ko,
+        "sourceLabel": "Anubis 链上池",
+        "sourceUrl": f"#/scan/address/{AIL_PAIR.lower()}",
+        "spec": {"kind": "anubis_twap5", "asset": "AiLGNS", "op": ">=", "target": tgt, "unit": "DAI"},
+    }
+
+
+def _build_lgns_candidate(
+    now: int,
+    lgns_st: Dict[str, Any],
+    slot_hour: int,
+    min_hours_ahead: float,
+    token_addr: str,
+    key_prefix: str,
+    existing_keys: set,
+) -> Optional[Dict[str, Any]]:
+    t_slot, lbl_zh, lbl_en, lbl_ko = next_bj_slot(now, slot_hour, min_hours_ahead=min_hours_ahead)
+    key = f"{key_prefix}:{t_slot}"
+    if key in existing_keys:
+        return None
+    hrs = (t_slot - now) / 3600.0
+    spread_ret = max(lgns_st["mad_ret"], lgns_st["avg_abs_ret"] * 0.75, 0.001)
+    tgt = kline_strike(lgns_st["spot"], lgns_st["drift_24h"], spread_ret, hrs, monotonic_up=lgns_st["monotonic_up"])
+    spot_disp = f"{lgns_st['spot']:.4f}"
+    vol_pct = f"{lgns_st['avg_abs_ret'] * 100:.2f}"
+    sym = "DAI" if token_addr.lower() == DAI.lower() else ("AiLGNS" if token_addr.lower() == AILGNS.lower() else "LGNS")
+    return {
+        "key": key,
+        "token": token_addr,
+        "cat": "community",
+        "betCloseTime": t_slot - 1800,
+        "resolveTime": t_slot,
+        "yesLabel": "会",
+        "noLabel": "不会",
+        "title": f"{lbl_zh} LGNS 链上池价能否站稳 {tgt} DAI 以上？",
+        "titleEn": f"Will LGNS 12m on-chain median hold >= {tgt} DAI at {lbl_en} UTC+8?",
+        "titleKo": f"{lbl_ko} LGNS 온체인 12분 중앙값이 {tgt} DAI 이상을 유지할까요?",
+        "rule": f"本场为 {sym} 单币专场（同币下注与结算）。K线校准参考：开盘现价 {spot_disp} DAI，近 7 日日均波动约 ±{vol_pct}%。以北京时间 {lbl_zh} 前 12 分钟内（每 3 分钟取样、共 5 个链上历史区块）Anubis 链 LGNS/DAI 官方池储备价中位数为准（防瞬时插针）：>= {tgt} DAI 判「会」，否则判「不会」。",
+        "ruleEn": f"Single-token {sym} pool (same-token bet & payout). K-line ref: spot {spot_disp} DAI at launch, 7d avg move ±{vol_pct}%. Resolved by 5-block median (every 3m over 12m ending {lbl_en} UTC+8) of Anubis LGNS/DAI pair reserves (>= {tgt} DAI = YES).",
+        "ruleKo": f"{sym} 단일 토큰 전용 풀(동일 토큰 베팅·정산). K선 참고: 오픈 시점 {spot_disp} DAI, 최근 7일 변동 ±{vol_pct}%. {lbl_ko}(UTC+8) 직전 12분간 5개 블록 Anubis LGNS/DAI 풀 중앙값 >= {tgt} DAI 기준 판정.",
+        "sourceLabel": "Anubis 链上池",
+        "sourceUrl": f"#/scan/address/{LGNS_PAIR.lower()}",
+        "spec": {"kind": "anubis_twap5", "asset": "LGNS", "op": ">=", "target": tgt, "unit": "DAI"},
+    }
+
+
 def build_candidate_topics(existing_keys: set) -> List[Dict[str, Any]]:
+    """
+    Generate strictly AiLGNS & LGNS on-chain K-line calibrated topics across all 3 native
+    settlement tokens (DAI, AiLGNS, LGNS). External CEX topics (BTC/ETH/SOL) are disabled
+    per owner policy; `verify_spec_outcome` retains kline2_usdt verification for legacy audit.
+    """
     now = int(time.time())
     ail_st = fetch_anubis_kline_stats(AIL_PAIR, 18, days=7)
     lgns_st = fetch_anubis_kline_stats(LGNS_PAIR, 9, days=7)
-    btc_st = fetch_cex_kline_stats("BTC", days=7)
-    eth_st = fetch_cex_kline_stats("ETH", days=7)
-    sol_st = fetch_cex_kline_stats("SOL", days=7)
-
-    t_21, lbl_21_zh, lbl_21_en, lbl_21_ko = next_bj_slot(now, 21, min_hours_ahead=4.0)
-    t_08, lbl_08_zh, lbl_08_en, lbl_08_ko = next_bj_slot(now, 8, min_hours_ahead=6.0)
-    t_20, lbl_20_zh, lbl_20_en, lbl_20_ko = next_bj_slot(now, 20, min_hours_ahead=8.0)
 
     cands: List[Dict[str, Any]] = []
 
     if ail_st and ail_st["spot"] > 10:
-        hrs = (t_21 - now) / 3600.0
-        spread_ret = max(ail_st["mad_ret"], 0.0005)
-        tgt = kline_strike(ail_st["spot"], ail_st["drift_24h"], spread_ret, hrs, monotonic_up=ail_st["monotonic_up"])
-        key = f"anubis_twap5_kline:AiLGNS:{t_21}"
-        if key not in existing_keys:
-            spot_disp = f"{ail_st['spot']:.2f}"
-            delta_abs = abs(ail_st["delta_24h"])
-            delta_disp = f"{delta_abs:.2f}"
-            if ail_st["monotonic_up"]:
-                title = f"{lbl_21_zh} AiLGNS 涨势加速能否站上 {tgt} DAI？"
-                title_en = f"Will AiLGNS accelerate past {tgt} DAI by {lbl_21_en} UTC+8?"
-                title_ko = f"{lbl_21_ko} AiLGNS 상승 가속으로 {tgt} DAI 돌파할까요?"
-                rule = (
-                    f"K线校准参考：开盘现价 {spot_disp} DAI，近 7 日中位日涨 +{delta_disp} DAI（单边慢涨，本题押注涨速能否跑赢近 7 日趋势）。"
-                    f"以北京时间 {lbl_21_zh} 前 12 分钟内（每 3 分钟取样、共 5 个链上历史区块）Anubis 链 AiLGNS/DAI 官方池储备折算价中位数为准（防瞬时插针）：>= {tgt} DAI 判「会」，否则判「不会」。"
-                )
-                rule_en = (
-                    f"K-line ref: spot {spot_disp} DAI at launch, 7d trend +{delta_disp} DAI/day (steady uptrend; bets on whether pace beats trend). "
-                    f"Resolved by 5-block median (every 3m over 12m ending {lbl_21_en} UTC+8) of Anubis AiLGNS/DAI pair reserves (>= {tgt} DAI = YES)."
-                )
-                rule_ko = (
-                    f"K선 참고: 오픈 시점 {spot_disp} DAI, 최근 7일 일추세 +{delta_disp} DAI/일(상승 가속 여부 대결). "
-                    f"{lbl_21_ko}(UTC+8) 직전 12분간 3분 간격 5개 블록 Anubis AiLGNS/DAI 풀 중앙값 >= {tgt} DAI 기준 판정."
-                )
-            else:
-                vol_pct = f"{ail_st['avg_abs_ret'] * 100:.2f}"
-                title = f"{lbl_21_zh} AiLGNS 链上池价能否站上 {tgt} DAI？"
-                title_en = f"Will AiLGNS 12m on-chain median reach {tgt} DAI at {lbl_21_en} UTC+8?"
-                title_ko = f"{lbl_21_ko} AiLGNS 온체인 중앙값이 {tgt} DAI 이상일까요?"
-                rule = (
-                    f"K线校准参考：开盘现价 {spot_disp} DAI，近 7 日日均波动约 ±{vol_pct}%。"
-                    f"以北京时间 {lbl_21_zh} 前 12 分钟内（每 3 分钟取样、共 5 个链上历史区块）Anubis 链 AiLGNS/DAI 官方池储备折算价中位数为准（防瞬时插针）：>= {tgt} DAI 判「会」，否则判「不会」。"
-                )
-                rule_en = (
-                    f"K-line ref: spot {spot_disp} DAI at launch, 7d avg daily move ±{vol_pct}%. "
-                    f"Resolved by 5-block median (every 3m over 12m ending {lbl_21_en} UTC+8) of Anubis AiLGNS/DAI pair reserves (>= {tgt} DAI = YES)."
-                )
-                rule_ko = (
-                    f"K선 참고: 오픈 시점 {spot_disp} DAI, 최근 7일 일평균 변동 ±{vol_pct}%. "
-                    f"{lbl_21_ko}(UTC+8) 직전 12분간 3분 간격 5개 블록 Anubis AiLGNS/DAI 풀 중앙값 >= {tgt} DAI 기준 판정."
-                )
-            cands.append({
-                "key": key,
-                "token": DAI,
-                "cat": "community",
-                "betCloseTime": t_21 - 1800,
-                "resolveTime": t_21,
-                "yesLabel": "会",
-                "noLabel": "不会",
-                "title": title,
-                "titleEn": title_en,
-                "titleKo": title_ko,
-                "rule": rule,
-                "ruleEn": rule_en,
-                "ruleKo": rule_ko,
-                "sourceLabel": "Anubis 链上池",
-                "sourceUrl": f"#/scan/address/{AIL_PAIR.lower()}",
-                "spec": {"kind": "anubis_twap5", "asset": "AiLGNS", "op": ">=", "target": tgt, "unit": "DAI"},
-            })
-
-    if btc_st and btc_st["spot"] > 1000:
-        hrs = (t_08 - now) / 3600.0
-        spread_ret = max(btc_st["mad_ret"], btc_st["avg_abs_ret"] * 0.65, 0.008)
-        tgt = kline_strike(btc_st["spot"], btc_st["drift_24h"], spread_ret, hrs, monotonic_up=False)
-        tgt_fmt = _fmt_comma_num(tgt)
-        key = f"kline2:BTC:{t_08}"
-        if key not in existing_keys:
-            spot_fmt = f"{btc_st['spot']:,.0f}"
-            vol_pct = f"{btc_st['avg_abs_ret'] * 100:.1f}"
-            above = Decimal(tgt) > Decimal(f"{btc_st['spot']:.8f}")
-            cands.append({
-                "key": key,
-                "token": AILGNS,
-                "cat": "crypto",
-                "betCloseTime": t_08 - 1800,
-                "resolveTime": t_08,
-                "yesLabel": "看涨",
-                "noLabel": "看跌",
-                "title": f"{lbl_08_zh} 比特币 BTC 现货价能否{'突破' if above else '守住'} ${tgt_fmt}？",
-                "titleEn": f"Will BTC/USDT 1m close {'reach or exceed' if above else 'hold >= '} ${tgt_fmt} at {lbl_08_en} UTC+8?".replace("  ", " "),
-                "titleKo": f"{lbl_08_ko} 비트코인(BTC) 현물 종가가 ${tgt_fmt} {'이상일까요' if above else '선을 지킬까요'}?",
-                "rule": f"K线校准参考：开盘现价 ${spot_fmt}，近 7 日日均波动 ±{vol_pct}%。以北京时间 {lbl_08_zh} 整点 Binance 与 OKX 的 BTC/USDT 历史 1 分钟 K 线收盘价双源独立核验为准：双源价差 <= 1% 且一致 >= ${tgt_fmt} 判「看涨」，一致 < ${tgt_fmt} 判「看跌」；双源价差超 1% 或压线分歧则 0% 抽水流局全退。",
-                "ruleEn": f"K-line ref: spot ${spot_fmt} at launch, 7d avg move ±{vol_pct}%. Verified by exact historical 1m BTC/USDT candle close at {lbl_08_en} UTC+8 on BOTH Binance & OKX (<=1% spread & both >= ${tgt_fmt} = Bullish; >1% spread or split cancels at 0% fee).",
-                "ruleKo": f"K선 참고: 오픈 시점 ${spot_fmt}, 최근 7일 변동 ±{vol_pct}%. {lbl_08_ko}(UTC+8) 바이낸스·OKX BTC/USDT 1분봉 종가 이중 일치 검증(가격차 1% 이하 & 모두 >= ${tgt_fmt} 시 상승; 1% 초과 괴리 또는 분기 시 수수료 0% 환불).",
-                "sourceLabel": "Binance + OKX",
-                "sourceUrl": "https://www.binance.com/en/trade/BTC_USDT",
-                "spec": {"kind": "kline2_usdt", "asset": "BTC", "op": ">=", "target": tgt, "unit": "USDT", "maxDivergencePct": "1"},
-            })
+        # 1) 晚盘 21:00 BJ · AiLGNS（DAI 结算专场）
+        c_ail_dai = _build_ailgns_candidate(now, ail_st, 21, 4.0, DAI, "anubis_twap5_kline:AiLGNS", existing_keys)
+        if c_ail_dai:
+            cands.append(c_ail_dai)
+        # 2) 午盘 12:00 BJ · AiLGNS（AiLGNS 结算专场）
+        c_ail_ail = _build_ailgns_candidate(now, ail_st, 12, 4.0, AILGNS, "anubis_twap5_kline:AiLGNS_AIL", existing_keys)
+        if c_ail_ail:
+            cands.append(c_ail_ail)
 
     if lgns_st and lgns_st["spot"] > 0.001:
-        hrs = (t_21 - now) / 3600.0
-        spread_ret = max(lgns_st["mad_ret"], lgns_st["avg_abs_ret"] * 0.75, 0.001)
-        tgt = kline_strike(lgns_st["spot"], lgns_st["drift_24h"], spread_ret, hrs, monotonic_up=lgns_st["monotonic_up"])
-        key = f"anubis_twap5_kline:LGNS:{t_21}"
-        if key not in existing_keys:
-            spot_disp = f"{lgns_st['spot']:.4f}"
-            vol_pct = f"{lgns_st['avg_abs_ret'] * 100:.2f}"
-            cands.append({
-                "key": key,
-                "token": LGNS,
-                "cat": "community",
-                "betCloseTime": t_21 - 1800,
-                "resolveTime": t_21,
-                "yesLabel": "会",
-                "noLabel": "不会",
-                "title": f"{lbl_21_zh} LGNS 链上池价能否站稳 {tgt} DAI 以上？",
-                "titleEn": f"Will LGNS 12m on-chain median hold >= {tgt} DAI at {lbl_21_en} UTC+8?",
-                "titleKo": f"{lbl_21_ko} LGNS 온체인 12분 중앙값이 {tgt} DAI 이상을 유지할까요?",
-                "rule": f"K线校准参考：开盘现价 {spot_disp} DAI，近 7 日日均波动约 ±{vol_pct}%。以北京时间 {lbl_21_zh} 前 12 分钟内（每 3 分钟取样、共 5 个链上历史区块）Anubis 链 LGNS/DAI 官方池储备价中位数为准（防瞬时插针）：>= {tgt} DAI 判「会」，否则判「不会」。",
-                "ruleEn": f"K-line ref: spot {spot_disp} DAI at launch, 7d avg move ±{vol_pct}%. Resolved by 5-block median (every 3m over 12m ending {lbl_21_en} UTC+8) of Anubis LGNS/DAI pair reserves (>= {tgt} DAI = YES).",
-                "ruleKo": f"K선 참고: 오픈 시점 {spot_disp} DAI, 최근 7일 변동 ±{vol_pct}%. {lbl_21_ko}(UTC+8) 직전 12분간 5개 블록 Anubis LGNS/DAI 풀 중앙값 >= {tgt} DAI 기준 판정.",
-                "sourceLabel": "Anubis 链上池",
-                "sourceUrl": f"#/scan/address/{LGNS_PAIR.lower()}",
-                "spec": {"kind": "anubis_twap5", "asset": "LGNS", "op": ">=", "target": tgt, "unit": "DAI"},
-            })
-
-    if eth_st and eth_st["spot"] > 100:
-        hrs = (t_20 - now) / 3600.0
-        spread_ret = max(eth_st["mad_ret"], eth_st["avg_abs_ret"] * 0.65, 0.008)
-        tgt = kline_strike(eth_st["spot"], eth_st["drift_24h"], spread_ret, hrs, monotonic_up=False)
-        tgt_fmt = _fmt_comma_num(tgt)
-        key = f"kline2:ETH:{t_20}"
-        if key not in existing_keys:
-            spot_fmt = f"{eth_st['spot']:,.0f}"
-            vol_pct = f"{eth_st['avg_abs_ret'] * 100:.1f}"
-            above = Decimal(tgt) > Decimal(f"{eth_st['spot']:.8f}")
-            cands.append({
-                "key": key,
-                "token": DAI,
-                "cat": "x",
-                "betCloseTime": t_20 - 1800,
-                "resolveTime": t_20,
-                "yesLabel": "会",
-                "noLabel": "不会",
-                "title": f"{lbl_20_zh} 以太坊 ETH 现货价能否{'站上' if above else '守住'} ${tgt_fmt} 关口？",
-                "titleEn": f"Will ETH/USDT 1m close {'reach or exceed' if above else 'hold >= '} ${tgt_fmt} at {lbl_20_en} UTC+8?".replace("  ", " "),
-                "titleKo": f"{lbl_20_ko} 이더리움(ETH) 현물 종가가 ${tgt_fmt}을 {'돌파할까요' if above else '지킬까요'}?",
-                "rule": f"K线校准参考：开盘现价 ${spot_fmt}，近 7 日日均波动 ±{vol_pct}%。以北京时间 {lbl_20_zh} 整点 Binance 与 OKX 的 ETH/USDT 历史 1 分钟 K 线收盘价双源独立核验为准：双源价差 <= 1% 且一致 >= ${tgt_fmt} 判「会」，一致 < ${tgt_fmt} 判「不会」；价差超 1% 或压线分歧则 0% 抽水流局全退。",
-                "ruleEn": f"K-line ref: spot ${spot_fmt} at launch, 7d avg move ±{vol_pct}%. Verified by exact historical 1m ETH/USDT candle close at {lbl_20_en} UTC+8 on BOTH Binance & OKX (<=1% spread & both >= ${tgt_fmt} = YES; >1% spread or split cancels at 0% fee).",
-                "ruleKo": f"K선 참고: 오픈 시점 ${spot_fmt}, 최근 7일 변동 ±{vol_pct}%. {lbl_20_ko}(UTC+8) 바이낸스·OKX ETH/USDT 1분봉 종가 이중 검증(가격차 1% 이하 & 모두 >= ${tgt_fmt}; 1% 초과 괴리 또는 분기 시 수수료 0% 환불).",
-                "sourceLabel": "Binance + OKX",
-                "sourceUrl": "https://www.binance.com/en/trade/ETH_USDT",
-                "spec": {"kind": "kline2_usdt", "asset": "ETH", "op": ">=", "target": tgt, "unit": "USDT", "maxDivergencePct": "1"},
-            })
-
-    if sol_st and sol_st["spot"] > 5:
-        hrs = (t_20 - now) / 3600.0
-        spread_ret = max(sol_st["mad_ret"], sol_st["avg_abs_ret"] * 0.65, 0.01)
-        tgt = kline_strike(sol_st["spot"], sol_st["drift_24h"], spread_ret, hrs, monotonic_up=False)
-        key = f"kline2:SOL:{t_20}"
-        if key not in existing_keys:
-            spot_disp = f"{sol_st['spot']:.2f}"
-            vol_pct = f"{sol_st['avg_abs_ret'] * 100:.1f}"
-            above = Decimal(tgt) > Decimal(f"{sol_st['spot']:.8f}")
-            cands.append({
-                "key": key,
-                "token": LGNS,
-                "cat": "x",
-                "betCloseTime": t_20 - 1800,
-                "resolveTime": t_20,
-                "yesLabel": "会",
-                "noLabel": "不会",
-                "title": f"{lbl_20_zh} Solana (SOL) 现货价能否{'突破' if above else '守住'} ${tgt}？",
-                "titleEn": f"Will SOL/USDT 1m close {'break above' if above else 'hold >= '} ${tgt} at {lbl_20_en} UTC+8?".replace("  ", " "),
-                "titleKo": f"{lbl_20_ko} 솔라나(SOL) 현물 종가가 ${tgt}을 {'돌파할까요' if above else '지킬까요'}?",
-                "rule": f"K线校准参考：开盘现价 ${spot_disp}，近 7 日日均波动 ±{vol_pct}%。以北京时间 {lbl_20_zh} 整点 Binance 与 OKX 的 SOL/USDT 历史 1 分钟 K 线收盘价双源独立核验为准：双源价差 <= 1% 且一致 >= ${tgt} 判「会」，一致 < ${tgt} 判「不会」；价差超 1% 或压线分歧则 0% 抽水流局全退。",
-                "ruleEn": f"K-line ref: spot ${spot_disp} at launch, 7d avg move ±{vol_pct}%. Verified by exact historical 1m SOL/USDT candle close at {lbl_20_en} UTC+8 on BOTH Binance & OKX (<=1% spread & both >= ${tgt} = YES; >1% spread or split cancels at 0% fee).",
-                "ruleKo": f"K선 참고: 오픈 시점 ${spot_disp}, 최근 7일 변동 ±{vol_pct}%. {lbl_20_ko}(UTC+8) 바이낸스·OKX SOL/USDT 1분봉 종가 이중 검증(가격차 1% 이하 & 모두 >= ${tgt}; 1% 초과 괴리 또는 분기 시 수수료 0% 환불).",
-                "sourceLabel": "Binance + OKX",
-                "sourceUrl": "https://www.binance.com/en/trade/SOL_USDT",
-                "spec": {"kind": "kline2_usdt", "asset": "SOL", "op": ">=", "target": tgt, "unit": "USDT", "maxDivergencePct": "1"},
-            })
+        # 3) 晚盘 21:00 BJ · LGNS（LGNS 结算专场）
+        c_lgns = _build_lgns_candidate(now, lgns_st, 21, 4.0, LGNS, "anubis_twap5_kline:LGNS", existing_keys)
+        if c_lgns:
+            cands.append(c_lgns)
 
     return cands
 

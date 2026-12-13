@@ -7,7 +7,7 @@ services:
       - TZ=Asia/Shanghai
       - ANUBIS_RPC=https://rpc.ailgns.dev
       - TOPICS_API_URL=https://ailgns.dev/api/topics
-      - MIN_OPEN_MARKETS=4
+      - MIN_OPEN_MARKETS=3
       - MAX_DAILY_CREATES=6
       - POLL_SECONDS=60
     volumes:
