@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-12T17:03:24Z",
+  "updated_utc": "2026-12-13T05:03:50Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2002,
+    "total_unique_keywords": 2012,
     "by_lang": {
-      "zh": 1384,
-      "en": 411,
-      "ko": 116,
-      "hi": 91
+      "zh": 1390,
+      "en": 416,
+      "ko": 117,
+      "hi": 89
     },
     "existing_reference_slugs": 77,
     "faq_questions": 114,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 104,
+      "zh": 108,
       "en": 46,
       "ko": 36,
-      "hi": 51
+      "hi": 48
     }
   },
   "pending_clusters": [],
@@ -995,6 +995,7 @@
       "awake helix genesis plan",
       "awake helix kya hai",
       "awake helix io",
+      "Origin LGNS币圈",
       "Origin LGNS最新价格",
       "anubis swap",
       "rocket swap anubis",
@@ -1010,23 +1011,23 @@
       "奥拉丁诈骗案的详细经过",
       "奥拉丁的最新公告",
       "奥拉丁最新消息",
-      "奥拉丁被公安局立案了吗",
       "奥拉丁币最新行情今天",
       "奥拉丁是骗局吗",
+      "奥拉丁被公安局立案了吗",
       "奥拉丁官网",
       "奥拉丁origin官网",
       "origin奥拉丁官网",
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
-      "奥拉丁中国官方网站",
       "奥拉丁的最新官方消息",
+      "奥拉丁助手",
       "起源LGNS",
       "起源LGNS官网",
       "起源lgns币是资金盘吗",
       "起源LGNS最新多少",
-      "起源LGNS价格",
       "起源LGNS最新价格",
+      "起源币LGNS多少钱一个",
       "起源LGNS11月17日价格",
       "阿努比斯链是不是传销",
       "阿努比斯链是不是传销组织",
@@ -1040,15 +1041,15 @@
       "阿努比斯公链的技术优势是什么",
       "lgns 质押",
       "lgns质押",
-      "LGNS质押后能赚多少",
       "LGNS质押和不质押哪个好",
       "LGNS质押后的sLGNS能随意买卖吗",
+      "LGNS质押后能赚多少",
       "LGNS质押总额",
+      "LGNS质押600天会自动解压吗",
       "LGNS质押两个时期是多久",
       "LGNS质押后的sLGNS2个时期为多久",
       "LGNS质押最新消息",
-      "LGNS质押600天会自动解压吗",
-      "LGNS质押平台官方网站",
+      "LGNS质押360天收益",
       "lgns 涡轮增压器 提不出来是为什么",
       "ailgns价格",
       "AILGNS币的价格会不会影响lgns币价格",
@@ -1056,20 +1057,23 @@
       "AILGNS币价",
       "AILGNS今日价格",
       "AILGNS图片",
+      "ailgns详解",
       "Ailgns是什么",
       "AILGNS币是传销吗",
       "ailgns发布会",
-      "AILGNS是什么意思",
       "ailgns 合约地址",
       "ailgns可以投资吗",
       "AILgns骗术视频",
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
+      "AILGNS是什么意思",
       "lgns合约地址",
       "怎么查LGNS合约地址",
+      "glgns合约地址是什么",
       "LGNs官网首页",
       "lgns官网入口",
-      "LGNS和起源币的区别"
+      "LGNS和起源币的区别",
+      "lgns官网"
     ],
     "en": [
       "origindefi",
@@ -1086,12 +1090,12 @@
       "anubis swap",
       "rocketswap anubis",
       "awake helix",
+      "awake helix protocol",
       "awake helix kya hai",
       "awake helix genesis plan",
+      "awake helix.io",
       "awake helix price",
       "awakehelix.io",
-      "awake helix protocol",
-      "awake helix.io",
       "origin lgns staking",
       "staking origin lgns apakah aman",
       "staking origin lgns adalah",
@@ -1158,14 +1162,11 @@
       "ailgns.dev"
     ],
     "hi": [
-      "origindefi",
+      "origin defi",
       "origin defi lgns",
-      "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
-      "origin defi",
       "origindefi.io lgns",
-      "origindefi io price",
       "origin lgns login",
       "origin lgns login app",
       "origin lgns website login",
@@ -2327,6 +2328,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "astra",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "autoask",
       "lang": "en",
       "slug": "faq",
@@ -2720,6 +2728,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "fable",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "fake ailgns token",
       "lang": "en",
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
@@ -2848,6 +2863,13 @@
     },
     {
       "keyword": "got",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "grok",
       "lang": "en",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -3008,7 +3030,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "LGNS & AiLGNS Coin Price Today in India (INR / Rupees & USD): Live On-Chain Pool Check & Official Registration",
+      "keyword": "LGNS & AiLGNS Coin Price Today in India (INR / Rupees & USD): Live On-Chain Pool Check & Sell-Cost Guide",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/en/lgns-coin-price-india-inr-guide/",
@@ -3037,6 +3059,20 @@
     },
     {
       "keyword": "lgns coin price in india",
+      "lang": "en",
+      "slug": "lgns-coin-price-india-inr-guide",
+      "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "lgns coin price in inr",
+      "lang": "en",
+      "slug": "lgns-coin-price-india-inr-guide",
+      "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "lgns coin price today",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
@@ -3098,10 +3134,9 @@
     {
       "keyword": "lgns price in india",
       "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "lgns-coin-price-india-inr-guide",
+      "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lgns price prediction",
@@ -4511,14 +4546,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns coin price in inr",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price in usd",
       "lang": "hi",
       "slug": null,
@@ -4535,15 +4562,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns coin price today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "LGNS Coin Price Today in India (INR / Rupees): आज की लाइव कीमत, कॉन्ट्रैक्ट पता और आधिकारिक रजिस्ट्रेशन गाइड",
+      "keyword": "LGNS Coin Price Today in India (INR / Rupees & USD): लाइव ऑन-चेन रेट, कॉन्ट्रैक्ट जाँच और OTC तुलना",
       "lang": "hi",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/hi/lgns-coin-price-india-inr-guide/",
@@ -5255,6 +5274,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "lgns 코인 가격 실시간",
+      "lang": "ko",
+      "slug": "lgns-coin-price-india-inr-guide",
+      "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "lgns 코인 거래소",
       "lang": "ko",
       "slug": "origin-lgns-korea-beginner-guide",
@@ -5283,7 +5309,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "LGNS·AiLGNS 글로벌 실시간 시세(USD·INR·KRW 환산) 조회, 컨트랙트 대조 및 공식 초대 가입",
+      "keyword": "LGNS·AiLGNS 실시간 시세(USD·INR 루피·KRW 환산) 조회, 컨트랙트 대조 및 매도 비용 비교",
       "lang": "ko",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/ko/lgns-coin-price-india-inr-guide/",
@@ -6060,6 +6086,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns 币价 看盘",
+      "lang": "zh",
+      "slug": "lgns-coin-price-india-inr-guide",
+      "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns 开启通知 手机推送",
       "lang": "zh",
       "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
@@ -6463,6 +6496,14 @@
       "slug": "origindefi-io-price-value-tracker",
       "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns详解",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "AILgns骗术视频",
@@ -6897,6 +6938,14 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "glgns合约地址是什么",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "glgns深度",
       "lang": "zh",
       "slug": "faq",
@@ -6969,7 +7018,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "LGNS 与 AiLGNS 印度实时币价（INR 卢比 / USD）查价指南、合约核对与官方社区注册",
+      "keyword": "LGNS 与 AiLGNS 今日实时币价（INR 卢比 / USD）：Anubis 链上看盘、合约核对与交易成本",
       "lang": "zh",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
@@ -7003,6 +7052,13 @@
       "slug": "origin-lgns-korea-beginner-guide",
       "url": "https://ailgns.dev/reference/zh/origin-lgns-korea-beginner-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "lgns 实时价格 印度 卢比",
+      "lang": "zh",
+      "slug": "lgns-coin-price-india-inr-guide",
+      "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lgns 换 ailgns",
@@ -7095,6 +7151,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns官网",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns官网入口",
       "lang": "zh",
       "slug": "origin-lgns-aladdin-official-guide",
@@ -7167,6 +7231,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "LGNS质押360天收益",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "LGNS质押600天会自动解压吗",
       "lang": "zh",
       "slug": null,
@@ -7208,14 +7280,6 @@
     },
     {
       "keyword": "LGNS质押和不质押哪个好",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "LGNS质押平台官方网站",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -7452,6 +7516,14 @@
       "slug": "revoke-suspicious-token-approvals-anubis-security",
       "url": "https://ailgns.dev/reference/zh/revoke-suspicious-token-approvals-anubis-security/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "Origin LGNS币圈",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "origin lgns最新价格",
@@ -10267,7 +10339,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁中国官方网站",
+      "keyword": "奥拉丁助手",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -14356,14 +14428,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "起源LGNS价格",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "起源LGNS官网",
       "lang": "zh",
       "slug": "origin-lgns-aladdin-official-guide",
@@ -14400,6 +14464,14 @@
       "url": "https://ailgns.dev/reference/zh/",
       "source": "seed",
       "status": "seed"
+    },
+    {
+      "keyword": "起源币LGNS多少钱一个",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "跑路",
