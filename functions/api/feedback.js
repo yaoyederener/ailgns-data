@@ -402,7 +402,7 @@ async function handleAiDraft(env, b) {
       if (eng === "gemini" && env.GEMINI_API_KEY) {
         const parts = [{ text: user }];
         for (const im of imgs) parts.push({ inlineData: { mimeType: im.mime, data: im.data } });
-        const model = env.GEMINI_MODEL || "gemini-2.5-flash";
+        const model = env.GEMINI_MODEL || "gemini-4-carbon";
         const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
           method: "POST",
           headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },

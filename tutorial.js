@@ -376,11 +376,51 @@
           return '<button type="button" data-c="' + c[0] + '"' + (cur === c[0] ? ' class="on"' : "") + ">" + c[1] + "<small>" + c[2] + "</small></button>";
         }).join("") + "</div>";
 
+        function renderMeetBody(fm) {
+          var visible = fm.slice(0, meetLimit);
+          var leftCnt = Math.max(0, fm.length - visible.length);
+          return renderMeetStage(fm) +
+            (visible.length ? renderMeetCards(visible) : '<p class="muted vdm-empty">没搜到相关会议回放，换个关键词试试。</p>') +
+            (leftCnt > 0 ? '<div class="vdm-more"><button type="button" class="ghost" id="vdm-more">加载更多会议回放（还有 ' + leftCnt + ' 集）</button></div>' : '');
+        }
+
+        function bindMeetScope(root) {
+          if (!root) return;
+          bindFull(root);
+          Array.prototype.forEach.call(root.querySelectorAll("[data-mid]"), function (b) {
+            b.onclick = function () { openMeeting(b.getAttribute("data-mid")); };
+          });
+          var cl = root.querySelector("#vdm-close");
+          if (cl) cl.onclick = function () { activeMeetId = ""; activePlay = null; playErr = ""; draw(); };
+          var rt = root.querySelector("#vdm-retry");
+          if (rt) rt.onclick = function () { openMeeting(activeMeetId); };
+          var cp = root.querySelector("#vdm-copy");
+          if (cp) cp.onclick = function () {
+            copyText(cp.getAttribute("data-url") || "").then(function () {
+              var old = cp.textContent; cp.textContent = "✅ 已复制本集链接";
+              setTimeout(function () { cp.textContent = old; }, 2200);
+            });
+          };
+          var moreBtn = root.querySelector("#vdm-more");
+          if (moreBtn) moreBtn.onclick = function () {
+            meetLimit += 24;
+            var mb = document.getElementById("vdm-body");
+            if (mb) {
+              mb.innerHTML = renderMeetBody(filteredMeetings());
+              bindMeetScope(mb);
+            } else {
+              draw();
+            }
+          };
+          Array.prototype.forEach.call(root.querySelectorAll("video, audio"), function (v) {
+            v.addEventListener("play", function () { pauseOthers(v); });
+            if (v.tagName === "VIDEO") vidGuard(v);
+          });
+        }
+
         var meetHtml = "";
         if (cur === "meet") {
           var fm = filteredMeetings();
-          var visible = fm.slice(0, meetLimit);
-          var leftCnt = Math.max(0, fm.length - visible.length);
           var auTotal = meetList.filter(function (x) { return x.kind === "audio"; }).length;
           var vdTotal = meetList.length - auTotal;
           var subTabs = '<div class="vdm-subtabs">' +
@@ -388,17 +428,15 @@
               return '<button type="button" class="vdm-sub' + (meetKind === t[0] ? ' on' : '') + '" data-mk="' + t[0] + '">' + t[1] + ' <small>' + t[2] + '</small></button>';
             }).join("") + '</div>';
           meetHtml = '<div class="vdm-sec">' +
-            '<div class="vdm-hd"><h3>🎙️ 社区会议回放<small>' + fm.length + ' 集</small></h3>' +
+            '<div class="vdm-hd"><h3>🎙️ 社区会议回放<small id="vdm-cnt">' + fm.length + ' 集</small></h3>' +
             '<div class="vdm-hdr">' +
             '<span class="vdm-sync">⚡ 自动同步' + (meetBox.updatedAt ? ' · ' + esc(meetBox.updatedAt.slice(5)) : '') + '</span>' +
             '<button type="button" class="ghost vdm-ref" id="vdm-ref"' + (refreshing ? ' disabled' : '') + '>' + (refreshing ? '同步中…' : '🔄 同步最新') + '</button>' +
             '</div></div>' +
             subTabs +
-            '<div class="vdm-search"><input type="search" id="vdm-q" value="' + esc(meetQuery) + '" placeholder="🔍 搜日期、讲师或主题（如：12月13日、午会、晚会、Helix）">' +
-            (meetQuery ? '<button type="button" class="vdm-clr" id="vdm-clr" aria-label="清空">✕</button>' : '') + '</div>' +
-            renderMeetStage(fm) +
-            (visible.length ? renderMeetCards(visible) : '<p class="muted vdm-empty">没搜到相关会议回放，换个关键词试试。</p>') +
-            (leftCnt > 0 ? '<div class="vdm-more"><button type="button" class="ghost" id="vdm-more">加载更多会议回放（还有 ' + leftCnt + ' 集）</button></div>' : '') +
+            '<div class="vdm-search"><input type="search" id="vdm-q" value="' + esc(meetQuery) + '" placeholder="🔍 搜日期、讲师或主题（如：12月13日、午会、晚会、Helix）" autocomplete="off" spellcheck="false">' +
+            '<button type="button" class="vdm-clr" id="vdm-clr" aria-label="清空"' + (meetQuery ? '' : ' hidden') + '>✕</button></div>' +
+            '<div id="vdm-body">' + renderMeetBody(fm) + '</div>' +
             '</div>';
         } else if (cur === "" && meetList.length) {
           var preview = meetList.slice(0, 6);
@@ -460,25 +498,9 @@
         var allBtn = document.getElementById("vdm-all");
         if (allBtn) allBtn.onclick = function () { cur = "meet"; draw(); };
 
-        Array.prototype.forEach.call(el.querySelectorAll("[data-mid]"), function (b) {
-          b.onclick = function () { openMeeting(b.getAttribute("data-mid")); };
-        });
         Array.prototype.forEach.call(el.querySelectorAll("[data-mk]"), function (b) {
           b.onclick = function () { meetKind = b.getAttribute("data-mk") || "all"; meetLimit = 24; draw(); };
         });
-        var cl = document.getElementById("vdm-close");
-        if (cl) cl.onclick = function () { activeMeetId = ""; activePlay = null; playErr = ""; draw(); };
-        var rt = document.getElementById("vdm-retry");
-        if (rt) rt.onclick = function () { openMeeting(activeMeetId); };
-        var cp = document.getElementById("vdm-copy");
-        if (cp) cp.onclick = function () {
-          copyText(cp.getAttribute("data-url") || "").then(function () {
-            var old = cp.textContent; cp.textContent = "✅ 已复制本集链接";
-            setTimeout(function () { cp.textContent = old; }, 2200);
-          });
-        };
-        var moreBtn = document.getElementById("vdm-more");
-        if (moreBtn) moreBtn.onclick = function () { meetLimit += 24; draw(); };
         var refBtn = document.getElementById("vdm-ref");
         if (refBtn) refBtn.onclick = function () {
           if (refreshing) return;
@@ -490,19 +512,53 @@
             draw();
           });
         };
-        var qIn = document.getElementById("vdm-q");
-        if (qIn) {
-          qIn.oninput = function () {
-            var pos = qIn.selectionStart;
-            meetQuery = qIn.value.trim();
-            meetLimit = 24;
-            draw();
-            var q2 = document.getElementById("vdm-q");
-            if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} }
+        var meetBody = document.getElementById("vdm-body");
+        if (meetBody) {
+          bindMeetScope(meetBody);
+        } else {
+          Array.prototype.forEach.call(el.querySelectorAll("[data-mid]"), function (b) {
+            b.onclick = function () { openMeeting(b.getAttribute("data-mid")); };
+          });
+          var cl = document.getElementById("vdm-close");
+          if (cl) cl.onclick = function () { activeMeetId = ""; activePlay = null; playErr = ""; draw(); };
+          var rt = document.getElementById("vdm-retry");
+          if (rt) rt.onclick = function () { openMeeting(activeMeetId); };
+          var cp = document.getElementById("vdm-copy");
+          if (cp) cp.onclick = function () {
+            copyText(cp.getAttribute("data-url") || "").then(function () {
+              var old = cp.textContent; cp.textContent = "✅ 已复制本集链接";
+              setTimeout(function () { cp.textContent = old; }, 2200);
+            });
           };
         }
+        var qIn = document.getElementById("vdm-q");
         var qClr = document.getElementById("vdm-clr");
-        if (qClr) qClr.onclick = function () { meetQuery = ""; meetLimit = 24; draw(); };
+        if (qIn) {
+          var meetComp = false;
+          var applyMeetSearch = function () {
+            meetQuery = qIn.value.trim();
+            meetLimit = 24;
+            var fm2 = filteredMeetings();
+            var cntEl = document.getElementById("vdm-cnt");
+            if (cntEl) cntEl.textContent = fm2.length + " 集";
+            if (qClr) qClr.hidden = !meetQuery;
+            var mb = document.getElementById("vdm-body");
+            if (mb) {
+              if (fullBox) fullExit();
+              mb.innerHTML = renderMeetBody(fm2);
+              bindMeetScope(mb);
+            }
+          };
+          qIn.addEventListener("compositionstart", function () { meetComp = true; });
+          qIn.addEventListener("compositionend", function () { meetComp = false; applyMeetSearch(); });
+          qIn.addEventListener("input", function (e) {
+            if (meetComp || (e && e.isComposing)) return;
+            applyMeetSearch();
+          });
+          if (qClr) qClr.onclick = function () { qIn.value = ""; applyMeetSearch(); qIn.focus(); };
+        } else if (qClr) {
+          qClr.onclick = function () { meetQuery = ""; meetLimit = 24; draw(); };
+        }
 
         Array.prototype.forEach.call(el.querySelectorAll("[data-key]"), function (b) {
           b.onclick = function () {
@@ -515,6 +571,7 @@
 
         var vs = el.querySelectorAll("video, audio");
         Array.prototype.forEach.call(vs, function (v) {
+          if (meetBody && meetBody.contains(v)) return;
           v.addEventListener("play", function () { pauseOthers(v); });
           if (v.tagName === "VIDEO") vidGuard(v);
         });

@@ -1670,8 +1670,22 @@
       });
       var kd = document.getElementById("nm-kd");
       if (kd) kd.onclick = function (e) { var b = e.target.closest("button[data-kd]"); if (!b) return; mkKind = b.getAttribute("data-kd"); mkKindSet = true; mkN = 0; draw(full, vols, gens); };
-      var qi = document.getElementById("nm-mkq"), qt;
-      if (qi) qi.oninput = function () { clearTimeout(qt); qt = setTimeout(function () { mkQ = qi.value; mkN = 0; draw(full, vols, gens); var n = document.getElementById("nm-mkq"); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 300); };
+      var qi = document.getElementById("nm-mkq"), qt, mkComp = false;
+      if (qi) {
+        var runQ = function () {
+          clearTimeout(qt);
+          qt = setTimeout(function () {
+            if (mkComp) return;
+            mkQ = qi.value; mkN = 0;
+            draw(full, vols, gens);
+            var n = document.getElementById("nm-mkq");
+            if (n) { n.focus(); try { n.setSelectionRange(n.value.length, n.value.length); } catch (e) {} }
+          }, 300);
+        };
+        qi.addEventListener("compositionstart", function () { mkComp = true; clearTimeout(qt); });
+        qi.addEventListener("compositionend", function () { mkComp = false; runQ(); });
+        qi.oninput = function (e) { if (mkComp || (e && e.isComposing)) { clearTimeout(qt); return; } runQ(); };
+      }
       document.getElementById("nm-sort").onclick = function (e) { var b = e.target.closest("button[data-s]"); if (!b) return; mkSort = b.getAttribute("data-s"); draw(full, vols, gens); };
       rankLookup();
       var bsB = document.getElementById("nm-bs-open");
