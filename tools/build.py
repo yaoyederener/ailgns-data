@@ -33,6 +33,7 @@ GROUPS = {
     "names":    ["names.js", "names-batch.js", "genesis.js"],
     "kchart":   ["kchart.js"],
     "oracle":   ["oracle.js"],
+    "topics":   ["topics.js"],
     "trade":    ["trade.js"],
     "lend":     ["lend.js"],
     "lp":       ["lp.js"],

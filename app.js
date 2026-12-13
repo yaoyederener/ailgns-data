@@ -556,7 +556,7 @@
 
   // ---------- 路由 ----------
   // 每个页面在浏览器标签和分享时显示的标题
-  var PAGE_TITLES = { cnh: "💴 Anubis 币种直转人民币（DAI · AiLGNS · LGNS · BAXS 内测）", party: "🎉 随机派对（内测）", teahouse: "🎉 随机派对（内测）", offramp: "💳 合规出金 & 全球消费卡（内测）", calc: "🧮 算力挖矿收益计算器 · 左螺旋 / 右螺旋 LP 六方案实时对比", earn: "💧 流动性助手 · 单币一键合成 LP 与质押生息", lpmatch: "🤝 LP 拼车 · 541 分账（AiLGNS 50% · 对手单币 40% · 平台 10%）", labs: "🧪 开发中…（内部内测与上线审核台）", power: "⚡ 抢算力加速（0点 · 12点倒计时 · 提前授权 + 高 Gas 插队）", perp: "⚡ 永续合约（Hyperliquid 非托管 · 0 KYC · BSC/Polygon USDT 一键直充）", stocks: "🚀 全网六链聚合闪兑 & 美股（Anubis · Base · BSC · ETH · Arb · Polygon · 0.3%）", ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
+  var PAGE_TITLES = { topics: "🔥 热点盘口 · DAI / AiLGNS / LGNS 三币轻预测", cnh: "💴 Anubis 币种直转人民币（DAI · AiLGNS · LGNS · BAXS 内测）", party: "🎉 随机派对（内测）", teahouse: "🎉 随机派对（内测）", offramp: "💳 合规出金 & 全球消费卡（内测）", calc: "🧮 算力挖矿收益计算器 · 左螺旋 / 右螺旋 LP 六方案实时对比", earn: "💧 流动性助手 · 单币一键合成 LP 与质押生息", lpmatch: "🤝 LP 拼车 · 541 分账（AiLGNS 50% · 对手单币 40% · 平台 10%）", labs: "🧪 开发中…（内部内测与上线审核台）", power: "⚡ 抢算力加速（0点 · 12点倒计时 · 提前授权 + 高 Gas 插队）", perp: "⚡ 永续合约（Hyperliquid 非托管 · 0 KYC · BSC/Polygon USDT 一键直充）", stocks: "🚀 全网六链聚合闪兑 & 美股（Anubis · Base · BSC · ETH · Arb · Polygon · 0.3%）", ddz: "斗地主", gxlight: "💡 每日熄灯", videos: "🎬 视频教程", posters: "🖼 AiLGNS OTC 宣传海报", cover: "🛡 互助保障（试运行）", gale: "⚡ 秒到跨链（第三方 GaleBridge）", funds: "📊 官方资金池", weekly: "🏆 OTC 手续费周榜（试运行）", mj: "🀄 血流成河麻将（试玩）", fast: "⚡ 极速预言家（试运行）", bonus: "🎁 创世域名分红 · 每日签到", aiswap: "🔁 aiswap 兑换池", usdt: "USDT 跨链桥 · Polygon ⇄ Anubis（试运行）", todo: "📝 待办（内部）", genesis: "🔥 创世域名销毁进行中", square: "链上广场", lp: "做市商 · 认证称号", inbox: "收件箱", lend: "借贷", trades: "成交查询", trade: "交易所盘口", arb: "EVM 套利做市商（内部）", updates: "更新日志", orders: "全站订单（内部）", feedback: "问题反馈",
     otc: "AiLGNS OTC 担保交易 · 0 滑点 手续费 1%", flows: "AiLGNS 资金流向 · 净流入监测", wallet: "钱包快查 · 等级算力团队", member: "会员中心",
     team: "团队与等级查询", growth: "团队新增业绩", tgrowth: "新生态涡轮业绩", tree: "团队结构图", upline: "上级查询", custom: "私人定制 · 商户合作", promo: "AiLGNS OTC 介绍 · 交易就送会员", airdrop: "🎁 局长 OTC 免费空投 · 邀 3 人进群免费领 LGNS", app: "下载 AiLGNS OTC App", pixel: "LGNS 像素墙 · 销毁乐园", play: "销毁乐园 · 玩小游戏销毁 LGNS", g2048: "2048 · 销毁乐园", snake: "贪吃蛇 · 销毁乐园", tetris: "俄罗斯方块 · 销毁乐园", flappy: "飞翔小鸟 · 销毁乐园", mines: "扫雷 · 销毁乐园", brick: "打砖块 · 销毁乐园", merge: "DNA 合成 · 销毁乐园", pet: "HELIX 宠物 · 销毁乐园", names: "域名 · .ailgns", scan: "AiLGNS 账本", rank: "🏆 AiLGNS 荣耀榜 · OTC 大户排行", oracle: "🔮 AiLGNS 每日预言家", farm: "开心农场", br: "🐺 大逃杀（试运行）"
   };
@@ -611,7 +611,7 @@
   var GONE = { play: 1, pixel: 1, g2048: 1, snake: 1, tetris: 1, flappy: 1, mines: 1, brick: 1, merge: 1, pet: 1, gxlight: 1 };
   // 路由 → 要先加载的包（顺序加载；没打包的开发环境 window.AIL_BUNDLES 不存在，所有脚本照旧一次全载）
   var LAZY = (function () {
-    var m = {}, G = { names: ["names", "genesis"], oracle: ["oracle"], trade: ["trade"], lend: ["lend"], lp: ["lp"], aiswap: ["aiswap"], stocks: ["stocks"], perp: ["perp"], feedback: ["feedback"], mj: ["mj"], gd: ["gd"], ddz: ["ddz"], gxlight: ["gxlight"],
+    var m = {}, G = { names: ["names", "genesis"], oracle: ["oracle"], topics: ["topics"], trade: ["trade"], lend: ["lend"], lp: ["lp"], aiswap: ["aiswap"], stocks: ["stocks"], perp: ["perp"], feedback: ["feedback"], mj: ["mj"], gd: ["gd"], ddz: ["ddz"], gxlight: ["gxlight"],
       games: ["farm", "br"],
       helix: ["turbine", "power", "earn", "lpmatch"],
       bridge: ["usdt", "gale"],
@@ -923,17 +923,25 @@
     list: function (kind) { try { return JSON.parse(localStorage.getItem("just") || "[]").filter(function (x) { return Date.now() - x.at < 600e3 && (!kind || x.k === kind); }); } catch (e) { return []; } },
     has: function (kind, key) { key = String(key || "").toLowerCase(); return this.list(kind).some(function (x) { return !x.key || x.key === key; }); }
   };
-  // 🔮 顶部「预测」栏目下的两个玩法（站长 2026-11-27「把极速预言家放到预测栏目下面，方便客户查询」）：
-  // 每日预言家、极速预言家两页的最上面（引导卡上面）都放这一条，点一下互相切换，两页上位置一样不跳
+  // 🔮 顶部「预测」栏目下的三大玩法（热点盘口 ｜ 每日预言家 ｜ 极速预言家 · 统一线性图标）
   function predNav(cur) {
-    var it = [["oracle", "#/oracle", "🔮 每日预言家", "每晚一期", "猜今晚 AiLGNS 揭晓价，晚上 9–10 点揭晓"], ["fast", "#/fast", "⚡ 极速预言家", "10 分钟一期", "猜区块开出的数字，试运行"]];
+    var IC = {
+      topics: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12c2 -2.96 0 -7 -1 -8c0 3.038 -1.773 4.741 -3 6c-1.226 1.26 -2 3.24 -2 5a6 6 0 1 0 12 0c0 -1.532 -1.056 -3.94 -2 -5c-1.786 3 -2.791 3 -4 2z"/></svg>',
+      oracle: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="10" r="6.5"/><path d="M8 20h8M9.5 16.5l-1 3.5M14.5 16.5l1 3.5"/><path d="M10 8.5a2.5 2.5 0 0 1 2.5-2"/></svg>',
+      fast: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5.5 13.5H11L10 21l8.5-11H13z"/></svg>'
+    };
+    var it = [
+      ["topics", "#/topics", IC.topics, "热点盘口", "三币轻预测"],
+      ["oracle", "#/oracle", IC.oracle, "每日预言家", "每晚猜价"],
+      ["fast", "#/fast", IC.fast, "极速预言家", "10分钟一期"]
+    ];
     return '<nav class="pred-sw" aria-label="预测玩法">' + it.map(function (x) {
-      return '<a href="' + x[1] + '"' + (x[0] === cur ? ' class="on" aria-current="page"' : "") + "><b>" + x[2] + '</b><em class="' + (x[0] === "oracle" ? "free" : "hot") + '">' + x[3] + "</em><small>" + x[4] + "</small></a>";
+      return '<a href="' + x[1] + '"' + (x[0] === cur ? ' class="on" aria-current="page"' : "") + '><span class="ps-ic">' + x[2] + '</span><b>' + x[3] + '</b><small>' + x[4] + "</small></a>";
     }).join("") + "</nav>";
   }
   function guide(tab, parts) {
     var box = document.getElementById("guide"); if (!box) return;
-    var g = GUIDES[tab], pre = tab === "oracle" || tab === "fast" ? predNav(tab) : "";
+    var g = GUIDES[tab], pre = tab === "topics" || tab === "oracle" || tab === "fast" ? predNav(tab) : "";
     // 站长 2026-11-09：LGNS / gLGNS / Polygon LGNS 市场也要同样的四步引导（「我们现在靠这俩赚钱」）；卡牌市场没有扫单，不配
     if (tab === "otc" && parts[1]) {
       var MS = { lgns: "LGNS", plgns: "LGNS（Polygon）", glgns: "gLGNS", lp: "LP", rm: "RM", flgns: "fLGNS" }, sym = MS[parts[1]]; // 2026-11-11 Polygon LGNS 恢复；2026-11-19 gLGNS 重新上架
@@ -1531,7 +1539,7 @@
             if (p.indexOf("/#/turbine") === 0) return "tab_turbine";
             if (p.indexOf("/#/usdt") === 0) return "tab_usdt";
             if (p.indexOf("/#/names") === 0) return "tab_names";
-            if (p.indexOf("/#/oracle") === 0 || p.indexOf("/#/fast") === 0) return "tab_oracle";
+            if (p.indexOf("/#/oracle") === 0 || p.indexOf("/#/fast") === 0 || p.indexOf("/#/topics") === 0) return "tab_oracle";
             if (p.indexOf("/#/perp") === 0) return "tab_perp";
             if (p.indexOf("/#/stocks") === 0 || p.indexOf("/#/otc/swap") === 0) return "tab_swap";
             if (p.indexOf("/#/scan") === 0) return "tab_scan";

@@ -662,6 +662,8 @@
   };
   KNOWN[C.pool] = "预言家奖池钱包";
   C.fast = "0x8610bf581b1c10cb7d372f93b8cdcde382a7c1d1"; KNOWN[C.fast] = "⚡ 极速预言家奖池"; /* 站长 2026-11-14：这个地址在账本里标成「极速预言家奖池」 */
+  C.topics = "0xa5cadd70dca00c5a91631d4550b1ca6234019314"; KNOWN[C.topics] = "🔥 热点话题预测合约";
+  KNOWN["0xa546b66fcb4da55274ab909c46a4256474693f43"] = "🔥 热点盘口运营钱包";
   /* 🎁 创世分红奖池（站长 2026-12-01 公开地址让大家查验；12-02「账本更新不及时」时发现进账被写成「运营费用支出」）：
      进 = 团队钱包转入的普通域名销售收入，写「注入分红奖池」；出 = 机器人在 OTC 买 AiLGNS、转给中奖钱包，写「发放创世分红」；中奖钱包收到写「创世分红到账」 */
   C.gen = "0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2"; KNOWN[C.gen] = "🎁 创世分红奖池";
@@ -1882,6 +1884,7 @@
     if (a === C.gen) teamNote = '<section class="card"><h2>🎁 创世分红奖池</h2><p>这是<b>创世域名分红的奖池钱包</b>，地址公开，谁都能查：普通域名的销售收入由团队钱包转进来；奖池满 500 DAI 自动开奖，中奖的钱从这里出——在本站 OTC 买成 AiLGNS，直接转到中奖钱包。</p><p class="muted">下面的余额是直接读链的实时数字。官方区块浏览器页面上的「余额」有时要晚几个小时才更新，以这里为准。<a href="#/bonus">看分红规则和开奖结果 ›</a></p></section>';
     if (a === "0x5b4946b040d1cc4730a54949c51bbdb622258389") teamNote = '<section class="card"><h2>🤝 官方撮合 LP 唯一专户</h2><p>这是 AiLGNS 官方<b>撮合 LP 唯一公开专户</b>（普通 EOA 钱包，零自定义托管合约），所有进出均在 Anubis 链上实时公开可查。</p><p class="mono" style="word-break:break-all;font-size:13px;font-weight:700;margin:6px 0">0x5b4946b040d1cc4730a54949c51bbdb622258389</p><p><button type="button" class="ghost sc-copy" data-cp="0x5b4946b040d1cc4730a54949c51bbdb622258389">📋 复制官方专户地址</button></p><p class="muted">防骗提醒：凡是私聊发来其它地址要求转币的都是骗子；建议始终通过官方页面核验地址与官方主域名后再发起转账。</p></section>';
     var fastNote = a === C.fast ? '<section class="card"><h2>⚡ 极速预言家奖池</h2><p>这是<b>极速预言家的奖池钱包</b>：客户批量注册域名换票的钱进到这里，猜中的奖金从这里发出（换成 AiLGNS 自动转到中奖的钱包）。</p><p class="muted">余额和每一笔进出都在链上，下面就能查。<a href="#/fast">去极速预言家 →</a></p></section>' : "";
+    if (a === C.topics) fastNote += '<section class="card"><h2>🔥 热点话题预测合约（AilgnsTopicMarkets）</h2><p>这是 <b>100% 链上非托管二元预测奖池合约</b>：仅支持 DAI / AiLGNS / LGNS 单币专场，无管理员提款后门；正常揭晓收 5% 封顶手续费直达收款钱包，单边/流局/超时 24h 自动 0% 费全额退本金。</p><p class="muted">所有进出都在 Anubis 链上公开可查。<a href="#/topics">去热点盘口 →</a></p></section>';
     var S = { head: teamNote + fastNote + (C.market[a] ? '<section class="card"><p class="muted">🏷 这是<b>域名市场的托管合约</b>：所有正在出售的域名都暂时存在这里，不是某个人的钱包。下面列出的是全部在卖的域名。</p></section>' : "") +
       // 用地址查：上面搜索框里已经是地址了，不再重复显示（站长 2026-11-06）；用名字查才显示名字 + 地址
       (via || KNOWN[a] ? '<section class="card sc-head"><h2 id="sc-h2">' + (via ? "🌐 " + esc(via) : "👤 " + KNOWN[a]) + '</h2><p class="sc-addr"><span class="mono">' + a.slice(0, 6) + "…" + a.slice(-4) + '</span><button type="button" class="ghost sc-copy" data-cp="' + a + '">复制完整地址</button></p></section>' : '<div id="sc-head-slot"></div>') + '<div id="sc-who"></div>',

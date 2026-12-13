@@ -1,0 +1,20 @@
+services:
+  ailgns-topic-factory:
+    build: .
+    container_name: ailgns-topic-factory
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai
+      - ANUBIS_RPC=https://rpc.ailgns.dev
+      - TOPICS_API_URL=https://ailgns.dev/api/topics
+      - MIN_OPEN_MARKETS=4
+      - MAX_DAILY_CREATES=6
+      - POLL_SECONDS=60
+    volumes:
+      - /opt/ailgns-topic-factory/operator.key:/run/secrets/operator.key:ro
+      - /opt/ailgns-topic-factory/data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

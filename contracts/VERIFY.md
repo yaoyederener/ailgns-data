@@ -189,3 +189,15 @@ DAI 和手续费收款地址同上表。2026-11-02 核对：两份合约的链�
 - 安全约束与测试：
   - 两阶段精确扣款：先链上只读过滤已售/撤单/过期/域名过期/超价/重复及本人挂单，仅从 `msg.sender` 精确划转实际可成交总额（含 3% 手续费），逐笔 `buy()` 后立即转给 `msg.sender` 并断言 `ownerOf == msg.sender`，结束清零市场授权并断言合约 DAI 余额回归 `balBefore`；
   - 已通过三家独立模型（ChatGPT / Grok / Claude）L2 高危全票盲审（3/3 APPROVE，0 BLOCKER），并在 Anubis 主网实盘状态通过 15 项 `eth_simulateV1` 攻防与满载压测（20 单满载 1,825,216 gas，仅占 Osaka 16.77M 上限 10.9%）。
+
+## 热点话题轻预测盘口合约 AilgnsTopicMarkets（Anubis，2026-12-13）
+- 合约地址（Anubis 链，链 ID 6714）：`0xa5cadd70dca00c5a91631d4550b1ca6234019314`，部署区块 `21519307`，部署交易 `0xb4b67c539ef401dc18c651153bd4881e9e0a399b79a759ab25946a8dfcd68a8c`
+- 编译：solc `0.8.26+commit.8a97fa7a`，优化开启 200 runs，EVM 版本 `paris`；源码 [`AilgnsTopicMarkets.sol`](AilgnsTopicMarkets.sol)，标准输入 [`AilgnsTopicMarkets.standard-input.json`](AilgnsTopicMarkets.standard-input.json)，编译产物 [`AilgnsTopicMarkets.json`](AilgnsTopicMarkets.json)
+- 构造参数：
+  - `initialOwner`（站长谷歌收款钱包）：`0xEdb9C6900A11d2dd37Da6B59f3604C35A39DB1e6`
+  - `initialOperator`（低权限运营开盘/结算钱包，无提款后门）：`0xA546B66fCb4DA55274ab909c46A4256474693F43`
+- 安全约束与测试：
+  - 写死白名单仅支持 `DAI`（18 位）、`AiLGNS`（18 位）、`LGNS`（9 位）三币单币专场（同币下注、同币结算，杜绝跨币套利）；
+  - 5%（`500 bps`）平台抽水直达 `FEE_RECIPIENT`，且硬封顶不超过输家池（`fee <= losingPool`），数学保证任何极端一边倒盘口赢家永不因抽水倒亏本金；单边、零外部玩家、流局取消或超过 `resolveTime + 24h` 未揭晓时严格 0% 抽水、100% 退还本金；
+  - 正常结算窗口 `[resolveTime, resolveTime + 24h)` 与免许可 `refundExpired` 严格互斥；无任何 `withdraw/rescue` 挪用资金函数，防重入、拒收原生币、出入账严格校验余额差额；
+  - 已通过三家独立模型（ChatGPT / Grok / Claude）L2 高危全票盲审（3/3 APPROVE，0 REJECT，0 BLOCKER，签章 `3acc2da67901`），并在 Anubis 主网实盘状态通过全币种 `eth_simulateV1` 正反攻防与极端一边倒/超时竞态验证。
