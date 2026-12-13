@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-13",
-    "h": "65867669c79bb999d2920491bc13a3a77159e9192e0ac3efd739e49094a79936"
+    "h": "5edac83f95cd52826b9fb40fe13f9c2d960e3da8679e042d1064a87b7e49a006"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -43,6 +43,10 @@
     "d": "2026-12-13",
     "h": "e5f3e69006e67391969bef0f320f755f21f3ae02f7fb29d7670efed871e5f766"
   },
+  "/reference/en/ailgns-hotspot-topic-prediction-markets-guide/": {
+    "d": "2026-12-13",
+    "h": "7a4c6f3c9f0edb98212d3a2c89d7248ca790af83da637626edcba9d7ed8ecec8"
+  },
   "/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-12",
     "h": "9564c9f13676d75046b1ed232ef0e0073c63cbe33673560a151467f0a165ec7e"
@@ -61,7 +65,7 @@
   },
   "/reference/en/ailgns-oracle-daily-fast-prediction-guide/": {
     "d": "2026-12-13",
-    "h": "bf0a6e489fe32dd3667ff87f821970cfa9524fe23052373d9361537d03380878"
+    "h": "bf5e2c3602a2a200dbf64162ed8b417b04dc2b2a4d42cea50e34e7cd3f135c24"
   },
   "/reference/en/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-13",
@@ -321,7 +325,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-13",
-    "h": "1712b446c00c01e589abcf13d2b38f2dbe282cfe231b94c1355162c002022129"
+    "h": "cbe25435c4f7980773554ff0add338b7d0f54e36b9e03e48fb312177a6999852"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -359,6 +363,10 @@
     "d": "2026-12-13",
     "h": "413fd806fc08be6f36bd313ad390eff312ad74aa89630cd3c394caa417f5246a"
   },
+  "/reference/hi/ailgns-hotspot-topic-prediction-markets-guide/": {
+    "d": "2026-12-13",
+    "h": "2213893d615c3d0cb670c0938328cee66386f6cd8ecccf6c6569660b27bd1fc8"
+  },
   "/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-12",
     "h": "e4d4adb190385be3307d887c45575753bb2b9e1e7fa15f7dadf95f74f4472f23"
@@ -373,7 +381,7 @@
   },
   "/reference/hi/ailgns-oracle-daily-fast-prediction-guide/": {
     "d": "2026-12-13",
-    "h": "37918d3b267a0211add81539605cfe6470869b157928a714deb89ff274967f82"
+    "h": "f026a783259315cd58169377e3c161ffdfa8b052e2fa4336342aabee21f69fe3"
   },
   "/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-13",
@@ -613,7 +621,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-13",
-    "h": "5da441f4b32adcc36967852642b71bc42e88a64f83e3669a6ba6d2a807f070e4"
+    "h": "b244edd10973ee6d9cbfd2b1e6ebcc17836f3c89b7423a32358897433c9de8b1"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -651,6 +659,10 @@
     "d": "2026-12-13",
     "h": "3b8c3cf1661136a48230233d43f4e05cdbff42b29c6d6ba009c81ecc577935fc"
   },
+  "/reference/ko/ailgns-hotspot-topic-prediction-markets-guide/": {
+    "d": "2026-12-13",
+    "h": "e039a376ff3043bf384677a41f60a20c35df7cc14dc91066824ce25a375f8193"
+  },
   "/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-12",
     "h": "658cf4640d29f53435f97b836fdc7c3c7c424c8dbf8d9517a49f31e7becedcb8"
@@ -665,7 +677,7 @@
   },
   "/reference/ko/ailgns-oracle-daily-fast-prediction-guide/": {
     "d": "2026-12-13",
-    "h": "1b8e4bd9ec375bb3318a0d3c78ab8446de58ac810b4e9c7679ffa5d8122e43c9"
+    "h": "efa8258c30def62ab8663d214b59124adbe9c3d7c074b8700e1415ff95bcb4d4"
   },
   "/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-13",
@@ -905,7 +917,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-13",
-    "h": "fb805675a0b3210900f0651291584fff78133d0b3d8d8836429f9ab6f6beb2a4"
+    "h": "e591c1c05a5fbeb5f1f2d4a6988ce17a784418414dec3e34a8edbd5b02bda1be"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -943,6 +955,10 @@
     "d": "2026-12-13",
     "h": "e258a50668ff986656b72f9be36e5b5c90c55f6bc9739eda9841714df0c9a0e3"
   },
+  "/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/": {
+    "d": "2026-12-13",
+    "h": "e5dd6926cf61f93c4d662333be9388f2b3cc3f7e7e4f0107078b4d25f7014201"
+  },
   "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-12",
     "h": "dd8cecb8521457ffaf7ca516f099bb013884edaebd56216ae78c0cb0f97633fb"
@@ -961,7 +977,7 @@
   },
   "/reference/zh/ailgns-oracle-daily-fast-prediction-guide/": {
     "d": "2026-12-13",
-    "h": "5febf5e2676b200fe44ac5ac511bd9a8da5562e3fb022739b2fdf73416985f7a"
+    "h": "23325de4141d11908a7404e8df7ca9128a2c08cbd248bf447802fbfe0d2a92f8"
   },
   "/reference/zh/ailgns-otc-cancel-refund-expired-order-guide/": {
     "d": "2026-12-13",

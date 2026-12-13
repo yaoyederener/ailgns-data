@@ -1,10 +1,10 @@
 {
-  "updated_utc": "2026-12-13T13:30:33Z",
+  "updated_utc": "2026-12-13T17:04:15Z",
   "updated_date": "2026-12-13",
   "anubis_chain_id": 6714,
-  "anubis_block": 21542430,
-  "otc_saved_dai": 1719933.01,
-  "otc_trades": 8113,
-  "otc_volume_dai": 6242659.0,
+  "anubis_block": 21555009,
+  "otc_saved_dai": 1722448.6,
+  "otc_trades": 8136,
+  "otc_volume_dai": 6252145.0,
   "active_arcade_games": 18
 }

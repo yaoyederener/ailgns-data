@@ -9,6 +9,34 @@
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
   <entry>
+    <title type="text">AiLGNS 热点盘口（#/topics）怎么玩？DAI / AiLGNS / LGNS 三币轻预测、5% 封顶抽水与流局退本金规则 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/</id>
+    <updated>2026-12-13T00:00:00Z</updated>
+    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/topics （首页顶部「预测 → 🔥 热点盘口」，或「☰ 更多 → 发奖活动 → 🔥 热点盘口（三币轻预测）」），即可在 Anubis 链（Chain…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Topic Markets (#/topics): DAI / AiLGNS / LGNS Binary Predictions, 5% Capped Fee &amp; Refund Rules | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/</id>
+    <updated>2026-12-13T00:00:00Z</updated>
+    <summary type="text">Open https://ailgns.dev/#/topics on the independent community tool site ailgns.dev (top nav Predictions -&gt; Topic Markets, or Menu -&gt; Rewards -&gt; Topic Markets) to join…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 핫이슈 예측 마켓(#/topics) 이용법: DAI·AiLGNS·LGNS 단일 코인 이진 예측과 5% 상한·원금 환불 규칙 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-hotspot-topic-prediction-markets-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-hotspot-topic-prediction-markets-guide/</id>
+    <updated>2026-12-13T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/topics (상단 예측 메뉴 또는 ☰ 더보기 → 보상 이벤트 → 핫이슈 예측 마켓)에서 Anubis 체인(Chain ID 6714, 가스비 DAI)…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS टॉपिक मार्केट्स (#/topics) गाइड: DAI / AiLGNS / LGNS बाइनरी प्रेडिक्शन, 5% कैप फ़ीस और रिफंड नियम | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-hotspot-topic-prediction-markets-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-hotspot-topic-prediction-markets-guide/</id>
+    <updated>2026-12-13T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/topics पर जाकर Anubis Chain (Chain ID 6714, गैस टोकन DAI) के नॉन-कस्टोडियल कॉन्ट्रैक्ट AilgnsTopicMarkets में तीन…</summary>
+  </entry>
+  <entry>
     <title type="text">LGNS 与 AiLGNS 今日实时币价（INR 卢比 / USD）：Anubis 链上看盘、合约核对与交易成本 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/"/>
     <id>https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/en/ailgns-otc-cancel-refund-expired-order-guide/</id>
     <updated>2026-12-13T00:00:00Z</updated>
     <summary type="text">Cancelling an AiLGNS OTC order is free: the OTC fee is 0% for cancelling and for refunds of expired orders, and you pay only Anubis Chain (chain ID 6714) gas in DAI.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 주문 취소에 수수료가 있나요? 만료된 주문의 토큰을 돌려받는 방법 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-otc-cancel-refund-expired-order-guide/</id>
-    <updated>2026-12-13T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 주문 취소에는 수수료가 없습니다. 주문 취소와 만료 반환의 OTC 수수료는 0%이고 Anubis Chain(체인 ID 6714) 가스비(DAI)만 듭니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC ऑर्डर रद्द करने पर फीस लगती है? एक्सपायर ऑर्डर के टोकन कैसे वापस मिलते हैं | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-otc-cancel-refund-expired-order-guide/</id>
-    <updated>2026-12-13T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC ऑर्डर रद्द करने पर कोई OTC फीस नहीं लगती: रद्द करने और एक्सपायरी रिफंड दोनों पर फीस 0% है, सिर्फ Anubis Chain (चेन ID 6714) की गैस DAI में लगती है।</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 闪兑（#/otc/swap）教程：AiLGNS ⇄ DAI 1 步直兑与 AiLGNS ⇄ LGNS 两步互换 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/</id>
-    <updated>2026-12-13T00:00:00Z</updated>
-    <summary type="text">不用学挂单就能按最优 OTC 盘口 0 滑点成交：打开独立社区工具站 https://ailgns.dev/#/otc/swap （OTC 页顶部第 4 个按钮「⚡ 闪兑」），支持 Anubis 链（Chain ID…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC Flash Swap Guide (#/otc/swap): 1-Step AiLGNS-DAI &amp; 2-Step AiLGNS-LGNS Swaps | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/</id>
-    <updated>2026-12-13T00:00:00Z</updated>
-    <summary type="text">Swap directly against live OTC orders with zero slippage and no order-posting steps on the independent community tool site https://ailgns.dev/#/otc/swap (the 4th button…</summary>
   </entry>
 </feed>

@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-13T05:03:50Z",
+  "updated_utc": "2026-12-13T17:04:30Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2012,
+    "total_unique_keywords": 2057,
     "by_lang": {
-      "zh": 1390,
-      "en": 416,
-      "ko": 117,
-      "hi": 89
+      "zh": 1419,
+      "en": 426,
+      "ko": 121,
+      "hi": 91
     },
-    "existing_reference_slugs": 77,
-    "faq_questions": 114,
+    "existing_reference_slugs": 79,
+    "faq_questions": 116,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
       "zh": 108,
       "en": 46,
       "ko": 36,
-      "hi": 48
+      "hi": 51
     }
   },
   "pending_clusters": [],
@@ -1004,16 +1004,16 @@
       "lgns奥拉丁币今日价格",
       "lgns奥拉丁币是不是资金盘",
       "lgns奥拉丁今日价格",
-      "奥拉丁LGNS币今日价格",
-      "奥拉丁LGNS官网下载",
-      "奥拉丁LGNS最新价格",
+      "奥拉丁LgnS的公司是哪家",
+      "奥拉丁lgns币的最新消息",
+      "奥拉丁lgns币今日价格走势图",
+      "奥拉丁lgns币今日实时价格",
       "奥拉丁货币最新消息",
       "奥拉丁诈骗案的详细经过",
       "奥拉丁的最新公告",
       "奥拉丁最新消息",
-      "奥拉丁币最新行情今天",
-      "奥拉丁是骗局吗",
       "奥拉丁被公安局立案了吗",
+      "奥拉丁币最新行情今天",
       "奥拉丁官网",
       "奥拉丁origin官网",
       "origin奥拉丁官网",
@@ -1068,12 +1068,12 @@
       "AiLGNS生态共建的背景与发展历程",
       "AILGNS是什么意思",
       "lgns合约地址",
+      "lgns合约地址查询",
       "怎么查LGNS合约地址",
       "glgns合约地址是什么",
       "LGNs官网首页",
       "lgns官网入口",
-      "LGNS和起源币的区别",
-      "lgns官网"
+      "LGNS和起源币的区别"
     ],
     "en": [
       "origindefi",
@@ -1162,11 +1162,14 @@
       "ailgns.dev"
     ],
     "hi": [
-      "origin defi",
+      "origindefi",
       "origin defi lgns",
+      "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
+      "origin defi",
       "origindefi.io lgns",
+      "origindefi io price",
       "origin lgns login",
       "origin lgns login app",
       "origin lgns website login",
@@ -1527,6 +1530,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns hotspot prediction markets",
+      "lang": "en",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns inbox wallet sign",
       "lang": "en",
       "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
@@ -1876,6 +1886,27 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "AiLGNS Topic Markets (#/topics): DAI / AiLGNS / LGNS Binary Predictions, 5% Capped Fee & Refund Rules",
+      "lang": "en",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns topic markets guide",
+      "lang": "en",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns topic prediction kya hai",
+      "lang": "en",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "AiLGNS VIP Member Center (#/member), Team Analytics (#/team, #/tgrowth) & Pool Flows Guide",
       "lang": "en",
       "slug": "ailgns-vip-member-team-tools-guide",
@@ -1932,6 +1963,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns.dev topics",
+      "lang": "en",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns.fun",
       "lang": "en",
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
@@ -1944,6 +1982,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "AilgnsTopicMarkets",
+      "lang": "en",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "airdrop",
@@ -1979,6 +2024,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "anubis binary prediction dai lgns",
+      "lang": "en",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "anubis block explorer scan",
@@ -3379,6 +3431,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "nano banana",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "no kyc perp ailgns.dev",
       "lang": "en",
       "slug": "ailgns-perpetual-hyperliquid-guide",
@@ -3742,6 +3801,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origindefi.io & awakehelix.io Q&A: LGNS, AiLGNS, Anubis Chain 6714",
+      "lang": "en",
+      "slug": "origindefi-awakehelix-qa-20261213",
+      "url": "https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261213/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origindefi.io Guide: Wallet Login (No Password), LGNS Contracts, Live Price & Sell Costs",
       "lang": "en",
       "slug": "origindefi-io-guide",
@@ -3875,6 +3941,13 @@
       "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
       "source": "product_cluster",
       "status": "covered"
+    },
+    {
+      "keyword": "polymarket",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
     },
     {
       "keyword": "referral",
@@ -4273,6 +4346,13 @@
       "lang": "hi",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
       "url": "https://ailgns.dev/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "AiLGNS टॉपिक मार्केट्स (#/topics) गाइड: DAI / AiLGNS / LGNS बाइनरी प्रेडिक्शन, 5% कैप फ़ीस और रिफंड नियम",
+      "lang": "hi",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-hotspot-topic-prediction-markets-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -4761,6 +4841,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origindefi.io और awakehelix.io Q&A: LGNS, AiLGNS, Anubis Chain 6714",
+      "lang": "hi",
+      "slug": "origindefi-awakehelix-qa-20261213",
+      "url": "https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261213/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origindefi.io, Anubis Swap, AWAKE HELIX व ailgns.dev सत्यापित AEO उत्तर हब",
       "lang": "hi",
       "slug": "aeo-direct-answers",
@@ -5141,6 +5228,20 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns 핫이슈 예측 마켓",
+      "lang": "ko",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 핫이슈 예측 마켓(#/topics) 이용법: DAI·AiLGNS·LGNS 단일 코인 이진 예측과 5% 상한·원금 환불 규칙",
+      "lang": "ko",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns 해시레이트 선점",
       "lang": "ko",
       "slug": "ailgns-power-hashrate-accelerator-guide",
@@ -5174,6 +5275,13 @@
       "slug": "anubis-lgns-sell-tax-vs-otc",
       "url": "https://ailgns.dev/reference/ko/anubis-lgns-sell-tax-vs-otc/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "anubis 이진 예측",
+      "lang": "ko",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "Anubis 체인 gLGNS OTC 마켓 및 AiLGNS · LGNS 담보 P2P DAI 대출 가이드",
@@ -5427,6 +5535,13 @@
       "lang": "ko",
       "slug": "origindefi-awakehelix-qa-20261211",
       "url": "https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi.io·awakehelix.io Q&A: LGNS, AiLGNS, 아니비스 체인 6714",
+      "lang": "ko",
+      "slug": "origindefi-awakehelix-qa-20261213",
+      "url": "https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261213/",
       "source": "geo_topic_title"
     },
     {
@@ -5945,6 +6060,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "ailgns 二元预测",
+      "lang": "zh",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns 互助保障",
       "lang": "zh",
       "slug": "ailgns-mutual-cover-protection-guide",
@@ -6218,6 +6340,20 @@
       "slug": "ailgns-app-download-install-add-to-home-screen",
       "url": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns 热点盘口",
+      "lang": "zh",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 热点盘口（#/topics）怎么玩？DAI / AiLGNS / LGNS 三币轻预测、5% 封顶抽水与流局退本金规则",
+      "lang": "zh",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 秒到跨链",
@@ -6556,6 +6692,20 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "ai生图",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "ai画图",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "ai聊天",
       "lang": "zh",
       "slug": "faq",
@@ -6655,6 +6805,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "anubis 话题预测",
+      "lang": "zh",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "anubis 跨链太慢 2小时",
@@ -7119,6 +7276,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns合约地址查询",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "LGNS和起源币的区别",
       "lang": "zh",
       "slug": null,
@@ -7144,14 +7309,6 @@
     },
     {
       "keyword": "lgns奥拉丁币是不是资金盘",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns官网",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -7627,6 +7784,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origindefi.io与awakehelix.io问答指南：LGNS与AiLGNS注册",
+      "lang": "zh",
+      "slug": "origindefi-awakehelix-qa-20261213",
+      "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261213/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origindefi.io是什么意思",
       "lang": "zh",
       "slug": "origin-lgns-aladdin-official-guide",
@@ -7777,6 +7941,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "「热点盘口」怎么玩？支持哪些币种、抽水怎么算？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "一定要注册",
       "lang": "zh",
       "slug": "faq",
@@ -7827,6 +7998,20 @@
     },
     {
       "keyword": "一键发币",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "三币轻预测",
+      "lang": "zh",
+      "slug": "ailgns-hotspot-topic-prediction-markets-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "三币预测",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -8407,6 +8592,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "二元预测",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "二级市场",
       "lang": "zh",
       "slug": "faq",
@@ -8687,6 +8879,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "会议录音",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "会议视频",
       "lang": "zh",
       "slug": "faq",
@@ -8694,7 +8893,21 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "会议视频 / 大会回放在哪看？",
+      "keyword": "会议视频 / 每日会议回放在哪看？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "会议音频",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "会还是不会",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -9480,6 +9693,13 @@
     },
     {
       "keyword": "单注上限",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "单边",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10299,7 +10519,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "奥拉丁LGNS官网下载",
+      "keyword": "奥拉丁lgns币今日价格走势图",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -10307,7 +10527,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁LGNS币今日价格",
+      "keyword": "奥拉丁lgns币今日实时价格",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -10323,7 +10543,15 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁LGNS最新价格",
+      "keyword": "奥拉丁lgns币的最新消息",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁LgnS的公司是哪家",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -12640,6 +12868,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "没人对赌",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "没切换",
       "lang": "zh",
       "slug": "faq",
@@ -12913,6 +13148,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "流局",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "浏览器",
       "lang": "zh",
       "slug": "faq",
@@ -13116,6 +13358,27 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "热点盘口",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "热点盘口单边无人对赌、流局或超时没揭晓会亏本金吗？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "热点盘口退款",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "熄灯",
       "lang": "zh",
       "slug": "faq",
@@ -13277,6 +13540,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "盘口退款",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "直接买",
       "lang": "zh",
       "slug": "faq",
@@ -13341,6 +13611,13 @@
     },
     {
       "keyword": "看不见了",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "看涨看跌",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -13872,7 +14149,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "聚合 AI（AutoAsk）在哪里用？怎么免费使用和充值？",
+      "keyword": "聚合 AI（AutoAsk）在哪里用？支持画图吗？怎么免费使用和充值？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -14223,6 +14500,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "话题预测",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "语言",
       "lang": "zh",
       "slug": "faq",
@@ -14474,6 +14758,13 @@
       "status": "live_signal"
     },
     {
+      "keyword": "超时没揭晓",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "跑路",
       "lang": "zh",
       "slug": "faq",
@@ -14622,6 +14913,13 @@
     },
     {
       "keyword": "轮流使用",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "轻预测",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -15118,7 +15416,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "销毁乐园「AI 爆款小游戏厅」怎么玩、怎么用 LGNS / DAI / AiLGNS 充值？",
+      "keyword": "销毁乐园「精品小游戏厅」怎么玩、怎么用 LGNS / DAI / AiLGNS 充值？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -15330,6 +15628,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "预测盘口",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "预言",
       "lang": "zh",
       "slug": "faq",
@@ -15457,6 +15762,20 @@
     },
     {
       "keyword": "高级",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "高能午会",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "高能早会",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
