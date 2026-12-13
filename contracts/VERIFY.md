@@ -181,3 +181,11 @@ DAI 和手续费收款地址同上表。2026-11-02 核对：两份合约的链�
   - `initialDomains`：`"ailgns.dev,ailgnsotc.com,ailgnsotc.net,ailgnsotc.org,ailgnsotc.cc,ailgnsotc.xyz,ailgns-data.pages.dev"`
   - `initialNotice`：`""`
 - 安全约束：零资金、零托管、无 `payable` 接口，仅用于公开只读发布最新可用官网域名，供 App 离线壳页在全域名被墙时自动恢复。
+
+## 域名市场一键批量扫单合约 AilgnsNameSweepRouter（Anubis，2026-12-13）
+- 合约地址（Anubis 链，链 ID 6714）：`0xdCF7429615615d02bF77D30EA6FA2e19cDD03A8E`，部署区块 `21513929`，部署交易 `0xa45d97a42c41ba896c8f50b0063e7f0cf73a83853eed79c92a643d6212d574fb`
+- 编译：solc `0.8.26+commit.8a97fa7a`，优化开启 200 runs，EVM 版本 `paris`；源码 [`AilgnsNameSweepRouter.sol`](AilgnsNameSweepRouter.sol)，标准输入 [`AilgnsNameSweepRouter.standard-input.json`](AilgnsNameSweepRouter.standard-input.json)，编译产物 [`AilgnsNameSweepRouter.json`](AilgnsNameSweepRouter.json)
+- 无构造参数、无管理员、不可升级、拒收原生币与 `safeTransferFrom` NFT；白名单写死仅允许官方 `.ailgns` 域名市场（`0xCb3670DB84ec9e9Dd8c9f341e461c29E4e789A7E`）与 `.lgns` 域名市场（`0x2894d4fe8788140Ee7E48e6DCBAA2E8D987Ef64d`），单笔最多扫 20 个域名（`MAX_ORDERS = 20`）
+- 安全约束与测试：
+  - 两阶段精确扣款：先链上只读过滤已售/撤单/过期/域名过期/超价/重复及本人挂单，仅从 `msg.sender` 精确划转实际可成交总额（含 3% 手续费），逐笔 `buy()` 后立即转给 `msg.sender` 并断言 `ownerOf == msg.sender`，结束清零市场授权并断言合约 DAI 余额回归 `balBefore`；
+  - 已通过三家独立模型（ChatGPT / Grok / Claude）L2 高危全票盲审（3/3 APPROVE，0 BLOCKER），并在 Anubis 主网实盘状态通过 15 项 `eth_simulateV1` 攻防与满载压测（20 单满载 1,825,216 gas，仅占 Osaka 16.77M 上限 10.9%）。

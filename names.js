@@ -67,6 +67,9 @@
 
  var T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a", T_FILL = "0xdef4cdb91e8c5e2777b0bf9645ce2c7e0b64a3b3fb94e37c6d78cde1043f80cb";
   var OTC = { ailgns: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", lgns: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d" }; // Anubis 区块 18161704 / 18161717
+  var NAME_SWEEP = "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e", NAME_SWEEP_START = 21513929; // 域名批量扫单路由（2026-12-13 部署，区块 21513929）
+  var T_NAME_BOUGHT = "0xe289b66243dd752e329230e70faee25e16a1a962b79df1ab216a90ccb71f8c02", T_NAME_SWEPT = "0xb901bfe4a042d42aab40c3085f4e30dbfb3d9a62461a81065f97f26c41c0e39b";
+  var SEL_NM_SWEEP = "0x25d20a62", MAX_UINT = (1n << 256n) - 1n;
   var DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
   var ZERO = "0x" + "0".repeat(40);
   var SEL = { available: "0xaeb8ce9b", register: "0xd868a84f", renew: "0x26e43e37", quote: "0x13b0be33", resolve: "0x461a4478", nameOf: "0xf5c57382", idOf: "0x5fd846f2", expires: "0xcb52c823", ownerOf: "0x6352211e", setPrimary: "0x38e74feb", setAddr: "0xeba36dbd", labelOf: "0x36bf1f0c", oList: "0xca690ea2", oBuy: "0xd6febde8", oCancel: "0x40e58ee5", oCount: "0x35daa731", oGet: "0x8f72fc77", getApproved: "0x081812fc", nftApprove: "0x095ea7b3", allowance: "0xdd62ed3e", approve: "0x095ea7b3" };
@@ -288,7 +291,12 @@
     // 页面打开时只是静默认出了钱包地址，真要发交易时再正式连接钱包、切到 Anubis
     return (eth ? Promise.resolve() : connect()).then(function () {
       say(msg);
-      return W.rpcOn("anubis", "eth_call", [{ from: account, to: to, data: data }, "latest"]).catch(function (e) { throw new Error(e && /PAY_FAILED|transfer/i.test(e.message) ? "DAI 不够（还要一点 DAI 付 Gas）" : "交易会失败：" + ((e && e.message) || "请检查名字和余额")); })
+      return W.rpcOn("anubis", "eth_call", [{ from: account, to: to, data: data }, "latest"]).catch(function (e) {
+        var em = (e && e.message) || "";
+        if (/TOO_FEW_FILLED/.test(em)) { var gone = new Error("stale"); gone.bsStale = true; throw gone; }
+        if (/allowance|0xfb8f41b2/i.test(em)) throw new Error("授权额度不够：请在钱包授权弹窗里直接点确定，不要改小授权额度");
+        throw new Error(/PAY_FAILED|DAI_CALL_FAILED|transfer|0xe450d38c/i.test(em) ? "DAI 不够（还要一点 DAI 付 Gas）" : "交易会失败：" + (em || "请检查名字和余额"));
+      })
       .then(function () { bigTip(msg); return A.wallets.ask(eth, { method: "eth_sendTransaction", params: [{ from: account, to: to, data: data }] }); });
     })
       .then(function (h) { bigTip(""); say("已提交，等待链上确认…"); return W.waitOn("anubis", h).then(function () { if (A.nameForget) A.nameForget(account); return h; }); }, function (e) { bigTip(""); throw e; });
@@ -301,7 +309,7 @@
     // 每一步说清楚「扣不扣钱」：客户以为确认几次就付了几次钱
     if (Date.now() - tipAt > 180000) { tipN = 0; tipTotal = 0; } // 别的操作（挂单、设主名字）重新从第 1 次数
     tipAt = Date.now(); tipN++;
-    var t = String(msg), kind = /消费上限/.test(t) ? '<b class="nm-warn">⚠️ 钱包里如果有「消费上限 / 金额」数字，千万不要改！</b><br>那是名字的编号，不是价格，直接点确定' : /授权/.test(t) ? '这一步是<b class="nm-free">授权，不扣钱</b>，只是允许合约收这一次的款' : /补 DEX/.test(t) ? "这一步是补 LGNS 卖出税差价（只有用 LGNS 付才有）" : /转赠/.test(t) ? '这一步是<b class="nm-free">转赠，不扣钱</b>，只花一点 Gas；名字马上到对方钱包' : /^签名$/.test(t) ? '这一步只是<b class="nm-free">签名，不扣钱、不花 Gas</b>，证明是你本人出价' : /注册|续费/.test(t) ? (Date.now() - topUpAt < 600000 ? '✅ 第 1 笔差价 ' + topUpAmt + ' LGNS 已补好（<b>不会重复扣</b>）<br>这是<b>第 2 笔：真正付注册费</b>，付完名字就到手，千万别取消' : '这一步才是<b>真正付款</b>，付完名字就到手') : "";
+    var t = String(msg), kind = /消费上限/.test(t) ? '<b class="nm-warn">⚠️ 钱包里如果有「消费上限 / 金额」数字，千万不要改！</b><br>那是名字的编号，不是价格，直接点确定' : /首次授权/.test(t) ? '这一步是<b class="nm-free">首次授权，不扣钱</b>，只需一次，以后每次扫单只要确认 1 次' : /授权/.test(t) ? '这一步是<b class="nm-free">授权，不扣钱</b>，只是允许合约收这一次的款' : /一笔买下/.test(t) ? '这一步是<b>一键扫单付款</b>，一次买下全部选中域名，已被买走的自动跳过不扣钱' : /补 DEX/.test(t) ? "这一步是补 LGNS 卖出税差价（只有用 LGNS 付才有）" : /转赠/.test(t) ? '这一步是<b class="nm-free">转赠，不扣钱</b>，只花一点 Gas；名字马上到对方钱包' : /^签名$/.test(t) ? '这一步只是<b class="nm-free">签名，不扣钱、不花 Gas</b>，证明是你本人出价' : /注册|续费/.test(t) ? (Date.now() - topUpAt < 600000 ? '✅ 第 1 笔差价 ' + topUpAmt + ' LGNS 已补好（<b>不会重复扣</b>）<br>这是<b>第 2 笔：真正付注册费</b>，付完名字就到手，千万别取消' : '这一步才是<b>真正付款</b>，付完名字就到手') : "";
     el.innerHTML = '<div class="nm-big-in"><div class="nm-big-ico">👛</div><b>钱包马上弹出来</b><p>请点钱包<b>最下面绿色的「确定」</b></p>' +
       '<p class="nm-big-step">第 <b>' + tipN + "</b> 次确认" + (tipTotal ? "（最多 " + tipTotal + " 次）" : "") + "</p>" + (kind ? '<p class="nm-big-kind">' + kind + "</p>" : "") + '<small>' + String(msg).replace(/^🔒\s*/, "").replace(/[<>]/g, "") + "</small><em>（看不到钱包？点这里关掉提示）</em></div>";
   }
@@ -341,7 +349,24 @@
         var id = r.id;
         var bid = typeof id === "string" ? id : (id && id.id);
         say("已提交，等待链上确认…");
-        return new Promise(function (ok, no) { var n = 0; (function poll() { eth.request({ method: "wallet_getCallsStatus", params: [bid] }).then(function (st) { var s = st && (st.status || st.state); if (s === 200 || s === "CONFIRMED" || s === "success") return ok(true); if (s >= 400 || s === "FAILED" || s === "failure") return no(new Error("打包交易失败")); if (++n > 120) return no(new Error("等待超时")); setTimeout(poll, 2000); }, no); })(); });
+        return new Promise(function (ok, no) {
+          var n = 0, fail = function (msg) { var err = new Error(msg); err.batchSubmitted = true; err.batchId = bid; return no(err); };
+          (function poll() {
+            try {
+              Promise.resolve(eth.request({ method: "wallet_getCallsStatus", params: [bid] })).then(function (st) {
+                var s = st && (st.status || st.state);
+                if (s === 200 || s === "CONFIRMED" || s === "success") return ok(st || true);
+                if (s >= 400 || s === "FAILED" || s === "failure") return fail("打包交易失败");
+                if (++n > 120) return fail("等待超时");
+                setTimeout(poll, 2000);
+              }, function (e) {
+                return fail(String((e && e.message) || e || "打包状态查询异常"));
+              });
+            } catch (e) {
+              return fail(String((e && e.message) || e || "打包状态查询异常"));
+            }
+          })();
+        });
       });
     }, function () { return false; });
   }
@@ -1154,21 +1179,30 @@
   }
   function orders(a) {
     var out = document.getElementById("nm-ol"); if (!out) return;
+    a = String(a || "").trim().toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(a)) { out.innerHTML = '<p class="muted">请填正确的钱包地址（0x 开头 42 位）</p>'; return; }
     out.innerHTML = '<p class="muted">查询中…</p>';
     myOpen(a, document.getElementById("nm-olo"));
     var pad = "0x" + A.pad(a);
-    Promise.all(Object.keys(OTC).map(function (t) {
-      return Promise.all([logs(OTC[t], T_FILL, START[t]), logs(OTC[t], T_CREATED, START[t])]).then(function (x) {
-        var mk = {};
-        x[1].forEach(function (l) { mk[l[1][1]] = { maker: "0x" + l[1][2].slice(26), sell: BigInt("0x" + l[2].slice(2, 66)) === 1n }; });
-        return x[0].map(function (l) {
-          var o = mk[l[1][1]] || {}, taker = "0x" + l[1][2].slice(26), buyer = o.sell === false ? o.maker : taker, seller = o.sell === false ? taker : o.maker;
+    Promise.all([
+      logs(NAME_SWEEP, T_NAME_BOUGHT, NAME_SWEEP_START).catch(function () { return []; })
+    ].concat(Object.keys(OTC).map(function (t) {
+      return Promise.all([logs(OTC[t], T_FILL, START[t]), logs(OTC[t], T_CREATED, START[t])]).then(function (x) { return { t: t, fill: x[0], cr: x[1] }; });
+    }))).then(function (all) {
+      var swBuy = {};
+      all[0].forEach(function (l) {
+        if (l[1] && l[1].length >= 4) swBuy[("0x" + l[1][1].slice(26)).toLowerCase() + ":" + String(l[1][2]).toLowerCase()] = ("0x" + l[1][3].slice(26)).toLowerCase();
+      });
+      var rows = [].concat.apply([], all.slice(1).map(function (g) {
+        var t = g.t, mk = {};
+        g.cr.forEach(function (l) { mk[String(l[1][1]).toLowerCase()] = { maker: ("0x" + l[1][2].slice(26)).toLowerCase(), sell: BigInt("0x" + l[2].slice(2, 66)) === 1n }; });
+        return g.fill.map(function (l) {
+          var idKey = String(l[1][1]).toLowerCase(), o = mk[idKey] || {}, taker = ("0x" + l[1][2].slice(26)).toLowerCase();
+          if (taker === NAME_SWEEP) taker = swBuy[OTC[t].toLowerCase() + ":" + idKey] || taker;
+          var buyer = o.sell === false ? o.maker : taker, seller = o.sell === false ? taker : o.maker;
           return { t: t, b: l[0], id: parseInt(l[1][1], 16), tid: l[2].slice(2, 66), price: BigInt("0x" + l[2].slice(66, 130)), buy: buyer === a, sell: seller === a, other: buyer === a ? seller : buyer };
         }).filter(function (r) { return r.buy || r.sell; });
-      });
-    })).then(function (all) {
-      var rows = [].concat.apply([], all).sort(function (x, y) { return y.b - x.b; }).slice(0, 50);
+      })).sort(function (x, y) { return y.b - x.b; }).slice(0, 50);
       if (!rows.length) { out.innerHTML = '<p class="muted">' + A.short(a) + ' 在域名市场还没有成交记录。</p>'; return; }
       return Promise.all(rows.map(function (r) {
         return Promise.all([
@@ -1609,7 +1643,7 @@
       box.innerHTML = kindBar + (mkSort !== "rec" ? "" : '<div class="nm-rulebar"><b>📋 挂单展示规则</b><span>⭐ <b>付费置顶</b>的排最前（出价高的在前）</span><span>① 卖家 <b>OTC 累计成交越多</b>，越靠前</span><span>② 名字<b>注册价越高</b>（越稀缺），越靠前</span><span>③ <b>创世编号越小</b>，越靠前</span><span>④ 都一样的，新挂的在前</span></div>') +
         '<div class="nm-mkq"><input id="nm-mkq" placeholder="🔍 搜域名或卖家地址，例如 发财 / 0xf0da…" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(mkQ) + '">' + (q ? '<span class="muted">找到 ' + (gKnown ? cntG + cntP : list.length) + " 个</span>" : "") + "</div>" +
         '<div class="seg nm-sort" id="nm-sort">' + [["price", "价格低→高"], ["priced", "价格高→低"], ["rec", "推荐排序"], ["ai", "✨ AI 推荐"], ["new", "最新挂单"]].map(function (x) { return '<button type="button" data-s="' + x[0] + '"' + (mkSort === x[0] ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div>" +
-        (bsCheap(list).length >= 2 ? '<button type="button" class="nm-bs-open" id="nm-bs-open"><b>🧹 一键扫单</b><small>从最便宜的开始，一次买好几个</small></button>' : "") + '<div id="nm-bs">' + bsNoteHtml() + "</div>" +
+        (bsCheap(list).length >= 2 ? '<button type="button" class="nm-bs-open" id="nm-bs-open"><b>🧹 一键扫单</b><small>从最便宜的开始，确认 1 次买好几个</small></button>' : "") + '<div id="nm-bs">' + bsNoteHtml() + "</div>" +
         (mkSort === "ai" ? '<p class="muted nm-aidisc">✨ AI 每小时从全部挂单里挑 20 个，只按<b>寓意、稀缺、性价比</b>三条看名字和价格，不看卖家' + (aiAt ? " · 更新于 " + new Date(aiAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Shanghai" }) : "") + ' · 仅供参考，不构成投资建议</p>' +
           (!list.length ? '<p class="muted nm-aiempty">' + (aiErr === "loading" ? "✨ AI 正在挑选，几秒后自动显示…" : aiErr ? "AI 这会儿没答上来，稍后再点一次，或先看「推荐排序」" : "这一小时 AI 没挑出特别值得推荐的，看看其它排序") + "</p>" : "") : "") +
         (!list.length && mkSort !== "ai" ? '<p class="muted nm-kd-none">' + (q ? "没有搜到符合的挂单。" : "这个栏目现在没有挂单。") + "</p>" : "") +
@@ -1650,14 +1684,55 @@
       });
     }
   }
-  // 🧹 一键扫单（站长 2026-11-22）：从最便宜的开始一次买好几个。没有新合约，还是市场合约原来的「买入」：
-  // 先授权一次总额，钱包支持「一次确认发一串」就一次付完，不支持就一个名字确认一次；被别人先买走的自动跳过、不扣钱
+  // 🧹 一键扫单（2026-12-13 升级：接入域名批量扫单路由合约 AilgnsNameSweepRouter，一笔交易原子买下最多 20 个域名）：
+  // 首次只需一次 DAI 授权（支持 EIP-5792 的钱包可把授权 + 扫单合并成 1 次确认），之后每次扫单都只要确认 1 次；
+  // 合约两阶段精确扣款：中途被别人先买走、下架、过期或价格变动的自动跳过，只扣实际买到的钱，不滞留余额
   var BS_MAX = 20, bsNote = null, bsNoteAt = 0;
   function bsCheap(list) { return list.filter(function (it) { return !it.expired && !(account && it.maker === account); }).sort(function (a, b) { return a.price < b.price ? -1 : a.price > b.price ? 1 : a.id - b.id; }); }
   function bsDai(w) { return Number(w / 10n ** 12n) / 1e6; }
   function bsPay(it) { return it.price + it.price * 3n / 100n; }
   function bsNoteHtml() { return bsNote && Date.now() - bsNoteAt < 180000 ? '<div class="nm-bs-done' + (/^⚠️/.test(bsNote[0]) ? " nm-bs-warn" : "") + '">' + bsNote.map(function (t) { return "<p>" + esc(t) + "</p>"; }).join("") + "</div>" : ""; }
-  function bsSeq(arr, fn) { return arr.reduce(function (p, x, i) { return p.then(function () { return fn(x, i); }); }, Promise.resolve()); }
+  function encNameSweep(items, minGot, deadline) {
+    var n = items.length, step = (1 + n) * 32, off0 = 160, off1 = off0 + step, off2 = off1 + step;
+    return SEL_NM_SWEEP + u256(off0) + u256(off1) + u256(off2) + u256(minGot) + u256(deadline) +
+      u256(n) + items.map(function (it) { return A.pad(it.O); }).join("") +
+      u256(n) + items.map(function (it) { return u256(it.id); }).join("") +
+      u256(n) + items.map(function (it) { return u256(bsPay(it)); }).join("");
+  }
+  function parseSwept(rc, buyer) {
+    if (!rc) return null;
+    if (rc.status === false || rc.status === 0) return { failed: true };
+    if (typeof rc.status === "string" && /^0x[0-9a-fA-F]+$|^\d+$/.test(rc.status.trim())) {
+      try { if (BigInt(rc.status.trim()) === 0n) return { failed: true }; } catch (e) { /* 忽略非数值状态 */ }
+    }
+    var ls = rc.logs || [], who = String(buyer || account || "").toLowerCase();
+    for (var i = ls.length - 1; i >= 0; i--) {
+      var l = ls[i];
+      if (String(l.address || "").toLowerCase() === NAME_SWEEP && l.topics && String(l.topics[0] || "").toLowerCase() === T_NAME_SWEPT && l.topics.length >= 2 && l.data && l.data.length >= 130) {
+        var evBuyer = ("0x" + String(l.topics[1]).slice(26)).toLowerCase();
+        if (who && evBuyer !== who) continue;
+        return { got: Number(BigInt("0x" + l.data.slice(2, 66))), paid: BigInt("0x" + l.data.slice(66, 130)) };
+      }
+    }
+    // 兜底：若 NameSwept 缺失但存在归属当前买家的 NameBought 日志，按 NameBought 汇总真实成交数与实付额
+    var bgot = 0, bpaid = 0n;
+    for (var j = 0; j < ls.length; j++) {
+      var b = ls[j];
+      if (String(b.address || "").toLowerCase() === NAME_SWEEP && b.topics && String(b.topics[0] || "").toLowerCase() === T_NAME_BOUGHT && b.topics.length >= 4 && b.data && b.data.length >= 194) {
+        var bBuyer = ("0x" + String(b.topics[3]).slice(26)).toLowerCase();
+        if (who && bBuyer !== who) continue;
+        bgot++; bpaid += BigInt("0x" + b.data.slice(66, 130)) + BigInt("0x" + b.data.slice(130, 194));
+      }
+    }
+    return bgot > 0 ? { got: bgot, paid: bpaid } : null;
+  }
+  function fetchSweptReceipt(h, buyer) {
+    var get1 = function () { return W.rpcOn("anubis", "eth_getTransactionReceipt", [h]).catch(function () { return null; }); };
+    return get1().then(function (rc) {
+      if (rc) return parseSwept(rc, buyer);
+      return new Promise(function (ok) { setTimeout(ok, 1500); }).then(get1).then(function (rc2) { return parseSwept(rc2, buyer); });
+    });
+  }
   function sweepBox(list, kind) {
     var box = document.getElementById("nm-bs"); if (!box) return;
     if (box.querySelector(".nm-bs")) { box.innerHTML = ""; return; } // 再点一次收起
@@ -1672,20 +1747,19 @@
         '<div class="nm-bs-n">' + opts.map(function (k) { return '<button type="button" data-bn="' + k + '"' + (k === n ? ' class="on"' : "") + ">" + (k === all.length ? "全部 " + k + " 个" : k + " 个") + "</button>"; }).join("") + "</div>" +
         '<ol class="nm-bs-l">' + picks.map(function (it) { return "<li><span>" + esc(it.label) + "." + it.t + (it.gno > 0 ? " <i>🌟 #" + it.gno + "</i>" : "") + "</span><b>" + bsDai(it.price) + "</b></li>"; }).join("") + "</ol>" +
         '<p class="nm-bs-sum"><b>共 ' + n + " 个 · 你一共付 " + bsDai(pay) + " DAI</b><small>标价合计 " + bsDai(sum) + " DAI + 3% 手续费</small></p>" +
-        '<div class="nm-bs-b"><button type="button" class="nm-go" id="nm-bs-ok">🧹 确认扫 ' + n + ' 个</button><button type="button" class="ghost" id="nm-bs-no">取消</button></div>' +
+        '<div class="nm-bs-b"><button type="button" class="nm-go" id="nm-bs-ok">🧹 确认扫 ' + n + ' 个（1 次确认）</button><button type="button" class="ghost" id="nm-bs-no">取消</button></div>' +
         '<p class="nm-st" id="nm-bs-st"></p>' +
-        '<p class="muted nm-bs-tip">钱包会先让你授权一次（不扣钱），再付款。钱包不支持一次付完的，会一个名字确认一次。中途被别人先买走的自动跳过，不扣那一个的钱。</p></div>';
+        '<p class="muted nm-bs-tip">通过链上批量扫单合约一笔交易买完，钱包只需确认 1 次（首次使用需多点 1 次免费授权，以后每次扫单都只要确认 1 次）。中途被别人先买走的自动跳过，只扣实际买到的钱。</p></div>';
       box.querySelectorAll("[data-bn]").forEach(function (b) { b.onclick = function () { if (busy) return; n = Number(b.getAttribute("data-bn")); paint(); }; });
       box.querySelector("#nm-bs-no").onclick = function () { if (!busy) box.innerHTML = ""; };
       var ok = box.querySelector("#nm-bs-ok"), st = box.querySelector("#nm-bs-st"), say = function (t) { st.textContent = t; };
       ok.onclick = function () {
         if (busy) return; busy = true; ok.disabled = true;
         sweepRun(picks, say).then(function (r) {
-          var m = [r.got ? "✅ 扫单完成：买到 " + r.got + " 个，一共付了 " + bsDai(r.paid) + " DAI" : "⚠️ 一个也没买到，没有扣你的钱"];
-          if (r.skip) m.push(r.skip + " 个已被别人买走或下架，自动跳过，没扣那几个的钱");
-          if (r.stop) m.push("你在钱包里点了取消，后面的没有买");
-          if (r.poor) m.push("DAI 不够了，后面的没有买");
-          if (r.got) m.push("买到的名字已经在你钱包里，下方「🧾 域名订单查询」能看到");
+          var m = [r.unparsed ? "⚠️ 扫单交易已提交，但暂未解析到结算回执；请自行在钱包或下方「🧾 域名订单查询」核对实际成交与扣款"
+            : r.got ? "✅ 扫单完成：一笔买到 " + r.got + " 个，一共付了 " + bsDai(r.paid) + " DAI" : "⚠️ 一个也没买到，没有扣你的钱"];
+          if (!r.unparsed && r.skip) m.push(r.skip + " 个已被别人买走或下架，自动跳过，没扣那几个的钱");
+          if (!r.unparsed && r.got) m.push("买到的名字已经在你钱包里，下方「🧾 域名订单查询」能看到");
           bsNote = m; bsNoteAt = Date.now(); market(); ordAfter();
         }, function (e) {
           busy = false; ok.disabled = false; say("");
@@ -1699,40 +1773,57 @@
     box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
   function sweepRun(picks, say) {
-    var res = { got: 0, paid: 0n, skip: 0, stop: false, poor: false }, NO = /reject|denied|cancel|取消|拒绝/i;
+    var res = { got: 0, paid: 0n, skip: 0, unparsed: false }, NO = /reject|denied|cancel|取消|拒绝/i;
     return connect().then(function () { say("正在核对最新挂单和余额…"); return listings(true); }).then(function (fresh) {
       var live = {}; fresh.forEach(function (x) { if (!x.expired) live[x.t + ":" + x.id] = x; });
       var ok = picks.filter(function (it) { var x = live[it.t + ":" + it.id]; return x && x.price === it.price && x.maker !== account; });
       res.skip = picks.length - ok.length;
       if (!ok.length) { var gone = new Error("stale"); gone.bsStale = true; throw gone; }
-      var need = {}, total = 0n;
-      ok.forEach(function (it) { need[it.O] = (need[it.O] || 0n) + bsPay(it); total += bsPay(it); });
-      var Os = Object.keys(need);
-      return W.rpcOn("anubis", "eth_getBalance", [account, "latest"]).then(BigInt, function () { return -1n; }).then(function (bal) {
-        if (bal >= 0n && bal < total) throw new Error("DAI 不够：这 " + ok.length + " 个一共要 " + bsDai(total) + " DAI，你钱包里有 " + bsDai(bal) + " DAI。少选几个再试");
-        tipN = 0; tipAt = Date.now(); tipTotal = ok.length + Os.length;
-        return bsSeq(Os, function (O) {
-          return W.rpcOn("anubis", "eth_call", [{ to: DAI, data: SEL.allowance + A.pad(account) + A.pad(O) }, "latest"]).then(function (a) {
-            if (BigInt(a) < need[O]) return tx(DAI, SEL.approve + A.pad(O) + u256(need[O]), say, "🔒 第 1 步：授权市场合约收 " + bsDai(need[O]) + " DAI（含 3% 手续费，只授权这一次扫单的总额）。请在钱包确认");
-          });
-        });
-      }).then(function () {
-        var one = function () {
-          return bsSeq(ok, function (it, i) {
-            if (res.stop || res.poor) return;
-            return tx(it.O, SEL.oBuy + u256(it.id) + u256(bsPay(it)), say, "🔒 付款买第 " + (i + 1) + " / " + ok.length + " 个：" + it.label + "." + it.t + "，名字直接到你钱包。请在钱包确认").then(function () { res.got++; res.paid += bsPay(it); }, function (e) {
-              var m = String((e && e.message) || e);
-              if (/DAI 不够/.test(m)) res.poor = true; else if (NO.test(m) || (e && e.code === 4001)) res.stop = true; else res.skip++; // 其余 = 这张单已被买走 / 下架，跳过
-            });
-          });
+      var total = 0n;
+      ok.forEach(function (it) { total += bsPay(it); });
+      var gasBuf = ok.length <= 3 ? 10000000000000000n : 40000000000000000n; // 预留 0.01–0.04 DAI 付 Gas（20 单满载实测约 0.022 DAI）
+      return Promise.all([
+        W.rpcOn("anubis", "eth_call", [{ to: DAI, data: "0x70a08231" + A.pad(account) }, "latest"]).then(BigInt).catch(function () { return -1n; }),
+        W.rpcOn("anubis", "eth_call", [{ to: DAI, data: SEL.allowance + A.pad(account) + A.pad(NAME_SWEEP) }, "latest"]).then(BigInt).catch(function () { return 0n; })
+      ]).then(function (x) {
+        var bal = x[0], alw = x[1];
+        if (bal >= 0n && bal < total + gasBuf) throw new Error("DAI 不够：这 " + ok.length + " 个一共要 " + bsDai(total) + " DAI（另留约 " + bsDai(gasBuf) + " DAI 付 Gas），你钱包里有 " + bsDai(bal) + " DAI。少选几个再试");
+        var sweepMsg = "🧹 确认付款：一笔买下 " + ok.length + " 个域名（最多付 " + bsDai(total) + " DAI，含 3% 手续费；已被买走的自动跳过不扣钱）。请在钱包确认";
+        var applyParsed = function (s) {
+          if (s && s.failed) throw new Error("扫单交易链上执行失败，未扣域名款（仅消耗少量 Gas）");
+          if (s && s.got > 0) { res.got = s.got; res.paid = s.paid; res.skip = Math.max(0, picks.length - s.got); }
+          else { res.unparsed = true; }
         };
-        if (ok.length < 2) return one();
-        return sendCalls(ok.map(function (it) { return { to: it.O, data: SEL.oBuy + u256(it.id) + u256(bsPay(it)) }; }), say).then(function (done) {
-          if (done) { res.got = ok.length; res.paid = total; return; }
-          return one();
+        var runSweep = function () {
+          var data = encNameSweep(ok, 1, Math.floor(Date.now() / 1000) + 600);
+          return tx(NAME_SWEEP, data, say, sweepMsg).then(function (h) { return fetchSweptReceipt(h, account); }).then(applyParsed);
+        };
+        if (alw >= total) {
+          tipN = 0; tipAt = Date.now(); tipTotal = 1;
+          return runSweep();
+        }
+        // 首次使用尚未授权：先试钱包原生 EIP-5792 原子打包（授权 + 扫单 1 次确认）；仅在钱包明确不支持或未提交时才降级为两步，已受理批次绝不重复提交
+        var appData = SEL.approve + A.pad(NAME_SWEEP) + u256(MAX_UINT);
+        var batchData = encNameSweep(ok, 1, Math.floor(Date.now() / 1000) + 600);
+        var twoStep = function () {
+          tipN = 0; tipAt = Date.now(); tipTotal = 2;
+          return tx(DAI, appData, say, "🔒 首次授权 DAI 额度给域名批量扫单合约（不扣钱，只需一次，以后每次扫单只要确认 1 次；合约无管理员且仅在你本人扫单时按实买金额扣款）。请在钱包确认").then(runSweep);
+        };
+        return sendCalls([{ to: DAI, data: appData }, { to: NAME_SWEEP, data: batchData }], say).then(function (st) {
+          if (!st) return twoStep();
+          var rcs = (st && st.receipts) || [], found = null, txHash = "";
+          for (var i = rcs.length - 1; i >= 0 && !found; i--) {
+            var p = parseSwept(rcs[i], account);
+            if (p) found = p;
+            if (!txHash && rcs[i] && rcs[i].transactionHash) txHash = rcs[i].transactionHash;
+          }
+          if (found) { applyParsed(found); return; }
+          if (txHash) return fetchSweptReceipt(txHash, account).then(applyParsed);
+          res.unparsed = true;
         }, function (e) {
-          if (NO.test(String((e && e.message) || e)) || (e && e.code === 4001)) { res.stop = true; return; }
-          say("一次付完没成功，改成一个一个确认"); return one();
+          if (NO.test(String((e && e.message) || e)) || (e && e.code === 4001)) throw e;
+          if (e && e.batchSubmitted) throw new Error("打包交易已提交，等待回执超时或状态异常；请先在钱包或下方「🧾 域名订单查询」核对是否已成交，避免重复提交");
+          return twoStep();
         });
       });
     }).then(function () { return res; });

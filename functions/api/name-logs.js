@@ -5,15 +5,18 @@ import { RPCS } from "../../lib/teamlib.js";
 
 const NAMES = { "0xbc408e9d7350967e7247c917a086cb4ece0ed988": 18161697, "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3": 18161710 };
 const OTC = { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 18161697, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 18161710 };
+const NAME_SWEEP = "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e", NAME_SWEEP_START = 21513929;
 const T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a";
 const T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const T_FILL = "0xdef4cdb91e8c5e2777b0bf9645ce2c7e0b64a3b3fb94e37c6d78cde1043f80cb";
 const T_CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff"; // 挂单 Created(id, maker, sell, tokenId, price, expiry)：订单查询用来找卖家 / 买家
+const T_NAME_BOUGHT = "0xe289b66243dd752e329230e70faee25e16a1a962b79df1ab216a90ccb71f8c02"; // 域名扫单路由 NameBought(market, orderId, buyer, tokenId, price, fee)：订单查询还原真实买家
 const STEP = 5000, MAX_RANGES = 40;
 
 function startOf(a, t) {
   if (NAMES[a] && (t === T_REG || t === T_XFER)) return NAMES[a];
   if (OTC[a] && (t === T_FILL || t === T_CREATED)) return OTC[a];
+  if (a === NAME_SWEEP && t === T_NAME_BOUGHT) return NAME_SWEEP_START;
   return 0;
 }
 async function rpc(method, params) {
