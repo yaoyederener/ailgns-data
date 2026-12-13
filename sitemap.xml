@@ -755,6 +755,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261212/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261213/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261213/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/en/bridge/</loc>
     <lastmod>2026-12-12</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bridge/"/>
@@ -1383,6 +1392,15 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261212/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261212/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261212/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261213/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261213/"/>
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/</loc>
@@ -2033,6 +2051,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261212/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261213/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261213/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/hi/</loc>
     <lastmod>2026-12-13</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
@@ -2679,5 +2706,14 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261212/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261212/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261212/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261213/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/origindefi-awakehelix-qa-20261213/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origindefi-awakehelix-qa-20261213/"/>
   </url>
 </urlset>
