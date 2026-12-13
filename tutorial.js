@@ -104,6 +104,9 @@
   }
   function fetchMeetingPlay(item) {
     if (!item) return Promise.resolve(null);
+    if (item.audio) {
+      return Promise.resolve({ ok: true, id: item.id, kind: "audio", audio: item.audio });
+    }
     if (item.cfBase) {
       return Promise.resolve({ ok: true, id: item.id, kind: "stream", iframe: item.cfBase + "/iframe?autoplay=true&preload=true" });
     }
@@ -230,7 +233,7 @@
     var seg = location.hash.split("/")[2] || "";
     if (seg === "admin") return admin(id);
     var initSeg = seg.split("?")[0] || "";
-    A.app.innerHTML = '<section class="card vdg"><h2>🎬 视频教程</h2><p class="muted">不会操作的，点下面的视频跟着做；每日社区会议回放可在「🎙️ 会议视频」随时观看。看完还不会，点「📮 问题反馈」找客服。</p><div id="vdg-list"><p class="muted">读取中…</p></div></section>';
+    A.app.innerHTML = '<section class="card vdg"><h2>🎬 视频教程</h2><p class="muted">不会操作的，点下面的视频跟着做；每日社区早会、午会、晚会音视频回放可在「🎙️ 会议回放」随时收听观看。看完还不会，点「📮 问题反馈」找客服。</p><div id="vdg-list"><p class="muted">读取中…</p></div></section>';
     Promise.all([
       fetchMeetings(false),
       fetch("/api/tutorial?list=1").then(function (r) { return r.json(); }, function () { return { list: [] }; })
@@ -242,13 +245,13 @@
       if (!el) return;
       if (!meetList.length && !list.length) { el.innerHTML = '<p class="muted">教程视频正在录制，过几天再来看。着急的话点「📮 问题反馈」，客服教你。</p>'; return; }
 
-      var cur = "", activeKey = -1, openVidId = "", activePlayId = "", activeMeetId = "", activePlay = null, playLoading = false, playErr = "", meetQuery = "", meetLimit = 24, refreshing = false;
+      var cur = "", activeKey = -1, openVidId = "", activePlayId = "", activeMeetId = "", activePlay = null, playLoading = false, playErr = "", meetQuery = "", meetKind = "all", meetLimit = 24, refreshing = false;
       void activePlayId;
       if (initSeg === "meetings" || initSeg === "meet") cur = "meet";
-      else if (/^m-\d+$/.test(initSeg)) { cur = "meet"; activeMeetId = initSeg.slice(2); }
+      else if (/^m-(?:a-)?\d+$/.test(initSeg)) { cur = "meet"; activeMeetId = initSeg.slice(2); }
 
       function pauseOthers(except) {
-        Array.prototype.forEach.call(el.querySelectorAll("video"), function (v) {
+        Array.prototype.forEach.call(el.querySelectorAll("video, audio"), function (v) {
           if (v !== except) { try { v.pause(); } catch (e) {} }
         });
       }
@@ -258,9 +261,14 @@
         try { window.scrollTo({ top: Math.max(0, top), behavior: "smooth" }); } catch (e) { window.scrollTo(0, Math.max(0, top)); }
       }
       function filteredMeetings() {
-        if (!meetQuery) return meetList;
+        var base = meetKind === "all" ? meetList : meetList.filter(function (x) {
+          return meetKind === "audio" ? x.kind === "audio" : x.kind !== "audio";
+        });
+        if (!meetQuery) return base;
         var q = meetQuery.toLowerCase();
-        return meetList.filter(function (x) { return String(x.title || "").toLowerCase().indexOf(q) >= 0; });
+        return base.filter(function (x) {
+          return String(x.title || "").toLowerCase().indexOf(q) >= 0 || String(x.date || "").indexOf(q) >= 0;
+        });
       }
       function openMeeting(mid) {
         var item = null;
@@ -294,46 +302,63 @@
         var prevItem = activePos > 0 ? pool[activePos - 1] : null;
         var nextItem = activePos >= 0 && activePos + 1 < pool.length ? pool[activePos + 1] : null;
         var shareUrl = "https://ailgns.dev/#/videos/m-" + encodeURIComponent(activeItem.id);
-        var playerHtml = "", canFull = false;
+        var isAudio = activeItem.kind === "audio" || !!(activePlay && activePlay.audio);
+        var playerHtml = "", canFull = false, audioUrl = "";
         if (playLoading) {
-          playerHtml = '<div class="vdm-loading">⏳ 正在加载高清会议视频…</div>';
+          playerHtml = '<div class="vdm-pbox" id="vdm-pbox"><div class="vdm-loading">⏳ 正在加载会议回放…</div></div>';
         } else if (playErr) {
-          playerHtml = '<div class="vdm-loading"><span>⚠️ ' + esc(playErr) + '</span><button type="button" class="nm-go" id="vdm-retry">🔄 重试播放</button></div>';
+          playerHtml = '<div class="vdm-pbox" id="vdm-pbox"><div class="vdm-loading"><span>⚠️ ' + esc(playErr) + '</span><button type="button" class="nm-go" id="vdm-retry">🔄 重试播放</button></div></div>';
+        } else if (activePlay && activePlay.audio) {
+          audioUrl = activePlay.audio;
+          playerHtml = '<div class="vdm-abox">' +
+            '<div class="vdm-ahead">' +
+            (activeItem.thumb ? '<img class="vdm-acov" src="' + esc(activeItem.thumb) + '" alt="" referrerpolicy="no-referrer">' : '<div class="vdm-acov vdm-acov-fb" aria-hidden="true">🎧</div>') +
+            '<div class="vdm-ainfo"><span class="vdm-atag">🎧 每日会议录音 · MP3</span>' +
+            (activeItem.date ? '<span class="vdm-adate">' + esc(activeItem.date) + '</span>' : '') +
+            '<p class="vdm-atip">支持熄屏后台收听与拖动进度条</p></div></div>' +
+            '<audio class="vdm-aud" controls autoplay preload="metadata" src="' + esc(audioUrl) + '"></audio>' +
+            '</div>';
         } else if (activePlay && activePlay.iframe) {
-          playerHtml = '<iframe src="' + esc(activePlay.iframe) + '" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>';
           canFull = true;
+          playerHtml = '<div class="vdm-pbox" id="vdm-pbox"><iframe src="' + esc(activePlay.iframe) + '" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>' + FULL_X + '</div>';
         } else if (activePlay && activePlay.video) {
-          playerHtml = '<video controls autoplay playsinline src="' + esc(activePlay.video) + '"></video>';
           canFull = true;
+          playerHtml = '<div class="vdm-pbox" id="vdm-pbox"><video controls autoplay playsinline src="' + esc(activePlay.video) + '"></video>' + FULL_X + '</div>';
         }
         return '<div class="vdm-stage" id="vdm-stage">' +
-          '<div class="vdm-st-head"><div><span class="vdm-badge">🎙️ 会议回放</span>' +
+          '<div class="vdm-st-head"><div><span class="vdm-badge' + (isAudio ? ' au' : '') + '">' + (isAudio ? '🎧 会议音频' : '🎙️ 会议视频') + '</span>' +
+          (activeItem.date ? '<span class="vdm-meta">📅 ' + esc(activeItem.date) + '</span>' : '') +
           (activeItem.views ? '<span class="vdm-meta">👁 ' + Number(activeItem.views).toLocaleString("en-US") + ' 次观看</span>' : '') + '</div>' +
           '<button type="button" class="ghost vdm-close" id="vdm-close">收起 ✕</button></div>' +
           '<h4 data-nobrand="1">' + esc(activeItem.title) + '</h4>' +
-          '<div class="vdm-pbox" id="vdm-pbox">' + playerHtml + (canFull ? FULL_X : '') + '</div>' +
+          playerHtml +
           '<div class="vdm-act">' +
           (canFull ? fullBtn("vdm-pbox") : '') +
+          (audioUrl ? '<a class="ghost vdm-dlbtn" href="' + esc(audioUrl) + '" target="_blank" rel="noopener" download>⬇️ 下载音频</a>' : '') +
           (prevItem ? '<button type="button" class="ghost vdm-nav" data-mid="' + esc(prevItem.id) + '">◀ 上一集</button>' : '') +
           (nextItem ? '<button type="button" class="nm-go vdm-next" data-mid="' + esc(nextItem.id) + '">下一集 ▶</button>' : '') +
           '<button type="button" class="ghost" id="vdm-copy" data-url="' + esc(shareUrl) + '">📋 复制本集链接</button>' +
           '</div>' +
-          '<p class="vdm-dl">📥 会议视频存在 LGNS 官方的视频服务器上，官方没有开放下载，本站也下载不了；随时回这一页点开就能看，想转给朋友点「📋 复制本集链接」。</p>' +
+          (isAudio
+            ? '<p class="vdm-dl">🎧 每日早会、午会、晚会音频每 10 分钟自动同步，点「⬇️ 下载音频」可保存到本地离线收听，想转给朋友点「📋 复制本集链接」。</p>'
+            : '<p class="vdm-dl">📥 会议视频存在 LGNS 官方的视频服务器上，官方没有开放下载，本站也下载不了；随时回这一页点开就能看，想转给朋友点「📋 复制本集链接」。</p>') +
           '</div>';
       }
 
       function renderMeetCards(items) {
         return '<div class="vdm-grid">' + items.map(function (it) {
           var on = String(it.id) === activeMeetId;
-          var tag = it.kind === "bili" ? "B站精选" : "高清回放";
+          var isAu = it.kind === "audio";
+          var tag = isAu ? "🎧 音频" : (it.kind === "bili" ? "B站精选" : "🎬 视频");
+          var tagCls = isAu ? " au" : (it.kind === "bili" ? " bi" : "");
           return '<button type="button" class="vdm-card' + (on ? ' on' : '') + '" data-mid="' + esc(it.id) + '">' +
             '<div class="vdm-thumb">' +
             (it.thumb ? '<img src="' + esc(it.thumb) + '" alt="' + esc(it.title) + '" loading="lazy" referrerpolicy="no-referrer">' : '') +
-            '<span class="vdm-play" aria-hidden="true">▶</span>' +
-            '<span class="vdm-tag' + (it.kind === "bili" ? ' bi' : '') + '">' + (on ? '🔊 播放中' : tag) + '</span>' +
+            '<span class="vdm-play' + (isAu ? ' au' : '') + '" aria-hidden="true">' + (isAu ? '🎧' : '▶') + '</span>' +
+            '<span class="vdm-tag' + tagCls + '">' + (on ? '🔊 播放中' : tag) + '</span>' +
             '</div>' +
             '<div class="vdm-cinfo"><b data-nobrand="1">' + esc(it.title) + '</b>' +
-            (it.views ? '<small>👁 ' + Number(it.views).toLocaleString("en-US") + '</small>' : '') +
+            (it.date || it.views ? '<small>' + (it.date ? esc(it.date) : '') + (it.date && it.views ? ' · ' : '') + (it.views ? '👁 ' + Number(it.views).toLocaleString("en-US") : '') + '</small>' : '') +
             '</div></button>';
         }).join("") + '</div>';
       }
@@ -345,7 +370,7 @@
           ["", "全部", list.length + meetList.length],
           ["otc", "本站操作", list.filter(function (x) { return catOf(x) === "otc"; }).length],
           ["off", "官网操作", list.filter(function (x) { return catOf(x) === "off"; }).length],
-          ["meet", "会议视频", meetList.length]
+          ["meet", "会议回放", meetList.length]
         ];
         var tabs = '<div class="vdc-tabs">' + tabDefs.map(function (c) {
           return '<button type="button" data-c="' + c[0] + '"' + (cur === c[0] ? ' class="on"' : "") + ">" + c[1] + "<small>" + c[2] + "</small></button>";
@@ -356,22 +381,29 @@
           var fm = filteredMeetings();
           var visible = fm.slice(0, meetLimit);
           var leftCnt = Math.max(0, fm.length - visible.length);
+          var auTotal = meetList.filter(function (x) { return x.kind === "audio"; }).length;
+          var vdTotal = meetList.length - auTotal;
+          var subTabs = '<div class="vdm-subtabs">' +
+            [["all", "全部回放", meetList.length], ["audio", "🎧 每日音频", auTotal], ["video", "🎬 精选视频", vdTotal]].map(function (t) {
+              return '<button type="button" class="vdm-sub' + (meetKind === t[0] ? ' on' : '') + '" data-mk="' + t[0] + '">' + t[1] + ' <small>' + t[2] + '</small></button>';
+            }).join("") + '</div>';
           meetHtml = '<div class="vdm-sec">' +
             '<div class="vdm-hd"><h3>🎙️ 社区会议回放<small>' + fm.length + ' 集</small></h3>' +
             '<div class="vdm-hdr">' +
             '<span class="vdm-sync">⚡ 自动同步' + (meetBox.updatedAt ? ' · ' + esc(meetBox.updatedAt.slice(5)) : '') + '</span>' +
             '<button type="button" class="ghost vdm-ref" id="vdm-ref"' + (refreshing ? ' disabled' : '') + '>' + (refreshing ? '同步中…' : '🔄 同步最新') + '</button>' +
             '</div></div>' +
-            '<div class="vdm-search"><input type="search" id="vdm-q" value="' + esc(meetQuery) + '" placeholder="🔍 搜日期、讲师或主题（如：12月1日、Helix、晚会、局长）">' +
+            subTabs +
+            '<div class="vdm-search"><input type="search" id="vdm-q" value="' + esc(meetQuery) + '" placeholder="🔍 搜日期、讲师或主题（如：12月13日、午会、晚会、Helix）">' +
             (meetQuery ? '<button type="button" class="vdm-clr" id="vdm-clr" aria-label="清空">✕</button>' : '') + '</div>' +
             renderMeetStage(fm) +
-            (visible.length ? renderMeetCards(visible) : '<p class="muted vdm-empty">没搜到相关会议视频，换个关键词试试。</p>') +
-            (leftCnt > 0 ? '<div class="vdm-more"><button type="button" class="ghost" id="vdm-more">加载更多会议视频（还有 ' + leftCnt + ' 集）</button></div>' : '') +
+            (visible.length ? renderMeetCards(visible) : '<p class="muted vdm-empty">没搜到相关会议回放，换个关键词试试。</p>') +
+            (leftCnt > 0 ? '<div class="vdm-more"><button type="button" class="ghost" id="vdm-more">加载更多会议回放（还有 ' + leftCnt + ' 集）</button></div>' : '') +
             '</div>';
         } else if (cur === "" && meetList.length) {
           var preview = meetList.slice(0, 6);
           meetHtml = '<div class="vdm-sec vdm-below">' +
-            '<div class="vdm-hd"><h3>🎙️ 最新会议视频<small>' + meetList.length + ' 集</small></h3>' +
+            '<div class="vdm-hd"><h3>🎙️ 最新会议回放<small>' + meetList.length + ' 集</small></h3>' +
             '<button type="button" class="nm-go vdm-all" id="vdm-all">查看全部 ' + meetList.length + ' 集 →</button></div>' +
             renderMeetStage(meetList) +
             renderMeetCards(preview) +
@@ -431,6 +463,9 @@
         Array.prototype.forEach.call(el.querySelectorAll("[data-mid]"), function (b) {
           b.onclick = function () { openMeeting(b.getAttribute("data-mid")); };
         });
+        Array.prototype.forEach.call(el.querySelectorAll("[data-mk]"), function (b) {
+          b.onclick = function () { meetKind = b.getAttribute("data-mk") || "all"; meetLimit = 24; draw(); };
+        });
         var cl = document.getElementById("vdm-close");
         if (cl) cl.onclick = function () { activeMeetId = ""; activePlay = null; playErr = ""; draw(); };
         var rt = document.getElementById("vdm-retry");
@@ -478,8 +513,11 @@
           };
         });
 
-        var vs = el.querySelectorAll("video");
-        Array.prototype.forEach.call(vs, function (v) { v.addEventListener("play", function () { pauseOthers(v); }); vidGuard(v); });
+        var vs = el.querySelectorAll("video, audio");
+        Array.prototype.forEach.call(vs, function (v) {
+          v.addEventListener("play", function () { pauseOthers(v); });
+          if (v.tagName === "VIDEO") vidGuard(v);
+        });
       }
       draw();
       if (activeMeetId) openMeeting(activeMeetId);
