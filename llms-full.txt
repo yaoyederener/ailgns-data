@@ -576,6 +576,7 @@ Questions are drawn from site support. OTC fees, expiry refunds and price checks
 
 - [🎮 中文游戏大厅](https://ailgns.dev/play/) · [English Arcade](https://ailgns.dev/play/en/) · [한국어 아케이드](https://ailgns.dev/play/ko/) · [हिन्दी आर्केड](https://ailgns.dev/play/hi/)
 - Zero downloads, zero ads, instant mobile & desktop play; optional DAI / AiLGNS / LGNS Arcade Coins for in-game power-ups & global leaderboards.
+- [螺丝拆解大师](https://ailgns.dev/play/screw-jam-steel/) | [Screw Jam Steel](https://ailgns.dev/play/en/screw-jam-steel/) | [스크류 잼 스틸](https://ailgns.dev/play/ko/screw-jam-steel/) | [स्क्रू जैम स्टील](https://ailgns.dev/play/hi/screw-jam-steel/)
 - [泰坦熔炉金库](https://ailgns.dev/play/vault-of-the-titan-forge/) | [Vault of the Titan Forge](https://ailgns.dev/play/en/vault-of-the-titan-forge/) | [타이탄 대장간 금고](https://ailgns.dev/play/ko/vault-of-the-titan-forge/) | [टाइटन फोर्ज वॉल्ट](https://ailgns.dev/play/hi/vault-of-the-titan-forge/)
 - [余烬熔炉 50倍](https://ailgns.dev/play/emberforge-vault-50x/) | [Emberforge Vault 50x](https://ailgns.dev/play/en/emberforge-vault-50x/) | [엠버포지 볼트 50배](https://ailgns.dev/play/ko/emberforge-vault-50x/) | [एम्बरफोर्ज वॉल्ट 50x](https://ailgns.dev/play/hi/emberforge-vault-50x/)
 - [霓虹金库 50倍](https://ailgns.dev/play/neon-nexus-50x/) | [Neon Nexus 50x](https://ailgns.dev/play/en/neon-nexus-50x/) | [네온 넥서스 50배](https://ailgns.dev/play/ko/neon-nexus-50x/) | [नियॉन नेक्सस 50x](https://ailgns.dev/play/hi/neon-nexus-50x/)
