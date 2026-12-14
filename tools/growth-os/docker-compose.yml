@@ -16,7 +16,7 @@ services:
       GROWTH_MAX_TASKS_PER_SLOT: "1"
       GEO_MODEL: "deepseek-chat"
       GEO_API_BASE: "https://api.deepseek.com"
-      GEMINI_MODEL: "gemini-2.5-flash"
+      GEMINI_MODEL: "gemini-4-carbon"
     volumes:
       - /opt/ailgns-growth-os/repos:/workspaces
       - /opt/ailgns-growth-os/keys:/keys:ro

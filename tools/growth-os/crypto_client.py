@@ -123,7 +123,7 @@ def call_gemini(prompt: str, system: str = "", search_grounding: bool = False, m
     gm_tok = os.environ.get("GEMINI_API_KEY", "").strip()
     if not gm_tok:
         raise RuntimeError("GEMINI_API_KEY not set")
-    mdl = model or os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
+    mdl = model or os.environ.get("GEMINI_MODEL", "gemini-4-carbon")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{mdl}:generateContent"
     payload: Dict[str, Any] = {
         "contents": [{"role": "user", "parts": [{"text": prompt}]}],
