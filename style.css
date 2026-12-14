@@ -11896,29 +11896,7 @@ html.night .lm-aud-chk.warn { background: rgba(120, 53, 15, .36); border-color: 
   .lm-m-acts .en-go, .lm-m-acts .en-un-btn { flex: 0 0 auto; width: 100%; }
 }
 
-/* ✨ 2026-12-14 LP 拼车旗舰重塑（GPT-6.3 Astra 视觉规范：高光深紫倒计时舞台 × 香槟金高光 × 后台 1·2·3·4 小白数字指挥台） */
-/* 顶栏视觉减噪（仅作用域 #lm-root）：非当前顶栏改为柔白玻璃深字让位给倒计时舞台与指挥台，仅当前项保持品牌渐变 */
-body:has(#lm-root) .tabs a:not(.on) {
-  background: rgba(255, 255, 255, .78) !important;
-  color: #473678 !important; -webkit-text-fill-color: #473678 !important;
-  border: 1px solid rgba(109, 40, 217, .12);
-  box-shadow: none !important;
-  filter: none; opacity: 1;
-}
-body:has(#lm-root) .tabs a:not(.on) svg { stroke: #625296 !important; color: #625296 !important; }
-body:has(#lm-root) .tabs a:not(.on) i { display: none !important; }
-body:has(#lm-root) .tabs a.on {
-  filter: none; opacity: 1;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .55), 0 3px 10px rgba(109, 40, 217, .16) !important;
-}
-html.night body:has(#lm-root) .tabs a:not(.on) {
-  background: rgba(39, 35, 58, .82) !important;
-  color: #b7b0d0 !important; -webkit-text-fill-color: #b7b0d0 !important;
-  border-color: rgba(167, 139, 250, .2);
-}
-body:has(#lm-root) .menu-btn { border-color: transparent !important; box-shadow: none !important; background: transparent !important; }
-body:has(#lm-root) .menu-btn.nudge::after { display: none !important; }
-body:has(#lm-root) .menu-btn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
+/* ✨ 2026-12-14 LP 拼车旗舰重塑（保留全站统一彩色顶栏药丸与角标，不改栏目颜色） */
 @media (max-width: 1380px) {
   body:has(#lm-root) .cb:not(.open) { display: none !important; }
 }
@@ -12098,21 +12076,6 @@ html.night .lm-br-sum { background: rgba(46, 26, 94, .45); border-color: rgba(16
 body:has(.lm-wiz) .cb:not(.open) { display: none !important; }
 @media (max-width: 900px) {
   .lm-wiz-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 760px) {
-  body:has(#lm-root) .top { padding: 0; }
-  body:has(#lm-root) .top-in { padding-top: 4px; padding-bottom: 4px; row-gap: 4px; }
-  body:has(#lm-root) .menu-btn { border: 1px solid transparent !important; box-shadow: none !important; background: transparent !important; min-height: 44px; }
-  body:has(#lm-root) .menu-btn.nudge::after { display: none !important; }
-  body:has(#lm-root) .menu-btn:focus-visible { outline: 2px solid #7c3aed; outline-offset: 2px; }
-  body:has(#lm-root) .brand { padding-left: 8px; }
-  body:has(#lm-root) .brand-t small { display: none !important; }
-  body:has(#lm-root) .top-r .app-btn, body:has(#lm-root) .top-r .hd-tk { display: none !important; }
-  body:has(#lm-root) .top-r .debox-group { background: rgba(109, 40, 217, .08) !important; color: #5b21b6 !important; border: 1px solid rgba(109, 40, 217, .14) !important; box-shadow: none !important; }
-  body:has(#lm-root) .tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-  body:has(#lm-root) .tabs a { min-height: 46px; font-size: 12px; font-weight: 600; border-radius: 12px; }
-  body:has(#lm-root) .tabs a svg { width: 17px; height: 17px; }
-  body:has(#lm-root) .tabs a:not(.on) { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
 }
 @media (max-width: 600px) {
   .lm-adnav-desk { display: none !important; }
@@ -14544,22 +14507,7 @@ html.night .tm-amt-box input { color: #f5f2ff; }
 html.night .tm-calc, html.night .tm-proof-sum { background: #1d1a2c; border-color: #35304a; }
 html.night .tm-calc-r b { color: #f5f2ff; }
 
-/* #/topics 视觉减噪：非当前顶栏改为浅紫柔底深字以让位给主奖池与盘口，仅「预测」.on 保持完整品牌渐变与双外环 */
-body.page-topics .tabs a:not(.on) {
-  background: linear-gradient(135deg, rgba(250, 248, 255, .96), rgba(240, 236, 252, .92)) !important;
-  color: #534978 !important; -webkit-text-fill-color: #534978 !important;
-  border: 1px solid rgba(105, 65, 222, .12);
-  box-shadow: 0 2px 6px rgba(68, 40, 128, .045) !important;
-  filter: none; opacity: 1;
-}
-body.page-topics .tabs a:not(.on) svg { stroke: #6a5f94 !important; color: #6a5f94 !important; }
-body.page-topics .tabs a:not(.on) i { display: none !important; }
-html.night body.page-topics .tabs a:not(.on) {
-  background: linear-gradient(135deg, #27233a, #211d33) !important;
-  color: #b7b0d0 !important; -webkit-text-fill-color: #b7b0d0 !important;
-  border-color: #3a3454;
-}
-body.page-topics .tabs a.on { filter: none; opacity: 1; box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(124, 58, 237, .42), 0 6px 16px rgba(105, 65, 222, .28); }
+/* #/topics 保留全站统一彩色顶栏药丸与角标（不改栏目颜色） */
 body.page-topics:has(.tm-sheet-bg) .cb { display: none !important; }
 /* 视口宽度 ≤1380px（含 1280 桌面与手机端）时侧边留白不足以容纳悬浮客服，收起悬浮球以实现盘口卡片 0 遮挡（顶栏已有工单与加群入口） */
 @media (max-width: 1380px) {
@@ -14579,16 +14527,8 @@ body.page-topics:has(.tm-sheet-bg) .cb { display: none !important; }
 html.night .tm-warn-bar { background: rgba(245, 158, 11, .14); border-color: rgba(245, 158, 11, .32); color: #fcd34d; }
 html.night .tm-check-pend { background: #2d2647; border-color: rgba(181, 154, 255, .36); color: #cbb6ff; }
 
-/* 手机端 #/topics：紧凑 2×2 概览（压缩纵向空间）+ 轻量边框筛选 + 防断词标题 + 右下角 44px 触控客服圆标（rAF 自动避让倒计时与下注按钮） */
+/* 手机端 #/topics：紧凑 2×2 概览 + 轻量边框筛选 + 防断词标题 + 右下角 44px 触控客服圆标（保留全站统一彩色顶栏） */
 @media (max-width: 760px) {
-  body.page-topics .brand-t small { display: none !important; }
-  body.page-topics .tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-  body.page-topics .tabs a { min-height: 44px; font-size: 13px; border-radius: 12px; box-shadow: none !important; }
-  body.page-topics .tabs a:not(.on) {
-    background: rgba(255, 255, 255, .58) !important;
-    border: 1px solid rgba(107, 74, 170, .08);
-  }
-  body.page-topics .tabs a.on { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(124, 58, 237, .42), 0 4px 12px rgba(105, 65, 222, .24) !important; }
   body.page-topics .pred-sw { margin: 0 0 4px; padding: 2px; }
   body.page-topics .pred-sw-item { min-height: 44px; padding: 4px 4px; }
   body.page-topics .cb {
