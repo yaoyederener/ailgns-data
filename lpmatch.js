@@ -5318,7 +5318,7 @@
       var cdDaysB = Math.round((Number(bt.countdownDays) || 2) * 10) / 10;
       var mcTagCls = "lm-mc-tag" + (isLaunchingNow ? " lch" : isExp ? " full" : isUrgent ? " urgent" : "");
       var mcTagTxt = isDualAilView
-        ? (inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isLaunchingNow ? ("🚀 " + T("发车中 · 正在上池")) : btAilOnlyAll ? ("🔥 " + T("本期专收 AiLGNS · 存入即配平")) : (prioFirst === "apr_first" ? ("⚡ " + T("优先高息 gLGNS · 自动补 LGNS")) : ("⚡ " + T("优先配 LGNS · 自动补 gLGNS"))))
+        ? (inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isLaunchingNow ? ("🚀 " + T("发车中 · 正在上池")) : btAilOnlyAll ? ("🔥 " + T("本期专收 AiLGNS · 存入即配平")) : (prioFirst === "glgns" ? ("⚡ " + T("优先高息 gLGNS · 自动补 LGNS")) : ("⚡ " + T("优先配 LGNS · 自动补 gLGNS"))))
         : (isAilOnlyBlk ? ("🔥 " + T("本轮暂满 · 仅收 AiLGNS")) : inProcNow ? ("🛠️ " + T("1 天处理期 · 受理退款")) : isLaunchingNow ? ("🚀 " + T("发车中 · 正在上池")) : isUrgent ? ("🔥 " + T("即将截止")) : ("⏳ " + cdDaysB + " " + T("天拼车 + 1 天处理期")));
       var mcCdCls = "lm-mc-cd" + (isLaunchingNow ? " lch" : q.expired ? " full" : isUrgent ? " urgent" : "");
       var mcCdTarget = inProcNow ? launchAtNow : closeAt;
@@ -5350,7 +5350,7 @@
           "</div>";
         }).join("") + "</div>";
         var dualMsgHtml = totalMatchedAil > 0
-          ? ("⚡ " + T("全场共拼") + " <b>" + fmtNum(totalAilPooled, 2) + " AiLGNS</b>，" + T("当前已自动配平") + " <b>" + fmtNum(totalMatchedAil, 2) + " AiLGNS</b>（≈$" + fmtNum(totalMatchedDai, 0) + "）· " + T("存入 AiLGNS 无需手选池子，系统自动优先配对热门池并补齐高息池，余量按先到先得自动滚下期。"))
+          ? ("⚡ " + T("全场共拼") + " <b>" + fmtNum(totalAilPooled, 2) + " AiLGNS</b>，" + T("当前已自动配平") + " <b>" + fmtNum(totalMatchedAil, 2) + " AiLGNS</b>（≈$" + fmtNum(totalMatchedDai, 0) + "）· " + (prioFirst === "glgns" ? T("存入 AiLGNS 无需手选池子，系统优先配满高息 gLGNS 池，余量自动配对 LGNS 池，未配满部分按先到先得自动滚下期。") : T("存入 AiLGNS 无需手选池子，系统自动优先配对热门池并补齐高息池，余量按先到先得自动滚下期。")))
           : ("⏳ " + T("存入 AiLGNS 无需手选池子，系统按优先顺序自动配对 LGNS / gLGNS 池，倒计时结束统一发车。"));
         matchCardHtml =
           '<div class="lm-mcard">' +
