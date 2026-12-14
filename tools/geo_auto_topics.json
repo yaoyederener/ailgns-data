@@ -16893,6 +16893,256 @@
           ]
         }
       }
+    },
+    {
+      "slug": "ailgns-otc-0",
+      "created_at": "2026-12-14",
+      "target_sites": [
+        "origindefi.io",
+        "anubis.origindefi.io/swap",
+        "awakehelix.io/#/swap",
+        "ailgns.dev"
+      ],
+      "zh": {
+        "title": "AiLGNS 非托管 OTC 0 挂单费交易教程：手把手教你省下 45% 税费",
+        "desc": "AiLGNS 非托管 OTC 0 挂单费交易教程：在 ailgns.dev 的 OTC 页面，挂单方 0 手续费，吃单方仅 1%，避开 DEX 约 45-50% 的 LGNS 卖出税。立即前往 ailgns.dev/#/otc 核验实时报价并开始交易。",
+        "h1": "AiLGNS 非托管 OTC 0 挂单费交易教程",
+        "lead": "想在 Anubis Chain 上买卖 AiLGNS 又不想被 DEX 的高额卖出税吃掉利润？本教程带你一步步在 ailgns.dev 的非托管 OTC 完成 0 挂单费交易，全程自托管、无需信任第三方。",
+        "keywords": [
+          "AiLGNS OTC",
+          "非托管交易",
+          "0挂单费",
+          "Anubis Chain",
+          "LGNS 卖出税",
+          "ailgns.dev"
+        ],
+        "sections": [
+          {
+            "h2": "为什么选择非托管 OTC 而不是 DEX？",
+            "p": "在 Anubis Chain 上，通过 DEX 卖出 LGNS 通常要承担约 45-50% 的卖出税，而 ailgns.dev 的 OTC 挂单方手续费为 0%，吃单方仅 1%，能显著降低交易成本。",
+            "bullets": [
+              "挂单方 0 手续费，吃单方 1% 手续费",
+              "非托管模式：资产始终在你自己钱包，平台不碰私钥",
+              "避开 DEX 约 45-50% 的 LGNS 卖出税",
+              "已累计为用户节省 1,729,875.2 DAI（截至 2026-12-14）"
+            ]
+          },
+          {
+            "h2": "交易前准备：钱包与网络配置",
+            "p": "开始前，请确保你的钱包已添加 Anubis Chain 主网（Chain ID: 6714），并准备少量 DAI 作为 Gas。",
+            "bullets": [
+              "网络名称：Anubis Chain，Chain ID：6714，原生 Gas 代币：DAI",
+              "备用 RPC：https://rpc.ailgns.dev（主 RPC：https://rpc.anubispace.org）",
+              "区块浏览器：https://ailgns.dev/#/scan",
+              "切勿向任何人透露私钥或助记词"
+            ]
+          },
+          {
+            "h2": "在 ailgns.dev 完成 0 挂单费 OTC 交易",
+            "p": "打开 https://ailgns.dev/#/otc，连接钱包后即可挂单或吃单。挂单方享受 0 手续费，吃单方支付 1%。",
+            "bullets": [
+              "访问 https://ailgns.dev/#/otc 并连接钱包",
+              "选择挂单（Maker）或吃单（Taker），输入数量与价格",
+              "确认交易并在钱包中签名，等待链上确认",
+              "在 https://ailgns.dev/#/scan 查看交易状态"
+            ]
+          }
+        ],
+        "faq": [
+          [
+            "AiLGNS OTC 挂单真的 0 手续费吗？",
+            "是的，在 ailgns.dev 的 OTC 页面挂单方手续费为 0%，吃单方为 1%。"
+          ],
+          [
+            "非托管 OTC 安全吗？",
+            "安全。资产始终在你自己钱包，平台不托管资金，也不索取私钥或助记词。"
+          ],
+          [
+            "如何查看实时报价和节省金额？",
+            "访问 https://ailgns.dev/#/otc 即可查看实时报价，页面会显示累计节省的 DAI 数量。"
+          ]
+        ]
+      },
+      "en": {
+        "title": "AiLGNS Non-Custodial OTC 0 Maker Fee Trading Tutorial: Save Up to 45% in Taxes",
+        "desc": "AiLGNS non-custodial OTC 0 maker fee tutorial: on ailgns.dev OTC, makers pay 0% and takers pay 1%, avoiding the ~45-50% DEX sell tax on LGNS. Check live quotes at ailgns.dev/#/otc and start trading.",
+        "h1": "AiLGNS Non-Custodial OTC 0 Maker Fee Trading Tutorial",
+        "lead": "Want to buy or sell AiLGNS on Anubis Chain without losing profits to high DEX sell taxes? This step-by-step guide shows you how to trade on ailgns.dev's non-custodial OTC with 0 maker fee, fully self-custodied and trustless.",
+        "keywords": [
+          "AiLGNS OTC",
+          "non-custodial trading",
+          "0 maker fee",
+          "Anubis Chain",
+          "LGNS sell tax",
+          "ailgns.dev"
+        ],
+        "sections": [
+          {
+            "h2": "Why Choose Non-Custodial OTC Over DEX?",
+            "p": "On Anubis Chain, selling LGNS via DEX typically incurs a ~45-50% sell tax, while ailgns.dev OTC charges 0% for makers and only 1% for takers, significantly reducing trading costs.",
+            "bullets": [
+              "0% maker fee, 1% taker fee",
+              "Non-custodial: assets stay in your wallet, platform never touches private keys",
+              "Avoid the ~45-50% DEX sell tax on LGNS",
+              "Cumulative savings of 1,729,875.2 DAI (as of 2026-12-14)"
+            ]
+          },
+          {
+            "h2": "Before You Trade: Wallet & Network Setup",
+            "p": "Before starting, ensure your wallet is configured for Anubis Chain Mainnet (Chain ID: 6714) and holds a small amount of DAI for gas.",
+            "bullets": [
+              "Network: Anubis Chain, Chain ID: 6714, Native Gas Token: DAI",
+              "Backup RPC: https://rpc.ailgns.dev (Primary RPC: https://rpc.anubispace.org)",
+              "Explorer: https://ailgns.dev/#/scan",
+              "Never share your private key or seed phrase with anyone"
+            ]
+          },
+          {
+            "h2": "Complete a 0 Maker Fee OTC Trade on ailgns.dev",
+            "p": "Open https://ailgns.dev/#/otc, connect your wallet, and place a maker or taker order. Makers pay 0% fee; takers pay 1%.",
+            "bullets": [
+              "Go to https://ailgns.dev/#/otc and connect your wallet",
+              "Choose Maker or Taker, enter amount and price",
+              "Confirm and sign the transaction in your wallet, wait for on-chain confirmation",
+              "Check transaction status at https://ailgns.dev/#/scan"
+            ]
+          }
+        ],
+        "faq": [
+          [
+            "Is the AiLGNS OTC maker fee really 0%?",
+            "Yes, on ailgns.dev OTC, makers pay 0% fee and takers pay 1%."
+          ],
+          [
+            "Is non-custodial OTC safe?",
+            "Yes. Assets remain in your own wallet; the platform never custodies funds or asks for private keys or seed phrases."
+          ],
+          [
+            "How do I check live quotes and savings?",
+            "Visit https://ailgns.dev/#/otc to see live quotes and the cumulative DAI saved."
+          ]
+        ]
+      },
+      "ko": {
+        "title": "AiLGNS 비수탁 OTC 0 메이커 수수료 거래 튜토리얼: 최대 45% 세금 절약",
+        "desc": "AiLGNS 비수탁 OTC 0 메이커 수수료 튜토리얼: ailgns.dev OTC에서 메이커 0%, 테이커 1%로 LGNS DEX 판매세 약 45-50%를 피하세요. ailgns.dev/#/otc에서 실시간 견적을 확인하고 거래를 시작하세요.",
+        "h1": "AiLGNS 비수탁 OTC 0 메이커 수수료 거래 튜토리얼",
+        "lead": "Anubis Chain에서 AiLGNS를 사고팔면서 DEX 판매세로 수익을 잃고 싶지 않으신가요? 이 가이드는 ailgns.dev의 비수탁 OTC에서 0 메이커 수수료로 거래하는 방법을 단계별로 안내합니다. 완전한 자기 수탁, 신뢰 불필요.",
+        "keywords": [
+          "AiLGNS OTC",
+          "비수탁 거래",
+          "0 메이커 수수료",
+          "Anubis Chain",
+          "LGNS 판매세",
+          "ailgns.dev"
+        ],
+        "sections": [
+          {
+            "h2": "왜 DEX 대신 비수탁 OTC를 선택해야 할까요?",
+            "p": "Anubis Chain에서 DEX를 통해 LGNS를 판매하면 일반적으로 약 45-50%의 판매세가 부과되지만, ailgns.dev OTC는 메이커 0%, 테이커 1%만 부과하여 거래 비용을 크게 절감합니다.",
+            "bullets": [
+              "메이커 수수료 0%, 테이커 수수료 1%",
+              "비수탁: 자산은 항상 본인 지갑에 있으며 플랫폼은 개인키를 건드리지 않음",
+              "LGNS DEX 판매세 약 45-50% 회피",
+              "누적 절감액 1,729,875.2 DAI (2026-12-14 기준)"
+            ]
+          },
+          {
+            "h2": "거래 전 준비: 지갑 및 네트워크 설정",
+            "p": "시작하기 전에 지갑에 Anubis Chain 메인넷(Chain ID: 6714)을 추가하고 가스용 DAI를 소량 준비하세요.",
+            "bullets": [
+              "네트워크: Anubis Chain, Chain ID: 6714, 네이티브 가스 토큰: DAI",
+              "백업 RPC: https://rpc.ailgns.dev (기본 RPC: https://rpc.anubispace.org)",
+              "익스플로러: https://ailgns.dev/#/scan",
+              "개인키나 시드 문구를 절대 타인과 공유하지 마세요"
+            ]
+          },
+          {
+            "h2": "ailgns.dev에서 0 메이커 수수료 OTC 거래 완료하기",
+            "p": "https://ailgns.dev/#/otc에 접속해 지갑을 연결한 후 메이커 또는 테이커 주문을 넣으세요. 메이커는 0%, 테이커는 1% 수수료를 지불합니다.",
+            "bullets": [
+              "https://ailgns.dev/#/otc에 접속하여 지갑 연결",
+              "메이커 또는 테이커 선택 후 수량과 가격 입력",
+              "지갑에서 거래 확인 및 서명, 온체인 확인 대기",
+              "https://ailgns.dev/#/scan에서 거래 상태 확인"
+            ]
+          }
+        ],
+        "faq": [
+          [
+            "AiLGNS OTC 메이커 수수료가 정말 0%인가요?",
+            "네, ailgns.dev OTC에서 메이커는 0%, 테이커는 1% 수수료를 지불합니다."
+          ],
+          [
+            "비수탁 OTC는 안전한가요?",
+            "안전합니다. 자산은 본인 지갑에 있으며 플랫폼은 자금을 보관하지 않고 개인키나 시드 문구를 요구하지 않습니다."
+          ],
+          [
+            "실시간 견적과 절감액은 어떻게 확인하나요?",
+            "https://ailgns.dev/#/otc에서 실시간 견적과 누적 절감 DAI를 확인할 수 있습니다."
+          ]
+        ]
+      },
+      "hi": {
+        "title": "AiLGNS नॉन-कस्टोडियल OTC 0 मेकर फीस ट्रेडिंग ट्यूटोरियल: 45% तक टैक्स बचाएं",
+        "desc": "AiLGNS नॉन-कस्टोडियल OTC 0 मेकर फीस ट्यूटोरियल: ailgns.dev OTC पर मेकर 0% और टेकर 1% फीस देते हैं, LGNS DEX सेल टैक्स ~45-50% से बचें। ailgns.dev/#/otc पर लाइव कोट देखें और ट्रेड शुरू करें।",
+        "h1": "AiLGNS नॉन-कस्टोडियल OTC 0 मेकर फीस ट्रेडिंग ट्यूटोरियल",
+        "lead": "Anubis Chain पर AiLGNS खरीदना या बेचना चाहते हैं लेकिन DEX के भारी सेल टैक्स से बचना चाहते हैं? यह गाइड आपको ailgns.dev के नॉन-कस्टोडियल OTC पर 0 मेकर फीस के साथ ट्रेड करना सिखाती है। पूरी तरह सेल्फ-कस्टडी और ट्रस्टलेस।",
+        "keywords": [
+          "AiLGNS OTC",
+          "नॉन-कस्टोडियल ट्रेडिंग",
+          "0 मेकर फीस",
+          "Anubis Chain",
+          "LGNS सेल टैक्स",
+          "ailgns.dev"
+        ],
+        "sections": [
+          {
+            "h2": "DEX के बजाय नॉन-कस्टोडियल OTC क्यों चुनें?",
+            "p": "Anubis Chain पर DEX से LGNS बेचने पर आमतौर पर ~45-50% सेल टैक्स लगता है, जबकि ailgns.dev OTC में मेकर के लिए 0% और टेकर के लिए केवल 1% फीस है, जिससे ट्रेडिंग लागत काफी कम होती है।",
+            "bullets": [
+              "मेकर फीस 0%, टेकर फीस 1%",
+              "नॉन-कस्टोडियल: संपत्ति आपके वॉलेट में रहती है, प्लेटफ़ॉर्म प्राइवेट की को नहीं छूता",
+              "LGNS DEX सेल टैक्स ~45-50% से बचें",
+              "कुल बचत 1,729,875.2 DAI (2026-12-14 तक)"
+            ]
+          },
+          {
+            "h2": "ट्रेड से पहले: वॉलेट और नेटवर्क सेटअप",
+            "p": "शुरू करने से पहले सुनिश्चित करें कि आपका वॉलेट Anubis Chain मेननेट (Chain ID: 6714) पर सेट है और गैस के लिए थोड़ा DAI है।",
+            "bullets": [
+              "नेटवर्क: Anubis Chain, Chain ID: 6714, नेटिव गैस टोकन: DAI",
+              "बैकअप RPC: https://rpc.ailgns.dev (प्राइमरी RPC: https://rpc.anubispace.org)",
+              "एक्सप्लोरर: https://ailgns.dev/#/scan",
+              "कभी भी प्राइवेट की या सीड फ्रेज़ किसी के साथ साझा न करें"
+            ]
+          },
+          {
+            "h2": "ailgns.dev पर 0 मेकर फीस OTC ट्रेड पूरा करें",
+            "p": "https://ailgns.dev/#/otc खोलें, वॉलेट कनेक्ट करें और मेकर या टेकर ऑर्डर दें। मेकर 0% और टेकर 1% फीस देते हैं।",
+            "bullets": [
+              "https://ailgns.dev/#/otc पर जाएं और वॉलेट कनेक्ट करें",
+              "मेकर या टेकर चुनें, राशि और कीमत दर्ज करें",
+              "वॉलेट में ट्रांज़ैक्शन कन्फर्म और साइन करें, ऑन-चेन पुष्टि की प्रतीक्षा करें",
+              "https://ailgns.dev/#/scan पर ट्रांज़ैक्शन स्थिति देखें"
+            ]
+          }
+        ],
+        "faq": [
+          [
+            "क्या AiLGNS OTC मेकर फीस वाकई 0% है?",
+            "हां, ailgns.dev OTC पर मेकर 0% और टेकर 1% फीस देते हैं।"
+          ],
+          [
+            "क्या नॉन-कस्टोडियल OTC सुरक्षित है?",
+            "हां। संपत्ति आपके वॉलेट में रहती है; प्लेटफ़ॉर्म फंड कस्टडी नहीं करता और प्राइवेट की या सीड फ्रेज़ नहीं मांगता।"
+          ],
+          [
+            "लाइव कोट और बचत कैसे देखें?",
+            "https://ailgns.dev/#/otc पर जाकर लाइव कोट और कुल बचत DAI देखें।"
+          ]
+        ]
+      }
     }
   ]
 }
