@@ -6,28 +6,60 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<title>AI 增长与转化驾驶舱 · AiLGNS 站长报表</title>
+<title>三站 SEO · GEO 增长驾驶舱 · AiLGNS</title>
 <style>
 :root{
-  --bg-top:#f3eeff;--bg-mid:#f8f6ff;--bg-bot:#eef5ff;
-  --card:rgba(255,255,255,.95);--slot:#f6f4fc;--line:rgba(109,40,217,.12);
-  --ink:#161229;--ink2:#4b4563;--muted:#7c7596;
-  --pri:#6d28d9;--pri2:#2563eb;--pri-soft:rgba(109,40,217,.08);
-  --green:#059669;--green-bg:rgba(16,185,129,.10);--green-bd:rgba(16,185,129,.28);
-  --amber:#d97706;--amber-bg:rgba(245,158,11,.11);--amber-bd:rgba(245,158,11,.32);
-  --red:#e11d48;--red-bg:rgba(225,29,72,.09);--red-bd:rgba(225,29,72,.30);
-  --shadow:0 18px 44px -20px rgba(72,46,158,.18),0 2px 10px -2px rgba(30,20,70,.05);
+  --bg:#f7f7fc;
+  --card:rgba(255,255,255,.92);
+  --card-solid:#ffffff;
+  --slot:#f4f2fa;
+  --line:rgba(62,45,105,.09);
+  --line-hi:rgba(112,66,232,.26);
+  --ink:#19162d;
+  --ink2:#4f4a68;
+  --muted:#787290;
+  --pri:#7042e8;
+  --pri-grad:linear-gradient(135deg,#8561f5 0%,#6035d5 100%);
+  --pri-soft:rgba(112,66,232,.08);
+  --gold:#ac741c;
+  --gold-bg:rgba(172,116,28,.09);
+  --gold-bd:rgba(172,116,28,.24);
+  --green:#087f62;
+  --green-bg:rgba(8,127,98,.09);
+  --green-bd:rgba(8,127,98,.24);
+  --red:#d92d55;
+  --red-bg:rgba(217,45,85,.08);
+  --red-bd:rgba(217,45,85,.24);
+  --blue:#2563eb;
+  --blue-bg:rgba(37,99,235,.08);
+  --blue-bd:rgba(37,99,235,.22);
+  --shadow:0 4px 18px rgba(45,31,89,.04);
+}
+html.night{
+  --bg:#151420;
+  --card:rgba(33,31,48,.92);
+  --card-solid:#211f30;
+  --slot:#2a273d;
+  --line:#38344e;
+  --line-hi:rgba(182,156,255,.35);
+  --ink:#f4f1ff;
+  --ink2:#c7c1dd;
+  --muted:#948db0;
+  --pri:#b69cff;
+  --pri-soft:rgba(182,156,255,.14);
+  --shadow:0 10px 28px rgba(0,0,0,.32);
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{
   margin:0;min-height:100vh;color:var(--ink);
-  font:14px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Display","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  font:400 14px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   background:
-    radial-gradient(920px 520px at 10% 0%,rgba(167,139,250,.24),transparent 62%),
-    radial-gradient(760px 480px at 90% 4%,rgba(96,165,250,.20),transparent 60%),
-    linear-gradient(180deg,var(--bg-top) 0%,var(--bg-mid) 45%,var(--bg-bot) 100%);
-  -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;
+    radial-gradient(880px 440px at 8% -6%,rgba(133,97,245,.11),transparent 62%),
+    radial-gradient(740px 420px at 94% -4%,rgba(96,165,250,.08),transparent 60%),
+    var(--bg);
+  -webkit-font-smoothing:antialiased;
+  font-variant-numeric:tabular-nums;
   overflow-wrap:anywhere;
 }
 [hidden]{display:none!important}
@@ -35,537 +67,799 @@ a{color:var(--pri);text-decoration:none}
 a:hover{text-decoration:underline}
 button,input,select{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 
-/* 顶栏 */
+/* 顶栏 60px 精致吸顶 */
 .hd{
   position:sticky;top:0;z-index:40;
-  background:rgba(255,255,255,.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  background:rgba(255,255,255,.84);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
   border-bottom:1px solid var(--line);
 }
+html.night .hd{background:rgba(25,24,36,.88)}
 .hd-in{
-  max-width:1220px;margin:0 auto;padding:11px 20px;
-  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  max-width:1200px;height:60px;margin:0 auto;padding:0 20px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
-.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand-ic{
-  width:36px;height:36px;border-radius:12px;flex-shrink:0;
-  background:linear-gradient(135deg,#2563eb 0%,#6d28d9 58%,#9333ea 100%);
-  color:#fff;font-weight:900;font-size:15px;display:grid;place-items:center;
-  box-shadow:0 6px 16px -4px rgba(109,40,217,.45);
+  width:34px;height:34px;border-radius:50%;flex-shrink:0;
+  background:#060805;border:1px solid rgba(6,8,5,.9);
+  display:grid;place-items:center;overflow:hidden;
 }
-.brand-t h1{margin:0;font-size:16.5px;font-weight:900;letter-spacing:-.02em;line-height:1.2}
-.brand-t p{margin:2px 0 0;font-size:11.5px;color:var(--muted)}
-.hd-nav{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.nav-pill{
-  height:34px;padding:0 12px;border-radius:999px;background:#fff;border:1px solid var(--line);
-  color:var(--ink2);font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+.brand-ic img{width:28px;height:28px;object-fit:contain;display:block}
+.brand-t{min-width:0}
+.brand-t h1{
+  margin:0;font-size:15.5px;font-weight:700;letter-spacing:-.02em;line-height:1.2;
+  white-space:nowrap;
 }
-.nav-pill:hover{border-color:rgba(109,40,217,.34);color:var(--pri);text-decoration:none}
+.brand-t .t-short{display:none}
+.brand-meta{display:flex;align-items:center;gap:8px;margin-top:2px}
 .live-pill{
-  height:30px;padding:0 10px;border-radius:999px;background:var(--green-bg);border:1px solid var(--green-bd);
-  color:var(--green);font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--green);
+  white-space:nowrap;
 }
-.live-pill i{width:7px;height:7px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.24)}
+.live-pill i{width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.22)}
+.hd-nav{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.nav-pill{
+  height:36px;padding:0 12px;border-radius:10px;background:var(--card-solid);
+  border:1px solid var(--line);color:var(--ink2);font-size:12.5px;font-weight:600;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer;
+  transition:border-color .14s ease,color .14s ease,transform .14s ease;
+}
+.nav-pill:hover{border-color:var(--line-hi);color:var(--pri);text-decoration:none}
+.nav-pill:active{transform:scale(.97)}
+.nav-pill.pri{background:var(--pri-soft);border-color:var(--line-hi);color:var(--pri)}
 
 /* 主容器 */
-.wrap{max-width:1220px;margin:0 auto;padding:18px 20px 60px}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 20px 64px}
 
 /* 登录卡 */
 .login-card{
-  max-width:440px;margin:clamp(28px,9vh,84px) auto;padding:28px 26px;
-  border-radius:24px;background:var(--card);border:1px solid rgba(255,255,255,.96);
-  box-shadow:var(--shadow),0 0 0 1px var(--line);
+  max-width:420px;margin:clamp(32px,10vh,92px) auto;padding:28px 26px;
+  border-radius:20px;background:var(--card);border:1px solid var(--line);
+  backdrop-filter:blur(16px);box-shadow:var(--shadow);
 }
-.login-card h2{margin:0 0 6px;font-size:20px;font-weight:900}
+.login-card h2{margin:0 0 6px;font-size:19px;font-weight:700;letter-spacing:-.02em}
 .login-card .sub{margin:0 0 18px;font-size:13px;color:var(--muted)}
 .login-card form{display:grid;gap:12px}
-.login-card label{display:grid;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.login-card label{display:grid;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink2)}
 .login-card input{
-  height:44px;padding:0 14px;border-radius:13px;border:1.5px solid rgba(109,40,217,.18);
-  background:#fff;color:var(--ink);font-size:16px;outline:none;
+  height:44px;padding:0 14px;border-radius:11px;border:1px solid var(--line);
+  background:var(--card-solid);color:var(--ink);font-size:16px;outline:none;
 }
-.login-card input:focus{border-color:var(--pri);box-shadow:0 0 0 3.5px rgba(109,40,217,.10)}
-.btn-pri{
-  min-height:44px;padding:0 18px;border:0;border-radius:13px;cursor:pointer;
-  background:linear-gradient(135deg,#2563eb 0%,#6d28d9 58%,#7c3aed 100%);
-  color:#fff;font-size:14px;font-weight:800;
-  box-shadow:0 10px 22px -8px rgba(109,40,217,.45);
-  transition:transform .12s ease,opacity .15s ease;
+.login-card input:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+.btn-cta{
+  min-height:42px;padding:0 16px;border:0;border-radius:11px;cursor:pointer;
+  background:var(--pri-grad);color:#fff;font-size:13.5px;font-weight:600;
+  box-shadow:inset 0 1px rgba(255,255,255,.28),0 6px 16px -6px rgba(112,66,232,.42);
+  transition:transform .14s ease,opacity .14s ease;white-space:nowrap;
 }
-.btn-pri:active:not(:disabled){transform:scale(.98)}
-.btn-pri:disabled{opacity:.6;cursor:wait}
+.btn-cta:active:not(:disabled){transform:scale(.97)}
+.btn-cta:disabled{opacity:.6;cursor:wait}
 .btn-soft{
-  min-height:36px;padding:0 13px;border-radius:11px;border:1px solid rgba(109,40,217,.22);
-  background:var(--pri-soft);color:var(--pri);font-size:12.5px;font-weight:800;cursor:pointer;
+  min-height:38px;padding:0 13px;border-radius:10px;border:1px solid var(--line-hi);
+  background:var(--pri-soft);color:var(--pri);font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:transform .14s ease,background .14s ease;white-space:nowrap;
 }
+.btn-soft:active{transform:scale(.97)}
 .btn-ghost{
-  min-height:36px;padding:0 12px;border-radius:11px;border:1px solid var(--line);
-  background:#fff;color:var(--ink2);font-size:12.5px;font-weight:700;cursor:pointer;
+  min-height:36px;padding:0 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--card-solid);color:var(--ink2);font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:transform .14s ease,border-color .14s ease;white-space:nowrap;
 }
-.btn-soft:active,.btn-ghost:active{transform:scale(.98)}
+.btn-ghost:active{transform:scale(.97)}
 .msg{margin:12px 0 0;font-size:13px;color:var(--muted);min-height:18px}
-.msg.bad{color:var(--red);font-weight:700}
+.msg.bad{color:var(--red);font-weight:600}
 
-/* 时间控制条（精简一行） */
-.toolbar{
-  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
-  padding:10px 14px;margin-bottom:14px;border-radius:18px;
-  background:var(--card);border:1px solid rgba(255,255,255,.95);
-  box-shadow:var(--shadow),0 0 0 1px var(--line);
+/* 控制中枢：站点分段 + 日期 + 4 一级视图 Tab */
+.dock{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  backdrop-filter:blur(16px);box-shadow:var(--shadow);margin-bottom:18px;overflow:hidden;
 }
-.tb-grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dock-top{
+  padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  border-bottom:1px solid var(--line);
+}
+.seg-scroll{
+  display:flex;align-items:center;gap:4px;padding:3px;border-radius:11px;
+  background:var(--slot);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none;max-width:100%;
+}
+.seg-scroll::-webkit-scrollbar{display:none}
+.site-btn{
+  height:34px;padding:0 12px;border:0;border-radius:8px;background:transparent;
+  color:var(--ink2);font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:6px;transition:all .14s ease;
+}
+.site-btn.on{
+  background:var(--card-solid);color:var(--pri);
+  box-shadow:0 2px 8px rgba(49,32,92,.09);
+}
+.site-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);opacity:.45}
+.site-btn[data-site="all"] .site-dot{background:var(--pri);opacity:1}
+.site-btn[data-site="ailgns"] .site-dot{background:#7042e8;opacity:1}
+.site-btn[data-site="anubispulse"] .site-dot{background:#087f62;opacity:1}
+.site-btn[data-site="lgnswiki"] .site-dot{background:#2563eb;opacity:1}
+
+.date-grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .qbtn{
-  height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);
-  background:var(--slot);color:var(--ink2);font-size:12.5px;font-weight:700;cursor:pointer;
-  transition:all .14s ease;
+  height:32px;padding:0 11px;border-radius:8px;border:1px solid var(--line);
+  background:var(--card-solid);color:var(--ink2);font-size:12px;font-weight:600;cursor:pointer;
+  transition:all .14s ease;white-space:nowrap;
 }
-.qbtn.on{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 4px 12px -4px rgba(109,40,217,.45)}
+.qbtn.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .dt-in{
-  height:34px;padding:0 9px;border-radius:10px;border:1px solid var(--line);
-  background:#fff;color:var(--ink);font-size:12.5px;font-weight:600;
+  height:32px;padding:0 8px;border-radius:8px;border:1px solid var(--line);
+  background:var(--card-solid);color:var(--ink);font-size:12px;font-weight:500;
 }
+.dt-wrap{display:inline-flex;align-items:center;gap:5px}
 
-/* 第 1 屏：一句话最大卡点诊断横幅 */
-.hero-diag{
-  padding:18px 20px;margin-bottom:14px;border-radius:22px;
-  background:linear-gradient(135deg,#fff5f7 0%,#ffffff 55%,#f8f5ff 100%);
-  border:1.5px solid var(--red-bd);border-left:6px solid var(--red);
-  box-shadow:var(--shadow);display:grid;gap:10px;
+.view-tabs{
+  display:flex;align-items:center;gap:4px;padding:0 14px;overflow-x:auto;scrollbar-width:none;
 }
-.hero-diag.ok{
-  background:linear-gradient(135deg,#ecfdf5 0%,#ffffff 58%,#f5f3ff 100%);
-  border-color:var(--green-bd);border-left-color:var(--green);
+.view-tabs::-webkit-scrollbar{display:none}
+.vtab{
+  position:relative;height:44px;padding:0 14px;border:0;background:transparent;
+  color:var(--muted);font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap;
+  transition:color .14s ease;
 }
-.hero-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.hero-badge{
-  display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;
-  background:var(--red);color:#fff;font-size:12px;font-weight:900;
+.vtab:hover{color:var(--ink)}
+.vtab.on{color:var(--pri)}
+.vtab.on::after{
+  content:"";position:absolute;left:12px;right:12px;bottom:0;height:2.5px;border-radius:2px 2px 0 0;
+  background:var(--pri);
 }
-.hero-diag.ok .hero-badge{background:var(--green)}
-.hero-site-ref{font-size:12px;font-weight:700;color:var(--ink2)}
-.hero-site-ref b{color:var(--pri)}
-.hero-h2{margin:0;font-size:18px;font-weight:900;letter-spacing:-.02em;line-height:1.4;color:var(--ink)}
-.hero-fix{
-  margin:0;padding:10px 13px;border-radius:13px;background:rgba(109,40,217,.06);
-  border:1px solid rgba(109,40,217,.14);font-size:13.5px;color:var(--ink);line-height:1.55;
-}
-.hero-fix b{color:var(--pri)}
+.vtab .v-short{display:none}
 
-/* 第 1 屏下：横向 4 关「获客 → 成交」大漏斗 */
-.funnel-grid{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px;
+/* Hero 白瓷玻璃 5 联仪表带（严格基线对齐） */
+.kpi-strip{
+  display:grid;grid-template-columns:1.35fr repeat(4,minmax(0,1fr));
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  backdrop-filter:blur(16px);box-shadow:var(--shadow);margin-bottom:12px;overflow:hidden;
+  transition:all .16s ease;
 }
-.f-card{
-  position:relative;padding:16px 16px 14px;border-radius:20px;background:var(--card);
-  border:1.5px solid var(--line);box-shadow:var(--shadow);
-  display:flex;flex-direction:column;gap:6px;min-width:0;cursor:pointer;
-  transition:transform .14s ease,border-color .14s ease;
+.kpi-cell{
+  padding:16px 18px;position:relative;min-width:0;
+  display:grid;grid-template-rows:22px 50px minmax(34px,auto);align-content:start;row-gap:6px;
 }
-.f-card:hover{transform:translateY(-2px);border-color:rgba(109,40,217,.36)}
-.f-card.bad{border-color:var(--red-bd);background:linear-gradient(180deg,#fff7f9 0%,#ffffff 45%)}
-.f-card.warn{border-color:var(--amber-bd);background:linear-gradient(180deg,#fffdf5 0%,#ffffff 45%)}
-.f-card.ok{border-color:var(--green-bd);background:linear-gradient(180deg,#f4fdf9 0%,#ffffff 45%)}
-.f-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
-.f-step{font-size:12px;font-weight:900;color:var(--pri)}
-.f-pill{padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;white-space:nowrap}
-.f-pill.bad{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd)}
-.f-pill.warn{background:var(--amber-bg);color:var(--amber);border:1px solid var(--amber-bd)}
-.f-pill.ok{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd)}
-.f-q{font-size:12px;color:var(--muted);font-weight:600}
-.f-val{font-size:21px;font-weight:900;letter-spacing:-.02em;color:var(--ink);line-height:1.2;margin-top:2px}
-.f-rate{
-  align-self:flex-start;padding:2px 8px;border-radius:8px;background:var(--slot);
-  font-size:11.5px;font-weight:800;color:var(--pri);
+.kpi-cell + .kpi-cell{border-left:1px solid var(--line)}
+.kpi-cell.primary{
+  background:linear-gradient(135deg,rgba(112,66,232,.05) 0%,rgba(255,255,255,0) 72%);
 }
-.f-sub{font-size:11.5px;color:var(--ink2);line-height:1.45}
+.kpi-lb{font-size:12.5px;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap}
+.kpi-val-row{display:flex;align-items:baseline;height:50px;padding-top:6px;gap:8px;min-width:0}
+.kpi-val{
+  font-size:30px;font-weight:700;letter-spacing:-.035em;line-height:1;color:var(--ink);
+  font-variant-numeric:tabular-nums lining-nums;
+}
+.kpi-cell.primary .kpi-val{font-size:40px;color:var(--pri)}
+.kpi-sub{font-size:12px;color:var(--ink2);line-height:1.45}
+.kpi-sub time{white-space:nowrap}
+.kpi-pill{
+  padding:2px 7px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap;
+  background:var(--slot);color:var(--ink2);flex-shrink:0;
+}
+.kpi-pill-mob{display:none}
+.kpi-pill.ok{background:var(--green-bg);color:var(--green)}
+.kpi-pill.gold{background:var(--gold-bg);color:var(--gold)}
+.kpi-pill.pri{background:var(--pri-soft);color:var(--pri)}
+.kpi-pill.bad{background:var(--red-bg);color:var(--red)}
 
-/* 通用玻璃大卡 */
-.panel{
-  margin-bottom:16px;padding:18px 20px;border-radius:22px;background:var(--card);
-  border:1px solid rgba(255,255,255,.96);box-shadow:var(--shadow),0 0 0 1px var(--line);
-  min-width:0;
+/* 非流量视图收敛为紧凑摘要带（~84px），把业务内容提上首屏 */
+.kpi-strip.compact .kpi-cell{
+  padding:12px 16px;grid-template-rows:18px 30px 18px;row-gap:3px;
 }
-.panel.hi{
-  border:1.5px solid rgba(109,40,217,.20);
-  background:linear-gradient(180deg,rgba(255,255,255,.98) 0%,rgba(249,246,255,.95) 100%);
+.kpi-strip.compact .kpi-cell.primary .kpi-val{font-size:26px}
+.kpi-strip.compact .kpi-val{font-size:22px}
+.kpi-strip.compact .kpi-sub{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* 词库四池合并单条统计带（消除卡片叠卡片） */
+.kw-band{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden;
 }
-.panel-hd{
+.kw-seg{
+  padding:14px 18px;display:grid;grid-template-rows:20px 34px auto;row-gap:4px;
+  cursor:pointer;transition:background .14s ease;min-width:0;
+}
+.kw-seg + .kw-seg{border-left:1px solid var(--line)}
+.kw-seg:hover{background:rgba(112,66,232,.03)}
+.kw-seg.focus-gold{background:rgba(172,116,28,.045)}
+.kw-seg.focus-pri{background:rgba(112,66,232,.045)}
+.kw-seg.on{box-shadow:inset 0 -2.5px 0 var(--pri)}
+.kw-seg-lb{font-size:12px;font-weight:600;color:var(--muted)}
+.kw-seg-num{font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.1;color:var(--ink2);font-variant-numeric:tabular-nums lining-nums}
+.kw-seg.focus-gold .kw-seg-num{color:var(--gold)}
+.kw-seg.focus-pri .kw-seg-num{color:var(--pri)}
+.kw-seg-sub{font-size:11.5px;color:var(--muted)}
+
+/* 6-Agent 流程化带连线管道带 */
+.agent-pipe{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;
+  margin-bottom:18px;position:relative;
+}
+.agent-pipe::before{
+  content:"";position:absolute;left:42px;right:42px;top:24px;height:1.5px;
+  background:linear-gradient(90deg,rgba(112,66,232,.25),rgba(8,127,98,.25));z-index:0;
+}
+.pipe-node{
+  position:relative;z-index:1;padding:14px;border-radius:14px;
+  background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);
+  display:flex;flex-direction:column;gap:6px;min-width:0;
+}
+.pipe-hd{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pipe-step{
+  width:24px;height:24px;border-radius:8px;background:var(--pri-soft);color:var(--pri);
+  font-size:11.5px;font-weight:700;display:grid;place-items:center;flex-shrink:0;
+}
+.pipe-st{width:8px;height:8px;border-radius:50%;background:#10b981;flex-shrink:0}
+.pipe-st.wait{background:#d97706}
+.pipe-st.err{background:#d92d55}
+.pipe-title{font-size:13px;font-weight:700;color:var(--ink);line-height:1.25}
+.pipe-role{font-size:11.5px;color:var(--muted);line-height:1.4}
+.pipe-metric{margin-top:auto;padding-top:6px;border-top:1px solid var(--line);font-size:12px;font-weight:600;color:var(--pri)}
+.pipe-time{font-size:11px;color:var(--muted)}
+
+/* 单行安静诊断提示条 */
+.diag-bar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:11px 16px;margin-bottom:22px;border-radius:13px;
+  background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow);
+}
+.diag-l{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 360px}
+.diag-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;background:var(--green)}
+.diag-dot.warn{background:var(--gold)}
+.diag-dot.bad{background:var(--red)}
+.diag-txt{font-size:13px;color:var(--ink);font-weight:500;line-height:1.45}
+.diag-txt b{font-weight:700;color:var(--ink)}
+.diag-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.status-chip{
+  font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:8px;
+  background:var(--slot);color:var(--ink2);border:1px solid var(--line);white-space:nowrap;
+}
+.status-chip.on{background:var(--green-bg);color:var(--green);border-color:var(--green-bd)}
+.status-chip.wait{background:var(--gold-bg);color:var(--gold);border-color:var(--gold-bd)}
+
+/* 通用玻璃卡片 */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:20px;backdrop-filter:blur(16px);box-shadow:var(--shadow);
+  margin-bottom:20px;min-width:0;
+}
+.card-hd{
   display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;
-  margin-bottom:14px;
+  margin-bottom:16px;
 }
-.panel-hd h2{margin:0;font-size:17px;font-weight:900;letter-spacing:-.02em;color:var(--ink);display:flex;align-items:center;gap:7px}
-.panel-hd small{display:block;margin-top:2px;font-size:12px;color:var(--muted);font-weight:500}
-.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
-.grid-2 > .panel{margin-bottom:0}
+.card-hd h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.card-hd p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.grid-75{display:grid;grid-template-columns:7fr 5fr;gap:16px;margin-bottom:20px}
+.grid-75 > .card{margin-bottom:0}
+.grid-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}
 
-/* 第 2 屏：本周必做的 3 件事 */
-.act3-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.act3-card{
-  padding:16px;border-radius:18px;background:#fff;border:1px solid var(--line);
-  border-top:4px solid var(--pri);display:flex;flex-direction:column;gap:9px;min-width:0;
+/* 子指标卡（词库 4 池、健康 3 站、6-Agent） */
+.mini-card{
+  padding:16px 18px;border-radius:14px;background:var(--card);border:1px solid var(--line);
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:6px;min-width:0;
 }
-.act3-card.P0{border-top-color:var(--red);background:linear-gradient(180deg,#fff6f8 0%,#fff 32%)}
-.act3-card.P1{border-top-color:var(--amber);background:linear-gradient(180deg,#fffcf2 0%,#fff 32%)}
-.act3-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.act3-num{
-  display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;
-  font-size:11px;font-weight:900;color:#fff;background:var(--pri);
-}
-.act3-card.P0 .act3-num{background:var(--red)}
-.act3-card.P1 .act3-num{background:var(--amber)}
-.act3-tag{font-size:11.5px;font-weight:800;color:var(--ink2)}
-.act3-title{margin:0;font-size:15px;font-weight:900;line-height:1.35;color:var(--ink)}
-.act3-list{margin:0;padding-left:16px;display:grid;gap:4px;font-size:12.5px;font-weight:700;color:var(--pri)}
-.act3-how{
-  margin:0;padding:9px 11px;border-radius:11px;background:var(--slot);
-  font-size:12.5px;color:var(--ink2);line-height:1.5;
-}
-.act3-goal{font-size:11.5px;font-weight:800;color:var(--green);margin-top:auto}
+.mini-card.clickable{cursor:pointer;transition:border-color .14s ease,transform .14s ease}
+.mini-card.clickable:hover{border-color:var(--line-hi);transform:translateY(-1px)}
+.mini-lb{font-size:12px;font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:6px}
+.mini-num{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.12;color:var(--ink)}
+.mini-num.pri{color:var(--pri)}
+.mini-num.gold{color:var(--gold)}
+.mini-num.green{color:var(--green)}
+.mini-num.red{color:var(--red)}
+.mini-sub{font-size:12px;color:var(--ink2)}
 
-/* 标签胶囊、进度条、表格 */
-.pill-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:12px}
-.ptab{
-  height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);
-  background:#fff;color:var(--ink2);font-size:12.5px;font-weight:800;cursor:pointer;
-  transition:all .14s ease;
+/* 胶囊子 Tab */
+.sub-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.stab{
+  height:34px;padding:0 12px;border-radius:9px;border:1px solid var(--line);
+  background:var(--card-solid);color:var(--ink2);font-size:12.5px;font-weight:600;cursor:pointer;
+  transition:all .14s ease;white-space:nowrap;
 }
-.ptab.on{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 4px 12px -5px rgba(109,40,217,.5)}
-.bar-list{display:grid;gap:8px}
-.bar-row{
-  display:grid;grid-template-columns:138px 1fr 96px;align-items:center;gap:9px;
-  padding:7px 10px;border-radius:12px;background:var(--slot);border:1px solid transparent;
-  font-size:12.5px;transition:all .14s ease;
-}
-.bar-row.clk{cursor:pointer}
-.bar-row.clk:hover{background:#fff;border-color:rgba(109,40,217,.26)}
-.bar-row.on{background:#f5f0ff;border-color:var(--pri)}
-.bar-row.action .bar-fill{background:linear-gradient(90deg,#10b981,#059669)}
-.bar-name{font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bar-track{height:9px;border-radius:999px;background:rgba(109,40,217,.10);overflow:hidden}
-.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#2563eb,#7c3aed)}
-.bar-num{text-align:right;font-weight:800;color:var(--ink2);font-size:12px;white-space:nowrap}
+.stab:hover{border-color:var(--line-hi);color:var(--pri)}
+.stab.on{background:var(--pri);border-color:var(--pri);color:#fff}
 
-/* 三站矩阵卡片 */
-.m3-list{display:grid;gap:9px}
-.m3-card{
-  padding:12px 13px;border-radius:14px;background:var(--slot);border:1px solid var(--line);
-  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+/* 精致 48px 进度榜单行（5px 细进度条） */
+.rank-list{display:grid;gap:6px}
+.rank-row{
+  min-height:48px;padding:8px 12px;border-radius:11px;background:var(--slot);
+  border:1px solid transparent;display:grid;grid-template-columns:130px 1fr auto;
+  align-items:center;gap:12px;transition:background .14s ease,border-color .14s ease;
 }
-.m3-l b{display:block;font-size:13.5px;font-weight:900;color:var(--ink)}
-.m3-l small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
-.m3-r{text-align:right;white-space:nowrap}
-.m3-r b{display:block;font-size:15px;font-weight:900;color:var(--pri)}
-.m3-r small{font-size:11px;font-weight:700;color:var(--green)}
+.rank-row:hover{background:var(--card-solid);border-color:var(--line)}
+.rank-name{font-size:13px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank-track{height:5px;border-radius:99px;background:rgba(112,66,232,.11);overflow:hidden}
+.rank-fill{height:100%;border-radius:99px;background:var(--pri-grad)}
+.rank-fill.green{background:linear-gradient(90deg,#10b981,#087f62)}
+.rank-fill.gold{background:linear-gradient(90deg,#d97706,#ac741c)}
+.rank-num{text-align:right;font-size:12.5px;font-weight:600;color:var(--ink2);white-space:nowrap}
+.rank-num b{color:var(--ink);font-weight:700}
 
-/* 推广归因短链生成器 */
+/* 表格 */
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-height:460px;border-radius:12px;border:1px solid var(--line);background:var(--card-solid)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
+th,td{text-align:left;padding:11px 13px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{position:sticky;top:0;z-index:2;background:var(--slot);color:var(--ink2);font-size:12px;font-weight:600;white-space:nowrap}
+tbody tr:hover td{background:rgba(112,66,232,.025)}
+tbody tr:last-child td{border-bottom:0}
+.num{text-align:right;white-space:nowrap}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.cell-main{font-weight:600;color:var(--ink);display:block}
+.cell-sub{font-size:11.5px;color:var(--muted);display:block;margin-top:2px}
+.drop-hi{background:rgba(184,132,37,.08);color:var(--gold);font-weight:700;border-left:2px solid var(--gold);border-radius:4px;padding:3px 7px;display:inline-block}
+.site-row{cursor:pointer}
+.site-row.active td{background:var(--pri-soft)}
+.sticky-col{position:sticky;left:0;z-index:1;background:var(--card-solid)}
+th.sticky-col{background:var(--slot);z-index:3}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
+
+/* 标签徽章 */
+.tag{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:7px;
+  font-size:11.5px;font-weight:600;white-space:nowrap;border:1px solid transparent;
+}
+.tag.ai{background:var(--pri-soft);color:var(--pri);border-color:var(--line-hi)}
+.tag.ok{background:var(--green-bg);color:var(--green);border-color:var(--green-bd)}
+.tag.gold{background:var(--gold-bg);color:var(--gold);border-color:var(--gold-bd)}
+.tag.bad{background:var(--red-bg);color:var(--red);border-color:var(--red-bd)}
+.tag.blue{background:var(--blue-bg);color:var(--blue);border-color:var(--blue-bd)}
+.tag.muted{background:var(--slot);color:var(--ink2);border-color:var(--line)}
+
+/* 健康三站卡 */
+.health-card{
+  padding:18px;border-radius:14px;background:var(--card);border:1px solid var(--line);
+  box-shadow:var(--shadow);display:grid;gap:12px;
+}
+.hc-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hc-domain{font-size:15px;font-weight:700;color:var(--ink)}
+.hc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.hc-kv{padding:9px 11px;border-radius:10px;background:var(--slot)}
+.hc-kv span{display:block;font-size:11.5px;color:var(--muted)}
+.hc-kv b{display:block;font-size:17px;font-weight:700;color:var(--ink);margin-top:2px}
+
+/* 14 天双柱趋势图 */
+.trend{
+  display:flex;align-items:flex-end;gap:8px;height:146px;padding:14px 10px 8px;
+  border-radius:12px;background:var(--slot);margin-bottom:14px;overflow-x:auto;
+}
+.tr-col{flex:1 0 42px;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;justify-content:flex-end}
+.tr-bars{width:100%;max-width:28px;height:92px;display:flex;align-items:flex-end;justify-content:center;gap:3px}
+.tr-b{width:10px;border-radius:4px 4px 1px 1px;min-height:2px}
+.tr-b.bot{background:var(--pri-grad)}
+.tr-b.vis{background:linear-gradient(180deg,#10b981,#087f62)}
+.tr-d{font-size:10.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.tr-n{font-size:10.5px;font-weight:600;color:var(--ink2)}
+.legend{display:flex;align-items:center;gap:14px;font-size:12px;color:var(--muted);margin-bottom:10px}
+.leg-dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:middle}
+
+/* 6-Agent 状态网格 */
+.agent-card{
+  padding:16px 18px;border-radius:14px;background:var(--card);border:1px solid var(--line);
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;
+}
+.ag-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ag-name{font-size:14px;font-weight:700;color:var(--ink)}
+.ag-dot{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--green)}
+.ag-dot i{width:7px;height:7px;border-radius:50%;background:#10b981}
+.ag-dot.wait{color:var(--gold)}
+.ag-dot.wait i{background:#d97706}
+.ag-role{font-size:12px;color:var(--muted);line-height:1.45}
+.ag-foot{
+  margin-top:auto;padding-top:8px;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;
+}
+.ag-metric{font-weight:600;color:var(--pri)}
+.ag-time{color:var(--muted);font-size:11.5px}
+
+/* 外发草稿卡 & 短链生成器 */
+.draft-card{
+  padding:16px;border-radius:14px;background:var(--card-solid);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:8px;
+}
+.draft-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.draft-title{margin:0;font-size:14px;font-weight:700;color:var(--ink);line-height:1.35}
+.draft-body{
+  margin:0;font-size:12.5px;color:var(--ink2);line-height:1.55;
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;
+}
 .utm-box{
-  display:grid;gap:10px;padding:14px 16px;border-radius:16px;
-  background:linear-gradient(135deg,rgba(37,99,235,.06),rgba(109,40,217,.07));
-  border:1px solid rgba(109,40,217,.16);
+  display:grid;gap:10px;padding:16px;border-radius:14px;
+  background:var(--slot);border:1px solid var(--line);
 }
 .utm-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.utm-out{
-  flex:1 1 280px;min-width:0;height:40px;padding:0 12px;border-radius:11px;
-  border:1.5px solid rgba(109,40,217,.22);background:#fff;color:var(--pri);
-  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;font-weight:800;
-}
 .utm-in{
-  flex:0 1 210px;min-width:140px;height:40px;padding:0 11px;border-radius:11px;
-  border:1px solid var(--line);background:#fff;color:var(--ink);font-size:13px;
+  flex:0 1 200px;min-width:140px;height:40px;padding:0 11px;border-radius:10px;
+  border:1px solid var(--line);background:var(--card-solid);color:var(--ink);font-size:13px;
+}
+.utm-out{
+  flex:1 1 280px;min-width:0;height:40px;padding:0 12px;border-radius:10px;
+  border:1px solid var(--line-hi);background:var(--card-solid);color:var(--pri);
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;font-weight:600;
 }
 
-/* 表格与徽章 */
-.tbl-wrap{overflow:auto;-webkit-overflow-scrolling:touch;max-height:460px;max-width:100%;border-radius:14px;border:1px solid var(--line);background:#fff}
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid rgba(109,40,217,.08);vertical-align:middle}
-th{position:sticky;top:0;z-index:2;background:#f7f4ff;color:var(--ink2);font-size:11.5px;font-weight:800;white-space:nowrap}
-tbody tr:hover td{background:#faf8ff}
-tbody tr:last-child td{border-bottom:0}
-.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
-.num{text-align:right;white-space:nowrap}
-.cell-main{font-weight:800;color:var(--ink);display:block}
-.cell-sub{font-size:11.5px;color:var(--muted);display:block;margin-top:2px}
-.empty{padding:24px 14px;text-align:center;color:var(--muted);font-size:13px;line-height:1.6}
-.tag{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:800;white-space:nowrap}
-.tag.ai{background:var(--green-bg);color:#047857;border:1px solid var(--green-bd)}
-.tag.search{background:rgba(37,99,235,.10);color:#1d4ed8;border:1px solid rgba(37,99,235,.22)}
-.tag.guide{background:rgba(109,40,217,.10);color:#6d28d9;border:1px solid rgba(109,40,217,.22)}
-.tag.social{background:var(--amber-bg);color:#b45309;border:1px solid var(--amber-bd)}
-.tag.direct{background:#f3f1f9;color:#655e82;border:1px solid rgba(109,40,217,.10)}
-.tag.wal{background:#ecfdf5;color:#059669;border:1px solid var(--green-bd)}
-.tag.dc{background:var(--red-bg);color:#be123c;border:1px solid var(--red-bd)}
-.tag.lang{background:#eef2ff;color:#4338ca;border:1px solid rgba(67,56,202,.18);font-size:10px;padding:1px 5px}
-.dw{display:inline-block;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:800;white-space:nowrap}
-.dw.low{background:#fff1f2;color:#be123c}
-.dw.mid{background:#eff6ff;color:#1d4ed8}
-.dw.good{background:#ecfdf5;color:#059669}
-.dw.deep{background:linear-gradient(135deg,#ede9fe,#dbeafe);color:#5b21b6}
-.act-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.act-chip{padding:1px 6px;border-radius:7px;background:#f5f0ff;border:1px solid rgba(109,40,217,.16);color:#5b21b6;font-size:10.5px;font-weight:700;white-space:nowrap}
-.act-chip.conv{background:#ecfdf5;border-color:rgba(16,185,129,.28);color:#047857}
-.eng-row{display:flex;flex-wrap:wrap;gap:4px}
-
-/* 折叠明细抽屉（默认全部收起，干掉首屏噪音） */
+/* 筛选条与折叠明细 */
+.flt-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.flt-in{
+  flex:1 1 200px;min-width:150px;height:36px;padding:0 11px;border-radius:9px;
+  border:1px solid var(--line);background:var(--card-solid);color:var(--ink);font-size:13px;outline:none;
+}
+.flt-in:focus{border-color:var(--pri)}
+.flt-sel{
+  height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--line);
+  background:var(--card-solid);color:var(--ink);font-size:12.5px;font-weight:500;
+}
+.chk-pill{
+  height:36px;padding:0 10px;border-radius:9px;border:1px solid var(--line);
+  background:var(--card-solid);display:inline-flex;align-items:center;gap:6px;
+  font-size:12px;font-weight:600;color:var(--ink2);cursor:pointer;
+}
 .deep-hd{
-  margin:22px 0 10px;font-size:13px;font-weight:900;color:var(--muted);
-  display:flex;align-items:center;gap:8px;letter-spacing:.02em;
+  margin:28px 0 10px;font-size:12.5px;font-weight:600;color:var(--muted);letter-spacing:.02em;
 }
 details.fold{
-  margin-bottom:10px;border-radius:18px;background:var(--card);
-  border:1px solid var(--line);box-shadow:0 6px 18px -12px rgba(72,46,158,.14);
-  overflow:hidden;
+  margin-bottom:10px;border-radius:14px;background:var(--card);border:1px solid var(--line);
+  box-shadow:var(--shadow);overflow:hidden;
 }
 details.fold > summary{
   list-style:none;cursor:pointer;padding:14px 18px;
   display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
-  font-size:14px;font-weight:800;color:var(--ink);
+  font-size:14px;font-weight:600;color:var(--ink);
 }
 details.fold > summary::-webkit-details-marker{display:none}
-details.fold > summary:hover{background:#faf8ff}
-details.fold .sum-r{font-size:12px;font-weight:700;color:var(--pri);white-space:nowrap}
-details.fold .fold-body{padding:0 18px 18px;border-top:1px solid rgba(109,40,217,.08);padding-top:14px}
-
-/* 抽屉内明细控件 */
-.flt-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.flt-in{flex:1 1 200px;min-width:150px;height:36px;padding:0 11px;border-radius:10px;border:1px solid var(--line);background:#faf9ff;color:var(--ink);font-size:13px;outline:none}
-.flt-sel{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:12.5px;font-weight:600}
-.chk-pill{height:36px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:#fff;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink2);cursor:pointer}
+details.fold > summary:hover{background:rgba(112,66,232,.03)}
+details.fold .sum-r{font-size:12px;font-weight:600;color:var(--pri)}
+details.fold .fold-body{padding:14px 18px 18px;border-top:1px solid var(--line)}
 .story-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.story-card{padding:14px;border-radius:16px;background:#fff;border:1px solid var(--line);display:flex;flex-direction:column;gap:8px;min-width:0}
+.story-card{
+  padding:14px;border-radius:12px;background:var(--card-solid);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:8px;min-width:0;
+}
 .st-hd{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.st-loc{font-size:14px;font-weight:900}
-.st-badges{display:flex;gap:4px;flex-wrap:wrap}
-.st-meta{display:flex;flex-wrap:wrap;gap:6px 10px;padding:7px 9px;border-radius:10px;background:var(--slot);font-size:11.5px;color:var(--ink2)}
-.st-tl{display:grid;gap:5px;padding-left:11px;border-left:2px solid rgba(109,40,217,.22);margin-left:4px;font-size:12px}
+.st-loc{font-size:13.5px;font-weight:700}
+.st-meta{display:flex;flex-wrap:wrap;gap:6px 10px;padding:7px 10px;border-radius:9px;background:var(--slot);font-size:11.5px;color:var(--ink2)}
+.st-tl{display:grid;gap:5px;padding-left:10px;border-left:2px solid var(--line-hi);margin-left:3px;font-size:12px}
 .st-step{display:flex;gap:6px;align-items:baseline}
-.st-t{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:800;color:var(--pri);white-space:nowrap}
-.trend{display:flex;align-items:flex-end;gap:6px;height:122px;padding:10px 6px 4px;border-radius:14px;background:var(--slot);margin-bottom:12px;overflow-x:auto;max-width:100%}
-.tr-col{flex:1 0 34px;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
-.tr-bars{width:100%;max-width:26px;height:80px;display:flex;align-items:flex-end;justify-content:center;gap:2px}
-.tr-b{width:10px;border-radius:4px 4px 1px 1px;min-height:2px}
-.tr-b.bot{background:linear-gradient(180deg,#8b5cf6,#6d28d9)}
-.tr-b.ref{background:linear-gradient(180deg,#10b981,#059669)}
-.tr-d{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
-.tr-n{font-size:10px;font-weight:800;color:var(--ink2)}
+.st-t{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;font-weight:600;color:var(--pri);white-space:nowrap}
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .scroll{overflow:auto;max-height:300px;margin-top:8px}
 .hint{font-size:12px;color:var(--muted);margin:6px 0}
 
+/* 响应式：平板与手机 390x844 极致精修 */
+@media(max-width:1080px){
+  .agent-pipe{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .agent-pipe::before{display:none}
+}
 @media(max-width:1020px){
-  .funnel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .act3-grid,.grid-2,.story-grid{grid-template-columns:minmax(0,1fr)}
+  .kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kpi-cell.primary{grid-column:1/-1;border-bottom:1px solid var(--line)}
+  .kpi-cell + .kpi-cell{border-left:0}
+  .kpi-cell:nth-child(3),.kpi-cell:nth-child(5){border-left:1px solid var(--line)}
+  .kpi-cell:nth-child(2),.kpi-cell:nth-child(3){border-bottom:1px solid var(--line)}
+  .kw-band{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kw-seg + .kw-seg{border-left:0}
+  .kw-seg:nth-child(2),.kw-seg:nth-child(4){border-left:1px solid var(--line)}
+  .kw-seg:nth-child(1),.kw-seg:nth-child(2){border-bottom:1px solid var(--line)}
+  .grid-75,.grid-4,.grid-3,.grid-2,.story-grid{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:640px){
-  .hd-in{padding:10px 12px}
-  .wrap{padding:12px 12px 48px}
-  .hero-diag{padding:15px 14px;border-radius:18px}
-  .hero-h2{font-size:15.5px}
-  .funnel-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .f-card{padding:12px;border-radius:16px}
-  .f-val{font-size:17px}
-  .panel{padding:14px 12px;border-radius:18px}
-  .bar-row{grid-template-columns:112px 1fr 82px;gap:6px;font-size:12px}
-  .dt-in{max-width:132px}
-  th,td{padding:8px 9px;font-size:12px}
+  .hd-in{padding:0 14px;height:58px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .brand-t h1{font-size:15px}
+  .brand-t .t-full{display:none}
+  .brand-t .t-short{display:inline}
+  .hide-sm{display:none!important}
+  .hd-nav{gap:6px}
+  .nav-pill{min-width:44px;min-height:44px;padding:0 10px;justify-content:center;font-size:12.5px}
+  .wrap{padding:14px 14px 52px}
+  .dock-top{padding:10px 12px;gap:10px;flex-direction:column;align-items:stretch}
+  .seg-scroll{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:4px;overflow:visible}
+  .site-btn{min-height:44px;justify-content:center;padding:0 8px;font-size:12.5px}
+  .date-grp{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .qbtn{min-height:44px;padding:0 6px;font-size:12.5px;text-align:center}
+  .dt-wrap{display:none}
+  .view-tabs{padding:0 6px;justify-content:space-between}
+  .vtab{min-height:44px;padding:0 10px;font-size:13.5px;flex:1;text-align:center}
+  .vtab .v-full{display:none}
+  .vtab .v-short{display:inline}
+  .kpi-cell{padding:11px 14px;grid-template-rows:20px 34px 22px auto;row-gap:4px}
+  .kpi-cell.primary{padding:12px 14px;grid-template-rows:20px 38px auto;row-gap:5px}
+  .kpi-val-row{height:auto;padding-top:0}
+  .kpi-cell:not(.primary) .kpi-lb .kpi-pill{display:none}
+  .kpi-cell:not(.primary) .kpi-pill-mob{display:inline-flex;justify-self:start;align-self:center}
+  .kpi-cell.primary .kpi-val{font-size:34px}
+  .kpi-val{font-size:26px}
+  .kpi-lb{font-size:13px}
+  .kpi-sub{font-size:12px;line-height:1.45}
+  .diag-bar{padding:12px 14px}
+  .diag-r{width:100%;justify-content:space-between}
+  .card{padding:15px 14px;border-radius:14px}
+  .agent-pipe{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .rank-row{grid-template-columns:104px 1fr auto;gap:8px;padding:8px 10px}
+  th,td{padding:9px 10px;font-size:12px}
+  .stab,.btn-soft,.btn-ghost,summary{min-height:44px}
 }
 </style>
-<script defer src="/admin/ai-report/search-queries.js?v=20261210b"></script>
-<script defer src="/admin/ai-report/report.js?v=20261210b"></script>
+<script defer src="/admin/ai-report/search-queries.js?v=20261214a"></script>
+<script defer src="/admin/ai-report/report.js?v=20261214a"></script>
 </head>
 <body>
 <header class="hd">
   <div class="hd-in">
     <div class="brand">
-      <div class="brand-ic">Ai</div>
+      <div class="brand-ic"><img src="/icons/tokens/chain-anubis.png" alt="Anubis" width="26" height="26"></div>
       <div class="brand-t">
-        <h1>AI 增长与转化驾驶舱</h1>
-        <p id="hd-sub">60 秒看懂：流量卡在哪一关 → 明天先干哪 3 件事 → 持续放大成交客户</p>
+        <h1><span class="t-full">三站 SEO · GEO 增长驾驶舱</span><span class="t-short">三站增长驾驶舱</span></h1>
+        <div class="brand-meta">
+          <span class="live-pill" id="live-pill" hidden><i></i><span id="live-at">实时在线</span></span>
+          <span id="hd-sub" class="hide-sm" style="font-size:11.5px;color:var(--muted)">ailgns.dev · anubispulse.com · lgnswiki.org</span>
+        </div>
       </div>
     </div>
     <nav class="hd-nav" aria-label="后台导航">
-      <span class="live-pill" id="live-pill" hidden><i></i><span id="live-at">实时在线</span></span>
-      <a class="nav-pill" href="/#/feedback/admin">📮 工单后台</a>
-      <a class="nav-pill" href="/#/partner">📊 数据面板</a>
+      <button type="button" class="nav-pill pri" id="refresh" hidden aria-label="刷新报表">刷新</button>
+      <a class="nav-pill hide-sm" href="/#/feedback/admin">工单后台</a>
+      <a class="nav-pill hide-sm" href="/#/partner">数据面板</a>
+      <button type="button" class="nav-pill" id="theme-btn" aria-label="切换浅色或夜间主题">夜间</button>
+      <button type="button" class="nav-pill hide-sm" id="logout" hidden>退出</button>
     </nav>
   </div>
 </header>
 
 <main class="wrap">
   <section class="login-card" id="login" aria-labelledby="login-title">
-    <h2 id="login-title">🔐 站长口令验证</h2>
-    <p class="sub">输入工单后台口令，直接查看 4 关增长漏斗、最大卡点诊断与本周最值得做的 3 件增长动作。</p>
+    <h2 id="login-title">站长口令验证</h2>
+    <p class="sub">输入站长后台口令，进入三站 AI + SEO 流量、四池关键词作战室与 6-Agent 自动增长中台。</p>
     <noscript><p class="msg bad">请启用 JavaScript 后重新打开本页。</p></noscript>
     <form id="auth" method="post" autocomplete="off" hidden>
-      <button class="btn-soft" id="saved" type="button" hidden>🔑 使用本机已保存口令一键进入</button>
-      <label>工单后台口令
+      <button class="btn-soft" id="saved" type="button" hidden>使用本机已保存口令一键进入</button>
+      <label>站长后台口令
         <input type="password" id="key" required autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="请输入站长后台口令">
       </label>
-      <button class="btn-pri" id="open" type="submit">进入 AI 增长驾驶舱</button>
+      <button class="btn-cta" id="open" type="submit">进入三站增长驾驶舱</button>
     </form>
     <p class="msg" id="message" role="status"></p>
   </section>
 
   <div id="dash" hidden>
-    <!-- 顶部精简时间条 -->
-    <div class="toolbar">
-      <div class="tb-grp" id="quick-ranges">
-        <button type="button" class="qbtn" data-days="1">今天</button>
-        <button type="button" class="qbtn" data-days="yest">昨天</button>
-        <button type="button" class="qbtn on" data-days="7">近 7 天</button>
-        <button type="button" class="qbtn" data-days="30">近 30 天</button>
-        <input type="date" class="dt-in" id="from" aria-label="开始日期">
-        <span style="color:var(--muted);font-weight:700">—</span>
-        <input type="date" class="dt-in" id="to" aria-label="结束日期">
+    <!-- 全局控制中枢：站点切换 + 时间范围 + 4 一级视图 Tab -->
+    <section class="dock" aria-label="站点与视图控制">
+      <div class="dock-top">
+        <div class="seg-scroll" id="site-switcher" role="tablist" aria-label="站点切换">
+          <button type="button" class="site-btn on" data-site="all"><i class="site-dot"></i>三站汇总</button>
+          <button type="button" class="site-btn" data-site="ailgns"><i class="site-dot"></i>ailgns.dev</button>
+          <button type="button" class="site-btn" data-site="anubispulse"><i class="site-dot"></i>anubispulse.com</button>
+          <button type="button" class="site-btn" data-site="lgnswiki"><i class="site-dot"></i>lgnswiki.org</button>
+        </div>
+        <div class="date-grp" id="quick-ranges">
+          <button type="button" class="qbtn" data-days="1">今天</button>
+          <button type="button" class="qbtn" data-days="yest">昨天</button>
+          <button type="button" class="qbtn on" data-days="7">近 7 天</button>
+          <button type="button" class="qbtn" data-days="30">近 30 天</button>
+          <span class="dt-wrap">
+            <input type="date" class="dt-in" id="from" aria-label="开始日期">
+            <span style="color:var(--muted)">—</span>
+            <input type="date" class="dt-in" id="to" aria-label="结束日期">
+          </span>
+          <span id="progress" style="font-size:12px;color:var(--muted)"></span>
+        </div>
       </div>
-      <div class="tb-grp">
-        <span id="progress" style="font-size:12px;color:var(--muted);font-weight:600"></span>
-        <button type="button" class="btn-soft" id="refresh">🔄 刷新</button>
-        <button type="button" class="btn-ghost" id="logout">退出</button>
+      <div class="view-tabs" id="view-tabs" role="tablist" aria-label="核心视图">
+        <button type="button" class="vtab on" data-view="traffic"><span class="v-full">AI 与 SEO 流量 · IP 漏斗</span><span class="v-short">流量</span></button>
+        <button type="button" class="vtab" data-view="keywords"><span class="v-full">关键词四池 · AI 引用 SOV</span><span class="v-short">词库</span></button>
+        <button type="button" class="vtab" data-view="health"><span class="v-full">三站收录与爬虫健康</span><span class="v-short">健康</span></button>
+        <button type="button" class="vtab" data-view="agents"><span class="v-full">6-Agent 自动优化 · 外发草稿</span><span class="v-short">Agent</span></button>
+      </div>
+    </section>
+
+    <!-- Hero 5 联白瓷玻璃仪表带 -->
+    <section class="kpi-strip" id="kpi-strip" aria-label="核心指标总览"></section>
+
+    <!-- 单行安静诊断与数据源状态条 -->
+    <section class="diag-bar" id="diag-bar" aria-label="诊断与接入状态">
+      <div class="diag-l">
+        <span class="diag-dot" id="diag-dot"></span>
+        <div class="diag-txt" id="diag-txt">正在汇总三站 AI 流量、搜索引擎数据与 6-Agent 状态…</div>
+      </div>
+      <div class="diag-r">
+        <span class="status-chip" id="st-sat">双站埋点</span>
+        <span class="status-chip" id="st-gsc">GSC / Bing</span>
+        <button type="button" class="btn-cta" id="cta-opt" style="min-height:34px;padding:0 13px;font-size:12.5px">查看优化建议</button>
+      </div>
+    </section>
+
+    <!-- 视图 1：AI 与 SEO 流量 · 三站漏斗 -->
+    <div id="view-traffic">
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>三站矩阵漏斗对比（曝光 → AI/SEO 独立 IP → 停留 → 回流成交）</h2>
+            <p>点击任意站点行可快速切换顶部站点视角，淡金色高亮标记当前最大转化断点</p>
+          </div>
+          <span class="tag ai" id="matrix-tag">三站同源独立统计 · 零 PBN 指纹共享</span>
+        </div>
+        <div class="tbl-wrap" id="matrix-tbl"></div>
+      </section>
+
+      <div class="grid-75">
+        <section class="card">
+          <div class="card-hd">
+            <div>
+              <h2>AI 引擎、搜索引擎与国家地区构成</h2>
+              <p>真实区分 12 大 AI 平台、传统搜索引擎与访客地区，精确核算独立 IP 与平均停留</p>
+            </div>
+            <span class="tag ok" id="ch-badge">—</span>
+          </div>
+          <div class="sub-tabs" id="ch-tabs">
+            <button type="button" class="stab on" data-ch="ai">AI 平台</button>
+            <button type="button" class="stab" data-ch="seo">搜索引擎</button>
+            <button type="button" class="stab" data-ch="country">国家地区</button>
+          </div>
+          <div class="rank-list" id="ch-bars"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-hd">
+            <div>
+              <h2>客户进站意图与热门落地页</h2>
+              <p>看清外部客户冲着哪个功能而来，以及三站高热入口页面</p>
+            </div>
+            <span class="tag muted" id="intent-badge">—</span>
+          </div>
+          <div class="sub-tabs" id="intent-tabs">
+            <button type="button" class="stab on" data-it="clicks">业务意图点击</button>
+            <button type="button" class="stab" data-it="pages">热门落地页</button>
+          </div>
+          <div class="rank-list" id="intent-bars"></div>
+        </section>
       </div>
     </div>
 
-    <!-- 第 1 屏：一句话最大卡点诊断 + 4 关「获客 → 成交」大漏斗 -->
-    <section class="hero-diag" id="hero-diag" aria-label="今日最大卡点诊断">
-      <div class="hero-top">
-        <span class="hero-badge" id="bn-badge">正在诊断增长漏斗…</span>
-        <span class="hero-site-ref" id="bn-ref"></span>
-      </div>
-      <h2 class="hero-h2" id="bn-head">正在汇总 AI 收录、进站 IP、兴趣点击与成交转化…</h2>
-      <p class="hero-fix" id="bn-fix"></p>
-    </section>
+    <!-- 视图 2：关键词四池作战室 · AI 引用率 SOV -->
+    <div id="view-keywords" hidden>
+      <section class="kw-band" id="kw-kpis" aria-label="关键词规模统计"></section>
 
-    <section class="funnel-grid" id="funnel-grid" aria-label="4 关获客转化漏斗"></section>
-
-    <!-- 第 2 屏：本周最该先干的 3 件事 -->
-    <section class="panel hi" id="sec-actions">
-      <div class="panel-hd">
-        <div>
-          <h2>🎯 现在最该先干的 3 件事（按带来新客与成交的 ROI 排序）</h2>
-          <small>不用看几十张表，每天把这 3 件事按顺序推进，客户就会源源不断进来并转化</small>
-        </div>
-        <span class="tag ai" id="act3-badge">已按漏斗卡点排序</span>
-      </div>
-      <div class="act3-grid" id="act3-grid"></div>
-    </section>
-
-    <!-- 第 3 屏 · 作战卡 A：关键词作战室（只看 3 组真正决定增长的词） -->
-    <section class="panel" id="sec-warroom">
-      <div class="panel-hd">
-        <div>
-          <h2>🔥 词库作战室：什么词在带客？什么词白被 AI 看完？什么词赶紧抢？</h2>
-          <small id="wr-sub">每组只列最关键的前 8 个词，直接决定下一篇内容往哪写、首屏钩子往哪加</small>
-        </div>
-        <span class="tag guide" id="wr-badge">—</span>
-      </div>
-      <div class="pill-tabs" id="wr-tabs">
-        <button type="button" class="ptab on" data-wr="blueOcean">💎 客户狂问但 AI 未收录（立刻抢）</button>
-        <button type="button" class="ptab" data-wr="zeroClick">🕳️ AI 搜了却没点进来（加钩子）</button>
-        <button type="button" class="ptab" data-wr="winners">💰 正在真正带客的赢家词（放大铺）</button>
-      </div>
-      <div class="tbl-wrap" id="wr-tbl"></div>
-    </section>
-
-    <!-- 第 3 屏 · 作战卡 B：客户冲着啥来（点击） + 从哪来（AI 平台 / 国家 / 三站矩阵） -->
-    <div class="grid-2" id="sec-intent-geo">
-      <section class="panel">
-        <div class="panel-hd">
+      <section class="card">
+        <div class="card-hd">
           <div>
-            <h2>👆 进站客户最想点什么？</h2>
-            <small>一眼看清客户冲着哪个赚钱业务来、在哪一步连钱包或流失</small>
+            <h2>关键词四池作战室（SEO 原词 × AI 查页 × 潜在蓝海词）</h2>
+            <p>精准回答“客户访问了哪些关键词、还有多少高潜力未覆盖词可以抢”，由 Agent 2 自动分配至最佳站点</p>
           </div>
-          <span class="tag guide" id="click-badge">—</span>
+          <span class="tag gold" id="kw-upside">—</span>
         </div>
-        <div class="pill-tabs" id="click-scope-tabs">
-          <button type="button" class="ptab on" data-cs="ai">🤖 仅 AI 带来</button>
-          <button type="button" class="ptab" data-cs="ext">🚀 全部外部引流</button>
-          <button type="button" class="ptab" data-cs="all">🌐 全站含老客</button>
-        </div>
-        <div class="bar-list" id="click-bars"></div>
-      </section>
-
-      <section class="panel">
-        <div class="panel-hd">
-          <div>
-            <h2>🌍 流量从哪来？分布在哪些国家？</h2>
-            <small>对比纯 AI 国家分布、AI 平台构成与三站矩阵（主站 + 情报站 + 百科站）</small>
-          </div>
-          <span class="tag ai" id="ai-geo-badge">—</span>
-        </div>
-        <div class="pill-tabs" id="geo-tabs">
-          <button type="button" class="ptab on" data-gt="country">🌍 AI 访客国家</button>
-          <button type="button" class="ptab" data-gt="engine">🤖 AI 平台来源</button>
-          <button type="button" class="ptab" data-gt="matrix">🔺 三站矩阵回流</button>
-        </div>
-        <div id="geo-view"></div>
-      </section>
-    </div>
-
-    <!-- 第 3 屏 · 作战卡 C：一键生成可追踪推广短链（解决外发流量丢归因） -->
-    <section class="panel" id="sec-utm">
-      <div class="panel-hd">
-        <div>
-          <h2>🔗 外发推广一键生成可追踪短链（防止拉来的新客被算成老客直访）</h2>
-          <small>发知乎、头条、抖音、X、YouTube、DeBox 群时用这里生成的短链（自带 https:// 可直接点击），回到本页就能精准看到每条渠道带来几个 IP 与几个成交</small>
-        </div>
-      </div>
-      <div class="utm-box">
-        <div class="pill-tabs" id="utm-presets" style="margin-bottom:2px">
-          <button type="button" class="ptab on" data-from="debox">DeBox 交流群</button>
-          <button type="button" class="ptab" data-from="zhihu">知乎问答</button>
-          <button type="button" class="ptab" data-from="toutiao">今日头条</button>
-          <button type="button" class="ptab" data-from="douyin">抖音 / 短视频</button>
-          <button type="button" class="ptab" data-from="x_en">X / Twitter</button>
-          <button type="button" class="ptab" data-from="youtube">YouTube</button>
-          <button type="button" class="ptab" data-from="anubispulse">情报站引流</button>
-          <button type="button" class="ptab" data-from="lgnswiki">百科站引流</button>
-        </div>
-        <div class="utm-row">
-          <input type="text" class="utm-in" id="utm-kw" placeholder="可选：备注话题（如 LP拼车 / OTC）">
-          <input type="text" class="utm-out" id="utm-out" readonly value="https://ailgns.dev/?from=debox" aria-label="生成的可追踪短链">
-          <button type="button" class="btn-pri" id="utm-copy" style="min-height:40px;padding:0 16px">📋 一键复制</button>
-        </div>
-      </div>
-    </section>
-
-    <!-- 第 4 屏：底层明细与排查抽屉（默认全部折叠收起，日常不干扰老板视线） -->
-    <div class="deep-hd">🔬 底层明细与深度排查（默认折叠收起，需要核查具体 IP / 爬虫 / 71 篇清单时再点开）</div>
-
-    <details class="fold" id="fold-stories">
-      <summary>
-        <span>🧬 海外与外部真机逐人行为时间线（印度 / 台湾 / 韩国 / AI 真机）</span>
-        <span class="sum-r" id="stories-cnt">点击展开 ▾</span>
-      </summary>
-      <div class="fold-body">
-        <div class="pill-tabs" id="story-tabs">
-          <button type="button" class="ptab on" data-sf="quality">🌟 AI + 搜索 + 海外真机</button>
-          <button type="button" class="ptab" data-sf="aisearch">🤖 仅 AI 与搜索</button>
-          <button type="button" class="ptab" data-sf="overseas">🌏 仅海外真机</button>
-          <button type="button" class="ptab" data-sf="all">📡 全部</button>
+        <div class="sub-tabs" id="kw-pool-tabs">
+          <button type="button" class="stab on" data-pool="poolD">未覆盖潜力蓝海词</button>
+          <button type="button" class="stab" data-pool="poolB">排名 4–20 冲刺词</button>
+          <button type="button" class="stab" data-pool="poolC">AI 引用盲区词</button>
+          <button type="button" class="stab" data-pool="poolA">正在带客赢家词</button>
         </div>
         <div class="flt-bar">
-          <input type="search" class="flt-in" id="st-q" placeholder="按国家 / 城市 / 运营商 / 来源搜索档案…">
+          <input type="search" class="flt-in" id="kw-q" placeholder="搜索关键词、站点、语种或意图…">
+          <select class="flt-sel" id="kw-site-flt" aria-label="按站点筛选">
+            <option value="">全部站点</option>
+            <option value="ailgns.dev">ailgns.dev</option>
+            <option value="anubispulse.com">anubispulse.com</option>
+            <option value="lgnswiki.org">lgnswiki.org</option>
+          </select>
         </div>
-        <div class="story-grid" id="story-grid"></div>
-      </div>
-    </details>
+        <div class="tbl-wrap" id="kw-tbl"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>全网 AI 引擎引用率（SOV）实测探针</h2>
+            <p>每日自动向 DeepSeek / Gemini / ChatGPT / Perplexity 模拟客户发问，核验三站是否被直接引用</p>
+          </div>
+          <span class="tag ai" id="sov-badge">—</span>
+        </div>
+        <div class="grid-4" id="sov-engines" style="margin-bottom:14px"></div>
+        <div class="tbl-wrap" id="sov-tbl"></div>
+      </section>
+    </div>
+
+    <!-- 视图 3：三站收录与爬虫健康 -->
+    <div id="view-health" hidden>
+      <section class="grid-3" id="health-cards" aria-label="三站收录健康卡"></section>
+
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>每日爬虫抓取与外部流量趋势</h2>
+            <p>对比边缘捕获的 AI/SEO 爬虫抓取量与真实外部进站访客，快速排查抓取波动与拦截异常</p>
+          </div>
+          <span class="tag ok" id="bot-summary-badge">—</span>
+        </div>
+        <div class="legend">
+          <span><i class="leg-dot" style="background:#7042e8"></i>AI / SEO 爬虫抓取</span>
+          <span><i class="leg-dot" style="background:#087f62"></i>外部 AI / 搜索访客</span>
+        </div>
+        <div class="trend" id="bot-trend"></div>
+        <div class="sub-tabs" id="health-tabs">
+          <button type="button" class="stab on" data-ht="bots">爬虫引擎健康度</button>
+          <button type="button" class="stab" data-ht="paths">高频抓取路径</button>
+          <button type="button" class="stab" data-ht="fetches">AI 实时取页日志</button>
+          <button type="button" class="stab" data-ht="unindexed">主站未收录缺口</button>
+        </div>
+        <div class="tbl-wrap" id="health-tbl"></div>
+      </section>
+    </div>
+
+    <!-- 视图 4：6-Agent 自动化中台 · 外发草稿 -->
+    <div id="view-agents" hidden>
+      <section class="agent-pipe" id="agent-cards" aria-label="6 位 Agent 协同管道"></section>
+
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>自动产出、改写与 7–30 天 ROI 复盘</h2>
+            <p>方案 A 全自动执行记录（外围双站全自动发稿/改写；主站严格限定 /reference/ 静态指南与 AI 语料）</p>
+          </div>
+          <span class="tag ok" id="agent-mode-tag">Option A · 全自动闭环</span>
+        </div>
+        <div class="tbl-wrap" id="agent-actions-tbl"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>站外高权重矩阵外发草稿（一键复制引蜘蛛）</h2>
+            <p>Agent 5 每日围绕冲刺词与蓝海词生成知乎 / 头条 / Medium / X 原创问答草稿，带自然引用与归因链接</p>
+          </div>
+          <span class="tag blue" id="drafts-cnt">—</span>
+        </div>
+        <div class="grid-2" id="drafts-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-hd">
+          <div>
+            <h2>外发可追踪推广短链生成器</h2>
+            <p>外发社群、视频简介与问答帖统一挂 ?from= 标记，防止精准拉新被误归为老客直访</p>
+          </div>
+        </div>
+        <div class="utm-box">
+          <div class="sub-tabs" id="utm-presets" style="margin-bottom:0">
+            <button type="button" class="stab on" data-from="debox">DeBox 群</button>
+            <button type="button" class="stab" data-from="zhihu">知乎问答</button>
+            <button type="button" class="stab" data-from="toutiao">今日头条</button>
+            <button type="button" class="stab" data-from="douyin">抖音 / 短视频</button>
+            <button type="button" class="stab" data-from="x_en">X / Twitter</button>
+            <button type="button" class="stab" data-from="youtube">YouTube</button>
+            <button type="button" class="stab" data-from="anubispulse">情报站回流</button>
+            <button type="button" class="stab" data-from="lgnswiki">百科站回流</button>
+          </div>
+          <div class="utm-row">
+            <input type="text" class="utm-in" id="utm-kw" placeholder="可选：备注关键词（如 LP拼车）">
+            <input type="text" class="utm-out" id="utm-out" readonly value="https://ailgns.dev/?from=debox" aria-label="生成的推广短链">
+            <button type="button" class="btn-cta" id="utm-copy" style="min-height:40px">一键复制</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 底部安静折叠区：原始 IP 明细 / 海外真机故事卡 / GSC 与 Bing 接入状态及 CSV 兜底 -->
+    <div class="deep-hd">原始明细与数据源核查（默认折叠，按需展开）</div>
 
     <details class="fold" id="fold-visits">
       <summary>
-        <span>📍 实时访客真实 IP 明细表（支持切换外部新客 / 全站含老客、脱敏截图）</span>
+        <span>实时访客真实 IP 明细表（支持切换仅外部新客 / 全站含老客与 IP 脱敏）</span>
         <span class="sum-r" id="visits-cnt">点击展开 ▾</span>
       </summary>
       <div class="fold-body">
-        <div class="pill-tabs" id="mode-tabs">
-          <button type="button" class="ptab on" data-mode="ext">🚀 仅外部导入（屏蔽老客直访）</button>
-          <button type="button" class="ptab" data-mode="all">🌐 全站明细（含老客）</button>
+        <div class="sub-tabs" id="mode-tabs">
+          <button type="button" class="stab on" data-mode="ext">仅外部导入（屏蔽老客直访）</button>
+          <button type="button" class="stab" data-mode="all">全站明细（含老客）</button>
         </div>
         <div class="flt-bar">
-          <input type="search" class="flt-in" id="flt-q" placeholder="搜 IP、国家、关键词、落地页或设备…">
+          <input type="search" class="flt-in" id="flt-q" placeholder="搜索 IP、国家、关键词、落地页或设备…">
           <select class="flt-sel" id="flt-cat" aria-label="来源分类">
             <option value="">全部来源</option>
             <option value="ai">仅 AI 平台</option>
             <option value="search">仅搜索引擎</option>
             <option value="guide">仅 AEO 指南与外围双站</option>
-            <option value="social">仅社媒 / ?from= 推广</option>
+            <option value="social">仅社媒 / 推广外链</option>
             <option value="wallet">仅已连钱包</option>
           </select>
           <select class="flt-sel" id="flt-cc" aria-label="国家筛选"><option value="">全部国家</option></select>
@@ -576,32 +870,38 @@ details.fold .fold-body{padding:0 18px 18px;border-top:1px solid rgba(109,40,217
       </div>
     </details>
 
-    <details class="fold" id="fold-index">
+    <details class="fold" id="fold-stories">
       <summary>
-        <span>📚 71 篇专题指南 AI 收录全表 & AI 爬虫 14 天趋势监控</span>
-        <span class="sum-r" id="bot-badge">点击展开 ▾</span>
+        <span>海外与外部真机逐人行为时间线</span>
+        <span class="sum-r" id="stories-cnt">点击展开 ▾</span>
       </summary>
       <div class="fold-body">
-        <p class="hint" id="bot-sub"></p>
-        <div class="trend" id="bot-trend"></div>
-        <div class="pill-tabs" id="idx-tabs">
-          <button type="button" class="ptab on" data-it="indexed">✅ 已被 AI 收录清单</button>
-          <button type="button" class="ptab" data-it="unindexed">🧩 未被 AI 收录缺口</button>
-          <button type="button" class="ptab" data-it="bots">🤖 爬虫引擎健康度</button>
+        <div class="sub-tabs" id="story-tabs">
+          <button type="button" class="stab on" data-sf="quality">AI + 搜索 + 海外真机</button>
+          <button type="button" class="stab" data-sf="aisearch">仅 AI 与搜索</button>
+          <button type="button" class="stab" data-sf="overseas">仅海外真机</button>
+          <button type="button" class="stab" data-sf="all">全部</button>
         </div>
-        <div class="tbl-wrap" id="idx-tbl"></div>
+        <div class="flt-bar">
+          <input type="search" class="flt-in" id="st-q" placeholder="按国家 / 城市 / 运营商 / 来源搜索档案…">
+        </div>
+        <div class="story-grid" id="story-grid"></div>
       </div>
     </details>
 
     <details class="fold" id="fold-gsc">
       <summary>
-        <span>📥 导入 Google Search Console 原词 CSV & 数据口径说明</span>
-        <span class="sum-r">点击展开 ▾</span>
+        <span>GSC / Bing API 同步状态、手工 CSV 兜底导入与数据口径说明</span>
+        <span class="sum-r" id="gsc-fold-tag">点击展开 ▾</span>
       </summary>
       <div class="fold-body">
+        <div id="api-status-box" style="margin-bottom:14px"></div>
         <div id="queryImport"></div>
         <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
         <div id="notes"></div>
+        <div style="margin-top:14px">
+          <button type="button" class="btn-ghost" id="logout-foot">退出当前登录</button>
+        </div>
       </div>
     </details>
   </div>

@@ -17,36 +17,27 @@
     DE: ['🇩🇪', '德国'], FR: ['🇫🇷', '法国'], NL: ['🇳🇱', '荷兰'], IN: ['🇮🇳', '印度'],
     VN: ['🇻🇳', '越南'], TH: ['🇹🇭', '泰国'], PH: ['🇵🇭', '菲律宾'], ID: ['🇮🇩', '印尼'],
     AE: ['🇦🇪', '阿联酋'], CH: ['🇨🇭', '瑞士'], RU: ['🇷🇺', '俄罗斯'], BR: ['🇧🇷', '巴西'],
-    NZ: ['🇳🇿', '新西兰'], IT: ['🇮🇹', '意大利'], ES: ['🇪🇸', '西班牙'], SE: ['🇸🇪', '瑞典'],
-    FI: ['🇫🇮', '芬兰'], IE: ['🇮🇪', '爱尔兰'], TR: ['🇹🇷', '土耳其'], NG: ['🇳🇬', '尼日利亚'],
   };
-  function ccLabel(cc) {
-    if (!cc || cc === '未知') return '🌐 未知地区';
+  const ccLabel = (cc) => {
+    if (!cc || cc === '未知') return '未知地区';
     const c = String(cc).toUpperCase();
     const hit = CC_INFO[c];
-    return hit ? `${hit[0]} ${hit[1]}` : `🌍 ${c}`;
-  }
-  function fmtDwell(sec) {
+    return hit ? `${hit[0]} ${hit[1]}` : c;
+  };
+  const fmtDwell = (sec) => {
     const s = Math.max(0, Math.round(Number(sec) || 0));
     if (s === 0) return '< 1秒';
     if (s < 60) return s + '秒';
     const m = Math.floor(s / 60), r = s % 60;
     return r ? `${m}分${r}秒` : `${m}分钟`;
-  }
-  function dwellClass(sec) {
-    const s = Number(sec) || 0;
-    if (s < 10) return 'low';
-    if (s < 30) return 'mid';
-    if (s < 90) return 'good';
-    return 'deep';
-  }
-  function maskIp(ip, masked) {
+  };
+  const maskIp = (ip, masked) => {
     if (!ip) return '—';
     if (!masked) return ip;
     if (ip.includes(':')) return ip.split(':').slice(0, 3).join(':') + '::*';
     return ip.replace(/\.\d+\.\d+$/, '.*.*');
-  }
-  function fmtBJTime(ms) {
+  };
+  const fmtBJTime = (ms) => {
     if (!ms) return { main: '—', sub: '' };
     const d = new Date(ms + 8 * 3600e3);
     const iso = d.toISOString();
@@ -56,17 +47,9 @@
       : diff < 86400 ? Math.floor(diff / 3600) + ' 小时前'
       : Math.floor(diff / 86400) + ' 天前';
     return { main: iso.slice(5, 10) + ' ' + iso.slice(11, 19), sub: rel };
-  }
-  function catTagClass(cat) {
-    if (cat === 'ai') return 'ai';
-    if (cat === 'search') return 'search';
-    if (cat === 'guide') return 'guide';
-    if (cat === 'social' || cat === 'campaign' || cat === 'referral') return 'social';
-    return 'direct';
-  }
-  function bjDayOffset(daysAgo) {
-    return new Date(Date.now() + (8 - 24 * daysAgo) * 3600e3).toISOString().slice(0, 10);
-  }
+  };
+  const bjDayOffset = (daysAgo) => new Date(Date.now() + (8 - 24 * daysAgo) * 3600e3).toISOString().slice(0, 10);
+
   function buildTable(host, cols, rows, emptyMsg) {
     host.replaceChildren();
     if (!rows.length) {
@@ -75,13 +58,20 @@
     }
     const tbl = document.createElement('table');
     const trH = tbl.createTHead().insertRow();
-    cols.forEach((c) => trH.append(el('th', c.num ? 'num' : '', c.lb)));
+    cols.forEach((c) => {
+      const th = el('th', (c.num ? 'num ' : '') + (c.sticky ? 'sticky-col' : ''), c.lb);
+      trH.append(th);
+    });
     const tb = tbl.createTBody();
     rows.forEach((r) => {
       const tr = tb.insertRow();
-      r.forEach((cell, i) => {
+      const cells = Array.isArray(r) ? r : r.cells;
+      if (!Array.isArray(r) && r.cls) tr.className = r.cls;
+      if (!Array.isArray(r) && r.onClick) tr.addEventListener('click', r.onClick);
+      cells.forEach((cell, i) => {
         const td = tr.insertCell();
-        if (cols[i] && cols[i].num) td.className = 'num';
+        const col = cols[i] || {};
+        td.className = (col.num ? 'num ' : '') + (col.sticky ? 'sticky-col' : '');
         if (cell instanceof Node) td.append(cell);
         else td.textContent = cell == null ? '—' : String(cell);
       });
@@ -89,10 +79,35 @@
     host.append(tbl);
   }
 
+  function renderRankList(host, items, fillCls, emptyMsg) {
+    host.replaceChildren();
+    if (!items.length) {
+      host.append(el('div', 'empty', emptyMsg || '当前窗口暂无记录。'));
+      return;
+    }
+    const maxV = Math.max(1, ...items.map((x) => Number(x.val) || 0));
+    items.forEach((item) => {
+      const row = el('div', 'rank-row');
+      const name = el('div', 'rank-name', item.label);
+      name.title = item.label;
+      const track = el('div', 'rank-track');
+      const fill = el('div', 'rank-fill ' + (item.fillCls || fillCls || ''));
+      fill.style.width = Math.max(3, Math.round(((Number(item.val) || 0) / maxV) * 100)) + '%';
+      track.append(fill);
+      const num = el('div', 'rank-num');
+      num.append(el('b', '', item.primary), document.createTextNode(item.secondary ? ' · ' + item.secondary : ''));
+      row.append(name, track, num);
+      host.append(row);
+    });
+  }
+
   // 全局状态
   let activeKey = '', pending = null, payload = null, clearGsc = null;
-  let warTab = 'blueOcean', clickScope = 'ai', geoTab = 'country';
-  let visitMode = 'ext', storyFilter = 'quality', storyQ = '', idxTab = 'indexed';
+  let activeSite = 'all', activeView = 'traffic';
+  let chTab = 'ai', intentTab = 'clicks';
+  let kwPool = 'poolD', kwQ = '', kwSiteFlt = '';
+  let healthTab = 'bots';
+  let visitMode = 'ext', storyFilter = 'quality', storyQ = '';
   let fltCc = '', fltCat = '', fltQ = '', fltMask = false, utmFrom = 'debox';
 
   const isLocalPreview = (location.hostname === '127.0.0.1' || location.hostname === 'localhost');
@@ -103,9 +118,22 @@
     return;
   }
 
-  function savedKey() {
-    try { return (localStorage.getItem('fbKey') || '').trim(); } catch (_) { return ''; }
+  // 主题切换（浅紫白 Porcelain 默认 / 夜间切换）
+  function applyTheme(night) {
+    document.documentElement.classList.toggle('night', !!night);
+    $('theme-btn').textContent = night ? '浅色' : '夜间';
+    try { localStorage.setItem('airpt_theme', night ? 'night' : 'light'); } catch (_) {}
   }
+  try {
+    if (localStorage.getItem('airpt_theme') === 'night') applyTheme(true);
+  } catch (_) {}
+  $('theme-btn').addEventListener('click', () => {
+    applyTheme(!document.documentElement.classList.contains('night'));
+  });
+
+  const savedKey = () => {
+    try { return (localStorage.getItem('fbKey') || '').trim(); } catch (_) { return ''; }
+  };
 
   function lock(msg = '', bad = false) {
     if (pending) pending.abort();
@@ -116,6 +144,8 @@
     $('key').value = '';
     $('dash').hidden = true;
     $('live-pill').hidden = true;
+    $('refresh').hidden = true;
+    $('logout').hidden = true;
     $('login').hidden = false;
     $('saved').hidden = !savedKey();
     $('saved').disabled = $('key').disabled = $('open').disabled = false;
@@ -123,660 +153,966 @@
     $('message').textContent = msg;
   }
 
-  // ---------- 第 1 屏：一句话最大卡点诊断 + 4 关获客漏斗 ----------
-  function renderHeroAndFunnel(res) {
-    const g = res.growth || {};
-    const bn = g.bottleneck || {};
-    const aiB = res.aiBreakdown || {};
-    const dirCnt = (res.live && res.live.directFilteredCnt) || 0;
-
-    const diag = $('hero-diag');
-    diag.className = 'hero-diag' + (bn.status === 'ok' ? ' ok' : '');
-    $('bn-badge').textContent = bn.badge || '增长体检已就绪';
-    $('bn-head').textContent = bn.headline || '正在汇总最新 AI 获客与转化漏斗。';
-    const fix = $('bn-fix');
-    fix.replaceChildren(el('b', '', '👉 现在立刻先做：'), document.createTextNode(bn.fixNow || '按下方 3 件动作依次执行即可。'));
-
-    const refBox = $('bn-ref');
-    refBox.replaceChildren();
-    if (aiB.siteUvTotal) {
-      refBox.append(
-        document.createTextNode('全站对照：UV '),
-        el('b', '', fmt(aiB.siteUvTotal)),
-        document.createTextNode(` · 打开 PV ${fmt(aiB.sitePvTotal)} · 已过滤老客直访 ${fmt(dirCnt)}`)
-      );
-    } else {
-      refBox.append(document.createTextNode(`已自动过滤老客直访 ${fmt(dirCnt)} 次，专盯外部拉新`));
-    }
-
-    const statusText = { ok: '✅ 正常', warn: '🟡 待拉升', bad: '🔴 漏水卡点' };
-    const jumpTarget = { 1: '#sec-warroom', 2: '#sec-intent-geo', 3: '#sec-intent-geo', 4: '#sec-actions' };
-    const host = $('funnel-grid');
-    host.replaceChildren();
-    (g.stages || []).forEach((s) => {
-      const card = el('article', 'f-card ' + (s.status || 'warn'));
-      const hd = el('div', 'f-head');
-      hd.append(
-        el('span', 'f-step', `第 ${s.step} 关 · ${s.name}`),
-        el('span', 'f-pill ' + (s.status || 'warn'), statusText[s.status] || '观察中')
-      );
-      card.append(
-        hd,
-        el('div', 'f-q', s.question),
-        el('div', 'f-val', s.metric),
-        el('span', 'f-rate', s.rate),
-        el('div', 'f-sub', s.sub)
-      );
-      card.onclick = () => {
-        const t = document.querySelector(jumpTarget[s.step] || '#sec-actions');
-        if (t) t.scrollIntoView({ behavior: 'smooth' });
-      };
-      host.append(card);
-    });
+  function getCc() {
+    return (payload && payload.commandCenter) || null;
   }
 
-  // ---------- 第 2 屏：本周必做的 3 件事 ----------
-  function renderTopActions(res) {
-    const list = (res.growth && res.growth.topActions) || [];
-    $('act3-badge').textContent = `只看这 ${list.length} 件事 · 聚焦最高 ROI`;
-    const host = $('act3-grid');
-    host.replaceChildren();
-    list.forEach((a) => {
-      const card = el('article', 'act3-card ' + (a.level || 'P1'));
-      const top = el('div', 'act3-top');
-      top.append(
-        el('span', 'act3-num', `第 ${a.num} 件 · ${a.level}`),
-        el('span', 'act3-tag', a.tag)
-      );
-      const ul = el('ul', 'act3-list');
-      (a.targets || []).forEach((t) => ul.append(el('li', '', t)));
-      const how = el('p', 'act3-how');
-      how.append(el('b', '', '👉 怎么做：'), document.createTextNode(a.how || ''));
-      card.append(top, el('h3', 'act3-title', a.title), ul, how, el('div', 'act3-goal', '✨ 目标效果：' + (a.goal || '')));
-      host.append(card);
-    });
+  function getSiteData() {
+    const cc = getCc();
+    if (!cc || !cc.sites) return null;
+    return cc.sites[activeSite] || cc.sites.all;
   }
 
-  // ---------- 第 3 屏 · 作战卡 A：词库作战室（只列 3 组精简高价值词）----------
-  function renderWarRoom(res) {
-    const wr = (res.growth && res.growth.keywordWarRoom) || { winners: [], zeroClick: [], blueOcean: [] };
-    const host = $('wr-tbl');
+  // ---------- Hero 5 联白瓷玻璃仪表带 + 单行安静诊断 ----------
+  function renderHeroAndDiag() {
+    const cc = getCc();
+    const sd = getSiteData();
+    if (!cc || !sd) return;
+    const k = sd.kpi || {};
+    const ds = cc.dataStatus || {};
 
-    if (warTab === 'blueOcean') {
-      const list = wr.blueOcean || [];
-      $('wr-badge').textContent = `${list.length} 个蓝海必抢词`;
-      $('wr-sub').textContent = '来自网页客服 400 条 + DeBox 群机器人 100 条真实客户高频原话，以及已发布但 AI 还没抓到的新业务指南——补这批词来新客最快！';
-      const rows = list.map((x, idx) => {
-        const td = el('div');
-        td.append(el('span', 'cell-main', x.topic));
-        if (x.sample) td.append(el('span', 'cell-sub', '客户原话：“' + x.sample + '”'));
-        else if (x.path) td.append(el('span', 'cell-sub mono', x.path));
-        return [
-          el('span', 'tag ' + (idx < 3 ? 'dc' : 'social'), idx < 3 ? '🔥 优先抢' : '🎯 蓝海词'),
-          td,
-          x.demand ? el('span', 'tag guide', `问了 ${fmt(x.demand)} 次`) : el('span', 'tag search', '新业务指南'),
-          x.reason,
-        ];
-      });
-      buildTable(host, [
-        { lb: '优先级' },
-        { lb: '客户狂问 / 必抢关键词' },
-        { lb: '需求信号' },
-        { lb: '为什么现在就该抢' },
-      ], rows, '🎉 高频需求词均已被 AI 覆盖，可切到「正在真正带客的赢家词」继续放大铺量！');
-      return;
-    }
+    const strip = $('kpi-strip');
+    strip.className = 'kpi-strip' + (activeView === 'traffic' ? '' : ' compact');
+    strip.replaceChildren();
 
-    if (warTab === 'zeroClick') {
-      const list = wr.zeroClick || [];
-      $('wr-badge').textContent = `${list.length} 个高搜低点词`;
-      $('wr-sub').textContent = 'AI 已经把这些词的页面抓去回答用户了，但用户看完 AI 总结没点进网站——在这些页面首屏加上“实时价格/倒计时/查账本钩子”即可立竿见影提点击！';
-      const rows = list.map((x) => {
-        const td = el('div');
-        td.append(el('span', 'cell-main', x.topic));
-        if (x.samplePath) td.append(el('span', 'cell-sub mono', x.samplePath));
-        const eng = el('div', 'eng-row');
-        (x.engines || []).slice(0, 3).forEach((e) => eng.append(el('span', 'tag ai', e)));
-        return [
-          td,
-          eng,
-          x.userFetch ? el('span', 'tag guide', '⚡ ' + fmt(x.userFetch)) : '0',
-          fmt(x.totalFetch),
-          fmt(x.totalExt) + ' 人',
-          el('span', 'tag dc', '加实时数据钩子'),
-        ];
-      });
-      buildTable(host, [
-        { lb: 'AI 抓了很多但没点进来的词' },
-        { lb: '已抓取的 AI' },
-        { lb: '真人实时查页', num: true },
-        { lb: '总抓取', num: true },
-        { lb: '实进站', num: true },
-        { lb: '改法' },
-      ], rows, '当前没有高搜低点词，可切到「蓝海必抢词」扩充收录。');
-      return;
-    }
+    const aiExtShare = k.extUniqueIps ? Math.round((k.aiUniqueIps / k.extUniqueIps) * 1000) / 10 : 0;
+    const cells = [
+      {
+        primary: true,
+        lb: 'AI 真实独立 IP',
+        pill: k.extUniqueIps ? `占外部 IP ${aiExtShare}%` : `${fmt(k.aiSessions)} 会话`,
+        pillCls: 'pri',
+        val: fmt(k.aiUniqueIps),
+        sub: activeView === 'traffic'
+          ? `AI ${fmt(k.aiSessions)} 会话（占全站 ${fmt(k.totalSessions)} 的 ${k.aiSharePct}% · 外部 ${fmt(k.extUniqueIps)} IP）`
+          : `${fmt(k.aiSessions)} 会话 · 占全站 ${k.aiSharePct}%`,
+      },
+      {
+        lb: 'SEO 自然流量',
+        pill: k.seoAvgPos ? `均排 #${k.seoAvgPos}` : (ds.gscConnected ? 'GSC 已同步' : '自然进站'),
+        pillCls: k.seoClicks > 0 ? 'ok' : '',
+        val: k.seoClicks > 0 ? fmt(k.seoClicks) : fmt(k.seoUniqueIps),
+        sub: k.seoImpressions > 0
+          ? `曝光 ${fmt(k.seoImpressions)} · CTR ${k.seoCtr}% · ${fmt(k.seoUniqueIps)} IP`
+          : `搜索 ${fmt(k.seoSessions)} 会话 · ${fmt(k.seoUniqueIps)} IP`,
+      },
+      {
+        lb: 'AI 实时查页',
+        pill: `${fmt(k.aiCrawlTotal + k.seoCrawlTotal)} 总爬`,
+        pillCls: k.aiUserFetches > 0 ? 'ok' : '',
+        val: fmt(k.aiUserFetches),
+        sub: `AI 爬虫 ${fmt(k.aiCrawlTotal)} · 引擎 ${fmt(k.seoCrawlTotal)}`,
+      },
+      {
+        lb: activeSite === 'ailgns' || activeSite === 'all' ? '钱包与回流' : '导流主站点击',
+        pill: activeSite === 'ailgns' || activeSite === 'all' ? `成交 ${fmt(k.convCnt)} 笔` : `均停 ${fmtDwell(k.avgDwell)}`,
+        pillCls: k.outboundOrWallet > 0 ? 'ok' : 'gold',
+        val: fmt(k.outboundOrWallet),
+        sub: activeSite === 'ailgns' || activeSite === 'all'
+          ? `均停 ${fmtDwell(k.avgDwell)} · 秒退 ${k.bounceRate || 0}%`
+          : `跳转 ailgns.dev · 占比 ${k.totalSessions ? Math.round((k.outboundOrWallet / k.totalSessions) * 100) : 0}%`,
+      },
+      {
+        lb: 'AI 引用率',
+        pill: (cc.aiSov && cc.aiSov.promptsCount) ? `测 ${cc.aiSov.promptsCount} 题` : '待首跑',
+        pillCls: k.aiSovPct >= 40 ? 'ok' : 'gold',
+        val: (cc.aiSov && cc.aiSov.promptsCount) ? `${k.aiSovPct}%` : '—',
+        subPrefix: (cc.aiSov && cc.aiSov.promptsCount) ? '去重命中 · ' : 'Agent 1 每日实测主流 AI 引用',
+        subTime: (cc.aiSov && cc.aiSov.promptsCount) ? (cc.aiSov.probedAt || '').slice(5, 16) : '',
+      },
+    ];
 
-    const list = wr.winners || [];
-    $('wr-badge').textContent = `${list.length} 个赢家带客词`;
-    $('wr-sub').textContent = '这些词已经真刀真枪把外部新客带进了 ailgns.dev——直接复制这些主题到外围双站、知乎、头条、X 放大 10 倍！';
-    const rows = list.map((x) => {
-      const td = el('div');
-      td.append(el('span', 'cell-main', x.topic));
-      if (x.samplePath) td.append(el('span', 'cell-sub mono', x.samplePath));
-      const eng = el('div', 'eng-row');
-      (x.engines || []).slice(0, 3).forEach((e) => eng.append(el('span', 'tag ai', e)));
-      return [
-        td,
-        eng,
-        el('span', 'cell-main', fmt(x.totalExt) + ' 人'),
-        x.extVisits ? el('span', 'dw ' + dwellClass(x.avgDwell), fmtDwell(x.avgDwell)) : '—',
-        x.extWallet ? el('span', 'tag wal', `🔗 ${x.extWallet} 钱包`) : '0',
-      ];
-    });
-    buildTable(host, [
-      { lb: '正在真正带客的关键词主题' },
-      { lb: '引流来源' },
-      { lb: '带来访客', num: true },
-      { lb: '平均停留' },
-      { lb: '连钱包转化' },
-    ], rows, '所选时段暂未记录到外部带客词（可切「近 30 天」或检查下方一键短链归因）。');
-  }
-
-  // ---------- 第 3 屏 · 作战卡 B 左：进站客户最想点什么 ----------
-  function renderClicks(res) {
-    const pool = clickScope === 'ai'
-      ? ((res.aiBreakdown && res.aiBreakdown.interestClicks) || [])
-      : clickScope === 'ext'
-      ? ((res.live && res.live.ext && res.live.ext.interestClicks) || [])
-      : ((res.live && res.live.interestClicks) || []);
-    const baseSess = clickScope === 'ai'
-      ? ((res.aiBreakdown && res.aiBreakdown.aiSessions) || 0)
-      : clickScope === 'ext'
-      ? ((res.live && res.live.ext && res.live.ext.summary && res.live.ext.summary.total) || 0)
-      : ((res.live && res.live.summary && res.live.summary.total) || 0);
-    const lb = clickScope === 'ai' ? 'AI 客' : clickScope === 'ext' ? '外部客' : '全站';
-    $('click-badge').textContent = `${lb} ${fmt(baseSess)} 会话`;
-
-    const host = $('click-bars');
-    host.replaceChildren();
-    if (!pool.length) {
-      host.append(el('div', 'empty', clickScope === 'ai'
-        ? '当前时段纯 AI 客点击较少，点上方切「全部外部引流」或「全站含老客」马上看最热业务点击！'
-        : '点击探针已运行，新访客进站点击栏目/按钮后这里实时排行。'));
-      return;
-    }
-    const maxN = Math.max(1, pool[0].n);
-    pool.slice(0, 8).forEach((c) => {
-      const row = el('div', 'bar-row ' + (c.kind || 'route'));
-      row.append(el('span', 'bar-name', c.label));
-      const trk = el('div', 'bar-track');
-      const fl = el('div', 'bar-fill');
-      fl.style.width = Math.max(6, Math.round((c.n / maxN) * 100)) + '%';
-      trk.append(fl);
-      row.append(trk, el('span', 'bar-num', `${fmt(c.n)}次 (${c.pct}%)`));
-      row.title = `${c.label}：${c.n} 位访客点击（${c.pct}%）· 均停 ${fmtDwell(c.avgDwell)} · 连钱包 ${c.w} 人`;
-      host.append(row);
-    });
-  }
-
-  // ---------- 第 3 屏 · 作战卡 B 右：国家 / AI 平台 / 三站矩阵 ----------
-  function renderGeoAndMatrix(res) {
-    const aiB = res.aiBreakdown || {};
-    const host = $('geo-view');
-    host.replaceChildren();
-    $('ai-geo-badge').textContent = `AI 占全站 ${aiB.aiShareOfAllSessionsPct || 0}% · ${aiB.aiCountriesCnt || 0} 国`;
-
-    if (geoTab === 'matrix') {
-      const list = (res.growth && res.growth.matrix3) || [];
-      const wrap = el('div', 'm3-list');
-      list.forEach((m) => {
-        const card = el('div', 'm3-card');
-        const l = el('div', 'm3-l');
-        l.append(el('b', '', m.site), el('small', '', m.role), el('small', '', '状态：' + m.status));
-        const r = el('div', 'm3-r');
-        r.append(el('b', '', `${fmt(m.n)} 次进站 · ${fmt(m.ips)} IP`), el('small', '', `🔗 连钱包 ${fmt(m.w)} 人`));
-        card.append(l, r);
-        wrap.append(card);
-      });
-      host.append(wrap);
-      return;
-    }
-
-    if (geoTab === 'engine') {
-      const list = aiB.byEngine || [];
-      if (!list.length) {
-        host.append(el('div', 'empty', aiB.snapAiRef
-          ? `香港快照已捕获 ${fmt(aiB.snapAiRef)} 次 AI 引荐，正同步新一轮实时点击。`
-          : '当前所选窗口暂未捕获纯 AI 平台点击（可切「近 30 天」或发带 ?from= 的短链实测）。'));
-        return;
+    cells.forEach((c) => {
+      const box = el('article', 'kpi-cell' + (c.primary ? ' primary' : ''));
+      const lb = el('div', 'kpi-lb');
+      lb.append(el('span', '', c.lb), el('span', 'kpi-pill ' + (c.pillCls || ''), c.pill));
+      const valRow = el('div', 'kpi-val-row');
+      valRow.append(el('div', 'kpi-val', c.val));
+      const subEl = el('div', 'kpi-sub');
+      if (c.subTime) {
+        subEl.append(document.createTextNode(c.subPrefix || ''), el('time', '', c.subTime));
+      } else {
+        subEl.textContent = c.sub || c.subPrefix || '';
       }
-      const wrap = el('div', 'bar-list');
-      const maxE = Math.max(1, list[0].n);
-      list.slice(0, 8).forEach((e) => {
-        const row = el('div', 'bar-row');
-        row.append(el('span', 'bar-name', e.src));
-        const trk = el('div', 'bar-track');
-        const fl = el('div', 'bar-fill');
-        fl.style.width = Math.max(6, Math.round((e.n / maxE) * 100)) + '%';
-        trk.append(fl);
-        row.append(trk, el('span', 'bar-num', `${fmt(e.n)}次 · ${fmt(e.ips)}IP`));
-        row.title = `${e.src}：${e.n} 次点击 · ${e.ips} 独立 IP · ${e.pv} PV · 连钱包 ${e.w}`;
-        wrap.append(row);
-      });
-      host.append(wrap);
-      return;
-    }
-
-    // 默认：纯 AI 带来访客的国家分布（如无纯 AI 客则补充展示外部国家分布并注明）
-    const pureCcs = aiB.byCountry || [];
-    const fallbackCcs = (res.live && res.live.ext && res.live.ext.countries) || [];
-    const list = pureCcs.length ? pureCcs : fallbackCcs;
-    if (!list.length) {
-      host.append(el('div', 'empty', '当前时段暂无外部国家访问记录（可切「近 30 天」查看）。'));
-      return;
-    }
-    if (!pureCcs.length) {
-      host.append(el('p', 'hint', '当前窗口纯 AI 直引国家为空，已自动展示全部外部访客国家分布供参考：'));
-    }
-    const wrap = el('div', 'bar-list');
-    const maxC = Math.max(1, list[0].n);
-    const denom = list.reduce((a, x) => a + x.n, 0) || 1;
-    list.slice(0, 8).forEach((c) => {
-      const pct = c.pct != null ? c.pct : Math.round((c.n / denom) * 100);
-      const row = el('div', 'bar-row');
-      row.append(el('span', 'bar-name', ccLabel(c.cc)));
-      const trk = el('div', 'bar-track');
-      const fl = el('div', 'bar-fill');
-      fl.style.width = Math.max(6, Math.round((c.n / maxC) * 100)) + '%';
-      trk.append(fl);
-      row.append(trk, el('span', 'bar-num', `${fmt(c.ips || c.n)}IP (${pct}%)`));
-      row.title = `${ccLabel(c.cc)}：${c.n} 次点击 · ${c.ips || c.n} 独立 IP · ${c.pv || c.n} PV · 均停 ${fmtDwell(c.avgDwell)} · 连钱包 ${c.w || 0}`;
-      wrap.append(row);
+      const mobPill = el('span', 'kpi-pill kpi-pill-mob ' + (c.pillCls || ''), c.pill);
+      if (c.primary) {
+        box.append(lb, valRow, subEl);
+      } else {
+        box.append(lb, valRow, mobPill, subEl);
+      }
+      strip.append(box);
     });
-    host.append(wrap);
+
+    // 单行安静诊断提示条
+    const kr = cc.keywordRadar && cc.keywordRadar.summary ? cc.keywordRadar.summary : {};
+    const bn = (payload.growth && payload.growth.bottleneck) || {};
+    const totalErr = (sd.bots && ((sd.bots.err4xx || 0) + (sd.bots.err5xx || 0))) || 0;
+    const dot = $('diag-dot');
+    const txt = $('diag-txt');
+    txt.replaceChildren();
+
+    if (totalErr > 0) {
+      dot.className = 'diag-dot bad';
+      txt.append(el('b', '', '抓取异常提醒：'), document.createTextNode(`${sd.domain} 存在 ${fmt(totalErr)} 次 4xx/5xx 爬虫拦截，请先切到「健康」排查放行。`));
+    } else if ((kr.poolBCount || 0) > 0) {
+      dot.className = 'diag-dot warn';
+      txt.append(el('b', '', '最高 ROI 机会：'), document.createTextNode(`发现 ${fmt(kr.poolBCount)} 个排名 4–20 冲刺词与 ${fmt(kr.uncoveredPotentialCount || kr.poolDCount)} 个未覆盖蓝海词，Agent 3 已排期自动优化。`));
+    } else if (bn.headline) {
+      dot.className = 'diag-dot ' + (bn.status === 'ok' ? '' : 'warn');
+      txt.append(el('b', '', '当前焦点：'), document.createTextNode(bn.headline));
+    } else {
+      dot.className = 'diag-dot';
+      txt.append(el('b', '', '三站增长闭环运行中：'), document.createTextNode(`当前已追踪 ${fmt(kr.totalTracked || 0)} 个词，其中 ${fmt(kr.uncoveredPotentialCount || kr.poolDCount || 0)} 个潜力蓝海词待自动攻占。`));
+    }
+
+    const satChip = $('st-sat');
+    if (ds.pulseLive && ds.wikiLive) {
+      satChip.className = 'status-chip on';
+      satChip.textContent = '三站遥测在线';
+    } else if (ds.pulseLive || ds.wikiLive) {
+      satChip.className = 'status-chip wait';
+      satChip.textContent = '双站同步中';
+    } else {
+      satChip.className = 'status-chip wait';
+      satChip.textContent = '双站待首次汇总';
+    }
+
+    const gscChip = $('st-gsc');
+    if (ds.gscConnected && ds.bingConnected) {
+      gscChip.className = 'status-chip on';
+      gscChip.textContent = 'GSC + Bing 已直连';
+    } else if (ds.gscConnected || ds.bingConnected) {
+      gscChip.className = 'status-chip on';
+      gscChip.textContent = ds.gscConnected ? 'GSC 已直连' : 'Bing 已直连';
+    } else {
+      gscChip.className = 'status-chip wait';
+      gscChip.textContent = 'GSC / Bing 待授权';
+    }
   }
 
-  // ---------- 第 3 屏 · 作战卡 C：推广归因短链生成器 ----------
-  function updateUtmLink() {
-    const kw = ($('utm-kw').value || '').trim();
-    const base = 'https://ailgns.dev/?from=' + encodeURIComponent(utmFrom);
-    $('utm-out').value = kw ? (base + '&kw=' + encodeURIComponent(kw)) : base;
+  // ---------- 视图 1：AI 与 SEO 流量 · 三站漏斗 ----------
+  function renderTrafficView() {
+    const cc = getCc();
+    const sd = getSiteData();
+    if (!cc || !sd) return;
+
+    // 三站漏斗对比矩阵（自动标出转化率最低的断点单元格）
+    const funnelList = cc.funnelComparison || [];
+    let worstId = '', worstRatio = Infinity;
+    funnelList.forEach((s) => {
+      if ((s.crawlsAndImpr || 0) >= 20) {
+        const r = ((s.aiUniqueIps || 0) + (s.seoUniqueIps || 0)) / Math.max(1, s.crawlsAndImpr);
+        if (r < worstRatio) { worstRatio = r; worstId = s.id; }
+      }
+    });
+    const rows = funnelList.map((s) => {
+      const nameCell = el('div');
+      nameCell.append(el('span', 'cell-main', s.domain), el('span', 'cell-sub', s.name));
+      const isWorst = s.id === worstId && funnelList.length > 1;
+      const ipNode = isWorst
+        ? el('span', 'drop-hi', `${fmt(s.aiUniqueIps)} AI / ${fmt(s.seoUniqueIps)} SEO`)
+        : `${fmt(s.aiUniqueIps)} AI / ${fmt(s.seoUniqueIps)} SEO`;
+      return {
+        cls: 'site-row' + (activeSite === s.id ? ' active' : ''),
+        onClick: () => setSite(s.id),
+        cells: [
+          nameCell,
+          fmt(s.crawlsAndImpr),
+          fmt(s.aiFetches),
+          ipNode,
+          fmtDwell(s.avgDwell),
+          s.id === 'ailgns' ? `${fmt(s.outboundOrWallet)} 钱包 / ${fmt(s.convCnt)} 成交` : `${fmt(s.outboundOrWallet)} 回流主站`,
+          s.aiSovPct ? `${s.aiSovPct}%` : '—',
+        ],
+      };
+    });
+    buildTable($('matrix-tbl'), [
+      { lb: '站点（点行切换）', sticky: true },
+      { lb: '爬虫抓取 + 曝光', num: true },
+      { lb: 'AI 实时查页', num: true },
+      { lb: 'AI / SEO 独立 IP', num: true },
+      { lb: '平均停留', num: true },
+      { lb: '回流 / 成交', num: true },
+      { lb: 'AI 引用 SOV', num: true },
+    ], rows, '暂无三站对比数据。');
+
+    // 左侧 7 栏：AI 引擎 / SEO 引擎 / 国家地区
+    const chItems = [];
+    if (chTab === 'ai') {
+      (sd.byAiEngine || []).slice(0, 10).forEach((x) => {
+        chItems.push({
+          label: x.src,
+          val: x.ips || x.n,
+          primary: `${fmt(x.ips || 0)} IP`,
+          secondary: `${fmt(x.n)} 会话`,
+        });
+      });
+      $('ch-badge').textContent = `${fmt(sd.kpi.aiUniqueIps)} AI 独立 IP`;
+    } else if (chTab === 'seo') {
+      (sd.bySeoEngine || []).slice(0, 10).forEach((x) => {
+        chItems.push({
+          label: x.src,
+          val: x.ips || x.n,
+          primary: `${fmt(x.ips || 0)} IP`,
+          secondary: `${fmt(x.n)} 会话`,
+          fillCls: 'green',
+        });
+      });
+      $('ch-badge').textContent = `${fmt(sd.kpi.seoUniqueIps)} SEO 独立 IP`;
+    } else {
+      (sd.byCountry || []).slice(0, 10).forEach((x) => {
+        chItems.push({
+          label: ccLabel(x.cc),
+          val: x.ips || x.n,
+          primary: `${fmt(x.ips || 0)} IP`,
+          secondary: `${fmt(x.n)} 会话`,
+          fillCls: 'gold',
+        });
+      });
+      $('ch-badge').textContent = `覆盖 ${(sd.byCountry || []).length} 个地区`;
+    }
+    renderRankList($('ch-bars'), chItems, '', chTab === 'ai' ? '当前窗口暂无 AI 平台点击记录。' : '当前窗口暂无该渠道记录。');
+
+    // 右侧 5 栏：业务意图点击 / 热门落地页
+    const intentItems = [];
+    if (intentTab === 'clicks' && (activeSite === 'all' || activeSite === 'ailgns')) {
+      const list = (payload.aiBreakdown && payload.aiBreakdown.interestClicks && payload.aiBreakdown.interestClicks.length)
+        ? payload.aiBreakdown.interestClicks
+        : ((payload.live && payload.live.ext && payload.live.ext.interestClicks) || []);
+      list.slice(0, 8).forEach((x) => {
+        intentItems.push({
+          label: x.label.replace(/^[^\u4e00-\u9fa5A-Za-z0-9]+/, ''),
+          val: x.n,
+          primary: `${fmt(x.n)} 次`,
+          secondary: `${x.pct || 0}%`,
+          fillCls: x.kind === 'action' ? 'green' : '',
+        });
+      });
+      $('intent-badge').textContent = '主站外部新客意图';
+    } else {
+      (sd.topPages || []).slice(0, 8).forEach((p) => {
+        intentItems.push({
+          label: p.path,
+          val: p.n,
+          primary: `${fmt(p.n)} 次`,
+          secondary: p.avgDwell ? fmtDwell(p.avgDwell) : '',
+          fillCls: 'green',
+        });
+      });
+      $('intent-badge').textContent = `${sd.domain} 热门入口`;
+    }
+    renderRankList($('intent-bars'), intentItems, '', '当前窗口暂无点击或落地页明细。');
   }
 
-  // ---------- 第 4 屏（默认折叠抽屉）：逐人档案 / IP 明细 / 71 篇收录与爬虫 / GSC ----------
-  function renderFoldStories(res) {
-    const es = res.extStories || { stories: [] };
-    const all = es.stories || [];
-    const q = storyQ.trim().toLowerCase();
-    const filtered = all.filter((s) => {
-      if (storyFilter === 'quality' && (s.dc || s.src === 'DeBox社区')) return false;
-      if (storyFilter === 'aisearch' && !['ai', 'search', 'guide'].includes(s.cat)) return false;
-      if (storyFilter === 'overseas' && (s.dc || !s.cc || s.cc === 'CN')) return false;
+  // ---------- 视图 2：关键词四池作战室 · AI 引用率 SOV ----------
+  function renderKeywordsView() {
+    const cc = getCc();
+    if (!cc) return;
+    const kr = cc.keywordRadar || { summary: {}, poolA: [], poolB: [], poolC: [], poolD: [] };
+    const s = kr.summary || {};
+
+    const kpiHost = $('kw-kpis');
+    kpiHost.replaceChildren();
+    const cards = [
+      { lb: '已追踪总词数', num: fmt(s.totalTracked || 0), cls: '', sub: 'GSC + Bing + 4语联想 + 客服', pool: 'poolA' },
+      { lb: '排名 4–20 冲刺词', num: fmt(s.poolBCount || 0), cls: 'focus-gold', sub: '高曝光低点击 · 改写最快翻倍', pool: 'poolB' },
+      { lb: 'AI 引用盲区词', num: fmt(s.poolCCount || 0), cls: '', sub: 'AI 未引用或答完零点击', pool: 'poolC' },
+      { lb: '未覆盖潜力蓝海词', num: fmt(s.uncoveredPotentialCount || s.poolDCount || 0), cls: 'focus-pri', sub: `预估月曝光 +${fmt(s.estUpsideImpressions || 0)}`, pool: 'poolD' },
+    ];
+    cards.forEach((c) => {
+      const box = el('article', 'kw-seg ' + c.cls + (kwPool === c.pool ? ' on' : ''));
+      box.addEventListener('click', () => { kwPool = c.pool; renderKeywordsView(); });
+      box.append(el('div', 'kw-seg-lb', c.lb), el('div', 'kw-seg-num', c.num), el('div', 'kw-seg-sub', c.sub));
+      kpiHost.append(box);
+    });
+
+    $('kw-upside').textContent = `潜力词增量预估 +${fmt(s.estUpsideImpressions || 0)} 曝光/月`;
+    renderKeywordTable();
+    renderAiSov();
+  }
+
+  function syncPoolTabs() {
+    document.querySelectorAll('#kw-pool-tabs .stab').forEach((b) => {
+      b.classList.toggle('on', b.dataset.pool === kwPool);
+    });
+  }
+
+  function renderKeywordTable() {
+    const cc = getCc();
+    if (!cc) return;
+    const kr = cc.keywordRadar || {};
+    const q = kwQ.trim().toLowerCase();
+    const sf = kwSiteFlt || (activeSite === 'all' ? '' : (activeSite === 'ailgns' ? 'ailgns.dev' : (activeSite === 'anubispulse' ? 'anubispulse.com' : 'lgnswiki.org')));
+
+    const matchRow = (r) => {
+      const site = r.site || r.assignedSite || '';
+      if (sf && site && site !== sf) return false;
       if (q) {
-        const hay = `${s.ip} ${s.cn} ${s.cc} ${s.rg} ${s.ct} ${s.isp} ${s.src} ${s.kw} ${s.dev}`.toLowerCase();
+        const hay = `${r.kw || ''} ${site} ${r.lang || ''} ${r.intent || ''} ${r.action || ''} ${r.sample || ''}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
+    };
+
+    const siteBadge = (site) => {
+      const cls = /anubispulse/.test(site) ? 'ok' : (/lgnswiki/.test(site) ? 'blue' : 'ai');
+      return el('span', 'tag ' + cls, site || 'ailgns.dev');
+    };
+
+    if (kwPool === 'poolD') {
+      const list = (kr.poolD || []).filter(matchRow);
+      buildTable($('kw-tbl'), [
+        { lb: '未覆盖潜力蓝海词' },
+        { lb: '路由分配站点' },
+        { lb: '语种' },
+        { lb: '词源 / 需求分', num: true },
+        { lb: '预估月曝光', num: true },
+        { lb: '自动化状态' },
+      ], list.map((r) => {
+        const kwCell = el('div');
+        kwCell.append(el('span', 'cell-main', r.kw));
+        if (r.sample) kwCell.append(el('span', 'cell-sub', r.sample));
+        return [
+          kwCell,
+          siteBadge(r.assignedSite || r.site),
+          el('span', 'tag muted', (r.lang || 'zh').toUpperCase()),
+          `${r.source || '全网联想'} · ${r.demandScore || 75}分`,
+          fmt(r.estMonthly || 0),
+          el('span', 'tag gold', r.status || '待 Agent 3 自动生产'),
+        ];
+      }), '暂无匹配的潜力蓝海词。');
+    } else if (kwPool === 'poolB') {
+      const list = (kr.poolB || []).filter(matchRow);
+      buildTable($('kw-tbl'), [
+        { lb: '排名 4–20 冲刺词' },
+        { lb: '所属站点' },
+        { lb: '当前排名', num: true },
+        { lb: '曝光 / 点击', num: true },
+        { lb: 'CTR', num: true },
+        { lb: 'Agent 3 改写动作' },
+      ], list.map((r) => {
+        const kwCell = el('div');
+        kwCell.append(el('span', 'cell-main', r.kw));
+        if (r.page) kwCell.append(el('span', 'cell-sub mono', r.page));
+        return [
+          kwCell,
+          siteBadge(r.site),
+          `#${Number(r.pos || 0).toFixed(1)}`,
+          `${fmt(r.impressions)} / ${fmt(r.clicks)}`,
+          `${r.ctr || 0}%`,
+          el('span', 'tag gold', r.action || '强化首屏直答与标题 CTR'),
+        ];
+      }), '接入 Google Search Console / Bing API 后将自动提取全部排名 4–20 高曝光冲刺词。');
+    } else if (kwPool === 'poolC') {
+      const list = (kr.poolC || []).filter(matchRow);
+      buildTable($('kw-tbl'), [
+        { lb: 'AI 引用盲区 / 高搜低点词' },
+        { lb: '目标站点' },
+        { lb: '涉及 AI 引擎' },
+        { lb: 'AI 查页 / 进站', num: true },
+        { lb: '引用现状' },
+        { lb: '优化动作' },
+      ], list.map((r) => [
+        el('span', 'cell-main', r.kw),
+        siteBadge(r.site || r.targetSite),
+        r.engines || '主流 AI',
+        `${fmt(r.aiFetches || r.crawls || 0)} / ${fmt(r.clicks || 0)}`,
+        el('span', 'tag bad', r.citedBy || '未引用 / 零点击'),
+        el('span', 'tag ai', r.action || '首屏加实时数据钩子 + 权威引用'),
+      ]), '当前窗口暂无 AI 盲区告警词。');
+    } else {
+      const list = (kr.poolA || []).filter(matchRow);
+      buildTable($('kw-tbl'), [
+        { lb: '正在带客赢家词' },
+        { lb: '所属站点' },
+        { lb: '语种' },
+        { lb: '点击 / AI 进站', num: true },
+        { lb: '连钱包 / 排名', num: true },
+        { lb: '放大策略' },
+      ], list.map((r) => [
+        el('span', 'cell-main', r.kw),
+        siteBadge(r.site),
+        el('span', 'tag muted', (r.lang || 'zh').toUpperCase()),
+        `${fmt(r.clicks || r.aiVisits || 0)}`,
+        r.pos ? `#${Number(r.pos).toFixed(1)}` : `${fmt(r.wallet || 0)} 钱包`,
+        el('span', 'tag ok', r.action || '外发矩阵放大外链'),
+      ]), '当前窗口暂无赢家词，静待自然搜索与 AI 点击积累。');
+    }
+  }
+
+  function renderAiSov() {
+    const cc = getCc();
+    const sov = (cc && cc.aiSov) || { probedAt: '', promptsCount: 0, overallSovPct: 0, engines: [], details: [] };
+    $('sov-badge').textContent = sov.promptsCount
+      ? `总引用率 ${sov.overallSovPct || 0}% · 实测 ${sov.promptsCount} 题`
+      : '等待 Agent 1 首次全网 AI 引用探针';
+
+    const engHost = $('sov-engines');
+    engHost.replaceChildren();
+    const engines = (sov.engines && sov.engines.length) ? sov.engines : [
+      { engine: 'DeepSeek', sovPct: 0, citedAny: 0, tested: 0 },
+      { engine: 'Gemini', sovPct: 0, citedAny: 0, tested: 0 },
+      { engine: 'ChatGPT', sovPct: 0, citedAny: 0, tested: 0 },
+      { engine: 'Perplexity', sovPct: 0, citedAny: 0, tested: 0 },
+    ];
+    engines.forEach((e) => {
+      const box = el('div', 'mini-card');
+      const lb = el('div', 'mini-lb');
+      lb.append(el('span', '', e.engine), el('span', 'kpi-pill ' + (e.sovPct >= 40 ? 'ok' : ''), e.tested ? `${e.citedAny}/${e.tested}` : '待测'));
+      const num = el('div', 'mini-num ' + (e.sovPct >= 40 ? 'green' : 'pri'), e.tested ? `${e.sovPct}%` : '—');
+      const track = el('div', 'rank-track');
+      const fill = el('div', 'rank-fill ' + (e.sovPct >= 40 ? 'green' : ''));
+      fill.style.width = `${Math.max(2, Math.min(100, Number(e.sovPct) || 0))}%`;
+      track.append(fill);
+      box.append(lb, num, track);
+      engHost.append(box);
     });
-    $('stories-cnt').textContent = `共 ${fmt(all.length)} 位档案 · 展开 ▾`;
-    const grid = $('story-grid');
-    grid.replaceChildren();
-    if (!filtered.length) {
-      grid.append(el('div', 'empty', '当前筛选条件下暂无真机档案。'));
+
+    buildTable($('sov-tbl'), [
+      { lb: '实测提问词（模拟真实用户）' },
+      { lb: '语种' },
+      { lb: '命中我方站点' },
+      { lb: '未命中引擎（盲区）' },
+      { lb: '后续自动动作' },
+    ], (sov.details || []).slice(0, 30).map((d) => [
+      el('span', 'cell-main', d.prompt),
+      el('span', 'tag muted', (d.lang || 'zh').toUpperCase()),
+      (d.citedSites && d.citedSites.length)
+        ? el('span', 'tag ok', d.citedSites.join(' · '))
+        : el('span', 'tag bad', '均未引用'),
+      d.missedEngines && d.missedEngines.length ? d.missedEngines.join('、') : '全命中',
+      el('span', 'tag ai', d.action || (d.citedSites && d.citedSites.length ? '巩固排名' : '已排入 Pool C 补写')),
+    ]), '6-Agent 云端引擎首次巡检完成后，这里将显示 DeepSeek / Gemini 等主流 AI 的逐题引用实测。');
+  }
+
+  // ---------- 视图 3：三站收录与爬虫健康 ----------
+  function renderHealthView() {
+    const cc = getCc();
+    const sd = getSiteData();
+    if (!cc || !sd) return;
+    const ih = cc.indexHealth || {};
+
+    const cardHost = $('health-cards');
+    cardHost.replaceChildren();
+    ['ailgns', 'anubispulse', 'lgnswiki'].forEach((sid) => {
+      const h = ih[sid] || {};
+      const box = el('article', 'health-card');
+      const top = el('div', 'hc-top');
+      const errCnt = Number(h.errors || 0);
+      top.append(
+        el('span', 'hc-domain', h.domain || sid),
+        el('span', 'tag ' + (errCnt > 0 ? 'bad' : 'ok'), errCnt > 0 ? `${errCnt} 次 4xx/5xx` : '0 拦截异常')
+      );
+      const grid = el('div', 'hc-grid');
+      const kvs = [
+        ['已发布四语页面', fmt(h.publishedPages || 0)],
+        ['GSC / Bing 已收录', `${fmt(h.gscIndexed || 0)} / ${fmt(h.bingIndexed || 0)}`],
+        ['边缘爬虫覆盖路径', fmt(h.botCrawledPaths || 0)],
+        ['AI 实时替人取页', fmt(h.aiFetches || 0)],
+      ];
+      kvs.forEach(([k, v]) => {
+        const kv = el('div', 'hc-kv');
+        kv.append(el('span', '', k), el('b', '', v));
+        grid.append(kv);
+      });
+      const foot = el('div', 'ag-foot');
+      foot.append(
+        el('span', 'tag muted', `IndexNow: ${h.indexNowStatus || '就绪'}`),
+        el('span', 'tag ok', h.llmsFresh !== false ? 'llms.txt 实时同步' : '待刷新')
+      );
+      box.append(top, grid, foot);
+      cardHost.append(box);
+    });
+
+    const bots = sd.bots || {};
+    $('bot-summary-badge').textContent = `${sd.domain} · 爬虫总抓 ${fmt(bots.total || 0)} · AI 实时取页 ${fmt(bots.aiFetch || 0)}`;
+
+    // 14 天趋势柱图
+    const trendHost = $('bot-trend');
+    trendHost.replaceChildren();
+    const daily = (sd.daily || []).slice(-14);
+    if (!daily.length) {
+      trendHost.append(el('div', 'empty', '暂无趋势数据。'));
+    } else {
+      const maxBot = Math.max(1, ...daily.map((d) => d.bots || 0));
+      const maxVis = Math.max(1, ...daily.map((d) => (d.ai || 0) + (d.seo || 0)));
+      daily.forEach((d) => {
+        const col = el('div', 'tr-col');
+        const vis = (d.ai || 0) + (d.seo || 0);
+        const bars = el('div', 'tr-bars');
+        const b1 = el('div', 'tr-b bot');
+        b1.style.height = Math.max(3, Math.round(((d.bots || 0) / maxBot) * 86)) + 'px';
+        b1.title = `${d.day} 爬虫抓取 ${d.bots || 0}`;
+        const b2 = el('div', 'tr-b vis');
+        b2.style.height = Math.max(3, Math.round((vis / maxVis) * 86)) + 'px';
+        b2.title = `${d.day} AI+SEO 访客 ${vis}`;
+        bars.append(b1, b2);
+        col.append(el('div', 'tr-n', `${d.bots || 0}/${vis}`), bars, el('div', 'tr-d', (d.day || '').slice(5)));
+        trendHost.append(col);
+      });
+    }
+
+    renderHealthTable();
+  }
+
+  function renderHealthTable() {
+    const sd = getSiteData();
+    if (!sd) return;
+    const bots = sd.bots || {};
+
+    if (healthTab === 'bots') {
+      buildTable($('health-tbl'), [
+        { lb: '爬虫 / AI 抓取引擎' },
+        { lb: '类型' },
+        { lb: '正常 2xx', num: true },
+        { lb: '异常 4xx/5xx', num: true },
+        { lb: '覆盖路径数', num: true },
+      ], (bots.byBot || []).map((b) => {
+        const catMap = { ai_fetch: ['AI 实时取页', 'ai'], ai_search: ['AI 搜索爬虫', 'blue'], ai_train: ['AI 训练爬虫', 'muted'], seo: ['搜索引擎蜘蛛', 'ok'] };
+        const [lb, cls] = catMap[b.cat] || ['爬虫', 'muted'];
+        return [
+          el('span', 'cell-main', b.bot),
+          el('span', 'tag ' + cls, lb),
+          fmt(b.ok || 0),
+          b.err ? el('span', 'tag bad', fmt(b.err)) : '0',
+          fmt(b.paths || 0),
+        ];
+      }), '当前站点边缘中间件已就绪，等待首次爬虫来访记录。');
+    } else if (healthTab === 'paths') {
+      buildTable($('health-tbl'), [
+        { lb: '被抓取页面路径' },
+        { lb: '涉及爬虫引擎' },
+        { lb: 'AI 实时取页', num: true },
+        { lb: '总抓取次数', num: true },
+      ], (bots.topCrawledPaths || []).map((p) => [
+        el('span', 'mono', (p.site ? `[${p.site}] ` : '') + p.path),
+        (p.bots || []).join(' · ') || '—',
+        fmt(p.aiFetch || 0),
+        fmt(p.total || 0),
+      ]), '暂无路径抓取记录。');
+    } else if (healthTab === 'fetches') {
+      const list = bots.recentFetches || [];
+      buildTable($('health-tbl'), [
+        { lb: '时间 (BJ)' },
+        { lb: 'AI 引擎' },
+        { lb: '抓取页面' },
+        { lb: '地区 / 状态', num: true },
+      ], list.map((f) => {
+        const tm = fmtBJTime(f.t);
+        return [
+          tm.main,
+          el('span', 'tag ai', f.bot || 'AI-User'),
+          el('span', 'mono', (f.site ? `[${f.site}] ` : '') + (f.path || '/')),
+          `${ccLabel(f.cc)} · ${f.st || 200}`,
+        ];
+      }), '暂无实时 AI 用户取页记录。');
+    } else {
+      const unidx = (payload.indexedCoverage && payload.indexedCoverage.unindexedPriority) || [];
+      buildTable($('health-tbl'), [
+        { lb: '高价值未收录专题' },
+        { lb: '页面路径' },
+        { lb: '建议动作' },
+      ], unidx.map((u) => [
+        el('span', 'cell-main', u.topic),
+        el('span', 'mono', u.path),
+        el('span', 'tag gold', '由 Agent 5 推外链与 IndexNow'),
+      ]), '主站优先专题均已被 AI 爬虫覆盖。');
+    }
+  }
+
+  // ---------- 视图 4：6-Agent 自动化中台 · 外发草稿 ----------
+  function renderAgentsView() {
+    const cc = getCc();
+    if (!cc) return;
+    const ops = cc.agentOps || { mode: 'Option A · 全自动闭环', agents: [], recentActions: [], syndicationDrafts: [] };
+    $('agent-mode-tag').textContent = ops.mode || 'Option A · 全自动闭环';
+
+    const cardHost = $('agent-cards');
+    cardHost.replaceChildren();
+    const stageLabels = ['01 发现', '02 路由', '03 撰稿', '04 质检', '05 发布', '06 复盘'];
+    (ops.agents || []).forEach((ag, idx) => {
+      const card = el('article', 'pipe-node');
+      const top = el('div', 'pipe-hd');
+      const isOk = ag.status === 'active' || ag.status === 'ok';
+      const st = el('span', 'pipe-st' + (isOk ? '' : (ag.status === 'error' ? ' err' : ' wait')));
+      st.title = isOk ? '运行正常' : (ag.status === 'error' ? '异常待排查' : '待命');
+      top.append(el('span', 'pipe-step', String(idx + 1).padStart(2, '0')), st);
+      const shortTitle = (ag.name || stageLabels[idx] || '').replace(/^Agent\s*\d+\s*·\s*/i, '');
+      card.append(
+        top,
+        el('div', 'pipe-title', shortTitle),
+        el('div', 'pipe-role', ag.role || ''),
+        el('div', 'pipe-metric', ag.metric || '待执行'),
+        el('div', 'pipe-time', ag.lastRun ? ag.lastRun.slice(5, 16) : '待首跑')
+      );
+      cardHost.append(card);
+    });
+
+    buildTable($('agent-actions-tbl'), [
+      { lb: '执行时间' },
+      { lb: '目标站点' },
+      { lb: '动作' },
+      { lb: '页面与目标关键词' },
+      { lb: '质检 / 相似度', num: true },
+      { lb: 'IndexNow / ROI', num: true },
+    ], (ops.recentActions || []).slice(0, 30).map((a) => {
+      const titleBox = el('div');
+      titleBox.append(el('span', 'cell-main', a.title || a.slug), el('span', 'cell-sub', `关键词：${a.targetKw || '—'}`));
+      const sCls = /anubispulse/.test(a.site || '') ? 'ok' : (/lgnswiki/.test(a.site || '') ? 'blue' : 'ai');
+      return [
+        (a.at || '').slice(5, 16) || '—',
+        el('span', 'tag ' + sCls, a.site || 'ailgns.dev'),
+        el('span', 'tag ' + (a.actionType === 'rewrite' ? 'gold' : 'ok'), a.actionType === 'rewrite' ? '旧文改写' : '四语新发'),
+        titleBox,
+        `${a.qualityScore || 95}分 · 相似 ${Number(a.similarityMax || 0).toFixed(2)}`,
+        `${a.indexNowStatus || 200} · ${a.roi7d || '追踪中'}`,
+      ];
+    }), '6-Agent 云端引擎上线完成首次自动发稿/改写后，每条产出与 7/14/30 天收录点击 ROI 将在此展示。');
+
+    const drafts = ops.syndicationDrafts || [];
+    $('drafts-cnt').textContent = `${drafts.length} 篇可一键外发`;
+    const dHost = $('drafts-grid');
+    dHost.replaceChildren();
+    if (!drafts.length) {
+      dHost.append(el('div', 'empty', 'Agent 5 完成首轮执行后，将自动生成知乎 / 今日头条 / Medium / X 站外引流草稿，支持一键复制发布。'));
+    } else {
+      drafts.slice(0, 8).forEach((dr) => {
+        const card = el('article', 'draft-card');
+        const top = el('div', 'draft-top');
+        const btn = el('button', 'btn-soft', '复制草稿');
+        btn.type = 'button';
+        btn.addEventListener('click', () => {
+          const fullText = `${dr.title}\n\n${dr.body}\n\n参考来源：${dr.targetUrl || 'https://ailgns.dev/'}`;
+          navigator.clipboard.writeText(fullText).then(() => {
+            btn.textContent = '已复制';
+            setTimeout(() => { btn.textContent = '复制草稿'; }, 1600);
+          }).catch(() => {});
+        });
+        top.append(el('span', 'tag blue', `${dr.platform || '知乎'} · ${(dr.lang || 'zh').toUpperCase()}`), btn);
+        card.append(top, el('h3', 'draft-title', dr.title || '外发草稿'), el('p', 'draft-body', dr.body || ''), el('div', 'cell-sub mono', dr.targetUrl || ''));
+        dHost.append(card);
+      });
+    }
+  }
+
+  // ---------- 底部折叠明细：IP 表 / 真机故事 / API 状态与 CSV 兜底 ----------
+  function renderFoldedDetails() {
+    if (!payload) return;
+    renderVisitsTable();
+    renderStories();
+
+    const cc = getCc();
+    const ds = (cc && cc.dataStatus) || {};
+    const box = $('api-status-box');
+    box.replaceChildren();
+    const p = el('p', 'hint');
+    p.textContent = `当前数据源状态：三站中台汇总 ${ds.hubSyncedAt || '待首轮推送'} · Google Search Console API ${ds.gscConnected ? '已自动直连' : '待授权（可先用下方 CSV 兜底导入）'} · Bing Webmaster API ${ds.bingConnected ? '已自动直连' : '待授权'}。`;
+    box.append(p);
+    $('gsc-fold-tag').textContent = (ds.gscConnected || ds.bingConnected) ? 'API 已接入 ▾' : '点击展开 ▾';
+
+    const notesHost = $('notes');
+    notesHost.replaceChildren();
+    const notes = (payload.snapshot && payload.snapshot.notes) || [];
+    notes.forEach((t) => notesHost.append(el('p', 'hint', '· ' + t)));
+
+    if (typeof window.mountSearchQueries === 'function' && !clearGsc) {
+      clearGsc = window.mountSearchQueries($('queryImport'), { now: payload.now });
+    }
+  }
+
+  function renderVisitsTable() {
+    const live = payload && payload.live;
+    if (!live) return;
+    const src = visitMode === 'ext' ? (live.ext || live) : live;
+    const allSess = src.sessions || [];
+    $('visits-cnt').textContent = `${fmt(allSess.length)} 条明细 ▾`;
+
+    const ccSel = $('flt-cc');
+    const prevCc = ccSel.value;
+    const ccSet = [...new Set(allSess.map((x) => x.cc).filter(Boolean))].sort();
+    ccSel.replaceChildren(new Option('全部国家', ''));
+    ccSet.forEach((c) => ccSel.append(new Option(ccLabel(c), c)));
+    if (ccSet.includes(prevCc)) ccSel.value = prevCc;
+
+    const q = fltQ.trim().toLowerCase();
+    const rows = allSess.filter((r) => {
+      if (fltCc && r.cc !== fltCc) return false;
+      if (fltCat === 'wallet' && !r.w) return false;
+      if (fltCat && fltCat !== 'wallet' && r.cat !== fltCat) return false;
+      if (q) {
+        const hay = `${r.ip || ''} ${r.cc || ''} ${r.src || ''} ${r.kw || ''} ${r.entry || ''} ${r.isp || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).slice(0, 120);
+
+    buildTable($('visit-tbl'), [
+      { lb: '时间 (BJ)' },
+      { lb: '真实 IP / 地区' },
+      { lb: '来源渠道' },
+      { lb: '关键词 / 意图' },
+      { lb: '落地页' },
+      { lb: '停留 / 钱包', num: true },
+    ], rows.map((r) => {
+      const tm = fmtBJTime(r.t);
+      const ipBox = el('div');
+      ipBox.append(el('span', 'cell-main mono', maskIp(r.ip, fltMask)), el('span', 'cell-sub', `${ccLabel(r.cc)}${r.dc ? ' · 机房/VPN' : ''}`));
+      const tCls = r.cat === 'ai' ? 'ai' : (r.cat === 'search' ? 'blue' : (r.cat === 'guide' ? 'ok' : 'muted'));
+      return [
+        tm.main,
+        ipBox,
+        el('span', 'tag ' + tCls, r.src || '直接访问'),
+        r.kw || '—',
+        el('span', 'mono', r.entry || '/'),
+        `${fmtDwell(r.dwell)}${r.w ? ' · 已连钱包' : ''}`,
+      ];
+    }), '当前筛选条件下暂无访客记录。');
+  }
+
+  function renderStories() {
+    const ext = (payload && payload.extStories) || { stories: [] };
+    const all = ext.stories || [];
+    $('stories-cnt').textContent = `${fmt(all.length)} 份档案 ▾`;
+    const q = storyQ.trim().toLowerCase();
+    const list = all.filter((s) => {
+      if (storyFilter === 'aisearch' && s.cat !== 'ai' && s.cat !== 'search') return false;
+      if (storyFilter === 'overseas' && (!s.cc || s.cc === 'CN')) return false;
+      if (storyFilter === 'quality' && s.cat !== 'ai' && s.cat !== 'search' && s.cc === 'CN') return false;
+      if (q) {
+        const hay = `${s.cc || ''} ${s.city || ''} ${s.isp || ''} ${s.src || ''} ${s.kw || ''}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    }).slice(0, 24);
+
+    const host = $('story-grid');
+    host.replaceChildren();
+    if (!list.length) {
+      host.append(el('div', 'empty', '当前条件下暂无真机档案。'));
       return;
     }
-    filtered.slice(0, 20).forEach((s) => {
+    list.forEach((s) => {
       const card = el('article', 'story-card');
-      const flag = (CC_INFO[String(s.cc || '').toUpperCase()] || ['🌍'])[0];
-      const loc = [s.cn || (CC_INFO[s.cc] && CC_INFO[s.cc][1]) || s.cc || '未知国家', s.rg, s.ct].filter(Boolean).join(' · ');
       const hd = el('div', 'st-hd');
-      hd.append(el('div', 'st-loc', `${flag} ${loc}`));
-      const bd = el('div', 'st-badges');
-      bd.append(el('span', 'tag ' + catTagClass(s.cat), s.src || '外部访问'));
-      if (s.pwa) bd.append(el('span', 'tag wal', '📲 装App'));
-      if (s.chat) bd.append(el('span', 'tag ai', '💬 问客服'));
-      hd.append(bd);
-
+      hd.append(el('span', 'st-loc', `${ccLabel(s.cc)} ${s.city || ''}`), el('span', 'tag ai', s.src || '外部'));
       const meta = el('div', 'st-meta');
-      meta.append(
-        el('span', 'mono', 'IP ' + maskIp(s.ip, fltMask)),
-        el('span', '', (s.isp || '未知网络') + ' · ' + (s.dev || '')),
-        el('span', 'dw ' + dwellClass(s.dwell), '停 ' + fmtDwell(s.dwell))
-      );
+      meta.textContent = `${s.day || ''} · ${s.isp || '运营商未知'} · 停留 ${fmtDwell(s.dwell)}`;
       const tl = el('div', 'st-tl');
-      (s.timeline || []).slice(0, 6).forEach((st) => {
+      (s.steps || []).slice(0, 6).forEach((st) => {
         const row = el('div', 'st-step');
-        row.append(el('span', 'st-t', st.t || ''), el('span', '', (st.ic || '•') + ' ' + (st.txt || '')));
+        row.append(el('span', 'st-t', st.t || ''), el('span', '', st.path || st.label || ''));
         tl.append(row);
       });
       card.append(hd, meta, tl);
-      grid.append(card);
+      host.append(card);
     });
   }
 
-  function renderFoldVisits(res) {
-    const view = (visitMode === 'ext' && res.live && res.live.ext) ? res.live.ext : res.live;
-    const sessions = (view && view.sessions) || [];
-    const ccList = (view && view.countries) || [];
-    const ccSel = $('flt-cc');
-    const prevCc = fltCc;
-    ccSel.replaceChildren(new Option('全部国家', ''));
-    ccList.forEach((c) => ccSel.append(new Option(`${ccLabel(c.cc)} (${c.n})`, c.cc)));
-    ccSel.value = ccList.some((c) => c.cc === prevCc) ? prevCc : '';
-    fltCc = ccSel.value;
-
-    const kw = fltQ.trim().toLowerCase();
-    const filtered = sessions.filter((r) => {
-      if (fltCc && (r.cc || '未知') !== fltCc) return false;
-      if (fltCat === 'ai' && r.cat !== 'ai') return false;
-      if (fltCat === 'search' && r.cat !== 'search') return false;
-      if (fltCat === 'guide' && r.cat !== 'guide') return false;
-      if (fltCat === 'social' && !['social', 'campaign', 'referral'].includes(r.cat)) return false;
-      if (fltCat === 'wallet' && !r.w) return false;
-      if (kw && !`${r.ip} ${ccLabel(r.cc)} ${r.rg} ${r.ct} ${r.src} ${r.kw} ${r.entry} ${r.dev}`.toLowerCase().includes(kw)) return false;
-      return true;
+  // ---------- 视图与站点切换 ----------
+  function setSite(site) {
+    activeSite = site;
+    document.querySelectorAll('#site-switcher .site-btn').forEach((b) => {
+      b.classList.toggle('on', b.dataset.site === activeSite);
     });
-    $('visits-cnt').textContent = `${fmt(sessions.length)} 条明细 · 展开 ▾`;
-
-    const actLabels = res.actLabels || {};
-    const rows = filtered.slice(0, 120).map((r) => {
-      const tm = fmtBJTime(r.t);
-      const tdT = el('div');
-      tdT.append(el('span', 'cell-main mono', tm.main), el('span', 'cell-sub', tm.sub));
-      const tdIp = el('div');
-      tdIp.append(el('span', 'cell-main mono', maskIp(r.ip, fltMask)), el('span', 'cell-sub', [ccLabel(r.cc), r.ct || r.rg, r.dev].filter(Boolean).join(' · ')));
-      const tdSrc = el('div');
-      tdSrc.append(el('span', 'tag ' + catTagClass(r.cat), r.src || '直接访问'));
-      if (r.kw) tdSrc.append(el('span', 'cell-sub', r.kw));
-      const tdPg = el('div');
-      const tr = r.last && r.last !== r.entry ? `${r.entry} → ${r.last}` : (r.entry || '/');
-      tdPg.append(el('span', 'cell-main mono', tr));
-      if (Array.isArray(r.acts) && r.acts.length) {
-        const ac = el('div', 'act-chips');
-        r.acts.slice(0, 4).forEach((code) => {
-          const isConv = !code.startsWith('tab_');
-          ac.append(el('span', 'act-chip' + (isConv ? ' conv' : ''), actLabels[code] || code));
-        });
-        tdPg.append(ac);
-      }
-      const tdRes = el('div');
-      tdRes.append(el('span', 'dw ' + dwellClass(r.dwell), fmtDwell(r.dwell)));
-      if (r.conv) tdRes.append(document.createTextNode(' '), el('span', 'tag ai', '💰 成交'));
-      else if (r.w) tdRes.append(document.createTextNode(' '), el('span', 'tag wal', '🔗 钱包'));
-      return [tdT, tdIp, tdSrc, tdPg, tdRes];
-    });
-    buildTable($('visit-tbl'), [
-      { lb: '时间（北京）' },
-      { lb: 'IP · 地区 · 设备' },
-      { lb: '来源 & 识别词' },
-      { lb: '浏览路径 & 感兴趣点击' },
-      { lb: '停留 & 转化' },
-    ], rows, '暂无符合筛选条件的访客记录。');
+    renderAll();
   }
 
-  function renderFoldIndexAndBots(res) {
-    const idxC = res.indexedCoverage || { indexedList: [], unindexedPriority: [], indexedGuideCount: 0, totalPublishedGuides: 71, indexedPct: 0 };
-    const snap = res.snapshot;
-    const from = res.range && res.range.from, to = res.range && res.range.to;
-    const snapRows = (snap && Array.isArray(snap.rows)) ? snap.rows.filter((r) => (!from || r[0] >= from) && (!to || r[0] <= to)) : [];
-    const snapDays = (snap && Array.isArray(snap.days)) ? snap.days.filter((d) => (!from || d >= from) && (!to || d <= to)) : [];
-
-    const dayAgg = new Map(snapDays.map((d) => [d, { d, bot: 0, ref: 0 }]));
-    const botAgg = new Map();
-    let totalBot = 0, totalOk = 0;
-    for (const [day, , name, cat, st, n] of snapRows) {
-      if (!n) continue;
-      const dm = dayAgg.get(day);
-      if (cat === 'AI 引荐' || cat === '参数线索') { if (dm) dm.ref += n; }
-      else {
-        totalBot += n;
-        if (dm) dm.bot += n;
-        const ok = String(st).includes('2xx');
-        const blk = /403|429|5xx/.test(String(st));
-        if (ok) totalOk += n;
-        const bo = botAgg.get(name) || { name, cat, total: 0, ok: 0, blk: 0 };
-        bo.total += n; if (ok) bo.ok += n; if (blk) bo.blk += n;
-        botAgg.set(name, bo);
-      }
-    }
-    $('bot-badge').textContent = `${idxC.indexedGuideCount}/${idxC.totalPublishedGuides} 篇 · 展开 ▾`;
-    $('bot-sub').textContent = snap ? `快照区间 ${snap.start} 至 ${snap.end}（2xx 成功率 ${totalBot ? Math.round((totalOk / totalBot) * 100) : 0}%）` : '等待香港主机快照同步。';
-
-    const trHost = $('bot-trend');
-    trHost.replaceChildren();
-    const daysArr = [...dayAgg.values()].sort((a, b) => a.d.localeCompare(b.d)).slice(-14);
-    const maxV = Math.max(1, ...daysArr.map((x) => Math.max(x.bot, x.ref)));
-    daysArr.forEach((x) => {
-      const col = el('div', 'tr-col');
-      col.title = `${x.d}：AI 爬虫 ${x.bot} 次 · AI 引荐 ${x.ref} 次`;
-      const bars = el('div', 'tr-bars');
-      const b1 = el('div', 'tr-b bot'); b1.style.height = (x.bot ? Math.max(4, Math.round((x.bot / maxV) * 76)) : 2) + 'px';
-      bars.append(b1);
-      if (x.ref) { const b2 = el('div', 'tr-b ref'); b2.style.height = Math.max(4, Math.round((x.ref / maxV) * 76)) + 'px'; bars.append(b2); }
-      col.append(el('span', 'tr-n', fmt(x.bot)), bars, el('span', 'tr-d', x.d.slice(5)));
-      trHost.append(col);
+  function setView(view) {
+    activeView = view;
+    document.querySelectorAll('#view-tabs .vtab').forEach((b) => {
+      b.classList.toggle('on', b.dataset.view === activeView);
     });
-
-    const host = $('idx-tbl');
-    if (idxTab === 'indexed') {
-      const rows = (idxC.indexedList || []).map((x) => {
-        const td = el('div');
-        td.append(el('span', 'cell-main', x.topic), el('span', 'cell-sub mono', x.samplePath));
-        const eng = el('div', 'eng-row');
-        (x.engines || []).forEach((e) => eng.append(el('span', 'tag ai', e)));
-        return [td, eng, x.userFetch ? el('span', 'tag guide', '⚡ ' + fmt(x.userFetch)) : '0', fmt(x.totalCrawls), fmt(x.humanClicks) + ' 人'];
-      });
-      buildTable(host, [
-        { lb: '已被 AI 2xx 收录的关键词页' },
-        { lb: '已收录引擎' },
-        { lb: '实时查页', num: true },
-        { lb: '总抓取', num: true },
-        { lb: '进站', num: true },
-      ], rows, '尚无 2xx 收录快照。');
-    } else if (idxTab === 'unindexed') {
-      const rows = (idxC.unindexedPriority || []).map((x, i) => [
-        el('span', 'tag ' + (i < 5 ? 'dc' : 'social'), i < 5 ? '优先推录' : '待收录'),
-        el('span', 'cell-main', x.topic),
-        el('span', 'mono', x.path),
-      ]);
-      buildTable(host, [{ lb: '优先级' }, { lb: '已发布但待 AI 收录指南' }, { lb: '路径' }], rows, '🎉 71 篇专题指南已全部被 AI 收录！');
-    } else {
-      const rows = [...botAgg.values()].sort((a, b) => b.total - a.total).map((b) => [
-        el('span', 'cell-main', b.name),
-        el('span', 'tag search', b.cat),
-        b.blk ? el('span', 'tag dc', `⚠️ 拦截 ${fmt(b.blk)}`) : el('span', 'tag ai', `✅ ${Math.round((b.ok / Math.max(1, b.total)) * 100)}%`),
-        fmt(b.total),
-      ]);
-      buildTable(host, [{ lb: 'AI 爬虫' }, { lb: '用途' }, { lb: '健康度' }, { lb: '抓取次数', num: true }], rows, '当前区间暂无爬虫记录。');
-    }
-  }
-
-  function renderNotes(res) {
-    const host = $('notes');
-    host.replaceChildren();
-    [
-      '本驾驶舱按「AI 看见你 → 客户点进来 → 进站留住 → 连钱包成交」4 关漏斗自动诊断当前最大卡点，每天先按第 2 屏的 3 件事落地即可，所有底层明细默认折叠在底部不打扰决策。',
-      '「AI 引导查页」由四重实证还原：① ChatGPT-User / Claude-User / Perplexity-User 实时替真人查页；② AI 平台 Referer / utm_source / AI App UA；③ 静态 AEO 指南转入；④ 外围双站（anubispulse.com / lgnswiki.org）引流。',
-      '「真实成交」已接入 OTC 成交/闪兑、LP 拼车入场、.ailgns 域名注册成功回传，同时统计连钱包、加 DeBox 二群、装桌面 App 意向动作。',
-      ...((res.snapshot && res.snapshot.notes) || []),
-    ].forEach((t) => {
-      const p = el('p', 'hint', '• ' + t);
-      host.append(p);
+    ['traffic', 'keywords', 'health', 'agents'].forEach((v) => {
+      $('view-' + v).hidden = (v !== activeView);
     });
+    renderAll();
   }
 
-  function renderAll(res) {
-    payload = res;
-    $('live-pill').hidden = false;
-    $('live-at').textContent = '更新于 ' + (res.now || '').slice(11, 16);
-    $('hd-sub').textContent = `统计区间 ${res.range.from} 至 ${res.range.to}（共 ${res.range.days} 天 · 北京时间）`;
-    $('from').value = res.range.from;
-    $('to').value = res.range.to;
-    renderHeroAndFunnel(res);
-    renderTopActions(res);
-    renderWarRoom(res);
-    renderClicks(res);
-    renderGeoAndMatrix(res);
-    renderFoldStories(res);
-    renderFoldVisits(res);
-    renderFoldIndexAndBots(res);
-    renderNotes(res);
-    if (!clearGsc && typeof window.setupSearchQueries === 'function') {
-      clearGsc = window.setupSearchQueries($('queryImport'));
-    }
+  function renderAll() {
+    if (!payload) return;
+    renderHeroAndDiag();
+    if (activeView === 'traffic') renderTrafficView();
+    else if (activeView === 'keywords') renderKeywordsView();
+    else if (activeView === 'health') renderHealthView();
+    else if (activeView === 'agents') renderAgentsView();
+    renderFoldedDetails();
   }
 
-  async function load(key, fromStr, toStr) {
-    if (!key || pending) return;
-    const req = new AbortController();
-    pending = req;
-    $('saved').disabled = $('key').disabled = $('open').disabled = $('refresh').disabled = true;
-    $('message').className = 'msg';
-    if (!$('dash').hidden) $('progress').textContent = '刷新中…';
-    else $('message').textContent = '正在验证口令并生成增长诊断…';
-
-    const timer = setTimeout(() => req.abort(), 30000);
+  // ---------- 网络请求 ----------
+  async function loadReport(key, from, to) {
+    if (pending) pending.abort();
+    pending = new AbortController();
+    $('progress').textContent = '加载中…';
+    $('refresh').disabled = true;
     try {
-      const resp = await fetch('/api/ai-report', {
+      const res = await fetch('/api/ai-report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key, from: fromStr || '', to: toStr || '' }),
-        cache: 'no-store', credentials: 'omit', mode: 'same-origin',
-        referrerPolicy: 'strict-origin', signal: req.signal,
+        body: JSON.stringify({ key, from, to }),
+        signal: pending.signal,
       });
-      if (pending !== req) return;
-      if (!resp.ok) {
-        lock(resp.status === 401 || resp.status === 403 ? '口令无效，请核对工单后台口令。' : `加载失败（HTTP ${resp.status}）`, true);
+      if (res.status === 403) {
+        lock('口令无效或已更换，请重新输入。', true);
         return;
       }
-      const res = await resp.json();
-      if (pending !== req) return;
-      if (!res || !res.live) { lock('返回数据异常，请重试。', true); return; }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      payload = data;
       activeKey = key;
+      try { localStorage.setItem('fbKey', key); } catch (_) {}
       $('login').hidden = true;
       $('dash').hidden = false;
-      $('refresh').disabled = false;
-      $('progress').textContent = '已同步';
-      renderAll(res);
-    } catch (_) {
-      if (pending === req) lock(req.signal.aborted ? '请求超时，请重试。' : '网络失败，请重试。', true);
+      $('live-pill').hidden = false;
+      $('refresh').hidden = false;
+      $('logout').hidden = false;
+      $('live-at').textContent = '在线 · ' + (data.now || '').slice(11, 16);
+      if (data.range) {
+        $('from').value = data.range.from;
+        $('to').value = data.range.to;
+      }
+      renderAll();
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      $('message').className = 'msg bad';
+      $('message').textContent = '报表加载失败：' + (e.message || e);
     } finally {
-      clearTimeout(timer);
-      if (pending === req) pending = null;
+      $('progress').textContent = '';
+      $('refresh').disabled = false;
+      pending = null;
     }
   }
 
-  // 事件绑定
-  $('auth').onsubmit = (e) => {
+  function updateUtm() {
+    const kw = ($('utm-kw').value || '').trim();
+    let url = `https://ailgns.dev/?from=${encodeURIComponent(utmFrom)}`;
+    if (kw) url += `&kw=${encodeURIComponent(kw)}`;
+    $('utm-out').value = url;
+  }
+
+  // ---------- 事件绑定（严格 CSP，零内联 handler）----------
+  $('auth').hidden = false;
+  $('saved').hidden = !savedKey();
+  $('saved').addEventListener('click', () => {
+    const k = savedKey();
+    if (k) loadReport(k, $('from').value || bjDayOffset(6), $('to').value || bjDayOffset(0));
+  });
+  $('auth').addEventListener('submit', (e) => {
     e.preventDefault();
     const k = $('key').value.trim();
-    if (k) load(k, bjDayOffset(6), bjDayOffset(0));
-    else { $('message').className = 'msg bad'; $('message').textContent = '请输入工单后台口令。'; $('key').focus(); }
-  };
-  $('saved').onclick = () => {
-    const k = savedKey();
-    if (k) load(k, bjDayOffset(6), bjDayOffset(0));
-    else lock('未找到已保存口令，请手动输入。', true);
-  };
-  $('refresh').onclick = () => { if (activeKey) load(activeKey, $('from').value, $('to').value); };
-  $('logout').onclick = () => lock('已退出增长驾驶舱。');
+    if (!k) return;
+    $('open').disabled = true;
+    loadReport(k, $('from').value || bjDayOffset(6), $('to').value || bjDayOffset(0)).finally(() => {
+      $('open').disabled = false;
+    });
+  });
 
-  document.querySelectorAll('#quick-ranges .qbtn').forEach((bt) => {
-    bt.onclick = () => {
-      if (!activeKey) return;
-      document.querySelectorAll('#quick-ranges .qbtn').forEach((x) => x.classList.toggle('on', x === bt));
-      const d = bt.dataset.days;
-      let f, t = bjDayOffset(0);
-      if (d === '1') f = t;
-      else if (d === 'yest') { f = bjDayOffset(1); t = f; }
-      else f = bjDayOffset(Number(d) - 1);
-      load(activeKey, f, t);
-    };
+  $('refresh').addEventListener('click', () => {
+    if (activeKey) loadReport(activeKey, $('from').value, $('to').value);
   });
-  const onDateChange = () => {
-    if (!activeKey) return;
-    document.querySelectorAll('#quick-ranges .qbtn').forEach((x) => x.classList.remove('on'));
-    if ($('from').value && $('to').value && $('from').value <= $('to').value) load(activeKey, $('from').value, $('to').value);
+  const doLogout = () => {
+    try { localStorage.removeItem('fbKey'); } catch (_) {}
+    lock('已退出登录。');
   };
-  $('from').onchange = $('to').onchange = onDateChange;
+  $('logout').addEventListener('click', doLogout);
+  if ($('logout-foot')) $('logout-foot').addEventListener('click', doLogout);
 
-  document.querySelectorAll('#wr-tabs .ptab').forEach((bt) => {
-    bt.onclick = () => {
-      warTab = bt.dataset.wr || 'blueOcean';
-      document.querySelectorAll('#wr-tabs .ptab').forEach((x) => x.classList.toggle('on', x === bt));
-      if (payload) renderWarRoom(payload);
-    };
+  document.querySelectorAll('#site-switcher .site-btn').forEach((b) => {
+    b.addEventListener('click', () => setSite(b.dataset.site));
   });
-  document.querySelectorAll('#click-scope-tabs .ptab').forEach((bt) => {
-    bt.onclick = () => {
-      clickScope = bt.dataset.cs || 'ai';
-      document.querySelectorAll('#click-scope-tabs .ptab').forEach((x) => x.classList.toggle('on', x === bt));
-      if (payload) renderClicks(payload);
-    };
+  document.querySelectorAll('#view-tabs .vtab').forEach((b) => {
+    b.addEventListener('click', () => setView(b.dataset.view));
   });
-  document.querySelectorAll('#geo-tabs .ptab').forEach((bt) => {
-    bt.onclick = () => {
-      geoTab = bt.dataset.gt || 'country';
-      document.querySelectorAll('#geo-tabs .ptab').forEach((x) => x.classList.toggle('on', x === bt));
-      if (payload) renderGeoAndMatrix(payload);
-    };
+  $('cta-opt').addEventListener('click', () => setView('keywords'));
+
+  document.querySelectorAll('#quick-ranges .qbtn').forEach((b) => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#quick-ranges .qbtn').forEach((x) => x.classList.remove('on'));
+      b.classList.add('on');
+      const d = b.dataset.days;
+      const to = d === 'yest' ? bjDayOffset(1) : bjDayOffset(0);
+      const from = d === 'yest' ? bjDayOffset(1) : bjDayOffset(Math.max(0, Number(d) - 1));
+      $('from').value = from;
+      $('to').value = to;
+      if (activeKey) loadReport(activeKey, from, to);
+    });
   });
-  document.querySelectorAll('#utm-presets .ptab').forEach((bt) => {
-    bt.onclick = () => {
-      utmFrom = bt.dataset.from || 'debox';
-      document.querySelectorAll('#utm-presets .ptab').forEach((x) => x.classList.toggle('on', x === bt));
-      updateUtmLink();
-    };
+  $('from').addEventListener('change', () => { if (activeKey) loadReport(activeKey, $('from').value, $('to').value); });
+  $('to').addEventListener('change', () => { if (activeKey) loadReport(activeKey, $('from').value, $('to').value); });
+
+  document.querySelectorAll('#ch-tabs .stab').forEach((b) => {
+    b.addEventListener('click', () => {
+      chTab = b.dataset.ch;
+      document.querySelectorAll('#ch-tabs .stab').forEach((x) => x.classList.toggle('on', x === b));
+      renderTrafficView();
+    });
   });
-  $('utm-kw').oninput = updateUtmLink;
-  $('utm-copy').onclick = () => {
+  document.querySelectorAll('#intent-tabs .stab').forEach((b) => {
+    b.addEventListener('click', () => {
+      intentTab = b.dataset.it;
+      document.querySelectorAll('#intent-tabs .stab').forEach((x) => x.classList.toggle('on', x === b));
+      renderTrafficView();
+    });
+  });
+  document.querySelectorAll('#kw-pool-tabs .stab').forEach((b) => {
+    b.addEventListener('click', () => {
+      kwPool = b.dataset.pool;
+      syncPoolTabs();
+      renderKeywordTable();
+    });
+  });
+  $('kw-q').addEventListener('input', (e) => { kwQ = e.target.value; renderKeywordTable(); });
+  $('kw-site-flt').addEventListener('change', (e) => { kwSiteFlt = e.target.value; renderKeywordTable(); });
+
+  document.querySelectorAll('#health-tabs .stab').forEach((b) => {
+    b.addEventListener('click', () => {
+      healthTab = b.dataset.ht;
+      document.querySelectorAll('#health-tabs .stab').forEach((x) => x.classList.toggle('on', x === b));
+      renderHealthTable();
+    });
+  });
+
+  document.querySelectorAll('#utm-presets .stab').forEach((b) => {
+    b.addEventListener('click', () => {
+      utmFrom = b.dataset.from;
+      document.querySelectorAll('#utm-presets .stab').forEach((x) => x.classList.toggle('on', x === b));
+      updateUtm();
+    });
+  });
+  $('utm-kw').addEventListener('input', updateUtm);
+  $('utm-copy').addEventListener('click', () => {
     const val = $('utm-out').value;
-    const done = () => { $('utm-copy').textContent = '✅ 已复制！'; setTimeout(() => { $('utm-copy').textContent = '📋 一键复制'; }, 1600); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(val).then(done).catch(() => { $('utm-out').select(); document.execCommand('copy'); done(); });
-    } else {
-      $('utm-out').select(); document.execCommand('copy'); done();
-    }
-  };
-  document.querySelectorAll('#story-tabs .ptab').forEach((bt) => {
-    bt.onclick = () => {
-      storyFilter = bt.dataset.sf || 'quality';
-      document.querySelectorAll('#story-tabs .ptab').forEach((x) => x.classList.toggle('on', x === bt));
-      if (payload) renderFoldStories(payload);
-    };
-  });
-  $('st-q').oninput = () => { storyQ = $('st-q').value; if (payload) renderFoldStories(payload); };
-
-  document.querySelectorAll('#mode-tabs .ptab').forEach((bt) => {
-    bt.onclick = () => {
-      visitMode = bt.dataset.mode || 'ext';
-      document.querySelectorAll('#mode-tabs .ptab').forEach((x) => x.classList.toggle('on', x === bt));
-      if (payload) renderFoldVisits(payload);
-    };
-  });
-  $('flt-q').oninput = () => { fltQ = $('flt-q').value; if (payload) renderFoldVisits(payload); };
-  $('flt-cat').onchange = () => { fltCat = $('flt-cat').value; if (payload) renderFoldVisits(payload); };
-  $('flt-cc').onchange = () => { fltCc = $('flt-cc').value; if (payload) renderFoldVisits(payload); };
-  $('flt-mask').onchange = () => { fltMask = $('flt-mask').checked; if (payload) { renderFoldStories(payload); renderFoldVisits(payload); } };
-  $('flt-clear').onclick = () => {
-    fltCc = fltCat = fltQ = ''; $('flt-q').value = ''; $('flt-cat').value = ''; $('flt-cc').value = '';
-    if (payload) renderFoldVisits(payload);
-  };
-  document.querySelectorAll('#idx-tabs .ptab').forEach((bt) => {
-    bt.onclick = () => {
-      idxTab = bt.dataset.it || 'indexed';
-      document.querySelectorAll('#idx-tabs .ptab').forEach((x) => x.classList.toggle('on', x === bt));
-      if (payload) renderFoldIndexAndBots(payload);
-    };
+    navigator.clipboard.writeText(val).then(() => {
+      $('utm-copy').textContent = '已复制';
+      setTimeout(() => { $('utm-copy').textContent = '一键复制'; }, 1500);
+    }).catch(() => {});
   });
 
-  window.addEventListener('pagehide', () => lock());
-  window.addEventListener('storage', (e) => {
-    if (e.key === null || e.key === 'fbKey') lock('工单后台登录状态已变更，请重新验证。');
+  document.querySelectorAll('#mode-tabs .stab').forEach((b) => {
+    b.addEventListener('click', () => {
+      visitMode = b.dataset.mode;
+      document.querySelectorAll('#mode-tabs .stab').forEach((x) => x.classList.toggle('on', x === b));
+      renderVisitsTable();
+    });
   });
+  $('flt-q').addEventListener('input', (e) => { fltQ = e.target.value; renderVisitsTable(); });
+  $('flt-cat').addEventListener('change', (e) => { fltCat = e.target.value; renderVisitsTable(); });
+  $('flt-cc').addEventListener('change', (e) => { fltCc = e.target.value; renderVisitsTable(); });
+  $('flt-mask').addEventListener('change', (e) => { fltMask = e.target.checked; renderVisitsTable(); });
+  $('flt-clear').addEventListener('click', () => {
+    fltQ = ''; fltCat = ''; fltCc = ''; fltMask = false;
+    $('flt-q').value = ''; $('flt-cat').value = ''; $('flt-cc').value = ''; $('flt-mask').checked = false;
+    renderVisitsTable();
+  });
+  document.querySelectorAll('#story-tabs .stab').forEach((b) => {
+    b.addEventListener('click', () => {
+      storyFilter = b.dataset.sf;
+      document.querySelectorAll('#story-tabs .stab').forEach((x) => x.classList.toggle('on', x === b));
+      renderStories();
+    });
+  });
+  $('st-q').addEventListener('input', (e) => { storyQ = e.target.value; renderStories(); });
 
-  updateUtmLink();
-  lock();
-  $('auth').hidden = false;
+  $('from').value = bjDayOffset(6);
+  $('to').value = bjDayOffset(0);
+  updateUtm();
 })();

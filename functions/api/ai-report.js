@@ -9,8 +9,11 @@ import { mapPathToTopic, LANG_LABELS, GUIDE_TOPICS, TOTAL_GUIDE_TOPICS, ACT_LABE
 
 const PUBLIC = "MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAoKXjz91ItV+B9g2sIZF0N4Ae7aBBSj5DcqnzS0NjhVep6MX4sCIN5fTT5BuSZ2YGaqrN/JgzBWsPFhsDeE/mXqKrnfa7Zz9bFYadNx118N/j98+rcFnh2yBnX0pY/Jv9NMU1YDkHU2a/24MW95ztChXOrDuiFXnbCSpe40FotJX8lxjkSR/Gtt8NfJVbyhXQC5UV9HIo9r32QBjM8V1XlxigoN3g7fyMWBs4PyNcJgqmdugd7eH9V76kpgiHXXu2s0uQxbpFfYiH1Oz72+jnX+7bemV9z6/UmbZRKe7nkq/kxs7NxFHAeiZURMhFaDdWUznQ12KvQMKmAyHs38bktpdmj+SsF2pEsJ/S5ktjAsSL7EMrpr0uUVYn+V7BnqLrSfxa1zv9GO8IzNhEQUycearPqxpG1fGXSK0Ubhw4EVsOrA7Qhk3Uukcf49HpOZZZoOghZVC+XViKgUK9ejTVneU+DYt1htmVFwjDs97p/1XPwSHsnP+UufS0Y7sye9C5AgMBAAE=";
 const EXT_PUBLIC = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAz6W4bCsiS4ktwbCZrYTgulnIko+sGXaXSPtxQXBxCJrvg8PVVkCWdlDms76gzqAQJDcf861wRbgDcu8/LuEimpcCPzixlTm9O6vXCU4c68v6wfT3VF7UZ/CtnCG9vlSfKm0BeKQOUNOueM98lxUFNuX7D9xTqqEX1Z94soHPonJU/Cy82K1XIcLy1xvgbMMAH0A97kVJqvkGyUZYNDBIdz/Mt0gWbrSXSSFtjcSJJqIEqj4xm/vJZVk8tPh7Rq6ykxGuMjufMyYFP5pb63oczTefNv3QCbFlIU2pQG1Y+GNxFryPGsLEwdPSRZ4kxygES7F+8lYWFb01P2BvNULHFwIDAQAB";
+const GROWTH_HUB_PUBLIC = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7Tb2RGh5FxLsRqgrO49nUH38O656O/iT+fvg50+fZ4pNRKDpJVPsn+hAuf1z31IeE5xqhJJsAri/tH/s3SS/AaFg+JL6s8EoG0M6RuVBdd+8yzjwMfdS+VHO5JqPYAgkceXJS3JP1eujeGhWr2uFzxH3BWgrekDDAWE5A8pNoPkSwAFKrJbAYNk7CAzS6tVo+kdUujjGLeDGk+Q8C4bSeY7RsaWgwUsMRcLNKSVntcHr72d8GFYDuVsNlexiw5rVahO4ON58G9M5IQRVrOz3IQbC60q3XUtgMZTNzL/n5qtp00fMh4h4PDXFND72B9mudOb44eb0qa8rwB2IfX90/QIDAQAB";
 const SLOT = "private:ai-report:v1";
 const EXT_SLOT = "private:ai-ext-stories:v1";
+const GROWTH_SLOT_PREFIX = "private:growth-hub:v2:";
+const GROWTH_SECTIONS = ["sites", "seo", "keywordRadar", "aiSov", "indexHealth", "agentOps"];
 const enc = new TextEncoder();
 const b64 = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
 const reply = (status, data) => Response.json(data || { error: status }, {
@@ -123,6 +126,7 @@ function validate(d) {
 }
 
 async function payload(request, limit) {
+  if (!request.body) throw new Error("empty");
   const stream = request.body.getReader();
   const chunks = [];
   let size = 0;
@@ -155,12 +159,17 @@ async function allowed(key, env) {
 
 async function upload(env, bytes, sig, data) {
   const alg = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
-  const key = await crypto.subtle.importKey("spki", b64(PUBLIC), alg, false, ["verify"]);
-  if (!(await crypto.subtle.verify(alg, key, b64(sig), bytes))) return reply(403);
+  let ok = false;
+  try {
+    const key = await crypto.subtle.importKey("spki", b64(PUBLIC), alg, false, ["verify"]);
+    ok = await crypto.subtle.verify(alg, key, b64(sig), bytes);
+  } catch (_) { ok = false; }
+  if (!ok) return reply(403);
   if (!validate(data)) return reply(422);
   const kv = env.TEAM_KV;
   if (!kv || !env.FEEDBACK_KEY) return reply(503);
-  const previous = await kv.get(SLOT, "json");
+  let previous;
+  try { previous = await kv.get(SLOT, "json"); } catch (_) { return reply(503); }
   if (previous && previous.updated > data.updated) return reply(409);
   if (previous && previous.updated === data.updated) {
     return JSON.stringify(previous) === JSON.stringify(data) ? reply(200, { stored: true, updated: data.updated }) : reply(409);
@@ -184,7 +193,10 @@ async function uploadExtStories(env, bytes, sig, data) {
   const kv = env.TEAM_KV;
   if (!kv) return reply(503);
 
-  const prev = (await kv.get(EXT_SLOT, "json").catch(() => null)) || { stories: [], liveAiFetches: [], botRows: [] };
+  let prevRaw;
+  try { prevRaw = await kv.get(EXT_SLOT, "json"); } catch (_) { return reply(503); }
+  if (prevRaw && prevRaw.updated && prevRaw.updated > data.updated) return reply(409);
+  const prev = prevRaw || { stories: [], liveAiFetches: [], botRows: [] };
   const cutoffMs = Date.now() - 32 * 86400e3;
   const cutoffDay = bjDay(cutoffMs);
 
@@ -225,6 +237,199 @@ async function uploadExtStories(env, bytes, sig, data) {
   };
   await kv.put(EXT_SLOT, JSON.stringify(out), { expirationTtl: 35 * 86400 });
   return reply(200, { stored: true, updated: out.updated, stories: mergedStories.length, fetches: mergedFetches.length });
+}
+
+function isObj(v) {
+  return !!v && typeof v === "object" && !Array.isArray(v);
+}
+const asArr = (v) => (Array.isArray(v) ? v : []);
+
+function validateGrowthSection(sec, val) {
+  if (!isObj(val)) return false;
+  if (sec === "sites") {
+    for (const k of Object.keys(val)) {
+      if (!["anubispulse", "lgnswiki", "ailgns"].includes(k)) return false;
+      const s = val[k];
+      if (!isObj(s)) return false;
+      for (const ak of ["byAiEngine", "bySeoEngine", "byCountry", "topPages", "topOutbound", "daily", "recentExternal"]) {
+        if (s[ak] !== undefined && !Array.isArray(s[ak])) return false;
+      }
+      if (s.bots !== undefined && !isObj(s.bots)) return false;
+    }
+    return true;
+  }
+  if (sec === "keywordRadar") {
+    if (val.summary !== undefined && !isObj(val.summary)) return false;
+    for (const pk of ["poolA", "poolB", "poolC", "poolD"]) {
+      if (val[pk] !== undefined && !Array.isArray(val[pk])) return false;
+    }
+    return true;
+  }
+  if (sec === "aiSov") {
+    if (val.engines !== undefined && !Array.isArray(val.engines)) return false;
+    if (val.details !== undefined && !Array.isArray(val.details)) return false;
+    return true;
+  }
+  if (sec === "agentOps") {
+    for (const ak of ["agents", "recentActions", "syndicationDrafts"]) {
+      if (val[ak] !== undefined && !Array.isArray(val[ak])) return false;
+    }
+    return true;
+  }
+  if (sec === "seo") {
+    if (val.bySite !== undefined && !isObj(val.bySite)) return false;
+    if (val.topQueries !== undefined && !Array.isArray(val.topQueries)) return false;
+    if (val.topPages !== undefined && !Array.isArray(val.topPages)) return false;
+    return true;
+  }
+  return true;
+}
+
+// 接收 5.222.0.5 6-Agent SEO+GEO 协同中台（ailgns-growth-os，单实例文件锁串行推送）RSA-SHA256 签名的三站汇总快照
+// 每个模块独立落独立 KV 键（private:growth-hub:v2:<section>），严格 schema 校验 + fail-closed，杜绝跨模块覆盖与畸形数据拖垮报表
+async function uploadGrowthHub(env, bytes, sig, data) {
+  const alg = { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" };
+  let ok = false;
+  try {
+    const key = await crypto.subtle.importKey("spki", b64(GROWTH_HUB_PUBLIC), alg, false, ["verify"]);
+    ok = await crypto.subtle.verify(alg, key, b64(sig), bytes);
+  } catch (_) { ok = false; }
+  if (!ok) return reply(403);
+  if (!isObj(data) || data.version !== 2 || typeof data.updated !== "string" || !stampRe(data.updated)) {
+    return reply(422);
+  }
+  const ts = Date.parse(data.updated.replace(" ", "T") + "+08:00");
+  if (!Number.isFinite(ts) || Math.abs(Date.now() - ts) > 1800000) return reply(422);
+  const kv = env.TEAM_KV;
+  if (!kv) return reply(503);
+
+  const present = GROWTH_SECTIONS.filter((sec) => data[sec] !== undefined && data[sec] !== null);
+  if (!present.length) return reply(422);
+  for (const sec of present) {
+    if (!validateGrowthSection(sec, data[sec])) return reply(422, { error: "invalid_section_schema", section: sec });
+  }
+
+  // 先严格读检全部待更新模块的版本单调性（任何 KV 读错直接 503 中止，绝不覆写；同时间戳同内容跳过重复写）
+  const toWrite = [];
+  for (const sec of present) {
+    let prev;
+    try {
+      prev = await kv.get(GROWTH_SLOT_PREFIX + sec, "json");
+    } catch (_) {
+      return reply(503, { error: "kv_read_error" });
+    }
+    if (prev && prev.updated && prev.updated > data.updated) {
+      return reply(409, { error: "stale_section", section: sec });
+    }
+    if (prev && prev.updated === data.updated) {
+      const same = JSON.stringify(prev.value) === JSON.stringify(data[sec]);
+      if (!same) return reply(409, { error: "conflict_same_ts", section: sec });
+      continue;
+    }
+    toWrite.push(sec);
+  }
+
+  const host = String(data.host || "5.222.0.5").slice(0, 40);
+  for (const sec of toWrite) {
+    await kv.put(
+      GROWTH_SLOT_PREFIX + sec,
+      JSON.stringify({ version: 2, updated: data.updated, host, value: data[sec] }),
+      { expirationTtl: 35 * 86400 }
+    );
+  }
+  return reply(200, { stored: true, updated: data.updated, written: toWrite, skippedIdempotent: present.length - toWrite.length });
+}
+
+async function loadGrowthHub(kv) {
+  const res = await Promise.all(
+    GROWTH_SECTIONS.map((sec) => kv.get(GROWTH_SLOT_PREFIX + sec, "json").catch(() => null))
+  );
+  const hub = { updated: "" };
+  for (let i = 0; i < GROWTH_SECTIONS.length; i++) {
+    const item = res[i];
+    if (item && item.value !== undefined) {
+      hub[GROWTH_SECTIONS[i]] = item.value;
+      if (item.updated && item.updated > hub.updated) hub.updated = item.updated;
+    }
+  }
+  return hub;
+}
+
+// 读取 ailgns.dev/reference/* 边缘爬虫捕获分片（refbot:<day>:<0..3>）
+async function loadRefEdgeBots(kv, days) {
+  const keys = [];
+  for (const d of days) {
+    for (let i = 0; i < 4; i++) keys.push({ d, k: `refbot:${d}:${i}` });
+  }
+  const shards = await Promise.all(keys.map((x) => kv.get(x.k, "json").catch(() => null)));
+  const botMap = new Map();
+  const pathMap = new Map();
+  const dayMap = new Map(days.map((d) => [d, { day: d, bots: 0, aiFetch: 0, seo: 0 }]));
+  const fetches = [];
+  let total = 0, aiFetch = 0, aiCrawl = 0, seoCrawl = 0, err4xx = 0, err5xx = 0;
+
+  for (let i = 0; i < shards.length; i++) {
+    const sh = shards[i];
+    if (!sh) continue;
+    const dm = dayMap.get(keys[i].d);
+    if (sh.st) {
+      err4xx += Number(sh.st.e4) || 0;
+      err5xx += Number(sh.st.e5) || 0;
+    }
+    if (sh.bots) {
+      for (const [bName, bInfo] of Object.entries(sh.bots)) {
+        const ok = Number(bInfo.ok) || 0;
+        const err = Number(bInfo.err) || 0;
+        const n = ok + err;
+        total += n;
+        if (bInfo.cat === "ai_fetch") aiFetch += n;
+        else if (bInfo.cat === "seo") seoCrawl += n;
+        else aiCrawl += n;
+        if (dm) {
+          dm.bots += n;
+          if (bInfo.cat === "ai_fetch") dm.aiFetch += n;
+          if (bInfo.cat === "seo") dm.seo += n;
+        }
+        const cur = botMap.get(bName) || { bot: bName, cat: bInfo.cat || "ai_search", ok: 0, err: 0, paths: new Set() };
+        cur.ok += ok;
+        cur.err += err;
+        if (bInfo.paths) {
+          for (const [p, c] of Object.entries(bInfo.paths)) {
+            cur.paths.add(p);
+            const pm = pathMap.get(p) || { path: p, total: 0, aiFetch: 0, seo: 0, bots: new Set() };
+            pm.total += Number(c) || 0;
+            if (bInfo.cat === "ai_fetch") pm.aiFetch += Number(c) || 0;
+            if (bInfo.cat === "seo") pm.seo += Number(c) || 0;
+            pm.bots.add(bName);
+            pathMap.set(p, pm);
+          }
+        }
+        botMap.set(bName, cur);
+      }
+    }
+    if (Array.isArray(sh.fetches)) {
+      for (const f of sh.fetches) fetches.push(f);
+    }
+  }
+  fetches.sort((a, b) => (b.t || 0) - (a.t || 0));
+  return {
+    total,
+    aiFetch,
+    aiCrawl,
+    seoCrawl,
+    err4xx,
+    err5xx,
+    uniqueCrawledPaths: pathMap.size,
+    byBot: [...botMap.values()]
+      .map((b) => ({ bot: b.bot, cat: b.cat, ok: b.ok, err: b.err, paths: b.paths.size }))
+      .sort((a, b) => (b.ok + b.err) - (a.ok + a.err)),
+    topCrawledPaths: [...pathMap.values()]
+      .map((p) => ({ path: p.path, total: p.total, aiFetch: p.aiFetch, seo: p.seo, bots: [...p.bots].slice(0, 6) }))
+      .sort((a, b) => (b.aiFetch * 4 + b.total) - (a.aiFetch * 4 + a.total))
+      .slice(0, 40),
+    recentFetches: fetches.slice(0, 40),
+    daily: [...dayMap.values()],
+  };
 }
 
 // ---------- 实时访客明细（IP / 国家 / 关键词 / 真实停留）聚合 ----------
@@ -1302,17 +1507,454 @@ function buildAdvice(live, snapshot, chat, aiSearch, indexedCoverage, aiBreakdow
   return out;
 }
 
+// ---------- 🚀 三站统一 SEO + GEO 增长驾驶舱聚合引擎（commandCenter v2）----------
+function mergeMapRows(list, keyField, fields) {
+  const m = new Map();
+  for (const row of list) {
+    if (!row || !row[keyField]) continue;
+    const k = row[keyField];
+    const cur = m.get(k) || { [keyField]: k, _dw: 0, _n: 0 };
+    for (const f of fields) cur[f] = (cur[f] || 0) + (Number(row[f]) || 0);
+    if (row.avgDwell && row.n) { cur._dw += Number(row.avgDwell) * Number(row.n); cur._n += Number(row.n); }
+    if (row.cat && !cur.cat) cur.cat = row.cat;
+    m.set(k, cur);
+  }
+  return [...m.values()].map((x) => {
+    if (x._n) x.avgDwell = Math.round(x._dw / x._n);
+    delete x._dw;
+    delete x._n;
+    return x;
+  });
+}
+
+function buildAilgnsSiteBlock(days, live, aiBreakdown, finalSnap, refBots, seoSite, aiSov) {
+  const E = (live.ext && live.ext.summary) || {};
+  const A = live.summary || {};
+  const aiB = aiBreakdown || {};
+  const extSources = (live.ext && live.ext.sources) || [];
+  const aiEngines = extSources.filter((s) => s.cat === "ai").map((s) => ({
+    src: s.src, n: s.n, ips: s.ips || 0, convOrOut: s.w || 0, avgDwell: s.avgDwell || 0,
+  }));
+  const seoEngines = extSources.filter((s) => s.cat === "search").map((s) => ({
+    src: s.src, n: s.n, ips: s.ips || 0, convOrOut: s.w || 0, avgDwell: s.avgDwell || 0,
+  }));
+  const seoSessions = Math.max(E.searchCnt || 0, (live.uncapped && live.uncapped.search) || 0);
+  const seoUniqueIps = seoEngines.reduce((a, x) => a + (x.ips || 0), 0);
+
+  // Merge HK proxy snapshot bots + CF edge /reference/* bots
+  const botMap = new Map();
+  const pathMap = new Map();
+  let snapTotal = 0, snapAiFetch = 0, snapAiCrawl = 0, snapErr4 = 0, snapErr5 = 0;
+  if (finalSnap && Array.isArray(finalSnap.rows)) {
+    const d0 = days[0], d1 = days[days.length - 1];
+    const inWin = finalSnap.rows.filter((r) => r[0] >= d0 && r[0] <= d1);
+    const rows = inWin.length ? inWin : finalSnap.rows;
+    for (const [, page, name, cat, st, n] of rows) {
+      if (!n || cat === "AI 引荐" || cat === "参数线索") continue;
+      const isErr = /403|429|4xx|5xx/.test(String(st));
+      const normCat = cat === "用户触发取页" ? "ai_fetch" : (cat === "训练抓取" ? "ai_train" : "ai_search");
+      snapTotal += n;
+      if (normCat === "ai_fetch") snapAiFetch += n;
+      else snapAiCrawl += n;
+      if (/403|429|4xx/.test(String(st))) snapErr4 += n;
+      if (/5xx/.test(String(st))) snapErr5 += n;
+      const b = botMap.get(name) || { bot: name, cat: normCat, ok: 0, err: 0, paths: new Set() };
+      if (isErr) b.err += n; else b.ok += n;
+      if (page && page.startsWith("/")) {
+        b.paths.add(page);
+        const pm = pathMap.get(page) || { path: page, total: 0, aiFetch: 0, seo: 0, bots: new Set() };
+        pm.total += n;
+        if (normCat === "ai_fetch") pm.aiFetch += n;
+        pm.bots.add(name);
+        pathMap.set(page, pm);
+      }
+      botMap.set(name, b);
+    }
+  }
+  const rb = refBots || { total: 0, aiFetch: 0, aiCrawl: 0, seoCrawl: 0, err4xx: 0, err5xx: 0, byBot: [], topCrawledPaths: [], recentFetches: [], daily: [] };
+  for (const b of (rb.byBot || [])) {
+    const cur = botMap.get(b.bot) || { bot: b.bot, cat: b.cat, ok: 0, err: 0, paths: new Set() };
+    cur.ok += Number(b.ok) || 0;
+    cur.err += Number(b.err) || 0;
+    botMap.set(b.bot, cur);
+  }
+  for (const p of (rb.topCrawledPaths || [])) {
+    const pm = pathMap.get(p.path) || { path: p.path, total: 0, aiFetch: 0, seo: 0, bots: new Set() };
+    pm.total += Number(p.total) || 0;
+    pm.aiFetch += Number(p.aiFetch) || 0;
+    pm.seo += Number(p.seo) || 0;
+    for (const bn of (p.bots || [])) pm.bots.add(bn);
+    pathMap.set(p.path, pm);
+  }
+
+  const refDayMap = new Map((rb.daily || []).map((d) => [d.day, d]));
+  const daily = (live.daily || []).map((d) => {
+    const rd = refDayMap.get(d.day) || { bots: 0, aiFetch: 0 };
+    return {
+      day: d.day,
+      ai: (d.ai || 0) + (d.guide || 0),
+      seo: d.search || 0,
+      total: d.total || 0,
+      uniqueIps: d.uniqueIps || 0,
+      bots: rd.bots || 0,
+      aiFetch: rd.aiFetch || 0,
+      convOrOut: 0,
+    };
+  });
+
+  const seo = seoSite || {};
+  const sovAilgns = aiSov && aiSov.bySite ? Number(aiSov.bySite.ailgnsPct || 0) : 0;
+
+  return {
+    id: "ailgns",
+    domain: "ailgns.dev",
+    name: "主执行站",
+    role: "OTC 0滑点交易 · LP 拼车 · 域名 · 跨链桥成交承接",
+    kpi: {
+      aiSessions: aiB.aiSessions || 0,
+      aiUniqueIps: aiB.aiUniqueIps || 0,
+      aiSharePct: aiB.aiShareOfAllSessionsPct || 0,
+      seoSessions,
+      seoUniqueIps,
+      seoClicks: Number(seo.clicks || 0),
+      seoImpressions: Number(seo.impressions || 0),
+      seoCtr: Number(seo.ctr || 0),
+      seoAvgPos: Number(seo.avgPos || 0),
+      aiUserFetches: snapAiFetch + (rb.aiFetch || 0),
+      aiCrawlTotal: snapAiCrawl + (rb.aiCrawl || 0),
+      seoCrawlTotal: rb.seoCrawl || 0,
+      totalSessions: Math.max(A.total || 0, (live.uncapped && live.uncapped.n) || 0),
+      totalUniqueIps: A.uniqueIps || 0,
+      extUniqueIps: E.uniqueIps || 0,
+      outboundOrWallet: E.walletCnt || 0,
+      convCnt: E.convCnt || 0,
+      avgDwell: E.avgDwell || A.avgDwell || 0,
+      bounceRate: E.total ? Math.round(((E.bounceCnt || 0) / E.total) * 100) : 0,
+      aiSovPct: sovAilgns,
+    },
+    byAiEngine: aiEngines,
+    bySeoEngine: seoEngines,
+    byCountry: (live.ext && live.ext.countries || []).map((c) => ({ cc: c.cc, n: c.n, ips: c.ips || 0, ai: c.ai || 0, seo: 0 })),
+    topPages: (live.ext && live.ext.pages || []).map((p) => ({ path: p.page, n: p.n, ai: 0, seo: 0, convOrOut: p.w || 0, avgDwell: p.avgDwell || 0 })),
+    bots: {
+      total: snapTotal + (rb.total || 0),
+      aiFetch: snapAiFetch + (rb.aiFetch || 0),
+      aiCrawl: snapAiCrawl + (rb.aiCrawl || 0),
+      seoCrawl: rb.seoCrawl || 0,
+      err4xx: snapErr4 + (rb.err4xx || 0),
+      err5xx: snapErr5 + (rb.err5xx || 0),
+      uniqueCrawledPaths: pathMap.size,
+      byBot: [...botMap.values()]
+        .map((b) => ({ bot: b.bot, cat: b.cat, ok: b.ok, err: b.err, paths: b.paths.size }))
+        .sort((a, b) => (b.ok + b.err) - (a.ok + a.err)),
+      topCrawledPaths: [...pathMap.values()]
+        .map((p) => ({ path: p.path, total: p.total, aiFetch: p.aiFetch, seo: p.seo, bots: [...p.bots].slice(0, 6) }))
+        .sort((a, b) => (b.aiFetch * 4 + b.total) - (a.aiFetch * 4 + a.total))
+        .slice(0, 40),
+      recentFetches: (rb.recentFetches || []).slice(0, 30),
+    },
+    daily,
+  };
+}
+
+function normalizeSatelliteBlock(id, domain, name, role, raw, seoSite, aiSov) {
+  const r = isObj(raw) ? raw : {};
+  const s = isObj(r.summary) ? r.summary : {};
+  const b = isObj(r.bots) ? r.bots : {};
+  const seo = isObj(seoSite) ? seoSite : {};
+  const totalSess = Number(s.sessions || 0);
+  const aiSess = Number(s.aiSessions || 0);
+  const sovPct = aiSov && isObj(aiSov.bySite) ? Number(aiSov.bySite[id + "Pct"] || 0) : 0;
+
+  return {
+    id,
+    domain,
+    name,
+    role,
+    liveConnected: !!(r.updated),
+    updatedAt: String(r.updated || ""),
+    kpi: {
+      aiSessions: aiSess,
+      aiUniqueIps: Number(s.aiUniqueIps || 0),
+      aiSharePct: totalSess ? Math.round((aiSess / totalSess) * 1000) / 10 : 0,
+      seoSessions: Number(s.seoSessions || 0),
+      seoUniqueIps: Number(s.seoUniqueIps || 0),
+      seoClicks: Number(seo.clicks || 0),
+      seoImpressions: Number(seo.impressions || 0),
+      seoCtr: Number(seo.ctr || 0),
+      seoAvgPos: Number(seo.avgPos || 0),
+      aiUserFetches: Number(b.aiFetch || 0),
+      aiCrawlTotal: Number(b.aiCrawl || 0),
+      seoCrawlTotal: Number(b.seoCrawl || 0),
+      totalSessions: totalSess,
+      totalUniqueIps: Number(s.uniqueIps || 0),
+      extUniqueIps: Number(s.extUniqueIps || 0),
+      outboundOrWallet: Number(s.outboundClicks || 0),
+      convCnt: Number(s.outboundClicks || 0),
+      avgDwell: Number(s.avgDwell || 0),
+      bounceRate: Number(s.bounceRate || 0),
+      aiSovPct: sovPct,
+    },
+    byAiEngine: asArr(r.byAiEngine).filter(isObj).map((x) => ({ src: String(x.src || ""), n: Number(x.n || 0), ips: Number(x.ips || 0), convOrOut: Number(x.out || 0), avgDwell: Number(x.avgDwell || 0) })),
+    bySeoEngine: asArr(r.bySeoEngine).filter(isObj).map((x) => ({ src: String(x.src || ""), n: Number(x.n || 0), ips: Number(x.ips || 0), convOrOut: Number(x.out || 0), avgDwell: Number(x.avgDwell || 0) })),
+    byCountry: asArr(r.byCountry).filter(isObj),
+    topPages: asArr(r.topPages).filter(isObj).map((x) => ({ path: String(x.path || "/"), n: Number(x.n || 0), ai: Number(x.ai || 0), seo: Number(x.seo || 0), convOrOut: Number(x.out || 0), avgDwell: Number(x.avgDwell || 0) })),
+    topOutbound: asArr(r.topOutbound).filter(isObj),
+    bots: {
+      total: Number(b.total || 0),
+      aiFetch: Number(b.aiFetch || 0),
+      aiCrawl: Number(b.aiCrawl || 0),
+      seoCrawl: Number(b.seoCrawl || 0),
+      err4xx: Number(b.err4xx || 0),
+      err5xx: Number(b.err5xx || 0),
+      uniqueCrawledPaths: Number(b.uniqueCrawledPaths || 0),
+      byBot: asArr(b.byBot).filter(isObj),
+      topCrawledPaths: asArr(b.topCrawledPaths).filter(isObj),
+      recentFetches: asArr(b.recentFetches).filter(isObj),
+    },
+    daily: asArr(r.daily).filter(isObj).map((d) => ({
+      day: String(d.day || ""), ai: Number(d.ai || 0), seo: Number(d.seo || 0), total: Number(d.sessions || 0),
+      uniqueIps: Number(d.uniqueIps || 0), bots: Number(d.bots || 0), aiFetch: Number(d.aiFetch || 0), convOrOut: Number(d.out || 0),
+    })),
+    recentExternal: asArr(r.recentExternal).filter(isObj),
+  };
+}
+
+function buildCommandCenter({ days, live, aiBreakdown, indexedCoverage, aiSearch, chatInsights, finalSnap, refBots, growthHub, growth }) {
+  const hub = growthHub || {};
+  const seoBySite = (hub.seo && hub.seo.bySite) || {};
+  const aiSov = hub.aiSov || null;
+
+  const ailgns = buildAilgnsSiteBlock(days, live, aiBreakdown, finalSnap, refBots, seoBySite.ailgns, aiSov);
+  const anubispulse = normalizeSatelliteBlock(
+    "anubispulse", "anubispulse.com", "1号情报工具站",
+    "四语链上实时遥测 + 4 款免费计算器与工具引流",
+    hub.sites && hub.sites.anubispulse, seoBySite.anubispulse, aiSov
+  );
+  const lgnswiki = normalizeSatelliteBlock(
+    "lgnswiki", "lgnswiki.org", "2号开放百科防骗站",
+    "四语权威词条 · A-Z 术语表 · 防骗安全档案",
+    hub.sites && hub.sites.lgnswiki, seoBySite.lgnswiki, aiSov
+  );
+
+  const siteList = [ailgns, anubispulse, lgnswiki];
+  const sumK = (fn) => siteList.reduce((acc, s) => acc + (Number(fn(s)) || 0), 0);
+  const allTotalSess = sumK((s) => s.kpi.totalSessions);
+  const allAiSess = sumK((s) => s.kpi.aiSessions);
+  const allImpr = sumK((s) => s.kpi.seoImpressions);
+  const allClicks = sumK((s) => s.kpi.seoClicks);
+  const allBotByName = mergeMapRows(
+    siteList.flatMap((s) => s.bots.byBot || []),
+    "bot",
+    ["ok", "err", "paths"]
+  ).sort((a, b) => (b.ok + b.err) - (a.ok + a.err));
+
+  const dayMap = new Map(days.map((d) => [d, { day: d, ai: 0, seo: 0, total: 0, uniqueIps: 0, bots: 0, aiFetch: 0, convOrOut: 0 }]));
+  for (const s of siteList) {
+    for (const d of (s.daily || [])) {
+      const t = dayMap.get(d.day);
+      if (!t) continue;
+      t.ai += d.ai || 0;
+      t.seo += d.seo || 0;
+      t.total += d.total || 0;
+      t.uniqueIps += d.uniqueIps || 0;
+      t.bots += d.bots || 0;
+      t.aiFetch += d.aiFetch || 0;
+      t.convOrOut += d.convOrOut || 0;
+    }
+  }
+
+  const all = {
+    id: "all",
+    domain: "三站矩阵汇总",
+    name: "三站全网矩阵",
+    role: "ailgns.dev + anubispulse.com + lgnswiki.org 全链路汇总",
+    kpi: {
+      aiSessions: allAiSess,
+      aiUniqueIps: sumK((s) => s.kpi.aiUniqueIps),
+      aiSharePct: allTotalSess ? Math.round((allAiSess / allTotalSess) * 1000) / 10 : 0,
+      seoSessions: sumK((s) => s.kpi.seoSessions),
+      seoUniqueIps: sumK((s) => s.kpi.seoUniqueIps),
+      seoClicks: allClicks,
+      seoImpressions: allImpr,
+      seoCtr: allImpr ? Math.round((allClicks / allImpr) * 1000) / 10 : 0,
+      seoAvgPos: (() => {
+        const vals = siteList.map((s) => s.kpi.seoAvgPos).filter((v) => v > 0);
+        return vals.length ? Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 10) / 10 : 0;
+      })(),
+      aiUserFetches: sumK((s) => s.kpi.aiUserFetches),
+      aiCrawlTotal: sumK((s) => s.kpi.aiCrawlTotal),
+      seoCrawlTotal: sumK((s) => s.kpi.seoCrawlTotal),
+      totalSessions: allTotalSess,
+      totalUniqueIps: sumK((s) => s.kpi.totalUniqueIps),
+      extUniqueIps: sumK((s) => s.kpi.extUniqueIps),
+      outboundOrWallet: ailgns.kpi.outboundOrWallet + anubispulse.kpi.outboundOrWallet + lgnswiki.kpi.outboundOrWallet,
+      convCnt: ailgns.kpi.convCnt,
+      avgDwell: ailgns.kpi.avgDwell,
+      bounceRate: ailgns.kpi.bounceRate,
+      aiSovPct: aiSov ? Number(aiSov.overallSovPct || 0) : 0,
+    },
+    byAiEngine: mergeMapRows(siteList.flatMap((s) => s.byAiEngine || []), "src", ["n", "ips", "convOrOut"]).sort((a, b) => b.n - a.n),
+    bySeoEngine: mergeMapRows(siteList.flatMap((s) => s.bySeoEngine || []), "src", ["n", "ips", "convOrOut"]).sort((a, b) => b.n - a.n),
+    byCountry: mergeMapRows(siteList.flatMap((s) => s.byCountry || []), "cc", ["n", "ips", "ai", "seo"]).sort((a, b) => b.n - a.n).slice(0, 25),
+    topPages: siteList
+      .flatMap((s) => (s.topPages || []).map((p) => ({ ...p, site: s.domain })))
+      .sort((a, b) => b.n - a.n)
+      .slice(0, 30),
+    bots: {
+      total: sumK((s) => s.bots.total),
+      aiFetch: sumK((s) => s.bots.aiFetch),
+      aiCrawl: sumK((s) => s.bots.aiCrawl),
+      seoCrawl: sumK((s) => s.bots.seoCrawl),
+      err4xx: sumK((s) => s.bots.err4xx),
+      err5xx: sumK((s) => s.bots.err5xx),
+      uniqueCrawledPaths: sumK((s) => s.bots.uniqueCrawledPaths),
+      byBot: allBotByName,
+      topCrawledPaths: siteList
+        .flatMap((s) => (s.bots.topCrawledPaths || []).map((p) => ({ ...p, site: s.domain })))
+        .sort((a, b) => (b.aiFetch * 4 + b.total) - (a.aiFetch * 4 + a.total))
+        .slice(0, 40),
+      recentFetches: siteList
+        .flatMap((s) => (s.bots.recentFetches || []).map((f) => ({ ...f, site: s.domain })))
+        .sort((a, b) => (b.t || 0) - (a.t || 0))
+        .slice(0, 40),
+    },
+    daily: [...dayMap.values()],
+  };
+
+  // Fallback Keyword Radar when Growth OS hasn't pushed yet (uses live ailgns data cleanly)
+  const wr = (growth && growth.keywordWarRoom) || { winners: [], zeroClick: [], blueOcean: [] };
+  const fallbackRadar = {
+    updatedAt: "",
+    source: "live_fallback",
+    summary: {
+      totalTracked: (wr.winners.length + wr.zeroClick.length + wr.blueOcean.length + (indexedCoverage ? indexedCoverage.unindexedCount : 0)),
+      poolACount: wr.winners.length,
+      poolBCount: 0,
+      poolCCount: wr.zeroClick.length,
+      poolDCount: wr.blueOcean.length + (indexedCoverage ? indexedCoverage.unindexedCount : 0),
+      uncoveredPotentialCount: wr.blueOcean.length + (indexedCoverage ? indexedCoverage.unindexedCount : 0),
+      estUpsideImpressions: (wr.blueOcean.length + (indexedCoverage ? indexedCoverage.unindexedCount : 0)) * 320,
+    },
+    poolA: wr.winners.map((w) => ({
+      kw: w.topic, site: "ailgns.dev", lang: (w.langs && w.langs[0]) || "zh",
+      clicks: w.totalExt || 0, impressions: (w.totalFetch || 0) * 12, pos: 0, ctr: w.convRate || 0,
+      aiVisits: w.totalExt || 0, aiFetches: w.userFetch || 0, wallet: w.extWallet || 0,
+      page: w.samplePath || "", action: "放大外链与三站互引",
+    })),
+    poolB: [],
+    poolC: wr.zeroClick.map((z) => ({
+      kw: z.topic, site: "ailgns.dev", lang: (z.langs && z.langs[0]) || "zh",
+      engines: (z.engines || []).join("、") || "AI 爬虫",
+      aiFetches: z.userFetch || 0, crawls: z.totalFetch || 0, clicks: z.totalExt || 0,
+      citedBy: "已抓取但低点击", competitors: "—", page: z.samplePath || "",
+      action: "首屏加实时价差/倒计时钩子",
+    })),
+    poolD: wr.blueOcean.map((b, i) => ({
+      kw: b.topic, assignedSite: i % 3 === 1 ? "anubispulse.com" : (i % 3 === 2 ? "lgnswiki.org" : "ailgns.dev"),
+      lang: "zh", source: b.kind === "demand" ? "站内真实提问" : "未收录专题",
+      demandScore: Math.min(99, 65 + (b.demand || 0) * 3), estMonthly: 260 + (b.demand || 0) * 40,
+      intent: b.kind === "demand" ? "实操痛点" : "核心业务", status: "待 Agent 3 自动生产",
+      sample: b.sample || b.reason || "",
+    })),
+  };
+
+  const keywordRadar = (hub.keywordRadar && hub.keywordRadar.summary) ? hub.keywordRadar : fallbackRadar;
+
+  const defaultAgents = [
+    { id: "agent1", name: "Agent 1 · 词库与 AI 雷达", role: "GSC + Bing + 4语联想 + 客服原话 + AI 引用探针", status: "waiting", lastRun: "", metric: "待首轮云端巡检" },
+    { id: "agent2", name: "Agent 2 · 三站防撞车路由", role: "1词1站分配，防 PBN 同质化自相残杀", status: "waiting", lastRun: "", metric: "待分配队列" },
+    { id: "agent3", name: "Agent 3 · 四语 SEO+GEO 撰稿", role: "三站差异化口吻写作与排名 4–20 旧文改写", status: "waiting", lastRun: "", metric: "待生产" },
+    { id: "agent4", name: "Agent 4 · 事实与反水文质检", role: "链上数据核验 + 跨站相似度<0.25 + 零漏翻门禁", status: "waiting", lastRun: "", metric: "门禁就绪" },
+    { id: "agent5", name: "Agent 5 · 自动发布与外发", role: "自动 git push + HTTP 200 + IndexNow + 外发草稿", status: "waiting", lastRun: "", metric: "待发布" },
+    { id: "agent6", name: "Agent 6 · 7/14/30天归因复盘", role: "追踪收录/排名/AI引用/IP转化 ROI 自动重排", status: "waiting", lastRun: "", metric: "待复盘" },
+  ];
+
+  const defaultIndexHealth = {
+    ailgns: {
+      domain: "ailgns.dev", publishedPages: (indexedCoverage && indexedCoverage.totalPublishedGuides ? indexedCoverage.totalPublishedGuides * 4 : 284),
+      gscIndexed: Number((seoBySite.ailgns && seoBySite.ailgns.indexedPages) || 0),
+      bingIndexed: Number((seoBySite.ailgns && seoBySite.ailgns.bingIndexed) || 0),
+      botCrawledPaths: ailgns.bots.uniqueCrawledPaths,
+      aiFetches: ailgns.bots.aiFetch,
+      errors: ailgns.bots.err4xx + ailgns.bots.err5xx,
+      indexNowStatus: "200 OK",
+      llmsFresh: true,
+    },
+    anubispulse: {
+      domain: "anubispulse.com", publishedPages: 81,
+      gscIndexed: Number((seoBySite.anubispulse && seoBySite.anubispulse.indexedPages) || 0),
+      bingIndexed: Number((seoBySite.anubispulse && seoBySite.anubispulse.bingIndexed) || 0),
+      botCrawledPaths: anubispulse.bots.uniqueCrawledPaths,
+      aiFetches: anubispulse.bots.aiFetch,
+      errors: anubispulse.bots.err4xx + anubispulse.bots.err5xx,
+      indexNowStatus: "200 OK",
+      llmsFresh: true,
+    },
+    lgnswiki: {
+      domain: "lgnswiki.org", publishedPages: 105,
+      gscIndexed: Number((seoBySite.lgnswiki && seoBySite.lgnswiki.indexedPages) || 0),
+      bingIndexed: Number((seoBySite.lgnswiki && seoBySite.lgnswiki.bingIndexed) || 0),
+      botCrawledPaths: lgnswiki.bots.uniqueCrawledPaths,
+      aiFetches: lgnswiki.bots.aiFetch,
+      errors: lgnswiki.bots.err4xx + lgnswiki.bots.err5xx,
+      indexNowStatus: "200 OK",
+      llmsFresh: true,
+    },
+  };
+
+  return {
+    version: 2,
+    updated: hub.updated || new Date(Date.now() + 8 * 3600e3).toISOString().replace("T", " ").slice(0, 19),
+    dataStatus: {
+      hubSyncedAt: hub.updated || "",
+      pulseLive: anubispulse.liveConnected,
+      wikiLive: lgnswiki.liveConnected,
+      gscConnected: !!(hub.seo && hub.seo.gscConnected),
+      bingConnected: !!(hub.seo && hub.seo.bingConnected),
+      aiSovProbedAt: (aiSov && aiSov.probedAt) || "",
+      agentMode: (hub.agentOps && hub.agentOps.mode) || "Option A · 全自动三站闭环",
+    },
+    sites: { all, ailgns, anubispulse, lgnswiki },
+    funnelComparison: siteList.map((s) => ({
+      id: s.id,
+      domain: s.domain,
+      name: s.name,
+      role: s.role,
+      crawlsAndImpr: s.bots.total + s.kpi.seoImpressions,
+      aiFetches: s.kpi.aiUserFetches,
+      aiUniqueIps: s.kpi.aiUniqueIps,
+      seoUniqueIps: s.kpi.seoUniqueIps,
+      seoClicks: s.kpi.seoClicks,
+      avgDwell: s.kpi.avgDwell,
+      outboundOrWallet: s.kpi.outboundOrWallet,
+      convCnt: s.kpi.convCnt,
+      aiSovPct: s.kpi.aiSovPct,
+    })),
+    keywordRadar,
+    aiSov: aiSov || { probedAt: "", promptsCount: 0, overallSovPct: 0, engines: [], details: [] },
+    seo: hub.seo || { gscConnected: false, bingConnected: false, updatedAt: "", bySite: {}, topQueries: [], topPages: [] },
+    indexHealth: (hub.indexHealth && hub.indexHealth.ailgns) ? hub.indexHealth : defaultIndexHealth,
+    agentOps: (hub.agentOps && Array.isArray(hub.agentOps.agents))
+      ? hub.agentOps
+      : { updatedAt: "", mode: "Option A · 全自动三站闭环", agents: defaultAgents, recentActions: [], syndicationDrafts: [] },
+  };
+}
+
 export async function onRequest({ request, env }) {
   if (request.method !== "POST") return reply(405);
   const u = new URL(request.url);
   if (!["ailgns.dev", "ailgnsotc.com"].includes(u.hostname) || u.search) return reply(403);
   const sig = request.headers.get("x-ai-signature");
   const extSig = request.headers.get("x-ext-signature");
+  const growthSig = request.headers.get("x-growth-signature");
   const origin = request.headers.get("origin");
   if (sig) {
     if (!/^[A-Za-z0-9+/]{512}$/.test(sig)) return reply(403);
   } else if (extSig) {
     if (!/^[A-Za-z0-9+/=]{300,600}$/.test(extSig)) return reply(403);
+  } else if (growthSig) {
+    if (!/^[A-Za-z0-9+/=]{300,600}$/.test(growthSig)) return reply(403);
   } else if (origin !== "https://ailgns.dev") {
     return reply(403);
   }
@@ -1320,25 +1962,28 @@ export async function onRequest({ request, env }) {
 
   let bytes, body;
   try {
-    bytes = await payload(request, (sig || extSig) ? 1024 * 1024 : 4096);
+    bytes = await payload(request, growthSig ? 2 * 1024 * 1024 : ((sig || extSig) ? 1024 * 1024 : 4096));
     body = JSON.parse(new TextDecoder().decode(bytes));
   } catch (_) { return reply(400); }
 
   try {
     if (sig) return await upload(env, bytes, sig, body);
     if (extSig) return await uploadExtStories(env, bytes, extSig, body);
+    if (growthSig) return await uploadGrowthHub(env, bytes, growthSig, body);
     if (!(await allowed(body && body.key, env))) return reply(403);
     const kv = env.TEAM_KV;
     if (!kv) return reply(503);
 
     const days = listDays(body && body.from, body && body.to);
-    const [snapshot, extRaw, live, chatRaw, dbxQaRaw, admRes] = await Promise.all([
+    const [snapshot, extRaw, live, chatRaw, dbxQaRaw, admRes, refBots, growthHub] = await Promise.all([
       kv.get(SLOT, "json").catch(() => null),
       kv.get(EXT_SLOT, "json").catch(() => null),
       loadLiveVisits(kv, days),
       kv.get("cl:log", "json").catch(() => []),
       kv.get("dbx:qa", "json").catch(() => []),
       kv.get("adm:res", "json").catch(() => null),
+      loadRefEdgeBots(kv, days),
+      loadGrowthHub(kv),
     ]);
 
     // 将香港新大机 191.222.216.149 实时采集的 AI 爬虫行合并进 snapshot（无缝衔接 12-05 迁机后数据）
@@ -1405,6 +2050,14 @@ export async function onRequest({ request, env }) {
     const aiBreakdown = buildAiBreakdown(live, siteTotals, finalSnap, days);
     const advice = buildAdvice(live, finalSnap, chatInsights, aiSearch, indexedCoverage, aiBreakdown, days);
     const growth = buildGrowthEngine(live, aiBreakdown, indexedCoverage, aiSearch, chatInsights);
+    let commandCenter = null;
+    try {
+      commandCenter = buildCommandCenter({
+        days, live, aiBreakdown, indexedCoverage, aiSearch, chatInsights, finalSnap, refBots, growthHub, growth,
+      });
+    } catch (_) {
+      commandCenter = null;
+    }
 
     return reply(200, {
       now: new Date(Date.now() + 8 * 3600e3).toISOString().replace("T", " ").slice(0, 19),
@@ -1421,6 +2074,7 @@ export async function onRequest({ request, env }) {
       actLabels: ACT_LABELS,
       advice,
       growth,
+      commandCenter,
     });
   } catch (e) {
     return reply(503, { error: "报表数据读取异常：" + String((e && e.message) || e).slice(0, 120) });

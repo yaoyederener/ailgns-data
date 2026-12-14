@@ -1,0 +1,25 @@
+services:
+  growth-os:
+    build:
+      context: /opt/ailgns-growth-os/repos/ailgns-data/tools/growth-os
+      dockerfile: Dockerfile
+    container_name: ailgns-growth-os
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      GROWTH_WORKSPACES: "/workspaces"
+      GROWTH_KEYS_DIR: "/keys"
+      GROWTH_STATE_DIR: "/data/growth-os"
+      GROWTH_RADAR_BJ: "08:00,20:00"
+      GROWTH_PUBLISH_BJ: "08:30,14:30,20:30"
+      GROWTH_MAX_TASKS_PER_SLOT: "1"
+      GEO_MODEL: "deepseek-chat"
+      GEO_API_BASE: "https://api.deepseek.com"
+      GEMINI_MODEL: "gemini-2.5-flash"
+    volumes:
+      - /opt/ailgns-growth-os/repos:/workspaces
+      - /opt/ailgns-growth-os/keys:/keys:ro
+      - /opt/ailgns-growth-os/data:/data/growth-os
+    mem_limit: "1536m"
+    cpus: "1.5"
