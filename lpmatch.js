@@ -1089,16 +1089,26 @@
     });
   }
 
+  var CUST_ZERO_GAS_ACTIONS = { sync_user: 1, request_claim: 1, reinvest_claim: 1, request_exit: 1, cancel_exit: 1, request_refund: 1, cancel_refund: 1 };
   function postApi(body) {
     var hdrs = { "content-type": "application/json" };
     if (adminKeyInput) hdrs["x-key"] = adminKeyInput;
+    var act = body && typeof body.action === "string" ? body.action : "";
     return fetch("/api/lpmatch", { method: "POST", headers: hdrs, body: JSON.stringify(body) })
       .then(function (r) {
         return r.text().then(function (txt) {
           var j = null;
           try { j = JSON.parse(txt); } catch (e) {}
           if (!j || !j.ok) {
-            var err = new Error((j && j.error) || ("服务器返回异常（HTTP " + r.status + "），如链上交易已发出严禁重发，请点「一键核销」"));
+            var fallbackMsg;
+            if (CUST_ZERO_GAS_ACTIONS[act]) {
+              fallbackMsg = T("链上核验或网络暂时繁忙") + "（HTTP " + r.status + "），" + T("请先点「刷新状态」确认结果，如未生效请 3 秒后再点一次");
+            } else if (act === "join") {
+              fallbackMsg = T("服务器暂时繁忙") + "（HTTP " + r.status + "），" + T("如链上转账已发出请勿重复转币，请稍后刷新或点「刷新状态」核验入账");
+            } else {
+              fallbackMsg = "服务器返回异常（HTTP " + r.status + "），如链上交易已发出严禁重发，请点「一键核销」";
+            }
+            var err = new Error((j && j.error) || fallbackMsg);
             if (j && j.code) err.code = j.code;
             if (j) err.data = j;
             err.httpStatus = r.status;
@@ -2080,7 +2090,7 @@
                 it.err = "";
               } else {
                 var errTxt = r.error || "核验未通过";
-                if (attempt < 1 && /超时|繁忙|502|429|FETCH_FAIL|SCAN|timeout/i.test(errTxt)) {
+                if (attempt < 1 && /超时|繁忙|502|503|429|FETCH_FAIL|SCAN|timeout/i.test(errTxt)) {
                   retryNeeded.push(it);
                 } else {
                   it.scanState = "blocked";

@@ -12,9 +12,9 @@ export async function onRequestGet(ctx) {
   let j;
   try {
     const r = await fetch("https://awakehelix.io/api/v1/emission/" + a + "/proof", { headers: { "user-agent": "Mozilla/5.0", accept: "application/json" }, cf: { cacheTtl: 60, cacheEverything: true } });
-    if (!r.ok) return json({ error: "官方接口暂时读不到（" + r.status + "）" }, 502);
+    if (!r.ok) return json({ error: "官方接口暂时读不到（" + r.status + "）" }, 503);
     j = await r.json();
-  } catch (e) { return json({ error: "官方接口暂时读不到" }, 502); }
+  } catch (e) { return json({ error: "官方接口暂时读不到" }, 503); }
   const proof = Array.isArray(j && j.proof) && j.proof.length <= 64 && j.proof.every((x) => B32.test(x)) ? j.proof : null;
   const cum = j && /^\d{1,78}$/.test(String(j.cumulativeRaw || "")) ? String(j.cumulativeRaw) : null;
   if (!proof || !cum || !B32.test(String(j.root || ""))) return json({ day: Number(j && j.day) || 0, root: null, cumulativeRaw: null, proof: null }, 200, 60);

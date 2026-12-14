@@ -142,8 +142,10 @@ const isTx = (s) => /^0x[0-9a-f]{64}$/.test(low(s));
 const pad = (a) => "0x" + low(a).replace(/^0x/, "").padStart(64, "0");
 const padRaw = (a) => low(a).replace(/^0x/, "").padStart(64, "0");
 const r6 = (v) => Math.floor((Number(v) || 0) * 1e6 + 1e-9) / 1e6;
+// Cloudflare 代理层会将 Pages Function 返回的 HTTP 502 替换成 6402B 英文 HTML 报错页，导致前端丢失中文 JSON 提示；
+// 统一映射为 HTTP 503，完整透传中文 JSON 错误信息并保持「上游/读链暂时繁忙、请重试」语义（不影响业务拦截状态码与锁）。
 const J = (o, s) => new Response(JSON.stringify(o), {
-  status: s || 200,
+  status: s === 502 ? 503 : (s || 200),
   headers: {
     "content-type": "application/json",
     "cache-control": "no-store, no-cache, must-revalidate, private",

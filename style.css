@@ -6799,11 +6799,36 @@ button.fb-lnk { background: none; box-shadow: none; border: 0; padding: 0 6px; m
 .lg-ofby { display: block; font-size: 12px; color: #64748b; margin-top: 1px; }
 .lg-ofby .lg-who { color: inherit; }
 .lg-ofm { align-self: flex-start; margin: 2px 0 0; padding: 4px 2px; border: 0; background: none; color: #5920ad; font-size: 13px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.lg-ordc { margin: 12px 0 4px; padding: 10px 12px; border-radius: 12px; background: #faf8ff; border: 1px solid #ece6ff; }
-.lg-ordc .lg-h3 { margin-top: 0; }
-.lg-ordc > p { margin: 4px 0; }
+.lg-ordc { margin: 12px 0 4px; padding: 12px 14px; border-radius: 14px; background: #faf8ff; border: 1px solid #e8e0ff; }
+.lg-ordc .lg-h3 { margin: 0; }
+.lg-ordc > p { margin: 6px 0; }
+.lg-ordc-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.lg-ordc-hd .muted { font-size: 12.5px; }
+.lg-ord-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.lg-ord-kv > div { padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #ece6ff; min-width: 0; }
+.lg-ord-kv span { display: block; font-size: 11.5px; color: #7a68b8; margin-bottom: 2px; }
+.lg-ord-kv b { display: block; font-size: 14px; color: #2d1b69; font-variant-numeric: tabular-nums; word-break: break-word; }
 .lg-ordl { font-size: 14.5px; line-height: 1.6; }
-@media (max-width: 600px) { .lg-of { flex-wrap: wrap; gap: 2px 8px; } .lg-of > span:first-child { width: 100%; font-size: 12px; } }
+.card-head.sc-txhead { display: flex; align-items: center; justify-content: flex-start; gap: 12px; flex-wrap: wrap; }
+.sc-txhead h2 { margin: 0; }
+.sc-back { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-height: 40px; min-width: 72px; padding: 6px 14px; border-radius: 999px; border: 1px solid #dfd3ff; background: #f8f5ff; color: #5a35d6; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: none; -webkit-tap-highlight-color: transparent; transition: transform .12s ease, background .15s ease, border-color .15s ease; }
+.sc-back:active { transform: scale(.96); background: #efe7ff; }
+@media (hover: hover) { .sc-back:hover { background: #efe7ff; border-color: #c9b8ff; } }
+#sc-out .lg-one.lg-one-mine { border-color: #a7e8c4; background: linear-gradient(135deg, #ecfdf3, #f3fbf7); color: #065f46; }
+#sc-out .lg-one.lg-one-mine b { color: #047857; }
+.lg-my-dl { margin-top: 10px; }
+.lg-raw-fold { margin-top: 12px; border-radius: 12px; border: 1px dashed #dfd3ff; background: #fbfaff; padding: 2px 12px; }
+.lg-raw-fold > summary { cursor: pointer; list-style: none; padding: 11px 0; font-size: 13.5px; font-weight: 600; color: #6b5aa6; min-height: 44px; display: flex; align-items: center; -webkit-tap-highlight-color: transparent; }
+.lg-raw-fold > summary::-webkit-details-marker { display: none; }
+.lg-raw-fold[open] { padding-bottom: 10px; }
+.lg-more-ord { font-size: 12.5px; margin: 8px 0 0; }
+@media (max-width: 600px) {
+  .lg-of { flex-wrap: wrap; gap: 2px 8px; }
+  .lg-of > span:first-child { width: 100%; font-size: 12px; }
+  .sc-back { min-height: 44px; padding: 8px 16px; }
+  .lg-ord-kv { grid-template-columns: 1fr 1fr; }
+  .lg-ord-kv > div:last-child { grid-column: 1 / -1; }
+}
 .lg-of.on { border-color: #a78bfa; background: #f3f0ff; }
 /* 🧾 极速预言家「最近几期结果」点开看明细：谁押了什么、谁中了多少（站长 2026-11-28） */
 .fx-dd { border-top: 1px solid #efe8fb; }
