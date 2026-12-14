@@ -2099,6 +2099,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
   }
   A.pages.partner = function (rid, sub) {
     var p1 = String(sub || location.hash.replace(/^#\/?/, "").split("/")[1] || "").toLowerCase();
+    if (p1 === "growth" && A.renderGrowthHub) return A.renderGrowthHub(rid);
     if (p1 === "swap") return loadSwapReport(rid, false);
     load(rid);
   };
