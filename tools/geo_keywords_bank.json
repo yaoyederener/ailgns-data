@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-14T05:05:41Z",
+  "updated_utc": "2026-12-14T17:04:56Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2060,
+    "total_unique_keywords": 2067,
     "by_lang": {
-      "zh": 1420,
-      "en": 427,
-      "ko": 122,
-      "hi": 91
+      "zh": 1424,
+      "en": 428,
+      "ko": 123,
+      "hi": 92
     },
-    "existing_reference_slugs": 79,
+    "existing_reference_slugs": 81,
     "faq_questions": 116,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 108,
+      "zh": 109,
       "en": 47,
       "ko": 36,
-      "hi": 50
+      "hi": 51
     }
   },
   "pending_clusters": [],
@@ -988,8 +988,8 @@
       "https anubis origindefi io",
       "AnubiS公链在全球公链排名",
       "anubis chain是什么意思",
-      "awake helix",
       "awakehelix.io",
+      "awake helix",
       "awakehelix什么意思",
       "awake helix protocol",
       "awake helix genesis plan",
@@ -1011,9 +1011,9 @@
       "奥拉丁货币最新消息",
       "奥拉丁诈骗案的详细经过",
       "奥拉丁的最新公告",
+      "奥拉丁币今天大涨原因",
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
-      "奥拉丁是骗局吗",
       "奥拉丁官网",
       "奥拉丁origin官网",
       "origin奥拉丁官网",
@@ -1039,6 +1039,7 @@
       "阿努比斯链怎么不让交易",
       "阿努比斯链2026香港web3节主赞助商",
       "阿努比斯公链的技术优势是什么",
+      "觉醒AwakeLGNS工作站",
       "lgns 质押",
       "lgns质押",
       "LGNS质押和不质押哪个好",
@@ -1163,10 +1164,12 @@
       "ailgns.dev"
     ],
     "hi": [
-      "origin defi",
+      "origindefi",
       "origin defi lgns",
+      "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
+      "origin defi",
       "origindefi.io lgns",
       "origindefi io price",
       "origindefi io scam",
@@ -1184,10 +1187,9 @@
       "awake helix.io",
       "awakehelix.io",
       "lgns token kya hai",
-      "lgns token kya hai in hindi",
-      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
+      "lgns token ka price kya hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
       "lgns coin price in india today",
@@ -3655,10 +3657,16 @@
     {
       "keyword": "origin lgns staking",
       "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "Origin LGNS Staking (360/600-Day), sLGNS & Turbine Troubleshooting via #/scan",
+      "lang": "en",
+      "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
+      "url": "https://ailgns.dev/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "origin lgns staking hindi",
@@ -4688,7 +4696,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka rate kya hai",
+      "keyword": "lgns token ka price kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4696,7 +4704,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token kya hai in hindi",
+      "keyword": "lgns token ka rate kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4803,6 +4811,13 @@
       "lang": "hi",
       "slug": "origin-lgns-login-wallet-setup",
       "url": "https://ailgns.dev/reference/hi/origin-lgns-login-wallet-setup/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "Origin LGNS स्टेकिंग (360/600 दिन), sLGNS और टर्बाइन निकासी समस्या: #/scan पर जांच करें",
+      "lang": "hi",
+      "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
+      "url": "https://ailgns.dev/reference/hi/origin-lgns-staking-slgns-and-scan-check-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -5474,6 +5489,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "Origin LGNS 스테이킹(360·600일), sLGNS 및 터빈 출금 불가 점검: #/scan 온체인 조회",
+      "lang": "ko",
+      "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
+      "url": "https://ailgns.dev/reference/ko/origin-lgns-staking-slgns-and-scan-check-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origindefi oi",
       "lang": "ko",
       "slug": null,
@@ -5696,10 +5718,9 @@
     {
       "keyword": "오리진 lgns 스테이킹",
       "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "오리진 lgns 전망",
@@ -6475,6 +6496,13 @@
       "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
       "url": "https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns.dev 账本查质押",
+      "lang": "zh",
+      "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns.fun 是本站吗？是不是骗子网站？",
@@ -7404,10 +7432,9 @@
     {
       "keyword": "LGNS质押600天会自动解压吗",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "LGNS质押两个时期是多久",
@@ -7428,10 +7455,9 @@
     {
       "keyword": "LGNS质押后的sLGNS能随意买卖吗",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "LGNS质押后能赚多少",
@@ -7444,10 +7470,9 @@
     {
       "keyword": "LGNS质押和不质押哪个好",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "LGNS质押总额",
@@ -7672,6 +7697,13 @@
       "url": "https://ailgns.dev/reference/zh/",
       "source": "seed",
       "status": "seed"
+    },
+    {
+      "keyword": "Origin LGNS 质押（360/600 天）、sLGNS 与涡轮提不出排查：用账本 #/scan 查明资产",
+      "lang": "zh",
+      "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
+      "url": "https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "origin lgns 防盗币",
@@ -10627,6 +10659,14 @@
     },
     {
       "keyword": "奥拉丁官网链接网址",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁币今天大涨原因",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -14448,6 +14488,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "觉醒AwakeLGNS工作站",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "解冻",

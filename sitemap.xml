@@ -171,7 +171,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/anubis-explorer-scan/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-explorer-scan/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-explorer-scan/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-explorer-scan/"/>
@@ -180,7 +180,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/lgns-staking-turbine/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/lgns-staking-turbine/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/lgns-staking-turbine/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/lgns-staking-turbine/"/>
@@ -252,7 +252,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/origin-lgns-login-wallet-setup/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-login-wallet-setup/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-login-wallet-setup/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-login-wallet-setup/"/>
@@ -279,7 +279,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-aladdin-official-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-aladdin-official-guide/"/>
@@ -513,7 +513,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/"/>
@@ -773,6 +773,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/en/bridge/</loc>
     <lastmod>2026-12-13</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/bridge/"/>
@@ -819,7 +828,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/anubis-explorer-scan/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-explorer-scan/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-explorer-scan/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-explorer-scan/"/>
@@ -828,7 +837,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/lgns-staking-turbine/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/lgns-staking-turbine/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/lgns-staking-turbine/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/lgns-staking-turbine/"/>
@@ -900,7 +909,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/origin-lgns-login-wallet-setup/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-login-wallet-setup/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-login-wallet-setup/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-login-wallet-setup/"/>
@@ -927,7 +936,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/origin-lgns-aladdin-official-guide/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-aladdin-official-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-aladdin-official-guide/"/>
@@ -1161,7 +1170,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/"/>
@@ -1421,6 +1430,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/ko/</loc>
     <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
@@ -1485,7 +1503,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/anubis-explorer-scan/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-explorer-scan/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-explorer-scan/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-explorer-scan/"/>
@@ -1494,7 +1512,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/lgns-staking-turbine/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/lgns-staking-turbine/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/lgns-staking-turbine/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/lgns-staking-turbine/"/>
@@ -1566,7 +1584,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/origin-lgns-login-wallet-setup/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-login-wallet-setup/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-login-wallet-setup/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-login-wallet-setup/"/>
@@ -1593,7 +1611,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/origin-lgns-aladdin-official-guide/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-aladdin-official-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-aladdin-official-guide/"/>
@@ -1827,7 +1845,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/"/>
@@ -2087,6 +2105,15 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/"/>
   </url>
   <url>
+    <loc>https://ailgns.dev/reference/ko/origin-lgns-staking-slgns-and-scan-check-guide/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+  </url>
+  <url>
     <loc>https://ailgns.dev/reference/hi/</loc>
     <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/"/>
@@ -2151,7 +2178,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/anubis-explorer-scan/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/anubis-explorer-scan/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/anubis-explorer-scan/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/anubis-explorer-scan/"/>
@@ -2160,7 +2187,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/lgns-staking-turbine/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/lgns-staking-turbine/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/lgns-staking-turbine/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/lgns-staking-turbine/"/>
@@ -2232,7 +2259,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/origin-lgns-login-wallet-setup/</loc>
-    <lastmod>2026-12-12</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-login-wallet-setup/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-login-wallet-setup/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-login-wallet-setup/"/>
@@ -2259,7 +2286,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/origin-lgns-aladdin-official-guide/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-aladdin-official-guide/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-aladdin-official-guide/"/>
@@ -2493,7 +2520,7 @@
   </url>
   <url>
     <loc>https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/</loc>
-    <lastmod>2026-12-13</lastmod>
+    <lastmod>2026-12-14</lastmod>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/"/>
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/"/>
@@ -2751,5 +2778,14 @@
     <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/ailgns-hotspot-topic-prediction-markets-guide/"/>
     <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/ailgns-hotspot-topic-prediction-markets-guide/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/"/>
+  </url>
+  <url>
+    <loc>https://ailgns.dev/reference/hi/origin-lgns-staking-slgns-and-scan-check-guide/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ailgns.dev/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ailgns.dev/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="ko" href="https://ailgns.dev/reference/ko/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="hi" href="https://ailgns.dev/reference/hi/origin-lgns-staking-slgns-and-scan-check-guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ailgns.dev/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/"/>
   </url>
 </urlset>

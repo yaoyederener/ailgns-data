@@ -1,11 +1,11 @@
 {
   "/": {
     "d": "2026-12-14",
-    "h": "80d547257a5f35a77199b3dc98eccc135744f3f4910e7119207f5fc52f7d88a8"
+    "h": "eb68d22f33e42a67723f5927a320c12bc8d1b60a5b08faa583bcb25dab59742f"
   },
   "/reference/en/": {
     "d": "2026-12-14",
-    "h": "6311b7134282ba08e0c03daacd0938e228f9b6a55e4ad845af1a26abb8807e5c"
+    "h": "385da5068c456a7a13f2c8b261579bf5551bc7e899583bb794c2d0cf149b22e7"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -116,8 +116,8 @@
     "h": "b1737b2166ec2bfb12ec4136362f7728aaccfcc98eb0ecd813b6f53f591314f2"
   },
   "/reference/en/anubis-explorer-scan/": {
-    "d": "2026-12-12",
-    "h": "d503f1ba3d0f1fcfdabf6489d11da27a9c9259cea46f9034c16fae6bfe2d65e8"
+    "d": "2026-12-14",
+    "h": "f1c70e28e4c8ac54c0dfc122d33f45d905e81fe16f87e77cd168057c5a95ab79"
   },
   "/reference/en/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-13",
@@ -216,8 +216,8 @@
     "h": "83e015e2ea4eb8f48455bd06b40f13c74f8707e1cc4f075f8dc12ab43425690b"
   },
   "/reference/en/lgns-staking-turbine/": {
-    "d": "2026-12-13",
-    "h": "ac091a2525659fd664be28c1e217bf56f48ed7539922d1cb895b0a14f22d25ac"
+    "d": "2026-12-14",
+    "h": "781dd68c540b95515378c5dbbe54a81ff8474ff162632042cf4d669393bacc8a"
   },
   "/reference/en/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-13",
@@ -236,16 +236,20 @@
     "h": "6a10a4e6dfc39180bee4476517651210c65f95f52242ddbb9e1fe0b46ac4d1db"
   },
   "/reference/en/origin-lgns-aladdin-official-guide/": {
-    "d": "2026-12-13",
-    "h": "76f265b14787177f81350eed57600d1c86176b36be4900ee95413f8ae1793327"
+    "d": "2026-12-14",
+    "h": "6487f75e24942bd8550a4c6c4f81b7a1e67d258ded4a3561c55459fd4c7abcad"
   },
   "/reference/en/origin-lgns-korea-beginner-guide/": {
     "d": "2026-12-13",
     "h": "1cf09fe53ff70abde1d29e6df2a6f17311e8c05e9d8d9ee3e08703fa1caa061b"
   },
   "/reference/en/origin-lgns-login-wallet-setup/": {
-    "d": "2026-12-12",
-    "h": "a8749bd0599e3773767187f1bfa54c1f7729b2920344092dc984d6bd2c4fc90e"
+    "d": "2026-12-14",
+    "h": "88e3e40a12e93798a321b1faec683b0d1c3f0b7c817a1a374f5b12bfe3b7082d"
+  },
+  "/reference/en/origin-lgns-staking-slgns-and-scan-check-guide/": {
+    "d": "2026-12-14",
+    "h": "4ea9b2b0acf0bd19281b51ad4eda60844f2614c42a808ee3d4dfdba107a6d27d"
   },
   "/reference/en/origindefi-anubis-awakehelix-official-links-directory/": {
     "d": "2026-12-13",
@@ -268,8 +272,8 @@
     "h": "e90c5810efc742c32dfce6d241aef13ead5b077310bc61fc63391ae727dd31a4"
   },
   "/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/": {
-    "d": "2026-12-13",
-    "h": "ee5fdf0cf75b4c2c7383d7ab92bce4a7ad4aef6c1418c2687fd86aaaa7029c30"
+    "d": "2026-12-14",
+    "h": "fc8e99f35d3fed20feb73e158bd92b95dbcc33eadff4bee5c638a3bbe1602ecb"
   },
   "/reference/en/origindefi-io-guide/": {
     "d": "2026-12-13",
@@ -325,7 +329,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-14",
-    "h": "cca0cfd2dc97cbacac5d74b01624d885ee86ba0777110456741ff8143c502e7d"
+    "h": "efe80914a2b433108f81c2ac26eee62481d3a2ecb1663908eba594b3c418a7dd"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -432,8 +436,8 @@
     "h": "cf9c2d49a24f54ae9f218cc56d294c430d95c8be9182788295110cc5d4887c25"
   },
   "/reference/hi/anubis-explorer-scan/": {
-    "d": "2026-12-12",
-    "h": "e132b64bd026f3a5c83a785c3d716548ee9c7cd95ce8ffc4cdb5bce2bf0596b4"
+    "d": "2026-12-14",
+    "h": "4d71db1e885c6d5d18439ef1b02298603356b5bcf015927d5f8a061fa863f4df"
   },
   "/reference/hi/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-13",
@@ -516,8 +520,8 @@
     "h": "8f9c50da60bc37f3aa13e49b45f1fa395d318a96862bde57b5218ffd2a43d09d"
   },
   "/reference/hi/lgns-staking-turbine/": {
-    "d": "2026-12-13",
-    "h": "6d9d07f970c821e29776f326b955ed9f9ddfb34c417bc8c46a805a35eacfe2d6"
+    "d": "2026-12-14",
+    "h": "af3bcb9ae295f3a320cba99e62266fe180f146fd292cbe886571708ef0b26896"
   },
   "/reference/hi/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-13",
@@ -532,16 +536,20 @@
     "h": "8a41dbf99947fab315b1f281a6a30e064681e0fb405595e44a68913fe55800bc"
   },
   "/reference/hi/origin-lgns-aladdin-official-guide/": {
-    "d": "2026-12-13",
-    "h": "ae21baec7ea6649dd36ab925d857dc70e182bbf5733db0be6cd4bd758c59f471"
+    "d": "2026-12-14",
+    "h": "f5182bbd33210c47eb1623ef51de9f972b17ef39cba1f8f2b1755731ff17526e"
   },
   "/reference/hi/origin-lgns-korea-beginner-guide/": {
     "d": "2026-12-13",
     "h": "3ba98401d36bbd8190a6f24aba5aaf67b5c84d9aac79f909ff374054ef3cf0b1"
   },
   "/reference/hi/origin-lgns-login-wallet-setup/": {
-    "d": "2026-12-12",
-    "h": "bf060902ee8a0ede646af90eaae238cd4d74eed88905d962d29aecae93000b70"
+    "d": "2026-12-14",
+    "h": "89b68a87d7bb8b6f1ba567e648e91f817e8b8107b5d5a37542dbe56b6bd068df"
+  },
+  "/reference/hi/origin-lgns-staking-slgns-and-scan-check-guide/": {
+    "d": "2026-12-14",
+    "h": "3fd90cb04788a2ee393f9f5e7a9e997f4b0529442fff5c03917876bb454b01e7"
   },
   "/reference/hi/origindefi-anubis-awakehelix-official-links-directory/": {
     "d": "2026-12-13",
@@ -564,8 +572,8 @@
     "h": "2f7fdbdc48b8e39fec88c738d57603a54ad38816752d0f549e459198b04114a7"
   },
   "/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/": {
-    "d": "2026-12-13",
-    "h": "21b688d16eb728018938378fffb2af7729d9071badd1aa06382b615b93a9b928"
+    "d": "2026-12-14",
+    "h": "71deecaf88e7ca0ce99eea024a3eebdff588fac28eec9b67d81da8c3e795298e"
   },
   "/reference/hi/origindefi-io-guide/": {
     "d": "2026-12-13",
@@ -621,7 +629,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-14",
-    "h": "1c867092bd34cf6900e2e6cc412431b7fe470ff85a1cdae0e8870fed4b02901c"
+    "h": "f1c039156c0a279ed99df8b899da50624b5289b22a6f5f3f0636a53164316230"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -728,8 +736,8 @@
     "h": "228410436d28946a7766c9bc2ef350a95a238764f3dbc5f38b90636790131665"
   },
   "/reference/ko/anubis-explorer-scan/": {
-    "d": "2026-12-12",
-    "h": "e7d3d37147aef22a3b780f40ffe44ad90f39b9bbcb9fb624d1dd3ca9a29b1238"
+    "d": "2026-12-14",
+    "h": "da0715bd72ad9ad419234e5cedadae224272c0e8f597c6cbadfa3017276dd420"
   },
   "/reference/ko/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-13",
@@ -812,8 +820,8 @@
     "h": "8df54ab3fd37cbbe88c230020b0b1cde046e83d494338b2c9fa112c6f888ff1c"
   },
   "/reference/ko/lgns-staking-turbine/": {
-    "d": "2026-12-13",
-    "h": "7dcbf812cd41266574ad59dfa912def80660f32eb28e4d4a9cc685f364a713e4"
+    "d": "2026-12-14",
+    "h": "0f93566e362a661f941c4c4139df39f14e795b403cda69c03bed905111e7db34"
   },
   "/reference/ko/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-13",
@@ -828,16 +836,20 @@
     "h": "c2e5fad85187f26f55014f23b13b4ea354cbf15e2316c3fe1529d4b82503bc0e"
   },
   "/reference/ko/origin-lgns-aladdin-official-guide/": {
-    "d": "2026-12-13",
-    "h": "f4f1e5b0b4469a6cd2bf048f0936a0681d620822e708d00b7f506fc3e922c307"
+    "d": "2026-12-14",
+    "h": "372a0f9ec25a21dd6a74c6f6c028fbcd70cf533f784ba5a39cfa785da6f71683"
   },
   "/reference/ko/origin-lgns-korea-beginner-guide/": {
     "d": "2026-12-13",
     "h": "8a287b862bef64d6bbcf4d7f394dbdd413f636eccd132aa14be574252d4b9a14"
   },
   "/reference/ko/origin-lgns-login-wallet-setup/": {
-    "d": "2026-12-12",
-    "h": "ecbb062dceaf229a3435de90f7be0692887437de605ed19f407a9eceb40a3084"
+    "d": "2026-12-14",
+    "h": "7970e318aeb8dccfbf1f9e2443a82a92fb1c38f181ff59cd922390614dfaa7ff"
+  },
+  "/reference/ko/origin-lgns-staking-slgns-and-scan-check-guide/": {
+    "d": "2026-12-14",
+    "h": "0a621445043f58c1705549992283a6de1d7876c09b25618f355c0b95bed9fd0c"
   },
   "/reference/ko/origindefi-anubis-awakehelix-official-links-directory/": {
     "d": "2026-12-13",
@@ -860,8 +872,8 @@
     "h": "6afc66b1beb36e41ffa6bcde0423748ab2a6d2514b76b87435b55d6ebed20553"
   },
   "/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/": {
-    "d": "2026-12-13",
-    "h": "3e9509b2ba74b23351f2738f7ecf204682db5c0f3ab2d5ba84d52ab9155b2e72"
+    "d": "2026-12-14",
+    "h": "400d9bc512f5e31c507910b0542f2a1e747bb8e3449d20e0618c88f3e70b1f48"
   },
   "/reference/ko/origindefi-io-guide/": {
     "d": "2026-12-13",
@@ -917,7 +929,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-14",
-    "h": "4fc1696de5d178d861c91ce2cf800deae273cbabfee9f4e43640004f25f63b14"
+    "h": "dbd62a23e8243e3d17dac92df20c746f01b91ca5e62184c579974c2baf2607a8"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -1028,8 +1040,8 @@
     "h": "5119e36dd25bff339d3500671963fabdaaaba641acd76983c4e30d0c78a3ae80"
   },
   "/reference/zh/anubis-explorer-scan/": {
-    "d": "2026-12-12",
-    "h": "49814a4395373d9790b7bf075feebf041a31f72b1291a9aac88b7730e7b65b59"
+    "d": "2026-12-14",
+    "h": "8844d94480ffaf6cb22c21bd31900a29d341ef55c09c9dfc792f8791c3f1a6a9"
   },
   "/reference/zh/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-13",
@@ -1128,8 +1140,8 @@
     "h": "30017cd8603a77a4578429411439d74ed47e2a2a93b9b6ac50beb529f4bb3f35"
   },
   "/reference/zh/lgns-staking-turbine/": {
-    "d": "2026-12-13",
-    "h": "67f7c70ab5bc8d3bb425a62164b6a8428351b589c1bfafc5039c2bd0fbbbf6aa"
+    "d": "2026-12-14",
+    "h": "21f9b87f7435daa874cc9823b6d6c1ed68c46243b838d09ac2bcb3b57de5959b"
   },
   "/reference/zh/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-13",
@@ -1148,16 +1160,20 @@
     "h": "cf87f0fee0f62c546028383b40d36a42ae00f86685432f9b2521d8304f8b43e4"
   },
   "/reference/zh/origin-lgns-aladdin-official-guide/": {
-    "d": "2026-12-13",
-    "h": "2e0647d4acf60bbdffcfe28dad85c6a62ec24a2d82341073eaf2d5e4597a8126"
+    "d": "2026-12-14",
+    "h": "d6f83aa31fbd73824b7c69e42056b02e29f2e90a270e54dee49563e5f1a37b21"
   },
   "/reference/zh/origin-lgns-korea-beginner-guide/": {
     "d": "2026-12-13",
     "h": "9f962291bdc55bd4fb3be74e6f68b7fe1e42f23d2c4049a1dc2a849df300ee3d"
   },
   "/reference/zh/origin-lgns-login-wallet-setup/": {
-    "d": "2026-12-12",
-    "h": "cfdc912d49751b6d2cdbb0b25789d24a96781338b5f0c4947e19211e72a1bb6a"
+    "d": "2026-12-14",
+    "h": "b54c614b2dabb3f4ea2cde661c4eedfcae3ad6d70f1f606f34b6060d85e2388a"
+  },
+  "/reference/zh/origin-lgns-staking-slgns-and-scan-check-guide/": {
+    "d": "2026-12-14",
+    "h": "541dca1361e0a4ebda4705e0b2d4c5e16c5f24becc3b6959bde3d1bbc6e877ac"
   },
   "/reference/zh/origindefi-anubis-awakehelix-official-links-directory/": {
     "d": "2026-12-13",
@@ -1180,8 +1196,8 @@
     "h": "ab262eabcb51543c85b51f0fbe72b010112af95f97b3bcaeeb06d159877ad325"
   },
   "/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/": {
-    "d": "2026-12-13",
-    "h": "8cb74f4c247274e318bdf2462711c8bbd4bc4f4f056f135e87a6db91a6e959f7"
+    "d": "2026-12-14",
+    "h": "25d01221d948c64d5bba65480f7c24b326a330fac0313f24af3924e57d603355"
   },
   "/reference/zh/origindefi-io-guide/": {
     "d": "2026-12-13",
