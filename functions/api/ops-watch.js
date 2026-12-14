@@ -8,7 +8,9 @@ import { build as buildAdminStats } from "../../lib/adminstats.js";
 import { build as buildPartner } from "../../lib/partner.js";
 import { TODO } from "../../lib/todo.js";
 import { pushInbox } from "../../lib/inbox.js";
-import { alertOwner, jackpotAlert, dailyPoolAlert, fastPoolAlert, walletAlert, mmAlert, nodeAlert, NODE_LAG_BLOCKS, genAlert, GEN_HOUR, hkTrafficAlert } from "../../lib/alert.js";
+import { alertOwner, jackpotAlert, dailyPoolAlert, fastPoolAlert, walletAlert, mmAlert, nodeAlert, NODE_LAG_BLOCKS, genAlert, GEN_HOUR, hkTrafficAlert, lpmatchAlerts } from "../../lib/alert.js";
+import { LPMATCH, reconcileEntriesWithRefundLedger, reconcileWithPayLedger } from "../../lib/lpmatch.js";
+import { getRefundBlockInfo } from "../../lib/flagged.js";
 
 // 📝 站长待办实时推送（站长 2026-11-10：「带优化功能实时滚动推送给我，按当前运营状况推最紧急的」）
 //    清单（lib/todo.js）一有更新就推一次；另外每天北京时间 8 点推一次当日最紧急 5 条。只推到站长自己的收件箱（+ 开了通知的手机 / 电脑），不发客户
@@ -89,7 +91,245 @@ async function ownerWatch(ctx, kv) {
       if (a && (await alertOwner(ctx.env, kv, a[0], a[1], a[2], a[3], true))) out.push(a[0]);
     }
   } catch (e) { /* 同上 */ }
+  try { // 🤝 LP 拼车全自动到点叫醒哨兵（纯只读检查 KV + 专户涡轮/排放状态，按第 1/2/3/4 步提醒站长）
+    const lpList = await lpmatchWatch(kv);
+    for (const a of lpList) {
+      if (a && (await alertOwner(ctx.env, kv, a[0], a[1], a[2], a[3], !!a[4]))) out.push(a[0]);
+    }
+  } catch (e) { /* 读不到下一轮再看 */ }
   return out;
+}
+
+async function lpmatchWatch(kv) {
+  let cfg, batches0, entries0, payouts0, rfLedger, payLedger, blRaw, rfBcRaw, payBcRaw;
+  try {
+    [cfg, batches0, entries0, payouts0, rfLedger, payLedger, blRaw, rfBcRaw, payBcRaw] = await Promise.all([
+      kv.get("lpmatch:cfg", "json"),
+      kv.get("lpmatch:batches", "json"),
+      kv.get("lpmatch:entries", "json"),
+      kv.get("lpmatch:payouts", "json"),
+      kv.get("lpmatch:rf_ledger", "json"),
+      kv.get("lpmatch:pay_ledger", "json"),
+      kv.get("lpmatch:blacklist", "json"),
+      kv.get("lpmatch:rf_broadcasts", "json"),
+      kv.get("lpmatch:pay_broadcasts", "json")
+    ]);
+  } catch (e) {
+    // KV 读取异常时不误报为「0 待办」，直接跳过本轮等待 5 分钟后重试
+    return [];
+  }
+  const vault = String((cfg && cfg.vault) || "").toLowerCase();
+  if (!/^0x[0-9a-f]{40}$/.test(vault)) return [];
+
+  let entries = Array.isArray(entries0) ? entries0 : [];
+  let payouts = Array.isArray(payouts0) ? payouts0 : [];
+  // 分页合并所有独立待打款/复投请求键（lpmatch:pay_req:），绝不遗漏新单
+  const reqPayIdsExtra = [];
+  try {
+    const seenPy = new Set(payouts.map((p) => p && p.id).filter(Boolean));
+    const reqKeyNames = [];
+    let cursor = undefined;
+    for (let pg = 0; pg < 5; pg++) {
+      const lr = await kv.list(cursor ? { prefix: "lpmatch:pay_req:", limit: 1000, cursor } : { prefix: "lpmatch:pay_req:", limit: 1000 });
+      for (const k of ((lr && lr.keys) || [])) if (k && k.name) reqKeyNames.push(k.name);
+      if (!lr || lr.list_complete !== false || !lr.cursor) break;
+      cursor = lr.cursor;
+    }
+    for (let i = 0; i < reqKeyNames.length && i < 300; i += 30) {
+      const ch = reqKeyNames.slice(i, i + 30);
+      const vals = await Promise.all(ch.map((n) => kv.get(n, "json")));
+      vals.forEach((p, idx) => {
+        const kid = ch[idx].slice("lpmatch:pay_req:".length);
+        if (kid) reqPayIdsExtra.push(kid);
+        if (p && p.id && !seenPy.has(p.id)) {
+          payouts.unshift(p);
+          seenPy.add(p.id);
+        }
+      });
+    }
+  } catch (e) { return []; }
+  const reqPaySampleIds = [...new Set([
+    ...payouts.filter((p) => p && p.status === "requested").map((p) => p.id),
+    ...reqPayIdsExtra
+  ].filter(Boolean))].slice(0, 300);
+  const payStatesMap = {};
+  if (reqPaySampleIds.length) {
+    try {
+      for (let i = 0; i < reqPaySampleIds.length; i += 30) {
+        const ch = reqPaySampleIds.slice(i, i + 30);
+        const stArr = await Promise.all(ch.map((id) => kv.get("lpmatch:pay_st:" + id, "json")));
+        ch.forEach((id, idx) => { if (stArr[idx] && typeof stArr[idx] === "object") payStatesMap[id] = stArr[idx]; });
+      }
+    } catch (e) { return []; }
+  }
+  entries = reconcileEntriesWithRefundLedger(entries, rfLedger || { byEntry: {} }).entries;
+  const payRec = reconcileWithPayLedger(entries, payouts, payLedger || { byPayout: {} }, payStatesMap, rfLedger || { byEntry: {} });
+  entries = payRec.entries;
+  payouts = payRec.payouts;
+  // lpmatch:blacklist 存储为地址直接映射（兼顾历史 blRaw.map 包装）
+  const blMap = (blRaw && typeof blRaw === "object" && !Array.isArray(blRaw))
+    ? ((blRaw.map && typeof blRaw.map === "object" && !Array.isArray(blRaw.map)) ? blRaw.map : blRaw)
+    : {};
+  const batches = Array.isArray(batches0) ? batches0 : [];
+  const nowMs = Date.now();
+
+  const pendRefundCount = entries.filter((e) => e && e.status === "refund_requested" && !e.disputeHold && !getRefundBlockInfo(e.user, blMap)).length;
+  const pendPayoutCount = payouts.filter((p) => {
+    if (!p || p.status !== "requested" || String(p.to || "").toLowerCase() === vault || getRefundBlockInfo(p.to, blMap)) return false;
+    const st = payStatesMap[p.id];
+    return !(st && (st.state === "paid" || st.state === "broadcasting" || st.state === "broadcasted"));
+  }).length;
+  // Fable W9 + Astra W6：广播索引仅统计超时 >5 分钟的滞留批次；准备态复投统一读取 preparedAt||at / depositAt||at 并按 payoutId/reinvestId 去重！
+  const stuckBroadcastCount =
+    (Array.isArray(rfBcRaw) ? rfBcRaw.filter((x) => x && (Number(x.at) || 0) > 0 && (nowMs - (Number(x.at) || 0)) > 5 * 60e3).length : 0)
+    + (Array.isArray(payBcRaw) ? payBcRaw.filter((x) => x && (Number(x.at) || 0) > 0 && (nowMs - (Number(x.at) || 0)) > 5 * 60e3).length : 0);
+  const stuckReinvIds = new Set();
+  for (const st of Object.values(payStatesMap)) {
+    if (st && st.state === "prepared" && st.kind === "reinvest") {
+      const ts = Number(st.preparedAt || st.at) || 0;
+      if (ts > 0 && (nowMs - ts) > 5 * 60e3) stuckReinvIds.add(String(st.payoutId || st.entryId || ""));
+    }
+  }
+  for (const e of entries) {
+    if (e && e.status === "reinvest_pending") {
+      const ts = Number(e.depositAt || e.at) || 0;
+      if (ts > 0 && (nowMs - ts) > 5 * 60e3) stuckReinvIds.add(String(e.reinvestId || e.id || ""));
+    }
+  }
+  const stuckPreparedReinvCount = stuckReinvIds.size;
+
+  // Fable R8 B1 + W8：同步巡检超时 >5 分钟的在途拆池操作（executing/committing）与滞留 prepared 入账永久键，避免半提交状态无人察觉！
+  let stuckExitOpCount = 0;
+  let stuckPreparedJoinCount = 0;
+  try {
+    const exLr = await kv.list({ prefix: "lpmatch:exit_active_op:", limit: 100 });
+    const exKeys = ((exLr && exLr.keys) || []).map((k) => k && k.name).filter(Boolean).slice(0, 60);
+    if (exKeys.length) {
+      const exVals = await Promise.all(exKeys.map((n) => kv.get(n, "json").catch(() => null)));
+      for (const op of exVals) {
+        if (!op || typeof op !== "object") continue;
+        if (op.status === "executing" || op.status === "committing") {
+          const ts = Number(op.executingAt || op.updatedAt || op.at) || 0;
+          if (ts > 0 && (nowMs - ts) > 5 * 60e3) stuckExitOpCount++;
+        }
+      }
+    }
+    const txLr = await kv.list({ prefix: "lpmatch:tx:", limit: 120 });
+    const txKeys = ((txLr && txLr.keys) || []).map((k) => k && k.name).filter(Boolean).slice(0, 120);
+    for (let i = 0; i < txKeys.length; i += 30) {
+      const ch = txKeys.slice(i, i + 30);
+      const rawArr = await Promise.all(ch.map((n) => kv.get(n, "text").catch(() => null)));
+      for (const raw of rawArr) {
+        if (!raw || raw[0] !== "{") continue;
+        try {
+          const obj = JSON.parse(raw);
+          if (obj && obj.state === "prepared") {
+            const ts = Number(obj.at || (obj.entry && obj.entry.depositAt)) || 0;
+            if (ts > 0 && (nowMs - ts) > 5 * 60e3) stuckPreparedJoinCount++;
+          }
+        } catch (e) {}
+      }
+    }
+  } catch (e) { /* 辅助滞留巡检异常不影响主提醒输出 */ }
+
+  let anyProcessingOrExpired = false;
+  const launchReadyBatches = [];
+  let settleDueCount = 0;
+  for (const bt of batches) {
+    if (!bt) continue;
+    if (bt.status === "open") {
+      const cAt = Number(bt.closeAt) || ((Number(bt.createdAt) || 0) + Math.round((Number(bt.countdownDays) || 2) * 86400e3));
+      const pDays = bt.processDays !== undefined && bt.processDays !== null ? Number(bt.processDays) : LPMATCH.defaultProcessDays;
+      const lAt = Number(bt.launchAt) || (cAt + Math.round(Math.max(0, pDays) * 86400e3));
+      if (nowMs >= cAt) anyProcessingOrExpired = true;
+      const bEntries = entries.filter((e) => e && e.batchId === bt.id);
+      const bRfCnt = bEntries.filter((e) => e.status === "refund_requested").length;
+      const hasAil = bEntries.some((e) => e.status === "queued" && e.side === "ail");
+      const hasB = bEntries.some((e) => e.status === "queued" && e.side === "tokB");
+      if (nowMs >= lAt && bRfCnt === 0 && hasAil && hasB) {
+        launchReadyBatches.push({ id: bt.id, title: bt.title || bt.id });
+      }
+    } else if (bt.status === "active") {
+      if (Number(bt.nextSettleAt) > 0 && nowMs >= Number(bt.nextSettleAt)) settleDueCount++;
+    }
+  }
+
+  // 只读一次链上批量查询：两池待领排放 + 涡轮待激活 + 最近 25 笔涡轮锁仓是否满 24h 可解锁（与前端一致）
+  const padV = vault.slice(2).padStart(64, "0");
+  const padG = LPMATCH.pools.glgns.pair.slice(2).toLowerCase().padStart(64, "0");
+  const padL = LPMATCH.pools.lgns.pair.slice(2).toLowerCase().padStart(64, "0");
+  const ethBatch = async (calls) => {
+    const payload = calls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: c[0], data: c[1] }, "latest"] }));
+    const r = await rpcFetchSlow(RPCS[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+    if (!r.ok) throw new Error("RPC_HTTP_" + r.status);
+    const arr = await r.json();
+    if (!Array.isArray(arr) || arr.length !== calls.length) throw new Error("RPC_BATCH_BAD");
+    const out = new Array(calls.length);
+    for (const x of arr) {
+      if (!x || typeof x.id !== "number" || x.error || typeof x.result !== "string") throw new Error("RPC_ITEM_ERR");
+      out[x.id] = x.result;
+    }
+    return out;
+  };
+  const strictU256 = (h) => {
+    if (typeof h !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(h)) throw new Error("RPC_BAD_U256");
+    return BigInt(h);
+  };
+  const wdStrict = (h, i) => {
+    const seg = "0x" + String(h || "").slice(2 + i * 64, 66 + i * 64);
+    if (!/^0x[0-9a-fA-F]{64}$/.test(seg)) throw new Error("RPC_BAD_WORD");
+    return BigInt(seg);
+  };
+
+  let chainOk = false;
+  let pendGlgns = 0, pendLgns = 0, turbClaimed = 0, readyLockAmt = 0;
+  try {
+    const r1 = await ethBatch([
+      [LPMATCH.contracts.gaugeMgr, "0xb3204c26" + padG + padV],
+      [LPMATCH.contracts.gaugeMgr, "0xb3204c26" + padL + padV],
+      [LPMATCH.contracts.turbine,  "0x9886c2a5" + padV],
+      [LPMATCH.contracts.turbine,  "0xc3f9ab58" + padV]
+    ]);
+    pendGlgns = Number(strictU256(r1[0])) / 1e18;
+    pendLgns = Number(strictU256(r1[1])) / 1e18;
+    turbClaimed = Number(strictU256(r1[2])) / 1e18;
+    const hex = r1[3] || "";
+    if (!/^0x([0-9a-fA-F]{64}){2,}$/.test(hex)) throw new Error("RPC_BAD_LOCKLIST");
+    const n = Number(wdStrict(hex, 1));
+    if (!Number.isInteger(n) || n < 0 || hex.length < 2 + (2 + n) * 64) throw new Error("RPC_TRUNC_LOCKLIST");
+    const ids = [];
+    for (let i = Math.max(0, n - 25); i < n; i++) ids.push(wdStrict(hex, 2 + i));
+    if (ids.length) {
+      const r2 = await ethBatch(ids.map((id) => [LPMATCH.contracts.turbine, "0x632a4861" + id.toString(16).padStart(64, "0")]));
+      const nowSec = Math.floor(nowMs / 1000);
+      let readyW = 0n;
+      for (const h of r2) {
+        if (!/^0x([0-9a-fA-F]{64}){4,}$/.test(String(h || ""))) throw new Error("RPC_BAD_LOCKITEM");
+        const amtW = wdStrict(h, 1), atSec = Number(wdStrict(h, 2)), done = wdStrict(h, 3) > 0n;
+        if (!done && amtW > 0n && atSec <= nowSec) readyW += amtW;
+      }
+      readyLockAmt = Number(readyW) / 1e18;
+    }
+    chainOk = true;
+  } catch (e) { chainOk = false; /* 链读或解码异常时明确标 chainOk=false，绝不将坏数据当 0 放行 */ }
+
+  return lpmatchAlerts({
+    vault,
+    chainOk,
+    pendRefundCount,
+    anyProcessingOrExpired,
+    launchReadyBatches,
+    settleDueCount,
+    pendGlgns,
+    pendLgns,
+    turbClaimed,
+    readyLockAmt,
+    pendPayoutCount,
+    stuckBroadcastCount,
+    stuckPreparedReinvCount,
+    stuckExitOpCount,
+    stuckPreparedJoinCount
+  }, nowMs);
 }
 // 本站自己的备用节点正不正常：和官方节点比最新块；不正常从哪一刻开始记在 KV node:bad，好了就清掉。官方节点自己读不到：这一轮不判断
 async function nodeInfo(kv) {
