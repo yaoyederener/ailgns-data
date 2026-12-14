@@ -235,55 +235,87 @@ def fetch_gsc_data() -> Dict[str, Any]:
         end_d = (bj_now() - datetime.timedelta(days=2)).strftime("%Y-%m-%d")
         start_d = (bj_now() - datetime.timedelta(days=30)).strftime("%Y-%m-%d")
 
+        available_sites: Set[str] = set()
+        try:
+            s_res = svc.sites().list().execute()
+            available_sites = {
+                str(e.get("siteUrl", ""))
+                for e in (s_res.get("siteEntry") or [])
+                if e.get("siteUrl") and e.get("permissionLevel") not in (None, "siteUnverifiedUser")
+            }
+        except Exception:
+            available_sites = set()
+
         for sid, cfg in SITES.items():
-            prop = cfg["gsc_property"]
-            try:
-                q_res = svc.searchanalytics().query(
-                    siteUrl=prop,
-                    body={"startDate": start_d, "endDate": end_d, "dimensions": ["query", "page"], "rowLimit": 250},
-                ).execute()
-                rows = q_res.get("rows") or []
-                p_res = svc.searchanalytics().query(
-                    siteUrl=prop,
-                    body={"startDate": start_d, "endDate": end_d, "dimensions": ["page"], "rowLimit": 250},
-                ).execute()
-                p_rows = p_res.get("rows") or []
+            cands = list(cfg.get("gsc_candidates") or [cfg["gsc_property"]])
+            if available_sites:
+                matched = [p for p in cands if p in available_sites]
+                if matched:
+                    cands = matched
+            last_err = None
+            for prop in cands:
+                try:
+                    q_res = svc.searchanalytics().query(
+                        siteUrl=prop,
+                        body={"startDate": start_d, "endDate": end_d, "dimensions": ["query", "page"], "rowLimit": 250},
+                    ).execute()
+                    rows = q_res.get("rows") or []
+                    p_res = svc.searchanalytics().query(
+                        siteUrl=prop,
+                        body={"startDate": start_d, "endDate": end_d, "dimensions": ["page"], "rowLimit": 250},
+                    ).execute()
+                    p_rows = p_res.get("rows") or []
 
-                clicks = sum(int(r.get("clicks", 0)) for r in p_rows)
-                impr = sum(int(r.get("impressions", 0)) for r in p_rows)
-                avg_pos = round(sum(float(r.get("position", 0)) * max(1, int(r.get("impressions", 1))) for r in p_rows) / max(1, impr), 1) if p_rows else 0
-                ctr = round((clicks / impr) * 100, 1) if impr else 0
+                    clicks = sum(int(r.get("clicks", 0)) for r in p_rows)
+                    impr = sum(int(r.get("impressions", 0)) for r in p_rows)
+                    pos_w_sum = sum(float(r.get("position", 0)) * int(r.get("impressions", 0)) for r in p_rows)
+                    if impr > 0:
+                        avg_pos = round(pos_w_sum / impr, 1)
+                    elif p_rows:
+                        avg_pos = round(sum(float(r.get("position", 0)) for r in p_rows) / len(p_rows), 1)
+                    else:
+                        avg_pos = 0
+                    ctr = round((clicks / impr) * 100, 1) if impr else 0
 
-                out["bySite"][sid] = {
-                    "clicks": clicks,
-                    "impressions": impr,
-                    "ctr": ctr,
-                    "avgPos": avg_pos,
-                    "indexedPages": len(p_rows),
-                }
-                for r in rows:
-                    keys = r.get("keys") or ["", ""]
-                    out["queries"].append({
-                        "site": cfg["domain"],
-                        "siteId": sid,
-                        "kw": keys[0],
-                        "page": keys[1].replace(cfg["origin"], "") if len(keys) > 1 else "",
-                        "clicks": int(r.get("clicks", 0)),
-                        "impressions": int(r.get("impressions", 0)),
-                        "ctr": round(float(r.get("ctr", 0)) * 100, 1),
-                        "pos": round(float(r.get("position", 0)), 1),
-                    })
-                for r in p_rows[:40]:
-                    out["pages"].append({
-                        "site": cfg["domain"],
-                        "page": (r.get("keys") or [""])[0].replace(cfg["origin"], ""),
-                        "clicks": int(r.get("clicks", 0)),
-                        "impressions": int(r.get("impressions", 0)),
-                        "pos": round(float(r.get("position", 0)), 1),
-                    })
-                out["connected"] = True
-            except Exception as se:
-                out["error"] += f"{sid}:{se}; "
+                    local_queries = []
+                    for r in rows:
+                        keys = r.get("keys") or ["", ""]
+                        local_queries.append({
+                            "site": cfg["domain"],
+                            "siteId": sid,
+                            "kw": keys[0],
+                            "page": keys[1].replace(cfg["origin"], "") if len(keys) > 1 else "",
+                            "clicks": int(r.get("clicks", 0)),
+                            "impressions": int(r.get("impressions", 0)),
+                            "ctr": round(float(r.get("ctr", 0)) * 100, 1),
+                            "pos": round(float(r.get("position", 0)), 1),
+                        })
+                    local_pages = []
+                    for r in p_rows[:40]:
+                        local_pages.append({
+                            "site": cfg["domain"],
+                            "page": (r.get("keys") or [""])[0].replace(cfg["origin"], ""),
+                            "clicks": int(r.get("clicks", 0)),
+                            "impressions": int(r.get("impressions", 0)),
+                            "pos": round(float(r.get("position", 0)), 1),
+                        })
+                    out["bySite"][sid] = {
+                        "clicks": clicks,
+                        "impressions": impr,
+                        "ctr": ctr,
+                        "avgPos": avg_pos,
+                        "indexedPages": len(p_rows),
+                        "property": prop,
+                    }
+                    out["queries"].extend(local_queries)
+                    out["pages"].extend(local_pages)
+                    out["connected"] = True
+                    last_err = None
+                    break
+                except Exception as se:
+                    last_err = se
+            if last_err is not None:
+                out["error"] += f"{sid}:{last_err}; "
     except Exception as e:
         out["error"] = str(e)
     return out
@@ -291,19 +323,20 @@ def fetch_gsc_data() -> Dict[str, Any]:
 
 def fetch_bing_data() -> Dict[str, Any]:
     """Pull real query/page/crawl stats from Bing Webmaster API if BING_WEBMASTER_API_KEY is set."""
-    api_key = os.environ.get("BING_WEBMASTER_API_KEY", "").strip()
+    bing_tok = os.environ.get("BING_WEBMASTER_API_KEY", "").strip()
     out = {"connected": False, "bySite": {}, "queries": [], "error": ""}
-    if not api_key:
+    if not bing_tok:
         return out
     base = "https://ssl.bing.com/webmaster/api.svc/json"
+    bing_tok_q = urllib.parse.quote(bing_tok, safe="")
     for sid, cfg in SITES.items():
-        su = urllib.parse.quote(cfg["bing_site"], safe="")
+        qstr = urllib.parse.urlencode({"apikey": bing_tok, "siteUrl": cfg["bing_site"]})
         try:
-            qs = _http_json(f"{base}/GetQueryStats?apikey={api_key}&siteUrl={su}", timeout=15)
+            qs = _http_json(f"{base}/GetQueryStats?{qstr}", timeout=15)
             rows = qs.get("d") or []
             clicks = sum(int(r.get("Clicks", 0)) for r in rows)
             impr = sum(int(r.get("Impressions", 0)) for r in rows)
-            ps = _http_json(f"{base}/GetPageStats?apikey={api_key}&siteUrl={su}", timeout=15)
+            ps = _http_json(f"{base}/GetPageStats?{qstr}", timeout=15)
             p_rows = ps.get("d") or []
             out["bySite"][sid] = {
                 "bingClicks": clicks,
@@ -325,7 +358,9 @@ def fetch_bing_data() -> Dict[str, Any]:
                 })
             out["connected"] = True
         except Exception as e:
-            out["error"] += f"{sid}:{e}; "
+            safe_e = str(e).replace(bing_tok, "***").replace(bing_tok_q, "***")
+            safe_e = re.sub(r"apikey=[^&\s'\"]+", "apikey=***", safe_e, flags=re.I)
+            out["error"] += f"{sid}:{safe_e}; "
     return out
 
 
