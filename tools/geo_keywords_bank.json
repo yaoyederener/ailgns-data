@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-13T17:04:30Z",
+  "updated_utc": "2026-12-14T05:05:41Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2057,
+    "total_unique_keywords": 2060,
     "by_lang": {
-      "zh": 1419,
-      "en": 426,
-      "ko": 121,
+      "zh": 1420,
+      "en": 427,
+      "ko": 122,
       "hi": 91
     },
     "existing_reference_slugs": 79,
@@ -16,9 +16,9 @@
     "pending_clusters": 0,
     "live_harvest_counts": {
       "zh": 108,
-      "en": 46,
+      "en": 47,
       "ko": 36,
-      "hi": 51
+      "hi": 50
     }
   },
   "pending_clusters": [],
@@ -972,9 +972,9 @@
       "origindefi io price",
       "origin defi lgns",
       "origin defi stake",
+      "origindefi io scam",
       "origindefi ii",
       "origindefi pages dev",
-      "https origindefi",
       "origindefi.io",
       "origin defi",
       "origindefi.io骗局揭秘",
@@ -1012,8 +1012,8 @@
       "奥拉丁诈骗案的详细经过",
       "奥拉丁的最新公告",
       "奥拉丁最新消息",
-      "奥拉丁被公安局立案了吗",
       "奥拉丁币最新行情今天",
+      "奥拉丁是骗局吗",
       "奥拉丁官网",
       "奥拉丁origin官网",
       "origin奥拉丁官网",
@@ -1084,6 +1084,7 @@
       "origin defi",
       "origindefi.io lgns",
       "origindefi io price",
+      "origindefi io scam",
       "origin defi lgns value",
       "origin defi lgns price",
       "origin lgns defi project",
@@ -1132,7 +1133,7 @@
       "origindefi io price",
       "origin defi lgns",
       "origin defi stake",
-      "origindefi ii",
+      "origindefi io scam",
       "origindefi.io",
       "origin defi",
       "origindefi是什么",
@@ -1162,14 +1163,13 @@
       "ailgns.dev"
     ],
     "hi": [
-      "origindefi",
+      "origin defi",
       "origin defi lgns",
-      "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
-      "origin defi",
       "origindefi.io lgns",
       "origindefi io price",
+      "origindefi io scam",
       "origin lgns login",
       "origin lgns login app",
       "origin lgns website login",
@@ -4132,7 +4132,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "TokenPocket (TP Wallet) Guide: Add Anubis Chain 6714 & Register on AWAKE HELIX",
+      "keyword": "TokenPocket (TP Wallet) Guide: Add Anubis Chain 6714, Switch Backup RPC & Register",
       "lang": "en",
       "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
       "url": "https://ailgns.dev/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
@@ -4147,6 +4147,13 @@
     },
     {
       "keyword": "tokenpocket awakehelix",
+      "lang": "en",
+      "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
+      "url": "https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "tokenpocket rpc ailgns.dev",
       "lang": "en",
       "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
       "url": "https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
@@ -4883,7 +4890,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "TokenPocket (TP Wallet) गाइड: Anubis Chain 6714 जोड़ें और AWAKE HELIX पर रजिस्टर करें",
+      "keyword": "TokenPocket (TP Wallet) गाइड: Anubis Chain 6714, बैकअप RPC और कम्युनिटी रजिस्ट्रेशन",
       "lang": "hi",
       "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
       "url": "https://ailgns.dev/reference/hi/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
@@ -5759,7 +5766,14 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "토큰포켓(TP 월렛)으로 Anubis Chain 6714 추가 및 AWAKE HELIX 등록 가이드",
+      "keyword": "토큰포켓 아누비스 체인",
+      "lang": "ko",
+      "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
+      "url": "https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "토큰포켓(TP 월렛) Anubis Chain 6714 추가, 백업 RPC 전환 및 커뮤니티 가입 가이드",
       "lang": "ko",
       "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
       "url": "https://ailgns.dev/reference/ko/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
@@ -7160,14 +7174,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "https origindefi",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "k线",
       "lang": "zh",
       "slug": "faq",
@@ -7705,6 +7711,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "origindefi io scam",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "origindefi pages dev",
       "lang": "zh",
       "slug": null,
@@ -7920,7 +7934,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "TokenPocket (TP钱包) 添加 Anubis Chain 6714 与 AWAKE HELIX 注册指南",
+      "keyword": "TokenPocket (TP钱包) 添加 Anubis Chain 6714、切换备用节点与社区注册指南",
       "lang": "zh",
       "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
       "url": "https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
@@ -7928,6 +7942,20 @@
     },
     {
       "keyword": "tp 钱包 anubis",
+      "lang": "zh",
+      "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
+      "url": "https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "tp钱包添加anubis链",
+      "lang": "zh",
+      "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
+      "url": "https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "tp钱包转出dai",
       "lang": "zh",
       "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
       "url": "https://ailgns.dev/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
@@ -10638,14 +10666,6 @@
     },
     {
       "keyword": "奥拉丁的最新官方消息",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "奥拉丁被公安局立案了吗",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
