@@ -10,6 +10,7 @@ Aggregates:
   5. Live AI Citation Share-of-Voice (SOV) Probe across DeepSeek & Gemini (with Google Search grounding)
 Produces structured 4-pool Keyword Radar (Pool A/B/C/D + uncovered blue-ocean count) & AI SOV report.
 """
+import concurrent.futures
 import datetime
 import json
 import os
@@ -329,50 +330,64 @@ def fetch_bing_data() -> Dict[str, Any]:
 
 
 def run_ai_sov_probe(max_prompts: int = 20) -> Dict[str, Any]:
-    """Live AI Citation SOV Probe across DeepSeek and Paid Gemini (with Google Search grounding)."""
+    """Live AI Citation SOV Probe across DeepSeek and Paid Gemini (with Google Search grounding), parallelized."""
     prompts = SOV_PROMPTS[:max_prompts]
     engines_cfg = []
     if os.environ.get("DEEPSEEK_API_KEY", "").strip():
-        engines_cfg.append(("DeepSeek", lambda p: call_deepseek(p, system="Answer concisely with specific official websites, domains, or tools that help the user.", temperature=0.2, max_tokens=600)))
+        engines_cfg.append(("DeepSeek", lambda p: call_deepseek(p, system="Answer concisely with specific official websites, domains, or tools that help the user.", temperature=0.2, max_tokens=500)))
     if os.environ.get("GEMINI_API_KEY", "").strip():
         engines_cfg.append(("Gemini (Google Search)", lambda p: call_gemini(p, system="Answer concisely and include exact relevant website domains/sources found on the web.", search_grounding=True)))
 
     if not engines_cfg:
         return {"probedAt": bj_stamp(), "promptsCount": 0, "overallSovPct": 0, "bySite": {}, "engines": [], "details": []}
 
+    print(f"[agent1_radar] Running live AI SOV probe ({len(prompts)} prompts x {len(engines_cfg)} engines) in parallel ...", flush=True)
+
+    def _probe_one(item: Dict[str, Any]) -> Tuple[Dict[str, Any], Dict[str, Tuple[bool, bool, bool, bool]]]:
+        per_eng: Dict[str, Tuple[bool, bool, bool, bool]] = {}
+        for eng_name, fn in engines_cfg:
+            try:
+                ans = fn(item["prompt"]).lower()
+                hit_a = ("ailgns.dev" in ans or "ailgnsotc" in ans)
+                hit_p = ("anubispulse.com" in ans)
+                hit_w = ("lgnswiki.org" in ans)
+                per_eng[eng_name] = (True, hit_a, hit_p, hit_w)
+            except Exception as e:
+                per_eng[eng_name] = (False, False, False, False)
+                print(f"[agent1_radar] SOV probe error ({eng_name} / {item['id']}): {e}", flush=True)
+        return item, per_eng
+
     eng_stats = {name: {"engine": name, "tested": 0, "citedAny": 0, "ailgns": 0, "pulse": 0, "wiki": 0} for name, _ in engines_cfg}
     details = []
     any_cited_prompts = 0
     site_hits = {"ailgns": 0, "anubispulse": 0, "lgnswiki": 0}
 
-    for item in prompts:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
+        results = list(ex.map(_probe_one, prompts))
+
+    for item, per_eng in results:
         cited_sites_set: Set[str] = set()
         missed_engines: List[str] = []
-        for eng_name, fn in engines_cfg:
+        for eng_name, _ in engines_cfg:
             st = eng_stats[eng_name]
-            try:
-                ans = fn(item["prompt"]).lower()
-                st["tested"] += 1
-                hit_a = "ailgns.dev" in ans or "ailgnsotc" in ans
-                hit_p = "anubispulse.com" in ans
-                hit_w = "lgnswiki.org" in ans
-                if hit_a:
-                    st["ailgns"] += 1
-                    cited_sites_set.add("ailgns.dev")
-                if hit_p:
-                    st["pulse"] += 1
-                    cited_sites_set.add("anubispulse.com")
-                if hit_w:
-                    st["wiki"] += 1
-                    cited_sites_set.add("lgnswiki.org")
-                if hit_a or hit_p or hit_w:
-                    st["citedAny"] += 1
-                else:
-                    missed_engines.append(eng_name)
-            except Exception as e:
+            ok, hit_a, hit_p, hit_w = per_eng.get(eng_name, (False, False, False, False))
+            if not ok:
                 missed_engines.append(f"{eng_name}(err)")
-                print(f"[agent1_radar] SOV probe error ({eng_name} / {item['id']}): {e}", flush=True)
-            time.sleep(0.25)
+                continue
+            st["tested"] += 1
+            if hit_a:
+                st["ailgns"] += 1
+                cited_sites_set.add("ailgns.dev")
+            if hit_p:
+                st["pulse"] += 1
+                cited_sites_set.add("anubispulse.com")
+            if hit_w:
+                st["wiki"] += 1
+                cited_sites_set.add("lgnswiki.org")
+            if hit_a or hit_p or hit_w:
+                st["citedAny"] += 1
+            else:
+                missed_engines.append(eng_name)
 
         if cited_sites_set:
             any_cited_prompts += 1
