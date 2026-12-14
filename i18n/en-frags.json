@@ -10268,5 +10268,10 @@
   "撮合中": "Matching",
   "生息中 · 3天结息": "Active · 3d Settle",
   "已链上 541 分红": "Distributed (541)",
-  "只看亮灯数字点一下 · 到点自动通知": "Click the highlighted step · Auto-alerts on time"
+  "只看亮灯数字点一下 · 到点自动通知": "Click the highlighted step · Auto-alerts on time",
+  "如客户本人已多次明确坚持原路退回至该地址（自担风险），站长可签名显式放行本次单笔原路退回：": "If the user has explicitly insisted on returning funds to this original address at their own risk, the owner may sign to allow this single original-address refund:",
+  "客户坚持原路退 · 站长强制放行": "User Insists · Owner Override",
+  "已确认客户本人坚持原路退回至含未知 EIP-7702 委托地址，且已告知风险": "Confirmed user insists on original-address refund to an address with an unknown EIP-7702 delegate and has been warned of risks",
+  "已锁定 3 分钟防并发/防客户中途撤销 · 请逐项勾选 4 重确认后解锁发币：": "Locked for 3 min against race/cancel — check all 4 boxes to unlock sending:",
+  "四重确认无误 · 原路转出": "4x Confirmed · Refund to Original"
 }

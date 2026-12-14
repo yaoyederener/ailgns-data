@@ -1525,7 +1525,7 @@
       });
   }
 
-  function openAdminRefundAudit(en) {
+  function openAdminRefundAudit(en, opts) {
     if (busy || !en) return;
     var blk = blockedInfoOf(en.user);
     var canSafeRedir = Boolean(blk && blk.kind === "stolen" && blk.safeRefundTo && /^0x[0-9a-f]{40}$/i.test(blk.safeRefundTo) && low(blk.safeRefundTo) !== low(en.user));
@@ -1535,12 +1535,19 @@
     }
     var cfg = apiData && apiData.cfg;
     if (!cfg || !cfg.vault) return;
-    modalState = { kind: "admin_audit", entry: en, loading: true, err: "", res: null, lockToken: "", c1: false, c2: false, c3: false, manualTx: "" };
+    var allowDel = (opts && opts.allowUnknown7702 && /^0x[0-9a-f]{40}$/i.test(opts.allowDelegate || "")) ? low(opts.allowDelegate) : "";
+    var auditReqId = Date.now() + "-" + Math.random().toString(36).slice(2, 8);
+    modalState = {
+      kind: "admin_audit", reqId: auditReqId, entry: en, loading: true, err: "", errCode: "", errDelegate: "",
+      allowUnknown7702Delegate: allowDel, res: null, lockToken: "", c1: false, c2: false, c3: false, c4: false, manualTx: ""
+    };
     paintModal();
-    signAdminPayload("precheck_refund", en.id, { entryId: en.id })
+    var prePayload = { entryId: en.id };
+    if (allowDel) { prePayload.allowUnknown7702 = true; prePayload.allowDelegate = allowDel; }
+    signAdminPayload("precheck_refund", en.id, prePayload)
       .then(postApi)
       .then(function (res) {
-        if (!modalState || modalState.kind !== "admin_audit" || !modalState.entry || modalState.entry.id !== en.id) return;
+        if (!modalState || modalState.kind !== "admin_audit" || modalState.reqId !== auditReqId || !modalState.entry || modalState.entry.id !== en.id) return;
         modalState.loading = false;
         modalState.res = res;
         modalState.lockToken = (res && res.lockToken) || "";
@@ -1548,26 +1555,35 @@
         modalState.channel = (res && res.channel) || "";
         modalState.contractAddr = (res && (res.contractAddr || res.batchSenderV2)) || "";
         modalState.batchSenderV2 = (res && res.batchSenderV2) || "";
+        modalState.allowUnknown7702Delegate = low((res && res.allowUnknown7702Delegate) || "");
         paintModal();
       }).catch(function (e) {
-        if (!modalState || modalState.kind !== "admin_audit") return;
+        if (!modalState || modalState.kind !== "admin_audit" || modalState.reqId !== auditReqId || !modalState.entry || modalState.entry.id !== en.id) return;
         modalState.loading = false;
         modalState.err = K().niceError(e);
+        modalState.errCode = (e && e.code) || "";
+        modalState.errDelegate = low((e && e.data && e.data.eip7702 && e.data.eip7702.delegate) || "");
         paintModal();
       });
   }
 
-  function doAdminBindRefundTx(en, txHash, lockToken) {
+  function doAdminBindRefundTx(en, txHash, lockToken, allowDelegateOpt) {
     if (busy || !en) return;
     var txh = String(txHash || "").trim();
     if (!/^0x[0-9a-fA-F]{64}$/.test(txh)) {
       say(T("请填入正确的 0x 开头 66 位退币交易哈希"), "bad");
       return;
     }
+    var allowDel = (allowDelegateOpt && /^0x[0-9a-f]{40}$/i.test(allowDelegateOpt)) ? low(allowDelegateOpt) : "";
+    var rfPayload = { entryId: en.id, refundTx: txh, lockToken: lockToken || "" };
+    if (allowDel) { rfPayload.allowUnknown7702 = true; rfPayload.allowDelegate = allowDel; }
     busy = true; paintModal();
-    signAdminPayload("refund_entry", en.id, { entryId: en.id, refundTx: txh, lockToken: lockToken || "" })
+    signAdminPayload("refund_entry", en.id, rfPayload)
       .then(postApi)
-      .then(function () {
+      .then(function (res) {
+        if (!res || res.ok !== true || res.partialSync) {
+          throw new Error((res && res.error) || "单笔退币核销未完全确认，已保留草稿！");
+        }
         delete refundDraft[en.id];
         saveRefundDraft();
         busy = false;
@@ -1581,7 +1597,7 @@
       });
   }
 
-  function doAdminSendRefund(audit, lockToken, orderIdOpt, serverChannelOpt, serverContractOpt) {
+  function doAdminSendRefund(audit, lockToken, orderIdOpt, serverChannelOpt, serverContractOpt, allowDelegateOpt) {
     if (busy || !audit || !audit.entry || !audit.cap) return;
     var cfg = apiData && apiData.cfg;
     if (!cfg || !cfg.vault) return;
@@ -1597,9 +1613,10 @@
       say("🚨 " + T("防盗黑名单硬拦截：目标收款地址也在黑名单中，严禁发币！"), "bad");
       return;
     }
+    var allowDelSend = (allowDelegateOpt && /^0x[0-9a-f]{40}$/i.test(allowDelegateOpt)) ? low(allowDelegateOpt) : "";
     var existingDraft = refundDraft[en.id];
     if (existingDraft && /^0x[0-9a-fA-F]{64}$/.test(existingDraft.tx || "")) {
-      doAdminBindRefundTx(en, existingDraft.tx, lockToken);
+      doAdminBindRefundTx(en, existingDraft.tx, lockToken, allowDelSend);
       return;
     }
     var reqW = BigInt(en.amtWei || "0");
@@ -1656,12 +1673,18 @@
           A.wallet.rpcOn("anubis", "eth_call", [{ from: account, to: toTarget, data: callData }, "latest"]).catch(function (e) { throw new Error(K().niceError(e)); }),
           A.wallet.rpcOn("anubis", "eth_estimateGas", [{ from: account, to: toTarget, data: callData }]).then(function (g) { return "0x" + (BigInt(g) * 13n / 10n).toString(16); }, function () { return null; })
         ]).then(function (sim) {
-          return signAdminPayload("mark_refund_broadcast", "RF1-" + en.id, {
+          var bcPrePl = {
             entryIds: [en.id],
             lockToken: lockToken || "",
             phase: "broadcasting"
-          }).then(postApi).then(function (mbRes) {
+          };
+          if (allowDelSend) bcPrePl.allowDelegate = allowDelSend;
+          return signAdminPayload("mark_refund_broadcast", "RF1-" + en.id, bcPrePl).then(postApi).then(function (mbRes) {
             if (!mbRes || !mbRes.ok) throw new Error((mbRes && mbRes.error) || "持久化退币广播保护态失败，已中止发币！");
+            var ok7702Bc = allowDelSend
+              ? (mbRes.verified7702State === "clean" || (mbRes.verified7702State === "override_match" && low(mbRes.verifiedUnknown7702Delegate) === allowDelSend))
+              : (mbRes.verified7702State === "clean");
+            if (!ok7702Bc) throw new Error("🚨 广播前链上 EIP-7702 委托复核未通过或结果缺失，已紧急中止发币！");
             broadcastingEntered = true;
             batchRfDrafts = batchRfDrafts.filter(function (d) { return d.lockToken !== (lockToken || ""); });
             batchRfDrafts.unshift({
@@ -1726,7 +1749,9 @@
         if (!isOk) {
           throw new Error("⏳ 等待退币回执超时，交易可能仍在打包或已上链！已保留草稿与锁保护，请点「一键核销（绝不重发）」！");
         }
-        return signAdminPayload("refund_entry", en.id, { entryId: en.id, refundTx: txHash, lockToken: lockToken || "" })
+        var rfCommitPl = { entryId: en.id, refundTx: txHash, lockToken: lockToken || "" };
+        if (allowDelSend) { rfCommitPl.allowUnknown7702 = true; rfCommitPl.allowDelegate = allowDelSend; }
+        return signAdminPayload("refund_entry", en.id, rfCommitPl)
           .then(postApi)
           .then(function (res) {
             if (!res || res.ok !== true || res.partialSync) throw new Error((res && res.error) || "单笔退币核销未完全确认，已保留草稿！");
@@ -3304,10 +3329,15 @@
         bodyHtml = '<div class="en-loading">🔍 ' + T("正在直连 RPC 核验原始入场回执、全量扫描用户↔专户链上流水并加并发互斥锁…") + "</div>";
       } else if (st.err || !aud) {
         var canQuickBl = st.entry && st.entry.user && !blockedInfoOf(st.entry.user);
+        var canForce7702 = Boolean(canQuickBl && st.errCode === "UNKNOWN_EIP7702" && /^0x[0-9a-f]{40}$/i.test(st.errDelegate || ""));
         bodyHtml =
           '<div class="lm-m-note bad">🚫 ' + esc(st.err || T("链上核验未通过，已禁止打款！")) + "</div>" +
+          (canForce7702
+            ? '<div class="lm-m-note warn">⚠️ ' + T("如客户本人已多次明确坚持原路退回至该地址（自担风险），站长可签名显式放行本次单笔原路退回：") + ' <code class="mono">' + esc(st.errDelegate) + "</code></div>"
+            : "") +
           '<div class="lm-m-acts">' +
             (canQuickBl ? '<button type="button" class="en-un-btn bad" id="lm-m-blnow">🚫 ' + T("立即拉黑此钱包") + "</button>" : "") +
+            (canForce7702 ? '<button type="button" class="en-un-btn" id="lm-m-force7702">⚠️ ' + T("客户坚持原路退 · 站长强制放行") + "</button>" : "") +
             '<button type="button" class="en-un-btn ghost" id="lm-m-cancel">' + T("关闭") + "</button>" +
           "</div>";
       } else {
@@ -3350,16 +3380,18 @@
         });
 
         var canSend = Boolean(!res.blocked && aud.canSendNewTx && !(savedDraft && /^0x[0-9a-fA-F]{64}$/.test(savedDraft.tx || "")));
-        var allChecked = Boolean(st.c1 && st.c2 && st.c3);
+        var needC4 = Boolean(st.allowUnknown7702Delegate && e7702 && e7702.is7702 && !e7702.malicious);
+        var allChecked = Boolean(st.c1 && st.c2 && st.c3 && (!needC4 || st.c4));
         var confirmZone = canSend
           ? '<div class="lm-aud-box">' +
-              '<div class="lm-m-note ok">🔒 ' + T("已锁定 3 分钟防并发/防客户中途撤销 · 请逐项勾选 3 重确认后解锁发币：") + "</div>" +
+              '<div class="lm-m-note ok">🔒 ' + (needC4 ? T("已锁定 3 分钟防并发/防客户中途撤销 · 请逐项勾选 4 重确认后解锁发币：") : T("已锁定 3 分钟防并发/防客户中途撤销 · 请逐项勾选 3 重确认后解锁发币：")) + "</div>" +
               '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c1"' + (st.c1 ? " checked" : "") + '><span>① ' + T("已核对入场链上实收") + "（" + esc(cap.onChainDepositAmt) + " " + esc(ae.tokenSym) + "），" + T("本次应退") + " " + esc(ae.amtNum) + " ≤ " + T("可退上限") + " " + esc(cap.maxRefundableAmt) + "</span></label>" +
               '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c2"' + (st.c2 ? " checked" : "") + '><span>② ' + T("已核对下方用户链上历史转出流水，确认无重复/离线已退记录") + "</span></label>" +
               '<label class="lm-m-chk"><input type="checkbox" id="lm-m-c3"' + (st.c3 ? " checked" : "") + '><span>③ ' + (isRedirA ? T("已核对改派安全新钱包尾号") : T("已核对收款钱包尾号")) + ' <b class="lm-tail">' + esc(tail4) + "</b> " + T("与币种") + " <b>" + esc(ae.amtNum) + " " + esc(ae.tokenSym) + "</b> " + T("完全一致") + (isRedirA ? ("（" + T("绝非原被盗地址") + "）") : "") + "</span></label>" +
+              (needC4 ? ('<label class="lm-m-chk"><input type="checkbox" id="lm-m-c4"' + (st.c4 ? " checked" : "") + '><span>④ ' + T("已确认客户本人坚持原路退回至含未知 EIP-7702 委托地址，且已告知风险") + "</span></label>") : "") +
               '<div class="lm-m-acts">' +
                 '<button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("取消并解锁") + "</button>" +
-                '<button type="button" class="en-go" id="lm-m-send"' + (busy || !allChecked ? " disabled" : "") + ">" + (busy ? T("发币与核销中…") : ("💸 " + (isRedirA ? T("三重确认无误 · 退至核实新地址") : T("三重确认无误 · 原路转出")) + " " + esc(ae.amtNum) + " " + esc(ae.tokenSym))) + "</button>" +
+                '<button type="button" class="en-go" id="lm-m-send"' + (busy || !allChecked ? " disabled" : "") + ">" + (busy ? T("发币与核销中…") : ("💸 " + (isRedirA ? T("三重确认无误 · 退至核实新地址") : (needC4 ? T("四重确认无误 · 原路转出") : T("三重确认无误 · 原路转出"))) + " " + esc(ae.amtNum) + " " + esc(ae.tokenSym))) + "</button>" +
               "</div>" +
             "</div>"
           : '<div class="lm-m-acts"><button type="button" class="en-un-btn ghost" id="lm-m-cancel"' + (busy ? " disabled" : "") + ">" + T("关闭弹窗") + "</button></div>";
@@ -3713,30 +3745,39 @@
     } else if (st.kind === "admin_audit") {
       var syncChecks = function () {
         var bSend = document.getElementById("lm-m-send");
-        if (bSend) bSend.disabled = busy || !(st.c1 && st.c2 && st.c3);
+        var need4 = Boolean(st.allowUnknown7702Delegate && st.res && st.res.audit && st.res.audit.eip7702 && st.res.audit.eip7702.is7702 && !st.res.audit.eip7702.malicious);
+        if (bSend) bSend.disabled = busy || !(st.c1 && st.c2 && st.c3 && (!need4 || st.c4));
       };
       var k1 = document.getElementById("lm-m-c1"); if (k1) k1.onchange = function () { st.c1 = !!k1.checked; syncChecks(); };
       var k2 = document.getElementById("lm-m-c2"); if (k2) k2.onchange = function () { st.c2 = !!k2.checked; syncChecks(); };
       var k3 = document.getElementById("lm-m-c3"); if (k3) k3.onchange = function () { st.c3 = !!k3.checked; syncChecks(); };
+      var k4 = document.getElementById("lm-m-c4"); if (k4) k4.onchange = function () { st.c4 = !!k4.checked; syncChecks(); };
       var bs = document.getElementById("lm-m-send");
-      if (bs && st.res && st.res.audit) bs.onclick = function () { if (st.c1 && st.c2 && st.c3) doAdminSendRefund(st.res.audit, st.lockToken, st.orderId, st.channel, st.contractAddr); };
+      if (bs && st.res && st.res.audit) bs.onclick = function () {
+        var need4 = Boolean(st.allowUnknown7702Delegate && st.res && st.res.audit && st.res.audit.eip7702 && st.res.audit.eip7702.is7702 && !st.res.audit.eip7702.malicious);
+        if (st.c1 && st.c2 && st.c3 && (!need4 || st.c4)) doAdminSendRefund(st.res.audit, st.lockToken, st.orderId, st.channel, st.contractAddr, st.allowUnknown7702Delegate);
+      };
       var bd = document.getElementById("lm-m-bind-draft");
       if (bd) bd.onclick = function () {
         var dr = refundDraft[st.entry.id];
-        if (dr && dr.tx) doAdminBindRefundTx(st.entry, dr.tx, st.lockToken);
+        if (dr && dr.tx) doAdminBindRefundTx(st.entry, dr.tx, st.lockToken, st.allowUnknown7702Delegate);
       };
       Array.prototype.forEach.call(host.querySelectorAll("[data-bindtx]"), function (b) {
-        b.onclick = function () { doAdminBindRefundTx(st.entry, b.getAttribute("data-bindtx"), st.lockToken); };
+        b.onclick = function () { doAdminBindRefundTx(st.entry, b.getAttribute("data-bindtx"), st.lockToken, st.allowUnknown7702Delegate); };
       });
       var mtx = document.getElementById("lm-m-mtx");
       if (mtx) mtx.oninput = function () { st.manualTx = mtx.value; };
       var mgo = document.getElementById("lm-m-mgo");
-      if (mgo) mgo.onclick = function () { doAdminBindRefundTx(st.entry, (mtx ? mtx.value : st.manualTx), st.lockToken); };
+      if (mgo) mgo.onclick = function () { doAdminBindRefundTx(st.entry, (mtx ? mtx.value : st.manualTx), st.lockToken, st.allowUnknown7702Delegate); };
       var bnow = document.getElementById("lm-m-blnow");
       if (bnow && st.entry) bnow.onclick = function () {
         var enB = st.entry;
         closeModal(true);
         openAdminBlacklistModal(enB.user, T("核验发现风险/疑似被盗，防盗冻结禁止原路退款"), "", "stolen");
+      };
+      var bf7 = document.getElementById("lm-m-force7702");
+      if (bf7 && st.entry && st.errDelegate) bf7.onclick = function () {
+        openAdminRefundAudit(st.entry, { allowUnknown7702: true, allowDelegate: st.errDelegate });
       };
     } else if (st.kind === "admin_blacklist") {
       var bGo = document.getElementById("lm-m-bl-go");

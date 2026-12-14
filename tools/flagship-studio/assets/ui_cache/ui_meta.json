@@ -1,0 +1,234 @@
+{
+  "lp_carpool": {
+    "zh": {
+      "file": "lp_carpool/zh_full.png",
+      "w": 780,
+      "h": 4272,
+      "cta_xy": [
+        225,
+        1176
+      ]
+    },
+    "en": {
+      "file": "lp_carpool/en_full.png",
+      "w": 780,
+      "h": 4674,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    },
+    "ko": {
+      "file": "lp_carpool/ko_full.png",
+      "w": 780,
+      "h": 4392,
+      "cta_xy": [
+        225,
+        1171
+      ]
+    }
+  },
+  "otc_escrow": {
+    "zh": {
+      "file": "otc_escrow/zh_full.png",
+      "w": 780,
+      "h": 10906,
+      "cta_xy": [
+        642,
+        1296
+      ]
+    },
+    "en": {
+      "file": "otc_escrow/en_full.png",
+      "w": 882,
+      "h": 11962,
+      "cta_xy": [
+        560,
+        668
+      ]
+    },
+    "ko": {
+      "file": "otc_escrow/ko_full.png",
+      "w": 780,
+      "h": 11354,
+      "cta_xy": [
+        642,
+        1325
+      ]
+    }
+  },
+  "perp_anubis": {
+    "zh": {
+      "file": "perp_anubis/zh_full.png",
+      "w": 780,
+      "h": 5788,
+      "cta_xy": [
+        221,
+        1462
+      ]
+    },
+    "en": {
+      "file": "perp_anubis/en_full.png",
+      "w": 780,
+      "h": 6104,
+      "cta_xy": [
+        221,
+        1498
+      ]
+    },
+    "ko": {
+      "file": "perp_anubis/ko_full.png",
+      "w": 780,
+      "h": 5852,
+      "cta_xy": [
+        221,
+        1498
+      ]
+    }
+  },
+  "agg_swap": {
+    "zh": {
+      "file": "agg_swap/zh_full.png",
+      "w": 780,
+      "h": 6596,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    },
+    "en": {
+      "file": "agg_swap/en_full.png",
+      "w": 780,
+      "h": 7104,
+      "cta_xy": [
+        219,
+        2225
+      ]
+    },
+    "ko": {
+      "file": "agg_swap/ko_full.png",
+      "w": 780,
+      "h": 6846,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    }
+  },
+  "turbine_power": {
+    "zh": {
+      "file": "turbine_power/zh_full.png",
+      "w": 780,
+      "h": 2490,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    },
+    "en": {
+      "file": "turbine_power/en_full.png",
+      "w": 780,
+      "h": 2956,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    },
+    "ko": {
+      "file": "turbine_power/ko_full.png",
+      "w": 780,
+      "h": 2774,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    }
+  },
+  "ailgns_names": {
+    "zh": {
+      "file": "ailgns_names/zh_full.png",
+      "w": 780,
+      "h": 13396,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    },
+    "en": {
+      "file": "ailgns_names/en_full.png",
+      "w": 780,
+      "h": 15564,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    },
+    "ko": {
+      "file": "ailgns_names/ko_full.png",
+      "w": 780,
+      "h": 14040,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    }
+  },
+  "liquidity_helper": {
+    "zh": {
+      "file": "liquidity_helper/zh_full.png",
+      "w": 780,
+      "h": 4454,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    },
+    "en": {
+      "file": "liquidity_helper/en_full.png",
+      "w": 780,
+      "h": 4830,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    },
+    "ko": {
+      "file": "liquidity_helper/ko_full.png",
+      "w": 780,
+      "h": 4598,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    }
+  },
+  "bridge_ledger": {
+    "zh": {
+      "file": "bridge_ledger/zh_full.png",
+      "w": 780,
+      "h": 2882,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    },
+    "en": {
+      "file": "bridge_ledger/en_full.png",
+      "w": 780,
+      "h": 3188,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    },
+    "ko": {
+      "file": "bridge_ledger/ko_full.png",
+      "w": 780,
+      "h": 3068,
+      "cta_xy": [
+        390,
+        1120
+      ]
+    }
+  }
+}

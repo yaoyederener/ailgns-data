@@ -2709,9 +2709,17 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
       return { ok: false, code: chk7702.code, status: 502, error: "🚨 " + chk7702.error, checks };
     }
     eip7702 = { is7702: !!chk7702.is7702, delegate: chk7702.delegate || "", malicious: chk7702.code === "MALICIOUS_EIP7702", maliciousReason: chk7702.error || "" };
+    const overrideUnknown7702 = Boolean(
+      chk7702.code === "UNKNOWN_EIP7702" &&
+      !isRedirected &&
+      isAddr(opts.allowUnknown7702Delegate) &&
+      low(opts.allowUnknown7702Delegate) === low(chk7702.delegate)
+    );
     if (chk7702.blocked) {
       if (opts.skipPreBroadcastBlocks === true) {
         addChk(true, "广播后 EIP-7702 审计标记", "⚠️ 该笔交易已上链广播，目标钱包存在 EIP-7702 代码（" + chk7702.error + "），按链上事实记账并告警", "warn");
+      } else if (overrideUnknown7702) {
+        addChk(true, "站长人工核实放行（未知 EIP-7702）", "⚠️ 客户坚持原路退回至含未知 EIP-7702 委托（" + chk7702.delegate + "）的原地址，站长已签名显式放行并记录审计日志", "warn");
       } else {
         addChk(false, "链上 EIP-7702 安全拦截", chk7702.error, "bad");
         return {
@@ -2839,6 +2847,9 @@ async function auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLed
     }
     if (en.status === "queued" && bt && bt.status !== "open") {
       return { ok: false, code: "BATCH_LAUNCHED", error: "该期已发车上池，不能再走发车前退款", checks };
+    }
+    if (en.status === "refund_requested" && bt && bt.status !== "open" && toBi(en.lpShares) > 0n) {
+      return { ok: false, code: "LP_SHARES_ALLOCATED", error: "该份额已分配 LP 份额，禁止走发车前退款", checks };
     }
   }
   addChk(true, "份额与期次状态校验", "当前状态：" + en.status + (bt ? (" · 期次 " + bt.id + " (" + bt.status + ")") : ""));
@@ -5958,12 +5969,14 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       return J({ ok: false, code: "DISPUTE_HOLD", error: "⏸ 争议暂缓拦截（" + (en.disputeHold.label || "争议待核实") + "）：" + (en.disputeHold.reason || "先不退") + " — 须核实后先点「解除暂缓」再核销！" }, 409);
     }
 
+    const reqAllow7702Del = (b.allowUnknown7702 === true && isAddr(b.allowDelegate)) ? low(b.allowDelegate) : "";
     const audit = await auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLedger, {
       forPayout: true,
       requireScan: true,
       ignoreLockToken: b.lockToken || "",
       blacklistMap: blResPre1.map,
-      payLedger
+      payLedger,
+      allowUnknown7702Delegate: reqAllow7702Del
     });
     if (!audit.ok) {
       const stCode = audit.status || (audit.code === "RPC_FAIL" || audit.code === "SCAN_UNAVAILABLE" ? 502 : (audit.code === "BLACKLISTED_ADDR" || audit.code === "MALICIOUS_EIP7702" || audit.code === "UNKNOWN_EIP7702" || audit.code === "MALFORMED_EIP7702" ? 403 : (audit.code === "PAYOUT_LOCKED" || audit.code === "ALREADY_EXECUTED_ONCHAIN" ? 409 : 400)));
@@ -5976,6 +5989,15 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         eip7702: audit.eip7702 || null
       }, stCode);
     }
+
+    const approvedUnknown7702Del = (
+      reqAllow7702Del &&
+      audit.eip7702 &&
+      audit.eip7702.is7702 &&
+      !audit.eip7702.malicious &&
+      !audit.entry.isRedirected &&
+      low(audit.eip7702.delegate) === reqAllow7702Del
+    ) ? reqAllow7702Del : "";
 
     let lockToken = "";
     const orderId = refundOrderId(en.id);
@@ -6004,7 +6026,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         by: auth.by,
         lockedAt: nowMsLk,
         lockToken,
-        batchSenderV2: v2SingleAddr
+        batchSenderV2: v2SingleAddr,
+        ...(approvedUnknown7702Del ? { allowUnknown7702Delegate: approvedUnknown7702Del, allowUnknown7702By: auth.by } : {})
       };
       const puts = [
         kv.put(K_RF_STATE + en.id, JSON.stringify(lockObj), { expirationTtl: LPMATCH.refundLockTtlSec }),
@@ -6031,6 +6054,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       contractAddr: v2SingleAddr,
       batchSenderV2: v2SingleAddr,
       lockTtlSec: LPMATCH.refundLockTtlSec,
+      allowUnknown7702Delegate: approvedUnknown7702Del,
       audit
     });
   }
@@ -6353,6 +6377,18 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     if (en.status === "refunded") return J({ ok: false, error: "该份额已完成过原路退款，严禁重复核销！" }, 400);
     if (en.status !== "queued" && en.status !== "refund_requested") return J({ ok: false, error: "仅发车前的拼车份额可原路退回" }, 400);
 
+    const hasMatchingLockRf = Boolean(
+      curRfSt && (alreadyBroadcastSameTx || (b.lockToken && curRfSt.lockToken && curRfSt.lockToken === String(b.lockToken)))
+    );
+    const lockAllow7702Del = (hasMatchingLockRf && isAddr(curRfSt.allowUnknown7702Delegate)) ? low(curRfSt.allowUnknown7702Delegate) : "";
+    const reqAllow7702DelRf = (b.allowUnknown7702 === true && isAddr(b.allowDelegate)) ? low(b.allowDelegate) : "";
+    if (!alreadyBroadcastSameTx && hasMatchingLockRf && reqAllow7702DelRf && reqAllow7702DelRf !== lockAllow7702Del) {
+      return J({ ok: false, code: "DELEGATE_MISMATCH", error: "🚨 放行委托地址与退款锁记录不一致（禁止向普通锁补写 7702 放行），拒绝核销！" }, 409);
+    }
+    const effAllow7702Del = hasMatchingLockRf ? lockAllow7702Del : reqAllow7702DelRf;
+    const effAllow7702Src = effAllow7702Del ? (hasMatchingLockRf ? "precheck_lock_signed" : "manual_bind_signed") : "";
+    const effAllow7702By = effAllow7702Del ? (hasMatchingLockRf ? String((curRfSt && curRfSt.allowUnknown7702By) || auth.by || "") : String(auth.by || "")) : "";
+
     const audit = await auditEntryForRefund(kv, cfg, en, batches, entries, payouts, rfLedger, {
       forPayout: true,
       requireScan: false,
@@ -6360,7 +6396,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       ignoreLockToken: b.lockToken || "",
       blacklistMap: alreadyBroadcastSameTx ? {} : blMapRf,
       skipPreBroadcastBlocks: alreadyBroadcastSameTx,
-      payLedger: payLedChk
+      payLedger: payLedChk,
+      allowUnknown7702Delegate: effAllow7702Del
     });
     if (!audit.ok) {
       return J({ ok: false, code: audit.code, error: audit.error }, audit.status || (audit.code === "RPC_FAIL" ? 502 : (audit.code === "BLACKLISTED_ADDR" || audit.code === "MALICIOUS_EIP7702" || audit.code === "UNKNOWN_EIP7702" ? 403 : 400)));
@@ -6499,6 +6536,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       ...(feeWei > 0n ? { feeDeductedWei: feeWei.toString(), feeDeductedAmt: feeAmt, feeNote } : {}),
       ...(flaggedBlacklist ? { flaggedBlacklist: true, blReason: blReasonRf } : {}),
       ...(flaggedDisputeHold ? { flaggedDisputeHold: true } : {}),
+      ...(effAllow7702Del && audit.eip7702 && audit.eip7702.is7702 && low(audit.eip7702.delegate) === effAllow7702Del ? { allowUnknown7702Delegate: effAllow7702Del, allowUnknown7702Source: effAllow7702Src, allowUnknown7702By: effAllow7702By } : {}),
       at: nowMs
     };
     rfLedger.byEntry[en.id] = doneEnRec;
@@ -9961,8 +9999,12 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         continue;
       }
       const bt = batchMap[en.batchId];
-      if (bt && bt.status !== "open") {
+      if (en.status === "queued" && bt && bt.status !== "open") {
         prep.push({ id, earlyErr: "所属期次已发车，禁止退回" });
+        continue;
+      }
+      if (en.status === "refund_requested" && bt && bt.status !== "open" && toBi(en.lpShares) > 0n) {
+        prep.push({ id, earlyErr: "该份额已分配 LP 份额，禁止走发车前退回" });
         continue;
       }
       if (bt && isBatchLaunchPlanActive(bt, nowMsPre)) {
@@ -10230,8 +10272,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         return J({ ok: false, error: "份额 " + id + " 状态不可退（" + en.status + "）" }, 400);
       }
       const btLk = batches.find((x) => x && x.id === en.batchId);
-      if (btLk && btLk.status !== "open") {
+      if (en.status === "queued" && btLk && btLk.status !== "open") {
         return J({ ok: false, error: "份额 " + id + " 所属期次已发车，禁止退回！" }, 400);
+      }
+      if (en.status === "refund_requested" && btLk && btLk.status !== "open" && toBi(en.lpShares) > 0n) {
+        return J({ ok: false, error: "份额 " + id + " 已分配 LP 份额，禁止走发车前退回！" }, 400);
       }
       if (btLk && isBatchLaunchPlanActive(btLk, nowMs)) {
         return J({ ok: false, code: "BATCH_LAUNCH_LOCKED", error: "🚨 份额 " + id + " 所属期次（" + btLk.id + "）已冻结发车计划，禁止发车前锁定退币！" }, 409);
@@ -10524,6 +10569,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
 
     let vaultNonceBefore = null;
     let verifiedTxNonce = null;
+    let verifiedUnknown7702Delegate = "";
+    let verified7702State = "";
     if (phase === "broadcasting") {
       // Fable R10 B2：存在无交易哈希的发车或拆池 executing 锁时禁止并发发起退币广播，防推进专户 Nonce 造成死锁！
       const exLockChkRf = await findTxlessExecutingVaultOpStrict(kv);
@@ -10531,21 +10578,36 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       if (exLockChkRf.blocked) {
         return J({ ok: false, code: "VAULT_OP_EXECUTING", kind: exLockChkRf.kind, batchId: exLockChkRf.batchId, error: exLockChkRf.error }, 409);
       }
-      // Astra R7 B15：acquired -> broadcasting 前必须重新严格核验最新黑名单、争议状态与最新收款目标，防止锁单后拉黑/挂起/改派仍放行出款！
-      const [blBcR, enBcR] = await Promise.all([
+      // Astra R7 B15：acquired -> broadcasting 前必须重新严格核验最新黑名单、争议状态、lpShares、期次状态与最新收款目标，防止锁单后拉黑/挂起/发车/改派仍放行出款！
+      const [blBcR, enBcR, btBcR] = await Promise.all([
         loadBlacklistMapStrict(kv),
-        kvGetArrayStrict(kv, K_ENTRIES, "份额表")
+        kvGetArrayStrict(kv, K_ENTRIES, "份额表"),
+        kvGetArrayStrict(kv, K_BATCHES, "期次表")
       ]);
-      if (!blBcR.ok || !enBcR.ok) {
-        return J({ ok: false, error: blBcR.error || enBcR.error }, 503);
+      if (!blBcR.ok || !enBcR.ok || !btBcR.ok) {
+        return J({ ok: false, error: blBcR.error || enBcR.error || btBcR.error }, 503);
       }
+      const nowMsBc = Date.now();
       const enMapBc = new Map(enBcR.data.filter((e) => e && e.id).map((e) => [e.id, e]));
+      const btMapBc = new Map(btBcR.data.filter((x) => x && x.id).map((x) => [x.id, x]));
+      const reqBcAllowDel = isAddr(b.allowDelegate) ? low(b.allowDelegate) : "";
+      const bcChecks = [];
       for (const id of ids) {
         const cur = stRes.map[id];
         const liveEn = enMapBc.get(id);
         if (!liveEn) return J({ ok: false, code: "ENTRY_MISSING", error: "🚨 份额 " + id + " 在最新份额表中缺失，禁止广播退币！" }, 409);
         if (liveEn.status !== "queued" && liveEn.status !== "refund_requested") {
           return J({ ok: false, code: "ENTRY_STATUS_CHANGED", error: "🚨 份额 " + id + " 当前状态已变为 " + liveEn.status + "，严禁广播退币！" }, 409);
+        }
+        const liveBt = btMapBc.get(liveEn.batchId);
+        if (liveBt && isBatchLaunchPlanActive(liveBt, nowMsBc)) {
+          return J({ ok: false, code: "BATCH_LAUNCH_LOCKED", error: "🚨 期次 " + liveBt.id + " 已冻结发车计划，核销或作废计划前禁止广播退币！" }, 409);
+        }
+        if (liveEn.status === "queued" && liveBt && liveBt.status !== "open") {
+          return J({ ok: false, code: "BATCH_LAUNCHED", error: "🚨 份额 " + id + " 所属期次已发车，禁止广播发车前退币！" }, 409);
+        }
+        if (liveEn.status === "refund_requested" && liveBt && liveBt.status !== "open" && toBi(liveEn.lpShares) > 0n) {
+          return J({ ok: false, code: "LP_SHARES_ALLOCATED", error: "🚨 份额 " + id + " 已分配 LP 份额，禁止广播发车前退币！" }, 409);
         }
         if (liveEn.disputeHold) {
           return J({ ok: false, code: "DISPUTE_HOLD", error: "⏸ 争议暂缓拦截：份额 " + id + " 在锁单后已被挂起争议（" + (liveEn.disputeHold.reason || "先不退") + "），禁止进入广播！" }, 409);
@@ -10561,6 +10623,57 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         }
         if (low(cur.refundTo) !== expectedToNow) {
           return J({ ok: false, code: "REFUND_TARGET_CHANGED", error: "🚨 份额 " + id + " 的最新合法退币目标已变更为 " + expectedToNow + "（锁单目标 " + low(cur.refundTo) + "），严禁按旧授权广播，请重新核验！" }, 409);
+        }
+        if (isAddr(cur.allowUnknown7702Delegate) && ids.length !== 1) {
+          return J({ ok: false, code: "OVERRIDE_SINGLE_ONLY", error: "🚨 未知 EIP-7702 站长放行仅允许单笔退款，严禁混入批量广播！" }, 403);
+        }
+        if (reqBcAllowDel && isAddr(cur.allowUnknown7702Delegate) && reqBcAllowDel !== low(cur.allowUnknown7702Delegate)) {
+          return J({ ok: false, code: "DELEGATE_MISMATCH", error: "🚨 请求放行委托地址与锁单记录不一致，禁止广播！" }, 409);
+        }
+        bcChecks.push({ id, cur, liveEn, expectedToNow });
+      }
+      // 广播前批量实时复核收款钱包 EIP-7702 代码，消除锁单至广播间的 TOCTOU 窗口
+      const uniqBcDests = [...new Set(bcChecks.map((x) => x.expectedToNow))];
+      if (!uniqBcDests.length) {
+        return J({ ok: false, code: "EMPTY_DEST", error: "缺少合法退币收款地址" }, 400);
+      }
+      let bcCodes = [];
+      try {
+        bcCodes = await rpcBatch(uniqBcDests.map((a) => ({ method: "eth_getCode", params: [a, "latest"] })));
+      } catch (e) {
+        return J({ ok: false, code: "RPC_FAIL", error: "广播前读链复核收款地址代码失败，请 3 秒后重试" }, 502);
+      }
+      if (!Array.isArray(bcCodes) || bcCodes.length !== uniqBcDests.length) {
+        return J({ ok: false, code: "RPC_FAIL", error: "广播前批量读链返回数量异常，请 3 秒后重试" }, 502);
+      }
+      const bcCodeMap = {};
+      for (let i = 0; i < uniqBcDests.length; i++) {
+        const rawCode = bcCodes[i];
+        if (typeof rawCode !== "string" || !/^0x(?:[0-9a-fA-F]{2})*$/.test(rawCode)) {
+          return J({ ok: false, code: "BAD_CODE_RPC", error: "🚨 广播前读链返回地址代码格式非法（已熔断禁止发币）" }, 502);
+        }
+        bcCodeMap[uniqBcDests[i]] = rawCode;
+      }
+      for (const item of bcChecks) {
+        const chkBc7702 = inspectCodeEip7702(bcCodeMap[item.expectedToNow]);
+        if (!chkBc7702.ok) {
+          return J({ ok: false, code: chkBc7702.code, error: "🚨 收款地址 " + item.expectedToNow + "：" + chkBc7702.error }, 502);
+        }
+        if (chkBc7702.blocked) {
+          const allowBcDel = (ids.length === 1 && isAddr(item.cur.allowUnknown7702Delegate) && item.expectedToNow === low(item.liveEn.user)) ? low(item.cur.allowUnknown7702Delegate) : "";
+          const okBcOverride = Boolean(
+            chkBc7702.code === "UNKNOWN_EIP7702" &&
+            allowBcDel &&
+            (!reqBcAllowDel || reqBcAllowDel === allowBcDel) &&
+            low(chkBc7702.delegate) === allowBcDel
+          );
+          if (!okBcOverride) {
+            return J({ ok: false, code: chkBc7702.code, delegate: chkBc7702.delegate || "", error: "🚨 广播前链上紧急拦截：收款地址 " + item.expectedToNow + " " + chkBc7702.error }, 403);
+          }
+          verifiedUnknown7702Delegate = allowBcDel;
+          verified7702State = "override_match";
+        } else if (!verified7702State) {
+          verified7702State = "clean";
         }
       }
       // 若走 V2 合约，广播前再次链上核对 isExecutedBatch 防重
@@ -10644,7 +10757,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         return J({ ok: false, code: "BROADCAST_INDEX_FAIL", error: "🚨 持久化退款广播索引失败，已中止广播（请勿向钱包发币）：" + ((e && e.message) || e) }, 503);
       }
     }
-    return J({ ok: true, phase, refundTx: phase === "broadcasted" ? refundTx : "", count: ids.length, ...(vaultNonceBefore !== null ? { vaultNonceBefore } : {}) });
+    return J({ ok: true, phase, refundTx: phase === "broadcasted" ? refundTx : "", count: ids.length, ...(vaultNonceBefore !== null ? { vaultNonceBefore } : {}), ...(verified7702State ? { verified7702State } : {}), ...(verifiedUnknown7702Delegate ? { verifiedUnknown7702Delegate } : {}) });
   }
 
   // 4.15 批量/统一释放退款互斥锁（严守 K_RF_STATE：broadcasting/broadcasted 须经链上 V2 未执行或回滚实证方可释放，绝不允许空回执盲解锁！）
