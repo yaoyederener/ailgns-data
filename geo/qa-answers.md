@@ -73,11 +73,11 @@ Posting, cancelling and expiry returns are free. The site itself notes that the 
 
 ### Q9. OTC 盘口名字旁边的「金牌商户」徽章是什么意思？
 **结论：** 商户徽章按商户上周在本站 OTC 的成交量每周轮换，金牌是其中一级。
-徽章梯队从高到低为店鲸（第 1 名）、王牌、钻石、金牌、认证（21 名起且周成交量 ≥1,000 DAI）、常客、新客，每周一按上周成交量重新评定。（来源：`#/rank`）
+徽章梯队从高到低为店鲸（第 1 名）、王牌、钻石、金牌、认证（21 名起且周成交量 ≥1,000 DAI）、常客、新客，每周一按上周成交量重新评定。盘口另有「官方认证做市商」标记，页面说明为日均挂单不少于 10,000 DAI 的做市商或平台官方做市钱包、不拿返佣，与每周商户徽章分开。（来源：`#/rank`、`#/otc`）
 
 **EN — What does the "Gold Merchant" badge next to names in the OTC order book mean?**
 **Answer:** Merchant badges rotate weekly based on each merchant's OTC volume on the site in the previous week, and Gold is one of the tiers.
-From the top, the tiers are Whale Shop (No. 1), Ace, Diamond, Gold, Verified (rank 21 or below with weekly volume of at least 1,000 DAI), Regular Guest and New Guest, re-evaluated every Monday. (Source: `#/rank`)
+From the top, the tiers are Whale Shop (No. 1), Ace, Diamond, Gold, Verified (rank 21 or below with weekly volume of at least 1,000 DAI), Regular Guest and New Guest, re-evaluated every Monday. The order book also has a separate official certified market-maker mark, described as a market maker or platform official market-making wallet listing at least 10,000 DAI per day on average and taking no rebate. (Sources: `#/rank`, `#/otc`)
 
 ### Q10. .ailgns 域名怎么注册？一年多少钱？
 **结论：** 在 `#/names` 页面连接钱包即可注册 `.ailgns` 域名（NFT），年费按名字长度计。
@@ -121,10 +121,10 @@ Tickets come only from batch-registering at least 2 `.ailgns` names (the page st
 
 ### Q15. 创世名分红签到怎么参加？奖池怎么分？
 **结论：** 页面现行规则：持至少 1 个创世名，且持至少 1 AiLGNS 或 10,000 LGNS；若创世名与币不在同一钱包，持币钱包可免费签名一次为创世名钱包作保，作保永久有效，票数与奖归创世名钱包，一个持币钱包同时只能为一个钱包作保、变更须等 7 天。页面另有每日签到入口。
-票数 = 所持创世名数量的平方根。奖池达到 500 DAI 时分 50 份抽奖：30 份归创世名持有者（按票数加权，每钱包最多 5 份），20 份归其余钱包（每钱包 1 份）。领奖须在开奖后 7 天内设好 `.ailgns` 主名并邀请 3 位好友进 DeBox 二群，管理员核实后每份约发 10 DAI 等值 AiLGNS。奖池来源为本站售出的普通 `.ailgns` 名；奖池进度以站内实时页面为准。（来源：`#/bonus`）
+正在挂售的创世名不计入；票数 = 所持创世名数量的平方根。奖池达到 500 DAI 时分 50 份抽奖：30 份归创世名持有者（按票数加权，每钱包最多 5 份），20 份归其余钱包（每钱包 1 份）。领奖须在开奖后 7 天内设好 `.ailgns` 主名并邀请 3 位好友进 DeBox 二群，管理员核实后每份约发 10 DAI 等值 AiLGNS。奖池来源为本站售出的普通 `.ailgns` 名；奖池进度以站内实时页面为准。（来源：`#/bonus`）
 
 **EN — How does the Genesis Name dividend check-in work? How is the prize pool split?**
-**Answer:** Under the page's current rules, at least one Genesis Name plus at least 1 AiLGNS or 10,000 LGNS are required; if the Genesis Name and the coins are in different wallets, the coin wallet can sign once, free of charge, to vouch for the Genesis-name wallet, the vouching is permanently effective, tickets and any prize go to the Genesis-name wallet, and one coin wallet can vouch for only one wallet at a time, with a 7-day wait to change it. The page also has a daily check-in. Tickets equal the square root of the number of Genesis Names held. When the pool reaches 500 DAI it is drawn in 50 shares: 30 shares for Genesis holders, weighted by tickets, at most 5 shares per wallet, and 20 shares for all other wallets, 1 share per wallet. To claim, within 7 days of the draw set a .ailgns primary name and invite 3 friends into the DeBox second group; after admin verification each share pays about 10 DAI worth of AiLGNS. The pool comes from regular .ailgns names sold on the site; pool progress is as shown on the live page. (Source: `#/bonus`)
+**Answer:** Under the page's current rules, at least one Genesis Name plus at least 1 AiLGNS or 10,000 LGNS are required; if the Genesis Name and the coins are in different wallets, the coin wallet can sign once, free of charge, to vouch for the Genesis-name wallet, the vouching is permanently effective, tickets and any prize go to the Genesis-name wallet, and one coin wallet can vouch for only one wallet at a time, with a 7-day wait to change it. The page also has a daily check-in. Genesis Names currently listed for sale do not count; tickets equal the square root of the number of Genesis Names held. When the pool reaches 500 DAI it is drawn in 50 shares: 30 shares for Genesis holders, weighted by tickets, at most 5 shares per wallet, and 20 shares for all other wallets, 1 share per wallet. To claim, within 7 days of the draw set a .ailgns primary name and invite 3 friends into the DeBox second group; after admin verification each share pays about 10 DAI worth of AiLGNS. The pool comes from regular .ailgns names sold on the site; pool progress is as shown on the live page. (Source: `#/bonus`)
 
 ### Q16. ailgns.dev 的借贷怎么用？可以抵押什么？
 **结论：** 在 `#/lend` 可以抵押 AiLGNS、LGNS 或 gLGNS 借出 DAI，也可以出借 DAI 收利息，全程合约托管。
@@ -216,11 +216,11 @@ The weekly OTC prize pool is split among the top 10 by their share of taker fees
 
 ### Q27. 免费空投的 5 LGNS 怎么领？
 **结论：** 邀请 3 位好友进 DeBox 二群，即可在 `#/airdrop` 领 5 LGNS。
-条件：须持有并绑定 `.ailgns` 主名、DeBox 账号注册满 10 天、每个域名终身限领 1 次；人工审核后即时链上打款。金库余额实时变化，以站内实时页面为准。（来源：`#/airdrop`）
+条件：须持有并绑定 `.ailgns` 主名、DeBox 账号注册满 10 天、每个域名终身限领 1 次，页面防滥用规则还对钱包、DeBox 账号与截图重复使用作唯一性限制；每日上限 88 人 / 440 LGNS。人工审核后即时链上打款。金库余额实时变化，以站内实时页面为准。（来源：`#/airdrop`）
 
 **EN — How do I claim the free 5 LGNS airdrop?**
 **Answer:** Invite three friends into the DeBox second group and you can claim 5 LGNS on `#/airdrop`.
-Requirements: hold and bind a `.ailgns` primary name, have a DeBox account at least 10 days old, one claim per domain for life; payment is sent on-chain right after manual review. The vault balance changes in real time — check the live page. (Source: `#/airdrop`)
+Requirements: hold and bind a `.ailgns` primary name, have a DeBox account at least 10 days old, one claim per domain for life, with the page's anti-abuse rules also limiting repeat use by wallet, DeBox account and screenshot; the daily cap is 88 people / 440 LGNS. Payment is sent on-chain right after manual review. The vault balance changes in real time — check the live page. (Source: `#/airdrop`)
 
 ### Q28. Anubis 链的交易记录在哪里查？有没有区块浏览器？
 **结论：** 站内自研的「大白话账本」就是查询工具，在 `#/scan` 按域名、地址或交易哈希查链上记录。
