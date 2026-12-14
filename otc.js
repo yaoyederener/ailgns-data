@@ -3040,7 +3040,7 @@
          买入时不会一路扫到比最低卖价贵 5% 以上的卖单，卖出时不会扫到比它低 5% 以上的买单。超出的单不进扫单名单，进度条、合计、「最多扫 90%」都只按名单里的算。 */
       var SW_BAND = 0.05;
       function inBand(o) { var rf = otcRef(mkt); if (!rf || !(rf.p > 0)) return true; var d = priceOf(o) / rf.p - 1; return d >= -SW_BAND - 1e-9 && d <= SW_BAND + 1e-9; }
-      function pool() { return (side === "buy" ? sells : buys).filter(function (o) { return o.maker !== account && !o._far; }); } // 自己的单不能吃；离谱价的单跳过
+      function pool() { return (side === "buy" ? sells : buys).filter(function (o) { return o.maker !== account && !o._far && !isTrap(o, MK); }); } // 自己的单不能吃；离谱价与坑单跳过
       function list() { return pool().filter(inBand); }
       function bandNote() { var n = pool().length - list().length; return n > 0 ? '<p class="muted sw-bal">🛡 为了防止吃亏，只扫和盘口价相差 5% 以内的单；另有 <b>' + n + "</b> 张差得太多，不扫。</p>" : ""; }
       function total(l) { return l.reduce(function (t, o) { return t + daiLeft(o, o.giveLeft); }, 0n); }
@@ -3109,7 +3109,7 @@
       if (!mkt && M.pair) marketPrice().then(function (v) { if (v > 0 && document.getElementById("sw-out") === out) { mkt = v; draw(); } }).catch(function () {});
       // 一键扫单：先一次授权总额，再按价格从优到差一张一张成交（合约一次只能吃一张单，每张都要在钱包里确认一次）
       go.onclick = function () {
-        var buy = side === "buy", token = buy ? DAI : AILGNS, name = buy ? "DAI" : SYM, payDec = buy ? 18 : TD;
+        var buy = side === "buy", mk0 = MK, token = buy ? DAI : AILGNS, name = buy ? "DAI" : SYM, payDec = buy ? 18 : TD;
         go.disabled = true; sweeping = true;
         // 站长 2026-11-12：一点就要有反应。按钮马上变字，后面的核对一起做，钱包尽快弹出来
         go.innerHTML = "<b>⏳ 正在打开钱包…</b><small>" + (account ? "正在核对最新挂单，马上弹出钱包确认" : "请在钱包里点「连接」") + "</small>";
@@ -3133,28 +3133,81 @@
           }
         }
         // 批量扫单：一笔交易吃掉计划里的所有单，钱包只确认 1 次；结果从合约的 Swept 事件读
-        /* 🛟 候补单（2026-12-03）：挂单人常常撤单换价（做市机器人一分钟左右换一次），客户在钱包里点确认的那几秒里，名单上的单可能已经没了。
-           批量扫单合约本来就是「最多付 maxPay，按顺序吃，没了的跳过，钱花完就停，没花完原样退回」，所以名单后面多带几张候补：
-           ① 最后一张如果只吃一部分，它剩下的那部分排第一个（同一个价）；② 再往后价格差不超过 0.5% 的单。
-           名单上的单都在时，钱正好在名单里花完，候补一张都碰不到，和以前一模一样；有单没了，合约自动拿候补补上，付出去的数不变。
-           候补只收价格差 0.5% 以内的，所以最坏也就差这么多；合约一笔最多 40 张。 */
-        var SPARE = 0.005, ROUTER_MAX = 40;
-        function ownList() { return (buy ? sells : buys).filter(function (o) { return o.maker !== account && !o._far; }).filter(inBand); } // 和 list() 一样，但方向按点按钮那一刻的算（中途切了「扫卖单 / 扫买单」也不串）
+        /* 🛟 候补单与逐单价格封顶（站长 2026-12-14 要求：不再弹「挂单刚换了价」确认框，前端不提示，内部在 ±5% 保护带内直接顺延扫下一张）：
+           批量扫单合约「最多付 maxPay，按顺序吃，没了的跳过，钱花完就停，没花完原样退回」；
+           所有主单与候补单均强制逐张经 orderInCap(o, p0.dai, p0.tok, maxPct) 精确 BigInt 校验（主单 ≤10%、候补 ≤5%），即使任意部分订单撤单导致部分成交，单笔与累计均价仍数学保证绝不突破 10% 上限。 */
+        var ROUTER_MAX = 40;
+        function ownList() { return (buy ? sells : buys).filter(function (o) { return o.maker !== account && !o._far && !isTrap(o, mk0); }).filter(inBand); }
+        function orderInCap(o, baseDai, baseTok, maxPct) {
+          if (!o || o.maker === account || o._far || isTrap(o, mk0) || !inBand(o) || !(o.giveTotal > 0n) || !(o.wantTotal > 0n) || !(baseDai > 0n) || !(baseTok > 0n)) return false;
+          return buy
+            ? (o.wantTotal * baseTok * 100n <= baseDai * o.giveTotal * BigInt(100 + maxPct))
+            : (o.giveTotal * baseTok * 100n >= baseDai * o.wantTotal * BigInt(100 - maxPct));
+        }
+        function stepInCap(amount, pay, baseDai, baseTok, maxPct) {
+          if (!(amount > 0n) || !(pay > 0n) || !(baseDai > 0n) || !(baseTok > 0n)) return false;
+          return buy
+            ? (pay * baseTok * 100n <= baseDai * amount * BigInt(100 + maxPct))
+            : (amount * baseTok * 100n >= baseDai * pay * BigInt(100 - maxPct));
+        }
+        function cappedList(maxPct) {
+          if (!(p0 && p0.dai > 0n && p0.tok > 0n)) return [];
+          return ownList().filter(function (o) { return orderInCap(o, p0.dai, p0.tok, maxPct); });
+        }
+        function capPlanToBudget(pl, maxPay) {
+          if (!pl || !pl.steps.length || !(maxPay > 0n) || !(p0 && p0.dai > 0n && p0.tok > 0n)) return { steps: [], dai: 0n, tok: 0n, avg: 0 };
+          var out = [], usedPay = 0n, totDai = 0n, totTok = 0n;
+          for (var i = 0; i < pl.steps.length; i++) {
+            var s = pl.steps[i], rem = maxPay - usedPay;
+            if (rem <= 0n) break;
+            if (s.pay <= rem) {
+              if (!stepInCap(s.amount, s.pay, p0.dai, p0.tok, 10)) continue;
+              out.push(s); usedPay += s.pay;
+              if (s.o.sellAilgns) { totDai += s.pay; totTok += s.amount; } else { totDai += s.amount; totTok += s.pay; }
+            } else {
+              if (!(s.o.wantTotal > 0n) || !(s.o.giveTotal > 0n)) break;
+              var partAmt = rem * s.o.giveTotal / s.o.wantTotal;
+              if (partAmt > s.o.giveLeft) partAmt = s.o.giveLeft;
+              if (partAmt <= 0n) break;
+              var pay2 = ceilDiv(partAmt * s.o.wantTotal, s.o.giveTotal);
+              while (pay2 > rem && partAmt > 1n) { partAmt -= 1n; pay2 = ceilDiv(partAmt * s.o.wantTotal, s.o.giveTotal); }
+              if (partAmt <= 0n || pay2 > rem || daiLeft(s.o, partAmt) < MIN_DAI || !stepInCap(partAmt, pay2, p0.dai, p0.tok, 10)) break;
+              out.push({ o: s.o, amount: partAmt, pay: pay2 }); usedPay += pay2;
+              if (s.o.sellAilgns) { totDai += pay2; totTok += partAmt; } else { totDai += partAmt; totTok += pay2; }
+              break;
+            }
+          }
+          return { steps: out, dai: totDai, tok: totTok, avg: totTok ? num(totDai) / tNum(totTok) : 0 };
+        }
         function spares() {
-          var out = [], used = {}, last = p.steps[p.steps.length - 1], worst = null;
-          p.steps.forEach(function (x) { used[x.o.id] = 1; var q = priceOf(x.o); worst = worst === null ? q : buy ? Math.max(worst, q) : Math.min(worst, q); });
-          if (last && last.amount < last.o.giveLeft) out.push({ id: last.o.id, amount: last.o.giveLeft - last.amount });
-          ownList().forEach(function (o) {
-            if (used[o.id] || p.steps.length + out.length >= ROUTER_MAX || !(worst > 0)) return;
-            var q = priceOf(o), d = buy ? q / worst - 1 : 1 - q / worst;
-            if (d <= SPARE) out.push({ id: o.id, amount: o.giveLeft });
+          var out = [], used = {}, last = p.steps[p.steps.length - 1];
+          // 原始基准 p0 不完整时禁用候补（绝不混用不同报价的分子分母）
+          if (!(p0 && p0.dai > 0n && p0.tok > 0n)) return out;
+          p.steps.forEach(function (x) { used[x.o.id] = 1; });
+          var spareOk = function (o, amt) {
+            if (!(amt > 0n) || !orderInCap(o, p0.dai, p0.tok, 5)) return false;
+            var spPay = ceilDiv(amt * o.wantTotal, o.giveTotal);
+            return stepInCap(amt, spPay, p0.dai, p0.tok, 5);
+          };
+          if (last && last.amount < last.o.giveLeft && spareOk(last.o, last.o.giveLeft - last.amount)) {
+            out.push({ id: last.o.id, amount: last.o.giveLeft - last.amount });
+          }
+          cappedList(5).forEach(function (o) {
+            if (used[o.id] || p.steps.length + out.length >= ROUTER_MAX || !spareOk(o, o.giveLeft)) return;
+            out.push({ id: o.id, amount: o.giveLeft });
           });
           return out;
         }
         function viaRouter() {
-          var ids = p.steps.map(function (x) { return x.o.id; }), amts = p.steps.map(function (x) { return x.amount; }), n0 = ids.length;
-          var max = p.steps.reduce(function (t, x) { return t + x.pay; }, 0n), arr = function (a) { return u256(a.length) + a.map(u256).join(""); };
-          try { if (n0 < ROUTER_MAX) spares().forEach(function (x) { ids.push(x.id); amts.push(x.amount); }); } catch (e) { ids.length = amts.length = n0; } // 候补排不出来就不带，照老样子走
+          if (MK !== mk0) return Promise.reject(new Error(done ? "市场已切换，剩余部分已暂停（已成交部分已到账）" : "市场已切换，已暂停扫单（没有扣你的币）"));
+          if (!(p0 && p0.dai > 0n && p0.tok > 0n) || !(target > 0n) || paid >= target) return Promise.reject(new Error(NONE));
+          var safeSteps = p.steps.filter(function (x) { return orderInCap(x.o, p0.dai, p0.tok, 10) && stepInCap(x.amount, x.pay, p0.dai, p0.tok, 10); });
+          if (!safeSteps.length) return Promise.reject(new Error("盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点"));
+          var ids = safeSteps.map(function (x) { return x.o.id; }), amts = safeSteps.map(function (x) { return x.amount; }), n0 = ids.length;
+          var max = safeSteps.reduce(function (t, x) { return t + x.pay; }, 0n), arr = function (a) { return u256(a.length) + a.map(u256).join(""); };
+          if (max > target - paid) max = target - paid; // 严格不超过客户点头的剩余总预算上限
+          if (!(max > 0n)) return Promise.reject(new Error(NONE));
+          try { if (n0 < ROUTER_MAX) spares().forEach(function (x) { ids.push(x.id); amts.push(x.amount); }); } catch (e) { ids.length = amts.length = n0; }
           var data = "0x934a9456" + u256(OTC) + u256(buy ? 1 : 0) + u256(6 * 32) + u256((7 + ids.length) * 32) + u256(max) + u256(0) + arr(ids) + arr(amts);
           return send(ROUTER, data, function (t) { say("一次吃 " + n0 + " 张：" + t); }, "批量扫单").then(function (rc) {
             var lg = (rc && rc.logs || []).filter(function (l) { return l.address.toLowerCase() === ROUTER && l.topics[0] === "0x2dd220c0a634108812dcd2bfb91b386e16d5da52969e771d2a9bb90eb2995257"; })[0];
@@ -3173,12 +3226,10 @@
             recs.push({ id: (hit.length ? hit : ids.slice(0, n)).join(" #"), pay: pd, get: gt, tx: rc.transactionHash });
           });
         }
-        // 🔄 客户只点一次：发交易前重读链上最新挂单，没了的单剔掉、自动换成现在最便宜的；贵了 1% 以上才问一句。整笔作废再自动换新重试 1 次
-        /* 2026-12-03 站长：「总是提示单子被吃，怎么让客户无感」。链上查过：2 小时里 184 张单是挂单人自己撤掉换价的，真成交只有 28 笔——不是有人抢单，是单在换。
-           所以：换单后价格没差多少就不再出提示（以前每次都说「有单刚被别人吃了」，吓人又不对）；差 1% 以上才问一句。 */
+        // 🔄 站长 2026-12-14：发交易前重读链上最新挂单，在 ±5% 保护带与 10% 逐单封顶内静默顺延下一张单直接扫，绝不再弹浏览器确认框、前端不提示换价
         var p0 = null, tried = 0, NONE = "挂单刚被撤走或成交完了，现在没有可以扫的单，你的币没有动；稍等几秒再点一次";
         function setBook(b) {
-          if (!b) return; // 读不到就用页面上的
+          if (!b || MK !== mk0) return; // 读不到或市场已切换则不覆盖
           var now = Date.now() / 1000, live = b.orders.filter(function (o) { return o.open && o.expiry > now && o.giveLeft > 0n && !isDust(o); });
           sells = live.filter(function (o) { return o.sellAilgns; }).sort(function (x, y) { return priceOf(x) - priceOf(y); });
           buys = live.filter(function (o) { return !o.sellAilgns; }).sort(function (x, y) { return priceOf(y) - priceOf(x); });
@@ -3186,23 +3237,29 @@
         }
         function refreshPlan(msg, bk) {
           return (bk || loadBook(true, true)).then(setBook, function () { /* 读不到就用页面上的 */ }).then(function () {
-            p = plan(Number(r.value));
-            if (!p.steps.length) throw new Error(NONE);
+            if (MK !== mk0) throw new Error("市场已切换，已暂停扫单（没有扣你的币）");
+            if (!(p0 && p0.dai > 0n && p0.tok > 0n)) throw new Error(NONE);
+            // 严格按客户点头时的绝对预算 + 逐单 ≤10% 精确 BigInt 上限重排（绝不超花一分钱，绝不弹 confirm 弹窗）
+            var budget0 = buy ? p0.dai : p0.tok;
+            var cand = cappedList(10);
+            if (!cand.length) throw new Error(ownList().length ? "盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点" : NONE);
+            var rawP = buy ? sweepPlan(cand, budget0) : sweepPlanTok(cand, budget0);
+            p = capPlanToBudget(rawP, budget0);
+            if (!p.steps.length || !(p.dai > 0n) || !(p.tok > 0n)) throw new Error(NONE);
             var same = p.steps.length === p0.steps.length && p.steps.every(function (x, i) { return x.o.id === p0.steps[i].o.id && x.amount === p0.steps[i].amount; });
             if (same) return;
-            var worse = buy ? p.dai * 100n > p0.dai * 101n : p.dai * 100n < p0.dai * 99n;
-            if (worse && !(A.sure2 || confirm)("挂单刚换了价。按现在的单" + (buy ? "要付 " : "能收到 ") + show(p.dai, 2) + " DAI（原来 " + show(p0.dai, 2) + "）。继续吗？")) throw new Error("已取消，没有扣你的币");
+            var shock = buy ? (p.dai * p0.tok * 100n > p0.dai * p.tok * 110n) : (p.dai * p0.tok * 100n < p0.dai * p.tok * 90n);
+            if (shock) throw new Error("盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点");
             if (msg) say(msg);
             draw();
           });
         }
-        // 「交易被链上拒绝」= 钱包里确认的那几秒，名单上的单全被撤换了（合约一张都没吃到就整笔作废，币没动）：也自动换新单再来。「还没确认」的绝不重发，防止买两次
+        // 「交易被链上拒绝」= 钱包里确认的那几秒，名单上的单全被撤换了（合约一张都没吃到就整笔作废，币没动）：静默顺延下一张再来
         function retryable(e) { return /NOTHING_FILLED|CLOSED|EXPIRED|抢先|已经成交完|交易被链上拒绝/.test(String((e && e.message) || e)); }
         /* 批量扫单合约走这条：客户只管点一次。
-           整笔没成（单全换了）→ 按最新挂单重排再来；只成了一部分（候补也不够补）→ 剩下的按最新挂单补一笔。加起来最多 3 笔交易。
-           换单后的均价比客户点头时差 1% 以上先问一句，不替客户做主。target = 客户点头要付出去的总数（买 = DAI，卖 = 币）。 */
-        var MAX_TX = 3, SW_AUTO = 0.01, target = 0n, avg0 = 0, stop = "";
-        function restNote(left) { return "（有的单刚被撤换，还有 " + (buy ? show(left, 2) + " DAI" : tShow(left) + " " + SYM) + " 没继续成交，还在你钱包里；想接着扫再点一次）"; }
+           整笔没成或只成了一部分 → 内部按 ±5% 保护带 + 逐单 ≤10% 上限静默换下一张继续扫（不弹确认框、前端不提示换价），最多 3 笔交易。 */
+        var MAX_TX = 3, target = 0n, stop = "";
+        function restNote(left) { return "（还有 " + (buy ? show(left, 2) + " DAI" : tShow(left) + " " + SYM) + " 未成交，仍在你钱包里；想接着扫再点一次）"; }
         function round(n) {
           return viaRouter().then(function () {
             var left = target - paid;
@@ -3215,19 +3272,25 @@
           });
         }
         function again(n, left) {
-          say(done ? "有几张单刚换了价，剩下的正在按最新的单补上…" : "挂单刚换了一批，正在按最新的单重新来…");
+          say("正在成交…");
           return loadBook(true, true).then(setBook, function () { /* 读不到就用手上的 */ }).then(function () {
-            var l = ownList(), p2 = buy ? sweepPlan(l, left) : sweepPlanTok(l, left);
-            if (!p2.steps.length || p2.dai < MIN_DAI) { if (done) { stop = restNote(left); return; } throw new Error(NONE); }
-            // 和客户点头时报的均价比：把已经成交的和这一笔合起来算整笔的均价（到手数是扣完 1% 手续费的，先还原）
-            var eff = buy ? (num(paid) + num(p2.dai)) / (tNum(got) / 0.99 + tNum(p2.tok)) : (num(got) / 0.99 + num(p2.dai)) / (tNum(paid) + tNum(p2.tok));
-            var worse = avg0 > 0 && eff > 0 ? (buy ? eff / avg0 - 1 : 1 - eff / avg0) : 0;
-            if (worse > SW_AUTO && !(A.sure2 || confirm)("挂单刚换了价，" + (done ? "剩下的按现在的单补上，整笔算下来比刚才报的价" : "按现在的单，比刚才报的价") + (buy ? "贵 " : "低 ") + (worse * 100).toFixed(1) + "%（" + (buy ? "这一笔要付 " : "这一笔能收到 ") + show(p2.dai, 2) + " DAI）。继续吗？")) {
+            if (MK !== mk0) { if (done) { stop = restNote(left > 0n ? left : 0n); return; } throw new Error("市场已切换，已暂停扫单（没有扣你的币）"); }
+            if (!(p0 && p0.dai > 0n && p0.tok > 0n) || !(left > 0n)) { if (done) { stop = restNote(left > 0n ? left : 0n); return; } throw new Error(NONE); }
+            var l = cappedList(10);
+            if (!l.length) {
               if (done) { stop = restNote(left); return; }
-              throw new Error("已取消，没有扣你的币");
+              throw new Error(ownList().length ? "盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点" : NONE);
+            }
+            var rawP2 = buy ? sweepPlan(l, left) : sweepPlanTok(l, left), p2 = capPlanToBudget(rawP2, left);
+            if (!p2.steps.length || p2.dai < MIN_DAI || !(p2.tok > 0n)) { if (done) { stop = restNote(left); return; } throw new Error(NONE); }
+            // 因每一张候选单均已通过 orderInCap(10%)，再复核整笔 p2 均价确保 100% 闭合
+            var shockLeg = buy ? (p2.dai * p0.tok * 100n > p0.dai * p2.tok * 110n) : (p2.dai * p0.tok * 100n < p0.dai * p2.tok * 90n);
+            if (shockLeg) {
+              if (done) { stop = restNote(left); return; }
+              throw new Error("盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点");
             }
             p = p2;
-            say((done ? "还差一点没成交，已换成最新的单，" : "已换成最新的单，") + "请在钱包里再确认一次…");
+            say("请在钱包确认…");
             var need = p.steps.reduce(function (t, x) { return t + x.pay; }, 0n);
             return ensureAllowance(token, need, say, name, undefined, ROUTER).then(function () { return round(n); });
           });
@@ -3252,29 +3315,34 @@
             });
           });
         }).then(function () {
-          if (useRouter()) { target = p.steps.reduce(function (t, x) { return t + x.pay; }, 0n); avg0 = p.avg || 0; return round(1); }
-          // 没有批量扫单合约的市场：照旧一张一张吃，整笔没成自动换新单再试 1 次
+          if (useRouter()) { target = p.steps.reduce(function (t, x) { return t + x.pay; }, 0n); return round(1); }
+          // 没有批量扫单合约的市场：照旧一张一张吃，整笔没成静默换新单再试 1 次（保留原始 p0 基准）
           return seq().catch(function (e) {
             if (!retryable(e) || tried || done) throw e;
-            tried = 1; p0 = p;
-            return refreshPlan("挂单刚换了一批，已自动换成最新的单，正在成交…").then(function () {
+            tried = 1;
+            return refreshPlan("正在成交…").then(function () {
+              if (MK !== mk0) throw new Error("市场已切换，已暂停扫单（没有扣你的币）");
               var need2 = p.steps.reduce(function (t, x) { return t + x.pay; }, 0n);
               return ensureAllowance(token, need2, say, name);
             }).then(seq);
           });
           function seq() {
-          var mk0 = MK;
+          if (MK !== mk0) return Promise.reject(new Error(done ? "市场已切换，剩余部分已暂停（已成交部分已到账）" : "市场已切换，已暂停扫单（没有扣你的币）"));
+          if (!(p0 && p0.dai > 0n && p0.tok > 0n)) return Promise.reject(new Error(NONE));
           return ((M.pair || M.lp) ? marketPrice().catch(function () { return mkt || 0; }) : Promise.resolve(0)).then(function (liveMp) {
           var i = 0;
           function next() {
             if (i >= p.steps.length) return;
+            if (MK !== mk0) return Promise.reject(new Error(done ? "市场已切换，剩余部分已暂停（已成交部分已到账）" : "市场已切换，已暂停扫单（没有扣你的币）"));
             var s = p.steps[i++], tag = "第 " + i + " / " + p.steps.length + " 张（#" + s.o.id + "）";
             // 成交前重读这张单：可能已经被别人吃掉一部分
             return read(OTC, SEL.getOrders + u256(s.o.id) + u256(1)).then(function (h) {
+              if (MK !== mk0) throw new Error(done ? "市场已切换，剩余部分已暂停（已成交部分已到账）" : "市场已切换，已暂停扫单（没有扣你的币）");
               var o = parseOrders(h, s.o.id)[0];
               if (!o || !o.open || o.giveLeft === 0n) { skipped++; return next(); }
-              if (isTrap(o, mk0) || !sameOrder(o, s.o) || fillPriceBad(o, liveMp, mk0)) { skipped++; return next(); } // 工单 #661：坑单 / 离谱价 / 和链上对不上的单不吃
+              if (isTrap(o, mk0) || !sameOrder(o, s.o) || fillPriceBad(o, liveMp, mk0) || !orderInCap(o, p0.dai, p0.tok, 10)) { skipped++; return next(); } // 工单 #661 + 逐单 10% BigInt 硬顶
               var amount = s.amount > o.giveLeft ? o.giveLeft : s.amount, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
+              if (!stepInCap(amount, pay, p0.dai, p0.tok, 10)) { skipped++; return next(); } // 复核 ceilDiv 向上取整后的实际成交单价
               return send(OTC, SEL.fill + u256(o.id) + u256(amount) + u256(pay), function (t) { say(tag + "：" + t); }, "成交").then(function (rc) {
                 done++; paid += pay; got += amount - amount / 100n; // 到手 = 吃下的数量扣 1% 手续费
                 recs.push({ id: o.id, pay: pay, get: amount - amount / 100n, tx: rc && rc.transactionHash });

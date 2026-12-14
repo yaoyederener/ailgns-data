@@ -10273,5 +10273,10 @@
   "客户坚持原路退 · 站长强制放行": "User Insists · Owner Override",
   "已确认客户本人坚持原路退回至含未知 EIP-7702 委托地址，且已告知风险": "Confirmed user insists on original-address refund to an address with an unknown EIP-7702 delegate and has been warned of risks",
   "已锁定 3 分钟防并发/防客户中途撤销 · 请逐项勾选 4 重确认后解锁发币：": "Locked for 3 min against race/cancel — check all 4 boxes to unlock sending:",
-  "四重确认无误 · 原路转出": "4x Confirmed · Refund to Original"
+  "四重确认无误 · 原路转出": "4x Confirmed · Refund to Original",
+  "盘口价格波动超过 10%，已暂停扫单（没有扣你的币），请确认最新价格后再点": "Orderbook price moved over 10%, sweep paused with no funds spent. Please check the latest price and retry",
+  "市场已切换，已暂停扫单（没有扣你的币）": "Market switched, sweep paused with no funds spent",
+  "正在成交…": "Executing trade…",
+  "请在钱包确认…": "Please confirm in wallet…",
+  "市场已切换，剩余部分已暂停（已成交部分已到账）": "Market switched, remaining sweep paused (filled portion already settled)"
 }
