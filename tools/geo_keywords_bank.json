@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-14T17:04:56Z",
+  "updated_utc": "2026-12-15T05:03:39Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2067,
+    "total_unique_keywords": 2066,
     "by_lang": {
-      "zh": 1424,
-      "en": 428,
+      "zh": 1423,
+      "en": 429,
       "ko": 123,
-      "hi": 92
+      "hi": 91
     },
     "existing_reference_slugs": 81,
     "faq_questions": 116,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 109,
+      "zh": 108,
       "en": 47,
-      "ko": 36,
-      "hi": 51
+      "ko": 35,
+      "hi": 49
     }
   },
   "pending_clusters": [],
@@ -988,8 +988,8 @@
       "https anubis origindefi io",
       "AnubiS公链在全球公链排名",
       "anubis chain是什么意思",
-      "awakehelix.io",
       "awake helix",
+      "awakehelix.io",
       "awakehelix什么意思",
       "awake helix protocol",
       "awake helix genesis plan",
@@ -1011,17 +1011,17 @@
       "奥拉丁货币最新消息",
       "奥拉丁诈骗案的详细经过",
       "奥拉丁的最新公告",
-      "奥拉丁币今天大涨原因",
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
+      "奥拉丁是骗局吗",
       "奥拉丁官网",
       "奥拉丁origin官网",
       "origin奥拉丁官网",
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
+      "奥拉丁中国官方网站",
       "奥拉丁的最新官方消息",
-      "奥拉丁助手",
       "起源LGNS",
       "起源LGNS官网",
       "起源lgns币是资金盘吗",
@@ -1039,7 +1039,6 @@
       "阿努比斯链怎么不让交易",
       "阿努比斯链2026香港web3节主赞助商",
       "阿努比斯公链的技术优势是什么",
-      "觉醒AwakeLGNS工作站",
       "lgns 质押",
       "lgns质押",
       "LGNS质押和不质押哪个好",
@@ -1151,7 +1150,6 @@
       "anubis swap",
       "rocket swap anubis",
       "오리진 디파이",
-      "오리진 lgns 코인",
       "오리진 lgns",
       "오리진 lgns 디시",
       "오리진 lgns 스테이 킹",
@@ -1176,7 +1174,6 @@
       "origin lgns login",
       "origin lgns login app",
       "origin lgns website login",
-      "origin lgns website login app",
       "origin lgns website login password",
       "origin lgns website wallet login",
       "awake helix",
@@ -1187,9 +1184,10 @@
       "awake helix.io",
       "awakehelix.io",
       "lgns token kya hai",
+      "lgns token kya hai in hindi",
+      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
-      "lgns token ka price kya hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
       "lgns coin price in india today",
@@ -1211,10 +1209,8 @@
       "origin lgns coin price today",
       "lgns swap",
       "lgns price",
-      "lgns coin price",
-      "lgns price today",
-      "lgns coin",
-      "lgns rate"
+      "lgns contract address",
+      "lgns kya hai"
     ]
   },
   "keywords": [
@@ -1576,7 +1572,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "AiLGNS LP Carpool (541 Split) Guide: AiLGNS-Only 50% Net Share, Verified Vault & Pre-Launch Refunds",
+      "keyword": "AiLGNS LP Carpool (541 Split) Guide: AiLGNS-Only Channel, Per-Pool Time-Weighted Payouts & 0-Gas Refunds",
       "lang": "en",
       "slug": "ailgns-lp-match-single-token-carpool-guide",
       "url": "https://ailgns.dev/reference/en/ailgns-lp-match-single-token-carpool-guide/",
@@ -1591,6 +1587,13 @@
     },
     {
       "keyword": "ailgns lp carpool kya hai",
+      "lang": "en",
+      "slug": "ailgns-lp-match-single-token-carpool-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns lp match time weighted settlement",
       "lang": "en",
       "slug": "ailgns-lp-match-single-token-carpool-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/",
@@ -4308,7 +4311,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "AiLGNS LP कारपूल (541 स्प्लिट) गाइड: AiLGNS-ओनली 50% नेट शेयर, वेरिफाइड वॉल्ट और प्री-लॉन्च रिफंड",
+      "keyword": "AiLGNS LP कारपूल (541 स्प्लिट) गाइड: AiLGNS-ओनली चैनल, सिंगल-पूल मिलीसेकंड सेटलमेंट और 0-Gas रिफंड",
       "lang": "hi",
       "slug": "ailgns-lp-match-single-token-carpool-guide",
       "url": "https://ailgns.dev/reference/hi/ailgns-lp-match-single-token-carpool-guide/",
@@ -4553,14 +4556,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "lgns coin",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price chart",
       "lang": "hi",
       "slug": null,
@@ -4672,7 +4667,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns price in inr",
+      "keyword": "lgns contract address",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4680,7 +4675,15 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns rate",
+      "keyword": "lgns kya hai",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns price in inr",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4696,7 +4699,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka price kya hai",
+      "keyword": "lgns token ka rate kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4704,7 +4707,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token ka rate kya hai",
+      "keyword": "lgns token kya hai in hindi",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4792,14 +4795,6 @@
     },
     {
       "keyword": "origin lgns website login",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "origin lgns website login app",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4998,7 +4993,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AiLGNS LP 카풀(541 배분) 가이드: AiLGNS 전용 50% 순수익, 전용 지갑 검증 및 출발 전 환불",
+      "keyword": "AiLGNS LP 카풀(541 배분) 가이드: AiLGNS 우선 매칭, 풀별 밀리초 가중 정산 및 출발 전 환불",
       "lang": "ko",
       "slug": "ailgns-lp-match-single-token-carpool-guide",
       "url": "https://ailgns.dev/reference/ko/ailgns-lp-match-single-token-carpool-guide/",
@@ -5983,7 +5978,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AiLGNS LP 拼车（541 分账）怎么玩？专收 AiLGNS 50% 净收益、专户核验与发车前退款",
+      "keyword": "AiLGNS LP 拼车（541 分账）怎么玩？专收 AiLGNS、单池毫秒加权结算与发车前退款",
       "lang": "zh",
       "slug": "ailgns-lp-match-single-token-carpool-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/",
@@ -7506,6 +7501,13 @@
     },
     {
       "keyword": "lp 拼车 专收 ailgns 50%",
+      "lang": "zh",
+      "slug": "ailgns-lp-match-single-token-carpool-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "lp 拼车 单池独立核算 在池时长加权",
       "lang": "zh",
       "slug": "ailgns-lp-match-single-token-carpool-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/",
@@ -10627,7 +10629,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁助手",
+      "keyword": "奥拉丁中国官方网站",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -10659,14 +10661,6 @@
     },
     {
       "keyword": "奥拉丁官网链接网址",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "奥拉丁币今天大涨原因",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -14488,14 +14482,6 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
-    },
-    {
-      "keyword": "觉醒AwakeLGNS工作站",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "解冻",
