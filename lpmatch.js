@@ -5358,7 +5358,12 @@
     return '<div class="lm-pb2">' + aHtml + bHtml + "</div>";
   }
 
-  function paintBody() {
+  function paintBody(skipWire) {
+    paintBodyInner();
+    if (!skipWire) wire();
+  }
+
+  function paintBodyInner() {
     var body = document.getElementById("lm-body"); if (!body) return;
     if (isAdminRoute()) {
       tab = "admin";
@@ -6760,7 +6765,7 @@
     return '<div class="lm-settles"><div class="en-sec-h"><b>📢 ' + T("历期 541 分账公示") + "</b></div>" + rows + "</div>";
   }
 
-  function paintAll() { paintHero(); paintTabs(); paintBody(); wire(); ensureCountdownTimer(); }
+  function paintAll() { paintHero(); paintTabs(); paintBody(true); wire(); ensureCountdownTimer(); }
 
   function wire() {
     var root = document.getElementById("lm-root"); if (!root) return;
