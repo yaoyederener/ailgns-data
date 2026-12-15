@@ -1024,7 +1024,37 @@
         return;
       }
       admData = d;
-      var cfg = d.cfg || {}, addrs = cfg.addrs || {}, fx = d.fxWindow || {}, st = d.stats || {}, px = d.prices || {};
+      var cfg = d.cfg || {}, addrs = cfg.addrs || {}, fx = d.fxWindow || {}, st = d.stats || {}, px = d.prices || {}, bot = d.botState || {};
+      var botAgeSec = bot.updatedAt ? Math.max(0, Math.round((Number(d.now || Date.now()) - Number(bot.updatedAt)) / 1000)) : -1;
+      var botOnline = botAgeSec >= 0 && botAgeSec <= 300;
+      var botBal = bot.baxsBal || {};
+      var botBadge = bot.circuitOpen
+        ? '<span class="cnh-st warn">🛑 已安全熔断</span>'
+        : bot.pausedByAdmin
+          ? '<span class="cnh-st wait">⏸ 已远程暂停</span>'
+          : botOnline
+            ? ('<span class="cnh-st ok">🟢 7×24 在线 · ' + (bot.mode === "live" ? "实盘全自动" : "模拟演练") + "</span>")
+            : '<span class="cnh-st muted">⚪ 未连接 / 离线</span>';
+      var botCard =
+        '<div class="cnh-bot-card' + (bot.circuitOpen ? " danger" : (bot.pausedByAdmin ? " paused" : (botOnline ? " online" : ""))) + '">' +
+          '<div class="cnh-bot-hd">' +
+            '<div><b>🤖 Mac mini 7×24 全自动打款引擎</b> ' + botBadge + '</div>' +
+            '<div class="cnh-bot-acts">' +
+              (bot.pausedByAdmin || bot.circuitOpen
+                ? '<button type="button" class="cnh-mini pri" id="ca-bot-resume">▶ 恢复自动打款' + (bot.circuitOpen ? "并解除熔断" : "") + "</button>"
+                : '<button type="button" class="cnh-mini warn" id="ca-bot-pause">⏸ 远程一键急停</button>') +
+            "</div>" +
+          "</div>" +
+          '<div class="cnh-bot-grid">' +
+            '<div><small>窗口状态</small><b>A出款 ' + (bot.workerAOk ? "🟢" : "⚪") + " · B审计 " + (bot.workerBOk ? "🟢" : "⚪") + "</b></div>" +
+            '<div><small>BAXS 可用 CNH 池</small><b class="ok">¥' + num(botBal.cnh, 2) + (botBal.cnhFrozen > 0 ? (" <small>冻 ¥" + num(botBal.cnhFrozen, 0) + "</small>") : "") + "</b></div>" +
+            '<div><small>BAXS USD / USDT</small><b>$' + num(botBal.usd, 2) + " / " + num(botBal.usdt, 2) + " U</b></div>" +
+            '<div><small>今日自动已付 / 心跳</small><b>¥' + num(bot.dailyAutoCnh, 2) + " · " + (botAgeSec >= 0 ? (botAgeSec < 60 ? (botAgeSec + "秒前") : (Math.round(botAgeSec / 60) + "分钟前")) : "未上报") + "</b></div>" +
+          "</div>" +
+          (bot.circuitOpen ? ('<p class="cnh-bot-err">🛑 熔断原因：' + esc(bot.circuitReason || "未知异常") + "</p>") : "") +
+          (bot.pausedByAdmin && bot.pauseReason ? ('<p class="cnh-bot-note">⏸ 暂停备注：' + esc(bot.pauseReason) + "</p>") : "") +
+          (bot.note ? ('<p class="cnh-bot-note">📝 ' + esc(bot.note) + "</p>") : "") +
+        "</div>";
       var allOrds = d.orders || [];
       var shown = allOrds.filter(function (o) {
         if (admFilter === "pending") return o.status === "pending_usdt" || o.status === "paid_usdt" || o.status === "usdt_received" || o.status === "baxs_processing";
@@ -1049,6 +1079,7 @@
             '<span>Anubis 链上实时价：<b>AiLGNS $' + num(px.AiLGNS, 2) + '</b> · <b>LGNS $' + num(px.LGNS, 4) + '</b> · BAXS 换汇窗口 <b>' + esc(fx.windowText || "09:00–07:59 HKT") + '</b>（当前 ' + (fx.open ? "🟢 开放中" : "🟡 休市") + '）· 大陆个人卡 <b>0 CNH</b>。</span>' +
             '<span class="warn">⚠️ BAXS 提醒：商业注册证书将于 2026-12-31 到期，请及时在 BAXS 后台更新。</span>' +
           "</div>" +
+          botCard +
 
           '<div class="cnh-akpis">' +
             '<div><small>总测试单</small><b>' + (st.total || 0) + " 笔</b></div>" +
@@ -1122,6 +1153,8 @@
                       '<span>实收 <b>' + fmtTok(tokAmt, sym) + " " + esc(sym) + "</b>（" + esc(o.net === "ANUBIS" ? "Anubis" : o.net) + " · 折合 $" + num(o.usdt, 2) + "）</span>" +
                       '<span>→ 预计打款 <b class="ok">¥' + num(estCnh, 2) + " CNH</b></span>" +
                       '<span>哈希：' + txLinkHtml(o.net, o.txHash) + "</span>" +
+                      (o.baxsRef || o.baxsStatus ? ('<span>BAXS：<b>' + esc(o.baxsRef || "待生成") + "</b>" + (o.baxsStatus ? (" · " + esc(o.baxsStatus)) : "") + "</span>") : "") +
+                      (o.visionCheck && o.visionCheck.model ? ('<span>👁 本地视觉双审：' + esc(o.visionCheck.model) + "</span>") : "") +
                     "</div>" +
                     '<div class="cnh-rec-grid">' +
                       '<div><small>收款人姓名</small><b>' + esc(r.name) + '</b><button type="button" class="cnh-cp1" data-cp-i="' + idx + '" data-cp-f="name">复制</button></div>' +
@@ -1152,6 +1185,18 @@
 
       if (g("ca-an-def")) {
         g("ca-an-def").onclick = function () { if (g("ca-an-addr")) g("ca-an-addr").value = DEFAULT_ANUBIS_WAL; };
+      }
+      if (g("ca-bot-pause")) {
+        g("ca-bot-pause").onclick = function () {
+          adminPost({ action: "admin_bot_pause", paused: true, reason: "站长在 #/cnh/admin 手动急停" }, g("ca-bot-pause"), id);
+        };
+      }
+      if (g("ca-bot-resume")) {
+        g("ca-bot-resume").onclick = function () {
+          var payload = { action: "admin_bot_pause", paused: false, clearCircuit: !!bot.circuitOpen };
+          if (bot.circuitOpen && bot.ctrlUpdatedAt !== undefined) payload.expectedCtrlUpdatedAt = Number(bot.ctrlUpdatedAt || 0);
+          adminPost(payload, g("ca-bot-resume"), id);
+        };
       }
 
       var updateAdmEst = function () {
