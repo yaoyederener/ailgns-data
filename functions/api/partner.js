@@ -59,7 +59,7 @@ export async function onRequestGet(ctx) {
   let out = await kv.get("ptn:res2", "json").catch(() => null);
   const age = out ? (Date.now() - (out.at || 0)) : Infinity;
   // 节流 + 归属 token 短锁（首次冷启动无缓存也遵循锁防并发撞车；KV 锁为尽力节流，底层扫描已独立按块水位幂等防重）
-  const shouldSyncBuild = !out || age > 5 * 60e3 || (wantFresh && age > 15e3);
+  const shouldSyncBuild = !out || out.revVer !== 2 || age > 5 * 60e3 || (wantFresh && age > 15e3);
   if (shouldSyncBuild) {
     const locked = await kv.get("ptn:lock").catch(() => null);
     if (locked) {

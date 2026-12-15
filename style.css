@@ -3549,7 +3549,22 @@ table.book.buys tbody tr { --bkc: rgba(14,203,129,.13); } table.book.sells tbody
 .ptn-share { display: flex; gap: 2px; height: 12px; border-radius: 6px; overflow: hidden; margin: 8px 0 6px; }
 .ptn-lg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: #4a4470; } .ptn-lg span { white-space: nowrap; }
 .ptn-lg i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
-.ptn-share i.s-otc, .ptn-lg i.s-otc, .ptn-br i.s-otc { background: #7c5cff; } .ptn-share i.s-nm, .ptn-lg i.s-nm, .ptn-br i.s-nm { background: #2fa37a; }
+.ptn-share i.s-otc, .ptn-lg i.s-otc, .ptn-br i.s-otc { background: #7c5cff; } .ptn-share i.s-lpm, .ptn-lg i.s-lpm, .ptn-br i.s-lpm { background: #0d9488; } .ptn-share i.s-nm, .ptn-lg i.s-nm, .ptn-br i.s-nm { background: #2fa37a; }
+.ptn-hero-top { margin: 4px 0 4px !important; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, .72); border: 1px solid rgba(10, 122, 82, .16); font-size: 13px !important; color: #124032 !important; line-height: 1.45; }
+.ptn-hero-top b { color: #0a7a52; }
+.ptn-fr.is-top1 { background: linear-gradient(90deg, rgba(13, 148, 136, .06), rgba(124, 92, 255, .04)); border-radius: 10px; padding: 8px 8px; margin: 0 -4px 4px; border-bottom: 1px solid #e6dcff; }
+.ptn-rk-mv { display: inline-block; font-style: normal; font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-left: 4px; vertical-align: 1px; white-space: nowrap; }
+.ptn-rk-mv.up { background: #e8fbf2; color: #0a7a52; }
+.ptn-rk-mv.dn { background: #fef2f2; color: #b91c1c; }
+.ptn-rk-mv.new { background: #fff7ed; color: #c2410c; }
+.ptn-rk-mv.same { background: #f3f0ff; color: #7c72a6; font-weight: 500; }
+.ptn-fr-sub i.up { font-style: normal; color: #15803d; font-weight: 700; }
+.ptn-fr-sub i.down { font-style: normal; color: #b91c1c; font-weight: 700; }
+.ptn-fnote.lpm { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; padding: 7px 10px; border-radius: 10px; }
+.ptn-fnote.lpm b { color: #047857; }
+.ptn-day-d { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ptn-day-top { display: inline-block; width: fit-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10.5px !important; font-weight: 600; color: #4b2fb0 !important; background: #f3ecff; padding: 1px 6px; border-radius: 999px; line-height: 1.35; }
+.ptn-dd-rk { font-size: 11.5px; font-weight: 700; color: #5b48a8; background: #f4f0ff; padding: 5px 8px; border-radius: 8px; margin-bottom: 6px; }
 .ptn-share i.s-mem, .ptn-lg i.s-mem, .ptn-br i.s-mem { background: #e0a23a; } .ptn-share i.s-oth, .ptn-lg i.s-oth, .ptn-br i.s-oth { background: #9aa3b5; }
 .ptn-l { border: 1px solid #e6dcff; border-radius: 12px; overflow: hidden; background: #fff; }
 .ptn-lh, .ptn-day > summary { display: grid; grid-template-columns: 1.2fr 1.2fr 1.2fr .8fr; gap: 6px; align-items: baseline; padding: 9px 10px; font-size: 13px; }
@@ -3613,7 +3628,9 @@ table.book.buys tbody tr { --bkc: rgba(14,203,129,.13); } table.book.sells tbody
   .ptn-fdet-btn { padding: 5px 9px; font-size: 11.5px; }
   .ptn-fh, .ptn-fr-top { grid-template-columns: 1.55fr .65fr .6fr 1fr; font-size: 12px; gap: 4px; }
   .ptn-fr-n { font-size: 12.5px; }
-  .ptn-lh.ptn-lh5, .ptn-day > summary.ptn-lh5 { grid-template-columns: 1.05fr 1fr .75fr .9fr .65fr; font-size: 12px; padding: 8px 7px; gap: 4px; }
+  .ptn-lh.ptn-lh5, .ptn-day > summary.ptn-lh5 { grid-template-columns: 1.3fr .85fr .7fr .8fr .55fr; font-size: 12px; padding: 8px 6px; gap: 4px; }
+  .ptn-dd p.ptn-g { flex-wrap: wrap; gap: 4px 10px; }
+  .ptn-dd p.ptn-g > span:last-child { flex: 1 0 auto; }
 }
 .ptn-lh { background: #f6f2ff; color: #6b5aa6; font-size: 12px; }
 .ptn-lh span:not(:first-child), .ptn-day > summary > span:not(:first-child) { text-align: right; }
@@ -3630,7 +3647,11 @@ table.book.buys tbody tr { --bkc: rgba(14,203,129,.13); } table.book.sells tbody
 .ptn-dd p.ptn-g { margin: 10px 0 3px; align-items: baseline; } .ptn-dd p.ptn-g > span:first-child { color: #191839; font-weight: 700; } .ptn-dd p.ptn-g > span:last-child > b { font-size: 14px; color: #0a7a52; }
 .ptn-pc { font-style: normal; font-weight: 400; font-size: 11px; color: #6b5aa6; background: #efe8ff; border-radius: 8px; padding: 0 5px; margin-left: 2px; }
 .ptn-br { height: 3px; border-radius: 2px; background: #efe8ff; overflow: hidden; margin: 0 0 5px; } .ptn-br i { display: block; height: 100%; border-radius: 2px; background: #9aa3b5; }
-.ptn-dd p.ptn-sb { margin: 3px 0 3px 8px; padding-left: 8px; border-left: 2px solid #e6dcff; font-size: 12px; } .ptn-dd p.ptn-sb > span:first-child { flex: 1 1 auto; min-width: 0; color: #6b6590; } .ptn-dd p.ptn-sb > span:last-child { flex: none; max-width: 62%; }
+.ptn-dd p.ptn-sb, .ptn-fr p.ptn-sb { margin: 4px 0 3px 8px; padding-left: 8px; border-left: 2px solid #e6dcff; font-size: 12px; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.ptn-dd p.ptn-sb > span:first-child, .ptn-fr p.ptn-sb > span:first-child { flex: 1 1 auto; min-width: 0; color: #6b6590; line-height: 1.45; }
+.ptn-dd p.ptn-sb > span:last-child, .ptn-fr p.ptn-sb > span:last-child { flex: none; max-width: 60%; text-align: right; color: #191839; font-variant-numeric: tabular-nums; }
+.ptn-fr p.ptn-sb small { display: block; color: #8a7fb0; font-size: 11px; margin-top: 1px; }
+.ptn-fr p.ptn-sb a { color: #5b3fd9; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .ptn-dd p.ptn-z { display: block; color: #8a7fb0; font-size: 11.5px; margin: 8px 0 0; }
 .ptn-dd p.ptn-tt { margin-top: 10px; padding-top: 9px; border-top: 1px solid #e6dcff; } .ptn-dd p.ptn-tt > span:last-child > b { font-size: 15px; }
 .ptn-est { font-style: normal; font-size: 10px; font-weight: 400; color: #8a5a1a; background: #fff1d6; border-radius: 4px; padding: 0 3px; margin-left: 3px; vertical-align: 1px; }

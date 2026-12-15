@@ -123,7 +123,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
   function tile(label, val, sub, cls) { return '<div class="ad-tile' + (cls ? " " + cls : "") + '"><small>' + label + "</small><b>" + val + "</b>" + (sub ? "<span>" + sub + "</span>" : "") + "</div>"; }
 
   // 📈 产品使用排行（站长 2026-11-19：「每日哪款产品用的人最多，我好优化」）。放在合伙人面板：站长平时看的后台就是这一页（旧的工单后台「数据」页会自动跳到这里）：一台设备一天打开过某个产品算 1 人，只记数量不记是谁
-  var PROD_N = { otc: "OTC · AiLGNS", otclgns: "OTC · LGNS", otcglgns: "OTC · gLGNS", otcplgns: "OTC · LGNS（Polygon）", otcnft: "OTC · AWAKE NFT", otcswap: "闪兑", stocks: "📈 美股 / 聚合闪兑", names: "域名", oracle: "每日预言家", lend: "借贷", member: "会员", rank: "荣耀榜",
+  var PROD_N = { otc: "OTC · AiLGNS", otclgns: "OTC · LGNS", otcglgns: "OTC · gLGNS", otcplgns: "OTC · LGNS（Polygon）", otcnft: "OTC · AWAKE NFT", otcswap: "闪兑", lpmatch: "🤝 LP 拼车", earn: "💧 流动性助手", stocks: "📈 美股 / 聚合闪兑", names: "域名", oracle: "每日预言家", lend: "借贷", member: "会员", rank: "荣耀榜",
     scan: "账本", inbox: "收件箱", usdt: "USDT 跨链桥", gale: "秒到跨链", fast: "极速预言家", aiswap: "aiswap", lp: "做市商", trade: "交易所盘口", farm: "开心农场", mj: "麻将", gd: "掼蛋", br: "大逃杀", play: "销毁乐园（游戏厅）", pixel: "像素画", square: "链上广场",
     genesis: "创世销毁", bonus: "创世分红签到", weekly: "手续费周榜", feedback: "问题反馈", updates: "更新日志", trades: "成交查询", wallet: "钱包快查", team: "团队查询", flows: "资金流向", growth: "团队新增业绩", tgrowth: "新生态涡轮业绩", tree: "团队树", upline: "查上级", custom: "私人定制", app: "下载 App", airdrop: "🎁 免费空投", videos: "🎬 视频教程", ddz: "🃏 不洗牌斗地主", turbine: "一键涡轮", g2048: "2048", snake: "贪吃蛇", tetris: "方块", flappy: "飞鸟", mines: "扫雷", brick: "打砖块", merge: "合成", pet: "宠物" };
   var REF_N = { yt_zh: "📺 YouTube 中文", yt_ko: "📺 YouTube 韩语", yt_en: "📺 YouTube 英语", yt_hant: "📺 YouTube 繁体", x_zh: "𝕏 X/推特 中文", x_ko: "𝕏 X/推特 韩语", x_en: "𝕏 X/推特 英语", tt_zh: "🎵 TikTok 中文", tt_ko: "🎵 TikTok 韩语", tt_en: "🎵 TikTok 英语", debox: "💬 DeBox 裂变", tg: "✈️ Telegram" };
@@ -150,10 +150,10 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     var sumOf = function (arr, k) { return arr.reduce(function (s, r) { return s + (r[k] || 0); }, 0); };
     // 站长 2026-11-12：「不要毛收入，要统计谷歌账户留存的真实收入，我也不作假」；2026-12-05 升级：全站按功能展示付费人数、笔数与付了多少（含四链聚合/美股闪兑、游戏、房卡、秒到跨链、互助保障池）
     var TK = ["dai", "ail", "lgns", "glgns", "usdt"], MK = { dai: "mDai", ail: "mAil", lgns: "mLgns" };
-    var GK = ["otc", "agg", "stocks", "loan", "ddz", "nm", "pool", "mem", "arc", "card", "gale", "pix", "oth", "all", "nmIn", "out", "own"];
+    var GK = ["otc", "lpm", "agg", "stocks", "loan", "ddz", "nm", "pool", "mem", "arc", "card", "gale", "pix", "oth", "all", "nmIn", "out", "own"];
     var Z = function () { return { dai: 0, ail: 0, lgns: 0, glgns: 0, usdt: 0 }; };
     var Z0 = function () {
-      var o = { sub: {}, cnt: {}, usr: {}, aggTok: {}, aggBy: {}, aggCoins: {}, cardBy: {}, ddzN: 0, memN: 0, usd: 0, othN: 0, ownN: 0, payersN: 0, pinN: 0, pinU: 0, pinDai: 0, covN: 0, covU: 0, covDai: 0, covOps: 0, fastN: 0, fastU: 0, fastDai: 0, otcSwapN: 0, otcSwapU: 0, otcSwapDai: 0, txs: [], k: 0 };
+      var o = { sub: {}, cnt: {}, usr: {}, aggTok: {}, aggBy: {}, aggCoins: {}, cardBy: {}, ddzN: 0, memN: 0, usd: 0, othN: 0, ownN: 0, payersN: 0, pinN: 0, pinU: 0, pinDai: 0, covN: 0, covU: 0, covDai: 0, covOps: 0, fastN: 0, fastU: 0, fastDai: 0, otcSwapN: 0, otcSwapU: 0, otcSwapDai: 0, lpmEntries: 0, lpmRecoup: 0, lpmRounds: [], txs: [], k: 0 };
       GK.forEach(function (g) { o[g] = Z(); });
       return o;
     };
@@ -222,9 +222,17 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       }
       if (ga && ga.n >= (x.galeN || 0)) { P.gale.dai = ga.dai || 0; P.gale.usdt = ga.usdt || 0; P.cnt.gale = ga.n || 0; P.usr.gale = ga.u || 0; }
       else if (x.galeN) { P.gale.dai = x.galeDai || 0; P.cnt.gale = x.galeN; P.usr.gale = x.galeU || 0; }
-      // 域名置顶 + 极速预言家 + 互助保障池
+      // 域名置顶 + 极速预言家 + 互助保障池 + LP 拼车（541 平台 10% 净收入）
       if (rv.pin) { P.pinN = rv.pin.n || 0; P.pinU = rv.pin.u || 0; P.pinDai = rv.pin.dai || 0; }
       if (rv.cover) { P.covN = rv.cover.n || 0; P.covU = rv.cover.u || 0; P.covDai = rv.cover.dai || 0; P.covOps = rv.cover.opsDai || 0; }
+      if (rv.lpm && ((rv.lpm.ail || 0) > 0 || (rv.lpm.n || 0) > 0)) {
+        P.lpm.ail = Number(rv.lpm.ail) || 0;
+        P.cnt.lpm = Number(rv.lpm.n) || 0;
+        P.usr.lpm = 0; // 按结息轮数与参与份数展示，不混入去重吃单人数
+        P.lpmEntries = Number(rv.lpm.entries) || 0;
+        P.lpmRecoup = Number(rv.lpm.recoupAil) || 0;
+        P.lpmRounds = Array.isArray(rv.lpm.rounds) ? rv.lpm.rounds.slice() : [];
+      }
       P.fastN = r.fastN || 0; P.fastU = r.fastPayersN || 0; P.fastDai = r.fastDai || 0;
       if (f.otcSwap) { P.otcSwapN = f.otcSwap.n || 0; P.otcSwapU = f.otcSwap.un || 0; P.otcSwapDai = (f.otcSwap.dai || 0); }
       // 核心大类与笔数/人数
@@ -242,7 +250,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       TK.forEach(function (t) {
         P.otc[t] = g("otc")[t] || 0; P.loan[t] = g("loan")[t] || 0; P.ddz[t] = g("ddz")[t] || 0; P.pool[t] = g("pool")[t] || 0; P.nmIn[t] = g("nm")[t] || 0; P.nm[t] = P.nmIn[t] - P.pool[t];
         P.mem[t] = (MK[t] && x[MK[t]]) || 0; P.out[t] = x[t] || 0; P.pix[t] = pixG[t] || 0; P.oth[t] = P.out[t];
-        P.all[t] = P.otc[t] + P.agg[t] + P.stocks[t] + P.loan[t] + P.ddz[t] + P.nm[t] + P.mem[t] + P.arc[t] + P.card[t] + P.gale[t] + P.pix[t] + P.oth[t];
+        P.all[t] = P.otc[t] + P.lpm[t] + P.agg[t] + P.stocks[t] + P.loan[t] + P.ddz[t] + P.nm[t] + P.mem[t] + P.arc[t] + P.card[t] + P.gale[t] + P.pix[t] + P.oth[t];
       });
       Object.keys(f).forEach(function (k) {
         if (k.indexOf(":") > 0) {
@@ -284,6 +292,15 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         S.covN += P.covN; S.covU += P.covU; S.covDai += P.covDai; S.covOps += P.covOps;
         S.fastN += P.fastN; S.fastU += P.fastU; S.fastDai += P.fastDai;
         S.otcSwapN += P.otcSwapN; S.otcSwapU += P.otcSwapU; S.otcSwapDai += P.otcSwapDai;
+        S.lpmEntries += P.lpmEntries || 0;
+        S.lpmRecoup = Math.round((S.lpmRecoup + (P.lpmRecoup || 0)) * 1e6) / 1e6;
+        if (P.lpmRounds && P.lpmRounds.length) {
+          var seenLr = {};
+          S.lpmRounds.forEach(function (x) { seenLr[x.tx || x.id] = 1; });
+          P.lpmRounds.forEach(function (x) { var rk = x.tx || x.id; if (!seenLr[rk]) { seenLr[rk] = 1; S.lpmRounds.push(x); } });
+          S.lpmRounds.sort(function (a, b) { return (b.at || 0) - (a.at || 0); });
+          if (S.lpmRounds.length > 20) S.lpmRounds = S.lpmRounds.slice(0, 20);
+        }
         if (P.txs && P.txs.length) S.txs = S.txs.concat(P.txs).slice(0, 20);
         S.k++;
         return S;
@@ -291,10 +308,11 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     };
     var PXN = j.pxNow || { ail: j.price || 0, lgns: 0, glgns: 0 };
     var conv = function (o, px) { return (o.dai || 0) + (o.usdt || 0) + (o.ail || 0) * px.ail + (o.lgns || 0) * px.lgns + (o.glgns || 0) * (px.glgns || 0); };
-    var CK = ["otc", "agg", "stocks", "nm", "loan", "mem", "ddz", "arc", "card", "gale", "pix", "oth"];
-    var CN = { otc: "OTC 手续费", agg: "🚀 聚合闪兑", stocks: "📈 美股闪兑", nm: "🌐 域名", loan: "🏦 借贷", mem: "👑 会员", ddz: "🃏 斗地主", arc: "🎮 乐园币", card: "🀄 麻将/掼蛋房卡", gale: "⚡ 秒到跨链", pix: "🎨 像素墙", oth: "其它直转" };
+    var CK = ["otc", "lpm", "agg", "stocks", "nm", "loan", "mem", "ddz", "arc", "card", "gale", "pix", "oth"];
+    var CN = { otc: "OTC 手续费", lpm: "🤝 LP 拼车（541）", agg: "🚀 聚合闪兑", stocks: "📈 美股闪兑", nm: "🌐 域名", loan: "🏦 借贷", mem: "👑 会员", ddz: "🃏 斗地主", arc: "🎮 乐园币", card: "🀄 麻将/掼蛋房卡", gale: "⚡ 秒到跨链", pix: "🎨 像素墙", oth: "其它直转" };
+    var SHORT_CN = { otc: "OTC", lpm: "LP拼车", agg: "聚合闪兑", stocks: "美股闪兑", nm: "域名", loan: "借贷", mem: "会员", ddz: "斗地主", arc: "乐园币", card: "房卡", gale: "秒到跨链", pix: "像素墙", oth: "其它" };
     var XK = ["pool", "nmIn", "out"];
-    var SC = { otc: "#7c5cff", agg: "#6366f1", stocks: "#059669", nm: "#2fa37a", loan: "#3a8fd9", mem: "#e0a23a", ddz: "#16a34a", arc: "#ec4899", card: "#d97706", gale: "#0284c7", pix: "#8b5cf6", oth: "#9aa3b5" };
+    var SC = { otc: "#7c5cff", lpm: "#0d9488", agg: "#6366f1", stocks: "#059669", nm: "#2fa37a", loan: "#3a8fd9", mem: "#e0a23a", ddz: "#16a34a", arc: "#ec4899", card: "#d97706", gale: "#0284c7", pix: "#8b5cf6", oth: "#9aa3b5" };
     var scs = function (k) { return SC[k] ? "background:" + SC[k] + ";" : ""; };
     var PS30 = w30.map(parts), PS7 = PS30.slice(0, 7);
     var dvOf = function (r, P) {
@@ -332,8 +350,33 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       var uTxt = P.payersN > 0 ? (isMulti ? "累计 " + fm(P.payersN, 0) + " 人次" : fm(P.payersN, 0) + " 人付费") : "";
       return (uTxt ? uTxt + " · " : "") + fm(totN, 0) + " 笔";
     };
-    var hero = '<div class="ptn-hero"><small>今天到现在的净营收（已扣转进奖池的钱，各种币折成 DAI）</small><b class="big">' + (DV[0] ? ap(DV[0].all) : "—") + "</b>" + (DV[0] ? upTo : "") +
-      (PS7[0] ? '<p class="ptn-hp">👥 今日付费：<b>' + payCntTxt(PS7[0], false) + "</b></p>" : "") +
+    // 按单日/单周期项目收入从高到低生成动态排名表与榜首摘要
+    var rankedKeysOf = function (v, P) {
+      if (!v) return [];
+      return CK.filter(function (k) { return (v[k] || 0) > 0.005; })
+        .sort(function (a, b) { return (v[b] || 0) - (v[a] || 0) || ((P && P.cnt && P.cnt[b]) || 0) - ((P && P.cnt && P.cnt[a]) || 0); });
+    };
+    var rankMapOf = function (v, P) {
+      var m = {};
+      rankedKeysOf(v, P).forEach(function (k, i) { m[k] = i + 1; });
+      return m;
+    };
+    var topBannerOf = function (v, P, lbl) {
+      var ks = rankedKeysOf(v, P);
+      if (!ks.length) return "";
+      var tot = ks.reduce(function (s, k) { return s + Math.max(0, v[k] || 0); }, 0);
+      var k1 = ks[0], p1 = tot > 0 ? Math.round((v[k1] || 0) / tot * 100) : 0;
+      var txt = "🏆 " + lbl + "创收榜首：<b>" + CN[k1] + "</b>（" + ap(v[k1]) + "，占 " + p1 + "%）";
+      if (ks[1]) {
+        var k2 = ks[1], p2 = tot > 0 ? Math.round((v[k2] || 0) / tot * 100) : 0;
+        txt += " · 第 2 名：<b>" + CN[k2] + "</b>（" + ap(v[k2]) + "，" + p2 + "%）";
+      }
+      return '<p class="ptn-hero-top">' + txt + "</p>";
+    };
+    var heroTop = topBannerOf(DV[0], PS7[0], "今日") || (DV[1] ? topBannerOf(DV[1], PS7[1], "昨日") : "");
+    var hero = '<div class="ptn-hero"><small>今天到现在的净营收（含 LP 拼车 541 平台 10%，已扣转进奖池，各种币折成 DAI）</small><b class="big">' + (DV[0] ? ap(DV[0].all) : "—") + "</b>" + (DV[0] ? upTo : "") +
+      heroTop +
+      (PS7[0] ? '<p class="ptn-hp">👥 今日付费：<b>' + payCntTxt(PS7[0], false) + "</b>" + (PS7[0].lpmEntries > 0 ? " · 🤝 拼车结息 " + PS7[0].cnt.lpm + " 轮（" + PS7[0].lpmEntries + " 份）" : "") + "</p>" : "") +
       "<p>昨天全天 <b>" + (DV[1] ? ap(DV[1].all) : "—") + "</b>" + (PS7[1] ? "（" + payCntTxt(PS7[1], false) + "）" : "") + (DV[1] && partOf(w7[1]) ? '<small class="muted">（还没数完，数到 ' + tm(flT) + "）</small>" : DV[1] && DV[2] ? arrow(DV[1].all, DV[2].all) : "") + "</p>" +
       "<p>近 " + (W.k || 7) + " 天 <b>" + (W.k ? ap(W.all) : "—") + "</b>" + (W30.k > W.k ? " · 近 " + W30.k + " 天 <b>" + ap(W30.all) + "</b>" : "") + "</p>" +
       (W.miss > 0.5 ? '<p class="muted">另有 ' + fm(W.miss, 0) + " LGNS 还没有成交价，没折进去</p>" : "") +
@@ -342,11 +385,15 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       var a = w7.map(function (r) { return r[k] || 0; }), mx = Math.max.apply(null, a.concat([1]));
       return '<div class="ptn-bars">' + a.map(function (v, i) { return "<i" + (i === 0 ? ' class="now"' : "") + ' style="height:' + Math.max(4, Math.round(v / mx * 100)) + '%" title="' + dayCn(w7[i].day) + " " + fm(v, 0) + '"></i>'; }).reverse().join("") + "</div>";
     };
-    var shareKs = CK.slice().sort(function (a, b) { return (W[b] || 0) - (W[a] || 0); });
-    var shareTot = shareKs.reduce(function (t, k) { return t + Math.max(0, W[k]); }, 0);
-    var share = shareTot > 0 ? '<div class="ptn-share">' + shareKs.map(function (k) { var p = Math.max(0, W[k]) / shareTot * 100; return p >= 0.5 ? '<i class="s-' + k + '" style="' + scs(k) + "width:" + p.toFixed(1) + '%"></i>' : ""; }).join("") + '</div><div class="ptn-lg">' +
-      shareKs.filter(function (k) { return W[k] > 0.01; }).map(function (k) { var pc = Math.max(0, W[k]) / shareTot * 100; return '<span><i class="s-' + k + '"' + (SC[k] ? ' style="' + scs(k) + '"' : "") + "></i>" + CN[k] + " <b>" + (pc > 0 && pc < 1 ? "&lt;1" : Math.round(pc)) + "%</b></span>"; }).join("") + "</div>" : '<p class="muted">正在从链上补</p>';
-    var cards = '<div class="ptn-c3"><div class="ptn-c"><small>钱从哪来（近 ' + (W.k || 7) + " 天收入）</small>" + share + "</div>" +
+    // 钱从哪来：优先按「今日当日收入」实时动态排名；今日刚过零点暂 0 时自动回退昨日 / 近 7 天并标明周期
+    var shSrc = (DV[0] && rankedKeysOf(DV[0], PS7[0]).length) ? { v: DV[0], p: PS7[0], lbl: "今日实时排名" }
+      : (DV[1] && rankedKeysOf(DV[1], PS7[1]).length) ? { v: DV[1], p: PS7[1], lbl: "昨日排名（今日暂 0）" }
+      : { v: W, p: SUM, lbl: "近 " + (W.k || 7) + " 天收入" };
+    var shareKs = rankedKeysOf(shSrc.v, shSrc.p);
+    var shareTot = shareKs.reduce(function (t, k) { return t + Math.max(0, shSrc.v[k] || 0); }, 0);
+    var share = shareTot > 0 ? '<div class="ptn-share">' + shareKs.map(function (k) { var p = Math.max(0, shSrc.v[k]) / shareTot * 100; return p >= 0.5 ? '<i class="s-' + k + '" style="' + scs(k) + "width:" + p.toFixed(1) + '%"></i>' : ""; }).join("") + '</div><div class="ptn-lg">' +
+      shareKs.slice(0, 6).map(function (k, idx) { var pc = Math.max(0, shSrc.v[k]) / shareTot * 100; return '<span><i class="s-' + k + '"' + (SC[k] ? ' style="' + scs(k) + '"' : "") + "></i>" + (idx < 3 ? ["🥇", "🥈", "🥉"][idx] + " " : "") + SHORT_CN[k] + " <b>" + (pc > 0 && pc < 1 ? "&lt;1" : Math.round(pc)) + "%</b></span>"; }).join("") + "</div>" : '<p class="muted">正在从链上补</p>';
+    var cards = '<div class="ptn-c3"><div class="ptn-c"><small>钱从哪来（' + shSrc.lbl + "）</small>" + share + "</div>" +
       '<div class="ptn-c"><small>生意大不大 · OTC 成交额</small><b>' + fm(d0.fillDai, 0) + " <span>DAI 今天</span></b>" + bars("fillDai") + "<small>昨天 " + fm(d1.fillDai, 0) + "</small></div>" +
       '<div class="ptn-c"><small>人多不多 · 来访人数（每个浏览器每天算一次）</small><b>' + fm(d0.v1, 0) + " <span>人 今天</span></b>" + bars("v1") + "<small>昨天 " + fm(d1.v1, 0) + " 人</small></div></div>";
     var row = function (lab, val) { return "<p><span>" + lab + "</span><span>" + val + "</span></p>"; };
@@ -394,13 +441,47 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       if (n > 0) a.push(fm(n, 0) + " " + (unit || "笔"));
       return a.join(" · ");
     };
-    // 🧾 核心模块：按功能看「多少人付费 · 几笔 · 付了多少」（支持今天 / 昨天 / 近 7 天 / 近 30 天切换）
-    var featureBoard = function (P, v, isMulti) {
+    var lpmSubRows = function (P, v) {
+      var list = P.lpmRounds || [];
+      if (!list.length) return "";
+      var ailPx = (v && v.px && v.px.ail) || PXN.ail || 0;
+      var poolNm = function (rd) {
+        var ps = (rd.pools && rd.pools.length) ? rd.pools : (rd.poolId ? [rd.poolId] : []);
+        if (!ps.length) return "LP 拼车";
+        return ps.map(function (x) { return x === "lgns" ? "LGNS 池" : x === "glgns" ? "gLGNS 池" : x === "all" ? "双池" : x; }).join(" + ");
+      };
+      return list.slice(0, 8).map(function (rd) {
+        var daiEq = ailPx > 0 ? rd.ail * ailPx : 0;
+        var txOk = rd.tx && /^0x[0-9a-fA-F]{64}$/.test(rd.tx);
+        var meta = poolNm(rd) + (rd.entries ? " · " + rd.entries + " 份分红" : "") + (rd.resynced ? " · 已校准" : "");
+        return '<p class="ptn-sb"><span>↳ ' + esc(rd.id) + ' <em class="ptn-sm">' + esc(meta) + "</em>" + (txOk ? ' <a href="#/scan/' + esc(rd.tx) + '">查链 ›</a>' : "") + "</span><span>≈ <b>" + nn(daiEq) + "</b> DAI<small>净留存 " + fm(rd.ail, 4) + " AiLGNS" + (rd.recoupAil > 0.00005 ? " · 另回收涡轮 " + fm(rd.recoupAil, 4) : "") + "</small></span></p>";
+      }).join("");
+    };
+    // 🏆 核心模块：项目收入排行榜（按所选日期/周期的当日净收入动态排名，对比前一日名次升降与环比变化，默认直接展开）
+    var featureBoard = function (P, v, isMulti, prevP, prevV, prevLbl) {
       if (!P || !v) return '<p class="muted">该周期链上数据正在补扫，请稍后刷新查看。</p>';
       var tot = CK.reduce(function (t, k) { return t + Math.max(0, v[k] || 0); }, 0);
+      var prevRanks = (!isMulti && prevV) ? rankMapOf(prevV, prevP) : null;
       var rowsF = [];
       var rkTag = function (i, val) { return val > 0 ? (i < 3 ? ["🥇", "🥈", "🥉"][i] : "#" + (i + 1)) + " " : ""; };
-      var pushF = function (k, lab, u, n, unit, subTxt, extraHtml) {
+      var rkMoveTag = function (k, curRank, val) {
+        if (!prevRanks || !(val > 0.005)) return "";
+        var pr = prevRanks[k];
+        if (!pr) return ' <em class="ptn-rk-mv new">🆕 新上榜</em>';
+        if (curRank < pr) return ' <em class="ptn-rk-mv up">🔺 升' + (pr - curRank) + "</em>";
+        if (curRank > pr) return ' <em class="ptn-rk-mv dn">🔻 降' + (curRank - pr) + "</em>";
+        return ' <em class="ptn-rk-mv same">— 持平</em>';
+      };
+      var valDiffTxt = function (k, val) {
+        if (isMulti || !prevV) return "";
+        var pv = prevV[k] || 0;
+        var lb = prevLbl || "昨";
+        if (!(pv > 0.005)) return val > 0.005 ? "较" + lb + "新增" : "";
+        var d = Math.round((val - pv) / pv * 100);
+        if (d === 0) return "较" + lb + "持平";
+        return "较" + lb + ' <i class="' + (d > 0 ? "up" : "down") + '">' + (d > 0 ? "↑" : "↓") + Math.abs(d) + "%</i>";
+      };
+      var pushF = function (k, lab, u, n, unit, subTxt, extraHtml, uCustom) {
         var c = P[k], val = v[k] || 0, has = anyTk(c) || n > 0;
         if (!has) return;
         var p = tot > 0 && val > 0 ? val / tot * 100 : 0;
@@ -408,15 +489,19 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         rowsF.push({
           k: k, val: val, n: n || 0,
           render: function (idx) {
-            return '<div class="ptn-fr">' +
+            var mv = rkMoveTag(k, idx + 1, val);
+            var vd = valDiffTxt(k, val);
+            var subLeft = [subTxt, vd].filter(Boolean).join(" · ");
+            var uCell = uCustom ? uCustom : (u > 0 ? "<b>" + fm(u, 0) + "</b> " + (isMulti ? "人次" : "人") : '<span class="muted">—</span>');
+            return '<div class="ptn-fr' + (idx === 0 && val > 0 ? " is-top1" : "") + '">' +
               '<div class="ptn-fr-top">' +
-                '<span class="ptn-fr-n"><i class="s-' + k + '" style="' + scs(k) + '"></i><b>' + rkTag(idx, val) + lab + '</b>' + (p ? ' <em class="ptn-pc">' + (p < 1 ? "&lt;1" : Math.round(p)) + "%</em>" : "") + "</span>" +
-                '<span class="ptn-fr-u">' + (u > 0 ? "<b>" + fm(u, 0) + "</b> " + (isMulti ? "人次" : "人") : '<span class="muted">—</span>') + "</span>" +
+                '<span class="ptn-fr-n"><i class="s-' + k + '" style="' + scs(k) + '"></i><b>' + rkTag(idx, val) + lab + '</b>' + (p ? ' <em class="ptn-pc">' + (p < 1 ? "&lt;1" : Math.round(p)) + "%</em>" : "") + mv + "</span>" +
+                '<span class="ptn-fr-u">' + uCell + "</span>" +
                 '<span class="ptn-fr-c">' + (n > 0 ? fm(n, 0) + " " + (unit || "笔") : "—") + "</span>" +
                 '<span class="ptn-fr-v">' + (k === "agg" ? "≈ <b>" + nn(val) + "</b> DAI" : amt(c, val)) + "</span>" +
               "</div>" +
               (p ? '<div class="ptn-br"><i class="s-' + k + '" style="' + scs(k) + "width:" + Math.max(1, p).toFixed(1) + '%"></i></div>' : "") +
-              (subTxt || realTxt ? '<div class="ptn-fr-sub">' + (subTxt ? "<span>" + subTxt + "</span>" : "") + (realTxt ? "<span>" + realTxt + "</span>" : "") + "</div>" : "") +
+              (subLeft || realTxt ? '<div class="ptn-fr-sub">' + (subLeft ? "<span>" + subLeft + "</span>" : "") + (realTxt ? "<span>" + realTxt + "</span>" : "") + "</div>" : "") +
               (extraHtml || "") +
             "</div>";
           }
@@ -432,6 +517,8 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         }).join(" · ") + (arr.length > 6 ? " 等 " + arr.length + " 种" : "") + '</span><span><a href="#/partner/swap">看全部 ›</a></span></p>';
       };
       pushF("otc", "OTC 交易手续费（含 OTC 闪兑）", P.usr.otc, P.cnt.otc, "笔", P.otcSwapN ? "含 OTC 闪兑/扫单 " + P.otcSwapN + " 笔" : "全站盘口 + 闪兑", subRows(P, v, "otc", MKO, MKN));
+      var lpmSubTxt = "541 分账平台 10% 净留存" + (P.lpmRecoup > 0.00005 ? "（另回收涡轮成本 " + fm(P.lpmRecoup, 4) + " AiLGNS，未计入净营收）" : "");
+      pushF("lpm", "🤝 LP 拼车（541 平台 10%）", 0, P.cnt.lpm, "轮", lpmSubTxt, lpmSubRows(P, v), P.lpmEntries > 0 ? "<b>" + fm(P.lpmEntries, 0) + "</b> 份" : '<span class="muted">—</span>');
       pushF("agg", "🚀 多链聚合闪兑（0.3%）", P.usr.agg, P.cnt.agg, "笔", "Anubis · Base · BSC · 以太坊 · Arbitrum · Polygon", aggSubRows(P) + aggCoinLine("coins"));
       pushF("stocks", "📈 美股闪兑（Anubis 0.3%）", P.usr.stocks, P.cnt.stocks, "笔", "15 只 Ondo 链上美股", aggCoinLine("stocks"));
       var nmNote = [];
@@ -453,6 +540,9 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       rowsF.sort(function (a, b) { return b.val - a.val || b.n - a.n; });
       var activeKs = {}; rowsF.forEach(function (x) { activeKs[x.k] = 1; });
       var zeroNames = CK.filter(function (k) { return !activeKs[k]; }).map(function (k) { return CN[k]; });
+      var lpmCumBar = j.lpmTotal && j.lpmTotal.earnedAil > 0
+        ? '<div class="ptn-fnote lpm">🤝 <b>LP 拼车累计平台净留存</b>：<b>' + fm(j.lpmTotal.earnedAil, 4) + " AiLGNS</b>" + (PXN.ail > 0 ? "（按现价 ≈ <b>" + fm(j.lpmTotal.earnedAil * PXN.ail, 0) + " DAI</b>）" : "") + " · 共 " + j.lpmTotal.settlesN + " 轮结息" + (j.lpmTotal.recoupedAil > 0 ? " · 另累计回收涡轮成本 " + fm(j.lpmTotal.recoupedAil, 4) + " AiLGNS" : "") + "（存放在官方撮合专户 <code>0x5b49…8389</code>，划回主钱包不重复计算）</div>"
+        : "";
       var covBar = P.covN > 0 ? '<div class="ptn-fnote cov">🛡 <b>互助保障池（独立资金池，未混入上方主钱包净营收）</b>：' + P.covU + " 人投保 · " + P.covN + " 笔 · 共收保费 <b>" + nn(P.covDai) + " DAI</b>（其中 10% 运营费 ≈ <b>" + nn(P.covOps) + " DAI</b>）</div>" : "";
       var recentTx = P.txs && P.txs.length ? '<details class="ptn-ahist"><summary>⚡ 查看最近 ' + P.txs.length + ' 笔聚合/美股闪兑实单（链上核验）</summary>' + P.txs.slice(0, 15).map(function (t) {
         var exp = t.chain === "base" ? "https://basescan.org/tx/" + t.tx : t.chain === "bsc" ? "https://bscscan.com/tx/" + t.tx : t.chain === "arbitrum" ? "https://arbiscan.io/tx/" + t.tx : t.chain === "polygon" ? "https://polygonscan.com/tx/" + t.tx : t.chain === "ethereum" ? "https://etherscan.io/tx/" + t.tx : "#/scan/" + t.tx;
@@ -463,11 +553,11 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
           (t.volUsd > 0 ? " · 额 $" + fm(t.volUsd, 2) : "") + " · <code>" + esc((t.payer || "").slice(0, 6) + "…" + (t.payer || "").slice(-4)) + "</code> · 费 <b>" + fm(t.amt, 4) + " " + esc(t.sym) + "</b>（≈$" + fm(t.usd, 2) + '）<a href="' + exp + '"' + (ext ? ' target="_blank" rel="noopener"' : "") + ">查链 ›</a></div>";
       }).join("") + "</details>" : "";
       var swapDeepCta = '<div class="sr-cta-bar"><div><b>⚡ 闪兑币种明细报表（聚合 · 美股 · OTC 闪兑全通道）</b><small>查看客户具体闪兑了哪些币种、买卖方向、成交额、各链/路由占比、活跃大户与逐笔实单</small></div><a class="nm-go" href="#/partner/swap">进入闪兑报表 ›</a></div>';
-      return '<div class="ptn-fsum"><span>合计净营收 <b>' + ap(v.all) + '</b></span><span>' + payCntTxt(P, isMulti) + "</span></div>" +
-        '<div class="ptn-fh"><span>付费功能（按营收由高到低）</span><span>付费人数</span><span>笔数</span><span>付了多少</span></div>' +
+      return '<div class="ptn-fsum"><span>合计净营收 <b>' + ap(v.all) + '</b></span><span>' + payCntTxt(P, isMulti) + " · 有收入项目 <b>" + rowsF.length + "</b> / " + CK.length + " 个</span></div>" +
+        '<div class="ptn-fh"><span>项目排名（按当日/周期净营收动态排序）</span><span>人数/份数</span><span>笔/轮</span><span>净营收</span></div>' +
         (rowsF.length ? rowsF.map(function (x, i) { return x.render(i); }).join("") : '<p class="muted" style="padding:10px">该时段暂无付费进账</p>') +
-        (zeroNames.length ? '<p class="ptn-fnote">该时段 0 进账：' + zeroNames.join("、") + "</p>" : "") +
-        covBar + recentTx + swapDeepCta;
+        (zeroNames.length ? '<p class="ptn-fnote">该时段 0 进账（可重点优化）：' + zeroNames.join("、") + "</p>" : "") +
+        lpmCumBar + covBar + recentTx + swapDeepCta;
     };
     var detail = function (P, o, fills, nmN, extra, allLab, v, isMulti) {
       if (!P || !v) return '<div class="ptn-dd">' + row("收入", "正在从链上补") + extra + "</div>";
@@ -477,7 +567,9 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         var c = P[k], val = v[k] || 0, cnt = P.cnt[k] || 0;
         if (!keep && !anyTk(c) && !(cnt > 0)) { zero.push(lab); return; }
         var p = tot > 0 && val > 0 ? val / tot * 100 : 0;
-        var wm = whoMeta(P.usr[k] || 0, cnt, k === "ddz" ? "局" : k === "nm" ? "个" : "笔", isMulti);
+        var wm = k === "lpm"
+          ? [(P.lpmEntries ? fm(P.lpmEntries, 0) + " 份分红" : ""), (cnt ? fm(cnt, 0) + " 轮结息" : "")].filter(Boolean).join(" · ")
+          : whoMeta(P.usr[k] || 0, cnt, k === "ddz" ? "局" : k === "nm" ? "个" : "笔", isMulti);
         var fullNote = [wm, note].filter(Boolean).join(" · ");
         items.push({
           k: k, val: val, cnt: cnt,
@@ -498,12 +590,13 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         if (anyTk(P.pool) && !got) nmSub += sb("转给奖池（每日 + 极速）", P.pool, v.pool, 1);
         else if (anyTk(P.pool) && big((v.pool || 0) - got, v.pool)) nmSub += '<p class="ptn-sb"><span>转给奖池（哪个池还在补）</span><span>≈ − <b>' + nn((v.pool || 0) - got) + "</b> DAI</span></p>";
       }
-      G("otc", "OTC 手续费", "", subRows(P, v, "otc", MKO, MKN), 1);
+      G("otc", "OTC 手续费", "", subRows(P, v, "otc", MKO, MKN));
+      G("lpm", "🤝 LP 拼车（541 平台 10%）", P.lpmRecoup > 0.00005 ? "另回收涡轮 " + fm(P.lpmRecoup, 4) + " AiLGNS" : "", lpmSubRows(P, v));
       G("agg", "🚀 聚合闪兑", tokMapStr(P.aggTok), aggSubRows(P));
       G("stocks", "📈 美股闪兑", "Anubis 15 只美股");
       G("loan", "🏦 借贷手续费", "", subRows(P, v, "loan", LKO, LKN));
       G("ddz", "🃏 斗地主抽水", "净赢 2%");
-      G("nm", "🌐 域名", anyTk(P.pool) ? "已减转奖池" : "", nmSub, 1);
+      G("nm", "🌐 域名", anyTk(P.pool) ? "已减转奖池" : "", nmSub);
       G("mem", "👑 会员费", P.usd ? "合 $" + fm(P.usd, 0) : "");
       G("arc", "🎮 乐园币充值", "AI 小游戏");
       G("card", "🀄 麻将 / 掼蛋房卡", "");
@@ -512,7 +605,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       G("oth", "其它直转", "未归类外部转入");
       items.sort(function (a, b) { return b.val - a.val || b.cnt - a.cnt; });
       var h = items.map(function (x, i) { return x.render(i); }).join("");
-      return '<div class="ptn-dd">' + h +
+      return '<div class="ptn-dd">' + (items.length ? '<div class="ptn-dd-rk">🏆 按当日净营收从高到低排名（共 ' + items.length + " 个项目创收）</div>" : "") + h +
         (P.covN > 0 ? '<p class="ptn-z">🛡 独立互助保障池：' + P.covU + " 人投保 · " + P.covN + " 笔 · 保费 " + nn(P.covDai) + " DAI（其中 10% 运营费 " + nn(P.covOps) + " DAI，未混入主钱包净营收）</p>" : "") +
         (zero.length ? '<p class="ptn-z">没进账的：' + zero.join("、") + "</p>" : "") +
         (anyTk(P.own) ? '<p class="ptn-z">不算收入：站长自己转进来的本金 ' + tk(P.own).replace(/<\/?b>/g, "") + "（" + P.ownN + " 笔）</p>" : "") +
@@ -521,48 +614,58 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         extra + "</div>";
     };
     var pkOf = function (r, i) { return r.pk || (i === 0 && j.traffic ? j.traffic.peak : 0) || 0; };
+    var topBadgeOf = function (o, P) {
+      var ks = rankedKeysOf(o, P);
+      if (!ks.length || !(o.all > 0)) return "";
+      var k1 = ks[0], tot = ks.reduce(function (s, k) { return s + Math.max(0, o[k] || 0); }, 0);
+      var pc = tot > 0 ? Math.round((o[k1] || 0) / tot * 100) : 0;
+      return '<small class="ptn-day-top">🥇 ' + SHORT_CN[k1] + (pc > 0 ? " " + pc + "%" : "") + "</small>";
+    };
     var renderDayList = function (daysArr, psArr, dvArr, sumP, sumV, sumLabel) {
-      return '<div class="ptn-l"><div class="ptn-lh ptn-lh5"><span>日期</span><span>净营收 ≈DAI</span><span>付费人数</span><span>OTC 成交</span><span>来访</span></div>' +
+      return '<div class="ptn-l"><div class="ptn-lh ptn-lh5"><span>日期 · 榜首</span><span>净营收 ≈DAI</span><span>付费人数</span><span>OTC 成交</span><span>来访</span></div>' +
         daysArr.map(function (r, i) {
           var o = dvArr[i], P = psArr[i], wk = r.day ? "周" + "日一二三四五六".charAt(new Date(r.day + "T00:00:00Z").getUTCDay()) : "", pk = pkOf(r, i);
           var isToday = r.day === todayD, pt = partOf(r);
           var part = o && flT && (isToday || pt) ? row("链上数到", tm(flT) + "<small>" + (isToday ? "之后的还没算进来，面板约 5 分钟重算一次" : "这天还没数完，过一会儿会补齐") + "</small>") : "";
           var pNum = P && P.payersN ? P.payersN + " 人" : (r.takersN ? r.takersN + " 人" : "—");
-          return '<details class="ptn-day' + (i === 0 ? " now" : "") + '"><summary class="ptn-lh5"><span>' + (i === 0 ? "今天 " : i === 1 ? "昨天 " : "") + dayCn(r.day) + (i > 1 ? " <small>" + wk + "</small>" : "") + '</span><span class="m">' + (o ? fm(o.all, 0) + (o.est ? estTag : "") + (pt ? "…" : "") : "—") + "</span><span>" + pNum + "</span><span>" + fm(r.fillDai, 0) + "</span><span>" + fm(r.v1, 0) + "</span></summary>" +
+          return '<details class="ptn-day' + (i === 0 ? " now" : "") + '"><summary class="ptn-lh5"><span class="ptn-day-d">' + (i === 0 ? "今天 " : i === 1 ? "昨天 " : "") + dayCn(r.day) + (i > 1 ? " <small>" + wk + "</small>" : "") + topBadgeOf(o, P) + '</span><span class="m">' + (o ? fm(o.all, 0) + (o.est ? estTag : "") + (pt ? "…" : "") : "—") + "</span><span>" + pNum + "</span><span>" + fm(r.fillDai, 0) + "</span><span>" + fm(r.v1, 0) + "</span></summary>" +
             detail(P, o, r.fills, r.nmN, part + row("来访", fm(r.v, 0) + " 次打开 · App 装机 " + (r.an || 0) + " 台" + (pk ? " · 在线峰值 " + pk + " 人" : "")), "", o, false) + "</details>";
         }).join("") +
-        '<details class="ptn-day sum"><summary class="ptn-lh5"><span>' + sumLabel + (sumP.k && sumP.k < daysArr.length ? " <small>有数 " + sumP.k + " 天</small>" : "") + '</span><span class="m">' + (sumV.k ? fm(sumV.all, 0) + (sumV.est ? estTag : "") : "—") + "</span><span>" + (sumP.payersN ? fm(sumP.payersN, 0) + " 人次" : "—") + "</span><span>" + fm(sumOf(daysArr, "fillDai"), 0) + "</span><span>" + fm(sumOf(daysArr, "v1"), 0) + "</span></summary>" +
+        '<details class="ptn-day sum"><summary class="ptn-lh5"><span class="ptn-day-d">' + sumLabel + (sumP.k && sumP.k < daysArr.length ? " <small>有数 " + sumP.k + " 天</small>" : "") + topBadgeOf(sumV, sumP) + '</span><span class="m">' + (sumV.k ? fm(sumV.all, 0) + (sumV.est ? estTag : "") : "—") + "</span><span>" + (sumP.payersN ? fm(sumP.payersN, 0) + " 人次" : "—") + "</span><span>" + fm(sumOf(daysArr, "fillDai"), 0) + "</span><span>" + fm(sumOf(daysArr, "v1"), 0) + "</span></summary>" +
         detail(sumP.k ? sumP : null, null, sumOf(daysArr, "fills"), sumOf(daysArr, "nmN"), row("来访", fm(sumOf(daysArr, "v"), 0) + " 次打开 · App 装机 " + sumOf(daysArr, "an") + " 台 · 在线最高 " + daysArr.reduce(function (m, r, i) { return Math.max(m, pkOf(r, i)); }, 0) + " 人"), sumLabel + "净营收合计", sumV, true) + "</details></div>";
     };
     var revSumHtml = function (P, v, isMulti, lbl) {
-      return esc(lbl) + " <b>" + (v ? ap(v.all) : "—") + "</b>" + (P ? " · " + payCntTxt(P, isMulti) : "");
+      var ks = rankedKeysOf(v, P);
+      var topS = ks.length ? " · 🥇 " + SHORT_CN[ks[0]] : "";
+      return esc(lbl) + " <b>" + (v ? ap(v.all) : "—") + "</b>" + topS + (P ? " · " + payCntTxt(P, isMulti) : "");
     };
-    var revTabs = '<details class="ptn-fbox ptn-fdet" id="ptn-fdet">' +
+    var revTabs = '<details class="ptn-fbox ptn-fdet" id="ptn-fdet" open>' +
       '<summary class="ptn-fdet-sum">' +
-        '<span class="ptn-fdet-l"><b class="ptn-fdet-t">🧾 哪些功能有人付费 · 付了多少</b><span class="ptn-fdet-meta" id="ptn-fdet-meta">' + revSumHtml(PS7[0], DV[0], false, "今天") + "</span></span>" +
-        '<span class="ptn-fdet-btn"><span class="ptn-fdet-o">展开明细</span><span class="ptn-fdet-c">收起明细</span><i class="ptn-fdet-chv" aria-hidden="true">▾</i></span>' +
+        '<span class="ptn-fdet-l"><b class="ptn-fdet-t">🏆 项目收入排行榜（按当日营收动态排名）</b><span class="ptn-fdet-meta" id="ptn-fdet-meta">' + revSumHtml(PS7[0], DV[0], false, "今天") + "</span></span>" +
+        '<span class="ptn-fdet-btn"><span class="ptn-fdet-o">展开排行</span><span class="ptn-fdet-c">收起排行</span><i class="ptn-fdet-chv" aria-hidden="true">▾</i></span>' +
       "</summary>" +
       '<div class="ptn-fdet-bd">' +
-        '<div class="ptn-fhd" style="margin:6px 0 8px"><span class="muted" style="font-size:12px">切换周期查看各功能付费明细</span>' +
+        '<div class="ptn-fhd" style="margin:6px 0 8px"><span class="muted" style="font-size:12px">按所选日期的净收入自动重排，对比前一日名次升降</span>' +
         '<div class="ptn-tabs" id="ptn-rtabs">' +
         '<button type="button" data-p="d0" class="on">今天</button>' +
         '<button type="button" data-p="d1">昨天</button>' +
+        (allRows.length > 2 ? '<button type="button" data-p="d2">前天</button>' : "") +
         '<button type="button" data-p="w7">近 7 天</button>' +
         (w30.length > 7 ? '<button type="button" data-p="w30">近 ' + w30.length + " 天</button>" : "") +
         "</div></div>" +
-        '<div id="ptn-fbody">' + featureBoard(PS7[0], DV[0], false) + "</div>" +
+        '<div id="ptn-fbody">' + featureBoard(PS7[0], DV[0], false, PS7[1], DV[1], "昨") + "</div>" +
       "</div></details>";
-    var daySwitch = '<div class="ptn-fhd" style="margin:14px 0 6px"><h3 class="ad-h" style="margin:0">📅 每日营收明细（点任意一天看全功能付费详情）</h3>' +
+    var daySwitch = '<div class="ptn-fhd" style="margin:14px 0 6px"><h3 class="ad-h" style="margin:0">📅 每日营收明细（每行直显当日榜首，点开看当天完整排行）</h3>' +
       '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
       '<button type="button" class="ghost" id="ptn-rev-ref" style="padding:4px 10px;min-height:32px;font-size:12px">🔄 实时刷新</button>' +
       (w30.length > 7 ? '<div class="ptn-tabs" id="ptn-dtabs"><button type="button" data-d="7" class="on">近 7 天</button><button type="button" data-d="30">近 ' + w30.length + " 天</button></div>" : "") +
       '</div></div><div id="ptn-dlist">' + renderDayList(w7, PS7, DV, SUM, W, "近 7 天") + "</div>";
     var biz = '<h3 class="ad-h">📊 每日营收总览</h3>' + hero + cards + revTabs + daySwitch + prodHtml(allRows) + refHtml(allRows) +
-      '<p class="muted ptn-dn">👆 上方「哪些功能有人付费」可一键切今天 / 昨天 / 近 7 天 / 近 30 天；下方每日列表点开任意一天，看当天全站每个功能的付费人数、笔数与真实到账币种。' + (W.est ? "带「估」的日子按后续成交价折算。" : "") + "</p>" +
+      '<p class="muted ptn-dn">👆 上方「🏆 项目收入排行榜」默认按今日实时收入动态重排，可一键切今天 / 昨天 / 前天 / 近 7 天 / 近 30 天并看名次升降；下方每日列表每行直显当日榜首项目，点开看当天完整排行与真实到账币种。' + (W.est ? "带「估」的日子按后续成交价折算。" : "") + "</p>" +
       (flWait ? '<p class="muted ptn-dn">⏳ 链上历史明细正在自动补扫，大约 ' + flWait + " 分钟补齐，补齐前先显示已有口径数据。</p>" : "") +
-      '<details class="ptn-how"><summary>这些数怎么算的（完整口径说明）</summary><p class="muted ptn-dn">净营收 = 链上真实转进收款钱包（<code>0xedb9…1e6</code>，含 Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链）的各功能手续费与付费，减去转给每日预言家奖池 / 极速资金池的客户奖金。它是当天的真实业务收入，不是钱包余额。</p>' +
-      '<p class="muted ptn-dn">各功能口径：① <b>OTC 手续费</b>：Anubis 链 7 个市场（AiLGNS / LGNS / gLGNS / 卡牌 / LP / fLGNS / RM）盘口吃单与 ⚡ OTC 闪兑/一键扫单 1% 吃单费，并按真实吃单钱包去重算付费人数；② <b>🚀 聚合闪兑 / 📈 美股闪兑</b>：Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链 0.3% 原生路由费，每笔成交经链上回执验真入账（Anubis 同时配链上 UniversalRouter 兜底扫描防漏）；③ <b>🌐 域名</b>：注册 / 续费 / 域名市场 3% / 付费置顶（含每日与极速预言家购票），扣减转入奖池部分为净留存；④ <b>🏦 借贷 / 👑 会员 / 🃏 斗地主 2% / 🎮 乐园币 / 🀄 麻将掼蛋房卡 / ⚡ 秒到跨链 0.05% / 🎨 像素墙</b>：全部单独拆分统计人数、笔数与金额，不混在「其它」里；⑤ <b>🛡 互助保障池</b>：客户保费进独立保障池 <code>0xab90…4f1</code>（其中 10% 为运营费），单独展示不混入主钱包净营收。</p>' +
-      '<p class="muted ptn-dn">不算收入的：钱包自己挂单成交货款、自己换币买卖、自己付给自己的手续费、放贷收回本金、撤单退回、站长自己转入本金。面板约每 5 分钟重算一次。</p></details>';
+      '<details class="ptn-how"><summary>这些数怎么算的（完整口径说明）</summary><p class="muted ptn-dn">净营收 = 链上真实转进收款钱包（<code>0xedb9…1e6</code>，含 Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链）的各功能手续费与付费 + <b>LP 拼车（541 分账）平台 10% 链上结息净留存</b>，减去转给每日预言家奖池 / 极速资金池的客户奖金。它是当天的真实业务收入，不是钱包余额。</p>' +
+      '<p class="muted ptn-dn">各功能口径：① <b>OTC 手续费</b>：Anubis 链 7 个市场（AiLGNS / LGNS / gLGNS / 卡牌 / LP / fLGNS / RM）盘口吃单与 ⚡ OTC 闪兑/一键扫单 1% 吃单费，并按真实吃单钱包去重算付费人数；② <b>🤝 LP 拼车（541 平台 10%）</b>：以链上涡轮解锁结息实证账本 <code>lpmatch:accts / lpmatch:settles</code> 为权威口径，按结算日计入已扣补贴后的平台 10% 净留存 AiLGNS（3.5% 涡轮成本回收仅在明细备注不计入净营收；官方撮合专户 <code>0x5b49…8389</code> 已纳入自家地址名单，后续划回主钱包绝不重复计算）；③ <b>🚀 聚合闪兑 / 📈 美股闪兑</b>：Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链 0.3% 原生路由费，每笔成交经链上回执验真入账（Anubis 同时配链上 UniversalRouter 兜底扫描防漏）；④ <b>🌐 域名</b>：注册 / 续费 / 域名市场 3% / 付费置顶（含每日与极速预言家购票），扣减转入奖池部分为净留存；⑤ <b>🏦 借贷 / 👑 会员 / 🃏 斗地主 2% / 🎮 乐园币 / 🀄 麻将掼蛋房卡 / ⚡ 秒到跨链 0.05% / 🎨 像素墙</b>：全部单独拆分统计人数、笔数与金额，不混在「其它」里；⑥ <b>🛡 互助保障池</b>：客户保费进独立保障池 <code>0xab90…4f1</code>（其中 10% 为运营费），单独展示不混入主钱包净营收。</p>' +
+      '<p class="muted ptn-dn">不算收入的：钱包自己挂单成交货款、自己换币买卖、自己付给自己的手续费、放贷收回本金、撤单退回、站长自己转入本金、LP 拼车涡轮成本回收与专户内部划转。面板约每 5 分钟重算一次。</p></details>';
     var b = j.bal.src;
     /* 💼 分配比例：现在待分配多少、每人按比例应分多少（一行一个人） */
     var trAddr = (j.split && j.split.transit && j.split.transit.a) || "";
@@ -586,8 +689,9 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
           if (!bt) return;
           var p = bt.getAttribute("data-p");
           [].forEach.call(rt.querySelectorAll("button"), function (x) { x.className = x === bt ? "on" : ""; });
-          if (p === "d0") { fb.innerHTML = featureBoard(PS7[0], DV[0], false); if (fmEl) fmEl.innerHTML = revSumHtml(PS7[0], DV[0], false, "今天"); }
-          else if (p === "d1") { fb.innerHTML = featureBoard(PS7[1], DV[1], false); if (fmEl) fmEl.innerHTML = revSumHtml(PS7[1], DV[1], false, "昨天"); }
+          if (p === "d0") { fb.innerHTML = featureBoard(PS7[0], DV[0], false, PS7[1], DV[1], "昨"); if (fmEl) fmEl.innerHTML = revSumHtml(PS7[0], DV[0], false, "今天"); }
+          else if (p === "d1") { fb.innerHTML = featureBoard(PS7[1], DV[1], false, PS7[2], DV[2], "前日"); if (fmEl) fmEl.innerHTML = revSumHtml(PS7[1], DV[1], false, "昨天"); }
+          else if (p === "d2") { fb.innerHTML = featureBoard(PS7[2], DV[2], false, PS30[3], DV30[3], "前1日"); if (fmEl) fmEl.innerHTML = revSumHtml(PS7[2], DV[2], false, "前天"); }
           else if (p === "w7") { fb.innerHTML = featureBoard(SUM, W, true); if (fmEl) fmEl.innerHTML = revSumHtml(SUM, W, true, "近 7 天"); }
           else { fb.innerHTML = featureBoard(SUM30, W30, true); if (fmEl) fmEl.innerHTML = revSumHtml(SUM30, W30, true, "近 " + w30.length + " 天"); }
         };
