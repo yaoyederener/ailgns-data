@@ -1,4 +1,4 @@
-/* 🚀 流量推广 · 全网霸屏增长指挥部（#/partner/growth & #/growth）
+/* 🚀 流量推广 · 全网霸屏增长指挥部（#/partner/growth）
  * 严格遵循 GPT-6.3 Astra 视觉基线（浅紫雾面画布 × 白瓷玻璃 × 精密金融排版）与 _headers CSP 规范（零内联事件、ES2019）
  */
 (function () {
@@ -729,5 +729,4 @@
   }
 
   A.renderGrowthHub = loadHub;
-  A.pages.growth = function (rid) { loadHub(rid); };
 })();

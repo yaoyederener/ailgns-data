@@ -617,7 +617,7 @@
       bridge: ["usdt", "gale"],
       promo: ["airdrop", "bonus", "posters", "videos", "weekly"],
       viptools: ["calc", "funds", "square", "fast", "cover", "chart", "rpc", "ainews"],
-      admin: ["trades", "arb", "updates", "orders", "med", "partner", "growth", "ops", "notify", "todo", "labs", "offramp", "teahouse", "party", "cnh"] };
+      admin: ["trades", "arb", "updates", "orders", "med", "partner", "ops", "notify", "todo", "labs", "offramp", "teahouse", "party", "cnh"] };
     Object.keys(G).forEach(function (b) { G[b].forEach(function (r) { m[r] = [b]; }); });
     m.oracle = ["kchart", "oracle"]; m.trade = ["kchart", "trade"]; m.chart = ["kchart", "viptools"]; // K 线组件多页共用，单独一个小包
     return m;
@@ -1495,7 +1495,7 @@
           var host = location.hostname;
           if (!/^(ailgns\.dev|ailgnsotc\.(com|cc|net|org|xyz))$/.test(host)) return;
           var curPath = function () { return (location.pathname || "/") + (location.hash ? location.hash.split("?")[0] : ""); };
-          var isAdm = function (p) { return /^\/#\/(feedback\/admin|lpmatch\/admin|offramp\/admin|teahouse\/admin|party\/admin|cnh\/admin|partner|growth|ops|todo|labs|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
+          var isAdm = function (p) { return /^\/#\/(feedback\/admin|lpmatch\/admin|offramp\/admin|teahouse\/admin|party\/admin|cnh\/admin|partner|ops|todo|labs|med|orders|funds|notify|arb|videos\/admin|posters\/admin|airdrop\/admin)\b/.test(p); };
           var entry0 = curPath();
           if (isAdm(entry0)) return;
           var sid = "";

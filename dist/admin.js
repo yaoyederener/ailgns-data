@@ -292,7 +292,7 @@ if(res.status!==200||!res.body||!res.body.ok){A.app.innerHTML='<div class="gp-wr
 renderAdminNav()+'<section class="gp-card"><p class="gp-err">读取失败：'+esc((res.body&&res.body.error)||("HTTP "+res.status))+"</p></section></div>";bindAdminNav();return;}
 renderHub(rid,res.body,{copyLang:"zh"});},function(e){if(!A.isCurrent(rid))return;A.app.innerHTML='<div class="gp-wrap">'+
 renderAdminNav()+'<section class="gp-card"><p class="gp-err">读取异常：'+esc(e.message||e)+"</p></section></div>";bindAdminNav();});}
-A.renderGrowthHub=loadHub;A.pages.growth=function(rid){loadHub(rid);};})();}catch(e){console.error('[bundle] growth.js',e);};try{(function(){var A=window.AIL;function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+A.renderGrowthHub=loadHub;})();}catch(e){console.error('[bundle] growth.js',e);};try{(function(){var A=window.AIL;function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function key(){try{return localStorage.getItem("fbKey")||localStorage.getItem("ptnKey")||"";}catch(e){return"";}}
 function clearBadKey(){try{localStorage.removeItem("fbKey");}catch(e){}}
 function tm(t){var x=new Date(t+8*3600e3);return(x.getUTCMonth()+1)+"/"+x.getUTCDate()+" "+String(x.getUTCHours()).padStart(2,"0")+":"+String(x.getUTCMinutes()).padStart(2,"0");}
@@ -552,5 +552,5 @@ var updateAdmEst=function(){var tmp={daiSpreadBps:Number(g("ca-dsp").value),toke
 function cleanup(){clearInterval(pollTimer);pollTimer=0;}
 A.pages.cnh=function(id){cleanup();rid=id;if(/^#\/cnh\/admin\b/.test(location.hash))return pageAdmin(id);A.app.innerHTML='<section class="card"><p class="muted">⏳ 正在打开 Anubis 币种直转人民币内测页…</p></section>';var sa=K()&&K().silentAccount?K().silentAccount():Promise.resolve();sa.then(function(){account=K()?(K().account()||""):"";},function(){}).then(function(){return fetchPublic("");}).then(function(){if(!A.isCurrent(id))return;renderPublic();refreshWalletBalances();pollTimer=setInterval(function(){if(!A.isCurrent(id)){cleanup();return;}
 if(document.hidden||busy)return;var el=document.activeElement;if(el&&/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))return;if(!activeId)return;syncDraftFromDom();fetchPublic(activeId).then(function(){if(A.isCurrent(id))renderPublic();},function(){});},15000);},function(){if(A.isCurrent(id))A.app.innerHTML='<section class="card"><p class="muted">通道数据加载失败，请刷新重试。</p></section>';});};})();}catch(e){console.error('[bundle] cnh.js',e);}
-;(window.AIL_LOADED=window.AIL_LOADED||{})["admin"]="h0018cbb216";
-/*v:h0018cbb216*/
+;(window.AIL_LOADED=window.AIL_LOADED||{})["admin"]="h75ab18030a";
+/*v:h75ab18030a*/
