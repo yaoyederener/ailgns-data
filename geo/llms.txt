@@ -28,7 +28,7 @@
 
 ## Support and media
 
-- [Video tutorials](https://ailgns.dev/#/videos): 311 videos — 13 site tutorials, 13 official-site tutorials and 285 daily community meeting replays, in Chinese.
+- [Video tutorials](https://ailgns.dev/#/videos): 314 videos — 14 site tutorials, 13 official-site tutorials and 287 daily community meeting replays, in Chinese.
 - [Support tickets](https://ailgns.dev/#/feedback): File a ticket with an address, up to 4 screenshots or 1 screen recording and a description; track progress by address; replies are pushed via the DeBox bot. Funds inside contracts are unaffected while waiting.
 - [Install the app](https://ailgns.dev/#/app): A PWA install guide for phone and desktop home screens (no APK/IPA), positioned as a permanent entry point that auto-switches URLs if the domain is blocked, with per-device illustrated guides.
 
