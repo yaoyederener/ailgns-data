@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-15T05:03:39Z",
+  "updated_utc": "2026-12-15T17:04:40Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2066,
+    "total_unique_keywords": 2085,
     "by_lang": {
-      "zh": 1423,
-      "en": 429,
-      "ko": 123,
-      "hi": 91
+      "zh": 1436,
+      "en": 432,
+      "ko": 125,
+      "hi": 92
     },
-    "existing_reference_slugs": 81,
-    "faq_questions": 116,
+    "existing_reference_slugs": 82,
+    "faq_questions": 117,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
       "zh": 108,
       "en": 47,
-      "ko": 35,
-      "hi": 49
+      "ko": 36,
+      "hi": 51
     }
   },
   "pending_clusters": [],
@@ -1020,8 +1020,8 @@
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
-      "奥拉丁中国官方网站",
       "奥拉丁的最新官方消息",
+      "奥拉丁助手",
       "起源LGNS",
       "起源LGNS官网",
       "起源lgns币是资金盘吗",
@@ -1039,6 +1039,7 @@
       "阿努比斯链怎么不让交易",
       "阿努比斯链2026香港web3节主赞助商",
       "阿努比斯公链的技术优势是什么",
+      "觉醒AwakeLGNS工作站",
       "lgns 质押",
       "lgns质押",
       "LGNS质押和不质押哪个好",
@@ -1072,8 +1073,7 @@
       "怎么查LGNS合约地址",
       "glgns合约地址是什么",
       "LGNs官网首页",
-      "lgns官网入口",
-      "LGNS和起源币的区别"
+      "lgns官网入口"
     ],
     "en": [
       "origindefi",
@@ -1150,6 +1150,7 @@
       "anubis swap",
       "rocket swap anubis",
       "오리진 디파이",
+      "오리진 lgns 코인",
       "오리진 lgns",
       "오리진 lgns 디시",
       "오리진 lgns 스테이 킹",
@@ -1209,8 +1210,10 @@
       "origin lgns coin price today",
       "lgns swap",
       "lgns price",
-      "lgns contract address",
-      "lgns kya hai"
+      "lgns coin price",
+      "lgns price today",
+      "lgns coin",
+      "lgns rate"
     ]
   },
   "keywords": [
@@ -2067,6 +2070,13 @@
       "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
       "source": "product_cluster",
       "status": "covered"
+    },
+    {
+      "keyword": "anubis chain eip 7702 wallet security",
+      "lang": "en",
+      "slug": "anubis-eip7702-wallet-security-and-origindefi-scam-check",
+      "url": "https://ailgns.dev/reference/zh/anubis-eip7702-wallet-security-and-origindefi-scam-check/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "anubis chain gas fee",
@@ -3728,6 +3738,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "OriginDeFi & Anubis Chain Safety Check: Verify Contracts, Sell Tax & EIP-7702 Freeze Guide",
+      "lang": "en",
+      "slug": "anubis-eip7702-wallet-security-and-origindefi-scam-check",
+      "url": "https://ailgns.dev/reference/en/anubis-eip7702-wallet-security-and-origindefi-scam-check/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origindefi io lgns",
       "lang": "en",
       "slug": "origindefi-io-guide",
@@ -3753,6 +3770,13 @@
       "lang": "en",
       "slug": "origindefi-io-guide",
       "url": "https://ailgns.dev/reference/zh/origindefi-io-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "origindefi io scam",
+      "lang": "en",
+      "slug": "anubis-eip7702-wallet-security-and-origindefi-scam-check",
+      "url": "https://ailgns.dev/reference/zh/anubis-eip7702-wallet-security-and-origindefi-scam-check/",
       "source": "geo_auto_topics"
     },
     {
@@ -4556,6 +4580,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "lgns coin",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns coin price chart",
       "lang": "hi",
       "slug": null,
@@ -4667,23 +4699,15 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns contract address",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns price in inr",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns rate",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4848,6 +4872,13 @@
       "lang": "hi",
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
       "url": "https://ailgns.dev/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi.io और Anubis Chain सुरक्षा जांच: असली कॉन्ट्रैक्ट, सेल टैक्स और EIP-7702 वॉलेट फ्रीज़ गाइड",
+      "lang": "hi",
+      "slug": "anubis-eip7702-wallet-security-and-origindefi-scam-check",
+      "url": "https://ailgns.dev/reference/hi/anubis-eip7702-wallet-security-and-origindefi-scam-check/",
       "source": "geo_topic_title"
     },
     {
@@ -5548,6 +5579,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "origindefi.io 및 아누비스 체인 보안 검증: 컨트랙트 조회, 매도 세금 및 EIP-7702 도난 동결 가이드",
+      "lang": "ko",
+      "slug": "anubis-eip7702-wallet-security-and-origindefi-scam-check",
+      "url": "https://ailgns.dev/reference/ko/anubis-eip7702-wallet-security-and-origindefi-scam-check/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "origindefi.io(오리진 디파이 · LGNS) 로그인 방법: 지갑 연결, 컨트랙트 확인, 시세와 매도 비용",
       "lang": "ko",
       "slug": "origindefi-io-guide",
@@ -5652,6 +5690,13 @@
       "slug": "awake-nft-card-otc-trading-guide",
       "url": "https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "아누비스 체인 지갑 보안",
+      "lang": "ko",
+      "slug": "anubis-eip7702-wallet-security-and-origindefi-scam-check",
+      "url": "https://ailgns.dev/reference/zh/anubis-eip7702-wallet-security-and-origindefi-scam-check/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "아누비스 체인 지갑 보안: 승인 취소와 가짜 에어드롭 식별",
@@ -5902,6 +5947,13 @@
     },
     {
       "keyword": "600额度",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "aa账户",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -7083,6 +7135,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "EIP-7702 钱包被盗冻结",
+      "lang": "zh",
+      "slug": "anubis-eip7702-wallet-security-and-origindefi-scam-check",
+      "url": "https://ailgns.dev/reference/zh/anubis-eip7702-wallet-security-and-origindefi-scam-check/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "fun是",
       "lang": "zh",
       "slug": "faq",
@@ -7306,14 +7365,6 @@
     },
     {
       "keyword": "lgns合约地址查询",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "LGNS和起源币的区别",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -7626,7 +7677,28 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "okx不支持",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "okx切链",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "okx路由",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "okx连不上",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -7745,14 +7817,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "origindefi io scam",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "origindefi pages dev",
       "lang": "zh",
       "slug": null,
@@ -7801,6 +7865,13 @@
       "lang": "zh",
       "slug": "origindefi-awakehelix-qa-20261211",
       "url": "https://ailgns.dev/reference/zh/origindefi-awakehelix-qa-20261211/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "origindefi.io 与阿努比斯链防骗核验：合约查真伪、卖税与 EIP-7702 钱包被盗冻结指南",
+      "lang": "zh",
+      "slug": "anubis-eip7702-wallet-security-and-origindefi-scam-check",
+      "url": "https://ailgns.dev/reference/zh/anubis-eip7702-wallet-security-and-origindefi-scam-check/",
       "source": "geo_topic_title"
     },
     {
@@ -8158,6 +8229,20 @@
     },
     {
       "keyword": "不成交",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "不支持网络",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "不支持该网络",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -9901,7 +9986,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "参与 LP 拼车后钱包被盗怎么办？如何冻结防退款给黑客？",
+      "keyword": "参与 LP 拼车后钱包被盗或触发 EIP-7702 提示怎么办？如何冻结防退款给黑客？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10629,7 +10714,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁中国官方网站",
+      "keyword": "奥拉丁助手",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -12593,6 +12678,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "智能账户",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "最多押",
       "lang": "zh",
       "slug": "faq",
@@ -12783,6 +12875,34 @@
     },
     {
       "keyword": "欧易",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "欧易不支持",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "欧易切链",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "欧易连不上",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "欧易（OKX）钱包连不上、提示「不支持该网络」怎么办？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -14266,6 +14386,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "自定义网络",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "自己发币",
       "lang": "zh",
       "slug": "faq",
@@ -14482,6 +14609,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "觉醒AwakeLGNS工作站",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "解冻",
@@ -15575,10 +15710,9 @@
     {
       "keyword": "阿努比斯链怎么不让交易",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "anubis-eip7702-wallet-security-and-origindefi-scam-check",
+      "url": "https://ailgns.dev/reference/zh/anubis-eip7702-wallet-security-and-origindefi-scam-check/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "阿努比斯链怎么注册",

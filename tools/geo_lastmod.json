@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-15",
-    "h": "2ef658729cf57c81c4a3ed6c35c7ed3c664c59f4a45f206831eda7ef26d1a0e1"
+    "h": "b6a130cd8766ffd7d096506bad5a94904064b07f3f81a15b60588374e8600206"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -114,6 +114,10 @@
   "/reference/en/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-13",
     "h": "b1737b2166ec2bfb12ec4136362f7728aaccfcc98eb0ecd813b6f53f591314f2"
+  },
+  "/reference/en/anubis-eip7702-wallet-security-and-origindefi-scam-check/": {
+    "d": "2026-12-15",
+    "h": "8e8fc13e04ffd1113ba3705312bbcf99e648006f158cf576d5003eb624b07712"
   },
   "/reference/en/anubis-explorer-scan/": {
     "d": "2026-12-14",
@@ -228,8 +232,8 @@
     "h": "42ef6a86f4d392f00547fb41fc34c7cddebec8dd5920fb6940774effdba47e73"
   },
   "/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/": {
-    "d": "2026-12-14",
-    "h": "a0677a1c052a95d75ccad4577c2d4e5332146874df90140cca86091a5d7acc8d"
+    "d": "2026-12-15",
+    "h": "c97d2ef34647de1980be77af03aebcfb3948895b62cf29eece258a4669a38d6a"
   },
   "/reference/en/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-14",
@@ -305,11 +309,11 @@
   },
   "/reference/en/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-15",
-    "h": "a2e462ed4806949105119d079e08896c71a693284b3d0364ccc6ef7b437e282c"
+    "h": "f50344a6548b368d48754bad45e2cf9a83dc07c64996ed1b7352cf414df7891d"
   },
   "/reference/en/spot-fake-origindefi-awakehelix-scam-sites/": {
-    "d": "2026-12-13",
-    "h": "76b06c55d3a2c49a3a63ff74c22fe914d1271721ae810d05d62660ff90514dcb"
+    "d": "2026-12-15",
+    "h": "f1e5a4140688ef2524e8a121c3c21e3cd71254efb9961ac695344de964cf0b8e"
   },
   "/reference/en/tokenpocket-tp-wallet-anubis-awakehelix-guide/": {
     "d": "2026-12-14",
@@ -329,7 +333,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-15",
-    "h": "3384799e64c91d2182679bf416cf876d213274d60b9d02a074a19660b8707bf0"
+    "h": "c76d454b131915d2dca03673645b1a03c1da91ca0e0968d4ebdd2e483d158769"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -435,6 +439,10 @@
     "d": "2026-12-13",
     "h": "cf9c2d49a24f54ae9f218cc56d294c430d95c8be9182788295110cc5d4887c25"
   },
+  "/reference/hi/anubis-eip7702-wallet-security-and-origindefi-scam-check/": {
+    "d": "2026-12-15",
+    "h": "384c845010f0702024ad2e914599c91014d5b34f0cbe2a58954ccc59b876aec3"
+  },
   "/reference/hi/anubis-explorer-scan/": {
     "d": "2026-12-14",
     "h": "4d71db1e885c6d5d18439ef1b02298603356b5bcf015927d5f8a061fa863f4df"
@@ -528,8 +536,8 @@
     "h": "3246c1f4b0527e5da88aa27b95b8dbbf35ec5962a0ca40bb7071312ca36c9ae3"
   },
   "/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/": {
-    "d": "2026-12-14",
-    "h": "8c33460103d14e321c819c6169320e7157f23867a6a55514d0204b7fb0e62124"
+    "d": "2026-12-15",
+    "h": "3763bd531eb0ee6d7e26de0a84b5d07bac34ddaf73e1bb365d5eb303ca7694ea"
   },
   "/reference/hi/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-14",
@@ -605,11 +613,11 @@
   },
   "/reference/hi/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-15",
-    "h": "04c4e1f3331b2421d6b7bd93df97e96850764137bbc6eb34ae5ab65ca47bbe1f"
+    "h": "dfa0f57580adc81f98ae90ee80d0efd6743211a338e5e2052da0b29fe7717bdc"
   },
   "/reference/hi/spot-fake-origindefi-awakehelix-scam-sites/": {
-    "d": "2026-12-13",
-    "h": "21f3af1c80ac7e4fef558afe4f69be12c3fe024adb8f481fe831462940f2ad12"
+    "d": "2026-12-15",
+    "h": "4d1b90c8980227d32c2709d274df4e8751d87d11bb11cb84ed65b4a26582dd53"
   },
   "/reference/hi/tokenpocket-tp-wallet-anubis-awakehelix-guide/": {
     "d": "2026-12-14",
@@ -629,7 +637,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-15",
-    "h": "ecf2595ad20b6c0947e24fd2abed881d9ddbf2203c6db8d1734956c903311771"
+    "h": "1f7753bfda7478a4be8ba016b2933c811338398394f90811af2ed3137e24e49a"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -735,6 +743,10 @@
     "d": "2026-12-13",
     "h": "228410436d28946a7766c9bc2ef350a95a238764f3dbc5f38b90636790131665"
   },
+  "/reference/ko/anubis-eip7702-wallet-security-and-origindefi-scam-check/": {
+    "d": "2026-12-15",
+    "h": "fa218b97b6d122bc7a00695b1a1c01952ec8c57b205b25b96558e8e24fc13abf"
+  },
   "/reference/ko/anubis-explorer-scan/": {
     "d": "2026-12-14",
     "h": "da0715bd72ad9ad419234e5cedadae224272c0e8f597c6cbadfa3017276dd420"
@@ -828,8 +840,8 @@
     "h": "34c914e2896e58ee1d6b86a4d1959d86e7a3101dd82bda5444646f2c51fc15cf"
   },
   "/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/": {
-    "d": "2026-12-14",
-    "h": "4c94568a3b8a924d6186bd73e2e9607f45e1e5cf8715cef8a9b13545466a011e"
+    "d": "2026-12-15",
+    "h": "4b437726a0d31d9753da748b0f31ecb946bc3a03e3bf5dddc5743f3ef791917c"
   },
   "/reference/ko/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-14",
@@ -905,11 +917,11 @@
   },
   "/reference/ko/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-15",
-    "h": "251bd9fa414b646992bd809eb4a7761f7ef00dfcc2435f29bbf686efc2e9ce13"
+    "h": "30d2fd8b7e4bef2d6163e8ab5575e1b8a7e6dc9b8b15e45f78f428dd644933aa"
   },
   "/reference/ko/spot-fake-origindefi-awakehelix-scam-sites/": {
-    "d": "2026-12-13",
-    "h": "829a7e3f293658030285db7cc2bee2bd93410fed4a2c327c1ee63369c3664d69"
+    "d": "2026-12-15",
+    "h": "f4a3bdf4223b4b371f0225d8822b8c9cdcaf1c0cffa8584d66e5cebfbe6fa80d"
   },
   "/reference/ko/tokenpocket-tp-wallet-anubis-awakehelix-guide/": {
     "d": "2026-12-14",
@@ -929,7 +941,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-15",
-    "h": "0e35e3b529e172efce4dc4dc4110cddba8b05aeb41b14d66ed5633f11ec4b3f9"
+    "h": "f2e169bb256c7e904937004eb879c213007cfcf0287e43a997fa56e41de5c3be"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -1038,6 +1050,10 @@
   "/reference/zh/anubis-chain-gas-fee-dai-explained/": {
     "d": "2026-12-13",
     "h": "5119e36dd25bff339d3500671963fabdaaaba641acd76983c4e30d0c78a3ae80"
+  },
+  "/reference/zh/anubis-eip7702-wallet-security-and-origindefi-scam-check/": {
+    "d": "2026-12-15",
+    "h": "2a12a62dde1cbfd2cb94e8db0a1dcd9734308cfa6600369c77727f4e137dc8dc"
   },
   "/reference/zh/anubis-explorer-scan/": {
     "d": "2026-12-14",
@@ -1152,8 +1168,8 @@
     "h": "2b9352f11b78aa995109a5dc02df23f16e900301ceca14940ed0a97c14d07baf"
   },
   "/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/": {
-    "d": "2026-12-14",
-    "h": "0efe0f36e7055010a33c7002b615b47ce7507934bee3907404e4a723bcb5a65c"
+    "d": "2026-12-15",
+    "h": "a684ca1437eb97c459a918530ce884d9c7db51f586f16b7c404fbdcdf2ddf795"
   },
   "/reference/zh/origin-anubis-awakehelix-ecosystem-map/": {
     "d": "2026-12-14",
@@ -1229,11 +1245,11 @@
   },
   "/reference/zh/revoke-suspicious-token-approvals-anubis-security/": {
     "d": "2026-12-15",
-    "h": "aeb6f076da4cf2e3066c403eeff8aefd791df9cd26b777475025b4d88601e0ea"
+    "h": "21c290bf1624e4de7c6a9ec6100bf4f17ed608c3f0b33369b021525f11bba33f"
   },
   "/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/": {
-    "d": "2026-12-13",
-    "h": "bbfa1a6509b83bd1099c12e4d6f72970e9c1ba927a89b7a0e50f1ce46c6f2c9f"
+    "d": "2026-12-15",
+    "h": "eb41960ce71fb4e98752a05ed0ca7c92497a38f6024812b030571bafeec93167"
   },
   "/reference/zh/tokenpocket-tp-wallet-anubis-awakehelix-guide/": {
     "d": "2026-12-14",
