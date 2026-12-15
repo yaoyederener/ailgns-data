@@ -10,7 +10,7 @@
     return false;
   }
   function wrap(t) {
-    var s = t.nodeValue; if (!t.parentNode || s.indexOf("AiLGNS") < 0 || skip(t.parentNode)) return; // 节点可能已经被页面换掉了（批处理有延迟）
+    var s = t.nodeValue; if (!t.parentNode || !t.parentNode.isConnected || s.indexOf("AiLGNS") < 0 || skip(t.parentNode)) return; // 节点可能已经被页面换掉了（批处理有延迟）
     // 父元素是 flex / grid 时，拆出来的每一段都会变成独立的格子（「数量（AiLGNS）」被拆成三行），这种地方不美化，保持原样
     try { var dsp = getComputedStyle(t.parentNode).display; if (/flex|grid/.test(dsp)) return; } catch (e) { return; }
     var frag = document.createDocumentFragment(), last = 0, m; RE.lastIndex = 0;
@@ -23,7 +23,7 @@
     t.parentNode.replaceChild(frag, t);
   }
   function run(root) {
-    if (!root) return;
+    if (!root || !root.isConnected) return;
     if (root.nodeType === 3) return wrap(root);
     if (root.nodeType !== 1 || skip(root)) return;
     var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), list = [], n;
@@ -31,7 +31,7 @@
     list.forEach(wrap);
   }
   var pending = [], raf = 0;
-  function flush() { raf = 0; var l = pending; pending = []; l.forEach(function (n) { try { run(n); } catch (e) { /* 只是显示美化，出错也不能影响页面 */ } }); }
+  function flush() { raf = 0; var l = pending; pending = []; l.forEach(function (n) { try { if (n && n.isConnected) run(n); } catch (e) { /* 只是显示美化，出错也不能影响页面 */ } }); }
   new MutationObserver(function (ms) {
     ms.forEach(function (m) {
       if (m.type === "characterData") pending.push(m.target);

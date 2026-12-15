@@ -24,8 +24,8 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  // 2. 路由切换 Apple Push-Fade 动效（仅合成层，不阻塞任何点击）
-  var routeTimer = 0;
+  // 2. 路由切换 Apple Push-Fade 动效（仅合成层，快速连点自动防抖，不堆积重排与定时器）
+  var routeTimer = 0, routeRaf = 0, segT1 = 0, segT2 = 0;
   function playRouteIn() {
     try {
       if (reduced()) return;
@@ -41,10 +41,14 @@
     } catch (e) {}
   }
   window.addEventListener("hashchange", function () {
-    requestAnimationFrame(function () {
+    if (routeRaf) cancelAnimationFrame(routeRaf);
+    clearTimeout(segT1);
+    clearTimeout(segT2);
+    routeRaf = requestAnimationFrame(function () {
+      routeRaf = 0;
       playRouteIn();
-      setTimeout(syncAllSegs, 80);
-      setTimeout(syncAllSegs, 320);
+      segT1 = setTimeout(syncAllSegs, 80);
+      segT2 = setTimeout(syncAllSegs, 320);
     });
   });
 
@@ -79,7 +83,7 @@
 
   function syncSeg(host) {
     try {
-      if (!host || !host.offsetParent) return;
+      if (!host || !host.isConnected || !host.offsetParent) return;
       var active = host.querySelector("button.on, a.on");
       if (!active) return;
       host.classList.add("ap-seg-host");
@@ -115,8 +119,7 @@
         thumb.style.height = h + "px";
         thumb.style.transform = "translate3d(" + x + "px," + y + "px,0)";
         thumb.style.opacity = "1";
-        void thumb.offsetWidth;
-        thumb.style.transition = "";
+        requestAnimationFrame(function () { if (thumb && thumb.isConnected) thumb.style.transition = ""; });
       } else {
         thumb.style.width = w + "px";
         thumb.style.height = h + "px";

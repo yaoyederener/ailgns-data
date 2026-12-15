@@ -116,10 +116,10 @@
     sel.value = b.getAttribute("data-k"); sel.dispatchEvent(new Event("change"));
   });
   function fmt(x, d) { var v = Number(x) / Math.pow(10, d); return v >= 100 ? v.toFixed(2) : v >= 1 ? v.toFixed(4) : v.toPrecision(4); }
-  function quote(dai, k) { // dai 个 DAI 用 k 币要付多少（最小单位）
+  function quote(dai, k, targetNames) { // dai 个 DAI 用 k 币要付多少（最小单位）
     var wei = BigInt(dai) * 10n ** 18n;
     if (k === "DAI") return Promise.resolve(wei);
-    return call(SEL.quote + u256(wei) + A.pad(TOK[k].a)).then(function (r) { return BigInt(r); });
+    return W.rpcOn("anubis", "eth_call", [{ to: targetNames || NAMES, data: SEL.quote + u256(wei) + A.pad(TOK[k].a) }, "latest"]).then(function (r) { return BigInt(r); });
   }
   // 授权并返回付款参数：最多多付 2%，防止付款时币价小幅变动导致失败
   // 差价余额：这个地址转给分账合约的 LGNS 里，不在注册交易里的算「补差价」；每次用 LGNS 注册成功，按时间顺序用掉最早的一笔补差价。剩下没用掉的就是余额
@@ -177,15 +177,16 @@
       });
     });
   }
-  function prepay(dai, k, say) {
+  function prepay(dai, k, say, targetNames) {
     if (PAY.indexOf(k) < 0) return Promise.reject(new Error("LGNS 付款已经停用，请用 AiLGNS 或 DAI 付")); // 老页面没刷新还选着 LGNS 的：直接拦下
+    var regAddr = targetNames || NAMES;
     var t = TOK[k], max, lgLeft = null, ks = PAY;
     // 站长 2026-11-12「点注册反应慢」：余额、授权额度和报价同时查（以前一个等一个，钱包要晚几秒才弹）
     var balP = Promise.all(ks.map(function (x) { return W.rpcOn("anubis", "eth_call", [{ to: TOK[x].a, data: "0x70a08231" + A.pad(account) }, "latest"]).then(BigInt, function () { return -1n; }); })
       .concat([W.rpcOn("anubis", "eth_getBalance", [account, "latest"]).then(BigInt, function () { return -1n; })]));
-    var alwP = W.rpcOn("anubis", "eth_call", [{ to: t.a, data: SEL.allowance + A.pad(account) + A.pad(NAMES) }, "latest"]);
+    var alwP = W.rpcOn("anubis", "eth_call", [{ to: t.a, data: SEL.allowance + A.pad(account) + A.pad(regAddr) }, "latest"]);
     alwP.catch(function () {});
-    return quote(dai, k).then(function (q) {
+    return quote(dai, k, regAddr).then(function (q) {
       // 先查余额：币不够时钱包的「确定」是灰的点不动，客户不知道为什么，这里先说清楚
       return balP.then(function (bal) {
         if (bal[ks.length] === 0n) throw new Error("你的钱包里没有 Anubis 链的 Gas 币，付不了手续费（钱包「确定」会点不动）。请先转一点 Gas 币进这个钱包再来");
@@ -201,7 +202,7 @@
       if (k !== "LGNS") return q;
       // LGNS：先把卖出税差价转给收款的分账合约，再注册（先补后注册，注册没完成的差价联系客服退回）
       // 之前补过差价、但注册没完成的（比如钱包里点了取消），这次直接抵扣，不再重复收
-      return Promise.all([topUp(q), topUpCredit().catch(function () { return tuLocal(); })]).then(function (z) {
+      return Promise.all([topUp(q), topUpCredit().catch(function () { return 0n; })]).then(function (z) {
         var e = z[0], cr = z[1];
         if (cr > 0n) { say("✅ 你之前补过的 " + fmt(cr, 9) + " LGNS 差价还没用上，这次直接抵扣"); e = cr * 100n >= e * 90n ? 0n : e - cr; }
         return W.rpcOn("anubis", "eth_call", [{ to: t.a, data: "0x70a08231" + A.pad(account) }, "latest"]).then(function (b) {
@@ -221,7 +222,7 @@
     }).then(function (a) {
       if (BigInt(a) >= max) return; // 额度还够：跳过授权，钱包只弹「注册」一次
       // 只授权这一次要付的金额（客户反馈多授权不放心）：扣多少，授权多少
-      return tx(t.a, SEL.approve + A.pad(NAMES) + u256(max), say, "🔒 授权（不扣钱）：只授权这次要付的 " + fmt(max, t.d) + " " + k + (k === "DAI" ? "" : "（含 2% 价格波动余量，实际按付款时价格扣）") + "。请在钱包确认");
+      return tx(t.a, SEL.approve + A.pad(regAddr) + u256(max), say, "🔒 授权（不扣钱）：只授权这次要付的 " + fmt(max, t.d) + " " + k + (k === "DAI" ? "" : "（含 2% 价格波动余量，实际按付款时价格扣）") + "。请在钱包确认");
     }).then(function () { return A.pad(t.a) + u256(max); });
   }
   function u256(v) { return BigInt(v).toString(16).padStart(64, "0"); }
@@ -372,7 +373,7 @@
   }
   A.nm = { yearPrice: yearPrice, valid: valid, connect: connect, prepay: prepay, register: register, regData: regData, sendCalls: sendCalls, srcDaily: function () { return SRC_DAILY; }, setDaily: function (v) { SRC_DAILY = !!v; }, account: function () { return account; }, NAMES: function () { return NAMES; },
     tx: tx, DAI: DAI, owned: ownedList, // 销毁页（genesis.js）用：列出钱包里的创世名
-    idOf: function (label) { return call(SEL.idOf + str(label)).then(function (r) { return word(r, 0); }); }, // 大奖一键注册并销毁：名字 → tokenId（64 位 hex）
+    idOf: function (label) { return call(SEL.idOf + u256(0x20) + str(label)).then(function (r) { return word(r, 0); }); }, // 大奖一键注册并销毁：名字 → tokenId（64 位 hex）
     allowance: function (token, spender) { return call2(token, SEL.allowance + A.pad(account) + A.pad(spender)).then(BigInt); },
     balance: function (token) { return call2(token, "0x70a08231" + A.pad(account)).then(BigInt); },
     sign: function (text) { return connect().then(function () { bigTip("签名"); return A.wallets.ask(eth, { method: "personal_sign", params: [utf8hex(text), account] }); }).then(function (r) { bigTip(""); return r; }, function (e) { bigTip(""); throw e; }); } };
@@ -398,15 +399,19 @@
      用 LGNS 付的不带记号（LGNS 付的域名费本来就不进每日奖池）。只对 .ailgns 有效。 */
   var DAILY_TAG = "41494c4441494c59", SRC_DAILY = false;
   function register(label, years, k, say, to) { // to：帮别人注册时填对方地址，名字直接归对方
+    var regAddr = NAMES, regTld = TLD, isDaily = SRC_DAILY;
     tipN = 0; tipAt = Date.now(); tipTotal = k === "LGNS" ? 3 : 2;
     say("⏳ 正在连接钱包…");
-    return connect().then(function () { say("⏳ 正在查余额和价格，马上弹出钱包…"); return prepay(yearPrice(label) * years, k, say); }).then(function (p) {
-      var who = to || account, data = SEL.register + u256(0xa0) + A.pad(who) + u256(years) + p + str(label) + (SRC_DAILY && k !== "LGNS" && TLD === "ailgns" ? DAILY_TAG : "");
-      return tx(NAMES, data, say, "💰 付注册费：注册 " + label + "." + TLD + (to ? " 给 " + to.slice(0, 6) + "…" + to.slice(-4) : " 给你自己的地址") + "。请在钱包确认").then(function (h) { if (k === "LGNS") tuClear(); return h; });
+    return connect().then(function () { say("⏳ 正在查余额和价格，马上弹出钱包…"); return prepay(yearPrice(label) * years, k, say, regAddr); }).then(function (p) {
+      var who = to || account, data = SEL.register + u256(0xa0) + A.pad(who) + u256(years) + p + str(label) + (isDaily && k !== "LGNS" && regTld === "ailgns" ? DAILY_TAG : "");
+      return tx(regAddr, data, say, "💰 付注册费：注册 " + label + "." + regTld + (to ? " 给 " + to.slice(0, 6) + "…" + to.slice(-4) : " 给你自己的地址") + "。请在钱包确认").then(function (h) { if (k === "LGNS") tuClear(); return h; });
     });
   }
 
+  var activeRid = 0;
   function page(rid, arg) {
+    activeRid = rid;
+    function alive() { return rid === activeRid && (!A.isCurrent || A.isCurrent(rid)); }
     // 路由只保留 0x 地址参数，名字自己从网址里取
     var wantBatch = /^#\/names\/batch$/.test(location.hash); /* ailgns.dev/#/names/batch = 直接打开批量注册（极速预言家「去买票」、客服给客户的网址都用它；不靠浏览器记标记，新标签页打开也行） */
     var q = wantBatch ? "" : decodeURIComponent((location.hash.split("/")[2] || "").split("?")[0]).toLowerCase(), m = q.match(/\.(ailgns|lgns)$/); // ?pri=1 是预言家页跳过来设主名字的标记
@@ -667,9 +672,9 @@
         return;
       }
       out.innerHTML = '<div class="nm-wait"><p>⏳ 正在查 <b>' + esc(v) + "." + TLD + '</b> 能不能注册…</p><div class="nm-prog nm-prog-run"><i></i></div><small id="nm-slow" hidden>链上有点慢，再等几秒就出来，不用重复点</small></div>';
-      setTimeout(function () { var sl = document.getElementById("nm-slow"); if (my === showSeq && sl) sl.hidden = false; }, 2500);
+      setTimeout(function () { var sl = document.getElementById("nm-slow"); if (alive() && my === showSeq && sl) sl.hidden = false; }, 2500);
       info(v).then(function (r) {
-        if (my !== showSeq || !document.body.contains(out)) return; // 已经换了别的名字，或页面已经重画，这个结果作废
+        if (!alive() || my !== showSeq || !document.body.contains(out)) return; // 已经换了别的名字，或页面已经重画，这个结果作废
         // .lgns 暂停新注册（站长决定先只开放 .ailgns）；已注册的老名字照常显示、续费、转赠、改指向
         if (r.free && TLD === "lgns") { out.innerHTML = '<p class="muted">.lgns 暂不开放注册，<a href="#/names/' + encodeURIComponent(v) + '.ailgns">看看 ' + esc(v) + '.ailgns →</a></p>'; return; }
         if (r.free) { stepTo(1); out.innerHTML = '<p class="nm-ok">🎉 <b>' + esc(v) + "." + TLD + "</b> 可以注册！</p>" + rarTag(v) + buy; bindBuy(v); return; }
@@ -699,10 +704,12 @@
           ry.onclick = function (e) { var b = e.target.closest("button[data-y]"); if (!b) return; ry.querySelectorAll("button").forEach(function (x) { x.className = x === b ? "on" : ""; }); paint(); };
           paint();
           rn.onclick = function () {
-            var k = document.getElementById("nm-rk").value, y = yrs();
-            connect().then(function () { return prepay(yearPrice(v) * y, k, say); })
-              .then(function (p) { return tx(NAMES, SEL.renew + u256(0x80) + u256(y) + p + str(v), say, "💰 付续费：续费 " + y + " 年（" + yearPrice(v) * y + " DAI）。请在钱包确认"); })
-              .then(function () { say("✅ 续费成功"); delete infoCache[TLD + ":" + v]; show(v); }, function (e) { say(""); A.errTip(e.message || String(e), st); });
+            if (rn.disabled) return;
+            var k = document.getElementById("nm-rk").value, y = yrs(), regAddr = NAMES;
+            rn.disabled = true;
+            connect().then(function () { return prepay(yearPrice(v) * y, k, say, regAddr); })
+              .then(function (p) { return tx(regAddr, SEL.renew + u256(0x80) + u256(y) + p + str(v), say, "💰 付续费：续费 " + y + " 年（" + yearPrice(v) * y + " DAI）。请在钱包确认"); })
+              .then(function () { rn.disabled = false; say("✅ 续费成功"); delete infoCache[TLD + ":" + v]; show(v); }, function (e) { rn.disabled = false; say(""); A.errTip(e.message || String(e), st); });
           };
         }
         if (onSale) listings().then(function (ls) {
@@ -940,7 +947,7 @@
     }
     stepTo(1);
     // 已经连过钱包的，静默认出地址，打开自己的名字就直接显示第 2 / 3 步
-    if (!account && A.wallets && A.wallets.silent) A.wallets.silent().then(function (a) { if (a && !account) { account = String(a).toLowerCase(); show(q); ordInit(); } }, function () {});
+    if (!account && A.wallets && A.wallets.silent) A.wallets.silent().then(function (a) { if (a && !account && alive()) { account = String(a).toLowerCase(); show(q); ordInit(); } }, function () {});
     show(q);
     market();
     ranks();
@@ -952,13 +959,22 @@
   }
 
   // 读某个合约的某种事件：从部署区块开始，每次 5000 块；读过的存在本机，下次只读新增的
+  // 2026-12-15：加内存缓存 + 并发请求合并，避免同时触发多份 1MB+ 日志解析；超大日志只留内存不写 localStorage，防安卓钱包主线程卡死
+  var logsMem = {}, logsPend = {};
   function logs(addr, topic, from) {
-    var key = "nmlog:" + addr + ":" + topic.slice(2, 10), c = null;
-    try { c = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { /* 无痕模式 */ }
+    var key = "nmlog:" + addr + ":" + topic.slice(2, 10);
+    if (logsMem[key] && Date.now() - logsMem[key].t < 20000) return Promise.resolve(logsMem[key].l);
+    if (logsPend[key]) return logsPend[key];
+    var c = null;
+    if (logsMem[key] && logsMem[key].l && logsMem[key].l.length) {
+      c = { to: logsMem[key].to, l: logsMem[key].l.slice() };
+    } else {
+      try { c = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { /* 无痕模式 */ }
+    }
     c = c || { to: from - 1, l: [] };
     // 本地没缓存或落后很多：先拉服务器快照（一次拿到全部历史），再只从链上补最新几个块
     var snap = c.to < from + 1000 || !c.l.length ? fetch("/api/name-logs?a=" + addr + "&t=" + topic).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.to > c.to) c = j; }, function () {}) : Promise.resolve();
-    return snap.then(function () { return W.rpcOn("anubis", "eth_blockNumber", []); }).then(function (h) {
+    var p = snap.then(function () { return W.rpcOn("anubis", "eth_blockNumber", []); }).then(function (h) {
       var latest = parseInt(h, 16), ranges = [];
       for (var b = c.to + 1; b <= latest; b += 5000) ranges.push([b, Math.min(latest, b + 4999)]);
       return A.pool(ranges, 4, function (r) {
@@ -967,10 +983,18 @@
         chunks.forEach(function (x) { if (!x) throw new Error("读链上记录失败"); });
         [].concat.apply([], chunks).forEach(function (l) { c.l.push([parseInt(l.blockNumber, 16), l.topics, l.data]); });
         c.to = latest;
-        try { localStorage.setItem(key, JSON.stringify(c)); } catch (e) { /* 存不下就下次重读 */ }
+        logsMem[key] = { t: Date.now(), to: c.to, l: c.l };
+        if (c.l.length <= 2000) {
+          try { localStorage.setItem(key, JSON.stringify(c)); } catch (e) { /* 存不下就下次重读 */ }
+        } else {
+          try { localStorage.removeItem(key); } catch (e) { /* 清理旧超限缓存，防止下次冷启动从旧块号重扫 */ }
+        }
         return c.l;
       });
     });
+    logsPend[key] = p;
+    p.then(function () { delete logsPend[key]; }, function () { delete logsPend[key]; });
+    return p;
   }
   // 注册排名：.ailgns 和 .lgns 两个合约的付费注册合起来，按注册个数排（官方保留名不算）
   function regStats(me) {
@@ -1049,7 +1073,7 @@
     });
   }
   function genCard() {
-    var box = document.getElementById("nm-genc");
+    var r0 = activeRid, box = document.getElementById("nm-genc");
     clearInterval(gcTimer); gcLast = -1;
     if (!box || !NAMES) return;
     box.innerHTML = '<div class="gc"><div class="gc-top"><span class="gc-tag">🌟 创世域名 · 公平发射</span><b>全球限量 10,000 个</b></div><p class="muted" style="margin:6px 0 0">读取链上数据…</p></div>';
@@ -1057,9 +1081,10 @@
     // 站长 2026-11-09：注册卡下面直接嵌整个销毁页（实况 + 按钮 + 规则），清晰提醒
     var bc = document.getElementById("nm-burnc");
     if (bc && A.genesisBurn && A.genesisBurn.full) A.genesisBurn.full(bc);
+    var myTimer = 0;
     function draw(d) {
       var b = document.getElementById("nm-genc");
-      if (!b) { clearInterval(gcTimer); return; } // 离开了域名页
+      if (!b || r0 !== activeRid || (A.isCurrent && !A.isCurrent(r0))) { clearInterval(myTimer); return; } // 离开了域名页
       var n = d.n, left = GENESIS - n, pct = Math.max(n / GENESIS * 100, 0.6), changed = gcLast >= 0 && n > gcLast;
       if (left <= 0 && TLD === "ailgns") { // 创世卖完了：分红计划开启
         var pv = typeof d.pool === "number" ? d.pool : 0;
@@ -1110,14 +1135,15 @@
       document.getElementById("gc-go").onclick = function () { var i = document.getElementById("nm-q"); if (i) { i.scrollIntoView({ block: "center", behavior: "smooth" }); i.focus(); i.classList.remove("nm-flash"); void i.offsetWidth; i.classList.add("nm-flash"); } };
       gcLast = n;
     }
-    gcRead().then(draw, function () { var b = document.getElementById("nm-genc"); if (b) b.innerHTML = ""; });
-    gcTimer = setInterval(function () { if (!document.getElementById("nm-genc")) { clearInterval(gcTimer); return; } if (!document.hidden) gcRead().then(draw, function () {}); }, 15000);
+    gcRead().then(draw, function () { if (r0 !== activeRid) return; var b = document.getElementById("nm-genc"); if (b) b.innerHTML = ""; });
+    myTimer = gcTimer = setInterval(function () { if (r0 !== activeRid || (A.isCurrent && !A.isCurrent(r0)) || !document.getElementById("nm-genc")) { clearInterval(myTimer); return; } if (!document.hidden) gcRead().then(draw, function () {}); }, 15000);
   }
   // 价格表：每档下面标出用 AiLGNS 付要多少个（合约 quote = DEX 实时价格）。2026-11-27 起不再列 LGNS（LGNS 付款已停用）
   function livePrices() {
-    var els = document.querySelectorAll(".nm-q");
+    var r0 = activeRid, els = document.querySelectorAll(".nm-q");
     if (!els.length || !NAMES) return;
     quote(1, "AiLGNS").then(function (q0) {
+      if (r0 !== activeRid || (A.isCurrent && !A.isCurrent(r0))) return;
       els.forEach(function (el) { var d = BigInt(el.getAttribute("data-dai")); el.innerHTML = "≈ " + fmt(q0 * d, 18) + " AiLGNS"; });
       var px = document.getElementById("nm-px");
       if (px) px.textContent = " 现在 1 AiLGNS ≈ " + (1e18 / Number(q0)).toFixed(2) + " DAI。";
@@ -1144,9 +1170,11 @@
     });
   }
   function myOpen(a, box) {
+    var r0 = activeRid;
     if (!box || !/^0x[0-9a-f]{40}$/.test(a || "")) return Promise.resolve(0);
     box.innerHTML = '<p class="muted">读取挂单中…</p>';
     return listings(true).then(function (all) {
+      if (r0 !== activeRid || !document.body.contains(box)) return 0;
       var list = all.filter(function (x) { return x.maker === a; }), me = account && a === account, now2 = Date.now() / 1000;
       if (!list.length) { box.innerHTML = '<p class="muted">📋 ' + (me ? "你" : A.short(a)) + ' 现在没有在挂的单。' + (me ? '点上面「我要卖域名」就能挂。' : "") + "</p>"; return 0; }
       box.innerHTML = '<h3 class="nm-oh">📋 ' + (me ? "我的" : A.short(a) + " 的") + "挂单（" + list.length + ' 个在卖）</h3><div class="nm-otbl"><table><thead><tr><th>操作</th><th>域名</th><th>标价</th><th>买家付（含 3%）</th><th>剩余时间</th></tr></thead><tbody>' +
@@ -1168,17 +1196,33 @@
     }).catch(function () { box.innerHTML = '<p class="muted">挂单读取失败，请稍后再试</p>'; });
   }
   // 买入成功后：订单查询自动填上自己的地址并刷新（链上记录要几秒才出来）
-  function ordAfter() { var inp = document.getElementById("nm-oa"); if (!inp || !account) return; inp.value = account; setTimeout(function () { orders(account); }, 4000); }
+  function ordAfter() { var inp = document.getElementById("nm-oa"); if (!inp || !account) return; inp.value = account; logsMem = {}; setTimeout(function () { orders(account); }, 4000); }
   function ordInit() {
-    var inp = document.getElementById("nm-oa"), btn = document.getElementById("nm-ob");
+    var r0 = activeRid, inp = document.getElementById("nm-oa"), btn = document.getElementById("nm-ob"), card = document.getElementById("nm-ord");
     if (!inp || !btn) return;
-    if (account) { inp.value = account; orders(account); }
-    btn.onclick = function () { orders(inp.value.trim().toLowerCase()); };
-    var to = document.getElementById("nm-toord"); if (to) to.onclick = function (e) { e.preventDefault(); document.getElementById("nm-ord").scrollIntoView({ behavior: "smooth" }); };
+    var loaded = false;
+    function autoLoad() {
+      if (loaded || !account || r0 !== activeRid || (A.isCurrent && !A.isCurrent(r0))) return;
+      loaded = true;
+      orders(account);
+    }
+    if (account) {
+      inp.value = account;
+      if (card && typeof IntersectionObserver === "function") {
+        var io = new IntersectionObserver(function (es) {
+          if (es.some(function (e) { return e.isIntersecting; })) { io.disconnect(); autoLoad(); }
+        }, { rootMargin: "360px" });
+        io.observe(card);
+      } else {
+        setTimeout(autoLoad, 900);
+      }
+    }
+    btn.onclick = function () { loaded = true; orders(inp.value.trim().toLowerCase()); };
+    var to = document.getElementById("nm-toord"); if (to) to.onclick = function (e) { e.preventDefault(); if (card) card.scrollIntoView({ behavior: "smooth" }); autoLoad(); };
     inp.onkeydown = function (e) { if (e.key === "Enter") btn.click(); };
   }
   function orders(a) {
-    var out = document.getElementById("nm-ol"); if (!out) return;
+    var r0 = activeRid, out = document.getElementById("nm-ol"); if (!out) return;
     a = String(a || "").trim().toLowerCase();
     if (!/^0x[0-9a-f]{40}$/.test(a)) { out.innerHTML = '<p class="muted">请填正确的钱包地址（0x 开头 42 位）</p>'; return; }
     out.innerHTML = '<p class="muted">查询中…</p>';
@@ -1189,6 +1233,7 @@
     ].concat(Object.keys(OTC).map(function (t) {
       return Promise.all([logs(OTC[t], T_FILL, START[t]), logs(OTC[t], T_CREATED, START[t])]).then(function (x) { return { t: t, fill: x[0], cr: x[1] }; });
     }))).then(function (all) {
+      if (r0 !== activeRid || !document.body.contains(out)) return;
       var swBuy = {};
       all[0].forEach(function (l) {
         if (l[1] && l[1].length >= 4) swBuy[("0x" + l[1][1].slice(26)).toLowerCase() + ":" + String(l[1][2]).toLowerCase()] = ("0x" + l[1][3].slice(26)).toLowerCase();
@@ -1210,6 +1255,7 @@
           A.brpc("eth_getBlockByNumber", ["0x" + r.b.toString(16), false]).then(function (b) { return parseInt(b.timestamp, 16); }).catch(function () { return 0; }),
         ]);
       })).then(function (info) {
+        if (r0 !== activeRid || !document.body.contains(out)) return;
         var bought = 0, sold = 0;
         var html = rows.map(function (r, i) {
           var d = info[i][1] ? new Date((info[i][1] + 8 * 3600) * 1000).toISOString().slice(0, 16).replace("T", " ") : "", dai = Number(r.price / 10n ** 12n) / 1e6;
@@ -1224,14 +1270,16 @@
   // 成交排行：最贵 10 笔 + 最近 50 笔（站长 2026-11-21：近期成交都列出来；最新成交放在一个能上下滑的框里；手机上只先显示最新成交，最贵成交折叠着）
   var RANK_LAST = 50; // 最新成交列多少笔
   function ranks() {
-    var box = document.getElementById("nm-rank"), O = OTC[TLD];
+    var r0 = activeRid, box = document.getElementById("nm-rank"), O = OTC[TLD];
     if (!box || !O) return;
     box.innerHTML = '<p class="muted">读取中…</p>';
     Promise.all([logs(O, T_FILL, START[TLD]), genesis().catch(function () { return {}; })]).then(function (x) {
+      if (r0 !== activeRid || !document.body.contains(box)) return;
       var fills = x[0].map(function (l) { return { b: l[0], tid: l[2].slice(2, 66), price: BigInt("0x" + l[2].slice(66, 130)) }; }), g = x[1];
       if (!fills.length) { box.innerHTML = '<p class="muted">还没有成交。第一笔成交会出现在这里！</p>'; return; }
       var top = fills.slice().sort(function (a, b) { return a.price > b.price ? -1 : a.price < b.price ? 1 : 0; }).slice(0, 10), last = fills.slice(-RANK_LAST).reverse(), all = top.concat(last), names = {};
       return Promise.all(all.map(function (f) { return names[f.tid] || (names[f.tid] = A.bcall(NAMES, SEL.labelOf + f.tid).then(decStr)); })).then(function (labels) {
+        if (r0 !== activeRid || !document.body.contains(box)) return;
         all.forEach(function (f, i) { f.label = labels[i]; });
         var row = function (f, i) { return '<li><span>' + (i + 1) + ". <b>" + esc(f.label) + "." + TLD + "</b>" + (g[f.tid] ? ' <i class="nm-gb">🌟 创世 #' + g[f.tid] + "</i>" : "") + "</span><b>" + Number(f.price / 10n ** 12n) / 1e6 + " DAI</b></li>"; };
         var wide = !window.matchMedia || !window.matchMedia("(max-width:560px)").matches; // 电脑：两栏都摊开；手机：最贵成交折叠，点一下才展开
@@ -1481,9 +1529,11 @@
   }
   function tidKey(id) { return String(id || "").toLowerCase().replace(/^0x/, ""); }
   function notStolen(id) { return stolenList().then(function (s) { if (s[tidKey(id)]) throw new Error(STOLEN_MSG); }); }
-  function listings(fresh) { // 两个市场里所有在卖的名字（15 秒内复用）
+  var lsPend = null, lsPendAt = 0;
+  function listings(fresh) { // 两个市场里所有在卖的名字（15 秒内复用；1.5 秒内并发复用同一请求防连点重复拉）
+    if (lsPend && Date.now() - lsPendAt < 1500) return lsPend;
     if (lsP && !fresh && Date.now() - lsAt < 15000) return lsP;
-    var again = !!lsP; lsAt = Date.now();
+    var again = !!lsP; lsAt = lsPendAt = Date.now();
     var tlds = Object.keys(OTC).filter(function (t) { return OTC[t]; });
     // 先用服务器批量读好的列表（一次请求）；服务器出问题再退回自己逐个读链
     lsP = fetch("/api/name-market" + (fresh && again ? "?f=1" : "")).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); }).then(function (j) {
@@ -1491,7 +1541,8 @@
       return j.list.map(function (it) { it.price = BigInt(it.price); return it; });
     }).catch(function () { return slowListings(tlds); })
       .then(function (l) { var F = A.FLAG || {}; return stolenList().then(function (S) { return l.filter(function (it) { return !F[String(it.maker || "").toLowerCase()] && !S[tidKey(it.tid)]; }); }); }); /* ⚠️ 涉嫌盗号钱包的挂单不展示（接口已经滤过，这里再滤一次，管住自己读链的那条路） */
-    lsP.catch(function () { lsP = null; });
+    lsPend = lsP;
+    lsP.then(function () { if (lsPend === lsP) lsPend = null; }, function () { if (lsPend === lsP) lsPend = null; lsP = null; });
     return lsP;
   }
   function slowListings(tlds) {
@@ -1594,20 +1645,25 @@
     }, function () { box.innerHTML = '<p class="muted">置顶行情读取失败，请稍后再试</p>'; });
   }
   function market() {
-    var box = document.getElementById("nm-mk");
+    var r0 = activeRid, box = document.getElementById("nm-mk");
     if (!box) return;
     box.innerHTML = '<p class="muted">读取中…</p>';
     var tlds = Object.keys(OTC).filter(function (t) { return OTC[t]; });
     listings(true).then(function (list) {
+      if (r0 !== activeRid || !document.body.contains(box)) return;
       list = list.filter(function (x) { return !x.expired && (x.t !== "lgns" || (account && x.maker === account)); }); // 过期的不在市场里显示；.lgns 暂停：市场只显示 .ailgns；自己挂的老 .lgns 单照样显示（能看到、能撤）
       if (!list.length) { box.innerHTML = '<p class="muted">还没有人挂单。点上面「我要卖域名」就能挂。</p>' + rankRules(); rankLookup(); return; }
       var makers = list.map(function (x) { return x.maker; }).filter(function (a, i, z) { return z.indexOf(a) === i; });
-      return Promise.all([otcVols(makers), pinsGet()].concat(tlds.map(function (t) { return genesis(t).catch(function () { return {}; }); }))).then(function (r) {
+      return Promise.all([otcVols(makers), pinsGet()].concat(tlds.map(function (t) {
+        return list.some(function (it) { return it.t === t; }) ? genesis(t).catch(function () { return {}; }) : Promise.resolve({});
+      }))).then(function (r) {
+        if (r0 !== activeRid || !document.body.contains(box)) return;
         list.forEach(function (it) { it.pin = r[1][it.t + ":" + it.id] || 0; });
         draw(list, r[0], r.slice(2));
       });
-    }).catch(function () { box.innerHTML = '<p class="muted">读取失败，请稍后再试</p>'; });
+    }).catch(function () { if (r0 === activeRid && document.body.contains(box)) box.innerHTML = '<p class="muted">读取失败，请稍后再试</p>'; });
     function draw(full, vols, gens) {
+      if (r0 !== activeRid || !document.body.contains(box)) return;
       var list = full;
       list.forEach(function (it) { var ti = tlds.indexOf(it.t); it.vol = vols[it.maker] || 0; it.gno = gens[ti][it.tid] || 0; it.cost = yearPrice(it.label); /* 名字一年的注册价，不看买了几年 */ });
       // 🔍 搜索：按域名或卖家地址 / 名字筛选（挂单多了一页页翻找不到）
@@ -1639,7 +1695,7 @@
         : mkSort === "priced" ? function (a, b) { return a.price > b.price ? -1 : a.price < b.price ? 1 : 0; } // 价格高→低（站长 2026-11-09）
         : mkSort === "new" ? function (a, b) { return b.id - a.id; }
         : function (a, b) { return b.pin - a.pin || b.vol - a.vol || b.cost - a.cost || (a.gno || 1e9) - (b.gno || 1e9) || (a.t === b.t ? 0 : a.t === "ailgns" ? -1 : 1) || b.id - a.id; });
-      var now2 = Date.now() / 1000;
+      var now2 = Date.now() / 1000, showN = mkShow(), vis = list.slice(0, showN);
       box.innerHTML = kindBar + (mkSort !== "rec" ? "" : '<div class="nm-rulebar"><b>📋 挂单展示规则</b><span>⭐ <b>付费置顶</b>的排最前（出价高的在前）</span><span>① 卖家 <b>OTC 累计成交越多</b>，越靠前</span><span>② 名字<b>注册价越高</b>（越稀缺），越靠前</span><span>③ <b>创世编号越小</b>，越靠前</span><span>④ 都一样的，新挂的在前</span></div>') +
         '<div class="nm-mkq"><input id="nm-mkq" placeholder="🔍 搜域名或卖家地址，例如 发财 / 0xf0da…" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(mkQ) + '">' + (q ? '<span class="muted">找到 ' + (gKnown ? cntG + cntP : list.length) + " 个</span>" : "") + "</div>" +
         '<div class="seg nm-sort" id="nm-sort">' + [["price", "价格低→高"], ["priced", "价格高→低"], ["rec", "推荐排序"], ["ai", "✨ AI 推荐"], ["new", "最新挂单"]].map(function (x) { return '<button type="button" data-s="' + x[0] + '"' + (mkSort === x[0] ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div>" +
@@ -1647,16 +1703,16 @@
         (mkSort === "ai" ? '<p class="muted nm-aidisc">✨ AI 每小时从全部挂单里挑 20 个，只按<b>寓意、稀缺、性价比</b>三条看名字和价格，不看卖家' + (aiAt ? " · 更新于 " + new Date(aiAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Shanghai" }) : "") + ' · 仅供参考，不构成投资建议</p>' +
           (!list.length ? '<p class="muted nm-aiempty">' + (aiErr === "loading" ? "✨ AI 正在挑选，几秒后自动显示…" : aiErr ? "AI 这会儿没答上来，稍后再点一次，或先看「推荐排序」" : "这一小时 AI 没挑出特别值得推荐的，看看其它排序") + "</p>" : "") : "") +
         (!list.length && mkSort !== "ai" ? '<p class="muted nm-kd-none">' + (q ? "没有搜到符合的挂单。" : "这个栏目现在没有挂单。") + "</p>" : "") +
-        '<div class="tbl-wrap"><table class="cards book"><thead><tr><th class="l">操作</th><th class="l">域名</th><th>标价 DAI</th><th>买家付（含 3%）</th><th>剩余时间</th><th class="l">卖家</th></tr></thead><tbody>' + list.map(function (it, i) {
+        '<div class="tbl-wrap"><table class="cards book"><thead><tr><th class="l">操作</th><th class="l">域名</th><th>标价 DAI</th><th>买家付（含 3%）</th><th>剩余时间</th><th class="l">卖家</th></tr></thead><tbody>' + vis.map(function (it, i) {
         var mine = account && it.maker === account, p = Number(it.price / 10n ** 12n) / 1e6;
         var act = mine ? '<button type="button" class="ghost act-btn" data-i="' + i + '" data-m="1">撤单</button>'
           : '<button type="button" class="act-btn btn-buy" data-i="' + i + '" data-m="0">买入</button>';
         var rc = (it.pin && mkSort === "rec" ? "nm-pinrow" : "") + (gKnown && it.gno > 0 ? " nm-grow" : "");
-        return '<tr' + (i >= mkShow() ? " hidden" : "") + (rc ? ' class="' + rc.trim() + '"' : "") + '><td class="act">' + act + '</td><td data-l="域名" class="l">' + (it.pin && mkSort === "rec" ? '<span class="nm-pin">⭐ 置顶</span> ' : "") + '<b>' + esc(it.label) + "." + it.t + '</b> <i class="nm-gb" data-g="' + it.t + ":" + it.tid + '"></i>' + (mkSort === "ai" && it.why ? '<small class="nm-why"><i>' + esc(it.tag || "推荐") + "</i>" + esc(it.why) + "</small>" : "") + '</td>' +
+        return '<tr' + (rc ? ' class="' + rc.trim() + '"' : "") + '><td class="act">' + act + '</td><td data-l="域名" class="l">' + (it.pin && mkSort === "rec" ? '<span class="nm-pin">⭐ 置顶</span> ' : "") + '<b>' + esc(it.label) + "." + it.t + '</b> <i class="nm-gb" data-g="' + it.t + ":" + it.tid + '"></i>' + (mkSort === "ai" && it.why ? '<small class="nm-why"><i>' + esc(it.tag || "推荐") + "</i>" + esc(it.why) + "</small>" : "") + '</td>' +
           '<td data-l="标价 DAI" class="price"><b>' + p + '</b></td><td data-l="买家付">' + Math.round(p * 1.03 * 1e6) / 1e6 + '</td><td data-l="剩余时间">' + leftT(it.expiry - now2) + '</td>' +
           '<td data-l="卖家" class="l mono">' + (mine ? '<b style="color:var(--gold)">我的</b>' : (A.nameTag ? A.nameTag(it.maker) : A.short(it.maker))) +
           '<br><small class="nm-vol">' + (it.vol ? "OTC 累计成交 " + A.fmt(it.vol, 2) + " DAI" : "暂无 OTC 成交") + "</small></td></tr>";
-      }).join("") + '</tbody></table></div>' + (list.length > mkStep() ? '<div class="nm-morebar">' + (list.length > mkShow() ? '<button type="button" class="nm-more" id="nm-mkmore">再看 ' + Math.min(mkStep(), list.length - mkShow()) + " 个 ▼ <small>（已显示 " + mkShow() + " / " + list.length + "）</small></button>" : "") + (mkShow() > mkStep() ? '<button type="button" class="nm-more nm-less" id="nm-mkless">收起 ▲</button>' : "") + "</div>" : "") + '<p class="muted nm-st" id="nm-mst"></p>' + rankRules();
+      }).join("") + '</tbody></table></div>' + (list.length > mkStep() ? '<div class="nm-morebar">' + (list.length > showN ? '<button type="button" class="nm-more" id="nm-mkmore">再看 ' + Math.min(mkStep(), list.length - showN) + " 个 ▼ <small>（已显示 " + showN + " / " + list.length + "）</small></button>" : "") + (showN > mkStep() ? '<button type="button" class="nm-more nm-less" id="nm-mkless">收起 ▲</button>' : "") + "</div>" : "") + '<p class="muted nm-st" id="nm-mst"></p>' + rankRules();
       var more = document.getElementById("nm-mkmore");
       if (more) more.onclick = function () { mkN = mkShow() + mkStep(); draw(full, vols, gens); };
       var less = document.getElementById("nm-mkless");

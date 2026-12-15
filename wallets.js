@@ -149,7 +149,7 @@
     if (current && current.provider === w.provider) return w.provider;
     current = w;
     save(w.id);
-    if (w.provider.on) w.provider.on("accountsChanged", function (a) { setAcct(a && a[0]); listeners.forEach(function (fn) { fn(a); }); });
+    if (w.provider.on) w.provider.on("accountsChanged", function (a) { silentP = null; silentAt = 0; setAcct(a && a[0]); listeners.forEach(function (fn) { fn(a); }); });
     return w.provider;
   }
 
@@ -170,20 +170,24 @@
     });
   }
 
-  // 不弹窗：已经授权过本站的钱包直接拿到地址
+  // 不弹窗：已经授权过本站的钱包直接拿到地址（1.5 秒内并发/连点复用同一请求，防止快速切页轰炸钱包 WebView IPC）
+  var silentP = null, silentAt = 0;
   function silent() {
-    return settle().then(function () {
+    if (silentP && Date.now() - silentAt < 1500) return silentP;
+    silentAt = Date.now();
+    silentP = (current ? Promise.resolve() : settle()).then(function () {
       var ws = list(), id = saved();
       var w = ws.filter(function (x) { return x.id === id; })[0] || (ws.length === 1 ? ws[0] : null);
-      if (!w) return null;
+      if (!w) { silentP = null; return null; }
       // 个别钱包的 request 不回 Promise（回 undefined），直接 .then 就报「reading 'then'」（2026-11-13/14 错误日志，#/otc、#/farm）：包一层，问不到就当没连上
       return Promise.resolve().then(function () { return w.provider.request({ method: "eth_accounts" }); }).then(function (a) {
-        if (!a || !ADDR_OK.test(String(a[0]))) return null;
+        if (!a || !ADDR_OK.test(String(a[0]))) { silentP = null; return null; }
         use(w);
         setAcct(a[0]);
         return String(a[0]).toLowerCase();
-      }, function () { return null; });
+      }, function () { silentP = null; return null; });
     });
+    return silentP;
   }
 
   // 钱包图标：钱包自己报的图标（EIP-6963）优先，否则用本站存的官方图标，都没有就用首字母
@@ -272,7 +276,7 @@
     silent: silent,
     current: function () { return current && current.provider; },
     name: function () { return current && current.name; },
-    forget: function () { current = null; try { localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ } },
+    forget: function () { current = null; silentP = null; silentAt = 0; try { localStorage.removeItem(KEY); } catch (e) { /* 忽略 */ } },
     onAccounts: function (fn) { listeners.push(fn); },
     account: function () { return acct; } // 现在连着的地址（小写；没连就是空）
   };

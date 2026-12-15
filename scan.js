@@ -2234,7 +2234,7 @@
   });
 
   // 全站：页面上出现的短地址（0x1234…abcd），只要这个地址设了主名字，就换成域名显示
-  var SKIP = { INPUT: 1, TEXTAREA: 1, SCRIPT: 1, STYLE: 1 }, SHORT_RE = /0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}/g, timer = 0;
+  var SKIP = { INPUT: 1, TEXTAREA: 1, SCRIPT: 1, STYLE: 1 }, SHORT_RE = /0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}/g, timer = 0, scanObs = null;
   function swapAll() {
     timer = 0;
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, hits = [];
@@ -2246,15 +2246,17 @@
         // 荣耀榜总榜前 50：名字前面加段位徽章（荣耀榜页面和顶部播报条里不加，避免重复）
         Promise.all([nameOf(full), A.rankReady || null]).then(function (x) {
           var nm = FLAG[String(full).toLowerCase()] ? FLAG_NAME : x[0], p = node.parentNode, nb = p && p.closest && p.closest("[data-nb]"), bg = !nb && A.rankBadge ? A.rankBadge(full) : "";
-          if (node.nodeValue.indexOf(s) < 0) return;
+          if (!p || !p.isConnected || node.nodeValue.indexOf(s) < 0) return;
           if (!nm && (!bg || node.nodeValue.indexOf(bg + s) >= 0)) return;
           node.nodeValue = node.nodeValue.replace(s, bg + (nm || s));
           if (p && !p.title) p.title = full + (bg ? " · " + A.rankTitle(full) : "");
+          if (scanObs) scanObs.takeRecords();
         });
       });
     });
   }
-  new MutationObserver(function () { if (!timer) timer = setTimeout(swapAll, 300); }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  scanObs = new MutationObserver(function () { if (!timer) timer = setTimeout(swapAll, 300); });
+  scanObs.observe(document.body, { childList: true, subtree: true, characterData: true });
 
   // 给 OTC 等页面用：地址先显示短地址，查到主名字后换成名字
   /* 站长 2026-11-17：做市钱包 0x06cc 全站统一显示成「🤖 官方做市机器人」（盘口、成交、账本都走这里）。

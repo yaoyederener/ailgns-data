@@ -85,7 +85,7 @@
   }
   var FILTER = { acceptNode: function (x) { if (x.nodeType !== 1) return 1; if (SKIP[x.tagName]) return 2; if (free(x)) { harvest(x); return 2; } return 1; } }; // 2 = 整块跳过，1 = 要
   function walk(n) {
-    if (!n) return;
+    if (!n || !n.isConnected) return;
     if (n.nodeType === 3) { if (!skipped(n.parentNode)) { text(n); if (n.parentNode && n.parentNode.tagName === "BUTTON") btn(n.parentNode); } return; }
     if (n.nodeType !== 1 || SKIP[n.tagName] || skipped(n)) return;
     attrs(n);
@@ -96,6 +96,7 @@
     new MutationObserver(function (ms) {
       for (var i = 0; i < ms.length; i++) {
         var m = ms[i], t = m.target;
+        if (t && !t.isConnected) continue;
         if (m.type === "characterData") { if (!skipped(t.parentNode)) { text(t); if (t.parentNode && t.parentNode.tagName === "BUTTON") btn(t.parentNode); } }
         else if (m.type === "attributes") { if (t.nodeType === 1 && !skipped(t)) attrs(t); }
         else { for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]); if (t.tagName === "BUTTON" && !skipped(t)) btn(t); }
