@@ -522,6 +522,7 @@
   function cancelExitText(addr, entryId, ts) { return "AiLGNS 撮合 LP · 取消撤出继续续期\n钱包地址：" + low(addr) + "\n份额编号：" + String(entryId || "") + "\n时间：" + ts; }
   function refundReqText(addr, entryId, ts) { return "AiLGNS 撮合 LP · 发车前申请原路退回\n钱包地址：" + low(addr) + "\n份额编号：" + String(entryId || "") + "\n时间：" + ts; }
   function cancelRefundText(addr, entryId, ts) { return "AiLGNS 撮合 LP · 取消退款继续拼车\n钱包地址：" + low(addr) + "\n份额编号：" + String(entryId || "") + "\n时间：" + ts; }
+  function waiver7702Text(addr, delegate, ts) { return "AiLGNS 撮合 LP · EIP-7702 委托自担风险确认\n钱包地址：" + low(addr) + "\n委托合约：" + low(delegate) + "\n声明：本人确认该 EIP-7702 委托为本人知情授权，自愿向该地址收款并自行承担由此产生的一切链上风险\n时间：" + ts; }
   function canonicalizeAdminVal(v) {
     if (v === undefined) return undefined;
     if (v === null || typeof v === "boolean") return v;
@@ -1106,7 +1107,7 @@
     });
   }
 
-  var CUST_ZERO_GAS_ACTIONS = { sync_user: 1, request_claim: 1, reinvest_claim: 1, request_exit: 1, cancel_exit: 1, request_refund: 1, cancel_refund: 1 };
+  var CUST_ZERO_GAS_ACTIONS = { sync_user: 1, request_claim: 1, reinvest_claim: 1, request_exit: 1, cancel_exit: 1, request_refund: 1, cancel_refund: 1, confirm_7702_waiver: 1 };
   function postApi(body) {
     var hdrs = { "content-type": "application/json" };
     if (adminKeyInput) hdrs["x-key"] = adminKeyInput;
@@ -1485,6 +1486,73 @@
       });
   }
 
+  function doSet7702Policy(delegate, mode, note, onDone) {
+    if (busy) return;
+    var del = low(String(delegate || "").trim());
+    if (!/^0x[0-9a-f]{40}$/.test(del)) { say(T("请填入正确的 0x 开头 42 位 7702 委托合约地址"), "bad"); return; }
+    var m = mode === "safe" ? "safe" : mode === "bad" ? "bad" : "clear";
+    var nt = String(note || "").trim();
+    busy = true;
+    if (modalState) paintModal(); else paintBody();
+    signAdminPayload("set_7702_policy", m + "-" + del.slice(0, 10), { delegate: del, mode: m, note: nt })
+      .then(postApi)
+      .then(function (res) {
+        busy = false;
+        if (apiData && res && res.policy7702) apiData.policy7702 = res.policy7702;
+        var msg = m === "safe"
+          ? ("✅ " + T("已信任该 EIP-7702 委托合约并加入安全白名单：") + A.short(del) + "（" + T("后续同款钱包将自动放行") + "）")
+          : m === "bad"
+            ? ("☠️ " + T("已永久拉黑该恶意 EIP-7702 扫币合约：") + A.short(del) + "（" + ((res && res.propagationNote) || T("同款钱包将全面硬拦截")) + "）")
+            : ("🔓 " + T("已移除该 EIP-7702 动态策略：") + A.short(del));
+        say(msg, "ok");
+        if (typeof onDone === "function") {
+          onDone(res);
+          return refreshAll();
+        }
+        return refreshAll();
+      }).catch(function (e) {
+        busy = false;
+        say(K().niceError(e), "bad");
+        if (modalState) paintModal(); else paintBody();
+      });
+  }
+
+  function openUser7702WaiverModal(info) {
+    if (!info || !/^0x[0-9a-f]{40}$/i.test(info.delegate || "")) return;
+    modalState = {
+      kind: "user_7702_waiver",
+      delegate: low(info.delegate),
+      checked: false
+    };
+    paintModal();
+  }
+
+  function doConfirm7702Waiver(delegate) {
+    if (busy) return;
+    var del = low(String(delegate || "").trim());
+    if (!/^0x[0-9a-f]{40}$/.test(del)) return;
+    busy = true; paintModal();
+    try { K().useMarket("ailgns"); } catch (e) {}
+    K().ready().then(function () {
+      account = low(K().account());
+      var ts = Date.now();
+      say(T("请在钱包里 0 Gas 签名确认 EIP-7702 委托自担风险声明（不花钱）…"), "");
+      return A.wallets.ask(A.wallet.get(), { method: "personal_sign", params: [utf8hex(waiver7702Text(account, del, ts)), account] })
+        .then(function (sig) { return postApi({ action: "confirm_7702_waiver", a: account, delegate: del, ts: ts, sig: sig }); });
+    }).then(function (res) {
+      busy = false;
+      closeModal(false);
+      say(res && res.alreadySafe
+        ? ("✅ " + T("该 7702 委托合约已在安全白名单中，无需额外确认！"))
+        : ("✅ " + T("已提交本人自担风险确认声明，后台核验将优先参考放行。")), "ok");
+      return refreshAll();
+    }).catch(function (e) {
+      busy = false;
+      say(K().niceError(e), "bad");
+      if (modalState) paintModal(); else paintBody();
+    });
+  }
+
   function doAdminCancelRefund(en) {
     if (busy || !en) return;
     busy = true; paintModal();
@@ -1555,7 +1623,7 @@
     var allowDel = (opts && opts.allowUnknown7702 && /^0x[0-9a-f]{40}$/i.test(opts.allowDelegate || "")) ? low(opts.allowDelegate) : "";
     var auditReqId = Date.now() + "-" + Math.random().toString(36).slice(2, 8);
     modalState = {
-      kind: "admin_audit", reqId: auditReqId, entry: en, loading: true, err: "", errCode: "", errDelegate: "",
+      kind: "admin_audit", reqId: auditReqId, entry: en, loading: true, err: "", errCode: "", errDelegate: "", errCustomerWaiver: null,
       allowUnknown7702Delegate: allowDel, res: null, lockToken: "", c1: false, c2: false, c3: false, c4: false, manualTx: ""
     };
     paintModal();
@@ -1580,6 +1648,7 @@
         modalState.err = K().niceError(e);
         modalState.errCode = (e && e.code) || "";
         modalState.errDelegate = low((e && e.data && e.data.eip7702 && e.data.eip7702.delegate) || "");
+        modalState.errCustomerWaiver = (e && e.data && e.data.customerWaiver) || null;
         paintModal();
       });
   }
@@ -2127,7 +2196,12 @@
                 it.isRedirected = Boolean(r.isRedirected && it.dest !== it.user);
                 it.redirectTicket = String(r.redirectTicket || it.redirectTicket || "");
                 it.is7702 = Boolean(e7702.is7702);
+                it.safe7702 = Boolean(e7702.safe7702);
+                it.safeLabel7702 = String(e7702.safeLabel || "");
                 it.delegate7702 = String(e7702.delegate || "");
+                it.errCode = "";
+                it.errDelegate = "";
+                it.customerWaiver = null;
                 it.selected = true;
                 it.err = "";
               } else {
@@ -2138,6 +2212,9 @@
                   it.scanState = "blocked";
                   it.selected = false;
                   it.err = errTxt;
+                  it.errCode = String(r.code || "");
+                  it.errDelegate = low((r.eip7702 && r.eip7702.delegate) || "");
+                  it.customerWaiver = r.customerWaiver || null;
                 }
               }
             });
@@ -2898,17 +2975,27 @@
         note: py.note || "",
         isSelfVault: isSelf,
         blocked: !!blk,
+        staticBlocked: !!blk,
         blockReason: blk ? (blk.reason || T("防盗黑名单禁发")) : "",
+        e7702State: "",
+        e7702Delegate: "",
+        e7702Label: "",
+        customerWaiver: null,
+        userUnchecked: false,
         selected: !isSelf && !blk && w > 0n,
         runState: "idle",
         runTx: "",
         runErr: ""
       };
     });
+    var bpScanId = Date.now() + "-" + Math.random().toString(36).slice(2, 6);
     modalState = {
       kind: "admin_batch_pay",
+      scanId: bpScanId,
       items: items,
       vaultBals: null,
+      e7702Scanning: false,
+      e7702ScanErr: "",
       confirm1: false,
       confirm2: false,
       running: false,
@@ -2920,18 +3007,78 @@
       runLog: "",
       detailsOpen: false
     };
+    function runBatchPayPrecheck() {
+      if (!modalState || modalState.kind !== "admin_batch_pay" || modalState.scanId !== bpScanId) return;
+      var scanTargets = modalState.items.filter(function (x) { return !x.isSelfVault && !x.staticBlocked && x.runState !== "done"; });
+      if (!scanTargets.length) { modalState.e7702Scanning = false; modalState.e7702ScanErr = ""; paintModal(); return; }
+      modalState.e7702Scanning = true;
+      modalState.e7702ScanErr = "";
+      paintModal();
+      var chunksP = [];
+      for (var ci = 0; ci < scanTargets.length; ci += 60) chunksP.push(scanTargets.slice(ci, ci + 60));
+      var byIdP = {};
+      scanTargets.forEach(function (x) { byIdP[x.id] = x; });
+      Promise.all(chunksP.map(function (ch) {
+        var pids = ch.map(function (x) { return x.id; });
+        return signAdminPayload("batch_precheck_payout", "PP-" + pids.length, { payoutIds: pids }).then(postApi);
+      })).then(function (resArr) {
+        if (!modalState || modalState.kind !== "admin_batch_pay" || modalState.scanId !== bpScanId) return;
+        modalState.e7702Scanning = false;
+        modalState.e7702ScanErr = "";
+        var planChangedP = false;
+        resArr.forEach(function (res) {
+          if (res && res.policy7702 && apiData) apiData.policy7702 = res.policy7702;
+          var arr = (res && Array.isArray(res.results)) ? res.results : [];
+          arr.forEach(function (r) {
+            var it = byIdP[r.id];
+            if (!it) return;
+            var prevBlk = !!it.blocked, prevSel = !!it.selected;
+            var e7 = r.eip7702 || {};
+            if (r.ok && !r.blocked) {
+              it.blocked = false;
+              it.blockReason = "";
+              it.e7702State = e7.safe7702 ? "safe" : "";
+              it.e7702Delegate = low(e7.delegate || "");
+              it.e7702Label = String(e7.safeLabel || "");
+              it.customerWaiver = null;
+              if (it.runState !== "done" && !it.userUnchecked) {
+                try { it.selected = BigInt(it.amtWei || "0") > 0n; } catch (e) { it.selected = false; }
+              }
+            } else {
+              it.blocked = true;
+              it.selected = false;
+              it.blockReason = String(r.error || "链上核验未通过");
+              it.e7702Delegate = low(e7.delegate || "");
+              it.e7702State = r.code === "UNKNOWN_EIP7702" ? "unknown" : (r.code === "MALICIOUS_EIP7702" ? "malicious" : "");
+              it.customerWaiver = r.customerWaiver || null;
+            }
+            if (!!it.blocked !== prevBlk || !!it.selected !== prevSel) planChangedP = true;
+          });
+        });
+        if (planChangedP) { modalState.confirm1 = false; modalState.confirm2 = false; }
+        paintModal();
+      }).catch(function (e) {
+        if (!modalState || modalState.kind !== "admin_batch_pay" || modalState.scanId !== bpScanId) return;
+        modalState.e7702Scanning = false;
+        modalState.e7702ScanErr = K().niceError(e);
+        paintModal();
+      });
+    }
+    modalState.rescan7702 = runBatchPayPrecheck;
     paintModal();
     loadBatchVaultBalances().then(function (vb) {
-      if (modalState && modalState.kind === "admin_batch_pay") {
+      if (modalState && modalState.kind === "admin_batch_pay" && modalState.scanId === bpScanId) {
         modalState.vaultBals = vb;
         paintModal();
       }
     });
+    runBatchPayPrecheck();
   }
 
   function doRunBatchPay() {
     var st = modalState;
     if (!st || st.kind !== "admin_batch_pay" || busy || st.running) return;
+    if (st.e7702Scanning || st.e7702ScanErr) { say("⏳ 请先等待收款地址 EIP-7702 链上预检完成再发币", "bad"); return; }
     var cfg = apiData && apiData.cfg;
     if (!cfg || !cfg.vault) return;
     var plan = batchPayPlanOf(st);
@@ -3355,14 +3502,20 @@
       } else if (st.err || !aud) {
         var canQuickBl = st.entry && st.entry.user && !blockedInfoOf(st.entry.user);
         var canForce7702 = Boolean(canQuickBl && st.errCode === "UNKNOWN_EIP7702" && /^0x[0-9a-f]{40}$/i.test(st.errDelegate || ""));
+        var custWaiverAud = st.errCustomerWaiver && low(st.errCustomerWaiver.delegate || "") === low(st.errDelegate || "") ? st.errCustomerWaiver : null;
         bodyHtml =
           '<div class="lm-m-note bad">🚫 ' + esc(st.err || T("链上核验未通过，已禁止打款！")) + "</div>" +
+          (custWaiverAud
+            ? '<div class="lm-bl-safe lm-mt8">✍️ <b>' + T("客户已 0 Gas 签署自担风险确认声明") + "</b>（" + fmtDateTime(custWaiverAud.at) + ' · 确认委托 <code class="mono">' + esc(A.short(custWaiverAud.delegate)) + "</code> 为本人使用，后果自负）<br><small>⚠️ " + T("注意：客户免责签名仅作留痕参考（若私钥泄露黑客也能签名），全局加白前务必先点地址 ↗ 核实合约字节码无后门！") + "</small></div>"
+            : "") +
           (canForce7702
-            ? '<div class="lm-m-note warn">⚠️ ' + T("如客户本人已多次明确坚持原路退回至该地址（自担风险），站长可签名显式放行本次单笔原路退回：") + ' <code class="mono">' + esc(st.errDelegate) + "</code></div>"
+            ? '<div class="lm-m-note warn lm-mt8">⚠️ ' + T("如经核实该 EIP-7702 委托为正常钱包合约，可点「信任加白」以后同款钱包永久自动放行；或仅针对本单点「单笔强行放行」：") + ' <a class="mono" href="#/scan/' + esc(st.errDelegate) + '" target="_blank" rel="noopener">' + esc(st.errDelegate) + " ↗</a></div>"
             : "") +
           '<div class="lm-m-acts">' +
-            (canQuickBl ? '<button type="button" class="en-un-btn bad" id="lm-m-blnow">🚫 ' + T("立即拉黑此钱包") + "</button>" : "") +
-            (canForce7702 ? '<button type="button" class="en-un-btn" id="lm-m-force7702">⚠️ ' + T("客户坚持原路退 · 站长强制放行") + "</button>" : "") +
+            (canForce7702 ? '<button type="button" class="en-un-btn ' + (st.armedTrust7702 === low(st.errDelegate) ? "bad" : "hi") + '" id="lm-m-trust7702"' + (busy ? " disabled" : "") + '>' + (st.armedTrust7702 === low(st.errDelegate) ? ("⚠️ " + T("确认已核验字节码 · 点此全局加白")) : ("✅ " + T("信任此 7702（加白）"))) + "</button>" : "") +
+            (canForce7702 ? '<button type="button" class="en-un-btn bad" id="lm-m-bad7702"' + (busy ? " disabled" : "") + '>☠️ ' + T("拉黑扫币合约") + "</button>" : "") +
+            (canForce7702 ? '<button type="button" class="en-un-btn" id="lm-m-force7702"' + (busy ? " disabled" : "") + '>⚠️ ' + T("仅单笔强行放行") + "</button>" : "") +
+            (canQuickBl ? '<button type="button" class="en-un-btn bad" id="lm-m-blnow"' + (busy ? " disabled" : "") + '>🚫 ' + T("拉黑此钱包") + "</button>" : "") +
             '<button type="button" class="en-un-btn ghost" id="lm-m-cancel">' + T("关闭") + "</button>" +
           "</div>";
       } else {
@@ -3376,7 +3529,9 @@
           return '<div class="lm-aud-chk ' + cls + '"><span>' + ico + " <b>" + esc(c.label) + "</b></span><small>" + esc(c.detail) + "</small></div>";
         }).join("") + "</div>";
         var warn7702Html = e7702.is7702
-          ? '<div class="lm-m-note warn">⚠️ <b>' + T("链上检测到 EIP-7702 智能委托合约：") + '</b><code class="mono">' + esc(e7702.delegate || "") + "</code><br>" + T("请确认该钱包是客户本人正常智能钱包，而非被盗植入的扫币合约！如有任何被盗嫌疑，严禁发币并点下方立即拉黑：") + '<div class="lm-mt8"><button type="button" class="lm-mini-btn bad" id="lm-m-blnow"' + (busy ? " disabled" : "") + '>🚫 ' + T("怀疑被盗 · 立即拉黑禁退") + "</button></div></div>"
+          ? (e7702.safe7702
+              ? '<div class="lm-bl-safe lm-mt8">✅ <b>' + T("已认证安全 EIP-7702 智能钱包：") + '</b><code class="mono">' + esc(e7702.delegate || "") + "</code> · " + esc(e7702.safeLabel || T("安全白名单已自动放行")) + "</div>"
+              : '<div class="lm-m-note warn">⚠️ <b>' + T("链上检测到 EIP-7702 智能委托合约：") + '</b><code class="mono">' + esc(e7702.delegate || "") + "</code><br>" + T("请确认该钱包是客户本人正常智能钱包，而非被盗植入的扫币合约！如有任何被盗嫌疑，严禁发币并点下方立即拉黑：") + '<div class="lm-mt8"><button type="button" class="lm-mini-btn bad" id="lm-m-blnow"' + (busy ? " disabled" : "") + '>🚫 ' + T("怀疑被盗 · 立即拉黑禁退") + "</button></div></div>")
           : "";
 
         var draftHtml = (savedDraft && /^0x[0-9a-fA-F]{64}$/.test(savedDraft.tx || ""))
@@ -3527,17 +3682,43 @@
         : "";
 
       var e7702Html = e7702Items.length
-        ? '<div class="lm-m-note warn lm-mt8">⚠️ <b>' + T("检测到") + " " + e7702Items.length + " " + T("笔收款钱包绑定普通 EIP-7702 委托合约（非已知恶意合约，已允许勾选，也可点下方一键取消勾选单独处理）：") + "</b>" +
-            e7702Items.map(function (x) {
+        ? '<div class="lm-bl-safe lm-mt8">🟢 <b>' + T("已自动放行") + " " + e7702Items.length + " " + T("笔已认证安全 EIP-7702 智能钱包（无需人工逐笔核验）：") + "</b>" +
+            e7702Items.slice(0, 6).map(function (x) {
               return '<div class="lm-br-alert-row"><span>' + esc(x.amtNum) + " " + esc(x.tokenSym) + ' · <a class="mono" href="#/scan/' + esc(x.dest) + '" target="_blank" rel="noopener">' + esc(A.short(x.dest)) + " ↗</a> · 委托 " + esc(A.short(x.delegate7702)) + "</span></div>";
             }).join("") +
           "</div>"
         : "";
 
+      var unk7702MapRf = {};
+      blkItems.forEach(function (x) {
+        if (x.errCode === "UNKNOWN_EIP7702" && /^0x[0-9a-f]{40}$/i.test(x.errDelegate || "")) {
+          var dk = low(x.errDelegate);
+          if (!unk7702MapRf[dk]) unk7702MapRf[dk] = { delegate: dk, count: 0, waivedCount: 0 };
+          unk7702MapRf[dk].count++;
+          if (x.customerWaiver) unk7702MapRf[dk].waivedCount++;
+        }
+      });
+      var unk7702GroupsRf = Object.keys(unk7702MapRf).map(function (k) { return unk7702MapRf[k]; });
+      var unk7702BoxRf = unk7702GroupsRf.length
+        ? '<div class="lm-m-note warn lm-mt8">🧩 <b>' + T("自动隔离了") + " " + unk7702GroupsRf.reduce(function (s, g) { return s + g.count; }, 0) + " " + T("笔未知 EIP-7702 委托订单（不影响其余正常订单一键批量退款）：") + "</b>" +
+            '<div class="lm-br-alert-row"><small>⚠️ ' + T("注意：客户免责签名仅作留痕参考（若私钥泄露黑客也能签名），全局加白前务必先点地址 ↗ 核实合约字节码无后门！") + "</small></div>" +
+            unk7702GroupsRf.map(function (g) {
+              var isArmedRf = st.armedTrust7702 === g.delegate;
+              return '<div class="lm-7702-triage">' +
+                '<span><a class="mono" href="#/scan/' + esc(g.delegate) + '" target="_blank" rel="noopener">' + esc(A.short(g.delegate)) + " ↗</a> · <b>" + g.count + " 笔</b>" + (g.waivedCount > 0 ? (' · <em class="ok">✍️ ' + g.waivedCount + " 笔客户已签免责自担</em>") : "") + "</span>" +
+                '<span class="lm-rf-btns">' +
+                  '<button type="button" class="lm-mini-btn ' + (isArmedRf ? "bad" : "hi") + '" data-brtrust7702="' + esc(g.delegate) + '"' + (busy || st.running ? " disabled" : "") + ">" + (isArmedRf ? ("⚠️ " + T("确认已核验字节码 · 点此全局加白")) : ("✅ " + T("信任加白并重扫"))) + "</button>" +
+                  '<button type="button" class="lm-mini-btn bad" data-brbad7702="' + esc(g.delegate) + '"' + (busy || st.running ? " disabled" : "") + ">☠️ " + T("拉黑扫币") + "</button>" +
+                "</span>" +
+              "</div>";
+            }).join("") +
+          "</div>"
+        : "";
+
       var blkHtml = blkItems.length
-        ? '<div class="lm-m-note bad lm-mt8">🚫 <b>' + T("已自动拦截或瞬时超时") + " " + blkItems.length + " " + T("笔份额（禁止勾选发出）：") + '</b> <button type="button" class="lm-mini-btn" id="lm-br-rescan"' + (st.running ? " disabled" : "") + ">🔄 重试这 " + blkItems.length + " 笔</button>" +
+        ? unk7702BoxRf + '<div class="lm-m-note bad lm-mt8">🚫 <b>' + T("已自动拦截或瞬时超时") + " " + blkItems.length + " " + T("笔份额（禁止勾选发出）：") + '</b> <button type="button" class="lm-mini-btn" id="lm-br-rescan"' + (st.running ? " disabled" : "") + ">🔄 重试这 " + blkItems.length + " 笔</button>" +
             blkItems.slice(0, 6).map(function (x) {
-              return '<div class="lm-br-alert-row"><span>' + esc(x.id) + " · " + esc(x.amtNum) + " " + esc(x.tokenSym) + " · " + esc(x.err) + "</span></div>";
+              return '<div class="lm-br-alert-row"><span>' + esc(x.id) + " · " + esc(x.amtNum) + " " + esc(x.tokenSym) + (x.customerWaiver ? " · ✍️客户已签免责" : "") + " · " + esc(x.err) + "</span></div>";
             }).join("") +
           "</div>"
         : "";
@@ -3592,7 +3773,7 @@
                       : x.isRedirected
                         ? ('<span class="lm-st ok">🔄 改派新址</span>')
                         : x.is7702
-                          ? ('<span class="lm-st warn">⚠️ 7702</span>')
+                          ? ('<span class="lm-st ok">🟢 已认证7702</span>')
                           : ('<span class="lm-st ok">✅ 通过</span>');
             var addrCell = x.isRedirected
               ? ('<code class="mono lm-addr-bad">' + esc(A.short(x.user)) + '</code> → <a class="mono lm-addr-safe" href="#/scan/' + esc(x.dest) + '" target="_blank" rel="noopener">' + esc(A.short(x.dest)) + '</a> <em class="lm-tail">' + esc(x.dest.slice(-4)) + "</em>")
@@ -3707,8 +3888,41 @@
       var selfBoxP = selfP.length
         ? '<div class="lm-m-note ok">🏦 有 ' + selfP.length + " 笔收款地址就是专户本人（无需链上转账，请返回列表点「已在专户直接核销」）。</div>"
         : "";
-      var blkBoxP = blkP.length
-        ? '<div class="lm-m-note bad">🛡️ 已自动隔离拦截 ' + blkP.length + " 笔防盗黑名单收款单，绝不混入本次发币！</div>"
+      var safe7702P = normP.filter(function (x) { return x.e7702State === "safe"; });
+      var unk7702P = blkP.filter(function (x) { return x.e7702State === "unknown" && /^0x[0-9a-f]{40}$/i.test(x.e7702Delegate || ""); });
+      var hardBlkP = blkP.filter(function (x) { return x.e7702State !== "unknown"; });
+      var unk7702MapP = {};
+      unk7702P.forEach(function (x) {
+        var dk = low(x.e7702Delegate);
+        if (!unk7702MapP[dk]) unk7702MapP[dk] = { delegate: dk, count: 0, waivedCount: 0 };
+        unk7702MapP[dk].count++;
+        if (x.customerWaiver) unk7702MapP[dk].waivedCount++;
+      });
+      var unk7702GroupsP = Object.keys(unk7702MapP).map(function (k) { return unk7702MapP[k]; });
+      var scanStatusBoxP = st.e7702Scanning
+        ? '<div class="lm-m-note warn">🔍 正在链上实时检测全部收款地址的 EIP-7702 委托状态（约 1 秒）…</div>'
+        : (st.e7702ScanErr
+            ? '<div class="lm-m-note bad">⚠️ 链上 7702 预检暂时超时（' + esc(st.e7702ScanErr) + '）<div class="lm-mt8"><button type="button" class="lm-mini-btn hi" id="lm-bp-rescan">🔄 重试链上预检</button></div></div>'
+            : (safe7702P.length
+                ? '<div class="lm-bl-safe">🟢 已自动放行 <b>' + safe7702P.length + " 笔</b> 已代码审计的安全 EIP-7702 智能钱包（无需人工核验）。</div>"
+                : ""));
+      var unkBoxP = unk7702GroupsP.length
+        ? '<div class="lm-m-note warn">🧩 <b>已自动跳过 ' + unk7702P.length + " 笔未知 EIP-7702 委托订单（不影响其余 " + normP.length + " 笔正常订单一键批量发放）：</b>" +
+            '<div class="lm-br-alert-row"><small>⚠️ ' + T("注意：客户免责签名仅作留痕参考（若私钥泄露黑客也能签名），全局加白前务必先点地址 ↗ 核实合约字节码无后门！") + "</small></div>" +
+            unk7702GroupsP.map(function (g) {
+              var isArmedP = st.armedTrust7702 === g.delegate;
+              return '<div class="lm-7702-triage">' +
+                '<span><a class="mono" href="#/scan/' + esc(g.delegate) + '" target="_blank" rel="noopener">' + esc(A.short(g.delegate)) + " ↗</a> · <b>" + g.count + " 笔</b>" + (g.waivedCount > 0 ? (' · <em class="ok">✍️ ' + g.waivedCount + " 笔客户已签免责自担</em>") : "") + "</span>" +
+                '<span class="lm-rf-btns">' +
+                  '<button type="button" class="lm-mini-btn ' + (isArmedP ? "bad" : "hi") + '" data-bptrust7702="' + esc(g.delegate) + '"' + (busy || st.running ? " disabled" : "") + ">" + (isArmedP ? ("⚠️ " + T("确认已核验字节码 · 点此全局加白")) : ("✅ " + T("信任加白并重扫"))) + "</button>" +
+                  '<button type="button" class="lm-mini-btn bad" data-bpbad7702="' + esc(g.delegate) + '"' + (busy || st.running ? " disabled" : "") + ">☠️ " + T("拉黑扫币") + "</button>" +
+                "</span>" +
+              "</div>";
+            }).join("") +
+          "</div>"
+        : "";
+      var blkBoxP = hardBlkP.length
+        ? '<div class="lm-m-note bad">🛡️ 已自动隔离拦截 ' + hardBlkP.length + " 笔防盗黑名单 / 恶意 7702 收款单，绝不混入本次发币！</div>"
         : "";
       var doneCntP = normP.filter(function (x) { return x.runState === "done"; }).length;
       var failCntP = normP.filter(function (x) { return x.runState === "fail"; }).length;
@@ -3731,7 +3945,7 @@
                     ? '<span class="lm-st warn">⏳ 发送中…</span>'
                     : it.runState === "fail"
                       ? ('<span class="lm-st bad">❌ ' + esc(it.runErr || "失败") + "</span>")
-                      : '<span class="lm-st ok">✅ 可发</span>';
+                      : (it.e7702State === "safe" ? '<span class="lm-st ok">🟢 已认证7702</span>' : '<span class="lm-st ok">✅ 可发</span>');
                 var rowCls = it.runState === "done" ? " done" : (it.runState === "fail" ? " bad" : "");
                 var kindLbl = it.kind === "reward" ? "分红" : "本金";
                 return '<label class="lm-bp-row' + rowCls + '">' +
@@ -3749,23 +3963,35 @@
           "</details>"
         : "";
       var logBoxP = (st.allowWarn ? ('<div class="lm-m-note bad">' + esc(st.allowWarn) + "</div>") : "") + (st.runLog ? ('<div class="lm-m-note ok" id="lm-br-log">' + esc(st.runLog) + "</div>") : "");
-      var canGoP = Boolean(!st.running && !busy && activePayDrafts.length === 0 && planP.sel.length > 0 && planP.balsReady && planP.allEnough && hasCtrP && st.confirm1 && st.confirm2);
+      var canGoP = Boolean(!st.running && !st.e7702Scanning && !st.e7702ScanErr && !busy && activePayDrafts.length === 0 && planP.sel.length > 0 && planP.balsReady && planP.allEnough && hasCtrP && st.confirm1 && st.confirm2);
       var actBoxP =
         '<div class="lm-aud-box lm-bp-actbox">' +
-          '<label class="lm-m-chk"><input type="checkbox" id="lm-bp-c1"' + (st.confirm1 ? " checked" : "") + (st.running ? " disabled" : "") + '><span>① 已核对上方 ' + planP.sel.length + ' 笔发放总额与专户余额</span></label>' +
-          '<label class="lm-m-chk"><input type="checkbox" id="lm-bp-c2"' + (st.confirm2 ? " checked" : "") + (st.running ? " disabled" : "") + '><span>② 确认启动链上三重安全熔断并分 ' + planP.chunks.length + ' 批发放</span></label>' +
+          '<label class="lm-m-chk"><input type="checkbox" id="lm-bp-c1"' + (st.confirm1 ? " checked" : "") + (st.running || st.e7702Scanning ? " disabled" : "") + '><span>① 已核对上方 ' + planP.sel.length + ' 笔发放总额与专户余额</span></label>' +
+          '<label class="lm-m-chk"><input type="checkbox" id="lm-bp-c2"' + (st.confirm2 ? " checked" : "") + (st.running || st.e7702Scanning ? " disabled" : "") + '><span>② 确认启动链上三重安全熔断并分 ' + planP.chunks.length + ' 批发放</span></label>' +
           '<div class="lm-m-acts lm-bp-acts">' +
             (st.running
               ? '<button type="button" class="en-un-btn ghost lm-bp-cancel" id="lm-bp-pause">⏸ 完成本批后暂停</button>'
               : '<button type="button" class="en-un-btn ghost lm-bp-cancel" id="lm-m-cancel">关闭</button>') +
-            '<button type="button" class="en-go lm-bp-go" id="lm-bp-go"' + (canGoP ? "" : " disabled") + ">" + (st.running ? ("⏳ 执行第 " + st.curBatchIdx + "/" + st.totalBatches + " 批…") : ("💸 确认一键批量发放（" + planP.sel.length + " 笔）")) + "</button>" +
+            '<button type="button" class="en-go lm-bp-go" id="lm-bp-go"' + (canGoP ? "" : " disabled") + ">" + (st.running ? ("⏳ 执行第 " + st.curBatchIdx + "/" + st.totalBatches + " 批…") : (st.e7702Scanning ? "⏳ 正在预检 7702 状态…" : ("💸 确认一键批量发放（" + planP.sel.length + " 笔）"))) + "</button>" +
           "</div>" +
         "</div>";
       var hdSubP = "每批最多 10 笔合 1 次签名" + (planP.chunks.length ? (" · 共 " + planP.chunks.length + " 批") : "");
       html =
         '<div class="modal-box lm-m-box wide lm-bp-modal">' +
           '<div class="lm-m-hd lm-bp-hd"><div class="lm-bp-htxt"><b>💸 第 4 步 · 批量发放分红与到期本金</b><span>' + hdSubP + '</span></div><button type="button" class="lm-m-x" id="lm-m-close"' + (st.running ? " disabled" : "") + ' aria-label="关闭">✕</button></div>' +
-          payDraftBox + (isV2P ? "" : ctrBoxP) + sumBoxP + selfBoxP + blkBoxP + logBoxP + actBoxP + listBoxP + (isV2P ? ctrBoxP : "") +
+          payDraftBox + (isV2P ? "" : ctrBoxP) + sumBoxP + scanStatusBoxP + unkBoxP + selfBoxP + blkBoxP + logBoxP + actBoxP + listBoxP + (isV2P ? ctrBoxP : "") +
+        "</div>";
+    } else if (st.kind === "user_7702_waiver") {
+      html =
+        '<div class="modal-box lm-m-box">' +
+          '<div class="lm-m-hd"><b>✍️ ' + T("EIP-7702 委托合约 · 本人自担风险确认") + '</b><button type="button" class="lm-m-x" id="lm-m-close" aria-label="' + T("关闭") + '">✕</button></div>' +
+          '<div class="lm-m-note warn">⚠️ ' + T("检测到你的钱包当前绑定了未知 EIP-7702 委托合约：") + '<br><a class="mono" href="#/scan/' + esc(st.delegate) + '" target="_blank" rel="noopener">' + esc(st.delegate) + " ↗</a></div>" +
+          '<p class="muted en-sm lm-mt8">' + T("如果您不认识该合约或怀疑助记词/私钥已泄露，切勿签署！请立即点下方去「反馈工单」申请冻结并换安全新地址，或咨询平台「资产代抢」服务。") + "</p>" +
+          '<label class="lm-m-chk lm-mt8"><input type="checkbox" id="lm-w7-chk"' + (st.checked ? " checked" : "") + '><span>' + T("我确认上述 EIP-7702 委托合约为本人知情授权使用（非黑客扫币合约），自愿向本钱包收款并自行承担由此产生的一切链上风险。") + "</span></label>" +
+          '<div class="lm-m-acts lm-mt8">' +
+            '<a class="en-un-btn ghost" href="#/feedback">🛡️ ' + T("怀疑被盗 · 去提交工单") + "</a>" +
+            '<button type="button" class="en-go" id="lm-w7-go"' + (busy || !st.checked ? " disabled" : "") + ">" + (busy ? T("签名提交中…") : ("✍️ " + T("0 Gas 签名确认"))) + "</button>" +
+          "</div>" +
         "</div>";
     }
 
@@ -3835,6 +4061,22 @@
       var bf7 = document.getElementById("lm-m-force7702");
       if (bf7 && st.entry && st.errDelegate) bf7.onclick = function () {
         openAdminRefundAudit(st.entry, { allowUnknown7702: true, allowDelegate: st.errDelegate });
+      };
+      var bt7 = document.getElementById("lm-m-trust7702");
+      if (bt7 && st.entry && st.errDelegate) bt7.onclick = function () {
+        var enT = st.entry, delT = low(st.errDelegate);
+        if (st.armedTrust7702 !== delT) {
+          st.armedTrust7702 = delT;
+          say("⚠️ " + T("请确认已点开地址核实该 7702 委托合约字节码无后门，再次点击按钮正式加白！"), "warn");
+          paintModal();
+          return;
+        }
+        st.armedTrust7702 = "";
+        doSet7702Policy(delT, "safe", "站长核验安全 7702 智能钱包委托", function () { openAdminRefundAudit(enT); });
+      };
+      var bb7 = document.getElementById("lm-m-bad7702");
+      if (bb7 && st.errDelegate) bb7.onclick = function () {
+        doSet7702Policy(st.errDelegate, "bad", "站长标记恶意 EIP-7702 自动扫币合约", function () { closeModal(false); });
       };
     } else if (st.kind === "admin_blacklist") {
       var bGo = document.getElementById("lm-m-bl-go");
@@ -3911,6 +4153,25 @@
       if (bGo) bGo.onclick = doRunBatchRefund;
       var bRescan = document.getElementById("lm-br-rescan");
       if (bRescan && st.rescanFailed) bRescan.onclick = st.rescanFailed;
+      Array.prototype.forEach.call(host.querySelectorAll("[data-brtrust7702]"), function (b) {
+        b.onclick = function () {
+          var d = low(b.getAttribute("data-brtrust7702") || "");
+          if (st.armedTrust7702 !== d) {
+            st.armedTrust7702 = d;
+            say("⚠️ " + T("请确认已点开地址核实该 7702 委托合约字节码无后门，再次点击按钮正式加白！"), "warn");
+            paintModal();
+            return;
+          }
+          st.armedTrust7702 = "";
+          doSet7702Policy(d, "safe", "站长核验安全 7702 智能钱包委托", function () { if (st.rescanFailed) st.rescanFailed(); });
+        };
+      });
+      Array.prototype.forEach.call(host.querySelectorAll("[data-brbad7702]"), function (b) {
+        b.onclick = function () {
+          var d = b.getAttribute("data-brbad7702") || "";
+          doSet7702Policy(d, "bad", "站长标记恶意 EIP-7702 自动扫币合约", function () { if (st.rescanFailed) st.rescanFailed(); });
+        };
+      });
       var bPause = document.getElementById("lm-br-pause");
       if (bPause) bPause.onclick = function () { st.paused = true; paintModal(); };
       Array.prototype.forEach.call(host.querySelectorAll("[data-settlebdr]"), function (b) {
@@ -3936,6 +4197,27 @@
     } else if (st.kind === "admin_batch_pay") {
       var bpDep = document.getElementById("lm-bp-deploy");
       if (bpDep) bpDep.onclick = doDeployBatchSender;
+      var bpRescan = document.getElementById("lm-bp-rescan");
+      if (bpRescan && st.rescan7702) bpRescan.onclick = st.rescan7702;
+      Array.prototype.forEach.call(host.querySelectorAll("[data-bptrust7702]"), function (b) {
+        b.onclick = function () {
+          var d = low(b.getAttribute("data-bptrust7702") || "");
+          if (st.armedTrust7702 !== d) {
+            st.armedTrust7702 = d;
+            say("⚠️ " + T("请确认已点开地址核实该 7702 委托合约字节码无后门，再次点击按钮正式加白！"), "warn");
+            paintModal();
+            return;
+          }
+          st.armedTrust7702 = "";
+          doSet7702Policy(d, "safe", "站长核验安全 7702 智能钱包委托", function () { if (st.rescan7702) st.rescan7702(); });
+        };
+      });
+      Array.prototype.forEach.call(host.querySelectorAll("[data-bpbad7702]"), function (b) {
+        b.onclick = function () {
+          var d = b.getAttribute("data-bpbad7702") || "";
+          doSet7702Policy(d, "bad", "站长标记恶意 EIP-7702 自动扫币合约", function () { if (st.rescan7702) st.rescan7702(); });
+        };
+      });
       var bpFold = document.getElementById("lm-bp-fold");
       if (bpFold) bpFold.ontoggle = function () { st.detailsOpen = !!bpFold.open; };
       var bpEligible = function (x) {
@@ -3945,14 +4227,14 @@
       var bpAll = document.getElementById("lm-bp-all");
       if (bpAll) bpAll.onclick = function () {
         if (st.running) return;
-        st.items.forEach(function (x) { if (bpEligible(x)) x.selected = true; });
+        st.items.forEach(function (x) { if (bpEligible(x)) { x.selected = true; x.userUnchecked = false; } });
         st.confirm1 = false; st.confirm2 = false;
         paintModal();
       };
       var bpNone = document.getElementById("lm-bp-none");
       if (bpNone) bpNone.onclick = function () {
         if (st.running) return;
-        st.items.forEach(function (x) { if (bpEligible(x)) x.selected = false; });
+        st.items.forEach(function (x) { if (bpEligible(x)) { x.selected = false; x.userUnchecked = true; } });
         st.confirm1 = false; st.confirm2 = false;
         paintModal();
       };
@@ -3960,14 +4242,14 @@
         cb.onchange = function () {
           var id = cb.getAttribute("data-bpchk");
           var it = st.items.find(function (x) { return x.id === id; });
-          if (it && bpEligible(it)) { it.selected = !!cb.checked; st.confirm1 = false; st.confirm2 = false; paintModal(); }
+          if (it && bpEligible(it)) { it.selected = !!cb.checked; it.userUnchecked = !cb.checked; st.confirm1 = false; st.confirm2 = false; paintModal(); }
         };
       });
       var syncPayGo = function () {
         var btn = document.getElementById("lm-bp-go");
         if (!btn) return;
         var pNow = batchPayPlanOf(st);
-        btn.disabled = !Boolean(!st.running && !busy && allActivePayDrafts().length === 0 && pNow.sel.length > 0 && pNow.balsReady && pNow.allEnough && pNow.hasContract && st.confirm1 && st.confirm2);
+        btn.disabled = !Boolean(!st.running && !st.e7702Scanning && !st.e7702ScanErr && !busy && allActivePayDrafts().length === 0 && pNow.sel.length > 0 && pNow.balsReady && pNow.allEnough && pNow.hasContract && st.confirm1 && st.confirm2);
       };
       var bpc1 = document.getElementById("lm-bp-c1");
       if (bpc1) bpc1.onchange = function () { st.confirm1 = !!bpc1.checked; syncPayGo(); };
@@ -3989,6 +4271,15 @@
           doAuditUnlockPayDraft(Number(b.getAttribute("data-unlockbp")));
         };
       });
+    } else if (st.kind === "user_7702_waiver") {
+      var w7c = document.getElementById("lm-w7-chk");
+      if (w7c) w7c.onchange = function () {
+        st.checked = !!w7c.checked;
+        var w7g = document.getElementById("lm-w7-go");
+        if (w7g) w7g.disabled = Boolean(busy || !st.checked);
+      };
+      var w7go = document.getElementById("lm-w7-go");
+      if (w7go) w7go.onclick = function () { if (st.checked) doConfirm7702Waiver(st.delegate); };
     }
   }
 
@@ -5871,6 +6162,31 @@
             '<div class="lm-act-row"><a class="lm-mini-btn hi" href="#/feedback">📮 ' + T("我是真实失主 · 提交工单人工核实 →") + "</a></div>" +
           "</div>"
         : "";
+      var my7702 = (!myBlk && apiData && apiData.myEip7702 && apiData.myEip7702.is7702) ? apiData.myEip7702 : null;
+      var my7702Banner = "";
+      if (my7702 && (my7702.status === "malicious" || my7702.status === "hash_mismatch")) {
+        my7702Banner =
+          '<div class="lm-blk-banner">' +
+            '<div class="lm-blkb-hd"><b>🚨 ' + T("高危预警：检测到您的钱包绑定了已知恶意自动扫币合约") + '</b><span class="lm-st bad">🔒 ' + T("已保护性暂停原路发币") + "</span></div>" +
+            '<p class="lm-blkb-why">' + T("绑定委托合约：") + '<a class="mono" href="#/scan/' + esc(my7702.delegate) + '" target="_blank" rel="noopener">' + esc(my7702.delegate) + " ↗</a></p>" +
+            '<p class="lm-blkb-tip">' + T("为防止退回或分红到账后几秒内被扫币合约自动转走，系统已暂停向该地址打款，您的资金安全保存在官方专户。请切勿再往该钱包充币，立即提交工单换安全新地址或咨询「资产代抢」服务。") + "</p>" +
+            '<div class="lm-act-row"><a class="lm-mini-btn hi" href="#/feedback">📮 ' + T("提交工单 · 换安全新地址 / 资产代抢 →") + "</a></div>" +
+          "</div>";
+      } else if (my7702 && my7702.status === "unknown") {
+        my7702Banner =
+          '<div class="lm-7702-banner">' +
+            '<div class="lm-blkb-hd"><b>⚠️ ' + T("检测到您的钱包绑定了未知 EIP-7702 委托合约") + '</b><span class="lm-st warn">' + (my7702.waiver ? ("✍️ " + T("已提交自担确认")) : ("🔍 " + T("待核实安全"))) + "</span></div>" +
+            '<p class="lm-blkb-why">' + T("委托合约：") + '<a class="mono" href="#/scan/' + esc(my7702.delegate) + '" target="_blank" rel="noopener">' + esc(my7702.delegate) + " ↗</a></p>" +
+            '<p class="lm-blkb-tip">' + T("如您不认识该合约或怀疑私钥泄露，切勿原路收款！请点下方提交工单冻结并换安全新地址，或咨询平台「资产代抢」服务；如确认是您本人知情使用的智能钱包/工具，可 0 Gas 签名提交自担风险确认供后台快速核验。") + "</p>" +
+            (my7702.waiver
+              ? '<div class="lm-bl-safe">✅ ' + T("您已于") + " " + fmtDateTime(my7702.waiver.at) + " " + T("提交该委托的本人自担风险确认声明，后台审核放行时将优先参考。") + "</div>"
+              : "") +
+            '<div class="lm-act-row">' +
+              '<a class="lm-mini-btn" href="#/feedback">🛡️ ' + T("不认识 / 怀疑被盗 · 换安全地址或代抢") + "</a>" +
+              (!my7702.waiver ? '<button type="button" class="lm-mini-btn hi" id="lm-my-w7702"' + (busy ? " disabled" : "") + '>✍️ ' + T("确认本人使用 · 0 Gas 签名自担声明") + "</button>" : "") +
+            "</div>" +
+          "</div>";
+      }
       var canReinvest = !myBlk && openBatches().some(function (b) { return !isBatchExpired(b); }) && sm2.claimableAil >= 0.001;
       var sumHtml =
         '<div class="lm-sum-grid">' +
@@ -6025,6 +6341,7 @@
 
       body.innerHTML =
         myBlkBanner +
+        my7702Banner +
         estHeroHtml +
         myRfBanner +
         '<div class="en-sec-h"><b>💰 ' + T("我的 541 分红收益") + "</b></div>" + sumHtml +
@@ -6497,6 +6814,41 @@
         "</div>" +
       "</div>";
 
+    // 5b) 🧩 EIP-7702 委托合约分层策略（已审计安全白名单 / 已知恶意黑名单）
+    var pol7702 = (apiData && apiData.policy7702) || { safeList: [], badList: [] };
+    var safe7List = Array.isArray(pol7702.safeList) ? pol7702.safeList : [];
+    var bad7List = Array.isArray(pol7702.badList) ? pol7702.badList : [];
+    var p7702Card =
+      '<div class="lm-adm-sec lm-mt8" id="lm-7702-card">' +
+        '<div class="en-sec-h"><b>🧩 ' + T("EIP-7702 委托合约白名单 / 黑名单") + '</b><span class="lm-st ok">✅ ' + safe7List.length + " 白 · ☠️ " + bad7List.length + " 黑</span></div>" +
+        '<p class="muted en-sm">' + T("优先级：静态/动态恶意黑名单 > 安全白名单 > 未知自动隔离。常见无后门智能钱包委托加入白名单后，同款钱包批量退款/分红将自动放行，不再重复拦截。") + "</p>" +
+        '<div class="lm-fgrid lm-mt8">' +
+          '<label><span>' + T("EIP-7702 委托合约地址（0x...）") + '</span><input id="lm-77-addr" type="text" class="mono" placeholder="0x..."></label>' +
+          '<label><span>' + T("备注说明（如钱包名称或扫币特征）") + '</span><input id="lm-77-note" type="text" placeholder="' + T("如：已审计无 Gas 智能钱包 / 恶意自动扫币合约") + '"></label>' +
+          '<div class="lm-act-row">' +
+            '<button type="button" class="lm-mini-btn hi" id="lm-77-addsafe"' + (busy ? " disabled" : "") + '>✅ ' + T("核验并加入安全白名单") + "</button>" +
+            '<button type="button" class="lm-mini-btn bad" id="lm-77-addbad"' + (busy ? " disabled" : "") + '>☠️ ' + T("永久拉黑（恶意扫币）") + "</button>" +
+          "</div>" +
+        "</div>" +
+        '<div class="lm-bl-list lm-mt8">' +
+          safe7List.map(function (it) {
+            return '<div class="lm-bl-safe">' +
+              '<span>✅ <b>' + T("安全白名单") + "</b>" + (it.source === "static" ? (" · 🔒 " + T("代码审计内置")) : (" · ⚡ " + T("动态加白"))) + ' · <a class="mono" href="#/scan/' + esc(it.delegate) + '" target="_blank" rel="noopener">' + esc(it.delegate) + " ↗</a>" + (it.label ? (" · " + esc(it.label)) : "") + "</span>" +
+              ((it.source === "dynamic" || it.source === "both") ? ('<button type="button" class="lm-mini-btn" data-p77clr="' + esc(it.delegate) + '"' + (busy ? " disabled" : "") + ">🔓 移除动态</button>") : "") +
+            "</div>";
+          }).join("") +
+          bad7List.map(function (it) {
+            return '<div class="lm-bl-item">' +
+              '<div class="lm-bl-top"><div class="lm-bl-l"><span class="lm-bl-tag hk">☠️ ' + T("恶意 7702 扫币") + '</span><span class="lm-bl-src">' + (it.source === "static" ? ("🔒 " + T("代码内置永久")) : ("⚡ " + T("动态拉黑"))) + "</span></div>" +
+                ((it.source === "dynamic" || it.source === "both") ? ('<button type="button" class="lm-mini-btn" data-p77clr="' + esc(it.delegate) + '"' + (busy ? " disabled" : "") + ">🔓 移除动态</button>") : "") +
+              "</div>" +
+              '<div class="lm-bl-addr"><a class="mono" href="#/scan/' + esc(it.delegate) + '" target="_blank" rel="noopener">' + esc(it.delegate) + " ↗</a></div>" +
+              '<div class="lm-bl-why">' + esc(it.reason || "") + "</div>" +
+            "</div>";
+          }).join("") +
+        "</div>" +
+      "</div>";
+
     // 🧭 站长小白 1·2·3·4 步数字指挥台（打开只看亮灯的数字点一下就行，系统每 5 分钟到点自动叫醒）
     var nowAdm = Date.now();
     var actionableRf = pendRefunds.filter(function (e) {
@@ -6793,8 +7145,8 @@
       "</details>";
     var detailBlFold =
       '<details class="lm-adm-fold" id="lm-bl-fold">' +
-        '<summary><span>🛡️ <b>被盗地址防盗黑名单管理</b></span><em>' + blList.length + " 个已冻结 ▾</em></summary>" +
-        '<div class="lm-af-body">' + blCard + "</div>" +
+        '<summary><span>🛡️ <b>被盗地址黑名单 & EIP-7702 策略管理</b></span><em>' + blList.length + " 冻 · " + safe7List.length + " 白 / " + bad7List.length + " 黑 ▾</em></summary>" +
+        '<div class="lm-af-body">' + blCard + p7702Card + "</div>" +
       "</details>";
     var detailVaultFold = needBind
       ? vaultCard
@@ -6873,6 +7225,8 @@
     if (rm) rm.onclick = function () { doReinvestClaim((apiData && apiData.mySummary && apiData.mySummary.claimableAil) || 0); };
     var smBtn1 = document.getElementById("lm-sync-me"); if (smBtn1) smBtn1.onclick = doSyncMyTransfers;
     var smBtn2 = document.getElementById("lm-sync-me2"); if (smBtn2) smBtn2.onclick = doSyncMyTransfers;
+    var myW7Btn = document.getElementById("lm-my-w7702");
+    if (myW7Btn) myW7Btn.onclick = function () { openUser7702WaiverModal(apiData && apiData.myEip7702); };
     Array.prototype.forEach.call(root.querySelectorAll("[data-lmhd]"), function (b) {
       b.onclick = function () { estDays = Number(b.getAttribute("data-lmhd")) || 365; paintBody(); wire(); };
     });
@@ -7119,6 +7473,19 @@
         var it = ((apiData && apiData.blacklist) || []).find(function (x) { return low(x.addr) === a; }) || blockedInfoOf(a) || { addr: a };
         openAdminSafeRefundModal(it);
       };
+    });
+    var p77AddSafe = document.getElementById("lm-77-addsafe");
+    if (p77AddSafe) p77AddSafe.onclick = function () {
+      var aEl = document.getElementById("lm-77-addr"), nEl = document.getElementById("lm-77-note");
+      doSet7702Policy(aEl ? aEl.value : "", "safe", nEl ? nEl.value : "");
+    };
+    var p77AddBad = document.getElementById("lm-77-addbad");
+    if (p77AddBad) p77AddBad.onclick = function () {
+      var aEl = document.getElementById("lm-77-addr"), nEl = document.getElementById("lm-77-note");
+      doSet7702Policy(aEl ? aEl.value : "", "bad", nEl ? nEl.value : "");
+    };
+    Array.prototype.forEach.call(root.querySelectorAll("[data-p77clr]"), function (b) {
+      b.onclick = function () { doSet7702Policy(b.getAttribute("data-p77clr") || "", "clear", ""); };
     });
   }
 

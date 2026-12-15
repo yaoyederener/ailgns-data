@@ -11766,6 +11766,8 @@ html.night .lm-fgrid input, html.night .lm-fgrid select, html.night .lm-topup in
 .lm-mini-btn.bad:hover, .en-un-btn.bad:hover { background: #fee2e2; border-color: #f87171; }
 .en-go.bad { background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%); box-shadow: 0 6px 18px rgba(220, 38, 38, .25); }
 .lm-blk-banner { margin-bottom: 12px; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, #fef2f2 0%, #fff1f2 100%); border: 1.5px solid #f87171; display: grid; gap: 8px; }
+.lm-7702-banner { margin-bottom: 12px; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, #fffbeb 0%, #fefce8 100%); border: 1.5px solid #f59e0b; display: grid; gap: 8px; }
+.lm-7702-triage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(217, 119, 6, .3); font-size: 12.5px; }
 .lm-blkb-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 14px; color: #991b1b; }
 .lm-blkb-why { margin: 0; font-size: 12.5px; font-weight: 700; color: #7f1d1d; line-height: 1.5; }
 .lm-blkb-tip { margin: 0; font-size: 12.5px; color: #991b1b; line-height: 1.55; }
@@ -11850,6 +11852,7 @@ html.night .lm-tail { background: rgba(124, 58, 237, .35); color: #ede9fe; }
 html.night .lm-aud-txrow { background: rgba(20, 16, 42, .85); border-color: rgba(167, 139, 250, .24); color: #f5f3ff; }
 html.night .lm-aud-txrow.warn { background: rgba(124, 45, 18, .38); border-color: rgba(251, 146, 60, .5); color: #fed7aa; }
 html.night .lm-blk-banner, html.night .lm-pay-row.blocked, html.night .lm-bl-item, html.night .en-pos.blocked { background: rgba(127, 29, 29, .28); border-color: rgba(248, 113, 113, .45); color: #fecaca; }
+html.night .lm-7702-banner { background: rgba(120, 53, 15, .28); border-color: rgba(245, 158, 11, .5); color: #fde68a; }
 html.night .lm-blkb-hd, html.night .lm-blkb-why, html.night .lm-blkb-tip, html.night .lm-bl-addr a { color: #fecaca; }
 html.night .lm-bl-why { color: #fca5a5; }
 html.night .lm-bl-src { background: rgba(124, 58, 237, .28); color: #ddd6fe; }

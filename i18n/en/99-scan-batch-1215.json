@@ -1,0 +1,11 @@
+{
+  "🛡️ 「AiLGNS 账本」正式识别并标注 LP 拼车官方防重批量直发合约（https://ailgns.dev）：① 在中文账本查验 LP 拼车退款、541 分红或到期本金交易时，不再误显示「与其他平台的合约交互」或「未知合约」，直接清晰展示「LP 拼车官方批量直发 / LP 拼车官方到账」与本站零托管 V2 防重合约认证说明，在「🔑 授权检查」中亦标为「本站合约 · 安全」；② 顺手修复待上链确认交易偶现时间显示「1/01 08:00」的问题，统一显示为「待上链确认」。": "🛡️ AiLGNS Ledger now recognizes and verifies the official LP Carpool anti-replay batch payout contracts (https://ailgns.dev): 1) LP Carpool refund, 541 dividend, and maturity principal transactions no longer show 'Contract interaction with another platform' or 'Unknown contract'—they now clearly display 'LP Carpool Official Batch Payout / LP Carpool Official Receipt' with our verified zero-custody V2 contract badge, and appear as 'Site Contract · Safe' in Approval Check; 2) Fixed pending transactions occasionally showing '1/01 08:00' as timestamp—they now cleanly display 'Pending confirmation'.",
+  "🛡️ 这是本站官方部署的 LP 拼车零托管防重直发合约（无管理员、不存币，同一订单链上永久只付 1 次，发完授权自动归零）。": "🛡️ Verified AiLGNS zero-custody LP Carpool batch payout contract (no admin, holds zero funds, enforces on-chain one-time order execution, and resets allowance to zero after each batch).",
+  "这笔订单链上已发放过，防重合约已自动拦截禁止重复付款": "This order was already paid on-chain; the anti-replay contract blocked duplicate payout automatically",
+  "代币合约地址无效": "Invalid token contract address",
+  "批量发放参数数量对不上或超出单批上限": "Batch payout array lengths mismatch or exceed the per-batch limit",
+  "收款地址或金额格式有误": "Invalid recipient address or transfer amount",
+  "代币扣款失败：专户余额不足或本次授权额度不够": "Token transfer failed: insufficient vault balance or batch allowance",
+  "LP 拼车官方批量直发（链上防重合约 · 退款 / 分红 / 到期本金）": "LP Carpool Official Batch Payout (anti-replay contract · refund / dividend / principal)",
+  "待上链确认": "Pending confirmation"
+}
