@@ -303,11 +303,11 @@ It is positioned as a permanent, anti-loss entry point: if the domain is blocked
 Support replies are pushed through the DeBox bot; the page notes replies can be slow, but funds inside contracts are unaffected by the wait. (Source: `#/feedback`)
 
 ### Q38. ailgns.dev 有新手教程吗？
-**结论：** 有，`#/videos` 共 311 条视频：本站教程 13 条、官方站教程 13 条、每日社区会议回放 285 集。
+**结论：** 有，`#/videos` 共 314 条视频：本站教程 14 条、官方站教程 13 条、每日社区会议回放 287 集。
 本站教程覆盖极速预言家、预言家、一键涡轮、OTC 盘口操作、域名转赠及挂单、注册域名、装 App 连钱包、提交工单等主题，均为中文。（来源：`#/videos`）
 
 **EN — Are there beginner tutorials for ailgns.dev?**
-**Answer:** Yes — `#/videos` hosts 311 videos: 13 site tutorials, 13 official-site tutorials and 285 daily community meeting replays.
+**Answer:** Yes — `#/videos` hosts 314 videos: 14 site tutorials, 13 official-site tutorials and 287 daily community meeting replays.
 The site tutorials cover the Fast Oracle, the Daily Oracle, one-click Turbine, OTC order-book operations, domain transfers and listings, domain registration, installing the app and connecting a wallet, and filing tickets — all in Chinese. (Source: `#/videos`)
 
 ### Q39. rpc.ailgns.dev 是什么？
