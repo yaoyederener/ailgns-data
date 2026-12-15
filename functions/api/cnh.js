@@ -650,6 +650,39 @@ export async function onRequestGet({ request, env }) {
   // Mac mini 7×24 自动引擎：SQL 内严格过滤可操作状态 + 稳定游标分页（绝不被 pending_usdt 饿死）
   if (wantBot) {
     if (!db) return J({ ok: false, error: "CNH_DB 未绑定，拒绝运行机器人拉单" }, 503);
+    // 隔离收码通道：仅允许已鉴权机器人读取本人最新未消费的 BAXS 验证码（10 分钟内有效）
+    const otpRole = String(url.searchParams.get("otp") || "").trim().toLowerCase();
+    if (otpRole) {
+      if (!(await botKeyOk(env, hdrKey))) return J({ ok: false, error: "机器人密钥不对（仅限 x-key 请求头）" }, 403);
+      if (otpRole !== "payer_a" && otpRole !== "auditor_b") {
+        return J({ ok: false, error: "otp 角色无效" }, 400);
+      }
+      const rawSince = Number(url.searchParams.get("since"));
+      const nowMs = Date.now();
+      const minTs = Math.max(nowMs - 10 * 60e3, Number.isFinite(rawSince) && rawSince > 0 ? Math.floor(rawSince) : 0);
+      try {
+        const row = await db.prepare(
+          "SELECT role, code, kind, subject, sender, received_at, confirm_url FROM cnh_email_otp " +
+          "WHERE role = ? AND consumed_at = 0 AND received_at >= ? AND (code != '' OR confirm_url != '') " +
+          "ORDER BY received_at DESC LIMIT 1"
+        ).bind(otpRole, minTs).first();
+        return J({
+          ok: true,
+          otp: row ? {
+            role: String(row.role),
+            code: String(row.code || ""),
+            kind: String(row.kind || ""),
+            subject: String(row.subject || ""),
+            sender: String(row.sender || ""),
+            receivedAt: Number(row.received_at || 0),
+            confirmUrl: String(row.confirm_url || "")
+          } : null,
+          now: nowMs
+        });
+      } catch (e) {
+        return J({ ok: false, error: "D1 验证码读取异常" }, 503);
+      }
+    }
     const rawCurAt = Number(url.searchParams.get("cursorAt"));
     const curAt = Number.isFinite(rawCurAt) && rawCurAt > 0 ? Math.floor(rawCurAt) : 0;
     const curId = String(url.searchParams.get("cursorId") || "").trim().toUpperCase();
@@ -1046,9 +1079,29 @@ export async function onRequestPost({ request, env }) {
   }
 
   // ── 以下为 Mac mini 7×24 自动打款机器人专用接口（仅限 x-key 请求头；全链路 D1 原子事务 + 严格 fail-closed） ──
-  if (action === "bot_claim" || action === "bot_mark_submitting" || action === "bot_update" || action === "bot_sync_rate" || action === "bot_alert") {
+  if (action === "bot_claim" || action === "bot_mark_submitting" || action === "bot_update" || action === "bot_sync_rate" || action === "bot_alert" || action === "bot_consume_otp") {
     if (!(await botKeyOk(env, hdrKey))) return J({ ok: false, error: "机器人密钥不对（仅限 x-key 请求头）" }, 403);
     if (!db) return J({ ok: false, error: "CNH_DB 未绑定，拒绝执行机器人操作（fail-closed）" }, 503);
+
+    if (action === "bot_consume_otp") {
+      const otpRole = String(b.role || "").trim().toLowerCase();
+      const recAt = Number(b.receivedAt);
+      if ((otpRole !== "payer_a" && otpRole !== "auditor_b") || !Number.isSafeInteger(recAt) || recAt <= 0) {
+        return J({ ok: false, error: "参数无效" }, 400);
+      }
+      try {
+        const res = await db.prepare(
+          "UPDATE cnh_email_otp SET consumed_at = ?, code = '', confirm_url = '' " +
+          "WHERE role = ? AND received_at = ? AND consumed_at = 0"
+        ).bind(Date.now(), otpRole, recAt).run();
+        if (!res || !res.meta || res.meta.changes !== 1) {
+          return J({ ok: false, error: "该验证码已被消费或不存在" }, 409);
+        }
+        return J({ ok: true });
+      } catch (e) {
+        return J({ ok: false, error: "D1 核销验证码失败" }, 503);
+      }
+    }
 
     // A) D1 线性化原子租约认领（严禁任何未过期租约重入，哪怕同 workerId；自动识别 unlocked 权威状态）
     if (action === "bot_claim") {
