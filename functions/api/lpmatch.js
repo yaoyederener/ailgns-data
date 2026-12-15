@@ -2021,13 +2021,472 @@ function sameTxUsageOf(en, entries, rfLedger) {
   return { activeOrExitedSameTxWei, kvRefundedSameTxWei };
 }
 
+function padTopicAddr(a) {
+  return "0x" + low(a).replace(/^0x/, "").padStart(64, "0");
+}
+
+function topicToAddr(t) {
+  const s = low(t);
+  if (!/^0x0{24}[0-9a-f]{40}$/.test(s)) return "";
+  return "0x" + s.slice(26);
+}
+
+function parseStrictHexInt(h) {
+  if (typeof h !== "string" || !/^0x[0-9a-fA-F]+$/.test(h)) return null;
+  try {
+    const v = BigInt(h);
+    if (v < 0n || v > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+    return Number(v);
+  } catch (e) {
+    return null;
+  }
+}
+
+function parseStrictUint256Hex(h) {
+  if (typeof h !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(h)) return null;
+  try {
+    return BigInt(h);
+  } catch (e) {
+    return null;
+  }
+}
+
+function logRpcOrder() {
+  if (!Array.isArray(RPCS) || !RPCS.length) return [];
+  // 专户大范围 eth_getLogs 优先直连本站归档节点 NODE_RPC（延迟 ~240ms 且无限流），失败再依次降级官方 RPC
+  return [RPCS[RPCS.length - 1]].concat(RPCS.slice(0, -1));
+}
+
+// 严格批量 RPC：当提供 pinnedHead { num, hash } 时，在同一次 JSON-RPC 批量请求内强制校验该节点的 num 区块哈希与 pinnedHead.hash 完全一致（同时证明高度 >= num 且同规范链）
+async function rpcBatchStrictPinned(calls, pinnedHead) {
+  if (!Array.isArray(calls) || !calls.length) return [];
+  const needPin = Boolean(pinnedHead && Number.isInteger(pinnedHead.num) && pinnedHead.num > 0 && isTx(pinnedHead.hash));
+  const fullCalls = needPin
+    ? calls.concat([{ method: "eth_getBlockByNumber", params: ["0x" + pinnedHead.num.toString(16), false] }])
+    : calls;
+  const payload = fullCalls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c.method, params: c.params || [] }));
+  const nodes = logRpcOrder();
+  let lastErr = "RPC_BATCH_FAIL";
+  for (let k = 0; k < nodes.length; k++) {
+    try {
+      const r = await rpcFetch(nodes[k], {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!r.ok) { lastErr = "RPC_HTTP_" + r.status; continue; }
+      const arr = await r.json();
+      if (!Array.isArray(arr) || arr.length !== fullCalls.length) { lastErr = "RPC_BAD_BATCH_LEN"; continue; }
+      const out = new Array(fullCalls.length);
+      const seen = new Set();
+      let bad = false;
+      for (const it of arr) {
+        if (!it || !Number.isInteger(it.id) || it.id < 0 || it.id >= fullCalls.length || seen.has(it.id) || it.error) {
+          bad = true;
+          lastErr = (it && it.error && it.error.message) ? String(it.error.message).slice(0, 80) : "RPC_ITEM_ERR";
+          break;
+        }
+        seen.add(it.id);
+        out[it.id] = it.result;
+      }
+      if (bad || seen.size !== fullCalls.length) continue;
+      if (needPin) {
+        const pinBlk = out[calls.length];
+        const pinNum = pinBlk && parseStrictHexInt(pinBlk.number);
+        const pinHash = low(pinBlk && pinBlk.hash);
+        if (pinNum !== pinnedHead.num || pinHash !== low(pinnedHead.hash)) {
+          lastErr = "RPC_HEAD_PIN_MISMATCH";
+          continue;
+        }
+        return out.slice(0, calls.length);
+      }
+      return out;
+    } catch (e) {
+      lastErr = (e && e.message) ? String(e.message).slice(0, 80) : "RPC_NET_ERR";
+    }
+  }
+  throw new Error(lastErr);
+}
+
+async function resolveRpcScanBounds(minDepositAtMs, defaultDays, minRequiredHeadNum, minRequiredHeadTsMs) {
+  const MAX_RPC_SCAN_BLOCKS = 1200000; // 最多回扫 120 万块（约 14 天，240 分片 = 10 次批量请求）
+  const headRes = await rpcBatchStrictPinned([{ method: "eth_getBlockByNumber", params: ["latest", false] }], null);
+  const headBlk = headRes && headRes[0];
+  const headNum = headBlk && parseStrictHexInt(headBlk.number);
+  const headTsSec = headBlk && parseStrictHexInt(headBlk.timestamp);
+  const headHash = low(headBlk && headBlk.hash);
+  if (headNum === null || headNum <= 0 || headTsSec === null || headTsSec <= 0 || !isTx(headHash)) {
+    return { ok: false, complete: false, err: "RPC_BAD_HEAD" };
+  }
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (Math.abs(nowSec - headTsSec) > 60) {
+    return { ok: false, complete: false, err: "RPC_STALE_HEAD" };
+  }
+  if (Number.isInteger(minRequiredHeadNum) && minRequiredHeadNum > 0 && headNum < minRequiredHeadNum) {
+    return { ok: false, complete: false, err: "RPC_BEHIND_OBSERVED_BLOCK" };
+  }
+  if (minRequiredHeadTsMs > 0 && (headTsSec * 1000) < (minRequiredHeadTsMs - 2000)) {
+    return { ok: false, complete: false, err: "RPC_BEHIND_OBSERVED_TS" };
+  }
+  const pinnedHead = { num: headNum, hash: headHash };
+  if (!(minDepositAtMs > 0)) {
+    const defSpan = Math.min(headNum, Math.max(5000, Math.floor((defaultDays || 7) * 86400)));
+    const startBlock = Math.max(0, headNum - defSpan);
+    return { ok: true, complete: startBlock === 0, headNum, headHash, headTsSec, pinnedHead, startBlock };
+  }
+  const cutoffSec = Math.floor((minDepositAtMs - 180000) / 1000);
+  let span = Math.min(
+    MAX_RPC_SCAN_BLOCKS,
+    Math.max(5000, Math.ceil(Math.max(0, headTsSec - cutoffSec) * 1.15) + 1200)
+  );
+  let startBlock = Math.max(0, headNum - span);
+  for (let probe = 0; probe < 5; probe++) {
+    const sRes = await rpcBatchStrictPinned(
+      [{ method: "eth_getBlockByNumber", params: ["0x" + startBlock.toString(16), false] }],
+      pinnedHead
+    );
+    const sBlk = sRes && sRes[0];
+    const sNum = sBlk && parseStrictHexInt(sBlk.number);
+    const sTsSec = sBlk && parseStrictHexInt(sBlk.timestamp);
+    if (sNum !== startBlock || sTsSec === null || sTsSec <= 0) {
+      return { ok: false, complete: false, err: "RPC_BAD_START_BLK" };
+    }
+    if (startBlock === 0 || sTsSec <= cutoffSec) {
+      return { ok: true, complete: true, headNum, headHash, headTsSec, pinnedHead, startBlock };
+    }
+    if (headNum - startBlock >= MAX_RPC_SCAN_BLOCKS) {
+      return { ok: true, complete: false, headNum, headHash, headTsSec, pinnedHead, startBlock };
+    }
+    const elapsedSec = Math.max(1, headTsSec - sTsSec);
+    const blkRate = Math.max(0.2, Math.min(20, (headNum - startBlock) / elapsedSec));
+    const needMore = Math.ceil((sTsSec - cutoffSec) * blkRate * 1.2) + 5000;
+    span = Math.min(MAX_RPC_SCAN_BLOCKS, (headNum - startBlock) + needMore);
+    startBlock = Math.max(0, headNum - span);
+  }
+  return { ok: true, complete: false, headNum, headHash, headTsSec, pinnedHead, startBlock };
+}
+
+function extractObservedRequirements(observedItems, matchFn, minDepositAtMs) {
+  const cutoffMs = minDepositAtMs > 0 ? (minDepositAtMs - 180000) : 0;
+  let maxBlockNum = 0;
+  let maxTsMs = 0;
+  const relevant = [];
+  const seenIndexed = new Map();
+  for (const it of (Array.isArray(observedItems) ? observedItems : [])) {
+    const tok = low((it && it.token && (it.token.address_hash || it.token.address)) || "");
+    const from = low((it && it.from && it.from.hash) || "");
+    const to = low((it && it.to && it.to.hash) || "");
+    if (!isAddr(tok) || !isAddr(from)) continue;
+    if (!matchFn(tok, from, to)) continue;
+    if (!isAddr(to)) return { ok: false, err: "OBS_MALFORMED_TO" };
+    const tx = low((it && (it.transaction_hash || it.tx_hash)) || "");
+    if (!isTx(tx)) return { ok: false, err: "OBS_MALFORMED_TX" };
+    const rawVal = it && it.total && it.total.value;
+    const rawValStr = (rawVal === undefined || rawVal === null) ? "" : String(rawVal).trim();
+    if (!/^\d+$/.test(rawValStr)) return { ok: false, err: "OBS_MALFORMED_VAL" };
+    const wei = BigInt(rawValStr);
+    if (wei === 0n) continue;
+    const blk = Number(it && it.block_number);
+    if (Number.isSafeInteger(blk) && blk > maxBlockNum) maxBlockNum = blk;
+    const tsMs = Date.parse((it && it.timestamp) || "") || 0;
+    if (tsMs > maxTsMs) maxTsMs = tsMs;
+    if (cutoffMs > 0 && tsMs > 0 && tsMs < cutoffMs) continue;
+    const rawLogIdx = (it && it.log_index !== undefined && it.log_index !== null)
+      ? it.log_index
+      : ((it && it.logIndex !== undefined && it.logIndex !== null) ? it.logIndex : null);
+    let logIdx = null;
+    if (rawLogIdx !== null && String(rawLogIdx).trim() !== "") {
+      const ls = String(rawLogIdx).trim();
+      if (!/^\d+$/.test(ls)) return { ok: false, err: "OBS_MALFORMED_LOG_IDX" };
+      const ln = Number(ls);
+      if (!Number.isSafeInteger(ln) || ln < 0) return { ok: false, err: "OBS_MALFORMED_LOG_IDX" };
+      logIdx = ln;
+    }
+    if (logIdx !== null) {
+      const idxKey = tx + ":" + logIdx;
+      const prev = seenIndexed.get(idxKey);
+      if (prev) {
+        if (prev.tok !== tok || prev.from !== from || prev.to !== to || prev.wei !== wei) {
+          return { ok: false, err: "OBS_CONFLICTING_DUP" };
+        }
+        continue;
+      }
+      seenIndexed.set(idxKey, { tok, from, to, wei });
+    }
+    relevant.push({ tx, tok, from, to, wei, logIdx });
+  }
+  return { ok: true, maxBlockNum, maxTsMs, relevant };
+}
+
+function reconcileObservedWithRpc(obsRelevant, rpcItems) {
+  if (!obsRelevant || !obsRelevant.length) return { ok: true };
+  const rpcPool = [];
+  const rpcByIdx = new Map();
+  for (const it of (Array.isArray(rpcItems) ? rpcItems : [])) {
+    const tok = low((it && it.token && (it.token.address_hash || it.token.address)) || "");
+    const from = low((it && it.from && it.from.hash) || "");
+    const to = low((it && it.to && it.to.hash) || "");
+    const tx = low((it && (it.transaction_hash || it.tx_hash)) || "");
+    const rawVal = it && it.total && it.total.value;
+    const rawValStr = (rawVal === undefined || rawVal === null) ? "" : String(rawVal).trim();
+    if (!/^\d+$/.test(rawValStr)) continue;
+    const wei = BigInt(rawValStr);
+    const logIdx = Number.isInteger(it && it.log_index) ? it.log_index : null;
+    if (!isTx(tx) || !isAddr(tok) || !isAddr(from) || !isAddr(to) || wei <= 0n) continue;
+    const rec = { tx, tok, from, to, wei, logIdx, used: false };
+    rpcPool.push(rec);
+    if (logIdx !== null) {
+      const k = tx + ":" + logIdx;
+      if (rpcByIdx.has(k)) return { ok: false, err: "RPC_DUP_LOG_CONFLICT" };
+      rpcByIdx.set(k, rec);
+    }
+  }
+  // 第一阶段：带 logIndex 的已观察记录优先逐笔唯一匹配并消耗对应 RPC 流水（严禁被无索引记录二次复用）
+  const unindexedObs = [];
+  for (const ob of obsRelevant) {
+    if (ob.logIdx !== null) {
+      const k = ob.tx + ":" + ob.logIdx;
+      const rec = rpcByIdx.get(k);
+      if (!rec || rec.used || rec.tok !== ob.tok || rec.from !== ob.from || rec.to !== ob.to || rec.wei !== ob.wei) {
+        return { ok: false, err: "RPC_MISSING_OBSERVED_TX" };
+      }
+      rec.used = true;
+    } else {
+      unindexedObs.push(ob);
+    }
+  }
+  // 第二阶段：无 logIndex 的已观察记录仅允许在「尚未被消耗的剩余 RPC 流水」中按 (tx,tok,from,to,exactWei) 多重集逐笔消耗
+  if (unindexedObs.length) {
+    const remMultiset = new Map();
+    for (const rec of rpcPool) {
+      if (rec.used) continue;
+      const mk = rec.tx + ":" + rec.tok + ":" + rec.from + ":" + rec.to + ":" + rec.wei.toString();
+      remMultiset.set(mk, (remMultiset.get(mk) || 0) + 1);
+    }
+    for (const ob of unindexedObs) {
+      const mk = ob.tx + ":" + ob.tok + ":" + ob.from + ":" + ob.to + ":" + ob.wei.toString();
+      const cnt = remMultiset.get(mk) || 0;
+      if (cnt <= 0) return { ok: false, err: "RPC_MISSING_OBSERVED_TX" };
+      remMultiset.set(mk, cnt - 1);
+    }
+  }
+  return { ok: true };
+}
+
+async function scanErc20LogsViaRpc(filterTemplates, minDepositAtMs, opts) {
+  const SPAN = 5000;
+  const BATCH_SIZE = 25;
+  const CONCURRENCY = 3;
+  const MAX_LOGS_PER_CHUNK = 5000;
+  try {
+    if (!Array.isArray(filterTemplates) || !filterTemplates.length) {
+      return { ok: false, complete: false, scannedPages: 0, err: "RPC_EMPTY_FILTERS", items: [] };
+    }
+    const allowedTokens = new Set();
+    const normTemplates = [];
+    for (const tpl of filterTemplates) {
+      let addrs = [];
+      if (Array.isArray(tpl && tpl.address)) addrs = tpl.address.map((a) => low(a)).filter((a) => isAddr(a));
+      else if (typeof (tpl && tpl.address) === "string" && isAddr(tpl.address)) addrs = [low(tpl.address)];
+      if (!addrs.length || !Array.isArray(tpl && tpl.topics) || low(tpl.topics[0]) !== T_XFER) {
+        return { ok: false, complete: false, scannedPages: 0, err: "RPC_MISSING_ADDR_FILTER", items: [] };
+      }
+      for (const a of addrs) allowedTokens.add(a);
+      normTemplates.push({ address: addrs.length === 1 ? addrs[0] : addrs, addrSet: new Set(addrs), topics: tpl.topics });
+    }
+
+    const bounds = await resolveRpcScanBounds(
+      minDepositAtMs,
+      (opts && opts.defaultDays) || 7,
+      (opts && opts.minRequiredHeadNum) || 0,
+      (opts && opts.minRequiredHeadTsMs) || 0
+    );
+    if (!bounds.ok) return { ok: false, complete: false, scannedPages: 0, err: bounds.err || "RPC_BOUNDS_FAIL", items: [] };
+    if (opts && opts.requireComplete && !bounds.complete) {
+      return { ok: false, complete: false, scannedPages: 0, err: "RPC_RANGE_EXCEEDED", items: [] };
+    }
+    const chunks = [];
+    for (let fr = bounds.startBlock; fr <= bounds.headNum; fr += SPAN) {
+      chunks.push([fr, Math.min(bounds.headNum, fr + SPAN - 1)]);
+    }
+    const allCallMeta = [];
+    for (const tpl of normTemplates) {
+      for (const [fr, to] of chunks) {
+        allCallMeta.push({
+          call: {
+            method: "eth_getLogs",
+            params: [{
+              address: tpl.address,
+              fromBlock: "0x" + fr.toString(16),
+              toBlock: "0x" + to.toString(16),
+              topics: tpl.topics
+            }]
+          },
+          fr,
+          to,
+          tplAddrSet: tpl.addrSet,
+          tplTopics: tpl.topics
+        });
+      }
+    }
+    const batches = [];
+    for (let i = 0; i < allCallMeta.length; i += BATCH_SIZE) {
+      batches.push(allCallMeta.slice(i, i + BATCH_SIZE));
+    }
+    const rawLogs = [];
+    let batchIdx = 0;
+    let firstErr = null;
+    async function worker() {
+      while (!firstErr) {
+        const my = batchIdx++;
+        if (my >= batches.length) break;
+        try {
+          const batchMeta = batches[my];
+          const resList = await rpcBatchStrictPinned(batchMeta.map((m) => m.call), bounds.pinnedHead);
+          for (let ri = 0; ri < resList.length; ri++) {
+            const logs = resList[ri];
+            if (!Array.isArray(logs)) throw new Error("RPC_BAD_LOGS_ARRAY");
+            if (logs.length >= MAX_LOGS_PER_CHUNK) throw new Error("RPC_LOG_CAP");
+            const meta = batchMeta[ri];
+            for (const lg of logs) {
+              rawLogs.push({ lg, fr: meta.fr, to: meta.to, tplAddrSet: meta.tplAddrSet, tplTopics: meta.tplTopics });
+            }
+          }
+        } catch (e) {
+          if (!firstErr) firstErr = e;
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(CONCURRENCY, Math.max(1, batches.length)) }, () => worker()));
+    if (firstErr) {
+      return { ok: false, complete: false, scannedPages: batches.length, err: (firstErr && firstErr.message) || "RPC_LOGS_FAIL", items: [] };
+    }
+
+    const parsed = [];
+    const seenByKey = new Map();
+    const expectedHashByBlkHex = {};
+    for (const row of rawLogs) {
+      const { lg, fr, to, tplAddrSet, tplTopics } = row;
+      if (!lg || typeof lg !== "object") return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_BAD_LOG_OBJ", items: [] };
+      if (lg.removed === true) return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_REORG_RETRY", items: [] };
+      const topics = Array.isArray(lg.topics) ? lg.topics : [];
+      // 严禁静默跳过任何来自受监控 ERC-20 代币合约的畸形 Transfer 日志（必须严格 3 个规范地址主题 + 32 字节金额）
+      if (topics.length !== 3 || low(topics[0]) !== T_XFER) {
+        return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_MALFORMED_TOPICS", items: [] };
+      }
+      const tx = low(lg.transactionHash);
+      const tok = low(lg.address);
+      const fromA = topicToAddr(topics[1]);
+      const toA = topicToAddr(topics[2]);
+      const blkNum = parseStrictHexInt(lg.blockNumber);
+      const logIdx = parseStrictHexInt(lg.logIndex);
+      const blkHash = low(lg.blockHash);
+      const valWei = parseStrictUint256Hex(lg.data);
+      if (!isTx(tx) || !isTx(blkHash) || !allowedTokens.has(tok) || !tplAddrSet.has(tok) || !isAddr(fromA) || !isAddr(toA) || blkNum === null || logIdx === null || valWei === null) {
+        return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_MALFORMED_LOG", items: [] };
+      }
+      // 严格校验返回日志落在所属分片的区块区间且匹配发起查询的 topics 过滤条件
+      if (blkNum < fr || blkNum > to) {
+        return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_LOG_OUT_OF_RANGE", items: [] };
+      }
+      for (let ti = 0; ti < tplTopics.length; ti++) {
+        const want = tplTopics[ti];
+        if (want === null || want === undefined) continue;
+        const gotT = low(topics[ti]);
+        const matchT = Array.isArray(want) ? want.some((w) => low(w) === gotT) : (low(want) === gotT);
+        if (!matchT) {
+          return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_LOG_TOPIC_MISMATCH", items: [] };
+        }
+      }
+      const blkHex = "0x" + blkNum.toString(16);
+      if (expectedHashByBlkHex[blkHex] && expectedHashByBlkHex[blkHex] !== blkHash) {
+        return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_REORG_HASH_CONFLICT", items: [] };
+      }
+      expectedHashByBlkHex[blkHex] = blkHash;
+      // 重复日志仅允许完全一致的幂等副本；任何合约/区块号/区块哈希/地址/金额冲突均立即熔断（含 0 金额日志）
+      const dedupKey = tx + ":" + logIdx;
+      const prev = seenByKey.get(dedupKey);
+      if (prev) {
+        if (prev.tok !== tok || prev.blkNum !== blkNum || prev.blkHash !== blkHash || prev.fromA !== fromA || prev.toA !== toA || prev.valWei !== valWei) {
+          return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_DUP_LOG_CONFLICT", items: [] };
+        }
+        continue;
+      }
+      seenByKey.set(dedupKey, { tok, blkNum, blkHash, fromA, toA, valWei });
+      if (valWei === 0n) continue;
+      parsed.push({ tx, tok, fromA, toA, valWei, blkNum, blkHex, logIdx });
+    }
+
+    const blkTsMap = {};
+    const blkList = Object.keys(expectedHashByBlkHex);
+    const blkBatches = [];
+    for (let i = 0; i < blkList.length; i += 40) {
+      blkBatches.push(blkList.slice(i, i + 40));
+    }
+    let blkBatchIdx = 0;
+    let blkErr = null;
+    async function blkWorker() {
+      while (!blkErr) {
+        const my = blkBatchIdx++;
+        if (my >= blkBatches.length) break;
+        const sub = blkBatches[my];
+        try {
+          const bRes = await rpcBatchStrictPinned(
+            sub.map((h) => ({ method: "eth_getBlockByNumber", params: [h, false] })),
+            bounds.pinnedHead
+          );
+          for (let j = 0; j < sub.length; j++) {
+            const bObj = bRes && bRes[j];
+            const gotNum = bObj && parseStrictHexInt(bObj.number);
+            const tsSec = bObj && parseStrictHexInt(bObj.timestamp);
+            const gotHash = low(bObj && bObj.hash);
+            if (gotNum !== parseStrictHexInt(sub[j]) || tsSec === null || tsSec <= 0 || gotHash !== expectedHashByBlkHex[sub[j]]) {
+              throw new Error("RPC_BLK_VERIFY_FAIL");
+            }
+            blkTsMap[sub[j]] = new Date(tsSec * 1000).toISOString();
+          }
+        } catch (e) {
+          if (!blkErr) blkErr = e;
+        }
+      }
+    }
+    if (blkBatches.length) {
+      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, blkBatches.length) }, () => blkWorker()));
+    }
+    if (blkErr) {
+      return { ok: false, complete: false, scannedPages: batches.length, err: (blkErr && blkErr.message) || "RPC_BLK_VERIFY_FAIL", items: [] };
+    }
+
+    parsed.sort((a, b) => (b.blkNum - a.blkNum) || (b.logIdx - a.logIdx));
+    const items = parsed.map((p) => ({
+      token: { address_hash: p.tok, address: p.tok },
+      from: { hash: p.fromA },
+      to: { hash: p.toA },
+      transaction_hash: p.tx,
+      total: { value: p.valWei.toString() },
+      timestamp: blkTsMap[p.blkHex],
+      log_index: p.logIdx,
+      block_number: p.blkNum
+    }));
+    return { ok: true, complete: bounds.complete, scannedPages: batches.length, source: "rpc", items };
+  } catch (e) {
+    return { ok: false, complete: false, scannedPages: 0, err: (e && e.message) || "RPC_SCAN_FAIL", items: [] };
+  }
+}
+
 async function scanVaultOutgoingOnce(vaultAddr, minDepositAtMs, opts) {
   const vaultL = low(vaultAddr);
+  if (!isAddr(vaultL)) {
+    return { ok: false, complete: false, scannedPages: 0, err: "BAD_VAULT_ADDR", items: [] };
+  }
   const maxPages = Math.max(1, Math.min(10, Number(opts && opts.maxPages) || 8));
   const outItems = [];
   let cursor = null;
   let hitOld = false;
   let scannedPages = 0;
+  let bsOk = false;
+  let bsComplete = false;
+  let bsErr = "";
   const cutoff = minDepositAtMs > 0 ? (minDepositAtMs - 180000) : 0;
   try {
     for (let pg = 0; pg < maxPages; pg++) {
@@ -2038,9 +2497,10 @@ async function scanVaultOutgoingOnce(vaultAddr, minDepositAtMs, opts) {
         const s = qs.toString();
         if (s) url += "&" + s;
       }
-      const data = await fetchJsonWithRetry(url, 8000);
+      const data = await fetchJsonWithRetry(url, 6000);
       if (!data || typeof data !== "object" || !Array.isArray(data.items)) {
-        return { ok: false, complete: false, scannedPages, err: "BAD_BLOCKSCOUT_SHAPE", items: [] };
+        bsErr = "BAD_BLOCKSCOUT_SHAPE";
+        break;
       }
       scannedPages++;
       const list = data.items;
@@ -2050,19 +2510,77 @@ async function scanVaultOutgoingOnce(vaultAddr, minDepositAtMs, opts) {
         if (cutoff > 0 && ts > 0 && ts < cutoff) hitOld = true;
       }
       cursor = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
-      if (hitOld || !cursor || list.length === 0) break;
+      if (hitOld || !cursor || list.length === 0) {
+        bsOk = true;
+        bsComplete = hitOld || !cursor;
+        break;
+      }
+      if (pg === maxPages - 1) {
+        bsOk = true;
+        bsComplete = false;
+      }
     }
-    const complete = hitOld || !cursor;
-    return { ok: true, complete, scannedPages, items: outItems };
   } catch (e) {
-    return { ok: false, complete: false, scannedPages, err: (e && e.message) || "VAULT_SCAN_FAIL", items: [] };
+    bsErr = (e && e.message) || "VAULT_SCAN_FAIL";
   }
+  if (bsOk && (minDepositAtMs <= 0 || bsComplete)) {
+    return { ok: true, complete: bsComplete, scannedPages, source: "blockscout", items: outItems };
+  }
+  // Blockscout 报 500/超时或分页不够覆盖入场时间窗时，自动降级为直连链上 RPC 严格分片 eth_getLogs 权威扫描：
+  // 1) 强制校验受监控代币名单非空（杜绝无 address 过滤遭假合约注入）
+  // 2) 强制用部分 Blockscout 已观察到的出账记录逐笔唯一消耗对账，确保 RPC 不漏任何一笔已确认转出
+  const trackedTokens = [...new Set(
+    Object.values(LPMATCH.tokens || {})
+      .map((t) => low(t && t.addr))
+      .concat(opts && isAddr(opts.tokenAddr) ? [low(opts.tokenAddr)] : [])
+      .filter((a) => isAddr(a))
+  )];
+  if (!trackedTokens.length) {
+    return { ok: false, complete: false, scannedPages, err: "NO_TRACKED_TOKENS", items: [] };
+  }
+  const trackedSet = new Set(trackedTokens);
+  const obsReq = extractObservedRequirements(
+    outItems,
+    (tok, from) => trackedSet.has(tok) && from === vaultL,
+    minDepositAtMs
+  );
+  if (!obsReq.ok) {
+    return { ok: false, complete: false, scannedPages, err: obsReq.err || "OBS_INVALID", items: [] };
+  }
+  const rpcRes = await scanErc20LogsViaRpc(
+    [{ address: trackedTokens, topics: [T_XFER, padTopicAddr(vaultL)] }],
+    minDepositAtMs,
+    {
+      defaultDays: 7,
+      requireComplete: minDepositAtMs > 0,
+      minRequiredHeadNum: obsReq.maxBlockNum,
+      minRequiredHeadTsMs: obsReq.maxTsMs
+    }
+  );
+  if (rpcRes.ok) {
+    if (minDepositAtMs > 0 && !rpcRes.complete) {
+      return { ok: false, complete: false, scannedPages: rpcRes.scannedPages, source: "rpc", err: "RPC_RANGE_EXCEEDED", items: [] };
+    }
+    const rec = reconcileObservedWithRpc(obsReq.relevant, rpcRes.items);
+    if (!rec.ok) {
+      return { ok: false, complete: false, scannedPages: rpcRes.scannedPages, err: rec.err || "RPC_MISSING_OBSERVED_TX", items: [] };
+    }
+    return rpcRes;
+  }
+  return {
+    ok: false,
+    complete: false,
+    scannedPages,
+    err: (bsOk && !bsComplete ? "BS_INCOMPLETE" : (bsErr || "BS_FAIL")) + "|RPC:" + (rpcRes.err || "FAIL"),
+    items: []
+  };
 }
 
 async function fetchJsonWithRetry(url, timeoutMs) {
   const ms = timeoutMs || 7000;
   let lastErr = null;
   for (let attempt = 0; attempt < 2; attempt++) {
+    if (attempt > 0) await new Promise((r) => setTimeout(r, 250));
     const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (e) {} }, ms) : null;
     try {
@@ -2070,16 +2588,114 @@ async function fetchJsonWithRetry(url, timeoutMs) {
         headers: { "user-agent": "AiLGNS-Audit/1.0", "accept": "application/json" },
         signal: ctrl ? ctrl.signal : undefined
       });
-      if (!r.ok) throw new Error("HTTP_" + r.status);
+      if (!r.ok) {
+        const err = new Error("HTTP_" + r.status);
+        if (r.status >= 400 && r.status < 500 && r.status !== 429) {
+          if (timer) clearTimeout(timer);
+          throw err;
+        }
+        throw err;
+      }
       const j = await r.json();
       if (timer) clearTimeout(timer);
       return j;
     } catch (e) {
       if (timer) clearTimeout(timer);
       lastErr = e;
+      if (e && /^HTTP_4\d\d$/.test(String(e.message || "")) && e.message !== "HTTP_429") break;
     }
   }
   throw lastErr || new Error("FETCH_FAIL");
+}
+
+async function scanAddrTransfersWithFallback(vaultAddr, targetAddr, tokenAddr, depositAtMs, includeIncoming) {
+  const vaultL = low(vaultAddr);
+  const targetL = low(targetAddr);
+  const tokL = low(tokenAddr);
+  const cutoffMs = depositAtMs > 0 ? (depositAtMs - 180000) : 0;
+  const allItems = [];
+  let curCursor = null;
+  let hitOld = false;
+  let scannedPages = 0;
+  let bsOk = false;
+  let bsComplete = false;
+  let bsErr = "";
+  try {
+    for (let p = 0; p < 6; p++) {
+      let url = `${BLOCKSCOUT_API}/addresses/${targetL}/token-transfers`;
+      if (curCursor) {
+        const qs = new URLSearchParams();
+        for (const [k, v] of Object.entries(curCursor)) {
+          if (v !== undefined && v !== null) qs.set(k, String(v));
+        }
+        const qStr = qs.toString();
+        if (qStr) url += "?" + qStr;
+      }
+      const data = await fetchJsonWithRetry(url, 6000);
+      if (!data || typeof data !== "object" || !Array.isArray(data.items)) {
+        bsErr = "BAD_BLOCKSCOUT_SHAPE";
+        break;
+      }
+      scannedPages++;
+      const items = data.items;
+      for (const it of items) {
+        allItems.push(it);
+        const ts = Date.parse((it && it.timestamp) || "") || 0;
+        if (cutoffMs > 0 && ts > 0 && ts < cutoffMs) hitOld = true;
+      }
+      curCursor = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
+      if (hitOld || !curCursor || items.length === 0) {
+        bsOk = true;
+        bsComplete = hitOld || !curCursor;
+        break;
+      }
+      if (p === 5) {
+        bsOk = true;
+        bsComplete = false;
+      }
+    }
+  } catch (e) {
+    bsErr = (e && e.message) || "SCAN_FAIL";
+  }
+  if (bsOk && bsComplete) {
+    return { ok: true, complete: true, scannedPages, items: allItems };
+  }
+  if (depositAtMs > 0 && isAddr(vaultL) && isAddr(targetL) && isAddr(tokL)) {
+    const obsReq = extractObservedRequirements(
+      allItems,
+      (tok, from, to) => tok === tokL && ((from === vaultL && to === targetL) || (includeIncoming && from === targetL && to === vaultL)),
+      depositAtMs
+    );
+    if (!obsReq.ok) {
+      return { ok: false, complete: false, scannedPages, err: obsReq.err || "OBS_INVALID", items: [] };
+    }
+    const filters = [{ address: tokL, topics: [T_XFER, padTopicAddr(vaultL), padTopicAddr(targetL)] }];
+    if (includeIncoming) {
+      filters.push({ address: tokL, topics: [T_XFER, padTopicAddr(targetL), padTopicAddr(vaultL)] });
+    }
+    const rpcRes = await scanErc20LogsViaRpc(filters, depositAtMs, {
+      requireComplete: true,
+      minRequiredHeadNum: obsReq.maxBlockNum,
+      minRequiredHeadTsMs: obsReq.maxTsMs
+    });
+    if (rpcRes.ok && rpcRes.complete) {
+      const rec = reconcileObservedWithRpc(obsReq.relevant, rpcRes.items);
+      if (!rec.ok) {
+        return { ok: false, complete: false, scannedPages: rpcRes.scannedPages, err: rec.err || "RPC_MISSING_OBSERVED_TX", items: [] };
+      }
+      return { ok: true, complete: true, scannedPages: rpcRes.scannedPages, items: rpcRes.items };
+    }
+    if (bsOk && !bsComplete) return { ok: false, complete: false, scannedPages, err: "INCOMPLETE_HISTORY", items: [] };
+    return {
+      ok: false,
+      complete: false,
+      scannedPages,
+      err: (bsErr || "SCAN_FAIL") + "|RPC:" + (rpcRes.err || "INCOMPLETE"),
+      items: []
+    };
+  }
+  if (bsOk && !bsComplete) return { ok: false, complete: false, scannedPages, err: "INCOMPLETE_HISTORY", items: [] };
+  return { ok: false, complete: false, scannedPages, err: bsErr || "SCAN_FAIL", items: [] };
 }
 
 async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, depositAtMs, bindRefundTx, extraTargetAddr) {
@@ -2126,53 +2742,12 @@ async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, dep
   }
   const recordedOutWeiByTxTo = buildRecordedOutWeiByTxTo(entries, payouts, rfLedger, payLedgerForScanRes);
 
-  const cutoffMs = depositAtMs > 0 ? (depositAtMs - 180000) : 0;
-  const allItems = [];
-  let curCursor = null;
-  let hitOld = false;
-  let scannedPages = 0;
-  try {
-    for (let p = 0; p < 6; p++) {
-      let url = `${BLOCKSCOUT_API}/addresses/${user}/token-transfers`;
-      if (curCursor) {
-        const qs = new URLSearchParams();
-        for (const [k, v] of Object.entries(curCursor)) {
-          if (v !== undefined && v !== null) qs.set(k, String(v));
-        }
-        const qStr = qs.toString();
-        if (qStr) url += "?" + qStr;
-      }
-      const data = await fetchJsonWithRetry(url, 7000);
-      if (!data || typeof data !== "object" || !Array.isArray(data.items)) {
-        throw new Error("BAD_BLOCKSCOUT_SHAPE");
-      }
-      scannedPages++;
-      const items = data.items;
-      for (const it of items) {
-        allItems.push(it);
-        const ts = Date.parse((it && it.timestamp) || "") || 0;
-        if (cutoffMs > 0 && ts > 0 && ts < cutoffMs) hitOld = true;
-      }
-      curCursor = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
-      if (hitOld || !curCursor || items.length === 0) break;
-    }
-  } catch (e) {
+  const userScan = await scanAddrTransfersWithFallback(vault, user, tokenAddr, depositAtMs, true);
+  let scannedPages = userScan.scannedPages || 0;
+  if (!userScan.ok) {
     return {
       scanOk: false,
-      scanErr: (e && e.message) || "SCAN_FAIL",
-      scannedPages,
-      inTxs: [],
-      outTxs: [],
-      unrecordedOuts: [],
-      totalInWei: 0n,
-      totalOutWei: 0n,
-      unrecordedOutAfterDepositWei: 0n
-    };
-  }
-  if (!hitOld && curCursor) {
-    return {
-      scanOk: false,
-      scanErr: "INCOMPLETE_HISTORY",
+      scanErr: userScan.err || "SCAN_FAIL",
       scannedPages,
       inTxs: [],
       outTxs: [],
@@ -2183,7 +2758,7 @@ async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, dep
     };
   }
 
-  const raw = classifyUserVaultTransfers(allItems, {
+  const raw = classifyUserVaultTransfers(userScan.items, {
     vault,
     user,
     tokenAddr,
@@ -2197,38 +2772,12 @@ async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, dep
   // 若已核实改派安全新退款地址，同样完整扫描「专户 → 新退款地址」的转出流水并校验分页覆盖，彻底杜绝向新地址重复退币
   let extraOutTxs = [];
   if (extraAddr) {
-    const extraItems = [];
-    let eCursor = null;
-    let hitOldExtra = false;
-    try {
-      for (let p = 0; p < 6; p++) {
-        let url = `${BLOCKSCOUT_API}/addresses/${extraAddr}/token-transfers`;
-        if (eCursor) {
-          const qs = new URLSearchParams();
-          for (const [k, v] of Object.entries(eCursor)) {
-            if (v !== undefined && v !== null) qs.set(k, String(v));
-          }
-          const qStr = qs.toString();
-          if (qStr) url += "?" + qStr;
-        }
-        const data = await fetchJsonWithRetry(url, 7000);
-        if (!data || typeof data !== "object" || !Array.isArray(data.items)) {
-          throw new Error("BAD_BLOCKSCOUT_SHAPE");
-        }
-        scannedPages++;
-        const items = data.items;
-        for (const it of items) {
-          extraItems.push(it);
-          const ts = Date.parse((it && it.timestamp) || "") || 0;
-          if (cutoffMs > 0 && ts > 0 && ts < cutoffMs) hitOldExtra = true;
-        }
-        eCursor = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
-        if (hitOldExtra || !eCursor || items.length === 0) break;
-      }
-    } catch (e) {
+    const extraScan = await scanAddrTransfersWithFallback(vault, extraAddr, tokenAddr, depositAtMs, false);
+    scannedPages += (extraScan.scannedPages || 0);
+    if (!extraScan.ok) {
       return {
         scanOk: false,
-        scanErr: "SAFE_ADDR_" + ((e && e.message) || "SCAN_FAIL"),
+        scanErr: "SAFE_ADDR_" + (extraScan.err || "SCAN_FAIL"),
         scannedPages,
         inTxs: [],
         outTxs: [],
@@ -2238,20 +2787,7 @@ async function scanUserVaultOnChain(kv, cfg, en, entries, payouts, rfLedger, dep
         unrecordedOutAfterDepositWei: 0n
       };
     }
-    if (!hitOldExtra && eCursor) {
-      return {
-        scanOk: false,
-        scanErr: "SAFE_ADDR_INCOMPLETE_HISTORY",
-        scannedPages,
-        inTxs: [],
-        outTxs: [],
-        unrecordedOuts: [],
-        totalInWei: 0n,
-        totalOutWei: 0n,
-        unrecordedOutAfterDepositWei: 0n
-      };
-    }
-    const rawExtra = classifyUserVaultTransfers(extraItems, {
+    const rawExtra = classifyUserVaultTransfers(extraScan.items, {
       vault,
       user: extraAddr,
       tokenAddr,
