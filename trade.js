@@ -22,7 +22,7 @@
     else if (MK !== "lgns" && kn) kn.remove();
   }
 
-  var book = { asks: [], bids: [], all: [], mkt: 0 }, fills = [], side = "buy", type = "limit", account = null, rid = 0, timer = 0, kcache = null;
+  var book = { asks: [], bids: [], all: [], mkt: 0 }, fills = [], side = "buy", type = "limit", account = null, rid = 0, timer = 0, kcache = null, pDirty = false, lastEd = "a";
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function u256(v) { return BigInt(v).toString(16).padStart(64, "0"); }
@@ -93,6 +93,7 @@
   // ---------- 页面 ----------
   function page(id) {
     rid = id; clearInterval(timer); if (liveCtl) { liveCtl.stop(); liveCtl = null; }
+    side = "buy"; type = "limit"; pDirty = false; lastEd = "a";
     var hm = (location.hash.split("/")[2] || "").toLowerCase(); MK = TRADE_OTC[hm] ? hm : "ailgns";
     M = A.otcKit.M(); if (M.otc !== TRADE_OTC[MK]) { K().useMarket(MK); M = K().M(); }
     OTC = M.otc; TOKEN = M.token; DAI = M.dai; TD = M.dec; SYM = M.sym; PD = M.pd;
@@ -136,15 +137,15 @@
         fitRO.observe(fmEl);
       }
     } catch (e) {}
-    refresh(true);
+    refresh();
     if (matchMedia("(min-width: 901px)").matches) startLive(); // 电脑：K 线常驻；手机：点「K 线」标签再画
     document.querySelectorAll(".tr-ktabs button").forEach(function (b) { b.onclick = function () { document.querySelectorAll(".tr-ktabs button").forEach(function (x) { x.classList.toggle("on", x === b); }); if (b.getAttribute("data-k") === "live") startLive(); else { if (liveCtl) { liveCtl.stop(); liveCtl = null; } document.getElementById("tr-ktip").textContent = "参考：DEX 1 小时线，最近 24 小时"; drawKline(); } }; });
-    timer = setInterval(function () { if (!A.isCurrent(rid)) return clearInterval(timer); refresh(false); }, 8000);
+    timer = setInterval(function () { if (!A.isCurrent(rid)) return clearInterval(timer); refresh(); }, 8000);
     K().silentAccount().then(function () { account = K().account(); if (account) afterConnect(); });
   }
-  function refresh(first) {
+  function refresh() {
     var id0 = rid, mk0 = MK;
-    return Promise.all([loadBook(false), loadFills()]).then(function () { if (id0 !== rid || mk0 !== MK || !A.isCurrent(id0)) return; renderStats(); renderBook(); renderTrades(); if (account) renderMine(); if (first) setDefaultPrice(); updateBal(); }).catch(function () {});
+    return Promise.all([loadBook(false), loadFills()]).then(function () { if (id0 !== rid || mk0 !== MK || !A.isCurrent(id0)) return; renderStats(); renderBook(); renderTrades(); if (account) renderMine(); setDefaultPrice(false); updateBal(); }).catch(function () {});
   }
   function bestAsk() { return book.asks.length ? priceOf(book.asks[0]) : 0; }
   function bestBid() { return book.bids.length ? priceOf(book.bids[0]) : 0; }
@@ -189,7 +190,7 @@
       '<div class="tr2-last2"><b class="' + lcls + '">' + (last ? f2(last.px) : bestAsk() && bestBid() ? f2((bestAsk() + bestBid()) / 2) : "—") + (last ? (lcls === "up" ? " ↑" : " ↓") : "") + "</b><small>≈ DEX " + (book.mkt ? f2(book.mkt) : "—") + "</small></div>" +
       '<div class="tr2-bids">' + fill(bids, "bid") + "</div>";
     el.querySelectorAll(".ice-tag").forEach(function (t) { t.onclick = function (e) { e.stopPropagation(); var r = t.closest(".tr2-row"), open = r.classList.toggle("ice-open"); if (open) r.querySelector("em").textContent = fq(Number(r.getAttribute("data-full"))); else renderBook(); }; }); // 点 🧊：显示真实数量，再点一次收回
-    el.querySelectorAll(".tr2-row[data-p]").forEach(function (r) { r.onclick = function () { setSide(r.classList.contains("ask") ? "buy" : "sell"); setType("limit"); document.getElementById("tr-p").value = r.getAttribute("data-p"); recalc("p"); }; });
+    el.querySelectorAll(".tr2-row[data-p]").forEach(function (r) { r.onclick = function () { setSide(r.classList.contains("ask") ? "buy" : "sell"); setType("limit"); var p = document.getElementById("tr-p"); pDirty = true; p.value = r.getAttribute("data-p"); p.removeAttribute("data-g"); recalc(lastEd === "t" ? "t" : "p"); }; });
   }
   // 🌡️ 供需温度计（站长 2026-11-09 点头）：只看现价 ±3% 以内的真实深度（远处的大单可能是假的），告诉客户现在缺哪一边
   function renderGauge() {
@@ -213,7 +214,114 @@
     }).join("") : '<p class="muted">最近还没有成交记录（从盘口上线起统计）</p>';
     if (el2) el2.innerHTML = el.innerHTML;
   }
-  function setDefaultPrice() { var p = document.getElementById("tr-p"); if (p && !p.value) { p.value = (side === "buy" ? bestAsk() || bestBid() || book.mkt : bestBid() || bestAsk() || book.mkt).toFixed(PD); recalc("p"); } }
+  function bestLimitPrice(s) {
+    if (!(PD >= 0 && PD <= 8)) return 0;
+    var kit = K();
+    if (!kit || typeof kit.crossText !== "function") return 0;
+    var scale = Math.pow(10, PD), tick = 1 / scale, mkt = book.mkt || 0;
+    if (M && M.lp && mkt > 0 && (typeof kit.lpBand !== "function" || typeof kit.outBand !== "function")) return 0;
+    if (s === "buy" && mkt > 0 && (typeof kit.bidFloor !== "function" || typeof kit.atOrAboveAsk !== "function")) return 0;
+    var TEN_TD_PD = 10n ** BigInt(TD + PD), TEN_18 = 10n ** 18n, MAX_T = 100000000000000n;
+    var safeNum = function (v) { return isFinite(v) && v > 0 && v * scale <= 1e14; };
+    var dispT = function (v) { return safeNum(v) ? Math.round(Number(Number(v).toFixed(PD)) * scale) : 0; };
+    var fromT = function (t) { return Number((t / scale).toFixed(PD)); };
+    var ordAskFloorT = function (o) {
+      if (!o || !(o.giveTotal > 0n) || !(o.wantTotal > 0n)) return -1;
+      var q = (o.wantTotal * TEN_TD_PD) / (o.giveTotal * TEN_18);
+      return q <= MAX_T ? Number(q) : -1;
+    };
+    var ordBidCeilT = function (o) {
+      if (!o || !(o.giveTotal > 0n) || !(o.wantTotal > 0n)) return -1;
+      var q = ceilDiv(o.giveTotal * TEN_TD_PD, o.wantTotal * TEN_18);
+      return q > 0n && q <= MAX_T ? Number(q) : -1;
+    };
+    var leAskOrd = function (t, o) { return !o || (BigInt(t) * o.giveTotal * TEN_18 <= o.wantTotal * TEN_TD_PD); };
+    var geBidOrd = function (t, o) { return !o || (BigInt(t) * o.wantTotal * TEN_18 >= o.giveTotal * TEN_TD_PD); };
+    var up1T = function (v) { return safeNum(v) ? Math.max(Math.floor(v * scale + 1e-9) + 1, dispT(v) + 1) : 0; };
+    var dn1T = function (v) { return safeNum(v) ? Math.min(Math.ceil(v * scale - 1e-9) - 1, dispT(v) - 1) : 0; };
+    var aboveFloorT = function (fl) { if (!safeNum(fl)) return -1; var t = Math.floor(fl * scale + 1e-9) + 1; while (fromT(t) <= fl) t++; return t; };
+    var notMe = function (o) { return !account || o.maker !== account; };
+    var oAsks = book.asks.filter(notMe), oBids = book.bids.filter(notMe);
+    var askOrd = oAsks.length ? oAsks[0] : null, bidOrd = oBids.length ? oBids[0] : null;
+    var a0 = askOrd ? priceOf(askOrd) : 0, b0 = bidOrd ? priceOf(bidOrd) : 0;
+    var uBid = A.BOT ? oBids.filter(function (o) { return o.maker !== A.BOT; })[0] : bidOrd;
+    var bUser = uBid ? priceOf(uBid) : 0;
+    var refBid = bUser || (b0 > 0 && (!a0 || b0 < a0 - tick * 1e-6) ? b0 : 0);
+    var askCapT = Infinity, bidFloorT = 0;
+    var loT = 1, hiT = Infinity, lbd = null, bfl = 0, gminT = 0;
+    try {
+      if (askOrd) { askCapT = ordAskFloorT(askOrd); if (askCapT < 0) return 0; }
+      if (bidOrd) { bidFloorT = ordBidCeilT(bidOrd); if (bidFloorT < 0) return 0; }
+      if (M && M.lp && mkt > 0) {
+        lbd = kit.lpBand(mkt);
+        if (lbd) {
+          var lpLoT = Math.ceil(lbd.lo * scale - 1e-9), lpHiT = Math.floor(lbd.hi * scale + 1e-9);
+          while (lpLoT <= lpHiT && kit.outBand(fromT(lpLoT), lbd)) lpLoT++;
+          while (lpHiT >= lpLoT && kit.outBand(fromT(lpHiT), lbd)) lpHiT--;
+          loT = Math.max(loT, lpLoT); hiT = Math.min(hiT, lpHiT);
+        }
+      }
+      if (s === "buy" && mkt > 0) {
+        bfl = kit.bidFloor(mkt) || 0;
+        if (bfl > 0) { gminT = aboveFloorT(bfl); if (gminT < 0) return 0; }
+      }
+    } catch (e) { return 0; }
+    if (s === "buy") {
+      if (askOrd) hiT = Math.min(hiT, askCapT);
+      if (gminT > 0) {
+        if (askOrd && gminT > askCapT) loT = Math.max(loT, askCapT);
+        else loT = Math.max(loT, gminT);
+      }
+    } else {
+      if (bidOrd) loT = Math.max(loT, bidFloorT);
+    }
+    if (loT > hiT || hiT < 1) return 0;
+    var gT = 0;
+    if (s === "buy") gT = refBid > 0 ? up1T(refBid) : (askOrd ? askCapT : (mkt > 0 ? dispT(mkt) : 0));
+    else gT = a0 > 0 ? Math.max(1, dn1T(a0)) : (b0 > 0 ? up1T(b0) : (mkt > 0 ? dispT(mkt) : 0));
+    if (!(gT > 0)) return 0;
+    if (gT < loT) gT = loT;
+    if (gT > hiT) gT = hiT;
+    var g = fromT(gT);
+    if (!(g > 0) || !isFinite(g)) return 0;
+    try {
+      if (kit.crossText(s, g, b0, a0, PD)) return 0;
+      if (s === "buy" && askOrd && !leAskOrd(gT, askOrd)) return 0;
+      if (s === "sell" && bidOrd && !geBidOrd(gT, bidOrd)) return 0;
+      if (s === "buy" && bfl > 0 && g <= bfl) {
+        var okAsk = !!(a0 > 0 && kit.atOrAboveAsk(g, a0, PD));
+        if (!okAsk) return 0;
+      }
+      if (lbd && kit.outBand(g, lbd)) return 0;
+      if (mkt > 0) {
+        var ds = Number(kit.M().dexSell), lowRef = mkt * (ds > 0 && ds < 1 ? ds : 1);
+        if (s === "sell" ? g <= lowRef * 0.5 : g >= mkt * 2) return 0;
+      }
+    } catch (e) { return 0; }
+    return g;
+  }
+  function setDefaultPrice(force) {
+    var p = document.getElementById("tr-p"), a = document.getElementById("tr-a"), t = document.getElementById("tr-t");
+    if (!p) return;
+    var hasAmt = (a && Number(a.value) > 0) || (t && Number(t.value) > 0);
+    if (!force) {
+      if (pDirty || document.activeElement === p) return;
+      if (p.value && p.value !== p.getAttribute("data-g")) return;
+      if (p.value && hasAmt) return;
+    }
+    var g = bestLimitPrice(side);
+    if (!(g > 0)) {
+      if (force || (!pDirty && document.activeElement !== p && p.value && p.value === p.getAttribute("data-g") && !hasAmt)) {
+        p.value = ""; p.removeAttribute("data-g");
+        if (type === "limit") recalc(lastEd === "t" ? "t" : "p");
+      }
+      return;
+    }
+    var gs = g.toFixed(PD);
+    p.value = gs;
+    p.setAttribute("data-g", gs);
+    if (type === "limit") recalc(lastEd === "t" ? "t" : "p");
+  }
 
   // ---------- K 线（DEX 小时线，复用预言家页的画法） ----------
   function drawKline() {
@@ -239,8 +347,8 @@
   }
 
   // ---------- 下单框 ----------
-  function setSide(s) { side = s; var root = document.querySelector(".tr2"); if (root) root.setAttribute("data-side", s); document.querySelectorAll(".tr-side button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-side") === s); }); var go = document.getElementById("tr-go"); go.className = "tr-go " + s; go.textContent = (s === "buy" ? "买入 " : "卖出 ") + SYM; updateBal(); recalc("a"); }
-  function setType(t) { type = t; document.querySelectorAll(".tr-type button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-type") === t); }); document.getElementById("tr-pbox").style.display = t === "market" ? "none" : ""; document.getElementById("tr-durbox").style.display = t === "market" ? "none" : ""; recalc("a"); }
+  function setSide(s) { side = s; var root = document.querySelector(".tr2"); if (root) root.setAttribute("data-side", s); document.querySelectorAll(".tr-side button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-side") === s); }); var go = document.getElementById("tr-go"); go.className = "tr-go " + s; go.textContent = (s === "buy" ? "买入 " : "卖出 ") + SYM; updateBal(); recalc(lastEd === "t" ? "t" : "a"); }
+  function setType(t) { type = t; document.querySelectorAll(".tr-type button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-type") === t); }); document.getElementById("tr-pbox").style.display = t === "market" ? "none" : ""; document.getElementById("tr-durbox").style.display = t === "market" ? "none" : ""; recalc(lastEd === "t" ? "t" : "a"); }
   var bal = { dai: 0n, coin: 0n };
   function updateBal() {
     var el = document.getElementById("tr-bal"); if (!el) return;
@@ -264,9 +372,19 @@
     var p = document.getElementById("tr-p"), a = document.getElementById("tr-a"), t = document.getElementById("tr-t"), note = document.getElementById("tr-note"); if (!p || !a || !t) return;
     if (type === "limit") {
       var px = Number(p.value) || 0;
-      if (from === "t" && px) a.value = px ? (Number(t.value) / px).toFixed(4) : ""; else if (px) t.value = (Number(a.value) * px).toFixed(2);
-      var total = Number(t.value) || 0;
-      note.innerHTML = px && book.mkt ? "比 DEX 现价" + (px >= book.mkt ? "高 " : "低 ") + Math.abs((px / book.mkt - 1) * 100).toFixed(2) + "%" + (side === "buy" && bestAsk() && px >= bestAsk() ? " · 价格已到卖一，建议用市价直接成交" : side === "sell" && bestBid() && px <= bestBid() ? " · 价格已到买一，建议用市价直接成交" : " · 挂单不收手续费，成交由对方付") : "";
+      if (from === "t" && px) {
+        var tv = Number(t.value);
+        a.value = tv > 0 ? (Math.floor((tv / px) * 1e4 + 1e-9) / 1e4).toFixed(4) : "";
+      } else if (px) {
+        var av = Number(a.value);
+        t.value = av > 0 ? (av * px).toFixed(2) : "";
+      }
+      var tick = Math.pow(10, -PD), a1 = bestAsk(), b1 = bestBid();
+      var a1D = a1 ? Number(a1.toFixed(PD)) : 0, b1D = b1 ? Number(b1.toFixed(PD)) : 0;
+      var buyBetterTake = side === "buy" && a1D > 0 && px >= a1D - tick * 1e-6;
+      var sellBetterTake = side === "sell" && b1D > 0 && px <= b1D + tick * 1e-6;
+      var topNote = !buyBetterTake && !sellBetterTake && (side === "buy" && b1D > 0 && px > b1D + tick * 1e-6) ? " · 排买单第 1 位（最快成交）" : !buyBetterTake && !sellBetterTake && (side === "sell" && a1D > 0 && px < a1D - tick * 1e-6) ? " · 排卖单第 1 位（最快成交）" : "";
+      note.innerHTML = px && book.mkt ? "比 DEX 现价" + (px >= book.mkt ? "高 " : "低 ") + Math.abs((px / book.mkt - 1) * 100).toFixed(2) + "%" + topNote + (buyBetterTake ? " · 价格已到卖一，建议用市价直接成交" : sellBetterTake ? " · 价格已到买一，建议用市价直接成交" : " · 挂单不收手续费，成交由对方付") : "";
     } else {
       var coin = toWei(a.value, TD), pl = plan(coin);
       if (from === "t") { // 按 DAI 反推数量：粗算按最优价
@@ -279,17 +397,17 @@
     fitBook();
   }
   function bind() {
-    document.querySelectorAll(".tr-side button").forEach(function (b) { b.onclick = function () { setSide(b.getAttribute("data-side")); document.getElementById("tr-p").value = ""; setDefaultPrice(); }; });
+    document.querySelectorAll(".tr-side button").forEach(function (b) { b.onclick = function () { var next = b.getAttribute("data-side"); if (next === side) return; setSide(next); pDirty = false; var p = document.getElementById("tr-p"); if (p) { p.value = ""; p.removeAttribute("data-g"); } setDefaultPrice(true); }; });
     document.querySelectorAll(".tr-type button").forEach(function (b) { b.onclick = function () { setType(b.getAttribute("data-type")); }; });
-    document.getElementById("tr-p").oninput = function () { recalc("p"); };
-    document.getElementById("tr-a").oninput = function () { recalc("a"); };
-    document.getElementById("tr-t").oninput = function () { recalc("t"); };
+    document.getElementById("tr-p").oninput = function () { pDirty = true; recalc(lastEd === "t" ? "t" : "p"); };
+    document.getElementById("tr-a").oninput = function () { lastEd = "a"; recalc("a"); };
+    document.getElementById("tr-t").oninput = function () { lastEd = "t"; recalc("t"); };
     document.querySelectorAll(".tr-pct button").forEach(function (b) {
       b.onclick = function () {
         if (!account) return connectBtn();
         var pct = BigInt(b.getAttribute("data-pct"));
-        if (side === "sell") { document.getElementById("tr-a").value = num(bal.coin * pct / 100n, TD).toFixed(4); recalc("a"); }
-        else { document.getElementById("tr-t").value = num(bal.dai * pct / 100n).toFixed(2); recalc("t"); }
+        if (side === "sell") { lastEd = "a"; document.getElementById("tr-a").value = num(bal.coin * pct / 100n, TD).toFixed(4); recalc("a"); }
+        else { lastEd = "t"; document.getElementById("tr-t").value = num(bal.dai * pct / 100n).toFixed(2); recalc("t"); }
       };
     });
     document.getElementById("tr-conn").onclick = connectBtn;
@@ -311,7 +429,7 @@
     });
     // 价格 ± 步进
     document.querySelectorAll(".tr2-pm").forEach(function (b) {
-      b.onclick = function () { var p = document.getElementById("tr-p"), step = Math.pow(10, -PD), v = (Number(p.value) || book.mkt || 0) + Number(b.getAttribute("data-step")) * step; if (v > 0) { p.value = v.toFixed(PD); recalc("p"); } };
+      b.onclick = function () { var p = document.getElementById("tr-p"), step = Math.pow(10, -PD), v = (Number(p.value) || book.mkt || 0) + Number(b.getAttribute("data-step")) * step; if (v > 0) { pDirty = true; p.value = v.toFixed(PD); p.removeAttribute("data-g"); recalc(lastEd === "t" ? "t" : "p"); } };
     });
     // 手机底部固定买 / 卖。站长 2026-11-25（客户录屏）：「点右下角的卖出没有反应，要点卖出 AiLGNS 才行」——
     //   以前这两个按钮只是切方向、滚到下单框，还会把客户填好的价格清掉；客户已经填好单子再点它，看起来就是没反应。
@@ -323,7 +441,7 @@
         var am = document.getElementById("tr-a"), filled = am && Number(am.value) > 0, go = document.getElementById("tr-go");
         if (onTrade && side === want && filled && go && !go.disabled) { submit(); return; }
         if (!onTrade) tb.click();
-        if (side !== want) { setSide(want); document.getElementById("tr-p").value = ""; setDefaultPrice(); }
+        if (side !== want) { setSide(want); pDirty = false; var p = document.getElementById("tr-p"); if (p) { p.value = ""; p.removeAttribute("data-g"); } setDefaultPrice(true); }
         var f = document.querySelector(".tr2-form"); if (f) window.scrollTo({ top: f.getBoundingClientRect().top + window.pageYOffset - 70, behavior: "smooth" });
         if (am && !filled) { try { am.focus({ preventScroll: true }); } catch (e) { /* 老浏览器不支持就不聚焦 */ } }
       };
@@ -397,7 +515,7 @@
           });
         }).then(function (n) { say(n ? "✅ 成交 " + n + " 张，币已到账（手续费 1% 已从收到的币里扣）" : "没成交：挂单刚被别人吃掉了，刷新盘口再试"); });
       });
-    }).then(function () { go.disabled = false; document.getElementById("tr-a").value = ""; document.getElementById("tr-t").value = ""; return refresh(false); })
+    }).then(function () { go.disabled = false; document.getElementById("tr-a").value = ""; document.getElementById("tr-t").value = ""; return refresh(); })
       .catch(function (e) { go.disabled = false; say(""); A.errTip(K().niceError(e), go); });
   }
   // 我的委托：在挂的单 + 撤单
@@ -412,7 +530,7 @@
     el.querySelectorAll("[data-cancel]").forEach(function (b) {
       b.onclick = function () {
         var st = document.getElementById("tr-st"), say = function (t) { st.textContent = t; }; b.disabled = true;
-        K().ready().then(function () { return K().send(OTC, SEL.cancel + u256(b.getAttribute("data-cancel")), say, "撤单"); }).then(function () { say("✅ 已撤单，币已退回"); return refresh(false); }).catch(function (e) { b.disabled = false; say(""); A.errTip(K().niceError(e), b); });
+        K().ready().then(function () { return K().send(OTC, SEL.cancel + u256(b.getAttribute("data-cancel")), say, "撤单"); }).then(function () { say("✅ 已撤单，币已退回"); return refresh(); }).catch(function (e) { b.disabled = false; say(""); A.errTip(K().niceError(e), b); });
       };
     });
   }

@@ -1,0 +1,20 @@
+{
+  "推荐最快成交价": "Fastest-Fill Price",
+  "当前第 {0} 位卖价 {1}，推荐低 {2} 档挂 {3}，直接排卖单第 {4} 位最快成交。想挂别的价可以自己改。": "Current #{0} ask is {1}; we recommend {2} tick lower at {3} to rank #{4} on asks and fill fastest. You can edit the price freely.",
+  "当前第 {0} 位买价 {1}，推荐高 {2} 档挂 {3}，直接排买单第 {4} 位最快成交。想挂别的价可以自己改。": "Current #{0} bid is {1}; we recommend {2} tick higher at {3} to rank #{4} on bids and fill fastest. You can edit the price freely.",
+  "当前买一（{0}）已不低于卖单价，已对齐至买一 {1} 防挂亏；想立刻变现可直接卖给上方买单。想挂别的价可以自己改。": "Top bid ({0}) is already at or above the lowest ask, so we aligned to {1} to prevent undercutting; or sell directly into the top bid above for instant payout. You can edit the price freely.",
+  "已对齐至当前最低卖价（{0}），避免出价高于卖单多花钱；想立刻买到也可直接吃卖单。想挂别的价可以自己改。": "Aligned to the current lowest ask ({0}) so you don't overpay; or fill the ask directly for instant execution. You can edit the price freely.",
+  "已按合规区间推荐卖价 {0}，挂出即生效。想挂别的价可以自己改。": "Recommended ask price {0} within the valid price band so your order posts immediately. You can edit the price freely.",
+  "已按合规区间推荐买价 {0}，挂出即生效。想挂别的价可以自己改。": "Recommended bid price {0} within the valid price band so your order posts immediately. You can edit the price freely.",
+  "当前暂无卖单，按参考价挂出去直接排第 {0} 位。想挂别的价可以自己改。": "No asks yet; listing at the reference price puts you at #{0}. You can edit the price freely.",
+  "当前暂无卖单，按 LP 折算参考价推荐，想更快成交可适当调低。想挂别的价可以自己改。": "No asks yet; recommended at the LP reference value. Lower slightly to fill faster. You can edit the price freely.",
+  "当前暂无买单，按参考价挂出去直接排第 {0} 位。想挂别的价可以自己改。": "No bids yet; listing at the reference price puts you at #{0}. You can edit the price freely.",
+  "当前暂无买单，按 DEX 卖出到手价（约 {0}）高 {1} 档推荐，最容易成交。想挂别的价可以自己改。": "No bids yet; recommended {1} tick above the DEX net sell price (~{0}) for fastest fills. You can edit the price freely.",
+  "已对齐至合法买单底线以上（约 {0}，DEX 到手价 -{1}%），挂出即生效。想挂别的价可以自己改。": "Aligned above the legal bid floor (~{0}, DEX net sell -{1}%) so your order posts immediately. You can edit the price freely.",
+  "比 DEX 现价高 {0}% · 排买单第 {1} 位（最快成交） · 挂单不收手续费，成交由对方付": "{0}% above DEX spot · Ranks #{1} bid (fastest fill) · 0% maker fee (taker pays 1%)",
+  "比 DEX 现价低 {0}% · 排买单第 {1} 位（最快成交） · 挂单不收手续费，成交由对方付": "{0}% below DEX spot · Ranks #{1} bid (fastest fill) · 0% maker fee (taker pays 1%)",
+  "比 DEX 现价高 {0}% · 排卖单第 {1} 位（最快成交） · 挂单不收手续费，成交由对方付": "{0}% above DEX spot · Ranks #{1} ask (fastest fill) · 0% maker fee (taker pays 1%)",
+  "比 DEX 现价低 {0}% · 排卖单第 {1} 位（最快成交） · 挂单不收手续费，成交由对方付": "{0}% below DEX spot · Ranks #{1} ask (fastest fill) · 0% maker fee (taker pays 1%)",
+  "OTC 挂单价格由客户自己定，系统会在单价框默认自动填入「最能快速成交的第 {0} 位推荐价」（挂买单默认比第 {1} 位买价高 {2} 档、挂卖单默认比第 {3} 位卖价低 {4} 档，直接排在第 {5} 位最快成交，随时可自行修改）。你吃哪张单，就按那张单上写的单价成交；另外手续费 {6}% 由吃单方承担，直接从收到的币里扣，所以把手续费算进去，实际到手的均价会和挂单价差 {7}% 左右。某一笔到底怎么成交的，打开 https://ailgns.dev（☰ 更多 → 官方助手 → 账本）输入你的钱包地址能看到。觉得哪一笔不对，请点网页右上角「工单」（问题反馈）附截图。": "OTC prices are set freely by makers. By default, the price input auto-fills the fastest-to-fill #{0} recommended price ({2} tick above the #{1} bid for buys, or {4} tick below the #{3} ask for sells so your order ranks #{5}, editable anytime). Takers fill at the order's exact listed price and pay a {6}% fee deducted from received tokens, so net fill price differs by ~{7}%. Check full fill history at https://ailgns.dev (☰ More → Official Tools → Ledger) or submit a Ticket (top right) with a screenshot if anything looks off.",
+  "⚡ 优化 OTC 与盘口挂单「默认最快成交推荐价」（入口：首页「OTC」与「盘口」，网址 https://ailgns.dev）：发布挂单或切换买卖方向时，单价输入框与推荐指导价卡默认直接填入最能快速成交的第 {0} 位价格——挂买单默认比盘口第 {1} 位买价高 {2} 档（且不高于卖一防买贵），挂卖单默认比盘口第 {3} 位卖价低 {4} 档（且不低于买一防挂亏），直接排在最前面最快成交（并自动收敛在合法区间内，随时可手改或一键填回）。": "⚡ Upgraded OTC & Orderbook default listing prices to the fastest-to-fill #{0} price (Home 'OTC' & 'Orderbook', https://ailgns.dev): when opening or switching Buy/Sell, the price input and guide card auto-fill {2} tick above the #{1} bid for buys (capped at best ask to avoid overpaying) or {4} tick below the #{3} ask for sells (floored at best bid to avoid undercutting), staying safely within legal bounds and freely editable anytime."
+}
