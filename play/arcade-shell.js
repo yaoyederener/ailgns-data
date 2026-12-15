@@ -21,7 +21,7 @@
     chainName: "Anubis Chain",
     nativeCurrency: { name: "DAI", symbol: "DAI", decimals: 18 },
     rpcUrls: ["https://rpc.anubispace.org", "https://rpc2.anubispace.org", "https://rpc3.anubispace.org"],
-    blockExplorerUrls: ["https://ailgns.dev/#/scan"]
+    blockExplorerUrls: ["https://ailgns.dev"]
   };
 
   // ---------- 1. 五语文案表 + 五地区防 VPN 自动识别（与全站 lang.js 完全一致） ----------
@@ -282,13 +282,31 @@
   }
 
   function ensureAnubis(eth) {
-    return eth.request({ method: "eth_chainId" }).then(function (cid) {
-      if (String(cid || "").toLowerCase() === ANUBIS_HEX) return;
+    function errStr(e) { return !e ? "" : typeof e === "string" ? e : String(e.message || e.reason || (e.data && e.data.message) || (e.error && e.error.message) || ""); }
+    function errCode(e) { return !e || typeof e !== "object" ? NaN : Number(e.code !== undefined ? e.code : (e.error ? e.error.code : (e.data && e.data.originalError ? e.data.originalError.code : NaN))); }
+    function isRej(e) { return !!e && (errCode(e) === 4001 || /user reject|user denied|rejected the request|\bcancell?ed\b|\bcancel\b|用户拒绝|已拒绝|已取消|拒绝了/i.test(errStr(e))); }
+    function isPend(e) { return !!e && (errCode(e) === -32002 || /already pending|already in progress/i.test(errStr(e))); }
+    function isAnubis(cid) {
+      if (cid === null || cid === undefined || cid === "") return false;
+      var n = typeof cid === "string" && /^0x/i.test(cid.trim()) ? parseInt(cid.trim(), 16) : Number(cid);
+      return n === 6714;
+    }
+    return eth.request({ method: "eth_chainId" }).catch(function () { return null; }).then(function (cid) {
+      if (isAnubis(cid)) return;
       return eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: ANUBIS_HEX }] }).catch(function (err) {
-        if (err && (err.code === 4902 || /unrecognized|not added/i.test(String(err.message || "")))) {
-          return eth.request({ method: "wallet_addEthereumChain", params: [ANUBIS_PARAMS] });
-        }
-        throw err;
+        if (isRej(err) || isPend(err)) throw err;
+        var pMin = { chainId: ANUBIS_HEX, chainName: "Anubis", nativeCurrency: { name: "DAI", symbol: "DAI", decimals: 18 }, rpcUrls: ["https://rpc.anubispace.org"] };
+        return eth.request({ method: "wallet_addEthereumChain", params: [ANUBIS_PARAMS] }).catch(function (e2) {
+          if (isRej(e2) || isPend(e2)) throw e2;
+          return eth.request({ method: "wallet_addEthereumChain", params: [pMin] });
+        }).then(function () {
+          return new Promise(function (ok) { setTimeout(ok, 350); });
+        }).then(function () {
+          return eth.request({ method: "eth_chainId" }).catch(function () { return null; });
+        }).then(function (afterCid) {
+          if (isAnubis(afterCid)) return;
+          return eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: ANUBIS_HEX }] });
+        });
       });
     });
   }

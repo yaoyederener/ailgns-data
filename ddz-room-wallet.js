@@ -75,13 +75,23 @@
           rpcUrls: ["https://rpc.anubispace.org"],
           blockExplorerUrls: ["https://ailgns.dev"]
         };
+    const errCode = (e) => !e || typeof e !== "object" ? NaN : Number(e.code !== undefined ? e.code : (e.error ? e.error.code : (e.data && e.data.originalError ? e.data.originalError.code : NaN)));
+    const isRej = (e) => !!e && (errCode(e) === 4001 || /user reject|user denied|rejected the request|\bcancell?ed\b|\bcancel\b|用户拒绝|已拒绝|已取消|拒绝了/i.test(errText(e, "")));
+    const isPend = (e) => !!e && (errCode(e) === -32002 || /already pending|already in progress/i.test(errText(e, "")));
     try {
       await eth.request({method: "wallet_switchEthereumChain", params: [{chainId: "0x1a3a"}]});
     } catch (e) {
-      if (!e || (Number(e.code) !== 4902 && !/4902|unrecognized|not added|unknown chain/i.test(errText(e, "")))) throw e;
+      if (isRej(e) || isPend(e)) throw e;
       const params = Object.assign({}, anubis, {blockExplorerUrls: ["https://ailgns.dev"]});
-      await eth.request({method: "wallet_addEthereumChain", params: [params]});
-      const after = parseChain(await eth.request({method: "eth_chainId"}));
+      const pMin = {chainId: "0x1a3a", chainName: "Anubis", nativeCurrency: {name: "DAI", symbol: "DAI", decimals: 18}, rpcUrls: anubis.rpcUrls};
+      try {
+        await eth.request({method: "wallet_addEthereumChain", params: [params]});
+      } catch (e2) {
+        if (isRej(e2) || isPend(e2)) throw e2;
+        await eth.request({method: "wallet_addEthereumChain", params: [pMin]});
+      }
+      await new Promise((r) => setTimeout(r, 350));
+      const after = parseChain(await eth.request({method: "eth_chainId"}).catch(() => null));
       if (after !== 6714n) {
         await eth.request({method: "wallet_switchEthereumChain", params: [{chainId: "0x1a3a"}]});
       }

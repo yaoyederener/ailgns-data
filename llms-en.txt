@@ -1399,7 +1399,7 @@ Steps:
 - **Q: How do I log in?**
   A: This site needs no account and has no password; just use your wallet. On a phone, open https://ailgns.dev in the “DApp browser / Discover” of your wallet app (OKX, Bitget Wallet, TokenPocket, MetaMask, etc.), and the site detects the wallet automatically. This site will never ask for your private key or seed phrase.
 - **Q: How do I add the Anubis network?**
-  A: OTC runs on Anubis: Chain ID 6714, RPC https://rpc.anubispace.org, and the Gas coin is DAI (gasDAI). The site adds and switches the network for you automatically; just confirm.
+  A: OTC runs on Anubis Chain: Chain ID 6714, RPC https://rpc.anubispace.org (backup https://rpc.ailgns.dev), Gas token DAI (gasDAI), Block Explorer https://ailgns.dev. The site automatically prompts your wallet to add and switch networks; if your wallet blocks automatic addition, add it manually under Custom Network with these parameters.
 - **Q: I can't transfer the DAI in my wallet?**
   A: On Anubis, the network's built-in DAI in your wallet can only pay Gas and can't be transferred directly; this is the chain's own rule. To transfer DAI, “add a custom token” in your wallet, choose the Anubis Chain network, and enter the contract address 0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14. After adding it, the extra DAI that appears can be transferred normally. The two DAI are the same money, not extra.
 ### Bridge, lending and Turbine

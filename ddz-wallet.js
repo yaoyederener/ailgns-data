@@ -27,7 +27,11 @@
   function deadline(request, ms) {
     let timer;
     const timeout = new Promise((resolve, reject) => {
-      timer = setTimeout(() => reject(new Error("钱包响应超时，请打开钱包后重试。")), ms);
+      timer = setTimeout(() => {
+        const te = new Error("钱包响应超时，请打开钱包后重试。");
+        te._ailTimeout = 1;
+        reject(te);
+      }, ms);
     });
     return Promise.race([request, timeout]).finally(() => clearTimeout(timer));
   }
@@ -165,25 +169,40 @@
   async function switchNetwork() {
     if (!provider || busy || chain === networkId) return;
     const id = session, eth = provider;
+    const errStr = (e) => !e ? "" : typeof e === "string" ? e : String(e.message || e.reason || (e.data && e.data.message) || (e.error && e.error.message) || "");
+    const errCode = (e) => !e || typeof e !== "object" ? NaN : Number(e.code !== undefined ? e.code : (e.error ? e.error.code : (e.data && e.data.originalError ? e.data.originalError.code : NaN)));
+    const isRej = (e) => !!e && (errCode(e) === 4001 || /user reject|user denied|rejected the request|\bcancell?ed\b|\bcancel\b|用户拒绝|已拒绝|已取消|拒绝了/i.test(errStr(e)));
+    const isPend = (e) => !!e && (errCode(e) === -32002 || /already pending|already in progress/i.test(errStr(e)));
+    const isStop = (e) => isRej(e) || isPend(e) || !!(e && e._ailTimeout);
     const switchRequest = () => eth.request({method: "wallet_switchEthereumChain", params: [{chainId: anubis.chainId}]});
     busy = "switch"; message = "请在钱包中确认切换网络。"; draw();
     try {
       try {
         await deadline(switchRequest(), 60000);
       } catch (e) {
-        if (id !== session || !e || Number(e.code) !== 4902) throw e;
-        // Some mobile wallets reject hash-based explorer URLs; https://ailgns.dev redirects /tx/, /address/, /token/, /block/ into #/scan.
+        if (id !== session || isStop(e)) throw e;
+        // Some mobile/OKX wallets return localized "不支持该网络" or non-4902 codes when Anubis is not yet added.
         const params = Object.assign({}, anubis, {blockExplorerUrls: ["https://ailgns.dev"]});
-        await deadline(eth.request({method: "wallet_addEthereumChain", params: [params]}), 60000);
+        const pMin = {chainId: anubis.chainId, chainName: "Anubis", nativeCurrency: {name: "DAI", symbol: "DAI", decimals: 18}, rpcUrls: anubis.rpcUrls};
+        try {
+          await deadline(eth.request({method: "wallet_addEthereumChain", params: [params]}), 60000);
+        } catch (e2) {
+          if (id !== session || isStop(e2)) throw e2;
+          await deadline(eth.request({method: "wallet_addEthereumChain", params: [pMin]}), 60000);
+        }
         if (id !== session) return;
-        const current = await deadline(eth.request({method: "eth_chainId"}), 15000);
+        await new Promise((r) => setTimeout(r, 350));
         if (id !== session) return;
-        if (chainNumber(current) !== networkId) await deadline(switchRequest(), 60000);
+        const current = await deadline(eth.request({method: "eth_chainId"}), 15000).catch(() => null);
+        if (id !== session) return;
+        let onTarget = false;
+        try { onTarget = current !== null && chainNumber(current) === networkId; } catch (_) {}
+        if (!onTarget) await deadline(switchRequest(), 60000);
       }
       if (id === session) await read();
     } catch (e) {
       if (id !== session) return;
-      message = e && e.code === 4001 ? "已取消切换，可在钱包中手动选择 Anubis。" : "切换失败，请在钱包中选择 Anubis（链 ID 6714）后刷新。";
+      message = isRej(e) ? "已取消切换，可在钱包中手动选择 Anubis。" : (e && e._ailTimeout) ? e.message : "切换失败，请在普通助记词/私钥钱包手动添加并切换 Anubis（链 ID 6714，RPC https://rpc.anubispace.org，符号 DAI）后刷新。";
     }
     if (id === session) { busy = ""; draw(); }
   }

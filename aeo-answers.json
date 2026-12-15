@@ -2567,8 +2567,8 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "OTC 在 Anubis 链上：Chain ID 6714，RPC https://rpc.anubispace.org，Gas 币是 DAI（gasDAI）。网站会自动帮你添加和切换网络，确认即可。",
-        "en": "OTC runs on Anubis: Chain ID 6714, RPC https://rpc.anubispace.org, and the Gas coin is DAI (gasDAI). The site adds and switches the network for you automatically; just confirm."
+        "zh": "OTC 在 Anubis 链上：Chain ID 6714，RPC https://rpc.anubispace.org（备用 https://rpc.ailgns.dev），Gas 币是 DAI（gasDAI），区块浏览器 https://ailgns.dev。网站会自动帮你添加和切换网络，确认即可；若钱包拦住自动添加，按上述参数在钱包「自定义网络」手动添加即可。",
+        "en": "OTC runs on Anubis Chain: Chain ID 6714, RPC https://rpc.anubispace.org (backup https://rpc.ailgns.dev), Gas token DAI (gasDAI), Block Explorer https://ailgns.dev. The site automatically prompts your wallet to add and switch networks; if your wallet blocks automatic addition, add it manually under Custom Network with these parameters."
       }
     },
     {
@@ -14502,7 +14502,7 @@
       "lang": "zh",
       "slug": "faq",
       "question": "Anubis 网络怎么加？",
-      "direct_answer": "OTC 在 Anubis 链上：Chain ID 6714，RPC https://rpc.anubispace.org，Gas 币是 DAI（gasDAI）。网站会自动帮你添加和切换网络，确认即可。",
+      "direct_answer": "OTC 在 Anubis 链上：Chain ID 6714，RPC https://rpc.anubispace.org（备用 https://rpc.ailgns.dev），Gas 币是 DAI（gasDAI），区块浏览器 https://ailgns.dev。网站会自动帮你添加和切换网络，确认即可；若钱包拦住自动添加，按上述参数在钱包「自定义网络」手动添加即可。",
       "source_url": "https://ailgns.dev/reference/zh/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -14854,7 +14854,7 @@
       "lang": "en",
       "slug": "faq",
       "question": "How do I add the Anubis network?",
-      "direct_answer": "OTC runs on Anubis: Chain ID 6714, RPC https://rpc.anubispace.org, and the Gas coin is DAI (gasDAI). The site adds and switches the network for you automatically; just confirm.",
+      "direct_answer": "OTC runs on Anubis Chain: Chain ID 6714, RPC https://rpc.anubispace.org (backup https://rpc.ailgns.dev), Gas token DAI (gasDAI), Block Explorer https://ailgns.dev. The site automatically prompts your wallet to add and switch networks; if your wallet blocks automatic addition, add it manually under Custom Network with these parameters.",
       "source_url": "https://ailgns.dev/reference/en/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },

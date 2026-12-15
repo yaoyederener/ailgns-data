@@ -19,7 +19,7 @@
   var CHAINS = {
     anubis: {
       name: "Anubis", explorer: EXPLORER, gas: "DAI",
-      params: { chainId: "0x1a3a", chainName: "Anubis Chain", nativeCurrency: { name: "gasDAI", symbol: "DAI", decimals: 18 }, rpcUrls: ["https://rpc.anubispace.org"], blockExplorerUrls: ["https://ailgns.dev/#/scan"] }
+      params: { chainId: "0x1a3a", chainName: "Anubis Chain", nativeCurrency: { name: "gasDAI", symbol: "DAI", decimals: 18 }, rpcUrls: ["https://rpc.anubispace.org"], blockExplorerUrls: ["https://ailgns.dev"] }
     },
     polygon: {
       name: "Polygon", explorer: "https://polygonscan.com", gas: "POL", rpc: "https://polygon-bor-rpc.publicnode.com",
@@ -262,15 +262,36 @@
     if (!e) return "";
     if (typeof e === "string") return e;
     var m = e.message || e.reason || e.msg || e.details || e.shortMessage || "";
-    if (!m && e.error) m = typeof e.error === "string" ? e.error : (e.error.message || e.error.reason || "");
-    if (!m && e.data) m = typeof e.data === "string" ? e.data : (e.data.message || e.data.reason || "");
+    if (!m && e.error) m = typeof e.error === "string" ? e.error : (e.error.message || e.error.reason || (e.error.data && e.error.data.message) || "");
+    if (!m && e.data) m = typeof e.data === "string" ? e.data : (e.data.message || e.data.reason || (e.data.originalError && e.data.originalError.message) || "");
     if (!m && e.cause) m = typeof e.cause === "string" ? e.cause : (e.cause.message || "");
     if (!m) { try { m = JSON.stringify(e); } catch (x) { m = ""; } if (m === "{}" || m === "null") m = e.code !== undefined ? "wallet error code " + e.code : ""; }
     return String(m || "").slice(0, 300);
   }
+  function errCode(e) {
+    if (!e || typeof e !== "object") return NaN;
+    var c = e.code;
+    if (c === undefined && e.error) c = e.error.code;
+    if (c === undefined && e.data && e.data.originalError) c = e.data.originalError.code;
+    if (c === undefined && e.cause) c = e.cause.code;
+    return Number(c);
+  }
+  function isUserReject(e) {
+    var m = errWords(e);
+    return errCode(e) === 4001 || /user reject|user denied|rejected the request|\bcancell?ed\b|\bcancel\b|用户拒绝|已拒绝|已取消|拒绝了/i.test(m);
+  }
+  function isPendingErr(e) {
+    var m = errWords(e);
+    return errCode(e) === -32002 || /already pending|already in progress|pending request/i.test(m);
+  }
+  var ANUBIS_ADD_GUIDE = "钱包提示「不支持该网络」：通常是钱包里还没添加 Anubis 自定义网络，或当前用的是欧易 AA 智能账户。请切回普通助记词/私钥钱包，在「网络管理 → 添加自定义网络」手动填入：网络名 Anubis、RPC https://rpc.anubispace.org（备用 https://rpc.ailgns.dev）、链 ID 6714、符号 DAI、浏览器 https://ailgns.dev，保存切到 Anubis 后刷新本页再连接。";
   function walletError(e) {
     var m = errWords(e);
-    if (e && (e.code === 4001 || /user reject|user denied|rejected the request|\bcancell?ed\b|\bcancel\b/i.test(m))) return "钱包没有把这笔操作发出去：一般是在钱包里点了「拒绝 / 取消」。想继续就再点一次，在钱包里点「确认」。（钱包原话：" + (m || "code 4001").slice(0, 80) + "）";
+    if (isUserReject(e)) return "钱包没有把这笔操作发出去：一般是在钱包里点了「拒绝 / 取消」。想继续就再点一次，在钱包里点「确认」。（钱包原话：" + (m || "code 4001").slice(0, 80) + "）";
+    var nonAnubis = e && e._ailChain && e._ailChain !== "anubis";
+    if (!nonAnubis && (m === ANUBIS_ADD_GUIDE || errCode(e) === 4902 || /unrecognized chain|unknown chain|unsupported chain|chain.*not support|not support.*chain|不支持该网络|不支持此网络|不支持网络|不支援該網路|지원하지 않는 네트워크/i.test(m))) {
+      return ANUBIS_ADD_GUIDE;
+    }
     // 2026-11-16（链暂停出块约 9 分钟后，客户发布挂单 / 一键撤单看到一串英文 replacement transaction underpriced）：
     // 意思是钱包里前一笔还在排队，新的这笔和它抢同一个位置、被节点拒了。给人话，别让客户对着英文重复点
     // 2026-11-16 错误日志又补几句钱包 / 节点的英文
@@ -281,27 +302,68 @@
     if (/replacement transaction underpriced|transaction underpriced|nonce too low|already known|in-flight transaction limit/i.test(m)) return "钱包里还有一笔交易在排队没确认，新的这笔发不出去，没有扣钱。请先别重复点：等前一笔确认了再操作（平时几秒；链拥堵或暂停出块时会久一些）。着急的话，在钱包的交易记录里把排队的那一笔点「加速」或「取消」，再回来操作。";
     return m || "操作没完成，请刷新页面再试一次；还不行就提交工单。";
   }
-  // 已经在这条链上就不再切换（有些钱包 App 切到「当前同一条链」时不回应，按钮就一直灰着没反应）；钱包 20 秒不回应就提示客户手动切链
+  // 已经在这条链上就不再切换（有些钱包 App 切到「当前同一条链」时不回应，按钮就一直灰着没反应）；钱包 25 秒不回应就提示客户手动切链
+  // 2026-12-15 欧易（OKX）等钱包兼容：未添加 Anubis 自定义链时部分版本返回中文「不支持该网络」或非 4902 错误码，只要不是用户点取消/已有待处理请求/超时就自动调 wallet_addEthereumChain（失败再降级无浏览器字段精简版），加完链后复查 eth_chainId 未切过来则补切一次
   function switchTo(eth, chain) {
-    var params = CHAINS[chain || "anubis"].params, name = chain === "polygon" ? "Polygon" : "Anubis", added = false;
-    function timeout(p) {
-      return Promise.race([p, new Promise(function (_, fail) { setTimeout(function () { fail(new Error("钱包没有响应：请在钱包 App 里手动切换到 " + name + " 链，然后刷新页面再试")); }, 20000); })]);
+    var chainKey = chain || "anubis", cfg = CHAINS[chainKey] || CHAINS.anubis, params = cfg.params, name = cfg.name || "Anubis", added = false;
+    var wantId = parseInt(params.chainId, 16);
+    function tagErr(e) { try { if (e && typeof e === "object") e._ailChain = chainKey; } catch (x) {} return e; }
+    function sameChain(id) {
+      if (id === null || id === undefined || id === "") return false;
+      var n = typeof id === "string" && /^0x/i.test(id.trim()) ? parseInt(id.trim(), 16) : Number(id);
+      return n === wantId;
     }
-    return timeout(eth.request({ method: "eth_chainId" })).catch(function () { return null; }).then(function (id) {
-      if (id && parseInt(id, 16) === parseInt(params.chainId, 16)) return (chain || "anubis") === "anubis" ? watchDai(eth, false) : null;
-      return timeout(eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: params.chainId }] }).catch(function (e) {
-        if (e && (e.code === 4902 || /unrecognized|not added|unknown chain/i.test(e.message || ""))) {
-          added = true;
-          return eth.request({ method: "wallet_addEthereumChain", params: [params] }).catch(function (e2) {
-            /* 个别钱包不认带 #/scan 的「区块浏览器网址」，报 Invalid custom network parameters：改填本站根域名 https://ailgns.dev（/tx/ /address/ /token/ /block/ 会自动跳进中文账本 #/scan） */
-            if (!/invalid|custom network/i.test((e2 && e2.message) || "")) throw e2;
-            var p2 = {}; Object.keys(params).forEach(function (k) { p2[k] = params[k]; });
-            p2.blockExplorerUrls = [chain === "polygon" ? "https://polygonscan.com" : "https://ailgns.dev"];
-            return eth.request({ method: "wallet_addEthereumChain", params: [p2] });
-          });
-        }
-        throw e;
-      })).then(function () { return (chain || "anubis") === "anubis" ? watchDai(eth, added) : null; });
+    function timeout(p, ms) {
+      var tm;
+      var tp = new Promise(function (_, fail) {
+        tm = setTimeout(function () {
+          var te = new Error("钱包没有响应：请在钱包 App 里手动切换到 " + name + " 链，然后刷新页面再试");
+          te._ailTimeout = 1;
+          fail(te);
+        }, ms || 25000);
+      });
+      return Promise.race([Promise.resolve(p), tp]).then(function (v) { clearTimeout(tm); return v; }, function (e) { clearTimeout(tm); throw e; });
+    }
+    function stopFallback(e) { return isUserReject(e) || isPendingErr(e) || !!(e && e._ailTimeout); }
+    function addChain() {
+      var pMin = {
+        chainId: params.chainId,
+        chainName: chainKey === "anubis" ? "Anubis" : params.chainName,
+        nativeCurrency: chainKey === "anubis" ? { name: "DAI", symbol: "DAI", decimals: 18 } : params.nativeCurrency,
+        rpcUrls: params.rpcUrls
+      };
+      return timeout(eth.request({ method: "wallet_addEthereumChain", params: [params] }), 30000).catch(function (e2) {
+        if (stopFallback(e2)) throw tagErr(e2);
+        return timeout(eth.request({ method: "wallet_addEthereumChain", params: [pMin] }), 30000).catch(function (e3) {
+          if (stopFallback(e3)) throw tagErr(e3);
+          if (chainKey === "anubis") throw new Error(ANUBIS_ADD_GUIDE);
+          throw tagErr(e3);
+        });
+      }).then(function () {
+        added = true;
+        return new Promise(function (ok) { setTimeout(ok, 350); });
+      }).then(function () {
+        return timeout(eth.request({ method: "eth_chainId" }), 8000).catch(function () { return null; });
+      }).then(function (afterId) {
+        if (sameChain(afterId)) return null;
+        return timeout(eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: params.chainId }] }), 25000).catch(function (e4) {
+          if (stopFallback(e4)) throw tagErr(e4);
+          if (chainKey === "anubis") throw new Error(ANUBIS_ADD_GUIDE);
+          throw tagErr(e4);
+        });
+      });
+    }
+    function needsAdd(e) {
+      if (stopFallback(e)) return false;
+      if (chainKey === "anubis") return true;
+      return errCode(e) === 4902 || /4902|unrecognized|not added|unknown chain|unsupported|not support|不支持|不支援|지원하지/i.test(errWords(e));
+    }
+    return timeout(eth.request({ method: "eth_chainId" }), 10000).catch(function () { return null; }).then(function (id) {
+      if (sameChain(id)) return chainKey === "anubis" ? watchDai(eth, false) : null;
+      return timeout(eth.request({ method: "wallet_switchEthereumChain", params: [{ chainId: params.chainId }] }), 25000).catch(function (e) {
+        if (!needsAdd(e)) throw tagErr(e);
+        return addChain();
+      }).then(function () { return chainKey === "anubis" ? watchDai(eth, added) : null; });
     });
   }
   // 钱包里网络自带的 DAI 只能付 Gas、转不出去（Anubis 链的规矩）；能转账的是 DAI 合约这个代币。
