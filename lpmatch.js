@@ -2917,7 +2917,8 @@
       failCount: 0,
       curBatchIdx: 0,
       totalBatches: 0,
-      runLog: ""
+      runLog: "",
+      detailsOpen: false
     };
     paintModal();
     loadBatchVaultBalances().then(function (vb) {
@@ -3686,15 +3687,21 @@
       var activePayDrafts = allActivePayDrafts();
       var payDraftBox = renderPayDraftBoxHtml(activePayDrafts);
       var ctrBoxP = isV2P
-        ? '<div class="lm-m-note ok">🛡️ <b>V2 链上订单级永久防重合约已就绪</b>（<code class="mono">' + esc(A.short(senderP.addr)) + "</code>）· 同一订单号链上永久只能付 1 次，最多 10 笔打成 1 次签名，发完精确授权自动归零。</div>"
+        ? '<div class="lm-bp-v2bar">🛡️ <b>V2 链上订单级防重合约已就绪</b>（<code class="mono">' + esc(A.short(senderP.addr)) + "</code>）· 同一订单链上永久只能付 1 次，最多 10 笔合 1 次签名，发完授权归零。</div>"
         : hasCtrP
           ? '<div class="lm-m-note warn">⚡ 当前使用 V1 批量合约（<code class="mono">' + esc(A.short(senderP.addr)) + '</code>）· 强烈建议 1 键升级 V2 链上订单防重合约（永不锁死、永不双付）：<div class="lm-mt8"><button type="button" class="lm-mini-btn hi" id="lm-bp-deploy"' + (busy ? " disabled" : "") + ">🚀 1 键升级 V2 防重合约</button></div></div>"
           : '<div class="lm-m-note warn">⚙️ 尚未部署零托管 V2 防重批量发送合约，请先点下方 1 键部署：<div class="lm-mt8"><button type="button" class="en-go sub" id="lm-bp-deploy"' + (busy ? " disabled" : "") + ">🚀 1 键部署 V2 防重批量合约</button></div></div>";
       var sumBoxP = planP.summaries.length
-        ? '<div class="lm-br-sums">' + planP.summaries.map(function (s) {
+        ? '<div class="lm-br-sums lm-bp-sums">' + planP.summaries.map(function (s) {
             var balTxt = s.balState === "loading" ? " ⏳ 读取中…" : (s.balState === "ok" ? " ✅" : " 🚨 不足");
             var clsB = s.balState === "low" ? " bad" : "";
-            return '<div class="lm-br-sum' + clsB + '"><span><b>' + esc(s.tokenSym) + "</b> · " + s.count + " 笔（分 " + s.nChunks + " 批签发）</span><b>合计 " + esc(s.totalStr) + " " + esc(s.tokenSym) + "</b><small>专户余额 " + esc(s.vaultStr) + balTxt + "</small></div>";
+            return '<div class="lm-bp-sum' + clsB + '">' +
+              '<div class="lm-bp-sum-top">' +
+                '<span class="lm-bp-sum-meta"><b>' + esc(s.tokenSym) + "</b> · " + s.count + " 笔（分 " + s.nChunks + " 批）</span>" +
+                '<span class="lm-bp-sum-val"><strong>' + esc(s.totalStr) + "</strong><em>" + esc(s.tokenSym) + "</em></span>" +
+              "</div>" +
+              '<div class="lm-bp-sum-bal"><span>专户可用余额</span><b>' + esc(s.vaultStr) + " " + esc(s.tokenSym) + balTxt + "</b></div>" +
+            "</div>";
           }).join("") + "</div>"
         : '<div class="lm-m-note warn">暂无勾选的客户待打款单。</div>';
       var selfBoxP = selfP.length
@@ -3703,36 +3710,62 @@
       var blkBoxP = blkP.length
         ? '<div class="lm-m-note bad">🛡️ 已自动隔离拦截 ' + blkP.length + " 笔防盗黑名单收款单，绝不混入本次发币！</div>"
         : "";
-      var listBoxP = '<div class="lm-br-scroll">' + normP.map(function (it) {
-        var tag = it.runState === "done"
-          ? ('<span class="lm-st ok">✅ 已发 <a href="#/scan/' + esc(it.runTx) + '" target="_blank" rel="noopener">链上 ↗</a></span>')
-          : it.runState === "sending"
-            ? '<span class="lm-st warn">⏳ 发送中…</span>'
-            : it.runState === "fail"
-              ? ('<span class="lm-st bad">❌ ' + esc(it.runErr || "失败") + "</span>")
-              : '<span class="lm-st ok">✅ 可发</span>';
-        return '<label class="lm-br-row">' +
-          '<input type="checkbox" data-bpchk="' + esc(it.id) + '"' + (it.selected ? " checked" : "") + (st.running || it.runState === "done" ? " disabled" : "") + ">" +
-          '<span class="lm-br-info"><b>' + (it.kind === "reward" ? "💰 分红" : "🔓 本金") + " · " + esc(it.amt) + " " + esc(it.tokenSym) + '</b> → <code class="mono">' + esc(A.short(it.to)) + '</code> <small class="muted">尾号 ' + esc(it.to.slice(-4)) + "</small></span>" +
-          tag +
-        "</label>";
-      }).join("") + "</div>";
+      var doneCntP = normP.filter(function (x) { return x.runState === "done"; }).length;
+      var failCntP = normP.filter(function (x) { return x.runState === "fail"; }).length;
+      var selAddrSetP = {};
+      planP.sel.forEach(function (x) { if (x && x.to) selAddrSetP[x.to] = 1; });
+      var selAddrCntP = Object.keys(selAddrSetP).length;
+      var foldStatTail = (doneCntP > 0 ? (" · 已发 " + doneCntP) : "") + (failCntP > 0 ? (" · 失败 " + failCntP) : "");
+      var listBoxP = normP.length
+        ? '<details class="lm-adm-fold lm-bp-fold" id="lm-bp-fold"' + (st.detailsOpen ? " open" : "") + ">" +
+            '<summary><span>📋 <b>发放明细</b>（已选 ' + planP.sel.length + " / " + normP.length + " 笔 · " + selAddrCntP + " 地址" + foldStatTail + '）</span><em><i class="lm-bp-open-t">展开查看 ▾</i><i class="lm-bp-close-t">收起明细 ▴</i></em></summary>' +
+            '<div class="lm-bp-fold-body">' +
+              '<div class="lm-bp-tools">' +
+                '<button type="button" class="lm-mini-btn" id="lm-bp-all"' + (st.running ? " disabled" : "") + ">全选可发</button>" +
+                '<button type="button" class="lm-mini-btn" id="lm-bp-none"' + (st.running ? " disabled" : "") + ">清空勾选</button>" +
+              "</div>" +
+              '<div class="lm-bp-list lm-br-scroll">' + normP.map(function (it) {
+                var tag = it.runState === "done"
+                  ? ('<span class="lm-st ok">✅ 已发 <a href="#/scan/' + esc(it.runTx) + '" target="_blank" rel="noopener">链上 ↗</a></span>')
+                  : it.runState === "sending"
+                    ? '<span class="lm-st warn">⏳ 发送中…</span>'
+                    : it.runState === "fail"
+                      ? ('<span class="lm-st bad">❌ ' + esc(it.runErr || "失败") + "</span>")
+                      : '<span class="lm-st ok">✅ 可发</span>';
+                var rowCls = it.runState === "done" ? " done" : (it.runState === "fail" ? " bad" : "");
+                var kindLbl = it.kind === "reward" ? "分红" : "本金";
+                return '<label class="lm-bp-row' + rowCls + '">' +
+                  '<input type="checkbox" data-bpchk="' + esc(it.id) + '"' + (it.selected ? " checked" : "") + (st.running || it.runState === "done" ? " disabled" : "") + ">" +
+                  '<span class="lm-bp-main">' +
+                    '<span class="lm-bp-top">' +
+                      '<span class="lm-bp-amt"><b>' + esc(it.amt) + "</b> <em>" + esc(it.tokenSym) + '</em><i class="lm-bp-kind">' + kindLbl + "</i></span>" +
+                      '<span class="lm-bp-st">' + tag + "</span>" +
+                    "</span>" +
+                    '<span class="lm-bp-addr"><code class="mono">→ ' + esc(A.short(it.to)) + '</code><span class="lm-bp-tail">尾号 ' + esc(it.to.slice(-4)) + "</span></span>" +
+                  "</span>" +
+                "</label>";
+              }).join("") + "</div>" +
+            "</div>" +
+          "</details>"
+        : "";
       var logBoxP = (st.allowWarn ? ('<div class="lm-m-note bad">' + esc(st.allowWarn) + "</div>") : "") + (st.runLog ? ('<div class="lm-m-note ok" id="lm-br-log">' + esc(st.runLog) + "</div>") : "");
       var canGoP = Boolean(!st.running && !busy && activePayDrafts.length === 0 && planP.sel.length > 0 && planP.balsReady && planP.allEnough && hasCtrP && st.confirm1 && st.confirm2);
-      html =
-        '<div class="modal-box lm-m-box wide">' +
-          '<div class="lm-m-hd"><b>💸 第 4 步 · 一键批量发放分红 / 到期本金（10 笔一次签完）</b><button type="button" class="lm-m-x" id="lm-m-close"' + (st.running ? " disabled" : "") + ' aria-label="关闭">✕</button></div>' +
-          payDraftBox + ctrBoxP + sumBoxP + selfBoxP + blkBoxP + listBoxP + logBoxP +
-          '<div class="lm-aud-box lm-mt8">' +
-            '<label class="lm-m-chk"><input type="checkbox" id="lm-bp-c1"' + (st.confirm1 ? " checked" : "") + (st.running ? " disabled" : "") + '><span>① 我已核对上方各币种应发总金额与笔数（共 ' + planP.sel.length + ' 笔，分 ' + planP.chunks.length + ' 批确认）</span></label>' +
-            '<label class="lm-m-chk"><input type="checkbox" id="lm-bp-c2"' + (st.confirm2 ? " checked" : "") + (st.running ? " disabled" : "") + '><span>② 后端将在发币前自动执行防盗黑名单、EIP-7702 与链上防重发三重熔断，确认开始批量发放</span></label>' +
-            '<div class="lm-m-acts">' +
-              (st.running
-                ? '<button type="button" class="en-un-btn ghost" id="lm-bp-pause">⏸ 完成本批后暂停</button>'
-                : '<button type="button" class="en-un-btn ghost" id="lm-m-cancel">关闭</button>') +
-              '<button type="button" class="en-go" id="lm-bp-go"' + (canGoP ? "" : " disabled") + ">" + (st.running ? ("⏳ 执行第 " + st.curBatchIdx + "/" + st.totalBatches + " 批…") : ("💸 确认一键批量发放（" + planP.sel.length + " 笔）")) + "</button>" +
-            "</div>" +
+      var actBoxP =
+        '<div class="lm-aud-box lm-bp-actbox">' +
+          '<label class="lm-m-chk"><input type="checkbox" id="lm-bp-c1"' + (st.confirm1 ? " checked" : "") + (st.running ? " disabled" : "") + '><span>① 已核对上方 ' + planP.sel.length + ' 笔发放总额与专户余额</span></label>' +
+          '<label class="lm-m-chk"><input type="checkbox" id="lm-bp-c2"' + (st.confirm2 ? " checked" : "") + (st.running ? " disabled" : "") + '><span>② 确认启动链上三重安全熔断并分 ' + planP.chunks.length + ' 批发放</span></label>' +
+          '<div class="lm-m-acts lm-bp-acts">' +
+            (st.running
+              ? '<button type="button" class="en-un-btn ghost lm-bp-cancel" id="lm-bp-pause">⏸ 完成本批后暂停</button>'
+              : '<button type="button" class="en-un-btn ghost lm-bp-cancel" id="lm-m-cancel">关闭</button>') +
+            '<button type="button" class="en-go lm-bp-go" id="lm-bp-go"' + (canGoP ? "" : " disabled") + ">" + (st.running ? ("⏳ 执行第 " + st.curBatchIdx + "/" + st.totalBatches + " 批…") : ("💸 确认一键批量发放（" + planP.sel.length + " 笔）")) + "</button>" +
           "</div>" +
+        "</div>";
+      var hdSubP = "每批最多 10 笔合 1 次签名" + (planP.chunks.length ? (" · 共 " + planP.chunks.length + " 批") : "");
+      html =
+        '<div class="modal-box lm-m-box wide lm-bp-modal">' +
+          '<div class="lm-m-hd lm-bp-hd"><div class="lm-bp-htxt"><b>💸 第 4 步 · 批量发放分红与到期本金</b><span>' + hdSubP + '</span></div><button type="button" class="lm-m-x" id="lm-m-close"' + (st.running ? " disabled" : "") + ' aria-label="关闭">✕</button></div>' +
+          payDraftBox + (isV2P ? "" : ctrBoxP) + sumBoxP + selfBoxP + blkBoxP + logBoxP + actBoxP + listBoxP + (isV2P ? ctrBoxP : "") +
         "</div>";
     }
 
@@ -3903,11 +3936,31 @@
     } else if (st.kind === "admin_batch_pay") {
       var bpDep = document.getElementById("lm-bp-deploy");
       if (bpDep) bpDep.onclick = doDeployBatchSender;
+      var bpFold = document.getElementById("lm-bp-fold");
+      if (bpFold) bpFold.ontoggle = function () { st.detailsOpen = !!bpFold.open; };
+      var bpEligible = function (x) {
+        if (!x || x.blocked || x.isSelfVault || x.runState === "done") return false;
+        try { return BigInt(x.amtWei || "0") > 0n; } catch (e) { return false; }
+      };
+      var bpAll = document.getElementById("lm-bp-all");
+      if (bpAll) bpAll.onclick = function () {
+        if (st.running) return;
+        st.items.forEach(function (x) { if (bpEligible(x)) x.selected = true; });
+        st.confirm1 = false; st.confirm2 = false;
+        paintModal();
+      };
+      var bpNone = document.getElementById("lm-bp-none");
+      if (bpNone) bpNone.onclick = function () {
+        if (st.running) return;
+        st.items.forEach(function (x) { if (bpEligible(x)) x.selected = false; });
+        st.confirm1 = false; st.confirm2 = false;
+        paintModal();
+      };
       Array.prototype.forEach.call(host.querySelectorAll("[data-bpchk]"), function (cb) {
         cb.onchange = function () {
           var id = cb.getAttribute("data-bpchk");
           var it = st.items.find(function (x) { return x.id === id; });
-          if (it && !it.blocked && !it.isSelfVault && it.runState !== "done") { it.selected = !!cb.checked; paintModal(); }
+          if (it && bpEligible(it)) { it.selected = !!cb.checked; st.confirm1 = false; st.confirm2 = false; paintModal(); }
         };
       });
       var syncPayGo = function () {
