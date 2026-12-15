@@ -4,7 +4,7 @@
 import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { recoverAddress } from "../../lib/evmsig.js";
-import { pushInbox } from "../../lib/inbox.js";
+import { pushInbox, pushMany } from "../../lib/inbox.js";
 import { alertOwner } from "../../lib/alert.js";
 import { FLAGGED, STOLEN_VICTIMS, MALICIOUS_7702, getRefundBlockInfo, listStaticBlacklist } from "../../lib/flagged.js";
 import {
@@ -5410,8 +5410,20 @@ async function handleRefundToggle(env, kv, cfg, b, cancel) {
   return J({ ok: true, entry: target, matchSummary: reb.summary });
 }
 
+// 站内信后台异步推送（仅在全部资金状态与封口键落盘后调用，绝不阻塞 HTTP 响应导致 504 假超时）
+async function fireInboxBg(runBg, kv, pairs) {
+  if (!kv || !Array.isArray(pairs) || pairs.length === 0) return;
+  const capped = pairs.slice(0, 60);
+  const work = pushMany(kv, capped, "sys", "#/lpmatch").catch(() => {});
+  if (typeof runBg === "function") {
+    try { runBg(work); } catch (e) {}
+    return;
+  }
+  await work;
+}
+
 // 4. 管理员 / 专户工作台动作
-async function handleAdmin(env, kv, cfg, b, hdrKey) {
+async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
   const auth = await verifyAdmin(env, kv, cfg, b, hdrKey);
   if (!auth.ok) return J({ ok: false, error: auth.error }, 403);
 
@@ -7914,8 +7926,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
     const activeUsersSet = new Set(launchOp.activeUsers || []);
     const rolledUsersSet = new Set(launchOp.rolledUsers || []);
     const allNotified = new Set([...activeUsersSet, ...rolledUsersSet]);
-    if (allNotified.size <= 10) {
-      for (const addr of Array.from(allNotified)) {
+    if (allNotified.size > 0) {
+      const launchPairs = [];
+      for (const addr of Array.from(allNotified).slice(0, 60)) {
         const hasAct = activeUsersSet.has(addr);
         const hasRollU = rolledUsersSet.has(addr);
         let msg;
@@ -7926,8 +7939,9 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
         } else {
           msg = "🚀 " + finalBtL.title + " 已发车上池！即日起锁 " + finalBtL.lockDays + " 天（到期默认自动续期），每 " + finalBtL.settleEveryDays + " 天统一结算 541 分红（AiLGNS 端 50% · 对手币 40% · 平台 10%）。";
         }
-        try { await pushInbox(kv, addr, "sys", msg, "#/lpmatch"); } catch (e) {}
+        launchPairs.push([addr, msg]);
       }
+      await fireInboxBg(runBg, kv, launchPairs);
     }
     return J({
       ok: true,
@@ -8248,11 +8262,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       return J({ ok: false, partialSync: true, error: "⚠️ 结息分账已入账但终态封口部分超时（" + st4FailsS.join("; ") + "），请用同一 unlockTx 重试完成封口！" }, 503);
     }
 
-    for (const addr of Object.keys(notifiedMicro).slice(0, 60)) {
-      try {
-        await pushInbox(kv, addr, "sys", "🎉 撮合 LP 本期 3 天 541 分红已到账：+" + microToNum(notifiedMicro[addr]).toFixed(6) + " AiLGNS，随时可在「LP 拼车」页申请领取。", "#/lpmatch");
-      } catch (e) {}
-    }
+    const settleInboxPairs = Object.keys(notifiedMicro).slice(0, 60).map((addr) => [
+      addr,
+      "🎉 撮合 LP 本期 3 天 541 分红已到账：+" + microToNum(notifiedMicro[addr]).toFixed(6) + " AiLGNS，随时可在「LP 拼车」页申请领取。"
+    ]);
+    await fireInboxBg(runBg, kv, settleInboxPairs);
 
     return J({ ok: true, round: settleOp.round });
   }
@@ -11516,8 +11530,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       pruneRfBroadcastIndex(kv, allSettledNow).catch(() => {})
     ]);
 
-    if (inboxJobs.length <= 6) {
-      await Promise.allSettled(inboxJobs.map((j) => pushInbox(kv, j.to, "sys", j.msg, "#/lpmatch")));
+    if (inboxJobs.length > 0) {
+      await fireInboxBg(runBg, kv, inboxJobs.map((j) => [j.to, j.msg]));
     }
     if (alreadySettledOther.length > 0) {
       return J({
@@ -13032,8 +13046,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey) {
       ...allTargetIds.map((sid) => kv.delete(K_PAY_NONCE + sid).catch(() => {}))
     ]);
 
-    if (inboxJobs.length <= 6) {
-      await Promise.allSettled(inboxJobs.map((j) => pushInbox(kv, j.to, "sys", j.msg, "#/lpmatch")));
+    if (inboxJobs.length > 0) {
+      await fireInboxBg(runBg, kv, inboxJobs.map((j) => [j.to, j.msg]));
     }
 
     const results = [
@@ -13129,7 +13143,11 @@ async function handleSyncUser(env, kv, cfg, b) {
   });
 }
 
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost(context) {
+  const { request, env } = context;
+  const runBg = (context && typeof context.waitUntil === "function")
+    ? (p) => { try { context.waitUntil(p); } catch (e) {} }
+    : null;
   try {
     const kv = env.TEAM_KV;
     if (!kv) return J({ ok: false, error: "当前预览环境未绑定 KV 存储" }, 503);
@@ -13146,7 +13164,7 @@ export async function onRequestPost({ request, env }) {
     if (b.action === "cancel_exit") return await handleExitToggle(env, kv, b, true);
     if (b.action === "request_refund") return await handleRefundToggle(env, kv, cfg, b, false);
     if (b.action === "cancel_refund") return await handleRefundToggle(env, kv, cfg, b, true);
-    return await handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "");
+    return await handleAdmin(env, kv, cfg, b, request.headers.get("x-key") || "", runBg);
   } catch (err) {
     return J({ ok: false, error: "服务端异常（交易若已上链请勿重发，请点一键核销）：" + ((err && err.message) || String(err)) }, 500);
   }
