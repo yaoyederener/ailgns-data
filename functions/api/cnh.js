@@ -22,6 +22,7 @@ import { RPCS } from "../../lib/teamlib.js";
 import { pushInbox } from "../../lib/inbox.js";
 import { alertOwner } from "../../lib/alert.js";
 import { getRefundBlockInfo } from "../../lib/flagged.js";
+import { recoverAddress } from "../../lib/evmsig.js";
 import {
   ANUBIS_TOKENS,
   ANUBIS_TOKEN_LIST,
@@ -40,6 +41,7 @@ import {
   validateRecipient,
   maskOrderPublic,
   makeOrderId,
+  buildCnhOrderSignText,
   round2,
   round6
 } from "../../lib/cnh.js";
@@ -184,10 +186,24 @@ async function getAnubisPrices(kv) {
   return { DAI: 1, AiLGNS: ailPx, LGNS: lgnsPx, USDT: 1, updatedAt: Date.now() };
 }
 
-async function loadBlacklist(kv) {
-  if (!kv) return {};
-  const m = await kv.get("lpmatch:blacklist", "json").catch(() => null);
-  return m && typeof m === "object" ? m : {};
+// strict=true 用于资金路径（下单与到账核验）：KV 读取异常或数据结构非法直接抛错（fail-closed 503），绝不静默放行！
+async function loadBlacklist(kv, strict) {
+  if (!kv) {
+    if (strict) throw new Error("TEAM_KV 未配置");
+    return {};
+  }
+  try {
+    const m = await kv.get("lpmatch:blacklist", "json");
+    if (m === null) return {};
+    if (typeof m !== "object" || Array.isArray(m)) {
+      if (strict) throw new Error("黑名单数据结构非法");
+      return {};
+    }
+    return m;
+  } catch (e) {
+    if (strict) throw e;
+    return {};
+  }
 }
 
 // 严格读取站长基准配置（strict=true 时存储故障直接抛错，不退回默认值）
@@ -469,7 +485,8 @@ async function loadOrdersByIds(kv, ids) {
   return res.filter((x) => x && x.id);
 }
 
-function buildPublicCfg(cfg, prices) {
+function buildPublicCfg(cfg, prices, includeAdminAddrs) {
+  // 一期仅开放 Anubis 链 DAI 直收，外部公链 USDT 与非 DAI 资产统一标注 ready: false；公开接口不暴露外链充币地址
   const nets = CNH_NETS.map((n) => ({
     id: n.id,
     label: n.label,
@@ -479,8 +496,8 @@ function buildPublicCfg(cfg, prices) {
     eta: n.eta,
     minDeposit: n.minDeposit,
     explorerTx: n.explorerTx,
-    depositAddr: cfg.addrs[n.id] || "",
-    ready: !!(cfg.addrs[n.id])
+    depositAddr: includeAdminAddrs ? (cfg.addrs[n.id] || "") : "",
+    ready: false
   }));
   const anubisReady = !!(cfg.anubisEnabled && isAddr(cfg.anubisAddr));
   const anubisTokens = ANUBIS_TOKEN_LIST.map((t) => ({
@@ -494,7 +511,7 @@ function buildPublicCfg(cfg, prices) {
     quick: t.quick,
     priceUsd: Number((prices && prices[t.id]) || t.fixedUsd || 0),
     spreadBps: t.id === "DAI" ? cfg.daiSpreadBps : cfg.tokenSpreadBps,
-    ready: anubisReady && (t.id === "DAI" || Number((prices && prices[t.id]) || 0) > 0)
+    ready: anubisReady && t.id === "DAI"
   }));
   return {
     anubisEnabled: cfg.anubisEnabled,
@@ -511,11 +528,12 @@ function buildPublicCfg(cfg, prices) {
     daiCapBps: cfg.daiCapBps,
     platformCapBps: cfg.platformCapBps,
     minUsdt: cfg.minUsdt,
+    minCnh: cfg.minCnh,
     maxUsdt: cfg.maxUsdt,
-    addrs: cfg.addrs,
+    addrs: includeAdminAddrs ? cfg.addrs : { TRC20: "", ERC20: "", SOL: "" },
     nets,
-    anyUsdtReady: nets.some((x) => x.ready),
-    anyNetReady: anubisReady || nets.some((x) => x.ready),
+    anyUsdtReady: false,
+    anyNetReady: anubisReady,
     paused: cfg.paused,
     notice: cfg.notice,
     updatedAt: cfg.updatedAt
@@ -526,6 +544,10 @@ async function verifyAnubisOrderTx(kv, db, env, cfg, order, rawTx, prices) {
   if (!db) {
     return { ok: false, status: 503, error: "CNH_DB 未绑定，暂停链上到账核验（fail-closed）" };
   }
+  if (order.walletVerified !== true || !isAddr(order.wallet)) {
+    return { ok: false, status: 403, error: "该订单未绑定经过签名验证的付款钱包，禁止自动入队，请联系客服人工核账" };
+  }
+  const boundWallet = low(order.wallet);
   if (!isValidChainTx("ANUBIS", rawTx)) {
     return { ok: false, status: 400, error: "请输入有效的 Anubis 链交易哈希（0x 开头 66 位）" };
   }
@@ -539,12 +561,29 @@ async function verifyAnubisOrderTx(kv, db, env, cfg, order, rawTx, prices) {
   if (d1Claim && d1Claim.order_id && d1Claim.order_id !== order.id) {
     return { ok: false, status: 409, error: "该笔 Anubis 交易已绑定过订单 " + d1Claim.order_id + "，不能重复使用" };
   }
-  const dup = await kv.get(K_TX("ANUBIS", txHash));
+  let dup = null;
+  try {
+    dup = await kv.get(K_TX("ANUBIS", txHash));
+  } catch (e) {
+    return { ok: false, status: 503, recoverableOrderId: order.id, error: "KV 防重放表读取异常，请稍后重试" };
+  }
   if (dup && dup !== order.id) {
     return { ok: false, status: 409, error: "该笔 Anubis 交易已绑定过订单 " + dup + "，不能重复使用" };
   }
 
-  const tok = ANUBIS_TOKENS[normalizeAsset(order.asset)];
+  const createdAtMs = Number(order.createdAt || 0);
+  const rs = order.rateSnap;
+  const SNAP_KEYS = ["daiSpreadBps", "tokenSpreadBps", "usdtToUsd", "cryptoFeeBps", "usdToCnh", "rmbTransferFee", "platformFeeBps", "daiCapBps", "platformCapBps", "minUsdt", "minCnh", "maxUsdt"];
+  const snapValid = !!(rs && typeof rs === "object" && !Array.isArray(rs) && SNAP_KEYS.every((k) => typeof rs[k] === "number" && Number.isFinite(rs[k])));
+  if (!(createdAtMs > 0) || !snapValid) {
+    return { ok: false, status: 400, error: "订单缺少完整下单时间或不可变锁价快照（含金额门槛），禁止自动入队，请联系客服人工核账" };
+  }
+
+  const assetNorm = normalizeAsset(order.asset);
+  if (assetNorm !== "DAI") {
+    return { ok: false, status: 400, error: "一期自动核验仅支持 Anubis 链 DAI 订单" };
+  }
+  const tok = ANUBIS_TOKENS[assetNorm];
   if (!tok) return { ok: false, status: 400, error: "订单币种不支持链上核验" };
 
   let rc = null;
@@ -560,50 +599,125 @@ async function verifyAnubisOrderTx(kv, db, env, cfg, order, rawTx, prices) {
     return { ok: false, status: 400, error: "该笔链上交易执行失败（status != 1），未扣款" };
   }
 
+  // 1) 防历史交易重放：读取区块时间戳（严格 0x 十六进制），要求该交易在下单之后（允许 60 秒链上时钟偏差）出块！
+  const blk = await rpc("eth_getBlockByNumber", [rc.blockNumber, false]).catch(() => null);
+  const tsHex = String((blk && blk.timestamp) || "");
+  const blockTsSec = /^0x[0-9a-fA-F]+$/.test(tsHex) ? parseInt(tsHex, 16) : 0;
+  if (!(blockTsSec > 0)) {
+    return { ok: false, status: 503, error: "暂无法读取交易所在区块时间戳，请稍后重试" };
+  }
+  const blockTsMs = blockTsSec * 1000;
+  if (blockTsMs < createdAtMs - 60e3) {
+    return { ok: false, status: 400, error: "该笔链上转账早于下单时间，不能绑定历史交易，请使用本单对应的新转账" };
+  }
+
+  // 2) 严格付款人归属绑定：交易发起方 rc.from 与每一条转入专户的 Transfer.from 都必须严格等于已签名的 order.wallet！
+  const txSender = isAddr(rc.from) ? low(rc.from) : "";
+  if (txSender !== boundWallet) {
+    return { ok: false, status: 403, error: "该笔交易的发起钱包与下单签名钱包不一致，拒绝自动入账" };
+  }
+
   const toTopic = padTopic(order.depositAddr);
   let rawSum = 0n;
-  let actualFrom = "";
+  const seenFroms = new Set([boundWallet, txSender]);
   for (const lg of rc.logs || []) {
     if (low(lg.address) === tok.addr && lg.topics && lg.topics[0] === T_XFER && low(lg.topics[2]) === toTopic) {
-      rawSum += BigInt(lg.data || "0x0");
-      if (!actualFrom && lg.topics[1] && lg.topics[1].length === 66) {
-        actualFrom = "0x" + low(lg.topics[1]).slice(26);
+      if (!lg.topics[1] || lg.topics[1].length !== 66) {
+        return { ok: false, status: 400, error: "转账日志格式异常，拒绝自动核验" };
       }
+      const logFrom = "0x" + low(lg.topics[1]).slice(26);
+      if (!isAddr(logFrom) || logFrom !== boundWallet) {
+        return { ok: false, status: 403, error: "检测到非下单钱包的转入日志（防他人/混币资金冒领），拒绝自动入账，请联系客服核实" };
+      }
+      seenFroms.add(logFrom);
+      let logVal = 0n;
+      try {
+        const dHex = String(lg.data || "");
+        if (!/^0x[0-9a-fA-F]+$/.test(dHex)) throw new Error("bad hex");
+        logVal = BigInt(dHex);
+      } catch (e) {
+        return { ok: false, status: 400, error: "链上转账金额数据格式异常，拒绝核验" };
+      }
+      rawSum += logVal;
     }
   }
   if (rawSum <= 0n) {
-    return { ok: false, status: 400, error: "未在该笔交易中查到转入官方专户的 " + tok.sym + " 转账记录，请核对地址与币种" };
+    return { ok: false, status: 400, error: "未在该笔交易中查到由下单钱包转入官方专户的 " + tok.sym + " 转账记录，请核对地址与币种" };
   }
 
-  const bl = await loadBlacklist(kv);
-  const blkFrom = getRefundBlockInfo(actualFrom || rc.from || "", bl);
-  if (blkFrom) {
-    return { ok: false, status: 403, error: "该转出钱包已列入安全冻结/黑客黑名单，禁止通过法币通道兑付，请联系客服核实。" };
+  // 3) 严格 fail-closed 黑名单读取：遍历下单钱包、交易发起方及所有日志转出方，任一命中即 403，存储故障返回 503！
+  let bl;
+  try {
+    bl = await loadBlacklist(kv, true);
+  } catch (e) {
+    return { ok: false, status: 503, error: "风控黑名单读取异常，已安全暂停自动核验，请稍后重试" };
+  }
+  for (const addrChk of seenFroms) {
+    if (getRefundBlockInfo(addrChk, bl)) {
+      return { ok: false, status: 403, error: "该转出钱包已列入安全冻结/黑客黑名单，禁止通过法币通道兑付，请联系客服核实。" };
+    }
   }
 
-  const scale = tok.dec === 9 ? 1e9 : 1e18;
-  const actualAmt = tok.dec === 9
-    ? round6(Number(rawSum) / scale)
-    : round6(Number(rawSum / 10n ** 12n) / 1e6);
-
-  if (order.tokenAmt > 0 && actualAmt < order.tokenAmt * 0.95) {
-    return { ok: false, status: 400, error: "链上实收 " + actualAmt + " " + tok.sym + " 少于下单数量 " + order.tokenAmt + " " + tok.sym + "，请核对后联系客服处理" };
+  // 4) 金额双向封顶校验（纯 BigInt 交叉相乘精确比对基点比例 [99.0%, 100.5%]，零浮点误差！）
+  const orderedAmt = round6(Number(order.orderedAmt || order.tokenAmt || 0));
+  if (!(orderedAmt > 0) || !Number.isFinite(orderedAmt)) {
+    return { ok: false, status: 400, error: "订单金额无效" };
+  }
+  const orderedMicro = BigInt(Math.round(orderedAmt * 1e6));
+  const orderedWei = orderedMicro * (10n ** 12n); // DAI 18 decimals
+  const actualAmt = round6(Number(rawSum / (10n ** 12n)) / 1e6);
+  if (!Number.isFinite(actualAmt) || actualAmt <= 0) {
+    return { ok: false, status: 400, error: "链上实收金额无效" };
+  }
+  if (rawSum * 1000n < orderedWei * 990n) {
+    return { ok: false, status: 400, error: "链上实收 " + actualAmt + " " + tok.sym + " 少于下单数量 " + orderedAmt + " " + tok.sym + "，请核对后联系客服处理" };
+  }
+  if (rawSum * 1000n > orderedWei * 1005n) {
+    return { ok: false, status: 400, error: "链上实收 " + actualAmt + " " + tok.sym + " 超过下单数量 " + orderedAmt + " " + tok.sym + "，为防风控异常已拦截自动入队，请联系客服人工核账" };
   }
 
-  const usePx = (Date.now() - Number(order.createdAt || 0) <= 30 * 60e3 && Number(order.tokenPriceUsd) > 0)
-    ? { [tok.id]: Number(order.tokenPriceUsd) }
-    : prices;
-  const finalQuote = calcAssetQuote(tok.id, actualAmt, usePx, cfg);
-  if (finalQuote.equivUsdt < cfg.minUsdt * 0.95) {
-    return { ok: false, status: 400, error: "实收折合 $" + finalQuote.equivUsdt + " 低于最低起兑 $" + cfg.minUsdt };
+  // 独立留存 4 项对账金额（orderedAmt / actualAmt / creditedAmt / excessAmt），杜绝超付差额失账
+  const creditedAmt = round6(Math.min(actualAmt, orderedAmt));
+  const excessAmt = round6(Math.max(0, actualAmt - creditedAmt));
+
+  // 5) 严格 30 分钟链上出块锁价有效期（基于不可变 blockTsMs 而非 Date.now()）：
+  //    · 链上转账超过 createdAt+30min 直接拒自动入队（杜绝零成本汇率期权）；
+  //    · 有效期内 100% 使用订单创建时持久化的不可变 rateSnap（含汇率与下单时金额门槛），
+  //      无论后续管理员如何调价或调整 minCnh/maxUsdt，同单同哈希 KV 异常重试均完全确定性幂等可恢复！
+  const QUOTE_LOCK_MS = 30 * 60e3;
+  if (blockTsMs > createdAtMs + QUOTE_LOCK_MS) {
+    return { ok: false, status: 400, error: "该笔链上转账已超出下单后 30 分钟锁价有效期，为防汇率波动争议已停止自动入队，请联系客服人工核账" };
+  }
+  const snapCfg = normalizeCfg(Object.assign({}, cfg, order.rateSnap));
+  const finalQuote = calcAssetQuote("DAI", creditedAmt, { DAI: 1 }, snapCfg);
+
+  // 6) 最终实收报价完整风控复检（按不可变下单门槛 snapCfg 校验，确保已登记到账订单的 KV 镜像修复永不被实时调参卡死！）
+  const origCnhCap = Number(order.quote && order.quote.cnhNet || 0);
+  if (!Number.isFinite(finalQuote.cnhNet) || !(finalQuote.cnhNet > 0)) {
+    return { ok: false, status: 400, error: "最终人民币报价异常，禁止自动入队" };
+  }
+  if (finalQuote.equivUsdt < snapCfg.minUsdt) {
+    return { ok: false, status: 400, error: "实收折合 $" + finalQuote.equivUsdt.toFixed(2) + " 低于下单时最低起兑金额 $" + snapCfg.minUsdt };
+  }
+  if (finalQuote.equivUsdt > snapCfg.maxUsdt || actualAmt > snapCfg.maxUsdt) {
+    return { ok: false, status: 400, error: "实收折合 $" + Math.max(finalQuote.equivUsdt, actualAmt).toFixed(2) + " 超过下单时单笔风控上限 $" + snapCfg.maxUsdt + "，请转人工核账" };
+  }
+  if (snapCfg.minCnh > 0 && finalQuote.cnhNet < snapCfg.minCnh) {
+    return { ok: false, status: 400, error: "实收折合人民币 ¥" + finalQuote.cnhNet.toFixed(2) + " 低于下单时最低起兑 ¥" + snapCfg.minCnh + "，请转人工核账" };
+  }
+  if (origCnhCap > 0 && finalQuote.cnhNet > origCnhCap + 0.01) {
+    return { ok: false, status: 400, error: "最终报价超过下单锁定金额，已安全拦截自动入队" };
   }
 
   const now = Date.now();
   order.txHash = txHash;
-  order.fromAddr = low(actualFrom || rc.from || "");
-  if (!order.wallet && isAddr(order.fromAddr)) order.wallet = order.fromAddr;
-  order.tokenAmt = actualAmt;
-  order.tokenPriceUsd = finalQuote.tokenPriceUsd;
+  order.fromAddr = boundWallet;
+  order.orderedAmt = orderedAmt;
+  order.actualAmt = actualAmt;
+  order.creditedAmt = creditedAmt;
+  order.excessAmt = excessAmt;
+  order.tokenAmt = creditedAmt;
+  order.tokenPriceUsd = 1;
   order.usdt = finalQuote.equivUsdt;
   order.quote = finalQuote;
   order.chainVerified = true;
@@ -611,18 +725,111 @@ async function verifyAnubisOrderTx(kv, db, env, cfg, order, rawTx, prices) {
   order.status = "usdt_received";
   order.txSubmittedAt = now;
   order.updatedAt = now;
+  if (excessAmt > 0) {
+    const exNote = "含超付差额 " + excessAmt + " DAI（实收 " + actualAmt + " / 计价 " + creditedAmt + "，需人工核账退回）";
+    order.adminNote = order.adminNote ? (order.adminNote + "；" + exNote) : exNote;
+  }
 
-  // 严格顺序：1) D1 原子唯一声明 (ANUBIS, txHash) + 入活跃队列；2) 写 KV K_TX 防重放镜像；3) 写 KV 订单主体
-  const claimRes = await claimTxAndQueueD1(db, "ANUBIS", txHash, order.id, "usdt_received", order.createdAt, now);
-  if (!claimRes.ok) return claimRes;
-  await kv.put(K_TX("ANUBIS", txHash), order.id);
-  await kv.put(K_ORD(order.id), JSON.stringify(order));
+  // 严格顺序 + D1 原子 CAS 串行化写入（杜绝并发核验 A/B 交错覆盖已推进至 baxs_processing/done 的 KV 镜像）：
+  // 1) D1 首次 INSERT OR IGNORE 仅允许唯一胜出请求占有写 KV 镜像权；并发重复请求看到 <5s 内已有同单登记即拒绝写 KV；
+  //    超过 5s 的真实 KV 失败重试需通过 D1 claimed_at CAS + cnh_locks 未认领/非终态校验获得唯一修复权；
+  // 2) 写 KV K_ORD 前再次复读 D1 cnh_locks 与最新 KV 订单，确认未推进至履约/终态后再落盘（失败返回 503 + recoverableOrderId）。
+  let claimMode = "fresh";
+  try {
+    const lockBlockSql = "NOT EXISTS (SELECT 1 FROM cnh_locks WHERE order_id = ? AND (state IN ('done', 'refunded', 'cancelled', 'submitting') OR (state = 'claimed' AND expires_at > ?)))";
+    const insRes = await db.prepare(
+      "INSERT INTO cnh_tx_claims (net, tx_hash, order_id, claimed_at) " +
+      "SELECT 'ANUBIS', ?, ?, ? WHERE " + lockBlockSql + " " +
+      "ON CONFLICT(net, tx_hash) DO NOTHING"
+    ).bind(txHash, order.id, now, order.id, now).run();
+    if (!insRes || !insRes.meta || insRes.meta.changes !== 1) {
+      const existing = await db.prepare("SELECT order_id, claimed_at FROM cnh_tx_claims WHERE net = 'ANUBIS' AND tx_hash = ?").bind(txHash).first();
+      if (existing && existing.order_id && existing.order_id !== order.id) {
+        return { ok: false, status: 409, error: "该笔交易哈希已绑定过订单 " + existing.order_id + "，不能重复使用" };
+      }
+      if (!existing || existing.order_id !== order.id) {
+        return { ok: false, status: 409, error: "该订单已被认领、确认到账或进入打款/终态，无法登记该交易哈希" };
+      }
+      // 同单同哈希已存在：检查最新 KV 与 D1 锁，避免并发请求覆盖已推进状态
+      const [freshOrd, curLock] = await Promise.all([
+        kv.get(K_ORD(order.id), "json").catch(() => null),
+        db.prepare("SELECT state, expires_at, prev_status FROM cnh_locks WHERE order_id = ?").bind(order.id).first()
+      ]);
+      if (curLock && (curLock.state === "submitting" || curLock.state === "done" || curLock.state === "refunded" || curLock.state === "cancelled" || (curLock.state === "claimed" && Number(curLock.expires_at) > now))) {
+        return { ok: false, status: 409, error: "该订单已被认领、确认到账或进入打款/终态，禁止旧核验覆盖" };
+      }
+      if (freshOrd && freshOrd.chainVerified && freshOrd.status !== "pending_usdt") {
+        return { ok: true, order: freshOrd };
+      }
+      const prevClaimedAt = Number(existing.claimed_at || 0);
+      if (now - prevClaimedAt < 5000) {
+        return { ok: false, status: 409, recoverableOrderId: order.id, error: "链上到账正在并发同步中，请 5 秒后刷新或重试" };
+      }
+      // 超过 5 秒的 KV 失败恢复：通过 claimed_at CAS 原子租约确保同一时刻仅 1 个恢复请求可写 K_ORD
+      const casRes = await db.prepare(
+        "UPDATE cnh_tx_claims SET claimed_at = ? WHERE net = 'ANUBIS' AND tx_hash = ? AND order_id = ? AND claimed_at = ? AND " + lockBlockSql
+      ).bind(now, txHash, order.id, prevClaimedAt, order.id, now).run();
+      if (!casRes || !casRes.meta || casRes.meta.changes !== 1) {
+        return { ok: false, status: 409, recoverableOrderId: order.id, error: "订单核验状态正在并发同步，请稍后刷新核对" };
+      }
+      claimMode = "cas_repair";
+    }
+    const qRes = await db.prepare(
+      "INSERT INTO cnh_active_orders (order_id, status, created_at, updated_at) " +
+      "SELECT ?, 'usdt_received', ?, ? WHERE EXISTS (SELECT 1 FROM cnh_tx_claims WHERE net = 'ANUBIS' AND tx_hash = ? AND order_id = ? AND claimed_at = ?) " +
+      "AND " + lockBlockSql + " " +
+      "ON CONFLICT(order_id) DO UPDATE SET status = 'usdt_received', updated_at = excluded.updated_at " +
+      "WHERE cnh_active_orders.status IN ('pending_usdt', 'paid_usdt', 'usdt_received')"
+    ).bind(order.id, createdAtMs, now, txHash, order.id, now, order.id, now).run();
+    if (!qRes || !qRes.meta || qRes.meta.changes !== 1) {
+      return { ok: false, status: 409, error: "该订单在入队瞬间已被认领或进入打款/终态，已安全阻止覆盖" };
+    }
+  } catch (e) {
+    if (/UNIQUE/i.test(String(e))) {
+      return { ok: false, status: 409, error: "该 Anubis 订单已绑定过其他到账交易哈希，禁止并发覆盖核验" };
+    }
+    return { ok: false, status: 503, recoverableOrderId: order.id, error: "D1 交易归属原子登记异常，请稍后重试" };
+  }
+
+  // 写 KV 镜像前最终复读 D1 权威锁与最新 KV 状态（绝不覆写已进入 baxs_processing / done / refunded / cancelled 的订单！）
+  try {
+    const [postLock, freshKv] = await Promise.all([
+      db.prepare("SELECT state, expires_at, prev_status FROM cnh_locks WHERE order_id = ?").bind(order.id).first(),
+      kv.get(K_ORD(order.id), "json")
+    ]);
+    if (postLock && (postLock.state === "submitting" || postLock.state === "done" || postLock.state === "refunded" || postLock.state === "cancelled" || (postLock.state === "claimed" && Number(postLock.expires_at) > Date.now()))) {
+      return { ok: false, status: 409, error: "订单已被打款引擎认领或推进至终态，已跳过旧镜像覆盖" };
+    }
+    if (freshKv && (freshKv.status === "baxs_processing" || freshKv.status === "done" || freshKv.status === "refunded" || freshKv.status === "cancelled")) {
+      return { ok: false, status: 409, error: "订单状态已推进至 " + freshKv.status + "，已跳过旧镜像覆盖" };
+    }
+    await kv.put(K_TX("ANUBIS", txHash), order.id);
+    await kv.put(K_ORD(order.id), JSON.stringify(order));
+  } catch (e) {
+    return {
+      ok: false,
+      status: 503,
+      recoverableOrderId: order.id,
+      error: "链上到账已安全登记至 D1（" + claimMode + "），KV 镜像写入临时异常，请点击「立即核验到账」重试同步（绝不重复扣款）"
+    };
+  }
+  // 仅在 KV 镜像落盘成功后同步更新 unlocked 锁行 prev_status，绝不在 KV 失败前提前自锁重试路径
+  try {
+    const lockVer = crypto.randomUUID();
+    await db.prepare(
+      "UPDATE cnh_locks SET prev_status = 'usdt_received', op_ver = ?, updated_at = ? " +
+      "WHERE order_id = ? AND state = 'unlocked' AND COALESCE(baxs_ref, '') = '' " +
+      "AND EXISTS (SELECT 1 FROM cnh_tx_claims WHERE net = 'ANUBIS' AND tx_hash = ? AND order_id = ?)"
+    ).bind(lockVer, Date.now(), order.id, txHash, order.id).run();
+  } catch (e) {}
 
   try {
+    const fx = getCnhFxWindow(now);
     const msg = "✅ Anubis 链上已自动核验到账 · " + order.id + "\n" +
-      "实收：" + actualAmt + " " + tok.sym + "（折合 $" + finalQuote.equivUsdt.toFixed(2) + "）→ 预计打款 ¥" + finalQuote.cnhNet.toFixed(2) + " CNH\n" +
-      "银行：" + (order.recipient ? order.recipient.bankName : "—") + " · 区块 #" + order.chainBlock + "\n" +
-      "资产已进 Anubis 专户，等待 BAXS 7×24 自动打款。";
+      "实收：" + actualAmt + " " + tok.sym + (excessAmt > 0 ? ("（计价 " + creditedAmt + "，⚠️ 超付差额 " + excessAmt + " DAI 需核账）") : "") +
+      "（折合 $" + finalQuote.equivUsdt.toFixed(2) + "）→ 预计打款 ¥" + finalQuote.cnhNet.toFixed(2) + " CNH\n" +
+      "银行：" + (order.recipient ? order.recipient.bankName : "—") + " · 区块 #" + order.chainBlock + " · " + (fx.open ? "实时出金时段" : "排队中（下个工作日 09:30 出金）") + "\n" +
+      "资产已进 Anubis 专户，等待后台合规出金。";
     await alertOwner(env, kv, "cnh:anubis:" + order.id, 300, msg, "#/cnh/admin", true);
   } catch (e) {}
 
@@ -636,11 +843,10 @@ export async function onRequestGet({ request, env }) {
 
   const url = new URL(request.url);
   const hdrKey = request.headers.get("x-key") || "";
-  const reqKey = hdrKey || url.searchParams.get("key") || "";
   const wantAdmin = url.searchParams.get("admin") === "1";
   const wantBot = url.searchParams.get("bot") === "1";
 
-  if (wantAdmin && !(await keyOk(env, reqKey))) return J({ ok: false, error: "管理口令不对" }, 403);
+  if (wantAdmin && !(await keyOk(env, hdrKey))) return J({ ok: false, error: "管理口令不对（仅限 x-key 请求头）" }, 403);
   if (wantBot && !(await botKeyOk(env, hdrKey))) return J({ ok: false, error: "机器人密钥不对（仅限 x-key 请求头）" }, 403);
 
   const [effCfg, prices] = await Promise.all([loadEffectiveCfg(kv, db, false), getAnubisPrices(kv)]);
@@ -755,7 +961,7 @@ export async function onRequestGet({ request, env }) {
     return J({
       ok: true,
       now: Date.now(),
-      cfg: buildPublicCfg(adminBase, prices),
+      cfg: buildPublicCfg(adminBase, prices, true),
       effectiveCfg: pubCfg,
       prices,
       fxWindow,
@@ -810,100 +1016,99 @@ export async function onRequestPost({ request, env }) {
   const kv = env.TEAM_KV;
   const db = env.CNH_DB || null;
   if (!kv) return J({ ok: false, error: "KV 未配置" }, 500);
-  let b = {};
+  let b = null;
   try { b = await request.json(); } catch (e) { return J({ ok: false, error: "请求体不是有效 JSON" }, 400); }
+  if (!b || typeof b !== "object" || Array.isArray(b)) {
+    return J({ ok: false, error: "请求体必须是 JSON 对象" }, 400);
+  }
 
   const action = String(b.action || "");
   const hdrKey = request.headers.get("x-key") || "";
 
-  // 1) 创建直转人民币订单
+  // 1) 创建直转人民币订单（一期强制 Anubis DAI + EIP-191 钱包归属签名 + D1 必选 + 严格黑名单 fail-closed）
   if (action === "create") {
+    if (!db) return J({ ok: false, error: "CNH_DB 未绑定，暂停接单（fail-closed）" }, 503);
     let cfg;
     try { cfg = await loadEffectiveCfg(kv, db, true); } catch (e) { return J({ ok: false, error: "配置存储读取异常，请稍后重试" }, 503); }
     if (cfg.paused) return J({ ok: false, error: "通道当前已暂停接单，请稍后再试" }, 403);
     const net = String(b.net || "").toUpperCase();
     if (!isValidNet(net)) return J({ ok: false, error: "不支持的网络类型" }, 400);
+    if (net !== "ANUBIS") {
+      return J({ ok: false, error: "一期合规出金通道仅开放 Anubis 链 DAI 直收，暂不接收外部公链 USDT，杜绝外部黑 U 风险" }, 400);
+    }
+    if (!cfg.anubisEnabled || !isAddr(cfg.anubisAddr)) {
+      return J({ ok: false, error: "Anubis 链直兑暂未开启，请先在后台 #/cnh/admin 配置 Anubis 收款钱包" }, 400);
+    }
 
     const wallet = isAddr(b.wallet) ? low(b.wallet) : "";
-    if (wallet) {
-      const bl = await loadBlacklist(kv);
-      const blk = getRefundBlockInfo(wallet, bl);
-      if (blk) return J({ ok: false, error: "该钱包已列入安全冻结/黑客黑名单，禁止使用法币兑付通道。" }, 403);
+    if (!wallet) {
+      return J({ ok: false, error: "请先连接您的 Anubis 付款钱包并完成归属签名后再下单" }, 400);
+    }
+
+    let bl;
+    try {
+      bl = await loadBlacklist(kv, true);
+    } catch (e) {
+      return J({ ok: false, error: "风控黑名单读取异常，暂停接单，请稍后重试" }, 503);
+    }
+    if (getRefundBlockInfo(wallet, bl)) {
+      return J({ ok: false, error: "该钱包已列入安全冻结/黑客黑名单，禁止使用法币兑付通道。" }, 403);
     }
 
     const vr = validateRecipient(b.recipient || b);
     if (!vr.ok) return J({ ok: false, error: vr.error }, 400);
 
-    let asset = "USDT";
-    let tokenAmt = 0;
-    let depositAddr = "";
-    let quote = null;
-
-    if (net === "ANUBIS") {
-      if (!cfg.anubisEnabled || !isAddr(cfg.anubisAddr)) {
-        return J({ ok: false, error: "Anubis 链直兑暂未开启，请先在后台 #/cnh/admin 配置 Anubis 收款钱包" }, 400);
-      }
-      asset = normalizeAsset(b.asset || "DAI");
-      if (!isValidAnubisAsset(asset)) return J({ ok: false, error: "Anubis 链仅支持 DAI / AiLGNS / LGNS" }, 400);
-      tokenAmt = round6(Number(b.tokenAmt != null ? b.tokenAmt : b.amount));
-      if (!(tokenAmt > 0)) return J({ ok: false, error: "请输入大于 0 的 " + asset + " 数量" }, 400);
-      const prices = await getAnubisPrices(kv);
-      if (asset !== "DAI" && !(Number(prices[asset]) > 0)) {
-        return J({ ok: false, error: "暂时读不到 " + asset + " 链上实时价格，请稍后重试" }, 503);
-      }
-      quote = calcAssetQuote(asset, tokenAmt, prices, cfg);
-      if (quote.equivUsdt < cfg.minUsdt) {
-        return J({ ok: false, error: "折合金额 $" + quote.equivUsdt.toFixed(2) + " 低于最低起兑金额 $" + cfg.minUsdt }, 400);
-      }
-      if (quote.equivUsdt > cfg.maxUsdt) {
-        return J({ ok: false, error: "折合金额 $" + quote.equivUsdt.toFixed(2) + " 超过单笔上限 $" + cfg.maxUsdt }, 400);
-      }
-      depositAddr = cfg.anubisAddr;
-    } else {
-      depositAddr = cfg.addrs[net] || "";
-      if (!depositAddr) {
-        return J({ ok: false, error: net + " 充币地址尚未在后台配置，请先到 #/cnh/admin 填入 BAXS 充币地址" }, 400);
-      }
-      const usdt = round2(Number(b.usdt != null ? b.usdt : b.tokenAmt));
-      if (!(usdt >= cfg.minUsdt)) return J({ ok: false, error: "最低测试金额为 " + cfg.minUsdt + " USDT" }, 400);
-      if (usdt > cfg.maxUsdt) return J({ ok: false, error: "单笔上限为 " + cfg.maxUsdt + " USDT" }, 400);
-      asset = "USDT";
-      tokenAmt = usdt;
-      quote = calcAssetQuote("USDT", usdt, { USDT: 1 }, cfg);
+    const asset = normalizeAsset(b.asset || "DAI");
+    if (asset !== "DAI") {
+      return J({ ok: false, error: "一期合规出金通道仅直收 Anubis 链 DAI；持有 AiLGNS / LGNS 请先在站内 OTC 一键秒换为 DAI 后再发起出金" }, 400);
+    }
+    const tokenAmt = round6(Number(b.tokenAmt != null ? b.tokenAmt : b.amount));
+    if (!Number.isFinite(tokenAmt) || !(tokenAmt > 0)) {
+      return J({ ok: false, error: "请输入大于 0 的 DAI 数量" }, 400);
     }
 
-    let txHash = "";
-    if (net !== "ANUBIS" && b.txHash && String(b.txHash).trim()) {
-      if (!isValidChainTx(net, b.txHash)) {
-        return J({ ok: false, error: net + " 交易哈希格式不对，请留空先下单，转出后再提交" }, 400);
-      }
-      txHash = normalizeChainTx(net, b.txHash);
-      if (db) {
-        let d1Claim = null;
-        try {
-          d1Claim = await db.prepare("SELECT order_id FROM cnh_tx_claims WHERE net = ? AND tx_hash = ?").bind(net, txHash).first();
-        } catch (e) {
-          return J({ ok: false, error: "D1 防重放表读取异常，请稍后重试" }, 503);
-        }
-        if (d1Claim && d1Claim.order_id) {
-          return J({ ok: false, error: "该笔转账哈希已绑定过测试单 " + d1Claim.order_id + "，不能重复使用" }, 409);
-        }
-      }
-      const dup = await kv.get(K_TX(net, txHash));
-      if (dup) return J({ ok: false, error: "该笔转账哈希已绑定过测试单 " + dup + "，不能重复使用" }, 409);
-    }
-
+    // 强制校验 EIP-191 钱包归属签名（绑定站点 + 收款专户 + 付款钱包 + 转出数量 + 完整 5 项银行卡 + 5 分钟有效时间戳）
     const now = Date.now();
+    const depositAddr = cfg.anubisAddr;
+    const sigTs = Math.floor(Number(b.sigTs || 0));
+    const sig = String(b.sig || "").trim();
+    if (!Number.isFinite(sigTs) || Math.abs(Math.floor(now / 1000) - sigTs) > 300) {
+      return J({ ok: false, error: "钱包签名时间戳已过期或无效，请重新确认签名" }, 400);
+    }
+    const expectedSignText = buildCnhOrderSignText(wallet, tokenAmt, vr.recipient, sigTs, depositAddr);
+    let recovered = null;
+    try { recovered = recoverAddress(expectedSignText, sig); } catch (e) { recovered = null; }
+    if (!recovered || low(recovered) !== wallet) {
+      return J({ ok: false, error: "付款钱包归属签名校验失败，请使用本人付款钱包重新签名确认" }, 403);
+    }
+
+    const quote = calcAssetQuote("DAI", tokenAmt, { DAI: 1 }, cfg);
+    if (!Number.isFinite(quote.cnhNet) || !(quote.cnhNet > 0)) {
+      return J({ ok: false, error: "实时报价异常，请稍后重试" }, 400);
+    }
+    if (quote.equivUsdt < cfg.minUsdt) {
+      return J({ ok: false, error: "折合金额 $" + quote.equivUsdt.toFixed(2) + " 低于最低起兑金额 $" + cfg.minUsdt }, 400);
+    }
+    if (quote.equivUsdt > cfg.maxUsdt) {
+      return J({ ok: false, error: "折合金额 $" + quote.equivUsdt.toFixed(2) + " 超过单笔风控上限 $" + cfg.maxUsdt }, 400);
+    }
+    if (cfg.minCnh > 0 && !(quote.cnhNet >= cfg.minCnh)) {
+      return J({
+        ok: false,
+        error: "预计实到人民币 ¥" + quote.cnhNet.toFixed(2) + "，单笔最低起兑为 ¥" + cfg.minCnh + " 人民币"
+      }, 400);
+    }
+
     let id = makeOrderId(now);
     if (await kv.get(K_ORD(id))) id = makeOrderId(now + 1000);
 
     const order = {
       id,
-      status: txHash ? "paid_usdt" : "pending_usdt",
-      net,
-      asset,
+      status: "pending_usdt",
+      net: "ANUBIS",
+      asset: "DAI",
       tokenAmt,
-      tokenPriceUsd: quote.tokenPriceUsd,
+      tokenPriceUsd: 1,
       usdt: quote.equivUsdt,
       depositAddr,
       quote,
@@ -914,57 +1119,41 @@ export async function onRequestPost({ request, env }) {
         cryptoFeeBps: cfg.cryptoFeeBps,
         usdToCnh: cfg.usdToCnh,
         rmbTransferFee: cfg.rmbTransferFee,
-        platformFeeBps: cfg.platformFeeBps
+        platformFeeBps: cfg.platformFeeBps,
+        daiCapBps: cfg.daiCapBps,
+        platformCapBps: cfg.platformCapBps,
+        minUsdt: cfg.minUsdt,
+        minCnh: cfg.minCnh,
+        maxUsdt: cfg.maxUsdt
       },
-      txHash,
+      txHash: "",
       chainVerified: false,
       chainBlock: 0,
       fromAddr: "",
       wallet,
+      walletVerified: true,
       recipient: vr.recipient,
       baxsRef: "",
       actualCnh: 0,
       adminNote: "",
       createdAt: now,
-      txSubmittedAt: txHash ? now : 0,
+      txSubmittedAt: 0,
       updatedAt: now,
       doneAt: 0
     };
 
-    if (txHash) {
-      if (!db) return J({ ok: false, error: "CNH_DB 未绑定，暂禁止附带交易哈希下单（fail-closed）" }, 503);
-      // 先持久化 pending_usdt 订单主体到 KV（确保任何后续步骤失败后原单均可查可修复），再原子占领 D1 交易归属并升级为 paid_usdt
-      const pendingOrder = Object.assign({}, order, { status: "pending_usdt", txHash: "", txSubmittedAt: 0 });
-      await saveOrder(kv, null, pendingOrder, true, false);
-      const claimRes = await claimTxAndQueueD1(db, net, txHash, id, order.status, now, now, false);
-      if (!claimRes.ok) {
-        // 仅在明确确认 D1 未落盘归属(409)时清理临时 KV；503/未知异常保留 pendingOrder 并返回 orderId 供幂等恢复！
-        if (claimRes.status === 409) {
-          try { await kv.delete(K_ORD(id)); } catch (e) {}
-          return J({ ok: false, error: claimRes.error }, 409);
-        }
-        return J({ ok: false, error: claimRes.error, recoverableOrderId: id }, claimRes.status || 503);
-      }
-      try {
-        await kv.put(K_TX(net, txHash), id);
-        await kv.put(K_ORD(id), JSON.stringify(order));
-      } catch (e) {
-        return J({ ok: false, error: "订单镜像写入失败，可凭原单号重试恢复", recoverableOrderId: id }, 503);
-      }
-    } else {
-      try {
-        await saveOrder(kv, db, order, true, !!db);
-      } catch (e) {
-        return J({ ok: false, error: "D1 订单队列写入失败，请稍后重试" }, 503);
-      }
+    try {
+      await saveOrder(kv, db, order, true, true);
+    } catch (e) {
+      return J({ ok: false, error: "D1 订单队列写入失败，请稍后重试" }, 503);
     }
 
-    if (net !== "ANUBIS" || b.manual) {
+    if (b.manual) {
       try {
         const fx = getCnhFxWindow(now);
-        const msg = "💴 新直转人民币单 " + id + "\n" +
-          "资产：" + tokenAmt + " " + asset + "（" + net + "，折合 $" + quote.equivUsdt.toFixed(2) + "）→ 预计 ¥" + quote.cnhNet.toFixed(2) + " CNH\n" +
-          "银行：" + vr.recipient.bankName + " · 窗口：" + (fx.open ? "开放中" : "08:00-09:00 HKT 休市") + "\n" +
+        const msg = "💴 新合规出金单 " + id + "\n" +
+          "资产：" + tokenAmt + " DAI（Anubis，折合 $" + quote.equivUsdt.toFixed(2) + "）→ 预计 ¥" + quote.cnhNet.toFixed(2) + " CNH\n" +
+          "银行：" + vr.recipient.bankName + " · 时段：" + (fx.open ? "工作日实时出金" : "排队中（下个工作日 09:30 出金）") + "\n" +
           "请到 #/cnh/admin 查看处理进度。";
         await alertOwner(env, kv, "cnh:new:" + id, 600, msg, "#/cnh/admin", true);
       } catch (e) {}
@@ -977,6 +1166,7 @@ export async function onRequestPost({ request, env }) {
   if (action === "verify_anubis") {
     const id = String(b.orderId || "").trim().toUpperCase();
     if (!RE_ORDER_ID.test(id)) return J({ ok: false, error: "订单号格式不对" }, 400);
+    if (!db) return J({ ok: false, error: "CNH_DB 未绑定，暂停链上到账核验（fail-closed）" }, 503);
     const order = await kv.get(K_ORD(id), "json").catch(() => null);
     if (!order || !order.id) return J({ ok: false, error: "找不到该订单" }, 404);
     if (order.net !== "ANUBIS") return J({ ok: false, error: "非 Anubis 链订单，请使用普通哈希提交" }, 400);
@@ -984,17 +1174,39 @@ export async function onRequestPost({ request, env }) {
       // 幂等修复：确保 D1 cnh_tx_claims 与 KV K_TX 均已落盘（若订单已进入打款或终态仍返回 ok）
       if (order.txHash) {
         const rep = await claimTxAndQueueD1(db, "ANUBIS", normalizeChainTx("ANUBIS", order.txHash), order.id, order.status, order.createdAt, Date.now(), true);
-        if (!rep.ok) return J({ ok: false, error: rep.error }, rep.status || 503);
-        await kv.put(K_TX("ANUBIS", normalizeChainTx("ANUBIS", order.txHash)), order.id);
+        if (!rep.ok) return J({ ok: false, error: rep.error, recoverableOrderId: order.id }, rep.status || 503);
+        try {
+          await kv.put(K_TX("ANUBIS", normalizeChainTx("ANUBIS", order.txHash)), order.id);
+        } catch (e) {
+          return J({ ok: false, error: "KV 交易镜像写入临时失败，请稍后重试核验", recoverableOrderId: order.id }, 503);
+        }
       }
       return J({ ok: true, order: maskOrderPublic(order) });
     }
-    if (order.status === "done" || order.status === "refunded" || order.status === "cancelled") {
-      return J({ ok: false, error: "该历史订单已处于终态（" + order.status + "），禁止再次核验覆盖" }, 409);
+    let lk = null;
+    try {
+      lk = await db.prepare("SELECT state, expires_at, prev_status FROM cnh_locks WHERE order_id = ?").bind(id).first();
+    } catch (e) {
+      return J({ ok: false, error: "D1 锁状态读取异常，已安全暂停核验", recoverableOrderId: id }, 503);
     }
-    const [cfg, prices] = await Promise.all([loadEffectiveCfg(kv, db, true), getAnubisPrices(kv)]);
+    if (lk && (lk.state === "submitting" || lk.state === "done" || lk.state === "refunded" || lk.state === "cancelled" || (lk.state === "claimed" && Number(lk.expires_at) > Date.now()) || (lk.state === "unlocked" && lk.prev_status === "usdt_received" && (order.status !== "pending_usdt" || order.chainVerified)))) {
+      return J({ ok: false, error: "该订单已被认领、确认到账或进入打款/终态，禁止再次核验覆盖" }, 409);
+    }
+    if (order.status === "baxs_processing" || order.status === "done" || order.status === "refunded" || order.status === "cancelled") {
+      return J({ ok: false, error: "该订单已处于处理中或终态（" + order.status + "），禁止再次核验覆盖" }, 409);
+    }
+    let cfg, prices;
+    try {
+      [cfg, prices] = await Promise.all([loadEffectiveCfg(kv, db, true), getAnubisPrices(kv)]);
+    } catch (e) {
+      return J({ ok: false, error: "配置存储读取异常，请稍后重试" }, 503);
+    }
     const res = await verifyAnubisOrderTx(kv, db, env, cfg, order, b.txHash, prices);
-    if (!res.ok) return J({ ok: false, error: res.error }, res.status || 400);
+    if (!res.ok) {
+      const errBody = { ok: false, error: res.error };
+      if (res.recoverableOrderId) errBody.recoverableOrderId = res.recoverableOrderId;
+      return J(errBody, res.status || 400);
+    }
     return J({ ok: true, order: maskOrderPublic(res.order) });
   }
 
@@ -1011,7 +1223,7 @@ export async function onRequestPost({ request, env }) {
     } catch (e) {
       return J({ ok: false, error: "D1 锁状态读取异常，已安全拒绝修改交易哈希" }, 503);
     }
-    if (lk && (lk.state === "submitting" || lk.state === "done" || lk.state === "refunded" || lk.state === "cancelled" || (lk.state === "claimed" && Number(lk.expires_at) > Date.now()) || (lk.state === "unlocked" && lk.prev_status === "usdt_received"))) {
+    if (lk && (lk.state === "submitting" || lk.state === "done" || lk.state === "refunded" || lk.state === "cancelled" || (lk.state === "claimed" && Number(lk.expires_at) > Date.now()) || (lk.state === "unlocked" && lk.prev_status === "usdt_received" && (order.net !== "ANUBIS" || order.status !== "pending_usdt" || order.chainVerified)))) {
       return J({ ok: false, error: "该订单已被认领、确认到账或进入打款/终态，无法再修改交易哈希" }, 409);
     }
     if (order.status === "baxs_processing" || order.status === "done" || order.status === "refunded" || order.status === "cancelled") {
@@ -1022,9 +1234,18 @@ export async function onRequestPost({ request, env }) {
       if (order.chainVerified) {
         return J({ ok: false, error: "该 Anubis 订单已完成链上到账核验，禁止修改交易哈希" }, 409);
       }
-      const [cfg, prices] = await Promise.all([loadEffectiveCfg(kv, db, true), getAnubisPrices(kv)]);
+      let cfg, prices;
+      try {
+        [cfg, prices] = await Promise.all([loadEffectiveCfg(kv, db, true), getAnubisPrices(kv)]);
+      } catch (e) {
+        return J({ ok: false, error: "配置存储读取异常，请稍后重试" }, 503);
+      }
       const res = await verifyAnubisOrderTx(kv, db, env, cfg, order, b.txHash, prices);
-      if (!res.ok) return J({ ok: false, error: res.error }, res.status || 400);
+      if (!res.ok) {
+        const errBody = { ok: false, error: res.error };
+        if (res.recoverableOrderId) errBody.recoverableOrderId = res.recoverableOrderId;
+        return J(errBody, res.status || 400);
+      }
       return J({ ok: true, order: maskOrderPublic(res.order) });
     }
 
@@ -1689,6 +1910,7 @@ export async function onRequestPost({ request, env }) {
       daiCapBps: b.daiCapBps !== undefined ? b.daiCapBps : baseCfg.daiCapBps,
       platformCapBps: b.platformCapBps !== undefined ? b.platformCapBps : baseCfg.platformCapBps,
       minUsdt: b.minUsdt !== undefined ? b.minUsdt : baseCfg.minUsdt,
+      minCnh: b.minCnh !== undefined ? b.minCnh : baseCfg.minCnh,
       maxUsdt: b.maxUsdt !== undefined ? b.maxUsdt : baseCfg.maxUsdt,
       addrs,
       paused: b.paused !== undefined ? !!b.paused : baseCfg.paused,
@@ -1700,7 +1922,7 @@ export async function onRequestPost({ request, env }) {
     }
     await kv.put(K_CFG, JSON.stringify(nextCfg));
     const prices = await getAnubisPrices(kv);
-    return J({ ok: true, cfg: buildPublicCfg(nextCfg, prices), prices });
+    return J({ ok: true, cfg: buildPublicCfg(nextCfg, prices, true), prices });
   }
 
   // 5) 站长手动更新订单履约状态（与机器人通过同一 D1 cnh_locks + op_ver 原子互斥，冲突时 0 队列副作用）
