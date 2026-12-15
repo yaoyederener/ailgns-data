@@ -49,8 +49,25 @@
   var SWR_KEY = "lpmatch-swr-v2";
   var KEY_CACHE = "lpmatch-akey";
   var CFG_GUARD_KEY = "lpmatch-cfg-guard-v1";
+  var CLAIM_TX_CACHE_KEY = "lpmatch-claim-txs-v1";
+  var ACT_TX_CACHE_KEY = "lpmatch-act-txs-v1";
   var pendRfShowAll = false;
+  var resyncPreview = null; // { unlockTx, summary }
   var qListOpen = {}; // { [batchId]: visibleLimit }
+
+  function loadTxCache(key) {
+    try {
+      var arr = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(arr) ? arr.filter(function (x) { return /^0x[0-9a-fA-F]{64}$/.test(String(x || "")); }).slice(-40) : [];
+    } catch (e) { return []; }
+  }
+  function pushTxCache(key, hash) {
+    var h = low(hash || "");
+    if (!/^0x[0-9a-f]{64}$/.test(h)) return;
+    var arr = loadTxCache(key);
+    if (arr.indexOf(h) < 0) arr.push(h);
+    try { localStorage.setItem(key, JSON.stringify(arr.slice(-40))); } catch (e) {}
+  }
   var cachedEpoch = { val: 0, at: 0 };
 
   var pageId = 0, account = null, hooked = false, busy = false;
@@ -3248,7 +3265,14 @@
         var p = POOL_MAP[pids[i++]];
         say("🌾 [" + i + "/" + pids.length + "] 正在领取 " + p.name + " 官方排放…", "");
         return K().send(GAUGE_MGR, SEL.claim + u(p.pair), function (m) { say(m, ""); }, T("领取") + " " + p.name + " " + T("排放")).then(function (tx) {
-          lastTx = (tx && (tx.transactionHash || (typeof tx === "string" ? tx : ""))) || lastTx;
+          var th = (tx && (tx.transactionHash || (typeof tx === "string" ? tx : ""))) || "";
+          if (th) {
+            lastTx = th;
+            pushTxCache(CLAIM_TX_CACHE_KEY, th);
+            if (adminKeyInput) {
+              signAdminPayload("record_gauge_claim", th.slice(0, 12), { claimTx: th }).then(postApi).catch(function () {});
+            }
+          }
           return claimNext();
         });
       }
@@ -3943,7 +3967,7 @@
       lockDays: Math.round(Number(dEl ? dEl.value : (cur.lockDays || 30))),
       settleEveryDays: Math.round(Number(sEl ? sEl.value : (cur.settleEveryDays || 3))),
       paused: pEl ? !!pEl.checked : !!cur.paused,
-      autoMatchVault: amEl ? !!amEl.checked : (cur.autoMatchVault !== false),
+      autoMatchVault: amEl ? !!amEl.checked : (cur.autoMatchVault === true),
       matchPriority: prEl ? prEl.value : (cur.matchPriority || "lgns_first")
     }).then(postApi).then(function (res) {
       busy = false; cfgEditOpen = false;
@@ -4528,6 +4552,12 @@
       return K().send(GAUGE_MGR, SEL.claim + u(p.pair), function (m) { say(m, ""); }, T("领取") + " " + p.name + " " + T("排放"));
     }).then(function (tx) {
       var txh = (tx && (tx.transactionHash || (typeof tx === "string" ? tx : ""))) || "";
+      if (txh) {
+        pushTxCache(CLAIM_TX_CACHE_KEY, txh);
+        if (adminKeyInput) {
+          signAdminPayload("record_gauge_claim", txh.slice(0, 12), { claimTx: txh }).then(postApi).catch(function () {});
+        }
+      }
       busy = false;
       say("✅ " + p.name + " " + T("收益已领入涡轮，现在点下一步垫 DAI 激活涡轮！"), "ok", txh);
       return refreshAll();
@@ -4554,8 +4584,14 @@
         });
     }).then(function (tx) {
       var txh = (tx && (tx.transactionHash || (typeof tx === "string" ? tx : ""))) || "";
+      if (txh) {
+        pushTxCache(ACT_TX_CACHE_KEY, txh);
+        if (adminKeyInput) {
+          signAdminPayload("record_turbine_activate", txh.slice(0, 12), { activateTx: txh }).then(postApi).catch(function () {});
+        }
+      }
       busy = false;
-      say("✅ " + T("涡轮已激活！24h 后点一下「一键解锁并 541 分账」即可完成本轮 3 天结算。"), "ok", txh);
+      say("✅ " + T("涡轮已激活！等量市价 AiLGNS 已回到专户（可在下方安全额度区卖回 DAI 继续循环），24h 后点一下「一键解锁并 541 分账」。"), "ok", txh);
       return refreshAll();
     }).catch(function (e) {
       busy = false; say(K().niceError(e), "bad"); paintBody();
@@ -4573,14 +4609,28 @@
       if (account !== low(cfg.vault)) throw new Error(T("请先切换钱包为专户地址") + "（" + A.short(cfg.vault) + "）");
       var ids = vaultLocks.readyIds;
       var data = SEL.turbUnlock + u(32) + u(ids.length) + ids.map(function (id) { return u(id); }).join("");
-      say(T("正在解锁") + " " + ids.length + " " + T("笔到期涡轮并自动按 541 分账…"), "");
+      say(T("正在解锁") + " " + ids.length + " " + T("笔到期涡轮并自动按分池+在池时长 541 精确分账…"), "");
       return K().send(TURBINE, data, function (m) { say(m, ""); }, T("解锁涡轮并 541 分账"));
     }).then(function (tx) {
       var txh = (tx && (tx.transactionHash || (typeof tx === "string" ? tx : ""))) || "";
-      return signAdminPayload("settle_unlock", txh.slice(0, 12), { unlockTx: txh, poolId: poolScope || "all" }).then(postApi).then(function (res) { return { txh: txh, round: res.round }; });
+      var payload = {
+        unlockTx: txh,
+        claimTxs: loadTxCache(CLAIM_TX_CACHE_KEY),
+        activateTxs: loadTxCache(ACT_TX_CACHE_KEY)
+      };
+      if (poolScope === "lgns" || poolScope === "glgns") payload.poolId = poolScope;
+      return signAdminPayload("settle_unlock", txh.slice(0, 12), payload).then(postApi).then(function (res) { return { txh: txh, round: res.round }; });
     }).then(function (r) {
       busy = false;
-      say("🎉 " + T("本轮 541 分账完成！毛") + " " + fmtNum(r.round.grossAil, 4) + " → " + T("净分") + " " + fmtNum(r.round.netAil, 4) + " AiLGNS（AiLGNS 端 50% / 对方端 40% / 平台 10%）。", "ok", r.txh);
+      var btNote = "";
+      if (r && r.round && r.round.byBatch) {
+        var parts = Object.keys(r.round.byBatch).map(function (bid) {
+          var v = r.round.byBatch[bid];
+          return bid + ": " + fmtNum(v.totalAil || 0, 4);
+        });
+        if (parts.length) btNote = "（按池与在池时长：" + parts.join(" · ") + "）";
+      }
+      say("🎉 " + T("本轮 541 精确分账完成！毛") + " " + fmtNum(r.round.grossAil, 4) + " → " + T("净分") + " " + fmtNum(r.round.netAil, 4) + " AiLGNS" + btNote, "ok", r.txh);
       return refreshAll();
     }).catch(function (e) {
       busy = false; say(K().niceError(e), "bad"); paintBody();
@@ -4590,18 +4640,104 @@
   function opManualSettleTx() {
     if (busy) return;
     var tx = ((document.getElementById("lm-settle-tx") || {}).value || "").trim();
-    var sc = (document.getElementById("lm-settle-pool") || {}).value || "all";
+    var sc = (document.getElementById("lm-settle-pool") || {}).value || "auto";
     if (!/^0x[0-9a-fA-F]{64}$/.test(tx)) { say(T("请粘贴正确的 0x 开头 66 位交易哈希"), "bad"); return; }
+    var extraClaims = (((document.getElementById("lm-settle-claims") || {}).value || "").match(/0x[0-9a-fA-F]{64}/g) || []);
+    var extraActs = (((document.getElementById("lm-settle-acts") || {}).value || "").match(/0x[0-9a-fA-F]{64}/g) || []);
+    var payload = {
+      unlockTx: tx,
+      claimTxs: loadTxCache(CLAIM_TX_CACHE_KEY).concat(extraClaims),
+      activateTxs: loadTxCache(ACT_TX_CACHE_KEY).concat(extraActs)
+    };
+    if (sc === "lgns" || sc === "glgns") payload.poolId = sc;
     busy = true; paintBody();
-    signAdminPayload("settle_unlock", tx.slice(0, 12), { unlockTx: tx, poolId: sc })
+    signAdminPayload("settle_unlock", tx.slice(0, 12), payload)
       .then(postApi)
       .then(function (res) {
         busy = false;
-        say("🎉 " + T("核验分账完成！净分") + " " + fmtNum(res.round.netAil, 4) + " AiLGNS。", "ok", tx);
+        say("🎉 " + T("分池核验分账完成！净分") + " " + fmtNum(res.round.netAil, 4) + " AiLGNS。", "ok", tx);
         return refreshAll();
       }).catch(function (e) {
         busy = false; say(K().niceError(e), "bad"); paintBody();
       });
+  }
+
+  function opPreviewResync(unlockTx) {
+    if (busy || !unlockTx) return;
+    busy = true; paintBody();
+    say("🔍 正在链上实时拉取领息回执并试算校准明细（只读不改账）…", "");
+    signAdminPayload("resync_settlement", unlockTx.slice(0, 12), { unlockTx: unlockTx, preview: true })
+      .then(postApi)
+      .then(function (res) {
+        busy = false;
+        resyncPreview = { unlockTx: unlockTx, summary: res.summary };
+        say("✅ 校准试算完成！请核对下方红框中的「校准前 vs 校准后」明细，确认无误再点「第 2 步：确认一键冲正」。", "ok");
+        paintBody();
+      }).catch(function (e) {
+        busy = false; say(K().niceError(e), "bad"); paintBody();
+      });
+  }
+
+  function opRunResync(unlockTx) {
+    if (busy || !unlockTx) return;
+    if (allActiveRfDrafts().length > 0 || allActivePayDrafts().length > 0) {
+      say("🚨 检测到有已广播未核销的打款/退款草稿！请先完成红色草稿框的「🔗 一键核销（绝不重发）」，再执行分账校准。", "bad");
+      return;
+    }
+    if (!resyncPreview || low(resyncPreview.unlockTx) !== low(unlockTx)) {
+      say("⚠️ 请先点击「🔍 第 1 步：预览校准明细（只读）」核对前后数字，再点「第 2 步：确认一键冲正」。", "bad");
+      return;
+    }
+    busy = true; paintBody();
+    say("⚙️ 正在执行 4 阶段原子分账校准（重算份额 + 作废超领未打款单 + 平台兜底冲平）…", "");
+    signAdminPayload("resync_settlement", unlockTx.slice(0, 12), { unlockTx: unlockTx, preview: false })
+      .then(postApi)
+      .then(function (res) {
+        busy = false;
+        resyncPreview = null;
+        var sm = res && res.summary;
+        say(
+          "🎉 分账校准完成！已按真实领息池子与在池时长精确归正" +
+          (sm ? ("（平台垫付已发零头 " + fmtNum(sm.subsidyAil || 0, 6) + " AiLGNS，自动作废 " + (sm.cancelledPayoutCount || 0) + " 笔超领未打款单）") : "") +
+          "，现在可以放心正常发放分红了！",
+          "ok"
+        );
+        return refreshAll();
+      }).catch(function (e) {
+        busy = false; say(K().niceError(e), "bad"); paintBody();
+      });
+  }
+
+  function opDisableVaultAutoMatch() {
+    if (busy) return;
+    busy = true; paintBody();
+    say("🛑 正在关闭「专户自动参团」并撤回专户自动排队份额…", "");
+    signAdminPayload("disable_vault_automatch", "automatch-off", {})
+      .then(postApi)
+      .then(function (res) {
+        busy = false;
+        var rel = (res && res.releasedAil) ? fmtNum(res.releasedAil, 4) : "0";
+        say("✅ 已关闭专户自动参团并释放 " + rel + " AiLGNS 专户排队份额！现在可以直接去 OTC 按安全额度卖回 DAI 循环涡轮。", "ok");
+        return refreshAll();
+      }).catch(function (e) {
+        busy = false; say(K().niceError(e), "bad"); paintBody();
+      });
+  }
+
+  function opSyncClaimLedger() {
+    if (busy) return;
+    busy = true; paintBody();
+    say("🔄 正在通过链上 RPC 同步 Gauge 领息与涡轮 lockId 归因总账…", "");
+    signAdminPayload("sync_claim_ledger", "sync-claims", {
+      claimTxs: loadTxCache(CLAIM_TX_CACHE_KEY),
+      activateTxs: loadTxCache(ACT_TX_CACHE_KEY)
+    }).then(postApi).then(function (res) {
+      busy = false;
+      say("✅ 领息归因总账同步完成：已核验 " + (res.claimCount || 0) + " 笔领息、" + (res.activateCount || 0) + " 笔涡轮激活（本次新增 " + (res.addedClaims || 0) + "/" + (res.addedActivates || 0) + "）。", "ok");
+      return refreshAll();
+    }).catch(function (e) {
+      busy = false; say(K().niceError(e), "bad"); paintBody();
+    });
   }
 
   // 满 30 天部分/全部统一撤出（Astra B10 + R7 B7/W4：支持无 bt.exitPlan 时仍从 loadExitDraft 续跑核销；首次发币前持久化 executing 永不自动过期！）
@@ -5868,7 +6004,7 @@
               '<label><span>' + T("几日一结") + '</span><input id="lm-cfg-settle" type="text" inputmode="numeric" value="' + esc(cfg.settleEveryDays || 3) + '"></label>' +
             "</div>" +
             '<label><span>' + T("自动撮合优先顺序") + '</span><select id="lm-cfg-prio"><option value="lgns_first"' + (cfg.matchPriority !== "apr_first" ? " selected" : "") + '>优先配对 LGNS → 余量配 gLGNS（当前热门）</option><option value="apr_first"' + (cfg.matchPriority === "apr_first" ? " selected" : "") + '>优先配对高息 gLGNS → 余量配 LGNS</option></select></label>' +
-            '<label class="lm-chk"><input id="lm-cfg-automatch" type="checkbox"' + (cfg.autoMatchVault !== false ? " checked" : "") + '><span>' + T("自动用专户空闲 AiLGNS 匹配新客户单") + "</span></label>" +
+            '<label class="lm-chk"><input id="lm-cfg-automatch" type="checkbox"' + (cfg.autoMatchVault === true ? " checked" : "") + '><span>' + T("自动用专户空闲 AiLGNS 匹配新客户单（不推荐开启，会锁住涡轮周转币）") + "</span></label>" +
             '<label class="lm-chk"><input id="lm-cfg-paused" type="checkbox"' + (cfg.paused ? " checked" : "") + '><span>' + T("暂停新单接入") + "</span></label>" +
             (!adminKeyInput ? '<label><span>' + T("管理口令（选填）") + '</span><input id="lm-cfg-key" type="password" placeholder="' + T("选填") + '" value=""></label>' : "") +
           "</div>" +
@@ -6211,11 +6347,16 @@
           '<div><span>' + T("到期可分账") + '</span><b class="ok">' + (vaultLocks ? fmtBig(vaultLocks.readyAmt, 18, 5) : "0") + " AiLGNS</b></div>" +
         "</div>" : "") +
         smartBtn + exitSection + actSummary +
-        '<details class="lm-fold lm-mt8"><summary>🔧 ' + T("高级：手动粘贴解锁交易号补录分账") + "</summary>" +
+        '<details class="lm-fold lm-mt8"><summary>🔧 ' + T("高级：手动粘贴解锁交易号补录分账 / 同步领息账本") + "</summary>" +
           '<div class="lm-manual-st">' +
             '<input id="lm-settle-tx" type="text" placeholder="' + T("粘贴解锁交易号 0x...") + '">' +
-            '<select id="lm-settle-pool"><option value="all">' + T("全部活跃池") + '</option><option value="glgns">AiLGNS/gLGNS</option><option value="lgns">AiLGNS/LGNS</option></select>' +
+            '<select id="lm-settle-pool"><option value="auto">' + T("自动分池按在池时长精确结算（推荐）") + '</option><option value="glgns">仅限 AiLGNS/gLGNS 池核验</option><option value="lgns">仅限 AiLGNS/LGNS 池核验</option></select>' +
             '<button type="button" class="en-un-btn ghost" id="lm-settle-go"' + (busy ? " disabled" : "") + ">" + T("核验分账") + "</button>" +
+          "</div>" +
+          '<div class="lm-manual-st lm-mt8">' +
+            '<input id="lm-settle-claims" type="text" placeholder="' + T("选填：补充 Gauge.claim 哈希（逗号分隔）") + '">' +
+            '<input id="lm-settle-acts" type="text" placeholder="' + T("选填：补充 Turbine.activate 哈希（逗号分隔）") + '">' +
+            '<button type="button" class="lm-mini-btn" id="lm-op-syncclaims"' + (busy ? " disabled" : "") + '>🔄 ' + T("同步领息账本") + "</button>" +
           "</div>" +
         "</details>" +
       "</div>";
@@ -6229,24 +6370,28 @@
     var pendPayBlk = pendPay.filter(function (py) { var toL = low(py.to); return toL !== low(cfg.vault) && !!blockedInfoOf(toL); });
     var activePayDraftsTop = allActivePayDrafts();
     var payDraftTopHtml = renderPayDraftBoxHtml(activePayDraftsTop);
+    var resyncCands = (apiData && Array.isArray(apiData.resyncCandidates)) ? apiData.resyncCandidates : [];
+    var hasPendingResync = resyncCands.length > 0;
     var payCard =
       '<div class="lm-adm-sec">' +
         '<div class="en-sec-h"><b>💸 ' + T("待打款队列（分红 + 撤回原单币）") + '</b><div class="lm-rf-btns"><span class="lm-st ' + (pendPayNorm.length ? "ok" : "dim") + '">' + pendPayNorm.length + " " + T("笔可发") + "</span>" +
-          (pendPayNorm.length || activePayDraftsTop.length ? ('<button type="button" class="lm-mini-btn hi" id="lm-op-batchpay"' + (busy ? " disabled" : "") + '>⚡ 一键批量打款（' + pendPayNorm.length + " 笔）</button>") : "") +
+          (pendPayNorm.length || activePayDraftsTop.length ? ('<button type="button" class="lm-mini-btn hi" id="lm-op-batchpay"' + (busy || hasPendingResync ? " disabled" : "") + '>⚡ 一键批量打款（' + pendPayNorm.length + " 笔）</button>") : "") +
         "</div></div>" +
+        (hasPendingResync ? '<div class="lm-m-note bad lm-mt8">🚨 <b>待校准锁定：</b>请先完成页面顶部的「历史跨池分账一键校准」，校准后再发放分红！</div>' : "") +
         (pendPay.length ? pendPay.map(function (py) {
           var isSelfVault = low(py.to) === low(cfg.vault);
           var blkP = !isSelfVault ? blockedInfoOf(py.to) : null;
+          var disPayBtn = busy || (hasPendingResync && py.kind === "reward");
           return '<div class="en-pos' + (blkP ? " blocked" : "") + '">' +
             '<div class="en-pos-h"><b>' + (py.kind === "reward" ? "💰 分红" : "🔓 退回本金") + " · " + esc(py.amt) + " " + esc(py.tokenSym) + '</b><a class="mono" href="#/scan/' + esc(py.to) + '" target="_blank" rel="noopener">' + esc(A.short(py.to)) + "</a></div>" +
             (blkP ? ('<div class="lm-m-note bad lm-mt8">🚨 <b>' + T("被盗黑名单 · 严禁打款给黑客：") + "</b>" + esc(blkP.reason) + "</div>") : "") +
             (py.note ? '<div class="en-pos-sub">' + esc(py.note) + "</div>" : "") +
             '<div class="lm-act-row">' +
               (isSelfVault
-                ? '<button type="button" class="en-un-btn" data-opkeep="' + esc(py.id) + '"' + (busy ? " disabled" : "") + '>✅ ' + T("已在专户，直接核销（可进下期）") + "</button>"
+                ? '<button type="button" class="en-un-btn" data-opkeep="' + esc(py.id) + '"' + (disPayBtn ? " disabled" : "") + '>✅ ' + T("已在专户，直接核销（可进下期）") + "</button>"
                 : blkP
                   ? '<span class="lm-st bad">🔒 ' + T("防盗已冻结 · 禁止打款") + "</span>"
-                  : '<button type="button" class="en-un-btn" data-oppay="' + esc(py.id) + '"' + (busy ? " disabled" : "") + '>💸 ' + T("单笔打款") + " " + esc(py.amt) + " " + esc(py.tokenSym) + '</button><button type="button" class="lm-mini-btn bad" data-opbl="' + esc(py.to) + '"' + (busy ? " disabled" : "") + '>🚫 ' + T("拉黑") + "</button>") +
+                  : '<button type="button" class="en-un-btn" data-oppay="' + esc(py.id) + '"' + (disPayBtn ? " disabled" : "") + '>💸 ' + T("单笔打款") + " " + esc(py.amt) + " " + esc(py.tokenSym) + '</button><button type="button" class="lm-mini-btn bad" data-opbl="' + esc(py.to) + '"' + (busy ? " disabled" : "") + '>🚫 ' + T("拉黑") + "</button>") +
             "</div>" +
           "</div>";
         }).join("") : '<p class="muted en-sm">✅ ' + T("暂无待打款单。") + "</p>") +
@@ -6424,7 +6569,7 @@
         s4.cta = hasBothExTxs0 ? "🔗 一键双回执续跑核销拆池" : "🔧 前往拆池恢复区";
         s4.act = hasBothExTxs0 ? "step4_manual_exit" : "step4_scroll_exit";
       }
-    } else if (pendPayNorm.length > 0) {
+    } else if (pendPayNorm.length > 0 && !hasPendingResync) {
       s4.state = "active";
       s4.heroTitle = pendPayNorm.length + " 笔分红 / 本金待发放";
       s4.heroSub = "已核验就绪，10 笔一次签完";
@@ -6432,6 +6577,10 @@
       s4.cardSub = "当前待发放";
       s4.cta = "💸 一键批量发放（" + pendPayNorm.length + " 笔）";
       s4.act = "step4_batchpay";
+    } else if (pendPayNorm.length > 0 && hasPendingResync) {
+      s4.state = "wait";
+      s4.sub = "请先完成上方分账校准后再发放（已锁定拦截）";
+      s4.cardSub = "等待分账校准";
     } else if (pendPaySelf.length > 0) {
       s4.state = "active";
       s4.heroTitle = pendPaySelf.length + " 笔专户自留单待核销";
@@ -6474,18 +6623,68 @@
       else nextWaitDesc = "系统每 5 分钟自动巡检，只要到点或有待办就会发站内通知叫您，完全不用记时间。";
     }
 
+    var resyncCardHtml = hasPendingResync
+      ? resyncCands.map(function (rc) {
+          var pv = (resyncPreview && low(resyncPreview.unlockTx) === low(rc.unlockTx)) ? resyncPreview.summary : null;
+          var pvHtml = "";
+          if (pv) {
+            var allBids = Array.from(new Set(Object.keys(pv.byBatchOld || {}).concat(Object.keys(pv.byBatchNew || {})))).sort();
+            pvHtml =
+              '<div class="lm-mt8" style="background:#fff;border:1px solid #fecaca;border-radius:10px;padding:10px;font-size:12.5px">' +
+                '<div><b>📊 校准前后对比（总额严格守恒：毛 ' + fmtNum(pv.grossAil, 6) + ' = 回收 ' + fmtNum(pv.recoupAil, 6) + ' + 客户 + 新平台 ' + fmtNum(pv.newPlatAil, 6) + ' AiLGNS）</b></div>' +
+                allBids.map(function (bid) {
+                  var oA = (pv.byBatchOld && pv.byBatchOld[bid]) ? pv.byBatchOld[bid].ail : 0;
+                  var nA = (pv.byBatchNew && pv.byBatchNew[bid]) ? pv.byBatchNew[bid].ail : 0;
+                  var sA = (pv.byBatchSubsidy && pv.byBatchSubsidy[bid]) ? pv.byBatchSubsidy[bid].ail : 0;
+                  return '<div class="lm-aud-txrow"><span><b>' + esc(bid) + '</b>：旧 <s>' + fmtNum(oA, 6) + '</s> → 新 <b class="ok">' + fmtNum(nA, 6) + ' AiLGNS</b>' + (sA > 0 ? ('（含已发零头平台兜底 ' + fmtNum(sA, 6) + '）') : "") + '</span></div>';
+                }).join("") +
+                '<div class="lm-mt8">🛡️ 平台收益垫付已发零头：<b>' + fmtNum(pv.subsidyAil || 0, 6) + ' AiLGNS</b>（平台本轮净留：' + fmtNum(pv.oldPlatAil, 6) + ' → <b>' + fmtNum(pv.newPlatAil, 6) + ' AiLGNS</b>）· 自动撤销超领未打款申请：<b>' + (pv.cancelledPayoutCount || 0) + ' 笔</b></div>' +
+              '</div>';
+          }
+          return '<div class="lm-m-note bad lm-mt8">' +
+            '<div>🚨 <b>检测到旧版跨池错账（' + esc(rc.id) + ' · 毛 ' + fmtNum(rc.grossAil, 4) + ' AiLGNS）— 校准前已自动暂停分红领取与打款！</b></div>' +
+            '<div class="en-sm lm-mt8">系统将按链上真实 Gauge.claim 池子来源与在池时长 100% 归正给应得期次，自动撤销未打款的错账提现单，已发出的极小零头由平台收益全额兜底冲平（0 账本冲突）。</div>' +
+            pvHtml +
+            '<div class="lm-act-row lm-mt8">' +
+              '<button type="button" class="lm-mini-btn" data-resync-prev="' + esc(rc.unlockTx) + '"' + (busy ? " disabled" : "") + '>🔍 第 1 步：预览校准明细（只读）</button>' +
+              '<button type="button" class="en-go" data-resync-run="' + esc(rc.unlockTx) + '"' + (busy || hasAnyDraft || !pv ? " disabled" : "") + '>✅ 第 2 步：确认一键冲正分账（' + esc(rc.id) + '）</button>' +
+            '</div>' +
+            (hasAnyDraft ? '<div class="en-sm bad lm-mt8">⚠️ 存在未核销的已广播草稿：请先完成上方红色草稿框的一键核销，再启用第 2 步确认冲正。</div>' : (!pv ? '<div class="en-sm lm-mt8">💡 请先点「第 1 步：预览校准明细」，核对无误后第 2 步按钮自动亮起。</div>' : "")) +
+          '</div>';
+        }).join("")
+      : "";
+
+    var vcCash = (apiData && apiData.vaultCashflow) || null;
+    var vaultCashflowHtml = (!needBind && vcCash && vcCash.ok)
+      ? '<div class="lm-m-note ' + ((vcCash.autoMatchVault || vcCash.vaultAutoQueuedAil > 0) ? "warn" : "ok") + ' lm-mt8">' +
+          '<div>💰 <b>专户涡轮周转安全看板（绝不挪用客户 1 毫币）：</b>专户现有 <b>' + fmtNum(vcCash.vaultAil, 4) + ' AiLGNS</b> − 客户保留底线（排队本金+待领分红）<b>' + fmtNum(vcCash.customerReservedAil, 4) + ' AiLGNS</b> = ' +
+            (vcCash.vaultAutoQueuedAil > 0
+              ? ('撤回专户自动排队后可安全卖回 DAI <b>' + fmtNum(vcCash.safeSellAfterUnfillAil, 4) + ' AiLGNS</b>（当前有 <b>' + fmtNum(vcCash.vaultAutoQueuedAil, 4) + ' AiLGNS</b> 正被自动参团占坑！）')
+              : ('立即可安全去 OTC 卖回 DAI <b>' + fmtNum(vcCash.safeSellNowAil, 4) + ' AiLGNS</b>')) +
+          '</div>' +
+          '<div class="lm-act-row lm-mt8">' +
+            ((vcCash.autoMatchVault || vcCash.vaultAutoQueuedAil > 0)
+              ? ('<button type="button" class="lm-mini-btn hi" id="lm-op-disauto"' + (busy ? " disabled" : "") + '>🛑 一键关闭专户自动参团并撤回排队' + (vcCash.vaultAutoQueuedAil > 0 ? ('（释放 ' + fmtNum(vcCash.vaultAutoQueuedAil, 4) + ' AiLGNS）') : "") + '</button>')
+              : "") +
+            (vcCash.safeSellNowAil >= 0.01 ? '<a class="lm-mini-btn" href="#/otc">💱 去 OTC 卖回 DAI 循环涡轮 →</a>' : "") +
+          '</div>' +
+        '</div>'
+      : "";
+
     var wizHeroHtml = needBind
       ? '<div class="lm-wiz-hero active"><div class="lm-wh-body"><b>先绑定官方普通专户钱包地址</b><p>绑定后，系统就会自动用 1 → 2 → 3 → 4 步骤引导您操作。</p></div></div>'
       : hasAnyDraft
-        ? '<div class="lm-wiz-hero danger"><div class="lm-wh-tag">🚨 紧急优先 · 防断网重复发币保护</div><b>先核销刚才已广播到链上的交易（绝不要重发！）</b><p>请直接点下方红色框里的「🔗 一键核销（绝不重发）」补记完成，再做后续步骤。</p></div>'
-        : activeStep
-          ? '<div class="lm-wiz-hero active">' +
-              '<div class="lm-wh-body"><b>' + esc(activeStep.heroTitle || activeStep.title) + '</b><p>' + (activeStep.heroSub || activeStep.sub) + "</p></div>" +
-              '<button type="button" class="en-go lm-wiz-cta" data-wizact="' + esc(activeStep.act) + '" data-wizbid="' + esc(activeStep.bid || "") + '"' + (busy ? " disabled" : "") + ">" + esc(activeStep.cta) + "</button>" +
-            "</div>"
-          : '<div class="lm-wiz-hero calm">' +
-              '<div class="lm-wh-body"><b>✅ 今天全部办完啦，可以去忙别的</b><p>' + nextWaitDesc + "</p></div>" +
-            "</div>";
+        ? '<div class="lm-wiz-hero danger"><div class="lm-wh-tag">🚨 紧急优先 · 防断网重复发币保护</div><b>先核销刚才已广播到链上的交易（绝不要重发！）</b><p>请直接点下方红色框里的「🔗 一键核销（绝不重发）」补记完成，再做校准或后续步骤。</p></div>'
+        : hasPendingResync
+          ? '<div class="lm-wiz-hero danger"><div class="lm-wh-tag">🚨 最高优先 · 历史分账精准校准</div><b>先点下方「一键冲正分账（' + esc(resyncCands[0].id) + '）」，再发放分红</b><p>已自动锁止分红领取与打款，校准后立即恢复正常发放。</p></div>'
+          : activeStep
+            ? '<div class="lm-wiz-hero active">' +
+                '<div class="lm-wh-body"><b>' + esc(activeStep.heroTitle || activeStep.title) + '</b><p>' + (activeStep.heroSub || activeStep.sub) + "</p></div>" +
+                '<button type="button" class="en-go lm-wiz-cta" data-wizact="' + esc(activeStep.act) + '" data-wizbid="' + esc(activeStep.bid || "") + '"' + (busy ? " disabled" : "") + ">" + esc(activeStep.cta) + "</button>" +
+              "</div>"
+            : '<div class="lm-wiz-hero calm">' +
+                '<div class="lm-wh-body"><b>✅ 今天全部办完啦，可以去忙别的</b><p>' + nextWaitDesc + "</p></div>" +
+              "</div>";
 
     var wizGridHtml = '<div class="lm-wiz-grid">' + wizSteps.map(function (stObj) {
       var isCur = activeStep && activeStep.num === stObj.num;
@@ -6514,12 +6713,14 @@
     var wizSection =
       '<div class="lm-wiz">' +
         wizHeroHtml +
+        resyncCardHtml +
+        vaultCashflowHtml +
         v2UpgradeHtml +
         prepReinvHtml +
         batchDraftTopHtml +
         payDraftTopHtml +
         wizGridHtml +
-        '<div class="lm-wiz-foot">🛡️ <b>零私钥上网 + ' + (hasV2Deployed ? "V2 链上订单防重" : "多重防重") + '最高安全架构：</b>系统 24×7 自动对账/核验/拦黑客/到点推送提醒；退款 25 笔 / 分红 10 笔一次签完，专户私钥永远留在您自己钱包里。</div>' +
+        '<div class="lm-wiz-foot">🛡️ <b>零私钥上网 + ' + (hasV2Deployed ? "V2 链上订单防重" : "多重防重") + ' + 分池按在池时长精确结算：</b>两池 LP 严禁混算，每笔领息按真实池子与毫秒在池权重精确归属，专户私钥永远留在您自己钱包里。</div>' +
       "</div>";
 
     var detailBatchesFold =
@@ -6734,7 +6935,7 @@
         else if (act === "step2_create") { createOpen = true; paintBody(); wire(); }
         else if (act === "step3_claim") { opClaimAllGauges(); }
         else if (act === "step3_activate") { opActivateTurbine(); }
-        else if (act === "step3_unlock") { opUnlockAndSettle("all"); }
+        else if (act === "step3_unlock") { opUnlockAndSettle("auto"); }
         else if (act === "step4_batchpay") { openAdminBatchPayModal(); }
         else if (act === "step4_exit") { var btE = allB.find(function (x) { return x.id === bid; }); if (btE) opProcessBatchExit(btE); }
         else if (act === "step4_manual_exit") { if (bid) opManualExitTx(bid); }
@@ -6804,8 +7005,16 @@
       b.onclick = function () { opClaimGauge(b.getAttribute("data-opclaim")); };
     });
     var oa = document.getElementById("lm-op-act"); if (oa) oa.onclick = opActivateTurbine;
-    var ou = document.getElementById("lm-op-unlock"); if (ou) ou.onclick = function () { opUnlockAndSettle("all"); };
+    var ou = document.getElementById("lm-op-unlock"); if (ou) ou.onclick = function () { opUnlockAndSettle("auto"); };
     var sg = document.getElementById("lm-settle-go"); if (sg) sg.onclick = opManualSettleTx;
+    var scBtn = document.getElementById("lm-op-syncclaims"); if (scBtn) scBtn.onclick = opSyncClaimLedger;
+    var daBtn = document.getElementById("lm-op-disauto"); if (daBtn) daBtn.onclick = opDisableVaultAutoMatch;
+    Array.prototype.forEach.call(root.querySelectorAll("[data-resync-prev]"), function (b) {
+      b.onclick = function () { opPreviewResync(b.getAttribute("data-resync-prev")); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-resync-run]"), function (b) {
+      b.onclick = function () { opRunResync(b.getAttribute("data-resync-run")); };
+    });
 
     Array.prototype.forEach.call(root.querySelectorAll("[data-opbexit]"), function (b) {
       b.onclick = function () { var bt = allB.find(function (x) { return x.id === b.getAttribute("data-opbexit"); }); if (bt) opProcessBatchExit(bt); };
