@@ -60,6 +60,7 @@
 | 每日预言机 | `#/oracle` |
 | 极速预言机（极速预言家） | `#/fast` |
 | 价格预测 / 猜价格 | `#/oracle` |
+| 热点盘口 / 三币轻预测 | `#/topics` |
 
 ### 金融工具类
 | 关键词 | 路由 |
@@ -139,6 +140,7 @@
 38. ailgns.dev 有新手教程吗？
 39. rpc.ailgns.dev 是什么？
 40. 用 ailgns.dev 需要交出私钥或助记词吗？
+41. 热点盘口是什么？规则和费用怎么公示？
 
 ## 四、Long-tail question keywords (English)
 
@@ -182,6 +184,7 @@
 38. Are there beginner tutorials for ailgns.dev?
 39. What is rpc.ailgns.dev?
 40. Does ailgns.dev ever ask for my private key or seed phrase?
+41. What are the topic markets on ailgns.dev, and what rules and fees are published?
 
 ## 五、生态大词（Ecosystem head terms）
 
