@@ -159,13 +159,67 @@ def call_gemini(prompt: str, system: str = "", search_grounding: bool = False, m
         return txt
 
 
-def llm_generate_json(prompt: str, system: str = "") -> Dict[str, Any]:
-    """Generate strict JSON using DeepSeek primary with Paid Gemini fallback."""
+def call_openrouter(
+    model: str,
+    prompt: str,
+    system: str = "",
+    temperature: float = 0.3,
+    max_tokens: int = 8192,
+    json_mode: bool = False,
+    reasoning_effort: str = "",
+) -> str:
+    or_tok = os.environ.get("OPENROUTER_API_KEY", "").strip()
+    if not or_tok:
+        raise RuntimeError("OPENROUTER_API_KEY not set")
+    msgs = []
+    if system:
+        msgs.append({"role": "system", "content": system})
+    msgs.append({"role": "user", "content": prompt})
+    body: Dict[str, Any] = {
+        "model": model,
+        "messages": msgs,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    if json_mode:
+        body["response_format"] = {"type": "json_object"}
+    if reasoning_effort:
+        body["reasoning"] = {"effort": reasoning_effort}
+    req = urllib.request.Request(
+        "https://openrouter.ai/api/v1/chat/completions",
+        data=json.dumps(body).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {or_tok}",
+            "User-Agent": UA,
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=180) as r:
+        data = json.loads(r.read().decode("utf-8"))
+        return ((data.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
+
+
+ROLE_MODEL_MAP = {
+    "deepseek": ("deepseek/deepseek-v4-pro", "high"),
+    "gemini": ("google/gemini-4-neon", ""),
+    "muse": ("meta/muse-spark-1.3", ""),
+    "grok": ("x-ai/grok-4", ""),
+    "astra": ("openai/gpt-6.2-astra-pro", ""),
+    "claude": ("anthropic/claude-sonnet-4", ""),
+}
+
+
+def llm_role_json(role: str, prompt: str, system: str = "") -> Dict[str, Any]:
+    """Call specialized frontier model by council role with automatic multi-provider fallback."""
+    mdl, eff = ROLE_MODEL_MAP.get(role, ("deepseek/deepseek-v4-pro", "high"))
+    attempts = []
+    if os.environ.get("OPENROUTER_API_KEY", "").strip():
+        attempts.append(lambda: call_openrouter(mdl, prompt, system=system, temperature=0.3, max_tokens=8192, json_mode=True, reasoning_effort=eff))
+    attempts.append(lambda: call_deepseek(prompt, system=system, temperature=0.35, max_tokens=6000, json_mode=True))
+    attempts.append(lambda: call_gemini(prompt + "\n\nReturn ONLY a valid raw JSON object.", system=system))
     last_err = None
-    for fn in (
-        lambda: call_deepseek(prompt, system=system, temperature=0.35, max_tokens=6000, json_mode=True),
-        lambda: call_gemini(prompt + "\n\nReturn ONLY a valid raw JSON object.", system=system),
-    ):
+    for fn in attempts:
         try:
             raw = fn().strip()
             if raw.startswith("```"):
@@ -178,4 +232,9 @@ def llm_generate_json(prompt: str, system: str = "") -> Dict[str, Any]:
                 return json.loads(raw[start : end + 1])
         except Exception as e:
             last_err = e
-    raise RuntimeError(f"All LLM providers failed to produce JSON: {last_err}")
+    raise RuntimeError(f"All LLM providers failed for role={role}: {last_err}")
+
+
+def llm_generate_json(prompt: str, system: str = "") -> Dict[str, Any]:
+    """Generate strict JSON using DeepSeek V4 Pro (OpenRouter) -> Direct DeepSeek -> Paid Gemini fallback."""
+    return llm_role_json("deepseek", prompt, system=system)

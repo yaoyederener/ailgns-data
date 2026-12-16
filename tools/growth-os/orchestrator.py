@@ -386,6 +386,27 @@ def run_daemon() -> None:
         except Exception as e:
             log(f"Publish scheduler ledger error (fail-closed): {e}")
 
+        # 4) Daily Autonomous AI+Crypto Micro-Product Lab slot (11:00 BJ, alternating anubispulse / lgnswiki)
+        try:
+            lab_slot = os.environ.get("GROWTH_LAB_BJ", "11:00").strip()
+            if lab_slot:
+                completed = _load_completed_slots(day)
+                lkey = f"{day}:lab:{lab_slot}"
+                if hhmm >= lab_slot and lkey not in completed:
+                    _mark_slot_completed(day, lkey)
+                    completed.add(lkey)
+                    try:
+                        from agent_product_lab import autonomous_build_one_product, build_and_push_ailab_report
+                        target_site = "anubispulse" if (int(day.split("-")[-1]) % 2 == 0) else "lgnswiki"
+                        res = autonomous_build_one_product(target_site, dry_run=False)
+                        log(f"AI Product Lab ({target_site}): {res}")
+                        ok_l, msg_l = build_and_push_ailab_report()
+                        log(f"AI Lab dashboard push: ok={ok_l} {msg_l}")
+                    except Exception as le:
+                        log(f"AI Product Lab slot {lkey} error (slot marked at-most-once): {le}")
+        except Exception as e:
+            log(f"AI Lab scheduler error: {e}")
+
         time.sleep(30)
 
 

@@ -75,6 +75,54 @@ def _route_target_url(target_kw: str) -> str:
     return "https://ailgns.dev/#/otc"
 
 
+def _normalize_satellite_locales(site_id: str, obj: Dict[str, Any]) -> Dict[str, Any]:
+    """Enforce exact [heading, body] & [q, a] 2-tuple schemas required by Next.js & generate_ai_feeds.py."""
+    locs = obj.get("locales")
+    if isinstance(locs, dict):
+        for lang in ("zh", "en", "ko", "hi"):
+            blk = locs.get(lang)
+            if not isinstance(blk, dict):
+                continue
+            raw_secs = blk.get("sections") or []
+            norm_secs = []
+            for s in raw_secs:
+                if isinstance(s, (list, tuple)) and len(s) >= 2:
+                    norm_secs.append([str(s[0]).strip(), str(s[1]).strip()])
+                elif isinstance(s, dict):
+                    h = str(s.get("heading") or s.get("h2") or s.get("title") or "").strip()
+                    parts = [str(p).strip() for p in (s.get("paragraphs") or []) if str(p).strip()]
+                    for b in (s.get("bullets") or []):
+                        if str(b).strip():
+                            parts.append(f"• {str(b).strip()}")
+                    body = "\n\n".join(parts) or str(s.get("body") or s.get("p") or "").strip()
+                    if h and body:
+                        norm_secs.append([h, body])
+            blk["sections"] = norm_secs
+
+            raw_faq = blk.get("faq") or []
+            norm_faq = []
+            for f in raw_faq:
+                if isinstance(f, (list, tuple)) and len(f) >= 2:
+                    norm_faq.append([str(f[0]).strip(), str(f[1]).strip()])
+                elif isinstance(f, dict):
+                    q = str(f.get("q") or f.get("question") or "").strip()
+                    a = str(f.get("a") or f.get("answer") or "").strip()
+                    if q and a:
+                        norm_faq.append([q, a])
+            blk["faq"] = norm_faq
+
+    if site_id == "anubispulse":
+        if obj.get("category") not in ("otc", "liquidity", "anubis", "markets", "security", "ai-crypto"):
+            obj["category"] = "ai-crypto"
+    elif site_id == "lgnswiki":
+        sec_map = {"network": "chain", "glossary": "basics", "ai": "basics", "ai-crypto": "security"}
+        cur = str(obj.get("section") or "basics").lower()
+        obj["section"] = sec_map.get(cur, cur if cur in ("basics", "chain", "trading", "security") else "basics")
+        ib = obj.get("infobox") or []
+        obj["infobox"] = [[str(r[0]), str(r[1])] for r in ib if isinstance(r, (list, tuple)) and len(r) >= 2][:6]
+    return obj
+
+
 def generate_content(task: Dict[str, Any], live_ctx: Dict[str, Any], feedback: str = "") -> Dict[str, Any]:
     """Generate schema-exact 4-language content for the assigned site."""
     site_id = task["siteId"]
@@ -115,46 +163,46 @@ STRICT LANGUAGE PURITY RULES:
 
     if site_id == "anubispulse":
         prompt = base_rules + """
-Return JSON with this EXACT structure for anubispulse.com data/articles.json:
+Return JSON with this EXACT structure for anubispulse.com data/articles.json (NOTE: sections and faq MUST be 2-element string arrays [heading, body] and [question, answer]):
 {
   "slug": "<slug>",
   "date": "<YYYY-MM-DD>",
-  "category": "liquidity|otc|telemetry|network|security",
-  "target_ailgns_url": "<target_url>",
+  "category": "ai-crypto|otc|liquidity|anubis|markets|security",
+  "target_ailgns_url": "<target_url>?from=ap_art",
   "keywords": ["<zh kw 1>", "<zh kw 2>", "<en kw 1>", "<en kw 2>", "<ko kw>", "<hi kw>"],
   "locales": {
     "zh": {
       "title": "...",
-      "summary": "60-120字 AEO 直答摘要",
+      "summary": "60-120字 AEO 直答摘要（带真实链上/AI数据结论）",
       "sections": [
-        {"heading": "...", "paragraphs": ["...", "..."], "bullets": ["...", "..."]},
-        {"heading": "...", "paragraphs": ["...", "..."], "bullets": ["...", "..."]},
-        {"heading": "...", "paragraphs": ["...", "..."], "bullets": ["...", "..."]}
+        ["一、核心数据与热点拆解", "详细段落分析（结合实时行情/AI趋势，绝不空泛）"],
+        ["二、量化对比与成本机制", "具体数字、公式与边界条件对比"],
+        ["三、可执行操作与风控建议", "清晰步骤及何时跳转 ailgns.dev 核验执行"]
       ],
       "faq": [
-        {"q": "...", "a": "..."},
-        {"q": "...", "a": "..."},
-        {"q": "...", "a": "..."}
+        ["问题1", "直答1"],
+        ["问题2", "直答2"],
+        ["问题3", "直答3"]
       ]
     },
-    "en": { ...same structure, 0 Chinese chars... },
-    "ko": { ...same structure, 0 Chinese chars... },
-    "hi": { ...same structure, 0 Chinese chars... }
+    "en": { ...same exact [heading, body] & [q, a] tuple structure, 0 Chinese chars, localized context... },
+    "ko": { ...same exact tuple structure, 0 Chinese chars, localized Korean context... },
+    "hi": { ...same exact tuple structure, 0 Chinese chars, localized Hindi context... }
   }
 }
 """
-        obj = llm_generate_json(prompt, system="You are a senior multilingual crypto on-chain data journalist writing for AnubisPulse.")
+        obj = llm_generate_json(prompt, system="You are a senior multilingual AI+Crypto on-chain data journalist writing for AnubisPulse.")
         obj["slug"] = slug
         obj["date"] = live_ctx["date"]
-        obj["target_ailgns_url"] = target_url
-        return obj
+        obj["target_ailgns_url"] = target_url + ("&from=ap_art" if "?" in target_url else "?from=ap_art") if "#" not in target_url else target_url
+        return _normalize_satellite_locales("anubispulse", obj)
 
     if site_id == "lgnswiki":
         prompt = base_rules + """
-Return JSON with this EXACT structure for lgnswiki.org data/wiki_entries.json:
+Return JSON with this EXACT structure for lgnswiki.org data/wiki_entries.json (NOTE: sections and faq MUST be 2-element string arrays [heading, body] and [question, answer]):
 {
   "slug": "<slug>",
-  "section": "basics|network|trading|security|glossary",
+  "section": "basics|chain|trading|security",
   "updated": "<YYYY-MM-DD>",
   "infobox": [
     ["Key 1", "Verified Value 1"],
@@ -170,27 +218,27 @@ Return JSON with this EXACT structure for lgnswiki.org data/wiki_entries.json:
       "title": "...",
       "summary": "60-120字权威百科直答摘要",
       "sections": [
-        {"heading": "...", "paragraphs": ["...", "..."], "bullets": ["...", "..."]},
-        {"heading": "...", "paragraphs": ["...", "..."], "bullets": ["...", "..."]},
-        {"heading": "...", "paragraphs": ["...", "..."], "bullets": ["...", "..."]}
+        ["一、机制定义与背景", "客观中立的技术百科定义与原理"],
+        ["二、AI 与链上风险核验要点", "具体核验步骤与防钓鱼/防误操作准则"],
+        ["三、官方核验入口与延伸阅读", "只读账本与独立工具核查说明"]
       ],
       "faq": [
-        {"q": "...", "a": "..."},
-        {"q": "...", "a": "..."},
-        {"q": "...", "a": "..."}
+        ["问题1", "直答1"],
+        ["问题2", "直答2"],
+        ["问题3", "直答3"]
       ]
     },
-    "en": { ...same structure, 0 Chinese chars... },
-    "ko": { ...same structure, 0 Chinese chars... },
-    "hi": { ...same structure, 0 Chinese chars... }
+    "en": { ...same exact [heading, body] & [q, a] tuple structure, 0 Chinese chars... },
+    "ko": { ...same exact tuple structure, 0 Chinese chars... },
+    "hi": { ...same exact tuple structure, 0 Chinese chars... }
   }
 }
 """
-        obj = llm_generate_json(prompt, system="You are a neutral multilingual Web3 encyclopedia editor writing for LGNSWiki.")
+        obj = llm_generate_json(prompt, system="You are a neutral multilingual AI & Web3 encyclopedia editor writing for LGNSWiki.")
         obj["slug"] = slug
         obj["updated"] = live_ctx["date"]
         obj["action_url"] = target_url
-        return obj
+        return _normalize_satellite_locales("lgnswiki", obj)
 
     # ailgns.dev -> tools/geo_auto_topics.json exact schema (matches existing geo-factory/writer.py!)
     prompt = base_rules + """

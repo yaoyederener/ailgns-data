@@ -606,6 +606,34 @@ def run_radar(run_sov: bool = True, days: int = 7) -> Dict[str, Any]:
                 "sample": f"源自联想种子「{item['seed']}」",
             })
 
+    # 4) Global AI + Crypto Hotspots (HN / HuggingFace / GitHub Trending / Hyperliquid / CoinDesk / Cointelegraph) -> Pool D
+    try:
+        from multi_model_council import fetch_global_ai_crypto_hotspots
+        hot = fetch_global_ai_crypto_hotspots()
+        for idx_h, h in enumerate((hot.get("aiHotspots") or [])[:4] + (hot.get("cryptoHotspots") or [])[:4]):
+            ht = str(h.get("title") or "").strip()
+            if not ht or ht.lower() in seen_kw:
+                continue
+            seen_kw.add(ht.lower())
+            covered, _ = is_covered(ht, corpus)
+            if not covered:
+                # Route security/policy/scam/tax hotspots to lgnswiki, trading/AI-cost/market hotspots to anubispulse
+                low_h = ht.lower()
+                is_sec = any(w in low_h for w in ("attack", "scam", "tax", "hack", "phish", "regulation", "senate", "policy", "7702"))
+                pool_d.append({
+                    "kw": ht[:72],
+                    "assignedSite": "lgnswiki.org" if is_sec else "anubispulse.com",
+                    "lang": "en",
+                    "source": f"全网热点·{h.get('source', 'AI+Crypto')}",
+                    "demandScore": 88 - idx_h,
+                    "estMonthly": 620,
+                    "intent": "ai_crypto_hotspot",
+                    "status": "待多模型自动选题/造产品",
+                    "sample": str(h.get("url") or "实时 AI+加密热榜"),
+                })
+    except Exception:
+        pass
+
     pool_d.sort(key=lambda x: (x["demandScore"], x["estMonthly"]), reverse=True)
     est_upside = sum(int(x.get("estMonthly", 0)) for x in pool_d)
     total_tracked = len(pool_a) + len(pool_b) + len(pool_c) + len(pool_d) + sum(len(v) for v in corpus.values())

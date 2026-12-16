@@ -108,6 +108,7 @@
   let kwPool = 'poolD', kwQ = '', kwSiteFlt = '';
   let healthTab = 'bots';
   let vfTab = 'videos';
+  let labTab = 'shipped';
   let visitMode = 'ext', storyFilter = 'quality', storyQ = '';
   let fltCc = '', fltCat = '', fltQ = '', fltMask = false, utmFrom = 'debox';
 
@@ -863,9 +864,152 @@
     }
   }
 
+  // ---------- 🧪 AI+加密自主造产品实验 · 6 大模型联席参谋报告 ----------
+  function renderAiLab() {
+    const cc = getCc();
+    const lab = (cc && cc.aiLab) || null;
+    if (!lab || !$('lab-kpis')) return;
+
+    const k = lab.kpi || {};
+    const tr = lab.treasury || {};
+    $('lab-mode-tag').textContent = lab.connected
+      ? `${lab.modelsOk || 0}/${lab.modelsTotal || 6} 大模型联席 · 均分 ${lab.avgScore || 0} · ${(lab.updatedAt || '').slice(5, 16)}`
+      : '6 大模型联席待首轮同步';
+    if (lab.consensusDirection) {
+      $('lab-consensus').textContent = lab.consensusDirection;
+    }
+
+    const kpiHost = $('lab-kpis');
+    kpiHost.replaceChildren();
+    const cards = [
+      { lb: '双站已上线 AI 微产品', num: `${fmt(k.shippedCount || 0)} 款`, cls: 'focus-pri', sub: `下轮候选池 ${fmt(k.backlogCount || 0)} 款 · 免审自动构建部署` },
+      { lb: '6 大模型联席方案均分', num: lab.avgScore ? `${lab.avgScore} 分` : '—', cls: '', sub: `${lab.modelsOk || 0}/${lab.modelsTotal || 6} 旗舰模型已出独立报告` },
+      { lb: '微产品引流 (?from=ap_/wk_)', num: fmt(k.clicks || 0), cls: k.clicks > 0 ? 'focus-gold' : '', sub: `${fmt(k.uniqueIps || 0)} 独立 IP · ${fmt(k.walletCnt || 0)} 钱包 · 均停 ${fmtDwell(k.avgDwell || 0)}` },
+      { lb: '统一金库 0xedb9...1e6 余额', num: `${fmt(Math.round(tr.dai || 0))} DAI`, cls: '', sub: `Gas ${Number(tr.gasDai || 0).toFixed(1)} DAI · AiLGNS ${Number(tr.ailgns || 0).toFixed(2)}` },
+    ];
+    cards.forEach((c) => {
+      const box = el('article', 'kw-seg ' + c.cls);
+      box.style.cursor = 'default';
+      box.append(el('div', 'kw-seg-lb', c.lb), el('div', 'kw-seg-num', c.num), el('div', 'kw-seg-sub', c.sub));
+      kpiHost.append(box);
+    });
+
+    const vHost = $('lab-verdicts');
+    vHost.replaceChildren();
+    const verdicts = lab.verdicts || [];
+    if (!verdicts.length) {
+      vHost.append(el('div', 'empty', '6 大模型联席参谋报告同步后，每位旗舰模型的独立打分与战略纠偏建议将在此并排展示。'));
+    } else {
+      verdicts.forEach((v) => {
+        const card = el('article', 'vf-advice-card');
+        const hd = el('div', 'vf-advice-hd');
+        const scCls = v.ok ? (Number(v.score) >= 75 ? 'ok' : 'gold') : 'bad';
+        hd.append(
+          el('span', 'cell-main', v.label || v.agent || 'Model'),
+          el('span', 'tag ' + scCls, v.ok ? `${v.score || 0}分 · ${v.elapsedS || 0}s` : '超时/未回')
+        );
+        const roleEl = el('div', 'cell-sub', v.role || '');
+        const pivEl = el('div', 'vf-advice-act', v.pivot || '—');
+        card.append(hd, roleEl, pivEl);
+        if (v.monetization) {
+          card.append(el('div', 'cell-sub', `💰 变现建议：${String(v.monetization).slice(0, 110)}`));
+        }
+        vHost.append(card);
+      });
+    }
+
+    renderAiLabTable();
+  }
+
+  function renderAiLabTable() {
+    const cc = getCc();
+    const lab = (cc && cc.aiLab) || null;
+    if (!lab || !$('lab-tbl')) return;
+
+    if (labTab === 'shipped') {
+      buildTable($('lab-tbl'), [
+        { lb: '已上线互动微产品' },
+        { lb: '部署站点' },
+        { lb: '联席推荐模型' },
+        { lb: '归因标签 & 变现' },
+        { lb: '真实引流 / 钱包', num: true },
+      ], (lab.shippedProducts || []).map((p) => {
+        const nameBox = el('div');
+        const safeUrl = /^https?:\/\//i.test(String(p.url || '')) ? String(p.url) : '';
+        if (safeUrl) {
+          const a = el('a', 'cell-main', p.name || p.slug);
+          a.href = safeUrl;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          nameBox.append(a, el('span', 'cell-sub mono', safeUrl));
+        } else {
+          nameBox.append(el('span', 'cell-main', p.name || p.slug), el('span', 'cell-sub mono', p.slug || ''));
+        }
+        const sCls = /anubispulse/.test(p.site || '') ? 'ok' : 'blue';
+        return [
+          nameBox,
+          el('span', 'tag ' + sCls, p.site || '—'),
+          (p.sponsors || []).join(' + ') || '6-Model Council',
+          `?from=${p.fromTag || '—'} · Pro ${p.proDai || 1} DAI → 0xedb9...1e6`,
+          `${fmt(p.clicks || 0)} 点击 / ${fmt(p.walletCnt || 0)} 钱包`,
+        ];
+      }), '暂无已上线微产品记录。');
+    } else if (labTab === 'backlog') {
+      buildTable($('lab-tbl'), [
+        { lb: '下轮 AI 待自动建造微产品' },
+        { lb: '目标站点' },
+        { lb: '提案大模型' },
+        { lb: '病毒钩子与需求逻辑' },
+      ], (lab.nextBacklog || []).map((b) => [
+        el('span', 'cell-main', `${b.name} (${b.slug})`),
+        el('span', 'tag ' + (/anubispulse/.test(b.site || '') ? 'ok' : 'blue'), b.site || 'anubispulse.com'),
+        el('span', 'tag ai', b.proposedBy || 'Council'),
+        b.hook || '—',
+      ]), '候选池为空。');
+    } else if (labTab === 'hotspots') {
+      const rows = [
+        ...(lab.aiHotspots || []).map((h) => ({ ...h, cat: '🤖 AI 热点' })),
+        ...(lab.cryptoHotspots || []).map((h) => ({ ...h, cat: '₿ 加密热点' })),
+      ];
+      buildTable($('lab-tbl'), [
+        { lb: '领域 / 来源' },
+        { lb: '全球实时热点标题（供 AI 自主选题）' },
+      ], rows.map((h) => {
+        const titleCell = el('div');
+        const safeHUrl = /^https?:\/\//i.test(String(h.url || '')) ? String(h.url) : '';
+        if (safeHUrl) {
+          const a = el('a', 'cell-main', h.title || '—');
+          a.href = safeHUrl;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer';
+          titleCell.append(a);
+        } else {
+          titleCell.append(el('span', 'cell-main', h.title || '—'));
+        }
+        return [
+          el('span', 'tag ' + (h.cat.includes('AI') ? 'ai' : 'gold'), `${h.cat} · ${h.source || ''}`),
+          titleCell,
+        ];
+      }), '等待拉取全球 AI+加密实时热点。');
+    } else {
+      const rules = [
+        ...(lab.seoGuardrails || []).map((r) => ({ kind: 'SEO / AEO / GEO 霸屏铁律', text: r, cls: 'ok' })),
+        ...(lab.riskControls || []).map((r) => ({ kind: '防降权 / 防注入风险兜底', text: r, cls: 'bad' })),
+      ];
+      buildTable($('lab-tbl'), [
+        { lb: '分类' },
+        { lb: '6 大模型联席制定的代码级执行准则' },
+      ], rules.map((r) => [
+        el('span', 'tag ' + r.cls, r.kind),
+        r.text,
+      ]), '暂无规则记录。');
+    }
+  }
+
   // ---------- 视图 4：6-Agent 自动化中台 · 外发草稿 ----------
   function renderAgentsView() {
-    renderVideoFactory();
+    try { renderVideoFactory(); } catch (_) {}
+    try { renderAiLab(); } catch (_) {}
     const cc = getCc();
     if (!cc) return;
     const ops = cc.agentOps || { mode: 'Option A · 全自动闭环', agents: [], recentActions: [], syndicationDrafts: [] };
@@ -1220,6 +1364,14 @@
       vfTab = b.dataset.vft;
       document.querySelectorAll('#vf-tabs .stab').forEach((x) => x.classList.toggle('on', x === b));
       renderVideoFactoryTable();
+    });
+  });
+
+  document.querySelectorAll('#lab-tabs .stab').forEach((b) => {
+    b.addEventListener('click', () => {
+      labTab = b.dataset.lt;
+      document.querySelectorAll('#lab-tabs .stab').forEach((x) => x.classList.toggle('on', x === b));
+      renderAiLabTable();
     });
   });
 

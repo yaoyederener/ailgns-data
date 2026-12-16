@@ -13,7 +13,7 @@ const GROWTH_HUB_PUBLIC = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7Tb2RGh5F
 const SLOT = "private:ai-report:v1";
 const EXT_SLOT = "private:ai-ext-stories:v1";
 const GROWTH_SLOT_PREFIX = "private:growth-hub:v2:";
-const GROWTH_SECTIONS = ["sites", "seo", "keywordRadar", "aiSov", "indexHealth", "agentOps", "videoFactory"];
+const GROWTH_SECTIONS = ["sites", "seo", "keywordRadar", "aiSov", "indexHealth", "agentOps", "videoFactory", "aiLab"];
 const enc = new TextEncoder();
 const b64 = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
 const reply = (status, data) => Response.json(data || { error: status }, {
@@ -286,6 +286,14 @@ function validateGrowthSection(sec, val) {
     if (val.batches !== undefined && (!Array.isArray(val.batches) || val.batches.length > 30 || !val.batches.every(isObj))) return false;
     if (val.videos !== undefined && (!Array.isArray(val.videos) || val.videos.length > 100 || !val.videos.every(isObj))) return false;
     if (val.hotSignals !== undefined && (!Array.isArray(val.hotSignals) || val.hotSignals.length > 20 || !val.hotSignals.every((x) => typeof x === "string"))) return false;
+    return true;
+  }
+  if (sec === "aiLab") {
+    if (val.verdicts !== undefined && (!Array.isArray(val.verdicts) || val.verdicts.length > 12 || !val.verdicts.every(isObj))) return false;
+    if (val.shippedProducts !== undefined && (!Array.isArray(val.shippedProducts) || val.shippedProducts.length > 50 || !val.shippedProducts.every(isObj))) return false;
+    if (val.nextBacklog !== undefined && (!Array.isArray(val.nextBacklog) || val.nextBacklog.length > 30 || !val.nextBacklog.every(isObj))) return false;
+    if (val.aiHotspots !== undefined && (!Array.isArray(val.aiHotspots) || val.aiHotspots.length > 30 || !val.aiHotspots.every(isObj))) return false;
+    if (val.cryptoHotspots !== undefined && (!Array.isArray(val.cryptoHotspots) || val.cryptoHotspots.length > 30 || !val.cryptoHotspots.every(isObj))) return false;
     return true;
   }
   return true;
@@ -2141,7 +2149,140 @@ function buildVideoFactoryInsights(rawVf, live, admRows) {
   };
 }
 
-function buildCommandCenter({ days, live, aiBreakdown, indexedCoverage, aiSearch, chatInsights, finalSnap, refBots, growthHub, growth, admRowsInRange }) {
+// ---------- 🧪 AI+加密自主造产品实验 · 6 大模型联席参谋与金库归因 ----------
+const LAB_TREASURY = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
+
+function extractLabTag(session) {
+  if (!session) return "";
+  const f = String(session.from || "").trim().toLowerCase();
+  if (/^(ap|wk)_[a-z0-9_]{1,18}$/.test(f)) return f;
+  const s = String(session.src || "").trim();
+  const sm = s.match(/^推广:((?:ap|wk)_[a-z0-9_]{1,18})/i);
+  if (sm) return sm[1].toLowerCase();
+  const kw = String(session.kw || "").trim();
+  const km = kw.match(/^渠道:((?:ap|wk)_[a-z0-9_]{1,18})/i);
+  if (km) return km[1].toLowerCase();
+  return "";
+}
+
+function buildAiLabInsights(rawLab, live, admRows, admRes) {
+  const lab = isObj(rawLab) ? rawLab : {};
+  const verdicts = asArr(lab.verdicts).filter(isObj);
+  const shippedRaw = asArr(lab.shippedProducts).filter(isObj);
+  const nextBacklog = asArr(lab.nextBacklog).filter(isObj);
+  const seoGuardrails = asArr(lab.seoGuardrails).map((x) => String(x || "")).filter(Boolean);
+  const riskControls = asArr(lab.riskControls).map((x) => String(x || "")).filter(Boolean);
+  const aiHotspots = asArr(lab.aiHotspots).filter(isObj);
+  const cryptoHotspots = asArr(lab.cryptoHotspots).filter(isObj);
+
+  // Attribute real ?from=ap_* & ?from=wk_* traffic
+  const tagStats = new Map();
+  const ensureTag = (tag) => {
+    let r = tagStats.get(tag);
+    if (!r) {
+      r = { tag, sessions: 0, hits: 0, ips: new Set(), dwellSum: 0, walletCnt: 0, convCnt: 0 };
+      tagStats.set(tag, r);
+    }
+    return r;
+  };
+  const allSessions = (live && live.ext && Array.isArray(live.ext.sessions)) ? live.ext.sessions : [];
+  for (const s of allSessions) {
+    const t = extractLabTag(s);
+    if (!t) continue;
+    const r = ensureTag(t);
+    r.sessions++;
+    if (s.ip) r.ips.add(s.ip);
+    r.dwellSum += Number(s.dwell) || 0;
+    if (s.w) r.walletCnt++;
+    if (s.conv) r.convCnt++;
+  }
+  for (const d of asArr(admRows)) {
+    const refObj = d && isObj(d.ref) ? d.ref : null;
+    if (!refObj) continue;
+    for (const [k, cnt] of Object.entries(refObj)) {
+      const kl = String(k || "").toLowerCase();
+      if (!kl.startsWith("ap_") && !kl.startsWith("wk_")) continue;
+      const n = Number(cnt) || 0;
+      if (n <= 0) continue;
+      ensureTag(kl).hits += n;
+    }
+  }
+
+  let totalClicks = 0, totalWallet = 0, totalConv = 0, totalDwellSum = 0, totalSess = 0;
+  const totalIps = new Set();
+  for (const r of tagStats.values()) {
+    totalClicks += Math.max(r.sessions, r.hits);
+    totalSess += r.sessions;
+    totalDwellSum += r.dwellSum;
+    totalWallet += r.walletCnt;
+    totalConv += r.convCnt;
+    for (const ip of r.ips) totalIps.add(ip);
+  }
+
+  const shippedProducts = shippedRaw.map((p) => {
+    const ft = String(p.fromTag || "").toLowerCase();
+    const st = ft ? tagStats.get(ft) : null;
+    const clicks = st ? Math.max(st.sessions, st.hits) : 0;
+    return {
+      slug: String(p.slug || ""),
+      site: String(p.site || ""),
+      name: String(p.name || p.slug || ""),
+      url: String(p.url || ""),
+      fromTag: ft,
+      kind: String(p.kind || ""),
+      date: String(p.date || ""),
+      sponsors: asArr(p.sponsors).map((x) => String(x)),
+      proDai: Number(p.proDai || 1),
+      clicks,
+      uniqueIps: st ? st.ips.size : 0,
+      walletCnt: st ? st.walletCnt : 0,
+      convCnt: st ? st.convCnt : 0,
+    };
+  });
+
+  // Live treasury wallet balances from admRes.wallets (zero extra RPC!)
+  const walletList = (admRes && Array.isArray(admRes.wallets)) ? admRes.wallets : [];
+  const treas = walletList.find((w) => w && String(w.a || "").toLowerCase() === LAB_TREASURY) || null;
+  const treasuryBal = {
+    address: LAB_TREASURY,
+    dai: Number((treas && treas.tok && treas.tok.DAI) || 0),
+    gasDai: Number((treas && treas.gas) || 0),
+    ailgns: Number((treas && treas.tok && treas.tok.AiLGNS) || 0),
+    lgns: Number((treas && treas.tok && treas.tok.LGNS) || 0),
+  };
+
+  const okScores = verdicts.filter((v) => v.ok && Number(v.score) > 0).map((v) => Number(v.score));
+  const avgScore = okScores.length ? Math.round(okScores.reduce((a, b) => a + b, 0) / okScores.length) : 0;
+
+  return {
+    connected: !!lab.updatedAt,
+    updatedAt: String(lab.updatedAt || ""),
+    mode: String(lab.mode || "6 大模型联席参谋 · AI+加密自主微产品实验"),
+    consensusDirection: String(lab.consensusDirection || ""),
+    modelsOk: Number(lab.modelsOk || verdicts.filter((v) => v.ok).length),
+    modelsTotal: Number(lab.modelsTotal || verdicts.length || 6),
+    avgScore,
+    treasury: treasuryBal,
+    kpi: {
+      shippedCount: shippedProducts.length,
+      backlogCount: nextBacklog.length,
+      clicks: totalClicks,
+      uniqueIps: totalIps.size,
+      avgDwell: totalSess ? Math.round(totalDwellSum / totalSess) : 0,
+      walletCnt: totalWallet,
+      convCnt: totalConv,
+    },
+    verdicts,
+    shippedProducts,
+    nextBacklog,
+    seoGuardrails,
+    riskControls,
+    aiHotspots,
+    cryptoHotspots,
+  };
+}
+
+function buildCommandCenter({ days, live, aiBreakdown, indexedCoverage, aiSearch, chatInsights, finalSnap, refBots, growthHub, growth, admRowsInRange, admRes }) {
   const hub = growthHub || {};
   const seoBySite = (hub.seo && hub.seo.bySite) || {};
   const aiSov = hub.aiSov || null;
@@ -2359,7 +2500,14 @@ function buildCommandCenter({ days, live, aiBreakdown, indexedCoverage, aiSearch
     agentOps: (hub.agentOps && Array.isArray(hub.agentOps.agents))
       ? hub.agentOps
       : { updatedAt: "", mode: "Option A · 全自动三站闭环", agents: defaultAgents, recentActions: [], syndicationDrafts: [] },
-    videoFactory: buildVideoFactoryInsights(hub.videoFactory, live, admRowsInRange),
+    videoFactory: (() => {
+      try { return buildVideoFactoryInsights(hub.videoFactory, live, admRowsInRange); }
+      catch (_) { return { connected: false, kpi: {}, agents: [], advice: [], videos: [] }; }
+    })(),
+    aiLab: (() => {
+      try { return buildAiLabInsights(hub.aiLab, live, admRowsInRange, admRes); }
+      catch (_) { return { connected: false, kpi: {}, treasury: { address: LAB_TREASURY }, verdicts: [], shippedProducts: [] }; }
+    })(),
   };
 }
 
@@ -2475,7 +2623,7 @@ export async function onRequest({ request, env }) {
     let commandCenter = null;
     try {
       commandCenter = buildCommandCenter({
-        days, live, aiBreakdown, indexedCoverage, aiSearch, chatInsights, finalSnap, refBots, growthHub, growth, admRowsInRange,
+        days, live, aiBreakdown, indexedCoverage, aiSearch, chatInsights, finalSnap, refBots, growthHub, growth, admRowsInRange, admRes,
       });
     } catch (_) {
       commandCenter = null;
