@@ -1,21 +1,21 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-15T17:04:40Z",
+  "updated_utc": "2026-12-16T05:05:25Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2085,
+    "total_unique_keywords": 2100,
     "by_lang": {
-      "zh": 1436,
-      "en": 432,
-      "ko": 125,
-      "hi": 92
+      "zh": 1446,
+      "en": 437,
+      "ko": 126,
+      "hi": 91
     },
-    "existing_reference_slugs": 82,
+    "existing_reference_slugs": 83,
     "faq_questions": 117,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 108,
+      "zh": 114,
       "en": 47,
       "ko": 36,
       "hi": 51
@@ -978,11 +978,9 @@
       "origindefi.io",
       "origin defi",
       "origindefi.io骗局揭秘",
-      "origindefi.io是什么意思",
-      "origindefi.io是资金盘吗",
-      "origindefi.in",
       "origin defi io",
       "origin defi.io",
+      "Origindefi.",
       "anubis origindefi io",
       "anubis origindefi",
       "https anubis origindefi io",
@@ -995,6 +993,7 @@
       "awake helix genesis plan",
       "awake helix kya hai",
       "awake helix io",
+      "AWAKE HELIX partners ecosystem",
       "Origin LGNS币圈",
       "Origin LGNS最新价格",
       "anubis swap",
@@ -1033,11 +1032,11 @@
       "阿努比斯链是不是传销组织",
       "阿努比斯链浏览器",
       "阿努比斯链参展香港Web3嘉年华",
-      "阿努比斯链上ANB币价格",
       "阿努比斯链怎么注册",
+      "阿努比斯链上ANB币价格",
       "阿努比斯链爆火原因",
       "阿努比斯链怎么不让交易",
-      "阿努比斯链2026香港web3节主赞助商",
+      "阿努比斯链是资金盘吗",
       "阿努比斯公链的技术优势是什么",
       "觉醒AwakeLGNS工作站",
       "lgns 质押",
@@ -1052,6 +1051,12 @@
       "LGNS质押最新消息",
       "LGNS质押360天收益",
       "lgns 涡轮增压器 提不出来是为什么",
+      "lgns涡轮提不出来是为什么",
+      "lgns涡轮里面的获取为什么领不出来",
+      "lgns涡轮提取最简单三个步骤",
+      "lgns涡轮",
+      "lgns涡轮提取需要DAI币",
+      "lgns涡轮的具体视频",
       "ailgns价格",
       "AILGNS币的价格会不会影响lgns币价格",
       "ailgns早上7点为所价格相对低",
@@ -1064,6 +1069,7 @@
       "ailgns发布会",
       "ailgns 合约地址",
       "ailgns可以投资吗",
+      "ailgns怎么变现",
       "AILgns骗术视频",
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
@@ -1114,15 +1120,15 @@
       "lgns price today in india",
       "lgns price chart",
       "lgns token price today",
-      "lgns token price",
       "lgns token price inr today",
       "lgns token price today in rupees",
       "lgns token price prediction 2025",
-      "lgns token price increase news today",
-      "lgns token price in india",
-      "lgns token price prediction 2030",
-      "lgns token price chart",
-      "lgns token price hindi"
+      "lgns token price hindi",
+      "lgns token price prediction 2026",
+      "lgns coin price prediction 2030",
+      "lgns coin price prediction 2026",
+      "lgns coin price prediction 2027",
+      "lgns token price"
     ],
     "ko": [
       "origindefi",
@@ -2978,6 +2984,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "How to Cash Out AiLGNS to DAI & USDT: Price Mechanics vs LGNS, Anubis Gas & Fastest-Fill OTC Guide",
+      "lang": "en",
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "How to Check Any Origin LGNS, Anubis Swap or AWAKE HELIX Transaction Hash & Balance Read-Only",
       "lang": "en",
       "slug": "how-to-verify-onchain-lgns-ailgns-tx-hash",
@@ -3139,6 +3152,30 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "lgns coin price prediction 2026",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price prediction 2027",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price prediction 2030",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns coin price today",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -3214,6 +3251,13 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns price prediction 2026",
+      "lang": "en",
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "lgns price prediction 2030",
       "lang": "en",
       "slug": null,
@@ -3275,6 +3319,20 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "lgns token ka bhavishya kya hai",
+      "lang": "en",
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "lgns token ka rate kya hai",
+      "lang": "en",
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "lgns token kya hai",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -3305,22 +3363,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token price in india",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns token price increase news today",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns token price inr",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -3344,7 +3386,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token price prediction 2030",
+      "keyword": "lgns token price prediction 2026",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -4384,6 +4426,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS को DAI और USDT में कैश आउट कैसे करें? LGNS कीमत का असर, Anubis गैस और OTC फास्ट प्राइस गाइड",
+      "lang": "hi",
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS जेनेसिस डोमेन डेली डिविडेंड (#/bonus), साप्ताहिक OTC फीस लीडरबोर्ड (#/weekly) और ऑनर रैंक (#/rank) गाइड",
       "lang": "hi",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
@@ -4708,22 +4757,6 @@
     },
     {
       "keyword": "lgns rate",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns token ka bhavishya kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns token ka rate kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -5304,6 +5337,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS 현금화(DAI·USDT) 방법: LGNS 가격 연동 여부, 아누비스 가스 DAI, OTC 최단 체결 추천가 가이드",
+      "lang": "ko",
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns 홈 화면에 추가",
       "lang": "ko",
       "slug": "ailgns-app-download-install-add-to-home-screen",
@@ -5765,10 +5805,9 @@
     {
       "keyword": "오리진 lgns 전망",
       "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "오리진 lgns 코인",
@@ -6093,6 +6132,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "ailgns otc 最快成交推荐价",
+      "lang": "zh",
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "AiLGNS OTC 有 App 吗？怎么下载安装、把 ailgns.dev 添加到手机桌面",
       "lang": "zh",
       "slug": "ailgns-app-download-install-add-to-home-screen",
@@ -6302,6 +6348,13 @@
       "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
       "url": "https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 怎么变现成 DAI / USDT？AiLGNS 与 LGNS 价格联动、Anubis 链 Gas 与 OTC 最快成交推荐价指南",
+      "lang": "zh",
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 抢算力",
@@ -6637,10 +6690,16 @@
     {
       "keyword": "AILGNS币的价格会不会影响lgns币价格",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns怎么变现",
+      "lang": "zh",
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns换dai",
@@ -6972,6 +7031,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "AWAKE HELIX partners ecosystem",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "AWAKE HELIX 创世计划",
@@ -7453,6 +7520,54 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "lgns涡轮",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns涡轮提不出来是为什么",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns涡轮提取最简单三个步骤",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns涡轮提取需要DAI币",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns涡轮的具体视频",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns涡轮里面的获取为什么领不出来",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns看不到",
       "lang": "zh",
       "slug": "faq",
@@ -7825,7 +7940,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "origindefi.in",
+      "keyword": "Origindefi.",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -15684,20 +15799,11 @@
       "status": "seed"
     },
     {
-      "keyword": "阿努比斯链2026香港web3节主赞助商",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "阿努比斯链上ANB币价格",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "阿努比斯链参展香港Web3嘉年华",
@@ -15731,6 +15837,14 @@
     },
     {
       "keyword": "阿努比斯链是不是传销组织",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "阿努比斯链是资金盘吗",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",

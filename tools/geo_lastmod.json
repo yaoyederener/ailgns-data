@@ -4,8 +4,8 @@
     "h": "1050ddc0cb5e21ca680e90427d0e58319e1b8b762eb771255d00c4eebec11b1c"
   },
   "/reference/en/": {
-    "d": "2026-12-15",
-    "h": "b6a130cd8766ffd7d096506bad5a94904064b07f3f81a15b60588374e8600206"
+    "d": "2026-12-16",
+    "h": "438410fb717add2030860e6617e74394945da844226d790e30edcf45efbf2e84"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -22,6 +22,10 @@
   "/reference/en/ailgns-app-download-install-add-to-home-screen/": {
     "d": "2026-12-12",
     "h": "6c174efdf954f1e24c8ca5e876b45740f0e099b01d97fed3fbcec60856dd4911"
+  },
+  "/reference/en/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
+    "d": "2026-12-16",
+    "h": "a96f0d05ad2cd73a28ed2adcfdb84a0f0f85639cdc88892bd33bc670a1a4ff5b"
   },
   "/reference/en/ailgns-domain-ecosystem/": {
     "d": "2026-12-13",
@@ -72,8 +76,8 @@
     "h": "e907d30edee245e6a5aad45226a8163a589dcd3f699287a408c2002382b22c73"
   },
   "/reference/en/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
-    "d": "2026-12-13",
-    "h": "6a586bdbdc615350436a83f431b317dd3e742c85e4ab07e09e85ce504928fd0b"
+    "d": "2026-12-16",
+    "h": "31a401527c6b54e424bb5efd246ca2fbed077434cbfb3766156e51d8c0d2d925"
   },
   "/reference/en/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-13",
@@ -168,8 +172,8 @@
     "h": "450b55ea58150d1b6982b13c5dd21978f5db0fa33001feaa0c13dbde3066ce98"
   },
   "/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-12",
-    "h": "e5b1327b268ccf22daafd1eb61fc81781bf9971eee77249cfba60173b9161f95"
+    "d": "2026-12-16",
+    "h": "06f3ec81a4649c2a39f1d2927507b3298c9ab682c93ea993c7d0e3bca73a61af"
   },
   "/reference/en/bridge/": {
     "d": "2026-12-13",
@@ -212,12 +216,12 @@
     "h": "0421f3c1f7c43bd225c98869b5db2d04af6ae7a0696b131a235268d8ec2830b5"
   },
   "/reference/en/lgns-ailgns-price-contract/": {
-    "d": "2026-12-13",
-    "h": "2f692d3ebbf0982d602d6c189e6d142d7695deb2f2b12fbd05a03763738bb481"
+    "d": "2026-12-16",
+    "h": "3e803c63fbbf7cddfe6b6434c874fb61b338b2df1098bf655f8fe99528a62895"
   },
   "/reference/en/lgns-coin-price-india-inr-guide/": {
-    "d": "2026-12-13",
-    "h": "83e015e2ea4eb8f48455bd06b40f13c74f8707e1cc4f075f8dc12ab43425690b"
+    "d": "2026-12-16",
+    "h": "5233231ff4fdd6eb5740ef510e72da9d363767d6f47bef53494063d62c1952a2"
   },
   "/reference/en/lgns-staking-turbine/": {
     "d": "2026-12-14",
@@ -284,8 +288,8 @@
     "h": "ec930dc2f1b5355923ab70165d51c137232de6eebb7406be613bf9bc88ed9ebf"
   },
   "/reference/en/origindefi-io-price-value-tracker/": {
-    "d": "2026-12-13",
-    "h": "a3eb728b402794b1ed46baa10139c127adf7576df797408561323bd5fe59d434"
+    "d": "2026-12-16",
+    "h": "73eb874237f7108d4003c2f311aa6a1aadee6b6fe7d46a3e5bcb949dd56f7456"
   },
   "/reference/en/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-13",
@@ -332,8 +336,8 @@
     "h": "5e160fa46814f83c9ce905a38f76b816bf604dbc1f69d0ce01f50b028db07277"
   },
   "/reference/hi/": {
-    "d": "2026-12-15",
-    "h": "c76d454b131915d2dca03673645b1a03c1da91ca0e0968d4ebdd2e483d158769"
+    "d": "2026-12-16",
+    "h": "06a4f4db1b167748275a43c57e571a532ff648b0d897ee4dc492f527adabc95d"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -350,6 +354,10 @@
   "/reference/hi/ailgns-app-download-install-add-to-home-screen/": {
     "d": "2026-12-12",
     "h": "e23dfbf41621a9e17b49f07fad07957e64bd79bb6cd4c0f0e3d0374bc6467fdd"
+  },
+  "/reference/hi/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
+    "d": "2026-12-16",
+    "h": "44238b97352c8e775b73177df3c5f5a6ef894afc5632a3763c6dc72193bea330"
   },
   "/reference/hi/ailgns-domain-ecosystem/": {
     "d": "2026-12-13",
@@ -396,8 +404,8 @@
     "h": "38cae53fd5a24dbbcbec3426519b694a5a46192545f9a4cbc75c7c773670c700"
   },
   "/reference/hi/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
-    "d": "2026-12-13",
-    "h": "0a08f35e73391f7b8c81fddd7536bcd0aeba182d89bcb01daf8e76a966e4e285"
+    "d": "2026-12-16",
+    "h": "d9ddefdedf43dc9778be0a0040ac60cb5077270123d8c47ffdf03ecab6dfdacc"
   },
   "/reference/hi/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-13",
@@ -488,8 +496,8 @@
     "h": "8d960c84e812b0d3857917c90467445b6bad3cdc7f2a73bd7abd7d57ce15fa6c"
   },
   "/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-12",
-    "h": "b3279b37228268fad30d668ae839d8f687a651b43e8c52945280d3f3600cbee9"
+    "d": "2026-12-16",
+    "h": "6539cf8989c9a70a21b6ea25d992f89feb269db0e556a70818eaaa0d6e4546a4"
   },
   "/reference/hi/bridge/": {
     "d": "2026-12-13",
@@ -520,12 +528,12 @@
     "h": "b4e1039bc32f1f1d0b19c307b3c7fd8c60c4914ad14c3e891f0c3108b79d0863"
   },
   "/reference/hi/lgns-ailgns-price-contract/": {
-    "d": "2026-12-13",
-    "h": "e7a9b731c805fa13dcfe69e5fd8ee8dc15ed83fc1a2af8a15301e0404c9bc3e4"
+    "d": "2026-12-16",
+    "h": "14697d30967103040af7e7003b3f01c2591cdbee511020137c27c692d7e67d6f"
   },
   "/reference/hi/lgns-coin-price-india-inr-guide/": {
-    "d": "2026-12-13",
-    "h": "8f9c50da60bc37f3aa13e49b45f1fa395d318a96862bde57b5218ffd2a43d09d"
+    "d": "2026-12-16",
+    "h": "caa7bd2a1dce6569be9fba10d29a5e088050e78407288b87a30321487184b491"
   },
   "/reference/hi/lgns-staking-turbine/": {
     "d": "2026-12-14",
@@ -588,8 +596,8 @@
     "h": "6b35335ae5f5f64daa5d0f00e26504abead0f4f4a607057dcecb0fe98fcf4e23"
   },
   "/reference/hi/origindefi-io-price-value-tracker/": {
-    "d": "2026-12-13",
-    "h": "d85e7a58ca941eb4325fb896ba65e8e7539ed5533dfd4a0cb33d272ef0af8e01"
+    "d": "2026-12-16",
+    "h": "1479bf386fe3411c3eb37c8b6019a19a39f9893285c8dfd96b834fc578f08aa2"
   },
   "/reference/hi/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-13",
@@ -636,8 +644,8 @@
     "h": "715a780dab3391bca5ee58ddd78633fb25a7979e08e7ca58adcfed98e67fa636"
   },
   "/reference/ko/": {
-    "d": "2026-12-15",
-    "h": "1f7753bfda7478a4be8ba016b2933c811338398394f90811af2ed3137e24e49a"
+    "d": "2026-12-16",
+    "h": "f9757154b6625539db3c68cd82de7c2ee95c0a886e91f42329fdc9efa9fca222"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -654,6 +662,10 @@
   "/reference/ko/ailgns-app-download-install-add-to-home-screen/": {
     "d": "2026-12-12",
     "h": "e7e99168d6b474605f30e2f693e8f8b191556c3f06a40e19cfbc188b872f0094"
+  },
+  "/reference/ko/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
+    "d": "2026-12-16",
+    "h": "b627770593aeda18522c65da6918c5d99100100d73e58e68a029571ea15f54bf"
   },
   "/reference/ko/ailgns-domain-ecosystem/": {
     "d": "2026-12-13",
@@ -700,8 +712,8 @@
     "h": "d7c3d4284a2e6b5c9538bcd9e057eaa9861c3c70a6904ab1757b3709cafb3ad6"
   },
   "/reference/ko/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
-    "d": "2026-12-13",
-    "h": "3da1cd3f34b0dc6e2590cde2d6f95803accca1d6fe92635a02492aa4ef31ade6"
+    "d": "2026-12-16",
+    "h": "370a27db741f83ebebf223cced71afd417b0df584ed535189701944057fa1a1b"
   },
   "/reference/ko/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-13",
@@ -792,8 +804,8 @@
     "h": "c18d69c6d3b4443aa3e09e048188ff183a5652575eb5f10d00e902c423d93be9"
   },
   "/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-12",
-    "h": "ed708fb4a833c447a31f484014d29362cc98094df07b76490d9bf6ab44a85f0c"
+    "d": "2026-12-16",
+    "h": "f3713dcd0eda6d5af6dcdfee19e4421e07a7943043a1092de12206fee9b209a4"
   },
   "/reference/ko/bridge/": {
     "d": "2026-12-13",
@@ -824,12 +836,12 @@
     "h": "2c51d8dd8a3bf102418eb20e6995a7951e0232d41c33dc95733e75c8c3936127"
   },
   "/reference/ko/lgns-ailgns-price-contract/": {
-    "d": "2026-12-13",
-    "h": "c50d208490591867c9548de6d74ff5719d8c7a2f18cec137bf8ff3a116916474"
+    "d": "2026-12-16",
+    "h": "93f14fdfe67daa93d6fbb3259dd25444dc65e5884c13a4241fad30096b77f372"
   },
   "/reference/ko/lgns-coin-price-india-inr-guide/": {
-    "d": "2026-12-13",
-    "h": "8df54ab3fd37cbbe88c230020b0b1cde046e83d494338b2c9fa112c6f888ff1c"
+    "d": "2026-12-16",
+    "h": "20f3dd22746b5ebe8c75de38265be2b41e06454c2daa00bc59ff5ddecaf467cd"
   },
   "/reference/ko/lgns-staking-turbine/": {
     "d": "2026-12-14",
@@ -892,8 +904,8 @@
     "h": "f5d927eb1bd7380d9d6c2bf09872e90ccb5ba2ee1631efd44eb82b760da5aa96"
   },
   "/reference/ko/origindefi-io-price-value-tracker/": {
-    "d": "2026-12-13",
-    "h": "90272eaed069d5acc0b0150cf8f3600d47c00a9915790b46cc22e89353701b54"
+    "d": "2026-12-16",
+    "h": "c6953810b17c8534f79c73e687641eba3b2a1b42f2d0a3d7a91fc8286bb6f406"
   },
   "/reference/ko/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-13",
@@ -940,8 +952,8 @@
     "h": "744decc16fde61d64197c43db8cbe93455e3408f1d5566646813abe91c9bb7ed"
   },
   "/reference/zh/": {
-    "d": "2026-12-15",
-    "h": "f2e169bb256c7e904937004eb879c213007cfcf0287e43a997fa56e41de5c3be"
+    "d": "2026-12-16",
+    "h": "e2f9747f7b509d89f334e1c83ca9d0487ad2b3bb43e896fabb7b4b66dd41f1d4"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -958,6 +970,10 @@
   "/reference/zh/ailgns-app-download-install-add-to-home-screen/": {
     "d": "2026-12-12",
     "h": "18f4f923fcfa928f1f6bc4ff2b9742ece7eece72f442238e31e82be7ecd41226"
+  },
+  "/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
+    "d": "2026-12-16",
+    "h": "3449339a06d2906f89ca5d8dea474643dcd5421c9ef6e899590560b368a1cbc0"
   },
   "/reference/zh/ailgns-domain-ecosystem/": {
     "d": "2026-12-13",
@@ -1008,8 +1024,8 @@
     "h": "4a9448e3d27ce979568b64e671d920cd62a65e868d9b1142ffcadc97860c1c02"
   },
   "/reference/zh/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
-    "d": "2026-12-13",
-    "h": "260ecb59d90e0960468cad7634ee4a56f479f8e324fa82cfce2f2a8327ae3c2a"
+    "d": "2026-12-16",
+    "h": "19081b6ed7f04f7b427de1fc578a19c687aa6bf4ed03795b1c7e7121e02b1f9e"
   },
   "/reference/zh/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-13",
@@ -1104,8 +1120,8 @@
     "h": "8bc66a5a1281ac11c1a0cbca87dbe127842d8a7b325f565b5a96697c41701ffe"
   },
   "/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-12",
-    "h": "1856fe8c3e1f5dc9a1310eccff6c4e626a7f28296eb3f9f5e33f707c9a423d98"
+    "d": "2026-12-16",
+    "h": "1484b6ee91bc5c29f7c47c0d41d69fa2798a1b48e76eef7657cfd9e4de252cdc"
   },
   "/reference/zh/bridge/": {
     "d": "2026-12-13",
@@ -1148,12 +1164,12 @@
     "h": "00fb048bd1c4be3ca4bd771aad84aba6c7c9b8f557523a08ab3e299e67bf705b"
   },
   "/reference/zh/lgns-ailgns-price-contract/": {
-    "d": "2026-12-13",
-    "h": "19e51b51fa1435fcb458e8faf29cd3f8bc0ee96a81015555dbd9284996f032c1"
+    "d": "2026-12-16",
+    "h": "f61cb09002ac3c7171a053b2cd67d379e93c475daa73f07656a8821ca09f73db"
   },
   "/reference/zh/lgns-coin-price-india-inr-guide/": {
-    "d": "2026-12-13",
-    "h": "30017cd8603a77a4578429411439d74ed47e2a2a93b9b6ac50beb529f4bb3f35"
+    "d": "2026-12-16",
+    "h": "ccde22b0ec9066b316eb2bcfa3b79effa5e2c0a59d07dc7ceed345ab46b29133"
   },
   "/reference/zh/lgns-staking-turbine/": {
     "d": "2026-12-14",
@@ -1220,8 +1236,8 @@
     "h": "14a2fdb36b06bca0646e032a2d5ace20d024cb8d354ffe8fef0845ae24c28f64"
   },
   "/reference/zh/origindefi-io-price-value-tracker/": {
-    "d": "2026-12-13",
-    "h": "6a198676566b1ace0ac3c069aec70333307808e34a59eabb1f6ac52092e12656"
+    "d": "2026-12-16",
+    "h": "3118e5e45d28c75164d6bb8998d90c66769a10bf9194cc1c7065aa8ce252c7cb"
   },
   "/reference/zh/origindefi-stake-bond-turbine-workflow/": {
     "d": "2026-12-13",
