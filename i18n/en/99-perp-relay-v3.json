@@ -1,0 +1,22 @@
+{
+  "⚡ 「永续合约」升级 Relay v{0} 专属通道并加固充提防钓鱼校验（入口：☰ 更多 → 交易 → 永续合约，网址 https://ailgns.dev）：全面迁移至 Relay 官方新版 v{1} 路由与独立开发者专属通道，修复此前公共通道限流导致的直充报价失败问题；多链直充锁定官方路由白名单与精确额度授权，Anubis 链直充强化中转转账指令核验，{2} Gas 快提锁定 Relay 官方 Hyperliquid 金库白名单并新增稳定币滑点下限保护。": "⚡ Perpetuals upgraded to Relay v{0} dedicated routing with hardened anti-phishing checks (☰ More → Trade → Perpetuals, https://ailgns.dev): migrated to Relay's official v{1} router and dedicated developer channel to fix public rate-limit quote failures; multi-chain deposits enforce official router allowlists and exact allowances, Anubis deposits verify ERC-20 transfer calldata, and {2}-Gas fast withdrawals enforce Relay's Hyperliquid depository allowlist plus stablecoin slippage floors.",
+  "当前通道请求繁忙，请 {0} 秒后重试": "The bridge channel is busy right now. Please retry in {0} seconds.",
+  "通道鉴权暂时异常，请稍后再试": "Bridge authentication is temporarily unavailable. Please try again shortly.",
+  "直充通道配置初始化中，请稍后再试": "Deposit channel is initializing. Please try again shortly.",
+  "中转通道配置初始化中，请稍后再试": "Relay transfer channel is initializing. Please try again shortly.",
+  "快提通道配置初始化中，请稍后再试": "Fast withdrawal channel is initializing. Please try again shortly.",
+  "授权通道配置初始化中，请稍后再试": "Authorization channel is initializing. Please try again shortly.",
+  "直充路线步骤数量异常，已自动拦截": "Unexpected step count in deposit route; blocked for safety.",
+  "安全校验未通过（目标链或收款方不匹配），已拦截": "Security check failed (destination chain or recipient mismatch); blocked.",
+  "安全校验未通过（链、发起人或金额异常），已拦截": "Security check failed (chain, sender, or value mismatch); blocked.",
+  "授权额度与充值数量不一致，已拦截": "Approval allowance does not match deposit amount; blocked.",
+  "直充路线含未知交互步骤，已自动拦截": "Deposit route contains an unrecognized step; blocked for safety.",
+  "直充路线缺少有效充值步骤，已自动拦截": "Deposit route is missing a valid deposit step; blocked for safety.",
+  "快提到账金额异常，已自动拦截": "Invalid fast-withdrawal output amount; blocked for safety.",
+  "报价费用明细异常，已自动拦截": "Invalid quote fee breakdown; blocked for safety.",
+  "中转报价费用明细异常，已自动拦截": "Invalid relay transfer fee breakdown; blocked for safety.",
+  "快提报价费用明细异常，已自动拦截": "Invalid fast-withdrawal fee breakdown; blocked for safety.",
+  "报价输入估值异常，已自动拦截": "Invalid quote input USD value; blocked for safety.",
+  "当前路线滑点或费率过高，已自动拦截保护资金": "Route slippage or fee is abnormally high; blocked to protect your funds.",
+  "授权签名链参数缺失，请重新发起": "Missing authorization signature chain ID. Please retry."
+}
