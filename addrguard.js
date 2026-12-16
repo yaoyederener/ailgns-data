@@ -22,7 +22,7 @@
     return OURS;
   }
   var RT = {}; // 页面上特意放出来的地址（data-addrguard-skip 块里的）：允许复制，但别处照样缩写
-  var ADMIN = /^#\/(feedback\/admin|videos\/admin|posters\/admin|partner|notify|todo|ops|arb|orders|med|[a-z]+\/deploy)(\/|\?|$)/;
+  var ADMIN = /^#\/(feedback\/admin|videos\/admin|posters\/admin|rescue\/admin|rescue|partner|notify|todo|ops|arb|orders|med|[a-z]+\/deploy)(\/|\?|$)/;
   function A() { return window.AIL || {}; }
   function admin() { return ADMIN.test(location.hash || ""); }
   // 客户自己连着的钱包：钱包模块（wallets.js）记下的、OTC 模块的、钱包浏览器自己报的，哪个有都算

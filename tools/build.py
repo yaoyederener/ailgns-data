@@ -51,7 +51,7 @@ GROUPS = {
     "bridge":   ["usdt.js", "gale.js"],
     "promo":    ["airdrop.js", "bonus.js", "posters.js", "tutorial.js", "weekly.js"],
     "viptools": ["calc.js", "funds.js", "square.js", "fast.js", "cover.js", "chart.js", "rpcpage.js", "ainews.js"],
-    "admin":    ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "growth.js", "ops.js", "offramp.js", "teahouse.js", "cnh.js"],
+    "admin":    ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "growth.js", "ops.js", "offramp.js", "teahouse.js", "cnh.js", "rescue.js"],
 }
 
 # 2026-11-27：压缩用的两个库（rjsmin / rcssmin，纯 Python，Apache 2.0 许可）放进了仓库的 tools/minlib/。
