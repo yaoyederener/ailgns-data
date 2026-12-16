@@ -71,13 +71,13 @@ In Swap, AiLGNS⇄DAI fills in one step with a 1% fee; AiLGNS⇄LGNS takes two s
 **Answer:** AWAKE governance NFT cards trade with escrow on `#/otc/nft`; the buyer pays an extra 3% fee and the seller receives the full price.
 Posting, cancelling and expiry returns are free. The site itself notes that the card contract is controlled by the official team and has not been third-party audited, and advises starting with a small amount. (Source: `#/otc/nft`)
 
-### Q9. OTC 盘口名字旁边的「金牌商户」徽章是什么意思？
-**结论：** 商户徽章按商户上周在本站 OTC 的成交量每周轮换，金牌是其中一级。
-徽章梯队从高到低为店鲸（第 1 名）、王牌、钻石、金牌、认证（21 名起且周成交量 ≥1,000 DAI）、常客、新客，每周一按上周成交量重新评定。盘口另有「官方认证做市商」标记，页面说明为日均挂单不少于 10,000 DAI 的做市商或平台官方做市钱包、不拿返佣，与每周商户徽章分开。（来源：`#/rank`、`#/otc`）
+### Q9. OTC 盘口名字旁边的「金牌商家」徽章是什么意思？
+**结论：** 商户徽章按上周在本站 OTC 的成交量名次评定（挂单与吃单都计），金牌商家是其中一级。
+徽章梯队为镇店巨鲸（第 1 名、全站 1 个）、王牌商家（2–3 名）、钻石商家（4–8 名）、金牌商家（9–20 名）、认证商家（21 名起且上周成交满 1,000 DAI）、常客（上周有成交、不满 1,000 DAI）、新客（上周没成交）；页面未公示 1–20 名的最低成交量，不足 20 人时按名次顺延、镇店巨鲸始终有。每周一 00:00 结算并展示整周。盘口另有「官方认证做市商」标记，页面说明为日均挂单不少于 10,000 DAI 的做市商或平台官方做市钱包、不拿返佣，与每周商户徽章分开。（来源：`#/rank`、`#/otc`）
 
 **EN — What does the "Gold Merchant" badge next to names in the OTC order book mean?**
-**Answer:** Merchant badges rotate weekly based on each merchant's OTC volume on the site in the previous week, and Gold is one of the tiers.
-From the top, the tiers are Whale Shop (No. 1), Ace, Diamond, Gold, Verified (rank 21 or below with weekly volume of at least 1,000 DAI), Regular Guest and New Guest, re-evaluated every Monday. The order book also has a separate official certified market-maker mark, described as a market maker or platform official market-making wallet listing at least 10,000 DAI per day on average and taking no rebate. (Sources: `#/rank`, `#/otc`)
+**Answer:** Merchant badges are assessed by the previous week's OTC volume rank on the site, counting both making and taking orders, and Gold Merchant (金牌商家) is one of the tiers.
+The tiers are 镇店巨鲸 (No. 1, one site-wide), 王牌商家 (ranks 2–3), 钻石商家 (4–8), 金牌商家 (9–20), 认证商家 (from rank 21 with at least 1,000 DAI traded last week), 常客 (traded last week, under 1,000 DAI) and 新客 (no trade last week); the page states no minimum volume for ranks 1–20, places are filled in order if there are fewer than 20 people, and the top badge always exists. Badges settle Monday at 00:00 and display for the week. The order book also has a separate official certified market-maker mark, described as a market maker or platform official market-making wallet listing at least 10,000 DAI per day on average and taking no rebate. (Sources: `#/rank`, `#/otc`)
 
 ### Q10. .ailgns 域名怎么注册？一年多少钱？
 **结论：** 在 `#/names` 页面连接钱包即可注册 `.ailgns` 域名（NFT），年费按名字长度计。
@@ -113,18 +113,18 @@ Grand-prize winners must additionally, within 3 days, newly register and burn .a
 
 ### Q14. 极速预言机是什么？怎么参加？
 **结论：** 极速预言机是每 10 分钟一轮的数字预测：猜 0–9 中的一个数字；页面排期为全天每 10 分钟一轮（以站内实时页面为准）。
-参与票仅来自在 10 分钟内批量注册至少 2 个 `.ailgns` 名（页面未公示名字格式要求）：每个名字所付的每 1 DAI 得相应票数（如付 5 DAI 得 5 票）；单个注册或续费不产生票。每钱包每轮最多 20 票，单个数字有票数上限（按当轮奖池规则计算）。每张中奖票固定派彩 9.5 DAI（本金 1 DAI + 盈利 8.5 DAI），折算为 AiLGNS 后约 1 分钟自动到账；未中奖的票消耗不退。开奖取当轮结束后第一个区块的哈希除以 10 的余数；页面未公示票的到期期限，以前的老票已作废，单个数字上限满时票留在钱包里下期再用。（来源：`#/fast`）
+参与票仅来自在 10 分钟内批量注册至少 2 个 `.ailgns` 名（页面未公示名字格式要求）：每个名字所付的每 1 DAI 得相应票数（如付 5 DAI 得 5 票）；单个注册或续费不产生票。每钱包每轮最多 20 票；每个数字每期所有人合计另有总限额，页面公式为资金池的 20% ÷ 9.5（当期限额以站内实时页面为准，页面未定义资金池基数的计量时点与取整）。每张中奖票固定派彩 9.5 DAI（本金 1 DAI + 盈利 8.5 DAI），折算为 AiLGNS 后约 1 分钟自动到账；未中奖的票消耗不退。开奖取当轮结束后第一个区块的哈希除以 10 的余数；页面未公示票的到期期限，以前的老票已作废，单个数字上限满时票留在钱包里下期再用。（来源：`#/fast`）
 
 **EN — What is the Fast Oracle? How do I join?**
 **Answer:** The Fast Oracle is a numbers prediction game with one round every 10 minutes: pick a single digit from 0 to 9. The page schedules rounds every 10 minutes all day (as shown on the live page).
-Tickets come only from batch-registering at least 2 `.ailgns` names (the page states no name-format requirement) within 10 minutes: each 1 DAI paid per name earns that many tickets (e.g. 5 DAI paid earns 5 tickets); a single registration or a renewal earns none. The cap is 20 tickets per wallet per round, with a per-digit ticket cap set by that round's pool rules. Each winning ticket pays a fixed 9.5 DAI (1 DAI principal + 8.5 DAI profit), converted to AiLGNS and paid automatically in about a minute; losing tickets are consumed and not refunded. The winning digit is the remainder of the first block hash after the round ends, divided by 10; the page gives no ticket expiry period, old tickets are voided, and tickets stay in the wallet for the next round if a digit's cap is full. (Source: `#/fast`)
+Tickets come only from batch-registering at least 2 `.ailgns` names (the page states no name-format requirement) within 10 minutes: each 1 DAI paid per name earns that many tickets (e.g. 5 DAI paid earns 5 tickets); a single registration or a renewal earns none. The cap is 20 tickets per wallet per round; each digit also has a per-round total cap across all participants, stated as 20% of the fund pool divided by 9.5 (the current cap is as shown on the live page, and the page does not define the pool-base snapshot time or rounding). Each winning ticket pays a fixed 9.5 DAI (1 DAI principal + 8.5 DAI profit), converted to AiLGNS and paid automatically in about a minute; losing tickets are consumed and not refunded. The winning digit is the remainder of the first block hash after the round ends, divided by 10; the page gives no ticket expiry period, old tickets are voided, and tickets stay in the wallet for the next round if a digit's cap is full. (Source: `#/fast`)
 
 ### Q15. 创世名分红签到怎么参加？奖池怎么分？
 **结论：** 页面现行规则：持至少 1 个创世名，且持至少 1 AiLGNS 或 10,000 LGNS；若创世名与币不在同一钱包，持币钱包可免费签名一次为创世名钱包作保，作保永久有效，票数与奖归创世名钱包，一个持币钱包同时只能为一个钱包作保、变更须等 7 天。页面另有每日签到入口。
-正在挂售的创世名不计入；票数 = 所持创世名数量的平方根。奖池达到 500 DAI 时分 50 份抽奖：30 份归创世名持有者（按票数加权，每钱包最多 5 份），20 份归其余钱包（每钱包 1 份）。领奖须在开奖后 7 天内设好 `.ailgns` 主名并邀请 3 位好友进 DeBox 二群，管理员核实后每份约发 10 DAI 等值 AiLGNS。奖池来源为本站售出的普通 `.ailgns` 名；奖池进度以站内实时页面为准。（来源：`#/bonus`）
+正在挂售的创世名不计入；票数 = 所持创世名数量的平方根。奖池攒满 500 DAI 时启动抽奖，每次抽奖间隔至少 2 天、开奖时间不提前公布，开奖区块为开奖时间后的第一个 Anubis 区块，开奖后公布区块号与哈希；分 50 份：30 份归创世名持有者（按票数加权，每钱包最多 5 份），20 份归其余钱包（每钱包 1 份）。领奖须在开奖后 7 天内设好 `.ailgns` 主名并邀请 3 位好友进 DeBox 二群，管理员核实后每份约发 10 DAI 等值 AiLGNS。奖池来源为本站售出的普通 `.ailgns` 名；奖池进度以站内实时页面为准。（来源：`#/bonus`）
 
 **EN — How does the Genesis Name dividend check-in work? How is the prize pool split?**
-**Answer:** Under the page's current rules, at least one Genesis Name plus at least 1 AiLGNS or 10,000 LGNS are required; if the Genesis Name and the coins are in different wallets, the coin wallet can sign once, free of charge, to vouch for the Genesis-name wallet, the vouching is permanently effective, tickets and any prize go to the Genesis-name wallet, and one coin wallet can vouch for only one wallet at a time, with a 7-day wait to change it. The page also has a daily check-in. Genesis Names currently listed for sale do not count; tickets equal the square root of the number of Genesis Names held. When the pool reaches 500 DAI it is drawn in 50 shares: 30 shares for Genesis holders, weighted by tickets, at most 5 shares per wallet, and 20 shares for all other wallets, 1 share per wallet. To claim, within 7 days of the draw set a .ailgns primary name and invite 3 friends into the DeBox second group; after admin verification each share pays about 10 DAI worth of AiLGNS. The pool comes from regular .ailgns names sold on the site; pool progress is as shown on the live page. (Source: `#/bonus`)
+**Answer:** Under the page's current rules, at least one Genesis Name plus at least 1 AiLGNS or 10,000 LGNS are required; if the Genesis Name and the coins are in different wallets, the coin wallet can sign once, free of charge, to vouch for the Genesis-name wallet, the vouching is permanently effective, tickets and any prize go to the Genesis-name wallet, and one coin wallet can vouch for only one wallet at a time, with a 7-day wait to change it. The page also has a daily check-in. Genesis Names currently listed for sale do not count; tickets equal the square root of the number of Genesis Names held. When the pool reaches 500 DAI a draw starts, with at least 2 days between draws and no draw time announced in advance; the winning block is the first Anubis block after the draw time, and its number and hash are published afterwards. It is drawn in 50 shares: 30 shares for Genesis holders, weighted by tickets, at most 5 shares per wallet, and 20 shares for all other wallets, 1 share per wallet. To claim, within 7 days of the draw set a .ailgns primary name and invite 3 friends into the DeBox second group; after admin verification each share pays about 10 DAI worth of AiLGNS. The pool comes from regular .ailgns names sold on the site; pool progress is as shown on the live page. (Source: `#/bonus`)
 
 ### Q16. ailgns.dev 的借贷怎么用？可以抵押什么？
 **结论：** 在 `#/lend` 可以抵押 AiLGNS、LGNS 或 gLGNS 借出 DAI，也可以出借 DAI 收利息，全程合约托管。
@@ -191,20 +191,20 @@ The fee is already deducted from the received amount shown on the page; some tok
 The list includes NVDAon, TSLAon, AAPLon, SPCXon (SpaceX), GOOGLon, MSFTon, AMDon, INTCon, CRCLon, MRNAon, MUon, GMEon, NFLXon, SNDKon and MSTRon. The site notes that tokenized stocks are not a brokerage account, that price and contract-tax risks are the user's own, and that the site is only a non-custodial front-end routing tool. (Source: `#/stocks`)
 
 ### Q24. VIP 会员多少钱？有什么用？
-**结论：** VIP 分两档：基础 VIP 为 20 美元等值（永久），高级 VIP·精英为 1000 美元等值（终身），可补 980 美元差价升级，价格口径以站内实时页面为准。
-权益是团队数据工具：团队与等级、团队新增业绩、涡轮业绩、团队结构树（基础版 30 分钟更新/高级版 5 分钟）、上线链查询、数据导出。（来源：`#/member`）
+**结论：** VIP 分两档：初级 VIP·永久有效为 20 美元等值，高级 VIP·尊享级为 1000 美元等值（终身），可补 980 美元差价升级，价格口径以站内实时页面为准。
+权益是团队数据工具：团队与等级、团队新增业绩、涡轮业绩、团队结构树（初级 VIP 30 分钟更新/高级 VIP·尊享级 5 分钟）、上线链查询、数据导出。（来源：`#/member`）
 
 **EN — How much does VIP membership cost? What does it include?**
-**Answer:** VIP has two tiers: Basic VIP at 20 USD equivalent (permanent) and Advanced VIP·Elite at 1,000 USD equivalent (lifetime), with a 980 USD upgrade path — pricing as shown on the live page.
-The benefits are team data tools: team and levels, team new performance, turbine performance, a team structure tree (30-minute updates on Basic, 5-minute on Advanced), upline chain lookup and data export. (Source: `#/member`)
+**Answer:** VIP has two tiers: 初级 VIP·永久有效 at 20 USD equivalent (permanent) and 高级 VIP·尊享级 at 1,000 USD equivalent (lifetime), with a 980 USD upgrade path — pricing as shown on the live page.
+The benefits are team data tools: team and levels, team new performance, turbine performance, a team structure tree (30-minute updates on 初级 VIP, 5-minute on 高级 VIP·尊享级), upline chain lookup and data export. (Source: `#/member`)
 
 ### Q25. VIP 会员可以免费获得吗？
 **结论：** 可以，通过在本站 OTC 交易免费获得。
-站内规则：OTC 单笔成交 ≥50 DAI 得基础 VIP；累计成交 10,000 DAI 得高级 VIP；累计 100 万 DAI 得至尊 VIP 并进永久名人堂。（来源：`#/member`）
+站内规则：OTC 单笔成交 ≥50 DAI 得初级 VIP；累计成交 10,000 DAI 得高级 VIP；累计 100 万 DAI 得至尊 VIP 并进永久名人堂。（来源：`#/member`）
 
 **EN — Can I get VIP membership for free?**
 **Answer:** Yes — VIP can be earned through OTC trading volume on the site.
-Per the site's rules: a single OTC fill of at least 50 DAI earns Basic VIP; cumulative volume of 10,000 DAI earns Advanced VIP; and 1,000,000 DAI earns Supreme VIP plus a permanent Hall of Fame place. (Source: `#/member`)
+Per the site's rules: a single OTC fill of at least 50 DAI earns 初级 VIP; cumulative volume of 10,000 DAI earns Advanced VIP; and 1,000,000 DAI earns Supreme VIP plus a permanent Hall of Fame place. (Source: `#/member`)
 
 ### Q26. 荣耀榜是什么？OTC 周奖池怎么分？
 **结论：** 荣耀榜按用户在本站 OTC 的总成交量排名（须持本站域名才上榜），称号从至尊王者到钻石分五档，另有本月榜、名人堂和百万俱乐部。
@@ -303,11 +303,11 @@ It is positioned as a permanent, anti-loss entry point: if the domain is blocked
 Support replies are pushed through the DeBox bot; the page notes replies can be slow, but funds inside contracts are unaffected by the wait. (Source: `#/feedback`)
 
 ### Q38. ailgns.dev 有新手教程吗？
-**结论：** 有，`#/videos` 共 314 条视频：本站教程 14 条、官方站教程 13 条、每日社区会议回放 287 集。
+**结论：** 有，`#/videos` 共 315 条视频：本站教程 14 条、官方站教程 14 条、每日社区会议回放 287 集。
 本站教程覆盖极速预言家、预言家、一键涡轮、OTC 盘口操作、域名转赠及挂单、注册域名、装 App 连钱包、提交工单等主题，均为中文。（来源：`#/videos`）
 
 **EN — Are there beginner tutorials for ailgns.dev?**
-**Answer:** Yes — `#/videos` hosts 314 videos: 14 site tutorials, 13 official-site tutorials and 287 daily community meeting replays.
+**Answer:** Yes — `#/videos` hosts 315 videos: 14 site tutorials, 14 official-site tutorials and 287 daily community meeting replays.
 The site tutorials cover the Fast Oracle, the Daily Oracle, one-click Turbine, OTC order-book operations, domain transfers and listings, domain registration, installing the app and connecting a wallet, and filing tickets — all in Chinese. (Source: `#/videos`)
 
 ### Q39. rpc.ailgns.dev 是什么？
