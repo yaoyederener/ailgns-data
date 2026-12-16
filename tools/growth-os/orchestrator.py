@@ -317,6 +317,7 @@ def run_daemon() -> None:
     pub_slots = [s.strip() for s in os.environ.get("GROWTH_PUBLISH_BJ", "08:30,14:30,20:30").split(",") if s.strip()]
     max_per_slot = int(os.environ.get("GROWTH_MAX_TASKS_PER_SLOT", "1"))
     last_sync_ts = 0.0
+    last_tg_try_ts = 0.0
 
     # On startup, mark already-past publish slots for today as skipped so restarts never burst-publish;
     # run one fresh radar sync to populate live dashboard telemetry immediately.
@@ -406,6 +407,31 @@ def run_daemon() -> None:
                         log(f"AI Product Lab slot {lkey} error (slot marked at-most-once): {le}")
         except Exception as e:
             log(f"AI Lab scheduler error: {e}")
+
+        # 5) Daily All-Backend Ops Digest to Telegram Ops Group (09:05 BJ once/day; 30-min backoff, max 6 retries/day)
+        try:
+            tg_slot = os.environ.get("TG_DIGEST_BJ", "09:05").strip()
+            if tg_slot and hhmm >= tg_slot and (time.time() - last_tg_try_ts >= 1800):
+                completed = _load_completed_slots(day)
+                tg_done_key = f"{day}:tg_digest:done"
+                if tg_done_key not in completed:
+                    attempt_keys = [k for k in completed if k.startswith(f"{day}:tg_digest:try:")]
+                    if len(attempt_keys) < 6:
+                        last_tg_try_ts = time.time()
+                        try_key = f"{day}:tg_digest:try:{len(attempt_keys) + 1}"
+                        _mark_slot_completed(day, try_key)
+                        completed.add(try_key)
+                        try:
+                            from agent_tg_digest import run_daily_ops_digest
+                            ok_tg, msg_tg = run_daily_ops_digest(dry_run=False, force=False)
+                            log(f"Daily Telegram Ops Digest: ok={ok_tg} {msg_tg}")
+                            if ok_tg:
+                                _mark_slot_completed(day, tg_done_key)
+                                completed.add(tg_done_key)
+                        except Exception as tge:
+                            log(f"Daily Telegram Ops Digest attempt error: {tge}")
+        except Exception as e:
+            log(f"Daily Telegram Digest scheduler error: {e}")
 
         time.sleep(30)
 
