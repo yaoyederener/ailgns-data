@@ -81,6 +81,8 @@
   var newProcessDays = "1";
   var estDays = 365;
   var cdTimer = null;
+  var cdCrossedKeys = {};
+  var admFoldOpen = {};
   var createOpen = false;
   var cfgEditOpen = false;
   var previewCustomer = false;
@@ -437,11 +439,13 @@
         el.textContent = el.getAttribute("data-cd-done") || T("已截止");
         el.classList.remove("urgent");
         el.classList.add("full");
-        if (el.getAttribute("data-cd-hit") !== "1") {
+        if (el.getAttribute("data-cd-armed") === "1" && !cdCrossedKeys["cd:" + target]) {
+          cdCrossedKeys["cd:" + target] = 1;
           el.setAttribute("data-cd-hit", "1");
           crossed = true;
         }
       } else {
+        el.setAttribute("data-cd-armed", "1");
         el.setAttribute("data-nolang", "");
         el.textContent = fmtCountdown(left);
         el.classList.remove("full");
@@ -480,11 +484,13 @@
       if (left <= 0) {
         st.classList.remove("urgent");
         st.classList.add("expired");
-        if (st.getAttribute("data-cd-hit") !== "1") {
+        if (st.getAttribute("data-cd-armed") === "1" && !cdCrossedKeys["st:" + target]) {
+          cdCrossedKeys["st:" + target] = 1;
           st.setAttribute("data-cd-hit", "1");
           crossed = true;
         }
       } else {
+        st.setAttribute("data-cd-armed", "1");
         st.classList.remove("expired");
         if (left < 6 * 3600e3) st.classList.add("urgent");
         else st.classList.remove("urgent");
@@ -6897,8 +6903,16 @@
       s2.bid = launchDueBt.id;
     } else if (nextOpenBt) {
       var isP2 = isBatchProcessing(nextOpenBt);
-      s2.sub = (isP2 ? "处理期剩余 " : "收单剩余 ") + '<b data-lm-cd="' + nextOpenTarget + '" data-cd-done="已到点，请刷新" data-nolang>' + fmtCountdown(nextOpenTarget - nowAdm) + "</b>";
-      s2.cardSub = (isP2 ? "处理剩余 " : "收单剩余 ") + '<b class="lm-wc-cd" data-lm-cd="' + nextOpenTarget + '" data-cd-done="已到点" data-nolang>' + fmtCountdown(nextOpenTarget - nowAdm) + "</b>";
+      var leftP2 = nextOpenTarget - nowAdm;
+      if (leftP2 <= 0) {
+        s2.sub = "倒计时已到点，待配平双边资金后即可发车";
+        s2.cardSub = "已到点 · 待配平资金";
+        s2.cta = "🚗 打开期次管理补仓/发车";
+        s2.act = "step2_open_batches";
+      } else {
+        s2.sub = (isP2 ? "处理期剩余 " : "收单剩余 ") + '<b data-lm-cd="' + nextOpenTarget + '" data-cd-done="已到点，请刷新" data-nolang>' + fmtCountdown(leftP2) + "</b>";
+        s2.cardSub = (isP2 ? "处理剩余 " : "收单剩余 ") + '<b class="lm-wc-cd" data-lm-cd="' + nextOpenTarget + '" data-cd-done="已到点" data-nolang>' + fmtCountdown(leftP2) + "</b>";
+      }
     } else {
       s2.sub = "当前无进行中拼车期次";
       s2.cardSub = "暂无进行中期次";
@@ -7133,29 +7147,45 @@
         '<div class="lm-wiz-foot">🛡️ <b>零私钥上网 + ' + (hasV2Deployed ? "V2 链上订单防重" : "多重防重") + ' + 分池按在池时长精确结算：</b>两池 LP 严禁混算，每笔领息按真实池子与毫秒在池权重精确归属，专户私钥永远留在您自己钱包里。</div>' +
       "</div>";
 
+    // 先快照当前展开的折叠面板，避免重绘时闪退收起
+    Array.prototype.forEach.call(body.querySelectorAll("details.lm-adm-fold[data-fold]"), function (el) {
+      var fk = el.getAttribute("data-fold");
+      if (fk) admFoldOpen[fk] = !!el.open;
+    });
+    var openBatchesFold = admFoldOpen.batches !== undefined ? !!admFoldOpen.batches : (!needBind && opens2.length === 0);
+    var openPayHarvFold = admFoldOpen.payharv !== undefined ? !!admFoldOpen.payharv : !!hasAnyDraft;
+    var openBlFold = !!admFoldOpen.bl;
+    var openVaultFold = admFoldOpen.vault !== undefined ? !!admFoldOpen.vault : !!cfgEditOpen;
+
     var detailBatchesFold =
-      '<details class="lm-adm-fold"' + (!needBind && opens2.length === 0 ? " open" : "") + '>' +
+      '<details class="lm-adm-fold" data-fold="batches" id="lm-batches-fold"' + (openBatchesFold ? " open" : "") + '>' +
         '<summary><span>🚗 <b>期次管理（开新一期 / 调整倒计时 / 查看排队名单）</b></span><em>' + opens2.length + " 期募集中 ▾</em></summary>" +
         '<div class="lm-af-body">' + batchMgmtCard + "</div>" +
       "</details>";
     var detailPayHarvFold =
-      '<details class="lm-adm-fold"' + (hasAnyDraft ? " open" : "") + '>' +
+      '<details class="lm-adm-fold" data-fold="payharv"' + (openPayHarvFold ? " open" : "") + '>' +
         '<summary><span>💸 <b>收息明细、到期撤出 & 单笔打款队列</b></span><em>' + pendPay.length + " 笔待发 ▾</em></summary>" +
         '<div class="lm-af-body">' + harvCard + payCard + "</div>" +
       "</details>";
     var detailBlFold =
-      '<details class="lm-adm-fold" id="lm-bl-fold">' +
+      '<details class="lm-adm-fold" data-fold="bl" id="lm-bl-fold"' + (openBlFold ? " open" : "") + '>' +
         '<summary><span>🛡️ <b>被盗地址黑名单 & EIP-7702 策略管理</b></span><em>' + blList.length + " 冻 · " + safe7List.length + " 白 / " + bad7List.length + " 黑 ▾</em></summary>" +
         '<div class="lm-af-body">' + blCard + p7702Card + "</div>" +
       "</details>";
     var detailVaultFold = needBind
       ? vaultCard
-      : '<details class="lm-adm-fold"' + (cfgEditOpen ? " open" : "") + '>' +
+      : '<details class="lm-adm-fold" data-fold="vault"' + (openVaultFold ? " open" : "") + '>' +
           '<summary><span>⚙️ <b>专户钱包余额、链上对账补录与高级参数</b></span><em>' + (vc ? (fmtNum(vc.ailBal, 2) + " AiLGNS · " + fmtNum(vc.daiBal, 1) + " DAI ▾") : "展开 ▾") + "</em></summary>" +
           '<div class="lm-af-body">' + vaultCard + "</div>" +
         "</details>";
 
     body.innerHTML = wizSection + disputeHoldCard + detailBatchesFold + detailPayHarvFold + detailBlFold + detailVaultFold;
+    Array.prototype.forEach.call(body.querySelectorAll("details.lm-adm-fold[data-fold]"), function (el) {
+      el.addEventListener("toggle", function () {
+        var fk = el.getAttribute("data-fold");
+        if (fk) admFoldOpen[fk] = !!el.open;
+      });
+    });
   }
 
   function renderSettleList() {
@@ -7344,7 +7374,12 @@
         var bid = b.getAttribute("data-wizbid") || "";
         if (act === "step1_refund") { openAdminBatchRefundModal(); }
         else if (act === "step2_launch") { var bt = allB.find(function (x) { return x.id === bid; }); if (bt) opLaunchBatch(bt); }
-        else if (act === "step2_create") { createOpen = true; paintBody(); wire(); }
+        else if (act === "step2_open_batches") {
+          admFoldOpen.batches = true;
+          var bf = document.getElementById("lm-batches-fold");
+          if (bf) { bf.open = true; if (bf.scrollIntoView) bf.scrollIntoView({ behavior: "smooth", block: "start" }); }
+        }
+        else if (act === "step2_create") { admFoldOpen.batches = true; createOpen = true; paintBody(); wire(); }
         else if (act === "step3_claim") { opClaimAllGauges(); }
         else if (act === "step3_activate") { opActivateTurbine(); }
         else if (act === "step3_unlock") { opUnlockAndSettle("auto"); }

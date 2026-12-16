@@ -24,6 +24,7 @@ import {
   computeVaultFreeTokenWeiStrict,
   computeVaultFreeTokenWei,
   computeVaultFreeAilWei,
+  buildDisputedEntryMatcher,
   rebalanceQueuedAil,
   reconcileEntriesWithRefundLedger,
   computeRefundCap,
@@ -5226,14 +5227,19 @@ function enrichBatch(bt, entries, chain) {
   const bPx = (chain && (bt.poolId === "lgns" ? chain.lgnsPx : chain.glgnsPx)) || 0;
   const bEntries = entries.filter((e) => e.batchId === bt.id);
 
-  let ailQWei = 0n, bQWei = 0n, queuedCount = 0, activeCount = 0, exitReqCount = 0;
+  let ailQWei = 0n, bQWei = 0n, queuedCount = 0, disputeHoldQueuedCount = 0, activeCount = 0, exitReqCount = 0;
   let refundReqCount = 0, refundReqAilWei = 0n, refundReqBWei = 0n;
   let ailActiveCount = 0, bActiveCount = 0;
+  const isDisp = buildDisputedEntryMatcher(entries);
   for (const e of bEntries) {
     if (e.status === "queued") {
-      queuedCount++;
-      if (e.side === "ail") ailQWei += toBi(e.amtWei);
-      else bQWei += toBi(e.amtWei);
+      if (isDisp(e)) {
+        disputeHoldQueuedCount++;
+      } else {
+        queuedCount++;
+        if (e.side === "ail") ailQWei += toBi(e.amtWei);
+        else bQWei += toBi(e.amtWei);
+      }
     } else if (e.status === "refund_requested") {
       refundReqCount++;
       if (e.side === "ail") refundReqAilWei += toBi(e.amtWei);
@@ -5378,6 +5384,7 @@ function enrichBatch(bt, entries, chain) {
     excessAmt,
     readyToLaunch: bt.status === "open" && ailQDai >= LPMATCH.minLaunchSideDai * 0.95 && bQDai >= LPMATCH.minLaunchSideDai * 0.95,
     queuedCount,
+    disputeHoldQueuedCount,
     activeCount,
     ailActiveCount,
     bActiveCount,
@@ -8521,7 +8528,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       return J({ ok: false, code: reb.summary.balanceCheckCode || "BALANCE_CHECK_FAILED", error: "🚨 发车前专户余额严格核验未通过（可能存在损坏负债），已拦截生成发车计划！" }, 500);
     }
     const workEntries = reb.entries;
-    const qList = workEntries.filter((e) => e && e.batchId === batchId && e.status === "queued" && !e.disputeHold);
+    const isDispP = buildDisputedEntryMatcher(workEntries);
+    const qList = workEntries.filter((e) => e && e.batchId === batchId && e.status === "queued" && !isDispP(e));
     const conflictUsersP = new Set((prcP.conflicts || []).map((c) => c && low(c.user)).filter(Boolean));
     const hasGlobalConflictP = (prcP.conflicts || []).some((c) => c && !c.user);
     if (hasGlobalConflictP || qList.some((e) => conflictUsersP.has(low(e.user)))) {
@@ -8726,9 +8734,10 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       if (!enChkMe.ok) return J({ ok: false, error: enChkMe.error }, 503);
       const byIdMe = new Map(enChkMe.data.filter((e) => e && e.id).map((e) => [e.id, e]));
       const allFrozenL = (Array.isArray(plan.ailEntries) ? plan.ailEntries : []).concat(Array.isArray(plan.bEntries) ? plan.bEntries : []);
+      const isDispMe = buildDisputedEntryMatcher(enChkMe.data);
       for (const pe of allFrozenL) {
         const fe = byIdMe.get(pe.id);
-        if (!fe || fe.batchId !== batchId || fe.status !== "queued" || fe.disputeHold || String(fe.amtWei) !== String(pe.amtWei) || low(fe.user) !== low(pe.user) || fe.side !== pe.side) {
+        if (!fe || fe.batchId !== batchId || fe.status !== "queued" || isDispMe(fe) || String(fe.amtWei) !== String(pe.amtWei) || low(fe.user) !== low(pe.user) || fe.side !== pe.side) {
           return J({ ok: false, code: "LAUNCH_PLAN_STALE", entryId: pe.id, error: "🚨 发车执行锁拦截：冻结份额 " + pe.id + " 已漂移，严禁继续广播，请先实证中止（abort_launch_executing）或作废后重新生成计划！" }, 409);
         }
       }
@@ -9145,12 +9154,13 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         curSourceTotals[sk] = (curSourceTotals[sk] || 0n) + toBi(e.amtWei);
       }
       const planNonVaultIds = [];
+      const isDispL = buildDisputedEntryMatcher(entries);
       for (const pe of planAllEntries) {
         if (hasGlobalConflictLch || conflictUsersLch.has(low(pe.user))) {
           return J({ ok: false, code: "LEDGER_CONFLICT", error: "🚨 发车拦截：冻结快照份额 " + pe.id + " 所属账户存在未对账冲突，请先人工对账！" }, 409);
         }
         const fe = freshById.get(pe.id);
-        if (!fe || fe.batchId !== batchId || fe.status !== "queued" || fe.disputeHold || String(fe.amtWei) !== String(pe.amtWei) || low(fe.user) !== low(pe.user) || fe.side !== pe.side) {
+        if (!fe || fe.batchId !== batchId || fe.status !== "queued" || isDispL(fe) || String(fe.amtWei) !== String(pe.amtWei) || low(fe.user) !== low(pe.user) || fe.side !== pe.side) {
           return J({ ok: false, code: "LAUNCH_PLAN_STALE", entryId: pe.id, error: "🚨 冻结快照份额 " + pe.id + " 与当前份额表不一致（缺失/金额/期次/状态已漂移），禁止按过期计划发车！" }, 409);
         }
         if (pe.depositTx !== "vault-balance") {
