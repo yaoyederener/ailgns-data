@@ -363,6 +363,7 @@ export async function onRequestPost(ctx) {
           dc: geo.dc ? 1 : 0,
           src: parsed.source,
           cat: parsed.cat,
+          ...(srcParam ? { from: srcParam.toLowerCase().slice(0, 24) } : {}),
           kw: parsed.kw,
           kt: parsed.kwType,
           entry,

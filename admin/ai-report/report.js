@@ -107,6 +107,7 @@
   let chTab = 'ai', intentTab = 'clicks';
   let kwPool = 'poolD', kwQ = '', kwSiteFlt = '';
   let healthTab = 'bots';
+  let vfTab = 'videos';
   let visitMode = 'ext', storyFilter = 'quality', storyQ = '';
   let fltCc = '', fltCat = '', fltQ = '', fltMask = false, utmFrom = 'debox';
 
@@ -720,8 +721,151 @@
     }
   }
 
+  // ---------- Mac Mini 5-Agent 视频工厂效果反馈与 AI 优化 ----------
+  function renderVideoFactory() {
+    const cc = getCc();
+    const vf = (cc && cc.videoFactory) || null;
+    if (!vf || !$('vf-kpis')) return;
+
+    const k = vf.kpi || {};
+    $('vf-mode-tag').textContent = vf.connected
+      ? `最近运行 ${(vf.lastRun || '').slice(5, 16)} · ¥0 成本`
+      : '5-Agent 就绪 · 待首轮同步';
+    if (vf.optimizerNote) {
+      $('vf-sub').textContent = vf.optimizerNote;
+    }
+
+    const kpiHost = $('vf-kpis');
+    kpiHost.replaceChildren();
+    const vfCards = [
+      { lb: '全自动已发成片', num: `${fmt(k.totalPublished || 0)} 条`, cls: 'focus-pri', sub: `已发 ${fmt(k.totalOkPosts || 0)} 个平台位 · 最近 ${vf.lastBatch || '—'}` },
+      { lb: '7 日真实引流 (?from=mm_*)', num: fmt(k.clicks || 0), cls: k.clicks > 0 ? 'focus-gold' : '', sub: `${fmt(k.uniqueIps || 0)} 独立 IP · 均停 ${fmtDwell(k.avgDwell || 0)}` },
+      { lb: '视频客连钱包 / 成交', num: `${fmt(k.walletCnt || 0)} / ${fmt(k.convCnt || 0)}`, cls: '', sub: k.clicks > 0 ? `连钱包率 ${k.walRatePct || 0}%` : '等待外部点击累积' },
+      { lb: '生成成本 / 做一批删一批', num: '¥0', cls: '', sub: `累计释放缓存 ${(Number(k.totalFreedMb || 0)).toFixed(1)} MB` },
+    ];
+    vfCards.forEach((c) => {
+      const box = el('article', 'kw-seg ' + c.cls);
+      box.style.cursor = 'default';
+      box.append(el('div', 'kw-seg-lb', c.lb), el('div', 'kw-seg-num', c.num), el('div', 'kw-seg-sub', c.sub));
+      kpiHost.append(box);
+    });
+
+    const agHost = $('vf-agents');
+    agHost.replaceChildren();
+    (vf.agents || []).forEach((ag) => {
+      const card = el('article', 'pipe-node');
+      const top = el('div', 'pipe-hd');
+      const isOk = ag.status === 'active' || ag.status === 'ok';
+      top.append(el('span', 'pipe-step', ag.step || '01'), el('span', 'pipe-st' + (isOk ? '' : ' wait')));
+      card.append(
+        top,
+        el('div', 'pipe-title', ag.name || ''),
+        el('div', 'pipe-role', ag.role || ''),
+        el('div', 'pipe-metric', ag.metric || '就绪')
+      );
+      agHost.append(card);
+    });
+
+    const hotHost = $('vf-hot-signals');
+    hotHost.replaceChildren();
+    (vf.hotSignals || []).slice(0, 4).forEach((h) => {
+      hotHost.append(el('span', 'tag muted', `🔥 ${h.slice(0, 58)}${h.length > 58 ? '…' : ''}`));
+    });
+
+    const advHost = $('vf-advice');
+    advHost.replaceChildren();
+    (vf.advice || []).forEach((ad) => {
+      const box = el('article', 'vf-advice-card');
+      const hd = el('div', 'vf-advice-hd');
+      const cls = ad.level === 'OK' ? 'ok' : (ad.level === 'P0' ? 'bad' : (ad.level === 'P1' ? 'gold' : 'ai'));
+      hd.append(el('span', 'tag ' + cls, ad.tag || ad.level || 'AI 建议'));
+      box.append(hd, el('div', 'vf-advice-title', ad.title || ''), el('div', 'vf-advice-act', ad.action || ''));
+      advHost.append(box);
+    });
+
+    renderVideoFactoryTable();
+  }
+
+  function renderVideoFactoryTable() {
+    const cc = getCc();
+    const vf = (cc && cc.videoFactory) || null;
+    if (!vf || !$('vf-tbl')) return;
+
+    if (vfTab === 'videos') {
+      buildTable($('vf-tbl'), [
+        { lb: '序号 / 批次' },
+        { lb: '语种 & 选题' },
+        { lb: '视觉模板 / 女声' },
+        { lb: '已发平台' },
+        { lb: '真实引流 / 钱包', num: true },
+        { lb: '缓存状态' },
+      ], (vf.videos || []).slice(0, 30).map((v) => {
+        const idBox = el('div');
+        idBox.append(el('span', 'cell-main mono', `#${String(v.seq || 0).padStart(3, '0')}`), el('span', 'cell-sub mono', v.batch || ''));
+        const topBox = el('div');
+        topBox.append(el('span', 'cell-main', `[${(v.lang || '').toUpperCase()}] ${v.topicLabel || v.topic}`), el('span', 'cell-sub', v.hotEvent ? v.hotEvent.slice(0, 42) : (v.angleLabel || '')));
+        const tplBox = el('div');
+        tplBox.append(el('span', 'tag ai', v.templateLabel || v.template), el('span', 'cell-sub', v.voice || '女声'));
+        const platTxt = (v.okPlatforms || []).length ? `${v.okPlatforms.length} 平台 (${v.okPlatforms.slice(0, 3).join(', ')})` : '—';
+        return [
+          idBox,
+          topBox,
+          tplBox,
+          platTxt,
+          `${fmt(v.clicks || 0)} 点击 / ${fmt(v.walletCnt || 0)} 钱包`,
+          el('span', 'tag ' + (v.cleaned ? 'ok' : 'gold'), v.cleaned ? '已删缓存' : '待清理'),
+        ];
+      }), '等待 Mac Mini 5-Agent 视频工厂同步成片记录。');
+    } else if (vfTab === 'topics') {
+      buildTable($('vf-tbl'), [
+        { lb: '业务选题' },
+        { lb: '已发条数', num: true },
+        { lb: '真实点击', num: true },
+        { lb: '独立 IP', num: true },
+        { lb: '均停 / 钱包', num: true },
+        { lb: 'Agent 1 自动策略' },
+      ], (vf.byTopic || []).map((r) => [
+        el('span', 'cell-main', r.label),
+        fmt(r.videos),
+        fmt(r.clicks),
+        fmt(r.uniqueIps),
+        `${fmtDwell(r.avgDwell)} · ${fmt(r.walletCnt)} 钱包`,
+        el('span', 'tag ' + (r.clicks > 0 ? 'ok' : 'muted'), r.clicks > 0 ? '80% 赢家加权池' : '20% 探索轮换'),
+      ]), '暂无按选题统计数据。');
+    } else if (vfTab === 'templates') {
+      buildTable($('vf-tbl'), [
+        { lb: '视觉模板风格' },
+        { lb: '产出条数', num: true },
+        { lb: '总点击 / 单片均值', num: true },
+        { lb: '平均停留', num: true },
+        { lb: '连钱包数', num: true },
+      ], (vf.byTemplate || []).map((r) => [
+        el('span', 'cell-main', r.label),
+        fmt(r.videos),
+        `${fmt(r.clicks)} (${r.perVideo}/条)`,
+        fmtDwell(r.avgDwell),
+        fmt(r.walletCnt),
+      ]), '暂无视觉模板对比数据。');
+    } else {
+      buildTable($('vf-tbl'), [
+        { lb: '分发平台 (?from=mm_*)' },
+        { lb: '真实进站点击', num: true },
+        { lb: '独立 IP', num: true },
+        { lb: '平均停留', num: true },
+        { lb: '连钱包 / 成交', num: true },
+      ], (vf.byPlatform || []).map((r) => [
+        el('span', 'cell-main', r.label),
+        fmt(r.clicks),
+        fmt(r.uniqueIps),
+        fmtDwell(r.avgDwell),
+        `${fmt(r.walletCnt)} / ${fmt(r.convCnt)}`,
+      ]), '暂无平台点击归因（新发布视频已统一携带 ≤12 字符 ?from=mm_* 短标，产生外部点击后将实时显现）。');
+    }
+  }
+
   // ---------- 视图 4：6-Agent 自动化中台 · 外发草稿 ----------
   function renderAgentsView() {
+    renderVideoFactory();
     const cc = getCc();
     if (!cc) return;
     const ops = cc.agentOps || { mode: 'Option A · 全自动闭环', agents: [], recentActions: [], syndicationDrafts: [] };
@@ -1068,6 +1212,14 @@
       healthTab = b.dataset.ht;
       document.querySelectorAll('#health-tabs .stab').forEach((x) => x.classList.toggle('on', x === b));
       renderHealthTable();
+    });
+  });
+
+  document.querySelectorAll('#vf-tabs .stab').forEach((b) => {
+    b.addEventListener('click', () => {
+      vfTab = b.dataset.vft;
+      document.querySelectorAll('#vf-tabs .stab').forEach((x) => x.classList.toggle('on', x === b));
+      renderVideoFactoryTable();
     });
   });
 

@@ -277,6 +277,15 @@ html.night .hd{background:rgba(25,24,36,.88)}
   display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;
   margin-bottom:18px;position:relative;
 }
+.agent-pipe.vf-pipe{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:14px}
+.vf-hot-strip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.vf-advice-card{
+  padding:14px 16px;border-radius:13px;background:var(--slot);border:1px solid var(--line);
+  display:flex;flex-direction:column;gap:6px;min-width:0;
+}
+.vf-advice-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.vf-advice-title{font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.35}
+.vf-advice-act{font-size:12.5px;color:var(--ink2);line-height:1.5}
 .agent-pipe::before{
   content:"";position:absolute;left:42px;right:42px;top:24px;height:1.5px;
   background:linear-gradient(90deg,rgba(112,66,232,.25),rgba(8,127,98,.25));z-index:0;
@@ -529,7 +538,7 @@ details.fold .fold-body{padding:14px 18px 18px;border-top:1px solid var(--line)}
 
 /* 响应式：平板与手机 390x844 极致精修 */
 @media(max-width:1080px){
-  .agent-pipe{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .agent-pipe,.agent-pipe.vf-pipe{grid-template-columns:repeat(3,minmax(0,1fr))}
   .agent-pipe::before{display:none}
 }
 @media(max-width:1020px){
@@ -575,14 +584,14 @@ details.fold .fold-body{padding:14px 18px 18px;border-top:1px solid var(--line)}
   .diag-bar{padding:12px 14px}
   .diag-r{width:100%;justify-content:space-between}
   .card{padding:15px 14px;border-radius:14px}
-  .agent-pipe{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .agent-pipe,.agent-pipe.vf-pipe{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rank-row{grid-template-columns:104px 1fr auto;gap:8px;padding:8px 10px}
   th,td{padding:9px 10px;font-size:12px}
   .stab,.btn-soft,.btn-ghost,summary{min-height:44px}
 }
 </style>
 <script defer src="/admin/ai-report/search-queries.js?v=20261214a"></script>
-<script defer src="/admin/ai-report/report.js?v=20261214a"></script>
+<script defer src="/admin/ai-report/report.js?v=20261216v"></script>
 </head>
 <body>
 <header class="hd">
@@ -649,7 +658,7 @@ details.fold .fold-body{padding:14px 18px 18px;border-top:1px solid var(--line)}
         <button type="button" class="vtab on" data-view="traffic"><span class="v-full">AI 与 SEO 流量 · IP 漏斗</span><span class="v-short">流量</span></button>
         <button type="button" class="vtab" data-view="keywords"><span class="v-full">关键词四池 · AI 引用 SOV</span><span class="v-short">词库</span></button>
         <button type="button" class="vtab" data-view="health"><span class="v-full">三站收录与爬虫健康</span><span class="v-short">健康</span></button>
-        <button type="button" class="vtab" data-view="agents"><span class="v-full">6-Agent 自动优化 · 外发草稿</span><span class="v-short">Agent</span></button>
+        <button type="button" class="vtab" data-view="agents"><span class="v-full">Agent 协同 · 视频工厂</span><span class="v-short">Agent</span></button>
       </div>
     </section>
 
@@ -786,8 +795,30 @@ details.fold .fold-body{padding:14px 18px 18px;border-top:1px solid var(--line)}
       </section>
     </div>
 
-    <!-- 视图 4：6-Agent 自动化中台 · 外发草稿 -->
+    <!-- 视图 4：6-Agent 自动化中台 · Mac Mini 视频工厂 · 外发草稿 -->
     <div id="view-agents" hidden>
+      <!-- Mac Mini 5-Agent 全自动视频工厂 · 效果反馈与 AI 优化闭环 -->
+      <section class="card" id="vf-section" aria-label="Mac Mini 5-Agent 视频工厂">
+        <div class="card-hd">
+          <div>
+            <h2>Mac Mini 5-Agent 全自动视频工厂 · 效果反馈与 AI 优化方案</h2>
+            <p id="vf-sub">本地 M5 Pro ¥0 生成成本 · 100% 女声 + 4 套视觉模板轮换 + 实时币圈/Anubis热点 + 做一批删一批</p>
+          </div>
+          <span class="tag ok" id="vf-mode-tag">5-Agent 全自动闭环</span>
+        </div>
+        <div class="kw-band" id="vf-kpis" style="margin-bottom:14px"></div>
+        <div class="agent-pipe vf-pipe" id="vf-agents"></div>
+        <div class="vf-hot-strip" id="vf-hot-signals"></div>
+        <div class="grid-2" id="vf-advice" style="margin-bottom:14px"></div>
+        <div class="sub-tabs" id="vf-tabs">
+          <button type="button" class="stab on" data-vft="videos">最新成片与归因</button>
+          <button type="button" class="stab" data-vft="topics">按选题 ROI</button>
+          <button type="button" class="stab" data-vft="templates">按视觉模板对比</button>
+          <button type="button" class="stab" data-vft="platforms">按发布平台引流</button>
+        </div>
+        <div class="tbl-wrap" id="vf-tbl"></div>
+      </section>
+
       <section class="agent-pipe" id="agent-cards" aria-label="6 位 Agent 协同管道"></section>
 
       <section class="card">

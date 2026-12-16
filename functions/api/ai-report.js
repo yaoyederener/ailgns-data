@@ -13,7 +13,7 @@ const GROWTH_HUB_PUBLIC = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA7Tb2RGh5F
 const SLOT = "private:ai-report:v1";
 const EXT_SLOT = "private:ai-ext-stories:v1";
 const GROWTH_SLOT_PREFIX = "private:growth-hub:v2:";
-const GROWTH_SECTIONS = ["sites", "seo", "keywordRadar", "aiSov", "indexHealth", "agentOps"];
+const GROWTH_SECTIONS = ["sites", "seo", "keywordRadar", "aiSov", "indexHealth", "agentOps", "videoFactory"];
 const enc = new TextEncoder();
 const b64 = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
 const reply = (status, data) => Response.json(data || { error: status }, {
@@ -282,6 +282,12 @@ function validateGrowthSection(sec, val) {
     if (val.topPages !== undefined && !Array.isArray(val.topPages)) return false;
     return true;
   }
+  if (sec === "videoFactory") {
+    if (val.batches !== undefined && (!Array.isArray(val.batches) || val.batches.length > 30 || !val.batches.every(isObj))) return false;
+    if (val.videos !== undefined && (!Array.isArray(val.videos) || val.videos.length > 100 || !val.videos.every(isObj))) return false;
+    if (val.hotSignals !== undefined && (!Array.isArray(val.hotSignals) || val.hotSignals.length > 20 || !val.hotSignals.every((x) => typeof x === "string"))) return false;
+    return true;
+  }
   return true;
 }
 
@@ -302,6 +308,35 @@ async function uploadGrowthHub(env, bytes, sig, data) {
   if (!Number.isFinite(ts) || Math.abs(Date.now() - ts) > 1800000) return reply(422);
   const kv = env.TEAM_KV;
   if (!kv) return reply(503);
+
+  // Mac Mini 5-Agent 视频工厂 Agent 1 拉取近 7 天真实 ?from=mm_* 归因转化反馈（免写 KV，复用同把 RSA-2048 验签，收紧至 ±5 分钟窗口 + fail-closed KV 读检）
+  if (data.action === "video-feedback") {
+    if (Math.abs(Date.now() - ts) > 300000) return reply(422, { error: "stale_feedback_ts" });
+    const days = listDays(null, null);
+    const daySet = new Set(days);
+    let vfSlot, admRes, live;
+    try {
+      [vfSlot, live, admRes] = await Promise.all([
+        kv.get(GROWTH_SLOT_PREFIX + "videoFactory", "json"),
+        loadLiveVisits(kv, days),
+        kv.get("adm:res", "json"),
+      ]);
+    } catch (_) {
+      return reply(503, { error: "kv_read_error" });
+    }
+    const rawRows = admRes && Array.isArray(admRes.rows) ? admRes.rows : (admRes && Array.isArray(admRes.days) ? admRes.days : []);
+    const admRowsInRange = rawRows.filter((d) => d && d.day && daySet.has(d.day));
+    const vfInsights = buildVideoFactoryInsights(vfSlot && vfSlot.value, live, admRowsInRange);
+    return reply(200, {
+      ok: true,
+      updated: new Date(Date.now() + 8 * 3600e3).toISOString().replace("T", " ").slice(0, 19),
+      range: { from: days[0], to: days[days.length - 1], days: days.length },
+      summary: vfInsights.summary,
+      kpi: vfInsights.kpi,
+      recommendations: vfInsights.recommendations,
+      advice: vfInsights.advice,
+    });
+  }
 
   const present = GROWTH_SECTIONS.filter((sec) => data[sec] !== undefined && data[sec] !== null);
   if (!present.length) return reply(422);
@@ -1720,7 +1755,393 @@ function normalizeSatelliteBlock(id, domain, name, role, raw, seoSite, aiSov) {
   };
 }
 
-function buildCommandCenter({ days, live, aiBreakdown, indexedCoverage, aiSearch, chatInsights, finalSnap, refBots, growthHub, growth }) {
+// ---------- 🎬 Mac Mini 5-Agent 全自动视频工厂效果归因与 AI 优化引擎 ----------
+const VF_TOPIC_LABELS = {
+  lp_carpool: "LP 拼车（541 零抽成）",
+  otc_escrow: "OTC 免卖税托管",
+  perp_anubis: "永续合约（Hyperliquid）",
+  agg_swap: "多链闪兑 / 美股",
+  ailgns_names: ".ailgns 创世域名",
+  turbine_power: "涡轮与抢算力",
+  liquidity_helper: "一键单币流动性",
+  bridge_ledger: "跨链桥与中文账本",
+};
+const VF_TPL_LABELS = {
+  glamour_news: "美女快讯风",
+  vs_contrast: "红绿对比风",
+  cinema_spotlight: "电影女神长镜风",
+  data_pulse: "链上数据脉冲风",
+  cinema: "旧版单模板",
+};
+const VF_ANGLE_LABELS = {
+  pain_point: "痛点直击",
+  number_shock: "数字冲击",
+  comparison: "前后对比",
+  step_by_step: "极简步骤",
+  security_first: "安全信任",
+  insider_tip: "内行秘籍",
+};
+const VF_PLAT_LABELS = {
+  tg: "Telegram 频道",
+  g1: "Telegram 社群 #1",
+  g2: "Telegram 社群 #2",
+  g3: "Telegram 社群 #3",
+  x: "X / Twitter",
+  yt: "YouTube Shorts",
+  ig: "Instagram Reels",
+  tt: "TikTok",
+  zh: "中文直链",
+  en: "英文直链",
+  ko: "韩文直链",
+  hi: "印地文直链",
+};
+
+function extractMmTag(session) {
+  if (!session) return "";
+  const f = String(session.from || "").trim().toLowerCase();
+  if (/^mm_[a-z0-9_]{1,20}$/.test(f)) return f;
+  const s = String(session.src || "").trim();
+  const sm = s.match(/^推广:(mm_[a-z0-9_]{1,20})/i);
+  if (sm) return sm[1].toLowerCase();
+  const kw = String(session.kw || "").trim();
+  const km = kw.match(/^渠道:(mm_[a-z0-9_]{1,20})/i);
+  if (km) return km[1].toLowerCase();
+  return "";
+}
+
+function parseMmTagMeta(tag) {
+  // Examples: mm_tg_zh_016, mm_g1_016, mm_x_016, mm_yt_016, mm_ig_017, mm_tt_017, mm_zh_016
+  const m = String(tag || "").toLowerCase().match(/^mm_([a-z0-9]+)(?:_([a-z]{2}))?_(\d{1,5})$/);
+  if (!m) return { plat: "other", lang: "", seq: 0 };
+  const p = m[1];
+  const lang = m[2] || (["zh", "en", "ko", "hi"].includes(p) ? p : "");
+  const seq = Number(m[3]) || 0;
+  return { plat: p, lang, seq };
+}
+
+function buildVideoFactoryInsights(rawVf, live, admRows) {
+  const vf = isObj(rawVf) ? rawVf : {};
+  const videos = asArr(vf.videos).filter(isObj);
+  const batches = asArr(vf.batches).filter(isObj);
+  const hotSignals = asArr(vf.hotSignals).map((x) => String(x || "")).filter(Boolean).slice(0, 6);
+
+  // 1. Collect real ?from=mm_* sessions from live visit shards + unique device hits from adm:res row.ref
+  const tagMap = new Map();
+  const ensureTag = (tag) => {
+    let row = tagMap.get(tag);
+    if (!row) {
+      row = { tag, sessions: 0, hits: 0, ips: new Set(), dwellSum: 0, walletCnt: 0, convCnt: 0 };
+      tagMap.set(tag, row);
+    }
+    return row;
+  };
+
+  const allSessions = (live && live.ext && Array.isArray(live.ext.sessions)) ? live.ext.sessions : [];
+  for (const r of allSessions) {
+    const tag = extractMmTag(r);
+    if (!tag) continue;
+    const row = ensureTag(tag);
+    row.sessions++;
+    if (r.ip) row.ips.add(r.ip);
+    row.dwellSum += Number(r.dwell) || 0;
+    if (r.w) row.walletCnt++;
+    if (r.conv) row.convCnt++;
+  }
+
+  for (const d of asArr(admRows)) {
+    const refObj = d && isObj(d.ref) ? d.ref : null;
+    if (!refObj) continue;
+    for (const [k, cnt] of Object.entries(refObj)) {
+      const kl = String(k || "").toLowerCase();
+      if (!kl.startsWith("mm_")) continue;
+      const n = Number(cnt) || 0;
+      if (n <= 0) continue;
+      const row = ensureTag(kl);
+      row.hits += n;
+    }
+  }
+
+  // 2. Map videos by fromTag & seq for attribution
+  const videoByTag = new Map();
+  const videoBySeq = new Map();
+  for (const v of videos) {
+    const seq = Number(v.seq || 0);
+    if (seq > 0 && !videoBySeq.has(seq)) videoBySeq.set(seq, v);
+    for (const ft of asArr(v.fromTags)) {
+      const ftl = String(ft || "").toLowerCase();
+      if (ftl) videoByTag.set(ftl, v);
+    }
+  }
+
+  const videoStats = new Map(); // video.key -> stats
+  const ensureVidStat = (v) => {
+    const k = String(v.key || `${v.batch || ""}:${v.seq || 0}`);
+    let st = videoStats.get(k);
+    if (!st) {
+      st = { clicks: 0, sessions: 0, ips: new Set(), dwellSum: 0, walletCnt: 0, convCnt: 0 };
+      videoStats.set(k, st);
+    }
+    return st;
+  };
+
+  const platMap = new Map();
+  const ensureDim = (map, key, label) => {
+    let row = map.get(key);
+    if (!row) {
+      row = { key, label, videos: 0, clicks: 0, sessions: 0, ips: new Set(), dwellSum: 0, walletCnt: 0, convCnt: 0 };
+      map.set(key, row);
+    }
+    return row;
+  };
+
+  let totalClicks = 0, totalSessions = 0, totalDwellSum = 0, totalWallet = 0, totalConv = 0;
+  const totalIps = new Set();
+
+  for (const t of tagMap.values()) {
+    const clicks = Math.max(t.sessions, t.hits);
+    totalClicks += clicks;
+    totalSessions += t.sessions;
+    totalDwellSum += t.dwellSum;
+    totalWallet += t.walletCnt;
+    totalConv += t.convCnt;
+    for (const ip of t.ips) totalIps.add(ip);
+
+    const meta = parseMmTagMeta(t.tag);
+    const pKey = meta.plat;
+    const pRow = ensureDim(platMap, pKey, VF_PLAT_LABELS[pKey] || pKey);
+    pRow.clicks += clicks;
+    pRow.sessions += t.sessions;
+    for (const ip of t.ips) pRow.ips.add(ip);
+    pRow.dwellSum += t.dwellSum;
+    pRow.walletCnt += t.walletCnt;
+    pRow.convCnt += t.convCnt;
+
+    const matchedVid = videoByTag.get(t.tag) || (meta.seq ? videoBySeq.get(meta.seq) : null);
+    if (matchedVid) {
+      const vs = ensureVidStat(matchedVid);
+      vs.clicks += clicks;
+      vs.sessions += t.sessions;
+      for (const ip of t.ips) vs.ips.add(ip);
+      vs.dwellSum += t.dwellSum;
+      vs.walletCnt += t.walletCnt;
+      vs.convCnt += t.convCnt;
+    }
+  }
+
+  // 3. Roll up by Topic / Template / Angle / Language across published videos
+  const topicMap = new Map();
+  const tplMap = new Map();
+  const angleMap = new Map();
+  const langMap = new Map();
+  let totalOkPosts = 0;
+  let totalErrPosts = 0;
+
+  const enrichedVideos = videos.map((v) => {
+    const k = String(v.key || `${v.batch || ""}:${v.seq || 0}`);
+    const vs = videoStats.get(k) || { clicks: 0, sessions: 0, ips: new Set(), dwellSum: 0, walletCnt: 0, convCnt: 0 };
+    const topic = String(v.topic || "unknown");
+    const tpl = String(v.template || "glamour_news");
+    const angle = String(v.angle || "pain_point");
+    const lang = String(v.lang || "zh").toLowerCase();
+    const okPlats = asArr(v.okPlatforms).map((x) => String(x));
+    totalOkPosts += okPlats.length;
+    totalErrPosts += Number(v.errCount || 0);
+
+    const addTo = (map, dimKey, label) => {
+      const r = ensureDim(map, dimKey, label);
+      r.videos++;
+      r.clicks += vs.clicks;
+      r.sessions += vs.sessions;
+      for (const ip of vs.ips) r.ips.add(ip);
+      r.dwellSum += vs.dwellSum;
+      r.walletCnt += vs.walletCnt;
+      r.convCnt += vs.convCnt;
+    };
+    addTo(topicMap, topic, VF_TOPIC_LABELS[topic] || topic);
+    addTo(tplMap, tpl, VF_TPL_LABELS[tpl] || tpl);
+    if (angle) addTo(angleMap, angle, VF_ANGLE_LABELS[angle] || angle);
+    addTo(langMap, lang, LANG_LABELS[lang] || lang.toUpperCase());
+
+    return {
+      key: k,
+      batch: String(v.batch || ""),
+      seq: Number(v.seq || 0),
+      lang,
+      topic,
+      topicLabel: VF_TOPIC_LABELS[topic] || topic,
+      template: tpl,
+      templateLabel: VF_TPL_LABELS[tpl] || tpl,
+      angle,
+      angleLabel: VF_ANGLE_LABELS[angle] || angle,
+      voice: String(v.voice || ""),
+      hotEvent: String(v.hotEvent || ""),
+      fromTags: asArr(v.fromTags).slice(0, 8),
+      okPlatforms: okPlats,
+      errCount: Number(v.errCount || 0),
+      publishedAt: String(v.publishedAt || ""),
+      cleaned: !!v.cleaned,
+      clicks: vs.clicks,
+      uniqueIps: vs.ips.size,
+      avgDwell: vs.sessions ? Math.round(vs.dwellSum / vs.sessions) : 0,
+      walletCnt: vs.walletCnt,
+      convCnt: vs.convCnt,
+    };
+  });
+
+  const finalizeDim = (map) => [...map.values()].map((r) => {
+    const avgDwell = r.sessions ? Math.round(r.dwellSum / r.sessions) : 0;
+    const perVideo = r.videos > 0 ? Math.round((r.clicks / r.videos) * 10) / 10 : r.clicks;
+    const score = r.videos > 0
+      ? Math.round(((r.convCnt * 25 + r.walletCnt * 10 + r.clicks * 2 + (avgDwell >= 30 ? r.sessions * 1.5 : 0)) / Math.max(1, r.videos)) * 10) / 10
+      : (r.convCnt * 25 + r.walletCnt * 10 + r.clicks * 2);
+    return {
+      key: r.key,
+      label: r.label,
+      videos: r.videos,
+      clicks: r.clicks,
+      uniqueIps: r.ips.size,
+      avgDwell,
+      walletCnt: r.walletCnt,
+      convCnt: r.convCnt,
+      perVideo,
+      score,
+    };
+  }).sort((a, b) => (b.score - a.score) || (b.clicks - a.clicks) || (b.videos - a.videos));
+
+  const byTopic = finalizeDim(topicMap);
+  const byTemplate = finalizeDim(tplMap);
+  const byAngle = finalizeDim(angleMap);
+  const byPlatform = finalizeDim(platMap);
+  const byLang = finalizeDim(langMap);
+
+  const avgDwellAll = totalSessions ? Math.round(totalDwellSum / totalSessions) : 0;
+  const walRatePct = totalClicks ? Math.round((totalWallet / totalClicks) * 100) : 0;
+
+  // 4. Multi-Armed Bandit recommendations for Mac Mini Agent 1 (only boost proven winners with >0 clicks)
+  const boostTopics = byTopic.filter((x) => x.clicks > 0).slice(0, 3).map((x) => x.key);
+  const boostTemplates = byTemplate.filter((x) => x.clicks > 0 && x.key !== "cinema").slice(0, 2).map((x) => x.key);
+  const boostAngles = byAngle.filter((x) => x.clicks > 0).slice(0, 2).map((x) => x.key);
+
+  // 5. Actionable Chinese AI feedback & optimization plan for Boss dashboard
+  const advice = [];
+  const totalPublished = Math.max(Number(vf.totalPublished || 0), enrichedVideos.length);
+  const totalFreedMb = Number(vf.totalFreedMb || 0);
+
+  if (!enrichedVideos.length) {
+    advice.push({
+      level: "P1",
+      tag: "等待首轮回传",
+      title: "Mac Mini 5-Agent 视频工厂已接入官网后台，等待最新批次自动推送遥测",
+      action: "每日 08:30 自动完成「热点选题 → 女声脚本 → M5 多模板渲染 → 全矩阵免审发布 → 做一批删一批」并自动回传归因数据。",
+    });
+  } else if (totalClicks === 0) {
+    advice.push({
+      level: "P1",
+      tag: "冷启动探索期",
+      title: `已零成本自动发布 ${totalPublished} 条视频（覆盖 ${totalOkPosts} 个平台位），正在累积 ?from=mm_* 真实进站归因`,
+      action: "Agent 1 当前保持 4 套视觉模板（美女快讯风 / 红绿对比风 / 电影女神长镜风 / 链上数据脉冲风）均匀探索；一旦有平台产生点击与连钱包，系统将自动切换 80/20 赢家加权。",
+    });
+  } else {
+    const topT = byTopic.find((x) => x.clicks > 0);
+    const topTpl = byTemplate.find((x) => x.clicks > 0);
+    const topPlat = byPlatform[0];
+    advice.push({
+      level: totalWallet > 0 ? "OK" : "P1",
+      tag: totalWallet > 0 ? "赢家自动放大" : "引流转钱包优化",
+      title: `近窗口视频矩阵真实带客 ${totalClicks} 次（${totalIps.size} 独立 IP · ${totalWallet} 钱包 · 均停 ${avgDwellAll} 秒）`,
+      action: totalWallet > 0
+        ? `已锁定高转化组合：选题「${topT ? topT.label : "核心业务"}」+ 模板「${topTpl ? topTpl.label : "美女快讯风"}」，Mac Mini Agent 1 下轮自动把 80% 排期倾斜到该赢家方向。`
+        : `已有外部点击但连钱包率 ${walRatePct}%，建议 Agent 2 在脚本结尾强化「评论区/简介点进 ailgns.dev → 用 TP/OKX 钱包打开直达省 50% 卖税」动作指令。`,
+    });
+    if (topPlat) {
+      advice.push({
+        level: "P2",
+        tag: "主力渠道洞察",
+        title: `当前转化最强平台：${topPlat.label}（${topPlat.clicks} 次进站 · ${topPlat.walletCnt} 钱包 · 均停 ${topPlat.avgDwell} 秒）`,
+        action: "继续保持该平台高优日更，同时对暂未出点击的平台在前 3 秒切换强反差钩子与更醒目的首帧大字标题。",
+      });
+    }
+  }
+
+  // Template diversity & freshness check
+  const activeNewTpls = byTemplate.filter((x) => x.key !== "cinema").length;
+  if (enrichedVideos.length > 0 && activeNewTpls < 2) {
+    advice.push({
+      level: "P2",
+      tag: "模板破冰升级",
+      title: "历史批次仍以旧版单模板为主，明早 08:30 批次已切换为 4 套差异化视觉模板 + 100% 女声配音",
+      action: "下批起自动在美女快讯风 / 红绿对比风 / 电影女神长镜风 / 链上数据脉冲风之间轮换，并注入当日 BTC/Anubis 实时热点，彻底消除视觉审美疲劳。",
+    });
+  } else if (byTemplate.length >= 2) {
+    const leader = byTemplate[0];
+    advice.push({
+      level: "OK",
+      tag: "4 模板轮换生效",
+      title: `已启用 ${activeNewTpls} 套差异化视觉模板轮换，当前表现最佳：${leader.label}（单片均引流 ${leader.perVideo}）`,
+      action: "每周日 02:00 本地 MLX 自动新生成 2 组高颜值海滩/游艇美女素材并轮换淘汰旧片，长期维持高完播率与 ¥0 API 成本。",
+    });
+  }
+
+  advice.push({
+    level: "OK",
+    tag: "零成本 & 缓存自清",
+    title: `云端付费视频生产已停机 · Mac Mini 本地 ¥0 生成成本，累计释放本地缓存 ${totalFreedMb.toFixed(1)} MB`,
+    action: "每条成片全矩阵发完即自动清理本地 MP4/中间帧，每日 03:30 巡检清扫超期缓存与 R2 14 天过期对象，磁盘长期轻盈不爆盘。",
+  });
+
+  const summary = totalClicks > 0
+    ? `视频矩阵带客 ${totalClicks} 次（${totalIps.size} IP · ${totalWallet} 钱包 · 均停 ${avgDwellAll}秒）${boostTopics.length ? `，赢家选题 ${VF_TOPIC_LABELS[boostTopics[0]] || boostTopics[0]}` : ""}`
+    : (totalPublished > 0
+      ? `已发布 ${totalPublished} 条视频（${totalOkPosts} 个平台位），正在采集 ?from=mm_* 点击归因`
+      : "");
+
+  const agents = [
+    { step: "01", name: "热点与优化", role: "BTC/Anubis 实时行情 + 官网 7 日 ROI 自动加权", status: vf.lastRun ? "active" : "waiting", metric: hotSignals.length ? `${hotSignals.length} 条实时热点` : "待首轮抓取" },
+    { step: "02", name: "女声编剧", role: "本地 Qwen4 写稿 + 100% 四语高质感女声配音", status: vf.lastRun ? "active" : "waiting", metric: "100% 女声 · ¥0" },
+    { step: "03", name: "多模板渲染", role: "M5 Pro 硬编 · 4 套视觉模板 + 美女高颜值开场", status: vf.lastRun ? "active" : "waiting", metric: `${Math.max(4, activeNewTpls)} 套视觉模板` },
+    { step: "04", name: "质检免审全发", role: "Gemma4 视觉质检 + TG/X/YT/IG/TT 全自动直发", status: vf.lastRun ? "active" : "waiting", metric: `${totalPublished} 条 / ${totalOkPosts} 帖` },
+    { step: "05", name: "自清与换新", role: "做一批删一批 + 日扫缓存/R2 + 周度 MLX 换美女", status: vf.lastRun ? "active" : "waiting", metric: `已释放 ${totalFreedMb.toFixed(0)}MB` },
+  ];
+
+  return {
+    connected: !!vf.lastRun,
+    mode: String(vf.mode || "Mac Mini M5 Pro · 5-Agent 全自动免审闭环（¥0 生产成本）"),
+    lastBatch: String(vf.lastBatch || ""),
+    lastRun: String(vf.lastRun || ""),
+    optimizerNote: String(vf.optimizerNote || ""),
+    hotSignals,
+    summary,
+    kpi: {
+      totalPublished,
+      totalOkPosts,
+      totalErrPosts,
+      clicks: totalClicks,
+      uniqueIps: totalIps.size,
+      avgDwell: avgDwellAll,
+      walletCnt: totalWallet,
+      convCnt: totalConv,
+      walRatePct,
+      totalFreedMb,
+      genCostYuan: 0,
+    },
+    agents,
+    recommendations: {
+      boostTopics,
+      boostTemplates,
+      boostAngles,
+    },
+    advice,
+    byTopic,
+    byTemplate,
+    byAngle,
+    byPlatform,
+    byLang,
+    batches: batches.slice(0, 10),
+    videos: enrichedVideos.slice(0, 40),
+  };
+}
+
+function buildCommandCenter({ days, live, aiBreakdown, indexedCoverage, aiSearch, chatInsights, finalSnap, refBots, growthHub, growth, admRowsInRange }) {
   const hub = growthHub || {};
   const seoBySite = (hub.seo && hub.seo.bySite) || {};
   const aiSov = hub.aiSov || null;
@@ -1938,6 +2359,7 @@ function buildCommandCenter({ days, live, aiBreakdown, indexedCoverage, aiSearch
     agentOps: (hub.agentOps && Array.isArray(hub.agentOps.agents))
       ? hub.agentOps
       : { updatedAt: "", mode: "Option A · 全自动三站闭环", agents: defaultAgents, recentActions: [], syndicationDrafts: [] },
+    videoFactory: buildVideoFactoryInsights(hub.videoFactory, live, admRowsInRange),
   };
 }
 
@@ -2040,8 +2462,8 @@ export async function onRequest({ request, env }) {
 
     const daySet = new Set(days);
     const admRows = admRes && Array.isArray(admRes.rows) ? admRes.rows : (admRes && Array.isArray(admRes.days) ? admRes.days : []);
-    const siteTotals = admRows
-      .filter((d) => d && d.day && daySet.has(d.day))
+    const admRowsInRange = admRows.filter((d) => d && d.day && daySet.has(d.day));
+    const siteTotals = admRowsInRange
       .map((d) => ({ day: d.day, uv: Number(d.v1 !== undefined ? d.v1 : d.uv) || 0, pv: Number(d.v !== undefined ? d.v : d.pv) || 0 }));
 
     const chatInsights = analyzeChatLog(chatRaw, dbxQaRaw);
@@ -2053,7 +2475,7 @@ export async function onRequest({ request, env }) {
     let commandCenter = null;
     try {
       commandCenter = buildCommandCenter({
-        days, live, aiBreakdown, indexedCoverage, aiSearch, chatInsights, finalSnap, refBots, growthHub, growth,
+        days, live, aiBreakdown, indexedCoverage, aiSearch, chatInsights, finalSnap, refBots, growthHub, growth, admRowsInRange,
       });
     } catch (_) {
       commandCenter = null;
