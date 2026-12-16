@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-16T05:05:25Z",
+  "updated_utc": "2026-12-16T17:03:59Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2100,
+    "total_unique_keywords": 2103,
     "by_lang": {
-      "zh": 1446,
-      "en": 437,
-      "ko": 126,
+      "zh": 1449,
+      "en": 436,
+      "ko": 127,
       "hi": 91
     },
     "existing_reference_slugs": 83,
@@ -15,10 +15,10 @@
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 114,
+      "zh": 112,
       "en": 47,
       "ko": 36,
-      "hi": 51
+      "hi": 50
     }
   },
   "pending_clusters": [],
@@ -993,7 +993,6 @@
       "awake helix genesis plan",
       "awake helix kya hai",
       "awake helix io",
-      "AWAKE HELIX partners ecosystem",
       "Origin LGNS币圈",
       "Origin LGNS最新价格",
       "anubis swap",
@@ -1004,6 +1003,7 @@
       "lgns奥拉丁币是不是资金盘",
       "lgns奥拉丁今日价格",
       "奥拉丁LgnS的公司是哪家",
+      "奥拉丁LGns在哪个交易所买",
       "奥拉丁lgns币的最新消息",
       "奥拉丁lgns币今日价格走势图",
       "奥拉丁lgns币今日实时价格",
@@ -1012,7 +1012,6 @@
       "奥拉丁的最新公告",
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
-      "奥拉丁是骗局吗",
       "奥拉丁官网",
       "奥拉丁origin官网",
       "origin奥拉丁官网",
@@ -1042,14 +1041,14 @@
       "lgns 质押",
       "lgns质押",
       "LGNS质押和不质押哪个好",
-      "LGNS质押后的sLGNS能随意买卖吗",
-      "LGNS质押后能赚多少",
       "LGNS质押总额",
-      "LGNS质押600天会自动解压吗",
-      "LGNS质押两个时期是多久",
       "LGNS质押后的sLGNS2个时期为多久",
       "LGNS质押最新消息",
-      "LGNS质押360天收益",
+      "LGNS质押后的sLGNS能随意买卖吗",
+      "LGNS质押两个时期是多久",
+      "LGNS质押600天会自动解压吗",
+      "LGNS质押后能赚多少",
+      "LGNS质押网址",
       "lgns 涡轮增压器 提不出来是为什么",
       "lgns涡轮提不出来是为什么",
       "lgns涡轮里面的获取为什么领不出来",
@@ -1069,17 +1068,16 @@
       "ailgns发布会",
       "ailgns 合约地址",
       "ailgns可以投资吗",
-      "ailgns怎么变现",
       "AILgns骗术视频",
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
       "AILGNS是什么意思",
       "lgns合约地址",
       "lgns合约地址查询",
+      "lgNS合约地址最新消息更新内容",
       "怎么查LGNS合约地址",
       "glgns合约地址是什么",
-      "LGNs官网首页",
-      "lgns官网入口"
+      "LGNs官网首页"
     ],
     "en": [
       "origindefi",
@@ -1100,9 +1098,9 @@
       "awake helix protocol",
       "awake helix kya hai",
       "awake helix genesis plan",
-      "awake helix.io",
       "awake helix price",
       "awakehelix.io",
+      "awake helix.io",
       "origin lgns staking",
       "staking origin lgns apakah aman",
       "staking origin lgns adalah",
@@ -1111,27 +1109,26 @@
       "anubis chain rpc",
       "lgns price",
       "lgns price today",
-      "lgns price prediction",
       "lgns price in india",
       "lgns price today in dollar",
       "lgns price in dollar",
       "lgns price prediction 2030",
-      "lgns price today in rupees",
       "lgns price today in india",
+      "lgns price today in rupees",
       "lgns price chart",
+      "lgns price prediction 2026",
       "lgns token price today",
+      "lgns token price",
       "lgns token price inr today",
       "lgns token price today in rupees",
       "lgns token price prediction 2025",
-      "lgns token price hindi",
-      "lgns token price prediction 2026",
-      "lgns coin price prediction 2030",
-      "lgns coin price prediction 2026",
-      "lgns coin price prediction 2027",
-      "lgns token price"
+      "lgns token price increase news today",
+      "lgns token price in india",
+      "lgns token price prediction 2030",
+      "lgns token price chart",
+      "lgns token price hindi"
     ],
     "ko": [
-      "origindefi",
       "origindefi io lgns",
       "origindefi pages dev",
       "origindefi oi",
@@ -1140,6 +1137,7 @@
       "origin defi lgns",
       "origin defi stake",
       "origindefi io scam",
+      "origindefi ii",
       "origindefi.io",
       "origin defi",
       "origindefi是什么",
@@ -1188,7 +1186,6 @@
       "awake helix protocol",
       "awake helix kya hai",
       "awake helix price",
-      "awake helix.io",
       "awakehelix.io",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
@@ -3152,30 +3149,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "lgns coin price prediction 2026",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price prediction 2027",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price prediction 2030",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price today",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -3241,14 +3214,6 @@
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
       "source": "geo_auto_topics"
-    },
-    {
-      "keyword": "lgns price prediction",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "lgns price prediction 2026",
@@ -3363,6 +3328,22 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns token price in india",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns token price increase news today",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns token price inr",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -3386,7 +3367,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token price prediction 2026",
+      "keyword": "lgns token price prediction 2030",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -3530,7 +3511,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "OKX Wallet Guide: Origin DeFi, Anubis Swap (ID 6714) & AWAKE HELIX Registration",
+      "keyword": "OKX Wallet Guide: Add Anubis Chain (6714), Fix Unsupported Network & Access Origin DeFi",
       "lang": "en",
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/",
@@ -3538,6 +3519,13 @@
     },
     {
       "keyword": "okx wallet origindefi",
+      "lang": "en",
+      "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
+      "url": "https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "okx wallet unsupported network 6714",
       "lang": "en",
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/",
@@ -4807,7 +4795,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "OKX Wallet गाइड: Origin DeFi, Anubis Swap (ID 6714) और AWAKE HELIX रजिस्ट्रेशन",
+      "keyword": "OKX Wallet गाइड: Anubis Chain (6714) जोड़ें, Unsupported Network एरर और Origin DeFi",
       "lang": "hi",
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/",
@@ -5519,11 +5507,18 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "OKX 월렛으로 Origin DeFi·Anubis 스왑(6714)·AWAKE HELIX 등록 가이드",
+      "keyword": "OKX 월렛 Anubis 체인(6714) 추가, '지원하지 않는 네트워크' 해결 및 Origin DeFi 가이드",
       "lang": "ko",
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
       "url": "https://ailgns.dev/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "okx 월렛 아누비스 체인",
+      "lang": "ko",
+      "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
+      "url": "https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교",
@@ -7033,14 +7028,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "AWAKE HELIX partners ecosystem",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "AWAKE HELIX 创世计划",
       "lang": "zh",
       "slug": "awake-helix-genesis-plan-guide",
@@ -7431,6 +7418,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgNS合约地址最新消息更新内容",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns合约地址查询",
       "lang": "zh",
       "slug": null,
@@ -7583,14 +7578,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "LGNS质押360天收益",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "LGNS质押600天会自动解压吗",
       "lang": "zh",
       "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
@@ -7645,6 +7632,14 @@
     },
     {
       "keyword": "LGNS质押最新消息",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "LGNS质押网址",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -7785,6 +7780,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "OKX 欧易钱包玩转 Anubis 链（6714）、Origin DeFi 与「不支持该网络」排查指南",
+      "lang": "zh",
+      "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
+      "url": "https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "okx 钱包 anubis",
       "lang": "zh",
       "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
@@ -7818,13 +7820,6 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
-    },
-    {
-      "keyword": "OKX钱包玩转Origin DeFi与Anubis链(6714)注册指南",
-      "lang": "zh",
-      "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
-      "url": "https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/",
-      "source": "geo_topic_title"
     },
     {
       "keyword": "origin defi io",
@@ -10781,6 +10776,14 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "奥拉丁LGns在哪个交易所买",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "奥拉丁lgns币今日价格走势图",
       "lang": "zh",
       "slug": null,
@@ -13015,6 +13018,20 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "欧易钱包 不支持该网络",
+      "lang": "zh",
+      "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
+      "url": "https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "欧易钱包 添加 anubis 链",
+      "lang": "zh",
+      "slug": "okx-wallet-origindefi-awakehelix-step-by-step",
+      "url": "https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "欧易（OKX）钱包连不上、提示「不支持该网络」怎么办？",
