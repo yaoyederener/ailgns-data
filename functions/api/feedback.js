@@ -18,7 +18,7 @@
 import { sendDebox } from "../../lib/debox.js";
 import { pushInbox, inboxText, AUTH_TTL, OWNER_ALSO } from "../../lib/inbox.js";
 import { recoverAddress } from "../../lib/evmsig.js";
-import { triage, LV_NAME } from "../../lib/triage.js";
+import { triage, LV_NAME, hasObviousSecret, isSurvivalCriticalText } from "../../lib/triage.js";
 import { SUPPORT_USER } from "../../lib/support.js";
 import { reviewerOf } from "../../lib/reviewers.js";
 import { clientIp } from "../../lib/clientip.js";
@@ -54,20 +54,35 @@ const canDel = (me, t, viaKey) => !!me && !!t && me === t.a && !t.nosig && (viaK
 const ST = { new: "待处理", doing: "处理中", done: "已解决", skip: "无效", del: "回收站" };
 const cmpTicket = (x, y) => ((y.urg ? 1 : 0) - (x.urg ? 1 : 0)) || ((y.vip && !y.nosig ? 1 : 0) - (x.vip && !x.nosig ? 1 : 0)) || ((y.src === "inbox" ? 1 : 0) - (x.src === "inbox" ? 1 : 0)) || ((x.tri ? x.tri.lv : 2) - (y.tri ? y.tri.lv : 2)) || (y.t - x.t);
 const pub = (t) => ({ id: t.id, t: t.t, up: t.up || 0, st: t.st === "skip" ? "done" : t.st, txt: t.txt.slice(0, 200), note: t.note || "", bot: t.bot || "", n: t.n, rn: t.rn || 0, urg: t.urg ? 1 : 0, nosig: t.nosig ? 1 : 0 });
-// 分诊一张工单：写 tri / bot / st；同主题 7 天内多人反复问 → 升到 1 级；0/1 级立刻 DeBox 通知站长
+// 分诊一张工单：写 tri / bot / st；同主题 7 天内多人反复问 → 升到 1 级记录 dup；2026-12-18 站长定：常规问题交由云端工单助手秒结单，仅 0 级生死存亡/凭据泄露才推人工告警（且敏感原文强制脱敏）
 async function runTriage(ctx, kv, t) {
-  if (t.src === "inbox") { // 💬 客户在站内信里「回复站长」（2026-11-08）：不分诊、不判无效，直接推给站长
-    t.tri = { ok: true, lv: 2, cat: "reply", topic: "💬 回复站内信", why: "客户回复站长通知", dup: 0 };
+  const secLeak = hasObviousSecret(t.txt);
+  const rawTxt = String(t.txt || "");
+  const inbParts = rawTxt.split(/\n\s*——\s*回复的是[:：]/);
+  const scanHead = (t.src === "inbox" && inbParts.length > 1) ? inbParts.slice(0, -1).join("\n—— 回复的是：") : rawTxt;
+  const survHit = isSurvivalCriticalText(scanHead);
+  const safeSnip = (n) => secLeak
+    ? "[疑似含敏感凭据已隐藏，请赴后台核查]"
+    : (rawTxt
+      .replace(/(?<![0-9a-fA-F])(?:0x)?[0-9a-fA-F]{64,}(?![0-9a-fA-F])/g, "<REDACTED_HEX64>")
+      .replace(/(?<![0-9a-fA-F])(?:0x)?[0-9a-fA-F](?:[\s\-_.:/]{0,3}[0-9a-fA-F]){63,}/g, "<REDACTED_HEX64>")
+      .slice(0, n) || "（只有截图）");
+  if (t.src === "inbox") { // 💬 客户在站内信里「回复站长」：常规回复由云端工单助手秒级核查结单；仅生死存亡或明文凭据泄露才推站长收件箱
+    t.tri = { ok: true, lv: (secLeak || survHit) ? 0 : 2, cat: (secLeak || survHit) ? "资金安全" : "reply", topic: (secLeak || survHit) ? "🚨 高危站内信" : "💬 回复站内信", why: (secLeak || survHit) ? "命中生死存亡/凭据泄露红线" : "客户回复站内信，由云端工单助手秒处理", dup: 0 };
     await kv.put("tk:" + t.id, JSON.stringify(t), { expirationTtl: 180 * 86400 });
-    await pushInbox(kv, OWNER, "ticket", "💬 客户回复站内信 #" + t.id + "\n" + (t.txt || "").slice(0, 300), "#/feedback/admin/" + t.id).catch(() => {});
+    if (secLeak || survHit) {
+      await pushInbox(kv, OWNER, "ticket", "🚨 高危站内信回复 #" + t.id + "\n" + safeSnip(300), "#/feedback/admin/" + t.id).catch(() => {});
+    }
     return;
   }
-  if (t.vip) { // ⭐ 产品优化员的反馈：不分诊、不判无效、不自动答复，直接推给站长亲审
-    t.tri = { ok: true, lv: 2, cat: "review", topic: "⭐ " + t.vip + "反馈", why: t.nosig ? "没有本人签名，可能是冒填，请核对" : "站长亲自审查", dup: 0 };
+  if (t.vip) { // ⭐ 产品优化员反馈：常规建议由云端工单助手秒回复并归档；仅冒填/凭据泄露/生死存亡级才推站长收件箱
+    t.tri = { ok: true, lv: (secLeak || survHit) ? 0 : 2, cat: (secLeak || survHit) ? "资金安全" : "review", topic: "⭐ " + t.vip + "反馈", why: t.nosig ? "没有本人签名，可能是冒填，请核对" : ((secLeak || survHit) ? "命中生死存亡/凭据泄露红线" : "由云端工单助手秒回复并归档"), dup: 0 };
     await kv.put("tk:" + t.id, JSON.stringify(t), { expirationTtl: 180 * 86400 });
-    const head = t.nosig ? "⚠️ 没有本人签名（可能是冒填）· " + t.vip + "地址的新反馈 #" + t.id + "，请到后台核对" // 冒填的不带正文：免得冒填的话术、链接直接出现在站长手机上
-      : (t.urg ? "🚨 加急 · " : "") + "⭐ " + t.vip + "新反馈 #" + t.id + "（请亲自审查）\n" + (t.txt || "（只有截图）").slice(0, 200);
-    await pushInbox(kv, OWNER, "ticket", head, "#/feedback/admin/" + t.id).catch(() => {});
+    if (t.nosig || secLeak || survHit) {
+      const head = t.nosig ? "⚠️ 没有本人签名（可能是冒填）· " + t.vip + "地址的新反馈 #" + t.id + "，请到后台核对" // 冒填的不带正文：免得冒填的话术、链接直接出现在站长手机上
+        : "🚨 生死存亡/高危 · ⭐ " + t.vip + "反馈 #" + t.id + "\n" + safeSnip(200);
+      await pushInbox(kv, OWNER, "ticket", head, "#/feedback/admin/" + t.id).catch(() => {});
+    }
     return;
   }
   const tri = await triage(ctx.env, t.txt, t.n, ctx.request.headers.get("cf-ipcountry") || "");
@@ -78,13 +93,14 @@ async function runTriage(ctx, kv, t) {
     if (others.length >= 1 && tri.ok && tri.lv > 1) { tri.lv = 1; tri.dup = others.length + 1; tri.why = "同一问题已有 " + (others.length + 1) + " 位客户反馈：" + tri.why; }
     else if (others.length) tri.dup = others.length + 1;
   }
-  if (t.urg) { tri.ok = true; delete tri.reply; } // 🚨 加急的：AI 不许判无效、不自动答复，等人处理
+  if (t.urg) { tri.ok = true; delete tri.reply; } // 🚨 加急的：AI 不许判无效、不自动答复，交云端助手优先核查
   t.tri = { ok: tri.ok, lv: tri.lv, cat: tri.cat, topic: tri.topic, why: tri.why, dup: tri.dup || 0, ai: tri.ai, ...(tri.err ? { err: tri.err } : {}) };
   if (!tri.ok) t.st = "skip";
   if (tri.ok && tri.lv === 3 && tri.reply) t.bot = tri.reply;
   await kv.put("tk:" + t.id, JSON.stringify(t), { expirationTtl: 180 * 86400 });
-  if ((tri.ok && tri.lv <= 1) || t.urg) {
-    const msg = (t.urg ? "🚨 加急 · " : "") + LV_NAME[tri.lv] + " 工单 #" + t.id + (tri.dup ? "（" + tri.dup + " 人反馈同一问题）" : "") + "\n主题：" + tri.topic + "\n钱包：" + t.a + "\n内容：" + (t.txt || "（只有截图）").slice(0, 300) + "\n\n处理 👉 https://ailgns.dev/#/feedback/admin/" + t.id;
+  // 极严人工推送门禁：仅 0 级生死存亡/凭据泄露（绝不因常规 lv=1 或普通加急打扰人工）；若含疑似明文私钥/助记词强制脱敏不外发 DeBox
+  if (tri.ok && tri.lv === 0) {
+    const msg = LV_NAME[0] + " 工单 #" + t.id + (tri.dup ? "（" + tri.dup + " 人反馈同一问题）" : "") + "\n主题：" + tri.topic + "\n钱包：" + t.a + "\n内容：" + safeSnip(300) + "\n\n处理 👉 https://ailgns.dev/#/feedback/admin/" + t.id;
     await sendDebox(ctx.env, SUPPORT_USER, msg, "private").catch(() => {});
   }
   return t;
