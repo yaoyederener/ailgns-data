@@ -23,6 +23,7 @@ import { pushInbox } from "../../lib/inbox.js";
 import { alertOwner } from "../../lib/alert.js";
 import { getRefundBlockInfo } from "../../lib/flagged.js";
 import { recoverAddress } from "../../lib/evmsig.js";
+import { isStolen } from "../../lib/stolen.js";
 import {
   ANUBIS_TOKENS,
   ANUBIS_TOKEN_LIST,
@@ -39,6 +40,7 @@ import {
   isValidChainTx,
   normalizeChainTx,
   validateRecipient,
+  maskName,
   maskOrderPublic,
   sanitizePublicCnhText,
   makeOrderId,
@@ -48,6 +50,23 @@ import {
 } from "../../lib/cnh.js";
 
 const T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
+const T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a";
+const NAMES_AILGNS = "0xbc408e9d7350967e7247c917a086cb4ece0ed988";
+const RE_TOKEN_ID = /^0x[0-9a-f]{64}$/;
+const RE_ABI_WORD = /^0x[0-9a-fA-F]{64}$/;
+const LEGACY_DOMAIN_BIND_CUTOFF_MS = Date.parse("2026-12-20T00:00:00Z");
+const DOMAIN_SUMMARY_CACHE = new Map();
+const DOMAIN_SUMMARY_TTL_MS = 20e3;
+const DOMAIN_REFRESH_COOLDOWN_MS = 5e3;
+const ALLOWED_CNH_HOSTS = new Set([
+  "ailgns.dev",
+  "www.ailgns.dev",
+  "ailgnsotc.com",
+  "ailgnsotc.net",
+  "ailgnsotc.org",
+  "ailgnsotc.xyz",
+  "data.juzhang.org"
+]);
 const K_CFG = "cnh:cfg:v1";
 const K_IDX = "cnh:idx:v1";
 const K_ORD = (id) => "cnh:o:" + id;
@@ -59,10 +78,22 @@ const RE_PAID_STATUS = /^(Bank Paid Out|Completed|Paid Out)$/i;
 
 const low = (s) => String(s || "").toLowerCase();
 const isAddr = (s) => /^0x[0-9a-f]{40}$/.test(low(s));
+const isTokenId = (s) => RE_TOKEN_ID.test(low(s));
 const padTopic = (a) => "0x" + low(a).replace(/^0x/, "").padStart(64, "0");
 const padCall = (a) => low(a).replace(/^0x/, "").padStart(64, "0");
 const cleanId = (s, max) => String(s || "").trim().replace(/[^a-zA-Z0-9._:-]/g, "").slice(0, max || 48);
 const isReservedWorkerId = (w) => low(w) === "admin";
+// Cloudflare Pages 边缘在路由前即执行 SNI 与 Host 严格校验（实测向 *.pages.dev 伪造 Host: ailgns.dev 会被边缘直接返回 HTTP 403），
+// 结合物理清空历史旧预览部署，此处白名单用于纵深拒绝直连当前 pages.dev 默认域名的敏感/写请求。
+function isAllowedCnhHost(request) {
+  try {
+    const u = new URL(request.url);
+    const h = low(u.hostname);
+    return ALLOWED_CNH_HOSTS.has(h);
+  } catch (e) {
+    return false;
+  }
+}
 const clampBal = (v) => {
   const n = Number(v);
   if (!Number.isFinite(n) || n < 0) return 0;
@@ -122,6 +153,693 @@ async function botKeyOk(env, k) {
     if (await safeEq(hCfg, hIn)) return true;
   }
   return keyOk(env, k);
+}
+
+const hexToNum = (v) => {
+  const s = String(v === undefined || v === null ? "" : v).trim();
+  if (/^0x[0-9a-fA-F]+$/.test(s)) {
+    const n = Number(BigInt(s));
+    return Number.isSafeInteger(n) ? n : -1;
+  }
+  if (/^\d+$/.test(s)) {
+    const n = Number(s);
+    return Number.isSafeInteger(n) ? n : -1;
+  }
+  return -1;
+};
+// Blockscout/Etherscan 在 logIndex 为 0 时可能返回 "0x"
+const parseLogIdx = (v) => {
+  const s = String(v === undefined || v === null ? "" : v).trim();
+  if (s === "0x" || s === "0X") return 0;
+  return hexToNum(s);
+};
+
+const cleanDomainLabel = (s) => String(s || "")
+  .replace(/[\u0000-\u001f\u007f<>'"`\\]/g, "")
+  .trim()
+  .slice(0, 64);
+
+async function rpcBatchCallSafe(calls) {
+  if (!calls || !calls.length) return { ok: true, results: [] };
+  const CHUNK = 24;
+  const allOut = [];
+  for (let start = 0; start < calls.length; start += CHUNK) {
+    const slice = calls.slice(start, start + CHUNK);
+    const payload = JSON.stringify(slice.map((c, idx) => ({
+      jsonrpc: "2.0",
+      id: idx,
+      method: "eth_call",
+      params: [{ to: c.to, data: c.data }, "latest"]
+    })));
+    let lastErr = "rpc batch error";
+    let chunkRes = null;
+    for (let k = 0; k < RPCS.length * 2; k++) {
+      try {
+        const r = await rpcFetch(RPCS[k % RPCS.length], {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: payload
+        });
+        const j = await r.json();
+        if (!Array.isArray(j)) { lastErr = "non-array batch"; continue; }
+        const byId = Object.create(null);
+        for (const item of j) {
+          if (item && typeof item.id === "number") byId[item.id] = item;
+        }
+        const out = [];
+        let transportBad = false;
+        for (let i = 0; i < slice.length; i++) {
+          const it = byId[i];
+          if (!it) { transportBad = true; break; }
+          if (it.error) {
+            const msg = String(it.error.message || it.error.data || "rpc error");
+            // 仅将明确 EVM 合约 revert 识别为无效域名；节点传输超时/状态过期（如 request expired）一律归为 error 触发 fail-closed 503
+            if (it.error.code === 3 || /execution\s+reverted|EXPIRED_OR_NONE|ERC721NonexistentToken|invalid\s+token\s+ID/i.test(msg)) {
+              out.push({ status: "revert", message: msg });
+            } else {
+              out.push({ status: "error", message: msg });
+            }
+          } else if (typeof it.result === "string" && it.result.startsWith("0x")) {
+            out.push({ status: "ok", result: it.result });
+          } else {
+            out.push({ status: "error", message: "empty result" });
+          }
+        }
+        if (!transportBad) { chunkRes = out; break; }
+        lastErr = "incomplete batch";
+      } catch (e) {
+        lastErr = String((e && e.message) || e);
+      }
+    }
+    if (!chunkRes) return { ok: false, error: lastErr, results: [] };
+    for (const item of chunkRes) allOut.push(item);
+  }
+  return { ok: true, results: allOut };
+}
+
+async function rpcCallSafe(to, data) {
+  const b = await rpcBatchCallSafe([{ to, data }]);
+  if (!b.ok || !b.results.length) return { status: "error", message: b.error || "rpc error" };
+  return b.results[0];
+}
+
+function decAbiStr(hex) {
+  try {
+    if (typeof hex !== "string" || !/^0x[0-9a-fA-F]+$/.test(hex) || hex.length < 130) return "";
+    const w = hex.slice(2);
+    const off = parseInt(w.slice(0, 64), 16) * 2;
+    if (!Number.isFinite(off) || off < 0 || off + 64 > w.length) return "";
+    const len = parseInt(w.slice(off, off + 64), 16);
+    if (!Number.isFinite(len) || len <= 0 || len > 180 || off + 64 + len * 2 > w.length) return "";
+    const body = w.slice(off + 64, off + 64 + len * 2);
+    const bytes = new Uint8Array(len);
+    for (let i = 0; i < len; i++) bytes[i] = parseInt(body.slice(i * 2, i * 2 + 2), 16);
+    return new TextDecoder().decode(bytes).trim();
+  } catch (e) {
+    return "";
+  }
+}
+
+async function fetchAilgnsExplorerRegLogs(params) {
+  const qs = new URLSearchParams(Object.assign({
+    module: "logs",
+    action: "getLogs",
+    fromBlock: "0",
+    toBlock: "latest",
+    address: NAMES_AILGNS,
+    topic0: T_REG
+  }, params));
+  const r = await fetch("https://browser.anubispace.org/api?" + qs.toString(), {
+    headers: { accept: "application/json" },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!r.ok) throw new Error("explorer http " + r.status);
+  const j = await r.json();
+  if (Array.isArray(j && j.result)) return j.result;
+  if (j && /No (logs|records) found/i.test(String(j.message || ""))) return [];
+  throw new Error(String((j && (j.message || j.result)) || "explorer invalid"));
+}
+
+// 严格实时核对单枚 tokenId 最近一次链上 NameRegistered 归属人必须为 wallet（逐条回验 address/topic0/topic1，遇到不可解析区块号即 fail-closed 503）
+async function verifyLastRegistrantIsWallet(wallet, tokenId) {
+  const me = low(wallet);
+  const tid = low(tokenId);
+  try {
+    const logs = await fetchAilgnsExplorerRegLogs({ topic1: tid, topic0_1_opr: "and" });
+    let bestBlk = -1, bestIdx = -1, lastReg = "";
+    for (const lg of logs) {
+      if (!lg || low(lg.address) !== NAMES_AILGNS) continue;
+      const tp = Array.isArray(lg.topics) ? lg.topics : [];
+      if (tp.length < 3 || low(tp[0]) !== T_REG || low(tp[1]) !== tid || !tp[2]) continue;
+      const b = hexToNum(lg.blockNumber);
+      const li = parseLogIdx(lg.logIndex);
+      if (b < 0 || li < 0) return { status: "error", message: "unparseable explorer log order" };
+      if (b > bestBlk || (b === bestBlk && li >= bestIdx)) {
+        bestBlk = b;
+        bestIdx = li;
+        lastReg = "0x" + low(String(tp[2])).slice(-40);
+      }
+    }
+    return lastReg === me ? { status: "ok" } : { status: "invalid" };
+  } catch (e) {
+    return { status: "error", message: String((e && e.message) || "registrant lookup unavailable") };
+  }
+}
+
+// 校验单枚 tokenId 是否仍归 wallet 持有、未过期、非被盗，且最近一次链上注册记录直接注册到 wallet 名下（单次批量 RPC，严格校验 ABI 长度）
+async function verifySingleSelfRegToken(wallet, tokenId) {
+  const me = low(wallet);
+  const tid = low(tokenId);
+  if (!isAddr(me) || !isTokenId(tid)) return { status: "invalid" };
+  if (isStolen(tid)) return { status: "invalid" };
+
+  const idHex = tid.slice(2);
+  const batch = await rpcBatchCallSafe([
+    { to: NAMES_AILGNS, data: "0x6352211e" + idHex },
+    { to: NAMES_AILGNS, data: "0xcb52c823" + idHex },
+    { to: NAMES_AILGNS, data: "0x36bf1f0c" + idHex }
+  ]);
+  if (!batch.ok || batch.results.length < 3) return { status: "error", message: batch.error || "rpc error" };
+  const [owRes, expRes, lbRes] = batch.results;
+  if (owRes.status === "revert" || expRes.status === "revert") return { status: "invalid" };
+  if (owRes.status !== "ok" || expRes.status !== "ok") return { status: "error", message: owRes.message || expRes.message || "rpc error" };
+  if (!RE_ABI_WORD.test(owRes.result) || !RE_ABI_WORD.test(expRes.result)) {
+    return { status: "error", message: "malformed abi word" };
+  }
+
+  const owner = "0x" + low(owRes.result.slice(-40));
+  if (owner !== me) return { status: "invalid" };
+  let expSec = 0n;
+  try { expSec = BigInt(expRes.result); } catch (e) { return { status: "error", message: "bad expires" }; }
+  if (expSec <= BigInt(Math.floor(Date.now() / 1000))) return { status: "invalid" };
+
+  const regChk = await verifyLastRegistrantIsWallet(me, tid);
+  if (regChk.status !== "ok") return regChk;
+
+  const lb = lbRes.status === "ok" ? cleanDomainLabel(decAbiStr(lbRes.result)) : "";
+  return { status: "ok", tokenId: tid, domain: lb ? (lb + ".ailgns") : "" };
+}
+
+// 枚举钱包当前有效持有的本人自注册 .ailgns 域名候选（balanceOf 快速剪枝 + 游标可续扫分页 + 头部新域名优先 + 两步批量 RPC 省子请求 + 严格 fail-closed）
+async function listSelfRegisteredDomains(wallet, opts) {
+  const me = low(wallet);
+  if (!isAddr(me)) return { ok: false, status: 400, error: "钱包地址无效", domains: [], heldActive: [], truncated: false, nextCursor: null };
+  const cfgOpt = opts && typeof opts === "object" ? opts : {};
+  const priorityTokenIds = Array.isArray(cfgOpt.priorityTokenIds) ? cfgOpt.priorityTokenIds : [];
+  const excludeSet = cfgOpt.excludeTokenIds instanceof Set ? cfgOpt.excludeTokenIds : new Set();
+  const maxCands = Math.min(96, Math.max(1, Number(cfgOpt.maxCands) || 96));
+  const maxVerifyReg = cfgOpt.maxVerifyReg;
+  const cursor = cfgOpt.cursor && Number.isSafeInteger(cfgOpt.cursor.b) && Number.isSafeInteger(cfgOpt.cursor.i) ? cfgOpt.cursor : null;
+
+  // 1) balanceOf(me) 快速预检：若当前钱包 1 枚 .ailgns 域名都未持有，直接判定 0 持仓（避免扫描上百条历史过期记录）
+  let balCount = null;
+  const balRes = await rpcCallSafe(NAMES_AILGNS, "0x70a08231" + padCall(me));
+  if (balRes.status === "ok" && RE_ABI_WORD.test(balRes.result)) {
+    try { balCount = BigInt(balRes.result); } catch (e) { balCount = null; }
+  }
+  if (balCount === 0n) {
+    return { ok: true, domains: [], heldActive: [], hadRpcErr: false, hasNonSelfDomain: false, truncated: false, nextCursor: null };
+  }
+
+  const me64 = padTopic(me);
+  const candOrder = [];
+  const candCursorMap = Object.create(null);
+  const seen = new Set();
+  let truncated = false;
+  let nextCursor = null;
+
+  const pushCand = (tid, cur) => {
+    const t = low(tid);
+    if (!isTokenId(t) || isStolen(t) || excludeSet.has(t) || seen.has(t)) return false;
+    if (candOrder.length >= maxCands) { truncated = true; return false; }
+    seen.add(t);
+    candOrder.push(t);
+    if (cur) candCursorMap[t] = cur;
+    return true;
+  };
+  for (const pt of priorityTokenIds) pushCand(pt, null);
+
+  try {
+    const logs = await fetchAilgnsExplorerRegLogs({ topic2: me64, topic0_2_opr: "and" });
+    const filtered = [];
+    for (const lg of logs) {
+      if (!lg || low(lg.address) !== NAMES_AILGNS) continue;
+      const tp = Array.isArray(lg.topics) ? lg.topics : [];
+      if (tp.length < 3 || low(tp[0]) !== T_REG || low(tp[2]) !== me64 || !isTokenId(tp[1])) continue;
+      const b = hexToNum(lg.blockNumber);
+      const li = parseLogIdx(lg.logIndex);
+      if (b < 0 || li < 0) {
+        return { ok: false, status: 503, error: "链上域名注册日志序号异常，已安全暂停，请稍后重试", domains: [], heldActive: [], truncated: false, nextCursor: null };
+      }
+      filtered.push({ tid: low(tp[1]), b, li });
+    }
+    filtered.sort((a, b) => (b.b !== a.b ? b.b - a.b : b.li - a.li));
+    // 按最新注册记录去重并剔除已排除/被盗 token
+    const eligible = [];
+    const eligSeen = new Set();
+    for (const it of filtered) {
+      if (eligSeen.has(it.tid) || isStolen(it.tid) || excludeSet.has(it.tid)) continue;
+      eligSeen.add(it.tid);
+      eligible.push(it);
+    }
+
+    if (cursor) {
+      // 续扫模式下始终先检查头部 8 枚最新注册（确保用户刚新注的域名立刻命中），其余名额严格从 cursor 之后顺延推进！
+      const headBudget = Math.min(8, maxCands);
+      for (let i = 0; i < eligible.length && candOrder.length < headBudget; i++) {
+        pushCand(eligible[i].tid, { b: eligible[i].b, i: eligible[i].li });
+      }
+      let lastPaged = null;
+      for (const it of eligible) {
+        if (it.b > cursor.b || (it.b === cursor.b && it.li >= cursor.i)) continue;
+        if (seen.has(it.tid)) continue;
+        if (candOrder.length >= maxCands) { truncated = true; break; }
+        pushCand(it.tid, { b: it.b, i: it.li });
+        lastPaged = { b: it.b, i: it.li };
+      }
+      if (truncated && lastPaged) nextCursor = lastPaged;
+    } else {
+      let lastAdded = null;
+      for (const it of eligible) {
+        if (seen.has(it.tid)) continue;
+        if (candOrder.length >= maxCands) { truncated = true; break; }
+        pushCand(it.tid, { b: it.b, i: it.li });
+        lastAdded = { b: it.b, i: it.li };
+      }
+      if (truncated && lastAdded) nextCursor = lastAdded;
+    }
+  } catch (e) {
+    return { ok: false, status: 503, error: "链上域名注册核验服务暂时繁忙，已安全暂停，请稍后重试", domains: [], heldActive: [], truncated: false, nextCursor: null };
+  }
+
+  // 2) 分片批量 RPC（每片 ≤ 24 call，仅查 ownerOf + expires = 每批筛 12 枚域名）筛出当前仍归该钱包持有且未过期的域名
+  const heldActive = [];
+  let hadRpcErr = false;
+  const nowSec = BigInt(Math.floor(Date.now() / 1000));
+  if (candOrder.length) {
+    const calls = [];
+    for (const tid of candOrder) {
+      const idHex = tid.slice(2);
+      calls.push({ to: NAMES_AILGNS, data: "0x6352211e" + idHex });
+      calls.push({ to: NAMES_AILGNS, data: "0xcb52c823" + idHex });
+    }
+    const batch = await rpcBatchCallSafe(calls);
+    if (!batch.ok) {
+      hadRpcErr = true;
+    } else {
+      for (let i = 0; i < candOrder.length; i++) {
+        const owRes = batch.results[i * 2];
+        const expRes = batch.results[i * 2 + 1];
+        if (!owRes || !expRes) { hadRpcErr = true; continue; }
+        if (owRes.status === "revert" || expRes.status === "revert") continue;
+        if (owRes.status !== "ok" || expRes.status !== "ok") { hadRpcErr = true; continue; }
+        if (!RE_ABI_WORD.test(owRes.result) || !RE_ABI_WORD.test(expRes.result)) { hadRpcErr = true; continue; }
+        const owner = "0x" + low(owRes.result.slice(-40));
+        if (owner !== me) continue;
+        let expSec = 0n;
+        try { expSec = BigInt(expRes.result); } catch (e) { hadRpcErr = true; continue; }
+        if (expSec <= nowSec) continue;
+        heldActive.push({ tokenId: candOrder[i], domain: "", cursor: candCursorMap[candOrder[i]] || null });
+      }
+    }
+  }
+
+  // 仅对命中的有效持仓域名批量读取 labelOf（最多前 24 枚）
+  if (heldActive.length) {
+    const lbTargets = heldActive.slice(0, 24);
+    const lbBatch = await rpcBatchCallSafe(lbTargets.map((it) => ({ to: NAMES_AILGNS, data: "0x36bf1f0c" + it.tokenId.slice(2) })));
+    if (lbBatch.ok) {
+      for (let i = 0; i < lbTargets.length; i++) {
+        const r = lbBatch.results[i];
+        const lb = r && r.status === "ok" ? cleanDomainLabel(decAbiStr(r.result)) : "";
+        if (lb) lbTargets[i].domain = lb + ".ailgns";
+      }
+    }
+  }
+
+  // maxVerifyReg === 0 时由调用方按需逐枚核验最后注册人；> 0 时复核前 N 枚
+  const valid = [];
+  const cap = maxVerifyReg === 0 ? 0 : (Number(maxVerifyReg) > 0 ? Math.min(heldActive.length, Number(maxVerifyReg)) : heldActive.length);
+  for (let i = 0; i < cap; i++) {
+    const item = heldActive[i];
+    const regChk = await verifyLastRegistrantIsWallet(me, item.tokenId);
+    if (regChk.status === "ok") valid.push(item);
+    else if (regChk.status === "error") hadRpcErr = true;
+  }
+
+  const hasNonSelfDomain = !heldActive.length && !hadRpcErr && !excludeSet.size && !truncated && balCount !== null && balCount > 0n;
+  return { ok: true, domains: valid, heldActive, hadRpcErr, hasNonSelfDomain, truncated, nextCursor };
+}
+
+async function queryDomainBindings(db, tokenIds) {
+  const map = Object.create(null);
+  if (!db || !tokenIds || !tokenIds.length) return map;
+  const uniq = Array.from(new Set(tokenIds.map(low).filter(isTokenId)));
+  for (let i = 0; i < uniq.length; i += 40) {
+    const ids = uniq.slice(i, i + 40);
+    const ph = ids.map(() => "?").join(",");
+    const rows = await db.prepare(
+      "SELECT token_id, bound_name, wallet, domain_name FROM cnh_domain_name_bindings WHERE token_id IN (" + ph + ")"
+    ).bind(...ids).all();
+    for (const r of (rows && rows.results) || []) {
+      map[low(r.token_id)] = {
+        boundName: String(r.bound_name || ""),
+        wallet: low(r.wallet || ""),
+        domainName: cleanDomainLabel(String(r.domain_name || "").replace(/\.ailgns$/i, "")) ? (cleanDomainLabel(String(r.domain_name || "").replace(/\.ailgns$/i, "")) + ".ailgns") : ""
+      };
+    }
+  }
+  return map;
+}
+
+// 为出金单原子选择并永久绑定「1 枚自注册域名 ↔ 1 个收款人姓名」（同名历史复用与新域名分页续扫彻底分离，杜绝任何 N 枚上限永久停滞）
+async function bindSelfRegDomainForOrder(kv, db, wallet, recipientName, orderId) {
+  const me = low(wallet);
+  const name = String(recipientName || "").trim();
+  if (!db) return { ok: false, status: 503, error: "CNH_DB 未绑定，无法校验域名绑定关系（fail-closed）" };
+  if (!isAddr(me) || !name) return { ok: false, status: 400, error: "付款钱包或收款人姓名无效" };
+
+  let walletRows = [];
+  try {
+    const qr = await db.prepare(
+      "SELECT token_id, bound_name, domain_name FROM cnh_domain_name_bindings WHERE wallet = ?"
+    ).bind(me).all();
+    walletRows = (qr && qr.results) || [];
+  } catch (e) {
+    return { ok: false, status: 503, error: "域名姓名绑定表读取异常，已安全暂停，请稍后重试" };
+  }
+
+  // 1) 独立复用通道：优先检查本钱包已绑定该姓名的所有历史域名（不受新域名候选上限影响）
+  const sameNameRows = walletRows.filter((r) => String(r.bound_name || "") === name && isTokenId(r.token_id));
+  for (const row of sameNameRows) {
+    const chk = await verifySingleSelfRegToken(me, row.token_id);
+    if (chk.status === "ok") {
+      return { ok: true, tokenId: chk.tokenId, domain: chk.domain || String(row.domain_name || ""), boundName: name };
+    }
+    if (chk.status === "error") {
+      return { ok: false, status: 503, error: "链上域名所有权核验繁忙，已安全暂停，请稍后重试" };
+    }
+  }
+
+  // 2) 新域名发现通道：排除已绑定其他姓名的全部 tokenId，支持单批 96 枚 + KV 短期游标续扫（彻底消除超过上限永久 503 停滞！）
+  const otherBoundRows = walletRows.filter((r) => String(r.bound_name || "") !== name && isTokenId(r.token_id));
+  const excludeTokenIds = new Set(otherBoundRows.map((r) => low(r.token_id)));
+  const scanKey = "cnh:domscan:" + me;
+  let scanCursor = null;
+  if (kv) {
+    try {
+      const c = await kv.get(scanKey, "json");
+      if (c && Number.isSafeInteger(c.b) && Number.isSafeInteger(c.i)) scanCursor = c;
+    } catch (e) {}
+  }
+
+  const listed = await listSelfRegisteredDomains(me, { excludeTokenIds, maxCands: 96, maxVerifyReg: 0, cursor: scanCursor });
+  if (!listed.ok) return listed;
+
+  const heldActive = listed.heldActive || [];
+  let hadRpcErr = !!listed.hadRpcErr;
+
+  if (!heldActive.length) {
+    // 若存在瞬时 RPC 异常，绝不推进分页游标以免跳过未核验候选（原位重试）；仅当本批 0 RPC 异常且确有更多候选时推进游标
+    if (hadRpcErr) {
+      return { ok: false, status: 503, error: "链上域名所有权核验繁忙，已安全暂停，请稍后重试" };
+    }
+    if (listed.truncated && listed.nextCursor) {
+      let curSaved = false;
+      if (kv) { try { await kv.put(scanKey, JSON.stringify(listed.nextCursor), { expirationTtl: 600 }); curSaved = true; } catch (e) {} }
+      return { ok: false, status: 503, error: curSaved ? "历史注册域名较多，已记录分页进度，请立即重试以继续核验剩余域名" : "历史注册域名较多且分页进度暂存失败，请稍后重试" };
+    }
+    if (scanCursor && kv) { try { await kv.delete(scanKey); } catch (e) {} }
+    if (otherBoundRows.length) {
+      const ownSample = otherBoundRows.map((r) => {
+        const dn = String(r.domain_name || "") || (low(r.token_id).slice(0, 10) + "…");
+        return r.bound_name ? (dn + "→" + maskName(r.bound_name)) : dn;
+      }).slice(0, 3).join("、");
+      return {
+        ok: false,
+        status: 403,
+        error: "您当前钱包的自注册域名（" + ownSample + "）均已绑定其他收款人姓名。规则限制 1 个自注册域名只能绑定 1 个姓名，如需为新姓名出金，请用当前钱包再新注册 1 枚 .ailgns 域名后再下单。"
+      };
+    }
+    return {
+      ok: false,
+      status: 403,
+      error: listed.hasNonSelfDomain
+        ? "检测到当前钱包仅持有二级市场购买或他人转赠的域名。OTC 合规法币出金必须由当前付款钱包亲手新注册至少 1 枚 .ailgns 域名并持续持有（从别人那里购买或转赠均不算），请先前往「域名」页注册后再下单。"
+        : "OTC 合规法币出金安全防线要求：当前付款钱包必须亲手新注册至少 1 枚 .ailgns 域名并持续持有（从别人那里购买或转赠的不算）。请先前往「域名」页注册 1 枚（5 DAI/年起）后再发起出金。"
+    };
+  }
+
+  let bindMap;
+  try {
+    bindMap = await queryDomainBindings(db, heldActive.map((d) => d.tokenId));
+  } catch (e) {
+    return { ok: false, status: 503, error: "域名姓名绑定表查询异常，已安全暂停，请稍后重试" };
+  }
+
+  const checkReg = (tid) => verifyLastRegistrantIsWallet(me, tid);
+
+  // 3) 寻找未绑定的有效自注册域名并原子落盘绑定（1 个域名永久只绑 1 个姓名；限制单次最多探查 12 枚并支持游标续扫）
+  const now = Date.now();
+  let regVerifiedAny = false;
+  let regProbeCount = 0;
+  let probeCapped = false;
+  let probeCursor = null;
+  for (const d of heldActive) {
+    if (bindMap[d.tokenId]) continue;
+    if (regProbeCount >= 12) {
+      probeCapped = true;
+      break;
+    }
+    regProbeCount++;
+    const rc = await checkReg(d.tokenId);
+    if (rc.status === "error") { hadRpcErr = true; continue; }
+    if (d.cursor && !hadRpcErr) probeCursor = d.cursor;
+    if (rc.status !== "ok") continue;
+    regVerifiedAny = true;
+    try {
+      await db.prepare(
+        "INSERT INTO cnh_domain_name_bindings (token_id, bound_name, wallet, domain_name, first_order_id, created_at, updated_at) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(token_id) DO NOTHING"
+      ).bind(d.tokenId, name, me, d.domain || "", String(orderId || ""), now, now).run();
+      const row = await db.prepare(
+        "SELECT bound_name, wallet, domain_name FROM cnh_domain_name_bindings WHERE token_id = ?"
+      ).bind(d.tokenId).first();
+      if (row && String(row.bound_name || "") === name && low(row.wallet || "") === me) {
+        if (scanCursor && kv) { try { await kv.delete(scanKey); } catch (e) {} }
+        return { ok: true, tokenId: d.tokenId, domain: d.domain || String(row.domain_name || ""), boundName: name };
+      }
+    } catch (e) {
+      return { ok: false, status: 503, error: "域名姓名绑定写入异常，已安全暂停，请稍后重试" };
+    }
+  }
+
+  // 存在瞬时 RPC/Explorer 失败时严禁推进游标，保持原位重试避免跳过未核验候选！
+  if (hadRpcErr) {
+    return { ok: false, status: 503, error: "部分自注册域名链上核验超时，已安全暂停，请稍后重试" };
+  }
+  const resumeCur = (probeCapped && probeCursor) ? probeCursor : (listed.truncated ? listed.nextCursor : null);
+  if (resumeCur) {
+    let curSaved = false;
+    if (kv) { try { await kv.put(scanKey, JSON.stringify(resumeCur), { expirationTtl: 600 }); curSaved = true; } catch (e) {} }
+    return { ok: false, status: 503, error: curSaved ? "历史注册域名较多，已记录分页进度，请立即重试以继续核验剩余域名" : "历史注册域名较多且分页进度暂存失败，请稍后重试" };
+  }
+  if (scanCursor && kv) { try { await kv.delete(scanKey); } catch (e) {} }
+
+  const boundOwned = heldActive.filter((d) => !!bindMap[d.tokenId]);
+  if (!boundOwned.length && !otherBoundRows.length && !regVerifiedAny) {
+    return {
+      ok: false,
+      status: 403,
+      error: "检测到当前钱包仅持有购买、转赠或已被他人重新注册的域名。OTC 合规法币出金必须由当前付款钱包亲手新注册至少 1 枚 .ailgns 域名并持续持有，请先前往「域名」页注册后再下单。"
+    };
+  }
+
+  // 仅回显归属当前钱包的历史绑定脱敏姓名（绝不泄露前任持有者绑定的姓名！）
+  const ownSamples = [];
+  for (const d of boundOwned) {
+    const b = bindMap[d.tokenId];
+    const dn = d.domain || (b && b.wallet === me && b.domainName) || (d.tokenId.slice(0, 10) + "…");
+    ownSamples.push(b && b.wallet === me && b.boundName ? (dn + "→" + maskName(b.boundName)) : dn);
+  }
+  for (const r of otherBoundRows) {
+    if (ownSamples.length >= 3) break;
+    const dn = String(r.domain_name || "") || (low(r.token_id).slice(0, 10) + "…");
+    ownSamples.push(r.bound_name ? (dn + "→" + maskName(r.bound_name)) : dn);
+  }
+  return {
+    ok: false,
+    status: 403,
+    error: "您当前钱包的自注册域名（" + ownSamples.slice(0, 3).join("、") + "）均已绑定其他收款人姓名。规则限制 1 个自注册域名只能绑定 1 个姓名，如需为新姓名出金，请用当前钱包再新注册 1 枚 .ailgns 域名后再下单。"
+  };
+}
+
+// 复核订单已绑定的自注册域名是否仍有效持有且 D1 绑定姓名完全一致（allowLegacyBind 仅限升级截止时间前存量真单且须具权威凭据）
+async function verifyOrderDomainGate(kv, db, order, allowLegacyBind) {
+  if (!db) return { ok: false, status: 503, error: "CNH_DB 未绑定，拒绝放行域名防线校验" };
+  if (!order || order.net !== "ANUBIS" || normalizeAsset(order.asset) !== "DAI") {
+    return { ok: false, status: 403, error: "仅允许 Anubis 链 DAI 合规出金单通过自动防线校验" };
+  }
+  if (order.walletVerified !== true || !isAddr(order.wallet)) {
+    return { ok: false, status: 403, error: "订单缺少经过 EIP-191 签名验证的付款钱包，禁止放行" };
+  }
+  const me = low(order.wallet);
+  const recName = String((order.recipient && order.recipient.name) || "").trim();
+  if (!recName) return { ok: false, status: 400, error: "订单缺少收款人姓名" };
+
+  if (order.domainVerified === true && isTokenId(order.selfRegTokenId)) {
+    const tid = low(order.selfRegTokenId);
+    let row;
+    try {
+      row = await db.prepare(
+        "SELECT bound_name, wallet, domain_name FROM cnh_domain_name_bindings WHERE token_id = ?"
+      ).bind(tid).first();
+    } catch (e) {
+      return { ok: false, status: 503, error: "D1 域名绑定记录读取异常，已安全暂停" };
+    }
+    if (!row || String(row.bound_name || "") !== recName || low(row.wallet || "") !== me) {
+      return { ok: false, status: 403, error: "该订单绑定的自注册域名与收款人姓名或付款钱包不一致（1 个域名只能绑定 1 个姓名），已拦截" };
+    }
+    const chk = await verifySingleSelfRegToken(me, tid);
+    if (chk.status === "error") {
+      return { ok: false, status: 503, error: "链上域名所有权核验服务繁忙，已安全暂停，请稍后重试" };
+    }
+    if (chk.status !== "ok") {
+      return { ok: false, status: 403, error: "检测到付款钱包已不再持有本单绑定的自注册 .ailgns 域名（已转出/过期/非本人注册），已拦截自动入队或出款" };
+    }
+    return { ok: true, tokenId: tid, domain: chk.domain || String(row.domain_name || order.selfRegDomain || ""), boundName: recName };
+  }
+
+  const createdMs = Number(order.createdAt || 0);
+  const isLegacyWindow = createdMs > 0 && createdMs < LEGACY_DOMAIN_BIND_CUTOFF_MS;
+
+  // 只读 D1 最终一致性兜底：bot_claim 刚为升级前存量真单补绑后 KV 尚未完全传播时，遍历全部同名 D1 绑定只读验真（绝不新增绑定）
+  if (!allowLegacyBind && isLegacyWindow && order.walletVerified === true && low(order.fromAddr) === me) {
+    let existingRows = [];
+    try {
+      const qr = await db.prepare(
+        "SELECT token_id, domain_name FROM cnh_domain_name_bindings WHERE wallet = ? AND bound_name = ?"
+      ).bind(me, recName).all();
+      existingRows = (qr && qr.results) || [];
+    } catch (e) {
+      return { ok: false, status: 503, error: "D1 域名绑定记录读取异常，已安全暂停" };
+    }
+    for (const r of existingRows) {
+      if (!isTokenId(r.token_id)) continue;
+      const chk = await verifySingleSelfRegToken(me, r.token_id);
+      if (chk.status === "error") {
+        return { ok: false, status: 503, error: "链上域名所有权核验服务繁忙，已安全暂停，请稍后重试" };
+      }
+      if (chk.status === "ok") {
+        return { ok: true, tokenId: low(r.token_id), domain: chk.domain || String(r.domain_name || ""), boundName: recName };
+      }
+    }
+  }
+
+  // 允许对升级截止时间前已创建且通过 EIP-191 签名与本人付款校验的存量 DAI 单补录完整自注册域名校验与原子姓名绑定；
+  // 凡已标记链上验真或已入队的订单（含 effStatus 回退场景），均须同时存在权威 D1 cnh_tx_claims 链上实收记录，绝不信任孤立 KV 标记！
+  if (allowLegacyBind && isLegacyWindow && order.walletVerified === true && (!order.fromAddr || low(order.fromAddr) === me)) {
+    const needClaimProof = order.chainVerified === true || order.status === "usdt_received" || order.status === "baxs_processing";
+    if (needClaimProof) {
+      const txH = normalizeChainTx("ANUBIS", order.txHash || "");
+      if (!txH) return { ok: false, status: 403, error: "存量订单缺少有效链上交易哈希，禁止补绑放行" };
+      let txRow = null;
+      try {
+        txRow = await db.prepare(
+          "SELECT order_id FROM cnh_tx_claims WHERE net = 'ANUBIS' AND tx_hash = ? AND order_id = ?"
+        ).bind(txH, order.id).first();
+      } catch (e) {
+        return { ok: false, status: 503, error: "D1 交易归属记录核验异常，已安全暂停" };
+      }
+      if (!txRow) {
+        return { ok: false, status: 403, error: "该存量订单缺少 D1 权威链上收款登记记录，禁止自动补绑放行" };
+      }
+    }
+    const bound = await bindSelfRegDomainForOrder(kv, db, me, recName, order.id);
+    if (!bound.ok) return bound;
+    return { ok: true, tokenId: bound.tokenId, domain: bound.domain, boundName: recName, newlyBound: true };
+  }
+
+  return { ok: false, status: 403, error: "该订单未完成自注册 .ailgns 域名防线绑定，禁止自动入队或出款" };
+}
+
+async function getWalletDomainGateSummary(kv, db, wallet, bypassCache) {
+  const me = low(wallet);
+  if (!isAddr(me)) return null;
+  const now = Date.now();
+  const cached = DOMAIN_SUMMARY_CACHE.get(me);
+  // 正常读取走 20s 读缓存；即便是主动 refresh=1 也施加 5s 单钱包最小冷却间隔防止未鉴权高频刷穿上游 RPC/Explorer
+  if (cached) {
+    const withinNormal = !bypassCache && cached.exp > now;
+    const withinCooldown = bypassCache && (now - cached.at) < DOMAIN_REFRESH_COOLDOWN_MS;
+    if (withinNormal || withinCooldown) return cached.val;
+  }
+  const setSummaryCache = (val, ttlMs) => {
+    const ts = Date.now();
+    if (!DOMAIN_SUMMARY_CACHE.has(me) && DOMAIN_SUMMARY_CACHE.size >= 200) {
+      const oldestKey = DOMAIN_SUMMARY_CACHE.keys().next().value;
+      if (oldestKey !== undefined) DOMAIN_SUMMARY_CACHE.delete(oldestKey);
+    }
+    DOMAIN_SUMMARY_CACHE.delete(me);
+    DOMAIN_SUMMARY_CACHE.set(me, { at: ts, exp: ts + ttlMs, val });
+    return val;
+  };
+  if (!db) {
+    return setSummaryCache({ wallet: me, ok: null, checked: false, selfCount: 0, unboundCount: 0, hasMore: false, domains: [], hasNonSelfDomain: false, reason: "域名姓名绑定服务暂未就绪，请稍后刷新" }, DOMAIN_REFRESH_COOLDOWN_MS);
+  }
+  let walletRows = [];
+  try {
+    const qr = await db.prepare(
+      "SELECT token_id, bound_name, domain_name FROM cnh_domain_name_bindings WHERE wallet = ?"
+    ).bind(me).all();
+    walletRows = (qr && qr.results) || [];
+  } catch (e) {
+    return setSummaryCache({ wallet: me, ok: null, checked: false, selfCount: 0, unboundCount: 0, hasMore: false, domains: [], hasNonSelfDomain: false, reason: "域名姓名绑定表查询异常，请稍后刷新" }, DOMAIN_REFRESH_COOLDOWN_MS);
+  }
+  // 最多取 12 条历史绑定置顶，至少预留 12 个候选槽给最新注册的未绑定域名，避免历史绑定占满前端展示列表
+  const summaryPriorityIds = walletRows.map((r) => low(r.token_id)).filter(isTokenId).slice(0, 12);
+  const listed = await listSelfRegisteredDomains(me, { priorityTokenIds: summaryPriorityIds, maxCands: 24, maxVerifyReg: 6 });
+  if (!listed.ok) {
+    return setSummaryCache({ wallet: me, ok: null, checked: false, selfCount: 0, unboundCount: 0, hasMore: false, domains: [], hasNonSelfDomain: false, reason: listed.error }, DOMAIN_REFRESH_COOLDOWN_MS);
+  }
+  const heldTotal = (listed.heldActive || []).length;
+  let bindMap = Object.create(null);
+  if (db && listed.domains.length) {
+    try {
+      bindMap = await queryDomainBindings(db, listed.domains.map((d) => d.tokenId));
+    } catch (e) {
+      return setSummaryCache({ wallet: me, ok: null, checked: false, selfCount: 0, unboundCount: 0, hasMore: false, domains: [], hasNonSelfDomain: false, reason: "域名姓名绑定表查询异常，请稍后刷新" }, DOMAIN_REFRESH_COOLDOWN_MS);
+    }
+  }
+  const items = listed.domains.map((d) => {
+    const b = bindMap[d.tokenId];
+    return {
+      domain: d.domain || (b && b.wallet === me && b.domainName) || "",
+      bound: !!(b && b.boundName),
+      boundNameMask: b && b.wallet === me && b.boundName ? maskName(b.boundName) : ""
+    };
+  });
+  const unboundCount = items.filter((x) => !x.bound).length;
+  // 若仅复核了前 6 枚且未全部扫描完（heldTotal > 6 或 truncated），未命中时不误判/缓存为 ok=false，返回 ok=null 待下单时全量核验
+  const incomplete = heldTotal > 6 || !!listed.truncated;
+  const ok = items.length > 0 ? true : ((listed.hadRpcErr || incomplete) ? null : false);
+  const reason = ok === false
+    ? (listed.hasNonSelfDomain
+      ? "检测到当前钱包仅持有购买或转赠的域名，出金需本钱包亲手新注册至少 1 枚 .ailgns 域名"
+      : "当前钱包尚未注册 .ailgns 域名，出金需亲手注册至少 1 枚（购买/转赠不算，1 个域名仅绑 1 个姓名）")
+    : (ok === null ? "链上域名核验繁忙，请稍后刷新" : "");
+  const out = {
+    wallet: me,
+    ok,
+    checked: ok !== null,
+    selfCount: items.length,
+    unboundCount,
+    hasMore: incomplete,
+    domains: items.slice(0, 10),
+    hasNonSelfDomain: !!listed.hasNonSelfDomain,
+    reason
+  };
+  return setSummaryCache(out, out.checked ? DOMAIN_SUMMARY_TTL_MS : DOMAIN_REFRESH_COOLDOWN_MS);
 }
 
 async function rpc(method, params) {
@@ -710,9 +1428,19 @@ async function verifyAnubisOrderTx(kv, db, env, cfg, order, rawTx, prices) {
     return { ok: false, status: 400, error: "最终报价超过下单锁定金额，已安全拦截自动入队" };
   }
 
+  // 7) 链上转账、付款人归属、黑名单、金额与锁价全部通过后，校验并绑定自注册域名防线（支持升级前已创建且已签名的存量 pending_usdt DAI 单平滑补绑）
+  const domVer = await verifyOrderDomainGate(kv, db, order, true);
+  if (!domVer.ok) {
+    return { ok: false, status: domVer.status || 403, error: domVer.error };
+  }
+
   const now = Date.now();
   order.txHash = txHash;
   order.fromAddr = boundWallet;
+  order.domainVerified = true;
+  order.selfRegTokenId = domVer.tokenId;
+  order.selfRegDomain = domVer.domain || order.selfRegDomain || "";
+  order.domainBoundName = domVer.boundName;
   order.orderedAmt = orderedAmt;
   order.actualAmt = actualAmt;
   order.creditedAmt = creditedAmt;
@@ -847,6 +1575,12 @@ export async function onRequestGet({ request, env }) {
   const wantAdmin = url.searchParams.get("admin") === "1";
   const wantBot = url.searchParams.get("bot") === "1";
 
+  const hostAllowed = isAllowedCnhHost(request);
+  if (wantAdmin && !hostAllowed) return J({ ok: false, error: "禁止通过预览或非官方域名访问管理接口" }, 403);
+  if (wantBot && !hostAllowed) return J({ ok: false, error: "禁止通过预览或非官方域名访问机器人接口" }, 403);
+  if (!hostAllowed && (url.searchParams.has("a") || url.searchParams.has("order") || url.searchParams.has("orders"))) {
+    return J({ ok: false, error: "禁止通过预览或非官方域名查询个人出金或域名绑定信息" }, 403);
+  }
   if (wantAdmin && !(await keyOk(env, hdrKey))) return J({ ok: false, error: "管理口令不对（仅限 x-key 请求头）" }, 403);
   if (wantBot && !(await botKeyOk(env, hdrKey))) return J({ ok: false, error: "机器人密钥不对（仅限 x-key 请求头）" }, 403);
 
@@ -989,8 +1723,11 @@ export async function onRequestGet({ request, env }) {
   let myOrders = [];
   if (qIds.length) myOrders = await loadOrdersByIds(kv, qIds);
   const wallet = low(url.searchParams.get("a") || "");
+  const bypassDomCache = url.searchParams.get("refresh") === "1";
+  let domainGate = null;
   if (isAddr(wallet)) {
-    const idx = await loadIndex(kv);
+    const [idx, dg] = await Promise.all([loadIndex(kv), getWalletDomainGateSummary(kv, db, wallet, bypassDomCache)]);
+    domainGate = dg;
     const recent = await loadOrdersByIds(kv, idx.slice(0, 60));
     for (const o of recent) {
       if ((low(o.wallet) === wallet || low(o.fromAddr) === wallet) && !myOrders.some((x) => x.id === o.id)) {
@@ -1007,6 +1744,7 @@ export async function onRequestGet({ request, env }) {
     cfg: pubCfg,
     prices,
     fxWindow,
+    domainGate,
     banks: CNH_BANKS,
     statusMeta: CNH_STATUS_META,
     orders: myOrders.slice(0, 20).map(maskOrderPublic)
@@ -1014,6 +1752,9 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (!isAllowedCnhHost(request)) {
+    return J({ ok: false, error: "禁止通过预览或非官方域名调用合规出金写接口" }, 403);
+  }
   const kv = env.TEAM_KV;
   const db = env.CNH_DB || null;
   if (!kv) return J({ ok: false, error: "KV 未配置" }, 500);
@@ -1103,6 +1844,12 @@ export async function onRequestPost({ request, env }) {
     let id = makeOrderId(now);
     if (await kv.get(K_ORD(id))) id = makeOrderId(now + 1000);
 
+    // 强制校验并原子绑定「本人自注册 .ailgns 域名 ↔ 唯一收款人姓名」（购买/转赠不算，1 个域名永久只能绑 1 个姓名）
+    const domBind = await bindSelfRegDomainForOrder(kv, db, wallet, vr.recipient.name, id);
+    if (!domBind.ok) {
+      return J({ ok: false, error: domBind.error }, domBind.status || 403);
+    }
+
     const order = {
       id,
       status: "pending_usdt",
@@ -1133,6 +1880,10 @@ export async function onRequestPost({ request, env }) {
       fromAddr: "",
       wallet,
       walletVerified: true,
+      domainVerified: true,
+      selfRegTokenId: domBind.tokenId,
+      selfRegDomain: domBind.domain || "",
+      domainBoundName: domBind.boundName,
       recipient: vr.recipient,
       baxsRef: "",
       actualCnh: 0,
@@ -1357,7 +2108,17 @@ export async function onRequestPost({ request, env }) {
         effStatus = "usdt_received";
       }
       if (effStatus !== "usdt_received") return J({ ok: false, error: "订单当前状态不可认领：" + effStatus }, 409);
-      if (order.net === "ANUBIS" && !order.chainVerified) return J({ ok: false, error: "Anubis 订单尚未链上验真，禁止自动打款" }, 409);
+      if (order.net !== "ANUBIS" || normalizeAsset(order.asset) !== "DAI") {
+        return J({ ok: false, error: "仅允许 Anubis 链 DAI 订单自动认领打款" }, 403);
+      }
+      if (!order.chainVerified) return J({ ok: false, error: "Anubis 订单尚未链上验真，禁止自动打款" }, 409);
+      if (order.walletVerified !== true || !isAddr(order.wallet) || low(order.fromAddr) !== low(order.wallet)) {
+        return J({ ok: false, error: "订单缺少 EIP-191 钱包签名绑定或转出地址不符，禁止自动打款" }, 403);
+      }
+      const claimDom = await verifyOrderDomainGate(kv, db, order, true);
+      if (!claimDom.ok) {
+        return J({ ok: false, error: claimDom.error }, claimDom.status || 403);
+      }
       const quoteFen = toFen(order.quote && order.quote.cnhNet);
       if (quoteFen <= 0) return J({ ok: false, error: "订单人民币报价无效，禁止自动打款" }, 400);
 
@@ -1388,16 +2149,114 @@ export async function onRequestPost({ request, env }) {
         return J({ ok: false, error: "D1 认领锁写入异常，已安全闭锁" }, 503);
       }
 
-      if (order.status !== "usdt_received") {
-        order.status = "usdt_received";
-        order.baxsSubmittingAt = 0;
-        order.baxsSubmittingBy = "";
-        order.baxsStatus = "";
-        order.updatedAt = now;
-        try { await kv.put(K_ORD(id), JSON.stringify(order)); } catch (e) {}
+      const releaseUncommittedClaim = async () => {
+        try {
+          const r = await db.prepare(
+            "UPDATE cnh_locks SET state = 'unlocked', updated_at = ? WHERE order_id = ? AND state = 'claimed' AND nonce = ? AND COALESCE(submitting_at, 0) = 0 AND COALESCE(baxs_ref, '') = ''"
+          ).bind(Date.now(), id, nonce).run();
+          return !!(r && r.meta && r.meta.changes === 1);
+        } catch (e) {
+          return false;
+        }
+      };
+      const needDomStamp = claimDom.newlyBound || order.domainVerified !== true || low(order.selfRegTokenId) !== claimDom.tokenId || String(order.domainBoundName || "") !== claimDom.boundName;
+      const needStatusRestore = order.status !== "usdt_received";
+      let outOrder = order;
+      if (needDomStamp || needStatusRestore) {
+        // 拿到 D1 认领锁后重读最新 KV 快照：严格分离「仅补写域名」与「D1 授权状态恢复」，
+        // 白名单核验状态、全量复核链上凭据与收款账户、单调递增 updatedAt，杜绝把并发推进中的 baxs_processing 或旧 pending_usdt 回退覆盖！
+        let freshOrd = null;
+        try {
+          freshOrd = await kv.get(K_ORD(id), "json");
+        } catch (e) {
+          const released = await releaseUncommittedClaim();
+          return J({ ok: false, leaseReleased: released, error: "认领后复读订单镜像失败，" + (released ? "已释放租约" : "等待租约自动过期") + "，请稍后重试" }, 503);
+        }
+        if (!freshOrd || !freshOrd.id || freshOrd.id !== order.id) {
+          const released = await releaseUncommittedClaim();
+          return J({ ok: false, leaseReleased: released, error: "认领后订单镜像缺失或单号不匹配，" + (released ? "已释放租约" : "等待租约自动过期") }, 409);
+        }
+        const statusAllowed = needStatusRestore
+          ? (freshOrd.status === "usdt_received" || freshOrd.status === "baxs_processing")
+          : (freshOrd.status === "usdt_received");
+        if (!statusAllowed) {
+          const released = await releaseUncommittedClaim();
+          return J({ ok: false, leaseReleased: released, error: "认领后订单状态已变更（" + freshOrd.status + "），拒绝回退覆盖，" + (released ? "已释放租约" : "等待租约自动过期") }, 409);
+        }
+        if (needStatusRestore && freshOrd.status !== "usdt_received") {
+          let lockRecheck = null;
+          try {
+            lockRecheck = await db.prepare(
+              "SELECT state, nonce, prev_status, submitting_at, baxs_ref FROM cnh_locks WHERE order_id = ?"
+            ).bind(id).first();
+          } catch (e) {
+            const released = await releaseUncommittedClaim();
+            return J({ ok: false, leaseReleased: released, error: "恢复状态前 D1 锁复核异常，" + (released ? "已释放租约" : "等待租约自动过期") }, 503);
+          }
+          const lockRestoreOk = lockRecheck &&
+            lockRecheck.state === "claimed" &&
+            String(lockRecheck.nonce || "") === nonce &&
+            lockRecheck.prev_status === "usdt_received" &&
+            Number(lockRecheck.submitting_at || 0) === 0 &&
+            !String(lockRecheck.baxs_ref || "");
+          if (!lockRestoreOk) {
+            const released = await releaseUncommittedClaim();
+            return J({ ok: false, leaseReleased: released, error: "D1 权威锁不满足状态恢复条件，拒绝降级状态，" + (released ? "已释放租约" : "等待租约自动过期") }, 409);
+          }
+        }
+        const origTx = normalizeChainTx("ANUBIS", order.txHash || "");
+        const freshTx = normalizeChainTx("ANUBIS", freshOrd.txHash || "");
+        const oRec = order.recipient || {};
+        const fRec = freshOrd.recipient || {};
+        const freshCredsMatch =
+          freshOrd.net === "ANUBIS" &&
+          normalizeAsset(freshOrd.asset) === "DAI" &&
+          freshOrd.chainVerified === true &&
+          freshOrd.walletVerified === true &&
+          low(freshOrd.wallet) === low(order.wallet) &&
+          low(freshOrd.fromAddr) === low(order.fromAddr) &&
+          !!origTx && freshTx === origTx &&
+          toFen(freshOrd.quote && freshOrd.quote.cnhNet) === quoteFen &&
+          String(fRec.name || "").trim() === String(oRec.name || "").trim() &&
+          String(fRec.cardNo || "").trim() === String(oRec.cardNo || "").trim() &&
+          String(fRec.bankName || "").trim() === String(oRec.bankName || "").trim() &&
+          String(fRec.mobile || "").trim() === String(oRec.mobile || "").trim() &&
+          Number(freshOrd.updatedAt || 0) >= Number(order.updatedAt || 0);
+        if (!freshCredsMatch) {
+          const released = await releaseUncommittedClaim();
+          return J({ ok: false, leaseReleased: released, error: "认领后复读订单镜像版本回退或凭据/收款账户不一致，拒绝覆盖回写，" + (released ? "已释放租约" : "等待租约自动过期") }, 409);
+        }
+        freshOrd.domainVerified = true;
+        freshOrd.selfRegTokenId = claimDom.tokenId;
+        freshOrd.selfRegDomain = claimDom.domain || freshOrd.selfRegDomain || "";
+        freshOrd.domainBoundName = claimDom.boundName;
+        if (needStatusRestore && freshOrd.status !== "usdt_received") {
+          freshOrd.status = "usdt_received";
+          freshOrd.baxsSubmittingAt = 0;
+          freshOrd.baxsSubmittingBy = "";
+          freshOrd.baxsStatus = "";
+        }
+        freshOrd.updatedAt = Math.max(Date.now(), Number(freshOrd.updatedAt || 0) + 1);
+        outOrder = freshOrd;
+        try {
+          await kv.put(K_ORD(id), JSON.stringify(freshOrd));
+        } catch (e) {
+          const released = await releaseUncommittedClaim();
+          return J({ ok: false, leaseReleased: released, error: "订单域名绑定镜像落盘失败，" + (released ? "已释放租约" : "等待租约自动过期") }, 503);
+        }
       }
 
-      return J({ ok: true, order, claimNonce: nonce, expiresAt });
+      return J({
+        ok: true,
+        order: Object.assign({}, outOrder, {
+          domainVerified: true,
+          selfRegTokenId: claimDom.tokenId,
+          selfRegDomain: claimDom.domain || outOrder.selfRegDomain || "",
+          domainBoundName: claimDom.boundName
+        }),
+        claimNonce: nonce,
+        expiresAt
+      });
     }
 
     // B) Point-of-No-Return：单批次 D1 原子事务锁定提交 + 条件更新活跃队列（0 副作用）
@@ -1424,7 +2283,17 @@ export async function onRequestPost({ request, env }) {
         (curLock && curLock.state === "claimed" && curLock.prev_status === "usdt_received" &&
           order.status !== "done" && order.status !== "refunded" && order.status !== "cancelled");
       if (!canSubmitStatus) return J({ ok: false, error: "订单状态已变化：" + order.status }, 409);
-      if (order.net === "ANUBIS" && !order.chainVerified) return J({ ok: false, error: "Anubis 订单尚未链上验真" }, 409);
+      if (order.net !== "ANUBIS" || normalizeAsset(order.asset) !== "DAI") {
+        return J({ ok: false, error: "仅允许 Anubis 链 DAI 订单进入实盘打款锁" }, 403);
+      }
+      if (!order.chainVerified) return J({ ok: false, error: "Anubis 订单尚未链上验真" }, 409);
+      if (order.walletVerified !== true || !isAddr(order.wallet) || low(order.fromAddr) !== low(order.wallet)) {
+        return J({ ok: false, error: "订单缺少 EIP-191 钱包签名绑定或付款地址不一致，拒绝进入实盘打款锁" }, 403);
+      }
+      const subDom = await verifyOrderDomainGate(kv, db, order, false);
+      if (!subDom.ok) {
+        return J({ ok: false, error: subDom.error }, subDom.status || 403);
+      }
 
       const now = Date.now();
       const opVer = crypto.randomUUID();

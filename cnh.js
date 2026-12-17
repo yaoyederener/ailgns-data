@@ -793,13 +793,18 @@
     }
   }
 
-  function fetchPublic(extraId) {
+  var pubFetchSeq = 0;
+  function fetchPublic(extraId, forceRefresh) {
+    var reqSeq = ++pubFetchSeq;
+    var reqAcc = low(account);
     var ids = loadSavedIds();
     if (extraId && ids.indexOf(extraId) < 0) ids.unshift(extraId);
     var qs = [];
     if (ids.length) qs.push("orders=" + encodeURIComponent(ids.slice(0, 20).join(",")));
     if (account) qs.push("a=" + encodeURIComponent(account));
+    if (forceRefresh) qs.push("refresh=1");
     return fetch("/api/cnh" + (qs.length ? ("?" + qs.join("&")) : "")).then(function (r) { return r.json(); }).then(function (j) {
+      if (reqSeq !== pubFetchSeq || low(account) !== reqAcc) return pubData;
       if (j && j.ok) {
         if (Number(j.now) > 1e12) serverClockOffset = Number(j.now) - Date.now();
         pubData = j;
@@ -1630,6 +1635,38 @@
     "</section>";
   }
 
+  function renderDomainGateHtml() {
+    var dg = pubData && pubData.domainGate;
+    if (!account) {
+      return '<div class="cnh-domgate info" id="cnh-domgate">' +
+        '<div class="cnh-dg-txt"><b>🔐 安全防线：需本钱包亲手新注册至少 1 枚 .ailgns 域名</b><small>二级市场购买或他人转赠均不算 · 1 个自注册域名仅限绑定 1 个收款人姓名</small></div>' +
+        '<a class="cnh-mini" href="#/names">去注册域名 →</a>' +
+      "</div>";
+    }
+    if (!dg || dg.wallet !== low(account)) {
+      return '<div class="cnh-domgate info" id="cnh-domgate"><div class="cnh-dg-txt"><b>🔍 正在核验当前钱包的自注册 .ailgns 域名资格…</b></div></div>';
+    }
+    if (dg.ok === true) {
+      var listTxt = (dg.domains || []).slice(0, 3).map(function (d) {
+        return esc(d.domain || "已注册域名") + (d.bound ? (d.boundNameMask ? ("（已绑 " + esc(d.boundNameMask) + "）") : "（已绑定）") : "（可绑定新姓名）");
+      }).join("、");
+      return '<div class="cnh-domgate ok" id="cnh-domgate">' +
+        '<div class="cnh-dg-txt"><b>✅ 自注册域名防线已通过（有效持有 ' + esc(dg.selfCount || 1) + (dg.hasMore ? "+" : "") + ' 枚）</b><small>' + (listTxt || "1 个自注册域名仅限绑定 1 个收款人姓名") + "</small></div>" +
+        (dg.unboundCount === 0 && !dg.hasMore ? '<a class="cnh-mini" href="#/names">再注册 1 枚</a>' : "") +
+      "</div>";
+    }
+    if (dg.ok === false) {
+      return '<div class="cnh-domgate warn" id="cnh-domgate">' +
+        '<div class="cnh-dg-txt"><b>🛡️ ' + (dg.hasNonSelfDomain ? "检测到当前钱包仅持有买来或转赠的域名（不可用于出金）" : "当前钱包尚未亲手注册 .ailgns 域名") + '</b><small>OTC 合规法币出金须由当前付款钱包亲手新注册至少 1 枚 .ailgns 域名并持续持有（从别人处购买或转赠均不算），且 1 个域名永久只绑定 1 个姓名。</small></div>' +
+        '<div class="cnh-dg-acts"><a class="cnh-mini pri" href="#/names">去注册域名（5 DAI 起）→</a><button type="button" class="cnh-mini" id="cnh-dom-recheck">已注册？重新核验</button></div>' +
+      "</div>";
+    }
+    return '<div class="cnh-domgate info" id="cnh-domgate">' +
+      '<div class="cnh-dg-txt"><b>⏳ 链上域名资格核验繁忙</b><small>' + esc(dg.reason || "请稍后点击重新核验") + "</small></div>" +
+      '<button type="button" class="cnh-mini" id="cnh-dom-recheck">重新核验</button>' +
+    "</div>";
+  }
+
   function renderPublic() {
     cancelSmartParse();
     if (!pubData || !pubData.cfg) {
@@ -1736,6 +1773,8 @@
               '<a class="cnh-otc-go" href="#/otc">去 OTC 换 DAI →</a>' +
             "</div>" +
           "</div>" +
+
+          renderDomainGateHtml() +
 
           '<div class="cnh-sec-block">' +
             '<div class="cnh-shd"><h3>① 输入转出 DAI 数量</h3><div class="cnh-shd-r"><span class="cnh-lim" id="cnh-cur-bal">' + (bals.DAI != null ? ("可用 " + fmtTok(bals.DAI, "DAI") + " DAI") : ("¥" + num(minCnh, 0) + " 起 · 不限额")) + "</span>" + (bals.DAI > 0 ? '<button type="button" class="cnh-max-pill" id="cnh-max">全部</button>' : "") + "</div></div>" +
@@ -1856,6 +1895,7 @@
             '<li><b>出金时间与官方节假日安排：</b>常规实时出金为<b>工作日（周一至周五）北京时间 09:30–18:30</b>；遇到官方节假日提前截单（如 <b>12月24日平安夜、12月31日年终结算日 北京时间 16:00 截单</b>）或全天停付日（如 <b>12月25日圣诞节、1月1日元旦全天暂停换汇与打款</b>）以及夜间/周末，系统均标注为「排队中」——期间可 24 小时照常锁价转入 DAI，2 秒链上验真后自动排入优先队列，顺延至下个工作日 <b>09:30（北京时间）</b>起按顺序批量出金。</li>' +
             '<li><b>后台全程帮您操作 · 费率 2% 封顶：</b>您只需转入 DAI 并填好收款银行卡，后续换汇、合规结汇与打款全由后台自动帮您完成；综合费率严格 <b>≤ 2.00% 封顶</b>（含 0.30% 换汇通道费 + 1.70% 平台服务费），大陆银行卡打款 <b>0 CNH</b> 手续费。</li>' +
             '<li><b>隐私脱敏与安全风控：</b>收款人 5 项信息前台严格脱敏；全站已核实被盗/黑客黑名单钱包自动拦截，保障资金合规与安全。</li>' +
+            '<li><b>自注册域名与姓名唯一绑定防线：</b>为防范脚本套利与异常资金风控，发起法币出金的付款钱包须亲手新注册并持续持有至少 <b>1 枚 .ailgns 域名</b>（从别人那里二级市场购买或他人转赠的域名均不算），且 <b>1 个自注册域名永久只能绑定 1 个收款人中文姓名</b>；如需为其他姓名出金，请再新注册 1 枚 .ailgns 域名。</li>' +
           "</ol>" +
         "</section>" +
       "</div>";
@@ -1909,6 +1949,20 @@
         }, function (e) {
           connBtn.disabled = false;
           A.errTip((kit.niceError ? kit.niceError(e) : String((e && e.message) || e)), connBtn);
+        });
+      };
+    }
+
+    // 重新核验自注册域名防线
+    var domRecheck = g("cnh-dom-recheck");
+    if (domRecheck) {
+      domRecheck.onclick = function () {
+        domRecheck.disabled = true;
+        fetchPublic("", true).then(function () {
+          domRecheck.disabled = false;
+          if (A.isCurrent(rid)) renderPublic();
+        }, function () {
+          domRecheck.disabled = false;
         });
       };
     }
