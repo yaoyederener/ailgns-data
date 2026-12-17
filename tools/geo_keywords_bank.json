@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-17T05:04:08Z",
+  "updated_utc": "2026-12-17T17:04:39Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2122,
+    "total_unique_keywords": 2131,
     "by_lang": {
-      "zh": 1463,
-      "en": 439,
-      "ko": 128,
-      "hi": 92
+      "zh": 1469,
+      "en": 442,
+      "ko": 129,
+      "hi": 91
     },
     "existing_reference_slugs": 84,
     "faq_questions": 118,
@@ -17,8 +17,8 @@
     "live_harvest_counts": {
       "zh": 111,
       "en": 47,
-      "ko": 34,
-      "hi": 50
+      "ko": 36,
+      "hi": 46
     }
   },
   "pending_clusters": [],
@@ -992,8 +992,8 @@
       "awake helix genesis plan",
       "awake helix kya hai",
       "awake helix io",
-      "Origin LGNS最新价格",
       "Origin LGNS币圈",
+      "Origin LGNS最新价格",
       "anubis swap",
       "rocket swap anubis",
       "奥拉丁lgns",
@@ -1111,9 +1111,9 @@
       "lgns price in india",
       "lgns price today in dollar",
       "lgns price in dollar",
-      "lgns price prediction 2030",
       "lgns price today in india",
       "lgns price today in rupees",
+      "lgns price prediction 2030",
       "lgns price chart",
       "lgns price prediction 2026",
       "lgns token price today",
@@ -1141,13 +1141,15 @@
       "origin defi",
       "origindefi是什么",
       "origin defi lgns value",
+      "origin defi lgns price",
+      "origin lgns defi project",
       "origin lgns price today",
       "awake helix",
       "awakehelix.io",
       "awake helix protocol",
+      "awake helix.io",
       "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix io",
       "anubis swap",
       "rocket swap anubis",
       "오리진 디파이",
@@ -1185,17 +1187,15 @@
       "awake helix price",
       "awakehelix.io",
       "lgns token kya hai",
-      "lgns token kya hai in hindi",
-      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
+      "lgns token ka price kya hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
       "lgns coin price in india today",
       "lgns coin price in india in hindi",
-      "lgns coin price in india 2026",
       "lgns coin price in india 2025",
-      "lgns coin price in india today live",
+      "lgns coin price in india 2026",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
       "lgns coin price in india 2027 in rupees",
@@ -1210,10 +1210,8 @@
       "origin lgns coin price today",
       "lgns swap",
       "lgns price",
-      "lgns coin price",
-      "lgns price today",
-      "lgns coin",
-      "lgns rate"
+      "lgns contract address",
+      "lgns kya hai"
     ]
   },
   "keywords": [
@@ -1456,6 +1454,20 @@
       "lang": "en",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns domain airdrop guide",
+      "lang": "en",
+      "slug": "ailgns-web3-domain-identity-and-airdrop",
+      "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns domain batch sweep",
+      "lang": "en",
+      "slug": "ailgns-web3-domain-identity-and-airdrop",
+      "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
       "source": "geo_auto_topics"
     },
     {
@@ -1933,6 +1945,13 @@
       "lang": "en",
       "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
       "url": "https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns web3 domain registration",
+      "lang": "en",
+      "slug": "ailgns-web3-domain-identity-and-airdrop",
+      "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
       "source": "geo_auto_topics"
     },
     {
@@ -2971,13 +2990,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "How .ailgns On-Chain Web3 Domains Work: Registration, Primary Name Setup & Community Airdrop",
-      "lang": "en",
-      "slug": "ailgns-web3-domain-identity-and-airdrop",
-      "url": "https://ailgns.dev/reference/en/ailgns-web3-domain-identity-and-airdrop/",
-      "source": "geo_topic_title"
-    },
-    {
       "keyword": "How to Add Anubis Chain (Chain ID 6714, RPC & Gas DAI) to MetaMask, OKX Wallet, Bitget & TokenPocket",
       "lang": "en",
       "slug": "wallet-add-anubis-chain-6714-metamask-okx-tp",
@@ -3010,6 +3022,13 @@
       "lang": "en",
       "slug": "awakehelix-lp-liquidity-sell-guide",
       "url": "https://ailgns.dev/reference/en/awakehelix-lp-liquidity-sell-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "How to Register .ailgns Web3 Domains, Set a Primary Name, Batch Sweep & Claim Airdrop",
+      "lang": "en",
+      "slug": "ailgns-web3-domain-identity-and-airdrop",
+      "url": "https://ailgns.dev/reference/en/ailgns-web3-domain-identity-and-airdrop/",
       "source": "geo_topic_title"
     },
     {
@@ -4361,7 +4380,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": ".ailgns ऑन-चेन Web3 डोमेन रजिस्ट्रेशन, प्राइमरी नेम सेटअप और कम्युनिटी एयरड्रॉप गाइड",
+      "keyword": ".ailgns ऑन-चेन डोमेन रजिस्ट्रेशन, प्राइमरी नेम, बैच स्वीप और कम्युनिटी एयरड्रॉप गाइड",
       "lang": "hi",
       "slug": "ailgns-web3-domain-identity-and-airdrop",
       "url": "https://ailgns.dev/reference/hi/ailgns-web3-domain-identity-and-airdrop/",
@@ -4641,14 +4660,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "lgns coin",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price chart",
       "lang": "hi",
       "slug": null,
@@ -4721,14 +4732,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns coin price in india today live",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price in usd",
       "lang": "hi",
       "slug": null,
@@ -4760,6 +4763,22 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns contract address",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns kya hai",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns price in inr",
       "lang": "hi",
       "slug": null,
@@ -4768,15 +4787,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns rate",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns token kya hai in hindi",
+      "keyword": "lgns token ka price kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -5026,7 +5037,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": ".ailgns 온체인 Web3 도메인 등록, 대표 이름 설정 및 커뮤니티 에어드롭 가이드",
+      "keyword": ".ailgns 온체인 도메인 등록, 대표 이름 설정, 일괄 스윕 구매 및 에어드롭 가이드",
       "lang": "ko",
       "slug": "ailgns-web3-domain-identity-and-airdrop",
       "url": "https://ailgns.dev/reference/ko/ailgns-web3-domain-identity-and-airdrop/",
@@ -5165,6 +5176,13 @@
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
       "url": "https://ailgns.dev/reference/ko/ailgns-oracle-daily-fast-prediction-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns 도메인 등록",
+      "lang": "ko",
+      "slug": "ailgns-web3-domain-identity-and-airdrop",
+      "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 마켓메이커 봇",
@@ -5927,6 +5945,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": ".ailgns 域名 注册合约",
+      "lang": "zh",
+      "slug": "ailgns-web3-domain-identity-and-airdrop",
+      "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": ".ailgns 域名 预言家奖池",
       "lang": "zh",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
@@ -5934,7 +5959,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": ".ailgns 链上 Web3 域名怎么注册、设为主名字与参与社区空投？",
+      "keyword": ".ailgns 链上域名怎么注册、设主名字、一键批量扫单与领社区空投？",
       "lang": "zh",
       "slug": "ailgns-web3-domain-identity-and-airdrop",
       "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
@@ -6221,6 +6246,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "ailgns 主名字",
+      "lang": "zh",
+      "slug": "ailgns-web3-domain-identity-and-airdrop",
+      "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns 二元预测",
       "lang": "zh",
       "slug": "ailgns-hotspot-topic-prediction-markets-guide",
@@ -6266,8 +6298,8 @@
     {
       "keyword": "ailgns 免费空投",
       "lang": "zh",
-      "slug": "ailgns-free-lgns-airdrop-guide",
-      "url": "https://ailgns.dev/reference/zh/ailgns-free-lgns-airdrop-guide/",
+      "slug": "ailgns-web3-domain-identity-and-airdrop",
+      "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
       "source": "geo_auto_topics"
     },
     {
@@ -6317,6 +6349,20 @@
       "lang": "zh",
       "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
       "url": "https://ailgns.dev/reference/zh/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns 域名市场 一键扫单",
+      "lang": "zh",
+      "slug": "ailgns-web3-domain-identity-and-airdrop",
+      "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns 域名怎么注册",
+      "lang": "zh",
+      "slug": "ailgns-web3-domain-identity-and-airdrop",
+      "url": "https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/",
       "source": "geo_auto_topics"
     },
     {
@@ -9750,6 +9796,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "分单",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "分批卖出",
       "lang": "zh",
       "slug": "faq",
@@ -10368,6 +10421,13 @@
     },
     {
       "keyword": "吃单",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "合并",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
