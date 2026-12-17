@@ -81,11 +81,11 @@ The tiers are 镇店巨鲸 (No. 1, one site-wide), 王牌商家 (ranks 2–3), �
 
 ### Q10. .ailgns 域名怎么注册？一年多少钱？
 **结论：** 在 `#/names` 页面连接钱包即可注册 `.ailgns` 域名（NFT），年费按名字长度计。
-站内规则：英文 3 字母 640 DAI/年、4 字母 160 DAI/年、5 个字母以上 5 DAI/年；中文 2 字 50 DAI/年、3 字以上 5 DAI/年；可用 AiLGNS 或 DAI 支付，一次可买 1–100 年，到期有 90 天宽限期。具体价格以站内实时页面为准。（来源：`#/names`）
+站内规则：英文 3 字母 640 DAI/年、4 字母 160 DAI/年、5 个字母以上 5 DAI/年；中文 2 字 50 DAI/年、3 字以上 5 DAI/年；可用 AiLGNS 或 DAI 支付，一次可买 1–100 年，到期有 90 天宽限期。域名页卡片另称，农场、预言机、荣耀榜只认自己注册的名字，从域名市场买来或别人转来的普通域名不算（创世域名除外）。具体价格以站内实时页面为准。（来源：`#/names`）
 
 **EN — How do I register a .ailgns domain name? How much does it cost per year?**
 **Answer:** Connect a wallet on the `#/names` page to register a `.ailgns` domain (an NFT); the annual fee depends on the name's length.
-Per the site's rules: 3-letter English names are 640 DAI/year, 4-letter 160 DAI/year, 5+ letters 5 DAI/year; 2-character Chinese names are 50 DAI/year and 3+ characters 5 DAI/year. Payment can be in AiLGNS or DAI, for 1–100 years at a time, with a 90-day grace period after expiry. Always check the live page for current prices. (Source: `#/names`)
+Per the site's rules: 3-letter English names are 640 DAI/year, 4-letter 160 DAI/year, 5+ letters 5 DAI/year; 2-character Chinese names are 50 DAI/year and 3+ characters 5 DAI/year. Payment can be in AiLGNS or DAI, for 1–100 years at a time, with a 90-day grace period after expiry. A card on the names page also says the farm, oracle and honor board count only self-registered names; ordinary names bought from the name market or transferred from others do not count, with Genesis Names excepted. Always check the live page for current prices. (Source: `#/names`)
 
 ### Q11. 什么是创世域名？一共有多少个？
 **结论：** 创世域名是 `.ailgns` 的创世批次名称，总量 10,000 个（站内公示）。
@@ -97,19 +97,19 @@ The names page shows the live count of burned and remaining Genesis Names, which
 
 ### Q12. 每日预言机怎么玩？奖金怎么发？
 **结论：** 每日预言机是价格预测：猜当晚揭晓时刻的 AiLGNS 价格，精确到 4 位小数；预测本身不另收费，但须先设 `.ailgns` 主名并满足页面公示的参与资格（页面多处规则区块的资格门槛表述不一致，以站内实时页面为准）。
-北京时间下午 3 点封卷，晚 21:00–22:00 间随机一刻揭晓；价格源为 Anubis 链 AiLGNS/DAI 池真实成交、每 8 秒更新。每晚最接近的前 3 名各得 20 DAI（以 AiLGNS 从奖池发放）；全部数字猜中可瓜分大奖池，无人全中则滚存。奖池金额实时变化，以站内实时页面为准。（来源：`#/oracle`）
+北京时间下午 3 点封卷，晚 21:00–22:00 间随机一刻揭晓；页面写以晚间 10 点整的区块哈希为随机来源、结果在晚间 10:05 前公布，图表每 5 秒刷新，价格源为 Anubis 链 AiLGNS/DAI 池真实成交、每 8 秒更新。每晚最接近的前 3 名各得 20 DAI（以 AiLGNS 从奖池发放），奖池不足时前 3 名均分奖池；全部数字猜中可瓜分大奖池，无人全中则滚存。页面规则写奖金按前 24 小时 OTC 最高价折算为 AiLGNS，未限定只适用于每日奖或大奖。奖池金额实时变化，以站内实时页面为准。（来源：`#/oracle`）
 
 **EN — How does the Daily Oracle prediction game work? How are prizes paid?**
 **Answer:** The Daily Oracle is a price prediction: guess the AiLGNS price at that night's reveal moment, to 4 decimal places. Predictions themselves carry no extra charge, but a .ailgns primary name and the page's eligibility conditions are required (the page's rule blocks state the thresholds differently — refer to the live page).
-Entries close at 15:00 Beijing time and the reveal happens at a random moment between 21:00 and 22:00; the price feed is real trades from the Anubis AiLGNS/DAI pool, updated every 8 seconds. The three closest guesses each win 20 DAI, paid in AiLGNS from the prize pool; an exact full match splits the grand pool, which rolls over if nobody hits it. Pool amounts change in real time — check the live page. (Source: `#/oracle`)
+Entries close at 15:00 Beijing time and the reveal happens at a random moment between 21:00 and 22:00; the page says the 22:00 block hash is the randomness source and results are published before 22:05 that evening, the chart refreshes every 5 seconds, and the price feed is real trades from the Anubis AiLGNS/DAI pool, updated every 8 seconds. The three closest guesses each win 20 DAI, paid in AiLGNS from the prize pool, or split the pool equally if it is insufficient; an exact full match splits the grand pool, which rolls over if nobody hits it. The rules say prize money is converted to AiLGNS at the highest OTC price of the previous 24 hours, without limiting that sentence to only the daily or grand prize. Pool amounts change in real time — check the live page. (Source: `#/oracle`)
 
 ### Q13. 预言机中奖后怎么领奖？
 **结论：** 每日预言机中奖后，须在 3 天内烧掉 1 个创世名，并邀请 3 位好友进 DeBox 二群、提交名单人工审核后领奖，未完成邀请不发奖。
-大奖得主另须在 3 天内新注册并烧掉价值不低于奖金 30% 的 `.ailgns` 域名（按每个 5 DAI 计，仅限中奖后用中奖钱包新注册的）；页面另公示大奖每个名字、每个钱包只能中一次。另外，中奖后需休息 7 天；一名/一钱包每晚只占一个名额，同距时先提交者胜；全部预测上链、不可更改。每钱包每轮预测条数按主名档位封顶（普通 1 条、中文 2 字 2 条、4 字母 3 条、3 字母 5 条；当天一笔 50 DAI 或以上 OTC 成交可加 1 条），每钱包每轮最多 5 条。（来源：`#/oracle`）
+大奖得主另须在 3 天内新注册并烧掉价值不低于奖金 30% 的 `.ailgns` 域名（按每个 5 DAI 计，仅限中奖后用中奖钱包新注册的）；页面另公示大奖每个名字、每个钱包只能中一次。另外，中奖后需休息 7 天；一名/一钱包每晚只占一个名额，同距时先提交者胜；全部预测上链、不可更改。每钱包每轮预测条数按主名档位封顶（普通 1 条、中文 2 字 2 条、4 字母 3 条、3 字母 5 条；单笔满 50 DAI 的 OTC 成交可加 1 条，该规则未写当天限制），每钱包每轮最多 5 条。（来源：`#/oracle`）
 
 **EN — How do I claim a prize after winning the Daily Oracle?**
 **Answer:** After winning the Daily Oracle, you must burn one Genesis Name within 3 days and invite three friends into the DeBox second group, submitting the list for manual review before claiming; no payout is made without a completed invite.
-Grand-prize winners must additionally, within 3 days, newly register and burn .ailgns names worth at least 30% of the prize (counted at 5 DAI per name, only names newly registered with the winning wallet after the draw); the page also states that each name and each wallet can win the grand prize only once. Winners also rest for 7 days afterwards; one person/wallet can hold only one winning slot per night, and ties go to the earlier submission. All predictions are recorded on-chain and cannot be changed. Predictions per wallet per round are capped by primary-name tier (regular 1, 2-character Chinese 2, 4-letter 3, 3-letter 5; one OTC trade of 50 DAI or more that day adds 1), at most 5 per wallet per round. (Source: `#/oracle`)
+Grand-prize winners must additionally, within 3 days, newly register and burn .ailgns names worth at least 30% of the prize (counted at 5 DAI per name, only names newly registered with the winning wallet after the draw); the page also states that each name and each wallet can win the grand prize only once. Winners also rest for 7 days afterwards; one person/wallet can hold only one winning slot per night, and ties go to the earlier submission. All predictions are recorded on-chain and cannot be changed. Predictions per wallet per round are capped by primary-name tier (regular 1, 2-character Chinese 2, 4-letter 3, 3-letter 5; a single OTC trade of at least 50 DAI adds 1, with no same-day limit stated in that rule), at most 5 per wallet per round. (Source: `#/oracle`)
 
 ### Q14. 极速预言机是什么？怎么参加？
 **结论：** 极速预言机是每 10 分钟一轮的数字预测：猜 0–9 中的一个数字；页面排期为全天每 10 分钟一轮（以站内实时页面为准）。
@@ -121,10 +121,10 @@ Tickets come only from batch-registering at least 2 `.ailgns` names (the page st
 
 ### Q15. 创世名分红签到怎么参加？奖池怎么分？
 **结论：** 页面现行规则：持至少 1 个创世名，且持至少 1 AiLGNS 或 10,000 LGNS；若创世名与币不在同一钱包，持币钱包可免费签名一次为创世名钱包作保，作保永久有效，票数与奖归创世名钱包，一个持币钱包同时只能为一个钱包作保、变更须等 7 天。页面另有每日签到入口。
-正在挂售的创世名不计入；票数 = 所持创世名数量的平方根。奖池攒满 500 DAI 时启动抽奖，每次抽奖间隔至少 2 天、开奖时间不提前公布，开奖区块为开奖时间后的第一个 Anubis 区块，开奖后公布区块号与哈希；分 50 份：30 份归创世名持有者（按票数加权，每钱包最多 5 份），20 份归其余钱包（每钱包 1 份）。领奖须在开奖后 7 天内设好 `.ailgns` 主名并邀请 3 位好友进 DeBox 二群，管理员核实后每份约发 10 DAI 等值 AiLGNS。奖池来源为本站售出的普通 `.ailgns` 名；奖池进度以站内实时页面为准。（来源：`#/bonus`）
+正在挂售的创世名不计入；票数 = 所持创世名数量的平方根。奖池攒满 500 DAI 后先封榜、几分钟内自动开奖，每次抽奖间隔至少 2 天，使用封榜后产生的区块哈希，开奖后公布区块号/哈希与中奖者；现行规则未写明是否为封榜后第一个区块或指定未来区块；分 50 份：30 份归创世名持有者（按票数加权，每钱包最多 5 份），20 份归其余钱包（每钱包 1 份）。领奖须在开奖后 7 天内设好 `.ailgns` 主名并邀请 3 位好友进 DeBox 二群，管理员核实后每份约发 10 DAI 等值 AiLGNS。奖池来源为本站售出的普通 `.ailgns` 名；奖池进度以站内实时页面为准。（来源：`#/bonus`）
 
 **EN — How does the Genesis Name dividend check-in work? How is the prize pool split?**
-**Answer:** Under the page's current rules, at least one Genesis Name plus at least 1 AiLGNS or 10,000 LGNS are required; if the Genesis Name and the coins are in different wallets, the coin wallet can sign once, free of charge, to vouch for the Genesis-name wallet, the vouching is permanently effective, tickets and any prize go to the Genesis-name wallet, and one coin wallet can vouch for only one wallet at a time, with a 7-day wait to change it. The page also has a daily check-in. Genesis Names currently listed for sale do not count; tickets equal the square root of the number of Genesis Names held. When the pool reaches 500 DAI a draw starts, with at least 2 days between draws and no draw time announced in advance; the winning block is the first Anubis block after the draw time, and its number and hash are published afterwards. It is drawn in 50 shares: 30 shares for Genesis holders, weighted by tickets, at most 5 shares per wallet, and 20 shares for all other wallets, 1 share per wallet. To claim, within 7 days of the draw set a .ailgns primary name and invite 3 friends into the DeBox second group; after admin verification each share pays about 10 DAI worth of AiLGNS. The pool comes from regular .ailgns names sold on the site; pool progress is as shown on the live page. (Source: `#/bonus`)
+**Answer:** Under the page's current rules, at least one Genesis Name plus at least 1 AiLGNS or 10,000 LGNS are required; if the Genesis Name and the coins are in different wallets, the coin wallet can sign once, free of charge, to vouch for the Genesis-name wallet, the vouching is permanently effective, tickets and any prize go to the Genesis-name wallet, and one coin wallet can vouch for only one wallet at a time, with a 7-day wait to change it. The page also has a daily check-in. Genesis Names currently listed for sale do not count; tickets equal the square root of the number of Genesis Names held. When the pool reaches 500 DAI the list is sealed first and the draw runs automatically within a few minutes, with at least 2 days between draws, using a block hash produced after sealing; the block number/hash and winners are published afterwards, and the current rules do not say whether it is the first block after sealing or a designated future block. It is drawn in 50 shares: 30 shares for Genesis holders, weighted by tickets, at most 5 shares per wallet, and 20 shares for all other wallets, 1 share per wallet. To claim, within 7 days of the draw set a .ailgns primary name and invite 3 friends into the DeBox second group; after admin verification each share pays about 10 DAI worth of AiLGNS. The pool comes from regular .ailgns names sold on the site; pool progress is as shown on the live page. (Source: `#/bonus`)
 
 ### Q16. ailgns.dev 的借贷怎么用？可以抵押什么？
 **结论：** 在 `#/lend` 可以抵押 AiLGNS、LGNS 或 gLGNS 借出 DAI，也可以出借 DAI 收利息，全程合约托管。
@@ -168,11 +168,11 @@ Per-round caps and multipliers are as shown on the live page. The tool offers pr
 
 ### Q21. ailgns.dev 上能做永续合约吗？杠杆多少？
 **结论：** 可以，`#/perp` 直连 Hyperliquid 流动性做永续合约，非托管、0 KYC。
-支持 BTC/ETH/SOL/HYPE/BNB/XRP/DOGE/PAXG 等品种，全仓模式，杠杆 2–40 倍，支持市价/限价与止盈止损；保证金为 USDC，最小下单 10.5 USDC。入金公开页列有 Anubis 的 DAI/AiLGNS/LGNS、Polygon LGNS 与 BSC/Polygon USDT 一键直充（后两类页面标注统一含本站 0.3%），以及 Arbitrum USDC 经官方桥 0 费入金（最低 5 USDC）；出金可 0 Gas 自动换回 Anubis DAI（约 25–45 秒、最低 10.5 USDC），也可出 BSC/Polygon USDT（约 5 秒、含本站 0.3%）或 Arbitrum USDC（1 USDC 费、3–4 分钟）。（来源：`#/perp`）
+支持 BTC/ETH/SOL/HYPE/BNB/XRP/DOGE/PAXG 等品种，全仓模式，杠杆 2–40 倍，支持市价/限价与止盈止损；保证金为 USDC，最小下单 10.5 USDC。入金公开面板列有 Anubis 的 DAI/AiLGNS/LGNS（选 DAI 时最低 15 DAI，未见该最低额适用于 AiLGNS/LGNS），多链一键直充列 Polygon LGNS、BSC USDT、Polygon USDT、Base USDC、Arbitrum USDC（面板头标注含本站 0.3%，但选 Polygon LGNS 时另写 LGNS 0 手续费；选 USDT 时最低 5 USDT），以及单独的 Arbitrum USDC 官方桥 0 费入金（最低 5 USDC）；出金可 0 Gas 自动换回 Anubis DAI（约 25–45 秒、最低 10.5 USDC），也可出 BSC/Polygon USDT（约 5 秒、含本站 0.3%）或 Arbitrum USDC（1 USDC 费、3–4 分钟）。（来源：`#/perp`）
 
 **EN — Can I trade perpetual contracts on ailgns.dev? What leverage is available?**
 **Answer:** Yes — `#/perp` connects directly to Hyperliquid liquidity for perpetual contracts, non-custodial and with no KYC.
-It supports BTC/ETH/SOL/HYPE/BNB/XRP/DOGE/PAXG and more, in cross-margin mode with 2–40x leverage, market/limit orders and take-profit/stop-loss. Margin is USDC with a 10.5 USDC minimum order. Publicly listed deposits are Anubis DAI/AiLGNS/LGNS, Polygon LGNS and BSC/Polygon USDT one-click direct deposits (the latter routes stated to include this site's 0.3%), and Arbitrum USDC via the 0-fee official bridge (minimum 5 USDC); withdrawals can be auto-converted back to Anubis DAI with 0 gas (about 25–45 seconds, minimum 10.5 USDC), or to BSC/Polygon USDT (about 5 seconds, including this site's 0.3%) or Arbitrum USDC (1 USDC fee, 3–4 minutes). (Source: `#/perp`)
+It supports BTC/ETH/SOL/HYPE/BNB/XRP/DOGE/PAXG and more, in cross-margin mode with 2–40x leverage, market/limit orders and take-profit/stop-loss. Margin is USDC with a 10.5 USDC minimum order. The public deposit panel lists Anubis DAI/AiLGNS/LGNS (a 15 DAI minimum shown for the DAI selection, not shown as applying to AiLGNS/LGNS), multi-chain one-click deposits in Polygon LGNS, BSC USDT, Polygon USDT, Base USDC and Arbitrum USDC (the panel header says the site's 0.3% is included, while the Polygon LGNS selection separately says LGNS has 0 fee; the USDT selection shows a 5 USDT minimum), and a separate Arbitrum USDC official-bridge deposit at 0 fee (minimum 5 USDC); withdrawals can be auto-converted back to Anubis DAI with 0 gas (about 25–45 seconds, minimum 10.5 USDC), or to BSC/Polygon USDT (about 5 seconds, including this site's 0.3%) or Arbitrum USDC (1 USDC fee, 3–4 minutes). (Source: `#/perp`)
 
 ### Q22. 多链聚合兑换支持哪些链？手续费多少？
 **结论：** 聚合兑换支持 Anubis、Base、BSC、Ethereum、Arbitrum、Polygon 共 6 条链，统一收 0.3% 平台路由费。
@@ -207,11 +207,11 @@ The benefits are team data tools: team and levels, team new performance, turbine
 Per the site's rules: a single OTC fill of at least 50 DAI earns 初级 VIP; cumulative volume of 10,000 DAI earns Advanced VIP; and 1,000,000 DAI earns Supreme VIP plus a permanent Hall of Fame place. (Source: `#/member`)
 
 ### Q26. 荣耀榜是什么？OTC 周奖池怎么分？
-**结论：** 荣耀榜按用户在本站 OTC 的总成交量排名（须持本站域名才上榜），称号从至尊王者到钻石分五档，另有本月榜、名人堂和百万俱乐部。
+**结论：** 荣耀榜按本站 OTC 累计成交量排名（AiLGNS/LGNS/gLGNS/NFT 卡牌/域名，单笔满 50 DAI 才计入；须持本站 .ailgns 域名才上榜），称号为最强王者（第 1）、荣耀王者（2–3）、王者（4–10）、星耀（11–20）、钻石（21–50），另有本月榜、名人堂和百万俱乐部。
 OTC 周奖池按吃单手续费占比分给前 10 名，以 AiLGNS 发放，周日 24:00 结束、周一结算。奖池金额实时变化，以站内实时页面为准。（来源：`#/rank`）
 
 **EN — What is the Honor Board? How is the weekly OTC prize pool shared?**
-**Answer:** The Honor Board ranks users by total OTC volume on the site (a site domain is required to be listed), with titles from Supreme King down to Diamond across five bands, plus a monthly board, a Hall of Fame and a Million Club.
+**Answer:** The Honor Board ranks users by cumulative OTC volume on the site (AiLGNS/LGNS/gLGNS/NFT cards/names, counting only individual trades of at least 50 DAI; a site .ailgns name is required to be listed), with titles 最强王者 (No. 1), 荣耀王者 (2–3), 王者 (4–10), 星耀 (11–20) and 钻石 (21–50), plus a monthly board, a Hall of Fame and a Million Club.
 The weekly OTC prize pool is split among the top 10 by their share of taker fees, paid in AiLGNS; each week ends Sunday 24:00 and settles on Monday. Pool amounts change in real time — check the live page. (Source: `#/rank`)
 
 ### Q27. 免费空投的 5 LGNS 怎么领？
@@ -303,11 +303,11 @@ It is positioned as a permanent, anti-loss entry point: if the domain is blocked
 Support replies are pushed through the DeBox bot; the page notes replies can be slow, but funds inside contracts are unaffected by the wait. (Source: `#/feedback`)
 
 ### Q38. ailgns.dev 有新手教程吗？
-**结论：** 有，`#/videos` 共 315 条视频：本站教程 14 条、官方站教程 14 条、每日社区会议回放 287 集。
+**结论：** 有，`#/videos` 共 316 条视频：本站教程 14 条、官方站教程 14 条、每日社区会议回放 288 集。
 本站教程覆盖极速预言家、预言家、一键涡轮、OTC 盘口操作、域名转赠及挂单、注册域名、装 App 连钱包、提交工单等主题，均为中文。（来源：`#/videos`）
 
 **EN — Are there beginner tutorials for ailgns.dev?**
-**Answer:** Yes — `#/videos` hosts 315 videos: 14 site tutorials, 14 official-site tutorials and 287 daily community meeting replays.
+**Answer:** Yes — `#/videos` hosts 316 videos: 14 site tutorials, 14 official-site tutorials and 288 daily community meeting replays.
 The site tutorials cover the Fast Oracle, the Daily Oracle, one-click Turbine, OTC order-book operations, domain transfers and listings, domain registration, installing the app and connecting a wallet, and filing tickets — all in Chinese. (Source: `#/videos`)
 
 ### Q39. rpc.ailgns.dev 是什么？
