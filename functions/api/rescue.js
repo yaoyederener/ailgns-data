@@ -25,6 +25,9 @@ const TOK = {
   SWEETS: { addr: "0x2654d71e897d769dab854d9dc00b3165716f3fa7", dec: 18 },
   SLGNS:  { addr: "0x2243ae29f73137d678197b61b0621ae942845b8c", dec: 9 },
 };
+const TOK_BY_ADDR = Object.fromEntries(
+  Object.entries(TOK).map(([sym, info]) => [info.addr.toLowerCase(), { sym, dec: info.dec }])
+);
 const HELIX = {
   TURBINE: "0xe884a336550a4482ca6a17a3f93aa30ed4ed9bad",
   H_VAULT: "0x3deea5f638ca0dfb03a0873cf4c0b90ba50e1aa2",
@@ -32,6 +35,11 @@ const HELIX = {
   B_600:   "0x04ed22c6d1d020a9b5e032e93d79ab28293ef72f",
   F_ACT:   "0x1e5feec473f7f445fc7f5feec0beabb2270b0b4e",
 };
+const HELIX_SET = new Set(Object.values(HELIX).map((a) => a.toLowerCase()));
+const EXPLORER_API_BASE = "https://browser.anubispace.org/api/v2";
+const DEC_DIGITS_RE = /^\d+$/;
+const TX_HASH_RE = /^0x[0-9a-fA-F]{64}$/;
+const NEXT_PAGE_ALLOW = new Set(["block_number", "index", "items_count", "transaction_hash", "token"]);
 const PAIRS = {
   AILGNS: { addr: "0x0a1cce65d995c6c5100e6f5ba3c388ef34cecaf0", dai0: false, dec: 18 },
   LGNS:   { addr: "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0", dai0: false, dec: 9 },
@@ -131,10 +139,21 @@ function wordBiStrict(hex, idx) {
 
 function numDec(v, dec, dp = 6) {
   if (v === null || v === undefined) return null;
-  const f = Number(v) / Math.pow(10, dec);
-  if (!Number.isFinite(f)) return null;
-  const m = Math.pow(10, dp);
-  return Math.round(f * m) / m;
+  try {
+    const bi = typeof v === "bigint" ? v : BigInt(v);
+    const neg = bi < 0n;
+    const abs = neg ? -bi : bi;
+    const scale = 10n ** BigInt(dp);
+    const denom = 10n ** BigInt(dec);
+    const scaled = (abs * scale + denom / 2n) / denom;
+    const whole = scaled / scale;
+    const frac = scaled % scale;
+    const str = (neg ? "-" : "") + whole.toString() + (dp > 0 ? "." + frac.toString().padStart(dp, "0") : "");
+    const f = Number(str);
+    return Number.isFinite(f) ? f : null;
+  } catch (e) {
+    return null;
+  }
 }
 
 // Strict zero-secret persistence detector evaluated BEFORE truncation
@@ -189,6 +208,22 @@ async function ensureSchema(db) {
       } catch (e) {
         if (!/duplicate column/i.test(String((e && e.message) || e))) throw e;
       }
+      try {
+        await db.prepare("ALTER TABLE rescue_cases ADD COLUMN ai_diag_json TEXT").run();
+      } catch (e) {
+        if (!/duplicate column/i.test(String((e && e.message) || e))) throw e;
+      }
+      for (const colDef of [
+        "ai_diag_ver INTEGER NOT NULL DEFAULT 0",
+        "ai_diag_seq INTEGER NOT NULL DEFAULT 0",
+        "ai_diag_req_seq INTEGER NOT NULL DEFAULT 0",
+      ]) {
+        try {
+          await db.prepare("ALTER TABLE rescue_cases ADD COLUMN " + colDef).run();
+        } catch (e) {
+          if (!/duplicate column/i.test(String((e && e.message) || e))) throw e;
+        }
+      }
       // Backfill vault_addr permanently for all existing rows BEFORE enforcing uniqueness (V4 vault immutable EXECUTOR is forever 1:1 with one victim)
       await db.prepare(
         "UPDATE rescue_cases SET vault_addr = lower(json_extract(data_json, '$.vault')) " +
@@ -226,21 +261,33 @@ function rowToCase(row) {
   if (row.telemetry_json) {
     try { tele = JSON.parse(row.telemetry_json); } catch (e) { tele = null; }
   }
+  let aiDiag = null;
+  const caseVer = Number(row.version) || 1;
+  if (row.ai_diag_json) {
+    try {
+      const parsedAi = JSON.parse(row.ai_diag_json);
+      // 仅挂载与当前案件版本号严格匹配的深度诊断，杜绝旧版地址/状态分析回显到新版案件
+      if (parsedAi && typeof parsedAi === "object" && Number(parsedAi.sourceVersion || 0) === caseVer) {
+        aiDiag = parsedAi;
+      }
+    } catch (e) { aiDiag = null; }
+  }
   return {
     ...data,
     id: row.id,
     status: row.status,
-    version: Number(row.version) || 1,
+    version: caseVer,
     createdAt: Number(row.created_at) || Number(data.createdAt) || 0,
     updatedAt: Number(row.updated_at) || Number(data.updatedAt) || 0,
     telemetry: tele,
+    aiDiag,
   };
 }
 
 async function loadCaseById(db, id) {
   await ensureSchema(db);
   const row = await db.prepare(
-    "SELECT id, victim, active_victim, version, status, data_json, telemetry_json, created_at, updated_at FROM rescue_cases WHERE id = ?"
+    "SELECT id, victim, active_victim, version, status, data_json, telemetry_json, ai_diag_json, created_at, updated_at FROM rescue_cases WHERE id = ?"
   ).bind(id).first();
   return rowToCase(row);
 }
@@ -248,7 +295,7 @@ async function loadCaseById(db, id) {
 async function loadAllCases(db) {
   await ensureSchema(db);
   const res = await db.prepare(
-    "SELECT id, victim, active_victim, version, status, data_json, telemetry_json, created_at, updated_at FROM rescue_cases " +
+    "SELECT id, victim, active_victim, version, status, data_json, telemetry_json, ai_diag_json, created_at, updated_at FROM rescue_cases " +
     "ORDER BY CASE WHEN id = 'RSQ-001' THEN 0 ELSE 1 END, created_at DESC"
   ).all();
   const rows = (res && res.results) || [];
@@ -579,6 +626,618 @@ function genCaseId() {
   return "RSQ-" + Date.now().toString(36).slice(-4).toUpperCase() + randHex.slice(0, 4);
 }
 
+function valTokMapDai(tokMap, prices) {
+  if (!tokMap || !prices || prices.partial) return null;
+  const pA = Number(prices.AILGNS), pL = Number(prices.LGNS), pG = Number(prices.GLGNS);
+  if (!Number.isFinite(pA) || !Number.isFinite(pL) || !Number.isFinite(pG)) return null;
+  const total =
+    (Number(tokMap.DAI) || 0) +
+    (Number(tokMap.AILGNS) || 0) * pA +
+    (Number(tokMap.LGNS) || 0) * pL +
+    (Number(tokMap.GLGNS) || 0) * pG;
+  return Math.round(total * 100) / 100;
+}
+
+function roundTokMap(m) {
+  const out = {};
+  for (const [k, v] of Object.entries(m || {})) {
+    const dp = (k === "AILGNS" || k === "GLGNS") ? 6 : 4;
+    const f = Math.pow(10, dp);
+    const r = Math.round((Number(v) || 0) * f) / f;
+    if (r > 0) out[k] = r;
+  }
+  return out;
+}
+
+function fmtTokMapInline(m) {
+  const order = ["AILGNS", "LGNS", "GLGNS", "DAI", "SWEETS", "SLGNS"];
+  const parts = [];
+  for (const sym of order) {
+    const v = Number((m || {})[sym] || 0);
+    if (v <= 0) continue;
+    const dp = (sym === "AILGNS" || sym === "GLGNS") ? 4 : 2;
+    const label = sym === "AILGNS" ? "AiLGNS" : sym === "GLGNS" ? "gLGNS" : sym;
+    parts.push(v.toFixed(dp).replace(/\.?0+$/, "") + " " + label);
+  }
+  return parts.join(" + ") || "0";
+}
+
+// 实时统计案件在链上的真实抢回胜负战绩（按官方白名单逐代币过滤查询，彻底防垃圾 ERC-20 刷页挤出；截断时严禁伪报已抢回或无损失）
+async function readCaseOutcome(c, prices, maxPagesPerTok = 4) {
+  const victim = low(c && c.victim);
+  if (!isAddr(victim)) return { verdict: "unavailable", verdictLabel: "链上战绩暂未同步", error: "无效受害地址", fetchedAt: Date.now() };
+  const client = isAddr(c.client) ? low(c.client) : "";
+  const vault = isAddr(c.vault) ? low(c.vault) : "";
+  const executor = isAddr(c.executor) ? low(c.executor) : "";
+  const owner = isAddr(c.owner) ? low(c.owner) : OWNER_DEFAULT;
+  const ourDests = new Set([client, vault, executor, owner].filter(Boolean));
+  const now = Date.now();
+  const sinceMs = Math.max(0, (Number(c.createdAt) || now) - 86400e3);
+  const cutoff24h = now - 86400e3;
+  const pageCap = Math.max(1, Math.min(4, Number(maxPagesPerTok) || 4));
+
+  let victimCode = null;
+  try {
+    const codeRes = await batch([{ method: "eth_getCode", params: [victim, "latest"] }], 6);
+    victimCode = classifyCode(codeRes && codeRes[0]);
+  } catch (e) {
+    victimCode = { kind: "RPC_UNKNOWN", delegate: "", label: "链上代码暂未读出", risk: "warn" };
+  }
+
+  // 逐白名单官方代币拉取（免疫攻击者刷垃圾空投币挤出分页窗口）
+  const tokenEntries = Object.entries(TOK);
+  const perTokenResults = await Promise.all(tokenEntries.map(async ([sym, info]) => {
+    const tokAddr = info.addr.toLowerCase();
+    const items = [];
+    let tokTrunc = false;
+    let tokErr = "";
+    let nextQs = "";
+    for (let page = 0; page < pageCap; page++) {
+      const url = EXPLORER_API_BASE + "/addresses/" + victim + "/token-transfers?type=ERC-20&token=" + tokAddr + (nextQs ? "&" + nextQs : "");
+      try {
+        const r = await fetch(url, {
+          headers: { accept: "application/json", "user-agent": "AiLGNS-RescueAudit/1.0" },
+          signal: AbortSignal.timeout(6000),
+        });
+        if (!r.ok) {
+          if (page === 0) tokErr = sym + ":HTTP" + r.status;
+          tokTrunc = true;
+          break;
+        }
+        const d = await r.json();
+        // 响应结构异常（items 缺失或非数组）严格记为截断/失败，绝不静默当成“空记录”
+        if (!d || typeof d !== "object" || !Array.isArray(d.items)) {
+          if (page === 0) tokErr = sym + ":bad_shape";
+          tokTrunc = true;
+          break;
+        }
+        const list = d.items;
+        if (!list.length) break;
+        items.push(...list);
+        const lastTs = Date.parse((list[list.length - 1] && list[list.length - 1].timestamp) || "");
+        const np = d.next_page_params;
+        if (!np || typeof np !== "object") break;
+        if (Number.isFinite(lastTs) && lastTs < sinceMs) break;
+        if (page === pageCap - 1) { tokTrunc = true; break; }
+        const parts = [];
+        for (const [k, v] of Object.entries(np)) {
+          if (!NEXT_PAGE_ALLOW.has(k) || k === "token") continue;
+          const sv = String(v === null || v === undefined ? "" : v).trim();
+          if (!sv || sv.length > 80) continue;
+          parts.push(encodeURIComponent(k) + "=" + encodeURIComponent(sv));
+        }
+        if (!parts.length) { tokTrunc = true; break; }
+        nextQs = parts.join("&");
+      } catch (e) {
+        if (page === 0) tokErr = sym + ":timeout";
+        tokTrunc = true;
+        break;
+      }
+    }
+    return { sym, items, tokTrunc, tokErr };
+  }));
+
+  const failedStreams = perTokenResults.filter((x) => !!x.tokErr);
+  if (failedStreams.length === tokenEntries.length) {
+    return {
+      verdict: "unavailable",
+      verdictLabel: "链上战绩暂未同步",
+      error: "区块数据接口暂不可用（" + failedStreams[0].tokErr + "）",
+      victimCode,
+      truncated: true,
+      fetchedAt: Date.now(),
+    };
+  }
+
+  const rawItems = [];
+  let truncated = failedStreams.length > 0;
+  for (const res of perTokenResults) {
+    if (res.tokTrunc) truncated = true;
+    rawItems.push(...res.items);
+  }
+
+  const byTx = new Map();
+  const seenTransferKeys = new Set();
+  for (const it of rawItems) {
+    const fr = low(it && it.from && it.from.hash);
+    const to = low(it && it.to && it.to.hash);
+    // 排除非受害地址转出、受害地址自转账、以及 Helix 协议合约交互
+    if (fr !== victim || !to || to === victim || HELIX_SET.has(to)) continue;
+    const tokAddr = low((it && it.token && it.token.address_hash) || (it && it.token && it.token.address));
+    const tokInfo = TOK_BY_ADDR[tokAddr];
+    if (!tokInfo) continue;
+    const rawVal = String((it && it.total && it.total.value) || "").trim();
+    if (!DEC_DIGITS_RE.test(rawVal)) continue;
+    let biVal = 0n;
+    try { biVal = BigInt(rawVal); } catch (e) { continue; }
+    if (biVal <= 0n) continue;
+    const amt = numDec(biVal, tokInfo.dec, 6);
+    if (!amt || amt <= 0) continue;
+    const tsMs = Date.parse(String((it && it.timestamp) || ""));
+    if (Number.isFinite(tsMs) && tsMs < sinceMs) continue;
+    const txh = low(it && it.transaction_hash);
+    if (!TX_HASH_RE.test(txh)) continue;
+    const hasLogIdx = it && it.log_index !== undefined && it.log_index !== null && String(it.log_index).trim() !== "";
+    const dedupKey = hasLogIdx
+      ? (txh + ":" + String(it.log_index).trim())
+      : (txh + ":" + to + ":" + tokAddr + ":" + rawVal);
+    if (seenTransferKeys.has(dedupKey)) continue;
+    seenTransferKeys.add(dedupKey);
+    if (!byTx.has(txh)) byTx.set(txh, { tx: txh, at: Number.isFinite(tsMs) ? tsMs : 0, rows: [] });
+    byTx.get(txh).rows.push({ to, sym: tokInfo.sym, amt });
+  }
+
+  const txList = Array.from(byTx.values()).sort((a, b) => b.at - a.at);
+  let winCount = 0, lossCount = 0, recentLoss24hCount = 0, recentWin24hCount = 0;
+  let lastWinAt = 0, lastWinTx = "", lastLossAt = 0, lastLossTx = "";
+  const clientSum = {}, platformSum = {}, hackerSum = {}, hacker24hSum = {};
+  const hackerAddrs = new Set();
+  const recentEvents = [];
+
+  for (const item of txList) {
+    const hasOurs = item.rows.some((r) => ourDests.has(r.to));
+    const hasUnknown = item.rows.some((r) => !ourDests.has(r.to));
+    if (hasOurs) {
+      winCount++;
+      if (item.at >= cutoff24h) recentWin24hCount++;
+      if (!lastWinAt) { lastWinAt = item.at; lastWinTx = item.tx; }
+      const cliEv = {}, pltEv = {}, leakEv = {}, allEv = {};
+      for (const r of item.rows) {
+        if (r.to === client) {
+          clientSum[r.sym] = (clientSum[r.sym] || 0) + r.amt;
+          cliEv[r.sym] = (cliEv[r.sym] || 0) + r.amt;
+          allEv[r.sym] = (allEv[r.sym] || 0) + r.amt;
+        } else if (r.to === vault || r.to === owner || (executor && r.to === executor)) {
+          // from===victim 的 ERC-20 日志互相独立，executor 归为平台控制通道，确保流出守恒不低估
+          platformSum[r.sym] = (platformSum[r.sym] || 0) + r.amt;
+          pltEv[r.sym] = (pltEv[r.sym] || 0) + r.amt;
+          allEv[r.sym] = (allEv[r.sym] || 0) + r.amt;
+        } else {
+          hackerSum[r.sym] = (hackerSum[r.sym] || 0) + r.amt;
+          if (item.at >= cutoff24h) hacker24hSum[r.sym] = (hacker24hSum[r.sym] || 0) + r.amt;
+          leakEv[r.sym] = (leakEv[r.sym] || 0) + r.amt;
+          hackerAddrs.add(r.to);
+        }
+      }
+      if (hasUnknown) {
+        lossCount++;
+        if (item.at >= cutoff24h) recentLoss24hCount++;
+        if (!lastLossAt) { lastLossAt = item.at; lastLossTx = item.tx; }
+      }
+      if (recentEvents.length < 10) {
+        recentEvents.push({
+          at: item.at,
+          tx: item.tx,
+          outcome: "win",
+          mixedLeak: hasUnknown,
+          tokens: roundTokMap(allEv),
+          clientTokens: roundTokMap(cliEv),
+          platformTokens: roundTokMap(pltEv),
+          leakedTokens: hasUnknown ? roundTokMap(leakEv) : undefined,
+          estDai: valTokMapDai(allEv, prices),
+          counterparty: client && Object.keys(cliEv).length ? client : (vault || owner || executor),
+        });
+      }
+    } else {
+      const evMap = {};
+      let primaryTo = "";
+      for (const r of item.rows) {
+        hackerSum[r.sym] = (hackerSum[r.sym] || 0) + r.amt;
+        if (item.at >= cutoff24h) hacker24hSum[r.sym] = (hacker24hSum[r.sym] || 0) + r.amt;
+        evMap[r.sym] = (evMap[r.sym] || 0) + r.amt;
+        hackerAddrs.add(r.to);
+        if (!primaryTo) primaryTo = r.to;
+      }
+      lossCount++;
+      if (item.at >= cutoff24h) recentLoss24hCount++;
+      if (!lastLossAt) { lastLossAt = item.at; lastLossTx = item.tx; }
+      if (recentEvents.length < 10) {
+        recentEvents.push({
+          at: item.at,
+          tx: item.tx,
+          outcome: "loss",
+          tokens: roundTokMap(evMap),
+          estDai: valTokMapDai(evMap, prices),
+          counterparty: primaryTo,
+        });
+      }
+    }
+  }
+
+  const tele = c.telemetry || null;
+  const teleAgeSec = tele && tele.reportedAt ? Math.max(0, Math.floor((now - Number(tele.reportedAt)) / 1000)) : null;
+  // 与 buildRuleDiagnosis 及前端保持严格一致：仅对已接入心跳的案件判定“守护失联”，未接入心跳由规则诊断单独提示
+  const svcDown = c.status === "running" && !!(tele && tele.reportedAt) && (!tele.serviceActive || (teleAgeSec !== null && teleAgeSec > 600) || !!tele.haltReason);
+
+  const totalContests = winCount + lossCount;
+  const winRatePct = totalContests > 0 ? Math.round((winCount / totalContests) * 100) : null;
+  const clientReceived = roundTokMap(clientSum);
+  const platformReceived = roundTokMap(platformSum);
+  const hackerTaken = roundTokMap(hackerSum);
+  const hacker24hTaken = roundTokMap(hacker24hSum);
+
+  let verdict = "pending";
+  let verdictLabel = "等待首次抢回";
+  if (winCount > 0) {
+    if (recentLoss24hCount > 0) {
+      verdict = "won_with_leak";
+      verdictLabel = "部分抢回 · 近24小时漏抢 " + recentLoss24hCount + " 笔" + (truncated ? "（部分记录截断）" : "");
+    } else if (svcDown) {
+      verdict = "won_with_leak";
+      verdictLabel = "曾抢回成功 · 守护已失联" + (truncated ? "（部分记录截断）" : "");
+    } else if (truncated) {
+      verdict = "partial";
+      verdictLabel = "部分已抢回 · 历史扫描不完整";
+    } else {
+      verdict = "won_active";
+      verdictLabel = "已抢回成功";
+    }
+  } else if (lossCount > 0) {
+    verdict = "lost";
+    verdictLabel = "未抢成功（被黑客抢走）" + (truncated ? " · 样本未扫全" : "");
+  } else if (truncated) {
+    verdict = "partial";
+    verdictLabel = "战绩不完整（历史扫描截断）";
+  }
+
+  return {
+    verdict,
+    verdictLabel,
+    winCount,
+    lossCount,
+    winRatePct,
+    recentWin24hCount,
+    recentLoss24hCount,
+    lastWinAt,
+    lastWinTx,
+    lastLossAt,
+    lastLossTx,
+    clientReceived,
+    clientDaiVal: valTokMapDai(clientReceived, prices),
+    platformReceived,
+    platformDaiVal: valTokMapDai(platformReceived, prices),
+    hackerTaken,
+    hackerDaiVal: valTokMapDai(hackerTaken, prices),
+    hacker24hTaken,
+    hacker24hDaiVal: valTokMapDai(hacker24hTaken, prices),
+    hackerAddrs: Array.from(hackerAddrs).slice(0, 3),
+    recentEvents,
+    victimCode,
+    truncated,
+    scannedTransfers: rawItems.length,
+    fetchedAt: Date.now(),
+  };
+}
+
+// 0ms 即时规则诊断引擎：把真实链上胜负、守护心跳、金库水位、待卖库存与黑客行为转成可执行优化项（全程脱敏，数据缺失与健康状态严格分离）
+function buildRuleDiagnosis(c, lv, outcome, prices) {
+  const items = [];
+  const now = Date.now();
+  const tele = c && c.telemetry ? c.telemetry : null;
+  const teleAgeSec = tele && tele.reportedAt ? Math.max(0, Math.floor((now - Number(tele.reportedAt)) / 1000)) : null;
+  const o = outcome && outcome.verdict !== "unavailable" ? outcome : null;
+  const svcNameSafe = scrubLogLine((c && c.serviceName) || "") || "独立守护进程";
+  const haltSafe = scrubLogLine((tele && tele.haltReason) || "");
+
+  if (c.status === "running") {
+    if (!tele || !tele.reportedAt) {
+      items.push({
+        level: "warn",
+        title: "尚未接入服务器守护心跳",
+        evidence: "当前案件处于运行中，但未收到 " + svcNameSafe + " 的状态上报。",
+        action: "在抢回脚本配置 RESCUE_TELE_KEY 定时上报 /api/rescue，便于自动捕捉停机与 Nonce 卡单。",
+      });
+    } else if (!tele.serviceActive || (teleAgeSec !== null && teleAgeSec > 600) || haltSafe) {
+      const hrs = teleAgeSec !== null ? (teleAgeSec >= 3600 ? (teleAgeSec / 3600).toFixed(1) + " 小时" : Math.floor(teleAgeSec / 60) + " 分钟") : "未知";
+      const leakNote = o && o.recentLoss24hCount > 0
+        ? "；近 24 小时已被黑客抢走 " + o.recentLoss24hCount + " 笔（" + fmtTokMapInline(o.hacker24hTaken) + (o.hacker24hDaiVal !== null ? "，约 " + o.hacker24hDaiVal + " DAI" : "") + "）"
+        : "";
+      items.push({
+        level: "critical",
+        title: "守护进程停机失联",
+        evidence: svcNameSafe + " 已失联 " + hrs + (haltSafe ? "，停机原因：" + haltSafe : "") + leakNote + "。",
+        action: "立即登录抢回主机排查日志并重启进程，排查 RPC 限流/Nonce 阻塞，补充 systemd 自动拉起与 5 分钟失联电报强告警。",
+      });
+    }
+  }
+
+  if (o && (o.recentLoss24hCount > 0 || o.lossCount > 0)) {
+    const isUrgent = o.recentLoss24hCount > 0;
+    const hList = (o.hackerAddrs || []).map((a) => String(a || "").slice(0, 6) + "…" + String(a || "").slice(-4)).join(" / ");
+    const delStr = String((o.victimCode && o.victimCode.delegate) || "");
+    const codeTxt = o.victimCode && o.victimCode.kind === "MALICIOUS_7702" && delStr.length >= 10
+      ? "当前受害地址 7702 委托已被对手覆盖（" + delStr.slice(0, 6) + "…" + delStr.slice(-4) + "）"
+      : (o.victimCode && o.victimCode.label ? o.victimCode.label : "");
+    items.push({
+      level: isUrgent ? "critical" : "warn",
+      title: isUrgent ? "近 24 小时黑客抢跑得手，需加固对抗策略" : "历史存在黑客抢走记录，需优化抢跑胜率",
+      evidence: "累计被黑客抢走 " + o.lossCount + " 笔（" + fmtTokMapInline(o.hackerTaken) + (o.hackerDaiVal !== null ? "，约 " + o.hackerDaiVal + " DAI" : "") + "）" + (hList ? "，对手收款 " + hList : "") + (codeTxt ? "；" + codeTxt : "") + "。",
+      action: "监听对手向受害地址补 Gas 的前置交易，缩短 Origin 收益与涡轮解锁轮询间隔，提高抢跑 Gas 上限并多 RPC 节点并发广播 Type-4 7702 交易。",
+    });
+  } else if (o && o.victimCode && o.victimCode.kind === "MALICIOUS_7702") {
+    const delStr = String(o.victimCode.delegate || "");
+    items.push({
+      level: "warn",
+      title: "受害地址仍挂载恶意 7702 委托",
+      evidence: "链上当前委托指向恶意扫币合约" + (delStr.length >= 10 ? " " + delStr.slice(0, 6) + "…" + delStr.slice(-4) : "") + "。",
+      action: "确认抢回脚本在每笔执行交易中附带 EIP-7702 授权列表，原子切回本站 V4 执行器并避免提前泄露明文交易。",
+    });
+  }
+
+  if (lv && !lv.error && c.status !== "completed") {
+    if (lv.sponsorDai !== null && lv.sponsorDai < 0.5) {
+      items.push({
+        level: "critical",
+        title: "代付 Sponsor Gas 余额告急",
+        evidence: "当前代付钱包仅余 " + lv.sponsorDai + " DAI，随时可能因 Gas 不足导致抢回交易广播失败。",
+        action: "立即确认 V4 金库自动补气逻辑是否开启，或向代付钱包补充至少 3 DAI 作为 Gas 缓冲。",
+      });
+    }
+    if (lv.activatePaused || lv.otcPaused) {
+      items.push({
+        level: "warn",
+        title: "链上自动化开关处于暂停态",
+        evidence: "当前自动激活：" + (lv.activatePaused ? "已暂停" : "开启") + " · 自动 OTC：" + (lv.otcPaused ? "已暂停" : "开启") + "。",
+        action: "确认排查无误后，用老板钱包在下方控制区一键恢复对应链上开关，避免错过解锁激活或变现窗口。",
+      });
+    }
+    if (lv.twapReady !== null && lv.twapReady < 3) {
+      items.push({
+        level: "warn",
+        title: "TWAP 预言机观测点未就绪（" + lv.twapReady + "/3）",
+        evidence: "V4 金库防滑点预言机需满 3/3 观测点才能自动挂 OTC 变现。",
+        action: "保持守护进程按周期推送 oracle 观测交易，待 3/3 齐备后自动开启卖币回笼 DAI。",
+      });
+    }
+    if (lv.dai !== null && lv.targetReserveDai > 0 && lv.dai < lv.targetReserveDai * 0.5) {
+      items.push({
+        level: "warn",
+        title: "V4 金库周转 DAI 水位偏低",
+        evidence: "当前仅余 " + lv.dai + " / " + lv.targetReserveDai + " DAI（不足 50%），若遇大额涡轮待激活可能本金不足。",
+        action: "加速卖出手头库存代币回笼 DAI，或在下方「存入周转 DAI」手动补足储备线。",
+      });
+    }
+    const noActiveOtc = lv.activeOrders && !lv.activeOrders.AILGNS && !lv.activeOrders.LGNS && !lv.activeOrders.GLGNS;
+    if (noActiveOtc && ((lv.lgns || 0) >= 5 || (lv.ailgns || 0) >= 0.05)) {
+      const invVal = valTokMapDai({ AILGNS: lv.ailgns || 0, LGNS: lv.lgns || 0, GLGNS: lv.glgns || 0 }, prices);
+      items.push({
+        level: "warn",
+        title: "V4 金库存在待卖代币积压",
+        evidence: "金库当前囤有 " + fmtTokMapInline({ AILGNS: lv.ailgns || 0, LGNS: lv.lgns || 0, GLGNS: lv.glgns || 0 }) + (invVal !== null ? "（约 " + invVal + " DAI）" : "") + "，当前 OTC 活跃挂单为空。",
+        action: "确认守护进程在线且自动 OTC 阈值合理，及时将 30% 平台分成变现回笼周转 DAI 或归集利润。",
+      });
+    }
+  }
+
+  // 数据不完整/缺失与健康态严格分离，绝不误报“无需介入”
+  if (!outcome || outcome.verdict === "unavailable" || outcome.truncated || (lv && lv.error)) {
+    const missParts = [];
+    if (!outcome) missParts.push("尚未扫描单案战绩（点展开触发）");
+    else if (outcome.verdict === "unavailable") missParts.push("链上战绩暂未同步（" + cleanText(outcome.error || "接口超时", 60) + "）");
+    else if (outcome.truncated) missParts.push("部分代币历史分页截断或超时，样本未覆盖建档至今全部记录");
+    if (lv && lv.error) missParts.push("V4 金库链上读数超时");
+    items.push({
+      level: "warn",
+      title: "链上战绩或金库数据未完整同步",
+      evidence: missParts.join("；") + "。",
+      action: "请点击「刷新」或展开单案复核完整链上转账记录，并在站内账本确认无遗漏外流。",
+    });
+  }
+
+  if (!items.length) {
+    items.push({
+      level: "ok",
+      title: "抢回链路、金库水位与风控状态健康",
+      evidence: (o && o.winCount > 0 ? "累计已成功抢回 " + o.winCount + " 笔、近 24 小时 0 漏抢" : "等待下一笔锁仓/收益解锁") + (lv && lv.dai !== null ? "，金库周转 " + lv.dai + " DAI、代付 Gas " + lv.sponsorDai + " DAI 充裕" : "") + "。",
+      action: "保持守护进程常驻监控即可，无需人工介入。",
+    });
+  }
+
+  const maxItems = items.slice(0, 4);
+  const hasCrit = maxItems.some((x) => x.level === "critical");
+  const hasWarn = maxItems.some((x) => x.level === "warn");
+  return {
+    health: hasCrit ? "critical" : (hasWarn ? "warn" : "ok"),
+    headline: hasCrit ? "存在紧急止损项，建议立即处理" : (hasWarn ? "发现 " + maxItems.filter((x) => x.level !== "ok").length + " 项可优化点" : "当前运行健康，无明显短板"),
+    items: maxItems,
+    generatedAt: now,
+  };
+}
+
+function parseAiJsonLoose(raw) {
+  const s = String(raw || "").trim();
+  const m = s.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try { return JSON.parse(m[0]); } catch (e) { return null; }
+}
+
+async function runDeepAiDiagnosis(env, c, lv, outcome, ruleDiag, prices) {
+  const tele = c.telemetry || null;
+  const safeLogs = (tele && Array.isArray(tele.recentLogs) ? tele.recentLogs : []).slice(-10).map(scrubLogLine).filter(Boolean);
+  const snap = {
+    caseId: c.id,
+    status: c.status,
+    splitClientPct: Math.round((c.splitClientBps || 7000) / 100),
+    serviceName: scrubLogLine(c.serviceName || ""),
+    prices: prices ? { AILGNS: prices.AILGNS, LGNS: prices.LGNS, GLGNS: prices.GLGNS } : null,
+    outcome: outcome ? {
+      verdict: outcome.verdict,
+      verdictLabel: outcome.verdictLabel,
+      winCount: outcome.winCount,
+      lossCount: outcome.lossCount,
+      winRatePct: outcome.winRatePct,
+      recentLoss24hCount: outcome.recentLoss24hCount,
+      clientReceived: outcome.clientReceived,
+      clientDaiVal: outcome.clientDaiVal,
+      platformReceived: outcome.platformReceived,
+      hackerTaken: outcome.hackerTaken,
+      hackerDaiVal: outcome.hackerDaiVal,
+      hacker24hTaken: outcome.hacker24hTaken,
+      hacker24hDaiVal: outcome.hacker24hDaiVal,
+      victimCodeKind: outcome.victimCode ? outcome.victimCode.kind : "",
+      truncated: !!outcome.truncated,
+      recentEvents: (outcome.recentEvents || []).slice(0, 6).map((ev) => ({
+        at: ev.at ? new Date(ev.at).toISOString().slice(0, 19) : "",
+        outcome: ev.outcome,
+        tokens: ev.tokens,
+        estDai: ev.estDai,
+      })),
+    } : null,
+    vault: lv && !lv.error ? {
+      dai: lv.dai,
+      targetReserveDai: lv.targetReserveDai,
+      ailgns: lv.ailgns,
+      lgns: lv.lgns,
+      glgns: lv.glgns,
+      sponsorDai: lv.sponsorDai,
+      twapReady: lv.twapReady,
+      activatePaused: lv.activatePaused,
+      otcPaused: lv.otcPaused,
+      activeOrders: lv.activeOrders,
+    } : null,
+    telemetry: tele ? {
+      serviceActive: tele.serviceActive,
+      version: tele.version,
+      nextNonce: tele.nextNonce,
+      pendingCount: tele.pendingCount,
+      fundedLocksCount: tele.fundedLocksCount,
+      haltReason: scrubLogLine(tele.haltReason || ""),
+      ageMinutes: tele.reportedAt ? Math.round((Date.now() - Number(tele.reportedAt)) / 60000) : null,
+      recentLogs: safeLogs,
+    } : null,
+    ruleFindings: ((ruleDiag && ruleDiag.items) || []).map((x) => ({
+      level: x.level,
+      title: scrubLogLine(x.title || ""),
+      evidence: scrubLogLine(x.evidence || ""),
+      action: scrubLogLine(x.action || ""),
+    })),
+  };
+
+  const snapJson = JSON.stringify(snap);
+  if (hasSecretMaterial(snapJson)) {
+    return { ok: false, error: "快照检测到疑似敏感文本，已安全拦截外发大模型" };
+  }
+
+  const sys =
+    "你是 AiLGNS 首席链上安全与被盗资产 EIP-7702 抢回对抗架构师。" +
+    "请严格基于给定实时链上战绩、V4 金库状态与守护日志，用简洁直接的简体中文输出严格 JSON（不要 markdown 代码块，不要多余解释）：\n" +
+    '{"summary":"一句话实战总评（是否抢成功 + 最大短板，<=60字）","rootCauses":["根因1（<=70字）","根因2"],"optimizations":[{"priority":"P0","title":"优化项标题（<=18字）","detail":"具体可落地的脚本/参数/风控改法（<=90字）"}]}\n' +
+    "要求：rootCauses 最多 3 条，optimizations 最多 3 条（按 P0/P1/P2 排序），严禁编造数据，严禁输出任何私钥或敏感信息。";
+  const user = "请深度诊断以下抢回案件运行数据：\n" + snapJson;
+
+  const providers = [];
+  if (env.GEMINI_API_KEY) providers.push("gemini");
+  if (env.ANTHROPIC_API_KEY) providers.push("claude");
+  if (env.DEEPSEEK_API_KEY) providers.push("deepseek");
+  if (!providers.length) return { ok: false, error: "云端未配置 AI 模型密钥（GEMINI / CLAUDE / DEEPSEEK）" };
+
+  const errs = [];
+  for (const eng of providers) {
+    try {
+      let text = "";
+      let engineName = eng;
+      if (eng === "gemini") {
+        const model = env.GEMINI_MODEL || "gemini-4-carbon";
+        engineName = "gemini:" + model;
+        const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sys }] },
+            contents: [{ role: "user", parts: [{ text: user }] }],
+            generationConfig: { maxOutputTokens: 1200, temperature: 0.2 },
+          }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (!r.ok) { errs.push("gemini:" + r.status); continue; }
+        const j = await r.json();
+        const c0 = (j.candidates || [])[0];
+        text = ((c0 && c0.content && c0.content.parts) || []).map((p) => p.text || "").join("").trim();
+      } else if (eng === "claude") {
+        const model = env.CLAUDE_MODEL || "claude-sonnet-5-5";
+        engineName = "claude:" + model;
+        const r = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: { "x-api-key": env.ANTHROPIC_API_KEY, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+          body: JSON.stringify({ model, max_tokens: 1200, system: sys, messages: [{ role: "user", content: user }] }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (!r.ok) { errs.push("claude:" + r.status); continue; }
+        const j = await r.json();
+        text = (j.content || []).map((x) => x.text || "").join("").trim();
+      } else if (eng === "deepseek") {
+        const model = env.DEEPSEEK_MODEL || "deepseek-flash";
+        engineName = "deepseek:" + model;
+        const r = await fetch("https://api.deepseek.com/chat/completions", {
+          method: "POST",
+          headers: { authorization: "Bearer " + env.DEEPSEEK_API_KEY, "content-type": "application/json" },
+          body: JSON.stringify({
+            model, max_tokens: 1200, temperature: 0.2, stream: false,
+            thinking: { type: "disabled" },
+            messages: [{ role: "system", content: sys }, { role: "user", content: user }],
+          }),
+          signal: AbortSignal.timeout(25000),
+        });
+        if (!r.ok) { errs.push("deepseek:" + r.status); continue; }
+        const j = await r.json();
+        text = String((((j.choices || [])[0] || {}).message || {}).content || "").trim();
+      }
+
+      if (!text || hasSecretMaterial(text)) { errs.push(eng + ":invalid"); continue; }
+      const parsed = parseAiJsonLoose(text);
+      if (!parsed || typeof parsed !== "object" || !parsed.summary) { errs.push(eng + ":bad_json"); continue; }
+      const summary = cleanText(parsed.summary, 140);
+      const rootCauses = Array.isArray(parsed.rootCauses)
+        ? parsed.rootCauses.slice(0, 3).map((x) => cleanText(x, 140)).filter((x) => x && !hasSecretMaterial(x))
+        : [];
+      const optimizations = Array.isArray(parsed.optimizations)
+        ? parsed.optimizations.slice(0, 3).map((x) => {
+            if (!x || typeof x !== "object") return null;
+            const pr = /^(P0|P1|P2)$/i.test(String(x.priority || "")) ? String(x.priority).toUpperCase() : "P1";
+            const title = cleanText(x.title || "", 40);
+            const detail = cleanText(x.detail || "", 180);
+            if (!title || hasSecretMaterial(title) || hasSecretMaterial(detail)) return null;
+            return { priority: pr, title, detail };
+          }).filter(Boolean)
+        : [];
+      if (!summary || (!rootCauses.length && !optimizations.length)) { errs.push(eng + ":empty_fields"); continue; }
+      return {
+        ok: true,
+        aiDiag: {
+          summary,
+          rootCauses,
+          optimizations,
+          engine: engineName,
+          generatedAt: Date.now(),
+        },
+      };
+    } catch (e) {
+      errs.push(eng + ":" + String((e && e.name) || e).slice(0, 40));
+    }
+  }
+  return { ok: false, error: "AI 深度诊断暂不可用：" + (errs.join("; ") || "调用超时") };
+}
+
 export async function onRequestGet(ctx) {
   const db = ctx.env.CNH_DB || null;
   if (!db) return json({ error: "D1 数据库（CNH_DB）未绑定，已安全闭锁" }, 503);
@@ -586,34 +1245,52 @@ export async function onRequestGet(ctx) {
   if (!(await adminKeyOk(ctx.env, key))) return json({ error: "口令不对" }, 403);
 
   const u = new URL(ctx.request.url);
+  const wantLive = u.searchParams.get("live") !== "0";
+  let pricesFull = null;
+  if (wantLive) {
+    try { pricesFull = await readPrices(); } catch (e) { pricesFull = null; }
+  }
+  const prices = pricesFull ? { AILGNS: pricesFull.AILGNS, LGNS: pricesFull.LGNS, GLGNS: pricesFull.GLGNS } : null;
+
   const singleId = String(u.searchParams.get("caseId") || "").trim();
   if (singleId) {
     const c = await loadCaseById(db, singleId);
     if (!c) return json({ error: "未找到该案件" }, 404);
-    const liveVault = (u.searchParams.get("live") !== "0" && isAddr(c.vault))
-      ? await readVaultV4(c.vault, c.sponsor, c.owner).catch(() => ({ error: "链上读取暂超时" }))
-      : null;
-    return json({ ok: true, item: { ...c, liveVault }, ts: Date.now() });
+    const [liveVault, outcome] = wantLive
+      ? await Promise.all([
+          isAddr(c.vault) ? readVaultV4(c.vault, c.sponsor, c.owner).catch(() => ({ error: "链上读取暂超时" })) : Promise.resolve(null),
+          readCaseOutcome(c, pricesFull).catch(() => ({ verdict: "unavailable", verdictLabel: "链上战绩暂未同步", fetchedAt: Date.now() })),
+        ])
+      : [null, null];
+    const ruleDiag = wantLive ? buildRuleDiagnosis(c, liveVault, outcome, pricesFull) : null;
+    return json({ ok: true, item: { ...c, liveVault, outcome, ruleDiag }, prices, ts: Date.now() });
   }
 
   const cases = await loadAllCases(db);
   const vaultMap = {};
-  if (u.searchParams.get("live") !== "0") {
-    const withVault = cases.filter((c) => isAddr(c.vault));
-    await Promise.all(withVault.map(async (c) => {
-      try {
-        vaultMap[c.id] = await readVaultV4(c.vault, c.sponsor, c.owner);
-      } catch (e) {
-        vaultMap[c.id] = { error: "链上读取暂超时" };
-      }
+  const outcomeMap = {};
+  const ruleDiagMap = {};
+  if (wantLive) {
+    // 列表模式最多并发扫描 2 个活跃案件（每代币最多 3 页，严控 Worker 子请求预算）；其余案件展开时由 ?caseId= 全量刷新
+    const scanIds = new Set(
+      cases
+        .filter((c) => c.status !== "completed")
+        .slice(0, 2)
+        .map((c) => c.id)
+    );
+    await Promise.all(cases.map(async (c) => {
+      const doOutcome = scanIds.has(c.id);
+      const [lv, oc] = await Promise.all([
+        isAddr(c.vault) ? readVaultV4(c.vault, c.sponsor, c.owner).catch(() => ({ error: "链上读取暂超时" })) : Promise.resolve(null),
+        doOutcome
+          ? readCaseOutcome(c, pricesFull, 3).catch(() => ({ verdict: "unavailable", verdictLabel: "链上战绩暂未同步", fetchedAt: Date.now() }))
+          : Promise.resolve(null),
+      ]);
+      vaultMap[c.id] = lv;
+      outcomeMap[c.id] = oc;
+      ruleDiagMap[c.id] = buildRuleDiagnosis(c, lv, oc, pricesFull);
     }));
   }
-
-  let prices = null;
-  try {
-    const pr = await readPrices();
-    prices = { AILGNS: pr.AILGNS, LGNS: pr.LGNS, GLGNS: pr.GLGNS };
-  } catch (e) { /* optional */ }
 
   return json({
     ok: true,
@@ -621,6 +1298,8 @@ export async function onRequestGet(ctx) {
     cases: cases.map((c) => ({
       ...c,
       liveVault: vaultMap[c.id] || null,
+      outcome: outcomeMap[c.id] || null,
+      ruleDiag: ruleDiagMap[c.id] || null,
     })),
     prices,
     ts: Date.now(),
@@ -671,6 +1350,70 @@ export async function onRequestPost(ctx) {
   if (!(await adminKeyOk(ctx.env, key))) return json({ error: "口令不对" }, 403);
   await ensureSchema(db);
 
+  if (act === "ai_diagnose") {
+    const caseId = String(b.caseId || "").trim();
+    if (!caseId || !/^[A-Za-z0-9_-]{1,48}$/.test(caseId)) return json({ error: "案件编号格式不对" }, 400);
+    const c = await loadCaseById(db, caseId);
+    if (!c) return json({ error: "未找到该抢回案件" }, 404);
+    const sourceVersion = Number(c.version) || 1;
+    if (b.expectedVersion !== undefined && Number(b.expectedVersion) !== sourceVersion) {
+      return json({
+        ok: false,
+        stale: true,
+        error: "案件版本已变更（当前 v" + sourceVersion + "），请刷新后再诊断",
+        caseVersion: sourceVersion,
+        aiDiag: c.aiDiag || null,
+      }, 409);
+    }
+    // 原子领取单调递增诊断序号，防止并发慢请求回写覆盖新快照结果
+    const seqRow = await db.prepare(
+      "UPDATE rescue_cases SET ai_diag_req_seq = COALESCE(ai_diag_req_seq, 0) + 1 WHERE id = ? AND version = ? RETURNING ai_diag_req_seq"
+    ).bind(caseId, sourceVersion).first();
+    if (!seqRow || !Number.isFinite(Number(seqRow.ai_diag_req_seq))) {
+      const latest = await loadCaseById(db, caseId);
+      return json({
+        ok: false,
+        stale: true,
+        error: "案件已被并发修改，请刷新后重试",
+        caseVersion: latest ? latest.version : sourceVersion,
+        aiDiag: latest ? latest.aiDiag : null,
+      }, 409);
+    }
+    const reqSeq = Number(seqRow.ai_diag_req_seq);
+    const snapshotAt = Date.now();
+    let pricesFull = null;
+    try { pricesFull = await readPrices(); } catch (e) { pricesFull = null; }
+    const [liveVault, outcome] = await Promise.all([
+      isAddr(c.vault) ? readVaultV4(c.vault, c.sponsor, c.owner).catch(() => ({ error: "链上读取暂超时" })) : Promise.resolve(null),
+      readCaseOutcome(c, pricesFull).catch(() => ({ verdict: "unavailable", verdictLabel: "链上战绩暂未同步", fetchedAt: Date.now() })),
+    ]);
+    const ruleDiag = buildRuleDiagnosis(c, liveVault, outcome, pricesFull);
+    const aiRes = await runDeepAiDiagnosis(ctx.env, c, liveVault, outcome, ruleDiag, pricesFull);
+    if (!aiRes.ok) return json({ error: aiRes.error, outcome, ruleDiag, caseVersion: sourceVersion }, 502);
+    const stampedDiag = {
+      ...aiRes.aiDiag,
+      sourceVersion,
+      reqSeq,
+      snapshotAt,
+    };
+    // 带版本 + 序号的原子 CAS 落库：只允许同版本且更新序号的结果写入，彻底杜绝旧快照覆盖
+    const upd = await db.prepare(
+      "UPDATE rescue_cases SET ai_diag_json = ?, ai_diag_ver = ?, ai_diag_seq = ? " +
+      "WHERE id = ? AND version = ? AND (COALESCE(ai_diag_ver, 0) < ? OR (COALESCE(ai_diag_ver, 0) = ? AND COALESCE(ai_diag_seq, 0) < ?))"
+    ).bind(JSON.stringify(stampedDiag), sourceVersion, reqSeq, caseId, sourceVersion, sourceVersion, sourceVersion, reqSeq).run();
+    if (!upd || !upd.meta || upd.meta.changes !== 1) {
+      const latest = await loadCaseById(db, caseId);
+      return json({
+        ok: false,
+        stale: true,
+        error: "案件已有更新的诊断或版本变更，本次旧快照结果已自动丢弃",
+        caseVersion: latest ? latest.version : sourceVersion,
+        aiDiag: latest ? latest.aiDiag : null,
+      }, 409);
+    }
+    return json({ ok: true, caseId, caseVersion: sourceVersion, aiDiag: stampedDiag, outcome, ruleDiag, liveVault });
+  }
+
   if (act === "diagnose") {
     const victim = low(b.victim);
     if (!isAddr(victim)) return json({ error: "请输入合法的非零 42 位 0x 受害钱包地址" }, 400);
@@ -695,7 +1438,7 @@ export async function onRequestPost(ctx) {
     const reqId = (reqIdRaw && /^[A-Za-z0-9_-]{8,48}$/.test(reqIdRaw)) ? reqIdRaw : null;
     if (reqId) {
       const prevRow = await db.prepare(
-        "SELECT id, victim, active_victim, version, status, data_json, telemetry_json, created_at, updated_at FROM rescue_cases WHERE client_req_id = ?"
+        "SELECT id, victim, active_victim, version, status, data_json, telemetry_json, ai_diag_json, created_at, updated_at FROM rescue_cases WHERE client_req_id = ?"
       ).bind(reqId).first();
       const prevCase = rowToCase(prevRow);
       if (prevCase) {
@@ -754,13 +1497,13 @@ export async function onRequestPost(ctx) {
           "(id, victim, active_victim, vault_addr, client_req_id, version, status, data_json, telemetry_json, created_at, updated_at) " +
           "VALUES (?, ?, ?, ?, ?, 1, ?, ?, NULL, ?, ?)"
         ).bind(id, victim, activeVictim, vaultCol, reqId, status, JSON.stringify(rec), now, now).run();
-        return json({ ok: true, item: { ...rec, telemetry: null } });
+        return json({ ok: true, item: { ...rec, telemetry: null, aiDiag: null } });
       } catch (e) {
         const msg = String((e && e.message) || e);
         if (/UNIQUE/i.test(msg)) {
           if (reqId) {
             const dupReq = await db.prepare(
-              "SELECT id, victim, active_victim, version, status, data_json, telemetry_json, created_at, updated_at FROM rescue_cases WHERE client_req_id = ?"
+              "SELECT id, victim, active_victim, version, status, data_json, telemetry_json, ai_diag_json, created_at, updated_at FROM rescue_cases WHERE client_req_id = ?"
             ).bind(reqId).first();
             const dupCase = rowToCase(dupReq);
             if (dupCase) {
@@ -805,6 +1548,7 @@ export async function onRequestPost(ctx) {
 
     const cur = { ...cur0, version: curVer, auditTrail: Array.isArray(cur0.auditTrail) ? cur0.auditTrail.slice(-19) : [] };
     delete cur.telemetry;
+    delete cur.aiDiag;
     const now = Date.now();
     const touchingAddr = b.vault !== undefined || b.executor !== undefined || b.sponsor !== undefined || b.client !== undefined;
     if (touchingAddr && (cur.status === "running" || b.status === "running")) {
@@ -853,8 +1597,9 @@ export async function onRequestPost(ctx) {
     cur.version = nextVer;
     cur.updatedAt = now;
     try {
+      // 案件版本递增（地址/状态变更）时同步清空旧版 AI 诊断缓存，杜绝旧上下文分析残留至新版本
       const upd = await db.prepare(
-        "UPDATE rescue_cases SET status = ?, active_victim = ?, vault_addr = ?, version = version + 1, data_json = ?, updated_at = ? " +
+        "UPDATE rescue_cases SET status = ?, active_victim = ?, vault_addr = ?, version = version + 1, data_json = ?, ai_diag_json = NULL, ai_diag_ver = 0, ai_diag_seq = 0, updated_at = ? " +
         "WHERE id = ? AND version = ?"
       ).bind(cur.status, nextActiveVictim, nextVaultCol, JSON.stringify(cur), now, id, curVer).run();
       if (!upd || !upd.meta || upd.meta.changes !== 1) {
@@ -873,7 +1618,7 @@ export async function onRequestPost(ctx) {
       }
       throw e;
     }
-    return json({ ok: true, item: { ...cur, telemetry: cur0.telemetry || null } });
+    return json({ ok: true, item: { ...cur, telemetry: cur0.telemetry || null, aiDiag: null } });
   }
 
   return json({ error: "未知 action" }, 400);

@@ -21,7 +21,7 @@
     V4_OWNER: "0xb4a99a4e"
   };
   var STATUS_META = {
-    running: { label: "运行中", cls: "ok" },
+    running: { label: "进行中", cls: "ok" },
     deployed: { label: "已部署", cls: "neutral" },
     pending_audit: { label: "待审核", cls: "warn" },
     paused: { label: "已暂停", cls: "warn" },
@@ -54,7 +54,11 @@
     renderId: 0,
     loadSeq: 0,
     caseSeq: {},
-    diagSeq: 0
+    diagSeq: 0,
+    aiDiagBusy: {},
+    aiDiagErr: {},
+    aiDiagSeq: {},
+    evOpen: {}
   };
 
   // Scope quiet admin chrome strictly while on #/rescue* routes
@@ -106,9 +110,13 @@
     S.loadSeq++;
     S.diagSeq++;
     S.caseSeq = {};
+    S.aiDiagBusy = {};
+    S.aiDiagErr = {};
+    S.aiDiagSeq = {};
+    S.evOpen = {};
     if (A.app && A.isCurrent(S.renderId)) {
       var note = msg || "管理会话已失效，";
-      A.app.innerHTML = '<main class="tea-rescue"><section class="card"><h1>被盗资产抢回控制台</h1><p class="note down">' + esc(note) + ' 请重新前往 <a href="#/feedback/admin">工单后台</a> 验证管理口令。</p></section></main>';
+      A.app.innerHTML = '<main class="tea-rescue" data-nolang="1"><section class="card"><h1>被盗资产抢回控制台</h1><p class="note down">' + esc(note) + ' 请重新前往 <a href="#/feedback/admin">工单后台</a> 验证管理口令。</p></section></main>';
     }
   }
   function esc(s) {
@@ -139,6 +147,88 @@
     if (sec < 3600) return Math.floor(sec / 60) + " 分钟前";
     if (sec < 86400) return Math.floor(sec / 3600) + " 小时前";
     return Math.floor(sec / 86400) + " 天前";
+  }
+  function fmtClockShort(ms) {
+    if (!ms) return "—";
+    var d = new Date(Number(ms));
+    if (!isFinite(d.getTime())) return "—";
+    var p = function (n) { return n < 10 ? "0" + n : String(n); };
+    return p(d.getMonth() + 1) + "-" + p(d.getDate()) + " " + p(d.getHours()) + ":" + p(d.getMinutes());
+  }
+  function fmtTokParts(m) {
+    if (!m || typeof m !== "object") return [];
+    var order = ["AILGNS", "LGNS", "GLGNS", "DAI", "SWEETS", "SLGNS"];
+    var parts = [];
+    for (var i = 0; i < order.length; i++) {
+      var sym = order[i];
+      var v = Number(m[sym] || 0);
+      if (!isFinite(v) || v <= 0) continue;
+      var dp = (sym === "AILGNS" || sym === "GLGNS") ? 4 : 2;
+      var lbl = sym === "AILGNS" ? "AiLGNS" : (sym === "GLGNS" ? "gLGNS" : sym);
+      parts.push(v.toFixed(dp).replace(/\.?0+$/, "") + " " + lbl);
+    }
+    return parts;
+  }
+  function fmtTokLine(m) {
+    var parts = fmtTokParts(m);
+    return parts.length ? parts.join(" + ") : "0";
+  }
+  function renderTokChips(m, zeroLabel) {
+    var parts = fmtTokParts(m);
+    if (!parts.length) return '<span class="tea-tok-chip is-empty">' + esc(zeroLabel || "0") + "</span>";
+    return parts.map(function (p) { return '<span class="tea-tok-chip">' + esc(p) + "</span>"; }).join("");
+  }
+  function fmtStaleDur(ms) {
+    if (!ms) return "";
+    var sec = Math.max(0, Math.floor((Date.now() - Number(ms)) / 1000));
+    if (sec < 3600) return Math.max(1, Math.floor(sec / 60)) + " 分钟";
+    if (sec < 86400 * 2) return Math.floor(sec / 3600) + " 小时";
+    return Math.floor(sec / 86400) + " 天";
+  }
+  function isCaseSvcDown(c) {
+    if (!c || c.status !== "running") return false;
+    var tele = c.telemetry || null;
+    if (!tele || !tele.reportedAt) return false;
+    var age = Math.max(0, Math.floor((Date.now() - Number(tele.reportedAt)) / 1000));
+    return !tele.serviceActive || age > 600 || !!tele.haltReason;
+  }
+  function aiDiagMatchesCase(diag, caseVer) {
+    if (!diag || typeof diag !== "object") return false;
+    return Number(diag.sourceVersion || 0) === Number(caseVer || 1);
+  }
+  function outcomeBadgeMeta(c) {
+    var oc = c && c.outcome ? c.outcome : null;
+    if (!oc || oc.verdict === "unavailable") {
+      return { short: "战绩同步中", cls: "neutral", headline: "链上战绩同步中" };
+    }
+    if (oc.verdict === "won_active") {
+      return { short: "✓ 已抢回", cls: "ok", headline: "✓ 已抢回成功" };
+    }
+    if (oc.verdict === "won_with_leak") {
+      var leakN = Number(oc.recentLoss24hCount) || 0;
+      return {
+        short: leakN > 0 ? "⚠ 曾抢回·近24h漏抢" + leakN + "笔" : "⚠ 曾抢回·守护失联",
+        cls: "warn",
+        headline: oc.verdictLabel || (leakN > 0 ? "部分抢回 · 近24小时漏抢 " + leakN + " 笔" : "曾抢回成功 · 守护已失联")
+      };
+    }
+    if (oc.verdict === "partial") {
+      return { short: "⚠ 战绩不完整", cls: "warn", headline: oc.verdictLabel || "战绩不完整（历史扫描截断）" };
+    }
+    if (oc.verdict === "lost") {
+      return { short: "✗ 未抢回", cls: "bad", headline: oc.verdictLabel || "✗ 未抢成功（被黑客抢走）" };
+    }
+    return { short: "待抢回", cls: "neutral", headline: "待抢回（尚未发生链上交锋）" };
+  }
+  function isAiDiagNewer(cand, base) {
+    if (!cand) return false;
+    if (!base) return true;
+    var cv = Number(cand.sourceVersion || 0), bv = Number(base.sourceVersion || 0);
+    if (cv !== bv) return cv > bv;
+    var cs = Number(cand.reqSeq || 0), bs = Number(base.reqSeq || 0);
+    if (cs !== bs) return cs > bs;
+    var ct = Number(cand.snapshotAt || cand.generatedAt || 0), bt = Number(base.snapshotAt || base.generatedAt || 0);
+    return ct >= bt;
   }
   function padAddr(a) { return String(a || "").toLowerCase().replace(/^0x/, "").padStart(64, "0"); }
   function padU256(biVal) {
@@ -434,24 +524,53 @@
     });
   }
 
-  // Monotonic merge helper: compare version/updatedAt, reuse liveVault ONLY when vault/sponsor/owner match, and keep newest telemetry independently
+  // Monotonic merge helper: compare version/updatedAt, reuse liveVault/outcome/ruleDiag ONLY when addresses & status match, and ONLY accept aiDiag whose sourceVersion strictly matches target case version
   function mergeOne(oldC, newC) {
-    if (!oldC) return newC;
+    if (!oldC) {
+      if (newC && newC.aiDiag && !aiDiagMatchesCase(newC.aiDiag, newC.version)) {
+        return Object.assign({}, newC, { aiDiag: null });
+      }
+      return newC;
+    }
     var oldVer = Number(oldC.version || 1), newVer = Number(newC.version || 1);
     var oldUp = Number(oldC.updatedAt || 0), newUp = Number(newC.updatedAt || 0);
     var oldTeleAt = (oldC.telemetry && Number(oldC.telemetry.reportedAt || 0)) || 0;
     var newTeleAt = (newC.telemetry && Number(newC.telemetry.reportedAt || 0)) || 0;
     var bestTele = oldTeleAt > newTeleAt ? oldC.telemetry : (newC.telemetry || oldC.telemetry || null);
     if (newVer < oldVer || (newVer === oldVer && newUp < oldUp)) {
-      return oldTeleAt >= newTeleAt ? oldC : Object.assign({}, oldC, { telemetry: bestTele });
+      var oldValidAi = aiDiagMatchesCase(oldC.aiDiag, oldVer) ? oldC.aiDiag : null;
+      var newValidAiOld = aiDiagMatchesCase(newC.aiDiag, oldVer) ? newC.aiDiag : null;
+      var bestOldAi = isAiDiagNewer(newValidAiOld, oldValidAi) ? newValidAiOld : oldValidAi;
+      if (bestTele === oldC.telemetry && bestOldAi === oldC.aiDiag) return oldC;
+      return Object.assign({}, oldC, { telemetry: bestTele, aiDiag: bestOldAi });
     }
+    var oldAiForNew = aiDiagMatchesCase(oldC.aiDiag, newVer) ? oldC.aiDiag : null;
+    var newAiForNew = aiDiagMatchesCase(newC.aiDiag, newVer) ? newC.aiDiag : null;
+    var bestAi = isAiDiagNewer(newAiForNew, oldAiForNew) ? newAiForNew : oldAiForNew;
     var sameAddrs = String(oldC.vault || "") === String(newC.vault || "") &&
       String(oldC.sponsor || "") === String(newC.sponsor || "") &&
       String(oldC.owner || "") === String(newC.owner || "");
-    var oldFv = (oldC.liveVault && Number(oldC.liveVault.fetchedAt || 0)) || 0;
-    var newFv = (newC.liveVault && Number(newC.liveVault.fetchedAt || 0)) || 0;
-    var bestLv = (sameAddrs && oldFv > newFv && oldC.liveVault && !oldC.liveVault.error) ? oldC.liveVault : newC.liveVault;
-    return Object.assign({}, newC, { liveVault: bestLv, telemetry: bestTele });
+    var sameContext = sameAddrs &&
+      String(oldC.victim || "") === String(newC.victim || "") &&
+      String(oldC.client || "") === String(newC.client || "") &&
+      String(oldC.executor || "") === String(newC.executor || "") &&
+      String(oldC.status || "") === String(newC.status || "");
+    var oldFv = (oldC.liveVault && !oldC.liveVault.error && Number(oldC.liveVault.fetchedAt || 0)) || 0;
+    var newFv = (newC.liveVault && !newC.liveVault.error && Number(newC.liveVault.fetchedAt || 0)) || 0;
+    var bestLv = (sameAddrs && oldFv > newFv && oldC.liveVault && !oldC.liveVault.error)
+      ? oldC.liveVault
+      : ((newC.liveVault && !newC.liveVault.error) ? newC.liveVault : (sameAddrs && oldC.liveVault ? oldC.liveVault : newC.liveVault));
+    var oldOcValid = oldC.outcome && oldC.outcome.verdict !== "unavailable";
+    var newOcValid = newC.outcome && newC.outcome.verdict !== "unavailable";
+    var oldOcAt = (oldOcValid && Number(oldC.outcome.fetchedAt || 0)) || 0;
+    var newOcAt = (newOcValid && Number(newC.outcome.fetchedAt || 0)) || 0;
+    var bestOc = (sameContext && oldOcValid && (!newOcValid || oldOcAt > newOcAt))
+      ? oldC.outcome
+      : (newC.outcome || (sameContext ? oldC.outcome : null));
+    var oldRdAt = (oldC.ruleDiag && Number(oldC.ruleDiag.generatedAt || 0)) || 0;
+    var newRdAt = (newC.ruleDiag && Number(newC.ruleDiag.generatedAt || 0)) || 0;
+    var bestRd = (sameContext && oldRdAt > newRdAt && oldC.ruleDiag) ? oldC.ruleDiag : (newC.ruleDiag || (sameContext ? oldC.ruleDiag : null));
+    return Object.assign({}, newC, { liveVault: bestLv, telemetry: bestTele, outcome: bestOc, ruleDiag: bestRd, aiDiag: bestAi });
   }
 
   function mergeCaseItem(item) {
@@ -490,7 +609,7 @@
         if (!j || !A.isCurrent(id) || seq !== S.loadSeq) return;
         if (j.error) {
           if (/口令/.test(String(j.error))) { clearSensitiveState(j.error + "，"); return; }
-          A.app.innerHTML = '<main class="tea-rescue"><section class="card"><h1>🛡️ 被盗资产抢回</h1><p class="note down">' + esc(j.error) + "</p></section></main>";
+          A.app.innerHTML = '<main class="tea-rescue" data-nolang="1"><section class="card"><h1>🛡️ 被盗资产抢回</h1><p class="note down">' + esc(j.error) + "</p></section></main>";
           return;
         }
         if (key() !== k) { clearSensitiveState(); return; }
@@ -569,8 +688,11 @@
     var dai = lv && lv.dai !== null ? lv.dai : null;
     var target = lv && lv.targetReserveDai ? lv.targetReserveDai : 250;
     var pct = dai !== null && target > 0 ? Math.min(100, Math.max(0, Math.round((dai / target) * 100))) : 0;
-    var teleFresh = tele && tele.reportedAt && (Date.now() - tele.reportedAt < 240000);
-    var svcOk = tele ? (tele.serviceActive && teleFresh) : false;
+    var teleAge = tele && tele.reportedAt ? Math.max(0, Math.floor((Date.now() - Number(tele.reportedAt)) / 1000)) : null;
+    var svcOk = !!(tele && tele.serviceActive && teleAge !== null && teleAge <= 240 && !tele.haltReason);
+    var svcLost = !!(tele && (!tele.serviceActive || (teleAge !== null && teleAge > 600) || tele.haltReason));
+    var svcCls = svcOk ? "rsq-ok" : (svcLost ? "rsq-bad" : "rsq-warn");
+    var svcTxt = tele ? (svcOk ? "● 在线运行" : (svcLost ? "⛔ 守护失联" : "● 心跳延迟")) : "● 链上直读";
 
     return '<section class="card rsq-hero">' +
       '<div class="rsq-hero-main">' +
@@ -579,9 +701,9 @@
       '<div class="rsq-res-meta"><span>储备线 ' + fmtN(target, 0) + " DAI</span><span>" + (dai !== null ? pct + "% 已就绪" : "同步中") + "</span></div>" +
       '<div class="tea-track"><div class="tea-fill" style="width:' + pct + '%"></div></div>' +
       "</div>" +
-      '<div class="rsq-kpi"><div class="rsq-kpi-k">运行中案件</div><div class="rsq-kpi-v">' + running.length + " <small>/ " + S.cases.length + '</small></div><div class="rsq-kpi-s">多案独立自动化</div></div>' +
+      '<div class="rsq-kpi"><div class="rsq-kpi-k">进行中案件</div><div class="rsq-kpi-v">' + running.length + " <small>/ " + S.cases.length + '</small></div><div class="rsq-kpi-s">多案独立自动化</div></div>' +
       '<div class="rsq-kpi"><div class="rsq-kpi-k">今日自动额度</div><div class="rsq-kpi-v">' + (lv ? fmtN(lv.dailyActDai, 1) : "—") + ' <small>/ 600</small></div><div class="rsq-kpi-s">OTC ' + (lv ? fmtN(lv.dailyOtcDai, 1) : "—") + " / 800 DAI</div></div>" +
-      '<div class="rsq-kpi"><div class="rsq-kpi-k">服务与预言机</div><div class="rsq-kpi-v ' + (svcOk ? "rsq-ok" : "rsq-warn") + '">' + (tele ? (svcOk ? "● 运行中" : (tele.serviceActive ? "● 心跳延迟" : "● 已停机")) : "● 链上直读") + '</div><div class="rsq-kpi-s">TWAP ' + (lv && lv.twapReady !== null ? lv.twapReady : "—") + "/3 · Gas " + (lv ? fmtN(lv.sponsorDai, 2) : "—") + " DAI</div></div>" +
+      '<div class="rsq-kpi"><div class="rsq-kpi-k">服务与预言机</div><div class="rsq-kpi-v ' + svcCls + '">' + svcTxt + '</div><div class="rsq-kpi-s">TWAP ' + (lv && lv.twapReady !== null ? lv.twapReady : "—") + "/3 · Gas " + (lv ? fmtN(lv.sponsorDai, 2) : "—") + " DAI</div></div>" +
       "</section>";
   }
 
@@ -638,8 +760,151 @@
       "</div></div></div>";
   }
 
+  function renderOutcomeInner(c) {
+    var oc = c && c.outcome ? c.outcome : null;
+    var ob = outcomeBadgeMeta(c);
+    var cPct = Math.round((c.splitClientBps || 7000) / 100), fPct = 100 - cPct;
+    var unavailable = !oc || oc.verdict === "unavailable";
+    var wins = !unavailable ? (Number(oc.winCount) || 0) : 0;
+    var losses = !unavailable ? (Number(oc.lossCount) || 0) : 0;
+    var total = wins + losses;
+    var ratePct = !unavailable && oc.winRatePct !== null && oc.winRatePct !== undefined ? Number(oc.winRatePct) : null;
+    var truncTag = (!unavailable && oc.truncated) ? " · 样本部分截断" : "";
+
+    var statMid = unavailable
+      ? '<span class="rsq-muted">' + esc((oc && oc.error) || "正在读取链上真实转账战绩…") + "</span>"
+      : (total > 0
+        ? '<span class="rsq-oc-stat">我方 <b>' + wins + "</b> 笔 · 黑客 <b>" + losses + "</b> 笔 · 胜率 <b>" + (ratePct !== null ? ratePct + "%" : "—") + '</b><span class="rsq-muted">（建档至今' + esc(truncTag) + "）</span></span>"
+        : '<span class="rsq-muted">' + (oc.truncated ? "历史记录扫描截断，请刷新或在站内账本复核" : "建档至今暂无链上划转记录") + "</span>");
+
+    var lastWinHtml = (!unavailable && oc.lastWinAt)
+      ? '<span class="rsq-oc-last">最近抢回：' + (oc.lastWinTx ? '<a class="rsq-mono-link" href="#/scan/tx/' + esc(oc.lastWinTx) + '">' + esc(fmtAgo(oc.lastWinAt)) + "</a>" : esc(fmtAgo(oc.lastWinAt))) + "</span>"
+      : '<span class="rsq-oc-last rsq-muted">最近抢回：—</span>';
+
+    var rateTrackHtml = '<div class="tea-rate-track' + (losses > 0 ? " has-loss" : "") + '">' +
+      (ratePct !== null ? '<div class="tea-rate-fill" style="width:' + Math.max(0, Math.min(100, ratePct)) + '%"></div>' : "") +
+      "</div>";
+
+    var cliMain = unavailable ? "—" : (oc.clientDaiVal !== null && oc.clientDaiVal !== undefined ? "约 " + fmtN(oc.clientDaiVal, 2) + " DAI" : fmtTokLine(oc.clientReceived));
+    var pltMain = unavailable ? "—" : (oc.platformDaiVal !== null && oc.platformDaiVal !== undefined ? "约 " + fmtN(oc.platformDaiVal, 2) + " DAI" : fmtTokLine(oc.platformReceived));
+    var hasLoss = !unavailable && losses > 0;
+    var isTrunc = !unavailable && !!oc.truncated;
+    var hakMain = unavailable ? "—" : (hasLoss
+      ? (oc.hackerDaiVal !== null && oc.hackerDaiVal !== undefined ? "约 " + fmtN(oc.hackerDaiVal, 2) + " DAI" : fmtTokLine(oc.hackerTaken))
+      : (isTrunc ? "损失未知（扫描截断）" : "0 DAI · 零损失"));
+
+    var hakSub = unavailable ? "等待链上同步" : (hasLoss
+      ? (oc.recentLoss24hCount > 0
+        ? '<b class="rsq-oc-urgent">近 24 小时漏抢 ' + oc.recentLoss24hCount + " 笔" + (oc.hacker24hDaiVal !== null && oc.hacker24hDaiVal !== undefined ? "（约 " + fmtN(oc.hacker24hDaiVal, 2) + " DAI）" : "") + "</b> · 按当前链上价估值"
+        : "近 24 小时零漏抢 · 历史累计 " + losses + " 笔")
+      : (isTrunc ? "已扫描范围内未发现外流，但部分历史截断，请刷新核实" : "近 24 小时零漏抢 · 暂无黑客得手记录"));
+
+    var kpiHtml = '<div class="tea-kpi">' +
+      '<div class="tea-kpi-item is-win">' +
+      '<div class="tea-kpi-top"><span class="tea-kpi-k"><i class="tea-dot ok"></i>客户安全地址实收</span><span class="tea-kpi-pct">约定分账 ' + cPct + "%</span></div>" +
+      '<b class="tea-kpi-v is-hero-amt">' + esc(cliMain) + "</b>" +
+      '<div class="tea-tok-list">' + (unavailable ? '<span class="tea-tok-chip is-empty">—</span>' : renderTokChips(oc.clientReceived, "暂无到账")) + "</div>" +
+      '<span class="valuation-note">按当前链上实时价折算</span>' +
+      '<span class="settlement-note">按约定 ' + cPct + "% 实时直达安全地址 · " + (c.client ? '<a class="rsq-mono-link" href="#/scan/address/' + esc(c.client) + '">' + esc(shortAddr(c.client)) + "</a>" : "未绑定") + "</span>" +
+      "</div>" +
+      '<div class="tea-kpi-item">' +
+      '<div class="tea-kpi-top"><span class="tea-kpi-k"><i class="tea-dot brand"></i>平台 / V4 金库实收</span><span class="tea-kpi-pct">约定分账 ' + fPct + "%</span></div>" +
+      '<b class="tea-kpi-v">' + esc(pltMain) + "</b>" +
+      '<div class="tea-tok-list">' + (unavailable ? '<span class="tea-tok-chip is-empty">—</span>' : renderTokChips(oc.platformReceived, "暂无到账")) + "</div>" +
+      '<span class="valuation-note">按当前链上实时价折算</span>' +
+      '<span class="settlement-note">含约定 ' + fPct + "% 分成、V4 金库激活回流与历史归集（故总估值占比高于 " + fPct + "%）</span>" +
+      "</div>" +
+      '<div class="tea-kpi-item ' + (hasLoss ? "is-loss" : (isTrunc ? "is-warn-kpi" : "is-zero")) + '">' +
+      '<div class="tea-kpi-top"><span class="tea-kpi-k"><i class="tea-dot ' + (hasLoss ? "bad" : (isTrunc ? "warn" : "ok")) + '"></i>黑客抢走损失</span><span class="tea-kpi-pct">' + (hasLoss ? "累计 " + losses + " 笔" : (isTrunc ? "待复核" : "0 笔")) + "</span></div>" +
+      '<b class="tea-kpi-v">' + esc(hakMain) + "</b>" +
+      '<div class="tea-tok-list">' + (unavailable ? '<span class="tea-tok-chip is-empty">—</span>' : (hasLoss ? renderTokChips(oc.hackerTaken, "0") : '<span class="tea-tok-chip is-empty">' + (isTrunc ? "已扫描范围未见外流" : "暂无外流") + "</span>")) + "</div>" +
+      '<span class="valuation-note">按当前链上实时价折算（建档至今累计）</span>' +
+      '<span class="settlement-note">' + hakSub + "</span>" +
+      "</div>" +
+      "</div>";
+
+    var evs = (!unavailable && Array.isArray(oc.recentEvents)) ? oc.recentEvents : [];
+    var evFoldHtml = "";
+    if (evs.length) {
+      var rowsHtml = evs.map(function (ev) {
+        var isW = ev.outcome === "win";
+        var sideTxt = isW ? (ev.mixedLeak ? "我方抢回（含混杂外流）" : "✓ 我方抢回") : "✗ 黑客抢走";
+        var sideCls = isW ? (ev.mixedLeak ? "warn" : "ok") : "bad";
+        var tokTxt = fmtTokLine(ev.tokens) + (ev.estDai !== null && ev.estDai !== undefined ? "（约 " + fmtN(ev.estDai, 2) + " DAI）" : "");
+        var cpHtml = ev.counterparty ? '<a class="rsq-mono-link rsq-ev-lnk" href="#/scan/address/' + esc(ev.counterparty) + '">' + esc(shortAddr(ev.counterparty)) + "</a>" : "—";
+        var txHtml = ev.tx ? '<a class="rsq-mono-link rsq-ev-lnk" href="#/scan/tx/' + esc(ev.tx) + '"><span class="rsq-ev-tx-desk">' + esc(ev.tx.slice(0, 10)) + '…</span><span class="rsq-ev-tx-mob">交易详情 ↗</span></a>' : "—";
+        return "<tr>" +
+          '<td class="rsq-ev-t">' + esc(fmtClockShort(ev.at)) + "</td>" +
+          '<td class="rsq-ev-s"><span class="rsq-status-txt ' + sideCls + '">' + esc(sideTxt) + "</span></td>" +
+          '<td class="rsq-ev-amt">' + esc(tokTxt) + "</td>" +
+          '<td class="rsq-ev-to"><span class="rsq-ev-mob-k">去向</span>' + cpHtml + "</td>" +
+          '<td class="rsq-ev-tx">' + txHtml + "</td>" +
+          "</tr>";
+      }).join("");
+      evFoldHtml = '<details class="rsq-ev-fold" data-ev-cid="' + esc(c.id) + '"' + (S.evOpen[c.id] ? " open" : "") + ">" +
+        "<summary>查看最近 " + evs.length + " 笔链上胜负明细（按时间倒序" + (oc.truncated ? " · 部分记录截断" : "") + "）</summary>" +
+        '<div class="rsq-ev-wrap"><table class="rsq-ev-tbl"><colgroup><col style="width:15%"><col style="width:14%"><col style="width:35%"><col style="width:18%"><col style="width:18%"></colgroup><thead><tr><th class="rsq-ev-t">时间</th><th class="rsq-ev-s">胜负</th><th class="rsq-ev-amt">币额与估值</th><th class="rsq-ev-to">去向</th><th class="rsq-ev-tx">链上哈希</th></tr></thead><tbody>' +
+        rowsHtml + "</tbody></table></div></details>";
+    }
+
+    return '<div class="rsq-oc-bar">' +
+      '<div class="rsq-oc-head-l"><span class="rsq-sec-tag">01 · 是否抢成功</span><b class="rsq-oc-verdict ' + ob.cls + '">' + esc(ob.headline) + "</b></div>" +
+      '<div class="rsq-oc-head-m">' + statMid + "</div>" +
+      '<div class="rsq-oc-head-r">' + lastWinHtml + "</div>" +
+      "</div>" + rateTrackHtml + kpiHtml + evFoldHtml;
+  }
+
+  function renderAiDiagInner(c) {
+    var rd = c && c.ruleDiag ? c.ruleDiag : null;
+    var items = rd && Array.isArray(rd.items) ? rd.items : [];
+    var ai = (c && c.aiDiag && aiDiagMatchesCase(c.aiDiag, c.version)) ? c.aiDiag : null;
+    var busy = !!S.aiDiagBusy[c.id];
+    var errTxt = S.aiDiagErr[c.id] || "";
+    var hlCls = rd ? (rd.health === "critical" ? "bad" : (rd.health === "warn" ? "warn" : "ok")) : "neutral";
+    var hlTxt = rd && rd.headline ? rd.headline : "等待链上与心跳数据完成诊断";
+
+    var tipsHtml = items.length ? ('<div class="tea-tip-list">' + items.map(function (it) {
+      var lv = it.level === "critical" ? "bad" : (it.level === "warn" ? "warn" : "ok");
+      var lvTxt = it.level === "critical" ? "紧急止损" : (it.level === "warn" ? "建议优化" : "状态健康");
+      return '<div class="tea-tip is-' + lv + '">' +
+        '<div class="tea-tip-hd"><span class="tea-tip-lvl ' + lv + '">' + lvTxt + "</span><b>" + esc(it.title) + "</b></div>" +
+        '<div class="tea-tip-ev"><span>依据：</span>' + esc(it.evidence) + "</div>" +
+        '<div class="tea-tip-act"><span>优化：</span>' + esc(it.action) + "</div>" +
+        "</div>";
+    }).join("") + "</div>") : '<p class="rsq-muted">暂未生成实时规则诊断，请点击右上角刷新。</p>';
+
+    var deepHtml = "";
+    if (errTxt) deepHtml += '<div class="rsq-alert bad">' + esc(errTxt) + "</div>";
+    if (ai && ai.summary) {
+      var rcList = Array.isArray(ai.rootCauses) && ai.rootCauses.length
+        ? '<div class="rsq-ai-subhd">核心根因</div><ul class="rsq-ai-ul">' + ai.rootCauses.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>"
+        : "";
+      var optList = Array.isArray(ai.optimizations) && ai.optimizations.length
+        ? '<div class="rsq-ai-subhd">优先优化建议</div><div class="rsq-ai-opts">' + ai.optimizations.map(function (op) {
+            var pr = String(op.priority || "P1").toUpperCase();
+            var prCls = pr === "P0" ? "bad" : (pr === "P1" ? "warn" : "neutral");
+            return '<div class="rsq-ai-opt"><span class="rsq-pri ' + prCls + '">' + esc(pr) + '</span><div class="rsq-ai-opt-b"><b>' + esc(op.title) + "</b><p>" + esc(op.detail) + "</p></div></div>";
+          }).join("") + "</div>"
+        : "";
+      deepHtml += '<div class="rsq-ai-deep">' +
+        '<div class="rsq-ai-deep-hd"><b>✦ 深度 AI 实战复盘</b><span class="rsq-muted">' + esc(ai.engine || "前沿大模型") + " · " + esc(fmtAgo(ai.generatedAt)) + "</span></div>" +
+        '<p class="rsq-ai-sum">' + esc(ai.summary) + "</p>" +
+        rcList + optList +
+        "</div>";
+    }
+
+    return '<div class="rsq-ai-hd">' +
+      '<div class="rsq-ai-hd-l"><span class="rsq-sec-tag">02 · AI 实战诊断与优化建议</span><span class="rsq-status-txt ' + hlCls + '">' + esc(hlTxt) + "</span></div>" +
+      '<div class="rsq-ai-hd-r">' +
+      '<button type="button" class="tea-ai" data-ai-diag="' + esc(c.id) + '"' + (busy ? " disabled" : "") + ">" + (busy ? "⏳ 深度分析中…" : (ai ? "✦ 重新深度诊断" : "✦ 深度 AI 诊断")) + "</button>" +
+      (ai && ai.generatedAt ? '<span class="rsq-ai-stamp">' + esc(ai.engine || "AI") + " · " + esc(fmtAgo(ai.generatedAt)) + "</span>" : "") +
+      "</div>" +
+      "</div>" + tipsHtml + deepHtml;
+  }
+
   function renderCaseCard(c) {
     var stMeta = STATUS_META[c.status] || { label: c.status, cls: "neutral" };
+    var ob = outcomeBadgeMeta(c);
     var open = !!S.expanded[c.id];
     var lv = c.liveVault && !c.liveVault.error ? c.liveVault : null;
     var tele = c.telemetry || null;
@@ -651,15 +916,24 @@
       lv.activeOrders.GLGNS ? "g#" + lv.activeOrders.GLGNS : ""
     ].filter(Boolean).join(" · ") : "";
 
+    var svcDown = isCaseSvcDown(c);
+    var headStatusHtml = (c.status === "running" && svcDown)
+      ? '<span class="rsq-status-txt neutral">案件进行中</span><span class="rsq-sep-dot">·</span><span class="rsq-status-txt bad">⛔ 守护失联 ' + esc(fmtStaleDur(tele && tele.reportedAt)) + "</span>"
+      : '<span class="rsq-status-txt ' + stMeta.cls + '">' + (c.status === "running" ? "● " : "") + esc(stMeta.label) + "</span>";
+    // 折叠态在案头展示精简战果摘要，展开态由下方 20px「01 是否抢成功」主结论独立承担，减少信息重复
+    var headVerdictHtml = !open
+      ? '<span class="rsq-sep-dot">·</span><span class="rsq-status-txt ' + ob.cls + '" id="rsq-head-ob-' + esc(c.id) + '">' + esc(ob.short) + "</span>"
+      : "";
     var headHtml = '<div class="rsq-case-head" data-toggle="' + esc(c.id) + '" role="button" tabindex="0">' +
       '<div class="rsq-case-title">' +
       '<span class="rsq-case-id">' + esc(c.id) + "</span>" +
       "<b>" + esc(c.label) + "</b>" +
-      '<span class="rsq-status-txt ' + stMeta.cls + '">' + (c.status === "running" ? "● " : "") + esc(stMeta.label) + "</span>" +
-      '<span class="rsq-meta-plain">' + cPct + "% / " + fPct + "% 分账</span>" +
+      headStatusHtml +
+      headVerdictHtml +
+      '<span class="rsq-meta-plain">约定 ' + cPct + "% / " + fPct + "% 分账</span>" +
       "</div>" +
       '<div class="rsq-case-summary">' +
-      (lv && lv.dai !== null ? '<span class="rsq-sum-num">' + fmtN(lv.dai, 2) + " DAI</span>" : (c.estTotalDai ? '<span class="rsq-sum-num gold">估 ' + fmtN(c.estTotalDai, 0) + " DAI</span>" : "")) +
+      (lv && lv.dai !== null ? '<span class="rsq-sum-wrap"><span class="rsq-sum-lbl">金库周转</span><span class="rsq-sum-num">' + fmtN(lv.dai, 2) + " DAI</span></span>" : (c.estTotalDai ? '<span class="rsq-sum-num gold">估 ' + fmtN(c.estTotalDai, 0) + " DAI</span>" : "")) +
       '<span class="rsq-chev">' + (open ? "收起 ▴" : "展开 ▾") + "</span>" +
       "</div></div>";
 
@@ -673,8 +947,10 @@
     var fundVal = savedIn.fund !== undefined ? savedIn.fund : "100";
     var resVal = savedIn.res !== undefined ? savedIn.res : String(Math.round((lv && lv.targetReserveDai) || 250));
 
-    // Separated Funds Accounts section (Victim & Safe Client) + collapsible Technical Contracts section
+    // Order per Astra: 01 是否抢成功 → 02 AI 实战诊断与优化建议 → 资金归属账户 → 实时指标与老板控制
     var bodyHtml = '<div class="rsq-case-body">' +
+      '<section class="rsq-oc-box" id="rsq-oc-zone-' + esc(c.id) + '">' + renderOutcomeInner(c) + "</section>" +
+      '<section class="rsq-ai-box" id="rsq-ai-zone-' + esc(c.id) + '">' + renderAiDiagInner(c) + "</section>" +
       '<div class="rsq-acct-box">' +
       '<div class="rsq-acct-hd">资金归属账户（核心）</div>' +
       '<div class="rsq-acct-grid">' +
@@ -703,7 +979,7 @@
         '<div class="rsq-m"><span class="rsq-m-k">金库周转 DAI / 储备线</span><b class="rsq-m-v">' + (lv ? fmtN(lv.dai, 2) + " / " + fmtN(lv.targetReserveDai, 0) + " DAI" : "同步中…") + '</b><div class="tea-track" style="margin-top:6px"><div class="tea-fill" style="width:' + pct + '%"></div></div></div>' +
         '<div class="rsq-m"><span class="rsq-m-k">待卖代币库存</span><b class="rsq-m-v">' + (lv ? fmtN(lv.ailgns, 4) + " Ai · " + fmtN(lv.lgns, 2) + " LGNS" : "—") + '</b><span class="rsq-m-s">gLGNS ' + (lv ? fmtN(lv.glgns, 5) : "—") + " · 代付 Gas " + (lv ? fmtN(lv.sponsorDai, 2) : "—") + " DAI</span></div>" +
         '<div class="rsq-m"><span class="rsq-m-k">TWAP 与 OTC 挂单</span><b class="rsq-m-v">TWAP ' + (lv && lv.twapReady !== null ? lv.twapReady : "—") + "/3 · " + (activeOtc || "空闲待挂单") + '</b><span class="rsq-m-s">激活：' + actSt + " · OTC：" + otcSt + "</span></div>" +
-        '<div class="rsq-m"><span class="rsq-m-k">服务器守护心跳</span><b class="rsq-m-v">' + (tele ? (tele.serviceActive ? "运行中" : "已停机") + (tele.nextNonce !== null && tele.nextNonce !== undefined ? " · Nonce #" + tele.nextNonce : "") : "待接入心跳") + '</b><span class="rsq-m-s">' + (tele ? fmtAgo(tele.reportedAt) + (tele.lastTx ? ' · <a class="rsq-tx-link" href="#/scan/tx/' + esc(tele.lastTx) + '">最新交易</a>' : "") : esc(c.serviceName || "独立进程")) + "</span></div>" +
+        '<div class="rsq-m"><span class="rsq-m-k">服务器守护心跳</span><b class="rsq-m-v ' + (tele ? (svcDown || !tele.serviceActive ? "rsq-bad" : "rsq-ok") : "") + '">' + (tele ? ((svcDown || !tele.serviceActive) ? ("⛔ 守护失联 " + fmtStaleDur(tele.reportedAt)) : ("● 在线运行" + (tele.nextNonce !== null && tele.nextNonce !== undefined ? " · Nonce #" + tele.nextNonce : ""))) : "待接入心跳") + '</b><span class="rsq-m-s">' + (tele ? "最后心跳 " + fmtAgo(tele.reportedAt) + (tele.nextNonce !== null && tele.nextNonce !== undefined && (svcDown || !tele.serviceActive) ? " · Nonce #" + tele.nextNonce : "") + (tele.lastTx ? ' · <a class="rsq-tx-link" href="#/scan/tx/' + esc(tele.lastTx) + '">最新交易</a>' : "") : esc(c.serviceName || "独立进程")) + "</span></div>" +
         "</div>";
 
       bodyHtml += '<div class="rsq-ctrl-panel">' +
@@ -761,7 +1037,7 @@
     var filtered = S.filter === "all" ? S.cases : S.cases.filter(function (c) { return c.status === S.filter; });
     var filtersHtml = [
       ["all", "全部 (" + S.cases.length + ")"],
-      ["running", "运行中"],
+      ["running", "进行中"],
       ["pending_audit", "待审核"],
       ["deployed", "已部署"],
       ["paused", "已暂停"],
@@ -779,7 +1055,7 @@
     }).join("");
 
     app.innerHTML =
-      '<main class="tea-rescue">' +
+      '<main class="tea-rescue" data-nolang="1">' +
       '<section class="card rsq-top">' +
       renderCompactAdminBar() +
       '<div class="rsq-top-bar">' +
@@ -823,9 +1099,101 @@
     bindEvents();
   }
 
+  function refreshCaseZonesInPlace(cid) {
+    var c = S.cases.find(function (x) { return x.id === cid; });
+    if (!c) return;
+    var ob = outcomeBadgeMeta(c);
+    var headOb = document.getElementById("rsq-head-ob-" + cid);
+    if (headOb) {
+      headOb.className = "rsq-status-txt " + ob.cls;
+      headOb.textContent = ob.short;
+    }
+    var ocZone = document.getElementById("rsq-oc-zone-" + cid);
+    if (ocZone) {
+      ocZone.innerHTML = renderOutcomeInner(c);
+      bindOutcomeFold(ocZone);
+    }
+    var aiZone = document.getElementById("rsq-ai-zone-" + cid);
+    if (aiZone) {
+      aiZone.innerHTML = renderAiDiagInner(c);
+      bindAiDiagButtons(aiZone);
+    }
+  }
+
+  function bindOutcomeFold(scope) {
+    if (!scope) return;
+    scope.querySelectorAll("[data-ev-cid]").forEach(function (det) {
+      det.addEventListener("toggle", function () {
+        var cid = det.getAttribute("data-ev-cid");
+        if (cid) S.evOpen[cid] = !!det.open;
+      });
+    });
+  }
+
+  function runCaseAiDiagnose(cid) {
+    if (!cid || S.aiDiagBusy[cid]) return;
+    var snapCase = S.cases.find(function (x) { return x.id === cid; });
+    if (!snapCase) return;
+    var snapVer = Number(snapCase.version || 1);
+    var snapKey = [snapCase.victim, snapCase.client, snapCase.vault, snapCase.executor, snapCase.sponsor, snapCase.owner, snapCase.status].join("|");
+    var rid = S.renderId, aGen = S.authGen;
+    var seq = (S.aiDiagSeq[cid] || 0) + 1;
+    S.aiDiagSeq[cid] = seq;
+    S.aiDiagBusy[cid] = true;
+    S.aiDiagErr[cid] = "";
+    refreshCaseZonesInPlace(cid);
+    apiPost({ action: "ai_diagnose", caseId: cid, expectedVersion: snapVer }).then(function (j) {
+      if (S.aiDiagSeq[cid] === seq) S.aiDiagBusy[cid] = false;
+      if (!A.isCurrent(rid) || aGen !== S.authGen || S.aiDiagSeq[cid] !== seq) return;
+      var cur = S.cases.find(function (x) { return x.id === cid; });
+      if (!cur) return;
+      var curKey = [cur.victim, cur.client, cur.vault, cur.executor, cur.sponsor, cur.owner, cur.status].join("|");
+      var curVer = Number(cur.version || 1);
+      // 严守快照一致性：案件版本或地址/状态在诊断期间已变化，或后端判定 stale 时，禁止合并旧响应，直接触发单案同步
+      if (curVer !== snapVer || curKey !== snapKey || (j && j.stale)) {
+        S.aiDiagErr[cid] = (j && j.error) || "案件版本或地址已更新，正在同步最新状态…";
+        refreshCaseZonesInPlace(cid);
+        refreshOneCase(cid);
+        return;
+      }
+      // 统一经 mergeCaseItem(mergeOne) 按时间戳/版本/序号单调合并，严禁直接覆盖覆盖较新的实时战绩或金库读数
+      var candidate = Object.assign({}, cur, {
+        outcome: (j && j.outcome) ? j.outcome : null,
+        ruleDiag: (j && j.ruleDiag) ? j.ruleDiag : null,
+        liveVault: (j && j.liveVault && !j.liveVault.error) ? j.liveVault : null,
+        aiDiag: (j && j.ok && j.aiDiag) ? j.aiDiag : null
+      });
+      mergeCaseItem(candidate);
+      if (!j || !j.ok || !j.aiDiag) {
+        S.aiDiagErr[cid] = (j && j.error) || "深度 AI 诊断暂不可用，请稍后重试";
+      } else {
+        S.aiDiagErr[cid] = "";
+        addLog("✦ 已完成 " + cid + " 深度 AI 实战诊断（" + (j.aiDiag.engine || "AI") + "）");
+      }
+      refreshCaseZonesInPlace(cid);
+    }).catch(function () {
+      if (S.aiDiagSeq[cid] === seq) S.aiDiagBusy[cid] = false;
+      if (!A.isCurrent(rid) || aGen !== S.authGen || S.aiDiagSeq[cid] !== seq) return;
+      S.aiDiagErr[cid] = "网络异常，深度 AI 诊断未完成";
+      refreshCaseZonesInPlace(cid);
+    });
+  }
+
+  function bindAiDiagButtons(scope) {
+    if (!scope) return;
+    scope.querySelectorAll("[data-ai-diag]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var cid = btn.getAttribute("data-ai-diag");
+        if (cid) runCaseAiDiagnose(cid);
+      });
+    });
+  }
+
   function bindEvents() {
     var wc = document.getElementById("rsq-wallet-choices");
     if (wc) renderWalletChoices(wc);
+    bindOutcomeFold(A.app);
+    bindAiDiagButtons(A.app);
 
     var bc = document.getElementById("rsq-btn-conn");
     if (bc) bc.addEventListener("click", function () { connectWallet(); });
@@ -1068,12 +1436,12 @@
     var k = key();
     if (!k) {
       clearSensitiveState();
-      A.app.innerHTML = '<main class="tea-rescue"><section class="card"><h1>被盗资产抢回控制台</h1><p class="note">本页面仅限站长后台使用。请先前往 <a href="#/feedback/admin">工单后台</a> 验证一次口令后返回。</p></section></main>';
+      A.app.innerHTML = '<main class="tea-rescue" data-nolang="1"><section class="card"><h1>被盗资产抢回控制台</h1><p class="note">本页面仅限站长后台使用。请先前往 <a href="#/feedback/admin">工单后台</a> 验证一次口令后返回。</p></section></main>';
       return;
     }
     if (S.authKey && S.authKey !== k) clearSensitiveState();
     if (!S.loaded || !S.authed) {
-      A.app.innerHTML = '<main class="tea-rescue"><section class="card">' + renderCompactAdminBar() + '<h1>被盗资产抢回控制台</h1><p class="muted" style="margin-top:12px">⏳ 正在同步链上 V4 金库与案件状态…</p></section></main>';
+      A.app.innerHTML = '<main class="tea-rescue" data-nolang="1"><section class="card">' + renderCompactAdminBar() + '<h1>被盗资产抢回控制台</h1><p class="muted" style="margin-top:12px">⏳ 正在同步链上 V4 金库与案件状态…</p></section></main>';
     } else {
       paint();
     }
