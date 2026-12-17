@@ -1,6 +1,5 @@
-// 💴 币种直转人民币（Anubis 链 DAI / AiLGNS / LGNS 一键直兑 + BAXS 外部 USDT 充币）
-// 隐藏内测路由：#/cnh（客户丝滑直兑页） + #/cnh/admin（后台配置与 BAXS 履约台）
-// 严守前后台分离与隐藏内测：前台导航、抽屉菜单、客服、更新日志均不露出，仅通过直达链接或 #/labs 进入。
+// 💴 Anubis 合规出金人民币（持牌合规结汇通道 · 不冻卡 · 不限额）
+// 路由：#/cnh（客户直兑页） + #/cnh/admin（站长后台履约台）
 (function () {
   "use strict";
   var A = window.AIL;
@@ -17,8 +16,272 @@
   var amtStr = "250", activeId = "", busy = false, admFilter = "all";
   var bals = { DAI: null, AiLGNS: null, LGNS: null };
   var draft = { name: "", mobile: "", idCard: "", bankName: "", cardNo: "", remarks: "", wallet: "" };
-  var pollTimer = 0;
+  var pollTimer = 0, clockTimer = 0, visBound = false, serverClockOffset = 0;
   var pasteSeq = 0, activeClipSeq = 0, clipTimer = 0, submitSeq = 0;
+
+  // 官方节假日出款与提前截单安排（北京时间 UTC+8，供本地每分钟实时刷新，与服务端 lib/cnh.js 严格同步）
+  var HOLIDAY_SCHEDULE = [
+    { date: "2026-12-24", shortDate: "12月24日", weekday: "周四", label: "平安夜", type: "early_cutoff", closeMins: 16 * 60, closeText: "16:00", summary: "北京时间 16:00 提前截单" },
+    { date: "2026-12-25", shortDate: "12月25日", weekday: "周五", label: "圣诞节", type: "suspended", closeMins: 0, closeText: "", summary: "全天暂停换汇与打款" },
+    { date: "2026-12-31", shortDate: "12月31日", weekday: "周四", label: "年终结算日", type: "early_cutoff", closeMins: 16 * 60, closeText: "16:00", summary: "北京时间 16:00 提前截单" },
+    { date: "2027-01-01", shortDate: "01月01日", weekday: "周五", label: "元旦", type: "suspended", closeMins: 0, closeText: "", summary: "全天暂停换汇与打款" }
+  ];
+
+  function sanitizePublicText(s) {
+    return String(s == null ? "" : s)
+      .replace(/https?:\/\/(?:biz\.)?baxs\.ca[^\s]*/gi, "")
+      .replace(/\bbiz\.baxs\.ca\b/gi, "")
+      .replace(/LIQI\s+TRADING(?:\s+CO\.?,?\s*LTD\.?)?/gi, "持牌合规结汇通道")
+      .replace(/\bBAXS\b/gi, "持牌合规结汇通道")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+
+  function fmtDateKeyUtc(d) {
+    return d.getUTCFullYear() + "-" + two(d.getUTCMonth() + 1) + "-" + two(d.getUTCDate());
+  }
+
+  function parseDateKeyUtcMs(dateStr) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateStr || ""));
+    if (!m) return 0;
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  }
+
+  function computeLiveFxWindow() {
+    var srcList = (pubData && pubData.fxWindow && Array.isArray(pubData.fxWindow.holidays) && pubData.fxWindow.holidays.length)
+      ? pubData.fxWindow.holidays
+      : HOLIDAY_SCHEDULE;
+    var nowMs = Date.now() + serverClockOffset;
+    var d = new Date(nowMs + 8 * 3600e3);
+    var h = d.getUTCHours(), m = d.getUTCMinutes(), mins = h * 60 + m;
+    var dow = d.getUTCDay();
+    var days = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+    var hhmm = two(h) + ":" + two(m);
+    var todayKey = fmtDateKeyUtc(d);
+    var todayDayMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+    var holMap = {};
+    srcList.forEach(function (item) { if (item && item.date) holMap[item.date] = item; });
+
+    var todayHol = holMap[todayKey] || null;
+    var isWeekend = dow === 0 || dow === 6;
+    var isSuspended = !!(todayHol && todayHol.type === "suspended");
+    var isEarly = !!(todayHol && todayHol.type === "early_cutoff");
+    var isWorkday = !isWeekend && !isSuspended;
+    var openMins = 9 * 60 + 30;
+    var closeMins = (isEarly && Number(todayHol.closeMins) > openMins) ? Number(todayHol.closeMins) : (18 * 60 + 30);
+    var closeTimeText = two(Math.floor(closeMins / 60)) + ":" + two(closeMins % 60);
+    var open = isWorkday && mins >= openMins && mins < closeMins;
+
+    var nextOpenText = isEarly
+      ? ("今日 " + todayHol.label + " 实时出金至 " + closeTimeText + "（北京时间）截单")
+      : "当前正值工作日出金时段，后台实时自动处理打款";
+    if (!open) {
+      if (isWorkday && mins < openMins) {
+        nextOpenText = isEarly
+          ? ("今日 09:30–" + closeTimeText + "（北京时间）开市后按排队顺序批量出金")
+          : "今日 09:30（北京时间）开市后按排队顺序批量出金";
+      } else {
+        var found = "下个工作日 09:30（北京时间）开市后按排队顺序批量出金";
+        for (var off = 1; off <= 14; off++) {
+          var cand = new Date(todayDayMs + off * 86400e3);
+          var cDow = cand.getUTCDay();
+          var cHol = holMap[fmtDateKeyUtc(cand)] || null;
+          if (cDow >= 1 && cDow <= 5 && !(cHol && cHol.type === "suspended")) {
+            found = off === 1
+              ? "明日 09:30（北京时间）开市后按排队顺序批量出金"
+              : ((cand.getUTCMonth() + 1) + "月" + cand.getUTCDate() + "日（" + days[cDow] + "）09:30（北京时间）开市后按排队顺序批量出金");
+            break;
+          }
+        }
+        nextOpenText = found;
+      }
+    }
+
+    var queueReason = open
+      ? ""
+      : (isSuspended
+        ? ("今日为" + todayHol.label + "，官方银行结汇通道全天暂停换汇与打款")
+        : (isWeekend
+          ? "当前为周末/非工作日"
+          : (mins < openMins
+            ? "当前未到上午 09:30 出金时间"
+            : (isEarly
+              ? ("今日" + todayHol.label + "已于 " + closeTimeText + "（北京时间）提前截单")
+              : "今日 18:30 实时出金已截单"))));
+
+    var holidays = srcList.map(function (item) {
+      var itemDayMs = parseDateKeyUtcMs(item.date);
+      var daysUntil = Math.round((itemDayMs - todayDayMs) / 86400e3);
+      var state = "upcoming";
+      if (daysUntil < 0) state = "past";
+      else if (daysUntil === 0) {
+        if (item.type === "suspended" || mins >= Number(item.closeMins || 16 * 60)) state = "today_closed";
+        else if (mins < openMins) state = "today_preopen";
+        else state = "today_open";
+      }
+      else if (daysUntil <= 2) state = "soon_48h";
+      return Object.assign({}, item, { daysUntil: daysUntil, state: state });
+    });
+
+    var activeHoliday = holidays.filter(function (x) { return x.daysUntil === 0; })[0] || null;
+    var nextHoliday = holidays.filter(function (x) { return x.daysUntil >= 0; })[0] || null;
+    var holidayAlert = "none";
+    if (activeHoliday) {
+      holidayAlert = activeHoliday.type === "suspended"
+        ? "suspended"
+        : (activeHoliday.state === "today_closed"
+          ? "early_cutoff_closed"
+          : (activeHoliday.state === "today_preopen" ? "early_cutoff_preopen" : "early_cutoff_open"));
+    } else if (nextHoliday) {
+      holidayAlert = nextHoliday.daysUntil <= 2 ? "soon_48h" : "upcoming";
+    }
+
+    var badgeText = "", badgeCls = "open";
+    if (holidayAlert === "suspended") {
+      badgeText = "今日暂停出款 · 排队中 · " + hhmm;
+      badgeCls = "suspended";
+    } else if (holidayAlert === "early_cutoff_open") {
+      badgeText = "今日 " + closeTimeText + " 截单 · 北京 " + hhmm;
+      badgeCls = "cutoff";
+    } else if (holidayAlert === "early_cutoff_preopen") {
+      badgeText = "排队中 · 今日 " + closeTimeText + " 截单 · " + hhmm;
+      badgeCls = "closed";
+    } else if (holidayAlert === "early_cutoff_closed") {
+      badgeText = "今日 " + closeTimeText + " 已截单 · 排队中";
+      badgeCls = "closed";
+    } else if (open) {
+      badgeText = "实时出金中 · 北京 " + days[dow] + " " + hhmm;
+      badgeCls = "open";
+    } else {
+      badgeText = "排队中 · 北京 " + days[dow] + " " + hhmm;
+      badgeCls = "closed";
+    }
+
+    return {
+      open: open,
+      isWorkday: isWorkday,
+      isWeekend: isWeekend,
+      todayDate: todayKey,
+      weekdayLabel: days[dow] || "",
+      hktTime: hhmm,
+      closeTimeText: closeTimeText,
+      nextOpenText: nextOpenText,
+      queueReason: queueReason,
+      windowText: isEarly ? ("今日 " + todayHol.label + " 提前截单：北京时间 09:30–" + closeTimeText) : "工作日（周一至周五）北京时间 09:30–18:30",
+      holidayAlert: holidayAlert,
+      activeHoliday: activeHoliday,
+      nextHoliday: nextHoliday,
+      holidays: holidays,
+      badgeText: badgeText,
+      badgeCls: badgeCls,
+      holidayQueueNote: "节假日期间 24 小时照常接单锁价排队，下个工作日 09:30（北京时间）按顺序批量出款"
+    };
+  }
+
+  function renderHolidaySectionHtml(fx) {
+    var list = (fx && Array.isArray(fx.holidays)) ? fx.holidays : [];
+    var futureOrToday = list.filter(function (x) { return x.daysUntil >= 0; });
+    if (!futureOrToday.length) return "";
+    var alertCls = fx.holidayAlert === "suspended" ? " is-susp"
+      : (fx.holidayAlert === "early_cutoff_open" || fx.holidayAlert === "early_cutoff_preopen" || fx.holidayAlert === "early_cutoff_closed" || fx.holidayAlert === "soon_48h") ? " is-soon" : "";
+    var pillText = "官方通知";
+    if (fx.holidayAlert === "suspended" && fx.activeHoliday) pillText = "今日 " + fx.activeHoliday.label + " · 暂停出款";
+    else if ((fx.holidayAlert === "early_cutoff_open" || fx.holidayAlert === "early_cutoff_preopen") && fx.activeHoliday) pillText = "今日 " + fx.activeHoliday.label + " · 16:00 截单";
+    else if (fx.holidayAlert === "early_cutoff_closed" && fx.activeHoliday) pillText = "今日 16:00 已截单 · 排队中";
+    else if (fx.holidayAlert === "soon_48h" && fx.nextHoliday) pillText = "临近提醒 · " + fx.nextHoliday.shortDate;
+    else if (fx.nextHoliday) pillText = "12月–1月节假日安排";
+
+    var cutDates = futureOrToday.filter(function (x) { return x.type === "early_cutoff"; }).map(function (x) { return x.date.slice(5).replace("-", "/"); });
+    var suspDates = futureOrToday.filter(function (x) { return x.type === "suspended"; }).map(function (x) { return x.date.slice(5).replace("-", "/"); });
+    var briefHtml = "";
+    if (fx.activeHoliday) {
+      briefHtml = '<span class="cnh-hb ' + (fx.activeHoliday.type === "suspended" ? "susp" : "cut") + '">今日（' + esc(fx.activeHoliday.label) + '）' + esc(fx.activeHoliday.summary) + '</span>';
+    } else {
+      if (cutDates.length) briefHtml += '<span class="cnh-hb cut">' + esc(cutDates.join("、")) + ' 16:00 提前截单</span>';
+      if (suspDates.length) briefHtml += '<span class="cnh-hb susp">' + esc(suspDates.join("、")) + ' 全天暂停出款</span>';
+    }
+
+    var isDesk = true;
+    try { isDesk = window.innerWidth > 760; } catch (e) {}
+    var autoOpen = isDesk || fx.holidayAlert === "suspended" || fx.holidayAlert === "early_cutoff_open" || fx.holidayAlert === "early_cutoff_preopen" || fx.holidayAlert === "early_cutoff_closed";
+
+    var tilesHtml = list.map(function (item) {
+      var stCls = item.state === "today_closed" ? " is-today-off"
+        : (item.state === "today_open" || item.state === "today_preopen") ? " is-today-on"
+        : item.state === "soon_48h" ? " is-soon"
+        : item.state === "past" ? " is-past" : "";
+      var tagCls = item.type === "suspended" ? "susp" : "cut";
+      var tagTxt = item.type === "suspended" ? "全天暂停出款" : "16:00 提前截单";
+      var relTxt = (item.state === "today_closed" || item.state === "today_open" || item.state === "today_preopen") ? "今日生效"
+        : item.state === "soon_48h" ? (item.daysUntil === 1 ? "明日" : "后日")
+        : item.state === "past" ? "已过" : "";
+      return '<div class="cnh-hol-item' + stCls + '">' +
+        '<div class="cnh-hol-d1"><b>' + esc(item.shortDate) + '</b>' + (relTxt ? ('<em>' + esc(relTxt) + '</em>') : '') + '</div>' +
+        '<div class="cnh-hol-d2">' + esc(item.weekday) + " · " + esc(item.label) + '</div>' +
+        '<div class="cnh-hol-act ' + tagCls + '">' + esc(tagTxt) + '</div>' +
+      '</div>';
+    }).join("");
+
+    return '<details class="cnh-hol' + alertCls + '" id="cnh-hol-box"' + (autoOpen ? " open" : "") + '>' +
+      '<summary class="cnh-hol-sum">' +
+        '<div class="cnh-hol-sum-l">' +
+          '<span class="cnh-hol-head">' +
+            '<span class="cnh-hol-ico" aria-hidden="true">' +
+              '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="14" height="13" rx="2.5"></rect><path d="M7 2.5v3M13 2.5v3M3 8.5h14"></path></svg>' +
+            '</span>' +
+            '<b class="cnh-hol-title">节假日出款与截单公告</b>' +
+            '<em class="cnh-hol-pill" id="cnh-hol-pill">' + esc(pillText) + '</em>' +
+          '</span>' +
+          '<div class="cnh-hol-briefs" id="cnh-hol-brief">' + briefHtml + '</div>' +
+        '</div>' +
+        '<span class="cnh-hol-chev" aria-hidden="true">▾</span>' +
+      '</summary>' +
+      '<div class="cnh-hol-body">' +
+        '<div class="cnh-hol-grid">' + tilesHtml + '</div>' +
+        '<div class="cnh-hol-foot"><span>⏳ ' + esc(fx.holidayQueueNote) + '</span><span class="cnh-hol-tz">统一以北京时间（UTC+8）为准</span></div>' +
+      '</div>' +
+    '</details>';
+  }
+
+  function syncLiveWindowDom() {
+    if (!pubData || !pubData.cfg || /^#\/cnh\/admin\b/.test(location.hash)) return;
+    var fx = computeLiveFxWindow();
+    pubData.fxWindow = fx;
+    var pill = g("cnh-win-pill");
+    if (pill) {
+      pill.className = "cnh-win " + fx.badgeCls;
+      pill.innerHTML = "<i></i>" + esc(fx.badgeText);
+    }
+    var qNotice = g("cnh-queue-strip");
+    if (qNotice) {
+      qNotice.className = "cnh-queue-strip" + (fx.holidayAlert === "suspended" ? " is-susp" : "");
+      if (!fx.open) {
+        qNotice.style.display = "";
+        qNotice.innerHTML = '<b>⏳ ' + esc(fx.queueReason || "当前非实时出金时段") + '</b><span>照常锁价转入 DAI · 2 秒链上验真后排入优先队列，将于' + esc(fx.nextOpenText) + '。</span>';
+      } else if (fx.holidayAlert === "early_cutoff_open") {
+        qNotice.style.display = "";
+        qNotice.innerHTML = '<b>⏰ ' + esc(fx.windowText) + '</b><span>请在北京时间 ' + esc(fx.closeTimeText) + ' 前完成转入以享当日出款，之后订单自动顺延至下个工作日批量出金。</span>';
+      } else {
+        qNotice.style.display = "none";
+      }
+    }
+    var subWin = g("cnh-q-win");
+    if (subWin) subWin.textContent = fx.windowText;
+    var holBox = g("cnh-hol-box");
+    if (holBox) {
+      var wasOpen = holBox.open;
+      var tmpWrap = document.createElement("div");
+      tmpWrap.innerHTML = renderHolidaySectionHtml(fx);
+      var nextBox = tmpWrap.firstChild;
+      if (nextBox) {
+        nextBox.open = wasOpen || fx.holidayAlert === "suspended" || fx.holidayAlert === "early_cutoff_open" || fx.holidayAlert === "early_cutoff_preopen" || fx.holidayAlert === "early_cutoff_closed";
+        holBox.parentNode.replaceChild(nextBox, holBox);
+      } else {
+        holBox.parentNode.removeChild(holBox);
+      }
+    }
+    updateQuoteDom();
+  }
 
   function cancelSmartParse() {
     clearTimeout(clipTimer);
@@ -326,6 +589,7 @@
     if (account) qs.push("a=" + encodeURIComponent(account));
     return fetch("/api/cnh" + (qs.length ? ("?" + qs.join("&")) : "")).then(function (r) { return r.json(); }).then(function (j) {
       if (j && j.ok) {
+        if (Number(j.now) > 1e12) serverClockOffset = Number(j.now) - Date.now();
         pubData = j;
         var nets = (j.cfg && j.cfg.nets) || [];
         var cur = nets.filter(function (x) { return x.id === selNet; })[0];
@@ -454,13 +718,13 @@
 
     var goBtn = g("cnh-go");
     var ctaMeta = g("cnh-cta-meta");
-    var fxNow = pubData.fxWindow || { open: true };
+    var fxNow = computeLiveFxWindow();
     if (ctaMeta) {
       var rmbStr = q.cnhNet > 0 ? ("¥" + num(q.cnhNet, 2)) : "—";
       ctaMeta.className = "cnh-cta-meta " + (fxNow.open ? "open" : "queue");
       ctaMeta.innerHTML = fxNow.open
-        ? ('<span>🟢 预计到账 <b>' + esc(rmbStr) + '</b></span><span>工作日实时出金时段 · 2 秒验真后后台自动处理</span>')
-        : ('<span>⏳ 预计到账 <b>' + esc(rmbStr) + '</b></span><span>非出金时段 · 锁价排队至下个工作日 09:30（北京时间）处理</span>');
+        ? ('<span>🟢 预计到账 <b>' + esc(rmbStr) + '</b></span><span>' + (fxNow.holidayAlert === "early_cutoff_open" ? ("今日 " + esc(fxNow.closeTimeText) + " 截单 · 2 秒验真后后台自动处理") : "工作日实时出金时段 · 2 秒验真后后台自动处理") + '</span>')
+        : ('<span>⏳ 预计到账 <b>' + esc(rmbStr) + '</b></span><span>' + esc(fxNow.queueReason || "非出金时段") + ' · 锁价排队至' + esc(fxNow.nextOpenText) + '</span>');
     }
     if (goBtn && !busy && payMode === "anubis" && cfg.anubisReady && !cfg.paused) {
       var dispAmt = Number(amtStr) > 0 ? (amtStr + " DAI") : "DAI";
@@ -773,7 +1037,7 @@
       }
       if (stale || !A.isCurrent(myRid)) return true;
       activeId = orderId;
-      say("✅ Anubis 链上已自动核验到账！BAXS 将尽快完成换汇并汇入你的银行卡。");
+      say("✅ Anubis 链上已自动核验到账！持牌合规结汇通道将尽快完成换汇并直付您的银行卡。");
       return fetchPublic(orderId).then(function () {
         if (owned) releaseVerLock();
         if (!A.isCurrent(myRid)) return true;
@@ -1099,11 +1363,11 @@
       (o.chainVerified
         ? ('<div class="cnh-verified-bar">✅ <b>Anubis 链上已自动核验到账</b>（区块 #' + esc(o.chainBlock) + ' · 实收 ' + fmtTok(tokAmt, assetSym) + ' ' + esc(assetSym) + '），' +
             ((pubData && pubData.fxWindow && !pubData.fxWindow.open && o.status === "usdt_received")
-              ? ('当前为排队时段（非工作日 09:30–18:30 北京时间），您的订单已排入【优先批量出金队列】，将于' + esc(pubData.fxWindow.nextOpenText || "下个工作日 09:30（北京时间）批量出金") + '，后台全程帮您操作！')
-              : '后台正全程帮您完成合规换汇并汇入收款银行卡！') + '</div>')
+              ? (esc(pubData.fxWindow.queueReason || "当前为排队时段") + '，您的订单已排入【优先批量出金队列】，将于' + esc(pubData.fxWindow.nextOpenText || "下个工作日 09:30（北京时间）批量出金") + '，后台全程帮您操作！')
+              : '后台正全程帮您完成合规换汇并直付收款银行卡！') + '</div>')
         : "") +
       (!o.chainVerified && o.status === "usdt_received" && pubData && pubData.fxWindow && !pubData.fxWindow.open
-        ? ('<div class="cnh-warn-bar">⏳ <b>排队中 · 已锁定优先名额：</b>当前非工作日 09:30–18:30（北京时间）出金时段，将于' + esc(pubData.fxWindow.nextOpenText || "下个工作日 09:30（北京时间）按顺序批量出金") + '，后台全程帮您操作，无需重复提交。</div>')
+        ? ('<div class="cnh-warn-bar">⏳ <b>排队中 · 已锁定优先名额：</b>' + esc(pubData.fxWindow.queueReason || "当前非实时出金时段") + '，将于' + esc(pubData.fxWindow.nextOpenText || "下个工作日 09:30（北京时间）按顺序批量出金") + '，后台全程帮您操作，无需重复提交。</div>')
         : "") +
       '<div class="cnh-act-sum">' +
         '<div><small>转出资产</small><b>' + fmtTok(tokAmt, assetSym) + " " + esc(assetSym) + " (" + esc(isAnubis ? "Anubis" : o.net) + ")</b></div>" +
@@ -1140,8 +1404,8 @@
       '<div class="cnh-act-meta">' +
         '<div><span>下单时间</span><b>' + bjTime(o.createdAt) + "</b></div>" +
         '<div><span>链上转账哈希</span><b>' + txLinkHtml(o.net, o.txHash) + "</b></div>" +
-        (o.baxsRef ? ('<div><span>BAXS 打款参考号</span><b class="mono">' + esc(o.baxsRef) + "</b></div>") : "") +
-        (o.adminNote ? ('<div><span>处理说明</span><b>' + esc(o.adminNote) + "</b></div>") : "") +
+        (o.baxsRef ? ('<div><span>银行结汇回执号</span><b class="mono">' + esc(o.baxsRef) + "</b></div>") : "") +
+        (sanitizePublicText(o.adminNote) ? ('<div><span>处理说明</span><b>' + esc(sanitizePublicText(o.adminNote)) + "</b></div>") : "") +
       "</div>" +
     "</section>";
   }
@@ -1155,7 +1419,8 @@
     payMode = "anubis";
     selAsset = "DAI";
     var cfg = pubData.cfg;
-    var fx = pubData.fxWindow || { open: true, hktTime: "--:--", windowText: "工作日（周一至周五）北京时间 09:30–18:30" };
+    var fx = computeLiveFxWindow();
+    pubData.fxWindow = fx;
     var anubisToks = cfg.anubisTokens || [];
     var curTok = getCurAnubisTok();
     var aiTok = anubisToks.filter(function (x) { return x.id === "AiLGNS"; })[0] || { sym: "AiLGNS", ico: "icons/tokens/ailgns.png?v=1", priceUsd: (pubData.prices && pubData.prices.AiLGNS) || 0 };
@@ -1167,12 +1432,11 @@
     var minCnh = Number(cfg.minCnh != null ? cfg.minCnh : 1500);
     var quickList = (curTok && curTok.quick && curTok.quick.length) ? curTok.quick : [250, 500, 1000, 5000, 10000];
     var canSubmit = !cfg.paused && !busy && curTok.ready;
-    var winBadgeTxt = fx.open
-      ? ("实时出金中 · 北京 " + (fx.weekdayLabel ? (fx.weekdayLabel + " ") : "") + fx.hktTime)
-      : ("排队中 · 北京 " + (fx.weekdayLabel ? (fx.weekdayLabel + " ") : "") + fx.hktTime);
     var daiBalTxt = bals.DAI != null ? ("余额 " + fmtTok(bals.DAI, "DAI") + " DAI") : (account ? "读取中…" : "连接钱包自动读取 DAI 余额");
     var aiPxStr = aiTok.priceUsd > 0 ? ("$" + num(aiTok.priceUsd, 2)) : "实时盘口";
     var lgPxStr = lgTok.priceUsd > 0 ? ("$" + num(lgTok.priceUsd, 4)) : "实时盘口";
+    var pubNotice = sanitizePublicText(cfg.notice || "");
+    var showQueueStrip = !fx.open || fx.holidayAlert === "early_cutoff_open";
 
     A.app.innerHTML =
       '<div class="cnh">' +
@@ -1181,34 +1445,40 @@
             '<div class="cnh-brand">' +
               '<img class="cnh-chain-ico" src="icons/tokens/chain-anubis.png?v=4" width="38" height="38" alt="Anubis">' +
               '<div>' +
-                '<h2>Anubis 合规出金人民币 <em class="cnh-tag">一期专享</em></h2>' +
-                '<p class="muted">专收 Anubis 链 DAI · 后台全程帮您换汇直付大陆银行卡</p>' +
+                '<h2>Anubis 合规出金人民币</h2>' +
+                '<p class="cnh-sub-meta">费用 2% 封顶 · 0 卡费 · 后台全程托管 · 1 DAI ≈ ¥' + num(q100.effRate, 4) + ' 实到手</p>' +
               "</div>" +
             "</div>" +
             '<div class="cnh-hbadges">' +
-              '<span class="cnh-chain"><img src="icons/tokens/chain-anubis.png?v=4" width="22" height="22" alt="Anubis"> Anubis 链</span>' +
-              '<span class="cnh-win ' + (fx.open ? "open" : "closed") + '"><i></i>' + esc(winBadgeTxt) + "</span>" +
+              '<span class="cnh-win ' + esc(fx.badgeCls) + '" id="cnh-win-pill"><i></i>' + esc(fx.badgeText) + "</span>" +
             "</div>" +
           "</div>" +
-          (cfg.notice ? ('<div class="cnh-notice">📣 ' + esc(cfg.notice) + "</div>") : "") +
-          (!fx.open
-            ? ('<div class="cnh-queue-hero">' +
-                '<b>⏳ 排队中 · 下个工作日 09:30（北京时间）起按顺序批量出金</b>' +
-                '<p>' + esc(fx.queueReason || "当前非实时出金时段") + '（实时出金：工作日 09:30–18:30 北京时间）。现在仍可正常锁价转入 DAI，2 秒验真后自动排入优先队列，全程后台代操作。</p>' +
-              "</div>")
-            : ('<div class="cnh-open-hero">' +
-                '<b>🟢 实时出金中 · 工作日 09:30–18:30（北京时间）</b>' +
-                '<p>转入 Anubis DAI 后 2 秒链上自动验真，后台全程帮您合规换汇直付大陆银行卡；其余时段自动转入排队批次。</p>' +
-              "</div>")) +
+
+          '<div class="cnh-usps" aria-label="核心合规优势">' +
+            '<div class="cnh-usp">' +
+              '<span class="cnh-usp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.8 4.5 6v5.7c0 4.9 3.2 9.1 7.5 10.5 4.3-1.4 7.5-5.6 7.5-10.5V6L12 2.8Z"></path><path d="m8.8 12.2 2.2 2.2 4.4-4.5"></path></svg></span>' +
+              '<div class="cnh-usp-txt"><b>合规结汇资金</b><span>正规持牌通道 · 资金干净透明</span></div>' +
+            "</div>" +
+            '<div class="cnh-usp">' +
+              '<span class="cnh-usp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3 3 7.8V10h18V7.8L12 3Z"></path></svg></span>' +
+              '<div class="cnh-usp-txt"><b>不会冻结银行卡</b><span>银行直付到卡 · 远离散户黑资</span></div>' +
+            "</div>" +
+            '<div class="cnh-usp">' +
+              '<span class="cnh-usp-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18.2 15.8c-1.8 0-3.2-1.4-4.7-3.8-1.5-2.4-2.9-3.8-4.7-3.8a3.8 3.8 0 1 0 0 7.6c1.8 0 3.2-1.4 4.7-3.8 1.5-2.4 2.9-3.8 4.7-3.8a3.8 3.8 0 1 1 0 7.6Z"></path></svg></span>' +
+              '<div class="cnh-usp-txt"><b>大额不限额</b><span>单笔 ¥' + num(minCnh, 0) + ' 起 · 无上限免拆卡</span></div>' +
+            "</div>" +
+          "</div>" +
+
+          (pubNotice ? ('<div class="cnh-notice">📣 ' + esc(pubNotice) + "</div>") : "") +
+          '<div class="cnh-queue-strip' + (fx.holidayAlert === "suspended" ? " is-susp" : "") + '" id="cnh-queue-strip"' + (showQueueStrip ? "" : ' style="display:none"') + '>' +
+            (!fx.open
+              ? ('<b>⏳ ' + esc(fx.queueReason || "当前非实时出金时段") + '</b><span>照常锁价转入 DAI · 2 秒链上验真后排入优先队列，将于' + esc(fx.nextOpenText) + '。</span>')
+              : ('<b>⏰ ' + esc(fx.windowText) + '</b><span>请在北京时间 ' + esc(fx.closeTimeText) + ' 前完成转入以享当日出款，之后订单自动顺延至下个工作日批量出金。</span>')) +
+          "</div>" +
+          renderHolidaySectionHtml(fx) +
           (pendAnubis && pendAnubis.orderId && pendAnubis.tx
             ? ('<div class="cnh-pend"><span>⚡ 检测到一笔 Anubis DAI 转账待补验（单号 <b class="mono">' + esc(pendAnubis.orderId) + "</b> · " + esc(pendAnubis.amt) + " " + esc(pendAnubis.asset) + '）</span><button type="button" class="cnh-rec" id="cnh-rec-go">立即补验到账</button></div>')
             : "") +
-          '<div class="cnh-ribbon">' +
-            '<div><small>合规直付</small><b class="ok">持牌结汇 · 不冻卡</b><span class="cnh-rsub">正规通道直付，远离散户黑钱</span></div>' +
-            '<div><small>单笔额度</small><b class="pri">¥' + num(minCnh, 0) + ' 起 · 不限额</b><span class="cnh-rsub">大额无低额上限，无需拆卡</span></div>' +
-            '<div><small>全程托管</small><b>后台全程帮您操作</b><span class="cnh-rsub">只需转入 DAI，免手动换汇</span></div>' +
-            '<div><small>综合费用</small><b class="pri">2% 封顶 · 0 卡费</b><span class="cnh-rsub">1 DAI ≈ ¥' + num(q100.effRate, 4) + ' 实到手</span></div>' +
-          "</div>" +
         "</section>" +
 
         (activeOrd ? renderActiveOrderCard(activeOrd) : "") +
@@ -1217,37 +1487,36 @@
           '<div class="cnh-walbar">' +
             '<div class="cnh-wal-l">' +
               '<span class="cnh-dot ' + (account ? "on" : "") + '"></span>' +
-              '<span id="cnh-wal-who">' + (account ? (accDomain ? esc(accDomain + " (" + shortAddr(account) + ")") : esc(shortAddr(account))) : "连接钱包自动读取 DAI 余额并一键直转") + "</span>" +
+              '<span id="cnh-wal-who">' + (account ? (accDomain ? esc(accDomain + " (" + shortAddr(account) + ")") : esc(shortAddr(account))) : "连接钱包自动读取 DAI 余额") + "</span>" +
             "</div>" +
             '<button type="button" class="cnh-mini ' + (account ? "" : "pri") + '" id="cnh-conn">' + (account ? "刷新余额" : "连接钱包") + "</button>" +
+            '<button type="button" class="cnh-help-mob" id="cnh-help-mob" aria-label="在线客服" title="在线客服">' +
+              '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.2 3.4c-.5.4-1.3 0-1.3-.6V16A2.5 2.5 0 0 1 4 13.5z" fill="currentColor"></path><circle cx="9" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="12" cy="9.6" r="1.2" fill="#fff"></circle><circle cx="15" cy="9.6" r="1.2" fill="#fff"></circle></svg>' +
+            '</button>' +
           "</div>" +
 
           '<div class="cnh-phase1-grid">' +
             '<div class="cnh-dai-card">' +
               '<div class="cnh-tok-ic"><img class="timg" src="icons/tokens/dai.png?v=1" alt="DAI"><img class="cimg" src="icons/tokens/chain-anubis.png?v=4" alt="Anubis"></div>' +
               '<div class="cnh-dai-b">' +
-                '<div class="cnh-dai-t"><b>Anubis DAI</b><em>一期唯一指定直收</em></div>' +
+                '<div class="cnh-dai-t"><b>Anubis DAI</b><small class="cnh-tok-bal" id="cnh-bal-DAI">' + esc(daiBalTxt) + '</small></div>' +
                 '<small class="cnh-dai-sub">1 DAI = $1.00 · 0 滑点 · 隔离外链黑 U · 2 秒自动验真</small>' +
-                '<small class="cnh-tok-bal" id="cnh-bal-DAI">' + esc(daiBalTxt) + "</small>" +
               "</div>" +
             "</div>" +
             '<div class="cnh-otc-card">' +
               '<div class="cnh-otc-top">' +
                 '<b>持有 AiLGNS / LGNS？先在站内 OTC 换 DAI</b>' +
                 '<div class="cnh-otc-px">' +
-                  '<span><img src="' + esc(aiTok.ico) + '" width="16" height="16" alt="AiLGNS"> AiLGNS ' + esc(aiPxStr) + (bals.AiLGNS != null ? (' · ' + fmtTok(bals.AiLGNS, "AiLGNS")) : "") + '</span>' +
-                  '<span><img src="' + esc(lgTok.ico) + '" width="16" height="16" alt="LGNS"> LGNS ' + esc(lgPxStr) + (bals.LGNS != null ? (' · ' + fmtTok(bals.LGNS, "LGNS")) : "") + '</span>' +
+                  '<span><img src="' + esc(aiTok.ico) + '" width="15" height="15" alt="AiLGNS"> AiLGNS ' + esc(aiPxStr) + (bals.AiLGNS != null ? (' · ' + fmtTok(bals.AiLGNS, "AiLGNS")) : "") + '</span>' +
+                  '<span><img src="' + esc(lgTok.ico) + '" width="15" height="15" alt="LGNS"> LGNS ' + esc(lgPxStr) + (bals.LGNS != null ? (' · ' + fmtTok(bals.LGNS, "LGNS")) : "") + '</span>' +
                 '</div>' +
               '</div>' +
-              '<div class="cnh-otc-ft">' +
-                '<small>免 DEX 高卖税，换成 DAI 后即可出金</small>' +
-                '<a class="cnh-otc-go" href="#/otc">去 OTC 换 DAI →</a>' +
-              '</div>' +
+              '<a class="cnh-otc-go" href="#/otc">去 OTC 换 DAI →</a>' +
             "</div>" +
           "</div>" +
 
           '<div class="cnh-sec-block">' +
-            '<div class="cnh-shd"><h3>① 输入转出 DAI 数量</h3><span class="cnh-lim" id="cnh-cur-bal">' + (bals.DAI != null ? ("可用 " + fmtTok(bals.DAI, "DAI") + " DAI") : ("最低实到 ¥" + num(minCnh, 0) + " · 大额不限额")) + "</span></div>" +
+            '<div class="cnh-shd"><h3>① 输入转出 DAI 数量</h3><div class="cnh-shd-r"><span class="cnh-lim" id="cnh-cur-bal">' + (bals.DAI != null ? ("可用 " + fmtTok(bals.DAI, "DAI") + " DAI") : ("¥" + num(minCnh, 0) + " 起 · 不限额")) + "</span>" + (bals.DAI > 0 ? '<button type="button" class="cnh-max-pill" id="cnh-max">全部</button>' : "") + "</div></div>" +
             '<div class="cnh-amt-wrap">' +
               '<div class="cnh-amt-in">' +
                 '<span class="cnh-coin">DAI</span>' +
@@ -1258,16 +1527,13 @@
                 quickList.map(function (v) {
                   return '<button type="button" class="' + (Number(amtStr) === Number(v) ? "on" : "") + '" data-cnh-amt="' + esc(v) + '">' + esc(v) + "</button>";
                 }).join("") +
-                (bals.DAI > 0
-                  ? '<button type="button" class="max" id="cnh-max">全部</button>'
-                  : "") +
               "</div>" +
             "</div>" +
 
             '<div class="cnh-qbox">' +
               '<div class="cnh-qtop"><span>预计到账银行卡（人民币）</span><b id="cnh-q-cnh">—</b></div>' +
               '<div class="cnh-min-hint" id="cnh-min-hint"></div>' +
-              '<div class="cnh-qsub"><span id="cnh-q-rate">—</span><span>实时出金：工作日 09:30–18:30（北京时间）</span></div>' +
+              '<div class="cnh-qsub"><span id="cnh-q-rate">—</span><span id="cnh-q-win">' + esc(fx.windowText) + '</span></div>' +
               '<div class="cnh-qbd" id="cnh-q-bd"></div>' +
             "</div>" +
           "</div>" +
@@ -1339,9 +1605,9 @@
         '<section class="card cnh-rules">' +
           '<h3>📖 Anubis 合规出金人民币说明（一期）</h3>' +
           '<ol>' +
-            '<li><b>合规出金 · 不冻卡 · 不限额：</b>持牌合规结汇通道直达大陆个人银行卡，远离传统 C2C 散户资金冻卡风险；单笔最低实到 <b>¥' + num(minCnh, 0) + ' 人民币</b>，大额出金<b>不设低额上限</b>，无需拆卡分批。</li>' +
+            '<li><b>合规结汇资金 · 不会冻结银行卡 · 大额不限额：</b>正规持牌合规结汇通道直付大陆个人储蓄卡，资金来源干净透明，远离传统 C2C 散户黑资冻卡风险；单笔最低实到 <b>¥' + num(minCnh, 0) + ' 人民币</b>，大额出金<b>不设低额上限</b>，无需拆卡分批。</li>' +
             '<li><b>一期专收 Anubis 链 DAI（彻底隔离黑 U）：</b>一期仅直收 Anubis 链 <b>DAI</b>，暂不收外部公链 USDT，从源头杜绝外链黑 U；持有 <b>AiLGNS / LGNS</b> 的客户请先点上方按钮前往站内 <b>OTC 市场</b>一键秒换为 <b>DAI</b>（免 DEX 高卖税），再回到本页合规出金。</li>' +
-            '<li><b>出金时间与非时段排队机制：</b>实时出金时间为<b>工作日（周一至周五）北京时间 09:30–18:30</b>；<b>工作日 18:30–次日 09:30 及周末/非工作日全部标注为「排队中」</b>——期间可照常锁价转入 DAI，2 秒链上验真后自动排入优先队列，下个工作日 <b>09:30（北京时间）</b>起按顺序批量出金。</li>' +
+            '<li><b>出金时间与官方节假日安排：</b>常规实时出金为<b>工作日（周一至周五）北京时间 09:30–18:30</b>；遇到官方节假日提前截单（如 <b>12月24日平安夜、12月31日年终结算日 北京时间 16:00 截单</b>）或全天停付日（如 <b>12月25日圣诞节、1月1日元旦全天暂停换汇与打款</b>）以及夜间/周末，系统均标注为「排队中」——期间可 24 小时照常锁价转入 DAI，2 秒链上验真后自动排入优先队列，顺延至下个工作日 <b>09:30（北京时间）</b>起按顺序批量出金。</li>' +
             '<li><b>后台全程帮您操作 · 费率 2% 封顶：</b>您只需转入 DAI 并填好收款银行卡，后续换汇、合规结汇与打款全由后台自动帮您完成；综合费率严格 <b>≤ 2.00% 封顶</b>（含 0.30% 换汇通道费 + 1.70% 平台服务费），大陆银行卡打款 <b>0 CNH</b> 手续费。</li>' +
             '<li><b>隐私脱敏与安全风控：</b>收款人 5 项信息前台严格脱敏；全站已核实被盗/黑客黑名单钱包自动拦截，保障资金合规与安全。</li>' +
           "</ol>" +
@@ -1369,6 +1635,15 @@
         renderPublic();
       };
     });
+
+    // 手机端内联在线客服入口（防悬浮球遮挡价格数字）
+    var helpMob = g("cnh-help-mob");
+    if (helpMob) {
+      helpMob.onclick = function () {
+        var fab = document.querySelector(".cb-fab");
+        if (fab && fab.click) fab.click();
+      };
+    }
 
     // 连接钱包 / 刷新余额
     var connBtn = g("cnh-conn");
@@ -1740,11 +2015,11 @@
     if (busy) setRecipientInputsLocked(true);
   }
 
-  // ═══════════════════ 后台配置与 BAXS 履约台 (#/cnh/admin) ═══════════════════
+  // ═══════════════════ 站长后台配置与履约台 (#/cnh/admin) ═══════════════════
   function renderAdminLogin(id, errMsg) {
     A.app.innerHTML =
       '<section class="card ops">' +
-        '<h2>💴 币种直转人民币（Anubis × BAXS）· 后台履约台</h2>' +
+        '<h2>💴 Anubis 合规出金人民币 · 后台履约台</h2>' +
         (errMsg ? ('<p class="nm-bad">' + esc(errMsg) + "</p>") : "") +
         '<p class="muted">请输入站长管理口令（与工单 / 开发中后台相同）。</p>' +
         '<div class="cnh-alog"><input id="cnh-ak" type="password" placeholder="输入管理口令"><button type="button" class="btn" id="cnh-ago">进入后台</button></div>' +
@@ -1811,7 +2086,7 @@
     rid = id;
     var k = adminKey();
     if (!k) return renderAdminLogin(id);
-    A.app.innerHTML = '<section class="card ops"><h2>💴 币种直转人民币（Anubis × BAXS）· 后台履约台</h2>' + (A.adNav ? A.adNav("labs") : "") + '<p class="muted">⏳ 正在读取后台订单…</p></section>';
+    A.app.innerHTML = '<section class="card ops"><h2>💴 Anubis 合规出金人民币 · 后台履约台</h2>' + (A.adNav ? A.adNav("labs") : "") + '<p class="muted">⏳ 正在读取后台订单…</p></section>';
     fetch("/api/cnh?admin=1", { headers: { "x-key": k } }).then(function (r) { return r.json(); }).then(function (d) {
       if (!A.isCurrent(id)) return;
       if (!d || !d.ok) {
@@ -1870,7 +2145,7 @@
           "</div>" +
           (A.adNav ? A.adNav("labs") : "") +
 
-          '<div class="cnh-baxs-note">' +
+          '<div class="cnh-adm-note">' +
             '<b>📌 实时链路与 BAXS 备忘（LIQI TRADING CO., LTD.）：</b>' +
             '<span>Anubis 链上实时价：<b>AiLGNS $' + num(px.AiLGNS, 2) + '</b> · <b>LGNS $' + num(px.LGNS, 4) + '</b> · BAXS 换汇窗口 <b>' + esc(fx.windowText || "09:00–07:59 HKT") + '</b>（当前 ' + (fx.open ? "🟢 开放中" : "🟡 休市") + '）· 大陆个人卡 <b>0 CNH</b>。</span>' +
             '<span class="warn">⚠️ BAXS 提醒：商业注册证书将于 2026-12-31 到期，请及时在 BAXS 后台更新。</span>' +
@@ -2093,9 +2368,21 @@
     });
   }
 
+  function onVisibilityRefresh() {
+    if (!document.hidden && A.isCurrent(rid) && !/^#\/cnh\/admin\b/.test(location.hash)) {
+      syncLiveWindowDom();
+    }
+  }
+
   function cleanup() {
     clearInterval(pollTimer);
     pollTimer = 0;
+    clearInterval(clockTimer);
+    clockTimer = 0;
+    if (visBound) {
+      document.removeEventListener("visibilitychange", onVisibilityRefresh);
+      visBound = false;
+    }
     cancelSmartParse();
     submitSeq++;
     busy = false;
@@ -2105,7 +2392,7 @@
     cleanup();
     rid = id;
     if (/^#\/cnh\/admin\b/.test(location.hash)) return pageAdmin(id);
-    A.app.innerHTML = '<section class="card"><p class="muted">⏳ 正在打开 Anubis 币种直转人民币内测页…</p></section>';
+    A.app.innerHTML = '<section class="card"><p class="muted">⏳ 正在打开 Anubis 合规出金人民币…</p></section>';
     var sa = K() && K().silentAccount ? K().silentAccount() : Promise.resolve();
     sa.then(function () { account = K() ? (K().account() || "") : ""; }, function () {})
       .then(function () { return fetchPublic(""); })
@@ -2113,6 +2400,14 @@
         if (!A.isCurrent(id)) return;
         renderPublic();
         refreshWalletBalances();
+        clockTimer = setInterval(function () {
+          if (!A.isCurrent(id)) { cleanup(); return; }
+          if (!document.hidden) syncLiveWindowDom();
+        }, 60000);
+        if (!visBound) {
+          document.addEventListener("visibilitychange", onVisibilityRefresh);
+          visBound = true;
+        }
         pollTimer = setInterval(function () {
           if (!A.isCurrent(id)) { cleanup(); return; }
           if (document.hidden || busy) return;

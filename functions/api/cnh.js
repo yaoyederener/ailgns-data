@@ -40,6 +40,7 @@ import {
   normalizeChainTx,
   validateRecipient,
   maskOrderPublic,
+  sanitizePublicCnhText,
   makeOrderId,
   buildCnhOrderSignText,
   round2,
@@ -535,7 +536,7 @@ function buildPublicCfg(cfg, prices, includeAdminAddrs) {
     anyUsdtReady: false,
     anyNetReady: anubisReady,
     paused: cfg.paused,
-    notice: cfg.notice,
+    notice: includeAdminAddrs ? cfg.notice : sanitizePublicCnhText(cfg.notice),
     updatedAt: cfg.updatedAt
   };
 }
@@ -1535,7 +1536,7 @@ export async function onRequestPost({ request, env }) {
             await saveOrder(kv, db, order, false, true);
             const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
             if (notifyWal) {
-              const msg = "✅ 订单 " + order.id + " 人民币 ¥" + order.actualCnh.toFixed(2) + " 已汇出至你的 " + (order.recipient ? order.recipient.bankName : "银行卡") + "（BAXS 参考号：" + order.baxsRef + "），请查收！";
+              const msg = "✅ 订单 " + order.id + " 人民币 ¥" + order.actualCnh.toFixed(2) + " 已通过持牌合规结汇通道汇出至您的 " + (order.recipient ? order.recipient.bankName : "银行卡") + "（结汇回执号：" + order.baxsRef + "），请查收！";
               try { await pushInbox(kv, notifyWal, "sys", msg, "#/cnh"); } catch (e) {}
             }
           }
@@ -1602,7 +1603,7 @@ export async function onRequestPost({ request, env }) {
 
         const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
         if (notifyWal) {
-          const msg = "✅ 订单 " + order.id + " 人民币 ¥" + order.actualCnh.toFixed(2) + " 已汇出至你的 " + (order.recipient ? order.recipient.bankName : "银行卡") + "（BAXS 参考号：" + effRef + "），请查收！";
+          const msg = "✅ 订单 " + order.id + " 人民币 ¥" + order.actualCnh.toFixed(2) + " 已通过持牌合规结汇通道汇出至您的 " + (order.recipient ? order.recipient.bankName : "银行卡") + "（结汇回执号：" + effRef + "），请查收！";
           try { await pushInbox(kv, notifyWal, "sys", msg, "#/cnh"); } catch (e) {}
         }
         return J({ ok: true, order });
@@ -1638,7 +1639,7 @@ export async function onRequestPost({ request, env }) {
 
       const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
       if (notifyWal && effRef && !prevRef) {
-        const msg = "🏦 订单 " + order.id + " 已提交 BAXS 银行汇款（参考号 " + effRef + "），银行正在清算打款，到账后将第一时间通知你。";
+        const msg = "🏦 订单 " + order.id + " 已提交持牌银行合规结汇打款（回执号 " + effRef + "），银行正在清算直付，到账后将第一时间通知您。";
         try { await pushInbox(kv, notifyWal, "sys", msg, "#/cnh"); } catch (e) {}
       }
       if (effBaxsStatus && /reject|return|fail|cancel|doc|hold/i.test(effBaxsStatus)) {
@@ -2127,11 +2128,12 @@ export async function onRequestPost({ request, env }) {
       const assetLabel = (order.tokenAmt || order.usdt) + " " + (order.asset || "USDT");
       let msg = "";
       if (nextStatus === "usdt_received") {
-        msg = "💴 订单 " + order.id + " 的 " + assetLabel + " 已确认到账，正在通过 BAXS 安排人民币打款至你的银行卡。";
+        msg = "💴 订单 " + order.id + " 的 " + assetLabel + " 已确认到账，正在通过持牌合规结汇通道安排人民币直付至您的银行卡。";
       } else if (nextStatus === "done") {
-        msg = "✅ 订单 " + order.id + " 人民币 ¥" + Number(order.actualCnh || 0).toFixed(2) + " 已汇出至你的 " + (order.recipient ? order.recipient.bankName : "银行卡") + (order.baxsRef ? ("（BAXS 参考号：" + order.baxsRef + "）") : "") + "，请查收！";
+        msg = "✅ 订单 " + order.id + " 人民币 ¥" + Number(order.actualCnh || 0).toFixed(2) + " 已通过持牌合规结汇通道汇出至您的 " + (order.recipient ? order.recipient.bankName : "银行卡") + (order.baxsRef ? ("（结汇回执号：" + order.baxsRef + "）") : "") + "，请查收！";
       } else if (nextStatus === "refunded") {
-        msg = "↩️ 订单 " + order.id + " 已处理退回 " + assetLabel + (order.adminNote ? ("：" + order.adminNote) : "") + "。";
+        const safeNote = sanitizePublicCnhText(order.adminNote || "");
+        msg = "↩️ 订单 " + order.id + " 已处理退回 " + assetLabel + (safeNote ? ("：" + safeNote) : "") + "。";
       }
       if (msg) {
         try { await pushInbox(kv, notifyWal, "sys", msg, "#/cnh"); } catch (e) {}

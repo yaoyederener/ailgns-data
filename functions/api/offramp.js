@@ -29,7 +29,7 @@ const DEFAULT_CFG = {
     note: "支持 Fast Card 消费卡绑微信/支付宝，以及合规汇款至全球主流个人/企业银行账户。"
   },
   enterprise: {
-    baxsStatus: "账户已过审，待开通开发者 API 与大陆 CNH 通道",
+    baxsStatus: "已开通 Anubis 链 DAI 合规结汇直付大陆银行卡通道（单笔 ¥1,500 起 · 不限额）",
     kunStatus: "KYB 审核中（过审后开放 USD / CAD / EUR / GBP / HKD / AUD / JPY / SGD / AED 9 币种电汇）",
     interlaceStatus: "二期白标 AiLGNS Card（CaaS 发卡 API）商务接洽中",
     thunesStatus: "远期全球 140 国直连备选（商务已提交，后续配合 FINTRAC MSB）"
@@ -105,10 +105,19 @@ export async function onRequestGet(ctx) {
   const key = ctx.request.headers.get("x-key") || u.searchParams.get("key") || "";
   const stored = kv ? await kv.get("offramp:cfg", "json").catch(() => null) : null;
   const cfg = mergeCfg(stored);
+  const isAdmin = keyOk(env, key);
+  const outCfg = isAdmin
+    ? cfg
+    : Object.assign({}, cfg, {
+        notice: String(cfg.notice || "").replace(/\bBAXS\b/gi, "持牌合规结汇通道"),
+        enterprise: Object.assign({}, cfg.enterprise, {
+          baxsStatus: String((cfg.enterprise && cfg.enterprise.baxsStatus) || "").replace(/\bBAXS\b/gi, "持牌合规结汇通道")
+        })
+      });
   return json({
     ok: true,
-    cfg,
-    isAdmin: keyOk(env, key),
+    cfg: outCfg,
+    isAdmin,
     updatedAt: cfg.updatedAt
   });
 }

@@ -93,7 +93,7 @@
         note: "支持 Fast Card 消费卡绑微信/支付宝，以及合规汇款至全球主流个人/企业银行账户。"
       },
       enterprise: {
-        baxsStatus: "账户已过审，待开通开发者 API 与大陆 CNH 通道",
+        baxsStatus: "已开通 Anubis 链 DAI 合规结汇直付大陆银行卡通道（单笔 ¥1,500 起 · 不限额）",
         kunStatus: "KYB 审核中（过审后开放 9 国主流法币电汇）",
         interlaceStatus: "二期白标 AiLGNS Card（CaaS 发卡 API）商务接洽中",
         thunesStatus: "远期全球 140 国直连备选"
@@ -284,9 +284,9 @@
             '<div class="of-panel' + (state.tab === "ent" ? "" : " of-hide") + '" data-of-panel="ent">' +
               '<div class="of-ent-grid">' +
                 '<article class="of-ent">' +
-                  '<div class="of-ent-h"><b>🏛️ BAXS · 大陆银行卡 CNH 结汇</b><span>已有企业户</span></div>' +
-                  '<p>支持 USDT → USD → CNH 结汇到中国大陆银行卡（单笔 / 批量 500 笔），大额需配贸易/服务支撑凭证。</p>' +
-                  '<div class="of-ent-st">📌 当前进度：' + esc(ent.baxsStatus || "") + "</div>" +
+                  '<div class="of-ent-h"><b>🏛️ 持牌合规结汇通道 · 大陆银行卡 CNH 直付</b><span>合规不冻卡 · 不限额</span></div>' +
+                  '<p>正规持牌合规结汇资金直付中国大陆个人储蓄卡，不会冻结银行卡、单笔 ¥1,500 起大额不限额，后台全程代操作。</p>' +
+                  '<div class="of-ent-st">📌 当前进度：' + esc(String(ent.baxsStatus || "").replace(/\bBAXS\b/gi, "持牌合规结汇通道")) + "</div>" +
                 '</article>' +
                 '<article class="of-ent">' +
                   '<div class="of-ent-h"><b>🌐 KUN · 全球 9 国主流法币电汇</b><span>KYB 审核中</span></div>' +
