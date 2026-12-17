@@ -994,8 +994,8 @@
   var DIR = { "🔓": "in", "🌀": "trade", "🪙": "in", "🤖": "trade",  "📥": "in", "🏆": "in", "🎁": "in", "↩️": "in", "💸": "out", "📤": "out", "🔥": "out", "🛒": "trade", "💰": "trade", "✅": "trade", "⇄": "trade", "🔄": "trade", "🔁": "trade", "❌": "bad" };
   function rowHtml(a, row) {
     var r = row.wait ? { ico: "⏳", text: "这一笔的币还没读到（这个钱包记录多，正在往前翻）· 点右边「详情」能看完整明细" } : translate(a, row), tg = tagOf(r), money = row.wait || (row.tr && row.tr.length) || (row.tx && row.tx.value && Number(row.tx.value) > 0) || /收到|付出|转出|转入|买入|卖出|成交|退回|注册|续费/.test(r.text); // 工单 #559
-    var hRef = "#/scan/" + row.h + (/^0x[0-9a-f]{40}$/i.test(a) ? "/" + a.toLowerCase() : "");
-    return '<div class="lg-row" data-h="' + esc(String(row.h || "").toLowerCase()) + '" data-kind="' + (r.cls ? "money" : money ? "money" : "other") + (r.cls ? '" data-cls="' + r.cls : "") + (DIR[r.ico] ? '" data-dir="' + DIR[r.ico] : "") + '"><span class="lg-ico">' + r.ico + '</span><div class="lg-main"><span class="lg-tag lg-k-' + tg[1] + '">' + tg[0] + '</span><div class="lg-txt">' + r.text + '</div><small>' + bj(row.t) + '</small></div><a class="lg-link" href="' + hRef + '" title="看详情">详情 ›</a></div>';
+    var hRef = "#/scan/" + row.h + (/^0x[0-9a-f]{40}$/i.test(a) ? "/" + a.toLowerCase() : ""), otcFill = /卖单成交|买单成交/.test(r.text);
+    return '<div class="lg-row" data-h="' + esc(String(row.h || "").toLowerCase()) + '" data-kind="' + (r.cls ? "money" : money ? "money" : "other") + (r.cls ? '" data-cls="' + r.cls : "") + (DIR[r.ico] ? '" data-dir="' + DIR[r.ico] : "") + (otcFill ? '" data-otcfill="1' : "") + '"><span class="lg-ico">' + r.ico + '</span><div class="lg-main"><span class="lg-tag lg-k-' + tg[1] + '">' + tg[0] + '</span><div class="lg-txt">' + r.text + '</div><small>' + bj(row.t) + '</small></div><a class="lg-link" href="' + hRef + '" title="看详情">详情 ›</a></div>';
   }
   // 站长 2026-11-11：流水不要全折叠，先露最新 5 条，其余点「展开」再看
   function clipLg(box) {
@@ -1023,24 +1023,65 @@
   var OTC_M = { "0x4e730be6d46be71223ded5a32dc45799f6d4bc15": { sym: "AiLGNS", dec: 18 }, "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818": { sym: "LGNS", dec: 9 }, "0x2b0ab121d60f823fffc4cef75af26055df388e2b": { sym: "gLGNS", dec: 18 },
     "0xfeeaa5f8a104836d15b492399b2ea587a41c4771": { sym: "LP", dec: 18 }, "0x0fddaa1a312699b2ae43e2b43d8f7595087e21d0": { sym: "RM", dec: 9 }, "0x5449ad74dd30360ee2f77e0a82a69053e3c48993": { sym: "fLGNS", dec: 18 } };
   var OTC_EV = { created: "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff", filled: "0x69c74c6fcd53500d036d8a37cc9514fb69b660b99d36728e8aba82e7a53b055d", closed: "0xec091cd14d8a8ba29bf6a14340c9c648295a414a131bd9ad694b621358842776" };
+  // 只跳过挂单成千上万的自动化机器人 / 奖池 / 旧分账合约；人工运营与合伙人钱包照常按「一单一行」合并分笔成交（工单 #1024）
+  var NO_GRP = { "0x06cc2a46d7ad17496c2de9c61362808e06b44437": 1, "0x89dd06754bb239b6c4c92bc47c8fa72889084e27": 1, "0x728f7ecb50760d4655b71753b58dd478c09646c2": 1,
+    "0x99f47ca8e7ed873e01a337aefc5b75f5328d2da3": 1, "0xeee877c1b6285b82890bdcd027d2715f658ecf23": 1, "0xcc274e07847a6a86917b6ccd4e67706170d4036f": 1 };
   var ordCache = {}, ordById = {}, lastListHash = "", lastListAddr = "";
-  function logsQ(q) { return viaProxy("/api?module=logs&action=getLogs&fromBlock=0&toBlock=latest&" + q).then(function (j) { return Array.isArray(j && j.result) ? j.result : []; }); }
+  function logsQ(q, tries, fromBlk) {
+    var left = tries == null ? 2 : tries, fb = fromBlk == null ? 0 : fromBlk;
+    return viaProxy("/api?module=logs&action=getLogs&fromBlock=" + fb + "&toBlock=latest&" + q).then(function (j) {
+      if (j && Array.isArray(j.result)) return j.result;
+      if (left > 0) return new Promise(function (ok) { setTimeout(ok, 650 * (3 - left)); }).then(function () { return logsQ(q, left - 1, fb); });
+      return [];
+    }, function (e) {
+      if (left > 0) return new Promise(function (ok) { setTimeout(ok, 650 * (3 - left)); }).then(function () { return logsQ(q, left - 1, fb); });
+      throw e;
+    });
+  }
+  function logsAllQ(q) {
+    var out = [], seen = {};
+    function step(fb, n) {
+      return logsQ(q, 2, fb).then(function (ls) {
+        ls.forEach(function (l) {
+          var k = String(l.transactionHash || "").toLowerCase() + ":" + String(l.logIndex != null ? l.logIndex : "");
+          if (seen[k]) return; seen[k] = 1; out.push(l);
+        });
+        if (ls.length < 1000 || n >= 4) return out;
+        var last = parseInt(ls[ls.length - 1].blockNumber, 16);
+        return step(last > fb ? last : fb + 1, n + 1);
+      });
+    }
+    return step(0, 1);
+  }
   function wds(d) { return String(d || "").slice(2).match(/.{64}/g) || []; }
   function ordMake(otc, l) { var w = wds(l.data); return { otc: otc, id: BigInt(l.topics[1]).toString(), maker: "0x" + String((l.topics || [])[2] || "").slice(-40).toLowerCase(), h: String(l.transactionHash).toLowerCase(), ts: Number(l.timeStamp || 0) * 1000, sell: !!w[0] && w[0].slice(-1) === "1", give: BigInt("0x" + (w[1] || "0")), want: BigInt("0x" + (w[2] || "0")), exp: Number(BigInt("0x" + (w[3] || "0"))) }; }
-  function ordersOf(otc, a) { // 这个钱包在这个市场挂过的所有单（新的在后）
+  function ordersOf(otc, a) { // 这个钱包在这个市场挂过的所有单（新的在后；超过 1000 条自动向后翻页防截断最新挂单）
     var k = otc + ":" + a;
-    return ordCache[k] || (ordCache[k] = logsQ("address=" + otc + "&topic0=" + OTC_EV.created + "&topic2=0x" + u256(a) + "&topic0_2_opr=and").then(function (ls) {
-      return ls.map(function (l) { var o = ordMake(otc, l); ordById[otc + ":" + o.id] = ordById[otc + ":" + o.id] || o; return ordById[otc + ":" + o.id]; });
+    return ordCache[k] || (ordCache[k] = logsAllQ("address=" + otc + "&topic0=" + OTC_EV.created + "&topic2=0x" + u256(a) + "&topic0_2_opr=and").then(function (ls) {
+      var seen = {}, res = [];
+      ls.forEach(function (l) {
+        var o = ordMake(otc, l), idK = otc + ":" + o.id;
+        if (seen[idK]) return; seen[idK] = 1;
+        ordById[idK] = ordById[idK] || o;
+        res.push(ordById[idK]);
+      });
+      return res;
     }, function (e) { delete ordCache[k]; throw e; }));
   }
-  function ordEvents(o) { // 这张单的每一笔成交、怎么结束的
+  function ordEvents(o) { // 这张单的每一笔成交、怎么结束的（遇到上游偶发限流返回空数组时绝不缓存脏空结果）
     return o.evp || (o.evp = logsQ("address=" + o.otc + "&topic1=0x" + u256(o.id)).then(function (ls) {
+      if (!ls.length) { delete o.evp; return null; }
       o.fills = []; o.closed = null;
-      ls.forEach(function (l) {
+      var seenF = {};
+      ls.forEach(function (l, idx) {
         var t0 = String(l.topics[0]).toLowerCase(), w = wds(l.data), h = String(l.transactionHash).toLowerCase(), ts = Number(l.timeStamp || 0) * 1000;
-        if (t0 === OTC_EV.filled) o.fills.push({ h: h, ts: ts, tk: "0x" + String((l.topics || [])[2] || "").slice(-40).toLowerCase(), amt: BigInt("0x" + w[0]), paid: BigInt("0x" + w[1]), left: BigInt("0x" + w[3]) });
-        else if (t0 === OTC_EV.closed) o.closed = { h: h, ts: ts, back: BigInt("0x" + w[0]), exp: !!w[1] && w[1].slice(-1) === "1" };
+        var blk = parseInt(l.blockNumber || "0", 16) || 0, li = parseInt(l.logIndex || "0", 16) || idx;
+        if (t0 === OTC_EV.filled) {
+          var fk = h + ":" + li; if (seenF[fk]) return; seenF[fk] = 1;
+          o.fills.push({ h: h, ts: ts, blk: blk, li: li, tk: "0x" + String((l.topics || [])[2] || "").slice(-40).toLowerCase(), amt: BigInt("0x" + w[0]), paid: BigInt("0x" + w[1]), left: BigInt("0x" + w[3]) });
+        } else if (t0 === OTC_EV.closed) o.closed = { h: h, ts: ts, back: BigInt("0x" + w[0]), exp: !!w[1] && w[1].slice(-1) === "1" };
       });
+      o.fills.sort(function (x, y) { return (x.ts - y.ts) || (x.blk - y.blk) || (x.li - y.li); });
       return o;
     }, function (e) { delete o.evp; throw e; }));
   }
@@ -1079,14 +1120,50 @@
     if (!cur || rows.length <= 6) return rows.join("");
     return rows.map(function (r, i) { if (i < 5 || o.fills[i].h === cur) return r; hid++; return r.replace('<a class="lg-of"', '<a class="lg-of" hidden'); }).join("") + (hid ? '<button type="button" class="lg-ofm">再看 ' + hid + " 笔 ▾</button>" : "");
   }
-  function ordPaint(box, o) { // 账本里：挂单那一行写上结果；属于这张单的成交行收进来
-    var row = box.querySelector('.lg-row[data-h="' + o.h + '"]'); if (!row || !o.fills) return;
-    var s = ordSum(o), key = o.id + ":" + s.n + ":" + (o.closed ? 1 : 0);
+  function ordPaint(box, o, a) { // 账本里：挂单那一行写上结果；属于这张单的成交行全部收进这一行（跨页成交也自动合成一张主单行）
+    if (!o || !o.fills) return;
+    var s = ordSum(o), lf = null, at = null;
+    for (var fi = o.fills.length - 1; fi >= 0; fi--) {
+      var candF = o.fills[fi];
+      if (candF.h === o.h) continue;
+      var candEl = box.querySelector('.lg-row[data-h="' + candF.h + '"]');
+      if (candEl) { lf = candF; at = candEl; break; }
+    }
+    var row = box.querySelector('.lg-row[data-h="' + o.h + '"]');
+    var maskedTeam = !!(a && TEAM[a] && !isMe(a));
+    if (!row) {
+      // 挂单本身已翻到更早的页，但它的几笔成交在当前页：在最新成交位置合成一张干净主单行，避免多笔分单刷屏（工单 #1024）
+      if (!at || !s.n) return;
+      var hRef = "#/scan/" + o.h + (/^0x[0-9a-f]{40}$/i.test(a || "") ? "/" + String(a).toLowerCase() : "");
+      var baseTxt = maskedTeam
+        ? (o.sell ? "<b>挂单调节盘口</b>，存入 " + fmtN(s.give, s.sym) + " 到 OTC 托管合约" : "<b>挂买单托底</b>，存入 " + fmtN(s.give, "DAI") + " 到 OTC 托管合约")
+        : (o.sell ? "在 OTC <b>挂单卖出</b> " + fmtN(s.give, s.sym) : "在 OTC <b>挂单买入</b>，锁定 " + fmtN(s.give, "DAI"));
+      var synth = document.createElement("div");
+      synth.className = "lg-row";
+      synth.setAttribute("data-h", o.h);
+      synth.setAttribute("data-kind", "money");
+      synth.setAttribute("data-dir", "trade");
+      synth.setAttribute("data-ord-synth", "1");
+      synth.innerHTML = '<span class="lg-ico">' + (s.all ? "✅" : "🔄") + '</span><div class="lg-main"><span class="lg-tag lg-k-' + (s.all ? (o.sell ? "sell" : "buy") : "wait") + '">' + (o.sell ? "卖单" : "买单") + (s.all ? " · 已成交" : " · 部分成交") + '</span><div class="lg-txt">' + baseTxt + '</div><small>' + (o.ts ? bj(o.ts) : "") + '</small></div><a class="lg-link" href="' + hRef + '" title="看详情">详情 ›</a>';
+      at.parentNode.insertBefore(synth, at);
+      row = synth;
+    }
+    var key = o.id + ":" + s.n + ":" + (o.closed ? 1 : 0);
     if (row.getAttribute("data-ord") === key) return;
     row.setAttribute("data-ord", key);
-    var tg = row.querySelector(".lg-tag"); if (tg && s.n) tg.textContent = (o.sell ? "卖单" : "买单") + (s.all ? " · 已成交" : " · 部分成交");
-    // 单子已经结束：不再写「等买家 / 等卖家来成交」。整句重写（不在原文上删字：英文 / 韩文版这时已经翻译过了，删不到），翻译程序会再翻一遍新写的这句
-    var tx = row.querySelector(".lg-txt"); if (tx && !s.open) tx.innerHTML = o.sell ? "在 OTC <b>挂单卖出</b> " + fmtN(s.give, s.sym) : "在 OTC <b>挂单买入</b>，锁定 " + fmtN(s.give, "DAI");
+    var tg = row.querySelector(".lg-tag");
+    if (tg && s.n) {
+      tg.textContent = (o.sell ? "卖单" : "买单") + (s.all ? " · 已成交" : " · 部分成交");
+      tg.className = "lg-tag lg-k-" + (s.all ? (o.sell ? "sell" : "buy") : "wait");
+    }
+    if (s.n) {
+      var ic = row.querySelector(".lg-ico");
+      if (ic) ic.textContent = s.all ? "✅" : "🔄";
+      row.setAttribute("data-dir", "trade");
+    }
+    // 单子已经结束：不再写「等买家 / 等卖家来成交」。整句重写（保留外部视角下的运营婉转文案），翻译程序会再翻一遍新写的这句
+    var tx = row.querySelector(".lg-txt");
+    if (tx && !s.open && !maskedTeam) tx.innerHTML = o.sell ? "在 OTC <b>挂单卖出</b> " + fmtN(s.give, s.sym) : "在 OTC <b>挂单买入</b>，锁定 " + fmtN(s.give, "DAI");
     var old = row.querySelector(".lg-ord"); if (old) old.remove();
     var el = document.createElement("div"); el.className = "lg-ord";
     el.innerHTML = "<div>" + ordLine(o, s) + "</div>" + (s.n ? '<button type="button" class="lg-ofb">' + (s.n > 1 ? "分 " + s.n + " 笔成交 · 看明细 ▾" : "看成交明细 ▾") + '</button><div class="lg-ofl" hidden>' + ordFills(o, s, "", o.maker) + "</div>" : "");
@@ -1096,24 +1173,69 @@
     o.fills.forEach(function (f) { if (f.h === o.h) return; box.querySelectorAll('.lg-row[data-h="' + f.h + '"]').forEach(function (r) { r.classList.add("lg-grp"); }); }); // 成交行收进挂单那一行
     /* 站长 2026-12-01：还是「一张挂单一行」，但这一行排到最后一笔成交的时间上。以前留在挂单那天：11-30 21:29 成交到账的 1720 DAI 要往回翻到 11-29 那一行里才看得到，
        客户顺着时间看，只看到前面接别人买单的 1188，以为卖单只回来 1188。时间写「几点成交 · 几点挂出」 */
-    var lf = o.fills.filter(function (f) { return f.h !== o.h; }).slice(-1)[0], at = lf && box.querySelector('.lg-row[data-h="' + lf.h + '"]');
     if (at && at !== row && at.parentNode === row.parentNode) {
       at.parentNode.insertBefore(row, at);
-      var tm = row.querySelector(".lg-main > small"); if (tm && lf.ts) tm.textContent = bj(lf.ts) + (s.n > 1 ? " 最后一笔成交" : " 成交") + (o.ts ? " · " + bj(o.ts) + " 挂出" : "");
+      var tm = row.querySelector(".lg-main > small"); if (tm && lf && lf.ts) tm.textContent = bj(lf.ts) + (s.n > 1 ? " 最后一笔成交" : " 成交") + (o.ts ? " · " + bj(o.ts) + " 挂出" : "");
     }
   }
   function ordGroup(a, box, rows) {
-    if (TEAM[a] || (A.BOT && a === A.BOT) || C.fast === a || C.pool === a) return; // 机器人 / 运营 / 奖池：挂单太多，不做
+    if (NO_GRP[a] || (A.BOT && a === A.BOT) || C.fast === a || C.pool === a) return; // 自动化做市机器人 / 奖池 / 旧合约：挂单太多，不做
+    var seq = Number(box.getAttribute("data-ord-seq") || 0) + 1;
+    box.setAttribute("data-ord-seq", String(seq));
+    var alive = function () { return box.isConnected && box.getAttribute("data-ord-seq") === String(seq); };
+    var hasUnmergedFill = function () { return !!box.querySelector('.lg-row[data-otcfill="1"]:not(.lg-grp)'); };
     var mk = {};
-    rows.forEach(function (r) { var t = r.tx, to = t && t.to && String(t.to.hash || "").toLowerCase(); if (to && OTC_M[to] && String(t.from && t.from.hash || "").toLowerCase() === a) mk[to] = 1; });
-    Object.keys(mk).forEach(function (otc) {
-      ordersOf(otc, a).then(function (os) {
-        var hit = os.filter(function (o) { return box.querySelector('.lg-row[data-h="' + o.h + '"]'); }).slice(-20); // 只管已经显示出来的挂单，最多 20 张
-        return Promise.all(hit.map(function (o) { return ordEvents(o).catch(function () { return null; }); })).then(function () {
-          hit.forEach(function (o) { ordPaint(box, o); });
-          if (box.id === "sc-lg") clipLg(box);
+    rows.forEach(function (r) {
+      var t = r.tx, to = t && t.to && String(t.to.hash || "").toLowerCase();
+      if (to && OTC_M[to] && String(t.from && t.from.hash || "").toLowerCase() === a) mk[to] = 1;
+      (r.tr || []).forEach(function (x) {
+        var fx = x && x.from && String(x.from.hash || "").toLowerCase(), tx2 = x && x.to && String(x.to.hash || "").toLowerCase();
+        if (fx && OTC_M[fx]) mk[fx] = 1;
+        if (tx2 && OTC_M[tx2]) mk[tx2] = 1;
+      });
+    });
+    // 按限流友好方式（最新单优先、最大并发 2）逐单拉取并立即合并，避免 20 路并发触发上游 429 导致分单漏合（工单 #1024）
+    function runQueue(list, limit, worker) {
+      var idx = 0, workers = [];
+      for (var w = 0; w < Math.min(limit, list.length); w++) {
+        workers.push((function next() {
+          if (!alive() || idx >= list.length) return Promise.resolve();
+          var item = list[idx++];
+          return Promise.resolve().then(function () { return worker(item); }).catch(function () {}).then(next);
+        })());
+      }
+      return Promise.all(workers);
+    }
+    function processMarket(otc) {
+      if (!alive()) return Promise.resolve();
+      return ordersOf(otc, a).then(function (os) {
+        if (!alive() || !os || !os.length) return;
+        var hit = os.filter(function (o) { return box.querySelector('.lg-row[data-h="' + o.h + '"]'); }).slice(-20);
+        // 若当前页还有未合并的卖/买单成交（挂单本身在更早页），补充核对不在当前页的最近 6 张挂单
+        if (hasUnmergedFill()) {
+          var seenH = {}; hit.forEach(function (o) { seenH[o.h] = 1; });
+          os.filter(function (o) { return !seenH[o.h]; }).slice(-6).forEach(function (o) { seenH[o.h] = 1; hit.push(o); });
+        }
+        if (!hit.length) return;
+        hit.sort(function (x, y) { return (y.ts || 0) - (x.ts || 0); });
+        return runQueue(hit, 2, function (o) {
+          return ordEvents(o).then(function (res) {
+            if (!alive() || !res) return;
+            ordPaint(box, res, a);
+            if (box.id === "sc-lg") clipLg(box);
+          });
         });
       }).catch(function () { /* 读不到：照旧一笔一行 */ });
+    }
+    var primary = Object.keys(mk);
+    runQueue(primary, 2, processMarket).then(function () {
+      if (!alive() || !hasUnmergedFill()) return;
+      // 跨页兜底：当前页全是成交行、挂单在更早页且首屏未出现该市场合约时，逐个核查其余 OTC 市场并在全部合并后立即停止
+      var rest = Object.keys(OTC_M).filter(function (otc) { return !mk[otc]; });
+      return runQueue(rest, 1, function (otc) {
+        if (!alive() || !hasUnmergedFill()) return;
+        return processMarket(otc);
+      });
     });
   }
   // 交易详情页：这笔是挂单 → 列出每一笔成交和合计；这笔是某张挂单的一笔成交 → 优先只聚焦当前视角钱包自己的挂单，把同笔一键扫单里的他人记录收进折叠区（工单 #823）
