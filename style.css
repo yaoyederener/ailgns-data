@@ -14058,14 +14058,31 @@ html.night body:has(.cnh) .tabs a i { background: rgba(124, 58, 237, .35) !impor
 .cnh-f2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: 100%; min-width: 0; }
 .cnh-fields label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 14px; font-weight: 700; color: #3b2569; min-width: 0; }
 .cnh-fields label i { font-style: normal; color: #dc2626; }
-.cnh-fields input, .cnh-smart-box textarea { height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #ded9eb; background: #faf8ff; color: #2e1065; font-size: 15px; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
-.cnh-fields input:focus, .cnh-smart-box textarea:focus { outline: none; border-color: #7135e8; background: #fff; box-shadow: 0 0 0 3px rgba(113, 53, 232, .12); }
+.cnh-fields input:not([type="checkbox"]), .cnh-smart-box textarea { height: 48px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #ded9eb; background: #faf8ff; color: #2e1065; font-size: 15px; width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; user-select: text; -webkit-user-select: text; -webkit-touch-callout: default; }
+.cnh-fields input:not([type="checkbox"]):focus, .cnh-smart-box textarea:focus { outline: none; border-color: #7135e8; background: #fff; box-shadow: 0 0 0 3px rgba(113, 53, 232, .12); }
 .cnh-in-wrap { position: relative; display: flex; align-items: center; width: 100%; min-width: 0; }
 .cnh-in-wrap input { padding-right: 68px; }
 .cnh-pin { position: absolute; right: 6px; margin: 0; height: auto; box-shadow: none; min-width: 54px; min-height: 36px; padding: 4px 10px; border-radius: 9px; border: 1px solid #ded9eb; background: #fff; color: #5b21b6; font-size: 13px; font-weight: 800; cursor: pointer; transition: transform .1s ease, background .15s ease; }
 .cnh-pin:active { transform: scale(.96); }
 .cnh-pin:hover { background: #f3ecff; }
 .cnh-smart-box { padding: 13px 14px; border-radius: 12px; background: #f8f6fe; border: 1px dashed #c4b5e8; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; width: 100%; min-width: 0; }
+.cnh-saved-box { padding: 11px 13px; border-radius: 12px; background: linear-gradient(135deg, #f3fdf7 0%, #f6f3ff 100%); border: 1.5px solid #a7f3d0; display: grid; gap: 8px; width: 100%; min-width: 0; }
+.cnh-saved-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.cnh-saved-hd b { font-size: 13.5px; font-weight: 800; color: #065f46; line-height: 1.4; }
+.cnh-saved-cnt { font-size: 12px; font-weight: 700; color: #5b4b8a; padding: 2px 8px; border-radius: 999px; background: rgba(255, 255, 255, .85); border: 1px solid #d8cef5; }
+.cnh-saved-list { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.cnh-saved-chip { display: inline-flex; align-items: stretch; border-radius: 11px; border: 1.5px solid #d8cef5; background: #fff; overflow: hidden; max-width: 100%; transition: border-color .15s ease, box-shadow .15s ease; }
+.cnh-saved-chip.on { border-color: #10b981; background: #ecfdf5; box-shadow: 0 3px 10px rgba(16, 185, 129, .14); }
+.cnh-saved-use { margin: 0; height: auto; box-shadow: none; min-height: 36px; padding: 6px 12px; border: none; background: transparent; color: #2e1065; font-size: 13px; font-weight: 800; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: transform .1s ease, background .15s ease; }
+.cnh-saved-chip.on .cnh-saved-use { color: #065f46; }
+.cnh-saved-use:active { transform: scale(.97); }
+.cnh-saved-del { margin: 0; height: auto; box-shadow: none; min-width: 34px; min-height: 36px; padding: 0 8px; border: none; border-left: 1px solid #ede7fc; background: transparent; color: #8c7db5; font-size: 14px; font-weight: 800; cursor: pointer; transition: background .15s ease, color .15s ease; }
+.cnh-saved-del:hover { background: #fef2f2; color: #b91c1c; }
+.cnh-saved-del.armed { background: #dc2626; color: #fff; font-size: 12px; padding: 0 9px; }
+.cnh-rec-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: #faf8ff; border: 1px solid #e7e0fa; margin-top: 2px; }
+.cnh-save-chk { display: inline-flex !important; align-items: center; gap: 8px; flex-direction: row !important; font-size: 13px; font-weight: 700; color: #4c1d95; cursor: pointer; min-height: 36px; margin: 0; }
+.cnh-save-chk input[type="checkbox"] { width: 18px !important; height: 18px !important; min-width: 18px; padding: 0 !important; margin: 0; accent-color: #7135e8; border-radius: 5px; cursor: pointer; flex: none; }
+.cnh-rec-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cnh-smart-hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; min-width: 0; }
 .cnh-smart-hd b { font-size: 14px; font-weight: 800; color: #3b0764; line-height: 1.45; }
 .cnh-smart-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -14162,7 +14179,7 @@ html.night body:has(.cnh) .tabs a i { background: rgba(124, 58, 237, .35) !impor
 html.night .cnh-hero { background: linear-gradient(155deg, #102520 0%, #16112b 58%, #1e1538 100%); border-color: rgba(52, 211, 153, .28); }
 html.night .cnh-act { background: linear-gradient(180deg, rgba(6, 78, 59, .26) 0%, rgba(24, 19, 48, .92) 70%); border-color: rgba(52, 211, 153, .38); }
 html.night .cnh-brand h2, html.night .cnh-ribbon b, html.night .cnh-act-hd b, html.night .cnh-act-sum b, html.night .cnh-shd h3, html.night .cnh-amt-in input, html.night .cnh-net, html.night .cnh-qbd b, html.night .cnh-orow, html.night .cnh-rules h3, html.night .cnh-akpis b, html.night .cnh-asec h3, html.night .cnh-rec-grid b { color: #f5f3ff; }
-html.night .cnh-ribbon > div, html.night .cnh-act-sum > div, html.night .cnh-steps > div, html.night .cnh-amt-in, html.night .cnh-qchips button, html.night .cnh-net, html.night .cnh-bridge-tip, html.night .cnh-fields input, html.night .cnh-bk, html.night .cnh-lk input, html.night .cnh-mini, html.night .cnh-orow, html.night .cnh-akpis > div, html.night .cnh-af input, html.night .cnh-aord, html.night .cnh-aord-amt, html.night .cnh-rec-grid > div, html.night .cnh-cp1, html.night .cnh-aord-done input, html.night .cnh-txbox input { background: rgba(24, 19, 48, .85); border-color: rgba(167, 139, 250, .28); color: #f5f3ff; }
+html.night .cnh-ribbon > div, html.night .cnh-act-sum > div, html.night .cnh-steps > div, html.night .cnh-amt-in, html.night .cnh-qchips button, html.night .cnh-net, html.night .cnh-bridge-tip, html.night .cnh-fields input:not([type="checkbox"]), html.night .cnh-bk, html.night .cnh-lk input, html.night .cnh-mini, html.night .cnh-orow, html.night .cnh-akpis > div, html.night .cnh-af input, html.night .cnh-aord, html.night .cnh-aord-amt, html.night .cnh-rec-grid > div, html.night .cnh-cp1, html.night .cnh-aord-done input, html.night .cnh-txbox input { background: rgba(24, 19, 48, .85); border-color: rgba(167, 139, 250, .28); color: #f5f3ff; }
 html.night .cnh-qbox { background: linear-gradient(135deg, rgba(6, 78, 59, .36) 0%, rgba(76, 29, 149, .3) 100%); border-color: rgba(52, 211, 153, .38); }
 html.night .cnh-qtop span, html.night .cnh-qtop b { color: #6ee7b7; }
 html.night .cnh-qsub, html.night .cnh-qbd, html.night .cnh-rules ol, html.night .cnh-adm-note, html.night .cnh-aord-amt { color: #d8d0f8; }
@@ -14181,7 +14198,7 @@ html.night .cnh-ftabs button.on { background: rgba(124, 58, 237, .42); color: #f
   .cnh-ribbon, .cnh-akpis, .cnh-steps, .cnh-act-sum, .cnh-rec-grid, .cnh-bot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cnh-nets, .cnh-toks, .cnh-f2, .cnh-a2, .cnh-a3, .cnh-aord-done, .cnh-mode-tabs { grid-template-columns: 1fr; }
   .cnh-qchips { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .cnh-fields input, .cnh-smart-box textarea, .cnh-txbox input, .cnh-lk input, .cnh-af input, .cnh-aord-done input, .cnh-alog input { font-size: 16px; }
+  .cnh-fields input:not([type="checkbox"]), .cnh-smart-box textarea, .cnh-txbox input, .cnh-lk input, .cnh-af input, .cnh-aord-done input, .cnh-alog input { font-size: 16px; }
   .cnh-qtop b { font-size: 24px; }
   .cnh-lk { width: 100%; }
   .cnh-lk input { flex: 1 1 auto; width: auto; }
@@ -14262,6 +14279,18 @@ html.night .cnh-rsub, html.night .cnh-otc-ft small, html.night .cnh-brand p { co
 html.night .cnh-amt-eq, html.night .cnh-tok-bal { color: #b8add8; }
 html.night .cnh-hol-item { border-color: rgba(251, 191, 36, .16); }
 html.night .cnh-smart-box { background: rgba(34, 24, 68, .75); border-color: rgba(167, 139, 250, .42); }
+html.night .cnh-saved-box { background: linear-gradient(135deg, rgba(6, 78, 59, .34) 0%, rgba(46, 16, 101, .34) 100%); border-color: rgba(52, 211, 153, .42); }
+html.night .cnh-saved-hd b { color: #6ee7b7; }
+html.night .cnh-saved-cnt { background: rgba(24, 19, 48, .85); border-color: rgba(167, 139, 250, .34); color: #ddd6fe; }
+html.night .cnh-saved-chip { background: rgba(24, 19, 48, .9); border-color: rgba(167, 139, 250, .34); }
+html.night .cnh-saved-chip.on { background: rgba(6, 78, 59, .45); border-color: #34d399; }
+html.night .cnh-saved-use { color: #f5f3ff; }
+html.night .cnh-saved-chip.on .cnh-saved-use { color: #6ee7b7; }
+html.night .cnh-saved-del { border-left-color: rgba(167, 139, 250, .24); color: #c4b5fd; }
+html.night .cnh-saved-del:hover { background: rgba(185, 28, 28, .28); color: #fecaca; }
+html.night .cnh-saved-del.armed { background: #dc2626; color: #fff; }
+html.night .cnh-rec-foot { background: rgba(24, 19, 48, .82); border-color: rgba(167, 139, 250, .28); }
+html.night .cnh-save-chk { color: #ede9fe; }
 html.night .cnh-smart-hd b { color: #f5f3ff; }
 html.night .cnh-smart-box textarea { background: rgba(18, 14, 38, .9); border-color: rgba(167, 139, 250, .32); color: #f5f3ff; }
 html.night .cnh-pin { background: rgba(46, 16, 101, .75); border-color: rgba(167, 139, 250, .38); color: #e9d5ff; }
@@ -14366,7 +14395,12 @@ html.night .cnh-help-mob { background: rgba(124, 58, 237, .28); border-color: rg
   .cnh-qtop b { font-size: 26px; white-space: nowrap; }
   .cnh-qbd > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; }
   .cnh-smart-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-  .cnh-smart-acts .cnh-mini, .cnh-walbar .cnh-mini, .cnh-lk .cnh-mini, .cnh-otc-go, .cnh-bk, .cnh-min-fill { min-height: 44px; }
+  .cnh-smart-acts .cnh-mini, .cnh-walbar .cnh-mini, .cnh-lk .cnh-mini, .cnh-otc-go, .cnh-bk, .cnh-min-fill, .cnh-rec-acts .cnh-mini { min-height: 44px; }
+  .cnh-saved-use { min-height: 44px; padding: 6px 12px; }
+  .cnh-saved-del { min-width: 44px; min-height: 44px; }
+  .cnh-rec-foot { flex-direction: column; align-items: stretch; gap: 8px; }
+  .cnh-save-chk { min-height: 44px; }
+  .cnh-rec-acts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
   .cnh-pin { min-width: 56px; min-height: 40px; }
   .cnh-in-wrap input { padding-right: 72px; }
   .cnh-otc-go { width: 100%; }

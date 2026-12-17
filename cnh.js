@@ -6,6 +6,9 @@
   var K = function () { return A.otcKit; };
   var LS_ORDS = "cnh_my_orders_v1";
   var LS_PEND = "cnh_pend_anubis_v1";
+  var LS_CARDS = "cnh_saved_cards_v1";
+  var LS_REM_PREF = "cnh_rem_pref_v1";
+  var SS_DRAFT = "cnh_draft_sess_v1";
   var DEFAULT_ANUBIS_WAL = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
   var ANUBIS_DAI_ADDR = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
 
@@ -16,6 +19,7 @@
   var amtStr = "250", activeId = "", busy = false, admFilter = "all";
   var bals = { DAI: null, AiLGNS: null, LGNS: null };
   var draft = { name: "", mobile: "", idCard: "", bankName: "", cardNo: "", remarks: "", wallet: "" };
+  var rememberCard = true, rememberPrefTouched = false, userClearedDraft = false, delArmIdx = -1, delArmTimer = 0;
   var pollTimer = 0, clockTimer = 0, visBound = false, serverClockOffset = 0;
   var pasteSeq = 0, activeClipSeq = 0, clipTimer = 0, submitSeq = 0;
 
@@ -294,12 +298,12 @@
     var cfg = pubData && pubData.cfg;
     var tok = getCurAnubisTok();
     var canSub = !!(cfg && !cfg.paused && tok && tok.ready);
-    ["cnh-amt", "cnh-max", "cnh-fill-min", "cnh-smart-in", "cnh-name", "cnh-mob", "cnh-idcard", "cnh-bank", "cnh-card", "cnh-rem", "cnh-wal", "cnh-smart-paste", "cnh-pay-now"].forEach(function (eid) {
+    ["cnh-amt", "cnh-max", "cnh-fill-min", "cnh-smart-in", "cnh-name", "cnh-mob", "cnh-idcard", "cnh-bank", "cnh-card", "cnh-rem", "cnh-wal", "cnh-smart-paste", "cnh-pay-now", "cnh-save-chk", "cnh-save-now", "cnh-clear-rec"].forEach(function (eid) {
       if (g(eid)) g(eid).disabled = !!locked;
     });
     if (g("cnh-go")) g("cnh-go").disabled = !!locked || !canSub;
     if (g("cnh-go-manual")) g("cnh-go-manual").disabled = !!locked || !canSub;
-    Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-paste], [data-cnh-bk], [data-cnh-amt]"), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-paste], [data-cnh-bk], [data-cnh-amt], [data-cnh-card-idx], [data-cnh-del-idx]"), function (b) {
       b.disabled = !!locked;
     });
   }
@@ -373,6 +377,214 @@
     if (g("cnh-card")) draft.cardNo = g("cnh-card").value;
     if (g("cnh-rem")) draft.remarks = g("cnh-rem").value;
     if (g("cnh-wal")) draft.wallet = g("cnh-wal").value;
+  }
+
+  function loadRememberPref() {
+    if (rememberPrefTouched) return rememberCard;
+    try {
+      var v = localStorage.getItem(LS_REM_PREF);
+      return v === "0" ? false : true;
+    } catch (e) { return rememberCard; }
+  }
+  function saveRememberPref(on) {
+    rememberPrefTouched = true;
+    rememberCard = !!on;
+    try { localStorage.setItem(LS_REM_PREF, rememberCard ? "1" : "0"); } catch (e) {}
+    if (!rememberCard) clearSessionDraft();
+  }
+  function sanitizeSavedCard(raw) {
+    if (!raw || typeof raw !== "object") return null;
+    var name = cleanSingleField("name", raw.name || "");
+    var mobile = cleanSingleField("mobile", raw.mobile || "");
+    var idCard = cleanSingleField("idCard", raw.idCard || "");
+    var bankName = cleanPasteStr(raw.bankName || "")
+      .replace(/^(?:收款银行|开户银行|开户网点|开户行|所属银行|银行名称|银行)\s*[:：]\s*/, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 40);
+    var cardNo = cleanSingleField("cardNo", raw.cardNo || "");
+    var remarks = cleanPasteStr(raw.remarks || "").trim().slice(0, 60);
+    if (!/^[\u4e00-\u9fa5·]{2,20}$/.test(name)) return null;
+    if (!/^1[3-9]\d{9}$/.test(mobile)) return null;
+    if (!/^\d{17}[\dX]$/.test(idCard)) return null;
+    if (bankName.length < 2) return null;
+    if (!/^\d{12,22}$/.test(cardNo)) return null;
+    return {
+      name: name,
+      mobile: mobile,
+      idCard: idCard,
+      bankName: bankName,
+      cardNo: cardNo,
+      remarks: remarks,
+      updatedAt: Number(raw.updatedAt) || Date.now()
+    };
+  }
+  function loadSavedCards() {
+    try {
+      var arr = JSON.parse(localStorage.getItem(LS_CARDS) || "[]");
+      if (!Array.isArray(arr)) return [];
+      var out = [], seen = {};
+      arr.forEach(function (item) {
+        var c = sanitizeSavedCard(item);
+        if (c && !seen[c.cardNo]) {
+          seen[c.cardNo] = true;
+          out.push(c);
+        }
+      });
+      out.sort(function (a, b) { return (b.updatedAt || 0) - (a.updatedAt || 0); });
+      return out.slice(0, 5);
+    } catch (e) { return []; }
+  }
+  function saveCardLocal(rec) {
+    var c = sanitizeSavedCard(rec);
+    if (!c) return false;
+    c.updatedAt = Date.now();
+    var list = loadSavedCards().filter(function (x) { return x.cardNo !== c.cardNo; });
+    list.unshift(c);
+    try {
+      localStorage.setItem(LS_CARDS, JSON.stringify(list.slice(0, 5)));
+      return true;
+    } catch (e) { return false; }
+  }
+  function deleteSavedCard(cardNo) {
+    var target = cleanSingleField("cardNo", cardNo || "");
+    if (!target) return false;
+    var list = loadSavedCards().filter(function (x) { return x.cardNo !== target; });
+    try {
+      if (!list.length) localStorage.removeItem(LS_CARDS);
+      else localStorage.setItem(LS_CARDS, JSON.stringify(list));
+      return true;
+    } catch (e) { return false; }
+  }
+  function maskSavedCardLabel(c) {
+    var nm = c && c.name ? (c.name.slice(0, 1) + "*") : "*";
+    var bkRaw = String((c && c.bankName) || "");
+    var bk = bkRaw === "中国银行" ? "中行" : bkRaw.replace(/^中国/, "").replace(/银行$/, "");
+    if (!bk) bk = bkRaw.slice(0, 6);
+    var tail = c && c.cardNo ? c.cardNo.slice(-4) : "****";
+    return nm + " · " + bk + " " + tail;
+  }
+  function hasDraftRecipient() {
+    return !!(
+      String(draft.name || "").trim() ||
+      String(draft.mobile || "").trim() ||
+      String(draft.idCard || "").trim() ||
+      String(draft.bankName || "").trim() ||
+      String(draft.cardNo || "").trim()
+    );
+  }
+  function saveSessionDraft() {
+    if (!rememberCard) return;
+    try {
+      if (!hasDraftRecipient()) {
+        sessionStorage.removeItem(SS_DRAFT);
+        return;
+      }
+      sessionStorage.setItem(SS_DRAFT, JSON.stringify({
+        name: String(draft.name || ""),
+        mobile: String(draft.mobile || ""),
+        idCard: String(draft.idCard || ""),
+        bankName: String(draft.bankName || ""),
+        cardNo: String(draft.cardNo || ""),
+        remarks: String(draft.remarks || "")
+      }));
+    } catch (e) {}
+  }
+  function clearSessionDraft() {
+    try { sessionStorage.removeItem(SS_DRAFT); } catch (e) {}
+  }
+  function loadSessionDraft() {
+    try {
+      var raw = JSON.parse(sessionStorage.getItem(SS_DRAFT) || "null");
+      if (!raw || typeof raw !== "object") return null;
+      var d = {
+        name: String(raw.name || ""),
+        mobile: String(raw.mobile || ""),
+        idCard: String(raw.idCard || ""),
+        bankName: String(raw.bankName || ""),
+        cardNo: String(raw.cardNo || ""),
+        remarks: String(raw.remarks || "")
+      };
+      if (!d.name.trim() && !d.mobile.trim() && !d.idCard.trim() && !d.bankName.trim() && !d.cardNo.trim()) return null;
+      return d;
+    } catch (e) { return null; }
+  }
+  function hydrateRecipientOnEnter() {
+    rememberCard = loadRememberPref();
+    if (hasDraftRecipient()) return false;
+    var sd = rememberCard ? loadSessionDraft() : null;
+    if (sd) {
+      draft.name = sd.name;
+      draft.mobile = sd.mobile;
+      draft.idCard = sd.idCard;
+      draft.bankName = sd.bankName;
+      draft.cardNo = sd.cardNo;
+      draft.remarks = sd.remarks;
+      return true;
+    }
+    if (rememberCard && !userClearedDraft) {
+      var cards = loadSavedCards();
+      if (cards.length) {
+        var c = cards[0];
+        draft.name = c.name;
+        draft.mobile = c.mobile;
+        draft.idCard = c.idCard;
+        draft.bankName = c.bankName;
+        draft.cardNo = c.cardNo;
+        draft.remarks = c.remarks || "";
+        return true;
+      }
+    }
+    return false;
+  }
+  function syncSavedCardActiveUi(cards) {
+    var list = Array.isArray(cards) ? cards : loadSavedCards();
+    var curCardNo = cleanSingleField("cardNo", g("cnh-card") ? g("cnh-card").value : draft.cardNo);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-card-idx]"), function (b) {
+      var idx = Number(b.getAttribute("data-cnh-card-idx"));
+      var c = list[idx];
+      var chip = b.parentNode;
+      if (chip && chip.classList) chip.classList.toggle("on", !!(c && curCardNo && c.cardNo === curCardNo));
+    });
+  }
+  function applySavedCard(card, quiet, cardsSnapshot) {
+    if (busy || !card) return false;
+    cancelSmartParse();
+    userClearedDraft = false;
+    draft.name = card.name;
+    draft.mobile = card.mobile;
+    draft.idCard = card.idCard;
+    draft.bankName = card.bankName;
+    draft.cardNo = card.cardNo;
+    draft.remarks = card.remarks || "";
+    var pairs = [
+      ["cnh-name", draft.name],
+      ["cnh-mob", draft.mobile],
+      ["cnh-idcard", draft.idCard],
+      ["cnh-bank", draft.bankName],
+      ["cnh-card", draft.cardNo],
+      ["cnh-rem", draft.remarks]
+    ];
+    pairs.forEach(function (pair) {
+      var el = g(pair[0]);
+      if (el) {
+        el.value = pair[1];
+        if (!quiet && pair[1]) {
+          el.classList.remove("cnh-flash");
+          void el.offsetWidth;
+          el.classList.add("cnh-flash");
+        }
+      }
+    });
+    if (g("cnh-smart-in")) g("cnh-smart-in").value = "";
+    saveSessionDraft();
+    syncSavedCardActiveUi(cardsSnapshot);
+    var msgEl = g("cnh-smart-msg");
+    if (msgEl && !quiet) {
+      msgEl.className = "cnh-smart-msg ok";
+      msgEl.innerHTML = '<span>✅ 已一键填入本机常用收款卡：</span><b data-nolang>' + esc(maskSavedCardLabel(card)) + "</b>";
+    }
+    return true;
   }
 
   function loadSavedIds() {
@@ -961,6 +1173,11 @@
       }
       filled.push(lb);
     });
+    if (filled.length) {
+      userClearedDraft = false;
+      saveSessionDraft();
+      syncSavedCardActiveUi();
+    }
     var msgEl = g("cnh-smart-msg");
     if (msgEl && !quiet) {
       if (filled.length) {
@@ -1295,6 +1512,9 @@
         throw new Error("服务端返回订单金额或专户与本次签名不一致，已安全中止自动转账");
       }
       activeId = j.order.id;
+      if (rememberCard) saveCardLocal(snapRec);
+      clearSessionDraft();
+      userClearedDraft = true;
       draft = { name: "", mobile: "", idCard: "", bankName: "", cardNo: "", remarks: "", wallet: payWallet || account || "" };
       if (manualOnly) {
         // 保持 busy 锁直到 fetchPublic 刷新完全结束，绝不提前解锁引发并发跨单污染！
@@ -1431,6 +1651,8 @@
     var pendAnubis = loadPendAnubis();
     var minCnh = Number(cfg.minCnh != null ? cfg.minCnh : 1500);
     var quickList = (curTok && curTok.quick && curTok.quick.length) ? curTok.quick : [250, 500, 1000, 5000, 10000];
+    var savedCards = loadSavedCards();
+    var curCardNo = cleanSingleField("cardNo", draft.cardNo || "");
     var canSubmit = !cfg.paused && !busy && curTok.ready;
     var daiBalTxt = bals.DAI != null ? ("余额 " + fmtTok(bals.DAI, "DAI") + " DAI") : (account ? "读取中…" : "连接钱包自动读取 DAI 余额");
     var aiPxStr = aiTok.priceUsd > 0 ? ("$" + num(aiTok.priceUsd, 2)) : "实时盘口";
@@ -1539,7 +1761,24 @@
           "</div>" +
 
           '<div class="cnh-sec-block cnh-shd2">' +
-            '<div class="cnh-shd"><h3>② 填写大陆收款银行卡（实名 5 项）</h3><span class="muted">支持整段粘贴与复制 · 前台脱敏</span></div>' +
+            '<div class="cnh-shd"><h3>② 填写大陆收款银行卡（实名 5 项）</h3><span class="muted">支持本机保存调用、整段粘贴与浏览器自动填充</span></div>' +
+            (savedCards.length
+              ? ('<div class="cnh-saved-box" id="cnh-saved-box">' +
+                  '<div class="cnh-saved-hd">' +
+                    '<b>⚡ 常用收款卡（仅存本机 · 点击一键填入）</b>' +
+                    '<span class="cnh-saved-cnt">已存 ' + savedCards.length + '/5 张</span>' +
+                  '</div>' +
+                  '<div class="cnh-saved-list">' +
+                    savedCards.map(function (c, idx) {
+                      var isOn = !!(curCardNo && c.cardNo === curCardNo);
+                      return '<div class="cnh-saved-chip' + (isOn ? " on" : "") + '">' +
+                        '<button type="button" class="cnh-saved-use" data-nolang data-cnh-card-idx="' + idx + '">' + esc(maskSavedCardLabel(c)) + '</button>' +
+                        '<button type="button" class="cnh-saved-del" data-cnh-del-idx="' + idx + '" aria-label="删除常用卡" title="删除常用卡">×</button>' +
+                      '</div>';
+                    }).join("") +
+                  '</div>' +
+                '</div>')
+              : "") +
             '<div class="cnh-smart-box">' +
               '<div class="cnh-smart-hd">' +
                 '<b>从银行 App / 微信复制了卡号？整段粘贴自动拆分</b>' +
@@ -1548,28 +1787,35 @@
                   '<button type="button" class="cnh-mini" id="cnh-copy-filled">复制已填 5 项</button>' +
                 '</div>' +
               '</div>' +
-              '<textarea id="cnh-smart-in" rows="2" spellcheck="false" data-lpignore="true" placeholder="直接粘贴整段银行卡信息（户名、卡号、开户行、手机号、身份证），自动识别拆分填入下方 5 项…"></textarea>' +
+              '<textarea id="cnh-smart-in" rows="2" spellcheck="false" placeholder="直接粘贴整段银行卡信息（户名、卡号、开户行、手机号、身份证），自动识别拆分填入下方 5 项…"></textarea>' +
               '<div class="cnh-smart-msg" id="cnh-smart-msg"></div>' +
             '</div>' +
-            '<div class="cnh-fields">' +
+            '<form class="cnh-fields" id="cnh-rec-form" autocomplete="on" novalidate>' +
               '<div class="cnh-f2">' +
-                '<label><span>收款人中文姓名 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-name" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" value="' + esc(draft.name) + '" placeholder="与银行卡开户名一致"><button type="button" class="cnh-pin" data-cnh-paste="name">粘贴</button></div></label>' +
-                '<label><span>大陆手机号 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-mob" type="tel" inputmode="tel" autocomplete="off" spellcheck="false" data-lpignore="true" value="' + esc(draft.mobile) + '" placeholder="11 位手机号（自动去 +86）"><button type="button" class="cnh-pin" data-cnh-paste="mobile">粘贴</button></div></label>' +
+                '<label><span>收款人中文姓名 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-name" name="name" type="text" autocomplete="name" spellcheck="false" value="' + esc(draft.name) + '" placeholder="与银行卡开户名一致"><button type="button" class="cnh-pin" data-cnh-paste="name">粘贴</button></div></label>' +
+                '<label><span>大陆手机号 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-mob" name="tel" type="tel" inputmode="tel" autocomplete="tel" spellcheck="false" value="' + esc(draft.mobile) + '" placeholder="11 位手机号（自动去 +86）"><button type="button" class="cnh-pin" data-cnh-paste="mobile">粘贴</button></div></label>' +
               "</div>" +
-              '<label><span>大陆身份证号 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-idcard" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" value="' + esc(draft.idCard) + '" placeholder="18 位身份证号（末位 X 自动大写）"><button type="button" class="cnh-pin" data-cnh-paste="idCard">粘贴</button></div></label>' +
-              '<label><span>收款银行名称 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-bank" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" value="' + esc(draft.bankName) + '" placeholder="例如：中国工商银行 / 招商银行"><button type="button" class="cnh-pin" data-cnh-paste="bankName">粘贴</button></div></label>' +
+              '<label><span>大陆身份证号 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-idcard" name="cnh_idcard" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.idCard) + '" placeholder="18 位身份证号（末位 X 自动大写）"><button type="button" class="cnh-pin" data-cnh-paste="idCard">粘贴</button></div></label>' +
+              '<label><span>收款银行名称 <i>*</i></span><div class="cnh-in-wrap"><input id="cnh-bank" name="cnh_bank_name" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.bankName) + '" placeholder="例如：中国工商银行 / 招商银行"><button type="button" class="cnh-pin" data-cnh-paste="bankName">粘贴</button></div></label>' +
               '<div class="cnh-banks">' +
                 (pubData.banks || []).slice(0, 8).map(function (b) {
                   var shortB = b === "中国银行" ? "中行" : b.replace(/^中国/, "").replace(/银行$/, "");
                   return '<button type="button" class="cnh-bk" data-cnh-bk="' + esc(b) + '">' + esc(shortB) + "</button>";
                 }).join("") +
               "</div>" +
-              '<label><span>银行卡号（个人借记卡）<i>*</i></span><div class="cnh-in-wrap"><input id="cnh-card" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" data-lpignore="true" value="' + esc(draft.cardNo) + '" placeholder="直接粘贴银行卡号（自动去空格和横杠）"><button type="button" class="cnh-pin" data-cnh-paste="cardNo">粘贴</button></div></label>' +
+              '<label><span>银行卡号（个人借记卡）<i>*</i></span><div class="cnh-in-wrap"><input id="cnh-card" name="cnh_bank_card" type="text" inputmode="numeric" autocomplete="on" spellcheck="false" value="' + esc(draft.cardNo) + '" placeholder="直接粘贴银行卡号（自动去空格和横杠）"><button type="button" class="cnh-pin" data-cnh-paste="cardNo">粘贴</button></div></label>' +
               '<div class="cnh-f2">' +
-                '<label><span>备注（选填）</span><input id="cnh-rem" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" value="' + esc(draft.remarks) + '" placeholder="如：个人合规结汇"></label>' +
-                '<label><span>到账通知钱包（选填）</span><input id="cnh-wal" type="text" autocomplete="off" spellcheck="false" data-lpignore="true" value="' + esc(draft.wallet || account || "") + '" placeholder="连接钱包自动填入，到账提醒"></label>' +
+                '<label><span>备注（选填）</span><input id="cnh-rem" name="cnh_remarks" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.remarks) + '" placeholder="如：个人合规结汇"></label>' +
+                '<label><span>到账通知钱包（选填）</span><input id="cnh-wal" name="cnh_notify_wallet" type="text" autocomplete="on" spellcheck="false" value="' + esc(draft.wallet || account || "") + '" placeholder="连接钱包自动填入，到账提醒"></label>' +
               "</div>" +
-            "</div>" +
+              '<div class="cnh-rec-foot">' +
+                '<label class="cnh-save-chk"><input type="checkbox" id="cnh-save-chk"' + (rememberCard ? " checked" : "") + '><span>记住收款卡到本机（下次一键填入 · 共用设备请取消）</span></label>' +
+                '<div class="cnh-rec-acts">' +
+                  '<button type="button" class="cnh-mini" id="cnh-save-now">💾 保存当前信息</button>' +
+                  '<button type="button" class="cnh-mini muted" id="cnh-clear-rec">清空重填</button>' +
+                '</div>' +
+              '</div>' +
+            "</form>" +
           "</div>" +
 
           '<div class="cnh-cta-wrap">' +
@@ -1706,17 +1952,176 @@
       };
     });
 
-    // 银行快捷点选 & 草稿同步 & 智能粘贴/复制（共享版本号防异步竞态覆盖收款人）
+    // 表单防误提交 + 银行快捷点选 + 常用收款卡保存/调用/删除 + 草稿同步（共享版本号防异步竞态覆盖收款人）
+    var recForm = g("cnh-rec-form");
+    if (recForm) {
+      recForm.onsubmit = function (e) { if (e && e.preventDefault) e.preventDefault(); return false; };
+      recForm.addEventListener("focusout", function () {
+        if (busy) return;
+        syncDraftFromDom();
+        if (hasDraftRecipient()) userClearedDraft = false;
+        saveSessionDraft();
+        syncSavedCardActiveUi(savedCards);
+      });
+    }
     Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-bk]"), function (b) {
       b.onclick = function () {
+        if (busy) return;
         cancelSmartParse();
         var inp = g("cnh-bank");
-        if (inp) { inp.value = b.getAttribute("data-cnh-bk"); draft.bankName = inp.value; }
+        if (inp) {
+          inp.value = b.getAttribute("data-cnh-bk");
+          draft.bankName = inp.value;
+          userClearedDraft = false;
+          saveSessionDraft();
+          syncSavedCardActiveUi(savedCards);
+        }
       };
     });
+    var onRecFieldChange = function () {
+      if (busy) return;
+      cancelSmartParse();
+      syncDraftFromDom();
+      if (hasDraftRecipient()) userClearedDraft = false;
+      saveSessionDraft();
+      syncSavedCardActiveUi(savedCards);
+    };
     ["cnh-name", "cnh-mob", "cnh-idcard", "cnh-bank", "cnh-card", "cnh-rem", "cnh-wal"].forEach(function (eid) {
-      if (g(eid)) g(eid).oninput = function () { cancelSmartParse(); syncDraftFromDom(); };
+      var el = g(eid);
+      if (!el) return;
+      el.oninput = onRecFieldChange;
+      el.onchange = onRecFieldChange;
     });
+
+    // 常用收款卡一键调用与两步防误删
+    delArmIdx = -1;
+    clearTimeout(delArmTimer);
+    delArmTimer = 0;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-card-idx]"), function (b) {
+      b.onclick = function () {
+        if (busy) return;
+        var idx = Number(b.getAttribute("data-cnh-card-idx"));
+        var card = savedCards[idx];
+        if (!card) return;
+        applySavedCard(card, false, savedCards);
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-del-idx]"), function (b) {
+      b.onclick = function () {
+        if (busy) return;
+        var idx = Number(b.getAttribute("data-cnh-del-idx"));
+        var card = savedCards[idx];
+        if (!card) return;
+        if (delArmIdx !== idx) {
+          Array.prototype.forEach.call(document.querySelectorAll("[data-cnh-del-idx]"), function (x) {
+            x.classList.remove("armed");
+            x.textContent = "×";
+          });
+          delArmIdx = idx;
+          b.classList.add("armed");
+          b.textContent = "删?";
+          clearTimeout(delArmTimer);
+          delArmTimer = setTimeout(function () {
+            delArmIdx = -1;
+            if (b && b.parentNode) { b.classList.remove("armed"); b.textContent = "×"; }
+          }, 4000);
+          return;
+        }
+        clearTimeout(delArmTimer);
+        delArmTimer = 0;
+        delArmIdx = -1;
+        syncDraftFromDom();
+        if (!deleteSavedCard(card.cardNo)) {
+          A.errTip("删除失败，请检查浏览器本地存储权限", b);
+          return;
+        }
+        if (cleanSingleField("cardNo", draft.cardNo || "") === card.cardNo) {
+          userClearedDraft = true;
+          draft.name = "";
+          draft.mobile = "";
+          draft.idCard = "";
+          draft.bankName = "";
+          draft.cardNo = "";
+          draft.remarks = "";
+          clearSessionDraft();
+        }
+        renderPublic();
+        var msgEl = g("cnh-smart-msg");
+        if (msgEl) {
+          msgEl.className = "cnh-smart-msg warn";
+          msgEl.textContent = "已从本机移除该常用收款卡";
+        }
+      };
+    });
+
+    var saveChk = g("cnh-save-chk");
+    if (saveChk) {
+      saveChk.onchange = function () {
+        if (busy) { saveChk.checked = rememberCard; return; }
+        saveRememberPref(saveChk.checked);
+        if (rememberCard) {
+          syncDraftFromDom();
+          saveSessionDraft();
+        }
+      };
+    }
+
+    var saveNowBtn = g("cnh-save-now");
+    if (saveNowBtn) {
+      saveNowBtn.onclick = function () {
+        if (busy) return;
+        cancelSmartParse();
+        syncDraftFromDom();
+        var vr = localValidateRecipient();
+        if (!vr.ok) {
+          A.errTip(vr.error, saveNowBtn);
+          return;
+        }
+        draft.name = vr.recipient.name;
+        draft.mobile = vr.recipient.mobile;
+        draft.idCard = vr.recipient.idCard;
+        draft.bankName = vr.recipient.bankName;
+        draft.cardNo = vr.recipient.cardNo;
+        draft.remarks = vr.recipient.remarks;
+        userClearedDraft = false;
+        if (!saveCardLocal(vr.recipient)) {
+          A.errTip("当前浏览器无痕或禁用本地存储，无法保存到本机", saveNowBtn);
+          return;
+        }
+        saveSessionDraft();
+        renderPublic();
+        var msgEl = g("cnh-smart-msg");
+        if (msgEl) {
+          msgEl.className = "cnh-smart-msg ok";
+          msgEl.innerHTML = '<span>✅ 已保存到本机常用收款卡，下次打开即可一键填入：</span><b data-nolang>' + esc(maskSavedCardLabel(vr.recipient)) + "</b>";
+        }
+      };
+    }
+
+    var clearRecBtn = g("cnh-clear-rec");
+    if (clearRecBtn) {
+      clearRecBtn.onclick = function () {
+        if (busy) return;
+        cancelSmartParse();
+        userClearedDraft = true;
+        draft.name = "";
+        draft.mobile = "";
+        draft.idCard = "";
+        draft.bankName = "";
+        draft.cardNo = "";
+        draft.remarks = "";
+        clearSessionDraft();
+        ["cnh-name", "cnh-mob", "cnh-idcard", "cnh-bank", "cnh-card", "cnh-rem", "cnh-smart-in"].forEach(function (eid) {
+          if (g(eid)) g(eid).value = "";
+        });
+        syncSavedCardActiveUi(savedCards);
+        var msgEl = g("cnh-smart-msg");
+        if (msgEl) {
+          msgEl.className = "cnh-smart-msg";
+          msgEl.textContent = "";
+        }
+      };
+    }
 
     // 智能整段粘贴识别框（粘贴与手工输入全部同步即时解析，0 异步防抖定时器，彻底消除竞态丢数/覆盖风险）
     var smartIn = g("cnh-smart-in");
@@ -1841,6 +2246,9 @@
           : cleanSingleField(fieldKey, el.value.slice(0, s0) + rawTxt + el.value.slice(s1));
         el.value = nextVal;
         draft[fieldKey] = nextVal;
+        userClearedDraft = false;
+        saveSessionDraft();
+        syncSavedCardActiveUi(savedCards);
         el.classList.remove("cnh-flash");
         void el.offsetWidth;
         el.classList.add("cnh-flash");
@@ -2383,6 +2791,9 @@
       document.removeEventListener("visibilitychange", onVisibilityRefresh);
       visBound = false;
     }
+    clearTimeout(delArmTimer);
+    delArmTimer = 0;
+    delArmIdx = -1;
     cancelSmartParse();
     submitSeq++;
     busy = false;
@@ -2392,6 +2803,7 @@
     cleanup();
     rid = id;
     if (/^#\/cnh\/admin\b/.test(location.hash)) return pageAdmin(id);
+    hydrateRecipientOnEnter();
     A.app.innerHTML = '<section class="card"><p class="muted">⏳ 正在打开 Anubis 合规出金人民币…</p></section>';
     var sa = K() && K().silentAccount ? K().silentAccount() : Promise.resolve();
     sa.then(function () { account = K() ? (K().account() || "") : ""; }, function () {})
