@@ -1,23 +1,23 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-16T17:03:59Z",
+  "updated_utc": "2026-12-17T05:04:08Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2103,
+    "total_unique_keywords": 2122,
     "by_lang": {
-      "zh": 1449,
-      "en": 436,
-      "ko": 127,
-      "hi": 91
+      "zh": 1463,
+      "en": 439,
+      "ko": 128,
+      "hi": 92
     },
-    "existing_reference_slugs": 83,
-    "faq_questions": 117,
+    "existing_reference_slugs": 84,
+    "faq_questions": 118,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 112,
+      "zh": 111,
       "en": 47,
-      "ko": 36,
+      "ko": 34,
       "hi": 50
     }
   },
@@ -979,7 +979,6 @@
       "origin defi",
       "origindefi.io骗局揭秘",
       "origin defi io",
-      "origin defi.io",
       "Origindefi.",
       "anubis origindefi io",
       "anubis origindefi",
@@ -993,8 +992,8 @@
       "awake helix genesis plan",
       "awake helix kya hai",
       "awake helix io",
-      "Origin LGNS币圈",
       "Origin LGNS最新价格",
+      "Origin LGNS币圈",
       "anubis swap",
       "rocket swap anubis",
       "奥拉丁lgns",
@@ -1129,6 +1128,7 @@
       "lgns token price hindi"
     ],
     "ko": [
+      "origindefi",
       "origindefi io lgns",
       "origindefi pages dev",
       "origindefi oi",
@@ -1137,13 +1137,10 @@
       "origin defi lgns",
       "origin defi stake",
       "origindefi io scam",
-      "origindefi ii",
       "origindefi.io",
       "origin defi",
       "origindefi是什么",
       "origin defi lgns value",
-      "origin defi lgns price",
-      "origin lgns defi project",
       "origin lgns price today",
       "awake helix",
       "awakehelix.io",
@@ -2220,6 +2217,13 @@
       "lang": "en",
       "slug": "awake-nft-card-otc-trading-guide",
       "url": "https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "anubis origindefi",
+      "lang": "en",
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/zh/anubis-chain-architecture-rocketswap-and-scan-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -4044,6 +4048,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "rocket swap anubis",
+      "lang": "en",
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/zh/anubis-chain-architecture-rocketswap-and-scan-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "rocketswap",
       "lang": "en",
       "slug": "faq",
@@ -4053,10 +4064,9 @@
     {
       "keyword": "rocketswap anubis",
       "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/zh/anubis-chain-architecture-rocketswap-and-scan-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "rome",
@@ -4309,6 +4319,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "What Is Anubis Chain (ID 6714)? DAI Gas, RocketSwap vs Anubis Swap & Explorer Guide",
+      "lang": "en",
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/en/anubis-chain-architecture-rocketswap-and-scan-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "What Is AWAKE HELIX Genesis Plan? Protocol Mechanics & AiLGNS Guide",
       "lang": "en",
       "slug": "awake-helix-genesis-plan-guide",
@@ -4509,6 +4526,13 @@
       "lang": "hi",
       "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
       "url": "https://ailgns.dev/reference/hi/why-wallet-address-hidden-copy-blocked-wrong-transfer/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "Anubis Chain (ID 6714) क्या है? DAI गैस, RocketSwap, एक्सप्लोरर और सुरक्षित गाइड",
+      "lang": "hi",
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/hi/anubis-chain-architecture-rocketswap-and-scan-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -5741,6 +5765,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "아누비스 체인(Anubis Chain 6714)이란? DAI 가스비, RocketSwap, 익스플로러 및 안전 가이드",
+      "lang": "ko",
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/ko/anubis-chain-architecture-rocketswap-and-scan-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "업비트 아누비스 체인",
       "lang": "ko",
       "slug": "korea-upbit-bithumb-to-anubis-lgns-guide",
@@ -5932,6 +5963,13 @@
     },
     {
       "keyword": "12点",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "16:00截单",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -6886,10 +6924,16 @@
     {
       "keyword": "anubis chain是什么意思",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/zh/anubis-chain-architecture-rocketswap-and-scan-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "Anubis Chain（阿努比斯链 6714）是什么公链？DAI Gas、RocketSwap、账本浏览器与安全入门",
+      "lang": "zh",
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/zh/anubis-chain-architecture-rocketswap-and-scan-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "anubis dai 提到 polygon 要多久",
@@ -6906,19 +6950,18 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "anubis origindefi",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "Anubis Swap（anubis.origindefi.io/swap）卖 LGNS 为什么扣近 50% 税？对比 0 挂单费开源 OTC 省钱攻略",
       "lang": "zh",
       "slug": "anubis-lgns-sell-tax-vs-otc",
       "url": "https://ailgns.dev/reference/zh/anubis-lgns-sell-tax-vs-otc/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "Anubis 合规出金人民币有什么优势？节假日出款时间怎么安排？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
     },
     {
       "keyword": "Anubis 的 DAI / USDT 怎么约 20 秒跨到 Polygon / BSC？「秒到通道」费用、限额与风险",
@@ -7015,10 +7058,9 @@
     {
       "keyword": "AnubiS公链在全球公链排名",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/zh/anubis-chain-architecture-rocketswap-and-scan-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "App 怎么下载？",
@@ -7844,14 +7886,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "origin defi.io",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "Origin LGNS / origindefi.io 怎么登录？无密码 Web3 钱包连接教程与防假 App 指南",
       "lang": "zh",
       "slug": "origin-lgns-login-wallet-setup",
@@ -8141,14 +8175,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "rocket swap anubis",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "TokenPocket (TP钱包) 添加 Anubis Chain 6714、切换备用节点与社区注册指南",
       "lang": "zh",
       "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
@@ -8304,6 +8330,13 @@
     },
     {
       "keyword": "不会用",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "不冻卡",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -8947,6 +8980,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "人民币出金",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "什么是otc",
       "lang": "zh",
       "slug": "faq",
@@ -9374,6 +9414,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "停止出款",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "偷菜",
       "lang": "zh",
       "slug": "faq",
@@ -9410,6 +9457,13 @@
     },
     {
       "keyword": "储备金是",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "元旦出款",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -9633,6 +9687,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "冻卡",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "冻结退款",
       "lang": "zh",
       "slug": "faq",
@@ -9676,6 +9737,13 @@
     },
     {
       "keyword": "出售",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "出金人民币",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10327,6 +10395,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "合规出金",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "名人堂",
       "lang": "zh",
       "slug": "faq",
@@ -10398,6 +10473,13 @@
     },
     {
       "keyword": "团队长发币",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "圣诞节出款",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -10699,6 +10781,13 @@
     },
     {
       "keyword": "大逃杀怎么玩、能赚钱吗？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "大额不限额",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -11298,6 +11387,13 @@
     },
     {
       "keyword": "帮我领奖",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "平安夜截单",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12440,6 +12536,13 @@
     },
     {
       "keyword": "提出去",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "提前截单",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -14280,6 +14383,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "结汇",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "给他留言",
       "lang": "zh",
       "slug": "faq",
@@ -14540,6 +14650,13 @@
     },
     {
       "keyword": "自己的dex",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "节假日出款",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -15709,6 +15826,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "银行卡出金",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "铸造池",
       "lang": "zh",
       "slug": "faq",
@@ -15802,10 +15926,9 @@
     {
       "keyword": "阿努比斯公链的技术优势是什么",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/zh/anubis-chain-architecture-rocketswap-and-scan-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "阿努比斯链 swap",
@@ -15840,10 +15963,9 @@
     {
       "keyword": "阿努比斯链怎么注册",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "anubis-chain-architecture-rocketswap-and-scan-guide",
+      "url": "https://ailgns.dev/reference/zh/anubis-chain-architecture-rocketswap-and-scan-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "阿努比斯链是不是传销",

@@ -4,8 +4,8 @@
     "h": "981c66432d56f4f515e20336219821ec1fba856026ce71a1fbbf210526a6415f"
   },
   "/reference/en/": {
-    "d": "2026-12-16",
-    "h": "4e5f342fa6a3f07cc0894a20437c0db81b98697a4755b0eb9d44ae0e4abcdba7"
+    "d": "2026-12-17",
+    "h": "88bde838b30dfb1977c7352c6996e48a2fb68f65ab98215c597cd76e0c3442ad"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -115,17 +115,21 @@
     "d": "2026-12-15",
     "h": "f22fe9e5af2f69147e16669755154944b8b51347cd77345020b5da6f7b01ac28"
   },
+  "/reference/en/anubis-chain-architecture-rocketswap-and-scan-guide/": {
+    "d": "2026-12-17",
+    "h": "7f6ec97eeaf54a6286c9af1d8e294e4dd504cb09e0ae28782f66707f4e144ccb"
+  },
   "/reference/en/anubis-chain-gas-fee-dai-explained/": {
-    "d": "2026-12-13",
-    "h": "b1737b2166ec2bfb12ec4136362f7728aaccfcc98eb0ecd813b6f53f591314f2"
+    "d": "2026-12-17",
+    "h": "1e3aadd340f8781911174384861745bed5c77a392038b83e725f25efd5b382a1"
   },
   "/reference/en/anubis-eip7702-wallet-security-and-origindefi-scam-check/": {
     "d": "2026-12-16",
     "h": "a884fb844459106e5a1fe9d8150909f9c4a233510e2515b207aa8bc7989118c8"
   },
   "/reference/en/anubis-explorer-scan/": {
-    "d": "2026-12-14",
-    "h": "f1c70e28e4c8ac54c0dfc122d33f45d905e81fe16f87e77cd168057c5a95ab79"
+    "d": "2026-12-17",
+    "h": "6ddf51707f3d1f8d80f88e700d7213580dc1827e193f5bcdf37c1e191cd3ee71"
   },
   "/reference/en/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-13",
@@ -228,8 +232,8 @@
     "h": "781dd68c540b95515378c5dbbe54a81ff8474ff162632042cf4d669393bacc8a"
   },
   "/reference/en/metamask-anubis-chain-origindefi-setup/": {
-    "d": "2026-12-13",
-    "h": "ae20454b5bc7d119a1fb67e7c1aec3ae6e16e304bade14073402a6dda42fcb68"
+    "d": "2026-12-17",
+    "h": "20d544aad0b4b07c8f4dad0c59707d2a37a70f5b8c074f3ae91c7efc74bf012f"
   },
   "/reference/en/official-links/": {
     "d": "2026-12-12",
@@ -336,8 +340,8 @@
     "h": "5e160fa46814f83c9ce905a38f76b816bf604dbc1f69d0ce01f50b028db07277"
   },
   "/reference/hi/": {
-    "d": "2026-12-16",
-    "h": "041a5e6d2430e61f770b131a047b00f72f59abb35b9d103d8a2367e174fd700e"
+    "d": "2026-12-17",
+    "h": "961b45b24947ea7613a6dbdce59b4843b4887c16d2b83c74fc9ff107a3b85d7b"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -443,17 +447,21 @@
     "d": "2026-12-15",
     "h": "d3a06dd4ebbee30d74d6e6e876e9f365c8141146394a049b63d87f1018e44e0b"
   },
+  "/reference/hi/anubis-chain-architecture-rocketswap-and-scan-guide/": {
+    "d": "2026-12-17",
+    "h": "8d442926e01d36ead951eb3f74d292b040234ed34af526459899ce0561c1bbe4"
+  },
   "/reference/hi/anubis-chain-gas-fee-dai-explained/": {
-    "d": "2026-12-13",
-    "h": "cf9c2d49a24f54ae9f218cc56d294c430d95c8be9182788295110cc5d4887c25"
+    "d": "2026-12-17",
+    "h": "281ed91dd3f71c76723f7754845a1790b28b18aeebe74f5816be27f20bdf2963"
   },
   "/reference/hi/anubis-eip7702-wallet-security-and-origindefi-scam-check/": {
     "d": "2026-12-16",
     "h": "af99207f3f6a5d94ef874223717235d50f31491aa2a3755621973049730fa65e"
   },
   "/reference/hi/anubis-explorer-scan/": {
-    "d": "2026-12-14",
-    "h": "4d71db1e885c6d5d18439ef1b02298603356b5bcf015927d5f8a061fa863f4df"
+    "d": "2026-12-17",
+    "h": "43ca1e1b93caf8c40ebdc87d99e8aab330bb68fec053531dd33ed124b9e2603d"
   },
   "/reference/hi/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-13",
@@ -540,8 +548,8 @@
     "h": "af3bcb9ae295f3a320cba99e62266fe180f146fd292cbe886571708ef0b26896"
   },
   "/reference/hi/metamask-anubis-chain-origindefi-setup/": {
-    "d": "2026-12-13",
-    "h": "3246c1f4b0527e5da88aa27b95b8dbbf35ec5962a0ca40bb7071312ca36c9ae3"
+    "d": "2026-12-17",
+    "h": "a2d6c2dc1f4524fbf2688fd6427468ed3d05fc0f9b9728860f0cdb89bb496aaf"
   },
   "/reference/hi/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-16",
@@ -644,8 +652,8 @@
     "h": "715a780dab3391bca5ee58ddd78633fb25a7979e08e7ca58adcfed98e67fa636"
   },
   "/reference/ko/": {
-    "d": "2026-12-16",
-    "h": "4c34efcf5bf07b4c7c342572411d45a5c6e45121064d1b42a7c54e419055230c"
+    "d": "2026-12-17",
+    "h": "728c7191192a64f732f6dae652e76383659aee6a55fff518de9c8b165bbc5b8d"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -751,17 +759,21 @@
     "d": "2026-12-15",
     "h": "b850958b2ded4c5098ff3ba35827c4d11ca8044a6f4eddc7944c1080c4174b54"
   },
+  "/reference/ko/anubis-chain-architecture-rocketswap-and-scan-guide/": {
+    "d": "2026-12-17",
+    "h": "0c46c5e3440b747a910bf5d3ccebcfe5ba4cd4ca446003fc94e6173f0d63fa24"
+  },
   "/reference/ko/anubis-chain-gas-fee-dai-explained/": {
-    "d": "2026-12-13",
-    "h": "228410436d28946a7766c9bc2ef350a95a238764f3dbc5f38b90636790131665"
+    "d": "2026-12-17",
+    "h": "29914639f8fc2ed10224b890f5aa552d305a2d5d689ef24e638eeae8d9674dee"
   },
   "/reference/ko/anubis-eip7702-wallet-security-and-origindefi-scam-check/": {
     "d": "2026-12-16",
     "h": "21005c8bd8473049e09dc6fc0431403550a07a0cfd65fec75e9928903b80e540"
   },
   "/reference/ko/anubis-explorer-scan/": {
-    "d": "2026-12-14",
-    "h": "da0715bd72ad9ad419234e5cedadae224272c0e8f597c6cbadfa3017276dd420"
+    "d": "2026-12-17",
+    "h": "0094f99847e497d86cbfe4a216f8dacfe736b6806a81e67172262dcc859471a8"
   },
   "/reference/ko/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-13",
@@ -848,8 +860,8 @@
     "h": "0f93566e362a661f941c4c4139df39f14e795b403cda69c03bed905111e7db34"
   },
   "/reference/ko/metamask-anubis-chain-origindefi-setup/": {
-    "d": "2026-12-13",
-    "h": "34c914e2896e58ee1d6b86a4d1959d86e7a3101dd82bda5444646f2c51fc15cf"
+    "d": "2026-12-17",
+    "h": "c26e82e4b8c555767c14591515bbd672b0741e4be13c8db886acfed912465213"
   },
   "/reference/ko/okx-wallet-origindefi-awakehelix-step-by-step/": {
     "d": "2026-12-16",
@@ -952,8 +964,8 @@
     "h": "744decc16fde61d64197c43db8cbe93455e3408f1d5566646813abe91c9bb7ed"
   },
   "/reference/zh/": {
-    "d": "2026-12-16",
-    "h": "ea6dda242daf3d217e5c4ebcd92409747f630c6a6f419d0300bea44f235a791f"
+    "d": "2026-12-17",
+    "h": "0f4e70964013e5b8af78b53b0a6a88de17999bba1c5ef2d434824ac0b73034f9"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -1063,17 +1075,21 @@
     "d": "2026-12-15",
     "h": "4b500abb8b665166ad7e5b3bbb12105398232edd43dcaadadbd5eb6a38236dc5"
   },
+  "/reference/zh/anubis-chain-architecture-rocketswap-and-scan-guide/": {
+    "d": "2026-12-17",
+    "h": "231469a4f7e8c48f505834e607ef5a785acd651fa482d2c461eee102b83b7e4c"
+  },
   "/reference/zh/anubis-chain-gas-fee-dai-explained/": {
-    "d": "2026-12-13",
-    "h": "5119e36dd25bff339d3500671963fabdaaaba641acd76983c4e30d0c78a3ae80"
+    "d": "2026-12-17",
+    "h": "021f7dd1b1feeb7e66ed23aa7eac40c4fb9ae57289f1be0020aaf9ab675ae642"
   },
   "/reference/zh/anubis-eip7702-wallet-security-and-origindefi-scam-check/": {
     "d": "2026-12-16",
     "h": "da3d18dc7a7944188a947cf58778574d0cdfcdd603f6a5b303dc5c1c4175b577"
   },
   "/reference/zh/anubis-explorer-scan/": {
-    "d": "2026-12-14",
-    "h": "8844d94480ffaf6cb22c21bd31900a29d341ef55c09c9dfc792f8791c3f1a6a9"
+    "d": "2026-12-17",
+    "h": "c50600c51ab0b877c392f232392d4ddce8fdefd16bad220355e5781ec4582f10"
   },
   "/reference/zh/anubis-lgns-sell-tax-vs-otc/": {
     "d": "2026-12-13",
@@ -1176,8 +1192,8 @@
     "h": "21f9b87f7435daa874cc9823b6d6c1ed68c46243b838d09ac2bcb3b57de5959b"
   },
   "/reference/zh/metamask-anubis-chain-origindefi-setup/": {
-    "d": "2026-12-13",
-    "h": "738b58c277c1c4948a3159572229655b5091b6a94ef6e58138b1eaf38aca99b4"
+    "d": "2026-12-17",
+    "h": "5253da9d1a8dd157e7b35fe04544b4c7853ec822b48ab0c5ebf42719241889fa"
   },
   "/reference/zh/official-links/": {
     "d": "2026-12-12",
