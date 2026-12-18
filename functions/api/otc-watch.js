@@ -330,7 +330,8 @@ const MM_ADDR_RE = /^0x[0-9a-f]{40}$/;
 const VIP_MIN_WEI = 50n * 10n ** 18n; // 精确 BigInt 50 DAI 门槛（消除逐批舍入边界偏移）
 const MM_MIN_DAI_WEI = 10n ** 17n; // GlgnsInstantMM 单笔最低 0.1 DAI（防极小额粉尘刷写 KV）
 const MM_CONFIRMS = 6; // 6 个区块确认深度（防链顶短重组或滞后节点漏记）
-const MM_SQ_MAX_ORDS = 16, MM_SQ_MAX_LOGS = 40, MM_GM_MAX_TRADES = 20, MM_GM_MAX_LOGS = 20;
+const MM_SQ_MAX_ORDS = 40, MM_SQ_MAX_LOGS = 400, MM_GM_MAX_TRADES = 60, MM_GM_MAX_LOGS = 60;
+const MM_BATCH_SLICES = 4; // 单次 JSON-RPC 批量并发扫 4×5000 = 20,000 个区块
 const MM_LOCK_KEY = "otcw:acc:lock";
 const r4 = (x) => Math.round((Number(x) || 0) * 1e4) / 1e4;
 const r6 = (x) => Math.round((Number(x) || 0) * 1e6) / 1e6;
@@ -405,11 +406,12 @@ function takeFullBlocks(sorted, maxKeys, maxLogs, keyOf) {
   return { list, cutBn };
 }
 
-// 批量并发预取去重后的区块时间戳（每批 8 个，受时间预算约束）
+// 批量并发预取缺失时间戳的区块（优先直接用 eth_getLogs 自带的 blockTimestamp，仅兜底缺失项）
 async function prefetchBlockTimes(m, items, t0, budget) {
   const uniq = [];
   const seen = new Set();
   for (const it of items) {
+    if (it.ts > 0) continue;
     const k = m.chain + it.bn;
     if (!tsCache[k] && !seen.has(it.bn)) { seen.add(it.bn); uniq.push(it.bn); }
   }
@@ -418,6 +420,49 @@ async function prefetchBlockTimes(m, items, t0, budget) {
     await Promise.all(uniq.slice(i, i + 8).map((bn) => blockTime(m, bn)));
   }
   return true;
+}
+
+// 批量 JSON-RPC 一次查多段 5000 块 eth_getLogs（4 段 = 20,000 块只需 1 次 HTTP 往返）
+async function getLogsSpan(m, address, topic0, fromB, uptoB) {
+  const ranges = [];
+  for (let i = 0; i < MM_BATCH_SLICES && fromB <= uptoB; i++) {
+    const to = Math.min(uptoB, fromB + 4999);
+    ranges.push([fromB, to]);
+    fromB = to + 1;
+  }
+  const endTo = ranges[ranges.length - 1][1];
+  if (ranges.length === 1) {
+    const logs = await rpc(m, "eth_getLogs", [{ address, fromBlock: "0x" + ranges[0][0].toString(16), toBlock: "0x" + ranges[0][1].toString(16), topics: [topic0] }]);
+    return { logs, to: endTo };
+  }
+  const body = ranges.map((rg, idx) => ({
+    jsonrpc: "2.0", id: idx, method: "eth_getLogs",
+    params: [{ address, fromBlock: "0x" + rg[0].toString(16), toBlock: "0x" + rg[1].toString(16), topics: [topic0] }]
+  }));
+  const urls = m.rpcs, start = rpcBest.get(urls) || 0;
+  for (let k = 0; k < urls.length * 2; k++) {
+    const idx = (start + k) % urls.length;
+    try {
+      const r = await fetch(urls[idx], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
+      if (!r.ok) throw new Error("http " + r.status);
+      const arr = await r.json();
+      if (!Array.isArray(arr) || arr.length !== ranges.length) throw new Error("bad batch rpc");
+      arr.sort((x, y) => Number(x.id) - Number(y.id));
+      const logs = [];
+      for (const item of arr) {
+        if (!item || item.error || !Array.isArray(item.result)) throw new Error((item && item.error && item.error.message) || "batch item error");
+        for (const l of item.result) logs.push(l);
+      }
+      rpcBest.set(urls, idx);
+      return { logs, to: endTo };
+    } catch (e) { if (k === urls.length * 2 - 1) throw e; }
+  }
+}
+
+async function runPool(items, size, fn) {
+  for (let i = 0; i < items.length; i += size) {
+    await Promise.all(items.slice(i, i + size).map(fn));
+  }
 }
 
 // 批量按天原子写入 OTC 手续费周榜（独立后缀 mm_ailgns / mm_glgns，与常规挂单 or:fee 零写冲突且自动被 feeBoard 合并汇总；
@@ -467,8 +512,9 @@ async function flushSliceSinks(kv, feeSuffix, sliceSinks, sliceTrs, curYm, upto)
     if (!arr) { arr = []; trsByAddr.set(entry.addr, arr); }
     arr.push(entry.rec);
   }
-  // 1) 每位用户独立键：otct:<addr> 与 otcq:<addr>（单次写入内置 _mm 原子幂等）
-  for (const [addr, list] of sinksByAddr.entries()) {
+  // 1) 每位用户独立键：otct:<addr> 与 otcq:<addr>（不同地址互不干扰，并发 8 路单次原子写入）
+  const newVipAddrs = [];
+  await runPool(Array.from(sinksByAddr.entries()), 8, async ([addr, list]) => {
     const first = list[0];
     const r = (await kv.get("otct:" + addr, "json")) || { id: first.id, tx: first.tx, block: first.bn, chain: "anubis" };
     const rBase = Array.isArray(r._mm) ? r._mm : [];
@@ -505,18 +551,21 @@ async function flushSliceSinks(kv, feeSuffix, sliceSinks, sliceTrs, curYm, upto)
         qAdded.push(s.tag);
         qDirty = true;
       }
-      if (notifyVip) {
-        const dk = "st:v:" + bjDay(), vlist = (await kv.get(dk, "json")) || [];
-        if (!vlist.includes(addr)) { vlist.push(addr); await kv.put(dk, JSON.stringify(vlist), { expirationTtl: 90 * 86400 }); }
-      }
+      if (notifyVip) newVipAddrs.push(addr);
       if (qDirty) {
         q._mm = [...qBase, ...qAdded].slice(-200);
         await kv.put("otcq:" + addr, JSON.stringify(q));
       }
     }
+  });
+  if (newVipAddrs.length) {
+    const dk = "st:v:" + bjDay(), vlist = (await kv.get(dk, "json")) || [];
+    let vDirty = false;
+    for (const a of newVipAddrs) if (!vlist.includes(a)) { vlist.push(a); vDirty = true; }
+    if (vDirty) await kv.put(dk, JSON.stringify(vlist), { expirationTtl: 90 * 86400 });
   }
-  // 2) 每位用户成交记录 tr:<addr>（按 m + id 幂等更新/插入）
-  for (const [addr, recs] of trsByAddr.entries()) {
+  // 2) 每位用户成交记录 tr:<addr>（不同地址并发 8 路按 m + id 幂等更新/插入）
+  await runPool(Array.from(trsByAddr.entries()), 8, async ([addr, recs]) => {
     const list = (await kv.get("tr:" + addr, "json")) || [];
     let changed = false;
     for (const rec of recs) {
@@ -536,7 +585,7 @@ async function flushSliceSinks(kv, feeSuffix, sliceSinks, sliceTrs, curYm, upto)
       list.sort((x, y) => (y.t || 0) - (x.t || 0));
       await kv.put("tr:" + addr, JSON.stringify(list.slice(0, TR_MAX)));
     }
-  }
+  });
   // 3) 共享总榜 / 荣耀榜 / 周榜手续费（每张表整段最多 1 次原子写，内置 _mm 按 tag 去重）
   if (sliceSinks.length) {
     await addVolBatch(kv, sliceSinks.map((s) => ({ tag: s.tag, addr: s.addr, vol: s.vol, addN: s.addN || 0 })));
@@ -557,8 +606,9 @@ async function splitQueueCredit(m, kv, upto, budget = 15000) {
   let b = startB, lastSavedScan = startB - 1, pendingScanTo = startB - 1;
   let ordsDone = 0, chunksDone = 0;
   while (b <= safeUpto && Date.now() - t0 < budget) {
-    let to = Math.min(safeUpto, b + 4999);
-    const rawLogs = await rpc(m, "eth_getLogs", [{ address: SPLIT_Q, fromBlock: "0x" + b.toString(16), toBlock: "0x" + to.toString(16), topics: [SPLIT_CHUNK_FILLED] }]);
+    const span = await getLogsSpan(m, SPLIT_Q, SPLIT_CHUNK_FILLED, b, safeUpto);
+    let to = span.to;
+    const rawLogs = span.logs;
     const parsed = [];
     for (const l of rawLogs) {
       if (!l || !l.topics || l.topics.length < 3) continue;
@@ -568,9 +618,10 @@ async function splitQueueCredit(m, kv, upto, budget = 15000) {
       if (!MM_ADDR_RE.test(seller) || MM_SKIP.has(seller)) continue;
       const idStr = BigInt(l.topics[1]).toString();
       const bn = parseInt(l.blockNumber, 16), li = parseInt(l.logIndex, 16);
+      const ts = l.blockTimestamp ? parseInt(l.blockTimestamp, 16) : 0;
       const qtyW = BigInt("0x" + d[0]), netW = BigInt("0x" + d[1]), feeW = BigInt("0x" + d[2]);
       if (netW + feeW <= 0n) continue;
-      parsed.push({ idStr, seller, bn, li, tx: l.transactionHash, qtyW, netW, feeW });
+      parsed.push({ idStr, seller, bn, li, ts, tx: l.transactionHash, qtyW, netW, feeW });
     }
     if (!parsed.length) {
       pendingScanTo = to;
@@ -588,13 +639,18 @@ async function splitQueueCredit(m, kv, upto, budget = 15000) {
       if (!arr) { arr = []; byOrd.set(it.idStr, arr); }
       arr.push(it);
     }
-    const sliceSinks = [], sliceTrs = [], ordFlushList = [];
+    const ordEntries = Array.from(byOrd.entries());
+    const ordCache = new Map();
+    await runPool(ordEntries, 12, async ([idStr]) => {
+      ordCache.set(idStr, await kv.get("mm:sq:ord:" + idStr, "json"));
+    });
+    const sliceSinks = [], sliceTrs = [], ordFlushList = [], ordPut1 = [];
     let aborted = false;
-    for (const [idStr, items] of byOrd.entries()) {
+    for (const [idStr, items] of ordEntries) {
       if (Date.now() - t0 > budget) { aborted = true; break; }
       const seller = items[0].seller;
       const ordKey = "mm:sq:ord:" + idStr;
-      const ord = (await kv.get(ordKey, "json")) || {
+      const ord = ordCache.get(idStr) || {
         id: idStr, seller, grossWei: "0", qtyWei: "0", feeWei: "0", qualWei: "0",
         vol: 0, qty: 0, fee: 0, chunks: 0,
         tx0: items[0].tx, txLast: items[0].tx, bn0: items[0].bn, t0: 0, tLast: 0,
@@ -613,7 +669,7 @@ async function splitQueueCredit(m, kv, upto, budget = 15000) {
         const dayFeeW = {}, ymQualW = {}, ymQualN = {};
         let firstTs = 0, lastTs = 0;
         for (const it of fresh) {
-          const ts = await blockTime(m, it.bn);
+          const ts = it.ts > 0 ? it.ts : await blockTime(m, it.bn);
           if (!firstTs) firstTs = ts;
           lastTs = ts;
           const gW = it.netW + it.feeW;
@@ -672,7 +728,7 @@ async function splitQueueCredit(m, kv, upto, budget = 15000) {
           tag, addr: seller, id: idStr, tx: first.tx, bn: first.bn, ts: lastTs,
           vol: volDelta, addN: isFirst, qDelta, qAddN, ymQual, dayFees
         };
-        await kv.put(ordKey, JSON.stringify(ord)); // Put #1：持久化精确累计与待冲销批次
+        ordPut1.push([ordKey, JSON.stringify(ord)]);
         chunksDone += fresh.length;
       }
       const pTags = Object.keys(ord.pending);
@@ -691,14 +747,15 @@ async function splitQueueCredit(m, kv, upto, budget = 15000) {
         ordFlushList.push({ ordKey, ord, pTags });
       }
     }
+    if (ordPut1.length) await runPool(ordPut1, 10, ([k, v]) => kv.put(k, v)); // Put #1：并发持久化精确累计与待冲销批次
     if (ordFlushList.length) {
       await flushSliceSinks(kv, "mm_ailgns", sliceSinks, sliceTrs, curYm, safeUpto);
-      for (const item of ordFlushList) {
+      await runPool(ordFlushList, 10, async (item) => {
         for (const pt of item.pTags) delete item.ord.pending[pt];
         item.ord.trChunks = item.ord.chunks;
         await kv.put(item.ordKey, JSON.stringify(item.ord)); // Put #2：合并清空 pending 与记录 trChunks
         ordsDone++;
-      }
+      });
     }
     if (aborted) break;
     await kv.put(sk, String(to));
@@ -720,8 +777,9 @@ async function glgnsMmCredit(m, kv, upto, budget = 12000) {
   let b = startB, lastSavedScan = startB - 1, pendingScanTo = startB - 1;
   let tradesDone = 0;
   while (b <= safeUpto && Date.now() - t0 < budget) {
-    let to = Math.min(safeUpto, b + 4999);
-    const rawLogs = await rpc(m, "eth_getLogs", [{ address: GLGNS_MM, fromBlock: "0x" + b.toString(16), toBlock: "0x" + to.toString(16), topics: [GLGNS_MM_TRADE] }]);
+    const span = await getLogsSpan(m, GLGNS_MM, GLGNS_MM_TRADE, b, safeUpto);
+    let to = span.to;
+    const rawLogs = span.logs;
     const parsed = [];
     for (const l of rawLogs) {
       if (!l || !l.topics || l.topics.length < 3) continue;
@@ -731,9 +789,10 @@ async function glgnsMmCredit(m, kv, upto, budget = 12000) {
       if (!MM_ADDR_RE.test(trader) || MM_SKIP.has(trader)) continue;
       const isBuy = BigInt(l.topics[2]) === 1n;
       const bn = parseInt(l.blockNumber, 16), li = parseInt(l.logIndex, 16);
+      const ts = l.blockTimestamp ? parseInt(l.blockTimestamp, 16) : 0;
       const qtyW = BigInt("0x" + d[0]), grossW = BigInt("0x" + d[1]), feeW = BigInt("0x" + d[2]);
       if (grossW < MM_MIN_DAI_WEI) continue; // 低于 0.1 DAI 的极小额粉尘不写 KV
-      parsed.push({ trader, isBuy, bn, li, tx: l.transactionHash, qtyW, grossW, feeW });
+      parsed.push({ trader, isBuy, bn, li, ts, tx: l.transactionHash, qtyW, grossW, feeW });
     }
     if (!parsed.length) {
       pendingScanTo = to;
@@ -745,14 +804,19 @@ async function glgnsMmCredit(m, kv, upto, budget = 12000) {
     if (cut.cutBn !== null) to = cut.cutBn;
     const btOk = await prefetchBlockTimes(m, cut.list, t0, budget);
     if (!btOk) break;
+    const doneMap = new Map();
+    await runPool(cut.list, 16, async (it) => {
+      const dk = "mm:gm:d:gm:" + it.tx + ":" + it.li;
+      doneMap.set(dk, Boolean(await kv.get(dk)));
+    });
     const sliceSinks = [], sliceTrs = [], doneKeys = [];
     let aborted = false;
     for (const it of cut.list) {
       if (Date.now() - t0 > budget) { aborted = true; break; }
       const tag = "gm:" + it.tx + ":" + it.li;
       const doneKey = "mm:gm:d:" + tag;
-      if (await kv.get(doneKey)) continue;
-      const ts = await blockTime(m, it.bn);
+      if (doneMap.get(doneKey)) continue;
+      const ts = it.ts > 0 ? it.ts : await blockTime(m, it.bn);
       const qty = weiToNum(it.qtyW, 8), vol = weiToNum(it.grossW, 6), fee = weiToNum(it.feeW, 4);
       const day = feeDay(ts), ym = day.slice(0, 7);
       const qual = it.grossW >= VIP_MIN_WEI;
@@ -775,10 +839,10 @@ async function glgnsMmCredit(m, kv, upto, budget = 12000) {
     }
     if (doneKeys.length) {
       await flushSliceSinks(kv, "mm_glgns", sliceSinks, sliceTrs, curYm, safeUpto);
-      for (const dk of doneKeys) {
+      await runPool(doneKeys, 16, async (dk) => {
         await kv.put(dk, "1", { expirationTtl: 90 * 86400 });
         tradesDone++;
-      }
+      });
     }
     if (aborted) break;
     await kv.put(sk, String(to));
@@ -1056,20 +1120,22 @@ export async function onRequestGet(ctx) {
     await kv.put("otcw:fans", JSON.stringify({ ...r, at: Date.now() }));
     return Response.json({ fans: r });
   }
-  // mmfill=1（必须通过 x-key 请求头传口令，不走 URL query 防日志泄露）：专用于快速补录历史做市商机器人成交
+  // mmfill=1（必须通过 x-key 请求头传口令，不走 URL query 防日志泄露；严禁缓存）：专用于快速补录历史做市商机器人成交
   if (url.searchParams.get("mmfill") === "1") {
+    const noStore = { "cache-control": "no-store, no-cache, must-revalidate" };
     const k = ctx.request.headers.get("x-key");
-    if (!k || !((ctx.env.FEEDBACK_KEY && k === ctx.env.FEEDBACK_KEY) || (ctx.env.BACKUP_KEY && k === ctx.env.BACKUP_KEY))) return Response.json({ error: "口令不对" }, { status: 403 });
+    if (!k || !((ctx.env.FEEDBACK_KEY && k === ctx.env.FEEDBACK_KEY) || (ctx.env.BACKUP_KEY && k === ctx.env.BACKUP_KEY))) return Response.json({ error: "口令不对" }, { status: 403, headers: noStore });
+    const only = url.searchParams.get("only") || "";
     const lockRes = await withAccLock(kv, 90, async () => {
       const mAn = MARKETS[0], latest = parseInt(await rpc(mAn, "eth_blockNumber", []), 16);
-      const sq = await splitQueueCredit(mAn, kv, latest, 16000).catch((e) => ({ err: String(e.message || e).slice(0, 160) }));
-      const gm = await glgnsMmCredit(mAn, kv, latest, 10000).catch((e) => ({ err: String(e.message || e).slice(0, 160) }));
+      const sq = only === "gm" ? { skipped: 1, behind: 0 } : await splitQueueCredit(mAn, kv, latest, only === "sq" ? 20000 : 14000).catch((e) => ({ err: String(e.message || e).slice(0, 160) }));
+      const gm = only === "sq" ? { skipped: 1, behind: 0 } : await glgnsMmCredit(mAn, kv, latest, only === "gm" ? 20000 : 9000).catch((e) => ({ err: String(e.message || e).slice(0, 160) }));
       return { latest, safeUpto: Math.max(0, latest - MM_CONFIRMS), sq, gm };
     });
-    if (lockRes.locked) return Response.json({ ok: false, locked: true, waitMs: lockRes.waitMs || 0, ms: Date.now() - T0 }, { status: 409 });
+    if (lockRes.locked) return Response.json({ ok: false, locked: true, waitMs: lockRes.waitMs || 0, ms: Date.now() - T0 }, { status: 409, headers: noStore });
     const v = lockRes.value;
     const ok = Boolean(v && v.sq && !v.sq.err && v.gm && !v.gm.err);
-    return Response.json({ ok, latest: v.latest, safeUpto: v.safeUpto, sq: v.sq, gm: v.gm, ms: Date.now() - T0 }, { status: ok ? 200 : 500 });
+    return Response.json({ ok, latest: v.latest, safeUpto: v.safeUpto, sq: v.sq, gm: v.gm, ms: Date.now() - T0 }, { status: ok ? 200 : 500, headers: noStore });
   }
   const isPreview = dry || url.searchParams.get("bcdry") === "1" || url.searchParams.get("bc") === "1";
   const runMain = async () => {
