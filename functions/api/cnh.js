@@ -1630,6 +1630,101 @@ export async function onRequestGet({ request, env }) {
     const rawLimit = Number(url.searchParams.get("limit"));
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(100, Math.max(10, Math.round(rawLimit))) : 80;
 
+    // 🔁 只读归集候选订单查询（bot=1&sweep=1&since=<ms>[&cursorAt=<ms>&cursorId=<id>&limit=10..40]）：
+    //   1) 已位于上方 wantBot + hostAllowed + botKeyOk 鉴权之后；
+    //   2) 以 D1 cnh_locks 为唯一权威源，按 (updated_at ASC, order_id ASC) 稳定游标分页（每页 ≤40 单，绝不静默截断，绝不触碰 Worker 子请求上限）；
+    //   3) 仅筛选 D1 锁权威确认已履约订单（state='done'，或 state='submitting' 且 baxs_ref 非空），统一以履约更新时间 updated_at >= sinceMs 为时间轴；
+    //   4) 严格要求已核验实收字段 creditedAmt/actualAmt 独立存在且满足 actualAmt >= creditedAmt >= 10，响应仅暴露 creditedAmt（绝不下发 excessAmt 或 PII）。
+    if (url.searchParams.get("sweep") === "1") {
+      const rawSince = Number(url.searchParams.get("since"));
+      if (!Number.isFinite(rawSince) || rawSince <= 0) {
+        return J({ ok: false, error: "sweep 查询必须携带合法 since 毫秒时间戳" }, 400);
+      }
+      const sinceMs = Math.floor(rawSince);
+      const sweepLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(40, Math.max(10, Math.round(rawLimit))) : 30;
+      const LOCKED_TREASURY_LOW = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
+      let botState, lockRes, all;
+      let pageRows = [];
+      let hasMore = false;
+      let nextCursor = null;
+      try {
+        const lockStmt = (curAt > 0 && RE_ORDER_ID.test(curId))
+          ? db.prepare(
+              "SELECT order_id, state, baxs_ref, updated_at, done_at FROM cnh_locks " +
+              "WHERE ((state = 'done') OR (state = 'submitting' AND COALESCE(baxs_ref, '') != '')) " +
+              "AND updated_at >= ? AND (updated_at > ? OR (updated_at = ? AND order_id > ?)) " +
+              "ORDER BY updated_at ASC, order_id ASC LIMIT ?"
+            ).bind(sinceMs, curAt, curAt, curId, sweepLimit + 1)
+          : db.prepare(
+              "SELECT order_id, state, baxs_ref, updated_at, done_at FROM cnh_locks " +
+              "WHERE ((state = 'done') OR (state = 'submitting' AND COALESCE(baxs_ref, '') != '')) " +
+              "AND updated_at >= ? " +
+              "ORDER BY updated_at ASC, order_id ASC LIMIT ?"
+            ).bind(sinceMs, sweepLimit + 1);
+        [botState, lockRes] = await Promise.all([readBotState(db, true), lockStmt.all()]);
+        const rawRows = (lockRes && lockRes.results) || [];
+        hasMore = rawRows.length > sweepLimit;
+        pageRows = hasMore ? rawRows.slice(0, sweepLimit) : rawRows;
+        if (hasMore && pageRows.length) {
+          const tail = pageRows[pageRows.length - 1];
+          nextCursor = { cursorAt: Number(tail.updated_at || 0), cursorId: String(tail.order_id || "") };
+        }
+        const ids = pageRows.map((r) => String(r.order_id || "")).filter(Boolean);
+        all = await loadOrdersByIds(kv, ids);
+        await overlayD1Locks(db, all, true, false);
+      } catch (e) {
+        return J({ ok: false, error: "归集候选或 D1 锁读取失败（安全闭锁）" }, 503);
+      }
+      const lockById = {};
+      for (const r of pageRows) lockById[String(r.order_id || "")] = r;
+      const ordById = {};
+      for (const x of all) { if (x && x.id) ordById[x.id] = x; }
+
+      const candidates = [];
+      for (const r of pageRows) {
+        const oid = String(r.order_id || "");
+        const x = ordById[oid];
+        if (!x || !x.id) continue;
+        if (x.net !== "ANUBIS" || normalizeAsset(x.asset) !== "DAI") continue;
+        if (x.chainVerified !== true || !isValidChainTx("ANUBIS", x.txHash || "")) continue;
+        const lk = lockById[oid];
+        const lkRef = String((lk && lk.baxs_ref) || "").trim();
+        const lkState = String((lk && lk.state) || "");
+        const fulfilled = lkState === "done" || (lkState === "submitting" && Boolean(lkRef));
+        if (!fulfilled) continue;
+        if (x.status !== "done" && x.status !== "baxs_processing") continue;
+        if (low(x.depositAddr || "") !== LOCKED_TREASURY_LOW) continue;
+        if (typeof x.creditedAmt !== "number" || typeof x.actualAmt !== "number") continue;
+        const credited = x.creditedAmt;
+        const actual = x.actualAmt;
+        if (!Number.isFinite(credited) || credited < 10) continue;
+        if (!Number.isFinite(actual) || actual < credited) continue;
+        candidates.push({
+          id: x.id,
+          createdAt: Number(x.createdAt || 0),
+          updatedAt: Number(lk.updated_at || 0),
+          status: x.status,
+          baxsRef: lkRef,
+          net: x.net,
+          asset: "DAI",
+          wallet: low(x.wallet || x.fromAddr || ""),
+          depositAddr: low(x.depositAddr || ""),
+          txHash: normalizeChainTx("ANUBIS", x.txHash),
+          creditedAmt: round6(credited),
+          chainBlock: Number(x.chainBlock || 0)
+        });
+      }
+      return J({
+        ok: true,
+        now: Date.now(),
+        botState,
+        since: sinceMs,
+        hasMore,
+        nextCursor,
+        candidates
+      });
+    }
+
     let botState, activeRows;
     try {
       const q = (curAt > 0 && RE_ORDER_ID.test(curId))

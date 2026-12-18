@@ -217,3 +217,14 @@ DAI 和手续费收款地址同上表。2026-11-02 核对：两份合约的链�
 - 安全加固与实盘验证：
   - `AnubisNames`：沿用与 `.ailgns` 完全一致的按长度定价标准（英文 3 位 640 / 4 位 160 / 5 位+ 5 DAI，中文 2 字 50 / 3 字+ 5 DAI，1–100 年，90 天宽限期），移除高税 LGNS 付款，升级为 30 分钟–24 小时双槽 Uniswap V2 TWAP 叠加现货价取高与 50,000 DAI 底池下限，严格校验收款合约到账差额，过户自动清理原主域名指向；
   - `AnubisNameMarket`：禁用无特定资产限定的通用买单（`BIDS_DISABLED`），挂单到期时间强制不超过域名到期日（杜绝宽限期续费套利），挂单托管期间自动清零指向地址，采用 `activeSellOrder` 槽位防止过期重注没收；通过 Claude Fable 5.2 与 Meta Muse Wonder 核心审计并完成 Anubis 主网 5 区块 `eth_simulateV1` 全链路攻防仿真与部署后只读核验。
+
+## 合规出金自动跨链白名单合约 AilgnsCnhGaleSweeper（Anubis，2026-12-17）
+- 合约地址：`0x0188cb88025571652853c847f6dB7bDDf4aBba54`（部署区块 `21944894`，部署交易 `0xb5a58989f05d18dd82b894cae7cd064b0cc9a85d7904626dad91e54f8ce26d1b`）
+- Runtime Bytecode 哈希：`0x6d97b044894aa49d3293a0f77f6739aeb0a1d11490d56dd1639e46c983873ee4`（7,126 bytes）
+- 编译：solc `0.8.26+commit.8a97fa7a`，优化开启 200 runs，EVM 版本 `paris`；源码 [`AilgnsCnhGaleSweeper.sol`](AilgnsCnhGaleSweeper.sol)，标准输入 [`AilgnsCnhGaleSweeper.standard-input.json`](AilgnsCnhGaleSweeper.standard-input.json)，编译产物 [`AilgnsCnhGaleSweeper.json`](AilgnsCnhGaleSweeper.json)
+- 构造参数（全部 `immutable` 永久不可篡改）：
+  - `dai_`：`0x83fd06f0846d9d90b3016bf670efe2e0b11cde14`（Anubis 链 DAI）
+  - `treasury_`：`0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6`（站长收款钱包，私钥绝不落盘服务器）
+  - `galeBridge_`：`0xd1a5c8492ed1773ca0f1a97abad71afb122a750a`（GaleBridge Anubis 官方合约，存款选择器 `0x5f377433`）
+  - `keeper_`：`0x33B5FaCad6e75232aA80fC14Df8a500963Da2aef`（仅放 2 DAI Gas 专用触发钱包）
+- 安全属性与验收：无管理员任意提款、不可升级、零留存（执行后合约 DAI 余额与对桥授权严格归零）、单向原路退回 `returnToTreasury()` 仅退回 `TREASURY`、链上 `sweptOrder(bytes32)` 永久防重、单笔 `10～10,000 DAI` / 日限 `50,000 DAI` / 留存 `10 DAI` Gas；已通过红蓝 6 核（Fable 5.2 / Astra / Muse / Grok / DeepSeek / Gemini）6/6 全票 L2 审计，并完成 Anubis 主网部署后 7 项只读常量核验及 10 项 `eth_simulateV1` 主网正反攻防实测。
