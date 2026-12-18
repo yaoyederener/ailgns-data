@@ -1,9 +1,5 @@
-// 📡 实时访客、来源关键词、归属国家/IP 与真实停留时长采集接口（供 /admin/ai-report 站长私有报表使用）
-// - 支持主站直连 Cloudflare 备用域（https://ailgnsotc.com/api/visit）以获取 100% 真实直连 IP + 国家/省/市/运营商；
-// - 若大陆网络无法直连备用域，自动降级至同源 /api/visit（经香港中转机 X-Real-IP 还原真实 IP + 缓存归属地查询）。
-// - 按北京时间日期 + sid 哈希分 8 片（aiv:s:<day>:<0..7>）存储，单片保留最近 80 条完整明细（全天 640 条）并实时累计全量汇总。
-import { clientIp, fromHK } from "../../lib/clientip.js";
-import { isDc } from "../../lib/geo.js";
+// 📡 实时匿名访客、来源关键词与页面停留统计接口（2026-12-18 已彻底移除 IP、归属地与运营商收集，仅统计匿名渠道与页面表现）
+// - 按北京时间日期 + sid 哈希分 8 片（aiv:s:<day>:<0..7>）存储，不含任何 IP、国家/省市、网络运营商或钱包地址信息。
 import { mapGuideSlug, mapPathToTopic } from "../../lib/ai-topics.js";
 
 const ALLOWED_ORIGINS = new Set([
@@ -189,52 +185,9 @@ function parseReferrerAndKw(refRaw, srcRaw, kwRaw, entry, uaRaw = "") {
   return { source, cat, kw, kwType };
 }
 
-async function resolveGeo(kv, request, ip) {
-  const cf = (request && request.cf) || {};
-  if (!fromHK(request)) {
-    const cc = String(cf.country || request.headers.get("cf-ipcountry") || "").toUpperCase().slice(0, 4);
-    const rg = String(cf.region || "").slice(0, 36);
-    const ct = String(cf.city || "").slice(0, 36);
-    const isp = String(cf.asOrganization || "").slice(0, 44);
-    if (cc && cc !== "XX" && cc !== "T1") {
-      return { cc, rg, ct, isp, dc: isDc(isp) ? 1 : 0, via: "cf" };
-    }
-  }
-  // 经香港中转机进来的请求：用还原的真实 IP 查归属地并缓存 7 天
-  if (!ip || ip.startsWith("127.") || ip === "::1") return { cc: "", rg: "", ct: "", isp: "", dc: 0, via: "none" };
-  const ck = "geoip:" + ip;
-  if (kv) {
-    try {
-      const hit = await kv.get(ck, "json");
-      if (hit && hit.cc) return hit;
-    } catch (_) {}
-  }
-  let out = { cc: "", rg: "", ct: "", isp: "", dc: 0, via: "hk" };
-  try {
-    const ac = new AbortController();
-    const tm = setTimeout(() => ac.abort(), 2400);
-    const r = await fetch("https://ipwho.is/" + encodeURIComponent(ip) + "?fields=success,country_code,region,city,connection", {
-      headers: { "user-agent": "Mozilla/5.0" },
-      signal: ac.signal,
-    });
-    clearTimeout(tm);
-    if (r.ok) {
-      const j = await r.json();
-      if (j && j.success && j.country_code) {
-        const isp = String((j.connection && (j.connection.isp || j.connection.org)) || "").slice(0, 44);
-        out = {
-          cc: String(j.country_code).toUpperCase().slice(0, 4),
-          rg: String(j.region || "").slice(0, 36),
-          ct: String(j.city || "").slice(0, 36),
-          isp,
-          dc: isDc(isp) ? 1 : 0,
-          via: "ipwho",
-        };
-        if (kv) await kv.put(ck, JSON.stringify(out), { expirationTtl: 7 * 86400 });
-      }
-    }
-  } catch (_) {}
-  return out;
+// 2026-12-18：全面停止 IP、归属地区与网络运营商采集（不读 IP、不调第三方归属接口、不落盘 geoip 缓存）
+async function resolveGeo() {
+  return { cc: "", rg: "", ct: "", isp: "", dc: 0, via: "off" };
 }
 
 function corsHeaders(origin) {
@@ -277,7 +230,7 @@ export async function onRequestPost(ctx) {
   const kind = b.t === "ping" ? "ping" : "open";
   const now = Date.now();
   const day = bjDay(now);
-  const ip = clientIp(req);
+  const ip = ""; // 2026-12-18：全面停止收集与存储访客 IP
   const entry = cleanEntry(b.entry);
   const page = cleanEntry(b.page || entry);
   const dwell = Math.max(0, Math.min(7200, Math.round(Number(b.dwell) || 0)));
@@ -339,28 +292,20 @@ export async function onRequestPost(ctx) {
           existing.trail = curT;
         }
         existing.u = now;
-        // 如果首包经中转没拿全地区，ping 时若直连了可补齐
-        if (!existing.cc && ip) {
-          const g = await resolveGeo(kv, req, ip);
-          if (g.cc) {
-            existing.cc = g.cc; existing.rg = g.rg; existing.ct = g.ct; existing.isp = g.isp; existing.dc = g.dc;
-            shard.sum.cc[g.cc] = (shard.sum.cc[g.cc] || 0) + 1;
-          }
-        }
       } else {
         if (kind === "ping" && dwell === 0 && !ref && !acts.length && !conv) return; // 孤立空 ping 忽略
-        const geo = await resolveGeo(kv, req, ip);
+        const geo = await resolveGeo();
         const parsed = parseReferrerAndKw(ref, srcParam, kwParam, entry, req.headers.get("user-agent") || "");
         const rec = {
           sid,
           t: now,
           u: now,
-          ip: ip || "",
-          cc: geo.cc || "",
-          rg: geo.rg || "",
-          ct: geo.ct || "",
-          isp: geo.isp || "",
-          dc: geo.dc ? 1 : 0,
+          ip: "",
+          cc: "",
+          rg: "",
+          ct: "",
+          isp: "",
+          dc: 0,
           src: parsed.source,
           cat: parsed.cat,
           ...(srcParam ? { from: srcParam.toLowerCase().slice(0, 24) } : {}),
