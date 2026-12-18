@@ -16230,20 +16230,6 @@ table.book td[data-l="挂单人"] .cred { display: inline-flex; align-items: cen
   .hn-list .hn-a .gn-nm { max-width: 100%; font-size: 13px; padding: 3px 9px 3px 7px; }
   .hn-list .hn-tier { grid-column: 2; grid-row: 2; justify-self: start; }
   .hn-list li > b { grid-column: 3; grid-row: 2; justify-self: end; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--purple-ink); }
-  /* 手机端客服贴左轻耳（仅占 0-26px 左留白边缘，彻底告别遮挡商家徽章/名次/段位，点开依然全屏客服） */
-  .cb { left: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
-  .cb-fab {
-    width: 26px;
-    height: 48px;
-    padding: 0;
-    border-radius: 0 12px 12px 0;
-    justify-content: center;
-    opacity: .9;
-    box-shadow: 2px 4px 12px rgba(73, 54, 255, .24);
-  }
-  .cb-fab svg { width: 16px; height: 16px; }
-  .cb-fab span, .cb-hide { display: none !important; }
-  .wrap { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
 }
 /* 🌙 夜间模式保护：特异性高于 night.py 自动生成的 :where(html.night)，确保黑夜下依然是沉稳高级的黑金黑卡 */
 html.night .gn-nm,
