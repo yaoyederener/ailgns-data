@@ -10348,5 +10348,18 @@
   " · 排买单第 1 位（最快成交）": " · Ranks #1 Bid (Fastest Fill)",
   " · 排卖单第 1 位（最快成交）": " · Ranks #1 Ask (Fastest Fill)",
   "🛡️ 合规出金自动跨链白名单合约": "🛡️ Compliant Off-Ramp Whitelist Bridge Contract",
-  "⚡ 「Anubis 合规出金人民币」升级链上零托管白名单自动清算通道与中文账本官方认证（https://ailgns.dev）：① 部署开源、无管理员、零留存的链上订单防重白名单清算合约（AilgnsCnhGaleSweeper），大幅提升合规结汇备付金周转效率，让工作日实时出金与大额连续出款更加稳定流畅；② 中文账本与「🔑 授权检查」已同步认证该合约为「🛡️ 合规出金自动跨链白名单合约（本站合约 · 安全）」，透明可查。": "⚡ Anubis Compliant RMB Off-Ramp upgraded with non-custodial whitelist auto-settlement & Explorer verification (https://ailgns.dev): (1) Deployed the open-source, admin-free, zero-balance replay-safe whitelist contract (AilgnsCnhGaleSweeper) to accelerate compliant reserve liquidity turnaround for smoother real-time and large payouts; (2) Verified on AiLGNS Explorer and Approval Check as '🛡️ Compliant Off-Ramp Whitelist Bridge Contract (Site Contract · Safe)'."
+  "⚡ 「Anubis 合规出金人民币」升级链上零托管白名单自动清算通道与中文账本官方认证（https://ailgns.dev）：① 部署开源、无管理员、零留存的链上订单防重白名单清算合约（AilgnsCnhGaleSweeper），大幅提升合规结汇备付金周转效率，让工作日实时出金与大额连续出款更加稳定流畅；② 中文账本与「🔑 授权检查」已同步认证该合约为「🛡️ 合规出金自动跨链白名单合约（本站合约 · 安全）」，透明可查。": "⚡ Anubis Compliant RMB Off-Ramp upgraded with non-custodial whitelist auto-settlement & Explorer verification (https://ailgns.dev): (1) Deployed the open-source, admin-free, zero-balance replay-safe whitelist contract (AilgnsCnhGaleSweeper) to accelerate compliant reserve liquidity turnaround for smoother real-time and large payouts; (2) Verified on AiLGNS Explorer and Approval Check as '🛡️ Compliant Off-Ramp Whitelist Bridge Contract (Site Contract · Safe)'.",
+  "当前已配满": "Full now",
+  "当前缺口约": "Current gap ~",
+  "净年化": "Net APR",
+  "约缺": "Needs ~",
+  "两池当前暂无待配缺口，将按先到先得随新进对手币自动配入": "Neither pool has open counterpart demand right now; your deposit will auto-match first-come, first-served as new counterpart tokens arrive into",
+  "未配满余量将自动顺延下期队首。": "and any unmatched remainder rolls to the front of the next round.",
+  "按当前两池剩余缺口预计拆分：": "Projected split by current pool gaps: ",
+  "综合净年化约": "Blended net APR ~",
+  "按当前缺口预计即时配入：": "Projected instant match by current gaps: ",
+  "按当前两池剩余缺口预计配入：": "Projected pool by current gaps: ",
+  "按当前缺口预计优先配入：": "Projected priority pool by current gap: ",
+  "若发车前被更早订单配满，余量将自动转入": "if earlier orders fill it before launch, the remainder auto-routes to",
+  "最终归属池与收益随发车时队列及官方实时收益浮动。": "Final pool assignment and rewards fluctuate with the launch queue and live official yields."
 }

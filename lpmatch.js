@@ -959,6 +959,148 @@
       hasOpenG: openBatchesForCoin("glgns").length > 0
     };
   }
+  function batchRemainAilNeed(ob) {
+    if (!ob) return 0;
+    var allocs = apiData && apiData.matchSummary && !apiData.matchSummary.balanceCheckFailed && Array.isArray(apiData.matchSummary.allocations)
+      ? apiData.matchSummary.allocations
+      : [];
+    var al = null;
+    for (var i = 0; i < allocs.length; i++) {
+      if (allocs[i] && allocs[i].batchId === ob.id) { al = allocs[i]; break; }
+    }
+    var need = al
+      ? Math.max(0, (Number(al.demandAil) || 0) - (Number(al.allocatedAil) || 0))
+      : Math.max(0, (Number(ob.tokBQueuedAilEq) || 0) - (Number(ob.matchableAilEq) || 0));
+    var qb = batchSideQuota(ob, "ail");
+    if (qb.isFull) return 0;
+    if (!qb.unlimited && isFinite(qb.remAil)) need = Math.min(need, Math.max(0, qb.remAil));
+    return need > 1e-6 ? need : 0;
+  }
+  function planAilYield(amtAil, sideDai, availList, ailPx, lockDef, settleDef) {
+    var list = Array.isArray(availList) ? availList.slice() : [];
+    var rows = list.map(function (ob) {
+      var pd = poolInfo && poolInfo.pools && poolInfo.pools[ob.poolId];
+      var apr = pd ? sideNetApr(pd.apr, "ail") : 0;
+      return {
+        bt: ob,
+        poolId: ob.poolId,
+        poolName: (POOL_MAP[ob.poolId] && POOL_MAP[ob.poolId].name) || ob.poolName || ob.poolId,
+        apr: apr,
+        needAil: batchRemainAilNeed(ob),
+        lockDays: Number(ob.lockDays) || lockDef || 30,
+        settleDays: Number(ob.settleEveryDays) || settleDef || 3
+      };
+    });
+    var ready = Boolean(poolInfo && poolInfo.pools && amtAil > 0 && sideDai > 0 && ailPx > 0 && rows.length > 0 && rows.some(function (r) { return r.apr > 0; }));
+    var posRows = rows.filter(function (r) { return r.apr > 0; });
+    var boundRows = posRows.length ? posRows : rows;
+    var aprs = boundRows.map(function (r) { return r.apr; });
+    var minApr = aprs.length ? Math.min.apply(null, aprs) : 0;
+    var maxApr = aprs.length ? Math.max.apply(null, aprs) : 0;
+    var minRow = boundRows.slice().sort(function (a, b) { return a.apr - b.apr; })[0] || rows[0] || null;
+    var maxRow = boundRows.slice().sort(function (a, b) { return b.apr - a.apr; })[0] || rows[0] || null;
+
+    var parts = [];
+    var left = amtAil > 0 ? amtAil : 0;
+    for (var i = 0; i < rows.length; i++) {
+      if (left <= 1e-6) break;
+      var r = rows[i];
+      if (r.needAil > 1e-6) {
+        var take = Math.min(left, r.needAil);
+        if (take > 1e-6) {
+          parts.push({
+            bt: r.bt, poolId: r.poolId, poolName: r.poolName,
+            apr: r.apr, amtAil: take, needAil: r.needAil,
+            lockDays: r.lockDays, settleDays: r.settleDays
+          });
+          left = Math.max(0, left - take);
+        }
+      }
+    }
+    var unmatchedAil = left > 1e-6 ? left : 0;
+    var isRange = (rows.length > 1 && parts.length === 0 && maxApr > minApr + 0.5);
+    var mode = isRange ? "range" : (unmatchedAil > 1e-6 && parts.length > 0 ? "partial" : (parts.length > 1 ? "split" : "single"));
+
+    var every3Dai = 0, fullLockDai = 0, yrDai = 0, yrCompDai = 0;
+    var minEvery3Dai = 0, maxEvery3Dai = 0, minFullLockDai = 0, maxFullLockDai = 0, minYrDai = 0, maxYrDai = 0;
+    var effNetApr = 0, effCompPct = 0;
+    var effLockDays = lockDef || 30, effSettleDays = settleDef || 3;
+
+    if (ready) {
+      if (mode === "range") {
+        var lLock = (minRow && minRow.lockDays) || effLockDays;
+        var lSettle = (minRow && minRow.settleDays) || effSettleDays;
+        var hLock = (maxRow && maxRow.lockDays) || effLockDays;
+        var hSettle = (maxRow && maxRow.settleDays) || effSettleDays;
+        minEvery3Dai = sideDai * (minApr / 100) * lSettle / 365;
+        maxEvery3Dai = sideDai * (maxApr / 100) * hSettle / 365;
+        minFullLockDai = sideDai * (minApr / 100) * lLock / 365;
+        maxFullLockDai = sideDai * (maxApr / 100) * hLock / 365;
+        minYrDai = sideDai * (minApr / 100);
+        maxYrDai = sideDai * (maxApr / 100);
+        effNetApr = minApr;
+      } else {
+        var calcItems = parts.slice();
+        if (unmatchedAil > 1e-6 && minRow) {
+          calcItems.push({
+            bt: minRow.bt, poolId: minRow.poolId, poolName: minRow.poolName,
+            apr: minRow.apr, amtAil: unmatchedAil, needAil: 0,
+            lockDays: minRow.lockDays, settleDays: minRow.settleDays
+          });
+        } else if (!calcItems.length && rows[0]) {
+          calcItems.push({
+            bt: rows[0].bt, poolId: rows[0].poolId, poolName: rows[0].poolName,
+            apr: rows[0].apr, amtAil: amtAil, needAil: rows[0].needAil,
+            lockDays: rows[0].lockDays, settleDays: rows[0].settleDays
+          });
+        }
+        if (calcItems.length === 1) {
+          effLockDays = calcItems[0].lockDays;
+          effSettleDays = calcItems[0].settleDays;
+        }
+        var sumAil = calcItems.reduce(function (s, it) { return s + it.amtAil; }, 0);
+        for (var j = 0; j < calcItems.length; j++) {
+          var it = calcItems[j];
+          var share = sumAil > 0 ? (it.amtAil / sumAil) : 0;
+          var pDai = sideDai * share;
+          every3Dai += pDai * (it.apr / 100) * it.settleDays / 365;
+          fullLockDai += pDai * (it.apr / 100) * it.lockDays / 365;
+          yrDai += pDai * (it.apr / 100);
+          yrCompDai += pDai * (compoundPct(it.apr, 365, it.settleDays) / 100);
+        }
+        effNetApr = sideDai > 0 ? (yrDai / sideDai) * 100 : 0;
+        effCompPct = sideDai > 0 ? (yrCompDai / sideDai) * 100 : 0;
+      }
+    }
+
+    return {
+      ready: ready,
+      mode: mode,
+      rows: rows,
+      parts: parts,
+      unmatchedAil: unmatchedAil,
+      minApr: minApr,
+      maxApr: maxApr,
+      minRow: minRow,
+      maxRow: maxRow,
+      effNetApr: effNetApr,
+      effCompPct: effCompPct,
+      effLockDays: effLockDays,
+      effSettleDays: effSettleDays,
+      every3Dai: every3Dai,
+      every3Ail: ailPx > 0 ? every3Dai / ailPx : 0,
+      fullLockDai: fullLockDai,
+      fullLockAil: ailPx > 0 ? fullLockDai / ailPx : 0,
+      yrDai: yrDai,
+      yrAil: ailPx > 0 ? yrDai / ailPx : 0,
+      minEvery3Ail: ailPx > 0 ? minEvery3Dai / ailPx : 0,
+      maxEvery3Ail: ailPx > 0 ? maxEvery3Dai / ailPx : 0,
+      minFullLockAil: ailPx > 0 ? minFullLockDai / ailPx : 0,
+      maxFullLockAil: ailPx > 0 ? maxFullLockDai / ailPx : 0,
+      minYrAil: ailPx > 0 ? minYrDai / ailPx : 0,
+      maxYrAil: ailPx > 0 ? maxYrDai / ailPx : 0
+    };
+  }
   function estimateEntryYield(en, bt, now, horizonDays) {
     bt = bt || {};
     now = now || Date.now();
@@ -1268,10 +1410,36 @@
       say(T("转账已上链，正在核验回执并记入本期拼车…"), "");
       return postApi({ action: "join", a: account, batchId: bt.id, side: selSide, tx: txh }).then(function (res) {
         draft = {}; saveDraft(); amtStr = ""; busy = false;
-        var estJoin = res && res.entry ? estimateEntryYield(res.entry, (res.batch || bt)) : null;
-        var estMsg = (estJoin && estJoin.ready)
-          ? (" · " + T("按实时净年化 " + estJoin.netApr.toFixed(1) + "%") + "，" + T("满 " + estJoin.lockDays + " 天预计可分约") + " +" + fmtAilEst(estJoin.maturityAil) + " AiLGNS（≈" + fmtUsdEst(estJoin.maturityDai) + "）")
-          : "";
+        var estMsg = "";
+        if (res && res.entry) {
+          var isAilJoin = (res.entry.side === "ail" || selSide === "ail");
+          var availAilB = isAilJoin ? availBatchesForCoin("ailgns") : [];
+          if (isAilJoin && availAilB.length > 1) {
+            var ailPxJ = (poolInfo && poolInfo.ailPx) || (apiData && apiData.chain && apiData.chain.ailPx) || 0;
+            var joinAmtAil = Number(res.entry.amtNum) || 0;
+            var joinDai = ailPxJ > 0 ? joinAmtAil * ailPxJ : (Number(res.entry.sideDaiAtJoin) || 0);
+            var jPlan = planAilYield(
+              joinAmtAil,
+              joinDai,
+              availAilB,
+              ailPxJ,
+              (res.batch && res.batch.lockDays) || bt.lockDays || cfg.lockDays || 30,
+              (res.batch && res.batch.settleEveryDays) || bt.settleEveryDays || cfg.settleEveryDays || 3
+            );
+            if (jPlan.ready) {
+              if (jPlan.mode === "range") {
+                estMsg = " · " + T("按双池实时净年化 " + jPlan.minApr.toFixed(1) + "%~" + jPlan.maxApr.toFixed(1) + "% 区间测算，满 " + jPlan.effLockDays + " 天预计可分约") + " +" + fmtAilEst(jPlan.minFullLockAil) + "~+" + fmtAilEst(jPlan.maxFullLockAil) + " AiLGNS";
+              } else {
+                estMsg = " · " + T("按当前缺口预计净年化 " + jPlan.effNetApr.toFixed(1) + "%") + "，" + T("满 " + jPlan.effLockDays + " 天预计可分约") + " +" + fmtAilEst(jPlan.fullLockAil) + " AiLGNS（≈" + fmtUsdEst(jPlan.fullLockDai) + "）";
+              }
+            }
+          } else {
+            var estJoin = estimateEntryYield(res.entry, (res.batch || bt));
+            if (estJoin && estJoin.ready) {
+              estMsg = " · " + T("按实时净年化 " + estJoin.netApr.toFixed(1) + "%") + "，" + T("满 " + estJoin.lockDays + " 天预计可分约") + " +" + fmtAilEst(estJoin.maturityAil) + " AiLGNS（≈" + fmtUsdEst(estJoin.maturityDai) + "）";
+            }
+          }
+        }
         tab = "mine";
         if (A.trackConv) A.trackConv("conv_lpmatch");
         say("🎉 " + T("已成功加入") + " " + (selCoin === "ailgns" ? T("LP 智能拼车！系统已自动为你优先配池，倒计时结束后统一发车并站内信通知你。") : (batchLabel(bt) + "！" + T("倒计时结束后专户将统一发车并站内信通知你。"))) + estMsg, "ok", txh);
@@ -5895,9 +6063,14 @@
           var oPct = (ob.tokBQueuedAilEq || 0) > 0 ? Math.min(100, Math.round(((ob.matchableAilEq || 0) / ob.tokBQueuedAilEq) * 100)) : 0;
           var oPoolName = ob.poolId === "lgns" ? T("LGNS 池") : T("gLGNS 池");
           var oRole = idx === 0 ? ("🔥 " + T("优先") + " · " + oPoolName) : ("💎 " + T("自动") + " · " + oPoolName);
-          var oRightSub = (ob.excessSide === "tokB" && (ob.excessAmt || 0) > 0)
-            ? ('<small class="warn">' + T("剩余未配") + " " + compactTokAmt(ob.tokBSym, ob.excessAmt) + "</small>")
-            : ("<small>" + T("共拼") + " " + compactTokAmt(ob.tokBSym, ob.tokBQueuedNum || 0) + "</small>");
+          var oNeedAil = oExp ? 0 : batchRemainAilNeed(ob);
+          var oRightSub = (!oExp && oNeedAil > 0.001)
+            ? ('<small class="warn">' + T("约缺") + " " + fmtNum(oNeedAil, oNeedAil >= 10 ? 1 : 2) + " AiLGNS</small>")
+            : ((!oExp && (ob.matchableAilEq || 0) > 0)
+                ? ('<small class="ok">' + T("当前已配满") + "</small>")
+                : ((ob.excessSide === "tokB" && (ob.excessAmt || 0) > 0)
+                    ? ('<small class="warn">' + T("剩余未配") + " " + compactTokAmt(ob.tokBSym, ob.excessAmt) + "</small>")
+                    : ("<small>" + T("共拼") + " " + compactTokAmt(ob.tokBSym, ob.tokBQueuedNum || 0) + "</small>")));
           return '<div class="lm-side-box' + (oExp ? " full" : (idx === 0 ? " me" : "")) + '">' +
             '<div class="lm-sb-top">' +
               '<span><img src="' + (op ? op.ico : "") + '" alt=""><b>' + oRole + "</b></span>" +
@@ -5965,18 +6138,78 @@
         : "";
 
       var amtAilEq = amtW > 0n ? (selSide === "ail" ? toNum(amtW, 18) : (ailPx > 0 && sideDai > 0 ? sideDai / ailPx : 0)) : 0;
-      var yrDai = sideDai > 0 && netApr > 0 ? (sideDai * (netApr / 100)) : 0;
-      var yrAil = ailPx > 0 ? yrDai / ailPx : 0;
-      var yrCompPct = compoundPct(netApr, 365, settleDaysNow);
+      var availAilEst = selCoin === "ailgns" ? availBatchesForCoin("ailgns") : [];
+      var ailPlan = (selCoin === "ailgns" && availAilEst.length > 1 && amtAilEq > 0 && sideDai > 0)
+        ? planAilYield(amtAilEq, sideDai, availAilEst, ailPx, lockDaysNow, settleDaysNow)
+        : null;
+      var useDualPlan = Boolean(ailPlan && ailPlan.ready);
+      var estNetApr = useDualPlan ? ailPlan.effNetApr : netApr;
+      var estLockDays = useDualPlan ? ailPlan.effLockDays : lockDaysNow;
+      var estSettleDays = useDualPlan ? ailPlan.effSettleDays : settleDaysNow;
+      var estEvery3Ail = useDualPlan ? ailPlan.every3Ail : every3Ail;
+      var estFullLockAil = useDualPlan ? ailPlan.fullLockAil : fullLockAil;
+      var estFullLockDai = useDualPlan ? ailPlan.fullLockDai : fullLockDai;
+      var estYrDai = useDualPlan ? ailPlan.yrDai : (sideDai > 0 && netApr > 0 ? (sideDai * (netApr / 100)) : 0);
+      var estYrAil = useDualPlan ? ailPlan.yrAil : (ailPx > 0 ? estYrDai / ailPx : 0);
+      var estYrCompPct = useDualPlan ? ailPlan.effCompPct : compoundPct(netApr, 365, settleDaysNow);
+
+      var routeTipHtml = "";
+      if (useDualPlan) {
+        if (ailPlan.mode === "range") {
+          routeTipHtml = '<div class="lm-pl-route warn">🎯 ' +
+            T("两池当前暂无待配缺口，将按先到先得随新进对手币自动配入") + " <b>" + esc(ailPlan.maxRow.poolName) + "</b>（" + ailPlan.maxApr.toFixed(1) + "%）" +
+            T("或") + " <b>" + esc(ailPlan.minRow.poolName) + "</b>（" + ailPlan.minApr.toFixed(1) + "%），" +
+            T("未配满余量将自动顺延下期队首。") + "</div>";
+        } else if (ailPlan.mode === "split") {
+          var splitSegs = ailPlan.parts.map(function (pt) {
+            return "<b>" + fmtAilEst(pt.amtAil) + " AiLGNS</b> → " + esc(pt.poolName) + "（" + pt.apr.toFixed(1) + "%）";
+          }).join(" + ");
+          routeTipHtml = '<div class="lm-pl-route">🎯 ' + T("按当前两池剩余缺口预计拆分：") + splitSegs + " · " + T("综合净年化约") + " <b>" + ailPlan.effNetApr.toFixed(1) + "%</b></div>";
+        } else if (ailPlan.mode === "partial") {
+          var matchedSegs = ailPlan.parts.map(function (pt) {
+            return "<b>" + fmtAilEst(pt.amtAil) + " AiLGNS</b> → " + esc(pt.poolName) + "（" + pt.apr.toFixed(1) + "%）";
+          }).join(" + ");
+          routeTipHtml = '<div class="lm-pl-route warn">🎯 ' + T("按当前缺口预计即时配入：") + matchedSegs + "；" +
+            T("另有") + " <b>" + fmtAilEst(ailPlan.unmatchedAil) + " AiLGNS</b> " +
+            T("超出当前两池待配缺口，将随新进对手币配对或顺延下期（暂按保守净年化 " + ailPlan.minApr.toFixed(1) + "% 测算）。") + "</div>";
+        } else if (ailPlan.parts.length === 1) {
+          var p0 = ailPlan.parts[0];
+          var firstRow = ailPlan.rows[0];
+          if (firstRow && firstRow.poolId !== p0.poolId && firstRow.needAil <= 1e-6) {
+            routeTipHtml = '<div class="lm-pl-route">🎯 ' + T("按当前两池剩余缺口预计配入：") + "<b>" + esc(p0.poolName) + "</b>（" + T("净年化") + " <b>" + p0.apr.toFixed(1) + "%</b>）；" +
+              esc(firstRow.poolName) + " " + T("当前已配满") + "（" + firstRow.apr.toFixed(1) + "%）。</div>";
+          } else {
+            var altRow = ailPlan.rows.filter(function (r) { return r.poolId !== p0.poolId; })[0] || null;
+            routeTipHtml = '<div class="lm-pl-route">🎯 ' + T("按当前缺口预计优先配入：") + "<b>" + esc(p0.poolName) + "</b>（" + T("当前缺口约") + " " + fmtNum(p0.needAil, p0.needAil >= 10 ? 1 : 2) + " AiLGNS · " + T("净年化") + " <b>" + p0.apr.toFixed(1) + "%</b>）" +
+              (altRow ? ("；" + T("若发车前被更早订单配满，余量将自动转入") + " " + esc(altRow.poolName) + "（" + altRow.apr.toFixed(1) + "%）。") : "。") + "</div>";
+          }
+        }
+      }
+
+      var lockTileHtml = (useDualPlan && ailPlan.mode === "range")
+        ? ('<div><span>' + T("满 " + estLockDays + " 天预计分红") + '</span><b class="ok">+' + fmtAilEst(ailPlan.minFullLockAil) + "~+" + fmtAilEst(ailPlan.maxFullLockAil) + " AiLGNS <small>(" + T("每 " + estSettleDays + " 天") + " +" + fmtAilEst(ailPlan.minEvery3Ail) + "~+" + fmtAilEst(ailPlan.maxEvery3Ail) + ")</small></b></div>")
+        : ('<div><span>' + T("满 " + estLockDays + " 天预计分红") + '</span><b class="ok">+' + fmtAilEst(estFullLockAil) + " AiLGNS <small>(≈" + fmtUsdEst(estFullLockDai) + " · " + T("每 " + estSettleDays + " 天") + " +" + fmtAilEst(estEvery3Ail) + ")</small></b></div>");
+      var yrTileHtml = (useDualPlan && ailPlan.mode === "range")
+        ? ('<div class="hi-box"><span>' + T("续期 1 年预计分红") + '</span><b class="ok">+' + fmtAilEst(ailPlan.minYrAil) + "~+" + fmtAilEst(ailPlan.maxYrAil) + " AiLGNS <small>(+" + ailPlan.minApr.toFixed(1) + "%~+" + ailPlan.maxApr.toFixed(1) + "%)</small></b></div>")
+        : ('<div class="hi-box"><span>' + T("续期 1 年预计分红") + '</span><b class="ok">+' + fmtAilEst(estYrAil) + " AiLGNS <small>(≈" + fmtUsdEst(estYrDai) + " · +" + estNetApr.toFixed(1) + "%)</small></b>" +
+            (estYrCompPct > estNetApr + 0.5 ? ('<em class="lm-calc-apy">🔁 ' + T("滚投复利约") + " +" + estYrCompPct.toFixed(1) + "%</em>") : "") +
+          "</div>");
+      var noteLead = useDualPlan
+        ? (ailPlan.mode === "range"
+            ? T("按当前双池实时净年化 " + ailPlan.minApr.toFixed(1) + "%~" + ailPlan.maxApr.toFixed(1) + "% 区间测算")
+            : T("按当前两池剩余缺口预计净年化 " + estNetApr.toFixed(1) + "% 测算"))
+        : T("按当前实时净年化 " + estNetApr.toFixed(1) + "% 测算");
+      var noteTail = useDualPlan
+        ? T("最终归属池与收益随发车时队列及官方实时收益浮动。")
+        : T("实际随官方池子实时收益浮动。");
+
       var calcHtml = !isExp && !isOverQuota && amtW > 0n && sideDai > 0
-        ? '<div class="en-plan"><div class="en-pl-sum lm-est3">' +
+        ? '<div class="en-plan">' + routeTipHtml + '<div class="en-pl-sum lm-est3">' +
             '<div><span>' + T("本次投入估值") + '</span><b>' + fmtNum(amtAilEq, 4) + " AiLGNS <small>(≈" + fmtUsdEst(sideDai) + ")</small></b></div>" +
-            '<div><span>' + T("满 " + lockDaysNow + " 天预计分红") + '</span><b class="ok">+' + fmtAilEst(fullLockAil) + " AiLGNS <small>(≈" + fmtUsdEst(fullLockDai) + " · " + T("每 " + settleDaysNow + " 天") + " +" + fmtAilEst(every3Ail) + ")</small></b></div>" +
-            '<div class="hi-box"><span>' + T("续期 1 年预计分红") + '</span><b class="ok">+' + fmtAilEst(yrAil) + " AiLGNS <small>(≈" + fmtUsdEst(yrDai) + " · +" + netApr.toFixed(1) + "%)</small></b>" +
-              (yrCompPct > netApr + 0.5 ? ('<em class="lm-calc-apy">🔁 ' + T("滚投复利约") + " +" + yrCompPct.toFixed(1) + "%</em>") : "") +
-            "</div>" +
+            lockTileHtml +
+            yrTileHtml +
           '</div>' +
-          '<div class="lm-pl-note">📈 ' + T("按当前实时净年化 " + netApr.toFixed(1) + "% 测算") + "（" + T("满 " + lockDaysNow + " 天不撤自动续期免扣 5% POL") + " · " + T("已扣") + " " + recoupPct + " " + T("涡轮") + " · " + (selSide === "ail" ? T("541 占 50% · 0 平台抽成") : T("541 占 40%")) + "），" + T("实际随官方池子实时收益浮动。") + "</div></div>"
+          '<div class="lm-pl-note">📈 ' + noteLead + "（" + T("满 " + estLockDays + " 天不撤自动续期免扣 5% POL") + " · " + T("已扣") + " " + recoupPct + " " + T("涡轮") + " · " + (selSide === "ail" ? T("541 占 50% · 0 平台抽成") : T("541 占 40%")) + "），" + noteTail + "</div></div>"
         : "";
       var gap1 = highYieldGap();
       var boostTip1 = (selCoin === "lgns" && !isAilOnlyBlk && gap1.show)
