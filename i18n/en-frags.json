@@ -10401,5 +10401,18 @@
   "限量 10,000 枚创世永久编号": "Limited 10,000 permanent Genesis numbers",
   "成交记录在「我的域名」下方 ": "Trade history is under My Names ",
   "🆕 最新注册动态": "🆕 Latest Registrations",
-  "排序：": "Sort: "
+  "排序：": "Sort: ",
+  "运营分配已分配，请查收钱包。": "Operations payout has been distributed. Please check your wallet.",
+  "运营分配已通知完成": "Operations payout notification sent",
+  "已隐藏比例与金额": "ratios & amounts hidden",
+  "🤝 运营分配状态": "🤝 Operations Payout Status",
+  "本次分账正在处理中，完成后将发站内信通知": "Distribution is in progress; an inbox notice will be sent once complete",
+  "最近一次运营分配已完成，请查看各自钱包账本": "Latest distribution completed; please check your own wallet ledger",
+  "📜 分配通知记录（": "📜 Distribution notices (",
+  "🔒 为保护各位成员隐私，此处及站内信仅同步是否已分配，不展示任何个人比例、收款金额或他人地址，请各自查看个人钱包。": "🔒 For member privacy, this page and inbox notices only indicate whether distribution is complete, without showing individual ratios, amounts, or other addresses. Please check your own wallet.",
+  "💼 待分配总览": "💼 Pending Distribution Overview",
+  "为保护各方隐私，此处不展示具体个人分配比例与金额。": "For privacy protection, individual allocation ratios and amounts are hidden here.",
+  "合约、机器人钱包与官方资金池全在这（已隐藏个人分账地址以保护隐私），有异常会同时出现在上面的风险里。": "Contracts, bot wallets, and official pools are listed here (personal payout addresses are hidden for privacy); anomalies also appear in risks above.",
+  "输入查看口令。合伙人仅看经营与分配状态（隐藏个人比例与收益），站长口令可进行分账通知与管理。": "Enter access passcode. Partners can view business metrics and payout status (individual ratios & earnings hidden); owner passcode enables payout notices and management.",
+  "隐私通知模式": "Privacy notice mode"
 }

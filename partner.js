@@ -1,4 +1,4 @@
-var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成了 HTML
+var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅通知「已分配」，合伙人视角服务端白名单脱敏
 // 🤝 合伙人面板 #/partner：独立口令（PARTNER_KEY，站长口令也能进）。四屏：风险与建议 → 钱 → 今天的生意 → 客户 → 计划
 // 数据来自 /api/partner（ops-watch 每 5 分钟算好）；只有站长口令能改分配比例和开发计划
 (function () {
@@ -56,7 +56,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     };
     // 站长 2026-11-09：表太长，默认折叠；有异常才默认展开
     return '<details class="ptn-addrs"' + (bad.length ? " open" : "") + '><summary><h3 class="ad-h">📍 所有部署地址（' + L.length + " 个" + (bad.length ? " · ⚠️ " + bad.length + " 个异常" : " · ✅ 全部正常") + '）<small class="muted">' + (bad.length ? "有异常，已展开" : "点开看每个地址的余额") + "</small></h3></summary>" +
-      '<p class="muted">合约、机器人钱包、合伙人收款全在这，有异常会同时出现在上面的风险里。新部署的合约或钱包必须登记到这张表（lib/addresses.js），不然看不见。</p>' +
+      '<p class="muted">' + (j.canWrite ? "合约、机器人钱包、合伙人收款全在这，有异常会同时出现在上面的风险里。新部署的合约或钱包必须登记到这张表（lib/addresses.js），不然看不见。" : "合约、机器人钱包与官方资金池全在这（已隐藏个人分账地址以保护隐私），有异常会同时出现在上面的风险里。") + "</p>" +
       '<div class="ptn-sort" id="ptn-sort"><span>余额从高到低排：</span><button type="button" data-k="" class="on">默认</button><button type="button" data-k="gas">Gas</button><button type="button" data-k="dai">DAI</button><button type="button" data-k="ailgns">AiLGNS</button><button type="button" data-k="lgns">LGNS</button></div>' +
       '<div class="ad-tw"><table class="ad-t ptn-t ptn-addr"><thead><tr><th>地址</th><th>Gas</th><th>DAI</th><th>AiLGNS</th><th>LGNS</th><th>状态</th></tr></thead><tbody>' + bad.concat(good).map(row).join("") + "</tbody></table></div></details>";
   }
@@ -82,35 +82,72 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       '<p class="muted ptn-dn">Anubis 链收 OTC / 域名 / 借贷 / 斗地主 / 美股与聚合闪兑（DAI / USDT / LZ-USDT）；Base / BSC / 以太坊 / Arbitrum / Polygon 实时收多链 5 路聚合闪兑 0.3% 原生直达分润（按实时币价折 USD，不含 LGNS）。</p>';
   }
   function allocHtml(j) {
+    var lg = j.alloclog || [], tr = (j.split && j.split.transit) || {};
+    // 合伙人只读视角（隐私保护模式）：只同步是否已分配及历史通知时间，绝不展示个人比例、金额或他人收款地址
+    if (!j.canWrite) {
+      var pWait = tr.ok === false ? null : !!tr.wait;
+      var hasLog = !!(lg[0] && lg[0].t);
+      var pCls = pWait === null ? "wait" : pWait ? "wait" : (hasLog ? "done" : "wait");
+      var pBody = pWait === null
+        ? "<b>⚠️ 暂未读到</b><span>分配状态暂时读取失败，请点顶部「🔄 实时刷新」重试</span>"
+        : pWait
+          ? "<b>⏳ 等待分配</b><span>本次分账正在处理中，完成后将发站内信通知</span>"
+          : (hasLog
+              ? "<b>✅ 已分配</b><span>最近一次运营分配已完成，请查看各自钱包账本</span>"
+              : "<b>ℹ️ 暂无分配记录</b><span>完成分配后会第一时间发站内信通知</span>");
+      var pSt = '<div class="ptn-ast ' + pCls + '">' + pBody +
+        '<small class="muted" id="ptn-ast">' + (hasLog ? "上次通知 " + tm(lg[0].t) : "") + "</small></div>";
+      var pHist = j.allocLogErr
+        ? '<p class="nm-bad" style="margin:6px 0">⚠️ 历史分配记录暂时读取失败，请稍后刷新（并非没有历史记录）</p>'
+        : (lg.length ? '<details class="ptn-ahist"><summary>📜 分配通知记录（' + lg.length + ' 次）</summary>' + lg.slice(0, 20).map(function (x) { return "<div><b>" + tm(x.t) + '</b> <small class="muted">· ✅ 已分配</small></div>'; }).join("") + "</details>" : "");
+      return '<h3 class="ad-h">🤝 运营分配状态</h3>' + pSt + pHist +
+        '<p class="muted ptn-dn">🔒 为保护各位成员隐私，此处及站内信仅同步是否已分配，不展示任何个人比例、收款金额或他人地址，请各自查看个人钱包。</p>';
+    }
     var L = j.alloc || []; if (!L.length) return "";
     var tot = L.reduce(function (t, y) { return t + ((y.got && y.got.ail) || 0); }, 0);
-    var lg = j.alloclog || [], tr = (j.split && j.split.transit) || {}, wait = tr.ail > 0.0001;
+    var wait = tr.ail > 0.0001;
     var srcAilSug = j && j.bal && j.bal.src && j.bal.src.ail > 0.0001 ? (Math.floor(j.bal.src.ail * 1e4) / 1e4) : "";
-    var st = (j.canWrite ? '<div class="ptn-cp"><div class="ptn-cpt">⚠️ 每次分配，先把 AiLGNS 转到这个地址</div><div class="ptn-cp-dm" data-ptn-dm="' + esc(tr.a || "") + '"></div><div class="ptn-cpa mono" id="ptn-cpa">' + esc(tr.a || "") + '</div><div class="ptn-cp-acts"><button type="button" class="nm-go ptn-cpb ptn-txpri" data-ptn-tx="' + esc(tr.a || "") + '" data-tx-n="分账中转钱包" data-tx-tok="AiLGNS" data-tx-amt="' + esc(srcAilSug) + '" data-tx-hint="从谷歌主收款钱包转 AiLGNS 到分账中转地址，再按比例分给四位合伙人">⚡ 网页直转 AiLGNS 到中转地址</button><button type="button" class="ghost ptn-cpb-s" id="ptn-cpb">📋 复制地址</button></div></div>' : "") +
-      '<div class="ptn-tr"><span>🔁 中转地址余额</span><b>' + (tr.ail == null ? "读取失败" : fm(tr.ail, 4) + " AiLGNS") + "</b>" + (tr.value ? '<small class="muted">≈ ' + fm(tr.value, 0) + " DAI</small>" : "") + '<a class="mono" href="#/scan/' + tr.a + '">链上记录 →</a></div><p class="muted">流程：谷歌社交账号钱包 → 转到这个中转地址 → 从中转地址按比例转到下面四个地址（只分 AiLGNS）。</p>' +
+    var fmtLogHead = function (x) {
+      if (!x) return "";
+      if (x.privacy || x.count != null) {
+        return "上次通知 " + tm(x.t) + " · 已通知 " + (x.count || 0) + " 个地址" + (x.ail != null ? "（合计 " + fm(x.ail, 4) + " AiLGNS · 隐私模式）" : "（隐私模式）");
+      }
+      return "上次通知 " + tm(x.t) + " · " + (x.ail != null ? fm(x.ail, 4) + " AiLGNS" : "≈ " + fm(x.total, 0) + " DAI");
+    };
+    var fmtLogRow = function (x) {
+      if (!x) return "";
+      if (x.privacy || !Array.isArray(x.parts) || !x.parts.length) {
+        return "<div><b>" + tm(x.t) + "</b> 已通知 " + (x.count != null ? x.count + " 个收款地址" : "完成") +
+          (x.ail != null ? ' <small class="muted">· 合计 ' + fm(x.ail, 4) + " AiLGNS（隐私模式：仅发「已分配」）</small>" : ' <small class="muted">· 隐私模式</small>') + "</div>";
+      }
+      return "<div><b>" + tm(x.t) + "</b> 合计 " + (x.ail != null ? fm(x.ail, 4) + " AiLGNS" : "≈ " + fm(x.total, 0) + " DAI") + '<small class="muted"> · ' + x.parts.map(function (y) { return esc(y.n) + " " + y.p + "% " + (y.ail != null ? fm(y.ail, 4) : fm(y.amt, 0)); }).join(" / ") + "</small></div>";
+    };
+    var st = '<div class="ptn-cp"><div class="ptn-cpt">⚠️ 每次分配，先把 AiLGNS 转到这个地址</div><div class="ptn-cp-dm" data-ptn-dm="' + esc(tr.a || "") + '"></div><div class="ptn-cpa mono" id="ptn-cpa">' + esc(tr.a || "") + '</div><div class="ptn-cp-acts"><button type="button" class="nm-go ptn-cpb ptn-txpri" data-ptn-tx="' + esc(tr.a || "") + '" data-tx-n="分账中转钱包" data-tx-tok="AiLGNS" data-tx-amt="' + esc(srcAilSug) + '" data-tx-hint="从谷歌主收款钱包转 AiLGNS 到分账中转地址，再分发给各合伙人钱包">⚡ 网页直转 AiLGNS 到中转地址</button><button type="button" class="ghost ptn-cpb-s" id="ptn-cpb">📋 复制地址</button></div></div>' +
+      '<div class="ptn-tr"><span>🔁 中转地址余额</span><b>' + (tr.ail == null ? "读取失败" : fm(tr.ail, 4) + " AiLGNS") + "</b>" + (tr.value ? '<small class="muted">≈ ' + fm(tr.value, 0) + " DAI</small>" : "") + '<a class="mono" href="#/scan/' + tr.a + '">链上记录 →</a></div><p class="muted">流程：谷歌社交账号钱包 → 转到中转地址 → 从中转地址转给各收款钱包（只分 AiLGNS；支持新增成员，点击下方通知将仅向本次收款钱包发送不含比例与金额的「已分配」隐私消息）。</p>' +
       '<div class="ptn-ast ' + (tr.ail == null ? "wait" : wait ? "wait" : "done") + '">' + (tr.ail == null ? "<b>⚠️ 暂未读到</b><span>中转余额暂时读取失败，请点顶部「🔄 实时刷新」重试</span>" : wait ? "<b>⏳ 等待分配</b><span>中转地址里还有 " + fm(tr.ail, 4) + " AiLGNS 没分</span>" : "<b>✅ 已分配</b><span>中转地址已转空</span>") +
-      (j.canWrite ? '<button type="button" class="nm-go" id="ptn-adone">📣 我已分配，通知他们</button>' : "") + '<small class="muted" id="ptn-ast">' + (lg[0] ? "上次通知 " + tm(lg[0].t) + " · " + (lg[0].ail != null ? fm(lg[0].ail, 4) + " AiLGNS" : "≈ " + fm(lg[0].total, 0) + " DAI") : "") + "</small></div>";
-    var hist = j.allocLogErr ? '<p class="nm-bad" style="margin:6px 0">⚠️ 历史分配记录暂时读取失败，请稍后刷新（并非没有历史记录）</p>' : (lg.length ? '<details class="ptn-ahist"><summary>📜 分配记录（' + lg.length + ' 次）</summary>' + lg.slice(0, 20).map(function (x) { return "<div><b>" + tm(x.t) + "</b> 合计 " + (x.ail != null ? fm(x.ail, 4) + " AiLGNS" : "≈ " + fm(x.total, 0) + " DAI") + "<small class=\"muted\"> · " + x.parts.map(function (y) { return esc(y.n) + " " + y.p + "% " + (y.ail != null ? fm(y.ail, 4) : fm(y.amt, 0)); }).join(" / ") + "</small></div>"; }).join("") + "</details>" : "");
-    var inner = st + hist + '<details class="ptn-ald"><summary>📊 运营分配统计（中转地址累计已转 ' + fm(tot, 4) + ' AiLGNS）</summary><div class="ptn-alloc">' + L.map(function (y) {
+      '<button type="button" class="nm-go" id="ptn-adone">📣 我已分配，通知他们</button><small class="muted" id="ptn-ast">' + (lg[0] ? fmtLogHead(lg[0]) : "") + "</small></div>";
+    var hist = j.allocLogErr ? '<p class="nm-bad" style="margin:6px 0">⚠️ 历史分配记录暂时读取失败，请稍后刷新（并非没有历史记录）</p>' : (lg.length ? '<details class="ptn-ahist"><summary>📜 分配记录（' + lg.length + ' 次）</summary>' + lg.slice(0, 20).map(fmtLogRow).join("") + "</details>" : "");
+    var inner = st + hist + '<details class="ptn-ald"><summary>📊 运营分配统计（默认登记地址累计已转 ' + fm(tot, 4) + ' AiLGNS · 仅站长可见）</summary><div class="ptn-alloc">' + L.map(function (y) {
       var g = y.got || {}, real = tot ? Math.round(g.ail / tot * 1000) / 10 : 0;
       return '<div class="ptn-al"><div class="ptn-alh"><b>' + esc(y.n) + " " + y.p + '%</b><a class="mono" href="#/scan/' + y.a + '">' + y.a.slice(0, 6) + "…" + y.a.slice(-4) + " →</a></div>" +
         (g.err ? '<p class="muted">读取失败，稍后刷新</p>' : '<div class="ptn-alv"><span>已转 <b>' + fm(g.ail || 0, 4) + " AiLGNS</b></span><span>实际占比 <b" + (tot && Math.abs(real - y.p) > 5 ? ' class="warn"' : "") + ">" + real + "%</b></span><span>" + (g.n || 0) + " 笔</span></div>" +
         '<small class="muted">≈ ' + fm(g.value || 0, 0) + " DAI（按现价）" + (g.last ? " · 最近 " + tm(g.last) : "") + "</small>" + ((g.txs || []).length ? '<details class="ptn-atxd"><summary>查看最近 ' + g.txs.length + ' 笔转账明细</summary><div class="ptn-atx">' + g.txs.map(function (x) { return '<a href="#/scan/' + x.h + '"><span>' + tm(x.t) + "</span><b>" + fm(x.v, 4) + " AiLGNS</b><small>查看转账 →</small></a>"; }).join("") + "</div></details>" : "")) + "</div>";
-    }).join("") + '<p class="muted">四个地址合计已转 <b>' + fm(tot, 4) + ' AiLGNS</b>。「实际占比」和设定比例差 5% 以上会标红。</p></div></details>';
-    if (!j.canWrite) return inner;
-    var badge = wait
-      ? '<span class="ptn-fdc bad">⏳ 待分 ' + fm(tr.ail, 4) + " AiLGNS</span>"
-      : '<span class="ptn-fdc ok">✅ 中转已转空</span>';
+    }).join("") + '<p class="muted">以上为默认登记地址的累计参考（仅站长口令可见；新增收款钱包同样会自动收到「已分配」隐私通知）。</p></div></details>';
+    var badge = tr.ail == null
+      ? '<span class="ptn-fdc bad">⚠️ 余额读取失败</span>'
+      : wait
+        ? '<span class="ptn-fdc bad">⏳ 待分 ' + fm(tr.ail, 4) + " AiLGNS</span>"
+        : '<span class="ptn-fdc ok">✅ 中转已转空</span>';
     return '<details class="ptn-fold' + (wait ? " warn" : "") + '" id="ptn-alloc-fold"' + (wait ? " open" : "") + '>' +
       '<summary class="ptn-fold-sum">' +
-        '<span class="ptn-fold-l"><b>🤝 合伙人分账中转</b>' + badge + '<small class="muted">累计已转 ' + fm(tot, 4) + " AiLGNS" + (lg[0] ? " · 上次通知 " + tm(lg[0].t) : "") + '</small></span>' +
+        '<span class="ptn-fold-l"><b>🤝 合伙人分账中转</b>' + badge + '<small class="muted">隐私通知模式' + (lg[0] ? " · 上次通知 " + tm(lg[0].t) : "") + '</small></span>' +
         '<em class="ptn-fold-ic">▾</em>' +
       '</summary>' +
       '<div class="ptn-fold-body">' + inner + '</div>' +
     '</details>';
   }
   function login(rid, msg) {
-    A.app.innerHTML = '<section class="card ptn-login"><h2>🤝 合伙人面板</h2><p class="muted">输入查看口令。合伙人只能看，站长口令还能改分配比例和计划。</p>' +
+    A.app.innerHTML = '<section class="card ptn-login"><h2>🤝 合伙人面板</h2><p class="muted">输入查看口令。合伙人仅看经营与分配状态（隐藏个人比例与收益），站长口令可进行分账通知与管理。</p>' +
       (msg ? '<p class="nm-bad">' + esc(msg) + "</p>" : "") +
       '<input id="ptn-k" type="password" placeholder="口令" autocomplete="current-password"><button type="button" class="nm-go" id="ptn-go">进入</button></section>';
     var go = document.getElementById("ptn-go"), inp = document.getElementById("ptn-k");
@@ -667,18 +704,24 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
       '<p class="muted ptn-dn">各功能口径：① <b>OTC 手续费</b>：Anubis 链 7 个市场（AiLGNS / LGNS / gLGNS / 卡牌 / LP / fLGNS / RM）盘口吃单与 ⚡ OTC 闪兑/一键扫单 1% 吃单费，并按真实吃单钱包去重算付费人数；② <b>🤝 LP 拼车（541 平台 10%）</b>：以链上涡轮解锁结息实证账本 <code>lpmatch:accts / lpmatch:settles</code> 为权威口径，按结算日计入已扣补贴后的平台 10% 净留存 AiLGNS（3.5% 涡轮成本回收仅在明细备注不计入净营收；官方撮合专户 <code>0x5b49…8389</code> 已纳入自家地址名单，后续划回主钱包绝不重复计算）；③ <b>🚀 聚合闪兑 / 📈 美股闪兑</b>：Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链 0.3% 原生路由费，每笔成交经链上回执验真入账（Anubis 同时配链上 UniversalRouter 兜底扫描防漏）；④ <b>🌐 域名</b>：注册 / 续费 / 域名市场 3% / 付费置顶（含每日与极速预言家购票），扣减转入奖池部分为净留存；⑤ <b>🏦 借贷 / 👑 会员 / 🃏 斗地主 2% / 🎮 乐园币 / 🀄 麻将掼蛋房卡 / ⚡ 秒到跨链 0.05% / 🎨 像素墙</b>：全部单独拆分统计人数、笔数与金额，不混在「其它」里；⑥ <b>🛡 互助保障池</b>：客户保费进独立保障池 <code>0xab90…4f1</code>（其中 10% 为运营费），单独展示不混入主钱包净营收。</p>' +
       '<p class="muted ptn-dn">不算收入的：钱包自己挂单成交货款、自己换币买卖、自己付给自己的手续费、放贷收回本金、撤单退回、站长自己转入本金、LP 拼车涡轮成本回收与专户内部划转。面板约每 5 分钟重算一次。</p></details>';
     var b = j.bal.src;
-    /* 💼 分配比例：现在待分配多少、每人按比例应分多少（一行一个人） */
+    /* 💼 待分配总览 / 分配比例（合伙人只读视角彻底隐藏个人比例与收益明细，仅站长口令可见分配参考与快捷直转） */
     var trAddr = (j.split && j.split.transit && j.split.transit.a) || "";
-    var ratio = '<h3 class="ad-h">💼 分配比例</h3><div class="ptn-l">' +
+    var ratioPartsHtml = j.canWrite
+      ? (j.split.parts || []).map(function (y) {
+          var unk = y.ail == null || y.amt == null;
+          var sugAil = !unk && y.ail > 0.0001 ? (Math.floor(y.ail * 1e4) / 1e4) : "";
+          return '<div class="ptn-rr"><span><b>' + esc(y.n) + " " + y.p + '%</b> <span class="ptn-dm-pill" data-ptn-dm="' + esc(y.a) + '"></span><small><a class="mono" href="#/scan/' + y.a + '">' + y.a.slice(0, 6) + "…" + y.a.slice(-4) + '</a></small></span><span class="ptn-rr-r"><span class="m">' + (unk ? "暂未读全<small>请稍后刷新</small>" : ("≈ " + fm(y.amt, 0) + " DAI<small>" + fm(y.ail || 0, 4) + " AiLGNS</small>")) + "</span>" +
+            '<button type="button" class="ptn-qtx" data-ptn-tx="' + esc(y.a) + '" data-tx-n="' + esc("合伙人 · " + y.n + " " + y.p + "%") + '" data-tx-tok="AiLGNS" data-tx-amt="' + esc(sugAil) + '" data-tx-pref="' + esc(trAddr) + '" data-tx-hint="发放 AiLGNS（建议从中转钱包 0x7018…af81 转出）">⚡ 转 AiLGNS</button>' +
+            "</span></div>";
+        }).join("")
+      : "";
+    var ratio = '<h3 class="ad-h">' + (j.canWrite ? "💼 分配比例（仅站长可见）" : "💼 待分配总览") + '</h3><div class="ptn-l">' +
       '<div class="ptn-rr top"><span><b>现在待分配</b><small>谷歌社交账号钱包里的 AiLGNS + DAI</small></span><span class="m">' + (j.split.totalOk === false ? "余额读取波动<small>请点上方实时刷新</small>" : ("≈ " + fm(j.split.total, 0) + " DAI<small>折 " + (j.price ? fm(j.split.total / j.price, 4) : "—") + " AiLGNS</small>")) + "</span></div>" +
-      (j.split.parts || []).map(function (y) {
-        var unk = y.ail == null || y.amt == null;
-        var sugAil = !unk && y.ail > 0.0001 ? (Math.floor(y.ail * 1e4) / 1e4) : "";
-        return '<div class="ptn-rr"><span><b>' + esc(y.n) + " " + y.p + '%</b> <span class="ptn-dm-pill" data-ptn-dm="' + esc(y.a) + '"></span><small><a class="mono" href="#/scan/' + y.a + '">' + y.a.slice(0, 6) + "…" + y.a.slice(-4) + '</a></small></span><span class="ptn-rr-r"><span class="m">' + (unk ? "暂未读全<small>请稍后刷新</small>" : ("≈ " + fm(y.amt, 0) + " DAI<small>" + fm(y.ail || 0, 4) + " AiLGNS</small>")) + "</span>" +
-          (j.canWrite ? '<button type="button" class="ptn-qtx" data-ptn-tx="' + esc(y.a) + '" data-tx-n="' + esc("合伙人 · " + y.n + " " + y.p + "%") + '" data-tx-tok="AiLGNS" data-tx-amt="' + esc(sugAil) + '" data-tx-pref="' + esc(trAddr) + '" data-tx-hint="按 ' + y.p + '% 分账比例发放 AiLGNS（建议从中转钱包 0x7018…af81 转出）">⚡ 转 AiLGNS</button>' : "") +
-          "</span></div>";
-      }).join("") +
-      '</div><p class="muted ptn-dn">待分配里有 AiLGNS ' + fm(b.ail, 4) + " + DAI " + fm(b.dai + b.pdai, 0) + "（Anubis " + fm(b.dai, 0) + " + Polygon " + fm(b.pdai, 0) + "），按现价 " + fm(j.price, 0) + " 折算，LGNS 不算在内。" + (j.split.basis === "transit" ? "中转地址里有币，上面每人应分的数按中转地址余额算。" : (j.split.basis === "unknown" ? "⚠️ 链上余额本次未读全，暂不生成应分金额，请点上方「🔄 实时刷新」重试。" : "")) + "分的时候只分 AiLGNS；站长可直接点每行「⚡ 转 AiLGNS」网页核验域名+地址直发。</p>" +
+      ratioPartsHtml +
+      '</div><p class="muted ptn-dn">待分配里有 AiLGNS ' + fm(b.ail, 4) + " + DAI " + fm(b.dai + b.pdai, 0) + "（Anubis " + fm(b.dai, 0) + " + Polygon " + fm(b.pdai, 0) + "），按现价 " + fm(j.price, 0) + " 折算，LGNS 不算在内。" +
+      (j.canWrite
+        ? ((j.split.basis === "transit" ? "中转地址里有币，上面默认参考项按中转地址余额算。" : (j.split.basis === "unknown" ? "⚠️ 链上余额本次未读全，暂不生成参考金额，请点上方「🔄 实时刷新」重试。" : "")) + "分的时候只分 AiLGNS；新增成员可用「⚡ 查域名 / 自由转账」从中转钱包转出，点「📣 我已分配，通知他们」同样会自动发送不含比例的隐私通知。")
+        : "为保护各方隐私，此处不展示具体个人分配比例与金额。") + "</p>" +
       fourChainsHtml(j);
     // 绑定周期切换回调（渲染完 DOM 后执行）
     var bindRevTabs = function () {
@@ -785,7 +828,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
               "</div>" +
             "</div>" +
             '<div class="ptn-pay-act">' +
-              '<button type="button" class="ptn-qtx pri ptn-pay-go" data-ptn-tx="' + esc(trObj.a || "") + '" data-tx-n="分账中转钱包" data-tx-tok="AiLGNS" data-tx-amt="' + esc(srcAilSugTop || "") + '" data-tx-hint="从谷歌主收款钱包转 AiLGNS 到分账中转地址，再按比例分给四位合伙人">⚡ 转 AiLGNS 到中转</button>' +
+              '<button type="button" class="ptn-qtx pri ptn-pay-go" data-ptn-tx="' + esc(trObj.a || "") + '" data-tx-n="分账中转钱包" data-tx-tok="AiLGNS" data-tx-amt="' + esc(srcAilSugTop || "") + '" data-tx-hint="从谷歌主收款钱包转 AiLGNS 到分账中转地址，再分发给各合伙人钱包">⚡ 转 AiLGNS 到中转</button>' +
             "</div>" +
           "</div>"
         );
@@ -958,9 +1001,32 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
     if (so) { so.onclick = function (e) { var b = e.target && e.target.closest ? e.target.closest("button") : null; if (b) sortAddr(b.getAttribute("data-k")); }; if (adSort) sortAddr(adSort); }
     var ad = document.getElementById("ptn-adone");
     if (ad) ad.onclick = function () {
-      var t = (j.split.parts || []).map(function (y) { return y.n + " " + y.p + "% ≈ " + fm(y.amt, 0) + " DAI"; }).join("\n");
-      if (!confirm("确定已经按比例转完了？\n" + t + "\n\n确定后会给四个地址各发一条站内信通知。")) return;
-      ad.disabled = true; post({ action: "allocDone" }, document.getElementById("ptn-ast"));
+      if (!confirm("确定已完成本次分账转账？\n\n确定后将向本次从中转地址收到 AiLGNS 的各收款钱包，分别发送一条简洁的「已分配」站内信通知（不显示任何具体比例、总金额或他人收益，保护隐私）。")) return;
+      var ast = document.getElementById("ptn-ast");
+      ad.disabled = true;
+      if (ast) ast.textContent = " ⏳ 正在扫描中转地址新转出并发送隐私通知…";
+      fetch("/api/partner", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ key: key(), action: "allocDone" })
+      }).then(function (res) {
+        return res.json().catch(function () { return { error: "服务响应异常（HTTP " + res.status + "）" }; }).then(function (data) {
+          if (!res.ok || !data || data.ok !== true || data.error) {
+            throw new Error((data && data.error) || ("发送失败（HTTP " + res.status + "）"));
+          }
+          return data;
+        });
+      }).then(function (r) {
+        if (!A.isCurrent(rid)) return;
+        if (ast) ast.textContent = " ✅ 已向 " + (r.notifiedCount || 0) + " 个收款地址发送「已分配」通知" + (r.skippedContracts ? "（跳过 " + r.skippedContracts + " 个合约）" : "") + (r.failedCount ? "（另有 " + r.failedCount + " 个失败，可重按补发）" : "（隐私模式）");
+        if (r.failedCount) alert("已通知 " + (r.notifiedCount || 0) + " 个地址，但有 " + r.failedCount + " 个地址发送失败，已自动加入待补发队列，稍后再点一次即可补发（已发过的不会重复发）。");
+        ad.disabled = false;
+        load(rid);
+      }).catch(function (e) {
+        if (!A.isCurrent(rid)) return;
+        ad.disabled = false;
+        if (ast) ast.textContent = " ❌ " + ((e && e.message) || e);
+      });
     };
     var cs = document.getElementById("ptn-cfg-save");
     if (cs) cs.onclick = function () { post({ cfg: { tech: Number(document.getElementById("ptn-tech").value) } }, document.getElementById("ptn-cfg-st")); };
