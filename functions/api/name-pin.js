@@ -7,11 +7,7 @@ import { rpc } from "../../lib/oracle.js";
 
 const DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14", BUYBACK = "0x99f47ca8e7ed873e01a337aefc5b75f5328d2da3";
 const T_TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
-const O = {
-  ailgns: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e",
-  anubis: "0xc72b68704225a62e5349ed0a97cbc1289e33a191",
-  lgns: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d"
-};
+const O = { ailgns: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", lgns: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d" };
 const TIERS = [{ d: 3, min: 10 }, { d: 7, min: 20 }, { d: 30, min: 80 }, { d: 90, min: 200 }]; // 天数从短到长、起步价从低到高
 const PIN_MIN = TIERS[0].min, PIN_DAYS = TIERS[0].d;
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });

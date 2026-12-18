@@ -1687,7 +1687,6 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
   };
   var PTN_REGS = {
     ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988",
-    anubis: "0x34c0d64107c305944be39a980f954808793d357d",
     lgns:   "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3"
   };
 
@@ -1707,7 +1706,7 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
   }
 
   function forwardResolve(fullDom) {
-    var m = String(fullDom || "").trim().toLowerCase().match(/^(.+)\.(ailgns|anubis|lgns)$/);
+    var m = String(fullDom || "").trim().toLowerCase().match(/^(.+)\.(ailgns|lgns)$/);
     if (!m || !PTN_REGS[m[2]]) return Promise.resolve("");
     var data = "0x461a4478" + encAbiOneStr(m[1]);
     return raceTo(A.call(PTN_REGS[m[2]], data).then(function (r) {
@@ -1727,8 +1726,8 @@ var PARTNER_BUILD = "2026-11-10"; // 换地址重发：CDN 把旧地址缓存成
         return lb ? (lb + "." + tld) : "";
       }, function () { return ""; }), 5000, "");
     };
-    return Promise.all([callReg(PTN_REGS.ailgns, "ailgns"), callReg(PTN_REGS.anubis, "anubis"), callReg(PTN_REGS.lgns, "lgns")]).then(function (rs) {
-      var nm = rs[0] || rs[1] || rs[2] || "";
+    return Promise.all([callReg(PTN_REGS.ailgns, "ailgns"), callReg(PTN_REGS.lgns, "lgns")]).then(function (rs) {
+      var nm = rs[0] || rs[1] || "";
       ptnDomCache[la] = nm;
       return nm;
     });

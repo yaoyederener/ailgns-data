@@ -10,7 +10,7 @@ import { recoverAddress } from "../../lib/evmsig.js";
 
 const KEY = "nmwant:list", DAY = 86400000, KEEP = 30 * DAY, MAX = 300;
 const ANY = "任意一枚创世域名"; // 不指定名字：求购任意一枚创世域名（和 names.js 的 WANT_ANY 一字不差）
-const NAME_RE = /^([a-z0-9一-鿿-]{2,40})\.(ailgns|anubis|lgns)$/;
+const NAME_RE = /^([a-z0-9一-鿿-]{2,40})\.(ailgns|lgns)$/;
 const DAI = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14", RPC = "https://rpc.anubispace.org";
 const isAddr = (a) => /^0x[0-9a-f]{40}$/.test(a || "");
 const wantText = (name, price, by, day) => "AiLGNS 域名求购\n我想用 " + price + " DAI 买 " + name + "\n出价地址：" + by + "\n日期：" + day;

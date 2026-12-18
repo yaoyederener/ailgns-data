@@ -4,11 +4,7 @@
 import { rpcFetchSlow } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 
-const C = {
-  ailgns: ["0xbc408e9d7350967e7247c917a086cb4ece0ed988", 18161697],
-  anubis: ["0x34c0d64107c305944be39a980f954808793d357d", 21925378],
-  lgns: ["0x93af23fe74e5180f54f0996fa6bb6c157775f7f3", 18161710]
-};
+const C = { ailgns: ["0xbc408e9d7350967e7247c917a086cb4ece0ed988", 18161697], lgns: ["0x93af23fe74e5180f54f0996fa6bb6c157775f7f3", 18161710] };
 const PAID = "0x26c4308021cef5cdbc618fee8b61faf9de6b8f7e4e49fac43869dc1a26756408";
 const REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a";
 const RENEW = "0xe03473f0a48e80b9c5a43d80af578cc6d82504d52c8239b1699e3d281b280b56";

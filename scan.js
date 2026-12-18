@@ -5,8 +5,7 @@
 
   var A = window.AIL, W = A.wallet;
   var WEB = "https://browser.anubispace.org";
-  var NAMES = { ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", anubis: "0x34c0d64107c305944be39a980f954808793d357d", lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" };
-  var NAME_TLDS = ["ailgns", "anubis", "lgns"];
+  var NAMES = { ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" };
   var SEL = { resolve: "0x461a4478", nameOf: "0xf5c57382", idOf: "0x5fd846f2", expires: "0xcb52c823", ownerOf: "0x6352211e" };
   var METHODS = { // 常见方法的中文名（我们的合约没在官方浏览器开源验证，它显示不出名字）
     "0xd868a84f": "注册域名", "0x26e43e37": "续费域名", "0x38e74feb": "设主名字", "0xeba36dbd": "改指向", "0xa9059cbb": "转账", "0x095ea7b3": "授权",
@@ -53,13 +52,6 @@
     UNSAFE_RECEIVER: "收的那个合约不能接收域名",
     NONE: "这个域名不存在",
     PAY_FAILED: "付款没成功：钱包里的币不够，或者给合约的授权额度不够",
-    TWAP_NOT_READY: "AiLGNS 防闪电贷 30 分钟链上均价正在校准中，请先用 DAI 付款或稍后再试",
-    TWAP_STALE: "AiLGNS 链上均价观察窗待刷新，请先用 DAI 付款或稍后再试",
-    LOW_LIQUIDITY: "流动池深度低于安全底线，请改用 DAI 付款",
-    BIDS_DISABLED: "域名市场暂不开放泛求购单，请改用页面「📢 求购意向」",
-    EXPIRING_SOON: "这个域名即将到期，请先续费后再挂单",
-    NFT_EXPIRED_RENEW_FIRST: "这个域名正处 90 天宽限期，请先给域名续费后再撤单取回",
-    STALE_ORDER: "这张挂单已过期失效",
     NO_PRICE: "读不到这个币的价格（池子是空的）",
     BAD_TOKEN: "不支持用这个币",
     ZERO_AMOUNT: "数量是 0",
@@ -347,10 +339,8 @@
   KNOWN["0x5449ad74dd30360ee2f77e0a82a69053e3c48993"] = "fLGNS OTC";
   KNOWN["0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c"] = "像素墙 / 游戏";
   KNOWN[NAMES.ailgns] = ".ailgns 域名合约";
-  KNOWN[NAMES.anubis] = ".anubis 域名合约";
   KNOWN[NAMES.lgns] = ".lgns 域名合约";
   KNOWN["0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e"] = ".ailgns 域名市场";
-  KNOWN["0xc72b68704225a62e5349ed0a97cbc1289e33a191"] = ".anubis 域名市场";
   KNOWN["0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d"] = ".lgns 域名市场";
 
   /* OFFICIAL-BEGIN 官方合约名单（站长 2026-11-25：账本里把官方合约标出名字）。取自两个官方站自己的前端代码：
@@ -512,7 +502,7 @@
   function candidates() {
     if (!cand || Date.now() - candAt > 300000) {
       candAt = Date.now();
-      cand = Promise.all(NAME_TLDS.map(function (t) {
+      cand = Promise.all(["ailgns", "lgns"].map(function (t) {
         return allLogs(NAMES[t], T_PRIMARY);
       })).then(function (x) {
         var set = {};
@@ -529,21 +519,21 @@
   function ownedMap() {
     if (!owned || Date.now() - ownedAt > 300000) {
       ownedAt = Date.now();
-      owned = Promise.all(NAME_TLDS.map(function (t) {
+      owned = Promise.all(["ailgns", "lgns"].map(function (t) {
         return allLogs(NAMES[t], T_XFER).then(function (d) {
           var cur = {};
           // 挂在域名市场里的名字（转进托管合约），仍然算挂单人的
-          var ESC = { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0xc72b68704225a62e5349ed0a97cbc1289e33a191": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 };
+          var ESC = { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 };
           (d.result || []).forEach(function (l) { var to = "0x" + l.topics[2].slice(26), from = "0x" + l.topics[1].slice(26); cur[l.topics[3]] = { to: ESC[to] ? from : to, b: parseInt(l.blockNumber, 16) }; });
           return cur;
         });
       })).then(function (x) {
         var by = {};
-        NAME_TLDS.forEach(function (t, i) {
+        ["ailgns", "lgns"].forEach(function (t, i) {
           Object.keys(x[i]).forEach(function (id) { var o = x[i][id]; (by[o.to] = by[o.to] || []).push({ t: t, id: id, b: o.b }); });
         });
-        // 优先 .ailgns，其次 .anubis，再其次 .lgns，同后缀按拿到的先后
-        Object.keys(by).forEach(function (a) { by[a].sort(function (p, q) { return NAME_TLDS.indexOf(p.t) - NAME_TLDS.indexOf(q.t) || p.b - q.b; }); });
+        // 优先 .ailgns，再按拿到的先后（最早的那个）
+        Object.keys(by).forEach(function (a) { by[a].sort(function (p, q) { return (p.t === "ailgns" ? 0 : 1) - (q.t === "ailgns" ? 0 : 1) || p.b - q.b; }); });
         return by;
       }, function () { fails++; return {}; });
     }
@@ -610,9 +600,9 @@
   function lookupOld(a) {
     return candidates().then(function (set) {
       if (set && !set[a]) return "";
-      return Promise.all(NAME_TLDS.map(function (t) {
+      return Promise.all(["ailgns", "lgns"].map(function (t) {
         return bcall(NAMES[t], SEL.nameOf + A.pad(a)).then(function (r) { var n = decStr(r); return n && !(A.hiddenNames || {})[n + "." + t] ? n + "." + t : ""; }, function () { fails++; return ""; });
-      })).then(function (x) { return x.filter(Boolean)[0] || ""; });
+      })).then(function (x) { return x[0] || x[1]; });
     }).then(function (n) { return n || anyName(a); }); // 设了主名字用主名字；没设就用他名下的域名
   }
   // 读链查一次；中途有读不到的（结果可能不准）就不记，返回 null
@@ -676,7 +666,7 @@
   var C = {
     otc: { "0x4e730be6d46be71223ded5a32dc45799f6d4bc15": "AiLGNS", "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818": "LGNS", "0x2b0ab121d60f823fffc4cef75af26055df388e2b": "gLGNS", "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed": "AWAKE NFT 卡牌",
       "0xfeeaa5f8a104836d15b492399b2ea587a41c4771": "LP", "0x0fddaa1a312699b2ae43e2b43d8f7595087e21d0": "RM", "0x5449ad74dd30360ee2f77e0a82a69053e3c48993": "fLGNS" }, // 后 3 个市场以前漏了，成交写成「非本站」（审查 2026-11-30）
-    market: { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0xc72b68704225a62e5349ed0a97cbc1289e33a191": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 },
+    market: { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 },
     loan: { "0x242ab392571d325d814a48892ac16115a6d285dc": "AiLGNS", "0x8d84d678d195e770caad263d1c37967ec796165c": "AiLGNS（旧）", "0x439cb33e9c5d7a26dd1fa503efe6fd3033ac173b": "LGNS", "0x00e674bb1559557966a6c2244c36d12a63218a5f": "gLGNS" },
     sweep: { "0xdcc5354175d60ffc8364e71e792fcd66366f00fe": 1, "0x6ec474047a6c12d0cab53855a990c1c8b3996c20": 1, "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e": 1 }, nmSweep: "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e", play: "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c",
     buyback: "0x99f47ca8e7ed873e01a337aefc5b75f5328d2da3", pool: "0xd69fd045e23c8a45c6b3f6b9a4ef66592d51dba4",
@@ -704,7 +694,7 @@
   function moves(a, tr) {
     return (tr || []).map(function (r) {
       var to = (r.to && r.to.hash || "").toLowerCase(), from = (r.from && r.from.hash || "").toLowerCase(), tok = (r.token && r.token.address_hash || "").toLowerCase();
-      var tld = tok === NAMES.ailgns ? "ailgns" : tok === NAMES.anubis ? "anubis" : tok === NAMES.lgns ? "lgns" : "", id = r.total && r.total.token_id;
+      var tld = tok === NAMES.ailgns ? "ailgns" : tok === NAMES.lgns ? "lgns" : "", id = r.total && r.total.token_id;
       var card = !tld && id != null && (!r.total || r.total.value == null); // 卡牌这类 NFT 没有数量字段：一笔就是 1 张（以前显示成 0）
       return { dir: to === a ? "in" : from === a ? "out" : "", ca: tok, sym: tld ? "域名" : fakeSym(r.token, (r.token && r.token.symbol) || "?"), v: tld ? 0 : card ? 1 : Number(r.total && r.total.value || 0) / Math.pow(10, Number(r.total && r.total.decimals || 18)), card: card, vs: tld ? "" : card ? "1" : amt(r.total && r.total.value, r.total && r.total.decimals), nft: tld && id ? { tld: tld, id: id } : null, other: to === a ? from : to };
     }).filter(function (m) { return m.dir; });
@@ -862,7 +852,7 @@
       return { ico: "⇄", text: "OTC（" + esc(mk) + "）操作" + (METHODS[sel] ? "：" + METHODS[sel] : "") };
     }
     // —— 域名合约 ——
-    if (to === NAMES.ailgns || to === NAMES.anubis || to === NAMES.lgns) {
+    if (to === NAMES.ailgns || to === NAMES.lgns) {
       if (sel === "0xd868a84f") return { ico: "🌐", text: "<b>注册域名</b> " + (nftTag(nftIn) || "") + (daiOut ? "，付 " + fmtN(daiOut, "DAI") : coinOut ? "，付 " + fmtN(coinOut.v, coinOut.sym) : "") };
       if (sel === "0x26e43e37") return { ico: "🔄", text: "<b>续费域名</b>" + (daiOut ? "，付 " + fmtN(daiOut, "DAI") : coinOut ? "，付 " + fmtN(coinOut.v, coinOut.sym) : "") + "（给谁的域名续费，名字还是原主人的）" };
       if (sel === "0x38e74feb") return { ico: "⭐", text: "<b>设置主名字</b>（以后别人看到这个地址就显示域名）" };
@@ -1566,20 +1556,10 @@
     job.catch(function (e) { out.innerHTML = '<section class="card"><p class="nm-bad">查询失败：' + esc(e.message || e) + "</p></section>"; });
   }
 
-  // 域名：没写后缀就全后缀都查；若在市场托管期解析已清零，补查 ownerOf 识别市场挂单
+  // 域名：没写后缀就两个后缀都查
   function nameView(q, out, cat, isAppr) {
-    var m = q.match(/^(.+)\.(ailgns|anubis|lgns)$/), tries = m ? [[m[1], m[2]]] : [[q, "ailgns"], [q, "anubis"], [q, "lgns"]];
-    return Promise.all(tries.map(function (t) {
-      return call(NAMES[t[1]], SEL.resolve + str(t[0])).then(function (r) {
-        var a = "0x" + r.slice(26);
-        if (a !== ZERO) return { label: t[0], tld: t[1], a: a };
-        return call(NAMES[t[1]], SEL.idOf + str(t[0])).then(function (idHex) {
-          return call(NAMES[t[1]], SEL.ownerOf + idHex.slice(2, 66)).then(function (ow) {
-            return { label: t[0], tld: t[1], a: "0x" + ow.slice(26) };
-          }, function () { return { label: t[0], tld: t[1], a: ZERO }; });
-        }, function () { return { label: t[0], tld: t[1], a: ZERO }; });
-      });
-    })).then(function (rs) {
+    var m = q.match(/^(.+)\.(ailgns|lgns)$/), tries = m ? [[m[1], m[2]]] : [[q, "ailgns"], [q, "lgns"]];
+    return Promise.all(tries.map(function (t) { return call(NAMES[t[1]], SEL.resolve + str(t[0])).then(function (r) { return { label: t[0], tld: t[1], a: "0x" + r.slice(26) }; }); })).then(function (rs) {
       var hit = rs.filter(function (r) { return r.a !== ZERO; })[0];
       if (!hit) { out.innerHTML = '<section class="card"><p class="nm-bad">没找到「' + esc(q) + '」：这个域名还没注册或已过期</p><p><a href="#/names/' + encodeURIComponent(m ? q : q + ".ailgns") + '">去注册 →</a></p></section>'; return; }
       // 域名正在市场挂单：它暂时托管在市场合约里，别把合约当成主人显示（合约名下是所有在卖的域名）
@@ -1878,7 +1858,7 @@
     if (A.hidden && A.hidden[String(a).toLowerCase()]) return;
     Promise.all([awakeCards(a).catch(function () { return null; }), nftJob.catch(function () { return { items: [] }; })]).then(function (r) {
       var box = el("sc-cards"); if (!box || !el("sc-cardc")) return;
-      var aw = r[0], other = ((r[1] && r[1].items) || []).filter(function (n) { var t = ((n.token || {}).address_hash || "").toLowerCase(); return t && t !== NAMES.ailgns && t !== NAMES.anubis && t !== NAMES.lgns && t !== AWAKE && OFFICIAL[t] && false; }); /* 站长 2026-11-25 再定：生产权 NFT 也「不要展示」（它不能转让、不能卖，放在这里没用）→ 这一栏只剩 AWAKE 卡牌 */ /* 站长 2026-11-25：这一栏只展示官方的（卡牌、官方发的其它 NFT / 徽章）；本站域名在下面「域名」那一栏。来历不明的 NFT 不显示——谁都能往别人钱包里塞 NFT，骗子常用这招引人去点 */
+      var aw = r[0], other = ((r[1] && r[1].items) || []).filter(function (n) { var t = ((n.token || {}).address_hash || "").toLowerCase(); return t && t !== NAMES.ailgns && t !== NAMES.lgns && t !== AWAKE && OFFICIAL[t] && false; }); /* 站长 2026-11-25 再定：生产权 NFT 也「不要展示」（它不能转让、不能卖，放在这里没用）→ 这一栏只剩 AWAKE 卡牌 */ /* 站长 2026-11-25：这一栏只展示官方的（卡牌、官方发的其它 NFT / 徽章）；本站域名在下面「域名」那一栏。来历不明的 NFT 不显示——谁都能往别人钱包里塞 NFT，骗子常用这招引人去点 */
       var total = (aw ? aw.n : 0) + other.length, me = isMe(a);
       if (!total && !me) return; // 别人的钱包没有卡牌：不显示这一栏
       sec.hidden = false;
@@ -2106,7 +2086,7 @@
   // 地址：我的钱、我的域名、我做过的事
   // ===== 订单分类：OTC / 借贷 / 域名 / 其他（全站「查订单」都走这里）=====
   var CATS = { all: "全部", otc: '<i class="gd-xin">信</i> OTC', loan: "🤝 借贷", names: "🌐 域名", other: "✨ 其他" };
-  function catOf(txt) { return /域名|注册|续费|\.ailgns|\.anubis|\.lgns|主名字|转赠|置顶|名字/.test(txt) ? "names" : /借|还款|出借|抵押|逾期|利息/.test(txt) ? "loan" : /OTC|挂单|吃单|成交|撤单|买入|卖出|盘口|求购|手续费|套利|回购/.test(txt) ? "otc" : "other"; }
+  function catOf(txt) { return /域名|注册|续费|\.ailgns|\.lgns|主名字|转赠|置顶|名字/.test(txt) ? "names" : /借|还款|出借|抵押|逾期|利息/.test(txt) ? "loan" : /OTC|挂单|吃单|成交|撤单|买入|卖出|盘口|求购|手续费|套利|回购/.test(txt) ? "otc" : "other"; }
   function catBtns(a, cur, extra) { return '<div class="seg sc-cats">' + Object.keys(CATS).map(function (k) { return '<a href="#/scan/' + a + (k === "all" ? "" : "/" + k) + '" data-cat="' + k + '"' + (k === cur ? ' class="on"' : "") + ">" + CATS[k] + '<b class="sc-n" hidden></b></a>'; }).join("") + (extra || "") + "</div>"; }
   // 「在本站的事」：每个分类按钮上标出有几单（OTC 2 · 借贷 0…），一眼看到有没有订单挂着
   /* 英文 / 韩文版：这里写的字要先翻好再写（2026-11-28 查到：线上英文版账本打开十来秒就卡死，韩文版同样）。

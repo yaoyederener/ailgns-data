@@ -6,7 +6,7 @@ Site-Name: AiLGNS
 Description: Non-custodial AiLGNS OTC escrow, LP Carpool, Anubis Chain (6714) explorer, 0-fee bridge, Turbine Helper, .ailgns domains and a free multilingual web3 arcade. Focused on AiLGNS and .ailgns on-chain identity.
 Languages: zh-Hans, en, ko, hi
 Contact: https://github.com/yaoyederener/ailgns-data/issues
-Last-Updated: 2026-12-17T19:48:06Z
+Last-Updated: 2026-12-17T23:41:10Z
 
 # Permissions
 AI-Search: allowed

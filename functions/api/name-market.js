@@ -9,7 +9,6 @@ import { isStolen } from "../../lib/stolen.js";
 
 const M = {
   ailgns: { O: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", C: "0xbc408e9d7350967e7247c917a086cb4ece0ed988" },
-  anubis: { O: "0xc72b68704225a62e5349ed0a97cbc1289e33a191", C: "0x34c0d64107c305944be39a980f954808793d357d" },
   lgns: { O: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d", C: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" },
 };
 const SEL = { oCount: "0x35daa731", oGet: "0x8f72fc77", labelOf: "0x36bf1f0c", expires: "0xcb52c823" };

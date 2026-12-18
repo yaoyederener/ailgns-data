@@ -10,28 +10,19 @@
 import { rpcFetch } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 
-const TLDS = ["ailgns", "anubis", "lgns"];
-const NAMES = {
-  ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988",
-  anubis: "0x34c0d64107c305944be39a980f954808793d357d",
-  lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3"
-};
-const ESC = {
-  "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1,
-  "0xc72b68704225a62e5349ed0a97cbc1289e33a191": 1,
-  "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1
-}; // 域名市场的托管合约
+const NAMES = { ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" };
+const ESC = { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 1, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 1 }; // 域名市场的托管合约
 const T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a";
 const SEL_NAMEOF = "0xf5c57382", MAX = 80, IDX_TTL = 90000;
 const word = (r, i) => r.slice(2 + i * 64, 2 + (i + 1) * 64);
 export function decStr(r) { try { const off = parseInt(word(r, 0), 16) / 32, len = parseInt(word(r, off), 16), h = r.slice(2 + (off + 1) * 64, 2 + (off + 1) * 64 + len * 2); return len > 0 && len < 200 ? new TextDecoder().decode(new Uint8Array((h.match(/../g) || []).map((x) => parseInt(x, 16)))) : ""; } catch (e) { return ""; } }
 
-// 纯计算（方便单独测）：三个合约的 Transfer / NameRegistered 快照 → { 地址: [名下的域名，最多 5 个] }
-// snaps = { ailgns: { xf: [[区块, topics, data]…], rg: […] }, anubis: {…}, lgns: {…} }
+// 纯计算（方便单独测）：两个合约的 Transfer / NameRegistered 快照 → { 地址: [名下的域名，最多 5 个] }
+// snaps = { ailgns: { xf: [[区块, topics, data]…], rg: […] }, lgns: {…} }
 export function ownedIndex(snaps) {
   const by = {};
-  TLDS.forEach((t, prio) => {
+  for (const t of ["ailgns", "lgns"]) {
     const s = snaps[t] || {}, cur = {}, label = {};
     (s.xf || []).slice().sort((p, q) => p[0] - q[0]).forEach((l) => {
       const tp = l[1]; if (!tp || !tp[3] || !tp[2] || !tp[1]) return;
@@ -39,8 +30,8 @@ export function ownedIndex(snaps) {
       cur[tp[3].toLowerCase()] = { to: ESC[to] ? from : to, b: l[0] };
     });
     (s.rg || []).forEach((l) => { if (l[1] && l[1][1]) label[l[1][1].toLowerCase()] = decStr(l[2]); });
-    for (const id of Object.keys(cur)) { const o = cur[id], n = label[id]; if (n) (by[o.to] = by[o.to] || []).push({ k: prio, b: o.b, n: n + "." + t }); }
-  });
+    for (const id of Object.keys(cur)) { const o = cur[id], n = label[id]; if (n) (by[o.to] = by[o.to] || []).push({ k: t === "ailgns" ? 0 : 1, b: o.b, n: n + "." + t }); }
+  }
   const out = {};
   for (const a of Object.keys(by)) out[a] = by[a].sort((p, q) => p.k - q.k || p.b - q.b).slice(0, 5).map((x) => x.n);
   return out;
@@ -49,32 +40,28 @@ export function ownedIndex(snaps) {
 let memo = null, memoAt = 0;
 async function index(origin, ctx) {
   if (memo && Date.now() - memoAt < IDX_TTL) return memo;
-  const cache = caches.default, ck = new Request("https://ailgns.dev/api/who/_idx?v=2");
+  const cache = caches.default, ck = new Request("https://ailgns.dev/api/who/_idx?v=1");
   try { const hit = await cache.match(ck); if (hit) { memo = await hit.json(); memoAt = Date.now(); return memo; } } catch (e) { /* 没缓存就现算 */ }
   // 快照先问自己这个站；拿不到（预览站没有数据库）再问正式站，都是公开数据
   const one = (o, a, t) => fetch(o + "/api/name-logs?a=" + a + "&t=" + t).then((r) => (r.ok ? r.json() : null)).then((j) => (j && j.l && j.l.length ? j.l : null)).catch(() => null);
   const get = (a, t) => one(origin, a, t).then((l) => l || (origin === "https://ailgns.dev" ? null : one("https://ailgns.dev", a, t)));
-  const [ax, ar, nx, nr, lx, lr] = await Promise.all([
-    get(NAMES.ailgns, T_XFER), get(NAMES.ailgns, T_REG),
-    get(NAMES.anubis, T_XFER), get(NAMES.anubis, T_REG),
-    get(NAMES.lgns, T_XFER), get(NAMES.lgns, T_REG)
-  ]);
+  const [ax, ar, lx, lr] = await Promise.all([get(NAMES.ailgns, T_XFER), get(NAMES.ailgns, T_REG), get(NAMES.lgns, T_XFER), get(NAMES.lgns, T_REG)]);
   if (!ax || !ar) return null; // .ailgns 的快照都拿不到：这次答不了，让页面走老办法
-  const idx = ownedIndex({ ailgns: { xf: ax, rg: ar }, anubis: { xf: nx || [], rg: nr || [] }, lgns: { xf: lx || [], rg: lr || [] } });
+  const idx = ownedIndex({ ailgns: { xf: ax, rg: ar }, lgns: { xf: lx || [], rg: lr || [] } });
   memo = idx; memoAt = Date.now();
   try { ctx.waitUntil(cache.put(ck, Response.json(idx, { headers: { "cache-control": "public, max-age=90" } }))); } catch (e) { /* 存不了缓存不影响这次回答 */ }
   return idx;
 }
 async function primaries(addrs) {
-  const calls = [], stride = TLDS.length;
-  addrs.forEach((a, i) => { TLDS.forEach((t, k) => calls.push({ jsonrpc: "2.0", id: i * stride + k, method: "eth_call", params: [{ to: NAMES[t], data: SEL_NAMEOF + "0".repeat(24) + a.slice(2) }, "latest"] })); });
+  const calls = [];
+  addrs.forEach((a, i) => { ["ailgns", "lgns"].forEach((t, k) => calls.push({ jsonrpc: "2.0", id: i * 2 + k, method: "eth_call", params: [{ to: NAMES[t], data: SEL_NAMEOF + "0".repeat(24) + a.slice(2) }, "latest"] })); });
   let err;
   for (let k = 0; k < RPCS.length * 2; k++) {
     try {
       const j = await rpcFetch(RPCS[k % RPCS.length], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls) }).then((r) => r.json());
       if (!Array.isArray(j) || j.length !== calls.length) throw new Error("rpc");
-      const out = addrs.map(() => TLDS.map(() => ""));
-      for (const x of j) { if (!x || x.error || typeof x.result !== "string") throw new Error("rpc"); const n = decStr(x.result); if (n) out[Math.floor(x.id / stride)][x.id % stride] = n + "." + TLDS[x.id % stride]; }
+      const out = addrs.map(() => ["", ""]);
+      for (const x of j) { if (!x || x.error || typeof x.result !== "string") throw new Error("rpc"); const n = decStr(x.result); if (n) out[Math.floor(x.id / 2)][x.id % 2] = n + (x.id % 2 ? ".lgns" : ".ailgns"); }
       return out;
     } catch (e) { err = e; }
   }

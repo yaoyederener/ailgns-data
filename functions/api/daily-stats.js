@@ -25,7 +25,6 @@ const MARKETS = [
   { key: "rm", name: "RM（Rome）", chain: "anubis", otc: "0x0fddaa1a312699b2ae43e2b43d8f7595087e21d0", deploy: 19990935 },
   { key: "nft", name: "AWAKE NFT 卡牌", chain: "anubis", nft: true, otc: "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed", deploy: 18008025 }, // AwakeNftEscrow：事件结构不同（见下面 NFT_*）
   { key: "nm_ailgns", name: "域名市场 .ailgns", chain: "anubis", nft: true, otc: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", deploy: 18161704 }, // 域名市场也是 AwakeNftEscrow
-  { key: "nm_anubis", name: "域名市场 .anubis", chain: "anubis", nft: true, otc: "0xc72b68704225a62e5349ed0a97cbc1289e33a191", deploy: 21925379 },
   { key: "nm_lgns", name: "域名市场 .lgns", chain: "anubis", nft: true, otc: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d", deploy: 18161717 }
 ].filter((m) => m.otc);
 const RECEIVER = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6"; // 原收款钱包：会员费都转到这里
@@ -45,7 +44,7 @@ const NFT_CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956d
 const FILLED = "0x69c74c6fcd53500d036d8a37cc9514fb69b660b99d36728e8aba82e7a53b055d"; // Filled(id, taker, amount, paid, fee, giveLeft)
 const TRANSFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 // 域名收入：两个域名合约的 Paid(payer, token, amount, costDai)（注册 + 续费都发）；用 LGNS 付时另有一笔「补 DEX 卖出税差价」直接转进分账合约
-const NM = { names: ["0xbc408e9d7350967e7247c917a086cb4ece0ed988", "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3", "0x34c0d64107c305944be39a980f954808793d357d"], deploy: 18161697, payee: "0x99f47ca8e7ed873e01a337aefc5b75f5328d2da3", lgns: "0x4d1d808a081fdac440703b3765fc61f8028c06b8",
+const NM = { names: ["0xbc408e9d7350967e7247c917a086cb4ece0ed988", "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3"], deploy: 18161697, payee: "0x99f47ca8e7ed873e01a337aefc5b75f5328d2da3", lgns: "0x4d1d808a081fdac440703b3765fc61f8028c06b8",
   paid: "0x26c4308021cef5cdbc618fee8b61faf9de6b8f7e4e49fac43869dc1a26756408", own: new Set(["0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6", "0x89dd06754bb239b6c4c92bc47c8fa72889084e27"]) }; // 站长自己注册的不算收入
 // 站长重要域名到期提醒：到期前 120 天起每天在日报里提醒（创世 #1 等，过了 90 天宽限期别人就能注册走）
 const KEEP_NAMES = [["加拿大局长", "ailgns"], ["四哥", "ailgns"], ["aiotc", "ailgns"], ["觉醒人生", "ailgns"], ["加拿大局长", "lgns"]];
