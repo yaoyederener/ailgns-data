@@ -40,7 +40,7 @@
   var GROUPS = [
     ["官方助手", "OFFICIAL", [["#/lpmatch", "🤝 LP 拼车（单币拼车 · 541 分账）", "team"], ["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/turbine", "🌀 涡轮助手", "swap"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/scan", "📒 AiLGNS 账本", "wallet"]]],
     ["发奖活动", "REWARDS", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/weekly", "🏆 周榜奖金", "promo"], ["#/oracle", "🔮 每日预言家（免费猜价赢奖池）", "promo"], ["#/topics", "🔥 热点盘口（三币轻预测）", "fire"]]],
-    ["交易", "TRADE", [["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/trade", "交易所盘口（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/chart", "看盘", "candle"]]],
+    ["交易", "TRADE", [["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/trade", "📊 交易所模式（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/chart", "看盘", "candle"]]],
     ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["/play/", "🎮 爆款游戏（小游戏厅）", "grid"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"]]],
     ["会员与服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["https://autoask.dev", "✦ 聚合 AI（Auto 自动选模）", "promo", 1], ["#/rank", "🏆 荣耀榜", "promo"], ["#/videos", "🎬 视频教程", "promo"], ["#/rpc", "🛰 备用节点", "promo"]]],
   ];
@@ -163,7 +163,7 @@
     "一键发币（试运行）": ["一键发币", "rocket", "p"],
     "互助保障（试运行）": ["互助保障", "shield", "g"],
     "做市商（✅ 认证称号）": ["做市商", "droplet", "g"],
-    "交易所盘口（专业版）": ["盘口", "chart-area-line", "o"],
+    "📊 交易所模式（专业版）": ["交易所模式", "chart-area-line", "p", "好用", "o"],
     "🏦 抵押借贷": ["借贷", "arrows-exchange", "b"],
     "🎁 局长 OTC 免费空投": ["免费空投", "gift", "r", "领币"],
     "🔥 热点盘口（三币轻预测）": ["热点盘口", "flame", "o", "新", "g"],
