@@ -2820,7 +2820,7 @@
         '<div class="sq-slip-w"><span class="sq-slip-l">跌价保护（低于此价自动暂停）</span><div class="sq-slip" id="sq-slip">' +
         '<button type="button" data-sl="3" class="on">−3%（推荐）</button><button type="button" data-sl="5">−5%</button><button type="button" data-sl="1">−1%</button><button type="button" data-sl="0">不限</button></div></div>' +
         '<div class="quote" id="sq-quote">输入数量后显示预计到账与耗时</div><div class="note" id="sq-bal" style="margin:0"></div>' +
-        '<p class="sq-tip">⚡ 提交后机器人按实时市价自动分批成交，每笔成交后 DAI <b>实时秒到你的钱包</b>；未成交的 ' + SYM + ' 随时可一键撤回。</p>' +
+        '<p class="sq-tip">⚡ 提交后机器人按实时市价自动分批成交，每笔成交后 DAI <b>实时秒到你的钱包</b>；未成交的 ' + SYM + ' 随时可一键撤回。✅ <b>整单累计成交额照常计入 OTC 交易量、荣耀榜与周榜</b>，整单满 50 DAI 同样免费送初级 VIP。</p>' +
         '<button id="sq-go" style="padding:12px 22px;width:100%">确认卖出</button><p class="note" id="sq-st"></p></div>';
 
       var qty = document.getElementById("sq-qty"), quote = document.getElementById("sq-quote"), st = document.getElementById("sq-st"), bal = null;
@@ -2919,7 +2919,7 @@
         '<div class="sq-slip-w"><span class="sq-slip-l">最大滑点保护（超出自动取消、不扣币）</span><div class="sq-slip" id="gmm-slip">' +
         '<button type="button" data-sb="50">0.5%</button><button type="button" data-sb="100" class="on">1%（推荐）</button><button type="button" data-sb="200">2%</button><button type="button" data-sb="300">3%</button></div></div>' +
         '<div class="quote" id="gmm-quote">输入' + (isBuy ? "金额" : "数量") + '后实时计算精确到手与 1% 手续费</div><div class="note" id="gmm-bal" style="margin:0"></div>' +
-        '<p class="sq-tip">⚡ 无管理员非托管合约单笔链上原子成交，无需排队，确认后约 2 秒 ' + (isBuy ? "gLGNS" : "DAI") + ' <b>直接秒到你的钱包</b>。</p>' +
+        '<p class="sq-tip">⚡ 无管理员非托管合约单笔链上原子成交，无需排队，确认后约 2 秒 ' + (isBuy ? "gLGNS" : "DAI") + ' <b>直接秒到你的钱包</b>。✅ <b>照常计入 OTC 交易量、荣耀榜与周榜</b>，单笔满 50 DAI 免费送初级 VIP。</p>' +
         '<button id="gmm-go" class="' + (isBuy ? "btn-buy" : "btn-sell") + '" style="padding:12px 22px;width:100%;font-size:15px;font-weight:800">' + (isBuy ? "⚡ 确认秒买 gLGNS" : "⚡ 确认秒卖 gLGNS") + '</button><p class="note" id="gmm-st"></p></div>';
 
       var inp = document.getElementById("gmm-in"), quote = document.getElementById("gmm-quote"), st = document.getElementById("gmm-st"), bal = null;

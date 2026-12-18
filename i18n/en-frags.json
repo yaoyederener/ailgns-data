@@ -10361,5 +10361,12 @@
   "按当前两池剩余缺口预计配入：": "Projected pool by current gaps: ",
   "按当前缺口预计优先配入：": "Projected priority pool by current gap: ",
   "若发车前被更早订单配满，余量将自动转入": "if earlier orders fill it before launch, the remainder auto-routes to",
-  "最终归属池与收益随发车时队列及官方实时收益浮动。": "Final pool assignment and rewards fluctuate with the launch queue and live official yields."
+  "最终归属池与收益随发车时队列及官方实时收益浮动。": "Final pool assignment and rewards fluctuate with the launch queue and live official yields.",
+  "现在没有可领的个人排放": "No personal emissions available to claim right now",
+  "✅ 已经全部领到钱包了。": "✅ All claimed to your wallet.",
+  "整单累计成交额照常计入 OTC 交易量、荣耀榜与周榜": "Full cumulative order volume counts toward OTC volume, Honor Rank, and Weekly Leaderboard",
+  "整单满 50 DAI 同样免费送初级 VIP。": "Orders reaching 50 DAI total also earn free Junior VIP.",
+  "照常计入 OTC 交易量、荣耀榜与周榜": "Counts toward OTC volume, Honor Rank, and Weekly Leaderboard",
+  "单笔满 50 DAI 免费送初级 VIP。": "Trades of 50+ DAI earn free Junior VIP.",
+  "只算单笔/整单满 50 DAI 的成交，常规买卖、一键扫单及官方做市机器人成交均合并计入": "Counts single or full orders of 50+ DAI across regular OTC trades, 1-click sweeps, and official MM bot trades combined"
 }

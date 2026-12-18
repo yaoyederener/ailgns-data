@@ -152,7 +152,7 @@
       '<div class="vol-bar"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
       '<div class="vol-f">' + (vol >= OTC_PRO_VOL ? '<span class="up">✅ 已达到高级 VIP 门槛（1 万 DAI）</span>' : (vol >= VIP_MIN_FILL_SHOW ? "✅ 初级 VIP 已达标 · " : "") + "距高级 VIP 还差 <b>" + A.fmt(left, 2) + " DAI</b>") +
       (allVol > vol + 0.01 ? '<br><span class="muted">另有 ' + A.fmt(allVol - vol, 2) + " DAI 的小额成交（单笔不足 50 DAI）不计入</span>" : "") +
-      '<br><span class="muted">只算单笔满 50 DAI 的成交，买卖都算，三个 OTC 市场合并累计</span></div></div>';
+      '<br><span class="muted">只算单笔/整单满 50 DAI 的成交，常规买卖、一键扫单及官方做市机器人成交均合并计入</span></div></div>';
   }
   var VIP_MIN_FILL_SHOW = 50;
   A.volBox = volBox;

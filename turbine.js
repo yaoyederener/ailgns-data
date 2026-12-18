@@ -31,7 +31,7 @@
     ["AiLGNS / USDT", "0x8a36a456e95cd55ea8cbd79ccc798fd1f716db68"],
     ["AiLGNS / A", "0x39ba6313f3c59cac5611b8cf308d084551e9d60f"]
   ];
-  var LFEO = "0xa4e362201f74a9ea4f227b941026ce6c9397c196", LFEO_SEL = { list: "0x50ddc4c8", claimable: "0x513bed12", claim: "0x379607f5" }, LFEO_MAX = 20;
+  var LFEO = "0xa4e362201f74a9ea4f227b941026ce6c9397c196", LFEO_SEL = { list: "0x50ddc4c8", claimable: "0x513bed12", claim: "0x379607f5" }, LFEO_MAX = 60;
   // 站长 2026-11-26「社区动态排放也加上，很多团队长也需要这个功能」。官方的做法（从官方页面脚本核对，2026-11-26 用 5 个真实钱包试算过）：
   //   动态排放每天由官方算一棵树、树根记在排放金库里；领的时候带上「累计数 + 证明」调 claimDynamicWithRoot(累计, 证明, 数量)，合约自己验证。
   //   已经记到账、不用证明的那部分（usableCreditsOf）用 claimDynamic(数量)。能领多少以「用这个钱包试算一遍」的结果为准（官方还按 NFT 额度封顶）。
@@ -58,8 +58,9 @@
   var SEL = { pendingOf: "0xf44136a1", usable: "0x8c9a2d45", claimStatic: "0x064f3406", feeBps: "0x24a9d853", lockSeconds: "0xbfa6fddb", claimed: "0x9886c2a5", locksOf: "0xc3f9ab58", lockOf: "0x632a4861",
     rateBps: "0xbe7f8c68", open: "0x549c4627", minDai: "0xa2b7b1c5", participate: "0x845c9306", active: "0x6cf2fa36", pendingPow: "0xaa81a38f",
     quote: "0xed1bd76c", activate: "0xd96c5110", claimUnlocked: "0xadaace55", approve: "0x095ea7b3" };
-  var SLIP_BPS = 100n, DEADLINE = 1800, LOCKS_MAX = 30; // 报价上多留 1%（市价会动）；交易 30 分钟内有效
-  var account = null, S = null, busy = false, tick = 0, pageId = 0, hooked = false;
+  var SLIP_BPS = 100n, PART_SLIP_BPS = 30n, PART_MAX_BPS = 50n, FULL_MIN_BPS = 15n, DEADLINE = 1800, LOCKS_MAX = 120, UNLOCK_BATCH = 25; // 全额激活留 0.15%~1% 滑点余量；部分激活目标留 0.3% 且上限锁死 0.5% 并 2 步收敛避免反复残留零头；读取最近 120 笔锁仓防老单漏领
+  var MIN_PART_DAI = 10n ** 18n; // 部分激活剩余可用 DAI 不足 1 DAI 时不再反复提示激活零头
+  var account = null, S = null, busy = false, tick = 0, pageId = 0, hooked = false, opSeq = 0;
   var daiStr = "", ailStr = "", ailQ = null, ailEdited = false, daiFold = false; // daiFold = 「直接用钱包里的 DAI 复投」是展开的（重画后保持展开：站长 2026-11-27「点全部会把对话框收起来」）
   // ailEdited = 客户自己改过 AiLGNS 数量（就不再默认填满） // 第四步「复投」两个输入框里的数（重画时不丢）；ailQ = 算好、等客户确认的「用 AiLGNS 复投」计划
   var LOW_SELL = 90n; // 换 DAI 的均价不到「涡轮市场买入价」的 90% 就不让换
@@ -125,24 +126,104 @@
         var ga = big(r[19 + gi]);
         if (ga > 0n) gRew.push({ label: GAUGE_PAIRS[gi][0], pair: GAUGE_PAIRS[gi][1], amt: ga });
       }
-      var lfeoIds = [], ln = Number(big(word(r[18], 1)));
-      for (var li = 0; li < Math.min(ln, LFEO_MAX); li++) lfeoIds.push(Number(big(word(r[18], 2 + li))));
+      var lfeoIds = [], ln = Number(big(word(r[18], 1))), lfeoSeen = {};
+      // LFEO 仓位用 BigInt 保留完整 ID（防超 2^53 精度丢失），超过 60 个时同时覆盖最早 30 个与最新 30 个仓位，避免老仓位或新仓位漏领
+      var addLfeoIdx = function (idx) {
+        var lid = big(word(r[18], 2 + idx)), k = lid.toString();
+        if (!lfeoSeen[k]) { lfeoSeen[k] = 1; lfeoIds.push(lid); }
+      };
+      if (ln <= LFEO_MAX) {
+        for (var li = 0; li < ln; li++) addLfeoIdx(li);
+      } else {
+        var headN = Math.floor(LFEO_MAX / 2);
+        for (var li1 = 0; li1 < headN; li1++) addLfeoIdx(li1);
+        for (var li2 = ln - (LFEO_MAX - headN); li2 < ln; li2++) addLfeoIdx(li2);
+      }
       var st = { stat: pending > usable ? pending - usable : 0n, dyn: usable, wait: big(r[2]), dai: r[4], ail: r[5], feeBps: Number(big(r[6])), lockSec: Number(big(r[7])), locks: [], quote: null,
         rate: Number(big(r[8])), open: r[9] ? big(r[9]) > 0n : null, minDai: big(r[10]), pow: big(r[11]), powWait: big(r[12]), mkt: r[13] ? big(word(r[13], 0)) : 0n, lp: r[14] ? big(r[14]) : 0n, gRew: gRew, lfeoRew: [] }; // mkt = 涡轮按市价买 1 枚要多少 DAI
-      var jobs = ids.map(function (id) { return read(TURBINE, SEL.lockOf + u(id)).then(function (h) { return { id: id, amt: big(word(h, 1)), at: Number(big(word(h, 2))), done: big(word(h, 3)) > 0n }; }, function () { return null; }); });
-      var lfeoJobs = lfeoIds.map(function (lid) { return read(LFEO, LFEO_SEL.claimable + u(lid)).then(function (h) { var amt = big(h); return amt > 0n ? { id: lid, amt: amt } : null; }, function () { return null; }); });
-      var q = st.wait > 0n ? read(TURBINE, SEL.quote + u(st.wait)).then(function (h) { return { buy: big(word(h, 0)), fee: big(word(h, 1)), total: big(word(h, 2)) }; }, function () { return null; }) : Promise.resolve(null);
-      return Promise.all([Promise.all(jobs), q, dynOf(a, usable, r[15], r[16], r[17]), Promise.all(lfeoJobs)]).then(function (x) { st.locks = x[0].filter(function (l) { return l && !l.done; }).reverse(); st.quote = x[1]; st.dynC = x[2]; st.lfeoRew = x[3].filter(Boolean); return st; });
+      var readLocks = function (list) {
+        var out = [], p = Promise.resolve();
+        for (var c = 0; c < list.length; c += 30) {
+          (function (slice) {
+            p = p.then(function () {
+              return Promise.all(slice.map(function (id) {
+                return read(TURBINE, SEL.lockOf + u(id)).then(function (h) { return { id: id, amt: big(word(h, 1)), at: Number(big(word(h, 2))), done: big(word(h, 3)) > 0n }; }, function () { return null; });
+              })).then(function (arr) { out = out.concat(arr); });
+            });
+          })(list.slice(c, c + 30));
+        }
+        return p.then(function () { return out; });
+      };
+      var readLfeos = function (list) {
+        var out = [], p = Promise.resolve();
+        for (var c = 0; c < list.length; c += 20) {
+          (function (slice) {
+            p = p.then(function () {
+              return Promise.all(slice.map(function (lid) {
+                return read(LFEO, LFEO_SEL.claimable + u(lid)).then(function (h) { var amt = big(h); return amt > 0n ? { id: lid, amt: amt } : null; }, function () { return null; });
+              })).then(function (arr) { out = out.concat(arr); });
+            });
+          })(list.slice(c, c + 20));
+        }
+        return p.then(function () { return out; });
+      };
+      var q = st.wait >= AIL_DUST ? read(TURBINE, SEL.quote + u(st.wait)).then(function (h) { return { buy: big(word(h, 0)), fee: big(word(h, 1)), total: big(word(h, 2)) }; }, function () { return null; }) : Promise.resolve(null);
+      return Promise.all([readLocks(ids), q, dynOf(a, usable, r[15], r[16], r[17]), readLfeos(lfeoIds)]).then(function (x) { st.locks = x[0].filter(function (l) { return l && !l.done && l.amt > 0n; }).reverse(); st.quote = x[1]; st.dynC = x[2]; st.lfeoRew = x[3].filter(Boolean); return st; });
     });
   }
-  // DAI 不够付全部时：按比例算出够付的那一部分（再问一次报价确认）
+  // DAI 不够付全部时：用 2 步精确收敛算出几乎吃满可用 DAI 的份额，杜绝旧版双重 -2% 折扣导致激活后反复残留零头
   function fit(st) {
-    if (!st.quote || st.wait <= 0n) return Promise.resolve(null);
-    var need = st.quote.total + st.quote.total * SLIP_BPS / 10000n;
-    var have = st.dai > GAS_KEEP ? st.dai - GAS_KEEP : 0n; // Anubis 链的 Gas 用的就是 DAI：留一点，别把钱包付空了后面几步发不出去
-    if (have >= need) return Promise.resolve({ amt: st.wait, q: st.quote, max: need, part: false });
-    var amt = st.wait * have / need * 99n / 100n; if (amt <= 0n) return Promise.resolve(null);
-    return read(TURBINE, SEL.quote + u(amt)).then(function (h) { var q = { buy: big(word(h, 0)), fee: big(word(h, 1)), total: big(word(h, 2)) }, max = q.total + q.total * SLIP_BPS / 10000n; return max <= have ? { amt: amt, q: q, max: max, part: true } : null; }, function () { return null; });
+    if (!st.quote || st.wait < AIL_DUST) return Promise.resolve(null);
+    var qTot = st.quote.total;
+    if (qTot <= 0n) return Promise.resolve(null);
+    var need = qTot + (qTot * SLIP_BPS + 9999n) / 10000n;
+    var minFull = qTot + (qTot * FULL_MIN_BPS + 9999n) / 10000n;
+    var have = st.dai > GAS_KEEP ? st.dai - GAS_KEEP : 0n; // Anubis 链的 Gas 用的就是 DAI：留 0.2 DAI，别把钱包付空了后面几步发不出去
+    if (have >= minFull) {
+      var maxFull = have < need ? have : need;
+      return Promise.resolve({ amt: st.wait, q: st.quote, max: maxFull, part: false });
+    }
+    if (have < MIN_PART_DAI) return Promise.resolve(null);
+    var target = have * 10000n / (10000n + PART_SLIP_BPS);
+    var qRead = function (amt) {
+      if (amt < AIL_DUST) return Promise.resolve(null);
+      if (amt > st.wait) amt = st.wait;
+      return read(TURBINE, SEL.quote + u(amt)).then(function (h) {
+        var q = { buy: big(word(h, 0)), fee: big(word(h, 1)), total: big(word(h, 2)) };
+        return q.total > 0n ? { amt: amt, q: q } : null;
+      }, function () { return null; });
+    };
+    var finalize = function (res) {
+      if (!res || res.amt < AIL_DUST || res.q.total < MIN_PART_DAI) return null;
+      var minNeed = res.q.total + (res.q.total * FULL_MIN_BPS + 9999n) / 10000n;
+      if (minNeed > have) return null;
+      var capBps = res.amt < st.wait ? PART_MAX_BPS : SLIP_BPS;
+      var slipMax = res.q.total + (res.q.total * capBps + 9999n) / 10000n;
+      var maxPay = have < slipMax ? have : slipMax;
+      return { amt: res.amt, q: res.q, max: maxPay, part: res.amt < st.wait };
+    };
+    var est1 = st.wait * target / qTot;
+    if (est1 > st.wait) est1 = st.wait;
+    if (est1 < AIL_DUST) return Promise.resolve(null);
+    return qRead(est1).then(function (r1) {
+      if (!r1) return null;
+      var est2 = r1.amt * target / r1.q.total;
+      if (est2 > st.wait) est2 = st.wait;
+      if (est2 < AIL_DUST || est2 === r1.amt) {
+        var ok1 = finalize(r1);
+        if (ok1) return ok1;
+        return qRead(r1.amt * 995n / 1000n).then(finalize);
+      }
+      return qRead(est2).then(function (r2) {
+        var ok2 = finalize(r2);
+        if (ok2) return ok2;
+        var ok1 = finalize(r1);
+        if (ok1) return ok1;
+        var base = (r2 && r2.q.total > 0n) ? r2 : r1;
+        var safeAmt = base.amt * target / base.q.total * 995n / 1000n;
+        return qRead(safeAmt).then(finalize);
+      });
+    });
   }
 
   /* 版式（站长 2026-12-04 旗舰升级：去掉试运行、对齐跨链桥/闪兑皇家紫蓝视觉、步骤更清晰、文字精简）：
@@ -185,12 +266,14 @@
     var openAmt = open.reduce(function (x, l) { return x + l.amt; }, 0n), F = S.fit, fee = (S.feeBps / 100) + "%", hrs = Math.round(S.lockSec / 3600);
     var lp = typeof S.lp === "bigint" ? S.lp : 0n;
     var gRew = Array.isArray(S.gRew) ? S.gRew : [];
-    var gTot = gRew.reduce(function (x, g) { return x + (typeof g.amt === "bigint" ? g.amt : 0n); }, 0n);
+    var gValid = gRew.filter(function (g) { return typeof g.amt === "bigint" && g.amt >= AIL_DUST; });
+    var gTot = gValid.reduce(function (x, g) { return x + g.amt; }, 0n);
     var lfeoRew = Array.isArray(S.lfeoRew) ? S.lfeoRew : [];
-    var lfeoTot = lfeoRew.reduce(function (x, g) { return x + (typeof g.amt === "bigint" ? g.amt : 0n); }, 0n);
+    var lfValid = lfeoRew.filter(function (g) { return typeof g.amt === "bigint" && g.amt >= AIL_DUST; });
+    var lfeoTot = lfValid.reduce(function (x, g) { return x + g.amt; }, 0n);
     var dc = S.dynC && typeof S.dynC.amt === "bigint" ? S.dynC : { amt: typeof S.dyn === "bigint" ? S.dyn : 0n, cum: "", proof: null };
-    var s1On = gTot > 0n || lfeoTot > 0n || lp > 0n || S.stat > 0n || dc.amt > 0n;
-    var s2On = S.wait > 0n;
+    var s1On = gValid.length > 0 || lfValid.length > 0 || lp >= AIL_DUST || S.stat >= AIL_DUST || dc.amt >= AIL_DUST;
+    var s2On = S.wait >= AIL_DUST;
     var s3State = open.length ? "on" : shut.length ? "wait" : "off";
     var s4On = (S.dai > 0n || S.ail >= AIL_DUST) && S.open !== false;
 
@@ -205,20 +288,20 @@
 
     // 第 1 步：领排放（LP 池排放 / LFEO 仓位奖励 / 旧 LP 空投 / 个人排放 / 社区动态排放）
     var s1 = "";
-    if (gTot > 0n) {
-      var gSub = gRew.map(function (g) { return esc(g.label) + " " + f(g.amt, 6); }).join(" · ");
-      var gBtn = gRew.length > 1 ? "领取全部 LP 池排放到涡轮（需 " + gRew.length + " 次确认）" : "领取 LP 池排放到涡轮";
+    if (gValid.length > 0) {
+      var gSub = gValid.map(function (g) { return esc(g.label) + " " + f(g.amt, 6); }).join(" · ");
+      var gBtn = gValid.length > 1 ? "领取全部 LP 池排放到涡轮（需 " + gValid.length + " 次确认）" : "领取 LP 池排放到涡轮";
       s1 += '<div class="tbn-item"><div class="tbn-ir"><span>LP 池排放</span><b class="tbn-n">' + f(gTot, 6) + ' <small>AiLGNS</small></b></div><p class="muted tbn-sm"><span>' + gSub + '</span> · <span>领完直接进涡轮，免去官方多步翻找</span></p><button type="button" class="u2d-go tbn-go" data-act="claimgauge">' + gBtn + '</button></div>';
     }
-    if (lfeoTot > 0n) {
-      var lfBtn = lfeoRew.length > 1 ? "领取全部 LFEO 奖励（需 " + lfeoRew.length + " 次确认）" : "领取 LFEO 仓位奖励到钱包";
-      s1 += '<div class="tbn-item"><div class="tbn-ir"><span>LFEO 仓位奖励</span><b class="tbn-n">' + f(lfeoTot, 6) + ' <small>AiLGNS</small></b></div><p class="muted tbn-sm">' + lfeoRew.length + ' 个仓位可领 · 领取后直接到你的钱包</p><button type="button" class="u2d-go tbn-go" data-act="claimlfeo">' + lfBtn + '</button></div>';
+    if (lfValid.length > 0) {
+      var lfBtn = lfValid.length > 1 ? "领取全部 LFEO 奖励（需 " + lfValid.length + " 次确认）" : "领取 LFEO 仓位奖励到钱包";
+      s1 += '<div class="tbn-item"><div class="tbn-ir"><span>LFEO 仓位奖励</span><b class="tbn-n">' + f(lfeoTot, 6) + ' <small>AiLGNS</small></b></div><p class="muted tbn-sm">' + lfValid.length + ' 个仓位可领 · 领取后直接到你的钱包</p><button type="button" class="u2d-go tbn-go" data-act="claimlfeo">' + lfBtn + '</button></div>';
     }
-    if (lp > 0n) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>LP 空投</span><b class="tbn-n">' + f(lp, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claimlp">领取 LP 空投到涡轮</button></div>';
-    if (S.stat > 0n) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>个人排放</span><b class="tbn-n">' + f(S.stat, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claim">领取个人排放</button></div>';
-    if (dc.amt > 0n) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>社区动态排放</span><b class="tbn-n">' + f(dc.amt, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claimdyn">领取社区动态排放</button>' +
+    if (lp >= AIL_DUST) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>LP 空投</span><b class="tbn-n">' + f(lp, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claimlp">领取 LP 空投到涡轮</button></div>';
+    if (S.stat >= AIL_DUST) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>个人排放</span><b class="tbn-n">' + f(S.stat, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claim">领取个人排放</button></div>';
+    if (dc.amt >= AIL_DUST) s1 += '<div class="tbn-item"><div class="tbn-ir"><span>社区动态排放</span><b class="tbn-n">' + f(dc.amt, 6) + ' <small>AiLGNS</small></b></div><button type="button" class="u2d-go tbn-go" data-act="claimdyn">领取社区动态排放</button>' +
       (typeof dc.full === "bigint" && dc.full > dc.amt ? '<p class="muted tbn-sm">超出官方 NFT 额度部分暂不可领，以官方页为准。</p>' : "") + '</div>';
-    if (!s1On) s1 = '<p class="tbn-idle">' + (S.wait > 0n ? "已领入涡轮，请直接做第 2 步激活" : "LP 池排放 / LFEO / 个人与社区排放有可领时会自动显示") + "</p>";
+    if (!s1On) s1 = '<p class="tbn-idle">' + (S.wait >= AIL_DUST ? "已领入涡轮，请直接做第 2 步激活" : "LP 池排放 / LFEO / 个人与社区排放有可领时会自动显示") + "</p>";
 
     // 第 2 步：激活涡轮
     var s2 = "";
@@ -363,8 +446,25 @@
     }
     if (kind === "daiall") { daiFold = true; daiStr = plain(S.dai - (S.dai > 2n * 10n ** 18n ? 2n * 10n ** 18n : 0n), 2); if (BigInt(K().toWei(daiStr, 18)) > S.dai) daiStr = "0"; draw(); say(S.dai > 2n * 10n ** 18n ? "留了 2 DAI 当手续费（Anubis 链的 Gas 用的就是 DAI）。" : ""); return; }
     if (busy || !S) return; busy = true;
+    var mySeq = ++opSeq, myAcct = account, myPid = pageId;
     Array.prototype.forEach.call(document.querySelectorAll(".tbn-go"), function (b) { b.disabled = true; });
-    var done = function (msg) { busy = false; return refresh().then(function () { say(msg); }, function () { say(msg); }); };
+    var done = function (msg, checkFresh) {
+      var waitMs = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+      var alive = function () { return mySeq === opSeq && myAcct === account && A.isCurrent(myPid); };
+      return waitMs(500).then(function () { return refresh(); }).then(function () {
+        if (!alive()) return;
+        busy = false;
+        say(msg);
+        if (typeof checkFresh === "function" && S && !checkFresh(S)) {
+          waitMs(1500).then(function () {
+            if (!alive() || busy) return;
+            return refresh().then(function () { if (alive() && !busy) say(msg); }, function () {});
+          });
+        }
+      }, function () {
+        if (alive()) { busy = false; Array.prototype.forEach.call(document.querySelectorAll(".tbn-go"), function (b) { b.disabled = false; }); say(msg); }
+      });
+    };
     var fail = function (e) { busy = false; Array.prototype.forEach.call(document.querySelectorAll(".tbn-go"), function (b) { b.disabled = false; }); say("没成功：" + K().niceError(e), true); };
     try { K().useMarket("ailgns"); } catch (e) {}
     say("正在连接钱包…");
@@ -373,38 +473,67 @@
       if (kind === "claimdyn") {
         var d = S.dynC && typeof S.dynC.amt === "bigint" ? S.dynC : { amt: S.dyn, cum: "", proof: null };
         if (!(d.amt > 0n)) throw new Error("现在没有可领的社区动态排放");
-        return K().send(VAULT, d.proof ? dynData(BigInt(d.cum), d.proof, d.amt) : DYN.plain + u(d.amt), say, "领取社区动态排放").then(function () { return done("✅ 社区动态排放领好了，接着做第二步。"); });
+        var prevDyn = d.amt;
+        return K().send(VAULT, d.proof ? dynData(BigInt(d.cum), d.proof, d.amt) : DYN.plain + u(d.amt), say, "领取社区动态排放").then(function () {
+          return done("✅ 社区动态排放领好了，接着做第二步。", function (ns) { var nd = ns.dynC && typeof ns.dynC.amt === "bigint" ? ns.dynC.amt : ns.dyn; return nd < prevDyn; });
+        });
       }
       if (kind === "claimgauge") {
-        var gs = Array.isArray(S.gRew) ? S.gRew.filter(function (g) { return g.amt > 0n; }) : [];
+        var gs = Array.isArray(S.gRew) ? S.gRew.filter(function (g) { return g.amt >= AIL_DUST; }) : [];
         if (!gs.length) throw new Error("现在没有可领的 LP 池排放");
-        var chain = Promise.resolve();
+        var gSent = false, chain = Promise.resolve();
         gs.forEach(function (g, idx) {
           chain = chain.then(function () {
             var lbl = gs.length > 1 ? "领取第 " + (idx + 1) + "/" + gs.length + " 个池子（" + g.label + "）LP 排放到涡轮" : "领取 LP 池排放（" + g.label + "）到涡轮";
-            return K().send(GAUGE, GAUGE_SEL.claim + u(g.pair), say, lbl);
+            return K().send(GAUGE, GAUGE_SEL.claim + u(g.pair), say, lbl).then(function () { gSent = true; });
           });
         });
-        return chain.then(function () { return done(gs.length > 1 ? "✅ " + gs.length + " 个 LP 池排放已全部领进涡轮，接着做第二步。" : "✅ LP 池排放领好了，已进涡轮，接着做第二步。"); });
+        return chain.then(function () {
+          return done(gs.length > 1 ? "✅ " + gs.length + " 个 LP 池排放已全部领进涡轮，接着做第二步。" : "✅ LP 池排放领好了，已进涡轮，接着做第二步。", function (ns) { return !(ns.gRew && ns.gRew.some(function (g) { return g.amt >= AIL_DUST; })); });
+        }, function (e) { if (gSent) refresh().catch(function () {}); throw e; });
       }
       if (kind === "claimlfeo") {
-        var ls = Array.isArray(S.lfeoRew) ? S.lfeoRew.filter(function (g) { return g.amt > 0n; }) : [];
+        var ls = Array.isArray(S.lfeoRew) ? S.lfeoRew.filter(function (g) { return g.amt >= AIL_DUST; }) : [];
         if (!ls.length) throw new Error("现在没有可领的 LFEO 仓位奖励");
-        var lchain = Promise.resolve();
+        var lfSent = false, lchain = Promise.resolve();
         ls.forEach(function (g, idx) {
           lchain = lchain.then(function () {
-            var lbl = ls.length > 1 ? "领取第 " + (idx + 1) + "/" + ls.length + " 笔 LFEO 仓位 #" + g.id + " 奖励" : "领取 LFEO 仓位 #" + g.id + " 奖励到钱包";
-            return K().send(LFEO, LFEO_SEL.claim + u(g.id), say, lbl);
+            var lbl = ls.length > 1 ? "领取第 " + (idx + 1) + "/" + ls.length + " 笔 LFEO 仓位 #" + String(g.id) + " 奖励" : "领取 LFEO 仓位 #" + String(g.id) + " 奖励到钱包";
+            return K().send(LFEO, LFEO_SEL.claim + u(g.id), say, lbl).then(function () { lfSent = true; });
           });
         });
-        return lchain.then(function () { return done("✅ LFEO 仓位奖励已全部领到钱包。"); });
+        return lchain.then(function () {
+          return done("✅ LFEO 仓位奖励已全部领到钱包。", function (ns) { return !(ns.lfeoRew && ns.lfeoRew.some(function (g) { return g.amt >= AIL_DUST; })); });
+        }, function (e) { if (lfSent) refresh().catch(function () {}); throw e; });
       }
-      if (kind === "claimlp") return K().send(AIRDROP, CLAIM_LP, say, "领取 LP 空投到涡轮").then(function () { return done("✅ LP 空投领好了，接着做第二步。"); });
-      if (kind === "claim") return K().send(VAULT, SEL.claimStatic + u(S.stat), say, "领取排放").then(function () { return done("✅ 排放领好了，接着做第二步。"); });
+      if (kind === "claimlp") return K().send(AIRDROP, CLAIM_LP, say, "领取 LP 空投到涡轮").then(function () { return done("✅ LP 空投领好了，接着做第二步。", function (ns) { return ns.lp < AIL_DUST; }); });
+      if (kind === "claim") {
+        // 发起前即时重读一次链上最新个人排放；若链上已无余额绝不回退旧值发无效交易
+        return Promise.all([read(VAULT, SEL.pendingOf + u(account)), read(VAULT, SEL.usable + u(account))]).then(function (rr) {
+          var p0 = big(rr[0]), u0 = big(rr[1]), freshStat = p0 > u0 ? p0 - u0 : 0n;
+          if (freshStat < AIL_DUST) {
+            refresh().catch(function () {});
+            throw new Error("现在没有可领的个人排放");
+          }
+          return K().send(VAULT, SEL.claimStatic + u(freshStat), say, "领取排放").then(function () { return done("✅ 排放领好了，接着做第二步。", function (ns) { return ns.stat < AIL_DUST; }); });
+        });
+      }
       if (kind === "unlock") {
         var now = Math.floor(Date.now() / 1000), ids = S.locks.filter(function (l) { return l.at <= now; }).map(function (l) { return l.id; });
         if (!ids.length) throw new Error("还没有解锁的");
-        return K().send(TURBINE, SEL.claimUnlocked + u(32) + u(ids.length) + ids.map(u).join(""), say, "领取已解锁的 AiLGNS").then(function () { return done("✅ 已经领到钱包了。"); });
+        var chunks = [];
+        for (var ui = 0; ui < ids.length; ui += UNLOCK_BATCH) chunks.push(ids.slice(ui, ui + UNLOCK_BATCH));
+        var uSent = false, uChain = Promise.resolve();
+        chunks.forEach(function (partIds, idx) {
+          uChain = uChain.then(function () {
+            var lbl = chunks.length > 1 ? "领取第 " + (idx + 1) + "/" + chunks.length + " 批已解锁的 AiLGNS" : "领取已解锁的 AiLGNS";
+            return K().send(TURBINE, SEL.claimUnlocked + u(32) + u(partIds.length) + partIds.map(u).join(""), say, lbl).then(function () { uSent = true; });
+          });
+        });
+        return uChain.then(function () {
+          var idSet = {}; ids.forEach(function (x) { idSet[String(x)] = 1; });
+          return done("✅ 已经全部领到钱包了。", function (ns) { return !(ns.locks && ns.locks.some(function (l) { return idSet[String(l.id)]; })); });
+        }, function (e) { if (uSent) refresh().catch(function () {}); throw e; });
       }
       /* 两个按钮分开（2026-12-03 复查后改）：
          「确认复投」(ailgo) = ① 按 OTC 现成买单换成 DAI ② 换到的 DAI 投进算力（留一点 DAI 付 Gas）；
@@ -469,13 +598,16 @@
         // 点的那一刻重新要一次报价（市价会动），按最新的算最多付多少
         return load().then(function (st) { return fit(st).then(function (F) {
           if (!F) throw new Error("DAI 不够，或者没读到官方报价");
+          var prevWait = st.wait;
           return K().allowance(DAI, account, TURBINE).then(function (al) {
             if (al >= F.max) return;
             return K().send(DAI, SEL.approve + u(TURBINE) + u(F.max), say, "授权这一次要付的 DAI（" + fd(F.max) + " DAI）");
           }).then(function () {
             var dl = Math.floor(Date.now() / 1000) + DEADLINE;
             return K().send(TURBINE, SEL.activate + u(F.amt) + u(F.max) + u(dl), say, "激活涡轮");
-          }).then(function () { return done("✅ 激活好了：买到的 AiLGNS 已经进钱包，另一份到时间后回来做第三步。"); });
+          }).then(function () {
+            return done("✅ 激活好了：买到的 AiLGNS 已经进钱包，另一份到时间后回来做第三步。", function (ns) { return ns.wait < prevWait; });
+          });
         }); });
       }
     }).catch(fail);

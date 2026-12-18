@@ -12,8 +12,8 @@ import { addRebate, sampleLiquidity } from "../../lib/lp.js";
 import { rebuildIfNeeded } from "../../lib/pixel.js";
 import { bjDay } from "../../lib/stats.js";
 import { GP_MAX, SEED } from "../../lib/guide.js";
-import { addVol } from "../../lib/rank.js";
-import { addHonor } from "../../lib/honor.js";
+import { addVol, addVolBatch } from "../../lib/rank.js";
+import { addHonor, addHonorBatch, ymOf } from "../../lib/honor.js";
 import { nmTop } from "../../lib/nmtop.js";
 import { oracleNotify } from "../../lib/ornotify.js";
 import { alertOwner, lagAlert } from "../../lib/alert.js";
@@ -314,6 +314,484 @@ async function sweepCredit(m, kv, upto, cache, budget = 8000) {
   }
   return { to: b - 1, n, behind: upto - (b - 1) };
 }
+
+// 🤖 官方做市机器人成交计入客户 OTC 交易量（2026-12-18 站长定）：
+//   ① AilgnsSplitSellQueue（0xf0bb…820d，经 DEX 池拆分卖出，不走常规 OTC 托管合约、与常规扫描零重叠）：
+//      按整单 orderId 以精确 BigInt wei 累计拆分成交额（gross = netDai + feeDai，18 位小数），整单累计满 50 DAI（50e18 wei）
+//      即计入 otcq（免费送初级/高级 VIP）与荣耀榜，并同步计入 otct、lb:vol、周榜手续费（or:fee:*:mm_ailgns）及 tr:<地址> 合并整单记录；
+//   ② GlgnsInstantMM（0x7f2b…a25b，自有库存原子闪兑，不走常规 OTC 托管合约、与常规扫描零重叠）：
+//      单笔原子成交（≥ 0.1 DAI 防粉尘）按 daiGross（18 位小数）计入 otct / otcq（≥50e18 wei）/ lb:vol / 荣耀榜 / 周榜手续费（or:fee:*:mm_glgns）及 tr:<地址>。
+const SPLIT_Q = "0xf0bbdc646977dbfef6d693227b7893283eba820d", SPLIT_Q_DEPLOY = 20950446;
+const SPLIT_CHUNK_FILLED = "0xc1ae5d3b93b68d724336547dd119d2190f23b28f41a429335dc5fc3edbb5c774";
+const GLGNS_MM = "0x7f2bcee23a684600da73b668cfaa7c0efe01a25b", GLGNS_MM_DEPLOY = 21086915;
+const GLGNS_MM_TRADE = "0x4e8d2aa8b8af68eeba4424d2fd548da4c532fc401041dcf176921313ebf54db6";
+const MM_SKIP = new Set([SWEEP_ROUTER, NAME_SWEEP_ROUTER, MATCHER, SPLIT_Q, GLGNS_MM]);
+const MM_ADDR_RE = /^0x[0-9a-f]{40}$/;
+const VIP_MIN_WEI = 50n * 10n ** 18n; // 精确 BigInt 50 DAI 门槛（消除逐批舍入边界偏移）
+const MM_MIN_DAI_WEI = 10n ** 17n; // GlgnsInstantMM 单笔最低 0.1 DAI（防极小额粉尘刷写 KV）
+const MM_CONFIRMS = 6; // 6 个区块确认深度（防链顶短重组或滞后节点漏记）
+const MM_SQ_MAX_ORDS = 16, MM_SQ_MAX_LOGS = 40, MM_GM_MAX_TRADES = 20, MM_GM_MAX_LOGS = 20;
+const MM_LOCK_KEY = "otcw:acc:lock";
+const r4 = (x) => Math.round((Number(x) || 0) * 1e4) / 1e4;
+const r6 = (x) => Math.round((Number(x) || 0) * 1e6) / 1e6;
+const r8 = (x) => Math.round((Number(x) || 0) * 1e8) / 1e8;
+const sleepMs = (ms) => new Promise((ok) => setTimeout(ok, ms));
+
+// 精确 18 位 wei → 十进制 Number（先在 BigInt 中按目标精度四舍五入再转 Number，避免 >2^53 wei 丢失精度）
+function weiToNum(w, decs = 6) {
+  const neg = w < 0n;
+  const v = neg ? -w : w;
+  const scale = 10n ** BigInt(18 - decs);
+  const rounded = (v + scale / 2n) / scale;
+  const out = Number(rounded) / Math.pow(10, decs);
+  return neg ? -out : out;
+}
+
+// 共享记账互斥租约锁（串行化定时巡检与 ?mmfill=1 历史补录，防止并发修改 otct/otcq/lb:vol/lbq:vol/or:fee/tr 互相覆盖；
+// 含 120ms 写后回读校验与 finally 归属核验释放，超时自动过期不死锁）
+async function withAccLock(kv, ttlSec, fn) {
+  const now = Date.now();
+  const cur = await kv.get(MM_LOCK_KEY, "json").catch(() => null);
+  if (cur && cur.owner && cur.until > now) return { locked: true, owner: cur.owner, waitMs: cur.until - now };
+  const owner = (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : (now + "-" + Math.random().toString(36).slice(2));
+  const until = now + ttlSec * 1000;
+  await kv.put(MM_LOCK_KEY, JSON.stringify({ owner, at: now, until }), { expirationTtl: Math.max(60, ttlSec + 30) });
+  await sleepMs(120);
+  const check = await kv.get(MM_LOCK_KEY, "json").catch(() => null);
+  if (!check || check.owner !== owner) return { locked: true, owner: check && check.owner };
+  try {
+    return { locked: false, value: await fn() };
+  } finally {
+    try {
+      const cur2 = await kv.get(MM_LOCK_KEY, "json");
+      if (cur2 && cur2.owner === owner) await kv.delete(MM_LOCK_KEY);
+    } catch (e) {}
+  }
+}
+
+// 按完整区块切分（绝不切开同一区块）：至少完整纳入第 1 个区块，之后仅当并入下一个完整区块不会超过
+// maxKeys（唯一订单/交易数）且不会超过 maxLogs（总日志数）时才纳入；
+// 若 cutBn !== null，调用方把本段结束高度设为 to = cutBn，下一段自动从 cutBn + 1 接续，零漏块、零丢单。
+function takeFullBlocks(sorted, maxKeys, maxLogs, keyOf) {
+  if (!sorted.length) return { list: sorted, cutBn: null };
+  const blocks = [];
+  for (const x of sorted) {
+    const last = blocks.length ? blocks[blocks.length - 1] : null;
+    if (!last || last.bn !== x.bn) blocks.push({ bn: x.bn, items: [x] });
+    else last.items.push(x);
+  }
+  const seen = new Set();
+  const list = [];
+  let cutBn = null;
+  for (let i = 0; i < blocks.length; i++) {
+    const blk = blocks[i];
+    if (i > 0) {
+      let newKeys = 0;
+      const blkKeys = new Set();
+      for (const x of blk.items) {
+        const k = keyOf(x);
+        if (!seen.has(k) && !blkKeys.has(k)) { blkKeys.add(k); newKeys++; }
+      }
+      if (seen.size + newKeys > maxKeys || list.length + blk.items.length > maxLogs) {
+        cutBn = blocks[i - 1].bn;
+        break;
+      }
+    }
+    for (const x of blk.items) {
+      seen.add(keyOf(x));
+      list.push(x);
+    }
+  }
+  return { list, cutBn };
+}
+
+// 批量并发预取去重后的区块时间戳（每批 8 个，受时间预算约束）
+async function prefetchBlockTimes(m, items, t0, budget) {
+  const uniq = [];
+  const seen = new Set();
+  for (const it of items) {
+    const k = m.chain + it.bn;
+    if (!tsCache[k] && !seen.has(it.bn)) { seen.add(it.bn); uniq.push(it.bn); }
+  }
+  for (let i = 0; i < uniq.length; i += 8) {
+    if (Date.now() - t0 > budget) return false;
+    await Promise.all(uniq.slice(i, i + 8).map((bn) => blockTime(m, bn)));
+  }
+  return true;
+}
+
+// 批量按天原子写入 OTC 手续费周榜（独立后缀 mm_ailgns / mm_glgns，与常规挂单 or:fee 零写冲突且自动被 feeBoard 合并汇总；
+// 每条 tag 写入同一 JSON 的 _mm 数组实现单次 KV 写入原子幂等，整段每天只写 1 次）
+async function addFeeBatch(kv, feeSuffix, items) {
+  const byDay = {};
+  for (const it of items) {
+    if (!it || !it.addr || !it.dayFees) continue;
+    for (const day of Object.keys(it.dayFees)) {
+      const feeDai = r4(it.dayFees[day]);
+      if (!(feeDai > 0)) continue;
+      (byDay[day] = byDay[day] || []).push({ tag: it.tag, addr: it.addr, feeDai });
+    }
+  }
+  for (const day of Object.keys(byDay)) {
+    const fk = "or:fee:" + day + ":" + feeSuffix;
+    const f = (await kv.get(fk, "json")) || {};
+    const baseSeen = Array.isArray(f._mm) ? f._mm : [];
+    const seen = new Set(baseSeen);
+    const added = [];
+    let dirty = false;
+    for (const e of byDay[day]) {
+      if (e.tag && seen.has(e.tag)) continue;
+      f[e.addr] = r4((Number(f[e.addr]) || 0) + e.feeDai);
+      if (e.tag) { seen.add(e.tag); added.push(e.tag); }
+      dirty = true;
+    }
+    if (dirty) {
+      if (added.length) f._mm = [...baseSeen, ...added].slice(-500);
+      await kv.put(fk, JSON.stringify(f));
+    }
+  }
+}
+
+// 按地址聚合落账：同一段内同一用户的 otct / otcq / tr 各自只做 1 次读 + 1 次原子写，
+// 所有榜单（lb:vol / lbq:vol / lbm:<curYm> / or:fee:*:mm_*）各自只做 1 次原子写且内置 _mm 去重。
+async function flushSliceSinks(kv, feeSuffix, sliceSinks, sliceTrs, curYm, upto) {
+  const sinksByAddr = new Map();
+  for (const s of sliceSinks) {
+    let arr = sinksByAddr.get(s.addr);
+    if (!arr) { arr = []; sinksByAddr.set(s.addr, arr); }
+    arr.push(s);
+  }
+  const trsByAddr = new Map();
+  for (const entry of sliceTrs) {
+    let arr = trsByAddr.get(entry.addr);
+    if (!arr) { arr = []; trsByAddr.set(entry.addr, arr); }
+    arr.push(entry.rec);
+  }
+  // 1) 每位用户独立键：otct:<addr> 与 otcq:<addr>（单次写入内置 _mm 原子幂等）
+  for (const [addr, list] of sinksByAddr.entries()) {
+    const first = list[0];
+    const r = (await kv.get("otct:" + addr, "json")) || { id: first.id, tx: first.tx, block: first.bn, chain: "anubis" };
+    const rBase = Array.isArray(r._mm) ? r._mm : [];
+    const rSeen = new Set(rBase);
+    const rAdded = [];
+    let rDirty = false;
+    for (const s of list) {
+      if (rSeen.has(s.tag)) continue;
+      r.vol = r6((r.vol || 0) + s.vol);
+      r.n = (r.n || 0) + (s.addN || 0);
+      rSeen.add(s.tag);
+      rAdded.push(s.tag);
+      rDirty = true;
+    }
+    if (rDirty) {
+      r._mm = [...rBase, ...rAdded].slice(-200);
+      await kv.put("otct:" + addr, JSON.stringify(r));
+    }
+    const qList = list.filter((s) => s.qDelta > 0);
+    if (qList.length) {
+      const oldQ = await kv.get("otcq:" + addr, "json");
+      const q0 = qList[0];
+      const q = oldQ || { id: q0.id, tx: q0.tx, block: q0.bn, chain: "anubis" };
+      const qBase = Array.isArray(q._mm) ? q._mm : [];
+      const qSeen = new Set(qBase);
+      const qAdded = [];
+      let qDirty = false, notifyVip = false;
+      for (const s of qList) {
+        if (qSeen.has(s.tag)) continue;
+        if (!oldQ && !notifyVip && (upto - s.bn < 3000) && !(r.block < (OLD_VIP_CUTOFF[r.chain || "anubis"] || 0))) notifyVip = true;
+        q.vol = r6((q.vol || 0) + s.qDelta);
+        q.n = (q.n || 0) + (s.qAddN || 0);
+        qSeen.add(s.tag);
+        qAdded.push(s.tag);
+        qDirty = true;
+      }
+      if (notifyVip) {
+        const dk = "st:v:" + bjDay(), vlist = (await kv.get(dk, "json")) || [];
+        if (!vlist.includes(addr)) { vlist.push(addr); await kv.put(dk, JSON.stringify(vlist), { expirationTtl: 90 * 86400 }); }
+      }
+      if (qDirty) {
+        q._mm = [...qBase, ...qAdded].slice(-200);
+        await kv.put("otcq:" + addr, JSON.stringify(q));
+      }
+    }
+  }
+  // 2) 每位用户成交记录 tr:<addr>（按 m + id 幂等更新/插入）
+  for (const [addr, recs] of trsByAddr.entries()) {
+    const list = (await kv.get("tr:" + addr, "json")) || [];
+    let changed = false;
+    for (const rec of recs) {
+      const idx = list.findIndex((x) => x && x.m === rec.m && x.id === rec.id);
+      if (idx >= 0) {
+        const cur = list[idx];
+        if (cur.dai !== rec.dai || cur.qty !== rec.qty || cur.t !== rec.t || cur.chunks !== rec.chunks || cur.tx !== rec.tx || JSON.stringify(cur.ymq || null) !== JSON.stringify(rec.ymq || null)) {
+          list[idx] = rec;
+          changed = true;
+        }
+      } else {
+        list.unshift(rec);
+        changed = true;
+      }
+    }
+    if (changed) {
+      list.sort((x, y) => (y.t || 0) - (x.t || 0));
+      await kv.put("tr:" + addr, JSON.stringify(list.slice(0, TR_MAX)));
+    }
+  }
+  // 3) 共享总榜 / 荣耀榜 / 周榜手续费（每张表整段最多 1 次原子写，内置 _mm 按 tag 去重）
+  if (sliceSinks.length) {
+    await addVolBatch(kv, sliceSinks.map((s) => ({ tag: s.tag, addr: s.addr, vol: s.vol, addN: s.addN || 0 })));
+    const honItems = [];
+    for (const s of sliceSinks) {
+      if (!(s.qDelta > 0)) continue;
+      honItems.push({ tag: s.tag, addr: s.addr, vol: s.qDelta, addN: s.qAddN || 0, ymQual: s.ymQual || {} });
+    }
+    if (honItems.length) await addHonorBatch(kv, honItems);
+    await addFeeBatch(kv, feeSuffix, sliceSinks);
+  }
+}
+
+async function splitQueueCredit(m, kv, upto, budget = 15000) {
+  const sk = "mm:sq:scan", t0 = Date.now(), curYm = ymOf(Date.now());
+  const safeUpto = Math.max(0, upto - MM_CONFIRMS);
+  const startB = Math.max(parseInt((await kv.get(sk)) || "0", 10), SPLIT_Q_DEPLOY - 1) + 1;
+  let b = startB, lastSavedScan = startB - 1, pendingScanTo = startB - 1;
+  let ordsDone = 0, chunksDone = 0;
+  while (b <= safeUpto && Date.now() - t0 < budget) {
+    let to = Math.min(safeUpto, b + 4999);
+    const rawLogs = await rpc(m, "eth_getLogs", [{ address: SPLIT_Q, fromBlock: "0x" + b.toString(16), toBlock: "0x" + to.toString(16), topics: [SPLIT_CHUNK_FILLED] }]);
+    const parsed = [];
+    for (const l of rawLogs) {
+      if (!l || !l.topics || l.topics.length < 3) continue;
+      const d = words(l.data || "");
+      if (d.length < 3) continue;
+      const seller = ("0x" + String(l.topics[2]).slice(26)).toLowerCase();
+      if (!MM_ADDR_RE.test(seller) || MM_SKIP.has(seller)) continue;
+      const idStr = BigInt(l.topics[1]).toString();
+      const bn = parseInt(l.blockNumber, 16), li = parseInt(l.logIndex, 16);
+      const qtyW = BigInt("0x" + d[0]), netW = BigInt("0x" + d[1]), feeW = BigInt("0x" + d[2]);
+      if (netW + feeW <= 0n) continue;
+      parsed.push({ idStr, seller, bn, li, tx: l.transactionHash, qtyW, netW, feeW });
+    }
+    if (!parsed.length) {
+      pendingScanTo = to;
+      b = to + 1;
+      continue; // 空段不反复写水位键，退出前统一落盘 1 次
+    }
+    parsed.sort((x, y) => (x.bn - y.bn) || (x.li - y.li));
+    const cut = takeFullBlocks(parsed, MM_SQ_MAX_ORDS, MM_SQ_MAX_LOGS, (x) => x.idStr);
+    if (cut.cutBn !== null) to = cut.cutBn;
+    const btOk = await prefetchBlockTimes(m, cut.list, t0, budget);
+    if (!btOk) break;
+    const byOrd = new Map();
+    for (const it of cut.list) {
+      let arr = byOrd.get(it.idStr);
+      if (!arr) { arr = []; byOrd.set(it.idStr, arr); }
+      arr.push(it);
+    }
+    const sliceSinks = [], sliceTrs = [], ordFlushList = [];
+    let aborted = false;
+    for (const [idStr, items] of byOrd.entries()) {
+      if (Date.now() - t0 > budget) { aborted = true; break; }
+      const seller = items[0].seller;
+      const ordKey = "mm:sq:ord:" + idStr;
+      const ord = (await kv.get(ordKey, "json")) || {
+        id: idStr, seller, grossWei: "0", qtyWei: "0", feeWei: "0", qualWei: "0",
+        vol: 0, qty: 0, fee: 0, chunks: 0,
+        tx0: items[0].tx, txLast: items[0].tx, bn0: items[0].bn, t0: 0, tLast: 0,
+        lastBn: 0, lastLi: -1, qVol: 0, qCounted: 0, trChunks: 0, pending: {}
+      };
+      if (!ord.pending || typeof ord.pending !== "object") ord.pending = {};
+      // 仅纳入严格晚于 (ord.lastBn, ord.lastLi) 的新拆单，彻底免疫重试时的区块增长与重复累加
+      const prevLi = typeof ord.lastLi === "number" ? ord.lastLi : -1;
+      const fresh = items.filter((x) => x.bn > (ord.lastBn || 0) || (x.bn === (ord.lastBn || 0) && x.li > prevLi));
+      if (fresh.length) {
+        let runGrossW = BigInt(ord.grossWei || "0");
+        let runQtyW = BigInt(ord.qtyWei || "0");
+        let runFeeW = BigInt(ord.feeWei || "0");
+        let runQualW = BigInt(ord.qualWei || "0");
+        let runQCounted = ord.qCounted ? 1 : 0;
+        const dayFeeW = {}, ymQualW = {}, ymQualN = {};
+        let firstTs = 0, lastTs = 0;
+        for (const it of fresh) {
+          const ts = await blockTime(m, it.bn);
+          if (!firstTs) firstTs = ts;
+          lastTs = ts;
+          const gW = it.netW + it.feeW;
+          runQtyW += it.qtyW;
+          runGrossW += gW;
+          runFeeW += it.feeW;
+          const day = feeDay(ts);
+          dayFeeW[day] = (dayFeeW[day] || 0n) + it.feeW;
+          // 精确 BigInt 50 DAI 达标判定与逐月增量归属（实时逐笔与历史合批结果完全一致）
+          if (runGrossW >= VIP_MIN_WEI && runGrossW > runQualW) {
+            const addQW = runGrossW - runQualW;
+            const ym = day.slice(0, 7);
+            ymQualW[ym] = (ymQualW[ym] || 0n) + addQW;
+            if (!runQCounted) { ymQualN[ym] = 1; runQCounted = 1; }
+            runQualW = runGrossW;
+          }
+        }
+        const prevVol = Number(ord.vol || 0), nextVol = weiToNum(runGrossW, 6);
+        const volDelta = Math.max(0, r6(nextVol - prevVol));
+        const prevQVol = Number(ord.qVol || 0), nextQVol = weiToNum(runQualW, 6);
+        const qDelta = Math.max(0, r6(nextQVol - prevQVol));
+        const qAddN = ord.qCounted ? 0 : (runQCounted ? 1 : 0);
+        const dayFees = {};
+        for (const day of Object.keys(dayFeeW)) dayFees[day] = weiToNum(dayFeeW[day], 4);
+        const ymKeys = Object.keys(ymQualW);
+        const ymQual = {};
+        if (ymKeys.length === 1 && qDelta > 0) {
+          ymQual[ymKeys[0]] = [qDelta, qAddN];
+        } else {
+          for (const ym of ymKeys) ymQual[ym] = [weiToNum(ymQualW[ym], 6), ymQualN[ym] || 0];
+        }
+        if (!ord.ymq || typeof ord.ymq !== "object") ord.ymq = {};
+        for (const ym of Object.keys(ymQual)) {
+          const prevMp = ord.ymq[ym] || [0, 0];
+          ord.ymq[ym] = [r6(Number(prevMp[0] || 0) + ymQual[ym][0]), Number(prevMp[1] || 0) + ymQual[ym][1]];
+        }
+        const first = fresh[0], last = fresh[fresh.length - 1];
+        const tag = "sq:" + idStr + ":" + first.bn + ":" + first.li + "-" + last.bn + ":" + last.li;
+        const isFirst = (ord.chunks || 0) === 0 ? 1 : 0;
+        ord.grossWei = runGrossW.toString();
+        ord.qtyWei = runQtyW.toString();
+        ord.feeWei = runFeeW.toString();
+        ord.qualWei = runQualW.toString();
+        ord.vol = nextVol;
+        ord.qty = weiToNum(runQtyW, 8);
+        ord.fee = weiToNum(runFeeW, 6);
+        ord.qVol = nextQVol;
+        ord.qCounted = runQCounted;
+        ord.chunks = (ord.chunks || 0) + fresh.length;
+        if (!ord.t0) ord.t0 = firstTs;
+        ord.tLast = lastTs;
+        ord.txLast = last.tx;
+        ord.lastBn = last.bn;
+        ord.lastLi = last.li;
+        ord.pending[tag] = {
+          tag, addr: seller, id: idStr, tx: first.tx, bn: first.bn, ts: lastTs,
+          vol: volDelta, addN: isFirst, qDelta, qAddN, ymQual, dayFees
+        };
+        await kv.put(ordKey, JSON.stringify(ord)); // Put #1：持久化精确累计与待冲销批次
+        chunksDone += fresh.length;
+      }
+      const pTags = Object.keys(ord.pending);
+      const needTr = ord.chunks > 0 && ord.vol > 0 && (fresh.length > 0 || pTags.length > 0 || ord.trChunks !== ord.chunks);
+      if (pTags.length || needTr) {
+        for (const pt of pTags) sliceSinks.push(ord.pending[pt]);
+        if (needTr) {
+          const rec = {
+            m: "ailgns", id: "mm-" + idStr, t: ord.tLast || ord.t0, tx: ord.txLast || ord.tx0,
+            sym: "AiLGNS", qty: ord.qty, dai: ord.vol, price: ord.qty > 0 ? ord.vol / ord.qty : 0,
+            maker: SPLIT_Q, taker: seller, makerSide: "买", mm: 1, chunks: ord.chunks
+          };
+          if (ord.ymq && Object.keys(ord.ymq).length) rec.ymq = ord.ymq;
+          sliceTrs.push({ addr: seller, rec });
+        }
+        ordFlushList.push({ ordKey, ord, pTags });
+      }
+    }
+    if (ordFlushList.length) {
+      await flushSliceSinks(kv, "mm_ailgns", sliceSinks, sliceTrs, curYm, safeUpto);
+      for (const item of ordFlushList) {
+        for (const pt of item.pTags) delete item.ord.pending[pt];
+        item.ord.trChunks = item.ord.chunks;
+        await kv.put(item.ordKey, JSON.stringify(item.ord)); // Put #2：合并清空 pending 与记录 trChunks
+        ordsDone++;
+      }
+    }
+    if (aborted) break;
+    await kv.put(sk, String(to));
+    lastSavedScan = to;
+    pendingScanTo = to;
+    b = to + 1;
+  }
+  if (pendingScanTo > lastSavedScan) {
+    await kv.put(sk, String(pendingScanTo));
+    lastSavedScan = pendingScanTo;
+  }
+  return { to: lastSavedScan, safeUpto, orders: ordsDone, chunks: chunksDone, behind: Math.max(0, safeUpto - lastSavedScan) };
+}
+
+async function glgnsMmCredit(m, kv, upto, budget = 12000) {
+  const sk = "mm:gm:scan", t0 = Date.now(), curYm = ymOf(Date.now());
+  const safeUpto = Math.max(0, upto - MM_CONFIRMS);
+  const startB = Math.max(parseInt((await kv.get(sk)) || "0", 10), GLGNS_MM_DEPLOY - 1) + 1;
+  let b = startB, lastSavedScan = startB - 1, pendingScanTo = startB - 1;
+  let tradesDone = 0;
+  while (b <= safeUpto && Date.now() - t0 < budget) {
+    let to = Math.min(safeUpto, b + 4999);
+    const rawLogs = await rpc(m, "eth_getLogs", [{ address: GLGNS_MM, fromBlock: "0x" + b.toString(16), toBlock: "0x" + to.toString(16), topics: [GLGNS_MM_TRADE] }]);
+    const parsed = [];
+    for (const l of rawLogs) {
+      if (!l || !l.topics || l.topics.length < 3) continue;
+      const d = words(l.data || "");
+      if (d.length < 3) continue;
+      const trader = ("0x" + String(l.topics[1]).slice(26)).toLowerCase();
+      if (!MM_ADDR_RE.test(trader) || MM_SKIP.has(trader)) continue;
+      const isBuy = BigInt(l.topics[2]) === 1n;
+      const bn = parseInt(l.blockNumber, 16), li = parseInt(l.logIndex, 16);
+      const qtyW = BigInt("0x" + d[0]), grossW = BigInt("0x" + d[1]), feeW = BigInt("0x" + d[2]);
+      if (grossW < MM_MIN_DAI_WEI) continue; // 低于 0.1 DAI 的极小额粉尘不写 KV
+      parsed.push({ trader, isBuy, bn, li, tx: l.transactionHash, qtyW, grossW, feeW });
+    }
+    if (!parsed.length) {
+      pendingScanTo = to;
+      b = to + 1;
+      continue;
+    }
+    parsed.sort((x, y) => (x.bn - y.bn) || (x.li - y.li));
+    const cut = takeFullBlocks(parsed, MM_GM_MAX_TRADES, MM_GM_MAX_LOGS, (x) => x.tx + ":" + x.li);
+    if (cut.cutBn !== null) to = cut.cutBn;
+    const btOk = await prefetchBlockTimes(m, cut.list, t0, budget);
+    if (!btOk) break;
+    const sliceSinks = [], sliceTrs = [], doneKeys = [];
+    let aborted = false;
+    for (const it of cut.list) {
+      if (Date.now() - t0 > budget) { aborted = true; break; }
+      const tag = "gm:" + it.tx + ":" + it.li;
+      const doneKey = "mm:gm:d:" + tag;
+      if (await kv.get(doneKey)) continue;
+      const ts = await blockTime(m, it.bn);
+      const qty = weiToNum(it.qtyW, 8), vol = weiToNum(it.grossW, 6), fee = weiToNum(it.feeW, 4);
+      const day = feeDay(ts), ym = day.slice(0, 7);
+      const qual = it.grossW >= VIP_MIN_WEI;
+      const recId = "gm-" + it.bn + "-" + it.li;
+      sliceSinks.push({
+        tag, addr: it.trader, id: recId, tx: it.tx, bn: it.bn, ts,
+        vol, addN: 1, qDelta: qual ? vol : 0, qAddN: qual ? 1 : 0,
+        ymQual: qual ? { [ym]: [vol, 1] } : {},
+        dayFees: fee > 0 ? { [day]: fee } : {}
+      });
+      sliceTrs.push({
+        addr: it.trader,
+        rec: {
+          m: "glgns", id: recId, t: ts, tx: it.tx, sym: "gLGNS",
+          qty, dai: vol, price: qty > 0 ? vol / qty : 0,
+          maker: GLGNS_MM, taker: it.trader, makerSide: it.isBuy ? "卖" : "买", mm: 1
+        }
+      });
+      doneKeys.push(doneKey);
+    }
+    if (doneKeys.length) {
+      await flushSliceSinks(kv, "mm_glgns", sliceSinks, sliceTrs, curYm, safeUpto);
+      for (const dk of doneKeys) {
+        await kv.put(dk, "1", { expirationTtl: 90 * 86400 });
+        tradesDone++;
+      }
+    }
+    if (aborted) break;
+    await kv.put(sk, String(to));
+    lastSavedScan = to;
+    pendingScanTo = to;
+    b = to + 1;
+  }
+  if (pendingScanTo > lastSavedScan) {
+    await kv.put(sk, String(pendingScanTo));
+    lastSavedScan = pendingScanTo;
+  }
+  return { to: lastSavedScan, safeUpto, trades: tradesDone, behind: Math.max(0, safeUpto - lastSavedScan) };
+}
 // 指导价素材：新成交的单价 ÷ 现在的 DEX 市价，按挂单方向记进 gp:<市场>（最近 30 笔）
 async function recordGuide(m, kv, logs, cache) {
   if (m.nft || !m.pair) return;
@@ -578,6 +1056,23 @@ export async function onRequestGet(ctx) {
     await kv.put("otcw:fans", JSON.stringify({ ...r, at: Date.now() }));
     return Response.json({ fans: r });
   }
+  // mmfill=1（必须通过 x-key 请求头传口令，不走 URL query 防日志泄露）：专用于快速补录历史做市商机器人成交
+  if (url.searchParams.get("mmfill") === "1") {
+    const k = ctx.request.headers.get("x-key");
+    if (!k || !((ctx.env.FEEDBACK_KEY && k === ctx.env.FEEDBACK_KEY) || (ctx.env.BACKUP_KEY && k === ctx.env.BACKUP_KEY))) return Response.json({ error: "口令不对" }, { status: 403 });
+    const lockRes = await withAccLock(kv, 90, async () => {
+      const mAn = MARKETS[0], latest = parseInt(await rpc(mAn, "eth_blockNumber", []), 16);
+      const sq = await splitQueueCredit(mAn, kv, latest, 16000).catch((e) => ({ err: String(e.message || e).slice(0, 160) }));
+      const gm = await glgnsMmCredit(mAn, kv, latest, 10000).catch((e) => ({ err: String(e.message || e).slice(0, 160) }));
+      return { latest, safeUpto: Math.max(0, latest - MM_CONFIRMS), sq, gm };
+    });
+    if (lockRes.locked) return Response.json({ ok: false, locked: true, waitMs: lockRes.waitMs || 0, ms: Date.now() - T0 }, { status: 409 });
+    const v = lockRes.value;
+    const ok = Boolean(v && v.sq && !v.sq.err && v.gm && !v.gm.err);
+    return Response.json({ ok, latest: v.latest, safeUpto: v.safeUpto, sq: v.sq, gm: v.gm, ms: Date.now() - T0 }, { status: ok ? 200 : 500 });
+  }
+  const isPreview = dry || url.searchParams.get("bcdry") === "1" || url.searchParams.get("bc") === "1";
+  const runMain = async () => {
   // dry=1&from=区块&m=市场（默认 ailgns）：只预览这一个市场
   const markets = dry ? MARKETS.filter((m) => m.key === (url.searchParams.get("m") || "ailgns")) : MARKETS;
   const msgs = [], fills = [], status = {}, done = []; // msgs：[地址, 文字]；done：[市场, 日志, 订单缓存, 起点, 最新区块]
@@ -729,7 +1224,7 @@ export async function onRequestGet(ctx) {
     }
   }
   let sent = 0, failed = 0, skipped = 0;
-  const sweep = {};
+  const sweep = {}, mm = {};
   // 🤖 订单通知一小时汇报一次（站长 2026-12-03，lib/otcdigest.js）：机器人这类通知多的钱包，攒着整点发一条汇总；读写状态出问题就照旧逐条发
   let send = msgs.map((x) => [x[0], x[1]]), dq = null;
   await timed("dq", 8000, async () => {
@@ -789,5 +1284,25 @@ export async function onRequestGet(ctx) {
     await kv.put("hb:watch", String(Date.now()));
     const la = lagAlert(status); if (la) await alertOwner(ctx.env, kv, la[0], la[1], la[2], la[3]);
   });
-  return Response.json({ status, ms: Date.now() - T0, stage, sweep, messages: msgs.length, dq, sent, failed, skipped, groupSent, fans, oracle, pixel, backfilledTo: await kv.get("otct2:scan"), vipScan: Object.fromEntries(await Promise.all(MARKETS.map(async (m) => [m.key, await kv.get(m.kv + "otcq:scan")]))) });
+  // 🤖 官方做市机器人成交同步计入 OTC 交易量、免费 VIP、荣耀榜、手续费周榜与成交记录（放在私信与心跳之后，绝不饿死核心播报与看门狗；直接 await 避免 Promise.race 超时导致锁提前释放）
+  const anubisDone = done.find((x) => x[0] && x[0].chain === "Anubis");
+  if (!isPreview && anubisDone && Date.now() - T0 < 92000) {
+    const anLatest = anubisDone[4];
+    const tSq = Date.now();
+    try { mm.sq = await splitQueueCredit(anubisDone[0], kv, anLatest, Math.max(3000, Math.min(12000, 92000 - (Date.now() - T0)))); }
+    catch (e) { stage["mm:sq_err"] = String((e && e.message) || e).slice(0, 120); mm.sq = null; }
+    stage["mm:sq"] = Date.now() - tSq;
+    if (Date.now() - T0 < 98000) {
+      const tGm = Date.now();
+      try { mm.gm = await glgnsMmCredit(anubisDone[0], kv, anLatest, Math.max(3000, Math.min(8000, 98000 - (Date.now() - T0)))); }
+      catch (e) { stage["mm:gm_err"] = String((e && e.message) || e).slice(0, 120); mm.gm = null; }
+      stage["mm:gm"] = Date.now() - tGm;
+    }
+  }
+  return Response.json({ status, ms: Date.now() - T0, stage, sweep, mm, messages: msgs.length, dq, sent, failed, skipped, groupSent, fans, oracle, pixel, backfilledTo: await kv.get("otct2:scan"), vipScan: Object.fromEntries(await Promise.all(MARKETS.map(async (m) => [m.key, await kv.get(m.kv + "otcq:scan")]))) });
+  };
+  if (isPreview) return runMain();
+  const mainLock = await withAccLock(kv, 120, runMain);
+  if (mainLock.locked) return Response.json({ ok: true, deferred: "locked", waitMs: mainLock.waitMs || 0, ms: Date.now() - T0 });
+  return mainLock.value;
 }
