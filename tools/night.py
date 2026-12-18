@@ -257,8 +257,8 @@ def _rules(css, stats):
         if low.startswith("@") or "{" in body:
             stats["skipped"] += 1
             continue
-        if ".night" in pre:
-            continue                      # style.css 里本来就是写给夜间模式的规则：颜色已经是夜里的，不能再对调一遍
+        if ".night" in pre or ".names-lux" in pre:
+            continue                      # style.css 里本来就是写给夜间模式或原生深色主题的规则：颜色已经是夜里的，不能再对调一遍
         decls, any_fam = [], False
         for d in _split(body, ";"):
             if ":" not in d:

@@ -804,6 +804,7 @@
     window.scrollTo(0, 0);
     var mkTop = document.getElementById("mkt-top"); if (mkTop && tab !== "otc") mkTop.innerHTML = ""; // 币种切换条只在 OTC 页显示
     document.body.classList.toggle("otc-page", tab === "otc"); // OTC 页暂时不显示荣耀榜播报条（站长 2026-11-08）
+    document.body.classList.toggle("names-lux", tab === "names"); // 域名板块深空紫金暗色主题作用域（离开自动清除，不影响其它页面）
     ["guide", "oq"].forEach(function (gid) { var el = document.getElementById(gid); if (el && app.contains(el)) app.parentNode.insertBefore(el, app); }); // OTC 页把引导卡/查订单搬进了页内，换页前先放回原位
     guide(tab, parts);
     orderBar(tab);
@@ -822,7 +823,7 @@
     otc: ['<i class="gd-xin">信</i>', "AiLGNS 担保交易", "小白看这里：想干什么点哪个，0 滑点，手续费 1%", [["我要买 AiLGNS", "click:[data-sw=buy]"], ["我要卖 AiLGNS", "click:[data-sw=sell]"], ["我要挂单", "click:[data-goform=sell]"], ["订单查询", "click:.ot-sw"]]],
     /* 站长 2026-11-12：盘口页去掉引导卡和「查我的订单」条，进来直接看盘口 */
     _tradeOff: ["📊", "交易所盘口", "订单簿 + K 线 + 一键买卖，撮合在链上合约里完成", [["买入", "sel:.tr-form"], ["看盘口", "sel:.tr-book"], ["我的委托", "sel:.tr-mine"], ["回普通版", "#/otc"]]],
-    names: ["🌐", ".ailgns 域名", "注册一个属于你的名字，可以设为主号、转赠、挂单卖", [["注册新域名", "sel:.nm-hero"], ["查我的域名", "sel:#nm-mycard"], ["买别人的域名", "sel:#nm-mkcard"], ["卖我的域名", "click:#nm-sellgo"]]],
+    _namesOff: ["🌐", ".ailgns 域名", "注册一个属于你的名字，可以设为主号、转赠、挂单卖", [["注册新域名", "sel:.nm-hero"], ["查我的域名", "sel:#nm-mycard"], ["买别人的域名", "sel:#nm-mkcard"], ["卖我的域名", "click:#nm-sellgo"]]],
     oracle: ["🔮", "每日预言家", "猜今晚揭晓价，猜中平分大奖", [["看奖池", "sel:.or-pool"], ["怎么玩", "sel:.or-how"], ["提交我的预言", "sel:.or-form"], ["开通获奖通知", "sel:.or-dbx"]]],
     lend: ["🤝", "借贷", "押 AiLGNS 借 DAI，或者出借 DAI 赚利息，合约托管", [["我要借 DAI", "click:[data-goform=borrow]"], ["我要出借 DAI", "click:[data-goform=lend]"], ["正在借的单", "借款中"], ["怎么还款", "sel:#ln-howto"]]], /* 站长 2026-12-01：「点击我要出借 DAI，没有跳到挂单的界面」——以前跳到「想借 DAI 的人」列表；现在和 OTC「我要挂单」一样替客户点按钮：表单切到出借、滚出来 */
     member: ["👑", "会员", "开通会员享受更多权益，三步完成", [["填开通地址", "第 1 步"], ["选付款方式", "选择付款方式"], ["付款开通", "付款开通"]]],

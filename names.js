@@ -244,7 +244,7 @@
     var b = e.target.closest && e.target.closest(".gc-more"); if (!b) return;
     gcOpen = !gcOpen;
     b.parentNode.classList.toggle("open", gcOpen);
-    b.textContent = gcOpen ? "收起 ▴" : "展开全部 " + b.parentNode.querySelectorAll("span").length + " 个 ▾";
+    b.textContent = gcOpen ? "收起 ▴" : "展开全部 " + b.parentNode.querySelectorAll(".nmx-rchip, span").length + " 个 ▾";
   });
   function info(label) { // 能否注册、指向谁、主人、到期时间（同一个名字 20 秒内不重复查链）
     var key = TLD + ":" + label, c = infoCache[key];
@@ -428,26 +428,134 @@
     q = q.replace(/\.(ailgns|lgns)$/, "");
     if (TLD !== "ailgns") SRC_DAILY = false;
     A.app.innerHTML =
-      (SRC_DAILY ? '<section class="card nm-src"><b>🔮 你是从「每日预言家」进来注册的</b><p>每注册 1 个给 <b>5 次每日预言家预测</b>，注册费的 <b>95% 进每日预言家奖池</b>。要用 <b>DAI 或 AiLGNS</b> 付才算。</p><p class="muted">这样注册的域名不算极速预言家的票。</p><button type="button" class="nm-one" id="nm-one"><b>🎲 帮我挑名字</b><span>随机 / 自己填 / AI 起名 · 5 DAI 一个</span></button><a href="#/names" class="nm-src-x">只想买名字、不参加预测 → 改为普通注册</a></section>' : "") +
-      '<section class="card nm-hero"><h2>🌐 .ailgns 域名</h2>' +
-      '<ol class="nm-steps" id="nm-steps"><li data-s="1"><b>1</b>注册名字</li><li data-s="2"><b>2</b>设为主名字</li><li data-s="3"><b>3</b>OTC 出售</li></ol>' +
-      '<p class="nm-hint" id="nm-hint">👇 输入你想要的名字，下面马上显示能不能注册</p>' +
-      '<form class="nm-search" id="nm-f"><input id="nm-q" placeholder="中文、英文都行" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(q) + '"><select id="nm-t" hidden><option value="ailgns">.ailgns</option><option value="lgns">.lgns</option></select><span class="nm-tld">.ailgns</span><button type="submit">搜索</button></form>' +
-      // 💰 价格紧跟搜索栏、高亮（站长 2026-11-12：很多人找不到价格）；搜出结果时结果在上、价格在下；付款方式和规则折叠在价格下面
-      '<div id="nm-r"></div><div class="nm-pbox"><p class="nm-pbt">💰 注册价格<small>每年 · 按名字长度</small></p><div class="nm-price nm-pc"><div><b>英文 3 位</b><span>640 DAI</span><small class="nm-q" data-dai="640"></small></div><div><b>英文 4 位</b><span>160 DAI</span><small class="nm-q" data-dai="160"></small></div><div><b>英文 5 位+</b><span>5 DAI</span><small class="nm-q" data-dai="5"></small></div><div><b>中文 2 字</b><span>50 DAI</span><small class="nm-q" data-dai="50"></small></div><div><b>中文 3 字+</b><span>5 DAI</span><small class="nm-q" data-dai="5"></small></div></div>' +
-      '<details class="nm-pdet"><summary>用什么付、注册规则</summary><p class="muted">可以用 <b>AiLGNS、DAI</b>  付。AiLGNS 按 DEX 实时价格换算，<b>没有滑点</b>。<span id="nm-px"></span></p><ul class="nm-rules"><li>可以用<b>中文</b>、小写字母、数字、连字符 -；英文最少 3 位，中文最少 2 个字</li><li>一次买 1–100 年（买 100 年相当于永久）；到期后有 <b>90 天宽限期</b>，只有原主人能续费</li><li>🌟 前 1 万个注册的名字是<b>创世域名</b>，按链上注册顺序永久编号</li><li>每个名字是一个 NFT，可以转让、买卖；转让后自动指向新主人</li><li>🔒 合约开源、无管理员、不能升级，平台也收不走你的名字</li></ul></details></div>' +
-      '<div id="nm-genc"></div></section>' +
-      '<div id="nm-burnc"></div>' +
-      '<section class="card" id="nm-mycard"><div class="card-head"><h2>🔍 查询域名</h2><button type="button" class="nm-myw" id="nm-myw">👛 查我的钱包</button></div>' +
-      '<form class="nm-search" id="nm-myf"><input id="nm-mya" placeholder="输入 0x 钱包地址，或者域名（如 发财.ailgns）" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="submit">查询</button></form>' +
-      '<div id="nm-myr"></div></section>' +
-      '<section class="card"><div class="card-head"><h2>🏆 成交排行</h2><span class="muted">链上真实成交</span></div><div id="nm-rank"></div></section>' +
-      '<section class="card" id="nm-mkcard"><div class="card-head"><h2>🛒 域名市场</h2><span class="muted">一手交钱一手交名字 · 手续费 3% 买家付</span></div>' +
-        '<div class="seg" id="nm-side"><button type="button" data-side="buy" class="on">我要买域名</button><button type="button" data-side="sell" id="nm-sellgo">我要卖域名</button><button type="button" data-side="want">📢 求购意向</button><button type="button" data-side="mine">📋 我的挂单</button></div>' +
-        '<div id="nm-mk"></div><div id="nm-sp" hidden></div><div id="nm-wp" hidden></div><div id="nm-minep" hidden><div id="nm-mo"></div><p class="muted">成交记录在下方 <a href="#" id="nm-toord">🧾 域名订单查询 ↓</a></p></div></section>' +
-      '<section class="card" id="nm-ord"><div class="card-head"><h2>🧾 域名订单查询</h2><span class="muted">在挂的单 + 买入 / 卖出记录，链上可查</span></div>' +
-      '<div class="nm-rk"><input id="nm-oa" placeholder="填钱包地址 0x…，查挂单和成交" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="nm-ob">查询</button></div><div id="nm-olo"></div><div id="nm-ol"></div></section>';
+      '<div class="nmx-shell">' +
+      '<nav class="nmx-tabs" id="nmx-tabs" role="tablist" aria-label="域名分区">' +
+        '<button type="button" role="tab" aria-selected="true" data-tab="reg" class="on">注册</button>' +
+        '<button type="button" role="tab" aria-selected="false" data-tab="market">市场<em class="nmx-cnt" id="nmx-mk-cnt" hidden></em></button>' +
+        '<button type="button" role="tab" aria-selected="false" data-tab="rank">排行榜</button>' +
+        '<button type="button" role="tab" aria-selected="false" data-tab="mine">我的域名</button>' +
+      '</nav>' +
+      '<div class="nmx-pane" id="nmx-p-reg">' +
+        (SRC_DAILY ? '<section class="card nm-src nmx-src"><b>🔮 你是从「每日预言家」进来注册的</b><p>每注册 1 个给 <b>5 次每日预言家预测</b>，注册费的 <b>95% 进每日预言家奖池</b>。要用 <b>DAI 或 AiLGNS</b> 付才算。</p><p class="muted">这样注册的域名不算极速预言家的票。</p><button type="button" class="nm-one" id="nm-one"><b>🎲 帮我挑名字</b><span>随机 / 自己填 / AI 起名 · 5 DAI 一个</span></button><a href="#/names" class="nm-src-x">只想买名字、不参加预测 → 改为普通注册</a></section>' : "") +
+        '<section class="card nm-hero nmx-hero">' +
+          '<div class="nmx-eyebrow"><img class="nmx-chain-ic" src="icons/tokens/chain-anubis.png" alt="Anubis Chain" width="18" height="18">Anubis Chain · 链上 NFT 域名系统</div>' +
+          '<h1 class="nmx-h1">注册你的 <span class="nmx-grad">.' + esc(TLD) + '</span></h1>' +
+          '<p class="nmx-sub">你的 Web3 链上身份 NFT，存放在钱包里，<span class="nmx-nw">可转让、可买卖</span>；<span class="nmx-nw">设为主名字解锁全站生态权益。</span></p>' +
+          '<form class="nm-search nmx-search" id="nm-f">' +
+            '<span class="nmx-sico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><path d="M20 20l-3.8-3.8"/></svg></span>' +
+            '<input id="nm-q" placeholder="输入中文或英文名" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(q) + '">' +
+            '<select id="nm-t" hidden><option value="ailgns">.ailgns</option><option value="lgns">.lgns</option></select>' +
+            '<span class="nm-tld nmx-tld">.' + esc(TLD) + '</span>' +
+            '<button type="submit" class="nmx-sbtn">搜索</button>' +
+          '</form>' +
+          '<p class="nm-hint nmx-hint" id="nm-hint">例如 发财 / satoshi，输入后立即显示能否注册</p>' +
+          '<ol class="nm-steps nmx-steps" id="nm-steps"><li data-s="1"><b>1</b>注册名字</li><li data-s="2"><b>2</b>设为主名字</li><li data-s="3"><b>3</b>OTC 出售</li></ol>' +
+          '<div id="nm-r" class="nmx-res"></div>' +
+        '</section>' +
+        '<section class="nmx-kpis" id="nmx-kpis" aria-label="链上核心实时数据">' +
+          '<div class="nmx-kpi nmx-kpi-gen">' +
+            '<div class="nmx-kpi-h"><span>创世剩余 / 已销毁</span><i class="nmx-live">链上实时</i></div>' +
+            '<div class="nmx-kpi-v" id="nmx-kpi-gen"><span class="nmx-mono">—</span></div>' +
+            '<div class="nmx-kpi-bar" id="nmx-kpi-bar" hidden><i></i></div>' +
+            '<small class="nmx-ksub" id="nmx-kpi-gsub">限量 10,000 枚创世永久编号</small>' +
+          '</div>' +
+          '<a class="nmx-kpi nmx-kpi-pool" href="#/bonus">' +
+            '<div class="nmx-kpi-h"><span>创世分红奖池</span><em>分红计划 ›</em></div>' +
+            '<div class="nmx-kpi-v nmx-gold" id="nmx-kpi-pool"><span class="nmx-mono">—</span></div>' +
+            '<small class="nmx-ksub"><span>链上实时余额</span><i class="nmx-kdot"> · </i><span>创世参与分红</span></small>' +
+          '</a>' +
+          '<div class="nmx-kpi nmx-kpi-px">' +
+            '<div class="nmx-kpi-h"><span>支持双币支付</span><i>0 滑点</i></div>' +
+            '<div class="nmx-kpi-v" id="nmx-kpi-px"><span class="nmx-mono">AiLGNS / DAI</span></div>' +
+            '<small id="nmx-kpi-psub">AiLGNS 按 DEX 实时价自动换算</small>' +
+          '</div>' +
+        '</section>' +
+        '<section class="card nmx-pcard" id="nmx-price-card">' +
+          '<div class="nmx-ch"><h2>注册价格</h2><span class="muted">按年 · 按名字长度 · 支持 AiLGNS / DAI 付款</span></div>' +
+          '<div class="nm-pbox nmx-pbox"><div class="nm-price nm-pc nmx-price">' +
+            '<div class="nmx-ptier nmx-ptier-top"><b>英文 3 位</b><span>640 DAI</span><small class="nm-q nmx-mono" data-dai="640"></small></div>' +
+            '<div class="nmx-ptier nmx-ptier-hi"><b>英文 4 位</b><span>160 DAI</span><small class="nm-q nmx-mono" data-dai="160"></small></div>' +
+            '<div class="nmx-ptier"><b>英文 5 位+</b><span>5 DAI</span><small class="nm-q nmx-mono" data-dai="5"></small></div>' +
+            '<div class="nmx-ptier nmx-ptier-cn"><b>中文 2 字</b><span>50 DAI</span><small class="nm-q nmx-mono" data-dai="50"></small></div>' +
+            '<div class="nmx-ptier"><b>中文 3 字+</b><span>5 DAI</span><small class="nm-q nmx-mono" data-dai="5"></small></div>' +
+          '</div>' +
+          '<details class="nm-pdet nmx-pdet"><summary>用什么付、注册规则</summary><p class="muted">可以用 <b>AiLGNS、DAI</b> 付。AiLGNS 按 DEX 实时价格换算，<b>没有滑点</b>。<span id="nm-px"></span></p><ul class="nm-rules"><li>可以用<b>中文</b>、小写字母、数字、连字符 -；英文最少 3 位，中文最少 2 个字</li><li>一次买 1–100 年（买 100 年相当于永久）；到期后有 <b>90 天宽限期</b>，只有原主人能续费</li><li>🌟 前 1 万个注册的名字是<b>创世域名</b>，按链上注册顺序永久编号</li><li>每个名字是一个 NFT，可以转让、买卖；转让后自动指向新主人</li><li>🔒 合约开源、无管理员、不能升级，平台也收不走你的名字</li></ul></details></div>' +
+        '</section>' +
+        '<div id="nm-genc"></div>' +
+        '<div class="nmx-live2"><div id="nm-genc-live"></div><div id="nm-burnc"></div></div>' +
+      '</div>' +
+      '<div class="nmx-pane" id="nmx-p-market" hidden>' +
+        '<section class="card nmx-card" id="nm-mkcard"><div class="card-head"><div class="nmx-mk-hd"><h2>域名市场</h2><span class="muted">一手交钱一手交名字 · 手续费 3% 买家付</span></div><button type="button" class="nmx-help-btn" id="nmx-mk-help" aria-label="在线客服" title="在线客服"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.2V16h-.5A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 10h.01M12 10h.01M15.5 10h.01"/></svg></button></div>' +
+          '<div class="seg nmx-seg" id="nm-side"><button type="button" data-side="buy" class="on">我要买域名</button><button type="button" data-side="sell" id="nm-sellgo">我要卖域名</button><button type="button" data-side="want">求购意向</button><button type="button" data-side="mine">我的挂单</button></div>' +
+          '<div id="nm-mk"></div><div id="nm-sp" hidden></div><div id="nm-wp" hidden></div><div id="nm-minep" hidden><div id="nm-mo"></div><p class="muted">成交记录在「我的域名」下方 <a href="#" id="nm-toord">🧾 域名订单查询 →</a></p></div></section>' +
+      '</div>' +
+      '<div class="nmx-pane" id="nmx-p-rank" hidden>' +
+        '<section class="card nmx-card"><div class="card-head"><h2>成交排行</h2><span class="muted">链上真实成交数据</span></div><div id="nm-rank"></div></section>' +
+      '</div>' +
+      '<div class="nmx-pane" id="nmx-p-mine" hidden>' +
+        '<section class="card nmx-card" id="nm-mycard"><div class="card-head"><h2>域名查询</h2><button type="button" class="nm-myw nmx-walbtn" id="nm-myw">👛 查我的钱包</button></div>' +
+          '<form class="nm-search nmx-qsearch" id="nm-myf"><input id="nm-mya" placeholder="输入 0x 地址或域名" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="submit">查询</button></form>' +
+          '<div id="nm-myr"></div></section>' +
+        '<section class="card nmx-card" id="nm-ord"><div class="card-head"><h2>域名订单查询</h2><span class="muted">在挂的单 + 买入 / 卖出记录，链上可查</span></div>' +
+          '<div class="nm-rk nmx-rk"><input id="nm-oa" placeholder="输入钱包地址 0x… 查挂单与成交" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="nm-ob">查询</button></div><div id="nm-olo"></div><div id="nm-ol"></div></section>' +
+      '</div>' +
+      '</div>';
     document.getElementById("nm-t").value = TLD;
+
+    // 4 分区标签切换（注册 / 市场 / 排行榜 / 我的域名）
+    var curTab = "reg";
+    function switchTab(tab, noScroll) {
+      if (["reg", "market", "rank", "mine"].indexOf(tab) < 0) tab = "reg";
+      curTab = tab;
+      var nav = document.getElementById("nmx-tabs");
+      if (nav) nav.querySelectorAll("button[data-tab]").forEach(function (b) {
+        var on = b.getAttribute("data-tab") === tab;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      ["reg", "market", "rank", "mine"].forEach(function (k) {
+        var p = document.getElementById("nmx-p-" + k);
+        if (p) p.hidden = k !== tab;
+      });
+      if (tab === "mine" && account) {
+        var oi = document.getElementById("nm-oa"), ol = document.getElementById("nm-ol");
+        if (oi && !oi.value) oi.value = account;
+        if (ol && !ol.innerHTML) orders(account);
+      }
+      if (!noScroll) {
+        var sh = document.querySelector(".nmx-tabs");
+        if (sh) sh.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+    var mkHelp = document.getElementById("nmx-mk-help");
+    if (mkHelp) mkHelp.onclick = function () { var cf = document.querySelector("#cb .cb-fab"); if (cf) cf.click(); };
+    var nmxTabs = document.getElementById("nmx-tabs");
+    if (nmxTabs) nmxTabs.onclick = function (e) {
+      var b = e.target.closest("button[data-tab]"); if (!b) return;
+      switchTab(b.getAttribute("data-tab"), true);
+    };
+    window.__nmSwitchTab = switchTab;
+
+    // 数字 300ms 平滑滚动计数（尊重 prefers-reduced-motion）
+    function countUp(el, target, fmtFn) {
+      if (!el || isNaN(target)) return;
+      var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      var from = Number(el.getAttribute("data-num"));
+      if (reduce || isNaN(from) || el.getAttribute("data-num") === null) {
+        el.setAttribute("data-num", String(target));
+        el.textContent = fmtFn(target);
+        return;
+      }
+      if (Math.abs(from - target) < 1e-9) { el.textContent = fmtFn(target); return; }
+      var t0 = performance.now(), dur = 300;
+      el.setAttribute("data-num", String(target));
+      (function step(now) {
+        var p = Math.min(1, (now - t0) / dur), ease = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmtFn(from + (target - from) * ease);
+        if (p < 1) requestAnimationFrame(step);
+      })(t0);
+    }
+    window.__nmCountUp = countUp;
 
     /* 🔮 每日预言家入口（站长 2026-11-25：「普通域名一个注册入口，极速预言一个注册入口，每日预言家一个注册入口」）：
        域名页只管普通注册（上面的搜索框）；极速预言家从它自己的页面「去买票」进来（#/names/batch）；每日预言家从预言家页进来（#/names/~daily）——
@@ -478,17 +586,19 @@
       // 点了「搜索」：收起手机键盘，把结果（注册按钮）滚到眼前
       if (e.isTrusted !== false && !e.auto) { inp.blur(); setTimeout(function () { out.scrollIntoView({ behavior: "smooth", block: "start" }); }, 300); }
     };
-    // 边打字边查：停顿 0.4 秒就先去链上查，按「搜索」时结果多半已经好了
-    var typing;
-    inp.oninput = function () {
-      var v = inp.value.toLowerCase(); if (v !== inp.value) inp.value = v;
+    // 边打字边查：中文输入法组词完成后再查，停顿 0.35 秒先查链上，按「搜索」时结果多半已好
+    var typing, qComp = false;
+    function triggerSearch() {
       clearTimeout(typing);
+      var v = inp.value.toLowerCase(); if (v !== inp.value) inp.value = v;
       v = v.trim().replace(/\.(ailgns|lgns)$/, "");
       var hint = document.getElementById("nm-hint");
-      if (hint) hint.innerHTML = v ? "👇 下面就是 <b>" + esc(v) + "." + TLD + "</b> 能不能注册，能注册就点下面的「注册」按钮" : "👇 输入你想要的名字，下面马上显示能不能注册";
-      // 停顿一下就自动出结果，不用找「搜索」按钮
-      if (valid(v)) typing = setTimeout(function () { if (document.getElementById("nm-t").value === TLD) f.onsubmit({ preventDefault: function () {}, auto: true }); }, 300);
-    };
+      if (hint) hint.innerHTML = v ? "正在匹配 <b>" + esc(v) + "." + TLD + "</b>，可注册即可直接选年限付款" : "输入你想要的名字，下面立即显示能否注册";
+      if (valid(v)) typing = setTimeout(function () { if (!qComp && document.getElementById("nm-t").value === TLD) f.onsubmit({ preventDefault: function () {}, auto: true }); }, 350);
+    }
+    inp.addEventListener("compositionstart", function () { qComp = true; clearTimeout(typing); });
+    inp.addEventListener("compositionend", function () { qComp = false; triggerSearch(); });
+    inp.oninput = function (e) { if (qComp || (e && e.isComposing)) { clearTimeout(typing); return; } triggerSearch(); };
     // 我的域名：填地址（或用当前钱包）→ 列出这个地址名下所有 .ailgns / .lgns 名字，创世域名大大地显示创世徽章
     function myNames(a) {
       var o = document.getElementById("nm-myr");
@@ -561,7 +671,8 @@
       var gv = e.target.closest(".nm-my-give"); if (gv) { giveForm(gv); return; }
       var b = e.target.closest(".nm-my-sell"); if (!b) return;
       try { sessionStorage.setItem("nm:sellpick", b.getAttribute("data-full")); } catch (x) { /* 忽略 */ }
-      var sg = document.getElementById("nm-sellgo"); sg.click(); sg.scrollIntoView({ behavior: "smooth", block: "start" });
+      switchTab("market", true);
+      var sg = document.getElementById("nm-sellgo"); if (sg) { sg.click(); sg.scrollIntoView({ behavior: "smooth", block: "start" }); }
     };
     document.getElementById("nm-myf").onsubmit = function (e) {
       e.preventDefault();
@@ -573,7 +684,7 @@
     document.getElementById("nm-myw").onclick = function () {
       connect().then(function () { var mya = document.getElementById("nm-mya"); if (!mya) return; /* 连钱包时客户可能已离开域名页 */ mya.value = account; myNames(account); }, function (e) { A.errTip(e.message || String(e), document.getElementById("nm-myw")); });
     };
-    if (/^#\/names\/mine/.test(location.hash)) setTimeout(function () { document.getElementById("nm-mycard").scrollIntoView({ behavior: "smooth", block: "start" }); }, 300);
+    if (/^#\/names\/mine/.test(location.hash)) switchTab("mine", true);
     // 🎁 转赠：主人把名字转给别的地址（比如小号转大号）。不扣钱，只花一点 Gas；对方可以填 0x 地址或域名
     function giveBtn(t, id, full) { return '<button type="button" class="nm-my-give" data-t="' + t + '" data-id="' + id + '" data-full="' + esc(full) + '">🎁 转赠</button>'; }
     function giveForm(b) {
@@ -954,8 +1065,8 @@
     ordInit();
     livePrices();
     genCard();
-    // 菜单「域名 OTC」（#/names/otc）：直接滚到域名市场
-    if (/^#\/names\/otc/.test(location.hash)) setTimeout(function () { var m = document.getElementById("nm-mk"); if (m) (m.closest("section") || m).scrollIntoView({ behavior: "smooth", block: "start" }); }, 300);
+    // 菜单「域名 OTC」（#/names/otc）：直接切到市场标签
+    if (/^#\/names\/otc/.test(location.hash)) switchTab("market", true);
   }
 
   // 读某个合约的某种事件：从部署区块开始，每次 5000 块；读过的存在本机，下次只读新增的
@@ -1073,50 +1184,79 @@
     });
   }
   function genCard() {
-    var r0 = activeRid, box = document.getElementById("nm-genc");
+    var r0 = activeRid, box = document.getElementById("nm-genc"), liveBox = document.getElementById("nm-genc-live");
     clearInterval(gcTimer); gcLast = -1;
     if (!box || !NAMES) return;
-    box.innerHTML = '<div class="gc"><div class="gc-top"><span class="gc-tag">🌟 创世域名 · 公平发射</span><b>全球限量 10,000 个</b></div><p class="muted" style="margin:6px 0 0">读取链上数据…</p></div>';
-    // 站长 2026-11-09：销毁界面放在铸造卡下方（和 #/genesis 页同一套按钮，genesis.js 提供）；只画一次，不跟着 15 秒重画
-    // 站长 2026-11-09：注册卡下面直接嵌整个销毁页（实况 + 按钮 + 规则），清晰提醒
+    // 同步销毁统计到首屏核心指标卡（与 #nm-burnc 共用真实链上数据，不编造）
+    var syncBurnKpi = function (nGot) {
+      var bnEl = document.getElementById("gs-bn"), blEl = document.getElementById("gs-bleft");
+      var kEl = document.getElementById("nmx-kpi-gen"), subEl = document.getElementById("nmx-kpi-gsub"), barEl = document.getElementById("nmx-kpi-bar");
+      if (!kEl) return;
+      var parseN = function (el) { var t = el ? String(el.textContent || "").replace(/[^\d]/g, "") : ""; return t ? Number(t) : null; };
+      var bn = parseN(bnEl), bl = parseN(blEl);
+      if (bn !== null && bl !== null && bn + bl > 0) {
+        kEl.innerHTML = '<span class="nmx-mono" id="nmx-k-left"></span><em class="nmx-kpi-sep">/</em><span class="nmx-mono nmx-burn-num" id="nmx-k-burn"></span>';
+        var cu = window.__nmCountUp;
+        if (cu) { cu(document.getElementById("nmx-k-left"), bl, function (v) { return Math.round(v).toLocaleString("en-US"); }); cu(document.getElementById("nmx-k-burn"), bn, function (v) { return Math.round(v).toLocaleString("en-US"); }); }
+        if (subEl) subEl.innerHTML = "<span>剩余 " + bl.toLocaleString("en-US") + ' 枚</span><i class="nmx-kdot"> · </i><span>已销毁 ' + bn.toLocaleString("en-US") + " 枚</span>";
+        if (barEl) { barEl.hidden = false; barEl.firstChild.style.width = Math.min(100, Math.max(1.5, bn / (bn + bl) * 100)).toFixed(2) + "%"; }
+      } else if (typeof nGot === "number") {
+        var left0 = Math.max(0, GENESIS - nGot);
+        kEl.innerHTML = '<span class="nmx-mono">' + left0.toLocaleString("en-US") + '</span>';
+        if (subEl) subEl.textContent = left0 > 0 ? "限量 10,000 枚 · 已注册 " + nGot.toLocaleString("en-US") + " 枚" : "10,000 枚创世已全部铸造完毕";
+      }
+    };
     var bc = document.getElementById("nm-burnc");
-    if (bc && A.genesisBurn && A.genesisBurn.full) A.genesisBurn.full(bc);
+    if (bc && A.genesisBurn && A.genesisBurn.full) {
+      A.genesisBurn.full(bc);
+      if (typeof MutationObserver === "function") {
+        var mo = new MutationObserver(function () { if (r0 !== activeRid) { mo.disconnect(); return; } syncBurnKpi(); });
+        mo.observe(bc, { childList: true, subtree: true, characterData: true });
+      }
+    }
     var myTimer = 0;
     function draw(d) {
-      var b = document.getElementById("nm-genc");
+      var b = document.getElementById("nm-genc"), lb = document.getElementById("nm-genc-live");
       if (!b || r0 !== activeRid || (A.isCurrent && !A.isCurrent(r0))) { clearInterval(myTimer); return; } // 离开了域名页
       var n = d.n, left = GENESIS - n, pct = Math.max(n / GENESIS * 100, 0.6), changed = gcLast >= 0 && n > gcLast;
-      if (left <= 0 && TLD === "ailgns") { // 创世卖完了：分红计划开启
+      syncBurnKpi(n);
+      if (typeof d.pool === "number") {
+        var poolEl = document.getElementById("nmx-kpi-pool");
+        if (poolEl) {
+          if (!poolEl.querySelector("#nmx-k-pool")) poolEl.innerHTML = '<span class="nmx-mono" id="nmx-k-pool"></span><small>DAI</small>';
+          var kp = document.getElementById("nmx-k-pool");
+          if (window.__nmCountUp && kp) window.__nmCountUp(kp, d.pool, function (v) { return v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); });
+          else if (kp) kp.textContent = d.pool.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+      }
+      if (left <= 0 && TLD === "ailgns") { // 创世卖完了：权益说明区 + 实时动态区
         var pv = typeof d.pool === "number" ? d.pool : 0;
-        /* 站长 2026-11-26：「普通域名销量下滑，这里重新设计下，引导客户注册普通域名，普通域名的好处？否则游戏玩不下去」
-           → 这张卡从「创世分红」改成「注册一个自己的名字」：先说价钱，再用六格讲清楚有名字能干什么（每一条都是站里真有的规则，从代码核过），
-             一个大按钮直接跳到下面的搜索框。创世分红奖池缩成最底下一行，点了去分红页。样式前缀 gcn- */
-        var tile = function (ic, t, x, tag) { return '<div class="gcn-t"><i>' + ic + '</i><div><b>' + t + (tag ? '<em>' + tag + "</em>" : "") + "</b><small>" + x + "</small></div></div>"; }; /* 2026-11-26 二改：图标放进彩色圆角块，标题旁可带小标 */
-        b.innerHTML = '<div class="gcn">' +
-          '<div class="gcn-top"><span class="gcn-tag">🌐 .ailgns 域名</span><span class="gc-live"><i></i>链上实时</span></div>' +
-          '<div class="gcn-head"><div><h3 class="gcn-h">注册一个自己的名字</h3>' +
-          '<p class="gcn-sub">一串 0x 开头的地址谁也记不住。换成一个名字，全站都认它。</p></div>' +
-          '<div class="gcn-price"><b>5</b><em>DAI / 年起</em><small>中文 3 个字起、英文 5 位起都是这个价</small></div></div>' +
-          '<p class="gcn-cap">有了名字，能做这些</p>' +
-          '<div class="gcn-grid">' +
-          tile("🏡", "玩农场要它", "要有自己注册的主名字，才能玩、才能上榜", "必需") +
-          tile("🔮", "每日预言家的资格", "设好主名字，从预言家页注册 1 个 = 5 次预测") +
-          tile("⚡", "极速预言家的票", "批量注册时，每注册 1 个域名就是 1 张票") +
-          tile("🏆", "上荣耀榜", "手里有自己注册的域名，才会出现在榜上") +
-          tile("📒", "全站显示你的名字", "账本、挂单、榜单里显示名字，不是一串地址") +
-          tile("🤝", "是你自己的", "名字在你钱包里，可以转给别人，也可以挂到域名市场") +
+        var psvg = function (dPath) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + dPath + "</svg>"; };
+        var tile = function (ic, t, x, tag, gold) { return '<div class="gcn-t nmx-perk"><i' + (gold ? ' class="nmx-ic-gold"' : "") + ">" + psvg(ic) + '</i><div><b>' + t + (tag ? '<em>' + tag + "</em>" : "") + "</b><small>" + x + "</small></div></div>"; };
+        b.innerHTML = '<section class="card gcn nmx-perks">' +
+          '<div class="nmx-ch"><div><span class="nmx-eyebrow-sm">主名字权益</span><h2>设为主名字，解锁全站身份与玩法</h2></div><div class="nmx-start-px"><b class="nmx-mono">5</b><span>DAI / 年起</span></div></div>' +
+          '<p class="nmx-perks-sub">一串 0x 开头的地址谁也记不住。换成一个名字，全站都认它。</p>' +
+          '<div class="gcn-grid nmx-pgrid">' +
+          tile('<path d="M12 20V10"/><path d="M12 10c0-4 3-6 7-6 0 4-2 7-7 7"/><path d="M12 13c0-3-2.5-5-6-5 0 3.5 2 6 6 6"/>', "玩农场要它", "要有自己注册的主名字，才能玩、才能上榜", "必需") +
+          tile('<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/><path d="M12 2v2M12 20v2"/>', "每日预言家的资格", "设好主名字，从预言家页注册 1 个 = 5 次预测") +
+          tile('<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>', "极速预言家的票", "批量注册时，每注册 1 个域名就是 1 张票") +
+          tile('<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2z"/>', "上荣耀榜", "手里有自己注册的域名，才会出现在榜上", "", true) +
+          tile('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="11" r="2"/><path d="M6.5 16c.5-1.5 1.5-2 2.5-2s2 .5 2.5 2"/><path d="M14 10h4M14 14h3"/>', "全站显示你的名字", "账本、挂单、榜单里显示名字，不是一串地址") +
+          tile('<path d="M21 12V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"/><path d="M16 12h5v3h-5a1.5 1.5 0 0 1 0-3z"/>', "是你自己的", "名字在你钱包里，可以转给别人，也可以挂到域名市场", "", true) +
           "</div>" +
-          '<p class="gcn-own">☝️ 农场、预言家、荣耀榜<b>只认你自己注册的名字</b>。从域名市场买来的、别人转来的普通域名不算（创世域名除外）。</p>' +
-          '<button type="button" class="gcn-go" id="gc-go">✍️ 现在注册一个 →</button>' +
-          '<p class="gcn-how">注册后点进名字，选「设为我的主名字」，上面这些就都能用了。</p>' +
-          (function () {
-            var rs = d.newest && d.newest.length ? d.newest : d.recent, isNew = rs === d.newest;
-            if (!rs.length) return "";
-            return '<div class="gcn-recent' + (gcOpen ? " open" : "") + '"><small>' + (isNew ? "刚刚有人注册：" : "最后注册的几个：") + "</small>" + rs.map(function (r) { return "<span>" + esc(r.nm) + "." + TLD + " <em>" + ago(r.ago) + "</em></span>"; }).join("") +
-              (rs.length > 3 ? '<button type="button" class="gc-more">' + (gcOpen ? "收起 ▴" : "展开全部 " + rs.length + " 个 ▾") + "</button>" : "") + "</div>";
-          })() +
-          '<a class="gcn-bonus" href="#/bonus"><span>🎁 创世域名分红奖池</span><b>' + pv.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DAI</b><em>看分红计划 →</em></a></div>';
-        document.getElementById("gc-go").onclick = function () { var i2 = document.getElementById("nm-q"); if (i2) { i2.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(function () { try { i2.focus(); } catch (e) {} }, 350); } };
+          '<p class="gcn-own nmx-own">☝️ 农场、预言家、荣耀榜<b>只认你自己注册的名字</b>。从域名市场买来的、别人转来的普通域名不算（创世域名除外）。</p>' +
+          '<div class="nmx-perks-ft"><button type="button" class="gcn-go nmx-btn-gold" id="gc-go">✍️ 现在注册一个 →</button><span class="muted">注册后点进名字，选「设为我的主名字」，上面这些就都能用了。</span></div>' +
+          '<a class="gcn-bonus nmx-bonus" href="#/bonus"><span>🎁 创世域名分红奖池</span><b class="nmx-mono">' + pv.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DAI</b><em>看分红计划 →</em></a></section>';
+        if (lb) {
+          var rs = d.newest && d.newest.length ? d.newest : d.recent, isNew = rs === d.newest;
+          lb.innerHTML = '<section class="card nmx-livecard"><div class="gc-top"><h3>🆕 最新注册动态</h3><span class="gc-live"><i></i>链上实时</span></div>' +
+            (rs && rs.length ? '<div class="gcn-recent nmx-recent' + (gcOpen ? " open" : "") + '"><small>' + (isNew ? "刚刚有人注册：" : "最后注册的几个：") + "</small><div class=\"nmx-rlist\">" +
+              rs.map(function (r) { return '<a class="nmx-rchip" href="#/names/' + encodeURIComponent(r.nm + "." + TLD) + '"><b>' + esc(r.nm) + "." + TLD + '</b><em>' + ago(r.ago) + "</em></a>"; }).join("") + "</div>" +
+              (rs.length > 4 ? '<button type="button" class="gc-more">' + (gcOpen ? "收起 ▴" : "展开全部 " + rs.length + " 个 ▾") + "</button>" : "") + "</div>"
+              : '<p class="muted">等待最新链上注册…</p>') + "</section>";
+        }
+        var gg = document.getElementById("gc-go");
+        if (gg) gg.onclick = function () { var i2 = document.getElementById("nm-q"); if (i2) { i2.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(function () { try { i2.focus(); } catch (e) {} }, 350); } };
         gcLast = n;
         return;
       }
@@ -1129,9 +1269,12 @@
         (tier ? '<p class="gc-hot">🏅 <b>' + tier[0] + "</b>（编号越小越稀有）只剩 <b>" + (tier[1] - n) + "</b> 个，抢完就只能拿更大的号</p>" : "") +
         (changed ? '<p class="gc-flash">⚡ 刚刚又有 <b>' + (n - gcLast) + "</b> 个创世域名被抢注，现在只剩 <b>" + left.toLocaleString() + "</b> 个</p>" : "") +
         '<ul class="gc-pts"><li>🔥 <b>限量 1 万，售完永久没有</b>：合约写死，谁都加不了</li><li>⚖️ <b>公平发射</b>：人人同价，先到先得，官方不占创世编号</li><li>🔢 <b>链上永久编号</b>：注册顺序刻在区块链上，永远改不了</li><li>💎 <b>好名字只有一个</b>：被别人注册了就是别人的，只能去市场高价买</li></ul>' +
-        (d.recent.length ? '<div class="gc-recent' + (gcOpen ? " open" : "") + '"><small>最近被抢注：</small>' + d.recent.map(function (r) { return "<span>" + esc(r.nm) + "." + TLD + " <em>#" + r.no + " · " + ago(r.ago) + "</em></span>"; }).join("") +
-          (d.recent.length > 3 ? '<button type="button" class="gc-more">' + (gcOpen ? "收起 ▴" : "展开全部 " + d.recent.length + " 个 ▾") + "</button>" : "") + "</div>" : "") +
         '<button type="button" class="gc-go" id="gc-go">⚡ 立即抢注创世 #' + (n + 1).toLocaleString() + "</button></div>";
+      if (lb && d.recent && d.recent.length) {
+        lb.innerHTML = '<section class="card nmx-livecard"><div class="gc-top"><h3>🆕 最近被抢注</h3><span class="gc-live"><i></i>链上实时</span></div>' +
+          '<div class="gc-recent nmx-recent' + (gcOpen ? " open" : "") + '"><div class="nmx-rlist">' + d.recent.map(function (r) { return '<a class="nmx-rchip" href="#/names/' + encodeURIComponent(r.nm + "." + TLD) + '"><b>' + esc(r.nm) + "." + TLD + '</b><em>#' + r.no + " · " + ago(r.ago) + "</em></a>"; }).join("") + "</div>" +
+          (d.recent.length > 4 ? '<button type="button" class="gc-more">' + (gcOpen ? "收起 ▴" : "展开全部 " + d.recent.length + " 个 ▾") + "</button>" : "") + "</div></section>";
+      }
       document.getElementById("gc-go").onclick = function () { var i = document.getElementById("nm-q"); if (i) { i.scrollIntoView({ block: "center", behavior: "smooth" }); i.focus(); i.classList.remove("nm-flash"); void i.offsetWidth; i.classList.add("nm-flash"); } };
       gcLast = n;
     }
@@ -1145,8 +1288,11 @@
     quote(1, "AiLGNS").then(function (q0) {
       if (r0 !== activeRid || (A.isCurrent && !A.isCurrent(r0))) return;
       els.forEach(function (el) { var d = BigInt(el.getAttribute("data-dai")); el.innerHTML = "≈ " + fmt(q0 * d, 18) + " AiLGNS"; });
+      var daiPerAil = 1e18 / Number(q0);
       var px = document.getElementById("nm-px");
-      if (px) px.textContent = " 现在 1 AiLGNS ≈ " + (1e18 / Number(q0)).toFixed(2) + " DAI。";
+      if (px) px.textContent = " 现在 1 AiLGNS ≈ " + daiPerAil.toFixed(2) + " DAI。";
+      var kpx = document.getElementById("nmx-kpi-px");
+      if (kpx) kpx.innerHTML = '<span class="nmx-mono">' + daiPerAil.toFixed(2) + '</span><small>DAI / AiLGNS</small>';
     }, function () {});
   }
 
@@ -1165,7 +1311,7 @@
       '<p class="note" style="text-align:center">以后在任何页面顶部「📋 查我的订单 → 域名」都能找到它</p></div>';
     document.body.appendChild(box);
     box.addEventListener("click", function (e) {
-      if (e.target.closest("[data-seemine]")) { box.remove(); var b = document.querySelector('#nm-side button[data-side="mine"]'); if (b) { b.click(); setTimeout(function () { var m = document.getElementById("nm-minep"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); }, 100); } return; }
+      if (e.target.closest("[data-seemine]")) { box.remove(); if (window.__nmSwitchTab) window.__nmSwitchTab("market", true); var b = document.querySelector('#nm-side button[data-side="mine"]'); if (b) { b.click(); setTimeout(function () { var m = document.getElementById("nm-minep"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); }, 100); } return; }
       if (e.target === box || e.target.closest("[data-close]")) box.remove();
     });
   }
@@ -1218,7 +1364,7 @@
       }
     }
     btn.onclick = function () { loaded = true; orders(inp.value.trim().toLowerCase()); };
-    var to = document.getElementById("nm-toord"); if (to) to.onclick = function (e) { e.preventDefault(); if (card) card.scrollIntoView({ behavior: "smooth" }); autoLoad(); };
+    var to = document.getElementById("nm-toord"); if (to) to.onclick = function (e) { e.preventDefault(); if (window.__nmSwitchTab) window.__nmSwitchTab("mine", true); if (card) card.scrollIntoView({ behavior: "smooth" }); autoLoad(); };
     inp.onkeydown = function (e) { if (e.key === "Enter") btn.click(); };
   }
   function orders(a) {
@@ -1664,6 +1810,9 @@
     }).catch(function () { if (r0 === activeRid && document.body.contains(box)) box.innerHTML = '<p class="muted">读取失败，请稍后再试</p>'; });
     function draw(full, vols, gens) {
       if (r0 !== activeRid || !document.body.contains(box)) return;
+    // 市场标签上显示实时在卖总数徽标
+    var mkCntEl = document.getElementById("nmx-mk-cnt");
+    if (mkCntEl && full && full.length) { mkCntEl.textContent = String(full.length); mkCntEl.hidden = false; }
       var list = full;
       list.forEach(function (it) { var ti = tlds.indexOf(it.t); it.vol = vols[it.maker] || 0; it.gno = gens[ti][it.tid] || 0; it.cost = yearPrice(it.label); /* 名字一年的注册价，不看买了几年 */ });
       // 🔍 搜索：按域名或卖家地址 / 名字筛选（挂单多了一页页翻找不到）
@@ -1696,20 +1845,24 @@
         : mkSort === "new" ? function (a, b) { return b.id - a.id; }
         : function (a, b) { return b.pin - a.pin || b.vol - a.vol || b.cost - a.cost || (a.gno || 1e9) - (b.gno || 1e9) || (a.t === b.t ? 0 : a.t === "ailgns" ? -1 : 1) || b.id - a.id; });
       var now2 = Date.now() / 1000, showN = mkShow(), vis = list.slice(0, showN);
+      var sortOpts = [["price", "价格低→高"], ["priced", "价格高→低"], ["rec", "推荐排序"], ["ai", "✨ AI 推荐"], ["new", "最新挂单"]];
       box.innerHTML = kindBar + (mkSort !== "rec" ? "" : '<div class="nm-rulebar"><b>📋 挂单展示规则</b><span>⭐ <b>付费置顶</b>的排最前（出价高的在前）</span><span>① 卖家 <b>OTC 累计成交越多</b>，越靠前</span><span>② 名字<b>注册价越高</b>（越稀缺），越靠前</span><span>③ <b>创世编号越小</b>，越靠前</span><span>④ 都一样的，新挂的在前</span></div>') +
-        '<div class="nm-mkq"><input id="nm-mkq" placeholder="🔍 搜域名或卖家地址，例如 发财 / 0xf0da…" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(mkQ) + '">' + (q ? '<span class="muted">找到 ' + (gKnown ? cntG + cntP : list.length) + " 个</span>" : "") + "</div>" +
-        '<div class="seg nm-sort" id="nm-sort">' + [["price", "价格低→高"], ["priced", "价格高→低"], ["rec", "推荐排序"], ["ai", "✨ AI 推荐"], ["new", "最新挂单"]].map(function (x) { return '<button type="button" data-s="' + x[0] + '"' + (mkSort === x[0] ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div>" +
-        (bsCheap(list).length >= 2 ? '<button type="button" class="nm-bs-open" id="nm-bs-open"><b>🧹 一键扫单</b><small>从最便宜的开始，确认 1 次买好几个</small></button>' : "") + '<div id="nm-bs">' + bsNoteHtml() + "</div>" +
+        '<div class="nm-mkq"><input id="nm-mkq" placeholder="搜索域名或卖家地址" autocomplete="off" autocapitalize="none" spellcheck="false" value="' + esc(mkQ) + '">' + (q ? '<span class="muted">找到 ' + (gKnown ? cntG + cntP : list.length) + " 个</span>" : "") + "</div>" +
+        '<div class="seg nm-sort" id="nm-sort">' + sortOpts.map(function (x) { return '<button type="button" data-s="' + x[0] + '"' + (mkSort === x[0] ? ' class="on"' : "") + ">" + x[1] + "</button>"; }).join("") + "</div>" +
+        '<div class="nmx-mbar">' +
+          '<select class="nmx-msort-sel" id="nm-msort-sel" aria-label="排序方式">' + sortOpts.map(function (x) { return '<option value="' + x[0] + '"' + (mkSort === x[0] ? " selected" : "") + ">排序：" + x[1] + "</option>"; }).join("") + "</select>" +
+          (bsCheap(list).length >= 2 ? '<button type="button" class="nm-bs-open" id="nm-bs-open"><b>🧹 一键扫单</b><small>从最便宜的开始，确认 1 次买好几个</small></button>' : "") +
+        '</div><div id="nm-bs">' + bsNoteHtml() + "</div>" +
         (mkSort === "ai" ? '<p class="muted nm-aidisc">✨ AI 每小时从全部挂单里挑 20 个，只按<b>寓意、稀缺、性价比</b>三条看名字和价格，不看卖家' + (aiAt ? " · 更新于 " + new Date(aiAt).toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Shanghai" }) : "") + ' · 仅供参考，不构成投资建议</p>' +
           (!list.length ? '<p class="muted nm-aiempty">' + (aiErr === "loading" ? "✨ AI 正在挑选，几秒后自动显示…" : aiErr ? "AI 这会儿没答上来，稍后再点一次，或先看「推荐排序」" : "这一小时 AI 没挑出特别值得推荐的，看看其它排序") + "</p>" : "") : "") +
         (!list.length && mkSort !== "ai" ? '<p class="muted nm-kd-none">' + (q ? "没有搜到符合的挂单。" : "这个栏目现在没有挂单。") + "</p>" : "") +
-        '<div class="tbl-wrap"><table class="cards book"><thead><tr><th class="l">操作</th><th class="l">域名</th><th>标价 DAI</th><th>买家付（含 3%）</th><th>剩余时间</th><th class="l">卖家</th></tr></thead><tbody>' + vis.map(function (it, i) {
+        '<div class="tbl-wrap"><table class="cards book"><thead><tr><th class="l">操作</th><th class="l">域名</th><th class="r">标价 DAI</th><th class="r">买家付（含 3%）</th><th class="r">剩余时间</th><th class="l">卖家</th></tr></thead><tbody>' + vis.map(function (it, i) {
         var mine = account && it.maker === account, p = Number(it.price / 10n ** 12n) / 1e6;
         var act = mine ? '<button type="button" class="ghost act-btn" data-i="' + i + '" data-m="1">撤单</button>'
           : '<button type="button" class="act-btn btn-buy" data-i="' + i + '" data-m="0">买入</button>';
         var rc = (it.pin && mkSort === "rec" ? "nm-pinrow" : "") + (gKnown && it.gno > 0 ? " nm-grow" : "");
         return '<tr' + (rc ? ' class="' + rc.trim() + '"' : "") + '><td class="act">' + act + '</td><td data-l="域名" class="l">' + (it.pin && mkSort === "rec" ? '<span class="nm-pin">⭐ 置顶</span> ' : "") + '<b>' + esc(it.label) + "." + it.t + '</b> <i class="nm-gb" data-g="' + it.t + ":" + it.tid + '"></i>' + (mkSort === "ai" && it.why ? '<small class="nm-why"><i>' + esc(it.tag || "推荐") + "</i>" + esc(it.why) + "</small>" : "") + '</td>' +
-          '<td data-l="标价 DAI" class="price"><b>' + p + '</b></td><td data-l="买家付">' + Math.round(p * 1.03 * 1e6) / 1e6 + '</td><td data-l="剩余时间">' + leftT(it.expiry - now2) + '</td>' +
+          '<td data-l="标价" class="price r"><b>' + p + '</b><small class="nmx-u"> DAI</small></td><td data-l="含费实付" class="r nmx-payv"><b>' + Math.round(p * 1.03 * 1e6) / 1e6 + '</b><small class="nmx-u"> DAI</small></td><td data-l="剩余" class="r nmx-tleft">' + leftT(it.expiry - now2) + '</td>' +
           '<td data-l="卖家" class="l mono">' + (mine ? '<b style="color:var(--gold)">我的</b>' : (A.nameTag ? A.nameTag(it.maker) : A.short(it.maker))) +
           '<br><small class="nm-vol">' + (it.vol ? "OTC 累计成交 " + A.fmt(it.vol, 2) + " DAI" : "暂无 OTC 成交") + "</small></td></tr>";
       }).join("") + '</tbody></table></div>' + (list.length > mkStep() ? '<div class="nm-morebar">' + (list.length > showN ? '<button type="button" class="nm-more" id="nm-mkmore">再看 ' + Math.min(mkStep(), list.length - showN) + " 个 ▼ <small>（已显示 " + showN + " / " + list.length + "）</small></button>" : "") + (showN > mkStep() ? '<button type="button" class="nm-more nm-less" id="nm-mkless">收起 ▲</button>' : "") + "</div>" : "") + '<p class="muted nm-st" id="nm-mst"></p>' + rankRules();
@@ -1744,6 +1897,8 @@
         qi.oninput = function (e) { if (mkComp || (e && e.isComposing)) { clearTimeout(qt); return; } runQ(); };
       }
       document.getElementById("nm-sort").onclick = function (e) { var b = e.target.closest("button[data-s]"); if (!b) return; mkSort = b.getAttribute("data-s"); draw(full, vols, gens); };
+      var msel = document.getElementById("nm-msort-sel");
+      if (msel) msel.onchange = function () { mkSort = msel.value; draw(full, vols, gens); };
       rankLookup();
       var bsB = document.getElementById("nm-bs-open");
       if (bsB) bsB.onclick = function () { sweepBox(list, gKnown ? mkKind : ""); };
