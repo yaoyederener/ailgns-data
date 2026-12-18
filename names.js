@@ -371,8 +371,20 @@
       });
     }, function () { return false; });
   }
-  A.nm = { yearPrice: yearPrice, valid: valid, connect: connect, prepay: prepay, register: register, regData: regData, sendCalls: sendCalls, srcDaily: function () { return SRC_DAILY; }, setDaily: function (v) { SRC_DAILY = !!v; }, account: function () { return account; }, NAMES: function () { return NAMES; },
-    tx: tx, DAI: DAI, owned: ownedList, // 销毁页（genesis.js）用：列出钱包里的创世名
+  A.nm = { yearPrice: yearPrice, valid: valid, connect: connect, prepay: prepay, register: register, regData: regData, sendCalls: sendCalls, srcDaily: function () { return SRC_DAILY; }, setDaily: function (v) { SRC_DAILY = !!v; }, account: function () { return account; }, NAMES: function () { return NAMES; }, AILGNS_NFT: CONTRACTS.ailgns,
+    tx: tx, DAI: DAI, owned: ownedList, u256: u256, // 销毁页（genesis.js）用：列出钱包里的创世名与批量销毁编码
+    primaryOf: function (addr) { return call2(CONTRACTS.ailgns, SEL.nameOf + A.pad(addr)).then(function (r) { try { return decStr(r); } catch (e) { return ""; } }, function () { return ""; }); },
+    primaryOfStrict: function (addr) {
+      if (!/^0x[0-9a-f]{40}$/i.test(String(addr || ""))) return Promise.reject(new Error("地址格式无效"));
+      return call2(CONTRACTS.ailgns, SEL.nameOf + A.pad(addr)).then(function (r) {
+        if (typeof r !== "string" || !/^0x[0-9a-f]{128,}$/i.test(r)) throw new Error("主名字链上返回格式异常");
+        var off = parseInt(r.slice(2, 66), 16), byteLen = parseInt(r.slice(66, 130), 16);
+        if (off !== 32 || !isFinite(byteLen) || byteLen < 0 || byteLen > 256 || r.length < 130 + byteLen * 2) {
+          throw new Error("主名字 ABI 载荷异常");
+        }
+        return String(decStr(r) || "").trim().toLowerCase().replace(/\.ailgns$/, "");
+      });
+    },
     idOf: function (label) { return call(SEL.idOf + u256(0x20) + str(label)).then(function (r) { return word(r, 0); }); }, // 大奖一键注册并销毁：名字 → tokenId（64 位 hex）
     allowance: function (token, spender) { return call2(token, SEL.allowance + A.pad(account) + A.pad(spender)).then(BigInt); },
     balance: function (token) { return call2(token, "0x70a08231" + A.pad(account)).then(BigInt); },
@@ -415,7 +427,7 @@
     // 路由只保留 0x 地址参数，名字自己从网址里取
     var wantBatch = /^#\/names\/batch$/.test(location.hash); /* ailgns.dev/#/names/batch = 直接打开批量注册（极速预言家「去买票」、客服给客户的网址都用它；不靠浏览器记标记，新标签页打开也行） */
     var q = wantBatch ? "" : decodeURIComponent((location.hash.split("/")[2] || "").split("?")[0]).toLowerCase(), m = q.match(/\.(ailgns|lgns)$/); // ?pri=1 是预言家页跳过来设主名字的标记
-    if (q === "otc" || q === "mine") q = ""; // #/names/otc 是菜单「域名 OTC」，不是搜「otc」这个名字
+    if (q === "otc" || q === "mine" || q === "burn") q = ""; // #/names/otc、#/names/mine、#/names/burn 是子栏目，不是搜索域名
     // 每日预言家入口：#/names/~daily 进来 → 记住「这次是从每日预言家来注册的」，之后在域名页里搜名字、付款都带记号；回到光秃秃的 #/names（点顶部「域名」）就退出
     try {
       if (wantBatch) sessionStorage.removeItem("nm:src"); // 批量注册是极速预言家通道：不带每日预言家的记号
@@ -434,6 +446,7 @@
         '<button type="button" role="tab" aria-selected="false" data-tab="market">市场<em class="nmx-cnt" id="nmx-mk-cnt" hidden></em></button>' +
         '<button type="button" role="tab" aria-selected="false" data-tab="rank">排行榜</button>' +
         '<button type="button" role="tab" aria-selected="false" data-tab="mine">我的域名</button>' +
+        '<button type="button" role="tab" aria-selected="false" data-tab="burn">销毁</button>' +
       '</nav>' +
       '<div class="nmx-pane" id="nmx-p-reg">' +
         (SRC_DAILY ? '<section class="card nm-src nmx-src"><b>🔮 你是从「每日预言家」进来注册的</b><p>每注册 1 个给 <b>5 次每日预言家预测</b>，注册费的 <b>95% 进每日预言家奖池</b>。要用 <b>DAI 或 AiLGNS</b> 付才算。</p><p class="muted">这样注册的域名不算极速预言家的票。</p><button type="button" class="nm-one" id="nm-one"><b>🎲 帮我挑名字</b><span>随机 / 自己填 / AI 起名 · 5 DAI 一个</span></button><a href="#/names" class="nm-src-x">只想买名字、不参加预测 → 改为普通注册</a></section>' : "") +
@@ -453,12 +466,12 @@
           '<div id="nm-r" class="nmx-res"></div>' +
         '</section>' +
         '<section class="nmx-kpis" id="nmx-kpis" aria-label="链上核心实时数据">' +
-          '<div class="nmx-kpi nmx-kpi-gen">' +
-            '<div class="nmx-kpi-h"><span>创世剩余 / 已销毁</span><i class="nmx-live">链上实时</i></div>' +
+          '<button type="button" class="nmx-kpi nmx-kpi-gen nmx-kpi-btn" id="nmx-kpi-gencard">' +
+            '<div class="nmx-kpi-h"><span>创世剩余 / 已销毁</span><i class="nmx-live">去销毁 ›</i></div>' +
             '<div class="nmx-kpi-v" id="nmx-kpi-gen"><span class="nmx-mono">—</span></div>' +
             '<div class="nmx-kpi-bar" id="nmx-kpi-bar" hidden><i></i></div>' +
             '<small class="nmx-ksub" id="nmx-kpi-gsub">限量 10,000 枚创世永久编号</small>' +
-          '</div>' +
+          '</button>' +
           '<a class="nmx-kpi nmx-kpi-pool" href="#/bonus">' +
             '<div class="nmx-kpi-h"><span>创世分红奖池</span><em>分红计划 ›</em></div>' +
             '<div class="nmx-kpi-v nmx-gold" id="nmx-kpi-pool"><span class="nmx-mono">—</span></div>' +
@@ -499,13 +512,14 @@
         '<section class="card nmx-card" id="nm-ord"><div class="card-head"><h2>域名订单查询</h2><span class="muted">在挂的单 + 买入 / 卖出记录，链上可查</span></div>' +
           '<div class="nm-rk nmx-rk"><input id="nm-oa" placeholder="输入钱包地址 0x… 查挂单与成交" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" id="nm-ob">查询</button></div><div id="nm-olo"></div><div id="nm-ol"></div></section>' +
       '</div>' +
+      '<div class="nmx-pane" id="nmx-p-burn" hidden></div>' +
       '</div>';
     document.getElementById("nm-t").value = TLD;
 
-    // 4 分区标签切换（注册 / 市场 / 排行榜 / 我的域名）
-    var curTab = "reg";
+    // 5 分区标签切换（注册 / 市场 / 排行榜 / 我的域名 / 销毁）
+    var curTab = "reg", burnMounted = false;
     function switchTab(tab, noScroll) {
-      if (["reg", "market", "rank", "mine"].indexOf(tab) < 0) tab = "reg";
+      if (["reg", "market", "rank", "mine", "burn"].indexOf(tab) < 0) tab = "reg";
       curTab = tab;
       var nav = document.getElementById("nmx-tabs");
       if (nav) nav.querySelectorAll("button[data-tab]").forEach(function (b) {
@@ -513,7 +527,7 @@
         b.classList.toggle("on", on);
         b.setAttribute("aria-selected", on ? "true" : "false");
       });
-      ["reg", "market", "rank", "mine"].forEach(function (k) {
+      ["reg", "market", "rank", "mine", "burn"].forEach(function (k) {
         var p = document.getElementById("nmx-p-" + k);
         if (p) p.hidden = k !== tab;
       });
@@ -522,11 +536,20 @@
         if (oi && !oi.value) oi.value = account;
         if (ol && !ol.innerHTML) orders(account);
       }
+      if (tab === "burn" && A.genesisBurn && A.genesisBurn.tab) {
+        var bp = document.getElementById("nmx-p-burn");
+        if (bp) {
+          if (!burnMounted) { burnMounted = true; A.genesisBurn.tab(bp); }
+          else if (A.genesisBurn.refreshTab) A.genesisBurn.refreshTab();
+        }
+      }
       if (!noScroll) {
         var sh = document.querySelector(".nmx-tabs");
         if (sh) sh.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }
     }
+    var gencardBtn = document.getElementById("nmx-kpi-gencard");
+    if (gencardBtn) gencardBtn.onclick = function () { switchTab("burn", true); };
     var mkHelp = document.getElementById("nmx-mk-help");
     if (mkHelp) mkHelp.onclick = function () { var cf = document.querySelector("#cb .cb-fab"); if (cf) cf.click(); };
     var nmxTabs = document.getElementById("nmx-tabs");
@@ -684,7 +707,8 @@
     document.getElementById("nm-myw").onclick = function () {
       connect().then(function () { var mya = document.getElementById("nm-mya"); if (!mya) return; /* 连钱包时客户可能已离开域名页 */ mya.value = account; myNames(account); }, function (e) { A.errTip(e.message || String(e), document.getElementById("nm-myw")); });
     };
-    if (/^#\/names\/mine/.test(location.hash)) switchTab("mine", true);
+    if (/^#\/names\/mine(?:$|[/?#])/i.test(location.hash)) switchTab("mine", true);
+    if (/^#\/names\/burn(?:$|[/?#])/i.test(location.hash)) switchTab("burn", true);
     // 🎁 转赠：主人把名字转给别的地址（比如小号转大号）。不扣钱，只花一点 Gas；对方可以填 0x 地址或域名
     function giveBtn(t, id, full) { return '<button type="button" class="nm-my-give" data-t="' + t + '" data-id="' + id + '" data-full="' + esc(full) + '">🎁 转赠</button>'; }
     function giveForm(b) {

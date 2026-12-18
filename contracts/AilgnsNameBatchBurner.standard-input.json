@@ -1,0 +1,25 @@
+{
+  "language": "Solidity",
+  "sources": {
+    "AilgnsNameBatchBurner.sol": {
+      "content": "// SPDX-License-Identifier: MIT\npragma solidity 0.8.26;\n\n/// @title AilgnsNameBatchBurner - 零托管、无管理员、不可升级的 .ailgns 域名一键批量销毁合约（Anubis 链）\n/// @notice 核心安全不变量：\n///         1. 零托管、无管理员、无升级入口、拒收原生币，合约本身永不持有任何代币或域名 NFT；\n///         2. 唯一目标 NFT 写死为官方 .ailgns 合约（0xBc40…d988），唯一接收地址写死为黑洞地址\n///            0x000000000000000000000000000000000000dEaD，任何路径都无法将用户域名转给第三方；\n///         3. from 写死为 msg.sender（禁止外部传参），即便用户长期保持 setApprovalForAll 授权，\n///            也绝无任何第三方可替用户销毁或挪动哪怕 1 枚域名；\n///         4. 链上主名字无条件硬保护：每次调用自动读取 AilgnsNames.nameOf(msg.sender)，\n///            若待销毁清单包含调用者当前生效的主名字，整笔交易直接回滚（PRIMARY_PROTECTED），\n///            如需销毁主名字必须先在官网主动取消主名字；\n///         5. 每次销毁直接调用 AilgnsNames.transferFrom(msg.sender, DEAD, id)，链上自动发出标准\n///            Transfer(msg.sender, DEAD, id) 事件，100% 兼容账本、创世销毁统计与中奖核对；\n///         6. 单笔上限 MAX_BATCH = 50，附带 deadline 过期保护与逐枚 ownerOf == DEAD 事后断言。\ninterface IAilgnsNames {\n    function ownerOf(uint256 id) external view returns (address);\n    function nameOf(address a) external view returns (string memory);\n    function transferFrom(address from, address to, uint256 id) external;\n}\n\ncontract AilgnsNameBatchBurner {\n    address public constant AILGNS_NFT = 0xBc408e9d7350967e7247c917a086Cb4ECE0Ed988;\n    address public constant DEAD = 0x000000000000000000000000000000000000dEaD;\n    uint256 public constant MAX_BATCH = 50;\n\n    uint256 private _lock = 1;\n\n    event NamesBatchBurned(\n        address indexed burner,\n        uint256 count,\n        uint256[] burnedIds\n    );\n\n    modifier nonReentrant() {\n        require(_lock == 1, \"REENTRANT\");\n        _lock = 2;\n        _;\n        _lock = 1;\n    }\n\n    /// @notice 一笔交易批量将调用者名下最多 50 枚 .ailgns 域名永久转入黑洞地址 0x000…dEaD\n    /// @param tokenIds  待销毁的域名 tokenId 数组（1 ~ 50 枚，不可包含当前生效的主名字）\n    /// @param deadline  交易截止时间戳（超时自动回滚，防止滞留交易延后误执行）\n    /// @return burnedCount 本笔实际成功永久销毁的域名数量（>= 1）\n    function batchBurn(\n        uint256[] calldata tokenIds,\n        uint256 deadline\n    ) external nonReentrant returns (uint256 burnedCount) {\n        require(block.timestamp <= deadline, \"DEADLINE_EXPIRED\");\n        uint256 len = tokenIds.length;\n        require(len > 0 && len <= MAX_BATCH, \"BAD_LEN\");\n\n        IAilgnsNames nft = IAilgnsNames(AILGNS_NFT);\n\n        // 无条件读取调用者当前生效的主名字 tokenId（与 AilgnsNames.idOf 一致：keccak256(bytes(label))）\n        uint256 primaryId = 0;\n        string memory prim = nft.nameOf(msg.sender);\n        if (bytes(prim).length > 0) {\n            primaryId = uint256(keccak256(bytes(prim)));\n        }\n\n        uint256[] memory tmp = new uint256[](len);\n        for (uint256 i = 0; i < len; ) {\n            uint256 id = tokenIds[i];\n            require(id != 0, \"ZERO_ID\");\n            if (primaryId != 0) {\n                require(id != primaryId, \"PRIMARY_PROTECTED\");\n            }\n\n            // 容错跳过已烧掉、已转出或已过期的域名，避免重发/重试整批失败；\n            // 同时自动防止重复 tokenId 被二次计入 burnedCount（第二次查询时 owner 已是 DEAD）\n            address curOwner;\n            try nft.ownerOf(id) returns (address o) {\n                curOwner = o;\n            } catch {\n                curOwner = address(0);\n            }\n\n            if (curOwner == msg.sender) {\n                nft.transferFrom(msg.sender, DEAD, id);\n                require(nft.ownerOf(id) == DEAD, \"BURN_VERIFY_FAILED\");\n                tmp[burnedCount] = id;\n                unchecked {\n                    ++burnedCount;\n                }\n            }\n\n            unchecked {\n                ++i;\n            }\n        }\n\n        require(burnedCount > 0, \"NOTHING_BURNED\");\n\n        uint256[] memory burnedIds = new uint256[](burnedCount);\n        for (uint256 j = 0; j < burnedCount; ) {\n            burnedIds[j] = tmp[j];\n            unchecked {\n                ++j;\n            }\n        }\n\n        emit NamesBatchBurned(msg.sender, burnedCount, burnedIds);\n    }\n}\n"
+    }
+  },
+  "settings": {
+    "optimizer": {
+      "enabled": true,
+      "runs": 200
+    },
+    "evmVersion": "paris",
+    "outputSelection": {
+      "*": {
+        "*": [
+          "abi",
+          "evm.bytecode.object",
+          "evm.deployedBytecode.object",
+          "metadata"
+        ]
+      }
+    }
+  }
+}
