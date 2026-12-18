@@ -17598,10 +17598,21 @@ body.names-lux .nm-ob-s {
   font-weight: 700;
   white-space: nowrap;
 }
-body.names-lux .nm-otbl .nm-op b {
+body.names-lux .nm-otbl .nm-op b,
+body.names-lux .nm-otbl .nm-opx b {
   font-family: var(--nmx-mono);
   font-variant-numeric: tabular-nums lining-nums;
   color: var(--nmx-gold);
+}
+body.names-lux .nm-otbl .nm-onm a { color: #f6f5ff !important; text-decoration: none; }
+body.names-lux .nm-otbl .nm-pinbtn {
+  min-height: 38px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: rgba(245, 197, 66, .16) !important;
+  border: 1px solid rgba(245, 197, 66, .42) !important;
+  color: #fde68a !important;
+  font-weight: 700;
 }
 body.names-lux .nm-otbl .nm-ot,
 body.names-lux .nm-otbl .nm-obk {
@@ -17900,6 +17911,67 @@ body.names-lux footer.foot .debox-group {
     border: 0 !important;
     min-width: 0 !important;
     background: transparent !important;
+  }
+  /* 手机端「我的挂单（含过期取回 / 置顶撤单）」独立四行卡片，彻底告别三列挤压乱码重叠 */
+  body.names-lux .nm-otbl:not(.nm-ftbl) tr {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 6px 10px !important;
+    align-items: center !important;
+  }
+  body.names-lux .nm-otbl:not(.nm-ftbl) td.nm-onm {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    font-size: 16px !important;
+    line-height: 1.35;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+    overflow-wrap: anywhere;
+  }
+  body.names-lux .nm-otbl:not(.nm-ftbl) td.nm-opx {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    font-size: 16px !important;
+    white-space: nowrap !important;
+    text-align: right;
+  }
+  body.names-lux .nm-otbl:not(.nm-ftbl) td.nm-obp {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+    font-size: 12.5px !important;
+    color: var(--nmx-muted) !important;
+    white-space: normal !important;
+  }
+  body.names-lux .nm-otbl:not(.nm-ftbl) td.nm-olt {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+    font-size: 12.5px !important;
+    line-height: 1.45;
+    color: var(--nmx-sub) !important;
+    white-space: normal !important;
+    text-align: left !important;
+  }
+  body.names-lux .nm-otbl:not(.nm-ftbl) td.nm-oact {
+    grid-column: 1 / -1 !important;
+    grid-row: 4 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding-top: 8px !important;
+    border-top: 1px solid rgba(255, 255, 255, .07) !important;
+  }
+  body.names-lux .nm-otbl:not(.nm-ftbl) td.nm-oact button {
+    flex: 1 1 0 !important;
+    width: auto !important;
+    min-width: 92px !important;
+    min-height: 40px !important;
+    padding: 8px 14px !important;
+    font-size: 13.5px !important;
+    font-weight: 700;
+    margin: 0 !important;
   }
   body.names-lux .nm-otbl.nm-ftbl tr {
     display: grid !important;
@@ -18619,7 +18691,14 @@ html:not(.night) body.names-lux .nm-ob-s {
   border-color: #e6c677 !important;
   color: #8d5d16 !important;
 }
-html:not(.night) body.names-lux .nm-otbl .nm-op b { color: #8d5d16 !important; }
+html:not(.night) body.names-lux .nm-otbl .nm-op b,
+html:not(.night) body.names-lux .nm-otbl .nm-opx b { color: #8d5d16 !important; }
+html:not(.night) body.names-lux .nm-otbl .nm-onm a { color: #1c1632 !important; }
+html:not(.night) body.names-lux .nm-otbl .nm-pinbtn {
+  background: #fff8e6 !important;
+  border: 1px solid #e6c677 !important;
+  color: #8d5d16 !important;
+}
 
 /* 白天折叠风险提示与页脚 */
 html:not(.night) body.names-lux #risk.risk-note {
@@ -18690,10 +18769,13 @@ html:not(.night) body.names-lux footer.foot .debox-group {
     border: 0 !important;
     background: transparent !important;
   }
-  html:not(.night) body.names-lux .nm-otbl.nm-ftbl td.nm-oo {
+  html:not(.night) body.names-lux .nm-otbl.nm-ftbl td.nm-oo,
+  html:not(.night) body.names-lux .nm-otbl:not(.nm-ftbl) td.nm-oact {
     padding-top: 8px !important;
     border-top: 1px solid #f0edf7 !important;
   }
+  html:not(.night) body.names-lux .nm-otbl:not(.nm-ftbl) td.nm-obp { color: #655d78 !important; }
+  html:not(.night) body.names-lux .nm-otbl:not(.nm-ftbl) td.nm-olt { color: #514b68 !important; }
   html:not(.night) body.names-lux .nm-otbl.nm-ftbl td.nm-ot,
   html:not(.night) body.names-lux .nm-otbl.nm-ftbl td.nm-obk,
   html:not(.night) body.names-lux .nm-otbl.nm-ftbl td.nm-oo::before,
