@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-17T17:04:39Z",
+  "updated_utc": "2026-12-18T05:04:02Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2131,
+    "total_unique_keywords": 2137,
     "by_lang": {
-      "zh": 1469,
-      "en": 442,
+      "zh": 1478,
+      "en": 446,
       "ko": 129,
-      "hi": 91
+      "hi": 84
     },
     "existing_reference_slugs": 84,
-    "faq_questions": 118,
+    "faq_questions": 119,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 111,
+      "zh": 103,
       "en": 47,
-      "ko": 36,
-      "hi": 46
+      "ko": 29,
+      "hi": 38
     }
   },
   "pending_clusters": [],
@@ -975,8 +975,6 @@
       "origindefi io scam",
       "origindefi ii",
       "origindefi pages dev",
-      "origindefi.io",
-      "origin defi",
       "origindefi.io骗局揭秘",
       "origin defi io",
       "Origindefi.",
@@ -986,21 +984,18 @@
       "AnubiS公链在全球公链排名",
       "anubis chain是什么意思",
       "awake helix",
-      "awakehelix.io",
       "awakehelix什么意思",
       "awake helix protocol",
       "awake helix genesis plan",
       "awake helix kya hai",
       "awake helix io",
+      "AWAKE HELIX partners ecosystem",
       "Origin LGNS币圈",
       "Origin LGNS最新价格",
       "anubis swap",
       "rocket swap anubis",
+      "Anubis Chain transaction",
       "奥拉丁lgns",
-      "奥拉丁lgns币最新价格",
-      "lgns奥拉丁币今日价格",
-      "lgns奥拉丁币是不是资金盘",
-      "lgns奥拉丁今日价格",
       "奥拉丁LgnS的公司是哪家",
       "奥拉丁LGns在哪个交易所买",
       "奥拉丁lgns币的最新消息",
@@ -1012,13 +1007,12 @@
       "奥拉丁最新消息",
       "奥拉丁币最新行情今天",
       "奥拉丁官网",
-      "奥拉丁origin官网",
-      "origin奥拉丁官网",
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
       "奥拉丁的最新官方消息",
       "奥拉丁助手",
+      "奥拉丁钱包地址",
       "起源LGNS",
       "起源LGNS官网",
       "起源lgns币是资金盘吗",
@@ -1035,10 +1029,9 @@
       "阿努比斯链爆火原因",
       "阿努比斯链怎么不让交易",
       "阿努比斯链是资金盘吗",
-      "阿努比斯公链的技术优势是什么",
+      "阿努比斯链的实质",
       "觉醒AwakeLGNS工作站",
       "lgns 质押",
-      "lgns质押",
       "LGNS质押和不质押哪个好",
       "LGNS质押总额",
       "LGNS质押后的sLGNS2个时期为多久",
@@ -1060,23 +1053,22 @@
       "ailgns早上7点为所价格相对低",
       "AILGNS币价",
       "AILGNS今日价格",
+      "ailgns什么产品",
       "AILGNS图片",
       "ailgns详解",
       "Ailgns是什么",
       "AILGNS币是传销吗",
-      "ailgns发布会",
       "ailgns 合约地址",
       "ailgns可以投资吗",
+      "ailgns怎么变现",
       "AILgns骗术视频",
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
       "AILGNS是什么意思",
-      "lgns合约地址",
       "lgns合约地址查询",
       "lgNS合约地址最新消息更新内容",
       "怎么查LGNS合约地址",
-      "glgns合约地址是什么",
-      "LGNs官网首页"
+      "glgns合约地址是什么"
     ],
     "en": [
       "origindefi",
@@ -1137,15 +1129,10 @@
       "origin defi lgns",
       "origin defi stake",
       "origindefi io scam",
-      "origindefi.io",
-      "origin defi",
-      "origindefi是什么",
       "origin defi lgns value",
       "origin defi lgns price",
       "origin lgns defi project",
-      "origin lgns price today",
       "awake helix",
-      "awakehelix.io",
       "awake helix protocol",
       "awake helix.io",
       "awake helix genesis plan",
@@ -1158,12 +1145,10 @@
       "오리진 lgns 디시",
       "오리진 lgns 스테이 킹",
       "오리진 lgns 사기",
-      "오리진 lgns 전망",
       "오리진 lgns 스테이킹",
       "lgns 코인 가격",
       "lgns 코인 거래소",
-      "아누비스 체인",
-      "ailgns.dev"
+      "아누비스 체인"
     ],
     "hi": [
       "origindefi",
@@ -1171,7 +1156,6 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
-      "origin defi",
       "origindefi.io lgns",
       "origindefi io price",
       "origindefi io scam",
@@ -1185,11 +1169,11 @@
       "awake helix protocol",
       "awake helix kya hai",
       "awake helix price",
-      "awakehelix.io",
       "lgns token kya hai",
+      "lgns token kya hai in hindi",
+      "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
       "lgns token ka rate kya hai",
-      "lgns token ka price kya hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
       "lgns coin price in india today",
@@ -1199,19 +1183,12 @@
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
       "lgns coin price in india 2027 in rupees",
-      "lgns coin price in inr",
-      "lgns coin price prediction 2030 in india",
-      "lgns coin price today inr",
-      "lgns coin price today",
-      "lgns coin price in usd",
-      "lgns coin price chart",
-      "what is lgns coin",
-      "lgns price in inr",
-      "origin lgns coin price today",
       "lgns swap",
       "lgns price",
-      "lgns contract address",
-      "lgns kya hai"
+      "lgns coin price",
+      "lgns price today",
+      "lgns coin",
+      "lgns rate"
     ]
   },
   "keywords": [
@@ -1757,6 +1734,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns p2p dai lending",
+      "lang": "en",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns perp trading guide",
       "lang": "en",
       "slug": "ailgns-perpetual-hyperliquid-guide",
@@ -2105,7 +2089,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "Anubis Chain gLGNS OTC Market & Peer-to-Peer AiLGNS / LGNS DAI Collateral Lending Guide",
+      "keyword": "Anubis Chain gLGNS Instant Market Maker & OTC, fLGNS Swap Migration, and P2P DAI Lending Guide",
       "lang": "en",
       "slug": "glgns-flgns-otc-trading-lending-guide",
       "url": "https://ailgns.dev/reference/en/glgns-flgns-otc-trading-lending-guide/",
@@ -2926,10 +2910,31 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "glgns 2% sell tax",
+      "lang": "en",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "glgns instant market maker",
       "lang": "en",
       "slug": "ailgns-trade-orderbook-market-maker-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "glgns instant swap otc",
+      "lang": "en",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "glgns otc lending guide",
+      "lang": "en",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -4562,7 +4567,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "Anubis Chain gLGNS OTC मार्केट और P2P DAI कोलेटरल लेंडिंग गाइड",
+      "keyword": "Anubis Chain gLGNS इंस्टेंट मार्केट मेकर व OTC, fLGNS स्वैप माइग्रेशन और P2P DAI लेंडिंग गाइड",
       "lang": "hi",
       "slug": "glgns-flgns-otc-trading-lending-guide",
       "url": "https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/",
@@ -4660,7 +4665,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "lgns coin price chart",
+      "keyword": "lgns coin",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4732,22 +4737,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns coin price in usd",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price prediction 2030 in india",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "LGNS Coin Price Today in India (INR / Rupees & USD): लाइव ऑन-चेन रेट, कॉन्ट्रैक्ट जाँच और OTC तुलना",
       "lang": "hi",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -4755,7 +4744,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "lgns coin price today inr",
+      "keyword": "lgns rate",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4763,31 +4752,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns contract address",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns kya hai",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns price in inr",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns token ka price kya hai",
+      "keyword": "lgns token kya hai in hindi",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4856,14 +4821,6 @@
       "slug": "origin-lgns-aladdin-official-guide",
       "url": "https://ailgns.dev/reference/hi/origin-lgns-aladdin-official-guide/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origin lgns coin price today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origin lgns registration",
@@ -4992,14 +4949,6 @@
       "slug": "tokenpocket-tp-wallet-anubis-awakehelix-guide",
       "url": "https://ailgns.dev/reference/hi/tokenpocket-tp-wallet-anubis-awakehelix-guide/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "what is lgns coin",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "कोरिया ऑनबोर्डिंग: Upbit/Bithumb से Anubis LGNS और AWAKE HELIX तक",
@@ -5169,6 +5118,13 @@
       "slug": "ailgns-support-contact-ticket-feedback-progress",
       "url": "https://ailgns.dev/reference/ko/ailgns-support-contact-ticket-feedback-progress/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns 담보 대출",
+      "lang": "ko",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "AiLGNS 데일리 오라클(#/oracle) 및 10분 패스트 오라클(#/fast) 규칙·온체인 검증 가이드",
@@ -5402,7 +5358,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "Anubis 체인 gLGNS OTC 마켓 및 AiLGNS · LGNS 담보 P2P DAI 대출 가이드",
+      "keyword": "Anubis 체인 gLGNS 즉시 마켓메이커·OTC 거래, fLGNS 스왑 이전 및 P2P 담보 DAI 대출 가이드",
       "lang": "ko",
       "slug": "glgns-flgns-otc-trading-lending-guide",
       "url": "https://ailgns.dev/reference/ko/glgns-flgns-otc-trading-lending-guide/",
@@ -5477,6 +5433,13 @@
       "slug": "bitget-wallet-anubis-lgns-ailgns-guide",
       "url": "https://ailgns.dev/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "glgns otc 거래",
+      "lang": "ko",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "LGNS · AiLGNS · AWAKE HELIX 차이와 관계: 토큰 두 개, 프로토콜 하나, 그리고 ailgns.dev의 역할",
@@ -5577,14 +5540,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "origin lgns price today",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "origin lgns 스테이킹",
       "lang": "ko",
       "slug": "origindefi-stake-bond-turbine-workflow",
@@ -5682,14 +5637,6 @@
       "slug": "origindefi-awakehelix-qa-20261213",
       "url": "https://ailgns.dev/reference/ko/origindefi-awakehelix-qa-20261213/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origindefi是什么",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "OTC 주문 취소 수수료",
@@ -6450,6 +6397,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "ailgns 抵押借贷",
+      "lang": "zh",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns 挂单 到期 退回",
       "lang": "zh",
       "slug": "ailgns-otc-cancel-refund-expired-order-guide",
@@ -6699,6 +6653,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "ailgns什么产品",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "AILGNS今日价格",
       "lang": "zh",
       "slug": null,
@@ -6719,14 +6681,6 @@
       "slug": "origindefi-io-price-value-tracker",
       "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
       "source": "geo_auto_topics"
-    },
-    {
-      "keyword": "ailgns发布会",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "ailgns可以投资吗",
@@ -6961,6 +6915,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "Anubis Chain transaction",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Anubis Chain 钱包安全指南：取消授权、识别假空投与安全签名",
       "lang": "zh",
       "slug": "revoke-suspicious-token-approvals-anubis-security",
@@ -7053,7 +7015,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "Anubis 链 gLGNS 场外交易与 AiLGNS / LGNS 点对点抵押借 DAI 规则全解",
+      "keyword": "Anubis 链 gLGNS 即时做市与 OTC 买卖、fLGNS 闪兑迁移及 P2P 抵押借 DAI 全解",
       "lang": "zh",
       "slug": "glgns-flgns-otc-trading-lending-guide",
       "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
@@ -7114,6 +7076,14 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "AWAKE HELIX partners ecosystem",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "AWAKE HELIX 创世计划",
@@ -7284,6 +7254,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "flgns 怎么交易",
+      "lang": "zh",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "fun是",
       "lang": "zh",
       "slug": "faq",
@@ -7319,10 +7296,31 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "glgns otc 交易",
+      "lang": "zh",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "glgns 一键秒卖",
       "lang": "zh",
-      "slug": "ailgns-trade-orderbook-market-maker-guide",
-      "url": "https://ailgns.dev/reference/zh/ailgns-trade-orderbook-market-maker-guide/",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "glgns 借 dai",
+      "lang": "zh",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "glgns 做市深度舱",
+      "lang": "zh",
+      "slug": "glgns-flgns-otc-trading-lending-guide",
+      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -7498,14 +7496,6 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "lgns合约地址",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgNS合约地址最新消息更新内容",
       "lang": "zh",
       "slug": null,
@@ -7522,43 +7512,11 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns奥拉丁今日价格",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns奥拉丁币今日价格",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns奥拉丁币是不是资金盘",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns官网入口",
       "lang": "zh",
       "slug": "origin-lgns-aladdin-official-guide",
       "url": "https://ailgns.dev/reference/zh/origin-lgns-aladdin-official-guide/",
       "source": "geo_auto_topics"
-    },
-    {
-      "keyword": "LGNs官网首页",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "lgns市场",
@@ -7656,14 +7614,6 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
-    },
-    {
-      "keyword": "lgns质押",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "LGNS质押600天会自动解压吗",
@@ -8121,15 +8071,14 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "origin奥拉丁官网",
+      "keyword": "origin注册",
       "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
     },
     {
-      "keyword": "origin注册",
+      "keyword": "OTC 合规法币出金为什么需要注册域名？买来或转赠的域名可以吗？一个域名能给几个人出金？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -8257,6 +8206,13 @@
     },
     {
       "keyword": "「热点盘口」怎么玩？支持哪些币种、抽水怎么算？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "一个域名一个姓名",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -8873,6 +8829,13 @@
     },
     {
       "keyword": "买来的域名",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "买来的域名能出金",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -9796,6 +9759,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "出金域名",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "分单",
       "lang": "zh",
       "slug": "faq",
@@ -10539,6 +10509,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "土豪金",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "圣诞节出款",
       "lang": "zh",
       "slug": "faq",
@@ -10949,14 +10926,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "奥拉丁lgns币最新价格",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "奥拉丁lgns币的最新消息",
       "lang": "zh",
       "slug": null,
@@ -10966,14 +10935,6 @@
     },
     {
       "keyword": "奥拉丁LgnS的公司是哪家",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "奥拉丁origin官网",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -11068,6 +11029,14 @@
     },
     {
       "keyword": "奥拉丁货币最新消息",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "奥拉丁钱包地址",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -13477,6 +13446,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "法币出金域名",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "波动榜",
       "lang": "zh",
       "slug": "faq",
@@ -14430,6 +14406,13 @@
     },
     {
       "keyword": "绑定域名",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "绑定姓名",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -15403,6 +15386,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "转赠域名出金",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "转错地址 能找回吗",
       "lang": "zh",
       "slug": "why-wallet-address-hidden-copy-blocked-wrong-transfer",
@@ -16066,6 +16056,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "阿努比斯链的实质",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "限价",
       "lang": "zh",
       "slug": "faq",
@@ -16305,6 +16303,13 @@
     },
     {
       "keyword": "黑客",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "黑金",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
