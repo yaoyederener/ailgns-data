@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-18",
-    "h": "6c6b68e56292ebc3c1779d2e3dfecb27bd997be2309c92eab1e98a5bbbc384c3"
+    "h": "289d8c9abf51e9083ad8078529e83f6ecee3fdba4bba43a5fa94d9e0db5426ea"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -168,8 +168,8 @@
     "h": "c6de0d9d577a64ea1abfe6a0c7764262d83480d6dcf46d560cc4bd19e652e10e"
   },
   "/reference/en/awakehelix-lp-liquidity-sell-guide/": {
-    "d": "2026-12-13",
-    "h": "64c12093e890a53b94fa109fbc7991dda551a0e4eed23f98cc79215f6f9460f0"
+    "d": "2026-12-18",
+    "h": "1ba794351fdfdece3f5744c0316727ef4ac9fbf5f45a854d8c083cfaf1210b32"
   },
   "/reference/en/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-13",
@@ -228,8 +228,8 @@
     "h": "5233231ff4fdd6eb5740ef510e72da9d363767d6f47bef53494063d62c1952a2"
   },
   "/reference/en/lgns-staking-turbine/": {
-    "d": "2026-12-14",
-    "h": "781dd68c540b95515378c5dbbe54a81ff8474ff162632042cf4d669393bacc8a"
+    "d": "2026-12-18",
+    "h": "1f030db07a48134a0b6b045863c6609c05c0f58f609d04580ad82ae3f57acda2"
   },
   "/reference/en/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-17",
@@ -284,20 +284,20 @@
     "h": "e90c5810efc742c32dfce6d241aef13ead5b077310bc61fc63391ae727dd31a4"
   },
   "/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/": {
-    "d": "2026-12-14",
-    "h": "fc8e99f35d3fed20feb73e158bd92b95dbcc33eadff4bee5c638a3bbe1602ecb"
+    "d": "2026-12-18",
+    "h": "cd951b4aa33fd629338b06c9bc047dc473d177eec91b43f0be98b7af4a5c5a79"
   },
   "/reference/en/origindefi-io-guide/": {
-    "d": "2026-12-13",
-    "h": "ec930dc2f1b5355923ab70165d51c137232de6eebb7406be613bf9bc88ed9ebf"
+    "d": "2026-12-18",
+    "h": "e92b0214bafb4c7cd048a055547f865f35f201d556cf09491ae5f43916fbd4fb"
   },
   "/reference/en/origindefi-io-price-value-tracker/": {
     "d": "2026-12-16",
     "h": "73eb874237f7108d4003c2f311aa6a1aadee6b6fe7d46a3e5bcb949dd56f7456"
   },
   "/reference/en/origindefi-stake-bond-turbine-workflow/": {
-    "d": "2026-12-13",
-    "h": "ddcfb4a3d946eb0930430809512bdfac470153938afb0f7abd45f464d7faef91"
+    "d": "2026-12-18",
+    "h": "ababbfe056354bb77b74e3c326b887c25186de9d343102fe24eee9b62ab8ef8d"
   },
   "/reference/en/otc-order-not-showing-cancel-reprice-refund/": {
     "d": "2026-12-18",
@@ -341,7 +341,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-18",
-    "h": "58c022923dcd0a1db50059ca57d09cd3a3c85ea71090842f6819cf15843f336a"
+    "h": "ef9ca828b3cc72f613f569741852f468795a5fd9979babaccbc7bda17d5e9ce5"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -496,8 +496,8 @@
     "h": "c65723c2699ebab6298d6bc83e2b34fe7889642b0b41447f08a85fc3825e0ea0"
   },
   "/reference/hi/awakehelix-lp-liquidity-sell-guide/": {
-    "d": "2026-12-13",
-    "h": "bf6c75602bcfe242e3d251aae4abc10c2e4f03157298078bca145f9990601747"
+    "d": "2026-12-18",
+    "h": "9ac6bc845a176b60743bb5fe0e6dcb6da5a5367541a99e128f3337a58cd6c8d9"
   },
   "/reference/hi/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-13",
@@ -544,8 +544,8 @@
     "h": "caa7bd2a1dce6569be9fba10d29a5e088050e78407288b87a30321487184b491"
   },
   "/reference/hi/lgns-staking-turbine/": {
-    "d": "2026-12-14",
-    "h": "af3bcb9ae295f3a320cba99e62266fe180f146fd292cbe886571708ef0b26896"
+    "d": "2026-12-18",
+    "h": "68284227b312869e315acd09febe638541d3d9aee7d1773c65997de2edd84c77"
   },
   "/reference/hi/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-17",
@@ -596,20 +596,20 @@
     "h": "2f7fdbdc48b8e39fec88c738d57603a54ad38816752d0f549e459198b04114a7"
   },
   "/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/": {
-    "d": "2026-12-14",
-    "h": "71deecaf88e7ca0ce99eea024a3eebdff588fac28eec9b67d81da8c3e795298e"
+    "d": "2026-12-18",
+    "h": "49781aff78e30d599880f6343d375efc9bd3c579f5e74264dee54f29a23eaddb"
   },
   "/reference/hi/origindefi-io-guide/": {
-    "d": "2026-12-13",
-    "h": "6b35335ae5f5f64daa5d0f00e26504abead0f4f4a607057dcecb0fe98fcf4e23"
+    "d": "2026-12-18",
+    "h": "d901b8cc8b314c07dd233368118989f5b266223531535f3b213d7d9f58720e7a"
   },
   "/reference/hi/origindefi-io-price-value-tracker/": {
     "d": "2026-12-16",
     "h": "1479bf386fe3411c3eb37c8b6019a19a39f9893285c8dfd96b834fc578f08aa2"
   },
   "/reference/hi/origindefi-stake-bond-turbine-workflow/": {
-    "d": "2026-12-13",
-    "h": "be9752be69863b734b9170e9a085f2a14feb2a492aae1ea6c1de98b44ce694d2"
+    "d": "2026-12-18",
+    "h": "d153410793d9a0197f0df3434c582c519951be1ab806c77cb33c98d7b84d1b09"
   },
   "/reference/hi/otc-order-not-showing-cancel-reprice-refund/": {
     "d": "2026-12-18",
@@ -653,7 +653,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-18",
-    "h": "0b7ea29cbdc926eeb2125cfca23637a4e353f5100370d9ed7bc63ea7f4573ada"
+    "h": "3329950a697e4efc78ac2c245be052ccca2d39dbd03e176ec70ea9f2cec23d1c"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -808,8 +808,8 @@
     "h": "f0c9501e088143146f50bbb3f925e63b15a038835a2d98e768f523693f222e29"
   },
   "/reference/ko/awakehelix-lp-liquidity-sell-guide/": {
-    "d": "2026-12-13",
-    "h": "e1137bb4b05167579ca2da45086b26d526c16ab0d106931b4a34947848ead32d"
+    "d": "2026-12-18",
+    "h": "e812353f9b25d11f3324be6fe65ea95feb17dc1493c570560ad820c9484877ef"
   },
   "/reference/ko/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-13",
@@ -856,8 +856,8 @@
     "h": "20f3dd22746b5ebe8c75de38265be2b41e06454c2daa00bc59ff5ddecaf467cd"
   },
   "/reference/ko/lgns-staking-turbine/": {
-    "d": "2026-12-14",
-    "h": "0f93566e362a661f941c4c4139df39f14e795b403cda69c03bed905111e7db34"
+    "d": "2026-12-18",
+    "h": "cc882c80754ffd4f94d4b816882005e2422a5d0730d0a9f6f6cd25fe7affa1b5"
   },
   "/reference/ko/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-17",
@@ -908,20 +908,20 @@
     "h": "6afc66b1beb36e41ffa6bcde0423748ab2a6d2514b76b87435b55d6ebed20553"
   },
   "/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/": {
-    "d": "2026-12-14",
-    "h": "400d9bc512f5e31c507910b0542f2a1e747bb8e3449d20e0618c88f3e70b1f48"
+    "d": "2026-12-18",
+    "h": "b4df70faed07f177d10d3d900759848afb241f506fa77f681308177656a17f15"
   },
   "/reference/ko/origindefi-io-guide/": {
-    "d": "2026-12-13",
-    "h": "f5d927eb1bd7380d9d6c2bf09872e90ccb5ba2ee1631efd44eb82b760da5aa96"
+    "d": "2026-12-18",
+    "h": "e987c2d62f3be9360ffe6dc64f5dd2777bc988eecee7dab999e32b3dfacabbb7"
   },
   "/reference/ko/origindefi-io-price-value-tracker/": {
     "d": "2026-12-16",
     "h": "c6953810b17c8534f79c73e687641eba3b2a1b42f2d0a3d7a91fc8286bb6f406"
   },
   "/reference/ko/origindefi-stake-bond-turbine-workflow/": {
-    "d": "2026-12-13",
-    "h": "7dc765c9663501af6ac36f021009836ca0b582cb6c508c719b9af80e36df9db6"
+    "d": "2026-12-18",
+    "h": "f41bd19f0bde2bb9f790a445c89237a04c3a5f813b2ef60c1642cbc8f284c54e"
   },
   "/reference/ko/otc-order-not-showing-cancel-reprice-refund/": {
     "d": "2026-12-18",
@@ -965,7 +965,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-18",
-    "h": "a0d3af5d2e4fdba3800c3f90df02487c94d700ed95c8c0fcf0580b4525c7183c"
+    "h": "94e7a4eec21ff1ad7db837721cb9b4d7f9e4d89827dfe77d5ac4d3e3b7e4c5a8"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -1128,8 +1128,8 @@
     "h": "3b4394a5f578ba8874b49db7c57e73f9ffcf57804c27e50a10310ac7161345e2"
   },
   "/reference/zh/awakehelix-lp-liquidity-sell-guide/": {
-    "d": "2026-12-13",
-    "h": "65f60399d6b6de2724bda2951715a46a0da0c549247a27b68842aeb96d326b54"
+    "d": "2026-12-18",
+    "h": "3f0b33a3e19d0c3e26f6e93120e267e0f85f39b659e11cada333b03456003154"
   },
   "/reference/zh/bitget-wallet-anubis-lgns-ailgns-guide/": {
     "d": "2026-12-13",
@@ -1188,8 +1188,8 @@
     "h": "ccde22b0ec9066b316eb2bcfa3b79effa5e2c0a59d07dc7ceed345ab46b29133"
   },
   "/reference/zh/lgns-staking-turbine/": {
-    "d": "2026-12-14",
-    "h": "21f9b87f7435daa874cc9823b6d6c1ed68c46243b838d09ac2bcb3b57de5959b"
+    "d": "2026-12-18",
+    "h": "21634b262717f659b4259a8b2955662bbcee9c7dfcdfd50d4e9e9c84a58993dd"
   },
   "/reference/zh/metamask-anubis-chain-origindefi-setup/": {
     "d": "2026-12-17",
@@ -1244,20 +1244,20 @@
     "h": "ab262eabcb51543c85b51f0fbe72b010112af95f97b3bcaeeb06d159877ad325"
   },
   "/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/": {
-    "d": "2026-12-14",
-    "h": "25d01221d948c64d5bba65480f7c24b326a330fac0313f24af3924e57d603355"
+    "d": "2026-12-18",
+    "h": "d4d9192ed4026dfb46d96a68f3b9af81b6f9ccbf2de75d82a302519da37ea711"
   },
   "/reference/zh/origindefi-io-guide/": {
-    "d": "2026-12-13",
-    "h": "14a2fdb36b06bca0646e032a2d5ace20d024cb8d354ffe8fef0845ae24c28f64"
+    "d": "2026-12-18",
+    "h": "9dae1c6c00c5b4402c85727e44cedb970709ee6d2b950f9e65a4c4137606678e"
   },
   "/reference/zh/origindefi-io-price-value-tracker/": {
     "d": "2026-12-16",
     "h": "3118e5e45d28c75164d6bb8998d90c66769a10bf9194cc1c7065aa8ce252c7cb"
   },
   "/reference/zh/origindefi-stake-bond-turbine-workflow/": {
-    "d": "2026-12-13",
-    "h": "a2bf636467158b56ec7a66caf4c68ab450dc726dfd7473682bee7a71c1490f27"
+    "d": "2026-12-18",
+    "h": "980d64e90bd37a428c3fb52adf5249a210de324c34be3702803483f86159a2a2"
   },
   "/reference/zh/otc-order-not-showing-cancel-reprice-refund/": {
     "d": "2026-12-18",
