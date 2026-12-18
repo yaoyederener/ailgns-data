@@ -9,44 +9,66 @@ import { isStolen } from "../../lib/stolen.js";
 import { RPCS } from "../../lib/teamlib.js";
 const SEL_EXPIRES = "0xcb52c823";
 
-const NAMES = "0xbc408e9d7350967e7247c917a086cb4ece0ed988";
+const REGS = {
+  ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988",
+  anubis: "0x34c0d64107c305944be39a980f954808793d357d"
+};
 const T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";
 const T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a";
 const word = (r, i) => r.slice(2 + i * 64, 2 + (i + 1) * 64);
 function decStr(r) { try { const off = parseInt(word(r, 0), 16) / 32, len = parseInt(word(r, off), 16), h = r.slice(2 + (off + 1) * 64, 2 + (off + 1) * 64 + len * 2); return new TextDecoder().decode(new Uint8Array((h.match(/../g) || []).map((x) => parseInt(x, 16)))); } catch (e) { return ""; } }
 
-export async function onRequestGet(ctx) {
-  const u = new URL(ctx.request.url), a = (u.searchParams.get("a") || "").toLowerCase();
-  if (!/^0x[0-9a-f]{40}$/.test(a)) return new Response("bad", { status: 400 });
-  const cache = caches.default, ck = new Request("https://ailgns.dev/api/name-owned?a=" + a);
-  const hit = await cache.match(ck);
-  if (hit) return hit;
+async function loadOne(u, a, tld) {
+  const addr = REGS[tld];
   const get = (p) => fetch(u.origin + p).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  const [xf, rg, gen] = await Promise.all([get("/api/name-logs?a=" + NAMES + "&t=" + T_XFER), get("/api/name-logs?a=" + NAMES + "&t=" + T_REG), get("/api/name-genesis")]);
-  if (!xf || !xf.l) return new Response("no data", { status: 503 });
+  const [xf, rg, gen] = await Promise.all([
+    get("/api/name-logs?a=" + addr + "&t=" + T_XFER),
+    get("/api/name-logs?a=" + addr + "&t=" + T_REG),
+    get("/api/name-genesis" + (tld === "ailgns" ? "" : "?t=" + tld))
+  ]);
+  if (!xf || !xf.l) return null;
   const owner = {};
   xf.l.slice().sort((p, q) => p[0] - q[0]).forEach((l) => { if (l[1] && l[1][3] && l[1][2]) owner[l[1][3].toLowerCase()] = "0x" + l[1][2].slice(26).toLowerCase(); });
-  const label = {}, regB = {}, regTo = {}; // regB / regTo：这个名字最近一次注册在哪个区块、注册给谁（大奖销毁只认开奖后自己新注册的，2026-12-02）
+  const label = {}, regB = {}, regTo = {};
   ((rg && rg.l) || []).forEach((l) => { if (l[1] && l[1][1]) { const id = l[1][1].toLowerCase(); label[id] = decStr(l[2]); if (l[1][2] && (Number(l[0]) || 0) >= (regB[id] || 0)) { regB[id] = Number(l[0]) || 0; regTo[id] = "0x" + l[1][2].slice(26).toLowerCase(); } } });
   const g = (gen && gen.g) || {};
   const list = Object.keys(owner).filter((id) => owner[id] === a)
-    .map((id) => (isStolen(id) ? { id: id.slice(2), label: label[id] || "", no: 0, exp: 0, stolen: 1 } : { id: id.slice(2), label: label[id] || "", no: g[id.slice(2)] || 0, exp: 0, rb: regB[id] || 0, rs: regTo[id] === a ? 1 : 0 })) /* ⚠️ 被盗名单上的不算创世 */
-    .filter((x) => x.label && !banned(x.label))
-    .sort((p, q) => (p.no || 1e9) - (q.no || 1e9));
-  // 到期时间：一批 eth_call 读 expires(id)（站长 2026-11-09「查询域名超过 5 秒」：查钱包改走这个接口，列表要显示到期）
+    .map((id) => (isStolen(id) ? { t: tld, id: id.slice(2), label: label[id] || "", no: 0, exp: 0, stolen: 1 } : { t: tld, id: id.slice(2), label: label[id] || "", no: g[id.slice(2)] || 0, exp: 0, rb: regB[id] || 0, rs: regTo[id] === a ? 1 : 0 }))
+    .filter((x) => x.label && !banned(x.label));
   if (list.length) {
     try {
-      const calls = list.map((x, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: NAMES, data: SEL_EXPIRES + x.id }, "latest"] }));
+      const calls = list.map((x, i) => ({ jsonrpc: "2.0", id: i, method: "eth_call", params: [{ to: addr, data: SEL_EXPIRES + x.id }, "latest"] }));
       const r = await rpcFetch(RPCS[0], { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls) }).then((r) => r.json());
       (Array.isArray(r) ? r : []).forEach((x) => { if (x && x.result && list[x.id]) list[x.id].exp = parseInt(x.result, 16) || 0; });
     } catch (e) { /* 读不到就不显示到期 */ }
   }
-  // 曾经转进过这个钱包、现在不在的名字（卖掉 / 转走 / 挂在市场）：页面空列表时用来解释「名字去哪了」
   const everIn = {};
   xf.l.forEach((l) => { if (l[1] && l[1][3] && l[1][2] && "0x" + l[1][2].slice(26).toLowerCase() === a) everIn[l[1][3].toLowerCase()] = 1; });
-  const moved = Object.keys(everIn).filter((id) => owner[id] !== a && label[id] && !banned(label[id])).map((id) => ({ label: label[id], to: owner[id] }));
-  // gk = 这次创世编号表读到了没有：读到了页面才敢把没编号的名字标成「普通域名」
-  const res = Response.json({ a, list, moved, gk: Object.keys(g).length ? 1 : 0, to: xf.to, at: Date.now() }, { headers: { "cache-control": "public, max-age=10" } });
+  const moved = Object.keys(everIn).filter((id) => owner[id] !== a && label[id] && !banned(label[id])).map((id) => ({ t: tld, label: label[id], to: owner[id] }));
+  return { list, moved, gk: Object.keys(g).length ? 1 : 0, to: xf.to };
+}
+
+export async function onRequestGet(ctx) {
+  const u = new URL(ctx.request.url), a = (u.searchParams.get("a") || "").toLowerCase();
+  const tParam = (u.searchParams.get("t") || "ailgns").toLowerCase();
+  const tlds = tParam === "all" ? ["ailgns", "anubis"] : (REGS[tParam] ? [tParam] : ["ailgns"]);
+  if (!/^0x[0-9a-f]{40}$/.test(a)) return new Response("bad", { status: 400 });
+  const cache = caches.default, ck = new Request("https://ailgns.dev/api/name-owned?a=" + a + "&t=" + tlds.join(","));
+  const hit = await cache.match(ck);
+  if (hit) return hit;
+  const parts = await Promise.all(tlds.map((t) => loadOne(u, a, t)));
+  if (!parts[0]) return new Response("no data", { status: 503 });
+  const list = [], moved = [];
+  let gk = 0, to = 0;
+  parts.forEach((p, i) => {
+    if (!p) return;
+    list.push(...p.list);
+    moved.push(...p.moved);
+    if (tlds[i] === "ailgns" && p.gk) gk = 1;
+    if (p.to > to) to = p.to;
+  });
+  list.sort((p, q) => (p.t === q.t ? 0 : p.t === "ailgns" ? -1 : 1) || (p.no || 1e9) - (q.no || 1e9));
+  const res = Response.json({ a, list, moved, gk, to, at: Date.now() }, { headers: { "cache-control": "public, max-age=10" } });
   ctx.waitUntil(cache.put(ck, res.clone()));
   return res;
 }

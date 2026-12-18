@@ -5,7 +5,11 @@ import { rpcFetchSlow } from "../../lib/rpcfetch.js";
 import { RPCS } from "../../lib/teamlib.js";
 import { banned } from "../../lib/ban.js";
 
-const NAMES = "0xbc408e9d7350967e7247c917a086cb4ece0ed988", START = 18161697, T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a";
+const REG_CFG = {
+  ailgns: { addr: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", start: 18161697, kvKey: "nm:gen", hasPool: true },
+  anubis: { addr: "0x34c0d64107c305944be39a980f954808793d357d", start: 21925378, kvKey: "nm:gen:anubis", hasPool: false }
+};
+const T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a";
 // 🔥 站长 2026-11-09 定：烧进黑洞地址的名字永久移出创世表——一年到期 + 宽限后被人重新注册，也不算创世、没有编号。编号留在 x 里（销毁核对 / 销毁记录要用）
 const T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef", DEAD64 = "0x" + "000000000000000000000000000000000000dead".padStart(64, "0");
 const GENESIS = 10000, STEP = 5000, MAX_RANGES = 40, FRESH = 30e3;
@@ -31,14 +35,14 @@ async function batch(calls) {
   throw err;
 }
 // 注册日志：和 /api/name-logs 共用同一份 KV 快照（nmlogs:<合约>:a15b6603），只补最新的块
-async function regLogs(kv) {
-  const key = "nmlogs:" + NAMES + ":" + T_REG.slice(2, 10);
-  const c = (await kv.get(key, "json")) || { to: START - 1, l: [] };
+async function regLogs(kv, cfg) {
+  const key = "nmlogs:" + cfg.addr + ":" + T_REG.slice(2, 10);
+  const c = (await kv.get(key, "json")) || { to: cfg.start - 1, l: [] };
   const latest = parseInt(await rpc("eth_blockNumber", []), 16), ranges = [];
   for (let b = c.to + 1; b <= latest && ranges.length < MAX_RANGES; b += STEP) ranges.push([b, Math.min(latest, b + STEP - 1)]);
   if (ranges.length) {
     for (let i = 0; i < ranges.length; i += 4) {
-      const got = await Promise.all(ranges.slice(i, i + 4).map((r) => rpc("eth_getLogs", [{ address: NAMES, fromBlock: "0x" + r[0].toString(16), toBlock: "0x" + r[1].toString(16), topics: [T_REG] }])));
+      const got = await Promise.all(ranges.slice(i, i + 4).map((r) => rpc("eth_getLogs", [{ address: cfg.addr, fromBlock: "0x" + r[0].toString(16), toBlock: "0x" + r[1].toString(16), topics: [T_REG] }])));
       got.forEach((x) => x.forEach((l) => c.l.push([parseInt(l.blockNumber, 16), l.topics, l.data])));
     }
     c.to = ranges[ranges.length - 1][1];
@@ -46,8 +50,8 @@ async function regLogs(kv) {
   }
   return { l: c.l, latest };
 }
-async function build(kv) {
-  const { l, latest } = await regLogs(kv);
+async function build(kv, cfg) {
+  const { l, latest } = await regLogs(kv, cfg);
   const seen = {}, list = [], g = {};
   for (const x of l) { const id = x[1][1]; if (!seen[id] && BigInt("0x" + x[2].slice(66, 130)) > 0n && list.length < GENESIS) { seen[id] = 1; list.push(x); g[id.slice(2)] = list.length; } }
   // 📊 全部域名累计注册数（创世 + 普通，同一个名字过期后被重新注册只算一次）。群播报用：以前播报读 n，创世 1 万个卖完后一直停在 10,000（站长 2026-11-22）
@@ -63,21 +67,24 @@ async function build(kv) {
   const recent = last.map((x, i) => ({ nm: decStr(x[2]), ago: now - parseInt(t[i + 1].timestamp, 16), no: list.indexOf(x) + 1 })).filter((r) => r.nm && !HIDDEN_NAMES[r.nm] && !banned(r.nm));
   const noOf = new Map(list.map((x, i) => [x, i + 1])); // 是创世的带编号，普通域名是 0
   const newest = lastAll.map((x, i) => ({ nm: decStr(x[2]), ago: now - parseInt(t[last.length + i + 1].timestamp, 16), no: noOf.get(x) || 0 })).filter((r) => r.nm && !HIDDEN_NAMES[r.nm] && !banned(r.nm)).slice(0, 10);
-  const xf = (await kv.get("nmlogs:" + NAMES + ":" + T_XFER.slice(2, 10), "json")) || { l: [] }, x = {};
+  const xf = (await kv.get("nmlogs:" + cfg.addr + ":" + T_XFER.slice(2, 10), "json")) || { l: [] }, x = {};
   for (const t of xf.l) if (t[1] && t[1][2] && t[1][2].toLowerCase() === DEAD64 && t[1][3]) { const k = t[1][3].toLowerCase().slice(2); if (g[k]) { x[k] = g[k]; delete g[k]; } }
   let pool = null; // 奖池钱包的 DAI 余额（Anubis 上 DAI 是原生币）；读不到就不给，页面自己再读
-  if (GEN_POOL && list.length >= GENESIS) { try { pool = Number(BigInt(await rpc("eth_getBalance", [GEN_POOL, "latest"])) / 10n ** 16n) / 100; } catch (e) { pool = null; } }
+  if (cfg.hasPool && GEN_POOL && list.length >= GENESIS) { try { pool = Number(BigInt(await rpc("eth_getBalance", [GEN_POOL, "latest"])) / 10n ** 16n) / 100; } catch (e) { pool = null; } }
   return { n: list.length, total, day, recent, newest, g, x, burned: Object.keys(x).length, pool, at: Date.now(), latest };
 }
 export async function onRequestGet(ctx) {
   const kv = ctx.env.TEAM_KV;
   if (!kv) return new Response("no kv", { status: 503 });
-  const cache = caches.default, ck = new Request("https://ailgns.dev/api/name-genesis");
+  const u = new URL(ctx.request.url);
+  const tld = (u.searchParams.get("t") || "ailgns").toLowerCase();
+  const cfg = REG_CFG[tld] || REG_CFG.ailgns;
+  const cache = caches.default, ck = new Request("https://ailgns.dev/api/name-genesis" + (cfg === REG_CFG.ailgns ? "" : "?t=" + tld));
   const hit = await cache.match(ck); if (hit) return hit;
-  let cur = await kv.get("nm:gen", "json");
-  const store = (o) => kv.put("nm:gen", JSON.stringify(o), { expirationTtl: 3600 }).catch(() => {});
-  if (!cur) { cur = await build(kv); ctx.waitUntil(store(cur)); }
-  else if (Date.now() - cur.at > FRESH) ctx.waitUntil(build(kv).then(store).catch(() => {})); // 先给旧的，后台重算
+  let cur = await kv.get(cfg.kvKey, "json");
+  const store = (o) => kv.put(cfg.kvKey, JSON.stringify(o), { expirationTtl: 3600 }).catch(() => {});
+  if (!cur) { cur = await build(kv, cfg); ctx.waitUntil(store(cur)); }
+  else if (Date.now() - cur.at > FRESH) ctx.waitUntil(build(kv, cfg).then(store).catch(() => {})); // 先给旧的，后台重算
   const res = json(cur);
   ctx.waitUntil(cache.put(ck, res.clone()));
   return res;

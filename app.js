@@ -1355,7 +1355,7 @@
     return '<nav class="ad-nav" aria-label="后台导航"' + (opts.id ? ' id="' + esc(opts.id) + '"' : "") + (opts.hidden ? " hidden" : "") + ">" + (opts.hidden ? "" : inner) + "</nav>";
   }
   var LP_VAULT = "0x5b4946b040d1cc4730a54949c51bbdb622258389";
-  var NAME_REGS = { ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" };
+  var NAME_REGS = { ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", anubis: "0x34c0d64107c305944be39a980f954808793d357d", lgns: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3" };
   function abiStr(s) {
     var b = new TextEncoder().encode(s), h = "";
     for (var i = 0; i < b.length; i++) h += b[i].toString(16).padStart(2, "0");
@@ -1379,7 +1379,7 @@
     d = String(d || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
     if (!d) return null;
     if (d.indexOf(".") < 0) d = d + ".ailgns";
-    var m = d.match(/^([a-z0-9\u4e00-\u9fff-]{2,32})\.(ailgns|lgns)$/);
+    var m = d.match(/^([a-z0-9\u4e00-\u9fff-]{2,32})\.(ailgns|anubis|lgns)$/);
     return m ? { label: m[1], tld: m[2], full: m[1] + "." + m[2], reg: NAME_REGS[m[2]] } : null;
   }
   // 🛡️ 链上双向核验：resolve(domain) === vault 且 nameOf(vault) === domain（防转错/防域名与地址不一致）
@@ -1406,10 +1406,13 @@
     }
     return rpcMany([
       ["eth_call", [{ to: NAME_REGS.ailgns, data: "0xf5c57382" + pad(v) }, "latest"]],
+      ["eth_call", [{ to: NAME_REGS.anubis, data: "0xf5c57382" + pad(v) }, "latest"]],
       ["eth_call", [{ to: NAME_REGS.lgns,   data: "0xf5c57382" + pad(v) }, "latest"]]
     ]).then(function (rs) {
-      var l1 = decAbiStr(rs[0]).trim().toLowerCase(), l2 = decAbiStr(rs[1]).trim().toLowerCase();
-      var pick = l1 ? { label: l1, tld: "ailgns", reg: NAME_REGS.ailgns } : (l2 ? { label: l2, tld: "lgns", reg: NAME_REGS.lgns } : null);
+      var l1 = decAbiStr(rs[0]).trim().toLowerCase(), l2 = decAbiStr(rs[1]).trim().toLowerCase(), l3 = decAbiStr(rs[2]).trim().toLowerCase();
+      var pick = l1 ? { label: l1, tld: "ailgns", reg: NAME_REGS.ailgns }
+        : (l2 ? { label: l2, tld: "anubis", reg: NAME_REGS.anubis }
+        : (l3 ? { label: l3, tld: "lgns", reg: NAME_REGS.lgns } : null));
       if (!pick) return { ok: true, mode: "addr_only", vault: v, domain: "", resolved: v, primaryDomain: "", forwardOk: true, reverseOk: false, reason: "" };
       var full = pick.label + "." + pick.tld;
       return call(pick.reg, "0x461a4478" + abiStr(pick.label)).then(function (rh) {

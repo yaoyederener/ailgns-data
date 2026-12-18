@@ -201,3 +201,19 @@ DAI 和手续费收款地址同上表。2026-11-02 核对：两份合约的链�
   - 5%（`500 bps`）平台抽水直达 `FEE_RECIPIENT`，且硬封顶不超过输家池（`fee <= losingPool`），数学保证任何极端一边倒盘口赢家永不因抽水倒亏本金；单边、零外部玩家、流局取消或超过 `resolveTime + 24h` 未揭晓时严格 0% 抽水、100% 退还本金；
   - 正常结算窗口 `[resolveTime, resolveTime + 24h)` 与免许可 `refundExpired` 严格互斥；无任何 `withdraw/rescue` 挪用资金函数，防重入、拒收原生币、出入账严格校验余额差额；
   - 已通过三家独立模型（ChatGPT / Grok / Claude）L2 高危全票盲审（3/3 APPROVE，0 REJECT，0 BLOCKER，签章 `3acc2da67901`），并在 Anubis 主网实盘状态通过全币种 `eth_simulateV1` 正反攻防与极端一边倒/超时竞态验证。
+
+
+## .anubis 官方防冒充域名与市场合约 AnubisNames / AnubisNameMarket（Anubis，2026-12-17）
+
+| 合约 | 地址（Anubis 链，链 ID 6714） | 部署区块 | 部署交易 |
+|---|---|---|---|
+| .anubis 域名注册 [`AnubisNames.sol`](AnubisNames.sol) | `0x34c0d64107c305944be39a980f954808793d357d` | `21925378` | `0xd4753c8edd12b53b7a6fecce2f21ce05dee703376a8ff40de90d2395a10e3b5c` |
+| .anubis 域名市场 [`AnubisNameMarket.sol`](AnubisNameMarket.sol) | `0xc72b68704225a62e5349ed0a97cbc1289e33a191` | `21925379` | `0x5df7b72b477c7bc956ce0616f83012534661b9e462c1b7576c32455135ddd3b3` |
+
+- 编译：solc `0.8.26+commit.8a97fa7a`，优化开启 200 runs，EVM 版本 `paris`；标准输入与产物同目录（`AnubisNames.standard-input.json` / `AnubisNames.json`、`AnubisNameMarket.standard-input.json` / `AnubisNameMarket.json`）
+- 构造参数：
+  - `AnubisNames`：`tokens = [DAI 0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14, AiLGNS 0x256EdB652db43E721EC6A12B6b51b6967D3bb8cB, AiLGNS/DAI Pair 0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0]`，`payee = 0x99f47ca8e7ed873e01a337aefc5b75f5328d2da3`（回购分账合约），`reserve = 0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6`，预铸 30 个官方防冒充保留名（100 年）
+  - `AnubisNameMarket`：`nft_ = 0x34c0d64107c305944be39a980f954808793d357d`，`dai_ = 0x83fd06F0846d9D90B3016bF670Efe2E0B11cDe14`，`feeRecipient_ = 0x99f47ca8e7ed873e01a337aefc5b75f5328d2da3`（买家 3% 手续费，卖家 0 费，无管理员，不可升级）
+- 安全加固与实盘验证：
+  - `AnubisNames`：沿用与 `.ailgns` 完全一致的按长度定价标准（英文 3 位 640 / 4 位 160 / 5 位+ 5 DAI，中文 2 字 50 / 3 字+ 5 DAI，1–100 年，90 天宽限期），移除高税 LGNS 付款，升级为 30 分钟–24 小时双槽 Uniswap V2 TWAP 叠加现货价取高与 50,000 DAI 底池下限，严格校验收款合约到账差额，过户自动清理原主域名指向；
+  - `AnubisNameMarket`：禁用无特定资产限定的通用买单（`BIDS_DISABLED`），挂单到期时间强制不超过域名到期日（杜绝宽限期续费套利），挂单托管期间自动清零指向地址，采用 `activeSellOrder` 槽位防止过期重注没收；通过 Claude Fable 5.2 与 Meta Muse Wonder 核心审计并完成 Anubis 主网 5 区块 `eth_simulateV1` 全链路攻防仿真与部署后只读核验。

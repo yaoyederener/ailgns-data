@@ -118,6 +118,7 @@ const SEL = {
 };
 const NAME_REGS = {
   ailgns: "0xbc408e9d7350967e7247c917a086cb4ece0ed988",
+  anubis: "0x34c0d64107c305944be39a980f954808793d357d",
   lgns:   "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3"
 };
 
@@ -145,7 +146,7 @@ function parseDomainInput(raw) {
   let d = String(raw || "").trim().toLowerCase().replace(/^\.+|\.+$/g, "");
   if (!d) return null;
   if (!d.includes(".")) d = d + ".ailgns";
-  const m = d.match(/^([a-z0-9\u4e00-\u9fff-]{2,32})\.(ailgns|lgns)$/);
+  const m = d.match(/^([a-z0-9\u4e00-\u9fff-]{2,32})\.(ailgns|anubis|lgns)$/);
   return m ? { label: m[1], tld: m[2], full: m[1] + "." + m[2], reg: NAME_REGS[m[2]] } : { bad: true, raw: d };
 }
 

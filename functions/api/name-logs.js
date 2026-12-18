@@ -3,8 +3,16 @@
 // GET ?a=<合约地址>&t=<事件 topic> → { to: 读到的区块, l: [[区块, topics, data], …] }（和 names.js 里 logs() 本地缓存同一格式）
 import { RPCS } from "../../lib/teamlib.js";
 
-const NAMES = { "0xbc408e9d7350967e7247c917a086cb4ece0ed988": 18161697, "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3": 18161710 };
-const OTC = { "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 18161697, "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 18161710 };
+const NAMES = {
+  "0xbc408e9d7350967e7247c917a086cb4ece0ed988": 18161697,
+  "0x34c0d64107c305944be39a980f954808793d357d": 21925378,
+  "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3": 18161710
+};
+const OTC = {
+  "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e": 18161697,
+  "0xc72b68704225a62e5349ed0a97cbc1289e33a191": 21925379,
+  "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d": 18161710
+};
 const NAME_SWEEP = "0xdcf7429615615d02bf77d30ea6fa2e19cdd03a8e", NAME_SWEEP_START = 21513929;
 const T_REG = "0xa15b66031269f1c32be8db1e4353108dc76c84574a7c6697527e431ad921462a";
 const T_XFER = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef";

@@ -44,6 +44,7 @@ export const MARKETS = [
   { key: "nft", sym: "AWAKE NFT", chain: "Anubis", nft: true, otc: "0x8c67912b3ed44f4512c2f22b7b2263f6659396ed", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev", pd: 2, kv: "otcw:nft:", deploy: 18008025, link: "https://ailgns.dev" },
   // 域名市场（同一份 AwakeNftEscrow 代码）：成交通知里显示名字（从域名合约 labelOf 读），不显示编号
   { key: "nm_ailgns", sym: ".ailgns 域名", kind: "域名", chain: "Anubis", nft: true, otc: "0xcb3670db84ec9e9dd8c9f341e461c29e4e789a7e", names: "0xbc408e9d7350967e7247c917a086cb4ece0ed988", tld: "ailgns", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev", pd: 2, kv: "otcw:nma:", deploy: 18161704, link: "https://ailgns.dev" },
+  { key: "nm_anubis", sym: ".anubis 域名", kind: "域名", chain: "Anubis", nft: true, otc: "0xc72b68704225a62e5349ed0a97cbc1289e33a191", names: "0x34c0d64107c305944be39a980f954808793d357d", tld: "anubis", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev", pd: 2, kv: "otcw:nmb:", deploy: 21925379, link: "https://ailgns.dev" },
   { key: "nm_lgns", sym: ".lgns 域名", kind: "域名", chain: "Anubis", nft: true, otc: "0x2894d4fe8788140ee7e48e6dcbaa2e8d987ef64d", names: "0x93af23fe74e5180f54f0996fa6bb6c157775f7f3", tld: "lgns", dec: 0, rpcs: RPCS, tx: "https://ailgns.dev", pd: 2, kv: "otcw:nml:", deploy: 18161717, link: "https://ailgns.dev" },
 ].filter((m) => m.otc);
 const SITE = "https://ailgns.dev";
