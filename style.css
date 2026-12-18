@@ -17574,8 +17574,40 @@ body.names-lux .nm-my-give {
   color: #ffffff !important;
   font-weight: 700;
 }
-body.names-lux .nm-ob-b { color: var(--nmx-ok) !important; font-weight: 700; }
-body.names-lux .nm-ob-s { color: var(--nmx-gold) !important; font-weight: 700; }
+body.names-lux .nm-ob-b {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(66, 219, 164, .14);
+  border: 1px solid rgba(66, 219, 164, .32);
+  color: var(--nmx-ok) !important;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+body.names-lux .nm-ob-s {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(245, 197, 66, .14);
+  border: 1px solid rgba(245, 197, 66, .34);
+  color: var(--nmx-gold) !important;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+body.names-lux .nm-otbl .nm-op b {
+  font-family: var(--nmx-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--nmx-gold);
+}
+body.names-lux .nm-otbl .nm-ot,
+body.names-lux .nm-otbl .nm-obk {
+  font-family: var(--nmx-mono);
+  font-variant-numeric: tabular-nums lining-nums;
+}
 
 /* 页脚与折叠风险提示（无缝深空黑紫） */
 body.names-lux #risk.risk-note {
@@ -17848,6 +17880,97 @@ body.names-lux footer.foot .debox-group {
     background: rgba(255, 255, 255, .04) !important;
     border-color: rgba(255, 255, 255, .08) !important;
   }
+  /* 手机端域名订单查询（在挂订单 + 历史成交）：独立玻璃卡片，彻底消除文字重叠与对方徽章截断 */
+  body.names-lux .nm-otbl {
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+  }
+  body.names-lux .nm-otbl tr {
+    background: rgba(15, 13, 28, .90) !important;
+    border: 1px solid rgba(255, 255, 255, .08) !important;
+    border-radius: 14px !important;
+    padding: 12px 14px !important;
+    margin: 0 0 10px !important;
+    box-shadow: none !important;
+  }
+  body.names-lux .nm-otbl td {
+    padding: 0 !important;
+    border: 0 !important;
+    min-width: 0 !important;
+    background: transparent !important;
+  }
+  body.names-lux .nm-otbl.nm-ftbl tr {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto !important;
+    gap: 8px 10px !important;
+    align-items: center !important;
+  }
+  body.names-lux .nm-otbl.nm-ftbl td.nm-od {
+    grid-column: 1 !important;
+    grid-row: 1 !important;
+    font-size: 15.5px !important;
+    line-height: 1.3;
+    white-space: normal !important;
+    overflow-wrap: anywhere;
+  }
+  body.names-lux .nm-otbl.nm-ftbl td.nm-os {
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    text-align: right;
+  }
+  body.names-lux .nm-otbl.nm-ftbl td.nm-op {
+    grid-column: 1 !important;
+    grid-row: 2 !important;
+    font-size: 16px !important;
+  }
+  body.names-lux .nm-otbl.nm-ftbl td.nm-ot {
+    grid-column: 2 !important;
+    grid-row: 2 !important;
+    font-size: 12px !important;
+    color: var(--nmx-muted) !important;
+    white-space: nowrap;
+    text-align: right;
+  }
+  body.names-lux .nm-otbl.nm-ftbl td.nm-oo {
+    grid-column: 1 / -1 !important;
+    grid-row: 3 !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px !important;
+    border-top: 1px solid rgba(255, 255, 255, .07) !important;
+    font-size: 12.5px !important;
+  }
+  body.names-lux .nm-otbl.nm-ftbl td.nm-oo::before {
+    content: "对方";
+    color: var(--nmx-muted);
+    font-size: 12px;
+    flex: none;
+  }
+  body.names-lux .nm-otbl.nm-ftbl td.nm-oo .gn-nm {
+    max-width: calc(100% - 40px);
+    min-width: 0;
+  }
+  body.names-lux .nm-otbl.nm-ftbl td.nm-obk {
+    grid-column: 1 / -1 !important;
+    grid-row: 4 !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px !important;
+    color: var(--nmx-muted) !important;
+  }
+  body.names-lux .nm-otbl.nm-ftbl td.nm-obk::before {
+    content: "链上凭证";
+    color: var(--nmx-muted);
+    font-size: 11.5px;
+    flex: none;
+  }
+
   /* 手机端移除右下角固定悬浮客服，改由页内 44×44 入口唤起，彻底零遮挡商品卡与按钮 */
   body.names-lux main.wrap { padding-bottom: 28px; }
   body.names-lux .cb-fab,
@@ -18486,8 +18609,17 @@ html:not(.night) body.names-lux .nm-my-give {
   border: 1px solid #d9ccfa !important;
   color: #5b21b6 !important;
 }
-html:not(.night) body.names-lux .nm-ob-b { color: #087558 !important; }
-html:not(.night) body.names-lux .nm-ob-s { color: #8d5d16 !important; }
+html:not(.night) body.names-lux .nm-ob-b {
+  background: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #087558 !important;
+}
+html:not(.night) body.names-lux .nm-ob-s {
+  background: #fff8e6 !important;
+  border-color: #e6c677 !important;
+  color: #8d5d16 !important;
+}
+html:not(.night) body.names-lux .nm-otbl .nm-op b { color: #8d5d16 !important; }
 
 /* 白天折叠风险提示与页脚 */
 html:not(.night) body.names-lux #risk.risk-note {
@@ -18542,5 +18674,30 @@ html:not(.night) body.names-lux footer.foot .debox-group {
   html:not(.night) body.names-lux .nm-fx-top > summary {
     background: #ffffff !important;
     border-color: #e6e1f2 !important;
+  }
+  html:not(.night) body.names-lux .nm-otbl {
+    background: transparent !important;
+    border: 0 !important;
+    overflow: visible !important;
+  }
+  html:not(.night) body.names-lux .nm-otbl tr {
+    background: #ffffff !important;
+    border: 1px solid #e6e1f2 !important;
+    box-shadow: 0 2px 10px rgba(50, 22, 98, .04) !important;
+  }
+  html:not(.night) body.names-lux .nm-otbl td {
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+  }
+  html:not(.night) body.names-lux .nm-otbl.nm-ftbl td.nm-oo {
+    padding-top: 8px !important;
+    border-top: 1px solid #f0edf7 !important;
+  }
+  html:not(.night) body.names-lux .nm-otbl.nm-ftbl td.nm-ot,
+  html:not(.night) body.names-lux .nm-otbl.nm-ftbl td.nm-obk,
+  html:not(.night) body.names-lux .nm-otbl.nm-ftbl td.nm-oo::before,
+  html:not(.night) body.names-lux .nm-otbl.nm-ftbl td.nm-obk::before {
+    color: #655d78 !important;
   }
 }
