@@ -20,29 +20,21 @@
       var str = String(Math.max(0, n | 0)).padStart(4, "0");
       return str.split("").map(function (d, i) { return (str.length - i === 3 && i ? '<em class="gc-sep">,</em>' : "") + '<span class="gc-d">' + d + "</span>"; }).join("");
     }
-    // 站长 2026-11-09：整页（实况 + 按钮 + 规则）也嵌到域名页注册卡下面做清晰提醒 → render(root, full)；full=false 时不带「去注册」按钮和「刚刚注册」列表
-    // 站长 2026-11-11：客户反映红按钮有诱导感、不知道怎么操作 → 红按钮上方加「只给已中奖的人用 + 4 步怎么做」（两处共用）
-    var HOW = "<div class=\"scam-warn\"><b>🚨 警惕骗子：领奖全程在这个网页上自助完成，不需要任何「客服」帮忙</b><ul><li>官方<b>不会私聊你</b>，更不会「指导你领奖」。你在群里说完中奖，马上来私聊你的，就是骗子。</li><li><b>绝不要</b>把助记词、私钥告诉任何人；不要屏幕共享、不要装对方发来的软件。</li><li>领奖<b>不用先转账</b>，没有手续费、保证金、税、「解冻费」。让你先打钱的，就是骗子。</li><li>只认 <b>ailgns.dev</b> 这个网址。别人发来的链接、二维码、「领奖页面」一律不要点、不要授权。</li></ul><small>奖金由机器人自动发到中奖的钱包，没有任何人工环节需要你配合。</small></div>" + '<div class="gs-how"><b>👇 下面红色按钮，只给已经中奖的人用</b><ol>' +
-      '<li>先查有没有中奖：<a href="#/oracle/result">点这里看揭晓结果 ›</a>。结果里有你的名字或钱包，后面写着「等中奖人销毁」，才需要烧。</li>' +
-      '<li>中奖了，点红色按钮，连<b>中奖的那个钱包</b>。</li>' +
-      '<li>选一枚创世名，点「销毁这枚」，在钱包里确认。钱包里没有创世名，再去域名市场买一枚。</li>' +
-      '<li>烧完后回到对应活动页（预言家 / 周榜），完成第二步<b>「邀请 3 人进 DeBox 二群并提交好友群昵称」</b>，站长人工核对通过后机器人自动发奖。</li></ol>' +
-      '<p>没中奖的：不用点、不用买、不用烧。</p></div>';
+    // 站长 2026-12-17：中奖用户已在活动领奖引导页（#/oracle、#/weekly）与中奖通知里看到防骗提示和引导；
+    // 域名页（full=false）不再嵌入整张「中奖销毁领奖 / 警惕骗子」卡片，仅保留「创世域名销毁统计」；
+    // 独立销毁页（#/genesis，full=true）去掉重复的「警惕骗子」和 4 步说明框，只留实际销毁按钮与一句话防误点提示。
     var seq = 0;
     function render(root, full) {
       rid = "r" + (++seq); lastLeft = null;
       clearInterval(timer); timer = setInterval(function () { if (!document.body.contains(root) || !root.querySelector("#gs-bn")) { clearInterval(timer); return; } load(); }, 15000); // 接口缓存 15 秒，跟着刷；容器没了就停
-      // 站长 2026-11-21（1 万枚已全部注册完）：「创世域名销毁进行中」那张铸造实况卡删掉（翻牌数字、已铸造 VS 还能注册、进度条、今天新铸都没用了）；
-      // 销毁统计提到最上面，只留两个高亮大数字：已销毁、剩余创世域名，「还能注册」删掉。
-      // 中奖的人销毁领奖的按钮必须留着（删了就没法领奖），放在统计下面单独一张卡。
       root.innerHTML =
         '<section class="card gs-burned"><div class="gc-top"><h2>🔥 创世域名销毁统计</h2><span class="gc-live"><i></i>链上实时</span></div>' +
         '<div class="gs-bstats two"><div class="gs-bs hot"><small>🔥 已销毁</small><b id="gs-bn">—</b><span>永久消失</span></div><div class="gs-bs keep"><small>🌟 剩余创世域名</small><b id="gs-bleft">—</b><span>限量 10,000 − 已销毁</span></div></div>' +
         '<p class="gs-bcap">销毁记录（点「账本」看链上那笔）</p><ul class="gs-recent gs-blist" id="gs-blist"><li class="muted">读取中…</li></ul></section>' +
-        '<section class="card gs-hero"><div class="gc-top"><h3>🏆 中奖的人在这里销毁领奖</h3></div>' +
+        (full ? '<section class="card gs-hero"><div class="gc-top"><h3>🏆 中奖的人在这里销毁领奖</h3></div>' +
         '<p class="muted"><b>中奖领钱的人，必须先销毁 1 枚创世名。</b>烧自己手里的，或去域名市场任意买一枚来烧都行。<b>中奖后 3 天内不销毁，视为放弃领奖。</b></p>' +
         '<div class="gs-act"><a class="nm-go gs-ghost" href="#/names/otc">🛒 已中奖、没有创世名？去买一枚</a>' +
-        HOW + '<button type="button" class="nm-go gs-off gs-on gs-burn">🔥 中奖的人点这里销毁领奖<small>没中奖的不用点</small></button><p class="gs-bwarn">⚠️ 风险提示：<b>中奖后再来烧，没中奖不要烧</b>。烧掉不退、不补偿，也不会因此多发奖。</p></div><div class="gs-burn-box"></div></section>' +
+        '<button type="button" class="nm-go gs-off gs-on gs-burn">🔥 中奖的人点这里销毁领奖<small>没中奖的不用点</small></button><p class="gs-bwarn">⚠️ 风险提示：<b>中奖后再来烧，没中奖不要烧</b>。烧掉不退、不补偿，也不会因此多发奖。</p></div><div class="gs-burn-box"></div></section>' : "") +
         /* 站长 2026-11-26（看域名页）：「这里去掉，显得多余」→ 规则卡只在销毁页 #/genesis 出，嵌在域名页里的那份不出了 */
         (full ? '<section class="card gs-rule"><h3>📜 规则（大白话）</h3><ol>' +
         '<li><b>中奖要领钱，先烧 1 枚创世名。</b>烧 = 永久销毁，拿不回来；烧完机器人核对链上记录才发奖。<b>烧掉的名字以后谁再注册都不算创世</b>，编号永久作废。</li>' +
@@ -77,7 +69,7 @@
     // 不碰合约、不加权限：就是普通用户自己把 NFT 转给 0x…dEaD；机器人发奖前核对链上 Transfer→dEaD 记录，一枚只抵一次。钱包里没有就引导去市场买
     var DEAD = "0x000000000000000000000000000000000000dead";
     // 站长 2026-11-09：销毁界面也放到域名页铸造卡下方 → 抽成 html() + bind(root)，两个页面共用
-    function burnHtml() { return '<div class="gs-act">' + HOW + '<button type="button" class="nm-go gs-off gs-on gs-burn">🔥 中奖的人点这里销毁领奖<small>没中奖的不用点</small></button><p class="gs-bwarn">⚠️ 风险提示：<b>中奖后再来烧，没中奖不要烧</b>。烧掉不退、不补偿，也不会因此多发奖。</p></div><div class="gs-burn-box"></div>'; }
+    function burnHtml() { return '<div class="gs-act"><button type="button" class="nm-go gs-off gs-on gs-burn">🔥 中奖的人点这里销毁领奖<small>没中奖的不用点</small></button><p class="gs-bwarn">⚠️ 风险提示：<b>中奖后再来烧，没中奖不要烧</b>。烧掉不退、不补偿，也不会因此多发奖。</p></div><div class="gs-burn-box"></div>'; }
     function bindBurn(root) {
       if (!root) return;
       root.querySelectorAll(".gs-burn").forEach(function (bb) {
