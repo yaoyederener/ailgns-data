@@ -782,7 +782,11 @@
 
   function updateBalDom() {
     var wEl = g("cnh-wal-who");
-    if (wEl && account) wEl.textContent = accDomain ? (accDomain + " (" + shortAddr(account) + ")") : shortAddr(account);
+    if (wEl && account) {
+      var gn = accDomain && A.nameGen ? (A.nameGen(account) || A.nameGen(accDomain)) : 0;
+      if (accDomain && gn > 0 && A.nameHtml) wEl.innerHTML = A.nameHtml(account, accDomain, "", gn) + ' <span class="muted">(' + esc(shortAddr(account)) + ")</span>";
+      else wEl.textContent = accDomain ? (accDomain + " (" + shortAddr(account) + ")") : shortAddr(account);
+    }
     ["DAI", "AiLGNS", "LGNS"].forEach(function (sym) {
       var el = g("cnh-bal-" + sym);
       if (el) el.textContent = bals[sym] != null ? ("余额 " + fmtTok(bals[sym], sym)) : (account ? "读取中…" : "连接查看余额");

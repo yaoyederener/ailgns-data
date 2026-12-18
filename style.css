@@ -15986,3 +15986,292 @@ html.night .rsq-ai-deep { background: var(--rsq-soft); border-color: rgba(167, 1
   .rsq-top-act { width: 100%; gap: 8px; }
   .rsq-top-act button { flex: 1; }
 }
+
+/* 🌟 创世域名 · 版本 C 黑金黑卡（工单 #409，站长 2026-12-17 定案：全站 OTC 及各场景一眼区分创世 vs 普通蓝色域名） */
+.gn-nm {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 25px;
+  box-sizing: border-box;
+  padding: 2px 8px 2px 7px;
+  border-radius: 999px;
+  vertical-align: middle;
+  line-height: 1.32;
+  white-space: nowrap;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", sans-serif;
+  font-weight: 800;
+  letter-spacing: .01em;
+  text-decoration: none;
+  background: linear-gradient(135deg, #1d160c 0%, #342613 55%, #1c1409 100%);
+  border: 1px solid #d4a234;
+  box-shadow: 0 2px 6px rgba(112, 74, 10, .14), inset 0 1px 0 rgba(255, 235, 170, .2);
+  color: #f8d264;
+}
+.gn-nm::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 42%;
+  background: linear-gradient(90deg, transparent, rgba(255, 238, 176, .28), transparent);
+  transform: translateX(-160%) skewX(-20deg);
+  animation: gnSheen 4.2s ease-in-out infinite;
+  pointer-events: none;
+  will-change: transform;
+}
+@keyframes gnSheen {
+  0%, 60% { transform: translateX(-160%) skewX(-20deg); }
+  100% { transform: translateX(360%) skewX(-20deg); }
+}
+.gn-nm .gn-star {
+  display: inline-block;
+  flex: none;
+  font-size: 11.5px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .4));
+}
+.gn-nm .gn-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.gn-nm .gn-tail {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  white-space: nowrap;
+}
+.gn-nm .gn-txt,
+.gn-nm .gn-lbl,
+.gn-nm .gn-tld {
+  display: inline-block;
+  font-weight: 800;
+  background: linear-gradient(180deg, #ffe7a0 0%, #f5cc67 52%, #ffe6a0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+.gn-nm .gn-txt,
+.gn-nm .gn-lbl {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gn-nm .gn-tld { white-space: nowrap; }
+.gn-nm { gap: 0; }
+.gn-nm .gn-tail { margin-left: 0; }
+.gn-nm .gn-no {
+  display: inline-block;
+  flex: none;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 999px;
+  margin-left: 1px;
+  background: rgba(250, 208, 85, .15);
+  color: #ffe594;
+  border: 1px solid rgba(250, 208, 85, .42);
+  font-variant-numeric: tabular-nums;
+}
+/* 桌面端 OTC 挂单人列：黑金卡与商家等级芯片统一中线对齐（高度 24-26px） */
+table.book td[data-l="挂单人"] { vertical-align: middle; }
+table.book td[data-l="挂单人"] > span[data-a] { display: inline-flex; align-items: center; vertical-align: middle; }
+table.book td[data-l="挂单人"] .cred { display: inline-flex; align-items: center; min-height: 24px; vertical-align: middle; margin-left: 6px; }
+/* 账本顶部大标题 & 我的域名卡片 */
+.sc-head h2 .gn-nm { font-size: 18px; min-height: 34px; padding: 4px 12px 4px 10px; gap: 6px; }
+.sc-head h2 .gn-star { font-size: 15px; }
+.sc-head h2 .gn-no { font-size: 12px; padding: 3px 7px; }
+.sc-names a.gn-nm { padding: 5px 11px 5px 9px; background: linear-gradient(135deg, #1d160c 0%, #342613 55%, #1c1409 100%); color: #f8d264; }
+/* OTC 盘口 / 闪兑深度 / 荣耀榜 / 周榜 / 名人堂等容器精修 */
+.swp-pro .swp-dp-mk .gn-nm { min-height: 20px; font-size: 11px; padding: 1px 6px 1px 5px; gap: 0; }
+.swp-pro .swp-dp-mk .gn-main, .swp-pro .swp-dp-mk .gn-tail { gap: 3px; }
+.swp-pro .swp-dp-mk .gn-star { font-size: 10px; }
+.swp-pro .swp-dp-mk .gn-no { font-size: 9.5px; padding: 1px 4px; }
+.hn-p .gn-nm { font-size: 12.5px; padding: 2px 7px 2px 6px; gap: 0; }
+.hn-p .gn-main, .hn-p .gn-tail { gap: 3px; }
+.hn-p .gn-no { font-size: 10px; padding: 1.5px 4.5px; }
+.hn-hm { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.hn-hm small { color: #575074; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.wkb-who b[data-a] { overflow: visible; }
+/* 📱 手机端精修：OTC 商家行全宽免截断 + 荣耀榜等高金字塔领奖台与双行列表 + 客服贴左轻耳 0 遮挡 */
+@media (max-width: 760px) {
+  table.cards.book td.act { grid-row: 1 / span 3 !important; align-self: center; }
+  table.book td[data-l="挂单人"],
+  table.cards.book td:nth-child(7) {
+    grid-column: 1 / -1 !important;
+    grid-row: 4 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0;
+    overflow: visible !important;
+    white-space: normal !important;
+    padding-top: 7px;
+    border-top: 1px dashed #efe9ff;
+  }
+  table.book td[data-l="挂单人"] .cred,
+  table.cards.book td:nth-child(7) .cred { order: -1; flex: none; margin: 0 !important; min-height: 24px; }
+  table.book td[data-l="挂单人"] > *:not(.cred),
+  table.cards.book td:nth-child(7) > *:not(.cred) {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    overflow: visible;
+    white-space: normal;
+  }
+  table.book td[data-l="挂单人"] .gn-nm,
+  table.cards.book td:nth-child(7) .gn-nm {
+    max-width: 100%;
+    min-height: 26px;
+    font-size: 13px;
+    padding: 3px 9px 3px 7px;
+    gap: 0;
+    flex-wrap: wrap;
+    row-gap: 2px;
+  }
+  table.book td[data-l="挂单人"] .gn-txt,
+  table.cards.book td:nth-child(7) .gn-txt {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.25;
+  }
+  table.book td[data-l="挂单人"] .gn-lbl,
+  table.cards.book td:nth-child(7) .gn-lbl { overflow-wrap: anywhere; }
+  table.book td[data-l="挂单人"] .gn-no,
+  table.cards.book td:nth-child(7) .gn-no { flex: none; font-size: 10.5px; padding: 2px 5px; }
+}
+@media (max-width: 640px) {
+  /* 荣耀榜手机领奖台：冠军独占首行，亚季军 5 行等高 Grid，基线完全水平对齐、.ailgns 绝不拆断 */
+  .hn-podium { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: stretch; }
+  .hn-p { padding: 13px 10px; gap: 6px; align-items: center; }
+  .hn-p1 { order: -1; grid-column: 1 / -1; padding: 16px 14px; }
+  .hn-p2, .hn-p3 {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto auto;
+    justify-items: center;
+    align-items: center;
+    row-gap: 6px;
+    padding: 13px 10px;
+  }
+  .hn-p1 .hn-medal { font-size: 36px; }
+  .hn-p2 .hn-medal, .hn-p3 .hn-medal { font-size: 26px; }
+  .hn-pt { font-size: 13px; white-space: nowrap; }
+  .hn-p1 .hn-pt { font-size: 14px; }
+  .hn-pa { width: 100%; display: flex; justify-content: center; align-items: center; font-size: 13px; }
+  .hn-p1 .hn-pa { font-size: 14px; }
+  .hn-p2 .hn-pa, .hn-p3 .hn-pa { min-height: 60px; }
+  .hn-p2 .hn-pa > span[data-a], .hn-p3 .hn-pa > span[data-a] { width: 100%; display: flex; justify-content: center; }
+  .hn-p1 .gn-nm { max-width: 100%; font-size: 13.5px; padding: 4px 10px 4px 8px; gap: 0; }
+  .hn-p2 .gn-nm, .hn-p3 .gn-nm {
+    width: 100%;
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 6px;
+    border-radius: 13px;
+    font-size: 12px;
+    white-space: normal;
+  }
+  .hn-p2 .gn-main, .hn-p3 .gn-main {
+    max-width: 100%;
+    justify-content: center;
+    gap: 3px;
+  }
+  .hn-p2 .gn-star, .hn-p3 .gn-star { font-size: 11.5px; }
+  .hn-p2 .gn-lbl, .hn-p3 .gn-lbl {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+  }
+  .hn-p2 .gn-tail, .hn-p3 .gn-tail {
+    justify-content: center;
+    gap: 5px;
+  }
+  .hn-p2 .gn-tld, .hn-p3 .gn-tld {
+    font-size: 11px;
+    opacity: .9;
+  }
+  .hn-p2 .gn-no, .hn-p3 .gn-no {
+    font-size: 10px;
+    padding: 2px 5px;
+    margin-left: 0;
+  }
+  .hn-pv { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* 荣耀榜手机第 4-10 名两行网格：第一行名次 + 完整黑金卡，第二行段位 + 金额 */
+  .hn-list li {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) max-content;
+    align-items: center;
+    gap: 6px 8px;
+    padding: 11px 4px;
+  }
+  .hn-list .hn-n { grid-column: 1; grid-row: 1; width: 24px; font-size: 13.5px; }
+  .hn-list .hn-a { grid-column: 2 / 4; grid-row: 1; min-width: 0; }
+  .hn-list .hn-a .gn-nm { max-width: 100%; font-size: 13px; padding: 3px 9px 3px 7px; }
+  .hn-list .hn-tier { grid-column: 2; grid-row: 2; justify-self: start; }
+  .hn-list li > b { grid-column: 3; grid-row: 2; justify-self: end; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--purple-ink); }
+  /* 手机端客服贴左轻耳（仅占 0-26px 左留白边缘，彻底告别遮挡商家徽章/名次/段位，点开依然全屏客服） */
+  .cb { left: 0; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .cb-fab {
+    width: 26px;
+    height: 48px;
+    padding: 0;
+    border-radius: 0 12px 12px 0;
+    justify-content: center;
+    opacity: .9;
+    box-shadow: 2px 4px 12px rgba(73, 54, 255, .24);
+  }
+  .cb-fab svg { width: 16px; height: 16px; }
+  .cb-fab span, .cb-hide { display: none !important; }
+  .wrap { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+}
+/* 🌙 夜间模式保护：特异性高于 night.py 自动生成的 :where(html.night)，确保黑夜下依然是沉稳高级的黑金黑卡 */
+html.night .gn-nm,
+html.night .sc-names a.gn-nm {
+  background: linear-gradient(135deg, #1b140a 0%, #342612 55%, #1a1208 100%);
+  border-color: #dfae3f;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 235, 170, .24);
+  color: #f8d264;
+}
+html.night .gn-nm::after {
+  background: linear-gradient(90deg, transparent, rgba(255, 238, 176, .28), transparent);
+}
+html.night .gn-nm .gn-txt,
+html.night .gn-nm .gn-lbl,
+html.night .gn-nm .gn-tld {
+  background: linear-gradient(180deg, #ffecb0 0%, #f8d26a 52%, #ffeba8 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+}
+html.night .gn-nm .gn-no {
+  background: rgba(250, 208, 85, .16);
+  color: #ffe89c;
+  border-color: rgba(250, 208, 85, .44);
+}
+html.night .up { color: #38d382; }
+html.night .hn-hm small { color: #b8b0d8; }
+@media (prefers-reduced-motion: reduce) {
+  .gn-nm::after { animation: none !important; opacity: 0; }
+}

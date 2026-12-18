@@ -39,6 +39,7 @@
   function whoHtml(a) {
     var la = low(a);
     var nm = nmCache[la];
+    if (nm && A.nameHtml && A.nameGen && (A.nameGen(la) || A.nameGen(nm)) > 0) return A.nameHtml(la, nm, "", A.nameGen(la) || A.nameGen(nm));
     return nm ? ('<span class="tea-dnm">' + esc(nm) + "</span>") : esc(short(la));
   }
   function fillDomains(root) {

@@ -138,7 +138,7 @@ A.pages.square=function(rid){var tx=(location.hash.split("/")[2]||"").toLowerCas
 function buyHere(){stash();if(!A.useBundle){location.hash="#/names/batch";return;}
 A.useBundle("names").then(function(){if(!A.nm||!A.nm.setDaily||!A.namesBatch){location.hash="#/names/batch";return;}
 A.nm.setDaily(false);A.namesBatch.open({tickets:true,stay:true});},function(){location.hash="#/names/batch";});}
-var fxNm={};function whoLabel(a){var n=fxNm[a];return n?'<span class="fx-dnm">'+esc(n)+"</span>":esc(A.short?A.short(a):short(a));}
+var fxNm={};function whoLabel(a){var n=fxNm[a];if(!n)return esc(A.short?A.short(a):short(a));if(A.nameHtml&&A.nameGen&&(A.nameGen(a)||A.nameGen(n))>0)return A.nameHtml(a,n,"",A.nameGen(a)||A.nameGen(n));return'<span class="fx-dnm">'+esc(n)+"</span>";}
 function fillWho(root){if(!A.nameOf)return;Array.prototype.forEach.call(root.querySelectorAll("[data-fxa]"),function(e){var a=e.getAttribute("data-fxa");if(a in fxNm)return;fxNm[a]="";A.nameOf(a).then(function(n){fxNm[a]=n||"";if(n)Array.prototype.forEach.call(document.querySelectorAll('[data-fxa="'+a+'"]'),function(x){x.innerHTML=whoLabel(a);x.title=a;});},function(){delete fxNm[a];});});}
 function el(id){return document.getElementById(id);}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
@@ -369,5 +369,5 @@ A.pages.ainews=function(id){clearInterval(timer);A.app.innerHTML='<section class
 hold=false;var cached=null;try{cached=JSON.parse(localStorage.getItem(LS)||"null");}catch(e){}
 if(cached&&cached.list)draw(cached);fetch("/api/ainews").then(function(r){return r.json();}).then(function(d){if(!A.isCurrent(id))return;if(d&&d.list&&d.list.length){draw(d);try{localStorage.setItem(LS,JSON.stringify({at:d.at,list:d.list.slice(0,40)}));}catch(e){}}
 else if(!cached)draw(d);}).catch(function(){if(A.isCurrent(id)&&!cached)draw(null);});};})();}catch(e){console.error('[bundle] ainews.js',e);}
-;(window.AIL_LOADED=window.AIL_LOADED||{})["viptools"]="h1d476ccc4b";
-/*v:h1d476ccc4b*/
+;(window.AIL_LOADED=window.AIL_LOADED||{})["viptools"]="h84cb660d47";
+/*v:h84cb660d47*/

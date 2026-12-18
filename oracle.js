@@ -261,7 +261,7 @@
     // 提交预测
     html += '<section class="card or-form"><div class="card-head"><h2>✍️ 预测 ' + dayCn(d.round) + ' 晚上揭晓价</h2><span class="muted" id="or-cd"></span></div>' + meBox(d) + "</section>" + dailyCard(d) + kingsCard(d, potV) + playersCard(d);
     setTimeout(liveRank, 0);
-    setTimeout(function () { if (A.credFill) A.credFill(A.app); }, 0); // 🏅 贡献榜名字后面加「认证商家」等信誉标志（站长 2026-11-07）
+    setTimeout(function () { if (A.fillNames) A.fillNames(A.app); if (A.credFill) A.credFill(A.app); }, 0); // 🏅 贡献榜名字高亮创世域名 + 挂「认证商家」等信誉标志（站长 2026-11-07）
     setTimeout(countUp, 0);
     // 🔗 中奖查询直达（站长 2026-11-09）：客服给的链接 ailgns.dev/#/oracle/result 打开后直接滚到「揭晓结果」卡
     if (/^#\/oracle\/(result|win)/i.test(location.hash)) setTimeout(function () { var el = document.querySelector(".or-res"); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }, 80);

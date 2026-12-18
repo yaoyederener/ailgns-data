@@ -94,6 +94,7 @@
           : r.gn === 0 ? '<p class="bn-rk-g none">签到后名字已转走或挂到市场，现在钱包里没有创世域名</p>' : "") + "</li>";
     }).join("") + "</ol>" + (list.length > 10 ? '<button type="button" class="bn-rk-all" id="bn-rk-all">' + (rkAll ? "收起，只看前 10 名" : "再看后面 " + n(list.length - 10) + " 个钱包") + "</button>" : "") +
       (rk.w > list.length ? '<p class="note">榜上只列票数最多的 ' + n(list.length) + " 个钱包。</p>" : "");
+    if (A.fillNames) A.fillNames(box);
   }
   function loadRank() {
     if (!rk) { try { var c = JSON.parse(localStorage.getItem("bn:rk") || "null"); if (c && c.list) rk = c; } catch (e) {} }
@@ -310,7 +311,7 @@
         '<details class="bn-vf"><summary>怎么核对开奖是公平的？</summary><p>① 奖池满了先封榜：这一轮每个钱包多少票拍成快照（快照指纹 <span class="mono">' + esc(dd.snapHash) + "</span>）。② 指定一个当时还没出的区块（第 " + n(dd.seedBlock) + ' 号），等它出来，用它的哈希 <span class="mono">' + esc(dd.seed) + "</span> 当种子抽签。区块哈希谁都改不了，所以谁都没法挑结果。③ 按票抽第 k 份 = sha256(种子 + \":t:\" + k) 除以还能中的钱包的票数合计取余数，按快照里的顺序数票落到谁（中满 " + WIN_CAP + ' 份的钱包退出）；阳光普照第 j 个 = sha256(种子 + ":s:" + j) 除以按票没中的人数取余数。<a href="/api/bonus?snap=' + dd.r + '" target="_blank" rel="noopener">下载这一轮的快照 ↗</a>（每个钱包的票按千分之一票记），懂技术的可以自己算一遍。</p></details>';
     }
     box.hidden = !h;
-    if (box._h !== h) { box._h = h; box.innerHTML = h; }
+    if (box._h !== h) { box._h = h; box.innerHTML = h; if (A.fillNames) A.fillNames(box); }
   }
 
   function loadPool() {

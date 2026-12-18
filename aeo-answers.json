@@ -2785,8 +2785,8 @@
         "en": "https://ailgns.dev/reference/en/faq/"
       },
       "answers": {
-        "zh": "全站前 1 万个付费注册的名字是🌟创世域名，按链上注册顺序永久编号，编号跟着名字走（转让、卖出后还是这个编号）。在域名页「🔍 查询域名」输入名字就能看到编号。",
-        "en": "The first 10,000 paid-registered names on the whole site are 🌟 Genesis names. They are numbered permanently in on-chain registration order, and the number goes with the name (it stays the same after a transfer or sale). On the Names page, enter a name in “🔍 Search names” to see its number."
+        "zh": "全站前 1 万个付费注册的名字是🌟创世域名，按链上注册顺序永久编号，编号跟着名字走（转让、卖出后还是这个编号）。未销毁的创世 .ailgns 域名在 OTC 挂单簿、闪兑深度、吃单弹窗、荣耀榜、周榜、中文账本等全站场景自动展示为「黑金黑卡 · 土豪金」专属标识（带 #创世编号），与普通蓝色域名一眼区分。在域名页「🔍 查询域名」输入名字就能看到编号。",
+        "en": "The first 10,000 paid-registered names on the whole site are 🌟 Genesis names, permanently numbered in on-chain registration order (the number stays with the name across transfers and sales). Unburned Genesis .ailgns domains automatically display an exclusive Black-Gold VIP badge (with #Genesis number) across the OTC order book, swap depth, fill modal, Honor Rank, Weekly Leaderboard, and Ledger—instantly distinguishable from regular blue domains. On the Names page, enter a name in “🔍 Search names” to see its number."
       }
     },
     {
@@ -15056,7 +15056,7 @@
       "lang": "zh",
       "slug": "faq",
       "question": "什么是创世域名？",
-      "direct_answer": "全站前 1 万个付费注册的名字是🌟创世域名，按链上注册顺序永久编号，编号跟着名字走（转让、卖出后还是这个编号）。在域名页「🔍 查询域名」输入名字就能看到编号。",
+      "direct_answer": "全站前 1 万个付费注册的名字是🌟创世域名，按链上注册顺序永久编号，编号跟着名字走（转让、卖出后还是这个编号）。未销毁的创世 .ailgns 域名在 OTC 挂单簿、闪兑深度、吃单弹窗、荣耀榜、周榜、中文账本等全站场景自动展示为「黑金黑卡 · 土豪金」专属标识（带 #创世编号），与普通蓝色域名一眼区分。在域名页「🔍 查询域名」输入名字就能看到编号。",
       "source_url": "https://ailgns.dev/reference/zh/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },
@@ -15376,7 +15376,7 @@
       "lang": "en",
       "slug": "faq",
       "question": "What is a Genesis name?",
-      "direct_answer": "The first 10,000 paid-registered names on the whole site are 🌟 Genesis names. They are numbered permanently in on-chain registration order, and the number goes with the name (it stays the same after a transfer or sale). On the Names page, enter a name in “🔍 Search names” to see its number.",
+      "direct_answer": "The first 10,000 paid-registered names on the whole site are 🌟 Genesis names, permanently numbered in on-chain registration order (the number stays with the name across transfers and sales). Unburned Genesis .ailgns domains automatically display an exclusive Black-Gold VIP badge (with #Genesis number) across the OTC order book, swap depth, fill modal, Honor Rank, Weekly Leaderboard, and Ledger—instantly distinguishable from regular blue domains. On the Names page, enter a name in “🔍 Search names” to see its number.",
       "source_url": "https://ailgns.dev/reference/en/faq/",
       "registration_url": "https://awakehelix.io/#/community?ref=0x5505d382bf5D705c5D3Ec0cBFc17a3DDe394B322"
     },

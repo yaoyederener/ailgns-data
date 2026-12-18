@@ -166,7 +166,7 @@
           return '<li class="hn-r' + x.tier + '"><span class="hn-n">' + r + '</span><span class="hn-a">' + A.nameTag(x.a) + "</span>" + tierChip(x.tier) + "<b>" + dai(x.vol) + "</b></li>";
         });
         /* 站长 2026-11-15：名单太长，第 11 名以后折叠，点一下再展开 */
-        html = '<section class="card"><div class="hn-podium">' + podium + "</div>" + (rest.length ? '<ol class="hn-list">' + rest.slice(0, 7).join("") + "</ol>" : "") +
+        html = '<section class="card"><div class="hn-podium" data-nb="1">' + podium + "</div>" + (rest.length ? '<ol class="hn-list">' + rest.slice(0, 7).join("") + "</ol>" : "") +
           (rest.length > 7 ? '<details class="hn-fold"><summary>展开第 11–' + top.length + ' 名</summary><ol class="hn-list">' + rest.slice(7).join("") + "</ol></details>" : "") + "</section>";
       }
       // 名人堂
@@ -186,6 +186,7 @@
         "<li>✔ <b>认证商家</b>：第 21 名起、上周成交满 1,000 DAI</li><li><b>常客</b>：上周有成交，不满 1,000 DAI</li><li><b>新客</b>：上周没成交</li></ul>" +
         '<p class="muted">人不够 20 个时名额按顺序往下填，巨鲸永远有。查自己的钱包（📒 账本）能看到上周成交、名次和本周牌子。</p></section>';
       out.innerHTML = html;
+      if (A.fillNames) A.fillNames(out);
       // 名人堂 · 百万俱乐部：放在页面最顶上，人数从 0 开始挂出来，有人达到就展示
       var mb = document.getElementById("hn-milbox");
       if (mb) { mb.innerHTML = '<section class="card hn-milc"><div class="hn-mil-h"><b>👑 名人堂 · 百万俱乐部</b><span class="hn-mil-n">' + mil.length + ' <small>位</small></span></div>' +

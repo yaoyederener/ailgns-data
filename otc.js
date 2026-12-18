@@ -1315,6 +1315,7 @@
         '</small></div><a class="swp-dp-lnk" href="#/otc">完整盘口 ›</a></div>' +
         '<div class="swp-dp-th"><span>单价 DAI</span><span>挂单方</span><span>数量 ' + sym0 + '</span><span>总额</span></div>' +
         '<div class="swp-dp-list">' + rows + "</div>" + cmpCard;
+      if (A.fillNames) A.fillNames(depthEl);
     }
     function paintQbar() {
       if (!alive() || !qbarEl) return;
@@ -3497,6 +3498,7 @@
         '<dl class="dl"><dt>单价</dt><dd>' + A.fmt(p, PD + 2) + " DAI</dd><dt>可成交</dt><dd>" + tShow(maxAil) + " " + SYM + '</dd><dt>挂单人</dt><dd class="mono">' + A.nameTag(o.maker) + "</dd></dl>" +
         '<label class="full">' + (o.sellAilgns ? "付款金额（DAI）" : "卖出数量（" + SYM + "）") + '<div class="row"><input id="f-qty" inputmode="decimal" placeholder="0"><button class="ghost" id="f-max" style="padding:0 14px">最大</button></div></label>' +
         '<div class="quote" id="f-quote">输入数量后显示</div><div class="note" id="f-bal" style="margin:0"></div><button id="f-go" style="padding:12px 22px;width:100%">确认' + (o.sellAilgns ? "买入" : "卖出") + '</button><p class="note" id="f-st"></p></div>';
+      if (A.fillNames) A.fillNames(m);
       var qty = document.getElementById("f-qty"), quote = document.getElementById("f-quote"), st = document.getElementById("f-st");
       if (o._far) { // 离谱价：大红字说明 + 不让成交
         var fw = document.createElement("div"), fd = o._ref ? Math.abs((p / o._ref - 1) * 100) : 0;

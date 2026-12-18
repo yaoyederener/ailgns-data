@@ -1724,6 +1724,7 @@
         if (n) { e.textContent = "🌟 创世 #" + n; e.className = "nm-gb nm-gb-g"; }
         else if (k[0] === "ailgns" && Object.keys(gm).length) { e.textContent = "普通域名"; e.className = "nm-gb nm-gb-p"; }
       });
+      if (A.fillNames) A.fillNames(box);
       var kd = document.getElementById("nm-kd");
       if (kd) kd.onclick = function (e) { var b = e.target.closest("button[data-kd]"); if (!b) return; mkKind = b.getAttribute("data-kd"); mkKindSet = true; mkN = 0; draw(full, vols, gens); };
       var qi = document.getElementById("nm-mkq"), qt, mkComp = false;

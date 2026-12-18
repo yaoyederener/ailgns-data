@@ -328,6 +328,7 @@
     } catch (e) { /* 入口挂不上不影响看榜，往下滑照样能领 */ }
     try { bindCopy(A.app); } catch (e) { /* 复制按钮挂不上不影响看榜 */ }
     try { if (d.pays && d.pays.length) bindUp(A.app, d.pays, reload); } catch (e) { /* 上传按钮挂不上不影响看榜 */ }
+    try { if (A.fillNames) A.fillNames(A.app); } catch (e) { /* 域名高亮挂不上不影响看榜 */ }
     try { if (A.credFill) A.credFill(A.app); } catch (e) { /* 信誉标志挂不上不影响看榜 */ }
   }
   A.pages.weekly = function (id) {

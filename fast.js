@@ -22,7 +22,12 @@
   /* 站长 2026-11-28：「优先显示域名昵称，没有域名的显示地址」→ 明细里的钱包先查主名字（A.nameOf，全站同一份缓存）：有名字显示名字，没有显示 0x1234…abcd。
      查到的记在 fxNm 里，页面每 10 秒重画时直接用，不会先闪一下地址再变名字 */
   var fxNm = {};
-  function whoLabel(a) { var n = fxNm[a]; return n ? '<span class="fx-dnm">' + esc(n) + "</span>" : esc(A.short ? A.short(a) : short(a)); }
+  function whoLabel(a) {
+    var n = fxNm[a];
+    if (!n) return esc(A.short ? A.short(a) : short(a));
+    if (A.nameHtml && A.nameGen && (A.nameGen(a) || A.nameGen(n)) > 0) return A.nameHtml(a, n, "", A.nameGen(a) || A.nameGen(n));
+    return '<span class="fx-dnm">' + esc(n) + "</span>";
+  }
   function fillWho(root) {
     if (!A.nameOf) return;
     Array.prototype.forEach.call(root.querySelectorAll("[data-fxa]"), function (e) {

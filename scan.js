@@ -554,10 +554,18 @@
   var fails = 0;
   function bcall(to, data) { return A.bcall ? A.bcall(to, data) : call(to, data); }
   // 查到的名字记在浏览器里：下次打开直接用记住的，不用再读链；超过 5 分钟的在后台悄悄核对一遍，变了再换
-  var NMK = "nmc1", store = {}, saveT = 0;
+  // nmc2 格式：[名字, 分钟时间戳, 创世编号(0=普通, 1..10000=创世)]
+  var NMK = "nmc2", store = {}, saveT = 0, genCache = {}, genByName = {};
   try { store = JSON.parse(localStorage.getItem(NMK) || "{}") || {}; } catch (e) { store = {}; }
-  function remember(a, n) {
-    store[a] = [n, Math.floor(Date.now() / 60000)];
+  Object.keys(store).forEach(function (k) {
+    var v = store[k];
+    if (v && v[2] > 0) { genCache[k] = Number(v[2]); if (v[0]) genByName[v[0]] = Number(v[2]); }
+  });
+  function remember(a, n, gno) {
+    gno = Number(gno) || 0;
+    store[a] = [n, Math.floor(Date.now() / 60000), gno];
+    genCache[a] = gno;
+    if (n && gno > 0) genByName[n] = gno;
     if (saveT) return;
     saveT = setTimeout(function () {
       saveT = 0;
@@ -584,18 +592,21 @@
       }).catch(function () { nmAskBad = Date.now(); part.forEach(function (x) { x.ok(undefined); }); });
     })(q.slice(i, i + 60));
   }
-  function nmAsk(a) { // 结果：{ p: [主名字…], o: [名下的域名…] }；undefined = 服务器这次答不了
+  function nmAsk(a) { // 结果：{ p: [主名字…], o: [名下的域名…], g?: { 创世域名: 编号 } }；undefined = 服务器这次答不了
     if (nmAskBad && Date.now() - nmAskBad < 60000) return Promise.resolve(undefined); // 刚失败过：1 分钟内直接走老办法，别每个地址都去撞一次
     return new Promise(function (ok) { nmAskQ.push({ a: a, ok: ok }); if (!nmAskT) nmAskT = setTimeout(nmAskFlush, 40); });
   }
   function lookup(a) {
     a = String(a || "").toLowerCase();
     return nmAsk(a).then(function (r) {
-      if (r === undefined) return lookupOld(a);
-      if (!r) return "";
+      if (r === undefined) return lookupOld(a).then(function (n) { return { n: n || "", g: 0 }; });
+      if (!r) return { n: "", g: 0 };
       var HN = A.hiddenNames || {}, ok = function (n) { return n && !HN[n]; };
-      return (r.p || []).filter(ok)[0] || (r.o || []).filter(ok)[0] || "";
-    }, function () { return lookupOld(a); });
+      if (r.g) Object.keys(r.g).forEach(function (k) { if (!HN[k] && r.g[k] > 0) genByName[k] = Number(r.g[k]); });
+      var nm = (r.p || []).filter(ok)[0] || (r.o || []).filter(ok)[0] || "";
+      var gno = nm && r.g && r.g[nm] > 0 ? Number(r.g[nm]) : 0;
+      return { n: nm, g: gno };
+    }, function () { return lookupOld(a).then(function (n) { return { n: n || "", g: 0 }; }); });
   }
   function lookupOld(a) {
     return candidates().then(function (set) {
@@ -608,7 +619,13 @@
   // 读链查一次；中途有读不到的（结果可能不准）就不记，返回 null
   function fresh(a) {
     var f0 = fails;
-    return lookup(a).then(function (n) { if (!n && fails !== f0) return null; remember(a, n); return n; }, function () { return null; });
+    return lookup(a).then(function (res) {
+      var n = res && typeof res === "object" ? (res.n || "") : (res || "");
+      var g = res && typeof res === "object" ? (Number(res.g) || 0) : 0;
+      if (!n && fails !== f0) return null;
+      remember(a, n, g);
+      return { n: n, g: g };
+    }, function () { return null; });
   }
   function nameOf(a) {
     a = String(a).toLowerCase();
@@ -616,15 +633,40 @@
     if (!nameCache[a]) {
       var c = store[a];
       if (c && typeof c[0] === "string" && !(c[0] && (A.hiddenNames || {})[c[0]])) {
+        var cg = Number(c[2]) || 0;
+        genCache[a] = cg;
+        if (c[0] && cg > 0) genByName[c[0]] = cg;
         nameCache[a] = Promise.resolve(c[0]);
-        if (Date.now() / 60000 - c[1] > 5) fresh(a).then(function (n) {
-          if (n === null || n === c[0]) return;
-          nameCache[a] = Promise.resolve(n);
-          if (!timer) timer = setTimeout(swapAll, 300); // 名字变了：页面上还显示短地址的地方补换一次
+        if (Date.now() / 60000 - c[1] > 5) fresh(a).then(function (res) {
+          if (!res || (res.n === c[0] && res.g === cg)) return;
+          nameCache[a] = Promise.resolve(res.n);
+          if (!timer) timer = setTimeout(swapAll, 300); // 名字或创世状态变了：补换一次
         });
-      } else nameCache[a] = fresh(a).then(function (n) { return n || ""; });
+      } else nameCache[a] = fresh(a).then(function (res) { return res ? (res.n || "") : ""; });
     }
     return nameCache[a];
+  }
+  function nameGen(aOrName) {
+    if (!aOrName) return 0;
+    var s = String(aOrName);
+    if (/^0x[0-9a-f]{40}$/i.test(s)) return genCache[s.toLowerCase()] || 0;
+    return genByName[s] || 0;
+  }
+  function nameHtml(a, nm, bg, gno) {
+    if (!nm) return "";
+    var g = gno != null ? Number(gno) : (nameGen(a) || nameGen(nm));
+    if (g > 0) {
+      var ic = bg ? esc(String(bg).trim()) : "👑";
+      var m = String(nm).match(/^(.+?)(\.(?:ailgns|lgns))$/i);
+      if (m) {
+        return '<span class="sc-nm gn-nm" data-noname="1" data-gn="' + g + '">' +
+          '<span class="gn-main"><span class="gn-star" aria-hidden="true">' + ic + '</span><span class="gn-lbl" data-nolang>' + esc(m[1]) + '</span></span>' +
+          '<span class="gn-tail" data-nolang><span class="gn-tld">' + esc(m[2]) + '</span><span class="gn-no">#' + g + "</span></span>" +
+          "</span>";
+      }
+      return '<span class="sc-nm gn-nm" data-noname="1" data-gn="' + g + '"><span class="gn-main"><span class="gn-star" aria-hidden="true">' + ic + '</span><span class="gn-lbl" data-nolang>' + esc(nm) + '</span></span><span class="gn-tail" data-nolang><span class="gn-no">#' + g + "</span></span></span>";
+    }
+    return '<b class="sc-nm">' + (bg || "") + esc(nm) + "</b>";
   }
   // 页面里所有 data-a 的地址，查到名字就换成「名字 + 短地址」
   // 「对方一键扫单」的行：查那笔交易是谁发的，把买家 / 卖家补上。同一笔只查一次；查不到就保持原样
@@ -657,8 +699,10 @@
       var full = e.getAttribute("data-a");
       Promise.all([nameOf(full), A.rankReady || null]).then(function (x) {
         var n = x[0]; if (!n) return;
+        var gno = nameGen(full) || nameGen(n);
         var bg = A.rankBadge && !(e.closest && e.closest("[data-nb]")) ? A.rankBadge(full) : "";
-        e.innerHTML = '<b class="sc-nm">' + bg + esc(n) + "</b>"; e.title = full + (bg ? " · " + A.rankTitle(full) : "");
+        e.innerHTML = nameHtml(full, n, bg, gno);
+        e.title = full + (gno ? " · 🌟 创世域名 #" + gno : "") + (bg ? " · " + A.rankTitle(full) : "");
       });
     });
   }
@@ -2233,7 +2277,8 @@
       }).catch(function () {});
       var slot = el("sc-head-slot");
       var bdg = BADGE[a] ? ' <i class="sc-bdg">' + BADGE[a] + "</i>" : ""; // 身份标注：账本顶上的大名字后面也挂上
-      if (primary && !via && slot) slot.outerHTML = '<section class="card sc-head"><h2>🌐 ' + esc(primary) + bdg + ' <small class="muted">这个钱包的名字</small></h2></section>';
+      var pg = primary ? (nameGen(a) || nameGen(primary)) : 0;
+      if (primary && !via && slot) slot.outerHTML = '<section class="card sc-head"><h2>' + (pg > 0 ? nameHtml(a, primary, "", pg) : ("🌐 " + esc(primary))) + bdg + ' <small class="muted">这个钱包的名字</small></h2></section>';
       else if (bdg && slot) slot.outerHTML = '<section class="card sc-head"><h2>' + bdg + "</h2></section>";
       else if (slot) slot.remove();
       var bc = out.querySelector(".sc-balc"); if (bc && !primary && !KNOWN[a] && !TP[a]) bc.insertAdjacentHTML("beforeend", '<p class="muted sc-noname">这个钱包还没有名字 · <a href="#/names">花 5 DAI 起一个 →</a></p>');
@@ -2285,7 +2330,8 @@
       if (A.hidden && A.hidden[String(a).toLowerCase()]) { el("sc-names").innerHTML = '<p class="muted">🔒 不公开</p>'; return; }
       el("sc-nh").textContent = "🌐 我的域名（" + mine.length + "）";
       el("sc-names").innerHTML = mine.length ? '<div class="sc-names">' + mine.map(function (n) {
-        var nm = (n.metadata && n.metadata.name) || "";
+        var nm = (n.metadata && n.metadata.name) || "", gn = nm ? nameGen(nm) : 0;
+        if (gn > 0) return '<a class="gn-nm sc-gn-a" href="#/names/' + encodeURIComponent(nm) + '" title="🌟 创世域名 #' + gn + '"><span class="gn-star" aria-hidden="true">👑</span><span class="gn-txt" data-nolang>' + esc(nm) + '</span><span class="gn-no" data-nolang>#' + gn + "</span></a>";
         return '<a href="#/names/' + encodeURIComponent(nm) + '">' + esc(nm || "#" + String(n.id).slice(0, 8)) + "</a>";
       }).join("") + "</div>" : '<p class="muted">没有域名 · <a href="#/names">去注册 →</a></p>';
     });
@@ -2397,18 +2443,32 @@
   function swapAll() {
     timer = 0;
     var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), n, hits = [];
-    while ((n = w.nextNode())) if (n.nodeValue.indexOf("…") >= 0 && /0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}/.test(n.nodeValue) && n.parentNode && !SKIP[n.parentNode.nodeName] && !(n.parentNode.hasAttribute && n.parentNode.hasAttribute("data-noname"))) hits.push(n); // data-noname：就要显示缩写（旁边已经写了名字）
+    while ((n = w.nextNode())) if (n.nodeValue.indexOf("…") >= 0 && /0x[0-9a-fA-F]{4}…[0-9a-fA-F]{4}/.test(n.nodeValue) && n.parentNode && !SKIP[n.parentNode.nodeName] && !(n.parentNode.closest && n.parentNode.closest("[data-noname]"))) hits.push(n); // data-noname：就要显示缩写（旁边已经写了名字或已渲染创世卡）
     hits.forEach(function (node) {
       (node.nodeValue.match(SHORT_RE) || []).forEach(function (s) {
         var full = A.shorts && A.shorts[s];
         if (!full) return;
         // 荣耀榜总榜前 50：名字前面加段位徽章（荣耀榜页面和顶部播报条里不加，避免重复）
         Promise.all([nameOf(full), A.rankReady || null]).then(function (x) {
-          var nm = FLAG[String(full).toLowerCase()] ? FLAG_NAME : x[0], p = node.parentNode, nb = p && p.closest && p.closest("[data-nb]"), bg = !nb && A.rankBadge ? A.rankBadge(full) : "";
+          var isFlag = !!FLAG[String(full).toLowerCase()];
+          var nm = isFlag ? FLAG_NAME : x[0], p = node.parentNode, nb = p && p.closest && p.closest("[data-nb]"), bg = !nb && A.rankBadge ? A.rankBadge(full) : "";
           if (!p || !p.isConnected || node.nodeValue.indexOf(s) < 0) return;
           if (!nm && (!bg || node.nodeValue.indexOf(bg + s) >= 0)) return;
-          node.nodeValue = node.nodeValue.replace(s, bg + (nm || s));
-          if (p && !p.title) p.title = full + (bg ? " · " + A.rankTitle(full) : "");
+          var gno = !isFlag && nm ? (nameGen(full) || nameGen(nm)) : 0;
+          if (gno > 0 && p.nodeName !== "OPTION" && p.nodeName !== "TITLE") {
+            var idx = node.nodeValue.indexOf(s);
+            var before = node.nodeValue.slice(0, idx), after = node.nodeValue.slice(idx + s.length);
+            var frag = document.createDocumentFragment();
+            if (before) frag.appendChild(document.createTextNode(before));
+            var tmp = document.createElement("span");
+            tmp.innerHTML = nameHtml(full, nm, bg, gno);
+            if (tmp.firstChild) frag.appendChild(tmp.firstChild);
+            if (after) frag.appendChild(document.createTextNode(after));
+            p.replaceChild(frag, node);
+          } else {
+            node.nodeValue = node.nodeValue.replace(s, bg + (nm || s));
+          }
+          if (p && !p.title) p.title = full + (gno ? " · 🌟 创世域名 #" + gno : "") + (bg ? " · " + A.rankTitle(full) : "");
           if (scanObs) scanObs.takeRecords();
         });
       });
@@ -2450,7 +2510,9 @@
   };
   A.credOf = function (a) { return fetch("/api/cred?a=" + a).then(function (r) { return r.json(); }).then(function (j) { var c = j[String(a).toLowerCase()] || { vol: 0, n: 0, lv: 0, wk: null }; c.name = CREDN[c.lv]; c.players = j.players || 0; c.next = null; return c; }); };
   // 自己刚注册 / 设主名字 / 转让之后：忘掉记住的旧名字，下次显示重新读链
-  A.nameForget = function (a) { a = String(a || "").toLowerCase(); delete nameCache[a]; delete store[a]; try { localStorage.setItem(NMK, JSON.stringify(store)); } catch (e) {} };
+  A.nameForget = function (a) { a = String(a || "").toLowerCase(); delete nameCache[a]; delete genCache[a]; delete store[a]; try { localStorage.setItem(NMK, JSON.stringify(store)); } catch (e) {} };
   A.nameOf = nameOf; // 荣耀榜播报：没域名的大哥引导去注册
+  A.nameGen = nameGen; // 同步查缓存的创世域名编号（0=非创世，1..10000=创世）
+  A.nameHtml = nameHtml; // 统一渲染：创世域名→黑金黑卡土豪金，普通域名→蓝色
   A.pages.scan = page;
 })();

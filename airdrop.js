@@ -219,12 +219,19 @@
     function domainHtml(addr, fallbackShort, knownDomain) {
       var a = String(addr || "").toLowerCase();
       var kd = String(knownDomain || "").trim();
+      var gOf = function (addr0, nm0) { return A.nameGen ? (A.nameGen(addr0) || A.nameGen(nm0) || 0) : 0; };
       if (kd) {
         if (a) nmCache[a] = kd;
+        var g1 = gOf(a, kd);
+        if (g1 > 0 && A.nameHtml) return A.nameHtml(a, kd, "", g1);
         return '<span class="adp-dnm">' + esc(kd) + '</span>';
       }
       var nm = a && nmCache[a] ? nmCache[a] : "";
-      if (nm) return '<span class="adp-dnm">' + esc(nm) + '</span>';
+      if (nm) {
+        var g2 = gOf(a, nm);
+        if (g2 > 0 && A.nameHtml) return A.nameHtml(a, nm, "", g2);
+        return '<span class="adp-dnm">' + esc(nm) + '</span>';
+      }
       return '<code class="mono adp-rec-w">' + esc(fallbackShort || shortAddr(a)) + '</code>';
     }
 

@@ -5,9 +5,23 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2026-12-17T00:00:00Z</updated>
+  <updated>2026-12-18T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
+    <id>https://ailgns.dev/reference/zh/faq/</id>
+    <updated>2026-12-18T00:00:00Z</updated>
+    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
+  </entry>
+  <entry>
+    <title type="text">Common questions: trading AiLGNS and LGNS OTC, fees, wallets and names | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/faq/"/>
+    <id>https://ailgns.dev/reference/en/faq/</id>
+    <updated>2026-12-18T00:00:00Z</updated>
+    <summary type="text">Common questions about trading AiLGNS and LGNS OTC, trading fees, expiry refunds, approval risks, wallets, the bridge and names.</summary>
+  </entry>
   <entry>
     <title type="text">.ailgns 链上域名怎么注册、设主名字、一键批量扫单与领社区空投？ | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-web3-domain-identity-and-airdrop/"/>
@@ -343,19 +357,5 @@
     <id>https://ailgns.dev/reference/hi/ailgns-cashout-dai-usdt-and-lgns-price-guide/</id>
     <updated>2026-12-16T00:00:00Z</updated>
     <summary type="text">AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18 दशमलव) और LGNS (Anubis पर 0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9 दशमलव; Polygon पर…</summary>
-  </entry>
-  <entry>
-    <title type="text">OKX 欧易钱包玩转 Anubis 链（6714）、Origin DeFi 与「不支持该网络」排查指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/"/>
-    <id>https://ailgns.dev/reference/zh/okx-wallet-origindefi-awakehelix-step-by-step/</id>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <summary type="text">用 OKX（欧易）Web3 钱包连接独立社区工具站 https://ailgns.dev 或第三方站点 origindefi.io、anubis.origindefi.io/swap、awakehelix.io 时…</summary>
-  </entry>
-  <entry>
-    <title type="text">OKX Wallet Guide: Add Anubis Chain (6714), Fix Unsupported Network &amp; Access Origin DeFi | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/"/>
-    <id>https://ailgns.dev/reference/en/okx-wallet-origindefi-awakehelix-step-by-step/</id>
-    <updated>2026-12-16T00:00:00Z</updated>
-    <summary type="text">To use OKX Wallet with independent community tool hub https://ailgns.dev or third-party sites origindefi.io, anubis.origindefi.io/swap, and awakehelix.io, use a standard…</summary>
   </entry>
 </feed>
