@@ -362,6 +362,114 @@ export async function onRequestPost(ctx) {
     }
     return json({ ok: true, t });
   }
+  if (b.action === "batch_set") {
+    if (!keyOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
+    const BATCH_ST = { new: 1, doing: 1, done: 1, skip: 1 };
+    if (typeof b.st !== "string" || !Object.prototype.hasOwnProperty.call(BATCH_ST, b.st)) {
+      return json({ error: "批量目标状态不对（仅支持 new / doing / done / skip）" }, 400);
+    }
+    const targetSt = b.st;
+    const rawIds = Array.isArray(b.ids) ? b.ids : [];
+    const seenIds = new Set();
+    const ids = [];
+    for (const x of rawIds) {
+      let n = 0;
+      if (typeof x === "number" && Number.isInteger(x)) n = x;
+      else if (typeof x === "string" && /^\d{1,9}$/.test(x)) n = Number(x);
+      if (n > 0 && n <= 1e9 && !seenIds.has(n)) {
+        seenIds.add(n);
+        ids.push(n);
+        if (ids.length > 50) return json({ error: "单次最多批量处理 50 张工单" }, 400);
+      }
+    }
+    if (!ids.length) return json({ error: "请先选择要批量处理的工单" }, 400);
+    const expectSt = typeof b.expectSt === "string" && b.expectSt ? b.expectSt : "";
+    if (expectSt && !Object.prototype.hasOwnProperty.call(BATCH_ST, expectSt)) {
+      return json({ error: "预期状态参数不对" }, 400);
+    }
+    // Optional per-ticket optimistic version map { [id]: { st?, up? } } matching single-ticket `set` expectSt+expectUp on TEAM_KV
+    const expectMap = (b.expectMap && typeof b.expectMap === "object" && !Array.isArray(b.expectMap)) ? b.expectMap : null;
+    const me = signer(b.pa, b.pts, b.psig);
+    const hasNote = typeof b.note === "string" && b.note.trim().length > 0;
+    const note = hasNote ? b.note.trim().slice(0, 2000) : "";
+    const silent = !!b.silent;
+    const updated = [], conflicts = [], skipped = [], failed = [];
+    const upByAddr = new Map();
+    const inboxByAddr = new Map();
+    const notifyJobs = [];
+    const now0 = Date.now();
+    for (let idx = 0; idx < ids.length; idx++) {
+      const id = ids[idx];
+      try {
+        const t = await kv.get("tk:" + id, "json");
+        if (!t || t.st === "del" || (isPriv(t) && !BOSS.includes(me))) {
+          skipped.push(id);
+          continue;
+        }
+        const prevSt = t.st || "new";
+        const expEntry = (expectMap && Object.prototype.hasOwnProperty.call(expectMap, String(id))) ? expectMap[String(id)] : null;
+        const wantSt = (expEntry && typeof expEntry.st === "string" && Object.prototype.hasOwnProperty.call(BATCH_ST, expEntry.st)) ? expEntry.st : expectSt;
+        if (wantSt && prevSt !== wantSt) {
+          conflicts.push(id);
+          continue;
+        }
+        if (expEntry && expEntry.up !== undefined && String(t.up || 0) !== String(expEntry.up)) {
+          conflicts.push(id);
+          continue;
+        }
+        const note0 = t.note || "";
+        t.st = targetSt;
+        if (targetSt === "new" && t.tri && !t.tri.ok) t.tri.ok = true;
+        if (hasNote && targetSt !== "new") t.note = note;
+        // Strictly monotonic timestamp (> prev up) so cloud ticket agent fingerprint updates immediately on requeue
+        t.up = Math.max(now0 + idx, (Number(t.up) || 0) + 1);
+        await kv.put("tk:" + id, JSON.stringify(t), { expirationTtl: 180 * 86400 });
+        updated.push(id);
+        const noteChanged = t.note !== note0;
+        const stPromoted = (prevSt === "new" && (t.st === "doing" || t.st === "done")) || (prevSt === "doing" && t.st === "done") || (prevSt === "skip" && (t.st === "doing" || t.st === "done"));
+        // Respect `silent` strictly for both customer unread-bubble `tk:up:<addr>` and inbox/DeBox notifications!
+        if (!silent && isAddr(t.a) && (t.st === "done" || t.st === "doing") && t.note && (noteChanged || stPromoted)) {
+          upByAddr.set(t.a, Math.max(upByAddr.get(t.a) || 0, t.up));
+          let msg = "", kind = "ticket", link = "#/feedback";
+          if (t.src === "inbox") {
+            const orig = String(t.txt || "").replace(/^【回复站内信】\s*/, "").trim().slice(0, 120);
+            msg = (t.st === "done" ? "📣 站长回复" : "📣 站长回复（处理中）") + "\n\n" + t.note + (t.rn ? "\n🖼️ 附有 " + t.rn + " 张图，可到工单页查看" : "") + (orig ? "\n\n—— 回复你的消息：" + orig : "") + "\n\n查看 👉 https://ailgns.dev（点右上角「🔔 消息」）";
+            kind = "sys"; link = "#/inbox";
+          } else {
+            msg = (t.st === "done" ? "📮 你的反馈工单 #" + id + " 已处理" : "📮 你的反馈工单 #" + id + " 有新进展（处理中）") + "\n\n💬 客服回复：" + t.note + (t.rn ? "\n🖼️ 客服还附了 " + t.rn + " 张图，到网站反馈页看" : "") + "\n\n查看 👉 https://ailgns.dev（点顶部「工单」）";
+          }
+          // Aggregate per address to stay strictly within Cloudflare KV's 1-write/sec/key limit
+          const curIb = inboxByAddr.get(t.a);
+          if (!curIb) inboxByAddr.set(t.a, { kind, link, msgs: [msg] });
+          else curIb.msgs.push(msg);
+          notifyJobs.push({ a: t.a, msg });
+        }
+      } catch (e) {
+        failed.push(id);
+      }
+    }
+    for (const [addr, maxUp] of upByAddr.entries()) {
+      await kv.put("tk:up:" + addr, String(maxUp), { expirationTtl: 180 * 86400 }).catch(() => {});
+    }
+    for (const [addr, ib] of inboxByAddr.entries()) {
+      const merged = ib.msgs.length === 1 ? ib.msgs[0] : ib.msgs.join("\n\n────────\n\n").slice(0, 1200);
+      await pushInbox(kv, addr, ib.kind, merged, ib.link).catch(() => {});
+    }
+    if (notifyJobs.length) {
+      ctx.waitUntil((async () => {
+        const dbxCache = new Map();
+        for (const job of notifyJobs) {
+          let users = dbxCache.get(job.a);
+          if (!users) {
+            users = (await kv.get("dbx:a:" + job.a, "json")) || [];
+            dbxCache.set(job.a, users);
+          }
+          await Promise.all(users.map((u) => sendDebox(ctx.env, u, job.msg, "private").catch(() => {})));
+        }
+      })());
+    }
+    return json({ ok: true, st: targetSt, updated, conflicts, skipped, failed });
+  }
   const a = String(b.a || "").trim().toLowerCase(), txt = String(b.txt || "").trim();
   const imgs = Array.isArray(b.imgs) ? b.imgs.filter((x) => typeof x === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(x)) : [];
   if (!isAddr(a)) return json({ error: "请填正确的钱包地址（0x 开头，42 位）" }, 400);

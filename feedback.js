@@ -647,7 +647,7 @@
        8 秒不点自动收回（手指按着、焦点在上面时重新计时）。删了是放进回收站：10 分钟内原地点「撤销」，之后到「回收站」栏恢复。
      · 后台每 20 秒刷新一次列表：正在确认删除时不刷新；刚删的工单刷新后挪到列表上方「刚删除的」里，照样能撤销
      · 搜索框、点开引用的工单是另一处（见下面 5960f28 那段），编号搜索按方案 A：在列表里就闪一下，不在就把那一张放到列表位置 */
-  var adOwn = [], adArm = {}, adGoneAt = {}, adReload = null, adOnly = false, adLoadSeq = 0, adFocus = 0, adActAt = {}, adNextAt = 0; // adActAt：每张工单最近一次点处理 / 恢复的时间（防连点） // adMe / adBoss 在下面「引用的工单」那段声明；adLoadSeq：往列表位置画东西的请求序号，晚到的旧结果不画
+  var adOwn = [], adArm = {}, adGoneAt = {}, adReload = null, adOnly = false, adLoadSeq = 0, adFocus = 0, adActAt = {}, adNextAt = 0, adSel = {}; // adActAt：每张工单最近一次点处理 / 恢复的时间（防连点）；adSel：批量勾选的工单编号
   try { adOnly = localStorage.getItem("fb:only") === "1"; } catch (e) { /* 读不到就是关 */ }
   function liveEl() { var l = document.getElementById("fb-live"); if (!l) { l = document.createElement("p"); l.id = "fb-live"; l.className = "fb-sr"; l.setAttribute("aria-live", "polite"); document.body.appendChild(l); } return l; } // 整个网站一个、常驻在 body 上（页面重画不换掉它）
   function live(msg) { var l = liveEl(); l.textContent = ""; setTimeout(function () { l.textContent = msg; }, 60); } // 写字前再找一次：单张页恢复以后整页重画，旧的播报区已经不在页面上了 // 读屏播报（页面上看不见）：删了、恢复了说一声
@@ -744,6 +744,8 @@
   }
   function settle(cd, s, back) { // 处理完的这张：收起、拿掉（见上面站长 2026-12-01）
     var id = cd.getAttribute("data-id"), from = cd.getAttribute("data-st"), box = cd.parentNode, hadFocus = cd.contains(document.activeElement);
+    var cb0 = cd.querySelector("input[data-sel]"); if (cb0) cb0.checked = false;
+    delete adSel[id];
     var what = back ? "已恢复（放回「" + (ST[s] || ST["new"])[0] + "」）" : s === "done" ? "已处理" : s === "doing" ? "已标「处理中」" : s === "skip" ? "已标「无效」" : s === "new" ? "已放回「待处理」" : "已改好";
     okTip("✅ #" + id + " " + what); live("#" + id + " " + what);
     if (!box) return; // 等回复的时候列表已经整张重画过（20 秒刷新、换栏）：新画的列表按后台的最新状态，这里不再收起、不再改数字
@@ -758,6 +760,7 @@
       if (!cd.parentNode) return; // 收起的时候列表已经整张重画过了
       if (!box.querySelector(".fb-tk:not(.fb-settled)") && !box.querySelector(".fb-alldone")) cd.insertAdjacentHTML("beforebegin", '<p class="muted fb-alldone">这里的工单都处理完了 🎉</p>'); // 最后两张几乎同时处理完：只写一句
       cd.remove();
+      syncBatchUi(box);
       if (hadFocus && focusLost()) { var nx = box.querySelector(".fb-tk:not(.fb-settled)"); if (nx) { nx.setAttribute("tabindex", "-1"); try { nx.focus({ preventScroll: true }); } catch (e) {} } } // 键盘操作的：焦点放到挪上来的下一张（不放到按钮上，免得回车连按点到它）
     };
     var h = cd.offsetHeight, still = false;
@@ -823,7 +826,8 @@
     else if (gone) act = '<button type="button" class="nm-go" data-set="' + (back || "done") + '">↩️ 恢复（放回「' + ST[back || "done"][0] + '」）</button>'; // 回收站里的只给「恢复」，恢复了才能回复、改状态（以前还摆着「确认已处理并回复」：点了说已发给客户，回复其实没存上）
     else act = '<button type="button" class="nm-go" data-set="done">✅ 确认已处理并回复</button><button type="button" class="ghost" data-set="doing">先标处理中</button><button type="button" class="ghost" data-set="save">只保存回复</button>' + (t.urg ? '<button type="button" class="ghost" data-unurg="1">取消加急</button>' : "") +
       (t.st === "skip" ? '<button type="button" class="ghost" data-set="new">恢复为待处理</button>' : '<button type="button" class="ghost" data-set="skip">标为无效</button>') + delBtn;
-    return '<div class="fb-tk lv' + (tr ? tr.lv : 2) + (t.vip ? " fb-vip" : "") + (t.urg ? " fb-urgk" : "") + '" data-id="' + t.id + '" data-a="' + esc(t.a) + '" data-st="' + t.st + '"><div class="fb-tkh">' + (own ? '<i class="fb-own-dot" title="你提交的"></i>' : "") + '<b>#' + t.id + '</b> <small class="muted">' + tm(t.t) + '</small> ' + (t.urg ? '<span class="fb-tag fb-urgt" style="background:#dc2626">🚨 加急</span> ' : "") + (t.vip ? '<span class="fb-tag" style="background:#b45309">⭐ ' + esc(t.vip) + ' · 站长亲审</span> ' : "") + '<span class="fb-tag fb-stt" style="background:' + s[1] + '">' + s[0] + "</span>" + (lv ? '<span class="fb-tag" style="background:' + lv[1] + '">' + lv[0] + (tr.dup > 1 ? " · " + tr.dup + " 人同问" : "") + "</span>" : '<span class="fb-tag" style="background:#9ca3af">分诊中</span>') +
+    var selChk = (!one && !ro && !gone) ? '<label class="fb-chk" title="勾选批量处理"><input type="checkbox" data-sel="' + t.id + '"' + (adSel[t.id] ? " checked" : "") + '><span></span></label>' : "";
+    return '<div class="fb-tk lv' + (tr ? tr.lv : 2) + (t.vip ? " fb-vip" : "") + (t.urg ? " fb-urgk" : "") + (adSel[t.id] ? " fb-sel" : "") + '" data-id="' + t.id + '" data-a="' + esc(t.a) + '" data-st="' + t.st + '" data-up="' + (t.up || 0) + '"><div class="fb-tkh">' + selChk + (own ? '<i class="fb-own-dot" title="你提交的"></i>' : "") + '<b>#' + t.id + '</b> <small class="muted">' + tm(t.t) + '</small> ' + (t.urg ? '<span class="fb-tag fb-urgt" style="background:#dc2626">🚨 加急</span> ' : "") + (t.vip ? '<span class="fb-tag" style="background:#b45309">⭐ ' + esc(t.vip) + ' · 站长亲审</span> ' : "") + '<span class="fb-tag fb-stt" style="background:' + s[1] + '">' + s[0] + "</span>" + (lv ? '<span class="fb-tag" style="background:' + lv[1] + '">' + lv[0] + (tr.dup > 1 ? " · " + tr.dup + " 人同问" : "") + "</span>" : '<span class="fb-tag" style="background:#9ca3af">分诊中</span>') +
       (one ? "" : ' <a href="#/feedback/admin/' + t.id + '">' + (ro ? "打开看看 →" : "打开处理 →") + "</a>") + "</div>" +
       (own ? '<div class="fb-addr">提交人 <b class="fb-me">我</b> <span class="mono muted">' + t.a + "</span></div>"
         : '<div class="fb-addr"><span class="mono">' + t.a + '</span> <button type="button" class="ghost" data-cp="' + t.a + '">复制</button> <a href="#/scan/' + t.a + '" target="_blank" rel="noopener">📒 看他的账本 ↗</a>' + (t.nosig ? ' <small class="fb-nosig">' + (myA ? "⚠️ 填的是你的地址，但提交时没有签名，可能不是你本人提交的" : "⚠️ 提交时没有这个钱包的签名，可能是别人冒填的地址") + "</small>" : "") + "</div>") +
@@ -835,6 +839,122 @@
       '<div class="fb-rim"><label class="fb-rimpick up-lb"><input type="file" class="up-ov" accept="image/*" data-rfile><span>🖼️ 附图给客户</span></label><span class="muted">最多 4 张。截完图直接在回复框里粘贴（Ctrl / ⌘ + V）就行，也可以把图拖进来</span><div class="fb-ims fb-rimth" data-rth></div>' +
       (t.rn ? '<div class="fb-ims">' + Array.apply(null, Array(t.rn)).map(function (_, i) { return '<a href="' + imgUrl(t.id, "r" + i) + '" target="_blank"><img loading="lazy" src="' + imgUrl(t.id, "r" + i) + '" title="上次回复附的图"></a>'; }).join("") + "</div>" : "") + "</div>") +
       (act ? '<div class="fb-act">' + act + "</div>" : "") + "</div>";
+  }
+  function syncBatchUi(box) {
+    var bar = document.getElementById("fb-batch"); if (!bar) return;
+    var cbs = box ? Array.prototype.slice.call(box.querySelectorAll(".fb-tk:not(.fb-settled) input[data-sel]")) : [];
+    var tot = cbs.length, on = 0, nextSel = {};
+    cbs.forEach(function (c) {
+      var id = String(c.getAttribute("data-sel") || ""), cd = c.closest(".fb-tk");
+      if (c.checked && id) { on++; nextSel[id] = 1; if (cd) cd.classList.add("fb-sel"); }
+      else if (cd) { cd.classList.remove("fb-sel"); }
+    });
+    // Prune ghost selections (e.g. tickets settled or moved out of tab) so 20s auto-refresh never stays stuck paused
+    adSel = nextSel;
+    if (!tot) { bar.hidden = true; bar.innerHTML = ""; return; }
+    var cntEl = document.getElementById("fb-selcnt"); if (cntEl) cntEl.textContent = String(on);
+    var totEl = document.getElementById("fb-seltot"); if (totEl) totEl.textContent = String(tot);
+    var allCb = document.getElementById("fb-selall");
+    if (allCb) { allCb.checked = tot > 0 && on === tot; allCb.indeterminate = on > 0 && on < tot; }
+  }
+  function bindBatchBar(box, st, reloadFn) {
+    var bar = document.getElementById("fb-batch"); if (!bar) return;
+    var cbs = Array.prototype.slice.call(box.querySelectorAll(".fb-tk:not(.fb-settled) input[data-sel]"));
+    if (!cbs.length || st === "del") { adSel = {}; bar.hidden = true; bar.innerHTML = ""; return; }
+    bar.hidden = false;
+    var showAi = st !== "new";
+    bar.innerHTML = '<label class="fb-b-all"><input type="checkbox" id="fb-selall"><span>全选本栏（已选 <b id="fb-selcnt">0</b> / <span id="fb-seltot">' + cbs.length + '</span>）</span></label>' +
+      '<div class="fb-b-acts">' +
+      (showAi ? '<button type="button" class="nm-go fb-b-ai" data-bact="new">🤖 批量交给 AI 全自动处理</button>' : "") +
+      (st !== "done" ? '<button type="button" class="ghost" data-bact="done">✅ 批量标已解决</button>' : "") +
+      (st !== "skip" ? '<button type="button" class="ghost" data-bact="skip">🗑 批量标无效</button>' : "") +
+      "</div>";
+    cbs.forEach(function (c) { c.onchange = function () { syncBatchUi(box); }; });
+    var allCb = document.getElementById("fb-selall");
+    if (allCb) allCb.onchange = function () {
+      var chk = allCb.checked;
+      box.querySelectorAll(".fb-tk:not(.fb-settled) input[data-sel]").forEach(function (c) { c.checked = chk; });
+      syncBatchUi(box);
+    };
+    syncBatchUi(box);
+    bar.querySelectorAll("button[data-bact]").forEach(function (btn) {
+      btn.onclick = function () {
+        var act = btn.getAttribute("data-bact");
+        var checkedCbs = Array.prototype.slice.call(box.querySelectorAll(".fb-tk:not(.fb-settled) input[data-sel]:checked"));
+        var allCbs = Array.prototype.slice.call(box.querySelectorAll(".fb-tk:not(.fb-settled) input[data-sel]"));
+        var pickedCbs = checkedCbs;
+        var alreadyConfirmed = false;
+        if (!pickedCbs.length) {
+          // Only allow zero-check quick requeue on a concrete non-search tab (never on mixed-status search results)
+          if (act === "new" && st && ST[st] && !adQ && allCbs.length) {
+            var nCap0 = Math.min(50, allCbs.length), rem0 = allCbs.length - nCap0;
+            if (!confirm("未单独勾选，确认把本栏前 " + nCap0 + " 张工单" + (rem0 > 0 ? "（另有 " + rem0 + " 张请稍后再点一次）" : "") + "一起交给云端 AI 全自动处理（10–30 秒内陆续结单）？")) return;
+            pickedCbs = allCbs.slice(0, 50);
+            alreadyConfirmed = true;
+          } else {
+            return A.errTip ? A.errTip("请先勾选要批量处理的工单（或点「全选本栏」）", btn) : alert("请先勾选要批量处理的工单");
+          }
+        }
+        var extraOver50 = Math.max(0, pickedCbs.length - 50);
+        if (extraOver50 > 0) pickedCbs = pickedCbs.slice(0, 50);
+        var picked = [], expectMap = {};
+        pickedCbs.forEach(function (c) {
+          var id = Number(c.getAttribute("data-sel")), cd = c.closest(".fb-tk");
+          if (!id) return;
+          picked.push(id);
+          if (cd) {
+            var cst = cd.getAttribute("data-st") || "", cup = cd.getAttribute("data-up");
+            expectMap[String(id)] = { st: cst, up: cup != null ? Number(cup) : 0 };
+          }
+        });
+        if (!picked.length) return;
+        var capNote = extraOver50 > 0 ? "\n（单次上限 50 张，本次先处理前 50 张，剩余 " + extraOver50 + " 张可稍后再点一次）" : "";
+        var body = { key: key(), action: "batch_set", ids: picked, st: act, expectMap: expectMap }, sg = fbSig();
+        if (st && ST[st] && !adQ) body.expectSt = st;
+        if (sg) { body.pa = sg.a; body.pts = sg.ts; body.psig = sg.sig; }
+        if (act === "new") {
+          if (!alreadyConfirmed && !confirm("确认把选中的 " + picked.length + " 张工单放回队列，交由云端 AI 24×7 引擎在 10–30 秒内全自动链上核查并结单？" + capNote)) return;
+        } else if (act === "done") {
+          var note = prompt("批量标记 " + picked.length + " 张为「已解决」：" + capNote + "\n· 直接点确定（留空）= 静默结单，不重发通知\n· 填写文字 = 统一发送给这批客户", "");
+          if (note === null) return;
+          note = note.trim();
+          if (note) body.note = note; else body.silent = 1;
+        } else if (act === "skip") {
+          if (!confirm("确认将选中的 " + picked.length + " 张工单批量标为「无效」？" + capNote)) return;
+          body.silent = 1;
+        }
+        var oldTxt = btn.textContent, reqSeq = adLoadSeq, reqTab = adminSt, reqQ = adQ;
+        bar.querySelectorAll("button").forEach(function (x) { x.disabled = true; });
+        btn.textContent = "处理中…";
+        postFb(body).then(function (j) {
+          if (document.body.contains(bar)) {
+            bar.querySelectorAll("button").forEach(function (x) { x.disabled = false; });
+            btn.textContent = oldTxt;
+          }
+          if (!j || j.error) return A.errTip ? A.errTip((j && j.error) || "批量操作失败，请重试", btn) : alert((j && j.error) || "批量操作失败");
+          var nOk = (j.updated || []).length, nCf = (j.conflicts || []).length, nSk = (j.skipped || []).length, nFl = (j.failed || []).length;
+          // Clear ALL submitted ids from adSel so conflicts/skipped/failed never leave ghost selections blocking auto-refresh
+          picked.forEach(function (id) { delete adSel[String(id)]; });
+          var extra = [];
+          if (nCf) extra.push(nCf + " 张状态已变跳过");
+          if (nSk) extra.push(nSk + " 张不可操作跳过");
+          if (nFl) extra.push(nFl + " 张写入失败");
+          if (extraOver50 > 0) extra.push("另有 " + extraOver50 + " 张未超限待续");
+          var tail = extra.length ? "（" + extra.join("，") + "）" : "";
+          var msg = act === "new"
+            ? ("🤖 已将 " + nOk + " 张工单交给云端 AI 全自动处理（10–30 秒内陆续结单）" + tail)
+            : ("✅ 批量完成 " + nOk + " 张" + tail);
+          okTip(msg); live(msg);
+          if (reloadFn && reqSeq === adLoadSeq && reqTab === adminSt && reqQ === adQ) reloadFn();
+        }, function () {
+          if (document.body.contains(bar)) {
+            bar.querySelectorAll("button").forEach(function (x) { x.disabled = false; });
+            btn.textContent = oldTxt;
+          }
+          A.errTip ? A.errTip("网络不好，请再点一次", btn) : alert("网络不好，请再点一次");
+        });
+      };
+    });
   }
   function bindCards(box, after) {
     bindRefs(box);
@@ -972,12 +1092,12 @@
     var m = location.hash.match(/feedback\/admin\/(\d+)/);
     if (m) return one(rid, Number(m[1]));
     if (/feedback\/admin\/stats/.test(location.hash)) { location.replace("#/partner"); return; } // 旧的数据面板网址已发给合伙人：直接换成合伙人面板（#/partner，用同一个口令也能进）
-    st = st || "new"; adminSt = st; adQ = ""; refCache = {}; // 换栏 / 重新进来：清掉上次的搜索；引用的老工单重新读（可能有了新回复）
+    st = st || "new"; adminSt = st; adQ = ""; refCache = {}; adSel = {}; // 换栏 / 重新进来：清掉上次的搜索与勾选；引用的老工单重新读（可能有了新回复）
     A.app.innerHTML ='<section class="card"><div class="card-head"><h2>📮 工单后台<span id="fb-nw"></span></h2><span>' + ("Notification" in window && Notification.permission !== "granted" ? '<button type="button" class="ghost" id="fb-notify">开启桌面通知</button> ' : "") + '<button type="button" class="ghost" id="fb-out">退出</button></span></div>' +
       A.adNav(st === "stats" ? "" : "feedback", { fbDataS: true }) +
       '<div id="fb-says-tip"></div>' + pushRow() + // 站长 2026-11-25：「中奖待认证」那一大块挡着看工单，挪到工单列表下面（见这一行末尾的 fb-says）
-      '<p class="muted">🚨 站长 / 产品优化员提交时勾了「加急」的排最上面。AI 已分诊：🚨 资金安全 › 🔴 交易故障 / 多人同问 › 🟠 功能问题 › 🟢 咨询建议，按这个顺序排；无效的自动归到「无效」栏。每 20 秒刷新，有新工单响一声。</p>' +
-      '<div class="fb-row fb-q"><input id="fb-q" type="search" placeholder="搜工单：编号 / 钱包地址 / 关键词" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="nm-go" id="fb-qgo">🔍 搜</button><button type="button" class="ghost fb-switch" id="fb-only" aria-pressed="false" hidden></button></div><div class="seg" id="fb-seg">' + ["new", "doing", "done", "skip", "del"].map(function (s2) { return '<button type="button" data-s="' + s2 + '"' + (s2 === st ? ' class="on"' : "") + ">" + ST[s2][0] + "</button>"; }).join("") + '<button type="button" data-s="err"' + (st === "err" ? ' class="on"' : "") + '>🐞 程序报错</button><button type="button" data-s="chat">💬 咨询</button><button type="button" data-s="kb">📚 知识</button><button type="button" data-s="stats"' + (st === "stats" ? ' class="on"' : "") + '>📊 数据</button></div><div id="fb-gone"></div><div id="fb-list"><p class="muted">读取中…</p></div><div id="fb-says"></div></section>';
+      '<p class="muted">🚨 站长 / 产品优化员提交时勾了「加急」的排最上面。云端 AI 已开启 24×7 秒级全自动核查结单，仅生死存亡级告警推送人工；支持下方勾选或一键批量交给 AI 重跑 / 批量结单。每 20 秒刷新，有新工单响一声。</p>' +
+      '<div class="fb-row fb-q"><input id="fb-q" type="search" placeholder="搜工单：编号 / 钱包地址 / 关键词" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button type="button" class="nm-go" id="fb-qgo">🔍 搜</button><button type="button" class="ghost fb-switch" id="fb-only" aria-pressed="false" hidden></button></div><div class="seg" id="fb-seg">' + ["new", "doing", "done", "skip", "del"].map(function (s2) { return '<button type="button" data-s="' + s2 + '"' + (s2 === st ? ' class="on"' : "") + ">" + ST[s2][0] + "</button>"; }).join("") + '<button type="button" data-s="err"' + (st === "err" ? ' class="on"' : "") + '>🐞 程序报错</button><button type="button" data-s="chat">💬 咨询</button><button type="button" data-s="kb">📚 知识</button><button type="button" data-s="stats"' + (st === "stats" ? ' class="on"' : "") + '>📊 数据</button></div><div id="fb-batch" class="fb-batch" hidden></div><div id="fb-gone"></div><div id="fb-list"><p class="muted">读取中…</p></div><div id="fb-says"></div></section>';
     document.querySelectorAll("#fb-seg button").forEach(function (b) { b.onclick = function () { admin(rid, b.getAttribute("data-s")); }; });
     document.querySelectorAll(".ad-nb[data-s]").forEach(function (b) { b.onclick = function (e) { e.preventDefault(); location.hash = b.getAttribute("href"); admin(rid, b.getAttribute("data-s")); }; });
     try {
@@ -1026,7 +1146,7 @@
         adMe = j.me || ""; adBoss = !!j.boss;
         var l = (j.list || []).filter(function (t) { return isA ? String(t.a).indexOf(w) >= 0 : [t.txt, t.note, t.bot, t.tri && t.tri.topic, t.a].join(" ").toLowerCase().indexOf(w) >= 0; }).sort(function (x, y) { return y.id - x.id; });
         box.innerHTML = qHead("「" + esc(q) + "」找到 " + l.length + " 张" + (l.length > 50 ? "，只显示最新 50 张" : "") + " · 只搜最近 300 张，更早的请按编号搜") + l.slice(0, 50).map(function (t) { return card(t, false); }).join("");
-        bindQ(box); bindCards(box, settle);
+        bindQ(box); bindCards(box, settle); bindBatchBar(box, "", function () { find(q); });
       }, function () { if (my !== adLoadSeq) return; box.innerHTML = qHead("读取失败，网络不好，再搜一次"); bindQ(box); });
     }
     var qgo = document.getElementById("fb-qgo"), qin = document.getElementById("fb-q");
@@ -1142,6 +1262,8 @@
       if (!first && document.hidden) return; // 页面在后台：不刷新（切回来马上刷新，见 adVis）
       if (!first && adQ) return; // 正在看搜索结果：不刷新（不然 20 秒后搜索结果被列表盖掉）
       if (!first && Object.keys(adArm).length) return; // 正在确认删除：先不刷新（刷新会把「保留 / 确认删除」冲掉）
+      if (!first && Object.keys(adSel).length) return; // 正在勾选批量操作：先不刷新（免得勾选状态丢失）
+      var bbar0 = document.getElementById("fb-batch"); if (bbar0 && ["new", "doing", "done", "skip"].indexOf(st) < 0) { bbar0.hidden = true; bbar0.innerHTML = ""; }
       var my = ++adLoadSeq, sentAt = Date.now(); // 所有栏共用一个请求序号：换栏 / 又刷新以后，晚到的旧结果一律不画（以前晚到的列表会改掉数据栏的高亮、开关）
       if (st === "stats") { // 📊 站长数据面板：成交、域名、装机、访问、收入、钱包
         if (!first) return; // 不用 20 秒刷新
@@ -1223,6 +1345,7 @@
           (l.length ? l.map(function (t) { return card(t, false); }).join("") : '<p class="muted">' + (only ? (bin ? "回收站里没有你提交的工单" : "最近 300 张工单里没有你提交的") : "没有" + ST[st][0] + "的工单 🎉") + "</p>") +
           '<p class="fb-note300">列表只装最近 300 张工单，更早的用上面的框按编号搜</p>';
         bindCards(box, settle);
+        bindBatchBar(box, st, function () { load(true); });
         paintGone();
         if (!j.me) box.insertAdjacentHTML("beforeend", '<p class="muted fb-privtip">💡 如需删除自己提交的工单，先在 <a href="#/inbox">📬 收件箱</a> 用自己的钱包登录一次再回来（别人的工单可标「无效」）。</p>');
       }, function () { if (my === adLoadSeq) box.innerHTML = '<p class="muted">读取失败</p>'; });

@@ -327,6 +327,58 @@ def split_chunks(text: str, limit: int = 3800) -> list:
     return chunks or [text[:limit]]
 
 
+def cmd_batch_set(args) -> int:
+    ids, bad = [], []
+    seen = set()
+    for raw in str(args.ids or "").split(","):
+        tok = raw.strip()
+        if not tok:
+            continue
+        if not (tok.isascii() and tok.isdigit()):
+            bad.append(tok)
+            continue
+        val = int(tok)
+        if val <= 0 or val > 10**9:
+            bad.append(tok)
+            continue
+        if val not in seen:
+            seen.add(val)
+            ids.append(val)
+    if bad:
+        print(json.dumps({"ok": False, "error": f"存在无效工单号: {', '.join(bad[:10])}"}, ensure_ascii=False))
+        return 1
+    if not ids:
+        print(json.dumps({"ok": False, "error": "请通过 --ids 提供逗号分隔的工单号"}, ensure_ascii=False))
+        return 1
+    if len(ids) > 50:
+        print(json.dumps({"ok": False, "error": f"单次最多批量处理 50 张工单（当前 {len(ids)} 张）"}, ensure_ascii=False))
+        return 1
+    note = (args.note or "").strip()
+    if args.note_file:
+        try:
+            note = Path(args.note_file).read_text(encoding="utf-8").strip()
+        except Exception as e:
+            print(json.dumps({"ok": False, "error": f"读取 --note-file 失败: {e}"}, ensure_ascii=False))
+            return 1
+    if args.st == "new" and note:
+        print(json.dumps({"ok": False, "error": "--st new 重入 AI 队列不支持同时传 --note"}, ensure_ascii=False))
+        return 1
+    payload = {"action": "batch_set", "ids": ids, "st": args.st}
+    if note:
+        payload["note"] = note
+    if args.silent:
+        payload["silent"] = 1
+    if args.expect_st:
+        payload["expectSt"] = args.expect_st
+    try:
+        res = api_post(payload)
+    except Exception as e:
+        print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
+        return 1
+    print(json.dumps(res, ensure_ascii=False))
+    return 0 if res.get("ok") else 1
+
+
 def cmd_notify_boss(args) -> int:
     if not TG_CRED_PATH.exists():
         print(json.dumps({"ok": False, "error": "缺少 Telegram 凭证文件"}, ensure_ascii=False))
@@ -444,6 +496,14 @@ def main() -> int:
     p_rep.add_argument("--note", default="")
     p_rep.add_argument("--note-file", default="")
 
+    p_bset = sub.add_parser("batch-set", help="批量更新工单状态（如批量重跑 AI / 批量标已解决 / 批量标无效）")
+    p_bset.add_argument("--ids", required=True, help="逗号分隔工单号，如 1209,1203,1195")
+    p_bset.add_argument("--st", required=True, choices=["new", "doing", "done", "skip"])
+    p_bset.add_argument("--note", default="")
+    p_bset.add_argument("--note-file", default="")
+    p_bset.add_argument("--expect-st", default="", choices=["", "new", "doing", "done", "skip"])
+    p_bset.add_argument("--silent", action="store_true")
+
     p_tg = sub.add_parser("notify-boss", help="发送汇总或待审核报告到站长 Telegram")
     p_tg.add_argument("--text", default="")
     p_tg.add_argument("--file", default="")
@@ -459,6 +519,7 @@ def main() -> int:
         "list": cmd_list,
         "get": cmd_get,
         "reply": cmd_reply,
+        "batch-set": cmd_batch_set,
         "notify-boss": cmd_notify_boss,
         "rpc-check": cmd_rpc_check,
     }
