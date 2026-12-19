@@ -23,7 +23,7 @@
   "feed_xml": "https://ailgns.dev/feed.xml",
   "ai_txt": "https://ailgns.dev/ai.txt",
   "robots_txt": "https://ailgns.dev/robots.txt",
-  "updated_utc": "2026-12-19T05:04:03Z",
+  "updated_utc": "2026-12-19T12:28:55Z",
   "page_count": 318,
   "languages": [
     "zh-Hans",
@@ -187,13 +187,13 @@
     }
   },
   "live_telemetry": {
-    "updated_utc": "2026-12-19T05:04:03Z",
+    "updated_utc": "2026-12-19T12:28:55Z",
     "updated_date": "2026-12-19",
     "anubis_chain_id": 6714,
-    "anubis_block": 22029879,
-    "otc_saved_dai": 1865010.08,
-    "otc_trades": 9310,
-    "otc_volume_dai": 6837811.0,
+    "anubis_block": 22056565,
+    "otc_saved_dai": 1875659.04,
+    "otc_trades": 9393,
+    "otc_volume_dai": 6873437.0,
     "active_arcade_games": 18
   },
   "query_index": [
