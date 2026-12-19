@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-19",
-    "h": "f4689115d535070c47f06f84b599d6fff394321530f3a3b03e72c00677099f83"
+    "h": "2725c581792bd26942e814c8c91583e0a1cce61d06b20893d6912992da902d6b"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -24,8 +24,8 @@
     "h": "6c174efdf954f1e24c8ca5e876b45740f0e099b01d97fed3fbcec60856dd4911"
   },
   "/reference/en/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
-    "d": "2026-12-16",
-    "h": "a96f0d05ad2cd73a28ed2adcfdb84a0f0f85639cdc88892bd33bc670a1a4ff5b"
+    "d": "2026-12-19",
+    "h": "4f3ab40d0a1c772e86f0ca34d391d4fbdf301f14cfacd253bf13f8f4eb8a7b91"
   },
   "/reference/en/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -41,7 +41,7 @@
   },
   "/reference/en/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-19",
-    "h": "51bdb0fbac9936b321c0e4dadf8e62c664f6b8996ef608874344c854c4e70b8b"
+    "h": "c0e1468723cacdadc0dc27d79dbe3949a41ae50271b0b93bfebb744554894ff6"
   },
   "/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-17",
@@ -176,20 +176,20 @@
     "h": "450b55ea58150d1b6982b13c5dd21978f5db0fa33001feaa0c13dbde3066ce98"
   },
   "/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-16",
-    "h": "06f3ec81a4649c2a39f1d2927507b3298c9ab682c93ea993c7d0e3bca73a61af"
+    "d": "2026-12-19",
+    "h": "1d98887436d501579b62b39c781fbc9a8ec0aceb83ce6d31d7ae53f26a3024e2"
   },
   "/reference/en/bridge/": {
     "d": "2026-12-19",
-    "h": "7e61979dc31b0f8ab0e456445882679dad489767f7cc7eb7fb84f9799bdff9e5"
+    "h": "b14fa4458a64de5d1c9a53c918d7f643d7b77714c9006fe71b854948cc91349e"
   },
   "/reference/en/faq/": {
     "d": "2026-12-19",
     "h": "64c151548316a0ccfeff747e2233fbfeba959416ebe962cfb805f4eb4ad3581c"
   },
   "/reference/en/fix-anubis-dai-cannot-transfer-wallet/": {
-    "d": "2026-12-13",
-    "h": "3367160a5e875f8857e258cddca4b4498ebfbdaf52760a72b5c688e38223a44d"
+    "d": "2026-12-19",
+    "h": "de2f855ab4c34cddd7fa5d5c85a17a070ceea4305432a2f9c754bb954c3683c9"
   },
   "/reference/en/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-18",
@@ -304,8 +304,8 @@
     "h": "249ec17454ece559682ab29c1b5841c023d50421e57ae9d7a38fde1234b610a3"
   },
   "/reference/en/polygon-lgns-vs-anubis-lgns-difference/": {
-    "d": "2026-12-13",
-    "h": "2ea7703d9f8eca1311797eef205c51378e56aed5b19a087a8e83a22b7873d7d0"
+    "d": "2026-12-19",
+    "h": "2e8b5650276964c4e6a1524cf0ae041db11cdd61e1dbb97810d075795146be06"
   },
   "/reference/en/post-airdrop/": {
     "d": "2026-12-17",
@@ -341,7 +341,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-19",
-    "h": "824d07e69f7d357df4b392744baf348198fc36ecef529dd26a86bbf3a95240e0"
+    "h": "c247f39784a5d8e694c32ff292a6c855a0944eb21130a2a369c6d9d49c7f06d3"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -360,8 +360,8 @@
     "h": "e23dfbf41621a9e17b49f07fad07957e64bd79bb6cd4c0f0e3d0374bc6467fdd"
   },
   "/reference/hi/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
-    "d": "2026-12-16",
-    "h": "44238b97352c8e775b73177df3c5f5a6ef894afc5632a3763c6dc72193bea330"
+    "d": "2026-12-19",
+    "h": "ce162bd7907949581054676362025cf0a4d600076a255e279dda31df7f267913"
   },
   "/reference/hi/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -377,7 +377,7 @@
   },
   "/reference/hi/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-19",
-    "h": "89d96d0195b5a268ed47d96737a80107b245ca7374bf60afa6710a040f57f759"
+    "h": "b04af200b05cb615e4ed7cb78f96e8d5823a39489533654050db3dea7e7e65aa"
   },
   "/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-17",
@@ -504,16 +504,16 @@
     "h": "8d960c84e812b0d3857917c90467445b6bad3cdc7f2a73bd7abd7d57ce15fa6c"
   },
   "/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-16",
-    "h": "6539cf8989c9a70a21b6ea25d992f89feb269db0e556a70818eaaa0d6e4546a4"
+    "d": "2026-12-19",
+    "h": "95b261b87cb29c905ed57d1cd0fe81ced8edc550cb3f76c344990dbba27edfc6"
   },
   "/reference/hi/bridge/": {
     "d": "2026-12-19",
-    "h": "2a229f6f8ce6d8a95892062cd641273370d6042302b226ebc29c223a194f15f1"
+    "h": "ac25632566884e725730dd90e6b9ba739b6a498d3212684cd6300c9a1cd3ddbf"
   },
   "/reference/hi/fix-anubis-dai-cannot-transfer-wallet/": {
-    "d": "2026-12-13",
-    "h": "2ab40437b06916674577b1c0521ad8df45f3821aee159e6720181e74c6cfef73"
+    "d": "2026-12-19",
+    "h": "3e2e71824627c23b6d3d517baa56895d2d858a365d0b56712999ba5aa4e2998d"
   },
   "/reference/hi/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-18",
@@ -616,8 +616,8 @@
     "h": "61eff9beae940d260470718c2a1b22ed1d71946eb3283e5fbeb8f37eec6acffc"
   },
   "/reference/hi/polygon-lgns-vs-anubis-lgns-difference/": {
-    "d": "2026-12-13",
-    "h": "fc8e13472f1b3a2d0903ebd2bf9255950f91fd16b8b85e5da36dcb6d10226574"
+    "d": "2026-12-19",
+    "h": "cdc24c4b1846a81d8a05524db3995f263e7f625bc9454ed75cf34dab95cf1e70"
   },
   "/reference/hi/post-airdrop/": {
     "d": "2026-12-17",
@@ -653,7 +653,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-19",
-    "h": "ef3829b93c02f5b27a4796a6af973c841b03db01e2f3326ef023fdd5867c464d"
+    "h": "c0f61086fa1854a61b8eb5e5f757b3331e05d31c5a33e1ee9d27ca70b26c44b0"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -672,8 +672,8 @@
     "h": "e7e99168d6b474605f30e2f693e8f8b191556c3f06a40e19cfbc188b872f0094"
   },
   "/reference/ko/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
-    "d": "2026-12-16",
-    "h": "b627770593aeda18522c65da6918c5d99100100d73e58e68a029571ea15f54bf"
+    "d": "2026-12-19",
+    "h": "e73798122f809516e4b30ffbf8c98606113e6a659ef989d23da0e25e5e7fe4a6"
   },
   "/reference/ko/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -689,7 +689,7 @@
   },
   "/reference/ko/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-19",
-    "h": "46a13824d2c8786d149c4e94fd9151748a0512a55917cf51bcb076002fbdb058"
+    "h": "98ac1f61ae0225adee1d9f97bd30553b041b401095802b520006a2bc89b74df1"
   },
   "/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-17",
@@ -816,16 +816,16 @@
     "h": "c18d69c6d3b4443aa3e09e048188ff183a5652575eb5f10d00e902c423d93be9"
   },
   "/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-16",
-    "h": "f3713dcd0eda6d5af6dcdfee19e4421e07a7943043a1092de12206fee9b209a4"
+    "d": "2026-12-19",
+    "h": "7505e6ef90ae19d425f3c123ad15e3c1e5cd33ff719712a45741f13f23d4a951"
   },
   "/reference/ko/bridge/": {
     "d": "2026-12-19",
-    "h": "7b7c9c34b71a11afa9d2894368d8d84f8068544a7d3f818de94dc200cf84ddb9"
+    "h": "facdac4c0dc94a13236b9d7f71788a398190e359ab97ffce1fb4df29917a772a"
   },
   "/reference/ko/fix-anubis-dai-cannot-transfer-wallet/": {
-    "d": "2026-12-13",
-    "h": "032d3c8eed1bbb4116fdfd8658da62fded5308c466446a039a48a65e8fca1256"
+    "d": "2026-12-19",
+    "h": "de2ef63d2bce22495fdae123c7fbc62de1bfa69c8316b1d2be14a6e77fd69f0f"
   },
   "/reference/ko/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-18",
@@ -928,8 +928,8 @@
     "h": "c8e1582f2515201f3be9ad1441f980b2c8351f56bfe93d16e1074b5961913a14"
   },
   "/reference/ko/polygon-lgns-vs-anubis-lgns-difference/": {
-    "d": "2026-12-13",
-    "h": "f72dbe2bb743675483b659d1da159e3554d24b59614b6c028cbaaa492f1b18d1"
+    "d": "2026-12-19",
+    "h": "ede5ef5605008d5f315683b72f370b91449734c08722e4abf51d9742e045e5b5"
   },
   "/reference/ko/post-airdrop/": {
     "d": "2026-12-17",
@@ -965,7 +965,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-19",
-    "h": "50512839b5ad2c37f50287888d8004e9ac9fe97dd7cd20e9c6834cafd00bfa66"
+    "h": "1ee54194dc33513104177cb62c745994bc9cb741433dcc5d3b611711cb2c75ad"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -984,8 +984,8 @@
     "h": "18f4f923fcfa928f1f6bc4ff2b9742ece7eece72f442238e31e82be7ecd41226"
   },
   "/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/": {
-    "d": "2026-12-16",
-    "h": "3449339a06d2906f89ca5d8dea474643dcd5421c9ef6e899590560b368a1cbc0"
+    "d": "2026-12-19",
+    "h": "b10229a7183a8c11f8e464c83085d41089cdef3ddc82ad7274aacc0a546739fc"
   },
   "/reference/zh/ailgns-domain-ecosystem/": {
     "d": "2026-12-17",
@@ -1001,7 +1001,7 @@
   },
   "/reference/zh/ailgns-gale-instant-bridge-guide/": {
     "d": "2026-12-19",
-    "h": "33becf61ab264096ae0f85baa169acb035f5f005aadaf7fd5b000aa88dc34aa3"
+    "h": "6486dfa69bdc6f703a797dc9895e1d413b47661df4c7391bf6d412dd1bae83df"
   },
   "/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-17",
@@ -1136,20 +1136,20 @@
     "h": "8bc66a5a1281ac11c1a0cbca87dbe127842d8a7b325f565b5a96697c41701ffe"
   },
   "/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/": {
-    "d": "2026-12-16",
-    "h": "1484b6ee91bc5c29f7c47c0d41d69fa2798a1b48e76eef7657cfd9e4de252cdc"
+    "d": "2026-12-19",
+    "h": "908cb38f0d465818e7a34c398c1d71454237dff7e5e23a0a0ccf0ec626669290"
   },
   "/reference/zh/bridge/": {
     "d": "2026-12-19",
-    "h": "44f7255808f91f05724b7d4c9d3a8ecbce7fde20c8a649d10ff4a6cc4a8597bd"
+    "h": "3295e4df3d5a8e44366fa062d7c6add5885dac913e08c7fe2342c2a1a4300d95"
   },
   "/reference/zh/faq/": {
     "d": "2026-12-19",
     "h": "f13c8a6d4b3a0876757ab790b3901f8203e663ba09cc4d01b62fa5b6b2e9e174"
   },
   "/reference/zh/fix-anubis-dai-cannot-transfer-wallet/": {
-    "d": "2026-12-13",
-    "h": "0b5bb6a9f919aaf7f64f45749d2367ad8b1eb92cdc516fe4ff3880885fca3cee"
+    "d": "2026-12-19",
+    "h": "088abfba872af99dfc53cb2226eafd39dc22a92e2dfbcd85311310c7b35463a9"
   },
   "/reference/zh/glgns-flgns-otc-trading-lending-guide/": {
     "d": "2026-12-18",
@@ -1264,8 +1264,8 @@
     "h": "77677dcb937658763682fa3bb989e59291961c1330b1751b6b17962488eb7d2d"
   },
   "/reference/zh/polygon-lgns-vs-anubis-lgns-difference/": {
-    "d": "2026-12-13",
-    "h": "30c9148ce00bc4234dc1d90e58f867edbfddf7d673967f00f233a7c1f00e925c"
+    "d": "2026-12-19",
+    "h": "7c3c70d9593c1213b81385dae0bdc34c30ec53ef3f7e01a0dcf700731be5c253"
   },
   "/reference/zh/post-airdrop/": {
     "d": "2026-12-17",

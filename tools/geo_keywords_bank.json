@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-19T05:04:15Z",
+  "updated_utc": "2026-12-19T17:03:14Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2147,
+    "total_unique_keywords": 2164,
     "by_lang": {
-      "zh": 1483,
-      "en": 450,
-      "ko": 130,
+      "zh": 1495,
+      "en": 454,
+      "ko": 131,
       "hi": 84
     },
     "existing_reference_slugs": 84,
-    "faq_questions": 119,
+    "faq_questions": 120,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 101,
-      "en": 47,
+      "zh": 103,
+      "en": 46,
       "ko": 28,
-      "hi": 38
+      "hi": 36
     }
   },
   "pending_clusters": [],
@@ -988,11 +988,13 @@
       "awake helix protocol",
       "awake helix genesis plan",
       "awake helix kya hai",
+      "awake helix io",
       "AWAKE HELIX partners ecosystem",
       "Origin LGNS币圈",
       "Origin LGNS最新价格",
       "anubis swap",
       "rocket swap anubis",
+      "Anubis Chain transaction",
       "奥拉丁lgns",
       "奥拉丁LGNS现在多少钱",
       "奥拉丁LgnS的公司是哪家",
@@ -1008,9 +1010,9 @@
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
-      "origin奥拉丁官网",
       "奥拉丁的最新官方消息",
       "奥拉丁助手",
+      "奥拉丁钱包地址",
       "起源LGNS",
       "起源LGNS官网",
       "起源lgns币是资金盘吗",
@@ -1027,7 +1029,7 @@
       "阿努比斯链爆火原因",
       "阿努比斯链怎么不让交易",
       "阿努比斯链是资金盘吗",
-      "阿努比斯公链的技术优势是什么",
+      "阿努比斯链的实质",
       "觉醒AwakeLGNS工作站",
       "lgns 质押",
       "LGNS质押和不质押哪个好",
@@ -1052,21 +1054,21 @@
       "AILGNS币价",
       "AILGNS今日价格",
       "AILGNS今日最新行情",
+      "ailgns什么产品",
       "AILGNS图片",
       "ailgns详解",
       "Ailgns是什么",
-      "AILGNS币是传销吗",
       "ailgns 合约地址",
       "ailgns可以投资吗",
+      "ailgns怎么变现",
       "AILgns骗术视频",
+      "AILGNS币是传销吗",
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
-      "ailgns发布会",
       "lgns合约地址查询",
       "lgNS合约地址最新消息更新内容",
       "怎么查LGNS合约地址",
-      "glgns合约地址是什么",
-      "LGNs官网首页"
+      "glgns合约地址是什么"
     ],
     "en": [
       "origindefi",
@@ -1074,7 +1076,6 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
-      "origin defi",
       "origindefi.io lgns",
       "origindefi io price",
       "origindefi io scam",
@@ -1107,15 +1108,15 @@
       "lgns price chart",
       "lgns price prediction 2026",
       "lgns token price today",
-      "lgns token price",
       "lgns token price inr today",
       "lgns token price today in rupees",
       "lgns token price prediction 2025",
-      "lgns token price increase news today",
-      "lgns token price in india",
-      "lgns token price prediction 2030",
-      "lgns token price chart",
-      "lgns token price hindi"
+      "lgns token price hindi",
+      "lgns token price prediction 2026",
+      "lgns coin price prediction 2030",
+      "lgns coin price prediction 2026",
+      "lgns coin price prediction 2027",
+      "lgns token price"
     ],
     "ko": [
       "origindefi",
@@ -1182,10 +1183,8 @@
       "lgns coin price in india 2027 in rupees",
       "lgns swap",
       "lgns price",
-      "lgns coin price",
-      "lgns price today",
-      "lgns coin",
-      "lgns rate"
+      "lgns contract address",
+      "lgns kya hai"
     ]
   },
   "keywords": [
@@ -2145,6 +2144,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "Anubis Chain USDT to DAI bridge",
+      "lang": "en",
+      "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
+      "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "Anubis Chain Wallet Security: Revoke Approvals & Spot Fake Airdrops",
       "lang": "en",
       "slug": "revoke-suspicious-token-approvals-anubis-security",
@@ -2217,6 +2223,13 @@
       "lang": "en",
       "slug": "awake-nft-card-otc-trading-guide",
       "url": "https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "Anubis official bridge Ethereum Polygon BSC",
+      "lang": "en",
+      "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
+      "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
       "source": "geo_auto_topics"
     },
     {
@@ -3014,6 +3027,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "How to Bridge Polygon, BSC, or Ethereum USDT to Anubis Chain DAI (0% Platform Fee + TRON Fast Exit)",
+      "lang": "en",
+      "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
+      "url": "https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "How to Cash Out AiLGNS to DAI & USDT: Price Mechanics vs LGNS, Anubis Gas & Fastest-Fill OTC Guide",
       "lang": "en",
       "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
@@ -3054,13 +3074,6 @@
       "slug": "origin-anubis-awakehelix-ecosystem-map",
       "url": "https://ailgns.dev/reference/zh/origin-anubis-awakehelix-ecosystem-map/",
       "source": "geo_auto_topics"
-    },
-    {
-      "keyword": "How to Turn Polygon or BSC USDT Into Anubis Chain DAI (Two Steps, No AiLGNS Service Fee)",
-      "lang": "en",
-      "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
-      "url": "https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/",
-      "source": "geo_topic_title"
     },
     {
       "keyword": "hyperliquid",
@@ -3187,6 +3200,30 @@
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "lgns coin price prediction 2026",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price prediction 2027",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price prediction 2030",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "lgns coin price today",
@@ -3368,22 +3405,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token price in india",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns token price increase news today",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns token price inr",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -3407,7 +3428,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token price prediction 2030",
+      "keyword": "lgns token price prediction 2026",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -4016,6 +4037,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "Polygon BSC Ethereum USDT se Anubis DAI bridge",
+      "lang": "en",
+      "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
+      "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "polygon lgns contract",
@@ -4698,14 +4726,6 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "lgns coin",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price in india 2025",
       "lang": "hi",
       "slug": null,
@@ -4777,7 +4797,15 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "lgns rate",
+      "keyword": "lgns contract address",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -4963,7 +4991,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "Polygon या BSC के USDT को Anubis Chain के DAI में कैसे बदलें (दो चरण, AiLGNS की कोई सर्विस फीस नहीं)",
+      "keyword": "Polygon, BSC या Ethereum का USDT Anubis Chain DAI में कैसे बदलें (0% प्लेटफ़ॉर्म फीस + TRON फास्ट एग्ज़िट)",
       "lang": "hi",
       "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
       "url": "https://ailgns.dev/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/",
@@ -5413,6 +5441,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "Anubis 체인 USDT DAI 브리지 이더리움 트론",
+      "lang": "ko",
+      "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
+      "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "Anubis 체인 지갑 DAI 전송 불가 해결법: 전송용 DAI 컨트랙트(0x83fd...de14) 추가",
       "lang": "ko",
       "slug": "fix-anubis-dai-cannot-transfer-wallet",
@@ -5687,7 +5722,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "Polygon · BSC의 USDT를 Anubis 체인 DAI로 바꾸는 방법 (2단계, AiLGNS 서비스 수수료 없음)",
+      "keyword": "Polygon · BSC · Ethereum USDT를 Anubis 체인 DAI로 브리지하는 방법 (플랫폼 수수료 0%, TRON 즉시 출금 포함)",
       "lang": "ko",
       "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
       "url": "https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/",
@@ -6672,6 +6707,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns.dev 跨链桥 0 手续费",
+      "lang": "zh",
+      "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
+      "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns.fun 是本站吗？是不是骗子网站？",
       "lang": "zh",
       "slug": "faq",
@@ -6680,6 +6722,14 @@
     },
     {
       "keyword": "AILgns上面人跑路了吗",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "ailgns什么产品",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -6707,14 +6757,6 @@
       "slug": "origindefi-io-price-value-tracker",
       "url": "https://ailgns.dev/reference/zh/origindefi-io-price-value-tracker/",
       "source": "geo_auto_topics"
-    },
-    {
-      "keyword": "ailgns发布会",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "ailgns可以投资吗",
@@ -6767,6 +6809,13 @@
       "slug": "ailgns-cashout-dai-usdt-and-lgns-price-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns感谢榜",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
     },
     {
       "keyword": "ailgns换dai",
@@ -6941,6 +6990,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "Anubis Chain transaction",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "Anubis Chain 钱包安全指南：取消授权、识别假空投与安全签名",
       "lang": "zh",
       "slug": "revoke-suspicious-token-approvals-anubis-security",
@@ -7037,6 +7094,13 @@
       "lang": "zh",
       "slug": "ailgns-gale-instant-bridge-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "Anubis 跨链桥 TRON 波场 TRC20-USDT",
+      "lang": "zh",
+      "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
+      "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
       "source": "geo_auto_topics"
     },
     {
@@ -7551,14 +7615,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "LGNs官网首页",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns市场",
       "lang": "zh",
       "slug": "faq",
@@ -7761,6 +7817,13 @@
       "slug": "ailgns-lp-match-single-token-carpool-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-lp-match-single-token-carpool-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "LP 拼车里的「🏆 AiLGNS 感谢排行榜」是什么？怎么上榜？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
     },
     {
       "keyword": "lp变现",
@@ -8100,14 +8163,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "origin奥拉丁官网",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "origin注册",
       "lang": "zh",
       "slug": "faq",
@@ -8179,11 +8234,18 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "Polygon / BSC 的 USDT 怎么换成 Anubis 链的 DAI？（两步、本站不收服务费，约 2～4 分钟到）",
+      "keyword": "Polygon / BSC / Ethereum 的 USDT 怎么换成 Anubis 链 DAI？（0 平台费，附 TRON 波场秒到）",
       "lang": "zh",
       "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
       "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "Polygon BSC Ethereum USDT 转 Anubis DAI",
+      "lang": "zh",
+      "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
+      "url": "https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "Polygon 链 Origin LGNS、Anubis 链 LGNS 与 AiLGNS 有什么区别？合约地址与小数位全对照",
@@ -11087,6 +11149,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "奥拉丁钱包地址",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "好处",
       "lang": "zh",
       "slug": "faq",
@@ -11949,6 +12019,20 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "感谢排行榜",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "感谢榜",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "成交",
       "lang": "zh",
       "slug": "faq",
@@ -12377,6 +12461,20 @@
     },
     {
       "keyword": "拼车",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "拼车感谢榜",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "拼车排行",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -15101,6 +15199,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "谁打的最多",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "谁能动我的币",
       "lang": "zh",
       "slug": "faq",
@@ -15109,6 +15214,13 @@
     },
     {
       "keyword": "谷歌",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "贡献榜",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -16120,6 +16232,14 @@
     },
     {
       "keyword": "阿努比斯链爆火原因",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "阿努比斯链的实质",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
