@@ -5419,6 +5419,86 @@ function userSummaryOf(entries, payouts, addr, payStatesMap) {
   return { earnedAil: earned, paidAil: paid, reqLockedAil: reqLocked, claimableAil: claimable, activeCount, queuedCount, refundReqCount };
 }
 
+const THANKS_ALLOWED_STATUS = new Set(["active", "exit_requested", "exited", "queued"]);
+const THANKS_LIVE_STATUS = new Set(["active", "exit_requested", "queued"]);
+
+function buildAilThanksBoard(entries, rfLedger, userAddr) {
+  const byUser = new Map();
+  let totalWeiAll = 0n;
+  let liveWeiAll = 0n;
+  const rfByEntry = (rfLedger && rfLedger.byEntry) ? rfLedger.byEntry : null;
+
+  for (const e of (entries || [])) {
+    if (!e || typeof e !== "object") continue;
+    if (e.side !== "ail") continue;
+    if (!THANKS_ALLOWED_STATUS.has(e.status)) continue;
+    if (e.disputeHold) continue;
+    if (rfByEntry && e.id && Object.prototype.hasOwnProperty.call(rfByEntry, e.id)) continue;
+    const u = low(e.user);
+    if (!isAddr(u)) continue;
+    const w = toBi(e.amtWei);
+    if (w <= 0n) continue;
+
+    totalWeiAll += w;
+    const isLive = THANKS_LIVE_STATUS.has(e.status);
+    if (isLive) liveWeiAll += w;
+
+    let rec = byUser.get(u);
+    if (!rec) {
+      rec = { a: u, totalWei: 0n, liveWei: 0n, txSet: new Set(), firstAt: 0, lastAt: 0 };
+      byUser.set(u, rec);
+    }
+    rec.totalWei += w;
+    if (isLive) rec.liveWei += w;
+    const txKey = isTx(e.depositTx) ? low(e.depositTx) : String(e.id || (u + ":" + (e.depositAt || 0)));
+    rec.txSet.add(txKey);
+    const ts = Number(e.depositAt || e.createdAt || 0) || 0;
+    if (ts > 0) {
+      if (!rec.firstAt || ts < rec.firstAt) rec.firstAt = ts;
+      if (ts > rec.lastAt) rec.lastAt = ts;
+    }
+  }
+
+  const weiToAil6 = (w) => {
+    if (w <= 0n) return 0;
+    const micro = w / 1000000000000n;
+    return Number(micro) / 1e6;
+  };
+
+  const sorted = [...byUser.values()].sort((x, y) => {
+    if (y.totalWei !== x.totalWei) return y.totalWei > x.totalWei ? 1 : -1;
+    if (y.liveWei !== x.liveWei) return y.liveWei > x.liveWei ? 1 : -1;
+    if (y.txSet.size !== x.txSet.size) return y.txSet.size - x.txSet.size;
+    if (x.firstAt !== y.firstAt) return (x.firstAt || Number.MAX_SAFE_INTEGER) - (y.firstAt || Number.MAX_SAFE_INTEGER);
+    return x.a < y.a ? -1 : (x.a > y.a ? 1 : 0);
+  });
+
+  const toRow = (rec, idx) => ({
+    rank: idx + 1,
+    a: rec.a,
+    ail: weiToAil6(rec.totalWei),
+    activeAil: weiToAil6(rec.liveWei),
+    count: rec.txSet.size,
+    lastAt: rec.lastAt
+  });
+
+  const top = sorted.slice(0, 20).map(toRow);
+  const targetA = low(userAddr);
+  let me = null;
+  if (isAddr(targetA)) {
+    const meIdx = sorted.findIndex((r) => r.a === targetA);
+    if (meIdx >= 0) me = toRow(sorted[meIdx], meIdx);
+  }
+
+  return {
+    totalAil: weiToAil6(totalWeiAll),
+    activeAil: weiToAil6(liveWeiAll),
+    contributorCount: sorted.length,
+    top,
+    me
+  };
+}
+
 export async function onRequestGet({ request, env, waitUntil }) {
   const u = new URL(request.url);
   const a = low(u.searchParams.get("a"));
@@ -5568,6 +5648,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
       platformAcct: { earned: accts.platform.earned, paid: accts.platform.paid, recouped: accts.platform.recouped }
     },
     settles: settles.slice(0, 30),
+    thanksBoard: (() => { try { return buildAilThanksBoard(entries, rfLedger, a); } catch (e) { return null; } })(),
     isAdmin,
     myBlocked: (() => {
       const rawBlk = isAddr(a) ? getRefundBlockInfo(a, blMap) : null;

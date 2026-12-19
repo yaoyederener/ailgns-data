@@ -5802,10 +5802,11 @@
     var rfCnt = (apiData && apiData.mySummary && Number(apiData.mySummary.refundReqCount)) || 0;
     var mineLbl = "📋 " + T("我的份额") + (rfCnt > 0 ? (' <em class="lm-tab-rf">' + rfCnt + " " + T("待退") + "</em>") : "");
     var tabs = [
-      ["match", "🤝 " + T("我要拼车")],
-      ["mine",  mineLbl]
+      ["match",  "🤝 " + T("我要拼车")],
+      ["mine",   mineLbl],
+      ["thanks", "🏆 " + T("感谢榜")]
     ];
-    bar.className = "en-tabs lm-tabs two";
+    bar.className = "en-tabs lm-tabs";
     bar.innerHTML = tabs.map(function (it) {
       return '<button type="button" class="' + (tab === it[0] ? "on" : "") + '" data-lmtab="' + it[0] + '">' + it[1] + "</button>";
     }).join("");
@@ -5877,7 +5878,13 @@
   }
 
   function paintBody(skipWire) {
+    var rootEl = document.getElementById("lm-root");
+    if (rootEl) rootEl.classList.toggle("lm-on-thanks", tab === "thanks");
     paintBodyInner();
+    var body = document.getElementById("lm-body");
+    if (body && A.fillNames) {
+      try { A.fillNames(body); } catch (e) {}
+    }
     if (!skipWire) wire();
   }
 
@@ -5919,6 +5926,7 @@
             '<p class="muted">' + T("每期 3 天周期 = 2 天拼车倒计时（不限额度）+ 1 天处理期（对账核验 & 受理发车前退款），处理完毕按配平量统一发车上池（未配满自动顺延下期），最少锁 30 天（到期不撤自动续期不扣 5% POL），每 3 天结算一次分红。") + "</p>" +
             (effectiveAdmin() ? '<button type="button" class="en-go" id="lm-go-create">➕ ' + T("去工作台开第 1 期拼车 →") + "</button>" : "") +
           "</div>" +
+          renderThanksPreview() +
           renderSettleList();
         return;
       }
@@ -6299,7 +6307,14 @@
         calcHtml +
         verifyHtml +
         '<button type="button" class="en-go" id="lm-join"' + (busy || !canSubmit ? " disabled" : "") + ">" + btnTxt + "</button>" +
+        renderThanksPreview() +
         renderSettleList();
+      return;
+    }
+
+    // ===== TAB 3: 🏆 AiLGNS 感谢排行榜 =====
+    if (tab === "thanks") {
+      body.innerHTML = renderThanksBoard();
       return;
     }
 
@@ -7421,6 +7436,134 @@
     });
   }
 
+  function fmtThanksAil(v) {
+    var n = Number(v) || 0;
+    if (n >= 100) return fmtNum(n, 2);
+    if (n >= 10) return fmtNum(n, 3);
+    return fmtNum(n, 4);
+  }
+
+  function renderThanksWho(addr, isMe) {
+    var safeA = low(addr);
+    var tag = A.nameTag ? A.nameTag(safeA) : esc(A.short(safeA));
+    return '<a class="lm-tk-who" href="#/scan/address/' + esc(safeA) + '" title="' + esc(safeA) + '">' + tag + "</a>" +
+      (isMe ? '<i class="lm-tk-me-chip">' + T("本人") + "</i>" : "");
+  }
+
+  function renderThanksPreview() {
+    var tb = apiData && apiData.thanksBoard;
+    if (!tb || !Array.isArray(tb.top) || !tb.top.length) return "";
+    var medals = ["🥇", "🥈", "🥉"];
+    var rows = tb.top.slice(0, 3).map(function (it, idx) {
+      var isMe = Boolean(account && low(it.a) === low(account));
+      return '<div class="lm-tk-pitem r' + (idx + 1) + (isMe ? " is-me" : "") + '">' +
+        '<div class="lm-tk-pi-l">' +
+          '<span class="lm-tk-medal" aria-hidden="true">' + medals[idx] + "</span>" +
+          '<div class="lm-tk-pi-name">' + renderThanksWho(it.a, isMe) + "</div>" +
+        "</div>" +
+        '<div class="lm-tk-pi-r">' +
+          '<b>' + fmtThanksAil(it.ail) + ' <small>AiLGNS</small></b>' +
+          '<span>' + it.count + " " + T("笔贡献") + "</span>" +
+        "</div>" +
+      "</div>";
+    }).join("");
+    return '<section class="lm-tk-prev">' +
+      '<div class="lm-tk-prev-hd">' +
+        '<div class="lm-tk-prev-t">' +
+          '<b>🏆 ' + T("AiLGNS 感谢排行榜") + "</b>" +
+          '<small>' + T("感谢他们提供 AiLGNS 帮客户零滑点成团") + " · " + (tb.contributorCount || 0) + " " + T("位伙伴") + "</small>" +
+        "</div>" +
+        '<button type="button" class="lm-tk-more" data-lmthanks="1">' + T("查看完整榜单") + " ›</button>" +
+      "</div>" +
+      '<div class="lm-tk-prev-grid">' + rows + "</div>" +
+    "</section>";
+  }
+
+  function renderThanksBoard() {
+    var tb = (apiData && apiData.thanksBoard) || { totalAil: 0, activeAil: 0, contributorCount: 0, top: [], me: null };
+    var top = Array.isArray(tb.top) ? tb.top : [];
+    var rawMe = tb.me || null;
+    var me = (rawMe && account && low(rawMe.a) === low(account)) ? rawMe : null;
+    var heroHtml =
+      '<section class="lm-tk-hero">' +
+        '<div class="lm-tk-htop">' +
+          '<span class="lm-tk-badge">🏆 ' + T("AiLGNS 社区致谢荣誉榜") + "</span>" +
+          '<h3>' + T("感谢每一位提供 AiLGNS 的伙伴") + "</h3>" +
+          '<p>' + T("正是你们源源不断提供单币 AiLGNS，帮助全站 LGNS / gLGNS 客户零滑点快速成团上池。") + "</p>" +
+        "</div>" +
+        '<div class="lm-tk-stats">' +
+          '<div><span>' + T("累计贡献总量") + '</span><b class="gold">' + fmtThanksAil(tb.totalAil) + '</b><small>AiLGNS</small></div>' +
+          '<div><span>' + T("当前在池 / 拼车") + '</span><b>' + fmtThanksAil(tb.activeAil) + '</b><small>AiLGNS</small></div>' +
+          '<div><span>' + T("累计致谢伙伴") + '</span><b class="hi">' + (tb.contributorCount || 0) + '</b><small>' + T("位贡献者") + "</small></div>" +
+        "</div>" +
+        '<button type="button" class="lm-tk-cta" data-lmjoinail="1">💎 ' + T("我也要出 AiLGNS") + "</button>" +
+        '<div class="lm-tk-cta-sub"><span>✨ ' + T("541 分账享 50% 净收益") + '</span><span>' + T("0 平台抽成") + '</span><span>' + T("自动跨池撮合") + "</span></div>" +
+      "</section>";
+
+    var meHtml = me
+      ? '<div class="lm-tk-me">' +
+          '<div class="lm-tk-me-l">' +
+            '<b>💚 ' + T("感谢你的贡献！当前排名") + " #" + me.rank + "</b>" +
+            '<small>' + T("当前在池") + " " + fmtThanksAil(me.activeAil) + " AiLGNS · " + me.count + " " + T("笔有效记录") + "</small>" +
+          "</div>" +
+          '<div class="lm-tk-me-r"><b>' + fmtThanksAil(me.ail) + "</b><small>AiLGNS</small></div>" +
+        "</div>"
+      : "";
+
+    if (!top.length) {
+      return heroHtml +
+        '<div class="lm-tk-empty">' +
+          '<b>✨ ' + T("首期感谢榜虚位以待") + "</b>" +
+          '<p class="muted">' + T("转入单币 AiLGNS 参与拼车并通过链上核验后，将自动登上感谢排行榜。") + "</p>" +
+        "</div>";
+    }
+
+    var medals = ["🥇", "🥈", "🥉"];
+    var titles = [T("冠军感谢"), T("亚军感谢"), T("季军感谢")];
+    var podiumItems = top.slice(0, 3);
+    var podiumHtml = '<div class="lm-tk-podium' + (podiumItems.length < 3 ? " compact" : "") + '">' +
+      podiumItems.map(function (it, idx) {
+        var isMe = Boolean((account && low(it.a) === low(account)) || (me && low(it.a) === low(me.a)));
+        return '<div class="lm-tk-pod r' + (idx + 1) + (isMe ? " is-me" : "") + '">' +
+          '<div class="lm-tk-pod-hd">' +
+            '<span class="lm-tk-pod-m">' + medals[idx] + " " + titles[idx] + "</span>" +
+            '<em class="lm-tk-pod-rk">#' + it.rank + "</em>" +
+          "</div>" +
+          '<div class="lm-tk-pod-who">' + renderThanksWho(it.a, isMe) + "</div>" +
+          '<div class="lm-tk-pod-val"><b>' + fmtThanksAil(it.ail) + '</b><small>AiLGNS</small></div>' +
+          '<div class="lm-tk-pod-sub">' +
+            '<span>' + T("在池") + " " + fmtThanksAil(it.activeAil) + "</span>" +
+            '<span>' + it.count + " " + T("笔贡献") + "</span>" +
+          "</div>" +
+        "</div>";
+      }).join("") +
+    "</div>";
+
+    var restItems = top.slice(3);
+    var scopeTag = (tb.contributorCount || 0) > top.length ? ("Top " + top.length + " / " + tb.contributorCount) : (top.length + " / " + (tb.contributorCount || top.length));
+    var listHtml = restItems.length
+      ? '<div class="lm-tk-list">' +
+          '<div class="lm-tk-list-hd"><span>' + T("排名 / 贡献伙伴") + ' <em class="lm-tk-scope">' + esc(scopeTag) + '</em></span><span>' + T("累计提供 AiLGNS") + "</span></div>" +
+          restItems.map(function (it) {
+            var isMe = Boolean((account && low(it.a) === low(account)) || (me && low(it.a) === low(me.a)));
+            return '<div class="lm-tk-row' + (isMe ? " is-me" : "") + '">' +
+              '<div class="lm-tk-rl">' +
+                '<span class="lm-tk-rn">' + it.rank + "</span>" +
+                '<div class="lm-tk-rwho">' + renderThanksWho(it.a, isMe) + "</div>" +
+              "</div>" +
+              '<div class="lm-tk-rr">' +
+                '<b>' + fmtThanksAil(it.ail) + ' <small>AiLGNS</small></b>' +
+                '<span>' + T("在池") + " " + fmtThanksAil(it.activeAil) + " · " + it.count + " " + T("笔贡献") + "</span>" +
+              "</div>" +
+            "</div>";
+          }).join("") +
+        "</div>"
+      : "";
+
+    var footHtml = '<p class="lm-tk-foot">🛡️ ' + T("统计口径：仅计入链上核验通过的有效 AiLGNS 拼车份额（已自动剔除退款及撤销订单）；展示主域名或脱敏地址，点击即可在中文账本核验链上记录。") + "</p>";
+    return heroHtml + meHtml + podiumHtml + listHtml + footHtml;
+  }
+
   function renderSettleList() {
     var list = (apiData && apiData.settles) || [];
     if (!list.length) return "";
@@ -7511,6 +7654,20 @@
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-lmgomine]"), function (b) {
       b.onclick = function () { tab = "mine"; say("", ""); paintAll(); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-lmthanks]"), function (b) {
+      b.onclick = function () {
+        tab = "thanks"; say("", ""); paintAll();
+        var tbEl = document.getElementById("lm-tabs");
+        if (tbEl && tbEl.scrollIntoView) try { tbEl.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+      };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-lmjoinail]"), function (b) {
+      b.onclick = function () {
+        tab = "match"; pickCoin("ailgns"); amtStr = ""; say("", ""); paintAll();
+        var tbEl = document.getElementById("lm-tabs");
+        if (tbEl && tbEl.scrollIntoView) try { tbEl.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (e) {}
+      };
     });
 
     // 工作台按钮
@@ -7795,7 +7952,8 @@
       adminKeyInput = "";
       showAdminTab = false;
       previewCustomer = false;
-      if (tab === "admin") tab = "match";
+      if (location.hash.indexOf("#/lpmatch/thanks") === 0) tab = "thanks";
+      else if (tab === "admin") tab = "match";
     }
     try { if (K() && K().M && K().M().chain !== "anubis") K().useMarket("ailgns"); } catch (e) {}
     if (!hooked && A.wallets && A.wallets.onAccounts) {
@@ -7859,7 +8017,7 @@
           "</div>" +
         "</section>" +
         '<section class="card en-card">' +
-          '<div class="en-tabs lm-tabs two" id="lm-tabs"' + (admRoute ? " hidden" : "") + "></div>" +
+          '<div class="en-tabs lm-tabs" id="lm-tabs"' + (admRoute ? " hidden" : "") + "></div>" +
           '<div class="en-say" id="lm-say" hidden></div>' +
           '<div id="lm-body"><div class="en-loading">' + T(admRoute ? "正在读取专户工作台数据…" : "正在读取拼车期次与实时年化…") + "</div></div>" +
         "</section>" +
