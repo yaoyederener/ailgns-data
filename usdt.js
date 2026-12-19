@@ -14,14 +14,17 @@
   var USDT = "0xc2132d05d31c914a87c6611c10748aeb04b58e8f", PDAI = "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063";
   var BRIDGE = "0x8932fe7726c1ee743f662f485c3e5a5d1d595f71"; // Anubis 官方跨链桥（各链同一地址）
   var DAI_ID = "a5e92f3efb6826155f1f728e162af9d7cda33a574a1153b58f03ea01cc37e568"; // 桥里 DAI 的编号（两条链相同）
-  var CHAIN_ID = { anubis: 6714, polygon: 137, bsc: 56 }, FEE = 0, BMIN = 10, SLIP = 50; // 官方桥不收费；最少 10 DAI；价格保护 0.5%。哪天官方开始收费，改 FEE 这一个数，页面文字会跟着变
+  var CHAIN_ID = { anubis: 6714, polygon: 137, bsc: 56, ethereum: 1 }, FEE = 0, BMIN = 10, SLIP = 50; // 官方桥不收费；最少 10 DAI；价格保护 0.5%。哪天官方开始收费，改 FEE 这一个数，页面文字会跟着变
   var GAS_KEEP = 50000000000000000n; // 提出去时在 Anubis 上留 0.05 DAI 当 Gas，「全部」不会把它也跨走
   var POL_MIN = 20000000000000000n; // Polygon 上少于 0.02 POL 就付不了 Gas
-  // 🆕 2026-11-20 加 BSC（站长：把常用链加上）。net = 客户的币现在在哪条链；每条链各自的 USDT / DAI 地址、小数位、付 Gas 的币、官方桥大概多久到。
-  // BSC 只能充进来：官方桥没有「DAI 从 Anubis 回 BSC」这条路（canOut: false）。BSC 上 DAI 的池子浅，一次最多换 2 万（服务器也拦），大额让客户走 Polygon
+  // 🆕 2026-11-20 加 BSC；2026-12-18 加 Ethereum（官方桥双向支持 Ethereum ⇄ Anubis 的 DAI，以太坊主网 USDT 需先清零非零旧授权再重新授权）。
+  // net = 客户的币现在在哪条链；每条链各自的 USDT / DAI 地址、小数位、付 Gas 的币、官方桥大概多久到。
+  // BSC 只能充进来：官方桥没有「DAI 从 Anubis 回 BSC」这条路（canOut: false）。BSC 上 DAI 的池子浅，一次最多换 2 万（服务器也拦），大额让客户走 Polygon 或 Ethereum
+  var ETH_USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7"; // 以太坊主网老版 USDT：旧授权非零时直接 approve 新额度会回滚，必须先 approve(0) 再 approve(amount)
   var NETS = {
     polygon: { key: "polygon", name: "Polygon", usdt: USDT, dai: PDAI, ud: 6, gas: "POL", gasMin: POL_MIN, eta: 2 * 60, canOut: true },
-    bsc: { key: "bsc", name: "BSC", usdt: "0x55d398326f99059ff775485246999027b3197955", dai: "0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3", ud: 18, gas: "BNB", gasMin: 500000000000000n, eta: 4 * 60, canOut: false, cap: 20000 }
+    bsc: { key: "bsc", name: "BSC", usdt: "0x55d398326f99059ff775485246999027b3197955", dai: "0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3", ud: 18, gas: "BNB", gasMin: 500000000000000n, eta: 4 * 60, canOut: false, cap: 20000 },
+    ethereum: { key: "ethereum", name: "Ethereum", usdt: ETH_USDT, dai: "0x6b175474e89094c44da98b954eedeac495271d0f", ud: 6, gas: "ETH", gasMin: 1500000000000000n, eta: 15 * 60, canOut: true }
   };
   var net = "polygon";
   function N() { return NETS[net]; }
@@ -84,7 +87,7 @@
       : '<p class="u2d-warn">⚠️ 先别急着跨：这个钱包在 ' + c.name + " 上只有 " + pol + " 个 " + c.gas + "。DAI 跨到 " + c.name + " 以后，换成 USDT 那一步要用 " + c.gas + " 付 Gas。" + tip + "。</p>";
   }
 
-  function gasTip() { var c = N(); return "请先从交易所提一点 " + c.gas + "（" + (c.key === "bsc" ? "0.005 个就够" : "1 个就够") + "）到这个钱包（选 " + c.name + " 网络）"; }
+  function gasTip() { var c = N(); return "请先从交易所提一点 " + c.gas + "（" + (c.key === "bsc" || c.key === "ethereum" ? "0.005 个就够" : "1 个就够") + "）到这个钱包（选 " + c.name + " 网络）"; }
   // ---------- 钱包 ----------
   function connect(chain) {
     var eth;
@@ -124,9 +127,13 @@
   var APPROVAL = "0x8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925";
   function allow(token, spender, amount, k, name) {
     var ck = N().key;
+    var needZero = ck === "ethereum" && String(token).toLowerCase() === ETH_USDT;
     return rd(ck, token, SEL.allowance + aw(account) + aw(spender)).then(function (a) {
       if (a >= amount) return;
-      return send(ck, token, SEL.approve + aw(spender) + u256(amount), k, "授权 " + name + "（只授权这一笔的数量）").then(function (r) {
+      var resetP = (needZero && a > 0n) ? send(ck, token, SEL.approve + aw(spender) + u256(0n), k, "重置旧 " + name + " 授权（以太坊主网规范）") : Promise.resolve();
+      return resetP.then(function () {
+        return send(ck, token, SEL.approve + aw(spender) + u256(amount), k, "授权 " + name + "（只授权这一笔的数量）");
+      }).then(function (r) {
         var lg = ((r && r.logs) || []).filter(function (l) { return l && l.topics && String(l.topics[0]).toLowerCase() === APPROVAL && String(l.address).toLowerCase() === String(token).toLowerCase(); })[0], got = null;
         try { if (lg && lg.data && lg.data !== "0x") got = BigInt(lg.data.slice(0, 66)); } catch (e) { got = null; } // 读不出来就照旧往下走（下一步模拟时会说原因）
         if (got !== null && got < amount) throw new Error(LOW_ALLOW);
@@ -140,7 +147,7 @@
   var FEE_WEI = BigInt(Math.round(FEE * 1e6)) * 10n ** 12n, dtOpen = false, qLoading = false;
   function wayStepsHtml(k, now) {
     if (k !== "UA" && k !== "AU") return "";
-    var brSub = k === "UA" ? (net === "bsc" ? "官方桥 · 约 4 分钟" : "官方桥 · 约 2 分钟") : "官方桥 · 约 2 小时 10 分";
+    var brSub = k === "UA" ? (net === "bsc" ? "官方桥 · 约 4 分钟" : net === "ethereum" ? "官方桥 · 约 15 分钟" : "官方桥 · 约 2 分钟") : "官方桥 · 约 2 小时 10 分";
     var steps = k === "UA" ? [{ t: "换币", s: "聚合器最优价" }, { t: "过桥", s: brSub }] : [{ t: "过桥", s: brSub }, { t: "换币", s: "聚合器最优价" }];
     return '<ol class="u2d-way">' + steps.map(function (x, i) { var cl = now > i + 1 ? "ok" : now === i + 1 ? "now" : ""; return '<li class="' + cl + '"><i>' + (cl === "ok" ? "✓" : i + 1) + '</i><span><b>' + x.t + "</b><small>" + x.s + "</small></span></li>"; }).join('<li class="ar"></li>') + "</ol>";
   }
@@ -155,7 +162,7 @@
     var k = way ? way.k : from + to, now = way ? way.now : 0, twoStep = k === "UA" || k === "AU";
     var wHtml = wayStepsHtml(k, now);
     if (wEl) wEl.innerHTML = now > 0 ? wHtml : ""; // 正在走两步中途时直接把步骤条露在外面，平时收进「详情」
-    var warn = "", rows = [], etaTxt = !br ? "约十几秒" : dir === "out" ? "约2小时10分" : net === "bsc" ? "约4分钟" : "约2分钟";
+    var warn = "", rows = [], etaTxt = !br ? "约十几秒" : dir === "out" ? "约2小时10分" : net === "bsc" ? "约4分钟" : net === "ethereum" ? "约15分钟" : "约2分钟";
     if (err) warn = '<p class="u2d-warn">' + esc(err) + "</p>";
     else if (br && !sw && amt > 0n && n(amt, 18) < BMIN) warn = '<p class="u2d-warn">官方桥最少跨 ' + BMIN + " DAI。</p>";
     var sumLeft = qLoading ? "正在找最优价…" : "";
@@ -222,7 +229,7 @@
   }
   function doSwap(amt, needBridge) {
     var d0 = sdir, p = P(), c = N(), nk0 = net, before = 0n;
-    if (c.cap && n(amt, p.sd) > c.cap) return Promise.reject(new Error(c.name + " 上一次最多换 " + c.cap / 10000 + " 万（池子浅，再多会亏很多）。大额请在上面选 Polygon"));
+    if (c.cap && n(amt, p.sd) > c.cap) return Promise.reject(new Error(c.name + " 上一次最多换 " + c.cap / 10000 + " 万（池子浅，再多会亏很多）。大额请在上面选 Polygon 或 Ethereum"));
     return ready(c.key).then(function () { return loadBal(); }).then(function () {
       paintBal();
       if (!bal) throw new Error("没读到余额，刷新后再试");
@@ -247,7 +254,7 @@
   function doBridge(amt, then) {
     var d0 = dir, b = B(), c = N(), nk0 = net, start = 0n, txHash = "";
     if (n(amt, 18) < BMIN) return Promise.reject(new Error("官方桥最少跨 " + BMIN + " DAI"));
-    if (d0 === "out" && !c.canOut) return Promise.reject(new Error("官方桥不支持把 DAI 跨回 " + c.name + "，往外提请在上面选 Polygon"));
+    if (d0 === "out" && !c.canOut) return Promise.reject(new Error("官方桥不支持把 DAI 跨回 " + c.name + "，往外提请在上面选 Polygon 或 Ethereum"));
     return ready(b.from).then(function () { return loadBal(); }).then(function () {
       paintBal();
       if (!bal) throw new Error("没读到余额，刷新后再试");
@@ -343,7 +350,7 @@
   // 直接读官方桥上这个钱包的订单（/api/u2d?orders=），不靠浏览器里存的那一条：换手机、换浏览器、在官方桥页面跨的，都查得到。
   // 上面那条进度条（u2d-prog）是刚跨完这一笔的即时反馈，还管「到了以后接着换成 USDT」；这里是完整的记录
   var his = null, hisAt = 0, hisFor = "", hisBusy = false, hisTimer = null, hisOpen = false, HSHOW = 3;
-  var HEXP = { out: 130 * 60, polygon: 120, bsc: 120 }, HNAME = { anubis: "Anubis", polygon: "Polygon", bsc: "BSC" }; // 官方桥大概多久到（秒）：从 Anubis 出去约 2 小时 10 分钟；进 Anubis 一两分钟
+  var HEXP = { out: 130 * 60, polygon: 120, bsc: 240, ethereum: 15 * 60 }, HNAME = { anubis: "Anubis", polygon: "Polygon", bsc: "BSC", ethereum: "Ethereum" }; // 官方桥大概多久到（秒）：从 Anubis 出去约 2 小时 10 分钟；进 Anubis Polygon/BSC 几分钟、Ethereum 约 15 分钟
   function hm(ts) { var d = new Date(ts * 1000), p2 = function (x) { return (x < 10 ? "0" : "") + x; }; return (new Date().toDateString() === d.toDateString() ? "" : (d.getMonth() + 1) + "-" + d.getDate() + " ") + p2(d.getHours()) + ":" + p2(d.getMinutes()); }
   function paintHis(msg) {
     var el = g("u2d-his"); if (!el) return;
@@ -389,7 +396,8 @@
   var hooked = false;
   var SVG_POL = '<svg class="u2d-csvg" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#8247e5"/><path d="M15.8 9.2c-.3-.2-.7-.2-1 0l-2.3 1.3-1.6.9-2.3 1.3c-.3.2-.7.2-1 0l-1.8-1c-.3-.2-.5-.5-.5-.9V8.8c0-.4.2-.7.5-.9l1.8-1c.3-.2.7-.2 1 0l1.8 1c.3.2.5.5.5.9v1.3l1.6-.9V7.9c0-.4-.2-.7-.5-.9l-3.3-1.9c-.3-.2-.7-.2-1 0L4.3 7c-.3.2-.5.5-.5.9v3.8c0 .4.2.7.5.9l3.3 1.9c.3.2.7.2 1 0l2.3-1.3 1.6-.9 2.3-1.3c.3-.2.7-.2 1 0l1.8 1c.3.2.5.5.5.9v2c0 .4-.2.7-.5.9l-1.8 1c-.3.2-.7.2-1 0l-1.8-1c-.3-.2-.5-.5-.5-.9v-1.3l-1.6.9v1.3c0 .4.2.7.5.9l3.3 1.9c.3.2.7.2 1 0l3.3-1.9c.3-.2.5-.5.5-.9v-3.8c0-.4-.2-.7-.5-.9l-3.4-1.9z" fill="#fff"/></svg>';
   var SVG_BSC = '<svg class="u2d-csvg" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f0b90b"/><path d="M12 6.4l3.2 3.2-1.3 1.3-1.9-1.9-1.9 1.9-1.3-1.3L12 6.4zm0 11.2l-3.2-3.2 1.3-1.3 1.9 1.9 1.9-1.9 1.3 1.3-3.2 3.2zM6.4 12l1.3-1.3 1.3 1.3-1.3 1.3L6.4 12zm11.2 0l-1.3 1.3-1.3-1.3 1.3-1.3 1.3 1.3zM12 10.5l1.5 1.5-1.5 1.5-1.5-1.5 1.5-1.5z" fill="#fff"/></svg>';
-  function netSvg(k) { return k === "bsc" ? SVG_BSC : SVG_POL; }
+  var SVG_ETH = '<svg class="u2d-csvg" width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#627eea"/><path d="M12 4.8l-4.5 7.4L12 14.9l4.5-2.7L12 4.8z" fill="#fff"/><path d="M12 16l-4.5-2.7L12 19.4l4.5-6.1L12 16z" fill="#dbe4ff"/></svg>';
+  function netSvg(k) { return k === "bsc" ? SVG_BSC : k === "ethereum" ? SVG_ETH : SVG_POL; }
   function spendable() { if (!bal) return 0n; var cf = C(from), v = bal[cf.bk] || 0n; if (from === "A") v = v > GAS_KEEP ? v - GAS_KEEP : 0n; return v; }
   function paintQbar() {
     var el = g("u2d-qbar"); if (!el) return;
@@ -433,22 +441,22 @@
     return '<section class="u2d-card u2d-main">' + netBar +
       '<div class="u2d-box"><div class="u2d-bh"><span class="u2d-tag from"><i></i>你付出</span><span class="u2d-balr">余额 <b id="u2d-b1">—</b><button type="button" class="u2d-max" id="u2d-max1">全部</button></span></div>' +
       '<div class="u2d-bm"><input id="u2d-a1" class="u2d-num" inputmode="decimal" autocomplete="off" placeholder="0">' + tokBtn("from", from) + '</div><div class="u2d-qbar" id="u2d-qbar"></div>' + (pick === "from" ? pickList("from") : "") + "</div>" +
-      (canFlip ? '<div class="u2d-mid"><button type="button" class="u2d-flip" id="u2d-flip" aria-label="付出和到账对调" title="点一下，付出和到账对调"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v12m0 0-3-3m3 3 3-3M13 16V4m0 0-3 3m3-3 3 3"/></svg></button></div>' : '<div class="u2d-mid"><i><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12m0 0-4.5-4.5M10 16l4.5-4.5"/></svg></i><span class="u2d-one">往外提请选 Polygon</span></div>') +
+      (canFlip ? '<div class="u2d-mid"><button type="button" class="u2d-flip" id="u2d-flip" aria-label="付出和到账对调" title="点一下，付出和到账对调"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v12m0 0-3-3m3 3 3-3M13 16V4m0 0-3 3m3-3 3 3"/></svg></button></div>' : '<div class="u2d-mid"><i><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4v12m0 0-4.5-4.5M10 16l4.5-4.5"/></svg></i><span class="u2d-one">往外提请选 Polygon / ETH</span></div>') +
       '<div class="u2d-box end"><div class="u2d-bh"><span class="u2d-tag to"><i></i>你到账</span><span class="u2d-balr">余额 <b id="u2d-b2">—</b></span></div>' +
       '<div class="u2d-bm"><output id="u2d-out" class="u2d-num zero">0</output>' + tokBtn("to", to) + "</div>" + (pick === "to" ? pickList("to") : "") + "</div>" +
       '<button type="button" class="u2d-go" id="u2d-go">' + goLabel() + '</button><p class="u2d-say" id="u2d-say"></p>' +
       '<div class="u2d-dt" id="u2d-dt" hidden><div id="u2d-way"></div><div id="u2d-q"></div></div>' +
-      (has("swap") && N().cap ? '<p class="note">' + N().name + " 池子较浅，单笔限 " + N().cap / 10000 + " 万，大额请选 Polygon。</p>" : "") + "</section>";
+      (has("swap") && N().cap ? '<p class="note">' + N().name + " 池子较浅，单笔限 " + N().cap / 10000 + " 万，大额请选 Polygon 或 Ethereum。</p>" : "") + "</section>";
   }
   function render() {
     sync();
     A.app.innerHTML =
       // 版式参照旗舰 Web3 跨链桥：顶部深邃紫蓝渐变 Hero + 内嵌双通道玻璃槽，下方重叠悬浮纯白玻璃兑换主卡；确认按钮紧跟到账框，明细与说明收在下方
       '<div class="u2d">' +
-      '<header class="u2d-hd u2d-hero"><div class="u2d-htop"><div class="u2d-hleft"><span class="u2d-hico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c2.8-5.2 15.2-5.2 18 0"/><path d="M2 16h20"/><path d="M7 16v3.5M12 12.2V19.5M17 16v3.5"/><circle cx="6.5" cy="7" r="2.2"/><circle cx="17.5" cy="7" r="2.2"/><path d="M9 7h6"/></svg></span><div><h2>USDT 跨链桥</h2><p class="u2d-hsub">Polygon · BSC ⇄ Anubis</p></div></div><span class="u2d-live" id="u2d-hbadge"><i></i><em>官方桥直连</em></span></div>' +
+      '<header class="u2d-hd u2d-hero"><div class="u2d-htop"><div class="u2d-hleft"><span class="u2d-hico"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16c2.8-5.2 15.2-5.2 18 0"/><path d="M2 16h20"/><path d="M7 16v3.5M12 12.2V19.5M17 16v3.5"/><circle cx="6.5" cy="7" r="2.2"/><circle cx="17.5" cy="7" r="2.2"/><path d="M9 7h6"/></svg></span><div><h2>USDT 跨链桥</h2><p class="u2d-hsub" id="u2d-hsub">Polygon · BSC · Ethereum ⇄ Anubis</p></div></div><span class="u2d-live" id="u2d-hbadge"><i></i><em>官方桥直连</em></span></div>' +
       // 2026-11-20 站长：秒到跨链「合并到跨链桥里面，并标注第三方跨链桥收费，我们的是0手续费」→ 标题下两个通道二选一。两个通道的内容都留在页面里，只是藏起一个（原来那一套的定时刷新照常跑，不会找不到元素）
       '<div class="u2d-mode" id="u2d-mode">' +
-      '<button type="button" data-mode="std"><b>本站通道</b><em class="free">0手续费</em><small>进约2分 · 出约2小时10分</small></button>' +
+      '<button type="button" data-mode="std"><b>本站通道</b><em class="free">0手续费</em><small>进2～15分 · 出约2小时10分</small></button>' +
       '<button type="button" data-mode="fast"><b>⚡ 秒到通道</b><em class="paid">第三方收费</em><small>约 20 秒 · GaleBridge</small></button>' +
       '</div></header>' +
       '<div id="u2d-fast" hidden></div><div id="u2d-std">' +
@@ -486,6 +494,7 @@
     if (mode === "fast" && !(A.gale && A.gale.mount)) mode = "std";
     Array.prototype.forEach.call(m.querySelectorAll("button"), function (b) { b.className = b.getAttribute("data-mode") === mode ? "on" : ""; });
     var hb = g("u2d-hbadge"); if (hb) { hb.className = "u2d-live" + (mode === "fast" ? " fast" : ""); var em = hb.querySelector("em"); if (em) em.textContent = mode === "fast" ? "极速通道" : "官方桥直连"; }
+    var hs = g("u2d-hsub"); if (hs) hs.textContent = mode === "fast" ? "Anubis → Polygon · BSC · Ethereum · TRON" : "Polygon · BSC · Ethereum ⇄ Anubis";
     st.hidden = mode === "fast"; fa.hidden = mode !== "fast";
     try {
       if (mode === "fast") { if (!g("gbx-a")) A.gale.mount(fa, rid); }

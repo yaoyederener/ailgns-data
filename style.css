@@ -9185,11 +9185,11 @@ label.ghost.up-lb {
 .u2d-card { position: relative; margin: 0; padding: 15px; border-radius: 26px; background: linear-gradient(180deg, #ffffff 0%, #fcfbff 100%); border: 1px solid rgba(112, 39, 217, .12); box-shadow: 0 1px 2px rgba(25, 24, 57, .05), 0 16px 36px -10px rgba(76, 29, 149, .14), 0 28px 56px -22px rgba(58, 33, 161, .12), inset 0 1px 0 #ffffff; }
 .u2d-card.u2d-main { padding: 14px 15px 15px; }
 
-/* 卡片内置所在链分段器（带 Polygon / BSC 矢量链标） */
-.u2d-net { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 12px; padding: 0 2px 11px; border-bottom: 1px solid rgba(112, 39, 217, .08); flex-wrap: wrap; }
+/* 卡片内置所在链分段器（带 Polygon / BSC / Ethereum 矢量链标） */
+.u2d-net { display: flex; align-items: center; justify-content: space-between; gap: 6px 8px; margin: 0 0 12px; padding: 0 2px 11px; border-bottom: 1px solid rgba(112, 39, 217, .08); flex-wrap: wrap; }
 .u2d-net > span { font-size: 12.5px; font-weight: 700; color: #655d8b; letter-spacing: .01em; }
-.u2d-netg { display: inline-flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: #f2eefb; border: 1px solid rgba(112, 39, 217, .08); }
-.u2d-net button { display: inline-flex; align-items: center; gap: 6px; margin: 0; min-height: 32px; padding: 5px 12px 5px 8px; border-radius: 999px; border: 0; background: transparent; box-shadow: none; color: #564e7f; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform .13s cubic-bezier(.23, 1, .32, 1), background .18s ease, box-shadow .18s ease, color .18s ease; }
+.u2d-netg { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 999px; background: #f2eefb; border: 1px solid rgba(112, 39, 217, .08); max-width: 100%; }
+.u2d-net button { display: inline-flex; align-items: center; gap: 5px; margin: 0; min-height: 32px; padding: 5px 10px 5px 7px; border-radius: 999px; border: 0; background: transparent; box-shadow: none; color: #564e7f; font: inherit; font-size: 12px; font-weight: 700; white-space: nowrap; cursor: pointer; user-select: none; -webkit-user-select: none; transition: transform .13s cubic-bezier(.23, 1, .32, 1), background .18s ease, box-shadow .18s ease, color .18s ease; }
 .u2d-net button span { margin: 0; padding: 0; font: inherit; color: inherit; }
 .u2d-net button::before { display: none; }
 .u2d-csvg { display: block; flex: none; }
@@ -9237,6 +9237,37 @@ button.u2d-tok[aria-expanded="true"] { border-color: rgba(112, 39, 217, .40); ba
 button.u2d-tok[aria-expanded="true"] .u2d-car { transform: rotate(-135deg); margin-top: 2px; border-color: #6d28d9; }
 .u2d-pk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding-top: 11px; border-top: 1px dashed rgba(112, 39, 217, .18); animation: u2d-pk-in .18s cubic-bezier(.23, 1, .32, 1); }
 .u2d-pk p { font-size: 12px; font-weight: 600; color: #746c96; }
+.u2d-pk.gbx-pkdst { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.u2d-pk.gbx-pkdst p { grid-column: 1 / -1; margin: 0 0 2px; }
+.u2d-pk.gbx-pkdst .u2d-tok { width: 100%; min-width: 0; box-sizing: border-box; padding: 6px 10px 6px 6px; gap: 7px; }
+.u2d-pk.gbx-pkdst .u2d-tok > span:last-child { min-width: 0; overflow: hidden; }
+.u2d-pk.gbx-pkdst .u2d-tok b, .u2d-pk.gbx-pkdst .u2d-tok small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* 秒到跨链 · 波场（TRC20）收款地址输入与校验反馈 */
+.gbx-recv { margin-top: 10px; padding: 12px 14px; border-radius: 17px; background: linear-gradient(180deg, #fff8f8 0%, #fff4f6 100%); border: 1px solid rgba(239, 0, 39, .18); display: grid; gap: 7px; }
+.gbx-rh { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gbx-rh > span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #2b1d45; }
+.gbx-rh b { font-weight: 800; }
+.gbx-paste { margin: 0; padding: 4px 11px; min-height: 28px; border-radius: 999px; border: 1px solid rgba(112, 39, 217, .22); background: #fff; box-shadow: 0 1px 2px rgba(46, 38, 84, .06); color: #5b21b6; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.gbx-paste:active { transform: scale(.95); }
+.gbx-paste:disabled { opacity: .5; }
+input.gbx-rinput { width: 100%; box-sizing: border-box; margin: 0; padding: 10px 12px; border-radius: 12px; border: 1.5px solid rgba(112, 39, 217, .20); background: #ffffff; color: #191538; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 16px !important; line-height: 1.35; box-shadow: none; outline: 0; transition: border-color .16s ease, box-shadow .16s ease; }
+input.gbx-rinput:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124, 58, 237, .14); }
+input.gbx-rinput.ok { border-color: #16a34a; background: #f8fff9; }
+input.gbx-rinput.bad { border-color: #dc2626; background: #fff7f7; }
+.gbx-rst { margin: 0; font-size: 12px; line-height: 1.5; color: #6e6599; }
+.gbx-rst.ok { color: #15803d; font-weight: 600; }
+.gbx-rst.bad { color: #b91c1c; font-weight: 600; }
+.gbx-tip { margin: 10px 12px 0; padding: 9px 11px; border-radius: 12px; background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; font-size: 12.5px; line-height: 1.55; }
+html.night .gbx-recv { background: linear-gradient(180deg, rgba(239, 0, 39, .10) 0%, rgba(36, 26, 56, .72) 100%); border-color: rgba(248, 113, 113, .30); }
+html.night .gbx-rh > span { color: #f3f0ff; }
+html.night .gbx-paste { background: #262244; border-color: rgba(167, 139, 250, .35); color: #ddd6fe; }
+html.night input.gbx-rinput { background: #19162e; border-color: rgba(167, 139, 250, .28); color: #f8f6ff; }
+html.night input.gbx-rinput.ok { border-color: #22c55e; background: #12261e; }
+html.night input.gbx-rinput.bad { border-color: #f87171; background: #2b161b; }
+html.night .gbx-rst { color: #b8afd9; }
+html.night .gbx-rst.ok { color: #86efac; }
+html.night .gbx-rst.bad { color: #fca5a5; }
+html.night .gbx-tip { background: rgba(245, 158, 11, .14); border-color: rgba(251, 191, 36, .34); color: #fde68a; }
 @keyframes u2d-pk-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
 
 /* 中间悬浮对调按钮 */
@@ -9552,6 +9583,10 @@ button.u2d-tok:hover { box-shadow: 0 3px 10px rgba(46, 38, 84, .08), 0 1px 2px r
   html.lang-en .u2d-trust { justify-content: flex-start; gap: 6px 12px; }
 }
 @media (max-width: 420px) {
+  .u2d-net { gap: 6px; }
+  .u2d-net > span { flex: 1 1 100%; }
+  .u2d-netg { width: 100%; justify-content: space-between; box-sizing: border-box; }
+  .u2d-net button { flex: 1; justify-content: center; padding: 5px 6px; font-size: 11.5px; gap: 4px; }
   .u2d-hd.u2d-hero { padding: 12px 12px 26px; border-radius: 21px; gap: 10px; }
   .u2d-htop { gap: 6px; }
   .u2d-hleft { gap: 9px; }

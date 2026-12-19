@@ -5,9 +5,23 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2026-12-18T00:00:00Z</updated>
+  <updated>2026-12-19T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
+    <id>https://ailgns.dev/reference/zh/faq/</id>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
+  </entry>
+  <entry>
+    <title type="text">Common questions: trading AiLGNS and LGNS OTC, fees, wallets and names | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/faq/"/>
+    <id>https://ailgns.dev/reference/en/faq/</id>
+    <updated>2026-12-19T00:00:00Z</updated>
+    <summary type="text">Common questions about trading AiLGNS and LGNS OTC, trading fees, expiry refunds, approval risks, wallets, the bridge and names.</summary>
+  </entry>
   <entry>
     <title type="text">Anubis 链 gLGNS 即时做市与 OTC 买卖、fLGNS 闪兑迁移及 P2P 抵押借 DAI 全解 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/"/>
@@ -259,20 +273,6 @@
     <id>https://ailgns.dev/reference/en/</id>
     <updated>2026-12-18T00:00:00Z</updated>
     <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
-  </entry>
-  <entry>
-    <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/faq/"/>
-    <id>https://ailgns.dev/reference/zh/faq/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">AiLGNS OTC 常见问题，涵盖 AiLGNS 和 LGNS 买卖、成交手续费、到期取回、授权风险、钱包、跨链桥和域名注册。</summary>
-  </entry>
-  <entry>
-    <title type="text">Common questions: trading AiLGNS and LGNS OTC, fees, wallets and names | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/faq/"/>
-    <id>https://ailgns.dev/reference/en/faq/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">Common questions about trading AiLGNS and LGNS OTC, trading fees, expiry refunds, approval risks, wallets, the bridge and names.</summary>
   </entry>
   <entry>
     <title type="text">.ailgns 链上域名怎么注册、设主名字、一键批量扫单与领社区空投？ | AiLGNS OTC</title>

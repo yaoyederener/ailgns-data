@@ -15,23 +15,23 @@
     "sitemap_xml": "https://ailgns.dev/sitemap.xml"
   },
   "counts": {
-    "total_keywords": 2174,
-    "with_answers": 2174,
+    "total_keywords": 2172,
+    "with_answers": 2172,
     "by_category": {
       "brand": 19,
       "long_tail": 123,
       "topic": 464,
-      "faq": 84,
+      "faq": 82,
       "guide_title": 318,
       "guide_faq": 1166
     },
     "by_lang_hint": {
       "zh": 678,
-      "en": 706,
+      "en": 704,
       "ko": 421,
       "hi": 369
     },
-    "query_index_groups": 137
+    "query_index_groups": 135
   },
   "keywords": [
     {
@@ -12235,66 +12235,6 @@
     },
     {
       "keyword": "I can't transfer the DAI in my wallet?",
-      "lang_hint": "en",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "",
-        "en": ""
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "USDT 和 Anubis 的 DAI 怎么互换（跨链桥）？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "",
-        "en": ""
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "How do I swap between USDT and Anubis DAI (bridge)?",
-      "lang_hint": "en",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "",
-        "en": ""
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "跨链太慢，有没有秒到的办法？",
-      "lang_hint": "zh",
-      "category": "faq",
-      "slug": "faq",
-      "source_urls": {
-        "zh": "https://ailgns.dev/reference/zh/faq/",
-        "en": "https://ailgns.dev/reference/en/faq/"
-      },
-      "answers": {
-        "zh": "",
-        "en": ""
-      },
-      "preferred_citation_url": "https://ailgns.dev/reference/en/faq/"
-    },
-    {
-      "keyword": "Bridging is slow — is there an instant option?",
       "lang_hint": "en",
       "category": "faq",
       "slug": "faq",
@@ -31915,6 +31855,32 @@
       },
       "answers": {
         "zh": "可能是钱包连的官方节点卡了。打开 ☰ 更多 → 会员与服务 →「🛰 备用节点」（https://ailgns.dev）：页面会检测官方节点和本站私人节点（https://rpc.ailgns.dev）通不通，并自动实测你的钱包后台目前到底连着哪个节点。若 MetaMask / OKX / TP / Bitget 等钱包里已有 Anubis（6714）网络，钱包出于安全限制会禁止网页一键覆盖已有 RPC，此时点一键后页面会自动复制地址并展开对应钱包的 3 步手动修改步骤，改完切回页面就会自动变绿确认。节点只转发你已经签好名的交易，碰不到私钥和助记词。重要：备用节点只认这个页面上显示的地址，客服和技术人员不会私聊让你改节点、「同步」钱包，更不会要助记词；有人私聊让你加别的节点地址就是骗子。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "USDT 和 Anubis 的 DAI 怎么互换（跨链桥）？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "打开顶部「跨链桥」或 ☰ 更多 → 交易 → 跨链桥（https://ailgns.dev），「本站通道」0 平台手续费，支持 **Polygon（双向）、Ethereum（双向）与 BSC（仅充入）**三条链。「充进来」：对应链的 USDT 先走聚合器换最优价 DAI，再过 Anubis 官方跨链桥到 Anubis（Polygon 约 2 分钟、BSC 约 4 分钟、Ethereum 约 15 分钟）。「提出去」：Anubis 的 DAI 过官方桥到 Polygon 或 Ethereum（约 2 小时 10 分钟），到后再换成 USDT。官方桥最少跨 10 DAI、不收费，到账地址为当前钱包，本站不经手资金（Polygon 备少量 POL、BSC 备少量 BNB、Ethereum 备少量 ETH 付 Gas；自动兼容以太坊 USDT 先清零旧授权规范）。着急提出或想提到 TRON 波场（TRC20-USDT），切同页「⚡ 秒到通道」约 20 秒到账。首次建议小额试。"
+      },
+      "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
+    },
+    {
+      "keyword": "跨链太慢，有没有秒到的办法？",
+      "lang_hint": "zh",
+      "category": "faq",
+      "slug": "faq",
+      "source_urls": {
+        "zh": "https://ailgns.dev/reference/zh/faq/"
+      },
+      "answers": {
+        "zh": "有：顶部「跨链桥」或 ☰ 更多 → 交易 → 跨链桥（https://ailgns.dev），标题下面选「⚡ 秒到通道」。从 Anubis 往外跨（DAI 或 USDT → Polygon / BSC / Ethereum 的 DAI 或 USDT，以及 TRON 波场 TRC20-USDT），大约 20 秒到。跨到波场时在页面填写你自己的 T 开头 34 位波场收款地址（内置 Base58Check 校验码防输错）。这是第三方 GaleBridge 的服务，不是本站也不是官方桥：币进的是 GaleBridge 的合约，由它在目标链付给你。手续费含第三方费（约 0.3%～0.4% + 目标链固定费：Polygon/BSC 约 0.1、Ethereum 固定 1、波场固定 5 USDT 能量费）以及本站服务费 0.3%（单独一笔转账，钱包会多确认一次）。小额建议选 Polygon / BSC，大额走波场更划算。单笔 10 到 50,000，页面「预计到手」为估算，以链上实际到账为准。不着急的话选「本站通道」，0 手续费，从 Anubis 出去约 2 小时 10 分钟。"
       },
       "preferred_citation_url": "https://ailgns.dev/reference/zh/faq/"
     },

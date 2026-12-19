@@ -571,7 +571,7 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
       if (P.cardBy.mj) cardSub.push("麻将 " + P.cardBy.mj.cards + " 张（" + P.cardBy.mj.u + " 人）");
       if (P.cardBy.gd) cardSub.push("掼蛋 " + P.cardBy.gd.cards + " 张（" + P.cardBy.gd.u + " 人）");
       pushF("card", "🀄 麻将 / 🂡 掼蛋房卡", P.usr.card, P.cnt.card, "笔", cardSub.join(" · ") || "1 DAI / 张", "");
-      pushF("gale", "⚡ 秒到跨链服务费（0.05%）", P.usr.gale, P.cnt.gale, "笔", "GaleBridge 秒到出链", "");
+      pushF("gale", "⚡ 秒到跨链服务费（0.3%）", P.usr.gale, P.cnt.gale, "笔", "GaleBridge 秒到出链", "");
       pushF("pix", "🎨 LGNS 像素墙", P.usr.pix, P.cnt.pix, "笔", "像素墙合约收入", "");
       pushF("oth", "其它外部直转", P.usr.oth, P.cnt.oth, "笔", "其余未归类外部钱包直接转入", "");
       rowsF.sort(function (a, b) { return b.val - a.val || b.n - a.n; });
@@ -637,7 +637,7 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
       G("mem", "👑 会员费", P.usd ? "合 $" + fm(P.usd, 0) : "");
       G("arc", "🎮 乐园币充值", "AI 小游戏");
       G("card", "🀄 麻将 / 掼蛋房卡", "");
-      G("gale", "⚡ 秒到跨链费", "0.05%");
+      G("gale", "⚡ 秒到跨链费", "0.3%");
       G("pix", "🎨 像素墙", "");
       G("oth", "其它直转", "未归类外部转入");
       items.sort(function (a, b) { return b.val - a.val || b.cnt - a.cnt; });
@@ -701,7 +701,7 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
       '<p class="muted ptn-dn">👆 上方「🏆 项目收入排行榜」默认按今日实时收入动态重排，可一键切今天 / 昨天 / 前天 / 近 7 天 / 近 30 天并看名次升降；下方每日列表每行直显当日榜首项目，点开看当天完整排行与真实到账币种。' + (W.est ? "带「估」的日子按后续成交价折算。" : "") + "</p>" +
       (flWait ? '<p class="muted ptn-dn">⏳ 链上历史明细正在自动补扫，大约 ' + flWait + " 分钟补齐，补齐前先显示已有口径数据。</p>" : "") +
       '<details class="ptn-how"><summary>这些数怎么算的（完整口径说明）</summary><p class="muted ptn-dn">净营收 = 链上真实转进收款钱包（<code>0xedb9…1e6</code>，含 Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链）的各功能手续费与付费 + <b>LP 拼车（541 分账）平台 10% 链上结息净留存</b>，减去转给每日预言家奖池 / 极速资金池的客户奖金。它是当天的真实业务收入，不是钱包余额。</p>' +
-      '<p class="muted ptn-dn">各功能口径：① <b>OTC 手续费</b>：Anubis 链 7 个市场（AiLGNS / LGNS / gLGNS / 卡牌 / LP / fLGNS / RM）盘口吃单与 ⚡ OTC 闪兑/一键扫单 1% 吃单费，并按真实吃单钱包去重算付费人数；② <b>🤝 LP 拼车（541 平台 10%）</b>：以链上涡轮解锁结息实证账本 <code>lpmatch:accts / lpmatch:settles</code> 为权威口径，按结算日计入已扣补贴后的平台 10% 净留存 AiLGNS（3.5% 涡轮成本回收仅在明细备注不计入净营收；官方撮合专户 <code>0x5b49…8389</code> 已纳入自家地址名单，后续划回主钱包绝不重复计算）；③ <b>🚀 聚合闪兑 / 📈 美股闪兑</b>：Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链 0.3% 原生路由费，每笔成交经链上回执验真入账（Anubis 同时配链上 UniversalRouter 兜底扫描防漏）；④ <b>🌐 域名</b>：注册 / 续费 / 域名市场 3% / 付费置顶（含每日与极速预言家购票），扣减转入奖池部分为净留存；⑤ <b>🏦 借贷 / 👑 会员 / 🃏 斗地主 2% / 🎮 乐园币 / 🀄 麻将掼蛋房卡 / ⚡ 秒到跨链 0.05% / 🎨 像素墙</b>：全部单独拆分统计人数、笔数与金额，不混在「其它」里；⑥ <b>🛡 互助保障池</b>：客户保费进独立保障池 <code>0xab90…4f1</code>（其中 10% 为运营费），单独展示不混入主钱包净营收。</p>' +
+      '<p class="muted ptn-dn">各功能口径：① <b>OTC 手续费</b>：Anubis 链 7 个市场（AiLGNS / LGNS / gLGNS / 卡牌 / LP / fLGNS / RM）盘口吃单与 ⚡ OTC 闪兑/一键扫单 1% 吃单费，并按真实吃单钱包去重算付费人数；② <b>🤝 LP 拼车（541 平台 10%）</b>：以链上涡轮解锁结息实证账本 <code>lpmatch:accts / lpmatch:settles</code> 为权威口径，按结算日计入已扣补贴后的平台 10% 净留存 AiLGNS（3.5% 涡轮成本回收仅在明细备注不计入净营收；官方撮合专户 <code>0x5b49…8389</code> 已纳入自家地址名单，后续划回主钱包绝不重复计算）；③ <b>🚀 聚合闪兑 / 📈 美股闪兑</b>：Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链 0.3% 原生路由费，每笔成交经链上回执验真入账（Anubis 同时配链上 UniversalRouter 兜底扫描防漏）；④ <b>🌐 域名</b>：注册 / 续费 / 域名市场 3% / 付费置顶（含每日与极速预言家购票），扣减转入奖池部分为净留存；⑤ <b>🏦 借贷 / 👑 会员 / 🃏 斗地主 2% / 🎮 乐园币 / 🀄 麻将掼蛋房卡 / ⚡ 秒到跨链 0.3% / 🎨 像素墙</b>：全部单独拆分统计人数、笔数与金额，不混在「其它」里；⑥ <b>🛡 互助保障池</b>：客户保费进独立保障池 <code>0xab90…4f1</code>（其中 10% 为运营费），单独展示不混入主钱包净营收。</p>' +
       '<p class="muted ptn-dn">不算收入的：钱包自己挂单成交货款、自己换币买卖、自己付给自己的手续费、放贷收回本金、撤单退回、站长自己转入本金、LP 拼车涡轮成本回收与专户内部划转。面板约每 5 分钟重算一次。</p></details>';
     var b = j.bal.src;
     /* 💼 待分配总览 / 分配比例（合伙人只读视角彻底隐藏个人比例与收益明细，仅站长口令可见分配参考与快捷直转） */

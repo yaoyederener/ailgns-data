@@ -15,14 +15,15 @@ const DAI = "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063"; // Polygon DAI（18 �
 const KYBER = "0x6131b5fae19ea4f9d964eac0408e4408b66337b5"; // KyberSwap MetaAggregationRouterV2
 const PARA = "0x6a000f20005980200259b80c5102003040001068"; // ParaSwap Augustus v6.2（lib/addresses.js 都有登记）
 const KBASE = "https://aggregator-api.kyberswap.com/", PAPI = "https://api.paraswap.io";
-// 🆕 2026-11-20 加 BSC（站长：把常用链加上；官方桥支持 BSC → Anubis 的 DAI）。参数 chain=bsc，不带 = Polygon。只认下面登记的两条链、每条链只认 USDT 和 DAI 这一对。
-// 两家聚合器的路由合约在两条链上是同一个地址（BSC 上链上核过有合约）。BSC 上 USDT、DAI 都是 18 位小数。
-// BSC 上 DAI 的池子浅（2026-11-20 实测：1 万亏 0.26%，2 万 1.1%，3 万 4%，5 万 10%）：一次最多 2 万，大额让客户走 Polygon
+// 🆕 2026-11-20 加 BSC（站长：把常用链加上；官方桥支持 BSC → Anubis 的 DAI）；2026-12-18 加 Ethereum（官方桥双向支持 Ethereum ⇄ Anubis 的 DAI）。参数 chain=bsc|ethereum，不带 = Polygon。只认下面登记的三条链、每条链只认 USDT 和 DAI 这一对。
+// 两家聚合器的路由合约在三条链上是同一个地址（均已链上核验并实测报价与构建通过）。BSC 上 USDT、DAI 都是 18 位小数；Polygon 与 Ethereum 上 USDT 为 6 位、DAI 为 18 位。
+// BSC 上 DAI 的池子浅（2026-11-20 实测：1 万亏 0.26%，2 万 1.1%，3 万 4%，5 万 10%）：一次最多 2 万，大额让客户走 Polygon 或 Ethereum
 const NETS = {
   polygon: { id: 137, k: "polygon", usdt: USDT, dai: DAI, ud: 6, cap: 1000000 },
-  bsc: { id: 56, k: "bsc", usdt: "0x55d398326f99059ff775485246999027b3197955", dai: "0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3", ud: 18, cap: 20000 }
+  bsc: { id: 56, k: "bsc", usdt: "0x55d398326f99059ff775485246999027b3197955", dai: "0x1af3f329e8be154074d8769d1ffa4ee058b1dbc3", ud: 18, cap: 20000 },
+  ethereum: { id: 1, k: "ethereum", usdt: "0xdac17f958d2ee523a2206206994597c13d831ec7", dai: "0x6b175474e89094c44da98b954eedeac495271d0f", ud: 6, cap: 1000000 }
 };
-const netOf = (c) => (c === "bsc" ? "bsc" : "polygon");
+const netOf = (c) => (c === "bsc" || c === "ethereum" ? c : "polygon");
 const H = { "x-client-id": "ailgns", "user-agent": "Mozilla/5.0 (compatible; ailgns-site)", accept: "application/json" };
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
 const low = (s) => String(s || "").toLowerCase();
@@ -89,8 +90,14 @@ async function orderOf(tx, a) {
 }
 
 // 我的跨链记录：?orders=钱包地址 → 官方桥上这个钱包最近 10 笔（哪条链到哪条链、多少、到没到）。不靠浏览器里存的那一条，换手机 / 换浏览器 / 在官方桥页面跨的都查得到
-// BNET / BTOK 是官方桥自己的编号（2026-11-20 从它的订单记录里对出来的：网络 1 Anubis、2 BSC、3 Polygon；币 1、7 是 DAI，3、5、8 是 USDT）。没见过的币编号：币名跟着对面那个币，只有 DAI（各链都是 18 位）才显示数量
-const BNET = { 1: "anubis", 2: "bsc", 3: "polygon" }, BTOK = { 1: ["DAI", 18], 7: ["DAI", 18], 3: ["USDT", 6], 5: ["USDT", 18], 8: ["USDT", 6] };
+// BNET / BTOK 是官方桥自己的编号（2026-11-20 & 2026-12-18 从官方桥 networks 清单核对：网络 1 Anubis、2 BSC、3 Polygon、4 Ethereum；含 DAI / USDT / USDC / 原生币编号）。没见过的币编号：币名跟着对面那个币，只有 DAI（各链都是 18 位）才显示数量
+const BNET = { 1: "anubis", 2: "bsc", 3: "polygon", 4: "ethereum" };
+const BTOK = {
+  1: ["DAI", 18], 2: ["DAI", 18], 3: ["USDT", 6], 4: ["USDC", 6],
+  5: ["USDT", 18], 6: ["USDC", 18], 7: ["DAI", 18], 8: ["USDT", 6], 9: ["USDC", 6],
+  10: ["USDT", 6], 11: ["USDC", 6], 12: ["DAI", 18],
+  13: ["ETH", 18], 14: ["BNB", 18], 15: ["POL", 18], 19: ["ETH", 18], 20: ["BNB", 18], 21: ["POL", 18]
+};
 async function ordersOf(a) {
   const j = await get("https://app.anubisbridge.com/apiv1/orders?userAddress=" + a + "&page=1&pageSize=20", { headers: H }, 8000);
   let L = j.items || j.list || j.data || j; if (L && !Array.isArray(L)) L = L.items || L.list || [];
@@ -112,7 +119,7 @@ export async function onRequestGet(ctx) {
     if (!/^0x[0-9a-f]{64}$/.test(tx) || !/^0x[0-9a-f]{40}$/.test(a)) return json({ error: "参数不对" }, 400);
     try { return json(Object.assign({ ok: true }, await orderOf(tx, a))); } catch (e) { return json({ error: "官方桥的进度暂时查不到（" + short(e) + "）" }, 502); }
   }
-  if (!amtOk(amt, P)) return json({ error: "数量不对：最少 1 " + P.name + "，" + (chain === "bsc" ? "BSC 上一次最多 " + P.N.cap / 10000 + " 万 " + P.name + "（池子浅，再多会亏很多，大额请走 Polygon）" : "最多 100 万 " + P.name) }, 400);
+  if (!amtOk(amt, P)) return json({ error: "数量不对：最少 1 " + P.name + "，" + (chain === "bsc" ? "BSC 上一次最多 " + P.N.cap / 10000 + " 万 " + P.name + "（池子浅，再多会亏很多，大额请走 Polygon 或 Ethereum）" : "最多 100 万 " + P.name) }, 400);
   let e1;
   try { return json(Object.assign({ ok: true, dir, chain, feeBps: FEE_BPS }, await kQuote(amt, P))); } catch (e) { e1 = e; }
   try { return json(Object.assign({ ok: true, dir, chain, feeBps: FEE_BPS }, await pQuote(amt, P))); } catch (e2) { return json({ error: "现在两家聚合器都拿不到报价（" + short(e1) + " / " + short(e2) + "），过一会儿再试，你的币没有动" }, 502); }
