@@ -328,6 +328,10 @@ def split_chunks(text: str, limit: int = 3800) -> list:
 
 
 def cmd_batch_set(args) -> int:
+    key = load_key()
+    if not key:
+        print(json.dumps({"ok": False, "error": "未配置工单口令"}, ensure_ascii=False))
+        return 1
     ids, bad = [], []
     seen = set()
     for raw in str(args.ids or "").split(","):
@@ -356,24 +360,24 @@ def cmd_batch_set(args) -> int:
     note = (args.note or "").strip()
     if args.note_file:
         try:
-            note = Path(args.note_file).read_text(encoding="utf-8").strip()
+            note = pathlib.Path(args.note_file).read_text(encoding="utf-8").strip()
         except Exception as e:
             print(json.dumps({"ok": False, "error": f"读取 --note-file 失败: {e}"}, ensure_ascii=False))
             return 1
     if args.st == "new" and note:
         print(json.dumps({"ok": False, "error": "--st new 重入 AI 队列不支持同时传 --note"}, ensure_ascii=False))
         return 1
-    payload = {"action": "batch_set", "ids": ids, "st": args.st}
+    payload = {"action": "batch_set", "key": key, "ids": ids, "st": args.st}
     if note:
-        payload["note"] = note
+        payload["note"] = note[:2000]
     if args.silent:
         payload["silent"] = 1
     if args.expect_st:
         payload["expectSt"] = args.expect_st
     try:
-        res = api_post(payload)
+        res = http_post_json(payload)
     except Exception as e:
-        print(json.dumps({"ok": False, "error": str(e)}, ensure_ascii=False))
+        print(json.dumps({"ok": False, "error": sanitize(str(e))}, ensure_ascii=False))
         return 1
     print(json.dumps(res, ensure_ascii=False))
     return 0 if res.get("ok") else 1
