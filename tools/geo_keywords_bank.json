@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-18T17:03:35Z",
+  "updated_utc": "2026-12-19T05:04:15Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2136,
+    "total_unique_keywords": 2147,
     "by_lang": {
-      "zh": 1476,
-      "en": 447,
-      "ko": 129,
+      "zh": 1483,
+      "en": 450,
+      "ko": 130,
       "hi": 84
     },
     "existing_reference_slugs": 84,
@@ -15,9 +15,9 @@
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 103,
-      "en": 46,
-      "ko": 29,
+      "zh": 101,
+      "en": 47,
+      "ko": 28,
       "hi": 38
     }
   },
@@ -988,7 +988,6 @@
       "awake helix protocol",
       "awake helix genesis plan",
       "awake helix kya hai",
-      "awake helix io",
       "AWAKE HELIX partners ecosystem",
       "Origin LGNS币圈",
       "Origin LGNS最新价格",
@@ -1059,7 +1058,6 @@
       "AILGNS币是传销吗",
       "ailgns 合约地址",
       "ailgns可以投资吗",
-      "ailgns怎么变现",
       "AILgns骗术视频",
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
@@ -1076,6 +1074,7 @@
       "origindefi io lgns",
       "origindefi io review",
       "origindefi.io",
+      "origin defi",
       "origindefi.io lgns",
       "origindefi io price",
       "origindefi io scam",
@@ -1108,15 +1107,15 @@
       "lgns price chart",
       "lgns price prediction 2026",
       "lgns token price today",
+      "lgns token price",
       "lgns token price inr today",
       "lgns token price today in rupees",
       "lgns token price prediction 2025",
-      "lgns token price hindi",
-      "lgns token price prediction 2026",
-      "lgns coin price prediction 2030",
-      "lgns coin price prediction 2026",
-      "lgns coin price prediction 2027",
-      "lgns token price"
+      "lgns token price increase news today",
+      "lgns token price in india",
+      "lgns token price prediction 2030",
+      "lgns token price chart",
+      "lgns token price hindi"
     ],
     "ko": [
       "origindefi",
@@ -1140,7 +1139,6 @@
       "rocket swap anubis",
       "오리진 디파이",
       "오리진 lgns 코인",
-      "오리진 lgns",
       "오리진 lgns 디시",
       "오리진 lgns 스테이 킹",
       "오리진 lgns 사기",
@@ -1150,12 +1148,12 @@
       "아누비스 체인"
     ],
     "hi": [
-      "origin defi",
+      "origindefi",
       "origin defi lgns",
       "origindefi io lgns",
+      "origindefi io review",
       "origindefi.io",
       "origindefi.io lgns",
-      "origindefi io review",
       "origindefi io price",
       "origindefi io scam",
       "origin lgns login",
@@ -2259,7 +2257,7 @@
       "status": "covered"
     },
     {
-      "keyword": "anubis se polygon bridge kitna time lagta hai",
+      "keyword": "anubis se tron trc20 ethereum polygon bridge kaise kare",
       "lang": "en",
       "slug": "ailgns-gale-instant-bridge-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
@@ -2303,14 +2301,15 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "Anubis to Polygon / BSC in ~20 Seconds: Instant Lane Fees, Limits and Risks",
+      "keyword": "anubis to polygon bridge time",
       "lang": "en",
       "slug": "ailgns-gale-instant-bridge-guide",
-      "url": "https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/",
-      "source": "geo_topic_title"
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "product_cluster",
+      "status": "covered"
     },
     {
-      "keyword": "anubis to polygon bridge time",
+      "keyword": "anubis to tron trc20 ethereum polygon bridge",
       "lang": "en",
       "slug": "ailgns-gale-instant-bridge-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
@@ -2689,6 +2688,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "Bridge Anubis DAI / USDT to Polygon, BSC, Ethereum & TRON in ~20s: Instant Lane Fees & Checks",
+      "lang": "en",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "bsc usdt to anubis",
       "lang": "en",
       "slug": "bridge-usdt-polygon-bsc-to-anubis-dai",
@@ -2791,6 +2797,13 @@
     },
     {
       "keyword": "eth",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "ethereum",
       "lang": "en",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -3176,30 +3189,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "lgns coin price prediction 2026",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price prediction 2027",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price prediction 2030",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price today",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -3379,6 +3368,22 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns token price in india",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns token price increase news today",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns token price inr",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -3402,7 +3407,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token price prediction 2026",
+      "keyword": "lgns token price prediction 2030",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -4273,6 +4278,20 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "trc20",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "tron",
+      "lang": "en",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "tsla",
       "lang": "en",
       "slug": "faq",
@@ -4616,7 +4635,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "Anubis से Polygon / BSC लगभग 20 सेकंड में: इंस्टेंट लेन का शुल्क, सीमा और जोखिम",
+      "keyword": "Anubis से Polygon, BSC, Ethereum और TRON (TRC20) में ~20 सेकंड में ब्रिज: इंस्टेंट लेन शुल्क और जाँच",
       "lang": "hi",
       "slug": "ailgns-gale-instant-bridge-guide",
       "url": "https://ailgns.dev/reference/hi/ailgns-gale-instant-bridge-guide/",
@@ -5292,6 +5311,14 @@
       "lang": "ko",
       "slug": "ailgns-gale-instant-bridge-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
+      "source": "product_cluster",
+      "status": "covered"
+    },
+    {
+      "keyword": "ailgns 즉시 브릿지 트론 이더리움",
+      "lang": "ko",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -5351,6 +5378,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "Anubis DAI / USDT를 Polygon · BSC · Ethereum · TRON으로 약 20초 브리지: '즉시 통로' 수수료와 검증",
+      "lang": "ko",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-gale-instant-bridge-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "Anubis Swap LGNS 50% 매도 세금 원리 및 메이커 0% 비수탁 OTC 절감 비교",
       "lang": "ko",
       "slug": "anubis-lgns-sell-tax-vs-otc",
@@ -5397,13 +5431,6 @@
       "lang": "ko",
       "slug": "anubis-swap-open-error-fix",
       "url": "https://ailgns.dev/reference/ko/anubis-swap-open-error-fix/",
-      "source": "geo_topic_title"
-    },
-    {
-      "keyword": "Anubis에서 Polygon / BSC로 약 20초 만에 보내기: '즉시 통로' 수수료·한도·위험",
-      "lang": "ko",
-      "slug": "ailgns-gale-instant-bridge-guide",
-      "url": "https://ailgns.dev/reference/ko/ailgns-gale-instant-bridge-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -6935,7 +6962,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "anubis dai 提到 polygon 要多久",
+      "keyword": "anubis dai 提到 以太坊 polygon bsc 要多久",
       "lang": "zh",
       "slug": "ailgns-gale-instant-bridge-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
@@ -6963,7 +6990,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "Anubis 的 DAI / USDT 怎么约 20 秒跨到 Polygon / BSC？「秒到通道」费用、限额与风险",
+      "keyword": "Anubis 的 DAI / USDT 怎么约 20 秒跨到 Polygon / BSC / Ethereum / TRON 波场？「秒到通道」费用、地址校验与风险",
       "lang": "zh",
       "slug": "ailgns-gale-instant-bridge-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
@@ -6996,6 +7023,13 @@
       "lang": "zh",
       "slug": "ailgns-hotspot-topic-prediction-markets-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "anubis 跨链到波场 trc20 usdt",
+      "lang": "zh",
+      "slug": "ailgns-gale-instant-bridge-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -8278,6 +8312,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "一键销毁",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "三币轻预测",
       "lang": "zh",
       "slug": "ailgns-hotspot-topic-prediction-markets-guide",
@@ -8958,6 +8999,13 @@
     },
     {
       "keyword": "交易所",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "交易所模式",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -9853,7 +9901,7 @@
       "source": "lib_faq"
     },
     {
-      "keyword": "创世域名销毁是怎么回事？",
+      "keyword": "创世域名销毁和一键批量销毁是怎么回事？",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12160,6 +12208,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "批量销毁",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "找不到卡",
       "lang": "zh",
       "slug": "faq",
@@ -13449,6 +13504,13 @@
     },
     {
       "keyword": "波动榜",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "波场",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -14949,6 +15011,20 @@
     },
     {
       "keyword": "订单查询",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "订单簿",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "订单簿模式",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",

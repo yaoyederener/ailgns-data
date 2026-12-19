@@ -4,8 +4,8 @@
     "h": "654fdc761d97386dfd04fe63671fcde50694854fcbfebe9823dd52a6cb15344c"
   },
   "/reference/en/": {
-    "d": "2026-12-18",
-    "h": "289d8c9abf51e9083ad8078529e83f6ecee3fdba4bba43a5fa94d9e0db5426ea"
+    "d": "2026-12-19",
+    "h": "f4689115d535070c47f06f84b599d6fff394321530f3a3b03e72c00677099f83"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -40,8 +40,8 @@
     "h": "e8e8208930e4cb98ae75b493ddf103b1ff716579b1a0c1e82d23537524eb5b6b"
   },
   "/reference/en/ailgns-gale-instant-bridge-guide/": {
-    "d": "2026-12-12",
-    "h": "7356b5bb5e5a44d48186f0954c334d2719e302f635360fa20c7ee3c1a51cb176"
+    "d": "2026-12-19",
+    "h": "51bdb0fbac9936b321c0e4dadf8e62c664f6b8996ef608874344c854c4e70b8b"
   },
   "/reference/en/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-17",
@@ -180,8 +180,8 @@
     "h": "06f3ec81a4649c2a39f1d2927507b3298c9ab682c93ea993c7d0e3bca73a61af"
   },
   "/reference/en/bridge/": {
-    "d": "2026-12-13",
-    "h": "a1d1c08b4a5a616cd0fa01955549e25f25a5bf4e004f1772221e3c336d5ff761"
+    "d": "2026-12-19",
+    "h": "7e61979dc31b0f8ab0e456445882679dad489767f7cc7eb7fb84f9799bdff9e5"
   },
   "/reference/en/faq/": {
     "d": "2026-12-19",
@@ -340,8 +340,8 @@
     "h": "5e160fa46814f83c9ce905a38f76b816bf604dbc1f69d0ce01f50b028db07277"
   },
   "/reference/hi/": {
-    "d": "2026-12-18",
-    "h": "ef9ca828b3cc72f613f569741852f468795a5fd9979babaccbc7bda17d5e9ce5"
+    "d": "2026-12-19",
+    "h": "824d07e69f7d357df4b392744baf348198fc36ecef529dd26a86bbf3a95240e0"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -376,8 +376,8 @@
     "h": "003bb7d2f75e558a2e2b380a1009639a2e0b35e1727ac8d403ce71654072e799"
   },
   "/reference/hi/ailgns-gale-instant-bridge-guide/": {
-    "d": "2026-12-12",
-    "h": "6e2af93eda6cb08cfe74c5ec54344c5f64c69f8dbc6e65b525de5ef51ace629d"
+    "d": "2026-12-19",
+    "h": "89d96d0195b5a268ed47d96737a80107b245ca7374bf60afa6710a040f57f759"
   },
   "/reference/hi/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-17",
@@ -508,8 +508,8 @@
     "h": "6539cf8989c9a70a21b6ea25d992f89feb269db0e556a70818eaaa0d6e4546a4"
   },
   "/reference/hi/bridge/": {
-    "d": "2026-12-13",
-    "h": "4f19a4801c9db350e9f8778855fd7667ac4fe69defdf44fc23c854ce3d87482d"
+    "d": "2026-12-19",
+    "h": "2a229f6f8ce6d8a95892062cd641273370d6042302b226ebc29c223a194f15f1"
   },
   "/reference/hi/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-13",
@@ -652,8 +652,8 @@
     "h": "715a780dab3391bca5ee58ddd78633fb25a7979e08e7ca58adcfed98e67fa636"
   },
   "/reference/ko/": {
-    "d": "2026-12-18",
-    "h": "3329950a697e4efc78ac2c245be052ccca2d39dbd03e176ec70ea9f2cec23d1c"
+    "d": "2026-12-19",
+    "h": "ef3829b93c02f5b27a4796a6af973c841b03db01e2f3326ef023fdd5867c464d"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -688,8 +688,8 @@
     "h": "759d10cd5b12a5a9471bde8a2fbf896279f77cf5b33c1ff6e85ab72fd1c600f0"
   },
   "/reference/ko/ailgns-gale-instant-bridge-guide/": {
-    "d": "2026-12-12",
-    "h": "f02eaad141ff320e08a5fef6aa4f46a8913fba199fa877c040d0079e951c372c"
+    "d": "2026-12-19",
+    "h": "46a13824d2c8786d149c4e94fd9151748a0512a55917cf51bcb076002fbdb058"
   },
   "/reference/ko/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-17",
@@ -820,8 +820,8 @@
     "h": "f3713dcd0eda6d5af6dcdfee19e4421e07a7943043a1092de12206fee9b209a4"
   },
   "/reference/ko/bridge/": {
-    "d": "2026-12-13",
-    "h": "b31fd2262a36e66e82f0a0a9afddc973e6bb7123646766f1d8cb14ad03860c59"
+    "d": "2026-12-19",
+    "h": "7b7c9c34b71a11afa9d2894368d8d84f8068544a7d3f818de94dc200cf84ddb9"
   },
   "/reference/ko/fix-anubis-dai-cannot-transfer-wallet/": {
     "d": "2026-12-13",
@@ -964,8 +964,8 @@
     "h": "744decc16fde61d64197c43db8cbe93455e3408f1d5566646813abe91c9bb7ed"
   },
   "/reference/zh/": {
-    "d": "2026-12-18",
-    "h": "94e7a4eec21ff1ad7db837721cb9b4d7f9e4d89827dfe77d5ac4d3e3b7e4c5a8"
+    "d": "2026-12-19",
+    "h": "50512839b5ad2c37f50287888d8004e9ac9fe97dd7cd20e9c6834cafd00bfa66"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -1000,8 +1000,8 @@
     "h": "6518f247d0302786884bf72e9e4c576091654b3d18080a310a50fc07115ca152"
   },
   "/reference/zh/ailgns-gale-instant-bridge-guide/": {
-    "d": "2026-12-12",
-    "h": "ea90c3b80538d538f5ef7269adf1e5b257725ff91362c30afe59590f317f8f1c"
+    "d": "2026-12-19",
+    "h": "33becf61ab264096ae0f85baa169acb035f5f005aadaf7fd5b000aa88dc34aa3"
   },
   "/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/": {
     "d": "2026-12-17",
@@ -1140,8 +1140,8 @@
     "h": "1484b6ee91bc5c29f7c47c0d41d69fa2798a1b48e76eef7657cfd9e4de252cdc"
   },
   "/reference/zh/bridge/": {
-    "d": "2026-12-13",
-    "h": "f6ab82c310f8a5c18178723c22230499b93f872477f367d4fa73beb81adac550"
+    "d": "2026-12-19",
+    "h": "44f7255808f91f05724b7d4c9d3a8ecbce7fde20c8a649d10ff4a6cc4a8597bd"
   },
   "/reference/zh/faq/": {
     "d": "2026-12-19",
