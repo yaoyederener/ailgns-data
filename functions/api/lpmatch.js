@@ -220,6 +220,67 @@ async function rpcBatch(calls) {
   return Promise.all(calls.map((c) => rpc(c.method, c.params || [])));
 }
 
+// 管理员退款/打款核验专用极速批量 RPC：优先直连自建实时归档节点 NODE_RPC（~280ms），失败或节点滞后自动无缝切换 4 个官方节点；严格校验全量 id 无错无缺并可选校验最新块 60s 新鲜度（fail-closed）
+async function rpcBatchFast(calls, opts) {
+  if (!Array.isArray(calls) || !calls.length) return [];
+  const requireFreshHead = Boolean(opts && opts.requireFreshHead);
+  const fullCalls = requireFreshHead
+    ? calls.concat([{ method: "eth_getBlockByNumber", params: ["latest", false] }])
+    : calls;
+  const payload = fullCalls.map((c, i) => ({ jsonrpc: "2.0", id: i, method: c.method, params: c.params || [] }));
+  const nodes = logRpcOrder();
+  let lastErr = "RPC_FAST_FAIL";
+  for (let k = 0; k < nodes.length; k++) {
+    try {
+      const r = await rpcFetch(nodes[k], {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!r.ok) { lastErr = "RPC_HTTP_" + r.status; continue; }
+      const arr = await r.json();
+      if (!Array.isArray(arr) || arr.length !== fullCalls.length) { lastErr = "RPC_BAD_BATCH_LEN"; continue; }
+      const out = new Array(fullCalls.length);
+      const seen = new Set();
+      let bad = false;
+      for (const it of arr) {
+        const idNum = (it && typeof it.id === "number")
+          ? it.id
+          : ((it && typeof it.id === "string" && /^\d+$/.test(it.id)) ? Number(it.id) : -1);
+        if (!it || !Number.isInteger(idNum) || idNum < 0 || idNum >= fullCalls.length || seen.has(idNum) || it.error) {
+          bad = true;
+          lastErr = (it && it.error && typeof it.error.code === "number") ? ("RPC_ERR_" + it.error.code) : "RPC_ITEM_ERR";
+          break;
+        }
+        seen.add(idNum);
+        out[idNum] = it.result;
+      }
+      if (bad || seen.size !== fullCalls.length) continue;
+      if (requireFreshHead) {
+        const headBlk = out[calls.length];
+        const headNum = headBlk && parseStrictHexInt(headBlk.number);
+        const headTsSec = headBlk && parseStrictHexInt(headBlk.timestamp);
+        const headHash = low(headBlk && headBlk.hash);
+        const nowSec = Math.floor(Date.now() / 1000);
+        if (headNum === null || headNum <= 0 || headTsSec === null || headTsSec <= 0 || !isTx(headHash)) {
+          lastErr = "RPC_BAD_HEAD";
+          continue;
+        }
+        if (Math.abs(nowSec - headTsSec) > 60) {
+          lastErr = "RPC_STALE_HEAD";
+          continue;
+        }
+        return out.slice(0, calls.length);
+      }
+      return out;
+    } catch (e) {
+      const em = String((e && e.name) || (e && e.message) || "");
+      lastErr = /abort|timeout/i.test(em) ? "RPC_TIMEOUT" : "RPC_NET_ERR";
+    }
+  }
+  throw new Error(lastErr);
+}
+
 function trimEntries(list, pendingExitEntryIds) {
   const arr = Array.isArray(list) ? list : [];
   const pendEx = pendingExitEntryIds instanceof Set ? pendingExitEntryIds : null;
@@ -830,14 +891,14 @@ async function readTokenAllowanceStrict(tokenAddr, ownerAddr, spenderAddr) {
   }
 }
 
-async function queryV2ExecutedBatch(v2Addr, vaultAddr, orderIds) {
+function buildV2ExecutedBatchCall(v2Addr, vaultAddr, orderIds) {
   const v2L = low(v2Addr);
   const vL = low(vaultAddr);
   const rawList = Array.isArray(orderIds) ? orderIds : [];
   if (!isAddr(v2L) || !isAddr(vL)) {
     return { ok: false, error: "V2 防重合约或专户地址无效" };
   }
-  if (!rawList.length) return { ok: true, map: {}, anyExecuted: false, executedOrderIds: [] };
+  if (!rawList.length) return { ok: true, empty: true, oids: [], call: null };
   const ZERO_B32 = "0x" + "0".repeat(64);
   const oids = [];
   const seen = new Set();
@@ -857,11 +918,12 @@ async function queryV2ExecutedBatch(v2Addr, vaultAddr, orderIds) {
     "0000000000000000000000000000000000000000000000000000000000000040" +
     oids.length.toString(16).padStart(64, "0") +
     oids.map((id) => id.slice(2)).join("");
-  let hex = "";
-  try {
-    hex = await rpc("eth_call", [{ to: v2L, data }, "latest"]);
-  } catch (e) {
-    return { ok: false, error: "读链查询 V2 合约订单执行状态失败（已熔断）：" + ((e && e.message) || e) };
+  return { ok: true, empty: false, oids, call: { method: "eth_call", params: [{ to: v2L, data }, "latest"] } };
+}
+
+function decodeV2ExecutedBatchHex(hex, oids) {
+  if (!Array.isArray(oids) || !oids.length) {
+    return { ok: true, map: {}, anyExecuted: false, executedOrderIds: [] };
   }
   if (typeof hex !== "string" || !hex.startsWith("0x") || hex.length < 2 + (2 + oids.length) * 64) {
     return { ok: false, error: "V2 合约 isExecutedBatch 返回数据格式异常（已熔断）" };
@@ -883,6 +945,20 @@ async function queryV2ExecutedBatch(v2Addr, vaultAddr, orderIds) {
     if (paid) executedOrderIds.push(oids[i]);
   }
   return { ok: true, map, anyExecuted: executedOrderIds.length > 0, executedOrderIds };
+}
+
+async function queryV2ExecutedBatch(v2Addr, vaultAddr, orderIds) {
+  const built = buildV2ExecutedBatchCall(v2Addr, vaultAddr, orderIds);
+  if (!built.ok) return { ok: false, error: built.error };
+  if (built.empty) return { ok: true, map: {}, anyExecuted: false, executedOrderIds: [] };
+  let hex = "";
+  try {
+    const res = await rpcBatchFast([built.call], { requireFreshHead: true });
+    hex = res && res[0];
+  } catch (e) {
+    return { ok: false, error: "读链查询 V2 合约订单执行状态失败（已熔断）：" + ((e && e.message) || e) };
+  }
+  return decodeV2ExecutedBatchHex(hex, built.oids);
 }
 
 function verifyV2OrderTransferredLogs(rc, v2Addr, vaultAddr, tokenAddr, expectedItems, opts) {
@@ -2472,10 +2548,120 @@ function reconcileObservedWithRpc(obsRelevant, rpcItems) {
   return { ok: true };
 }
 
+async function parseAndVerifyErc20LogsStrict(rawLogs, allowedTokens, pinnedHead, concurrency, scannedPages) {
+  const parsed = [];
+  const seenByKey = new Map();
+  const expectedHashByBlkHex = {};
+  for (const row of rawLogs) {
+    const { lg, fr, to, tplAddrSet, tplTopics } = row;
+    if (!lg || typeof lg !== "object") return { ok: false, complete: false, scannedPages, err: "RPC_BAD_LOG_OBJ", items: [] };
+    if (lg.removed === true) return { ok: false, complete: false, scannedPages, err: "RPC_REORG_RETRY", items: [] };
+    const topics = Array.isArray(lg.topics) ? lg.topics : [];
+    // 严禁静默跳过任何来自受监控 ERC-20 代币合约的畸形 Transfer 日志（必须严格 3 个规范地址主题 + 32 字节金额）
+    if (topics.length !== 3 || low(topics[0]) !== T_XFER) {
+      return { ok: false, complete: false, scannedPages, err: "RPC_MALFORMED_TOPICS", items: [] };
+    }
+    const tx = low(lg.transactionHash);
+    const tok = low(lg.address);
+    const fromA = topicToAddr(topics[1]);
+    const toA = topicToAddr(topics[2]);
+    const blkNum = parseStrictHexInt(lg.blockNumber);
+    const logIdx = parseStrictHexInt(lg.logIndex);
+    const blkHash = low(lg.blockHash);
+    const valWei = parseStrictUint256Hex(lg.data);
+    if (!isTx(tx) || !isTx(blkHash) || !allowedTokens.has(tok) || !tplAddrSet.has(tok) || !isAddr(fromA) || !isAddr(toA) || blkNum === null || logIdx === null || valWei === null) {
+      return { ok: false, complete: false, scannedPages, err: "RPC_MALFORMED_LOG", items: [] };
+    }
+    // 严格校验返回日志落在所属分片的区块区间且匹配发起查询的 topics 过滤条件
+    if (blkNum < fr || blkNum > to) {
+      return { ok: false, complete: false, scannedPages, err: "RPC_LOG_OUT_OF_RANGE", items: [] };
+    }
+    for (let ti = 0; ti < tplTopics.length; ti++) {
+      const want = tplTopics[ti];
+      if (want === null || want === undefined) continue;
+      const gotT = low(topics[ti]);
+      const matchT = Array.isArray(want) ? want.some((w) => low(w) === gotT) : (low(want) === gotT);
+      if (!matchT) {
+        return { ok: false, complete: false, scannedPages, err: "RPC_LOG_TOPIC_MISMATCH", items: [] };
+      }
+    }
+    const blkHex = "0x" + blkNum.toString(16);
+    if (expectedHashByBlkHex[blkHex] && expectedHashByBlkHex[blkHex] !== blkHash) {
+      return { ok: false, complete: false, scannedPages, err: "RPC_REORG_HASH_CONFLICT", items: [] };
+    }
+    expectedHashByBlkHex[blkHex] = blkHash;
+    // 重复日志仅允许完全一致的幂等副本；任何合约/区块号/区块哈希/地址/金额冲突均立即熔断（含 0 金额日志）
+    const dedupKey = tx + ":" + logIdx;
+    const prev = seenByKey.get(dedupKey);
+    if (prev) {
+      if (prev.tok !== tok || prev.blkNum !== blkNum || prev.blkHash !== blkHash || prev.fromA !== fromA || prev.toA !== toA || prev.valWei !== valWei) {
+        return { ok: false, complete: false, scannedPages, err: "RPC_DUP_LOG_CONFLICT", items: [] };
+      }
+      continue;
+    }
+    seenByKey.set(dedupKey, { tok, blkNum, blkHash, fromA, toA, valWei });
+    if (valWei === 0n) continue;
+    parsed.push({ tx, tok, fromA, toA, valWei, blkNum, blkHex, logIdx });
+  }
+
+  const blkTsMap = {};
+  const blkList = Object.keys(expectedHashByBlkHex);
+  const blkBatches = [];
+  for (let i = 0; i < blkList.length; i += 40) {
+    blkBatches.push(blkList.slice(i, i + 40));
+  }
+  let blkBatchIdx = 0;
+  let blkErr = null;
+  async function blkWorker() {
+    while (!blkErr) {
+      const my = blkBatchIdx++;
+      if (my >= blkBatches.length) break;
+      const sub = blkBatches[my];
+      try {
+        const bRes = await rpcBatchStrictPinned(
+          sub.map((h) => ({ method: "eth_getBlockByNumber", params: [h, false] })),
+          pinnedHead
+        );
+        for (let j = 0; j < sub.length; j++) {
+          const bObj = bRes && bRes[j];
+          const gotNum = bObj && parseStrictHexInt(bObj.number);
+          const tsSec = bObj && parseStrictHexInt(bObj.timestamp);
+          const gotHash = low(bObj && bObj.hash);
+          if (gotNum !== parseStrictHexInt(sub[j]) || tsSec === null || tsSec <= 0 || gotHash !== expectedHashByBlkHex[sub[j]]) {
+            throw new Error("RPC_BLK_VERIFY_FAIL");
+          }
+          blkTsMap[sub[j]] = new Date(tsSec * 1000).toISOString();
+        }
+      } catch (e) {
+        if (!blkErr) blkErr = e;
+      }
+    }
+  }
+  if (blkBatches.length) {
+    await Promise.all(Array.from({ length: Math.min(concurrency || 3, blkBatches.length) }, () => blkWorker()));
+  }
+  if (blkErr) {
+    return { ok: false, complete: false, scannedPages, err: (blkErr && blkErr.message) || "RPC_BLK_VERIFY_FAIL", items: [] };
+  }
+
+  parsed.sort((a, b) => (b.blkNum - a.blkNum) || (b.logIdx - a.logIdx));
+  const items = parsed.map((p) => ({
+    token: { address_hash: p.tok, address: p.tok },
+    from: { hash: p.fromA },
+    to: { hash: p.toA },
+    transaction_hash: p.tx,
+    total: { value: p.valWei.toString() },
+    timestamp: blkTsMap[p.blkHex],
+    log_index: p.logIdx,
+    block_number: p.blkNum
+  }));
+  return { ok: true, items };
+}
+
 async function scanErc20LogsViaRpc(filterTemplates, minDepositAtMs, opts) {
   const SPAN = 5000;
   const BATCH_SIZE = 25;
-  const CONCURRENCY = 3;
+  const CONCURRENCY = 5;
   const MAX_LOGS_PER_CHUNK = 5000;
   try {
     if (!Array.isArray(filterTemplates) || !filterTemplates.length) {
@@ -2561,116 +2747,532 @@ async function scanErc20LogsViaRpc(filterTemplates, minDepositAtMs, opts) {
       return { ok: false, complete: false, scannedPages: batches.length, err: (firstErr && firstErr.message) || "RPC_LOGS_FAIL", items: [] };
     }
 
-    const parsed = [];
-    const seenByKey = new Map();
-    const expectedHashByBlkHex = {};
-    for (const row of rawLogs) {
-      const { lg, fr, to, tplAddrSet, tplTopics } = row;
-      if (!lg || typeof lg !== "object") return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_BAD_LOG_OBJ", items: [] };
-      if (lg.removed === true) return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_REORG_RETRY", items: [] };
-      const topics = Array.isArray(lg.topics) ? lg.topics : [];
-      // 严禁静默跳过任何来自受监控 ERC-20 代币合约的畸形 Transfer 日志（必须严格 3 个规范地址主题 + 32 字节金额）
-      if (topics.length !== 3 || low(topics[0]) !== T_XFER) {
-        return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_MALFORMED_TOPICS", items: [] };
-      }
-      const tx = low(lg.transactionHash);
-      const tok = low(lg.address);
-      const fromA = topicToAddr(topics[1]);
-      const toA = topicToAddr(topics[2]);
-      const blkNum = parseStrictHexInt(lg.blockNumber);
-      const logIdx = parseStrictHexInt(lg.logIndex);
-      const blkHash = low(lg.blockHash);
-      const valWei = parseStrictUint256Hex(lg.data);
-      if (!isTx(tx) || !isTx(blkHash) || !allowedTokens.has(tok) || !tplAddrSet.has(tok) || !isAddr(fromA) || !isAddr(toA) || blkNum === null || logIdx === null || valWei === null) {
-        return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_MALFORMED_LOG", items: [] };
-      }
-      // 严格校验返回日志落在所属分片的区块区间且匹配发起查询的 topics 过滤条件
-      if (blkNum < fr || blkNum > to) {
-        return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_LOG_OUT_OF_RANGE", items: [] };
-      }
-      for (let ti = 0; ti < tplTopics.length; ti++) {
-        const want = tplTopics[ti];
-        if (want === null || want === undefined) continue;
-        const gotT = low(topics[ti]);
-        const matchT = Array.isArray(want) ? want.some((w) => low(w) === gotT) : (low(want) === gotT);
-        if (!matchT) {
-          return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_LOG_TOPIC_MISMATCH", items: [] };
-        }
-      }
-      const blkHex = "0x" + blkNum.toString(16);
-      if (expectedHashByBlkHex[blkHex] && expectedHashByBlkHex[blkHex] !== blkHash) {
-        return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_REORG_HASH_CONFLICT", items: [] };
-      }
-      expectedHashByBlkHex[blkHex] = blkHash;
-      // 重复日志仅允许完全一致的幂等副本；任何合约/区块号/区块哈希/地址/金额冲突均立即熔断（含 0 金额日志）
-      const dedupKey = tx + ":" + logIdx;
-      const prev = seenByKey.get(dedupKey);
-      if (prev) {
-        if (prev.tok !== tok || prev.blkNum !== blkNum || prev.blkHash !== blkHash || prev.fromA !== fromA || prev.toA !== toA || prev.valWei !== valWei) {
-          return { ok: false, complete: false, scannedPages: batches.length, err: "RPC_DUP_LOG_CONFLICT", items: [] };
-        }
-        continue;
-      }
-      seenByKey.set(dedupKey, { tok, blkNum, blkHash, fromA, toA, valWei });
-      if (valWei === 0n) continue;
-      parsed.push({ tx, tok, fromA, toA, valWei, blkNum, blkHex, logIdx });
-    }
-
-    const blkTsMap = {};
-    const blkList = Object.keys(expectedHashByBlkHex);
-    const blkBatches = [];
-    for (let i = 0; i < blkList.length; i += 40) {
-      blkBatches.push(blkList.slice(i, i + 40));
-    }
-    let blkBatchIdx = 0;
-    let blkErr = null;
-    async function blkWorker() {
-      while (!blkErr) {
-        const my = blkBatchIdx++;
-        if (my >= blkBatches.length) break;
-        const sub = blkBatches[my];
-        try {
-          const bRes = await rpcBatchStrictPinned(
-            sub.map((h) => ({ method: "eth_getBlockByNumber", params: [h, false] })),
-            bounds.pinnedHead
-          );
-          for (let j = 0; j < sub.length; j++) {
-            const bObj = bRes && bRes[j];
-            const gotNum = bObj && parseStrictHexInt(bObj.number);
-            const tsSec = bObj && parseStrictHexInt(bObj.timestamp);
-            const gotHash = low(bObj && bObj.hash);
-            if (gotNum !== parseStrictHexInt(sub[j]) || tsSec === null || tsSec <= 0 || gotHash !== expectedHashByBlkHex[sub[j]]) {
-              throw new Error("RPC_BLK_VERIFY_FAIL");
-            }
-            blkTsMap[sub[j]] = new Date(tsSec * 1000).toISOString();
-          }
-        } catch (e) {
-          if (!blkErr) blkErr = e;
-        }
-      }
-    }
-    if (blkBatches.length) {
-      await Promise.all(Array.from({ length: Math.min(CONCURRENCY, blkBatches.length) }, () => blkWorker()));
-    }
-    if (blkErr) {
-      return { ok: false, complete: false, scannedPages: batches.length, err: (blkErr && blkErr.message) || "RPC_BLK_VERIFY_FAIL", items: [] };
-    }
-
-    parsed.sort((a, b) => (b.blkNum - a.blkNum) || (b.logIdx - a.logIdx));
-    const items = parsed.map((p) => ({
-      token: { address_hash: p.tok, address: p.tok },
-      from: { hash: p.fromA },
-      to: { hash: p.toA },
-      transaction_hash: p.tx,
-      total: { value: p.valWei.toString() },
-      timestamp: blkTsMap[p.blkHex],
-      log_index: p.logIdx,
-      block_number: p.blkNum
-    }));
-    return { ok: true, complete: bounds.complete, scannedPages: batches.length, source: "rpc", items };
+    const verified = await parseAndVerifyErc20LogsStrict(rawLogs, allowedTokens, bounds.pinnedHead, CONCURRENCY, batches.length);
+    if (!verified.ok) return verified;
+    return {
+      ok: true,
+      complete: bounds.complete,
+      scannedPages: batches.length,
+      source: "rpc",
+      startBlock: bounds.startBlock,
+      headNum: bounds.headNum,
+      headTsSec: bounds.headTsSec,
+      items: verified.items
+    };
   } catch (e) {
     return { ok: false, complete: false, scannedPages: 0, err: (e && e.message) || "RPC_SCAN_FAIL", items: [] };
   }
+}
+
+function recordTargetPairMinAt(pairMap, addr, tokenAddr, tsMs) {
+  const a = low(addr);
+  const t = low(tokenAddr);
+  if (!isAddr(a) || !isAddr(t)) return false;
+  const k = a + ":" + t;
+  const ts = Number(tsMs) || 0;
+  const prev = pairMap.get(k);
+  if (!prev) {
+    pairMap.set(k, { addr: a, tokenAddr: t, minAtMs: ts > 0 ? ts : 0 });
+  } else if (prev.minAtMs === 0 || !(ts > 0)) {
+    prev.minAtMs = 0; // 只要同目标任一关联份额缺入场时间，即保守退回全历史覆盖
+  } else if (ts < prev.minAtMs) {
+    prev.minAtMs = ts;
+  }
+  return true;
+}
+
+function buildVaultTargetLogFilters(vaultL, pairs) {
+  const byTok = new Map();
+  for (const p of pairs) {
+    if (!byTok.has(p.tokenAddr)) byTok.set(p.tokenAddr, new Set());
+    byTok.get(p.tokenAddr).add(p.addr);
+  }
+  const filters = [];
+  const vaultTopic = padTopicAddr(vaultL);
+  for (const [tok, addrSet] of byTok.entries()) {
+    const arr = [...addrSet];
+    for (let i = 0; i < arr.length; i += 25) {
+      const sub = arr.slice(i, i + 25).map(padTopicAddr);
+      filters.push({
+        address: tok,
+        topics: [T_XFER, vaultTopic, sub.length === 1 ? sub[0] : sub]
+      });
+    }
+  }
+  return filters;
+}
+
+// 链上权威最近 5,000 块（约 83 分钟）精准定向尾部扫描：并发消除 Blockscout 索引滞后空窗，零放宽校验
+async function scanRecentVaultTailViaRpc(filterTemplates, tailSpanBlocks) {
+  const MAX_LOGS_PER_CHUNK = 5000;
+  const span = Math.max(1, Math.min(5000, Number(tailSpanBlocks) || 5000));
+  try {
+    if (!Array.isArray(filterTemplates) || !filterTemplates.length) {
+      return { ok: false, err: "TAIL_EMPTY_FILTERS", items: [] };
+    }
+    const allowedTokens = new Set();
+    const normTemplates = [];
+    for (const tpl of filterTemplates) {
+      let addrs = [];
+      if (Array.isArray(tpl && tpl.address)) addrs = tpl.address.map((a) => low(a)).filter((a) => isAddr(a));
+      else if (typeof (tpl && tpl.address) === "string" && isAddr(tpl.address)) addrs = [low(tpl.address)];
+      if (!addrs.length || !Array.isArray(tpl && tpl.topics) || low(tpl.topics[0]) !== T_XFER) {
+        return { ok: false, err: "TAIL_MISSING_ADDR_FILTER", items: [] };
+      }
+      for (const a of addrs) allowedTokens.add(a);
+      normTemplates.push({ address: addrs.length === 1 ? addrs[0] : addrs, addrSet: new Set(addrs), topics: tpl.topics });
+    }
+
+    const headRes = await rpcBatchStrictPinned([{ method: "eth_getBlockByNumber", params: ["latest", false] }], null);
+    const headBlk = headRes && headRes[0];
+    const headNum = headBlk && parseStrictHexInt(headBlk.number);
+    const headTsSec = headBlk && parseStrictHexInt(headBlk.timestamp);
+    const headHash = low(headBlk && headBlk.hash);
+    if (headNum === null || headNum <= 0 || headTsSec === null || headTsSec <= 0 || !isTx(headHash)) {
+      return { ok: false, err: "TAIL_BAD_HEAD", items: [] };
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    if (Math.abs(nowSec - headTsSec) > 60) {
+      return { ok: false, err: "TAIL_STALE_HEAD", items: [] };
+    }
+    const pinnedHead = { num: headNum, hash: headHash };
+    const tailStartBlock = Math.max(0, headNum - (span - 1));
+    const callMeta = normTemplates.map((tpl) => ({
+      call: {
+        method: "eth_getLogs",
+        params: [{
+          address: tpl.address,
+          fromBlock: "0x" + tailStartBlock.toString(16),
+          toBlock: "0x" + headNum.toString(16),
+          topics: tpl.topics
+        }]
+      },
+      fr: tailStartBlock,
+      to: headNum,
+      tplAddrSet: tpl.addrSet,
+      tplTopics: tpl.topics
+    }));
+    const resList = await rpcBatchStrictPinned(callMeta.map((m) => m.call), pinnedHead);
+    const rawLogs = [];
+    for (let i = 0; i < resList.length; i++) {
+      const logs = resList[i];
+      if (!Array.isArray(logs)) return { ok: false, err: "TAIL_BAD_LOGS_ARRAY", items: [] };
+      if (logs.length >= MAX_LOGS_PER_CHUNK) return { ok: false, err: "TAIL_LOG_CAP", items: [] };
+      const meta = callMeta[i];
+      for (const lg of logs) {
+        rawLogs.push({ lg, fr: meta.fr, to: meta.to, tplAddrSet: meta.tplAddrSet, tplTopics: meta.tplTopics });
+      }
+    }
+    const verified = await parseAndVerifyErc20LogsStrict(rawLogs, allowedTokens, pinnedHead, 3, 1);
+    if (!verified.ok) return { ok: false, err: verified.err || "TAIL_VERIFY_FAIL", items: [] };
+    return { ok: true, headNum, headTsSec, pinnedHead, tailStartBlock, items: verified.items };
+  } catch (e) {
+    return { ok: false, err: (e && e.message) || "TAIL_RPC_FAIL", items: [] };
+  }
+}
+
+// 跨源严格合并（RPC 权威日志 + Blockscout 历史观察）：同 (tx, token, logIndex) 必须字段完全一致否则熔断，绝不丢单亦不重复累加
+function mergeVaultOutItemsStrict(vaultL, rpcItems, bsItems) {
+  const byLogKey = new Map();
+  const rpcMetaList = [];
+  const out = [];
+  const parseLogIdxStrict = (it) => {
+    const raw = (it && it.log_index !== undefined && it.log_index !== null)
+      ? it.log_index
+      : ((it && it.logIndex !== undefined && it.logIndex !== null) ? it.logIndex : null);
+    if (raw === null || String(raw).trim() === "") return { present: false, val: null };
+    const s = String(raw).trim();
+    if (!/^\d+$/.test(s)) return { present: true, bad: true, val: null };
+    const n = Number(s);
+    if (!Number.isSafeInteger(n) || n < 0) return { present: true, bad: true, val: null };
+    return { present: true, bad: false, val: n };
+  };
+
+  for (const it of (Array.isArray(rpcItems) ? rpcItems : [])) {
+    const tok = low((it && it.token && (it.token.address_hash || it.token.address)) || "");
+    const from = low((it && it.from && it.from.hash) || "");
+    const to = low((it && it.to && it.to.hash) || "");
+    const tx = low((it && (it.transaction_hash || it.tx_hash)) || "");
+    const valStr = String((it && it.total && it.total.value !== undefined && it.total.value !== null) ? it.total.value : "").trim();
+    const li = parseLogIdxStrict(it);
+    if (!isAddr(tok) || from !== vaultL || !isAddr(to) || !isTx(tx) || !/^\d+$/.test(valStr) || !li.present || li.bad) {
+      return { ok: false, err: "RPC_MERGE_MALFORMED", items: [] };
+    }
+    const wei = BigInt(valStr);
+    if (wei <= 0n) continue;
+    const k = tx + ":" + tok + ":" + li.val;
+    const prev = byLogKey.get(k);
+    if (prev) {
+      if (prev.from !== from || prev.to !== to || prev.wei !== wei) {
+        return { ok: false, err: "RPC_MERGE_CONFLICT", items: [] };
+      }
+      continue;
+    }
+    const rec = { tx, tok, from, to, wei, logIdx: li.val, source: "rpc", usedByUnindexed: false };
+    byLogKey.set(k, rec);
+    rpcMetaList.push(rec);
+    out.push(it);
+  }
+
+  for (const it of (Array.isArray(bsItems) ? bsItems : [])) {
+    const tok = low((it && it.token && (it.token.address_hash || it.token.address)) || "");
+    const from = low((it && it.from && it.from.hash) || "");
+    const to = low((it && it.to && it.to.hash) || "");
+    if (from !== vaultL) continue;
+    const tx = low((it && (it.transaction_hash || it.tx_hash)) || "");
+    const valStr = String((it && it.total && it.total.value !== undefined && it.total.value !== null) ? it.total.value : "").trim();
+    const li = parseLogIdxStrict(it);
+    if (!isAddr(tok) || !isAddr(to) || !isTx(tx) || !/^\d+$/.test(valStr) || li.bad) {
+      return { ok: false, err: "BS_MERGE_MALFORMED", items: [] };
+    }
+    const wei = BigInt(valStr);
+    if (wei <= 0n) continue;
+    if (li.present) {
+      const k = tx + ":" + tok + ":" + li.val;
+      const prev = byLogKey.get(k);
+      if (prev) {
+        if (prev.from !== from || prev.to !== to || prev.wei !== wei) {
+          return { ok: false, err: "CROSS_SOURCE_CONFLICT", items: [] };
+        }
+        continue;
+      }
+      byLogKey.set(k, { tx, tok, from, to, wei, logIdx: li.val, source: "bs", usedByUnindexed: false });
+      out.push(it);
+    } else {
+      // 无 log_index 历史兼容：若与未消费的 RPC 权威记录五元组完全吻合则去重，否则保留绝不丢单
+      let dupRpc = null;
+      for (const r of rpcMetaList) {
+        if (!r.usedByUnindexed && r.tx === tx && r.tok === tok && r.from === from && r.to === to && r.wei === wei) {
+          dupRpc = r;
+          break;
+        }
+      }
+      if (dupRpc) {
+        dupRpc.usedByUnindexed = true;
+        continue;
+      }
+      out.push(it);
+    }
+  }
+  return { ok: true, items: out };
+}
+
+// 精准定向双层权威专户转出核验（0 安全降级）：
+// 0) 极短账龄（≤70 分钟）直连 1 片 NODE_RPC 定向 eth_getLogs（~280ms，零浏览器依赖）；
+// 1) 常规/老单并发三防线：按 (收款人, 代币) 精准查 Blockscout 历史 + 链上最近 5,000 块（~83 分钟）权威定向 RPC 尾部防滞后 + Blockscout 代币流水索引器新鲜度零空窗证明；
+// 2) 重叠区间跨源逐笔对账，任一目标未覆盖或索引器滞后即自动仅对未覆盖目标走精准定向 RPC 兜底并逐笔核对，全程 fail-closed。
+async function scanVaultOutgoingTargeted(vaultL, minDepositAtMs, rawTargetPairs, trackedSet, opts) {
+  const MAX_TARGET_PAIRS = 60;
+  const pairMap = new Map();
+  for (const raw of (Array.isArray(rawTargetPairs) ? rawTargetPairs : [])) {
+    const a = low(raw && raw.addr);
+    const t = low(raw && raw.tokenAddr);
+    if (!isAddr(a) || !isAddr(t) || !trackedSet.has(t)) {
+      return { ok: false, complete: false, scannedPages: 0, err: "BAD_TARGET_PAIR", items: [] };
+    }
+    const ts = Number(raw && raw.minAtMs) || 0;
+    recordTargetPairMinAt(pairMap, a, t, ts);
+  }
+  const pairs = [...pairMap.values()];
+  if (!pairs.length) {
+    return { ok: true, complete: true, scannedPages: 0, source: "targeted_empty", items: [] };
+  }
+  if (pairs.length > MAX_TARGET_PAIRS) {
+    return { ok: false, fallbackLegacy: true };
+  }
+
+  const allFilters = buildVaultTargetLogFilters(vaultL, pairs);
+  const nowMs = Date.now();
+  const allHavePositiveMin = pairs.every((p) => p.minAtMs > 0);
+  const earliestPositiveMin = allHavePositiveMin ? Math.min(...pairs.map((p) => p.minAtMs)) : 0;
+
+  // 快车道 0：整批入场均在最近 50 分钟内（(3000+180)*1.15+1200 = 4857 ≤ 5000 块，严格单片 eth_getLogs），零 Blockscout 依赖
+  if (allHavePositiveMin && earliestPositiveMin > 0 && (nowMs - earliestPositiveMin) <= 3000 * 1000) {
+    const directRes = await scanErc20LogsViaRpc(allFilters, earliestPositiveMin, { requireComplete: true });
+    if (directRes.ok && directRes.complete) {
+      return { ok: true, complete: true, scannedPages: directRes.scannedPages, source: "targeted_rpc_recent", items: directRes.items };
+    }
+    return { ok: false, complete: false, scannedPages: directRes.scannedPages || 0, err: "RPC_RECENT:" + (directRes.err || "FAIL"), items: [] };
+  }
+
+  // 防线 A（按目标精准查 Blockscout 历史） + 防线 B（链上最近 5,000 块权威定向 RPC） + 防线 C（Blockscout 代币流水尖端新鲜度 + 历史区块索引完整性 finished_indexing_blocks）全并发执行！
+  const maxUserPages = Math.max(1, Math.min(5, Number(opts && opts.maxUserPages) || 3));
+  const BS_CONCURRENCY = 6;
+  const pairStates = pairs.map((p) => ({
+    ...p,
+    key: p.addr + ":" + p.tokenAddr,
+    items: [],
+    scannedPages: 0,
+    bsOk: false,
+    bsComplete: false,
+    bsErr: ""
+  }));
+
+  let pIdx = 0;
+  async function bsPairWorker() {
+    while (true) {
+      const my = pIdx++;
+      if (my >= pairStates.length) break;
+      const st = pairStates[my];
+      const cutoffMs = st.minAtMs > 0 ? (st.minAtMs - 180000) : 0;
+      let cursor = null;
+      let hitOld = false;
+      try {
+        for (let pg = 0; pg < maxUserPages; pg++) {
+          let url = `${BLOCKSCOUT_API}/addresses/${st.addr}/token-transfers?filter=to&token=${st.tokenAddr}`;
+          if (cursor) {
+            const qs = new URLSearchParams();
+            for (const [k, v] of Object.entries(cursor)) if (v !== undefined && v !== null) qs.set(k, String(v));
+            const s = qs.toString();
+            if (s) url += "&" + s;
+          }
+          const data = await fetchJsonWithRetry(url, 5000);
+          if (!data || typeof data !== "object" || !Array.isArray(data.items)) {
+            st.bsErr = "BAD_BLOCKSCOUT_SHAPE";
+            break;
+          }
+          st.scannedPages++;
+          const list = data.items;
+          for (const it of list) st.items.push(it);
+          const lastItem = list.length ? list[list.length - 1] : null;
+          const lastTs = lastItem ? (Date.parse((lastItem && lastItem.timestamp) || "") || 0) : 0;
+          if (cutoffMs > 0 && lastTs > 0 && lastTs < cutoffMs) hitOld = true;
+          cursor = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
+          if (hitOld || !cursor || list.length === 0) {
+            st.bsOk = true;
+            st.bsComplete = hitOld || !cursor;
+            break;
+          }
+          if (pg === maxUserPages - 1) {
+            st.bsOk = true;
+            st.bsComplete = false;
+          }
+        }
+      } catch (e) {
+        st.bsErr = (e && e.message) || "BS_USER_SCAN_FAIL";
+      }
+    }
+  }
+
+  const probeBsFreshness = async () => {
+    try {
+      const [ttData, idxData] = await Promise.all([
+        fetchJsonWithRetry(`${BLOCKSCOUT_API}/token-transfers`, 4500),
+        fetchJsonWithRetry(`${BLOCKSCOUT_API}/main-page/indexing-status`, 4500)
+      ]);
+      const top = ttData && Array.isArray(ttData.items) && ttData.items[0] ? ttData.items[0] : null;
+      const topBlk = Number(top && top.block_number);
+      const topTsMs = Date.parse((top && top.timestamp) || "") || 0;
+      const blocksComplete = Boolean(
+        idxData &&
+        typeof idxData === "object" &&
+        idxData.finished_indexing_blocks === true &&
+        (idxData.indexed_blocks_ratio === undefined || idxData.indexed_blocks_ratio === null || String(idxData.indexed_blocks_ratio) === "1.00" || Number(idxData.indexed_blocks_ratio) >= 1)
+      );
+      if (!Number.isSafeInteger(topBlk) || topBlk <= 0 || !(topTsMs > 0)) {
+        return { ok: false, err: "BS_PROBE_BAD_SHAPE" };
+      }
+      return { ok: true, topBlk, topTsMs, blocksComplete };
+    } catch (e) {
+      return { ok: false, err: (e && e.message) || "BS_PROBE_FAIL" };
+    }
+  };
+
+  const [, tailRes, freshRes] = await Promise.all([
+    Promise.all(Array.from({ length: Math.min(BS_CONCURRENCY, pairStates.length) }, () => bsPairWorker())),
+    scanRecentVaultTailViaRpc(allFilters, 5000),
+    probeBsFreshness()
+  ]);
+
+  let totalScannedPages = pairStates.reduce((s, x) => s + x.scannedPages, 0) + 1;
+  // 防线 B（直连链上 5,000 块实时尾部）不可用即 fail-closed 熔断，绝不裸信第三方浏览器
+  if (!tailRes.ok) {
+    return { ok: false, complete: false, scannedPages: totalScannedPages, err: "RPC_TAIL:" + (tailRes.err || "FAIL"), items: [] };
+  }
+
+  // 防线 C 完整性 + 新鲜度证明：
+  // 1) finished_indexing_blocks === true（确保 Blockscout 无历史回补空洞）；
+  // 2) 尖端代币流水块至少与防线 B 重叠 >= 300 块（~5 分钟余量）且无异常超前
+  const bsFreshEnough = Boolean(
+    freshRes.ok &&
+    freshRes.blocksComplete &&
+    freshRes.topBlk >= Math.min(tailRes.headNum, tailRes.tailStartBlock + 300) &&
+    freshRes.topBlk <= (tailRes.headNum + 120) &&
+    freshRes.topTsMs >= (tailRes.headTsSec - 4500) * 1000
+  );
+
+  // 对防线 A 收集到的所有与专户匹配的观察记录做严格格式校验，并校验落在 [tailStartBlock, headNum] 重叠区间内的记录全部出现在防线 B RPC 日志中
+  const tailOverlapItems = [];
+  const bsCoveredItems = [];
+  const fallbackStates = [];
+  for (const st of pairStates) {
+    const obsChk = extractObservedRequirements(
+      st.items,
+      (tok, from, to) => tok === st.tokenAddr && from === vaultL && to === st.addr,
+      st.minAtMs
+    );
+    if (!obsChk.ok) {
+      return { ok: false, complete: false, scannedPages: totalScannedPages, err: obsChk.err || "OBS_INVALID", items: [] };
+    }
+    st.obsReq = obsChk;
+    for (const it of st.items) {
+      const tok = low((it && it.token && (it.token.address_hash || it.token.address)) || "");
+      const from = low((it && it.from && it.from.hash) || "");
+      const to = low((it && it.to && it.to.hash) || "");
+      if (tok !== st.tokenAddr || from !== vaultL || to !== st.addr) continue;
+      const blk = Number(it && it.block_number);
+      if (Number.isSafeInteger(blk) && blk >= tailRes.tailStartBlock && blk <= tailRes.headNum) {
+        tailOverlapItems.push(it);
+      }
+    }
+    if (bsFreshEnough && st.bsOk && st.bsComplete) {
+      for (const it of st.items) {
+        const tok = low((it && it.token && (it.token.address_hash || it.token.address)) || "");
+        const from = low((it && it.from && it.from.hash) || "");
+        const to = low((it && it.to && it.to.hash) || "");
+        if (tok === st.tokenAddr && from === vaultL && to === st.addr) bsCoveredItems.push(it);
+      }
+    } else {
+      fallbackStates.push(st);
+    }
+  }
+
+  if (tailOverlapItems.length) {
+    const overlapObs = extractObservedRequirements(tailOverlapItems, () => true, 0);
+    if (!overlapObs.ok) {
+      return { ok: false, complete: false, scannedPages: totalScannedPages, err: overlapObs.err || "OVERLAP_OBS_INVALID", items: [] };
+    }
+    const overlapRec = reconcileObservedWithRpc(overlapObs.relevant, tailRes.items);
+    if (!overlapRec.ok) {
+      return { ok: false, complete: false, scannedPages: totalScannedPages, err: "TAIL_" + (overlapRec.err || "MISSING_OBSERVED_TX"), items: [] };
+    }
+  }
+
+  // 阶段 2：仅对未由 Blockscout+完整性证明覆盖的个别目标发起精准定向 RPC 兜底；
+  // 严格 fail-closed：对缺入场时间（minAtMs <= 0）且无法由 Blockscout 扫至创世尽头的无界目标，绝不用 7 天截断窗口放行！
+  const rpcItemsAll = tailRes.items.slice();
+  if (fallbackStates.length) {
+    const unboundedFb = fallbackStates.filter((st) => !(st.minAtMs > 0));
+    if (unboundedFb.length) {
+      // 缺失入场时间且未能经完整浏览器翻至创世尽头（!cursor）的无界目标，严禁以 7 天截断窗口放行，直接 fail-closed 熔断！
+      return {
+        ok: false,
+        complete: false,
+        scannedPages: totalScannedPages,
+        err: "UNBOUNDED_TARGET_INCOMPLETE",
+        items: []
+      };
+    }
+    const fbFilters = buildVaultTargetLogFilters(vaultL, fallbackStates);
+    const fbObsRelevant = [];
+    let fbMaxBlk = 0;
+    let fbMaxTs = 0;
+    for (const st of fallbackStates) {
+      if (st.obsReq.maxBlockNum > fbMaxBlk) fbMaxBlk = st.obsReq.maxBlockNum;
+      if (st.obsReq.maxTsMs > fbMaxTs) fbMaxTs = st.obsReq.maxTsMs;
+      for (const r of st.obsReq.relevant) fbObsRelevant.push(r);
+    }
+    const fbMinAtMs = Math.min(...fallbackStates.map((st) => st.minAtMs));
+    const fbRpc = await scanErc20LogsViaRpc(fbFilters, fbMinAtMs, {
+      defaultDays: 7,
+      requireComplete: true,
+      minRequiredHeadNum: fbMaxBlk,
+      minRequiredHeadTsMs: fbMaxTs
+    });
+    totalScannedPages += fbRpc.scannedPages || 0;
+    if (!fbRpc.ok || !fbRpc.complete) {
+      // 抗外部粉尘 DoS 回退（Fable 建议）：若仅因单地址活跃/粉尘导致超 14 天 RPC_RANGE_EXCEEDED 且浏览器整体新鲜完整，尝试按专户 filter=from&token= 完整覆盖
+      if (bsFreshEnough && fbRpc.err === "RPC_RANGE_EXCEEDED") {
+        const fbToks = [...new Set(fallbackStates.map((s) => s.tokenAddr))];
+        const fbTargetKeySet = new Set(fallbackStates.map((s) => s.addr + ":" + s.tokenAddr));
+        const vaultCutoff = fbMinAtMs - 180000;
+        let vaultFallbackOk = true;
+        const vaultFallbackItems = [];
+        for (const tok of fbToks) {
+          let vCur = null;
+          let vHitOld = false;
+          let vDone = false;
+          try {
+            for (let pg = 0; pg < 8; pg++) {
+              let url = `${BLOCKSCOUT_API}/addresses/${vaultL}/token-transfers?filter=from&token=${tok}`;
+              if (vCur) {
+                const qs = new URLSearchParams();
+                for (const [k, v] of Object.entries(vCur)) if (v !== undefined && v !== null) qs.set(k, String(v));
+                const s = qs.toString();
+                if (s) url += "&" + s;
+              }
+              const data = await fetchJsonWithRetry(url, 5000);
+              if (!data || typeof data !== "object" || !Array.isArray(data.items)) break;
+              totalScannedPages++;
+              const list = data.items;
+              for (const it of list) vaultFallbackItems.push(it);
+              const lastItem = list.length ? list[list.length - 1] : null;
+              const lastTs = lastItem ? (Date.parse((lastItem && lastItem.timestamp) || "") || 0) : 0;
+              if (lastTs > 0 && lastTs < vaultCutoff) vHitOld = true;
+              vCur = (data && data.next_page_params && typeof data.next_page_params === "object") ? data.next_page_params : null;
+              if (vHitOld || !vCur || list.length === 0) {
+                vDone = vHitOld || !vCur;
+                break;
+              }
+            }
+          } catch (e) { vDone = false; }
+          if (!vDone) { vaultFallbackOk = false; break; }
+        }
+        if (vaultFallbackOk) {
+          const vObs = extractObservedRequirements(
+            vaultFallbackItems,
+            (tok, from, to) => from === vaultL && fbTargetKeySet.has(to + ":" + tok),
+            fbMinAtMs
+          );
+          if (!vObs.ok) {
+            return { ok: false, complete: false, scannedPages: totalScannedPages, err: vObs.err || "VAULT_FB_OBS_INVALID", items: [] };
+          }
+          // 校验专户回退在 [tailStartBlock, headNum] 内观察到的记录均与防线 B 一致
+          const vTailItems = vaultFallbackItems.filter((it) => {
+            const tok = low((it && it.token && (it.token.address_hash || it.token.address)) || "");
+            const from = low((it && it.from && it.from.hash) || "");
+            const to = low((it && it.to && it.to.hash) || "");
+            const blk = Number(it && it.block_number);
+            return from === vaultL && fbTargetKeySet.has(to + ":" + tok) && Number.isSafeInteger(blk) && blk >= tailRes.tailStartBlock && blk <= tailRes.headNum;
+          });
+          if (vTailItems.length) {
+            const vtObs = extractObservedRequirements(vTailItems, () => true, 0);
+            if (!vtObs.ok) return { ok: false, complete: false, scannedPages: totalScannedPages, err: vtObs.err || "VAULT_FB_TAIL_INVALID", items: [] };
+            const vtRec = reconcileObservedWithRpc(vtObs.relevant, tailRes.items);
+            if (!vtRec.ok) return { ok: false, complete: false, scannedPages: totalScannedPages, err: "VAULT_FB_TAIL_" + (vtRec.err || "MISSING_TX"), items: [] };
+          }
+          for (const it of vaultFallbackItems) {
+            const tok = low((it && it.token && (it.token.address_hash || it.token.address)) || "");
+            const from = low((it && it.from && it.from.hash) || "");
+            const to = low((it && it.to && it.to.hash) || "");
+            if (from === vaultL && fbTargetKeySet.has(to + ":" + tok)) bsCoveredItems.push(it);
+          }
+          const mergedFb = mergeVaultOutItemsStrict(vaultL, rpcItemsAll, bsCoveredItems);
+          if (!mergedFb.ok) return { ok: false, complete: false, scannedPages: totalScannedPages, err: mergedFb.err || "MERGE_FAIL", items: [] };
+          return { ok: true, complete: true, scannedPages: totalScannedPages, source: "targeted_hybrid_vault_fb", items: mergedFb.items };
+        }
+      }
+      const bsHints = fallbackStates.map((s) => s.bsErr || (s.bsOk ? "BS_INCOMPLETE" : "BS_STALE")).slice(0, 2).join(",");
+      return { ok: false, complete: false, scannedPages: totalScannedPages, err: (bsFreshEnough ? bsHints : "BS_STALE") + "|RPC:" + (fbRpc.err || "RANGE_EXCEEDED"), items: [] };
+    }
+    const fbRec = reconcileObservedWithRpc(fbObsRelevant, fbRpc.items);
+    if (!fbRec.ok) {
+      return { ok: false, complete: false, scannedPages: totalScannedPages, err: fbRec.err || "RPC_MISSING_OBSERVED_TX", items: [] };
+    }
+    for (const it of fbRpc.items) rpcItemsAll.push(it);
+  }
+
+  const merged = mergeVaultOutItemsStrict(vaultL, rpcItemsAll, bsCoveredItems);
+  if (!merged.ok) {
+    return { ok: false, complete: false, scannedPages: totalScannedPages, err: merged.err || "MERGE_FAIL", items: [] };
+  }
+  return {
+    ok: true,
+    complete: true,
+    scannedPages: totalScannedPages,
+    source: fallbackStates.length ? "targeted_hybrid_rpc" : "targeted_hybrid",
+    items: merged.items
+  };
 }
 
 async function scanVaultOutgoingOnce(vaultAddr, minDepositAtMs, opts) {
@@ -2678,6 +3280,23 @@ async function scanVaultOutgoingOnce(vaultAddr, minDepositAtMs, opts) {
   if (!isAddr(vaultL)) {
     return { ok: false, complete: false, scannedPages: 0, err: "BAD_VAULT_ADDR", items: [] };
   }
+  const trackedTokens = [...new Set(
+    Object.values(LPMATCH.tokens || {})
+      .map((t) => low(t && t.addr))
+      .concat(opts && isAddr(opts.tokenAddr) ? [low(opts.tokenAddr)] : [])
+      .filter((a) => isAddr(a))
+  )];
+  if (!trackedTokens.length) {
+    return { ok: false, complete: false, scannedPages: 0, err: "NO_TRACKED_TOKENS", items: [] };
+  }
+  const trackedSet = new Set(trackedTokens);
+
+  // 若调用方传入精确目标 (收款人, 代币) 清单，优先走精准定向双层权威核验（0 安全降级，免除盲扫全站专户流水）
+  if (opts && Array.isArray(opts.targetPairs) && opts.targetPairs.length > 0) {
+    const targeted = await scanVaultOutgoingTargeted(vaultL, minDepositAtMs, opts.targetPairs, trackedSet, opts);
+    if (!targeted.fallbackLegacy) return targeted;
+  }
+
   const maxPages = Math.max(1, Math.min(10, Number(opts && opts.maxPages) || 8));
   const outItems = [];
   let cursor = null;
@@ -2728,16 +3347,6 @@ async function scanVaultOutgoingOnce(vaultAddr, minDepositAtMs, opts) {
   // Blockscout 报 500/超时或分页不够覆盖入场时间窗时，自动降级为直连链上 RPC 严格分片 eth_getLogs 权威扫描：
   // 1) 强制校验受监控代币名单非空（杜绝无 address 过滤遭假合约注入）
   // 2) 强制用部分 Blockscout 已观察到的出账记录逐笔唯一消耗对账，确保 RPC 不漏任何一笔已确认转出
-  const trackedTokens = [...new Set(
-    Object.values(LPMATCH.tokens || {})
-      .map((t) => low(t && t.addr))
-      .concat(opts && isAddr(opts.tokenAddr) ? [low(opts.tokenAddr)] : [])
-      .filter((a) => isAddr(a))
-  )];
-  if (!trackedTokens.length) {
-    return { ok: false, complete: false, scannedPages, err: "NO_TRACKED_TOKENS", items: [] };
-  }
-  const trackedSet = new Set(trackedTokens);
   const obsReq = extractObservedRequirements(
     outItems,
     (tok, from) => trackedSet.has(tok) && from === vaultL,
@@ -3845,7 +4454,9 @@ function excludedSenders(cfg) {
 async function mergePendingEntries(kv, batches, entries, chain, cfg, opts) {
   const readOnly = Boolean(opts && opts.readOnly);
   if (!kv) return { entries, mergedCount: 0 };
-  const listRes = await kv.list({ prefix: K_PEND_PREFIX, limit: 100 }).catch(() => null);
+  const listRes = (opts && Object.prototype.hasOwnProperty.call(opts, "prefetchedListRes"))
+    ? opts.prefetchedListRes
+    : await kv.list({ prefix: K_PEND_PREFIX, limit: 100 }).catch(() => null);
   const keys = (listRes && listRes.keys) ? listRes.keys.slice(0, 25) : [];
   if (!keys.length) return { entries, mergedCount: 0 };
 
@@ -12822,7 +13433,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
 
     const nowMsPre = Date.now();
-    const [btResPre, enResPre, pyResPre, rfLedPre, payLedPre, blResPre, batchLocksPreR, rfStatesPreR] = await Promise.all([
+    const [btResPre, enResPre, pyResPre, rfLedPre, payLedPre, blResPre, batchLocksPreR, rfStatesPreR, pendListPre] = await Promise.all([
       kvGetArrayStrict(kv, K_BATCHES, "期次表"),
       kvGetArrayStrict(kv, K_ENTRIES, "份额表"),
       kvGetArrayStrict(kv, K_PAYOUTS, "打款表"),
@@ -12830,7 +13441,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       loadPayLedgerStrict(kv),
       loadBlacklistMapStrict(kv),
       loadBatchLocksStrict(kv, nowMsPre),
-      loadRfStatesStrict(kv, ids)
+      loadRfStatesStrict(kv, ids),
+      kv.list({ prefix: K_PEND_PREFIX, limit: 100 }).catch(() => null)
     ]);
     if (!btResPre.ok || !enResPre.ok || !pyResPre.ok || !rfLedPre.ok || !payLedPre.ok || !blResPre.ok || !batchLocksPreR.ok || !rfStatesPreR.ok) {
       return J({ ok: false, error: btResPre.error || enResPre.error || pyResPre.error || rfLedPre.error || payLedPre.error || blResPre.error || batchLocksPreR.error || rfStatesPreR.error }, 503);
@@ -12844,7 +13456,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     const batchLocksPre = batchLocksPreR.map;
     const rfStatesPre = rfStatesPreR.map;
     try {
-      const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
+      const mg = await mergePendingEntries(kv, batches, entries, null, cfg, { prefetchedListRes: pendListPre });
       entries = mg.entries;
     } catch (e) {}
     entries = reconcileEntriesWithRefundLedger(entries, rfLedger).entries;
@@ -12914,18 +13526,51 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     }
 
     const activePrep = prep.filter((p) => !p.earlyErr);
-    // 1) 单次批量 RPC（所有入场回执 + 所有收款地址 EIP-7702 代码）+ 单次专户转出流扫描（filter=from，彻底杜绝 429 限流）
-    const rpcCalls = uniqDepTxs.map((tx) => ({ method: "eth_getTransactionReceipt", params: [tx] }))
-      .concat(uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] })));
+    // 若含 0 Gas 复投份额，提前并发核验复投权威时间，确保定向扫描窗口完整覆盖复投凭证真实时间
+    const reinvPreById = {};
+    const reinvPreItems = activePrep.filter((p) => !isTx(low(p.en.depositTx)));
+    if (reinvPreItems.length) {
+      const rvListPre = await Promise.all(reinvPreItems.map((p) => verifyReinvestSource(kv, p.en, entries, payouts, rfLedger, payLedger)));
+      for (let i = 0; i < reinvPreItems.length; i++) reinvPreById[reinvPreItems[i].id] = rvListPre[i];
+    }
+    const targetPairsPreMap = new Map();
+    for (const p of activePrep) {
+      const tokA = low(p.en.tokenAddr);
+      let dAt = Number(p.en.depositAt) || 0;
+      const rv = reinvPreById[p.id];
+      if (rv && rv.ok && Number(rv.depositAtMs) > 0) {
+        dAt = dAt > 0 ? Math.min(dAt, Number(rv.depositAtMs)) : Number(rv.depositAtMs);
+      }
+      if (dAt > 0 && (!minDepositAtMs || dAt < minDepositAtMs)) minDepositAtMs = dAt;
+      if (!recordTargetPairMinAt(targetPairsPreMap, p.en.user, tokA, dAt)) {
+        return J({ ok: false, code: "BAD_TARGET_PAIR", error: "份额 " + p.id + " 的用户地址或代币地址格式非法，已熔断禁止核验！" }, 400);
+      }
+      if (p.isRedirected && !recordTargetPairMinAt(targetPairsPreMap, p.refundTo, tokA, dAt)) {
+        return J({ ok: false, code: "BAD_TARGET_PAIR", error: "份额 " + p.id + " 的改派收款地址格式非法，已熔断禁止核验！" }, 400);
+      }
+    }
+    const targetPairsPre = [...targetPairsPreMap.values()];
 
-    const [rpcRes, vaultOutRes, singleLockPreList, v2PreChk] = await Promise.all([
-      rpcCalls.length ? rpcBatch(rpcCalls).catch(() => null) : Promise.resolve([]),
-      scanVaultOutgoingOnce(cfg.vault, minDepositAtMs),
-      Promise.all(activePrep.map((p) => kvGetJsonStrict(kv, K_RF_LOCK_EN + p.id, "单笔锁检查 " + p.id))),
-      (isAddr(cfg.batchSenderV2) && activePrep.length)
-        ? queryV2ExecutedBatch(cfg.batchSenderV2, cfg.vault, activePrep.map((p) => refundOrderId(p.id)))
-        : Promise.resolve({ ok: true, map: {}, anyExecuted: false })
+    // 1) 单次极速批量 RPC（入场回执 + EIP-7702 代码 + V2 防重查询合并 1 RTT + 60s 新鲜度校验）+ 精准定向双层专户转出核验
+    const needV2Pre = Boolean(isAddr(cfg.batchSenderV2) && activePrep.length);
+    const v2PreReq = needV2Pre ? buildV2ExecutedBatchCall(cfg.batchSenderV2, cfg.vault, activePrep.map((p) => refundOrderId(p.id))) : { ok: true, empty: true, oids: [], call: null };
+    const rpcCalls = uniqDepTxs.map((tx) => ({ method: "eth_getTransactionReceipt", params: [tx] }))
+      .concat(uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] })))
+      .concat(v2PreReq.ok && v2PreReq.call ? [v2PreReq.call] : []);
+
+    const [rpcRes, vaultOutRes, singleLockPreList] = await Promise.all([
+      rpcCalls.length ? rpcBatchFast(rpcCalls, { requireFreshHead: true }).catch(() => null) : Promise.resolve([]),
+      activePrep.length
+        ? scanVaultOutgoingOnce(cfg.vault, minDepositAtMs, { targetPairs: targetPairsPre })
+        : Promise.resolve({ ok: true, complete: true, scannedPages: 0, items: [] }),
+      Promise.all(activePrep.map((p) => kvGetJsonStrict(kv, K_RF_LOCK_EN + p.id, "单笔锁检查 " + p.id)))
     ]);
+    let v2PreChk = { ok: true, map: {}, anyExecuted: false, executedOrderIds: [] };
+    if (needV2Pre) {
+      if (!v2PreReq.ok) v2PreChk = { ok: false, error: v2PreReq.error };
+      else if (!Array.isArray(rpcRes) || rpcRes.length !== rpcCalls.length) v2PreChk = { ok: false, error: "读链查询 V2 合约订单执行状态失败（已熔断）：RPC_BATCH_FAIL" };
+      else v2PreChk = decodeV2ExecutedBatchHex(rpcRes[uniqDepTxs.length + uniqDests.length], v2PreReq.oids);
+    }
     const singleLockPreMap = {};
     for (let i = 0; i < activePrep.length; i++) {
       if (!singleLockPreList[i].ok) return J({ ok: false, error: singleLockPreList[i].error }, 503);
@@ -13024,7 +13669,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         results.push({ id: p.id, ok: false, blocked: true, error: "区块浏览器扫描专户转出超时（" + vaultOutRes.err + "），请点重试" });
         continue;
       }
-      if (minDepositAtMs > 0 && !vaultOutRes.complete) {
+      if (!vaultOutRes.complete) {
         results.push({ id: p.id, ok: false, blocked: true, code: "VAULT_SCAN_INCOMPLETE", error: "🚨 专户链上转出历史超出单次扫描窗口，为防漏检重复退款已熔断拦截！" });
         continue;
       }
@@ -13058,7 +13703,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         activeOrExitedSameTxWei = uSame.activeOrExitedSameTxWei;
         kvRefundedSameTxWei = uSame.kvRefundedSameTxWei;
       } else {
-        const rv = await verifyReinvestSource(kv, en, entries, payouts, rfLedger, payLedger);
+        const rv = reinvPreById[p.id] || await verifyReinvestSource(kv, en, entries, payouts, rfLedger, payLedger);
         if (!rv.ok) {
           results.push({ id: p.id, ok: false, blocked: true, code: rv.code || "NO_REINVEST_REC", error: rv.error });
           continue;
@@ -13130,7 +13775,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     if (!isAddr(cfg.vault)) return J({ ok: false, error: "尚未绑定专户地址" }, 400);
 
     const nowMs = Date.now();
-    const [btResL, enResL, rfLedL, payLedL, blResL, pyResL, batchLocksR, rfStatesR] = await Promise.all([
+    const [btResL, enResL, rfLedL, payLedL, blResL, pyResL, batchLocksR, rfStatesR, pendListL] = await Promise.all([
       kvGetArrayStrict(kv, K_BATCHES, "期次表"),
       kvGetArrayStrict(kv, K_ENTRIES, "份额表"),
       loadRfLedgerStrict(kv),
@@ -13138,7 +13783,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       loadBlacklistMapStrict(kv),
       kvGetArrayStrict(kv, K_PAYOUTS, "打款表"),
       loadBatchLocksStrict(kv, nowMs),
-      loadRfStatesStrict(kv, ids)
+      loadRfStatesStrict(kv, ids),
+      kv.list({ prefix: K_PEND_PREFIX, limit: 100 }).catch(() => null)
     ]);
     if (!btResL.ok || !enResL.ok || !rfLedL.ok || !payLedL.ok || !blResL.ok || !pyResL.ok || !batchLocksR.ok || !rfStatesR.ok) {
       return J({ ok: false, error: btResL.error || enResL.error || rfLedL.error || payLedL.error || blResL.error || pyResL.error || batchLocksR.error || rfStatesR.error }, 503);
@@ -13152,7 +13798,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     const batchLocks = batchLocksR.map;
     const rfStates = rfStatesR.map;
     try {
-      const mg = await mergePendingEntries(kv, batches, entries, null, cfg);
+      const mg = await mergePendingEntries(kv, batches, entries, null, cfg, { prefetchedListRes: pendListL });
       entries = mg.entries;
     } catch (e) {}
     entries = reconcileEntriesWithRefundLedger(entries, rfLedger).entries;
@@ -13213,14 +13859,45 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       picked.push({ en, dest, isRedir, redirTk, orderId: refundOrderId(en.id) });
     }
 
-    // 双向锁与永久防重键严格读取（彻底消除单笔 K_RF_LOCK_EN / K_RF_LOCK_TX 与批量锁不对称！）
-    const [singleLockEnList, singleLockTxList, doneEnList, v2ChkLk] = await Promise.all([
+    // 若含 0 Gas 复投份额，提前并发核验复投权威时间，确保精准扫描窗口完整覆盖复投凭证真实时间
+    const reinvLkById = {};
+    const reinvLkItems = picked.filter((p) => !isTx(low(p.en.depositTx)));
+    if (reinvLkItems.length) {
+      const rvListLk = await Promise.all(reinvLkItems.map((p) => verifyReinvestSource(kv, p.en, entries, payouts, rfLedger, payLedgerRf)));
+      for (let i = 0; i < reinvLkItems.length; i++) reinvLkById[reinvLkItems[i].en.id] = rvListLk[i];
+    }
+    const targetPairsLkMap = new Map();
+    for (const p of picked) {
+      let dAt = Number(p.en.depositAt) || 0;
+      const rv = reinvLkById[p.en.id];
+      if (rv && rv.ok && Number(rv.depositAtMs) > 0) {
+        dAt = dAt > 0 ? Math.min(dAt, Number(rv.depositAtMs)) : Number(rv.depositAtMs);
+      }
+      if (dAt > 0 && (!minDepositAtMs || dAt < minDepositAtMs)) minDepositAtMs = dAt;
+      if (!recordTargetPairMinAt(targetPairsLkMap, p.en.user, commonTok, dAt)) {
+        return J({ ok: false, code: "BAD_TARGET_PAIR", error: "份额 " + p.en.id + " 的用户地址或代币地址格式非法，已熔断禁止加锁！" }, 400);
+      }
+      if (p.isRedir && !recordTargetPairMinAt(targetPairsLkMap, p.dest, commonTok, dAt)) {
+        return J({ ok: false, code: "BAD_TARGET_PAIR", error: "份额 " + p.en.id + " 的改派收款地址格式非法，已熔断禁止加锁！" }, 400);
+      }
+    }
+    const targetPairsLk = [...targetPairsLkMap.values()];
+
+    // 铁闸全并发单波次核验：1) 双向锁与永久防重键严格读取 + 2) 单次极速批量 RPC（EIP-7702 代码 + 原入场回执 + V2 链上防重 + 60s 新鲜度校验）+ 3) 精准定向双层权威专户转出核验（缺页/滞后/超时即 fail-closed！）
+    const uniqDests = [...new Set(picked.map((p) => p.dest))];
+    const needV2Lk = isAddr(cfg.batchSenderV2);
+    const v2LkReq = needV2Lk ? buildV2ExecutedBatchCall(cfg.batchSenderV2, cfg.vault, picked.map((p) => p.orderId)) : { ok: true, empty: true, oids: [], call: null };
+    if (needV2Lk && !v2LkReq.ok) return J({ ok: false, error: v2LkReq.error }, 502);
+    const rpcCallsLk = uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] }))
+      .concat(uniqDepTxsLk.map((tx) => ({ method: "eth_getTransactionReceipt", params: [tx] })))
+      .concat(needV2Lk && v2LkReq.call ? [v2LkReq.call] : []);
+
+    const [singleLockEnList, singleLockTxList, doneEnList, rpcResLk, vaultOutRes] = await Promise.all([
       Promise.all(picked.map((p) => kvGetJsonStrict(kv, K_RF_LOCK_EN + p.en.id, "单笔退款锁 " + p.en.id))),
       Promise.all(uniqDepTxsLk.map((tx) => kvGetJsonStrict(kv, K_RF_LOCK_TX + tx, "入场交易退款锁"))),
       Promise.all(picked.map((p) => kvGetJsonStrict(kv, K_RF_DONE_EN + p.en.id, "单笔永久退款键 " + p.en.id))),
-      isAddr(cfg.batchSenderV2)
-        ? queryV2ExecutedBatch(cfg.batchSenderV2, cfg.vault, picked.map((p) => p.orderId))
-        : Promise.resolve({ ok: true, map: {}, anyExecuted: false, executedOrderIds: [] })
+      rpcCallsLk.length ? rpcBatchFast(rpcCallsLk, { requireFreshHead: true }).catch(() => null) : Promise.resolve([]),
+      scanVaultOutgoingOnce(cfg.vault, minDepositAtMs, { targetPairs: targetPairsLk })
     ]);
     const singleLockTxMap = {};
     for (let i = 0; i < uniqDepTxsLk.length; i++) {
@@ -13234,27 +13911,21 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         return J({ ok: false, error: "份额 " + picked[i].en.id + " 独立防重键显示已退款，严禁重复退币！" }, 400);
       }
     }
-    if (!v2ChkLk.ok) return J({ ok: false, error: v2ChkLk.error }, 502);
-    if (v2ChkLk.anyExecuted) {
-      return J({ ok: false, code: "ALREADY_EXECUTED_ONCHAIN", executedOrderIds: v2ChkLk.executedOrderIds, error: "🚨 链上 V2 防重合约证实本批存在已执行过的退款单！严禁重发，请粘贴交易哈希核销！" }, 409);
-    }
-
-    // 铁闸：发币前强制并发核对 1) EIP-7702 代码 + 2) 原入场交易链上回执 + 3) 专户转出完整扫描（缺页/超时即 fail-closed 拒放行！）
-    const uniqDests = [...new Set(picked.map((p) => p.dest))];
-    const rpcCallsLk = uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] }))
-      .concat(uniqDepTxsLk.map((tx) => ({ method: "eth_getTransactionReceipt", params: [tx] })));
-    const [rpcResLk, vaultOutRes] = await Promise.all([
-      rpcBatch(rpcCallsLk).catch(() => null),
-      scanVaultOutgoingOnce(cfg.vault, minDepositAtMs)
-    ]);
     if (!Array.isArray(rpcResLk) || rpcResLk.length !== rpcCallsLk.length) {
-      return J({ ok: false, error: "链上读取收款地址代码或入场回执失败，请稍后重试" }, 502);
+      return J({ ok: false, error: "链上读取收款地址代码、入场回执或 V2 防重状态失败，请稍后重试" }, 502);
+    }
+    if (needV2Lk && v2LkReq.call) {
+      const v2ChkLk = decodeV2ExecutedBatchHex(rpcResLk[uniqDests.length + uniqDepTxsLk.length], v2LkReq.oids);
+      if (!v2ChkLk.ok) return J({ ok: false, error: v2ChkLk.error }, 502);
+      if (v2ChkLk.anyExecuted) {
+        return J({ ok: false, code: "ALREADY_EXECUTED_ONCHAIN", executedOrderIds: v2ChkLk.executedOrderIds, error: "🚨 链上 V2 防重合约证实本批存在已执行过的退款单！严禁重发，请粘贴交易哈希核销！" }, 409);
+      }
     }
     if (!vaultOutRes.ok) {
       return J({ ok: false, code: "VAULT_SCAN_FAIL", error: "🚨 防重退安全熔断：链上专户转出流水核验暂时超时（" + vaultOutRes.err + "），已禁止本次发币，请 3 秒后重试！" }, 502);
     }
-    if (minDepositAtMs > 0 && !vaultOutRes.complete) {
-      return J({ ok: false, code: "VAULT_SCAN_INCOMPLETE", error: "🚨 防重退安全熔断：专户近期转出记录超出单次扫描窗口，无法证明未重复发币，已暂停发币！" }, 502);
+    if (!vaultOutRes.complete) {
+      return J({ ok: false, code: "VAULT_SCAN_INCOMPLETE", error: "🚨 防重退安全熔断：专户近期转出记录超出单次扫描窗口或缺失入场时间，无法证明未重复发币，已暂停发币！" }, 502);
     }
     const destCodes = rpcResLk.slice(0, uniqDests.length);
     const depRcMapLk = {};
@@ -13325,7 +13996,7 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         activeOrExitedSameTxWei = uSame.activeOrExitedSameTxWei;
         kvRefundedSameTxWei = uSame.kvRefundedSameTxWei;
       } else {
-        const rv = await verifyReinvestSource(kv, p.en, entries, payouts, rfLedger, payLedgerRf);
+        const rv = reinvLkById[p.en.id] || await verifyReinvestSource(kv, p.en, entries, payouts, rfLedger, payLedgerRf);
         if (!rv.ok) return J({ ok: false, code: rv.code || "NO_REINVEST_REC", error: "份额 " + p.en.id + "：" + rv.error }, rv.status || 400);
         onChainDepositWei = rv.onChainDepositWei;
         activeOrExitedSameTxWei = rv.activeOrExitedSameTxWei;
@@ -13464,7 +14135,19 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     if (phase === "broadcasted" && !isTx(refundTx)) {
       return J({ ok: false, error: "标记已广播退币必须提供合法 66 位交易哈希" }, 400);
     }
-    const stRes = await loadRfStatesStrict(kv, ids);
+    let stRes, exLockChkRf = null, blBcR = null, enBcR = null, btBcR = null;
+    if (phase === "broadcasting") {
+      // 并发单波次读取广播前全部权威 KV 状态，按原顺序严格校验（零放宽、零重复等待）
+      [stRes, exLockChkRf, blBcR, enBcR, btBcR] = await Promise.all([
+        loadRfStatesStrict(kv, ids),
+        findTxlessExecutingVaultOpStrict(kv),
+        loadBlacklistMapStrict(kv),
+        kvGetArrayStrict(kv, K_ENTRIES, "份额表"),
+        kvGetArrayStrict(kv, K_BATCHES, "期次表")
+      ]);
+    } else {
+      stRes = await loadRfStatesStrict(kv, ids);
+    }
     if (!stRes.ok) return J({ ok: false, error: stRes.error }, 503);
 
     for (const id of ids) {
@@ -13486,17 +14169,11 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     let verified7702State = "";
     if (phase === "broadcasting") {
       // Fable R10 B2：存在无交易哈希的发车或拆池 executing 锁时禁止并发发起退币广播，防推进专户 Nonce 造成死锁！
-      const exLockChkRf = await findTxlessExecutingVaultOpStrict(kv);
       if (!exLockChkRf.ok) return J({ ok: false, error: exLockChkRf.error }, 503);
       if (exLockChkRf.blocked) {
         return J({ ok: false, code: "VAULT_OP_EXECUTING", kind: exLockChkRf.kind, batchId: exLockChkRf.batchId, error: exLockChkRf.error }, 409);
       }
       // Astra R7 B15：acquired -> broadcasting 前必须重新严格核验最新黑名单、EIP-7702 策略、争议状态、lpShares、期次状态与最新收款目标，防止锁单后拉黑/挂起/发车/改派仍放行出款！
-      const [blBcR, enBcR, btBcR] = await Promise.all([
-        loadBlacklistMapStrict(kv),
-        kvGetArrayStrict(kv, K_ENTRIES, "份额表"),
-        kvGetArrayStrict(kv, K_BATCHES, "期次表")
-      ]);
       if (!blBcR.ok || !enBcR.ok || !btBcR.ok) {
         return J({ ok: false, error: blBcR.error || enBcR.error || btBcR.error }, 503);
       }
@@ -13545,20 +14222,41 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         }
         bcChecks.push({ id, cur, liveEn, expectedToNow });
       }
-      // 广播前批量实时复核收款钱包 EIP-7702 代码，消除锁单至广播间的 TOCTOU 窗口
+      // 广播前合并单次极速批量读链（EIP-7702 代码 + V2 isExecutedBatch + 专户 latest/pending nonce + 60s 新鲜度校验），1 RTT 完成三项核验消除 TOCTOU
       const uniqBcDests = [...new Set(bcChecks.map((x) => x.expectedToNow))];
       if (!uniqBcDests.length) {
         return J({ ok: false, code: "EMPTY_DEST", error: "缺少合法退币收款地址" }, 400);
       }
-      let bcCodes = [];
+      const firstSt = stRes.map[ids[0]];
+      const needV2Bc = Boolean(firstSt && firstSt.batchSenderV2 && isAddr(firstSt.batchSenderV2));
+      const v2BcReq = needV2Bc
+        ? buildV2ExecutedBatchCall(firstSt.batchSenderV2, cfg.vault, ids.map((id) => (stRes.map[id] && stRes.map[id].orderId) || refundOrderId(id)))
+        : { ok: true, empty: true, oids: [], call: null };
+      if (needV2Bc && !v2BcReq.ok) return J({ ok: false, error: v2BcReq.error }, 502);
+      const bcRpcCalls = uniqBcDests.map((a) => ({ method: "eth_getCode", params: [a, "latest"] }))
+        .concat(needV2Bc && v2BcReq.call ? [v2BcReq.call] : [])
+        .concat([
+          { method: "eth_getTransactionCount", params: [low(cfg.vault), "latest"] },
+          { method: "eth_getTransactionCount", params: [low(cfg.vault), "pending"] }
+        ]);
+      let bcRpcRes = [];
+      let pubNonceRes = null;
       try {
-        bcCodes = await rpcBatch(uniqBcDests.map((a) => ({ method: "eth_getCode", params: [a, "latest"] })));
+        // 并发双视图校验（Fable 建议）：自建归档节点极速批量读代码/V2/nonce + 官方公共节点并发核对 latest/pending nonce，防止单一节点 txpool 盲区！
+        [bcRpcRes, pubNonceRes] = await Promise.all([
+          rpcBatchFast(bcRpcCalls, { requireFreshHead: true }),
+          rpcBatch([
+            { method: "eth_getTransactionCount", params: [low(cfg.vault), "latest"] },
+            { method: "eth_getTransactionCount", params: [low(cfg.vault), "pending"] }
+          ])
+        ]);
       } catch (e) {
-        return J({ ok: false, code: "RPC_FAIL", error: "广播前读链复核收款地址代码失败，请 3 秒后重试" }, 502);
+        return J({ ok: false, code: "RPC_FAIL", error: "广播前读链复核收款地址代码、V2 状态或专户双节点 nonce 失败，请 3 秒后重试" }, 502);
       }
-      if (!Array.isArray(bcCodes) || bcCodes.length !== uniqBcDests.length) {
+      if (!Array.isArray(bcRpcRes) || bcRpcRes.length !== bcRpcCalls.length || !Array.isArray(pubNonceRes) || pubNonceRes.length !== 2) {
         return J({ ok: false, code: "RPC_FAIL", error: "广播前批量读链返回数量异常，请 3 秒后重试" }, 502);
       }
+      const bcCodes = bcRpcRes.slice(0, uniqBcDests.length);
       const bcCodeMap = {};
       for (let i = 0; i < uniqBcDests.length; i++) {
         const rawCode = bcCodes[i];
@@ -13593,33 +14291,35 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         }
       }
       // 若走 V2 合约，广播前再次链上核对 isExecutedBatch 防重
-      const firstSt = stRes.map[ids[0]];
-      if (firstSt && firstSt.batchSenderV2 && isAddr(firstSt.batchSenderV2)) {
-        const v2ChkB = await queryV2ExecutedBatch(firstSt.batchSenderV2, cfg.vault, ids.map((id) => (stRes.map[id] && stRes.map[id].orderId) || refundOrderId(id)));
+      let bcIdxOff = uniqBcDests.length;
+      if (needV2Bc && v2BcReq.call) {
+        const v2ChkB = decodeV2ExecutedBatchHex(bcRpcRes[bcIdxOff++], v2BcReq.oids);
         if (!v2ChkB.ok) return J({ ok: false, error: v2ChkB.error }, 502);
         if (v2ChkB.anyExecuted) {
           return J({ ok: false, code: "ALREADY_EXECUTED_ONCHAIN", error: "🚨 链上 V2 合约证实本批已有订单执行过退币！严禁重复广播，请直接核销！" }, 409);
         }
       }
-      let latestN = -1, pendingN = -1;
-      try {
-        const resN = await rpcBatch([
-          { method: "eth_getTransactionCount", params: [low(cfg.vault), "latest"] },
-          { method: "eth_getTransactionCount", params: [low(cfg.vault), "pending"] }
-        ]);
-        latestN = parseInt(resN && resN[0], 16);
-        pendingN = parseInt(resN && resN[1], 16);
-        if (!Number.isInteger(latestN) || latestN < 0 || !Number.isInteger(pendingN) || pendingN < 0) throw new Error("BAD_NONCE");
-      } catch (e) {
+      const latestN = parseStrictHexInt(bcRpcRes[bcIdxOff]);
+      const pendingN = parseStrictHexInt(bcRpcRes[bcIdxOff + 1]);
+      const pubLatestN = parseStrictHexInt(pubNonceRes[0]);
+      const pubPendingN = parseStrictHexInt(pubNonceRes[1]);
+      if (!Number.isInteger(latestN) || latestN < 0 || !Number.isInteger(pendingN) || pendingN < 0 || !Number.isInteger(pubLatestN) || pubLatestN < 0 || !Number.isInteger(pubPendingN) || pubPendingN < 0) {
         return J({ ok: false, error: "退币广播前读取专户 latest/pending nonce 失败，请 3 秒后重试" }, 502);
       }
-      if (pendingN !== latestN) {
-        return J({ ok: false, code: "PENDING_TX_IN_MEMPOOL", error: "🚨 专户链上 pending/latest nonce 不一致（pending=" + pendingN + " !== latest=" + latestN + "），请等待确认后再退币！" }, 409);
+      if (pendingN !== latestN || pubPendingN !== pubLatestN) {
+        return J({ ok: false, code: "PENDING_TX_IN_MEMPOOL", error: "🚨 专户链上 pending/latest nonce 不一致（自建=" + pendingN + "/" + latestN + "，官方=" + pubPendingN + "/" + pubLatestN + "），请等待确认后再退币！" }, 409);
       }
-      vaultNonceBefore = latestN;
+      vaultNonceBefore = Math.max(latestN, pubLatestN);
     } else {
       let txObj = null;
-      try { txObj = await rpc("eth_getTransactionByHash", [refundTx]); } catch (e) {
+      try {
+        const txArr = await rpcBatchFast([{ method: "eth_getTransactionByHash", params: [refundTx] }], { requireFreshHead: true });
+        txObj = txArr && txArr[0];
+        // 若首节点 txpool 尚未同步该刚广播交易返回 null，补查官方公共节点防止误跳过校验（Fable/Grok 建议）
+        if (!txObj) {
+          txObj = await rpc("eth_getTransactionByHash", [refundTx]);
+        }
+      } catch (e) {
         return J({ ok: false, code: "RPC_FAIL", error: "读链核验广播退币交易失败，请重试！" }, 502);
       }
       if (txObj) {
@@ -14700,18 +15400,35 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       picked.push({ py, toAddr, amtWei, meta, orderId: payoutOrderId(py.id) });
     }
 
-    // 发币前并发三熔断：1) 严苛 EIP-7702 检测 + 2) 专户转出全量覆盖扫描 + 3) V2 链上订单级防重查询 isExecutedBatch！
+    // 发币前并发三熔断：1) 单次极速批量 RPC（EIP-7702 代码 + V2 isExecutedBatch + 60s 新鲜度校验）+ 2) 精准定向双层专户转出核验！
     const uniqDests = [...new Set(picked.map((p) => p.toAddr))];
-    const [destCodes, vaultOutRes, v2PayChk] = await Promise.all([
-      rpcBatch(uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] }))).catch(() => null),
-      scanVaultOutgoingOnce(cfg.vault, minReqAtMs, { maxPages: 8 }),
-      isAddr(cfg.batchSenderV2)
-        ? queryV2ExecutedBatch(cfg.batchSenderV2, cfg.vault, picked.map((p) => p.orderId))
-        : Promise.resolve({ ok: true, map: {}, anyExecuted: false, executedOrderIds: [] })
-    ]);
-    if (!Array.isArray(destCodes) || destCodes.length !== uniqDests.length) {
-      return J({ ok: false, error: "链上读取收款地址代码失败（已熔断禁止发币），请稍后重试" }, 502);
+    const targetPairsPayMap = new Map();
+    for (const p of picked) {
+      if (!recordTargetPairMinAt(targetPairsPayMap, p.toAddr, commonTok, Number(p.py.reqAt) || 0)) {
+        return J({ ok: false, code: "BAD_TARGET_PAIR", error: "打款单 " + p.py.id + " 的收款地址或代币地址格式非法，已熔断禁止发币！" }, 400);
+      }
+      if (isAddr(p.py.user) && low(p.py.user) !== p.toAddr) {
+        recordTargetPairMinAt(targetPairsPayMap, low(p.py.user), commonTok, Number(p.py.reqAt) || 0);
+      }
     }
+    const targetPairsPay = [...targetPairsPayMap.values()];
+    const needV2Pay = isAddr(cfg.batchSenderV2);
+    const v2PayReq = needV2Pay ? buildV2ExecutedBatchCall(cfg.batchSenderV2, cfg.vault, picked.map((p) => p.orderId)) : { ok: true, empty: true, oids: [], call: null };
+    if (needV2Pay && !v2PayReq.ok) return J({ ok: false, code: "RPC_FAIL", error: v2PayReq.error }, 502);
+    const payRpcCalls = uniqDests.map((d) => ({ method: "eth_getCode", params: [d, "latest"] }))
+      .concat(needV2Pay && v2PayReq.call ? [v2PayReq.call] : []);
+
+    const [payRpcRes, vaultOutRes] = await Promise.all([
+      payRpcCalls.length ? rpcBatchFast(payRpcCalls, { requireFreshHead: true }).catch(() => null) : Promise.resolve([]),
+      scanVaultOutgoingOnce(cfg.vault, minReqAtMs, { maxPages: 8, targetPairs: targetPairsPay })
+    ]);
+    if (!Array.isArray(payRpcRes) || payRpcRes.length !== payRpcCalls.length) {
+      return J({ ok: false, error: "链上读取收款地址代码或 V2 防重状态失败（已熔断禁止发币），请稍后重试" }, 502);
+    }
+    const destCodes = payRpcRes.slice(0, uniqDests.length);
+    const v2PayChk = (needV2Pay && v2PayReq.call)
+      ? decodeV2ExecutedBatchHex(payRpcRes[uniqDests.length], v2PayReq.oids)
+      : { ok: true, map: {}, anyExecuted: false, executedOrderIds: [] };
     if (!v2PayChk.ok) {
       return J({ ok: false, code: "RPC_FAIL", error: v2PayChk.error }, 502);
     }
@@ -14721,8 +15438,8 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
     if (!vaultOutRes.ok) {
       return J({ ok: false, code: "VAULT_SCAN_FAIL", error: "🚨 防重发安全熔断：链上专户转出流水核验暂时超时（" + vaultOutRes.err + "），已禁止本次发币，请 3 秒后重试！" }, 502);
     }
-    if (minReqAtMs > 0 && !vaultOutRes.complete) {
-      return J({ ok: false, code: "VAULT_SCAN_INCOMPLETE", error: "🚨 防重发安全熔断：专户近期转出记录过多超出单次扫描窗口，为防漏检重复发币已暂停，请先核销近期交易或联系技术对账！" }, 502);
+    if (!vaultOutRes.complete) {
+      return J({ ok: false, code: "VAULT_SCAN_INCOMPLETE", error: "🚨 防重发安全熔断：专户近期转出记录过多超出单次扫描窗口或历史未完整覆盖，为防漏检重复发币已暂停，请先核销近期交易或联系技术对账！" }, 502);
     }
 
     const delsPayAq = extract7702DelegatesFromCodes(destCodes);
@@ -14774,12 +15491,25 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         recordedRefundTxs: recRefundSet,
         recordedOutWeiByTxTo
       });
-      if (cls.unrecordedOuts && cls.unrecordedOuts.length > 0) {
+      const unrecPayOuts = (cls.unrecordedOuts || []).slice();
+      if (isAddr(p.py.user) && low(p.py.user) !== p.toAddr) {
+        const clsOrig = classifyUserVaultTransfers(vaultOutByTo[low(p.py.user)] || [], {
+          vault: low(cfg.vault),
+          user: low(p.py.user),
+          tokenAddr: commonTok,
+          tokenDec: commonDec,
+          depositAtMs: Number(p.py.reqAt) || 0,
+          recordedRefundTxs: recRefundSet,
+          recordedOutWeiByTxTo
+        });
+        for (const o of (clsOrig.unrecordedOuts || [])) unrecPayOuts.push(o);
+      }
+      if (unrecPayOuts.length > 0) {
         return J({
           ok: false,
           code: "ALREADY_SENT_ONCHAIN",
-          tx: cls.unrecordedOuts[0].tx,
-          error: "🚨 链上实时拦截（严禁重复打款）：检测到专户在申请后已向 " + p.toAddr + " 转出过未核销的 " + commonSym + "（交易 " + cls.unrecordedOuts[0].tx.slice(0, 14) + "…）！请先核销该笔交易，绝不允许重发！"
+          tx: unrecPayOuts[0].tx,
+          error: "🚨 链上实时拦截（严禁重复打款）：检测到专户在申请后已向 " + p.toAddr + "（或原关联地址）转出过未核销的 " + commonSym + "（交易 " + unrecPayOuts[0].tx.slice(0, 14) + "…）！请先核销该笔交易，绝不允许重发！"
         }, 409);
       }
     }
