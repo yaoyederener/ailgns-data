@@ -5,9 +5,93 @@
   <link href="https://ailgns.dev/feed.xml" rel="self" type="application/atom+xml"/>
   <link href="https://ailgns.dev/" rel="alternate" type="text/html"/>
   <id>https://ailgns.dev/feed.xml</id>
-  <updated>2026-12-19T00:00:00Z</updated>
+  <updated>2026-12-20T00:00:00Z</updated>
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
+  <entry>
+    <title type="text">AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）新规玩法及链上核验指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">AiLGNS 预测包含每日一期的「每日预言家」（https://ailgns.dev/#/oracle ）与每 10 分钟一期的「极速预言家」（https://ailgns.dev/#/fast ），均运行在…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Daily Oracle (#/oracle) Jackpot Rollover &amp; 10-Min Fast Oracle (#/fast) Guide | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-oracle-daily-fast-prediction-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-oracle-daily-fast-prediction-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">AiLGNS offers two non-custodial prediction modes on Anubis Chain (Chain ID 6714) settled in AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb): the Daily Oracle…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 데일리 오라클(#/oracle) 100% 잭팟 이월 및 10분 패스트 오라클(#/fast) 가이드 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-oracle-daily-fast-prediction-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-oracle-daily-fast-prediction-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">AiLGNS 예측 게임은 Anubis 체인(Chain ID 6714)에서 AiLGNS(0x256edb652db43e721ec6a12b6b51b6967d3bb8cb)로 정산하는 두 가지 모드로 운영됩니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS डेली ओरेकल (#/oracle) 100% जैकपॉट रोलओवर और 10-मिनट फास्ट ओरेकल (#/fast) गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-oracle-daily-fast-prediction-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-oracle-daily-fast-prediction-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">AiLGNS में Anubis चेन (Chain ID 6714) पर दो ऑन-चेन प्रेडिक्शन मोड हैं जो AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb) में सेटल होते हैं: डेली ओरेकल…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 热点盘口（#/topics）怎么玩？DAI / AiLGNS / LGNS 三币轻预测、5% 封顶抽水与流局退本金规则 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/topics （首页顶部「预测 → 🔥 热点盘口」，或「☰ 更多 → 发奖活动 → 🔥 热点盘口（三币轻预测）」），即可在 Anubis 链（Chain…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS Topic Markets (#/topics): DAI / AiLGNS / LGNS Binary Predictions, 5% Capped Fee &amp; Refund Rules | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-hotspot-topic-prediction-markets-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">Open https://ailgns.dev/#/topics on the independent community tool site ailgns.dev (top nav Predictions -&gt; Topic Markets, or Menu -&gt; Rewards -&gt; Topic Markets) to join…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS 핫이슈 예측 마켓(#/topics) 이용법: DAI·AiLGNS·LGNS 단일 코인 이진 예측과 5% 상한·원금 환불 규칙 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-hotspot-topic-prediction-markets-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-hotspot-topic-prediction-markets-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/topics (상단 예측 메뉴 또는 ☰ 더보기 → 보상 이벤트 → 핫이슈 예측 마켓)에서 Anubis 체인(Chain ID 6714, 가스비 DAI)…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS टॉपिक मार्केट्स (#/topics) गाइड: DAI / AiLGNS / LGNS बाइनरी प्रेडिक्शन, 5% कैप फ़ीस और रिफंड नियम | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-hotspot-topic-prediction-markets-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-hotspot-topic-prediction-markets-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/topics पर जाकर Anubis Chain (Chain ID 6714, गैस टोकन DAI) के नॉन-कस्टोडियल कॉन्ट्रैक्ट AilgnsTopicMarkets में तीन…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
+    <id>https://ailgns.dev/reference/ko/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/"/>
+    <id>https://ailgns.dev/reference/hi/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
+    <id>https://ailgns.dev/reference/zh/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis guides | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
+    <id>https://ailgns.dev/reference/en/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
+  </entry>
   <entry>
     <title type="text">Anubis 的 DAI / USDT 怎么约 20 秒跨到 Polygon / BSC / Ethereum / TRON 波场？「秒到通道」费用、地址校验与风险 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-gale-instant-bridge-guide/"/>
@@ -93,20 +177,6 @@
     <summary type="text">AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18 दशमलव) और LGNS (Anubis पर 0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9 दशमलव; Polygon पर…</summary>
   </entry>
   <entry>
-    <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/"/>
-    <id>https://ailgns.dev/reference/ko/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">LGNS 매매, 브리지, Anubis 네트워크 설정, 에어드롭 수령 확인 방법을 정리한 한국어 가이드 모음입니다. 아래 목록에서 궁금한 질문을 골라 보세요.</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/"/>
-    <id>https://ailgns.dev/reference/hi/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">LGNS खरीद-बिक्री, ब्रिज, Anubis नेटवर्क सेटिंग और एयरड्रॉप प्राप्ति की जाँच पर हिंदी गाइड एक जगह। नीचे दी गई सूची से अपना सवाल चुनें।</summary>
-  </entry>
-  <entry>
     <title type="text">怎样把 Polygon 上的 USDT 换成 Anubis 上的 DAI？ | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/bridge/"/>
     <id>https://ailgns.dev/reference/zh/bridge/</id>
@@ -189,20 +259,6 @@
     <id>https://ailgns.dev/reference/hi/polygon-lgns-vs-anubis-lgns-difference/</id>
     <updated>2026-12-19T00:00:00Z</updated>
     <summary type="text">Polygon LGNS, Anubis LGNS और AiLGNS दो चेन (Polygon 137 और Anubis 6714) पर तीन अलग-अलग टोकन कॉन्ट्रैक्ट हैं; इन्हें सीधे एक-दूसरे में ट्रांसफ़र नहीं किया जा सकता।</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 查询指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/"/>
-    <id>https://ailgns.dev/reference/zh/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">查看 LGNS 买卖、跨链、Anubis 网络和空投到账指南，也可查询余额与核对代币合约。</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis guides | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/"/>
-    <id>https://ailgns.dev/reference/en/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">Find guides to LGNS trading, bridging, the Anubis network and airdrop receipts, plus wallet lookups and token contracts.</summary>
   </entry>
   <entry>
     <title type="text">常见问题：AiLGNS / LGNS 场外买卖、手续费、钱包与域名 | AiLGNS OTC</title>
@@ -301,61 +357,5 @@
     <id>https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/</id>
     <updated>2026-12-18T00:00:00Z</updated>
     <summary type="text">AWAKE NFT card escrow OTC का मतलब है Anubis Chain (Chain ID 6714, native gas token DAI) पर non-custodial escrow contracts से होने वाली card की peer-to-peer खरीद-बिक्री…</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin DeFi 债券 vs 质押 vs OTC 对比：费用、锁仓与流动性 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/"/>
-    <id>https://ailgns.dev/reference/zh/origindefi-bond-vs-staking-vs-otc-comparison/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">Origin DeFi 的债券（Bond）通常以折价换取锁仓期，质押（Stake）按协议规则持续计息但解锁有等待，OTC 托管则通过 ailgns.dev 的 0% 挂单费 / 1% 吃单费实现点对点即时转让。</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin DeFi Bonds vs Staking vs OTC Escrow: Fees, Lockups, Liquidity | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/"/>
-    <id>https://ailgns.dev/reference/en/origindefi-bond-vs-staking-vs-otc-comparison/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">Origin DeFi bonds trade a discount for a lockup, staking accrues per protocol rules with an unbonding wait, and OTC escrow on ailgns.dev settles peer-to-peer at 0% maker…</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin DeFi 본드 vs 스테이킹 vs OTC: 수수료·락업·유동성 비교 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/"/>
-    <id>https://ailgns.dev/reference/ko/origindefi-bond-vs-staking-vs-otc-comparison/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">Origin DeFi 본드는 할인 대신 락업을 받고, 스테이킹은 프로토콜 규칙대로 이자가 쌓이되 해지 대기 기간이 있으며, ailgns.dev의 OTC 에스크로는 메이커 0% / 테이커 1%로 즉시 정산됩니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">Origin DeFi बॉन्ड vs स्टेकिंग vs OTC: फीस, लॉकअप, लिक्विडिटी | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/"/>
-    <id>https://ailgns.dev/reference/hi/origindefi-bond-vs-staking-vs-otc-comparison/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">Origin DeFi बॉन्ड में डिस्काउंट के बदले लॉकअप मिलता है, स्टेकिंग प्रोटोकॉल नियमों से ब्याज देती है पर अनबॉन्डिंग इंतज़ार रहता है, और ailgns.dev का OTC एस्क्रो 0% मेकर /…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 挂单在盘口看不到、一直没成交怎么办：改价、撤单、取回 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/"/>
-    <id>https://ailgns.dev/reference/zh/otc-order-not-showing-cancel-reprice-refund/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">先在 OTC 页的「我的挂单」里看状态。盘口不显示一张单，通常是这几种情况：已过期；成交后剩余不到 1 DAI；单价偏离太远被价格保护隐藏（LP 市场是参考价 ±10% 以外）；或者挂在了别的币种市场。</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC Order Not Showing or Not Filling? How to Reprice, Cancel and Take Back | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/"/>
-    <id>https://ailgns.dev/reference/en/otc-order-not-showing-cancel-reprice-refund/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">Check the status under "My orders" on the OTC page first. An order is left out of the order book when it has expired, when less than 1 DAI of value remains after partial…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC 주문이 호가창에 안 보이거나 체결이 안 될 때: 가격 변경, 주문 취소, 회수 방법 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/"/>
-    <id>https://ailgns.dev/reference/ko/otc-order-not-showing-cancel-reprice-refund/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">먼저 OTC 페이지의 "내 주문"에서 상태를 확인하세요. 주문이 호가창에 나오지 않는 경우는 보통 네 가지입니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS OTC ऑर्डर ऑर्डर बुक में नहीं दिख रहा या फिल नहीं हो रहा? दाम बदलना, रद्द करना और वापस लेना | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/"/>
-    <id>https://ailgns.dev/reference/hi/otc-order-not-showing-cancel-reprice-refund/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">सबसे पहले OTC पेज पर "मेरे ऑर्डर" में स्टेटस देखें। ऑर्डर बुक में ऑर्डर आम तौर पर इन वजहों से नहीं दिखता: वह एक्सपायर हो चुका है; आंशिक फिल के बाद 1 DAI से कम बचा है…</summary>
   </entry>
 </feed>

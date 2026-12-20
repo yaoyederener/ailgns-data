@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-19T17:03:14Z",
+  "updated_utc": "2026-12-20T05:03:49Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2164,
+    "total_unique_keywords": 2167,
     "by_lang": {
-      "zh": 1495,
+      "zh": 1497,
       "en": 454,
-      "ko": 131,
+      "ko": 132,
       "hi": 84
     },
     "existing_reference_slugs": 84,
@@ -15,10 +15,10 @@
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 103,
+      "zh": 104,
       "en": 46,
-      "ko": 28,
-      "hi": 36
+      "ko": 29,
+      "hi": 38
     }
   },
   "pending_clusters": [],
@@ -1010,9 +1010,9 @@
       "奥拉丁官网入口网站",
       "奥拉丁官网公告",
       "奥拉丁官网链接网址",
+      "origin奥拉丁官网",
       "奥拉丁的最新官方消息",
       "奥拉丁助手",
-      "奥拉丁钱包地址",
       "起源LGNS",
       "起源LGNS官网",
       "起源lgns币是资金盘吗",
@@ -1049,6 +1049,7 @@
       "lgns涡轮提取需要DAI币",
       "lgns涡轮的具体视频",
       "ailgns价格",
+      "ailgns币最新价格",
       "AILGNS币的价格会不会影响lgns币价格",
       "ailgns早上7点为所价格相对低",
       "AILGNS币价",
@@ -1057,11 +1058,11 @@
       "ailgns什么产品",
       "AILGNS图片",
       "ailgns详解",
-      "Ailgns是什么",
       "ailgns 合约地址",
       "ailgns可以投资吗",
       "ailgns怎么变现",
       "AILgns骗术视频",
+      "Ailgns是什么",
       "AILGNS币是传销吗",
       "AILgns上面人跑路了吗",
       "AiLGNS生态共建的背景与发展历程",
@@ -1108,15 +1109,15 @@
       "lgns price chart",
       "lgns price prediction 2026",
       "lgns token price today",
+      "lgns token price",
       "lgns token price inr today",
       "lgns token price today in rupees",
       "lgns token price prediction 2025",
-      "lgns token price hindi",
-      "lgns token price prediction 2026",
-      "lgns coin price prediction 2030",
-      "lgns coin price prediction 2026",
-      "lgns coin price prediction 2027",
-      "lgns token price"
+      "lgns token price increase news today",
+      "lgns token price in india",
+      "lgns token price prediction 2030",
+      "lgns token price chart",
+      "lgns token price hindi"
     ],
     "ko": [
       "origindefi",
@@ -1140,6 +1141,7 @@
       "rocket swap anubis",
       "오리진 디파이",
       "오리진 lgns 코인",
+      "오리진 lgns",
       "오리진 lgns 디시",
       "오리진 lgns 스테이 킹",
       "오리진 lgns 사기",
@@ -1183,8 +1185,10 @@
       "lgns coin price in india 2027 in rupees",
       "lgns swap",
       "lgns price",
-      "lgns contract address",
-      "lgns kya hai"
+      "lgns coin price",
+      "lgns price today",
+      "lgns coin",
+      "lgns rate"
     ]
   },
   "keywords": [
@@ -1416,11 +1420,18 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AiLGNS Daily Oracle (#/oracle) & 10-Min Fast Oracle (#/fast) Rules & On-Chain Verification",
+      "keyword": "AiLGNS Daily Oracle (#/oracle) Jackpot Rollover & 10-Min Fast Oracle (#/fast) Guide",
       "lang": "en",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
       "url": "https://ailgns.dev/reference/en/ailgns-oracle-daily-fast-prediction-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns daily oracle hindi",
+      "lang": "en",
+      "slug": "ailgns-oracle-daily-fast-prediction-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns daily oracle prediction",
@@ -3202,30 +3213,6 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "lgns coin price prediction 2026",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price prediction 2027",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns coin price prediction 2030",
-      "lang": "en",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/en/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price today",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -3405,6 +3392,22 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns token price in india",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns token price increase news today",
+      "lang": "en",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/en/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns token price inr",
       "lang": "en",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -3428,7 +3431,7 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns token price prediction 2026",
+      "keyword": "lgns token price prediction 2030",
       "lang": "en",
       "slug": null,
       "url": "https://ailgns.dev/reference/en/",
@@ -4530,7 +4533,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "AiLGNS डेली ओरेकल (#/oracle) और 10-मिनट फास्ट ओरेकल (#/fast) नियम व ऑन-चेन जांच गाइड",
+      "keyword": "AiLGNS डेली ओरेकल (#/oracle) 100% जैकपॉट रोलओवर और 10-मिनट फास्ट ओरेकल (#/fast) गाइड",
       "lang": "hi",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
       "url": "https://ailgns.dev/reference/hi/ailgns-oracle-daily-fast-prediction-guide/",
@@ -4726,6 +4729,14 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "lgns coin",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns coin price in india 2025",
       "lang": "hi",
       "slug": null,
@@ -4797,15 +4808,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "lgns contract address",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "lgns kya hai",
+      "keyword": "lgns rate",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -5181,7 +5184,14 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AiLGNS 데일리 오라클(#/oracle) 및 10분 패스트 오라클(#/fast) 규칙·온체인 검증 가이드",
+      "keyword": "ailgns 데일리 오라클 잭팟",
+      "lang": "ko",
+      "slug": "ailgns-oracle-daily-fast-prediction-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 데일리 오라클(#/oracle) 100% 잭팟 이월 및 10분 패스트 오라클(#/fast) 가이드",
       "lang": "ko",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
       "url": "https://ailgns.dev/reference/ko/ailgns-oracle-daily-fast-prediction-guide/",
@@ -6522,7 +6532,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）玩法及链上开奖核验指南",
+      "keyword": "AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）新规玩法及链上核验指南",
       "lang": "zh",
       "slug": "ailgns-oracle-daily-fast-prediction-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
@@ -6591,6 +6601,13 @@
       "slug": "ailgns-hotspot-topic-prediction-markets-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-hotspot-topic-prediction-markets-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns 神算子大奖",
+      "lang": "zh",
+      "slug": "ailgns-oracle-daily-fast-prediction-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 秒到跨链",
@@ -6795,6 +6812,14 @@
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
       "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns币最新价格",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "AILGNS币的价格会不会影响lgns币价格",
@@ -8161,6 +8186,14 @@
       "slug": "spot-fake-origindefi-awakehelix-scam-sites",
       "url": "https://ailgns.dev/reference/zh/spot-fake-origindefi-awakehelix-scam-sites/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "origin奥拉丁官网",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
     },
     {
       "keyword": "origin注册",
@@ -11142,14 +11175,6 @@
     },
     {
       "keyword": "奥拉丁货币最新消息",
-      "lang": "zh",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/zh/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
-      "keyword": "奥拉丁钱包地址",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
