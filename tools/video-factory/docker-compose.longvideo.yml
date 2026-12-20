@@ -1,0 +1,21 @@
+services:
+  longvideo:
+    build:
+      context: .
+      dockerfile: Dockerfile.longvideo
+    container_name: ailgns-longvideo
+    restart: unless-stopped
+    env_file:
+      - /opt/ailgns-video-factory/.env
+      - /opt/ailgns-growth-os/.env
+    environment:
+      - LV_WORK_DIR=/data/longvideo
+      - VF_CRED_DIR=/credentials
+    volumes:
+      - /opt/ailgns-video-factory/data/longvideo:/data/longvideo
+      - /opt/ailgns-video-factory/credentials:/credentials
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "30m"
+        max-file: "3"

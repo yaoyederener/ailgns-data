@@ -1,0 +1,29 @@
+FROM python:3.12-slim
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    LV_WORK_DIR=/data/longvideo \
+    VF_CRED_DIR=/credentials
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      ffmpeg \
+      fontconfig \
+      fonts-noto-core \
+      fonts-noto-cjk \
+      fonts-noto-extra \
+      ca-certificates \
+      curl \
+    && fc-cache -fv \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+RUN pip install --no-cache-dir requests numpy pillow playwright \
+    && playwright install --with-deps chromium
+
+COPY longvideo_renderer.py longvideo_yt.py longvideo_factory.py /app/
+COPY assets/ /app/assets/
+
+RUN mkdir -p /data/longvideo
+
+CMD ["python3", "longvideo_factory.py", "--daemon", "--langs", "zh,en,ko,hi", "--privacy", "public"]
