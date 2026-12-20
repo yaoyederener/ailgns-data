@@ -39,7 +39,7 @@
   //   5 组全部单排展开零折叠（官方助手 5 / 发奖活动 4 / 交易 5 / 销毁乐园 5 / 会员与服务 5），极简一屏直达
   var GROUPS = [
     ["官方助手", "OFFICIAL", [["#/lpmatch", "🤝 LP 拼车（单币拼车 · 541 分账）", "team"], ["#/earn", "💧 流动性助手（单币合成LP · 高年化）", "drop"], ["#/turbine", "🌀 涡轮助手", "swap"], ["#/power", "⚡ 抢算力（0点 · 12点加速）", "bolt"], ["#/scan", "📒 AiLGNS 账本", "wallet"]]],
-    ["发奖活动", "REWARDS", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/weekly", "🏆 周榜奖金", "promo"], ["#/oracle", "🔮 每日预言家（免费猜价赢奖池）", "promo"], ["#/topics", "🔥 热点盘口（三币轻预测）", "fire"]]],
+    ["发奖活动", "REWARDS", [["#/airdrop", "🎁 局长 OTC 免费空投", "promo"], ["#/bonus", "🎁 创世域名分红 · 每日签到", "promo"], ["#/weekly", "🏆 周榜奖金", "promo"], ["#/oracle", "🔮 每日预言家（猜价赢大奖池）", "promo"], ["#/topics", "🔥 热点盘口（三币轻预测）", "fire"]]],
     ["交易", "TRADE", [["#/perp", "⚡ 永续合约（试运行）", "bolt"], ["#/stocks/coins", "🚀 全网聚合闪兑（试运行）", "swap"], ["#/trade", "📊 交易所模式（专业版）", "candle"], ["#/lend", "🏦 抵押借贷", "otc"], ["#/chart", "看盘", "candle"]]],
     ["销毁乐园（游戏）", "PLAY", [["#/farm", "🏡 开心农场", "fire"], ["/play/", "🎮 爆款游戏（小游戏厅）", "grid"], ["https://ddz.ailgnsotc.cc/", "🃏 斗地主（联机）", "grid"], ["#/gd", "🃏 掼蛋（单机 · 联机）", "grid"], ["#/mj", "🀄 血流成河麻将（试玩）", "grid"]]],
     ["会员与服务", "SUPPORT", [["#/member", "👑 会员中心", "member"], ["https://autoask.dev", "✦ 聚合 AI（Auto 自动选模）", "promo", 1], ["#/rank", "🏆 荣耀榜", "promo"], ["#/videos", "🎬 视频教程", "promo"], ["#/rpc", "🛰 备用节点", "promo"]]],
@@ -174,7 +174,7 @@
     "🚀 全网聚合闪兑（试运行）": ["聚合闪兑", "rocket", "b"],
     "📈 美股闪兑（试运行）": ["美股闪兑", "chart-area-line", "g"],
     "🎁 创世域名分红 · 每日签到": ["签到分红", "calendar-check", "o"],
-    "🔮 每日预言家（免费猜价赢奖池）": ["每日预言家", "crystal-ball", "p", "猜奖", "p"],
+    "🔮 每日预言家（猜价赢大奖池）": ["每日预言家", "crystal-ball", "p", "猜奖", "p"],
     "🔥 创世域名销毁进行中": ["创世销毁", "flame", "o"],
     "🔔 收件箱": ["收件箱", "bell", "y"],
     "📒 AiLGNS 账本": ["账本", "book-2", "b"],

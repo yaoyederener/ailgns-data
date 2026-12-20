@@ -40,11 +40,11 @@
       b.textContent = o.classList.contains("exp") ? "收起，只看前 10 条" : "展开全部 " + (b.getAttribute("data-n") || "") + " 条";
     } catch (x) { /* 展不开不影响别的 */ }
   });
-  function decNote() { return '<p class="or-chg">' + (RD === 4 ? "🎚️ 这一轮猜 <b>4 位小数</b>，例如 851.6979（猜的人多了，3 位太容易中，改 4 位奖池才能滚大）。" : "这一轮猜 <b>3 位小数</b>，例如 851.697。") + "</p>"; }
+  function decNote() { return ""; }
   function decText() {
     try {
       [].forEach.call(document.querySelectorAll(".or-decn"), function (el) { el.textContent = RD; });
-      [].forEach.call(document.querySelectorAll(".or-decex"), function (el) { el.textContent = RD === 4 ? "830.9625" : "830.962"; });
+      [].forEach.call(document.querySelectorAll(".or-decex"), function (el) { el.textContent = RD === 4 ? "928.5231" : "928.523"; });
       [].forEach.call(document.querySelectorAll(".or-decrng"), function (el) { el.textContent = RD === 4 ? "0000–9999 共 1 万种" : "000–999 共 1000 种"; });
     } catch (e) { /* 改不了说明文字不影响猜 */ }
   }
@@ -52,157 +52,38 @@
   function page(rid, a) {
     upA = /^0x[0-9a-f]{40}$/.test(String(a || "")) ? String(a) : ""; upGo = !!upA;
     var hm = /^#\/oracle\/([^\/?#]+)/i.exec(location.hash); upBad = !!hm && !upA && /^0x/i.test(hm[1]); upGo = !!upA || upBad; // 0x 开头却不是完整地址 = 链接被截断了
-    clearInterval(pxTimer); clearInterval(cdTimer); curRid = rid; if (orLive) { orLive.stop(); orLive = null; }
+    clearInterval(pxTimer); clearInterval(cdTimer); curRid = rid;
     A.app.innerHTML =
-      '<div id="or-top"></div>' +
-      '<section class="card or-dm"><div class="or-dmsky" id="or-dmsky"><span class="or-dmtip">💬 弹幕加载中…</span></div><div class="or-dmin"><input id="or-dmt" maxlength="30" placeholder="说点什么吧（30 字内，不花钱）" autocomplete="off"><button type="button" class="nm-go" id="or-dmgo">发弹幕</button><button type="button" class="ghost or-dmcs" id="or-dmcs">💬 在线客服</button></div></section>' +
-      '<section class="card or-hero"><div class="or-h"><h2>🔮 AiLGNS 每日预言家</h2><span class="muted">先设主名字 · 从本页注册 1 个域名 = 5 次预测 · 持有创世域名永久参加</span></div>' +
-      '<div class="or-px2"><div class="or-pxl"><small>AiLGNS 现价（链上实时）</small><div><b id="or-px">读取中…</b><span>DAI</span></div><small class="or-pxs">每 8 秒更新 · 晚上 9–10 点随机一刻揭晓</small></div><div class="or-lead" id="or-lead"></div><div class="or-how"><a class="or-reg" href="#/names/~daily"><b>🌐 注册域名，参加每日预测</b><span>5 DAI 一个 · 注册费 95% 进每日奖池</span><span class="or-reg-s">每注册 1 个 = 5 次预测；再设一个主名字就能猜</span><i>去注册 →</i></a><b>🎯 怎么玩？怎么算中奖？</b><div class="or-hwq"><p>✍️ 猜<b>今晚揭晓那一刻</b>的价格，写到<b>小数点后 <span class="or-decn">4</span> 位</b>，例如 <b class="or-decex">830.9625</b>。下午 3 点前提交，晚上 9–10 点揭晓。</p><p>🔮 <b>仅神算子发奖（100% 奖池）</b>：价格<b>每一位都猜对</b>，平分<b>整个超级大奖池</b>。</p><p>🔥 <b>取消原每日 20 DAI 安慰奖</b>：<b>没人完全猜中，100% 奖金留在奖池持续滚大</b>，越滚越大等你来拿！</p><p>📢 为了发奖<b>公平、公正、有效</b>，规则会随时调整，以本页为准。</p></div><details class="or-hwd"><summary>👉 点开看详细规则和例子（神算子怎么算、怎么领奖）</summary><div class="or-hwg"><div><p class="or-hwt">① 猜什么</p><p>✍️ 猜<b>今晚揭晓那一刻</b> AiLGNS 的价格，写到<b>小数点后 <span class="or-decn">4</span> 位</b>，例如 <b class="or-decex">830.9625</b>。</p><p>⏰ 每天<b>下午 3 点</b>前提交，之后封卷不能再改；<b>晚上 9–10 点</b>之间随机一刻揭晓。</p><p>🎫 自己每注册 1 个普通域名可以预测 5 次，用完再注册；持有创世域名的永久参加。预测本身不另外收费。</p><p class="or-hwt">② 🔮 唯一大奖 · 神算子（100% 奖池）</p><p>价格<b>每一位都猜对</b>（小数点后 <span class="or-decn">4</span> 位一位不差，<b class="or-decrng">0000–9999 共 1 万种</b>可能）→ 平分<b>整个超级大奖池</b>。</p><p>没人完全猜中，大奖池 100% 继续滚大，留到下一晚。</p><p class="or-hwt">③ 谁能玩</p><p><b>先设一个 .ailgns 主名字。</b>再满足其一：从本页注册域名（每注册 1 个 = 5 次预测），或者钱包里<b>至少持有 1 枚创世域名</b>（永久参加）。一个钱包每轮最多猜 5 次。</p></div><div class="or-hw3"><p class="or-hwt">④ 🔥 仅完全猜中发奖 · 奖池滚存机制（新规）</p><p>2026-12-20 起<b>取消原每晚 20 DAI 的「每日前三」安慰奖</b>，不再每天消耗奖池，让超级大奖池持续累积做大！</p><div class="or-hwex"><b>举个例子</b>：今晚揭晓价是 <b>830.9625</b><span>王阿姨猜 830.9625 → 4 位全中　🔮 神算子，独享 100% 大奖池！</span><span>若两人同时猜中 830.9625 → 两人平分 100% 大奖池</span><span>若无人猜中 830.9625 → 本期不发奖，100% 奖金留在奖池滚入下一期</span></div><p>📊 揭晓后页面仍会展示<b>最接近的前 3 位</b>作为人气参考，但仅荣誉展示、不发奖。</p><p>💰 奖金全部按本站 OTC 24 小时内最高成交价折算为 <b>AiLGNS</b>，从公开奖池钱包直发获奖人。</p><p>🛡️ 此前（2026-12-19 及以前）已中「每日前三」且仍在 3 天领奖期内的用户，照常按原规则领奖不受影响。</p></div><div class="or-hwf"><p class="or-hwt">⑤ 中了怎么领</p><p>中奖后 <b>3 天内</b>做完以下硬条件，审核通过后机器人自动把奖发到你的钱包：<b>前提</b>：中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>；<b>第 1 步</b>用中奖钱包<b>新注册并销毁价值不低于奖金 30% 的 .ailgns 名字</b>（5 DAI/个，只认开奖后新注册的；历史旧期「每日前三」仍为烧 1 枚创世名）；<b>第 2 步</b>必须成功<b>邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存领奖卡里的二群海报或复制链接发给好友，提醒好友进群前改名「志愿者+名字」），在本页最上面领奖卡填写你和 <b>3 位好友的 DeBox 群昵称</b>并点「📨 提交资料」（不用签名，聊天/邀请截图 0～5 张选传）。<b>未设主域名或未邀请满 3 人进二群不发奖；核对通过后自动发奖，若退回会写明原因可修改重交。</b>注：3 天内没做完算放弃，钱留在奖池。</p><p class="or-hwt">⑥ 📢 规则会调整</p><p>为了让奖金发得<b>最公平、公正、有效</b>，规则会根据实际情况<b>随时调整</b>，不另行逐个通知，一律<b>以本页面当时显示的为准</b>。</p></div></div></details><small>看不懂的地方，点左下角「客服」直接问。</small></div></div>' +
-      '<div id="or-chart" class="or-kc"></div>' +
-      '<p class="or-src">数据来源：<a href="' + SCAN + 'address/' + PAIR + '" target="_blank" rel="noopener">AiLGNS/DAI 交易池 0x0a1C…caf0（Anubis 链）↗</a> · 真实成交 K 线，最近 7 天，每 5 秒刷新</p></section>' +
-      '<div id="or-out"><section class="card"><p class="muted">读取中…</p></section></div>';
-    livePx(rid); chart(rid); dmInit(rid);
-    pxTimer = setInterval(function () { if (!A.isCurrent(rid)) return clearInterval(pxTimer); if (!document.hidden) livePx(rid); }, 8000); // 8 秒一次、后台标签不刷（扩容）
-    // 📈 实时排行的名单以前只在打开页面时取一次：页面一直开着的人看不到后来别人交的预测（群里 2026-11-19 反馈「离得近的反而不在榜上」）。
-    // 现在每 30 秒重取一次名单，只更新排行那一块，不重画整页（不打断正在填的价格）；后台标签不取
-    clearInterval(plTimer);
-    plTimer = setInterval(function () { if (!A.isCurrent(rid)) return clearInterval(plTimer); if (!document.hidden) pullPlayers(rid); }, 30000);
-    // ⚡ 工单 #611（2026-12-02）：整份名单是服务器约 2 分钟一更新的快照，新交的预测上榜慢。另外每 10 秒读一张「最新预测」小表合并进来，新预测 10～15 秒就上榜
-    clearInterval(rcTimer); rcList = [];
-    rcTimer = setInterval(function () { if (!A.isCurrent(rid)) return clearInterval(rcTimer); if (!document.hidden) pullRecent(rid); }, 10000);
+      '<div class="orv-wrap" id="orv-root">' +
+        '<div id="or-top"></div>' +
+        '<div id="or-mid"></div>' +
+        '<section class="card orv-card orv-dm" id="or-dm-sec">' +
+          '<div class="orv-dm-hd"><b>💬 预言家弹幕墙</b><button type="button" class="ghost orv-dmcs" id="or-dmcs">💬 不会玩？问客服</button></div>' +
+          '<div class="or-dmsky orv-dmsky" id="or-dmsky"><span class="or-dmtip">💬 弹幕加载中…</span></div>' +
+          '<div class="or-dmin orv-dmin"><input id="or-dmt" maxlength="30" placeholder="发条弹幕沾沾欧气（30 字内，不花钱）" autocomplete="off"><button type="button" class="nm-go orv-dmgo" id="or-dmgo">发弹幕</button></div>' +
+        "</section>" +
+        '<div id="or-out"><section class="card orv-card"><p class="muted">正在读取超级大奖池与本轮状态…</p></section></div>' +
+      "</div>";
+    livePx(rid); dmInit(rid);
+    pxTimer = setInterval(function () { if (!A.isCurrent(rid)) return clearInterval(pxTimer); if (!document.hidden) livePx(rid); }, 8000);
     var go = function () { load(rid); };
     if (!account && A.wallets && A.wallets.silent) A.wallets.silent().then(function (a) { if (a) account = String(a).toLowerCase(); go(); }, go); else go();
   }
-  var plTimer = null, rcTimer = null, rcList = [];
-  // 把「最新预测」小表并进名单（名字已有就补上没有的价格，没有就加一个人）；返回有没有变化
-  function mergeRecent(players) {
-    var by = {}, changed = false;
-    players.forEach(function (g) { by[g.name] = g; });
-    rcList.forEach(function (x) {
-      if (!x || !x.name || !Array.isArray(x.ps)) return;
-      var g = by[x.name];
-      if (!g) { g = { name: x.name, ps: x.ps.slice(), tx: x.tx || "" }; players.push(g); by[x.name] = g; changed = true; return; }
-      x.ps.forEach(function (p) { if ((g.ps || (g.ps = [])).indexOf(p) < 0) { g.ps.push(p); changed = true; } });
-    });
-    return changed;
-  }
-  function showPlayers(players) {
-    var rows = [];
-    players.forEach(function (g) { (g.ps || []).forEach(function (p) { rows.push({ name: g.name, p: p, m: Math.round(Number(p) * RS) }); }); });
-    if (!rows.length || !document.getElementById("or-live")) return rows;
-    data.players = players; liveRows = rows; liveKey = "";
-    var cnt = document.getElementById("or-lcnt"); if (cnt) cnt.textContent = players.length + " 人 · " + rows.length + " 个预测";
-    liveRank();
-    return rows;
-  }
-  function pullRecent(rid) {
-    if (!data || !Array.isArray(data.players) || !document.getElementById("or-live")) return;
-    fetch("/api/oracle?recent=" + encodeURIComponent(data.round)).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); }).then(function (j) {
-      if (!A.isCurrent(rid) || !data || !j || j.day !== data.round || !Array.isArray(j.list)) return;
-      rcList = j.list;
-      if (mergeRecent(data.players)) showPlayers(data.players);
-    }).catch(function () { /* 这次没取到，10 秒后再来 */ });
-  }
-  function pullPlayers(rid) {
-    if (!data) return;
-    fetch("/api/oracle", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("bad"); return r.json(); }).then(function (d) {
-      if (!A.isCurrent(rid) || !data || !d || !Array.isArray(d.players)) return;
-      if (d.round !== data.round) return load(rid); /* 换轮了：整页重取 */
-      /* 公开名单是服务器 2 分钟一更新的快照（站长 2026-11-27 省 KV 读取）：我自己刚交的预测可能还没进去，先补上，免得名单里我一会有一会没有 */
-      var me = data.me;
-      if (me && me.pname && me.ps && me.ps.length && !d.players.some(function (g) { return g.name === me.pname; })) d.players = d.players.concat([{ name: me.pname, ps: me.ps, tx: "" }]);
-      mergeRecent(d.players); // 快照里还没有的最新预测接着显示，不会一会有一会没有
-      if (!document.getElementById("or-live")) { if (d.players.some(function (g) { return g.ps && g.ps.length; }) && !liveRows.length) load(rid); return; } /* 原来一个人都没有、现在有了：整页重取才有排行这一块 */
-      showPlayers(d.players);
-    }).catch(function () { /* 这次没取到，30 秒后再来 */ });
+  var pxSeq = 0;
+  function updateRefPx() {
+    var el = document.getElementById("or-refpx");
+    if (el && livePxV > 0) el.textContent = livePxV.toFixed(RD);
   }
   function livePx(rid) {
-    // 现价走服务器缓存接口（边缘 5 秒一份），读不到再自己读链（扩容第一档，2026-11-08）
+    // 后台轻量读现价（仅用于输入框参考辅助、21-22点揭晓模拟与晒单海报；不渲染行情大卡片与 K 线）
+    var seq = ++pxSeq;
     fetch("/api/px").then(function (x) { if (!x.ok) throw new Error("bad"); return x.json(); }).then(function (j) { if (!j.r) throw new Error("bad"); return j.r; }).catch(function () { return W.rpcOn("anubis", "eth_call", [{ to: PAIR, data: "0x0902f1ac" }, "latest"]); }).then(function (r) {
-      var el = document.getElementById("or-px"); if (el && A.isCurrent(rid)) el.textContent = pxOf(r).toFixed(RD);
-      if (A.isCurrent(rid)) { livePxV = pxOf(r); liveRank(); simShow(); allResort(); }
+      if (!A.isCurrent(rid) || seq !== pxSeq) return;
+      livePxV = pxOf(r);
+      updateRefPx();
+      simShow();
+      allResort();
     }, function () {});
-  }
-  // 1 小时 K 线（最近 24 根）：读池子的 Sync 事件（每次买卖后的储备），算出每小时开高低收；Anubis 约 1 秒一块
-  var SYNC = "0x1c411e9a96e071241c2f21f7726b17ae89e3cab4c78be50e062b03a9fffbbad1";
-  function pxData(d) { var w = d.slice(2); return Number(BigInt("0x" + w.slice(64, 128)) * 1000000n / BigInt("0x" + w.slice(0, 64))) / 1e6; }
-  var orLive = null, orKMode = "live";
-  function startOrLive() { var el = document.getElementById("or-chart"); if (!el || !A.liveK) return; if (orLive) orLive.stop(); orLive = A.liveK(el, { bucket: 5, span: 600, every: 3000 }); }
-  function bindKTabs(rid) {
-    document.querySelectorAll(".or-ktabs button").forEach(function (b) {
-      b.onclick = function () {
-        orKMode = b.getAttribute("data-k");
-        document.querySelectorAll(".or-ktabs button").forEach(function (x) { x.classList.toggle("on", x === b); });
-        var tip = document.getElementById("or-ktip");
-        if (orKMode === "live") { tip.textContent = "本站 OTC 实时价（买一卖一中间价），每 3 秒刷新"; startOrLive(); }
-        else { if (orLive) { orLive.stop(); orLive = null; } tip.textContent = "DEX 1 小时线，最近 24 小时"; chartHourly(rid); }
-      };
-    });
-    if (orKMode === "live") startOrLive(); else chartHourly(rid);
-  }
-  var orK = null;
-  function chart(rid) { var el = document.getElementById("or-chart"); if (!el || !A.kchart) return; if (orK) orK.stop(); orK = A.kchart(el, { i: "15m", alive: function () { return A.isCurrent(rid); } }); }
-  // 1 小时 K 线：先画本地缓存（秒开），再读 /api/kline（服务器缓存，只补新区块）；接口失败再直接读链
-  function chartHourly(rid) {
-    var toC = function (a) { return a.map(function (x) { return { t: x[0], o: x[1], h: x[2], l: x[3], c: x[4] }; }); };
-    var el0 = document.getElementById("or-chart"), cached = null;
-    try { cached = JSON.parse(localStorage.getItem("or:k") || "null"); } catch (e) {}
-    if (el0 && cached && cached.c) drawK(el0, toC(cached.c));
-    fetch("/api/kline").then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (d) {
-      var el = document.getElementById("or-chart"); if (!el || !A.isCurrent(rid)) return;
-      if (!d.c) throw 0;
-      try { localStorage.setItem("or:k", JSON.stringify(d)); } catch (e) {}
-      drawK(el, toC(d.c));
-    }).catch(function () { chartChain(rid); });
-  }
-  function chartChain(rid) {
-    var N = 24, latest, tsL, h0, b0;
-    A.rpc("eth_getBlockByNumber", ["latest", false]).then(function (b) {
-      latest = parseInt(b.number, 16); tsL = parseInt(b.timestamp, 16);
-      h0 = Math.floor(tsL / 3600) * 3600 - (N - 1) * 3600; b0 = latest - (tsL - h0);
-      var calls = [A.rpc("eth_call", [{ to: PAIR, data: "0x0902f1ac" }, "0x" + (b0 - 1).toString(16)])];
-      for (var f = b0; f <= latest; f += 5000) calls.push(A.rpc("eth_getLogs", [{ address: PAIR, topics: [SYNC], fromBlock: "0x" + f.toString(16), toBlock: "0x" + Math.min(latest, f + 4999).toString(16) }]));
-      return Promise.all(calls);
-    }).then(function (r) {
-      var el = document.getElementById("or-chart"); if (!el || !A.isCurrent(rid)) return;
-      var last = pxOf(r[0]), c = [];
-      for (var i = 0; i < N; i++) c.push({ t: h0 + i * 3600, o: last, h: last, l: last, c: last, v: 0 });
-      var cur = last, prevDai = null;
-      [].concat.apply([], r.slice(1)).forEach(function (lg) {
-        var b = parseInt(lg.blockNumber, 16), k = Math.floor((tsL - (latest - b) - h0) / 3600);
-        var p = pxData(lg.data), dai = Number(BigInt("0x" + lg.data.slice(66, 130)) / 10n ** 16n) / 100;
-        if (k >= 0 && k < N) {
-          var x = c[k];
-          if (!x.touched) { x.o = cur; x.h = Math.max(cur, p); x.l = Math.min(cur, p); x.touched = 1; } // 开盘 = 这一小时第一笔之前的价格
-          x.h = Math.max(x.h, p); x.l = Math.min(x.l, p); x.c = p;
-          if (prevDai !== null) x.v += Math.abs(dai - prevDai);
-        }
-        cur = p; prevDai = dai;
-      });
-      // 没成交的小时：一字线，沿用上一根收盘
-      for (var j = 0; j < N; j++) if (!c[j].touched) { var pc = j ? c[j - 1].c : last; c[j].o = c[j].h = c[j].l = c[j].c = pc; }
-      drawK(el, c);
-    }, function () { var el = document.getElementById("or-chart"); if (el) el.innerHTML = '<text x="180" y="75" text-anchor="middle" class="or-ct">K 线读取失败</text>'; });
-  }
-  var lastK = null, rzT;
-  window.addEventListener("resize", function () { clearTimeout(rzT); rzT = setTimeout(function () { var el = document.getElementById("or-chart"); if (el && lastK) drawK(el, lastK); }, 150); });
-  function drawK(el, c) {
-    lastK = c; var W0 = Math.max(240, el.clientWidth || 360), H0 = Math.max(120, el.clientHeight || 150), L = 6, R = W0 - 66, T = 10, B = H0 - 24, hi = -Infinity, lo = Infinity;
-    c.forEach(function (x) { hi = Math.max(hi, x.h); lo = Math.min(lo, x.l); });
-    var pad = (hi - lo) * 0.08 || 0.5; hi += pad; lo -= pad;
-    var y = function (p) { return T + (hi - p) / (hi - lo) * (B - T); }, cw = (R - L) / c.length, svg = "";
-    for (var g = 0; g <= 4; g++) { var gp = lo + (hi - lo) * g / 4, gy = y(gp); svg += '<line x1="' + L + '" x2="' + R + '" y1="' + gy.toFixed(1) + '" y2="' + gy.toFixed(1) + '" class="or-grid"/><text x="' + (R + 4) + '" y="' + (gy + 3.5).toFixed(1) + '" class="or-ct">' + gp.toFixed(3) + "</text>"; }
-    c.forEach(function (x, i) {
-      var cx = L + cw * i + cw / 2, up = x.c >= x.o, col = up ? "or-up" : "or-dn", top = y(Math.max(x.o, x.c)), bot = y(Math.min(x.o, x.c));
-      var d = new Date((x.t + 8 * 3600) * 1000), hh = String(d.getUTCHours()).padStart(2, "0") + ":00";
-      svg += "<g><title>" + (d.getUTCMonth() + 1) + "月" + d.getUTCDate() + "日 " + hh + "\n开 " + x.o.toFixed(3) + "　高 " + x.h.toFixed(3) + "\n低 " + x.l.toFixed(3) + "　收 " + x.c.toFixed(3) + "</title>" +
-        '<line x1="' + cx.toFixed(1) + '" x2="' + cx.toFixed(1) + '" y1="' + y(x.h).toFixed(1) + '" y2="' + y(x.l).toFixed(1) + '" class="' + col + '"/>' +
-        '<rect x="' + (cx - cw * 0.32).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + (cw * 0.64).toFixed(1) + '" height="' + Math.max(1, bot - top).toFixed(1) + '" class="' + col + '"/></g>';
-      if (i % 6 === 0) svg += '<text x="' + Math.max(cx, 18).toFixed(1) + '" y="' + (H0 - 7) + '" text-anchor="middle" class="or-ct">' + hh + "</text>";
-    });
-    var lastC = c[c.length - 1];
-    svg += '<line x1="' + L + '" x2="' + R + '" y1="' + y(lastC.c).toFixed(1) + '" y2="' + y(lastC.c).toFixed(1) + '" class="or-lastl"/><rect x="' + (R + 1) + '" y="' + (y(lastC.c) - 9).toFixed(1) + '" width="62" height="18" rx="4" class="or-lastb"/><text x="' + (R + 4) + '" y="' + (y(lastC.c) + 3.5).toFixed(1) + '" class="or-lastt">' + lastC.c.toFixed(3) + "</text>";
-    el.setAttribute("viewBox", "0 0 " + W0 + " " + H0); el.innerHTML = svg;
   }
 
   var retryN = 0;
@@ -221,125 +102,159 @@
   }
 
   function render(rid) {
-    var d = data, o = document.getElementById("or-out"); if (!o) return;
-    var dr = d.drawing, res = dr.res, now = Date.now(), inWin = !dr.skip && now >= dr.from && now < dr.to + 5 * 60e3 && !res; // 第一期之前（11 月 5 日）不揭晓
-    var html = "", top = "";
-    // 超级大奖池 + 本轮奖金（放在页面最上面）
-    // 奖池按 AiLGNS 计（奖金全部发 AiLGNS）：DAI 部分按 OTC 预言机价折成 AiLGNS；旁边再标折合多少 DAI
+    var d = data, o = document.getElementById("or-out"), tp = document.getElementById("or-top"), md = document.getElementById("or-mid");
+    if (!o || !tp || !md) return;
+    var dr = d.drawing, res = dr.res, now = Date.now(), inWin = !dr.skip && now >= dr.from && now < dr.to + 5 * 60e3 && !res;
+    // 超级大奖池（按奖池钱包实际余额折算 AiLGNS / DAI）
     var oc = (d.funds && d.funds.otc) || { px: d.funds ? d.funds.px : 0, n: 0, src: "dex" }, opx = oc.px || (d.funds ? d.funds.px : 0) || 1;
     var potA = d.funds ? d.funds.ail + d.funds.dai / opx : 0;
-    var kres = d.kings && d.kings.budget && d.kings.budget.mode === "wallet" ? (d.kings.top || []).reduce(function (t, x) { return t + (x.amt || 0); }, 0) : 0; /* 今晚先发给贡献王的那部分，不算进大奖 */
+    var kres = d.kings && d.kings.budget && d.kings.budget.mode === "wallet" ? (d.kings.top || []).reduce(function (t, x) { return t + (x.amt || 0); }, 0) : 0;
     if (kres > 0) potA = Math.max(0, potA - kres / opx);
-    var potV = Math.floor(potA * opx * 100) / 100; // 奖池 AiLGNS 数量 / 折合 DAI
-    var a2 = function (v) { return Math.round(v * 100); }, dai0 = function (v) { return Math.floor(v).toLocaleString("en-US", { useGrouping: false }); };
-    var ocT = oc.at ? new Date(oc.at + 8 * 3600e3) : null, ocWhen = ocT ? (ocT.getUTCMonth() + 1) + "/" + ocT.getUTCDate() + " " + String(ocT.getUTCHours()).padStart(2, "0") + ":" + String(ocT.getUTCMinutes()).padStart(2, "0") : "";
-    var ocRule = "（只算单笔 ≥ 10 DAI 的真实成交，且不超过 DEX 现价 +50%，防小单刷价）";
-    var ocNote = oc.src === "otc24" ? "按本站 OTC 市场 <b>24 小时内真实成交最高价 " + opx.toFixed(3) + " DAI/枚</b>" + (oc.capped ? "（实际成交 " + oc.raw.toFixed(3) + "，已按 DEX +50% 封顶）" : "（" + ocWhen + " 成交）") + "折算，24 小时共 " + oc.n + " 笔 / " + (oc.vol || 0) + " DAI" + ocRule
-      : oc.src === "otclast" ? "按本站 OTC 市场 <b>最近一笔真实成交价 " + opx.toFixed(3) + " DAI/枚</b>（" + ocWhen + "）折算，24 小时内暂无新成交" + ocRule
-      : "OTC 市场暂无成交记录，暂按 DEX 现价 " + opx.toFixed(3) + " DAI/枚 折算" + ocRule;
-    var dly = d.daily, jpOnly = !!((dly && dly.jackpotOnly) || String(d.round || "") >= "2026-12-20");
-    var tile = function (r) { return '<b><i class="or-cnt" data-dec="2" data-to="' + a2(potA * r) + '">0</i><em>AiLGNS</em></b><s class="or-pzd">≈ ' + dai0(potV * r) + " DAI</s>"; };
-    var n0 = function (v) { return Math.floor(v).toLocaleString("en-US", { useGrouping: false }); }, rd = dayCn(new Date(Date.parse(d.round + "T12:00:00+08:00") - 864e5 + 288e5).toISOString().slice(0, 10));
-    top += '<section class="card or-pool"><div class="or-pc">' +
-      '<div class="or-pcl"><span>🎯 本期奖池累计</span></div>' +
-      '<div class="or-pbig"><em><i class="or-cnt" data-dec="2" data-to="' + a2(potA) + '">0</i><span>AiLGNS</span></em><u>≈</u><em class="or-pdai"><i class="or-cnt" data-to="' + Math.floor(potV) + '">0</i><span>DAI</span></em></div>' +
-      (d.funds && d.funds.owed > 0 ? '<div class="or-powed">钱包里另有 <b>' + Number(d.funds.owed).toFixed(4) + " AiLGNS</b> 是已经中奖、等领奖的，不算进本期奖池</div>" : "") +
-      (d.funds && d.funds.wallet ? '<a class="or-pwal" href="#/scan/' + d.funds.wallet + '">🏦 查看奖池钱包 ›</a>' : "") +
-      (d.last ? "" : '<div class="or-pdate">🎁 第一期 11 月 6 日晚 9–10 点揭晓</div>') +
-      (jpOnly ? '<div class="or-prz or-prz1">' +
-        '<div class="or-pz p3"><small><u class="or-rk">唯一大奖 · 100% 奖池</u>🔮 神算子大奖</small>' + tile(1) + "</div>" +
-      '</div><p class="or-chg">🔥 <b>已取消每天 20 DAI 安慰奖，仅完全猜中 4 位小数「神算子」才发奖</b>，无人猜中 100% 留在奖池持续滚大！</p>'
-      : dly && dly.on ? '<div class="or-prz or-prz2">' +
-        '<div class="or-pz p3"><small><u class="or-rk">大奖 · 发完每日前三剩下的</u>🔮 神算子</small>' + tile(potV > 0 ? Math.max(0, potV - dly.each * dly.top) / potV : 0) + "</div>" +
-        '<div class="or-pz p1"><small><u class="or-rk">每晚 · 前 3 名</u>🎯 每日前三</small><b><i>' + dly.each + '</i><em>DAI / 人</em></b><s class="or-pzd">发 AiLGNS · 从奖池里出</s></div>' +
-      "</div>" : '<div class="or-prz' + (d.kings ? "" : " or-prz3") + '">' +
-        (d.kings ? '<div class="or-pz p3"><small><u class="or-rk">一等奖 · 55%</u>🔮 神算子</small>' + tile(0.55) + "</div>" +
-        '<div class="or-pz p4"><small><u class="or-rk">周榜 · 30%</u>💰 贡献王</small>' + tile(0.3) + "</div>" : '<div class="or-pz p3"><small><u class="or-rk">一等奖 · 85%</u>🔮 神算子</small>' + tile(0.85) + "</div>") +
-        '<div class="or-pz p1"><small><u class="or-rk">三等奖 · 10%</u>👁 天眼通</small>' + tile(0.1) + "</div>" +
-        '<div class="or-pz p2"><small><u class="or-rk">四等奖 · 5%</u>🌿 地灵通</small>' + tile(0.05) + "</div>" +
-      "</div>") +
-      "</div></section>";
-    // 正在揭晓 / 刚开完
+    var potV = Math.floor(potA * opx * 100) / 100;
+    var a2 = function (v) { return Math.round(v * 100); };
+    var pList = Array.isArray(d.players) ? d.players : [];
+    var cntN = Number((d.count && d.count.n) || pList.length || 0);
+    var cntG = Number((d.count && d.count.guesses) || pList.reduce(function (t, x) { return t + (Array.isArray(x.ps) ? x.ps.length : 0); }, 0) || 0);
+    var me = d.me, restNow = me && me.ok && !me.cool && !me.taken && !me.lock && !me.hold ? Math.max(0, (me.n || 0) - (me.used || 0)) : 0;
+
+    // Zone 1：首屏紫金玻璃金库（单一视觉焦点 + 嵌入式倒计时 + 双主 CTA，消除数字重复与金融噪音）
+    var walDetail = "";
+    if (d.funds && d.funds.wallet) {
+      var wSafe = esc(d.funds.wallet);
+      var hasOwed = Number(d.funds.owed || 0) > 0;
+      walDetail = hasOwed
+        ? '<details class="orv-wal-dt"><summary><span>🏦 链上奖池公开可查</span><em>展开余额明细 ▾</em></summary>' +
+            '<div class="orv-wal-rows">' +
+              '<div><span>本期可分大奖池</span><b>' + potA.toFixed(4) + " AiLGNS（≈ " + Math.floor(potV).toLocaleString("en-US") + " DAI）</b></div>" +
+              '<div><span>历史已中待领（已隔离不混算）</span><b>' + Number(d.funds.owed).toFixed(4) + " AiLGNS</b></div>" +
+            '</div><a class="orv-wal-lk" href="#/scan/' + wSafe + '">在中文账本实时查验奖池钱包 ›</a></details>'
+        : '<a class="orv-wal-lk" href="#/scan/' + wSafe + '">🏦 链上奖池钱包公开可查 ›</a>';
+    }
+    var goLabel = restNow > 0 ? ("立即去预测（剩 " + restNow + " 次）↓") : (account ? "查看我的资格 / 去预测 ↓" : "已有次数？去预测 ↓");
+    var claimTop = account === SRC ? "" : (upNote(me) + sayBox(me));
+    tp.innerHTML =
+      (claimTop ? '<section class="card orv-card orv-claim-top">' + claimTop + "</section>" : "") +
+      '<section class="card or-pool orv-card orv-vault">' +
+        '<p class="orv-eyebrow-line"><span aria-hidden="true">🏆</span> 100% 奖池派发 · 无人全中则滚存</p>' +
+        '<div class="orv-nums">' +
+          '<div class="orv-big-ail"><i class="or-cnt" data-dec="2" data-to="' + a2(potA) + '">0</i><span>AiLGNS</span></div>' +
+          '<div class="orv-big-dai">≈ <i class="or-cnt" data-to="' + Math.floor(potV) + '">0</i><span>DAI</span></div>' +
+        "</div>" +
+        '<p class="orv-tagline">猜中小数点后 <b>' + RD + '</b> 位，瓜分全部大奖</p>' +
+        '<p class="orv-subrule">独中独享 · 多人平分 · 无人猜中 100% 滚入下期</p>' +
+        '<div class="orv-cd">' +
+          '<div class="orv-cd-top"><span id="or-cdph">✍️ 预言进行中 · 距 15:00 封卷</span><b class="orv-cd-time" id="or-cdbig">00:00:00</b></div>' +
+          '<div class="orv-cdbar"><i id="or-cdfill"></i></div>' +
+          '<small id="or-cdsub">15:00 封卷 · 21:00–22:00 随机区块揭晓</small>' +
+        "</div>" +
+        '<div class="orv-meta">' +
+          '<span class="orv-heat">本期已有 <b>' + cntN + "</b> 人 · <b>" + cntG + "</b> 注参与</span>" +
+          walDetail +
+        "</div>" +
+        '<div class="orv-ctas">' +
+          '<a class="orv-cta-buy" href="#/names/~daily"><b>5 DAI 买域名，获得 5 次预测</b><small>注册费 95% 进奖池 · 买完原地开猜</small></a>' +
+          '<button type="button" class="orv-cta-go" id="orv-jump-play">' + goLabel + "</button>" +
+        "</div>" +
+      "</section>";
+
+    // Zone 2 + Zone 3：3 步傻瓜式参与向导 + 提交预测主卡 + 5 DAI 域名价值飞轮 3 卡（中奖领奖卡已置顶于 #or-top 最上方）
+    md.innerHTML =
+      '<section class="card orv-card or-form orv-play" id="or-play">' +
+        '<div class="orv-play-hd"><h2>3 步参与 ' + dayCn(d.round) + '大奖</h2><button type="button" class="orv-cs-btn" id="orv-cs">💬 问客服</button><p class="orv-play-sub">不用看 K 线，挑一个 ' + RD + ' 位小数价格提交即可</p></div>' +
+        stepBar(d) +
+        '<div class="orv-play-body">' + meBox(d) + "</div>" +
+      "</section>" +
+      whyCard(d);
+
+    // Zone 4：揭晓结果 & 公开账本发奖记录 → 神算子榜 → 折叠规则 → DeBox 提醒（已彻底移除 K 线与实时排行）
+    var html = "";
     if (inWin || (res && now - res.at < 20 * 3600e3)) html += drawCard(d);
-    // 提交预测
-    html += '<section class="card or-form"><div class="card-head"><h2>✍️ 预测 ' + dayCn(d.round) + ' 晚上揭晓价</h2><span class="muted" id="or-cd"></span></div>' + meBox(d) + "</section>" + dailyCard(d) + kingsCard(d, potV) + playersCard(d);
-    setTimeout(liveRank, 0);
-    setTimeout(function () { if (A.fillNames) A.fillNames(A.app); if (A.credFill) A.credFill(A.app); }, 0); // 🏅 贡献榜名字高亮创世域名 + 挂「认证商家」等信誉标志（站长 2026-11-07）
-    setTimeout(countUp, 0);
-    // 🔗 中奖查询直达（站长 2026-11-09）：客服给的链接 ailgns.dev/#/oracle/result 打开后直接滚到「揭晓结果」卡
-    if (/^#\/oracle\/(result|win)/i.test(location.hash)) setTimeout(function () { var el = document.querySelector(".or-res"); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }, 80);
-    // 最近一次结果（不在上面显示时）
-    if (d.last && !(res && res.day === d.last.day && now - res.at < 20 * 3600e3)) html += resultCard(d.last, "📜 上一期结果");
-    // 预言家榜
-    if (d.board && d.board.length) html += '<section class="card"><div class="card-head"><h2>🏆 预言家榜</h2><span class="muted">大奖次数 · 最接近次数</span></div><ol class="or-board">' +
-      d.board.map(function (x) { return "<li><b>" + esc(x.name) + "</b><span>🎯 " + x.j + " 次 · 🥇 " + x.c + " 次</span></li>"; }).join("") + "</ol></section>";
+    html += dailyCard(d) + kingsCard(d, potV);
+    if (d.last && !(res && res.day === d.last.day && now - res.at < 20 * 3600e3)) html += resultCard(d.last, "📜 上一期揭晓结果");
+    if (d.board && d.board.length) {
+      var bRow = function (x, idx) { return '<li><span class="orv-b-rk">' + (idx < 3 ? ["🥇", "🥈", "🥉"][idx] : (idx + 1)) + "</span><b>" + esc(x.name) + "</b><em>🎯 " + x.j + " 次大奖 · 🥇 " + x.c + " 次</em></li>"; };
+      var bTop = d.board.slice(0, 5), bRest = d.board.slice(5);
+      html += '<section class="card orv-card orv-board-sec"><div class="card-head"><h2>🏆 神算子荣誉榜</h2><span class="muted">历史大奖 · 精准记录</span></div><ol class="or-board orv-board">' +
+        bTop.map(bRow).join("") + "</ol>" +
+        (bRest.length ? '<details class="orv-board-more"><summary>展开其余 ' + bRest.length + ' 位上榜预言家 ▾</summary><ol class="or-board orv-board">' + bRest.map(function (x, i) { return bRow(x, i + 5); }).join("") + "</ol></details>" : "") +
+        "</section>";
+    }
     html += rules();
-    // 🔔 最下面：关注 DeBox 机器人，揭晓结果、获奖私信、每天揭晓提醒
-    html += '<section class="card or-dbx"><div class="card-head"><h2>🔔 揭晓通知 · DeBox</h2><span class="muted">免费 · 不错过每一期</span></div>' +
-      '<p>扫码关注 DeBox 机器人，<b>揭晓结果</b>和<b>获奖通知</b>第一时间推送给你。</p><div id="dbx-slot"></div></section>';
-    o.innerHTML = html; fixHint();
-    if (upGo) { var upT = o.querySelector(".or-up-note, .or-say"); if (upT) { upGo = false; setTimeout(function () { upT.scrollIntoView({ block: "start" }); }, 80); } } // 🔗 上传链接打开的：领奖卡在 5000 多像素下面，直接滚过去（不用平滑滚动：有的钱包浏览器滚不到位）
+    html += '<section class="card orv-card or-dbx"><div class="card-head"><h2>🔔 开奖与中奖通知 · DeBox</h2><span class="muted">免费 · 不错过每一期</span></div>' +
+      '<p>扫码关注 DeBox 机器人，<b>揭晓结果</b>和<b>中奖私信</b>第一时间推送给你。</p><div id="dbx-slot"></div></section>';
+    o.innerHTML = html;
+    fixHint();
+    updateRefPx();
+    setTimeout(function () { if (A.fillNames) A.fillNames(A.app); if (A.credFill) A.credFill(A.app); }, 0);
+    setTimeout(countUp, 0);
+    if (/^#\/oracle\/(result|win)/i.test(location.hash)) setTimeout(function () { var el = document.querySelector(".or-res"); if (el) el.scrollIntoView({ block: "start", behavior: "smooth" }); }, 80);
+    if (upGo) { var upT = document.querySelector(".or-up-note, .or-say"); if (upT) { upGo = false; setTimeout(function () { upT.scrollIntoView({ block: "start" }); }, 80); } }
     if (A.otcKit && A.otcKit.deboxCard) A.otcKit.deboxCard(rid, { title: "关注机器人，揭晓结果 + 获奖通知 + 每日提醒", on: "揭晓结果、获奖私信、每天揭晓提醒都会推送到你的 DeBox" });
-    top += cdCard(d); // 倒计时放在奖池下面、弹幕上面
-    var tp = document.getElementById("or-top"); if (tp) tp.innerHTML = top;
     bind(rid);
     tick();
     clearInterval(cdTimer); cdTimer = setInterval(function () { if (!A.isCurrent(rid)) return clearInterval(cdTimer); tick(); }, 1000);
   }
-  // 倒计时卡：预言截止 → 揭晓窗口（21:00–22:00 随机一刻）→ 结果公布
-  function cdCard(d) {
-    return '<section class="card or-cdc"><div class="or-cdh"><b id="or-cdph">✍️ 预言进行中</b><span id="or-cdsub"></span></div>' +
-      '<div class="or-cdbig" id="or-cdbig"><span><i>00</i><small>天</small></span><span><i>00</i><small>时</small></span><span><i>00</i><small>分</small></span><span><i>00</i><small>秒</small></span></div>' +
-      '<div class="or-cdbar"><i id="or-cdfill"></i></div>' +
-      '<ol class="or-cdst"><li id="or-cs1"><b>✍️ 预言</b><small id="or-cs1t"></small></li><li id="or-cs2"><b>🔒 封卷</b><small id="or-cs2t"></small></li><li id="or-cs3"><b>🔮 揭晓</b><small>21:00–22:00 随机一刻</small></li><li id="or-cs4"><b>🏅 放榜</b><small>22:00 后几分钟</small></li></ol>' + lastLine(d) + '</section>';
+  function stepBar(d) {
+    var me = d.me, q = me && me.q, PER = (d.quota && d.quota.per) || 5;
+    var hasPri = Boolean(account && me && me.name);
+    var hasTicket = Boolean(account && me && (q ? (q.perm || Number(q.left) > 0) : (me.ok || Number(me.gh) > 0)));
+    var hasGuessed = Boolean(account && me && me.ps && me.ps.length > 0);
+    var s1Cls = hasTicket ? "done" : "now";
+    var s2Cls = hasPri ? "done" : (hasTicket ? "now" : "");
+    var s3Cls = hasGuessed ? "done" : (hasTicket && hasPri ? "now" : "");
+    var s1Sub = hasTicket ? (q && q.perm ? (q.perm === "old5" ? "老玩家永久有效" : "创世永久有效") : "剩 " + Number((q && q.left) || 0) + " 次") : ("5 DAI 得 " + PER + " 次");
+    var s2Sub = hasPri ? "已设主名字" : "免费一键绑定";
+    var s3Sub = hasGuessed ? ("本期已猜 " + me.ps.length + " 注") : ("全中分大奖");
+    return '<ol class="orv-steps">' +
+      '<li class="' + s1Cls + '"><i>' + (hasTicket ? "✓" : "1") + "</i><b>拿门票</b><small>" + s1Sub + "</small></li>" +
+      '<li class="' + s2Cls + '"><i>' + (hasPri ? "✓" : "2") + "</i><b>设主名</b><small>" + s2Sub + "</small></li>" +
+      '<li class="' + s3Cls + '"><i>' + (hasGuessed ? "✓" : "3") + "</i><b>填 " + RD + " 位小数</b><small>" + s3Sub + "</small></li>" +
+    "</ol>";
   }
-  // 倒计时下面一行：上期揭晓价 + 最接近的前 3 名（没人猜中的日子也让大家看到谁最准）
-  function lastLine(d) {
-    var dr = d.drawing, res = dr && dr.res, list = (dr && dr.list) || [];
-    if (!dr || dr.skip || (!res && !list.length)) return "";
-    if (!res) return '<div class="or-cdlast"><b>上期 ' + dayCn(dr.day) + '</b> 已封卷，' + list.length + ' 人参加，今晚 21–22 点揭晓</div>';
-    var rows = [];
-    list.forEach(function (g) { g.ps.forEach(function (p) { rows.push({ name: g.name, p: p, d: Math.abs(Math.round(Number(p) * scOf(res)) - res.px) }); }); });
-    rows.sort(function (x, y) { return x.d - y.d; });
-    var top = rows.slice(0, 3).map(function (r, i) { return '<span class="or-cdl' + (r.d === 0 ? " hit" : "") + '"><em>' + ["🥇", "🥈", "🥉"][i] + '</em><u>' + esc(r.name.replace(/\.ailgns$/, "")) + "</u><b>" + r.p + "</b><small>" + (r.d === 0 ? "猜中" : "差 " + fq(r.d, res)) + "</small></span>"; }).join("");
-    var topT = "最接近的 3 位";
-    if (res.daily && res.daily.length) { /* 新规则：这里直接列当晚拿「每日前三」的人，和发奖记录对得上 */
-      topT = "🎯 每日前三 · 每人 " + res.daily[0].amt + " DAI";
-      top = res.daily.map(function (w, i) { return '<span class="or-cdl"><em>' + ["🥇", "🥈", "🥉"][i] + '</em><u>' + esc(w.name.replace(/\.ailgns$/, "")) + "</u><b>" + fq(w.p, res) + "</b><small>差 " + fq(w.diff, res) + "</small></span>"; }).join("");
-    }
-    var no = Math.round((Date.UTC(+dr.day.slice(0, 4), +dr.day.slice(5, 7) - 1, +dr.day.slice(8, 10)) - Date.UTC(2026, 10, 6)) / 864e5) + 1; // 第几期：2026-11-06 是第 1 期
-    return '<div class="or-cdlast"><div class="or-cdlh">🏁 上期结果 · 第 ' + no + ' 期（' + dayCn(dr.day) + '）</div><div class="or-cdlp"><small>揭晓价</small><b class="or-cdpx">' + fq(res.px, res) + '</b><span>DAI</span></div><div class="or-cdlm">' + (res.jackpot && res.jackpot.winners.length ? '<i class="ok">🎯 ' + res.jackpot.winners.map(function (w) { return esc(w.name); }).join("、") + ' 猜中！</i>' : '<i>没人猜中 · 奖金全部留在奖池，下一期继续</i>') + '</div>' + (top ? '<div class="or-cdlr"><div class="or-cdlt">' + topT + '</div>' + top + "</div>" : "") + payList(dr.day) + "</div>";
+  function whyCard(d) {
+    var PER = (d.quota && d.quota.per) || 5;
+    return '<section class="card orv-card orv-why">' +
+      '<div class="orv-why-hd"><h2>💎 为什么花 5 DAI 买域名玩最划算？</h2><span class="muted">95% 进奖池 · 越买越大</span></div>' +
+      '<div class="orv-why-grid">' +
+        '<div class="orv-why-it"><span class="orv-why-ic">🎫</span><b>折合 1 DAI 博大奖</b><p>5 DAI 注册 1 个域名即送 <b>' + PER + ' 次</b>猜奖，跨期通用，全中 100% 瓜分超级大奖池。</p></div>' +
+        '<div class="orv-why-it"><span class="orv-why-ic">📈</span><b>95% 实打实进奖池</b><p>每卖 1 个域名奖池立涨 <b>4.75 DAI</b>，无人全中 100% 滚存叠加，奖池越滚越诱人。</p></div>' +
+        '<div class="orv-why-it"><span class="orv-why-ic">👑</span><b>域名归你所有</b><p>链上专属 .ailgns 身份可续费、收款、转赠、挂卖；<b>持有创世域名更享终身永久免费猜</b>。</p></div>' +
+      "</div>" +
+      '<div class="orv-why-foot">' +
+        '<a class="orv-why-cta" href="#/names/~daily">🌐 5 DAI 原地注册域名 · 立得 ' + PER + ' 次猜奖 →</a>' +
+        '<a class="orv-why-sub" href="#/names/otc">🌟 逛创世域名市场（终身免次数）›</a>' +
+      "</div>" +
+    "</section>";
   }
   function cdTick() {
     var big = document.getElementById("or-cdbig"); if (!big || !data) return;
-    var now = Date.now(), cut = data.cutoff, end = cut + 3600e3, open = cut - 24 * 3600e3, ph, target, sub, step;
-    // 北京时间今晚的揭晓窗口（预言轮已经切到明天时，今晚可能正在揭晓）
+    var now = Date.now(), cut = data.cutoff, open = cut - 24 * 3600e3, ph, target, sub, step;
     var bj = new Date(now + 8 * 3600e3), t21 = Date.UTC(bj.getUTCFullYear(), bj.getUTCMonth(), bj.getUTCDate(), 13), t22 = t21 + 3600e3;
-    var canDraw = !(data.drawing && data.drawing.skip); // 第一期之前的晚上不揭晓，倒计时只显示距下一期封卷
-    if (canDraw && now >= t21 && now < t22 && cut > t22) { ph = "🔮 今晚揭晓中"; target = t22; sub = "21:00–22:00 之间随机一刻的价格就是揭晓价 · 明晚的预言已经开始"; step = 3; }
-    else if (canDraw && now >= t22 && now < t22 + 15 * 60e3 && cut > t22) { ph = "🏅 正在放榜"; target = t22 + 15 * 60e3; sub = "几分钟内放榜，DeBox 会推送"; step = 4; }
-    else if (canDraw && data.drawing && data.drawing.cutoff && now >= data.drawing.cutoff && now < t21 && cut > t22) { ph = "🔒 已封卷"; target = t21; sub = dayCn(data.drawing.day) + " 已封卷，21:00–22:00 随机一刻揭晓 · 现在提交的算 " + dayCn(data.round); step = 2; } // 封卷到晚 9 点：锁定期（11-12 起下午 3 点封卷、锁 6 小时）
-    else { var ch = new Date(cut + 8 * 3600e3).getUTCHours(); ph = "✍️ 预言进行中"; target = cut; sub = dayCn(data.round) + (ch < 12 ? " 早上 " : ch < 18 ? " 下午 " : " 晚上 ") + (ch % 12 || 12) + " 点封卷，当晚 9–10 点随机一刻揭晓"; step = 1; } // 封卷钟点按接口给的实际时间显示（11-10 前晚 9 点、11-10/11 早 9 点、11-12 起下午 3 点）
+    var canDraw = !(data.drawing && data.drawing.skip);
+    if (canDraw && now >= t21 && now < t22 && cut > t22) { ph = "🔮 今晚揭晓中 · 距放榜"; target = t22; sub = "21:00–22:00 随机一刻区块价格揭晓 · 明日预言已开放"; step = 3; }
+    else if (canDraw && now >= t22 && now < t22 + 15 * 60e3 && cut > t22) { ph = "🏅 正在放榜"; target = t22 + 15 * 60e3; sub = "几分钟内放榜，链上区块可公开核验"; step = 4; }
+    else if (canDraw && data.drawing && data.drawing.cutoff && now >= data.drawing.cutoff && now < t21 && cut > t22) { ph = "🔒 今晚已封卷 · 距揭晓"; target = t21; sub = dayCn(data.drawing.day) + " 今晚 21–22 点揭晓 · 现在提交算 " + dayCn(data.round); step = 2; }
+    else { var ch = new Date(cut + 8 * 3600e3).getUTCHours(); ph = "✍️ 预言进行中 · 距 " + String(ch).padStart(2, "0") + ":00 封卷"; target = cut; sub = dayCn(data.round) + " " + String(ch).padStart(2, "0") + ":00 封卷 · 21:00–22:00 随机区块揭晓"; step = 1; }
     var ms = Math.max(0, target - now), dd = Math.floor(ms / 864e5), hh = Math.floor(ms % 864e5 / 36e5), mm = Math.floor(ms % 36e5 / 6e4), ss = Math.floor(ms % 6e4 / 1e3);
-    var is = big.querySelectorAll("i"), v = [dd, hh, mm, ss];
-    for (var k = 0; k < 4; k++) { var t = String(v[k]).padStart(2, "0"); if (is[k].textContent !== t) { is[k].textContent = t; is[k].classList.remove("tk"); void is[k].offsetWidth; is[k].classList.add("tk"); } }
-    big.firstChild.style.display = dd ? "" : "none";
+    var p2 = function (n) { return String(n).padStart(2, "0"); };
+    big.textContent = (dd ? dd + "天 " : "") + p2(hh) + ":" + p2(mm) + ":" + p2(ss);
     big.classList.toggle("hot", step === 1 && ms < 3600e3);
-    document.getElementById("or-cdph").textContent = ph + ({ 1: " · 距封卷", 2: " · 距揭晓", 3: " · 距放榜" }[step] || "");
-    document.getElementById("or-cdsub").textContent = sub;
+    var phEl = document.getElementById("or-cdph"), subEl = document.getElementById("or-cdsub"), fillEl = document.getElementById("or-cdfill");
+    if (phEl) phEl.textContent = ph;
+    if (subEl) subEl.textContent = sub;
     var a = step === 1 ? open : step === 2 ? data.drawing.cutoff : t21, b = step === 1 ? cut : target;
-    document.getElementById("or-cdfill").style.width = Math.min(100, Math.max(2, (now - a) / (b - a) * 100)) + "%";
-    var hm = function (x) { var z = new Date(x + 8 * 3600e3); return (z.getUTCMonth() + 1) + "/" + z.getUTCDate() + " " + String(z.getUTCHours()).padStart(2, "0") + ":" + String(z.getUTCMinutes()).padStart(2, "0"); };
-    document.getElementById("or-cs1t").textContent = "现在 · 免费参与";
-    document.getElementById("or-cs2t").textContent = hm(step === 2 ? data.drawing.cutoff : cut);
-    for (var j = 1; j <= 4; j++) { var li = document.getElementById("or-cs" + j); li.className = j < step ? "done" : j === step ? "on" : ""; }
+    if (fillEl) fillEl.style.width = Math.min(100, Math.max(3, (now - a) / Math.max(1, b - a) * 100)) + "%";
   }
   function tick() {
     cdTick();
-    var el = document.getElementById("or-cd"); if (!el || !data) return;
+    if (!data) return;
     var ms = data.cutoff - Date.now();
-    if (ms <= 0) { clearInterval(cdTimer); if (A.isCurrent(curRid)) setTimeout(function () { load(curRid); }, 3000); return; }
-    el.textContent = "距离本轮锁定还有 " + left(ms);
+    if (ms <= 0) {
+      clearInterval(cdTimer);
+      var rid = curRid;
+      if (A.isCurrent(rid)) setTimeout(function () { if (A.isCurrent(rid)) load(rid); }, 3000);
+      return;
+    }
   }
 
   // 奖金池里实际有多少币：DAI、AiLGNS（按现价折算）、LGNS（不留 LGNS：用 LGNS 付的部分按价值记成「待留」，等 DAI / AiLGNS 进来再留）
@@ -484,9 +399,8 @@
     }).join("");
   }
   function meBox(d) {
-    var me = d.me;
     if (account === SRC) return ownerBox();
-    return upNote(me) + sayBox(me) + meBox0(d) + histBox(d);
+    return meBox0(d) + histBox(d);
   }
   /* 📋 我的预测记录：这一轮 + 今晚揭晓那一轮 + 往前几轮，一眼看到自己每一轮填的是多少（客户 2026-11-14：封卷后找不到下午填的） */
   function histBox(d) {
@@ -536,43 +450,69 @@
   }
   function meBox0(d) {
     var me = d.me;
-    /* 🎫 站长 2026-11-30：「以后参与的人需要注册一个普通域名，每个普通域名可以预测 5 次…创世域名永久参与，之前注册 5 个也永久参与」
-       服务器在 d.quota.on 那一轮起按新规则算（lib/oracle.js QUOTA_FROM），me.q = { perm, regs, total, used, left, old }；之前的轮次没有 me.q，页面照旧 */
-    var QN = d.quota && d.quota.on ? d.quota : null, PER = (d.quota && d.quota.per) || 5, REG = '#/names/~daily';
-    if (!account && QN) return '<p>参加资格：<b>先设一个 .ailgns 主名字</b>，再满足其一：① <b>从本页注册域名</b>——每注册 1 个可以预测 ' + PER + ' 次，用完再注册（批量注册、买来的、别人转来的不算） ② <b>持有 1 枚 🌟 创世域名</b>，永久参加。</p><button type="button" class="nm-go" id="or-conn">🔗 连接钱包参加</button>';
-    if (!account) return '<p>参加资格：<b>先设一个 .ailgns 主名字</b>，再满足其一：① <b>至少持有 1 枚 🌟 创世域名</b> ② <b>OTC 累计成交满 5 万 DAI</b> ③ <b>至少持有 5 枚自己注册的普通域名</b>。免费预测。</p><button type="button" class="nm-go" id="or-conn">🔗 连接钱包参加</button>';
+    var QN = d.quota && d.quota.on ? d.quota : null, PER = (d.quota && d.quota.per) || 5, REG = "#/names/~daily";
+    if (!account) {
+      return '<div class="orv-onboard">' +
+        '<p class="orv-ob-tip">连接钱包后，系统会自动检查你的主名字与剩余次数，10 秒即可提交预测。</p>' +
+        '<div class="orv-ob-acts">' +
+          '<button type="button" class="nm-go orv-btn-pri" id="or-conn">🔗 连接钱包开始猜奖</button>' +
+          '<a class="orv-btn-buy" href="' + REG + '">🌐 还没域名？5 DAI 买 1 个得 ' + PER + ' 次 →</a>' +
+        "</div>" +
+        '<p class="orv-ob-sub">✨ 持有 🌟 创世域名永久免费猜 · <a href="#/names/otc">去域名市场看看 ›</a></p>' +
+      "</div>";
+    }
     if (!me || me.err) return '<p class="muted">' + esc((me && me.err) || "读取中…") + "</p>";
-    if (me.cool && QN) return '<p>🎉 恭喜 <b>' + esc(me.name || A.short(account)) + '</b> 中过奖！每个名字、每个钱包<b>只能中一次奖</b>，把机会留给更多人。</p><p class="muted">想继续玩：用一个<b>新钱包</b>，设好主名字，<a href="#/names/otc">持有 1 枚没中过奖的 🌟 创世域名</a>，或者<a href="' + REG + '">从这里注册 1 个域名（每个 ' + PER + ' 次预测）</a>，就能再参加。</p>';
-    if (!me.ok && me.q) return (me.name ? "" : '<div id="or-fix" hidden></div>') + '<p>钱包 <span class="mono">' + A.short(account) + '</span> 还没有参加资格。</p>' +
-      '<p class="or-step"><b>第 1 步（必须）</b>：设一个 .ailgns 主名字</p><ul class="or-req"><li class="or-hl-n">' + (me.name ? "✅ 主名字已设：<b>" + esc(me.name) + "</b>" : '❌ <mark>还没有设主名字</mark>。<a href="#/names">去域名页，点进你的名字 →「设为我的主名字」（不花钱，只付一点 Gas）→</a>') + '</li></ul>' +
-      '<p class="or-step"><b>第 2 步（满足其一）</b></p><ul class="or-req">' +
-      '<li class="or-hl-p">' + (Number(me.q.regs) > 0 ? "✅" : "❌") + ' <mark>从本页注册域名：每注册 1 个 = ' + PER + ' 次预测</mark>：这个钱包算次数的域名有 <b>' + Number(me.q.regs || 0) + "</b> 个" + (Number(me.q.regs) > 0 ? "，共 " + Number(me.q.total) + " 次，已用 " + Number(me.q.used) + " 次，还剩 " + Number(me.q.left) + " 次" : "") + (qNote(me.q) ? "（" + qNote(me.q) + "）" : "") + (me.pb ? "（手里另有 " + Number(me.pb) + " 枚是买来或别人转来的，不算）" : "") + '。<a href="' + REG + '">从这里注册（5 DAI 一个，注册费的 95% 进每日奖池）→</a></li>' +
-      '<li class="or-hl-g">' + (Number(me.gh) > 0 ? "✅" : "❌") + ' <mark>持有 1 枚创世域名：永久参加</mark>：这个钱包现在有 <b>' + Number(me.gh || 0) + "</b> 枚" + (me.ghWait ? "（另有 " + Number(me.ghWait) + " 枚是这一轮才转进来的，下一轮才算）" : "") + '。<a href="#/names/otc">去域名市场买创世域名 →</a></li></ul>' +
-      '<p class="muted">只认从本页（每日预言家入口）自己注册的域名，注册完等 2 分钟就算；批量注册（极速票）、域名页注册的、买来的、别人转来的都不算。改规则前注册的照旧算。次数用完，再从本页注册 1 个就又有 ' + PER + ' 次。创世域名买来的也算，下一轮起算。</p>';
-    if (me.cool) return '<p>🎉 恭喜 <b>' + esc(me.name || A.short(account)) + '</b> 中过奖！每个名字、每个钱包<b>只能中一次奖</b>，把机会留给更多人。</p><p class="muted">想继续玩：用一个<b>新钱包</b>，设好主名字，<a href="#/names/otc">持有 1 枚没中过奖的 🌟 创世域名</a>，或者<a href="#/names">持有 5 枚自己注册的普通域名</a>，就能再参加。</p>';
-    if (!me.ok) return (me.name ? "" : '<div id="or-fix" hidden></div>') + '<p>钱包 <span class="mono">' + A.short(account) + '</span> 还没有参加资格。</p>' +
-      // 站长 2026-11-21：「所有都要设置主域名才能玩」→ 分两步写：第 1 步必须有主名字；第 2 步三条里满足一条。已经满足的打 ✅
-      '<p class="or-step"><b>第 1 步（必须）</b>：设一个 .ailgns 主名字</p><ul class="or-req"><li class="or-hl-n">' + (me.name ? "✅ 主名字已设：<b>" + esc(me.name) + "</b>" : '❌ <mark>还没有设主名字</mark>。<a href="#/names">去域名页，点进你的名字 →「设为我的主名字」（不花钱，只付一点 Gas）→</a>') + '</li></ul>' +
-      '<p class="or-step"><b>第 2 步（满足其一）</b></p><ul class="or-req">' +
-      // 资格按「钱包里持有」算，两条要求高亮：至少持有 1 枚创世域名 / 至少持有 5 枚普通域名
-      '<li class="or-hl-g">' + (Number(me.gh) > 0 ? "✅" : "❌") + ' <mark>至少持有 1 枚创世域名</mark>：这个钱包现在有 <b>' + Number(me.gh || 0) + "</b> 枚" + (me.ghWait ? "（另有 " + Number(me.ghWait) + " 枚是这一轮才转进来的，下一轮才算）" : "") + '。<a href="#/names/otc">去域名市场买创世域名 →</a></li>' +
-      '<li>' + (Number(me.vol) >= Number(me.need) ? "✅" : "❌") + ' OTC 累计成交 <b>' + Number(me.vol || 0).toLocaleString("en-US", { useGrouping: false }) + "</b> / " + Number(me.need).toLocaleString("en-US", { useGrouping: false }) + ' DAI：<a href="#/otc">去 OTC 交易 →</a></li>' +
-      '<li class="or-hl-p">' + (Number(me.ph) >= Number(me.phNeed || 5) ? "✅" : "❌") + ' <mark>至少持有 5 枚自己注册的普通域名</mark>：这个钱包现在有 <b>' + Number(me.ph || 0) + "</b> / " + Number(me.phNeed || 5) + " 枚" + (me.phWait ? "（另有 " + Number(me.phWait) + " 枚是这一轮才转进来的，下一轮才算）" : "") + (me.pb ? "（另有 " + Number(me.pb) + " 枚是买来或别人转来的，不算）" : "") + '。<a href="#/names/~daily">从这里注册普通域名（5 DAI 一个，注册费的 95% 进每日奖池）→</a></li></ul>' +
-      '<p class="muted">名字要在这个钱包里才算，挂在市场里卖的不算。普通域名只认自己注册的（注册完等 2 分钟就算），买来的、别人转来的不算。创世域名买来的也算，下一轮起算。</p>';
+    if (me.cool) return '<div class="orv-notice ok"><b>🎉 恭喜 ' + esc(me.name || A.short(account)) + ' 中过神算子大奖！</b><p>每个名字、每个钱包限中一次大奖，把机会留给更多人。想继续参与：换一个新钱包设好主名字，并<a href="' + REG + '">从本页注册 1 个域名（得 ' + PER + ' 次）</a>或<a href="#/names/otc">持有 1 枚创世域名</a>即可。</p></div>';
+    if (!me.ok && me.q) {
+      var hasName = !!me.name, hasReg = Number(me.q.regs) > 0 && Number(me.q.left) > 0, hasGen = Number(me.gh) > 0;
+      return (hasName ? "" : '<div id="or-fix" hidden></div>') +
+        '<div class="orv-diag">' +
+          '<div class="orv-diag-hd"><span>当前钱包 <code class="mono">' + A.short(account) + "</code></span><em>还差以下条件即可开猜</em></div>" +
+          '<div class="orv-chk' + (hasName ? " ok" : " need") + '">' +
+            '<div><b>' + (hasName ? "✅ 主名字已设：" + esc(me.name) : "① 还没设 .ailgns 主名字（免费）") + '</b><small>' + (hasName ? "身份已就绪" : "注册完域名后，在「我的域名」点「设为我的主名字」只需 10 秒") + "</small></div>" +
+            (hasName ? "" : '<a class="orv-chk-btn" href="#/names">去设主名 →</a>') +
+          "</div>" +
+          '<div class="orv-chk' + (hasReg || hasGen ? " ok" : " need") + '">' +
+            '<div><b>' + (hasGen ? "✅ 已持有 " + Number(me.gh) + " 枚创世域名（永久免费猜）" : hasReg ? "✅ 已有 " + Number(me.q.left) + " 次预测机会" : "② 领取 " + PER + " 次猜奖门票（二选一）") + '</b>' +
+              '<small>' + (Number(me.q.regs) > 0 ? ("已注册 " + Number(me.q.regs) + " 个，剩 " + Number(me.q.left) + " 次" + (qNote(me.q) ? "；" + qNote(me.q) : "")) : ("从本页注册 1 个 .ailgns 域名（5 DAI = " + PER + " 次，95% 进奖池），或持有 1 枚创世域名" + (me.ghWait ? "（另有 " + Number(me.ghWait) + " 枚创世下轮生效）" : "") + (qNote(me.q) ? "；" + qNote(me.q) : ""))) + "</small>" +
+            "</div>" +
+            '<div class="orv-chk-acts"><a class="orv-chk-btn pri" href="' + REG + '">🌐 5 DAI 买域名得 ' + PER + ' 次 →</a><a class="orv-chk-btn ghost" href="#/names/otc">🌟 创世市场 ›</a></div>' +
+          "</div>" +
+        "</div>";
+    }
+    if (!me.ok) {
+      return (me.name ? "" : '<div id="or-fix" hidden></div>') +
+        '<div class="orv-diag">' +
+          '<div class="orv-chk' + (me.name ? " ok" : " need") + '"><div><b>' + (me.name ? "✅ 主名字已设：" + esc(me.name) : "① 还没设 .ailgns 主名字") + '</b></div>' + (me.name ? "" : '<a class="orv-chk-btn" href="#/names">去设主名 →</a>') + "</div>" +
+          '<div class="orv-chk need"><div><b>② 从本页注册域名或持有创世域名即可参与</b></div><a class="orv-chk-btn pri" href="' + REG + '">🌐 5 DAI 注册得 ' + PER + " 次 →</a></div>" +
+        "</div>";
+    }
     if (me.taken) return '<p class="nm-bad">' + esc(me.name) + " 这一轮已经由别的钱包预测过了，一个名字每轮只能用一次。</p>";
     if (me.lock) return '<p class="nm-bad">这个钱包本轮已经用 <b>' + esc(me.lock) + "</b> 预测过了。一个钱包每轮只认一个名字，换主名字不会多出次数。</p>";
     if (me.hold) return '<p class="nm-bad">' + esc(me.name) + " 是本轮开放后才转进这个钱包的，要等<b>下一轮</b>才能用它预测（刚注册的名字不受此限）。</p>";
     var rest = me.n - me.used;
     var q = me.q, qOut = !!(q && !q.perm && q.left <= 0);
-    var qLine = !q ? "" : q.perm === "gen" ? '<p class="or-q">🌟 你持有创世域名：<b>永久参加</b>，不消耗次数。</p>'
-      : q.perm === "old5" ? '<p class="or-q">🏅 你是老玩家（规则调整前已经自己注册并持有满 5 枚普通域名）：<b>永久参加</b>，不消耗次数。</p>'
-      : q.perm ? "" : '<p class="or-q">🎫 预测次数：你有 <b>' + Number(q.regs) + '</b> 个域名算次数，共 ' + Number(q.total) + ' 次，已用 ' + Number(q.used) + ' 次，<b>还剩 ' + Number(q.left) + ' 次</b>。<a href="' + REG + '">从这里再注册 1 个 = 多 ' + PER + ' 次 →</a>' + (qNote(q) ? '<br><small>' + qNote(q) + '。</small>' : "") + '</p>';
-    return '<p>你好，<b>' + esc(me.name || A.short(account)) + "</b>" + (me.gno ? ' <i class="or-gb">🌟 创世 #' + me.gno + "</i>" : me.vol >= me.need ? ' <i class="or-gb">💎 OTC 成交 ' + Number(me.vol).toLocaleString("en-US", { useGrouping: false }) + " DAI</i>" : "") + "！本轮你有 <b>" + me.n + "</b> 次预测机会（" + esc(me.tier) + (me.name ? "域名 " : " ") + me.base + " 次" + (me.bonus ? " + 今天 OTC 成交满 50 DAI 加 1 次" : "") + "），已用 <b>" + me.used + "</b> 次。</p>" + qLine +
-      (me.ps.length ? '<p class="or-mine">我的预测：' + me.ps.map(function (p) { return "<b>" + p + "</b>"; }).join("、") + "</p>" + (me.chain ? '<p class="or-chain on">🔗 ' + A.timeBJ(me.chain.at) + ' 已写进链上存证 · <a href="#/scan/' + me.chain.tx + '">在账本里看 ›</a></p>' : '<p class="or-chain"><button type="button" class="nm-sw" id="or-chain">🔗 把这些预测补写到链上（约 0.001 DAI）</button></p>') : "") +
-      decNote() + (rest > 0 ? '<div class="or-in"><input id="or-p" inputmode="decimal" placeholder="填 1 个价格，例如 ' + (RD === 4 ? "831.4625" : "831.462") + '" autocomplete="off"><button type="button" class="nm-go" id="or-go">🔗 上链预测</button></div>' +
-        '<p class="muted">还能预测 ' + rest + ' 次，多个价格用空格或逗号隔开。预测写进链上（0 元转账，Gas 约 0.001 DAI），<b>本站不收费</b>。<a href="#" id="or-sig">钱包没 DAI 付 Gas？用签名方式</a></p>' :
-        (qOut ? '<p class="nm-bad">预测次数用完了。<a href="' + REG + '">从这里再注册 1 个域名（5 DAI）= 再得 ' + PER + ' 次 →</a><br><small>批量注册（极速票）的域名不给预测次数。</small></p>' : '<p class="muted">本轮次数已用完' + (me.bonus ? "" : "；今天在 OTC 成交一笔满 50 DAI，可以再加 1 次") + "。</p>")) +
-      (me.ps.length ? '<button type="button" class="nm-sw" id="or-poster">📸 生成晒单海报</button>' : "") +
+    var badgeTxt = !q ? ("本轮可猜 " + me.n + " 次")
+      : q.perm === "gen" ? "🌟 创世域名 · 永久免费猜"
+      : q.perm === "old5" ? "🏅 老玩家 · 永久免费猜"
+      : ("🎫 剩余 " + Number(q.left) + " 次（共 " + Number(q.total) + " 次）");
+    var refInit = livePxV > 0 ? livePxV.toFixed(RD) : (data && data.funds && data.funds.px ? Number(data.funds.px).toFixed(RD) : "读取中…");
+    return '<div class="orv-me-bar">' +
+        '<div class="orv-me-id"><b>' + esc(me.name || A.short(account)) + "</b>" + (me.gno ? '<i class="or-gb">🌟 创世 #' + me.gno + "</i>" : "") + '<span class="orv-me-q">' + badgeTxt + "</span></div>" +
+        '<a class="orv-me-add" href="' + REG + '">+ 5 DAI 再加 ' + PER + " 次 →</a>" +
+      "</div>" +
+      (q && qNote(q) ? '<p class="muted orv-qnote">' + esc(qNote(q)) + "</p>" : "") +
+      (me.ps.length ? '<div class="orv-mine"><div><span>我的本轮预测：</span><b>' + me.ps.map(esc).join("、") + "</b></div><div class=\"orv-mine-acts\">" +
+        (me.chain ? '<a class="orv-tag-ok" href="#/scan/' + me.chain.tx + '">🔗 已上链存证 ›</a>' : '<button type="button" class="nm-sw" id="or-chain">🔗 补写链上存证</button>') +
+        '<button type="button" class="nm-sw" id="or-poster">📸 生成晒单海报</button></div></div>' : "") +
+      (rest > 0 ? '<div class="orv-input-box">' +
+          '<label class="orv-in-lb" for="or-p">✍️ 填一个精确到小数点后 <b>' + RD + ' 位</b>的价格（本轮还可猜 <b>' + rest + "</b> 次）</label>" +
+          '<div class="or-in orv-inrow"><input id="or-p" inputmode="decimal" placeholder="例如 ' + (RD === 4 ? "928.5231" : "928.523") + '" autocomplete="off"><button type="button" class="nm-go orv-submit" id="or-go">🔗 上链提交预测</button></div>' +
+          '<div class="orv-refbar"><span class="orv-reftxt">参考链上价 <b id="or-refpx">' + refInit + '</b></span><div class="orv-refbtns"><button type="button" class="orv-chip-btn" id="orv-fill-ref">填入</button><button type="button" class="orv-chip-btn" id="orv-sub1">' + (RD === 4 ? "−0.0001" : "−0.001") + '</button><button type="button" class="orv-chip-btn" id="orv-add1">' + (RD === 4 ? "+0.0001" : "+0.001") + '</button><button type="button" class="orv-chip-btn hi" id="orv-rand">🎲 随机末位</button></div></div>' +
+          '<p class="muted orv-in-foot">0 元转账写入链上（Gas 约 0.001 DAI，本站 0 收费）· <a href="#" id="or-sig">钱包没 DAI？改用 0 Gas 签名</a></p>' +
+        "</div>"
+        : (qOut ? '<div class="orv-refill"><b>🎫 预测次数已用完！</b><p>再买 1 个 .ailgns 域名（5 DAI），立得 <b>' + PER + ' 次</b>新机会，同时 <b>4.75 DAI</b> 直接注入本期奖池！</p><a class="orv-cta-buy" href="' + REG + '"><b>🌐 5 DAI 再买 1 个域名 · 立得 ' + PER + ' 次 →</b><small>原地弹窗注册 · 1 分钟搞定</small></a></div>'
+          : '<p class="muted">本轮 ' + me.n + ' 次机会已用完' + (me.bonus ? "，坐等今晚 21:00–22:00 揭晓！" : "；今天在 OTC 成交一笔满 50 DAI，可额外再加 1 次。") + "</p>")) +
       '<p class="muted or-st" id="or-st"></p><div id="or-img"></div>';
   }
 
@@ -661,19 +601,8 @@
     lis.forEach(function (li) { li._d = Math.abs(Math.round(Number(li.getAttribute("data-p")) * DS) - k); var d = li.querySelector(".or-d"); if (!d) { d = document.createElement("small"); d.className = "muted or-d"; li.querySelector(".or-px").insertAdjacentElement("afterend", d); } d.textContent = " 差 " + fq(li._d, DS); });
     lis.sort(function (a, b) { return a._d - b._d; }).forEach(function (li) { ol.appendChild(li); });
   }
-  // 📈 本轮实时排行：域名 + 预测价，按离当前链上价远近排，每 5 秒跟着价格刷新；人多时自动滚动
-  var livePxV = 0, liveRows = [], liveKey = "", liveAll = false;
-  // 现价旁边：如果按当前价揭晓，最能获奖的前 3 名（同时显示，价格每 5 秒变一次就跟着重排，名次变了闪一下）
-  var leadRows = [], leadKey = "";
-  function leadShow() {
-    var el = document.getElementById("or-lead");
-    if (!el || !leadRows.length) return;
-    var top = leadRows.slice(0, 3), key = top.map(function (r) { return r.name + r.p; }).join("|"), moved = leadKey && key !== leadKey;
-    leadKey = key;
-    el.innerHTML = '<div class="or-lh"><b>🏆 如果现在揭晓</b><span>最接近的 3 位</span></div>' + top.map(function (r, i) {
-      return '<div class="or-ldr r' + (i + 1) + (moved ? " moved" : "") + '"><i>' + (i + 1) + '</i><div class="or-ln"><b>' + esc(r.name) + '</b><small>预测 ' + r.p + '</small></div><em>差 ' + r.d + "</em></div>";
-    }).join("");
-  }
+  // 后台现价变量（仅用于输入框参考、开奖模拟与海报）
+  var livePxV = 0;
 
   // 本周期贡献榜：奖池 30% 给 OTC 手续费前 3 名
   /* 🎯 每日前三（站长 2026-11-13 定）：开始前是预告，开始后显示今晚每人多少、我是不是在冷却 */
@@ -696,18 +625,11 @@
       '<p class="muted">每周一到周日，本站 OTC 吃单付的手续费（成交额 1%，卡牌 3%）累计前 3 名，<b>周日晚揭晓时直接发</b>，不用等有人猜中大奖。奖金 = ' + (walletMode ? '<b>奖池钱包里现在实际有的钱</b>（约 ' + dai(total) + '）。按原来的算法是 ' + dai(b.want || 0) + '，但本周大奖两次被猜中，奖池已经清空发给了中奖人，钱包里没有这么多，所以<b>有多少发多少</b>；今晚奖池钱包里的钱先发贡献王，' : inflowMode ? '<b>本周新进奖池的钱的 ' + Math.round((b.rate || 0.15) * 100) + '%</b>（本周已进 ' + dai(b.base) + '，可分 ' + dai(total) + '；大奖池本身只进不出，只在有人猜中大奖时清空）' : '奖池 30%（现在约 ' + dai(total) + '；11 月 10 日起改为本周新进奖池的钱的 15%，大奖池只进不出）') + '按三人手续费占比分，<b>每人最多拿回自己手续费的 ' + cap + ' 倍</b>，多的留在奖池。<b>⚠️ 钱包必须绑定域名（设为主名字）才能拿贡献王奖励</b>，没绑的自动跳过、名额顺延。✔ 认证商家（累计成交 1 万 DAI 且 20 笔）以上才进榜；上周第一名本周最多算第二（连庄不连第一）；进榜的名字挂「🏆 本周贡献王」标志 7 天。' + (me ? " 你本周排第 <b>" + me.rank + "</b>，已付 " + dai(me.fee) + "。" : (d.me && d.me.a ? " 你本周还没有成交。" : "")) + '</p>' +
       '<p class="muted or-rulenote">📐 规则会随数据不断优化，以页面公布为准。</p></section>';
   }
-  function playersCard(d) {
-    liveRows = []; liveKey = "";
-    (d.players || []).forEach(function (g) { (g.ps || []).forEach(function (p) { liveRows.push({ name: g.name, p: p, m: Math.round(Number(p) * RS) }); }); });
-    if (!liveRows.length) return "";
-    return '<section class="card or-live"><div class="card-head"><h2>📈 ' + dayCn(d.round) + ' 实时排行</h2><span class="muted" id="or-lcnt">' + (d.players || []).length + " 人 · " + liveRows.length + ' 个预测</span></div>' +
-      '<p class="muted">按离<b>当前链上价</b>最近排序；最终以当晚 9–10 点随机一刻的价格揭晓。</p><div id="or-live"></div></section>';
-  }
   // 奖池数字滚动增加：从上次看到的数（第一次从 0）滚到现在的数
   var cntSeen = {};
   function countUp() {
     document.querySelectorAll(".or-cnt").forEach(function (el, k) {
-      var to = Number(el.getAttribute("data-to")) || 0, from = cntSeen[k] != null ? cntSeen[k] : 0, t0 = performance.now(), dur = from ? 900 : 1800;
+      var to = Number(el.getAttribute("data-to")) || 0, from = cntSeen[k] != null ? cntSeen[k] : 0, t0 = performance.now(), dur = from ? 900 : 1400;
       var dec = Number(el.getAttribute("data-dec")) || 0, fmt = function (v) { return dec ? (v / Math.pow(10, dec)).toFixed(dec) : v.toLocaleString("en-US", { useGrouping: false }); };
       cntSeen[k] = to;
       if (from === to) { el.textContent = fmt(to); return; }
@@ -717,24 +639,6 @@
         if (x < 1 && el.isConnected) requestAnimationFrame(step);
       })(t0);
     });
-  }
-  function liveRank() {
-    var box = document.getElementById("or-live");
-    if (!box || !liveRows.length || !livePxV) return;
-    var m = Math.round(livePxV * RS);
-    var rows = liveRows.slice().sort(function (a, b) { return Math.abs(a.m - m) - Math.abs(b.m - m); });
-    var key = m + ":" + rows.map(function (r) { return r.name + r.p; }).join("|");
-    leadRows = rows.slice(0, 5).map(function (r) { return { name: r.name, p: r.p, d: fq(Math.abs(r.m - m), RS) }; });
-    leadShow();
-    if (key === liveKey) return;
-    liveKey = key;
-    var li = function (r, i) { return '<li' + (i < 3 ? ' class="top"' : "") + '><span class="or-lr">' + (i + 1) + '</span><b>' + esc(r.name) + '</b><span class="or-lp"><small>预测价格</small>' + r.p + '</span><span class="or-lc"><small>差</small>' + fq(Math.abs(r.m - m), RS) + "</span></li>"; };
-    // 不滚动：上面高亮当前价，下面列最接近的 10 个，点「看全部」展开
-    box.innerHTML = '<div class="or-lnow"><small>当前价格</small><b>' + livePxV.toFixed(RD) + '</b><span>DAI</span></div>' +
-      '<div class="or-lwin"><ol>' + rows.slice(0, liveAll ? rows.length : 10).map(li).join("") + "</ol></div>" +
-      (rows.length > 10 ? '<button type="button" class="nm-more" id="or-lall">' + (liveAll ? "收起 ▲" : "看全部 " + rows.length + " 个 ▼") + "</button>" : "");
-    var la = document.getElementById("or-lall");
-    if (la) la.onclick = function () { liveAll = !liveAll; liveKey = ""; liveRank(); };
   }
   function resultCard(r, title) {
     // 奖池现在实际有多少：奖池钱包余额（AiLGNS 按现价折算），不用应得账
@@ -811,7 +715,7 @@
     var sky = document.getElementById("or-dmsky"); if (!sky) return;
     var el = document.createElement("div");
     el.className = "or-dmi" + (mine ? " mine" : "");
-    el.style.top = (6 + (dmLane++ % 4) * 24) + "px";
+    el.style.top = (8 + (dmLane++ % 2) * 30) + "px";
     el.innerHTML = "<b>" + esc(m.name) + "</b>：" + esc(m.txt);
     el.style.animationDuration = (5.5 + Math.random() * 2).toFixed(1) + "s"; // 快一点：6 秒左右飞完
     el.addEventListener("animationend", function () { el.remove(); });
@@ -1021,6 +925,42 @@
           });
       };
     });
+    var jp = document.getElementById("orv-jump-play");
+    if (jp) jp.onclick = function () {
+      var el = document.getElementById("or-play");
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      var inp = document.getElementById("or-p");
+      if (inp) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) {} }, 380);
+    };
+    var csPlay = document.getElementById("orv-cs");
+    if (csPlay) csPlay.onclick = function () { if (A.chatOpen) A.chatOpen("预言家怎么玩？"); };
+    var basePx = function () { return livePxV > 0 ? livePxV : Number((data && data.funds && data.funds.px) || 0); };
+    var pIn = document.getElementById("or-p");
+    var fillRef = document.getElementById("orv-fill-ref"), sub1 = document.getElementById("orv-sub1"), add1 = document.getElementById("orv-add1"), rndB = document.getElementById("orv-rand");
+    if (fillRef && pIn) fillRef.onclick = function () { var b = basePx(); if (b > 0) { pIn.value = b.toFixed(RD); pIn.focus(); } };
+    var bump = function (stepInt) {
+      if (!pIn) return;
+      var scale = Math.pow(10, RD);
+      var cur = Number(String(pIn.value || "").trim());
+      if (!(Number.isFinite(cur) && cur > 0)) cur = basePx();
+      if (!(Number.isFinite(cur) && cur > 0)) return;
+      var nextInt = Math.max(1, Math.round(cur * scale) + stepInt);
+      pIn.value = (nextInt / scale).toFixed(RD);
+      pIn.focus();
+    };
+    if (sub1) sub1.onclick = function () { bump(-1); };
+    if (add1) add1.onclick = function () { bump(1); };
+    if (rndB && pIn) rndB.onclick = function () {
+      var scale = Math.pow(10, RD), cur = Number(String(pIn.value || "").trim());
+      var b = Number.isFinite(cur) && cur > 0 ? cur : basePx();
+      if (!(Number.isFinite(b) && b > 0)) return;
+      // 保留整数与高位小数，仅随机替换最后 2 位小数（RD=3 时替换末 1 位），与「随机末位」文案严格一致
+      var span = RD >= 4 ? 100 : 10;
+      var head = Math.floor(Math.round(b * scale) / span) * span;
+      var tail = Math.floor(Math.random() * span);
+      pIn.value = (Math.max(1, head + tail) / scale).toFixed(RD);
+      pIn.focus();
+    };
     var c = document.getElementById("or-conn");
     if (c) c.onclick = function () { connect().then(function () { load(rid); }, function (e) { A.errTip(e.message || String(e), c); }); };
     var go = document.getElementById("or-go"), st = document.getElementById("or-st");
