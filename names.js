@@ -1234,7 +1234,7 @@
     if (bc && A.genesisBurn && A.genesisBurn.full) {
       A.genesisBurn.full(bc);
       if (typeof MutationObserver === "function") {
-        var mo = new MutationObserver(function () { if (r0 !== activeRid) { mo.disconnect(); return; } syncBurnKpi(); });
+        var mo = new MutationObserver(function () { if (r0 !== activeRid || (A.isCurrent && !A.isCurrent(r0))) { mo.disconnect(); return; } syncBurnKpi(); });
         mo.observe(bc, { childList: true, subtree: true, characterData: true });
       }
     }

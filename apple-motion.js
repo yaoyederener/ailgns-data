@@ -24,11 +24,13 @@
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
-  // 2. 路由切换 Apple Push-Fade 动效（仅合成层，快速连点自动防抖，不堆积重排与定时器）
+  // 2. 路由切换 Apple Push-Fade 动效（仅合成层，快速连点自动防抖；手机触控端跳过整页同步回流与 transform 动画防钱包 WebView 卡死）
   var routeTimer = 0, routeRaf = 0, segT1 = 0, segT2 = 0;
+  var coarseMQ = window.matchMedia && window.matchMedia("(pointer: coarse)");
+  function isCoarse() { return !!(coarseMQ && coarseMQ.matches); }
   function playRouteIn() {
     try {
-      if (reduced()) return;
+      if (reduced() || isCoarse()) return;
       var app = document.getElementById("app");
       if (!app) return;
       app.classList.remove("ap-route-in");

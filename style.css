@@ -1100,6 +1100,7 @@ a.play-game:hover { text-decoration: none; border-color: var(--soft-line); backg
 }
 
 .dw { position: fixed; inset: 0; z-index: 60; }
+.dw:not(.in) { pointer-events: none; }
 .dw[hidden] { display: none; }
 .dw-mask { position: absolute; inset: 0; background: rgba(24, 17, 44, .43); opacity: 0; transition: opacity .2s; }
 .dw-panel { position: absolute; top: 0; bottom: 0; left: 0; width: min(372px, 88vw); background: #fff; border-radius: 0 22px 22px 0; box-shadow: 18px 0 70px rgba(25, 24, 57, .14);
@@ -12834,34 +12835,38 @@ html.ap-ui.night .of-tabs .ap-seg-thumb {
   background: var(--grad-dot);
 }
 
-/* 8. iOS 风格「☰ 更多」抽屉菜单 + App Library 圆角图标错峰入场 + 去除逐帧重绘阴影脉冲 */
+/* 8. iOS 风格「☰ 更多」抽屉菜单 + App Library 圆角图标错峰入场（去掉双层嵌套模糊与常驻 will-change，防荣耀/OKX 等安卓钱包 WebView 合成器卡死，工单 #1247） */
 html.ap-ui .dw {
   height: 100dvh;
 }
 html.ap-ui .dw-mask {
-  background: rgba(20, 14, 42, .36);
+  background: rgba(20, 14, 42, .38);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
-  transition: opacity 260ms var(--ease-ios-sheet);
+  transition: opacity 220ms var(--ease-ios-sheet);
 }
 html.ap-ui .dw-panel {
   height: 100dvh;
-  background: rgba(246, 245, 252, .9);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-right: 1px solid rgba(255, 255, 255, .65);
+  background: rgba(247, 246, 253, .97);
+  border-right: 1px solid rgba(255, 255, 255, .75);
   border-radius: 0 26px 26px 0;
   box-shadow: 24px 0 64px -16px rgba(25, 24, 57, .24);
   transform: translate3d(-104%, 0, 0);
-  transition: transform 210ms var(--ease-apple);
-  will-change: transform;
+  transition: transform 200ms var(--ease-apple);
+}
+@media (pointer: coarse) {
+  html.ap-ui .dw-mask {
+    background: rgba(20, 14, 42, .44);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 html.ap-ui .dw.in .dw-panel {
   transform: translate3d(0, 0, 0);
-  transition: transform 380ms var(--ease-ios-sheet);
+  transition: transform 320ms var(--ease-ios-sheet);
 }
 html.ap-ui.night .dw-panel {
-  background: rgba(24, 21, 42, .92);
+  background: rgba(24, 21, 42, .97);
   border-right-color: rgba(167, 139, 250, .14);
 }
 html.ap-ui .dw-body {

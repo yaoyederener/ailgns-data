@@ -10456,5 +10456,11 @@
   "享 541 分账 50% 净收益 · 0 平台抽成 · 自动跨池撮合": "Earn 50% net yield (541 split) · 0% platform fee · Auto cross-pool matching",
   "541 分账享 50% 净收益": "50% Net Yield (541 Split)",
   "0 平台抽成": "0% Platform Fee",
-  "自动跨池撮合": "Auto Cross-Pool Match"
+  "自动跨池撮合": "Auto Cross-Pool Match",
+  "AiLGNS 复利年化": "AiLGNS Compound APY",
+  "复利年化": "Compound APY",
+  "综合复利年化约": "Blended APY ~",
+  "续期 1 年滚投复利": "Est. 1-Year Compounded",
+  "不复投单利": "Simple (no compound)",
+  "单利年化": "Simple APR"
 }

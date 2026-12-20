@@ -753,8 +753,10 @@
   window.addEventListener("ail:fresh", function (e) { if (e.detail && e.detail.changed) softRedraw(3000); });
   window.addEventListener("ail:neterr", function () { setTimeout(function () { softRedraw(25000); }, 3000); });
   window.addEventListener("hashchange", function () { redrew = false; });
+  var lastRouteHash = null, lastRouteAt = 0;
   function route() {
     var id = ++renderId; routeAt = Date.now();
+    lastRouteHash = location.hash || ""; lastRouteAt = routeAt;
     var parts = location.hash.replace(/^#\/?/, "").split("/");
     var extra = window.AIL.pages;
     var tab = parts[0] || "otc", a = (parts[1] || "").toLowerCase();
@@ -1697,7 +1699,16 @@
       })();
       // 自动刷新带的 ?v=…（和修复记号 fx=1）、渠道参数 ?from= / ?utm_source= 加载完就从地址栏抹掉，复制出去只剩 https://ailgns.dev/#/页面
       if (/[?&](v|from|utm_source|fx)=/.test(location.search)) { try { var sp = new URLSearchParams(location.search); sp.delete("v"); sp.delete("from"); sp.delete("utm_source"); sp.delete("fx"); var rest = sp.toString(); history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash); } catch (x) { /* 忽略 */ } } // 只抹掉 v/from/utm_source，别把 chat= / full= 一起抹了
-      window.addEventListener("hashchange", route); route();
+      function onHashRoute() {
+        var curH = location.hash || "";
+        if (curH === lastRouteHash && Date.now() - lastRouteAt < 80) return;
+        route();
+      }
+      window.addEventListener("hashchange", onHashRoute);
+      window.addEventListener("popstate", function () {
+        if ((location.hash || "") !== lastRouteHash) route();
+      });
+      route();
       setTimeout(prefetchAll, 5000);
       freshCheck("open"); freshWatch();
     }
