@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-20",
-    "h": "96e2fd1f632100f51a2e4f31dd8ee7310098d05258a02b58539a1d66a6773b2c"
+    "h": "96e267aa73ee3d71ec6f50e2cc8e1c219b7ae7873f083b8c261aa28281453fe0"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -54,6 +54,10 @@
   "/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-12",
     "h": "9564c9f13676d75046b1ed232ef0e0073c63cbe33673560a151467f0a165ec7e"
+  },
+  "/reference/en/ailgns-lending-p2p-collateral-dai-guide/": {
+    "d": "2026-12-20",
+    "h": "93031cdd23a048fbca4d5b8992f25ef4ee2c3a6b014abab4c3dd9c9ba1fdc454"
   },
   "/reference/en/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-15",
@@ -192,8 +196,8 @@
     "h": "de2f855ab4c34cddd7fa5d5c85a17a070ceea4305432a2f9c754bb954c3683c9"
   },
   "/reference/en/glgns-flgns-otc-trading-lending-guide/": {
-    "d": "2026-12-18",
-    "h": "bf7de0962a47b2213721e649acf9b1be05370258552aa86def6479aaa557986a"
+    "d": "2026-12-20",
+    "h": "e4ac3c359a5443b784ef84fea5f83660afa03b2dbbbf23257c23fe86f8ba547b"
   },
   "/reference/en/how-to-buy-sell-ailgns/": {
     "d": "2026-12-13",
@@ -341,7 +345,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-20",
-    "h": "2279915e70c3b6d6959bc2d0ea2665b3e06d6a00b9b3cf4c2c7cb4f90dba92d1"
+    "h": "11aa3047dfc0823046b8877463ef351382cf64589929da3bdacfe54f080f20d6"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -390,6 +394,10 @@
   "/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-12",
     "h": "e4d4adb190385be3307d887c45575753bb2b9e1e7fa15f7dadf95f74f4472f23"
+  },
+  "/reference/hi/ailgns-lending-p2p-collateral-dai-guide/": {
+    "d": "2026-12-20",
+    "h": "eeeb2beb210250c1a2518c91a405b1c412954394ae20b4736cf79c76db991dd9"
   },
   "/reference/hi/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-15",
@@ -516,8 +524,8 @@
     "h": "3e2e71824627c23b6d3d517baa56895d2d858a365d0b56712999ba5aa4e2998d"
   },
   "/reference/hi/glgns-flgns-otc-trading-lending-guide/": {
-    "d": "2026-12-18",
-    "h": "fd735e9cb75073091f884ea7231611e68e23885bcb3c12ee80c21d855bb39dc9"
+    "d": "2026-12-20",
+    "h": "2961eac141ac5c7d429087f2ce0c1842fd62888ee952f3853e85a27b407c564c"
   },
   "/reference/hi/how-to-buy-sell-ailgns/": {
     "d": "2026-12-13",
@@ -653,7 +661,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-20",
-    "h": "7fe4de8c03a36edc9fe8b8592192dda5320421a292e85c7ea970fd0ead70b796"
+    "h": "16b1cf458a2249571687dc9cd187cd19504bc9f43f316d4263fb13eb854340cd"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -702,6 +710,10 @@
   "/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-12",
     "h": "658cf4640d29f53435f97b836fdc7c3c7c424c8dbf8d9517a49f31e7becedcb8"
+  },
+  "/reference/ko/ailgns-lending-p2p-collateral-dai-guide/": {
+    "d": "2026-12-20",
+    "h": "bd7e10074e27fc07d5e616741366f7350238e2502b12e5f51e5e5603bcc4f301"
   },
   "/reference/ko/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-15",
@@ -828,8 +840,8 @@
     "h": "de2ef63d2bce22495fdae123c7fbc62de1bfa69c8316b1d2be14a6e77fd69f0f"
   },
   "/reference/ko/glgns-flgns-otc-trading-lending-guide/": {
-    "d": "2026-12-18",
-    "h": "39ecbc3a4420da0d539d6e7930e1f69aafa0f9fa6e79fad9bf2a97e7c532c2fb"
+    "d": "2026-12-20",
+    "h": "06e26b13fae6ff43f14006a98707931a304cdd9884ee02220bbb79885a52db1a"
   },
   "/reference/ko/how-to-buy-sell-ailgns/": {
     "d": "2026-12-13",
@@ -965,7 +977,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-20",
-    "h": "6b17ebead10e10b419b8084a4555d27d0af3ad345d58cefebcbe2afef6746768"
+    "h": "a7d19f039c41994d49d61b980ad1e822400c84c036db39ce2613d5db080fbe7f"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -1014,6 +1026,10 @@
   "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
     "d": "2026-12-12",
     "h": "dd8cecb8521457ffaf7ca516f099bb013884edaebd56216ae78c0cb0f97633fb"
+  },
+  "/reference/zh/ailgns-lending-p2p-collateral-dai-guide/": {
+    "d": "2026-12-20",
+    "h": "ccce23cac3cdb077d128f4871cd401263cf7d4dccdfc431e2e5f196543d09f5e"
   },
   "/reference/zh/ailgns-lp-match-single-token-carpool-guide/": {
     "d": "2026-12-15",
@@ -1152,8 +1168,8 @@
     "h": "088abfba872af99dfc53cb2226eafd39dc22a92e2dfbcd85311310c7b35463a9"
   },
   "/reference/zh/glgns-flgns-otc-trading-lending-guide/": {
-    "d": "2026-12-18",
-    "h": "46aaf8ec175eebd903ba8eb01ffcf54a38094292a5f3bf8c8309d122a4031a03"
+    "d": "2026-12-20",
+    "h": "a9119a418d112ffc6bf8a890c8f627e7afe934ded69d9dfa57fc7bf2e3626a31"
   },
   "/reference/zh/how-to-buy-sell-ailgns/": {
     "d": "2026-12-13",

@@ -1,16 +1,16 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-20T05:03:49Z",
+  "updated_utc": "2026-12-20T17:03:30Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2167,
+    "total_unique_keywords": 2182,
     "by_lang": {
-      "zh": 1497,
-      "en": 454,
-      "ko": 132,
-      "hi": 84
+      "zh": 1505,
+      "en": 458,
+      "ko": 134,
+      "hi": 85
     },
-    "existing_reference_slugs": 84,
+    "existing_reference_slugs": 85,
     "faq_questions": 120,
     "covered_clusters": 43,
     "pending_clusters": 0,
@@ -1413,6 +1413,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns crypto loan kya hai",
+      "lang": "en",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns customer care kaise contact kare",
       "lang": "en",
       "slug": "ailgns-support-contact-ticket-feedback-progress",
@@ -1550,10 +1557,9 @@
     {
       "keyword": "ailgns lending guide",
       "lang": "en",
-      "slug": "glgns-flgns-otc-trading-lending-guide",
-      "url": "https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/",
-      "source": "product_cluster",
-      "status": "covered"
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns lgns lp",
@@ -1739,6 +1745,13 @@
       "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS P2P Collateral Lending (#/lend): Borrow DAI with AiLGNS, LGNS or gLGNS, 1% Fee and Zero Price Liquidation",
+      "lang": "en",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns p2p dai lending",
@@ -2266,6 +2279,13 @@
       "status": "covered"
     },
     {
+      "keyword": "anubis p2p crypto loan",
+      "lang": "en",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "anubis revoke approval",
       "lang": "en",
       "slug": "revoke-suspicious-token-approvals-anubis-security",
@@ -2703,6 +2723,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "borrow dai with lgns ailgns",
+      "lang": "en",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "brett",
@@ -4498,6 +4525,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS P2P कोलैटरल लेंडिंग (#/lend) गाइड: AiLGNS, LGNS या gLGNS से DAI उधार, 1% शुल्क और ज़ीरो प्राइस लिक्विडेशन",
+      "lang": "hi",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS VIP मेंबर सेंटर (#/member), टीम व टर्बाइन प्रदर्शन (#/tgrowth) और पूल फ्लो (#/flows) गाइड",
       "lang": "hi",
       "slug": "ailgns-vip-member-team-tools-guide",
@@ -5135,6 +5169,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "AiLGNS P2P 담보 대출(#/lend) 완벽 가이드: AiLGNS·LGNS·gLGNS 담보 DAI 대출, 1% 수수료 및 무청산 규칙",
+      "lang": "ko",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns vip 멤버십 팀 조회",
       "lang": "ko",
       "slug": "ailgns-vip-member-team-tools-guide",
@@ -5540,6 +5581,13 @@
       "slug": "origindefi-io-price-value-tracker",
       "url": "https://ailgns.dev/reference/ko/origindefi-io-price-value-tracker/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "lgns 담보 dai 대출",
+      "lang": "ko",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "lgns 코인 가격",
@@ -6272,6 +6320,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "ailgns 不清算借贷",
+      "lang": "zh",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns 主名字",
       "lang": "zh",
       "slug": "ailgns-web3-domain-identity-and-airdrop",
@@ -6320,6 +6375,13 @@
       "url": "https://ailgns.dev/reference/zh/",
       "source": "seed",
       "status": "seed"
+    },
+    {
+      "keyword": "ailgns 借贷",
+      "lang": "zh",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns 免费空投",
@@ -6587,6 +6649,13 @@
       "slug": "ailgns-app-download-install-add-to-home-screen",
       "url": "https://ailgns.dev/reference/zh/ailgns-app-download-install-add-to-home-screen/",
       "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS 点对点抵押借贷（#/lend）全解：押 AiLGNS / LGNS / gLGNS 借 DAI、1% 手续费与不清算规则",
+      "lang": "zh",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_topic_title"
     },
     {
       "keyword": "ailgns 热点盘口",
@@ -7157,6 +7226,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "anubis 链点对点借贷",
+      "lang": "zh",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "Anubis 链钱包里的 DAI 为什么转不出去？添加可转账 DAI 合约（0x83fd...de14）就能转",
       "lang": "zh",
       "slug": "fix-anubis-dai-cannot-transfer-wallet",
@@ -7564,6 +7640,13 @@
       "lang": "zh",
       "slug": "lgns-coin-price-india-inr-guide",
       "url": "https://ailgns.dev/reference/zh/lgns-coin-price-india-inr-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "lgns 抵押借 dai",
+      "lang": "zh",
+      "slug": "ailgns-lending-p2p-collateral-dai-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -8401,6 +8484,13 @@
     },
     {
       "keyword": "一键发币",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "一键挂单",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -12556,6 +12646,20 @@
     },
     {
       "keyword": "挂单有效期多久？",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "挂错",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "挂错价",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",

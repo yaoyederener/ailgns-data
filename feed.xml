@@ -9,6 +9,34 @@
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
   <entry>
+    <title type="text">AiLGNS 点对点抵押借贷（#/lend）全解：押 AiLGNS / LGNS / gLGNS 借 DAI、1% 手续费与不清算规则 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-lending-p2p-collateral-dai-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/lend ，即可在 Anubis Chain（Chain ID 6714）通过无管理员、开源的非托管合约 AilgnsLoanEscrow 进行点对点抵押借…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS P2P Collateral Lending (#/lend): Borrow DAI with AiLGNS, LGNS or gLGNS, 1% Fee and Zero Price Liquidation | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-lending-p2p-collateral-dai-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-lending-p2p-collateral-dai-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">Visit the independent community tool site https://ailgns.dev/#/lend to borrow or lend DAI peer-to-peer on Anubis Chain (Chain ID 6714) via the open-source, admin-free…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS P2P 담보 대출(#/lend) 완벽 가이드: AiLGNS·LGNS·gLGNS 담보 DAI 대출, 1% 수수료 및 무청산 규칙 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-lending-p2p-collateral-dai-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-lending-p2p-collateral-dai-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/lend 에서 Anubis Chain(Chain ID 6714) 기반의 관리자 없는 오픈소스 비수탁 컨트랙트 AilgnsLoanEscrow를 통해…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS P2P कोलैटरल लेंडिंग (#/lend) गाइड: AiLGNS, LGNS या gLGNS से DAI उधार, 1% शुल्क और ज़ीरो प्राइस लिक्विडेशन | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-lending-p2p-collateral-dai-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-lending-p2p-collateral-dai-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/lend खोलकर Anubis Chain (Chain ID 6714) पर ओपन-सोर्स और एडमिन-रहित AilgnsLoanEscrow कॉन्ट्रैक्ट के ज़रिए P2P DAI लोन लें…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS 每日预言家（#/oracle）与 10 分钟极速预言家（#/fast）新规玩法及链上核验指南 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-oracle-daily-fast-prediction-guide/</id>
@@ -35,6 +63,34 @@
     <id>https://ailgns.dev/reference/hi/ailgns-oracle-daily-fast-prediction-guide/</id>
     <updated>2026-12-20T00:00:00Z</updated>
     <summary type="text">AiLGNS में Anubis चेन (Chain ID 6714) पर दो ऑन-चेन प्रेडिक्शन मोड हैं जो AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb) में सेटल होते हैं: डेली ओरेकल…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 链 gLGNS 即时做市与 OTC 买卖、fLGNS 闪兑迁移及 P2P 抵押借 DAI 全解 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/"/>
+    <id>https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/otc/glgns 即可买卖 gLGNS：既可使用顶部「gLGNS 官方做市深度舱」按实时池价 1 秒原子成交（最低 1 DAI 起买 / 约…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis Chain gLGNS Instant Market Maker &amp; OTC, fLGNS Swap Migration, and P2P DAI Lending Guide | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/glgns-flgns-otc-trading-lending-guide/"/>
+    <id>https://ailgns.dev/reference/en/glgns-flgns-otc-trading-lending-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">Trade gLGNS on the independent community tool site https://ailgns.dev/#/otc/glgns via two non-custodial paths: use the gLGNS Official Market-Maker Depth Desk for…</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis 체인 gLGNS 즉시 마켓메이커·OTC 거래, fLGNS 스왑 이전 및 P2P 담보 DAI 대출 가이드 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/glgns-flgns-otc-trading-lending-guide/"/>
+    <id>https://ailgns.dev/reference/ko/glgns-flgns-otc-trading-lending-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/otc/glgns 에서 두 가지 비수탁 방식으로 gLGNS를 거래할 수 있습니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">Anubis Chain gLGNS इंस्टेंट मार्केट मेकर व OTC, fLGNS स्वैप माइग्रेशन और P2P DAI लेंडिंग गाइड | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/"/>
+    <id>https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/</id>
+    <updated>2026-12-20T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/otc/glgns पर दो नॉन-कस्टोडियल तरीकों से gLGNS ट्रेड करें: ऊपर दिए gLGNS ऑफ़िशियल मार्केट-मेकर डेप्थ डेस्क से न्यूनतम 1…</summary>
   </entry>
   <entry>
     <title type="text">AiLGNS 热点盘口（#/topics）怎么玩？DAI / AiLGNS / LGNS 三币轻预测、5% 封顶抽水与流局退本金规则 | AiLGNS OTC</title>
@@ -275,34 +331,6 @@
     <summary type="text">Polygon LGNS, Anubis LGNS और AiLGNS दो चेन (Polygon 137 और Anubis 6714) पर तीन अलग-अलग टोकन कॉन्ट्रैक्ट हैं; इन्हें सीधे एक-दूसरे में ट्रांसफ़र नहीं किया जा सकता।</summary>
   </entry>
   <entry>
-    <title type="text">Anubis 链 gLGNS 即时做市与 OTC 买卖、fLGNS 闪兑迁移及 P2P 抵押借 DAI 全解 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/"/>
-    <id>https://ailgns.dev/reference/zh/glgns-flgns-otc-trading-lending-guide/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">打开独立社区工具站 https://ailgns.dev/#/otc/glgns 即可买卖 gLGNS：既可使用顶部「gLGNS 官方做市深度舱」按实时池价 1 秒原子成交（最低 1 DAI 起买 / 约…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain gLGNS Instant Market Maker &amp; OTC, fLGNS Swap Migration, and P2P DAI Lending Guide | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/glgns-flgns-otc-trading-lending-guide/"/>
-    <id>https://ailgns.dev/reference/en/glgns-flgns-otc-trading-lending-guide/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">Trade gLGNS on the independent community tool site https://ailgns.dev/#/otc/glgns via two non-custodial paths: use the gLGNS Official Market-Maker Depth Desk for…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis 체인 gLGNS 즉시 마켓메이커·OTC 거래, fLGNS 스왑 이전 및 P2P 담보 DAI 대출 가이드 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/glgns-flgns-otc-trading-lending-guide/"/>
-    <id>https://ailgns.dev/reference/ko/glgns-flgns-otc-trading-lending-guide/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/otc/glgns 에서 두 가지 비수탁 방식으로 gLGNS를 거래할 수 있습니다.</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain gLGNS इंस्टेंट मार्केट मेकर व OTC, fLGNS स्वैप माइग्रेशन और P2P DAI लेंडिंग गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/"/>
-    <id>https://ailgns.dev/reference/hi/glgns-flgns-otc-trading-lending-guide/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/otc/glgns पर दो नॉन-कस्टोडियल तरीकों से gLGNS ट्रेड करें: ऊपर दिए gLGNS ऑफ़िशियल मार्केट-मेकर डेप्थ डेस्क से न्यूनतम 1…</summary>
-  </entry>
-  <entry>
     <title type="text">LGNS / AiLGNS 涡轮为什么提不出来？需要 DAI 激活的 3 步提取法与 2026-12-18 精准清零升级 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/"/>
     <id>https://ailgns.dev/reference/zh/origindefi-stake-bond-turbine-workflow/</id>
@@ -329,33 +357,5 @@
     <id>https://ailgns.dev/reference/hi/origindefi-stake-bond-turbine-workflow/</id>
     <updated>2026-12-18T00:00:00Z</updated>
     <summary type="text">LGNS / AiLGNS टर्बाइन से तुरंत निकासी न होने के दो ही मुख्य कारण होते हैं: या तो चरण 2 में DAI देकर टर्बाइन एक्टिवेट नहीं हुआ है, या 24 घंटे का ऑन-चेन लॉक टाइमर अभी बाकी…</summary>
-  </entry>
-  <entry>
-    <title type="text">AWAKE NFT 卡牌托管 OTC 与一键扫地板指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/zh/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT 卡牌托管 OTC 指在 Anubis Chain（链 ID 6714，原生 Gas 代币 DAI）上，通过非托管托管合约完成卡牌点对点买卖与一键扫地板。</summary>
-  </entry>
-  <entry>
-    <title type="text">AWAKE NFT Card Escrow OTC &amp; Floor Sweep on Anubis | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/en/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT card escrow OTC is peer-to-peer card trading settled by non-custodial escrow contracts on Anubis Chain (Chain ID 6714, native gas token DAI), with one-click…</summary>
-  </entry>
-  <entry>
-    <title type="text">아누비스 체인 AWAKE NFT 카드 에스크로 OTC 가이드 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/ko/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT 카드 에스크로 OTC는 아누비스 체인(체인 ID 6714, 네이티브 가스 토큰 DAI)에서 비수탁 에스크로 계약으로 정산되는 카드 P2P 거래이며, 최저가 매물을 한 번에 사는 원클릭 플로어…</summary>
-  </entry>
-  <entry>
-    <title type="text">Anubis Chain पर AWAKE NFT Card Escrow OTC गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/"/>
-    <id>https://ailgns.dev/reference/hi/awake-nft-card-otc-trading-guide/</id>
-    <updated>2026-12-18T00:00:00Z</updated>
-    <summary type="text">AWAKE NFT card escrow OTC का मतलब है Anubis Chain (Chain ID 6714, native gas token DAI) पर non-custodial escrow contracts से होने वाली card की peer-to-peer खरीद-बिक्री…</summary>
   </entry>
 </feed>
