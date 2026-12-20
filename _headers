@@ -32,6 +32,15 @@
   Content-Security-Policy: sandbox allow-scripts allow-pointer-lock; default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
+  X-Robots-Tag: noindex, nofollow
+
+# 内部预览文档不参与搜索引擎网页索引
+/docs/*
+  X-Robots-Tag: noindex, nofollow
+/genesis-preview
+  X-Robots-Tag: noindex, nofollow
+/genesis-preview.html
+  X-Robots-Tag: noindex, nofollow
 
 # 脚本和样式都带版本号（?v=…），改了就换版本号，手机可以缓存，再次打开不用重下。
 # 2026-12-02 起只缓存 1 天、去掉 immutable（以前是一年 + immutable）：Cloudflare Pages 不看 ?v=，发版那一两分钟里还没换新的服务器
@@ -79,45 +88,58 @@
 # ===== 后端 GEO/AEO 机器可读文件（2026-12-07）=====
 # 这些文件没有前台入口，只给 ChatGPT / Perplexity / Claude / Gemini / Grok / 豆包 / DeepSeek / 百度 / 夸克等 AI 爬虫读取。
 # 允许浏览器里的 AI 插件 / Agent 直接跨域读取，避免被 CORS 拦住；短缓存让内容更新尽快生效。
+# 统一加 X-Robots-Tag: noindex：不阻挡任何 AI 爬虫抓取（robots.txt 全开 Allow: /），仅告知搜索引擎勿将纯文本/JSON 机器文件当作普通网页编入索引，避免触发「重复网页，用户未选定规范网页」。
 /llms.txt
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Robots-Tag: noindex
 /llms-zh.txt
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Robots-Tag: noindex
 /llms-en.txt
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Robots-Tag: noindex
 /llms-ko.txt
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Robots-Tag: noindex
 /llms-hi.txt
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Robots-Tag: noindex
 /llms-full.txt
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Robots-Tag: noindex
 /.well-known/llms.txt
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
   Content-Type: text/plain; charset=utf-8
+  X-Robots-Tag: noindex
 /ai-index.json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Robots-Tag: noindex
 /aeo-answers.json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Robots-Tag: noindex
 /keywords.json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
+  X-Robots-Tag: noindex
 /schema-graph.jsonld
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
   Content-Type: application/ld+json; charset=utf-8
+  X-Robots-Tag: noindex
 /ai.txt
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300
   Content-Type: text/plain; charset=utf-8
+  X-Robots-Tag: noindex
 /feed.xml
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=300

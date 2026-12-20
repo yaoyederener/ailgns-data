@@ -148,19 +148,11 @@
 
   var LANG = PAGE_LANG;
   try {
+    // 严格遵守 Google 多语种 SEO 规范：不基于 navigator.language/地区对已有 hreflang 的独立语种 URL 做自动 location.replace 重定向，
+    // 避免英文爬虫访问 /play/<slug>/ 中文页时被强跳至 /play/en/<slug>/ 触发「站点地图网页会自动重定向」；
+    // 仅在中文页原地支持已选繁体显示，其余语种由页面右上角语言切换栏与 <link rel="alternate" hreflang=...> 正常承接。
     var savedL = localStorage.getItem("ail:lang");
-    if (PAGE_LANG === "zh") {
-      var want = savedL || guessLang();
-      if (want === "hant") LANG = "hant";
-      else if ((want === "en" || want === "ko" || want === "hi") && !/[?&]noredir=1/.test(location.search)) {
-        // 如果从默认中文入口进，且设备属于海外地区，平滑切到对应 SEO 静态语种页（仅当目录页或游戏页匹配时）
-        var targetPath = PAGE === "game" && SLUG ? "/play/" + want + "/" + SLUG + "/" : "/play/" + want + "/";
-        if (location.pathname !== targetPath) {
-          location.replace(targetPath);
-          return;
-        }
-      }
-    }
+    if (PAGE_LANG === "zh" && savedL === "hant") LANG = "hant";
   } catch (e) {}
 
   function T(k, rep) {
@@ -371,7 +363,7 @@
       var nl = b.getAttribute("data-l");
       try { localStorage.setItem("ail:lang", nl); } catch (err) {}
       if (nl === "zh" || nl === "hant") {
-        var dest = PAGE === "game" && SLUG ? "/play/" + SLUG + "/?noredir=1" : "/play/?noredir=1";
+        var dest = PAGE === "game" && SLUG ? "/play/" + SLUG + "/" : "/play/";
         location.href = dest;
       } else {
         var dest2 = PAGE === "game" && SLUG ? "/play/" + nl + "/" + SLUG + "/" : "/play/" + nl + "/";
