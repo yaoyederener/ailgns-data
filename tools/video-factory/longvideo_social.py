@@ -211,6 +211,7 @@ def load_social_config() -> dict:
             try:
                 td = json.loads(tp.read_text(encoding="utf-8"))
                 cfg["tg_channels"] = td.get("channels") or {}
+                cfg["tg_extra_groups"] = td.get("extra_groups") or {}
                 if td.get("bot_token"):
                     cfg["TG_PUB_BOT_TOKEN"] = str(td["bot_token"]).strip()
                     if not cfg.get("TG_BOT_TOKEN"):
@@ -1194,6 +1195,92 @@ def publish_telegram_channel(lang: str, lang_info: dict, clip_meta: dict, cfg: d
     return {"url": post_url, "message_id": msg_id, "channel": ch.get("handle") or str(chat_id)}
 
 
+def build_tg_group_x_caption(lang_info: dict, clip_meta: dict, from_tag: str = "tg_zh_grp1") -> str:
+    """按 X 中文爆款推文格式构建主电报中文大群文案（仅发中文高光片 + YouTube 完整版链接 + 官网 + 邀请链接）"""
+    yt_info = lang_info.get("youtube") or {}
+    vid = yt_info.get("video_id") or ""
+    yt_short = f"https://youtu.be/{vid}" if vid else (yt_info.get("url") or "")
+    raw_hook = str(lang_info.get("seo_title") or "").strip()
+    take = str(clip_meta.get("takeaway") or "").strip()
+
+    head_lines = [f"🔥 {raw_hook}"] if raw_hook else []
+    if take and take not in raw_hook:
+        head_lines.append(f"💎 {take}")
+
+    tail_lines = []
+    if yt_short:
+        tail_lines.append(f"▶️ 完整版：{yt_short}")
+    tail_lines.append(f"🌐 官网：{SITE_URL}/?from={from_tag}")
+    tail_lines.append(f"🔗 邀请：{INVITE_URL}")
+    tail_lines.append("#AiLGNS #Anubis公链 #LGNS")
+
+    tail = "\n".join(tail_lines)
+    head = "\n".join(head_lines).strip()
+    max_head = max(40, 1000 - len("\n\n" + tail))
+    if len(head) > max_head:
+        head = head[: max_head - 1].rstrip(" ,.;:-|，。；：") + "…"
+    text = f"{head}\n\n{tail}" if head else tail
+    text = re.sub(r"\n{3,}", "\n\n", text).strip()
+    return text[:1000]
+
+
+def publish_telegram_group(grp: dict, lang_info: dict, clip_meta: dict, cfg: dict) -> dict:
+    """向主电报中文大群发送中文原声高光视频（文案完全按 X 格式 + 带完整版链接与快捷按钮）"""
+    token = cfg.get("TG_PUB_BOT_TOKEN") or cfg.get("TG_BOT_TOKEN") or ""
+    chat_id = grp.get("id") or grp.get("handle")
+    if not token or not chat_id:
+        raise RuntimeError(f"缺少 Telegram 中文大群配置或 Bot Token: {grp}")
+
+    from_tag = str(grp.get("from_tag") or grp.get("key") or "tg_zh_grp").strip()
+    ui = SOCIAL_UI["zh"]
+    yt_info = lang_info.get("youtube") or {}
+    yt_url = yt_info.get("url") or (f"https://youtu.be/{yt_info['video_id']}" if yt_info.get("video_id") else "")
+    site = f"{SITE_URL}/?from={from_tag}"
+    kb = []
+    if yt_url:
+        kb.append([{"text": ui["yt_btn"], "url": yt_url}])
+    kb.append([
+        {"text": ui["site_btn"], "url": site},
+        {"text": ui["inv_btn"], "url": INVITE_URL},
+    ])
+
+    caption = build_tg_group_x_caption(lang_info, clip_meta, from_tag=from_tag)
+    mp4_path = Path(clip_meta["mp4"])
+    if mp4_path.stat().st_size > 49 * 1024 * 1024:
+        raise RuntimeError(f"Telegram 切片体积超限: {mp4_path.stat().st_size / 1048576:.1f} MB")
+
+    data = {
+        "chat_id": str(chat_id),
+        "caption": caption,
+        "supports_streaming": "true",
+        "width": str(CLIP_W),
+        "height": str(CLIP_H),
+        "duration": str(int(round(clip_meta["duration_sec"]))),
+        "reply_markup": json.dumps({"inline_keyboard": kb}, ensure_ascii=False),
+    }
+    with open(mp4_path, "rb") as vf:
+        r = requests.post(
+            f"https://api.telegram.org/bot{token}/sendVideo",
+            data=data,
+            files={"video": (mp4_path.name, vf, "video/mp4")},
+            timeout=180,
+        )
+    r.raise_for_status()
+    js = r.json()
+    if not js.get("ok"):
+        raise RuntimeError(f"Telegram 大群 API 错误: {js}")
+    msg_id = js["result"]["message_id"]
+    handle = str(grp.get("handle") or "").lstrip("@")
+    post_url = f"https://t.me/{handle}/{msg_id}" if handle else f"tg://{chat_id}/{msg_id}"
+    return {
+        "url": post_url,
+        "message_id": msg_id,
+        "channel": grp.get("handle") or grp.get("title") or str(chat_id),
+        "title": grp.get("title") or "",
+        "chat_id": str(chat_id),
+    }
+
+
 def fetch_zernio_accounts(cfg: dict) -> dict:
     """动态查询 Zernio 已连接并激活的官方社媒账号（TikTok / Instagram / 以及未来可能绑定的 X）"""
     api_key = cfg.get("ZERNIO_API_KEY", "")
@@ -1449,6 +1536,9 @@ def sync_episode_social(
         for lg in want_tg_langs:
             if lg in bundle["langs"] and lg not in need_langs:
                 need_langs.append(lg)
+    if "tg_grp" in want_plats:
+        if "zh" in bundle["langs"] and "zh" not in need_langs:
+            need_langs.append("zh")
     if any(p in want_plats for p in ("tiktok", "ig")):
         en_or_first = "en" if "en" in bundle["langs"] else (next(iter(bundle["langs"].keys()), ""))
         if en_or_first and en_or_first not in need_langs:
@@ -1487,6 +1577,36 @@ def sync_episode_social(
             except Exception as e:
                 summary["errors"][f"tg_{lg}"] = str(e)
                 log_fn(f"  ❌ [TG:{lg}] 发布失败: {e}")
+
+    # 1b) 主电报中文大群同步发布（仅发中文原声高光片 + X 爆款格式 + YouTube 完整版链接）
+    if ("tg" in want_plats and "zh" in want_tg_langs) or ("tg_grp" in want_plats):
+        extra_map = cfg.get("tg_extra_groups")
+        zh_groups = extra_map.get("zh") if isinstance(extra_map, dict) else []
+        if not isinstance(zh_groups, list):
+            zh_groups = []
+        if "zh" in bundle["langs"] and "zh" in summary["clips"]:
+            for grp in zh_groups:
+                if not isinstance(grp, dict) or grp.get("enabled") is False:
+                    continue
+                gkey = str(grp.get("key") or grp.get("id") or grp.get("handle") or grp.get("from_tag") or "").strip()
+                if not gkey:
+                    continue
+                lk = f"{mid}::tg_grp::{gkey}"
+                label = grp.get("handle") or grp.get("title") or gkey
+                if lk in sent and sent[lk].get("url"):
+                    log_fn(f"  ♻️ [TG主群:{label}] 幂等跳过已发送: {sent[lk]['url']}")
+                    summary["skipped"][f"tg_grp_{gkey}"] = sent[lk]["url"]
+                    continue
+                try:
+                    res = publish_telegram_group(grp, bundle["langs"]["zh"], summary["clips"]["zh"], cfg)
+                    sent[lk] = {**res, "sent_at": datetime.datetime.now().isoformat()}
+                    save_ledger(ledger)
+                    summary["published"][f"tg_grp_{gkey}"] = res
+                    log_fn(f"  ✅ [TG主群:{label}] 已同步中文视频(X格式): {res['url']}")
+                    time.sleep(2.0)
+                except Exception as e:
+                    summary["errors"][f"tg_grp_{gkey}"] = str(e)
+                    log_fn(f"  ❌ [TG主群:{label}] 发布失败: {e}")
 
     # 2) TikTok / Instagram Reels / X（使用英文高光片为主，若缺 en 则回落已有首语）
     global_lang = "en" if "en" in summary["clips"] else (next(iter(summary["clips"].keys()), ""))
@@ -1625,6 +1745,15 @@ def format_social_report_lines(social_res: dict) -> list:
         elif k in err:
             reason = "待重新一键授权 OAuth2" if "X_NEEDS_REAUTH" in err[k] else err[k][:80]
             lines.append(f"• {lbl}：⚠️ {reason}")
+    grp_keys = sorted(set([k for k in list(pub) + list(skp) + list(err) if k.startswith("tg_grp_")]))
+    for gk in grp_keys:
+        if gk in pub:
+            ch_lbl = pub[gk].get("channel") or gk.replace("tg_grp_", "")
+            lines.append(f"• 💬 主电报群 ({ch_lbl})：{pub[gk].get('url')}")
+        elif gk in skp:
+            lines.append(f"• 💬 主电报群 ({gk.replace('tg_grp_', '')})（已发）：{skp[gk]}")
+        elif gk in err:
+            lines.append(f"• 💬 主电报群 ({gk.replace('tg_grp_', '')})：⚠️ {err[gk][:80]}")
     return lines
 
 
@@ -1656,6 +1785,7 @@ def main():
         cfg = load_social_config()
         ledger = load_ledger()
         print("TG 频道:", {k: v.get("handle") for k, v in (cfg.get("tg_channels") or {}).items()})
+        print("TG 主群(zh):", [g.get("handle") or g.get("title") or g.get("id") for g in ((cfg.get("tg_extra_groups") or {}).get("zh") or []) if g.get("enabled") is not False])
         print("R2 就绪:", all(cfg.get(k) for k in ("R2_BUCKET", "R2_ENDPOINT", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY", "R2_PUBLIC_BASE")))
         print("Zernio 活跃账号:", fetch_zernio_accounts(cfg) if cfg.get("ZERNIO_API_KEY") else {})
         print("已同步记录数:", len(ledger.get("sent") or {}), "R2 追踪对象数:", len(ledger.get("r2_objects") or {}))
