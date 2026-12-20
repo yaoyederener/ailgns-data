@@ -1107,23 +1107,38 @@ def _x_weighted_len(text: str) -> int:
 
 
 def build_x_tweet_text(lang_info: dict, clip_meta: dict) -> str:
-    """构建严格 <= 275 权重的 X 原生视频推文（含爆款钩子 + AiLGNS/Anubis/LGNS + YouTube 完整版 + 官网 + 邀请链接）"""
+    """构建严格 <= 275 权重的 X 原生视频推文（中文受众默认输出中文爆款文案 + 中文原声高光片；按 t.co 23 字符精准计量）"""
+    lang = lang_info.get("lang") or "zh"
     yt_info = lang_info.get("youtube") or {}
     vid = yt_info.get("video_id") or ""
     yt_short = f"https://youtu.be/{vid}" if vid else (yt_info.get("url") or "")
     tail_parts = []
-    if yt_short:
-        tail_parts.append(f"▶️ Full: {yt_short}")
-    tail_parts.append(f"🚀 {SITE_URL}/?from=x_lv")
-    tail_parts.append(f"🌐 Invite: {INVITE_URL}")
-    tail_parts.append("#AiLGNS #Anubis #LGNS")
+    if lang == "zh":
+        if yt_short:
+            tail_parts.append(f"▶️ 完整版：{yt_short}")
+        tail_parts.append(f"🌐 官网：{SITE_URL}/?from=x_lv")
+        tail_parts.append(f"🔗 邀请：{INVITE_URL}")
+        tail_parts.append("#AiLGNS #Anubis公链 #LGNS")
+    else:
+        if yt_short:
+            tail_parts.append(f"▶️ Full: {yt_short}")
+        tail_parts.append(f"🚀 {SITE_URL}/?from=x_lv")
+        tail_parts.append(f"🌐 Invite: {INVITE_URL}")
+        tail_parts.append("#AiLGNS #Anubis #LGNS")
     tail = "\n".join(tail_parts)
 
     raw_hook = lang_info["seo_title"]
+    take = str(clip_meta.get("takeaway") or "").strip()
     max_head = max(40, 272 - _x_weighted_len("\n\n" + tail))
+
     hook = f"🔥 {raw_hook}"
+    # 若余量充足，附带一句核心爆点提升中文点击率
+    if take and take not in hook:
+        cand = f"{hook}\n💎 {take}"
+        if _x_weighted_len(cand) <= max_head:
+            hook = cand
     while _x_weighted_len(hook) > max_head and len(hook) > 20:
-        hook = hook[:-2].rstrip(" ,.;:-|") + "…"
+        hook = hook[:-2].rstrip(" ,.;:-|，。；：") + "…"
     return f"{hook}\n\n{tail}"
 
 
@@ -1372,6 +1387,27 @@ def publish_x_native_video(video_path: Path, tweet_text: str, cfg: dict) -> dict
     return {"url": f"https://x.com/i/web/status/{tid}", "tweet_id": tid, "media_id": media_id}
 
 
+def delete_x_tweet(tweet_id: str, cfg: dict) -> bool:
+    paths = cfg.get("x_cred_paths") or []
+    if not paths:
+        raise RuntimeError("X_NEEDS_REAUTH: 未找到 x_credentials.json")
+    creds = json.loads(paths[0].read_text(encoding="utf-8"))
+    token = creds.get("access_token") if (creds.get("access_token") and time.time() < float(creds.get("expires_at") or 0)) else _refresh_x_oauth2(creds, paths)
+    for attempt in range(2):
+        r = requests.delete(
+            f"https://api.x.com/2/tweets/{tweet_id}",
+            headers={"Authorization": f"Bearer {token}", "User-Agent": "AiLGNS-LongVideo/2.0"},
+            timeout=30,
+        )
+        if r.status_code == 401 and attempt == 0:
+            token = _refresh_x_oauth2(creds, paths)
+            continue
+        if r.status_code in (200, 204):
+            return True
+        raise RuntimeError(f"X 删除推文失败 HTTP {r.status_code}: {r.text[:300]}")
+    return False
+
+
 # =============================================================================
 # 统一调度入口：一期四语长视频 -> 全平台同步分发（幂等、报错隔离、自动汇总战报）
 # =============================================================================
@@ -1379,6 +1415,7 @@ def sync_episode_social(
     mid: str,
     platforms: list | None = None,
     tg_langs: list | None = None,
+    x_lang: str = "zh",
     render_only: bool = False,
     force_render: bool = False,
     log_fn=default_log,
@@ -1388,7 +1425,7 @@ def sync_episode_social(
       - tg:     Telegram 四语官方频道（zh=@AiLGNS_CN, en=@AiLGNSGlobal, ko=@AiLGNSKorea, hi=@AiLGNS_India）
       - tiktok: TikTok @ailgns.dev（EN 竖屏高光片）
       - ig:     Instagram Reels @ailgns.dev（EN 竖屏高光片，<=78s 稳过 90s 硬限制）
-      - x:      X (Twitter) 原生视频推文（EN 竖屏高光片 + YouTube 完整版链接；支持 Zernio 或原生 API v2）
+      - x:      X (Twitter) @AiLGNSOfficial 原生视频推文（默认 zh 中文原声高光片 + 中文爆款文案 + YouTube 中文完整版链接）
     """
     want_plats = [p.strip().lower() for p in (platforms or ["tg", "tiktok", "ig", "x"]) if p.strip()]
     want_tg_langs = [l.strip().lower() for l in (tg_langs or list(ALL_LANGS)) if l.strip() in ALL_LANGS]
@@ -1412,10 +1449,14 @@ def sync_episode_social(
         for lg in want_tg_langs:
             if lg in bundle["langs"] and lg not in need_langs:
                 need_langs.append(lg)
-    if any(p in want_plats for p in ("tiktok", "ig", "x")):
+    if any(p in want_plats for p in ("tiktok", "ig")):
         en_or_first = "en" if "en" in bundle["langs"] else (next(iter(bundle["langs"].keys()), ""))
         if en_or_first and en_or_first not in need_langs:
             need_langs.append(en_or_first)
+    if "x" in want_plats:
+        x_pref = x_lang if x_lang in bundle["langs"] else (next(iter(bundle["langs"].keys()), ""))
+        if x_pref and x_pref not in need_langs:
+            need_langs.append(x_pref)
 
     best_sl_idx = choose_best_slide_idx(bundle)
     log_fn(f"🌐 开始多平台同步任务: {mid} ({bundle['meeting_title']}) | 平台={','.join(want_plats)} | 切片语种={','.join(need_langs)} | 锁定黄金黑板=#{best_sl_idx}")
@@ -1529,23 +1570,26 @@ def sync_episode_social(
                     summary["errors"]["ig"] = str(e)
                     log_fn(f"  ❌ [Instagram Reels] 发布失败: {e}")
 
-        # 2c) X (Twitter)：优先走 Zernio（若已绑定），否则走官方 X API v2 原生分片视频上传
+        # 2c) X (Twitter)：默认使用中文原声高光片 + 中文爆款推文（匹配 @AiLGNSOfficial 中文受众）
         if "x" in want_plats:
-            lk = f"{mid}::x::{global_lang}"
+            x_lg = x_lang if x_lang in summary["clips"] else global_lang
+            x_clip = summary["clips"][x_lg]
+            x_info = bundle["langs"][x_lg]
+            lk = f"{mid}::x::{x_lg}"
             if lk in sent and sent[lk].get("url"):
-                log_fn(f"  ♻️ [X] 幂等跳过已发送: {sent[lk]['url']}")
+                log_fn(f"  ♻️ [X:{x_lg}] 幂等跳过已发送: {sent[lk]['url']}")
                 summary["skipped"]["x"] = sent[lk]["url"]
             else:
                 try:
-                    tw_text = build_x_tweet_text(lang_info, clip_meta)
-                    if "twitter" in zernio_accts and r2_url:
+                    tw_text = build_x_tweet_text(x_info, x_clip)
+                    if "twitter" in zernio_accts and x_lg == global_lang and r2_url:
                         res = publish_zernio_video("twitter", zernio_accts["twitter"], r2_url, tw_text, cfg)
                     else:
-                        res = publish_x_native_video(Path(clip_meta["mp4"]), tw_text, cfg)
-                    sent[lk] = {**res, "sent_at": datetime.datetime.now().isoformat()}
+                        res = publish_x_native_video(Path(x_clip["mp4"]), tw_text, cfg)
+                    sent[lk] = {**res, "lang": x_lg, "sent_at": datetime.datetime.now().isoformat()}
                     save_ledger(ledger)
                     summary["published"]["x"] = res
-                    log_fn(f"  ✅ [X] 已同步发布原生视频推文: {res['url']}")
+                    log_fn(f"  ✅ [X:{x_lg}] 已同步发布原生视频推文: {res['url']}")
                 except Exception as e:
                     summary["errors"]["x"] = str(e)
                     if "X_NEEDS_REAUTH" in str(e):
@@ -1589,6 +1633,8 @@ def main():
     ap.add_argument("--episode", default="", help="指定已完成剧集 ID（如 a-652）")
     ap.add_argument("--platforms", default="tg,tiktok,ig,x", help="分发平台列表，逗号分隔（tg,tiktok,ig,x）")
     ap.add_argument("--tg-langs", default="zh,en,ko,hi", help="Telegram 官方频道语种列表")
+    ap.add_argument("--x-lang", default="zh", choices=["zh", "en", "ko", "hi"], help="X (Twitter) 发布语种（默认 zh 中文）")
+    ap.add_argument("--delete-x", default="", help="删除指定 tweet_id 的推文")
     ap.add_argument("--render-only", action="store_true", help="仅剪辑渲染 9:16 竖屏高光片，不外发")
     ap.add_argument("--force-render", action="store_true", help="强制重新渲染 9:16 高光片")
     ap.add_argument("--cleanup-r2", action="store_true", help="立即清理超过 3 天的 R2 临时短视频对象")
@@ -1598,6 +1644,12 @@ def main():
 
     if args.cleanup_r2:
         cleanup_expired_r2_clips(retain_days=args.retain_days)
+        return
+
+    if args.delete_x:
+        cfg = load_social_config()
+        delete_x_tweet(args.delete_x.strip(), cfg)
+        print(f"✅ 已删除 X 推文: {args.delete_x.strip()}")
         return
 
     if args.status:
@@ -1616,6 +1668,7 @@ def main():
         mid=args.episode,
         platforms=[p.strip() for p in args.platforms.split(",") if p.strip()],
         tg_langs=[l.strip() for l in args.tg_langs.split(",") if l.strip()],
+        x_lang=args.x_lang,
         render_only=args.render_only,
         force_render=args.force_render,
     )
