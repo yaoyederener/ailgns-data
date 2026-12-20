@@ -19918,7 +19918,7 @@ html:not(.night) body.names-lux .nmb-fmeta i { color: #652adb; }
 }
 .lm-tk-prev-t { min-width: 0; display: grid; gap: 2px; }
 .lm-tk-prev-t b { font-size: 15px; font-weight: 900; color: #251d40; letter-spacing: -.01em; }
-.lm-tk-prev-t small { font-size: 12px; color: #6b5f94; }
+.lm-tk-prev-t small { font-size: 12px; color: #52447c; font-weight: 500; }
 .lm-tk-more {
   flex: none;
   min-height: 36px;
@@ -19956,11 +19956,11 @@ html:not(.night) body.names-lux .nmb-fmeta i { color: #652adb; }
 .lm-tk-pitem.is-me { border-color: rgba(8, 118, 91, .42); }
 .lm-tk-pi-l { display: flex; align-items: center; gap: 7px; min-width: 0; }
 .lm-tk-medal { flex: none; font-size: 17px; line-height: 1; }
-.lm-tk-pi-name { min-width: 0; flex: 1; display: flex; align-items: center; gap: 5px; overflow: hidden; }
+.lm-tk-pi-name { min-width: 0; flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 5px; }
 .lm-tk-pi-r { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
 .lm-tk-pi-r b { font-size: 15px; font-weight: 900; color: #251d40; }
-.lm-tk-pi-r b small { font-size: 11px; font-weight: 700; color: #7a6fa8; }
-.lm-tk-pi-r span { font-size: 11.5px; color: #7a6fa8; white-space: nowrap; }
+.lm-tk-pi-r b small { font-size: 11.5px; font-weight: 700; color: #52447c; }
+.lm-tk-pi-r span { font-size: 12px; color: #52447c; font-weight: 600; white-space: nowrap; }
 
 .lm-tk-who {
   display: inline-flex;
@@ -19971,11 +19971,31 @@ html:not(.night) body.names-lux .nmb-fmeta i { color: #652adb; }
   font-size: 13.5px;
   font-weight: 800;
   text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow: visible;
+  white-space: normal;
 }
-.lm-tk-who > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.lm-tk-who > span { display: inline-flex; align-items: center; max-width: 100%; min-width: 0; }
+.lm-tk-who .sc-nm:not(.gn-nm) { overflow-wrap: anywhere; line-height: 1.3; }
+/* 感谢榜创世黑金域名：严禁将域名前缀压成 0px / 吞字，窄卡自动优雅换行保留完整域名 */
+.lm-tk-who .gn-nm {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  white-space: normal;
+  border-radius: 14px;
+  padding: 3px 8px 3px 7px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  max-width: 100%;
+}
+.lm-tk-who .gn-nm .gn-main { max-width: 100%; flex: 0 1 auto; }
+.lm-tk-who .gn-nm .gn-lbl {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+}
+.lm-tk-who .gn-nm .gn-tail { flex: none; gap: 3px; }
+.lm-tk-who .gn-nm .gn-no { font-size: 10px; padding: 2px 5px; }
 .lm-tk-me-chip {
   flex: none;
   font-style: normal;
@@ -20136,7 +20156,7 @@ html:not(.night) body.names-lux .nmb-fmeta i { color: #652adb; }
 .lm-tk-pod-m { font-size: 12px; font-weight: 800; color: #5b4a86; }
 .lm-tk-pod.r1 .lm-tk-pod-m { color: #99600a; }
 .lm-tk-pod-rk { font-style: normal; font-size: 11.5px; font-weight: 900; color: #8c7db5; font-variant-numeric: tabular-nums lining-nums; }
-.lm-tk-pod-who { min-width: 0; display: flex; align-items: center; gap: 5px; min-height: 24px; }
+.lm-tk-pod-who { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-height: 24px; }
 .lm-tk-pod-val { display: flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums lining-nums; }
 .lm-tk-pod-val b { font-size: 23px; font-weight: 900; color: #251d40; letter-spacing: -.02em; line-height: 1.1; }
 .lm-tk-pod.r1 .lm-tk-pod-val b { color: #99600a; font-size: 28px; }
@@ -20196,11 +20216,11 @@ html:not(.night) body.names-lux .nmb-fmeta i { color: #652adb; }
   justify-content: center;
   font-variant-numeric: tabular-nums;
 }
-.lm-tk-rwho { min-width: 0; flex: 1; display: flex; align-items: center; gap: 5px; }
+.lm-tk-rwho { min-width: 0; flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .lm-tk-rr { flex: none; text-align: right; font-variant-numeric: tabular-nums; }
 .lm-tk-rr b { display: block; font-size: 14.5px; font-weight: 900; color: #251d40; line-height: 1.2; }
-.lm-tk-rr b small { font-size: 11.5px; font-weight: 700; color: #685f82; }
-.lm-tk-rr span { display: block; margin-top: 2px; font-size: 12px; color: #685f82; }
+.lm-tk-rr b small { font-size: 11.5px; font-weight: 700; color: #52447c; }
+.lm-tk-rr span { display: block; margin-top: 2px; font-size: 12px; color: #52447c; }
 
 .lm-tk-empty {
   margin-top: 14px;
@@ -20278,13 +20298,15 @@ html.night .lm-tk-me-chip { background: rgba(16, 185, 129, .22); color: #5eead4;
 html.night .lm-tk-me-l small,
 html.night .lm-tk-me-r small { color: #a7f3d0; }
 
-/* 手机端 390px 精准适配 */
+/* 手机端 390px / 375px 精准适配：域名独占首行完整展示，绝不与右侧金额互挤截断 */
 @media (max-width: 760px) {
   .lm-tk-prev { padding: 14px 12px; border-radius: 16px; }
   .lm-tk-more { min-height: 40px; padding: 6px 12px; }
   .lm-tk-prev-grid { grid-template-columns: 1fr; gap: 8px; }
-  .lm-tk-pitem { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 11px; }
-  .lm-tk-pi-r { flex: none; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .lm-tk-pitem { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 11px 12px; }
+  .lm-tk-pi-l { align-items: center; gap: 8px; }
+  .lm-tk-pi-r { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; padding-left: 25px; }
+  .lm-tk-pi-r b { font-size: 16px; }
   .lm-tk-hero { padding: 15px 14px; border-radius: 16px; gap: 11px; }
   .lm-tk-htop h3 { font-size: 17px; }
   .lm-tk-stats { gap: 7px; }
@@ -20297,9 +20319,11 @@ html.night .lm-tk-me-r small { color: #a7f3d0; }
   .lm-tk-pod.r1, .lm-tk-pod.r2, .lm-tk-pod.r3 { order: initial; transform: none; }
   .lm-tk-pod { padding: 13px 12px; gap: 8px; }
   .lm-tk-pod-val b, .lm-tk-pod.r1 .lm-tk-pod-val b { font-size: 22px; }
-  .lm-tk-row { min-height: 56px; padding: 10px 10px; gap: 7px; box-sizing: border-box; }
-  .lm-tk-rl { gap: 7px; }
-  .lm-tk-rn { width: 22px; height: 22px; font-size: 11px; border-radius: 7px; }
-  .lm-tk-rr b { font-size: 14px; }
-  .lm-tk-rr span { font-size: 12px; color: #685f82; }
+  .lm-tk-row { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; min-height: 0; padding: 11px 12px; box-sizing: border-box; }
+  .lm-tk-rl { gap: 8px; align-items: center; }
+  .lm-tk-rn { width: 24px; height: 24px; font-size: 11.5px; border-radius: 7px; }
+  .lm-tk-rr { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-left: 32px; text-align: left; }
+  .lm-tk-rr b { display: inline; font-size: 15px; }
+  .lm-tk-rr span { display: inline; margin-top: 0; font-size: 12px; color: #52447c; }
+  .lm-tk-who .gn-nm { font-size: 13px; padding: 3px 9px 3px 7px; }
 }
