@@ -10410,7 +10410,19 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         }
         const btCurR = await kvGetArrayStrict(kv, K_BATCHES, "期次表");
         const btCur = (btCurR.ok && btCurR.data.find((x) => x && x.id === batchId)) || launchOp.btSnapshot;
-        return J({ ok: true, resumed: true, batch: btCur, rolloverCount: launchOp.rolloverCount || 0, launchedAil: launchOp.launchedAil, launchedTokB: launchOp.launchedTokB });
+        return J({
+          ok: true,
+          resumed: true,
+          batch: btCur,
+          nextBatch: launchOp.nextBatchId ? { id: launchOp.nextBatchId } : null,
+          rolloverCount: launchOp.rolloverCount || 0,
+          launchedAil: launchOp.launchedAil,
+          launchedTokB: launchOp.launchedTokB,
+          activeCount: Array.isArray(launchOp.activeUpdates) ? launchOp.activeUpdates.length : 0,
+          addLpTx,
+          stakeTx,
+          initialLp: String((btCur && btCur.initialLp) || (launchOp.btSnapshot && launchOp.btSnapshot.initialLp) || "0")
+        });
       }
     } else {
       if (!stxRes.missing && stxRes.data) return J({ ok: false, error: "这笔质押交易号已登记过，不能重复绑定" }, 400);
@@ -10968,13 +10980,24 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       }
       await fireInboxBg(runBg, kv, launchPairs);
     }
+    const activeCountL = Array.isArray(launchOp.activeUpdates) ? launchOp.activeUpdates.length : 0;
+    try {
+      const pMetaL = LPMATCH.pools[finalBtL.poolId] || { tokBSym: "" };
+      const lpFmtL = formatWeiExact(BigInt(finalBtL.initialLp || "0"), 18);
+      const ownerLaunchMsg = "🎉 撮合 LP 发车质押成功：" + (finalBtL.num ? ("#" + finalBtL.num + " ") : "") + (finalBtL.title || finalBtL.id) + "（" + finalBtL.id + "）已配平 " + finalBtL.launchedAil + " AiLGNS + " + finalBtL.launchedTokB + " " + (pMetaL.tokBSym || "") + "（" + activeCountL + " 笔起息 · 质押 " + lpFmtL + " LP），已确认押入官方 Gauge 开始产息" + (launchOp.rolloverCount > 0 ? ("；剩余 " + launchOp.rolloverCount + " 笔已顺延至 " + launchOp.nextBatchId + "。") : "。") + " 质押回执：" + stakeTx;
+      await alertOwner(env, kv, "lpmatch:launched:" + stakeTx.slice(0, 14), 86400, ownerLaunchMsg, "#/scan/" + stakeTx, true);
+    } catch (e) { /* 提醒失败绝不影响已落账发车结果 */ }
     return J({
       ok: true,
       batch: finalBtL,
       nextBatch: finalNextBt,
       rolloverCount: launchOp.rolloverCount,
       launchedAil: finalBtL.launchedAil,
-      launchedTokB: finalBtL.launchedTokB
+      launchedTokB: finalBtL.launchedTokB,
+      activeCount: activeCountL,
+      addLpTx,
+      stakeTx,
+      initialLp: String(finalBtL.initialLp || "0")
     });
   }
 

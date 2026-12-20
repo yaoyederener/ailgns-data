@@ -3687,6 +3687,40 @@
     });
   }
 
+  function openLaunchSuccessModal(bt, res, addLpTx, stakeTx) {
+    var b = (res && res.batch) || bt || {};
+    var p = POOL_MAP[b.poolId || (bt && bt.poolId) || ""] || { name: b.poolName || "", tokSym: b.tokBSym || "", tokDp: 2 };
+    var launchedAil = Number((res && res.launchedAil) != null ? res.launchedAil : (b.launchedAil || 0));
+    var launchedTokB = Number((res && res.launchedTokB) != null ? res.launchedTokB : (b.launchedTokB || 0));
+    var activeCount = Number((res && res.activeCount) != null ? res.activeCount : (b.activeCount || 0));
+    var rolloverCount = (res && res.rolloverCount != null) ? Number(res.rolloverCount) : null;
+    var nextBatchId = (res && res.nextBatch && res.nextBatch.id) || "";
+    var initialLp = String((res && res.initialLp) || b.initialLp || "0");
+    var addTx = String(addLpTx || (res && res.addLpTx) || b.addLpTx || "").trim();
+    var stx = String(stakeTx || (res && res.stakeTx) || b.stakeTx || "").trim();
+    modalState = {
+      kind: "admin_launch_ok",
+      batchId: b.id || (bt && bt.id) || "",
+      num: b.num || (bt && bt.num) || 0,
+      title: b.title || (bt && bt.title) || p.name || "",
+      poolName: p.name || b.poolName || "",
+      tokSym: p.tokSym || b.tokBSym || "",
+      tokDp: p.tokDp || 2,
+      launchedAil: launchedAil,
+      launchedTokB: launchedTokB,
+      activeCount: activeCount,
+      rolloverCount: rolloverCount,
+      nextBatchId: nextBatchId,
+      initialLp: initialLp,
+      addLpTx: addTx,
+      stakeTx: stx,
+      launchedAt: Number(b.launchedAt || Date.now()),
+      resumed: Boolean(res && res.resumed),
+      copied: false
+    };
+    paintModal();
+  }
+
   function paintModal() {
     var host = document.getElementById("lm-modal");
     if (!host) return;
@@ -4246,6 +4280,38 @@
             '<button type="button" class="en-go" id="lm-w7-go"' + (busy || !st.checked ? " disabled" : "") + ">" + (busy ? T("签名提交中…") : ("✍️ " + T("0 Gas 签名确认"))) + "</button>" +
           "</div>" +
         "</div>";
+    } else if (st.kind === "admin_launch_ok") {
+      var lpStrL = "0";
+      try { lpStrL = fmtBig(BigInt(st.initialLp || "0"), 18, 6); } catch (e) {}
+      var addLinkL = /^0x[0-9a-fA-F]{64}$/.test(st.addLpTx || "")
+        ? '<a class="mono" href="#/scan/' + esc(st.addLpTx) + '" target="_blank" rel="noopener">' + esc(st.addLpTx.slice(0, 12) + "…" + st.addLpTx.slice(-6)) + " ↗</a>"
+        : '<span class="muted">—</span>';
+      var stxLinkL = /^0x[0-9a-fA-F]{64}$/.test(st.stakeTx || "")
+        ? '<a class="mono" href="#/scan/' + esc(st.stakeTx) + '" target="_blank" rel="noopener">' + esc(st.stakeTx.slice(0, 12) + "…" + st.stakeTx.slice(-6)) + " ↗</a>"
+        : '<span class="muted">—</span>';
+      var rollRowL = st.rolloverCount !== null
+        ? ('<div><span>未配满顺延</span><span>' + (st.rolloverCount > 0
+            ? (esc(st.rolloverCount) + " 笔已自动顺延至" + (st.nextBatchId ? (" " + esc(st.nextBatchId)) : "下期") + "队首（0 损耗）")
+            : "全部配满上池，0 笔顺延") + "</span></div>")
+        : "";
+      html =
+        '<div class="modal-box lm-m-box">' +
+          '<div class="lm-m-hd"><b>🎉 拼车发车并质押 LP 成功！</b><button type="button" class="lm-m-x" id="lm-m-close" aria-label="关闭">✕</button></div>' +
+          '<div class="lm-m-note ok">✅ <b>链上合成 LP 与官方 Gauge 质押均已确认成功，现已正式起息产收益！</b>' + (st.resumed ? "（幂等续跑已完成封口）" : "") + "</div>" +
+          '<div class="lm-m-kv">' +
+            '<div><span>发车期次</span><b>' + (st.num ? ("#" + esc(st.num) + " · ") : "") + esc(st.title || st.poolName || st.batchId) + ' <code class="mono">' + esc(st.batchId) + "</code></b></div>" +
+            '<div><span>起息时间</span><b>' + esc(fmtDateTime(st.launchedAt)) + "</b></div>" +
+            '<div><span>实发配平额度</span><b class="hi">' + esc(fmtNum(st.launchedAil, 4)) + " AiLGNS + " + esc(fmtNum(st.launchedTokB, st.tokDp)) + " " + esc(st.tokSym) + "</b></div>" +
+            '<div><span>质押 LP / 上池笔数</span><b class="ok">' + esc(lpStrL) + " LP" + (st.activeCount > 0 ? (" · " + esc(st.activeCount) + " 笔起息") : "") + "</b></div>" +
+            rollRowL +
+            '<div><span>合成 LP 交易</span>' + addLinkL + "</div>" +
+            '<div><span>官方 Gauge 质押</span>' + stxLinkL + "</div>" +
+          "</div>" +
+          '<div class="lm-m-acts lm-mt8">' +
+            '<button type="button" class="en-un-btn ghost" id="lm-lok-copy">' + (st.copied ? "✅ 已复制发车回执" : "📋 复制发车回执") + "</button>" +
+            '<button type="button" class="en-go sub" id="lm-m-cancel">✅ 我知道了</button>' +
+          "</div>" +
+        "</div>";
     }
 
     if (wasOpen) host.classList.add("lm-m-open");
@@ -4533,6 +4599,25 @@
       };
       var w7go = document.getElementById("lm-w7-go");
       if (w7go) w7go.onclick = function () { if (st.checked) doConfirm7702Waiver(st.delegate); };
+    } else if (st.kind === "admin_launch_ok") {
+      var cpBtn = document.getElementById("lm-lok-copy");
+      if (cpBtn) cpBtn.onclick = function () {
+        var lpS = "0";
+        try { lpS = fmtBig(BigInt(st.initialLp || "0"), 18, 6); } catch (e) {}
+        var txt = "🎉 AiLGNS LP 拼车发车质押成功！\n" +
+          "期次：" + (st.num ? ("#" + st.num + " ") : "") + (st.title || st.poolName || st.batchId) + "（" + st.batchId + "）\n" +
+          "时间：" + fmtDateTime(st.launchedAt) + "\n" +
+          "实发配平：" + fmtNum(st.launchedAil, 4) + " AiLGNS + " + fmtNum(st.launchedTokB, st.tokDp) + " " + st.tokSym + "\n" +
+          "质押 LP：" + lpS + " LP" + (st.activeCount > 0 ? ("（" + st.activeCount + " 笔起息）") : "") + "\n" +
+          (st.addLpTx ? ("合成 LP：https://ailgns.dev/#/scan/" + st.addLpTx + "\n") : "") +
+          (st.stakeTx ? ("Gauge 质押：https://ailgns.dev/#/scan/" + st.stakeTx) : "");
+        var doneCp = function () { st.copied = true; paintModal(); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(txt).then(doneCp, function () { try { window.prompt("长按复制发车回执：", txt); } catch (e) {} });
+        } else {
+          try { window.prompt("长按复制发车回执：", txt); } catch (e) {}
+        }
+      };
     }
   }
 
@@ -4778,6 +4863,7 @@
         saveLaunchDraft(null);
         busy = false;
         say("🚀 " + ((res && res.batch && res.batch.title) || batchId) + " " + T("双回执已链上核验登记起息！"), "ok", tx);
+        openLaunchSuccessModal(btObj || { id: batchId, title: (res && res.batch && res.batch.title) || batchId }, res, addTx, tx);
         return refreshAll();
       }).catch(function (e) {
         busy = false; say(K().niceError(e), "bad"); paintBody();
@@ -5119,7 +5205,7 @@
                       stakeTx: stakeTx
                     }).then(postApi).then(function (res) {
                       saveLaunchDraft(null);
-                      return { stakeTx: stakeTx, res: res };
+                      return { addLpTx: addLpTx, stakeTx: stakeTx, res: res };
                     });
                   });
               });
@@ -5130,6 +5216,7 @@
       busy = false;
       var extra = r && r.res && r.res.rolloverCount > 0 ? (" " + T("多余未配满部分（") + r.res.rolloverCount + " " + T("笔）已自动顺延进下期队首！")) : "";
       say("🚀 " + bt.title + " " + T("已按配平额度") + " " + fmtNum((r && r.res && r.res.launchedAil) || 0, 4) + " AiLGNS " + T("发车起息！") + extra, "ok", r && r.stakeTx);
+      openLaunchSuccessModal(bt, r && r.res, r && r.addLpTx, r && r.stakeTx);
       return refreshAll();
     }).catch(function (e) {
       busy = false; say(K().niceError(e), "bad"); paintBody();
@@ -7474,9 +7561,35 @@
       "</div>";
     }).join("") + "</div>";
 
+    var recentLaunched = actList
+      .filter(function (b) { return b && Number(b.launchedAt) > 0 && (nowAdm - Number(b.launchedAt)) <= 24 * 3600e3 && /^0x[0-9a-fA-F]{64}$/.test(b.stakeTx || ""); })
+      .sort(function (a, b) { return Number(b.launchedAt || 0) - Number(a.launchedAt || 0); })[0] || null;
+    var recentLaunchHtml = "";
+    if (!needBind && recentLaunched) {
+      var rp = POOL_MAP[recentLaunched.poolId] || { name: recentLaunched.poolName || "", tokSym: recentLaunched.tokBSym || "", tokDp: 2 };
+      var rMin = Math.max(0, Math.floor((nowAdm - Number(recentLaunched.launchedAt || 0)) / 60000));
+      var rAgo = rMin < 2 ? "刚刚" : (rMin < 60 ? (rMin + " 分钟前") : (Math.floor(rMin / 60) + " 小时前"));
+      var rLpStr = "";
+      try { if (BigInt(recentLaunched.initialLp || "0") > 0n) rLpStr = fmtBig(BigInt(recentLaunched.initialLp || "0"), 18, 4) + " LP"; } catch (e) {}
+      recentLaunchHtml =
+        '<div class="lm-m-note ok lm-mt8">' +
+          '<div>🎉 <b>最近发车已质押起息（' + esc(rAgo) + " · " + esc(fmtDateTime(recentLaunched.launchedAt).slice(5)) + "）：</b>" +
+            (recentLaunched.num ? ("#" + esc(recentLaunched.num) + " ") : "") + esc(rp.name || recentLaunched.title || recentLaunched.id) +
+            " · 已配平 <b>" + esc(fmtNum(recentLaunched.launchedAil, 4)) + " AiLGNS + " + esc(fmtNum(recentLaunched.launchedTokB, rp.tokDp)) + " " + esc(rp.tokSym) + "</b>" +
+            (recentLaunched.activeCount > 0 ? ("（" + esc(recentLaunched.activeCount) + " 笔起息" + (rLpStr ? (" · " + esc(rLpStr)) : "") + "）") : (rLpStr ? ("（" + esc(rLpStr) + "）") : "")) +
+          "</div>" +
+          '<div class="lm-act-row lm-mt8">' +
+            '<button type="button" class="lm-mini-btn hi" data-oplaunchok="' + esc(recentLaunched.id) + '">📄 查看成功回执</button>' +
+            (/^0x[0-9a-fA-F]{64}$/.test(recentLaunched.addLpTx || "") ? ('<a class="lm-mini-btn" href="#/scan/' + esc(recentLaunched.addLpTx) + '" target="_blank" rel="noopener">🔗 合成 LP ↗</a>') : "") +
+            '<a class="lm-mini-btn" href="#/scan/' + esc(recentLaunched.stakeTx) + '" target="_blank" rel="noopener">🔗 Gauge 质押 ↗</a>' +
+          "</div>" +
+        "</div>";
+    }
+
     var wizSection =
       '<div class="lm-wiz">' +
         wizHeroHtml +
+        recentLaunchHtml +
         resyncCardHtml +
         vaultCashflowHtml +
         v2UpgradeHtml +
@@ -7947,6 +8060,12 @@
 
     Array.prototype.forEach.call(root.querySelectorAll("[data-opbexit]"), function (b) {
       b.onclick = function () { var bt = allB.find(function (x) { return x.id === b.getAttribute("data-opbexit"); }); if (bt) opProcessBatchExit(bt); };
+    });
+    Array.prototype.forEach.call(root.querySelectorAll("[data-oplaunchok]"), function (b) {
+      b.onclick = function () {
+        var bt = allB.find(function (x) { return x.id === b.getAttribute("data-oplaunchok"); });
+        if (bt) openLaunchSuccessModal(bt, null, bt.addLpTx, bt.stakeTx);
+      };
     });
     Array.prototype.forEach.call(root.querySelectorAll("[data-opabortl]"), function (b) {
       b.onclick = function () { opAbortLaunchExecuting(b.getAttribute("data-opabortl"), b.getAttribute("data-planid") || "", b.getAttribute("data-proofid") || ""); };
