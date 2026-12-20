@@ -57,6 +57,11 @@ from longvideo_renderer import (  # noqa: E402
     write_subtitles,
 )
 from longvideo_yt import upload_long_video  # noqa: E402
+from longvideo_social import (  # noqa: E402
+    cleanup_expired_r2_clips,
+    format_social_report_lines,
+    sync_episode_social,
+)
 
 MEETINGS_API = os.environ.get("AILGNS_MEETINGS_API", "https://ailgns.dev/api/meetings")
 WORK_ROOT = Path(os.environ.get("LV_WORK_DIR", os.path.expanduser("~/.ailgns-video-factory/longvideo")))
@@ -1408,17 +1413,23 @@ def cleanup_expired_videos(retain_days: float = 3.0) -> int:
                         freed_bytes += p.stat().st_size
                         p.unlink(missing_ok=True)
                         deleted_cnt += 1
-                for dpat in ("tts_*", "plates_*", "subpng_*", "asr_chunks"):
+                for dpat in ("tts_*", "plates_*", "subpng_*", "asr_chunks", "social_clips"):
                     for dp in sub.glob(dpat):
                         if dp.is_dir():
                             shutil.rmtree(dp, ignore_errors=True)
+
+    # 同步执行 Cloudflare R2 上超过 retain_days 天的临时短视频对象清理
+    try:
+        cleanup_expired_r2_clips(retain_days=retain_days, log_fn=log)
+    except Exception as e:
+        log(f"  ⚠️ R2 三天清理跳过: {e}")
 
     if deleted_cnt > 0:
         log(f"  🗑️ [三天定期清理] 已自动清除 {deleted_cnt} 项超 {retain_days:g} 天旧视频/缓存，释放 {freed_bytes / (1024 * 1024):.1f} MB 硬盘空间")
     return deleted_cnt
 
 
-def send_tg_report(keys: dict, manifest: dict, total_pool: int, done_count: int) -> None:
+def send_tg_report(keys: dict, manifest: dict, total_pool: int, done_count: int, social_res: dict | None = None) -> None:
     bot = keys.get("TG_BOT_TOKEN")
     targets = []
     for k in ("TG_REPORT_CHAT_ID", "TG_OPS_CHAT_ID"):
@@ -1442,7 +1453,9 @@ def send_tg_report(keys: dict, manifest: dict, total_pool: int, done_count: int)
         dur = fmt_hms_full(info.get("duration_sec", 0))
         tit = str(info.get("yt_title") or "")[:65]
         lines.append(f"• {labels[lg]}（{dur}）：{url}\n  {tit}")
-    lines.append("\n🧹 临时中间缓存已清理，成品 MP4 保留 3 天后自动释放硬盘。")
+    if social_res:
+        lines.extend(format_social_report_lines(social_res))
+    lines.append("\n🧹 临时中间缓存已清理，成品 MP4 与云端切片均保留 3 天后自动释放。")
     text = "\n".join(lines)
     for cid in targets:
         try:
@@ -1521,8 +1534,14 @@ def run_daemon(langs: list, keys: dict, min_sec: int, privacy: str,
                 token_file=token_file,
                 secret_file=secret_file,
             )
+            social_res = None
+            if privacy == "public":
+                try:
+                    social_res = sync_episode_social(mid, log_fn=log)
+                except Exception as se:
+                    log(f"  ⚠️ 多平台同步异常（不影响 YouTube 成品与后续排程）: {se}")
             st2 = load_state()
-            send_tg_report(keys, manifest, len(meetings), len(st2.get("done_ids") or []))
+            send_tg_report(keys, manifest, len(meetings), len(st2.get("done_ids") or []), social_res=social_res)
             cleanup_intermediate_now(mid)
             cleanup_expired_videos(retain_days=retain_days)
             # 每完成 1 场四语（=4 条视频，约占 YouTube 单日 8,600/10,000 配额），短暂休息 120s 后检查下一场或等配额重置

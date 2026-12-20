@@ -5,7 +5,7 @@ SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
 APP_DIR="$HOME/.ailgns-video-factory/app"
 mkdir -p "$APP_DIR/assets" "$HOME/.ailgns-video-factory/longvideo" "$HOME/Library/LaunchAgents"
 
-cp -f "$SRC_DIR/longvideo_renderer.py" "$SRC_DIR/longvideo_yt.py" "$SRC_DIR/longvideo_factory.py" "$APP_DIR/"
+cp -f "$SRC_DIR/longvideo_renderer.py" "$SRC_DIR/longvideo_yt.py" "$SRC_DIR/longvideo_social.py" "$SRC_DIR/longvideo_factory.py" "$APP_DIR/"
 cp -f "$SRC_DIR/assets/"* "$APP_DIR/assets/"
 cp -f "$SRC_DIR/launchd/com.ailgns.longvideo-factory.plist" "$HOME/Library/LaunchAgents/"
 cp -f "$SRC_DIR/launchd/com.ailgns.longvideo-cleanup.plist" "$HOME/Library/LaunchAgents/"
