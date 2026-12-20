@@ -21170,3 +21170,768 @@ html.night .orv-refill p { color: #e2daf5; }
 @media (prefers-reduced-motion: reduce) {
   .orv-cdbar i, .orv-cta-buy, .orv-cta-go, .orv-why-cta, .orv-why-sub, .orv-chip-btn { transition: none !important; }
 }
+
+/* ⚡ OTC 一键挂单旗舰重构（2026-12-20 · GPT-6.3 Astra 视觉体系：一张通透白卡 · 一个核心锁定报价 · 一枚高光按钮 · DeBox 下移） */
+#otc-form.card.tea-otc {
+  padding: 24px 26px 22px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, .95);
+  border: 1px solid #e8e3f3;
+  box-shadow: 0 8px 28px rgba(36, 20, 80, .06), inset 0 1px 0 rgba(255, 255, 255, .96);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.tea-otc .oc1-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.tea-otc .oc1-title-w {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  min-width: 0;
+}
+.tea-otc .oc1-title-w h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  color: #211b35;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tea-otc .oc1-bolt { color: #b47a14; }
+.tea-otc .oc1-sub { font-size: 13px; color: #706982; font-weight: 500; }
+
+/* 卖 / 买双胶囊切换 */
+.tea-otc .oc1-side {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 5px;
+  border-radius: 15px;
+  background: #f4f1fb;
+  border: 1px solid #eae4f5;
+  margin-bottom: 16px;
+}
+.tea-otc .oc1-side button {
+  min-height: 44px;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #6b6380;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: none;
+  transition: background .16s ease, color .16s ease, box-shadow .16s ease, transform .12s ease;
+}
+.tea-otc .oc1-side button:active { transform: scale(.985); }
+.tea-otc .oc1-side button[data-side="sell"].on {
+  background: #ffffff;
+  color: #be3652;
+  border-color: rgba(190, 54, 82, .18);
+  box-shadow: 0 3px 10px rgba(190, 54, 82, .10);
+}
+.tea-otc .oc1-side button[data-side="buy"].on {
+  background: #ffffff;
+  color: #087c60;
+  border-color: rgba(8, 124, 96, .18);
+  box-shadow: 0 3px 10px rgba(8, 124, 96, .10);
+}
+
+/* 核心报价 Hero（重置旧 .guide 装饰，避免重复紫框） */
+.tea-otc .oc1-hero {
+  margin: 0 0 16px;
+  padding: 18px 20px 16px;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #faf7ff 0%, #ffffff 100%);
+  border: 1px solid #e6def8;
+  box-shadow: 0 4px 16px rgba(98, 55, 214, .04);
+  cursor: default !important;
+}
+.tea-otc .oc1-hero.is-custom {
+  background: linear-gradient(180deg, #fffdf8 0%, #ffffff 100%);
+  border-color: #ecdcb6;
+}
+.tea-otc .oc1-hero-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tea-otc .oc1-lock-tag {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #2c2345;
+}
+.tea-otc .oc1-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: #087c60;
+  background: rgba(8, 124, 96, .09);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.tea-otc .oc1-live.is-man {
+  color: #9a6510;
+  background: rgba(180, 122, 20, .12);
+}
+.tea-otc .oc1-live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #10a37f;
+  display: inline-block;
+  box-shadow: 0 0 0 3px rgba(16, 163, 127, .18);
+}
+@keyframes oc1Pulse { 0% { transform: scale(1); } 45% { transform: scale(1.06); } 100% { transform: scale(1); } }
+.tea-otc .oc1-live.flash { animation: oc1Pulse .42s ease; }
+
+.tea-otc .oc1-edit-btn {
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  border: 1px solid #dfd7f1;
+  background: #ffffff;
+  color: #5a38c4;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease, transform .12s ease;
+}
+.tea-otc .oc1-edit-btn:active { transform: scale(.97); }
+@media (hover: hover) { .tea-otc .oc1-edit-btn:hover { background: #f5f0ff; border-color: #c8b6ee; } }
+
+.tea-otc .oc1-px-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin: 10px 0 14px;
+}
+.tea-otc .oc1-price {
+  font-size: 42px;
+  line-height: 1.08;
+  font-weight: 800;
+  letter-spacing: -.03em;
+  color: #6237d6;
+  overflow-wrap: anywhere;
+}
+.tea-otc .oc1-price.warn { color: #b47a14; }
+.tea-otc .oc1-price.bad { color: #be3652; }
+.tea-otc .oc1-unit {
+  font-size: 14px;
+  font-weight: 700;
+  color: #706982;
+}
+.tea-otc .oc1-rank-pill {
+  margin-left: auto;
+  align-self: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  background: #f1ecfc;
+  color: #5b33cc;
+}
+.tea-otc .oc1-rank-pill.ok { background: rgba(8, 124, 96, .10); color: #087c60; }
+.tea-otc .oc1-rank-pill.warn { background: rgba(180, 122, 20, .13); color: #9a6510; }
+.tea-otc .oc1-rank-pill.bad { background: rgba(190, 54, 82, .12); color: #be3652; }
+
+/* 展开的自定义改价抽屉 */
+.tea-otc .oc1-custom {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #e6d7b4;
+}
+.tea-otc .oc1-custom-lb {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #706982;
+  margin-bottom: 7px;
+}
+.tea-otc .oc1-custom-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tea-otc .oc1-custom-row input {
+  flex: 1 1 150px;
+  min-width: 120px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: 1.5px solid #d5c7f0;
+  background: #fbfaff;
+  font-size: 17px;
+  font-weight: 700;
+  color: #211b35;
+}
+.tea-otc .oc1-custom-row input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: #6237d6;
+  box-shadow: 0 0 0 3px rgba(98, 55, 214, .12);
+}
+.tea-otc .oc1-step-btn, .tea-otc .oc1-reset-btn {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 700;
+  border: 1px solid #e1daf2;
+  background: #f6f3fd;
+  color: #49319c;
+  box-shadow: none;
+  cursor: pointer;
+}
+.tea-otc .oc1-reset-btn {
+  background: linear-gradient(108deg, #f0e9ff, #e6f2ff);
+  border-color: #cfc0f6;
+  color: #552ec9;
+}
+
+/* 四栏行情细线指标 */
+.tea-otc .oc1-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-top: 1px solid #ece6f7;
+  border-bottom: 1px solid #ece6f7;
+  padding: 11px 0;
+  gap: 4px 0;
+}
+.tea-otc .oc1-m {
+  padding: 0 12px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tea-otc .oc1-m:first-child { padding-left: 0; }
+.tea-otc .oc1-m + .oc1-m { border-left: 1px solid #ede8f6; }
+.tea-otc .oc1-m span { font-size: 12px; color: #7c7490; font-weight: 500; }
+.tea-otc .oc1-m b { font-size: 15.5px; font-weight: 800; color: #211b35; overflow-wrap: anywhere; }
+.tea-otc .oc1-m small { font-size: 11.5px; color: #8b839e; line-height: 1.3; }
+
+.tea-otc .oc1-why-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 11px;
+}
+.tea-otc .oc1-why {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #5b5370;
+  flex: 1 1 240px;
+}
+.tea-otc .oc1-jump-book {
+  min-height: 36px;
+  padding: 5px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(180, 122, 20, .35);
+  background: #fff8e6;
+  color: #9a6510;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+/* 数量 ⇄ 总额双格输入 */
+.tea-otc .oc1-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tea-otc .oc1-pair.is-buy #otc-tot-l { order: 1; }
+.tea-otc .oc1-pair.is-buy #otc-qty-l { order: 2; }
+.tea-otc .oc1-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+.tea-otc .oc1-field > span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #4f4766;
+}
+.tea-otc .oc1-in-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  min-height: 50px;
+  border-radius: 14px;
+  background: #f8f6ff;
+  border: 1.5px solid #e7e1f4;
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.tea-otc .oc1-in-wrap:focus-within {
+  background: #ffffff;
+  border-color: #6237d6;
+  box-shadow: 0 0 0 3px rgba(98, 55, 214, .10);
+}
+.tea-otc .oc1-in-wrap input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+  border: 0 !important;
+  outline: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 10px 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #211b35;
+}
+.tea-otc .oc1-in-wrap input:focus,
+.tea-otc .oc1-in-wrap input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+}
+.tea-otc .oc1-in-wrap em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 700;
+  color: #7b7290;
+  flex: none;
+}
+
+/* 可用余额 + 25%/50%/75%/全部 快捷胶囊 + 滑轨 */
+.tea-otc .oc1-pick { margin: 4px 0 14px; }
+.tea-otc .oc1-bal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.tea-otc .oc1-bal-row .qp-bal {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  font-size: 13.5px;
+}
+.tea-otc .oc1-bal-row .qp-bal b { color: #211b35; font-weight: 800; }
+.tea-otc .oc1-pcts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tea-otc .oc1-pcts button {
+  min-height: 34px;
+  min-width: 50px;
+  padding: 4px 10px;
+  border-radius: 9px;
+  border: 1px solid #e4ddf3;
+  background: #f8f5ff;
+  color: #5437b8;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+  transition: background .14s ease, color .14s ease, border-color .14s ease, transform .1s ease;
+}
+.tea-otc .oc1-pcts button:active:not(:disabled) { transform: scale(.96); }
+.tea-otc .oc1-pcts button.on {
+  background: #6237d6;
+  border-color: #6237d6;
+  color: #ffffff;
+}
+.tea-otc .oc1-pcts button:disabled { opacity: .45; cursor: not-allowed; }
+.tea-otc .oc1-dur { margin: 0 0 12px; }
+
+.tea-otc .oc1-m b,
+.tea-otc .oc1-price,
+.tea-otc .oc1-in-wrap input,
+.tea-otc .oc1-custom-row input,
+.tea-otc .oc1-sum-box,
+.oc1-modal .oc1-mc b {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.tea-otc .oc1-nw { white-space: nowrap; }
+.tea-otc .oc1-m b.oc1-cmp-good { color: #087c60; }
+.tea-otc .oc1-m b.oc1-cmp-warn { color: #b47a14; }
+.tea-otc .oc1-why.is-warn { color: #9a6510; font-weight: 600; }
+.tea-otc .oc1-why.is-bad { color: #be3652; font-weight: 600; }
+.tea-otc .oc1-dur a,
+.tea-otc .oc1-dur button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  margin: -10px -4px;
+  box-sizing: border-box;
+}
+
+/* 总额汇总 + 安全态胶囊 */
+.tea-otc .oc1-sum-box {
+  margin: 0 0 10px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: #f6f3fe;
+  border: 1px solid rgba(109, 76, 190, .09);
+  font-size: 14px;
+  color: #362e4e;
+  line-height: 1.48;
+}
+.tea-otc .oc1-sum-idle { color: #706981; font-size: 13.5px; }
+.tea-otc .oc1-sum-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+}
+.tea-otc .oc1-sum-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.tea-otc .oc1-sum-main > span {
+  display: block;
+  line-height: 1.48;
+}
+.tea-otc .oc1-sum-hi { color: #6237d6; font-weight: 800; }
+.tea-otc .oc1-sb {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  flex: none;
+}
+.tea-otc .oc1-sb.ok { background: rgba(8, 124, 96, .11); color: #087c60; }
+.tea-otc .oc1-sb.warn { background: rgba(180, 122, 20, .14); color: #9a6510; }
+.tea-otc .oc1-sb.bad { background: rgba(190, 54, 82, .12); color: #be3652; }
+
+/* 偏离 / 亏损风险条 */
+.tea-otc .oc1-risk {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+.tea-otc .oc1-risk.warn {
+  background: #fffaf0;
+  border-color: rgba(180, 122, 20, .38);
+  color: #7c4d08;
+}
+.tea-otc .oc1-risk.bad {
+  background: #fff4f6;
+  border-color: rgba(190, 54, 82, .42);
+  color: #9f203c;
+}
+.tea-otc .oc1-risk b { display: block; font-size: 14.5px; margin-bottom: 4px; }
+.tea-otc .oc1-risk p { margin: 0; }
+.tea-otc .oc1-fix-btn {
+  margin-top: 9px;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 0;
+  background: #6237d6;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(98, 55, 214, .22);
+  cursor: pointer;
+}
+
+/* 主行动按钮（上提至 DeBox 通知之前） */
+#otc-form.tea-otc #otc-create.oc1-cta {
+  width: 100%;
+  min-height: 54px;
+  height: auto;
+  padding: 13px 18px;
+  border-radius: 16px;
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.32;
+  letter-spacing: .01em;
+  white-space: normal;
+  text-wrap: balance;
+  text-align: center;
+  color: #ffffff;
+  background: linear-gradient(108deg, #365ce5 0%, #6833e2 56%, #8c26e8 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), 0 8px 22px -4px rgba(88, 50, 206, .36);
+  transition: transform .14s cubic-bezier(.23, 1, .32, 1), filter .18s ease, box-shadow .18s ease;
+}
+#otc-form.tea-otc #otc-create.oc1-cta:active:not(:disabled) { transform: scale(.988); }
+.tea-otc .oc1-st { margin: 8px 0 0; text-align: center; }
+
+/* DeBox 通知下移至提交按钮下方（预留稳定空间、不干扰主操作） */
+.tea-otc .oc1-dbx-wrap {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(109, 76, 190, .10);
+}
+.tea-otc .oc1-dbx-wrap .dbx-bar {
+  margin: 0;
+  background: #f9f7fe;
+  border: 1px solid rgba(109, 76, 190, .09);
+  box-shadow: none;
+}
+.tea-otc .oc1-dbx-wrap .dbx-steps li {
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+.tea-otc .oc1-dbx-wrap [data-dbx-link] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 14px;
+  margin: 4px 6px 4px 0;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+/* 站内防挂错 / 变价确认弹窗 */
+.oc1-modal .oc1-m-x {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 60px;
+  padding: 0 14px;
+  border-radius: 12px;
+  box-sizing: border-box;
+  flex: none;
+}
+.oc1-modal .oc1-m-cmp {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+.oc1-modal .oc1-mc {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #f6f4fc;
+  border: 1px solid #e7e1f4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.oc1-modal .oc1-mc.hi {
+  background: linear-gradient(180deg, #f3eeff 0%, #faf8ff 100%);
+  border-color: #cab9f2;
+}
+.oc1-modal .oc1-mc span { font-size: 12.5px; color: #706982; }
+.oc1-modal .oc1-mc b { font-size: 20px; font-weight: 800; color: #211b35; font-variant-numeric: tabular-nums; }
+.oc1-modal .oc1-mc.hi b { color: #6237d6; }
+.oc1-modal .oc1-mc b.bad { color: #be3652; }
+.oc1-modal .oc1-mc b.muted { color: #706982; }
+.oc1-modal .oc1-m-desc { font-size: 14px; line-height: 1.6; color: #362e4e; margin: 8px 0; }
+.oc1-modal .oc1-m-loss {
+  margin: 10px 0 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff3f5;
+  border: 1px solid rgba(190, 54, 82, .32);
+  color: #b02140;
+  font-size: 14px;
+  font-weight: 800;
+}
+.oc1-modal .oc1-m-acts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+.oc1-modal .oc1-m-acts .oc1-cta {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+  background: linear-gradient(108deg, #365ce5 0%, #6833e2 56%, #8c26e8 100%);
+  border: 0;
+  cursor: pointer;
+}
+.oc1-modal .oc1-m-sec {
+  width: 100%;
+  min-height: 44px;
+  border-radius: 12px;
+  font-size: 13.5px;
+}
+
+/* 夜间模式高对比适配 */
+html.night #otc-form.card.tea-otc {
+  background: rgba(33, 29, 48, .96);
+  border-color: #39334d;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .42), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+html.night .tea-otc .oc1-title-w h2 { color: #f6f3ff; }
+html.night .tea-otc .oc1-bolt { color: #ffd078; }
+html.night .tea-otc .oc1-sub { color: #c4bed8; }
+html.night .tea-otc .oc1-side { background: #181425; border-color: #393252; }
+html.night #otc-form.tea-otc #otc-side.oc1-side button { color: #d8d3ee !important; opacity: 1 !important; font-weight: 700 !important; }
+html.night #otc-form.tea-otc #otc-side.oc1-side button[data-side="sell"]::before { background: #ff7a92 !important; opacity: 1 !important; }
+html.night #otc-form.tea-otc #otc-side.oc1-side button[data-side="buy"]::before { background: #45bda1 !important; opacity: 1 !important; }
+html.night #otc-form.tea-otc #otc-side.oc1-side button[data-side="sell"].on { background: #2b2136 !important; color: #ff899e !important; border-color: rgba(255, 137, 158, .35) !important; }
+html.night #otc-form.tea-otc #otc-side.oc1-side button[data-side="buy"].on { background: #1d2d2e !important; color: #54d9aa !important; border-color: rgba(84, 217, 170, .35) !important; }
+html.night .tea-otc .oc1-hero {
+  background: linear-gradient(180deg, rgba(114, 72, 232, .14) 0%, rgba(28, 24, 43, .85) 100%);
+  border-color: #3d3556;
+}
+html.night .tea-otc .oc1-hero.is-custom {
+  background: linear-gradient(180deg, rgba(255, 208, 120, .09) 0%, rgba(28, 24, 43, .85) 100%);
+  border-color: rgba(255, 208, 120, .3);
+}
+html.night .tea-otc .oc1-lock-tag { color: #f1ecff; }
+html.night .tea-otc .oc1-live { color: #54d9aa; background: rgba(84, 217, 170, .14); }
+html.night .tea-otc .oc1-live.is-man { color: #ffd078; background: rgba(255, 208, 120, .16); }
+html.night .tea-otc .oc1-edit-btn { background: #27223a; border-color: #463d64; color: #d1c2ff; }
+html.night .tea-otc .oc1-price { color: #baa4ff; }
+html.night .tea-otc .oc1-price.warn { color: #ffd078; }
+html.night .tea-otc .oc1-price.bad { color: #ff899e; }
+html.night .tea-otc .oc1-unit { color: #b6aec9; }
+html.night .tea-otc .oc1-rank-pill.ok { background: rgba(84, 217, 170, .15); color: #54d9aa; }
+html.night .tea-otc .oc1-rank-pill.warn { background: rgba(255, 208, 120, .16); color: #ffd078; }
+html.night .tea-otc .oc1-rank-pill.bad { background: rgba(255, 137, 158, .16); color: #ff899e; }
+html.night .tea-otc .oc1-custom { background: #191527; border-color: #473d60; }
+html.night .tea-otc .oc1-custom-lb { color: #b6aec9; }
+html.night .tea-otc .oc1-custom-row input { background: #231e36; border-color: #4a4068; color: #f6f3ff; }
+html.night .tea-otc .oc1-step-btn, html.night .tea-otc .oc1-reset-btn { background: #2b2442; border-color: #493f68; color: #d6c8ff; }
+html.night .tea-otc .oc1-metrics { border-color: #352f4b; }
+html.night .tea-otc .oc1-m + .oc1-m { border-left-color: #352f4b; }
+html.night .tea-otc .oc1-m span { color: #bbb4cf; }
+html.night .tea-otc .oc1-m b { color: #f6f3ff; }
+html.night .tea-otc .oc1-m b.oc1-cmp-good { color: #54d9aa; }
+html.night .tea-otc .oc1-m b.oc1-cmp-warn { color: #ffd078; }
+html.night .tea-otc .oc1-m small { color: #aba3c2; }
+html.night .tea-otc .oc1-why { color: #d5cee6; }
+html.night .tea-otc .oc1-why.is-warn { color: #ffd078; }
+html.night .tea-otc .oc1-why.is-bad { color: #ff899e; }
+html.night .tea-otc .oc1-jump-book { background: rgba(255, 208, 120, .14); border-color: rgba(255, 208, 120, .35); color: #ffd078; }
+html.night .tea-otc .oc1-field > span { color: #dad3ec; }
+html.night .tea-otc .oc1-in-wrap { background: #181426; border-color: #3e3758; }
+html.night .tea-otc .oc1-in-wrap:focus-within { background: #1e1930; border-color: #a68dff; }
+html.night .tea-otc .oc1-in-wrap input { color: #f6f3ff; }
+html.night .tea-otc .oc1-in-wrap em { color: #b8b0ce; }
+html.night .tea-otc .oc1-bal-row,
+html.night .tea-otc .oc1-bal-row .muted,
+html.night .tea-otc .oc1-dur,
+html.night .tea-otc .oc1-dur .muted { color: #c4bed8 !important; }
+html.night .tea-otc .oc1-bal-row a,
+html.night .tea-otc .oc1-dur a,
+html.night .tea-otc .oc1-dur button,
+html.night .tea-otc .oc1-dur b,
+html.night .tea-otc .oc1-dur strong { color: #c6b2ff !important; }
+html.night .tea-otc .oc1-bal-row .qp-bal b { color: #f6f3ff; }
+html.night .tea-otc .oc1-pcts button { background: #26203b; border-color: #483f69; color: #d9ceff; }
+html.night .tea-otc .oc1-pcts button.on { background: #7b52f0; border-color: #7b52f0; color: #ffffff; }
+html.night .tea-otc .oc1-sum-box { background: #1a1629; border-color: #3b3356; color: #ebe6fa; }
+html.night .tea-otc .oc1-sum-hi { color: #cbb9ff; }
+html.night .tea-otc .oc1-sum-idle { color: #c4bed8; }
+html.night .tea-otc .oc1-sb.ok { background: rgba(84, 217, 170, .16); color: #54d9aa; }
+html.night .tea-otc .oc1-sb.warn { background: rgba(255, 208, 120, .16); color: #ffd078; }
+html.night .tea-otc .oc1-sb.bad { background: rgba(255, 137, 158, .18); color: #ff899e; }
+html.night .tea-otc .oc1-risk.warn { background: rgba(255, 208, 120, .12); border-color: rgba(255, 208, 120, .35); color: #ffe09e; }
+html.night .tea-otc .oc1-risk.bad { background: rgba(255, 137, 158, .12); border-color: rgba(255, 137, 158, .38); color: #ffb3c1; }
+html.night .tea-otc .oc1-dbx-wrap { border-top-color: #352f4b; }
+html.night .tea-otc .oc1-dbx-wrap .dbx-bar { background: #1b172a !important; border-color: #37304d !important; color: #e2dcf5 !important; }
+html.night .tea-otc .oc1-dbx-wrap .dbx-txt,
+html.night .tea-otc .oc1-dbx-wrap .dbx-steps,
+html.night .tea-otc .oc1-dbx-wrap .dbx-steps li { color: #d1c9e8 !important; }
+html.night .tea-otc .oc1-dbx-wrap .dbx-txt b,
+html.night .tea-otc .oc1-dbx-wrap .dbx-bar > div > b { color: #f6f3ff !important; }
+html.night .tea-otc .oc1-dbx-wrap .dbx-bar small { color: #b8b0ce !important; }
+html.night .oc1-modal .oc1-mc { background: #201b33; border-color: #3a3354; }
+html.night .oc1-modal .oc1-mc.hi { background: rgba(123, 82, 240, .18); border-color: #6b52b8; }
+html.night .oc1-modal .oc1-mc span { color: #b6aec9; }
+html.night .oc1-modal .oc1-mc b { color: #f6f3ff; }
+html.night .oc1-modal .oc1-mc.hi b { color: #cbb9ff; }
+html.night .oc1-modal .oc1-mc b.bad { color: #ff899e; }
+html.night .oc1-modal .oc1-m-desc { color: #dad3ec; }
+html.night .oc1-modal .oc1-m-loss { background: rgba(255, 137, 158, .14); border-color: rgba(255, 137, 158, .35); color: #ffb3c1; }
+
+/* 390px 手机端零截断与 ≥44px 触控手感（首屏高紧凑节奏，完整收纳至主 CTA） */
+@media (max-width: 760px) {
+  #otc-form.card.tea-otc { padding: 11px 12px 12px; border-radius: 18px; }
+  .tea-otc .oc1-top { margin-bottom: 6px; }
+  .tea-otc .oc1-title-w h2 { font-size: 17.5px; }
+  .tea-otc .oc1-sub { font-size: 11.5px; margin-top: 1px; }
+  .tea-otc .oc1-side { margin-bottom: 8px; padding: 3px; }
+  .tea-otc .oc1-side button { min-height: 44px; padding: 8px 6px; font-size: 13.5px; }
+  .tea-otc .oc1-hero { padding: 9px 10px 8px; margin-bottom: 8px; border-radius: 15px; border-color: rgba(109, 76, 190, .10); }
+  .tea-otc .oc1-hero-hd { flex-wrap: nowrap; align-items: center; gap: 6px; }
+  .tea-otc .oc1-lock-tag { font-size: 13px; gap: 5px; min-width: 0; }
+  .tea-otc .oc1-live { font-size: 11px; padding: 2px 7px; }
+  .tea-otc .oc1-edit-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 86px; padding: 0 10px; font-size: 12.5px; flex: none; white-space: nowrap; box-sizing: border-box; }
+  .tea-otc .oc1-px-row { margin: 4px 0 6px; }
+  .tea-otc .oc1-price { font-size: 31px; }
+  .tea-otc .oc1-rank-pill { margin-left: 0; padding: 3px 8px; font-size: 11.5px; }
+  .tea-otc .oc1-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 0; padding: 6px 0; }
+  .tea-otc .oc1-m { padding: 0 8px; gap: 1px; }
+  .tea-otc .oc1-m span { font-size: 11px; }
+  .tea-otc .oc1-m b { font-size: 14px; }
+  .tea-otc .oc1-m small { font-size: 10.5px; line-height: 1.2; }
+  .tea-otc .oc1-m:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .tea-otc .oc1-m:nth-child(even) { border-left: 1px solid rgba(109, 76, 190, .10); }
+  html.night .tea-otc .oc1-m:nth-child(even) { border-left-color: #352f4b; }
+  .tea-otc .oc1-why-row { margin-top: 5px; padding-top: 5px; }
+  .tea-otc .oc1-why { font-size: 12px; line-height: 1.4; }
+  .tea-otc .oc1-pair { grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+  .tea-otc .oc1-field { gap: 3px; }
+  .tea-otc .oc1-field > span { font-size: 12px; }
+  .tea-otc .oc1-in-wrap { min-height: 44px; padding: 0 9px; border-color: rgba(109, 76, 190, .12); }
+  .tea-otc .oc1-in-wrap input { font-size: 16px; padding: 8px 0; }
+  .tea-otc .oc1-in-wrap em { font-size: 11.5px; }
+  .tea-otc .oc1-pick { margin: 0 0 4px; }
+  .tea-otc .oc1-bal-row { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; margin-bottom: 3px; font-size: 12px; }
+  .tea-otc .oc1-bal-row a { display: inline-flex; align-items: center; min-height: 44px; margin: -12px 0; }
+  .tea-otc .oc1-pcts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .tea-otc .oc1-pcts button { min-height: 44px; width: 100%; font-size: 13px; }
+  .tea-otc .oc1-pick .qp-r, .tea-otc .oc1-pick input[type="range"] { margin: 4px 0 0; }
+  .tea-otc .oc1-pick .qp-m, .tea-otc .oc1-pick .qp-hint { display: none; }
+  .tea-otc .oc1-dur { margin: 0 0 6px; padding: 0; font-size: 12px; }
+  .tea-otc .oc1-sum-box { padding: 8px 10px; margin: 0 0 7px; font-size: 12.5px; line-height: 1.4; }
+  .tea-otc .oc1-custom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tea-otc .oc1-custom-row input { grid-column: 1 / -1; width: 100%; }
+  #otc-form.tea-otc #otc-create.oc1-cta { min-height: 52px; font-size: 15.5px; padding: 11px 16px; white-space: nowrap; }
+  .oc1-modal .oc1-m-acts .oc1-cta { white-space: normal; text-wrap: balance; line-height: 1.32; padding: 11px 14px; height: auto; }
+  .oc1-modal .oc1-m-sec { white-space: normal; line-height: 1.32; padding: 10px 12px; height: auto; }
+  .oc1-modal .oc1-m-cmp { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tea-otc .oc1-live.flash, .tea-otc .oc1-side button, .tea-otc .oc1-pcts button, #otc-form.tea-otc #otc-create.oc1-cta { animation: none !important; transition: none !important; }
+}

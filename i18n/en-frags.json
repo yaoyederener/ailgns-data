@@ -2656,7 +2656,7 @@
   "稳定币，1 DAI = 1 美元": "stablecoin, 1 DAI = 1 USD",
   "按市价": "At market price",
   "DAI（卖出扣": "DAI (sell deducts",
-  "单价": "price",
+  "单价": "Price",
   "付款升级": "Pay to upgrade",
   "先看看效果 →": "Preview first →",
   "点按钮后在钱包里确认一笔转账就行（只是转账，": "After tapping the button, just confirm one transfer in your wallet (a plain transfer,",
@@ -10462,5 +10462,18 @@
   "综合复利年化约": "Blended APY ~",
   "续期 1 年滚投复利": "Est. 1-Year Compounded",
   "不复投单利": "Simple (no compound)",
-  "单利年化": "Simple APR"
+  "单利年化": "Simple APR",
+  "DAI / 枚": "DAI / Token",
+  "→ 成交实收": "→ Net Receive",
+  "→ 成交实得": "→ Net Receive",
+  "成交实收": "Net Receive",
+  "成交实得": "Net Receive",
+  "挂卖 ": "Sell ",
+  "挂卖": "Sell",
+  " · 单价 ": " · Price ",
+  "成交实收（0 费） ": "Net Receive (0 fee) ",
+  "成交实得（0 费） ": "Net Receive (0 fee) ",
+  "成交实收（0 费）": "Net Receive (0 fee)",
+  "成交实得（0 费）": "Net Receive (0 fee)",
+  "对比吃单": "vs Instant"
 }

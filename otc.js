@@ -1684,13 +1684,814 @@
     silentAccount().then(loadBal).catch(function () {});
   }
 
+  // ---------- ⚡ 一键挂单：实时成交价采集 + 纯函数 BigInt 定价与 5 重防挂错引擎（2026-12-20） ----------
+  var lastFills = {}, fillSeq = {}; // { [mk]: { list: [...], at: ms } } + 单调请求序号防并发乱序覆盖
+  function loadFills(mk, fresh) {
+    mk = String(mk || MK).toLowerCase();
+    var cur = lastFills[mk];
+    if (!fresh && cur && Date.now() - cur.at < 8000) return Promise.resolve(cur);
+    var seq = (fillSeq[mk] = (fillSeq[mk] || 0) + 1);
+    return fetch("/api/fills?m=" + encodeURIComponent(mk) + (fresh ? "&_t=" + Date.now() : ""))
+      .then(function (r) { if (!r.ok) throw new Error("fills"); return r.json(); })
+      .then(function (j) {
+        if (seq !== fillSeq[mk]) return fresh ? { list: [], at: 0, err: true } : (lastFills[mk] || { list: [], at: 0 });
+        var raw = Array.isArray(j && j.list) ? j.list : [], seen = {}, clean = [], nowS = Date.now() / 1000;
+        for (var i = 0; i < raw.length; i++) {
+          var x = raw[i];
+          if (!x) continue;
+          // /api/fills 返回字段中 x.mk 为挂单人钱包地址（maker），x.market（若有）才为市场键
+          var xMarket = String(x.market || "").toLowerCase();
+          if (xMarket && xMarket !== mk) continue;
+          var xMaker = String(x.maker || x.mk || "").toLowerCase();
+          var px = Number(x.px), tRaw = Number(x.t), dai = Number(x.dai);
+          if (!(px > 0) || !isFinite(px) || !(tRaw > 0) || !isFinite(tRaw)) continue;
+          if (!(dai >= 0) || !isFinite(dai)) dai = 0;
+          var tSec = tRaw > 1e12 ? tRaw / 1000 : tRaw;
+          if (tSec > nowS + 120) continue; // 拒绝异常未来时间戳
+          var key = String(x.tx || "") + ":" + String(x.id != null ? x.id : i);
+          if (seen[key]) continue;
+          seen[key] = 1;
+          clean.push({ t: tSec, px: px, dai: dai, tx: String(x.tx || ""), id: x.id, maker: xMaker, market: mk });
+        }
+        clean.sort(function (a, b) { return b.t - a.t; });
+        lastFills[mk] = { list: clean, at: Date.now() };
+        return lastFills[mk];
+      }).catch(function () {
+        if (fresh) return { list: [], at: 0, err: true }; // 强制刷新失败不静默复用旧成交缓存
+        return lastFills[mk] || { list: [], at: 0, err: true };
+      });
+  }
+  function fmtAgeCn(sec) {
+    sec = Math.max(0, Math.round(sec || 0));
+    if (sec < 60) return "刚刚";
+    if (sec < 3600) return Math.floor(sec / 60) + "分钟前";
+    if (sec < 86400) return Math.floor(sec / 3600) + "小时前";
+    return Math.floor(sec / 86400) + "天前";
+  }
+  // 清洗历史成交并计算标准币量加权均价 VWAP = sum(DAI) / sum(DAI / px)
+  // 防洗盘门槛：需 ≥3 笔且累计金额 ≥ max(3×minVol, 25%×用户订单估算额)，且严格落在 DEX / LP 安全带内
+  function sanitizeFills(list, mkt, mkCfg, sellTaxVal, nowSec, userEstDai) {
+    nowSec = nowSec || (Date.now() / 1000);
+    if (!Array.isArray(list) || !list.length) return { last: null, vwap: null };
+    var mkKey = mkCfg && mkCfg.key ? String(mkCfg.key).toLowerCase() : "";
+    var loDisp = 0, hiDisp = Infinity, loAnc = 0, hiAnc = Infinity;
+    if (mkt > 0 && mkCfg) {
+      if (mkCfg.lp) {
+        loDisp = mkt * (1 - LP_BAND);
+        hiDisp = mkt * (1 + LP_BAND);
+        loAnc = mkt * (1 - LP_BAND);
+        hiAnc = mkt * (1 + LP_BAND);
+      } else {
+        var netR = mkKey === "lgns"
+          ? (function () { var t = sellTaxVal; if (t === null || t === undefined || !(t >= 0.45 && t <= 0.5)) t = 0.5; return (1 - t) * 0.997; })()
+          : (mkCfg.dexSell > 0 && mkCfg.dexSell < 1 ? mkCfg.dexSell : 1);
+        var dBuyR = mkCfg.dexBuy || 1.005;
+        loDisp = mkt * netR * 0.95;
+        hiDisp = mkt * dBuyR * 1.05;
+        loAnc = mkt * netR * 0.99; // 成交锚下沿严守 ≥ 0.99×DEX到手价，防低价自成交诱导卖亏
+        hiAnc = mkt * dBuyR * 1.02;
+      }
+    }
+    var valid = [], bigAnc = [];
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i];
+      if (!x) continue;
+      if (mkKey && x.market && String(x.market).toLowerCase() !== mkKey) continue;
+      var px = Number(x.px), tRaw = Number(x.t), dai = Number(x.dai);
+      if (!(px > 0) || !isFinite(px) || !(tRaw > 0) || !isFinite(tRaw) || !(dai >= 1) || !isFinite(dai)) continue;
+      var tSec = tRaw > 1e12 ? tRaw / 1000 : tRaw;
+      if (tSec > nowSec + 120) continue; // 拒绝未来时间戳
+      var age = Math.max(0, nowSec - tSec);
+      if (age > 86400) continue;
+      if (loDisp > 0 && (px < loDisp || px > hiDisp)) continue;
+      var rec = { px: px, dai: dai, t: tSec, ageSec: age, small: dai < 5, maker: String(x.maker || "").toLowerCase() };
+      valid.push(rec);
+      if (dai >= 5 && age <= 6 * 3600 && (!(loAnc > 0) || (px >= loAnc && px <= hiAnc))) {
+        bigAnc.push(rec);
+      }
+    }
+    // 内部独立按时间降序排序，绝不假定外部调用方已排序
+    valid.sort(function (a, b) { return b.t - a.t; });
+    bigAnc.sort(function (a, b) { return b.t - a.t; });
+    var disp = valid.filter(function (r) { return !r.small; });
+    if (!disp.length) disp = valid;
+    var last = disp.length ? disp[0] : null;
+    var minVol = (mkKey === "ailgns" || mkKey === "glgns" || mkKey === "lp") ? 50 : 20;
+    var reqVol = Math.max(minVol * 3, (Number(userEstDai) > 0 ? Number(userEstDai) * 0.25 : 0));
+    var sumDai = 0, sumTok = 0, cnt = 0, fresh2h = false, makersSeen = {}, makerCnt = 0;
+    for (var j = 0; j < bigAnc.length && cnt < 10; j++) {
+      sumDai += bigAnc[j].dai;
+      sumTok += bigAnc[j].dai / bigAnc[j].px;
+      cnt++;
+      if (bigAnc[j].ageSec <= 7200) fresh2h = true;
+      if (bigAnc[j].maker) {
+        if (!makersSeen[bigAnc[j].maker]) { makersSeen[bigAnc[j].maker] = 1; makerCnt++; }
+      }
+    }
+    var makerOk = makerCnt >= 2;
+    var vwap = (cnt >= 3 && makerOk && sumDai >= reqVol && sumTok > 0) ? { px: sumDai / sumTok, vol: sumDai, n: cnt, fresh2h: fresh2h } : null;
+    return { last: last, vwap: vwap };
+  }
+  // 纯函数 BigInt 报价与 5 重防挂错引擎（UI 渲染、二次确认弹窗、提交前 Pre-Flight 与单元测试共用）
+  function quoteFastOrder(cfg) {
+    var mk = String(cfg.mk || MK).trim().toLowerCase();
+    var mc = cfg.M || MARKETS[mk] || M;
+    var pd = Number(mc.pd);
+    var td = Number(mc.dec);
+    var nowMs = cfg.nowMs || Date.now();
+    var nowSec = nowMs / 1000;
+    var side = String(cfg.side || "").trim().toLowerCase() === "buy" ? "buy" : "sell";
+    var acct = cfg.account ? String(cfg.account).toLowerCase() : null;
+    var qtyWei = (typeof cfg.qtyWei === "bigint" && cfg.qtyWei > 0n) ? cfg.qtyWei : 0n;
+    var mkt = (cfg.mkt > 0 && isFinite(cfg.mkt)) ? Number(cfg.mkt) : 0;
+    var sellTax = cfg.sellTax !== undefined ? cfg.sellTax : SELL_TAX;
+    var requireFreshMs = Number(cfg.requireFreshMs || 0);
+    var FEE_B = BigInt(FEE_BPS);
+    var out = {
+      mk: mk, side: side, pd: pd, td: td, state: "OK", zone: "SAFE",
+      freshOk: true, staleReason: "", readyToSubmit: false,
+      fastT: 0n, fastPx: 0, fastStr: "",
+      activeT: 0n, activePx: 0, activeStr: "",
+      hardLoT: 1n, hardHiT: 0n, safeLoT: 1n, safeHiT: 0n,
+      topBid1: 0, topAsk1: 0, xBid: 0, xAsk: 0,
+      refBidPx: 0, refAskPx: 0,
+      lastFill: null, fillVwap: null, anchorDiverged: false, thinRef: false, fallbackRef: false,
+      rankText: "", whyText: "", cmpText: "", cmpDelta: null, cmpIsLoss: false,
+      takeBetter: false, invertedHint: false, takeBetterText: "",
+      instantPx: 0, instantCoveredPct: 0,
+      blockMsg: "", warnMsg: "", lossDai: 0, lossPct: 0,
+      dexNet: 0, dexBuy: 0, oref: null
+    };
+    if (!Number.isInteger(pd) || !Number.isInteger(td) || pd < 0 || pd > 8 || td < 0 || td > 18) {
+      out.state = "NO_FEASIBLE"; out.zone = "BLOCK"; out.blockMsg = "当前市场参数异常，请刷新页面重试";
+      return out;
+    }
+    var scale = Math.pow(10, pd), tick = 1 / scale, dPrec = Math.max(pd, 2);
+    var TEN_TD = 10n ** BigInt(td), TEN_18 = 10n ** 18n, TEN_TD_PD = 10n ** BigInt(td + pd);
+    var MAX_T = 100000000000000n;
+    out.hardHiT = MAX_T; out.safeHiT = MAX_T;
+    var fromT = function (t) { return Number(t) / scale; };
+    var strT = function (t) { return (Number(t) / scale).toFixed(pd); };
+    var safeNum = function (v) { return isFinite(v) && v > 0 && v * scale <= 1e14; };
+    var numToTFloor = function (v) {
+      if (!safeNum(v)) return 0n;
+      var t = BigInt(Math.max(0, Math.floor(v * scale + 1e-12)));
+      while (t > 0n && Number(t) / scale > v) t--;
+      while (Number(t + 1n) / scale <= v && t < MAX_T) t++;
+      return t;
+    };
+    var numToTCeil = function (v) {
+      if (!safeNum(v)) return 0n;
+      var t = BigInt(Math.max(1, Math.ceil(v * scale - 1e-12)));
+      while (Number(t) / scale < v && t < MAX_T) t++;
+      while (t > 1n && Number(t - 1n) / scale >= v) t--;
+      return t;
+    };
+    var numToTRound = function (v) { return safeNum(v) ? BigInt(Math.max(1, Math.round(Number(Number(v).toFixed(pd)) * scale))) : 0n; };
+    var parsePxStrT = function (s) {
+      var w = null;
+      try { w = toWei(s, 18); } catch (e) { return 0n; }
+      if (!w || w <= 0n) return 0n;
+      var unit = 10n ** BigInt(18 - pd);
+      if (w % unit !== 0n) return -1n; // 超出允许小数位数，严禁静默截断
+      var t = w / unit;
+      return (t > 0n && t <= MAX_T) ? t : 0n;
+    };
+    var ordAskFloorT = function (o) {
+      if (!o || !(o.giveTotal > 0n) || !(o.wantTotal > 0n)) return 0n;
+      var q = (o.wantTotal * TEN_TD_PD) / (o.giveTotal * TEN_18);
+      return q <= MAX_T ? q : 0n;
+    };
+    var ordBidCeilT = function (o) {
+      if (!o || !(o.giveTotal > 0n) || !(o.wantTotal > 0n)) return 0n;
+      var q = ceilDiv(o.giveTotal * TEN_TD_PD, o.wantTotal * TEN_18);
+      return q > 0n && q <= MAX_T ? q : 0n;
+    };
+    var ordPx = function (o) {
+      if (o._mmPx > 0) return o._mmPx;
+      return o.sellAilgns ? (Number(o.wantTotal) / 1e18) / (Number(o.giveTotal) / Math.pow(10, td))
+        : (Number(o.giveTotal) / 1e18) / (Number(o.wantTotal) / Math.pow(10, td));
+    };
+    var ordDaiLeft = function (o) {
+      if (o._mmDai > 0) return o._mmDai;
+      if (o.sellAilgns) return Number(ceilDiv(o.giveLeft * o.wantTotal, o.giveTotal)) / 1e18;
+      return Number(o.giveLeft) / 1e18;
+    };
+    var ordTokLeft = function (o) {
+      if (o._mmTok > 0n) return o._mmTok;
+      if (o.sellAilgns) return o.giveLeft;
+      return (o.giveLeft * o.wantTotal) / o.giveTotal;
+    };
+    // 第一重铁闸：市场完整性与新鲜度校验（严格 Fail-Closed，NaN/缺失均视为过期）
+    var rawBookAt = Number(cfg.bookAt), bookAt = (isFinite(rawBookAt) && rawBookAt > 0) ? rawBookAt : 0;
+    var rawAge = (cfg.bookAge === undefined || cfg.bookAge === null) ? 0 : Number(cfg.bookAge);
+    var bookAge = (isFinite(rawAge) && rawAge >= 0) ? rawAge : Infinity;
+    var effAge = (bookAt > 0 && isFinite(bookAge)) ? Math.max(0, nowMs - bookAt) + bookAge : Infinity;
+    if ((mc.pair || mc.lp) && !(mkt > 0)) {
+      out.freshOk = false; out.staleReason = "未读到 " + mc.sym + " 链上实时参考价，为防挂错价已暂停提交，请稍后重试";
+    } else if (requireFreshMs > 0 && (!(effAge <= requireFreshMs))) {
+      out.freshOk = false; out.staleReason = "盘口行情已超过 " + Math.round(requireFreshMs / 1000) + " 秒未更新，请先刷新再挂单";
+    }
+    var lgnsNetLocal = function () { var t = sellTax; if (t === null || t === undefined || !(t >= 0.45 && t <= 0.5)) t = 0.5; return (1 - t) * 0.997; };
+    var dNet = !(mkt > 0) ? 0 : mk === "lgns" ? mkt * lgnsNetLocal() : mk === "ailgns" ? mkt * mc.dexSell : (mc.dexSell > 0 && mc.dexSell < 1 ? mkt * mc.dexSell : 0);
+    var dBuy = (mkt > 0 && !mc.lp) ? mkt * (mc.dexBuy || 1.005) : 0;
+    var gfl = (mk === "ailgns" || mk === "lgns") && dNet > 0 ? dNet * BID_SLACK : 0;
+    out.dexNet = dNet; out.dexBuy = dBuy;
+    // 用不可操控的链上基准估算用户订单美元规模（绝不采信单个低价诱饵单）
+    var estBasePx = mk === "lgns" ? (dNet || mkt) : (mkt || dNet);
+    var userEstDai = (qtyWei > 0n && estBasePx > 0) ? (Number(qtyWei) / Math.pow(10, td)) * estBasePx : 0;
+    var fillInfo = sanitizeFills(cfg.fills, mkt, Object.assign({ key: mk }, mc), sellTax, nowSec, userEstDai);
+    if (!(userEstDai > 0) && qtyWei > 0n && fillInfo.vwap && fillInfo.vwap.px > 0) {
+      userEstDai = (Number(qtyWei) / Math.pow(10, td)) * fillInfo.vwap.px;
+      if (fillInfo.vwap.vol < userEstDai * 0.25) fillInfo.vwap = null;
+    }
+    out.lastFill = fillInfo.last; out.fillVwap = fillInfo.vwap;
+    // 整理有效盘口订单（与主盘口严格同源过滤：非尘单、非离谱价）
+    var rawOrders = Array.isArray(cfg.orders) ? cfg.orders : [];
+    var live = rawOrders.filter(function (o) {
+      if (!o || !o.open || !(o.expiry > nowSec) || !(o.giveLeft > 0n) || !(o.giveTotal > 0n) || !(o.wantTotal > 0n)) return false;
+      var dLeft = o.sellAilgns ? ceilDiv(o.giveLeft * o.wantTotal, o.giveTotal) : o.giveLeft;
+      if (dLeft < JUNK_DAI) return false;
+      if (o.giveLeft < o.giveTotal) {
+        var gd = o.sellAilgns ? td : 18, wd = o.sellAilgns ? 18 : td;
+        if (o.giveLeft < 10n ** BigInt(Math.max(0, gd - 4)) || ceilDiv(o.giveLeft * o.wantTotal, o.giveTotal) < 10n ** BigInt(Math.max(0, wd - 4)) || dLeft < MIN_DAI) return false;
+      }
+      return true;
+    }).map(function (o) { return Object.assign({}, o); });
+    var sellsRaw = live.filter(function (o) { return o.sellAilgns; }).sort(function (a, b) { return ordPx(a) - ordPx(b); });
+    var buysRaw = live.filter(function (o) { return !o.sellAilgns; }).sort(function (a, b) { return ordPx(b) - ordPx(a); });
+    // 对称双边离谱价过滤（保护 bid0 上界，同时过滤异常低卖单与异常高买单）
+    (function filterFarLocal() {
+      // 计算初筛参考时：有链上/成交基准 (floorRef/ceilRef) 时严格以其为 lo0/hi0，禁止边界挂单把 0.5x/2x 阈值放宽到 0.25x/4x；无基准时才用 ≥10 DAI 实质单
+      var sellsSubst0 = sellsRaw.filter(function (o) { return ordDaiLeft(o) >= 10; });
+      var buysSubst0 = buysRaw.filter(function (o) { return ordDaiLeft(o) >= 10; });
+      var ask0 = sellsSubst0.length ? ordPx(sellsSubst0[0]) : 0;
+      var bid0 = buysSubst0.length ? ordPx(buysSubst0[0]) : 0;
+      var floorRef = mkt ? mkt * (mc.lp ? (1 - LP_BAND) : (dNet > 0 ? dNet / mkt : 1)) : (fillInfo.vwap ? fillInfo.vwap.px : 0);
+      var ceilRef = mkt ? mkt * (mc.lp ? (1 + LP_BAND) : (mc.dexBuy || 1.005)) : (fillInfo.vwap ? fillInfo.vwap.px : 0);
+      var lo0 = floorRef > 0 ? floorRef : (ask0 > 0 ? ask0 : bid0);
+      var hi0 = ceilRef > 0 ? ceilRef : (bid0 > 0 ? bid0 : ask0);
+      var cut0 = (mk === "ailgns" || mk === "lgns") ? dNet * LOW_BID : 0;
+      var lpBd = (mc.lp && mkt > 0) ? { lo: Math.ceil(mkt * (1 - LP_BAND) * scale - 1e-9) / scale, hi: Math.floor(mkt * (1 + LP_BAND) * scale + 1e-9) / scale } : null;
+      var preFarBuy = function (o, p) {
+        return (!!lo0 && p <= lo0 * 0.5) || (!!hi0 && p >= hi0 * 2) || (!!cut0 && p < cut0) || isTrap(o, mk) || (!!lpBd && (p < lpBd.lo - 1e-9 || p > lpBd.hi + 1e-9));
+      };
+      // 仅对带内（[0.85*floorRef, 1.15*ceilRef]）且剩余 ≥ 10 DAI 的实质买单计算中位数 mid0；上下侧离群均对称限定在参考带外，既挡 2x 高买攻击也绝不误杀带内真买墙
+      var bPxs = buysRaw.filter(function (o) {
+        var p = ordPx(o);
+        if (!(p > 0) || ordDaiLeft(o) < 10 || preFarBuy(o, p)) return false;
+        if (floorRef > 0 && p < floorRef * 0.85) return false;
+        if (ceilRef > 0 && p > ceilRef * 1.15) return false;
+        return true;
+      }).map(ordPx).sort(function (a, b) { return a - b; });
+      var mid0 = bPxs.length >= 3 ? bPxs[Math.floor(bPxs.length / 2)] : 0;
+      buysRaw.forEach(function (o) {
+        var p = ordPx(o);
+        o._far = preFarBuy(o, p) ||
+          (!!mid0 && p <= mid0 * 0.5 && (!(floorRef > 0) || p < floorRef)) ||
+          (!!mid0 && p >= mid0 * 2 && (!(ceilRef > 0) || p > ceilRef));
+      });
+      sellsRaw.forEach(function (o) {
+        var p = ordPx(o);
+        o._far = (!!hi0 && p >= hi0 * 2) || (!!lo0 && p <= lo0 * 0.5) || isTrap(o, mk) || (!!lpBd && (p < lpBd.lo - 1e-9 || p > lpBd.hi + 1e-9));
+      });
+    })();
+    var sellsValid = sellsRaw.filter(function (o) { return !o._far; });
+    var buysValid = buysRaw.filter(function (o) { return !o._far; });
+    // 官方做市机器人虚拟深度行（AiLGNS 分批卖出队列 / gLGNS 双向做市）
+    var mmBuyRows = [], mmSellRows = [], mmBidPx = 0, mmAskPx = 0;
+    if (mk === "ailgns" && cfg.qinfo && !cfg.qinfo.paused && cfg.qinfo.avail >= SPLIT_MIN && mkt > 0) {
+      mmBidPx = Math.floor(mkt * mc.dexSell * scale) / scale;
+      if (mmBidPx > 0) mmBuyRows.push({ _mm: true, _mmPx: mmBidPx, _mmTok: cfg.qinfo.avail, _mmDai: (Number(cfg.qinfo.avail) / 1e18) * mmBidPx, maker: A.BOT || SPLIT_Q, sellAilgns: false });
+    }
+    if (mk === "glgns" && mkt > 0) {
+      mmBidPx = Math.floor(mkt * 0.98 * 0.997 * scale) / scale;
+      mmAskPx = Math.ceil((mkt / 0.997) * scale) / scale;
+      var gCap = (cfg.reserves && cfg.reserves.tok > 0n) ? cfg.reserves.tok / 10n : 6n * 10n ** 18n;
+      if (gCap > 6n * 10n ** 18n) gCap = 6n * 10n ** 18n;
+      if (mmBidPx > 0) mmBuyRows.push({ _mm: true, _mmPx: mmBidPx, _mmTok: gCap, _mmDai: (Number(gCap) / 1e18) * mmBidPx, maker: GLGNS_MM, sellAilgns: false });
+      if (mmAskPx > 0) mmSellRows.push({ _mm: true, _mmPx: mmAskPx, _mmTok: gCap, _mmDai: (Number(gCap) / 1e18) * mmAskPx, maker: GLGNS_MM, sellAilgns: true });
+    }
+    var sellsAll = sellsValid.concat(mmSellRows).sort(function (a, b) { return ordPx(a) - ordPx(b); });
+    var buysAll = buysValid.concat(mmBuyRows).sort(function (a, b) { return ordPx(b) - ordPx(a); });
+    var isSelf = function (o) { return !!(!o._mm && acct && String(o.maker || "").toLowerCase() === acct); };
+    var isBot = function (o) { return !!(o._mm || (A.BOT && String(o.maker || "").toLowerCase() === A.BOT)); };
+    var xBandLo = mkt > 0 ? (mc.lp ? mkt * (1 - LP_BAND) : (dNet > 0 ? dNet * 0.85 : mkt * 0.85)) : 0;
+    var xBandHi = mkt > 0 ? (mc.lp ? mkt * (1 + LP_BAND) : (dBuy > 0 ? dBuy * 1.15 : mkt * 1.15)) : Infinity;
+    var inXBand = function (p) { return p > 0 && (!(xBandLo > 0) || p >= xBandLo - 1e-12) && (!(xBandHi < Infinity) || p <= xBandHi + 1e-12); };
+    var pickSubstOther = function (arr) {
+      var other = arr.filter(function (o) { return !isSelf(o) && inXBand(ordPx(o)); });
+      var cum = 0;
+      for (var ix = 0; ix < other.length; ix++) {
+        cum += ordDaiLeft(other[ix]);
+        if (cum >= 10) return other[ix];
+      }
+      // 严格不回退 <10 DAI 微单或带外离群价，防止 10 DAI 极高买单/极低卖单改写 ±5% 硬闸锁死正常挂单
+      return null;
+    };
+    var xBidOrd = pickSubstOther(buysValid);
+    var xAskOrd = pickSubstOther(sellsValid);
+    var xBid = xBidOrd ? ordPx(xBidOrd) : 0;
+    var xAsk = xAskOrd ? ordPx(xAskOrd) : 0;
+    out.xBid = xBid; out.xAsk = xAsk;
+    out.topBid1 = buysAll.length ? ordPx(buysAll[0]) : 0;
+    out.topAsk1 = sellsAll.length ? ordPx(sellsAll[0]) : 0;
+    var baseMinDai = (mk === "ailgns" || mk === "glgns" || mk === "lp") ? 50 : 20;
+    // 参考基准 oref 不采信不足基础门槛的 1 DAI 孤立小单
+    var sellsSubst = sellsValid.filter(function (o) { return ordDaiLeft(o) >= baseMinDai; });
+    var buysUserSubst = buysValid.filter(function (o) { return !isBot(o) && ordDaiLeft(o) >= baseMinDai; });
+    var otcAsk0 = sellsSubst.length ? ordPx(sellsSubst[0]) : (sellsValid.length && mkt > 0 ? ordPx(sellsValid[0]) : 0);
+    var otcBid0 = buysUserSubst.length ? ordPx(buysUserSubst[0]) : 0;
+    out.oref = mkt ? { p: mkt, n: mc.lp ? "参考价" : "DEX 市价" } : (fillInfo.vwap ? { p: fillInfo.vwap.px, n: "近期成交均价" } : (otcAsk0 ? { p: otcAsk0, n: "最低卖价" } : otcBid0 ? { p: otcBid0, n: "最高买价" } : null));
+
+    // 视图 A：带内实质深度套利安全边界（含己方单，过滤带外离群价与累计 < 10 DAI 微单）；同时非己方对手盘保护 bestBidOtherT/bestAskOtherT 亦要求带内实质累计深度
+    var ARB_MIN_DAI = 10;
+    var oppDepthMin = Math.max(ARB_MIN_DAI, Math.min(userEstDai * 0.5, 2000));
+    var arbBidRefT = 0n, arbAskRefT = 0n, bestBidOtherT = 0n, bestAskOtherT = 0n;
+    var cumArbB = 0, cumOtherB = 0;
+    for (var iB = 0; iB < buysAll.length; iB++) {
+      if (!inXBand(ordPx(buysAll[iB]))) continue;
+      var bt0 = buysAll[iB]._mm ? numToTCeil(buysAll[iB]._mmPx) : ordBidCeilT(buysAll[iB]);
+      var dB = ordDaiLeft(buysAll[iB]);
+      if (!isSelf(buysAll[iB])) {
+        cumOtherB += dB;
+        if (bestBidOtherT === 0n && cumOtherB >= oppDepthMin && bt0 > 0n) bestBidOtherT = bt0;
+      }
+      cumArbB += dB;
+      if (arbBidRefT === 0n && cumArbB >= ARB_MIN_DAI && bt0 > 0n) arbBidRefT = bt0;
+    }
+    var cumArbA = 0, cumOtherA = 0;
+    for (var iA = 0; iA < sellsAll.length; iA++) {
+      if (!inXBand(ordPx(sellsAll[iA]))) continue;
+      var at0 = sellsAll[iA]._mm ? numToTFloor(sellsAll[iA]._mmPx) : ordAskFloorT(sellsAll[iA]);
+      var dA = ordDaiLeft(sellsAll[iA]);
+      if (!isSelf(sellsAll[iA])) {
+        cumOtherA += dA;
+        if (bestAskOtherT === 0n && cumOtherA >= oppDepthMin && at0 > 0n) bestAskOtherT = at0;
+      }
+      cumArbA += dA;
+      if (arbAskRefT === 0n && cumArbA >= ARB_MIN_DAI && at0 > 0n) arbAskRefT = at0;
+    }
+
+    // 视图 B：全程 DEX 安全带 + 按订单金额动态缩放的抗诱饵深度参考（彻底杜绝小单诱饵与双边低价诱饵）
+    var sellsOther = sellsAll.filter(function (o) { return !isSelf(o); });
+    var buysOther = buysAll.filter(function (o) { return !isSelf(o); });
+    var oppAskPx = sellsOther.length ? ordPx(sellsOther[0]) : 0;
+    var buysForQueue = buysOther.filter(function (o) { return !(isBot(o) && oppAskPx > 0 && ordPx(o) >= oppAskPx - tick * 1e-6); });
+    var minCumDai = Math.max(baseMinDai, Math.min(userEstDai * 0.20, 2000));
+    var bandLo = 0, bandHi = Infinity;
+    if (mkt > 0) {
+      if (mc.lp) { bandLo = mkt * (1 - LP_BAND); bandHi = mkt * (1 + LP_BAND); }
+      else { bandLo = dNet > 0 ? dNet * 0.99 : mkt * 0.95; bandHi = dBuy > 0 ? dBuy * 1.02 : mkt * 1.05; }
+    } else if (fillInfo.vwap && fillInfo.vwap.px > 0) {
+      bandLo = fillInfo.vwap.px * 0.97; bandHi = fillInfo.vwap.px * 1.03;
+    }
+    var inBand = function (p) { return p > 0 && (!(bandLo > 0) || p >= bandLo - 1e-12) && (!(bandHi < Infinity) || p <= bandHi + 1e-12); };
+    var pickDepthRef = function (list, isAskSide) {
+      if (!list.length) return { t: 0n, px: 0, thin: true, weakRef: false, totalDai: 0 };
+      if (!(mkt > 0) && !fillInfo.vwap) return { t: 0n, px: 0, thin: true, weakRef: false, totalDai: 0 }; // 无任何链上/成交锚时不盲信孤立盘口
+      var cum = 0, chosen = null, baseHit = null;
+      for (var k = 0; k < list.length; k++) {
+        var o = list[k], op = ordPx(o);
+        if (!inBand(op)) continue; // 无论深浅一律先剔除落在安全带外的诱饵单
+        cum += ordDaiLeft(o);
+        if (!baseHit && cum >= baseMinDai) baseHit = o;
+        if (!chosen && cum >= minCumDai) { chosen = o; break; }
+      }
+      if (chosen) {
+        var ct = chosen._mm ? (isAskSide ? numToTFloor(chosen._mmPx) : numToTCeil(chosen._mmPx))
+          : (isAskSide ? ordAskFloorT(chosen) : ordBidCeilT(chosen));
+        return { t: ct, px: ordPx(chosen), thin: false, weakRef: false, totalDai: cum };
+      }
+      // 薄盘严格规则：绝不直接取几 DAI 的 list[0]！仅当带内累计深度已达 baseMinDai（且 LP 偏离 ≤2%）时才允许标为 weakRef
+      if (baseHit) {
+        var bp = ordPx(baseHit);
+        var lpTightOk = !mc.lp || !(mkt > 0) || (Math.abs(bp / mkt - 1) <= 0.02);
+        if (lpTightOk) {
+          var wt = baseHit._mm ? (isAskSide ? numToTFloor(baseHit._mmPx) : numToTCeil(baseHit._mmPx))
+            : (isAskSide ? ordAskFloorT(baseHit) : ordBidCeilT(baseHit));
+          return { t: wt, px: bp, thin: true, weakRef: true, totalDai: cum };
+        }
+      }
+      return { t: 0n, px: 0, thin: true, weakRef: false, totalDai: cum };
+    };
+    var refAsk = pickDepthRef(sellsOther, true);
+    var refBid = pickDepthRef(buysForQueue, false);
+    out.refAskPx = refAsk.px; out.refBidPx = refBid.px;
+
+    // 同数量即时吃单净收付核算（严格按合约 1% 吃单费；买侧以目标净到账币量反算最小毛数量，保留精确 BigInt 分子分母供交叉乘法无容差比较）
+    var probePx = estBasePx || (fillInfo.vwap ? fillInfo.vwap.px : 0) || otcAsk0 || otcBid0;
+    var probeTok = qtyWei > 0n ? qtyWei : (probePx > 0 ? BigInt(Math.max(1, Math.round((100 / probePx) * Math.pow(10, Math.min(td, 6))))) * (10n ** BigInt(Math.max(0, td - 6))) : 0n);
+    var instantBidNetT = 0n, instantAskEffT = 0n, instantPxExact = 0, coveredPct = 0;
+    var gotDaiNet = 0n, covS = 0n, payDaiTot = 0n, gotTokNet = 0n;
+    if (probeTok > 0n) {
+      if (side === "sell" && buysOther.length) {
+        var remS = probeTok;
+        for (var ks = 0; ks < buysOther.length && remS > 0n; ks++) {
+          var ob = buysOther[ks], availTok = ordTokLeft(ob);
+          if (!(availTok > 0n)) continue;
+          var takeTok = availTok < remS ? availTok : remS;
+          var grossDai = ob._mm ? (takeTok * BigInt(Math.floor(ob._mmPx * 1e6)) * 10n ** 12n) / TEN_TD
+            : (takeTok * ob.giveTotal) / ob.wantTotal;
+          var feeDai = (grossDai * FEE_B) / 10000n;
+          gotDaiNet += (grossDai - feeDai);
+          covS += takeTok;
+          remS -= takeTok;
+        }
+        if (covS > 0n && gotDaiNet > 0n) {
+          instantBidNetT = (gotDaiNet * TEN_TD_PD) / (covS * TEN_18);
+          instantPxExact = (Number(gotDaiNet) / 1e18) / (Number(covS) / Math.pow(10, td));
+          coveredPct = Math.min(100, Math.round(Number(covS * 100n / probeTok)));
+          out.instantPx = instantPxExact;
+          out.instantCoveredPct = coveredPct;
+        }
+      } else if (side === "buy" && sellsOther.length) {
+        var remNet = probeTok;
+        for (var kb = 0; kb < sellsOther.length && remNet > 0n; kb++) {
+          var oa = sellsOther[kb], availA = ordTokLeft(oa);
+          if (!(availA > 0n)) continue;
+          var availNet = availA - (availA * FEE_B) / 10000n;
+          if (!(availNet > 0n)) continue;
+          var wantNet = availNet < remNet ? availNet : remNet;
+          var takeGross = ((wantNet - 1n) * 10000n) / (10000n - FEE_B) + 1n;
+          if (takeGross - (takeGross * FEE_B) / 10000n < wantNet) takeGross += 1n;
+          if (takeGross > availA) takeGross = availA;
+          var gotNet = takeGross - (takeGross * FEE_B) / 10000n;
+          if (!(gotNet > 0n)) continue;
+          var payD = oa._mm ? ceilDiv(takeGross * BigInt(Math.ceil(oa._mmPx * 1e6)) * 10n ** 12n, TEN_TD)
+            : ceilDiv(takeGross * oa.wantTotal, oa.giveTotal);
+          payDaiTot += payD;
+          gotTokNet += gotNet;
+          remNet = remNet > gotNet ? (remNet - gotNet) : 0n;
+        }
+        if (gotTokNet > 0n && payDaiTot > 0n) {
+          instantAskEffT = ceilDiv(payDaiTot * TEN_TD_PD, gotTokNet * TEN_18);
+          instantPxExact = (Number(payDaiTot) / 1e18) / (Number(gotTokNet) / Math.pow(10, td));
+          coveredPct = Math.min(100, Math.round(Number(gotTokNet * 100n / probeTok)));
+          out.instantPx = instantPxExact;
+          out.instantCoveredPct = coveredPct;
+        }
+      }
+    }
+
+    // 第三重铁闸：严格 BigInt 有理数硬边界 [hardLoT, hardHiT]（任何弹窗均无权绕过）
+    var hardLoT = 1n, hardHiT = MAX_T;
+    // 1) LP ±10%
+    if (mc.lp && mkt > 0) {
+      var lpLoT = numToTCeil(mkt * (1 - LP_BAND));
+      var lpHiT = numToTFloor(mkt * (1 + LP_BAND));
+      if (lpLoT > hardLoT) hardLoT = lpLoT;
+      hardHiT = lpHiT < hardHiT ? lpHiT : hardHiT;
+    }
+    // 2) crossText（-5% ~ +5%）
+    if (side === "sell" && xBid > 0) {
+      var xBidDispT = numToTRound(xBid);
+      var cxMinT = ceilDiv(xBidDispT * 95n, 100n);
+      if (cxMinT > hardLoT) hardLoT = cxMinT;
+    }
+    if (side === "buy" && xAsk > 0) {
+      var xAskDispT = numToTRound(xAsk);
+      var cxMaxT = (xAskDispT * 105n) / 100n;
+      if (cxMaxT < hardHiT) hardHiT = cxMaxT;
+    }
+    // 3) 实质深度无风险套利硬闸 (1-1%)^2 = 9801/10000（针对 ≥10 DAI 有效对手盘，防两头吃且不被 1.01 DAI 死区微单绑架）
+    if (side === "sell" && arbBidRefT > 0n) {
+      var arbLoT = ceilDiv(arbBidRefT * 9801n, 10000n);
+      if (arbLoT > hardLoT) hardLoT = arbLoT;
+    }
+    if (side === "buy" && arbAskRefT > 0n) {
+      var arbHiT = (arbAskRefT * 10000n) / 9801n;
+      if (arbHiT < hardHiT) hardHiT = arbHiT;
+    }
+    // 4) 现行买单最低出价 bidFloor（DEX 到手价 -5%，倒挂时保留 atOrAboveAsk 例外）
+    if (side === "buy" && gfl > 0) {
+      var gminT = numToTFloor(gfl) + 1n;
+      if (xAsk > 0 && numToTRound(xAsk) < gminT) {
+        var xAskRdT = numToTRound(xAsk);
+        if (xAskRdT > hardLoT) hardLoT = xAskRdT;
+      } else {
+        if (gminT > hardLoT) hardLoT = gminT;
+      }
+    }
+    // 5) 离谱价硬拦截（0.5x~2x）+ 无条件 DEX 卖单底线（≥0.95×dNet，杜绝低价诱饵关闭 DEX 托底）+ 买单 DEX 上限（空盘 ≤1.05×dBuy，含不足 1 tick 归零拦截）
+    if (out.oref && out.oref.p > 0) {
+      var refT0 = numToTRound(out.oref.p);
+      if (side === "sell") {
+        var fatLoT = ceilDiv(refT0 * BigInt(mc.lp ? 15 : 50), 100n);
+        if (fatLoT > hardLoT) hardLoT = fatLoT;
+      } else {
+        var fatHiT = (refT0 * 200n) / 100n;
+        if (fatHiT < hardHiT) hardHiT = fatHiT;
+      }
+    }
+    if (!mc.lp && mkt > 0) {
+      if (side === "sell" && dNet > 0) {
+        var dexSellHardLo = numToTCeil(dNet * 0.95);
+        if (dexSellHardLo > hardLoT) hardLoT = dexSellHardLo;
+      }
+      if (side === "buy" && dBuy > 0) {
+        var dexBuyHardHi = numToTFloor(dBuy * (xAsk > 0 ? 1.10 : 1.05));
+        if (dexBuyHardHi < hardHiT) hardHiT = dexBuyHardHi; // 注意：不足 1 tick 时为 0n，明确封死不放行
+      }
+    }
+    out.hardLoT = hardLoT; out.hardHiT = hardHiT;
+
+    // 推荐价安全带 [safeLoT, safeHiT]：卖侧无条件 ≥0.99×dNet（零 DEX 套利空间），买侧无条件 ≤dBuy（含不足 1 tick 判空），对手盘保护需 ≥50% 有效覆盖
+    var safeLoT = hardLoT, safeHiT = hardHiT;
+    var hasOppCoverage = coveredPct >= 50 && ((side === "sell" && bestBidOtherT > 0n) || (side === "buy" && bestAskOtherT > 0n));
+    if (side === "sell") {
+      if (!mc.lp && dNet > 0) {
+        var dexSellSafeLo = numToTCeil(dNet * 0.99);
+        if (dexSellSafeLo > safeLoT) safeLoT = dexSellSafeLo;
+      }
+      if (hasOppCoverage) {
+        var noLossBidT = ceilDiv(bestBidOtherT * 992n, 1000n);
+        if (noLossBidT > safeLoT) safeLoT = noLossBidT;
+        if (instantBidNetT > 0n && (instantBidNetT + 1n) > safeLoT) safeLoT = instantBidNetT + 1n;
+      }
+      if (dBuy > 0 && !mc.lp) {
+        var dexSellCapT = numToTFloor(dBuy * 1.05);
+        if (dexSellCapT < safeHiT) safeHiT = dexSellCapT;
+      }
+    } else {
+      if (hasOppCoverage) {
+        var noLossAskT = (bestAskOtherT * 1000n) / 992n;
+        if (noLossAskT < safeHiT) safeHiT = noLossAskT;
+        if (instantAskEffT > 0n) {
+          var beatInstantB = instantAskEffT > 1n ? instantAskEffT - 1n : 0n;
+          if (beatInstantB < safeHiT) safeHiT = beatInstantB;
+        }
+      }
+      if (dBuy > 0 && !mc.lp) {
+        var dexBuyCapT = numToTFloor(dBuy);
+        if (dexBuyCapT < safeHiT) safeHiT = dexBuyCapT; // 若不足 1 tick 则归 0n，禁止输出 SAFE 推荐价
+      }
+    }
+    out.safeLoT = safeLoT; out.safeHiT = safeHiT;
+
+    // 计算实时最快成交目标刻度 fastT（诚实状态机：陈旧/冲突/薄盘无锚一律不瞎编价格）
+    if (!out.freshOk) {
+      out.state = "STALE"; out.zone = "BLOCK"; out.blockMsg = out.staleReason;
+      return out;
+    }
+    if (hardLoT > hardHiT || hardHiT < 1n) {
+      out.state = "NO_FEASIBLE"; out.zone = "BLOCK"; out.blockMsg = "当前盘口价格区间冲突或单价低于最小刻度，请稍后刷新或前往盘口直接成交";
+      return out;
+    }
+    var wideTaxSpread = !mc.lp && dNet > 0 && dBuy > 0 && (dBuy / dNet) > 1.3;
+    var targetT = 0n;
+    if (side === "sell") {
+      if (refAsk.t > 0n) {
+        targetT = refAsk.t > 1n ? refAsk.t - 1n : 1n;
+        if (refAsk.weakRef) out.thinRef = true;
+      } else if (!wideTaxSpread && fillInfo.vwap) {
+        targetT = numToTRound(fillInfo.vwap.px);
+        out.fallbackRef = true;
+      } else if (!wideTaxSpread && mkt > 0) {
+        targetT = numToTRound(mkt);
+        out.fallbackRef = true;
+      }
+    } else {
+      if (refBid.t > 0n) {
+        targetT = refBid.t + 1n;
+        if (refBid.weakRef) out.thinRef = true;
+      } else if (!wideTaxSpread && fillInfo.vwap) {
+        targetT = numToTRound(fillInfo.vwap.px);
+        out.fallbackRef = true;
+      } else if (!wideTaxSpread && dNet > 0) {
+        targetT = numToTFloor(dNet) + 1n;
+        out.fallbackRef = true;
+      } else if (!wideTaxSpread && mkt > 0) {
+        targetT = numToTRound(mkt);
+        out.fallbackRef = true;
+      }
+    }
+    if (safeHiT < 1n) {
+      // DEX 上限不足 1 个价格刻度，不能自动输出 SAFE 推荐价
+      out.state = "NO_FEASIBLE"; out.zone = "BLOCK"; out.blockMsg = "当前市价低于市场最小定价刻度，暂不支持一键自动定价";
+      return out;
+    }
+    var TEN_18_PD = 10n ** BigInt(18 - pd);
+    // 统一精确 BigInt 交叉乘法判断：仅当即时吃单净收付严格不劣于给定刻度 t（零容差）且覆盖率 ≥50% 时返回 true
+    var isInstantStrictlyBetter = function (t) {
+      if (!(t > 0n) || !hasOppCoverage) return false;
+      if (side === "sell") return covS > 0n && (gotDaiNet * TEN_TD >= t * TEN_18_PD * covS);
+      return gotTokNet > 0n && (payDaiTot * TEN_TD <= t * TEN_18_PD * gotTokNet);
+    };
+    if (targetT < 1n) {
+      out.state = "MANUAL_ONLY";
+      out.whyText = "当前盘口有效深度较薄，为保护您的资金暂不自动锁价，请手动输入期望价格后挂单";
+    } else if (safeLoT > safeHiT) {
+      var fbT = side === "sell" ? (safeLoT <= hardHiT ? safeLoT : hardHiT) : (safeHiT >= hardLoT ? safeHiT : hardLoT);
+      if (isInstantStrictlyBetter(fbT)) {
+        out.state = "TAKE_BETTER";
+        out.fastT = fbT;
+        out.takeBetterText = side === "sell"
+          ? "上方买单出价高达 " + A.fmt(out.topBid1, pd) + "，直接卖出给买单（扣 1% 费实得约 " + A.fmt(instantPxExact, dPrec) + "）比挂卖单更划算！"
+          : "上方卖单低至 " + A.fmt(out.topAsk1, pd) + "，直接吃卖单（含 1% 费实付约 " + A.fmt(instantPxExact, dPrec) + "）比挂买单更便宜！";
+      } else {
+        out.state = "MANUAL_ONLY";
+        out.whyText = "当前盘口安全价格带较窄，请手动核对最新行情并输入期望单价";
+      }
+    } else {
+      var fastT = targetT;
+      if (side === "sell" && targetT < safeLoT) {
+        fastT = safeLoT;
+        out.state = "OK";
+        if (hasOppCoverage && out.topBid1 > 0 && isInstantStrictlyBetter(targetT)) {
+          out.invertedHint = true;
+          out.takeBetterText = "当前买一（" + A.fmt(out.topBid1, pd) + "）已接近或高于卖盘价，已为您抬高保护至 " + strT(fastT) + " 防挂亏；想立刻变现可直接卖给上方买单！";
+        }
+      } else if (side === "buy" && targetT > safeHiT) {
+        fastT = safeHiT;
+        out.state = "OK";
+        if (hasOppCoverage && out.topAsk1 > 0 && isInstantStrictlyBetter(targetT)) {
+          out.invertedHint = true;
+          out.takeBetterText = "当前卖一（" + A.fmt(out.topAsk1, pd) + "）价格已非常划算，已为您封顶保护至 " + strT(fastT) + " 防多花钱；想立刻成交可直接买上方卖单！";
+        }
+      } else {
+        if (fastT < safeLoT) fastT = safeLoT;
+        if (fastT > safeHiT) fastT = safeHiT;
+        out.state = "OK";
+      }
+      out.fastT = fastT;
+    }
+    if (out.fastT > 0n) {
+      out.fastPx = fromT(out.fastT);
+      out.fastStr = strT(out.fastT);
+      if (fillInfo.vwap && fillInfo.vwap.fresh2h && fillInfo.vwap.px > 0) {
+        var ancDrift = Math.abs(out.fastPx / fillInfo.vwap.px - 1);
+        if (ancDrift > 0.025) out.anchorDiverged = true;
+      }
+    }
+
+    // 校验当前生效价格（智能锁价 = fastT，自定义模式 = parsePxStrT(customPxStr)）
+    var isCustom = cfg.customPxStr !== null && cfg.customPxStr !== undefined;
+    var activeT = isCustom ? parsePxStrT(cfg.customPxStr) : out.fastT;
+    if (activeT === -1n) {
+      out.zone = "BLOCK"; out.blockMsg = "单价最多支持 " + pd + " 位小数（例如 " + (out.fastStr || (mc.eg && mc.eg[1]) || "1") + "）";
+      return out;
+    }
+    out.activeT = activeT;
+    out.activePx = activeT > 0n ? fromT(activeT) : 0;
+    out.activeStr = activeT > 0n ? strT(activeT) : "";
+
+    // 统一按「当前生效单价」计算精确 BigInt TAKE_BETTER、排位、与直接吃单差额及大白话解释（零容差，杜绝 takeBetter 与 cmpDelta 矛盾）
+    var evalT = activeT > 0n ? activeT : out.fastT;
+    var evalPx = evalT > 0n ? fromT(evalT) : 0;
+    var evalStr = evalT > 0n ? strT(evalT) : "";
+    if (evalT > 0n) {
+      out.takeBetter = isInstantStrictlyBetter(evalT);
+      if (!isCustom) {
+        if (out.takeBetter) {
+          out.state = "TAKE_BETTER";
+          if (!out.takeBetterText) {
+            out.takeBetterText = side === "sell"
+              ? "上方买单出价高达 " + A.fmt(out.topBid1, pd) + "，直接卖出给买单（扣 1% 费实得约 " + A.fmt(instantPxExact, dPrec) + "）比挂卖单更划算！"
+              : "上方卖单低至 " + A.fmt(out.topAsk1, pd) + "，直接吃卖单（含 1% 费实付约 " + A.fmt(instantPxExact, dPrec) + "）比挂买单更便宜！";
+          }
+        } else if (out.state === "TAKE_BETTER") {
+          out.state = "OK";
+        }
+      }
+      var cmpDlt = (instantPxExact > 0 && coveredPct >= 50) ? (side === "sell" ? (evalPx - instantPxExact) : (instantPxExact - evalPx)) : null;
+      out.cmpDelta = cmpDlt;
+      out.cmpIsLoss = cmpDlt !== null && cmpDlt < -1e-9;
+      if (side === "sell") {
+        var isTopAsk = !(out.topAsk1 > 0) || evalT < numToTRound(out.topAsk1);
+        out.rankText = isCustom ? (out.cmpIsLoss ? "低于吃单价" : (isTopAsk ? "排卖一 · 自定" : "自定义卖价")) : (isTopAsk ? "排卖一 · 最快" : "卖盘前列");
+        if (isCustom) {
+          if (cmpDlt !== null && cmpDlt < -1e-9) {
+            out.whyText = "自定义卖价 " + evalStr + "：相比直接吃买单（扣 1% 费实得 " + A.fmt(instantPxExact, dPrec) + "），每枚少收约 " + A.fmt(-cmpDlt, dPrec) + " DAI";
+          } else if (cmpDlt !== null && cmpDlt > 1e-9) {
+            out.whyText = "自定义卖价 " + evalStr + "：相比直接吃买单（扣 1% 费实得 " + A.fmt(instantPxExact, dPrec) + "），免挂单费每枚多拿 " + A.fmt(cmpDlt, dPrec) + " DAI";
+          } else {
+            out.whyText = "当前使用自定义卖价 " + evalStr + " DAI，免挂单费、随时可撤";
+          }
+        } else if (out.takeBetter || out.invertedHint) {
+          out.whyText = out.takeBetterText;
+        } else if (out.topBid1 > 0 && instantPxExact > 0 && cmpDlt > 1e-9) {
+          out.whyText = (isTopAsk && out.topAsk1 > 0 ? "比当前卖一（" + A.fmt(out.topAsk1, pd) + "）低 1 档排第 1 位；" : "按最新实时盘口锁定；") +
+            "相比直接吃买单（扣 1% 费实得 " + A.fmt(instantPxExact, dPrec) + "），免挂单费每枚多拿 " + A.fmt(cmpDlt, dPrec) + " DAI";
+        } else if (isTopAsk && out.topAsk1 > 0) {
+          out.whyText = "当前第 1 位卖价 " + A.fmt(out.topAsk1, pd) + "，自动低 1 档挂 " + evalStr + "，直接排卖单第 1 位最快成交";
+        } else {
+          out.whyText = "已按最新成交与实时盘口锁定安全卖价 " + evalStr + "，免挂单费";
+        }
+      } else {
+        var isTopBid = !(out.topBid1 > 0) || evalT > numToTRound(out.topBid1);
+        out.rankText = isCustom ? (out.cmpIsLoss ? "高于吃单价" : (isTopBid ? "排买一 · 自定" : "自定义买价")) : (isTopBid ? "排买一 · 最快" : "买盘前列");
+        if (isCustom) {
+          if (cmpDlt !== null && cmpDlt < -1e-9) {
+            out.whyText = "自定义买价 " + evalStr + "：相比直接吃卖单（含 1% 费实付 " + A.fmt(instantPxExact, dPrec) + "），每枚多花约 " + A.fmt(-cmpDlt, dPrec) + " DAI";
+          } else if (cmpDlt !== null && cmpDlt > 1e-9) {
+            out.whyText = "自定义买价 " + evalStr + "：相比直接吃卖单（含 1% 费实付 " + A.fmt(instantPxExact, dPrec) + "），免挂单费每枚少花 " + A.fmt(cmpDlt, dPrec) + " DAI";
+          } else {
+            out.whyText = "当前使用自定义买价 " + evalStr + " DAI，免挂单费、随时可撤";
+          }
+        } else if (out.takeBetter || out.invertedHint) {
+          out.whyText = out.takeBetterText;
+        } else if (out.topAsk1 > 0 && instantPxExact > 0 && cmpDlt > 1e-9) {
+          out.whyText = (isTopBid && out.topBid1 > 0 ? "比当前买一（" + A.fmt(out.topBid1, pd) + "）高 1 档排第 1 位；" : "按最新实时盘口锁定；") +
+            "相比直接吃卖单（含 1% 费实付 " + A.fmt(instantPxExact, dPrec) + "），免挂单费每枚少花 " + A.fmt(cmpDlt, dPrec) + " DAI";
+        } else if (isTopBid && out.topBid1 > 0) {
+          out.whyText = "当前第 1 位买价 " + A.fmt(out.topBid1, pd) + "，自动高 1 档挂 " + evalStr + "，直接排买单第 1 位最快成交";
+        } else {
+          out.whyText = "已按最新成交与实时盘口锁定安全买价 " + evalStr + "，免挂单费";
+        }
+      }
+    }
+
+    if (!(activeT > 0n)) {
+      if (isCustom && String(cfg.customPxStr || "").trim() !== "") {
+        out.zone = "BLOCK"; out.blockMsg = "请输入有效的单价（最多 " + pd + " 位小数）";
+      }
+      return out;
+    }
+    // 校验硬拦截（任何模式一律硬拦）
+    var cxMsg = crossText(side, out.activePx, xBid, xAsk, pd);
+    if (cxMsg) { out.zone = "BLOCK"; out.blockMsg = cxMsg; return out; }
+    if (side === "buy" && gfl > 0 && out.activePx <= gfl && !(xAsk > 0 && atOrAboveAsk(out.activePx, xAsk, pd))) {
+      var okFl = (Math.floor(gfl * scale) + 1) / scale;
+      out.zone = "BLOCK";
+      out.blockMsg = "买单出价不能低于 " + A.fmt(gfl, pd) + " DAI（买单最低为卖家去官方 DEX 卖的到手价再低 5%），请把单价填到 " + okFl.toFixed(pd) + " 或更高" + (otcAsk0 && otcAsk0 < okFl ? "；想便宜买可直接吃盘口卖单（最低 " + A.fmt(otcAsk0, pd) + "）" : "") + "。";
+      return out;
+    }
+    if (mc.lp && mkt > 0) {
+      var lb2 = { lo: Math.ceil(mkt * (1 - LP_BAND) * scale - 1e-9) / scale, hi: Math.floor(mkt * (1 + LP_BAND) * scale + 1e-9) / scale };
+      if (out.activePx < lb2.lo - 1e-9 || out.activePx > lb2.hi + 1e-9) {
+        out.zone = "BLOCK"; out.blockMsg = "LP 的单价须在参考价（约 " + A.fmt(mkt, pd) + " DAI）的 ±10% 以内，即 " + A.fmt(lb2.lo, pd) + "～" + A.fmt(lb2.hi, pd) + " DAI"; return out;
+      }
+    }
+    if (activeT < hardLoT || activeT > hardHiT) {
+      out.zone = "BLOCK";
+      if (side === "sell") {
+        out.blockMsg = "你的卖价 " + out.activeStr + " 过低（低于安全底线 " + strT(hardLoT) + " DAI），挂出会被机器人瞬间低价套走，链上成交无法撤回！请改回 " + (out.fastStr || strT(hardLoT)) + " DAI 或更高。";
+      } else {
+        out.blockMsg = "你的买价 " + out.activeStr + " 过高（高于安全上限 " + strT(hardHiT) + " DAI），挂出会被高价卖给你造成直接亏损！请改回 " + (out.fastStr || strT(hardHiT)) + " DAI 或更低。";
+      }
+      return out;
+    }
+    // 校验非零数量对应的总额（拦截 < 1 DAI 灰尘挂单）
+    if (qtyWei > 0n) {
+      var pWeiChk = activeT * (10n ** BigInt(18 - pd));
+      var totWeiChk = (qtyWei * pWeiChk) / TEN_TD;
+      if (totWeiChk < MIN_DAI) {
+        out.zone = "BLOCK";
+        out.blockMsg = "挂单总额不足 1 DAI（当前约 " + show(totWeiChk, 2) + " DAI），低于 1 DAI 的单不会在盘口展示，请调大数量。";
+        return out;
+      }
+    }
+    // 第四重铁闸：自定义改价偏离预警（独立于 fastT > 0n，即使 MANUAL_ONLY 模式下低于安全带或劣于 DEX 也照常拦截预警！）
+    if (isCustom && activeT > 0n) {
+      var belowSafeS = side === "sell" && activeT < safeLoT;
+      var aboveSafeB = side === "buy" && activeT > safeHiT;
+      var belowDexS = side === "sell" && dNet > 0 && !mc.lp && out.activePx < dNet * 0.99;
+      var aboveDexB = side === "buy" && dBuy > 0 && !mc.lp && out.activePx > dBuy * 1.005;
+      var refBenchT = out.fastT > 0n ? out.fastT : (side === "sell" ? safeLoT : safeHiT);
+      var diffT = refBenchT > 0n ? (side === "sell" ? (refBenchT - activeT) : (activeT - refBenchT)) : 0n;
+      var pctDiff = refBenchT > 0n ? (Number(diffT) / Number(refBenchT) * 100) : 0;
+      if (belowSafeS || aboveSafeB || (out.fastT > 0n && pctDiff >= 1.5) || belowDexS || aboveDexB) {
+        out.zone = "WARN";
+        out.lossPct = Math.max(0, pctDiff);
+        if (qtyWei > 0n && diffT > 0n) {
+          var lWei = (diffT * (10n ** BigInt(18 - pd)) * qtyWei) / TEN_TD;
+          out.lossDai = Number(lWei) / 1e18;
+        }
+        var refLabel = out.fastT > 0n ? ("实时最快成交价（" + out.fastStr + "）") : ("安全参考价（" + strT(refBenchT) + "）");
+        var amtTxt = out.lossDai > 0.01 ? ("，按当前数量比最快价" + (side === "sell" ? "共少收约 " : "共多花约 ") + A.fmt(out.lossDai, 2) + " DAI") : "";
+        if (side === "sell") {
+          out.warnMsg = "你输入的卖价 " + out.activeStr + " 比" + refLabel + "低 " + Math.max(0, pctDiff).toFixed(2) + "%" + amtTxt + "！" + (belowSafeS ? "这个价甚至不如直接卖出划算。" : "挂低价容易白白损失利润。");
+        } else {
+          out.warnMsg = "你输入的买价 " + out.activeStr + " 比" + refLabel + "高 " + Math.max(0, pctDiff).toFixed(2) + "%" + amtTxt + "！" + (aboveSafeB ? "这个价甚至比直接买入还贵。" : "挂高价容易多花冤枉钱。");
+        }
+      } else if (out.fastT > 0n && pctDiff <= -15) {
+        out.zone = "WARN";
+        out.warnMsg = "你输入的单价 " + out.activeStr + " 偏离实时最快成交价（" + out.fastStr + "）超过 15%，挂出后可能很长时间无人成交。";
+      }
+    } else if (!isCustom && out.fastT > 0n) {
+      var lpEdgeDrift = mc.lp && mkt > 0 && Math.abs(out.fastPx / mkt - 1) > 0.03;
+      if (out.thinRef || out.fallbackRef || out.anchorDiverged || lpEdgeDrift) {
+        out.zone = "WARN";
+        out.warnMsg = out.thinRef
+          ? "当前订单金额较大、盘口同侧深度相对偏薄，已按有效真实挂单锁定 " + out.fastStr + " DAI，请核对价格无误后再提交。"
+          : lpEdgeDrift
+          ? "当前 LP 盘口报价偏离链上参考价超过 3%，已锁定 " + out.fastStr + " DAI，请核对后再提交。"
+          : out.anchorDiverged
+          ? "当前盘口与近 2 小时成交均价存在超过 2.5% 价差，已锁定 " + out.fastStr + " DAI，请核对后再提交。"
+          : "当前同侧盘口较空，已按链上实时行情参考锁定 " + out.fastStr + " DAI，请核对后再提交。";
+      }
+    }
+    out.readyToSubmit = qtyWei > 0n && (out.state === "OK" || out.state === "TAKE_BETTER" || (isCustom && out.state === "MANUAL_ONLY")) && out.activeT > 0n && out.zone !== "BLOCK";
+    return out;
+  }
   var BOOK_SHOW = 5; // 挂单太多时每个列表先只显示价格最好的几张，点「展开」看全部（挂单表单就不会被挤到很下面）
   var BOOK_STEP = 5; // 站长 2026-11-12：点一次只多看 5 张（一下全铺开要滚很久），旁边随时有「收起」
   var bookShow = BOOK_SHOW; // 正在画的这个列表露几张（book() 里设）
   function moreTxt(more) { return "再看 " + Math.min(BOOK_STEP, more) + " 张 ▾ · 还剩 " + more + " 张"; }
   var openBook = {}; // 每个列表多展开了几张（自动刷新后保持）
   var freshNext = false; // 自己刚挂单 / 成交 / 撤单：下次读订单簿跳过缓存
-  var bookRaw = null, bookTimer = 0; // 当前画在页面上的订单簿原文 + 自动刷新定时器
+  var bookRaw = null, bookTimer = 0, quotePollTimer = 0; // 当前画在页面上的订单簿原文 + 自动刷新定时器 + 一键挂单实时行情轮询定时器
   /* 2026-11-21（站长：「otc 有时候点不动」）：盘口一变就整页重画，按钮全是新换的——手指正按着、刚点下去、正在滑的那一下赶上重画，这次点击就丢了。
      现在：手指按着 / 1.2 秒内碰过屏幕或滚动过 → 新盘口先拿在手里（pendBook），等手停了再画。只是晚画一两秒，数据照常每 5 秒拿 */
   var touchAt = 0, touchDown = 0, touchHooked = false, pendBook = null, pendTimer = 0;
@@ -1874,8 +2675,10 @@
     /* 工单 #661（2026-12-06）：客户点「卖出」时，屏幕上是白天留下的旧盘口（刚打开时先画上次存的 / 标签页放了半天 / 填过表所以没自动刷新）。
        drawnGot = 屏幕上这份盘口最后一次和后台核对过的时间；超过 BOOK_STALE 没核对，点买入 / 卖出就先拿最新的重画，再开弹窗（见 freshFill）。
        drawnMkt = 画的时候用的参考价：挂单没变但参考价动了 1% 以上，也要重画（离谱价是按参考价标的） */
-    var BOOK_STALE = 20000, drawnGot = 0, drawnMkt = null, freshBusy = false;
-    function drawB(x) { drawnGot = x.got || 0; drawnMkt = x.mkt || null; draw(id, x.orders, x.mkt, x.qinfo, x.reserves); }
+    var BOOK_STALE = 20000, drawnGot = 0, drawnAge = 0, drawnMkt = null, freshBusy = false;
+    clearInterval(quotePollTimer);
+    function drawB(x) { drawnGot = x.got || 0; drawnAge = x.age || 0; drawnMkt = x.mkt || null; draw(id, x.orders, x.mkt, x.qinfo, x.reserves); }
+    loadFills(MK, false).catch(function () {});
     function mktMoved(v) { v = v || null; return (!v) !== (!drawnMkt) || (!!v && !!drawnMkt && Math.abs(v / drawnMkt - 1) > 0.01); }
     function freshFill(fid, btn) {
       if (freshBusy) return;
@@ -1929,9 +2732,11 @@
     // 有变化、且客户没开弹窗 / 没在填表 / 没在扫单时，原地重画并保持滚动位置；页面切到后台不刷
     // quiet()：busy() 会把预填的指导价当成「正在填表」永远不刷；这里只看 弹窗开着 / 扫单中 / 光标在输入框 / 客户真正改过某个输入框（data-dirty）
     if (!app.__dirtyHook) { app.__dirtyHook = 1; app.addEventListener("input", function (e) { var t = e.target; if (t && /INPUT|TEXTAREA|SELECT/.test(t.tagName)) t.setAttribute("data-dirty", "1"); }, true); }
+    var formActiveFn = null, savedFormSide = "sell";
     function quiet() {
       var m = document.getElementById("otc-modal"); if (m && !m.hidden) return false;
       if (sweeping) return false;
+      if (formActiveFn && formActiveFn()) return false;
       var ae = document.activeElement; if (ae && app.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) return false;
       return !app.querySelector("input[data-dirty], textarea[data-dirty], select[data-dirty]");
     }
@@ -1977,6 +2782,7 @@
     }
     function otcRef(mkt) { return otcAsk ? { p: otcAsk, n: "最低卖价" } : otcBid ? { p: otcBid, n: "最高买价" } : mkt ? { p: mkt, n: M.lp ? "参考价" : "DEX 市价" } : null; }
     function draw(id, orders, mkt, qinfo, reserves) {
+      formActiveFn = null;
       if (qinfo === undefined && lastBook[MK] && lastBook[MK].b) qinfo = lastBook[MK].b.qinfo || null;
       if (reserves === undefined && lastBook[MK] && lastBook[MK].b) reserves = lastBook[MK].b.reserves || null;
       var now = Date.now() / 1000;
@@ -2284,16 +3090,49 @@
     }
 
     function createForm() {
-      return '<section class="card" id="otc-form"><div class="card-head"><h2>发布挂单</h2><span class="muted">币先存进托管合约，成交前随时可撤</span></div>' +
-        '<div class="seg" id="otc-side"><button data-side="sell" class="on">我要挂单卖 ' + SYM + '</button><button data-side="buy">我要挂单买 ' + SYM + "</button></div>" +
-        '<div class="form-grid"><label id="otc-qty-l"><span id="otc-qty-t">数量（' + SYM + '）</span><input id="otc-qty" inputmode="decimal" placeholder="例如 ' + M.eg[0] + '"></label>' +
-        '<label>单价（DAI / 枚）<input id="otc-price" inputmode="decimal" placeholder="例如 ' + M.eg[1] + '"></label>' +
-        '<label id="otc-tot-l"><span id="otc-tot-t">总额（DAI）</span><input id="otc-total" inputmode="decimal" placeholder="例如 ' + A.fmt(M.eg[0] * M.eg[1], 0) + '"></label>' +
-        "</div>" + '<div class="qty-pick" id="otc-pick"></div>' + '<div class="guide" id="otc-guide"></div>' +
-        '<div class="dur" id="otc-durbox"><input type="hidden" id="otc-dur" value="' + DUR_DEFAULT + '"></div>' +
-        '<p class="note" id="otc-sum">填好数量和单价后显示总额</p><div id="otc-match"></div><div id="dbx-slot"></div><button id="otc-create" style="padding:12px 22px">发布挂单</button><p class="note" id="otc-st"></p></section>';
+      var sEsc = A.esc(SYM);
+      var eg0 = A.esc(String((M.eg && M.eg[0]) || "1"));
+      var eg1 = A.esc(String((M.eg && M.eg[1]) || "1"));
+      var egTot = A.esc(A.fmt(((M.eg && M.eg[0]) || 1) * ((M.eg && M.eg[1]) || 1), 0));
+      return '<section class="card tea-otc" id="otc-form">' +
+        '<div class="oc1-top">' +
+          '<div class="oc1-title-w"><h2><span class="oc1-bolt" aria-hidden="true">⚡</span> 一键挂单</h2><span class="oc1-sub">自动锁实时最快成交价 · 0 挂单费 · 随时可撤</span></div>' +
+        "</div>" +
+        '<div class="seg oc1-side" id="otc-side"><button type="button" data-side="sell" class="on">我要卖 ' + sEsc + '</button><button type="button" data-side="buy">我要买 ' + sEsc + "</button></div>" +
+        '<div class="oc1-hero" id="otc-guide">' +
+          '<div class="oc1-hero-hd">' +
+            '<div class="oc1-lock-tag" id="oc1-lock-tag"><span class="oc1-lock-ic">🔒</span><span>实时最快成交价</span><em class="oc1-live" id="oc1-live"><i aria-hidden="true"></i>实时同步</em></div>' +
+            '<button type="button" class="oc1-edit-btn" id="oc1-toggle-custom">✏️ 自己改价</button>' +
+          "</div>" +
+          '<div class="oc1-px-row">' +
+            '<b class="oc1-price" id="oc1-px-big">—</b><span class="oc1-unit">DAI / 枚</span>' +
+            '<span class="oc1-rank-pill" id="oc1-rank-pill">读取实时盘口…</span>' +
+          "</div>" +
+          '<div class="oc1-custom" id="oc1-custom-wrap" hidden>' +
+            '<div class="oc1-custom-in"><label class="oc1-custom-lb" for="otc-price">自定义单价（DAI / 枚）</label><div class="oc1-custom-row"><input id="otc-price" inputmode="decimal" autocomplete="off" placeholder="例如 ' + eg1 + '"><button type="button" class="oc1-step-btn" id="oc1-step-dn">−1 档</button><button type="button" class="oc1-step-btn" id="oc1-step-up">+1 档</button></div></div>' +
+          "</div>" +
+          '<div class="oc1-metrics" id="oc1-metrics">' +
+            '<div class="oc1-m"><span>最新成交</span><b id="oc1-m-fill">—</b><small id="oc1-m-fillt">实时采集中</small></div>' +
+            '<div class="oc1-m"><span>当前买一</span><b id="oc1-m-bid">—</b><small>盘口最高买价</small></div>' +
+            '<div class="oc1-m"><span>当前卖一</span><b id="oc1-m-ask">—</b><small>盘口最低卖价</small></div>' +
+            '<div class="oc1-m"><span>对比吃单</span><b id="oc1-m-cmpv">—</b><small id="oc1-m-cmp">0 挂单费</small></div>' +
+          "</div>" +
+          '<div class="oc1-why-row" id="oc1-why-row"><p class="oc1-why" id="oc1-why">正在同步链上盘口与最新成交价…</p></div>' +
+        "</div>" +
+        '<div class="oc1-pair" id="oc1-pair">' +
+          '<label class="oc1-field" id="otc-qty-l"><span id="otc-qty-t">卖多少 ' + sEsc + '</span><div class="oc1-in-wrap"><input id="otc-qty" inputmode="decimal" autocomplete="off" placeholder="例如 ' + eg0 + '"><em>' + sEsc + "</em></div></label>" +
+          '<label class="oc1-field" id="otc-tot-l"><span id="otc-tot-t">预计收到 DAI</span><div class="oc1-in-wrap"><input id="otc-total" inputmode="decimal" autocomplete="off" placeholder="例如 ' + egTot + '"><em>DAI</em></div></label>' +
+        "</div>" +
+        '<div class="qty-pick oc1-pick" id="otc-pick"></div>' +
+        '<div class="dur oc1-dur" id="otc-durbox"><input type="hidden" id="otc-dur" value="' + DUR_DEFAULT + '"></div>' +
+        '<div class="oc1-sum-box" id="otc-sum">填好数量后自动按实时最快成交价核算总额</div>' +
+        '<div id="oc1-risk"></div>' +
+        '<div id="otc-match"></div>' +
+        '<button type="button" class="oc1-cta" id="otc-create">⚡ 一键挂单卖 ' + sEsc + "</button>" +
+        '<p class="note oc1-st" id="otc-st"></p>' +
+        '<div class="oc1-dbx-wrap"><div id="dbx-slot"></div></div>' +
+      "</section>";
     }
-
     function myOrders(list, now, mkt) {
       if (!list.length) return '<section class="card" id="otc-mine"><div class="card-head"><h2>我的挂单</h2></div><div class="empty">这个市场（' + SYM + '）还没有挂单</div><p class="note">挂在别的币种市场的单这里不显示：上面切换市场，或 <a href="#/scan/' + account + '">在账本里看我所有市场的挂单 →</a></p></section>';
       var openN = list.filter(function (o) { return o.open; }).length, SHOW = 5, k = 0; // 站长 2026-11-10：默认只露 5 张，其余折叠；≥2 张挂着就给「一键撤销全部」
@@ -2336,412 +3175,772 @@
         if (f) f.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 0);
 
-      // 发布挂单（已下架市场没有表单，整段跳过）
+      // ⚡ 一键挂单（已下架市场没有表单，整段跳过）
       if (document.getElementById("otc-qty")) {
-      var side = "sell";
+      var formMk = MK, side = savedFormSide === "buy" ? "buy" : "sell", smartLock = true, autoManual = false, submitState = "IDLE", qSeq = 0, lastFastT = 0n, lastPriceChangeAt = 0, driftPausedN = 0, lastLockTagMode = null;
+      var liveSnap = {
+        mk: formMk, M: M, orders: orders, mkt: mkt || 0,
+        qinfo: (lastBook[formMk] && lastBook[formMk].b && lastBook[formMk].b.qinfo) || null,
+        reserves: (gMeta && gMeta.reserves) || (lastBook[formMk] && lastBook[formMk].b && lastBook[formMk].b.reserves) || null,
+        bookAt: drawnGot || 0, bookAge: drawnAge || 0,
+        fills: (lastFills[formMk] && lastFills[formMk].list) || [],
+        sellTax: SELL_TAX
+      };
+      var lastQ = null;
+      var qty = document.getElementById("otc-qty"), price = document.getElementById("otc-price"), tot = document.getElementById("otc-total"), sum = document.getElementById("otc-sum"), riskEl = document.getElementById("oc1-risk"), createBtn = document.getElementById("otc-create"), pairEl = document.getElementById("oc1-pair"), customWrap = document.getElementById("oc1-custom-wrap"), toggleBtn = document.getElementById("oc1-toggle-custom");
+      function formAlive() { return A.isCurrent(id) && MK === formMk && document.getElementById("otc-create") === createBtn; }
+      // 仅在客户实际填了金额、主动手改单价或正在提交时才暂停 5 秒整页重绘；薄盘自动退手动（autoManual）且零输入时不冻结上方盘口
+      formActiveFn = function () {
+        return submitState !== "IDLE" || (!smartLock && !autoManual) || !!(qty && qty.value) || !!(tot && tot.value);
+      };
+      document.querySelectorAll("#otc-side button").forEach(function (x) { x.classList.toggle("on", x.getAttribute("data-side") === side); });
+      var lastEd = side === "buy" ? "tot" : "qty";
+      var oref = otcRef(mkt);
+      if (oref) price.placeholder = oref.n + " " + oref.p.toFixed(PD);
+
+      function setBusyInputs(busy) {
+        if (!formAlive()) return;
+        [qty, tot, price, toggleBtn, document.getElementById("oc1-step-dn"), document.getElementById("oc1-step-up"), document.getElementById("otc-r"), document.getElementById("oc1-fix-px")].forEach(function (el) {
+          if (el) el.disabled = !!busy;
+        });
+        document.querySelectorAll("#otc-side button, #oc1-pcts button, #otc-durbox button, #otc-durbox input, #otc-durbox select").forEach(function (el) { el.disabled = !!busy; });
+        var durBox = document.getElementById("otc-durbox");
+        if (durBox) durBox.style.pointerEvents = busy ? "none" : "";
+      }
+      function relabel() {
+        var t = document.getElementById("otc-qty-t"), tt = document.getElementById("otc-tot-t");
+        if (t && tt) {
+          t.textContent = (side === "buy" ? "预计买到 " : "卖多少 ") + SYM;
+          tt.textContent = side === "buy" ? "花多少 DAI" : "预计收到 DAI";
+        }
+        if (pairEl) pairEl.classList.toggle("is-buy", side === "buy");
+      }
+      function qtyWei() { return tWei(qty.value); }
+      function syncFrom(src) {
+        var p = toWei(price.value); if (!p) return;
+        if (src === "tot" || (src === "price" && lastEd === "tot")) {
+          var d = toWei(tot.value);
+          qty.value = d ? floorStr(d * TUNIT / p, TD === 18 ? 6 : 4, TD) : "";
+        } else {
+          var q = tWei(qty.value);
+          tot.value = q ? floorStr(q * p / TUNIT, 2, 18) : "";
+        }
+      }
+      // 统一重定价计算：无论买单还是卖单，预算模式下严格用可展示 BigInt 精度反算（绝不回退旧数量超预算，亦不出现界面显示 0 而提交非零数量）
+      function calcRepriced(newPxT, newPxStr, fLastEd, fQty, fTotWei) {
+        var pWei = newPxT * (10n ** BigInt(18 - PD));
+        if (!(pWei > 0n)) return null;
+        var outQty = 0n, outTot = 0n, qtyDec = TD === 18 ? 6 : 4;
+        if (fLastEd === "tot" && fTotWei > 0n) {
+          var exactQty = (fTotWei * TUNIT) / pWei;
+          if (!(exactQty > 0n)) return null;
+          var qStr = floorStr(exactQty, qtyDec, TD);
+          var qW = tWei(qStr);
+          if (!(qW && qW > 0n && qW <= exactQty)) return null;
+          outQty = qW;
+          outTot = (outQty * pWei) / TUNIT;
+          qty.value = qStr;
+          tot.value = floorStr(outTot, 2, 18);
+        } else {
+          outQty = fQty;
+          if (!(outQty > 0n)) return null;
+          outTot = (outQty * pWei) / TUNIT;
+          qty.value = floorStr(outQty, qtyDec, TD);
+          tot.value = floorStr(outTot, 2, 18);
+        }
+        price.value = newPxStr;
+        return { qty: outQty, tot: outTot, pWei: pWei };
+      }
+      function setLockMode(on, focusInput) {
+        if (submitState !== "IDLE" || !formAlive()) return;
+        smartLock = !!on;
+        autoManual = false;
+        if (customWrap) customWrap.hidden = smartLock;
+        if (toggleBtn) toggleBtn.textContent = smartLock ? "✏️ 自己改价" : "🔒 锁回最快价";
+        var heroEl = document.getElementById("otc-guide");
+        if (heroEl) heroEl.classList.toggle("is-custom", !smartLock);
+        if (smartLock) {
+          // 切回锁价时先清空旧手填/旧自动单价，防 MANUAL_ONLY 下残留高危旧价
+          price.value = "";
+          price.removeAttribute("data-g");
+          price.removeAttribute("data-dirty");
+          driftPausedN = 0;
+        } else if (focusInput) {
+          setTimeout(function () { try { price.focus(); price.select(); } catch (e) {} }, 40);
+        }
+        guide(false);
+        calc();
+        pick();
+      }
+      function runQuote(snapObj, customOverride, requireFreshMs) {
+        var cStr = customOverride !== undefined ? customOverride : (smartLock ? null : price.value);
+        return quoteFastOrder({
+          mk: snapObj.mk, M: snapObj.M, orders: snapObj.orders, mkt: snapObj.mkt,
+          qinfo: snapObj.qinfo, reserves: snapObj.reserves,
+          bookAt: snapObj.bookAt, bookAge: snapObj.bookAge,
+          fills: snapObj.fills, sellTax: snapObj.sellTax !== undefined ? snapObj.sellTax : SELL_TAX,
+          side: side, qtyWei: qtyWei() || 0n, customPxStr: cStr,
+          account: account, requireFreshMs: requireFreshMs || 0
+        });
+      }
+      function guide(fromPoll, skipSync) {
+        if (!formAlive()) return;
+        if (submitState !== "IDLE" && fromPoll) return;
+        // 若此前因薄盘自动退回手动且用户未手动改价，盘口恢复深度后自动回到实时锁价
+        if (autoManual && !price.getAttribute("data-dirty")) {
+          var qProbe = runQuote(liveSnap, null, 0);
+          if (qProbe.state !== "MANUAL_ONLY" && qProbe.fastT > 0n) {
+            smartLock = true; autoManual = false;
+            if (customWrap) customWrap.hidden = true;
+            if (toggleBtn) toggleBtn.textContent = "✏️ 自己改价";
+            var heroR = document.getElementById("otc-guide");
+            if (heroR) heroR.classList.remove("is-custom");
+          }
+        }
+        var q = runQuote(liveSnap, smartLock ? null : price.value, 0);
+        lastQ = q;
+        // 若盘口极薄无法安全自动锁价，自动退到手动改价模式并立即清空残留非手填旧价，再用当前输入框重新计算 q 渲染 Hero
+        if (smartLock && q.state === "MANUAL_ONLY") {
+          smartLock = false;
+          autoManual = true;
+          if (!price.getAttribute("data-dirty")) {
+            price.value = "";
+            price.removeAttribute("data-g");
+          }
+          if (customWrap) customWrap.hidden = false;
+          if (toggleBtn) toggleBtn.textContent = "🔒 锁回最快价";
+          var heroM = document.getElementById("otc-guide");
+          if (heroM) heroM.classList.add("is-custom");
+          q = runQuote(liveSnap, price.value, 0);
+          lastQ = q;
+        }
+        // 智能锁价模式下自动同步推荐最快成交价并刷新联动金额（RECONFIRM 重定价时 skipSync=true 防止二次截断）
+        var didTickFlash = false;
+        if (smartLock && q.fastT > 0n) {
+          if (lastFastT > 0n && lastFastT !== q.fastT) {
+            lastPriceChangeAt = Date.now();
+            didTickFlash = true;
+          }
+          lastFastT = q.fastT;
+          price.value = q.fastStr;
+          price.setAttribute("data-g", q.fastStr);
+          if (!skipSync) syncFrom("price");
+        }
+        // 渲染 Hero 报价区（所有状态与收益对比严格按当前生效单价同步，杜绝自定义价与锁价文案打架）
+        var pxBig = document.getElementById("oc1-px-big"), lockTag = document.getElementById("oc1-lock-tag"), rankPill = document.getElementById("oc1-rank-pill");
+        var mFill = document.getElementById("oc1-m-fill"), mFillT = document.getElementById("oc1-m-fillt");
+        var mBid = document.getElementById("oc1-m-bid"), mAsk = document.getElementById("oc1-m-ask");
+        var mCmpV = document.getElementById("oc1-m-cmpv"), mCmp = document.getElementById("oc1-m-cmp");
+        var whyRow = document.getElementById("oc1-why-row");
+        if (pxBig) {
+          pxBig.textContent = (smartLock ? (q.fastStr || "—") : (q.activeStr || q.fastStr || "—"));
+          pxBig.classList.toggle("warn", q.zone === "WARN" || q.takeBetter || q.cmpIsLoss);
+          pxBig.classList.toggle("bad", q.zone === "BLOCK");
+        }
+        if (lockTag && lastLockTagMode !== smartLock) {
+          lastLockTagMode = smartLock;
+          lockTag.innerHTML = smartLock
+            ? '<span class="oc1-lock-ic">🔒</span><span>实时最快成交价</span><em class="oc1-live" id="oc1-live"><i aria-hidden="true"></i>实时同步</em>'
+            : '<span class="oc1-lock-ic">✏️</span><span>自定义单价</span><em class="oc1-live is-man" id="oc1-live">防挂错保护中</em>';
+        }
+        if (didTickFlash) {
+          var liveEl = document.getElementById("oc1-live");
+          if (liveEl) { liveEl.classList.remove("flash"); void liveEl.offsetWidth; liveEl.classList.add("flash"); }
+        }
+        if (rankPill) {
+          if (q.state === "STALE") { rankPill.textContent = "⏳ 刷新行情中"; rankPill.className = "oc1-rank-pill warn"; }
+          else if (q.state === "MANUAL_ONLY") { rankPill.textContent = "盘口较薄 · 手动定价"; rankPill.className = "oc1-rank-pill warn"; }
+          else if (!smartLock && q.zone === "BLOCK") { rankPill.textContent = "⛔ 单价超限"; rankPill.className = "oc1-rank-pill bad"; }
+          else if (!smartLock && (q.zone === "WARN" || q.cmpIsLoss)) { rankPill.textContent = "⚠️ 偏离市价"; rankPill.className = "oc1-rank-pill warn"; }
+          else if (q.takeBetter) { rankPill.textContent = "⚡ 直接吃单更划算"; rankPill.className = "oc1-rank-pill warn"; }
+          else if (q.anchorDiverged || q.thinRef) { rankPill.textContent = "⚠️ 盘口有价差"; rankPill.className = "oc1-rank-pill warn"; }
+          else { rankPill.textContent = "⚡ " + (q.rankText || "实时最优"); rankPill.className = "oc1-rank-pill ok"; }
+        }
+        if (mFill && mFillT) {
+          if (q.lastFill) {
+            mFill.textContent = A.fmt(q.lastFill.px, PD);
+            mFillT.textContent = fmtAgeCn(q.lastFill.ageSec) + (q.lastFill.small ? " · 小额" : "");
+          } else {
+            mFill.textContent = q.oref ? A.fmt(q.oref.p, PD) : "—";
+            mFillT.textContent = q.oref ? q.oref.n : "暂无近期成交";
+          }
+        }
+        if (mBid) mBid.textContent = q.topBid1 > 0 ? A.fmt(q.topBid1, PD) : "暂无";
+        if (mAsk) mAsk.textContent = q.topAsk1 > 0 ? A.fmt(q.topAsk1, PD) : "暂无";
+        if (mCmpV && mCmp) {
+          var dP = Math.max(PD, 2);
+          if (q.cmpDelta !== null && isFinite(q.cmpDelta)) {
+            if (q.cmpDelta > 1e-9) {
+              mCmpV.textContent = "+" + A.fmt(q.cmpDelta, dP) + " DAI";
+              mCmpV.className = "oc1-cmp-good";
+              mCmp.textContent = side === "sell" ? "比吃单每枚多拿" : "比吃单每枚少花";
+            } else if (q.cmpDelta < -1e-9) {
+              mCmpV.textContent = "−" + A.fmt(-q.cmpDelta, dP) + " DAI";
+              mCmpV.className = "oc1-cmp-warn";
+              mCmp.textContent = side === "sell" ? "比吃单每枚少收" : "比吃单每枚多花";
+            } else {
+              mCmpV.textContent = "持平吃单";
+              mCmpV.className = "";
+              mCmp.textContent = "0 挂单费 · 随时撤";
+            }
+          } else {
+            mCmpV.textContent = q.rankText || "0 挂单费";
+            mCmpV.className = "";
+            mCmp.textContent = "0 挂单费 · 随时撤";
+          }
+        }
+        if (whyRow) {
+          var jumpHtml = (q.takeBetter || q.invertedHint)
+            ? '<button type="button" class="oc1-jump-book" id="oc1-jump-book">👆 去上方盘口直接' + (side === "sell" ? "卖出" : "买入") + "</button>"
+            : "";
+          var whyCls = "oc1-why" + (q.zone === "BLOCK" ? " is-bad" : (!smartLock && (q.zone === "WARN" || q.cmpIsLoss)) ? " is-warn" : "");
+          whyRow.innerHTML = '<p class="' + whyCls + '" id="oc1-why">' + A.esc(q.whyText || "已按实时最新成交与盘口深度锁定安全价格，免挂单费。") + "</p>" + jumpHtml;
+          var jb = document.getElementById("oc1-jump-book");
+          if (jb) jb.onclick = function () {
+            var targetBook = document.getElementById(side === "sell" ? "book-buys" : "book-sells");
+            if (targetBook) targetBook.scrollIntoView({ behavior: "smooth", block: "start" });
+          };
+        }
+      }
+
       document.querySelectorAll("#otc-side button").forEach(function (b) {
         b.onclick = function () {
+          if (submitState !== "IDLE") return;
           var was = side;
           side = b.getAttribute("data-side");
+          savedFormSide = side;
           document.querySelectorAll("#otc-side button").forEach(function (x) { x.classList.toggle("on", x === b); });
           if (was !== side) {
+            lastEd = side === "buy" ? "tot" : "qty";
             relabel();
-            if (auto && !price.getAttribute("data-dirty") && (!price.value || price.value === price.getAttribute("data-g"))) {
-              price.value = ""; price.removeAttribute("data-g");
-            }
+            // 切换方向时自动切回智能锁价，杜绝旧方向手填单价残留造成挂反亏损
+            smartLock = true;
+            autoManual = false;
+            if (customWrap) customWrap.hidden = true;
+            if (toggleBtn) toggleBtn.textContent = "✏️ 自己改价";
+            price.value = "";
+            price.removeAttribute("data-g");
+            price.removeAttribute("data-dirty");
+            var heroEl = document.getElementById("otc-guide");
+            if (heroEl) heroEl.classList.remove("is-custom");
           }
-          guide();
+          guide(false);
           calc();
           pick();
         };
       });
-      var qty = document.getElementById("otc-qty"), price = document.getElementById("otc-price"), sum = document.getElementById("otc-sum");
-      var oref = otcRef(mkt);
-      if (oref) price.placeholder = oref.n + " " + oref.p.toFixed(PD);
-      // 站长 2026-11-10 折中：数量（币）和总额（DAI）两格都能填，填一格另一格自动算；进度条买单按 DAI 拖、卖单按币拖
-      var tot = document.getElementById("otc-total"), lastEd = "qty"; // 注意：#otc-tot 已被顶部统计块占用
-      function relabel() {
-        var t = document.getElementById("otc-qty-t"), tt = document.getElementById("otc-tot-t");
-        if (!t || !tt) return;
-        t.textContent = (side === "buy" ? "买多少 " : "卖多少 ") + SYM; tt.textContent = (side === "buy" ? "花多少 DAI" : "收多少 DAI");
-      }
-      function qtyWei() { return tWei(qty.value); }
-      function syncFrom(src) { // 改了哪一格，就按单价算另一格
-        var p = toWei(price.value); if (!p) return;
-        if (src === "tot" || (src === "price" && lastEd === "tot")) { var d = toWei(tot.value); qty.value = d ? floorStr(d * TUNIT / p, TD === 18 ? 6 : 4, TD) : ""; }
-        else { var q = tWei(qty.value); tot.value = q ? floorStr(q * p / TUNIT, 2, 18) : ""; }
-      }
-      // 推荐最快成交指导价：以盘口别人第 1 位价格为基准再优 1 档（买单比买一高 1 档、卖单比卖一低 1 档），
-      // 使用原始 BigInt 比例方向性取整严格守住不穿对手盘（买 ≤ 实际卖一、卖 ≥ 实际买一）与合法区间交集，防诱导单穿盘；绝不覆盖客户手填价
-      var auto = true;
-      function guide() {
-        var el = document.getElementById("otc-guide");
-        function clearStaleAuto() {
-          var hasAmt0 = !!(qty.value || tot.value);
-          if (auto && !hasAmt0 && document.activeElement !== price && !price.getAttribute("data-dirty") && price.value && price.value === price.getAttribute("data-g")) {
-            price.value = ""; price.removeAttribute("data-g");
-          }
-        }
-        /* 站长 2026-12-15 优化：默认指导价与输入框预填价直接给「最能快速成交且严格不穿对手盘的第 1 位价格」——
-           挂买单 = 盘口别人第 1 位买价高 1 档，且按原始 BigInt 卖单价向下取整严格 ≤ 实际最低卖价；
-           挂卖单 = 盘口别人第 1 位卖价低 1 档，且按原始 BigInt 买单价向上取整严格 ≥ 实际最高买价。
-           求全部约束交集并逐项复核 calc() 条件，无合法刻度则隐藏推荐并清理未手改的旧自动价；重画与刷新永不强制覆盖手填价。 */
-        if (el) {
-          if (!(PD >= 0 && PD <= 8)) { clearStaleAuto(); el.hidden = true; return; }
-          var scale = Math.pow(10, PD), tick = 1 / scale, g1 = 0, why = "";
-          var TEN_TD_PD = 10n ** BigInt(TD + PD), TEN_18 = 10n ** 18n, MAX_T = 100000000000000n;
-          var safeNum = function (v) { return isFinite(v) && v > 0 && v * scale <= 1e14; };
-          var dispT = function (v) { return safeNum(v) ? Math.round(Number(Number(v).toFixed(PD)) * scale) : 0; };
-          var fromT = function (t) { return Number((t / scale).toFixed(PD)); };
-          var numFloorT = function (v) { if (!safeNum(v)) return -1; var t = Math.floor(v * scale + 1e-12); while (t > 0 && fromT(t) > v) t--; while (fromT(t + 1) <= v) t++; return t; };
-          var numCeilT = function (v) { if (!safeNum(v)) return -1; var t = Math.ceil(v * scale - 1e-12); while (fromT(t) < v) t++; while (t > 1 && fromT(t - 1) >= v) t--; return t; };
-          var ordAskFloorT = function (o) {
-            if (!o || !(o.giveTotal > 0n) || !(o.wantTotal > 0n)) return -1;
-            var q = (o.wantTotal * TEN_TD_PD) / (o.giveTotal * TEN_18);
-            return q <= MAX_T ? Number(q) : -1;
-          };
-          var ordBidCeilT = function (o) {
-            if (!o || !(o.giveTotal > 0n) || !(o.wantTotal > 0n)) return -1;
-            var q = ceilDiv(o.giveTotal * TEN_TD_PD, o.wantTotal * TEN_18);
-            return q > 0n && q <= MAX_T ? Number(q) : -1;
-          };
-          var leAskOrd = function (t, o) { return !o || (BigInt(t) * o.giveTotal * TEN_18 <= o.wantTotal * TEN_TD_PD); };
-          var geBidOrd = function (t, o) { return !o || (BigInt(t) * o.wantTotal * TEN_18 >= o.giveTotal * TEN_TD_PD); };
-          var up1T = function (v) { return safeNum(v) ? Math.max(Math.floor(v * scale + 1e-9) + 1, dispT(v) + 1) : 0; };
-          var dn1T = function (v) { return safeNum(v) ? Math.min(Math.ceil(v * scale - 1e-9) - 1, dispT(v) - 1) : 0; };
-          var aboveFloorT = function (fl) { if (!safeNum(fl)) return -1; var t = Math.floor(fl * scale + 1e-9) + 1; while (fromT(t) <= fl) t++; return t; };
-          var oppAsk = (xAsk > 0 && topAskOther > 0) ? Math.min(xAsk, topAskOther) : (xAsk || topAskOther || 0);
-          var oppBid = Math.max(xBid || 0, topBidMM || 0);
-          var askCapT = Infinity, bidFloorT = 0;
-          var loT = 1, hiT = Infinity, lbd = null, gfl = 0, gminT = 0, dnet = 0, dminT = 0;
-          try {
-            if (xAskOrd) { var a1t = ordAskFloorT(xAskOrd); if (a1t < 0) { clearStaleAuto(); el.hidden = true; return; } askCapT = Math.min(askCapT, a1t); }
-            if (mmAskPx > 0) { var a2t = numFloorT(mmAskPx); if (a2t < 0) { clearStaleAuto(); el.hidden = true; return; } askCapT = Math.min(askCapT, a2t); }
-            if (xBidOrd) { var b1t = ordBidCeilT(xBidOrd); if (b1t < 0) { clearStaleAuto(); el.hidden = true; return; } bidFloorT = Math.max(bidFloorT, b1t); }
-            if (mmBidPx > 0) { var b2t = numCeilT(mmBidPx); if (b2t < 0) { clearStaleAuto(); el.hidden = true; return; } bidFloorT = Math.max(bidFloorT, b2t); }
-            if (M.lp && mkt > 0) {
-              lbd = lpBand(mkt);
-              if (lbd) {
-                var lpLoT = Math.ceil(lbd.lo * scale - 1e-9), lpHiT = Math.floor(lbd.hi * scale + 1e-9);
-                while (lpLoT <= lpHiT && outBand(fromT(lpLoT), lbd)) lpLoT++;
-                while (lpHiT >= lpLoT && outBand(fromT(lpHiT), lbd)) lpHiT--;
-                loT = Math.max(loT, lpLoT); hiT = Math.min(hiT, lpHiT);
-              }
-            }
-            if (side === "buy") {
-              gfl = bidFloor(mkt) || 0;
-              if (gfl > 0) { gminT = aboveFloorT(gfl); if (gminT < 0) { clearStaleAuto(); el.hidden = true; return; } }
-              dnet = dexNet(mkt) || 0;
-              if (dnet > 0) { dminT = aboveFloorT(dnet); if (dminT < 0) dminT = 0; }
-            }
-          } catch (e) { clearStaleAuto(); el.hidden = true; return; }
-          var refAsk = topAskOther || 0;
-          var refBid = topBidUser || (topBidMM > 0 && (!oppAsk || topBidMM < oppAsk - tick * 1e-6) ? topBidMM : 0);
-          if (side === "sell") {
-            if (oppBid > 0) loT = Math.max(loT, bidFloorT);
-          } else {
-            if (oppAsk > 0) hiT = Math.min(hiT, askCapT);
-            if (gminT > 0) {
-              if (oppAsk > 0 && gminT > askCapT) loT = Math.max(loT, askCapT);
-              else loT = Math.max(loT, gminT);
-            }
-          }
-          if (loT > hiT || hiT < 1) { clearStaleAuto(); el.hidden = true; return; }
-          var gT = 0;
-          if (side === "sell") {
-            if (refAsk > 0) gT = Math.max(1, dn1T(refAsk));
-            else if (mkt > 0 || topBidOther > 0) gT = Math.max(mkt > 0 ? dispT(mkt) : 0, topBidOther > 0 ? up1T(topBidOther) : 0);
-          } else {
-            if (refBid > 0) gT = up1T(refBid);
-            else if (dminT > 0) gT = dminT;
-            else if (mkt > 0 || oppAsk > 0) gT = oppAsk > 0 && (!mkt || oppAsk <= mkt) ? askCapT : dispT(mkt);
-          }
-          if (!(gT > 0)) { clearStaleAuto(); el.hidden = true; return; }
-          if (gT < loT) gT = loT;
-          if (gT > hiT) gT = hiT;
-          g1 = fromT(gT);
-          var valid = false;
-          try {
-            valid = g1 > 0 && isFinite(g1) && crossText(side, g1, xBid, xAsk, PD) === "";
-            if (valid && side === "buy" && xAskOrd && !leAskOrd(gT, xAskOrd)) valid = false;
-            if (valid && side === "buy" && mmAskPx > 0 && g1 > mmAskPx) valid = false;
-            if (valid && side === "sell" && xBidOrd && !geBidOrd(gT, xBidOrd)) valid = false;
-            if (valid && side === "sell" && mmBidPx > 0 && g1 < mmBidPx) valid = false;
-            if (valid && side === "buy" && gfl > 0 && g1 <= gfl && !(xAsk > 0 && atOrAboveAsk(g1, xAsk, PD))) valid = false;
-            if (valid && side === "buy" && gfl > 0 && xAsk > 0 && xAsk * (1 + CROSS_SLACK) <= fromT(gminT) + tick * 1e-6 && !atOrAboveAsk(g1, xAsk, PD)) valid = false;
-            if (valid && lbd && outBand(g1, lbd)) valid = false;
-            if (valid && oref && oref.p > 0) {
-              var r2c = g1 / oref.p;
-              var farBlk = side === "buy" ? r2c >= 2 : (r2c <= (M.lp ? 0.15 : 0.5) && (!otcBid || g1 <= otcBid * 0.5));
-              if (farBlk) valid = false;
-            }
-          } catch (e) { valid = false; }
-          if (!valid) { clearStaleAuto(); el.hidden = true; return; }
-          var beatsAsk1 = side === "sell" && topAsk1 > 0 && g1 < Number(topAsk1.toFixed(PD)) - tick * 1e-6;
-          var beatsBid1 = side === "buy" && topBid1 > 0 && g1 > Number(topBid1.toFixed(PD)) + tick * 1e-6;
-          if (side === "sell") {
-            if (beatsAsk1) why = "当前第 1 位卖价 " + A.fmt(topAsk1, PD) + "，推荐低 1 档挂 " + A.fmt(g1, PD) + "，直接排卖单第 1 位最快成交";
-            else if (oppBid > 0 && gT === bidFloorT && g1 === Number(oppBid.toFixed(PD))) why = "当前买一（" + A.fmt(oppBid, PD) + "）已不低于卖单价，已对齐至买一 " + A.fmt(g1, PD) + " 防挂亏；想立刻变现可直接卖给上方买单";
-            else if (topAsk1 > 0 || oppBid > 0) why = "已按合规区间推荐卖价 " + A.fmt(g1, PD) + "，挂出即生效";
-            else why = M.lp ? "当前暂无卖单，按 LP 折算参考价推荐，想更快成交可适当调低" : "当前暂无卖单，按参考价挂出去直接排第 1 位";
-          } else {
-            if (beatsBid1) why = "当前第 1 位买价 " + A.fmt(topBid1, PD) + "，推荐高 1 档挂 " + A.fmt(g1, PD) + "，直接排买单第 1 位最快成交";
-            else if (oppAsk > 0 && gT === askCapT && g1 === Number(oppAsk.toFixed(PD))) why = "已对齐至当前最低卖价（" + A.fmt(oppAsk, PD) + "），避免出价高于卖单多花钱；想立刻买到也可直接吃卖单";
-            else if (gminT > 0 && gT === gminT) why = "已对齐至合法买单底线以上（约 " + A.fmt(gfl, PD) + "，DEX 到手价 -5%），挂出即生效";
-            else if (refBid > 0 || topBid1 > 0 || oppAsk > 0) why = "已按合规区间推荐买价 " + A.fmt(g1, PD) + "，挂出即生效";
-            else if (dnet > 0) why = "当前暂无买单，按 DEX 卖出到手价（约 " + A.fmt(dnet, PD) + "）高 1 档推荐，最容易成交";
-            else why = "当前暂无买单，按参考价挂出去直接排第 1 位";
-          }
-          var gs = g1.toFixed(PD);
-          el.hidden = false; el.style.cursor = "pointer";
-          el.innerHTML = '<div class="guide-head"><span class="guide-tag">推荐最快成交价</span><b class="num">' + A.fmt(g1, PD) + '</b><small>DAI / 枚 · 点这里填入</small></div><p>' + why + "。想挂别的价可以自己改。</p>";
-          el.onclick = function () { auto = true; price.removeAttribute("data-dirty"); price.value = gs; price.setAttribute("data-g", gs); syncFrom("price"); calc(); pick(); };
-          var hasAmt = !!(qty.value || tot.value);
-          if (auto && document.activeElement !== price && !price.getAttribute("data-dirty") && (!price.value || (price.value === price.getAttribute("data-g") && !hasAmt))) {
-            price.value = gs; price.setAttribute("data-g", gs); syncFrom("price");
-          }
-          return;
-        }
-        if (!mkt) { el.hidden = true; return; }
-        var g = mkt * (RANGE[side][0] + RANGE[side][1]) / 2, lo = mkt * RANGE[side][0], hi = mkt * RANGE[side][1], dexSell = mkt * DEX_SELL, dexBuy = mkt * DEX_BUY;
-        if (M.lp) { // LP：DEX 上没有报价，指导价 = 按里面含的币折算的参考价
-          g = mkt;
-          el.innerHTML = '<div class="guide-head"><span class="guide-tag">参考价</span><b class="num">' + A.fmt(g, PD) + '</b><small>DAI / 1 个 LP · 按里面含的币折算</small></div>' +
-            "<p>LP 现在拆不开，参考价只是参考：卖家想快点卖掉可以比参考价低一些，买家出多少自己定。成交手续费 1% 由吃单方承担。</p>";
-          if (auto || !price.value) { price.value = g.toFixed(PD); auto = true; }
-          return;
-        }
-        if (M.flat) { // DEX 不扣税的币：OTC 和 DEX 价差不到 1%，按市价挂就行；想快点成交就让一点
-          g = mkt;
-          el.innerHTML = '<div class="guide-head"><span class="guide-tag">指导价</span><b class="num">' + A.fmt(g, PD) + '</b><small>DAI / 枚 · 当前 DEX 市价</small></div>' +
-            "<p>" + SYM + " 在 DEX 买卖都不扣税，场外价贴着市价挂就行；想快点成交，卖单可以比市价低一点、买单比市价高一点。成交手续费 1% 由吃单方承担。</p>";
-          if (auto || !price.value) { price.value = g.toFixed(PD); auto = true; }
-          return;
-        }
-        var gr = GUIDE && GUIDE[MK] && GUIDE[MK][side];
-        if (gr) { // 有真实成交数据：直接用最近成交的中间价
-          g = mkt * gr;
-          var gn = GUIDE[MK].n[side], goff = (gr - 1) * 100;
-          el.innerHTML = '<div class="guide-head"><span class="guide-tag">指导价</span><b class="num">' + A.fmt(g, PD) + '</b><small>DAI / 枚 · 比 DEX 市价' + (goff >= 0 ? "高 " : "低 ") + Math.abs(goff).toFixed(1) + '%</small></div>'; // 站长 2026-11-08：只给指导价，解释说明去掉
-          if (auto || !price.value) { price.value = g.toFixed(PD); auto = true; }
-          return;
-        }
-        var off = (1 - g / mkt) * 100, sellGain = (side === "sell" ? g : g * TAKER) - dexSell, buyGain = dexBuy - (side === "sell" ? g / TAKER : g);
-        el.innerHTML = '<div class="guide-head"><span class="guide-tag">指导价</span><b class="num">' + A.fmt(g, PD) + '</b><small>DAI / 枚 · 比市价' + (off >= 0 ? "低 " : "高 ") + Math.abs(off).toFixed(1) + '%</small></div>'; // 站长 2026-11-08：只给指导价，解释说明去掉
-        if (auto || !price.value) { price.value = g.toFixed(PD); auto = true; }
-      }
-      // 自动撮合：挂单前先看对面有没有价格更好的单，有就提示「一键先成交，剩下的再挂单」
-      var now0 = Date.now() / 1000, live0 = orders.filter(function (o) { return o.open && o.expiry > now0 && o.giveLeft > 0n && !isDust(o) && o.maker !== account; });
+      if (toggleBtn) toggleBtn.onclick = function () {
+        if (submitState !== "IDLE") return;
+        setLockMode(!smartLock, true);
+      };
+      var resetBtn = document.getElementById("oc1-reset-px");
+      if (resetBtn) resetBtn.onclick = function () { if (submitState === "IDLE") setLockMode(true, false); };
+      var stepFn = function (dir) {
+        if (submitState !== "IDLE") return;
+        if (smartLock) setLockMode(false, false);
+        var scale = Math.pow(10, PD);
+        var cur = Number(String(price.value || "").trim());
+        if (!(isFinite(cur) && cur > 0)) cur = (lastQ && lastQ.fastPx) || 0;
+        if (!(cur > 0)) return;
+        var nextInt = Math.max(1, Math.round(cur * scale) + dir);
+        price.value = (nextInt / scale).toFixed(PD);
+        price.setAttribute("data-dirty", "1");
+        syncFrom("price"); guide(false); calc(); pick();
+      };
+      var sDn = document.getElementById("oc1-step-dn"), sUp = document.getElementById("oc1-step-up");
+      if (sDn) sDn.onclick = function () { stepFn(-1); };
+      if (sUp) sUp.onclick = function () { stepFn(1); };
+
+      // 保留原有 match 变量兼容（MATCH_TIP_OFF 仍为 true）
       var mbox = document.getElementById("otc-match"), mp = null;
-      var MATCH_TIP_OFF = true; /* 改回 false 买单的提示就回来 */
-      function match() {
-        var q = qtyWei(), pw = toWei(price.value), pr = Number(price.value), sell = side === "sell";
-        mp = null;
-        if (sell || MATCH_TIP_OFF) { mbox.innerHTML = ""; return; } /* 站长 2026-11-20：买单的这个提示也去掉（买单有最低出价线，价一填就高过卖单，提示每次都跳出来）；想马上成交的走上面的「一键扫单」。站长 2026-11-17：「这个提示去掉，我们希望客户挂低价卖单」→ 挂卖单时不再提示「有更划算的单，现在就能成交」，直接按客户填的价挂；买单的提示没动 */
-        if (!q || !pw || !(pr > 0)) { mbox.innerHTML = ""; return; }
-        var cross = live0.filter(function (o) { return !o._far && (sell ? !o.sellAilgns && priceOf(o) >= pr : o.sellAilgns && priceOf(o) <= pr); })
-          .sort(function (a, b) { return sell ? priceOf(b) - priceOf(a) : priceOf(a) - priceOf(b); });
-        var total = q * pw / TUNIT, p = cross.length ? (sell ? sweepPlanTok(cross, q) : buyPlan(cross, q)) : null;
-        if (!p || !p.steps.length) { mbox.innerHTML = ""; return; }
-        var restGive = sell ? q - p.tok : (q - p.tok) * pw / TUNIT, restWant = sell ? restGive * pw / TUNIT : q - p.tok;
-        var restDai = sell ? restWant : restGive;
-        if (restDai < MIN_DAI) { restGive = 0n; restWant = 0n; } // 剩的不到 1 DAI 就不挂了
-        mp = { p: p, sell: sell, restGive: restGive, restWant: restWant };
-        var fee = sell ? p.dai / 100n : p.tok / 100n, better = sell ? (p.avg / pr - 1) * 100 : (1 - p.avg / pr) * 100;
-        mbox.innerHTML = '<div class="otc-match"><b class="om-t">⚡ 有更划算的单，现在就能成交</b>' +
-          "<p>市场上有 <b>" + p.steps.length + " 张" + (sell ? "买单出价 ≥" : "卖单要价 ≤") + "</b> 你填的价，可以立刻" + (sell ? "卖出 <b>" + tShow(p.tok) + " " + SYM + "</b>，到手 <b>" + show(p.dai - fee, 2) + " DAI</b>" : "买到 <b>" + tShow(p.tok - fee) + " " + SYM + "</b>，付 <b>" + show(p.dai, 2) + " DAI</b>") +
-          "（均价 " + A.fmt(p.avg, PD) + (better > 0.005 ? '，<span class="up">比你填的价' + (sell ? "高 " : "低 ") + better.toFixed(2) + "%</span>" : "") + "，已扣 1% 手续费）</p>" +
-          (restGive ? "<p>剩下 <b>" + (sell ? tShow(restGive) + " " + SYM : show(restGive, 2) + " DAI") + "</b> 按你的价自动挂单，等别人来成交。</p>" : "<p>全部都能马上成交，不用挂单等。</p>") +
-          '<button type="button" id="otc-mgo">⚡ 一键成交 ' + p.steps.length + " 张" + (restGive ? " + 剩余挂单" : "") + '</button><p class="note" id="otc-mst"></p></div>';
-        var mgo = document.getElementById("otc-mgo"); if (mgo) mgo.onclick = matchGo; // 算好时客户可能已经离开这页了，按钮不在就算了
-      }
-      function buyPlan(list, want) { // 买入：按想买的币数从最便宜的卖单吃起，最多吃到 want 个
-        var steps = [], dai = 0n, tok = 0n;
-        for (var i = 0; i < list.length && tok < want; i++) {
-          var o = list[i], amount = o.giveLeft < want - tok ? o.giveLeft : want - tok, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
-          if (pay < MIN_DAI && amount < o.giveLeft) break; // 不到 1 DAI 的零头不吃，留给挂单
-          steps.push({ o: o, amount: amount, pay: pay }); dai += pay; tok += amount;
-        }
-        return { steps: steps, dai: dai, tok: tok, avg: tok ? num(dai) / tNum(tok) : 0 };
-      }
-      function matchGo() {
-        var m = mp, btn = document.getElementById("otc-mgo"), mst = document.getElementById("otc-mst");
-        if (!m) return;
-        function msay(t, bad) { mst.className = "note" + (bad ? " down" : ""); mst.textContent = t; if (bad) errTip(t, mst); }
-        var token = m.sell ? AILGNS : DAI, name = m.sell ? SYM : "DAI", dur = Number((document.getElementById("otc-dur") || {}).value) || DUR_DEFAULT; // 扫单面板里没有有效期控件（剩余部分挂单用默认 30 天）
-        var need = m.p.steps.reduce(function (t, x) { return t + x.pay; }, 0n) + m.restGive, done = 0;
-        { /* 和下面「发布挂单」同一条线：买价 ≥ 最低卖价 2 倍 / 卖价 ≤ 最高买价一半（没有买单时按参考价）→ 不让走。
-             有没有剩余都拦：单价就是「最贵 / 最便宜吃到哪」的线，线划得离谱，数量一大就会一路吃到很亏的单；剩下的还会按这个价挂出去 */
-          var pv = num(toWei(price.value)), r2 = oref && pv ? pv / oref.p : null, far = r2 ? (m.sell ? r2 <= (M.lp ? 0.15 : 0.5) : r2 >= 2) : false;
-          var bfl2 = !m.sell ? bidFloor(mkt) : 0;
-          if (bfl2 && pv <= bfl2 && !atOrAboveAsk(pv, xAsk, PD) && m.restGive > 0n) { msay(bidFloorMsg(bfl2), true); return; } // 吃完剩下的要按这个价挂买单：同样守 -5% 底线（倒挂时 ≥ 最低卖单放行）
-          if (far && (m.sell ? (otcBid ? pv <= otcBid * 0.5 : true) : true)) {
-            msay("你填的单价 " + A.fmt(pv, PD) + " 和现在的" + oref.n + "（约 " + A.fmt(oref.p, PD) + "）差了一倍以上。按这个价会一路" + (m.sell ? "卖给出价很低的买单" : "吃到要价很高的卖单") + "，剩下的还会按这个价挂出去、被别人马上" + (m.sell ? "低价买走" : "高价卖给你") + "，链上成交撤不回来。【这个价不能用】请把单价改到市价附近再点。", true);
-            return;
-          }
-        }
-        btn.disabled = true; sweeping = true;
-        ready().then(function () {
-          walletCard();
-          return balance(token, account);
-        }).then(function (b) {
-          if (b < need) throw new Error("余额不足：需要 " + (m.sell ? tShow(need) : show(need, 2)) + " " + name + "，钱包里有 " + (m.sell ? tShow(b) : show(b, 2)));
-          return M.gas === "POL" ? checkPol() : null;
-        }).then(function () { return ensureAllowance(token, need, msay, name); }).then(function () {
-          var mk0 = MK;
-          return ((M.pair || M.lp) ? marketPrice().catch(function () { return mkt || 0; }) : Promise.resolve(0)).then(function (liveMp) {
-          var i = 0;
-          function next() {
-            if (i >= m.p.steps.length) return;
-            var s = m.p.steps[i++], tag = "成交第 " + i + " / " + m.p.steps.length + " 张（#" + s.o.id + "）";
-            return read(OTC, SEL.getOrders + u256(s.o.id) + u256(1)).then(function (h) {
-              var o = parseOrders(h, s.o.id)[0];
-              if (!o || !o.open || o.giveLeft === 0n) return next(); // 被别人抢先吃了，跳过（这部分会留在钱包里）
-              if (isTrap(o, mk0) || !sameOrder(o, s.o) || fillPriceBad(o, liveMp, mk0)) return next(); // 工单 #661：坑单 / 离谱价 / 和链上对不上的单不吃
-              var amount = s.amount > o.giveLeft ? o.giveLeft : s.amount, pay = ceilDiv(amount * o.wantTotal, o.giveTotal);
-              return send(OTC, SEL.fill + u256(o.id) + u256(amount) + u256(pay), function (t) { msay(tag + "：" + t); }, "成交").then(function () { done++; return next(); });
-            });
-          }
-          return next();
-          });
-        }).then(function () {
-          if (!m.restGive) return;
-          return send(OTC, SEL.create + u256(m.sell ? 1 : 0) + u256(m.restGive) + u256(m.restWant) + u256(dur), function (t) { msay("剩余挂单：" + t); }, "发布挂单");
-        }).then(function () {
-          sweeping = false;
-          msay("✅ 完成：成交 " + done + " 张" + (m.restGive ? "，剩余已挂单" : ""));
-          setTimeout(reload, 1500);
-        }, function (e) { sweeping = false; btn.disabled = false; msay((done ? "已成交 " + done + " 张，后面停下了：" : "") + niceError(e), true); });
+      function match() { mp = null; if (mbox) mbox.innerHTML = ""; }
+
+      function paintCreateBtn() {
+        if (!createBtn || submitState !== "IDLE") return;
+        var actWord = side === "sell" ? "卖" : "买";
+        createBtn.classList.toggle("is-buy", side === "buy");
+        createBtn.classList.toggle("is-sell", side === "sell");
+        createBtn.textContent = "⚡ 一键挂单" + actWord + " " + SYM;
       }
       function calc() {
         match();
-        var q = qtyWei(), p = toWei(price.value);
-        if (!q || !p) { sum.textContent = "填好数量和单价后显示总额"; return null; }
-        var total = (q * p) / TUNIT; // DAI
-        var r2 = oref ? num(p) / oref.p : null, diff = r2 ? (r2 - 1) * 100 : null; /* 对比本站 OTC 参考价 */
-        var r = mkt ? num(p) / mkt : null, verdict = ""; /* r：对比 DEX，只用来提醒「比去 DEX 还吃亏」 */
-        if (M.lp) verdict = ""; // LP 没法去 DEX 卖，没有「比去 DEX 吃亏」这回事
-        else if (r && M.flat) { // DEX 不扣税的币：只提醒比 DEX 还差的价格
-          if (side === "sell" && r < DEX_SELL) verdict = "⚠️ 低于" + DX + " 卖出到手价（约 " + A.fmt(mkt * DEX_SELL, PD) + "），你会少拿 DAI";
-          if (side === "buy" && r > DEX_BUY) verdict = "⚠️ 高于" + DX + " 买入价（约 " + A.fmt(mkt * DEX_BUY, PD) + "），你会多花 DAI";
-        } else if (r) {
-          if (side === "sell") verdict = r < DEX_SELL ? "⚠️ 低于" + DX + " 卖出到手价（约 " + A.fmt(mkt * DEX_SELL, PD) + "），你会少拿 DAI" : ""; // 站长 2026-11-10：不再提示偏高/偏低，市场自由定价；只提醒比去 DEX 还吃亏的价
-          else verdict = r > DEX_BUY ? "⚠️ 高于" + DX + " 买入价（约 " + A.fmt(mkt * DEX_BUY, PD) + "），你会多花 DAI" : "";
+        var q = qtyWei();
+        var qt = runQuote(liveSnap, smartLock ? null : price.value, 0);
+        lastQ = qt;
+        if (riskEl) {
+          var fEsc = A.esc(qt.fastStr || "");
+          if (qt.zone === "BLOCK" && qt.blockMsg) {
+            riskEl.innerHTML = '<div class="oc1-risk bad"><b>⛔ 已拦截防挂错</b><p>' + A.esc(qt.blockMsg) + "</p>" +
+              (fEsc && !smartLock ? '<button type="button" class="oc1-fix-btn" id="oc1-fix-px">⚡ 一键改回实时最快成交价（' + fEsc + " DAI）</button>" : "") + "</div>";
+          } else if (qt.zone === "WARN" && qt.warnMsg) {
+            riskEl.innerHTML = '<div class="oc1-risk warn"><b>⚠️ 挂价偏离提醒（可能造成损失）</b><p>' + A.esc(qt.warnMsg) + "</p>" +
+              (fEsc && !smartLock ? '<button type="button" class="oc1-fix-btn" id="oc1-fix-px">✨ 一键改回实时最快成交价（' + fEsc + " DAI）</button>" : "") + "</div>";
+          } else {
+            riskEl.innerHTML = "";
+          }
+          var fixB = document.getElementById("oc1-fix-px");
+          if (fixB) fixB.onclick = function () { if (submitState === "IDLE") setLockMode(true, false); };
         }
-        // 站长 2026-11-11：单价和市价差了一倍以上（卖价不到市价一半 / 买价超过市价两倍），大字红框提醒，多半是少写或多写了一个零；发布前还要再确认一次
-        var far = r2 ? (side === "sell" ? r2 <= (M.lp ? 0.15 : 0.5) : r2 >= 2) : false; // LP：卖价比参考价低很多也可能是真心价，低到 15% 以下才当成写错
-        /* 站长 2026-11-15「改」：这种价直接不让挂（以前只弹确认）。起因：客户把 0.076 挂成 0.76 的买单，同一秒被外人的抢单机器人按 10 倍价卖给他，钱追不回来。
-           只拦一定吃亏的方向：买价 ≥ 现有最低卖价的 2 倍（直接吃那张卖单就行，没理由出两倍）；卖价 ≤ 现有最高买价的一半。盘口没有对手单时按上面的参考价（最低卖价 / DEX）算。
-           卖价只是比最低卖价低一半、但没低过买单一半的（可能是盘口卖单本身挂得离谱），不拦，还是弹确认。 */
-        var block = far && (side === "buy" ? true : (otcBid ? num(p) <= otcBid * 0.5 : true));
-        var farMsg = far ? "⛔ 你填的单价 " + A.fmt(num(p), PD) + " 比现在的" + oref.n + "（约 " + A.fmt(oref.p, PD) + "）" + (side === "sell" ? "低 " : "高 ") + Math.abs(diff).toFixed(0) + "%，差了一倍以上。是不是" + (side === "sell" ? "少写" : "多写") + "了一个零？挂出去会被别人马上" + (side === "sell" ? "低价买走" : "高价卖给你") + "。" + (block ? "【这个价不能挂】链上成交撤不回来，请把单价改到市价附近再发布。" : "") : "";
-        var bfl = side === "buy" ? bidFloor(mkt) : 0;
-        if (bfl && num(p) <= bfl && !atOrAboveAsk(num(p), xAsk, PD)) { far = true; block = true; farMsg = "⛔ " + bidFloorMsg(bfl); } // 买单最低为 DEX 到手价 -5%（倒挂时 ≥ 最低卖单价一律放行，消除价格断层）
-        { // 不许挂穿盘口的单（见 crossText，-5%～+5%）。极端倒挂时（最低卖价 +5% 仍够不到 -5% 底线），允许买单挂 ≥ 最低卖价且 ≤ 最低卖价 +5%
-          var tk = Math.pow(10, -PD), cx = crossText(side, num(p), xBid, xAsk, PD);
-          if (side === "buy" && bfl && xAsk && xAsk * (1 + CROSS_SLACK) <= (Math.floor(bfl / tk) + 1) * tk + tk * 1e-6 && !atOrAboveAsk(num(p), xAsk, PD)) cx = "现在最低的卖单要价 " + A.fmt(xAsk, PD) + " DAI，已经低于买单 -5% 底线。这时买单出价请不低于 " + Number(xAsk).toFixed(PD) + "（且不超过其 +5%）；或者直接点盘口里那张卖单的「买入」，马上成交。";
-          if (cx) { far = true; block = true; farMsg = "⛔ " + cx; }
+        // 与链上 executeOrder 严格同源：使用 BigInt 刻度单价 activeT × 10^(18-PD) 计算总额
+        var pWei = qt.activeT > 0n ? qt.activeT * (10n ** BigInt(18 - PD)) : toWei(price.value);
+        if (!q || !pWei || !(qt.activeT > 0n)) {
+          sum.innerHTML = '<span class="oc1-sum-idle">填好数量（或点上方 25% / 50% / 75% / 全部），系统自动按实时最快成交价核算总额</span>';
+          paintCreateBtn();
+          return null;
         }
-        { var lbd = lpBand(mkt); if (lbd && outBand(num(p), lbd)) { far = true; block = true; farMsg = "⛔ LP 的单价要在参考价（约 " + A.fmt(mkt, PD) + " DAI）的 ±10% 以内，也就是 " + A.fmt(lbd.lo, PD) + "～" + A.fmt(lbd.hi, PD) + " DAI。偏离太远的单不显示、也不能成交。"; } } // 见 LP_BAND
-        var isTopRank = !far && (side === "sell" ? (topAsk1 > 0 && num(p) < Number(topAsk1.toFixed(PD)) - Math.pow(10, -PD) * 1e-6) : (topBid1 > 0 && num(p) > Number(topBid1.toFixed(PD)) + Math.pow(10, -PD) * 1e-6));
-        sum.innerHTML = (side === "sell" ? "存入 <b>" + tShow(q) + " " + SYM + "</b>，全部成交后收到 <b>" + show(total, 2) + " DAI</b>" : "存入 <b>" + show(total, 2) + " DAI</b>，全部成交后收到 <b>" + tShow(q) + " " + SYM + "</b>") +
-          (diff === null ? "" : '　<span class="' + (diff >= 0 ? "up" : "down") + '">比' + oref.n + ' ' + (diff >= 0 ? "高 " : "低 ") + Math.abs(diff).toFixed(2) + "%" + (isTopRank ? "，挂出去排第一" : "") + "</span>") +
-          (far ? '<div class="otc-far">' + farMsg + "</div>" : (r && verdict ? '<br><span class="down">' + verdict + "</span>" : ""));
-        return { q: q, total: total, far: far, farMsg: farMsg, block: block };
+        var total = (q * pWei) / TUNIT; // 与合约托管/目标金额严格一致（挂单方 0 手续费、0 币税，吃单方付 1%）
+        var badge = qt.zone === "BLOCK" ? '<span class="oc1-sb bad">⛔ 价格已拦截</span>'
+          : qt.zone === "WARN" ? '<span class="oc1-sb warn">⚠️ 需确认偏离</span>'
+          : qt.anchorDiverged ? '<span class="oc1-sb warn">⚠️ 留意价差</span>'
+          : '<span class="oc1-sb ok">✅ 价格安全 · ' + (smartLock ? "已锁实时最优" : "安全区间") + "</span>";
+        var pxShow = A.esc(qt.activeStr || price.value);
+        var sEsc = A.esc(SYM);
+        sum.innerHTML = '<div class="oc1-sum-row"><div class="oc1-sum-main">' +
+          (side === "sell"
+            ? '<span>挂卖 <b class="oc1-nw">' + tShow(q, TD === 18 ? 4 : 2) + " " + sEsc + '</b> · 单价 <b class="oc1-nw">' + pxShow + ' DAI</b></span><span>成交实收（0 费） <b class="oc1-nw oc1-sum-hi">' + show(total, 2) + " DAI</b></span>"
+            : '<span>存入 <b class="oc1-nw">' + show(total, 2) + ' DAI</b> · 单价 <b class="oc1-nw">' + pxShow + ' DAI</b></span><span>成交实得（0 费） <b class="oc1-nw oc1-sum-hi">' + tShow(q, TD === 18 ? 4 : 2) + " " + sEsc + "</b></span>") +
+          "</div>" + badge + "</div>";
+        paintCreateBtn();
+        return { q: q, total: total, pWei: pWei, pxStr: qt.activeStr || price.value, quote: qt, block: qt.zone === "BLOCK", warn: qt.zone === "WARN" };
       }
-      qty.oninput = function () { lastEd = "qty"; syncFrom("qty"); calc(); if (pickSync) pickSync(); };
-      tot.oninput = function () { lastEd = "tot"; syncFrom("tot"); calc(); if (pickSync) pickSync(); };
-      price.oninput = function () { auto = false; price.setAttribute("data-dirty", "1"); syncFrom("price"); calc(); pick(); };
-      guide();
-      if (!GUIDE) guideP.then(function () { if (document.getElementById("otc-guide") && document.body.contains(price)) { guide(); calc(); } }); // 成交价数据晚到一步：到了再刷新指导价
-      // 可用余额 + 25% / 50% / 75% / 最大：卖单按 AiLGNS 余额，买单按 DAI 余额 ÷ 单价换成能买多少枚
+      qty.oninput = function () { if (submitState !== "IDLE") return; lastEd = "qty"; syncFrom("qty"); guide(false); calc(); if (pickSync) pickSync(); };
+      tot.oninput = function () { if (submitState !== "IDLE") return; lastEd = "tot"; syncFrom("tot"); guide(false); calc(); if (pickSync) pickSync(); };
+      price.oninput = function () {
+        if (submitState !== "IDLE" || !formAlive()) return;
+        autoManual = false;
+        if (smartLock) {
+          smartLock = false;
+          if (customWrap) customWrap.hidden = false;
+          if (toggleBtn) toggleBtn.textContent = "🔒 锁回最快价";
+          var hEl = document.getElementById("otc-guide");
+          if (hEl) hEl.classList.add("is-custom");
+        }
+        price.setAttribute("data-dirty", "1");
+        syncFrom("price"); guide(false); calc(); pick();
+      };
+
+      // 可用余额 + 25% / 50% / 75% / 全部 快捷按钮 + 拖动条
       var bal = null, pickSync = null;
       function maxQty() {
         if (!bal) return null;
         if (side === "sell") return bal.ail;
         var p = toWei(price.value);
-        return p ? maxDai() * TUNIT / p : null; // Anubis 留 0.1 DAI 付 Gas
+        return p ? maxDai() * TUNIT / p : null;
       }
       function maxDai() { return bal ? (bal.dai > GAS_RESERVE ? bal.dai - GAS_RESERVE : 0n) : 0n; }
-      function maxIn() { return side === "buy" ? (bal ? maxDai() : null) : maxQty(); } // 第一格的上限：买单是 DAI，卖单是枚数
+      function maxIn() { return side === "buy" ? (bal ? maxDai() : null) : maxQty(); }
       function inWei() { return side === "buy" ? (toWei(tot.value) || 0n) : (tWei(qty.value) || 0n); }
       function inStr(v) { return side === "buy" ? floorStr(v, 2, 18) : floorStr(v, TD === 18 ? 6 : 4, TD); }
       function pick() {
         var el = document.getElementById("otc-pick");
-        if (!el) return; // 余额晚到时客户已切走页面（#/names 等），元素不在了：不报错
-        if (!account) { el.innerHTML = '<span class="muted">可用余额：</span><a href="#" id="otc-pick-c">连接钱包后显示</a>'; document.getElementById("otc-pick-c").onclick = function (e) { e.preventDefault(); doConnect(); }; return; }
-        if (!bal) { el.innerHTML = balFail ? '<span class="muted">余额没读出来 · </span><a href="#" id="otc-pick-r">点我重试</a>' : '<span class="muted">可用余额读取中…</span>'; var rb = document.getElementById("otc-pick-r"); if (rb) rb.onclick = function (e) { e.preventDefault(); balFail = false; pick(); loadBalances(); }; return; }
+        if (!el) return;
+        if (!account) {
+          el.innerHTML = '<div class="oc1-bal-row"><span class="muted">可用余额：</span><a href="#" id="otc-pick-c">连接钱包后一键选比例</a></div>';
+          document.getElementById("otc-pick-c").onclick = function (e) { e.preventDefault(); if (submitState === "IDLE") doConnect(); };
+          return;
+        }
+        if (!bal) {
+          el.innerHTML = '<div class="oc1-bal-row">' + (balFail ? '<span class="muted">余额没读出来 · </span><a href="#" id="otc-pick-r">点我重试</a>' : '<span class="muted">可用余额读取中…</span>') + "</div>";
+          var rb = document.getElementById("otc-pick-r");
+          if (rb) rb.onclick = function (e) { e.preventDefault(); balFail = false; pick(); loadBalances(); };
+          return;
+        }
         var m = maxQty(), mi = maxIn(), mq = mi || 0n;
         var qNow = inWei(), pNow = mq > 0n && qNow > 0n ? Number(qNow * 100n / mq) : 0;
         if (pNow > 100) pNow = 100;
-        // 站长 2026-11-10：比例按钮改成拖动进度条。买单按「花多少 DAI」拖（客户钱包里是 DAI），卖单按「卖多少枚」拖
-        el.innerHTML = '<div class="qp-bal"><span class="muted">可用</span><b>' + (side === "sell" ? tShow(bal.ail) + " " + SYM : show(bal.dai, 2) + " DAI") + "</b>" +
-          (side === "buy" ? '<span class="muted">' + (m !== null ? "按这个单价最多买 " + tShow(m) + " 枚" : "先填单价，算能买多少枚") + "</span>" : "") + "</div>" +
-          '<div class="qp-sl"><b id="otc-pv">' + pNow + '%</b><input type="range" id="otc-r" min="0" max="100" step="1" value="' + pNow + '"' + (mq > 0n ? "" : " disabled") + ' aria-label="' + (side === "buy" ? "用多少 DAI 买" : "卖多少") + '"></div>' +
-          '<p class="qp-hint muted" id="otc-ph"></p>';
-        var r = el.querySelector("#otc-r"), pv = el.querySelector("#otc-pv"), ph = el.querySelector("#otc-ph");
-        function paint(pct) {
-          pv.textContent = pct + "%"; r.value = pct; r.style.setProperty("--p", pct + "%");
-          var q = qtyWei() || 0n, pr = toWei(price.value) || 0n, cost = pr ? q * pr / TUNIT : 0n;
-          if (side === "buy") { ph.innerHTML = "花 <b>" + show(inWei(), 2) + " DAI</b>" + (pr && q ? "，按这个单价约买到 <b>" + tShow(q) + " " + SYM + "</b>" : "，再填单价就知道能买多少枚"); return; }
-          ph.innerHTML = q ? "卖 <b>" + tShow(q) + " " + SYM + "</b>" + (pr ? "，约收 <b>" + show(cost, 2) + " DAI</b>" : "") : "拖动选择卖多少 " + SYM;
-        }
-        paint(pNow);
-        r.oninput = function () {
+        el.innerHTML =
+          '<div class="oc1-bal-row">' +
+            '<div class="qp-bal"><span class="muted">可用</span><b class="oc1-nw">' + (side === "sell" ? tShow(bal.ail) + " " + A.esc(SYM) : show(bal.dai, 2) + " DAI") + "</b>" +
+              (side === "buy" && m !== null ? '<small class="muted">（最多约 ' + tShow(m, TD === 18 ? 4 : 2) + " 枚）</small>" : "") +
+            "</div>" +
+            '<div class="oc1-pcts" id="oc1-pcts">' +
+              [25, 50, 75, 100].map(function (pc) { return '<button type="button" data-pct="' + pc + '"' + (mq > 0n && submitState === "IDLE" ? "" : " disabled") + ">" + (pc === 100 ? "全部" : pc + "%") + "</button>"; }).join("") +
+            "</div>" +
+          "</div>" +
+          '<div class="qp-sl"><b id="otc-pv">' + pNow + '%</b><input type="range" id="otc-r" min="0" max="100" step="1" value="' + pNow + '"' + (mq > 0n && submitState === "IDLE" ? "" : " disabled") + ' aria-label="' + (side === "buy" ? "用多少 DAI 买" : "卖多少") + '"></div>';
+        var r = el.querySelector("#otc-r"), pv = el.querySelector("#otc-pv");
+        function applyPct(pct) {
+          if (submitState !== "IDLE") return;
           var mx = maxIn();
           if (!mx) return;
-          var pct = Number(r.value);
           var v = pct >= 100 ? inStr(mx) : inStr(mx * BigInt(pct) / 100n);
           if (side === "buy") { tot.value = v; lastEd = "tot"; syncFrom("tot"); } else { qty.value = v; lastEd = "qty"; syncFrom("qty"); }
-          calc(); paint(pct);
-        };
-        pickSync = function () { // 客户自己改数量/单价时，进度条跟着走
-          var mx = maxIn(), q = inWei(), pct = mx && q ? Number(q * 100n / mx) : 0;
+          guide(false); calc(); paint(pct);
+        }
+        function paint(pct) {
+          pv.textContent = pct + "%"; r.value = pct; r.style.setProperty("--p", pct + "%");
+          el.querySelectorAll("#oc1-pcts button").forEach(function (b) { b.classList.toggle("on", pct > 0 && Math.abs(Number(b.getAttribute("data-pct")) - pct) <= 1); });
+        }
+        paint(pNow);
+        el.querySelectorAll("#oc1-pcts button").forEach(function (b) {
+          b.onclick = function () { applyPct(Number(b.getAttribute("data-pct"))); };
+        });
+        r.oninput = function () { applyPct(Number(r.value)); };
+        pickSync = function () {
+          var mx = maxIn(), q2 = inWei(), pct = mx && q2 ? Number(q2 * 100n / mx) : 0;
           if (pct > 100) pct = 100;
           if (document.body.contains(r)) paint(pct);
         };
       }
       var balFail = false;
-      function loadBalances() { // 边缘代读 /api/bal 和手机直连链上赛跑，先到先用；链上直连到了再换成最新
+      function loadBalances() {
         if (!account) return;
         var done = 0, fails = 0;
         function fail() { if (++fails >= 2 && !bal) { balFail = true; pick(); } }
         balApi(account).then(function (b) { if (!done) { done = 1; bal = b; pick(); } }, fail);
         balPair(account).then(function (b) { done = 2; bal = b; pick(); }, fail);
       }
-      if (account) { var bc = balCached(account); if (bc) bal = bc; } // 先给上次的余额，秒开
-      pick();
+      if (account) { var bc = balCached(account); if (bc) bal = bc; }
       relabel();
+      guide(false);
+      calc();
+      pick();
       loadBalances();
-      // 有效期滑块
+      // 首次进入表单同步拉一次最新成交价（纳入 qSeq 单调版本号，防止慢响应覆盖后续轮询/预检数据）
+      var initSeq = ++qSeq;
+      loadFills(formMk, false).then(function (fl) {
+        if (initSeq !== qSeq || !formAlive() || submitState !== "IDLE") return;
+        if (fl && !fl.err && Array.isArray(fl.list)) {
+          liveSnap.fills = fl.list;
+          guide(true); calc();
+        }
+      }).catch(function () {});
+      // 后台 8 秒原地实时刷新行情与最新成交价（即使客户已填数量仍同步锁价，不重绘表单、不打断输入）
+      clearInterval(quotePollTimer);
+      quotePollTimer = setInterval(function () {
+        if (!formAlive()) return clearInterval(quotePollTimer);
+        if (document.hidden || submitState !== "IDLE") return;
+        var md = document.getElementById("otc-modal");
+        if (md && !md.hidden) return;
+        var mySeq = ++qSeq;
+        Promise.all([
+          loadBook(false, true).catch(function () { return null; }),
+          loadFills(formMk, false).catch(function () { return null; })
+        ]).then(function (rs) {
+          if (mySeq !== qSeq || !formAlive() || submitState !== "IDLE") return;
+          var nb = rs[0], nf = rs[1];
+          if (nb && nb.orders) {
+            liveSnap.orders = nb.orders; liveSnap.mkt = nb.mkt || liveSnap.mkt;
+            liveSnap.qinfo = nb.qinfo || null; liveSnap.reserves = nb.reserves || liveSnap.reserves;
+            liveSnap.bookAt = nb.got || 0; liveSnap.bookAge = nb.age || 0; liveSnap.sellTax = SELL_TAX;
+          }
+          if (nf && !nf.err && Array.isArray(nf.list)) liveSnap.fills = nf.list;
+          guide(true); calc(); if (pickSync) pickSync();
+        }).catch(function () {});
+      }, 8000);
+
+      // 站内高对比防挂错 / 变价二次确认弹窗（绝不依赖原生 confirm；带 45 秒报价过期自动保护与完整事件清理）
+      function openGuardModal(opts) {
+        return new Promise(function (resolve) {
+          var m = document.getElementById("otc-modal");
+          if (!m) return resolve("cancel");
+          var closed = false;
+          var timer = setTimeout(function () { done("expired"); }, 45000);
+          var done = function (val) {
+            if (closed) return;
+            closed = true;
+            clearTimeout(timer);
+            m.onclick = null;
+            m.hidden = true;
+            m.innerHTML = "";
+            resolve(val);
+          };
+          m.hidden = false;
+          m.innerHTML =
+            '<div class="modal-box oc1-modal">' +
+              '<div class="card-head"><h2>' + A.esc(opts.title || "") + '</h2><button type="button" class="ghost oc1-m-x" data-act="cancel">取消</button></div>' +
+              '<div class="oc1-m-cmp">' +
+                '<div class="oc1-mc"><span>' + A.esc(opts.leftLabel || "") + '</span><b class="' + A.esc(opts.leftCls || "") + '">' + A.esc(opts.leftVal || "—") + " DAI</b></div>" +
+                '<div class="oc1-mc hi"><span>' + A.esc(opts.rightLabel || "") + '</span><b>' + A.esc(opts.rightVal || "—") + " DAI</b></div>" +
+              "</div>" +
+              '<p class="oc1-m-desc">' + A.esc(opts.desc || "") + "</p>" +
+              (opts.lossLine ? '<div class="oc1-m-loss">' + A.esc(opts.lossLine) + "</div>" : "") +
+              '<div class="oc1-m-acts">' +
+                (opts.priText ? '<button type="button" class="oc1-cta" data-act="primary">' + A.esc(opts.priText) + "</button>" : "") +
+                (opts.secText ? '<button type="button" class="ghost oc1-m-sec" data-act="secondary">' + A.esc(opts.secText) + "</button>" : "") +
+              "</div>" +
+            "</div>";
+          m.onclick = function (e) {
+            if (e.target === m) return done("cancel");
+            var b = e.target && e.target.closest ? e.target.closest("[data-act]") : null;
+            if (b) done(b.getAttribute("data-act"));
+          };
+        });
+      }
+
+      // 有效期
       var durIn = document.getElementById("otc-dur");
       durSlider(document.getElementById("otc-durbox"), { value: DUR_DEFAULT, onChange: function (sec) { durIn.value = sec ? String(sec) : ""; } });
-      document.getElementById("otc-create").onclick = function () {
-        var btn = this, v = calc();
-        if (!v || v.total === 0n) { say("请填写数量和单价", true); return; }
-        var sell = side === "sell", give = sell ? v.q : v.total, want = sell ? v.total : v.q, token = sell ? AILGNS : DAI;
+
+      // ⚡ 一键挂单提交状态机（IDLE → PREFLIGHT → RECONFIRM → APPROVING → PREFLIGHT2 → CREATING → DONE）
+      createBtn.onclick = function () {
+        if (submitState !== "IDLE") return;
+        var v0 = calc();
+        if (!v0 || !(v0.q > 0n) || !(v0.total > 0n)) { say("请先填写挂单数量（可直接点 25% / 50% / 75% / 全部）", true); return; }
         var dur = Number((document.getElementById("otc-dur") || {}).value) || DUR_DEFAULT;
         if (!dur) { say("有效期要在 10 分钟到 30 天之间", true); return; }
-        if (v.block) { say(v.farMsg.replace("⛔ ", ""), true); return; } // 一定吃亏的离谱价：直接不让挂（站长 2026-11-15）
-        if (v.far && !(A.sure2 || confirm)(v.farMsg.replace("⛔ ", "") + "\n\n确定要按这个价格挂单吗？")) return; // 偏离市价一倍以上：再确认一次（站长 2026-11-11）
-        btn.disabled = true;
-        ready().then(function () {
-          walletCard();
-          return balance(token, account);
-        }).then(function (b) {
-          if (b < give) throw new Error("余额不足：需要 " + (sell ? tShow(give) : show(give, 2)) + " " + (sell ? SYM : "DAI") + "，钱包里有 " + (sell ? tShow(b) : show(b, 2)));
-          return checkPol();
-        }).then(function () {
-          return ensureAllowance(token, give, say, sell ? SYM : "DAI");
-        }).then(function () {
-          return send(OTC, SEL.create + u256(sell ? 1 : 0) + u256(give) + u256(want) + u256(dur), say, "发布挂单");
-        }).then(function () {
-          say("挂单成功！");
-          dbxAfterCreate();
-          setTimeout(reload, 1200);
-        }, function (e) { say(niceError(e), true); btn.disabled = false; });
-      };
+        if (v0.block || !v0.quote || !v0.quote.readyToSubmit) { say((v0.quote && v0.quote.blockMsg) || "当前价格不符合安全挂单规则", true); return; }
+        // 断言屏幕输入框与 BigInt 刻度完全一致（防 WYSIWYG 瞬态分叉；不一致则回写规范刻度并请用户核对）
+        var screenPxW = null;
+        try { screenPxW = toWei(price.value); } catch (e) { screenPxW = null; }
+        if (!screenPxW || screenPxW !== v0.quote.activeT * (10n ** BigInt(18 - PD))) {
+          if (v0.quote.activeStr) { price.value = v0.quote.activeStr; syncFrom("price"); }
+          guide(false); calc();
+          say("单价刚已同步刷新，请核对最新单价后再点击一次「一键挂单」", true);
+          return;
+        }
+        // 冻结点击瞬间的用户意图快照（含 lastEd 与原始总额，确保买/卖双边重定价 100% WYSIWYG）
+        var frozenSide = side, frozenLock = smartLock, frozenLastEd = lastEd, frozenQty = v0.q, frozenTotWei = toWei(tot.value) || v0.total, frozenPxT = v0.quote.activeT, frozenPxStr = v0.quote.activeStr, frozenChangedMs = Date.now() - lastPriceChangeAt;
+        if (!(frozenPxT > 0n) || !frozenPxStr) { say("无法获取有效单价，请稍后重试", true); return; }
 
+        function calcMaxDrift(refT) {
+          var d = (refT * 3n) / 1000n;
+          if (d < 2n) d = 2n;
+          var cap1 = refT / 100n; // 相对漂移严格硬封顶 1%（含 refT < 100n 极低刻度，未变价 drift===0n 放行，任何 >=1 tick 超 1% 波动必弹确认窗）
+          if (d > cap1) d = cap1;
+          return d;
+        }
+        function resetState(msg, bad) {
+          submitState = "IDLE";
+          // 跨表单安全守卫：旧实例异步返回时禁止触碰新表单 DOM（防切页返回串写）
+          if (!formAlive()) return;
+          setBusyInputs(false);
+          createBtn.disabled = false;
+          try { guide(false); calc(); pick(); } catch (e) { paintCreateBtn(); }
+          if (msg) say(msg, bad);
+        }
+        function freshSnapCheck() {
+          ++qSeq; // 使所有更早发起的轮询/初始化请求自动失效，杜绝旧缓存回写
+          return Promise.all([loadBook(true, false), loadFills(formMk, true)]).then(function (rs) {
+            var nb = rs[0], nf = rs[1];
+            if (!nb || !nb.orders || !formAlive()) throw new Error("网络繁忙，未能读取最新链上盘口，为防挂错价已暂停提交，请稍后重试");
+            var s = {
+              mk: formMk, M: M, orders: nb.orders, mkt: nb.mkt || 0,
+              qinfo: nb.qinfo || null, reserves: nb.reserves || null,
+              bookAt: nb.got || 0, bookAge: (nb.age === undefined || nb.age === null) ? 0 : nb.age,
+              fills: (nf && !nf.err && Array.isArray(nf.list)) ? nf.list : [],
+              sellTax: SELL_TAX
+            };
+            liveSnap = s;
+            return s;
+          }, function () {
+            throw new Error("无法连接节点核对最新链上盘口与行情，为防止挂错价已暂停提交，请重试");
+          });
+        }
+        function executeOrder(finalPxT, finalPxStr, snapNow, overrideQty, usedSmartLock, warnMeta) {
+          if (!formAlive()) { submitState = "IDLE"; return; }
+          var sell = frozenSide === "sell";
+          var lockMode = usedSmartLock !== undefined ? !!usedSmartLock : frozenLock;
+          var confirmedWarn = !!(warnMeta && warnMeta.confirmed);
+          var confirmedLossDai = Number((warnMeta && warnMeta.lossDai) || 0);
+          var confirmedBelowSafe = !!(warnMeta && warnMeta.belowSafe);
+          var confirmedAboveSafe = !!(warnMeta && warnMeta.aboveSafe);
+          var pWei = finalPxT * (10n ** BigInt(18 - PD));
+          var finalQty = (typeof overrideQty === "bigint" && overrideQty > 0n) ? overrideQty : frozenQty;
+          var finalTot = (finalQty * pWei) / TUNIT;
+          if (!(finalQty > 0n) || !(finalTot >= MIN_DAI)) {
+            return resetState("挂单总额不足 1 DAI，请调大数量后再试", true);
+          }
+          var give = sell ? finalQty : finalTot, want = sell ? finalTot : finalQty, token = sell ? AILGNS : DAI;
+          submitState = "APPROVING";
+          setBusyInputs(true);
+          say("正在连接钱包并核对余额…");
+          ready().then(function () {
+            if (!formAlive()) throw new Error("页面已切换，已取消本次挂单");
+            walletCard();
+            return Promise.all([balance(token, account), allowance(token, account)]);
+          }).then(function (ba) {
+            if (ba[0] < give) throw new Error("余额不足：需要 " + (sell ? tShow(give) : show(give, 2)) + " " + (sell ? SYM : "DAI") + "，钱包里有 " + (sell ? tShow(ba[0]) : show(ba[0], 2)));
+            return Promise.resolve(checkPol()).then(function () { return ba[1]; });
+          }).then(function (curAllow) {
+            if (curAllow >= give) return;
+            return ensureAllowance(token, give, say, sell ? SYM : "DAI", curAllow);
+          }).then(function () {
+            // 无条件最终发单前新鲜复核（无论是否刚做过授权、也无论在确认弹窗或连钱包步骤耗时多久，发 SEL.create 前一律强制重拉最新链上盘口与成交价！）
+            if (!formAlive()) throw new Error("页面已切换，已取消本次挂单");
+            submitState = "PREFLIGHT";
+            say("正在发单前最后核对最新链上价格…");
+            return freshSnapCheck().then(function (s2) {
+              if (!formAlive()) throw new Error("页面已切换，已取消本次挂单");
+              var q2Auto = quoteFastOrder({
+                mk: s2.mk, M: s2.M, orders: s2.orders, mkt: s2.mkt, qinfo: s2.qinfo, reserves: s2.reserves,
+                bookAt: s2.bookAt, bookAge: s2.bookAge, fills: s2.fills, sellTax: s2.sellTax,
+                side: frozenSide, qtyWei: finalQty, customPxStr: null, account: account, requireFreshMs: 35000
+              });
+              if (q2Auto.state === "STALE" || q2Auto.state === "NO_FEASIBLE" || !q2Auto.freshOk) {
+                throw new Error(q2Auto.blockMsg || q2Auto.staleReason || "提交前行情暂不可用，为防挂错价已暂停提交，请重试");
+              }
+              var q2Chk = quoteFastOrder({
+                mk: s2.mk, M: s2.M, orders: s2.orders, mkt: s2.mkt, qinfo: s2.qinfo, reserves: s2.reserves,
+                bookAt: s2.bookAt, bookAge: s2.bookAge, fills: s2.fills, sellTax: s2.sellTax,
+                side: frozenSide, qtyWei: finalQty, customPxStr: finalPxStr, account: account, requireFreshMs: 35000
+              });
+              if (q2Chk.state === "STALE" || q2Chk.state === "NO_FEASIBLE" || !q2Chk.freshOk || q2Chk.zone === "BLOCK" || !q2Chk.readyToSubmit) {
+                throw new Error("提交前行情变动，原单价已超出安全范围：" + (q2Chk.blockMsg || q2Chk.staleReason || "请核对最新价格"));
+              }
+              if (lockMode) {
+                if (q2Auto.state === "MANUAL_ONLY" || !(q2Auto.fastT > 0n) || !q2Auto.readyToSubmit) {
+                  throw new Error("提交前盘口深度变薄，请核对最新价格后重新点击挂单");
+                }
+                var drift2 = q2Auto.fastT > finalPxT ? (q2Auto.fastT - finalPxT) : (finalPxT - q2Auto.fastT);
+                var maxDrift2 = calcMaxDrift(q2Auto.fastT);
+                var driftDai2 = Number((drift2 * (10n ** BigInt(18 - PD)) * finalQty) / TUNIT) / 1e18;
+                var stillSafe2 = finalPxT >= q2Auto.safeLoT && finalPxT <= q2Auto.safeHiT && finalPxT >= q2Auto.hardLoT && finalPxT <= q2Auto.hardHiT;
+                if (!stillSafe2 || drift2 > maxDrift2 || driftDai2 > 50 || (q2Auto.zone === "WARN" && !confirmedWarn)) {
+                  lastFastT = q2Auto.fastT; lastPriceChangeAt = Date.now();
+                  throw new Error("提交前最新最快成交价已更新为 " + q2Auto.fastStr + " DAI，已为您刷新价格，请再次点击「一键挂单」确认");
+                }
+              } else {
+                // 自定义价格模式：若等待期间新进入 WARN 亏损区、或亏损金额扩大 > 0.5 DAI、或新跌破/突破安全带，立刻中止让客户重新确认
+                var nowBelowSafe = sell && finalPxT < q2Chk.safeLoT;
+                var nowAboveSafe = !sell && finalPxT > q2Chk.safeHiT;
+                if (q2Chk.zone === "WARN" && (!confirmedWarn || q2Chk.lossDai > confirmedLossDai + 0.5 || (nowBelowSafe && !confirmedBelowSafe) || (nowAboveSafe && !confirmedAboveSafe))) {
+                  throw new Error("等待期间行情变动，当前单价偏离已扩大" + (q2Chk.lossDai > 0.01 ? "（预计" + (sell ? "少收约 " : "多花约 ") + A.fmt(q2Chk.lossDai, 2) + " DAI）" : "") + "，已暂停发单，请核对最新价格后重新确认");
+                }
+              }
+            });
+          }).then(function () {
+            if (!formAlive()) throw new Error("页面已切换，已取消本次挂单");
+            submitState = "CREATING";
+            return send(OTC, SEL.create + u256(sell ? 1 : 0) + u256(give) + u256(want) + u256(dur), say, "一键挂单");
+          }).then(function () {
+            // 链上成交已确认：用独立 try/catch 保护后续 UI 弹窗，绝不落入失败分支误报失败导致重复挂单！
+            submitState = "DONE";
+            try { say("✅ 一键挂单成功！"); } catch (e0) {}
+            try { dbxAfterCreate(); } catch (e1) {}
+            setTimeout(function () {
+              if (formAlive()) {
+                qty.value = ""; tot.value = "";
+                smartLock = true; autoManual = false;
+                if (customWrap) customWrap.hidden = true;
+                if (toggleBtn) toggleBtn.textContent = "✏️ 自己改价";
+                price.removeAttribute("data-dirty");
+                submitState = "IDLE";
+                setBusyInputs(false);
+                createBtn.disabled = false;
+                reload();
+              }
+            }, 1200);
+          }, function (e) {
+            resetState(niceError(e), true);
+          });
+        }
+
+        submitState = "PREFLIGHT";
+        setBusyInputs(true);
+        createBtn.disabled = true;
+        createBtn.textContent = "⏳ 正在核对最新链上盘口与成交价…";
+        say("正在实时核对最新盘口与链上行情…");
+        freshSnapCheck().then(function (sFresh) {
+          if (!formAlive()) { submitState = "IDLE"; return; }
+          var qFresh = quoteFastOrder({
+            mk: sFresh.mk, M: sFresh.M, orders: sFresh.orders, mkt: sFresh.mkt, qinfo: sFresh.qinfo, reserves: sFresh.reserves,
+            bookAt: sFresh.bookAt, bookAge: sFresh.bookAge, fills: sFresh.fills, sellTax: sFresh.sellTax,
+            side: frozenSide, qtyWei: frozenQty, customPxStr: frozenLock ? null : frozenPxStr, account: account, requireFreshMs: 35000
+          });
+          if (qFresh.state === "STALE" || qFresh.state === "NO_FEASIBLE" || !qFresh.freshOk) {
+            return resetState(qFresh.blockMsg || qFresh.staleReason || "行情暂不可用，请稍后重试", true);
+          }
+          if (qFresh.zone === "BLOCK") {
+            return resetState(qFresh.blockMsg || "价格超出安全范围，已拦截防挂错", true);
+          }
+          if (frozenLock) {
+            if (qFresh.state === "MANUAL_ONLY" || !(qFresh.fastT > 0n) || !qFresh.readyToSubmit) {
+              resetState("当前盘口深度变薄，无法继续自动锁价，已切换为自定义价格模式，请核对后重新挂单", true);
+              setLockMode(false, true);
+              return;
+            }
+            var drift = qFresh.fastT > frozenPxT ? (qFresh.fastT - frozenPxT) : (frozenPxT - qFresh.fastT);
+            var maxDrift = calcMaxDrift(qFresh.fastT);
+            var driftDai = Number((drift * (10n ** BigInt(18 - PD)) * frozenQty) / TUNIT) / 1e18;
+            var frozenStillSafe = frozenPxT >= qFresh.safeLoT && frozenPxT <= qFresh.safeHiT && frozenPxT >= qFresh.hardLoT && frozenPxT <= qFresh.hardHiT;
+            if (frozenStillSafe && drift <= maxDrift && driftDai <= 50 && frozenChangedMs >= 1000 && qFresh.zone !== "WARN") {
+              return executeOrder(frozenPxT, frozenPxStr, sFresh, frozenQty, true, { confirmed: false });
+            }
+            driftPausedN++;
+            submitState = "RECONFIRM";
+            lastFastT = qFresh.fastT;
+            lastPriceChangeAt = Date.now();
+            price.setAttribute("data-g", qFresh.fastStr);
+            var rp1 = calcRepriced(qFresh.fastT, qFresh.fastStr, frozenLastEd, frozenQty, frozenTotWei);
+            if (!rp1) {
+              return resetState("最新单价下当前预算不足最小成交精度，请调大金额后重试", true);
+            }
+            guide(false, true); calc();
+            return openGuardModal({
+              title: qFresh.zone === "WARN" ? "⚠️ 行情深度提醒 · 请核对挂单价" : "⚡ 实时最快成交价已更新",
+              leftLabel: "刚才屏幕价", leftVal: frozenPxStr, leftCls: "muted",
+              rightLabel: "最新最快成交价", rightVal: qFresh.fastStr,
+              desc: (qFresh.zone === "WARN" && qFresh.warnMsg ? qFresh.warnMsg + " " : "核对最新链上盘口发现价格刚有波动，为保护您绝不静默改价。") +
+                "最新核算：" + (frozenSide === "sell" ? "卖 " + tShow(rp1.qty, TD === 18 ? 4 : 2) + " " + SYM + " → 实收 " + show(rp1.tot, 2) + " DAI" : "花 " + show(rp1.tot, 2) + " DAI → 实得 " + tShow(rp1.qty, TD === 18 ? 4 : 2) + " " + SYM) + "。",
+              priText: "⚡ 确认按最新价 " + qFresh.fastStr + " DAI 一键挂单",
+              secText: driftPausedN >= 2 ? "切换为自己改价" : "取消"
+            }).then(function (act) {
+              if (!formAlive()) { submitState = "IDLE"; return; }
+              if (act === "primary") {
+                executeOrder(qFresh.fastT, qFresh.fastStr, sFresh, rp1.qty, true, { confirmed: qFresh.zone === "WARN" });
+              } else if (act === "secondary" && driftPausedN >= 2) {
+                resetState("已为您切换至自定义价格模式", false);
+                setLockMode(false, true);
+              } else if (act === "expired") {
+                resetState("确认窗口已超过 45 秒报价有效期，已自动取消并刷新最新价，请重新点击挂单", true);
+              } else {
+                resetState("已更新至最新推荐价 " + qFresh.fastStr + " DAI，随时可重新挂单", false);
+              }
+            });
+          }
+          if (!qFresh.readyToSubmit) {
+            return resetState(qFresh.blockMsg || "当前价格不符合安全挂单规则", true);
+          }
+          if (qFresh.zone === "WARN") {
+            submitState = "RECONFIRM";
+            var lossStr = qFresh.lossDai > 0.01
+              ? ("⚠️ 按当前数量比最快价" + (frozenSide === "sell" ? "共少收约 " : "共多花约 ") + A.fmt(qFresh.lossDai, 2) + " DAI")
+              : "";
+            var warnMetaObj = {
+              confirmed: true,
+              lossDai: qFresh.lossDai || 0,
+              belowSafe: frozenSide === "sell" && frozenPxT < qFresh.safeLoT,
+              aboveSafe: frozenSide === "buy" && frozenPxT > qFresh.safeHiT
+            };
+            return openGuardModal({
+              title: "⚠️ 挂单价格偏离预警（防挂错亏损）",
+              leftLabel: "你输入的单价", leftVal: frozenPxStr, leftCls: "bad",
+              rightLabel: "实时最快成交价", rightVal: qFresh.fastStr || "—",
+              desc: qFresh.warnMsg || "当前自定义单价偏离实时最快成交价，请仔细核对以免造成损失。",
+              lossLine: lossStr,
+              priText: qFresh.fastT > 0n ? ("✨ 改用实时最快成交价（" + qFresh.fastStr + " DAI）挂单") : "",
+              secText: "我已知晓风险，坚持按 " + frozenPxStr + " DAI 挂单"
+            }).then(function (act) {
+              if (!formAlive()) { submitState = "IDLE"; return; }
+              if (act === "primary" && qFresh.fastT > 0n) {
+                smartLock = true;
+                autoManual = false;
+                if (customWrap) customWrap.hidden = true;
+                if (toggleBtn) toggleBtn.textContent = "✏️ 自己改价";
+                var heroEl2 = document.getElementById("otc-guide");
+                if (heroEl2) heroEl2.classList.remove("is-custom");
+                price.removeAttribute("data-dirty");
+                var rp2 = calcRepriced(qFresh.fastT, qFresh.fastStr, frozenLastEd, frozenQty, frozenTotWei);
+                if (!rp2) {
+                  return resetState("最新单价下当前预算不足最小成交精度，请调大金额后重试", true);
+                }
+                guide(false, true); calc();
+                executeOrder(qFresh.fastT, qFresh.fastStr, sFresh, rp2.qty, true, { confirmed: false });
+              } else if (act === "secondary") {
+                executeOrder(frozenPxT, frozenPxStr, sFresh, frozenQty, false, warnMetaObj);
+              } else if (act === "expired") {
+                resetState("确认窗口已超过 45 秒报价有效期，已自动取消，请重新核对价格", true);
+              } else {
+                resetState("已取消挂单，币未动", false);
+              }
+            });
+          }
+          executeOrder(frozenPxT, frozenPxStr, sFresh, frozenQty, false, { confirmed: false });
+        }).catch(function (err) {
+          resetState(niceError(err), true);
+        });
+      };
       // 撤单 / 取回
       // 进度就写在撤单按钮下面（以前写在页面最上面的挂单表单那里，页面会跳走，客户以为没反应）；撤单过程中不自动刷新页面，不然按钮和提示会被刷掉
       } // 表单段结束
@@ -3892,6 +5091,7 @@
     lpQuote: lpQuote, // 看盘页（chart.js）显示 LP 参考价
     marketPrice: marketPrice, // 一键做市发单前现读一次链上市价（2026-11-26 串价事故后加）
     crossText: crossText, CROSS_SLACK: CROSS_SLACK, lpBand: lpBand, outBand: outBand, // 交易所盘口页的限价单也守「不许挂穿盘口」与 LP 区间
+    quoteFastOrder: quoteFastOrder, sanitizeFills: sanitizeFills, MARKETS: MARKETS, // 一键挂单纯函数定价引擎与防挂错铁闸（供测试与复用）
     /* 涡轮助手（turbine.js）第四步「复投」里「用 AiLGNS 复投」用（2026-11-27 起不单独显示卖出，换成 DAI 直接投进算力）：和闪兑第 1 步同一套——读最新盘口、从出价最高的买单吃起、离谱价的单不吃、批量扫单合约一笔成交。
        sellQuote(币数) → { p 计划, dai 扣完 1% 到手, tok 实际卖掉多少币, n 吃几张, bids 现在有几张能吃的买单, min 按最高的那张买单至少要多少币（每笔至少成交 1 DAI，见 MIN_DAI） }；sellFire(计划, say, 钱包提示文字?) → { paid 卖掉的币, got 到手 DAI, tx } */
     sellQuote: function (amt) { return swapBook("ailgns", true).then(function (b) { var buys = swapLive("ailgns", b).buys, p = sweepPlanTok(buys, amt), o = buys[0]; return { p: p, dai: swapNet(p.steps), tok: p.tok, n: p.steps.length, bids: buys.length, min: o ? ceilDiv(MIN_DAI * o.wantTotal, o.giveTotal) + 1n : 0n }; }); },

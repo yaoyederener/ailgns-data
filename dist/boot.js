@@ -1,6 +1,6 @@
-window.AIL_NIGHT="dist/night.css?v=hc5fe62cb34";
-window.AIL_LANGS={"hant":"dist/lang-hant.js?v=h81b3089d0a","en":"dist/lang-en.js?v=h804ac1d5b0","ko":"dist/lang-ko.js?v=hedc88bb010","hi":"dist/lang-hi.js?v=hbfbbc00e3c"};
+window.AIL_NIGHT="dist/night.css?v=h344d2edb91";
+window.AIL_LANGS={"hant":"dist/lang-hant.js?v=h7f483696ff","en":"dist/lang-en.js?v=h951c5a7f5c","ko":"dist/lang-ko.js?v=hc0d6a9efa1","hi":"dist/lang-hi.js?v=hbacda79e05"};
 window.AIL_BUNDLES={"nft":"dist/nft.js?v=hb616a69fd2","names":"dist/names.js?v=h6162a3bf3a","kchart":"dist/kchart.js?v=hadb0c104e1","oracle":"dist/oracle.js?v=h812986ac41","topics":"dist/topics.js?v=hebeebfb5af","trade":"dist/trade.js?v=h0f5a7ef748","lend":"dist/lend.js?v=h9e338184d6","lp":"dist/lp.js?v=h02138d7bd8","aiswap":"dist/aiswap.js?v=h31c298a7ff","stocks":"dist/stocks.js?v=h02a054db51","perp":"dist/perp.js?v=h0cd2fc6878","feedback":"dist/feedback.js?v=h6d69042fa2","games":"dist/games.js?v=haaafb9225e","mj":"dist/mj.js?v=hfd48c31bac","ddz":"dist/ddz.js?v=hf4e6c37c74","gd":"dist/gd.js?v=hea8a845ab9","gxlight":"dist/gxlight.js?v=h0142955b0a","helix":"dist/helix.js?v=h3901b2882f","bridge":"dist/bridge.js?v=h099e8f1503","promo":"dist/promo.js?v=h5f0268862c","viptools":"dist/viptools.js?v=h84cb660d47","admin":"dist/admin.js?v=h18b72a4943"};
-window.AIL_BOOT_CORE="h5c3a8b2c8f";
-window.AIL_BUILD="h4c6a9aa957";
-/*v:h4c6a9aa957*/
+window.AIL_BOOT_CORE="he3963605b7";
+window.AIL_BUILD="hca5ee0ad68";
+/*v:hca5ee0ad68*/
