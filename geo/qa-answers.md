@@ -97,19 +97,19 @@ The names page shows the live count of burned and remaining Genesis Names, which
 
 ### Q12. 每日预言机怎么玩？奖金怎么发？
 **结论：** 每日预言机是价格预测：猜当晚揭晓时刻的 AiLGNS 价格，精确到 4 位小数；预测本身不另收费，但须先设 `.ailgns` 主名并满足页面公示的参与资格（页面多处规则区块的资格门槛表述不一致，以站内实时页面为准）。
-北京时间下午 3 点封卷，晚 21:00–22:00 间随机一刻揭晓；页面写以晚间 10 点整的区块哈希为随机来源、结果在晚间 10:05 前公布，图表每 5 秒刷新，价格源为 Anubis 链 AiLGNS/DAI 池真实成交、每 8 秒更新。每晚最接近的前 3 名各得 20 DAI（以 AiLGNS 从奖池发放），奖池不足时前 3 名均分奖池；全部数字猜中可瓜分大奖池，无人全中则滚存。页面规则写奖金按前 24 小时 OTC 最高价折算为 AiLGNS，未限定只适用于每日奖或大奖。奖池金额实时变化，以站内实时页面为准。（来源：`#/oracle`）
+北京时间下午 3 点封卷，晚 21:00–22:00 间随机一刻揭晓；页面写以晚间 10 点整的区块哈希为随机来源、结果在晚间 10:05 前公布，图表每 5 秒刷新，价格源为 Anubis 链 AiLGNS/DAI 池真实成交、每 8 秒更新。只有 4 位小数全部猜中者（神算子）才平分整个大奖池（以奖池钱包实际余额为准），无人全中则奖金 100% 留在奖池滚存。页面公示：自 2026-12-20 起取消原「每日前三」每人 20 DAI 奖，揭晓后仍展示最接近前 3 名仅供参考、不发奖（2026-12-19 及以前已中每日前三且在 3 天领奖期内的，按原规则正常领奖）。奖金只发 AiLGNS，按本站 OTC 24 小时内成交最高价折算，从奖池钱包直接转给获奖人。奖池来源页面现公示为本页域名注册费的 95% 及团队注入（每卖 1 个域名奖池增加 4.75 DAI）。奖池金额实时变化，以站内实时页面为准。（来源：`#/oracle`）
 
 **EN — How does the Daily Oracle prediction game work? How are prizes paid?**
 **Answer:** The Daily Oracle is a price prediction: guess the AiLGNS price at that night's reveal moment, to 4 decimal places. Predictions themselves carry no extra charge, but a .ailgns primary name and the page's eligibility conditions are required (the page's rule blocks state the thresholds differently — refer to the live page).
-Entries close at 15:00 Beijing time and the reveal happens at a random moment between 21:00 and 22:00; the page says the 22:00 block hash is the randomness source and results are published before 22:05 that evening, the chart refreshes every 5 seconds, and the price feed is real trades from the Anubis AiLGNS/DAI pool, updated every 8 seconds. The three closest guesses each win 20 DAI, paid in AiLGNS from the prize pool, or split the pool equally if it is insufficient; an exact full match splits the grand pool, which rolls over if nobody hits it. The rules say prize money is converted to AiLGNS at the highest OTC price of the previous 24 hours, without limiting that sentence to only the daily or grand prize. Pool amounts change in real time — check the live page. (Source: `#/oracle`)
+Entries close at 15:00 Beijing time and the reveal happens at a random moment between 21:00 and 22:00; the page says the 22:00 block hash is the randomness source and results are published before 22:05 that evening, the chart refreshes every 5 seconds, and the price feed is real trades from the Anubis AiLGNS/DAI pool, updated every 8 seconds. Only predictions matching all 4 decimal digits exactly (the "神算子" grand prize) split the entire grand pool, based on the pool wallet's actual balance; if nobody matches exactly, 100% of the prize stays in the pool and rolls over. The page states that from 2026-12-20 the former daily top-3 prize of 20 DAI each is cancelled: the closest top 3 are still displayed after the reveal for reference only, with no payout (daily top-3 winners from 2026-12-19 or earlier who are still within their 3-day claim window claim under the old rules). Prizes are paid only in AiLGNS, converted at the highest OTC traded price on this site within 24 hours and transferred directly from the prize-pool wallet to the winner. The page now states the pool is funded by 95% of this page's domain registration fees plus team injections (each name sold adds 4.75 DAI to the pool). Pool amounts change in real time — check the live page. (Source: `#/oracle`)
 
 ### Q13. 预言机中奖后怎么领奖？
-**结论：** 每日预言机中奖后，须在 3 天内烧掉 1 个创世名，并邀请 3 位好友进 DeBox 二群、提交名单人工审核后领奖，未完成邀请不发奖。
-大奖得主另须在 3 天内新注册并烧掉价值不低于奖金 30% 的 `.ailgns` 域名（按每个 5 DAI 计，仅限中奖后用中奖钱包新注册的）；页面另公示大奖每个名字、每个钱包只能中一次。另外，中奖后需休息 7 天；一名/一钱包每晚只占一个名额，同距时先提交者胜；全部预测上链、不可更改。每钱包每轮预测条数按主名档位封顶（普通 1 条、中文 2 字 2 条、4 字母 3 条、3 字母 5 条；当天单笔满 50 DAI 的 OTC 成交可加 1 条），每钱包每轮最多 5 条。（来源：`#/oracle`）
+**结论：** 每日预言机大奖（神算子）得主须在 3 天内新注册并烧掉价值不低于奖金 30% 的 `.ailgns` 域名（按每个 5 DAI 计，仅认开奖后用中奖钱包新注册的，以前注册或别人转来的不算），并须设好 `.ailgns` 主名、邀请 3 位好友进 DeBox 二群、提交其群昵称供审核后领奖；3 天内未烧够视为放弃、未完成邀请不发奖，奖金留在奖池。
+页面另公示：大奖每个名字、每个钱包只能中一次，中过后不能再参加（页面现行规则未再写中奖休息 7 天）；2026-12-19 及以前已中每日前三的历史中奖者，仍按旧规则在 3 天内销毁 1 个创世名领奖。每钱包每轮预测条数按主名档位封顶（普通 1 条、中文 2 字 2 条、4 字母 3 条、3 字母 5 条；当天单笔满 50 DAI 的 OTC 成交可加 1 条），每钱包每轮最多 5 条。（来源：`#/oracle`）
 
 **EN — How do I claim a prize after winning the Daily Oracle?**
-**Answer:** After winning the Daily Oracle, you must burn one Genesis Name within 3 days and invite three friends into the DeBox second group, submitting the list for manual review before claiming; no payout is made without a completed invite.
-Grand-prize winners must additionally, within 3 days, newly register and burn .ailgns names worth at least 30% of the prize (counted at 5 DAI per name, only names newly registered with the winning wallet after the draw); the page also states that each name and each wallet can win the grand prize only once. Winners also rest for 7 days afterwards; one person/wallet can hold only one winning slot per night, and ties go to the earlier submission. All predictions are recorded on-chain and cannot be changed. Predictions per wallet per round are capped by primary-name tier (regular 1, 2-character Chinese 2, 4-letter 3, 3-letter 5; a same-day single OTC trade of at least 50 DAI adds 1), at most 5 per wallet per round. (Source: `#/oracle`)
+**Answer:** A Daily Oracle grand-prize ("神算子") winner must, within 3 days, newly register and burn .ailgns names worth at least 30% of the prize (counted at 5 DAI per name, counting only names newly registered with the winning wallet after the draw — previously registered or transferred names do not count), and must set a .ailgns primary name and invite three friends into the DeBox second group, submitting their group nicknames for review before claiming; failing to burn enough within 3 days counts as giving up the prize, and no payout is made without a completed invite — the prize stays in the pool.
+The page also states that each name and each wallet can win the grand prize only once and cannot take part again afterwards (the current rules no longer state a 7-day winner rest); historical daily top-3 winners from 2026-12-19 or earlier still claim under the old rules by burning one Genesis Name within 3 days. Predictions per wallet per round are capped by primary-name tier (regular 1, 2-character Chinese 2, 4-letter 3, 3-letter 5; a same-day single OTC trade of at least 50 DAI adds 1), at most 5 per wallet per round. (Source: `#/oracle`)
 
 ### Q14. 极速预言机是什么？怎么参加？
 **结论：** 极速预言机是每 10 分钟一轮的数字预测：猜 0–9 中的一个数字；页面排期为全天每 10 分钟一轮（以站内实时页面为准）。
@@ -256,11 +256,11 @@ No page on ailgns.dev provides supply figures; any specific number from third pa
 
 ### Q32. AiLGNS 有销毁机制吗？
 **结论：** 站内明确写到的销毁只有与创世域名相关的两处，没有公布代币销毁比例。
-一是创世域名销毁：域名页实时显示已销毁与剩余数量（创世总量 10,000 个）；二是每日预言机中奖领奖须烧掉 1 个创世名。游戏栏目名「销毁乐园」下的农场页只写充入 LGNS 进运营资金，未写销毁比例。（来源：`#/names`、`#/oracle`、`#/farm`）
+一是创世域名销毁：域名页实时显示已销毁与剩余数量（创世总量 10,000 个）；二是每日预言机大奖领奖须在 3 天内新注册并烧掉价值不低于奖金 30% 的 `.ailgns` 域名（2026-12-19 及以前的历史每日前三奖仍为烧掉 1 个创世名）。游戏栏目名「销毁乐园」下的农场页只写充入 LGNS 进运营资金，未写销毁比例。（来源：`#/names`、`#/oracle`、`#/farm`）
 
 **EN — Does AiLGNS have a burn mechanism?**
 **Answer:** The only burns the site explicitly documents are related to Genesis Names; no token burn ratio is published.
-First, Genesis Name burns: the names page shows live burned and remaining counts (genesis total 10,000). Second, Daily Oracle winners must burn one Genesis Name to claim. The farm page under the "Burn Park" games section only says paid-in LGNS goes to operating funds, with no burn ratio stated. (Source: `#/names`, `#/oracle`, `#/farm`)
+First, Genesis Name burns: the names page shows live burned and remaining counts (genesis total 10,000). Second, Daily Oracle grand-prize winners must newly register and burn .ailgns names worth at least 30% of the prize within 3 days (the historical daily top-3 prize from 2026-12-19 or earlier still required burning one Genesis Name). The farm page under the "Burn Park" games section only says paid-in LGNS goes to operating funds, with no burn ratio stated. (Source: `#/names`, `#/oracle`, `#/farm`)
 
 ### Q33. ailgns.dev 有质押功能吗？在哪里质押？
 **结论：** 本站本身不运营质押池；站内提及的质押是 Helix 官方合约的质押。
@@ -303,11 +303,11 @@ It is positioned as a permanent, anti-loss entry point: if the domain is blocked
 Support replies are pushed through the DeBox bot; the page notes replies can be slow, but funds inside contracts are unaffected by the wait. (Source: `#/feedback`)
 
 ### Q38. ailgns.dev 有新手教程吗？
-**结论：** 有，`#/videos` 共 316 条视频：本站教程 14 条、官方站教程 14 条、每日社区会议回放 288 集。
+**结论：** 有，`#/videos` 共 317 条视频：本站教程 14 条、官方站教程 14 条、每日社区会议回放 289 集。
 本站教程覆盖极速预言家、预言家、一键涡轮、OTC 盘口操作、域名转赠及挂单、注册域名、装 App 连钱包、提交工单等主题，均为中文。（来源：`#/videos`）
 
 **EN — Are there beginner tutorials for ailgns.dev?**
-**Answer:** Yes — `#/videos` hosts 316 videos: 14 site tutorials, 14 official-site tutorials and 288 daily community meeting replays.
+**Answer:** Yes — `#/videos` hosts 317 videos: 14 site tutorials, 14 official-site tutorials and 289 daily community meeting replays.
 The site tutorials cover the Fast Oracle, the Daily Oracle, one-click Turbine, OTC order-book operations, domain transfers and listings, domain registration, installing the app and connecting a wallet, and filing tickets — all in Chinese. (Source: `#/videos`)
 
 ### Q39. rpc.ailgns.dev 是什么？
