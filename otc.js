@@ -150,7 +150,9 @@
     function paint(sec) {
       var ok = sec >= DUR_MIN && sec <= DUR_MAX;
       v.textContent = ok ? durText(sec) : "—";
-      st.innerHTML = ok ? "到期没成交币自动退回 · 约 " + A.timeBJ(Date.now() + sec * 1000) + " 到期" : '<span class="down">要在 10 分钟到 30 天之间</span>';
+      st.innerHTML = ok
+        ? (opt.compact ? ("到期自动退 · " + A.timeBJ(Date.now() + sec * 1000)) : ("到期没成交币自动退回 · 约 " + A.timeBJ(Date.now() + sec * 1000) + " 到期"))
+        : '<span class="down">要在 10 分钟到 30 天之间</span>';
       val = ok ? sec : 0; if (opt.onChange) opt.onChange(val);
     }
     host.querySelector(".dl-cus").onclick = function () { cus.hidden = false; this.hidden = true; n.focus(); };
@@ -2371,12 +2373,12 @@
         } else if (out.takeBetter || out.invertedHint) {
           out.whyText = out.takeBetterText;
         } else if (out.topBid1 > 0 && instantPxExact > 0 && cmpDlt > 1e-9) {
-          out.whyText = (isTopAsk && out.topAsk1 > 0 ? "比当前卖一（" + A.fmt(out.topAsk1, pd) + "）低 1 档排第 1 位；" : "按最新实时盘口锁定；") +
-            "相比直接吃买单（扣 1% 费实得 " + A.fmt(instantPxExact, dPrec) + "），免挂单费每枚多拿 " + A.fmt(cmpDlt, dPrec) + " DAI";
+          out.whyText = (isTopAsk && out.topAsk1 > 0 ? "比卖一（" + A.fmt(out.topAsk1, pd) + "）低 1 档排第 1 · " : "已按实时盘口锁定 · ") +
+            "免挂单费比吃单每枚多拿 " + A.fmt(cmpDlt, dPrec) + " DAI";
         } else if (isTopAsk && out.topAsk1 > 0) {
-          out.whyText = "当前第 1 位卖价 " + A.fmt(out.topAsk1, pd) + "，自动低 1 档挂 " + evalStr + "，直接排卖单第 1 位最快成交";
+          out.whyText = "比卖一（" + A.fmt(out.topAsk1, pd) + "）低 1 档排第 1，最快成交";
         } else {
-          out.whyText = "已按最新成交与实时盘口锁定安全卖价 " + evalStr + "，免挂单费";
+          out.whyText = "已按最新成交与盘口锁定，免挂单费";
         }
       } else {
         var isTopBid = !(out.topBid1 > 0) || evalT > numToTRound(out.topBid1);
@@ -2392,12 +2394,12 @@
         } else if (out.takeBetter || out.invertedHint) {
           out.whyText = out.takeBetterText;
         } else if (out.topAsk1 > 0 && instantPxExact > 0 && cmpDlt > 1e-9) {
-          out.whyText = (isTopBid && out.topBid1 > 0 ? "比当前买一（" + A.fmt(out.topBid1, pd) + "）高 1 档排第 1 位；" : "按最新实时盘口锁定；") +
-            "相比直接吃卖单（含 1% 费实付 " + A.fmt(instantPxExact, dPrec) + "），免挂单费每枚少花 " + A.fmt(cmpDlt, dPrec) + " DAI";
+          out.whyText = (isTopBid && out.topBid1 > 0 ? "比买一（" + A.fmt(out.topBid1, pd) + "）高 1 档排第 1 · " : "已按实时盘口锁定 · ") +
+            "免挂单费比吃单每枚少花 " + A.fmt(cmpDlt, dPrec) + " DAI";
         } else if (isTopBid && out.topBid1 > 0) {
-          out.whyText = "当前第 1 位买价 " + A.fmt(out.topBid1, pd) + "，自动高 1 档挂 " + evalStr + "，直接排买单第 1 位最快成交";
+          out.whyText = "比买一（" + A.fmt(out.topBid1, pd) + "）高 1 档排第 1，最快成交";
         } else {
-          out.whyText = "已按最新成交与实时盘口锁定安全买价 " + evalStr + "，免挂单费";
+          out.whyText = "已按最新成交与盘口锁定，免挂单费";
         }
       }
     }
@@ -3031,7 +3033,7 @@
           if (t) t.click();
           var f = document.getElementById("otc-form");
           if (!f) return;
-          f.scrollIntoView({ behavior: "smooth", block: "start" });
+          scrollToForm(f);
           f.classList.remove("flash", "flash-sell", "flash-buy");
           void f.offsetWidth; // 重新触发闪框动画
           f.classList.add("flash", "flash-" + sd);
@@ -3046,6 +3048,25 @@
       };
       var gs = app.querySelector("[data-gosweep]");
       if (gs) gs.onclick = function () { jump("otc-sweep"); };
+    }
+
+    // 精准滚到挂单表单：手机端下滚超过 140px 时顶栏 .top 会自动上滑隐藏(.hid)，无需预留顶栏高度导致上方大留白，同时保证「⚡ 一键挂单」主按钮 100% 完整露在屏内
+    function scrollToForm(f) {
+      if (!f) return;
+      var topEl = document.querySelector(".top");
+      var topH = topEl ? topEl.offsetHeight : 0;
+      var vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 660;
+      var curY = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var absTop = f.getBoundingClientRect().top + curY;
+      var mobHide = window.innerWidth <= 640 && topEl && (topEl.classList.contains("hid") || (absTop - 8 > curY + 6 && absTop - 8 > 140));
+      var padTop = mobHide ? 8 : (topH + 8);
+      var targetY = Math.max(0, absTop - padTop);
+      var cta = document.getElementById("otc-create");
+      if (cta) {
+        var cBottom = cta.getBoundingClientRect().bottom + curY;
+        if (cBottom - targetY > vh - 10) targetY = Math.max(0, cBottom - vh + 12);
+      }
+      window.scrollTo({ top: targetY, behavior: "smooth" });
     }
 
     // 连接钱包并刷新当前 OTC 页（2026-12-04 去掉底部钱包卡后，顶部「连接钱包」与表单「连接钱包后显示」直连这里）
@@ -3112,12 +3133,12 @@
             '<div class="oc1-custom-in"><label class="oc1-custom-lb" for="otc-price">自定义单价（DAI / 枚）</label><div class="oc1-custom-row"><input id="otc-price" inputmode="decimal" autocomplete="off" placeholder="例如 ' + eg1 + '"><button type="button" class="oc1-step-btn" id="oc1-step-dn">−1 档</button><button type="button" class="oc1-step-btn" id="oc1-step-up">+1 档</button></div></div>' +
           "</div>" +
           '<div class="oc1-metrics" id="oc1-metrics">' +
-            '<div class="oc1-m"><span>最新成交</span><b id="oc1-m-fill">—</b><small id="oc1-m-fillt">实时采集中</small></div>' +
-            '<div class="oc1-m"><span>当前买一</span><b id="oc1-m-bid">—</b><small>盘口最高买价</small></div>' +
-            '<div class="oc1-m"><span>当前卖一</span><b id="oc1-m-ask">—</b><small>盘口最低卖价</small></div>' +
-            '<div class="oc1-m"><span>对比吃单</span><b id="oc1-m-cmpv">—</b><small id="oc1-m-cmp">0 挂单费</small></div>' +
+            '<div class="oc1-m"><span class="oc1-mh"><span>最新成交</span><small id="oc1-m-fillt"></small></span><b id="oc1-m-fill">—</b></div>' +
+            '<div class="oc1-m"><span>买一</span><b id="oc1-m-bid">—</b></div>' +
+            '<div class="oc1-m"><span>卖一</span><b id="oc1-m-ask">—</b></div>' +
+            '<div class="oc1-m"><span id="oc1-m-cmp">比吃单多拿</span><b id="oc1-m-cmpv">—</b></div>' +
           "</div>" +
-          '<div class="oc1-why-row" id="oc1-why-row"><p class="oc1-why" id="oc1-why">正在同步链上盘口与最新成交价…</p></div>' +
+          '<div class="oc1-why-row is-quiet" id="oc1-why-row"><p class="oc1-why" id="oc1-why">正在同步链上盘口与最新成交价…</p></div>' +
         "</div>" +
         '<div class="oc1-pair" id="oc1-pair">' +
           '<label class="oc1-field" id="otc-qty-l"><span id="otc-qty-t">卖多少 ' + sEsc + '</span><div class="oc1-in-wrap"><input id="otc-qty" inputmode="decimal" autocomplete="off" placeholder="例如 ' + eg0 + '"><em>' + sEsc + "</em></div></label>" +
@@ -3125,7 +3146,7 @@
         "</div>" +
         '<div class="qty-pick oc1-pick" id="otc-pick"></div>' +
         '<div class="dur oc1-dur" id="otc-durbox"><input type="hidden" id="otc-dur" value="' + DUR_DEFAULT + '"></div>' +
-        '<div class="oc1-sum-box" id="otc-sum">填好数量后自动按实时最快成交价核算总额</div>' +
+        '<div class="oc1-sum-box" id="otc-sum" hidden></div>' +
         '<div id="oc1-risk"></div>' +
         '<div id="otc-match"></div>' +
         '<button type="button" class="oc1-cta" id="otc-create">⚡ 一键挂单卖 ' + sEsc + "</button>" +
@@ -3171,8 +3192,7 @@
       if (go === "sell" || go === "buy") setTimeout(function () {
         var t = document.querySelector('#otc-side [data-side="' + go + '"]');
         if (t) t.click();
-        var f = document.getElementById("otc-form");
-        if (f) f.scrollIntoView({ behavior: "smooth", block: "start" });
+        scrollToForm(document.getElementById("otc-form"));
       }, 0);
 
       // ⚡ 一键挂单（已下架市场没有表单，整段跳过）
@@ -3373,28 +3393,30 @@
             if (q.cmpDelta > 1e-9) {
               mCmpV.textContent = "+" + A.fmt(q.cmpDelta, dP) + " DAI";
               mCmpV.className = "oc1-cmp-good";
-              mCmp.textContent = side === "sell" ? "比吃单每枚多拿" : "比吃单每枚少花";
+              mCmp.textContent = side === "sell" ? "比吃单多拿" : "比吃单少花";
             } else if (q.cmpDelta < -1e-9) {
               mCmpV.textContent = "−" + A.fmt(-q.cmpDelta, dP) + " DAI";
               mCmpV.className = "oc1-cmp-warn";
-              mCmp.textContent = side === "sell" ? "比吃单每枚少收" : "比吃单每枚多花";
+              mCmp.textContent = side === "sell" ? "比吃单少收" : "比吃单多花";
             } else {
               mCmpV.textContent = "持平吃单";
               mCmpV.className = "";
-              mCmp.textContent = "0 挂单费 · 随时撤";
+              mCmp.textContent = "对比吃单";
             }
           } else {
             mCmpV.textContent = q.rankText || "0 挂单费";
             mCmpV.className = "";
-            mCmp.textContent = "0 挂单费 · 随时撤";
+            mCmp.textContent = "预计排位";
           }
         }
         if (whyRow) {
+          var isQuiet = smartLock && q.state === "OK" && q.zone === "SAFE" && !q.takeBetter && !q.invertedHint && !q.anchorDiverged && !q.thinRef;
+          whyRow.classList.toggle("is-quiet", isQuiet);
           var jumpHtml = (q.takeBetter || q.invertedHint)
             ? '<button type="button" class="oc1-jump-book" id="oc1-jump-book">👆 去上方盘口直接' + (side === "sell" ? "卖出" : "买入") + "</button>"
             : "";
           var whyCls = "oc1-why" + (q.zone === "BLOCK" ? " is-bad" : (!smartLock && (q.zone === "WARN" || q.cmpIsLoss)) ? " is-warn" : "");
-          whyRow.innerHTML = '<p class="' + whyCls + '" id="oc1-why">' + A.esc(q.whyText || "已按实时最新成交与盘口深度锁定安全价格，免挂单费。") + "</p>" + jumpHtml;
+          whyRow.innerHTML = '<p class="' + whyCls + '" id="oc1-why">' + A.esc(q.whyText || "已按最新成交与盘口锁定，免挂单费") + "</p>" + jumpHtml;
           var jb = document.getElementById("oc1-jump-book");
           if (jb) jb.onclick = function () {
             var targetBook = document.getElementById(side === "sell" ? "book-buys" : "book-sells");
@@ -3458,9 +3480,11 @@
       function paintCreateBtn() {
         if (!createBtn || submitState !== "IDLE") return;
         var actWord = side === "sell" ? "卖" : "买";
+        var isWarn = !!(lastQ && lastQ.zone === "WARN");
         createBtn.classList.toggle("is-buy", side === "buy");
         createBtn.classList.toggle("is-sell", side === "sell");
-        createBtn.textContent = "⚡ 一键挂单" + actWord + " " + SYM;
+        createBtn.classList.toggle("is-warn", isWarn);
+        createBtn.textContent = isWarn ? "⚠️ 确认偏离价格并挂单" : ("⚡ 一键挂单" + actWord + " " + SYM);
       }
       function calc() {
         match();
@@ -3484,10 +3508,12 @@
         // 与链上 executeOrder 严格同源：使用 BigInt 刻度单价 activeT × 10^(18-PD) 计算总额
         var pWei = qt.activeT > 0n ? qt.activeT * (10n ** BigInt(18 - PD)) : toWei(price.value);
         if (!q || !pWei || !(qt.activeT > 0n)) {
-          sum.innerHTML = '<span class="oc1-sum-idle">填好数量（或点上方 25% / 50% / 75% / 全部），系统自动按实时最快成交价核算总额</span>';
+          sum.hidden = true;
+          sum.innerHTML = "";
           paintCreateBtn();
           return null;
         }
+        sum.hidden = false;
         var total = (q * pWei) / TUNIT; // 与合约托管/目标金额严格一致（挂单方 0 手续费、0 币税，吃单方付 1%）
         var badge = qt.zone === "BLOCK" ? '<span class="oc1-sb bad">⛔ 价格已拦截</span>'
           : qt.zone === "WARN" ? '<span class="oc1-sb warn">⚠️ 需确认偏离</span>'
@@ -3535,7 +3561,7 @@
         var el = document.getElementById("otc-pick");
         if (!el) return;
         if (!account) {
-          el.innerHTML = '<div class="oc1-bal-row"><span class="muted">可用余额：</span><a href="#" id="otc-pick-c">连接钱包后一键选比例</a></div>';
+          el.innerHTML = '<div class="oc1-bal-row"><span class="muted">可用余额：<b>—</b></span><a href="#" id="otc-pick-c">连接钱包后一键选比例</a></div>';
           document.getElementById("otc-pick-c").onclick = function (e) { e.preventDefault(); if (submitState === "IDLE") doConnect(); };
           return;
         }
@@ -3670,7 +3696,36 @@
 
       // 有效期
       var durIn = document.getElementById("otc-dur");
-      durSlider(document.getElementById("otc-durbox"), { value: DUR_DEFAULT, onChange: function (sec) { durIn.value = sec ? String(sec) : ""; } });
+      durSlider(document.getElementById("otc-durbox"), { value: DUR_DEFAULT, compact: true, onChange: function (sec) { durIn.value = sec ? String(sec) : ""; } });
+
+      // 手机端进入一键挂单操作区时自动将左下角大号客服浮窗收成左侧极细耳标，避免遮挡 DeBox 通知铃铛与表单；点耳标或离开挂单区自动恢复
+      (function () {
+        var formHost = document.getElementById("otc-form");
+        if (!formHost || typeof IntersectionObserver === "undefined") return;
+        var userExpanded = false;
+        function cleanup() {
+          document.body.classList.remove("otc-form-focus");
+          try { obs.disconnect(); } catch (e) {}
+          document.removeEventListener("click", onDocClick);
+          window.removeEventListener("hashchange", onLeave);
+        }
+        function onDocClick(e) {
+          if (e && e.target && e.target.closest && e.target.closest(".cb-tab")) {
+            userExpanded = true;
+            document.body.classList.remove("otc-form-focus");
+          }
+        }
+        function onLeave() { if (!formAlive()) cleanup(); }
+        document.addEventListener("click", onDocClick);
+        window.addEventListener("hashchange", onLeave);
+        var obs = new IntersectionObserver(function (entries) {
+          if (!formAlive()) return cleanup();
+          var inView = !!(entries && entries[0] && entries[0].isIntersecting);
+          if (!inView) userExpanded = false;
+          document.body.classList.toggle("otc-form-focus", inView && !userExpanded);
+        }, { threshold: 0.12 });
+        obs.observe(formHost);
+      })();
 
       // ⚡ 一键挂单提交状态机（IDLE → PREFLIGHT → RECONFIRM → APPROVING → PREFLIGHT2 → CREATING → DONE）
       createBtn.onclick = function () {

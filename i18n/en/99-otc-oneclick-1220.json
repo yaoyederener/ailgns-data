@@ -231,5 +231,21 @@
   "等待期间行情变动，当前单价偏离已扩大，已暂停发单，请核对最新价格后重新确认": "Market moved while waiting and price deviation widened. Paused — please review and re-confirm.",
   "最新单价下当前预算不足最小成交精度，请调大金额后重试": "Budget is below minimum order precision at the latest price — please increase amount and retry.",
   "⚠️ 按当前数量比最快价共少收约 {0} DAI": "⚠️ Est. {0} DAI less in total vs fastest price",
-  "⚠️ 按当前数量比最快价共多花约 {0} DAI": "⚠️ Est. {0} DAI extra in total vs fastest price"
+  "⚠️ 按当前数量比最快价共多花约 {0} DAI": "⚠️ Est. {0} DAI extra in total vs fastest price",
+  "买一": "Best Bid",
+  "卖一": "Best Ask",
+  "比吃单多拿": "More vs Instant",
+  "比吃单少花": "Saved vs Instant",
+  "比吃单少收": "Less vs Instant",
+  "比吃单多花": "Extra vs Instant",
+  "到期自动退 · {0}/{1} {2}:{3}": "Auto-refund · {0}/{1} {2}:{3}",
+  "到期自动退 · {0}月{1}日 {2}:{3}": "Auto-refund · {0}/{1} {2}:{3}",
+  "比卖一（{0}）低 {1} 档排第 {2} · 免挂单费比吃单每枚多拿 {3} DAI": "Undercuts #1 ask ({0}) by {1} tick to rank #{2} · 0 fee, +{3} DAI/token vs instant",
+  "已按实时盘口锁定 · 免挂单费比吃单每枚多拿 {0} DAI": "Locked to live book · 0 maker fee, +{0} DAI/token vs instant",
+  "比卖一（{0}）低 {1} 档排第 {2}，最快成交": "Undercuts #1 ask ({0}) by {1} tick to rank #{2} for fastest fill",
+  "已按最新成交与盘口锁定，免挂单费": "Locked from live fills & book · 0 maker fee",
+  "比买一（{0}）高 {1} 档排第 {2} · 免挂单费比吃单每枚少花 {3} DAI": "Outbids #1 bid ({0}) by {1} tick to rank #{2} · 0 fee, saves {3} DAI/token vs instant",
+  "已按实时盘口锁定 · 免挂单费比吃单每枚少花 {0} DAI": "Locked to live book · 0 maker fee, saves {0} DAI/token vs instant",
+  "比买一（{0}）高 {1} 档排第 {2}，最快成交": "Outbids #1 bid ({0}) by {1} tick to rank #{2} for fastest fill",
+  "⚠️ 确认偏离价格并挂单": "⚠️ Confirm Off-Market Price & Order"
 }
