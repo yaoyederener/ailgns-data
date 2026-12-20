@@ -4658,7 +4658,8 @@ button.fx-ball { border: 0; width: 100%; font: inherit; cursor: pointer; white-s
 .dt-fair { font-size: 12px; }
 .dt-fair code { word-break: break-all; }
 
-/* 🎯 每日前三（2026-11-13）：两格奖项 + 改规则提示条 + 说明卡 */
+/* 🎯 每日预言家奖池格 + 改规则提示条 + 说明卡 */
+.or-prz.or-prz1 { grid-template-columns: 1fr; max-width: 360px; }
 .or-prz.or-prz2 { grid-template-columns: repeat(2, 1fr); max-width: 480px; }
 .or-prz.or-prz3 { grid-template-columns: repeat(2, 1fr); max-width: 480px; }
 .or-prz.or-prz3 .or-pz.p3 { grid-column: 1 / -1; }

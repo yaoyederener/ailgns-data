@@ -57,7 +57,7 @@
       '<div id="or-top"></div>' +
       '<section class="card or-dm"><div class="or-dmsky" id="or-dmsky"><span class="or-dmtip">💬 弹幕加载中…</span></div><div class="or-dmin"><input id="or-dmt" maxlength="30" placeholder="说点什么吧（30 字内，不花钱）" autocomplete="off"><button type="button" class="nm-go" id="or-dmgo">发弹幕</button><button type="button" class="ghost or-dmcs" id="or-dmcs">💬 在线客服</button></div></section>' +
       '<section class="card or-hero"><div class="or-h"><h2>🔮 AiLGNS 每日预言家</h2><span class="muted">先设主名字 · 从本页注册 1 个域名 = 5 次预测 · 持有创世域名永久参加</span></div>' +
-      '<div class="or-px2"><div class="or-pxl"><small>AiLGNS 现价（链上实时）</small><div><b id="or-px">读取中…</b><span>DAI</span></div><small class="or-pxs">每 8 秒更新 · 晚上 9–10 点随机一刻揭晓</small></div><div class="or-lead" id="or-lead"></div><div class="or-how"><a class="or-reg" href="#/names/~daily"><b>🌐 注册域名，参加每日预测</b><span>5 DAI 一个 · 注册费 95% 进每日奖池</span><span class="or-reg-s">每注册 1 个 = 5 次预测；再设一个主名字就能猜</span><i>去注册 →</i></a><b>🎯 怎么玩？怎么算中奖？</b><div class="or-hwq"><p>✍️ 猜<b>今晚揭晓那一刻</b>的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。下午 3 点前提交，晚上 9–10 点揭晓。</p><p>🥇 <b>每晚前三名</b>：谁猜的价格<b>和揭晓价差得最少</b>，谁就是前三，<b>每人 20 DAI，天天发</b>。</p><p>🔮 <b>神算子</b>：每一位都猜对，平分<b>整个大奖池</b>；没人猜中就继续滚大。</p><p>📢 为了发奖<b>公平、公正、有效</b>，规则会随时调整，以本页为准。</p></div><details class="or-hwd"><summary>👉 点开看详细规则和例子（前三名怎么算、怎么领奖）</summary><div class="or-hwg"><div><p class="or-hwt">① 猜什么</p><p>✍️ 猜<b>今晚揭晓那一刻</b> AiLGNS 的价格，写到<b>小数点后 <span class="or-decn">3</span> 位</b>，例如 <b class="or-decex">830.962</b>。</p><p>⏰ 每天<b>下午 3 点</b>前提交，之后封卷不能再改；<b>晚上 9–10 点</b>之间随机一刻揭晓。</p><p>🎫 自己每注册 1 个普通域名可以预测 5 次，用完再注册；持有创世域名的永久参加。预测本身不另外收费。</p><p class="or-hwt">② 🔮 神算子大奖</p><p>价格<b>每一位都猜对</b>（小数点后 <span class="or-decn">3</span> 位一位不差，<b class="or-decrng">000–999 共 1000 种</b>可能）→ 平分<b>整个大奖池</b>。</p><p>没人完全猜中，大奖池就继续滚大，留到下一晚。</p><p class="or-hwt">③ 谁能玩</p><p><b>先设一个 .ailgns 主名字。</b>再满足其一：钱包里<b>至少持有 1 枚创世域名</b>，或者在本站 OTC <b>累计成交满 5 万 DAI</b>，或者<b>至少持有 5 枚自己注册的普通域名</b>。一个钱包每轮最多猜 5 次。</p></div><div class="or-hw3"><p class="or-hwt">④ 🥇 每晚前三名怎么算（天天发）</p><p>揭晓价出来后，把<b>每个人猜的价格和揭晓价相减，看差了多少</b>。差得最少的是第 1 名，再往后是第 2、第 3 名。猜高了、猜低了都一样，<b>只看差多少</b>。</p><div class="or-hwex"><b>举个例子</b>：今晚揭晓价是 <b>830.9625</b><span>王阿姨猜 830.9630 → 差 0.0005　🥇 第 1 名</span><span>李叔猜 830.9600 → 差 0.0025　🥈 第 2 名</span><span>张姐猜 831.0000 → 差 0.0375　🥉 第 3 名</span><span>赵哥猜 829.5000 → 差 1.4625　没进前三</span></div><p>🎁 前三名<b>每人 20 DAI</b>（发 AiLGNS），<b>不用等有人猜中大奖，每天都发</b>。</p><p>⚖️ 差得一样多：<b>谁先提交算谁的</b>。</p><p>👤 一个钱包、一个名字每晚只占一个名额：你猜了好几个价格，只拿最接近的那一个来比。</p><p>⏳ 中过一次，<b>休息 7 天</b>再参加每日前三（这 7 天照样能猜，猜中大奖照拿），名额让给下一位，让更多人有机会。</p><p>💰 奖池钱包里不够 60 DAI 的那天，三个人平分钱包里实际有的钱。</p></div><div class="or-hwf"><p class="or-hwt">⑤ 中了怎么领</p><p>中奖后 <b>3 天内</b>做完以下硬条件，站长人工核对通过后机器人自动把奖发到你的钱包：<b>前提</b>：中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>；<b>第 1 步</b>销毁 1 枚创世 .ailgns 域名（神算子大奖是销毁价值不低于奖金 30% 的域名）；<b>第 2 步</b>必须成功<b>邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存领奖卡里的二群海报或复制链接发给好友，提醒好友进群前改名「志愿者+名字」），在本页最上面领奖卡填写你和 <b>3 位好友的 DeBox 群昵称</b>并点「📨 提交人工审核」（不用签名，聊天/邀请截图 0～5 张选传）。<b>未设主域名或未邀请满 3 人进二群不发奖；站长在二群按名单核对通过后自动发奖，若退回会写明原因可修改重交。</b>注：3 天内没做完算放弃，钱留在奖池。</p><p class="or-hwt">⑥ 📢 规则会调整</p><p>为了让奖金发得<b>最公平、公正、有效</b>，规则会根据实际情况<b>随时调整</b>，不另行逐个通知，一律<b>以本页面当时显示的为准</b>。</p></div></div></details><small>看不懂的地方，点左下角「客服」直接问。</small></div></div>' +
+      '<div class="or-px2"><div class="or-pxl"><small>AiLGNS 现价（链上实时）</small><div><b id="or-px">读取中…</b><span>DAI</span></div><small class="or-pxs">每 8 秒更新 · 晚上 9–10 点随机一刻揭晓</small></div><div class="or-lead" id="or-lead"></div><div class="or-how"><a class="or-reg" href="#/names/~daily"><b>🌐 注册域名，参加每日预测</b><span>5 DAI 一个 · 注册费 95% 进每日奖池</span><span class="or-reg-s">每注册 1 个 = 5 次预测；再设一个主名字就能猜</span><i>去注册 →</i></a><b>🎯 怎么玩？怎么算中奖？</b><div class="or-hwq"><p>✍️ 猜<b>今晚揭晓那一刻</b>的价格，写到<b>小数点后 <span class="or-decn">4</span> 位</b>，例如 <b class="or-decex">830.9625</b>。下午 3 点前提交，晚上 9–10 点揭晓。</p><p>🔮 <b>仅神算子发奖（100% 奖池）</b>：价格<b>每一位都猜对</b>，平分<b>整个超级大奖池</b>。</p><p>🔥 <b>取消原每日 20 DAI 安慰奖</b>：<b>没人完全猜中，100% 奖金留在奖池持续滚大</b>，越滚越大等你来拿！</p><p>📢 为了发奖<b>公平、公正、有效</b>，规则会随时调整，以本页为准。</p></div><details class="or-hwd"><summary>👉 点开看详细规则和例子（神算子怎么算、怎么领奖）</summary><div class="or-hwg"><div><p class="or-hwt">① 猜什么</p><p>✍️ 猜<b>今晚揭晓那一刻</b> AiLGNS 的价格，写到<b>小数点后 <span class="or-decn">4</span> 位</b>，例如 <b class="or-decex">830.9625</b>。</p><p>⏰ 每天<b>下午 3 点</b>前提交，之后封卷不能再改；<b>晚上 9–10 点</b>之间随机一刻揭晓。</p><p>🎫 自己每注册 1 个普通域名可以预测 5 次，用完再注册；持有创世域名的永久参加。预测本身不另外收费。</p><p class="or-hwt">② 🔮 唯一大奖 · 神算子（100% 奖池）</p><p>价格<b>每一位都猜对</b>（小数点后 <span class="or-decn">4</span> 位一位不差，<b class="or-decrng">0000–9999 共 1 万种</b>可能）→ 平分<b>整个超级大奖池</b>。</p><p>没人完全猜中，大奖池 100% 继续滚大，留到下一晚。</p><p class="or-hwt">③ 谁能玩</p><p><b>先设一个 .ailgns 主名字。</b>再满足其一：从本页注册域名（每注册 1 个 = 5 次预测），或者钱包里<b>至少持有 1 枚创世域名</b>（永久参加）。一个钱包每轮最多猜 5 次。</p></div><div class="or-hw3"><p class="or-hwt">④ 🔥 仅完全猜中发奖 · 奖池滚存机制（新规）</p><p>2026-12-20 起<b>取消原每晚 20 DAI 的「每日前三」安慰奖</b>，不再每天消耗奖池，让超级大奖池持续累积做大！</p><div class="or-hwex"><b>举个例子</b>：今晚揭晓价是 <b>830.9625</b><span>王阿姨猜 830.9625 → 4 位全中　🔮 神算子，独享 100% 大奖池！</span><span>若两人同时猜中 830.9625 → 两人平分 100% 大奖池</span><span>若无人猜中 830.9625 → 本期不发奖，100% 奖金留在奖池滚入下一期</span></div><p>📊 揭晓后页面仍会展示<b>最接近的前 3 位</b>作为人气参考，但仅荣誉展示、不发奖。</p><p>💰 奖金全部按本站 OTC 24 小时内最高成交价折算为 <b>AiLGNS</b>，从公开奖池钱包直发获奖人。</p><p>🛡️ 此前（2026-12-19 及以前）已中「每日前三」且仍在 3 天领奖期内的用户，照常按原规则领奖不受影响。</p></div><div class="or-hwf"><p class="or-hwt">⑤ 中了怎么领</p><p>中奖后 <b>3 天内</b>做完以下硬条件，审核通过后机器人自动把奖发到你的钱包：<b>前提</b>：中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>；<b>第 1 步</b>用中奖钱包<b>新注册并销毁价值不低于奖金 30% 的 .ailgns 名字</b>（5 DAI/个，只认开奖后新注册的；历史旧期「每日前三」仍为烧 1 枚创世名）；<b>第 2 步</b>必须成功<b>邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存领奖卡里的二群海报或复制链接发给好友，提醒好友进群前改名「志愿者+名字」），在本页最上面领奖卡填写你和 <b>3 位好友的 DeBox 群昵称</b>并点「📨 提交资料」（不用签名，聊天/邀请截图 0～5 张选传）。<b>未设主域名或未邀请满 3 人进二群不发奖；核对通过后自动发奖，若退回会写明原因可修改重交。</b>注：3 天内没做完算放弃，钱留在奖池。</p><p class="or-hwt">⑥ 📢 规则会调整</p><p>为了让奖金发得<b>最公平、公正、有效</b>，规则会根据实际情况<b>随时调整</b>，不另行逐个通知，一律<b>以本页面当时显示的为准</b>。</p></div></div></details><small>看不懂的地方，点左下角「客服」直接问。</small></div></div>' +
       '<div id="or-chart" class="or-kc"></div>' +
       '<p class="or-src">数据来源：<a href="' + SCAN + 'address/' + PAIR + '" target="_blank" rel="noopener">AiLGNS/DAI 交易池 0x0a1C…caf0（Anubis 链）↗</a> · 真实成交 K 线，最近 7 天，每 5 秒刷新</p></section>' +
       '<div id="or-out"><section class="card"><p class="muted">读取中…</p></section></div>';
@@ -237,7 +237,7 @@
     var ocNote = oc.src === "otc24" ? "按本站 OTC 市场 <b>24 小时内真实成交最高价 " + opx.toFixed(3) + " DAI/枚</b>" + (oc.capped ? "（实际成交 " + oc.raw.toFixed(3) + "，已按 DEX +50% 封顶）" : "（" + ocWhen + " 成交）") + "折算，24 小时共 " + oc.n + " 笔 / " + (oc.vol || 0) + " DAI" + ocRule
       : oc.src === "otclast" ? "按本站 OTC 市场 <b>最近一笔真实成交价 " + opx.toFixed(3) + " DAI/枚</b>（" + ocWhen + "）折算，24 小时内暂无新成交" + ocRule
       : "OTC 市场暂无成交记录，暂按 DEX 现价 " + opx.toFixed(3) + " DAI/枚 折算" + ocRule;
-    var dly = d.daily;
+    var dly = d.daily, jpOnly = !!((dly && dly.jackpotOnly) || String(d.round || "") >= "2026-12-20");
     var tile = function (r) { return '<b><i class="or-cnt" data-dec="2" data-to="' + a2(potA * r) + '">0</i><em>AiLGNS</em></b><s class="or-pzd">≈ ' + dai0(potV * r) + " DAI</s>"; };
     var n0 = function (v) { return Math.floor(v).toLocaleString("en-US", { useGrouping: false }); }, rd = dayCn(new Date(Date.parse(d.round + "T12:00:00+08:00") - 864e5 + 288e5).toISOString().slice(0, 10));
     top += '<section class="card or-pool"><div class="or-pc">' +
@@ -246,7 +246,10 @@
       (d.funds && d.funds.owed > 0 ? '<div class="or-powed">钱包里另有 <b>' + Number(d.funds.owed).toFixed(4) + " AiLGNS</b> 是已经中奖、等领奖的，不算进本期奖池</div>" : "") +
       (d.funds && d.funds.wallet ? '<a class="or-pwal" href="#/scan/' + d.funds.wallet + '">🏦 查看奖池钱包 ›</a>' : "") +
       (d.last ? "" : '<div class="or-pdate">🎁 第一期 11 月 6 日晚 9–10 点揭晓</div>') +
-      (dly && dly.on ? '<div class="or-prz or-prz2">' +
+      (jpOnly ? '<div class="or-prz or-prz1">' +
+        '<div class="or-pz p3"><small><u class="or-rk">唯一大奖 · 100% 奖池</u>🔮 神算子大奖</small>' + tile(1) + "</div>" +
+      '</div><p class="or-chg">🔥 <b>已取消每天 20 DAI 安慰奖，仅完全猜中 4 位小数「神算子」才发奖</b>，无人猜中 100% 留在奖池持续滚大！</p>'
+      : dly && dly.on ? '<div class="or-prz or-prz2">' +
         '<div class="or-pz p3"><small><u class="or-rk">大奖 · 发完每日前三剩下的</u>🔮 神算子</small>' + tile(potV > 0 ? Math.max(0, potV - dly.each * dly.top) / potV : 0) + "</div>" +
         '<div class="or-pz p1"><small><u class="or-rk">每晚 · 前 3 名</u>🎯 每日前三</small><b><i>' + dly.each + '</i><em>DAI / 人</em></b><s class="or-pzd">发 AiLGNS · 从奖池里出</s></div>' +
       "</div>" : '<div class="or-prz' + (d.kings ? "" : " or-prz3") + '">' +
@@ -254,7 +257,7 @@
         '<div class="or-pz p4"><small><u class="or-rk">周榜 · 30%</u>💰 贡献王</small>' + tile(0.3) + "</div>" : '<div class="or-pz p3"><small><u class="or-rk">一等奖 · 85%</u>🔮 神算子</small>' + tile(0.85) + "</div>") +
         '<div class="or-pz p1"><small><u class="or-rk">三等奖 · 10%</u>👁 天眼通</small>' + tile(0.1) + "</div>" +
         '<div class="or-pz p2"><small><u class="or-rk">四等奖 · 5%</u>🌿 地灵通</small>' + tile(0.05) + "</div>" +
-      "</div>" + (dly ? '<p class="or-chg">🎯 <b>每晚离揭晓价最近的 ' + dly.top + ' 个人各 ' + dly.prize + ' DAI</b>，天天有人拿。</p>' : "")) +
+      "</div>") +
       "</div></section>";
     // 正在揭晓 / 刚开完
     if (inWin || (res && now - res.at < 20 * 3600e3)) html += drawCard(d);
@@ -593,7 +596,8 @@
     if (res && !res.closest && !res.nearInfo && list.length) { var nr = null; list.forEach(function (g) { g.ps.forEach(function (p) { var d = Math.abs(Math.round(Number(p) * scOf(res)) - res.px); if (!nr || d < nr.diff) nr = { name: g.name, p: p, diff: d }; }); }); res.nearInfo = nr; }
     if (res) return resultCard(res, "🎉 " + dayCn(res.day) + " 揭晓结果") + (list.length ? '<section class="card">' + proofBar(dr) + allGuess(list, res.px, dr) + "</section>" : "");
     drRows = []; list.forEach(function (g) { (g.ps || []).forEach(function (p) { drRows.push({ name: g.name, p: p, m: Math.round(Number(p) * DS) }); }); });
-    drDaily = !!(d.daily && dr.day >= d.daily.from); drKings = drDaily ? [] : (d.kings && d.kings.top) || []; drPot = (dr.allot || 0) + ((d.pool && d.pool.pool) || 0);
+    drJackpotOnly = !!((d.daily && d.daily.off && dr.day >= d.daily.off) || String(dr.day || "") >= "2026-12-20");
+    drDaily = !!(d.daily && dr.day >= d.daily.from && !drJackpotOnly); drKings = (drDaily || drJackpotOnly) ? [] : (d.kings && d.kings.top) || []; drPot = (dr.allot || 0) + ((d.pool && d.pool.pool) || 0);
     return '<section class="card or-draw"><div class="card-head"><h2>🎲 ' + dayCn(dr.day) + ' 正在揭晓</h2><span class="muted">晚上 9:00–10:00 随机一刻 · 10:05 前公布</span></div>' +
       "<p>本轮已锁定，共 <b>" + list.length + "</b> 人参与。晚上 9–10 点随机一刻揭晓。</p>" +
       '<div class="or-sim" id="or-sim"><p class="muted">按当前价格模拟中…</p></div>' +
@@ -623,18 +627,21 @@
   document.addEventListener("click", function (e) { var b = e.target.closest(".or-pf-btn"); if (b) proofModal(b.getAttribute("data-day")); });
   // 所有人的预测（完整价格，3 位小数）；揭晓后按离揭晓价远近排，最接近的在前
   // 🎲 「如果此刻揭晓」：按当前链上价实时模拟谁会中奖（神算子/天眼通/地灵通候选）+ 贡献王（OTC 大户）候选，每 5 秒跟价滚；引导去 OTC 交易
-  var drRows = [], drKings = [], drPot = 0, simKey = "", drDaily = false;
+  var drRows = [], drKings = [], drPot = 0, simKey = "", drDaily = false, drJackpotOnly = false;
   function simShow() {
     var el = document.getElementById("or-sim"); if (!el || !drRows.length || !livePxV) return;
     var m = Math.round(livePxV * DS), rows = drRows.slice().sort(function (a, b) { return Math.abs(a.m - m) - Math.abs(b.m - m); }), top = rows.slice(0, 3);
-    if (drDaily) { var seen = {}; top = rows.filter(function (r) { if (seen[r.name]) return false; seen[r.name] = 1; return true; }).slice(0, 3); } /* 每日前三：一个名字只占一个名额 */
+    if (drDaily || drJackpotOnly) { var seen = {}; top = rows.filter(function (r) { if (seen[r.name]) return false; seen[r.name] = 1; return true; }).slice(0, 3); } /* 一个名字只占一个展示位 */
     var key = top.map(function (r) { return r.name + r.p; }).join("|") + "|" + m, moved = simKey && key !== simKey; simKey = key;
     var hit = top[0] && top[0].m === m;
-    var tags = drDaily ? [[hit ? "🔮 神算子！" : "🥇 今晚第 1 近", ""], ["🥈 今晚第 2 近", ""], ["🥉 今晚第 3 近", ""]] : [["🔮 神算子候选", "最接近"], ["👁 天眼通候选", "第二"], ["🌿 地灵通候选", "第三"]];
+    var tags = drJackpotOnly ? [[hit ? "🔮 神算子命中！" : "🔥 当前第 1 近", ""], ["🥈 当前第 2 近", ""], ["🥉 当前第 3 近", ""]]
+      : drDaily ? [[hit ? "🔮 神算子！" : "🥇 今晚第 1 近", ""], ["🥈 今晚第 2 近", ""], ["🥉 今晚第 3 近", ""]]
+      : [["🔮 神算子候选", "最接近"], ["👁 天眼通候选", "第二"], ["🌿 地灵通候选", "第三"]];
     el.innerHTML = '<div class="or-simh"><b>🎲 如果此刻揭晓</b><span class="or-simpx">当前价 <b>' + livePxV.toFixed(DS === 10000 ? 4 : 3) + '</b> DAI<i class="or-dot"></i></span></div>' +
       '<div class="or-simg">' + top.map(function (r, i) { var d = Math.abs(r.m - m); return '<div class="or-simc r' + (i + 1) + (moved ? " moved" : "") + (i === 0 && hit ? " hit" : "") + '"><small>' + tags[i][0] + '</small><b>' + esc(r.name) + '</b><em>预测 ' + r.p + (d === 0 ? " · 🎯 完全猜中！" : " · 差 " + fq(d, DS)) + "</em></div>"; }).join("") + "</div>" +
       (drKings.length ? '<div class="or-simk"><div class="or-simkh"><b>💰 本周贡献王候选</b><span>周日结算 · 领奖先烧 1 枚创世名 · 奖池 30% 按手续费占比分 · 每人封顶 3 倍 · 须绑定域名</span></div>' + drKings.map(function (k, i) { return '<span class="or-simkr">' + ["🥇", "🥈", "🥉"][i] + " " + esc(k.name) + ' <small>手续费 ' + dai(k.fee) + "</small></span>"; }).join("") + "</div>" : "") +
-      (drDaily ? '<p class="muted or-simd">🎯 揭晓时离得最近的 3 个人各拿每日奖（每日奖冷却中的顺延给下一位）</p>' : (drKings.length ? '<a class="or-simcta" href="#/otc">💡 想上贡献榜？去 OTC 吃一单，手续费 1% 直接计入 · 去交易 →</a>' : ""));
+      (drJackpotOnly ? '<p class="muted or-simd">🔮 仅完全猜中 4 位小数「神算子」平分 100% 大奖池；无人完全猜中则全部滚存下一期</p>'
+        : drDaily ? '<p class="muted or-simd">🎯 揭晓时离得最近的 3 个人各拿每日奖（每日奖冷却中的顺延给下一位）</p>' : (drKings.length ? '<a class="or-simcta" href="#/otc">💡 想上贡献榜？去 OTC 吃一单，手续费 1% 直接计入 · 去交易 →</a>' : ""));
     // 名单里把当前最接近的 3 个点亮
     var names = {}; top.forEach(function (r, i) { names[r.name + ":" + r.p] = i + 1; });
     document.querySelectorAll(".or-all li[data-k]").forEach(function (li) { var r = names[li.getAttribute("data-k")]; li.className = (r ? "hot h" + r : "") + (li.hasAttribute("data-me") ? " me" : ""); });
@@ -671,7 +678,7 @@
   // 本周期贡献榜：奖池 30% 给 OTC 手续费前 3 名
   /* 🎯 每日前三（站长 2026-11-13 定）：开始前是预告，开始后显示今晚每人多少、我是不是在冷却 */
   function dailyCard(d) {
-    var y = d.daily; if (!y) return "";
+    var y = d.daily; if (!y || y.jackpotOnly || String(d.round || "") >= "2026-12-20") return "";
     var me = d.me, low = y.on && y.each < y.prize;
     return '<section class="card or-daily"><div class="card-head"><h2>🎯 每日前三</h2><span class="muted">' + (y.on ? "今晚每人 " + dai(y.each) : dayCn(y.from) + "开始") + "</span></div>" +
       '<p>每晚揭晓后，<b>离揭晓价最近的 ' + y.top + " 个人各拿 " + y.prize + " DAI</b>（发 AiLGNS），不用等有人猜中大奖，天天发。</p>" +
@@ -738,7 +745,7 @@
       '<p class="or-proof">揭晓时刻 ' + hm(r.blockTime * 1000) + ' · <span>区块 #' + r.block + "</span>（由 #" + r.b1 + " 的哈希在 #" + r.b0 + "–#" + (r.b1 - 1) + " 中随机选出）· 链上原价 " + r.pxRaw.toFixed(6) + "</p>" +
       (jw.length ? '<p class="or-win">🎯 <b>超级大奖池 ' + dai(r.jackpot.pool) + "</b> 被 " + jw.map(function (w) { return "<b>" + esc(w.name) + "</b>"; }).join("、") + " 猜中！" + (jw.length > 1 ? "每人 " + dai(r.jackpot.each) : "独得") + "</p>" :
         '<p>🎯 没人猜中 ' + px + "，奖金全部留在奖池，下一期继续！奖池现在实际有 <b>" + dai(curPotV) + "</b>（按奖池钱包余额）。</p>") +
-      (c ? '<p class="or-win">🥇 天眼通（最接近）：<b>' + esc(c.name) + "</b> 预测 " + fq(c.p, r) + "，只差 " + fq(c.diff, r) + "，得 " + dai(c.amt) + "</p>" : r.nearInfo && !(r.daily && r.daily.length) ? '<p class="muted">离得最近的是 <b>' + esc(r.nearInfo.name) + "</b> 预测 " + r.nearInfo.p + "，差 " + fq(r.nearInfo.diff, r) + "。" + (r.dailyRule ? "" : "没人完全猜中的日子，天眼通 / 地灵通也不发，奖金全部留在奖池滚大。") + "</p>" : r.n ? "" : '<p class="muted">这一期没人参加。</p>') +
+      (c ? '<p class="or-win">🥇 天眼通（最接近）：<b>' + esc(c.name) + "</b> 预测 " + fq(c.p, r) + "，只差 " + fq(c.diff, r) + "，得 " + dai(c.amt) + "</p>" : !jw.length && r.nearInfo && !(r.daily && r.daily.length) ? '<p class="muted">离得最近的是 <b>' + esc(r.nearInfo.name) + "</b> 预测 " + r.nearInfo.p + "，差 " + fq(r.nearInfo.diff, r) + "。" + (r.jackpotOnly ? "本期无人完全猜中，100% 奖金留在奖池持续滚大！" : r.dailyRule ? "" : "没人完全猜中的日子，天眼通 / 地灵通也不发，奖金全部留在奖池滚大。") + "</p>" : r.n ? "" : '<p class="muted">这一期没人参加。</p>') +
       (r.daily && r.daily.length ? '<p class="or-win">🎯 每日前三（离揭晓价最近）：' + r.daily.map(function (w, i) { return ["🥇", "🥈", "🥉"][i] + " <b>" + esc(w.name) + "</b> 预测 " + fq(w.p, r) + "，差 " + fq(w.diff, r) + "，得 " + (w.ail ? Number(w.ail).toFixed(4) + " AiLGNS（≈ " + dai(w.amt) + "）" : dai(w.amt)); }).join("；") + "</p>" : r.dailyRule && r.n ? '<p class="muted">今天奖池没有新进账，每日前三这一期不发。</p>' : "") +
       (r.second ? '<p class="or-win">🥈 地灵通（次接近）：<b>' + esc(r.second.name) + "</b> 预测 " + fq(r.second.p, r) + "，差 " + fq(r.second.diff, r) + "，得 " + dai(r.second.amt) + "</p>" : "") +
       (r.kings && r.kings.length ? '<p class="or-win">🏆 本周贡献王（' + dayCn(r.cyc) + " 起 OTC 手续费前 " + r.kings.length + " 名）：" + r.kings.map(function (k, i) { return "<b>" + esc(k.name) + "</b> 付手续费 " + dai(k.fee) + "，得 " + (k.ail ? Number(k.ail).toFixed(4) + " AiLGNS（≈ " + dai(k.amt) + "）" : dai(k.amt)); }).join("；") + "</p>" : "") +
@@ -773,12 +780,12 @@
       "<li><b>防刷</b>：一个钱包每轮<b>只认一个名字</b>，一个名字每轮只能用一次；名字必须在<b>本轮开放前</b>就在你钱包里（买来、转来的等下一轮，<b>刚注册的马上能玩</b>）。</li>" +
       "<li><b>封卷</b>：<b>下午 3 点封卷</b>。之前提交的参加当晚揭晓，之后提交的算第二天。</li>" +
       "<li><b>怎么揭晓</b>：晚上 9:00–10:00 之间随机一刻的链上价格就是揭晓价，是哪一刻由 10 点整那个区块的哈希决定。10:05 前公布。</li>" +
-      "<li><b>大奖</b>：🔮 <b>神算子</b>（价格每一位都猜中）平分大奖池；没人猜中，大奖池继续滚大。奖池由<b>团队注入</b>，页面显示的是奖池钱包的实际余额。</li>" +
-      "<li><b>🎯 每日前三</b>：除神算子外<b>离揭晓价最近的 3 个人各拿 20 DAI</b>；奖池不够 60 DAI 就三人平分。一个钱包每晚只占一个名额，一样近先提交的得。中一次休息 7 天（只停每日奖，照样能猜大奖）。</li>" +
+      "<li><b>唯一大奖 · 神算子（100% 奖池）</b>：🔮 <b>神算子</b>（价格 4 位小数每一位都猜中）平分 <b>100% 整个超级大奖池</b>；没人完全猜中，奖金 100% 留在奖池继续滚大。奖池由本页域名注册费（95%）及团队注入组成，页面显示的是奖池钱包的实际余额。</li>" +
+      "<li><b>🔥 取消原每日 20 DAI 安慰奖</b>：2026-12-20 起取消原每天发的 20 DAI「每日前三」奖，不再每天分流奖池，让超级大奖池越滚越大；揭晓后页面仍展示最接近前 3 名供参考，但不发奖（2026-12-19 及以前已中每日前三且在 3 天领奖期内的按原规则正常领奖）。</li>" +
       "<li><b>奖金只发 AiLGNS</b>：按本站 OTC 24 小时内成交最高价折算，从奖池钱包直接转给获奖人。</li>" +
-      "<li><b>领奖要先烧名字</b>：每日前三 3 天内销毁 1 枚创世 .ailgns 名（自己的或去市场买一枚都行，一枚只抵一次）。<b>神算子大奖</b>要<b>注册并销毁价值 ≥ 奖金 30% 的 .ailgns 名字</b>（5 DAI/个，页面有一键工具），<b>只认开奖之后、用中奖钱包新注册的名字</b>，以前注册的、别人转来的烧了不算，请不要烧。3 天不烧够视为放弃，奖金留在奖池。</li>" +
-      "<li><b>领奖必须设主域名并邀请 3 人进 DeBox 二群</b>：中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>，名字烧够以后<b>必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存领奖卡里带二群二维码的海报邀请好友，提醒好友进群前改名「志愿者+名字」），再到本页填写你和 3 位好友的 DeBox 群昵称提交人工审核（截图选传）。站长核对通过后机器人自动发奖。未设主域名或未邀请满 3 人进二群不发奖，奖金留在奖池。</li>" +
-      "<li><b>大奖每个名字、每个钱包只能中一次</b>：拿到神算子后，这个名字和这个钱包都不能再参加。<b>每日前三不拉黑</b>，只休息 7 天。</li>" +
+      "<li><b>领奖要先烧名字</b>：<b>神算子大奖</b>需在 3 天内<b>注册并销毁价值 ≥ 奖金 30% 的 .ailgns 名字</b>（5 DAI/个，页面有一键工具），<b>只认开奖之后、用中奖钱包新注册的名字</b>，以前注册的、别人转来的烧了不算，请不要烧。3 天不烧够视为放弃，奖金留在奖池（历史旧期已中每日前三仍为 3 天内销毁 1 枚创世名）。</li>" +
+      "<li><b>领奖必须设主域名并邀请 3 人进 DeBox 二群</b>：中奖钱包必须保持已设置<b>主域名（.ailgns 主名字）</b>，名字烧够以后<b>必须成功邀请 3 位好友加入 DeBox「Ailgns OTC2群」</b>（可保存领奖卡里带二群二维码的海报邀请好友，提醒好友进群前改名「志愿者+名字」），再到本页填写你和 3 位好友的 DeBox 群昵称提交审核（截图选传）。审核通过后机器人自动发奖。未设主域名或未邀请满 3 人进二群不发奖，奖金留在奖池。</li>" +
+      "<li><b>大奖每个名字、每个钱包只能中一次</b>：拿到神算子大奖后，这个名字和这个钱包都不能再参加，把机会留给更多人。</li>" +
       "<li><b>公开透明</b>：揭晓区块、时间、价格全部公开。站长钱包不参加。</li>" +
       '<li class="muted">仅供娱乐，不构成任何投资建议。</li></ol></details>';
   }

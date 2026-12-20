@@ -294,9 +294,9 @@ async function report(kv, day) {
   // 域名收入（注册 + 续费，按付款时的 DAI 价值；站长自己注册的不算）
   const nm = d.nm || { n: 0, dai: 0, tok: {}, top: 0 }, tn = t.nm || { n: 0, dai: 0, tok: {}, top: 0 };
   const tokStr = (x) => Object.entries(x.tok).map(([s, a]) => `${amt(a)} ${s}`).join(" + ");
-  const orr = await kv.get("or:res:" + day, "json"), orPay = ((await kv.get("or:pay", "json")) || []).filter((x) => !x.tx);
+  const orr = await kv.get("or:res:" + day, "json"), orPay = ((await kv.get("or:pay", "json")) || []).filter((x) => !x.tx && !x.forfeit);
   if (orr) lines.push("", "🔮 每日预言家", `· 参与 ${orr.n} 人、${orr.guesses} 个预测，揭晓价 ${(orr.px / (orr.sc || 1000)).toFixed(orr.sc === 10000 ? 4 : 3)}，本期奖金 ${money(orr.allot)} DAI`,
-    orr.closest ? `· 🥇 天眼通：${orr.closest.name}（${orr.closest.a}）${money(orr.closest.amt)} DAI` : "· 最接近：无人参加",
+    orr.jackpotOnly ? "· 派奖模式：仅完全猜中神算子派发 100% 大奖池（已取消每日 20 DAI）" : orr.daily && orr.daily.length ? `· 🎯 每日前三：${orr.daily.map((w) => `${w.name} ${money(w.amt)} DAI`).join("、")}` : orr.closest ? `· 🥇 天眼通：${orr.closest.name}（${orr.closest.a}）${money(orr.closest.amt)} DAI` : "· 最接近：无人参加",
     orr.jackpot.winners.length ? `· 🔮 神算子：${orr.jackpot.winners.map((w) => w.name).join("、")} 各 ${money(orr.jackpot.each)} DAI` : `· 大奖池滚存：${money(orr.poolAfter)} DAI`);
   if (orPay.length) lines.push(`· ⚠️ 还没发出的奖金 ${orPay.length} 笔，共 ${money(orPay.reduce((s, x) => s + x.amt, 0))} DAI（检查发奖额度授权）`);
   lines.push("", "🌐 域名收入", `· 今日：${nm.n} 笔，合计 ${money(nm.dai)} DAI` + (nm.n ? `（${tokStr(nm)}）` : ""));
