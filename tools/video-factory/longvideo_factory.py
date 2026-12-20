@@ -108,7 +108,8 @@ def log(msg: str) -> None:
 def load_env_keys() -> dict:
     """从环境变量或本地/云端 .env 文件按需加载密钥（绝不打印任何密钥值）"""
     keys = {}
-    for k in ("GROQ_API_KEY", "DEEPSEEK_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "TG_BOT_TOKEN", "TG_OPS_CHAT_ID"):
+    want = ("GROQ_API_KEY", "DEEPSEEK_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "TG_BOT_TOKEN", "TG_OPS_CHAT_ID", "TG_REPORT_CHAT_ID")
+    for k in want:
         if os.environ.get(k):
             keys[k] = os.environ[k].strip()
     env_candidates = [
@@ -127,8 +128,19 @@ def load_env_keys() -> dict:
             k, v = s.split("=", 1)
             k = k.strip()
             v = v.strip().strip('"').strip("'")
-            if k in ("GROQ_API_KEY", "DEEPSEEK_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY", "TG_BOT_TOKEN", "TG_OPS_CHAT_ID") and v and not keys.get(k):
+            if k in want and v and not keys.get(k):
                 keys[k] = v
+    # 自动兜底读取 telegram_channel.json 的站长私聊 report_chat_id 与 bot_token
+    tg_json = Path(os.path.expanduser("~/.ailgns-growth-studio/credentials/telegram_channel.json"))
+    if tg_json.exists():
+        try:
+            td = json.loads(tg_json.read_text(encoding="utf-8"))
+            if td.get("report_chat_id") and not keys.get("TG_REPORT_CHAT_ID"):
+                keys["TG_REPORT_CHAT_ID"] = str(td["report_chat_id"]).strip()
+            if td.get("bot_token") and not keys.get("TG_BOT_TOKEN"):
+                keys["TG_BOT_TOKEN"] = str(td["bot_token"]).strip()
+        except Exception:
+            pass
     return keys
 
 
@@ -1408,30 +1420,39 @@ def cleanup_expired_videos(retain_days: float = 3.0) -> int:
 
 def send_tg_report(keys: dict, manifest: dict, total_pool: int, done_count: int) -> None:
     bot = keys.get("TG_BOT_TOKEN")
-    chat_id = keys.get("TG_OPS_CHAT_ID")
-    if not bot or not chat_id:
+    targets = []
+    for k in ("TG_REPORT_CHAT_ID", "TG_OPS_CHAT_ID"):
+        cid = str(keys.get(k) or "").strip()
+        if cid and cid not in targets:
+            targets.append(cid)
+    if not bot or not targets:
         return
     lines = [
-        f"🎬 *AiLGNS 四语 1–2 小时高质量长视频已自动发布*（进度 `{done_count}/{total_pool}`）",
-        f"📌 源会议：`{manifest['meeting_id']}` · {manifest['meeting_title']}",
+        f"🎬 AiLGNS 四语高质量长视频已自动发布（总进度 {done_count}/{total_pool}）",
+        f"📺 频道：AiLGNS 官方中文 · 局长 (@juzhang666)",
+        f"📌 源音频：{manifest['meeting_id']} · {manifest['meeting_title']}",
         "",
     ]
-    labels = {"zh": "🇨🇳 中文", "en": "🇺🇸 English", "ko": "🇰🇷 한국어", "hi": "🇮🇳 हिन्दी"}
+    labels = {"zh": "🇨🇳 中文原声", "en": "🇺🇸 English", "ko": "🇰🇷 한국어", "hi": "🇮🇳 हिन्दी"}
     for lg in ("zh", "en", "ko", "hi"):
         info = (manifest.get("outputs") or {}).get(lg)
         if not info:
             continue
         url = (info.get("youtube") or {}).get("url", "")
         dur = fmt_hms_full(info.get("duration_sec", 0))
-        lines.append(f"• {labels[lg]}（{dur}）：{url}")
-    try:
-        requests.post(
-            f"https://api.telegram.org/bot{bot}/sendMessage",
-            json={"chat_id": chat_id, "text": "\n".join(lines), "disable_web_page_preview": True},
-            timeout=15,
-        )
-    except Exception as e:
-        log(f"  ⚠️ TG 战报发送跳过: {e}")
+        tit = str(info.get("yt_title") or "")[:65]
+        lines.append(f"• {labels[lg]}（{dur}）：{url}\n  {tit}")
+    lines.append("\n🧹 临时中间缓存已清理，成品 MP4 保留 3 天后自动释放硬盘。")
+    text = "\n".join(lines)
+    for cid in targets:
+        try:
+            requests.post(
+                f"https://api.telegram.org/bot{bot}/sendMessage",
+                json={"chat_id": cid, "text": text, "disable_web_page_preview": True},
+                timeout=15,
+            )
+        except Exception as e:
+            log(f"  ⚠️ TG 战报发送跳过 ({cid}): {e}")
 
 
 def pick_next_meeting_for_daemon(meetings: list, st: dict, min_sec: int = 1800) -> dict | None:
