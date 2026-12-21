@@ -97,11 +97,11 @@ The names page shows the live count of burned and remaining Genesis Names, which
 
 ### Q12. 每日预言机怎么玩？奖金怎么发？
 **结论：** 每日预言机是价格预测：猜当晚揭晓时刻的 AiLGNS 价格，精确到 4 位小数；预测本身不另收费，但须先设 `.ailgns` 主名并满足页面公示的参与资格（页面多处规则区块的资格门槛表述不一致，以站内实时页面为准）。
-北京时间下午 3 点封卷，晚 21:00–22:00 间随机一刻揭晓；页面写以晚间 10 点整的区块哈希为随机来源、结果在晚间 10:05 前公布，图表每 5 秒刷新，价格源为 Anubis 链 AiLGNS/DAI 池真实成交、每 8 秒更新。只有 4 位小数全部猜中者（神算子）才平分整个大奖池（以奖池钱包实际余额为准），无人全中则奖金 100% 留在奖池滚存。页面公示：自 2026-12-20 起取消原「每日前三」每人 20 DAI 奖，揭晓后仍展示最接近前 3 名仅供参考、不发奖（2026-12-19 及以前已中每日前三且在 3 天领奖期内的，按原规则正常领奖）。奖金只发 AiLGNS，按本站 OTC 24 小时内成交最高价折算，从奖池钱包直接转给获奖人。奖池来源页面现公示为本页域名注册费的 95% 及团队注入（每卖 1 个域名奖池增加 4.75 DAI）。奖池金额实时变化，以站内实时页面为准。（来源：`#/oracle`）
+北京时间下午 3 点封卷，晚 21:00–22:00 间随机一刻揭晓；页面写以晚间 10 点整的区块哈希为随机来源、结果在晚间 10:05 前公布，图表每 5 秒刷新，价格源为 Anubis 链 AiLGNS/DAI 池真实成交、每 8 秒更新。只有 4 位小数全部猜中者（神算子）才平分整个大奖池（以奖池钱包实际余额为准），无人全中则奖金 100% 留在奖池滚存。页面公示：自 2026-12-20 起取消原「每日前三」每人 20 DAI 奖，揭晓后仍展示最接近前 3 名仅供参考、不发奖（2026-12-19 及以前已中每日前三且在 3 天领奖期内的，按原规则正常领奖）。奖金只发 AiLGNS，按本站 OTC 24 小时内成交最高价折算，从奖池钱包直接转给获奖人。奖池来源页面现公示为本页域名注册费的 95% 及团队注入（每卖 1 个域名奖池增加 4.75 DAI）。页面规则第 1 条与横幅另公示一套预测机会计数：从本预言机页注册域名，每个得 5 次预测机会、可用至用完；创世名永久免费参加；2026-11-30 及以前注册的普通域名（页面公示 5 个）亦永久免费；从域名页注册、市场买入或转入、批量注册或用 LGNS 支付的域名不产生预测机会。页面同时保留按主名档位封顶的每轮条数规则（见下一条），两套计数如何衔接页面未作说明，以站内实时页面为准。奖池金额实时变化，以站内实时页面为准。（来源：`#/oracle`）
 
 **EN — How does the Daily Oracle prediction game work? How are prizes paid?**
 **Answer:** The Daily Oracle is a price prediction: guess the AiLGNS price at that night's reveal moment, to 4 decimal places. Predictions themselves carry no extra charge, but a .ailgns primary name and the page's eligibility conditions are required (the page's rule blocks state the thresholds differently — refer to the live page).
-Entries close at 15:00 Beijing time and the reveal happens at a random moment between 21:00 and 22:00; the page says the 22:00 block hash is the randomness source and results are published before 22:05 that evening, the chart refreshes every 5 seconds, and the price feed is real trades from the Anubis AiLGNS/DAI pool, updated every 8 seconds. Only predictions matching all 4 decimal digits exactly (the "神算子" grand prize) split the entire grand pool, based on the pool wallet's actual balance; if nobody matches exactly, 100% of the prize stays in the pool and rolls over. The page states that from 2026-12-20 the former daily top-3 prize of 20 DAI each is cancelled: the closest top 3 are still displayed after the reveal for reference only, with no payout (daily top-3 winners from 2026-12-19 or earlier who are still within their 3-day claim window claim under the old rules). Prizes are paid only in AiLGNS, converted at the highest OTC traded price on this site within 24 hours and transferred directly from the prize-pool wallet to the winner. The page now states the pool is funded by 95% of this page's domain registration fees plus team injections (each name sold adds 4.75 DAI to the pool). Pool amounts change in real time — check the live page. (Source: `#/oracle`)
+Entries close at 15:00 Beijing time and the reveal happens at a random moment between 21:00 and 22:00; the page says the 22:00 block hash is the randomness source and results are published before 22:05 that evening, the chart refreshes every 5 seconds, and the price feed is real trades from the Anubis AiLGNS/DAI pool, updated every 8 seconds. Only predictions matching all 4 decimal digits exactly (the "神算子" grand prize) split the entire grand pool, based on the pool wallet's actual balance; if nobody matches exactly, 100% of the prize stays in the pool and rolls over. The page states that from 2026-12-20 the former daily top-3 prize of 20 DAI each is cancelled: the closest top 3 are still displayed after the reveal for reference only, with no payout (daily top-3 winners from 2026-12-19 or earlier who are still within their 3-day claim window claim under the old rules). Prizes are paid only in AiLGNS, converted at the highest OTC traded price on this site within 24 hours and transferred directly from the prize-pool wallet to the winner. The page now states the pool is funded by 95% of this page's domain registration fees plus team injections (each name sold adds 4.75 DAI to the pool). Rule 1 and the page banner also publish a separate prediction-chance count: each name registered from this oracle page earns 5 prediction chances, usable until exhausted; Genesis Names take part permanently for free; ordinary names registered on or before 2026-11-30 (the page states 5 such names) are also permanent; names registered on the names page, bought or transferred in, batch-registered or paid for in LGNS earn no chances. The page at the same time keeps the per-round caps by primary-name tier (see the next answer), and does not explain how the two counting systems interact — refer to the live page. Pool amounts change in real time — check the live page. (Source: `#/oracle`)
 
 ### Q13. 预言机中奖后怎么领奖？
 **结论：** 每日预言机大奖（神算子）得主须在 3 天内新注册并烧掉价值不低于奖金 30% 的 `.ailgns` 域名（按每个 5 DAI 计，仅认开奖后用中奖钱包新注册的，以前注册或别人转来的不算），并须设好 `.ailgns` 主名、邀请 3 位好友进 DeBox 二群、提交其群昵称供审核后领奖；3 天内未烧够视为放弃、未完成邀请不发奖，奖金留在奖池。
@@ -143,11 +143,11 @@ Terms run 1–90 days; the fee is 1% of principal, paid by the lender. Collatera
 Borrowers should keep the suggested collateral ratio and leave enough time to repay. (Source: `#/lend`)
 
 ### Q18. USDT 怎么跨链到 Anubis 链？桥收费多少？
-**结论：** 在 `#/usdt` 可把 Polygon/BSC 的 USDT（或 DAI）跨链换成 Anubis 链的 DAI，自营通道 0 费。
+**结论：** 在 `#/usdt` 可把 Polygon/BSC/Ethereum 的 USDT（或 DAI）跨链换成 Anubis 链的 DAI，自营通道 0 费。
 自营通道入约 2 分钟、出约 2 小时 10 分钟；另有极速通道走第三方 GaleBridge、收费、约 20 秒到账。滑点超过 0.5% 会自动取消，官方桥最低 10 DAI。到账时效为站内公示的参考值，以站内实时页面为准。（来源：`#/usdt`）
 
 **EN — How do I bridge USDT to the Anubis chain? What does the bridge cost?**
-**Answer:** On `#/usdt` you can bridge USDT (or DAI) from Polygon/BSC into DAI on the Anubis chain, and the site's own channel charges zero fees.
+**Answer:** On `#/usdt` you can bridge USDT (or DAI) from Polygon/BSC/Ethereum into DAI on the Anubis chain, and the site's own channel charges zero fees.
 The own channel takes about 2 minutes in and about 2 hours 10 minutes out; a fast channel via the third-party GaleBridge charges a fee and arrives in about 20 seconds. Transfers auto-cancel if slippage exceeds 0.5%, and the official bridge minimum is 10 DAI. Timings are the site's published references — check the live page. (Source: `#/usdt`)
 
 ### Q19. 涡轮助手是做什么的？
@@ -168,11 +168,11 @@ Per-round caps and multipliers are as shown on the live page. The tool offers pr
 
 ### Q21. ailgns.dev 上能做永续合约吗？杠杆多少？
 **结论：** 可以，`#/perp` 直连 Hyperliquid 流动性做永续合约，非托管、0 KYC。
-支持 BTC/ETH/SOL/HYPE/BNB/XRP/DOGE/PAXG 等品种，全仓模式，杠杆 2–40 倍，支持市价/限价与止盈止损；保证金为 USDC，最小下单 10.5 USDC。入金公开面板列有 Anubis 的 DAI/AiLGNS/LGNS（选 DAI 时最低 15 DAI，未见该最低额适用于 AiLGNS/LGNS），多链一键直充列 Polygon LGNS、BSC USDT、Polygon USDT、Base USDC、Arbitrum USDC（面板头标注含本站 0.3%；选 Polygon LGNS 时亦写每笔含本站服务费 0.3%、最低 25 LGNS、约 10–30 秒到账；选 USDT 时最低 5 USDT），以及单独的 Arbitrum USDC 官方桥 0 费入金（最低 5 USDC）；出金可 0 Gas 自动换回 Anubis DAI（约 25–45 秒、最低 10.5 USDC），也可出 BSC/Polygon USDT（约 5 秒、含本站 0.3%）或 Arbitrum USDC（1 USDC 费、3–4 分钟）。（来源：`#/perp`）
+支持 BTC/ETH/SOL/HYPE/BNB/XRP/DOGE/PAXG 等品种，全仓模式，杠杆 2–40 倍，支持市价/限价与止盈止损；保证金为 USDC，最小下单 10.5 USDC。入金公开面板列有 Anubis 的 DAI/AiLGNS/LGNS（选 DAI 时公示含本站 0.3% 服务费、约 30–45 秒到账、最低 15 DAI，未见该最低额适用于 AiLGNS/LGNS），多链一键直充列 Polygon LGNS、BSC USDT、Polygon USDT、Base USDC、Arbitrum USDC（面板头标注含本站 0.3%；选 Polygon LGNS 时亦写每笔含本站服务费 0.3%、最低 25 LGNS、约 10–30 秒到账；选 USDT 时最低 5 USDT），以及单独的 Arbitrum USDC 官方桥 0 费入金（最低 5 USDC）；出金可 0 Gas 自动换回 Anubis DAI（约 25–45 秒、最低 10.5 USDC），也可出 BSC/Polygon USDT（约 5 秒、含本站 0.3%）或 Arbitrum USDC（1 USDC 费、3–4 分钟）。（来源：`#/perp`）
 
 **EN — Can I trade perpetual contracts on ailgns.dev? What leverage is available?**
 **Answer:** Yes — `#/perp` connects directly to Hyperliquid liquidity for perpetual contracts, non-custodial and with no KYC.
-It supports BTC/ETH/SOL/HYPE/BNB/XRP/DOGE/PAXG and more, in cross-margin mode with 2–40x leverage, market/limit orders and take-profit/stop-loss. Margin is USDC with a 10.5 USDC minimum order. The public deposit panel lists Anubis DAI/AiLGNS/LGNS (a 15 DAI minimum shown for the DAI selection, not shown as applying to AiLGNS/LGNS), multi-chain one-click deposits in Polygon LGNS, BSC USDT, Polygon USDT, Base USDC and Arbitrum USDC (the panel header says the site's 0.3% is included; the Polygon LGNS selection also states a 0.3% site service fee per transaction, a 25 LGNS minimum and about 10–30 seconds arrival; the USDT selection shows a 5 USDT minimum), and a separate Arbitrum USDC official-bridge deposit at 0 fee (minimum 5 USDC); withdrawals can be auto-converted back to Anubis DAI with 0 gas (about 25–45 seconds, minimum 10.5 USDC), or to BSC/Polygon USDT (about 5 seconds, including this site's 0.3%) or Arbitrum USDC (1 USDC fee, 3–4 minutes). (Source: `#/perp`)
+It supports BTC/ETH/SOL/HYPE/BNB/XRP/DOGE/PAXG and more, in cross-margin mode with 2–40x leverage, market/limit orders and take-profit/stop-loss. Margin is USDC with a 10.5 USDC minimum order. The public deposit panel lists Anubis DAI/AiLGNS/LGNS (the DAI selection states this site's 0.3% service fee included, about 30–45 seconds arrival and a 15 DAI minimum, not shown as applying to AiLGNS/LGNS), multi-chain one-click deposits in Polygon LGNS, BSC USDT, Polygon USDT, Base USDC and Arbitrum USDC (the panel header says the site's 0.3% is included; the Polygon LGNS selection also states a 0.3% site service fee per transaction, a 25 LGNS minimum and about 10–30 seconds arrival; the USDT selection shows a 5 USDT minimum), and a separate Arbitrum USDC official-bridge deposit at 0 fee (minimum 5 USDC); withdrawals can be auto-converted back to Anubis DAI with 0 gas (about 25–45 seconds, minimum 10.5 USDC), or to BSC/Polygon USDT (about 5 seconds, including this site's 0.3%) or Arbitrum USDC (1 USDC fee, 3–4 minutes). (Source: `#/perp`)
 
 ### Q22. 多链聚合兑换支持哪些链？手续费多少？
 **结论：** 聚合兑换支持 Anubis、Base、BSC、Ethereum、Arbitrum、Polygon 共 6 条链，统一收 0.3% 平台路由费。
@@ -303,11 +303,11 @@ It is positioned as a permanent, anti-loss entry point: if the domain is blocked
 Support replies are pushed through the DeBox bot; the page notes replies can be slow, but funds inside contracts are unaffected by the wait. (Source: `#/feedback`)
 
 ### Q38. ailgns.dev 有新手教程吗？
-**结论：** 有，`#/videos` 共 317 条视频：本站教程 14 条、官方站教程 14 条、每日社区会议回放 289 集。
+**结论：** 有，`#/videos` 共 318 条视频：本站教程 14 条、官方站教程 14 条、每日社区会议回放 290 集。
 本站教程覆盖极速预言家、预言家、一键涡轮、OTC 盘口操作、域名转赠及挂单、注册域名、装 App 连钱包、提交工单等主题，均为中文。（来源：`#/videos`）
 
 **EN — Are there beginner tutorials for ailgns.dev?**
-**Answer:** Yes — `#/videos` hosts 317 videos: 14 site tutorials, 14 official-site tutorials and 289 daily community meeting replays.
+**Answer:** Yes — `#/videos` hosts 318 videos: 14 site tutorials, 14 official-site tutorials and 290 daily community meeting replays.
 The site tutorials cover the Fast Oracle, the Daily Oracle, one-click Turbine, OTC order-book operations, domain transfers and listings, domain registration, installing the app and connecting a wallet, and filing tickets — all in Chinese. (Source: `#/videos`)
 
 ### Q39. rpc.ailgns.dev 是什么？
