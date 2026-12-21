@@ -71,6 +71,14 @@ const K_CFG = "cnh:cfg:v1";
 const K_IDX = "cnh:idx:v1";
 const K_ORD = (id) => "cnh:o:" + id;
 const K_TX = (net, tx) => "cnh:tx:" + net + ":" + tx;
+const AUTO_ARCHIVE_PENDING_MS = 24 * 3600e3;
+// 经人工逐笔核验冻结的 2026-12-15~18 历史测试单精确单号白名单（纯后台展示归档，绝不修改或删除任何 KV/D1 记录）
+const LEGACY_TEST_ARCHIVE_IDS = new Set([
+  "CNH-20261217-CFE8", "CNH-20261217-5SQ8", "CNH-20261217-1J9M", "CNH-20261217-MV4D",
+  "CNH-20261217-F0GL", "CNH-20261217-BO33", "CNH-20261217-WSB8", "CNH-20261216-8RL0",
+  "CNH-20261216-GBIC", "CNH-20261216-2JZZ", "CNH-20261216-GW1Y", "CNH-20261215-T0B5",
+  "CNH-20261215-4HR8", "CNH-20261215-UIBA", "CNH-20261218-JS4Z"
+]);
 
 const RE_ORDER_ID = /^CNH-\d{8}-[A-Z0-9]{4,8}$/;
 const RE_FO_REF = /^FO[A-Z0-9]{8,24}$/;
@@ -1204,6 +1212,32 @@ async function loadOrdersByIds(kv, ids) {
   return res.filter((x) => x && x.id);
 }
 
+// 纯只读后台视图归档判定（不动任何 D1/KV 状态）：
+// 100% 保留所有已收款/打款中/已完成/有回执/有实付/真实退款及 24h 内待付款订单；
+// 仅自动归档：超 24h 未付款草稿、无链上付款的 cancelled 废单、以及冻结的 15 笔历史测试单。
+function isAutoArchivedAdminOrder(o, now, realLockIdSet) {
+  if (!o || !o.id) return false;
+  const st = String(o.status || "");
+  if (st === "paid_usdt" || st === "usdt_received" || st === "baxs_processing" || st === "done") return false;
+  if (String(o.baxsRef || "").trim() !== "" || Number(o.actualCnh || 0) > 0) return false;
+  const hasChain = o.chainVerified === true || String(o.txHash || "").trim() !== "";
+  // 若 D1 锁表明确记录为 done/submitting/claimed/refunded（除唯一 0 付款历史测试退单 JS4Z 外），绝不归档
+  if (realLockIdSet && realLockIdSet.has(o.id)) {
+    if (o.id === "CNH-20261218-JS4Z" && st === "refunded" && !hasChain) return true;
+    return false;
+  }
+  if (st === "pending_usdt" && !hasChain) {
+    const createdAt = Number(o.createdAt || 0);
+    return Number.isFinite(createdAt) && createdAt > 0 && (now - createdAt) >= AUTO_ARCHIVE_PENDING_MS;
+  }
+  if (st === "cancelled" && !hasChain) return true;
+  if (LEGACY_TEST_ARCHIVE_IDS.has(o.id)) {
+    if (st === "cancelled") return true;
+    if (st === "refunded" && !hasChain) return true;
+  }
+  return false;
+}
+
 function buildPublicCfg(cfg, prices, includeAdminAddrs) {
   // 一期仅开放 Anubis 链 DAI 直收，外部公链 USDT 与非 DAI 资产统一标注 ready: false；公开接口不暴露外链充币地址
   const nets = CNH_NETS.map((n) => ({
@@ -1776,21 +1810,64 @@ export async function onRequestGet({ request, env }) {
     });
   }
 
-  // 站长后台：管理配置表单严格回填站长基准 K_CFG（防止机器人遥测汇率反向污染基准价）
+  // 站长后台：管理配置表单严格回填站长基准 K_CFG（防止机器人遥测汇率反向污染基准价）；
+  // 纯只读并入 D1 活跃单与非取消锁单，自动将超 24h 未付草稿与历史测试废单归档至次级视图，KPI 与默认列表仅展示真实有效订单
   if (wantAdmin) {
-    const [adminBase, idx, botState] = await Promise.all([loadAdminCfg(kv, false), loadIndex(kv), readBotState(db, false)]);
-    const orders = await loadOrdersByIds(kv, idx.slice(0, 120));
-    await overlayD1Locks(db, orders, false, false);
+    const now = Date.now();
+    const showArchived = url.searchParams.get("archived") === "1";
+    const [adminBase, idx, botState, d1Act, d1RealLocks] = await Promise.all([
+      loadAdminCfg(kv, false),
+      loadIndex(kv),
+      readBotState(db, false),
+      db ? db.prepare(
+        "SELECT order_id FROM cnh_active_orders " +
+        "ORDER BY CASE WHEN status = 'pending_usdt' THEN 1 ELSE 0 END ASC, created_at DESC LIMIT 120"
+      ).all().catch(() => null) : Promise.resolve(null),
+      db ? db.prepare(
+        "SELECT order_id FROM cnh_locks WHERE state IN ('done', 'submitting', 'claimed', 'refunded') " +
+        "ORDER BY updated_at DESC LIMIT 120"
+      ).all().catch(() => null) : Promise.resolve(null)
+    ]);
+    const mergedIds = [];
+    const seenIds = new Set();
+    const realLockIdSet = new Set();
+    for (const r of (d1Act && d1Act.results) || []) {
+      const oid = String(r.order_id || "");
+      if (oid && !seenIds.has(oid)) { mergedIds.push(oid); seenIds.add(oid); }
+    }
+    for (const r of (d1RealLocks && d1RealLocks.results) || []) {
+      const oid = String(r.order_id || "");
+      if (oid) {
+        realLockIdSet.add(oid);
+        if (!seenIds.has(oid)) { mergedIds.push(oid); seenIds.add(oid); }
+      }
+    }
+    for (const oid of idx) {
+      if (oid && !seenIds.has(oid)) { mergedIds.push(oid); seenIds.add(oid); }
+      if (mergedIds.length >= 300) break;
+    }
+    const allOrders = await loadOrdersByIds(kv, mergedIds.slice(0, 300));
+    await overlayD1Locks(db, allOrders, false, false);
+    allOrders.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+
+    const realOrders = [];
+    const archivedOrders = [];
+    for (const o of allOrders) {
+      if (isAutoArchivedAdminOrder(o, now, realLockIdSet)) archivedOrders.push(o);
+      else realOrders.push(o);
+    }
     const stats = {
-      total: orders.length,
-      pending: orders.filter((x) => x.status === "pending_usdt" || x.status === "paid_usdt" || x.status === "usdt_received" || x.status === "baxs_processing").length,
-      done: orders.filter((x) => x.status === "done").length,
-      doneUsdt: round2(orders.filter((x) => x.status === "done").reduce((s, x) => s + Number(x.usdt || 0), 0)),
-      doneCnh: round2(orders.filter((x) => x.status === "done").reduce((s, x) => s + Number(x.actualCnh || (x.quote && x.quote.cnhNet) || 0), 0))
+      total: realOrders.length,
+      pending: realOrders.filter((x) => x.status === "pending_usdt" || x.status === "paid_usdt" || x.status === "usdt_received" || x.status === "baxs_processing").length,
+      done: realOrders.filter((x) => x.status === "done").length,
+      archived: archivedOrders.length,
+      doneUsdt: round2(realOrders.filter((x) => x.status === "done").reduce((s, x) => s + Number(x.usdt || 0), 0)),
+      doneCnh: round2(realOrders.filter((x) => x.status === "done").reduce((s, x) => s + Number(x.actualCnh || (x.quote && x.quote.cnhNet) || 0), 0))
     };
     return J({
       ok: true,
-      now: Date.now(),
+      now,
+      showingArchived: showArchived,
       cfg: buildPublicCfg(adminBase, prices, true),
       effectiveCfg: pubCfg,
       prices,
@@ -1799,7 +1876,7 @@ export async function onRequestGet({ request, env }) {
       banks: CNH_BANKS,
       statusMeta: CNH_STATUS_META,
       stats,
-      orders
+      orders: (showArchived ? archivedOrders : realOrders).slice(0, 120)
     });
   }
 

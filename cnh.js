@@ -30,7 +30,7 @@
   var payMode = "anubis"; // 一期锁定 Anubis 链 DAI 直收（不开放外部 USDT，杜绝外链黑 U）
   var selAsset = "DAI";   // 一期唯一指定直收币种 DAI（AiLGNS / LGNS 先去站内 OTC 秒换 DAI）
   var selNet = "TRC20";
-  var amtStr = "250", activeId = "", busy = false, admFilter = "all";
+  var amtStr = "250", activeId = "", busy = false, admFilter = "all", admShowArchived = false;
   var bals = { DAI: null, AiLGNS: null, LGNS: null };
   var draft = { name: "", mobile: "", idCard: "", bankName: "", cardNo: "", remarks: "", wallet: "" };
   var rememberCard = true, rememberPrefTouched = false, userClearedDraft = false, delArmIdx = -1, delArmTimer = 0;
@@ -3090,7 +3090,7 @@
     var k = adminKey();
     if (!k) return renderAdminLogin(id);
     A.app.innerHTML = '<section class="card ops"><h2>💴 Anubis 合规出金人民币 · 后台履约台</h2>' + (A.adNav ? A.adNav("labs") : "") + '<p class="muted">⏳ 正在读取后台订单…</p></section>';
-    fetch("/api/cnh?admin=1", { headers: { "x-key": k } }).then(function (r) { return r.json(); }).then(function (d) {
+    fetch("/api/cnh?admin=1" + (admShowArchived ? "&archived=1" : ""), { headers: { "x-key": k } }).then(function (r) { return r.json(); }).then(function (d) {
       if (!A.isCurrent(id)) return;
       if (!d || !d.ok) {
         if (d && /口令/.test(d.error || "")) { clearBadKey(); renderAdminLogin(id, d.error); return; }
@@ -3130,11 +3130,12 @@
           (bot.note ? ('<p class="cnh-bot-note">📝 ' + esc(bot.note) + "</p>") : "") +
         "</div>";
       var allOrds = d.orders || [];
-      var shown = allOrds.filter(function (o) {
+      var shown = admShowArchived ? allOrds : allOrds.filter(function (o) {
         if (admFilter === "pending") return o.status === "pending_usdt" || o.status === "paid_usdt" || o.status === "usdt_received" || o.status === "baxs_processing";
         if (admFilter === "done") return o.status === "done";
         return true;
       });
+      var archCnt = Number(st.archived || 0);
       var q100 = calcQuoteLocal("DAI", 100, px, cfg);
 
       A.app.innerHTML =
@@ -3157,7 +3158,7 @@
           '<div class="cnh-sweep-card" id="ca-sweep-box"><div class="cnh-bot-hd"><b>⚡ Anubis DAI → GaleBridge → Bitget 自动跨链归集</b><span class="cnh-st muted">⏳ 正在读取链上合约状态…</span></div></div>' +
 
           '<div class="cnh-akpis">' +
-            '<div><small>总测试单</small><b>' + (st.total || 0) + " 笔</b></div>" +
+            '<div><small>真实有效订单</small><b>' + (st.total || 0) + " 笔</b></div>" +
             '<div><small>待核验 / 待打款</small><b>' + (st.pending || 0) + " 笔</b></div>" +
             '<div><small>已到账人民币</small><b class="ok">¥' + num(st.doneCnh, 2) + "</b></div>" +
             '<div><small>当前稳定币折算</small><b class="pri">1 U ≈ ¥' + num(q100.effRate, 4) + "</b></div>" +
@@ -3205,16 +3206,18 @@
 
           '<div class="cnh-asec">' +
             '<div class="cnh-atbar">' +
-              '<h3>2️⃣ 测试订单履约台（完整未脱敏收款信息）</h3>' +
+              '<h3>2️⃣ ' + (admShowArchived ? ("已自动归档的测试 / 超时废单（" + archCnt + " 笔）") : "真实订单履约台（超 24h 未付及测试废单自动归档）") + '</h3>' +
               '<div class="cnh-atacts">' +
                 '<div class="cnh-ftabs">' +
-                  '<button type="button" class="' + (admFilter === "all" ? "on" : "") + '" data-ca-flt="all">全部 (' + allOrds.length + ")</button>" +
-                  '<button type="button" class="' + (admFilter === "pending" ? "on" : "") + '" data-ca-flt="pending">待处理 (' + (st.pending || 0) + ")</button>" +
-                  '<button type="button" class="' + (admFilter === "done" ? "on" : "") + '" data-ca-flt="done">已完成 (' + (st.done || 0) + ")</button>" +
+                  '<button type="button" class="' + (!admShowArchived && admFilter === "all" ? "on" : "") + '" data-ca-flt="all">真实单 (' + (st.total || 0) + ")</button>" +
+                  '<button type="button" class="' + (!admShowArchived && admFilter === "pending" ? "on" : "") + '" data-ca-flt="pending">待处理 (' + (st.pending || 0) + ")</button>" +
+                  '<button type="button" class="' + (!admShowArchived && admFilter === "done" ? "on" : "") + '" data-ca-flt="done">已完成 (' + (st.done || 0) + ")</button>" +
+                  (archCnt > 0 || admShowArchived ? ('<button type="button" class="' + (admShowArchived ? "on" : "") + '" id="ca-arch-tog">🗂 已归档 (' + archCnt + ")</button>") : "") +
                 "</div>" +
-                '<button type="button" class="cnh-mini pri" id="ca-csv">📥 导出 BAXS 批量 CSV</button>' +
+                (!admShowArchived ? '<button type="button" class="cnh-mini pri" id="ca-csv">📥 导出 BAXS 批量 CSV</button>' : "") +
               "</div>" +
             "</div>" +
+            (admShowArchived ? '<div class="cnh-adm-note"><span class="warn">🗂 当前为已自动归档的历史测试单 / 超 24 小时未付款草稿单（不计入真实订单统计）；点左侧「真实单」即可返回履约台。</span></div>' : "") +
             (shown.length
               ? ('<div class="cnh-aords">' + shown.map(function (o, idx) {
                   var r = o.recipient || {};
@@ -3257,7 +3260,7 @@
                     "</div>" +
                   "</div>";
                 }).join("") + "</div>")
-              : '<p class="cnh-empty">当前筛选下暂无测试订单；点右上角「👀 打开内测下单页」即可用 Anubis 链 DAI / AiLGNS / LGNS 一键测试！</p>') +
+              : ('<p class="cnh-empty">' + (admShowArchived ? "当前没有已归档的历史测试/废单。" : "当前筛选下暂无真实订单；已取消废单与超 24 小时未付款草稿单均已自动归档隐藏。") + "</p>")) +
           "</div>" +
         "</section>";
 
@@ -3324,8 +3327,11 @@
       };
 
       Array.prototype.forEach.call(document.querySelectorAll("[data-ca-flt]"), function (b) {
-        b.onclick = function () { admFilter = b.getAttribute("data-ca-flt"); pageAdmin(id); };
+        b.onclick = function () { admShowArchived = false; admFilter = b.getAttribute("data-ca-flt"); pageAdmin(id); };
       });
+      if (g("ca-arch-tog")) {
+        g("ca-arch-tog").onclick = function () { admShowArchived = true; pageAdmin(id); };
+      }
       if (g("ca-csv")) g("ca-csv").onclick = function () { exportBaxsCsv(allOrds); };
 
       Array.prototype.forEach.call(document.querySelectorAll("[data-cp-i]"), function (b) {
@@ -3396,6 +3402,7 @@
     sweepLoadSeq++;
     sweepTxSeq++;
     sweepTxBusy = false;
+    admShowArchived = false;
     busy = false;
   }
 
