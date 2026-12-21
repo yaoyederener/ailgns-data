@@ -19,7 +19,7 @@ const bjDay = (ms) => new Date((ms || Date.now()) + 8 * 3600e3).toISOString().sl
 const padAddr = (a) => "0x" + low(a).replace(/^0x/, "").padStart(64, "0");
 
 async function anubisBatch(calls) {
-  const urls = ["https://rpc.ailgns.dev", "https://rpc.anubispace.org"];
+  const urls = ["https://rpc.anubispace.org", "https://rpc4.anubispace.org", "https://rpc2.anubispace.org", "https://rpc.ailgns.dev"];
   let err;
   for (const url of urls) {
     try {

@@ -220,7 +220,7 @@ async function rpcBatch(calls) {
   return Promise.all(calls.map((c) => rpc(c.method, c.params || [])));
 }
 
-// 管理员退款/打款核验专用极速批量 RPC：优先直连自建实时归档节点 NODE_RPC（~280ms），失败或节点滞后自动无缝切换 4 个官方节点；严格校验全量 id 无错无缺并可选校验最新块 60s 新鲜度（fail-closed）
+// 管理员退款/打款核验专用极速批量 RPC：默认优先走官方节点（rpc / rpc4 / rpc2 / rpc3），本站自建节点 NODE_RPC 排末尾作备用兜底；严格校验全量 id 无错无缺并可选校验最新块 60s 新鲜度（fail-closed）
 async function rpcBatchFast(calls, opts) {
   if (!Array.isArray(calls) || !calls.length) return [];
   const requireFreshHead = Boolean(opts && opts.requireFreshHead);
@@ -2328,8 +2328,8 @@ function parseStrictUint256Hex(h) {
 
 function logRpcOrder() {
   if (!Array.isArray(RPCS) || !RPCS.length) return [];
-  // 专户大范围 eth_getLogs 优先直连本站归档节点 NODE_RPC（延迟 ~240ms 且无限流），失败再依次降级官方 RPC
-  return [RPCS[RPCS.length - 1]].concat(RPCS.slice(0, -1));
+  // 默认优先使用 Anubis 官方节点，本站自建节点 NODE_RPC 严格排在末尾仅作备用兜底
+  return RPCS.slice();
 }
 
 // 严格批量 RPC：当提供 pinnedHead { num, hash } 时，在同一次 JSON-RPC 批量请求内强制校验该节点的 num 区块哈希与 pinnedHead.hash 完全一致（同时证明高度 >= num 且同规范链）

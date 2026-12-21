@@ -8,7 +8,7 @@ import { build as buildAdminStats } from "../../lib/adminstats.js";
 import { build as buildPartner } from "../../lib/partner.js";
 import { TODO } from "../../lib/todo.js";
 import { pushInbox } from "../../lib/inbox.js";
-import { alertOwner, jackpotAlert, dailyPoolAlert, fastPoolAlert, walletAlert, mmAlert, nodeAlert, NODE_LAG_BLOCKS, genAlert, GEN_HOUR, hkTrafficAlert, lpmatchAlerts } from "../../lib/alert.js";
+import { alertOwner, jackpotAlert, dailyPoolAlert, fastPoolAlert, walletAlert, mmAlert, nodeAlert, nodeExtraAlerts, NODE_LAG_BLOCKS, genAlert, GEN_HOUR, hkTrafficAlert, lpmatchAlerts } from "../../lib/alert.js";
 import { LPMATCH, reconcileEntriesWithRefundLedger, reconcileWithPayLedger } from "../../lib/lpmatch.js";
 import { getRefundBlockInfo } from "../../lib/flagged.js";
 import { calcUnsweptCnhPrincipal } from "../../lib/cnh-rev.js";
@@ -118,7 +118,11 @@ async function ownerWatch(ctx, kv) {
     }
   } catch (e) { /* 同上 */ }
   try { await fire(mmAlert(await mmInfo(kv, get))); } catch (e) { /* 同上 */ }
-  try { await fire(nodeAlert(await nodeInfo(kv))); } catch (e) { /* 同上 */ }
+  try {
+    const ni = await nodeInfo(kv);
+    await fire(nodeAlert(ni));
+    for (const a of nodeExtraAlerts(ni)) await fire(a);
+  } catch (e) { /* 同上 */ }
   try { const p = await kv.get("ptn:res2", "json"); await fire(hkTrafficAlert(p && p.hkUse, Date.now())); } catch (e) { /* 同上 */ } // 📶 香港机本月流量到 70% / 85%
   // 2026-12-21：创世域名签到分红已停办并升级合并为统一奖池「幸运随机空投」，停止每日催转分红池提醒
   try { // 🤝 LP 拼车全自动到点叫醒哨兵（纯只读检查 KV + 专户涡轮/排放状态，按第 1/2/3/4 步提醒站长）
@@ -361,16 +365,47 @@ async function lpmatchWatch(kv) {
     stuckPreparedJoinCount
   }, nowMs);
 }
-// 本站自己的备用节点正不正常：和官方节点比最新块；不正常从哪一刻开始记在 KV node:bad，好了就清掉。官方节点自己读不到：这一轮不判断
+// 本站自建备用节点真实健康检查（2026-12-22）：优先直读 /healthz（本地 geth 8557 真实块高/同步/版本/磁盘），绝不被 nginx 公网代理兜底蒙蔽
 async function nodeInfo(kv) {
-  const head = (u) => fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }), signal: AbortSignal.timeout(10000) }).then((r) => r.json()).then((j) => { const n = parseInt(j.result, 16); if (!(n > 0)) throw new Error("no head"); return n; });
+  const head = (u) => fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }), signal: AbortSignal.timeout(8000) }).then((r) => r.json()).then((j) => { const n = parseInt(j.result, 16); if (!(n > 0)) throw new Error("no head"); return n; });
+  const now = Date.now(), since = Number(await kv.get("node:bad")) || 0;
+  let hz = null;
+  try {
+    const r = await fetch(NODE_RPC + "/healthz", { headers: { "user-agent": "ailgns-ops-watch/1" }, signal: AbortSignal.timeout(6000) });
+    if (r.ok) hz = await r.json();
+  } catch (e) {}
+  if (hz && typeof hz.ts === "number" && (now - hz.ts * 1000) < 5 * 60e3) {
+    const behind = typeof hz.behind === "number" ? hz.behind : null;
+    const extra = {
+      verMismatch: !!hz.verMismatch,
+      localTag: String(hz.localTag || ""),
+      pubTag: String(hz.pubTag || ""),
+      diskPct: typeof hz.diskPct === "number" ? hz.diskPct : null,
+      diskAvailGb: typeof hz.diskAvailGb === "number" ? hz.diskAvailGb : null,
+    };
+    const healthy = hz.promoted === true && hz.syncing === false && typeof hz.localBlock === "number" && hz.localBlock > 0 && (behind == null || behind < NODE_LAG_BLOCKS) && !hz.err;
+    if (healthy) {
+      if (since) await kv.delete("node:bad");
+      return Object.assign({ mins: 0, behind: behind || 0, reason: "" }, extra);
+    }
+    const reason = !hz.promoted
+      ? "本地自建节点已降级为公网代理，未独立同步"
+      : hz.syncing
+        ? ("本地自建节点正在同步追块（落后 " + (behind != null ? behind : "?") + " 块）")
+        : hz.err
+          ? ("本地自建节点异常：" + String(hz.err).slice(0, 60))
+          : ("比官方节点落后约 " + (behind != null ? behind : "?") + " 个块");
+    if (!since) { await kv.put("node:bad", String(now), { expirationTtl: 7 * 86400 }); return Object.assign({ mins: 0, behind, reason }, extra); }
+    return Object.assign({ mins: (now - since) / 60000, behind, reason }, extra);
+  }
+  // /healthz 不可达或探针停更 >5 分钟：仍对比官方块高并按异常累计计时提醒
   let pub = 0;
   for (let k = 0; k < 3 && !pub; k++) pub = await head(RPCS[k]).catch(() => 0);
   if (!pub) return null;
-  const mine = await head(NODE_RPC).catch(() => 0), behind = mine ? pub - mine : null, now = Date.now(), since = Number(await kv.get("node:bad")) || 0;
-  if (mine && behind < NODE_LAG_BLOCKS) { if (since) await kv.delete("node:bad"); return { mins: 0, behind }; }
-  if (!since) { await kv.put("node:bad", String(now), { expirationTtl: 7 * 86400 }); return { mins: 0, behind }; }
-  return { mins: (now - since) / 60000, behind };
+  const mine = await head(NODE_RPC).catch(() => 0), behind = mine ? pub - mine : null;
+  const reason = hz ? "自建节点健康探针已超 5 分钟未更新" : (mine ? "自建节点健康探针 /healthz 无响应" : "自建节点连不上");
+  if (!since) { await kv.put("node:bad", String(now), { expirationTtl: 7 * 86400 }); return { mins: 0, behind, reason }; }
+  return { mins: (now - since) / 60000, behind, reason };
 }
 // 官方做市机器人现在有没有买单挂着；没有的话已经连续多久了（开始的时刻记在 KV mm:idle，有单了就清掉）
 const MM_BOT = "0x06cc2a46d7ad17496c2de9c61362808e06b44437";

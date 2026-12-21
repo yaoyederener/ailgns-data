@@ -22,10 +22,11 @@ import urllib.request
 TURBINE = "0xe884a336550a4482ca6a17a3f93aa30ed4ed9bad"
 ACT_TOPIC = "0xacaa259a17211f2c464e051f86e9a8b4fccdd520290cc654066eb91e6d23359a"
 RPCS = [
-    "https://rpc.ailgns.dev",
+    "https://rpc.anubispace.org",
+    "https://rpc4.anubispace.org",
     "https://rpc2.anubispace.org",
     "https://rpc3.anubispace.org",
-    "https://rpc.anubispace.org",
+    "https://rpc.ailgns.dev",
 ]
 FLOWS_URL = "https://raw.githubusercontent.com/yaoyederener/monita/main/data/ailgns_flows.json"
 STATE_DIR = "/var/lib/ailgns-turbine"
