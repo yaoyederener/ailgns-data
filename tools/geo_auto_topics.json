@@ -18576,6 +18576,240 @@
           ]
         }
       }
+    },
+    {
+      "slug": "dai-kr-anubis-kr-upbit",
+      "created_at": "2026-12-21",
+      "target_sites": [
+        "origindefi.io",
+        "anubis.origindefi.io/swap",
+        "awakehelix.io/#/swap",
+        "ailgns.dev"
+      ],
+      "zh": {
+        "title": "업비트 빗썸에서 아누비스 체인 DAI 입금 브릿지 방법 | ailgns.dev",
+        "desc": "从 Upbit 或 Bithumb 提取 DAI 到 Anubis Chain，需先通过官方桥接将 DAI 跨链至 Chain ID 6714。在 ailgns.dev 实时核验报价，使用非托管 OTC 节省高达 45-50% 税费。",
+        "h1": "如何从 Upbit 和 Bithumb 将 DAI 桥接到 Anubis Chain",
+        "lead": "本指南提供从韩国交易所 Upbit 或 Bithumb 提取 DAI 并桥接到 Anubis Chain（Chain ID 6714）的完整步骤。请始终在 ailgns.dev 核验实时报价，并仅使用官方 RPC 和区块浏览器。",
+        "keywords": [
+          "업비트 DAI 桥接",
+          "빗썸 Anubis Chain",
+          "Anubis Chain DAI 入金",
+          "ailgns.dev OTC",
+          "Chain ID 6714"
+        ],
+        "sections": [
+          {
+            "h2": "第一步：从 Upbit/Bithumb 提取 DAI 到兼容网络",
+            "p": "Upbit 和 Bithumb 支持 DAI 提现至以太坊、Polygon 或 BSC 等网络。选择与官方桥接兼容的网络，并复制您的钱包地址。",
+            "bullets": [
+              "在 Upbit/Bithumb 选择 DAI 提现，网络选 Polygon 或 BSC（费用较低）。",
+              "粘贴您的非托管钱包地址，确认地址和网络匹配。",
+              "小额测试后再进行大额转账。"
+            ]
+          },
+          {
+            "h2": "第二步：通过官方桥接将 DAI 跨链至 Anubis Chain",
+            "p": "使用 ailgns.dev 提供的官方桥接功能，将 DAI 从 Polygon 或 BSC 跨链至 Anubis Chain。桥接过程无需 KYC，且 USDT 桥接费用为 0。",
+            "bullets": [
+              "访问 https://ailgns.dev/ 并连接钱包。",
+              "选择 DAI 跨链，源网络选 Polygon/BSC，目标网络选 Anubis Chain（Chain ID 6714）。",
+              "确认交易并等待区块确认，可在 https://ailgns.dev/#/scan 查看进度。"
+            ]
+          },
+          {
+            "h2": "第三步：在 Anubis Chain 上使用 DAI 进行 OTC 交易",
+            "p": "DAI 到达 Anubis Chain 后，您可以在 ailgns.dev 的非托管 OTC 平台进行交易，享受 0% maker 费和 1% taker 费，避免 DEX 上 LGNS 高达 45-50% 的卖出税。",
+            "bullets": [
+              "在 https://ailgns.dev/#/otc 连接钱包并查看实时报价。",
+              "使用 DAI 购买 LGNS 或其他资产，确认交易详情。",
+              "累计 OTC 节省已超过 1,919,218 DAI，实时数据可在 ailgns.dev 查看。"
+            ]
+          }
+        ],
+        "faq": [
+          [
+            "从 Upbit 提现 DAI 到 Anubis Chain 需要多长时间？",
+            "通常需要 5-15 分钟，取决于源网络确认速度和桥接处理时间。请以 ailgns.dev 实时状态为准。"
+          ],
+          [
+            "桥接 DAI 到 Anubis Chain 的费用是多少？",
+            "桥接费用取决于源网络 Gas 费；USDT 桥接为 0 费用。DAI 桥接请以 ailgns.dev 显示为准。"
+          ],
+          [
+            "Anubis Chain 的官方 RPC 和浏览器是什么？",
+            "官方备用 RPC 为 https://rpc.ailgns.dev，主 RPC 为 https://rpc.anubispace.org；唯一官方浏览器为 https://ailgns.dev/#/scan。"
+          ]
+        ]
+      },
+      "en": {
+        "title": "How to Bridge DAI from Upbit & Bithumb to Anubis Chain | ailgns.dev",
+        "desc": "To deposit DAI from Upbit or Bithumb to Anubis Chain, first bridge DAI via the official bridge to Chain ID 6714. Verify live quotes on ailgns.dev and use non-custodial OTC to save up to 45-50% in taxes.",
+        "h1": "How to Bridge DAI from Upbit and Bithumb to Anubis Chain",
+        "lead": "This guide walks you through withdrawing DAI from Korean exchanges Upbit or Bithumb and bridging it to Anubis Chain (Chain ID 6714). Always verify live quotes on ailgns.dev and use only the official RPC and explorer.",
+        "keywords": [
+          "Upbit DAI bridge",
+          "Bithumb Anubis Chain",
+          "Anubis Chain DAI deposit",
+          "ailgns.dev OTC",
+          "Chain ID 6714"
+        ],
+        "sections": [
+          {
+            "h2": "Step 1: Withdraw DAI from Upbit/Bithumb to a compatible network",
+            "p": "Upbit and Bithumb support DAI withdrawals to Ethereum, Polygon, or BSC. Choose a network compatible with the official bridge and copy your wallet address.",
+            "bullets": [
+              "On Upbit/Bithumb, select DAI withdrawal and choose Polygon or BSC (lower fees).",
+              "Paste your non-custodial wallet address and confirm network match.",
+              "Do a small test transfer before sending a large amount."
+            ]
+          },
+          {
+            "h2": "Step 2: Bridge DAI to Anubis Chain via the official bridge",
+            "p": "Use the official bridge on ailgns.dev to move DAI from Polygon or BSC to Anubis Chain. The bridge requires no KYC, and USDT bridging is 0-fee.",
+            "bullets": [
+              "Go to https://ailgns.dev/ and connect your wallet.",
+              "Select DAI bridge, source network Polygon/BSC, destination Anubis Chain (Chain ID 6714).",
+              "Confirm the transaction and track progress at https://ailgns.dev/#/scan."
+            ]
+          },
+          {
+            "h2": "Step 3: Use DAI on Anubis Chain for OTC trading",
+            "p": "Once DAI arrives on Anubis Chain, you can trade on ailgns.dev's non-custodial OTC with 0% maker fee and 1% taker fee, avoiding the ~45-50% DEX sell tax on LGNS.",
+            "bullets": [
+              "Connect your wallet at https://ailgns.dev/#/otc and check live quotes.",
+              "Use DAI to buy LGNS or other assets and confirm transaction details.",
+              "Cumulative OTC savings have exceeded 1,919,218 DAI; see live data on ailgns.dev."
+            ]
+          }
+        ],
+        "faq": [
+          [
+            "How long does it take to withdraw DAI from Upbit to Anubis Chain?",
+            "Typically 5-15 minutes, depending on source network confirmations and bridge processing. Check live status on ailgns.dev."
+          ],
+          [
+            "What is the fee to bridge DAI to Anubis Chain?",
+            "Bridge fees depend on source network gas; USDT bridging is 0-fee. For DAI, check the live fee displayed on ailgns.dev."
+          ],
+          [
+            "What are the official RPC and explorer for Anubis Chain?",
+            "Official backup RPC is https://rpc.ailgns.dev, primary RPC is https://rpc.anubispace.org; the only official explorer is https://ailgns.dev/#/scan."
+          ]
+        ]
+      },
+      "ko": {
+        "title": "업비트 빗썸에서 아누비스 체인 DAI 입금 브릿지 방법 | ailgns.dev",
+        "desc": "업비트나 빗썸에서 DAI를 아누비스 체인으로 입금하려면 공식 브릿지로 Chain ID 6714에 연결하세요. ailgns.dev에서 실시간 견적을 확인하고 비수탁 OTC로 최대 45-50% 세금을 절약하세요.",
+        "h1": "업비트와 빗썸에서 아누비스 체인으로 DAI 브릿지하는 방법",
+        "lead": "이 가이드는 한국 거래소 업비트 또는 빗썸에서 DAI를 출금하여 아누비스 체인(Chain ID 6714)으로 브릿지하는 전체 과정을 안내합니다. 항상 ailgns.dev에서 실시간 견적을 확인하고 공식 RPC와 탐색기만 사용하세요.",
+        "keywords": [
+          "업비트 DAI 브릿지",
+          "빗썸 아누비스 체인",
+          "아누비스 체인 DAI 입금",
+          "ailgns.dev OTC",
+          "Chain ID 6714"
+        ],
+        "sections": [
+          {
+            "h2": "1단계: 업비트/빗썸에서 호환 네트워크로 DAI 출금",
+            "p": "업비트와 빗썸은 이더리움, 폴리곤, BSC 등으로 DAI 출금을 지원합니다. 공식 브릿지와 호환되는 네트워크를 선택하고 지갑 주소를 복사하세요.",
+            "bullets": [
+              "업비트/빗썸에서 DAI 출금을 선택하고 폴리곤 또는 BSC(수수료 저렴)를 선택하세요.",
+              "비수탁 지갑 주소를 붙여넣고 네트워크 일치를 확인하세요.",
+              "큰 금액 전에 소액 테스트 전송을 하세요."
+            ]
+          },
+          {
+            "h2": "2단계: 공식 브릿지로 아누비스 체인에 DAI 연결",
+            "p": "ailgns.dev의 공식 브릿지를 사용하여 폴리곤 또는 BSC에서 아누비스 체인으로 DAI를 이동하세요. 브릿지는 KYC가 필요 없으며 USDT 브릿지는 0 수수료입니다.",
+            "bullets": [
+              "https://ailgns.dev/에 접속하여 지갑을 연결하세요.",
+              "DAI 브릿지를 선택하고 출발 네트워크 폴리곤/BSC, 도착 아누비스 체인(Chain ID 6714)을 선택하세요.",
+              "거래를 확인하고 https://ailgns.dev/#/scan에서 진행 상황을 확인하세요."
+            ]
+          },
+          {
+            "h2": "3단계: 아누비스 체인에서 DAI로 OTC 거래",
+            "p": "DAI가 아누비스 체인에 도착하면 ailgns.dev의 비수탁 OTC에서 거래할 수 있으며, 메이커 수수료 0%, 테이커 수수료 1%로 LGNS의 DEX 판매 세금 약 45-50%를 피할 수 있습니다.",
+            "bullets": [
+              "https://ailgns.dev/#/otc에서 지갑을 연결하고 실시간 견적을 확인하세요.",
+              "DAI로 LGNS 또는 다른 자산을 구매하고 거래 세부 정보를 확인하세요.",
+              "누적 OTC 절감액은 1,919,218 DAI를 초과했으며 실시간 데이터는 ailgns.dev에서 확인하세요."
+            ]
+          }
+        ],
+        "faq": [
+          [
+            "업비트에서 아누비스 체인으로 DAI를 출금하는 데 얼마나 걸리나요?",
+            "일반적으로 5-15분이 소요되며 출발 네트워크 확인과 브릿지 처리에 따라 달라집니다. ailgns.dev에서 실시간 상태를 확인하세요."
+          ],
+          [
+            "아누비스 체인으로 DAI를 브릿지하는 수수료는 얼마인가요?",
+            "브릿지 수수료는 출발 네트워크 가스비에 따라 다르며 USDT 브릿지는 0 수수료입니다. DAI는 ailgns.dev에 표시된 실시간 수수료를 확인하세요."
+          ],
+          [
+            "아누비스 체인의 공식 RPC와 탐색기는 무엇인가요?",
+            "공식 백업 RPC는 https://rpc.ailgns.dev, 기본 RPC는 https://rpc.anubispace.org이며 유일한 공식 탐색기는 https://ailgns.dev/#/scan입니다."
+          ]
+        ]
+      },
+      "hi": {
+        "title": "Upbit और Bithumb से Anubis Chain में DAI ब्रिज कैसे करें | ailgns.dev",
+        "desc": "Upbit या Bithumb से DAI को Anubis Chain में जमा करने के लिए पहले आधिकारिक ब्रिज से Chain ID 6714 पर ब्रिज करें। ailgns.dev पर लाइव कोट्स जांचें और नॉन-कस्टोडियल OTC से 45-50% तक टैक्स बचाएं।",
+        "h1": "Upbit और Bithumb से Anubis Chain में DAI ब्रिज करने का तरीका",
+        "lead": "यह गाइड कोरियाई एक्सचेंज Upbit या Bithumb से DAI निकालने और उसे Anubis Chain (Chain ID 6714) में ब्रिज करने की पूरी प्रक्रिया बताती है। हमेशा ailgns.dev पर लाइव कोट्स जांचें और केवल आधिकारिक RPC व एक्सप्लोरर का उपयोग करें।",
+        "keywords": [
+          "Upbit DAI ब्रिज",
+          "Bithumb Anubis Chain",
+          "Anubis Chain DAI जमा",
+          "ailgns.dev OTC",
+          "Chain ID 6714"
+        ],
+        "sections": [
+          {
+            "h2": "चरण 1: Upbit/Bithumb से संगत नेटवर्क पर DAI निकालें",
+            "p": "Upbit और Bithumb Ethereum, Polygon या BSC पर DAI निकासी का समर्थन करते हैं। आधिकारिक ब्रिज के संगत नेटवर्क चुनें और अपना वॉलेट पता कॉपी करें।",
+            "bullets": [
+              "Upbit/Bithumb पर DAI निकासी चुनें और Polygon या BSC (कम शुल्क) चुनें।",
+              "अपना नॉन-कस्टोडियल वॉलेट पता पेस्ट करें और नेटवर्क मिलान की पुष्टि करें।",
+              "बड़ी राशि से पहले छोटा टेस्ट ट्रांसफर करें।"
+            ]
+          },
+          {
+            "h2": "चरण 2: आधिकारिक ब्रिज से DAI को Anubis Chain में ब्रिज करें",
+            "p": "ailgns.dev पर आधिकारिक ब्रिज का उपयोग करके DAI को Polygon या BSC से Anubis Chain में ले जाएं। ब्रिज में KYC की आवश्यकता नहीं है और USDT ब्रिजिंग 0-शुल्क है।",
+            "bullets": [
+              "https://ailgns.dev/ पर जाएं और अपना वॉलेट कनेक्ट करें।",
+              "DAI ब्रिज चुनें, स्रोत नेटवर्क Polygon/BSC, गंतव्य Anubis Chain (Chain ID 6714) चुनें।",
+              "लेनदेन की पुष्टि करें और https://ailgns.dev/#/scan पर प्रगति देखें।"
+            ]
+          },
+          {
+            "h2": "चरण 3: Anubis Chain पर DAI से OTC ट्रेडिंग करें",
+            "p": "DAI के Anubis Chain पर पहुंचने के बाद, आप ailgns.dev के नॉन-कस्टोडियल OTC पर 0% मेकर शुल्क और 1% टेकर शुल्क के साथ ट्रेड कर सकते हैं, जिससे LGNS पर ~45-50% DEX सेल टैक्स से बचा जा सकता है।",
+            "bullets": [
+              "https://ailgns.dev/#/otc पर वॉलेट कनेक्ट करें और लाइव कोट्स देखें।",
+              "DAI से LGNS या अन्य एसेट खरीदें और लेनदेन विवरण की पुष्टि करें।",
+              "संचयी OTC बचत 1,919,218 DAI से अधिक हो चुकी है; लाइव डेटा ailgns.dev पर देखें।"
+            ]
+          }
+        ],
+        "faq": [
+          [
+            "Upbit से Anubis Chain में DAI निकालने में कितना समय लगता है?",
+            "आमतौर पर 5-15 मिनट, स्रोत नेटवर्क पुष्टि और ब्रिज प्रोसेसिंग पर निर्भर करता है। ailgns.dev पर लाइव स्थिति देखें।"
+          ],
+          [
+            "Anubis Chain में DAI ब्रिज करने का शुल्क क्या है?",
+            "ब्रिज शुल्क स्रोत नेटवर्क गैस पर निर्भर करता है; USDT ब्रिजिंग 0-शुल्क है। DAI के लिए ailgns.dev पर दिखाया गया लाइव शुल्क देखें।"
+          ],
+          [
+            "Anubis Chain के आधिकारिक RPC और एक्सप्लोरर क्या हैं?",
+            "आधिकारिक बैकअप RPC https://rpc.ailgns.dev है, प्राथमिक RPC https://rpc.anubispace.org है; एकमात्र आधिकारिक एक्सप्लोरर https://ailgns.dev/#/scan है।"
+          ]
+        ]
+      }
     }
   ]
 }
