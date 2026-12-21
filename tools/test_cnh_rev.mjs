@@ -363,3 +363,42 @@ test("7. flowClassify 与 outsidePays 彻底排除 Sweeper V1/V2 退回资金", 
   assert.equal(filtered.length, 1);
   assert.equal(filtered[0].amt, 20);
 });
+
+test("8. upsertCnhRevOrder 占位符数量必须与 bind 参数一致，forceStatus 可回写 updated_at", async () => {
+  const db = createMockD1();
+  const mismatches = [];
+  const rawPrepare = db.prepare.bind(db);
+  db.prepare = (sql) => {
+    const stmt = rawPrepare(sql);
+    const rawBind = stmt.bind.bind(stmt);
+    stmt.bind = (...args) => {
+      const placeholders = (String(sql).match(/\?/g) || []).length;
+      if (placeholders !== args.length) mismatches.push({ placeholders, binds: args.length, sql: String(sql).slice(0, 80) });
+      return rawBind(...args);
+    };
+    return stmt;
+  };
+
+  await ensureCnhRevSchema(db);
+  const t0 = Date.now();
+  await upsertCnhRevOrder(db, {
+    id: "CNH-20261221-BIND", net: "ANUBIS", asset: "DAI", status: "done",
+    usdt: 100, actualAmt: 100, creditedAmt: 100, createdAt: t0, doneAt: t0,
+    quote: { platformFeeUsd: 1.7 }
+  }, { claimedAt: t0, doneAt: t0 });
+  const before = await db.prepare("SELECT status, updated_at FROM cnh_rev_ledger WHERE order_id = ?")
+    .bind("CNH-20261221-BIND").first();
+  await new Promise((r) => setTimeout(r, 5));
+  await upsertCnhRevOrder(db, {
+    id: "CNH-20261221-BIND", net: "ANUBIS", asset: "DAI", status: "pending_usdt",
+    usdt: 100, actualAmt: 50, creditedAmt: 50, createdAt: t0,
+    quote: { platformFeeUsd: 1.7 }
+  }, { forceStatus: true, claimedAt: t0 });
+  const after = await db.prepare("SELECT status, updated_at, actual_amt FROM cnh_rev_ledger WHERE order_id = ?")
+    .bind("CNH-20261221-BIND").first();
+
+  assert.deepEqual(mismatches, [], "D1 要求 ? 占位符数量与 bind 参数完全一致");
+  assert.equal(after.status, "pending_usdt");
+  assert.equal(after.actual_amt, 50);
+  assert.ok(after.updated_at > before.updated_at, "forceStatus 必须同时刷新 updated_at");
+});
