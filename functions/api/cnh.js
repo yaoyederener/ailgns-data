@@ -24,6 +24,7 @@ import { alertOwner } from "../../lib/alert.js";
 import { getRefundBlockInfo } from "../../lib/flagged.js";
 import { recoverAddress } from "../../lib/evmsig.js";
 import { isStolen } from "../../lib/stolen.js";
+import { upsertCnhRevOrder, loadCnhAdminSummary, calcOrderPlatformFee, invalidateCnhDayCaches } from "../../lib/cnh-rev.js";
 import {
   ANUBIS_TOKENS,
   ANUBIS_TOKEN_LIST,
@@ -1585,6 +1586,8 @@ async function verifyAnubisOrderTx(kv, db, env, cfg, order, rawTx, prices) {
       "AND EXISTS (SELECT 1 FROM cnh_tx_claims WHERE net = 'ANUBIS' AND tx_hash = ? AND order_id = ?)"
     ).bind(lockVer, Date.now(), order.id, txHash, order.id).run();
   } catch (e) {}
+  try { await upsertCnhRevOrder(db, order, { txHash, claimedAt: now }); } catch (e) {}
+  try { await invalidateCnhDayCaches(kv, blockTsMs, txHash); } catch (e) {}
 
   try {
     const fx = getCnhFxWindow(now);
@@ -1988,7 +1991,10 @@ export async function onRequestGet({ request, env }) {
       if (oid && !seenIds.has(oid)) { mergedIds.push(oid); seenIds.add(oid); }
       if (mergedIds.length >= 300) break;
     }
-    const allOrders = await loadOrdersByIds(kv, mergedIds.slice(0, 300));
+    const [allOrders, d1Summary] = await Promise.all([
+      loadOrdersByIds(kv, mergedIds.slice(0, 300)),
+      loadCnhAdminSummary(db, kv, now).catch(() => null)
+    ]);
     await overlayD1Locks(db, allOrders, false, false);
     allOrders.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
 
@@ -1998,13 +2004,30 @@ export async function onRequestGet({ request, env }) {
       if (isAutoArchivedAdminOrder(o, now, realLockIdSet)) archivedOrders.push(o);
       else realOrders.push(o);
     }
+    const doneReal = realOrders.filter((x) => x.status === "done");
+    const fallbackDoneUsdt = round2(doneReal.reduce((s, x) => s + Number(x.usdt || 0), 0));
+    const fallbackDoneCnh = round2(doneReal.reduce((s, x) => s + Number(x.actualCnh || (x.quote && x.quote.cnhNet) || 0), 0));
+    const fallbackDoneFee = round2(doneReal.reduce((s, x) => s + calcOrderPlatformFee(x).feeUsd, 0));
+    const useD1 = !!(d1Summary && d1Summary.ok && d1Summary.complete);
+    const doneCnt = useD1 ? d1Summary.doneAll : doneReal.length;
     const stats = {
-      total: realOrders.length,
+      total: Math.max(realOrders.length, doneCnt),
       pending: realOrders.filter((x) => x.status === "pending_usdt" || x.status === "paid_usdt" || x.status === "usdt_received" || x.status === "baxs_processing").length,
-      done: realOrders.filter((x) => x.status === "done").length,
+      done: doneCnt,
       archived: archivedOrders.length,
-      doneUsdt: round2(realOrders.filter((x) => x.status === "done").reduce((s, x) => s + Number(x.usdt || 0), 0)),
-      doneCnh: round2(realOrders.filter((x) => x.status === "done").reduce((s, x) => s + Number(x.actualCnh || (x.quote && x.quote.cnhNet) || 0), 0))
+      doneUsdt: useD1 ? d1Summary.doneVolUsdAll : fallbackDoneUsdt,
+      doneCnh: useD1 ? d1Summary.doneCnhAll : fallbackDoneCnh,
+      doneFeeUsd: useD1 ? d1Summary.doneFeeUsdAll : fallbackDoneFee,
+      doneBaxsFeeUsd: useD1 ? d1Summary.doneBaxsFeeAll : 0,
+      todayDone: useD1 ? d1Summary.todayDone : 0,
+      todayVolUsd: useD1 ? d1Summary.todayVolUsd : 0,
+      todayCnh: useD1 ? d1Summary.todayCnh : 0,
+      todayFeeUsd: useD1 ? d1Summary.todayFeeUsd : 0,
+      inFlightN: useD1 ? d1Summary.inFlightN : 0,
+      inFlightDai: useD1 ? d1Summary.inFlightDai : 0,
+      inFlightVolUsd: useD1 ? d1Summary.inFlightVolUsd : 0,
+      inFlightFeeUsd: useD1 ? d1Summary.inFlightFeeUsd : 0,
+      d1Full: useD1
     };
     return J({
       ok: true,
@@ -2354,6 +2377,8 @@ export async function onRequestPost({ request, env }) {
     order.updatedAt = now;
     await kv.put(K_TX(order.net, txHash), order.id);
     await kv.put(K_ORD(order.id), JSON.stringify(order));
+    try { await upsertCnhRevOrder(db, order, { txHash, claimedAt: now }); } catch (e) {}
+  try { await invalidateCnhDayCaches(kv, blockTsMs, txHash); } catch (e) {}
 
     try {
       const msg = "✅ 测试单 " + order.id + " 已提交 " + order.net + " 转账哈希\n" +
@@ -2657,6 +2682,7 @@ export async function onRequestPost({ request, env }) {
       order.adminNote = ("自动打款提交中（" + workerId + "）").slice(0, 200);
       order.updatedAt = now;
       try { await kv.put(K_ORD(id), JSON.stringify(order)); } catch (e) {}
+      try { await upsertCnhRevOrder(db, order); } catch (e) {}
       return J({ ok: true, order, lockedAt: now });
     }
 
@@ -2717,6 +2743,7 @@ export async function onRequestPost({ request, env }) {
             order.doneAt = Number(lockRow.done_at || Date.now());
             order.updatedAt = Date.now();
             await saveOrder(kv, db, order, false, true);
+            try { await upsertCnhRevOrder(db, order, { doneAt: order.doneAt }); } catch (e) {}
             const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
             if (notifyWal) {
               const msg = "✅ 订单 " + order.id + " 人民币 ¥" + order.actualCnh.toFixed(2) + " 已通过持牌合规结汇通道汇出至您的 " + (order.recipient ? order.recipient.bankName : "银行卡") + "（结汇回执号：" + order.baxsRef + "），请查收！";
@@ -2783,6 +2810,7 @@ export async function onRequestPost({ request, env }) {
         if (b.adminNote !== undefined) order.adminNote = String(b.adminNote || "").trim().slice(0, 200);
         order.updatedAt = now;
         await kv.put(K_ORD(id), JSON.stringify(order));
+        try { await upsertCnhRevOrder(db, order, { doneAt: now }); } catch (e) {}
 
         const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
         if (notifyWal) {
@@ -2818,6 +2846,7 @@ export async function onRequestPost({ request, env }) {
         if (b.adminNote !== undefined) order.adminNote = String(b.adminNote || "").trim().slice(0, 200);
         order.updatedAt = now;
         await kv.put(K_ORD(id), JSON.stringify(order));
+        try { await upsertCnhRevOrder(db, order); } catch (e) {}
       }
 
       const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
@@ -3022,6 +3051,7 @@ export async function onRequestPost({ request, env }) {
       order.adminNote = ("站长人工核实无付款后解锁：" + reason).slice(0, 200);
       order.updatedAt = now;
       await kv.put(K_ORD(id), JSON.stringify(order));
+      try { await upsertCnhRevOrder(db, order, { forceStatus: true }); } catch (e) {}
       return J({ ok: true, idempotent: true, order });
     }
 
@@ -3060,6 +3090,7 @@ export async function onRequestPost({ request, env }) {
     order.adminNote = ("站长人工核实无付款后解锁：" + reason).slice(0, 200);
     order.updatedAt = now;
     await kv.put(K_ORD(id), JSON.stringify(order));
+    try { await upsertCnhRevOrder(db, order, { forceStatus: true }); } catch (e) {}
     return J({ ok: true, order });
   }
 
@@ -3240,6 +3271,7 @@ export async function onRequestPost({ request, env }) {
           if (nextStatus === "done" && curLock.done_at > 0) order.doneAt = Number(curLock.done_at);
           order.updatedAt = now;
           await kv.put(K_ORD(id), JSON.stringify(order));
+          try { await upsertCnhRevOrder(db, order, { doneAt: order.doneAt, forceStatus: true }); } catch (e) {}
           return J({ ok: true, idempotent: true, order });
         }
 
@@ -3351,6 +3383,7 @@ export async function onRequestPost({ request, env }) {
     if (b.adminNote !== undefined) order.adminNote = String(b.adminNote || "").trim().slice(0, 200);
     order.updatedAt = now;
     await kv.put(K_ORD(id), JSON.stringify(order));
+    try { await upsertCnhRevOrder(db, order, { doneAt: nextStatus === "done" ? now : 0, forceStatus: true }); } catch (e) {}
 
     const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
     if (notifyWal && (nextStatus === "done" || nextStatus === "refunded" || nextStatus === "usdt_received")) {

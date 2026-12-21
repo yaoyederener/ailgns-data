@@ -1,4 +1,4 @@
-var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅通知「已分配」，合伙人视角服务端白名单脱敏
+var PARTNER_BUILD = "2026-12-21"; // 2026-12-21 CNH 合规出金 1.7% 净收入独立核算 + 客户通道本金全链路隔离与待分配扣除
 // 🤝 合伙人面板 #/partner：独立口令（PARTNER_KEY，站长口令也能进）。四屏：风险与建议 → 钱 → 今天的生意 → 客户 → 计划
 // 数据来自 /api/partner（ops-watch 每 5 分钟算好）；只有站长口令能改分配比例和开发计划
 (function () {
@@ -160,7 +160,7 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
   function tile(label, val, sub, cls) { return '<div class="ad-tile' + (cls ? " " + cls : "") + '"><small>' + label + "</small><b>" + val + "</b>" + (sub ? "<span>" + sub + "</span>" : "") + "</div>"; }
 
   // 📈 产品使用排行（站长 2026-11-19：「每日哪款产品用的人最多，我好优化」）。放在合伙人面板：站长平时看的后台就是这一页（旧的工单后台「数据」页会自动跳到这里）：一台设备一天打开过某个产品算 1 人，只记数量不记是谁
-  var PROD_N = { otc: "OTC · AiLGNS", otclgns: "OTC · LGNS", otcglgns: "OTC · gLGNS", otcplgns: "OTC · LGNS（Polygon）", otcnft: "OTC · AWAKE NFT", otcswap: "闪兑", lpmatch: "🤝 LP 拼车", earn: "💧 流动性助手", stocks: "📈 美股 / 聚合闪兑", names: "域名", oracle: "每日预言家", lend: "借贷", member: "会员", rank: "荣耀榜",
+  var PROD_N = { otc: "OTC · AiLGNS", cnh: "💴 合规出金（人民币）", otclgns: "OTC · LGNS", otcglgns: "OTC · gLGNS", otcplgns: "OTC · LGNS（Polygon）", otcnft: "OTC · AWAKE NFT", otcswap: "闪兑", lpmatch: "🤝 LP 拼车", earn: "💧 流动性助手", stocks: "📈 美股 / 聚合闪兑", names: "域名", oracle: "每日预言家", lend: "借贷", member: "会员", rank: "荣耀榜",
     scan: "账本", inbox: "收件箱", usdt: "USDT 跨链桥", gale: "秒到跨链", fast: "极速预言家", aiswap: "aiswap", lp: "做市商", trade: "交易所盘口", farm: "开心农场", mj: "麻将", gd: "掼蛋", br: "大逃杀", play: "销毁乐园（游戏厅）", pixel: "像素画", square: "链上广场",
     genesis: "创世销毁", bonus: "创世分红签到", weekly: "手续费周榜", feedback: "问题反馈", updates: "更新日志", trades: "成交查询", wallet: "钱包快查", team: "团队查询", flows: "资金流向", growth: "团队新增业绩", tgrowth: "新生态涡轮业绩", tree: "团队树", upline: "查上级", custom: "私人定制", app: "下载 App", airdrop: "🎁 免费空投", videos: "🎬 视频教程", ddz: "🃏 不洗牌斗地主", turbine: "一键涡轮", g2048: "2048", snake: "贪吃蛇", tetris: "方块", flappy: "飞鸟", mines: "扫雷", brick: "打砖块", merge: "合成", pet: "宠物" };
   var REF_N = { yt_zh: "📺 YouTube 中文", yt_ko: "📺 YouTube 韩语", yt_en: "📺 YouTube 英语", yt_hant: "📺 YouTube 繁体", x_zh: "𝕏 X/推特 中文", x_ko: "𝕏 X/推特 韩语", x_en: "𝕏 X/推特 英语", tt_zh: "🎵 TikTok 中文", tt_ko: "🎵 TikTok 韩语", tt_en: "🎵 TikTok 英语", debox: "💬 DeBox 裂变", tg: "✈️ Telegram" };
@@ -187,10 +187,10 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
     var sumOf = function (arr, k) { return arr.reduce(function (s, r) { return s + (r[k] || 0); }, 0); };
     // 站长 2026-11-12：「不要毛收入，要统计谷歌账户留存的真实收入，我也不作假」；2026-12-05 升级：全站按功能展示付费人数、笔数与付了多少（含四链聚合/美股闪兑、游戏、房卡、秒到跨链、互助保障池）
     var TK = ["dai", "ail", "lgns", "glgns", "usdt"], MK = { dai: "mDai", ail: "mAil", lgns: "mLgns" };
-    var GK = ["otc", "lpm", "agg", "stocks", "loan", "ddz", "nm", "pool", "mem", "arc", "card", "gale", "pix", "oth", "all", "nmIn", "out", "own"];
+    var GK = ["otc", "cnh", "lpm", "agg", "stocks", "loan", "ddz", "nm", "pool", "mem", "arc", "card", "gale", "pix", "oth", "all", "nmIn", "out", "own", "cnhPrin"];
     var Z = function () { return { dai: 0, ail: 0, lgns: 0, glgns: 0, usdt: 0 }; };
     var Z0 = function () {
-      var o = { sub: {}, cnt: {}, usr: {}, aggTok: {}, aggBy: {}, aggCoins: {}, cardBy: {}, ddzN: 0, memN: 0, usd: 0, othN: 0, ownN: 0, payersN: 0, pinN: 0, pinU: 0, pinDai: 0, covN: 0, covU: 0, covDai: 0, covOps: 0, fastN: 0, fastU: 0, fastDai: 0, otcSwapN: 0, otcSwapU: 0, otcSwapDai: 0, lpmEntries: 0, lpmRecoup: 0, lpmRounds: [], txs: [], k: 0 };
+      var o = { sub: {}, cnt: {}, usr: {}, aggTok: {}, aggBy: {}, aggCoins: {}, cardBy: {}, ddzN: 0, memN: 0, usd: 0, othN: 0, ownN: 0, cnhPrinN: 0, cnhVol: 0, cnhCnh: 0, payersN: 0, pinN: 0, pinU: 0, pinDai: 0, covN: 0, covU: 0, covDai: 0, covOps: 0, fastN: 0, fastU: 0, fastDai: 0, otcSwapN: 0, otcSwapU: 0, otcSwapDai: 0, lpmEntries: 0, lpmRecoup: 0, lpmRounds: [], txs: [], k: 0 };
       GK.forEach(function (g) { o[g] = Z(); });
       return o;
     };
@@ -219,8 +219,9 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
       if (!r.fl || !r.src) return null;
       var f = r.fl || {}, x = r.src || {}, rv = r.rev || {}, g = function (k) { return f[k] || {}; };
       var P = Z0();
-      P.ddzN = g("ddz").n || 0; P.memN = x.memN || 0; P.usd = x.mem || 0; P.ownN = x.oN || 0; P.k = 1;
+      P.ddzN = g("ddz").n || 0; P.memN = x.memN || 0; P.usd = x.mem || 0; P.ownN = x.oN || 0; P.cnhPrinN = x.cnhN || 0; P.k = 1;
       P.own.dai = x.oDai || 0; P.own.ail = x.oAil || 0; P.own.lgns = x.oLgns || 0;
+      P.cnhPrin.dai = x.cnhDai || 0; P.cnhPrin.ail = x.cnhAil || 0; P.cnhPrin.lgns = x.cnhLgns || 0;
       P.payersN = rv.payersN || Math.max(r.takersN || 0, r.nmPayersN || 0, x.memU || 0);
       // 聚合闪兑（币种四链）与 美股闪兑（Anubis 15 只美股）拆开统计
       var ag = rv.agg, ab = (ag && ag.by) || {}, stBox = ab.stocks_anubis;
@@ -270,6 +271,13 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
         P.lpmRecoup = Number(rv.lpm.recoupAil) || 0;
         P.lpmRounds = Array.isArray(rv.lpm.rounds) ? rv.lpm.rounds.slice() : [];
       }
+      if (rv.cnh && ((rv.cnh.feeUsd || 0) > 0 || (rv.cnh.n || 0) > 0)) {
+        P.cnh.dai = Number(rv.cnh.feeUsd) || 0;
+        P.cnt.cnh = Number(rv.cnh.n) || 0;
+        P.usr.cnh = Number(rv.cnh.u) || 0;
+        P.cnhVol = Number(rv.cnh.volUsd) || 0;
+        P.cnhCnh = Number(rv.cnh.cnhTotal) || 0;
+      }
       P.fastN = r.fastN || 0; P.fastU = r.fastPayersN || 0; P.fastDai = r.fastDai || 0;
       if (f.otcSwap) { P.otcSwapN = f.otcSwap.n || 0; P.otcSwapU = f.otcSwap.un || 0; P.otcSwapDai = (f.otcSwap.dai || 0); }
       // 核心大类与笔数/人数
@@ -287,7 +295,7 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
       TK.forEach(function (t) {
         P.otc[t] = g("otc")[t] || 0; P.loan[t] = g("loan")[t] || 0; P.ddz[t] = g("ddz")[t] || 0; P.pool[t] = g("pool")[t] || 0; P.nmIn[t] = g("nm")[t] || 0; P.nm[t] = P.nmIn[t] - P.pool[t];
         P.mem[t] = (MK[t] && x[MK[t]]) || 0; P.out[t] = x[t] || 0; P.pix[t] = pixG[t] || 0; P.oth[t] = P.out[t];
-        P.all[t] = P.otc[t] + P.lpm[t] + P.agg[t] + P.stocks[t] + P.loan[t] + P.ddz[t] + P.nm[t] + P.mem[t] + P.arc[t] + P.card[t] + P.gale[t] + P.pix[t] + P.oth[t];
+        P.all[t] = P.otc[t] + P.cnh[t] + P.lpm[t] + P.agg[t] + P.stocks[t] + P.loan[t] + P.ddz[t] + P.nm[t] + P.mem[t] + P.arc[t] + P.card[t] + P.gale[t] + P.pix[t] + P.oth[t];
       });
       Object.keys(f).forEach(function (k) {
         if (k.indexOf(":") > 0) {
@@ -324,7 +332,7 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
           TK.forEach(function (t) { c[t] += P.sub[k][t]; });
           c.n += P.sub[k].n || 0; c.un += P.sub[k].un || 0;
         });
-        S.ddzN += P.ddzN; S.memN += P.memN; S.usd += P.usd; S.othN += P.othN; S.ownN += P.ownN;
+        S.ddzN += P.ddzN; S.memN += P.memN; S.usd += P.usd; S.othN += P.othN; S.ownN += P.ownN; S.cnhPrinN += P.cnhPrinN || 0; S.cnhVol += P.cnhVol || 0; S.cnhCnh += P.cnhCnh || 0;
         S.payersN += P.payersN; S.pinN += P.pinN; S.pinU += P.pinU; S.pinDai += P.pinDai;
         S.covN += P.covN; S.covU += P.covU; S.covDai += P.covDai; S.covOps += P.covOps;
         S.fastN += P.fastN; S.fastU += P.fastU; S.fastDai += P.fastDai;
@@ -345,11 +353,11 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
     };
     var PXN = j.pxNow || { ail: j.price || 0, lgns: 0, glgns: 0 };
     var conv = function (o, px) { return (o.dai || 0) + (o.usdt || 0) + (o.ail || 0) * px.ail + (o.lgns || 0) * px.lgns + (o.glgns || 0) * (px.glgns || 0); };
-    var CK = ["otc", "lpm", "agg", "stocks", "nm", "loan", "mem", "ddz", "arc", "card", "gale", "pix", "oth"];
-    var CN = { otc: "OTC 手续费", lpm: "🤝 LP 拼车（541）", agg: "🚀 聚合闪兑", stocks: "📈 美股闪兑", nm: "🌐 域名", loan: "🏦 借贷", mem: "👑 会员", ddz: "🃏 斗地主", arc: "🎮 乐园币", card: "🀄 麻将/掼蛋房卡", gale: "⚡ 秒到跨链", pix: "🎨 像素墙", oth: "其它直转" };
-    var SHORT_CN = { otc: "OTC", lpm: "LP拼车", agg: "聚合闪兑", stocks: "美股闪兑", nm: "域名", loan: "借贷", mem: "会员", ddz: "斗地主", arc: "乐园币", card: "房卡", gale: "秒到跨链", pix: "像素墙", oth: "其它" };
+    var CK = ["otc", "cnh", "lpm", "agg", "stocks", "nm", "loan", "mem", "ddz", "arc", "card", "gale", "pix", "oth"];
+    var CN = { otc: "OTC 手续费", cnh: "💴 合规出金（1.7%净费）", lpm: "🤝 LP 拼车（541）", agg: "🚀 聚合闪兑", stocks: "📈 美股闪兑", nm: "🌐 域名", loan: "🏦 借贷", mem: "👑 会员", ddz: "🃏 斗地主", arc: "🎮 乐园币", card: "🀄 麻将/掼蛋房卡", gale: "⚡ 秒到跨链", pix: "🎨 像素墙", oth: "其它直转" };
+    var SHORT_CN = { otc: "OTC", cnh: "合规出金", lpm: "LP拼车", agg: "聚合闪兑", stocks: "美股闪兑", nm: "域名", loan: "借贷", mem: "会员", ddz: "斗地主", arc: "乐园币", card: "房卡", gale: "秒到跨链", pix: "像素墙", oth: "其它" };
     var XK = ["pool", "nmIn", "out"];
-    var SC = { otc: "#7c5cff", lpm: "#0d9488", agg: "#6366f1", stocks: "#059669", nm: "#2fa37a", loan: "#3a8fd9", mem: "#e0a23a", ddz: "#16a34a", arc: "#ec4899", card: "#d97706", gale: "#0284c7", pix: "#8b5cf6", oth: "#9aa3b5" };
+    var SC = { otc: "#7c5cff", cnh: "#ea580c", lpm: "#0d9488", agg: "#6366f1", stocks: "#059669", nm: "#2fa37a", loan: "#3a8fd9", mem: "#e0a23a", ddz: "#16a34a", arc: "#ec4899", card: "#d97706", gale: "#0284c7", pix: "#8b5cf6", oth: "#9aa3b5" };
     var scs = function (k) { return SC[k] ? "background:" + SC[k] + ";" : ""; };
     var PS30 = w30.map(parts), PS7 = PS30.slice(0, 7);
     var dvOf = function (r, P) {
@@ -554,6 +562,10 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
         }).join(" · ") + (arr.length > 6 ? " 等 " + arr.length + " 种" : "") + '</span><span><a href="#/partner/swap">看全部 ›</a></span></p>';
       };
       pushF("otc", "OTC 交易手续费（含 OTC 闪兑）", P.usr.otc, P.cnt.otc, "笔", P.otcSwapN ? "含 OTC 闪兑/扫单 " + P.otcSwapN + " 笔" : "全站盘口 + 闪兑", subRows(P, v, "otc", MKO, MKN));
+      var cnhSubTxt = P.cnhVol > 0
+        ? ("已结汇客户本金 $" + fm(P.cnhVol, 0) + (P.cnhCnh > 0 ? "（实付 ¥" + fm(P.cnhCnh, 0) + "）" : "") + "，本金不计营收，仅计 1.7% 平台净服务费")
+        : "仅计已完结单 1.7% 平台净服务费（客户本金不计入营收）";
+      pushF("cnh", "💴 合规出金（1.7%净费）", P.usr.cnh, P.cnt.cnh, "笔", cnhSubTxt, "");
       var lpmSubTxt = "541 分账平台 10% 净留存" + (P.lpmRecoup > 0.00005 ? "（另回收涡轮成本 " + fm(P.lpmRecoup, 4) + " AiLGNS，未计入净营收）" : "");
       pushF("lpm", "🤝 LP 拼车（541 平台 10%）", 0, P.cnt.lpm, "轮", lpmSubTxt, lpmSubRows(P, v), P.lpmEntries > 0 ? "<b>" + fm(P.lpmEntries, 0) + "</b> 份" : '<span class="muted">—</span>');
       pushF("agg", "🚀 多链聚合闪兑（0.3%）", P.usr.agg, P.cnt.agg, "笔", "Anubis · Base · BSC · 以太坊 · Arbitrum · Polygon", aggSubRows(P) + aggCoinLine("coins"));
@@ -580,6 +592,9 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
       var lpmCumBar = j.lpmTotal && j.lpmTotal.earnedAil > 0
         ? '<div class="ptn-fnote lpm">🤝 <b>LP 拼车累计平台净留存</b>：<b>' + fm(j.lpmTotal.earnedAil, 4) + " AiLGNS</b>" + (PXN.ail > 0 ? "（按现价 ≈ <b>" + fm(j.lpmTotal.earnedAil * PXN.ail, 0) + " DAI</b>）" : "") + " · 共 " + j.lpmTotal.settlesN + " 轮结息" + (j.lpmTotal.recoupedAil > 0 ? " · 另累计回收涡轮成本 " + fm(j.lpmTotal.recoupedAil, 4) + " AiLGNS" : "") + "（存放在官方撮合专户 <code>0x5b49…8389</code>，划回主钱包不重复计算）</div>"
         : "";
+      var cnhLiveBar = j.cnhLive && j.cnhLive.inFlightN > 0
+        ? '<div class="ptn-fnote">💴 <b>合规出金在途未完结</b>：<b>' + j.cnhLive.inFlightN + " 笔</b> · 客户过账本金 <b>$" + fm(j.cnhLive.inFlightVolUsd || j.cnhLive.inFlightDai, 2) + "</b>（本金已从营收剔除；银行打款完成后将计入 1.7% 净费 ≈ <b>" + fm(j.cnhLive.inFlightFeeUsd, 2) + " DAI</b>）</div>"
+        : "";
       var covBar = P.covN > 0 ? '<div class="ptn-fnote cov">🛡 <b>互助保障池（独立资金池，未混入上方主钱包净营收）</b>：' + P.covU + " 人投保 · " + P.covN + " 笔 · 共收保费 <b>" + nn(P.covDai) + " DAI</b>（其中 10% 运营费 ≈ <b>" + nn(P.covOps) + " DAI</b>）</div>" : "";
       var recentTx = P.txs && P.txs.length ? '<details class="ptn-ahist"><summary>⚡ 查看最近 ' + P.txs.length + ' 笔聚合/美股闪兑实单（链上核验）</summary>' + P.txs.slice(0, 15).map(function (t) {
         var exp = t.chain === "base" ? "https://basescan.org/tx/" + t.tx : t.chain === "bsc" ? "https://bscscan.com/tx/" + t.tx : t.chain === "arbitrum" ? "https://arbiscan.io/tx/" + t.tx : t.chain === "polygon" ? "https://polygonscan.com/tx/" + t.tx : t.chain === "ethereum" ? "https://etherscan.io/tx/" + t.tx : "#/scan/" + t.tx;
@@ -594,7 +609,7 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
         '<div class="ptn-fh"><span>项目排名（按当日/周期净营收动态排序）</span><span>人数/份数</span><span>笔/轮</span><span>净营收</span></div>' +
         (rowsF.length ? rowsF.map(function (x, i) { return x.render(i); }).join("") : '<p class="muted" style="padding:10px">该时段暂无付费进账</p>') +
         (zeroNames.length ? '<p class="ptn-fnote">该时段 0 进账（可重点优化）：' + zeroNames.join("、") + "</p>" : "") +
-        lpmCumBar + covBar + recentTx + swapDeepCta;
+        lpmCumBar + cnhLiveBar + covBar + recentTx + swapDeepCta;
     };
     var detail = function (P, o, fills, nmN, extra, allLab, v, isMulti) {
       if (!P || !v) return '<div class="ptn-dd">' + row("收入", "正在从链上补") + extra + "</div>";
@@ -628,6 +643,7 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
         else if (anyTk(P.pool) && big((v.pool || 0) - got, v.pool)) nmSub += '<p class="ptn-sb"><span>转给奖池（哪个池还在补）</span><span>≈ − <b>' + nn((v.pool || 0) - got) + "</b> DAI</span></p>";
       }
       G("otc", "OTC 手续费", "", subRows(P, v, "otc", MKO, MKN));
+      G("cnh", "💴 合规出金（1.7%净费）", P.cnhVol > 0 ? ("已结汇本金 $" + fm(P.cnhVol, 0) + " 不计营收") : "仅计平台净服务费");
       G("lpm", "🤝 LP 拼车（541 平台 10%）", P.lpmRecoup > 0.00005 ? "另回收涡轮 " + fm(P.lpmRecoup, 4) + " AiLGNS" : "", lpmSubRows(P, v));
       G("agg", "🚀 聚合闪兑", tokMapStr(P.aggTok), aggSubRows(P));
       G("stocks", "📈 美股闪兑", "Anubis 15 只美股");
@@ -646,6 +662,7 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
         (P.covN > 0 ? '<p class="ptn-z">🛡 独立互助保障池：' + P.covU + " 人投保 · " + P.covN + " 笔 · 保费 " + nn(P.covDai) + " DAI（其中 10% 运营费 " + nn(P.covOps) + " DAI，未混入主钱包净营收）</p>" : "") +
         (zero.length ? '<p class="ptn-z">没进账的：' + zero.join("、") + "</p>" : "") +
         (anyTk(P.own) ? '<p class="ptn-z">不算收入：站长自己转进来的本金 ' + tk(P.own).replace(/<\/?b>/g, "") + "（" + P.ownN + " 笔）</p>" : "") +
+        (anyTk(P.cnhPrin) ? '<p class="ptn-z">不算收入：CNH 合规出金客户通道本金 ' + tk(P.cnhPrin).replace(/<\/?b>/g, "") + "（" + P.cnhPrinN + " 笔，已自动剔除，仅将完结单 1.7% 服务费计入上方净营收）</p>" : "") +
         '<p class="ptn-g ptn-tt"><span>' + (allLab || "当天净营收合计") + '</span><span>' + amt(P.all, v.all) + real(P.all) + "<small>" + payCntTxt(P, isMulti) + " · 已扣转进奖池，不是钱包余额</small></span></p>" +
         (o ? row("折算用的价", "1 AiLGNS ≈ " + fm(o.px.ail, 0) + " DAI" + (o.px.lgns ? " · 1 LGNS ≈ " + fm(o.px.lgns, 4) + " DAI" : " · LGNS 暂无成交价") + (anyTk({ glgns: P.all.glgns }) ? (o.px.glgns ? " · 1 gLGNS ≈ " + fm(o.px.glgns, 0) + " DAI" + (o.ge ? "（按后来的价估）" : "") : " · gLGNS 暂无成交价") : "") + "<small>" + (o.est ? "没存到当天的价，按后来的价估算" : "当天 OTC 最后一笔成交价") + "</small>") : "") +
         extra + "</div>";
@@ -701,8 +718,8 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
       '<p class="muted ptn-dn">👆 上方「🏆 项目收入排行榜」默认按今日实时收入动态重排，可一键切今天 / 昨天 / 前天 / 近 7 天 / 近 30 天并看名次升降；下方每日列表每行直显当日榜首项目，点开看当天完整排行与真实到账币种。' + (W.est ? "带「估」的日子按后续成交价折算。" : "") + "</p>" +
       (flWait ? '<p class="muted ptn-dn">⏳ 链上历史明细正在自动补扫，大约 ' + flWait + " 分钟补齐，补齐前先显示已有口径数据。</p>" : "") +
       '<details class="ptn-how"><summary>这些数怎么算的（完整口径说明）</summary><p class="muted ptn-dn">净营收 = 链上真实转进收款钱包（<code>0xedb9…1e6</code>，含 Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链）的各功能手续费与付费 + <b>LP 拼车（541 分账）平台 10% 链上结息净留存</b>，减去转给每日预言家奖池 / 极速资金池的客户奖金。它是当天的真实业务收入，不是钱包余额。</p>' +
-      '<p class="muted ptn-dn">各功能口径：① <b>OTC 手续费</b>：Anubis 链 7 个市场（AiLGNS / LGNS / gLGNS / 卡牌 / LP / fLGNS / RM）盘口吃单与 ⚡ OTC 闪兑/一键扫单 1% 吃单费，并按真实吃单钱包去重算付费人数；② <b>🤝 LP 拼车（541 平台 10%）</b>：以链上涡轮解锁结息实证账本 <code>lpmatch:accts / lpmatch:settles</code> 为权威口径，按结算日计入已扣补贴后的平台 10% 净留存 AiLGNS（3.5% 涡轮成本回收仅在明细备注不计入净营收；官方撮合专户 <code>0x5b49…8389</code> 已纳入自家地址名单，后续划回主钱包绝不重复计算）；③ <b>🚀 聚合闪兑 / 📈 美股闪兑</b>：Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链 0.3% 原生路由费，每笔成交经链上回执验真入账（Anubis 同时配链上 UniversalRouter 兜底扫描防漏）；④ <b>🌐 域名</b>：注册 / 续费 / 域名市场 3% / 付费置顶（含每日与极速预言家购票），扣减转入奖池部分为净留存；⑤ <b>🏦 借贷 / 👑 会员 / 🃏 斗地主 2% / 🎮 乐园币 / 🀄 麻将掼蛋房卡 / ⚡ 秒到跨链 0.3% / 🎨 像素墙</b>：全部单独拆分统计人数、笔数与金额，不混在「其它」里；⑥ <b>🛡 互助保障池</b>：客户保费进独立保障池 <code>0xab90…4f1</code>（其中 10% 为运营费），单独展示不混入主钱包净营收。</p>' +
-      '<p class="muted ptn-dn">不算收入的：钱包自己挂单成交货款、自己换币买卖、自己付给自己的手续费、放贷收回本金、撤单退回、站长自己转入本金、LP 拼车涡轮成本回收与专户内部划转。面板约每 5 分钟重算一次。</p></details>';
+      '<p class="muted ptn-dn">各功能口径：① <b>OTC 手续费</b>：Anubis 链 7 个市场（AiLGNS / LGNS / gLGNS / 卡牌 / LP / fLGNS / RM）盘口吃单与 ⚡ OTC 闪兑/一键扫单 1% 吃单费，并按真实吃单钱包去重算付费人数；② <b>💴 合规出金（1.7% 净费）</b>：以 D1 权威账本为准，仅在人民币打款完结（done）时计入平台净服务费（DAI 默认 1.70%，不含 BAXS 0.30% 换汇费），客户转入主钱包的 100% 过账本金已全链路剔除不计入收入；③ <b>🤝 LP 拼车（541 平台 10%）</b>：以链上涡轮解锁结息实证账本 <code>lpmatch:accts / lpmatch:settles</code> 为权威口径，按结算日计入已扣补贴后的平台 10% 净留存 AiLGNS（3.5% 涡轮成本回收仅在明细备注不计入净营收；官方撮合专户 <code>0x5b49…8389</code> 已纳入自家地址名单，后续划回主钱包绝不重复计算）；④ <b>🚀 聚合闪兑 / 📈 美股闪兑</b>：Anubis / Base / BSC / 以太坊 / Arbitrum / Polygon 六链 0.3% 原生路由费，每笔成交经链上回执验真入账（Anubis 同时配链上 UniversalRouter 兜底扫描防漏）；⑤ <b>🌐 域名</b>：注册 / 续费 / 域名市场 3% / 付费置顶（含每日与极速预言家购票），扣减转入奖池部分为净留存；⑥ <b>🏦 借贷 / 👑 会员 / 🃏 斗地主 2% / 🎮 乐园币 / 🀄 麻将掼蛋房卡 / ⚡ 秒到跨链 0.3% / 🎨 像素墙</b>：全部单独拆分统计人数、笔数与金额，不混在「其它」里；⑦ <b>🛡 互助保障池</b>：客户保费进独立保障池 <code>0xab90…4f1</code>（其中 10% 为运营费），单独展示不混入主钱包净营收。</p>' +
+      '<p class="muted ptn-dn">不算收入的：CNH 合规出金客户转入的过账本金、归集合约退回本金、钱包自己挂单成交货款、自己换币买卖、自己付给自己的手续费、放贷收回本金、撤单退回、站长自己转入本金、LP 拼车涡轮成本回收与专户内部划转。面板约每 5 分钟重算一次。</p></details>';
     var b = j.bal.src;
     /* 💼 待分配总览 / 分配比例（合伙人只读视角彻底隐藏个人比例与收益明细，仅站长口令可见分配参考与快捷直转） */
     var trAddr = (j.split && j.split.transit && j.split.transit.a) || "";
@@ -715,8 +732,15 @@ var PARTNER_BUILD = "2026-12-18"; // 2026-12-18 分账隐私模式重构：仅�
             "</span></div>";
         }).join("")
       : "";
+    var cnhResRow = j.split && (j.split.cnhPendingDai > 0 || j.split.cnhPendingAil > 0)
+      ? '<div class="ptn-rr"><span><b>⚠️ 已扣除待归集 CNH 客户本金</b><small>客户刚转入的合规出金本金（' + (j.split.cnhPendingN || 0) + ' 笔），归集机器人即将自动跨链，请勿转往冷钱包</small></span><span class="m">− ' + (j.split.cnhPendingDai > 0 ? fm(j.split.cnhPendingDai, 2) + ' DAI' : '') + (j.split.cnhPendingDai > 0 && j.split.cnhPendingAil > 0 ? ' + ' : '') + (j.split.cnhPendingAil > 0 ? fm(j.split.cnhPendingAil, 4) + ' AiLGNS' : '') + '<small>原钱包余额约 ' + fm(j.split.rawTotal || j.split.total, 0) + ' DAI</small></span></div>'
+      : "";
+    var cnhWarnRow = j.split && j.split.cnhPendingOk === false
+      ? '<div class="ptn-rr"><span><b>⚠️ 待归集 CNH 客户本金核验波动</b><small>D1 或链上节点暂未核全在途归集状态，请稍后刷新后再决定是否转冷钱包</small></span><span class="m">暂勿动用 DAI</span></div>'
+      : "";
     var ratio = '<h3 class="ad-h">' + (j.canWrite ? "💼 分配比例（仅站长可见）" : "💼 待分配总览") + '</h3><div class="ptn-l">' +
-      '<div class="ptn-rr top"><span><b>现在待分配</b><small>谷歌社交账号钱包里的 AiLGNS + DAI</small></span><span class="m">' + (j.split.totalOk === false ? "余额读取波动<small>请点上方实时刷新</small>" : ("≈ " + fm(j.split.total, 0) + " DAI<small>折 " + (j.price ? fm(j.split.total / j.price, 4) : "—") + " AiLGNS</small>")) + "</span></div>" +
+      '<div class="ptn-rr top"><span><b>现在待分配</b><small>谷歌社交账号钱包里的 AiLGNS + DAI' + (j.split && j.split.cnhPendingDai > 0 ? "（已自动扣除待归集 CNH 客户本金）" : "") + '</small></span><span class="m">' + (j.split.totalOk === false ? "余额读取波动<small>请点上方实时刷新</small>" : ("≈ " + fm(j.split.total, 0) + " DAI<small>折 " + (j.price ? fm(j.split.total / j.price, 4) : "—") + " AiLGNS</small>")) + "</span></div>" +
+      cnhResRow + cnhWarnRow +
       ratioPartsHtml +
       '</div><p class="muted ptn-dn">待分配里有 AiLGNS ' + fm(b.ail, 4) + " + DAI " + fm(b.dai + b.pdai, 0) + "（Anubis " + fm(b.dai, 0) + " + Polygon " + fm(b.pdai, 0) + "），按现价 " + fm(j.price, 0) + " 折算，LGNS 不算在内。" +
       (j.canWrite

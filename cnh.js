@@ -3386,10 +3386,10 @@
           '<div class="cnh-sweep-card" id="ca-sweep-box"><div class="cnh-bot-hd"><b>⚡ Anubis DAI → GaleBridge → Bitget 自动跨链归集</b><span class="cnh-st muted">⏳ 正在读取链上合约状态…</span></div></div>' +
 
           '<div class="cnh-akpis">' +
-            '<div><small>真实有效订单</small><b>' + (st.total || 0) + " 笔</b></div>" +
-            '<div><small>待核验 / 待打款</small><b>' + (st.pending || 0) + " 笔</b></div>" +
-            '<div><small>已到账人民币</small><b class="ok">¥' + num(st.doneCnh, 2) + "</b></div>" +
-            '<div><small>当前稳定币折算</small><b class="pri">1 U ≈ ¥' + num(q100.effRate, 4) + "</b></div>" +
+            '<div><small>今日净收入 (1.7%)</small><b class="ok">+$' + num(st.todayFeeUsd || 0, 2) + '</b><small class="muted">' + ((st.todayDone || 0) > 0 ? ('结汇 $' + num(st.todayVolUsd || 0, 0) + ' · ' + st.todayDone + ' 笔') : '今日暂无完结单') + '</small></div>' +
+            '<div><small>累计净收入 (1.7%)</small><b class="ok">+$' + num(st.doneFeeUsd || 0, 2) + '</b><small class="muted">结汇 $' + num(st.doneUsdt || 0, 0) + ' · ¥' + num(st.doneCnh || 0, 2) + ' (' + (st.done || 0) + '笔)</small></div>' +
+            '<div><small>待核验 / 进行中</small><b>' + (st.pending || 0) + ' 笔</b><small class="muted">' + (((st.inFlightVolUsd || st.inFlightDai) || 0) > 0 ? ('在途本金 $' + num(st.inFlightVolUsd || st.inFlightDai, 2) + ' · 预计净费 $' + num(st.inFlightFeeUsd || 0, 2)) : ('真实有效单 ' + (st.total || 0) + ' 笔')) + '</small></div>' +
+            '<div><small>当前稳定币折算</small><b class="pri">1 U ≈ ¥' + num(q100.effRate, 4) + '</b><small class="muted">本金不计营收 · 仅计平台净服务费</small></div>' +
           "</div>" +
 
           '<div class="cnh-asec">' +
@@ -3453,6 +3453,9 @@
                   var sym = o.asset || "USDT";
                   var tokAmt = o.tokenAmt || o.usdt || 0;
                   var estCnh = o.actualCnh > 0 ? o.actualCnh : (q.cnhNet || 0);
+                  var platFee = round2(Number(q.platformFeeUsd || 0) + Number(q.spreadUsd || 0));
+                  var baxsFee = round2(Number(q.baxsCryptoFeeUsd || 0));
+                  var feePct = ((Number(q.platformTotalBps || q.platformFeeBps || 170)) / 100).toFixed(2).replace(/\.00$/, "");
                   return '<div class="cnh-aord">' +
                     '<div class="cnh-aord-hd">' +
                       '<div><b class="mono">' + esc(o.id) + "</b> <span class=\"muted\">" + bjTime(o.createdAt) + "</span>" + (o.chainVerified ? (' <span class="cnh-vtag">✅ 链上已核验 #' + esc(o.chainBlock) + "</span>") : "") + "</div>" +
@@ -3461,6 +3464,7 @@
                     '<div class="cnh-aord-amt">' +
                       '<span>实收 <b>' + fmtTok(tokAmt, sym) + " " + esc(sym) + "</b>（" + esc(o.net === "ANUBIS" ? "Anubis" : o.net) + " · 折合 $" + num(o.usdt, 2) + "）</span>" +
                       '<span>→ 预计打款 <b class="ok">¥' + num(estCnh, 2) + " CNH</b></span>" +
+                      (platFee > 0 ? ('<span>平台净费(' + esc(feePct) + '%) <b class="ok">+$' + num(platFee, 2) + '</b>' + (baxsFee > 0 ? (' · 通道费 $' + num(baxsFee, 2)) : '') + "</span>") : "") +
                       '<span>哈希：' + txLinkHtml(o.net, o.txHash) + "</span>" +
                       (o.baxsRef || o.baxsStatus ? ('<span>BAXS：<b>' + esc(o.baxsRef || "待生成") + "</b>" + (o.baxsStatus ? (" · " + esc(o.baxsStatus)) : "") + "</span>") : "") +
                       (o.visionCheck && o.visionCheck.model ? ('<span>👁 本地视觉双审：' + esc(o.visionCheck.model) + "</span>") : "") +

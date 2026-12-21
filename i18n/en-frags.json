@@ -10478,5 +10478,19 @@
   "对比吃单": "vs Instant",
   "🛡️ 合规出金自动跨链白名单合约（V1）": "🛡️ Compliant Off-Ramp Whitelist Bridge Contract (V1)",
   "🛡️ 合规出金自动跨链白名单合约（V2）": "🛡️ Compliant Off-Ramp Whitelist Bridge Contract (V2)",
-  "⚡ 「Anubis 合规出金人民币」重磅升级 V2 零垫资高并发自动清算合约（AilgnsCnhGaleSweeperV2，网址 https://ailgns.dev）：① 部署开源、无管理员、不可升级、零留存且内置跨版本防重的 V2 白名单清算合约，大幅提升日内大额与高并发连续出金的资金周转效率与到账速度；② 中文账本与「🔑 授权检查」已同步认证该合约为「🛡️ 合规出金自动跨链白名单合约（V2）· 本站合约安全」，透明可查；③ 链上验真到账后即刻进入不可逆实时结汇流程（不支持退回 DAI，如遇银行卡退票请联系客服更换本人名下其它储蓄卡重付人民币）。": "⚡ Anubis Compliant RMB Off-Ramp upgraded to V2 High-Throughput Non-Custodial Whitelist Settlement (AilgnsCnhGaleSweeperV2, https://ailgns.dev): (1) Deployed the open-source, admin-free, non-upgradeable, zero-balance V2 whitelist settlement contract with built-in cross-version replay protection for faster high-volume and large payouts; (2) Verified on AiLGNS Explorer and Approval Check as '🛡️ Compliant Off-Ramp Whitelist Bridge Contract (V2) · Site Contract Safe'; (3) Once DAI arrival is verified on-chain, orders enter irreversible real-time settlement (no DAI refunds; if a bank card bounces, contact support to re-pay to another debit card under your own name)."
+  "⚡ 「Anubis 合规出金人民币」重磅升级 V2 零垫资高并发自动清算合约（AilgnsCnhGaleSweeperV2，网址 https://ailgns.dev）：① 部署开源、无管理员、不可升级、零留存且内置跨版本防重的 V2 白名单清算合约，大幅提升日内大额与高并发连续出金的资金周转效率与到账速度；② 中文账本与「🔑 授权检查」已同步认证该合约为「🛡️ 合规出金自动跨链白名单合约（V2）· 本站合约安全」，透明可查；③ 链上验真到账后即刻进入不可逆实时结汇流程（不支持退回 DAI，如遇银行卡退票请联系客服更换本人名下其它储蓄卡重付人民币）。": "⚡ Anubis Compliant RMB Off-Ramp upgraded to V2 High-Throughput Non-Custodial Whitelist Settlement (AilgnsCnhGaleSweeperV2, https://ailgns.dev): (1) Deployed the open-source, admin-free, non-upgradeable, zero-balance V2 whitelist settlement contract with built-in cross-version replay protection for faster high-volume and large payouts; (2) Verified on AiLGNS Explorer and Approval Check as '🛡️ Compliant Off-Ramp Whitelist Bridge Contract (V2) · Site Contract Safe'; (3) Once DAI arrival is verified on-chain, orders enter irreversible real-time settlement (no DAI refunds; if a bank card bounces, contact support to re-pay to another debit card under your own name).",
+  "💴 合规出金（1.7%净费）": "💴 Compliant Off-Ramp (1.7% Net Fee)",
+  "💴 合规出金（人民币）": "💴 Compliant Off-Ramp (CNY)",
+  "今日净收入 (1.7%)": "Today Net Revenue (1.7%)",
+  "累计净收入 (1.7%)": "Total Net Revenue (1.7%)",
+  "待核验 / 进行中": "Pending / In Progress",
+  "今日暂无完结单": "No completed orders today",
+  "本金不计营收 · 仅计平台净服务费": "Principal excluded · Platform net fee only",
+  "仅计平台净服务费": "Platform net fee only",
+  "⚠️ 已扣除待归集 CNH 客户本金": "⚠️ Pending CNH Client Principal Reserved",
+  "合规出金在途未完结": "In-Flight Compliant Off-Ramp",
+  "（已自动扣除待归集 CNH 客户本金）": " (pending CNH client principal auto-deducted)",
+  " · 通道费 $": " · Rail fee $",
+  "⚠️ 待归集 CNH 客户本金核验波动": "⚠️ Pending CNH Principal Verification Degraded",
+  "暂勿动用 DAI": "Hold DAI"
 }

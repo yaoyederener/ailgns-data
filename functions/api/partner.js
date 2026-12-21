@@ -76,6 +76,11 @@ function sanitizeForPartner(raw) {
     alloc: [],
     split: {
       total: sp.total != null ? sp.total : 0,
+      rawTotal: sp.rawTotal != null ? sp.rawTotal : (sp.total != null ? sp.total : 0),
+      cnhPendingDai: sp.cnhPendingDai != null ? sp.cnhPendingDai : 0,
+      cnhPendingAil: sp.cnhPendingAil != null ? sp.cnhPendingAil : 0,
+      cnhPendingN: sp.cnhPendingN != null ? sp.cnhPendingN : 0,
+      cnhPendingOk: sp.cnhPendingOk !== false,
       totalOk: sp.totalOk,
       parts: [],
       transit: {
@@ -99,6 +104,7 @@ function sanitizeForPartner(raw) {
     ddzLive: src.ddzLive,
     hkUse: src.hkUse,
     lpmTotal: src.lpmTotal,
+    cnhLive: src.cnhLive,
     installs: src.installs,
     plan: src.plan,
     note: src.note,
@@ -165,7 +171,7 @@ export async function onRequestGet(ctx) {
   let out = await kv.get("ptn:res2", "json").catch(() => null);
   const age = out ? (Date.now() - (out.at || 0)) : Infinity;
   // 节流 + 归属 token 短锁（首次冷启动无缓存也遵循锁防并发撞车；KV 锁为尽力节流，底层扫描已独立按块水位幂等防重）
-  const shouldSyncBuild = !out || out.revVer !== 2 || age > 5 * 60e3 || (wantFresh && age > 15e3);
+  const shouldSyncBuild = !out || out.revVer !== 3 || age > 5 * 60e3 || (wantFresh && age > 15e3);
   if (shouldSyncBuild) {
     const locked = await kv.get("ptn:lock").catch(() => null);
     if (locked) {

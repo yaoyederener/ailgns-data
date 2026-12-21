@@ -11,6 +11,7 @@ import { pushInbox } from "../../lib/inbox.js";
 import { alertOwner, jackpotAlert, dailyPoolAlert, fastPoolAlert, walletAlert, mmAlert, nodeAlert, NODE_LAG_BLOCKS, genAlert, GEN_HOUR, hkTrafficAlert, lpmatchAlerts } from "../../lib/alert.js";
 import { LPMATCH, reconcileEntriesWithRefundLedger, reconcileWithPayLedger } from "../../lib/lpmatch.js";
 import { getRefundBlockInfo } from "../../lib/flagged.js";
+import { calcUnsweptCnhPrincipal } from "../../lib/cnh-rev.js";
 
 // 📝 站长待办实时推送（站长 2026-11-10：「带优化功能实时滚动推送给我，按当前运营状况推最紧急的」）
 //    清单（lib/todo.js）一有更新就推一次；另外每天北京时间 8 点推一次当日最紧急 5 条。只推到站长自己的收件箱（+ 开了通知的手机 / 电脑），不发客户
@@ -76,9 +77,45 @@ async function ownerWatch(ctx, kv) {
   try { const o = await get("/api/oracle"); await fire(jackpotAlert(o)); await fire(dailyPoolAlert(o)); } catch (e) { /* 读不到下一轮再看 */ }
   try { await fire(fastPoolAlert(await get("/api/fast"))); } catch (e) { /* 同上 */ }
   try {
-    const call = (m, p) => fetch("https://rpc.anubispace.org", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: m, params: p }), signal: AbortSignal.timeout(10000) }).then((x) => x.json()).then((j) => BigInt(j.result || "0x0"));
-    const [ail, dai, px] = await Promise.all([call("eth_call", [{ to: "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb", data: "0x70a08231" + OWNER.slice(2).padStart(64, "0") }, "latest"]), call("eth_getBalance", [OWNER, "latest"]), prices()]);
-    await fire(walletAlert(Number(ail) / 1e18, Number(dai) / 1e18, px["AiLGNS（Anubis）"] || 0, new Date(Date.now() + 8 * 3600e3).getUTCHours()));
+    const rpcBatch = async (calls) => {
+      for (const u of RPCS) {
+        try {
+          const r = await fetch(u, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(calls), signal: AbortSignal.timeout(4500) });
+          if (!r.ok) continue;
+          const j = await r.json();
+          if (!Array.isArray(j)) continue;
+          const out = {};
+          j.forEach((x) => { if (x && !x.error && x.result !== undefined) out[x.id] = x.result; });
+          if (Object.keys(out).length === calls.length) return out;
+        } catch (e) {}
+      }
+      return {};
+    };
+    // 固定同一确认块高快照读取主钱包余额与 CNH 归集状态，杜绝跨块归集竞态把已转出本金错算成可清余额
+    const bnRes = await rpcBatch([{ jsonrpc: "2.0", id: 0, method: "eth_blockNumber", params: [] }]);
+    const blkHex = typeof bnRes[0] === "string" && /^0x[0-9a-fA-F]+$/.test(bnRes[0]) ? bnRes[0] : null;
+    if (blkHex) {
+      const [balRes, px, cnhUns] = await Promise.all([
+        rpcBatch([
+          { jsonrpc: "2.0", id: 0, method: "eth_call", params: [{ to: "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb", data: "0x70a08231" + OWNER.slice(2).padStart(64, "0") }, blkHex] },
+          // Anubis 链原生 Gas 资产即 DAI（eth_getBalance 与 0x83fd06f0... ERC-20 DAI 预编译逐 wei 恒等，与 CNH 入金 DAI 同口径）
+          { jsonrpc: "2.0", id: 1, method: "eth_getBalance", params: [OWNER, blkHex] }
+        ]),
+        prices(),
+        calcUnsweptCnhPrincipal(ctx.env && ctx.env.CNH_DB, kv, rpcBatch, { blockTag: blkHex, requireBlockTag: true }).catch(() => ({ pendingDai: 0, pendingAil: 0, pendingN: 0, ok: false }))
+      ]);
+      if (typeof balRes[0] === "string" && /^0x[0-9a-fA-F]{64}$/.test(balRes[0]) && typeof balRes[1] === "string" && /^0x[0-9a-fA-F]+$/.test(balRes[1])) {
+        await fire(walletAlert(
+          Number(BigInt(balRes[0])) / 1e18,
+          Number(BigInt(balRes[1])) / 1e18,
+          px["AiLGNS（Anubis）"] || 0,
+          new Date(Date.now() + 8 * 3600e3).getUTCHours(),
+          cnhUns && cnhUns.pendingDai,
+          !!(cnhUns && cnhUns.ok),
+          cnhUns && cnhUns.pendingAil
+        ));
+      }
+    }
   } catch (e) { /* 同上 */ }
   try { await fire(mmAlert(await mmInfo(kv, get))); } catch (e) { /* 同上 */ }
   try { await fire(nodeAlert(await nodeInfo(kv))); } catch (e) { /* 同上 */ }

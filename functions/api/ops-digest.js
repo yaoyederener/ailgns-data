@@ -27,10 +27,18 @@ const LAB_TREASURY = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
 
 const TK = ["dai", "usdt", "ail", "lgns", "glgns"];
 const MK = { dai: "mDai", ail: "mAil", lgns: "mLgns" };
-const AGO = ["coins_anubis", "coins_base", "coins_bsc", "coins_eth", "coins_arb", "coins_pol"];
-const CK = ["otc", "lpm", "agg", "stocks", "nm", "loan", "mem", "ddz", "arc", "card", "gale", "pix", "oth"];
+const AGO = [
+  ["coins_anubis"],
+  ["coins_base"],
+  ["coins_bsc"],
+  ["coins_ethereum", "coins_eth"],
+  ["coins_arbitrum", "coins_arb"],
+  ["coins_polygon", "coins_pol"],
+];
+const CK = ["otc", "cnh", "lpm", "agg", "stocks", "nm", "loan", "mem", "ddz", "arc", "card", "gale", "pix", "oth"];
 const CN = {
   otc: "OTC 手续费",
+  cnh: "合规出金(1.7%)",
   lpm: "LP 拼车(541)",
   agg: "聚合闪兑",
   stocks: "美股闪兑",
@@ -46,6 +54,7 @@ const CN = {
 };
 const PROD_N = {
   otc: "OTC·AiLGNS",
+  cnh: "合规出金(人民币)",
   otclgns: "OTC·LGNS",
   otcglgns: "OTC·gLGNS",
   otcplgns: "OTC·Polygon",
@@ -144,7 +153,7 @@ async function verifyGrowthSig(bytes, sig) {
   }
 }
 
-// 严格复刻 partner.js 13 大项目真实净留存营收计算口径（含 LP 拼车 541 平台 10%）
+// 严格复刻 partner.js 14 大项目真实净留存营收计算口径（含 CNH 合规出金 1.7% 净费、LP 拼车 541 平台 10%）
 function computeRowParts(r) {
   if (!r || !r.fl || !r.src) return null;
   const f = r.fl || {};
@@ -153,7 +162,7 @@ function computeRowParts(r) {
   const g = (k) => f[k] || {};
   const z = () => ({ dai: 0, usdt: 0, ail: 0, lgns: 0, glgns: 0 });
   const P = {
-    otc: z(), lpm: z(), agg: z(), stocks: z(), nm: z(), loan: z(), mem: z(),
+    otc: z(), cnh: z(), lpm: z(), agg: z(), stocks: z(), nm: z(), loan: z(), mem: z(),
     ddz: z(), arc: z(), card: z(), gale: z(), pix: z(), oth: z(), pool: z(), nmIn: z(), all: z(),
     cnt: {},
     payersN: Number(rv.payersN) || Math.max(Number(r.takersN) || 0, Number(r.nmPayersN) || 0, Number(x.memU) || 0),
@@ -167,9 +176,9 @@ function computeRowParts(r) {
   const stN = (stBox && Number(stBox.n)) || 0;
   let coinsUsd = 0;
   let coinsN = 0;
-  for (const ck of AGO) {
-    const bx = ab[ck];
-    if (bx && (Number(bx.n) > 0 || Number(bx.usd) > 0)) {
+  for (const aliases of AGO) {
+    const bx = aliases.map((ck) => ab[ck]).find((x) => x && (Number(x.n) > 0 || Number(x.usd) > 0));
+    if (bx) {
       coinsUsd += Number(bx.usd) || 0;
       coinsN += Number(bx.n) || 0;
     }
@@ -218,6 +227,10 @@ function computeRowParts(r) {
     P.cnt.lpm = Number(rv.lpm.n) || 0;
     P.lpmEntries = Number(rv.lpm.entries) || 0;
   }
+  if (rv.cnh && ((Number(rv.cnh.feeUsd) || 0) > 0 || (Number(rv.cnh.n) || 0) > 0)) {
+    P.cnh.dai = Number(rv.cnh.feeUsd) || 0;
+    P.cnt.cnh = Number(rv.cnh.n) || 0;
+  }
 
   P.cnt.otc = Number(g("otc").n) || Number(r.fills) || 0;
   P.cnt.agg = coinsN;
@@ -241,7 +254,7 @@ function computeRowParts(r) {
     P.pix[t] = Number(pixG[t]) || 0;
     P.oth[t] = Number(x[t]) || 0;
     P.all[t] =
-      P.otc[t] + P.lpm[t] + P.agg[t] + P.stocks[t] + P.loan[t] + P.ddz[t] +
+      P.otc[t] + P.cnh[t] + P.lpm[t] + P.agg[t] + P.stocks[t] + P.loan[t] + P.ddz[t] +
       P.nm[t] + P.mem[t] + P.arc[t] + P.card[t] + P.gale[t] + P.pix[t] + P.oth[t];
   }
   return P;
@@ -391,6 +404,7 @@ function extractTreasurySnapshot(admRes, ptnRes) {
     gasDai: r2(pick(hit && hit.gas, 0)),
     ailgns: r4(pick(hit && hit.ail, ptnSrc.ail)),
     lgns: r2(pick(hit && hit.lgns, ptnSrc.lgns)),
+    cnhPendingDai: r2(pick(ptnRes && ptnRes.split && ptnRes.split.cnhPendingDai, 0)),
     poolValueUsd: r2(pick(ptnRes && ptnRes.pool && ptnRes.pool.value, 0)),
     ailPrice: r4(pick(ptnRes && ptnRes.price, ptnRes && ptnRes.pxNow && ptnRes.pxNow.ail)),
   };
@@ -563,8 +577,8 @@ export async function onRequest({ request, env }) {
     const risks = asArr(ptnRes && ptnRes.risks)
       .slice(0, 8)
       .map((x) => ({
-        lv: cut((x && x.lv) || "info", 16),
-        title: cut((x && (x.t || x.title || x.msg)) || "", 120),
+        lv: cut((x && (x.level || x.lv)) || "info", 16),
+        title: cut((x && (x.title || x.t || x.msg)) || "", 120),
       }))
       .filter((x) => x.title);
 

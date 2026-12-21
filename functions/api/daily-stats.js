@@ -7,6 +7,7 @@ import { sendDebox } from "../../lib/debox.js";
 import { bjDay, counts } from "../../lib/stats.js";
 import { keccak256 } from "../../lib/evmsig.js";
 import { FAST_START, FAST_REG_TOPIC, fastPaid } from "../../lib/fast.js";
+import { CNH_SWEEPER_V1, CNH_SWEEPER_V2, CNH_SWEEPERS, lookupCnhAnubisTxs } from "../../lib/cnh-rev.js";
 
 const OPS_GROUP = "uqw6tsqb"; // 内部运营群（不要和行情群 oes8etcm、fvg4wksw 混用）
 const ENABLED = false; // 2026-11-07 站长：内部群先暂停汇总通报，改在工单后台「📊 数据」看（数据照常记）
@@ -32,12 +33,12 @@ const PAY_TOKENS = { // 会员费能用的币
   anubis: { "0x4d1d808a081fdac440703b3765fc61f8028c06b8": ["LGNS", 9], "0x256edb652db43e721ec6a12b6b51b6967d3bb8cb": ["AiLGNS", 18], "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14": ["DAI", 18] },
   polygon: { "0x8f3cf7ad23cd3cadbd9735aff958023239c6a063": ["DAI", 18], "0xeb51d9a39ad5eef215dc0bf39a8821ff804a0f01": ["LGNS", 9] }
 };
-// 合约转进原收款钱包的是 OTC 手续费、像素墙收入、做市队列手续费，不是会员费
+// 合约转进原收款钱包的是 OTC 手续费、像素墙收入、做市队列手续费、CNH 归集合约退回，不是会员费
 const SPLIT_Q = "0xf0bbdc646977dbfef6d693227b7893283eba820d", SPLIT_Q_DEPLOY = 20950446;
 const SPLIT_CHUNK_FILLED = "0xc1ae5d3b93b68d724336547dd119d2190f23b28f41a429335dc5fc3edbb5c774";
 const GLGNS_MM = "0x7f2bcee23a684600da73b668cfaa7c0efe01a25b", GLGNS_MM_DEPLOY = 21086915;
 const GLGNS_MM_TRADE = "0x4e8d2aa8b8af68eeba4424d2fd548da4c532fc401041dcf176921313ebf54db6";
-const NOT_MEMBER = new Set([...MARKETS.map((m) => m.otc), SPLIT_Q, GLGNS_MM, "0xdee883146124ab29cd36939c6daf46576e6f681b", "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c", "0x2b0ab121d60f823fffc4cef75af26055df388e2b"]);
+const NOT_MEMBER = new Set([...MARKETS.map((m) => m.otc), SPLIT_Q, GLGNS_MM, CNH_SWEEPER_V1, CNH_SWEEPER_V2, "0xdee883146124ab29cd36939c6daf46576e6f681b", "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c", "0x2b0ab121d60f823fffc4cef75af26055df388e2b"]);
 const CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff"; // Created(id, maker, sellAilgns, give, want, expiry)
 // 卡牌托管合约：Created(id, maker, sell, tokenId, price, expiry)、Filled(id, taker, tokenId, price, fee)
 const NFT_CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff", NFT_FILLED = "0xdef4cdb91e8c5e2777b0bf9645ce2c7e0b64a3b3fb94e37c6d78cde1043f80cb";
@@ -78,15 +79,15 @@ export async function onRequestGet(ctx) {
   // 日报预览只给自己人看（带 BACKUP_KEY），统计不公开，只发内部群
   if (dry) {
     if (!ctx.env.BACKUP_KEY || url.searchParams.get("key") !== ctx.env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
-    return Response.json({ text: await report(kv, url.searchParams.get("day") || yesterday) }, { headers: { "cache-control": "no-store" } });
+    return Response.json({ text: await report(ctx.env, kv, url.searchParams.get("day") || yesterday) }, { headers: { "cache-control": "no-store" } });
   }
 
-  const scan = await catchUp(kv).catch((e) => ({ behind: true, error: String((e && e.stack) || e).slice(0, 400) }));
+  const scan = await catchUp(ctx.env, kv).catch((e) => ({ behind: true, error: String((e && e.stack) || e).slice(0, 400) }));
   let sent = null, err = null;
   const hour = new Date(Date.now() + 8 * 3600e3).getUTCHours();
   if (ENABLED && yesterday >= FIRST_DAY && hour >= SEND_HOUR && !scan.behind && (await kv.get("st:sent")) !== yesterday) {
     try {
-      if (!SKIP_DAYS.includes(yesterday)) await sendDebox(ctx.env, OPS_GROUP, await report(kv, yesterday), "group");
+      if (!SKIP_DAYS.includes(yesterday)) await sendDebox(ctx.env, OPS_GROUP, await report(ctx.env, kv, yesterday), "group");
       await kv.put("st:sent", yesterday);
       sent = yesterday;
     } catch (e) { err = String(e.message || e).slice(0, 200); }
@@ -95,7 +96,8 @@ export async function onRequestGet(ctx) {
 }
 
 // ---------- 读链：挂单、成交、会员付款，按北京日期记 ----------
-async function catchUp(kv) {
+async function catchUp(env, kv) {
+  const db = (env && env.CNH_DB) || null;
   let budget = BUDGET;
   const rpc = async (chain, method, params) => {
     const list = CHAINS[chain].rpcs;
@@ -140,7 +142,10 @@ async function catchUp(kv) {
       const to = Math.min(latest[chain], from + CHAINS[chain].span - 1);
       const logs = (await rpc(chain, "eth_getLogs", [{ ...query, fromBlock: "0x" + from.toString(16), toBlock: "0x" + to.toString(16) }]))
         .sort((a, b) => parseInt(a.blockNumber, 16) - parseInt(b.blockNumber, 16) || parseInt(a.logIndex, 16) - parseInt(b.logIndex, 16));
-      if (pre) pre(logs);
+      if (pre) {
+        const preOk = await pre(logs);
+        if (preOk === false) break; // 前置核验未完整（如 D1 瞬时抖动）：中止推进游标，留待下一轮重试
+      }
       // 日志多的时候不一条条查区块时间：读这一段首尾两个区块的时间按比例估（Anubis 约 1 秒一块，误差几秒），省节点请求
       const need = [...new Set(logs.map((l) => parseInt(l.blockNumber, 16)))].filter((b) => !ts[chain + b]);
       if (need.length > 4 && budget > 4) {
@@ -217,15 +222,29 @@ async function catchUp(kv) {
     if (!mm.takers) mm.takers = [];
     if (!mm.takers.includes(trader) && mm.takers.length < 2000) mm.takers.push(trader);
   });
-  // 会员付款：转进原收款钱包的会员费币（第一次从大约一天前开始读）
+  // 会员付款：转进原收款钱包的会员费币（自动排除 CNH 合规出金客户通道本金，防 300 万美金/日流水撑爆 st:d.pays 并污染会员付款统计）
   for (const [chain, toks] of Object.entries(PAY_TOKENS)) {
     const k = "pay_" + chain, back = chain === "polygon" ? 45000 : 50000;
+    let cnhSkipTx = new Set();
     await walk(k, chain, latest[chain] - back, { address: Object.keys(toks), topics: [TRANSFER, null, pad(RECEIVER)] }, async (l, d) => {
-      const from = "0x" + l.topics[1].slice(26);
+      const from = ("0x" + l.topics[1].slice(26)).toLowerCase();
       if (NOT_MEMBER.has(from)) return;
+      const txLow = String(l.transactionHash || "").toLowerCase();
+      if (chain === "anubis" && cnhSkipTx.has(txLow)) return;
       const [sym, dec] = toks[l.address.toLowerCase()];
       if (!d.pays.some((p) => p.tx === l.transactionHash)) d.pays.push({ from, sym, chain, amt: Number(BigInt(l.data)) / 10 ** dec, tx: l.transactionHash });
-    });
+    }, chain === "anubis" ? async (logs) => {
+      const cand = [];
+      for (const l of logs) {
+        const from = ("0x" + l.topics[1].slice(26)).toLowerCase();
+        if (!NOT_MEMBER.has(from) && l.transactionHash) cand.push(l.transactionHash);
+      }
+      if (!cand.length) { cnhSkipTx = new Set(); return true; }
+      const res = await lookupCnhAnubisTxs(db, kv, cand).catch(() => ({ matched: new Set(), complete: false }));
+      if (!res.complete) return false;
+      cnhSkipTx = res.matched || new Set();
+      return true;
+    } : null);
   }
   // 域名收入：Paid 按 DAI 价值记；LGNS 转进分账合约、但同一笔交易里没有 Paid 的，是「补税差」
   let paidTx = new Set(), fastSet = new Set(); // fastSet：极速预言家的票款（上线后新注册的纯数字 .ailgns），单独记在 nm.fast，不进每日奖池
@@ -267,7 +286,8 @@ async function appTotal(kv, day) {
 }
 
 // ---------- 日报文字 ----------
-async function report(kv, day) {
+async function report(env, kv, day) {
+  const db = (env && env.CNH_DB) || null;
   const [d0, c, tot, vip, apps] = await Promise.all([kv.get("st:d:" + day, "json"), counts(kv, day), kv.get("st:tot", "json"), kv.get("st:v:" + day, "json"), appTotal(kv, day)]);
   const d = d0 || emptyDay(), t = tot || { orders: 0, orderDai: 0, fills: 0, fillDai: 0 };
   const [y, mo, da] = day.split("-").map(Number);
@@ -285,11 +305,21 @@ async function report(kv, day) {
     if (x && (x.orders || x.fills)) lines.push(`  ${m.name}：挂单 ${x.orders} 张 ${money(x.orderDai)} DAI · 成交 ${x.fills} 笔 ${money(x.fillDai)} DAI`);
   }
   lines.push(`· 累计总成交：${money(t.fillDai)} DAI（${t.fills} 笔）`, `· 累计总挂单：${t.orders} 张`, "");
-  // 会员付款、赠送 VIP 只报数量，不列地址
+  // 会员付款、赠送 VIP 只报数量，不列地址（过滤历史 CNH 客户本金转账与 V1/V2 Sweeper 退回本金）
+  const anubisTxs = (d.pays || []).filter((p) => p && p.chain === "anubis" && p.tx && !CNH_SWEEPERS.has(String(p.from || "").toLowerCase())).map((p) => p.tx);
+  const cnhRes = anubisTxs.length ? await lookupCnhAnubisTxs(db, kv, anubisTxs).catch(() => ({ matched: new Set(), complete: false })) : { matched: new Set(), complete: true };
+  const realPays = (d.pays || []).filter((p) => {
+    if (!p) return false;
+    if (p.chain === "anubis") {
+      if (CNH_SWEEPERS.has(String(p.from || "").toLowerCase())) return false;
+      if (p.tx && cnhRes.matched.has(String(p.tx).toLowerCase())) return false;
+    }
+    return true;
+  });
   const bySym = {};
-  for (const p of d.pays) bySym[p.sym] = (bySym[p.sym] || 0) + p.amt;
+  for (const p of realPays) bySym[p.sym] = (bySym[p.sym] || 0) + p.amt;
   const paySum = Object.entries(bySym).map(([s, a]) => `${amt(a)} ${s}`).join(" + ");
-  lines.push(`👑 会员付款：${d.pays.length} 笔` + (paySum ? `，共 ${paySum}` : ""));
+  lines.push(`👑 会员付款：${realPays.length} 笔` + (paySum ? `，共 ${paySum}` : "") + (cnhRes.complete === false ? "（注：CNH 本金核验短暂波动，请稍后复核）" : ""));
   lines.push(`🎁 OTC 成交赠送初级 VIP：${(vip || []).length} 个`);
   // 域名收入（注册 + 续费，按付款时的 DAI 价值；站长自己注册的不算）
   const nm = d.nm || { n: 0, dai: 0, tok: {}, top: 0 }, tn = t.nm || { n: 0, dai: 0, tok: {}, top: 0 };
