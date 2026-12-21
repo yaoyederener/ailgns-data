@@ -1,21 +1,22 @@
-// 📝 待办页 #/todo + 🧪 开发中… #/labs + 📣 发站内信 #/notify（内部，和工单后台同一个口令）
+// 🧭 站长统一后台总控台 #/admin + 📝 待办页 #/todo + 🧪 开发中… #/labs + 📣 发站内信 #/notify（内部，和工单后台同一个口令）
 (function () {
   var A = window.AIL;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function key() { try { return localStorage.getItem("fbKey") || localStorage.getItem("ptnKey") || ""; } catch (e) { return ""; } }
-  function clearBadKey() { try { localStorage.removeItem("fbKey"); } catch (e) {} }
+  function clearBadKey() { try { localStorage.removeItem("fbKey"); localStorage.removeItem("ptnKey"); } catch (e) {} }
   function tm(t) { var x = new Date(t + 8 * 3600e3); return (x.getUTCMonth() + 1) + "/" + x.getUTCDate() + " " + String(x.getUTCHours()).padStart(2, "0") + ":" + String(x.getUTCMinutes()).padStart(2, "0"); }
   var LV = { red: "🔴", yellow: "🟡", green: "🟢" };
   function login(rid, msg) {
     var h = location.hash || "";
-    var title = h.indexOf("#/notify") === 0 ? "📣 发站内信" : h.indexOf("#/labs") === 0 ? "🧪 开发中…" : "📝 待办";
-    A.app.innerHTML = '<section class="card ptn-login"><h2>' + title + '</h2><p class="muted">和工单后台同一个口令。</p>' + (msg ? '<p class="nm-bad">' + esc(msg) + "</p>" : "") +
+    var title = h.indexOf("#/admin") === 0 ? "🧭 站长后台总控台" : h.indexOf("#/notify") === 0 ? "📣 发站内信" : h.indexOf("#/labs") === 0 ? "🧪 开发中…" : "📝 待办";
+    A.app.innerHTML = '<section class="card ptn-login" data-nolang="1"><h2>' + title + '</h2><p class="muted">输入一次站长后台口令，全站 21 个后台免重复登录互通。</p>' + (msg ? '<p class="nm-bad">' + esc(msg) + "</p>" : "") +
       '<input id="ops-k" type="password" placeholder="口令" autocomplete="current-password"><button type="button" class="nm-go" id="ops-go">进入</button></section>';
     var go = document.getElementById("ops-go"), inp = document.getElementById("ops-k");
     go.onclick = function () {
       var v = inp.value.trim(); if (!v) return;
-      try { localStorage.setItem("fbKey", v); } catch (e) {}
-      if (location.hash.indexOf("#/notify") === 0) A.pages.notify(rid);
+      try { localStorage.setItem("fbKey", v); localStorage.setItem("ptnKey", v); } catch (e) {}
+      if (location.hash.indexOf("#/admin") === 0) A.pages.admin(rid);
+      else if (location.hash.indexOf("#/notify") === 0) A.pages.notify(rid);
       else if (location.hash.indexOf("#/labs") === 0) A.pages.labs(rid);
       else A.pages.todo(rid);
     };
@@ -274,5 +275,219 @@
         document.getElementById("ntf-log").innerHTML = logHtml(j.log);
       }, function (e) { b.disabled = false; st.textContent = "❌ 发送失败：" + (e.message || e); });
     };
+  };
+
+  // 🧭 站长统一后台总控台（#/admin）：LP拼车 + CNY出金 + 空投/派对奖池 + 全站所有后台一屏直达
+  var HUB_SECTIONS = [
+    {
+      title: "💰 核心业务与奖池后台",
+      sub: "最常用 4 大核心业务台 · 实时状态直显",
+      cols: 2,
+      items: [
+        { id: "lpmatch", icon: "🤝", name: "LP 拼车专户后台", href: "#/lpmatch/admin", route: "#/lpmatch/admin", desc: "开期管理、单币撮合发车、发车前退款核验、每 3 天 541 分红与到期退本。", live: 1 },
+        { id: "cnh", icon: "💴", name: "CNY 合规出金后台", href: "#/cnh/admin", route: "#/cnh/admin", desc: "Anubis DAI 结汇订单履约、7×24 自动打款引擎监控与急停、净收入统计、跨链归集。", live: 1 },
+        { id: "lucky", icon: "🎲", name: "幸运随机空投奖池后台", href: "#/lucky/admin", route: "#/lucky/admin", desc: "统一奖池 0xf1a8…a6c2 余额监控、手动/自动开奖、大额锦鲤领奖截图复核放行。", live: 1 },
+        { id: "party", icon: "🎉", name: "随机派对奖池后台", href: "#/party/admin", route: "#/party/admin", desc: "双托管奖池链上余额、每晚 22:00 自动开奖守护进程监控与顶部公告配置。", live: 1 }
+      ]
+    },
+    {
+      title: "🛡️ 运营审核与安全风控",
+      sub: "客服工单、被盗抢回、站内私信与渠道配置",
+      cols: 2,
+      items: [
+        { id: "feedback", icon: "📮", name: "客服工单后台", href: "#/feedback/admin", route: "#/feedback/admin", desc: "客户工单回复、AI 自动分诊、每日预言家神算子领奖审核、音频/视频工单查看。", live: 1 },
+        { id: "rescue", icon: "🛡️", name: "被盗资产抢回控制台", href: "#/rescue/admin", route: "#/rescue/admin", desc: "V4 永动金库监控、多案自动抢回守护进程状态、客户授权案件管理。" },
+        { id: "notify", icon: "📣", name: "站长发站内信", href: "#/notify", route: "#/notify", desc: "向指定钱包地址或全体认证 OTC 商户定向推送站内信与弹窗通知。" },
+        { id: "offramp", icon: "💳", name: "全球消费卡配置台", href: "#/offramp/admin", route: "#/offramp/admin", desc: "配置 RedotPay / BiyaPay 返佣链接、Transak 参数与大额通道状态。" }
+      ]
+    },
+    {
+      title: "📊 数据报表与流量增长",
+      sub: "营收总盘、全链闪兑流水、推广归因与三站 AI/SEO 流量",
+      cols: 2,
+      items: [
+        { id: "partner", icon: "📊", name: "数据面板（总览）", href: "#/partner", route: "#/partner", desc: "全站手续费收入、OTC/域名/借贷/会员实时业绩、日/周/月趋势与合伙人看板。" },
+        { id: "swap", icon: "⚡", name: "闪兑深度报表", href: "#/partner/swap", route: "#/partner/swap", desc: "6 链聚合闪兑、美股闪兑与 OTC 闪兑逐笔链上回执成交额与实收手续费。" },
+        { id: "growth", icon: "🚀", name: "流量推广计划", href: "#/partner/growth", route: "#/partner/growth", desc: "渠道推广链接（?from=）转化追踪、获客漏斗与增长排期。" },
+        { id: "aireport", icon: "📈", name: "三站 AI · SEO 增长驾驶舱", href: "https://ailgns.dev/admin/ai-report/", route: "/admin/ai-report/", desc: "ailgns.dev · anubispulse.com · lgnswiki.org 三站 AI 搜索流量与四池关键词监控。", ext: 1 }
+      ]
+    },
+    {
+      title: "🛠 内容维护与内部工具",
+      sub: "全站实时盘口、套利监控、素材上传与站长备忘",
+      cols: 4,
+      items: [
+        { id: "orders", icon: "📋", name: "全站订单监控", href: "#/orders", route: "#/orders", desc: "一屏查看全市场 OTC 挂单、域名挂单与最新成交。" },
+        { id: "arb", icon: "🤖", name: "套利做市监控", href: "#/arb", route: "#/arb", desc: "EVM 差价套利钱包余额、净利与两腿成交记录。" },
+        { id: "videos", icon: "🎬", name: "视频教程管理", href: "#/videos/admin", route: "#/videos/admin", desc: "上传、排序、修改操作教程与每日社区会议视频。" },
+        { id: "posters", icon: "🖼", name: "宣传海报管理", href: "#/posters/admin", route: "#/posters/admin", desc: "上传、排序、替换各板块推广海报与二维码。" },
+        { id: "updates", icon: "🆕", name: "更新日志管理", href: "#/updates", route: "#/updates", desc: "查看与记录平台功能更新历史（同步喂给 AI 客服）。" },
+        { id: "labs", icon: "🧪", name: "开发中… 审核台", href: "#/labs", route: "#/labs", desc: "内测新功能预览与放行上线前台审核清单。" },
+        { id: "todo", icon: "📝", name: "站长待办与风险", href: "#/todo", route: "#/todo", desc: "每日紧急风险巡检滚动条、待办清单与安全备忘。" },
+        { id: "med", icon: "💊", name: "吃药打卡", href: "#/med", route: "#/med", desc: "站长每日定时服药记录与提醒。" }
+      ]
+    }
+  ];
+
+  function fmtMoney(v, d) {
+    var n = Number(v || 0);
+    if (!isFinite(n)) return "0";
+    return n.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: d == null ? 2 : d });
+  }
+
+  A.pages.admin = function (rid) {
+    var k = key();
+    if (!k) return login(rid);
+    try { localStorage.setItem("fbKey", k); localStorage.setItem("ptnKey", k); } catch (e) {}
+
+    var renderHub = function () {
+      var sectionsHtml = HUB_SECTIONS.map(function (sec) {
+        return '<div class="adm-sec">' +
+          '<div class="adm-sec-hd"><h3>' + esc(sec.title) + '</h3><span class="muted">' + esc(sec.sub) + "</span></div>" +
+          '<div class="adm-grid c' + sec.cols + '">' +
+            sec.items.map(function (it) {
+              var ext = it.ext ? ' target="_blank" rel="noopener"' : "";
+              return '<a href="' + esc(it.href) + '" class="adm-card' + (it.live ? " has-live" : "") + '" data-hub="' + esc(it.id) + '"' + ext + ">" +
+                '<div class="adm-c-top">' +
+                  '<span class="adm-c-ic">' + it.icon + "</span>" +
+                  '<div class="adm-c-ti"><b>' + esc(it.name) + (it.ext ? ' <small class="adm-ext">↗</small>' : "") + '</b><code class="adm-route">' + esc(it.route) + "</code></div>" +
+                  '<span class="adm-badge" id="hub-bd-' + esc(it.id) + '" hidden></span>' +
+                "</div>" +
+                '<p class="adm-c-desc">' + esc(it.desc) + "</p>" +
+                (it.live ? '<div class="adm-c-live" id="hub-lv-' + esc(it.id) + '">⏳ 正在同步实时状态…</div>' : "") +
+                '<span class="adm-c-go">进入管理 →</span>' +
+              "</a>";
+            }).join("") +
+          "</div>" +
+        "</div>";
+      }).join("");
+
+      A.app.innerHTML =
+        '<section class="card ops adm-hub" data-nolang="1">' +
+          '<div class="adm-hd">' +
+            '<div><h2>🧭 站长后台总控台 <small class="adm-pill">全站 21 个后台合一</small></h2>' +
+            '<p class="muted adm-sub">收藏这一个入口（<code>https://ailgns.dev/#/admin</code>）即可一键进入 LP 拼车、CNY 出金、空投/派对奖池及全部后台，免重复输口令。</p></div>' +
+            '<div class="adm-hd-acts">' +
+              '<button type="button" class="lab-btn pri" id="hub-ref">🔄 刷新实时状态</button>' +
+              '<button type="button" class="lab-btn" id="hub-cp">📋 复制总控台网址</button>' +
+              '<button type="button" class="lab-btn" id="hub-out">🔒 退出</button>' +
+            "</div>" +
+          "</div>" +
+          nav("admin") +
+          sectionsHtml +
+        "</section>";
+
+      var setLive = function (id, html, tone, badgeText, badgeTone) {
+        var el = document.getElementById("hub-lv-" + id);
+        if (el) {
+          el.className = "adm-c-live" + (tone ? " " + tone : "");
+          el.innerHTML = html;
+        }
+        var bd = document.getElementById("hub-bd-" + id);
+        if (bd) {
+          if (badgeText) {
+            bd.textContent = badgeText;
+            bd.className = "adm-badge" + (badgeTone ? " " + badgeTone : "");
+            bd.hidden = false;
+          } else {
+            bd.hidden = true;
+          }
+        }
+      };
+
+      var loadLive = function () {
+        // 1) LP 拼车实时状态
+        fetch("/api/lpmatch?_t=" + Date.now(), { cache: "no-store", headers: { "x-key": k } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!A.isCurrent(rid)) return;
+            var st = (d && d.stats) || {}, v = (d && d.chain && d.chain.vault) || {};
+            var ob = Number(st.openBatches || 0), ab = Number(st.activeBatches || 0);
+            var pendRf = Array.isArray(d && d.refunds) ? d.refunds.filter(function (x) { return x && (x.status === "pending" || x.status === "requested"); }).length : 0;
+            var txt = "拼车 <b>" + ob + "</b> 期 · 生息 <b>" + ab + "</b> 期 · 专户 <b>" + fmtMoney(v.ailBal, 3) + " AiLGNS</b> / <b>" + fmtMoney(v.daiBal, 1) + " DAI</b>";
+            if (pendRf > 0) setLive("lpmatch", "⚠️ 待处理退款 <b>" + pendRf + "</b> 笔 · " + txt, "warn", "待退款 " + pendRf, "warn");
+            else setLive("lpmatch", "🟢 " + txt, "ok", (ob + ab) > 0 ? "运行中" : "", "ok");
+          }).catch(function () { if (A.isCurrent(rid)) setLive("lpmatch", "点击直接进入 LP 拼车专户后台查看", ""); });
+
+        // 2) CNY 合规出金实时状态
+        fetch("/api/cnh?admin=1&_t=" + Date.now(), { cache: "no-store", headers: { "x-key": k } })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!A.isCurrent(rid)) return;
+            if (!d || !d.ok) { setLive("cnh", "点击进入查看 CNY 出金订单", ""); return; }
+            var st = d.stats || {}, bot = d.botState || {};
+            var pend = Number(st.pending || 0);
+            var age = bot.updatedAt ? Math.max(0, Math.round((Number(d.now || Date.now()) - Number(bot.updatedAt)) / 1000)) : -1;
+            var botSt = bot.circuitOpen ? "🛑 已熔断" : bot.pausedByAdmin ? "⏸ 已暂停" : (age >= 0 && age <= 300 ? "🟢 自动引擎在线" : "⚪ 引擎离线");
+            var tone = bot.circuitOpen ? "bad" : (pend > 0 ? "warn" : "ok");
+            var bTxt = bot.circuitOpen ? "已熔断" : (pend > 0 ? "待处理 " + pend : (age >= 0 && age <= 300 ? "在线" : ""));
+            var bTone = bot.circuitOpen ? "bad" : (pend > 0 ? "warn" : "ok");
+            setLive("cnh", botSt + " · 待核验/在途 <b>" + pend + "</b> 笔 · 今日净费 <b>+$" + fmtMoney(st.todayFeeUsd, 2) + "</b>", tone, bTxt, bTone);
+          }).catch(function () { if (A.isCurrent(rid)) setLive("cnh", "点击直接进入 CNY 合规出金后台查看", ""); });
+
+        // 3) 幸运随机空投统一奖池实时状态
+        fetch("/api/lucky", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "admin_list", key: k }) })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!A.isCurrent(rid)) return;
+            if (!d || !d.ok) { setLive("lucky", "点击进入查看统一奖池与复核列表", ""); return; }
+            var p = d.pool || {}, list = d.list || [];
+            var rv = list.filter(function (x) { return x && x.st === "rv"; }).length;
+            var av = Number(p.avail || 0), bal = Number(p.bal || 0);
+            var txt = "第 <b>" + Number(d.round || 1) + "</b> 期 · 奖池 <b>" + fmtMoney(bal, 2) + " DAI</b>（可开奖 <b>" + fmtMoney(av, 2) + " DAI</b>）· 已登记 <b>" + Number(d.registered || 0) + "</b> 人";
+            if (rv > 0) setLive("lucky", "⚠️ 待复核大额领奖 <b>" + rv + "</b> 笔 · " + txt, "warn", "待复核 " + rv, "warn");
+            else setLive("lucky", (av >= 100 ? "🎉 " : "🟢 ") + txt, av >= 100 ? "warn" : "ok", av >= 100 ? "可开奖" : "第 " + Number(d.round || 1) + " 期", av >= 100 ? "warn" : "ok");
+          }).catch(function () { if (A.isCurrent(rid)) setLive("lucky", "点击直接进入幸运随机空投奖池后台", ""); });
+
+        // 4) 随机派对双托管奖池实时状态
+        fetch("/api/teahouse?_t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!A.isCurrent(rid)) return;
+            var r = (d && d.round) || {}, p = r.pool || {}, bot = (d && d.bot) || {};
+            var tot = Number(p.totalDai || 0);
+            setLive("party", (bot.healthy ? "🟢 守护在线" : "🟡 待同步") + " · 期号 <b>" + esc(r.id || "—") + "</b> · 当期奖池 <b>" + fmtMoney(tot, 2) + " DAI</b>", bot.healthy ? "ok" : "", bot.healthy ? "在线" : "", "ok");
+          }).catch(function () { if (A.isCurrent(rid)) setLive("party", "点击直接进入随机派对奖池后台", ""); });
+
+        // 5) 客服工单待处理数
+        fetch("/api/feedback?pending=1&_t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!A.isCurrent(rid)) return;
+            var n = Number((d && d.n) || 0), doing = Number((d && d.doing) || 0), urg = Number((d && d.urg) || 0);
+            if (n > 0) setLive("feedback", (urg > 0 ? "🚨 加急 <b>" + urg + "</b> 张 · " : "🔔 ") + "新工单 <b>" + n + "</b> 张 · 处理中 <b>" + doing + "</b> 张", urg > 0 ? "bad" : "warn", "待处理 " + n, urg > 0 ? "bad" : "warn");
+            else setLive("feedback", "✅ 当前无积压新工单 · 处理中 <b>" + doing + "</b> 张", "ok", "已清空", "ok");
+          }).catch(function () { if (A.isCurrent(rid)) setLive("feedback", "点击直接进入客服工单后台", ""); });
+      };
+
+      var bRef = document.getElementById("hub-ref");
+      if (bRef) bRef.onclick = function () { loadLive(); };
+      var bCp = document.getElementById("hub-cp");
+      if (bCp) bCp.onclick = function () {
+        var u = "https://ailgns.dev/#/admin";
+        if (A.copyText) A.copyText(u, bCp, "✅ 已复制总控台网址");
+        else { try { navigator.clipboard.writeText(u); bCp.textContent = "✅ 已复制"; setTimeout(function () { bCp.textContent = "📋 复制总控台网址"; }, 1800); } catch (e) {} }
+      };
+      var bOut = document.getElementById("hub-out");
+      if (bOut) bOut.onclick = function () {
+        clearBadKey();
+        try { sessionStorage.clear(); } catch (e) {}
+        login(rid, "已退出当前设备后台登录");
+      };
+
+      loadLive();
+    };
+
+    // 先做一次轻量口令校验（复用 /api/labs 权限校验，零额外接口）
+    A.app.innerHTML = '<section class="card ops" data-nolang="1"><div class="card-head"><h2>🧭 站长后台总控台</h2><span class="muted">验证口令中…</span></div><p class="muted">⏳ 正在加载全站后台总览…</p></section>';
+    fetch("/api/labs", { headers: { "x-key": k } })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        if (!A.isCurrent(rid)) return;
+        if (j && j.error && /口令/.test(j.error)) { clearBadKey(); return login(rid, j.error); }
+        renderHub();
+      }, function () {
+        if (A.isCurrent(rid)) renderHub();
+      });
   };
 })();

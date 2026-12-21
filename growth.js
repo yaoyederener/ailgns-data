@@ -87,11 +87,12 @@
       '<div class="gp-adbar">' +
       '<div class="gp-adbar-row">' +
       '<span class="gp-adbar-cur">🚀 流量推广</span>' +
-      '<a href="#/partner" class="gp-adbar-lnk">数据面板</a>' +
-      '<a href="https://ailgns.dev/admin/ai-report/" target="_blank" rel="noopener" class="gp-adbar-lnk">AI 流量</a>' +
-      '<a href="#/feedback/admin" class="gp-adbar-lnk gp-desk-only">工单</a>' +
-      '<a href="#/lpmatch/admin" class="gp-adbar-lnk gp-desk-only">LP拼车</a>' +
-      '<a href="#/todo" class="gp-adbar-lnk gp-desk-only">待办</a>' +
+      '<a href="#/admin" class="gp-adbar-lnk">🧭 总览</a>' +
+      '<a href="#/lpmatch/admin" class="gp-adbar-lnk">LP拼车</a>' +
+      '<a href="#/cnh/admin" class="gp-adbar-lnk gp-desk-only">CNY出金</a>' +
+      '<a href="#/lucky/admin" class="gp-adbar-lnk gp-desk-only">空投奖池</a>' +
+      '<a href="#/partner" class="gp-adbar-lnk gp-desk-only">数据面板</a>' +
+      '<a href="https://ailgns.dev/admin/ai-report/" target="_blank" rel="noopener" class="gp-adbar-lnk gp-desk-only">AI 流量</a>' +
       '<button type="button" id="gp-nav-toggle" class="gp-adbar-more" aria-expanded="false">☰ 全部后台</button>' +
       "</div>" +
       '<div id="gp-nav-drawer" class="gp-adbar-drawer" hidden>' + full + "</div>" +

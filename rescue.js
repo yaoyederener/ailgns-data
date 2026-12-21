@@ -659,9 +659,11 @@
     return '<div class="rsq-adbar">' +
       '<div class="rsq-adbar-links">' +
       '<span class="rsq-adbar-cur">🛡️ 被盗抢回</span>' +
-      '<a href="#/feedback/admin" class="rsq-adbar-lnk">工单</a>' +
+      '<a href="#/admin" class="rsq-adbar-lnk">🧭 总览</a>' +
       '<a href="#/lpmatch/admin" class="rsq-adbar-lnk">LP 拼车</a>' +
-      '<a href="#/partner" class="rsq-adbar-lnk">数据面板</a>' +
+      '<a href="#/cnh/admin" class="rsq-adbar-lnk">CNY 出金</a>' +
+      '<a href="#/lucky/admin" class="rsq-adbar-lnk">空投奖池</a>' +
+      '<a href="#/feedback/admin" class="rsq-adbar-lnk">工单</a>' +
       "</div>" +
       (fullNav ? '<details class="rsq-adbar-more"><summary>全部后台 ▾</summary><div class="rsq-adbar-drop">' + fullNav + "</div></details>" : "") +
       "</div>";
