@@ -807,6 +807,8 @@
     var mkTop = document.getElementById("mkt-top"); if (mkTop && tab !== "otc") mkTop.innerHTML = ""; // 币种切换条只在 OTC 页显示
     document.body.classList.toggle("otc-page", tab === "otc"); // OTC 页暂时不显示荣耀榜播报条（站长 2026-11-08）
     document.body.classList.toggle("names-lux", tab === "names"); // 域名板块深空紫金暗色主题作用域（离开自动清除，不影响其它页面）
+    document.body.classList.toggle("calc-page", tab === "calc"); // 收益计算器首屏聚焦作用域（手机折叠九宫格 + 内联客服防遮挡，离开自动清除）
+    if (tab !== "calc") document.body.classList.remove("ca-subnav-open");
     ["guide", "oq"].forEach(function (gid) { var el = document.getElementById(gid); if (el && app.contains(el)) app.parentNode.insertBefore(el, app); }); // OTC 页把引导卡/查订单搬进了页内，换页前先放回原位
     guide(tab, parts);
     orderBar(tab);

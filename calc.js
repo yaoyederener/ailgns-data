@@ -1,7 +1,6 @@
 // 🧮 算力与 LP 收益计算器（#/calc · 放在「更多 → 会员」栏目下）
-// 100% 精确还原左螺旋(递减式释放) / 右螺旋LP(固定产出) / 跨产品复投 六方案逐日推演引擎，
-// 升级：百分比费率输入防误填、防死循环安全边界、快捷预设、预计回本天数、纯 SVG 增长曲线图、
-// 六方案高亮对比、每日明细按天直达跳转、一键复制结论与 VIP 导出 1825 天完整 CSV 表格。
+// 极简模式（3步直出结果 + 复投 vs 不复投双条对比 + 零追加自复投/1:1配对双口径）
+// + 折叠专业模式（完整保留左螺旋 / 右螺旋LP / 跨产品复投六方案逐日推演、SVG曲线与 VIP 1825天 CSV 导出）。
 (function () {
   "use strict";
 
@@ -10,19 +9,31 @@
   var MAX_DAYS = 3650;
   var PAGE_SIZE = 30;
   var MAX_BATCH_DAY = 50000;
-  var STORAGE_KEY = "ailgns-calc-state-v1";
+  var STORAGE_KEY = "ailgns-calc-state-v2";
+  var LEGACY_STORAGE_KEY = "ailgns-calc-state-v1";
+  var HAS_BI = typeof BigInt === "function";
+  var MAX_LP_BI = HAS_BI ? BigInt("1000000000000000") : null;
 
   var DEFAULTS = {
+    // 极简模式默认：投入 10,000 DAI · 右螺旋 LP · 零追加纯自复投 · 复投 100 天 · 观察 1 年
+    budget: 10000,
+    budgetRaw: "10000",
+    mode: "right",      // right | left | dual
+    lpMatch: "pure",    // pure (零追加自复投) | match (1:1 配对 LGNS 加速)
+    simpleStop: 100,    // 0 | 100 | 180 | 365 (或自定义)
+    obsDay: 365,        // 180 | 365 | 730
+    // 底层链上参数 & 专业模式状态
     p1: { principal: 10000, multiplier: 2.5, period: 357.8431, feeRate: 0.03, reinvestFeeRate: 0.035 },
     p2: { principalAilgns: 10000, dailyRate: 0.005, feeRate: 0.03, reinvestFeeRate: 0.035 },
     stopDay: 100,
-    queryDay: 1825,
+    queryDay: 365,
     rangeStart: 1,
     rangeEnd: 1825,
     tab: "compare",
     chartMetric: "pocketed",
     page: 0,
-    paramsOpen: true
+    proOpen: false,
+    advOpen: false
   };
 
   var TABS = [
@@ -48,6 +59,9 @@
     try { return window.AIL_LANG_T ? window.AIL_LANG_T(s) : s; } catch (e) { return s; }
   }
   function clamp(v, lo, hi, fb) {
+    if (v && typeof v === "object" && typeof v.n === "bigint" && typeof v.d === "bigint") {
+      v = ratToNum(v.n, v.d);
+    }
     var n = Number(v);
     if (!isFinite(n)) return fb;
     if (n < lo) return lo;
@@ -62,6 +76,10 @@
   function fmt0(v) {
     var n = Math.round(Number(v) || 0);
     return n.toLocaleString("en-US");
+  }
+  function fmtSigned0(v) {
+    var n = Math.round(Number(v) || 0);
+    return (n >= 0 ? "+" : "-") + Math.abs(n).toLocaleString("en-US");
   }
   function fmtCompact(v) {
     var n = Number(v) || 0, a = Math.abs(n);
@@ -79,6 +97,12 @@
   }
   function fmtPctInput(rate) {
     return String(Math.round(rate * 1000000) / 10000);
+  }
+  function obsLabel(d) {
+    if (d === 180) return "半年";
+    if (d === 365) return "1年";
+    if (d === 730) return "2年";
+    return d + "天";
   }
   function sanitizeP1(p) {
     p = p || {};
@@ -100,7 +124,7 @@
     };
   }
 
-  // ---------- 核心数学推演引擎（与原计算器 100% 精确对齐 + 边界防死循环） ----------
+  // ---------- 核心数学推演引擎（完整保留原 6 方案 + 新增零追加纯自复投分支） ----------
   function simP1NoReinvest(p1, days) {
     var p = sanitizeP1(p1), n = days || DAYS;
     var rate = 1 / p.period, bal = p.principal * p.multiplier;
@@ -121,17 +145,32 @@
 
   function simP2NoReinvest(p2, days) {
     var p = sanitizeP2(p2), n = days || DAYS;
-    var bal = p.principalAilgns * 2;
+    var rawPrin = p2 && (typeof p2.principalAilgns === "string" || (p2.principalAilgns && typeof p2.principalAilgns === "object")) ? p2.principalAilgns : p.principalAilgns;
+    var lpR = HAS_BI ? ratClamp(rawPrin, 0, 1e9, DEFAULTS.p2.principalAilgns) : null;
+    var initLp = HAS_BI ? ratToNum(lpR.n * BigInt(2), lpR.d) : (p.principalAilgns * 2);
     var cumRel = 0, cumFee = 0, cumNet = 0, rows = [];
+    var rateR = HAS_BI ? ratClamp(p2 && typeof p2.dailyRate === "string" ? p2.dailyRate : p.dailyRate, 0, 0.5, DEFAULTS.p2.dailyRate) : null;
+    var omfR = HAS_BI ? ratOneMinus(ratClamp(p2 && typeof p2.feeRate === "string" ? p2.feeRate : p.feeRate, 0, 0.9, DEFAULTS.p2.feeRate)) : null;
+    var dailyNetN = HAS_BI ? (lpR.n * BigInt(2) * rateR.n * omfR.n) : null;
+    var dailyNetD = HAS_BI ? (lpR.d * rateR.d * omfR.d) : null;
+    var lpValRat = HAS_BI ? { n: lpR.n * BigInt(2), d: lpR.d } : null;
+    var zeroRat = HAS_BI ? { n: BigInt(0), d: BigInt(1) } : null;
+    var dayNetRat = HAS_BI ? { n: dailyNetN, d: dailyNetD } : null;
+    var cumPocketN = HAS_BI ? BigInt(0) : null;
     for (var d = 1; d <= n; d++) {
-      var rel = d === 1 ? 0 : bal * p.dailyRate;
+      var rel = d === 1 ? 0 : initLp * p.dailyRate;
       var fee = rel * p.feeRate, net = rel - fee;
-      cumRel += rel; cumFee += fee; cumNet += net;
+      if (HAS_BI && d >= 2) cumPocketN = cumPocketN + dailyNetN;
+      cumRel += rel; cumFee += fee;
+      cumNet = HAS_BI ? ratToNum(cumPocketN, dailyNetD) : (cumNet + net);
       rows.push({
-        day: d, openBalance: bal, release: rel, fee: fee, grossNet: net, net: net,
+        day: d, openBalance: initLp, release: rel, fee: fee, grossNet: net, net: net,
         reinvestFee: 0, newReinvest: 0, newBatches: 0, pendingAfter: 0,
-        cumulativeBatches: 0, cumReinvestLgns: 0, closeBalance: bal, balance: bal,
-        cumRelease: cumRel, cumFee: cumFee, cumNet: cumNet, cumPocketed: cumNet
+        cumulativeBatches: 0, cumReinvestLgns: 0, closeBalance: initLp, balance: initLp,
+        cumRelease: cumRel, cumFee: cumFee, cumNet: cumNet, cumPocketed: cumNet,
+        cumPocketRat: HAS_BI ? { n: cumPocketN, d: dailyNetD } : null,
+        balanceRat: lpValRat,
+        netRat: HAS_BI ? (d === 1 ? zeroRat : dayNetRat) : null
       });
     }
     return rows;
@@ -139,7 +178,7 @@
 
   function simP1Reinvest(p1, stopDay, days) {
     var p = sanitizeP1(p1), n = days || DAYS;
-    var thresh = 100 / (1 - p.reinvestFeeRate), feePer = thresh - 100, rate = 1 / p.period;
+    var rate = 1 / p.period, thresh = 100 / (1 - p.reinvestFeeRate), feePer = thresh - 100;
     var batches = p.principal > 0 ? [p.principal * p.multiplier] : [];
     var pending = 0, totalBatches = 0, cumRel = 0, cumPocket = 0, rows = [];
     for (var d = 1; d <= n; d++) {
@@ -175,6 +214,7 @@
     return { rows: rows, totalBatches: totalBatches };
   }
 
+  // 右螺旋 LP · 1:1 配对 LGNS 加速复投（每次复投 100 AiLGNS 额外配对 100 LGNS，LP 总值 +200）
   function simP2Reinvest(p2, stopDay, days) {
     var p = sanitizeP2(p2), n = days || DAYS;
     var thresh = 100 / (1 - p.reinvestFeeRate), feePer = thresh - 100;
@@ -203,6 +243,561 @@
       });
     }
     return { rows: rows, totalBatches: totalBatches };
+  }
+
+  // 精确十进制 BigInt 有理数工具（零正则线性规范化、无 Number 回退舍入、精确 BigInt 上限与 >2^53 任意位汇总）
+  var THOUSANDS_RE = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d*)?(?:[eE][+-]?\d+)?$/;
+  function cleanBudgetStr(v) {
+    var s = String(v == null ? "" : v).trim();
+    return THOUSANDS_RE.test(s) ? s.replace(/,/g, "") : s;
+  }
+  function trimRightZeros(s) {
+    var i = s.length;
+    while (i > 0 && s.charCodeAt(i - 1) === 48) i--;
+    return i === s.length ? s : s.slice(0, i);
+  }
+  // 严格线性解析并去除冗余前导零/小数尾零；有效位数或小数位超 36 显式拒绝返回 null（绝不走 Number 近似）
+  function canonicalizeDecStr(raw) {
+    if (typeof raw !== "string") return null;
+    var s = raw.trim();
+    if (!s || s.length > 100000) return null;
+    var i = 0, len = s.length, sign = "";
+    var c0 = s.charCodeAt(0);
+    if (c0 === 43 || c0 === 45) { sign = c0 === 45 ? "-" : ""; i = 1; }
+    var intStart = i;
+    while (i < len && s.charCodeAt(i) >= 48 && s.charCodeAt(i) <= 57) i++;
+    var intRaw = s.slice(intStart, i);
+    var fracRaw = "";
+    if (i < len && s.charCodeAt(i) === 46) {
+      i++;
+      var fracStart = i;
+      while (i < len && s.charCodeAt(i) >= 48 && s.charCodeAt(i) <= 57) i++;
+      fracRaw = s.slice(fracStart, i);
+    }
+    if (!intRaw && !fracRaw) return null;
+    var expSign = 1, expRaw = "";
+    if (i < len && (s.charCodeAt(i) === 101 || s.charCodeAt(i) === 69)) {
+      i++;
+      if (i < len && (s.charCodeAt(i) === 43 || s.charCodeAt(i) === 45)) {
+        if (s.charCodeAt(i) === 45) expSign = -1;
+        i++;
+      }
+      var expStart = i;
+      while (i < len && s.charCodeAt(i) >= 48 && s.charCodeAt(i) <= 57) i++;
+      expRaw = s.slice(expStart, i);
+      if (!expRaw) return null;
+    }
+    if (i !== len) return null;
+    var k = 0;
+    while (k < intRaw.length && intRaw.charCodeAt(k) === 48) k++;
+    var intPart = intRaw.slice(k);
+    var fracPart = trimRightZeros(fracRaw);
+    if (!intPart && !fracPart) return "0";
+    if (intPart.length > 36 || fracPart.length > 36) return null;
+    var sigLen = intPart.length;
+    if (sigLen > 0) sigLen += fracPart.length;
+    else {
+      var nz = 0;
+      while (nz < fracPart.length && fracPart.charCodeAt(nz) === 48) nz++;
+      sigLen = fracPart.length - nz;
+    }
+    if (sigLen > 36) return null;
+    var ek = 0;
+    while (ek < expRaw.length && expRaw.charCodeAt(ek) === 48) ek++;
+    var expClean = expRaw.slice(ek);
+    var out = sign + (intPart || "0") + (fracPart ? "." + fracPart : "");
+    if (expClean) {
+      if (expClean.length > 7) return expSign > 0 ? (sign ? "-1e1000000" : "1e1000000") : "0";
+      out += "e" + (expSign < 0 ? "-" : "") + expClean;
+    }
+    return out;
+  }
+  function biGcd(a, b) {
+    a = a < BigInt(0) ? -a : a;
+    b = b < BigInt(0) ? -b : b;
+    while (b !== BigInt(0)) { var t = a % b; a = b; b = t; }
+    return a === BigInt(0) ? BigInt(1) : a;
+  }
+  function biPow10(k) {
+    var e = Math.floor(Number(k));
+    if (!isFinite(e) || e <= 0) return BigInt(1);
+    if (e > 100) e = 100;
+    return BigInt("1" + "0".repeat(e));
+  }
+  function toRat(val) {
+    if (val && typeof val === "object" && typeof val.n === "bigint" && typeof val.d === "bigint") {
+      return val.d > BigInt(0) ? val : { n: BigInt(0), d: BigInt(1) };
+    }
+    var s;
+    if (typeof val === "string") {
+      s = canonicalizeDecStr(val);
+      if (s === null) return { n: BigInt(0), d: BigInt(1) };
+    } else {
+      var n = Number(val);
+      if (!isFinite(n) || n === 0) return { n: BigInt(0), d: BigInt(1) };
+      s = n.toString();
+    }
+    if (s === "1e1000000") return { n: biPow10(36), d: BigInt(1) };
+    if (s === "-1e1000000") return { n: -biPow10(36), d: BigInt(1) };
+    var sign = BigInt(1);
+    if (s.charAt(0) === "-") { sign = BigInt(-1); s = s.slice(1); }
+    else if (s.charAt(0) === "+") { s = s.slice(1); }
+    var eIdx = s.indexOf("e"); if (eIdx < 0) eIdx = s.indexOf("E");
+    var exp = 0;
+    if (eIdx >= 0) {
+      exp = parseInt(s.slice(eIdx + 1), 10);
+      s = s.slice(0, eIdx);
+    }
+    var dot = s.indexOf(".");
+    var intPart = (dot >= 0 ? s.slice(0, dot) : s).replace(/^0+/, "");
+    var fracPart = trimRightZeros(dot >= 0 ? s.slice(dot + 1) : "");
+    if (!intPart && !fracPart) return { n: BigInt(0), d: BigInt(1) };
+    var mag, rawSig;
+    if (intPart.length > 0) {
+      mag = (intPart.length - 1) + exp;
+      rawSig = intPart + fracPart;
+    } else {
+      var nz = 0;
+      while (nz < fracPart.length && fracPart.charAt(nz) === "0") nz++;
+      mag = -(nz + 1) + exp;
+      rawSig = fracPart.slice(nz);
+    }
+    if (!isFinite(mag) || mag < -36) return { n: BigInt(0), d: BigInt(1) };
+    if (mag > 36) return { n: sign * biPow10(36), d: BigInt(1) };
+    var sig = trimRightZeros(rawSig.slice(0, 36));
+    if (!sig) return { n: BigInt(0), d: BigInt(1) };
+    var shift = mag - (sig.length - 1);
+    var num = sign * BigInt(sig), den = BigInt(1);
+    if (shift > 0) num = num * biPow10(shift);
+    else if (shift < 0) den = biPow10(-shift);
+    var g = biGcd(num, den);
+    return { n: num / g, d: den / g };
+  }
+  function ratCmp(a, b) {
+    var lhs = a.n * b.d, rhs = b.n * a.d;
+    return lhs < rhs ? -1 : (lhs > rhs ? 1 : 0);
+  }
+  function ratClamp(val, lo, hi, fb) {
+    var loR = toRat(lo), hiR = toRat(hi);
+    if (val === "" || val == null) return toRat(fb);
+    if (typeof val === "number") {
+      if (!isFinite(val)) return toRat(fb);
+      if (val <= lo) return loR;
+      if (val >= hi) return hiR;
+      return toRat(val);
+    }
+    if (typeof val === "string") {
+      var cs = canonicalizeDecStr(val);
+      if (cs === null) return toRat(fb);
+      if (cs === "-1e1000000") return loR;
+      if (cs === "1e1000000") return hiR;
+      val = cs;
+    } else if (!(val && typeof val === "object" && typeof val.n === "bigint" && typeof val.d === "bigint")) {
+      return toRat(fb);
+    }
+    var r = toRat(val);
+    if (ratCmp(r, loR) < 0) return loR;
+    if (ratCmp(r, hiR) > 0) return hiR;
+    return r;
+  }
+  function normBudgetRaw(v, fb) {
+    var fbStr = String(fb != null ? fb : DEFAULTS.budget);
+    if (v === "" || v == null) return fbStr;
+    var cs = canonicalizeDecStr(cleanBudgetStr(v));
+    if (cs === null) return fbStr;
+    if (cs === "-1e1000000") return "0";
+    if (cs === "1e1000000") return "1000000000";
+    if (HAS_BI) {
+      var r = toRat(cs);
+      if (ratCmp(r, toRat(0)) < 0) return "0";
+      if (ratCmp(r, toRat(1e9)) > 0) return "1000000000";
+      return cs;
+    }
+    return String(clamp(cs, 0, 1e9, Number(fbStr)));
+  }
+  function ratHalf(r) {
+    var d = r.d * BigInt(2);
+    var g = biGcd(r.n, d);
+    return { n: r.n / g, d: d / g };
+  }
+  function ratOneMinus(r) {
+    var num = r.d - r.n;
+    if (num <= BigInt(0)) return { n: BigInt(0), d: BigInt(1) };
+    var g = biGcd(num, r.d);
+    return { n: num / g, d: r.d / g };
+  }
+  function ratToNum(num, den) {
+    if (num === BigInt(0) || den === BigInt(0)) return 0;
+    var neg = (num < BigInt(0)) !== (den < BigInt(0));
+    var a = num < BigInt(0) ? -num : num;
+    var b = den < BigInt(0) ? -den : den;
+    var whole = a / b;
+    var rem = a % b;
+    var res = Number(whole) + Number((rem * BigInt(1000000000000)) / b) / 1e12;
+    return neg ? -res : res;
+  }
+
+  function ratAdd(a, b) {
+    var num = a.n * b.d + b.n * a.d;
+    var den = a.d * b.d;
+    var g = biGcd(num, den);
+    return { n: num / g, d: den / g };
+  }
+  function ratSub(a, b) {
+    var num = a.n * b.d - b.n * a.d;
+    var den = a.d * b.d;
+    var g = biGcd(num, den);
+    return { n: num / g, d: den / g };
+  }
+  function ratFmtDec(r, digits) {
+    var d = digits || 0;
+    var neg = r.n < BigInt(0);
+    var a = neg ? -r.n : r.n;
+    var b = r.d;
+    if (b <= BigInt(0)) return d > 0 ? "0." + "0".repeat(d) : "0";
+    var scale = d > 0 ? biPow10(d) : BigInt(1);
+    var scaled = a * scale;
+    var q = scaled / b;
+    var rem = scaled % b;
+    if (rem * BigInt(2) >= b) q = q + BigInt(1);
+    var s = q.toString();
+    var intStr, fracStr = "";
+    if (d > 0) {
+      if (s.length <= d) s = "0".repeat(d - s.length + 1) + s;
+      intStr = s.slice(0, s.length - d);
+      fracStr = "." + s.slice(s.length - d);
+    } else {
+      intStr = s;
+    }
+    var grouped = intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return (neg && q > BigInt(0) ? "-" : "") + grouped + fracStr;
+  }
+  function ratFmtSigned0(r) {
+    var s = ratFmtDec(r, 0);
+    return s.charAt(0) === "-" ? s : ("+" + s);
+  }
+  function fmtR0(r, fb) { return (HAS_BI && r) ? ratFmtDec(r, 0) : fmt0(fb); }
+  function fmtR2(r, fb) { return (HAS_BI && r) ? ratFmtDec(r, 2) : fmt2(fb); }
+  function fmtRSigned0(r, fb) { return (HAS_BI && r) ? ratFmtSigned0(r) : fmtSigned0(fb); }
+
+  // 左螺旋算力精确 BigInt 推演（复投/不复投统一；线性合并批次，精确 BigInt 算力上限 1e15 + >2^53 无损汇总）
+  function simP1Exact(p1In, stopDay, days) {
+    if (!HAS_BI) return { rows: [], totalBatches: 0, cappedAtDay: null, unsupported: true };
+    var p1 = sanitizeP1(p1In), n = days || DAYS;
+    var rate = 1 / p1.period;
+    var totalBatches = 0, cumRel = 0, cumPocket = 0, cappedAtDay = null, rows = [];
+    var prinRaw = p1In && (typeof p1In.principal === "string" || (p1In.principal && typeof p1In.principal === "object")) ? p1In.principal : p1.principal;
+    var prinR = ratClamp(prinRaw, 0, 1e9, DEFAULTS.p1.principal);
+    var mulR = ratClamp(p1In && typeof p1In.multiplier === "string" ? p1In.multiplier : p1.multiplier, 0.1, 100, DEFAULTS.p1.multiplier);
+    var P = ratClamp(p1In && typeof p1In.period === "string" ? p1In.period : p1.period, 1, 36500, DEFAULTS.p1.period);
+    var Q = P.n, Pm1 = P.n > P.d ? (P.n - P.d) : BigInt(0), C = P.d;
+    var omfR = ratOneMinus(ratClamp(p1In && typeof p1In.feeRate === "string" ? p1In.feeRate : p1.feeRate, 0, 0.9, DEFAULTS.p1.feeRate));
+    var omrR = ratOneMinus(ratClamp(p1In && typeof p1In.reinvestFeeRate === "string" ? p1In.reinvestFeeRate : p1.reinvestFeeRate, 0, 0.9, DEFAULTS.p1.reinvestFeeRate));
+    var b0N = prinR.n * mulR.n, b0D = prinR.d * mulR.d, mulScale = prinR.d;
+    var d1 = b0D * omfR.d;
+    var dOmr = omrR.n > BigInt(0) ? omrR.n : BigInt(1);
+    var baseDen = d1 * dOmr;
+    var unitCoeff = BigInt(100) * omrR.d * d1;
+    var reFeeCoeff = BigInt(100) * (omrR.d - omrR.n) * d1;
+    var addBatchCoeff = BigInt(100) * mulR.n * mulScale;
+    var maxBCoeff = MAX_LP_BI * b0D;
+    var qBits = Q.toString(2).length;
+    var MICRO = BigInt(1000000), zeroLgnsRat = { n: BigInt(0), d: BigInt(1) };
+
+    var bN = b0N, denPow = BigInt(1), pendN = BigInt(0), cumPocketN = BigInt(0);
+    var exactBits = 0, postMode = false, p1BalF = 0, postDen = BigInt(1), postDenMicro = BigInt(1), postExactN = BigInt(0);
+    for (var d = 1; d <= n; d++) {
+      var rel, fee, gross, net, bal, newRe = 0, reFee = 0, newB = 0;
+      var rowPocketRat, rowBalRat, rowNetRat;
+      if (d < stopDay || (!postMode && exactBits + qBits <= 8500)) {
+        var nextDenPow = denPow * Q;
+        exactBits += qBits;
+        var relN = bN * C;
+        var nextBN = bN * Pm1;
+        var grossN = relN * omfR.n;
+        var dayGrossN = grossN * dOmr;
+        var pktDen = baseDen * nextDenPow;
+        var unit = unitCoeff * nextDenPow;
+        var bCommit = BigInt(0);
+        rel = ratToNum(relN, b0D * nextDenPow);
+        gross = ratToNum(grossN, d1 * nextDenPow);
+        fee = rel - gross;
+        if (d < stopDay) {
+          var candPend = pendN * Q + dayGrossN;
+          if (omrR.n > BigInt(0) && candPend >= unit) {
+            var bBI = candPend / unit;
+            var addPerN = addBatchCoeff * nextDenPow;
+            var maxBN = maxBCoeff * nextDenPow;
+            if (nextBN + bBI * addPerN > maxBN) {
+              bBI = maxBN > nextBN ? (maxBN - nextBN) / addPerN : BigInt(0);
+              if (!cappedAtDay) cappedAtDay = d;
+            }
+            var bNum = Number(bBI);
+            if (bBI > BigInt(0) && isFinite(bNum)) {
+              pendN = candPend - bBI * unit;
+              nextBN = nextBN + bBI * addPerN;
+              bCommit = bBI;
+              newRe = bNum * 100;
+              reFee = ratToNum(bBI * BigInt(100) * (omrR.d - omrR.n), omrR.n);
+              newB = bNum;
+              totalBatches += bNum;
+            } else {
+              pendN = candPend;
+            }
+          } else {
+            pendN = candPend;
+          }
+        }
+        cumPocketN = cumPocketN * Q + dayGrossN - bCommit * unit;
+        cumPocket = ratToNum(cumPocketN, pktDen);
+        rowPocketRat = { n: cumPocketN, d: pktDen };
+        rowNetRat = { n: dayGrossN - bCommit * reFeeCoeff * nextDenPow, d: pktDen };
+        bN = nextBN;
+        denPow = nextDenPow;
+        rowBalRat = { n: bN, d: b0D * denPow };
+        bal = ratToNum(bN, b0D * denPow);
+      } else {
+        if (!postMode) {
+          p1BalF = ratToNum(bN, b0D * denPow);
+          postDen = baseDen * denPow;
+          postDenMicro = postDen * MICRO;
+          postExactN = cumPocketN * MICRO;
+          postMode = true;
+        }
+        rel = p1BalF * rate;
+        p1BalF = Math.max(0, p1BalF - rel);
+        fee = rel * p1.feeRate;
+        gross = rel - fee;
+        bal = p1BalF;
+        var p1Micro = BigInt(Math.round(gross * 1000000));
+        postExactN = postExactN + p1Micro * postDen;
+        rowPocketRat = { n: postExactN, d: postDenMicro };
+        rowBalRat = { n: BigInt(Math.round(p1BalF * 1000000)), d: MICRO };
+        rowNetRat = { n: p1Micro, d: MICRO };
+        cumPocket = ratToNum(postExactN, postDenMicro);
+      }
+      net = gross - reFee;
+      if (isFinite(cumRel + rel)) cumRel += rel;
+      rows.push({
+        day: d, release: rel, fee: fee, grossNet: gross, net: net,
+        reinvestFee: reFee, newReinvest: newRe, newBatches: newB,
+        pendingAfter: d < stopDay ? ratToNum(pendN, baseDen * denPow) : 0,
+        cumulativeBatches: totalBatches, cumReinvestLgns: 0, cumReinvestLgnsRat: zeroLgnsRat,
+        balance: bal, cumRelease: cumRel, cumPocketed: cumPocket,
+        cumPocketRat: rowPocketRat, balanceRat: rowBalRat, netRat: rowNetRat
+      });
+    }
+    return { rows: rows, totalBatches: totalBatches, cappedAtDay: cappedAtDay };
+  }
+
+  // 右螺旋 LP 精确 BigInt 推演（isMatch=false 零追加每批+100 LP；isMatch=true 1:1 配对 LGNS 每批+200 LP；部分填满上限 1e15；无 BigInt 禁用）
+  function simP2Exact(initLp, p2, stopDay, days, isMatch) {
+    if (!HAS_BI) return { rows: [], totalBatches: 0, cappedAtDay: null, unsupported: true };
+    var p = sanitizeP2(p2), n = days || DAYS;
+    var totalBatches = 0, cumRel = 0, cumPocket = 0, cappedAtDay = null, rows = [];
+    var lpR = ratClamp(initLp, 0, 1e9, 0);
+    var rateR = ratClamp(p2 && typeof p2.dailyRate === "string" ? p2.dailyRate : p.dailyRate, 0, 0.5, DEFAULTS.p2.dailyRate);
+    var omfR = ratOneMinus(ratClamp(p2 && typeof p2.feeRate === "string" ? p2.feeRate : p.feeRate, 0, 0.9, DEFAULTS.p2.feeRate));
+    var omrR = ratOneMinus(ratClamp(p2 && typeof p2.reinvestFeeRate === "string" ? p2.reinvestFeeRate : p.reinvestFeeRate, 0, 0.9, DEFAULTS.p2.reinvestFeeRate));
+    var lpN = lpR.n, lpD = lpR.d;
+    var lpStepBI = isMatch ? BigInt(200) : BigInt(100);
+    var stepLpN = lpStepBI * lpD;
+    var maxLpN = MAX_LP_BI * lpD;
+    var dGross = lpD * rateR.d * omfR.d;
+    var dOmr = omrR.n > BigInt(0) ? omrR.n : BigInt(1);
+    var pendDen = dGross * dOmr;
+    var unit = BigInt(100) * omrR.d * dGross;
+    var reFeeUnit = BigInt(100) * (omrR.d - omrR.n) * dGross;
+    var pendN = BigInt(0), cumPocketN = BigInt(0), cumLgnsBI = BigInt(0);
+    for (var d = 1; d <= n; d++) {
+      var relN = d === 1 ? BigInt(0) : lpN * rateR.n;
+      var relD = lpD * rateR.d;
+      var grossN = relN * omfR.n;
+      var rel = ratToNum(relN, relD);
+      var gross = ratToNum(grossN, dGross);
+      var fee = rel - gross;
+      var newRe = 0, newB = 0, reFee = 0, bCommit = BigInt(0);
+      if (d < stopDay) {
+        var candPend = pendN + grossN * dOmr;
+        if (omrR.n > BigInt(0) && candPend >= unit) {
+          var bBI = candPend / unit;
+          if (lpN + bBI * stepLpN > maxLpN) {
+            bBI = maxLpN > lpN ? (maxLpN - lpN) / stepLpN : BigInt(0);
+            if (!cappedAtDay) cappedAtDay = d;
+          }
+          var bNum = Number(bBI);
+          if (bBI > BigInt(0) && isFinite(bNum)) {
+            pendN = candPend - bBI * unit;
+            lpN = lpN + bBI * stepLpN;
+            if (isMatch) cumLgnsBI = cumLgnsBI + bBI * BigInt(100);
+            bCommit = bBI;
+            newRe = bNum * 100;
+            reFee = ratToNum(bBI * BigInt(100) * (omrR.d - omrR.n), omrR.n);
+            newB = bNum;
+            totalBatches += bNum;
+          } else {
+            pendN = candPend;
+          }
+        } else {
+          pendN = candPend;
+        }
+      }
+      cumPocketN = cumPocketN + grossN * dOmr - bCommit * unit;
+      cumPocket = ratToNum(cumPocketN, pendDen);
+      var netN = grossN * dOmr - bCommit * reFeeUnit;
+      var net = gross - reFee;
+      if (isFinite(cumRel + rel)) cumRel += rel;
+      rows.push({
+        day: d, release: rel, fee: fee, grossNet: gross, net: net,
+        reinvestFee: reFee, newReinvest: newRe, newBatches: newB,
+        pendingAfter: d < stopDay ? ratToNum(pendN, pendDen) : 0, cumulativeBatches: totalBatches,
+        cumReinvestLgns: Number(cumLgnsBI), cumReinvestLgnsRat: { n: cumLgnsBI, d: BigInt(1) },
+        balance: ratToNum(lpN, lpD), cumRelease: cumRel, cumPocketed: cumPocket,
+        cumPocketRat: { n: cumPocketN, d: pendDen },
+        balanceRat: { n: lpN, d: lpD },
+        netRat: { n: netN, d: pendDen }
+      });
+    }
+    return { rows: rows, totalBatches: totalBatches, cappedAtDay: cappedAtDay };
+  }
+  function simP2PureReinvest(initLp, p2, stopDay, days) {
+    return simP2Exact(initLp, p2, stopDay, days, false);
+  }
+
+  // 双螺旋组合精确 BigInt 推演（isMatch=false 零追加每批+100 LP；isMatch=true 1:1 配对 LGNS 每批+200 LP；停投后 0-GCD 常数分母无损推进）
+  function simCrossAExact(p1In, initLp, p2In, stopDay, days, isMatch) {
+    if (!HAS_BI) return { rows: [], p2Batches: 0, cappedAtDay: null, unsupported: true };
+    var p1 = sanitizeP1(p1In), p2 = sanitizeP2(p2In), n = days || DAYS;
+    var rate = 1 / p1.period, reFeeRate = p2.reinvestFeeRate;
+    var p2Batches = 0, cumRel = 0, cumPocket = 0, cappedAtDay = null, rows = [];
+    var P = ratClamp(p1In && typeof p1In.period === "string" ? p1In.period : p1.period, 1, 36500, DEFAULTS.p1.period);
+    var Q = P.n, Pm1 = P.n > P.d ? (P.n - P.d) : BigInt(0), C = P.d;
+    var p1PrinR = ratClamp(p1In && (typeof p1In.principal === "string" || (p1In.principal && typeof p1In.principal === "object")) ? p1In.principal : p1.principal, 0, 1e9, DEFAULTS.p1.principal);
+    var mulR = ratClamp(p1In && typeof p1In.multiplier === "string" ? p1In.multiplier : p1.multiplier, 0.1, 100, DEFAULTS.p1.multiplier);
+    var b0N = p1PrinR.n * mulR.n, b0D = p1PrinR.d * mulR.d;
+    var initLpR = ratClamp(initLp, 0, 1e9, 0);
+    var lpStepBI = isMatch ? BigInt(200) : BigInt(100);
+    var stepLpN = lpStepBI * initLpR.d;
+    var maxLpN = MAX_LP_BI * initLpR.d;
+    var rateR = ratClamp(p2In && typeof p2In.dailyRate === "string" ? p2In.dailyRate : p2.dailyRate, 0, 0.5, DEFAULTS.p2.dailyRate);
+    var omf1R = ratOneMinus(ratClamp(p1In && typeof p1In.feeRate === "string" ? p1In.feeRate : p1.feeRate, 0, 0.9, DEFAULTS.p1.feeRate));
+    var omf2R = ratOneMinus(ratClamp(p2In && typeof p2In.feeRate === "string" ? p2In.feeRate : p2.feeRate, 0, 0.9, DEFAULTS.p2.feeRate));
+    var omrR = ratOneMinus(ratClamp(p2In && typeof p2In.reinvestFeeRate === "string" ? p2In.reinvestFeeRate : reFeeRate, 0, 0.9, DEFAULTS.p2.reinvestFeeRate));
+    var d1 = b0D * omf1R.d;
+    var d2 = initLpR.d * rateR.d * omf2R.d;
+    var d3 = omrR.n > BigInt(0) ? omrR.n : BigInt(1);
+    var baseDen = d1 * d2 * d3;
+    var mul1 = d2 * d3, mul2 = d1 * d3;
+    var unitCoeff = BigInt(100) * omrR.d * d1 * d2;
+    var reFeeCoeff = BigInt(100) * (omrR.d - omrR.n) * d1 * d2;
+    var qBits = Q.toString(2).length;
+
+    var bN = b0N, denPow = BigInt(1), pendN = BigInt(0), cumPocketN = BigInt(0), lpN = initLpR.n, cumLgnsBI = BigInt(0);
+    var exactBits = 0, postMode = false, p1BalF = 0, lpF = 0;
+    var postDen = BigInt(1), postDenMicro = BigInt(1), postExactN = BigInt(0), postP2StepN = BigInt(0), postP2DailyN = BigInt(0);
+    var MICRO = BigInt(1000000), d2Micro = d2 * MICRO;
+    for (var d = 1; d <= n; d++) {
+      var p1Rel, p1Fee, p1Gross, p2Out, p2Fee, p2Gross, p1Bal, lpNum;
+      var newRe = 0, reFee = 0, newB = 0;
+      var rowPocketRat, rowP1BalRat, rowP2BalRat, rowNetRat;
+      if (d < stopDay || (!postMode && exactBits + qBits <= 8500)) {
+        var nextDenPow = denPow * Q;
+        exactBits += qBits;
+        var relN = bN * C;
+        var nextBN = bN * Pm1;
+        var g1N = relN * omf1R.n;
+        var p2OutN = d === 1 ? BigInt(0) : lpN * rateR.n;
+        var g2N = p2OutN * omf2R.n;
+        var dayGrossN = g1N * mul1 + g2N * mul2 * nextDenPow;
+        var pktDen = baseDen * nextDenPow;
+        var unit = unitCoeff * nextDenPow;
+        var bCommit = BigInt(0);
+        p1Rel = ratToNum(relN, b0D * nextDenPow);
+        p1Gross = ratToNum(g1N, d1 * nextDenPow);
+        p1Fee = p1Rel - p1Gross;
+        p2Out = ratToNum(p2OutN, initLpR.d * rateR.d);
+        p2Gross = ratToNum(g2N, d2);
+        p2Fee = p2Out - p2Gross;
+        if (d < stopDay) {
+          var candPend = pendN * Q + dayGrossN;
+          if (omrR.n > BigInt(0) && candPend >= unit) {
+            var bBI = candPend / unit;
+            if (lpN + bBI * stepLpN > maxLpN) {
+              bBI = maxLpN > lpN ? (maxLpN - lpN) / stepLpN : BigInt(0);
+              if (!cappedAtDay) cappedAtDay = d;
+            }
+            var bNum = Number(bBI);
+            if (bBI > BigInt(0) && isFinite(bNum)) {
+              pendN = candPend - bBI * unit;
+              lpN = lpN + bBI * stepLpN;
+              if (isMatch) cumLgnsBI = cumLgnsBI + bBI * BigInt(100);
+              bCommit = bBI;
+              newRe = bNum * 100;
+              reFee = ratToNum(bBI * BigInt(100) * (omrR.d - omrR.n), omrR.n);
+              newB = bNum;
+              p2Batches += bNum;
+            } else {
+              pendN = candPend;
+            }
+          } else {
+            pendN = candPend;
+          }
+        }
+        cumPocketN = cumPocketN * Q + dayGrossN - bCommit * unit;
+        cumPocket = ratToNum(cumPocketN, pktDen);
+        rowPocketRat = { n: cumPocketN, d: pktDen };
+        rowNetRat = { n: dayGrossN - bCommit * reFeeCoeff * nextDenPow, d: pktDen };
+        bN = nextBN;
+        denPow = nextDenPow;
+        rowP1BalRat = { n: bN, d: b0D * denPow };
+        rowP2BalRat = { n: lpN, d: initLpR.d };
+        p1Bal = ratToNum(bN, b0D * denPow);
+        lpNum = ratToNum(lpN, initLpR.d);
+      } else {
+        if (!postMode) {
+          p1BalF = ratToNum(bN, b0D * denPow);
+          lpF = ratToNum(lpN, initLpR.d);
+          postDen = baseDen * denPow;
+          postDenMicro = postDen * MICRO;
+          postExactN = cumPocketN * MICRO;
+          postP2DailyN = lpN * rateR.n * omf2R.n;
+          postP2StepN = postP2DailyN * (d1 * d3 * denPow) * MICRO;
+          postMode = true;
+        }
+        p1Rel = p1BalF * rate;
+        p1BalF = Math.max(0, p1BalF - p1Rel);
+        p1Fee = p1Rel * p1.feeRate;
+        p1Gross = p1Rel - p1Fee;
+        var p2OutPostN = d === 1 ? BigInt(0) : lpN * rateR.n;
+        p2Out = ratToNum(p2OutPostN, initLpR.d * rateR.d);
+        var p2GrossPostN = d === 1 ? BigInt(0) : postP2DailyN;
+        p2Gross = ratToNum(p2GrossPostN, d2);
+        p2Fee = p2Out - p2Gross;
+        p1Bal = p1BalF;
+        lpNum = lpF;
+        var p1Micro = BigInt(Math.round(p1Gross * 1000000));
+        postExactN = postExactN + (d === 1 ? BigInt(0) : postP2StepN) + p1Micro * postDen;
+        rowPocketRat = { n: postExactN, d: postDenMicro };
+        rowP1BalRat = { n: BigInt(Math.round(p1BalF * 1000000)), d: MICRO };
+        rowP2BalRat = { n: lpN, d: initLpR.d };
+        rowNetRat = { n: p2GrossPostN * MICRO + p1Micro * d2, d: d2Micro };
+        cumPocket = ratToNum(postExactN, postDenMicro);
+      }
+      var gross = p1Gross + p2Gross, net = gross - reFee;
+      if (isFinite(cumRel + p1Rel + p2Out)) cumRel += p1Rel + p2Out;
+      rows.push({
+        day: d, release: p1Rel + p2Out, fee: p1Fee + p2Fee, reinvestFee: reFee,
+        grossNet: gross, net: net, newReinvest: newRe, newBatches: newB,
+        p1Balance: p1Bal, p2LpBalance: lpNum, balance: p1Bal + lpNum,
+        cumReinvestLgns: Number(cumLgnsBI), cumReinvestLgnsRat: { n: cumLgnsBI, d: BigInt(1) },
+        cumRelease: cumRel, cumPocketed: cumPocket,
+        cumPocketRat: rowPocketRat, p1BalRat: rowP1BalRat, p2LpBalRat: rowP2BalRat, netRat: rowNetRat
+      });
+    }
+    return { rows: rows, p2Batches: p2Batches, cappedAtDay: cappedAtDay };
+  }
+  function simCrossAPure(p1In, initLp, p2In, stopDay, days) {
+    return simCrossAExact(p1In, initLp, p2In, stopDay, days, false);
   }
 
   function simCross(mode, p1In, p2In, stopDay, days) {
@@ -268,6 +863,7 @@
         p2Output: p2Out, p2Fee: p2Fee, p2Net: p2Net,
         p2ReinvestOut: p2ReOut, p2ReinvestIn: p2ReIn, p2ReinvestFee: p2ReFee, p2NewBatches: p2NewB,
         p2LpBalance: p2LpBal, p2InitialLpBalance: p2InitBal, p2ReinvestLgnsBalance: p2ReLgns,
+        cumReinvestLgns: addedAil,
         cumTurboFee: cumTurbo, cumReinvestFee: cumReFee, totalRemaining: p1Bal + p2LpBal,
         release: p1Rel + p2Out, fee: p1Fee + p2Fee, reinvestFee: p1ReFee + p2ReFee,
         grossNet: p1Gross + p2Gross, net: p1Net + p2Net, newReinvest: p1ReOut + p2ReOut,
@@ -295,13 +891,132 @@
     };
   }
 
-  function findPaybackDay(rows, principal, maxDay) {
-    if (principal <= 0) return 0;
+  function findPaybackDay(rows, principal, maxDay, includeExtraLgns) {
+    var pRat = HAS_BI ? toRat(principal) : null;
+    var pNum = pRat ? ratToNum(pRat.n, pRat.d) : Number(principal);
+    if (pRat ? pRat.n <= BigInt(0) : !(pNum > 0)) return 0;
     for (var i = 0; i < rows.length; i++) {
       if (maxDay && rows[i].day > maxDay) break;
-      if (rows[i].cumPocketed >= principal) return rows[i].day;
+      var extra = includeExtraLgns ? (rows[i].cumReinvestLgns || 0) : 0;
+      if (HAS_BI && rows[i].cumPocketRat) {
+        var extraR = includeExtraLgns ? rows[i].cumReinvestLgnsRat : null;
+        if (extraR && extraR.n > BigInt(0)) {
+          var costN = pRat.n * extraR.d + extraR.n * pRat.d;
+          var costD = pRat.d * extraR.d;
+          if (rows[i].cumPocketRat.n * costD >= costN * rows[i].cumPocketRat.d) return rows[i].day;
+          continue;
+        }
+        if (extra === 0) {
+          if (rows[i].cumPocketRat.n * pRat.d >= pRat.n * rows[i].cumPocketRat.d) return rows[i].day;
+          continue;
+        }
+      }
+      var cost = pNum + extra;
+      if (rows[i].cumPocketed >= cost) return rows[i].day;
     }
     return null;
+  }
+
+  // 极简模式统一测算（全部左/右/双螺旋 × 纯自复投/1:1配对/不复投统一走精确 BigInt 引擎；无 BigInt 环境统一禁用并向上透传）
+  function runSimpleBranch(budgetRaw, mode, lpMatch, stopDay, p1Base, p2Base, totalDays) {
+    if (!HAS_BI) return { rows: [], cappedAtDay: null, unsupported: true };
+    var budgetRat = ratClamp(budgetRaw, 0, 1e9, DEFAULTS.budget);
+    var halfRat = ratHalf(budgetRat);
+    var p1 = sanitizeP1(p1Base), p2 = sanitizeP2(p2Base);
+    var sd = stopDay <= 0 ? 0 : stopDay;
+    var isMatch = lpMatch === "match";
+    var res;
+    if (mode === "left") {
+      res = simP1Exact(Object.assign({}, p1Base || p1, { principal: budgetRat }), sd, totalDays);
+    } else if (mode === "right") {
+      if (sd <= 0) {
+        return { rows: simP2NoReinvest(Object.assign({}, p2Base || p2, { principalAilgns: halfRat }), totalDays), cappedAtDay: null, unsupported: false };
+      }
+      res = simP2Exact(budgetRat, p2Base || p2, sd, totalDays, isMatch);
+    } else {
+      res = simCrossAExact(Object.assign({}, p1Base || p1, { principal: halfRat }), halfRat, p2Base || p2, sd, totalDays, sd > 0 && isMatch);
+    }
+    return { rows: res.rows || [], cappedAtDay: res.cappedAtDay || null, unsupported: !!res.unsupported };
+  }
+
+  function simSimple(st) {
+    var budgetRaw = st.budgetRaw != null ? st.budgetRaw : st.budget;
+    var mode = st.mode || "right";
+    var lpMatch = mode === "left" ? "pure" : (st.lpMatch || "pure");
+    var stopDay = Math.round(clamp(st.simpleStop, 0, MAX_DAYS, DEFAULTS.simpleStop));
+    var obsDay = Math.round(clamp(st.obsDay, 30, MAX_DAYS, DEFAULTS.obsDay));
+    var totalDays = Math.max(DAYS, obsDay, stopDay + 30);
+    if (!HAS_BI) {
+      return { unsupported: true, budget: clamp(budgetRaw, 0, 1e9, DEFAULTS.budget), mode: mode, lpMatch: lpMatch, stopDay: stopDay, obsDay: obsDay };
+    }
+    var budgetRat = ratClamp(budgetRaw, 0, 1e9, DEFAULTS.budget);
+    var budget = ratToNum(budgetRat.n, budgetRat.d);
+
+    function pack(sd) {
+      var br = runSimpleBranch(budgetRaw, mode, lpMatch, sd, st.p1, st.p2, totalDays);
+      if (br.unsupported || !br.rows || !br.rows.length) return { unsupported: true };
+      var rows = br.rows;
+      var endR = rows[obsDay - 1] || rows[rows.length - 1];
+      var extraLgns = endR ? (endR.cumReinvestLgns || 0) : 0;
+      var realCost = budget + extraLgns;
+      var pocketed = endR ? endR.cumPocketed : 0;
+      var endBal = endR ? endR.balance : 0;
+      var totalVal = pocketed + endBal;
+      var netProfit = totalVal - realCost;
+      var dailyIdx = sd > 0 ? Math.min(rows.length - 1, Math.max(mode === "left" ? 0 : 1, sd - 1)) : (mode === "left" ? 0 : 1);
+      var dayR = rows[dailyIdx] || null;
+      var dailyNet = dayR ? dayR.net : 0;
+      var payback = findPaybackDay(rows, budgetRat, totalDays, true);
+
+      // 精确 BigInt 有理数汇总（全部玩法在 > 2^53 时均 0 损失精确到分位）
+      var pocketedRat = endR.cumPocketRat || null;
+      var endBalanceRat = endR.balanceRat || ((endR.p1BalRat && endR.p2LpBalRat) ? ratAdd(endR.p1BalRat, endR.p2LpBalRat) : null);
+      var dailyNetRat = (dayR && dayR.netRat) ? dayR.netRat : null;
+      var extraLgnsRat = endR.cumReinvestLgnsRat || { n: BigInt(0), d: BigInt(1) };
+      var realCostRat = extraLgnsRat.n > BigInt(0) ? ratAdd(budgetRat, extraLgnsRat) : budgetRat;
+      var totalValueRat = (pocketedRat && endBalanceRat) ? ratAdd(pocketedRat, endBalanceRat) : null;
+      var netProfitRat = (totalValueRat && realCostRat) ? ratSub(totalValueRat, realCostRat) : null;
+
+      return {
+        stopDay: sd,
+        budget: budget,
+        extraLgns: extraLgns,
+        extraLgnsRat: extraLgnsRat,
+        extraLgnsStr: fmtR0(extraLgnsRat, extraLgns),
+        realCost: realCost,
+        realCostRat: realCostRat,
+        realCostStr: fmtR0(realCostRat, realCost),
+        pocketed: pocketed,
+        endBalance: endBal,
+        totalValue: totalVal,
+        netProfit: netProfit,
+        dailyNet: dailyNet,
+        pocketedRat: pocketedRat,
+        endBalanceRat: endBalanceRat,
+        totalValueRat: totalValueRat,
+        netProfitRat: netProfitRat,
+        dailyNetRat: dailyNetRat,
+        pocketedStr: fmtR0(pocketedRat, pocketed),
+        pocketedStr2: fmtR2(pocketedRat, pocketed),
+        endBalanceStr: fmtR0(endBalanceRat, endBal),
+        totalValueStr: fmtR0(totalValueRat, totalVal),
+        totalValueStr2: fmtR2(totalValueRat, totalVal),
+        netProfitStr: fmtR0(netProfitRat, netProfit),
+        netProfitStr2: fmtR2(netProfitRat, netProfit),
+        dailyNetStr2: fmtR2(dailyNetRat, dailyNet),
+        paybackDay: payback,
+        cappedAtDay: br.cappedAtDay,
+        rows: rows
+      };
+    }
+
+    var cur = pack(stopDay);
+    var base = stopDay === 0 ? cur : pack(0);
+    var ref100 = stopDay === 100 ? cur : pack(100);
+    if (cur.unsupported || base.unsupported || ref100.unsupported) {
+      return { unsupported: true, budget: budget, mode: mode, lpMatch: lpMatch, stopDay: stopDay, obsDay: obsDay };
+    }
+    return { budget: budget, budgetStr: fmtR0(budgetRat, budget), mode: mode, lpMatch: lpMatch, stopDay: stopDay, obsDay: obsDay, cur: cur, base: base, ref100: ref100 };
   }
 
   function compareAll(p1In, p2In, stopDay, queryDay) {
@@ -333,7 +1048,7 @@
         p1EndBalance: isP2 ? 0 : endBal,
         p2EndBalance: isP2 ? endBal : 0,
         p2ReinvestLgnsTotal: isP2 && hasReinvest && endR ? endR.cumReinvestLgns : 0,
-        paybackDay: findPaybackDay(rows, initPrin, queryDay),
+        paybackDay: findPaybackDay(rows, initPrin, queryDay, false),
         totalValue: full.totalNetAfterReinvest + endBal
       };
     }
@@ -360,7 +1075,7 @@
         p1EndBalance: p1End,
         p2EndBalance: p2End,
         p2ReinvestLgnsTotal: p2Lgns,
-        paybackDay: findPaybackDay(rows, initPrin, queryDay),
+        paybackDay: findPaybackDay(rows, initPrin, queryDay, false),
         totalValue: full.totalNetAfterReinvest + p1End + p2End
       };
     }
@@ -387,7 +1102,13 @@
     simP2NoReinvest: simP2NoReinvest,
     simP1Reinvest: simP1Reinvest,
     simP2Reinvest: simP2Reinvest,
+    simP1Exact: simP1Exact,
+    simP2Exact: simP2Exact,
+    simP2PureReinvest: simP2PureReinvest,
+    simCrossAExact: simCrossAExact,
+    simCrossAPure: simCrossAPure,
     simCross: simCross,
+    simSimple: simSimple,
     sumRange: sumRange,
     compareAll: compareAll
   };
@@ -587,6 +1308,12 @@
 
   function loadState() {
     var st = {
+      budget: DEFAULTS.budget,
+      budgetRaw: DEFAULTS.budgetRaw,
+      mode: DEFAULTS.mode,
+      lpMatch: DEFAULTS.lpMatch,
+      simpleStop: DEFAULTS.simpleStop,
+      obsDay: DEFAULTS.obsDay,
       p1: Object.assign({}, DEFAULTS.p1),
       p2: Object.assign({}, DEFAULTS.p2),
       stopDay: DEFAULTS.stopDay,
@@ -596,18 +1323,45 @@
       tab: DEFAULTS.tab,
       chartMetric: DEFAULTS.chartMetric,
       page: 0,
-      paramsOpen: window.innerWidth > 720,
+      proOpen: false,
+      advOpen: false,
       hiddenLegs: {}
     };
     try {
       var raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
-      if (raw && typeof raw === "object") {
+      if (!raw) {
+        var old = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY) || "null");
+        if (old && typeof old === "object") {
+          if (old.p1) st.p1 = sanitizeP1(old.p1);
+          if (old.p2) st.p2 = sanitizeP2(old.p2);
+          if (old.stopDay) st.stopDay = Math.round(clamp(old.stopDay, 1, MAX_DAYS, DEFAULTS.stopDay));
+          if (old.queryDay) st.queryDay = Math.round(clamp(old.queryDay, 1, MAX_DAYS, DEFAULTS.queryDay));
+          if (old.tab && TABS.some(function (x) { return x.id === old.tab; })) st.tab = old.tab;
+          if (old.p2 && old.p2.principalAilgns > 0) st.budget = clamp(old.p2.principalAilgns * 2, 0, 1e9, DEFAULTS.budget);
+          else if (old.p1 && old.p1.principal > 0) st.budget = clamp(old.p1.principal, 0, 1e9, DEFAULTS.budget);
+          st.budgetRaw = String(st.budget);
+        }
+      } else if (typeof raw === "object") {
+        if (raw.budgetRaw != null) {
+          st.budgetRaw = normBudgetRaw(raw.budgetRaw, DEFAULTS.budget);
+          st.budget = clamp(st.budgetRaw, 0, 1e9, DEFAULTS.budget);
+        } else if (raw.budget != null) {
+          st.budget = clamp(raw.budget, 0, 1e9, DEFAULTS.budget);
+          st.budgetRaw = String(st.budget);
+        }
+        if (raw.mode === "right" || raw.mode === "left" || raw.mode === "dual") st.mode = raw.mode;
+        if (raw.lpMatch === "pure" || raw.lpMatch === "match") st.lpMatch = raw.lpMatch;
+        if (raw.simpleStop != null) st.simpleStop = Math.round(clamp(raw.simpleStop, 0, MAX_DAYS, DEFAULTS.simpleStop));
+        if (raw.obsDay != null) st.obsDay = Math.round(clamp(raw.obsDay, 30, MAX_DAYS, DEFAULTS.obsDay));
         if (raw.p1) st.p1 = sanitizeP1(raw.p1);
         if (raw.p2) st.p2 = sanitizeP2(raw.p2);
         if (raw.stopDay) st.stopDay = Math.round(clamp(raw.stopDay, 1, MAX_DAYS, DEFAULTS.stopDay));
         if (raw.queryDay) st.queryDay = Math.round(clamp(raw.queryDay, 1, MAX_DAYS, DEFAULTS.queryDay));
         if (raw.tab && TABS.some(function (x) { return x.id === raw.tab; })) st.tab = raw.tab;
       }
+      // 统一左右费率口径，确保界面单组费率与三套玩法完全一致
+      st.p1.feeRate = st.p2.feeRate;
+      st.p1.reinvestFeeRate = st.p2.reinvestFeeRate;
     } catch (e) {}
     return st;
   }
@@ -615,6 +1369,9 @@
   function saveState(st) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        budget: st.budget, budgetRaw: st.budgetRaw != null ? st.budgetRaw : String(st.budget),
+        mode: st.mode, lpMatch: st.lpMatch,
+        simpleStop: st.simpleStop, obsDay: st.obsDay,
         p1: st.p1, p2: st.p2, stopDay: st.stopDay, queryDay: st.queryDay, tab: st.tab
       }));
     } catch (e) {}
@@ -628,164 +1385,469 @@
 
     app.innerHTML =
       '<div class="ca-wrap">' +
-        '<section class="ca-hero">' +
-          '<div class="ca-hero-top">' +
-            '<div class="ca-badges"><span class="ca-badge">🧮 算力与 LP 推演</span>' +
-            (isVip ? '<span class="ca-badge ok">✓ VIP 会员已解锁导出</span>' : '<span class="ca-badge soft">会员专属工具区</span>') +
-            '</div>' +
-            '<button type="button" class="ca-reset" id="ca-reset">↺ 恢复默认</button>' +
+        // 顶部超紧凑标题栏（44px，集成手机端会员菜单展开、内联问客服与恢复默认）
+        '<header class="ca-topbar">' +
+          '<div class="ca-topbar-l">' +
+            '<h1>收益计算器</h1>' +
+            '<span class="ca-pill-sub">3秒算清复投差</span>' +
           '</div>' +
-          '<h1>算力挖矿收益计算器</h1>' +
-          '<p class="ca-sub">左螺旋（递减释放）· 右螺旋 LP（固定产出）· 跨产品复投 · 六方案实时精确对比</p>' +
-          '<p class="ca-disc">仅作链上参数数学推演参考，实际收益随全网算力、LP 池深度与市场价格动态变化，不构成收益承诺或投资建议。</p>' +
-        '</section>' +
+          '<div class="ca-topbar-r">' +
+            '<button type="button" class="ca-tbtn ca-mnav-btn" id="ca-mnav-toggle" aria-expanded="false">会员工具 ▼</button>' +
+            '<button type="button" class="ca-tbtn ca-cs-btn" id="ca-cs-btn">💬 客服</button>' +
+            '<button type="button" class="ca-tbtn ca-reset" id="ca-reset">↺ 重置</button>' +
+          '</div>' +
+        '</header>' +
 
-        (isVip ? "" :
-          '<div class="demo-cta ca-vipbar">' +
-            '<div><b>👑 会员中心专属工具</b><span class="muted">本站 OTC 单笔满 50 DAI 免费送初级 VIP，解锁团队业绩、涡轮明细、结构图与 1825 天 CSV 导出</span></div>' +
-            '<a class="btn" href="#/member">开通 / 查询会员 →</a>' +
-          '</div>') +
-
-        '<section class="card ca-pcard">' +
-          '<div class="ca-phead">' +
-            '<div class="ca-phead-l"><b>⚙️ 投入与费率参数</b><span class="muted" id="ca-psum"></span></div>' +
-            '<div class="ca-phead-r">' +
-              '<div class="ca-presets" id="ca-amt-presets">' +
-                '<button type="button" data-amt="1000">1千</button>' +
-                '<button type="button" data-amt="5000">5千</button>' +
-                '<button type="button" data-amt="10000">1万</button>' +
-                '<button type="button" data-amt="50000">5万</button>' +
+        // 主体双栏区：桌面左输入右结论一屏全显，手机极简垂直流
+        '<div class="ca-main">' +
+          // 左栏：3 步极简输入卡
+          '<section class="card ca-panel ca-in-panel">' +
+            // ① 投入金额
+            '<div class="ca-step">' +
+              '<div class="ca-step-hd">' +
+                '<label class="ca-step-t" for="ca-budget"><span class="ca-snum">1</span>投入多少 DAI</label>' +
+                '<span class="ca-step-note" id="ca-budget-hint">双边总投入</span>' +
               '</div>' +
-              '<button type="button" class="ca-fold" id="ca-fold" aria-expanded="' + (st.paramsOpen ? "true" : "false") + '">' + (st.paramsOpen ? "收起参数 ▲" : "展开参数 ▼") + '</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="ca-pbody" id="ca-pbody"' + (st.paramsOpen ? "" : " hidden") + '>' +
-            '<div class="ca-pgrid">' +
-              '<div class="ca-pbox p1">' +
-                '<div class="ca-ptitle"><i class="ca-dot p1"></i><b>左螺旋参数</b><span>递减式释放 · 算力挖矿</span></div>' +
-                '<div class="ca-fgrid">' +
-                  '<label class="ca-f"><span>投入本金</span><div class="ca-inw"><input id="ca-p1-prin" type="number" inputmode="decimal" min="0" step="100" value="' + st.p1.principal + '"><em>DAI</em></div></label>' +
-                  '<label class="ca-f"><span>算力倍数</span><div class="ca-inw"><input id="ca-p1-mul" type="number" inputmode="decimal" min="0.1" step="0.1" value="' + st.p1.multiplier + '"><em>倍</em></div><small id="ca-p1-init"></small></label>' +
-                  '<label class="ca-f"><span>释放周期</span><div class="ca-inw"><input id="ca-p1-per" type="number" inputmode="decimal" min="1" step="0.0001" value="' + st.p1.period + '"><em>天</em></div><small id="ca-p1-rate"></small></label>' +
-                  '<label class="ca-f"><span>涡轮手续费率</span><div class="ca-inw"><input id="ca-p1-fee" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="' + fmtPctInput(st.p1.feeRate) + '"><em>%</em></div></label>' +
-                  '<label class="ca-f"><span>复投二次手续费率</span><div class="ca-inw"><input id="ca-p1-refee" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="' + fmtPctInput(st.p1.reinvestFeeRate) + '"><em>%</em></div></label>' +
+              '<div class="ca-amt-row">' +
+                '<div class="ca-amt-box">' +
+                  '<input id="ca-budget" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="' + normBudgetRaw(st.budgetRaw != null ? st.budgetRaw : st.budget, DEFAULTS.budget) + '" aria-label="投入多少 DAI">' +
+                  '<em>DAI</em>' +
                 '</div>' +
-              '</div>' +
-              '<div class="ca-pbox p2">' +
-                '<div class="ca-ptitle"><i class="ca-dot p2"></i><b>右螺旋 LP 参数</b><span>固定产出 · 本金不衰减</span></div>' +
-                '<div class="ca-fgrid">' +
-                  '<label class="ca-f"><span>投入 AiLGNS 本金</span><div class="ca-inw"><input id="ca-p2-prin" type="number" inputmode="decimal" min="0" step="100" value="' + st.p2.principalAilgns + '"><em>DAI等值</em></div></label>' +
-                  '<label class="ca-f"><span>自动配对 LGNS(DAI)</span><div class="ca-inw ro"><input id="ca-p2-match" type="text" readonly value="' + fmt0(st.p2.principalAilgns) + '"><em>1:1配对</em></div><small id="ca-p2-tot"></small></label>' +
-                  '<label class="ca-f"><span>日产出率</span><div class="ca-inw"><input id="ca-p2-rate" type="number" inputmode="decimal" min="0" max="50" step="0.05" value="' + fmtPctInput(st.p2.dailyRate) + '"><em>%/天</em></div><small id="ca-p2-day"></small></label>' +
-                  '<label class="ca-f"><span>涡轮手续费率</span><div class="ca-inw"><input id="ca-p2-fee" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="' + fmtPctInput(st.p2.feeRate) + '"><em>%</em></div></label>' +
-                  '<label class="ca-f"><span>复投二次手续费率</span><div class="ca-inw"><input id="ca-p2-refee" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="' + fmtPctInput(st.p2.reinvestFeeRate) + '"><em>%</em></div></label>' +
+                '<div class="ca-amt-chips" id="ca-budget-chips">' +
+                  '<button type="button" data-b="1000">1千</button>' +
+                  '<button type="button" data-b="5000">5千</button>' +
+                  '<button type="button" data-b="10000">1万</button>' +
+                  '<button type="button" data-b="50000">5万</button>' +
                 '</div>' +
               '</div>' +
             '</div>' +
-          '</div>' +
-        '</section>' +
 
-        '<section class="card ca-navcard">' +
-          '<div class="ca-tabs" id="ca-tabs" role="tablist">' +
-            TABS.map(function (t) {
-              return '<button type="button" role="tab" class="ca-tab' + (t.id === st.tab ? " on" : "") + '" data-tab="' + t.id + '">' +
-                '<span>' + t.label + '</span>' + (t.tag ? '<em>' + t.tag + '</em>' : "") + '</button>';
-            }).join("") +
-          '</div>' +
-          '<div class="ca-stopbar" id="ca-stopbar">' +
-            '<div class="ca-stop-l">' +
-              '<label for="ca-stop">复投停止日</label>' +
-              '<div class="ca-inw sm"><input id="ca-stop" type="number" inputmode="numeric" min="1" max="' + MAX_DAYS + '" value="' + st.stopDay + '"><em>天起停投</em></div>' +
-              '<div class="ca-chips" id="ca-stop-chips">' +
-                '<button type="button" data-stop="30">30天</button>' +
-                '<button type="button" data-stop="100">100天</button>' +
-                '<button type="button" data-stop="180">180天</button>' +
-                '<button type="button" data-stop="365">1年</button>' +
-                '<button type="button" data-stop="1825">全程复投</button>' +
+            // ② 选择玩法（3张大白话卡片）
+            '<div class="ca-step">' +
+              '<div class="ca-step-hd">' +
+                '<span class="ca-step-t"><span class="ca-snum">2</span>选择玩法</span>' +
+                '<span class="ca-step-note" id="ca-mode-hint">本金不衰减 · 复投雪球最大</span>' +
+              '</div>' +
+              '<div class="ca-modes" id="ca-modes" role="radiogroup" aria-label="选择玩法">' +
+                '<button type="button" class="ca-mcard" data-mode="right">' +
+                  '<span class="ca-mchk" aria-hidden="true">✓</span>' +
+                  '<b>右螺旋 LP</b>' +
+                  '<small>本金不衰减</small>' +
+                '</button>' +
+                '<button type="button" class="ca-mcard" data-mode="left">' +
+                  '<span class="ca-mchk" aria-hidden="true">✓</span>' +
+                  '<b>左螺旋算力</b>' +
+                  '<small>单币直投</small>' +
+                '</button>' +
+                '<button type="button" class="ca-mcard" data-mode="dual">' +
+                  '<span class="ca-mchk" aria-hidden="true">✓</span>' +
+                  '<b>双螺旋组合</b>' +
+                  '<small>左产出滚右LP</small>' +
+                '</button>' +
+              '</div>' +
+              '<div class="ca-subseg" id="ca-match-seg">' +
+                '<button type="button" data-match="pure">零追加自复投</button>' +
+                '<button type="button" data-match="match">1:1 配对 LGNS 加速</button>' +
               '</div>' +
             '</div>' +
-            '<div class="ca-stop-meta" id="ca-stop-meta"></div>' +
+
+            // ③ 复投节奏
+            '<div class="ca-step">' +
+              '<div class="ca-step-hd">' +
+                '<span class="ca-step-t"><span class="ca-snum">3</span>复投节奏</span>' +
+                '<span class="ca-step-note" id="ca-rhythm-hint">前 100 天复投，第 100 天起每天提现</span>' +
+              '</div>' +
+              '<div class="ca-rhythm" id="ca-rhythm">' +
+                '<button type="button" data-sd="0"><span>不复投</span></button>' +
+                '<button type="button" data-sd="100"><span>复投100天</span><i class="ca-rec-dot">推荐</i></button>' +
+                '<button type="button" data-sd="180"><span>复投180天</span></button>' +
+                '<button type="button" data-sd="365"><span>复投1年</span></button>' +
+              '</div>' +
+            '</div>' +
+          '</section>' +
+
+          // 右栏：实时结论 + 复投 vs 不复投双条对比卡
+          '<section class="card ca-panel ca-res-panel" id="ca-simple-res" aria-live="polite"></section>' +
+        '</div>' +
+
+        // 底部实操直达条（主按钮去涡轮助手 + 次入口单币拼车 / 一键配对 LP）
+        '<section class="card ca-bridge-v2">' +
+          '<div class="ca-bridge-copy">' +
+            '<b>算好方案，一键链上实操</b>' +
+            '<span>100% 非托管直连官方合约，资产留在您自己钱包</span>' +
+          '</div>' +
+          '<div class="ca-bridge-btns">' +
+            '<a class="btn ca-cta-main" href="#/turbine">⚡ 去涡轮助手复投 →</a>' +
+            '<a class="ghost ca-cta-sec" href="#/lpmatch">🤝 单币 LP 拼车</a>' +
+            '<a class="ghost ca-cta-sec" href="#/earn">💧 一键配对 LP</a>' +
           '</div>' +
         '</section>' +
 
-        '<div id="ca-stage"></div>' +
+        // 折叠 1：自定义链上参数（默认收起，绝不干扰新手首屏；两行网格永不与右侧按钮重叠）
+        '<section class="card ca-drawer">' +
+          '<button type="button" class="ca-drawer-hd" id="ca-adv-toggle" aria-expanded="false">' +
+            '<b class="ca-drawer-t">⚙️ 自定义链上参数</b>' +
+            '<span class="ca-drawer-r" id="ca-adv-arrow">展开修改 ▼</span>' +
+            '<small class="ca-drawer-sub" id="ca-adv-sum"></small>' +
+          '</button>' +
+          '<div class="ca-drawer-body" id="ca-adv-body" hidden>' +
+            '<div class="ca-adv-grid">' +
+              '<label class="ca-f"><span>左螺旋算力倍数</span><div class="ca-inw"><input id="ca-p1-mul" type="number" inputmode="decimal" min="0.1" step="0.1" value="' + st.p1.multiplier + '"><em>倍</em></div></label>' +
+              '<label class="ca-f"><span>左螺旋释放周期</span><div class="ca-inw"><input id="ca-p1-per" type="number" inputmode="decimal" min="1" step="0.0001" value="' + st.p1.period + '"><em>天</em></div></label>' +
+              '<label class="ca-f"><span>右螺旋 LP 日产出率</span><div class="ca-inw"><input id="ca-p2-rate" type="number" inputmode="decimal" min="0" max="50" step="0.05" value="' + fmtPctInput(st.p2.dailyRate) + '"><em>%/天</em></div></label>' +
+              '<label class="ca-f"><span>涡轮手续费率</span><div class="ca-inw"><input id="ca-fee-rate" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="' + fmtPctInput(st.p2.feeRate) + '"><em>%</em></div></label>' +
+              '<label class="ca-f"><span>复投二次手续费率</span><div class="ca-inw"><input id="ca-refee-rate" type="number" inputmode="decimal" min="0" max="90" step="0.1" value="' + fmtPctInput(st.p2.reinvestFeeRate) + '"><em>%</em></div></label>' +
+              '<label class="ca-f"><span>自定义复投停止日</span><div class="ca-inw"><input id="ca-custom-stop" type="number" inputmode="numeric" min="0" max="' + MAX_DAYS + '" value="' + st.simpleStop + '"><em>天(0不复投)</em></div></label>' +
+            '</div>' +
+          '</div>' +
+        '</section>' +
 
-        '<section class="card ca-bridge">' +
-          '<div><b>🚀 算好方案，一键链上实操</b><p class="muted">本站工具 100% 非托管直连官方合约，资产始终留在您自己的钱包与官方合约里</p></div>' +
-          '<div class="ca-bridge-acts">' +
-            '<a class="btn ca-btn" href="#/turbine">🌀 涡轮助手（激活 / 复投）→</a>' +
-            '<a class="ghost ca-btn-g" href="#/earn">💧 流动性助手（一键配对 LP）→</a>' +
+        // 折叠 2：老手专业模式（第一行标题+展开按钮，第二行副说明，绝不重叠）
+        '<section class="card ca-drawer ca-pro-drawer">' +
+          '<button type="button" class="ca-drawer-hd" id="ca-pro-toggle" aria-expanded="false">' +
+            '<b class="ca-drawer-t">📊 专业模式</b>' +
+            '<span class="ca-drawer-r ca-pro-pill" id="ca-pro-arrow">展开专业版 ▼</span>' +
+            '<small class="ca-drawer-sub">六方案全表 · 5年走势图 · 1,825天明细（' + (isVip ? "✓ VIP 已解锁 CSV 导出" : "1825天 CSV 导出为 VIP 权益") + '）</small>' +
+          '</button>' +
+          '<div class="ca-pro-body" id="ca-pro-body" hidden>' +
+            '<div class="ca-pro-prin">' +
+              '<div class="ca-pro-pbox p1">' +
+                '<div class="ca-ptitle"><i class="ca-dot p1"></i><b>左螺旋独立本金</b><span id="ca-p1-init"></span></div>' +
+                '<div class="ca-inw"><input id="ca-p1-prin" type="number" inputmode="decimal" min="0" step="100" value="' + st.p1.principal + '"><em>DAI</em></div>' +
+              '</div>' +
+              '<div class="ca-pro-pbox p2">' +
+                '<div class="ca-ptitle"><i class="ca-dot p2"></i><b>右螺旋投入 AiLGNS</b><span id="ca-p2-tot"></span></div>' +
+                '<div class="ca-inw"><input id="ca-p2-prin" type="number" inputmode="decimal" min="0" step="100" value="' + st.p2.principalAilgns + '"><em>1:1配对LGNS</em></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="ca-tabs" id="ca-tabs" role="tablist">' +
+              TABS.map(function (t) {
+                return '<button type="button" role="tab" class="ca-tab' + (t.id === st.tab ? " on" : "") + '" data-tab="' + t.id + '">' +
+                  '<span>' + t.label + '</span>' + (t.tag ? '<em>' + t.tag + '</em>' : "") + '</button>';
+              }).join("") +
+            '</div>' +
+            '<div class="ca-stopbar" id="ca-stopbar">' +
+              '<div class="ca-stop-l">' +
+                '<label for="ca-stop">复投停止日</label>' +
+                '<div class="ca-inw sm"><input id="ca-stop" type="number" inputmode="numeric" min="1" max="' + MAX_DAYS + '" value="' + st.stopDay + '"><em>天起停投</em></div>' +
+                '<div class="ca-chips" id="ca-stop-chips">' +
+                  '<button type="button" data-stop="30">30天</button>' +
+                  '<button type="button" data-stop="100">100天</button>' +
+                  '<button type="button" data-stop="180">180天</button>' +
+                  '<button type="button" data-stop="365">1年</button>' +
+                  '<button type="button" data-stop="1825">全程复投</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ca-stop-meta" id="ca-stop-meta"></div>' +
+            '</div>' +
+            '<div id="ca-stage"></div>' +
           '</div>' +
         '</section>' +
       '</div>';
 
     var $ = function (s) { return document.getElementById(s); };
-    var p1Prin = $("ca-p1-prin"), p1Mul = $("ca-p1-mul"), p1Per = $("ca-p1-per"), p1Fee = $("ca-p1-fee"), p1ReFee = $("ca-p1-refee");
-    var p2Prin = $("ca-p2-prin"), p2Match = $("ca-p2-match"), p2Rate = $("ca-p2-rate"), p2Fee = $("ca-p2-fee"), p2ReFee = $("ca-p2-refee");
-    var stopEl = $("ca-stop"), stage = $("ca-stage"), pbody = $("ca-pbody"), foldBtn = $("ca-fold");
+    var budgetEl = $("ca-budget");
+    var p1Mul = $("ca-p1-mul"), p1Per = $("ca-p1-per"), p2Rate = $("ca-p2-rate");
+    var feeRateEl = $("ca-fee-rate"), reFeeRateEl = $("ca-refee-rate"), customStopEl = $("ca-custom-stop");
+    var p1Prin = $("ca-p1-prin"), p2Prin = $("ca-p2-prin"), stopEl = $("ca-stop");
+    var simpleResEl = $("ca-simple-res"), stage = $("ca-stage");
 
-    function updateHints() {
+    function updateSimpleControls() {
+      // 金额快捷按钮（精确有理数匹配，避免 10000.00000001 误亮 1万）
+      var curBudR = HAS_BI ? ratClamp(st.budgetRaw != null ? st.budgetRaw : st.budget, 0, 1e9, DEFAULTS.budget) : null;
+      document.querySelectorAll("#ca-budget-chips button").forEach(function (b) {
+        var matched = HAS_BI
+          ? ratCmp(curBudR, toRat(b.getAttribute("data-b"))) === 0
+          : Number(b.getAttribute("data-b")) === st.budget;
+        b.classList.toggle("on", matched);
+      });
+      // 玩法卡片选中态
+      document.querySelectorAll("#ca-modes .ca-mcard").forEach(function (b) {
+        var on = b.getAttribute("data-mode") === st.mode;
+        b.classList.toggle("on", on);
+        b.setAttribute("aria-checked", on ? "true" : "false");
+      });
+      // 零追加 / 1:1配对子开关（仅右螺旋与双螺旋显示）
+      var seg = $("ca-match-seg");
+      if (seg) {
+        seg.hidden = st.mode === "left";
+        seg.querySelectorAll("button").forEach(function (b) {
+          b.classList.toggle("on", b.getAttribute("data-match") === st.lpMatch);
+        });
+      }
+      // 复投节奏按钮
+      document.querySelectorAll("#ca-rhythm button").forEach(function (b) {
+        b.classList.toggle("on", Number(b.getAttribute("data-sd")) === st.simpleStop);
+      });
+      // 观察周期按钮
+      document.querySelectorAll("#ca-obs-chips button").forEach(function (b) {
+        b.classList.toggle("on", Number(b.getAttribute("data-obs")) === st.obsDay);
+      });
+      // 提示副标题
+      var bHint = $("ca-budget-hint");
+      if (bHint) {
+        bHint.textContent = st.mode === "left" ? T("单币算力本金") : (st.mode === "right" ? T("双边 LP 总投入") : T("左右各半投入"));
+      }
+      var mHint = $("ca-mode-hint");
+      if (mHint) {
+        mHint.textContent = st.mode === "right"
+          ? (st.lpMatch === "pure" ? T("收益自配对，不额外加钱") : T("每复投100配对100 LGNS"))
+          : (st.mode === "left" ? T("2.5倍算力 · 每日递减释放") : T("50%左螺旋 + 50%右LP · 收益滚右LP"));
+      }
+      var rHint = $("ca-rhythm-hint");
+      if (rHint) {
+        rHint.textContent = st.simpleStop <= 0
+          ? T("每日产出直接提现，不复投")
+          : T("第 " + st.simpleStop + " 天起停止复投，每天领取");
+      }
+      // 折叠链上参数摘要
+      var advSum = $("ca-adv-sum");
+      if (advSum) {
+        advSum.textContent = "左 " + st.p1.multiplier + "×/" + Math.round(st.p1.period) + "天 · 右 " + fmtPctInput(st.p2.dailyRate) + "%/天 · 费 " + fmtPctInput(st.p2.feeRate) + "%/" + fmtPctInput(st.p2.reinvestFeeRate) + "%";
+      }
+    }
+
+    function renderSimpleResult() {
+      if (!simpleResEl) return;
+      var res = simSimple(st);
+      if (res.unsupported) {
+        simpleResEl.innerHTML = '<div class="ca-gain-box soft"><div class="ca-gain-copy"><b>当前浏览器版本过旧</b><span>不支持高精度复投推演，请升级浏览器或在系统浏览器中打开。</span></div></div>';
+        return;
+      }
+      var cur = res.cur, base = res.base, ref100 = res.ref100;
+      var isNoRe = res.stopDay <= 0;
+      var isMatch = res.mode !== "left" && res.lpMatch === "match";
+      var obsTxt = obsLabel(res.obsDay);
+
+      // 主大数字：停投后首日净领（不复投时展示次日起/首日净领）
+      var heroLbl = isNoRe
+        ? (res.mode === "left" ? "首日预计净领（逐日递减）" : "次日起每日净领")
+        : (res.mode === "left" ? "停投后首日净领（第" + res.stopDay + "天起）" : "停投后每日净领（第" + res.stopDay + "天起）");
+
+      // 对比对象：正在复投时对比「不复投」；选了不复投时对比「若复投100天」
+      var cmpTopLabel = isNoRe ? "若复投 100 天" : ("复投 " + res.stopDay + " 天");
+      var cmpTopVal = isNoRe ? ref100.dailyNet : cur.dailyNet;
+      var cmpTopStr = isNoRe ? ref100.dailyNetStr2 : cur.dailyNetStr2;
+      var cmpBotLabel = isNoRe ? "当前不复投" : "不复投";
+      var cmpBotVal = base.dailyNet;
+      var cmpBotStr = base.dailyNetStr2;
+      var maxBar = Math.max(cmpTopVal, cmpBotVal, 0.01);
+      var topPct = Math.max(4, Math.min(100, (cmpTopVal / maxBar) * 100));
+      var botPct = Math.max(4, Math.min(100, (cmpBotVal / maxBar) * 100));
+      var dailyBoostPct = cmpBotVal > 0 ? Math.round(((cmpTopVal - cmpBotVal) / cmpBotVal) * 100) : 0;
+
+      // 综合净收益差（优先使用精确 BigInt 有理数差值，>2^53 仍 0 损失）
+      var targetCmp = isNoRe ? ref100 : cur;
+      var profitDiff = targetCmp.netProfit - base.netProfit;
+      var pocketDiff = targetCmp.pocketed - base.pocketed;
+      var balDiff = targetCmp.endBalance - base.endBalance;
+      var profitDiffRat = (HAS_BI && targetCmp.netProfitRat && base.netProfitRat) ? ratSub(targetCmp.netProfitRat, base.netProfitRat) : null;
+      var pocketDiffRat = (HAS_BI && targetCmp.pocketedRat && base.pocketedRat) ? ratSub(targetCmp.pocketedRat, base.pocketedRat) : null;
+      var balDiffRat = (HAS_BI && targetCmp.endBalanceRat && base.endBalanceRat) ? ratSub(targetCmp.endBalanceRat, base.endBalanceRat) : null;
+      var profitPos = profitDiffRat ? profitDiffRat.n >= BigInt(0) : profitDiff >= 0;
+      var balPos = balDiffRat ? balDiffRat.n > BigInt(0) : balDiff > 0;
+      var profitPct = base.netProfit > 0 ? Math.round((profitDiff / base.netProfit) * 100) : 0;
+      var balPosStr = balDiffRat ? (balDiffRat.n > BigInt(0) ? ratFmtDec(balDiffRat, 0) : "0") : fmt0(Math.max(0, balDiff));
+
+      // 回本文案（精简短句 + nowrap 防手机端“天”单字孤行）
+      var pbMain = cur.paybackDay ? ("第 " + cur.paybackDay + " 天") : "需更长周期";
+      var pbSub = "";
+      if (isNoRe) {
+        if (ref100.paybackDay && cur.paybackDay) {
+          var waitD = ref100.paybackDay - cur.paybackDay;
+          pbSub = waitD > 0 ? ("复投100天晚" + waitD + "天") : "复投100天更快";
+        } else {
+          pbSub = "落袋覆盖本金";
+        }
+      } else if (cur.paybackDay && base.paybackDay) {
+        var diffD = cur.paybackDay - base.paybackDay;
+        if (diffD > 0) pbSub = "较不复投晚" + diffD + "天";
+        else if (diffD < 0) pbSub = "较不复投快" + Math.abs(diffD) + "天";
+        else pbSub = "与不复投同天";
+      } else if (cur.paybackDay) {
+        pbSub = isMatch ? "含配对LGNS成本" : "落袋覆盖本金";
+      } else {
+        pbSub = "可缩短复投期";
+      }
+
+      // 留存资产文案（统一以 DAI 估值口径展示，消除 LP/DAI 单位混淆）
+      var balName = res.mode === "left" ? "留存算力余额" : (res.mode === "right" ? "留存 LP 折合" : "留存算力+LP");
+      var balSub = "";
+      if (res.mode === "right") {
+        balSub = balPos && !isNoRe ? ("多 +" + balPosStr + " DAI") : "折合 DAI · 不衰减";
+      } else if (res.mode === "left") {
+        balSub = balPos && !isNoRe ? ("多 +" + balPosStr + " 算力") : "剩余待释算力";
+      } else {
+        balSub = balPos && !isNoRe ? ("多 +" + balPosStr + " DAI") : "左算力 + 右LP";
+      }
+
+      // 净落袋副文
+      var pockSub = "";
+      if (res.stopDay >= res.obsDay && !isNoRe) {
+        pockSub = "全程滚雪球 · 第" + res.stopDay + "天起领";
+      } else if (cur.realCost > 0) {
+        pockSub = (cur.pocketed / cur.realCost).toFixed(2) + "× " + (isMatch ? "总成本" : "本金");
+      } else {
+        pockSub = "已扣手续费";
+      }
+
+      // 翡翠绿收益差焦点条
+      var gainHtml = "";
+      if (res.budget <= 0) {
+        gainHtml = '<div class="ca-gain-box soft"><b>请输入投入金额开始测算</b><span>输入任意 DAI 金额即可实时对比复投效果</span></div>';
+      } else if (isNoRe) {
+        gainHtml =
+          '<div class="ca-gain-box nudge">' +
+            '<div class="ca-gain-copy">' +
+              '<b>💡 若先复投 100 天，' + obsTxt + '净赚多 ' + fmtRSigned0(profitDiffRat, profitDiff) + ' DAI</b>' +
+              '<span>每日净领从 ' + base.dailyNetStr2 + ' 涨到 ' + ref100.dailyNetStr2 + ' DAI（+' + dailyBoostPct + '%），手里还多出 ' + balPosStr + ' 生息资产</span>' +
+            '</div>' +
+            '<button type="button" class="ca-try-btn" id="ca-try-100">试试复投100天 →</button>' +
+          '</div>';
+      } else {
+        var breakTxt = "";
+        if (isMatch && cur.extraLgns > 0) {
+          breakTxt = '<span>已扣配对 LGNS ' + cur.extraLgnsStr + ' DAI</span><span>总成本 ' + cur.realCostStr + ' DAI</span><span class="ca-fee-note">· 没 LGNS 可走单币拼车</span>';
+        } else if (res.stopDay >= res.obsDay) {
+          breakTxt = '<span>' + obsTxt + '内收益全部滚入资产（留存 ' + cur.endBalanceStr + ' DAI）</span>';
+        } else {
+          breakTxt = '<span>净落袋 ' + fmtRSigned0(pocketDiffRat, pocketDiff) + ' DAI</span><span>＋ 留存资产 ' + fmtRSigned0(balDiffRat, balDiff) + ' DAI</span><span class="ca-fee-note">· 已扣相关费用</span>';
+        }
+        var gainTitle = (profitPos
+          ? (obsTxt + "比不复投多赚 " + fmtR0(profitDiffRat, profitDiff) + " DAI" + (profitPct > 0 ? "（+" + profitPct + "%）" : ""))
+          : (obsTxt + "复投期仍在滚雪球，留存资产多 +" + balPosStr + " DAI"));
+        gainHtml =
+          '<div class="ca-gain-box">' +
+            '<div class="ca-gain-copy">' +
+              '<b>' + gainTitle + '</b>' +
+              '<div class="ca-breakdown">' + breakTxt + '</div>' +
+            '</div>' +
+            (res.stopDay >= res.obsDay && res.obsDay < 730
+              ? '<button type="button" class="ca-try-btn" id="ca-try-2y">看2年领现 →</button>'
+              : (isMatch ? '<a class="ca-try-btn" href="#/lpmatch">单币拼车 →</a>' : "")) +
+          '</div>';
+      }
+
+      simpleResEl.innerHTML =
+        '<div class="ca-verdict">' +
+          '<div class="ca-verdict-top">' +
+            '<span class="ca-vlbl">' + heroLbl + '</span>' +
+            '<span class="ca-vfee">已扣 ' + fmtPctInput(st.p2.feeRate) + '% 涡轮' + (isNoRe ? "" : ' + ' + fmtPctInput(st.p2.reinvestFeeRate) + '% 复投费') + '</span>' +
+          '</div>' +
+          '<div class="ca-vnum-row">' +
+            '<strong class="ca-vnum num">' + cur.dailyNetStr2 + '</strong>' +
+            '<span class="ca-vunit">DAI / 天</span>' +
+            (!isNoRe && dailyBoostPct > 0 ? '<span class="ca-vdelta">日领 +' + dailyBoostPct + '%</span>' : "") +
+          '</div>' +
+        '</div>' +
+
+        // 零起点同尺度双柱对比（复投 vs 不复投）
+        '<div class="ca-bars" aria-label="复投对比">' +
+          '<div class="ca-barrow hi">' +
+            '<span class="ca-bar-lbl">' + cmpTopLabel + '</span>' +
+            '<div class="ca-bar-track"><i class="ca-bar-fill" style="width:' + topPct.toFixed(1) + '%"></i></div>' +
+            '<b class="ca-bar-val num">' + cmpTopStr + '</b>' +
+          '</div>' +
+          '<div class="ca-barrow base">' +
+            '<span class="ca-bar-lbl">' + cmpBotLabel + '</span>' +
+            '<div class="ca-bar-track"><i class="ca-bar-fill" style="width:' + botPct.toFixed(1) + '%"></i></div>' +
+            '<b class="ca-bar-val num">' + cmpBotStr + '</b>' +
+          '</div>' +
+        '</div>' +
+
+        // 观察周期快切条 + 三项核心指标
+        '<div class="ca-obs-inline">' +
+          '<span class="ca-obs-lbl">观察周期</span>' +
+          '<div class="ca-obs-chips" id="ca-obs-chips">' +
+            '<button type="button" data-obs="180"' + (res.obsDay === 180 ? ' class="on"' : '') + '>半年</button>' +
+            '<button type="button" data-obs="365"' + (res.obsDay === 365 ? ' class="on"' : '') + '>1年</button>' +
+            '<button type="button" data-obs="730"' + (res.obsDay === 730 ? ' class="on"' : '') + '>2年</button>' +
+          '</div>' +
+        '</div>' +
+
+        // 三项核心指标
+        '<div class="ca-kstrip">' +
+          '<div class="ca-kcell">' +
+            '<span>预计回本</span>' +
+            '<b class="num">' + pbMain + '</b>' +
+            '<small>' + pbSub + '</small>' +
+          '</div>' +
+          '<div class="ca-kcell">' +
+            '<span>' + obsTxt + '净落袋</span>' +
+            '<b class="num">' + cur.pocketedStr + '</b>' +
+            '<small>' + pockSub + '</small>' +
+          '</div>' +
+          '<div class="ca-kcell">' +
+            '<span>' + balName + '</span>' +
+            '<b class="num">' + cur.endBalanceStr + '</b>' +
+            '<small>' + balSub + '</small>' +
+          '</div>' +
+        '</div>' +
+
+        gainHtml +
+
+        '<div class="ca-res-foot">' +
+          '<p class="ca-disc-mini">静态参数数学推演，实际随全网算力、LP 深度与币价变化，不构成收益承诺。</p>' +
+          '<button type="button" class="ca-copy-mini" id="ca-copy-simple">📋 复制摘要</button>' +
+        '</div>';
+
+      // 绑定动态结果卡内按钮
+      document.querySelectorAll("#ca-obs-chips button").forEach(function (b) {
+        b.onclick = function () {
+          st.obsDay = Number(b.getAttribute("data-obs"));
+          saveState(st); renderAll();
+        };
+      });
+      var try100 = $("ca-try-100");
+      if (try100) try100.onclick = function () {
+        st.simpleStop = 100;
+        if (customStopEl) customStopEl.value = 100;
+        saveState(st); renderAll();
+      };
+      var try2y = $("ca-try-2y");
+      if (try2y) try2y.onclick = function () {
+        st.obsDay = 730;
+        saveState(st); renderAll();
+      };
+      var cpSimple = $("ca-copy-simple");
+      if (cpSimple) cpSimple.onclick = function () {
+        var modeName = res.mode === "right" ? "右螺旋 LP" : (res.mode === "left" ? "左螺旋算力" : "双螺旋组合");
+        var subName = res.mode === "left" ? "单币算力" : (res.lpMatch === "pure" ? "零追加自复投" : "1:1配对LGNS");
+        var lines = [
+          "【AiLGNS 收益测算摘要】",
+          "投入：" + (res.budgetStr || fmt0(res.budget)) + " DAI｜玩法：" + modeName + "（" + subName + "）",
+          "节奏：" + (isNoRe ? "不复投（每天提现）" : "复投 " + res.stopDay + " 天后每天提现") + "｜观察期：" + obsTxt,
+          "• 停投后每日净领：" + cur.dailyNetStr2 + " DAI/天" + (!isNoRe && dailyBoostPct > 0 ? "（比不复投 +" + dailyBoostPct + "%）" : ""),
+          "• 预计回本：" + pbMain,
+          "• " + obsTxt + "净落袋：" + cur.pocketedStr + " DAI｜" + balName + "：" + cur.endBalanceStr + " DAI",
+          isMatch && cur.extraLgns > 0 ? ("• 中途累计配对 LGNS：" + cur.extraLgnsStr + " DAI（真实总成本 " + cur.realCostStr + " DAI）") : ("• 对比不复投：" + obsTxt + "综合净赚多 " + fmtRSigned0(profitDiffRat, profitDiff) + " DAI"),
+          "仅作链上参数数学推演参考，直达工具：https://ailgns.dev/#/calc"
+        ];
+        copyStr(lines.join("\n"), cpSimple);
+      };
+    }
+
+    function updateProHints() {
       var p1 = st.p1, p2 = st.p2;
       if ($("ca-p1-init")) $("ca-p1-init").textContent = "初始算力 " + fmt0(p1.principal * p1.multiplier);
-      if ($("ca-p1-rate")) $("ca-p1-rate").textContent = "日释 ≈ " + (100 / p1.period).toFixed(4) + "%";
-      if (p2Match) p2Match.value = fmt0(p2.principalAilgns);
-      if ($("ca-p2-tot")) $("ca-p2-tot").textContent = "初始 LP 总价值 " + fmt0(p2.principalAilgns * 2);
-      if ($("ca-p2-day")) $("ca-p2-day").textContent = "次日起日产 ≈ " + fmt2(p2.principalAilgns * 2 * p2.dailyRate);
-      if ($("ca-psum")) $("ca-psum").textContent = "左 " + fmt0(p1.principal) + "×" + p1.multiplier + " · 右LP " + fmt0(p2.principalAilgns * 2) + " · 停投 D" + st.stopDay;
+      if ($("ca-p2-tot")) $("ca-p2-tot").textContent = "初始 LP 总值 " + fmt0(p2.principalAilgns * 2);
     }
 
-    function readInputs() {
-      st.p1 = sanitizeP1({
-        principal: p1Prin.value,
-        multiplier: p1Mul.value,
-        period: p1Per.value,
-        feeRate: Number(p1Fee.value) / 100,
-        reinvestFeeRate: Number(p1ReFee.value) / 100
-      });
-      st.p2 = sanitizeP2({
-        principalAilgns: p2Prin.value,
-        dailyRate: Number(p2Rate.value) / 100,
-        feeRate: Number(p2Fee.value) / 100,
-        reinvestFeeRate: Number(p2ReFee.value) / 100
-      });
-      st.stopDay = Math.round(clamp(stopEl.value, 1, MAX_DAYS, DEFAULTS.stopDay));
-      saveState(st);
-    }
-
-    function syncInputsFromState() {
-      p1Prin.value = st.p1.principal;
-      p1Mul.value = st.p1.multiplier;
-      p1Per.value = st.p1.period;
-      p1Fee.value = fmtPctInput(st.p1.feeRate);
-      p1ReFee.value = fmtPctInput(st.p1.reinvestFeeRate);
-      p2Prin.value = st.p2.principalAilgns;
-      p2Rate.value = fmtPctInput(st.p2.dailyRate);
-      p2Fee.value = fmtPctInput(st.p2.feeRate);
-      p2ReFee.value = fmtPctInput(st.p2.reinvestFeeRate);
-      stopEl.value = st.stopDay;
-    }
-
-    function renderStage(restoreId) {
-      if (!A.isCurrent(id)) return;
-      updateHints();
+    function renderProStage(restoreId) {
+      if (!st.proOpen || !A.isCurrent(id)) return;
+      updateProHints();
 
       var tab = st.tab;
       var stopBar = $("ca-stopbar");
       var hideStop = tab === "p1NoReinvest" || tab === "p2NoReinvest";
       if (stopBar) stopBar.hidden = hideStop;
 
-      // 高亮停止日快捷按钮
       document.querySelectorAll("#ca-stop-chips button").forEach(function (b) {
         b.classList.toggle("on", Number(b.getAttribute("data-stop")) === st.stopDay);
-      });
-      document.querySelectorAll("#ca-amt-presets button").forEach(function (b) {
-        var v = Number(b.getAttribute("data-amt"));
-        b.classList.toggle("on", st.p1.principal === v && st.p2.principalAilgns === v);
       });
 
       var cmp = compareAll(st.p1, st.p2, st.stopDay, Math.max(st.queryDay, DAYS));
 
-      // 更新停投栏计数
       var metaEl = $("ca-stop-meta");
       if (metaEl) {
         if (tab === "p1") metaEl.innerHTML = '1825 天累计新开复投：<b>' + fmt0(cmp.batches.p1) + ' 批</b>';
@@ -821,7 +1883,7 @@
         });
       }
 
-      var qBar = '<section class="card ca-qbar">' +
+      var qBar = '<div class="ca-qbar-in">' +
         '<div class="ca-qrow">' +
           '<div class="ca-qfield"><label for="ca-qday">查询日（≥ 复投停止日）</label>' +
           '<div class="ca-inw sm"><input id="ca-qday" type="number" inputmode="numeric" min="1" max="' + MAX_DAYS + '" value="' + qDay + '"><em>天</em></div></div>' +
@@ -837,10 +1899,10 @@
             '<button type="button" class="ghost ca-sbtn" id="ca-csv-cmp">📥 导出对比 CSV' + (isVip ? "" : ' <span class="vip-mini">VIP</span>') + '</button>' +
           '</div>' +
         '</div>' +
-      '</section>';
+      '</div>';
 
       if (invalid) {
-        stage.innerHTML = qBar + '<section class="card"><p class="ca-warn">⚠️ 查询日（第 ' + qDay + ' 天）必须大于或等于复投停止日（第 ' + sDay + ' 天），请调大查询日或调小停止日。</p></section>';
+        stage.innerHTML = qBar + '<p class="ca-warn">⚠️ 查询日（第 ' + qDay + ' 天）必须大于或等于复投停止日（第 ' + sDay + ' 天），请调大查询日或调小停止日。</p>';
         bindCompareEvents(cmp);
         return;
       }
@@ -851,7 +1913,6 @@
         '<div class="ca-win w3"><span class="ca-wtag">⚡ 预计回本最快</span><b>' + (bestFast ? bestFast.name : "当前区间未回本") + '</b><div class="ca-wval num">' + (bestFast ? "第 " + cmp[bestFast.key].paybackDay + " 天" : "—") + '</div><small>' + (bestFast ? "累计落袋现金覆盖本金 " + fmt0(cmp[bestFast.key].initPrincipal) : "可适当调大查询日查看") + '</small></div>' +
       '</div>';
 
-      // 构建六方案对比表（保留原版全部 9 项指标 100% 一致，外加投入本金/实际落袋/回本天数 3 项核心指标）
       function maxOf(fn) {
         var m = -Infinity;
         cols.forEach(function (sc) { var v = fn(cmp[sc.key], sc.key); if (typeof v === "number" && v > m) m = v; });
@@ -892,7 +1953,7 @@
           }).join("") + "</tr>";
       }).join("");
 
-      var tableCard = '<section class="card ca-tcard">' +
+      var tableCard = '<div class="ca-tcard-in">' +
         '<div class="card-head"><h2>📊 六方案精确对比表（停投 D' + sDay + ' · 查询 D' + qDay + '）</h2><span class="muted">点列标题可直达该方案逐日明细</span></div>' +
         '<div class="ca-scroll"><table class="ca-tbl ca-cmp-tbl"><thead><tr><th>对比指标</th>' +
         cols.map(function (sc) {
@@ -905,10 +1966,11 @@
           '<li><b>右螺旋 LP 自复投 / 不复投</b>：投入 AiLGNS 自动 1:1 配对等值 LGNS(DAI)，LP 总价值永不衰减、永不到期；第 1 天产出为 0，第 2 天起每日按 LP 总价值 × 日产出率固定产出；每次复投 100 AiLGNS 自动配对 100 LGNS（LP 总价值 +200）。</li>' +
           '<li><b>全部复投右螺旋 / 全部复投左螺旋</b>：同时持有左右两产品，前者将左螺旋实得与右螺旋实得全部复投进右螺旋 LP；后者将右螺旋实得与左螺旋实得全部复投进左螺旋算力。</li>' +
           '<li><b>复投停止日后至查询日总实得</b>：统计第「停止日」（含）到第「查询日」（含）区间内释放扣除涡轮手续费后的总额；左螺旋不复投无停止日概念故显示「—」。</li>' +
-        '</ul></details></section>';
+          '<li><b>回本口径差异说明</b>：专业模式六方案表沿用初始投入本金作为回本基准；上方极简模式的「1:1 配对 LGNS 加速」口径会同步将中途累计配对的 LGNS 计入真实总成本核算回本天数。</li>' +
+        '</ul></details></div>';
 
       stage.innerHTML = qBar + winners +
-        '<section class="card ca-ccard">' + renderCompareChart(cmp, sDay, qDay, st.chartMetric, st.hiddenLegs) + "</section>" +
+        '<div class="ca-ccard-in">' + renderCompareChart(cmp, sDay, qDay, st.chartMetric, st.hiddenLegs) + "</div>" +
         tableCard;
 
       bindCompareEvents(cmp);
@@ -923,37 +1985,37 @@
           qTimer = setTimeout(function () {
             st.queryDay = Math.round(clamp(qIn.value, 1, MAX_DAYS, st.queryDay));
             saveState(st);
-            renderStage("ca-qday");
+            renderProStage("ca-qday");
           }, 320);
         };
         qIn.onchange = function () {
           clearTimeout(qTimer);
           st.queryDay = Math.round(clamp(qIn.value, 1, MAX_DAYS, DEFAULTS.queryDay));
           saveState(st);
-          renderStage();
+          renderProStage();
         };
       }
       document.querySelectorAll("#ca-q-chips button").forEach(function (b) {
         b.onclick = function () {
           st.queryDay = Number(b.getAttribute("data-q"));
           saveState(st);
-          renderStage();
+          renderProStage();
         };
       });
       document.querySelectorAll("[data-cm]").forEach(function (b) {
-        b.onclick = function () { st.chartMetric = b.getAttribute("data-cm"); renderStage(); };
+        b.onclick = function () { st.chartMetric = b.getAttribute("data-cm"); renderProStage(); };
       });
       document.querySelectorAll("[data-leg]").forEach(function (b) {
         b.onclick = function () {
           var k = b.getAttribute("data-leg");
           st.hiddenLegs[k] = !st.hiddenLegs[k];
-          renderStage();
+          renderProStage();
         };
       });
       document.querySelectorAll("[data-jump-tab]").forEach(function (b) {
         b.onclick = function () {
           st.tab = b.getAttribute("data-jump-tab"); st.page = 0;
-          syncTabUi(); saveState(st); renderStage();
+          syncTabUi(); saveState(st); renderProStage();
         };
       });
       var cpBtn = $("ca-copy-cmp");
@@ -1006,11 +2068,10 @@
       var rStart = Math.round(clamp(st.rangeStart, 1, DAYS, 1));
       var rEnd = Math.round(clamp(st.rangeEnd, rStart, DAYS, DAYS));
       var sum = sumRange(rows, rStart, rEnd);
-      var payback = findPaybackDay(rows, pack.initPrincipal, DAYS);
+      var payback = findPaybackDay(rows, pack.initPrincipal, DAYS, false);
       var roiMultiple = pack.initPrincipal > 0 ? sum.totalNetAfterReinvest / pack.initPrincipal : 0;
 
-      // 区间汇总计算器（六方案全部标配）
-      var sumCard = '<section class="card ca-sumcard">' +
+      var sumCard = '<div class="ca-sumcard-in">' +
         '<div class="ca-sum-head">' +
           '<h2>📐 区间汇总计算器</h2>' +
           '<div class="ca-qacts">' +
@@ -1041,13 +2102,12 @@
           '<div><span>区间总手续费（合计）</span><b class="num">' + fmt2(sum.totalFee + sum.totalReinvestFee) + '</b></div>' +
           '<div><span>区间内复投本金总额</span><b class="num">' + fmt2(sum.totalReinvestPrincipal) + '</b></div>' +
         '</div>' +
-      '</section>';
+      '</div>';
 
-      var chartCard = '<section class="card ca-ccard">' +
+      var chartCard = '<div class="ca-ccard-in">' +
         renderSingleChart(rows, st.stopDay, DAYS, payback, cfg.hasRe, cfg.balLabel) +
-      '</section>';
+      '</div>';
 
-      // 分页明细表
       var totalPages = Math.ceil(rows.length / PAGE_SIZE);
       if (st.page >= totalPages) st.page = totalPages - 1;
       if (st.page < 0) st.page = 0;
@@ -1108,7 +2168,7 @@
         note = 'LP 总价值（右螺旋）= 初始 LP 总价值（AiLGNS + LGNS 两币之和，不衰减）+ 历史累计复投进入的总价值；「复投 LGNS 总数」为 LP 总价值中 LGNS 那一半的子集展示，不是另一笔独立资金。';
       }
 
-      var tableCard = '<section class="card ca-tcard">' +
+      var tableCard = '<div class="ca-tcard-in">' +
         '<div class="ca-thead">' +
           '<div><h2>📋 ' + cfg.title + '</h2><span class="muted">第 ' + fromD + '–' + toD + ' 天，共 ' + rows.length + ' 天</span></div>' +
           '<div class="ca-pager">' +
@@ -1127,11 +2187,10 @@
         '</div>' +
         '<div class="ca-scroll"><table class="ca-tbl"><thead>' + thead + '</thead><tbody>' + tbody + '</tbody></table></div>' +
         (note ? '<p class="ca-tnote">' + note + '</p>' : "") +
-      '</section>';
+      '</div>';
 
       stage.innerHTML = sumCard + chartCard + tableCard;
 
-      // 绑定单方案事件
       var rsEl = $("ca-rs"), reEl = $("ca-re"), rTimer = null;
       if (rsEl) {
         rsEl.oninput = function () {
@@ -1140,14 +2199,14 @@
           rTimer = setTimeout(function () {
             st.rangeStart = Math.round(clamp(rsEl.value, 1, DAYS, 1));
             if (st.rangeEnd < st.rangeStart) st.rangeEnd = st.rangeStart;
-            renderStage("ca-rs");
+            renderProStage("ca-rs");
           }, 320);
         };
         rsEl.onchange = function () {
           clearTimeout(rTimer);
           st.rangeStart = Math.round(clamp(rsEl.value, 1, DAYS, 1));
           if (st.rangeEnd < st.rangeStart) st.rangeEnd = st.rangeStart;
-          renderStage();
+          renderProStage();
         };
       }
       if (reEl) {
@@ -1156,29 +2215,29 @@
           clearTimeout(rTimer);
           rTimer = setTimeout(function () {
             st.rangeEnd = Math.round(clamp(reEl.value, st.rangeStart, DAYS, DAYS));
-            renderStage("ca-re");
+            renderProStage("ca-re");
           }, 320);
         };
         reEl.onchange = function () {
           clearTimeout(rTimer);
           st.rangeEnd = Math.round(clamp(reEl.value, st.rangeStart, DAYS, DAYS));
-          renderStage();
+          renderProStage();
         };
       }
       document.querySelectorAll("#ca-r-chips button").forEach(function (b) {
         b.onclick = function () {
           var p = b.getAttribute("data-r").split(",");
           st.rangeStart = Number(p[0]); st.rangeEnd = Number(p[1]);
-          renderStage();
+          renderProStage();
         };
       });
       var prev = $("ca-prev"), next = $("ca-next");
-      if (prev) prev.onclick = function () { st.page = Math.max(0, st.page - 1); renderStage(); };
-      if (next) next.onclick = function () { st.page = Math.min(totalPages - 1, st.page + 1); renderStage(); };
+      if (prev) prev.onclick = function () { st.page = Math.max(0, st.page - 1); renderProStage(); };
+      if (next) next.onclick = function () { st.page = Math.min(totalPages - 1, st.page + 1); renderProStage(); };
       function jumpTo(d) {
         var dd = Math.round(clamp(d, 1, rows.length, 1));
         st.page = Math.floor((dd - 1) / PAGE_SIZE);
-        renderStage();
+        renderProStage();
       }
       var jgo = $("ca-jgo"), jin = $("ca-jday");
       if (jgo && jin) {
@@ -1233,59 +2292,201 @@
       });
     }
 
-    // 持久化绑定参数与顶部控件（输入时不销毁输入框，防丢焦点）
-    var timer = null;
-    function onParamInput(e) {
-      if (e && e.target && e.target.value === "") return;
-      clearTimeout(timer);
-      timer = setTimeout(function () { readInputs(); renderStage(); }, 120);
+    function renderAll() {
+      if (!A.isCurrent(id)) return;
+      updateSimpleControls();
+      renderSimpleResult();
+      if (st.proOpen) renderProStage();
     }
-    function onParamChange() {
-      clearTimeout(timer);
-      readInputs(); syncInputsFromState(); renderStage();
+
+    function syncInputsFromState() {
+      if (budgetEl) budgetEl.value = st.budgetRaw != null ? st.budgetRaw : String(st.budget);
+      if (p1Mul) p1Mul.value = st.p1.multiplier;
+      if (p1Per) p1Per.value = st.p1.period;
+      if (p2Rate) p2Rate.value = fmtPctInput(st.p2.dailyRate);
+      if (feeRateEl) feeRateEl.value = fmtPctInput(st.p2.feeRate);
+      if (reFeeRateEl) reFeeRateEl.value = fmtPctInput(st.p2.reinvestFeeRate);
+      if (customStopEl) customStopEl.value = st.simpleStop;
+      if (p1Prin) p1Prin.value = st.p1.principal;
+      if (p2Prin) p2Prin.value = st.p2.principalAilgns;
+      if (stopEl) stopEl.value = st.stopDay;
     }
-    [p1Prin, p1Mul, p1Per, p1Fee, p1ReFee, p2Prin, p2Rate, p2Fee, p2ReFee, stopEl].forEach(function (el) {
-      if (el) { el.addEventListener("input", onParamInput); el.addEventListener("change", onParamChange); }
+
+    // ---------- 绑定极简输入事件（120ms 防抖，保留原始十进制字符串精度，绝不丢焦点） ----------
+    var bTimer = null;
+    if (budgetEl) {
+      budgetEl.addEventListener("input", function () {
+        var clean = cleanBudgetStr(budgetEl.value);
+        if (clean === "" || canonicalizeDecStr(clean) === null) return;
+        clearTimeout(bTimer);
+        bTimer = setTimeout(function () {
+          st.budgetRaw = normBudgetRaw(clean, st.budgetRaw);
+          st.budget = clamp(st.budgetRaw, 0, 1e9, st.budget);
+          saveState(st); renderAll();
+        }, 120);
+      });
+      budgetEl.addEventListener("change", function () {
+        clearTimeout(bTimer);
+        st.budgetRaw = normBudgetRaw(budgetEl.value, DEFAULTS.budget);
+        st.budget = clamp(st.budgetRaw, 0, 1e9, DEFAULTS.budget);
+        budgetEl.value = st.budgetRaw;
+        saveState(st); renderAll();
+      });
+    }
+    document.querySelectorAll("#ca-budget-chips button").forEach(function (b) {
+      b.onclick = function () {
+        st.budgetRaw = b.getAttribute("data-b");
+        st.budget = Number(st.budgetRaw);
+        if (budgetEl) budgetEl.value = st.budgetRaw;
+        saveState(st); renderAll();
+      };
+    });
+    document.querySelectorAll("#ca-modes .ca-mcard").forEach(function (b) {
+      b.onclick = function () {
+        st.mode = b.getAttribute("data-mode");
+        saveState(st); renderAll();
+      };
+    });
+    document.querySelectorAll("#ca-match-seg button").forEach(function (b) {
+      b.onclick = function () {
+        st.lpMatch = b.getAttribute("data-match");
+        saveState(st); renderAll();
+      };
+    });
+    document.querySelectorAll("#ca-rhythm button").forEach(function (b) {
+      b.onclick = function () {
+        var sd = Number(b.getAttribute("data-sd"));
+        st.simpleStop = sd;
+        if (customStopEl) customStopEl.value = sd;
+        // 选复投 1 年时，若当前观察周期不足 2 年，自动切 2 年以便看到停投后领现效果
+        if (sd >= 365 && st.obsDay < 730) st.obsDay = 730;
+        saveState(st); renderAll();
+      };
+    });
+    document.querySelectorAll("#ca-obs-chips button").forEach(function (b) {
+      b.onclick = function () {
+        st.obsDay = Number(b.getAttribute("data-obs"));
+        saveState(st); renderAll();
+      };
     });
 
+    // ---------- 折叠 1：自定义链上参数 ----------
+    var advBtn = $("ca-adv-toggle"), advBody = $("ca-adv-body"), advArrow = $("ca-adv-arrow");
+    if (advBtn && advBody) {
+      advBtn.onclick = function () {
+        st.advOpen = !st.advOpen;
+        advBody.hidden = !st.advOpen;
+        advBtn.setAttribute("aria-expanded", st.advOpen ? "true" : "false");
+        if (advArrow) advArrow.textContent = st.advOpen ? T("收起参数 ▲") : T("展开修改 ▼");
+      };
+    }
+    var advTimer = null;
+    function readAdvInputs() {
+      var fee = clamp(Number(feeRateEl.value) / 100, 0, 0.9, DEFAULTS.p2.feeRate);
+      var reFee = clamp(Number(reFeeRateEl.value) / 100, 0, 0.9, DEFAULTS.p2.reinvestFeeRate);
+      st.p1 = sanitizeP1({
+        principal: st.p1.principal,
+        multiplier: p1Mul.value,
+        period: p1Per.value,
+        feeRate: fee,
+        reinvestFeeRate: reFee
+      });
+      st.p2 = sanitizeP2({
+        principalAilgns: st.p2.principalAilgns,
+        dailyRate: Number(p2Rate.value) / 100,
+        feeRate: fee,
+        reinvestFeeRate: reFee
+      });
+      if (customStopEl && customStopEl.value !== "") {
+        st.simpleStop = Math.round(clamp(customStopEl.value, 0, MAX_DAYS, st.simpleStop));
+      }
+      saveState(st);
+    }
+    [p1Mul, p1Per, p2Rate, feeRateEl, reFeeRateEl, customStopEl].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener("input", function () {
+        if (el.value === "") return;
+        clearTimeout(advTimer);
+        advTimer = setTimeout(function () { readAdvInputs(); renderAll(); }, 150);
+      });
+      el.addEventListener("change", function () {
+        clearTimeout(advTimer);
+        readAdvInputs(); syncInputsFromState(); renderAll();
+      });
+    });
+
+    // ---------- 折叠 2：专业模式 ----------
+    var proBtn = $("ca-pro-toggle"), proBody = $("ca-pro-body"), proArrow = $("ca-pro-arrow");
+    if (proBtn && proBody) {
+      proBtn.onclick = function () {
+        st.proOpen = !st.proOpen;
+        proBody.hidden = !st.proOpen;
+        proBtn.setAttribute("aria-expanded", st.proOpen ? "true" : "false");
+        if (proArrow) proArrow.textContent = st.proOpen ? T("收起专业版 ▲") : T("展开专业版 ▼");
+        if (st.proOpen) renderProStage();
+      };
+    }
+    var proTimer = null;
+    function readProInputs() {
+      st.p1 = sanitizeP1(Object.assign({}, st.p1, { principal: p1Prin.value }));
+      st.p2 = sanitizeP2(Object.assign({}, st.p2, { principalAilgns: p2Prin.value }));
+      st.stopDay = Math.round(clamp(stopEl.value, 1, MAX_DAYS, DEFAULTS.stopDay));
+      saveState(st);
+    }
+    [p1Prin, p2Prin, stopEl].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener("input", function () {
+        if (el.value === "") return;
+        clearTimeout(proTimer);
+        proTimer = setTimeout(function () { readProInputs(); renderProStage(); }, 150);
+      });
+      el.addEventListener("change", function () {
+        clearTimeout(proTimer);
+        readProInputs(); syncInputsFromState(); renderProStage();
+      });
+    });
     document.querySelectorAll("#ca-tabs .ca-tab").forEach(function (b) {
       b.onclick = function () {
         st.tab = b.getAttribute("data-tab"); st.page = 0;
-        syncTabUi(); saveState(st); renderStage();
+        syncTabUi(); saveState(st); renderProStage();
       };
     });
     document.querySelectorAll("#ca-stop-chips button").forEach(function (b) {
       b.onclick = function () {
         st.stopDay = Number(b.getAttribute("data-stop"));
-        stopEl.value = st.stopDay;
-        saveState(st); renderStage();
+        if (stopEl) stopEl.value = st.stopDay;
+        saveState(st); renderProStage();
       };
     });
-    document.querySelectorAll("#ca-amt-presets button").forEach(function (b) {
-      b.onclick = function () {
-        var v = Number(b.getAttribute("data-amt"));
-        st.p1.principal = v; st.p2.principalAilgns = v;
-        p1Prin.value = v; p2Prin.value = v;
-        saveState(st); renderStage();
-      };
-    });
-    if (foldBtn) foldBtn.onclick = function () {
-      st.paramsOpen = !st.paramsOpen;
-      pbody.hidden = !st.paramsOpen;
-      foldBtn.setAttribute("aria-expanded", st.paramsOpen ? "true" : "false");
-      foldBtn.textContent = st.paramsOpen ? T("收起参数 ▲") : T("展开参数 ▼");
+
+    // 顶部：手机端展开/收起会员九宫格 + 内联打开客服 + 恢复默认
+    var mnavBtn = $("ca-mnav-toggle");
+    if (mnavBtn) mnavBtn.onclick = function () {
+      var open = document.body.classList.toggle("ca-subnav-open");
+      mnavBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      mnavBtn.textContent = open ? T("收起菜单 ▲") : T("会员工具 ▼");
+    };
+    var csBtn = $("ca-cs-btn");
+    if (csBtn) csBtn.onclick = function () {
+      if (A.chatOpen) A.chatOpen("算力挖矿收益计算器在哪用？");
     };
     var resetBtn = $("ca-reset");
     if (resetBtn) resetBtn.onclick = function () {
+      st.budget = DEFAULTS.budget;
+      st.budgetRaw = DEFAULTS.budgetRaw;
+      st.mode = DEFAULTS.mode;
+      st.lpMatch = DEFAULTS.lpMatch;
+      st.simpleStop = DEFAULTS.simpleStop;
+      st.obsDay = DEFAULTS.obsDay;
       st.p1 = Object.assign({}, DEFAULTS.p1);
       st.p2 = Object.assign({}, DEFAULTS.p2);
       st.stopDay = DEFAULTS.stopDay;
       st.queryDay = DEFAULTS.queryDay;
       st.rangeStart = 1; st.rangeEnd = DAYS; st.page = 0; st.hiddenLegs = {};
-      syncInputsFromState(); saveState(st); renderStage();
+      syncInputsFromState(); saveState(st); renderAll();
     };
 
-    renderStage();
+    renderAll();
   }
 
   A.pages.calc = function (id) {
