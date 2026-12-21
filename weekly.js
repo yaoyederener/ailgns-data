@@ -278,9 +278,9 @@
   function draw(d, state, reload) {
     var html = '<section class="card wkb-hero"><div class="wkb-tag">📢 活动升级公告 · 原周榜奖金已停办</div>' +
       '<h2 style="margin:10px 0 8px">🏆 OTC 手续费周榜已停办并升级合并</h2>' +
-      '<p class="muted" style="line-height:1.7">为集中奖金力度并覆盖更多生态用户，原「周榜奖金」「创世域名签到分红」「免费空投」三项旧活动已正式停办，未发放奖金余额已统一归集回主账户，升级为全新统一奖池「🎲 幸运随机空投」（敬请期待，即将上线）。</p>' +
+      '<p class="muted" style="line-height:1.7">为集中奖金力度并覆盖更多生态用户，原「周榜奖金」「创世域名签到分红」「免费空投」三项旧活动已正式停办，未发放奖金余额已统一归集，全面升级为全新统一奖池<b>「🎲 幸运随机空投」</b>（30% 锦鲤大奖 + 70% 随机幸运普照，极简两步自动发 AiLGNS）。</p>' +
       '<p class="muted" style="line-height:1.7;margin-top:8px">原「🔮 每日预言家」猜价赢大奖池照常运行！</p>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px"><a class="nm-go" href="#/oracle">🔮 前往每日预言家 ›</a><a class="wkb-cta" href="#/otc" style="margin:0">💱 返回 OTC 交易 ›</a></div></section>';
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px"><a class="nm-go" href="#/lucky">🎲 前往全新幸运随机空投 ›</a><a class="wkb-cta" href="#/oracle" style="margin:0">🔮 前往每日预言家 ›</a></div></section>';
     var paid = (d && Array.isArray(d.pays) ? d.pays : []).filter(function (x) { return x && x.st === "paid"; });
     if (paid.length) {
       html += '<section class="card"><div class="card-head"><h2>📜 历史已发放记录（归档）</h2><span class="muted">共 ' + paid.length + ' 笔</span></div><ul class="wkb-pays">' + paid.map(function (x) {

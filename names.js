@@ -506,10 +506,10 @@
             '<div class="nmx-kpi-bar" id="nmx-kpi-bar" hidden><i></i></div>' +
             '<small class="nmx-ksub" id="nmx-kpi-gsub">限量 10,000 枚创世永久编号</small>' +
           '</button>' +
-          '<a class="nmx-kpi nmx-kpi-pool" href="#/oracle">' +
-            '<div class="nmx-kpi-h"><span>统一空投 · 创世加权</span><em>即将升级 ›</em></div>' +
+          '<a class="nmx-kpi nmx-kpi-pool" href="#/lucky">' +
+            '<div class="nmx-kpi-h"><span>🎲 幸运随机空投</span><em>创世享 ×3 签 ›</em></div>' +
             '<div class="nmx-kpi-v nmx-gold" id="nmx-kpi-pool"><span class="nmx-mono">—</span></div>' +
-            '<small class="nmx-ksub"><span>原分红已合并升级</span><i class="nmx-kdot"> · </i><span>创世域名享高倍权重</span></small>' +
+            '<small class="nmx-ksub"><span>统一空投奖池实时余额</span><i class="nmx-kdot"> · </i><span>抽锦鲤发 AiLGNS</span></small>' +
           '</a>' +
           '<div class="nmx-kpi nmx-kpi-px">' +
             '<div class="nmx-kpi-h"><span>支持双币支付</span><i>0 滑点</i></div>' +
@@ -1305,7 +1305,7 @@
           "</div>" +
           '<p class="gcn-own nmx-own">☝️ 农场、预言家、荣耀榜<b>只认你自己注册的名字</b>。从域名市场买来的、别人转来的普通域名不算（创世域名除外）。</p>' +
           '<div class="nmx-perks-ft"><button type="button" class="gcn-go nmx-btn-gold" id="gc-go">✍️ 现在注册一个 →</button><span class="muted">注册后点进名字，选「设为我的主名字」，上面这些就都能用了。</span></div>' +
-          '<a class="gcn-bonus nmx-bonus" href="#/oracle"><span>🎲 统一奖池随机空投（升级中）</span><b class="nmx-mono">创世享高倍权重</b><em>看预言家奖池 →</em></a></section>';
+          '<a class="gcn-bonus nmx-bonus" href="#/lucky"><span>🎲 幸运随机空投统一奖池（创世 ×3 签）</span><b class="nmx-mono">' + pv.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' DAI</b><em>免费一键入池 →</em></a></section>';
         if (lb) {
           var rs = d.newest && d.newest.length ? d.newest : d.recent, isNew = rs === d.newest;
           lb.innerHTML = '<section class="card nmx-livecard"><div class="gc-top"><h3>🆕 最新注册动态</h3><span class="gc-live"><i></i>链上实时</span></div>' +

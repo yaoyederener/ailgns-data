@@ -265,8 +265,8 @@
       '<div style="display:inline-flex;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:rgba(124,58,237,.1);color:#6d28d9;font-size:12px;font-weight:700;margin-bottom:12px">📢 活动升级合并公告</div>' +
       '<h1 style="margin:0 0 10px;font-size:22px">🎁 原「免费空投」已停办并升级为统一随机空投</h1>' +
       '<p class="muted" style="line-height:1.75;margin:0 0 10px">为集中奖池预算、简化领奖流程并让更多真实生态参与者中奖，原「局长 OTC 免费空投」「创世域名签到分红」「周榜奖金」三项旧活动已于 2026-12-21 正式停办，未发放的 LGNS 与 DAI 余款已统一回收至主账户。</p>' +
-      '<p class="muted" style="line-height:1.75;margin:0 0 16px">✨ 全新统一奖池<b>「🎲 幸运随机空投」</b>即将上线！覆盖创世域名持有人、OTC 交易用户、VIP 会员、App 用户等全生态参与方，中奖后仅需「绑定主域名 + 发 DeBox 宣传帖」即可自动审核发奖！</p>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:10px"><a class="nm-go" href="#/oracle">🔮 前往每日预言家 ›</a><a class="ghost" href="#/otc" style="display:inline-flex;align-items:center;padding:10px 16px;border-radius:12px;text-decoration:none">💱 返回 OTC 首页 ›</a></div>' +
+      '<p class="muted" style="line-height:1.75;margin:0 0 16px">✨ 全新统一奖池<b>「🎲 幸运随机空投」</b>已正式上线！覆盖创世域名持有人、OTC 交易用户、VIP 会员、App 用户与 LP 拼车等全生态参与方，中奖后仅需「绑定主域名 + 发 DeBox 宣传帖」即可 AI 视觉秒审自动发奖！</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px"><a class="nm-go" href="#/lucky">🎲 立即前往幸运随机空投 ›</a><a class="ghost" href="#/oracle" style="display:inline-flex;align-items:center;padding:10px 16px;border-radius:12px;text-decoration:none">🔮 每日预言家 ›</a></div>' +
       '</section></div>';
     return;
     A.app.innerHTML =
