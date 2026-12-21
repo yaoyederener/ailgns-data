@@ -14725,6 +14725,10 @@ html.night body:has(.cnh) .tabs a i { background: rgba(124, 58, 237, .35) !impor
 .cnh-sweep-msg:empty { display: none; }
 .cnh-sweep-msg.ok { color: #047857; font-weight: 700; }
 .cnh-sweep-msg.bad { color: #b91c1c; font-weight: 700; }
+.cnh-sweep-v1warn { padding: 10px 12px; border-radius: 10px; background: #fef2f2; border: 1.5px solid #f87171; display: grid; gap: 7px; color: #991b1b; font-size: 12.5px; line-height: 1.55; }
+.cnh-sweep-v1warn p { margin: 0; }
+.cnh-sweep-v1warn a { color: #b91c1c; text-decoration: underline; }
+.cnh-sweep-v1hd { font-size: 13px; color: #7f1d1d; }
 .cnh-akpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
 .cnh-akpis > div { padding: 9px 10px; border-radius: 11px; background: #faf8ff; border: 1px solid #ede7fc; }
 .cnh-akpis small { display: block; font-size: 11px; color: #7c6ca8; }
@@ -14795,6 +14799,9 @@ html.night .cnh-sweep-card .cnh-bot-grid b.warn { color: #fbbf24; }
 html.night .cnh-sweep-cust input { background: rgba(15, 10, 36, .85); border-color: rgba(167, 139, 250, .35); color: #f5f3ff; }
 html.night .cnh-sweep-msg.ok { color: #6ee7b7; }
 html.night .cnh-sweep-msg.bad { color: #fca5a5; }
+html.night .cnh-sweep-v1warn { background: rgba(127, 29, 29, .34); border-color: rgba(248, 113, 113, .6); color: #fecaca; }
+html.night .cnh-sweep-v1hd { color: #fee2e2; }
+html.night .cnh-sweep-v1warn a { color: #fca5a5; }
 
 @media (max-width: 760px) {
   .cnh-ribbon, .cnh-akpis, .cnh-steps, .cnh-act-sum, .cnh-rec-grid, .cnh-bot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

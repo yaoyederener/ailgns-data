@@ -11,19 +11,22 @@
   var SS_DRAFT = "cnh_draft_sess_v1";
   var DEFAULT_ANUBIS_WAL = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
   var ANUBIS_DAI_ADDR = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
-  var SWEEPER_ADDR = "0x0188cb88025571652853c847f6db7bddf4abba54";
+  var SWEEPER_ADDR = "0xbf962402ffeb49e695d22b53bfea421b94594931";       // V2 合约（跨版本 V1 防重 + 仅主钱包可调限额）
+  var SWEEPER_V1_LEGACY = "0x0188cb88025571652853c847f6db7bddf4abba54";  // V1 旧合约（切换 V2 前必须撤销授权并暂停）
   var SWEEPER_KEEPER = "0x33b5facad6e75232aa80fc14df8a500963da2aef";
   var SWEEPER_GALE = "0xd1a5c8492ed1773ca0f1a97abad71afb122a750a";
   var SWEEPER_BITGET = "0xcf5b28fe4d4110d0600bd94ab96c2461986ec2ac";
   var SWEEPER_MEMO_BSC = "56,0xcf5b28fe4d4110d0600bd94ab96c2461986ec2ac,0x55d398326f99059ff775485246999027b3197955";
   var SWEEPER_MEMO_POLYGON = "137,0xcf5b28fe4d4110d0600bd94ab96c2461986ec2ac,0xc2132d05d31c914a87c6611c10748aeb04b58e8f";
   var ANUBIS_CHAIN_ID = 6714;
-  var SWEEP_GAS_TOPUP_WEI = 2000000000000000000n;       // 固定每次充 2 DAI Gas
-  var SWEEP_GAS_MAX_BAL_WEI = 5000000000000000000n;     // Keeper 余额上限 5 DAI（充后不可超）
-  var SWEEP_GAS_MIN_READY_WEI = 200000000000000000n;    // 0.2 DAI 最低可执行阈值
-  var SWEEP_TREASURY_MIN_RESERVE = 10000000000000000000n; // 谷歌主钱包至少保留 10 DAI
-  var SWEEP_MIN_APPROVE_WEI = 10000000000000000000n;    // 非 0 授权最低 10 DAI
-  var SWEEP_MAX_APPROVE_WEI = 50000000000000000000000n; // 单次有限授权硬顶 50,000 DAI
+  var SWEEP_GAS_TOPUP_WEI = 2000000000000000000n;             // 固定每次充 2 DAI Gas
+  var SWEEP_GAS_MAX_BAL_WEI = 20000000000000000000n;          // Keeper 余额上限 20 DAI（适配 300万U/日高频归集，充后不可超）
+  var SWEEP_GAS_MIN_READY_WEI = 200000000000000000n;          // 0.2 DAI 最低可执行阈值
+  var SWEEP_TREASURY_MIN_RESERVE = 10000000000000000000n;     // 谷歌主钱包至少保留 10 DAI
+  var SWEEP_MIN_APPROVE_WEI = 10000000000000000000n;          // 非 0 授权最低 10 DAI
+  var SWEEP_MAX_APPROVE_WEI = 5000000000000000000000000n;     // 单次有限授权硬顶 5,000,000 DAI（严禁无限授权）
+  var SWEEP_HARD_MAX_SINGLE_WEI = 100000000000000000000000n;  // V2 合约单笔硬封顶 100,000 DAI
+  var SWEEP_HARD_MAX_DAILY_WEI = 10000000000000000000000000n; // V2 合约日限硬封顶 10,000,000 DAI
 
   var rid = 0, pubData = null, admData = null, account = "", accDomain = "";
   var sweepTxBusy = false, sweepTxSeq = 0, sweepLoadSeq = 0;
@@ -2609,16 +2612,20 @@
     var wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
     return d === 0 ? wholeStr : (wholeStr + "." + frac.toString().padStart(d, "0"));
   }
-  function parseApproveDaiWei(valStr) {
-    var s = String(valStr == null ? "" : valStr).trim();
-    if (!/^\d+(?:\.\d{1,2})?$/.test(s)) throw new Error("请输入合法的 DAI 额度（最多 2 位小数，如 5000 或 0）");
+  function parseDaiWeiRange(valStr, minWei, maxWei, label, allowZero) {
+    var s = String(valStr == null ? "" : valStr).trim().replace(/,/g, "");
+    if (!/^\d+(?:\.\d{1,2})?$/.test(s)) throw new Error("请输入合法的" + label + "（最多 2 位小数）");
     var parts = s.split(".");
     var whole = BigInt(parts[0] || "0");
     var frac = BigInt((parts[1] || "").padEnd(18, "0").slice(0, 18));
     var wei = whole * 1000000000000000000n + frac;
-    if (wei !== 0n && wei < SWEEP_MIN_APPROVE_WEI) throw new Error("非零授权额度不能低于 10 DAI（撤销请填 0）");
-    if (wei > SWEEP_MAX_APPROVE_WEI) throw new Error("单次有限授权硬顶 50,000 DAI（严禁无限授权）");
+    if (allowZero && wei === 0n) return 0n;
+    if (wei < minWei) throw new Error(label + "不能低于 " + fmtWeiDai(minWei, 0) + " DAI" + (allowZero ? "（撤销请填 0）" : ""));
+    if (wei > maxWei) throw new Error(label + "硬顶 " + fmtWeiDai(maxWei, 0) + " DAI");
     return wei;
+  }
+  function parseApproveDaiWei(valStr) {
+    return parseDaiWeiRange(valStr, SWEEP_MIN_APPROVE_WEI, SWEEP_MAX_APPROVE_WEI, "单次有限授权额度", true);
   }
 
   function sweepRpc(method, params) {
@@ -2723,16 +2730,39 @@
           sweepCall(SWEEPER_ADDR, "0x2d2c5565"), // TREASURY()
           sweepCall(SWEEPER_ADDR, "0x862a179e"), // KEEPER()
           sweepCall(SWEEPER_ADDR, "0x214d0c86"), // GALE_BRIDGE()
+          sweepCall(SWEEPER_ADDR, "0x6a1ebe01"), // LEGACY_SWEEPER()
           sweepCall(SWEEPER_ADDR, "0xaa2f5c9c"), // FIXED_MEMO_BSC()
-          sweepCall(SWEEPER_ADDR, "0xe00a7244")  // FIXED_MEMO_POLYGON()
+          sweepCall(SWEEPER_ADDR, "0xe00a7244"), // FIXED_MEMO_POLYGON()
+          sweepCall(SWEEPER_ADDR, "0x860aefcf")  // limits()
         ]);
       }).then(function (rs) {
-        if (sweepAddrFromWord(rs[0]) !== ANUBIS_DAI_ADDR) throw new Error("安全拦截：合约 DAI 地址不匹配");
-        if (sweepAddrFromWord(rs[1]) !== DEFAULT_ANUBIS_WAL) throw new Error("安全拦截：合约主收款地址不匹配");
-        if (sweepAddrFromWord(rs[2]) !== SWEEPER_KEEPER) throw new Error("安全拦截：合约触发钱包地址不匹配");
-        if (sweepAddrFromWord(rs[3]) !== SWEEPER_GALE) throw new Error("安全拦截：合约跨链桥地址不匹配");
-        if (sweepDecodeAbiString(rs[4]).toLowerCase() !== SWEEPER_MEMO_BSC) throw new Error("安全拦截：合约 BSC Bitget 目标地址不匹配");
-        if (sweepDecodeAbiString(rs[5]).toLowerCase() !== SWEEPER_MEMO_POLYGON) throw new Error("安全拦截：合约 Polygon Bitget 目标地址不匹配");
+        if (sweepAddrFromWord(rs[0]) !== ANUBIS_DAI_ADDR) throw new Error("安全拦截：V2 合约 DAI 地址不匹配");
+        if (sweepAddrFromWord(rs[1]) !== DEFAULT_ANUBIS_WAL) throw new Error("安全拦截：V2 合约主收款地址不匹配");
+        if (sweepAddrFromWord(rs[2]) !== SWEEPER_KEEPER) throw new Error("安全拦截：V2 合约触发钱包地址不匹配");
+        if (sweepAddrFromWord(rs[3]) !== SWEEPER_GALE) throw new Error("安全拦截：V2 合约跨链桥地址不匹配");
+        if (sweepAddrFromWord(rs[4]) !== SWEEPER_V1_LEGACY) throw new Error("安全拦截：V2 合约跨版本防重 LEGACY_SWEEPER 地址不匹配");
+        if (sweepDecodeAbiString(rs[5]).toLowerCase() !== SWEEPER_MEMO_BSC) throw new Error("安全拦截：V2 合约 BSC Bitget 目标地址不匹配");
+        if (sweepDecodeAbiString(rs[6]).toLowerCase() !== SWEEPER_MEMO_POLYGON) throw new Error("安全拦截：V2 合约 Polygon Bitget 目标地址不匹配");
+        var limHex = String(rs[7] || "");
+        if (!/^0x[0-9a-f]{256,}$/i.test(limHex)) throw new Error("安全拦截：V2 合约 limits() 返回数据异常");
+        if (sweepWordBi(limHex, 2) !== SWEEP_HARD_MAX_SINGLE_WEI || sweepWordBi(limHex, 3) !== SWEEP_HARD_MAX_DAILY_WEI) {
+          throw new Error("安全拦截：V2 合约单笔/日限硬封顶常量不匹配");
+        }
+      });
+    }
+    function readLegacyV1State() {
+      return Promise.all([
+        sweepCall(ANUBIS_DAI_ADDR, "0xdd62ed3e" + pad(DEFAULT_ANUBIS_WAL) + pad(SWEEPER_V1_LEGACY)),
+        sweepCall(SWEEPER_V1_LEGACY, "0x200d2ed2"),
+        sweepErc20Bal(SWEEPER_V1_LEGACY)
+      ]).then(function (rs) {
+        var stHex = String(rs[1] || "");
+        if (!/^0x[0-9a-f]{448,}$/i.test(stHex)) throw new Error("旧版 V1 合约 status() 返回异常");
+        return {
+          allowance: sweepWordBi(rs[0], 0),
+          isPaused: sweepWordBi(stHex, 0) !== 0n,
+          sweeperBal: rs[2]
+        };
       });
     }
     function assertWalletState(eth, expectedAcct) {
@@ -2805,9 +2835,9 @@
         ]).then(function (bs) {
           var kDual = bs[0], sDual = bs[1];
           beforeKeeper = kDual;
-          // 失败关闭：以双口径较大值判定 5 DAI 安全上限，杜绝任何口径偏差导致重复多转
+          // 失败关闭：以双口径较大值判定 20 DAI 安全上限，杜绝任何口径偏差导致重复多转
           if (kDual.max + SWEEP_GAS_TOPUP_WEI > SWEEP_GAS_MAX_BAL_WEI) {
-            throw new Error("触发钱包当前已有 " + fmtWeiDai(kDual.max, 4) + " DAI（再充 2 DAI 将超过 5 DAI 安全上限），无需重复充 Gas");
+            throw new Error("触发钱包当前已有 " + fmtWeiDai(kDual.max, 4) + " DAI（再充 2 DAI 将超过 20 DAI 安全上限），无需重复充 Gas");
           }
           // 失败关闭：以双口径较小值校验付款钱包留底余额
           var minNeed = w.acct === DEFAULT_ANUBIS_WAL
@@ -2845,11 +2875,19 @@
       if (!tok) return;
       var isRevoke = wei === 0n;
       var label = isRevoke
-        ? "撤销自动跨链归集授权（额度归 0）"
-        : ("授权 " + fmtWeiDai(wei, 2) + " DAI 给白名单归集合约 " + shortAddr(SWEEPER_ADDR));
-      setMsg(isRevoke ? "正在连接谷歌收款钱包准备紧急撤权…" : "正在校验合约不可变参数并连接谷歌收款钱包…");
-      // 紧急止损路径：撤销授权（approve 0）无条件安全，不依赖合约只读核验可用性
-      (isRevoke ? Promise.resolve() : verifySweeperImmutables()).then(function () {
+        ? "撤销 V2 自动跨链归集授权（额度归 0）"
+        : ("授权 " + fmtWeiDai(wei, 2) + " DAI 给白名单 V2 归集合约 " + shortAddr(SWEEPER_ADDR));
+      setMsg(isRevoke ? "正在连接谷歌收款钱包准备紧急撤权…" : "正在校验 V2 合约不可变参数、核查 V1 已断权并连接谷歌收款钱包…");
+      // 紧急止损路径：撤销授权（approve 0）无条件安全；非零授权 V2 前强制确认旧版 V1 已撤权归 0 且已暂停，杜绝双合约并行重放窗口！
+      var preApprove = isRevoke
+        ? Promise.resolve()
+        : Promise.all([verifySweeperImmutables(), readLegacyV1State()]).then(function (rs) {
+            var v1 = rs[1];
+            if (v1.allowance > 0n || !v1.isPaused) {
+              throw new Error("安全拦截：旧版 V1 合约仍持有 " + fmtWeiDai(v1.allowance, 2) + " DAI 授权或尚未暂停！请先点击上方红色横幅中的「撤销 V1 授权（归 0）」与「暂停 V1 合约」，完成单向切流后再授权 V2");
+            }
+          });
+      preApprove.then(function () {
         return connectAnubisWallet([DEFAULT_ANUBIS_WAL]);
       }).then(function (w) {
         var data = "0x095ea7b3" + pad(SWEEPER_ADDR) + wei.toString(16).padStart(64, "0");
@@ -2930,6 +2968,135 @@
       });
     }
 
+    function doLegacyV1Revoke() {
+      var tok = beginTx();
+      if (!tok) return;
+      setMsg("正在连接谷歌收款钱包，准备撤销旧版 V1 归集合约的 DAI 授权（归 0）…");
+      connectAnubisWallet([DEFAULT_ANUBIS_WAL]).then(function (w) {
+        var data = "0x095ea7b3" + pad(SWEEPER_V1_LEGACY) + "0".padStart(64, "0");
+        return sendAnubisTx(w, tok, ANUBIS_DAI_ADDR, data, "请在钱包里确认：撤销旧版 V1 合约（" + shortAddr(SWEEPER_V1_LEGACY) + "）DAI 授权（归 0）…");
+      }).then(function () {
+        return sweepCall(ANUBIS_DAI_ADDR, "0xdd62ed3e" + pad(DEFAULT_ANUBIS_WAL) + pad(SWEEPER_V1_LEGACY)).then(function (hx) {
+          return sweepWordBi(hx, 0);
+        }).catch(function () { return null; });
+      }).then(function (afterAllow) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (!live) return;
+        var verified = afterAllow === 0n;
+        loadSweep(verified
+          ? "✅ 旧版 V1 合约授权已归 0（链上已复核）！如 V1 尚未暂停，请继续点「暂停 V1 合约」。"
+          : "⚠️ V1 撤权交易已上链，请点「🔄 刷新」复核 V1 授权是否归 0。", !verified);
+      }).catch(function (e) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (live) setMsg("❌ " + walletErrMsg(e), "bad");
+      });
+    }
+
+    function doLegacyV1Pause() {
+      var tok = beginTx();
+      if (!tok) return;
+      setMsg("正在连接谷歌收款钱包，准备永久暂停旧版 V1 归集合约…");
+      sweepCall(SWEEPER_V1_LEGACY, "0x200d2ed2").then(function (stHex) {
+        if (/^0x[0-9a-f]{448,}$/i.test(String(stHex || "")) && sweepWordBi(stHex, 0) !== 0n) {
+          throw new Error("旧版 V1 合约当前已处于暂停状态，无需重复操作");
+        }
+      }).catch(function (e) {
+        if (e && /已处于暂停/.test(e.message || "")) throw e;
+      }).then(function () {
+        return connectAnubisWallet([DEFAULT_ANUBIS_WAL]);
+      }).then(function (w) {
+        var data = "0x16c38b3c" + "1".padStart(64, "0");
+        return sendAnubisTx(w, tok, SWEEPER_V1_LEGACY, data, "请在钱包里确认：链上暂停旧版 V1 合约（" + shortAddr(SWEEPER_V1_LEGACY) + "）…");
+      }).then(function () {
+        return sweepCall(SWEEPER_V1_LEGACY, "0x200d2ed2").then(function (stHex) {
+          return /^0x[0-9a-f]{448,}$/i.test(String(stHex || "")) ? (sweepWordBi(stHex, 0) !== 0n) : null;
+        }).catch(function () { return null; });
+      }).then(function (afterPaused) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (!live) return;
+        var verified = afterPaused === true;
+        loadSweep(verified
+          ? "✅ 旧版 V1 合约已在链上暂停（已复核）！"
+          : "⚠️ V1 暂停交易已上链，请点「🔄 刷新」复核状态。", !verified);
+      }).catch(function (e) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (live) setMsg("❌ " + walletErrMsg(e), "bad");
+      });
+    }
+
+    function doLegacyV1Return() {
+      var tok = beginTx();
+      if (!tok) return;
+      setMsg("正在检查旧版 V1 合约残余余额并连接钱包…");
+      sweepErc20Bal(SWEEPER_V1_LEGACY).then(function (bal) {
+        if (bal <= 0n) throw new Error("旧版 V1 合约残余 DAI 为 0，无需退回");
+        return connectAnubisWallet([DEFAULT_ANUBIS_WAL, SWEEPER_KEEPER]);
+      }).then(function (w) {
+        var data = "0xada8f5ae";
+        return sweepSimCall(w.acct, SWEEPER_V1_LEGACY, data, false).then(function () {
+          return sendAnubisTx(w, tok, SWEEPER_V1_LEGACY, data, "请在钱包里确认将旧版 V1 残余 DAI 原路退回谷歌收款钱包…");
+        });
+      }).then(function () {
+        return sweepErc20Bal(SWEEPER_V1_LEGACY).catch(function () { return null; });
+      }).then(function (afterBal) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (!live) return;
+        var verified = afterBal === 0n;
+        loadSweep(verified
+          ? "✅ 旧版 V1 残余 DAI 已原路退回谷歌主收款钱包！"
+          : "⚠️ V1 退回交易已上链，请点「🔄 刷新」复核余额。", !verified);
+      }).catch(function (e) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (live) setMsg("❌ " + walletErrMsg(e), "bad");
+      });
+    }
+
+    function doSetLimits(singleStr, dailyStr) {
+      var singleWei, dailyWei;
+      try {
+        singleWei = parseDaiWeiRange(singleStr, SWEEP_MIN_APPROVE_WEI, SWEEP_HARD_MAX_SINGLE_WEI, "单笔上限", false);
+        dailyWei = parseDaiWeiRange(dailyStr, singleWei, SWEEP_HARD_MAX_DAILY_WEI, "日归集上限", false);
+      } catch (e) {
+        setMsg("❌ " + (e.message || e), "bad");
+        return;
+      }
+      var tok = beginTx();
+      if (!tok) return;
+      var label = "调整 V2 限额为 单笔 " + fmtWeiDai(singleWei, 0) + " DAI / 日限 " + fmtWeiDai(dailyWei, 0) + " DAI";
+      setMsg("正在校验 V2 合约不可变参数并连接谷歌收款钱包…");
+      verifySweeperImmutables().then(function () {
+        return connectAnubisWallet([DEFAULT_ANUBIS_WAL]);
+      }).then(function (w) {
+        var data = "0xc4590d3f" + singleWei.toString(16).padStart(64, "0") + dailyWei.toString(16).padStart(64, "0");
+        return sweepSimCall(w.acct, SWEEPER_ADDR, data, false).then(function () {
+          return sendAnubisTx(w, tok, SWEEPER_ADDR, data, "请在钱包里确认：" + label + "…");
+        });
+      }).then(function () {
+        return sweepCall(SWEEPER_ADDR, "0x860aefcf").then(function (hx) {
+          if (!/^0x[0-9a-f]{256,}$/i.test(String(hx || ""))) return null;
+          return { maxSingle: sweepWordBi(hx, 0), dailyCap: sweepWordBi(hx, 1) };
+        }).catch(function () { return null; });
+      }).then(function (afterLim) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (!live) return;
+        var verified = afterLim && afterLim.maxSingle === singleWei && afterLim.dailyCap === dailyWei;
+        loadSweep(verified
+          ? ("✅ " + label + " 成功（链上已复核）！")
+          : "⚠️ 限额变更交易已上链，请点「🔄 刷新」复核最新限额。", !verified);
+      }).catch(function (e) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (live) setMsg("❌ " + walletErrMsg(e), "bad");
+      });
+    }
+
     function doReturn() {
       var tok = beginTx();
       if (!tok) return;
@@ -2967,14 +3134,18 @@
       sweepAssertRpcChain().then(function () {
         return Promise.all([
           sweepCall(SWEEPER_ADDR, "0x200d2ed2"),
+          sweepCall(SWEEPER_ADDR, "0x860aefcf"),
           sweepDualBal(SWEEPER_KEEPER),
-          sweepErc20Bal(SWEEPER_ADDR)
+          sweepErc20Bal(SWEEPER_ADDR),
+          readLegacyV1State()
         ]);
       }).then(function (rs) {
         var box = curBox();
         if (!A.isCurrent(pageId) || mySeq !== sweepLoadSeq || !box) return;
         var stHex = String(rs[0] || "");
-        if (!/^0x[0-9a-f]{448,}$/i.test(stHex)) throw new Error("合约 status() 返回数据长度不足");
+        var limHex = String(rs[1] || "");
+        if (!/^0x[0-9a-f]{448,}$/i.test(stHex)) throw new Error("V2 合约 status() 返回数据长度不足");
+        if (!/^0x[0-9a-f]{256,}$/i.test(limHex)) throw new Error("V2 合约 limits() 返回数据长度不足");
         var isPaused = sweepWordBi(stHex, 0) !== 0n;
         var treasuryBal = sweepWordBi(stHex, 1);
         var allowance = sweepWordBi(stHex, 2);
@@ -2982,47 +3153,76 @@
         var todayRem = sweepWordBi(stHex, 4);
         var totalAll = sweepWordBi(stHex, 5);
         var countAll = Number(sweepWordBi(stHex, 6));
-        var keeperDual = rs[1];
-        var sweeperBal = rs[2];
-        lastState = { isPaused: isPaused, treasuryBal: treasuryBal, allowance: allowance, keeperDual: keeperDual, sweeperBal: sweeperBal };
+        var curMaxSingle = sweepWordBi(limHex, 0);
+        var curDailyCap = sweepWordBi(limHex, 1);
+        var keeperDual = rs[2];
+        var sweeperBal = rs[3];
+        var v1 = rs[4];
+        var v1Active = v1.allowance > 0n || !v1.isPaused;
+        var v1NeedAction = v1Active || v1.sweeperBal > 0n;
+        lastState = {
+          isPaused: isPaused,
+          treasuryBal: treasuryBal,
+          allowance: allowance,
+          keeperDual: keeperDual,
+          sweeperBal: sweeperBal,
+          curMaxSingle: curMaxSingle,
+          curDailyCap: curDailyCap,
+          v1: v1
+        };
 
         var isUnlimited = allowance > 1000000000000000000000000000n;
         var allowTxt = isUnlimited ? "无限（建议改有限额度）" : (fmtWeiDai(allowance, 2) + " DAI");
         var gasOk = keeperDual.min >= SWEEP_GAS_MIN_READY_WEI;
         var canTopupGas = keeperDual.max + SWEEP_GAS_TOPUP_WEI <= SWEEP_GAS_MAX_BAL_WEI;
         var allowOk = allowance >= SWEEP_MIN_APPROVE_WEI;
-        var allowLow = allowOk && !isUnlimited && allowance < 3000000000000000000000n;
+        var allowLow = allowOk && !isUnlimited && allowance < 50000000000000000000000n;
         var treasuryCanSweep = treasuryBal >= (SWEEP_TREASURY_MIN_RESERVE + SWEEP_MIN_APPROVE_WEI);
         var dayCanSweep = todayRem >= SWEEP_MIN_APPROVE_WEI;
-        var cfgReady = !isPaused && gasOk && allowOk;
-        var cardCls = "cnh-sweep-card" + (isPaused ? " paused" : (cfgReady ? ((allowLow || !treasuryCanSweep || !dayCanSweep) ? " warn" : " ready") : " warn"));
+        var cfgReady = !isPaused && !v1Active && gasOk && allowOk;
+        var cardCls = "cnh-sweep-card" + (isPaused ? " paused" : (v1Active ? " warn" : (cfgReady ? ((allowLow || !treasuryCanSweep || !dayCanSweep) ? " warn" : " ready") : " warn")));
         var badge = isPaused
-          ? '<span class="cnh-st warn">⏸ 链上已暂停</span>'
-          : !cfgReady
-            ? ('<span class="cnh-st wait">⏳ 待开通' + (!gasOk && !allowOk ? "（缺 Gas + 未授权）" : (!gasOk ? "（缺 Gas）" : "（未授权）")) + "</span>")
-            : !dayCanSweep
-              ? '<span class="cnh-st wait">🟡 配置就绪（今日日限已满）</span>'
-              : !treasuryCanSweep
-                ? '<span class="cnh-st wait">🟡 配置就绪（金库余额待入账）</span>'
-                : allowLow
-                  ? '<span class="cnh-st wait">⚠️ 授权额度偏低</span>'
-                  : '<span class="cnh-st ok">✅ 链上已就绪</span>';
+          ? '<span class="cnh-st warn">⏸ V2 链上已暂停</span>'
+          : v1Active
+            ? '<span class="cnh-st warn">⚠️ 请先停用旧版 V1 再切 V2</span>'
+            : !cfgReady
+              ? ('<span class="cnh-st wait">⏳ V2 待开通' + (!gasOk && !allowOk ? "（缺 Gas + 未授权）" : (!gasOk ? "（缺 Gas）" : "（未授权）")) + "</span>")
+              : !dayCanSweep
+                ? '<span class="cnh-st wait">🟡 V2 就绪（今日日限已满）</span>'
+                : !treasuryCanSweep
+                  ? '<span class="cnh-st wait">🟡 V2 就绪（金库余额待入账）</span>'
+                  : allowLow
+                    ? '<span class="cnh-st wait">⚠️ V2 授权额度偏低</span>'
+                    : '<span class="cnh-st ok">✅ V2 链上已就绪</span>';
+
+        var v1Banner = v1NeedAction
+          ? ('<div class="cnh-sweep-v1warn">' +
+              '<div class="cnh-sweep-v1hd">🚨 <b>单向切流红线：检测到旧版 V1 合约（<a class="mono" href="#/scan/' + SWEEPER_V1_LEGACY + '">' + shortAddr(SWEEPER_V1_LEGACY) + '</a>）尚未彻底停用！</b></div>' +
+              '<p>当前 V1 授权：<b>' + fmtWeiDai(v1.allowance, 2) + ' DAI</b> · V1 暂停状态：<b>' + (v1.isPaused ? "已暂停 ✅" : "运行中 ⚠️") + '</b>' + (v1.sweeperBal > 0n ? (' · V1 残余：<b>' + fmtWeiDai(v1.sweeperBal, 2) + ' DAI</b>') : "") + '。由于 V1 无法反向查重 V2，授权 V2 前必须先将 V1 授权归 0 并暂停 V1：</p>' +
+              '<div class="cnh-sweep-step">' +
+                (v1.allowance > 0n ? '<button type="button" class="cnh-mini warn" id="ca-sweep-v1-rev">🛑 1. 撤销 V1 授权（归 0）</button>' : '<span class="cnh-st ok">✅ V1 授权已归 0</span>') +
+                (!v1.isPaused ? '<button type="button" class="cnh-mini warn" id="ca-sweep-v1-pause">⏸ 2. 暂停 V1 合约</button>' : '<span class="cnh-st ok">✅ V1 已暂停</span>') +
+                (v1.sweeperBal > 0n ? '<button type="button" class="cnh-mini warn" id="ca-sweep-v1-ret">↩️ 退回 V1 残余 ' + fmtWeiDai(v1.sweeperBal, 2) + " DAI</button>" : "") +
+              "</div>" +
+            "</div>")
+          : "";
 
         box.className = cardCls;
         box.innerHTML =
           '<div class="cnh-bot-hd">' +
-            '<div class="cnh-sweep-title"><img src="icons/tokens/chain-anubis.png?v=4" width="18" height="18" alt=""><b>Anubis DAI → GaleBridge → Bitget 自动跨链归集</b> ' + badge + "</div>" +
+            '<div class="cnh-sweep-title"><img src="icons/tokens/chain-anubis.png?v=4" width="18" height="18" alt=""><b>Anubis DAI → GaleBridge → Bitget 自动跨链归集 V2</b> ' + badge + "</div>" +
             '<div class="cnh-bot-acts">' +
-              '<a class="cnh-mini" href="#/scan/' + SWEEPER_ADDR + '">合约 ' + shortAddr(SWEEPER_ADDR) + " ›</a>" +
+              '<a class="cnh-mini" href="#/scan/' + SWEEPER_ADDR + '">V2 合约 ' + shortAddr(SWEEPER_ADDR) + " ›</a>" +
               '<button type="button" class="cnh-mini" id="ca-sweep-ref">🔄 刷新</button>' +
             "</div>" +
           "</div>" +
-          '<p class="cnh-sweep-sec">🔒 <b>无管理员 · 不可升级 · 零留存</b>：仅允许独立触发钱包（<a class="mono" href="#/scan/' + SWEEPER_KEEPER + '">' + shortAddr(SWEEPER_KEEPER) + '</a>）按已验真合规出金单，在下方有限授权内将谷歌钱包（<code>' + shortAddr(DEFAULT_ANUBIS_WAL) + '</code>）的 DAI 经 GaleBridge 约 16 秒直充永久锁死的站长 Bitget（<code>' + shortAddr(SWEEPER_BITGET) + '</code> · BSC 主 / Polygon 备）；谷歌钱包强制留底 <b>≥10 DAI</b>，单笔 <b>10–10,000 DAI</b>，日硬顶 <b>50,000 DAI</b>。</p>' +
+          v1Banner +
+          '<p class="cnh-sweep-sec">🔒 <b>V2 零垫资升级 · 无管理员 · 不可升级 · 跨版本防重 · 零留存</b>：仅允许独立触发钱包（<a class="mono" href="#/scan/' + SWEEPER_KEEPER + '">' + shortAddr(SWEEPER_KEEPER) + '</a>）按已链上验真订单，在下方有限授权内将谷歌钱包（<code>' + shortAddr(DEFAULT_ANUBIS_WAL) + '</code>）的 DAI 经 GaleBridge 约 16 秒直充永久锁死的站长 Bitget（<code>' + shortAddr(SWEEPER_BITGET) + '</code> · BSC / Polygon 按实时池深自动择优）；链上跨查 V1（<code>' + shortAddr(SWEEPER_V1_LEGACY) + '</code>）永久防重，留底 <b>≥10 DAI</b>，当前单笔上限 <b>' + fmtWeiDai(curMaxSingle, 0) + ' DAI</b>（硬顶 10万），当前日上限 <b>' + fmtWeiDai(curDailyCap, 0) + ' DAI</b>（硬顶 1,000万）。</p>' +
           '<div class="cnh-bot-grid">' +
             '<div><small>谷歌收款钱包 DAI</small><b>' + fmtWeiDai(treasuryBal, 2) + " DAI</b></div>" +
-            '<div><small>当前已授权有限额度</small><b class="' + (allowOk && !allowLow ? "ok" : "warn") + '">' + esc(allowTxt) + "</b></div>" +
+            '<div><small>V2 当前已授权有限额度</small><b class="' + (allowOk && !allowLow ? "ok" : "warn") + '">' + esc(allowTxt) + "</b></div>" +
             '<div><small>触发钱包 Keeper Gas</small><b class="' + (gasOk ? "ok" : "warn") + '">' + fmtWeiDai(keeperDual.min, 4) + " DAI" + (gasOk ? "" : " <small>需≥0.2</small>") + "</b></div>" +
-            '<div><small>今日已归集 / 历史累计</small><b>' + fmtWeiDai(todayUsed, 2) + " / " + fmtWeiDai(totalAll, 2) + " DAI <small>(" + countAll + "笔 · 剩" + fmtWeiDai(todayRem, 0) + ")</small></b></div>" +
+            '<div><small>V2 今日已归集 / 历史累计</small><b>' + fmtWeiDai(todayUsed, 2) + " / " + fmtWeiDai(totalAll, 2) + " DAI <small>(" + countAll + "笔 · 剩" + fmtWeiDai(todayRem, 0) + ")</small></b></div>" +
           "</div>" +
           '<div class="cnh-sweep-steps">' +
             '<div class="cnh-sweep-step">' +
@@ -3033,29 +3233,53 @@
               '<button type="button" class="cnh-mini" id="ca-sweep-cpk">📋 复制 Keeper 地址</button>' +
             "</div>" +
             '<div class="cnh-sweep-step">' +
-              '<span class="cnh-sweep-sl">② 有限 DAI 授权</span>' +
-              '<button type="button" class="cnh-mini pri" data-sw-ap="5000">✅ 授权 5,000 DAI（推荐）</button>' +
-              '<button type="button" class="cnh-mini" data-sw-ap="10000">授权 10,000 DAI</button>' +
-              '<button type="button" class="cnh-mini" data-sw-ap="20000">授权 20,000 DAI</button>' +
-              (allowance > 0n ? '<button type="button" class="cnh-mini warn" data-sw-ap="0">🛑 撤销授权（归 0）</button>' : "") +
+              '<span class="cnh-sweep-sl">② V2 有限授权</span>' +
+              '<button type="button" class="cnh-mini" data-sw-ap="50000">授权 5万 DAI</button>' +
+              '<button type="button" class="cnh-mini pri" data-sw-ap="200000">✅ 授权 20万 DAI（推荐）</button>' +
+              '<button type="button" class="cnh-mini" data-sw-ap="500000">授权 50万 DAI</button>' +
+              '<button type="button" class="cnh-mini" data-sw-ap="1000000">授权 100万 DAI</button>' +
+              (allowance > 0n ? '<button type="button" class="cnh-mini warn" data-sw-ap="0">🛑 撤销 V2 授权（归 0）</button>' : "") +
             "</div>" +
             '<div class="cnh-sweep-cust">' +
-              '<input id="ca-sweep-amt" type="number" inputmode="decimal" min="0" max="50000" step="0.01" placeholder="自定义有限额度（10–50,000 DAI，填 0 撤销）">' +
+              '<input id="ca-sweep-amt" type="number" inputmode="decimal" min="0" max="5000000" step="0.01" placeholder="自定义 V2 有限授权（10–5,000,000 DAI，填 0 撤销）">' +
               '<button type="button" class="cnh-mini" id="ca-sweep-go">按自定义额度授权</button>' +
-              '<button type="button" class="cnh-mini ' + (isPaused ? "pri" : "warn") + '" id="ca-sweep-pause">' + (isPaused ? "▶ 恢复链上合约" : "⏸ 紧急暂停合约") + "</button>" +
-              (sweeperBal > 0n ? '<button type="button" class="cnh-mini warn" id="ca-sweep-ret">↩️ 退回合约残余 ' + fmtWeiDai(sweeperBal, 2) + " DAI</button>" : "") +
+              '<button type="button" class="cnh-mini ' + (isPaused ? "pri" : "warn") + '" id="ca-sweep-pause">' + (isPaused ? "▶ 恢复 V2 合约" : "⏸ 紧急暂停 V2") + "</button>" +
+              (sweeperBal > 0n ? '<button type="button" class="cnh-mini warn" id="ca-sweep-ret">↩️ 退回 V2 残余 ' + fmtWeiDai(sweeperBal, 2) + " DAI</button>" : "") +
+            "</div>" +
+            '<div class="cnh-sweep-step">' +
+              '<span class="cnh-sweep-sl">③ 合约限额调节</span>' +
+              '<button type="button" class="cnh-mini" data-sw-lim="50000,3000000">5万 / 300万（默认）</button>' +
+              '<button type="button" class="cnh-mini" data-sw-lim="50000,5000000">5万 / 500万</button>' +
+              '<button type="button" class="cnh-mini" data-sw-lim="100000,10000000">10万 / 1,000万（硬顶）</button>' +
+            "</div>" +
+            '<div class="cnh-sweep-cust">' +
+              '<input id="ca-sweep-ls" type="number" inputmode="decimal" min="10" max="100000" step="1" value="' + esc(fmtWeiDai(curMaxSingle, 0).replace(/,/g, "")) + '" placeholder="单笔上限 (10–100,000)">' +
+              '<input id="ca-sweep-ld" type="number" inputmode="decimal" min="10" max="10000000" step="1" value="' + esc(fmtWeiDai(curDailyCap, 0).replace(/,/g, "")) + '" placeholder="日上限 (单笔–10,000,000)">' +
+              '<button type="button" class="cnh-mini" id="ca-sweep-lgo">⚙️ 保存链上限额（仅谷歌钱包）</button>' +
             "</div>" +
           "</div>" +
           '<p class="cnh-sweep-msg' + (bannerMsg ? (bannerWarn ? " bad" : " ok") : "") + '" id="ca-sweep-msg">' + esc(bannerMsg || "") + "</p>";
 
         if (g("ca-sweep-ref")) g("ca-sweep-ref").onclick = function () { if (!sweepTxBusy) loadSweep(""); };
+        if (g("ca-sweep-v1-rev")) g("ca-sweep-v1-rev").onclick = doLegacyV1Revoke;
+        if (g("ca-sweep-v1-pause")) g("ca-sweep-v1-pause").onclick = doLegacyV1Pause;
+        if (g("ca-sweep-v1-ret")) g("ca-sweep-v1-ret").onclick = doLegacyV1Return;
         if (g("ca-sweep-gas")) g("ca-sweep-gas").onclick = doGasTopup;
         if (g("ca-sweep-cpk")) g("ca-sweep-cpk").onclick = function () { copyText(SWEEPER_KEEPER, g("ca-sweep-cpk"), "📋 复制 Keeper 地址"); };
         Array.prototype.forEach.call(box.querySelectorAll("[data-sw-ap]"), function (b) {
           b.onclick = function () { doApprove(b.getAttribute("data-sw-ap")); };
         });
+        Array.prototype.forEach.call(box.querySelectorAll("[data-sw-lim]"), function (b) {
+          b.onclick = function () {
+            var p = String(b.getAttribute("data-sw-lim") || "").split(",");
+            if (p.length === 2) doSetLimits(p[0], p[1]);
+          };
+        });
         if (g("ca-sweep-go") && g("ca-sweep-amt")) {
           g("ca-sweep-go").onclick = function () { doApprove(g("ca-sweep-amt").value); };
+        }
+        if (g("ca-sweep-lgo") && g("ca-sweep-ls") && g("ca-sweep-ld")) {
+          g("ca-sweep-lgo").onclick = function () { doSetLimits(g("ca-sweep-ls").value, g("ca-sweep-ld").value); };
         }
         if (g("ca-sweep-pause")) {
           g("ca-sweep-pause").onclick = function () { doPause(!(lastState && lastState.isPaused)); };
@@ -3068,17 +3292,21 @@
         box.className = "cnh-sweep-card warn";
         box.innerHTML =
           '<div class="cnh-bot-hd">' +
-            '<b>⚡ Anubis DAI → GaleBridge → Bitget 自动跨链归集</b>' +
+            '<b>⚡ Anubis DAI → GaleBridge → Bitget 自动跨链归集 V2</b>' +
             '<div class="cnh-bot-acts">' +
               '<button type="button" class="cnh-mini" id="ca-sweep-retry">🔄 重试读取</button>' +
-              '<button type="button" class="cnh-mini warn" id="ca-sweep-em-rev">🛑 紧急撤销授权（归 0）</button>' +
-              '<button type="button" class="cnh-mini warn" id="ca-sweep-em-pause">⏸ 紧急暂停合约</button>' +
+              '<button type="button" class="cnh-mini warn" id="ca-sweep-em-rev">🛑 撤销 V2 授权（归 0）</button>' +
+              '<button type="button" class="cnh-mini warn" id="ca-sweep-em-pause">⏸ 紧急暂停 V2</button>' +
+              '<button type="button" class="cnh-mini warn" id="ca-sweep-em-v1rev">🛑 撤销 V1 授权</button>' +
+              '<button type="button" class="cnh-mini warn" id="ca-sweep-em-v1pause">⏸ 暂停 V1</button>' +
             "</div>" +
           "</div>" +
           '<p class="cnh-sweep-msg bad" id="ca-sweep-msg">读取链上合约失败：' + esc((e && e.message) || e) + "（仍可直接点上方应急按钮撤权或暂停）</p>";
         if (g("ca-sweep-retry")) g("ca-sweep-retry").onclick = function () { if (!sweepTxBusy) loadSweep(""); };
         if (g("ca-sweep-em-rev")) g("ca-sweep-em-rev").onclick = function () { doApprove("0"); };
         if (g("ca-sweep-em-pause")) g("ca-sweep-em-pause").onclick = function () { doPause(true); };
+        if (g("ca-sweep-em-v1rev")) g("ca-sweep-em-v1rev").onclick = doLegacyV1Revoke;
+        if (g("ca-sweep-em-v1pause")) g("ca-sweep-em-v1pause").onclick = doLegacyV1Pause;
         if (sweepTxBusy) syncDisabled(true);
       });
     }
@@ -3255,8 +3483,10 @@
                       '<input type="text" placeholder="BAXS 打款参考号（选填）" value="' + esc(o.baxsRef || "") + '" data-dn-ref="' + esc(o.id) + '">' +
                       '<input type="text" placeholder="备注（选填）" value="' + esc(o.adminNote || "") + '" data-dn-note="' + esc(o.id) + '">' +
                       '<button type="button" class="btn cnh-dn-go" data-dn-go="' + esc(o.id) + '">✅ 标记人民币已到账</button>' +
-                      '<button type="button" class="cnh-mini warn" data-st-id="' + esc(o.id) + '" data-st-to="refunded">↩️ 已退回</button>' +
-                      '<button type="button" class="cnh-mini muted" data-st-id="' + esc(o.id) + '" data-st-to="cancelled">取消</button>' +
+                      ((o.net === "ANUBIS" && (o.chainVerified || o.status === "usdt_received" || o.status === "baxs_processing" || o.status === "done"))
+                        ? '<span class="cnh-st muted" title="已链上核验的零垫资订单硬性不可退款/取消，如银行退票请换同名人卡重付">🔒 不可退币</span>'
+                        : ('<button type="button" class="cnh-mini warn" data-st-id="' + esc(o.id) + '" data-st-to="refunded">↩️ 已退回</button>' +
+                           '<button type="button" class="cnh-mini muted" data-st-id="' + esc(o.id) + '" data-st-to="cancelled">取消</button>')) +
                     "</div>" +
                   "</div>";
                 }).join("") + "</div>")

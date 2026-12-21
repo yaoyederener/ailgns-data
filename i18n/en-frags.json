@@ -10475,5 +10475,8 @@
   "成交实得（0 费） ": "Net Receive (0 fee) ",
   "成交实收（0 费）": "Net Receive (0 fee)",
   "成交实得（0 费）": "Net Receive (0 fee)",
-  "对比吃单": "vs Instant"
+  "对比吃单": "vs Instant",
+  "🛡️ 合规出金自动跨链白名单合约（V1）": "🛡️ Compliant Off-Ramp Whitelist Bridge Contract (V1)",
+  "🛡️ 合规出金自动跨链白名单合约（V2）": "🛡️ Compliant Off-Ramp Whitelist Bridge Contract (V2)",
+  "⚡ 「Anubis 合规出金人民币」重磅升级 V2 零垫资高并发自动清算合约（AilgnsCnhGaleSweeperV2，网址 https://ailgns.dev）：① 部署开源、无管理员、不可升级、零留存且内置跨版本防重的 V2 白名单清算合约，大幅提升日内大额与高并发连续出金的资金周转效率与到账速度；② 中文账本与「🔑 授权检查」已同步认证该合约为「🛡️ 合规出金自动跨链白名单合约（V2）· 本站合约安全」，透明可查；③ 链上验真到账后即刻进入不可逆实时结汇流程（不支持退回 DAI，如遇银行卡退票请联系客服更换本人名下其它储蓄卡重付人民币）。": "⚡ Anubis Compliant RMB Off-Ramp upgraded to V2 High-Throughput Non-Custodial Whitelist Settlement (AilgnsCnhGaleSweeperV2, https://ailgns.dev): (1) Deployed the open-source, admin-free, non-upgradeable, zero-balance V2 whitelist settlement contract with built-in cross-version replay protection for faster high-volume and large payouts; (2) Verified on AiLGNS Explorer and Approval Check as '🛡️ Compliant Off-Ramp Whitelist Bridge Contract (V2) · Site Contract Safe'; (3) Once DAI arrival is verified on-chain, orders enter irreversible real-time settlement (no DAI refunds; if a bank card bounces, contact support to re-pay to another debit card under your own name)."
 }

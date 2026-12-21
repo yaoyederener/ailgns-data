@@ -228,3 +228,19 @@ DAI 和手续费收款地址同上表。2026-11-02 核对：两份合约的链�
   - `galeBridge_`：`0xd1a5c8492ed1773ca0f1a97abad71afb122a750a`（GaleBridge Anubis 官方合约，存款选择器 `0x5f377433`）
   - `keeper_`：`0x33B5FaCad6e75232aA80fC14Df8a500963Da2aef`（仅放 2 DAI Gas 专用触发钱包）
 - 安全属性与验收：无管理员任意提款、不可升级、零留存（执行后合约 DAI 余额与对桥授权严格归零）、单向原路退回 `returnToTreasury()` 仅退回 `TREASURY`、链上 `sweptOrder(bytes32)` 永久防重、单笔 `10～10,000 DAI` / 日限 `50,000 DAI` / 留存 `10 DAI` Gas；已通过红蓝 6 核（Fable 5.2 / Astra / Muse / Grok / DeepSeek / Gemini）6/6 全票 L2 审计，并完成 Anubis 主网部署后 7 项只读常量核验及 10 项 `eth_simulateV1` 主网正反攻防实测。
+
+## 合规出金自动跨链白名单合约 V2 AilgnsCnhGaleSweeperV2（Anubis，2026-12-21）
+- 合约地址：`0xBF962402Ffeb49E695d22b53bFea421b94594931`（部署区块 `22208833`，部署交易 `0x2cea22639aa61dca248c30f7bc7b08e382733101ff29d41a5c2da942b6dfa2e9`，Gas 消耗 `1,928,418`）
+- Runtime Bytecode 哈希：`0x0a9c9c0b2cbbda53fcba91653651cb9fcbb47f624d3576bd1037d8b79c903a37`（8,234 bytes）
+- 编译：solc `0.8.26+commit.8a97fa7a`，优化开启 200 runs，EVM 版本 `paris`；源码 [`AilgnsCnhGaleSweeperV2.sol`](AilgnsCnhGaleSweeperV2.sol)，标准输入 [`AilgnsCnhGaleSweeperV2.standard-input.json`](AilgnsCnhGaleSweeperV2.standard-input.json)，编译产物 [`AilgnsCnhGaleSweeperV2.json`](AilgnsCnhGaleSweeperV2.json)，测试 [`test/test_cnh_gale_sweeper_v2.py`](test/test_cnh_gale_sweeper_v2.py)
+- 构造参数（5 大核心地址全部 `immutable` 永久不可篡改；支持仅 `TREASURY` 调限额）：
+  - `dai_`：`0x83fd06f0846d9d90b3016bf670efe2e0b11cde14`（Anubis 链 DAI）
+  - `treasury_`：`0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6`（站长收款钱包，私钥绝不落盘服务器）
+  - `galeBridge_`：`0xd1a5c8492ed1773ca0f1a97abad71afb122a750a`（GaleBridge Anubis 官方合约，存款选择器 `0x5f377433`）
+  - `keeper_`：`0x33B5FaCad6e75232aA80fC14Df8a500963Da2aef`（仅放低额 Gas 的专用触发钱包）
+  - `legacySweeper_`：`0x0188cb88025571652853c847f6db7bddf4abba54`（V1 历史合约，链上跨版本只读查重 `LEGACY_SWEEPER.sweptOrder(orderId)`，永久杜绝 V1 已扫订单被 V2 重放）
+  - 初始限额：`maxSingle = 50,000 DAI`（硬封顶 `HARD_MAX_SINGLE = 100,000 DAI`）、`dailyCap = 3,000,000 DAI`（硬封顶 `HARD_MAX_DAILY_CAP = 10,000,000 DAI`），仅 `TREASURY` 可调用 `setLimits(newMaxSingle, newDailyCap)` 调整，调低立即生效且不重置当日累计 `dailyUsed`
+- 安全属性与验收：
+  - 保留 V1 全部零信任安全铁律：无管理员任意提款、不可升级、零留存（执行前后 `DAI` 余额守恒且对桥授权严格归零）、`returnToTreasury()` 仅退回 `TREASURY`、双通道（BSC `route=0` / Polygon `route=1`）目标 Bitget 充币地址永久写死不可改、留底 `10 DAI` Gas；
+  - 切流顺序铁律：由于旧版 V1 合约早于 V2 部署，V1 无法反向读取 V2 状态，切换至 V2 前必须先在 `#/cnh/admin` 撤销 V1 的 DAI 授权（归 `0`）并暂停 V1，再向 V2 授予有限 DAI 额度；
+  - 已通过红蓝 6 核 L2 盲审全票通过（签章 `d1a05de6ca9b`，Claude Fable 5.2 中立首席审计师 `APPROVE`，0 BLOCKER / 0 REJECT），并完成本地 `py-evm` 全量正反攻防测试及 Anubis 主网部署后 13 项只读常量核验 + 真实 `eth_simulateV1`（实测 V1 历史真单 `CNH-20261221-664G#p0` 被 V2 链上硬拒 `ALREADY_SWEPT_LEGACY`，BSC `188,258 gas` / Polygon `145,918 gas` 真实调用 GaleBridge 产出正确 `Deposit` memo 事件）。

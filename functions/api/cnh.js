@@ -1664,11 +1664,14 @@ export async function onRequestGet({ request, env }) {
     const rawLimit = Number(url.searchParams.get("limit"));
     const limit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(100, Math.max(10, Math.round(rawLimit))) : 80;
 
-    // 🔁 只读归集候选订单查询（bot=1&sweep=1&since=<ms>[&cursorAt=<ms>&cursorId=<id>&limit=10..40]）：
+    // 🔁 只读归集候选订单查询（bot=1&sweep=1&since=<ms>[&jit=1&cursorAt=<ms>&cursorId=<id>&limit=10..40]）：
     //   1) 已位于上方 wantBot + hostAllowed + botKeyOk 鉴权之后；
-    //   2) 以 D1 cnh_locks 为唯一权威源，按 (updated_at ASC, order_id ASC) 稳定游标分页（每页 ≤40 单，绝不静默截断，绝不触碰 Worker 子请求上限）；
-    //   3) 仅筛选 D1 锁权威确认已履约订单（state='done'，或 state='submitting' 且 baxs_ref 非空），统一以履约更新时间 updated_at >= sinceMs 为时间轴；
-    //   4) 严格要求已核验实收字段 creditedAmt/actualAmt 独立存在且满足 actualAmt >= creditedAmt >= 10，响应仅暴露 creditedAmt（绝不下发 excessAmt 或 PII）。
+    //   2) 非 jit 模式保持旧版 cnh_locks 已履约查询 100% 向后兼容；
+    //   3) jit=1 零垫资模式以 D1 cnh_tx_claims(net='ANUBIS') 为权威游标源，严格按 (claimed_at ASC, order_id ASC) 元组游标分页：
+    //      · 联合读取 D1 cnh_active_orders + cnh_locks + KV 镜像，严禁仅信 KV；
+    //      · 允许已链上验真且通过 EIP-191 钱包签名与自注册域名防线的 usdt_received / baxs_processing / done 订单进入即时归集；
+    //      · 明确排除已退款/已取消单；KV 暂未同步或待补齐的单据写入 skippedPending，确保归集端高水位绝不越过未决单漏扫；
+    //      · 响应同步提供十进制精确字符串 creditedAmtStr / actualAmtStr，零 PII。
     if (url.searchParams.get("sweep") === "1") {
       const rawSince = Number(url.searchParams.get("since"));
       if (!Number.isFinite(rawSince) || rawSince <= 0) {
@@ -1676,7 +1679,146 @@ export async function onRequestGet({ request, env }) {
       }
       const sinceMs = Math.floor(rawSince);
       const sweepLimit = Number.isFinite(rawLimit) && rawLimit > 0 ? Math.min(40, Math.max(10, Math.round(rawLimit))) : 30;
+      const isJit = url.searchParams.get("jit") === "1";
       const LOCKED_TREASURY_LOW = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
+
+      if (isJit) {
+        let botState, claimRes, all, activeRowsRes, lockRowsRes;
+        let pageRows = [];
+        let hasMore = false;
+        let nextCursor = null;
+        try {
+          const claimStmt = (curAt > 0 && RE_ORDER_ID.test(curId))
+            ? db.prepare(
+                "SELECT order_id, tx_hash, claimed_at FROM cnh_tx_claims " +
+                "WHERE net = 'ANUBIS' AND claimed_at >= ? AND (claimed_at > ? OR (claimed_at = ? AND order_id > ?)) " +
+                "ORDER BY claimed_at ASC, order_id ASC LIMIT ?"
+              ).bind(sinceMs, curAt, curAt, curId, sweepLimit + 1)
+            : db.prepare(
+                "SELECT order_id, tx_hash, claimed_at FROM cnh_tx_claims " +
+                "WHERE net = 'ANUBIS' AND claimed_at >= ? " +
+                "ORDER BY claimed_at ASC, order_id ASC LIMIT ?"
+              ).bind(sinceMs, sweepLimit + 1);
+          [botState, claimRes] = await Promise.all([readBotState(db, true), claimStmt.all()]);
+          const rawRows = (claimRes && claimRes.results) || [];
+          hasMore = rawRows.length > sweepLimit;
+          pageRows = hasMore ? rawRows.slice(0, sweepLimit) : rawRows;
+          if (hasMore && pageRows.length) {
+            const tail = pageRows[pageRows.length - 1];
+            nextCursor = { cursorAt: Number(tail.claimed_at || 0), cursorId: String(tail.order_id || "") };
+          }
+          const ids = pageRows.map((r) => String(r.order_id || "")).filter(Boolean);
+          if (ids.length) {
+            const ph = ids.map(() => "?").join(",");
+            [all, activeRowsRes, lockRowsRes] = await Promise.all([
+              loadOrdersByIds(kv, ids),
+              db.prepare("SELECT order_id, status, updated_at FROM cnh_active_orders WHERE order_id IN (" + ph + ")").bind(...ids).all(),
+              db.prepare("SELECT order_id, state, baxs_ref, updated_at, done_at FROM cnh_locks WHERE order_id IN (" + ph + ")").bind(...ids).all()
+            ]);
+            await overlayD1Locks(db, all, true, false);
+          } else {
+            all = [];
+            activeRowsRes = { results: [] };
+            lockRowsRes = { results: [] };
+          }
+        } catch (e) {
+          return J({ ok: false, error: "JIT 归集候选或 D1 权威状态读取失败（安全闭锁）" }, 503);
+        }
+        const activeById = {};
+        for (const r of (activeRowsRes && activeRowsRes.results) || []) activeById[String(r.order_id || "")] = r;
+        const lockById = {};
+        for (const r of (lockRowsRes && lockRowsRes.results) || []) lockById[String(r.order_id || "")] = r;
+        const ordById = {};
+        for (const x of all) { if (x && x.id) ordById[x.id] = x; }
+
+        const candidates = [];
+        const skippedPending = [];
+        for (const r of pageRows) {
+          const oid = String(r.order_id || "").trim().toUpperCase();
+          const claimTx = normalizeChainTx("ANUBIS", r.tx_hash || "");
+          const claimedAt = Number(r.claimed_at || 0);
+          if (!RE_ORDER_ID.test(oid) || !claimTx) continue;
+          const lk = lockById[oid];
+          const act = activeById[oid];
+          const lkState = String((lk && lk.state) || "");
+          const lkRef = String((lk && lk.baxs_ref) || "").trim();
+          if (lkState === "refunded" || lkState === "cancelled") continue;
+
+          const x = ordById[oid];
+          const d1ActiveOk = !!(act && (act.status === "usdt_received" || act.status === "baxs_processing"));
+          const d1FulfilledOk = lkState === "done" || (lkState === "submitting" && Boolean(lkRef));
+          if (!x || !x.id) {
+            skippedPending.push({ id: oid, claimedAt, reason: "kv_missing" });
+            continue;
+          }
+          if (x.status === "refunded" || x.status === "cancelled") continue;
+          if (x.net !== "ANUBIS" || normalizeAsset(x.asset) !== "DAI") continue;
+          if (low(x.depositAddr || "") !== LOCKED_TREASURY_LOW) continue;
+          if (!d1ActiveOk && !d1FulfilledOk) {
+            skippedPending.push({ id: oid, claimedAt, reason: "d1_not_queued" });
+            continue;
+          }
+          if (x.chainVerified !== true || x.status === "pending_usdt" || x.status === "paid_usdt") {
+            skippedPending.push({ id: oid, claimedAt, reason: "kv_lag" });
+            continue;
+          }
+          if (x.walletVerified !== true || x.domainVerified !== true) {
+            skippedPending.push({ id: oid, claimedAt, reason: "gate_unverified" });
+            continue;
+          }
+          if (!isValidChainTx("ANUBIS", x.txHash || "") || normalizeChainTx("ANUBIS", x.txHash) !== claimTx) {
+            skippedPending.push({ id: oid, claimedAt, reason: "tx_mismatch" });
+            continue;
+          }
+          if (x.status !== "usdt_received" && x.status !== "baxs_processing" && x.status !== "done") {
+            skippedPending.push({ id: oid, claimedAt, reason: "status_ineligible" });
+            continue;
+          }
+          if (typeof x.creditedAmt !== "number" || typeof x.actualAmt !== "number") {
+            skippedPending.push({ id: oid, claimedAt, reason: "missing_amt" });
+            continue;
+          }
+          const credited = x.creditedAmt;
+          const actual = x.actualAmt;
+          if (!Number.isFinite(credited) || credited < 10 || !Number.isFinite(actual) || actual < credited) {
+            skippedPending.push({ id: oid, claimedAt, reason: "amt_invalid" });
+            continue;
+          }
+          const creditedR = round6(credited);
+          const actualR = round6(actual);
+          candidates.push({
+            id: x.id,
+            createdAt: Number(x.createdAt || 0),
+            updatedAt: claimedAt,
+            claimedAt,
+            status: x.status,
+            baxsRef: lkRef,
+            net: "ANUBIS",
+            asset: "DAI",
+            wallet: low(x.wallet || x.fromAddr || ""),
+            depositAddr: low(x.depositAddr || ""),
+            txHash: claimTx,
+            creditedAmt: creditedR,
+            creditedAmtStr: creditedR.toFixed(6),
+            actualAmt: actualR,
+            actualAmtStr: actualR.toFixed(6),
+            chainBlock: Number(x.chainBlock || 0),
+            jit: true
+          });
+        }
+        return J({
+          ok: true,
+          now: Date.now(),
+          jit: true,
+          botState,
+          since: sinceMs,
+          hasMore,
+          nextCursor,
+          candidates,
+          skippedPending
+        });
+      }
+
       let botState, lockRes, all;
       let pageRows = [];
       let hasMore = false;
@@ -3055,6 +3197,31 @@ export async function onRequestPost({ request, env }) {
           return J({ ok: false, error: "机器人正持有此单有效租约、已有不同 FO 参考号或已进入终态，禁止重复进入打款！" }, 409);
         }
       } else if (nextStatus === "done" || nextStatus === "refunded" || nextStatus === "cancelled") {
+        // 零垫资不可逆安全红线（无 force 绕过！）：凡已在 D1 cnh_tx_claims 核验入账的 ANUBIS 链订单，硬性禁止退款或取消，杜绝退款+归集/出款双花！
+        const isAnubisRefundOrCancel = (nextStatus === "refunded" || nextStatus === "cancelled") && order.net === "ANUBIS";
+        if (isAnubisRefundOrCancel) {
+          let anubisClaimRow = null;
+          try {
+            anubisClaimRow = await db.prepare(
+              "SELECT tx_hash FROM cnh_tx_claims WHERE net = 'ANUBIS' AND order_id = ? LIMIT 1"
+            ).bind(id).first();
+          } catch (e) {
+            return J({ ok: false, error: "D1 链上入账登记核验异常（fail-closed），已拦截退款/取消" }, 503);
+          }
+          if (
+            anubisClaimRow ||
+            order.chainVerified === true ||
+            order.status === "usdt_received" ||
+            order.status === "baxs_processing" ||
+            order.status === "done"
+          ) {
+            return J({
+              ok: false,
+              error: "该 Anubis 链订单已链上核验到账并进入零垫资不可逆结汇流程，硬性禁止退款或取消（如银行卡拒收请客户更换本人名下银行卡重付人民币）"
+            }, 409);
+          }
+        }
+
         // 同终态重试：金融字段一致时幂等修复 KV 镜像，禁止不同终态互盖（done / refunded / cancelled 均不可逆）
         if (!force && curLock && curLock.state === nextStatus) {
           if (nextStatus === "done") {
@@ -3076,28 +3243,49 @@ export async function onRequestPost({ request, env }) {
           return J({ ok: true, idempotent: true, order });
         }
 
-        // 终态互斥：非 force 严禁覆盖 done / refunded / cancelled 任意终态、机器人 submitting / 有效 claimed，且禁止覆盖已有非空 baxs_ref！
+        // 终态互斥：非 force 严禁覆盖 done / refunded / cancelled 任意终态、机器人 submitting / 有效 claimed，且禁止覆盖已有非空 baxs_ref；
+        // 对 ANUBIS 退款/取消更在 SQL 层原子附加 NOT EXISTS (cnh_tx_claims)，与 verify_anubis 彻底零 TOCTOU 互斥！
         const whereGuard = force
           ? "1 = 1"
           : (nextStatus === "done"
               ? "(cnh_locks.state NOT IN ('done', 'refunded', 'cancelled') AND NOT (cnh_locks.state = 'claimed' AND cnh_locks.expires_at > ?) AND (cnh_locks.state != 'submitting' OR cnh_locks.submitting_by = 'admin') AND (COALESCE(cnh_locks.baxs_ref, '') = '' OR ? = '' OR cnh_locks.baxs_ref = ?))"
               : "(cnh_locks.state NOT IN ('submitting', 'done', 'refunded', 'cancelled') AND NOT (cnh_locks.state = 'claimed' AND cnh_locks.expires_at > ?) AND (COALESCE(cnh_locks.baxs_ref, '') = '' OR ? = '' OR cnh_locks.baxs_ref = ?))");
-        const stmt = force
-          ? db.prepare(
-              "INSERT INTO cnh_locks (order_id, state, worker_id, nonce, claimed_at, expires_at, submitting_at, submitting_by, baxs_ref, baxs_status, prev_status, op_ver, quote_cnh_fen, actual_cnh_fen, done_at, updated_at) " +
-              "VALUES (?, ?, 'admin', '', ?, 0, ?, 'admin', ?, ?, ?, ?, ?, ?, ?, ?) " +
-              "ON CONFLICT(order_id) DO UPDATE SET state = excluded.state, baxs_ref = CASE WHEN excluded.baxs_ref != '' THEN excluded.baxs_ref ELSE cnh_locks.baxs_ref END, " +
-              "baxs_status = excluded.baxs_status, op_ver = excluded.op_ver, actual_cnh_fen = CASE WHEN excluded.actual_cnh_fen > 0 THEN excluded.actual_cnh_fen ELSE cnh_locks.actual_cnh_fen END, " +
-              "done_at = CASE WHEN excluded.state = 'done' THEN excluded.done_at ELSE cnh_locks.done_at END, updated_at = excluded.updated_at"
-            ).bind(id, nextStatus, now, now, refVal, nextStatus === "done" ? "Admin Confirmed" : nextStatus, prevStatus, opVer, quoteFen, actFen, nextStatus === "done" ? now : 0, now)
-          : db.prepare(
-              "INSERT INTO cnh_locks (order_id, state, worker_id, nonce, claimed_at, expires_at, submitting_at, submitting_by, baxs_ref, baxs_status, prev_status, op_ver, quote_cnh_fen, actual_cnh_fen, done_at, updated_at) " +
-              "VALUES (?, ?, 'admin', '', ?, 0, ?, 'admin', ?, ?, ?, ?, ?, ?, ?, ?) " +
-              "ON CONFLICT(order_id) DO UPDATE SET state = excluded.state, baxs_ref = CASE WHEN COALESCE(cnh_locks.baxs_ref, '') = '' AND excluded.baxs_ref != '' THEN excluded.baxs_ref ELSE cnh_locks.baxs_ref END, " +
-              "baxs_status = excluded.baxs_status, op_ver = excluded.op_ver, actual_cnh_fen = CASE WHEN excluded.actual_cnh_fen > 0 THEN excluded.actual_cnh_fen ELSE cnh_locks.actual_cnh_fen END, " +
-              "done_at = CASE WHEN excluded.state = 'done' THEN excluded.done_at ELSE cnh_locks.done_at END, updated_at = excluded.updated_at " +
-              "WHERE " + whereGuard
-            ).bind(id, nextStatus, now, now, refVal, nextStatus === "done" ? "Admin Confirmed" : nextStatus, prevStatus, opVer, quoteFen, actFen, nextStatus === "done" ? now : 0, now, now, refVal, refVal);
+        const stmt = isAnubisRefundOrCancel
+          ? (force
+              ? db.prepare(
+                  "INSERT INTO cnh_locks (order_id, state, worker_id, nonce, claimed_at, expires_at, submitting_at, submitting_by, baxs_ref, baxs_status, prev_status, op_ver, quote_cnh_fen, actual_cnh_fen, done_at, updated_at) " +
+                  "SELECT ?, ?, 'admin', '', ?, 0, ?, 'admin', ?, ?, ?, ?, ?, ?, ?, ? " +
+                  "WHERE NOT EXISTS (SELECT 1 FROM cnh_tx_claims WHERE net = 'ANUBIS' AND order_id = ?) " +
+                  "ON CONFLICT(order_id) DO UPDATE SET state = excluded.state, baxs_ref = CASE WHEN excluded.baxs_ref != '' THEN excluded.baxs_ref ELSE cnh_locks.baxs_ref END, " +
+                  "baxs_status = excluded.baxs_status, op_ver = excluded.op_ver, actual_cnh_fen = CASE WHEN excluded.actual_cnh_fen > 0 THEN excluded.actual_cnh_fen ELSE cnh_locks.actual_cnh_fen END, " +
+                  "updated_at = excluded.updated_at " +
+                  "WHERE NOT EXISTS (SELECT 1 FROM cnh_tx_claims WHERE net = 'ANUBIS' AND order_id = ?)"
+                ).bind(id, nextStatus, now, now, refVal, nextStatus, prevStatus, opVer, quoteFen, actFen, 0, now, id, id)
+              : db.prepare(
+                  "INSERT INTO cnh_locks (order_id, state, worker_id, nonce, claimed_at, expires_at, submitting_at, submitting_by, baxs_ref, baxs_status, prev_status, op_ver, quote_cnh_fen, actual_cnh_fen, done_at, updated_at) " +
+                  "SELECT ?, ?, 'admin', '', ?, 0, ?, 'admin', ?, ?, ?, ?, ?, ?, ?, ? " +
+                  "WHERE NOT EXISTS (SELECT 1 FROM cnh_tx_claims WHERE net = 'ANUBIS' AND order_id = ?) " +
+                  "ON CONFLICT(order_id) DO UPDATE SET state = excluded.state, baxs_ref = CASE WHEN COALESCE(cnh_locks.baxs_ref, '') = '' AND excluded.baxs_ref != '' THEN excluded.baxs_ref ELSE cnh_locks.baxs_ref END, " +
+                  "baxs_status = excluded.baxs_status, op_ver = excluded.op_ver, actual_cnh_fen = CASE WHEN excluded.actual_cnh_fen > 0 THEN excluded.actual_cnh_fen ELSE cnh_locks.actual_cnh_fen END, " +
+                  "updated_at = excluded.updated_at " +
+                  "WHERE " + whereGuard + " AND NOT EXISTS (SELECT 1 FROM cnh_tx_claims WHERE net = 'ANUBIS' AND order_id = ?)"
+                ).bind(id, nextStatus, now, now, refVal, nextStatus, prevStatus, opVer, quoteFen, actFen, 0, now, id, now, refVal, refVal, id))
+          : (force
+              ? db.prepare(
+                  "INSERT INTO cnh_locks (order_id, state, worker_id, nonce, claimed_at, expires_at, submitting_at, submitting_by, baxs_ref, baxs_status, prev_status, op_ver, quote_cnh_fen, actual_cnh_fen, done_at, updated_at) " +
+                  "VALUES (?, ?, 'admin', '', ?, 0, ?, 'admin', ?, ?, ?, ?, ?, ?, ?, ?) " +
+                  "ON CONFLICT(order_id) DO UPDATE SET state = excluded.state, baxs_ref = CASE WHEN excluded.baxs_ref != '' THEN excluded.baxs_ref ELSE cnh_locks.baxs_ref END, " +
+                  "baxs_status = excluded.baxs_status, op_ver = excluded.op_ver, actual_cnh_fen = CASE WHEN excluded.actual_cnh_fen > 0 THEN excluded.actual_cnh_fen ELSE cnh_locks.actual_cnh_fen END, " +
+                  "done_at = CASE WHEN excluded.state = 'done' THEN excluded.done_at ELSE cnh_locks.done_at END, updated_at = excluded.updated_at"
+                ).bind(id, nextStatus, now, now, refVal, nextStatus === "done" ? "Admin Confirmed" : nextStatus, prevStatus, opVer, quoteFen, actFen, nextStatus === "done" ? now : 0, now)
+              : db.prepare(
+                  "INSERT INTO cnh_locks (order_id, state, worker_id, nonce, claimed_at, expires_at, submitting_at, submitting_by, baxs_ref, baxs_status, prev_status, op_ver, quote_cnh_fen, actual_cnh_fen, done_at, updated_at) " +
+                  "VALUES (?, ?, 'admin', '', ?, 0, ?, 'admin', ?, ?, ?, ?, ?, ?, ?, ?) " +
+                  "ON CONFLICT(order_id) DO UPDATE SET state = excluded.state, baxs_ref = CASE WHEN COALESCE(cnh_locks.baxs_ref, '') = '' AND excluded.baxs_ref != '' THEN excluded.baxs_ref ELSE cnh_locks.baxs_ref END, " +
+                  "baxs_status = excluded.baxs_status, op_ver = excluded.op_ver, actual_cnh_fen = CASE WHEN excluded.actual_cnh_fen > 0 THEN excluded.actual_cnh_fen ELSE cnh_locks.actual_cnh_fen END, " +
+                  "done_at = CASE WHEN excluded.state = 'done' THEN excluded.done_at ELSE cnh_locks.done_at END, updated_at = excluded.updated_at " +
+                  "WHERE " + whereGuard
+                ).bind(id, nextStatus, now, now, refVal, nextStatus === "done" ? "Admin Confirmed" : nextStatus, prevStatus, opVer, quoteFen, actFen, nextStatus === "done" ? now : 0, now, now, refVal, refVal));
 
         const [res] = await db.batch([
           stmt,
@@ -3106,7 +3294,7 @@ export async function onRequestPost({ request, env }) {
           ).bind(id, id, opVer)
         ]);
         if (!res || !res.meta || res.meta.changes !== 1) {
-          return J({ ok: false, error: "冲突拦截：该单已被机器人锁定提交、参考号冲突或已处于终态（done/refunded/cancelled），禁止直接覆盖" }, 409);
+          return J({ ok: false, error: isAnubisRefundOrCancel ? "冲突拦截：该 Anubis 链订单已链上核验登记或已进入不可逆状态，严禁退款或取消！" : "冲突拦截：该单已被机器人锁定提交、参考号冲突或已处于终态（done/refunded/cancelled），禁止直接覆盖" }, 409);
         }
       } else {
         // usdt_received / paid_usdt / pending_usdt：与 bot_claim 同表原子互斥（杜绝竞态与终态分叉；submitting 锁须走 admin_unlock_stuck，有 FO 号永不回退）
