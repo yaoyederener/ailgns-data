@@ -120,14 +120,7 @@ async function ownerWatch(ctx, kv) {
   try { await fire(mmAlert(await mmInfo(kv, get))); } catch (e) { /* 同上 */ }
   try { await fire(nodeAlert(await nodeInfo(kv))); } catch (e) { /* 同上 */ }
   try { const p = await kv.get("ptn:res2", "json"); await fire(hkTrafficAlert(p && p.hkUse, Date.now())); } catch (e) { /* 同上 */ } // 📶 香港机本月流量到 70% / 85%
-  try { // 🎁 创世分红奖池：每天提醒一次转钱（只发小铃铛）。今天发过了就不再读面板数据
-    const bj = new Date(Date.now() + 8 * 3600e3), day = bj.toISOString().slice(0, 10), hr = bj.getUTCHours();
-    if (hr >= GEN_HOUR && hr < 23 && !(await kv.get("al:gen:" + day))) {
-      const p = await kv.get("ptn:res2", "json"), g = p && Date.now() - p.at < 1800e3 ? (p.funds || []).find((f) => f && f.k === "gen") : null; // 面板数据超过半小时没更新：这一轮不发
-      const a = genAlert(g, hr, day);
-      if (a && (await alertOwner(ctx.env, kv, a[0], a[1], a[2], a[3], true))) out.push(a[0]);
-    }
-  } catch (e) { /* 同上 */ }
+  // 2026-12-21：创世域名签到分红已停办并升级合并为统一奖池「幸运随机空投」，停止每日催转分红池提醒
   try { // 🤝 LP 拼车全自动到点叫醒哨兵（纯只读检查 KV + 专户涡轮/排放状态，按第 1/2/3/4 步提醒站长）
     const lpList = await lpmatchWatch(kv);
     for (const a of lpList) {

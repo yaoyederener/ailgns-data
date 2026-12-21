@@ -164,6 +164,7 @@ const NAMES = "0xbc408e9d7350967e7247c917a086cb4ece0ed988", T_XFER = "0xddf252ad
 const TOP = 100, SHOW = 50; // 榜上最多 100 个钱包；每个钱包最多列 50 个名字（再多页面写「还有 N 枚」）
 
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
+const RETIRED = true; // 2026-12-21：创世域名签到分红已停办，余款回收至主账户并升级合并为统一奖池「幸运随机空投」
 async function roundOf(kv) { const r = (await kv.get("bn:round", "json")) || {}; return Number(r.no) > 0 ? Number(r.no) : 1; }
 // 这个钱包现在有几枚创世域名：用现成的 /api/name-owned（日志快照算的，挂单的、销毁的自然不在里面）
 async function heldOf(origin, a) {
@@ -223,6 +224,7 @@ export async function onRequestGet(ctx) {
   try {
     if (u.searchParams.get("draw")) { // 🎲 发奖机器人：开奖往前推一步 + 可以发的奖
       if (!ctx.env.BACKUP_KEY || u.searchParams.get("key") !== ctx.env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
+      if (RETIRED) return json({ pool: "0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2", retired: true, pay: [], stuck: [], log: ["创世域名签到分红已停办，后续由幸运随机空投接管"] });
       return json(await drawTick(ctx.env, kv, Date.now(), rowsOf));
     }
     if (u.searchParams.get("aitest")) { // 上线后核对看图 AI 通不通（只读，什么都不写）：拿第一张宣传海报给 AI 看——海报本身不是朋友圈动态，正常应该判「不通过」
@@ -238,7 +240,7 @@ export async function onRequestGet(ctx) {
     const round = await roundOf(kv);
     if (u.searchParams.get("rank")) return json(await rankOf(kv, u.origin, round, day, ctx));
     const dv = await drawsOf(kv, round, ctx).catch(() => ({ draws: [], pool: null }));
-    const out = { day, round, goal: GOAL, all: await allOf(kv, round, day, ctx), draws: dv.draws, pool: dv.pool };
+    const out = { retired: RETIRED, day, round, goal: GOAL, all: await allOf(kv, round, day, ctx), draws: dv.draws, pool: dv.pool };
     if (/^0x[0-9a-f]{40}$/.test(a)) {
       let mq = (u.searchParams.get("m") || "").toLowerCase(), m = await mainOf(kv, a, mq); // m：小号页面上记着的主钱包；真的在作保才算
       if (!m) { const am = await autoMain(kv, a); if (am) { const m2 = await mainOf(kv, a, am); if (m2) { m = m2; mq = ""; } } } // 页面没带、或带的不对：自动查谁在给它作保
@@ -256,6 +258,10 @@ export async function onRequestGet(ctx) {
 export async function onRequestPost(ctx) {
   const kv = ctx.env.TEAM_KV; if (!kv) return json({ error: "签到暂时没开，稍后再试" }, 503);
   let b; try { b = await ctx.request.json(); } catch (e) { return json({ error: "bad" }, 400); }
+  if (RETIRED) {
+    if (b && b.action === "says" && admOk(ctx.env, b.key)) return json({ list: [] });
+    return json({ error: "创世域名签到分红已停办并升级合并为统一奖池「幸运随机空投」", retired: true }, 410);
+  }
   if (b && b.action) { try { return await act(ctx, kv, b); } catch (e) { return json({ error: "没办成，稍后再试一次" }, 503); } }
   if (b && b.bind) { // 主钱包给小号作保：主钱包自己签名才算
     const main = String(b.main || "").toLowerCase(), sub = String(b.sub || "").toLowerCase(), ts = Number(b.ts), now = Date.now();

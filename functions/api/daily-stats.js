@@ -38,7 +38,9 @@ const SPLIT_Q = "0xf0bbdc646977dbfef6d693227b7893283eba820d", SPLIT_Q_DEPLOY = 2
 const SPLIT_CHUNK_FILLED = "0xc1ae5d3b93b68d724336547dd119d2190f23b28f41a429335dc5fc3edbb5c774";
 const GLGNS_MM = "0x7f2bcee23a684600da73b668cfaa7c0efe01a25b", GLGNS_MM_DEPLOY = 21086915;
 const GLGNS_MM_TRADE = "0x4e8d2aa8b8af68eeba4424d2fd548da4c532fc401041dcf176921313ebf54db6";
-const NOT_MEMBER = new Set([...MARKETS.map((m) => m.otc), SPLIT_Q, GLGNS_MM, CNH_SWEEPER_V1, CNH_SWEEPER_V2, "0xdee883146124ab29cd36939c6daf46576e6f681b", "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c", "0x2b0ab121d60f823fffc4cef75af26055df388e2b"]);
+// 三个已停办旧发奖池（创世分红 / 周榜奖金 / 免费空投）及未来统一空投奖池退回主钱包的余款，一律不算会员费收入
+const REWARD_POOLS = ["0xf1a871f4f732fb2217cda4e4224d2b2d3b4aa6c2", "0xf09b0cd8bd6ed6fa528284f53fc8e9df753b62de", "0xd491da8126ad894e21060148bc97cea4ebf11ca1"];
+const NOT_MEMBER = new Set([...MARKETS.map((m) => m.otc), SPLIT_Q, GLGNS_MM, CNH_SWEEPER_V1, CNH_SWEEPER_V2, ...REWARD_POOLS, "0xdee883146124ab29cd36939c6daf46576e6f681b", "0xf1fb8f098979dc29a3020070ac93ef24f1b2ca4c", "0x2b0ab121d60f823fffc4cef75af26055df388e2b"]);
 const CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff"; // Created(id, maker, sellAilgns, give, want, expiry)
 // 卡牌托管合约：Created(id, maker, sell, tokenId, price, expiry)、Filled(id, taker, tokenId, price, fee)
 const NFT_CREATED = "0xabeda1aaf527ebcdd00999e25c2ae410eec4a6098fe233573eb8d956dd149bff", NFT_FILLED = "0xdef4cdb91e8c5e2777b0bf9645ce2c7e0b64a3b3fb94e37c6d78cde1043f80cb";

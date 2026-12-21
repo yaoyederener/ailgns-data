@@ -408,6 +408,14 @@
   }
   function render() {
     A.app.innerHTML =
+      '<section class="card bn"><h1>📢 创世域名签到分红已升级合并</h1>' +
+      '<p class="sub" style="line-height:1.7">为集中奖金力度并简化参与流程，原「创世域名每日签到分红」「周榜奖金」「免费空投」三项旧活动已于 2026-12-21 正式停办，未发放余额已统一归集回主账户。</p>' +
+      '<p class="muted" style="line-height:1.7;margin-top:8px">✨ 全新统一奖池<b>「🎲 幸运随机空投」</b>即将上线！届时<b>无需每日重复签到</b>，持有创世域名、参与 OTC 交易、持有 VIP 会员、下载安装 App 等均可自动获得高倍随机空投权重，敬请期待！</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><a class="nm-go" href="#/oracle">🔮 前往每日预言家 ›</a><a class="ghost" href="#/names" style="display:inline-flex;align-items:center;padding:10px 16px;border-radius:12px;text-decoration:none">🏷 查看创世域名 ›</a></div></section>' +
+      '<section class="card bn" id="bn-draw" hidden></section>';
+    try { loadInfo(); } catch (e) {}
+    return;
+    A.app.innerHTML =
       '<section class="card bn"><h1>🎁 创世域名分红计划</h1><p class="sub">持有创世域名，每天免费签到。奖池每满 ' + n(GOAL) + ' DAI 自动开奖，分 ' + n(WIN) + ' 份，发 AiLGNS。</p>' +
       '<div id="bn-claim" hidden></div>' +
       '<div class="bn-cd"><p class="bn-cap">分红奖池现在有</p><div class="bn-big"><b id="bn-pool">…</b><span>DAI</span></div>' +

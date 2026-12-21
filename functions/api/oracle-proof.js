@@ -19,15 +19,7 @@ const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-co
 
 async function mine(kv, id, a, again) {
   if (/^wk:/.test(String(id))) {
-    const pay = (await loadPays(kv)).pays, x = pay.find((p) => String(p.id) === String(id) && p.a === a);
-    if (!x) return { err: json({ error: "没找到这笔奖，请刷新页面再试一次" }, 404) };
-    const st = wkState(x);
-    if (!wkNeedSay(x) || st === "paid" || st === "forfeit" || st === "sending") return { err: json({ error: "这笔奖不用再交了" }, 400) };
-    if (x.ok) return { err: json({ error: "这笔奖已经审核通过，等机器人发奖就行" }, 400) };
-    if (!again && !needBurn(x) && !x.ok && (!wkSayHas(x) || !!x.rej || (x.ai && !x.ai.ok && !x.aiRv)) && Date.now() > payDue(x)) {
-      return { err: json({ error: "已经过了领奖截止时间，这笔奖按规则算放弃了，钱留在奖金钱包里滚到下一周" }, 400) };
-    }
-    return { pay, x, key: "wk:pay", wk: 1, st: () => wkState(x) };
+    return { err: json({ error: "周榜奖金已停办并升级合并为统一奖池「幸运随机空投」，旧周榜领奖通道已关闭" }, 410) };
   }
   const pay = (await kv.get("or:pay", "json")) || [], x = pay.find((p) => String(p.id) === String(id) && p.a === a);
   if (!x) return { err: json({ error: "没找到这笔奖。请确认连的是中奖的那个钱包，再刷新页面试一次" }, 404) };

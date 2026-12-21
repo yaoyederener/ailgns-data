@@ -276,6 +276,20 @@
       '<em class="num">' + (x.amt > 0 ? "≈ " + dai(x.amt) : "—") + "<small>DAI</small></em></li>";
   }
   function draw(d, state, reload) {
+    var html = '<section class="card wkb-hero"><div class="wkb-tag">📢 活动升级公告 · 原周榜奖金已停办</div>' +
+      '<h2 style="margin:10px 0 8px">🏆 OTC 手续费周榜已停办并升级合并</h2>' +
+      '<p class="muted" style="line-height:1.7">为集中奖金力度并覆盖更多生态用户，原「周榜奖金」「创世域名签到分红」「免费空投」三项旧活动已正式停办，未发放奖金余额已统一归集回主账户，升级为全新统一奖池「🎲 幸运随机空投」（敬请期待，即将上线）。</p>' +
+      '<p class="muted" style="line-height:1.7;margin-top:8px">原「🔮 每日预言家」猜价赢大奖池照常运行！</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px"><a class="nm-go" href="#/oracle">🔮 前往每日预言家 ›</a><a class="wkb-cta" href="#/otc" style="margin:0">💱 返回 OTC 交易 ›</a></div></section>';
+    var paid = (d && Array.isArray(d.pays) ? d.pays : []).filter(function (x) { return x && x.st === "paid"; });
+    if (paid.length) {
+      html += '<section class="card"><div class="card-head"><h2>📜 历史已发放记录（归档）</h2><span class="muted">共 ' + paid.length + ' 笔</span></div><ul class="wkb-pays">' + paid.map(function (x) {
+        return '<li><div><b data-a="' + esc(x.a) + '">' + esc(x.name) + "</b><small>" + dayCn(x.cyc) + " 那一周 · " + dai(x.amt) + " DAI" + (x.ail > 0 ? " → " + Number(x.ail).toFixed(4) + " AiLGNS" : "") + '</small></div><span class="wkb-st paid">' + (x.tx ? '<a href="#/scan/' + esc(x.a) + '">✅ 已到账 ›</a>' : "✅ 已到账") + "</span></li>";
+      }).join("") + "</ul></section>";
+    }
+    A.app.innerHTML = html;
+    try { if (A.fillNames) A.fillNames(A.app); } catch (e) {}
+    return;
     if (!d) { A.app.innerHTML = '<section class="card"><p class="muted">' + (state === "fail" ? "读取失败，请稍后刷新再试。" : "读取中…") + "</p></section>"; return; }
     var p = d.pool, canPay = d.on && !d.pre && p && p.avail != null, html = "";
     if (d.demo) html += '<p class="wkb-demo">👀 这是预览站，下面全是<b>示例数据</b>，只为看页面长什么样。</p>';

@@ -137,8 +137,7 @@
     A.app.innerHTML = '<div id="hn-wk" data-nb="1"></div><div id="hn-milbox" data-nb="1"></div><section class="card hn-hero"><h2>🏆 AiLGNS 荣耀榜</h2><p class="muted">感谢每一位为 AiLGNS 生态做出贡献的交易者 · 按 OTC 累计成交排名（链上真实成交）</p>' +
       '<div class="seg hn-seg" id="hn-seg"><button type="button" data-b="total">🏛 总榜</button><button type="button" data-b="month">🔥 本月榜</button></div><p class="hn-cd" id="hn-cd"></p><div id="hn-me"></div></section>' +
       '<div id="hn-out" data-nb="1"><section class="card"><p class="muted">读取中…</p></section></div>';
-    /* 🏆 本周 OTC 手续费周榜（站长 2026-11-15：放在荣耀榜这里，折叠）：读不到就不显示，不影响荣耀榜 */
-    try { fetch("/api/weekly").then(function (r) { return r.json(); }).then(function (w) { if (A.isCurrent(rid)) weekCard(w); }).catch(function () {}); } catch (e) { /* 忽略 */ }
+    /* 2026-12-21：原 OTC 手续费周榜已停办并合并升级为统一奖池「幸运随机空投」，不再在荣耀榜顶部渲染旧周榜奖池 */
     var me = null, seg = document.getElementById("hn-seg");
     var paint = function () { seg.querySelectorAll("button").forEach(function (b) { b.className = b.getAttribute("data-b") === board ? "on" : ""; }); };
     paint();

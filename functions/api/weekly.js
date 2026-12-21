@@ -14,6 +14,7 @@ import { alertOwner } from "../../lib/alert.js";
 import { claimPrimaryBatch, claimPrimaryOf } from "../../lib/invitereview.js";
 
 const json = (o, s) => Response.json(o, { status: s || 200, headers: { "cache-control": "no-store" } });
+const RETIRED = true; // 2026-12-21：周榜奖金已停办，余款回收至主账户并升级合并为统一奖池「幸运随机空投」
 let wkRefAt = 0;
 // 📣 站长 2026-11-23：「让中奖的人记得发截图或视频，上级领导要求我们加强宣传」→ 结算通知、到账通知里都带这一句。是提醒、自愿的（领奖前上传宣传凭证是另一条硬规定）
 const WK_SHARE = "📣 奖金到账后，记得把到账截图或视频发到 DeBox 的 AiLGNS 群里晒一晒，让更多人看到周榜是真发奖。";
@@ -45,7 +46,7 @@ async function view(ctx, kv, now) {
       rows.forEach((x) => { if (x.a in pm) x.pri = pm[x.a]; });
     } catch (e) { /* 读不到先不标 */ }
   }
-  return { on: !!WK_POOL, pre, rules: rules(), cyc, to: weekEnd(cyc), endAt: endAt(cyc), n: b.n, pool, top: split(b.top, pool && pool.avail != null && !pre ? pool.avail : 0),
+  return { retired: RETIRED, on: false, pre, rules: rules(), cyc, to: weekEnd(cyc), endAt: endAt(cyc), n: b.n, pool, top: split(b.top, 0),
     last: last ? { cyc: last.cyc, to: last.to, avail: last.avail, top: last.top } : null, pays: rows, at: now };
 }
 
@@ -54,6 +55,7 @@ export async function onRequestGet(ctx) {
   if (!kv) return /(\.pages\.dev|^localhost|^127\.0\.0\.1)$/.test(u.hostname) ? json(demo(now)) : new Response("no kv", { status: 503 });
   if (u.searchParams.get("pay")) {
     if (!ctx.env.BACKUP_KEY || u.searchParams.get("key") !== ctx.env.BACKUP_KEY) return new Response("forbidden", { status: 403 });
+    if (RETIRED) return json({ pool: WK_POOL, retired: true, settled: null, pay: [], stuck: [] });
     let done = null;
     try { done = await settleWeek(kv, now); } catch (e) { return json({ error: "结算没成：" + String((e && e.message) || e).slice(0, 120), pay: [] }); }
     if (done) for (const w of done.top) if (w.amt > 0) { try { await pushInbox(kv, w.a, "sys", "🏆 OTC 手续费周榜\n你是 " + done.cyc + " 这一周的第 " + (done.top.indexOf(w) + 1) + " 名，分到 " + w.amt + " DAI。\n" + (needBurn({ kind: "week", amt: w.amt }) ? "你这笔超过 " + WK_BURN_MIN + " DAI：" + WK_BURN_DAYS + " 天内先销毁 1 枚创世名，保持钱包已设主域名，并邀请 3 位好友加入 DeBox「Ailgns OTC2群」，在周榜页「发放记录」里自己那一行填写你和 3 位好友的 DeBox 群昵称提交人工审核（截图选传，过期没烧名字算放弃）。" : WK_BURN_DAYS + " 天内保持钱包已设主域名并邀请 3 位好友加入 DeBox「Ailgns OTC2群」，在周榜页「发放记录」里自己那一行填写你和 3 位好友的 DeBox 群昵称提交人工审核（截图选传，不用销毁创世名，过期没交算放弃）。") + "\n人工审核通过后，机器人用这笔 DAI 在本站 OTC 买成 AiLGNS 自动转到你的钱包。\n" + WK_SHARE + "\n⚠️ 领奖全程在网页上自助，官方不会私聊你，不会索要助记词、私钥。", "#/weekly"); } catch (e) { /* 通知失败不影响结算 */ } }
@@ -98,10 +100,12 @@ export async function onRequestPost(ctx) {
   // 📣 工单后台（工单口令，走请求正文）：says = 还没发的周榜奖；approve = 通过 / 撤回；reject = 退回重填。返回的每一行和预言家的 says 同一个样子，后台同一块地方显示
   if (b.action === "says") {
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
+    if (RETIRED) return json({ list: [] });
     let pays = (await loadPays(kv)).pays;
     try { pays = (await wkBurnCheck(kv, new URL(ctx.request.url).origin, pays, Date.now())).pays; } catch (e) { /* 核对不了就按已记的显示 */ }
     return json({ list: pays.filter((x) => !x.tx && !x.forfeit && wkNeedSay(x)).map((x) => ({ id: x.id, src: "week", day: x.cyc + " 那一周", kind: "week", name: x.name, a: x.a, amt: x.amt, st: wkState(x), need: needBurn(x) ? 1 : 0, bn: burnedCount(x), due: payDue(x), say: "", dbx: (x.say && x.say.dbx) || "", inv: (x.say && x.say.inv) || "", shots: (x.say && x.say.n) || 0, video: !!(x.say && x.say.v), has: wkSayHas(x), ok: !!x.ok, auto: !!(x.ok && x.ok.auto), anom: Array.isArray(x.anom) ? x.anom.join("；") : "", rej: (x.rej && x.rej.why) || "", why: (x.rej && x.rej.why) || (x.ai && x.ai.why) || "", aiN: (x.ai && x.ai.n) || 0, tries: x.tries || 0, rv: !!x.aiRv })) });
   }
+  if (RETIRED) return json({ error: "周榜奖金已停办并升级合并为统一奖池「幸运随机空投」", retired: true }, 410);
   if (b.action === "approve") {
     if (!admOk(ctx.env, b.key)) return json({ error: "口令不对" }, 403);
     const ld = await loadPays(kv), ps = ld.pays, x = ps.find((q) => q.id === String(b.id || ""));
