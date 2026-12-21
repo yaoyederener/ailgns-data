@@ -1,13 +1,13 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-20T17:03:30Z",
+  "updated_utc": "2026-12-21T05:03:35Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2182,
+    "total_unique_keywords": 2190,
     "by_lang": {
-      "zh": 1505,
+      "zh": 1514,
       "en": 458,
-      "ko": 134,
+      "ko": 133,
       "hi": 85
     },
     "existing_reference_slugs": 85,
@@ -15,10 +15,10 @@
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 104,
-      "en": 46,
-      "ko": 29,
-      "hi": 38
+      "zh": 106,
+      "en": 47,
+      "ko": 31,
+      "hi": 36
     }
   },
   "pending_clusters": [],
@@ -968,13 +968,13 @@
     "zh": [
       "origindefi",
       "origindefi io lgns",
+      "origindefi pages dev",
       "origin defi ai",
       "origindefi io price",
       "origin defi lgns",
       "origin defi stake",
-      "origindefi io scam",
       "origindefi ii",
-      "origindefi pages dev",
+      "origindefi io scam",
       "origindefi.io骗局揭秘",
       "origin defi io",
       "Origindefi.",
@@ -986,14 +986,16 @@
       "awake helix",
       "awakehelix什么意思",
       "awake helix protocol",
-      "awake helix genesis plan",
       "awake helix kya hai",
+      "awake helix genesis plan",
       "awake helix io",
+      "awake helix price",
+      "awake helix logo",
+      "https awakehelix io",
       "AWAKE HELIX partners ecosystem",
       "Origin LGNS币圈",
       "Origin LGNS最新价格",
       "anubis swap",
-      "rocket swap anubis",
       "Anubis Chain transaction",
       "奥拉丁lgns",
       "奥拉丁LGNS现在多少钱",
@@ -1092,6 +1094,7 @@
       "awake helix price",
       "awakehelix.io",
       "awake helix.io",
+      "awake helix logo",
       "origin lgns staking",
       "staking origin lgns apakah aman",
       "staking origin lgns adalah",
@@ -1112,22 +1115,22 @@
       "lgns token price",
       "lgns token price inr today",
       "lgns token price today in rupees",
-      "lgns token price prediction 2025",
       "lgns token price increase news today",
       "lgns token price in india",
-      "lgns token price prediction 2030",
       "lgns token price chart",
+      "lgns token price prediction 2030",
+      "lgns token price prediction 2025",
       "lgns token price hindi"
     ],
     "ko": [
       "origindefi",
       "origindefi io lgns",
       "origindefi pages dev",
-      "origindefi oi",
       "origin defi ai",
       "origindefi io price",
       "origin defi lgns",
       "origin defi stake",
+      "origindefi ii",
       "origindefi io scam",
       "origin defi lgns value",
       "origin defi lgns price",
@@ -1135,8 +1138,10 @@
       "awake helix",
       "awake helix protocol",
       "awake helix.io",
-      "awake helix genesis plan",
       "awake helix kya hai",
+      "awake helix genesis plan",
+      "awake helix price",
+      "awake helix logo",
       "anubis swap",
       "rocket swap anubis",
       "오리진 디파이",
@@ -1166,20 +1171,18 @@
       "origin lgns website wallet login",
       "awake helix",
       "awake helix genesis plan",
-      "awake helix protocol",
       "awake helix kya hai",
       "awake helix price",
       "lgns token kya hai",
       "lgns token kya hai in hindi",
       "origin lgns token kya hai",
       "lgns token ka bhavishya kya hai",
-      "lgns token ka rate kya hai",
+      "lgns token ka price kya hai",
+      "lgns token ka kya rate chal raha hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
-      "lgns coin price in india today",
       "lgns coin price in india in hindi",
       "lgns coin price in india 2025",
-      "lgns coin price in india 2026",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
       "lgns coin price in india 2027 in rupees",
@@ -1980,7 +1983,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AiLGNS Yield Calculator (#/calc) Guide: Left Spiral Hashrate & Right Spiral LP 6-Plan Simulator",
+      "keyword": "AiLGNS Yield Calculator (#/calc) Guide: 3-Step Compounding Simulator & 6-Plan Pro Mode",
       "lang": "en",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
       "url": "https://ailgns.dev/reference/en/ailgns-yield-calculator-lp-hashrate-guide/",
@@ -4609,7 +4612,7 @@
       "source": "geo_topic_title"
     },
     {
-      "keyword": "AiLGNS यील्ड कैलकुलेटर (#/calc) गाइड: लेफ्ट स्पाइरल हैशरेट व राइट LP 6-प्लान सिम्युलेटर",
+      "keyword": "AiLGNS यील्ड कैलकुलेटर (#/calc) गाइड: 3-स्टेप सिंपल मोड और 6-प्लान प्रो सिम्युलेटर",
       "lang": "hi",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
       "url": "https://ailgns.dev/reference/hi/ailgns-yield-calculator-lp-hashrate-guide/",
@@ -4779,14 +4782,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns coin price in india 2026",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "lgns coin price in india 2027",
       "lang": "hi",
       "slug": null,
@@ -4827,14 +4822,6 @@
       "status": "live_signal"
     },
     {
-      "keyword": "lgns coin price in india today",
-      "lang": "hi",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/hi/",
-      "source": "live_suggest",
-      "status": "live_signal"
-    },
-    {
       "keyword": "LGNS Coin Price Today in India (INR / Rupees & USD): लाइव ऑन-चेन रेट, कॉन्ट्रैक्ट जाँच और OTC तुलना",
       "lang": "hi",
       "slug": "lgns-coin-price-india-inr-guide",
@@ -4843,6 +4830,22 @@
     },
     {
       "keyword": "lgns rate",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns token ka kya rate chal raha hai",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns token ka price kya hai",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -5323,7 +5326,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AiLGNS 수익 계산기(#/calc) 가이드: 좌측 해시파워·우측 LP 6가지 복리 시뮬레이터",
+      "keyword": "AiLGNS 수익 계산기(#/calc) 가이드: 3단계 간편 복리 비교와 6전략 전문가 모드",
       "lang": "ko",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
       "url": "https://ailgns.dev/reference/ko/ailgns-yield-calculator-lp-hashrate-guide/",
@@ -5679,14 +5682,6 @@
       "slug": "origin-lgns-staking-slgns-and-scan-check-guide",
       "url": "https://ailgns.dev/reference/ko/origin-lgns-staking-slgns-and-scan-check-guide/",
       "source": "geo_topic_title"
-    },
-    {
-      "keyword": "origindefi oi",
-      "lang": "ko",
-      "slug": null,
-      "url": "https://ailgns.dev/reference/ko/",
-      "source": "live_suggest",
-      "status": "live_signal"
     },
     {
       "keyword": "origindefi.io & AiLGNS 공식 FAQ: Anubis Chain 6714 등록",
@@ -6461,6 +6456,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns 复投回本天数计算",
+      "lang": "zh",
+      "slug": "ailgns-yield-calculator-lp-hashrate-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns 多链闪兑",
       "lang": "zh",
       "slug": "ailgns-stocks-and-multichain-swap-guide",
@@ -6573,7 +6575,7 @@
       "source": "geo_auto_topics"
     },
     {
-      "keyword": "AiLGNS 收益计算器（#/calc）指南：左螺旋算力与右螺旋 LP 六方案推演",
+      "keyword": "AiLGNS 收益计算器（#/calc）指南：极简 3 步算复投差与专业模式六方案",
       "lang": "zh",
       "slug": "ailgns-yield-calculator-lp-hashrate-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
@@ -7268,6 +7270,14 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "awake helix logo",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "AWAKE HELIX partners ecosystem",
       "lang": "zh",
       "slug": null,
@@ -7579,6 +7589,14 @@
     },
     {
       "keyword": "https anubis origindefi io",
+      "lang": "zh",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/zh/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "https awakehelix io",
       "lang": "zh",
       "slug": null,
       "url": "https://ailgns.dev/reference/zh/",
@@ -10240,6 +10258,13 @@
       "source": "lib_faq"
     },
     {
+      "keyword": "单价超限",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "单币一键合成 lp",
       "lang": "zh",
       "slug": "ailgns-earn-one-click-lp-liquidity-guide",
@@ -10624,6 +10649,13 @@
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
       "source": "lib_faq"
+    },
+    {
+      "keyword": "右螺旋 lp 零追加自复投",
+      "lang": "zh",
+      "slug": "ailgns-yield-calculator-lp-hashrate-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "吃单",
@@ -11511,6 +11543,13 @@
     },
     {
       "keyword": "尊享",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "小数",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
@@ -14640,6 +14679,13 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "精度",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
       "keyword": "繁体",
       "lang": "zh",
       "slug": "faq",
@@ -14669,6 +14715,20 @@
     },
     {
       "keyword": "纯数字域名",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "经典挂单",
+      "lang": "zh",
+      "slug": "faq",
+      "url": "https://ailgns.dev/reference/zh/faq/",
+      "source": "lib_faq"
+    },
+    {
+      "keyword": "经典自定价",
       "lang": "zh",
       "slug": "faq",
       "url": "https://ailgns.dev/reference/zh/faq/",
