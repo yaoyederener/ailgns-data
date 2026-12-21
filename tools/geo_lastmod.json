@@ -1,7 +1,7 @@
 {
   "/": {
     "d": "2026-12-21",
-    "h": "38fd920819f4d2973a160934db67462805f9640291db72e02b3180600ff2db60"
+    "h": "f7f3a5b28cccf8b10f27ea70bc6b779a8856a8b0b83cae113dd5bda32f154ea3"
   },
   "/reference/en/": {
     "d": "2026-12-20",
@@ -188,7 +188,7 @@
     "h": "b14fa4458a64de5d1c9a53c918d7f643d7b77714c9006fe71b854948cc91349e"
   },
   "/reference/en/faq/": {
-    "d": "2026-12-20",
+    "d": "2026-12-21",
     "h": "64c151548316a0ccfeff747e2233fbfeba959416ebe962cfb805f4eb4ad3581c"
   },
   "/reference/en/fix-anubis-dai-cannot-transfer-wallet/": {
@@ -1160,7 +1160,7 @@
     "h": "3295e4df3d5a8e44366fa062d7c6add5885dac913e08c7fe2342c2a1a4300d95"
   },
   "/reference/zh/faq/": {
-    "d": "2026-12-20",
+    "d": "2026-12-21",
     "h": "f13c8a6d4b3a0876757ab790b3901f8203e663ba09cc4d01b62fa5b6b2e9e174"
   },
   "/reference/zh/fix-anubis-dai-cannot-transfer-wallet/": {
