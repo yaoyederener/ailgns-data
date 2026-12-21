@@ -1,24 +1,24 @@
 {
   "version": 1,
-  "updated_utc": "2026-12-21T05:03:35Z",
+  "updated_utc": "2026-12-21T17:04:02Z",
   "site": "https://ailgns.dev",
   "stats": {
-    "total_unique_keywords": 2190,
+    "total_unique_keywords": 2208,
     "by_lang": {
-      "zh": 1514,
-      "en": 458,
-      "ko": 133,
-      "hi": 85
+      "zh": 1521,
+      "en": 464,
+      "ko": 135,
+      "hi": 88
     },
-    "existing_reference_slugs": 85,
+    "existing_reference_slugs": 87,
     "faq_questions": 120,
     "covered_clusters": 43,
     "pending_clusters": 0,
     "live_harvest_counts": {
-      "zh": 106,
+      "zh": 107,
       "en": 47,
       "ko": 31,
-      "hi": 36
+      "hi": 39
     }
   },
   "pending_clusters": [],
@@ -996,6 +996,7 @@
       "Origin LGNS币圈",
       "Origin LGNS最新价格",
       "anubis swap",
+      "rocket swap anubis",
       "Anubis Chain transaction",
       "奥拉丁lgns",
       "奥拉丁LGNS现在多少钱",
@@ -1171,6 +1172,7 @@
       "origin lgns website wallet login",
       "awake helix",
       "awake helix genesis plan",
+      "awake helix protocol",
       "awake helix kya hai",
       "awake helix price",
       "lgns token kya hai",
@@ -1181,8 +1183,10 @@
       "lgns token ka kya rate chal raha hai",
       "lgns coin price in india",
       "lgns coin price in india 2027",
+      "lgns coin price in india today",
       "lgns coin price in india in hindi",
       "lgns coin price in india 2025",
+      "lgns coin price in india 2026",
       "lgns coin price in india 2030",
       "lgns coin price in india 2027 today",
       "lgns coin price in india 2027 in rupees",
@@ -1671,6 +1675,20 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns otc 8 decimal precision",
+      "lang": "en",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns otc anti mistake protection",
+      "lang": "en",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns otc cancel order",
       "lang": "en",
       "slug": "otc-order-not-showing-cancel-reprice-refund",
@@ -1718,6 +1736,34 @@
       "lang": "en",
       "slug": "ailgns-inbox-otc-fill-notifications-push-setup",
       "url": "https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns otc one click order",
+      "lang": "en",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS OTC One-Click & Classic Pricing Guide: 8-Decimal Precision & 5-Layer Mistake Guard",
+      "lang": "en",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/en/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns otc order book pricing guide",
+      "lang": "en",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns otc order kaise lagaye",
+      "lang": "en",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -4528,6 +4574,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "AiLGNS OTC वन-क्लिक और क्लासिक प्राइसिंग गाइड: 8-डेसिमल सटीकता और 5-लेयर गलती सुरक्षा",
+      "lang": "hi",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/hi/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "AiLGNS P2P कोलैटरल लेंडिंग (#/lend) गाइड: AiLGNS, LGNS या gLGNS से DAI उधार, 1% शुल्क और ज़ीरो प्राइस लिक्विडेशन",
       "lang": "hi",
       "slug": "ailgns-lending-p2p-collateral-dai-guide",
@@ -4782,6 +4835,14 @@
       "status": "live_signal"
     },
     {
+      "keyword": "lgns coin price in india 2026",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
       "keyword": "lgns coin price in india 2027",
       "lang": "hi",
       "slug": null,
@@ -4815,6 +4876,14 @@
     },
     {
       "keyword": "lgns coin price in india in hindi",
+      "lang": "hi",
+      "slug": null,
+      "url": "https://ailgns.dev/reference/hi/",
+      "source": "live_suggest",
+      "status": "live_signal"
+    },
+    {
+      "keyword": "lgns coin price in india today",
       "lang": "hi",
       "slug": null,
       "url": "https://ailgns.dev/reference/hi/",
@@ -5134,6 +5203,20 @@
       "lang": "ko",
       "slug": "ailgns-app-download-install-add-to-home-screen",
       "url": "https://ailgns.dev/reference/ko/ailgns-app-download-install-add-to-home-screen/",
+      "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns otc 원클릭 주문 가격",
+      "lang": "ko",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS OTC 원클릭 주문 및 클래식 지정가 가이드: 소수점 8자리 정밀 호가와 5중 오입력 방지",
+      "lang": "ko",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/ko/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
       "source": "geo_topic_title"
     },
     {
@@ -6210,6 +6293,20 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns otc 0 挂单费",
+      "lang": "zh",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns otc 8位小数定价",
+      "lang": "zh",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns otc app 怎么安装",
       "lang": "zh",
       "slug": "ailgns-app-download-install-add-to-home-screen",
@@ -6217,10 +6314,31 @@
       "source": "geo_auto_topics"
     },
     {
+      "keyword": "ailgns otc 一键挂单",
+      "lang": "zh",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "AiLGNS OTC 一键挂单与经典自定价指南：8 位小数精准卡位与 5 重防挂错",
+      "lang": "zh",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_topic_title"
+    },
+    {
       "keyword": "ailgns otc 周榜奖金",
       "lang": "zh",
       "slug": "ailgns-genesis-domain-bonus-weekly-rank-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-genesis-domain-bonus-weekly-rank-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
+      "keyword": "ailgns otc 怎么挂单最快成交",
+      "lang": "zh",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
       "source": "geo_auto_topics"
     },
     {
@@ -6273,6 +6391,13 @@
       "source": "geo_topic_title"
     },
     {
+      "keyword": "ailgns otc 经典自定价",
+      "lang": "zh",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_auto_topics"
+    },
+    {
       "keyword": "ailgns otc 闪兑",
       "lang": "zh",
       "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
@@ -6285,6 +6410,13 @@
       "slug": "ailgns-otc-flash-swap-ailgns-lgns-dai-guide",
       "url": "https://ailgns.dev/reference/zh/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/",
       "source": "geo_topic_title"
+    },
+    {
+      "keyword": "ailgns otc 防挂错价格",
+      "lang": "zh",
+      "slug": "ailgns-otc-one-click-pricing-and-anti-mistake-guide",
+      "url": "https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/",
+      "source": "geo_auto_topics"
     },
     {
       "keyword": "ailgns vip 会员",

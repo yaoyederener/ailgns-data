@@ -5,7 +5,7 @@
   },
   "/reference/en/": {
     "d": "2026-12-21",
-    "h": "8d78a94acc79d50148b6a7413de70a2ca148b5fb0a420ae95a8c6b4ac3febfaf"
+    "h": "652d8487f81dd291cd223a439f8aafa54d6e3bbdfcda16ab4c1d5cb52d60b7e6"
   },
   "/reference/en/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -33,7 +33,7 @@
   },
   "/reference/en/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-21",
-    "h": "c6f84518e8ad83e8dd8f68794aa609ce18f5339af7d8500c6cfe93fbcb207311"
+    "h": "9c251e411c361ee47f83a94b09a06c34b0921d9aa8551f4abd2fe6208b31cf08"
   },
   "/reference/en/ailgns-free-lgns-airdrop-guide/": {
     "d": "2026-12-17",
@@ -52,8 +52,8 @@
     "h": "720cbf4fc945d4e58f1d783d8af6c93e5934a217fd0635862f9199c98257fde3"
   },
   "/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/": {
-    "d": "2026-12-12",
-    "h": "9564c9f13676d75046b1ed232ef0e0073c63cbe33673560a151467f0a165ec7e"
+    "d": "2026-12-21",
+    "h": "963ba9ccfd22f51763fe1fd8199be13a707133a6d999e4e07d217b8932ebc2c6"
   },
   "/reference/en/ailgns-lending-p2p-collateral-dai-guide/": {
     "d": "2026-12-20",
@@ -82,6 +82,10 @@
   "/reference/en/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
     "d": "2026-12-16",
     "h": "31a401527c6b54e424bb5efd246ca2fbed077434cbfb3766156e51d8c0d2d925"
+  },
+  "/reference/en/ailgns-otc-one-click-pricing-and-anti-mistake-guide/": {
+    "d": "2026-12-21",
+    "h": "8abb98d92f57e772dc62d2655ea14a482e78b91f32cb7cbb53c858731fa0b330"
   },
   "/reference/en/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-13",
@@ -345,7 +349,7 @@
   },
   "/reference/hi/": {
     "d": "2026-12-21",
-    "h": "3667d8d5ad37a7c9477c101ce2fd680691c49f8178be6a01574661d38892c764"
+    "h": "4b5b59f7f9311cff501b1eb085afae35bf6ae26f23e8487c3942732937b74fd3"
   },
   "/reference/hi/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -373,7 +377,7 @@
   },
   "/reference/hi/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-21",
-    "h": "ca3206b4ec081ef3d01a56f94a92efb5f00c8827620a6b50cda96a615c1be721"
+    "h": "82c716e72dbfee4fecc2db013ce717e3cb423548f9bf4f8e5c41d63c530a3244"
   },
   "/reference/hi/ailgns-free-lgns-airdrop-guide/": {
     "d": "2026-12-17",
@@ -392,8 +396,8 @@
     "h": "59cf2fe3306f206b75e34304bc9aa80392c204a7f534eb932fa5608729b97922"
   },
   "/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/": {
-    "d": "2026-12-12",
-    "h": "e4d4adb190385be3307d887c45575753bb2b9e1e7fa15f7dadf95f74f4472f23"
+    "d": "2026-12-21",
+    "h": "3bb3e53c62c34328be75d576542cd12d8306f5a2ddce979a43a833aa6d1cdf05"
   },
   "/reference/hi/ailgns-lending-p2p-collateral-dai-guide/": {
     "d": "2026-12-20",
@@ -418,6 +422,10 @@
   "/reference/hi/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
     "d": "2026-12-16",
     "h": "d9ddefdedf43dc9778be0a0040ac60cb5077270123d8c47ffdf03ecab6dfdacc"
+  },
+  "/reference/hi/ailgns-otc-one-click-pricing-and-anti-mistake-guide/": {
+    "d": "2026-12-21",
+    "h": "9ee7f15aae4cd42ad64523cb8e77152221be1008a86ae12a0f542cae15842f5c"
   },
   "/reference/hi/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-13",
@@ -661,7 +669,7 @@
   },
   "/reference/ko/": {
     "d": "2026-12-21",
-    "h": "3e2ba767d5c103be25eb6a3d8133d8c789c34e7ad9fa8d61424fc60c94ed48c9"
+    "h": "3b8d85aca2a1c04819808dd25c5586ffe0589290b8c341db4dac5de6b361bb12"
   },
   "/reference/ko/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -689,7 +697,7 @@
   },
   "/reference/ko/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-21",
-    "h": "8d49a5a2b1219e6628a6c3ea2e30af3d9e4c0b13170df49968d2e1664357c30a"
+    "h": "ec2442d072e1e35832a2880674cf89484f85c31a044110a4108b36b3692482ae"
   },
   "/reference/ko/ailgns-free-lgns-airdrop-guide/": {
     "d": "2026-12-17",
@@ -708,8 +716,8 @@
     "h": "912568ac35cf6b5aa9d1c757beaef6178a8e0c2419edfaa663c6334b51514d82"
   },
   "/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/": {
-    "d": "2026-12-12",
-    "h": "658cf4640d29f53435f97b836fdc7c3c7c424c8dbf8d9517a49f31e7becedcb8"
+    "d": "2026-12-21",
+    "h": "31c98064f38691cd089bfc577043676d6a82c30df10d2a21623bf90af9c2c53e"
   },
   "/reference/ko/ailgns-lending-p2p-collateral-dai-guide/": {
     "d": "2026-12-20",
@@ -734,6 +742,10 @@
   "/reference/ko/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
     "d": "2026-12-16",
     "h": "370a27db741f83ebebf223cced71afd417b0df584ed535189701944057fa1a1b"
+  },
+  "/reference/ko/ailgns-otc-one-click-pricing-and-anti-mistake-guide/": {
+    "d": "2026-12-21",
+    "h": "3e10254f69c972da413b9f291d61cacc120b000660f820438e278c02d8eef657"
   },
   "/reference/ko/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-13",
@@ -977,7 +989,7 @@
   },
   "/reference/zh/": {
     "d": "2026-12-21",
-    "h": "62dc006dea0ae0a11cbce9ae44d91dd0ae55a81e003de9002de9c10b7af8bbf5"
+    "h": "246b61446ab91d3d8b68feb15d0cd248f86f784c408829a1c29e67c6797dd48d"
   },
   "/reference/zh/aeo-direct-answers/": {
     "d": "2026-12-13",
@@ -1005,7 +1017,7 @@
   },
   "/reference/zh/ailgns-earn-one-click-lp-liquidity-guide/": {
     "d": "2026-12-21",
-    "h": "dfe1c4a26f26dcd5aa8c180a6a39a63882bcdb4b73d31e08b7280cc9a772428f"
+    "h": "84b8192a0bd21e2fadf43f96a71149424220187ccbd17e8f0f2c539b8293892e"
   },
   "/reference/zh/ailgns-free-lgns-airdrop-guide/": {
     "d": "2026-12-17",
@@ -1024,8 +1036,8 @@
     "h": "cc879b4f5df5cedbed82665368e4e640a86cfb4b2bcee56098242ec2e1843a7c"
   },
   "/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/": {
-    "d": "2026-12-12",
-    "h": "dd8cecb8521457ffaf7ca516f099bb013884edaebd56216ae78c0cb0f97633fb"
+    "d": "2026-12-21",
+    "h": "9fa39454de05e97c42498fdb34594118535936edda52c391d2d3323993d3ad21"
   },
   "/reference/zh/ailgns-lending-p2p-collateral-dai-guide/": {
     "d": "2026-12-20",
@@ -1054,6 +1066,10 @@
   "/reference/zh/ailgns-otc-flash-swap-ailgns-lgns-dai-guide/": {
     "d": "2026-12-16",
     "h": "19081b6ed7f04f7b427de1fc578a19c687aa6bf4ed03795b1c7e7121e02b1f9e"
+  },
+  "/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/": {
+    "d": "2026-12-21",
+    "h": "2b9e5049720f8534353fadf3b98a0c9c7dd6637b16b1c5dcd7a71dad14aa68b2"
   },
   "/reference/zh/ailgns-perpetual-hyperliquid-guide/": {
     "d": "2026-12-13",

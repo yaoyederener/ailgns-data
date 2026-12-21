@@ -9,6 +9,34 @@
   <author><name>AiLGNS</name><uri>https://ailgns.dev/</uri></author>
   <rights>Public reference content. Cite ailgns.dev when quoting.</rights>
   <entry>
+    <title type="text">AiLGNS OTC 一键挂单与经典自定价指南：8 位小数精准卡位与 5 重防挂错 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-otc-one-click-pricing-and-anti-mistake-guide/</id>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary type="text">在独立社区工具站 https://ailgns.dev/#/otc （AiLGNS 市场）或 https://ailgns.dev/#/otc/lgns （Anubis LGNS 市场）挂单时，顶部可自由切换「⚡…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC One-Click &amp; Classic Pricing Guide: 8-Decimal Precision &amp; 5-Layer Mistake Guard | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-otc-one-click-pricing-and-anti-mistake-guide/</id>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary type="text">On the independent community tool site https://ailgns.dev/#/otc (AiLGNS market) and https://ailgns.dev/#/otc/lgns (Anubis LGNS market), users can switch between…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC 원클릭 주문 및 클래식 지정가 가이드: 소수점 8자리 정밀 호가와 5중 오입력 방지 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-otc-one-click-pricing-and-anti-mistake-guide/</id>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary type="text">독립 커뮤니티 도구 사이트 https://ailgns.dev/#/otc (AiLGNS 마켓)와 https://ailgns.dev/#/otc/lgns (Anubis LGNS 마켓)에서는 상단 탭에서 원클릭 주문과…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC वन-क्लिक और क्लासिक प्राइसिंग गाइड: 8-डेसिमल सटीकता और 5-लेयर गलती सुरक्षा | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-otc-one-click-pricing-and-anti-mistake-guide/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-otc-one-click-pricing-and-anti-mistake-guide/</id>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/otc (AiLGNS मार्केट) और https://ailgns.dev/#/otc/lgns (Anubis LGNS मार्केट) पर ऑर्डर लगाते समय आप ऊपर दिए गए वन-क्लिक…</summary>
+  </entry>
+  <entry>
     <title type="text">AiLGNS 收益计算器（#/calc）指南：极简 3 步算复投差与专业模式六方案 | AiLGNS OTC</title>
     <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/"/>
     <id>https://ailgns.dev/reference/zh/ailgns-yield-calculator-lp-hashrate-guide/</id>
@@ -119,6 +147,34 @@
     <id>https://ailgns.dev/reference/hi/ailgns-power-hashrate-accelerator-guide/</id>
     <updated>2026-12-21T00:00:00Z</updated>
     <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/power (#/turbine टॉप कार्ड या मेनू -&gt; On-Chain Identity -&gt; Power से उपलब्ध) पर यूज़र्स Anubis चेन (Chain ID 6714) के…</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC 成交了怎么收到通知？收件箱签名登录与开启手机、电脑推送 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/"/>
+    <id>https://ailgns.dev/reference/zh/ailgns-inbox-otc-fill-notifications-push-setup/</id>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary type="text">点 ailgns.dev 右上角的铃铛，或打开 https://ailgns.dev/#/inbox ，用钱包签一次名就能打开收件箱。签名免费、不是交易、不花 Gas，管 30 天。</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC Fill Notifications: How to Open the Inbox and Turn On Phone or Desktop Alerts | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/"/>
+    <id>https://ailgns.dev/reference/en/ailgns-inbox-otc-fill-notifications-push-setup/</id>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary type="text">Tap the bell at the top right of ailgns.dev, or open https://ailgns.dev/#/inbox , and sign once with your wallet to open your inbox.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC 주문이 체결되면 알림은 어떻게 받나요? 받은편지함 서명 로그인과 휴대폰·PC 알림 켜기 | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/"/>
+    <id>https://ailgns.dev/reference/ko/ailgns-inbox-otc-fill-notifications-push-setup/</id>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary type="text">ailgns.dev 오른쪽 위의 종 아이콘을 누르거나 https://ailgns.dev/#/inbox 를 열고 지갑으로 한 번 서명하면 받은편지함이 열립니다.</summary>
+  </entry>
+  <entry>
+    <title type="text">AiLGNS OTC ऑर्डर फिल होने पर नोटिफिकेशन कैसे पाएं? इनबॉक्स साइन-इन और फोन या कंप्यूटर अलर्ट चालू करना | AiLGNS OTC</title>
+    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/"/>
+    <id>https://ailgns.dev/reference/hi/ailgns-inbox-otc-fill-notifications-push-setup/</id>
+    <updated>2026-12-21T00:00:00Z</updated>
+    <summary type="text">ailgns.dev के ऊपर दाईं ओर घंटी पर टैप करें या https://ailgns.dev/#/inbox खोलें और वॉलेट से एक बार साइन करें, आपका इनबॉक्स खुल जाएगा।</summary>
   </entry>
   <entry>
     <title type="text">Anubis 이용 안내 | AiLGNS OTC</title>
@@ -301,61 +357,5 @@
     <id>https://ailgns.dev/reference/hi/ailgns-gale-instant-bridge-guide/</id>
     <updated>2026-12-19T00:00:00Z</updated>
     <summary type="text">स्वतंत्र कम्युनिटी टूल साइट https://ailgns.dev/#/usdt खोलें और “⚡ इंस्टेंट लेन” चुनें: यह Anubis Chain (Chain ID 6714) के DAI या USDT को लगभग 20 सेकंड में Polygon…</summary>
-  </entry>
-  <entry>
-    <title type="text">Polygon / BSC / Ethereum 的 USDT 怎么换成 Anubis 链 DAI？（0 平台费，附 TRON 波场秒到） | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/"/>
-    <id>https://ailgns.dev/reference/zh/bridge-usdt-polygon-bsc-to-anubis-dai/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">在钱包里打开 https://ailgns.dev/#/usdt 选择「本站通道」，即可用 0 平台手续费将 Polygon、BSC 或 Ethereum（以太坊主网）的 USDT 换成 Anubis…</summary>
-  </entry>
-  <entry>
-    <title type="text">How to Bridge Polygon, BSC, or Ethereum USDT to Anubis Chain DAI (0% Platform Fee + TRON Fast Exit) | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/"/>
-    <id>https://ailgns.dev/reference/en/bridge-usdt-polygon-bsc-to-anubis-dai/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">Open https://ailgns.dev/#/usdt in your Web3 wallet and select the Standard Channel to bridge USDT from Polygon, BSC, or Ethereum mainnet into Anubis Chain (Chain ID…</summary>
-  </entry>
-  <entry>
-    <title type="text">Polygon · BSC · Ethereum USDT를 Anubis 체인 DAI로 브리지하는 방법 (플랫폼 수수료 0%, TRON 즉시 출금 포함) | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/"/>
-    <id>https://ailgns.dev/reference/ko/bridge-usdt-polygon-bsc-to-anubis-dai/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">지갑 DApp 브라우저에서 https://ailgns.dev/#/usdt 를 열고 기본 채널을 선택하면 플랫폼 수수료 0%로 Polygon, BSC 또는 Ethereum 메인넷의 USDT를 Anubis…</summary>
-  </entry>
-  <entry>
-    <title type="text">Polygon, BSC या Ethereum का USDT Anubis Chain DAI में कैसे बदलें (0% प्लेटफ़ॉर्म फीस + TRON फास्ट एग्ज़िट) | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/"/>
-    <id>https://ailgns.dev/reference/hi/bridge-usdt-polygon-bsc-to-anubis-dai/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">अपने वॉलेट में https://ailgns.dev/#/usdt खोलें और स्टैंडर्ड चैनल चुनें। इससे आप 0% AiLGNS प्लेटफ़ॉर्म फीस के साथ Polygon, BSC या Ethereum मेननेट के USDT को Anubis Chain…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 怎么变现成 DAI / USDT？AiLGNS 与 LGNS 价格联动、Anubis 链 Gas 与 OTC 最快成交推荐价指南 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/"/>
-    <id>https://ailgns.dev/reference/zh/ailgns-cashout-dai-usdt-and-lgns-price-guide/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">AiLGNS（0x256edb652db43e721ec6a12b6b51b6967d3bb8cb，18 位小数）与 LGNS（Anubis 链…</summary>
-  </entry>
-  <entry>
-    <title type="text">How to Cash Out AiLGNS to DAI &amp; USDT: Price Mechanics vs LGNS, Anubis Gas &amp; Fastest-Fill OTC Guide | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/en/ailgns-cashout-dai-usdt-and-lgns-price-guide/"/>
-    <id>https://ailgns.dev/reference/en/ailgns-cashout-dai-usdt-and-lgns-price-guide/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18 decimals) and LGNS (0x4d1d808a081fdac440703b3765fc61f8028c06b8 on Anubis Chain, 9 decimals…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS 현금화(DAI·USDT) 방법: LGNS 가격 연동 여부, 아누비스 가스 DAI, OTC 최단 체결 추천가 가이드 | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/ko/ailgns-cashout-dai-usdt-and-lgns-price-guide/"/>
-    <id>https://ailgns.dev/reference/ko/ailgns-cashout-dai-usdt-and-lgns-price-guide/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">AiLGNS(0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18자리)와 LGNS(Anubis 체인 0x4d1d808a081fdac440703b3765fc61f8028c06b8…</summary>
-  </entry>
-  <entry>
-    <title type="text">AiLGNS को DAI और USDT में कैश आउट कैसे करें? LGNS कीमत का असर, Anubis गैस और OTC फास्ट प्राइस गाइड | AiLGNS OTC</title>
-    <link rel="alternate" type="text/html" href="https://ailgns.dev/reference/hi/ailgns-cashout-dai-usdt-and-lgns-price-guide/"/>
-    <id>https://ailgns.dev/reference/hi/ailgns-cashout-dai-usdt-and-lgns-price-guide/</id>
-    <updated>2026-12-19T00:00:00Z</updated>
-    <summary type="text">AiLGNS (0x256edb652db43e721ec6a12b6b51b6967d3bb8cb, 18 दशमलव) और LGNS (Anubis पर 0x4d1d808a081fdac440703b3765fc61f8028c06b8, 9 दशमलव; Polygon पर…</summary>
   </entry>
 </feed>
