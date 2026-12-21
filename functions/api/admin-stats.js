@@ -2,6 +2,7 @@
 // GET ?key=<FEEDBACK_KEY 或 BACKUP_KEY>
 import { build } from "../../lib/adminstats.js";
 import { CNH_REV_SINCE, loadCnhDailyRevenue } from "../../lib/cnh-rev.js";
+import { readFlowState } from "../../lib/partner.js";
 // 💰 钱包留存（站长 2026-11-12：「不要毛收入，按谷歌账户留存的真实收入」）：和合伙人面板同一份链上数据
 // 最近 8 天取 ptn:res2（今天、昨天的会员费/其它是现算的），更早的取 ptn:fl3（没有的日子取旧的 ptn:fl2）+ ptn:src3；没扫到的日子不给，前端显示「—」
 // 2026-11-30 和合伙人面板一起改口径：加借贷手续费、gLGNS；自己挂单成交的货款、付给自己的手续费不算（lib/partner.js scanFlow）
@@ -21,8 +22,8 @@ async function keepOf(kv, db) {
     });
     return P;
   };
-  // 2026-12-05 收入扫描换新钥匙 ptn:fl4（四链聚合闪兑兜底 + 去重付费人数），兼容 fl3 / fl2 铺底老日子
-  const [res, fl4, fl3, flOld, src4, src3] = await Promise.all([kv.get("ptn:res2", "json"), kv.get("ptn:fl4", "json"), kv.get("ptn:fl3", "json"), kv.get("ptn:fl2", "json"), kv.get("ptn:src4", "json"), kv.get("ptn:src3", "json")]);
+  // 2026-12-05 收入扫描换新钥匙 ptn:fl4（四链聚合闪兑兜底 + 去重付费人数），经 D1 不可变快照指针读取最新权威状态，兼容 fl3 / fl2 铺底老日子
+  const [res, fl4, fl3, flOld, src4, src3] = await Promise.all([kv.get("ptn:res2", "json"), readFlowState(kv, db), kv.get("ptn:fl3", "json"), kv.get("ptn:fl2", "json"), kv.get("ptn:src4", "json"), kv.get("ptn:src3", "json")]);
   const src = Object.assign({}, src3 || {}, src4 || {});
   [flOld, fl3, fl4].forEach((s) => { if (s && s.dt && src) Object.keys(s.d || {}).forEach((d) => { if (d > s.d0 && (s === fl4 ? d < s.dt : d <= s.dt) && src[d]) out[d] = one(s.d[d], src[d], null); }); });
   const recentDays = new Set();
