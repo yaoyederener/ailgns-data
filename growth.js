@@ -87,12 +87,12 @@
       '<div class="gp-adbar">' +
       '<div class="gp-adbar-row">' +
       '<span class="gp-adbar-cur">🚀 流量推广</span>' +
-      '<a href="#/admin" class="gp-adbar-lnk">🧭 总览</a>' +
+      '<a href="#/partner" class="gp-adbar-lnk">OTC总盘</a>' +
       '<a href="#/lpmatch/admin" class="gp-adbar-lnk">LP拼车</a>' +
       '<a href="#/cnh/admin" class="gp-adbar-lnk gp-desk-only">CNY出金</a>' +
-      '<a href="#/lucky/admin" class="gp-adbar-lnk gp-desk-only">空投奖池</a>' +
-      '<a href="#/partner" class="gp-adbar-lnk gp-desk-only">数据面板</a>' +
-      '<a href="https://ailgns.dev/admin/ai-report/" target="_blank" rel="noopener" class="gp-adbar-lnk gp-desk-only">AI 流量</a>' +
+      '<a href="#/partner/swap" class="gp-adbar-lnk gp-desk-only">闪兑报表</a>' +
+      '<a href="#/feedback/admin" class="gp-adbar-lnk gp-desk-only">工单</a>' +
+      '<a href="#/admin" class="gp-adbar-lnk gp-desk-only">🧭 总控台</a>' +
       '<button type="button" id="gp-nav-toggle" class="gp-adbar-more" aria-expanded="false">☰ 全部后台</button>' +
       "</div>" +
       '<div id="gp-nav-drawer" class="gp-adbar-drawer" hidden>' + full + "</div>" +

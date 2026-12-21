@@ -1322,36 +1322,36 @@
       };
     });
   }
-  // 🗂 后台统一导航栏（2026-12-21 站长定：全部后台统一整合；首组置顶「后台总览 + LP拼车 + CNY出金 + 空投奖池」，全站 21 个后台一键互跳）
+  // 🗂 后台统一导航栏（2026-12-21 站长定：按重要程度与收入高低排序——核心创收：OTC总盘 / LP拼车 / CNY出金（未来爆款），其余按创收与转化降序归类）
   var AD_GROUPS = [
-    ["核心业务", [
-      ["admin", "#/admin", "🧭 后台总览"],
+    ["核心创收", [
+      ["partner", "#/partner", "📊 OTC总盘"],
       ["lpmatch", "#/lpmatch/admin", "🤝 LP拼车"],
       ["cnh", "#/cnh/admin", "💴 CNY出金"],
-      ["lucky", "#/lucky/admin", "🎲 空投奖池"]
+      ["admin", "#/admin", "🧭 总控台"]
     ], "core"],
-    ["运营风控", [
-      ["feedback", "#/feedback/admin", "📮 工单"],
-      ["party", "#/party/admin", "🎉 派对奖池"],
-      ["rescue", "#/rescue/admin", "🛡️ 被盗抢回"],
-      ["notify", "#/notify", "📣 发站内信"]
-    ]],
-    ["数据报表", [
-      ["partner", "#/partner", "📊 数据面板"],
+    ["交易创收", [
       ["swap", "#/partner/swap", "⚡ 闪兑报表"],
-      ["growth", "#/partner/growth", "🚀 流量推广"],
-      ["aireport", "https://ailgns.dev/admin/ai-report/", "📈 AI 流量"]
-    ]],
-    ["内容站务", [
-      ["videos", "#/videos/admin", "🎬 上传视频"],
-      ["posters", "#/posters/admin", "🖼 宣传海报"],
-      ["todo", "#/todo", "📝 待办"],
-      ["labs", "#/labs", "🧪 开发中…"]
-    ]],
-    ["扩展工具", [
-      ["orders", "#/orders", "📋 全站订单"],
+      ["orders", "#/orders", "📋 OTC订单"],
       ["arb", "#/arb", "🤖 套利监控"],
+      ["rescue", "#/rescue/admin", "🛡️ 被盗抢回"]
+    ]],
+    ["获客留存", [
+      ["feedback", "#/feedback/admin", "📮 客户工单"],
+      ["growth", "#/partner/growth", "🚀 流量推广"],
+      ["aireport", "https://ailgns.dev/admin/ai-report/", "📈 AI 流量"],
+      ["lucky", "#/lucky/admin", "🎲 空投奖池"]
+    ]],
+    ["衍生变现", [
+      ["party", "#/party/admin", "🎉 派对奖池"],
       ["offramp", "#/offramp/admin", "💳 消费卡"],
+      ["notify", "#/notify", "📣 发站内信"],
+      ["videos", "#/videos/admin", "🎬 上传视频"]
+    ]],
+    ["站务维护", [
+      ["posters", "#/posters/admin", "🖼 宣传海报"],
+      ["labs", "#/labs", "🧪 开发中…"],
+      ["todo", "#/todo", "📝 待办"],
       ["updates", "#/updates", "🆕 更新日志"],
       ["med", "#/med", "💊 吃药"]
     ], "wide"]

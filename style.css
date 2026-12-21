@@ -3333,7 +3333,9 @@ table.book.buys tbody tr { --bkc: rgba(14,203,129,.13); } table.book.sells tbody
 .adm-sec-hd span { font-size: 12.5px; }
 .adm-grid { display: grid; gap: 11px; }
 .adm-grid.c2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.adm-grid.c3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .adm-grid.c4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.adm-grid.c5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .adm-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: #fff; border: 1.5px solid #eae2ff; color: inherit; text-decoration: none; transition: transform .12s ease, border-color .16s ease, box-shadow .16s ease; min-width: 0; }
 .adm-card.has-live { background: linear-gradient(180deg, #ffffff 0%, #fcfaff 100%); border-color: #dfd3ff; }
 .adm-card:active { transform: scale(.985); }
@@ -3354,8 +3356,9 @@ table.book.buys tbody tr { --bkc: rgba(14,203,129,.13); } table.book.sells tbody
 .adm-c-live.warn { background: #fffbeb; border-color: #fde68a; color: #92400e; }
 .adm-c-live.bad { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
 .adm-c-go { margin-top: auto; font-size: 12.5px; font-weight: 700; color: #6d28d9; }
-@media (max-width: 960px) { .adm-grid.c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 680px) { .adm-grid.c2, .adm-grid.c4 { grid-template-columns: minmax(0, 1fr); } .adm-card { padding: 13px; } }
+@media (max-width: 1060px) { .adm-grid.c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .adm-grid.c5 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 960px) { .adm-grid.c4, .adm-grid.c5 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .adm-grid.c2, .adm-grid.c3, .adm-grid.c4, .adm-grid.c5 { grid-template-columns: minmax(0, 1fr); } .adm-card { padding: 13px; } }
 html.night .ad-ng-core { background: linear-gradient(135deg, rgba(109, 40, 217, .22), rgba(217, 119, 6, .12)); border-color: rgba(167, 139, 250, .3); }
 html.night .ad-ng-wide { background: rgba(33, 29, 50, .86); border-color: #3a3254; }
 html.night .ad-nb-hub { background: rgba(124, 58, 237, .22); border-color: rgba(167, 139, 250, .4); }

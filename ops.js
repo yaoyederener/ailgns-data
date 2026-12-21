@@ -277,54 +277,61 @@
     };
   };
 
-  // 🧭 站长统一后台总控台（#/admin）：LP拼车 + CNY出金 + 空投/派对奖池 + 全站所有后台一屏直达
+  // 🧭 站长统一后台总控台（#/admin）：按重要程度与收入高低排布——第一梯队 OTC后台 / LP拼车后台 / CNY出金后台（未来爆款），其余按收入降序分类
   var HUB_SECTIONS = [
     {
-      title: "💰 核心业务与奖池后台",
-      sub: "最常用 4 大核心业务台 · 实时状态直显",
-      cols: 2,
+      title: "🔥 第一梯队 · 核心创收三大支柱",
+      sub: "最重要与最高收入引擎：OTC 现金牛 → LP 拼车高息大池 → CNY 合规出金（未来爆款）",
+      cols: 3,
       items: [
-        { id: "lpmatch", icon: "🤝", name: "LP 拼车专户后台", href: "#/lpmatch/admin", route: "#/lpmatch/admin", desc: "开期管理、单币撮合发车、发车前退款核验、每 3 天 541 分红与到期退本。", live: 1 },
-        { id: "cnh", icon: "💴", name: "CNY 合规出金后台", href: "#/cnh/admin", route: "#/cnh/admin", desc: "Anubis DAI 结汇订单履约、7×24 自动打款引擎监控与急停、净收入统计、跨链归集。", live: 1 },
-        { id: "lucky", icon: "🎲", name: "幸运随机空投奖池后台", href: "#/lucky/admin", route: "#/lucky/admin", desc: "统一奖池 0xf1a8…a6c2 余额监控、手动/自动开奖、大额锦鲤领奖截图复核放行。", live: 1 },
-        { id: "party", icon: "🎉", name: "随机派对奖池后台", href: "#/party/admin", route: "#/party/admin", desc: "双托管奖池链上余额、每晚 22:00 自动开奖守护进程监控与顶部公告配置。", live: 1 }
+        { id: "partner", icon: "📊", name: "OTC 后台总盘（数据面板）", href: "#/partner", route: "#/partner", desc: "第一大核心收入：OTC 7 市场 1% 手续费、域名/借贷/会员净营收总盘、日/周/月曲线与合伙人分账。", live: 1 },
+        { id: "lpmatch", icon: "🤝", name: "LP 拼车专户后台", href: "#/lpmatch/admin", route: "#/lpmatch/admin", desc: "核心持续收益引擎：541 分账 10% 平台净留存、开期管理、单币撮合发车、退款核验与每 3 天自动分红。", live: 1 },
+        { id: "cnh", icon: "💴", name: "CNY 合规出金后台（未来爆款）", href: "#/cnh/admin", route: "#/cnh/admin", desc: "未来最大增量引擎：Anubis DAI 合规结汇 1.7% 净费（300 万美金/日架构）、7×24 自动打款监控与跨链归集。", live: 1 }
       ]
     },
     {
-      title: "🛡️ 运营审核与安全风控",
-      sub: "客服工单、被盗抢回、站内私信与渠道配置",
+      title: "💰 第二梯队 · 交易创收与高客单业务",
+      sub: "直接产生手续费、差价套利或抽佣收入的后台（按收入贡献从高到低）",
       cols: 2,
       items: [
-        { id: "feedback", icon: "📮", name: "客服工单后台", href: "#/feedback/admin", route: "#/feedback/admin", desc: "客户工单回复、AI 自动分诊、每日预言家神算子领奖审核、音频/视频工单查看。", live: 1 },
-        { id: "rescue", icon: "🛡️", name: "被盗资产抢回控制台", href: "#/rescue/admin", route: "#/rescue/admin", desc: "V4 永动金库监控、多案自动抢回守护进程状态、客户授权案件管理。" },
-        { id: "notify", icon: "📣", name: "站长发站内信", href: "#/notify", route: "#/notify", desc: "向指定钱包地址或全体认证 OTC 商户定向推送站内信与弹窗通知。" },
-        { id: "offramp", icon: "💳", name: "全球消费卡配置台", href: "#/offramp/admin", route: "#/offramp/admin", desc: "配置 RedotPay / BiyaPay 返佣链接、Transak 参数与大额通道状态。" }
+        { id: "swap", icon: "⚡", name: "闪兑深度报表", href: "#/partner/swap", route: "#/partner/swap", desc: "全网 6 链聚合闪兑 + 美股闪兑 0.3% 路由费 + OTC 闪兑逐笔链上回执实收手续费。" },
+        { id: "orders", icon: "📋", name: "OTC 全站订单监控", href: "#/orders", route: "#/orders", desc: "实时巡检 OTC 7 大币种市场在挂订单簿、域名挂单与最新链上成交明细。" },
+        { id: "arb", icon: "🤖", name: "套利做市监控", href: "#/arb", route: "#/arb", desc: "OTC ⇄ 官方 DEX 自动差价套利钱包余额、累计净利与每笔两腿成交记录。" },
+        { id: "rescue", icon: "🛡️", name: "被盗资产抢回控制台", href: "#/rescue/admin", route: "#/rescue/admin", desc: "高客单价资产追回服务：V4 永动金库周转监控、多案自动抢回守护进程管理。" }
       ]
     },
     {
-      title: "📊 数据报表与流量增长",
-      sub: "营收总盘、全链闪兑流水、推广归因与三站 AI/SEO 流量",
+      title: "📈 第三梯队 · 获客留存与奖池激励",
+      sub: "拉新引流、留住大客户、激活成交复购的核心增长后台",
       cols: 2,
       items: [
-        { id: "partner", icon: "📊", name: "数据面板（总览）", href: "#/partner", route: "#/partner", desc: "全站手续费收入、OTC/域名/借贷/会员实时业绩、日/周/月趋势与合伙人看板。" },
-        { id: "swap", icon: "⚡", name: "闪兑深度报表", href: "#/partner/swap", route: "#/partner/swap", desc: "6 链聚合闪兑、美股闪兑与 OTC 闪兑逐笔链上回执成交额与实收手续费。" },
-        { id: "growth", icon: "🚀", name: "流量推广计划", href: "#/partner/growth", route: "#/partner/growth", desc: "渠道推广链接（?from=）转化追踪、获客漏斗与增长排期。" },
-        { id: "aireport", icon: "📈", name: "三站 AI · SEO 增长驾驶舱", href: "https://ailgns.dev/admin/ai-report/", route: "/admin/ai-report/", desc: "ailgns.dev · anubispulse.com · lgnswiki.org 三站 AI 搜索流量与四池关键词监控。", ext: 1 }
+        { id: "feedback", icon: "📮", name: "客户工单后台", href: "#/feedback/admin", route: "#/feedback/admin", desc: "大客户成交保障生命线：加急工单处理、AI 自动分诊、每日预言家神算子领奖审核。", live: 1 },
+        { id: "growth", icon: "🚀", name: "流量推广计划", href: "#/partner/growth", route: "#/partner/growth", desc: "推广链接（?from=）渠道归因、转化漏斗追踪与裂变拉新排期。" },
+        { id: "aireport", icon: "📈", name: "三站 AI · SEO 增长驾驶舱", href: "https://ailgns.dev/admin/ai-report/", route: "/admin/ai-report/", desc: "ailgns.dev · anubispulse.com · lgnswiki.org 三站自然搜索与 AI 推荐免费获客监控。", ext: 1 },
+        { id: "lucky", icon: "🎲", name: "幸运随机空投奖池后台", href: "#/lucky/admin", route: "#/lucky/admin", desc: "全站唯一统一激励池 0xf1a8…a6c2 余额监控、手动/自动开奖与大额锦鲤截图复核。", live: 1 }
       ]
     },
     {
-      title: "🛠 内容维护与内部工具",
-      sub: "全站实时盘口、套利监控、素材上传与站长备忘",
-      cols: 4,
+      title: "🎁 第四梯队 · 衍生变现与社群促活",
+      sub: "潜力返佣通道、社群裂变玩法与客户触达转化素材",
+      cols: 2,
       items: [
-        { id: "orders", icon: "📋", name: "全站订单监控", href: "#/orders", route: "#/orders", desc: "一屏查看全市场 OTC 挂单、域名挂单与最新成交。" },
-        { id: "arb", icon: "🤖", name: "套利做市监控", href: "#/arb", route: "#/arb", desc: "EVM 差价套利钱包余额、净利与两腿成交记录。" },
-        { id: "videos", icon: "🎬", name: "视频教程管理", href: "#/videos/admin", route: "#/videos/admin", desc: "上传、排序、修改操作教程与每日社区会议视频。" },
-        { id: "posters", icon: "🖼", name: "宣传海报管理", href: "#/posters/admin", route: "#/posters/admin", desc: "上传、排序、替换各板块推广海报与二维码。" },
-        { id: "updates", icon: "🆕", name: "更新日志管理", href: "#/updates", route: "#/updates", desc: "查看与记录平台功能更新历史（同步喂给 AI 客服）。" },
-        { id: "labs", icon: "🧪", name: "开发中… 审核台", href: "#/labs", route: "#/labs", desc: "内测新功能预览与放行上线前台审核清单。" },
-        { id: "todo", icon: "📝", name: "站长待办与风险", href: "#/todo", route: "#/todo", desc: "每日紧急风险巡检滚动条、待办清单与安全备忘。" },
-        { id: "med", icon: "💊", name: "吃药打卡", href: "#/med", route: "#/med", desc: "站长每日定时服药记录与提醒。" }
+        { id: "party", icon: "🎉", name: "随机派对奖池后台", href: "#/party/admin", route: "#/party/admin", desc: "每晚 22:00 双托管自动开奖奖池余额、守护进程健康状态与公告配置。", live: 1 },
+        { id: "offramp", icon: "💳", name: "全球消费卡配置台", href: "#/offramp/admin", route: "#/offramp/admin", desc: "配置 RedotPay / BiyaPay 消费卡返佣链接、Transak 参数与大额通道状态。" },
+        { id: "notify", icon: "📣", name: "站长发站内信", href: "#/notify", route: "#/notify", desc: "向认证 OTC 商户或指定大户钱包定向推送站内通知与弹窗提醒，拉动复购。" },
+        { id: "videos", icon: "🎬", name: "视频教程管理", href: "#/videos/admin", route: "#/videos/admin", desc: "上传与排序小白操作教程与每日社区会议视频，降低新手上手流失。" }
+      ]
+    },
+    {
+      title: "🛠 第五梯队 · 站务维护与内部辅助",
+      sub: "宣传素材、内测审核、风险巡检与站长个人备忘",
+      cols: 5,
+      items: [
+        { id: "posters", icon: "🖼", name: "宣传海报管理", href: "#/posters/admin", route: "#/posters/admin", desc: "上传、替换与排序各业务宣传海报与进群二维码。" },
+        { id: "labs", icon: "🧪", name: "开发中… 审核台", href: "#/labs", route: "#/labs", desc: "隐藏内测新功能验收与上线前台放行清单。" },
+        { id: "todo", icon: "📝", name: "站长待办与风险", href: "#/todo", route: "#/todo", desc: "每日紧急风险巡检滚动条、待办事项与安全手册。" },
+        { id: "updates", icon: "🆕", name: "更新日志管理", href: "#/updates", route: "#/updates", desc: "记录平台版本更新历史（自动同步喂给 AI 客服）。" },
+        { id: "med", icon: "💊", name: "吃药打卡", href: "#/med", route: "#/med", desc: "站长个人每日定时服药记录与提醒。" }
       ]
     }
   ];
@@ -396,6 +403,19 @@
       };
 
       var loadLive = function () {
+        // 0) OTC 盘口与总盘快速状态（直接读缓存友好的 AiLGNS 盘口 + 最近成交）
+        fetch("/api/fills?m=ailgns&_t=" + Date.now(), { cache: "no-store" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            if (!A.isCurrent(rid)) return;
+            var list = (d && d.list) || [];
+            var dayStart = Date.now() - 86400e3;
+            var d24 = list.filter(function (x) { return Number(x.t || 0) * 1000 >= dayStart; });
+            var vol = d24.reduce(function (s, x) { return s + Number(x.dai || 0); }, 0);
+            var lastPx = list.length ? Number(list[0].px || 0) : 0;
+            setLive("partner", "🟢 AiLGNS 最新成交 <b>$" + fmtMoney(lastPx, 2) + "</b> · 近 24h 样本 <b>" + d24.length + " 笔</b>（$" + fmtMoney(vol, 0) + "）· 点进看全站总营收", "ok", "核心现金牛", "ok");
+          }).catch(function () { if (A.isCurrent(rid)) setLive("partner", "点击进入查看 OTC 7 市场手续费与全站总营收", "ok", "核心现金牛", "ok"); });
+
         // 1) LP 拼车实时状态
         fetch("/api/lpmatch?_t=" + Date.now(), { cache: "no-store", headers: { "x-key": k } })
           .then(function (r) { return r.json(); })
