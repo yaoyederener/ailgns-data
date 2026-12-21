@@ -10492,5 +10492,20 @@
   "（已自动扣除待归集 CNH 客户本金）": " (pending CNH client principal auto-deducted)",
   " · 通道费 $": " · Rail fee $",
   "⚠️ 待归集 CNH 客户本金核验波动": "⚠️ Pending CNH Principal Verification Degraded",
-  "暂勿动用 DAI": "Hold DAI"
+  "暂勿动用 DAI": "Hold DAI",
+  "🛡️ 官方合约安全提示": "🛡️ Official Contract Safety Notice",
+  "首次挂单看到钱包「黄色提醒」请放心点确认": "First-time listing: wallet yellow alert is safe to confirm",
+  "首次挂卖时，钱包顶部会弹出黄色提示「": "On first listing, your wallet shows a yellow alert: \"",
+  "转移你所有未知 NFT 合集？」——这是 Anubis 链钱包对域名 NFT 的标准提醒，": "to transfer all your unknown NFT collections?\" — Standard Anubis wallet prompt, ",
+  "完全安全": "100% safe",
+  "官方无管理员托管合约": "Official Admin-Free Escrow Contract",
+  "是本站开源、无管理员、不可升级的": "is our open-source, admin-free, non-upgradeable",
+  "域名市场合约（点击可进账本核验）；": "domain market contract (tap to verify on ledger);",
+  "只托管你挂卖的那枚，绝不动其它资产": "Only escrows the domain you list—never touches other assets",
+  "只会转移你主动点发布挂单的那枚域名": "only transfers the domain you actively list",
+  "不扣款 · 只需授权 1 次 · 随时可撤": "No charge · One-time approval · Revocable anytime",
+  "🔑 授权检查": "🔑 Approval Check",
+  "一键撤销。": "to revoke anytime.",
+  "🛡️ 看到钱包黄色「允许转移所有未知 NFT 合集」提醒请放心！": "🛡️ The wallet yellow \"unknown NFT collection\" alert is completely safe!",
+  "完全安全、不扣钱": "100% safe, no charge"
 }

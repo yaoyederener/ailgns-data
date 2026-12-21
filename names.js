@@ -302,6 +302,21 @@
     })
       .then(function (h) { bigTip(""); say("已提交，等待链上确认…"); return W.waitOn("anubis", h).then(function () { if (A.nameForget) A.nameForget(account); return h; }); }, function (e) { bigTip(""); throw e; });
   }
+  // 🛡️ 域名挂卖首次授权醒目安全说明卡（提前化解钱包黄色「未知 NFT 合集 / 全部转移权限」提醒，告知客户官方合约完全安全）
+  function mktSafeCard(tld) {
+    var t = tld === "lgns" ? "lgns" : "ailgns";
+    var O = OTC[t] || OTC.ailgns;
+    var shortO = O.slice(0, 6) + "…" + O.slice(-4);
+    return '<div class="nm-safe-box" role="note">' +
+      '<div class="nm-safe-hd"><span class="nm-safe-badge">🛡️ 官方合约安全提示</span><b>首次挂单看到钱包「黄色提醒」请放心点确认</b></div>' +
+      '<p class="nm-safe-lead">首次挂卖时，钱包顶部会弹出黄色提示「<b>允许 ' + shortO + ' 转移你所有未知 NFT 合集？</b>」——这是 Anubis 链钱包对域名 NFT 的标准提醒，<b>完全安全</b>：</p>' +
+      '<ul class="nm-safe-list">' +
+        '<li><b>官方无管理员托管合约</b>：授权地址 <a class="mono" href="#/scan/' + O + '">' + shortO + '</a> 是本站开源、无管理员、不可升级的 <code>.' + t + '</code> 域名市场合约（点击可进账本核验）；</li>' +
+        '<li><b>只托管你挂卖的那枚，绝不动其它资产</b>：因为新链钱包未收录合集名才显示「未知」，合约<b>只会转移你主动点发布挂单的那枚域名</b>，绝不会动未挂卖域名，也碰不到钱包里的 DAI / AiLGNS / LGNS；</li>' +
+        '<li><b>不扣款 · 只需授权 1 次 · 随时可撤</b>：授权本身不收费（仅约 0.001 DAI Gas），以后再挂无需重复授权，成交前可随时免费撤单，授权也可去 <a href="#/scan">🔑 授权检查</a> 一键撤销。</li>' +
+      '</ul>' +
+    '</div>';
+  }
   // 大字提示层：钱包弹出前先告诉老人家「点绿色确定」，点一下就关
   function bigTip(msg) {
     var el = document.getElementById("nm-big");
@@ -310,9 +325,27 @@
     // 每一步说清楚「扣不扣钱」：客户以为确认几次就付了几次钱
     if (Date.now() - tipAt > 180000) { tipN = 0; tipTotal = 0; } // 别的操作（挂单、设主名字）重新从第 1 次数
     tipAt = Date.now(); tipN++;
-    var t = String(msg), kind = /消费上限/.test(t) ? '<b class="nm-warn">⚠️ 钱包里如果有「消费上限 / 金额」数字，千万不要改！</b><br>那是名字的编号，不是价格，直接点确定' : /首次授权/.test(t) ? '这一步是<b class="nm-free">首次授权，不扣钱</b>，只需一次，以后每次扫单只要确认 1 次' : /授权/.test(t) ? '这一步是<b class="nm-free">授权，不扣钱</b>，只是允许合约收这一次的款' : /一笔买下/.test(t) ? '这一步是<b>一键扫单付款</b>，一次买下全部选中域名，已被买走的自动跳过不扣钱' : /补 DEX/.test(t) ? "这一步是补 LGNS 卖出税差价（只有用 LGNS 付才有）" : /转赠/.test(t) ? '这一步是<b class="nm-free">转赠，不扣钱</b>，只花一点 Gas；名字马上到对方钱包' : /^签名$/.test(t) ? '这一步只是<b class="nm-free">签名，不扣钱、不花 Gas</b>，证明是你本人出价' : /注册|续费/.test(t) ? (Date.now() - topUpAt < 600000 ? '✅ 第 1 笔差价 ' + topUpAmt + ' LGNS 已补好（<b>不会重复扣</b>）<br>这是<b>第 2 笔：真正付注册费</b>，付完名字就到手，千万别取消' : '这一步才是<b>真正付款</b>，付完名字就到手') : "";
+    var t = String(msg), kind = /消费上限/.test(t)
+      ? '<b class="nm-warn">⚠️ 钱包里如果有「消费上限 / 金额」数字，千万不要改！</b><br>那是名字的编号，不是价格，直接点确定'
+      : /域名市场首次授权|批量销毁合约/.test(t)
+        ? '<div class="nm-big-safe"><b>🛡️ 看到钱包黄色「允许转移所有未知 NFT 合集」提醒请放心！</b><span>这是本站官方无管理员合约的标准授权，<b>完全安全、不扣钱</b>，仅操作你主动选中的域名，绝不动其它域名和资金，只需确认这一次。</span></div>'
+      : /首次授权/.test(t)
+        ? '这一步是<b class="nm-free">首次授权，不扣钱</b>，只需一次，以后每次扫单只要确认 1 次'
+      : /授权/.test(t)
+        ? '这一步是<b class="nm-free">授权，不扣钱</b>，只是允许合约收这一次的款'
+      : /一笔买下/.test(t)
+        ? '这一步是<b>一键扫单付款</b>，一次买下全部选中域名，已被买走的自动跳过不扣钱'
+      : /补 DEX/.test(t)
+        ? "这一步是补 LGNS 卖出税差价（只有用 LGNS 付才有）"
+      : /转赠/.test(t)
+        ? '这一步是<b class="nm-free">转赠，不扣钱</b>，只花一点 Gas；名字马上到对方钱包'
+      : /^签名$/.test(t)
+        ? '这一步只是<b class="nm-free">签名，不扣钱、不花 Gas</b>，证明是你本人出价'
+      : /注册|续费/.test(t)
+        ? (Date.now() - topUpAt < 600000 ? '✅ 第 1 笔差价 ' + topUpAmt + ' LGNS 已补好（<b>不会重复扣</b>）<br>这是<b>第 2 笔：真正付注册费</b>，付完名字就到手，千万别取消' : '这一步才是<b>真正付款</b>，付完名字就到手')
+      : "";
     el.innerHTML = '<div class="nm-big-in"><div class="nm-big-ico">👛</div><b>钱包马上弹出来</b><p>请点钱包<b>最下面绿色的「确定」</b></p>' +
-      '<p class="nm-big-step">第 <b>' + tipN + "</b> 次确认" + (tipTotal ? "（最多 " + tipTotal + " 次）" : "") + "</p>" + (kind ? '<p class="nm-big-kind">' + kind + "</p>" : "") + '<small>' + String(msg).replace(/^🔒\s*/, "").replace(/[<>]/g, "") + "</small><em>（看不到钱包？点这里关掉提示）</em></div>";
+      '<p class="nm-big-step">第 <b>' + tipN + "</b> 次确认" + (tipTotal ? "（最多 " + tipTotal + " 次）" : "") + "</p>" + (kind ? '<div class="nm-big-kind">' + kind + "</div>" : "") + '<small>' + String(msg).replace(/^🔒\s*/, "").replace(/[<>]/g, "") + "</small><em>（看不到钱包？点这里关掉提示）</em></div>";
   }
   var tipN = 0, tipTotal = 0, tipAt = 0;
   // 名字授权给市场：有的钱包把它当成「代币授权」，显示可改的「消费上限」，客户把价格填进去，名字编号就被改掉、链上拒绝
@@ -320,10 +353,11 @@
     function on(d) { return W.rpcOn("anubis", "eth_call", [{ to: C, data: d }, "latest"]); }
     // 改成「一次授权全部名字」（setApprovalForAll）：钱包里没有可改的数字，以后再挂别的名字也不用再授权
     var all = function () { return on("0xe985e9c5" + A.pad(account) + A.pad(O)).then(function (r) { return BigInt(r) === 1n; }); };
+    var shortO = O.slice(0, 6) + "…" + O.slice(-4);
     return Promise.all([on(SEL.getApproved + id), all()]).then(function (g) {
       if (addrOf(g[0]) === O || g[1]) return;
-      return tx(C, "0xa22cb465" + A.pad(O) + u256(1), say, "🔒 第 1 步：授权市场合约（不扣钱，只需一次，以后挂单不用再授权）。直接点确定").catch(function (e) {
-        if (/reject|denied|cancel|取消|拒绝签名|User/i.test((e && e.message) || "")) throw e; // 客户自己点了取消
+      return tx(C, "0xa22cb465" + A.pad(O) + u256(1), say, "🔒 第 1 步：域名市场首次授权（官方合约 " + shortO + "，不扣钱，只需一次）。钱包弹出黄色「未知 NFT 合集」属正常安全提示，放心点确认").catch(function (e) {
+        if (/reject|denied|cancel|取消|拒绝签名|User/i.test((e && e.message) || "")) throw new Error("您取消了首次授权。提示：钱包里的黄色「未知 NFT 合集」提醒对应本站官方市场合约 " + shortO + "，完全安全、只托管您挂卖的域名且不扣款，放心点确认即可继续挂单。");
         throw new Error("授权没成功，请重新点「发布挂单」，钱包里直接点确定。");
       }).then(function () {
         return all().then(function (ok) { if (!ok) throw new Error("授权没生效，请重新点「发布挂单」，钱包里直接点确定。"); });
@@ -888,6 +922,7 @@
         '<div class="dur"><span class="dur-t">有效期 <small class="muted">到期没卖掉，名字自动退回</small></span>' +
         '<div class="dur-opts" id="nm-sf-d">' + DURS.map(function (d) { return '<button type="button" data-d="' + d[0] + '"' + (d[0] === dur ? ' class="on"' : "") + ">" + d[1] + "</button>"; }).join("") + "</div></div>" +
         '<p class="note" id="nm-sf-sum">填好售价后显示你能拿到多少</p>' +
+        mktSafeCard(TLD) +
         '<div style="display:flex;gap:10px;flex-wrap:wrap"><button id="nm-sf-go" style="padding:12px 22px">发布挂单</button><button type="button" class="ghost" id="nm-sf-x" style="padding:12px 22px">取消</button></div>' +
         '<p class="note" id="nm-sf-st"></p>';
       out.appendChild(box);
@@ -1540,8 +1575,16 @@
       '<label>售价（DAI）<input id="nm-sp-p" inputmode="decimal" placeholder="例如 100"></label></div>' +
       '<div class="nm-sp-mine" id="nm-sp-mine"></div><p class="note" id="nm-sp-vol"></p>' +
       '<div class="dur"><span class="dur-t">有效期 <small class="muted">到期没卖掉，名字自动退回</small></span><div class="dur-opts" id="nm-sp-d">' + DURS.map(function (d) { return '<button type="button" data-d="' + d[0] + '"' + (d[0] === dur ? ' class="on"' : "") + ">" + d[1] + "</button>"; }).join("") + "</div></div>" +
-      '<p class="note" id="nm-sp-sum">填好售价后显示你能拿到多少</p><button id="nm-sp-go" style="padding:12px 22px">发布挂单</button><p class="note" id="nm-sp-st">点「发布挂单」时才会连接钱包；名字先存进托管合约，成交前随时可撤</p>';
-    var ni = document.getElementById("nm-sp-n"), pi = document.getElementById("nm-sp-p"), sum = document.getElementById("nm-sp-sum"), sst = document.getElementById("nm-sp-st"), go = document.getElementById("nm-sp-go");
+      '<p class="note" id="nm-sp-sum">填好售价后显示你能拿到多少</p>' +
+      '<div id="nm-sp-safe">' + mktSafeCard("ailgns") + '</div>' +
+      '<button id="nm-sp-go" style="padding:12px 22px">发布挂单</button><p class="note" id="nm-sp-st">点「发布挂单」时才会连接钱包；名字先存进托管合约，成交前随时可撤</p>';
+    var ni = document.getElementById("nm-sp-n"), pi = document.getElementById("nm-sp-p"), sum = document.getElementById("nm-sp-sum"), sst = document.getElementById("nm-sp-st"), go = document.getElementById("nm-sp-go"), safeBox = document.getElementById("nm-sp-safe"), safeTld = "ailgns";
+    function syncSafe() {
+      var nt = /\.lgns$/i.test((ni.value || "").trim()) ? "lgns" : "ailgns";
+      if (nt !== safeTld && safeBox) { safeTld = nt; safeBox.innerHTML = mktSafeCard(nt); }
+    }
+    ni.oninput = syncSafe;
+    syncSafe();
     try { var pp = sessionStorage.getItem("nm:sellprice"); sessionStorage.removeItem("nm:sellprice"); if (pp) { pi.value = pp; setTimeout(function () { pi.oninput && pi.oninput(); }, 0); } } catch (x) { /* 忽略 */ }
     if (account) otcVols([account]).then(function (v) { var e = document.getElementById("nm-sp-vol"), vol = v[account] || 0; if (e) e.innerHTML = "📊 你的 OTC 累计成交：<b>" + A.fmt(vol, 2) + " DAI</b>" + (vol ? "，挂单会排在成交比你少的卖家前面" : "（还没有，挂单排在有成交的卖家后面）") + ' · <a href="#/names/otc">排名规则</a>'; });
     // 已经连过钱包的：把名下的域名列成按钮，点一下就填好（不弹钱包）
@@ -1550,7 +1593,7 @@
       list.sort(function (x, y) { return (x.no || 1e9) - (y.no || 1e9); });
       var dl = document.getElementById("nm-sp-dl"); if (dl) dl.innerHTML = list.map(function (x) { return '<option value="' + esc(x.label + "." + x.t) + '">'; }).join("");
       m.innerHTML = '<small class="muted">你的域名：</small>' + list.map(function (x) { return '<button type="button" data-n="' + esc(x.label + "." + x.t) + '">' + esc(x.label) + "." + x.t + (x.no ? " 🌟#" + x.no : "") + "</button>"; }).join("");
-      m.onclick = function (e) { var b = e.target.closest("button[data-n]"); if (!b) return; ni.value = b.getAttribute("data-n"); m.querySelectorAll("button").forEach(function (y) { y.className = y === b ? "on" : ""; }); pi.focus(); };
+      m.onclick = function (e) { var b = e.target.closest("button[data-n]"); if (!b) return; ni.value = b.getAttribute("data-n"); syncSafe(); m.querySelectorAll("button").forEach(function (y) { y.className = y === b ? "on" : ""; }); pi.focus(); };
     }, function () {});
     function ok(p) { return /^\d+(\.\d{1,6})?$/.test(p) && Number(p) > 0; }
     pi.oninput = function () { var p = pi.value.trim(); sum.innerHTML = ok(p) ? "你拿到 <b>" + Number(p) + " DAI</b>（完整标价，卖家 0 手续费）· 买家付 " + Math.round(Number(p) * 1.03 * 1e6) / 1e6 + " DAI（含 3%）" : "填好售价后显示你能拿到多少"; };

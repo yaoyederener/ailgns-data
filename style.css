@@ -2072,6 +2072,24 @@ tr.nm-grow .nm-gb-g{background:linear-gradient(100deg,#ecd28a 0%,#fff8dc 45%,#d4
 .nm-big-step{font-size:16px!important;color:var(--muted)}
 .nm-big-in small{display:block;margin-top:10px;font-size:13px;color:var(--muted)}
 .nm-big-in em{display:block;margin-top:12px;font-style:normal;font-size:12px;color:var(--muted)}
+/* 🛡️ 域名挂卖首次授权醒目安全说明卡 & 钱包弹窗安全盾（化解钱包黄色未知 NFT 合集提示） */
+.nm-safe-box{margin:12px 0 14px;padding:14px 15px;border-radius:14px;background:linear-gradient(135deg,#ecfdf5 0%,#fffbeb 100%);border:1.5px solid #10b981;box-shadow:0 6px 18px rgba(16,185,129,.11);color:#14532d;text-align:left}
+.nm-safe-hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;line-height:1.4}
+.nm-safe-badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;background:#059669;color:#fff;font-size:12px;font-weight:800;letter-spacing:.2px;flex:none}
+.nm-safe-hd b{font-size:14.5px;color:#065f46}
+.nm-safe-lead{margin:0 0 8px;font-size:13.5px;line-height:1.6;color:#78350f;background:rgba(254,243,199,.85);border:1px solid #f59e0b;border-radius:10px;padding:8px 10px}
+.nm-safe-lead b{color:#92400e}
+.nm-safe-list{margin:0;padding:0 0 0 18px;font-size:12.8px;line-height:1.65;color:#14532d}
+.nm-safe-list li{margin:4px 0}
+.nm-safe-list b{color:#065f46}
+.nm-safe-list a{color:#047857;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.nm-safe-list code{background:rgba(16,185,129,.12);padding:1px 5px;border-radius:5px;color:#065f46;font-size:12px}
+.nm-big-kind{margin:10px 0 4px;font-size:15px;line-height:1.55}
+.nm-big-safe{text-align:left;padding:12px 13px;border-radius:12px;background:linear-gradient(135deg,#ecfdf5 0%,#fef3c7 100%);border:1.5px solid #10b981;color:#065f46}
+.nm-big-safe b{display:block;font-size:14.5px;line-height:1.45;color:#92400e!important;margin-bottom:5px}
+.nm-big-safe span{display:block;font-size:13px;line-height:1.55;color:#14532d}
+.nm-big-safe span b{display:inline;font-size:inherit;color:#047857!important;margin:0}
+@media (max-width:640px){.nm-safe-box{padding:12px}.nm-safe-hd b{font-size:13.5px}.nm-safe-lead{font-size:12.8px}.nm-safe-list{font-size:12.3px;padding-left:16px}#nm-big{padding:10vh 12px 0}}
 
 /* 域名页一句话说明（手机也显示） */
 .nm-what{margin:8px 0 4px;font-size:14px;line-height:1.6;color:var(--muted)}
