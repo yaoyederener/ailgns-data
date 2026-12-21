@@ -11,8 +11,22 @@
   var SS_DRAFT = "cnh_draft_sess_v1";
   var DEFAULT_ANUBIS_WAL = "0xedb9c6900a11d2dd37da6b59f3604c35a39db1e6";
   var ANUBIS_DAI_ADDR = "0x83fd06f0846d9d90b3016bf670efe2e0b11cde14";
+  var SWEEPER_ADDR = "0x0188cb88025571652853c847f6db7bddf4abba54";
+  var SWEEPER_KEEPER = "0x33b5facad6e75232aa80fc14df8a500963da2aef";
+  var SWEEPER_GALE = "0xd1a5c8492ed1773ca0f1a97abad71afb122a750a";
+  var SWEEPER_BITGET = "0xcf5b28fe4d4110d0600bd94ab96c2461986ec2ac";
+  var SWEEPER_MEMO_BSC = "56,0xcf5b28fe4d4110d0600bd94ab96c2461986ec2ac,0x55d398326f99059ff775485246999027b3197955";
+  var SWEEPER_MEMO_POLYGON = "137,0xcf5b28fe4d4110d0600bd94ab96c2461986ec2ac,0xc2132d05d31c914a87c6611c10748aeb04b58e8f";
+  var ANUBIS_CHAIN_ID = 6714;
+  var SWEEP_GAS_TOPUP_WEI = 2000000000000000000n;       // 固定每次充 2 DAI Gas
+  var SWEEP_GAS_MAX_BAL_WEI = 5000000000000000000n;     // Keeper 余额上限 5 DAI（充后不可超）
+  var SWEEP_GAS_MIN_READY_WEI = 200000000000000000n;    // 0.2 DAI 最低可执行阈值
+  var SWEEP_TREASURY_MIN_RESERVE = 10000000000000000000n; // 谷歌主钱包至少保留 10 DAI
+  var SWEEP_MIN_APPROVE_WEI = 10000000000000000000n;    // 非 0 授权最低 10 DAI
+  var SWEEP_MAX_APPROVE_WEI = 50000000000000000000000n; // 单次有限授权硬顶 50,000 DAI
 
   var rid = 0, pubData = null, admData = null, account = "", accDomain = "";
+  var sweepTxBusy = false, sweepTxSeq = 0, sweepLoadSeq = 0;
   var payMode = "anubis"; // 一期锁定 Anubis 链 DAI 直收（不开放外部 USDT，杜绝外链黑 U）
   var selAsset = "DAI";   // 一期唯一指定直收币种 DAI（AiLGNS / LGNS 先去站内 OTC 秒换 DAI）
   var selNet = "TRC20";
@@ -2548,6 +2562,529 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
   }
 
+  function sweepWordBi(hex, idx) {
+    var s = String(hex || "").replace(/^0x/i, "");
+    var chunk = s.slice(idx * 64, (idx + 1) * 64);
+    if (chunk.length !== 64 || !/^[0-9a-f]{64}$/i.test(chunk)) throw new Error("链上返回值格式异常");
+    return BigInt("0x" + chunk);
+  }
+  function sweepAddrFromWord(hex) {
+    var s = String(hex || "").replace(/^0x/i, "").toLowerCase();
+    if (s.length < 64 || !/^[0-9a-f]+$/.test(s)) throw new Error("链上地址返回值异常");
+    return "0x" + s.slice(24, 64);
+  }
+  function sweepDecodeAbiString(hex) {
+    var s = String(hex || "").replace(/^0x/i, "");
+    if (s.length < 128 || !/^[0-9a-f]+$/i.test(s)) throw new Error("链上字符串返回值格式异常");
+    var offBi = BigInt("0x" + s.slice(0, 64));
+    if (offBi > 4096n) throw new Error("链上字符串偏移越界");
+    var lenPos = Number(offBi) * 2;
+    if (s.length < lenPos + 64) throw new Error("链上字符串长度头越界");
+    var lenBi = BigInt("0x" + s.slice(lenPos, lenPos + 64));
+    if (lenBi > 1024n) throw new Error("链上字符串长度越界");
+    var byteLen = Number(lenBi);
+    var dataStart = lenPos + 64;
+    if (s.length < dataStart + byteLen * 2) throw new Error("链上字符串数据截断");
+    var bytes = new Uint8Array(byteLen);
+    for (var i = 0; i < byteLen; i++) bytes[i] = parseInt(s.slice(dataStart + i * 2, dataStart + i * 2 + 2), 16);
+    return new TextDecoder("utf-8").decode(bytes);
+  }
+  function sweepParseChainId(cid) {
+    if (typeof cid === "number") return isFinite(cid) ? Math.floor(cid) : NaN;
+    var s = String(cid == null ? "" : cid).trim();
+    if (/^0x[0-9a-f]+$/i.test(s)) return parseInt(s, 16);
+    if (/^\d+$/.test(s)) return parseInt(s, 10);
+    return NaN;
+  }
+  function sweepBiMin(a, b) { return a < b ? a : b; }
+  function sweepBiMax(a, b) { return a > b ? a : b; }
+  function fmtWeiDai(bi, dp) {
+    var d = dp == null ? 2 : Math.max(0, Math.min(6, dp));
+    if (bi < 0n) return "0";
+    var scale = 10n ** BigInt(18 - d);
+    var scaled = bi / scale;
+    var pow = 10n ** BigInt(d);
+    var whole = scaled / pow;
+    var frac = scaled % pow;
+    var wholeStr = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return d === 0 ? wholeStr : (wholeStr + "." + frac.toString().padStart(d, "0"));
+  }
+  function parseApproveDaiWei(valStr) {
+    var s = String(valStr == null ? "" : valStr).trim();
+    if (!/^\d+(?:\.\d{1,2})?$/.test(s)) throw new Error("请输入合法的 DAI 额度（最多 2 位小数，如 5000 或 0）");
+    var parts = s.split(".");
+    var whole = BigInt(parts[0] || "0");
+    var frac = BigInt((parts[1] || "").padEnd(18, "0").slice(0, 18));
+    var wei = whole * 1000000000000000000n + frac;
+    if (wei !== 0n && wei < SWEEP_MIN_APPROVE_WEI) throw new Error("非零授权额度不能低于 10 DAI（撤销请填 0）");
+    if (wei > SWEEP_MAX_APPROVE_WEI) throw new Error("单次有限授权硬顶 50,000 DAI（严禁无限授权）");
+    return wei;
+  }
+
+  function sweepRpc(method, params) {
+    if (!A.wallet || !A.wallet.rpcOn) {
+      return Promise.reject(new Error("Anubis 链 RPC 组件未加载，请刷新页面后重试"));
+    }
+    return A.wallet.rpcOn("anubis", method, params);
+  }
+  function sweepAssertRpcChain() {
+    return sweepRpc("eth_chainId", []).then(function (cid) {
+      if (sweepParseChainId(cid) !== ANUBIS_CHAIN_ID) {
+        throw new Error("安全拦截：RPC 节点链 ID 非 Anubis (6714)");
+      }
+    });
+  }
+  function sweepCall(to, data) {
+    return sweepRpc("eth_call", [{ to: to, data: data }, "latest"]);
+  }
+  function sweepSimCall(from, to, data, expectBoolTrue) {
+    return sweepRpc("eth_call", [{ from: from, to: to, data: data }, "latest"]).then(function (ret) {
+      if (expectBoolTrue) {
+        var hx = String(ret || "").trim().toLowerCase();
+        if (hx !== "0x" && hx !== "") {
+          if (!/^0x[0-9a-f]{64,}$/.test(hx) || sweepWordBi(hx, 0) === 0n) {
+            throw new Error("链上预模拟返回 false，已中止发送交易");
+          }
+        }
+      }
+      return ret;
+    });
+  }
+  function sweepNativeBal(addr) {
+    return sweepRpc("eth_getBalance", [addr, "latest"]).then(function (hx) {
+      var s = String(hx || "").trim();
+      if (!/^0x[0-9a-f]+$/i.test(s)) throw new Error("链上原生余额返回值异常");
+      return BigInt(s);
+    });
+  }
+  function sweepErc20Bal(addr) {
+    return sweepCall(ANUBIS_DAI_ADDR, "0x70a08231" + pad(addr)).then(function (hx) {
+      return sweepWordBi(hx, 0);
+    });
+  }
+  // Anubis 链 (6714) 上原生 Gas 币与 DAI 预编译合约 (0x83fd…de14) 共享同一余额账本，
+  // 且主网禁止直接 native value 转账（须调用 DAI.transfer 0xa9059cbb）。
+  // 这里同时读取 eth_getBalance 与 DAI.balanceOf 双口径：上限取 max、就绪与保留金取 min（失败关闭）。
+  function sweepDualBal(addr) {
+    return Promise.all([sweepNativeBal(addr), sweepErc20Bal(addr)]).then(function (bs) {
+      return { native: bs[0], erc20: bs[1], min: sweepBiMin(bs[0], bs[1]), max: sweepBiMax(bs[0], bs[1]) };
+    });
+  }
+  function assertTxHash(hash) {
+    var h = String(hash || "").trim();
+    if (!/^0x[0-9a-f]{64}$/i.test(h)) throw new Error("未拿到有效链上交易哈希，请检查钱包转账记录");
+    return h;
+  }
+  function assertReceiptOk(rc) {
+    if (!rc || String(rc.status || "").toLowerCase() !== "0x1") {
+      throw new Error("链上交易执行失败（reverted），请勿重复提交并核查链上记录");
+    }
+    return rc;
+  }
+
+  function initGaleSweeper(pageId) {
+    if (!g("ca-sweep-box")) return;
+    var lastState = null;
+
+    function curBox() { return g("ca-sweep-box"); }
+    function setMsg(txt, cls) {
+      var m = g("ca-sweep-msg");
+      if (!m) return;
+      m.className = "cnh-sweep-msg" + (cls ? (" " + cls) : "");
+      m.textContent = txt || "";
+    }
+    function syncDisabled(on) {
+      var b = curBox();
+      if (!b) return;
+      Array.prototype.forEach.call(b.querySelectorAll("button, input"), function (el) {
+        el.disabled = !!on;
+      });
+    }
+    function beginTx() {
+      if (sweepTxBusy) return 0;
+      sweepTxBusy = true;
+      sweepLoadSeq++; // 使在途的 loadSweep 失效，防止覆盖本次交易进度
+      var tok = ++sweepTxSeq;
+      syncDisabled(true);
+      return tok;
+    }
+    function endTx(tok) {
+      if (tok !== sweepTxSeq) return;
+      sweepTxBusy = false;
+      if (A.isCurrent(pageId)) syncDisabled(false);
+    }
+    function isLiveTx(tok) {
+      return tok === sweepTxSeq && A.isCurrent(pageId);
+    }
+    function verifySweeperImmutables() {
+      return sweepAssertRpcChain().then(function () {
+        return Promise.all([
+          sweepCall(SWEEPER_ADDR, "0xe0bab4c4"), // DAI()
+          sweepCall(SWEEPER_ADDR, "0x2d2c5565"), // TREASURY()
+          sweepCall(SWEEPER_ADDR, "0x862a179e"), // KEEPER()
+          sweepCall(SWEEPER_ADDR, "0x214d0c86"), // GALE_BRIDGE()
+          sweepCall(SWEEPER_ADDR, "0xaa2f5c9c"), // FIXED_MEMO_BSC()
+          sweepCall(SWEEPER_ADDR, "0xe00a7244")  // FIXED_MEMO_POLYGON()
+        ]);
+      }).then(function (rs) {
+        if (sweepAddrFromWord(rs[0]) !== ANUBIS_DAI_ADDR) throw new Error("安全拦截：合约 DAI 地址不匹配");
+        if (sweepAddrFromWord(rs[1]) !== DEFAULT_ANUBIS_WAL) throw new Error("安全拦截：合约主收款地址不匹配");
+        if (sweepAddrFromWord(rs[2]) !== SWEEPER_KEEPER) throw new Error("安全拦截：合约触发钱包地址不匹配");
+        if (sweepAddrFromWord(rs[3]) !== SWEEPER_GALE) throw new Error("安全拦截：合约跨链桥地址不匹配");
+        if (sweepDecodeAbiString(rs[4]).toLowerCase() !== SWEEPER_MEMO_BSC) throw new Error("安全拦截：合约 BSC Bitget 目标地址不匹配");
+        if (sweepDecodeAbiString(rs[5]).toLowerCase() !== SWEEPER_MEMO_POLYGON) throw new Error("安全拦截：合约 Polygon Bitget 目标地址不匹配");
+      });
+    }
+    function assertWalletState(eth, expectedAcct) {
+      return Promise.all([
+        A.wallets.ask(eth, { method: "eth_chainId" }),
+        A.wallets.ask(eth, { method: "eth_accounts" })
+      ]).then(function (rs) {
+        if (sweepParseChainId(rs[0]) !== ANUBIS_CHAIN_ID) {
+          throw new Error("当前钱包网络不是 Anubis 主链（chainId=6714），已中止发送");
+        }
+        var cur = low(rs[1] && rs[1][0]);
+        if (!/^0x[0-9a-f]{40}$/.test(cur) || cur !== expectedAcct) {
+          throw new Error("检测到钱包账号发生切换或断开，已中止本次签名，请重试");
+        }
+      });
+    }
+    function connectAnubisWallet(allowedAddrs) {
+      var eth;
+      if (!A.wallets || !A.wallet || !A.wallet.switchTo) {
+        return Promise.reject(new Error("钱包组件未加载，请刷新页面后重试"));
+      }
+      return A.wallets.choose().then(function (p) {
+        eth = p;
+        return A.wallets.ask(eth, { method: "eth_requestAccounts" });
+      }).then(function (accts) {
+        var acct = low(accts && accts[0]);
+        if (!/^0x[0-9a-f]{40}$/.test(acct)) throw new Error("未获取到合法钱包地址，请先连接钱包");
+        if (allowedAddrs && allowedAddrs.indexOf(acct) < 0) {
+          var needDesc = allowedAddrs.length === 1 && allowedAddrs[0] === DEFAULT_ANUBIS_WAL
+            ? ("谷歌收款钱包 " + shortAddr(DEFAULT_ANUBIS_WAL))
+            : ("允许的钱包（" + allowedAddrs.map(shortAddr).join(" 或 ") + "）");
+          throw new Error("请切换到" + needDesc + "再签名（当前是 " + shortAddr(acct) + "）");
+        }
+        return A.wallet.switchTo(eth, "anubis").then(function () {
+          return assertWalletState(eth, acct);
+        }).then(function () {
+          return { eth: eth, acct: acct };
+        });
+      });
+    }
+    function sendAnubisTx(w, tok, toAddr, data, promptText) {
+      return assertWalletState(w.eth, w.acct).then(function () {
+        if (!isLiveTx(tok)) throw new Error("页面已切换，已中止本次签名");
+        setMsg(promptText);
+        return A.wallets.ask(w.eth, { method: "eth_sendTransaction", params: [{ from: w.acct, to: toAddr, data: data }] });
+      }).then(function (hash) {
+        var h = assertTxHash(hash);
+        if (isLiveTx(tok)) setMsg("交易已广播，等待 Anubis 链确认（" + h.slice(0, 12) + "…）");
+        return A.wallet.waitOn("anubis", h).then(assertReceiptOk);
+      });
+    }
+    function walletErrMsg(e) {
+      return (A.wallet && A.wallet.error) ? A.wallet.error(e) : ((e && e.message) || String(e));
+    }
+
+    function doGasTopup() {
+      var tok = beginTx();
+      if (!tok) return;
+      var beforeKeeper = null;
+      setMsg("正在校验合约与钱包 Anubis 链双口径余额…");
+      verifySweeperImmutables().then(function () {
+        return connectAnubisWallet(null);
+      }).then(function (w) {
+        if (w.acct === SWEEPER_KEEPER) {
+          throw new Error("当前连接的是触发钱包本身，请切换到谷歌主钱包或其它有余额的钱包充 Gas");
+        }
+        return Promise.all([
+          sweepDualBal(SWEEPER_KEEPER),
+          sweepDualBal(w.acct)
+        ]).then(function (bs) {
+          var kDual = bs[0], sDual = bs[1];
+          beforeKeeper = kDual;
+          // 失败关闭：以双口径较大值判定 5 DAI 安全上限，杜绝任何口径偏差导致重复多转
+          if (kDual.max + SWEEP_GAS_TOPUP_WEI > SWEEP_GAS_MAX_BAL_WEI) {
+            throw new Error("触发钱包当前已有 " + fmtWeiDai(kDual.max, 4) + " DAI（再充 2 DAI 将超过 5 DAI 安全上限），无需重复充 Gas");
+          }
+          // 失败关闭：以双口径较小值校验付款钱包留底余额
+          var minNeed = w.acct === DEFAULT_ANUBIS_WAL
+            ? (SWEEP_TREASURY_MIN_RESERVE + SWEEP_GAS_TOPUP_WEI + 50000000000000000n)
+            : (SWEEP_GAS_TOPUP_WEI + 50000000000000000n);
+          if (sDual.min < minNeed) {
+            throw new Error("当前钱包 Anubis DAI 余额不足（当前 " + fmtWeiDai(sDual.min, 2) + " DAI，至少需保留足额 Gas 与留底）");
+          }
+          var data = "0xa9059cbb" + pad(SWEEPER_KEEPER) + SWEEP_GAS_TOPUP_WEI.toString(16).padStart(64, "0");
+          return sweepSimCall(w.acct, ANUBIS_DAI_ADDR, data, true).then(function () {
+            return sendAnubisTx(w, tok, ANUBIS_DAI_ADDR, data, "请在钱包里确认向触发钱包 " + shortAddr(SWEEPER_KEEPER) + " 转入 2 DAI Gas…");
+          });
+        });
+      }).then(function () {
+        return sweepDualBal(SWEEPER_KEEPER);
+      }).then(function (afterKeeper) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (!live) return;
+        var okInc = beforeKeeper && afterKeeper.native > beforeKeeper.native && afterKeeper.erc20 > beforeKeeper.erc20;
+        loadSweep(okInc
+          ? ("✅ 已成功向触发钱包转入 2 DAI Gas（当前原生 Gas " + fmtWeiDai(afterKeeper.native, 4) + " DAI）！")
+          : "⚠️ 交易已确认，但未检测到触发钱包原生 Gas 增长，请点刷新并核对链上记录！", !okInc);
+      }).catch(function (e) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (live) setMsg("❌ " + walletErrMsg(e), "bad");
+      });
+    }
+
+    function doApprove(valStr) {
+      var wei;
+      try { wei = parseApproveDaiWei(valStr); } catch (e) { setMsg("❌ " + (e.message || e), "bad"); return; }
+      var tok = beginTx();
+      if (!tok) return;
+      var isRevoke = wei === 0n;
+      var label = isRevoke
+        ? "撤销自动跨链归集授权（额度归 0）"
+        : ("授权 " + fmtWeiDai(wei, 2) + " DAI 给白名单归集合约 " + shortAddr(SWEEPER_ADDR));
+      setMsg(isRevoke ? "正在连接谷歌收款钱包准备紧急撤权…" : "正在校验合约不可变参数并连接谷歌收款钱包…");
+      // 紧急止损路径：撤销授权（approve 0）无条件安全，不依赖合约只读核验可用性
+      (isRevoke ? Promise.resolve() : verifySweeperImmutables()).then(function () {
+        return connectAnubisWallet([DEFAULT_ANUBIS_WAL]);
+      }).then(function (w) {
+        var data = "0x095ea7b3" + pad(SWEEPER_ADDR) + wei.toString(16).padStart(64, "0");
+        var simP = isRevoke ? Promise.resolve() : sweepSimCall(w.acct, ANUBIS_DAI_ADDR, data, true);
+        return simP.then(function () {
+          return sendAnubisTx(w, tok, ANUBIS_DAI_ADDR, data, "请在钱包里确认：" + label + "…");
+        });
+      }).then(function () {
+        return sweepCall(ANUBIS_DAI_ADDR, "0xdd62ed3e" + pad(DEFAULT_ANUBIS_WAL) + pad(SWEEPER_ADDR)).then(function (hx) {
+          return sweepWordBi(hx, 0);
+        }).catch(function () { return null; });
+      }).then(function (afterAllow) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (!live) return;
+        var verified = afterAllow !== null && afterAllow === wei;
+        if (isRevoke) {
+          loadSweep(verified
+            ? "✅ 已撤销授权（链上实测额度已归 0），归集合约已彻底断权。"
+            : "⚠️ 撤权交易已上链，请点「🔄 刷新」复核链上额度是否归 0。", !verified);
+        } else {
+          loadSweep(verified
+            ? ("✅ " + label + " 成功（链上已复核）！")
+            : "⚠️ 授权交易已上链，请点「🔄 刷新」复核当前授权额度。", !verified);
+        }
+      }).catch(function (e) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (live) setMsg("❌ " + walletErrMsg(e), "bad");
+      });
+    }
+
+    function doPause(nextPaused) {
+      var tok = beginTx();
+      if (!tok) return;
+      var wantPause = !!nextPaused;
+      var label = wantPause ? "链上紧急暂停归集合约" : "恢复归集合约运行";
+      setMsg(wantPause ? "正在连接谷歌收款钱包准备链上紧急暂停…" : "正在校验合约状态并连接谷歌收款钱包…");
+      // 紧急暂停优先保证可用性；恢复运行则强制执行完整不可变参数与状态检查
+      var preCheck = wantPause
+        ? sweepCall(SWEEPER_ADDR, "0x200d2ed2").then(function (stHex) {
+            if (/^0x[0-9a-f]{448,}$/i.test(String(stHex || "")) && sweepWordBi(stHex, 0) !== 0n) {
+              throw new Error("合约当前已处于暂停状态，无需重复操作");
+            }
+          }).catch(function (e) {
+            if (e && /已处于暂停/.test(e.message || "")) throw e;
+            // RPC 异常时不阻断紧急暂停
+          })
+        : Promise.all([verifySweeperImmutables(), sweepCall(SWEEPER_ADDR, "0x200d2ed2")]).then(function (rs) {
+            var stHex = String(rs[1] || "");
+            if (!/^0x[0-9a-f]{448,}$/i.test(stHex)) throw new Error("合约 status() 返回数据长度不足");
+            if (sweepWordBi(stHex, 0) === 0n) throw new Error("合约当前已在运行中，无需重复操作");
+          });
+      preCheck.then(function () {
+        return connectAnubisWallet([DEFAULT_ANUBIS_WAL]);
+      }).then(function (w) {
+        var data = "0x16c38b3c" + (wantPause ? "1" : "0").padStart(64, "0");
+        var simP = wantPause ? Promise.resolve() : sweepSimCall(w.acct, SWEEPER_ADDR, data, false);
+        return simP.then(function () {
+          return sendAnubisTx(w, tok, SWEEPER_ADDR, data, "请在钱包里确认：" + label + "…");
+        });
+      }).then(function () {
+        return sweepCall(SWEEPER_ADDR, "0x200d2ed2").then(function (stHex) {
+          return /^0x[0-9a-f]{448,}$/i.test(String(stHex || "")) ? (sweepWordBi(stHex, 0) !== 0n) : null;
+        }).catch(function () { return null; });
+      }).then(function (afterPaused) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (!live) return;
+        var verified = afterPaused === wantPause;
+        loadSweep(verified
+          ? (wantPause ? "✅ 合约已在链上紧急暂停（已复核）！" : "✅ 合约已恢复运行（已复核）！")
+          : "⚠️ 状态变更交易已上链，请点「🔄 刷新」复核暂停状态。", !verified);
+      }).catch(function (e) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (live) setMsg("❌ " + walletErrMsg(e), "bad");
+      });
+    }
+
+    function doReturn() {
+      var tok = beginTx();
+      if (!tok) return;
+      setMsg("正在校验合约残余余额并连接钱包…");
+      Promise.all([
+        verifySweeperImmutables(),
+        sweepErc20Bal(SWEEPER_ADDR)
+      ]).then(function (rs) {
+        if (rs[1] <= 0n) throw new Error("合约当前残余 DAI 余额为 0，无需退回");
+        return connectAnubisWallet([DEFAULT_ANUBIS_WAL, SWEEPER_KEEPER]);
+      }).then(function (w) {
+        var data = "0xada8f5ae";
+        return sweepSimCall(w.acct, SWEEPER_ADDR, data, false).then(function () {
+          return sendAnubisTx(w, tok, SWEEPER_ADDR, data, "请在钱包里确认将合约残余 DAI 原路退回谷歌收款钱包…");
+        });
+      }).then(function () {
+        return sweepErc20Bal(SWEEPER_ADDR).catch(function () { return null; });
+      }).then(function (afterBal) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (!live) return;
+        var verified = afterBal === 0n;
+        loadSweep(verified
+          ? "✅ 合约残余 DAI 已全部原路退回谷歌主收款钱包（合约余额已归 0）！"
+          : "⚠️ 退回交易已上链，请点「🔄 刷新」复核合约残余余额。", !verified);
+      }).catch(function (e) {
+        var live = isLiveTx(tok);
+        endTx(tok);
+        if (live) setMsg("❌ " + walletErrMsg(e), "bad");
+      });
+    }
+
+    function loadSweep(bannerMsg, bannerWarn) {
+      var mySeq = ++sweepLoadSeq;
+      sweepAssertRpcChain().then(function () {
+        return Promise.all([
+          sweepCall(SWEEPER_ADDR, "0x200d2ed2"),
+          sweepDualBal(SWEEPER_KEEPER),
+          sweepErc20Bal(SWEEPER_ADDR)
+        ]);
+      }).then(function (rs) {
+        var box = curBox();
+        if (!A.isCurrent(pageId) || mySeq !== sweepLoadSeq || !box) return;
+        var stHex = String(rs[0] || "");
+        if (!/^0x[0-9a-f]{448,}$/i.test(stHex)) throw new Error("合约 status() 返回数据长度不足");
+        var isPaused = sweepWordBi(stHex, 0) !== 0n;
+        var treasuryBal = sweepWordBi(stHex, 1);
+        var allowance = sweepWordBi(stHex, 2);
+        var todayUsed = sweepWordBi(stHex, 3);
+        var todayRem = sweepWordBi(stHex, 4);
+        var totalAll = sweepWordBi(stHex, 5);
+        var countAll = Number(sweepWordBi(stHex, 6));
+        var keeperDual = rs[1];
+        var sweeperBal = rs[2];
+        lastState = { isPaused: isPaused, treasuryBal: treasuryBal, allowance: allowance, keeperDual: keeperDual, sweeperBal: sweeperBal };
+
+        var isUnlimited = allowance > 1000000000000000000000000000n;
+        var allowTxt = isUnlimited ? "无限（建议改有限额度）" : (fmtWeiDai(allowance, 2) + " DAI");
+        var gasOk = keeperDual.min >= SWEEP_GAS_MIN_READY_WEI;
+        var canTopupGas = keeperDual.max + SWEEP_GAS_TOPUP_WEI <= SWEEP_GAS_MAX_BAL_WEI;
+        var allowOk = allowance >= SWEEP_MIN_APPROVE_WEI;
+        var allowLow = allowOk && !isUnlimited && allowance < 3000000000000000000000n;
+        var treasuryCanSweep = treasuryBal >= (SWEEP_TREASURY_MIN_RESERVE + SWEEP_MIN_APPROVE_WEI);
+        var dayCanSweep = todayRem >= SWEEP_MIN_APPROVE_WEI;
+        var cfgReady = !isPaused && gasOk && allowOk;
+        var cardCls = "cnh-sweep-card" + (isPaused ? " paused" : (cfgReady ? ((allowLow || !treasuryCanSweep || !dayCanSweep) ? " warn" : " ready") : " warn"));
+        var badge = isPaused
+          ? '<span class="cnh-st warn">⏸ 链上已暂停</span>'
+          : !cfgReady
+            ? ('<span class="cnh-st wait">⏳ 待开通' + (!gasOk && !allowOk ? "（缺 Gas + 未授权）" : (!gasOk ? "（缺 Gas）" : "（未授权）")) + "</span>")
+            : !dayCanSweep
+              ? '<span class="cnh-st wait">🟡 配置就绪（今日日限已满）</span>'
+              : !treasuryCanSweep
+                ? '<span class="cnh-st wait">🟡 配置就绪（金库余额待入账）</span>'
+                : allowLow
+                  ? '<span class="cnh-st wait">⚠️ 授权额度偏低</span>'
+                  : '<span class="cnh-st ok">✅ 链上已就绪</span>';
+
+        box.className = cardCls;
+        box.innerHTML =
+          '<div class="cnh-bot-hd">' +
+            '<div class="cnh-sweep-title"><img src="icons/tokens/chain-anubis.png?v=4" width="18" height="18" alt=""><b>Anubis DAI → GaleBridge → Bitget 自动跨链归集</b> ' + badge + "</div>" +
+            '<div class="cnh-bot-acts">' +
+              '<a class="cnh-mini" href="#/scan/' + SWEEPER_ADDR + '">合约 ' + shortAddr(SWEEPER_ADDR) + " ›</a>" +
+              '<button type="button" class="cnh-mini" id="ca-sweep-ref">🔄 刷新</button>' +
+            "</div>" +
+          "</div>" +
+          '<p class="cnh-sweep-sec">🔒 <b>无管理员 · 不可升级 · 零留存</b>：仅允许独立触发钱包（<a class="mono" href="#/scan/' + SWEEPER_KEEPER + '">' + shortAddr(SWEEPER_KEEPER) + '</a>）按已验真合规出金单，在下方有限授权内将谷歌钱包（<code>' + shortAddr(DEFAULT_ANUBIS_WAL) + '</code>）的 DAI 经 GaleBridge 约 16 秒直充永久锁死的站长 Bitget（<code>' + shortAddr(SWEEPER_BITGET) + '</code> · BSC 主 / Polygon 备）；谷歌钱包强制留底 <b>≥10 DAI</b>，单笔 <b>10–10,000 DAI</b>，日硬顶 <b>50,000 DAI</b>。</p>' +
+          '<div class="cnh-bot-grid">' +
+            '<div><small>谷歌收款钱包 DAI</small><b>' + fmtWeiDai(treasuryBal, 2) + " DAI</b></div>" +
+            '<div><small>当前已授权有限额度</small><b class="' + (allowOk && !allowLow ? "ok" : "warn") + '">' + esc(allowTxt) + "</b></div>" +
+            '<div><small>触发钱包 Keeper Gas</small><b class="' + (gasOk ? "ok" : "warn") + '">' + fmtWeiDai(keeperDual.min, 4) + " DAI" + (gasOk ? "" : " <small>需≥0.2</small>") + "</b></div>" +
+            '<div><small>今日已归集 / 历史累计</small><b>' + fmtWeiDai(todayUsed, 2) + " / " + fmtWeiDai(totalAll, 2) + " DAI <small>(" + countAll + "笔 · 剩" + fmtWeiDai(todayRem, 0) + ")</small></b></div>" +
+          "</div>" +
+          '<div class="cnh-sweep-steps">' +
+            '<div class="cnh-sweep-step">' +
+              '<span class="cnh-sweep-sl">① 触发钱包 Gas</span>' +
+              (canTopupGas
+                ? '<button type="button" class="cnh-mini' + (gasOk ? "" : " pri") + '" id="ca-sweep-gas">⛽ 一键转 2 DAI 给触发钱包</button>'
+                : '<span class="cnh-st ok">✅ Gas 充足（' + fmtWeiDai(keeperDual.min, 2) + " DAI）</span>") +
+              '<button type="button" class="cnh-mini" id="ca-sweep-cpk">📋 复制 Keeper 地址</button>' +
+            "</div>" +
+            '<div class="cnh-sweep-step">' +
+              '<span class="cnh-sweep-sl">② 有限 DAI 授权</span>' +
+              '<button type="button" class="cnh-mini pri" data-sw-ap="5000">✅ 授权 5,000 DAI（推荐）</button>' +
+              '<button type="button" class="cnh-mini" data-sw-ap="10000">授权 10,000 DAI</button>' +
+              '<button type="button" class="cnh-mini" data-sw-ap="20000">授权 20,000 DAI</button>' +
+              (allowance > 0n ? '<button type="button" class="cnh-mini warn" data-sw-ap="0">🛑 撤销授权（归 0）</button>' : "") +
+            "</div>" +
+            '<div class="cnh-sweep-cust">' +
+              '<input id="ca-sweep-amt" type="number" inputmode="decimal" min="0" max="50000" step="0.01" placeholder="自定义有限额度（10–50,000 DAI，填 0 撤销）">' +
+              '<button type="button" class="cnh-mini" id="ca-sweep-go">按自定义额度授权</button>' +
+              '<button type="button" class="cnh-mini ' + (isPaused ? "pri" : "warn") + '" id="ca-sweep-pause">' + (isPaused ? "▶ 恢复链上合约" : "⏸ 紧急暂停合约") + "</button>" +
+              (sweeperBal > 0n ? '<button type="button" class="cnh-mini warn" id="ca-sweep-ret">↩️ 退回合约残余 ' + fmtWeiDai(sweeperBal, 2) + " DAI</button>" : "") +
+            "</div>" +
+          "</div>" +
+          '<p class="cnh-sweep-msg' + (bannerMsg ? (bannerWarn ? " bad" : " ok") : "") + '" id="ca-sweep-msg">' + esc(bannerMsg || "") + "</p>";
+
+        if (g("ca-sweep-ref")) g("ca-sweep-ref").onclick = function () { if (!sweepTxBusy) loadSweep(""); };
+        if (g("ca-sweep-gas")) g("ca-sweep-gas").onclick = doGasTopup;
+        if (g("ca-sweep-cpk")) g("ca-sweep-cpk").onclick = function () { copyText(SWEEPER_KEEPER, g("ca-sweep-cpk"), "📋 复制 Keeper 地址"); };
+        Array.prototype.forEach.call(box.querySelectorAll("[data-sw-ap]"), function (b) {
+          b.onclick = function () { doApprove(b.getAttribute("data-sw-ap")); };
+        });
+        if (g("ca-sweep-go") && g("ca-sweep-amt")) {
+          g("ca-sweep-go").onclick = function () { doApprove(g("ca-sweep-amt").value); };
+        }
+        if (g("ca-sweep-pause")) {
+          g("ca-sweep-pause").onclick = function () { doPause(!(lastState && lastState.isPaused)); };
+        }
+        if (g("ca-sweep-ret")) g("ca-sweep-ret").onclick = doReturn;
+        if (sweepTxBusy) syncDisabled(true);
+      }).catch(function (e) {
+        var box = curBox();
+        if (!A.isCurrent(pageId) || mySeq !== sweepLoadSeq || !box) return;
+        box.className = "cnh-sweep-card warn";
+        box.innerHTML =
+          '<div class="cnh-bot-hd">' +
+            '<b>⚡ Anubis DAI → GaleBridge → Bitget 自动跨链归集</b>' +
+            '<div class="cnh-bot-acts">' +
+              '<button type="button" class="cnh-mini" id="ca-sweep-retry">🔄 重试读取</button>' +
+              '<button type="button" class="cnh-mini warn" id="ca-sweep-em-rev">🛑 紧急撤销授权（归 0）</button>' +
+              '<button type="button" class="cnh-mini warn" id="ca-sweep-em-pause">⏸ 紧急暂停合约</button>' +
+            "</div>" +
+          "</div>" +
+          '<p class="cnh-sweep-msg bad" id="ca-sweep-msg">读取链上合约失败：' + esc((e && e.message) || e) + "（仍可直接点上方应急按钮撤权或暂停）</p>";
+        if (g("ca-sweep-retry")) g("ca-sweep-retry").onclick = function () { if (!sweepTxBusy) loadSweep(""); };
+        if (g("ca-sweep-em-rev")) g("ca-sweep-em-rev").onclick = function () { doApprove("0"); };
+        if (g("ca-sweep-em-pause")) g("ca-sweep-em-pause").onclick = function () { doPause(true); };
+        if (sweepTxBusy) syncDisabled(true);
+      });
+    }
+    loadSweep("");
+  }
+
   function pageAdmin(id) {
     rid = id;
     var k = adminKey();
@@ -2617,6 +3154,7 @@
             '<span class="warn">⚠️ BAXS 提醒：商业注册证书将于 2026-12-31 到期，请及时在 BAXS 后台更新。</span>' +
           "</div>" +
           botCard +
+          '<div class="cnh-sweep-card" id="ca-sweep-box"><div class="cnh-bot-hd"><b>⚡ Anubis DAI → GaleBridge → Bitget 自动跨链归集</b><span class="cnh-st muted">⏳ 正在读取链上合约状态…</span></div></div>' +
 
           '<div class="cnh-akpis">' +
             '<div><small>总测试单</small><b>' + (st.total || 0) + " 笔</b></div>" +
@@ -2738,6 +3276,7 @@
           adminPost(payload, g("ca-bot-resume"), id);
         };
       }
+      try { initGaleSweeper(id); } catch (e) {}
 
       var updateAdmEst = function () {
         var tmp = {
@@ -2854,6 +3393,9 @@
     delArmIdx = -1;
     cancelSmartParse();
     submitSeq++;
+    sweepLoadSeq++;
+    sweepTxSeq++;
+    sweepTxBusy = false;
     busy = false;
   }
 
