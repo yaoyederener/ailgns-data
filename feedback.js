@@ -188,8 +188,8 @@
          截图缩略图和录屏放在同一排。没选东西时那一排不占地方（以前缩略图那一格借用了「我的反馈进度」卡片的样式，空着也显示一条白框） */
       '<label class="fb-l"><b>② 截图 / 录屏</b><small>截图最多 4 张：交易记录、报错提示、钱包页面；闪退、卡住这类问题再加 1 段录屏（100MB 以内）</small></label>' +
       '<div class="fb-zone" id="fb-zone">' +
-        '<div class="fb-picks"><label class="fb-pick up-lb" id="fb-pick"><input type="file" id="fb-f" class="up-ov" accept="image/*"><span>🖼️ 选截图</span></label><label class="fb-pick fb-vpk up-lb" id="fb-vpick"><input type="file" id="fb-v" class="up-ov" accept="video/*"><span id="fb-vtxt">🎬 选录屏</span></label></div>' +
-        '<div class="up-alt"><label class="up-alt-btn"><input type="file" id="fb-any" class="up-ov"><span>点不动？用备用相册/文件通道（图/视频通用）</span></label></div>' +
+        '<div class="fb-picks"><label class="fb-pick up-lb" id="fb-pick"><input type="file" id="fb-f" class="up-ov" accept="image/*"><span class="fb-pk-ico" aria-hidden="true">＋</span><span class="fb-pk-tx"><b>上传截图 / 照片</b><small>点一下，从相册选或拍照</small></span></label><label class="fb-pick fb-vpk up-lb" id="fb-vpick"><input type="file" id="fb-v" class="up-ov" accept="video/*"><span class="fb-pk-ico" aria-hidden="true">🎬</span><span class="fb-pk-tx"><b id="fb-vtxt">添加录屏 / 视频</b><small>闪退、卡住时加 1 段</small></span></label></div>' +
+        '<div class="up-alt"><label class="up-alt-btn"><input type="file" id="fb-any" class="up-ov"><span>📎 点不动？用备用相册 / 文件通道（图片、视频都能选）</span></label></div>' +
         '<div class="adp-up-nf fb-up-nf" id="fb-up-nf" hidden></div>' +
         '<p class="fb-hint">📱 弹出菜单后，请点 <b>「照片图库」</b>（安卓点 <b>「相册 / 图库」</b>），多张截图可逐张点「选截图」添加</p>' +
         '<button type="button" class="ghost fb-pimg" id="fb-pimg">📋 粘贴刚才的截图</button>' +
@@ -286,7 +286,7 @@
       if (!vN) return;
       vN.innerHTML = vid ? '<div class="fb-t fb-vt" title="' + esc(vid.name || "录屏") + '"><span class="fb-vp" aria-hidden="true">▶</span><span class="fb-vs">录屏 · ' + Math.max(1, Math.round(vid.size / 1048576)) + ' MB</span><button type="button" id="fb-vrm" aria-label="不传这个录屏">✕</button></div>' : "";
       var rm = document.getElementById("fb-vrm"); if (rm) rm.onclick = function () { vid = null; clearVidInputs(); vShow(); };
-      if (vTxt) vTxt.textContent = vid ? "🔁 换录屏" : "🎬 选录屏";
+      if (vTxt) vTxt.textContent = vid ? "换一段录屏" : "添加录屏 / 视频";
       var zz = document.getElementById("fb-zone"); if (zz) zz.classList.toggle("hasv", !!vid);
     }
     function takeVid(f) {
@@ -838,7 +838,7 @@
       (ims ? '<div class="fb-ims">' + ims + "</div>" : "") + (t.bot ? '<p class="fb-reply fb-bot">🤖 机器人已初步答复：' + esc(t.bot) + "</p>" : "") +
       (ro || gone ? (t.note ? '<p class="fb-reply">💬 ' + (ro ? "站长回复：" : "之前的回复：") + esc(t.note) + "</p>" : "") + '<p class="fb-ownro">' + (!ro ? "这张在回收站里：先恢复，才能回复或改状态。" : !own ? "站长亲自处理：你这里只能看，不能回复、改状态，也不能删。" : gone ? "这张是你提交的，在回收站里。站长亲自处理：你这里只能恢复，不能回复或改状态。" : "这张是你提交的，站长亲自处理。你只能删除，不能回复或改状态。") + "</p>"
         : '<textarea rows="' + (one ? 4 : 2) + '" placeholder="回复客户（客户在反馈页面能看到；绑定了 DeBox 的还会收到私信）">' + esc(t.note || "") + "</textarea>" +
-      '<div class="fb-rim"><label class="fb-rimpick up-lb"><input type="file" class="up-ov" accept="image/*" data-rfile><span>🖼️ 附图给客户</span></label><span class="muted">最多 4 张。截完图直接在回复框里粘贴（Ctrl / ⌘ + V）就行，也可以把图拖进来</span><div class="fb-ims fb-rimth" data-rth></div>' +
+      '<div class="fb-rim"><label class="fb-rimpick up-lb"><input type="file" class="up-ov" accept="image/*" data-rfile><span>🖼️ ＋ 附图给客户</span></label><span class="muted">最多 4 张。截完图直接在回复框里粘贴（Ctrl / ⌘ + V）就行，也可以把图拖进来</span><div class="fb-ims fb-rimth" data-rth></div>' +
       (t.rn ? '<div class="fb-ims">' + Array.apply(null, Array(t.rn)).map(function (_, i) { return '<a href="' + imgUrl(t.id, "r" + i) + '" target="_blank"><img loading="lazy" src="' + imgUrl(t.id, "r" + i) + '" title="上次回复附的图"></a>'; }).join("") + "</div>" : "") + "</div>") +
       (act ? '<div class="fb-act">' + act + "</div>" : "") + "</div>";
   }

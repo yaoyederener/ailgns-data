@@ -23772,3 +23772,51 @@ html.lang-hi body:not(.calc-page) nav.tabs a[data-tab] {
   }
   body:not(.calc-page) nav.tabs a[data-tab]:hover::after { transition: none; }
 }
+
+
+/* 📮 工单页 #/feedback 上传按钮美化（站长 2026-12-22）：透明原生 input 仍整块盖在按钮上（安卓钱包直触），这里只改外观 */
+.fb-zone .fb-picks .fb-pick {
+  flex-direction: column;
+  gap: 6px;
+  min-height: 112px;
+  padding: 14px 10px 12px;
+  border-radius: 16px;
+  border: 1.5px dashed #a78bfa;
+  background: linear-gradient(180deg, #faf7ff 0%, #f1eaff 100%);
+  color: #5b21b6;
+  box-shadow: none;
+  transition: transform .12s ease, border-color .16s ease, background .16s ease;
+}
+.fb-zone .fb-picks .fb-pick.fb-vpk {
+  border: 1.5px dashed #c4b5fd;
+  background: #ffffff;
+  color: #6d28d9;
+}
+.fb-zone .fb-pick:active { transform: scale(.98); border-color: #7c3aed; }
+.fb-zone .fb-pk-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a78bfa, #7c3aed);
+  color: #fff;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 4px 12px rgba(124, 58, 237, .28);
+}
+.fb-zone .fb-vpk .fb-pk-ico { background: #f1eaff; color: #6d28d9; font-size: 20px; box-shadow: none; }
+.fb-zone .fb-pk-tx { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.25; }
+.fb-zone .fb-pk-tx b { font-size: 15px; font-weight: 800; }
+.fb-zone .fb-pick .fb-pk-tx small { display: block; margin: 0; font-size: 11.5px; font-weight: 500; color: #7c6bb0; }
+.fb-zone .up-alt-btn { border-style: dashed; border-radius: 999px; padding: 6px 14px; background: #fbf8ff; }
+.fb-rim .fb-rimpick { border-radius: 999px; background: #faf7ff; }
+/* 原生文件框再保险隐藏一次：任何浏览器都不露出 Choose File / No file chosen */
+.fb-zone input[type="file"].up-ov,
+.fb-rim input[type="file"].up-ov { opacity: 0 !important; color: transparent !important; background: transparent !important; }
+.fb-zone input[type="file"].up-ov::file-selector-button,
+.fb-rim input[type="file"].up-ov::file-selector-button { opacity: 0; }
+.fb-zone input[type="file"].up-ov::-webkit-file-upload-button,
+.fb-rim input[type="file"].up-ov::-webkit-file-upload-button { opacity: 0; }
