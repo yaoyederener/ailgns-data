@@ -269,6 +269,13 @@ function decAbiStr(hex) {
   }
 }
 
+const NAMES_AILGNS_DEPLOY_BLK = 18161697;
+const NMLOGS_REG_KV_KEY = "nmlogs:" + NAMES_AILGNS + ":" + T_REG.slice(2, 10);
+const KV_FALLBACK_MAX_LAG = 4500;
+const KV_REORG_OVERLAP = 16;
+
+const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function fetchAilgnsExplorerRegLogs(params) {
   const qs = new URLSearchParams(Object.assign({
     module: "logs",
@@ -278,23 +285,171 @@ async function fetchAilgnsExplorerRegLogs(params) {
     address: NAMES_AILGNS,
     topic0: T_REG
   }, params));
-  const r = await fetch("https://browser.anubispace.org/api?" + qs.toString(), {
-    headers: { accept: "application/json" },
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!r.ok) throw new Error("explorer http " + r.status);
-  const j = await r.json();
-  if (Array.isArray(j && j.result)) return j.result;
-  if (j && /No (logs|records) found/i.test(String(j.message || ""))) return [];
-  throw new Error(String((j && (j.message || j.result)) || "explorer invalid"));
+  const url = "https://browser.anubispace.org/api?" + qs.toString();
+  let lastErr = new Error("explorer unavailable");
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const r = await fetch(url, {
+        headers: { accept: "application/json", "user-agent": "AiLGNS-CNH/1.0" },
+        signal: AbortSignal.timeout(6500)
+      });
+      if (!r.ok) {
+        lastErr = new Error("explorer http " + r.status);
+        if (r.status === 400 || r.status === 404) throw lastErr;
+      } else {
+        const j = await r.json();
+        if (Array.isArray(j && j.result)) return j.result;
+        if (j && /No (logs|records) found/i.test(String(j.message || ""))) return [];
+        lastErr = new Error(String((j && (j.message || j.result)) || "explorer invalid"));
+      }
+    } catch (e) {
+      lastErr = e instanceof Error ? e : new Error(String(e || "explorer error"));
+      if (/explorer http 40[04]\b/.test(lastErr.message)) throw lastErr;
+    }
+    if (attempt < 2) await sleepMs(250 * (attempt + 1));
+  }
+  throw lastErr;
+}
+
+// 区块浏览器故障/限频时的只读权威兜底：使用 TEAM_KV 全量注册日志快照 + 官方 RPC 实时补齐尾部最新块（含 16 块重组重叠区间），超过 4500 块延迟直接 fail-closed 抛错
+async function fetchAilgnsRegLogsWithKvFallback(kv, opts) {
+  const isTopic1 = !!(opts && opts.topic1);
+  const explorerParams = isTopic1
+    ? { topic1: opts.topic1, topic0_1_opr: "and" }
+    : { topic2: opts.topic2, topic0_2_opr: "and" };
+  try {
+    return await fetchAilgnsExplorerRegLogs(explorerParams);
+  } catch (expErr) {
+    if (!kv) throw expErr;
+    const snap = await kv.get(NMLOGS_REG_KV_KEY, "json");
+    if (!snap || !Array.isArray(snap.l) || !Number.isSafeInteger(snap.to) || snap.to < NAMES_AILGNS_DEPLOY_BLK - 1) {
+      throw expErr;
+    }
+    const safeSnapTo = Math.max(NAMES_AILGNS_DEPLOY_BLK - 1, snap.to - KV_REORG_OVERLAP);
+    const wantT1 = isTopic1 ? low(opts.topic1) : "";
+    const wantT2 = !isTopic1 ? low(opts.topic2) : "";
+    const rpcTopics = isTopic1 ? [T_REG, wantT1] : [T_REG, null, wantT2];
+    const batchPayload = JSON.stringify([
+      { jsonrpc: "2.0", id: 0, method: "eth_blockNumber", params: [] },
+      {
+        jsonrpc: "2.0",
+        id: 1,
+        method: "eth_getLogs",
+        params: [{
+          address: NAMES_AILGNS,
+          fromBlock: "0x" + (safeSnapTo + 1).toString(16),
+          toBlock: "latest",
+          topics: rpcTopics
+        }]
+      }
+    ]);
+    let tail = null;
+    let lastRpcErr = "kv tail rpc failed";
+    for (let k = 0; k < RPCS.length * 2; k++) {
+      try {
+        const r = await rpcFetch(RPCS[k % RPCS.length], {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: batchPayload
+        });
+        const arr = await r.json();
+        if (!Array.isArray(arr)) { lastRpcErr = "non-array tail batch"; continue; }
+        let blkItem = null, logItem = null;
+        for (const it of arr) {
+          if (it && it.id === 0) blkItem = it;
+          else if (it && it.id === 1) logItem = it;
+        }
+        const nodeHead = blkItem && !blkItem.error ? hexToNum(blkItem.result) : -1;
+        if (nodeHead < snap.to) { lastRpcErr = "rpc node behind kv snapshot"; continue; }
+        if (nodeHead - safeSnapTo > KV_FALLBACK_MAX_LAG) {
+          throw new Error("kv reg snapshot lag too high (" + (nodeHead - safeSnapTo) + ")");
+        }
+        if (!logItem || logItem.error || !Array.isArray(logItem.result)) {
+          lastRpcErr = (logItem && logItem.error && logItem.error.message) || "invalid tail eth_getLogs";
+          continue;
+        }
+        tail = logItem.result;
+        break;
+      } catch (e) {
+        if (/kv reg snapshot lag too high/.test(String((e && e.message) || e))) throw e;
+        lastRpcErr = String((e && e.message) || e);
+      }
+    }
+    if (!tail) throw new Error(lastRpcErr);
+    const out = [];
+    for (let idx = 0; idx < snap.l.length; idx++) {
+      const row = snap.l[idx];
+      if (!Array.isArray(row) || row.length < 2) continue;
+      const blk = Number(row[0]);
+      const tp = Array.isArray(row[1]) ? row[1] : [];
+      if (!Number.isSafeInteger(blk) || blk < NAMES_AILGNS_DEPLOY_BLK || blk > safeSnapTo) continue;
+      if (tp.length < 3 || low(tp[0]) !== T_REG) continue;
+      if (wantT1 && low(tp[1]) !== wantT1) continue;
+      if (wantT2 && low(tp[2]) !== wantT2) continue;
+      out.push({
+        address: NAMES_AILGNS,
+        topics: tp,
+        blockNumber: "0x" + blk.toString(16),
+        logIndex: "0x" + idx.toString(16)
+      });
+    }
+    for (const lg of tail) {
+      if (lg && !lg.removed && low(lg.address) === NAMES_AILGNS) out.push(lg);
+    }
+    return out;
+  }
+}
+
+// 辅助候选排序提示（零信任，仅用于将钱包当前仍持有的较早自注册域名置顶，避免历史注册 >24 枚时截断；每枚候选仍须通过链上 ownerOf/expires/最后注册人严格核验）
+async function fetchAdvisoryHeldAilgnsTokenIds(wallet) {
+  const me = low(wallet);
+  if (!isAddr(me)) return [];
+  try {
+    const qs = new URLSearchParams({
+      module: "account",
+      action: "tokennfttx",
+      contractaddress: NAMES_AILGNS,
+      address: me,
+      sort: "asc"
+    });
+    const r = await fetch("https://browser.anubispace.org/api?" + qs.toString(), {
+      headers: { accept: "application/json", "user-agent": "AiLGNS-CNH/1.0" },
+      signal: AbortSignal.timeout(4500)
+    });
+    if (!r.ok) return [];
+    const j = await r.json();
+    if (!Array.isArray(j && j.result) || !j.result.length) return [];
+    const rows = j.result.slice().sort((a, b) => {
+      const ba = hexToNum(a && a.blockNumber), bb = hexToNum(b && b.blockNumber);
+      if (ba !== bb) return ba - bb;
+      const ta = hexToNum(a && a.transactionIndex), tb = hexToNum(b && b.transactionIndex);
+      if (ta !== tb) return ta - tb;
+      return parseLogIdx(a && a.logIndex) - parseLogIdx(b && b.logIndex);
+    });
+    const held = new Set();
+    for (const row of rows) {
+      if (!row || low(row.contractAddress) !== NAMES_AILGNS) continue;
+      const rawId = String(row.tokenID || "").trim();
+      if (!/^\d+$/.test(rawId)) continue;
+      let bn;
+      try { bn = BigInt(rawId); } catch (e) { continue; }
+      if (bn < 0n || bn >= (1n << 256n)) continue;
+      const tid = "0x" + bn.toString(16).padStart(64, "0");
+      if (low(row.to) === me) held.add(tid);
+      else if (low(row.from) === me) held.delete(tid);
+    }
+    return Array.from(held);
+  } catch (e) {
+    return [];
+  }
 }
 
 // 严格实时核对单枚 tokenId 最近一次链上 NameRegistered 归属人必须为 wallet（逐条回验 address/topic0/topic1，遇到不可解析区块号即 fail-closed 503）
-async function verifyLastRegistrantIsWallet(wallet, tokenId) {
+async function verifyLastRegistrantIsWallet(kv, wallet, tokenId) {
   const me = low(wallet);
   const tid = low(tokenId);
   try {
-    const logs = await fetchAilgnsExplorerRegLogs({ topic1: tid, topic0_1_opr: "and" });
+    const logs = await fetchAilgnsRegLogsWithKvFallback(kv, { topic1: tid });
     let bestBlk = -1, bestIdx = -1, lastReg = "";
     for (const lg of logs) {
       if (!lg || low(lg.address) !== NAMES_AILGNS) continue;
@@ -316,7 +471,7 @@ async function verifyLastRegistrantIsWallet(wallet, tokenId) {
 }
 
 // 校验单枚 tokenId 是否仍归 wallet 持有、未过期、非被盗，且最近一次链上注册记录直接注册到 wallet 名下（单次批量 RPC，严格校验 ABI 长度）
-async function verifySingleSelfRegToken(wallet, tokenId) {
+async function verifySingleSelfRegToken(kv, wallet, tokenId) {
   const me = low(wallet);
   const tid = low(tokenId);
   if (!isAddr(me) || !isTokenId(tid)) return { status: "invalid" };
@@ -342,15 +497,15 @@ async function verifySingleSelfRegToken(wallet, tokenId) {
   try { expSec = BigInt(expRes.result); } catch (e) { return { status: "error", message: "bad expires" }; }
   if (expSec <= BigInt(Math.floor(Date.now() / 1000))) return { status: "invalid" };
 
-  const regChk = await verifyLastRegistrantIsWallet(me, tid);
+  const regChk = await verifyLastRegistrantIsWallet(kv, me, tid);
   if (regChk.status !== "ok") return regChk;
 
   const lb = lbRes.status === "ok" ? cleanDomainLabel(decAbiStr(lbRes.result)) : "";
   return { status: "ok", tokenId: tid, domain: lb ? (lb + ".ailgns") : "" };
 }
 
-// 枚举钱包当前有效持有的本人自注册 .ailgns 域名候选（balanceOf 快速剪枝 + 游标可续扫分页 + 头部新域名优先 + 两步批量 RPC 省子请求 + 严格 fail-closed）
-async function listSelfRegisteredDomains(wallet, opts) {
+// 枚举钱包当前有效持有的本人自注册 .ailgns 域名候选（balanceOf 快速剪枝 + 游标可续扫分页 + 当前持仓优先置顶 + 两步批量 RPC 省子请求 + 严格 fail-closed）
+async function listSelfRegisteredDomains(kv, wallet, opts) {
   const me = low(wallet);
   if (!isAddr(me)) return { ok: false, status: 400, error: "钱包地址无效", domains: [], heldActive: [], truncated: false, nextCursor: null };
   const cfgOpt = opts && typeof opts === "object" ? opts : {};
@@ -389,7 +544,7 @@ async function listSelfRegisteredDomains(wallet, opts) {
   for (const pt of priorityTokenIds) pushCand(pt, null);
 
   try {
-    const logs = await fetchAilgnsExplorerRegLogs({ topic2: me64, topic0_2_opr: "and" });
+    const logs = await fetchAilgnsRegLogsWithKvFallback(kv, { topic2: me64 });
     const filtered = [];
     for (const lg of logs) {
       if (!lg || low(lg.address) !== NAMES_AILGNS) continue;
@@ -428,6 +583,21 @@ async function listSelfRegisteredDomains(wallet, opts) {
       }
       if (truncated && lastPaged) nextCursor = lastPaged;
     } else {
+      // 历史注册记录超过本批上限 maxCands 时，借用零信任持仓提示把钱包当前仍持有的最多 12 枚较早自注册域名置顶，避免旧域名被截断且始终保留足够名额给最新倒序游标
+      if (eligible.length > maxCands) {
+        const advHeld = await fetchAdvisoryHeldAilgnsTokenIds(me);
+        if (advHeld.length) {
+          const advSet = new Set(advHeld);
+          let hoisted = 0;
+          const maxHoist = Math.min(12, Math.max(0, maxCands - candOrder.length - 12));
+          for (const it of eligible) {
+            if (hoisted >= maxHoist) break;
+            if (!advSet.has(it.tid) || seen.has(it.tid)) continue;
+            pushCand(it.tid, null);
+            hoisted++;
+          }
+        }
+      }
       let lastAdded = null;
       for (const it of eligible) {
         if (seen.has(it.tid)) continue;
@@ -491,7 +661,7 @@ async function listSelfRegisteredDomains(wallet, opts) {
   const cap = maxVerifyReg === 0 ? 0 : (Number(maxVerifyReg) > 0 ? Math.min(heldActive.length, Number(maxVerifyReg)) : heldActive.length);
   for (let i = 0; i < cap; i++) {
     const item = heldActive[i];
-    const regChk = await verifyLastRegistrantIsWallet(me, item.tokenId);
+    const regChk = await verifyLastRegistrantIsWallet(kv, me, item.tokenId);
     if (regChk.status === "ok") valid.push(item);
     else if (regChk.status === "error") hadRpcErr = true;
   }
@@ -541,7 +711,7 @@ async function bindSelfRegDomainForOrder(kv, db, wallet, recipientName, orderId)
   // 1) 独立复用通道：优先检查本钱包已绑定该姓名的所有历史域名（不受新域名候选上限影响）
   const sameNameRows = walletRows.filter((r) => String(r.bound_name || "") === name && isTokenId(r.token_id));
   for (const row of sameNameRows) {
-    const chk = await verifySingleSelfRegToken(me, row.token_id);
+    const chk = await verifySingleSelfRegToken(kv, me, row.token_id);
     if (chk.status === "ok") {
       return { ok: true, tokenId: chk.tokenId, domain: chk.domain || String(row.domain_name || ""), boundName: name };
     }
@@ -562,7 +732,7 @@ async function bindSelfRegDomainForOrder(kv, db, wallet, recipientName, orderId)
     } catch (e) {}
   }
 
-  const listed = await listSelfRegisteredDomains(me, { excludeTokenIds, maxCands: 96, maxVerifyReg: 0, cursor: scanCursor });
+  const listed = await listSelfRegisteredDomains(kv, me, { excludeTokenIds, maxCands: 96, maxVerifyReg: 0, cursor: scanCursor });
   if (!listed.ok) return listed;
 
   const heldActive = listed.heldActive || [];
@@ -606,7 +776,7 @@ async function bindSelfRegDomainForOrder(kv, db, wallet, recipientName, orderId)
     return { ok: false, status: 503, error: "域名姓名绑定表查询异常，已安全暂停，请稍后重试" };
   }
 
-  const checkReg = (tid) => verifyLastRegistrantIsWallet(me, tid);
+  const checkReg = (tid) => verifyLastRegistrantIsWallet(kv, me, tid);
 
   // 3) 寻找未绑定的有效自注册域名并原子落盘绑定（1 个域名永久只绑 1 个姓名；限制单次最多探查 12 枚并支持游标续扫）
   const now = Date.now();
@@ -709,7 +879,7 @@ async function verifyOrderDomainGate(kv, db, order, allowLegacyBind) {
     if (!row || String(row.bound_name || "") !== recName || low(row.wallet || "") !== me) {
       return { ok: false, status: 403, error: "该订单绑定的自注册域名与收款人姓名或付款钱包不一致（1 个域名只能绑定 1 个姓名），已拦截" };
     }
-    const chk = await verifySingleSelfRegToken(me, tid);
+    const chk = await verifySingleSelfRegToken(kv, me, tid);
     if (chk.status === "error") {
       return { ok: false, status: 503, error: "链上域名所有权核验服务繁忙，已安全暂停，请稍后重试" };
     }
@@ -735,7 +905,7 @@ async function verifyOrderDomainGate(kv, db, order, allowLegacyBind) {
     }
     for (const r of existingRows) {
       if (!isTokenId(r.token_id)) continue;
-      const chk = await verifySingleSelfRegToken(me, r.token_id);
+      const chk = await verifySingleSelfRegToken(kv, me, r.token_id);
       if (chk.status === "error") {
         return { ok: false, status: 503, error: "链上域名所有权核验服务繁忙，已安全暂停，请稍后重试" };
       }
@@ -807,7 +977,7 @@ async function getWalletDomainGateSummary(kv, db, wallet, bypassCache) {
   }
   // 最多取 12 条历史绑定置顶，至少预留 12 个候选槽给最新注册的未绑定域名，避免历史绑定占满前端展示列表
   const summaryPriorityIds = walletRows.map((r) => low(r.token_id)).filter(isTokenId).slice(0, 12);
-  const listed = await listSelfRegisteredDomains(me, { priorityTokenIds: summaryPriorityIds, maxCands: 24, maxVerifyReg: 6 });
+  const listed = await listSelfRegisteredDomains(kv, me, { priorityTokenIds: summaryPriorityIds, maxCands: 72, maxVerifyReg: 6 });
   if (!listed.ok) {
     return setSummaryCache({ wallet: me, ok: null, checked: false, selfCount: 0, unboundCount: 0, hasMore: false, domains: [], hasNonSelfDomain: false, reason: listed.error }, DOMAIN_REFRESH_COOLDOWN_MS);
   }
