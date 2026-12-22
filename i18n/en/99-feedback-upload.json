@@ -6,5 +6,19 @@
   "换一段录屏": "Replace the recording",
   "📎 点不动？用备用相册 / 文件通道（图片、视频都能选）": "📎 Button not responding? Use the backup gallery / file picker (photos & videos)",
   "🖼️ ＋ 附图给客户": "🖼️ ＋ Attach images for the customer",
-  "多张截图可逐张点「选截图」添加": "To add multiple screenshots, tap “Upload screenshots / photos” one by one"
+  "多张截图可逐张点「选截图」添加": "To add multiple screenshots, tap “Upload screenshots / photos” one by one",
+  "⏳ 回复较慢，请耐心等": "⏳ Replies are slow, please be patient",
+  "① 你的钱包地址": "① Your wallet address",
+  "② 照片 / 视频": "② Photos / video",
+  "最多 4 张图 + 1 个视频（≤100MB）": "Up to 4 photos + 1 video (≤100MB)",
+  "添加照片或视频": "Add photos or video",
+  "📋 粘贴截图": "📋 Paste screenshot",
+  "③ 问题描述": "③ Describe the problem",
+  "简单说说遇到的问题": "Briefly describe the problem",
+  "🔔 绑定 DeBox 机器人，客服回复会私信你": "🔔 Link the DeBox bot to get support replies by DM",
+  "🔒 请勿填写私钥 / 助记词": "🔒 Never enter your private key / seed phrase",
+  "填好钱包地址后显示你的工单": "Your tickets appear after you enter your wallet address",
+  "请点「添加照片或视频」重新选": "Please tap “Add photos or video” and pick again",
+  "请用上面「添加照片或视频」": "Please use “Add photos or video” above",
+  "请用上面「添加照片或视频」，或者在电脑上按 Ctrl+V": "Please use “Add photos or video” above, or press Ctrl+V on a computer"
 }

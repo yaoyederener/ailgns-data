@@ -23820,3 +23820,6 @@ html.lang-hi body:not(.calc-page) nav.tabs a[data-tab] {
 .fb-rim input[type="file"].up-ov::file-selector-button { opacity: 0; }
 .fb-zone input[type="file"].up-ov::-webkit-file-upload-button,
 .fb-rim input[type="file"].up-ov::-webkit-file-upload-button { opacity: 0; }
+
+/* 📮 工单页 #/feedback：截图 / 录屏合成一个「添加照片或视频」虚线卡片（站长 2026-12-22） */
+.fb-zone .fb-picks.fb-pick1 .fb-pick { flex: 1 1 100%; width: 100%; min-height: 104px; }

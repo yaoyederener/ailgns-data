@@ -88,7 +88,7 @@
       return (!t || t === "application/octet-stream") && !isVidFile(f);
     });
     if (!fs.length) {
-      if (raw.length) say("这个文件不是图片，请从相册选截图（视频请点「选录屏」或「备用通道」）");
+      if (raw.length) say("这个文件不是图片，请点「添加照片或视频」重新选");
       if (onDone) onDone();
       return;
     }
@@ -179,28 +179,26 @@
     if (/feedback\/admin/.test(location.hash)) return admin(rid);
     imgs = []; mineDeep = 1; liveEl().textContent = ""; findLater = 0; mFocus = 0; mineA = ""; mineWant = ""; mineSeq++; findSeq++; // 上一次进这一页留下的状态清干净
     var prefill = ""; try { prefill = sessionStorage.getItem("fb:prefill") || ""; sessionStorage.removeItem("fb:prefill"); } catch (e) {} // 错误弹窗「报给客服」带过来的内容
-    A.app.innerHTML = '<section class="card fb"><div class="card-head"><h2>📮 问题反馈</h2><span class="muted">提交后生成工单，客服挨个处理</span></div>' +
-      '<p class="fb-lead">遇到问题？按下面 3 步填好，<b>一次说清楚</b>，处理最快 👇</p>' +
-      '<div class="fb-slow">⏳ <b>回复会比较慢，请耐心等。</b>你的钱在合约里不会因为等待受影响；进度在下面「我的反馈进度」里看。</div>' +
-      '<label class="fb-l"><b>① 你的钱包地址</b><small>出问题的那个钱包（0x 开头）</small></label>' +
+    A.app.innerHTML = '<section class="card fb"><div class="card-head"><h2>📮 问题反馈</h2><span class="muted">⏳ 回复较慢，请耐心等</span></div>' +
+      '<label class="fb-l"><b>① 你的钱包地址</b></label>' +
       '<div class="fb-row"><input id="fb-a" placeholder="0x…" autocomplete="off" autocapitalize="none" spellcheck="false"><button type="button" class="ghost" id="fb-pa">📋 粘贴</button></div>' +
       /* 站长 2026-12-01 选方案 B：截图和录屏合成一个框——「选截图」照旧（还是只收图片的那个选择器，手机上直接进相册），旁边加「🎬 选录屏」；
          截图缩略图和录屏放在同一排。没选东西时那一排不占地方（以前缩略图那一格借用了「我的反馈进度」卡片的样式，空着也显示一条白框） */
-      '<label class="fb-l"><b>② 截图 / 录屏</b><small>截图最多 4 张：交易记录、报错提示、钱包页面；闪退、卡住这类问题再加 1 段录屏（100MB 以内）</small></label>' +
+      /* 站长 2026-12-22：截图和录屏合成一个「添加照片或视频」虚线卡片。不写 accept（逗号拼接 image/*,video/* 和 multiple 会被安卓钱包吞文件，build.py upload 自检也不允许），
+         选完在 onchange 里按类型分流：图片进 4 张截图格，视频进 1 段录屏格 */
+      '<label class="fb-l"><b>② 照片 / 视频</b><small>最多 4 张图 + 1 个视频（≤100MB）</small></label>' +
       '<div class="fb-zone" id="fb-zone">' +
-        '<div class="fb-picks"><label class="fb-pick up-lb" id="fb-pick"><input type="file" id="fb-f" class="up-ov" accept="image/*"><span class="fb-pk-ico" aria-hidden="true">＋</span><span class="fb-pk-tx"><b>上传截图 / 照片</b><small>点一下，从相册选或拍照</small></span></label><label class="fb-pick fb-vpk up-lb" id="fb-vpick"><input type="file" id="fb-v" class="up-ov" accept="video/*"><span class="fb-pk-ico" aria-hidden="true">🎬</span><span class="fb-pk-tx"><b id="fb-vtxt">添加录屏 / 视频</b><small>闪退、卡住时加 1 段</small></span></label></div>' +
-        '<div class="up-alt"><label class="up-alt-btn"><input type="file" id="fb-any" class="up-ov"><span>📎 点不动？用备用相册 / 文件通道（图片、视频都能选）</span></label></div>' +
+        '<div class="fb-picks fb-pick1"><label class="fb-pick up-lb" id="fb-pick"><input type="file" id="fb-f" class="up-ov"><span class="fb-pk-ico" aria-hidden="true">＋</span><span class="fb-pk-tx"><b>添加照片或视频</b><small>点一下，从相册选或拍照</small></span></label></div>' +
         '<div class="adp-up-nf fb-up-nf" id="fb-up-nf" hidden></div>' +
-        '<p class="fb-hint">📱 弹出菜单后，请点 <b>「照片图库」</b>（安卓点 <b>「相册 / 图库」</b>），多张截图可逐张点「选截图」添加</p>' +
-        '<button type="button" class="ghost fb-pimg" id="fb-pimg">📋 粘贴刚才的截图</button>' +
-        '<small>电脑上截图后，直接按 <b>Ctrl+V</b>（苹果 ⌘+V）就能贴进来，也可以把图片、视频拖到这里</small><div class="fb-media"><div class="fb-th" id="fb-th"></div><div class="fb-vn" id="fb-vn"></div></div></div>' +
-      '<label class="fb-l"><b>③ 遇到了什么问题</b><small>什么时间、在哪个页面、做了什么、提示了什么</small></label>' +
-      '<textarea id="fb-x" rows="5" maxlength="2000" placeholder="例如：今天下午 3 点在借贷页面借款，钱包扣了 1 个 AiLGNS，但我的借贷里查不到订单"></textarea>' +
+        '<button type="button" class="ghost fb-pimg" id="fb-pimg">📋 粘贴截图</button>' +
+        '<div class="fb-media"><div class="fb-th" id="fb-th"></div><div class="fb-vn" id="fb-vn"></div></div></div>' +
+      '<label class="fb-l"><b>③ 问题描述</b></label>' +
+      '<textarea id="fb-x" rows="5" maxlength="2000" placeholder="简单说说遇到的问题"></textarea>' +
       '<div class="fb-urg" id="fb-urg" hidden></div>' + // 🚨 加急：只有站长 / 产品优化员的设备才显示（urgCheck）
       '<button type="button" class="nm-go fb-go" id="fb-go">✅ 提交反馈</button><p class="fb-st" id="fb-st"></p>' +
-      '<div class="fb-dbx"><p>🔔 <b>客服回复第一时间通知你</b>：关注 DeBox 机器人并发送你的钱包地址，工单处理好了机器人会<b>私信</b>你。</p><div id="dbx-slot"></div></div>' +
-      '<p class="muted fb-safe">🔒 我们<b>绝不会</b>向你要私钥、助记词或密码；任何人找你要，都是骗子。</p></section>' +
-      '<section class="card"><div class="card-head"><h2>🧾 我的反馈进度</h2><span class="muted">按钱包地址查</span></div>' + findForm("fb-mf", "输入你的工单号，如 402", "在我的工单里按工单号找", true) + '<div id="fb-mmsg"></div><div id="fb-mfound"></div><div id="fb-mine"><p class="muted">填好钱包地址后，这里显示你提交过的反馈和客服回复</p></div></section>';
+      '<div class="fb-dbx"><p>🔔 绑定 DeBox 机器人，客服回复会私信你</p><div id="dbx-slot"></div></div>' +
+      '<p class="muted fb-safe">🔒 请勿填写私钥 / 助记词</p></section>' +
+      '<section class="card"><div class="card-head"><h2>🧾 我的反馈进度</h2></div>' + findForm("fb-mf", "输入你的工单号，如 402", "在我的工单里按工单号找", true) + '<div id="fb-mmsg"></div><div id="fb-mfound"></div><div id="fb-mine"><p class="muted">填好钱包地址后显示你的工单</p></div></section>';
     var mf = document.getElementById("fb-mf"); if (mf) mf.onsubmit = function (e) { e.preventDefault(); mineFind(); };
     // 客服窗口带来的图片 / 视频（站长 2026-12-22）：放进本页原有的截图 / 录屏，提交仍走同一个 /api/feedback 工单存储
     try { var ca = window.AIL_CHAT_ATTACH; if (ca) { window.AIL_CHAT_ATTACH = null; var ci = (ca.imgs || []).filter(function (u) { return typeof u === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(u); }).slice(0, 4); if (ci.length) { imgs = ci; thumbs(); } if (ca.video) takeVid(ca.video); } } catch (e) {}
@@ -214,14 +212,14 @@
       if (!navigator.clipboard || !navigator.clipboard.readText) return say("请长按输入框，选「粘贴」");
       navigator.clipboard.readText().then(function (t) { var m = String(t).match(/0x[0-9a-fA-F]{40}/); if (m) { inp.value = m[0].toLowerCase(); mine(inp.value); urgCheck(); say(""); } else say("剪贴板里没有钱包地址，请先在钱包里复制地址"); }, function () { say("请长按输入框，选「粘贴」"); });
     };
-    var f = document.getElementById("fb-f"), anyIn = document.getElementById("fb-any"), nfBox = document.getElementById("fb-up-nf");
+    var f = document.getElementById("fb-f"), anyIn = null, nfBox = document.getElementById("fb-up-nf");
     var upPend = null;
     function clearUpPend() { if (upPend) { clearTimeout(upPend.k); upPend = null; } }
     function hideNf() { if (nfBox) { nfBox.hidden = true; nfBox.innerHTML = ""; } }
     function showNf() {
       if (!nfBox || !document.contains(nfBox)) return;
       nfBox.hidden = false;
-      nfBox.innerHTML = '<b>没收到你选的文件？</b><p>部分安卓钱包内置浏览器会拦住相册回传：请点上面「备用相册/文件通道」，或者复制本页链接到手机自带浏览器 / OKX 钱包打开。</p><button type="button" class="adp-nf-cp" id="fb-nf-cp">📋 复制本页链接，去手机浏览器打开</button>';
+      nfBox.innerHTML = '<b>没收到你选的文件？</b><p>部分安卓钱包内置浏览器会拦住相册回传：请再点一次「添加照片或视频」，或者复制本页链接到手机自带浏览器 / OKX 钱包打开。</p><button type="button" class="adp-nf-cp" id="fb-nf-cp">📋 复制本页链接，去手机浏览器打开</button>';
       var cp = document.getElementById("fb-nf-cp");
       if (cp) cp.onclick = function () {
         var url = location.origin + "/#/feedback";
@@ -244,22 +242,23 @@
     }
     if (f) {
       f.onclick = function () { armUpPend(f); };
-      f.onchange = function () {
+      f.onchange = function () { // 站长 2026-12-22：一个入口，图片进截图格、视频进录屏格（先图后视频或先视频后图都行）
         clearUpPend(); hideNf();
         var list = Array.prototype.slice.call(f.files || []);
-        var v = list.filter(isVidFile)[0];
-        if (v && !list.some(isImgFile)) { takeVid(v); return; }
-        addFiles(list, function () { try { f.value = ""; } catch (e) {} });
+        var vids = list.filter(isVidFile), ims = list.filter(function (x) { return !isVidFile(x); });
+        var clr = function () { try { f.value = ""; } catch (e) {} };
+        if (vids.length) takeVid(vids[0]);
+        if (ims.length) addFiles(ims, clr); else clr();
       };
     }
     document.getElementById("fb-pimg").onclick = function () {
-      if (!navigator.clipboard || !navigator.clipboard.read) return say("这个浏览器不支持一键粘贴图片，请用上面「选截图」");
+      if (!navigator.clipboard || !navigator.clipboard.read) return say("这个浏览器不支持一键粘贴图片，请用上面「添加照片或视频」");
       navigator.clipboard.read().then(function (items) {
         var ps = [];
         items.forEach(function (it) { it.types.forEach(function (ty) { if (/^image\//.test(ty)) ps.push(it.getType(ty).then(function (bl) { return new File([bl], "paste", { type: ty }); })); }); });
         if (!ps.length) return say("剪贴板里没有图片，请先截图或复制图片");
         Promise.all(ps).then(addFiles);
-      }, function () { say("请用上面「选截图」，或者在电脑上按 Ctrl+V"); });
+      }, function () { say("请用上面「添加照片或视频」，或者在电脑上按 Ctrl+V"); });
     };
     var z = document.getElementById("fb-zone");
     z.ondragover = function (e) { e.preventDefault(); z.classList.add("drag"); };
@@ -280,13 +279,12 @@
       });
     }
     // 视频：只收 1 个，先记在页面上，工单建好以后单独传（站长 2026-11-17）
-    var vid = null, vIn = document.getElementById("fb-v"), vTxt = document.getElementById("fb-vtxt"), vN = document.getElementById("fb-vn");
-    function clearVidInputs() { try { if (vIn) vIn.value = ""; } catch (e) {} try { if (anyIn) anyIn.value = ""; } catch (e) {} }
+    var vid = null, vIn = null, vTxt = document.getElementById("fb-vtxt"), vN = document.getElementById("fb-vn");
+    function clearVidInputs() { try { if (f) f.value = ""; } catch (e) {} }
     function vShow() { // 选好的录屏：和截图缩略图排在同一排，一格「▶ 录屏 · 38 MB」，右上角 ✕ 不传了
       if (!vN) return;
       vN.innerHTML = vid ? '<div class="fb-t fb-vt" title="' + esc(vid.name || "录屏") + '"><span class="fb-vp" aria-hidden="true">▶</span><span class="fb-vs">录屏 · ' + Math.max(1, Math.round(vid.size / 1048576)) + ' MB</span><button type="button" id="fb-vrm" aria-label="不传这个录屏">✕</button></div>' : "";
       var rm = document.getElementById("fb-vrm"); if (rm) rm.onclick = function () { vid = null; clearVidInputs(); vShow(); };
-      if (vTxt) vTxt.textContent = vid ? "换一段录屏" : "添加录屏 / 视频";
       var zz = document.getElementById("fb-zone"); if (zz) zz.classList.toggle("hasv", !!vid);
     }
     function takeVid(f) {
@@ -296,20 +294,6 @@
       if (!ok) return say("这个文件不是视频，请选手机里的录屏 / 视频");
       if (f.size > 100 * 1024 * 1024) return say("视频太大了（" + Math.round(f.size / 1048576) + " MB，最多 100 MB）。请录短一点，或者用手机自带的「录屏」（比用另一台手机拍小很多）");
       vid = f; vShow(); say("");
-    }
-    if (vIn) {
-      vIn.onclick = function () { armUpPend(vIn); };
-      vIn.onchange = function () { clearUpPend(); hideNf(); var f1 = vIn.files && vIn.files[0]; takeVid(f1); };
-    }
-    if (anyIn) {
-      anyIn.onclick = function () { armUpPend(anyIn); };
-      anyIn.onchange = function () {
-        clearUpPend(); hideNf();
-        var list = Array.prototype.slice.call(anyIn.files || []), f1 = list[0];
-        if (!f1) return;
-        if (isVidFile(f1)) { takeVid(f1); return; }
-        addFiles([f1], function () { try { anyIn.value = ""; } catch (e) {} });
-      };
     }
     var go = document.getElementById("fb-go");
     go.onclick = function () {
