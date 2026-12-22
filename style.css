@@ -14778,6 +14778,18 @@ html.night .cnh { --cnh-card-bg: rgba(24, 19, 48, .92); --cnh-card-bd: rgba(167,
 .cnh-bridge-tip a { color: #6d28d9; font-weight: 800; text-decoration: none; }
 
 .cnh-fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; width: 100%; min-width: 0; }
+.cnh-fg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; min-width: 0; }
+.cnh-field-warn { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 8px 11px; border-radius: 10px; font-size: 12.5px; font-weight: 700; line-height: 1.5; }
+.cnh-field-warn[hidden] { display: none; }
+.cnh-field-warn.err { background: #fff1f2; border: 1px solid #fda4af; color: #9f1239; }
+.cnh-field-warn.warn { background: #fff7eb; border: 1px solid #f3d5a5; color: #92520c; }
+.cnh-trad-fix { min-height: 36px; padding: 5px 12px; font-size: 12.5px; }
+.cnh-act.is-rej { border-color: #fda4af; background: linear-gradient(180deg, #fff5f5 0%, #ffffff 55%); }
+.cnh-reject-bar { padding: 12px 13px; border-radius: 12px; background: #fff7eb; border: 1.5px solid #f59e0b; color: #78350f; display: grid; gap: 8px; font-size: 13px; line-height: 1.55; }
+.cnh-reject-t { font-size: 13.5px; color: #9a3412; }
+.cnh-reject-bar p { margin: 0; }
+.cnh-reject-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.cnh-reject-acts a { text-decoration: none; display: inline-flex; align-items: center; min-height: 40px; }
 .cnh-f2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; width: 100%; min-width: 0; }
 .cnh-fields label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 14px; font-weight: 700; color: #3b2569; min-width: 0; }
 .cnh-fields label i { font-style: normal; color: #dc2626; }
@@ -15076,6 +15088,11 @@ html.night .cnh-smart-box textarea { background: rgba(18, 14, 38, .9); border-co
 html.night .cnh-pin { background: rgba(46, 16, 101, .75); border-color: rgba(167, 139, 250, .38); color: #e9d5ff; }
 html.night .cnh-smart-msg.ok { background: rgba(6, 78, 59, .4); border-color: rgba(52, 211, 153, .45); color: #a7f3d0; }
 html.night .cnh-smart-msg.warn { background: rgba(120, 53, 15, .36); border-color: rgba(251, 191, 36, .45); color: #fde68a; }
+html.night .cnh-field-warn.err { background: rgba(136, 19, 55, .36); border-color: rgba(251, 113, 133, .52); color: #fecdd3; }
+html.night .cnh-field-warn.warn { background: rgba(120, 53, 15, .36); border-color: rgba(251, 191, 36, .48); color: #fde68a; }
+html.night .cnh-act.is-rej { border-color: rgba(251, 113, 133, .55); background: linear-gradient(180deg, rgba(136, 19, 55, .28) 0%, rgba(24, 19, 48, .94) 65%); }
+html.night .cnh-reject-bar { background: rgba(120, 53, 15, .34); border-color: rgba(251, 191, 36, .52); color: #fde68a; }
+html.night .cnh-reject-t { color: #fef3c7; }
 html.night .cnh-usps { box-shadow: none; }
 html.night .cnh-usp { border-color: rgba(251, 191, 36, .2); }
 html.night .cnh-usp-ico { background: rgba(251, 191, 36, .14); border-color: rgba(251, 191, 36, .32); }

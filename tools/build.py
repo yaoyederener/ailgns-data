@@ -50,7 +50,7 @@ GROUPS = {
     "helix":    ["turbine.js", "power.js", "earn.js", "lpmatch.js"],
     "bridge":   ["usdt.js", "gale.js"],
     "lucky":    ["lucky.js"],
-    "cnh":      ["cnh.js"],
+    "cnh":      ["cnh-guard.js", "cnh.js"],
     "promo":    ["airdrop.js", "bonus.js", "posters.js", "tutorial.js", "weekly.js"],
     "viptools": ["calc.js", "funds.js", "square.js", "fast.js", "cover.js", "chart.js", "rpcpage.js", "ainews.js"],
     "admin":    ["trades.js", "arb.js", "updates.js", "orders.js", "med.js", "partner.js", "growth.js", "ops.js", "offramp.js", "teahouse.js", "rescue.js"],
@@ -91,11 +91,18 @@ def wrap(f):
 def syntax_check():
     """服务端 lib/ 和 functions/ 过一遍 JS 语法（esprima，纯 Python）。2026-11-09 事故：一行注释吞掉大括号，
     Cloudflare 编译 Functions 失败、自动重跑旧构建把生产顶回早上的版本。esprima 不认 BigInt 字面量（123n），检查前先把 n 后缀去掉。"""
+    import glob, re
+    # 🛡️ 无论是否安装 esprima，始终核验前后端出金收款防错表（cnh-guard.js 与 lib/cnh-guard.js）严格一致
+    g_fe, g_be = read("cnh-guard.js"), read("lib/cnh-guard.js")
+    m_ft, m_fs = re.search(r'const TRAD_S = "([^"]+)";', g_fe), re.search(r'const SIMP_S = "([^"]+)";', g_fe)
+    m_bt, m_bs = re.search(r'const TRAD_S = "([^"]+)";', g_be), re.search(r'const SIMP_S = "([^"]+)";', g_be)
+    if not (m_ft and m_fs and m_bt and m_bs) or m_ft.group(1) != m_bt.group(1) or m_fs.group(1) != m_bs.group(1) or len(m_ft.group(1)) != len(m_fs.group(1)):
+        sys.exit("❌ cnh-guard.js 与 lib/cnh-guard.js 繁简映射表不一致或长度不匹配！")
+    print("cnh-guard ok: 前后端繁简映射 %d 对严格一致" % len(m_ft.group(1)))
     try:
         import esprima
     except ImportError:
         print("（没装 esprima，跳过语法检查：pip3 install --user esprima）"); return
-    import glob, re
     bad = []
     for f in sorted(glob.glob("lib/*.js") + glob.glob("functions/**/*.js", recursive=True)):
         src = re.sub(r"\b(0[xX][0-9a-fA-F]+|\d+)n\b", r"\1", read(f))  # 十进制 / 十六进制 BigInt 都去掉 n

@@ -49,7 +49,7 @@ def icu(lines):
 
 def corpus():
     runs = set(WORDS) | set(FIX)
-    files = [f for f in glob.glob("*.js") + glob.glob("lib/*.js") + glob.glob("functions/api/*.js") + ["index.src.html", "app.html"] if os.path.exists(f) and not f.startswith("lang-")]
+    files = [f for f in glob.glob("*.js") + glob.glob("lib/*.js") + glob.glob("functions/api/*.js") + ["index.src.html", "app.html"] if os.path.exists(f) and not f.startswith("lang-") and os.path.basename(f) != "cnh-guard.js"]
     for f in files:
         runs |= set(CJK.findall(open(f, encoding="utf-8", errors="ignore").read()))
     return sorted(runs)
