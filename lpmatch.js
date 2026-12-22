@@ -7457,9 +7457,21 @@
         "</div>"
       : "";
     var prepReinvHtml = prepReinvList.length
-      ? '<div class="lm-m-note bad lm-mt8">⚠️ <b>检测到 ' + prepReinvList.length + ' 笔中断的准备态复投单（prepared）</b>（已自动冻结防重复领取，请点右侧一键对账修复）：' +
+      ? '<div class="lm-m-note bad lm-mt8" id="lm-prep-reinv-box">⚠️ <b>检测到 ' + prepReinvList.length + ' 笔未完成落账的复投单</b>（已自动隔离保护，请点右侧一键修复）：' +
           prepReinvList.map(function (pr) {
-            return '<div class="lm-aud-txrow warn"><span><b>' + esc(pr.payoutId) + '</b> · ' + esc(A.short(pr.user || "")) + ' · ' + esc(pr.amt || "") + ' AiLGNS</span><span class="lm-rf-btns"><button type="button" class="lm-mini-btn hi" data-recreinv="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>✅ 核验完成入池</button><button type="button" class="lm-mini-btn" data-recreinv-rej="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>↩️ 回滚恢复可领</button></span></div>';
+            var stTag = pr.subState === "paid"
+              ? " · 权威已核销（份额待激活入池）"
+              : (pr.subState === "rejected_overdraft"
+                  ? " · 透支已作废（待清理占位）"
+                  : (pr.subState === "prepared" ? " · 准备态待核验" : " · 状态待刷新核查（" + String(pr.subState || "unknown") + "）"));
+            var btns = pr.subState === "paid"
+              ? '<button type="button" class="lm-mini-btn hi" data-recreinv="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>✅ 一键激活入池</button>'
+              : (pr.subState === "rejected_overdraft"
+                  ? '<button type="button" class="lm-mini-btn" data-recreinv="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>🧹 清理残留占位</button>'
+                  : (pr.subState === "prepared"
+                      ? '<button type="button" class="lm-mini-btn hi" data-recreinv="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>✅ 核验完成入池</button><button type="button" class="lm-mini-btn" data-recreinv-rej="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>↩️ 回滚恢复可领</button>'
+                      : '<button type="button" class="lm-mini-btn hi" data-recreinv="' + esc(pr.payoutId) + '"' + (busy ? " disabled" : "") + '>🔍 尝试核验同步</button>'));
+            return '<div class="lm-aud-txrow warn"><span><b>' + esc(pr.payoutId) + '</b> · ' + esc(A.short(pr.user || "")) + ' · ' + esc(pr.amt || "") + ' AiLGNS' + esc(stTag) + '</span><span class="lm-rf-btns">' + btns + '</span></div>';
           }).join("") +
         "</div>"
       : "";
@@ -7528,7 +7540,9 @@
         ? '<div class="lm-wiz-hero danger"><div class="lm-wh-tag">🚨 紧急优先 · 防断网重复发币保护</div><b>先核销刚才已广播到链上的交易（绝不要重发！）</b><p>请直接点下方红色框里的「🔗 一键核销（绝不重发）」补记完成，再做校准或后续步骤。</p></div>'
         : hasPendingResync
           ? '<div class="lm-wiz-hero danger"><div class="lm-wh-tag">🚨 最高优先 · 历史分账精准校准</div><b>先点下方「一键冲正分账（' + esc(resyncCands[0].id) + '）」，再发放分红</b><p>已自动锁止分红领取与打款，校准后立即恢复正常发放。</p></div>'
-          : activeStep
+          : prepReinvList.length > 0
+            ? '<div class="lm-wiz-hero danger"><div class="lm-wh-tag">🚨 优先恢复 · 复投份额待落账</div><b>检测到 ' + prepReinvList.length + ' 笔待激活/待核验复投单，请先点下方红色框内按钮一键修复</b><p>权威账本已防重保护，点击「✅ 一键激活入池」即可原地补齐份额表与账本索引。</p></div>'
+            : activeStep
             ? '<div class="lm-wiz-hero active">' +
                 '<div class="lm-wh-body"><b>' + esc(activeStep.heroTitle || activeStep.title) + '</b><p>' + (activeStep.heroSub || activeStep.sub) + "</p></div>" +
                 '<button type="button" class="en-go lm-wiz-cta" data-wizact="' + esc(activeStep.act) + '" data-wizbid="' + esc(activeStep.bid || "") + '"' + (busy ? " disabled" : "") + ">" + esc(activeStep.cta) + "</button>" +

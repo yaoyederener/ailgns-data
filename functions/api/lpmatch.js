@@ -2107,6 +2107,37 @@ async function mergePayoutsFreshAndPut(kv, updatedPayouts, extraNewPayouts) {
   return merged;
 }
 
+// 注意：逐笔独立键 K_PAY_STATE:<payoutId> 是真正单笔不可互相覆盖的权威数据源；
+// K_PAY_LEDGER 是派生的全站打款索引缓存，写入前强制重读合并并保留已有终态标记（如 reinvestClosed），最大限度缩短 RMW 窗口。
+async function mergePayLedgerFreshAndPut(kv, recList) {
+  const list = Array.isArray(recList) ? recList.filter((r) => r && r.payoutId) : [];
+  if (!kv || !list.length) return null;
+  const freshLed = await loadPayLedgerStrict(kv);
+  if (!freshLed.ok) throw new Error(freshLed.error || "读取打款账本索引失败");
+  const byPayout = (freshLed.byPayout && typeof freshLed.byPayout === "object") ? { ...freshLed.byPayout } : {};
+  const recent = Array.isArray(freshLed.recent) ? freshLed.recent.slice() : [];
+  for (const rec of list) {
+    const prev = byPayout[rec.payoutId];
+    const mergedRec = (prev && typeof prev === "object")
+      ? {
+          ...prev,
+          ...rec,
+          ...(prev.reinvestClosed ? { reinvestClosed: true } : {}),
+          ...(prev.closedAt && !rec.closedAt ? { closedAt: prev.closedAt } : {}),
+          ...(prev.closedReason && !rec.closedReason ? { closedReason: prev.closedReason } : {}),
+          ...(prev.committedAt && !rec.committedAt ? { committedAt: prev.committedAt } : {})
+        }
+      : rec;
+    byPayout[rec.payoutId] = mergedRec;
+    const idx = recent.findIndex((x) => x && x.payoutId === rec.payoutId);
+    if (idx >= 0) recent[idx] = mergedRec;
+    else recent.unshift(mergedRec);
+  }
+  const nextLed = { byPayout, recent: recent.slice(0, 1000) };
+  await kv.put(K_PAY_LEDGER, JSON.stringify(nextLed));
+  return nextLed;
+}
+
 function buildRecordedOutWeiByTxTo(entries, payouts, rfLedger, payLedger) {
   const map = {};
   const add = (tx, tok, to, w) => {
@@ -6715,8 +6746,11 @@ export async function onRequestGet({ request, env, waitUntil }) {
   // 永久防重账本对账（业务账表只读内存视图，不回写覆写并发写入）
   const recRes = reconcileEntriesWithRefundLedger(entries, rfLedger);
   entries = recRes.entries;
+  const rawReinvPendingEntries = entries.filter((e) => e && e.status === "reinvest_pending");
+  // 将 reinvest_pending 的复投单号置顶优先读取，避免被 200 条上限截断误标为 missing_state
   const reqPayIdsForRead = kv
     ? [...new Set([
+        ...rawReinvPendingEntries.map((e) => String(e.reinvestId || "")).filter(Boolean),
         ...payouts.filter((p) => p && p.status === "requested").map((p) => p.id),
         ...reqPayIdsMeta
       ].filter(Boolean))].slice(0, 200)
@@ -6895,9 +6929,38 @@ export async function onRequestGet({ request, env, waitUntil }) {
       activeExitOps = vals.filter((x) => x && typeof x === "object" && x.status && x.status !== "committed");
     }
     resp.activeExitOps = activeExitOps;
-    resp.preparedReinvests = Object.values((payStatesRead.ok && payStatesRead.map) || {})
-      .filter((s) => s && s.kind === "reinvest" && s.state === "prepared")
-      .map((s) => ({ payoutId: s.payoutId, entryId: s.entryId, to: s.to, user: low(s.to || ""), amt: s.paidAmt, at: s.at }));
+    const prepReinvMap = new Map();
+    for (const s of Object.values((payStatesRead.ok && payStatesRead.map) || {})) {
+      if (s && s.kind === "reinvest" && s.state === "prepared" && s.payoutId) {
+        prepReinvMap.set(String(s.payoutId), {
+          payoutId: s.payoutId,
+          entryId: s.entryId,
+          to: s.to,
+          user: low(s.to || ""),
+          amt: s.paidAmt,
+          at: s.at,
+          subState: "prepared"
+        });
+      }
+    }
+    for (const e of rawReinvPendingEntries) {
+      const pid = String(e.reinvestId || "").trim();
+      if (!pid || prepReinvMap.has(pid)) continue;
+      const stRec = (payStatesRead.ok && payStatesRead.map) ? payStatesRead.map[pid] : null;
+      const subSt = !payStatesRead.ok
+        ? "read_error"
+        : ((stRec && typeof stRec === "object" && stRec.state) ? String(stRec.state) : "missing_state");
+      prepReinvMap.set(pid, {
+        payoutId: pid,
+        entryId: e.id,
+        to: e.user,
+        user: low(e.user || ""),
+        amt: (stRec && stRec.paidAmt !== undefined) ? stRec.paidAmt : e.amtNum,
+        at: (stRec && stRec.at) || e.depositAt || 0,
+        subState: subSt
+      });
+    }
+    resp.preparedReinvests = Array.from(prepReinvMap.values());
     const activeResyncRec = kv ? await kv.get(K_RESYNC_ACTIVE, "json").catch(() => null) : null;
     const rcList = settles
       .filter((s) => s && s.poolId === "all" && !s.resynced && Number(s.v || 0) < 5 && isTx(s.unlockTx))
@@ -7815,11 +7878,21 @@ async function handleReinvestClaim(env, kv, cfg, b) {
         payLedR.recent.unshift(doneRec);
         if (payLedR.recent.length > 1000) payLedR.recent = payLedR.recent.slice(0, 1000);
       }
+      // 先补派生索引与打款表，再原地激活份额（保证任一步失败均可安全重入重试，不陷入已激活却缺账本的死状态）
       await Promise.all([
-        mergeEntriesFreshAndPut(kv, [], [], { batches: batchesR, chain: chainR, cfg, opts: rebOptsR0 }, { activateEntryIds: [entryFinal.id], pendingExitEntryIds: obR0.ok ? obR0.pendingExitEntryIds : null }).catch((e) => { syncFailsR.push("activate:" + ((e && e.message) || e)); }),
-        kv.put(K_PAY_LEDGER, JSON.stringify({ byPayout: payLedR.byPayout, recent: payLedR.recent })).catch((e) => { syncFailsR.push("ledger:" + ((e && e.message) || e)); }),
+        mergePayLedgerFreshAndPut(kv, [doneRec]).catch((e) => { syncFailsR.push("ledger:" + ((e && e.message) || e)); }),
         mergePayoutsFreshAndPut(kv, [py], [py]).catch((e) => { syncFailsR.push("payouts:" + ((e && e.message) || e)); })
       ]);
+      if (!syncFailsR.length) {
+        await mergeEntriesFreshAndPut(kv, [], [], { batches: batchesR, chain: chainR, cfg, opts: rebOptsR0 }, { activateEntryIds: [entryFinal.id], pendingExitEntryIds: obR0.ok ? obR0.pendingExitEntryIds : null }).then((mr) => {
+          const listMr = (mr && Array.isArray(mr.entries)) ? mr.entries : [];
+          const stillPend = listMr.some((x) => x && (x.id === entryFinal.id || String(x.reinvestId || "") === String(doneRec.payoutId || "")) && x.status === "reinvest_pending");
+          const hasLive = listMr.some((x) => x && (x.id === entryFinal.id || x.rootEntryId === entryFinal.id || String(x.reinvestId || "") === String(doneRec.payoutId || "")) && x.status !== "reinvest_pending" && x.status !== "refunded" && x.status !== "exited" && x.status !== "voided");
+          if (stillPend || !hasLive) {
+            syncFailsR.push("activate:entry_not_activated");
+          }
+        }).catch((e) => { syncFailsR.push("activate:" + ((e && e.message) || e)); });
+      }
       if (syncFailsR.length) {
         return J({ ok: false, partialSync: true, ledgerCommitted: true, entry: entryFinal, payout: py, error: "⚠️ 复投权威记录已提交，但派生同步仍有部分超时（" + syncFailsR.join("; ") + "），请再试一次完成同步！" }, 503);
       }
@@ -8055,15 +8128,25 @@ async function handleReinvestClaim(env, kv, cfg, b) {
     payLedRes.recent.unshift(doneRec);
     if (payLedRes.recent.length > 1000) payLedRes.recent = payLedRes.recent.slice(0, 1000);
 
-    // 4) 权威 paid 落盘后激活份额 reinvest_pending -> queued + 同步 K_PAY_LEDGER + K_PAYOUTS
+    // 4) 权威 paid 落盘后：先写派生账本与打款表，成功后原地激活 reinvest_pending -> queued（确保部分失败时原行仍可重入自愈）
     let finalEntries = entries;
     const obRv = await loadPendingVaultObligationsStrict(kv, payouts, { allowDegradedRebalance: true });
     const rebOptsRv = buildRebalanceOpts(obRv.ok ? obRv.payouts : payouts, rfLedRes, { ...((obRv.ok && obRv.prepStatesMap) || {}), ...(stRes.map || {}) }, 0n, { balanceUnavailable: !obRv.ok || obRv.balanceUnavailable });
     await Promise.all([
-      mergeEntriesFreshAndPut(kv, [], [], { batches, chain, cfg, opts: rebOptsRv }, { activateEntryIds: [entryBase.id], pendingExitEntryIds: obRv.ok ? obRv.pendingExitEntryIds : null }).then((mr) => { if (mr && mr.entries) finalEntries = mr.entries; }).catch((e) => { syncFails.push("activate:" + ((e && e.message) || e)); }),
-      kv.put(K_PAY_LEDGER, JSON.stringify({ byPayout: payLedRes.byPayout, recent: payLedRes.recent })).catch((e) => { syncFails.push("ledger:" + ((e && e.message) || e)); }),
+      mergePayLedgerFreshAndPut(kv, [doneRec]).catch((e) => { syncFails.push("ledger:" + ((e && e.message) || e)); }),
       mergePayoutsFreshAndPut(kv, [py], [py]).catch((e) => { syncFails.push("payouts:" + ((e && e.message) || e)); })
     ]);
+    if (!syncFails.length) {
+      await mergeEntriesFreshAndPut(kv, [], [], { batches, chain, cfg, opts: rebOptsRv }, { activateEntryIds: [entryBase.id], pendingExitEntryIds: obRv.ok ? obRv.pendingExitEntryIds : null }).then((mr) => {
+        if (mr && Array.isArray(mr.entries)) finalEntries = mr.entries;
+        const listMr = (mr && Array.isArray(mr.entries)) ? mr.entries : [];
+        const stillPend = listMr.some((x) => x && (x.id === entryBase.id || String(x.reinvestId || "") === String(py.id || "")) && x.status === "reinvest_pending");
+        const hasLive = listMr.some((x) => x && (x.id === entryBase.id || x.rootEntryId === entryBase.id || String(x.reinvestId || "") === String(py.id || "")) && x.status !== "reinvest_pending" && x.status !== "refunded" && x.status !== "exited" && x.status !== "voided");
+        if (stillPend || !hasLive) {
+          syncFails.push("activate:entry_not_activated");
+        }
+      }).catch((e) => { syncFails.push("activate:" + ((e && e.message) || e)); });
+    }
     if (syncFails.length) {
       return J({
         ok: false,
@@ -9703,10 +9786,12 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       ]);
       return J({ ok: true, state: "rejected_overdraft", payoutId });
     }
-    // Fable W4 + Astra B12：严禁对已 paid 或非 prepared 状态的复投单执行准备态修复，杜绝复活已退/已裁剪本金份额！
-    if (rec.state !== "prepared") {
-      return J({ ok: false, code: "NOT_PREPARED", state: rec.state, error: "🚨 该复投单当前状态为 " + rec.state + "（非准备态 prepared），禁止通过准备态修复接口重写或重新插入份额！" }, 409);
+    // Fable W4 + Astra B12：严禁对非 prepared/paid 状态的复投单复活已退/已裁剪本金份额！
+    // 若权威状态已是 paid，仅允许对 K_ENTRIES 中仍然在表且处于 reinvest_pending 的同一份额执行「原地激活（不插入新行）」并补齐派生索引！
+    if (rec.state !== "prepared" && rec.state !== "paid") {
+      return J({ ok: false, code: "NOT_PREPARED", state: rec.state, error: "🚨 该复投单当前状态为 " + rec.state + "（非准备态），禁止通过修复接口重写或重新插入份额！" }, 409);
     }
+    const isPaidPendingHeal = rec.state === "paid";
     const uAddr = low(rec.to);
     const needM = toBi(rec.paidWei || 0n) / (10n ** 12n);
     const entriesNow = reconcileEntriesWithRefundLedger(enR.data, rfLed).entries;
@@ -9723,8 +9808,52 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         appliedM += (toMicro(pv) || 0n);
       }
     }
+    const rawMatches = enR.data.filter((e) => e && (e.id === rec.entryId || e.rootEntryId === rec.entryId || String(e.reinvestId || "") === payoutId));
+    const rawTargetEn = rawMatches.length === 1 ? rawMatches[0] : null;
     const targetEn = entriesNow.find((e) => e && (e.id === rec.entryId || String(e.reinvestId || "") === payoutId));
-    if (rec.state === "prepared") {
+    const ledgerPrevRec = (payLed.byPayout && typeof payLed.byPayout === "object") ? payLed.byPayout[payoutId] : null;
+    let isPaidIndexBackfillOnly = false;
+    if (isPaidPendingHeal) {
+      if (rejectIfUnapplied) {
+        return J({ ok: false, code: "CANNOT_REJECT_PAID", state: "paid", error: "🚨 该复投单权威状态已是 paid，严禁回滚作废，请点「✅ 一键激活入池」原地激活！" }, 409);
+      }
+      if (rec.reinvestClosed || (ledgerPrevRec && ledgerPrevRec.reinvestClosed)) {
+        return J({ ok: false, code: "REINVEST_CLOSED", state: "paid", error: "🚨 该复投单已关闭（reinvestClosed），禁止原地激活！" }, 409);
+      }
+      if (toBi(rec.shortfallMicro || 0n) > 0n || toBi(rec.dustWei || 0n) > 0n) {
+        return J({ ok: false, code: "REINVEST_HAS_SHORTFALL", state: "paid", error: "🚨 该复投单存在未分配差额或尾差，已拦截禁止自动激活！" }, 409);
+      }
+      const hasLiveQueuedOnly = Boolean(
+        rawMatches.length >= 1 &&
+        rawMatches.every((x) => x && x.status !== "reinvest_pending" && x.status !== "refunded" && x.status !== "exited" && x.status !== "voided" && low(x.user) === uAddr && !x.returnTx && !x.exitedAt && !(rfLed.byEntry && rfLed.byEntry[x.id])) &&
+        (!ledgerPrevRec || !pyR.data.some((p) => p && p.id === payoutId && p.status === "paid"))
+      );
+      if (hasLiveQueuedOnly) {
+        isPaidIndexBackfillOnly = true;
+      } else {
+        if (rawMatches.length !== 1 || !rawTargetEn || !targetEn || rawTargetEn.status !== "reinvest_pending" || targetEn.status !== "reinvest_pending") {
+          return J({ ok: false, code: "NOT_PREPARED", state: rec.state, error: "🚨 该复投单当前状态为 paid 且份额表中不存在唯一待激活的 reinvest_pending 原行，严禁复活或重新插入份额！" }, 409);
+        }
+        if (
+          rawTargetEn.id !== rec.entryId ||
+          String(rawTargetEn.reinvestId || "") !== payoutId ||
+          low(rawTargetEn.user) !== uAddr ||
+          String(rawTargetEn.amtWei || "") !== String(rec.paidWei || "") ||
+          Boolean(rfLed.byEntry && rfLed.byEntry[rawTargetEn.id]) ||
+          Boolean(rawTargetEn.returnTx || rawTargetEn.exitedAt)
+        ) {
+          return J({ ok: false, code: "PAID_REINVEST_MISMATCH", state: "paid", error: "🚨 该复投单原行与权威 paid 记录身份/金额/终态校验不一致，已拦截！" }, 409);
+        }
+      }
+      if (hasShortfall || needM <= 0n || appliedM !== needM) {
+        return J({ ok: false, code: "PARTIAL_REINVEST_CONFLICT", appliedMicro: appliedM.toString(), needMicro: needM.toString(), error: "🚨 该已提交复投单在份额表中的分红实扣额与权威金额不完全一致，已拦截禁止激活！" }, 409);
+      }
+      const chkPaidRec = reconcileWithPayLedger(enR.data, pyR.data, payLed, { [payoutId]: rec }, rfLed);
+      const hitConf = (chkPaidRec.conflicts || []).find((c) => c && (c.payoutId === payoutId || c.entryId === rec.entryId));
+      if (hitConf) {
+        return J({ ok: false, code: hitConf.code || "REINVEST_CONFLICT", error: "🚨 复投对账检测到账本冲突（" + (hitConf.code || "CONFLICT") + "），已拦截禁止自动激活！" }, 409);
+      }
+    } else {
       if (hasShortfall || (appliedM > 0n && appliedM < needM)) {
         return J({ ok: false, code: "PARTIAL_REINVEST_CONFLICT", appliedMicro: appliedM.toString(), needMicro: needM.toString(), error: "🚨 该准备态复投单仅部分扣账或存在差额，已拦截禁止自动晋升，请人工对账！" }, 409);
       }
@@ -9743,9 +9872,15 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
         return J({ ok: false, code: "MISSING_REINVEST_ENTRY", error: "🚨 该准备态复投单虽已扣账，但目标份额不在份额表中，请人工核对后再晋升！" }, 409);
       }
     }
-    const entryFinal = { ...(rec.reinvestEntry || targetEn), status: "queued" };
-    const doneRec = { ...rec, state: "paid", reinvestEntry: entryFinal, committedAt: rec.committedAt || Date.now(), reconciledBy: auth.by };
-    await kv.put(K_PAY_STATE + payoutId, JSON.stringify(doneRec));
+    const entryFinal = isPaidPendingHeal
+      ? (rawTargetEn ? { ...rawTargetEn, status: "queued" } : { id: rec.entryId, status: "queued" })
+      : { ...(rec.reinvestEntry || targetEn), status: "queued" };
+    const doneRec = isPaidPendingHeal
+      ? rec
+      : { ...rec, state: "paid", reinvestEntry: entryFinal, committedAt: rec.committedAt || Date.now(), reconciledBy: auth.by };
+    if (!isPaidPendingHeal) {
+      await kv.put(K_PAY_STATE + payoutId, JSON.stringify(doneRec));
+    }
     const pyObj = {
       id: doneRec.payoutId,
       kind: "reinvest",
@@ -9764,18 +9899,35 @@ async function handleAdmin(env, kv, cfg, b, hdrKey, runBg) {
       payTx: doneRec.payTx,
       note: "0 Gas 分红复投拼车"
     };
-    payLed.byPayout[doneRec.payoutId] = doneRec;
-    if (!Array.isArray(payLed.recent)) payLed.recent = [];
-    if (!payLed.recent.some((r) => r && r.payoutId === doneRec.payoutId)) payLed.recent.unshift(doneRec);
-    const chainRc = isAddr(cfg.vault) ? await readVaultChain(cfg.vault).catch(() => null) : null;
-    const obRc = await loadPendingVaultObligationsStrict(kv, pyR.data, { allowDegradedRebalance: true });
+    // 严格先补齐派生索引 K_PAY_LEDGER 与 K_PAYOUTS，全部落盘成功后再原地激活 K_ENTRIES，杜绝部分写入后失去重试入口！
     await Promise.all([
-      mergeEntriesFreshAndPut(kv, [], [entryFinal], { batches: btR.data, chain: chainRc, cfg, opts: buildRebalanceOpts(obRc.ok ? obRc.payouts : pyR.data, rfLed, obRc.ok ? obRc.prepStatesMap : null, 0n, { balanceUnavailable: !obRc.ok || obRc.balanceUnavailable }) }, { activateEntryIds: [entryFinal.id], pendingExitEntryIds: obRc.ok ? obRc.pendingExitEntryIds : null }),
-      kv.put(K_PAY_LEDGER, JSON.stringify({ byPayout: payLed.byPayout, recent: payLed.recent.slice(0, 1000) })),
+      mergePayLedgerFreshAndPut(kv, [doneRec]),
       mergePayoutsFreshAndPut(kv, [pyObj], [pyObj])
     ]);
-    await kv.delete(K_PAY_REQ + payoutId).catch(() => {});
-    return J({ ok: true, state: "paid", payoutId, entryId: entryFinal.id });
+    if (!isPaidIndexBackfillOnly) {
+      const chainRc = isAddr(cfg.vault) ? await readVaultChain(cfg.vault).catch(() => null) : null;
+      const obRc = await loadPendingVaultObligationsStrict(kv, pyR.data, { allowDegradedRebalance: true });
+      const mgRes = await mergeEntriesFreshAndPut(
+        kv,
+        [],
+        isPaidPendingHeal ? [] : [entryFinal],
+        { batches: btR.data, chain: chainRc, cfg, opts: buildRebalanceOpts(obRc.ok ? obRc.payouts : pyR.data, rfLed, obRc.ok ? obRc.prepStatesMap : null, 0n, { balanceUnavailable: !obRc.ok || obRc.balanceUnavailable }) },
+        { activateEntryIds: [entryFinal.id], pendingExitEntryIds: obRc.ok ? obRc.pendingExitEntryIds : null }
+      );
+      const mgList = (mgRes && Array.isArray(mgRes.entries)) ? mgRes.entries : [];
+      const stillPendMg = mgList.some((x) => x && (x.id === entryFinal.id || String(x.reinvestId || "") === payoutId) && x.status === "reinvest_pending");
+      const hasLiveMg = mgList.some((x) => x && (x.id === entryFinal.id || x.rootEntryId === entryFinal.id || String(x.reinvestId || "") === payoutId) && x.status !== "reinvest_pending" && x.status !== "refunded" && x.status !== "exited" && x.status !== "voided");
+      if (stillPendMg || !hasLiveMg) {
+        return J({ ok: false, code: "ACTIVATE_NOT_CONFIRMED", error: "⚠️ 份额表并发写入未确认激活，请 3 秒后重试一次！" }, 503);
+      }
+    }
+    let reqCleanupFailed = false;
+    try {
+      await kv.delete(K_PAY_REQ + payoutId);
+    } catch (e) {
+      reqCleanupFailed = true;
+    }
+    return J({ ok: true, state: "paid", payoutId, entryId: entryFinal.id, healedPaidPending: isPaidPendingHeal, indexBackfillOnly: isPaidIndexBackfillOnly, ...(reqCleanupFailed ? { reqCleanupFailed: true } : {}) });
   }
 
   // 4.5a 发车前不可变冻结配对快照计划（Fable B2 + Astra B2/B5 + Fable W8：整表配平落盘 + 锁期次防漂移 + 查在途/V2退款 + 试算守恒 + 30 分钟有效期）
