@@ -25,6 +25,7 @@ import { getRefundBlockInfo } from "../../lib/flagged.js";
 import { recoverAddress } from "../../lib/evmsig.js";
 import { isStolen } from "../../lib/stolen.js";
 import { upsertCnhRevOrder, loadCnhAdminSummary, calcOrderPlatformFee, invalidateCnhDayCaches } from "../../lib/cnh-rev.js";
+import { normalizeRefLabel, bindCnhReferrer, enqueuePendingRefBind, recordCnhIdentityFingerprints, settleCnhRefOrder, reverseCnhRefOrder } from "../../lib/cnh-ref.js";
 import {
   ANUBIS_TOKENS,
   ANUBIS_TOKEN_LIST,
@@ -1757,6 +1758,10 @@ async function verifyAnubisOrderTx(kv, db, env, cfg, order, rawTx, prices) {
     ).bind(lockVer, Date.now(), order.id, txHash, order.id).run();
   } catch (e) {}
   try { await upsertCnhRevOrder(db, order, { txHash, claimedAt: now }); } catch (e) {}
+  try {
+    const fpWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
+    if (fpWal && order.recipient) await recordCnhIdentityFingerprints(db, env, fpWal, order.recipient, now, false);
+  } catch (e) {}
   try { await invalidateCnhDayCaches(kv, blockTsMs, txHash); } catch (e) {}
 
   try {
@@ -2316,7 +2321,7 @@ export async function onRequestPost({ request, env }) {
       return J({ ok: false, error: "请输入大于 0 的 DAI 数量" }, 400);
     }
 
-    // 强制校验 EIP-191 钱包归属签名（绑定站点 + 收款专户 + 付款钱包 + 转出数量 + 完整 5 项银行卡 + 5 分钟有效时间戳）
+    // 强制校验 EIP-191 钱包归属签名（绑定站点 + 收款专户 + 付款钱包 + 转出数量 + 完整 5 项银行卡 + 5 分钟有效时间戳 + 可选首次推荐人）
     const now = Date.now();
     const depositAddr = cfg.anubisAddr;
     const sigTs = Math.floor(Number(b.sigTs || 0));
@@ -2324,7 +2329,13 @@ export async function onRequestPost({ request, env }) {
     if (!Number.isFinite(sigTs) || Math.abs(Math.floor(now / 1000) - sigTs) > 300) {
       return J({ ok: false, error: "钱包签名时间戳已过期或无效，请重新确认签名" }, 400);
     }
-    const expectedSignText = buildCnhOrderSignText(wallet, tokenAmt, vr.recipient, sigTs, depositAddr);
+    const rawRefIn = String(b.ref || "").trim();
+    const refLabel = rawRefIn ? normalizeRefLabel(rawRefIn) : "";
+    if (rawRefIn && !refLabel) {
+      return J({ ok: false, error: "推荐人域名格式无效" }, 400);
+    }
+    const signedRefDomain = refLabel ? (refLabel + ".ailgns") : "";
+    const expectedSignText = buildCnhOrderSignText(wallet, tokenAmt, vr.recipient, sigTs, depositAddr, signedRefDomain);
     let recovered = null;
     try { recovered = recoverAddress(expectedSignText, sig); } catch (e) { recovered = null; }
     if (!recovered || low(recovered) !== wallet) {
@@ -2398,13 +2409,30 @@ export async function onRequestPost({ request, env }) {
       createdAt: now,
       txSubmittedAt: 0,
       updatedAt: now,
-      doneAt: 0
+      doneAt: 0,
+      refLabel: refLabel || ""
     };
 
     try {
       await saveOrder(kv, db, order, true, true);
     } catch (e) {
       return J({ ok: false, error: "D1 订单队列写入失败，请稍后重试" }, 503);
+    }
+
+    // 若随单携带首次推荐人则绑定（绝不阻塞正常出金下单；确定性 4xx 拒绝则清空 order.refLabel 防延迟误绑；503 瞬态故障入待补绑表；身份指纹仅在链上到账/完结后写入）
+    if (refLabel) {
+      let bRes = null;
+      try {
+        bRes = await bindCnhReferrer(db, kv, wallet, refLabel, { source: "order", nowMs: now });
+      } catch (e) {
+        bRes = { ok: false, status: 503 };
+      }
+      if (bRes && !bRes.ok && bRes.status >= 400 && bRes.status < 500) {
+        order.refLabel = "";
+        try { await kv.put(K_ORD(order.id), JSON.stringify(order)); } catch (e) {}
+      } else if (!bRes || !bRes.ok) {
+        try { await enqueuePendingRefBind(db, order.id, wallet, refLabel, now); } catch (e) {}
+      }
     }
 
     if (b.manual) {
@@ -2548,7 +2576,11 @@ export async function onRequestPost({ request, env }) {
     await kv.put(K_TX(order.net, txHash), order.id);
     await kv.put(K_ORD(order.id), JSON.stringify(order));
     try { await upsertCnhRevOrder(db, order, { txHash, claimedAt: now }); } catch (e) {}
-  try { await invalidateCnhDayCaches(kv, blockTsMs, txHash); } catch (e) {}
+    try {
+      const fpWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
+      if (fpWal && order.recipient) await recordCnhIdentityFingerprints(db, env, fpWal, order.recipient, now, false);
+    } catch (e) {}
+    try { await invalidateCnhDayCaches(kv, blockTsMs, txHash); } catch (e) {}
 
     try {
       const msg = "✅ 测试单 " + order.id + " 已提交 " + order.net + " 转账哈希\n" +
@@ -2914,6 +2946,7 @@ export async function onRequestPost({ request, env }) {
             order.updatedAt = Date.now();
             await saveOrder(kv, db, order, false, true);
             try { await upsertCnhRevOrder(db, order, { doneAt: order.doneAt }); } catch (e) {}
+            try { await settleCnhRefOrder(db, env, kv, order); } catch (e) {}
             const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
             if (notifyWal) {
               const msg = "✅ 订单 " + order.id + " 人民币 ¥" + order.actualCnh.toFixed(2) + " 已通过持牌合规结汇通道汇出至您的 " + (order.recipient ? order.recipient.bankName : "银行卡") + "（结汇回执号：" + order.baxsRef + "），请查收！";
@@ -2981,6 +3014,7 @@ export async function onRequestPost({ request, env }) {
         order.updatedAt = now;
         await kv.put(K_ORD(id), JSON.stringify(order));
         try { await upsertCnhRevOrder(db, order, { doneAt: now }); } catch (e) {}
+        try { await settleCnhRefOrder(db, env, kv, order); } catch (e) {}
 
         const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
         if (notifyWal) {
@@ -3442,6 +3476,11 @@ export async function onRequestPost({ request, env }) {
           order.updatedAt = now;
           await kv.put(K_ORD(id), JSON.stringify(order));
           try { await upsertCnhRevOrder(db, order, { doneAt: order.doneAt, forceStatus: true }); } catch (e) {}
+          if (nextStatus === "done") {
+            try { await settleCnhRefOrder(db, env, kv, order); } catch (e) {}
+          } else if (nextStatus === "refunded" || nextStatus === "cancelled") {
+            try { await reverseCnhRefOrder(db, order.id, "后台幂等确认订单状态为 " + nextStatus); } catch (e) {}
+          }
           return J({ ok: true, idempotent: true, order });
         }
 
@@ -3554,6 +3593,11 @@ export async function onRequestPost({ request, env }) {
     order.updatedAt = now;
     await kv.put(K_ORD(id), JSON.stringify(order));
     try { await upsertCnhRevOrder(db, order, { doneAt: nextStatus === "done" ? now : 0, forceStatus: true }); } catch (e) {}
+    if (nextStatus === "done") {
+      try { await settleCnhRefOrder(db, env, kv, order); } catch (e) {}
+    } else if (nextStatus === "refunded" || nextStatus === "cancelled") {
+      try { await reverseCnhRefOrder(db, order.id, "后台将订单变更为 " + nextStatus); } catch (e) {}
+    }
 
     const notifyWal = isAddr(order.wallet) ? order.wallet : (isAddr(order.fromAddr) ? order.fromAddr : "");
     if (notifyWal && (nextStatus === "done" || nextStatus === "refunded" || nextStatus === "usdt_received")) {

@@ -770,7 +770,8 @@
       if (dwEl && dwEl.hidden) document.documentElement.classList.remove("dw-lock");
     } catch (e) {}
     try {
-    var parts = location.hash.replace(/^#\/?/, "").split("/");
+    var hashPath = location.hash.replace(/^#\/?/, "").split("?")[0];
+    var parts = hashPath.split("/");
     var extra = window.AIL.pages;
     var tab = parts[0] || "otc", a = (parts[1] || "").toLowerCase();
     if (GONE[tab]) { location.replace("#/farm"); return; } // 下架的小游戏：转去开心农场（hashchange 会再进来一次）
