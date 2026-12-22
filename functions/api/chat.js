@@ -32,11 +32,12 @@ export async function post(ctx, forceDs) {
     : body.lang === "ko" ? "【这位客户用的是韩文版页面】请用简单、礼貌的韩文回答（한국어，~합니다 / ~하세요 的说法；AiLGNS、LGNS、DAI、.ailgns 这些名字保持原样，不要用汉字）；知识库里没有的不要编。"
     : body.lang === "hi" ? "【这位客户用的是印地语版页面】请用简单、自然的现代印地语（हिन्दी，Devanagari 字母；AiLGNS、LGNS、DAI、USDT、.ailgns、OTC、DeBox 这些名称保持原样）回答；知识库里没有的不要编。"
     : body.lang === "hant" ? "【這位客戶用的是繁體中文版頁面】請用繁體中文簡潔回答（AiLGNS、LGNS、DAI、.ailgns 保持原樣）；知識庫裡沒有的不要編。" : "";
-  const r = await answer(ctx.env, body.messages, { a: body.a, ctxLines: body.ctx, engine: ds ? "deepseek" : "", style });
+  const r = await answer(ctx.env, body.messages, { a: body.a, ctxLines: body.ctx, engine: ds ? "deepseek" : "", style, image: typeof body.img === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(body.img) && body.img.length <= 1.5e6 ? body.img : "" });
   if (r.error === "no question") return new Response("no question", { status: 400 });
   const colo = (ctx.request.cf && ctx.request.cf.colo) || "";
   if (r.error || !r.answer) return body.debug ? Response.json({ error: "ai error", claudeErr: r.claudeErr, tries: r.tries, colo }) : new Response("ai error", { status: 502 });
   const lastQ = (Array.isArray(body.messages) ? body.messages : []).filter((m) => m && m.role === "user").slice(-1)[0];
   if (ctx.env.TEAM_KV && lastQ) ctx.waitUntil(remember(ctx.env.TEAM_KV, lastQ.content, r.answer, r.engine, r.claudeErr));
-  return Response.json(body.debug ? { answer: r.answer, human: r.human, engine: r.engine, claudeErr: r.claudeErr, hasKey: !!ctx.env.ANTHROPIC_API_KEY, tries: r.tries, colo } : { answer: r.answer, human: r.human, engine: r.engine });
+  // ticket 与 human 同义（站长 2026-12-22：human=true 表示需要提交工单，不再是转人工）；human 字段保留，兼容线上旧版前端
+  return Response.json(body.debug ? { answer: r.answer, human: r.human, ticket: !!r.human, engine: r.engine, claudeErr: r.claudeErr, hasKey: !!ctx.env.ANTHROPIC_API_KEY, tries: r.tries, colo } : { answer: r.answer, human: r.human, ticket: !!r.human, engine: r.engine });
 }

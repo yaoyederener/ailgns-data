@@ -167,7 +167,7 @@
   }
 
   // ---------- 界面 ----------
-  var QUICK = ["怎么注册域名？", "怎么买 AiLGNS？", "怎么挂单卖？", "手续费多少？", "资金安全吗？", "会员价格", "联系人工"];
+  var QUICK = ["怎么注册域名？", "怎么买 AiLGNS？", "怎么挂单卖？", "手续费多少？", "资金安全吗？", "会员价格", "提交工单"];
   var root, list, input, history = [];
 
   function el(html) { var d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; }
@@ -190,11 +190,79 @@
     });
     return out.replace(/\n/g, "<br>");
   }
-  function humanHtml() { // 站长 2026-11-07：不写人工时间；先引导加群，再提交工单
-    return '<a class="cb-human" href="#" data-group>💬 进大群（目标 10 万人；群里 @客服，最快）→</a>' +
-      '<span class="cb-need">⚠️ 进群前先改资料：在 DeBox 把自己的名字改成「<b>志愿者+名字</b>」再申请，否则申请不会通过。</span>' +
-      '<br><a class="cb-human" href="#/feedback">📮 群里没解决？提交问题工单（附截图，技术人员按轻重缓急处理）→</a>' +
-      '<br><span class="muted">也可以直接在这里留言，你的每一条留言我们都会阅读并反馈。</span>';
+  var lastQ = "";
+  // 站长 2026-12-22：没有在线人工客服，需要进一步处理的一律引导「提交工单」。点工单链接时把客户刚才的问题带进工单内容（feedback.js 读 fb:prefill）
+  function humanHtml() {
+    return '<a class="cb-human" href="#/feedback" data-ticket="1">📮 提交工单（附截图，技术人员按轻重缓急处理）→</a>' +
+      '<br><span class="muted">提交后可在工单页「我的反馈进度」查看处理结果。</span>';
+  }
+  // ---------- 附件（站长 2026-12-22）：+ 按钮弹出两项菜单「照片或视频」「拍照」，和工单页用同一套工单存储 ----------
+  var attImg = "", attVid = null, attPrev = null;
+  function isEn() { return window.AIL_LANG === "en"; }
+  function setupAttach() {
+    var form = root.querySelector(".cb-form");
+    var css = document.createElement("style");
+    css.textContent = ".cb-plus{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line,#ddd);background:var(--panel,#fff);color:var(--text,#333);font-size:24px;line-height:1;padding:0;cursor:pointer}" +
+      ".cb-panel{position:relative}.cb-attmenu{position:absolute;left:10px;bottom:62px;z-index:5;background:#fff;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;min-width:210px}" +
+      ".cb-attmenu[hidden]{display:none}" +
+      ".cb-attitem{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border:0;background:transparent;border-radius:12px;cursor:pointer;text-align:left;font-family:inherit}" +
+      ".cb-attitem:active,.cb-attitem:hover{background:#f2f2f7}" +
+      ".cb-attic{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff}" +
+      ".cb-attitem b{display:block;font-size:15px;color:#111;font-weight:600}.cb-attitem small{display:block;font-size:12px;color:#8e8e93}" +
+      ".cb-attpv{display:flex;align-items:center;gap:8px;padding:6px 12px 0;font-size:13px}.cb-attpv[hidden]{display:none}.cb-attpv img{width:44px;height:44px;object-fit:cover;border-radius:8px}" +
+      ".cb-attpv button{border:0;background:#eee;border-radius:50%;width:22px;height:22px;cursor:pointer}";
+    document.head.appendChild(css);
+    var plus = el('<button type="button" class="cb-plus" aria-label="添加照片或视频">+</button>');
+    form.insertBefore(plus, form.firstChild);
+    var menu = el('<div class="cb-attmenu" hidden role="menu">' +
+      '<label class="cb-attitem up-lb" role="menuitem" style="position:relative"><span class="cb-attic" style="background:#34C759">🖼️</span><span><b>照片或视频</b><small>Photo or video</small></span><input type="file" class="up-ov" data-att="lib"></label>' +
+      '<label class="cb-attitem up-lb" role="menuitem" style="position:relative"><span class="cb-attic" style="background:#8E8E93">📷</span><span><b>拍照</b><small>Take photo</small></span><input type="file" class="up-ov" accept="image/*" capture="environment" data-att="cam"></label></div>');
+    root.querySelector(".cb-panel").appendChild(menu);
+    attPrev = el('<div class="cb-attpv" hidden></div>');
+    form.parentNode.insertBefore(attPrev, form);
+    function closeMenu() { menu.hidden = true; }
+    plus.onclick = function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; };
+    document.addEventListener("click", function (e) { if (!menu.hidden && !menu.contains(e.target) && e.target !== plus && !plus.contains(e.target)) closeMenu(); });
+    function onPick(inp) {
+      var f = inp.files && inp.files[0]; inp.value = "";
+      closeMenu();
+      if (!f) return;
+      var t = String(f.type || "").toLowerCase(), nm = String(f.name || "").toLowerCase();
+      var isVid = /^video\//.test(t) || ((!t || t === "application/octet-stream") && /\.(mp4|mov|m4v|webm|3gp)$/.test(nm));
+      if (isVid) {
+        if (f.size > 100 * 1024 * 1024) { reply(isEn() ? "The video is too large (max 100 MB)." : "视频太大了（最多 100 MB），请截短一点再发。", "视频太大"); return; }
+        attVid = f; attImg = ""; showPrev(); return;
+      }
+      shrinkChatImg(f).then(function (u) { attImg = u; attVid = null; showPrev(); }).catch(function () { reply(isEn() ? "Could not read this image, please try another." : "这张图片读不出来，请换一张。", "图片读不出来"); });
+    }
+    menu.querySelectorAll("input[data-att]").forEach(function (inp) { inp.onchange = function () { onPick(inp); }; });
+  }
+  function showPrev() {
+    if (!attPrev) return;
+    if (attImg) attPrev.innerHTML = '<img src="' + attImg + '" alt=""><span>' + (isEn() ? "Image attached" : "已添加图片，发送后客服会看图回答") + '</span><button type="button" aria-label="移除">✕</button>';
+    else if (attVid) attPrev.innerHTML = '<span>🎬</span><span>' + (isEn() ? "Video attached: " : "已添加视频：") + esc(attVid.name || "video") + '</span><button type="button" aria-label="移除">✕</button>';
+    else { attPrev.hidden = true; attPrev.innerHTML = ""; return; }
+    attPrev.hidden = false;
+    attPrev.querySelector("button").onclick = function () { attImg = ""; attVid = null; showPrev(); };
+  }
+  function shrinkChatImg(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        try {
+          var w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, 1400 / Math.max(w, h));
+          var c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+          var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+          var u = c.toDataURL("image/jpeg", 0.75);
+          if (u.length > 1.4e6) u = c.toDataURL("image/jpeg", 0.55);
+          URL.revokeObjectURL(url);
+          if (!/^data:image\/jpeg;base64,/.test(u) || u.length < 200 || u.length > 1.45e6) return rej(new Error("bad"));
+          res(u);
+        } catch (e) { URL.revokeObjectURL(url); rej(e); }
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); rej(new Error("load")); };
+      im.src = url;
+    });
   }
   function add(who, html) {
     var m = el('<div class="cb-msg cb-' + who + '"><div class="cb-bubble"></div></div>');
@@ -205,21 +273,31 @@
   }
   function ask(q) {
     q = String(q || "").trim().slice(0, 300);
+    var sendImg = attImg, sendVid = attVid;
+    if (!q && (sendImg || sendVid)) q = sendImg ? "请看我发的图片" : "我发了一段视频";
     if (!q) return;
+    if (sendImg || sendVid) { attImg = ""; attVid = null; showPrev(); }
+    lastQ = q;
     markAsked();
-    add("me", esc(q));
+    add("me", esc(q) + (sendImg ? '<br><img src="' + sendImg + '" alt="" style="max-width:160px;border-radius:8px;margin-top:6px">' : sendVid ? "<br>🎬 " + esc(sendVid.name || "视频") : ""));
     history.push({ role: "user", content: q });
     if (/^0x[0-9a-fA-F]{40}$/.test(q)) { var qa = q.toLowerCase(); reply('这是一个钱包地址。点下面直接打开账本，能看到余额、正在挂的单和每一笔链上记录：<br><a class="cb-human" href="#/scan/' + qa + '">📒 打开账本查看该地址 →</a><br><span class="muted">（网址：<a href="https://ailgns.dev" target="_blank" rel="noopener">https://ailgns.dev</a>）</span><br>想问别的，直接打字告诉我遇到了什么问题。', "这是钱包地址，可打开 https://ailgns.dev 账本查看该地址。"); return; }
     if (/^(你好|您好|在吗|在不在|有人吗|哈喽|嗨|hello|hi)(啊|呀|哦|吗|在吗|客服|[!！。.~，,？? ])*$/i.test(q)) { var hi = "你好！直接打字说你遇到的问题就行，比如：怎么买 AiLGNS、怎么注册域名、订单在哪看、预言家怎么玩。说得越具体（在哪个页面、提示了什么字），我答得越准。"; reply(hi, hi); return; }
     if (/^(好的|好滴|ok|okay|嗯+|哦+|收到|谢谢|感谢|多谢|明白|知道了|懂了|可以了)(了|啊|呀|的|哦|啦|你|您|谢谢|感谢|[!！。.~，, ])*$/i.test(q)) { var ty = "不客气！还有别的问题，随时在这里问我。"; reply(ty, ty); return; }
+    if (sendVid) {
+      window.AIL_CHAT_ATTACH = { imgs: [], video: sendVid };
+      reply((isEn() ? "Got your video. Please submit a ticket and the video will be attached automatically:<br>" : "收到你的视频。请提交工单，这段视频会自动附在工单里，技术人员会查看处理：<br>") + humanHtml(), "收到视频，建议提交工单");
+      return;
+    }
+    if (sendImg) window.AIL_CHAT_ATTACH = { imgs: [sendImg], video: null };
     var f = faq(q);
-    if (f && f.a === "HUMAN") { reply(humanHtml(), "已为你提供人工联系方式"); return; }
+    if (f && f.a === "HUMAN") { reply(humanHtml(), "已为你提供提交工单入口"); return; }
     // 简短的常见问题直接秒回；带疑问语气或较长的问题（「抽奖是不是每个域名都可以抽一次么」）关键词容易套错，交给 AI 按知识库答（站长 2026-11-09）
     if (f && f.score >= 4 && q.length <= 12 && !/是不是|能不能|可不可以|可以|为什么|怎么办|几次|几个|多少次|一次|吗|么|呢/.test(q)) { reply(linkify(f.a), f.a); return; }
     var wait = add("bot", '<span class="cb-typing"><i></i><i></i><i></i></span>');
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 30000); // 服务器最多重试 3 次，给够时间
-    withCtx().then(function (c) { return fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-8), a: walletA, ctx: c, lang: window.AIL_LANG === "en" || window.AIL_LANG === "ko" || window.AIL_LANG === "hi" || window.AIL_LANG === "hant" ? window.AIL_LANG : "" }), signal: ctl ? ctl.signal : undefined }); })
+    withCtx().then(function (c) { return fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: history.slice(-8), img: sendImg || undefined, a: walletA, ctx: c, lang: window.AIL_LANG === "en" || window.AIL_LANG === "ko" || window.AIL_LANG === "hi" || window.AIL_LANG === "hant" ? window.AIL_LANG : "" }), signal: ctl ? ctl.signal : undefined }); })
       .then(function (r) { return r.ok ? r.json() : null; })
       .catch(function () { return null; })
       .then(function (j) {
@@ -228,7 +306,7 @@
         if (j && j.answer) { reply(linkify(j.answer) + (j.human ? "<br><br>" + humanHtml() : ""), j.answer); return; }
         if (f) { reply(linkify(f.a), f.a); return; }
         var g = guess(q);
-        reply((g.length ? "我没完全看懂，你是想问下面哪个？点一下就行：" + '<div class="cb-guess">' + g.map(function (x) { return '<button type="button" data-i="' + FAQ.indexOf(x.f) + '">' + esc(x.f.q) + "</button>"; }).join("") + "</div>" + "都不是的话，" : "这个问题我暂时答不好，") + "可以直接问人工：<br>" + humanHtml(), "问答库没对上，给了相近问题，建议联系人工");
+        reply((g.length ? "我没完全看懂，你是想问下面哪个？点一下就行：" + '<div class="cb-guess">' + g.map(function (x) { return '<button type="button" data-i="' + FAQ.indexOf(x.f) + '">' + esc(x.f.q) + "</button>"; }).join("") + "</div>" + "都不是的话，" : "这个问题我暂时答不好，") + "可以直接提交工单：<br>" + humanHtml(), "问答库没对上，给了相近问题，建议提交工单");
       });
   }
   var GRP = '<div class="cb-grp"><a href="#" data-group>💬 欢迎进大群，一起冲 10 万人 →</a><small class="cb-need">进群前先在 DeBox 把名字改成「志愿者+名字」，否则申请不会通过</small></div>'; // 每条回复都带进群入口（站长 2026-11-09 晚）
@@ -274,6 +352,7 @@
     if (root && !polling && !pollTimer) schedule();
   }
   function poll() {
+    return; // 站长 2026-12-22：没有在线人工，不再拉取 DeBox 人工回复（接口和历史数据保留，不删除）
     if (!hasAsked() || document.hidden || polling) return;
     polling = true;
     fetch("/api/chat-reply?sid=" + SID + "&after=" + lastReply).then(function (r) { return r.json(); }).then(function (d) {
@@ -333,7 +412,8 @@
     try { var cq = new URLSearchParams(location.search).get("chat"); if (cq) { setTimeout(function () { toggle(true); ask(cq); }, 600); } } catch (e) {} // 别的页面一键呼出客服（预言家弹幕旁的「在线客服」）
     root.querySelector(".cb-x").onclick = function () { toggle(false); };
     // 窗口里点站内链接（提交工单等）：先把客服窗口收起来，不然手机上全屏的窗口把页面盖住，客户以为没反应（站长 2026-11-08 反馈）
-    panel.addEventListener("click", function (e) { var gq = e.target.closest("[data-i]"), gf = gq && FAQ[+gq.getAttribute("data-i")]; if (gf) { add("me", esc(gf.q)); history.push({ role: "user", content: gf.q }); reply(linkify(gf.a), gf.a); return; } if (e.target.closest("[data-group]")) { toggle(false); return; } var a = e.target.closest('a[href^="#/"]'); if (a) { toggle(false); if (location.hash === a.getAttribute("href")) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (x) {} } } });
+    panel.addEventListener("click", function (e) { var gq = e.target.closest("[data-i]"), gf = gq && FAQ[+gq.getAttribute("data-i")]; if (gf) { add("me", esc(gf.q)); history.push({ role: "user", content: gf.q }); reply(linkify(gf.a), gf.a); return; } if (e.target.closest("[data-group]")) { toggle(false); return; } var a = e.target.closest('a[href^="#/"]'); if (a) { if (a.hasAttribute("data-ticket")) { try { sessionStorage.setItem("fb:prefill", "客服窗口咨询：" + (lastQ || "") + "\n在哪个页面：" + (location.hash || "/") + "\n具体情况："); } catch (x) {} } toggle(false); if (location.hash === a.getAttribute("href")) { try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (x) {} } } });
+    setupAttach();
     root.querySelector(".cb-form").onsubmit = function (e) { e.preventDefault(); var q = input.value; input.value = ""; ask(q); };
     if (hasAsked()) poll();
   }

@@ -202,6 +202,8 @@
       '<p class="muted fb-safe">🔒 我们<b>绝不会</b>向你要私钥、助记词或密码；任何人找你要，都是骗子。</p></section>' +
       '<section class="card"><div class="card-head"><h2>🧾 我的反馈进度</h2><span class="muted">按钱包地址查</span></div>' + findForm("fb-mf", "输入你的工单号，如 402", "在我的工单里按工单号找", true) + '<div id="fb-mmsg"></div><div id="fb-mfound"></div><div id="fb-mine"><p class="muted">填好钱包地址后，这里显示你提交过的反馈和客服回复</p></div></section>';
     var mf = document.getElementById("fb-mf"); if (mf) mf.onsubmit = function (e) { e.preventDefault(); mineFind(); };
+    // 客服窗口带来的图片 / 视频（站长 2026-12-22）：放进本页原有的截图 / 录屏，提交仍走同一个 /api/feedback 工单存储
+    try { var ca = window.AIL_CHAT_ATTACH; if (ca) { window.AIL_CHAT_ATTACH = null; var ci = (ca.imgs || []).filter(function (u) { return typeof u === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(u); }).slice(0, 4); if (ci.length) { imgs = ci; thumbs(); } if (ca.video) takeVid(ca.video); } } catch (e) {}
     if (prefill) { var pf = document.getElementById("fb-x"); if (pf) { pf.value = prefill; pf.focus(); pf.setSelectionRange(pf.value.length, pf.value.length); } }
     if (A.otcKit && A.otcKit.deboxCard) A.otcKit.deboxCard(rid, { title: "绑定 DeBox 机器人，客服回复秒通知", on: "已绑定：工单处理好、客服回复了，机器人会私信你；OTC 成交也会通知你" });
     var inp = document.getElementById("fb-a");
