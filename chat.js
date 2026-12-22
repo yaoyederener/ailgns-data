@@ -202,30 +202,17 @@
   function setupAttach() {
     var form = root.querySelector(".cb-form");
     var css = document.createElement("style");
-    css.textContent = ".cb-plus{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line,#ddd);background:var(--panel,#fff);color:var(--text,#333);font-size:24px;line-height:1;padding:0;cursor:pointer}" +
-      ".cb-panel{position:relative}.cb-attmenu{position:absolute;left:10px;bottom:62px;z-index:5;background:#fff;border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;min-width:210px}" +
-      ".cb-attmenu[hidden]{display:none}" +
-      ".cb-attitem{display:flex;align-items:center;gap:12px;width:100%;padding:9px 12px;border:0;background:transparent;border-radius:12px;cursor:pointer;text-align:left;font-family:inherit}" +
-      ".cb-attitem:active,.cb-attitem:hover{background:#f2f2f7}" +
-      ".cb-attic{flex:0 0 auto;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff}" +
-      ".cb-attitem b{display:block;font-size:15px;color:#111;font-weight:600}.cb-attitem small{display:block;font-size:12px;color:#8e8e93}" +
+    css.textContent = ".cb-plus{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--line,#ddd);background:var(--panel,#fff);color:var(--text,#333);font-size:24px;line-height:1;padding:0;cursor:pointer}" +
       ".cb-attpv{display:flex;align-items:center;gap:8px;padding:6px 12px 0;font-size:13px}.cb-attpv[hidden]{display:none}.cb-attpv img{width:44px;height:44px;object-fit:cover;border-radius:8px}" +
       ".cb-attpv button{border:0;background:#eee;border-radius:50%;width:22px;height:22px;cursor:pointer}";
     document.head.appendChild(css);
-    var plus = el('<button type="button" class="cb-plus" aria-label="添加照片或视频">+</button>');
+    // 站长 2026-12-22：去掉中间的两项菜单，+ 按钮本身就是一次点击直接打开系统选择器（透明覆盖的原生 file input，符合安卓钱包直触规范）
+    var plus = el('<label class="cb-plus" aria-label="添加照片或视频">+<input type="file" class="up-ov" data-att="lib"></label>');
     form.insertBefore(plus, form.firstChild);
-    var menu = el('<div class="cb-attmenu" hidden role="menu">' +
-      '<label class="cb-attitem up-lb" role="menuitem" style="position:relative"><span class="cb-attic" style="background:#34C759">🖼️</span><span><b>照片或视频</b><small>Photo or video</small></span><input type="file" class="up-ov" data-att="lib"></label>' +
-      '<label class="cb-attitem up-lb" role="menuitem" style="position:relative"><span class="cb-attic" style="background:#8E8E93">📷</span><span><b>拍照</b><small>Take photo</small></span><input type="file" class="up-ov" accept="image/*" capture="environment" data-att="cam"></label></div>');
-    root.querySelector(".cb-panel").appendChild(menu);
     attPrev = el('<div class="cb-attpv" hidden></div>');
     form.parentNode.insertBefore(attPrev, form);
-    function closeMenu() { menu.hidden = true; }
-    plus.onclick = function (e) { e.stopPropagation(); menu.hidden = !menu.hidden; };
-    document.addEventListener("click", function (e) { if (!menu.hidden && !menu.contains(e.target) && e.target !== plus && !plus.contains(e.target)) closeMenu(); });
     function onPick(inp) {
       var f = inp.files && inp.files[0]; inp.value = "";
-      closeMenu();
       if (!f) return;
       var t = String(f.type || "").toLowerCase(), nm = String(f.name || "").toLowerCase();
       var isVid = /^video\//.test(t) || ((!t || t === "application/octet-stream") && /\.(mp4|mov|m4v|webm|3gp)$/.test(nm));
@@ -235,7 +222,7 @@
       }
       shrinkChatImg(f).then(function (u) { attImg = u; attVid = null; showPrev(); }).catch(function () { reply(isEn() ? "Could not read this image, please try another." : "这张图片读不出来，请换一张。", "图片读不出来"); });
     }
-    menu.querySelectorAll("input[data-att]").forEach(function (inp) { inp.onchange = function () { onPick(inp); }; });
+    plus.querySelector("input[data-att]").onchange = function () { onPick(this); };
   }
   function showPrev() {
     if (!attPrev) return;
