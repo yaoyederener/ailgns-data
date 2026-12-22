@@ -1714,7 +1714,7 @@
     var canSubmit = !cfg.paused && !busy && curTok.ready;
     var daiBalTxt = bals.DAI != null ? ("余额 " + fmtTok(bals.DAI, "DAI") + " DAI") : (account ? "读取中…" : "连接钱包自动读取 DAI 余额");
     var aiPxStr = aiTok.priceUsd > 0 ? ("$" + num(aiTok.priceUsd, 2)) : "实时盘口";
-    var lgPxStr = lgTok.priceUsd > 0 ? ("$" + num(lgTok.priceUsd, 4)) : "实时盘口";
+    var lgPxStr = lgTok.priceUsd > 0 ? ("$" + num(lgTok.priceUsd, 6)) : "实时盘口";
     var pubNotice = sanitizePublicText(cfg.notice || "");
     var showQueueStrip = !fx.open || fx.holidayAlert === "early_cutoff_open";
 
@@ -3379,7 +3379,7 @@
 
           '<div class="cnh-adm-note">' +
             '<b>📌 实时链路与 BAXS 备忘（LIQI TRADING CO., LTD.）：</b>' +
-            '<span>Anubis 链上实时价：<b>AiLGNS $' + num(px.AiLGNS, 2) + '</b> · <b>LGNS $' + num(px.LGNS, 4) + '</b> · BAXS 换汇窗口 <b>' + esc(fx.windowText || "09:00–07:59 HKT") + '</b>（当前 ' + (fx.open ? "🟢 开放中" : "🟡 休市") + '）· 大陆个人卡 <b>0 CNH</b>。</span>' +
+            '<span>Anubis 链上实时价：<b>AiLGNS $' + num(px.AiLGNS, 2) + '</b> · <b>LGNS $' + num(px.LGNS, 6) + '</b> · BAXS 换汇窗口 <b>' + esc(fx.windowText || "09:00–07:59 HKT") + '</b>（当前 ' + (fx.open ? "🟢 开放中" : "🟡 休市") + '）· 大陆个人卡 <b>0 CNH</b>。</span>' +
             '<span class="warn">⚠️ BAXS 提醒：商业注册证书将于 2026-12-31 到期，请及时在 BAXS 后台更新。</span>' +
           "</div>" +
           botCard +

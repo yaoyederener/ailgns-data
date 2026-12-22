@@ -11,10 +11,10 @@
   var MARKETS = {
     ailgns: { sym: "AiLGNS", chain: "anubis", chainName: "Anubis", otc: "0x4e730be6d46be71223ded5a32dc45799f6d4bc15", token: ANUBIS_AILGNS, dai: ANUBIS_DAI, dec: 18, pd: 2,
       pair: "0x0a1Cce65d995C6C5100e6F5bA3c388Ef34CEcaf0", pairDai: 1, explorer: ANUBIS_EXPLORER, gas: "DAI", dexSell: 0.967, dexBuy: 1.005, dexName: "官方 DEX", eg: [5, 800], buyRef: 1.3 },
-    lgns: { sym: "LGNS", chain: "anubis", chainName: "Anubis", otc: "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818", token: "0x4D1D808a081FdAc440703b3765FC61f8028C06B8", dai: ANUBIS_DAI, dec: 9, pd: 4,
+    lgns: { sym: "LGNS", chain: "anubis", chainName: "Anubis", otc: "0xb6a7a3be9a17ad241665ab9bddbd9a573d488818", token: "0x4D1D808a081FdAc440703b3765FC61f8028C06B8", dai: ANUBIS_DAI, dec: 9, pd: 6,
       pair: "0x32a4586797e3f561f41c0f47ca57ed08d64f3dc0", pairDai: 1, explorer: ANUBIS_EXPLORER, gas: "DAI", dexSell: 0.4985, dexBuy: 1.005, dexName: " DEX", eg: [10000, 0.075], liveTax: true,
       dexNote: "Anubis 链 DEX 卖出 LGNS 的手续费是动态的，常见 50% 左右（暂时没读到实测值，按 50% 算）。" },
-    plgns: { sym: "LGNS", chain: "polygon", chainName: "Polygon", otc: "0x4060f38d3e837843b69014d9f85ecfb3e29fa2db", token: "0xeB51D9A39AD5EEF215dC0Bf39a8821ff804A0F01", dai: "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063", dec: 9, pd: 4,
+    plgns: { sym: "LGNS", chain: "polygon", chainName: "Polygon", otc: "0x4060f38d3e837843b69014d9f85ecfb3e29fa2db", token: "0xeB51D9A39AD5EEF215dC0Bf39a8821ff804A0F01", dai: "0x8f3Cf7ad23Cd3CaDbD9735AFf958023239c6A063", dec: 9, pd: 6,
       pair: "0x882df4b0fb50a229c3b4124eb18c759911485bfb", pairDai: 0, explorer: "https://polygonscan.com", gas: "POL", dexSell: 0.947, dexBuy: 1.005, dexName: " DEX", eg: [10000, 0.15],
       dexNote: "Polygon 链 DEX 卖出 LGNS 固定扣 5% 手续费，买入不扣。" },
     // gLGNS（Governance LGNS，Anubis 链，18 位小数）：买入 0% 税（仅 0.3% 池费），DEX 卖出含 2% 合约税 + 0.3% 池费（实际 98% 进池）
@@ -5242,7 +5242,7 @@
       var maxAil = o.sellAilgns ? o.giveLeft : ceilDiv(o.giveLeft * o.wantTotal, o.giveTotal);
       m.hidden = false;
       m.innerHTML = '<div class="modal-box"><div class="card-head"><h2>' + (o.sellAilgns ? "买入 " : "卖出 ") + SYM + " · #" + o.id + '</h2><button class="ghost" data-close style="padding:4px 12px">关闭</button></div>' +
-        '<dl class="dl"><dt>单价</dt><dd>' + A.fmt(p, PD + 2) + " DAI</dd><dt>可成交</dt><dd>" + tShow(maxAil) + " " + SYM + '</dd><dt>挂单人</dt><dd class="mono">' + A.nameTag(o.maker) + "</dd></dl>" +
+        '<dl class="dl"><dt>单价</dt><dd>' + fmtPxSmart(ordPxWei(o, TD), PD, 2) + " DAI</dd><dt>可成交</dt><dd>" + tShow(maxAil) + " " + SYM + '</dd><dt>挂单人</dt><dd class="mono">' + A.nameTag(o.maker) + "</dd></dl>" +
         '<label class="full">' + (o.sellAilgns ? "付款金额（DAI）" : "卖出数量（" + SYM + "）") + '<div class="row"><input id="f-qty" inputmode="decimal" placeholder="0"><button class="ghost" id="f-max" style="padding:0 14px">最大</button></div></label>' +
         '<div class="quote" id="f-quote">输入数量后显示</div><div class="note" id="f-bal" style="margin:0"></div><button id="f-go" style="padding:12px 22px;width:100%">确认' + (o.sellAilgns ? "买入" : "卖出") + '</button><p class="note" id="f-st"></p></div>';
       if (A.fillNames) A.fillNames(m);
@@ -5252,7 +5252,7 @@
         fw.className = "otc-far";
         if (o._band) fw.textContent = "⛔ 这张" + (o.sellAilgns ? "卖单要价 " : "买单出价 ") + A.fmt(p, PD) + " DAI，偏离 LP 参考价（约 " + A.fmt(o._ref, PD) + " DAI）" + fd.toFixed(1) + "%，超出 ±10% 的价格保护范围。为了保护你，这张单不能成交，请关闭后选价格正常的单。";
         else if (o._low) fw.textContent = "⛔ 这张买单出价 " + A.fmt(p, PD) + " DAI，比你自己把币拿去 DEX 卖的到手价（约 " + A.fmt(o._ref, PD) + " DAI）低 " + fd.toFixed(2) + "%。卖给它不如自己去 DEX 卖。出价比 DEX 到手价低 5% 以上的买单，本站不显示、也不让成交。请关闭后选价格正常的单。";
-        else fw.textContent = "⛔ 这张" + (o.sellAilgns ? "卖单要价 " : "买单出价 ") + A.fmt(p, PD + 2) + " DAI，比现在的行情（约 " + A.fmt(o._ref, PD) + " DAI）" + (o.sellAilgns ? "高 " : "低 ") + (fd >= 99.99 && !o.sellAilgns ? "99.99" : fd.toFixed(fd < 1000 ? 2 : 0)) + "%。" +
+        else fw.textContent = "⛔ 这张" + (o.sellAilgns ? "卖单要价 " : "买单出价 ") + fmtPxSmart(ordPxWei(o, TD), PD, 2) + " DAI，比现在的行情（约 " + A.fmt(o._ref, PD) + " DAI）" + (o.sellAilgns ? "高 " : "低 ") + (fd >= 99.99 && !o.sellAilgns ? "99.99" : fd.toFixed(fd < 1000 ? 2 : 0)) + "%。" +
           (o.sellAilgns ? "按这个价买，等于多花好几倍的钱" : "按这个价卖，等于把币白送给对方") + "，链上成交追不回来。为了保护你，这张单不能" + (o.sellAilgns ? "买" : "卖") + "。请关闭后选价格正常的单。";
         quote.parentNode.insertBefore(fw, quote);
         var fg = document.getElementById("f-go"); fg.disabled = true; fg.textContent = "价格离谱，已拦住";
@@ -5354,7 +5354,7 @@
           if (!auto) { // 自动顺延的不出提示；只有要客户自己看一眼再点的才写
             var nt = document.createElement("div");
             nt.className = "otc-swapd warn";
-            nt.textContent = "🔄 你刚才选的 #" + sw.from.id + " 已经被撤换了，现在价格最好的是这张：单价 " + A.fmt(p, PD + 2) + " DAI（原来 " + A.fmt(p0, PD + 2) + " DAI，" +
+            nt.textContent = "🔄 你刚才选的 #" + sw.from.id + " 已经被撤换了，现在价格最好的是这张：单价 " + fmtPxSmart(p, PD, 2) + " DAI（原来 " + fmtPxSmart(p0, PD, 2) + " DAI，" +
               (same ? "价格一样" : (good ? "对你更划算 " : o.sellAilgns ? "贵了 " : "低了 ") + (Math.abs(p / p0 - 1) * 100).toFixed(2) + "%") + "）。" +
               (fits ? "" : "这张单没有你要的那么多，已按它剩下的全部算。") + "请看清楚下面的数字，愿意再点确认。";
             quote.parentNode.insertBefore(nt, quote);

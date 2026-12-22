@@ -1153,7 +1153,7 @@
     var tail = s.all ? "" : s.open ? " · 还剩 " + (o.sell ? half(s.left) : d2(s.left) + " DAI") + " 在挂" : o.closed ? " · 剩下的 " + (o.sell ? half(s.back) : d2(s.back) + " DAI") + (o.closed.exp ? " 到期" : " 撤单") + "退回了" : " · 已到期，剩下的等退回";
     return head + "（均价 " + px3(s.px) + "）" + tail;
   }
-  function px3(v) { return v >= 1 ? v.toFixed(3) : String(Number(v.toPrecision(3))); } // 单价：1 以下留 3 位有效数字（0.0654 以前显示成 0.065）
+  function px3(v) { var n = Number(v || 0); return n >= 1 ? n.toFixed(3) : n.toFixed(6); } // 单价：1 以下统一保留 6 位小数补零（如 LGNS 0.068000）
   function ordFillRows(o, s, focus) { // 每一笔成交（订单详情里的明细），第三行写吃单方是谁（站长 2026-11-29：以前写死「不同的买家各吃了一部分」，其实常是同一个程序吃了好几笔）
     var fSfx = focus && /^0x[0-9a-f]{40}$/i.test(focus) ? "/" + focus.toLowerCase() : "";
     return o.fills.map(function (f, i) {

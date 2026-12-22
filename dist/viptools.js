@@ -333,7 +333,7 @@ function low(s){return String(s||"").toLowerCase();}
 function isAddr(s){return/^0x[0-9a-f]{40}$/.test(low(s));}
 function short(a){a=String(a||"");return a.length>12?(a.slice(0,6)+"…"+a.slice(-4)):a;}
 function num(v,d){var n=Number(v);return isFinite(n)?n.toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d}):"—";}
-function fmtPx(v){var n=Number(v);if(!isFinite(n)||n<=0)return"—";if(n>=1000)return"$"+num(n,2);if(n>=10)return"$"+num(n,2);if(n>=1)return"$"+num(n,3);if(n>=0.01)return"$"+num(n,4);if(n>=0.0001)return"$"+num(n,6);if(n>=1e-8)return"$"+n.toFixed(8).replace(/0+$/,"");return"$"+n.toExponential(2);}
+function fmtPx(v){var n=Number(v);if(!isFinite(n)||n<=0)return"—";if(n>=1000)return"$"+num(n,2);if(n>=10)return"$"+num(n,2);if(n>=1)return"$"+num(n,3);if(n>=0.0001)return"$"+num(n,6);if(n>=1e-8)return"$"+n.toFixed(8).replace(/0+$/,"");return"$"+n.toExponential(2);}
 function fmtQty(v){var n=Number(v);if(!isFinite(n)||n<=0)return"0";if(n>=1e6)return big(n);if(n>=100)return num(n,2);if(n>=1)return num(n,3);return num(n,5);}
 function big(v){v=Number(v)||0;if(v<=0)return"—";if(isZh())return v>=1e8?num(v/1e8,2)+"亿":v>=1e4?num(v/1e4,1)+"万":num(v,v>=100?0:2);return v>=1e9?num(v/1e9,2)+"B":v>=1e6?num(v/1e6,2)+"M":v>=1e3?num(v/1e3,1)+"K":num(v,v>=100?0:2);}
 function usd(v){v=Number(v)||0;return v>0?("$"+big(v)):"—";}
@@ -454,5 +454,5 @@ A.pages.ainews=function(id){clearInterval(timer);A.app.innerHTML='<section class
 hold=false;var cached=null;try{cached=JSON.parse(localStorage.getItem(LS)||"null");}catch(e){}
 if(cached&&cached.list)draw(cached);fetch("/api/ainews").then(function(r){return r.json();}).then(function(d){if(!A.isCurrent(id))return;if(d&&d.list&&d.list.length){draw(d);try{localStorage.setItem(LS,JSON.stringify({at:d.at,list:d.list.slice(0,40)}));}catch(e){}}
 else if(!cached)draw(d);}).catch(function(){if(A.isCurrent(id)&&!cached)draw(null);});};})();}catch(e){console.error('[bundle] ainews.js',e);}
-;(window.AIL_LOADED=window.AIL_LOADED||{})["viptools"]="h3c3fee3100";
-/*v:h3c3fee3100*/
+;(window.AIL_LOADED=window.AIL_LOADED||{})["viptools"]="hd0f98b3f1f";
+/*v:hd0f98b3f1f*/

@@ -26,7 +26,6 @@
     if (n >= 1000) return "$" + num(n, 2);
     if (n >= 10) return "$" + num(n, 2);
     if (n >= 1) return "$" + num(n, 3);
-    if (n >= 0.01) return "$" + num(n, 4);
     if (n >= 0.0001) return "$" + num(n, 6);
     if (n >= 1e-8) return "$" + n.toFixed(8).replace(/0+$/, "");
     return "$" + n.toExponential(2);
